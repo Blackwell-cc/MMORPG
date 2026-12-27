@@ -43,6 +43,7 @@ export interface PartyRoomOptions {
 
 export interface PartyRoomHandle {
   readonly link: PartyRoomLink;
+  duelOf: PlayerInteractions["duelOf"];
   /** ข้อมูลปาร์ตี้ตอนมอนตาย: สมาชิกที่มีสิทธิ์ = อยู่ห้องนี้และเชื่อมต่ออยู่ */
   killPartyOf(): PartyOf;
   /** (G18.73 step 2) ปาร์ตี้ของผู้เล่น (ไม่มี = undefined) · ใช้ตัดสินว่าใครได้รับเหตุการณ์ต่อสู้เสมอ */
@@ -102,6 +103,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
   });
   return {
     link,
+    duelOf: sid => interactions.duelOf(sid),
     killPartyOf() {
       const live = new Set<string>();
       room.state.players.forEach((p) => {

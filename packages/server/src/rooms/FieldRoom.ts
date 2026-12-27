@@ -1,3 +1,5 @@
+import { DuelTarget } from "./duel-target.ts";
+import type { DuelSeat } from "../social/sparring.ts";
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomInt, randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
@@ -885,10 +887,51 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
   }
 
+  protected duelOf(sid:string): DuelSeat | undefined { return this.party?.duelOf(sid); }
+  protected duelist(sid:string):PlayerRuntime | undefined { return this.runtimes.get(sid); }
+  private readonly duels = new WeakMap<PlayerRuntime, DuelSeat>();
+  private readonly rivals = new WeakMap<DuelSeat, DuelTarget>();
+  private readonly noTargets = new Map<string,MonsterBrain>();
+
+  /** Invalidate delayed hits, movement and queued inputs on both boundaries. */
+  protected syncDuel(rt:PlayerRuntime) {
+    const d=this.duelOf(rt.sessionId);
+    const previous=this.duels.get(rt);
+    if(previous!==d){
+      this.pendingHits=this.pendingHits.filter(h=>h.sessionId!==rt.sessionId);
+      rt.buffered=null;
+      rt.thrust=null;
+      rt.dash.stop(rt.state,this.now);
+      rt.seeds.clear();
+      rt.brands.clear();
+      if(d) this.duels.set(rt,d);
+      else this.duels.delete(rt);
+    }
+    return d;
+  }
+
+  private targets(rt:PlayerRuntime) {
+    const d=this.duels.get(rt);
+    if(!d) return this.monsterBrains;
+    const foe=this.duelist(d.rival.sid);
+    const other=this.duelOf(d.rival.sid);
+    if(!foe || foe.state.disconnected || rt.state.disconnected || !other || other.state!==d.state ||
+      !d.ready(this.now) || !d.inside(foe.state) || !d.inside(rt.state)) return this.noTargets;
+    let target=this.rivals.get(d);
+    if(!target){
+      target=new DuelTarget(this,foe,other);
+      this.rivals.set(d,target);
+    }
+    return target.follow();
+  }
+
   private handleAttack(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.now = this.readClock();
+    const duel = this.syncDuel(rt);
+    if (duel && (!duel.ready(this.now) || duel.stunUntil>this.now))
+      return this.reject(client,requestIdOf(raw),"busy");
     let msg = parseAttack(raw);
     if (!msg) return this.reject(client, requestIdOf(raw), "bad-request");
     // requestId เดิมไม่ทำซ้ำ ไม่ตอบซ้ำ (ส่งซ้ำเพราะเน็ตไม่ดีแล้วต้องไม่ได้ตีสองครั้ง)
@@ -923,7 +966,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (!this.spendMp(rt, msg.skillId)) return this.reject(client, msg.requestId, REJECT_NO_MP);
       rt.death.safeUntil = 0;
       if (roots) {
-        this.castRoots(p,rank);
+        this.castRoots(rt,rank);
       } else if (fire) {
         p.burstRank = rank;
         p.burstUntil = this.now + burstDurationMs(rank);
@@ -941,7 +984,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (rangedTrial(rt.state)) {
       if (msg.kind !== "basic" && !experimental && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.get(msg.skillId)?.kind === "active")) return this.reject(client, msg.requestId, "unknown-skill");
       // (G2.17 แชมป์ 26 ธ.ค. 2026) คลิกพื้นว่าง: ยิงปกติแบบไม่มีเป้า = ยิงลมไปทางเมาส์ ไม่มีดาเมจ · มีเป้าแต่ยิงไม่ได้ = ปฏิเสธเหมือนเดิม
-      if (!(airShot(msg) || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, this.monsterBrains.get(msg.targetId!), this.cfg.sight, this.now)))
+      if (!(airShot(msg) || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, this.targets(rt).get(msg.targetId!), this.cfg.sight, this.now)))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
     if (!rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
@@ -974,7 +1017,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt || rt.state.disconnected) return;
     this.now = this.readClock();
     const p = rt.state;
-    const busy = p.hp <= 0 || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId, this.now);
+    const duel=this.syncDuel(rt);
+    const busy = !!(duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now) || p.hp <= 0 || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId, this.now);
     const outcome = rt.dash.request(p, parseDash(raw), this.now, busy);
     if (outcome === "started") {
       // Dash ตัดท่าตีของตัวเอง: จังหวะที่ยังไม่โดนถูกยกเลิก ไม่อย่างนั้นท่าตีจะไปโดนจากจุดที่พุ่งไปถึง (ระยะตีเพิ่มได้ถึง 180) · รอเจ้าของยืนยัน
@@ -1176,6 +1220,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   protected flushBuffered(rt: PlayerRuntime) {
+    const duel=this.syncDuel(rt);
+    if(duel && (!duel.ready(this.now) || duel.stunUntil>this.now)){rt.buffered=null;return;}
     const msg = rt.buffered;
     if (!msg) return;
     if (rt.state.hp <= 0 || rt.state.disconnected) {
@@ -1205,7 +1251,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const brand = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === BRAND.id;
     const tempest = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === TEMPEST.id;
     // A buffered shot may have lost its target before the start, so recheck before paying.
-    const target = msg.targetId ? this.monsterBrains.get(msg.targetId) : undefined;
+    const target = msg.targetId ? this.targets(rt).get(msg.targetId) : undefined;
     const air = rangedTrial(rt.state) && airShot(msg);
     if (rangedTrial(rt.state) && (this.exits.isFrozen(rt.playerId, this.now) ||
         !(air || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, target, this.cfg.sight, this.now)))) {
@@ -1331,7 +1377,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       });
       const move = WARRIOR_BASIC_COMBO[index]!;
       const beat = move.beats[0]!;
-      const alive = [...this.monsterBrains.values()].filter((m) => m.alive).map((m) => m.state);
+      const alive = [...this.targets(rt).values()].filter((m) => m.alive).map((m) => m.state);
       const target = pickLockTarget(p, aim, alive, beat.reach, msg.targetId, WARRIOR_COMBAT.reachTolerance);
       p.facing = target ? angleTo(p, target) : aimAngle;
       rt.comboIndex = index;
@@ -1362,7 +1408,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       // ไม่มีมอนในระยะ = ไปทางเมาส์เหมือนเดิม · เลือกแค่ทิศของพัด ระยะ ความกว้าง ดาเมจ และเวลาเท่าเดิม
       // (G5.13–G5.16 แชมป์) ดาบกวาด กระแทกโล่ ผ่าหนัก: หันหาตัวใกล้สุดในระยะ · แทงเปิดทาง ตั้งโล่ คำราม: ทางเล็ง
       const faceNearest = move.targeting === "cone" || move.targeting === "disk" || move.moveId === WARRIOR_CLEAVE.moveId;
-      const alive = [...this.monsterBrains.values()].filter((m) => m.alive).map((m) => m.state);
+      const alive = [...this.targets(rt).values()].filter((m) => m.alive).map((m) => m.state);
       const bash = move.moveId === WARRIOR_BASH.moveId;
       const candidates = bash ? alive.filter(m => lineOfSight(this.cfg.sight,p,m)) : alive;
       const target = faceNearest ? pickNearestInReach(p, candidates,
@@ -1440,7 +1486,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private splitVolley(rt: PlayerRuntime, primary: MonsterBrain, h: PendingHit, rank: number) {
     const origin = h.mage!.shot!;
     const p = rt.state;
-    const pack = [...this.monsterBrains.values()].filter(m =>
+    const pack = [...this.targets(rt).values()].filter(m =>
       m !== primary && distance(primary.state, m.state) <= VOLLEY_ECHO.reach &&
       canCast(p, m, this.cfg.sight, this.now) && lineOfSight(this.cfg.sight, primary.state, m.state)
     ).sort((a,b) => distance(primary.state, a.state) - distance(primary.state, b.state) || a.id.localeCompare(b.id));
@@ -1467,7 +1513,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private resolveMage541(rt: PlayerRuntime, h: PendingHit, cast: NonNullable<PendingHit["mage541"]>) {
     const p = rt.state;
     if (!p.mageTrial || p.disconnected || this.exits.isFrozen(rt.playerId,this.now)) return;
-    const lock = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
+    const lock = h.targetId ? this.targets(rt).get(h.targetId) : undefined;
     if (cast.dot) {
       if (lock?.alive && !lock.shieldedFrom(p) && lock.spawnSeq === cast.targetSpawn) this.hitMonster(rt,lock,h,1+mageBonus("mage541.fire.passive",rt.growth.mageSkillRank("mage541.fire.passive"))/100);
       return;
@@ -1507,7 +1553,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       cast.focus={x:lock.state.x,y:lock.state.y};
     }
     const focus = id===FROST_NOVA || id===CHAIN_LIGHTNING ? cast.focus : cast.line?.focus ?? cast.pillar?.center ?? current;
-    const candidates = [...this.monsterBrains.values()].filter(m =>
+    const candidates = [...this.targets(rt).values()].filter(m =>
       m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.sight,cast.origin,m.state));
     const passive=id.slice(0,id.lastIndexOf("."))+".passive";
     const affinity=mageBonus(passive,rt.growth.mageSkillRank(passive))/100;
@@ -1607,7 +1653,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const combo = !!pod && pod.spawn === lock.spawnSeq && pod.until > this.now;
     const origin = {x:lock.state.x,y:lock.state.y};
     // Lock the blast centre and all victims on impact, before the first kill or knockback.
-    const nearby = [...this.monsterBrains.values()].filter(m =>
+    const nearby = [...this.targets(rt).values()].filter(m =>
       m !== lock && m.alive && !m.shieldedFrom(rt.state) && distance(origin,m.state) <= area.radius &&
       lineOfSight(this.cfg.sight,origin,m.state))
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id));
@@ -1626,7 +1672,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const origin = h.cast.burst;
     if (!origin) return;
     h.cast.burst = undefined;
-    const targets = [...this.monsterBrains.values()]
+    const targets = [...this.targets(rt).values()]
       .filter(m => m.alive && !m.shieldedFrom(rt.state) && distance(origin,m.state) <= FIRE_BURST.radius &&
         lineOfSight(this.cfg.sight,origin,m.state))
       .sort((a,b) => distance(origin,a.state)-distance(origin,b.state) || a.id.localeCompare(b.id))
@@ -1649,7 +1695,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!eye) {
       const rank = rain ? h.fireRank : h.windRank;
       if (!h.mage || !h.targetId || !rank) return;
-      const lock = this.monsterBrains.get(h.targetId);
+      const lock = this.targets(rt).get(h.targetId);
       if (!canCast(p,lock,this.cfg.sight,this.now) || lock.spawnSeq !== h.mage.spawn) return;
       p.facing = angleTo(p,lock.state);
       const grip = h.mage.shot = releaseArrow(p,lock,h.at);
@@ -1672,24 +1718,24 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const inside = (m:MonsterBrain) => m.alive && !m.shieldedFrom(p) &&
       distance(eye,m.state) <= area.radius && lineOfSight(this.cfg.sight,eye,m.state);
     if (!eye.targets) {
-      const pack = [...this.monsterBrains.values()].filter(inside)
+      const pack = [...this.targets(rt).values()].filter(inside)
         .sort((a,b) => distance(eye,a.state) - distance(eye,b.state) || a.id.localeCompare(b.id));
       eye.targets = new Map(pack.slice(0,area.targets).map(m => [m.id,m.spawnSeq]));
     }
     for (const [id,spawn] of eye.targets) {
-      const m = this.monsterBrains.get(id);
+      const m = this.targets(rt).get(id);
       if (m && m.spawnSeq === spawn && inside(m)) this.hitMonster(rt,m,{...h,targetId:id});
     }
     this.finishArrowBeat(rt,h);
   }
 
   /** (G3.14) ธนูตีปกติที่ล็อกเป้า: ตัวอื่นที่ยืนขวางแนวข้างหน้าเป้าในช่วงที่ลูกเพิ่งบินผ่าน */
-  private arrowBlocker(flight: MageFlight, before: Point & { traveled: number }, target: MonsterBrain): MonsterBrain | undefined {
+  private arrowBlocker(rt: PlayerRuntime, flight: MageFlight, before: Point & { traveled: number }, target: MonsterBrain): MonsterBrain | undefined {
     const shot = flight.shot!, from = flight.from!;
     const left = distance(shot, { x: target.state.x, y: target.state.y - (AIM_HEIGHT[target.def.codexKey ?? ""] ?? 30) });
     const total = Math.max(1, shot.traveled + left);
     const reach = distance(from, target.state);
-    const others = [...this.monsterBrains.values()].filter((o) => o !== target && distance(from, o.state) < reach - 10);
+    const others = [...this.targets(rt).values()].filter((o) => o !== target && distance(from, o.state) < reach - 10);
     return firstOnPath(from, part({ a: from, b: target.state }, before.traveled / total, shot.traveled / total), { a: before, b: shot },
       others, this.cfg.sight, (o) => o.def.bodyRadius * BLOCK_PART);
   }
@@ -1709,6 +1755,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimes.get(h.sessionId);
     if (!rt || rt.state.hp <= 0) return;
     const p = rt.state;
+    const duel=this.duels.get(rt);
+    if(duel && !duel.ready(this.now)) return;
     if (h.mage541) return this.resolveMage541(rt,h,h.mage541);
     if (h.air) {
       if (p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
@@ -1718,7 +1766,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
           ...(p.archerTrial ? { projectile: "arrow" as const } : {}) } satisfies import("@upclass/shared").MageBoltEvent);
         h.air.flight = launchAir(p, shot, shot.to, p.archerTrial, h.at);
       }
-      const met = flyAir(h.air.flight, this.now, this.monsterBrains.values(), this.cfg.sight);
+      const met = flyAir(h.air.flight, this.now, this.targets(rt).values(), this.cfg.sight);
       h.at = this.now;
       if (met === "fly") this.pendingHits.push(h);
       else if (met !== "gone") this.landBasicShot(rt, met, { ...h, targetId: met.id });
@@ -1728,7 +1776,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (h.mage && h.targetId && h.move.moveId === PIERCE.id) {
       if (!p.archerTrial || p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
       if (!h.pierce) {
-        const lock = this.monsterBrains.get(h.targetId);
+        const lock = this.targets(rt).get(h.targetId);
         if (!canCast(p, lock, this.cfg.sight, this.now) || lock.spawnSeq !== h.mage.spawn) return;
         p.facing = angleTo(p, lock.state);
         const grip = h.mage.shot = releaseArrow(p, lock, h.at);
@@ -1740,7 +1788,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }
       const flight = h.pierce;
       h.at = this.now;
-      for (const {m} of pierceContacts(flight,this.now,this.monsterBrains.values(),this.cfg.sight)) {
+      for (const {m} of pierceContacts(flight,this.now,this.targets(rt).values(),this.cfg.sight)) {
         const hitIndex = flight.pierced.size;
         flight.pierced.add(m.id);
         this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id});
@@ -1750,7 +1798,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     if (h.mage && h.targetId) {
-      const m = this.monsterBrains.get(h.targetId);
+      const m = this.targets(rt).get(h.targetId);
       if (!rangedTrial(p) || p.disconnected || this.exits.isFrozen(rt.playerId, this.now) ||
           !m?.alive || m.shieldedFrom(p) || m.spawnSeq !== h.mage.spawn) return;
       if (!h.mage.shot) {
@@ -1771,7 +1819,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const result = advanceBolt(h.mage.shot, m, this.now, p.archerTrial);
       h.at = this.now;
       if (h.move.moveId === ARCHER_BASIC.moveId) {
-        const blocker = this.arrowBlocker(h.mage, before, m);
+        const blocker = this.arrowBlocker(rt, h.mage, before, m);
         if (blocker) return this.landBasicShot(rt, blocker, { ...h, targetId: blocker.id });
       }
       if (result === "fly") this.pendingHits.push(h);
@@ -1783,7 +1831,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     if (h.move.targeting === "lock") {
-      const m = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
+      const m = h.targetId ? this.targets(rt).get(h.targetId) : undefined;
       // เป้าต้องยังอยู่ในระยะตอนถึงจังหวะโดน ไม่อย่างนั้นฟันวืด
       if (!m || !m.alive || distance(p, m.state) > h.beat.reach + WARRIOR_COMBAT.reachTolerance) return;
       const swing: AreaShape = { shape: "cone", x: p.x, y: p.y, radius: h.beat.reach, angle: angleTo(p, m.state), spread: GROUP_HITS.melee.arcDeg * Math.PI / 180 };
@@ -1794,13 +1842,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     // (G5.16) ตั้งโล่ คำรามท้ารบ: ไม่มีดาเมจ
     if (h.move.moveId === WARRIOR_VALOR.moveId) {
-      const allies = this.party?.killPartyOf()(rt.playerId)?.eligible ?? [];
+      const allies = this.duels.has(rt) ? [] : this.party?.killPartyOf()(rt.playerId)?.eligible ?? [];
       const pct = traitValue("valor", this.skillRank(rt, h.move.moveId));
       const area = skillArea(h.move, p, h.angle);
       if (!area) return;
       for (const other of this.runtimes.values()) {
         const q = other.state;
-        if (q.hp <= 0 || q.disconnected || (other !== rt && !allies.includes(other.playerId))) continue;
+        if (q.hp <= 0 || q.disconnected || (other !== rt && (this.duels.has(other) || !allies.includes(other.playerId)))) continue;
         if (isInArea(area, q.x, q.y, 0)) other.banners.set(rt.playerId, { pct, until: h.at + (h.cast.tier === 2 ? B.valor.seconds * 1000 : 10000) });
       }
       return;
@@ -1809,7 +1857,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (h.move.taunt) return this.rally(rt, h);
     if (h.move.targeting !== "cone") return this.resolveAreaHit(rt, h);
     const area: AreaShape = { shape: "cone", x: p.x, y: p.y, radius: h.beat.reach, angle: h.angle, spread: h.move.spread ?? Math.PI / 2 };
-    const inside = [...this.monsterBrains.values()]
+    const inside = [...this.targets(rt).values()]
       .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius))
       .sort((a, b) => distance(p, a.state) - distance(p, b.state))
       .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
@@ -1823,7 +1871,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    */
   private groupHits(rt: PlayerRuntime, main: MonsterBrain, h: PendingHit, inside: (m: MonsterBrain) => boolean, from: Point, max: number, factorOf: (m: MonsterBrain) => number) {
     const p = rt.state;
-    [...this.monsterBrains.values()]
+    [...this.targets(rt).values()]
       .filter((m) => m !== main && m.alive && !m.shieldedFrom(p) && inside(m) && lineOfSight(this.cfg.sight, from, m.state))
       .sort((a, b) => distance(from, a.state) - distance(from, b.state))
       .slice(0, Math.max(0, max - 1))
@@ -1927,7 +1975,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (factor !== 1 || group) hit.side = true;
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
-    if (rt.growth.noviceProfile && damage > 0) {
+    if (!(m instanceof DuelTarget) && rt.growth.noviceProfile && damage > 0) {
       const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
@@ -1975,11 +2023,26 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.stunUntil = r.stunUntil;
       killed = r.killed;
     } else {
-      const dealt = immune ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ immune เป็น false เสมอ)
-      s.hp -= dealt;
-      m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push);
-      hit.damage = dealt;
-      killed = s.hp <= 0;
+      if (m instanceof DuelTarget) {
+        const defender=m.defender;
+        if (!m.seat.ready(this.now) || !m.seat.inside(defender.state) || !m.seat.inside(rt.state)) return;
+        hit.targetKind="player";
+        if(this.evades(defender,damage)) hit.dodged=true;
+        else {
+          const reduced=this.defend(defender,damage,m.seat.self.hp);
+          if(reduced.guarded || reduced.absorbed) hit.guarded=true;
+          if(reduced.absorbed) hit.absorbed=reduced.absorbed;
+          hit.damage=m.seat.hit(reduced.amount-reduced.absorbed,this.now);
+        }
+        s.hp=m.seat.self.hp;
+        killed=false;
+      } else {
+        const dealt = immune ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ immune เป็น false เสมอ)
+        s.hp -= dealt;
+        m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push);
+        hit.damage = dealt;
+        killed = s.hp <= 0;
+      }
     }
     if (emberPct && hit.damage>0) {
       (h.cast.emberTargets ??= new Set()).add(m.id);
@@ -2018,17 +2081,18 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       hit.burst = {x:s.x, y:s.y};
       h.cast.burst = {...hit.burst, rank:rt.state.burstRank};
     }
-    if (!killed && !immune) {
+    if (!killed && !immune && !hit.dodged) {
       this.applyHitEffects(rt,m,h,hit);
       if (hit.damage>0 && !group && h.mage541 && !h.mage541.dot) this.applyMageStatus(m,h,h.mage541,hit);
     }
-    this.sendMonsterHit(rt, m, hit);
+    if (m instanceof DuelTarget) this.sendPlayerHit(m.id,m.defender,rt.state,undefined,hit);
+    else this.sendMonsterHit(rt, m, hit);
     if (hit.damage && h.move.moveId === "warrior.thrust" && h.cast.tier === 2 && ++h.cast.contacts === B.thrust.contacts) this.restoreMp(rt, B.thrust.mp);
     if (killed) this.onMonsterKilled(m, rt.playerId, h.cast);
     const edge = basic && hit.damage ? this.skillRank(rt, "warrior.edge") : 0;
     if (edge > 0 && ++rt.swordHits >= (bonusTier(edge) === 2 ? B.edge.interval : 3)) {
       rt.swordHits = 0;
-      const targets = [...this.monsterBrains.values()]
+      const targets = [...this.targets(rt).values()]
         .filter(n => n !== m && n.alive && distance(s, n.state) <= 200 && lineOfSight(this.cfg.sight, s, n.state))
         .sort((a, b) => distance(s, a.state) - distance(s, b.state)).slice(0, bonusTier(edge) ? 1 + B.edge.extra : 1);
       targets.forEach((target, i) => this.hitMonster(rt, target, { ...h, hitIndex: i + 1, beat: { ...h.beat, push: 0 },
@@ -2064,7 +2128,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const p = rt.state;
     const area = skillArea(h.move, p, h.angle);
     if (!area) return;
-    const inside = [...this.monsterBrains.values()]
+    const inside = [...this.targets(rt).values()]
       .filter((m) => m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state))
       .sort((a, b) => distance(p, a.state) - distance(p, b.state))
       .slice(0, WARRIOR_COMBAT.maxTargetsPerBeat);
@@ -2097,7 +2161,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rt.rallyUntil = h.at + B.rally.seconds * 1000;
       rt.state.rallyShield = Math.ceil(rt.state.maxHp * B.rally.shieldPct / 100);
     }
-    for (const m of this.monsterBrains.values())
+    for (const m of this.targets(rt).values())
       if (m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius)) m.taunt(rt.sessionId, until, h.cast.tier ? 1 + B.rally.speedPct / 100 : 1);
   }
 
@@ -2132,7 +2196,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return true;
     }
     const width = t.move.width ?? 0;
-    const crossed = [...this.monsterBrains.values()]
+    const crossed = [...this.targets(rt).values()]
       .map((m) => ({ m, along: m.alive ? inCorridor(t.from, t.angle, t.swept, d, width, m.state) : undefined }))
       .filter((c): c is { m: MonsterBrain; along: number } => c.along !== undefined && lineOfSight(this.cfg.sight, p, c.m.state))
       .sort((a, b) => a.along - b.along);
@@ -2161,16 +2225,17 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    */
   private castBreath(client: Client, rt: PlayerRuntime, requestId: string) {
     const p = rt.state;
+    const health=this.duels.get(rt)?.self ?? p;
     const def = NOVICE_SKILL_BOOK.get(NOVICE_BREATH)!;
     if (p.disconnected || p.dashUntil > this.now) return this.reject(client, requestId, "busy");
     if ((rt.skillReadyAt.get(def.id) ?? 0) > this.now) return this.reject(client, requestId, "cooldown");
-    if (p.hp >= p.maxHp) return this.reject(client, requestId, "full-hp");
+    if (health.hp >= health.maxHp) return this.reject(client, requestId, "full-hp");
     if (!this.spendMp(rt, def.id)) return this.reject(client, requestId, REJECT_NO_MP);
-    const before = p.hp;
-    p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * this.noviceEffect(rt, def.id) / 100));
+    const before = health.hp;
+    health.hp = Math.min(health.maxHp, health.hp + Math.ceil(health.maxHp * this.noviceEffect(rt, def.id) / 100));
     rt.skillReadyAt.set(def.id, this.now + def.cooldownMs);
     this.sendPlayerAction(rt, { actionId: this.newActionId(), actorId: rt.sessionId, actorKind: "player", moveId: def.id,
-      startedAt: this.now, resolvesAt: this.now, requestId, healed: p.hp - before });
+      startedAt: this.now, resolvesAt: this.now, requestId, healed: health.hp - before });
   }
 
   /** (G4.8) รีเซ็ตแต้มสกิลทั้งหมด · กติกาทั้งหมดอยู่ใน ../growth/skill-reset.ts · ต่อท้ายงานเปลี่ยนอาชีพ (ทำทีละคำขอ) */
@@ -2386,13 +2451,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.restoreMp(rt, huntRefund(ranks) + (triple ? B.hunt.mp : 0));
   }
 
-  private castRoots(p:PlayerState, rank:number) {
+  private castRoots(rt:PlayerRuntime, rank:number) {
+    const p=rt.state;
     p.rootShield = Math.ceil(p.maxHp * rootShieldPct(rank) / 100);
     p.rootShieldUntil = this.now + ROOT_GUARD.shieldMs;
     p.rootsReadyAt = this.now + ROOT_GUARD.cooldownMs;
     // The client cannot select the centre or supply targets. Resistant mobs
     // do not consume any of the four slots, even when closest to the caster.
-    const targets = [...this.monsterBrains.values()]
+    const targets = [...this.targets(rt).values()]
       .filter(m => m.alive && !m.shieldedFrom(p) && !m.def.boss &&
         distance(p,m.state) <= ROOT_GUARD.radius && lineOfSight(this.cfg.sight,p,m.state))
       .sort((a,b) => distance(p,a.state)-distance(p,b.state) || a.id.localeCompare(b.id))
@@ -2517,7 +2583,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       return;
     }
     for (const marks of [rt.brands,rt.seeds]) for (const [id, mark] of marks) {
-      const m = this.monsterBrains.get(id);
+      const m = this.targets(rt).get(id);
       if (mark.until<=this.now || !m?.alive || m.spawnSeq!==mark.spawn) marks.delete(id);
     }
     for (const [caster, b] of rt.banners) if (b.until <= this.now) rt.banners.delete(caster);
@@ -2539,7 +2605,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้องในวงจุดเชื่อม
     // (ลูกทีม ก) กำลัง Dash: พุ่งแทนการเดินรอบนี้ (ทิศเดินที่กดค้างยังจำไว้ พุ่งจบแล้วเดินต่อ)
     // (G5.13) แทงเปิดทาง: เซิร์ฟเวอร์ขยับตัวเองแทนการเดินรอบนี้
-    const dashed = this.stepThrust(rt) || rt.dash.step(this.cfg.collision, p, this.now);
+    const duel=this.duels.get(rt);
+    const held=duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now;
+    const beforeX=p.x, beforeY=p.y;
+    if(held){
+      rt.thrust=null;
+      rt.dash.stop(p,this.now);
+    }
+    const dashed = held || this.stepThrust(rt) || rt.dash.step(this.cfg.collision, p, this.now);
     const gust=this.grovePush.get(rt);
     if(gust){
       if(dashed || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId,this.now) || this.now-gust.start>350){
@@ -2561,14 +2634,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const pace = rt.growth.record.skillsLearned["warrior.pace"] ?? 0;
       const factor = guardSpeed(this.now, p.guardUntil, p.paceUntil, this.skillRank(rt, "warrior.guard"));
       const slow = this.monsterSlow.get(rt);
-      const speed = PLAYER.walkSpeed * (slow && slow.until > this.now ? slow.factor : 1) * factor * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
+      const speed = PLAYER.walkSpeed * (duel && duel.slowUntil>this.now ? .65 : 1) * (slow && slow.until > this.now ? slow.factor : 1) * factor * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
       const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
       p.y = next.y;
       if (!attacking) p.facing = Math.atan2(rt.move.y, rt.move.x);
     }
-    this.watchExit(rt);
+    if(duel){
+      if (!duel.inside(p)){
+        p.x=beforeX; p.y=beforeY;
+        rt.dash.stop(p,this.now);
+        rt.thrust=null;
+      }
+    }else this.watchExit(rt);
 
     const breath = rt.growth.record.skillsLearned["warrior.breather"] ?? 0;
     const rested = Math.max(rt.lastDamagedAt, rt.lastAttack);
@@ -2627,7 +2706,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt) return;
     this.now = this.readClock();
     const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0 && !this.isGettingUp(rt.state), exits: this.exits, now: this.now,
-      calmLeftMs: () => warpCalmLeft((this.runtimeByPlayerId(rt.playerId) ?? rt).fightAt, this.readClock()) });
+      calmLeftMs: () => this.duelOf(rt.sessionId) ? 1000 : warpCalmLeft((this.runtimeByPlayerId(rt.playerId) ?? rt).fightAt, this.readClock()) });
     client.send(S2C.warpResult, result);
     if (!transfer) return;
     rt.move = { x: 0, y: 0 };
@@ -2969,36 +3048,25 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private isHittablePlayer(rt: PlayerRuntime): boolean {
-    return rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) && !isSafe(rt, this.now);
+    return !this.duelOf(rt.sessionId) && rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) && !isSafe(rt, this.now);
   }
 
-  private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, sourceKey?:string, by?: MonsterBrain) {
-    const p = rt.state;
-    rt.fightAt = this.now;
-    // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
-    // (G4.28) สาย Novice หลบตามค่าหลบ (สุ่มเฉพาะตัวที่มีโอกาส) · คลาสทดลองเดิมและตัวเดิมเหมือนเดิมทุกอย่าง
+  private evades(rt:PlayerRuntime,damage:number){
+    const p=rt.state;
     const noviceDodge = damage > 0 && rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level).dodgePct ?? 0 : 0;
-    if (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)
-      || (noviceDodge > 0 && this.rng() < noviceDodge / 100)) {
-      const miss: HitEvent = { actionId: attack.actionId, hitIndex: 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
-      this.sendPlayerHit(sid, rt, from, by, miss);
-      return;
-    }
-    // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
-    attack.landed = true;
-    if(sourceKey==="grove-birch-whistler"){
-      const angle=Math.atan2(p.y-from.y,p.x-from.x);
-      this.grovePush.set(rt,{start:this.now,x:Math.cos(angle),y:Math.sin(angle),distance:0});
-    }
-    if(sourceKey==="grove-goldfish-bell" || sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
-    if(sourceKey==="camp-pollen-maw" || sourceKey==="mill-samara-scorpion")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
+    return (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)
+      || (noviceDodge > 0 && this.rng() < noviceDodge / 100));
+  }
+
+  private defend(rt:PlayerRuntime,damage:number,health:number){
+    const p=rt.state;
     const guarded = p.guardUntil > this.now && p.guardDefPct > 0 && damage > 0;
     const steadfast = this.skillRank(rt, "warrior.steadfast");
     const afterGuard = bonusTier(steadfast) === 2 ? B.steadfast.maxReduction : B.steadfast.reduction;
     const resistance = guarded ? traitValue("steadfast", steadfast)
       : bonusTier(steadfast) && this.now < rt.guardEndedAt + 1000 * B.steadfast.seconds ? afterGuard : 0;
     const heart = bonusTier(this.skillRank(rt, "warrior.heart"));
-    const bonusDef = heart && p.hp * 100 < p.maxHp * (heart === 2 ? B.heart.maxBelow : B.heart.below) ? B.heart.defPct : 0;
+    const bonusDef = heart && health * 100 < p.maxHp * (heart === 2 ? B.heart.maxBelow : B.heart.below) ? B.heart.defPct : 0;
     const def = (guarded ? p.guardDefPct : 0) + bonusDef;
     // (G4.20 ทีม H) สวิตช์ค่าพลังเปิด: DEF ของตัวละครลดดาเมจก่อน แล้วบัฟตั้งโล่/หัวใจเหล็กคูณต่อเหมือนเดิม (ปัดครั้งเดียวท้ายสุด)
     const defense = (gearEffectsOn() || rt.growth.combatLive || rt.growth.gearBonus.def > 0) ? defenseFactor(seatCombatStats(rt.growth, p.level).def) : 1;
@@ -3014,6 +3082,28 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rallyAbsorbed = rt.rallyUntil > this.now ? Math.min(p.rallyShield, amount-rootsAbsorbed) : 0;
     p.rallyShield -= rallyAbsorbed;
     const absorbed = rootsAbsorbed + rallyAbsorbed;
+    return {guarded,amount,absorbed};
+  }
+
+  private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, sourceKey?:string, by?: MonsterBrain) {
+    const p = rt.state;
+    rt.fightAt = this.now;
+    // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
+    // (G4.28) สาย Novice หลบตามค่าหลบ (สุ่มเฉพาะตัวที่มีโอกาส) · คลาสทดลองเดิมและตัวเดิมเหมือนเดิมทุกอย่าง
+    if(this.evades(rt,damage)){
+      const miss: HitEvent = { actionId: attack.actionId, hitIndex: 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
+      this.sendPlayerHit(sid, rt, from, by, miss);
+      return;
+    }
+    // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
+    attack.landed = true;
+    if(sourceKey==="grove-birch-whistler"){
+      const angle=Math.atan2(p.y-from.y,p.x-from.x);
+      this.grovePush.set(rt,{start:this.now,x:Math.cos(angle),y:Math.sin(angle),distance:0});
+    }
+    if(sourceKey==="grove-goldfish-bell" || sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
+    if(sourceKey==="camp-pollen-maw" || sourceKey==="mill-samara-scorpion")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
+    const {guarded,amount,absorbed}=this.defend(rt,damage,p.hp);
     const dealt = Math.min(amount - absorbed, p.hp);
     p.hp -= dealt;
     rt.lastDamagedAt = this.now;

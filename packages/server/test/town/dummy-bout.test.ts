@@ -1,3 +1,5 @@
+import type { SparState } from "@upclass/shared/sparring.ts";
+import { DuelSeat } from "../../src/social/sparring.ts";
 // (G3.12) สนามตีหุ่นทุกอาชีพ ไม่ผ่านเน็ต: ตีปกติและทุกสกิลโดนหุ่นได้ ดาเมจเท่าตีมอนจริงเลเวลเดียวกันไม่มีธาตุ
 // หุ่นไม่ตาย ไม่ขยับ ไม่สตัน ไม่มีของหรือ EXP · ฮิตเดิมไม่นับซ้ำ · มานาถูกหักตามปกติ
 import { after, before, test } from "node:test";
@@ -28,7 +30,7 @@ const world = compileCollision(TOWN_01);
 type Job = "novice" | "warrior" | "archer" | "mage";
 interface Sent { type: string; msg: any }
 
-function bout(job: Job, opts: { level?: number; away?: number; random?: () => number } = {}) {
+function bout(job: Job, opts: { sid?:string; duelOf?:(sid:string)=>DuelSeat|undefined; opponent?:()=>DummyBout; level?: number; away?: number; random?: () => number } = {}) {
   const clock = { t: 5_000_000 };
   const level = opts.level ?? 12;
   const learned: Record<string, number> = {};
@@ -50,8 +52,9 @@ function bout(job: Job, opts: { level?: number; away?: number; random?: () => nu
   const shown: Sent[] = [];
   const client = { sessionId: "me", send: (type: string, msg: unknown) => mine.push({ type, msg }) } as any;
   const clients = Object.assign([client], { getById: (id: string) => (id === "me" ? client : undefined) }) as any;
-  const fighter = { sessionId: "me", playerId: "p1", state: st, dash: new DashMotor(), growth, move: { x: 0, y: 0 }, saves: Promise.resolve() };
+  const fighter = { sessionId: opts.sid??"me", playerId: "p1", state: st, dash: new DashMotor(), growth, move: { x: 0, y: 0 }, saves: Promise.resolve() };
   const b = new DummyBout(fighter, {
+    ...(opts.duelOf?{duelOf:opts.duelOf,opponent:opts.opponent!}:{}),
     dummy: TOWN_DUMMY, layout: TOWN_01, collision: world, random: opts.random ?? (() => 0.5), manualClock: clock,
     exits: new LinkWatcher("town-01", TOWN_01), clients, show: (type, msg) => shown.push({ type, msg }),
   }, clock.t);
@@ -63,7 +66,7 @@ function bout(job: Job, opts: { level?: number; away?: number; random?: () => nu
     }
   };
   const attack = (skillId?: string, requestId = `r${++n}`) => {
-    b.attack(client, { requestId, kind: skillId ? "skill" : "basic", ...(skillId ? { skillId } : {}), targetId: TOWN_DUMMY.id, aimX: TOWN_DUMMY.x, aimY: TOWN_DUMMY.y });
+    b.attack(client, { requestId, kind: skillId ? "skill" : "basic", ...(skillId ? { skillId } : {}), targetId: opts.duelOf ? "rival" : TOWN_DUMMY.id, aimX: TOWN_DUMMY.x, aimY: TOWN_DUMMY.y });
     return requestId;
   };
   const hits = () => shown.filter((s) => s.type === S2C.hit).map((s) => s.msg as HitEvent);
@@ -215,4 +218,61 @@ test("หุ่นที่ทุกคนเห็น: เลือดเต็
   const s = dummyState();
   assert.deepEqual([s.id, s.typeId, s.x, s.y, s.hp, s.maxHp, s.mode], [TOWN_DUMMY.id, TOWN_DUMMY.typeId, TOWN_DUMMY.x, TOWN_DUMMY.y, TOWN_DUMMY.shownHp, TOWN_DUMMY.shownHp, "idle"]);
   void C2S;
+});
+
+// G11.46 Run each real move against a player target with real defence.
+function paired(job: Job, away: number){
+  const foe=bout("warrior",{away:0,sid:"rival"});
+  const s:SparState={x:TOWN_DUMMY.x,y:TOWN_DUMMY.y,start:5_000_000,end:5_060_000,
+    fighters:[{sid:"me",hp:500,maxHp:500},{sid:"rival",hp:500,maxHp:500}],winner:null};
+  const a=new DuelSeat(s,0), b=new DuelSeat(s,1);
+  let active=true;
+  const g=bout(job,{away,duelOf:sid=>active?(sid==="me"?a:b):undefined,opponent:()=>foe.b});
+  g.growth.mp=g.growth.maxMp=500;
+  return {g,foe,s,stop:()=>{active=false}};
+}
+for(const job of ["warrior","novice","mage","archer"] as const) {
+  test("G11.46 actual player target and skills "+job,()=>{
+    for(const id of [undefined,...SKILLS[job]]){
+      const spell=job==="mage" && id ? trialMageAttack(id,1) : undefined;
+      const {g,foe,s}=paired(job,spell?.move.targeting==="self"?spell.size-20:job==="mage"||job==="archer"?300:90);
+      const before=foe.st.hp;
+      g.attack(id);
+      g.run(4000);
+      assert.deepEqual(g.refused(),[],String(id));
+      assert.equal(g.hits().length>0,!NO_DAMAGE.has(id??""),String(id));
+      assert.equal(s.fighters[1].hp<500,!NO_DAMAGE.has(id??""),String(id));
+      assert.equal(foe.st.hp,before);
+      assert.equal(g.st.exp,0);
+      assert.equal(g.rounds().length,0);
+      for(const h of g.hits()){
+        assert.equal(h.targetKind,"player");
+        assert.equal(h.targetId,"rival");
+        assert.equal(h.killed,false);
+      }
+    }
+  });
+}
+test("G11.46 countdown and cancel interrupt outstanding attacks",()=>{
+  const {g,s,stop}=paired("warrior",80);
+  s.start+=5000;
+  g.attack();
+  assert.deepEqual(g.refused(),["busy"]);
+  g.run(5050);
+  g.attack();
+  stop();
+  g.run(1000);
+  assert.equal(g.hits().length,0);
+  assert.equal(g.rounds().length,0);
+});
+test("G11.46 movement respects radius even during countdown",()=>{
+  const {g,s}=paired("warrior",80);
+  s.x=g.st.x-959;
+  s.start+=5000;
+  g.fighter.move.x=1;
+  g.run(500);
+  assert.ok(g.st.x-s.x<=960);
+  g.fighter.move.x=-1;
+  g.run(300);
+  assert.ok(g.st.x-s.x<950);
 });

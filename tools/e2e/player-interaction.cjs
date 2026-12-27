@@ -1,5 +1,6 @@
 // npm install playwright outside the project, use NODE_PATH. Run against a disposable local server only.
-// node --import tsx tools/e2e/test-server.mts --port 2952 --start-map town-01 --level-for QA=30 --give mat.slime-jelly:5,herb.hibiscus:4
+// node --import tsx tools/e2e/test-server.mts --port 2952 --start-map town-01 --level-for QA=30 --job-level-for QA=10 --give mat.slime-jelly:5,herb.hibiscus:4
+// For --field, start the same disposable server on 2953 with --start-map meadow-01.
 // npm run dev -w @upclass/client -- --port 5352 --strictPort
 const { chromium } = require("playwright");
 const fs = require("node:fs");
@@ -28,16 +29,27 @@ const errors = [],
       const p = await browser.newPage({ viewport: { width: 1366, height: 768 } });
       pages.push(p);
       p.setDefaultTimeout(12000);
-      p.on("pageerror", (e) => errors.push(e.message));
+      p.on("pageerror", (e) => errors.push(e.stack || e.message));
       await p.addInitScript(() =>
         setInterval(() => {
           const n = window.__upclass?.naming?.();
           if (n?.flow.phase === "editing") n.submit();
         }, 180),
       );
-      await p.goto("http://localhost:5352/?port=2952&slot=peer-" + stamp + "-" + i + "&name=" + names[i] + "&mute=1", {
-        timeout: 80000,
-      });
+      await p.goto(
+        "http://localhost:5352/?port=" +
+          (process.argv.includes("--field") ? 2953 : 2952) +
+          "&slot=peer-" +
+          stamp +
+          "-" +
+          i +
+          "&name=" +
+          names[i] +
+          "&mute=1",
+        {
+          timeout: 80000,
+        },
+      );
       await p.waitForFunction(
         () =>
           window.__upclass?.view?.().status === "connected" &&
@@ -66,6 +78,31 @@ const errors = [],
       assert.equal(await a.locator(".frd-pop-title").innerText(), names[1]);
       if (id === "invite") await shot(a, "menu");
       await click(a, ".frd-pop [data-id=" + id + "]");
+    }
+    if (process.argv.includes("--field")) {
+      await menu("duel");
+      await act(b, "accept");
+      await a.locator(".spar-ring").waitFor();
+      const position = () => a.evaluate(() => __upclass.view().players.map(({ x, y, self }) => ({ x, y, self })));
+      const initial = await position();
+      const x = (initial[0].x + initial[1].x) / 2,
+        y = (initial[0].y + initial[1].y) / 2;
+      await shot(a, "field-ready");
+      await a.keyboard.down("a");
+      await a.waitForTimeout(4800);
+      await a.keyboard.press("Shift");
+      await a.waitForTimeout(1100);
+      await a.keyboard.up("a");
+      const p = (await position()).find((s) => s.self),
+        radius = Math.hypot(p.x - x, p.y - y);
+      console.log("radius", radius);
+      assert.ok(radius > 870 && radius <= 961);
+      await shot(a, "field-edge");
+      await click(b, "[data-spar=leave]");
+      await a.locator(".spar-ring").waitFor({ state: "detached" });
+      assert.deepEqual(errors, []);
+      checks.push("field duel with movement, dash, edge and surrender");
+      return;
     }
     if (process.argv.includes("--edge-cases")) {
       await a.setViewportSize({ width: 1280, height: 720 });
@@ -163,26 +200,41 @@ const errors = [],
     await act(b, "accept");
     await a.locator(".spar-ring").waitFor();
     const hp = () => b.locator(".spar-side:not(.spar-rival) .spar-name span").innerText();
-    const heavy = () => click(a, '[data-spar=heavy][aria-disabled="false"]');
-    await heavy();
-    await b.waitForTimeout(630);
-    await click(b, "[data-spar=dodge]");
-    await b.waitForTimeout(1400);
-    assert.equal(await hp(), "100");
-    checks.push("timed dodge avoids heavy");
-    await heavy();
-    await a.waitForTimeout(400);
+    const vitals = () => a.evaluate(() => __upclass.view().players.map(({ name, hp, exp }) => ({ name, hp, exp })));
+    const before = await vitals();
+    const beforeBag = await a.evaluate(() => __upclass.view().bag);
+    await a.evaluate(() => __upclass.growth().requestLearn({ "warrior.thrust": 1, "warrior.skill1": 1 }));
+    await a.waitForFunction(() => __upclass.hotbar.ranks()?.["warrior.skill1"] > 0);
+    await a.evaluate(() => __upclass.hotbar.place("1", "warrior.skill1"));
+    const target = await a.evaluate((n) => __upclass.view().players.find((p) => p.name === n).screen, names[1]);
+    const initial = await hp();
+    await a.mouse.click(target.x, target.y - 32);
+    await a.waitForTimeout(800);
+    await shot(a, "countdown");
+    assert.equal(await hp(), initial);
+    await a.locator('.spar-ring[data-ready="true"]').waitFor();
+    checks.push("no damage during countdown");
+    await a.mouse.move(target.x, target.y - 26);
+    await a.keyboard.press("1");
+    await a.waitForTimeout(1050);
+    console.log("Skill", initial, await hp());
+    assert.notEqual(await hp(), initial);
+    checks.push("learned Warrior sweep lands from hotbar");
+    await a.mouse.down();
+    await a.waitForTimeout(520);
+    await a.mouse.up();
+    await a.keyboard.press("Escape");
+    await a.waitForTimeout(450);
     await shot(a, "duel");
-    await b.waitForTimeout(1000);
-    assert.ok(Number(await hp()) < 100);
     assert.equal(await hp(), await a.locator(".spar-rival .spar-name span").innerText());
     checks.push("private damage synchronized");
-    await heavy();
-    await a.waitForTimeout(1450);
-    if (await a.locator(".spar-ring").count()) await heavy();
-    await Promise.all(pages.map((p) => p.locator(".spar-ring").waitFor({ state: "detached" })));
+    await a.mouse.down();
+    await Promise.all(pages.map((p) => p.locator(".spar-ring").waitFor({ state: "detached", timeout: 55000 })));
+    await a.mouse.up();
     await shot(a, "result");
-    checks.push("duel resolved for both");
+    assert.deepEqual(await vitals(), before);
+    assert.deepEqual(await a.evaluate(() => __upclass.view().bag), beforeBag);
+    checks.push("duel resolved for both without world HP or EXP changes");
     await qty(a, "herb.hibiscus", 6);
     assert.deepEqual(errors, []);
     console.log("PASS", checks);
