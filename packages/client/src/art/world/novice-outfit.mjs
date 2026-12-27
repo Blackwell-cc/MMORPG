@@ -7,6 +7,9 @@ import {starterHand} from './novice-starter-hands.mjs';
 export const NOVICE_PARTS=['torso','upperNear','upperFar','forearm','thighNear','thighFar','bootNear','bootFar','pelvis','handRelaxRight','handRelaxLeft','handGrip','handSupport','starterSword','starterShield','neckCollar','torsoWorn'];
 const names=NOVICE_PARTS.filter(name=>!name.startsWith('starter'));
 let loaded,loading;
+// These paths stay in the same local garment coordinates; the Canvas transform
+// still scales and rotates them for each character. Create each only when used.
+let shoulderClip,neckClip,collarClip,waistClip;
 export function setNoviceParts(parts){loaded=parts;}
 function images(){
  if(loaded)return loaded;
@@ -29,11 +32,11 @@ export function itemChest(c,r,art=images(),worn=false){
   const [x,y,w,h]=NOVICE_FIT.torso,iw=art.torso.naturalWidth||art.torso.width,ih=art.torso.naturalHeight||art.torso.height;
   // Cream shirt underlap remains inside both shoulder bindings as the arms swing.
   c.save();c.translate(x,y);c.scale(w/iw,h/ih);
-  c.clip(new Path2D('M21 35 Q38 43 43 67 L43 101 Q29 91 23 64Z M195 27 Q207 36 208 68 L198 92 Q190 68 195 27Z'));
+  c.clip(shoulderClip??=new Path2D('M21 35 Q38 43 43 67 L43 101 Q29 91 23 64Z M195 27 Q207 36 208 68 L198 92 Q190 68 195 27Z'));
   c.fillStyle='#f2dfc3';c.fillRect(0,0,220,130);c.restore();
   // The neckline is skin inside the cream binding, not a dark empty socket.
   if(worn&&!art.neckCollar){c.save();c.translate(x,y);c.scale(w/iw,h/ih);
-  c.clip(new Path2D('M84 13 Q107 24 126 15 L129 21 L123 35 L121 53 Q116 61 113 49 L108 32 Q96 26 84 13Z'));
+  c.clip(neckClip??=new Path2D('M84 13 Q107 24 126 15 L129 21 L123 35 L121 53 Q116 61 113 49 L108 32 Q96 26 84 13Z'));
   const skin=c.createLinearGradient(0,12,0,58);skin.addColorStop(0,'#bc7c5e');skin.addColorStop(.52,'#efbd94');skin.addColorStop(1,'#ffdab6');
   c.fillStyle=skin;c.fillRect(70,0,70,70);c.restore();}
  });
@@ -76,7 +79,7 @@ function wornChest(c,r,tone=0){
   c.fillStyle=skin;c.fill();c.restore();
  }
  if(art?.neckCollar)joint(c,r.chest,()=>{
-  c.save();c.clip(new Path2D(NOVICE_FIT.collar.clip));
+  c.save();c.clip(collarClip??=new Path2D(NOVICE_FIT.collar.clip));
   c.beginPath();c.rect(-500,-500,1000,388.5);c.clip();
   part(c,art.neckCollar,...NOVICE_FIT.collar.rect);c.restore();
  });
@@ -103,7 +106,7 @@ function fitWaist(layers){
  return {...layers,legs(c,r){
    const {x,y}=r.root??r.chest;
    c.save();c.translate(x,y);
-   c.clip(new Path2D("M-34 -36 H34 L41 -3 Q53 6 62 24 Q72 39 95 42 H315 V328 H-315 V42 H-95 Q-72 39 -62 24 Q-53 6 -41 -3Z"));
+   c.clip(waistClip??=new Path2D("M-34 -36 H34 L41 -3 Q53 6 62 24 Q72 39 95 42 H315 V328 H-315 V42 H-95 Q-72 39 -62 24 Q-53 6 -41 -3Z"));
    c.translate(-x,-y);legs(c,r);c.restore();
  }};
 }
