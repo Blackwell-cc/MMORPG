@@ -182,6 +182,7 @@ test("เข้าตีก่อนใน 320 px · ไกลกว่านั
   assert.equal(m[0]!.targetSession, null, "ยังไม่เริ่มเล่น");
   put(room, a, { x: C.x - 330, y: C.y });
   await sendAndWait(room, a, C2S.arrived, {});
+  room.advance(5000); // (G1.31) เวลาตั้งตัวหลังจอเปิด
   room.advance(500);
   assert.equal(m[0]!.targetSession, null, "330 px");
   put(room, a, { x: C.x + 150, y: C.y });

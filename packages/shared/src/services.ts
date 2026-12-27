@@ -135,6 +135,21 @@ export interface QuestRecord {
 }
 
 /** (G1.30) จุดยืนล่าสุดของผู้เล่น ใช้ได้กับแมพ mapId เท่านั้น */
+/** (G1.31) เลือดและมานาตอนออกจากแมพ · ใช้ได้เฉพาะคู่กับจุดยืนที่จดรายการเดียวกัน */
+export interface SavedVitals {
+  mapId: string;
+  hp: number;
+  mp: number;
+}
+
+/** จุดยืนที่จะจด · hp mp มาคู่กันจากห้องที่มีเลือดมานา (เมืองไม่ส่ง) */
+export interface SpotToSave {
+  x: number;
+  y: number;
+  hp?: number;
+  mp?: number;
+}
+
 export interface SavedSpot {
   mapId: string;
   x: number;
@@ -150,7 +165,7 @@ export interface WorldStore {
    * จดว่าผู้เล่นอยู่แมพไหนล่าสุด (เรียกเมื่อเข้าห้องแมพ)
    * (G1.30) spot = จุดยืนในแมพนั้น จดในรายการเดียวกัน · ไม่ใส่ = ลืมจุดเดิม (เข้าใหม่เกิดที่จุดเกิด เช่นล้มแล้วกลับเมือง)
    */
-  setLastMap(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void>;
+  setLastMap(playerId: string, mapId: string, spot?: SpotToSave): Promise<void>;
   /** null = ยังไม่เคยจด */
   getLastMap(playerId: string): Promise<string | null>;
   /** (G9.107) แมพที่เคยเข้าไปเอง (setLastMap จดให้) เรียงตามที่ไปก่อน */
@@ -159,9 +174,11 @@ export interface WorldStore {
    * (G1.30) จดจุดยืนของหลายคนในแมพเดียวเป็นรายการเดียว · ข้ามคนที่แมพล่าสุดไม่ใช่ mapId แล้ว
    * (ล้มแล้วแมพล่าสุดเป็นเมือง หรือย้ายแมพไปแล้ว) จุดของแมพเก่าจึงไม่ทับ
    */
-  saveSpots(mapId: string, spots: readonly { playerId: string; x: number; y: number }[]): Promise<void>;
+  saveSpots(mapId: string, spots: readonly ({ playerId: string } & SpotToSave)[]): Promise<void>;
   /** (G1.30) null = ไม่เคยจดหรือถูกลืม ใช้จุดเกิดของแมพ */
   getLastSpot(playerId: string): Promise<SavedSpot | null>;
+  /** (G1.31) null = จุดยืนล่าสุดไม่มีเลือดมานาคู่กัน (เมือง ไฟล์เดิม หรือล้มไปแล้ว) เข้าแบบเต็มเหมือนเดิม */
+  getLastVitals(playerId: string): Promise<SavedVitals | null>;
   /** เฉพาะภารกิจที่เคยมีความคืบหน้า ที่เหลือถือว่าเป็น 0 */
   getQuests(playerId: string): Promise<QuestRecord[]>;
   /**

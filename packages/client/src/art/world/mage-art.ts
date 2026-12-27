@@ -3,7 +3,7 @@ import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { eventRate } from "@upclass/shared/rules/attack-speed.ts";
 import { MAGE_BASIC, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
-import { firePhase, mageClock, magePose } from "./mage-motion.ts";
+import { carryWeight, firePhase, mageClock, magePose } from "./mage-motion.ts";
 import { elementCharge } from "./mage-battle-fx.ts";
 import { isEarthCast, elementSpell, FIRE_BALL, FLAME_PILLAR, FIRE_CAST_MS } from "@upclass/shared/data/mage-541.ts";
 import { fireCharge, fireFlight, firePages } from "./mage-fire.ts";
@@ -54,6 +54,8 @@ type Point = { x: number; y: number };
 interface Body {
   prev?: Point;
   walked: number;
+  carry?: number;
+  sampledAt?: number;
   /** (G4.28) rate: ตีไว (ActionEvent.rate) หรือร่ายเวทไวของเวท 541 · เวลาในท่า = เวลาจริง × rate */
   cast?: { start: number; rate: number; duration:number; target?: string; id: string; air?: number; fire:boolean; pillar:boolean; element?:string; launched?:boolean };
   tip?: Point;
@@ -184,6 +186,8 @@ export class MageArt {
     const air = body.cast?.air === undefined ? 0 : Math.cos(body.cast.air);
     const side = target && Math.abs(target.wx-p.wx)>3 ? Math.sign(target.wx-p.wx) : Math.abs(air) > .01 ? Math.sign(air) : p.facing;
     const moving = alive && (p.isSelf ? p.walkIntent : p.moving);
+    body.carry=carryWeight(body.carry ?? 0,moving,now-(body.sampledAt ?? now));
+    body.sampledAt=now;
     if (body.prev && moving) {
       const dx = p.wx-body.prev.x;
       body.walked += Math.min(26, Math.hypot(dx,p.wy-body.prev.y)) * (dx*side < -.1 ? -1 : 1);
@@ -208,7 +212,7 @@ export class MageArt {
     const {studio,layers} = this.art;
     const kit = this.kit(studio,p.rigBits);
     if (p.look.head) kit.head = "none";
-    const motion = {kit,moving,time:now*1000,gait:"jog" as const,walked:body.walked};
+    const motion = {kit,moving,time:now*1000,gait:"jog" as const,walked:body.walked,carry:body.carry};
     const castPose = (phase: number) => magePose(studio,motion,phase);
     const outfit03 = classLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits);
     const customHead = fittedHead(p.look.head, outfit03, "wizard");

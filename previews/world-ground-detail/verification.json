@@ -1,0 +1,178 @@
+[
+  {
+    "id": "meadow-01",
+    "tiles": 48,
+    "oldBytes": 9578668,
+    "newBytes": 17117526,
+    "meanSeamBefore": 3.27,
+    "meanSeamAfter": 11.47
+  },
+  {
+    "id": "hollowwood-01",
+    "tiles": 48,
+    "oldBytes": 4027728,
+    "newBytes": 10024286,
+    "meanSeamBefore": 3.74,
+    "meanSeamAfter": 13.4
+  },
+  {
+    "id": "forest-stairs-01",
+    "tiles": 35,
+    "oldBytes": 7869468,
+    "newBytes": 11462932,
+    "meanSeamBefore": 4.43,
+    "meanSeamAfter": 11.31
+  },
+  {
+    "id": "windmill-bluff-01",
+    "tiles": 30,
+    "oldBytes": 5907080,
+    "newBytes": 8128930,
+    "meanSeamBefore": 4.59,
+    "meanSeamAfter": 11.12
+  },
+  {
+    "id": "frostglass-basin-01",
+    "tiles": 63,
+    "oldBytes": 5169854,
+    "newBytes": 16005796,
+    "meanSeamBefore": 2.73,
+    "meanSeamAfter": 11.48
+  },
+  {
+    "id": "embercliff-flats-01",
+    "tiles": 48,
+    "oldBytes": 7195856,
+    "newBytes": 15749292,
+    "meanSeamBefore": 3.03,
+    "meanSeamAfter": 10.81
+  },
+  {
+    "id": "spirit-wreck-01",
+    "tiles": 48,
+    "oldBytes": 10115764,
+    "newBytes": 15615234,
+    "meanSeamBefore": 4.22,
+    "meanSeamAfter": 11.62
+  },
+  {
+    "id": "ironwhorl-quarry-01",
+    "tiles": 48,
+    "oldBytes": 10468756,
+    "newBytes": 15818108,
+    "meanSeamBefore": 4.3,
+    "meanSeamAfter": 10.97
+  },
+  {
+    "id": "thunder-plateau-01",
+    "tiles": 48,
+    "oldBytes": 7137454,
+    "newBytes": 14717006,
+    "meanSeamBefore": 3.4,
+    "meanSeamAfter": 11.48
+  },
+  {
+    "id": "moon-mirror-01",
+    "tiles": 48,
+    "oldBytes": 3536020,
+    "newBytes": 13349148,
+    "meanSeamBefore": 1.79,
+    "meanSeamAfter": 10.06
+  },
+  {
+    "id": "wind-rise-01",
+    "tiles": 42,
+    "oldBytes": 4886092,
+    "newBytes": 10381034,
+    "meanSeamBefore": 2.52,
+    "meanSeamAfter": 9.59
+  },
+  {
+    "id": "pollen-bells-01",
+    "tiles": 35,
+    "oldBytes": 3327500,
+    "newBytes": 9387818,
+    "meanSeamBefore": 2.1,
+    "meanSeamAfter": 10.07
+  },
+  {
+    "id": "wildwood-01",
+    "tiles": 88,
+    "oldBytes": 12524678,
+    "newBytes": 25767084,
+    "meanSeamBefore": 2.86,
+    "meanSeamAfter": 10.22
+  },
+  {
+    "id": "sun-ruins-01",
+    "tiles": 48,
+    "oldBytes": 7992480,
+    "newBytes": 14391946,
+    "meanSeamBefore": 3.42,
+    "meanSeamAfter": 11.38
+  },
+  {
+    "id": "plum-ridge-01",
+    "tiles": 63,
+    "oldBytes": 9219504,
+    "newBytes": 16146610,
+    "meanSeamBefore": 3.43,
+    "meanSeamAfter": 10.02
+  },
+  {
+    "id": "bell-pines-01",
+    "tiles": 48,
+    "oldBytes": 8833786,
+    "newBytes": 15951878,
+    "meanSeamBefore": 3.47,
+    "meanSeamAfter": 10.74
+  },
+  {
+    "id": "crystal-cavern-01",
+    "tiles": 30,
+    "oldBytes": 4290264,
+    "newBytes": 8365270,
+    "meanSeamBefore": 3.45,
+    "meanSeamAfter": 11.31
+  },
+  {
+    "id": "amber-root-01",
+    "tiles": 63,
+    "oldBytes": 13242472,
+    "newBytes": 21925910,
+    "meanSeamBefore": 4.33,
+    "meanSeamAfter": 11.98
+  },
+  {
+    "id": "caravan-camp-01",
+    "tiles": 63,
+    "oldBytes": 14761950,
+    "newBytes": 18992764,
+    "meanSeamBefore": 4.44,
+    "meanSeamAfter": 9.57
+  },
+  {
+    "id": "watchtower-01",
+    "tiles": 20,
+    "oldBytes": 5406630,
+    "newBytes": 7016514,
+    "meanSeamBefore": 4.52,
+    "meanSeamAfter": 11.65
+  },
+  {
+    "id": "town-01",
+    "tiles": 48,
+    "oldBytes": 12422576,
+    "newBytes": 11642246,
+    "meanSeamBefore": 9.13,
+    "meanSeamAfter": 12.91
+  },
+  {
+    "id": "shadowveil-pavilion-01",
+    "tiles": 70,
+    "oldBytes": 17383904,
+    "newBytes": 17383904,
+    "meanSeamBefore": 6.42,
+    "meanSeamAfter": 6.42
+  }
+]

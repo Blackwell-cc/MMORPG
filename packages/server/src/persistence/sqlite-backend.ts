@@ -32,6 +32,8 @@ import {
   type PlayerProgress,
   type QuestRecord,
   type SavedSpot,
+  type SavedVitals,
+  type SpotToSave,
   type SoldLine,
   type StatBlock,
   type StoredStack,
@@ -1435,7 +1437,7 @@ class SqliteSaveBackend implements SaveBackend {
   // ---------- แมพล่าสุดและภารกิจ (ฐานข้อมูลรุ่น 2) ----------
 
   /** ไม่รอดิสก์ (ดูหัวไฟล์) · อ่านค่าใหม่ได้ทันทีจากการเชื่อมต่อเดียวกัน · (G1.30) จุดยืนไปในรายการเดียวกัน */
-  async setLastMap(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void> {
+  async setLastMap(playerId: string, mapId: string, spot?: SpotToSave): Promise<void> {
     assertText(playerId, "playerId");
     assertText(mapId, "mapId");
     if (spot) assertSpot(spot);
@@ -1445,14 +1447,14 @@ class SqliteSaveBackend implements SaveBackend {
         const saved = this.#q.setLastMap.run(mapId, now, playerId);
         if (Number(saved.changes) !== 1) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
         this.#q.seeMap.run(playerId, mapId, now); // (G9.107)
-        if (spot) this.#q.putSpot.run(spot.x, spot.y, now, playerId, mapId);
+        if (spot) this.#putSpot(playerId, mapId, spot, now);
         else this.#q.dropSpot.run(playerId);
       }),
     );
   }
 
   /** (G1.30) ไม่รอดิสก์แบบเดียวกับแมพล่าสุด · ไม่แตะแถวใน players · คนที่แมพล่าสุดเปลี่ยนแล้วไม่ถูกเขียน */
-  async saveSpots(mapId: string, spots: readonly { playerId: string; x: number; y: number }[]): Promise<void> {
+  async saveSpots(mapId: string, spots: readonly ({ playerId: string } & SpotToSave)[]): Promise<void> {
     assertText(mapId, "mapId");
     for (const s of spots) {
       assertText(s.playerId, "playerId");
@@ -1462,9 +1464,21 @@ class SqliteSaveBackend implements SaveBackend {
     this.#withoutDiskWait(() =>
       this.#transaction("saveSpots", () => {
         const now = Date.now();
-        for (const s of spots) this.#q.putSpot.run(s.x, s.y, now, s.playerId, mapId);
+        for (const s of spots) this.#putSpot(s.playerId, mapId, s, now);
       }),
     );
+  }
+
+  /** จุดยืน + (G1.31) เลือดมานาในรายการเดียวกัน เวลาเดียวกัน */
+  #putSpot(playerId: string, mapId: string, s: SpotToSave, now: number): void {
+    const put = this.#q.putSpot.run(s.x, s.y, now, playerId, mapId);
+    if (Number(put.changes) === 1 && s.hp !== undefined && s.mp !== undefined) this.#q.putVitals.run(playerId, mapId, Math.max(1, Math.round(s.hp)), Math.max(0, Math.round(s.mp)), now);
+  }
+
+  async getLastVitals(playerId: string): Promise<SavedVitals | null> {
+    this.#assertOpen();
+    const row = this.#q.vitalsOf.get(playerId);
+    return row ? { mapId: str(row, "map_id"), hp: int(row, "hp"), mp: int(row, "mp") } : null;
   }
 
   async getLastSpot(playerId: string): Promise<SavedSpot | null> {
@@ -1783,6 +1797,8 @@ interface Statements {
   mapsOf: Query;
   putSpot: StatementSync;
   dropSpot: StatementSync;
+  putVitals: StatementSync;
+  vitalsOf: Query;
   spotOf: Query;
   coinsOf: Query;
   addCoins: StatementSync;
@@ -1901,6 +1917,14 @@ function prepareStatements(db: DatabaseSync): Statements {
         " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, x = excluded.x, y = excluded.y, saved_at = excluded.saved_at",
     ),
     dropSpot: db.prepare("DELETE FROM player_spots WHERE player_id = ?"),
+    putVitals: db.prepare(
+      "INSERT INTO player_vitals (player_id, map_id, hp, mp, saved_at) VALUES (?, ?, ?, ?, ?)" +
+        " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, hp = excluded.hp, mp = excluded.mp, saved_at = excluded.saved_at",
+    ),
+    vitalsOf: q(
+      "SELECT v.map_id AS map_id, v.hp AS hp, v.mp AS mp FROM player_vitals v JOIN player_spots s" +
+        " ON s.player_id = v.player_id AND s.map_id = v.map_id AND s.saved_at = v.saved_at WHERE v.player_id = ?",
+    ),
     spotOf: q("SELECT map_id, x, y FROM player_spots WHERE player_id = ?"),
     coinsOf: q("SELECT coins FROM players WHERE player_id = ?"),
     addCoins: db.prepare("UPDATE players SET coins = coins + ?, updated_at = ? WHERE player_id = ?"),

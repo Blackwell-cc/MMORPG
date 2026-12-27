@@ -1,4 +1,6 @@
 {
+  "worldGroundRelease": {"version":"443158f8","date":"2026-12-27T14:09:54+07:00","previous":"4b917e8e","deployed":true,"onlineVerified":true,"savedPlayers":19,"maps":22,"tiles":1082,"report":"coord/world-ground-detail.md"},
+  "mageWalkRelease": {"version":"4b917e8e","date":"2026-12-27T13:58:00+07:00","previous":"390d6702","deployed":true,"onlineVerified":true,"savedPlayers":19,"maps":22,"review":14},
   "mageSkillsRelease": {
     "version": "7bb2f959",
     "date": "2026-12-27T13:24:00+07:00",

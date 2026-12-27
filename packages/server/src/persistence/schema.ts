@@ -429,6 +429,15 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       applied_json TEXT NOT NULL,
       PRIMARY KEY (player_id, request_id)
     ) STRICT`);
+    // (G1.31 27 ธ.ค. 2026) เลือดและมานาตอนออกจากแมพ · ตารางเพิ่มเติมนอกเลขรุ่น เซิร์ฟเวอร์รุ่นก่อนเปิดไฟล์นี้ได้และไม่แตะ
+    // ใช้ได้เมื่อ saved_at ตรงกับแถวใน player_spots (จดรายการเดียวกัน): ถอยรุ่นไปเล่นแล้วกลับมา ค่าเก่าจึงไม่ถูกใช้
+    db.exec(`CREATE TABLE IF NOT EXISTS player_vitals (
+      player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
+      map_id TEXT NOT NULL,
+      hp INTEGER NOT NULL CHECK(hp >= 1),
+      mp INTEGER NOT NULL CHECK(mp >= 0),
+      saved_at INTEGER NOT NULL
+    ) STRICT`);
     // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
     ensureVisitedMaps(db);
   }
