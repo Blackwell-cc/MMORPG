@@ -1,3 +1,5 @@
+import { renderScale } from "../../logic/render-scale.ts";
+import { touchMode } from "../../logic/touch-mode.ts";
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { affinity } from "./mage-aura.ts";
@@ -536,7 +538,7 @@ export class ArtWorld implements WorldRenderer {
       old && old.layout.id === layout.id
         ? old
         : hasMapArt(layout.id)
-          ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
+          ? new MapArt(layout, () => renderScale() * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
     art?.setFocus(this.arrivalFocus, this.arrivalEntry);
@@ -1527,7 +1529,7 @@ export class ArtWorld implements WorldRenderer {
 
   private syncCanvas(): number {
     const game = this.scene.game.canvas;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = renderScale();
     const w = game.clientWidth;
     const h = game.clientHeight;
     const style = this.canvas.style;
@@ -2030,7 +2032,7 @@ export class ArtWorld implements WorldRenderer {
         }
       }
       atScreenSize(ctx, t.x, t.y, z, () => {
-        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark);
+        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, touchMode() ? "" : "E", mark);
         if (!npc) return;
         // Keep the clickable NPC tag and quest marker anchored. Lift overlapping player bars.
         const reserve = (left: number, top: number, right: number, bottom: number) => {

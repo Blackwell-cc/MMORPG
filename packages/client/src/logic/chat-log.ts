@@ -4,6 +4,7 @@
 // แสดง `ชื่อผู้ส่ง: ข้อความ` ตาม G11.14 · ทวิภาคเป็นตัวแสดงผล ไม่ใช่ส่วนของชื่อ · ไม่เก็บลงเครื่อง (รีโหลดแล้วหาย)
 import type { ChatChannel, ChatEvent, ChatRejectReason } from "@upclass/shared";
 import type { ChatKind, ChatLine } from "../view/renderer.ts";
+import { handWords } from "./touch-mode.ts";
 
 /** แท็กหน้าบรรทัดระบบและสีตามแบบ V34 (hud32.mjs: [ระบบ] ทอง [ได้รับ] เขียวมิ้นต์ [ต่อสู้] ทอง) · [ขาย] ใช้สีมิ้นต์แบบของที่ได้ */
 export const CHAT_TAGS: Readonly<Record<Exclude<ChatKind, "chat">, { tag: string; color: string }>> = {
@@ -136,8 +137,8 @@ export function composerTarget(tab: ChatTabId, chosen: "world" | "party" | "whis
 
 /** ข้อความภาษาไทยของแชต (คำพูดยังรอตรวจคำ) */
 export const CHAT_TEXT = {
-  placeholder: "กด Enter เพื่อแชต",
-  typing: "Enter ส่ง · Esc ออก",
+  placeholder: handWords("กด Enter เพื่อแชต", "แตะเพื่อแชต"),
+  typing: handWords("Enter ส่ง · Esc ออก", "พิมพ์ข้อความ"),
   guildClosed: "แชตกิลด์จะเปิดเมื่อมีระบบกิลด์",
   noPeer: "กดชื่อผู้เล่นในแชต แล้วเลือกกระซิบ",
   more: "เพิ่มเติม",

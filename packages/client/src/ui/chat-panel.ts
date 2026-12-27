@@ -264,7 +264,11 @@ export class ChatPanel {
     this.focusInput();
   }
 
+  /** (G15.51) จอสัมผัสย่อแชตไว้: เปิดแผ่นแชตก่อนโฟกัส */
+  beforeFocus?: () => void;
+
   focusInput(): void {
+    this.beforeFocus?.();
     if (this.inputEnabled()) this.input.focus();
   }
 

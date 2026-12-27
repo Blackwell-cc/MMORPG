@@ -1,3 +1,4 @@
+import { touchMode } from "../logic/touch-mode.ts";
 import { layoutForMap, roomForMap } from "@upclass/shared/data/world.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { YOUNGLEAF_TYPES } from "@upclass/shared/data/youngleaf.ts";
@@ -111,6 +112,11 @@ export class Atlas {
     this.get(".ua-back").onclick=()=>this.hide();
     this.get(".ua-close").onclick=close;
     this.get(".ua-home").onclick=()=>this.pick(this.current);
+    if(touchMode()){ // (G15.51) จอมือถือ: เริ่มแบบขยายให้อ่านชื่อเขตออก ลากดูได้ แตะ "ทั้งทวีป" สลับ
+      const whole=this.get(".ua-whole");
+      whole.setAttribute("role","button");
+      whole.onclick=()=>{const fit=this.get(".ua-window").classList.toggle("ua-fit");whole.textContent=fit?"ขยาย":"ทั้งทวีป";this.centre();};
+    }
     el.addEventListener("click",e=>{
       const target=(e.target as Element).closest("[data-key]");
       if(target)this.pick(target.getAttribute("data-key")!);
@@ -151,6 +157,13 @@ export class Atlas {
       }
     });
   }
+  /** (G15.51) จอมือถือ: เลื่อนแผนที่ที่ขยายไว้ให้เขตกลางทวีปอยู่กลางช่อง */
+  private centre(){
+    if(!touchMode())return;
+    const w=this.get(".ua-window");
+    w.scrollLeft=(w.scrollWidth-w.clientWidth)*.49;
+    w.scrollTop=(w.scrollHeight-w.clientHeight)*.52;
+  }
   open(mapId:string,level:number){
     const here=core.find(k=>ids[k]===mapId);
     if(!here)throw Error("Unknown atlas location");
@@ -158,7 +171,7 @@ export class Atlas {
     this.panel.hidden=false;
     this.get(".ua-home span").textContent="คุณอยู่ที่"+name(here);
     this.get(".ua-back").title="แผนที่ย่อย · "+name(here);
-    this.draw();this.card();this.get(".ua-back").focus({preventScroll:true});
+    this.draw();this.card();this.centre();this.get(".ua-back").focus({preventScroll:true});
   }
   hide(){
     if(this.panel.hidden)return;

@@ -848,7 +848,8 @@ export class PartyFrame {
     const p = partyFramePlace(width, height, percent, count);
     this.compact = p.compact;
     this.fit = p.fit;
-    const scale = Math.min(p.scale, Math.max(.78, p.scale * .8));
+    const scale = p.width ? 1 : Math.min(p.scale, Math.max(.78, p.scale * .8));
+    if (p.width) this.root.style.width = `${p.width}px`;
     this.root.style.transform = `translate(${p.x}px,${p.y}px) scale(${scale})`;
   }
 

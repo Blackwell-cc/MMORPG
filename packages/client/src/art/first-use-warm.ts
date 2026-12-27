@@ -11,6 +11,7 @@
 // เลือกเฉพาะของที่ใช้: สกิลของอาชีพเรา (Warrior Novice Archer Mage: class-warm.ts) มอนชนิดที่อยู่ในแมพนี้
 // ภาพมอนที่ยังโหลดไม่เสร็จไม่นับและไม่รอ (จอโหลดไม่ช้าลง) · ทำครั้งเดียวต่อหน้าเว็บ (ชื่องานซ้ำข้าม)
 // ?firstwarm=0 = ไม่เตรียม (ไว้วัดเทียบ tools/e2e/first-use.mjs) · อ่านผลตอนพัฒนา: __upclassFirstUse
+import { renderScale } from "../logic/render-scale.ts";
 import { ON_GPU } from "./steady-canvas.ts";
 import type Phaser from "phaser";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -591,7 +592,7 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
     const host = scene.game.canvas?.parentElement ?? document;
     return host.querySelector<HTMLCanvasElement>("canvas.art-world");
   };
-  const stageScale = (): number => Math.min(2, window.devicePixelRatio || 1) * (scene.cameras.main?.zoom || 1) * UNIT;
+  const stageScale = (): number => renderScale() * (scene.cameras.main?.zoom || 1) * UNIT;
   // (G5.91) เปลี่ยนอาชีพสด: งานเดียวกันบนแคนวาสที่ไม่แสดง ขนาดและสเกลเดียวกับโลก (ไม่มีจอโหลดบัง จึงวาดทับโลกไม่ได้)
   let offscreen: { cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | undefined;
   const quiet = new QuietWarm<WarmStage>(queue, {

@@ -37,7 +37,10 @@ const opt = (name, fallback) => {
 const CLIENT = opt("client", "http://localhost:5301").replace(/\/$/, "");
 const GAME_PORT = Number(opt("port", "2902"));
 const SIZES = opt("sizes", "1366x768,1626x865,1920x1080").split(",").map((s) => s.split("x").map(Number));
-const HUDS = opt("huds", "50,100,110").split(",").map(Number);
+// (G15.51 แชมป์ 28 ธ.ค.) --mobile: จอสัมผัสจำลอง (DPR 2) หน้าเดียวหมุน/เปลี่ยนขนาดระหว่างเล่นจริง ตาม --sizes · HUD 85 (ค่าเริ่ม) · ภาพทุกบานทุกขนาด
+//   เพิ่มปัญหา small-text (ตัวหนังสือที่เห็นเล็กกว่า 12 px) และ small-target (ปุ่มแตะเล็กกว่า 44 px ด้านใดด้านหนึ่ง)
+const MOBILE = args.includes("--mobile");
+const HUDS = MOBILE ? [85] : opt("huds", "50,100,110").split(",").map(Number);
 const ONLY = opt("only", "").split(",").map((s) => s.trim()).filter(Boolean);
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-window-sweep-${Date.now()}`)));
 const SHOTS = path.join(OUT, "shots");
@@ -47,7 +50,7 @@ const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--ena
 const SHOT_ALL = { sizes: opt("shot-sizes", "1920x1080").split(","), huds: opt("shot-huds", "100").split(",").map(Number) };
 /** ระยะที่ยอมให้ล้น (px CSS): ขอบมนและการปัดเศษ */
 const TOL = 1.5;
-const PROBLEMS = new Set(["outside-frame", "off-screen", "clickables-overlap", "clickable-blocked", "text-cut", "text-cut-height", "text-spills"]);
+const PROBLEMS = new Set([...(MOBILE ? ["small-text", "small-target"] : []), "outside-frame", "off-screen", "clickables-overlap", "clickable-blocked", "text-cut", "text-cut-height", "text-spills"]);
 
 const FORBIDDEN = new Set([2567, 5173, 8080, 8096, 8097]);
 if (FORBIDDEN.has(GAME_PORT) || FORBIDDEN.has(Number(new URL(CLIENT).port || 80))) {
@@ -61,7 +64,7 @@ const log = (...m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padS
 
 // ---------------------------------------------------------------------------------------------
 // วัดในหน้า: frameSel = กรอบของหน้าต่างนี้ (หลายกรอบได้ เช่น กระเป๋า + ตัวละคร) · คืนรายการและกรอบของแต่ละชิ้น
-const MEASURE = String.raw`((frameSel, TOL) => {
+const MEASURE = String.raw`((frameSel, TOL, MOBILE) => {
   const W = innerWidth, H = innerHeight;
   const vis = (el) => {
     const r = el.getBoundingClientRect();
@@ -150,6 +153,15 @@ const MEASURE = String.raw`((frameSel, TOL) => {
         const alsoOff = Math.max(...Object.values(off)) > TOL ? " · ออกนอกจอด้วย (" + sides(off) + ")" : "";
         const decor = !isClick && !el.innerText?.trim() && !el.matches("input,select,textarea");
         issues.push({ kind: decor ? "decor-outside" : "outside-frame", what: isClick ? "clickable" : decor ? "decor" : "text/box", frame: fname, el: label(el), box: box(s), detail: "เกินกรอบ " + sides(over) + alsoOff });
+      }
+      if (MOBILE) {
+        const r = el.getBoundingClientRect();
+        const k = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;
+        if (hasText(el) && !el.closest("[aria-hidden=true]")) {
+          const px = parseFloat(getComputedStyle(el).fontSize) * k;
+          if (px < 11.9) issues.push({ kind: "small-text", what: "text", frame: fname, el: label(el), box: box(s), detail: "ตัวหนังสือ " + px.toFixed(1) + " px" });
+        }
+        if (isClick && Math.min(r.width, r.height) < 43.5) issues.push({ kind: "small-target", what: "clickable", frame: fname, el: label(el), box: box(s), detail: Math.round(r.width) + "×" + Math.round(r.height) + " px" });
       }
       if (textBox(el) && el.clientWidth > 0) {
         const cs = getComputedStyle(el);
@@ -545,6 +557,7 @@ async function shopTabs(page, measure, npcId, base) {
 // ---------------------------------------------------------------------------------------------
 // หน้าต่างทั้งหมด · where: field = ทุ่ง town = เมือง · job: เฉพาะอาชีพนี้ · prep ครั้งเดียว · run(page, measure) ทุกขนาด HUD
 const STEPS = [
+  { id: "hud", where: "field", note: "HUD ทั้งจอ (ภาพดูด้วยตา)", run: (page, measure) => measure("hud", ".ahud") },
   { id: "rail", where: "field", note: "กรอบเควสขวา (Novice Lv 10: เควสเลือกอาชีพ + NEW + เควสหลัก + ปุ่มใต้กรอบ)",
     run: (page, measure) => measure("rail", F.rail) },
   { id: "bag", where: "field", run: async (page, measure) => { await key(page, "I"); await waitOpen(page, F.v88, "กระเป๋า"); await measure("bag", F.v88); } },
@@ -673,12 +686,22 @@ const STEPS = [
 const results = [];
 const tag = (size, hud) => `${size}@${hud}`;
 
+/** (G15.51) เปลี่ยนขนาดจอระหว่างเล่นเหมือนหมุนมือถือ */
+async function setSize(page, w, h) {
+  await page.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true, screenOrientation: w > h ? { type: "landscapePrimary", angle: 90 } : { type: "portraitPrimary", angle: 0 } });
+  await sleep(500);
+}
+
 async function sizeRun(si, w, h) {
   const br = await launch(`s${si}`, w, h);
   const page = br.page;
-  const size = `${w}x${h}`;
+  let size = `${w}x${h}`;
   const meta = { size };
   try {
+    if (MOBILE) {
+      await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+      await setSize(page, w, h);
+    }
     await page.send("Page.navigate", { url: gameUrl(si) });
     await waitFor("เข้าทุ่ง", async () => {
       const v = await page.read("__upclass.view()");
@@ -704,22 +727,25 @@ async function sizeRun(si, w, h) {
         results.push({ win: step.id, size, hud: "-", job: meta.job, error: `เตรียมไม่สำเร็จ: ${e.message.slice(0, 200)}` });
         continue;
       }
-      for (const hud of HUDS) {
+      for (const [hud, sw, sh] of MOBILE ? SIZES.map(([sw, sh]) => [HUDS[0], sw, sh]) : HUDS.map((p) => [p])) {
         await closeAll(page);
-        await setHud(page, hud);
+        if (MOBILE) {
+          size = `${sw}x${sh}`;
+          await setSize(page, sw, sh);
+        } else await setHud(page, hud);
         const measure = async (name, frames) => {
           await waitOpen(page, frames, name, 3_000);
           await page.eval(`${SETTLE}(${JSON.stringify(frames)})`);
           await sleep(200);
-          const m = await page.eval(`${MEASURE}(${JSON.stringify(frames)}, ${TOL})`);
+          const m = await page.eval(`${MEASURE}(${JSON.stringify(frames)}, ${TOL}, ${MOBILE})`);
           const problems = m.issues.filter((i) => PROBLEMS.has(i.kind));
           const row = { win: name, size, hud, job: meta.job, frames: m.frames, issues: m.issues, shots: [] };
           const stem = `${name}-${size}-hud${hud}`;
-          if (SHOT_ALL.sizes.includes(size) && SHOT_ALL.huds.includes(hud)) {
+          if (MOBILE || (SHOT_ALL.sizes.includes(size) && SHOT_ALL.huds.includes(hud))) {
             await page.shot(path.join(SHOTS, `${stem}.png`));
             row.shots.push(`${stem}.png`);
           }
-          if (problems.length > 0) {
+          if (problems.length > 0 && !MOBILE) {
             await page.eval(`${MARK}(${JSON.stringify(problems.map((p) => p.box))})`);
             await page.shot(path.join(SHOTS, `${stem}-flag.png`));
             await page.eval(UNMARK);
@@ -741,7 +767,8 @@ async function sizeRun(si, w, h) {
     }
   } catch (e) {
     results.push({ win: "(ทั้งขนาด)", size, hud: "-", job: meta.job, error: e.message.slice(0, 300) });
-    log(`${w}×${h}: หยุด ${e.message.slice(0, 200)}`);
+    log(`${w}×${h}: หยุด ${e.message.slice(0, 200)} · ที่ ${await page.eval("location.href + ' · ' + document.body.innerText.slice(0, 200)").catch(() => "?")}`);
+    await page.shot(path.join(SHOTS, "stopped.png")).catch(() => {});
   } finally {
     meta.pageErrors = page.errors.slice(0, 10);
     await closeChrome(br);
@@ -809,7 +836,7 @@ async function main() {
   fs.mkdirSync(SHOTS, { recursive: true });
   log(`ผลอยู่ที่ ${OUT}`);
   const metas = [];
-  for (const [si, [w, h]] of SIZES.entries()) metas.push(await sizeRun(si, w, h));
+  for (const [si, [w, h]] of (MOBILE ? SIZES.slice(0, 1) : SIZES).entries()) metas.push(await sizeRun(si, w, h));
   fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify({ client: CLIENT, sizes: SIZES, huds: HUDS, metas, results }, null, 1));
   const text = report(metas);
   fs.writeFileSync(path.join(OUT, "report.txt"), text);

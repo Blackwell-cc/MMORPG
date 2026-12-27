@@ -6,6 +6,7 @@ import { LOOT_PRIORITY_MS, type PartyEvent, type PartyFailReason, type PartyMemb
 import { PARTY, PARTY_EXP_LABEL, PARTY_LOOT_LABEL, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { DEATH } from "@upclass/shared/data/death.ts";
 import { blockRects, hudLayout } from "../art/hud/v34-layout.ts";
+import { touchHud, touchInsets } from "./touch-hud.ts";
 
 /** ค่าทดลองของกรอบปาร์ตี้ (ยังไม่อนุมัติ) */
 /**
@@ -14,7 +15,12 @@ import { blockRects, hudLayout } from "../art/hud/v34-layout.ts";
  */
 export const PARTY_FRAME = { width: 296, title: 46, row: 112, compact: 66, foot: 5, gapTop: 22, gapChat: 12, more: 24 } as const;
 
+/** (G15.51) กรอบสมาชิกบนจอสัมผัส: px จอจริง (สไตล์อยู่ใน ui/mobile.css) */
+export const PARTY_TOUCH = { title: 32, row: 44, more: 20 } as const;
+
 export interface PartyFramePlace {
+  /** จอสัมผัส: ความกว้างจริง ไม่ย่อด้วยสเกล */
+  width?: number;
   /** มุมซ้ายบนบนจอ (พิกเซล) */
   x: number;
   y: number;
@@ -37,6 +43,16 @@ export interface PartyFramePlace {
  */
 export function partyFramePlace(width: number, height: number, percent: number, count: number): PartyFramePlace {
   const F = PARTY_FRAME;
+  const inset = touchInsets();
+  if (inset) {
+    // (G15.51) จอสัมผัส: แถวย่อในช่องที่ผัง touch-hud เว้นไว้ · ที่เหลือบอก +N
+    const T = touchHud(width, height, percent, inset);
+    const M = PARTY_TOUCH;
+    const all = M.title + count * M.row <= T.party.h;
+    const fitT = all ? count : Math.max(0, Math.min(count - 1, Math.floor((T.party.h - M.title - M.more) / M.row)));
+    const bottom = T.party.y + M.title + fitT * M.row + (fitT < count ? M.more : 0);
+    return { x: Math.round(T.party.x), y: Math.round(T.party.y), scale: 1, compact: true, fit: fitT, bottom, statusBottom: T.status.y + T.status.h, chatTop: T.chat.y, width: Math.round(T.party.w) };
+  }
   const L = hudLayout(width, height, percent);
   const r = blockRects(width, height, percent);
   const s = L.css;

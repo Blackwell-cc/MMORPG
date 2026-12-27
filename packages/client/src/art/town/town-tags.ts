@@ -102,7 +102,7 @@ export function drawTownTag(
     c.fill();
   }
   if (mark) drawQuestMark(c, x, y, mark, now);
-  if (current) {
+  if (current && key) {
     // ปุ่มกดข้างป้าย กะพริบเบา ๆ ให้รู้ว่ากดได้ (แบบเดียวกับป้าย v68 ของเกม)
     const kx = left + width + 8;
     c.globalAlpha = 0.82 + 0.18 * Math.sin(now * 5);

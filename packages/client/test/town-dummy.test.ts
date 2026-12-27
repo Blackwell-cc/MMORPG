@@ -66,7 +66,7 @@ test("(G2.17 + G3.12) คลิกหุ่น = เลือกเป็นเ�
   assert.equal(monsterUnder({ x: TOWN_DUMMY.x, y: TOWN_DUMMY.y }, [{ id: TOWN_DUMMY.id, x: TOWN_DUMMY.x, y: TOWN_DUMMY.y, alive: true }]), TOWN_DUMMY.id);
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /this\.leftClick = this\.peaceful \? undefined : /, "ในเมืองจำคลิกเฉพาะตอนใกล้หุ่น");
-  assert.match(scene, /const held = aimed && pointer\.leftButtonDown\(\)/, "กดค้างที่อื่นในเมืองไม่ยิงลม");
+  assert.match(scene, /const held = aimed && \(pointer\.leftButtonDown\(\)/, "กดค้างที่อื่นในเมืองไม่ยิงลม");
   assert.match(scene, /if \(hit \|\| !this\.atDummy\) \{\s+this\.basicQueuedAt = Number\.NEGATIVE_INFINITY;\s+this\.leftClick = undefined;/, "คลิก NPC ไม่กลายเป็นตีหุ่น");
 });
 

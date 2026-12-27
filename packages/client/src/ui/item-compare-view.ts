@@ -108,6 +108,24 @@ function box(parent: HTMLElement, cls: string, side: string, card: ItemCardData 
   }
 }
 
+/** (G15.51) จอสัมผัส: ผลเทียบแผ่นเดียวในกล่องรายละเอียด · แถวละ ค่าที่ใส่อยู่ → ค่าของชิ้นนี้ */
+export function itemCompareSummary(cmp: GearCompare): HTMLElement {
+  ensureStyle();
+  const root = document.createElement("div");
+  root.className = "cmp-touch";
+  add(root, "p", "cmp-side", cmp.worn ? `${T.worn}: ${cmp.worn.name}` : T.nothingWorn);
+  verdictStrip(root, cmp, cmp.verdict);
+  if (cmp.wornInactive) add(root, "p", "cmp-empty", T.wornInactive);
+  for (const r of cmp.rows) {
+    const row = add(root, "div", "cmp-row");
+    add(row, "span", "", r.label);
+    const v = add(row, "span");
+    add(v, "b", "", `${r.left} → ${r.right}`);
+    add(v, "i", r.chip.tone, r.chip.text);
+  }
+  return root;
+}
+
 /** เนื้อของกล่องเทียบ · small = จอเล็ก: กล่องซ้ายเหลือชื่อกับแถวค่า */
 export function itemCompareBody(cmp: GearCompare, worn: ItemCardData | undefined, pointed: ItemCardData, small: boolean): HTMLElement {
   ensureStyle();
