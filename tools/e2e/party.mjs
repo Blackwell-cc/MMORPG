@@ -18,7 +18,7 @@
 // ต้องมีเซิร์ฟเวอร์ทดสอบและหน้าเว็บ vite dev รันอยู่ก่อน (ห้ามใช้พอร์ต 2567/5173 ของเจ้าของ):
 //   node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้.sqlite>
 //   npm run dev -w @upclass/client -- --port 5301 --strictPort
-//   node tools/e2e/party.mjs --client http://localhost:5301 --port 2801 [--size 1366x768] [--out <โฟลเดอร์>]
+//   node tools/e2e/party.mjs --client http://localhost:5301 --port 2801 [--world-invite] [--size 1366x768] [--out <โฟลเดอร์>]
 // ผล: ตารางบนจอ + results.md/results.json + ภาพหน้าจอในโฟลเดอร์ผล · exit 0 = ผ่านทุกข้อ 1 = มีข้อไม่ผ่าน 2 = เตรียมไม่ได้
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -279,7 +279,7 @@ async function waitFor(what, fn, timeoutMs = 20_000, every = 200) {
 
 async function open(page, map) {
   await page.send("Page.navigate", { url: gameUrl(page.label, map) });
-  await waitFor(`${page.label} หน้าเว็บโหลดเสร็จ`, () => page.eval("!!globalThis.__upclass?.link").catch(() => false), BOOT_MS, 300);
+  await waitFor(`${page.label} หน้าเว็บโหลดเสร็จ`, () => page.eval("typeof globalThis.__upclass?.view === 'function'").catch(() => false), BOOT_MS, 300);
   await waitFor(`${page.label} เข้าห้อง`, async () => {
     const v = await page.view();
     return v?.status === "connected" && v.players.some((p) => p.self) && (!map || v.mapId === map);
@@ -289,6 +289,7 @@ async function open(page, map) {
     const phase = await page.eval("globalThis.__upclass?.naming?.()?.flow.phase ?? 'hidden'").catch(() => "hidden");
     return phase === "hidden" || phase === "done";
   }, 20_000, 200);
+  await waitFor(`${page.label} หน้าจอโหลดปิด`, () => page.eval("!document.querySelector('#arrival:not([hidden]),.map-cover:not([hidden])')"), BOOT_MS, 250);
 }
 
 const me = (v) => v?.players.find((p) => p.self);
@@ -468,7 +469,10 @@ async function main() {
 
     // ---------- 1 ----------
     await check(1, "สามคนเข้าทุ่งเห็นกัน", async () => {
-      await Promise.all([open(a), open(b), open(c)]);
+      // The current client has a heavier first-use load; new world-click QA
+      // opens one client at a time to avoid timing out three cold starts.
+      if (WORLD_INVITE) for (const page of [a, b, c]) await open(page);
+      else await Promise.all([open(a), open(b), open(c)]);
       const ok = await waitFor("เห็นกันครบ", async () => {
         const vs = await Promise.all([a.view(), b.view(), c.view()]);
         return vs.every((v) => Object.values(NAMES).every((n) => v?.players.some((p) => p.name === n && !p.disconnected))) ? vs : undefined;

@@ -102,6 +102,7 @@ import { ServerClock, telegraphProgress } from "../logic/server-clock.ts";
 import { SERVER_DELAY_DEFAULTS, ServerDelay, ownStepMs, releaseCreditMs } from "../logic/server-delay.ts";
 import { WalkPickup } from "../logic/walk-pickup.ts";
 import { aimAngle, pickNearestTarget, type TargetCandidate } from "../logic/targeting.ts";
+import { playerAt, type ContextPlayer } from "../logic/player-context.ts";
 import { formatSeconds, itemName, QUIET_REJECTS, rejectText, TH, type LinkStatus } from "../logic/text-th.ts";
 import { menuShortcut } from "../logic/menu-shortcuts.ts";
 import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
@@ -992,6 +993,8 @@ export class FieldScene extends Phaser.Scene {
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
       if (this.auto.open) return;
+      // G11.42: a context menu is a social action, so it does not cancel walking or AUTO.
+      if (p.rightButtonDown() && this.openClickedPlayer(p)) return;
       // (G9.56) คลิกซ้ายหรือขวา = เลิกเดินทางข้ามแมพที่สั่งจากแผนที่โลก
       if (p.leftButtonDown() || p.rightButtonDown()) this.cancelJourney();
       // (G12.10) คลิกขวาเดิน = หยุด AUTO · คลิกซ้ายตีไม่หยุด AUTO ปล่อยให้ AUTO เลือกเป้าเอง
@@ -3677,6 +3680,27 @@ export class FieldScene extends Phaser.Scene {
   }
 
   // ---------- คลิกขวาเดิน และพุ่ง (ลูกทีม ง 13 ธ.ค.) ----------
+
+  /** G11.42: ดูตัวละครที่วาดอยู่ตรงเมาส์ก่อนส่งคลิกขวาไปให้ระบบเดิน */
+  private openClickedPlayer(pointer: Phaser.Input.Pointer): boolean {
+    if (!this.link.sendParty || this.link.status !== "connected" || this.naming?.open ||
+        this.hud.windowOpen?.() || this.social.anyOpen || this.party.windowOpen || this.talk?.isOpen || this.board?.isOpen) return false;
+    const point = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+    const candidates: ContextPlayer[] = [];
+    const selfId = this.link.sessionId;
+    this.link.state?.players.forEach((player, key) => {
+      if (!player.id || player.disconnected || player.pageClosed) return;
+      const self = key === selfId;
+      const pos = self ? this.selfPos() : this.remotePos(this.others.get(key));
+      if (pos) candidates.push({ ...pos, playerId: player.id, name: player.name, level: player.level, self });
+    });
+    const selected = playerAt(point, candidates);
+    if (!selected) return false;
+    const rect = this.game.canvas.getBoundingClientRect();
+    const clientX = rect.left + pointer.x * rect.width / this.scale.width;
+    const clientY = rect.top + pointer.y * rect.height / this.scale.height;
+    return this.social.openPlayerMenu(selected, clientX, clientY);
+  }
 
   /** จำคลิกขวาเป็นจุดในโลกตอนคลิก ใช้ในเฟรมถัดไป (คลิกใหม่ก่อนใช้ = ใช้อันใหม่) */
   private queueRightClick(p: Phaser.Input.Pointer): void {
