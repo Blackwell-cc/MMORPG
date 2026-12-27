@@ -1,4 +1,6 @@
 import { smoothPanels } from "./panel-surface.ts";
+import { touchMode } from "../logic/touch-mode.ts";
+import { touchFlow } from "./touch-flow.ts";
 import { paintQuality } from "./gear-quality.ts";
 import { optionText } from "@upclass/shared/data/meadow-quality.ts";
 import { itemCardData } from "../logic/item-card.ts";
@@ -239,10 +241,19 @@ export class V88Windows {
     this.cu = this.buildCharacter(this.panels.character);
     this.ui = this.buildBag(this.panels.bag);
     this.pu = this.buildPopup();
+    if (touchMode()) this.touchLayout();
     // (G7.113) กล่องลอยในร้านและคลังนับชิ้นเซ็ตจากของที่สวมอยู่จริงเหมือนกล่องในกระเป๋า
     setItemCardContext(() => ({ equipped: this.equipped, equipmentClass: this.stats?.equipmentClass, level: this.stats?.level }));
     // (G7.129) ตัวเทียบชิ้นที่ชี้กับที่ใส่อยู่: กระเป๋า คลัง ร้าน และรางวัลเควสใช้ตัวเดียวกัน
     setGearComparer(() => this.comparer);
+  }
+
+  /** (G15.51) จอสัมผัส: เรียงชิ้นเดิมใหม่ให้เต็มจอ ไม่ย่อตัวหนังสือ */
+  private touchLayout(): void {
+    for (const k of PANEL_KEYS) this.panels[k].style.setProperty("--d2-board", d2BoardImageScaled(0.5));
+    const head = (k: PanelKey) => this.panels[k].querySelector<HTMLElement>(".d2-head");
+    touchFlow(this.panels.character, head("character"), { cols: [[0, 417, 340], [417, 800, 330]], hide: ".v88-divider,.v88-rule", fixed: ".v88-hero-panel" });
+    touchFlow(this.panels.bag, head("bag"), { cols: [[0, 600, 340]], strips: [".v88-cat"], lists: ".v88-slots" });
   }
 
   // ---------- เปิด ปิด ----------
@@ -258,6 +269,7 @@ export class V88Windows {
 
   /** (G7.112) ปุ่มกระเป๋าในเมนูและปุ่ม I: เปิดกระเป๋าคู่หน้าตัวละคร · ครบสองบานแล้วกดซ้ำ = ปิดทั้งคู่ (logic v88BagKey) */
   toggle(): void {
+    if (touchMode()) return this.toggleBag();
     const next = v88BagKey({ character: this.isShown("character"), bag: this.isShown("bag") });
     if (!next.character && !next.bag) return this.close();
     for (const k of PANEL_KEYS) if (next[k]) this.open(k);
@@ -276,6 +288,8 @@ export class V88Windows {
 
   open(key: PanelKey = "bag"): void {
     if (this.isShown(key)) return;
+    // (G15.51) จอสัมผัสเปิดทีละหน้าต่าง
+    if (touchMode()) for (const k of PANEL_KEYS) if (k !== key && this.isShown(k)) this.hide(k);
     needWindowPictures();
     if (!this.opened) {
       this.opened = true;
@@ -504,6 +518,7 @@ export class V88Windows {
   private layout(): void {
     const host = this.root.parentElement;
     if (!host) return;
+    if (touchMode()) return void (this.fit = { ...this.fit, scale: 1, x: 0, y: 0 });
     const r = host.getBoundingClientRect();
     this.fit = v88Fit(r.width || window.innerWidth, r.height || window.innerHeight, this.deps.hotbarTop?.());
     this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
@@ -561,7 +576,7 @@ export class V88Windows {
   /** ลากหัวหน้าต่างเพื่อย้าย (ปุ่มในหัวยังกดได้ตามปกติ) */
   private mover(head: HTMLElement, key: PanelKey): void {
     head.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+      if (touchMode() || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
       this.closeDetail();
       const start = { x: e.clientX, y: e.clientY, ox: this.offset[key].x, oy: this.offset[key].y };

@@ -1,3 +1,4 @@
+import { touchMode } from "../logic/touch-mode.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { forestIcon } from "../art/world/forest-view.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -169,6 +170,8 @@ export class AutoWindow {
   }
 
   private readonly fit = () => {
+    // (G15.51) จอสัมผัส: เต็มจอขนาดจริง จัดด้วย ui/mobile.css
+    if (touchMode()) return;
     const width = Math.max(1, window.innerWidth - 12);
     const height = Math.max(1, window.innerHeight - 12);
     const narrow = width < 750 && height > width;

@@ -1,3 +1,4 @@
+import { touchMode } from "../logic/touch-mode.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { fitNames } from "./fit-names.ts";
 import { paintQuality } from "./gear-quality.ts";
@@ -17,7 +18,7 @@ import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { ICON } from "../art/hud/paint.ts";
 import {
-  D2_BOARD_IMAGE,
+  D2_BOARD_IMAGE, d2BoardImageScaled,
   D2_CLOSE,
   D2_COLORS as C,
   D2_CONFIRM_FILL,
@@ -375,9 +376,10 @@ export class D2Shop {
       this.cancelDrag();
       this.setPopover(false);
       this.forge.active = active;
-      this.bagShown = true;
+      this.bagShown = active || !touchMode();
       this.render();
     });
+    if (touchMode()) this.touchLayout();
     this.prim = new PrimBrew(this.shopPanel, (brew) => {
       if (brew === this.brewing) return;
       this.setPopover(false);
@@ -385,6 +387,21 @@ export class D2Shop {
       this.query = this.el.search.value = "";
       this.render();
     });
+  }
+
+  /**
+   * (G15.51) จอสัมผัส: แผ่นร้านเรียงเป็นตารางเต็มจอ (ui/mobile.css) ชิ้นตะกร้ารวมเป็นกล่องเดียวเพื่อค้างไว้ล่างหรือขวา
+   * ชิ้นอื่นยังเป็นลูกตรงของแผง (สไตล์ร้านพริมและบรอนอ้างแบบ .d2-shop>)
+   */
+  private touchLayout(): void {
+    const E = this.el;
+    for (const p of [this.bagPanel, this.shopPanel]) {
+      p.style.setProperty("--d2-board", d2BoardImageScaled(0.5));
+      p.querySelector(".d2-head")?.classList.add("tf-head");
+    }
+    const cart = el("div", "tf-cart", this.shopPanel);
+    cart.append(E.cartCount.previousElementSibling!, E.cartCount, E.cart, E.totals, E.note.parentElement!);
+    el("div", "tf-pay", cart).append(E.confirm, E.clear);
   }
 
   // ---------- เปิด ปิด ----------
@@ -425,7 +442,8 @@ export class D2Shop {
     this.view = copyView(view);
     this.onClosed = onClose;
     this.mode = "shop";
-    this.bagShown = true;
+    // (G15.51) จอสัมผัส: ร้านเต็มจอก่อน · กระเป๋าขึ้นเฉพาะหน้าตีบวก (เลือกอาวุธ)
+    this.bagShown = !touchMode() || (same && this.bagShown);
     if (!same) {
       this.brewing = false;
       this.forge.reset(view.forgeOutcome?.requestId);
@@ -535,6 +553,7 @@ export class D2Shop {
   private layout(): void {
     const host = this.root.parentElement;
     if (!host) return;
+    if (touchMode()) return void (this.fit = { scale: 1, x: 0, y: 0 });
     const r = host.getBoundingClientRect();
     this.fit = d2Fit(r.width || window.innerWidth, r.height || window.innerHeight);
     this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
@@ -838,7 +857,7 @@ export class D2Shop {
   /** ลากหัวหน้าต่างเพื่อย้าย (ปุ่มในหัวยังกดได้ตามปกติ) */
   private mover(head: HTMLElement, key: "bag" | "shop"): void {
     head.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+      if (touchMode() || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
       const start = { x: e.clientX, y: e.clientY, ox: this.offset[key].x, oy: this.offset[key].y };
       head.setPointerCapture(e.pointerId);

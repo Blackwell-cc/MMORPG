@@ -4,6 +4,7 @@ import type { HitEvent } from "@upclass/shared";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { ELEMENTS, ELEMENT_EDGE_MULTIPLIER, ELEMENT_NAME, elementMultiplier, weakTo, type AttackElement, type Element } from "@upclass/shared/rules/elements.ts";
 import { V34, blockRects, hudLayout, type Box } from "../art/hud/v34-layout.ts";
+import { touchHud, touchInsets } from "./touch-hud.ts";
 import { levelGapColor } from "./level-color.ts";
 
 /** หายไปเมื่อไม่ได้สู้นานเท่านี้ */
@@ -169,6 +170,15 @@ export class MonsterPanelTracker {
  * scale = --t ของ HUD (ย่อลงเองถ้าช่องระหว่างกรอบตัวละครกับแผนที่ย่อแคบ)
  */
 export function monsterPanelPlace(width: number, height: number, percent: number): { x: number; y: number; scale: number; box: Box; noticePush: number; noticeRows: number } {
+  const inset = touchInsets();
+  if (inset) {
+    // (G15.51) จอสัมผัส: ช่องกลางบนตามผัง touch-hud · เลขและคำในกรอบไม่เล็กกว่า 12 px
+    const T = touchHud(width, height, percent, inset);
+    const s = Math.min(1.1 * T.u, T.monster.w / MONSTER_PANEL_SIZE.w);
+    const pw = MONSTER_PANEL_SIZE.w * s, ph = MONSTER_PANEL_SIZE.h * s;
+    const px = Math.round(T.monster.x + (T.monster.w - pw) / 2);
+    return { x: px, y: Math.round(T.monster.y), scale: s, box: { x: px, y: T.monster.y, w: pw, h: ph }, noticePush: Math.max(0, Math.ceil(T.monster.y + ph + GAP - T.noticeTop)), noticeRows: 2 };
+  }
   const L = hudLayout(width, height, percent);
   const b = blockRects(width, height, percent);
   const top = b.shortcuts.y + b.shortcuts.h + GAP;
@@ -196,6 +206,11 @@ export function monsterPanelPlace(width: number, height: number, percent: number
  * คิดจากเลย์เอาต์ล้วน ไม่อ่าน DOM · ฉาก (FieldScene) ส่งให้ตัววาดโลกผ่าน setNumberKeepOut
  */
 export function numberKeepOut(width: number, height: number, percent: number): Box[] {
+  const inset = touchInsets();
+  if (inset) {
+    const T = touchHud(width, height, percent, inset);
+    return [monsterPanelPlace(width, height, percent).box, T.status, T.minimap, T.buttons, T.quests, T.chat];
+  }
   const b = blockRects(width, height, percent);
   const L = hudLayout(width, height, percent);
   // แผนที่ย่อ + ช่องว่าง 13 + กรอบสองเควส 105 + ช่องว่าง 13 + ปุ่มนำทาง 32 (ขนาดตาม G15.41 ก่อนย่อ)
@@ -207,6 +222,8 @@ export const QUEST_RAIL_PX = 13 + 105 + 13 + 32;
 
 /** ขอบบนของแถวข้อความแจ้งกลางจอ · สูตรเดียวกับ ArtHud.layout (เทสต์ตรวจว่าตรงกัน) */
 export function noticeTop(width: number, height: number, percent: number): number {
+  const inset = touchInsets();
+  if (inset) return touchHud(width, height, percent, inset).noticeTop;
   const L = hudLayout(width, height, percent);
   return Math.round(L.stacked ? L.topY + 340 * L.css : L.margin + (V34.shortcuts.labelY + 14 - V34.shortcuts.anchor.y) * L.canvas);
 }

@@ -27,6 +27,11 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
+import { touchMode } from "../../logic/touch-mode.ts";
+import { COMPACT_STATUS, NO_INSETS, touchHud, touchInsets } from "../../logic/touch-hud.ts";
+import { TouchHudBar } from "../../ui/touch-hud-bar.ts";
+import { TouchChat } from "../../ui/touch-chat.ts";
+import { holdWindow } from "../../ui/touch-ui.ts";
 import { LootFeed } from "../../ui/loot-feed.ts";
 import { lootPlace, type LootPick } from "../../logic/loot-feed.ts";
 import type {
@@ -530,6 +535,9 @@ export class ArtHud implements HudView {
   }
   private staticDirty = true;
   private miniDirty = true;
+  /** (G15.51) จอสัมผัส: กรอบย่อ แถวปุ่มบน เมนูลอย และแชตบรรทัดเดียว · undefined = จอคอม ผังเดิม */
+  private touchBar?: TouchHudBar;
+  private touchChat?: TouchChat;
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C · สร้างเมื่อล้มครั้งแรก */
   private reviveCard?: ReviveCard;
   private lastW = 0;
@@ -548,7 +556,10 @@ export class ArtHud implements HudView {
 
     this.root = el("div", "ahud", this.host);
 
-    this.status = new CanvasPanel(this.root, V34.status.frame, V34.status.anchor, "status");
+    const touch = touchMode();
+    const S = COMPACT_STATUS;
+    const statusAnchor: Anchor = touch ? { x: S.x, y: S.y } : V34.status.anchor;
+    this.status = new CanvasPanel(this.root, touch ? { x: S.x - 8, y: S.y - 8, w: S.w + 16, h: S.h + 18 } : V34.status.frame, statusAnchor, "status");
 
     // ปุ่มลัดบน: วาดด้วย canvas ปุ่มโปร่งใสทับ กดแล้วบอกว่ายังไม่เปิด
     this.shortcuts = new CanvasPanel(this.root, V34.shortcuts.frame, V34.shortcuts.anchor, "shortcuts");
@@ -624,7 +635,7 @@ export class ArtHud implements HudView {
     this.badges = new HudBadges({
       portraitHit: (box, label) => this.status.hit(box, label),
       statusLayer: this.status.el,
-      statusAnchor: V34.status.anchor,
+      statusAnchor,
       menuLayer: this.menu.el,
       menuAnchor: V34.menu.anchor,
       skillCell: menuCell(MENU.findIndex((m) => m.action === "skills")),
@@ -671,6 +682,7 @@ export class ArtHud implements HudView {
     // (G10.67) กล่องเควสเรียงใต้มินิแมป สร้างใหม่ใน setQuests
     this.questList = el("div", "ahud-quests", this.rail);
     this.questList.hidden = true;
+    if (touch) this.initTouch();
 
     // (G8.37 แชมป์ ทีม G) ข้อความกลางบนอยู่ชั้นของตัวเองถัดจาก HUD: เหนือหน้าต่างทุกบาน (ร้าน กระเป๋า คราฟต์ เควส คลัง)
     //   ใต้จอโหลดแผนที่ หน้าตั้งชื่อ จอย้ายแมพ หน้าเข้าเกม · ใช้คลาส .ahud เดิม (ฟอนต์ ขนาด --t ไม่รับคลิก) หน้าตาและตำแหน่งเดิม
@@ -866,6 +878,7 @@ export class ArtHud implements HudView {
       this.load = load;
       this.loadMax = bagLimit();
       this.statusDirty = true;
+      this.touchBar?.setBag(loadTone(load, this.loadMax));
     }
     this.shopD2.setBag(this.bag, this.coins());
     this.v88.setBag(this.bag, this.coins());
@@ -1018,6 +1031,7 @@ export class ArtHud implements HudView {
 
   setAuto(running: boolean) {
     this.hunting = running;
+    this.touchBar?.setAuto(running);
     this.autoButton.setAttribute("aria-pressed", String(running));
     this.autoButton.setAttribute("aria-label", `${running ? "หยุด AUTO" : "เริ่ม AUTO"} (${MENU_KEYS.auto})`);
     this.hotbarDirty = true;
@@ -1126,7 +1140,8 @@ export class ArtHud implements HudView {
     // กรอบปาร์ตี้อยู่นอก HUD (ui/party-ui.ts) อ่านกล่องจริงบนจอ
     const party = this.host.querySelector(".pty-hud:not([hidden])")?.getBoundingClientRect();
     const host = party && this.host.getBoundingClientRect();
-    const chat = { x: Math.round(L.margin), y: L.dockY - this.chatH * L.bottom, w: chatWidth(this.lastW, L) * L.bottom };
+    const T = this.touchBar && this.touchLayout();
+    const chat = T ? { x: T.chat.x, y: T.buffs.y, w: Math.max(T.chat.w, 200) } : { x: Math.round(L.margin), y: L.dockY - this.chatH * L.bottom, w: chatWidth(this.lastW, L) * L.bottom };
     this.lootFeed.place(lootPlace(chat, L.css, party && host && { x: party.x - host.x, y: party.y - host.y, w: party.width, h: party.height }), this.lastH);
   }
 
@@ -1159,7 +1174,9 @@ export class ArtHud implements HudView {
     if (width !== this.lastW || height !== this.lastH || dpr !== this.lastDpr) this.layout(width, height, dpr);
     if (this.statusDirty) this.drawStatus();
     if (this.staticDirty) this.drawStatic();
-    if (this.hotbarDirty) this.drawHotbar();
+    // (G15.51) จอสัมผัสซ่อนแถบลัดเดิม (ทีม D วาดปุ่มสกิล) จึงไม่วาด
+    if (this.touchBar) this.hotbarSlotsDirty.clear();
+    else if (this.hotbarDirty) this.drawHotbar();
     else if (this.hotbarSlotsDirty.size) this.drawHotbarSlots();
     if (this.miniDirty) this.drawMinimap();
   }
@@ -1172,7 +1189,7 @@ export class ArtHud implements HudView {
     let lane: CardLane | undefined;
     if (view.show && view.phase === "choose") {
       const { chat, menu } = blockRects(this.lastW, this.lastH, this.percent);
-      lane = { left: chat.x + chat.w + 10, right: menu.x - 10 };
+      lane = this.touchBar ? { left: 8, right: this.lastW - 8 } : { left: chat.x + chat.w + 10, right: menu.x - 10 };
     }
     this.reviveCard.update(view, anchor, this.lastW, this.lastH, this.layoutNow?.css ?? 1, lane, choose);
   }
@@ -1181,6 +1198,10 @@ export class ArtHud implements HudView {
     if (this.destroyed) return;
     this.destroyed = true;
     this.reviveCard?.destroy();
+    window.removeEventListener("touch-layout", this.onTouchLayout);
+    this.touchBar?.destroy();
+    holdWindow("menu", false);
+    holdWindow("chat", false);
     this.scene.events.off("shutdown", this.onSceneEnd);
     this.scene.events.off("destroy", this.onSceneEnd);
     this.itemDrag.cancel();
@@ -1216,6 +1237,7 @@ export class ArtHud implements HudView {
   private pressMenu(i: number): void {
     const m = MENU[i];
     if (!m) return;
+    this.touchBar?.setOpen(false);
     switch (m.action) {
       case "bag":
         // ร้านเปิดอยู่ = ซ่อน/แสดงบานกระเป๋า D2 ข้างร้าน · ไม่มีร้าน = ตัวละคร + กระเป๋า V88 (รอบ 12 แทนกระเป๋า D2 จากเมนู)
@@ -1281,6 +1303,7 @@ export class ArtHud implements HudView {
   /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · ทุกอาชีพมีผังสกิลแล้ว ป้ายแต้มสกิลจึงขึ้นทุกอาชีพ (G5.92) */
   private refreshBadges(): void {
     this.badges.set(pointBadges(this.points));
+    this.touchBar?.setPoints(pointBadges(this.points).skill);
   }
 
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
@@ -1320,6 +1343,7 @@ export class ArtHud implements HudView {
     this.lastDpr = dpr;
     const L = hudLayout(width, height, this.percent);
     this.layoutNow = L;
+    if (this.touchBar) return this.layoutTouch(L, dpr);
     const m = L.margin;
     this.root.style.setProperty("--t", String(L.css));
     this.noticeLayer.style.setProperty("--t", String(L.css));
@@ -1355,6 +1379,109 @@ export class ArtHud implements HudView {
     this.v88.relayout();
   }
 
+  // ---------- (G15.51 แชมป์ ทีม C) จอสัมผัส ----------
+
+  private touchLayout() {
+    return touchHud(this.lastW, this.lastH, this.percent, touchInsets() ?? NO_INSETS);
+  }
+
+  private initTouch(): void {
+    this.root.classList.add("touch");
+    // กล่องเควสแยกจากมินิแมป: อยู่ใต้กรอบตัวละคร
+    this.root.append(this.questList);
+    this.questList.classList.add("tch-quests");
+    this.menu.el.hidden = true;
+    const bar = new TouchHudBar(this.root, {
+      bag: () => this.pressShortcut("bag"),
+      character: () => this.pressShortcut("character"),
+      auto: (settings) => this.autoHandler?.(settings),
+      showMenu: (open) => {
+        this.menu.el.hidden = !open;
+        holdWindow("menu", open);
+      },
+      folded: (f) => {
+        this.root.classList.toggle("fold-quests", f.quests);
+        this.root.classList.toggle("fold-mini", f.mini);
+      },
+    });
+    this.touchBar = bar;
+    // เมนูอยู่เหนือฉากมืดของเมนู · บัฟออกจากแถบลัดที่ซ่อน
+    this.root.append(this.menu.el);
+    bar.buffs.append(this.guardStatus, this.wingStatus, this.burstStatus, this.rootsStatus);
+    this.touchChat = new TouchChat(this.chat.box, this.chatAnchor);
+    this.chat.beforeFocus = () => this.touchChat?.set(true);
+    window.addEventListener("touch-layout", this.onTouchLayout);
+  }
+
+  private readonly onTouchLayout = (): void => {
+    this.lastW = 0;
+  };
+
+  private layoutTouch(L: HudLayout, dpr: number): void {
+    const T = this.touchLayout();
+    this.root.style.setProperty("--t", String(L.css));
+    this.root.style.setProperty("--u", String(T.u));
+    this.noticeLayer.style.setProperty("--t", String(L.css));
+    if (this.status.place(T.status.x, T.status.y, T.statusScale, dpr)) this.statusDirty = true;
+    const right = T.minimap.x + T.minimap.w;
+    this.rail.style.transform = `translate(${Math.round(right - this.lastW)}px,${Math.round(T.minimap.y)}px) scale(${T.miniScale})`;
+    const miniPx = T.miniScale * dpr;
+    if (Math.abs(miniPx - this.miniPx) > 1e-6) {
+      this.miniPx = miniPx;
+      this.miniCanvas.width = Math.ceil(MINI_PORT.width * miniPx);
+      this.miniCanvas.height = Math.ceil(MINI_PORT.height * miniPx);
+      this.miniDirty = true;
+    }
+    // เมนู 4 × 2 เดิม ขยายเท่าที่จอพอ ชิดขวาใต้แถวปุ่ม
+    const w = V34.menu.anchor.x - menuCell(0).x, h = V34.menu.anchor.y - menuCell(0).y;
+    const top = T.buttons.y + T.buttons.h + 8;
+    const scale = Math.min(1.15 * T.u, (right - T.status.x) / w, (this.lastH - top - 118) / h);
+    if (this.menu.place(right, top + h * scale, scale, dpr)) this.staticDirty = true;
+    this.touchBar?.place(T, { x: right - w * scale, y: top, w: w * scale, h: h * scale });
+    this.touchChat?.place(T.chat);
+    Object.assign(this.questList.style, {
+      left: `${Math.round(T.quests.x + 48)}px`, top: `${Math.round(T.quests.y)}px`, width: `${Math.round(T.quests.w - 48)}px`, maxHeight: `${Math.round(T.quests.h)}px`,
+    });
+    this.questSpace = Infinity;
+    this.fitQuests();
+    this.placeLoot();
+    this.noticeBox.style.top = `${T.noticeTop}px`;
+    this.help.hidden = this.perf.hidden = true;
+    this.staticDirty = true;
+    this.v88.relayout();
+  }
+
+  /** กรอบตัวละครย่อ: รูป ชื่อ Lv HP MP มีเลข · EXP เป็นเส้นบาง · เงินและน้ำหนักดูในกระเป๋า */
+  private drawTouchStatus(): void {
+    const c = this.status.begin();
+    const s = this.stats;
+    if (!s) return;
+    const P = makePaint(c, this.images.icons);
+    const { x, y, w, h } = COMPACT_STATUS;
+    P.shell(x, y, w, h, P.grad(y, h, "#275752", "#122e36"), 24);
+    P.oval(80, 83, 48, 48, BRASS, DARK, 3);
+    P.oval(80, 83, 43, 43, "#658c74", DARK, 2);
+    const picture = s.outfitPortrait?.canvas ?? s.rangedPortrait?.canvas;
+    if (picture) P.clip(39, 42, 82, 82, 41, () => c.drawImage(picture, 11, 27, 124, 168));
+    else if (this.images.hero) { const hero = this.images.hero; P.clip(39, 42, 82, 82, 41, () => c.drawImage(hero, 31, 37, 104, 152)); }
+    const lv = `Lv. ${s.level}`;
+    P.num(lv, 362, 48, 24, GOLD, "right");
+    P.num(P.fit(s.name, 24, 362 - P.measure(lv, 24) - 10 - 138), 138, 48, 24, WHITE, "left");
+    const g = this.growth;
+    const hp = this.health.sample(performance.now());
+    vitalMeter(c, 138, 64, 224, 25, hp.fill, "health", true, hp.trail, hp.flash);
+    this.statusDirty = hp.moving;
+    P.num(hpText(s.hp, s.maxHp), 250, 76, 22, WHITE, "center", 4);
+    const mp = (): void => {
+      vitalMeter(c, 138, 92, 224, 25, g ? ratio(g.mp, g.maxMp) : 0, "mana", true);
+      P.num(g ? mpText(g.mp, g.maxMp) : "—", 250, 104, 22, WHITE, "center", 4);
+    };
+    if (g) mp();
+    else dim(c, mp);
+    P.bar(138, 120, 224, 5, s.expToNext > 0 ? ratio(s.exp, s.expToNext) : 1, "#ffe080", "#e69728");
+    P.bar(138, 128, 224, 5, g ? (g.jobExpToNext > 0 ? ratio(g.jobExp, g.jobExpToNext) : 1) : 0, "#e0b9ff", "#a270e8");
+  }
+
   private graphicsRestored(): void {
     if (this.destroyed) return;
     for (const p of [this.status, this.shortcuts, this.hotbar, this.menu]) p.forgetBase();
@@ -1378,6 +1505,7 @@ export class ArtHud implements HudView {
 
   private drawStatus(): void {
     this.statusDirty = false;
+    if (this.touchBar) return this.drawTouchStatus();
     const c = this.status.begin();
     const s = this.stats;
     if (!s) return;
@@ -1486,7 +1614,7 @@ export class ArtHud implements HudView {
         P.box(x + 3, y + 3, w - 6, h - 6, 10, P.grad(y, h, "#fff7db", "#ebce94"), "#e8b45c", 1.5);
         P.icon(m.icon, x + w / 2, y + 28, 42);
         P.txt(m.name, x + w / 2, y + 60, 17, INK);
-        const key = menuKeyHint(m.action);
+        const key = this.touchBar ? "" : menuKeyHint(m.action);
         if (key) P.num(key, x + 14, y + 15, 15, "#493320");
         if (m.action === "locked") this.drawLock(c, x + 74, y + 7);
       });

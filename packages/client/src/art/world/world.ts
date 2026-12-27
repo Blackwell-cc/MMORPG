@@ -1,3 +1,4 @@
+import { renderScale } from "../../logic/render-scale.ts";
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { affinity } from "./mage-aura.ts";
@@ -536,7 +537,7 @@ export class ArtWorld implements WorldRenderer {
       old && old.layout.id === layout.id
         ? old
         : hasMapArt(layout.id)
-          ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
+          ? new MapArt(layout, () => renderScale() * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
     art?.setFocus(this.arrivalFocus, this.arrivalEntry);
@@ -1526,7 +1527,7 @@ export class ArtWorld implements WorldRenderer {
 
   private syncCanvas(): number {
     const game = this.scene.game.canvas;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = renderScale();
     const w = game.clientWidth;
     const h = game.clientHeight;
     const style = this.canvas.style;

@@ -1,4 +1,5 @@
 import { playerBadge } from "./player-badge.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 // แผนที่ใหญ่ (ปุ่ม M เปิด/ปิด, Esc ปิด) · เจ้าของไฟล์: ลูกทีม ค
 // v71 (13 ธ.ค. 2026): กรอบ เข็มทิศ ปุ่มปิด หมุด ป้ายชื่อ ป้าย "ยังไม่เปิด" + กุญแจ และไอคอนคำอธิบาย 4 อัน
 // จากชุด map-ui-v71 ของธาร (coord/map-ui-v71.md) ขนาดตามเดโม previews/journey-v73/travel/travel.css
@@ -32,7 +33,9 @@ const destination = {
   direct: new URL("../art/ui/map-destination/direct.svg", import.meta.url).href,
   adjusted: new URL("../art/ui/map-destination/adjusted.svg", import.meta.url).href,
 };
-const walkHint = "คลิกขวาเพื่อเดินไปยังจุดหมาย";
+const walkHint = touchMode() ? "แตะแผนที่เพื่อเดินไปจุดนั้น" : "คลิกขวาเพื่อเดินไปยังจุดหมาย";
+/** (G15.51) จอสัมผัส: แผนที่กว้างอย่างน้อยเท่านี้ (เลื่อนดูด้วยนิ้ว) ป้ายจึงไม่ทับกันและอ่านออก */
+const TOUCH_MAP_WIDTH = 760;
 const STYLE_ID = "upclass-world-map-style";
 
 /** ความสูงหัว + ท้ายกรอบ (เดโม --chrome) และระยะขอบกรอบถึงช่องแผนที่ ตามขนาดจอ */
@@ -53,6 +56,9 @@ function img(src: string, className: string, parent?: HTMLElement): HTMLImageEle
 export class WorldMap {
   private readonly root: HTMLDivElement;
   private atlas?: Atlas;
+  /** (G15.51) กรอบเลื่อนแผนที่ของจอสัมผัส · undefined = จอคอม */
+  private readonly pan?: HTMLDivElement;
+  private centred = false;
   /** (G9.107) แมพที่เคยไป · undefined = เซิร์ฟเวอร์ยังไม่บอก */
   private visited: readonly string[] | undefined;
   private level = 0;
@@ -161,7 +167,8 @@ export class WorldMap {
     close.setAttribute("aria-label", TH.worldMap.closeLabel);
     img(mapUiArt(MAP_UI.close), "", close);
     close.addEventListener("click", () => this.close());
-    this.port = el("div", "wmap-port", this.frame);
+    if (touchMode()) this.pan = el("div", "wmap-pan", this.frame);
+    this.port = el("div", "wmap-port", this.pan ?? this.frame);
     this.img = el("img", "wmap-img", this.port);
     this.img.alt = "";
     this.img.decoding = "async";
@@ -180,6 +187,13 @@ export class WorldMap {
       if (e.button !== 2) return;
       e.preventDefault();
       e.stopPropagation();
+      if (!this.view || this.frame.hidden) return;
+      const box = this.port.getBoundingClientRect();
+      const at = worldFromMap({ x: e.clientX - box.left, y: e.clientY - box.top }, box, this.view);
+      if (at) this.onWalk?.(at);
+    });
+    // (G15.51) จอสัมผัส: แตะ (ไม่ใช่ลากเลื่อน) = เดินไปจุดนั้น
+    if (this.pan) this.port.addEventListener("click", (e) => {
       if (!this.view || this.frame.hidden) return;
       const box = this.port.getBoundingClientRect();
       const at = worldFromMap({ x: e.clientX - box.left, y: e.clientY - box.top }, box, this.view);
@@ -213,6 +227,7 @@ export class WorldMap {
     this.setView(view);
     this.root.hidden = false;
     this.lastHost = "";
+    this.centred = false;
     this.layout();
   }
 
@@ -271,6 +286,10 @@ export class WorldMap {
       const p = mapPercent(self, world);
       place(this.selfMark, p.left, p.top);
       this.selfMark.hidden = false;
+      if (this.pan && !this.centred) {
+        this.centred = true;
+        this.pan.scrollTo((p.left / 100) * this.port.offsetWidth - this.pan.clientWidth / 2, (p.top / 100) * this.port.offsetHeight - this.pan.clientHeight / 2);
+      }
     } else {
       this.selfMark.hidden = true;
     }
@@ -427,6 +446,18 @@ export class WorldMap {
     const key = `${w}x${h}|${v.width}x${v.height}`;
     if (key === this.lastHost) return;
     this.lastHost = key;
+    if (this.pan) {
+      const pw = this.pan.clientWidth || w;
+      const ph = this.pan.clientHeight || h;
+      const ratio = v.width / v.height;
+      const width = Math.round(Math.max(Math.min(pw, ph * ratio), TOUCH_MAP_WIDTH, pw > ph ? pw : 0));
+      const size = { width, height: Math.round(width / ratio) };
+      this.port.style.width = `${size.width}px`;
+      this.port.style.height = `${size.height}px`;
+      this.centred = false;
+      this.placePeople(size);
+      return;
+    }
     // เดโม v73: ช่อง = min(1600, 95vw − 36, (95dvh − หัวท้าย) × 16/9) กรอบกว้างกว่าช่องข้างละ inset
     const c = worldMapChrome(w, h);
     const size = fitWorldMap(w, h, v.width / v.height, { fill: 0.95, chrome: c.chrome, maxWidth: Math.min(1_600, w * 0.95 - 36) });
