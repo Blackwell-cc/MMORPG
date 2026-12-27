@@ -1,5 +1,5 @@
-import type { SkillDef } from "./growth.ts";
-import { trialMageAttack } from "./mage-541.ts";
+import { SKILL_STEP_RANK, type SkillDef } from "./growth.ts";
+import { ULTIMATE_RANKS, trialMageAttack } from "./mage-541.ts";
 
 export interface MageSkill extends SkillDef {
   detail: string;
@@ -33,12 +33,13 @@ export const MAGE_SKILLS:readonly MageSkill[]=[
   ...MAGE_ELEMENTS.flatMap((element,i)=>{
     const prefix="mage541."+element+".";
     const [one,a,two,b,passive,c,final,d]=rows[i]!;
-    const need={skillId:prefix+"1",rank:5};
+    const need={skillId:prefix+"1",rank:SKILL_STEP_RANK};
     return [
       entry(prefix+"1",one,a,10,4*i),
       entry(prefix+"2",two,b,5,4*i+1,"active",need),
       entry(prefix+"passive",passive,c,5,4*i+2,"passive",need),
-      {...entry(prefix+"advanced",final,d,1,4*i+3),
+      // (G5.111 28 ธ.ค. 2026) ท่าใหญ่ลงได้ 5 ระดับ (เดิม 1)
+      {...entry(prefix+"advanced",final,d,ULTIMATE_RANKS,4*i+3),
         pointGate:{ids:["1","2","passive"].map(s=>prefix+s),points:MAGE_GATE}},
     ];
   }),

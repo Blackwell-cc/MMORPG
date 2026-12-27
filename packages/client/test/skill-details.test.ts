@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SKILLS } from "@upclass/shared/data/growth.ts";
-import { warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
+import { warriorGuardBuff, warriorSkillDamage, warriorTauntMs } from "@upclass/shared/data/warrior.ts";
 import { skillDetails } from "../src/logic/skill-details.ts";
+import { TH } from "../src/logic/text-th.ts";
 
 test("unknown skills and rank zero never invent current effects", () => {
   assert.equal(skillDetails("unknown", 0, 0), undefined);
@@ -17,17 +19,27 @@ test("unknown skills and rank zero never invent current effects", () => {
 });
 
 test("physical damage uses combat tuning at every rank, including a multi-point plan", () => {
-  for (const id of ["warrior.thrust", "warrior.bash", "warrior.cleave"]) {
+  for (const id of ["warrior.thrust", "warrior.bash", "warrior.cleave", "warrior.skill1"]) {
     for (let rank = 2; rank < 10; rank++) {
       const view = skillDetails(id, 1, rank)!;
       assert.deepEqual(view.columns.map(c => c.value), [1, rank, rank + 1].map(n => String(warriorSkillDamage(id, n))));
       assert.equal(view.delta, `+${warriorSkillDamage(id, rank + 1) - warriorSkillDamage(id, rank)} หน่วย`);
     }
   }
-  const sweep = skillDetails("warrior.skill1", 2, 2)!;
-  assert.equal(sweep.delta, "ค่าเดิม");
-  assert.equal("unlock" in sweep, false);
-  assert.equal(skillDetails("warrior.rally", 1, 1)!.columns[0]!.value, "4 วินาที");
+  assert.equal("unlock" in skillDetails("warrior.skill1", 2, 2)!, false);
+  assert.equal(skillDetails("warrior.rally", 1, 1)!.columns[0]!.value, warriorTauntMs(1) / 1000 + " วินาที");
+});
+
+test("G5.111: no Warrior skill has an empty rank: the value shown changes at every rank and matches the server table", () => {
+  for (const skill of SKILLS) {
+    const shown: string[] = [];
+    for (let rank = 1; rank <= skill.maxRank; rank++) {
+      const view = skillDetails(skill.id, rank, rank)!;
+      shown.push(view.columns[0]!.value);
+      if (rank < skill.maxRank) assert.notEqual(view.delta, "ค่าเดิม", skill.id + " " + rank);
+    }
+    assert.equal(new Set(shown).size, skill.maxRank, skill.id + " " + shown.join(" | "));
+  }
 });
 
 test("guard duration unlock is active only after server confirmation", () => {
@@ -38,7 +50,9 @@ test("guard duration unlock is active only after server confirmation", () => {
   assert.deepEqual(guard(4, 4).columns.map(c => c.value), ["+25% · 8 วิ", "+30% · 10 วิ"]);
   assert.equal(guard(4, 5).bonuses[0]!.state, "planned");
   assert.equal(guard(5, 5).bonuses[0]!.state, "active");
-  assert.equal(guard(5, 5).delta, "ค่าเดิม");
+  // (G5.111) เดิมระดับ 6–10 ใช้ค่าระดับ 5
+  assert.equal(guard(5, 5).delta, "DEF +" + (warriorGuardBuff(6).defPct - warriorGuardBuff(5).defPct) + "% · +1 วิ");
+  assert.equal(guard(10, 10).columns[0]!.value, "+" + warriorGuardBuff(10).defPct + "% · " + warriorGuardBuff(10).durationMs / 1000 + " วิ");
 });
 
 test("all skills distinguish plans from active bonuses", () => {
@@ -57,4 +71,11 @@ test("all skills distinguish plans from active bonuses", () => {
       assert.equal(state(level, level), "active");
     }
   }
+});
+
+test("(G5.111) คืนแต้มสกิล: ข้อความบอกจำนวนแต้ม และโชว์หลังจอโหลดเหมือนการคืนแต้มสเตตัส", () => {
+  assert.equal(TH.v88.skillRefunded(24), "ผังสกิลใหม่ · คืนแต้มสกิล 24 แต้มให้แล้ว ลงใหม่ได้ที่หน้าต่างสกิล");
+  assert.match(TH.v88.bothRefunded(24), /สเตตัส.*แต้มสกิล 24 แต้ม/);
+  const hud = readFileSync(new URL("../src/art/hud/art-hud.ts", import.meta.url), "utf8");
+  assert.match(hud, /if \(g\.skillsRefunded\) this\.afterLoading = g\.statsRefunded \? TH\.v88\.bothRefunded\(g\.skillsRefunded\) : TH\.v88\.skillRefunded\(g\.skillsRefunded\);/);
 });

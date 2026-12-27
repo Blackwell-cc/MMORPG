@@ -47,7 +47,7 @@ test("ไอคอน Novice: ตารางเดียวใน v109-art.ts �
   assert.ok(skillArt("warrior.skill1")?.endsWith("v109/skill-sweep.png"), "Warrior ไม่เปลี่ยน");
 });
 
-test("แผน Novice: ตรวจกับตาราง Novice แต้มจากเซิร์ฟเวอร์ ระดับสูงสุด 3 ไม่มีเงื่อนไขก่อนเรียน", () => {
+test("แผน Novice: ตรวจกับตาราง Novice แต้มจากเซิร์ฟเวอร์ ระดับสูงสุด 5 ไม่มีเงื่อนไขก่อนเรียน", () => {
   assert.equal(skillDef("novice.push")?.name, "โล่ผลัก");
   assert.equal(skillDef("warrior.skill1")?.name, "ดาบกวาด");
   assert.equal(nodeState("novice.slash", novice.skillRanks, 2), "learned");
@@ -55,12 +55,13 @@ test("แผน Novice: ตรวจกับตาราง Novice แต้ม
   assert.equal(learnBlock("novice.push", novice.skillRanks, 0), "no-points");
   assert.equal(validPlan(novice, { "novice.push": 1, "novice.calm": 1 }), true);
   assert.equal(validPlan(novice, { "novice.push": 2, "novice.calm": 1 }), false, "เกินแต้มที่เซิร์ฟเวอร์บอก");
-  assert.equal(validPlan({ ...novice, skillPoints: 9 }, { "novice.slash": 4 }), false, "เกินระดับสูงสุด");
+  assert.equal(validPlan({ ...novice, skillPoints: 9 }, { "novice.slash": 6 }), false, "เกินระดับสูงสุด");
   assert.equal(validPlan(novice, { "warrior.cleave": 1 }), false, "Novice ลงแต้มสกิล Warrior ไม่ได้");
-  let plan = changeRank(novice, {}, "novice.slash", 1);
-  plan = changeRank(novice, plan, "novice.slash", 1);
-  assert.deepEqual(plan, { "novice.slash": 3 });
-  assert.deepEqual(changeRank(novice, plan, "novice.slash", 1), plan, "ระดับ 3 แล้วกดเพิ่มไม่ได้");
+  const rich = { ...novice, skillPoints: 9 };
+  let plan = changeRank(rich, {}, "novice.slash", 1);
+  for (let i = 0; i < 3; i++) plan = changeRank(rich, plan, "novice.slash", 1);
+  assert.deepEqual(plan, { "novice.slash": 5 });
+  assert.deepEqual(changeRank(rich, plan, "novice.slash", 1), plan, "ระดับ 5 แล้วกดเพิ่มไม่ได้");
 });
 
 test("แผงขวาของ Novice: ฟันฉับ/โล่ผลักเป็นดาเมจพื้นฐาน (ทีม H) สกิลอื่นเป็นเปอร์เซ็นต์ คูลดาวน์จากตาราง เวลาออกท่าจากท่าเดิม", () => {
@@ -68,15 +69,15 @@ test("แผงขวาของ Novice: ฟันฉับ/โล่ผลั�
   assert.equal(noviceEffectText("novice.body", 0), "HP สูงสุดเพิ่ม 6%", "ยังไม่เรียน = ผลระดับ 1");
   const d = skillDetails("novice.slash", 1, 2)!;
   assert.equal(d.label, "ดาเมจกายภาพพื้นฐาน");
-  assert.deepEqual(d.columns.map((c) => [c.kind, c.rank, c.value]), [["actual", 1, "60"], ["plan", 2, "69"], ["next", 3, "78"]]);
-  assert.equal(d.delta, "+9 หน่วย");
+  assert.deepEqual(d.columns.map((c) => [c.kind, c.rank, c.value]), [["actual", 1, "60"], ["plan", 2, "64"], ["next", 3, "69"]]);
+  assert.equal(d.delta, "+5 หน่วย");
   // (G5.86) รายการตามระดับ: เดิมว่าง ตอนนี้บอกสิ่งที่ได้ทุกระดับ สถานะตามแผน
-  assert.deepEqual(d.bonuses.map((b) => [b.level, b.state]), [[1, "active"], [2, "planned"], [3, "next"]]);
+  assert.deepEqual(d.bonuses.map((b) => [b.level, b.state]), [[1, "active"], [2, "planned"], [3, "next"], [4, "locked"], [5, "locked"]]);
   assert.deepEqual(skillDetails("novice.push", 0, 0)!.columns.map((c) => c.value), ["ยังไม่เรียน", "50"]);
   const calm = skillDetails("novice.calm", 1, 1)!;
-  assert.deepEqual(calm.columns.map((c) => c.value), ["25%", "50%"]);
-  assert.equal(calm.delta, "+25%");
-  assert.equal(skillDetails("novice.calm", 3, 3)!.delta, "ระดับสูงสุด");
+  assert.deepEqual(calm.columns.map((c) => c.value), ["25%", "38%"]);
+  assert.equal(calm.delta, "+13%");
+  assert.equal(skillDetails("novice.calm", 5, 5)!.delta, "ระดับสูงสุด");
   assert.equal(noviceTiming("novice.slash").cooldownMs, 1280);
   assert.equal(noviceTiming("novice.push").cooldownMs, 6000, "ทีม H ตั้งตามท่ากระแทกโล่");
   assert.ok((noviceTiming("novice.slash").castMs ?? 0) > 0, "ใช้เวลาออกท่าของดาบกวาด");

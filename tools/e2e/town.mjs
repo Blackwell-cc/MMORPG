@@ -2313,11 +2313,11 @@ async function dragGhostTop(page, from, to, frame) {
   return { ...probe, inFrame, ok: !!(probe.ghost && probe.onTop && inFrame) };
 }
 
-/** (G5.92) สกิลอาชีพเริ่ม 0 และแถบลัดว่าง: ลงแทงเปิดทาง 1 ดาบกวาด 1 จาก 5 แต้มตั้งต้น (เรียนแล้ว = ไม่ส่งซ้ำ) */
+/** (G5.92) สกิลอาชีพเริ่ม 0 และแถบลัดว่าง: ลงแทงเปิดทาง 5 (เงื่อนไข G5.111) ดาบกวาด 1 จาก 9 แต้มตั้งต้น (เรียนแล้ว = ไม่ส่งซ้ำ) */
 async function learnSweep(page) {
   const rank = () => page.eval('__upclass.hotbar.ranks()?.["warrior.skill1"]');
   await waitFor("รู้ระดับสกิล", async () => ((await rank()) != null ? true : undefined), 15_000);
-  if (!((await rank()) > 0)) await page.eval('__upclass.growth().requestLearn({ "warrior.thrust": 1, "warrior.skill1": 1 })');
+  if (!((await rank()) > 0)) await page.eval('__upclass.growth().requestLearn({ "warrior.thrust": 5, "warrior.skill1": 1 })');
   await waitFor("เรียนดาบกวาด", async () => ((await rank()) > 0 ? true : undefined), 15_000);
 }
 

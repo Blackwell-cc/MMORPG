@@ -85,11 +85,11 @@ const pendingOf = (room: import("../../src/rooms/FieldRoom.ts").FieldRoom, actio
   (room["pendingHits"] as Array<{ actionId: string; baseDamage?: number; beat: { damage: number } }>).filter((h) => h.actionId === actionId);
 const idle = (room: import("../../src/rooms/FieldRoom.ts").FieldRoom, ms: number) => { for (let t = 0; t < ms; t += 50) room.advance(50); };
 
-test("G5.81 table: 3 actives + 3 passives, max rank 3, actives at least 6 MP, only slash starts learned", () => {
+test("G5.81 table: 3 actives + 3 passives, max rank 5, actives at least 6 MP, only slash starts learned", () => {
   assert.deepEqual(NOVICE_SKILLS.map((s) => s.id), ["novice.slash", "novice.push", "novice.breath", "novice.vigor", "novice.body", "novice.calm"]);
   for (const s of NOVICE_SKILLS) {
-    assert.equal(s.maxRank, 3, s.id);
-    assert.equal(s.effect.length, 3, s.id);
+    assert.equal(s.maxRank, 5, s.id);
+    assert.equal(s.effect.length, 5, s.id);
     assert.equal(s.startRank, s.id === "novice.slash" ? 1 : 0, s.id);
     if (s.kind === "active") assert.ok(s.mpCost >= 6, `${s.id} MP ${s.mpCost}`);
     else assert.equal(s.mpCost, 0, s.id);
@@ -99,8 +99,9 @@ test("G5.81 table: 3 actives + 3 passives, max rank 3, actives at least 6 MP, on
   assert.equal(def("novice.slash").cooldownMs, WARRIOR_SKILL1.cooldownMs, "slash keeps the sweep's cooldown");
   assert.equal(def("novice.push").cooldownMs, WARRIOR_BASH.cooldownMs, "push keeps the shield bash's cooldown");
   // The skill window shows these numbers; the server deals exactly these.
-  assert.deepEqual([0, 1, 2, 3].map((r) => noviceSkillDamage("novice.slash", r)), [0, 60, 69, 78]);
-  assert.deepEqual([0, 1, 2, 3].map((r) => noviceSkillDamage("novice.push", r)), [0, 50, 60, 70]);
+  // (G5.111) rank 5 now gives what rank 3 gave before.
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((r) => noviceSkillDamage("novice.slash", r)), [0, 60, 64, 69, 73, 78]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((r) => noviceSkillDamage("novice.push", r)), [0, 50, 55, 60, 65, 70]);
   for (const id of ["novice.breath", "novice.vigor", "novice.body", "novice.calm", "warrior.skill1"]) assert.equal(noviceSkillDamage(id, 1), undefined, id);
   // Text never points at another class's skill or move (a new player does not know them).
   const others = [...SKILL_BY_ID.values(), ...ARCHER_SKILL_BOOK.values()].map((s) => s.name)
@@ -143,7 +144,7 @@ test("G5.81 slash from the start: sweep move, 6 MP, 60 × rank % · old id warri
   assert.deepEqual(pendingOf(room, action!.actionId).map((h) => h.baseDamage), [60]);
   assert.equal(rt().skillReadyAt.get(WARRIOR_SKILL1.moveId), action!.startedAt + def("novice.slash").cooldownMs);
   idle(room, 2000);
-  rt().growth.record.skillsLearned["novice.slash"] = 2; // rank 3
+  rt().growth.record.skillsLearned["novice.slash"] = 4; // rank 5
   const again = await attack(room, p, { kind: "skill", skillId: "warrior.skill1" });
   assert.equal(again.action?.moveId, WARRIOR_SKILL1.moveId);
   assert.deepEqual(pendingOf(room, again.action!.actionId).map((h) => h.baseDamage), [78]);
@@ -169,7 +170,7 @@ test("G5.110 slash is a small fan: hits in front, misses what the Warrior sweep 
 });
 
 test("G5.81 push: shield bash move, 8 MP, 50 × rank %, bash cooldown", async () => {
-  const { room, p, rt } = await novice({ "novice.push": 3 });
+  const { room, p, rt } = await novice({ "novice.push": 5 });
   const mp = rt().growth.mp;
   const { action } = await attack(room, p, { kind: "skill", skillId: "novice.push" });
   assert.equal(action?.moveId, WARRIOR_BASH.moveId);
@@ -186,7 +187,7 @@ test("G5.81 vigor raises the basic hit; body raises max HP; calm raises MP regen
   const regenBefore = seatMpRegen(plain.rt().growth, false)!;
   await server.cleanup();
 
-  const strong = await novice({ "novice.vigor": 3, "novice.body": 3, "novice.calm": 3 });
+  const strong = await novice({ "novice.vigor": 5, "novice.body": 5, "novice.calm": 5 });
   const b = await attack(strong.room, strong.p, { kind: "basic" });
   const beat = WARRIOR_BASIC_COMBO[0]!.beats[0]!.damage;
   assert.deepEqual(pendingOf(strong.room, b.action!.actionId).map((h) => h.baseDamage), [Math.round(beat * 115 / 100)]);

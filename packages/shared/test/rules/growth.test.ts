@@ -113,16 +113,16 @@ test("แต้มสกิล: Job Lv 1 ได้แต้มเริ่มต
 test("ลงแต้มสกิล: ระบุระดับเป้าหมาย (ไม่ใช่จำนวนที่เพิ่ม) · ส่งเป้าเดิมซ้ำไม่ลงเพิ่ม", () => {
   const def = SKILL_BY_ID.get(SKILL1)!;
   const jobFor = (points: number) => 1 + Math.ceil((points - GROWTH.skillPoints.start) / GROWTH.skillPoints.perJobLevel);
-  const job = jobFor(3);
-  const had = { "warrior.thrust": 1 }; // (G5.92) ดาบกวาดต้องเรียนแทงเปิดทางก่อน
+  const job = jobFor(7);
+  const had = { "warrior.thrust": 5 }; // (G5.92) ดาบกวาดต้องเรียนแทงเปิดทางก่อน (G5.111) ระดับ 5
   const d = decideLearn(job, had, { [SKILL1]: def.startRank + 2 });
   assert.deepEqual(d, { ok: true, skillsLearned: { ...had, [SKILL1]: 2 }, ranks: { [SKILL1]: def.startRank + 2 }, spent: 2 });
-  assert.equal(skillPointsLeft(job, { ...had, [SKILL1]: 2 }), skillPointsEarned(job) - 3);
+  assert.equal(skillPointsLeft(job, { ...had, [SKILL1]: 2 }), skillPointsEarned(job) - 7);
   // เป้าเดิมกับค่าปัจจุบัน = ไม่มีอะไรให้ลง (ส่งซ้ำแบบนี้ไม่หักแต้ม แม้ requestId ใหม่)
   const same = decideLearn(job, { ...had, [SKILL1]: 2 }, { [SKILL1]: def.startRank + 2 });
   assert.deepEqual(same, { ok: false, reason: "nothing-to-learn" });
   // สกิลอื่นที่เท่าระดับปัจจุบันข้ามได้ ไม่นับ
-  const skip = decideLearn(job, had, { [SKILL1]: def.startRank + 1, "warrior.thrust": 1 });
+  const skip = decideLearn(job, had, { [SKILL1]: def.startRank + 1, "warrior.thrust": 5 });
   assert.equal(skip.ok && skip.spent, 1);
 });
 
@@ -131,11 +131,14 @@ test("(G5.92) ผังอาชีพเริ่ม 0 ทุกท่า (G5.1
   assert.equal(classStartPoints(true), 0);
   for (const [job, table] of Object.entries(trees)) {
     for (const s of table.values()) assert.equal(s.startRank, 0, s.id);
-    const free = FREE_RANKS_BEFORE_G592[job]!;
-    const d = decideLearn(1, {}, free, table, classStartPoints(false));
-    assert.ok(d.ok, `${job} ${JSON.stringify(d)}`);
-    assert.ok(d.spent <= 5, `${job} ${d.spent}`);
-    assert.equal(decideLearn(1, {}, free, table).ok, false, "ไม่มีแต้มอาชีพ = ลงไม่ได้");
+    // (G5.111) ชุดฟรีเดิมใช้กับการคืนแต้มครั้งก่อนเท่านั้น: ทุกท่าในชุดยังมีในผังและไม่เกินระดับสูงสุด
+    for (const [id, rank] of Object.entries(FREE_RANKS_BEFORE_G592[job]!)) assert.ok(rank <= table.get(id)!.maxRank, id);
+    // 9 แต้มแรก = ท่าแรกระดับ 5 และท่าที่สองระดับ 4
+    const first = [...table.values()].find((s) => s.kind === "active" && !s.needs)!, second = [...table.values()].find((s) => s.needs?.skillId === first.id)!;
+    const start = { [first.id]: 5, [second.id]: 4 };
+    const d = decideLearn(1, {}, start, table, classStartPoints(false));
+    assert.ok(d.ok && d.spent === 9, `${job} ${JSON.stringify(d)}`);
+    assert.equal(decideLearn(1, {}, start, table).ok, false, "ไม่มีแต้มอาชีพ = ลงไม่ได้");
   }
   assert.deepEqual([skillPointsLeft(1, {}, classStartPoints(false)), skillPointsLeft(GROWTH.job.maxLevel, {}, classStartPoints(false))], [9, 18]);
   assert.equal(classStartPoints(false), skillPointsLeft(GROWTH.job.expToNext.length + 1, {}), "Novice Job 10 ได้คืนครบ");

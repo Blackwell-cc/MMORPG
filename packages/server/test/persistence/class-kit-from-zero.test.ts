@@ -8,9 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM } from "@upclass/shared/data/items.ts";
 import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
-import { FREE_RANKS_BEFORE_G592, GROWTH, SKILLS } from "@upclass/shared/data/growth.ts";
-import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
-import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
+import { FREE_RANKS_BEFORE_G592, GROWTH } from "@upclass/shared/data/growth.ts";
 import { itemOrigins } from "@upclass/shared/data/item-origins.ts";
 import { skillPointsEarned } from "@upclass/shared/rules/growth.ts";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
@@ -124,7 +122,6 @@ test("G7.120 กระเป๋าไม่พอ: bag-full บอกช่อ�
 });
 
 // ตัวที่เปลี่ยนอาชีพก่อนรุ่นนี้ (job อาชีพแรก ไม่มีใบรับ class-skills:from-zero:v1) · ranks เดิม = startRank เดิม + learned
-const book = new Map([...SKILLS, ...ARCHER_SKILL_BOOK.values(), ...MAGE_SKILL_BOOK.values()].map((s) => [s.id, s]));
 const OLD: Record<FirstClass, { jobLevel: number; learned: Record<string, number> }> = {
   // ดาบกวาด 2+1 = 3 · ผ่าหนักต้องดาบกวาด 3 (ลงไว้ 1)
   warrior: { jobLevel: 4, learned: { "warrior.skill1": 1, "warrior.cleave": 1 } },
@@ -164,10 +161,7 @@ for (const job of ["warrior", "archer", "mage"] as const) {
     // แต้มคงเหลือไม่ลด: Warrior เท่าเดิมพอดี (ระดับฟรี 5 = แต้มตั้งต้น 5) · Archer และ Mage ได้เพิ่ม
     assert.equal(g.skillPoints, oldLeft + (job==="mage"?skillPointsEarned(old.jobLevel):0) + GROWTH.skillPoints.classStart - Object.values(free).reduce((a, b) => a + b, 0));
     assert.ok(g.skillPoints >= oldLeft, `แต้ม ${g.skillPoints} ต่ำกว่าเดิม ${oldLeft}`);
-    for (const [id, n] of Object.entries(old.learned)) {
-      const need = book.get(id)?.needs;
-      if (need) assert.ok(g.skillRanks[need.skillId]! >= need.rank, `${id} (ลงไว้ ${n}) เงื่อนไข ${need.skillId} ยังครบ`);
-    }
+    // (G5.111) เงื่อนไขทุกขั้นเป็นระดับ 5 แล้ว ผังเก่าจึงไม่ครบเงื่อนไขได้ · ตอนเข้าเกมได้แต้มคืนทั้งหมด (rooms/skill-refund.test.ts)
   });
 }
 

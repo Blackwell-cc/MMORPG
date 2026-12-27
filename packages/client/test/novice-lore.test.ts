@@ -26,23 +26,24 @@ test("ครบหกสกิล: มีคำเล่าคนละแบบ
   assert.equal(noviceFacts("warrior.skill1"), undefined);
 });
 
-test("รายการตามระดับ: ระดับ 1–3 ทุกสกิล ตัวเลขจาก noviceSkillDamage / noviceSkillEffect", () => {
+test("รายการตามระดับ: ระดับ 1–5 ทุกสกิล ตัวเลขจาก noviceSkillDamage / noviceSkillEffect", () => {
   for (const s of NOVICE_SKILLS) {
     const rows = skillDetails(s.id, 0, 0)!.bonuses;
-    assert.deepEqual(rows.map((r) => r.level), [1, 2, 3], s.id);
+    assert.deepEqual(rows.map((r) => r.level), [1, 2, 3, 4, 5], s.id);
+    assert.equal(new Set(rows.map((r) => r.text)).size, s.maxRank, `${s.id} ทุกระดับได้ผลต่างกัน`);
     for (const r of rows) {
       const want = noviceSkillDamage(s.id, r.level) ?? noviceSkillEffect(s.id, r.level);
       assert.equal(r.text, noviceLevelText(s.id, r.level));
       assert.equal(numbers(r.text)[0], want, `${s.id} ระดับ ${r.level}`);
     }
-    assert.deepEqual(rows.map((r) => r.state), ["next", "locked", "locked"], s.id);
+    assert.deepEqual(rows.map((r) => r.state), ["next", "locked", "locked", "locked", "locked"], s.id);
   }
-  assert.deepEqual(skillDetails("novice.body", 3, 3)!.bonuses.map((r) => r.state), ["active", "active", "active"]);
+  assert.deepEqual(skillDetails("novice.body", 5, 5)!.bonuses.map((r) => r.state), Array(5).fill("active"));
 });
 
 test("ป้ายตอนชี้แถบลัด: ชื่อ ระดับ ดาเมจหรือเปอร์เซ็นต์ มานา คูลดาวน์ ตรงตาราง · อาชีพอื่นไม่เปลี่ยน", () => {
   for (const s of NOVICE_SKILLS.filter((x) => x.kind === "active")) {
-    for (const rank of [1, 2, 3]) {
+    for (const rank of [1, 2, 3, 4, 5]) {
       const tip = noviceTip(s.id, rank)!;
       assert.equal(tip.name, `${s.name} · Lv. ${rank}`);
       const all = numbers(tip.lines.join(" "));

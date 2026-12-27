@@ -131,27 +131,33 @@ export const GROWTH = {
 } as const;
 
 /**
+ * (G5.111 เจ้าของสั่ง 28 ธ.ค. 2026) ระดับที่สกิลก่อนหน้าต้องถึงก่อนเรียนสกิลถัดไป · เกณฑ์เดียวทุกอาชีพ ทุกขั้น
+ * ระดับสูงสุดของสกิลทุกท่าทุกอาชีพ (รวม Novice) เป็น 5 หรือ 10 เท่านั้น · ตรวจด้วย packages/shared/test/rules/skill-tree-5-10.test.ts
+ */
+export const SKILL_STEP_RANK = 5;
+
+/**
  * สกิลคลาส 1 ของ Warrior ตามเดโมผังเรียน B ของ Codex · ชื่อและชนิดจาก previews/warrior-skill-planner/catalog.mjs
  * startRank maxRank needs mpCost = ตัวอย่าง Codex previews/skills/rules.mjs:5-15 (ตาราง tuning) · รอเจ้าของ
  * ผัง V47 B ทั้ง 16 สกิล · คำถามเปิด: ฮันเตอร์ฝึกหัดควรเรียนสกิล Warrior ได้ไหม (ดู coord/growth-contract.md)
  */
 export const SKILLS: readonly SkillDef[] = [
-  { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.thrust", rank: 1 }, mpCost: 8, inGame: true },
+  { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8, inGame: true },
   { id: "warrior.thrust", codexId: "thrust", name: "แทงเปิดทาง", kind: "active", startRank: 0, maxRank: 10, needs: null, mpCost: 12, inGame: true },
   { id: "warrior.bash", codexId: "bash", name: "กระแทกโล่", kind: "active", startRank: 0, maxRank: 10, needs: null, mpCost: 10, inGame: true },
-  { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 3 }, mpCost: 16, inGame: true },
-  { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 1 }, mpCost: 10, inGame: true },
-  { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 14, inGame: true },
+  { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: SKILL_STEP_RANK }, mpCost: 16, inGame: true },
+  { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: SKILL_STEP_RANK }, mpCost: 10, inGame: true },
+  { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: SKILL_STEP_RANK }, mpCost: 14, inGame: true },
   { id: "warrior.steadfast", codexId: "steadfast", name: "ตั้งหลัก", kind: "passive", startRank: 0, maxRank: 10, needs: null, mpCost: 0, inGame: true },
-  { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 2 }, mpCost: 0, inGame: true },
-  { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 1 }, mpCost: 0, inGame: true },
-  { id: "warrior.pace", codexId: "pace", name: "ก้าวมั่นคง", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 0, inGame: true },
-  { id: "warrior.hunt", codexId: "hunt", name: "แรงใจนักล่า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.breather", rank: 2 }, mpCost: 0, inGame: true },
-  { id: "warrior.edge", codexId: "edge", name: "คมสายฟ้า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 2 }, mpCost: 0, inGame: true },
-  { id: "warrior.storm", codexId: "storm", name: "พายุคมดาบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.cleave", rank: 3 }, mpCost: 24, inGame: true },
-  { id: "warrior.quake", codexId: "quake", name: "โล่สะเทือนปฐพี", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.rally", rank: 2 }, mpCost: 22, inGame: true },
-  { id: "warrior.heart", codexId: "heart", name: "หัวใจเหล็ก", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 2 }, mpCost: 0, inGame: true },
-  { id: "warrior.valor", codexId: "valor", name: "ธงชัยนักรบ", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.hunt", rank: 2 }, mpCost: 20, inGame: true },
+  { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.pace", codexId: "pace", name: "ก้าวมั่นคง", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.hunt", codexId: "hunt", name: "แรงใจนักล่า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.breather", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.edge", codexId: "edge", name: "คมสายฟ้า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.storm", codexId: "storm", name: "พายุคมดาบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.cleave", rank: SKILL_STEP_RANK }, mpCost: 20, inGame: true },
+  { id: "warrior.quake", codexId: "quake", name: "โล่สะเทือนปฐพี", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.rally", rank: SKILL_STEP_RANK }, mpCost: 18, inGame: true },
+  { id: "warrior.heart", codexId: "heart", name: "หัวใจเหล็ก", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.valor", codexId: "valor", name: "ธงชัยนักรบ", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.hunt", rank: SKILL_STEP_RANK }, mpCost: 20, inGame: true },
 ];
 
 export const SKILL_BY_ID: ReadonlyMap<string, SkillDef> = new Map(SKILLS.map((s) => [s.id, s]));

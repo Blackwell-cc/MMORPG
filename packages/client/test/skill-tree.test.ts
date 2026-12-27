@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { GrowthSnapshot, LearnSkillsMessage, LearnSkillsResult, RejectedEvent } from "@upclass/shared";
-import { FREE_RANKS_BEFORE_G592, GROWTH, SKILL_BY_ID, SKILLS } from "@upclass/shared/data/growth.ts";
+import { FREE_RANKS_BEFORE_G592, GROWTH, SKILL_BY_ID, SKILL_STEP_RANK, SKILLS } from "@upclass/shared/data/growth.ts";
 import { decideLearn, skillPointsLeft, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import {
   learnBlock,
@@ -20,7 +20,8 @@ import { GrowthControl } from "../src/scenes/growth-control.ts";
 import { TH } from "../src/logic/text-th.ts";
 
 // (G5.92) ทุกท่าเริ่ม 0: ตัวอย่างเรียนระดับเท่าระดับฟรีเดิมไว้แล้ว (ดาบกวาด 2 แทงเปิดทาง กระแทกโล่ ตั้งหลัก 1)
-const START = skillRanksOf(FREE_RANKS_BEFORE_G592.warrior!);
+// (G5.111) เงื่อนไขทุกขั้นเป็นระดับ 5: ตัวอย่างมีแทงเปิดทาง 5
+const START = skillRanksOf({ ...FREE_RANKS_BEFORE_G592.warrior!, "warrior.thrust": 5 });
 
 test("every skill in the game table has one place on the V47 board, inside the board, no two overlapping", () => {
   assert.deepEqual(Object.keys(SKILL_NODES).sort(), SKILLS.map((s) => s.id).sort());
@@ -56,12 +57,12 @@ test("prerequisite lines go left to right and carry the rank from the skill tabl
     assert.ok(SKILL_NODES[l.from]!.x < SKILL_NODES[l.to]!.x, `${l.from} → ${l.to} goes right`);
     assert.equal(l.rank, SKILL_BY_ID.get(l.to)!.needs!.rank);
   }
-  // ที่ระดับเริ่มต้น: แทงเปิดทาง 1 → ดาบกวาด ครบ · ดาบกวาด 2 → ผ่าหนัก (ต้อง 3) ยังไม่ครบ
+  // แทงเปิดทาง 5 → ดาบกวาด ครบ · ดาบกวาด 2 → ผ่าหนัก (ต้อง 5) ยังไม่ครบ
   assert.equal(links.find((l) => l.to === "warrior.skill1")?.met, true);
   assert.equal(links.find((l) => l.to === "warrior.cleave")?.met, false);
   assert.deepEqual(needChain("warrior.hunt"), [
-    { skillId: "warrior.steadfast", rank: 1 },
-    { skillId: "warrior.breather", rank: 2 },
+    { skillId: "warrior.steadfast", rank: SKILL_STEP_RANK },
+    { skillId: "warrior.breather", rank: SKILL_STEP_RANK },
   ]);
   assert.deepEqual(needChain("warrior.thrust"), []);
   assert.deepEqual(lineCount("blade", START), { learned: 2, total: 5 });
@@ -74,20 +75,20 @@ test("node states: learned, ready, locked, and grey for skills not in the game y
   assert.equal(nodeState("warrior.steadfast", START, 3), "learned", "start rank is active");
   assert.equal(nodeState("warrior.riposte", START, 3), "locked");
   assert.equal(rankOf(undefined, "warrior.skill1"), 0, "no data yet = table start rank (G5.92: 0)");
-  assert.equal(nodeState("warrior.skill1", skillRanksOf({}), 5), "locked", "(G5.92) ตัวใหม่: ดาบกวาดต้องแทงเปิดทาง 1 ก่อน");
+  assert.equal(nodeState("warrior.skill1", skillRanksOf({}), 5), "locked", "(G5.92) ตัวใหม่: ดาบกวาดต้องแทงเปิดทาง 5 ก่อน");
   assert.equal(nodeState("warrior.thrust", skillRanksOf({}), 5), "ready");
   assert.equal(rankOf({ "warrior.skill1": 5 }, "warrior.skill1"), 5);
   assert.equal(learnBlock("warrior.skill1", undefined, undefined), "no-data");
   assert.equal(learnBlock("warrior.skill1", START, 0), "no-points");
   assert.equal(learnBlock("warrior.skill1", START, 1), undefined);
   assert.equal(learnBlock("warrior.skill1", { ...START, "warrior.skill1": 10 }, 4), "max");
-  assert.equal(learnBlock("warrior.skill1", { ...START, "warrior.thrust": 0 }, 4), "needs");
+  assert.equal(learnBlock("warrior.skill1", { ...START, "warrior.thrust": 4 }, 4), "needs");
   assert.equal(learnBlock("nope", START, 4), "unknown");
 });
 
 test("the up button agrees with the server rule (decideLearn) for every skill, Job level and rank", () => {
   for (const jobLevel of [1, 2, 5, GROWTH.job.maxLevel]) {
-    for (const learned of [{}, { "warrior.skill1": 3 }, { "warrior.skill1": 8 }] as Array<Record<string, number>>) {
+    for (const learned of [{}, { "warrior.thrust": 4 }, { "warrior.thrust": 5 }, { "warrior.thrust": 5, "warrior.skill1": 5 }] as Array<Record<string, number>>) {
       const ranks = skillRanksOf(learned);
       const points = skillPointsLeft(jobLevel, learned);
       for (const s of SKILLS) {

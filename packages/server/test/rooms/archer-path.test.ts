@@ -52,7 +52,8 @@ async function learn(room:FieldRoom,p:Awaited<ReturnType<typeof enter>>,ranks:Re
 
 // (G5.108) 18 แต้ม = 9 ตอนเปลี่ยนอาชีพ + 9 จาก Job · ลงท่าแรก 3 แต้มก่อน แล้วใช้ 15 แต้มที่เหลือให้หมดในคำขอเดียว
 // ข้ามสายลม (ต้องการ volley 2/3) และสายไฟ (ต้องการ brand 2/3)
-const SPEND={[VOLLEY.id]:7,[PIERCE.id]:1,[WING.id]:1,[TEMPEST.id]:1,[BRAND.id]:3,[RAIN.id]:1,[EMBER.id]:1,[SEED.id]:3};
+// (G5.111) ทุกขั้นใช้เลเวล 5: 18 แต้มที่ Job 10 พอดีกับสายลมจนถึงศรพายุเวหา
+const SPEND={[VOLLEY.id]:5,[PIERCE.id]:5,[WING.id]:5,[TEMPEST.id]:1};
 
 test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10 from real kills, spends all 18 points once and keeps them after relog",async()=>{
   const {room,clock}=await makeRoom(server,{slimes,spawn:{x:1000,y:800},sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height)});
@@ -108,15 +109,15 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
   const again=await learn(room,p,SPEND,id);
   assert.equal(again.repeated,true);assert.equal(again.growth.skillPoints,0);
   assert.deepEqual(again.growth.skillRanks,spent.growth.skillRanks);
-  const more=await learn(room,p,{...SPEND,[SEED.id]:4});
+  const more=await learn(room,p,{...SPEND,[SEED.id]:2});
   assert.equal(more.ok,false,"หมดแต้มแล้วเรียนเพิ่มไม่ได้");
-  assert.equal(more.growth.skillPoints,0);assert.equal(more.growth.skillRanks[SEED.id],3);
+  assert.equal(more.growth.skillPoints,0);assert.equal(more.growth.skillRanks[SEED.id],1);
   const ranks=spent.growth.skillRanks;
   for(const [skill,rank] of Object.entries(SPEND))assert.equal(ranks[skill],rank,skill);
 
   // 4) ท่าที่ AUTO ส่งมา: ท่าโจมตีที่เรียนแล้วต้องผ่าน ท่าที่ยังไม่เรียนและติดตัวต้องถูกปฏิเสธ
   const rt=seat(room,p),slime=room.monster(target)!;
-  for(const skillId of [PIERCE.id,VOLLEY.id,TEMPEST.id,BRAND.id,RAIN.id,SEED.id]){
+  for(const skillId of [PIERCE.id,VOLLEY.id,TEMPEST.id,BRAND.id,SEED.id]){
     clock.t+=20_000;rt.growth.mp=rt.growth.maxMp;slime.state.hp=slime.state.maxHp;
     const rejected=p.rejected.length,acted=p.actions.length;
     await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId,targetId:target,aimX:slime.state.x,aimY:slime.state.y});
@@ -124,7 +125,7 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
     assert.equal(p.rejected.length,rejected,`${skillId} ${JSON.stringify(p.rejected.at(-1))}`);
     assert.ok(p.actions.slice(acted).some(a=>a.actorId===p.sessionId),skillId);
   }
-  for(const [skillId,reason] of [[THORNS.id,"not-learned"],[EMBER.id,"unknown-skill"]] as const){
+  for(const [skillId,reason] of [[THORNS.id,"not-learned"],[RAIN.id,"not-learned"],[EMBER.id,"unknown-skill"]] as const){
     clock.t+=20_000;rt.growth.mp=rt.growth.maxMp;
     const rejected=p.rejected.length;
     await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId,targetId:target,aimX:slime.state.x,aimY:slime.state.y});

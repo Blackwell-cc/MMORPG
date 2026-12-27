@@ -506,6 +506,8 @@ export interface GrowthView {
   statPoints?: number;
   /** (G4.35) เซิร์ฟเวอร์เพิ่งคืนแต้มสเตตัสทั้งหมดให้ (มีครั้งเดียว) · HUD บอกผู้เล่น */
   statsRefunded?: number;
+  /** (G5.111) เซิร์ฟเวอร์เพิ่งคืนแต้มสกิลทั้งหมดให้ (มีครั้งเดียว) */
+  skillsRefunded?: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
   /** (G5.82) ผังสกิลจาก S2C.growth.skillTree · "novice" = หน้าต่างสกิลแสดงผัง Novice */

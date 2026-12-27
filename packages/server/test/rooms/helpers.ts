@@ -21,6 +21,7 @@ import type { Point } from "@upclass/shared/rules/geometry.ts";
 import { FREE_RANKS_BEFORE_G592 } from "@upclass/shared/data/growth.ts";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { configureFieldRoom, type FieldRoomConfig, type ManualClock } from "../../src/rooms/config.ts";
+import { growthLedger } from "../../src/growth/room-growth.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { recordClassPathTalk } from "../../src/world/world-services.ts";
 
@@ -141,19 +142,35 @@ export async function metTrainer(room: object, player: { sessionId: string }): P
 
 /**
  * (G5.92 แชมป์) สกิลอาชีพแรกเริ่มที่ 0 ทุกท่า · เทสต์ที่ตรวจตัวท่า (ไม่ใช่การเรียน) ให้ตัวละครเรียนท่าตั้งต้นก่อน
- * ลงแต้มผ่าน C2S.learnSkills จริง ด้วยแต้มตั้งต้นของอาชีพ: Warrior ใช้ 5 (ดาบกวาด 2 แทง 1 โล่ 1 ตั้งหลัก 1) Archer 3 Mage 1
+ * (G5.111) เงื่อนไขทุกขั้นเป็นระดับ 5 แล้ว จึงวางระดับลงบันทึกตรง ๆ ด้วย giveSkills · แต้มที่เหลือยังนับจากระดับที่มี: Warrior ใช้ 5 (ดาบกวาด 2 แทง 1 โล่ 1 ตั้งหลัก 1) Archer 3 Mage 1
  * ระดับที่ได้เท่าระดับที่เคยได้ฟรีก่อน G5.92 · เรียนไว้แล้ว = ไม่ส่งซ้ำ
  * player.growths เหลือค่าหลังเรียนค่าเดียว เทสต์ที่อ่าน growths[0] จึงได้ค่าตั้งต้นของตัวเอง
  */
 export async function learnStarters(room: FieldRoom, player: TestPlayer, job: FirstClass = "warrior"): Promise<void> {
-  const ranks = FREE_RANKS_BEFORE_G592[job]!;
+  // (G5.111) ดาบกวาดแรงขึ้นทุกระดับแล้ว: ใช้ระดับ 1 = 60 เท่าที่เทสต์ชุดเดิมคิดไว้ (ก่อนนี้ทุกระดับ 60)
+  const ranks = job === "warrior" ? { ...FREE_RANKS_BEFORE_G592[job]!, "warrior.skill1": 1 } : FREE_RANKS_BEFORE_G592[job]!;
   const has = (g: GrowthSnapshot | undefined) => !!g && Object.entries(ranks).every(([id, rank]) => (g.skillRanks[id] ?? 0) >= rank);
   await until(() => player.growths.length > 0, "growth แรก");
   if (!has(player.growths.at(-1))) {
-    await sendAndWait(room, player, C2S.learnSkills, { requestId: newRequestId("starters"), ranks });
+    await giveSkills(room, player, ranks);
     await until(() => has(player.growths.at(-1)), `เรียนท่าตั้งต้นของ ${job}`);
   }
   player.growths.splice(0, player.growths.length - 1);
+}
+
+/**
+ * (G5.111 แชมป์ ทีม H) วางระดับสกิลลงบันทึกตรง ๆ ข้ามเงื่อนไขและแต้ม แล้วให้ห้องโหลดผ่านทางเดินจริงของคำขอซ้ำ (requestId เดิม)
+ * ใช้กับเทสต์ที่ตรวจตัวท่า ไม่ใช่การเรียน: ระดับที่ท่าใช้จึงเลือกได้อิสระเหมือนเดิม
+ */
+export async function giveSkills(room: FieldRoom, player: { sdk: SdkRoom; sessionId: string }, ranks: Record<string, number>): Promise<void> {
+  const rt = (room as unknown as { runtimes: Map<string, { playerId: string }> }).runtimes.get(player.sessionId);
+  if (!rt) throw new Error("giveSkills: ไม่พบผู้เล่นในห้อง");
+  const requestId = newRequestId("give");
+  await growthLedger().commitSkills({ playerId: rt.playerId, requestId,
+    decide: (cur) => ({ ok: true, skillsLearned: { ...cur.skillsLearned, ...ranks }, ranks, spent: 1 }) });
+  const before = (player as Partial<TestPlayer>).growths?.length ?? 0;
+  player.sdk.send(C2S.learnSkills, { requestId, ranks });
+  if ((player as Partial<TestPlayer>).growths) await until(() => (player as TestPlayer).growths.length > before, "ระดับสกิลที่วางให้");
 }
 
 /** เข้าห้องแล้วเรียนท่าตั้งต้นของ Warrior (G5.92) · ใช้กับเทสต์ที่ตรวจตัวท่า ไม่ใช่การเรียน */

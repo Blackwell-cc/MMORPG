@@ -1,6 +1,5 @@
 // G5.34 • The planner and the live board share the first skill and its rank curve.
-import { meetsMastery } from "@upclass/shared/rules/growth.ts";
-import { ARCHER_SKILL_BOOK, ARCHER_VOLLEY, PULSE, PULSE_MP, PULSE_TARGETS, pulseInterval, MARK, markPercent, SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyPercent } from "@upclass/shared/data/archer.ts";
+import { ARCHER_SKILL_BOOK, ARCHER_VOLLEY, PULSE, PULSE_TARGETS, pulseInterval, pulseMp, MARK, markPercent, SIGHT, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, seedPercent, burstDurationMs, BURST, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainPercent, ARCHER_BRAND, BRAND, FIRE_BRAND, brandPercent, WING, WING_TIME, wingPercent, ARCHER_PIERCE, PIERCE, PIERCE_PATH, piercePercent, TEMPEST, ARCHER_TEMPEST, STORM, tempestPercent, VOLLEY, VOLLEY_ECHO, volleyEchoPct, volleyPercent } from "@upclass/shared/data/archer.ts";
 
 export const ARCHER_PATHS = [
   ["volley", "pierce", "wing", "tempest"],
@@ -43,10 +42,10 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
     value: r => `ชุดที่ 4 บวก ${markPercent(r)}% ของศรปกติ` },
   quiver: { ...passive, name:PULSE.name, max:PULSE.maxRank, cost:PULSE.mpCost,
     effect: `ศรผ่าแนว ฝนศรสีชาด หรือหนามบานสะพรั่ง โดนศัตรูต่างตัวอย่างน้อย ${PULSE_TARGETS} ตัว นับ 1 ชุด สลับธาตุได้`,
-    value: r => `คืน ${PULSE_MP} MP ทุก ${pulseInterval(r)} ชุดที่เข้าเงื่อนไข` },
+    value: r => `คืน ${pulseMp(r)} MP ทุก ${pulseInterval(r)} ชุดที่เข้าเงื่อนไข` },
   volley: { ...main, name: VOLLEY.name, max: VOLLEY.maxRank, cost: VOLLEY.mpCost, cooldown: ARCHER_VOLLEY.cooldownMs / 1000,
-    effect: `ยิง 3 ดอก ศรแรกแตกใส่อีก ${VOLLEY_ECHO.targets} ตัวในระยะ ${VOLLEY_ECHO.reach} ที่ยิงถึง ตัวละ ${VOLLEY_ECHO.fraction*100}% ของทั้งชุด`,
-    value: r => `ดอกละ ${volleyPercent(r)}%  ·  รวม ${volleyPercent(r)*3}%` },
+    effect: `ยิง 3 ดอก ศรแรกแตกใส่อีก ${VOLLEY_ECHO.targets} ตัวในระยะ ${VOLLEY_ECHO.reach} ที่ยิงถึง`,
+    value: r => `ดอกละ ${volleyPercent(r)}%  ·  รวม ${volleyPercent(r)*3}%  ·  ตัวข้าง ๆ ${Math.round(volleyPercent(r)*3*volleyEchoPct(r)/100)}%` },
   pierce: { ...group, name: PIERCE.name, max: PIERCE.maxRank, cost: PIERCE.mpCost, cooldown: ARCHER_PIERCE.cooldownMs / 1000,
     effect: `ยิงศรลมกว้าง ${PIERCE_PATH.halfWidth*2} หน่วย ทะลุสูงสุด ${PIERCE_PATH.targets} ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง`,
     value: r => `ดาเมจ ${piercePercent(r)}% ต่อเป้า` },
@@ -112,11 +111,8 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
     label: `${kind} Lv.${n}`, text: `${kind}ใดก็ได้ Lv.${n}`, met: keys.some(key => plan[key] >= n), candidates: keys,
   });
   if (id === "sight") return [some(ARCHER_BASES, SIGHT.needsAny.rank, "ท่าหลัก")];
-  if (id === "mark") return [at("sight", MARK.needs.rank), {
-    label: "หลัก 5 หรือ 3+3", text: "ท่าหลัก 1 สาย Lv.5 หรือ 2 สายอย่างละ Lv.3",
-    met: meetsMastery(MARK.mastery.paths, ARCHER_BASES.map(key => plan[key])),
-    candidates: ARCHER_BASES,
-  }];
+  // (G5.111) อ่านจากตารางเดียวกับเซิร์ฟเวอร์ ไม่เขียนตัวเลขแยก
+  if (id === "mark") return [at("sight", MARK.needs.rank), some(ARCHER_BASES, MARK.mastery.paths[0].rank, "ท่าหลัก")];
   if (id === "quiver") return [
     some(areas, PULSE.needsAny.rank, "ท่าหมู่"),
     some(supports, PULSE.mastery.paths[0].rank, "สกิลเสริม"),
@@ -126,7 +122,7 @@ export function requirements(id: ArcherId, plan: ArcherPlan): Requirement[] {
     if (id === supportId) return [at(first, id === WING.codexId ? WING.needs.rank : id === EMBER.codexId ? EMBER.needs.rank : DEW.needs.rank)];
     if (id === ROOTS.codexId) return [at("thorns",ROOTS.needs.rank), at("dew",ROOTS.alsoNeeds.rank)];
     if (id === BURST.codexId) return [at("rain",BURST.needs.rank), at("ember",BURST.alsoNeeds.rank)];
-    if (id === special) return id === TEMPEST.codexId ? [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)] : [at(area, 1), at(supportId, 1)];
+    if (id === special) return [at(area,TEMPEST.needs.rank), at(supportId,TEMPEST.alsoNeeds.rank)];
   }
   return [];
 }

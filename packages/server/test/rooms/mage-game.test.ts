@@ -366,9 +366,12 @@ test("G5.34 rejects ranks over cap without spending points, and a distant monste
   assert.ok(p.hits.every(hit=>hit.targetId==="slime-1"));
 });
 
-test("G5.34 volley total scales from 93% to 120% before criticals",()=>{
+test("G5.34 G4.38 volley total grows at every rank, from 96% to 150% before criticals",()=>{
+  let last=0;
   for(let rank=1;rank<=10;rank++){
     const total=ARCHER_VOLLEY.beats.reduce((sum,_,i)=>sum+volleyDamage(rank,i),0);
-    assert.equal(total,Math.round(17*(30+rank)*3/100));
+    assert.ok(Math.abs(total-17*(30+2*rank)*3/100)<1e-9);
+    // เดิมปัดเศษทีละลูก: 16,16,17,17,18,18,19,19,20,20 ครึ่งหนึ่งของระดับไม่ได้อะไรเพิ่ม
+    assert.ok(Math.round(total)>last); last=Math.round(total);
   }
 });

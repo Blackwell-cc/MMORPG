@@ -191,7 +191,7 @@ async function startAuto(keys, label) {
 async function archerRun(i) {
   const tag = `a${i}r`;
   await enter(tag, { archer: "1" });
-  const learned = await learn({ "archer.volley": 2, "archer.pierce": 1 }).catch((e) => ({ ok: false, reason: e.message }));
+  const learned = await learn({ "archer.volley": 5, "archer.pierce": 1 }).catch((e) => ({ ok: false, reason: e.message }));
   await sleep(500);
   await ev(`__upclass.hotbar.place("1", "archer.pierce")`);
   // จับทุกครั้งที่ AUTO ถูกสั่งหยุดขณะทำงาน: เหตุผล เวลา จุดที่เรียก และสภาพตัวละคร/การเชื่อมต่อ
@@ -243,7 +243,7 @@ try {
       await startAuto(["1", "2"], "mage-hunt");
     } else {
       await enter("h", { archer: "1" });
-      await learn({ "archer.volley": 2, "archer.pierce": 1 });
+      await learn({ "archer.volley": 5, "archer.pierce": 1 });
       await sleep(500);
       await ev(`__upclass.hotbar.place("1", "archer.pierce")`);
       await startAuto(["1"], "archer-hunt");
@@ -386,7 +386,7 @@ try {
   // p4 Archer
   await enter("a", { archer: "1" });
   const a1 = await status();
-  const al = await learn({ "archer.volley": 2, "archer.pierce": 1 });
+  const al = await learn({ "archer.volley": 5, "archer.pierce": 1 });
   await sleep(800);
   const a2 = await status();
   await ev(`__upclass.hotbar.place("1", "archer.pierce")`);
