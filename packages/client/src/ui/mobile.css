@@ -208,7 +208,7 @@ html.touch-ui #game>canvas{touch-action:none}
 .tp-landscape .d2-shop:not(.forge-shop,.brewing)>*{grid-column-end:13}
 .tp-landscape .d2-shop:not(.forge-shop,.brewing)>.tf-head{grid-column:1/-1}
 .tp-landscape .d2-shop:not(.forge-shop,.brewing)>:is(.d2-section,.d2-section-right,.d2-auto,.d2-gear,.d2-tab,.d2-cat,.d2-field){grid-column-end:auto}
-.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.tf-cart{grid-column:13;grid-row:2/span 40;align-self:start;top:52px;bottom:auto;border-top:0;border-left:2px solid #c6964788;padding:4px 0 4px 8px;max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 60px);overflow-y:auto}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.tf-cart{grid-column:13;grid-row:2/span 12;align-self:start;top:52px;bottom:auto;border-top:0;border-left:2px solid #c6964788;padding:4px 0 4px 8px;max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 60px);overflow-y:auto}
 .tp-landscape .tf-cart>.d2-cart{flex:1 1 auto;max-height:none;min-height:70px}
 .tp-landscape .tf-pay{position:sticky;bottom:0;background:#f6e6c3;padding:4px 0}
 .touch-ui .d2-bag>.d2-field{grid-column:span 7;height:46px!important}
@@ -691,7 +691,7 @@ html.touch-ui #game>canvas{touch-action:none}
 .tp-portrait .tf-cart:has(.d2-cart-empty)>:is(.d2-totals,.d2-tip,.tf-pay){display:none!important}
 .tp-portrait .tf-cart .d2-cart-empty{margin:0}
 .touch-ui .tf-head .v97-wallet{flex:none!important}
-.touch-ui .d2-pop-cat{min-height:36px}
+.touch-ui .d2-pop-cat{min-height:29px}
 .tp-portrait .d2-bag.forge-bag .bf-grid{max-height:176px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 /* กล่องคุย: กรอบภาพมีช่องรูปกว้าง 150 */
 .touch-ui:not(.tp-narrow) .tdlg.v71-skin{padding-left:172px}
@@ -759,3 +759,9 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .wc-sheet header button{min-width:44px;min-height:44px}
 .touch-ui .tdlg .v71-key{display:none}
 .tp-landscape .wc-sheet>header button{height:44px!important}
+/* รอบวัดทั้งชุด: กล่องเงื่อนไขขายกดง่ายขึ้น แผงมอนบนแท็บเล็ตอ่านออก หัวมินิแมพไม่ขาด */
+.touch-ui .d2-popover.v97-auto{zoom:1.5}
+.tp-narrow .d2-popover.v97-auto{zoom:1.35}
+.touch-ui:not(.tp-narrow):not(.tp-short) .mpanel,.touch-ui:not(.tp-narrow):not(.tp-short) .mpanel :is(.mp-num,.mp-lv,.mp-w,.mp-x){font-size:14px}
+.touch-ui .ahud.touch .ahud-mini-title{line-height:1.2;padding:0 6px 2px}
+.tp-portrait.tp-narrow .prim .d2-card-name{font-size:12.5px;letter-spacing:-.2px}

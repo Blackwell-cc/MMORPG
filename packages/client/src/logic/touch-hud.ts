@@ -86,7 +86,7 @@ export function touchHud(width: number, height: number, percent = 85, inset: Ins
     : { x: right - rowW, y: minimap.y + minimap.h + EDGE, w: rowW, h: size };
 
   // แชตบรรทัดย่อ · จอนอน: ล่างสุดระหว่างแป้นเดินกับแถวปุ่มยา แคบไป = เหนือแถวนั้น · จอตั้ง: เหนือปุ่มทั้งหมด
-  const chatH = Math.round(48 * u);
+  const chatH = Math.max(44, Math.round(48 * u));
   const between = width >= height;
   const lowL = inset.l + FULL.wideRight + EDGE;
   const lowW = width - inset.r - ACTION_WIDE.rowW - EDGE - lowL;
