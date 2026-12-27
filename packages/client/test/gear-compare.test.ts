@@ -231,7 +231,7 @@ test("G7.129 ออปชั่นที่เซิร์ฟเวอร์อ�
   const critCounts = noviceCombat(20, "archer", {}, gearCombat({ ...activeGearTotals([], "archer"), bonus: { crit: 400 } })).critPct !== noviceCombat(20, "archer", {}).critPct;
   assert.equal(critCounts, NOVICE_OPTION_LIVE.crit, "noviceCombat อ่าน crit จากอุปกรณ์แล้วหรือยัง");
   const room = readFileSync(new URL("../../server/src/rooms/FieldRoom.ts", import.meta.url), "utf8");
-  assert.equal(/const bonus = effects \? rt\.growth\.worn\.bonus : undefined;/.test(room), !NOVICE_OPTION_LIVE.damage, "damage ใน FieldRoom");
+  assert.equal(/const bonus = effects \|\| rt\.growth\.noviceProfile \? rt\.growth\.worn\.bonus : undefined;/.test(room), NOVICE_OPTION_LIVE.damage, "damage ใน FieldRoom");
   assert.equal(NOVICE_OPTION_LIVE.break, NOVICE_OPTION_LIVE.damage, "damage และ break อ่านจากตัวแปรเดียวกันใน FieldRoom");
 });
 

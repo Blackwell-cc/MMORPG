@@ -60,6 +60,8 @@ export function allocateNovice(level: number, job: NoviceClass, current: StatBlo
 export interface NoviceGear {
   stats?: Partial<StatBlock>;
   atk?: number; matk?: number; def?: number; mdef?: number; hp?: number; mp?: number;
+  /** (G4.37) worn options and set bonuses, in hundredths of a percent */
+  bonus?: { crit?: number };
 }
 export interface NoviceCombat extends CombatStatsView {
   maxMp: number; attackSpeedPct: number; dodgePct: number; critDamagePct: number; penetrationPct: number; castSpeedPct: number;
@@ -79,7 +81,8 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
     def: stats.vit + whole(gear.def), mdef: stats.int + whole(gear.mdef),
     maxHp: NOVICE.hp + L * NOVICE.hpPerLevel + (stats.vit - 5) * NOVICE.hpPerVit + profile.hp + whole(gear.hp),
     maxMp: NOVICE.mp + L * NOVICE.mpPerLevel + (stats.int - 5) * NOVICE.mpPerInt + profile.mp + whole(gear.mp),
-    critPct: tenth(Math.min(NOVICE.critCap, NOVICE.crit + above(stats.luk) * NOVICE.critPerLuk)),
+    // (G4.37) the crit option on gear counts too, inside the same cap
+    critPct: Math.min(NOVICE.critCap, Math.round(tenth(NOVICE.crit + above(stats.luk) * NOVICE.critPerLuk) * 100 + whole(gear.bonus?.crit)) / 100),
     critDamagePct: NOVICE.critDamage + above(stats.luk) * NOVICE.critDamagePerLuk,
     attackSpeedPct: tenth(profile.attackSpeed + Math.min(NOVICE.attackSpeedCap, above(stats.agi) * NOVICE.attackSpeedPerAgi)),
     dodgePct: tenth(Math.min(NOVICE.dodgeCap, stats.agi * NOVICE.dodgePerAgi)),

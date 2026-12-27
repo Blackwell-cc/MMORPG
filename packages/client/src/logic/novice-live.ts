@@ -26,16 +26,16 @@ export function noviceLive(key: string): boolean {
 /**
  * (G7.129 · แชมป์ 27 ธ.ค.) ออปชั่นเสริมและโบนัสเซตที่เซิร์ฟเวอร์ออนไลน์ใช้กับทาง Novice จริงแล้วหรือยัง
  * ตรวจจากโค้ดเซิร์ฟเวอร์: HP MP เข้าสูตร noviceCombat · guard หักใน FieldRoom เสมอสำหรับทาง Novice
- *   crit: noviceCombat ไม่อ่าน gear.bonus.crit · damage และ break: FieldRoom อ่านเฉพาะเมื่อผลอุปกรณ์เปิด (ออนไลน์ UPCLASS_COMBAT_STATS=0 จึงปิด)
+ *   (G4.37) crit เข้าสูตร noviceCombat · damage และ break คิดใน FieldRoom.hitMonster เสมอสำหรับทาง Novice แล้ว
  * เซิร์ฟเวอร์ใช้ค่าไหนแล้ว เปลี่ยนเป็น true ที่นี่ที่เดียว (test/gear-compare.test.ts เตือนเมื่อเซิร์ฟเวอร์เปลี่ยน)
  */
 export const NOVICE_OPTION_LIVE: Readonly<Record<"hp" | "mp" | "guard" | "crit" | "damage" | "break", boolean>> = {
   hp: true,
   mp: true,
   guard: true,
-  crit: false,
-  damage: false,
-  break: false,
+  crit: true,
+  damage: true,
+  break: true,
 };
 export function noviceOptionLive(id: keyof typeof NOVICE_OPTION_LIVE): boolean {
   return NOVICE_OPTION_LIVE[id];

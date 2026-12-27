@@ -1850,7 +1850,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     for (const b of rt.banners.values()) if (b.until > h.at) banner = Math.max(banner, b.pct);
     const effects = gearEffectsOn();
     const stats = seatCombatStats(rt.growth, rt.state.level);
-    const bonus = effects ? rt.growth.worn.bonus : undefined;
+    // (G4.37) ออปชั่นดาเมจและลดโล่มอน: ทาง Novice (ทุกตัวละครออนไลน์) ใช้เสมอ เหมือน guard ตอนโดนตี
+    const bonus = effects || rt.growth.noviceProfile ? rt.growth.worn.bonus : undefined;
     const baseline = warriorCombatStats({level:rt.state.level, jobId:rt.growth.jobId, stats:STAT_GROWTH.stats.base},false);
     const role = stats.openingClass;
     // Use one class-balance decision for normal arrows, skill shares and passive bonuses.
