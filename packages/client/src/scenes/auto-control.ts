@@ -1,3 +1,4 @@
+import { moveForClass } from "@upclass/shared/data/novice-skills.ts";
 import { FIRST_MAP, type ItemStack, type MonsterView, type PlayerView } from "@upclass/shared";
 import type { QuestHunt } from "../logic/quest-hunt.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -440,7 +441,7 @@ export class AutoControl {
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
       const moveId = skillMoveOf(id);
-      const move = getMove(moveId);
+      const move = moveForClass(getMove(moveId), !!me.novice);
       return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id) ? [{id:moveId,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);

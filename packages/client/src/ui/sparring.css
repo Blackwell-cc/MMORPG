@@ -1,0 +1,137 @@
+body:has(.spar-ring) .ahud-shortcuts {
+  visibility: hidden;
+}
+.spar-ring {
+  position: absolute;
+  top: clamp(8px, 2vh, 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(410px, 46vw);
+  z-index: 65;
+  pointer-events: none;
+  color: #fff1cf;
+  font:
+    600 13px/1.4 Prompt,
+    sans-serif;
+  user-select: none;
+  text-shadow: 0 1px 3px #170f05;
+}
+.spar-strip,
+.spar-foot,
+.spar-count {
+  background: linear-gradient(#254a3ef5, #0e241ff5);
+  border: 1px solid #efbf69;
+  box-shadow:
+    0 3px 12px #100f0680,
+    inset 0 0 0 2px #172b23;
+}
+.spar-strip {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 13px 9px;
+  border-radius: 14px;
+}
+.spar-side {
+  min-width: 0;
+}
+.spar-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.spar-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spar-name span {
+  font-size: 11px;
+  color: #ffedbc;
+  font-variant-numeric: tabular-nums;
+}
+.spar-track {
+  margin-top: 3px;
+  height: 8px;
+  border-radius: 6px;
+  background: #170f10;
+  overflow: hidden;
+  border: 1px solid #100f09;
+}
+.spar-track div {
+  height: 100%;
+  background: linear-gradient(#caff9f, #42c596 52%, #128c63);
+  transition: width 0.16s;
+}
+.spar-rival .spar-track div {
+  margin-left: auto;
+  background: linear-gradient(#ffc29c, #ff6968 52%, #cf3940);
+}
+.spar-clock {
+  font:
+    700 18px/1.3 Prompt,
+    sans-serif;
+  color: #ffda7c;
+  font-variant-numeric: tabular-nums;
+}
+.spar-foot,
+.spar-count {
+  margin: auto;
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 0 0 13px 13px;
+  padding: 2px 8px 3px 12px;
+  font-size: 12px;
+}
+.spar-foot button {
+  pointer-events: auto;
+  font: inherit;
+  color: #ffdfac;
+  border: 0;
+  background: #52291f;
+  border-radius: 7px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.spar-foot button:hover {
+  background: #903c29;
+}
+.spar-count {
+  margin-top: 2vh;
+  border-radius: 24px;
+  color: #ffe397;
+  font-size: 21px;
+  padding: 6px 23px;
+}
+.spar-count:empty {
+  display: none;
+}
+@media (max-width: 950px) {
+  .spar-name {
+    display: grid;
+  }
+  .spar-strip {
+    gap: 5px;
+  }
+  .spar-ring {
+    width: min(350px, 54vw);
+  }
+}
+@media (max-width: 560px) {
+  .spar-ring {
+    width: 92vw;
+    top: 14vh;
+  }
+  .spar-name {
+    display: flex;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spar-track div {
+    transition: none;
+  }
+}

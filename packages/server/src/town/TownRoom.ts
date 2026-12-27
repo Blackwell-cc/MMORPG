@@ -353,7 +353,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private async handleWarp(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0, exits: this.exits, now: this.readClock() });
+    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0, exits: this.exits, now: this.readClock(), calmLeftMs:()=>this.party?.duelOf(rt.sessionId)?1000:0 });
     client.send(S2C.warpResult, result);
     if (!transfer) return;
     rt.bout?.hold();
@@ -608,8 +608,14 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.now = this.readClock();
-    if (!this.state.monsters.has(TOWN_DUMMY.id) || !nearDummy(rt.state, this.now)) return this.reject(client, requestIdOf(raw), "no-combat");
-    rt.bout ??= new DummyBout(rt, {
+    if (!this.party?.duelOf(rt.sessionId) && (!this.state.monsters.has(TOWN_DUMMY.id) || !nearDummy(rt.state, this.now))) return this.reject(client, requestIdOf(raw), "no-combat");
+    this.combatOf(rt).attack(client, raw);
+  }
+
+  private combatOf(rt:TownRuntime):DummyBout {
+    return rt.bout ??= new DummyBout(rt, {
+      duelOf: sid=>this.party?.duelOf(sid),
+      opponent: sid=>this.runtimes.get(sid)?.bout,
       dummy: TOWN_DUMMY,
       layout: this.cfg.layout,
       collision: this.cfg.collision,
@@ -618,12 +624,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
       exits: this.exits,
       clients: this.clients,
       show: (type, msg, by) => {
-        const reach = { at: [TOWN_DUMMY], always: (sid: string) => sid === by };
+        const duel=this.party?.duelOf(by);
+        const reach = { at: [duel ? rt.state : TOWN_DUMMY], always: (sid: string) => sid === by || sid===duel?.rival.sid };
         const except = farFrom(this.clients, (sid) => this.runtimes.get(sid)?.state, this.cfg.layout, reach);
         this.broadcast(type, msg, { except });
       },
     }, this.now);
-    rt.bout.attack(client, raw);
   }
 
   private async handleMainQuestAction(client:Client,raw:unknown){
@@ -1116,6 +1122,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.state.serverTime = this.now;
     const dt = dtMs / 1000;
     for (const rt of this.runtimes.values()) {
+      if (!rt.bout && this.party?.duelOf(rt.sessionId)) this.combatOf(rt);
       if (rt.bout) rt.bout.tick(this.now, dt); // (G3.12) ตีหุ่นแล้ว: เดินด้วยกติกาของทุ่ง
       else this.updatePlayer(rt, dt);
       // (14 ธ.ค.) ค่าเติบโตที่เปลี่ยนรอบนี้ ส่งให้เจ้าของไม่เกินรอบละครั้ง

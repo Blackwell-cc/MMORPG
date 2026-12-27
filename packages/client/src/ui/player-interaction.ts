@@ -53,6 +53,7 @@ export class InteractionPanel {
       }),
     ];
   }
+  get duel(){return this.current?.phase==="duel" ? this.current : undefined}
   get active() {
     return !!this.current;
   }
@@ -97,11 +98,7 @@ export class InteractionPanel {
         this.onDuel();
         window.clearInterval(this.timer);
         this.root.hidden = true;
-        this.spar = new Sparring(
-          this.host,
-          (move) => this.send({ action: "move", id, move }),
-          () => this.cancel(),
-        );
+        this.spar = new Sparring(this.host, () => this.cancel());
       }
       this.spar.update(v.spar, me, names, v.now);
       return;
@@ -131,7 +128,7 @@ export class InteractionPanel {
         me === 0 ? "รอ " + other + " ตอบรับ" : other + (v.kind === "trade" ? " ขอแลกไอเทมกับคุณ" : " ท้าคุณประลอง 1 ต่อ 1"),
         "peer-title",
       );
-      label(body, v.kind === "trade" ? "ตรวจของทั้งสองฝ่ายก่อนยืนยัน • ไม่มีค่าใช้จ่าย" : "60 วินาที • พลังเท่ากัน • ไม่เสียของหรือ EXP");
+      label(body, v.kind === "trade" ? "ตรวจของทั้งสองฝ่ายก่อนยืนยัน • ไม่มีค่าใช้จ่าย" : "เตรียม 5 วิ • รัศมี 15 ม. • ดวล 60 วิด้วยสกิลและชุดที่สวม ไม่เสียเงินหรือ EXP");
       button(foot, me === 0 ? "ถอนคำเชิญ" : "ปฏิเสธ", "cancel", () => this.cancel());
       if (me === 1) button(foot, "ตอบรับ", "accept", () => this.send({ action: "accept", id }), "primary");
     } else if (v.phase === "trade") {
