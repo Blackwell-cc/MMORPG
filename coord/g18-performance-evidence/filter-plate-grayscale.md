@@ -13,4 +13,22 @@ The candidate defers local clips to the plate and flushes outside those masks, a
 
 ## Pending
 
-G18.93 remains open. Plate slot 3 had one maximum frame gap of 458.8 ms versus 37.6/20.9 ms in the original slots. This trace retained only aggregate results, so the time and cause of the spike cannot be determined retrospectively. The fixture now records per-slot plate statistics, worst-gap time and trace attribution on the next trace run; that diagnostic output is not yet browser-tested. The falling fixture also recorded 27 plate-capacity grows in 142 uses; batching capacity changes merits a separate measured follow-up. Nonlinear hit-filter acceleration still requires a visually equivalent approach. No claim of eliminating all stutters.
+G18.93 remains open. The initial plate slot 3 had one maximum frame gap of 458.8 ms versus 37.6/20.9 ms in the original slots. This trace retained only aggregate results, so the time and cause of that spike cannot be determined retrospectively. The falling fixture also recorded 27 plate-capacity grows in 142 uses; batching capacity changes merits a separate measured follow-up. Nonlinear hit-filter acceleration still requires a visually equivalent approach. No claim of eliminating all stutters.
+
+## Diagnostic repeat after the other performance profiles
+
+`filter-plate-lie-diagnostic.txt` and `.json` retain the second ABBA run with the worst-frame offsets, plate counters, and trace attribution. No runtime change was made between runs. No frame exceeded 50 ms during this repeat.
+
+| Metric | Original A1 | Plate B1 | Plate B2 | Original A2 |
+| --- | ---: | ---: | ---: | ---: |
+| Frames per 8 s | 723 | 1323 | 801 | 558 |
+| Mean gap (ms) | 11.1 | 6.1 | 10.0 | 14.3 |
+| p95 gap (ms) | 16.7 | 8.4 | 20.5 | 26.0 |
+| Maximum gap (ms) | 46.0 | 29.2 | 22.1 | 28.8 |
+| GPU busy (ms/s) | 983.7 | 503.4 | 271.2 | 929.8 |
+| Plate uses / flushes | 0 / 0 | 1323 / 1323 | 801 / 801 | 0 / 0 |
+| Plate grows | 0 | 0 | 0 | 0 |
+
+The longest original A1 frame overlaps a 31.1 ms MajorGC event; original A2 overlaps a 19.9 ms DXGI Present event. The longest plate B1 frame (3.99 s after slot start) overlaps 17.9 ms MajorGC, with the GPU main thread busy for 3.3 ms. The longest plate B2 frame overlaps 14.6 ms on the GPU VSync thread, with GPU main busy for 5.1 ms. Both plate slots record zero geometry fallbacks and zero double-clip flushes. The earlier 458.8 ms spike was not reproduced, and this run does not demonstrate a plate-specific recurring regression or steady-state reallocation.
+
+This repeat adds the DevTools timeline trace category to support frame attribution. CPU load snapshots were 27% before browser launch and 45% after the Chrome fixture closed, and the uncapped browser cadence varied materially across the four slots. Use the ABBA trend and measured plate counters, rather than treating either run's frame rate as a fixed performance guarantee.
