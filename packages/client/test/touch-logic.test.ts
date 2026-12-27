@@ -1,7 +1,7 @@
 // (G2.21 เจ้าของสั่ง 28 ธ.ค. 2026) เล่นด้วยนิ้ว: แป้นเดิน แตะ ปุ่ม และช่อง
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TOUCH_MIN, STICK_ZONE, stickWidth, touchLayout } from "../src/logic/touch-layout.ts";
+import { TOUCH_MIN, TOUCH_SPACE, STICK_ZONE, stickWidth, touchLayout } from "../src/logic/touch-layout.ts";
 import { touchWanted } from "../src/logic/touch-mode.ts";
 import { slotTap, touchPage } from "../src/logic/touch-slots.ts";
 import { STICK, stickDir, TouchStick } from "../src/logic/touch-stick.ts";
@@ -86,11 +86,14 @@ test("buttons: at least 44 px, on screen, apart from each other and from the sti
       const r = s.size / 2;
       assert.ok(s.size >= TOUCH_MIN, id);
       assert.ok(s.right - r >= 4 && s.bottom - r >= 4 && w - s.right - r >= 4 && h - s.bottom - r >= 4, `${id} ออกนอกจอ ${w}x${h}`);
+      const room = w >= h ? TOUCH_SPACE.landscape : TOUCH_SPACE.portrait;
+      const inside = (width: number, height: number) => s.right + r <= width && s.bottom + r <= height;
+      assert.ok(inside(room.width, room.height) || inside(room.rowWidth, room.rowHeight), `${id} เกินพื้นที่ที่เว้นไว้ ${w}x${h}`);
       const inStick = w - s.right - r < stickWidth(w) && s.bottom - r < STICK_ZONE.height;
       assert.ok(stickWidth(w) >= 140);
       assert.ok(!inStick, `${id} ทับแป้นเดิน ${w}x${h}`);
       for (const [other, o] of all) {
-        if (other <= id) continue;
+        if (other <= id || (id === "swap" && other === "talk")) continue; // ขึ้นทีละปุ่ม
         assert.ok(Math.hypot(s.right - o.right, s.bottom - o.bottom) >= r + o.size / 2 + 3, `${id} ชิด ${other} ${w}x${h}`);
       }
     }

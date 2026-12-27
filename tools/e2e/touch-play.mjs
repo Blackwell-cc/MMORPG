@@ -1,8 +1,8 @@
 // (G2.21 แชมป์ 28 ธ.ค. 2026) เล่นด้วยนิ้วในเบราว์เซอร์จำลองมือถือ (CDP touch จริง หลายนิ้ว ไม่ใช้เมาส์และคีย์บอร์ด)
 // t แตะ NPC ไกล = เดินไปคุย · g เดินด้วยแป้นและหยุด · b สลับแอป/หมุนจอ/หน้าต่างเปิด ไม่ค้างเดิน · s แตะสกิลแล้วแตะช่อง และเอาออก
-// c ออกจากเมืองไปทุ่ง · a ปุ่มตีจนมอนตาย · m แตะมอน = เข้าไปตี · k เดินไปกดสกิลไป (สองนิ้ว) · d พุ่ง · p ยา · l แตะของ = เก็บ · u AUTO · z สองนิ้วซูม
+// v ผู้เล่นคนที่สองในแท็บใหม่: กดค้าง = เมนู ท้าประลอง แตะ ปุ่มตี และสกิลโดนคู่ · c ออกจากเมืองไปทุ่ง · a ปุ่มตีจนมอนตาย · m แตะมอน = เข้าไปตี · k เดินไปกดสกิลไป (สองนิ้ว) · d พุ่ง · p ยา · l แตะของ = เก็บ · u AUTO · z สองนิ้วซูม
 // เซิร์ฟเวอร์: node --import tsx tools/e2e/test-server.mts --port 2735 --save <ไฟล์ทิ้งได้> --start-map town-01 --novice-lab
-// ใช้: node tools/e2e/touch-play.mjs --client http://127.0.0.1:5231 --port 2735 --out <โฟลเดอร์> --size 844x390 [--job novice|warrior|archer|mage] [--steps tgbscamkdpluz]
+// ใช้: node tools/e2e/touch-play.mjs --client http://127.0.0.1:5231 --port 2735 --out <โฟลเดอร์> --size 844x390 [--job novice|warrior|archer|mage] [--steps tgbsvcamkdpluz]
 // เงียบ (--mute-audio ?mute=1) · โปรไฟล์ Chrome ใน temp ลบเมื่อจบ · ห้ามพอร์ตเกมจริง
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -191,7 +191,7 @@ function profileDir(name) {
 }
 
 const JOB = opt("job", "novice");
-const STEPS = opt("steps", "tgbscamkdpluz");
+const STEPS = opt("steps", "tgbsvcamkdpluz");
 const has = (s) => STEPS.includes(s);
 
 // ---------- นิ้ว ----------
@@ -260,12 +260,29 @@ async function nearMob(page, within) {
   return (await mobs(page))[0];
 }
 
+const NAMING = "(() => { setInterval(() => { try { const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== 'editing') return; if (n.flow.error === 'taken') n.flow.setText(n.flow.text + Math.floor(Math.random() * 10)); n.submit(); } catch {} }, 150); })()";
+/** ผู้เล่นคนที่สองในแท็บใหม่ (คู่ประลอง) */
+async function rivalPage(br, label) {
+  const t = await (await fetch(`http://127.0.0.1:${br.debugPort}/json/new?about:blank`, { method: "PUT" })).json();
+  const ws = new WebSocket(t.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => (ws.addEventListener("open", resolve, { once: true }), ws.addEventListener("error", reject, { once: true })));
+  const p = new Page(ws);
+  await p.send("Page.enable");
+  await p.send("Runtime.enable");
+  await p.send("Emulation.setDeviceMetricsOverride", { width: 640, height: 360, deviceScaleFactor: 1, mobile: false });
+  await p.send("Page.addScriptToEvaluateOnNewDocument", { source: NAMING });
+  await p.send("Page.navigate", { url: CLIENT + "/?" + new URLSearchParams({ mute: "1", touch: "1", novicelab: "1", port: String(GAME_PORT), slot: "tpb" + JOB + RUN, name: label }) });
+  await inMap(p, "town-01", 170_000);
+  await p.eval('(() => { const s = __upclass.scene; s.link.sendNoviceLab({ requestId: s.newRequestId(), action: "to10" }); return true; })()');
+  return p;
+}
+
 async function main() {
   const br = await launch(JOB);
   const { page } = br;
   const name = (s) => `${JOB}-${s}`;
   try {
-    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: "(() => { setInterval(() => { try { const n = globalThis.__upclass?.naming?.(); if (!n || n.flow.phase !== 'editing') return; if (n.flow.error === 'taken') n.flow.setText(n.flow.text + Math.floor(Math.random() * 10)); n.submit(); } catch {} }, 150); })()" });
+    await page.send("Page.addScriptToEvaluateOnNewDocument", { source: NAMING });
     await page.send("Page.navigate", { url: CLIENT + "/?" + new URLSearchParams({ mute: "1", novicelab: "1", port: String(GAME_PORT), slot: "tp" + JOB + RUN, name: "Tp" + RUN.slice(-4) }) });
     await inMap(page, "town-01", 170_000);
     await sleep(1500);
@@ -376,6 +393,53 @@ async function main() {
       await sleep(300);
       check("s", "แตะสกิลแล้วแตะช่อง 3 = วาง · แตะซ้ำ = เอาออก · วางช่อง 2", !!put && put !== out && !out && !!(await slotOf("2")), { pick, node, size, put, out, slot2: await slotOf("2") });
       for (let i = 0; i < 4 && !(await state(page)).shown; i++) { await page.eval('(() => { const h = __upclass.scene.hud; if (h.windowOpen()) h.pressMenu(1); return true; })()'); await sleep(300); if (!(await state(page)).shown) await closeAll(page); }
+    }
+    if (has("v")) {
+      const label = "Rv" + RUN.slice(-4), b = await rivalPage(br, label);
+      await sleep(1500);
+      const rival = await waitFor("เห็นคู่", () => page.read('(() => { for (const [id, p] of __upclass.scene.link.state.players) if (p.name === "' + label + '") return id; })()'), 20_000);
+      const at = () => page.eval('(() => { const r = __upclass.scene.others.get("' + rival + '"); return r && { x: r.rx, y: r.ry }; })()');
+      const hp = () => page.eval('(() => { const d = __upclass.scene.social.duel; return d ? d.spar.fighters.find((f) => f.sid === "' + rival + '").hp : null; })()');
+      // เมืองมี NPC ติดกัน: พาตัวเองห่างออกมาให้แตะโดนคู่ ไม่โดนอย่างอื่น
+      const r0 = await at(), me0 = await state(page);
+      if (Math.hypot(r0.x - me0.x, r0.y - me0.y) < 110) { const c = stick(); await drag(page, 1, c.x, c.y, -45, 0); await sleep(600); await up(page, 1); await sleep(400); }
+      const r1 = await at(), s1 = await screenOf(page, r1.x, r1.y - 30);
+      await tapAt(page, s1.x, s1.y, 650);
+      await sleep(300);
+      await page.shot(name("player-menu"));
+      const menu = !!(await el(page, ".frd-pop [data-id=duel]"));
+      if (menu) await tapEl(page, ".frd-pop [data-id=duel]");
+      await waitFor("คำท้า", () => b.eval('(() => { const a = document.querySelector(".peer-card [data-action=accept]"); if (!a) return false; a.click(); return true; })()'), 10_000);
+      await waitFor("วงประลอง", () => page.read('!!document.querySelector(".spar-ring")'), 10_000);
+      await sleep(500);
+      const shownIn = (await state(page)).shown;
+      await waitFor("เริ่มสู้", () => page.read("(() => { const d = __upclass.scene.social.duel; return d && d.now >= d.spar.start; })()"), 12_000);
+      await sleep(300);
+      const full = await hp(), p2 = await at(), s2 = await screenOf(page, p2.x, p2.y - 30), t = await nowJs(page);
+      await tapAt(page, s2.x, s2.y);
+      await sleep(200);
+      const locked = await page.eval("__upclass.scene.clickAttack.target ?? __upclass.scene.rangedLock ?? null");
+      const afterTap = await waitFor("แตะคู่แล้วเลือดลด", async () => { const h = await hp(); return h !== null && h < full ? h : undefined; }, 10_000).catch(() => null);
+      await page.shot(name("duel"));
+      const c = stick();
+      await drag(page, 1, c.x, c.y, -45, 0);
+      await sleep(700);
+      await up(page, 1);
+      await sleep(250);
+      const before = await hp(), gone = await page.eval("__upclass.scene.clickAttack.target ?? null");
+      const atk = await press(page, "attack");
+      const afterButton = await waitFor("ปุ่มตีแล้วเลือดลด", async () => { const h = await hp(); return h === null || h < before ? h ?? "จบ" : undefined; }, 10_000).catch(() => "ไม่ลด");
+      const skill = (await button(page, "skill1")) ? await press(page, "skill1") : null;
+      await sleep(900);
+      const log2 = await since(page, t);
+      const only = log2.sends.filter((x) => x.target).every((x) => x.target === rival);
+      const skillSent = log2.sends.some((x) => x.kind === "skill");
+      await b.eval('(document.querySelector("[data-spar=leave]")?.click(), true)').catch(() => undefined);
+      await waitFor("จบประลอง", () => page.read('!document.querySelector(".spar-ring")'), 75_000).catch(() => undefined);
+      check("v", "กดค้างผู้เล่น = เมนู · ประลอง: แตะคู่ ปุ่มตี และสกิล โดนคู่ประลอง", menu && shownIn && locked === rival && afterTap !== null && afterTap < full && afterButton !== "ไม่ลด" && skillSent && only,
+        { menu, shownIn, locked: locked === rival, full, afterTap, before, gone, afterButton, atk: !!atk, skill: !!skill, skillSent, only, sends: log2.sends.length, notes: log2.notes.slice(0, 4) });
+      await b.send("Page.navigate", { url: "about:blank" }).catch(() => undefined);
+      await sleep(500);
     }
     if (has("c")) {
       for (let i = 0; i < 4 && !(await state(page)).shown; i++) await closeAll(page);
