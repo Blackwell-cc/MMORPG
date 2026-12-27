@@ -9,7 +9,9 @@ import { ARCHER_VOLLEY, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } fro
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
+import { classGear } from "../logic/class-change.ts";
 import type { WarmJob } from "../logic/first-use-warm.ts";
+import { lookBits } from "../logic/warrior-look.ts";
 import { ArcherArt } from "./world/archer-art.ts";
 import { BurstArt } from "./world/archer-burst.ts";
 import { DewArt } from "./world/archer-dew.ts";
@@ -61,8 +63,9 @@ interface Cast {
 }
 
 /** ผู้ใช้สกิลและเป้าของชุดหนึ่ง (เป้าใหม่ทุกครั้งที่วาด: เลือดเต็มยังไม่ตาย) */
-function cast(heroId: string, target: () => SlimeView, now: number): Cast {
+function cast(heroId: string, target: () => SlimeView, now: number, gearBits: number): Cast {
   const hero = new WarriorView(heroId, true);
+  hero.setGear(gearBits);
   hero.moveTo(HERO.x, HERO.y, now - 1);
   const t = target();
   t.moveTo(AIM.x, AIM.y, now - 1);
@@ -117,6 +120,8 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
   const mark = new MarkArt();
   const roots = new RootArt();
   const heroId = "warm:archer";
+  // Warm the equipped cast path that the class kit uses in the real game.
+  const gearBits = lookBits(classGear("archer", {}));
   // set() เริ่มโหลดชุดท่าและภาพของ Archer (ครั้งเดียวต่อหน้า) · ผู้เล่นเป็น Archer: โลกโหลดชุดเดียวกันอยู่แล้ว
   art.set(heroId, true);
   const probe = target();
@@ -157,7 +162,7 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
   const shot = (moveId: string, extra: (s: Cast) => Partial<MageBoltEvent>, contact?: (s: Cast) => Parameters<ArcherArt["contact"]>[5] | undefined, hits = 1) =>
     (st: ClassStage) => {
       const t = st.now;
-      const s = cast(heroId, target, t);
+      const s = cast(heroId, target, t, gearBits);
       art.set(heroId, true);
       const a = id(moveId);
       art.cast(action(heroId, moveId, a, s.target.id, t - 0.3, 360), t - 0.3);
@@ -175,7 +180,7 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
     job("archer:volley", (st) => {
       shot(VOLLEY.id, () => ({}), undefined, 3)(st);
       // แตกกิ่ง (จังหวะเกินสามศร)
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       const a = id("fork");
       art.launch(bolt(s, a, st.now - 0.05, { arrowIndex: ARCHER_VOLLEY.beats.length }), st.now - 0.05, s.monsters);
       art.contact(a, st.now, s.monsters, ARCHER_VOLLEY.beats.length, s.target.id);
@@ -187,7 +192,7 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
     job("archer:pierce-mid", shot(PIERCE.id, () => ({ pierce: { x: HERO.x + 30, y: HERO.y - 40, dx: 0.92, dy: -0.39, length: 240 } })), ready),
     job("archer:pierce-near", shot(PIERCE.id, () => ({ pierce: { x: HERO.x + 30, y: HERO.y - 40, dx: 0.8, dy: 0.6, length: 80 } })), ready),
     job("archer:tempest", (st) => {
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       const a = id("tempest");
       art.cast(action(heroId, TEMPEST.id, a, s.target.id, st.now - 0.3, 400), st.now - 0.3);
       art.launch(bolt(s, a, st.now - 0.1, { tempest: { x: AIM.x, y: AIM.y, flightMs: 500 } }), st.now - 0.1, s.monsters);
@@ -195,7 +200,7 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
       art.cancel(heroId);
     }, ready),
     job("archer:rain", (st) => {
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       const a = id("rain");
       art.cast(action(heroId, RAIN.id, a, s.target.id, st.now - 0.3, 400), st.now - 0.3);
       art.launch(bolt(s, a, st.now - 0.1, { rain: { x: AIM.x, y: AIM.y, flightMs: 440 } }), st.now - 0.1, s.monsters);
@@ -204,14 +209,14 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
     }, ready),
     job("archer:brand", (st) => {
       shot(BRAND.id, () => ({ fireArrow: true }), (s) => fire(s, false))(st);
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       const a = id("brand-finish");
       art.launch(bolt(s, a, st.now - 0.05, { fireArrow: true }), st.now - 0.05, s.monsters);
       art.contact(a, st.now, s.monsters, 0, s.target.id, fire(s, true));
       pass(st.ctx, s, st.now + 0.1);
     }, ready),
     job("archer:seed", (st) => {
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       const a = id("seed");
       art.cast(action(heroId, SEED.id, a, s.target.id, st.now - 0.3, 400), st.now - 0.3);
       pass(st.ctx, s, st.now);
@@ -222,7 +227,7 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
       art.cancel(heroId);
     }, ready),
     job("archer:thorns", (st) => {
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       const a = id("thorns");
       art.cast(action(heroId, THORNS.id, a, s.target.id, st.now - 0.3, 400), st.now - 0.3);
       art.launch(bolt(s, a, st.now - 0.05, { thornArrow: true }), st.now - 0.05, s.monsters);
@@ -234,7 +239,7 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
     }, ready),
     // บัฟปีกหนุนศรและไฟติดตัว (ขณะยืนและขณะร่าย)
     job("archer:buffs", (st) => {
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       art.set(heroId, true, 30_000, 9_000, 3);
       pass(st.ctx, s, st.now);
       art.cast(action(heroId, BRAND.id, id("buff"), s.target.id, st.now - 0.2, 400), st.now - 0.2);
@@ -244,7 +249,7 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
     }, ready),
     // ระเบิดไฟรอบตัว ไฟลาม ฟื้นค่า ตราล่า ชีพจรนักล่า พร้อมป้ายคำ
     job("archer:passives", (st) => {
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       const t = st.now;
       burst.ignite(s.hero.x, s.hero.y, t - 0.12);
       burst.contact(s.target.x, s.target.y, t - 0.06);
@@ -258,7 +263,7 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
     }, ready),
     // รากผูกมอนและโล่รากของเรา (รวมตอนโล่โดนตี)
     job("archer:roots", (st) => {
-      const s = cast(heroId, target, st.now);
+      const s = cast(heroId, target, st.now, gearBits);
       const t = st.now;
       roots.setRoot(s.target, 1500, t - 0.2);
       roots.setShield(s.hero, 4000, 40, t - 0.3);
@@ -282,6 +287,7 @@ const MAGE_STATUSES = ["burn", "chill", "freeze", "shock", "stagger", "stun"] as
 export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeView): Job[] {
   const art = new MageArt();
   const heroId = "warm:mage";
+  const gearBits = lookBits(classGear("mage", {}));
   art.set(heroId, true);
   const probe = target();
   const ready = () => art.ready() && probe.artReady();
@@ -296,7 +302,7 @@ export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeVie
     // ตัวร่าย (ชาร์จที่ปลายไม้) ลูกพลังเวทลอย และจุดระเบิด
     job("mage:basic", (st) => {
       const t = st.now;
-      const s = cast(heroId, target, t);
+      const s = cast(heroId, target, t, gearBits);
       const a = `warm:mage:basic:${++n}`;
       art.cast(action(heroId, MAGE_BASIC.moveId, a, s.target.id, t - 0.25, 400), t - 0.25);
       body(st.ctx, s, t);

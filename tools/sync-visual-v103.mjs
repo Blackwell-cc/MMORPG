@@ -20,7 +20,12 @@ import { fileURLToPath } from "node:url";
 const PINNED = "b077d2880236da759e7066445a3cfeb03ce14182";
 // G7.72: only the attachment module changes. --candidate checks the review branch before merge.
 const TRACKER = "40ec711c80d89d1152360992bf950a46719d4dbc";
-const revisionOf = (rel) => rel === "warrior-play-v101/motion.mjs" ? TRACKER : PINNED;
+const GROUND_PATHS = "441671da6e3a3f4f276808f3f217d16ec380a7db"; // G18.91, pixel-equivalent ground effects
+const revisionOf = (rel) => {
+  if (rel === "warrior-play-v101/motion.mjs") return TRACKER;
+  if (rel === "warrior-play-v102/light.mjs" || rel === "warrior-play-v102b/quake.mjs") return GROUND_PATHS;
+  return PINNED;
+};
 const MAIN = process.argv.includes("--candidate") ? "HEAD" : "origin/main";
 export const MODULES = [
   "warrior-play-v100/motion.mjs",
@@ -128,7 +133,7 @@ const record = {
   shims: SHIMS.map((s) => ({ path: s, note: "team-written stand-in (not Codex): exports flightMs/stunMs for aegis.mjs" })),
   dependsOn: "SOURCE.json (V99g modules, tools/sync-visual-v99g.mjs)",
   rollback: "ลบโฟลเดอร์ warrior-play-v10x และ SOURCE-v103.json · ลบ art/world/warrior-strikes.ts และจุดเรียก · inGame: false ใน growth.ts",
-  modules: files.map((f) => ({ path: f.rel, source: f.src, ...(revisionOf(f.rel) !== PINNED ? { commit: TRACKER } : {}), bytes: f.pinned.length, sha256: sha256(f.pinned) })),
+  modules: files.map((f) => ({ path: f.rel, source: f.src, ...(revisionOf(f.rel) !== PINNED ? { commit: revisionOf(f.rel) } : {}), bytes: f.pinned.length, sha256: sha256(f.pinned) })),
 };
 writeFileSync(path.join(OUT, "SOURCE-v103.json"), JSON.stringify(record, null, 2) + "\n");
 console.log(`คัด ${files.length} โมดูลจากต้นฉบับที่ระบุไปที่ ${OUT}`);

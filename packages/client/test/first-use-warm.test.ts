@@ -379,6 +379,43 @@ test("Archer: ชุดท่าโหลดแล้ว ลูกศร แส�
   });
 });
 
+test("G18.94: class skill warming uses the equipped class kit, including the real weapon path", async () => {
+  const { archerJobs, mageJobs } = await import("../src/art/class-warm.ts");
+  const { classGear } = await import("../src/logic/class-change.ts");
+  const { hasMain, hasOff, lookBits } = await import("../src/logic/warrior-look.ts");
+  const { ArcherArt } = await import("../src/art/world/archer-art.ts");
+  const { MageArt } = await import("../src/art/world/mage-art.ts");
+  const target = () => warmMonsterView("warm:kit-target", "slime.leaf");
+  for (const { cls, Painter, plan, key } of [
+    { cls: "archer", Painter: ArcherArt, plan: archerJobs, key: "archer:volley" },
+    { cls: "mage", Painter: MageArt, plan: mageJobs, key: "mage:basic" },
+  ] as const) {
+    const expected = lookBits(classGear(cls, {}));
+    assert.ok(hasMain(expected));
+    // Older kit data follows the existing class weapon fallback.
+    assert.ok(hasMain(lookBits(classGear(cls, {}, {}))));
+    if (cls === "mage") assert.ok(hasOff(expected));
+    const seen: number[] = [];
+    const oldDraw = Painter.prototype.draw;
+    Painter.prototype.draw = function (this: InstanceType<typeof Painter>, ...args: Parameters<typeof oldDraw>) {
+      seen.push(args[2].rigBits);
+      oldDraw.apply(this as never, args);
+    };
+    try {
+      withFakeDocument([], () => {
+        const jobs = plan(fakeImages(), false, target);
+        const match = jobs.find((job) => job.key === key)!;
+        withPlainPass([match], "pairs").forEach((job) => job.run(stage()));
+        assert.ok(seen.length >= 2, cls);
+        assert.ok(seen.every((bits) => bits === expected && hasMain(bits)), cls);
+      });
+    } finally {
+      Painter.prototype.draw = oldDraw;
+    }
+  }
+  assert.equal(lookBits(classGear("novice", {})), 0);
+});
+
 test("ภาพ Archer/Mage ใช้ร่วมทุกตัววาดในหน้า: ตัวเตรียมไม่สร้างแคนวาสชุดผ้าซ้ำกับโลก", async () => {
   const { ArcherArt } = await import("../src/art/world/archer-art.ts");
   const world = new ArcherArt();

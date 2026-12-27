@@ -47,10 +47,15 @@ export function sleeveImage(c,img,from,to,fit){
  const distance=Math.hypot(to.x-from.x,to.y-from.y),angle=Math.atan2(to.y-from.y,to.x-from.x);
  const along=basis(angle),across=basis(angle-Math.PI/2);
  const span=distance+fit.end-fit.start;
- stripImage(c,img,(t,u)=>{
-  const y=fit.start+span*t,x=(u-.5)*fit.width;
-  return{x:from.x+along.x*y+across.x*x,y:from.y+along.y*y+across.y*x};
- },4);
+ const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+ if(!w||!h||!span||!fit.width)return;
+ const left=-fit.width*.5;
+ // Each sleeve row has the same across vector and a linear offset along the limb.
+ // That is one affine rectangle, so the full raster maps exactly without strip seams.
+ c.save();
+ c.transform(across.x*fit.width/w,across.y*fit.width/w,along.x*span/h,along.y*span/h,
+  from.x+along.x*fit.start+across.x*left,from.y+along.y*fit.start+across.y*left);
+ c.drawImage(img,0,0);c.restore();
 }
 export function bootImage(c,b,img){
  const f=NOVICE_FIT.boot,a=b.ankle,angle=(b.knee.a-90)*rad;
