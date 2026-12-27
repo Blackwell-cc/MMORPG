@@ -107,6 +107,7 @@ import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { performWarp } from "../world/warp.ts";
+import { startsFight, warpCalmLeft } from "@upclass/shared/data/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot, sendVisitedMaps } from "../world/world-services.ts";
 import { loadLastSpot, loadLastVitals, SpotKeeper, standAt, type SpotPlayer } from "../world/last-spot.ts";
@@ -186,6 +187,8 @@ export interface PlayerRuntime {
   counterUntil: number;
   lastBreath: number;
   lastAttack: number;
+  /** (G8.42) ครั้งล่าสุดที่ตี ดาเมจของเราโดนมอน หรือโดนมอนตี (รวมหลบได้) · เพิ่งเข้าแมพ = ยังไม่ได้สู้ */
+  fightAt: number;
   burstNextAt?: number;
   brands: Map<string, {spawn:number; until:number}>;
   dewShots: number;
@@ -732,7 +735,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       lastDamagedAt: 0,
       death: new DeathSeat(),
       regenCarry: 0,
-      swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, banners: new Map(), brands: new Map(), seeds: new Map(), dewShots: 0,
+      swordHits: 0, sweeps: 0, counters: 0, guardEndedAt: -Infinity, rallyUntil: 0, counterUntil: 0, lastBreath: this.now, lastAttack: this.now, fightAt: -Infinity, banners: new Map(), brands: new Map(), seeds: new Map(), dewShots: 0,
       reconnection: null,
       saves: Promise.resolve(),
       dash: new DashMotor(this.cfg.dash),
@@ -1838,6 +1841,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    */
   private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, factor = 1, group = false) {
     if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
+    rt.fightAt = this.now;
     // Commit only after acceptHit. Secondary lightning never increments the combo.
     // (G3.9) group = ฮิตข้างของตีหมู่: ไม่นับโต้กลับ ดาบคม ล่า ถ่าน น้ำค้าง ชีพจร ระเบิดตอนฆ่า และสถานะเวท
     const basic = h.move.moveId === "warrior.basic" && h.hitIndex === 0 && !group;
@@ -2615,7 +2619,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     this.now = this.readClock();
-    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0 && !this.isGettingUp(rt.state), exits: this.exits, now: this.now });
+    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0 && !this.isGettingUp(rt.state), exits: this.exits, now: this.now,
+      calmLeftMs: () => warpCalmLeft((this.runtimeByPlayerId(rt.playerId) ?? rt).fightAt, this.readClock()) });
     client.send(S2C.warpResult, result);
     if (!transfer) return;
     rt.move = { x: 0, y: 0 };
@@ -2888,6 +2893,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ท่าของผู้เล่น: จุดของผู้ทำ เป้า จุดเริ่มวงท่า ปลายทางพุ่ง · ผู้ทำ ปาร์ตี้ และคนที่ล็อกเป้าเดียวกันได้เสมอ */
   private sendPlayerAction(rt: PlayerRuntime, event: ActionEvent): void {
+    if (startsFight(event.moveId)) rt.fightAt = Math.max(rt.fightAt, event.startedAt);
     const m = event.targetId ? this.monsterBrains.get(event.targetId) : undefined;
     if (m) rt.aim = { id: m.id, until: this.now + AIM_MS };
     this.sendFight(S2C.action, event, () => {
@@ -2961,6 +2967,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, sourceKey?:string, by?: MonsterBrain) {
     const p = rt.state;
+    rt.fightAt = this.now;
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
     // (G4.28) สาย Novice หลบตามค่าหลบ (สุ่มเฉพาะตัวที่มีโอกาส) · คลาสทดลองเดิมและตัวเดิมเหมือนเดิมทุกอย่าง
     const noviceDodge = damage > 0 && rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level).dodgePct ?? 0 : 0;
