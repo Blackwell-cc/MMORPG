@@ -18,7 +18,7 @@ test('Jadecrag Valley requires Bell Pines and one live reciprocal connection',()
  const gate=field.links!.find(g=>g.id==='bell-pines-west')!,reverse=pines.links!.find(g=>g.id==='beacons')!;
  if(!JADECRAG_OPEN){assert.equal(gate.to,null);assert.equal(reverse.to,null);return;}
  assert.equal(gate.to,pines.id);assert.equal(reverse.to,field.id);
- assert(Math.abs(gate.y/field.height-reverse.y/winter.height)<.06);
+ assert(Math.abs(gate.y/field.height-reverse.y/pines.height)<.06);
  for(const [from,g,to,r] of [[field,gate,pines,reverse],[pines,reverse,field,gate]] as const){
    const collision=compileCollision(from);assert(!isBlocked(collision,g.x,g.y,PLAYER.bodyRadius));assert(!isBlocked(collision,g.arrive.x,g.arrive.y,PLAYER.bodyRadius));
    const w=new LinkWatcher(from.id,from,new TransferDesk());w.arm('visitor',g.arrive);assert.equal(w.update('visitor',g.arrive,100),null);
