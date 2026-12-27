@@ -35,10 +35,10 @@ after(async () => {
   await colyseus.shutdown();
 });
 
-/** ช่องส่วนตัวทั้ง 15 (state.ts own()) */
-const PRIVATE = ["exp", "expToNext", "dashReadyAt", "paceUntil", "rallyShield", "wingReadyAt", "wingRank", "burstReadyAt", "rootsReadyAt", "sightRank", "markTargetId", "markCount", "jobLevel", "novice", "townAt"] as const;
+/** ช่องส่วนตัวทั้ง 14 (state.ts own()) */
+const PRIVATE = ["exp", "expToNext", "dashReadyAt", "paceUntil", "rallyShield", "wingReadyAt", "wingRank", "burstReadyAt", "rootsReadyAt", "sightRank", "markTargetId", "markCount", "jobLevel", "townAt"] as const;
 /** ช่องที่ภาพของคนอื่นใช้ ต้องยังได้ */
-const PUBLIC = ["id", "name", "x", "y", "level", "hp", "maxHp", "dashUntil", "guardUntil", "wingUntil", "burstUntil", "burstRank", "rootShield", "downAt", "upAt", "disconnected", "pageClosed", "mageTrial", "archerTrial", "starterOutfit"] as const;
+const PUBLIC = ["id", "name", "x", "y", "level", "hp", "maxHp", "dashUntil", "guardUntil", "wingUntil", "burstUntil", "burstRank", "rootShield", "downAt", "upAt", "disconnected", "pageClosed", "mageTrial", "archerTrial", "starterOutfit", "novice"] as const;
 const SPAWN = { x: 1000, y: 800 };
 const SLIMES = [{ x: 1100, y: 800 }];
 
@@ -50,6 +50,7 @@ function mark(s: Record<string, unknown>, n: number) {
   s.markCount = 2 + n;
   s.markTargetId = `slime-${n}`;
   s.dashUntil = 6_000_000 + n;
+  s.novice = true;
 }
 const seenOf = (viewer: { state: any }, sid: string) => viewer.state?.players?.get(sid) as Record<string, unknown> | undefined;
 function ownsAll(viewer: { state: any }, sid: string, server: Record<string, unknown>, label: string) {

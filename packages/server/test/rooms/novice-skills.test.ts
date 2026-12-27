@@ -8,7 +8,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type ChangeJobResult, type GrowthSnapshot, type LearnSkillsResult, type ResetSkillsResult } from "@upclass/shared";
-import { NOVICE_SKILL_BOOK, NOVICE_SKILLS, noviceSkillDamage, noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
+import { NOVICE_SKILL_BOOK, NOVICE_SKILLS, NOVICE_SLASH_AREA, noviceSkillDamage, noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_SKILL1, WARRIOR_SKILLS, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
@@ -38,8 +38,8 @@ after(async () => {
 
 const def = (id: string) => NOVICE_SKILL_BOOK.get(id)!;
 
-async function novice(skills: Record<string, number> = {}) {
-  const { room } = await makeRoom(server, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
+async function novice(skills: Record<string, number> = {}, others: Array<{ x: number; y: number }> = []) {
+  const { room } = await makeRoom(server, { slimes: [{ x: 1100, y: 800 }, ...others], spawn: { x: 1000, y: 800 } });
   const p = await join(server, room, `g581-${newRequestId()}`, "มือใหม่");
   await until(() => p.growths.length > 0, "growth แรก");
   const rt = () => room["runtimes"].get(p.sessionId)!;
@@ -147,6 +147,25 @@ test("G5.81 slash from the start: sweep move, 6 MP, 60 × rank % · old id warri
   const again = await attack(room, p, { kind: "skill", skillId: "warrior.skill1" });
   assert.equal(again.action?.moveId, WARRIOR_SKILL1.moveId);
   assert.deepEqual(pendingOf(room, again.action!.actionId).map((h) => h.baseDamage), [78]);
+});
+
+test("G5.110 slash is a small fan: hits in front, misses what the Warrior sweep reached, no Warrior rank bonus", async () => {
+  const at = (deg: number, d: number) => ({ x: 1000 + Math.cos(deg * Math.PI / 180) * d, y: 800 + Math.sin(deg * Math.PI / 180) * d });
+  const { room, p, rt } = await novice({}, [at(35, 170), at(0, 300), at(75, 190)]);
+  const mobs = [1, 2, 3, 4].map((n) => room.monster(`slime-${n}`)!);
+  for (const m of mobs) { m.state.maxHp = m.state.hp = 10_000_000; m.stun(room.now + 1e9); }
+  for (const rank of [1, 5]) {
+    rt().growth.mp = 999;
+    rt().growth.record.skillsLearned["novice.slash"] = rank - 1;
+    for (const m of mobs) m.state.hp = m.state.maxHp;
+    const { action } = await attack(room, p, { kind: "skill" });
+    const pending = room["pendingHits"].filter((h) => h.actionId === action!.actionId);
+    assert.equal(pending.length, 1, "one beat, no second wave");
+    assert.equal(pending[0]!.beat.reach, NOVICE_SLASH_AREA.reach);
+    idle(room, 2000);
+    assert.deepEqual(mobs.map((m) => m.state.hp < m.state.maxHp), [true, true, false, false], `rank ${rank}`);
+  }
+  assert.deepEqual([WARRIOR_SKILL1.beats[0]!.reach, Math.round(WARRIOR_SKILL1.spread! * 180 / Math.PI)], [320, 164], "Warrior unchanged");
 });
 
 test("G5.81 push: shield bash move, 8 MP, 50 × rank %, bash cooldown", async () => {

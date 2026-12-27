@@ -3,6 +3,7 @@
 // เลือกภาพจากอาชีพของคนร่าย (PlayerView.novice ที่เซิร์ฟเวอร์ส่งให้ทุกคน) ไม่ใช่จากรหัสท่า · Warrior จึงได้ภาพเดิมเสมอ
 // แผ่นภาพสร้างด้วย tools/novice-fx (ดัดแปลงจาก pixelfx · MIT · public/art/novice-fx/NOTICE.txt)
 // วาดด้วย drawImage จากแผ่นที่โหลดก่อนเข้าฉาก ไม่สร้างออบเจกต์ต่อเฟรม
+import { NOVICE_SLASH_AREA } from "@upclass/shared/data/novice-skills.ts";
 import { WARRIOR_BASH, WARRIOR_SKILL1, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { thrustProgress } from "@upclass/shared/rules/skill-area.ts";
 import type { NoviceFxArtName } from "./assets.ts";
@@ -26,7 +27,7 @@ const sheet = (art: NoviceFxArtName, box: FxSheet["box"], scale: number, cols: n
   art, box, cw: Math.round((box[2] - box[0]) * scale), ch: Math.round((box[3] - box[1]) * scale), cols, frames, step,
 });
 export const NOVICE_SHEETS = {
-  slash: sheet("noviceSlash", [20, -330, 330, 330], 0.6, 7, 11, 0.03),
+  slash: sheet("noviceSlash", [0, -250, 300, 250], 0.75, 7, 14, 0.03),
   shield: sheet("noviceShield", [-72, -72, 72, 72], 0.72, 9, 9, 0.045),
   shove: sheet("noviceShove", [-20, -104, 124, 104], 0.6, 9, 9, 0.045),
   breathBack: sheet("noviceBreathBack", [-62, -144, 62, 28], 0.72, 9, 18, 0.07),
@@ -46,7 +47,8 @@ export const NOVICE_HIT_S = NOVICE_SHEETS.hit.frames * NOVICE_SHEETS.hit.step;
 
 const clamp = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
-const SLASH_SCALE = (WARRIOR_SKILL1.beats[0]!.reach ?? 320) / 320;
+/** แผ่นภาพวาดที่ระยะ 210 กว้าง 110 องศา (tools/novice-fx SLASH) */
+const SLASH_SCALE = NOVICE_SLASH_AREA.reach / 210;
 
 /** วาดช่องที่ i ของแผ่น รอบจุด (0, 0) ของ ctx (พิกเซลโลก) */
 export function paintCell(c: Ctx, art: NoviceFxArt | undefined, s: FxSheet, i: number): void {
@@ -57,7 +59,7 @@ export function paintCell(c: Ctx, art: NoviceFxArt | undefined, s: FxSheet, i: n
 
 /**
  * ฟันฉับ (พิกเซลโลก) · age = วินาทีหลังจังหวะโดน (ติดลบ = กำลังเหวี่ยงลง) · x, y = เท้าคนฟัน
- * พัดเดียวกับที่เซิร์ฟเวอร์ตรวจ (แผ่นภาพวาดที่ระยะ 320 กว้าง 164 องศา ขยายตามระยะในตารางท่า) หมุนตามมุมท่า · หันซ้ายพลิกบนล่างให้ดาบยังปาดจากบนลงล่าง
+ * พัดเดียวกับที่เซิร์ฟเวอร์ตรวจ (แผ่นภาพวาดที่ระยะ 210 กว้าง 110 องศา ขยายตามระยะในตารางท่า) หมุนตามมุมท่า · หันซ้ายพลิกบนล่างให้ดาบยังปาดจากบนลงล่าง
  */
 export function paintNoviceSlash(c: Ctx, art: NoviceFxArt | undefined, age: number, x: number, y: number, angle: number, calm: boolean): void {
   const s = NOVICE_SHEETS.slash;

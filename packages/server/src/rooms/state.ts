@@ -60,7 +60,8 @@ export const PlayerState = schema({
   gear: t.map("string"),
   forgeLevels: t.map("number"),
   mageTrial: t.boolean().default(false),
-  novice: own(t.boolean().default(false)),
+  /** (G5.110) ทุกคนต้องได้: เครื่องคนอื่นเลือกภาพฟันฉับ (ใบไม้) หรือดาบกวาดของ Warrior และแสงเปลี่ยนอาชีพจากช่องนี้ */
+  novice: t.boolean().default(false),
   starterOutfit: t.boolean().default(false),
   archerTrial: t.boolean().default(false),
   appearance: t.string().default(""),
