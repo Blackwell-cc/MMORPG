@@ -4,7 +4,7 @@ const frac=(v:number)=>v-Math.floor(v);
 const seed=(x:number,y:number,i:number)=>frac(Math.sin(x*37.719+y*79.147+i*17.17)*43758.5453);
 
 /** Cosmetic wind-driven snow, anchored to the world so scrolling never resets particles. */
-export function winterSnow(c:CanvasRenderingContext2D, view:View, time:number, calm=false){
+export function winterSnow(c:CanvasRenderingContext2D, view:View, time:number, calm=false,intensity=1){
   if(calm)return;
   const cell=190, left=Math.floor((view.x-100)/cell), top=Math.floor((view.y-80)/cell);
   const right=Math.ceil((view.x+view.width+100)/cell), bottom=Math.ceil((view.y+view.height+80)/cell);
@@ -15,7 +15,7 @@ export function winterSnow(c:CanvasRenderingContext2D, view:View, time:number, c
       const x=gx*cell+frac(seed(gx,gy,i+3)+time*speed)*cell;
       const y=gy*cell+frac(seed(gx,gy,i+5)-time*speed*.41)*cell;
       const pulse=.5+.5*Math.sin(time*1.3+r*TAU),length=8+16*r;
-      c.globalAlpha=(.17+.22*pulse)*(y<1800?1:.72);c.strokeStyle='#e1f4ff';c.lineWidth=1+r*1.5;
+      c.globalAlpha=Math.min(.72,(.17+.22*pulse)*intensity*(intensity>1?1:y<1800?1:.72));c.strokeStyle='#e1f4ff';c.lineWidth=1+r*1.5;
       c.beginPath();c.moveTo(x,y);c.lineTo(x-length,y+length*.4);c.stroke();
     }
   }

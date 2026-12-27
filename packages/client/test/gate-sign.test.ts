@@ -11,7 +11,7 @@ import { cameraScale } from "../src/logic/camera-zoom.ts";
 
 // แมพที่ยังล็อกเข้ามาอยู่ในรายการด้วยสวิตช์เดียวกับเซิร์ฟเวอร์ ต้องตั้งก่อนโหลดข้อมูลแมพ
 for (const name of ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS", "WIND_RISE",
-  "MOON_MIRROR", "THUNDER_PLATEAU", "IRONWHORL_QUARRY", "SPIRIT_WRECK", "FROSTGLASS_BASIN", "EMBERCLIFF_FLATS", "SHADOWVEIL_PAVILION", "WINTERSTORM_PASS"]) process.env[`UPCLASS_${name}`] = "1";
+  "MOON_MIRROR", "THUNDER_PLATEAU", "IRONWHORL_QUARRY", "SPIRIT_WRECK", "FROSTGLASS_BASIN", "EMBERCLIFF_FLATS", "SHADOWVEIL_PAVILION", "WINTERSTORM_PASS", "WHITECROWN_GLACIER"]) process.env[`UPCLASS_${name}`] = "1";
 const { MAP_LAYOUTS } = await import("@upclass/shared/data/maps.ts");
 
 type Point = { x: number; y: number };

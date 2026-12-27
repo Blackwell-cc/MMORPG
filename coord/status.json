@@ -181,5 +181,20 @@
     "saveSchema": 14,
     "backedUpPlayers": 19,
     "rollbackCommit": "7bb2f959"
+  },
+  "whitecrownRelease": {
+    "task": "G9.111",
+    "version": "c1dce5f5",
+    "date": "2026-12-27T16:07:14+07:00",
+    "deployed": true,
+    "onlineVerified": true,
+    "playerSessionVerified": false,
+    "prototypePlayable": true,
+    "mainIntegration": "pending PR #18",
+    "mapCount": 24,
+    "saveSchema": 14,
+    "backedUpPlayers": 19,
+    "rollbackCommit": "a75161de",
+    "report": "coord/whitecrown-glacier.md"
   }
 }
