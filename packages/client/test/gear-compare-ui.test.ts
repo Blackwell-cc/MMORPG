@@ -70,6 +70,8 @@ test("G7.129 กล่องลอยตัวเดียวแสดงสอ�
   assert.match(bag, /private unpeek\(\): void \{\s*this\.hideCompare\(\);/);
   assert.match(bag, /this\.compared\.slot\.dataset\.stack !== this\.compared\.stackId/);
   const view = src("ui/item-compare-view.ts");
+  assert.match(view, /\.itip\.cmp\{width:min-content;/, "แถบข้อความยาวตัดบรรทัด ไม่ดันกล่องให้กว้างเกินสองกล่อง");
+  assert.match(view, /grid-template-columns:300px 322px;/, "ความกว้างที่เทสต์ที่วางใช้ (659)");
   assert.match(view, /grid-template-rows:subgrid/, "หัว ค่า และเซตของสองกล่องอยู่แถวเดียวกัน");
   assert.match(view, /T\.worn, worn, cmp\.rows, false/);
   assert.match(view, /T\.pointed, pointed, cmp\.rows, true/);

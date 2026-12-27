@@ -15,7 +15,7 @@ function ensureStyle(): void {
   const s = document.createElement("style");
   s.id = STYLE_ID;
   s.textContent = `
-.itip.cmp{width:max-content;padding:10px 11px 11px}
+.itip.cmp{width:min-content;padding:10px 11px 11px}
 .cmp-vd{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 14px;margin-bottom:9px;padding:7px 13px 8px;border:2px solid #a08a63;border-radius:9px;background:#efe4c8;color:#5d4a30;font:600 15px/1.45 Prompt,Tahoma,sans-serif}
 .cmp-vd>b{font-size:22px;line-height:1.35;font-weight:600;white-space:nowrap}
 .cmp-vd .gain{color:#235c13}
