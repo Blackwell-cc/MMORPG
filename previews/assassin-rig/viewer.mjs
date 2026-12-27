@@ -239,7 +239,7 @@ function frame(ms){
  paint(paused?0:delta*(slow ? .25 : 1))
  requestAnimationFrame(frame)
 }
-setView('pair')
+setView('solo')
 motion(!matchMedia('(prefers-reduced-motion: reduce)').matches)
 new ResizeObserver(thumbnails).observe(el('sets'))
 thumbnails()
