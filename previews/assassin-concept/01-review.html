@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · Assassin 01</title>
+<style>
+@font-face{font-family:Prompt;src:url("../../packages/client/public/art/v62/fonts/Prompt-Medium.ttf");font-weight:400 500}
+@font-face{font-family:Prompt;src:url("../../packages/client/public/art/v62/fonts/Prompt-SemiBold.ttf");font-weight:600 900}
+*{box-sizing:border-box}
+body{margin:0;background:#f6ecd6;color:#24433f;font:500 16px/1.4 Prompt,Tahoma,sans-serif}
+header{height:66px;background:linear-gradient(#20554d,#123c36);color:#fff2d2;border-bottom:2px solid #b98d47;display:flex;align-items:center;gap:18px;padding:0 30px}
+header strong{font:700 30px Georgia,serif;letter-spacing:1px}
+header span{border-left:1px solid #ffffff65;padding-left:18px;font-size:20px;font-weight:600}
+main{max-width:1420px;margin:auto;padding:20px 30px 14px}
+h1{font-size:27px;margin:0 0 16px;line-height:1.4}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{border:1px solid #caa56b;border-radius:12px;overflow:hidden;background:#fff4dd;box-shadow:0 4px 12px #86664115}
+.card h2{display:flex;align-items:center;gap:12px;margin:0;padding:10px 20px;font-size:19px;color:var(--ink);border-bottom:1px solid #e2cfa9}
+.badge{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:7px;background:var(--ink);color:#fff4dd;font:700 22px Georgia,serif}
+.figure{height:444px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,var(--wash),transparent 70%)}
+.hero{position:absolute;left:50%;width:auto;max-width:none;object-fit:contain;pointer-events:none}
+.ground{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:66%;height:22px;background:radial-gradient(ellipse,#67412555,transparent 70%)}
+.caption{padding:10px 16px 13px;text-align:center;color:#6f5537;font-size:15px;border-top:1px solid #ddc9a3}
+.compare{margin-top:18px;background:#fffaeb;border:1px solid #caa56b;border-radius:10px;overflow:hidden}
+.compare h2{margin:0;padding:10px 20px;background:#e8d9b7;font-size:18px;display:flex;align-items:center;justify-content:space-between}
+.compare h2 small{font-weight:400;font-size:13px;color:#6e5635}
+.row{display:grid;grid-template-columns:repeat(5,1fr)}
+.unit{min-width:0;text-align:center;border-right:1px solid #d6c09a}
+.unit:last-child{border-right:none}
+.thumb{height:125px;position:relative;overflow:hidden;border-bottom:1px solid #b89760}
+.thumb::after{content:"";position:absolute;bottom:0;left:12%;right:12%;height:10px;background:radial-gradient(ellipse,#67412535,transparent 70%);z-index:0}
+.thumb img{z-index:1}
+.unit p{margin:6px 0 9px;font-size:14px;font-weight:600;color:#654b31}
+.foot{font-size:12px;color:#80694c;margin:9px 0 0;text-align:right}
+@media(max-width:740px){main{padding:14px}.cards{grid-template-columns:1fr}.card{max-width:500px;margin:auto;width:100%}.compare h2{display:block}.row{grid-template-columns:repeat(5, minmax(65px,1fr))}.figure{height:444px}}
+</style>
+</head><body>
+<header><strong>ASSASSIN</strong><span>UPCLASS Online · ตัวเลือกชุดเริ่มต้น</span></header>
+<main><h1>เลือกคาแรคเตอร์นักฆ่า · คลาส 1</h1>
+<div class="cards" id="cards"></div>
+<section class="compare"><h2>เทียบสเกลภาพกับ Warrior และ Archer <small>กล้อง 100% · แนวตาถึงพื้นรองเท้า 69.3 px · ภาพนิ่งอ้างอิง</small></h2><div class="row" id="row"></div></section>
+<p class="foot">SOP ขั้นภาพนิ่ง · ตรวจความเหมาะสมของรูปทรงก่อนผลิตโครงและแยกอุปกรณ์</p>
+</main>
+<script>
+const choices=[
+ {id:"A",name:"เงารัตติกาล",details:"ผ้าพันคอแดงไวน์ · หนังดำ · มีดตรงคู่",ink:"#8b333c",wash:"#c8a0a24b",file:"01-A.png",w:512,h:1024,x:268,eye:333,floor:954},
+ {id:"B",name:"มีดจันทรา",details:"ฮู้ดน้ำเงินเข้ม · ขลิบเงิน · มีดโค้งคู่",ink:"#29496c",wash:"#9fafd14b",file:"01-B.png",w:512,h:1024,x:255,eye:332,floor:951},
+ {id:"C",name:"เขี้ยวเงา",details:"หนังสีน้ำตาล–ดำ · ผ้าคาดหัว · มีดปลายแหลมคู่",ink:"#716238",wash:"#bcb18d4b",file:"01-C.png",w:512,h:1024,x:256,eye:334,floor:952}
+];
+const refs=[
+ {id:"Warrior",file:"../../packages/client/public/art/v109-base.png",w:352,h:512,x:158,eye:155,floor:461},
+ {id:"Archer",file:"../../packages/client/public/art/archer-career/archer.webp",w:500,h:520,x:252,eye:193,floor:492}
+];
+function image(parent,data,eyes,baseline){
+ const scale=eyes/(data.floor-data.eye);
+ const i=document.createElement("img");
+ i.className="hero";i.alt=data.id;i.src=data.file;
+ i.style.height=(data.h*scale)+"px";
+ i.style.bottom=(baseline-(data.h-data.floor)*scale)+"px";
+ i.style.transform="translateX(-"+(100*data.x/data.w)+"%)";
+ parent.append(i);
+}
+for(const c of choices){
+ const card=document.createElement("article");card.className="card";card.style.setProperty("--ink",c.ink);card.style.setProperty("--wash",c.wash);
+ const title=document.createElement("h2");title.innerHTML='<span class="badge">'+c.id+'</span>'+c.name;
+ const f=document.createElement("div");f.className="figure";f.innerHTML='<div class="ground"></div>';image(f,c,300,13);
+ const cap=document.createElement("div");cap.className="caption";cap.textContent=c.details;
+ card.append(title,f,cap);document.getElementById("cards").append(card);
+}
+for(const c of [...refs,...choices]){
+ const unit=document.createElement("div");unit.className="unit";
+ const thumb=document.createElement("div");thumb.className="thumb";image(thumb,c,69.3,9);
+ const p=document.createElement("p");p.textContent=c.id.length===1?"Assassin "+c.id:c.id;
+ unit.append(thumb,p);document.getElementById("row").append(unit)
+}
+</script></body></html>
