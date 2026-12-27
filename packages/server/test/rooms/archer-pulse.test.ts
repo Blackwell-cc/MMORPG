@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import { C2S, FIRST_MAP } from "@upclass/shared";
-import { PIERCE, PULSE, VOLLEY, WING, pulseInterval, pulseMp } from "@upclass/shared/data/archer.ts";
+import { ARCHER_PIERCE, PIERCE, PULSE, VOLLEY, WING, pulseInterval, pulseMp } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
@@ -58,7 +58,7 @@ test("Hunter Pulse in normal class selection with SQLite, no playtest starter gr
   const fire=async(who:typeof p)=>{
     const n=who.hits.length;
     await sendAndWait(room,who,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId:PIERCE.id,targetId:"slime-1",aimX:1300,aimY:800});
-    room.advance(1250);
+    room.advance(ARCHER_PIERCE.cooldownMs+50);
     await until(()=>who.hits.length>=n+3);
   };
   await fire(p);

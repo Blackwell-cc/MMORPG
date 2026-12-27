@@ -36,12 +36,14 @@ export function wingFactor(p:{wingUntil?:number; wingRank?:number}, now:number) 
   return (p.wingUntil ?? 0) > now ? 1 + wingPercent(p.wingRank ?? 0) / 100 : 1;
 }
 
+/** (G4.38 28 ธ.ค. 2026) คูลดาวน์ 3 วินาที (เดิม 1.2): ยิงทะลุ 4 ตัวถี่เกินไป ทำให้ช่วง Lv 10–20 ล่าเร็วกว่าอีกสองอาชีพ */
 export const ARCHER_PIERCE = {
-  ...ARCHER_BASIC, moveId: PIERCE.id, name: PIERCE.name, durationMs: 600, cooldownMs: 1200,
+  ...ARCHER_BASIC, moveId: PIERCE.id, name: PIERCE.name, durationMs: 600, cooldownMs: 3000,
   beats: [{ ...ARCHER_BASIC.beats[0], atMs: 305, reach: 760 }],
 } as const satisfies MoveDef;
 export const PIERCE_PATH = { speed: 1770, halfWidth: 72, nose: 32, targets: 4, height: 34 } as const;
-export const piercePercent = (rank: number) => 170 + 10 * Math.max(1, Math.min(rank, PIERCE.maxRank));
+/** (G4.38 28 ธ.ค. 2026) 144% ที่ระดับ 1 เพิ่มระดับละ 14% ถึง 270% ที่ระดับ 10 (เดิม 180% +10%) */
+export const piercePercent = (rank: number) => 130 + 14 * Math.max(1, Math.min(rank, PIERCE.maxRank));
 // (G4.38 28 ธ.ค. 2026) ฐานดาเมจของทุกท่า Archer ไม่ปัดเศษที่นี่ (ปัดแล้วครึ่งหนึ่งของระดับได้ดาเมจเท่ากัน) · ห้องปัดครั้งเดียวหลังคูณค่าพลัง
 export const pierceDamage = (rank: number) => ARCHER_BASIC.beats[0].damage * piercePercent(rank) / 100;
 
@@ -198,12 +200,14 @@ export const ARCHER_VOLLEY = {
   beats: [240, 316, 392].map(atMs => ({ ...ARCHER_BASIC.beats[0], atMs })),
 } as const satisfies MoveDef;
 
-export const VOLLEY_ECHO = { reach: 320, targets: 2, fraction: .65 } as const;
+export const VOLLEY_ECHO = { reach: 320, targets: 2 } as const;
+/** (G4.38 28 ธ.ค. 2026) ศรที่แตกใส่ตัวข้าง ๆ: 29% ของสามดอกที่ระดับ 1 ถึง 65% ที่ระดับ 10 (เดิม 65% ทุกระดับ ทำให้ช่วง Lv 10 ล่าเร็วกว่าอาชีพอื่น) */
+export const volleyEchoPct = (rank: number) => 25 + 4 * Math.max(1, Math.min(rank, VOLLEY.maxRank));
 // (G4.38 28 ธ.ค. 2026) +2% ต่อดอกต่อระดับ (เดิม +1% และปัดเศษจนระดับคู่ได้ดาเมจเท่าระดับคี่ก่อนหน้า)
 export const volleyPercent = (rank: number) => 30 + 2 * Math.max(1, Math.min(rank, VOLLEY.maxRank));
 export function volleyDamage(rank: number, index: number) {
   const each = ARCHER_BASIC.beats[0].damage * volleyPercent(rank) / 100;
-  return index >= ARCHER_VOLLEY.beats.length ? each * 3 * VOLLEY_ECHO.fraction : each;
+  return index >= ARCHER_VOLLEY.beats.length ? each * 3 * volleyEchoPct(rank) / 100 : each;
 }
 
 export function rangedTrial(p?: { mageTrial?: boolean; archerTrial?: boolean }) {

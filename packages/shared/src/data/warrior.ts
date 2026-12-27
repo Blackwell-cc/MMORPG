@@ -77,10 +77,11 @@ export const WARRIOR_SKILL_DAMAGE_BASE = { damage: 60, pct: 120 } as const;
  */
 export const WARRIOR_SKILL_TUNING: Readonly<Record<string, { basePct: number; stepPct: number }>> = {
   "warrior.edge": { basePct: 30, stepPct: 5 },
-  "warrior.skill1": { basePct: 120, stepPct: 8 },
+  // ระดับ 1 คงที่ 120% เพราะฟันฉับของ Novice ใช้ท่านี้
+  "warrior.skill1": { basePct: 120, stepPct: 6 },
   "warrior.storm": { basePct: 79, stepPct: 7 },
   "warrior.quake": { basePct: 180, stepPct: 22 },
-  "warrior.thrust": { basePct: 135, stepPct: 13 },
+  "warrior.thrust": { basePct: 135, stepPct: 11 },
   "warrior.bash": { basePct: 100, stepPct: 12 },
   "warrior.cleave": { basePct: 266, stepPct: 25 },
 };

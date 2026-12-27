@@ -41,12 +41,12 @@ test("5 สกิลอยู่ใน WARRIOR_SKILLS และ MOVES · เว�
 });
 
 test("ดาเมจตามระดับ = round(60 × (ฐาน + เพิ่มต่อระดับ × (ระดับ − 1)) / 120) · บัฟตั้งโล่ตามระดับ", () => {
-  assert.deepEqual([1, 2, 10].map((r) => warriorSkillDamage("warrior.thrust", r)), [68, 74, 126]);
+  assert.deepEqual([1, 2, 10].map((r) => warriorSkillDamage("warrior.thrust", r)), [68, 73, 117]);
   assert.deepEqual([1, 2].map((r) => warriorSkillDamage("warrior.bash", r)), [50, 56]);
   assert.deepEqual([1, 2].map((r) => warriorSkillDamage("warrior.cleave", r)), [133, 146]);
   assert.equal(warriorSkillDamage("warrior.thrust", 0), 0, "ยังไม่เรียน = 0");
   // (G5.111) ดาบกวาดแรงขึ้นทุกระดับ เดิม 60 เท่ากันทุกระดับ · ระดับ 1 คงเดิมเพราะฟันฉับของ Novice ใช้ท่านี้
-  assert.deepEqual([1, 5, 10].map((r) => warriorSkillDamage("warrior.skill1", r, 60)), [60, 76, 96]);
+  assert.deepEqual([1, 5, 10].map((r) => warriorSkillDamage("warrior.skill1", r, 60)), [60, 72, 87]);
   // (V108) ตั้งโล่ = บัฟ DEF ตามระดับ · (G5.111) ระดับ 6–10 ได้เพิ่มจริง เดิมใช้ค่าระดับ 5
   assert.deepEqual([0, 1, 2, 3, 4, 5, 10].map(warriorGuardBuff), [
     { defPct: 0, durationMs: 0 }, { defPct: 10, durationMs: 8000 }, { defPct: 15, durationMs: 8000 }, { defPct: 20, durationMs: 8000 },

@@ -2,7 +2,7 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
-import { PULSE, MARK, SIGHT, archerRange, wingFactor, ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { ARCHER_PIERCE, PULSE, MARK, SIGHT, archerRange, wingFactor, ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -97,11 +97,12 @@ test("Pierce releases once, reaches four in spatial order through the lock, skip
   await shoot(room,p);
   await until(()=>p.rejected.length>0);
   assert.equal(p.rejected.at(-1)!.reason,"cooldown");
-  room.advance(250);
+  room.advance(ARCHER_PIERCE.cooldownMs-950);
   await shoot(room,p);
   room.advance(150);
-  await until(()=>p.actions.length>=2);
-  assert.equal(p.actions[1]!.startedAt-p.actions[0]!.startedAt,1200);
+  const shots=()=>p.actions.filter(a=>a.moveId===PIERCE.id);
+  await until(()=>shots().length>=2);
+  assert.equal(shots()[1]!.startedAt-shots()[0]!.startedAt,3000);
 });
 
 test("Pierce keeps its release line when its first target dies and another steps off it",async()=>{
@@ -159,9 +160,9 @@ test("Pierce pays once per cast and refuses insufficient MP without a projectile
   await shoot(room,p);
   await until(()=>p.actions.length===1);
   assert.equal(seat.growth.mp,0);
-  assert.equal(piercePercent(1),180);
+  assert.equal(piercePercent(1),144);
   assert.equal(piercePercent(10),270);
-  assert.equal(Math.round(pierceDamage(1)),31);
+  assert.equal(Math.round(pierceDamage(1)),24);
   assert.equal(Math.round(pierceDamage(10)),46);
 });
 
