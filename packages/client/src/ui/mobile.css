@@ -310,12 +310,16 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .skw-detail>.skw-facts{order:3;white-space:normal}
 .touch-ui .skw-detail>.skw-info{order:4;grid-column:span 4;height:46px!important;padding:0 6px}
 .touch-ui .skw-detail>.skw-info .skw-info-value{font-size:14px}
+/* ผัง Novice บนจอใหญ่วางช่องด้วย top ตายตัว · จอสัมผัสเรียงต่อกันเหมือนทุกอาชีพ */
+.touch-ui .skw[data-tree=novice] .skw-detail>:is(.skw-status:not(.skw-tip),.skw-info,.skw-levels){top:auto!important}
+.touch-ui .skw[data-tree=novice] .skw-detail>.skw-status:not(.skw-tip){height:auto!important}
 .touch-ui .skw-levels{grid-template-rows:none!important;gap:6px}
 .touch-ui .skw-value{height:auto;min-height:48px;padding:4px 5px;white-space:normal}
 .touch-ui .skw-value b{font-size:15px;line-height:20px}
 .touch-ui .skw-bonus{white-space:normal;padding:3px 0}
 .touch-ui .skw-chain{flex-wrap:wrap}
 .touch-ui .skw-chain-item{flex:1 1 45%;min-height:44px;white-space:normal}
+.touch-ui .skw-detail>:is(.skw-levels,.skw-section){order:4}
 .touch-ui .skw-detail>.skw-tip{order:6}
 .touch-ui .skw-detail>.mage-cast{order:6;height:44px!important}
 .touch-ui .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){height:44px!important;order:7;position:sticky!important;z-index:3}

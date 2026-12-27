@@ -404,6 +404,8 @@ async function main() {
         learn.ok = await tapText("/^ยืนยันอัปสกิล/");
         learn.rank = await waitFor("เรียนสกิล", () => page.read('(__upclass.scene.knownSkillRanks?.["' + learn.id + '"] ?? 0)'), 8_000).catch(() => 0);
         await sleep(400);
+        // ค่าของระดับนี้และระดับถัดไปต้องเห็นเหนือปุ่มโดยไม่ต้องเลื่อน
+        learn.seen = await page.eval('(() => { const d = [...document.querySelectorAll(".skw-detail")].find((e) => e.getClientRects().length); const v = d?.querySelector(".skw-levels .skw-value")?.getBoundingClientRect(), b = d?.querySelector(".skw-up")?.getBoundingClientRect(); return !!v && !!b && v.height > 10 && (Math.abs(v.left - b.left) > innerWidth / 2 || v.bottom <= b.top + 1); })()');
         await page.shot(name("learned"));
       }
       const pick = await page.eval(`(() => { const want = ${JSON.stringify(id ?? null)}; for (const n of document.querySelectorAll(".skw-node[data-skill]")) { if ((want ? n.dataset.skill === want : n.dataset.state === "learned") && n.getClientRects().length) { n.scrollIntoView({ block: "center", inline: "center" }); return n.dataset.skill; } } return null; })()`);
@@ -428,7 +430,7 @@ async function main() {
       await sleep(300);
       if (size) await tapEl(page, '[data-touch-slot="2"]');
       await sleep(300);
-      check("s", "แตะสกิลแล้วแตะช่อง 3 = วาง · แตะซ้ำ = เอาออก · วางช่อง 2", !!put && put !== out && !out && !covered.length && !!(await slotOf("2")), { learn, pick, covered, node, size, put, out, slot2: await slotOf("2") });
+      check("s", "แตะสกิลแล้วแตะช่อง 3 = วาง · แตะซ้ำ = เอาออก · วางช่อง 2", !!put && put !== out && !out && !covered.length && learn.seen !== false && !!(await slotOf("2")), { learn, pick, covered, node, size, put, out, slot2: await slotOf("2") });
       for (let i = 0; i < 4 && !(await state(page)).shown; i++) { await page.eval('(() => { const h = __upclass.scene.hud; if (h.windowOpen()) h.pressMenu(1); return true; })()'); await sleep(300); if (!(await state(page)).shown) await closeAll(page); }
     }
     if (has("v")) try {

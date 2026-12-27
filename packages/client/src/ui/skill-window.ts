@@ -411,10 +411,10 @@ export class SkillWindow {
     // (G9.100 ต่อ 2 · หัวหน้าสั่ง) ต้องรู้ผังจากห้องก่อนด้วย: เปิดก่อนห้องบอกผัง (กดเองหรือ G18.82 เปิดใต้จอโหลด) = ยังไม่ขอ
     // setGrowth ขอผังจริงเมื่อห้องบอก (Warrior ได้ครบทุกภาพตอนนั้น)
     if (this.iconsKnown) this.askTree(tree);
+    this.root.dataset.tree = tree;
     if (this.shownTree === tree) return;
     this.shownTree = tree;
     const novice = tree === "novice";
-    this.root.dataset.tree = tree;
     for (const n of this.nodes) n.btn.hidden = n.label.hidden = n.row.hidden = n.tree !== tree;
     for (const h of this.lineHeads) h.el.hidden = h.tree !== tree;
     this.title.textContent = novice ? TH.skills.noviceTitle : TH.skills.title;
@@ -456,7 +456,11 @@ export class SkillWindow {
   // ---------- วาด ----------
 
   private render(): void {
-    if (this.frame.hidden) return;
+    if (this.frame.hidden) {
+      // Archer วาดผังเอง: ล้างผังเดิมที่ค้างหลังเปลี่ยนอาชีพ ไม่งั้นกฎจัดหน้าของ Novice ดันช่องลงและซ่อนเงื่อนไข
+      this.root.dataset.tree = "archer";
+      return;
+    }
     this.showTree(this.tree);
     const g = this.growth;
     const { ranks, spent, left: points } = previewPlan(g, this.plan);

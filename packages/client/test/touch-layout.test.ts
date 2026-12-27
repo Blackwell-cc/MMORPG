@@ -7,6 +7,7 @@ import { NO_INSETS, TOUCH_BUTTON, setTouchHud, touchHud, touchInsets, touchZones
 import { renderScaleOf, TOUCH_PIXELS } from "../src/logic/render-scale.ts";
 import { tapWords, tapWordsOf } from "../src/logic/touch-text.ts";
 import { TH } from "../src/logic/text-th.ts";
+import { CLASS_READY_NOTICE, classPointsReady } from "../src/logic/novice-choice.ts";
 import { flowRows } from "../src/ui/touch-flow.ts";
 import { stickWidth, touchLayout } from "../src/logic/touch-layout.ts";
 import { hudLayout, overlaps, type Box } from "../src/art/hud/v34-layout.ts";
@@ -79,12 +80,18 @@ test("คำแนะนำของจอสัมผัส: ไม่พูด
     tapWordsOf("เดินเข้าวงแสงที่ประตูทิศเหนือไปทุ่งใบอ่อน แล้วคลิกซ้ายที่สไลม์เพื่อโจมตี"),
     tapWordsOf("คลิกซ้ายที่สไลม์เพื่อโจมตี"),
     tapWordsOf("กด E คุยกับครูบรอน"),
+    tapWordsOf(CLASS_READY_NOTICE),
+    tapWordsOf(classPointsReady(9)),
+    tapWordsOf(TH.hotbar.skillCleared("2")),
   ];
   assert.deepEqual(said, [
     "แตะมีนาเพื่อคุยและรับเควส",
     "เดินเข้าวงแสงที่ประตูทิศเหนือไปทุ่งใบอ่อน แล้วแตะที่สไลม์เพื่อโจมตี",
     "แตะที่สไลม์เพื่อโจมตี",
     "แตะครูเพื่อคุย: บรอน",
+    "ถึง Lv.10 แล้ว · แตะ เมนู แล้วเปิดหน้าตัวละครเพื่อเลือกอาชีพ",
+    "ได้คืน 9 แต้มสกิลแล้ว · แตะ เมนู แล้วเปิดหน้าสกิลเพื่อลงแต้ม",
+    "เอาสกิลออกจากช่อง 2 · เปิดหน้าสกิลแล้วแตะวางกลับได้",
   ]);
   assert.equal(tapWords("คลิกซ้ายที่สไลม์"), "คลิกซ้ายที่สไลม์");
   assert.match(TH.v88.equipTip, /ดับเบิลคลิก/);
