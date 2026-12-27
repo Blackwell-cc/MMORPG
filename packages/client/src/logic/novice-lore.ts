@@ -3,7 +3,7 @@
 // หน้าต่างสกิล (K) ใช้ noviceLore / noviceFacts / noviceLevelText · ชี้ช่องบนแถบลัดใช้ noviceTip
 
 import { getMove } from "@upclass/shared/data/moves.ts";
-import { NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
+import { moveForClass, NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
 import { noviceEffectText } from "./novice-tree.ts";
 
 const FRONT = "ศัตรูที่อยู่ใกล้กันด้านหน้า";
@@ -44,7 +44,7 @@ export function noviceFacts(id: string): { type: string; target: string } | unde
   const w = WORDS[id];
   if (!w) return undefined;
   const move = NOVICE_SKILL_BOOK.get(id)?.move;
-  const reach = move ? getMove(move)?.beats[0]?.reach : undefined;
+  const reach = move ? moveForClass(getMove(move), true)?.beats[0]?.reach : undefined;
   return { type: w.type, target: reach ? `${w.target} · ระยะ ${reach}` : w.target };
 }
 

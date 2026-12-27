@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { S2C, type InventorySnapshot } from "@upclass/shared";
-import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import {
   INTERACTION_STATE,
   TRADE_MIN_LEVEL,
@@ -15,7 +14,7 @@ import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import type { PartyRoomLink, SeatView } from "../party/party-service.ts";
 import { getServices } from "../services.ts";
 import { exchange, tradable } from "./exchange.ts";
-import { createSpar, advanceSpar } from "./sparring.ts";
+import { createSpar, advanceSpar, DuelSeat } from "./sparring.ts";
 import { LIVE_CHAT_BLOCKS } from "./social-service.ts";
 
 type Player = SeatView & { appearance?: string };
@@ -29,6 +28,7 @@ type Session = {
   offers: Pair<Line[]>;
   revision: number;
   confirmed: Pair<boolean>;
+  duel?: Pair<DuelSeat>;
   spar?: ReturnType<typeof createSpar>;
 };
 const sides = [0, 1] as const;
@@ -51,6 +51,10 @@ export class PlayerInteractions {
     private readonly deps = defaults,
   ) {}
 
+  duelOf(sid: string) {
+    const s=this.bySeat.get(sid);
+    return s?.duel?.[s.players[0].sessionId===sid?0:1];
+  }
   private emit(p: Player, e: InteractionEvent) {
     this.link.send(p.sessionId, INTERACTION_STATE, e);
   }
@@ -93,25 +97,26 @@ export class PlayerInteractions {
       !b ||
       !usable(a) ||
       !usable(b) ||
-      !near(a, b) ||
+      (!s.duel && !near(a, b)) ||
       this.deps.blocked(a.playerId, b.playerId) ||
       this.deps.blocked(b.playerId, a.playerId)
     ) {
       this.close(s, "ยุติรายการแล้ว • ผู้เล่นไม่อยู่ใกล้กันหรือไม่พร้อม");
       return false;
     }
+    s.players = [a,b];
     if (s.kind === "trade" && Math.min(a.level, b.level) < TRADE_MIN_LEVEL) {
       this.close(s, "ทั้งสองคนต้องมีเลเวล " + TRADE_MIN_LEVEL + " ขึ้นไปจึงจะแลกของได้");
       return false;
     }
     return true;
   }
-  private advance(s: Session, me?: 0 | 1, move?: unknown) {
+  private advance(s: Session) {
     if (!s.spar) return;
-    advanceSpar(s.spar, this.deps.now(), me, move);
+    advanceSpar(s.spar, this.deps.now());
     const winner = s.spar.winner;
     if (winner !== null) this.close(s, winner === "draw" ? "ประลองเสมอกัน" : s.players[winner].name + " ชนะการประลอง");
-    else if (me === undefined) this.publish(s);
+    else this.publish(s);
   }
   tick() {
     const seats = [...this.link.seats()];
@@ -144,8 +149,6 @@ export class PlayerInteractions {
     const notice = (text: string) => this.emit(p, { phase: "notice", text, id: s?.id ?? "" });
     if (m.action === "invite" && !s && (m.kind === "trade" || m.kind === "duel")) {
       const other = seats.find((x) => x.playerId === m.targetId);
-      if (m.kind === "duel" && this.link.mapId() !== TOWN_MAP_ID)
-        return notice("ท้าประลองได้ในเมือง เพื่อความปลอดภัยจากมอนสเตอร์");
       if (
         !other ||
         p.playerId === other.playerId ||
@@ -192,7 +195,8 @@ export class PlayerInteractions {
       );
     if (m.action === "accept" && me === 1 && s.phase === "invite") {
       if (s.kind === "duel") {
-        s.spar = createSpar(now, [s.players[0].appearance ?? "", s.players[1].appearance ?? ""]);
+        s.spar = createSpar(now, ...s.players);
+        s.duel = [new DuelSeat(s.spar,0), new DuelSeat(s.spar,1)];
         s.end = s.spar.end + 5000;
         s.phase = "duel";
       } else {
@@ -206,7 +210,6 @@ export class PlayerInteractions {
       }
       return this.publish(s);
     }
-    if (s.phase === "duel" && m.action === "move") return this.advance(s, me, m.move);
     if (s.phase !== "trade") return;
     if (m.revision !== s.revision) return notice("รายการเปลี่ยนแล้ว กรุณาตรวจสอบอีกครั้ง");
     if (m.action === "offer" && Array.isArray(m.lines) && m.lines.length <= TRADE_LINES) {

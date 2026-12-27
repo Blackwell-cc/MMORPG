@@ -10,7 +10,7 @@ import { BREATH, HIT, PUSH, SLASH, breath, gleam, hit, shield, shove, slash } fr
 
 /** กรอบโลก [x0, y0, x1, y1] ขนาดย่อ จำนวนภาพ และจำนวนคอลัมน์ ต้องตรงกับ src/art/world/novice-fx.ts (มีเทสต์) */
 export const SHEETS = {
-  slash: { box: [20, -330, 330, 330], scale: 0.6, cols: 7, n: SLASH.frames, draw: (s, i) => slash(s, -SLASH.lead + (i + 0.5) * SLASH.step) },
+  slash: { box: [0, -250, 300, 250], scale: 0.75, cols: 7, n: SLASH.frames, draw: (s, i) => slash(s, -SLASH.lead + (i + 0.5) * SLASH.step) },
   shield: { box: [-72, -72, 72, 72], scale: 0.72, cols: 9, n: PUSH.frames, draw: (s, i) => shield(s, i * PUSH.step) },
   shove: { box: [-20, -104, 124, 104], scale: 0.6, cols: 9, n: PUSH.frames, draw: (s, i) => shove(s, i * PUSH.step + 0.012) },
   "breath-back": { box: [-62, -144, 62, 28], scale: 0.72, cols: 9, n: BREATH.frames, draw: (s, i) => breath(s, (i + 0.5) * BREATH.step, true) },

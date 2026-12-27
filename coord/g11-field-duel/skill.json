@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "party accepted via world menu",
+    "offer change resets both approvals",
+    "both inventories updated",
+    "no damage during countdown",
+    "learned Warrior sweep lands from hotbar",
+    "private damage synchronized",
+    "duel resolved for both without world HP or EXP changes"
+  ],
+  "errors": []
+}

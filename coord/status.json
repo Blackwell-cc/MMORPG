@@ -1,4 +1,6 @@
 {
+  "fieldDuelRelease": {"version":"75865417","date":"2026-12-27T19:23:29Z","previous":"740d3495","deployed":true,"onlineVerified":true,"mapCount":25,"savedPlayers":3,"notes":"coord/g11-interactions.md"},
+  "pollenUnisexRelease": {"version":"740d3495","date":"2026-12-27T19:07:16Z","previous":"a4731c4a","deployed":true,"onlineVerified":true,"savedPlayers":3,"mapCount":25,"review":22,"assetChecks":13,"stateRemembered":true},
   "loadingScreenRelease": {"version":"cc45d7cb","date":"2026-12-27T17:09:22+07:00","previous":"7eebb6ae","deployed":true,"onlineVerified":true,"savedPlayers":19,"mapCount":25,"review":21,"assetChecks":7,"stateRemembered":true},
   "pollenBellsRelease": {"version":"3433c654","date":"2026-12-27T16:25:00+07:00","previous":"c1dce5f5","deployed":true,"onlineVerified":true,"savedPlayers":19,"mapCount":24,"review":17,"assetChecks":43,"stateRemembered":true},
   "winterstormPassRelease": {"version":"a75161de","date":"2026-12-27T15:32:00+07:00","previous":"6a357853","deployed":true,"onlineVerified":true,"savedPlayers":19,"mapCount":23,"review":16,"stateRemembered":true},

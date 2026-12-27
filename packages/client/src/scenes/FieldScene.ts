@@ -1,3 +1,4 @@
+import { SPAR } from "@upclass/shared/sparring.ts";
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import { WARP_CALM_MS, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // ฉากทุ่งล่า · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
@@ -55,7 +56,7 @@ import { attackRate, eventRate, spellTimeOf } from "@upclass/shared/rules/attack
 import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
-import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
+import { moveForClass, NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { countNear } from "@upclass/shared/rules/near-box.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
@@ -554,7 +555,15 @@ export class FieldScene extends Phaser.Scene {
   private dummyRound: DummyRound | undefined;
   private dummyPanel: DummyPanel | undefined;
   /** (G3.12) ต่อสู้ไม่ได้ตอนนี้: อยู่ในเมืองและไม่ได้ยืนใกล้หุ่นวัดดาเมจ */
-  private get peaceful(): boolean { return this.town && !this.atDummy; }
+  private get rivalId(){
+    const duel=this.social?.duel;
+    return duel?.spar.fighters[duel.me===0?1:0].sid;
+  }
+  private combatTarget(id:string){
+    return this.rivalId===id ? this.others.get(id) : this.monsters.get(id);
+  }
+  private previousDuel:string|undefined;
+  private get peaceful(): boolean { return this.town && !this.atDummy && !this.social?.duel; }
   private basicQueuedAt = Number.NEGATIVE_INFINITY;
   /** (ลูกทีม ก 14 ธ.ค.) มานาล่าสุดจาก S2C.growth · ยังไม่รู้ = ไม่ทาย ให้เซิร์ฟเวอร์ตัดสิน (แถบมานาเป็นงานทีม ค) */
   private knownMp: number | undefined;
@@ -1337,6 +1346,19 @@ export class FieldScene extends Phaser.Scene {
     if (this.keyTaps.take("O") && this.transferTo === undefined) this.social.toggle();
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
     // (G12.10) Read the bar during AUTO too: potions and skills pressed by hand do not stop it.
+    const duel=this.social.duel;
+    if(this.previousDuel!==duel?.id){
+      this.previousDuel=duel?.id;
+      this.hud.setHelp(duel ? "คลิกคู่ประลองเพื่อโจมตี · ใช้สกิลจากแถบเดิม · Shift พุ่ง" :
+        this.town ? TH.helpTown : this.rangedPlayer()?.archerTrial ? ARCHER_HELP : this.isRanged() ? RANGED_HELP : TH.help);
+      this.stopChase();
+      this.releaseRanged();
+      this.swordQueue.clear();
+      this.mageQueue.clear();
+      this.leftClick=undefined;
+      this.hud.setCombatAvailable?.(!this.peaceful);
+    }
+    if(duel && this.auto.active) this.auto.stop("กำลังประลอง");
     this.updateDummyRange(state);
     if (esc) this.swordQueue.clear();
     const skillPressed = this.heldSwordSkill(this.readHotbarKeys(), now);
@@ -1344,7 +1366,10 @@ export class FieldScene extends Phaser.Scene {
     this.runMageQueue();
     if (this.talk?.isOpen && walkedAway(this.talkFrom, this.selfPos())) this.talk.close();
     if (!this.talk?.isOpen) this.talkFrom = undefined;
-    if (this.town) {
+    if (duel && duel.now<duel.spar.start){
+      this.leftClick=undefined;
+      this.basicQueuedAt=Number.NEGATIVE_INFINITY;
+    } else if (this.town && !duel) {
       this.handleTownInput(now, connected, esc);
       if (this.atDummy) this.handleDummyInput(now, connected, esc, skillPressed);
     } else {
@@ -1555,7 +1580,8 @@ export class FieldScene extends Phaser.Scene {
       this.placeRemote(r, now);
       r.sprite.setPosition(r.rx, r.ry);
       r.sprite.setFacing(p.facing);
-      r.sprite.setHp(p.hp, p.maxHp);
+      const opponent=this.rivalId===key ? this.social.duel?.spar.fighters.find(f=>f.sid===key) : undefined;
+      r.sprite.setHp(opponent?.hp ?? p.hp, opponent?.maxHp ?? p.maxHp);
       r.sprite.setLabel(p.name, p.level);
       r.sprite.setDisconnected(p.disconnected);
       r.sprite.setLifePose?.(this.poseOf(key, p));
@@ -1626,7 +1652,8 @@ export class FieldScene extends Phaser.Scene {
     const dir = canMove && !thrustHold ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
     this.world.setWalkMarkers?.(this.walkMarks.live(now));
     // (G12.21) วงระยะล่าของ AUTO: พื้นและมินิแมปใช้ค่าเดียวกัน
-    this.huntRing = this.auto.ring(this.mapId, this.selfPos(), this.cameras.main.worldView);
+    const duelRing=this.social?.duel?.spar;
+    this.huntRing = duelRing ? {x:duelRing.x,y:duelRing.y,r:SPAR.radius,strong:true} : this.auto.ring(this.mapId, this.selfPos(), this.cameras.main.worldView);
     this.world.setHuntRing?.(this.huntRing);
     this.creditRelease(dir, canMove && keysDir.x === 0 && keysDir.y === 0, now, delta);
     this.noteWalk(dir, keysDir, now);
@@ -1689,9 +1716,16 @@ export class FieldScene extends Phaser.Scene {
     s.setRootShield?.((mine.rootShieldUntil ?? 0)-this.serverNow,mine.rootShield ?? 0);
     s.setArcherTrial?.(look.archerTrial, (mine.wingUntil ?? 0) - this.serverNow, (mine.burstUntil ?? 0) - this.serverNow, mine.burstRank);
     s.setClassFx?.(this.classWatch.view(sid, nowS));
+    const arena=this.social?.duel?.spar;
+    if(arena && Math.hypot(this.predictor.x-arena.x,this.predictor.y-arena.y)>SPAR.radius){
+      // Stop the predicted dash at the last legal server position too.
+      this.predictor.reset(mine.x,mine.y,now);
+    }
     s.setPosition(this.predictor.x, this.predictor.y);
     s.setFacing(this.selfFacing);
-    s.setHp(mine.hp, mine.maxHp);
+    const duel=this.social?.duel;
+    const practice=duel?.spar.fighters[duel.me];
+    s.setHp(practice?.hp ?? mine.hp, practice?.maxHp ?? mine.maxHp);
     s.setLabel(mine.name, mine.level);
     s.setDisconnected(false);
     s.setLifePose?.(pose);
@@ -2240,9 +2274,9 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     this.airQueuedUntil = 0;
-    const target = this.monsters.get(id);
+    const target = this.combatTarget(id);
     if (!target || !this.isAliveMonster(id)) return this.releaseRanged();
-    target.sprite.setTargeted(true);
+    this.monsters.get(id)?.sprite.setTargeted(true);
     this.targetedId = id;
     const dx = target.rx-me.x, dy = target.ry-me.y;
     // (G12.26) Archer วัดถึงมอนตามที่ห้องส่งมา (ภาพมอนตามหลังเล็กน้อย) ให้ตรงกับที่ AUTO และห้องวัด
@@ -2323,7 +2357,7 @@ export class FieldScene extends Phaser.Scene {
   private chaseStep(now: number, me: Vec2 | undefined): ChaseStep | undefined {
     const id = this.clickAttack.target;
     if (!id) return undefined;
-    const r = this.monsters.get(id);
+    const r = this.combatTarget(id);
     if (!r || !me || !this.isAliveMonster(id) || this.selfPose.kind !== "alive") {
       this.stopChase();
       return undefined;
@@ -2348,7 +2382,7 @@ export class FieldScene extends Phaser.Scene {
       this.followSteering = false;
       if (this.clickMove.start(me, this.monsterWalk(id, range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
     } else if (step === "give-up") {
-      this.hud.notice("ไปหามอนตัวนี้ไม่ได้", "info");
+      this.hud.notice(this.rivalId ? "ไปหาคู่ประลองไม่ได้" : "ไปหามอนตัวนี้ไม่ได้", "info");
       this.stopChase();
       return undefined;
     }
@@ -2491,7 +2525,7 @@ export class FieldScene extends Phaser.Scene {
       if (this.gate.skillReadyAtServer(skillPressed) - this.serverNow > SKILL_DENY_MS) this.uiSound("deny");
       this.tryAttack("skill", mouse, me ? this.skillTargetFrom(me, skillPressed) : undefined, now, connected, true, skillPressed);
     } else if (chased) {
-      const m = this.monsters.get(chased);
+      const m = this.combatTarget(chased);
       if (chase === "attack" && m) this.tryAttack("basic", { x: m.rx, y: m.ry }, chased, now, connected, false);
     } else if (clickQueued || held) {
       if (this.tryAttack("basic", mouse, target, now, connected, clickQueued)) this.basicQueuedAt = Number.NEGATIVE_INFINITY;
@@ -2518,16 +2552,22 @@ export class FieldScene extends Phaser.Scene {
    * (G5.19) เฉพาะท่าที่หันหาตัวใกล้สุด (ดาบกวาด กระแทกโล่ ผ่าหนัก) ในระยะของท่านั้น · แทง ตั้งโล่ คำราม ไปทางเมาส์เสมอ
    */
   private skillTargetFrom(me: Vec2, skillId: string = GAME_RULES.skillMoveId): string | undefined {
-    const move = getMove(skillId);
+    const move = moveForClass(getMove(skillId), this.isNovice(this.self?.key));
     if (!move || !facesNearest(move)) return undefined;
     const bash = skillId === WARRIOR_BASH.moveId;
-    const reach = (skillId === GAME_RULES.skillMoveId ? GAME_RULES.skillLockReach : skillReach(move)) + (bash ? SHIELD_ADVANCE.distance : 0);
+    const reach = skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0);
     const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
     const current = this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined;
     return pickNearestInReach(me, list, reach, bash ? current : undefined)?.id;
   }
 
+  /** (G5.110) ผู้เล่นคนนี้เป็น Novice ไหม (สถานะที่เซิร์ฟเวอร์ส่งให้ทุกคน) */
+  private isNovice(id: string | undefined): boolean {
+    return id !== undefined && !!this.link.state?.players?.get(id)?.novice;
+  }
+
   private isAliveMonster(id: string): boolean {
+    if(this.rivalId) return id===this.rivalId && this.others.has(id);
     const m = this.link.state?.monsters?.get(id);
     return this.monsters.has(id) && !!m && m.mode !== "dead" && m.hp > 0;
   }
@@ -2956,6 +2996,12 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private *targetCandidates(): Generator<TargetCandidate> {
+    const id=this.rivalId;
+    if(id){
+      const rival=this.others.get(id);
+      if(rival) yield {id,x:rival.rx,y:rival.ry,alive:true};
+      return;
+    }
     const state = this.link.state;
     for (const [key, r] of this.monsters) {
       const m = state?.monsters?.get(key);
@@ -2989,7 +3035,7 @@ export class FieldScene extends Phaser.Scene {
     if (!plan) return false;
 
     // หันไปทางเป้าที่ล็อก (ตีปกติ = ตัวที่ใกล้เมาส์ · สกิล = ตัวที่ใกล้ตัวละครที่สุดในระยะ) ไม่มีเป้า = ไปทางเมาส์
-    const targetPos = targetId ? this.monsters.get(targetId) : undefined;
+    const targetPos = targetId ? this.combatTarget(targetId) : undefined;
     const aimPoint = targetPos ? { x: targetPos.rx, y: targetPos.ry } : mouse;
     const angle = aimAngle(me, aimPoint, this.selfFacing);
     const requestId = this.newRequestId();
@@ -3015,7 +3061,7 @@ export class FieldScene extends Phaser.Scene {
       this.skillLockId = targetId;
       this.skillLockUntil = this.selfAttackUntil;
     }
-    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(plan.move, plan, plan.rate), ...(targetId ? { targetId } : {}) }, now);
+    this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(moveForClass(plan.move, this.isNovice(this.self?.key)), plan, plan.rate), ...(targetId ? { targetId } : {}) }, now);
     return true;
   }
 
@@ -3192,7 +3238,7 @@ export class FieldScene extends Phaser.Scene {
     const angle = target
       ? aimAngle(from, target, fallback)
       : (e.angle ?? (e.area && "angle" in e.area ? e.area.angle : fallback));
-    const move = getMove(e.moveId, e.comboIndex ?? 0);
+    const move = moveForClass(getMove(e.moveId, e.comboIndex ?? 0), this.isNovice(e.actorId));
     if (!move) return;
     const kind: AttackKind = isSkillMove(e.moveId) ? "skill" : "basic";
     const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
@@ -3220,7 +3266,7 @@ export class FieldScene extends Phaser.Scene {
     const q = this.queuedSwing;
     if (q && q.requestId === e.requestId) {
       const kind: AttackKind = isSkillMove(e.moveId) ? "skill" : "basic";
-      q.spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
+      q.spec = this.swingSpecFor(moveForClass(move, this.isNovice(e.actorId)), { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
       if (e.angle !== undefined) q.hitAngle = e.angle;
     } else if (matched && e.angle !== undefined) {
       // (G16.8) ภาพเริ่มไปแล้ว: พัดดาบกวาดใช้มุมที่เซิร์ฟเวอร์ตรวจโดน
@@ -3654,7 +3700,9 @@ export class FieldScene extends Phaser.Scene {
     if (mine) {
       const rangedPortrait = rangedTrial(mine) ? this.world.rangedPortrait?.(!!mine.archerTrial) : undefined;
       if(this.noviceGrowth)this.novicePanel?.update(this.noviceGrowth,mine.level);
-      this.hud.setPlayerStats({ jobLabel: this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
+      const duel=this.social.duel;
+      const practice=duel?.spar.fighters[duel.me];
+      this.hud.setPlayerStats({ jobLabel: this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
     }
     this.hud.setGuardStatus?.(mine && !this.peaceful && mine.hp>0 ? (mine.guardUntil ?? 0)-this.serverNow : 0, mine?.guardDefPct ?? 0);
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
@@ -3892,6 +3940,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** สิ่งที่คลิกขวา: NPC (เมือง) หรือมอนที่ยังอยู่ = เดินไปหาแล้วหยุดใกล้ ๆ (ไม่คุย ไม่ตีเอง) · อื่น ๆ = พื้น */
   private clickTarget(p: Vec2): ClickMoveTarget {
+    if (this.rivalId) return { x:p.x,y:p.y,kind:"ground" };
     if (this.town) {
       const npc = npcAt(this.npcs, p, layoutFor(this.mapId));
       if (npc) return { x: npc.x, y: npc.y, stopWithin: TALK_RANGE - CLICK_STOP.npcInsideTalkRange, kind: "npc", id: npc.id };
@@ -3910,9 +3959,10 @@ export class FieldScene extends Phaser.Scene {
 
   /** เดินไปหามอนตัวนี้แล้วหยุดห่าง stopWithin (ตามตำแหน่งใหม่เมื่อมันขยับ) */
   private monsterWalk(id: string, stopWithin: number): ClickMoveTarget {
-    const r = this.monsters.get(id)!;
+    const r = this.combatTarget(id)!;
     const follow = () => {
-      const now = this.monsters.get(id);
+      const now = this.combatTarget(id);
+      if(id===this.rivalId && now) return {x:now.rx,y:now.ry};
       const m = this.link.state?.monsters?.get(id);
       return now && m && m.mode !== "dead" && m.hp > 0 ? { x: now.rx, y: now.ry } : undefined;
     };
