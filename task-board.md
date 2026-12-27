@@ -2055,6 +2055,7 @@
 | S18 | ออกแบบภาพ Key Visual เปิดตัว UPCLASS Online 3 แบบให้เจ้าของเลือก | — | เสร็จ | Codex | สาขา `codex/marketing-key-visuals` · ffdda638 · [ภาพ A/B/C และ exact prompts](art/proposals/marketing-key-visuals/) PNG 1122×1402 ทั้งสาม ตรวจ copy/ภาพ/แหล่งอ้างอิงแล้ว เจ้าของเลือกแนว C วันที่ 27 ธ.ค. · ต่อ S19 · ไม่มีงานต่อฝั่ง game/เซฟ/เซิร์ฟเวอร์ ไม่มีการโพสต์จริง |
 | S19 | ปรับ Key Visual แบบ C ตามเจ้าของเลือก ทำแนวนอนและแนวตั้ง | — | เสร็จ | Codex | สาขา `codex/marketing-key-visual-c-v2` · fb73fe96 · [ภาพ C revised 16:9/9:16](art/proposals/marketing-key-visuals/v2/) · PNG 1672×941 / 941×1672 เทียบสีโลโก้และตรวจ copy ครบ · รอเจ้าของรับภาพ · ไม่มีงานต่อระบบเกมและยังไม่โพสต์จริง |
 | S20 | ผลิต Signature Teaser คลาสปกรณัมและดันเจี้ยนต้องห้าม 3 แบบ | — | เสร็จ | Codex | สาขา `codex/marketing-signature-teasers` · aa029657 · [ภาพ A/B/C พร้อม caption และ prompts](art/proposals/marketing-signature-teasers/) · PNG 1672×941 ทั้งสาม ตรวจหัวเรื่อง/ภาพ/แหล่งอ้างอิงและ claim แล้ว รอเจ้าของเลือก · ผูก G5.12/G4.9/G13.1–3 ในฐานะแนวคิดช่วงหลัง ไม่มีงานแก้เกมหรือโพสต์จริง |
+| S21 | ผลิตโปสเตอร์แนะนำเกมครบทุกจุดขายในภาพเดียว 3 แบบ | — | กำลังทำ | Codex | สาขา `codex/marketing-game-overview` · Marketing Strategy + Art Direction Lead · จอง `art/proposals/marketing-game-overview/`, `docs/marketing/art-direction.md` · 16:9 ภาพนำ ตัวหนังสือสุภาพและอ่านง่าย แยกคลาสลับ/ดันเจี้ยนเป็นแผนพัฒนา · ไม่มีการแก้เกมหรือโพสต์จริง |
 
 ---
 
