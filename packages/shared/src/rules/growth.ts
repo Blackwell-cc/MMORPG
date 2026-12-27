@@ -175,6 +175,9 @@ export function decideLearn(
   const after = skillRanksOf(next, skills.values());
   for (const skillId of Object.keys(changed)) {
     const skill = skills.get(skillId)!;
+    const gate=skill.pointGate;
+    if (gate && gate.ids.reduce((sum,id)=>sum+(after[id]??0),0)<gate.points)
+      return {ok:false,reason:"needs-prerequisite",skillId};
     const mastery = skill.mastery;
     if (mastery && !meetsMastery(mastery.paths, mastery.skillIds.map(id => after[id] ?? 0))) {
       return { ok:false, reason:"needs-prerequisite", skillId };

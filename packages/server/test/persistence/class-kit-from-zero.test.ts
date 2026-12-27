@@ -162,7 +162,7 @@ for (const job of ["warrior", "archer", "mage"] as const) {
     const g = seat.snapshot(12);
     for (const id of Object.keys(free)) assert.equal(g.skillRanks[id], oldRank(id), `${id} ระดับเท่าเดิม`);
     // แต้มคงเหลือไม่ลด: Warrior เท่าเดิมพอดี (ระดับฟรี 5 = แต้มตั้งต้น 5) · Archer และ Mage ได้เพิ่ม
-    assert.equal(g.skillPoints, oldLeft + GROWTH.skillPoints.classStart - Object.values(free).reduce((a, b) => a + b, 0));
+    assert.equal(g.skillPoints, oldLeft + (job==="mage"?skillPointsEarned(old.jobLevel):0) + GROWTH.skillPoints.classStart - Object.values(free).reduce((a, b) => a + b, 0));
     assert.ok(g.skillPoints >= oldLeft, `แต้ม ${g.skillPoints} ต่ำกว่าเดิม ${oldLeft}`);
     for (const [id, n] of Object.entries(old.learned)) {
       const need = book.get(id)?.needs;

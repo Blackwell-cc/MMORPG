@@ -18,6 +18,7 @@ import { MarkArt } from "./world/archer-mark.ts";
 import { HunterPulseArt } from "./world/archer-pulse.ts";
 import { RootArt } from "./world/archer-roots.ts";
 import type { WorldImages } from "./world/assets.ts";
+import {affinity} from "./world/mage-aura.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./world/mage-battle-fx.ts";
 import { MageArt } from "./world/mage-art.ts";
 import type { SlimeView } from "./world/slime.ts";
@@ -312,19 +313,19 @@ export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeVie
     const beats = spell.move.beats.map((b) => b.atMs);
     const impact = beats[0] ?? 500;
     const last = Math.max(beats.at(-1) ?? impact, impact);
-    const fixed = spell.support === "slow" || spell.support === "reveal";
     jobs.push(job(`mage:${spellId}`, (st) => {
       const c = st.ctx;
       const origin = { x: HERO.x, y: HERO.y };
-      const aim = spell.support ? origin : { x: AIM.x, y: AIM.y };
+      const aim = { x: AIM.x, y: AIM.y };
       const tip = { x: HERO.x + 52, y: HERO.y - 65 };
       c.save();
       c.scale(1 / UNIT, 1 / UNIT);
       for (const elapsed of [120, impact - 60, impact + 90, last + 260]) {
-        paintMageGround(c, spellId, fixed ? aim : origin, aim, elapsed, impact, spell.size, beats, calm);
-        paintMageCast(c, spellId, tip, fixed ? aim : origin, aim, elapsed, impact, spell.size, beats, spell.rank, calm);
+        affinity(c,spellId,5,origin,elapsed,impact,calm);
+        paintMageGround(c, spellId, origin, aim, elapsed, impact, spell.size, beats, calm);
+        paintMageCast(c, spellId, tip, origin, aim, elapsed, impact, spell.size, beats, spell.rank, calm);
       }
-      if (!spell.support) for (const age of [40, 260]) paintMageImpact(c, spellId, aim, { x: HERO.x, y: HERO.y - 56 }, calm ? 180 : age, spell.size);
+      for (const age of [40, 260]) paintMageImpact(c, spellId, aim, { x: HERO.x, y: HERO.y - 56 }, calm ? 180 : age, spell.size);
       c.restore();
     }, () => true));
   }

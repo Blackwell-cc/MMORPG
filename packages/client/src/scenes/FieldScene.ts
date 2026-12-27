@@ -2092,10 +2092,10 @@ export class FieldScene extends Phaser.Scene {
     if (!this.mageFree()) return MAGE_BUSY;
     let targetId: string | undefined;
     let aim=me;
-    if (!skill.support) {
-      const meView=this.rangedPlayer();
-      const gear: Partial<Record<string,string>>=this.activeGear();
-      if (!handsAllowCast(meView ?? {},{get:slot=>gear[slot]})) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
+    const meView=this.rangedPlayer();
+    const gear: Partial<Record<string,string>>=this.activeGear();
+    if (!handsAllowCast(meView ?? {},{get:slot=>gear[slot]})) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
+    if (skill.move.targeting!=="self") {
       const candidates=[...this.targetCandidates()].filter(t=>t.alive && Math.hypot(t.x-me.x,t.y-me.y)<=MAGE_RANGE);
       const target=candidates.find(t=>t.id===this.rangedLock) ?? candidates.sort((a,b)=>
         Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
@@ -2134,7 +2134,7 @@ export class FieldScene extends Phaser.Scene {
     }
     const def = MAGE_SKILL_BOOK.get(id);
     const spell = def ? trialMageAttack(id, this.knownSkillRanks?.[id] ?? def.startRank) : undefined;
-    return !!spell && !spell.support && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= spell.mp &&
+    return !!spell && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= spell.mp &&
       this.serverNow >= (this.mage541Ready.get(trialMageCooldownId(id)) ?? 0);
   }
 
@@ -3061,7 +3061,7 @@ export class FieldScene extends Phaser.Scene {
       if (own) {
         if (trial) {
           // (G4.28) คูลดาวน์ตามตัวเร่งที่เซิร์ฟเวอร์ใช้จริง (บัฟเร่ง × ร่ายเวทไว) อ่านจากจังหวะแรกของเหตุการณ์นี้
-          this.mage541Ready.set(trialMageCooldownId(e.moveId),e.startedAt+trial.move.cooldownMs*spellTimeOf(e,trial.move));
+          this.mage541Ready.set(trialMageCooldownId(e.moveId),e.startedAt+(e.mageCooldownMs ?? trial.move.cooldownMs*spellTimeOf(e,trial.move)));
           if(e.requestId===this.mage541Request) {
             this.mage541Request=undefined;
             this.mage541Action=e.actionId;
@@ -3189,7 +3189,7 @@ export class FieldScene extends Phaser.Scene {
     if (e.dew && !document.hidden) this.world.dewRestore?.(e.dew);
     if (e.burst && !document.hidden) this.world.fireBurst?.(e.burst);
     if (!e.burstHit) this.world.rangedImpact?.(e.actionId, e.hitIndex, e.targetId, e.mageStatus, e.brand ? { ...e.brand, finisher:!!e.burst, remaining:Math.max(0,e.brand.until-this.serverNow) } : undefined,
-      e.seed ? {...e.seed, remaining:Math.max(0,e.seed.until-this.serverNow), own:e.seed.casterId===this.link.sessionId} : undefined, e.thorns, e.pillarCenter);
+      e.seed ? {...e.seed, remaining:Math.max(0,e.seed.until-this.serverNow), own:e.seed.casterId===this.link.sessionId} : undefined, e.thorns, e.pillarCenter, e.magePath);
     // A killing shot can arrive one state update before the dead target disappears.
     // Cancel the follow-up and ignore only its stale out-of-range rejection.
     if (e.killed && e.targetKind==="monster" && e.targetId===this.rangedLock && this.rangedPlayer()?.archerTrial) {
