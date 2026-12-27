@@ -13,6 +13,7 @@ import { ARCHER_BASIC, ARCHER_SEED, ARCHER_VOLLEY, SEED, VOLLEY } from "@upclass
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
 import { monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
+import { emptyGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { higherMonsterDamagePct } from "@upclass/shared/data/group-combat.ts";
 import { SKILL_STUN_FALLBACK_MS } from "@upclass/shared/data/warrior.ts";
 import { createServer } from "../../src/app.ts";
@@ -45,9 +46,9 @@ type Job = "novice" | "warrior" | "archer" | "mage";
 const FAST: Partial<StatBlock> = { agi: 67 }; // 100 + min(40, 67 × 0.6) = 140%
 const near = (a: number, b: number, label: string) => assert.ok(Math.abs(a - b) < 1e-6, `${label}: ${a} ≠ ${b}`);
 
-async function hero(job: Job, opts: { added?: Partial<StatBlock>; random?: () => number; legacy?: boolean; stun?: boolean; skills?: Record<string, number> } = {}) {
+async function hero(job: Job, opts: { added?: Partial<StatBlock>; random?: () => number; legacy?: boolean; stun?: boolean; shield?: boolean; skills?: Record<string, number> } = {}) {
   if (opts.legacy) setNoviceMode(false);
-  const { room } = await makeRoom(server, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 }, ...(opts.random ? { random: opts.random } : {}) });
+  const { room } = await makeRoom(server, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 }, ...(opts.random ? { random: opts.random } : {}), ...(opts.shield ? { monsterBreak: true } : {}) });
   const p = await join(server, room, `g428-${job}-${newRequestId()}`, "ตีไว");
   await until(() => p.growths.length > 0, "growth แรก");
   const rt = () => room["runtimes"].get(p.sessionId)!;
@@ -139,17 +140,17 @@ for (const speed of [{ label: "base AGI", added: {} as Partial<StatBlock>, fast:
       assert.equal(p.rejected.length, 0, JSON.stringify(p.rejected));
     });
   }
-  test(`G4.28 archer volley (no cooldown) at ${speed.label}: three beats ÷ rate, each lands once`, async () => {
-    const { room, p, combat } = await hero("archer", { added: speed.added, skills: { [VOLLEY.id]: 1 } });
+  test(`G4.28 archer seed (no cooldown) at ${speed.label}: hit time ÷ rate, lands once`, async () => {
+    const { room, p, combat } = await hero("archer", { added: speed.added, skills: { [SEED.id]: 1 } });
     const rate = expectRate(combat(), speed.fast);
-    const moves = await chain(room, p, 3, () => ({ kind: "skill", skillId: VOLLEY.id, targetId: "slime-1" }), ARCHER_VOLLEY.beats.length);
+    const moves = await chain(room, p, 3, () => ({ kind: "skill", skillId: SEED.id, targetId: "slime-1" }), ARCHER_SEED.beats.length);
     moves.forEach((a, i) => {
-      assert.equal(a.moveId, ARCHER_VOLLEY.moveId);
+      assert.equal(a.moveId, ARCHER_SEED.moveId);
       assert.equal(a.rate, rate === 1 ? undefined : rate);
-      near(a.resolvesAt - a.startedAt, ARCHER_VOLLEY.beats[0]!.atMs / rate, `first beat ${i}`);
-      if (i > 0) near(a.startedAt - moves[i - 1]!.startedAt, ARCHER_VOLLEY.durationMs / rate, `cadence ${i}`);
+      near(a.resolvesAt - a.startedAt, ARCHER_SEED.beats[0]!.atMs / rate, `first beat ${i}`);
+      if (i > 0) near(a.startedAt - moves[i - 1]!.startedAt, ARCHER_SEED.durationMs / rate, `cadence ${i}`);
       const hits = p.hits.filter((h) => h.actionId === a.actionId && h.targetKind === "monster");
-      assert.deepEqual(hits.map((h) => h.hitIndex).sort(), ARCHER_VOLLEY.beats.map((_, k) => k), `one hit per beat ${i}`);
+      assert.deepEqual(hits.map((h) => h.hitIndex).sort(), ARCHER_SEED.beats.map((_, k) => k), `one hit per beat ${i}`);
     });
     assert.equal(p.rejected.length, 0, JSON.stringify(p.rejected));
   });
@@ -170,11 +171,16 @@ test("G4.28 the rate is read once when the move starts: a stat change mid-swing 
   await until(() => p.hits.some((h) => h.actionId === a.actionId), "โดน");
 });
 
-test("G4.28 skills with a cooldown keep their timing (archer pierce)", async () => {
+test("G4.28 skills with a cooldown keep their timing (archer pierce, volley)", async () => {
   const { room, p } = await hero("archer", { added: FAST, skills: { "archer.pierce": 1 } });
   const [a] = await chain(room, p, 1, () => ({ kind: "skill", skillId: "archer.pierce", targetId: "slime-1" }));
   assert.equal(a!.rate, undefined);
   near(a!.resolvesAt - a!.startedAt, 305, "pierce hit time");
+  // (G5.109) the volley has a 2 s cooldown now, so it keeps its timing too
+  const fast = await hero("archer", { added: FAST, skills: { [VOLLEY.id]: 1 } });
+  const [v] = await chain(fast.room, fast.p, 1, () => ({ kind: "skill", skillId: VOLLEY.id, targetId: "slime-1" }), ARCHER_VOLLEY.beats.length);
+  assert.equal(v!.rate, undefined);
+  near(v!.resolvesAt - v!.startedAt, ARCHER_VOLLEY.beats[0]!.atMs, "volley first arrow");
 });
 
 async function oneHit(room: FieldRoom, p: TestPlayer, msg: Record<string, unknown> = { kind: "basic", targetId: "slime-1" }): Promise<HitEvent[]> {
@@ -351,4 +357,41 @@ test("G6.87 a goblin still reaches a sword fighter who swings 40% faster", async
   }
   assert.ok(attacks[0]! >= 5, `base speed: ${attacks[0]} attacks`);
   assert.ok(attacks[1]! >= attacks[0]! * 0.7, `+40% speed: ${attacks[1]} attacks against ${attacks[0]} at base speed`);
+});
+
+// (G4.37 แชมป์ 27 ธ.ค. 2026) ออปชั่นบนอุปกรณ์และโบนัสเซตมีผลกับตัวละครออนไลน์: ออนไลน์ปิดสวิตช์ผลอุปกรณ์ (UPCLASS_COMBAT_STATS=0)
+// เดิมดาเมจและลดโล่มอนถูกข้าม และคริติคอลจากอุปกรณ์ไม่เข้าสูตร Novice ทั้งที่ข้อความบนไอเทมบอกว่าได้
+for (const job of ["warrior", "archer", "mage"] as const) {
+  test(`G4.37 ${job}: damage and crit options on worn gear work with the gear switch off, like the live server`, async () => {
+    const { room, p, rt, combat } = await hero(job, { random: () => 0.5 });
+    const total = async () => {
+      const moves = await chain(room, p, 6, () => ({ kind: "basic", targetId: "slime-1" }));
+      return p.hits.filter((h) => h.targetKind === "monster" && moves.some((a) => a.actionId === h.actionId)).reduce((n, h) => n + h.damage, 0);
+    };
+    const plain = await total(), before = combat().critPct;
+    rt().growth.setGear({ ...emptyGearTotals(), bonus: { damage: 500, crit: 400 } });
+    assert.equal(combat().critPct, before + 4, "4% crit from gear");
+    const strong = await total();
+    assert.ok(Math.abs(strong - plain * 1.05) <= 1, `damage +5%: ${plain} → ${strong}`);
+    rt().growth.setGear(emptyGearTotals());
+    assert.equal(combat().critPct, before, "taking the gear off takes the crit off");
+    assert.ok(Math.abs((await total()) - plain) <= 1, "and the damage");
+  });
+}
+
+test("G4.37 the shield option takes more shield off a monster, never more HP", async () => {
+  const { room, p, rt, m } = await hero("warrior", { random: () => 0.5, shield: true });
+  const spent = async () => {
+    m.state.shield = m.state.shieldMax = 1_000_000;
+    const hp = m.state.hp;
+    await chain(room, p, 6, () => ({ kind: "basic", targetId: "slime-1" }));
+    return { shield: 1_000_000 - m.state.shield, hp: hp - m.state.hp };
+  };
+  const plain = await spent();
+  assert.ok(plain.shield > 0, "the test monster has a shield");
+  rt().growth.setGear({ ...emptyGearTotals(), bonus: { break: 650 } });
+  const strong = await spent();
+  assert.ok(strong.shield > plain.shield, `shield ${plain.shield} → ${strong.shield}`);
+  assert.ok(strong.shield <= Math.ceil(plain.shield * 1.065) + 6, "no more than the option says (rounding aside)");
+  assert.equal(strong.hp, plain.hp);
 });

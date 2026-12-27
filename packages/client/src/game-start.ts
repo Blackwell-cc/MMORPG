@@ -27,6 +27,8 @@ export function startGame(link: GameLink): Phaser.Game {
     // คลิกในเกมแล้วหน้าเว็บไม่เลื่อนหรือเลือกข้อความ
     // ล้อเมาส์: Phaser ไม่ยกเลิกเอง (ค่าเดิมยกเลิกทุกครั้ง Ctrl+ล้อจึงซูมเบราว์เซอร์ไม่ได้) ตัวซูมกล้องยกเลิกเฉพาะล้อที่ใช้ซูม · ลูกทีม ก รอบ 9
     input: { mouse: { preventDefaultDown: true, preventDefaultWheel: false } },
+    // (G16.51) เกมไม่ใช้เสียงของ Phaser (เสียงทั้งหมดอยู่ที่ logic/page-audio.ts): ไม่ให้สร้างระบบเสียงตัวที่สองของหน้า
+    audio: { noAudio: true },
     scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
   });
 }

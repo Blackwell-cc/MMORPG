@@ -31,7 +31,7 @@ test("G4.28 shared helpers: rate from stats and events, which moves speed up, sc
   assert.equal(castTimeFactor({ castSpeedPct: 125 }), 0.8);
   assert.equal(castTimeFactor(undefined), 1);
   assert.equal(speedsUp("basic", ARCHER_BASIC), true);
-  assert.equal(speedsUp("skill", ARCHER_VOLLEY), true, "volley has no cooldown");
+  assert.equal(speedsUp("skill", ARCHER_VOLLEY), false, "(G5.109) volley has a 2 s cooldown now");
   assert.equal(speedsUp("skill", ARCHER_SEED), true, "seed has no cooldown");
   assert.equal(speedsUp("skill", WARRIOR_SKILL1), false, "skills with a cooldown keep their timing");
   const move = WARRIOR_BASIC_COMBO[1]!;

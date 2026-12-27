@@ -12,6 +12,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
 import { inviteGate } from "./invite.ts";
+import { updateNotice } from "./update-notice.ts";
 import { trialClassesAllowed, trialClassesOn } from "../trial-classes.ts";
 import { betaLog, betaLogFileStats, maskIp } from "./log.ts";
 import { WINDOW_MS, serverStats, serverWindows } from "./instrument.ts";
@@ -262,6 +263,8 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     maps: Object.keys(MAP_ROOMS).sort(),
     // (G18.24 แชมป์) เวลา COMMIT ต่อรายการ เฉพาะตอนตั้ง UPCLASS_COMMIT_TIMING=1 · ไม่ตั้ง = ไม่มีช่องนี้
     ...(activeCommitTiming() ? { commits: activeCommitTiming()!.snapshot() } : {}),
+    // (G17.42) ประกาศก่อนปิดอัปเดตที่ผู้เล่นเห็นอยู่ (null = ไม่มี) · beta-update announce ใช้ยืนยันว่าเซิร์ฟเวอร์อ่านแล้ว
+    ...(updateNotice() ? { updateNotice: updateNotice()!.closing() ?? null } : {}),
     // (G17.22) ไฟล์บันทึก: จำนวนบรรทัด ข้อผิดพลาด บรรทัดที่ทิ้ง (ไม่บอกที่อยู่ไฟล์)
     ...(betaLogFileStats() ? { logFile: betaLogFileStats() } : {}),
   };
@@ -291,7 +294,7 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
       if (path === "/health" && (method === "GET" || method === "HEAD")) return sendJson(res, 200, healthBody(opts, startedAt, windowsParam(query)));
       if (path === BETA_INFO_PATH && method === "GET") {
         // (G18.29) trialClasses = หน้าเกมพาไปหน้าเลือก Warrior Mage Archer (ทดลอง) · ปิด = Warrior อย่างเดียวเหมือนเดิม
-        const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version, trialClasses: trialClassesAllowed() };
+        const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version, trialClasses: trialClassesAllowed(), ...updateNotice()?.info() };
         return sendJson(res, 200, info);
       }
       if (path === BETA_INVITE_PATH && method === "POST") {

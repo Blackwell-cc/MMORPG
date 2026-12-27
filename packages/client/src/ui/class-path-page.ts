@@ -14,7 +14,7 @@ import { skillArt } from "../art/ui/v109-art.ts";
 import { effectAtRank } from "./skill-window.ts";
 import { afterCover } from "../art/ui/board-picture.ts";
 import { worldArtUrl } from "../art/world/assets.ts";
-import { changeJobText, choicePreview } from "../logic/novice-choice.ts";
+import { SKILL_RESET_NOTICE, changeJobText, choicePreview, confirmClassText } from "../logic/novice-choice.ts";
 import { CHOOSE_NOTE, IN_DEVELOPMENT, type ChooseState, type PathClass } from "../logic/class-path.ts";
 
 export interface ClassPathDeps extends CareerContext {
@@ -297,10 +297,12 @@ export class ClassPathPage extends CareerDialog<PathClass> {
       return;
     }
     if (this.confirming !== job.id) {
+      // (G5.108) แต้มสกิลรีเซ็ตและได้คืนครบ บอกตั้งแต่ก่อนกดเลือก
+      if (!this.error) slot.note(SKILL_RESET_NOTICE);
       button(actions, "เลือกอาชีพนี้", () => { this.error = ""; this.confirming = job.id; this.redraw(); }).classList.add("cp-go");
       return;
     }
-    slot.note("ยืนยันเลือก " + job.name + " ใช่ไหม");
+    slot.note(confirmClassText(job.name));
     button(actions, "ยืนยัน", () => {
       this.waiting = this.deps.choose(job.id);
       if (!this.waiting) this.fail({ ok: false, reason: "save-error" });

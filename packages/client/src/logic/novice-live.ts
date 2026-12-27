@@ -22,3 +22,21 @@ export type NoviceLiveKey = keyof typeof NOVICE_LIVE;
 export function noviceLive(key: string): boolean {
   return (NOVICE_LIVE as Record<string, boolean>)[key] ?? true;
 }
+
+/**
+ * (G7.129 · แชมป์ 27 ธ.ค.) ออปชั่นเสริมและโบนัสเซตที่เซิร์ฟเวอร์ออนไลน์ใช้กับทาง Novice จริงแล้วหรือยัง
+ * ตรวจจากโค้ดเซิร์ฟเวอร์: HP MP เข้าสูตร noviceCombat · guard หักใน FieldRoom เสมอสำหรับทาง Novice
+ *   (G4.37) crit เข้าสูตร noviceCombat · damage และ break คิดใน FieldRoom.hitMonster เสมอสำหรับทาง Novice แล้ว
+ * เซิร์ฟเวอร์ใช้ค่าไหนแล้ว เปลี่ยนเป็น true ที่นี่ที่เดียว (test/gear-compare.test.ts เตือนเมื่อเซิร์ฟเวอร์เปลี่ยน)
+ */
+export const NOVICE_OPTION_LIVE: Readonly<Record<"hp" | "mp" | "guard" | "crit" | "damage" | "break", boolean>> = {
+  hp: true,
+  mp: true,
+  guard: true,
+  crit: true,
+  damage: true,
+  break: true,
+};
+export function noviceOptionLive(id: keyof typeof NOVICE_OPTION_LIVE): boolean {
+  return NOVICE_OPTION_LIVE[id];
+}

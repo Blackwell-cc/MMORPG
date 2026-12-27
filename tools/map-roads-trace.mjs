@@ -11,6 +11,8 @@
 //
 // (G6.95 แชมป์ ทีม G 25 ธ.ค.) แมพอื่น: ค่าต่อแมพอยู่ tools/roads/<แมพ>.json (ภาพ ขนาดโลก สีถนน ส่วนที่ไม่นับ เส้นเติมมือ)
 //   node tools/map-roads-trace.mjs --all --out packages/shared/src/data/field-roads.ts [--check-dir <โฟลเดอร์>]
+//   (G6.111) --only แมพ,แมพ = ลากเฉพาะแมพนั้น แมพอื่นคงข้อความเดิมในไฟล์ --out (27 ธ.ค. ภาพพื้นทุกแมพได้ลายใหม่ G9.109
+//   ถนนอยู่ที่เดิมแต่สีเปลี่ยน ค่าสีของ 13 แมพแรกจึงลากซ้ำแล้วติดลายหญ้า เส้นที่ลากไว้ก่อนยังตรงภาพ)
 //   เขียน FIELD_ROADS ของทุกแมพในโฟลเดอร์นั้นลงไฟล์เดียว · ภาพตรวจ <แมพ>.png: ที่ลากได้เหลือง เส้นเติมมือฟ้า
 //   ภาพ .webp แปลงเป็น PNG ด้วย ffmpeg ก่อน (ต้องมี ffmpeg ในเครื่อง)
 //   mask.mode "grey" = แบบทุ่งใบอ่อน (ถนนเทา) · "redder" = ดินแดงกว่าหญ้า (r − g ≥ rgMin) · ignore = กรอบ [x0, y0, x1, y1] พิกัดภาพที่ไม่นับ
@@ -246,6 +248,14 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
   if (!out) throw new Error("--all ต้องมี --out <ไฟล์ .ts>");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
   const noPack = [];
+  const only = opt("only", "") ? new Set(opt("only", "").split(",")) : undefined;
+  const before = only ? fs.readFileSync(out, "utf8").replace(/\r\n/g, "\n") : "";
+  /** ข้อความเดิมของแมพนี้ในไฟล์ out */
+  const kept = (id) => {
+    const roads = new RegExp(`  // [^\\n]*\\n  "${id}": \\[\\n[\\s\\S]*?\\n  \\],`).exec(before);
+    if (!roads) throw new Error(`ไม่มี ${id} ใน ${out}: ใส่ใน --only`);
+    return { roads: roads[0], noPack: new RegExp(`^  "${id}": \\[\\[[^\\n]*`, "m").exec(before.slice(before.indexOf("FIELD_NO_PACK")))?.[0] };
+  };
   const text = [
     `// สร้างด้วย node tools/map-roads-trace.mjs --all --out ${out.replace(/\\/g, "/")} จากค่าต่อแมพใน ${dir}/*.json · ห้ามแก้มือ รันใหม่เมื่อภาพหรือค่าเปลี่ยน`,
     `// เส้นกลางถนนพิกัดโลก · half = ครึ่งความกว้าง (px โลก) · hand = เส้นที่เติมมือเพราะภาพจาง`,
@@ -255,6 +265,12 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
   ];
   for (const f of files) {
     const id = f.replace(/\.json$/, "");
+    if (only && !only.has(id)) {
+      const old = kept(id);
+      text.push(old.roads);
+      if (old.noPack) noPack.push(old.noPack);
+      continue;
+    }
     const config = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
     const roads = traceMap(config, checkDir ? path.join(checkDir, `${id}.png`) : "");
     const halves = roads.map((r) => r.half).sort((a, b) => a - b);

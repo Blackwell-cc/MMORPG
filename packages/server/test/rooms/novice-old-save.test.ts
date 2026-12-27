@@ -123,7 +123,7 @@ test("G5.81 live Novice with 9 Warrior points: all 9 spendable on the Novice tre
   assert.equal(job.ok, true, JSON.stringify(job));
   const w = job.growth; // the job change answers with the new growth
   assert.equal(w.skillTree, "warrior");
-  assert.equal(w.skillPoints, skillPointsEarned(1) + CLASS_POINTS, "Job 1: only the 5 class points (G5.92)");
+  assert.equal(w.skillPoints, skillPointsEarned(1) + CLASS_POINTS, "Job 1: only the class points (G5.92)");
   for (const [id, rank] of Object.entries(OLD_WARRIOR_RANKS)) assert.equal(w.skillRanks[id], SKILL_BY_ID.get(id)!.startRank, `${id} back to its start rank, not ${rank}`);
   assert.deepEqual(await stored(playerId), {});
   assert.equal((await b.reset()).reason, "nothing-to-reset", "nothing to refund twice as a Warrior");
@@ -144,7 +144,7 @@ test("G5.81 live Novice changes class without a reset: the old Warrior points do
   await a.leave();
   const b = await enter("old-novice-change");
   assert.equal(b.first.skillTree, "warrior");
-  assert.equal(b.first.skillPoints, CLASS_POINTS, "rejoin: still Job 1 with the 5 class points");
+  assert.equal(b.first.skillPoints, CLASS_POINTS, "rejoin: still Job 1 with the class points");
   assert.equal(b.first.skillRanks["warrior.thrust"], SKILL_BY_ID.get("warrior.thrust")!.startRank);
   await b.leave();
 });

@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
+import { ClickAttack } from "../src/logic/click-attack.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { bagLimit, setBagStrength } from "../src/logic/bag-room.ts";
 import { ARCHER_HUNT_SKILLS, AUTO_DEFAULT, AUTO_SAVE_VERSION, autoChoice, autoLoad, canHunt, huntOrder, huntSupplies, huntingSkills, isHuntSkill } from "../src/logic/auto-hunt.ts";
@@ -74,18 +77,18 @@ test("G7.3 stop at 90% of the bag weight, exclude wallet and handle both potion 
   assert.deepEqual(huntSupplies({...AUTO_DEFAULT,hp:0,mp:0},p,0,100,[]),{});
 });
 
-test("G12.14 Archer hunts with every ticked, learned attack on its bar: cooldown skills first, Seed and Volley take turns",()=>{
+test("G12.14 Archer hunts with every ticked, learned attack on its bar: cooldown skills first (Volley too since G5.109), Seed last",()=>{
   const c=autoChoice(null);
-  assert.deepEqual(ARCHER_HUNT_SKILLS,["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.pierce","archer.seed","archer.volley"]);
+  assert.deepEqual(ARCHER_HUNT_SKILLS,["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.pierce","archer.volley","archer.seed"]);
   const bar={"1":{kind:"skill",id:"archer.volley"},"2":{kind:"skill",id:"archer.pierce"},"3":{kind:"skill",id:"archer.wing"},
     "5":{kind:"skill",id:"archer.brand"},"8":{kind:"skill",id:"archer.seed"}} as const;
   // (G5.92) every Archer skill starts at 0: only ranks from the server hunt (basic shots still do); the wing buff never hunts
   assert.deepEqual(huntingSkills(c,bar,{},true),[]);
   const L={"archer.volley":1,"archer.brand":1,"archer.seed":1};
-  assert.deepEqual(huntingSkills(c,bar,L,true),["archer.brand","archer.seed","archer.volley"]);
-  assert.deepEqual(huntingSkills(c,bar,{...L,"archer.pierce":2,"archer.wing":1},true),["archer.brand","archer.pierce","archer.seed","archer.volley"]);
-  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.seed"),["archer.brand","archer.volley","archer.seed"], "the no-cooldown shot fired last goes behind the other");
-  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.brand"),["archer.brand","archer.seed","archer.volley"], "cooldown skills keep their order");
+  assert.deepEqual(huntingSkills(c,bar,L,true),["archer.brand","archer.volley","archer.seed"]);
+  assert.deepEqual(huntingSkills(c,bar,{...L,"archer.pierce":2,"archer.wing":1},true),["archer.brand","archer.pierce","archer.volley","archer.seed"]);
+  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.seed"),["archer.brand","archer.volley","archer.seed"], "Seed is the only shot without a cooldown: always last");
+  assert.deepEqual(huntingSkills(c,bar,L,true,"archer.brand"),["archer.brand","archer.volley","archer.seed"], "cooldown skills keep their order");
   assert.deepEqual(huntingSkills({...c,skills:["archer.volley"]},bar,{...L,"archer.pierce":2},true),["archer.volley"], "unticked = not used");
   assert.deepEqual(huntingSkills(c,{},{"archer.pierce":2},true),[], "not on the bar = not used, like Warrior and Mage");
   assert.equal(canHunt({...c,basic:false},["archer.volley"]),undefined);
@@ -175,4 +178,46 @@ test("G12.13 Archer: Pierce hunts only once learned; buffs and passives on the b
   assert.deepEqual(huntingSkills(c,bar,fresh,true),[], "a fresh Archer has none of these learned");
   const learned={"archer.pierce":1,"archer.tempest":1,"archer.roots":2,"archer.burst":1,"archer.sight":3,"archer.thorns":0,"archer.rain":2};
   assert.deepEqual(huntingSkills(c,bar,learned,true),["archer.tempest","archer.rain","archer.pierce"]);
+});
+
+test("G12.26 Archer: a new target from just inside the buffed range, the current one to its edge; loot follows; Mage and Warrior as before",()=>{
+  const config={...AUTO_DEFAULT,targets:["slime.leaf"],roam:true};
+  const at=(x:number)=>[{...mob,x}];
+  const bow={...base,config,archer:true,archerReach:600};
+  assert.equal(huntOrder({...bow,mobs:at(595)}).kind,"attack");
+  const walk=huntOrder({...bow,mobs:at(596)});
+  assert.ok(walk.kind==="approach" && walk.gap===592,"stops just inside the range, not at 78%");
+  assert.equal(huntOrder({...bow,mobs:at(600),focus:"a"}).kind,"attack","a small step back does not cancel the shot");
+  assert.equal(huntOrder({...bow,mobs:at(601),focus:"a"}).kind,"approach");
+  assert.equal(huntOrder({...bow,archerReach:500,mobs:at(560),focus:"a"}).kind,"approach","buff ended: back to 500");
+  // the room's copy of our position is late: the position on screen decides
+  assert.equal(huntOrder({...bow,mobs:at(640),feet:{x:50,y:0}}).kind,"attack");
+  // the nearest monster still comes first
+  const two=huntOrder({...bow,mobs:[{...mob,id:"far",x:580},{...mob,id:"near",x:-300}]});
+  assert.ok(two.kind==="attack" && two.target.id==="near");
+  // loot of a monster killed at the longer range is not left behind
+  const loot=(archerReach:number)=>huntOrder({...bow,archerReach,mobs:[],drops:[{id:"d",x:570,y:0,gear:false}]});
+  assert.equal(loot(600).kind,"approach");
+  assert.equal(loot(500).kind,"wait");
+  const mage=huntOrder({...base,config,mage:true,mobs:at(900),feet:{x:600,y:0}});
+  assert.ok(mage.kind==="approach" && Math.abs(mage.gap-(MAGE_RANGE-20)*.78)<1e-9);
+  const sword=huntOrder({...base,config,mobs:at(200),feet:{x:150,y:0}});
+  assert.ok(sword.kind==="approach" && Math.abs(sword.gap-132*.78)<1e-9);
+});
+
+test("G12.26 scene wiring: AUTO, the clicked monster, skill keys and the range readout use one number; a buff counts as cast only when sent",()=>{
+  const src=(p:string)=>readFileSync(new URL("../src/"+p,import.meta.url),"utf8").replace(/\r\n/g,"\n");
+  const scene=src("scenes/FieldScene.ts");
+  assert.doesNotMatch(scene,/\barcherRange\(/);
+  assert.equal(scene.match(/shotRange\((player|shooter), ?this\.serverNow\)/g)?.length,2);
+  assert.match(scene,/if \(real && !shotLands\(reach, this\.roomSelf\(\), real\)\) return;/);
+  assert.match(scene,/return this\.queueArcher\(id, true\);/);
+  assert.match(src("scenes/auto-control.ts"),/archerReach:shotRange\(me,serverNow\)/);
+  assert.match(src("ui/archer-sight.ts"),/const range = shotRange\(player, serverNow\);/);
+  const click=new ClickAttack();
+  click.set("a");
+  const v={now:0,range:600,inside:5,clear:true,walking:false};
+  assert.equal(click.step({...v,distance:596}),"walk");
+  assert.equal(click.step({...v,distance:595}),"attack");
+  assert.equal(click.step({...v,distance:600}),"attack");
 });

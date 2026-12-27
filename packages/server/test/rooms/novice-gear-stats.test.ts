@@ -207,7 +207,7 @@ for (const mode of [
       assert.equal(worn.statPoints, bare.statPoints, "gear never changes points left");
       assert.deepEqual(
         { ...c1 },
-        { ...noviceCombat(10, role, seat().record.statsAdded, { atk: gear.atk, matk: gear.matk, def: gear.def, mdef: gear.mdef, hp: gear.hp, mp: gear.mp, stats: gs }) },
+        { ...noviceCombat(10, role, seat().record.statsAdded, { atk: gear.atk, matk: gear.matk, def: gear.def, mdef: gear.mdef, hp: gear.hp, mp: gear.mp, stats: gs, bonus: gear.bonus }) },
         "server combat = Novice formula with every gear part",
       );
 

@@ -5,6 +5,7 @@ import { ITEM } from "../packages/shared/src/data/items.ts";
 import { sellPriceAt } from "../packages/shared/src/data/shop.ts";
 import { MONSTER_TYPES, SLIME_LEAF, FIELD_SLIME_COUNT } from "../packages/shared/src/data/slime.ts";
 import { YOUNGLEAF_SITES } from "../packages/shared/src/data/youngleaf.ts";
+import { dropOdds } from "../packages/shared/src/rules/combat.ts";
 
 const sites = [...Array<string>(FIELD_SLIME_COUNT).fill(SLIME_LEAF.typeId), ...YOUNGLEAF_SITES.map((s) => s.typeId)];
 const rock = ITEM.shellShard,
@@ -14,15 +15,13 @@ let gross = 0,
   rocks = 0,
   spores = 0;
 for (const type of sites) {
-  // rollDrops picks one unit of the rarest hit. Stable order breaks ties.
-  let remaining = 1;
-  for (const row of [...MONSTER_TYPES[type]!.drops].sort((a, b) => a.chance - b.chance)) {
-    const p = (remaining * row.chance) / sites.length;
-    remaining *= 1 - row.chance;
-    const value = p * (sellPriceAt("town-buyer", row.itemTypeId) ?? 0);
+  // dropOdds is the same rule as rollDrops, including the G6.109 rate.
+  for (const [id, odds] of dropOdds(MONSTER_TYPES[type]!.drops, MONSTER_TYPES[type]!.level)) {
+    const p = odds / sites.length;
+    const value = p * (sellPriceAt("town-buyer", id) ?? 0);
     gross += value;
-    if (row.itemTypeId === rock) rocks += p;
-    else if (row.itemTypeId === dust) spores += p;
+    if (id === rock) rocks += p;
+    else if (id === dust) spores += p;
     else retained += value;
   }
 }

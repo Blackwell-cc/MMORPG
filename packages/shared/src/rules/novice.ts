@@ -14,9 +14,9 @@ export function noviceStats(added: Partial<StatBlock>, job: NoviceClass): StatBl
   for (const id of IDS) out[id] += whole(added[id]) + (CLASS_PROFILES[job].bonus[id] ?? 0);
   return out;
 }
-/** (G4.29) Points needed to raise a stat from `value` to `value + 1`. Counts the base 5 and allocated points, not job, gear or skill bonuses. */
+/** (G4.29 G4.35) Points needed to raise a stat from `value` to `value + 1`. Counts the base 5 and allocated points, not job, gear or skill bonuses. */
 export function noviceStatCost(value: number): number {
-  return Math.max(1, Math.floor(whole(value) / NOVICE.statCostStep));
+  return 1 + Math.floor(whole(value) / NOVICE.statCostStep);
 }
 /** Points needed to put `add` more on top of the `added` points already in one stat. */
 export function noviceRaiseCost(id: StatId, added: number, add: number): number {
@@ -34,7 +34,14 @@ export function novicePointsEarned(level: number): number {
   for (let l = 2; l <= levelOf(level); l++) points += NOVICE.pointsPerLevel + Math.floor(l / NOVICE.pointsBonusEvery);
   return points;
 }
-/** Characters saved before G4.29 keep their stats: a build that now costs more than earned shows 0 until the level catches up. */
+/**
+ * (G4.35) A build saved under older, cheaper rules can cost more than its level has earned. The server hands every point back once
+ * when such a character loads (growth/room-growth.ts loadEntryGrowth). After that a build can never cost more than earned:
+ * allocateNovice refuses it, and the level never drops. So no marker is needed in the save.
+ */
+export function noviceOverspent(level: number, added: Partial<StatBlock>): boolean {
+  return novicePlanCost(added) > novicePointsEarned(level);
+}
 export function novicePointsLeft(level: number, added: Partial<StatBlock>): number {
   return Math.max(0, novicePointsEarned(level) - novicePlanCost(added));
 }
@@ -60,9 +67,11 @@ export function allocateNovice(level: number, job: NoviceClass, current: StatBlo
 export interface NoviceGear {
   stats?: Partial<StatBlock>;
   atk?: number; matk?: number; def?: number; mdef?: number; hp?: number; mp?: number;
+  /** (G4.37) worn options and set bonuses, in hundredths of a percent */
+  bonus?: { crit?: number };
 }
 export interface NoviceCombat extends CombatStatsView {
-  maxMp: number; attackSpeedPct: number; dodgePct: number; critDamagePct: number; penetrationPct: number; castSpeedPct: number;
+  maxMp: number; attackSpeedPct: number; dodgePct: number; critDamagePct: number; penetrationPct: number; castSpeedPct: number; hpRegen: number;
 }
 const tenth = (n: number): number => Math.round(n * 10) / 10;
 const above = (stat: number): number => Math.max(0, stat - 5);
@@ -79,16 +88,22 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
     def: stats.vit + whole(gear.def), mdef: stats.int + whole(gear.mdef),
     maxHp: NOVICE.hp + L * NOVICE.hpPerLevel + (stats.vit - 5) * NOVICE.hpPerVit + profile.hp + whole(gear.hp),
     maxMp: NOVICE.mp + L * NOVICE.mpPerLevel + (stats.int - 5) * NOVICE.mpPerInt + profile.mp + whole(gear.mp),
-    critPct: tenth(Math.min(NOVICE.critCap, NOVICE.crit + above(stats.luk) * NOVICE.critPerLuk)),
+    // (G4.37) the crit option on gear counts too, inside the same cap
+    critPct: Math.min(NOVICE.critCap, Math.round(tenth(NOVICE.crit + above(stats.luk) * NOVICE.critPerLuk) * 100 + whole(gear.bonus?.crit)) / 100),
     critDamagePct: NOVICE.critDamage + above(stats.luk) * NOVICE.critDamagePerLuk,
     attackSpeedPct: tenth(profile.attackSpeed + Math.min(NOVICE.attackSpeedCap, above(stats.agi) * NOVICE.attackSpeedPerAgi)),
     dodgePct: tenth(Math.min(NOVICE.dodgeCap, stats.agi * NOVICE.dodgePerAgi)),
     penetrationPct: tenth(Math.min(NOVICE.penetrationCap, above(stats.dex) * NOVICE.penetrationPerDex)),
     castSpeedPct: tenth(100 + (job === "mage" ? Math.min(NOVICE.castSpeedCap, above(stats.dex) * NOVICE.castSpeedPerDex) : 0)),
+    hpRegen: Math.round(noviceHpRegen(level, stats.vit, false) * 100) / 100,
     live: true,
   };
 }
 export function noviceDefenseFactor(def: number): number { return NOVICE.defenseK / (NOVICE.defenseK + whole(def)); }
+/** (G4.36) HP per second. `vit` is the whole stat: base 5, class, points and gear. `peaceful` = the same 5 s rule as MP. */
+export function noviceHpRegen(level: number, vit: number, peaceful: boolean): number {
+  return (NOVICE.hpRegen + NOVICE.hpRegenPerLevel * levelOf(level) + NOVICE.hpRegenPerVit * above(whole(vit))) * (peaceful ? NOVICE.hpRegenRest : 1);
+}
 /** (G4.26) MP per second. */
 export function noviceMpRegen(job: NoviceClass, maxMp: number, peaceful: boolean): number {
   return whole(maxMp) * CLASS_PROFILES[job].mpRegenPct / 100 * (peaceful ? 3 : 1);

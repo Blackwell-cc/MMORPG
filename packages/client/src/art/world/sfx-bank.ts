@@ -314,12 +314,36 @@ interface Voice {
   pan?: StereoPannerNode;
 }
 
+/** (G16.51) ไฟล์เสียงที่ไม่มา (เน็ตหลุดหรือช้า) ขอซ้ำ 4 รอบ ห่างขึ้นเรื่อย ๆ แล้วเลิก · เดิมขาดจนกว่าจะรีเฟรช */
+export const SFX_RETRY_MS: readonly number[] = [2000, 6000, 20_000, 60_000];
+/** ไฟล์ที่ค้างนานกว่านี้นับว่าไม่มาในรอบนี้ (มาทีหลังยังใช้ได้) */
+export const SFX_TIMEOUT_MS = 45_000;
+
+function idleWait(ms: number): Promise<void> {
+  return new Promise((done) => {
+    const t: unknown = setTimeout(done, ms);
+    // ในเทสต์ (node) ตัวจับเวลาไม่ควรรั้งไม่ให้จบ
+    (t as { unref?: () => void }).unref?.();
+  });
+}
+
+function within(job: Promise<void>, ms: number): Promise<void> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((_, no) => {
+    t = setTimeout(() => no(new Error("timeout")), ms);
+  });
+  return Promise.race([job, late]).finally(() => clearTimeout(t));
+}
+
 /** คลังเสียงที่ถอดรหัสแล้ว: โหลดครั้งเดียวตั้งแต่เปิดเกม แล้วเล่นทันทีไม่ต้องรอเครือข่าย */
 export class SfxBank {
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly lastId = new Map<SfxPool, string>();
   private readonly voices = new Map<SfxPool, Voice[]>();
   private loading: Promise<void> | undefined;
+  /** ระบบเสียงล่าสุดของหน้า (ใช้ถอดรหัสรอบที่ขอซ้ำ) */
+  private audio: BaseAudioContext | undefined;
+  /** ไฟล์ที่ยังไม่ได้ (ขอซ้ำสำเร็จแล้วลดลง) */
   failed = 0;
   /** นับครั้งที่เล่นต่อชุด (อ่านตอนพัฒนาผ่าน __upclassSfx) */
   readonly played: Partial<Record<SfxPool, number>> = {};
@@ -327,26 +351,45 @@ export class SfxBank {
   constructor(
     private readonly base: string,
     private readonly fetcher: Fetcher = (url) => fetch(url),
+    private readonly wait: (ms: number) => Promise<void> = idleWait,
+    private readonly timeoutMs = SFX_TIMEOUT_MS,
   ) {}
 
   get loaded(): number {
     return this.buffers.size;
   }
 
-  /** โหลดและถอดรหัสทุกไฟล์ (เรียกซ้ำได้ โหลดครั้งเดียว) · ไฟล์เสียไม่ทำให้ไฟล์อื่นหยุด */
+  /**
+   * โหลดและถอดรหัสทุกไฟล์ (เรียกซ้ำได้ โหลดครั้งเดียว) · ไฟล์เสียไม่ทำให้ไฟล์อื่นหยุด
+   * (G16.51) คืน promise ของรอบแรก (คิวภาพนับช่องถึงแค่นั้น) · ไฟล์ที่ไม่มาขอซ้ำเบื้องหลังตาม SFX_RETRY_MS แล้วเลิก
+   */
   load(audio: BaseAudioContext): Promise<void> {
-    this.loading ??= Promise.all(
-      SFX_FILES.map(async (id) => {
-        try {
-          const res = await this.fetcher(`${this.base}${id}.mp3`);
-          if (!res.ok) throw new Error(id);
-          this.buffers.set(id, await audio.decodeAudioData(await res.arrayBuffer()));
-        } catch {
-          this.failed++;
-        }
-      }),
-    ).then(() => undefined);
+    this.audio = audio;
+    if (!this.loading) {
+      this.loading = this.fetchAll(SFX_FILES);
+      void this.loading.then(() => this.retryMissing());
+    }
     return this.loading;
+  }
+
+  private async fetchAll(ids: readonly string[]): Promise<void> {
+    await Promise.all(ids.map((id) => within(this.fetchOne(id), this.timeoutMs).catch(() => undefined)));
+    this.failed = ids.filter((id) => !this.buffers.has(id)).length;
+  }
+
+  private async fetchOne(id: string): Promise<void> {
+    const res = await this.fetcher(`${this.base}${id}.mp3`);
+    if (!res.ok) throw new Error(id);
+    const bytes = await res.arrayBuffer();
+    this.buffers.set(id, await this.audio!.decodeAudioData(bytes));
+  }
+
+  private async retryMissing(): Promise<void> {
+    for (const ms of SFX_RETRY_MS) {
+      if (this.failed === 0) return;
+      await this.wait(ms);
+      await this.fetchAll(SFX_FILES.filter((id) => !this.buffers.has(id)));
+    }
   }
 
   /** เลือกไฟล์ในชุดที่โหลดแล้ว ไม่ซ้ำไฟล์ล่าสุดถ้ามีให้เลือกมากกว่าหนึ่ง */
@@ -458,7 +501,8 @@ export class SfxLoadGate {
   }
 
   want(audio: BaseAudioContext): void {
-    this.audio ??= audio;
+    // (G16.51) ระบบเสียงของหน้าเปลี่ยนตัวได้ (ตัวเดิมปิดหรือค้าง) ใช้ตัวล่าสุด
+    this.audio = audio;
     if (this.open) void this.bank.load(this.audio);
   }
 

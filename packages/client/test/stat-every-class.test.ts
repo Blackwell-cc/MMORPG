@@ -27,10 +27,10 @@ function windowOf(job: NoviceClass, level: number, added: Partial<Record<StatId,
 
 /** ตารางที่ส่งเจ้าของ: อาชีพ × ค่า → เลขที่ +1 เปลี่ยน (ค่าที่ไม่มีผลกับอาชีพนั้นไม่นับ) */
 const RAISES: Record<NoviceClass, Record<StatId, string[]>> = {
-  novice: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
-  warrior: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
-  archer: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp"], int: ["maxMp"], dex: ["atk", "penetrationPct"], luk: ["critPct", "critDamagePct"] },
-  mage: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
+  novice: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
+  warrior: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
+  archer: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["atk", "penetrationPct"], luk: ["critPct", "critDamagePct"] },
+  mage: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
 };
 
 test("G4.32 ทุกอาชีพ ทุกค่า: +1 เปลี่ยนเลขที่มีผลจริง และหน้าต่างบอกครบก่อนกด", () => {
@@ -51,7 +51,7 @@ test("G4.32 ทุกอาชีพ ทุกค่า: +1 เปลี่ย�
 });
 
 test("G4.32 ไม่มีแต้มเสียเปล่าที่ผู้เล่น Lv 20 ลงถึง: ทุกค่าตั้งแต่เริ่มจนแต้มหมดยังเพิ่มเลขจริง", () => {
-  // Lv 20 มี 91 แต้ม ราคาขึ้นทุก 10: ลงค่าเดียวหมดหน้าตักได้ราว 40 กว่าแต้ม
+  // (G4.35) Lv 20 มี 69 แต้ม ราคาขึ้นทุก 10: ลงค่าเดียวหมดหน้าตักได้ราว 30 แต้ม · ตรวจเผื่อถึง 40
   for (const job of JOBS) for (const id of STAT_IDS) for (let n = 0; n <= 40; n++) {
     const src = windowOf(job, 20, { [id]: n });
     assert.ok(statPreview(src, { [id]: 1 }).some((l) => !l.pending && !l.unused && l.delta > 0), `${job} ${id} แต้มที่ ${n + 1}`);

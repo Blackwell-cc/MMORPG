@@ -4,6 +4,8 @@ import { crystalMonsterUrl,pollenMonsterUrl } from "../art/world/forest-view.ts"
 import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { MEADOW_LEVEL_PROFILES } from "@upclass/shared/data/meadow-levels.ts";
+import { chanceByLevel } from "../logic/bag-v88.ts";
 import { elementArt } from "../art/world/monster-mark.ts";
 import { pickItemIcon } from "../art/ui/item-art.ts";
 import { mapPicture } from "../art/ui/v71-art.ts";
@@ -67,6 +69,8 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     get("#from").textContent=m.name;
     let selected=0;
     const profiles=pollen?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m];
+    // มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล (ตารางเดียวกัน) เพดานอุปกรณ์ต่างกันที่ Lv 8
+    const oddsLevels=forest?profiles:((MEADOW_LEVEL_PROFILES as Record<string,readonly {level:number}[]>)[m.codexKey??""]??[m]).map(l=>({level:l.level,drops:m.drops}));
     const drops=profiles.flatMap(p=>p.drops.map(d=>({...d,level:p.level}))).filter((d,i,all)=>all.findIndex(o=>o.itemTypeId===d.itemTypeId)===i);
     const choices = drops.map(({itemTypeId,pool},j)=>{
       const el=document.createElement("button");
@@ -88,7 +92,7 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
       const qty=1;
       get("#detail").innerHTML=`<div><strong>${ITEM_TYPES[d.itemTypeId]!.name}</strong>
         <small>${groups[d.pool??""]??"ไอเทม"} · ${qty} ชิ้น</small></div>
-        <div class="chance"><small>โอกาสได้รับ</small><b>${pollen?profiles.flatMap(p=>p.drops.filter(o=>o.itemTypeId===d.itemTypeId).map(o=>"Lv."+p.level+" "+ +(100*(o.winnerChance??o.chance)).toFixed(5)+"%")).join(" · "):+(100*(d.winnerChance ?? d.chance)).toFixed(5)+"%"}</b></div>`;
+        <div class="chance"><small>โอกาสได้รับ</small><b>${chanceByLevel(oddsLevels,d.itemTypeId)}</b></div>`;
     };
     loot.replaceChildren(...choices);
     loot.onpointerleave=()=>inspect(selected);

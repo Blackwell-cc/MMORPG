@@ -27,7 +27,8 @@ afterEach(async()=>{resetFieldRoomConfig();await server.cleanup();});
 after(async()=>{await server.shutdown();setNoviceMode(false);});
 
 /** สไลม์ 9 ตัวไว้ฆ่าเก็บ Job (ตัวละ 1 Job Lv) และอีก 1 ตัวเลือดเต็มไว้รับสกิล */
-const KILLS=GROWTH.job.maxLevel-1;
+// (G4.34) Job 10 ไม่ใช่สูงสุดของอาชีพแล้ว (49) เทสต์นี้ยังเก็บถึง Job 10 เท่าเดิม
+const JOB_10=10,KILLS=JOB_10-1;
 // (G3.14) ลูกธนูโดนตัวแรกที่ขวางทาง: วางเป็นวงรอบผู้เล่น ทุกตัวมีแนวยิงของตัวเอง ห่างกันเกินวงกระจายของสกิล (90 px)
 const slimes=[...Array.from({length:KILLS},(_,i)=>{const a=(i+1)*Math.PI/5;return{x:Math.round(1000+260*Math.cos(a)),y:Math.round(800+260*Math.sin(a))};}),{x:1460,y:800}];
 const target=`slime-${KILLS+1}`;
@@ -49,11 +50,11 @@ async function learn(room:FieldRoom,p:Awaited<ReturnType<typeof enter>>,ranks:Re
   return p.learned[i]!;
 }
 
-// (G5.92) 14 แต้ม = 5 ตอนเปลี่ยนอาชีพ + 9 จาก Job · ลงท่าแรก 3 แต้มก่อน แล้วใช้ 11 แต้มที่เหลือให้หมดในคำขอเดียว
+// (G5.108) 18 แต้ม = 9 ตอนเปลี่ยนอาชีพ + 9 จาก Job · ลงท่าแรก 3 แต้มก่อน แล้วใช้ 15 แต้มที่เหลือให้หมดในคำขอเดียว
 // ข้ามสายลม (ต้องการ volley 2/3) และสายไฟ (ต้องการ brand 2/3)
-const SPEND={[VOLLEY.id]:3,[PIERCE.id]:1,[WING.id]:1,[TEMPEST.id]:1,[BRAND.id]:3,[RAIN.id]:1,[EMBER.id]:1,[SEED.id]:3};
+const SPEND={[VOLLEY.id]:7,[PIERCE.id]:1,[WING.id]:1,[TEMPEST.id]:1,[BRAND.id]:3,[RAIN.id]:1,[EMBER.id]:1,[SEED.id]:3};
 
-test("Novice Lv10 becomes Archer with 5 points and nothing learned, earns Job 10 from real kills, spends all 14 points once and keeps them after relog",async()=>{
+test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10 from real kills, spends all 18 points once and keeps them after relog",async()=>{
   const {room,clock}=await makeRoom(server,{slimes,spawn:{x:1000,y:800},sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height)});
   const key="archer-path-"+newRequestId();
   const p=await enter(room,key);
@@ -67,16 +68,16 @@ test("Novice Lv10 becomes Archer with 5 points and nothing learned, earns Job 10
   const chosen=p.jobs[0]!;
   assert.equal(chosen.ok,true,JSON.stringify(chosen));
   assert.equal(chosen.growth.jobId,"archer");assert.equal(chosen.growth.jobLevel,1);
-  assert.equal(chosen.growth.skillPoints,GROWTH.skillPoints.classStart,"(G5.92) 5 แต้มตอนเปลี่ยนอาชีพ");
+  assert.equal(chosen.growth.skillPoints,GROWTH.skillPoints.classStart,"(G5.108) 9 แต้มตอนเปลี่ยนอาชีพ");
   assert.equal(room.state.players.get(p.sessionId)!.archerTrial,true);
   assert.equal(Object.keys(chosen.growth.skillRanks).length,ARCHER_SKILL_BOOK.size,"หน้าต่างได้ตำรา Archer ครบ 15 ท่า");
   assert.equal(ARCHER_SKILL_BOOK.size,15);
   assert.deepEqual(Object.values(chosen.growth.skillRanks).filter(r=>r>0),[],"(G5.92) ไม่มีท่าไหนเรียนไว้ก่อน");
   assert.equal((await learn(room,p,{[PIERCE.id]:1})).reason,"needs-prerequisite","ลูกศรทะลุต้องเรียนห่าธนูก่อน");
-  assert.equal((await learn(room,p,{[VOLLEY.id]:6})).reason,"not-enough-points","Job 1 มีแค่ 5 แต้ม");
+  assert.equal((await learn(room,p,{[VOLLEY.id]:10})).reason,"not-enough-points","Job 1 มีแค่ 9 แต้ม");
   await learnStarters(room,p,"archer");
-  assert.equal(p.growths.at(-1)!.skillPoints,2);
-  assert.equal((await learn(room,p,{[VOLLEY.id]:3,[PIERCE.id]:1})).reason,"not-enough-points","เหลือ 2 แต้ม");
+  assert.equal(p.growths.at(-1)!.skillPoints,6);
+  assert.equal((await learn(room,p,{[VOLLEY.id]:7,[PIERCE.id]:1})).reason,"not-enough-points","เหลือ 6 แต้ม");
 
   // 2) เก็บ Job EXP จากการฆ่ามอนจริง (ทางรางวัล grantKillExp เดียวกับในเกม)
   //    สไลม์จริงให้ Job EXP 6 ต่อตัว ต้องฆ่า 1,850 ตัว (ตาราง Job ของคลาส) จึงตั้ง EXP ของแต่ละตัวให้พอดี 1 Job Lv ต่อการฆ่า
@@ -93,16 +94,17 @@ test("Novice Lv10 becomes Archer with 5 points and nothing learned, earns Job 10
     await until(()=>p.rewards.length>before,`รางวัลตัวที่ ${i} ${JSON.stringify(p.rejected.at(-1))}`);
     assert.equal(p.rewards.at(-1)!.jobLevel,i+1,`ฆ่าตัวที่ ${i} ได้ Job ${i+1}`);
   }
-  await until(()=>p.growths.at(-1)?.jobLevel===GROWTH.job.maxLevel,"Job 10");
+  await until(()=>p.growths.at(-1)?.jobLevel===JOB_10,"Job 10");
   const top=p.growths.at(-1)!;
-  assert.equal(skillPointsEarned(GROWTH.job.maxLevel),9,"แต้มจาก Job 9 แต้ม (G5.76)");
-  assert.equal(top.skillPoints,9+GROWTH.skillPoints.classStart-3,"9 จาก Job + 5 ตอนเปลี่ยนอาชีพ − 3 ที่ลงแล้ว (G5.92)");
+  assert.deepEqual([top.jobMaxLevel,top.jobExpToNext],[49,GROWTH.job.classExpToNext[9]],"(G4.34) Job 10 ยังไปต่อได้");
+  assert.equal(skillPointsEarned(JOB_10,"archer"),9,"แต้มจาก Job 9 แต้ม (G5.76)");
+  assert.equal(top.skillPoints,9+GROWTH.skillPoints.classStart-3,"9 จาก Job + 9 ตอนเปลี่ยนอาชีพ − 3 ที่ลงแล้ว (G5.108)");
 
-  // 3) ใช้แต้มที่เหลือหมด 11 แต้มในคำขอเดียว · ส่งรหัสเดิมซ้ำต้องไม่หักซ้ำ
+  // 3) ใช้แต้มที่เหลือหมด 15 แต้มในคำขอเดียว · ส่งรหัสเดิมซ้ำต้องไม่หักซ้ำ
   const id=newRequestId();
   const spent=await learn(room,p,SPEND,id);
   assert.equal(spent.ok,true,JSON.stringify(spent));
-  assert.equal(spent.spent,11);assert.equal(spent.growth.skillPoints,0);
+  assert.equal(spent.spent,15);assert.equal(spent.growth.skillPoints,0);
   const again=await learn(room,p,SPEND,id);
   assert.equal(again.repeated,true);assert.equal(again.growth.skillPoints,0);
   assert.deepEqual(again.growth.skillRanks,spent.growth.skillRanks);
@@ -135,12 +137,12 @@ test("Novice Lv10 becomes Archer with 5 points and nothing learned, earns Job 10
   await p.sdk.leave();
   await until(()=>!room.state.players.has(p.sessionId),"ออกจากห้อง");
   const stored=await getServices().growth!.loadGrowth(playerId);
-  assert.equal(stored.jobId,"archer");assert.equal(stored.jobLevel,GROWTH.job.maxLevel);
+  assert.equal(stored.jobId,"archer");assert.equal(stored.jobLevel,JOB_10);
   // ห้องเดิมปิดเองเมื่อคนสุดท้ายออก: เข้าห้องใหม่เหมือนผู้เล่นล็อกอินกลับมา
   const next=(await makeRoom(server,{slimes:[],spawn:{x:1000,y:800}})).room;
   const back=await enter(next,key);
   const g=back.growths[0]!;
-  assert.equal(g.jobId,"archer");assert.equal(g.jobLevel,GROWTH.job.maxLevel);assert.equal(g.skillPoints,0);
+  assert.equal(g.jobId,"archer");assert.equal(g.jobLevel,JOB_10);assert.equal(g.skillPoints,0);
   assert.deepEqual(g.skillRanks,ranks);
   assert.equal(next.state.players.get(back.sessionId)!.archerTrial,true);
 });
@@ -149,8 +151,8 @@ test("Novice Lv10 becomes Archer with 5 points and nothing learned, earns Job 10
 // ตัว Novice จึงได้ค่าพลังแบบ progression ไม่มี profile novice ไคลเอนต์ไม่สร้างแผงเลือกอาชีพ · เปิดสมดุลคลาสด้วย
 // (UPCLASS_CLASS_BALANCE) เพราะเดิมตัว Novice ได้คลาสตั้งต้นทดลองไปด้วย (MP ของ Mage ถูกทับตอนเข้าเกมใหม่)
 for(const row of [
-  {job:"archer" as const,add:{dex:17,agi:11,vit:4},hp:170,mp:76},
-  {job:"mage" as const,add:{int:17,dex:11,vit:4},hp:160,mp:130},
+  {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:170,mp:76},
+  {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:160,mp:118},
 ])test(`G1.26 with gear effects and class balance on, a Novice keeps the Novice formula and changes into ${row.job} at Lv10`,async()=>{
   const prior=setGearEffects(true);setClassTrial(true);
   try{
@@ -163,7 +165,7 @@ for(const row of [
     assert.equal(start.jobId,"novice");assert.equal(start.combat!.maxHp,novice.maxHp);assert.equal(start.maxMp,novice.maxMp);
     assert.equal(room.state.players.get(p.sessionId)!.maxHp,novice.maxHp);
     p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
-    await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===34,"Lv10 34 แต้ม");
+    await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===28,"Lv10 28 แต้ม");
     assert.equal(p.growths.at(-1)!.combat?.profile,"novice");
     const allocations:AllocateStatsResult[]=[];p.sdk.onMessage(S2C.allocateStatsResult,(m:AllocateStatsResult)=>allocations.push(m));
     p.sdk.send(C2S.allocateStats,{requestId:newRequestId(),add:row.add});

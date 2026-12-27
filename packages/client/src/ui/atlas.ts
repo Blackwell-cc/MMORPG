@@ -90,6 +90,7 @@ export class Atlas {
   private current:Key="c";
   private selected="c";
   private level=0;
+  private fight:string|undefined;
   /** (G9.107) แมพที่เคยไป · null = เซิร์ฟเวอร์ยังไม่บอก (ถือว่าเคยไปทุกแมพ เซิร์ฟเวอร์ตรวจตอนวาร์ปอยู่แล้ว) */
   private visited:ReadonlySet<string>|null=null;
   private seen=(k:Key)=>!this.visited||k===this.current||this.visited.has(ids[k]);
@@ -167,6 +168,19 @@ export class Atlas {
     this.visited=maps?new Set(maps):null;
     if(!this.panel.hidden){this.draw();this.card()}
   }
+  /** (G8.42) ระหว่างสู้: ปุ่มวาร์ปกดไม่ได้ บอกเวลาที่เหลือใต้ปุ่ม · undefined = กดได้ */
+  setFight(text:string|undefined){
+    if(this.fight===text)return;
+    this.fight=text;
+    this.paintFight();
+  }
+  private paintFight(){
+    const go=this.panel.querySelector<HTMLButtonElement>(".ua-warp-go"),wait=this.panel.querySelector<HTMLElement>(".ua-warp-wait");
+    if(!go||!wait)return;
+    go.disabled=this.fight!==undefined;
+    wait.hidden=!go.disabled;
+    wait.textContent=this.fight??"";
+  }
   setLevel(level:number){this.level=level;if(!this.panel.hidden)this.card()}
   private pick(key:string){
     if(!inside(key)&&!outer(key))return;
@@ -230,13 +244,14 @@ export class Atlas {
     row.className="ua-warp";
     // (G2.19) เดินไปเองไม่เสียเหรียญ · ปุ่มอยู่ใต้ชื่อเขต ไม่ต้องเลื่อนการ์ดลงไปหา
     const gates=this.route(k).length-1;
-    row.innerHTML=`${gates>0?`<button type="button" class="ua-walk-go" title="เดินไป${name(k)}เอง ผ่าน ${gates} ประตู">เดินไป · ฟรี</button>`:""}<button type="button" class="ua-warp-go" title="วาร์ปไป${name(k)}">✦ วาร์ป · ${WARP_COST} เหรียญ</button>`;
+    row.innerHTML=`${gates>0?`<button type="button" class="ua-walk-go" title="เดินไป${name(k)}เอง ผ่าน ${gates} ประตู">เดินไป · ฟรี</button>`:""}<button type="button" class="ua-warp-go" title="วาร์ปไป${name(k)}">✦ วาร์ป · ${WARP_COST} เหรียญ</button><small class="ua-warp-wait" aria-live="off" hidden></small>`;
     row.querySelector(".ua-walk-go")?.addEventListener("click",()=>this.walk(k));
     row.querySelector(".ua-warp-go")!.addEventListener("click",()=>this.warp(ids[k]));
     const under=box.querySelector(".ua-info .ua-lv"),pad=box.querySelector(".ua-field #pad");
     if(under)under.after(row);
     else if(pad)pad.prepend(row);
     else box.append(row);
+    this.paintFight();
   }
   private paintCard(){
     this.get(".ua-hero").textContent=this.level>0?"ตัวละคร Lv. "+this.level:"";

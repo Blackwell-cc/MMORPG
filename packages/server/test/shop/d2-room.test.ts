@@ -27,7 +27,8 @@ import {
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
-import { BUYBACK_RULES, SELL_PRICES, sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
+import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
+import { BUYBACK_RULES, SELL_CART_MAX_LINES, SELL_PRICES, sellOffersAt, sellPriceAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -267,6 +268,28 @@ test("ตะกร้าผ่านห้อง: สำเร็จตอบบ
   p = await enter(room, "shop-d2-cart");
   await reject("c-far", [{ stackId: big, qty: 1 }], "too-far");
   assert.deepEqual(await bagOf(p.playerId), before);
+  await p.sdk.leave();
+});
+
+test("(G8.43) ขายอุปกรณ์ 60 ชิ้นทีละ 50 ผ่านเน็ตจริง: ข้อความเต็มเพดานไม่เกินขนาดที่รับ ของหมดครบ เงินครบ ส่งซ้ำไม่จ่ายซ้ำ", async () => {
+  const { room } = await makeTown({ layout: NEAR_BUYER });
+  const p = await enter(room, "shop-d2-big-cart");
+  const gear = EQUIPMENT_ITEM_IDS.find((id) => (sellPriceAt(BUYER.id, id) ?? 0) > 0)!;
+  const price = sellPriceAt(BUYER.id, gear)!;
+  for (let i = 0; i < 60; i++) await give(p.playerId, gear, 1);
+  const stacks = (await bagOf(p.playerId)).filter((s) => s.itemTypeId === gear).map((s) => ({ stackId: s.stackId, qty: 1 }));
+  assert.equal(stacks.length, 60, "ของในกระเป๋าเกินเพดานตะกร้า 1 ครั้งได้จริง");
+  for (let i = 0; i < stacks.length; i += SELL_CART_MAX_LINES) {
+    const part = stacks.slice(i, i + SELL_CART_MAX_LINES);
+    const r = (await sellCart(p, `0123456789ab-big${i}`, part)).msg;
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(r.sold.length, part.length);
+  }
+  const again = (await sellCart(p, "0123456789ab-big0", stacks.slice(0, SELL_CART_MAX_LINES))).msg;
+  assert.equal(again.ok, true);
+  const bag = await bagOf(p.playerId);
+  assert.equal(qtyOf(bag, gear), 0);
+  assert.equal(coinsOf(bag), 60 * price);
   await p.sdk.leave();
 });
 

@@ -31,7 +31,7 @@ export function equippedStats(seat: GrowthSeat) {
 import { warriorCombatStats, type CombatStatsView, type GearStats } from "@upclass/shared/rules/derived-stats.ts";
 import { effectiveStats, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import type { GrowthSeat } from "./room-growth.ts";
-import { noviceClassOf, noviceCombat, noviceMpRegen } from "@upclass/shared/rules/novice.ts";
+import { noviceClassOf, noviceCombat, noviceHpRegen, noviceMpRegen, noviceStats } from "@upclass/shared/rules/novice.ts";
 import { NOVICE_BODY, NOVICE_CALM } from "@upclass/shared/rules/novice-skills.ts";
 
 let on = false;
@@ -57,6 +57,16 @@ export function combatStatsFromEnv(env: NodeJS.ProcessEnv = process.env): boolea
 export function seatMpRegen(seat: GrowthSeat, peaceful: boolean): number | undefined {
   // (G5.81 แชมป์ ทีม H) ใจนิ่ง (ติดตัว Novice): มานาฟื้นไวขึ้นตามเปอร์เซ็นต์ของระดับ · เปลี่ยนอาชีพแล้วหยุดทำงาน
   return seat.noviceProfile ? noviceMpRegen(noviceClassOf(seat.jobId), seat.maxMp, peaceful) * (100 + seat.noviceValue(NOVICE_CALM)) / 100 : undefined;
+}
+
+/**
+ * (G4.36 แชมป์ ทีม H 27 ธ.ค. เจ้าของสั่ง) เลือดที่ฟื้นต่อวินาทีของทาง Novice ทุกอาชีพ ฟื้นระหว่างสู้ด้วย · VIT รวมอาชีพ แต้มที่ลง และของที่สวม
+ * เหมือน HP สูงสุด · ตัวละครแบบเดิม = undefined (ห้องใช้ PLAYER.regen* เหมือนเดิม)
+ */
+export function seatHpRegen(seat: GrowthSeat, level: number, peaceful: boolean): number | undefined {
+  if (!seat.noviceProfile) return undefined;
+  const vit = noviceStats(seat.record.statsAdded, noviceClassOf(seat.jobId)).vit + seat.worn.stats.vit;
+  return noviceHpRegen(level, vit, peaceful);
 }
 
 /**

@@ -6,10 +6,12 @@ const millMobs=MILL_TYPES.filter((m,i)=>MILL_TYPES.findIndex(t=>t.codexKey===m.c
 const towerMobs=TOWER_TYPES.filter((m,i)=>TOWER_TYPES.findIndex(t=>t.codexKey===m.codexKey)===i);
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { dropOdds } from "@upclass/shared/rules/combat.ts";
 import { BREW_MAX_QTY, POTION_RECIPES } from "@upclass/shared/data/recipes.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { PUFFCAP, SPROUT_BUN, PEBBLE_CRAB, ACORN_BEETLE, ROOKIE_GOBLIN } from "@upclass/shared/data/youngleaf.ts";
 import type { BagLine } from "../view/renderer.ts";
+import { chanceText } from "../logic/bag-v88.ts";
 import type { CartSource } from "../logic/shop-cart.ts";
 import { itemIcon } from "./item-icon.ts";
 import { el } from "./town-panels.ts";
@@ -153,8 +155,8 @@ export class PrimBrew {
     text(title, amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":"ทุ่งใบอ่อน", "", "b");
     text(title, "โอกาสดรอป", "", "small");
     (amber?amberMobs:mill?millMobs:camp?campMobs:tower?towerMobs:monsters).forEach((mon, index) => {
-      const drop = mon.drops.find(d => d.itemTypeId === id);
-      if (!drop) return;
+      const odds = dropOdds(mon.drops, mon.level).get(id);
+      if (odds === undefined) return;
       const row = el("div", "prim-row prim-tile", dialog);
       const icon = el("div", "prim-mon", row);
       if(camp)icon.style.backgroundImage="url("+new URL("../../../../data/Monster/caravan-camp-v1/field-review/atlas.png",import.meta.url).href+")";
@@ -164,9 +166,8 @@ export class PrimBrew {
       icon.style.backgroundPosition = `${(index % 3) * 50}% ${index < 3 ? 0 : 100}%`;
       const labels = el("div", "", row);
       text(labels, mon.name, "", "b");
-      const qty = drop.min === drop.max ? String(drop.min) : `${drop.min}–${drop.max}`;
-      text(labels, `Lv. ${mon.level}${camp||mill||amber?"–"+Math.max(...(amber?AMBER_TYPES:mill?MILL_TYPES:CAMP_TYPES).filter(t=>t.codexKey===mon.codexKey).map(t=>t.level!)):""} · ครั้งละ ${qty} ชิ้น`, "", "small");
-      text(row, `${Number((drop.chance * 100).toFixed(3))}%`, "prim-tag", "b");
+      text(labels, `Lv. ${mon.level}${camp||mill||amber?"–"+Math.max(...(amber?AMBER_TYPES:mill?MILL_TYPES:CAMP_TYPES).filter(t=>t.codexKey===mon.codexKey).map(t=>t.level!)):""} · ครั้งละ 1 ชิ้น`, "", "small");
+      text(row, chanceText(odds), "prim-tag", "b");
     });
     const back = button(dialog, "กลับ", "prim-btn gold", () => this.dismiss());
     shade.onclick = e => { if (e.target === shade) this.dismiss(); };

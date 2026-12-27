@@ -1,4 +1,6 @@
+import { COMMON_POOLS, COMMON_PRICE_RATE } from "./drop-rate.ts";
 import { FOREST_ITEMS } from "./field-catalog.ts";
+import { POTION_RECIPES } from "./recipes.ts";
 import { TRAINING } from "./training.ts";
 // ร้านรับซื้อในเมือง · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 13 ธันวาคม 2026 รอบ 8)
 // เจ้าของ 13 ธ.ค.: มอนไม่ดรอปเงิน ผู้เล่นได้เงินจากการขายของดรอปให้ร้านรับซื้อ (และตลาดกลางในอนาคต)
@@ -20,12 +22,24 @@ const LEGACY_EQUIPMENT_VALUES: Readonly<Record<string, number>> = {
 };
 
 /**
+ * (G6.109 เจ้าของสั่ง 27 ธ.ค.) ของทั่วไปตกน้อยลง ร้านรับซื้อแพงขึ้น COMMON_PRICE_RATE เท่า ปัดเป็นจำนวนเต็ม
+ * ราคาตั้งต้นยังเป็นของ Codex (ไฟล์ที่สร้างและ data/Monster/*.json ไม่แก้) ตัวคูณอยู่ข้างนอก
+ * **ไม่ขึ้นราคาส่วนผสมยาของพริม** (ชบา ดอกระฆัง เยลลี่ เห็ดม่วง): ถ้าขึ้น ขายส่วนผสมแล้วซื้อยาจะถูกกว่าปรุงเอง
+ */
+export function lootPrice(itemTypeId: string, pool: string, price: number): number {
+  return COMMON_POOLS.includes(pool) && !BREW_INGREDIENTS.has(itemTypeId) ? Math.round(price * COMMON_PRICE_RATE) : price;
+}
+const BREW_INGREDIENTS: ReadonlySet<string> = new Set(POTION_RECIPES.flatMap((r) => r.ingredients.map((i) => i.itemTypeId)));
+const raised = (pool: string, prices: Readonly<Record<string, number>>) =>
+  Object.fromEntries(Object.entries(prices).map(([id, price]) => [id, lootPrice(id, pool, price)]));
+
+/**
  * ราคาที่ร้านรับซื้อต่อชิ้น (เหรียญ) · ชนิดที่ไม่อยู่ในตารางขายไม่ได้ (รวมเหรียญเอง)
  * ข้อเสนอ รอเจ้าของอนุมัติ: เยลลี่ 2 เหรียญ = เฉลี่ย 1.2 ชิ้นต่อสไลม์ × 2 = 2.4 เหรียญต่อตัว
  * เท่ากับเหรียญที่เคยดรอปเฉลี่ย (โอกาส 60% × 2–6 เหรียญ = 2.4)
  */
 export const SELL_PRICES: Readonly<Record<string, number>> = {
-  ...Object.fromEntries(FOREST_ITEMS.map(i=>[i.id,i.sell])),
+  ...Object.fromEntries(FOREST_ITEMS.map((i) => [i.id, lootPrice(i.id, i.pool, i.sell)])),
   ...Object.fromEntries(TRAINING.map(({ id, price }) => [id, Math.floor(price / 2)])),
   [ITEM.leafStaff]: 30, [ITEM.acornBow]: 50,
   [ITEM.slimeJelly]: 2,
@@ -50,14 +64,18 @@ export const SELL_PRICES: Readonly<Record<string, number>> = {
   ...Object.fromEntries(Object.entries(LEGACY_EQUIPMENT_VALUES).map(([id, price]) => [id, Math.floor(price / 2)])),
   // (G7.21 แชมป์ 15 ธ.ค. 2026) ของดรอปทุ่งใบอ่อน 26 ชิ้น · ราคา = sellPrice ใน data/Monster/*.json ของ Codex (meadow-01.md)
   // **ค่าทดลอง ยังไม่อนุมัติ** · ร้านรับซื้อรับ (all) · ทดสอบเทียบกับไฟล์ของ Codex ทุกครั้ง (server/test/youngleaf)
-  [ITEM.hibiscus]: 2, [ITEM.bluebell]: 2,
-  [ITEM.purpleMushroom]: 2, [ITEM.youngLeaf]: 3, [ITEM.shellShard]: 5, [ITEM.acornHusk]: 5, [ITEM.oldCloth]: 6,
-  [ITEM.clearSeed]: 2, [ITEM.dew]: 6, [ITEM.jellyPearl]: 25,
-  [ITEM.capChip]: 2, [ITEM.spores]: 7, [ITEM.glassShroom]: 30,
-  [ITEM.fluff]: 3, [ITEM.grassBraid]: 8, [ITEM.clover]: 35,
-  [ITEM.wavePebble]: 3, [ITEM.rainbowShell]: 10, [ITEM.streamPearl]: 45,
-  [ITEM.resin]: 4, [ITEM.jadeWing]: 11, [ITEM.goldAcorn]: 55,
-  [ITEM.copperButton]: 5, [ITEM.campPin]: 13, [ITEM.silverBadge]: 65,
+  [ITEM.hibiscus]: 2, [ITEM.bluebell]: 2, [ITEM.purpleMushroom]: 2,
+  // (G6.109) วัตถุดิบและของซื้อขาย: ตัวเลขนี้คือราคาของ Codex ก่อนคูณ
+  ...raised("material", { [ITEM.youngLeaf]: 3, [ITEM.shellShard]: 5, [ITEM.acornHusk]: 5, [ITEM.oldCloth]: 6 }),
+  ...raised("trade", {
+    [ITEM.clearSeed]: 2, [ITEM.capChip]: 2, [ITEM.fluff]: 3, [ITEM.wavePebble]: 3, [ITEM.resin]: 4, [ITEM.copperButton]: 5,
+  }),
+  [ITEM.dew]: 6, [ITEM.jellyPearl]: 25,
+  [ITEM.spores]: 7, [ITEM.glassShroom]: 30,
+  [ITEM.grassBraid]: 8, [ITEM.clover]: 35,
+  [ITEM.rainbowShell]: 10, [ITEM.streamPearl]: 45,
+  [ITEM.jadeWing]: 11, [ITEM.goldAcorn]: 55,
+  [ITEM.campPin]: 13, [ITEM.silverBadge]: 65,
   [ITEM.amberRing]: 150,
 };
 

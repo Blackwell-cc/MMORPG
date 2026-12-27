@@ -6,7 +6,7 @@ import { test, type TestContext } from "node:test";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, S2C, type TransferEvent } from "@upclass/shared";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
-import { FARM_PACK_RULES, wildHomeReach } from "@upclass/shared/data/farm-packs.ts";
+import { FARM_PACK_RULES, FIELD_TOTAL } from "@upclass/shared/data/farm-packs.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
 import { BELL_PINES, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, IRONWHORL_QUARRY, MOON_MIRROR, PLUM_RIDGE, POLLEN, SHADOWVEIL_PAVILION, SPIRIT_WRECK, SUN_RUINS, THUNDER_PLATEAU, WILDWOOD, WIND_RISE, type MapLayout, type MapLink } from "@upclass/shared/data/maps.ts";
 import { meadowSiteDef } from "@upclass/shared/data/meadow-crowd.ts";
@@ -74,8 +74,11 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
   for (const { layout } of MAPS) {
     const map = WILD_CROWD[layout.id]!;
     const [lo, hi] = map.band;
+    // (G6.111) แมพที่จัดฝูงแล้ว: sites คือตัวในฝูง ตัวเดี่ยวและคู่อยู่ใน looseSitesOf · every = ทุกตัวของแมพ
+    const every = [...map.sites, ...(map.packed ? looseSitesOf(layout.id) : [])];
     // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วใช้เพดานฝูง 150 แบบแมพฟาร์มที่จัดฝูง (จำนวนตามความหนาแน่นป่าโพรงไม้ ตรวจใน farm-packs.test.ts)
-    assert.ok(map.sites.length >= 90 && map.sites.length <= (map.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP), `${layout.id} ${map.sites.length} ตัว`);
+    assert.ok(every.length >= 90 && map.sites.length <= (map.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP), `${layout.id} ${map.sites.length} ตัว`);
+    if (map.packed) assert.equal(every.length, FIELD_TOTAL[layout.id], layout.id);
     // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ต่อท้าย · monster-spread.test.ts ตรวจค่าของตัวเดี่ยว
     const all = wildCrowdPlans(layout.id);
     const plans = all.filter((p) => !p.def.loose);
@@ -108,12 +111,12 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       assert.ok(own.includes(s.level), `${layout.id} ${s.id} ${s.key} ไม่มีแถว Lv ${s.level}`);
     }
     // เลเวลครบป้ายของแมพ (ต่ำสุดฝั่งที่มาจากแมพเลเวลต่ำ ถึงสูงสุด) · ศาลาเงาหมอก 39–44 ได้ถึง Lv 42 ที่มีแถว
-    const levels = map.sites.map((s) => s.level);
+    const levels = every.map((s) => s.level);
     assert.deepEqual([Math.min(...levels), Math.max(...levels)], [lo, Math.min(hi, TOP_LEVEL)], `${layout.id} เลเวลไม่ครบป้าย`);
     // ทุกชนิดในถิ่นได้มอนพอให้เห็น · ถ้ำผลึกมีชนิดในช่วง Lv 8–10 แค่ 4 ชนิด
     const keys = [...new Set(map.habitats.map((h) => h.key))];
     assert.ok(keys.length >= (layout.id === "crystal-cavern-01" ? 4 : 5) && keys.length <= 6, `${layout.id} ${keys.length} ชนิด`);
-    for (const k of keys) assert.ok(map.sites.filter((s) => s.key === k).length >= 8, `${layout.id} ${k} น้อยไป`);
+    for (const k of keys) assert.ok(every.filter((s) => s.key === k).length >= 8, `${layout.id} ${k} น้อยไป`);
     for (const h of map.habitats) assert.ok(levelsOf(h.key).includes(h.level), `${layout.id} ถิ่น ${h.key} Lv ${h.level}`);
     const mix = keys.sort().join(" ");
     assert.equal(mixes.get(mix), undefined, `${layout.id} ชุดชนิดเดียวกับ ${mixes.get(mix)}`);
@@ -143,14 +146,16 @@ test("แมพว่าง: ไม่ทับของกีดขวาง �
       // (G6.95 รอบ 3) แมพที่จัดฝูงแล้ว: ระยะในฝูงและระหว่างฝูงตรวจใน farm-packs.test.ts
       if (!map.packed) for (const o of map.sites) if (o !== s) assert.ok(dist(s, o) >= R.minSpacing, `${layout.id} ${s.id} ชิด ${o.id}`);
       // แมพที่กำหนดกลุ่มตามทาง (ป่าพฤกษา): ทุกจุดอยู่ในกลุ่มใดกลุ่มหนึ่งบนทางเดิน
-      if (map.paths && map.patches) {
+      // (G6.111) ใช้กับแมพที่ยังไม่จัดฝูง · จัดฝูงแล้วกระจายทั่วแมพ
+      if (!map.packed && map.paths && map.patches) {
         const { every, radius } = map.patches;
         assert.ok(pathPatches(map.paths, every).some((c) => dist(s, c) <= radius), `${layout.id} ${s.id} ไม่อยู่ในกลุ่มตามทาง`);
       }
       const near = Math.min(...[...home.values()].map((c) => dist(s, c)));
       // (G6.95 รอบ 3) แมพที่จัดฝูงแล้ว: ฝูงอยู่ในช่องที่ห่างกัน 340 ตัวในฝูงห่างจุดกลางช่องได้ถึง packRadius (ถ้ำผลึกช่องในถิ่นด้วงไม่พอ ฝูงหนึ่งเกินถิ่น ≤ 142 px)
-      // (รอบ 4) ยกเว้นตาม WILD_HOME_REACH เท่านั้น: ปลาทองระฆังของซากเรือ (ถิ่นบนตัวเรือที่ห้ามฝูงยืน) 800 px
-      const slack = FARM_PICK.habitatSlackPx + (map.packed ? wildHomeReach(layout.id, s.key) : 0);
+      // (G6.111) เลือกชนิดที่จุดกลางฝูง (ในช่วง habitatSlackPx) ตัวในฝูงห่างจุดกลางได้ packRadius → ส่วนต่างของสองระยะเพิ่มได้ไม่เกิน 2 เท่า
+      // ไม่ต้องผ่อนให้ปลาทองระฆังของซากเรือแล้ว
+      const slack = FARM_PICK.habitatSlackPx + (map.packed ? 2 * FARM_PACK_RULES.packRadius : 0);
       assert.ok(dist(s, home.get(s.key)!) <= near + slack, `${layout.id} ${s.id} ${s.key} ไกลถิ่น`);
     }
   }

@@ -54,9 +54,19 @@ export function effectiveStats(statsAdded: StatBlock): StatBlock {
   return out;
 }
 
-/** แต้มสกิลที่ได้ทั้งหมดเมื่อถึง Job Lv นี้ */
-export function skillPointsEarned(jobLevel: number): number {
-  return GROWTH.skillPoints.start + GROWTH.skillPoints.perJobLevel * (Math.min(lvl(jobLevel), GROWTH.job.maxLevel) - 1);
+const isFirstClass = (jobId?: string) => (FIRST_CLASSES as readonly string[]).includes(jobId ?? "");
+
+/**
+ * (G4.34) เลเวลอาชีพสูงสุดของอาชีพนี้: Warrior Mage Archer 49 · ก่อนเปลี่ยนอาชีพ (Novice ฮันเตอร์ฝึกหัด หรือไม่บอกอาชีพ) 10
+ * ทุกที่ที่ถามว่า "Job เต็มหรือยัง" ใช้ตัวนี้ · jobId = อาชีพที่บันทึกไว้
+ */
+export function jobMaxLevelOf(jobId?: string): number {
+  return isFirstClass(jobId) ? GROWTH.job.classMaxLevel : GROWTH.job.maxLevel;
+}
+
+/** แต้มสกิลที่ได้ทั้งหมดเมื่อถึง Job Lv นี้ · ไม่เกิน Job สูงสุดของอาชีพนั้น */
+export function skillPointsEarned(jobLevel: number, jobId?: string): number {
+  return GROWTH.skillPoints.start + GROWTH.skillPoints.perJobLevel * (Math.min(lvl(jobLevel), jobMaxLevelOf(jobId)) - 1);
 }
 
 export function sumLearned(learned: Readonly<Record<string, number>>): number {
@@ -74,8 +84,8 @@ export function classStartPoints(noviceTree: boolean): number {
 }
 
 /** แต้มสกิลที่ยังลงได้ (ไม่ติดลบ) */
-export function skillPointsLeft(jobLevel: number, learned: Readonly<Record<string, number>>, bonusPoints = 0): number {
-  return Math.max(0, skillPointsEarned(jobLevel) + bonusPoints - sumLearned(learned));
+export function skillPointsLeft(jobLevel: number, learned: Readonly<Record<string, number>>, bonusPoints = 0, jobId?: string): number {
+  return Math.max(0, skillPointsEarned(jobLevel, jobId) + bonusPoints - sumLearned(learned));
 }
 
 /** ระดับจริงของทุกสกิลในตาราง = ระดับเริ่มต้น + ที่ลง (ไม่เกินระดับสูงสุด) · skills ใส่ตารางอื่นได้ (ทดสอบ) */
@@ -150,6 +160,7 @@ export function decideLearn(
   ranks: unknown,
   skills: ReadonlyMap<string, SkillDef> = SKILL_BY_ID,
   bonusPoints = 0,
+  jobId?: string,
 ): LearnDecision {
   if (typeof ranks !== "object" || ranks === null || Array.isArray(ranks)) return { ok: false, reason: "bad-request" };
   const current = skillRanksOf(learned, skills.values());
@@ -171,7 +182,7 @@ export function decideLearn(
     changed[skillId] = target;
   }
   if (spent === 0) return { ok: false, reason: "nothing-to-learn" };
-  if (spent > skillPointsLeft(jobLevel, learned, bonusPoints)) return { ok: false, reason: "not-enough-points" };
+  if (spent > skillPointsLeft(jobLevel, learned, bonusPoints, jobId)) return { ok: false, reason: "not-enough-points" };
   const after = skillRanksOf(next, skills.values());
   for (const skillId of Object.keys(changed)) {
     const skill = skills.get(skillId)!;
@@ -197,8 +208,8 @@ export function decideLearn(
 
 /** Job EXP ที่ต้องใช้ขึ้น Job Lv ถัดไป · ถึงเลเวลอาชีพสูงสุดแล้ว = 0 · jobId = อาชีพที่บันทึกไว้ (Warrior Mage Archer ใช้ตารางหลังเปลี่ยนอาชีพ) */
 export function jobExpToNext(jobLevel: number, jobId?: string): number {
-  if (lvl(jobLevel) >= GROWTH.job.maxLevel) return 0;
-  const table = (FIRST_CLASSES as readonly string[]).includes(jobId ?? "") ? GROWTH.job.classExpToNext : GROWTH.job.expToNext;
+  if (lvl(jobLevel) >= jobMaxLevelOf(jobId)) return 0;
+  const table = isFirstClass(jobId) ? GROWTH.job.classExpToNext : GROWTH.job.expToNext;
   return table[lvl(jobLevel) - 1] ?? 0;
 }
 
@@ -215,14 +226,15 @@ export function applyJobExpGain(jobLevel: number, jobExp: number, gained: number
   let lv = lvl(jobLevel);
   let xp = whole(jobExp) + whole(gained);
   const start = lv;
-  while (lv < GROWTH.job.maxLevel) {
+  const max = jobMaxLevelOf(jobId);
+  while (lv < max) {
     const need = jobExpToNext(lv, jobId);
     if (need <= 0 || xp < need) break;
     xp -= need;
     lv += 1;
   }
-  if (lv >= GROWTH.job.maxLevel) {
-    lv = GROWTH.job.maxLevel;
+  if (lv >= max) {
+    lv = max;
     xp = 0;
   }
   return { jobLevel: lv, jobExp: xp, jobExpToNext: jobExpToNext(lv, jobId), leveledUp: lv > start, levelsGained: lv - start };
@@ -255,7 +267,7 @@ export function growthSnapshot(g: GrowthInput): GrowthSnapshot {
   return {
     jobId: g.jobId,
     jobLevel: lvl(g.jobLevel),
-    jobMaxLevel: GROWTH.job.maxLevel,
+    jobMaxLevel: jobMaxLevelOf(g.jobId),
     jobExp: whole(g.jobExp),
     jobExpToNext: jobExpToNext(g.jobLevel, g.jobId),
     mp: whole(g.mp),
@@ -265,7 +277,7 @@ export function growthSnapshot(g: GrowthInput): GrowthSnapshot {
     statPoints: statPointsLeft(g.level, g.record.statsAdded),
     skillRanks,
     // (G5.92) ผัง Warrior ได้แต้มตั้งต้นของอาชีพ · ผัง Novice ห้องเขียนทับด้วยแต้มของผัง Novice
-    skillPoints: skillPointsLeft(g.jobLevel, g.record.skillsLearned, classStartPoints(false)),
+    skillPoints: skillPointsLeft(g.jobLevel, g.record.skillsLearned, classStartPoints(false), g.jobId),
     combat: warriorCombatStats({ level: g.level, jobId: g.jobId, stats, skillRanks }, g.combatLive === true),
   };
 }

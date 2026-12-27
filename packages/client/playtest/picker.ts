@@ -5,11 +5,15 @@ import { classGameHref, pickerUsesSharedServer } from "../src/logic/class-pick.t
 // (G18.67) endpoint.ts ไม่ดึงสคริปต์ connection (Colyseus ข้อมูลแมพ) มาหน้าเลือกตัวละคร
 import { defaultEndpoint } from "../src/net/endpoint.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
+import { watchUpdates } from "../src/ui/update-notice.ts";
 
 // (G18.29 แชมป์ ทีม H) ไฟล์ build จริง (เบต้าออนไลน์): ไม่มี /__playtest ไม่สลับพอร์ต ไม่มีห้อง Warrior Lv.10
 // เลือกแล้วไปหน้าเกมบนเซิร์ฟเวอร์เดียวกันทันที · เซิร์ฟเวอร์ไม่เปิดคลาสทดลอง = กลับหน้าเกมแบบเดิม (Warrior)
 const online = import.meta.env.PROD;
 const sharedServer = pickerUsesSharedServer(location.search, online, /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? ""));
+
+// (G17.42) หน้านี้เปิดค้างไว้แล้วเกมอัปเดต: ขึ้นแผงให้รีเฟรช
+if (online) watchUpdates(() => fetchBetaInfo(defaultEndpoint()));
 
 type Job = "warrior" | "mage" | "archer";
 type Card = Job | "extra";

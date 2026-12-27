@@ -46,7 +46,7 @@ test("Lv 2 grants exactly three points and Lv 10 has 34 in all, allocations pers
  p.sdk.send(C2S.allocateStats,{requestId,add:{str:2,vit:1}});
  await until(()=>results.length>1);assert.equal(results[1]!.repeated,true);assert.equal(results[1]!.growth.stats.str,7);
  p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
- await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===31);
+ await until(()=>room.state.players.get(p.sessionId)!.level===10&&p.growths.at(-1)?.statPoints===25);
  assert.equal(p.growths.at(-1)!.stats.str,7);assert.equal(p.growths.at(-1)!.stats.vit,6);
  assert.equal(p.growths.at(-1)!.maxMp,66);assert.equal(room.state.players.get(p.sessionId)!.maxHp,138);
 });
@@ -101,9 +101,9 @@ test("a normal monster kill raises Novice level with the same HP MP and point ru
 });
 
 for(const row of [
- {job:"warrior" as const,add:{str:17,vit:11,dex:4},hp:220,mp:71},
- {job:"mage" as const,add:{int:17,dex:11,vit:4},hp:160,mp:130},
- {job:"archer" as const,add:{dex:17,agi:11,vit:4},hp:170,mp:76},
+ {job:"warrior" as const,add:{str:11,vit:6,dex:4},hp:200,mp:71},
+ {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:160,mp:118},
+ {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:170,mp:76},
 ])test(`Lv10 changes into ${row.job}, preserves allocation and never stacks bonuses`,async()=>{
  const{room,p}=await setup(),answers:ChangeJobResult[]=[];
  p.sdk.onMessage(S2C.changeJobResult,m=>answers.push(m));
@@ -118,7 +118,7 @@ for(const row of [
  await until(()=>answers.length===2);const chosen=answers[1]!.growth;
  assert.equal(chosen.jobId,row.job);assert.equal(chosen.statPoints,0);assert.equal(chosen.jobLevel,1);
  assert.equal(chosen.combat!.maxHp,row.hp);assert.equal(chosen.maxMp,row.mp);
- assert.equal(Object.values(chosen.stats).reduce((a,b)=>a+b),70);
+ assert.equal(Object.values(chosen.stats).reduce((a,b)=>a+b),59);
  assert.deepEqual(chosen.statsAdded,allocations[0]!.growth.statsAdded);
  const state=room.state.players.get(p.sessionId)!;assert.equal(state.mageTrial,row.job==="mage");assert.equal(state.archerTrial,row.job==="archer");
  assert.equal(state.novice,false);assert.equal(state.starterOutfit,true,"changing jobs keeps the starter clothes");
@@ -157,10 +157,10 @@ test("the town route uses the same persisted class and bonus rules",async()=>{
  sdk.onMessage(S2C.reward,()=>{});sdk.onMessage(S2C.nameRequired,()=>{});sdk.onMessage(S2C.quest,()=>{});sdk.onMessage(S2C.inventory,()=>{});
  await until(()=>growths.length>0);
  sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});
- await until(()=>growths.at(-1)!.statPoints===34);
+ await until(()=>growths.at(-1)!.statPoints===28);
  await metTrainer(room,sdk);sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:"mage"});
  await until(()=>answers.length===1);
  assert.equal(answers[0]!.ok,true);assert.equal(answers[0]!.growth.jobId,"mage");
  assert.equal(answers[0]!.growth.combat!.maxHp,144);assert.equal(answers[0]!.growth.maxMp,96);
- assert.equal(answers[0]!.growth.statPoints,34);
+ assert.equal(answers[0]!.growth.statPoints,28);
 });

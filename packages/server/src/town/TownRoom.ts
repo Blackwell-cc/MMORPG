@@ -94,10 +94,10 @@ import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
 import { handleTutorialConfirm, tutorialFact } from "../tutorial/room-tutorial.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
-import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, GrowthLoad, SaleRecord } from "../persistence/types.ts";
+import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
 import type { StorageDecision } from "../items/storage-service.ts";
-import { flushGrowth, GrowthSeat, handleGrowthRequest, loadGrowthFor, refuseForeignMageSkill, sendGrowth } from "../growth/room-growth.ts";
+import { flushGrowth, GrowthSeat, handleGrowthRequest, type EntryGrowth, loadEntryGrowth, loadGrowthFor, refuseForeignMageSkill, sendGrowth } from "../growth/room-growth.ts";
 import { seatCombatStats } from "../growth/combat-stats.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
@@ -114,7 +114,7 @@ export interface TownAuth {
   /** ตั๋วย้ายแมพจากตัวเลือกตอนเข้าห้อง (ยังไม่ตรวจ) */
   ticket: string | null;
   /** (14 ธ.ค.) ระบบเติบโตที่บันทึกไว้ (โหลดหลังห้องเก่าบันทึกเสร็จ) */
-  growth: GrowthLoad;
+  growth: EntryGrowth;
   /** (G7.16) ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
   equipped: EquippedItem[];
   /** (G1.30) จุดยืนล่าสุดในเมือง · null = จุดเกิด */
@@ -298,7 +298,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
-    const growth=await loadGrowthFor(progress.playerId),job=noviceClassOf(growth.jobId);
+    // (G4.35) เหมือนทุ่ง: ตัวละครที่ยังอยู่ในห้องนี้ไม่ตรวจคืนแต้มซ้ำ
+    const growth=await (this.runtimeByPlayerId(progress.playerId) ? loadGrowthFor(progress.playerId) : loadEntryGrowth(progress.playerId, progress.level, "TownRoom")),job=noviceClassOf(growth.jobId);
     return { progress, ticket, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
   }
 
@@ -441,7 +442,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     return nearestFree(collision, x, y, r);
   }
 
-  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: GrowthLoad, firstVisit: boolean, spot: Point | null): TownRuntime {
+  private createRuntime(sessionId: string, progress: PlayerProgress, ticket: string | null, growth: EntryGrowth, firstVisit: boolean, spot: Point | null): TownRuntime {
     const st = new PlayerState();
     st.jobLevel = growth.jobLevel;
     st.id = progress.playerId;

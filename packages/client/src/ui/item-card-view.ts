@@ -62,15 +62,20 @@ function section(parent: HTMLElement, cls: string, title: string, right?: string
   return box;
 }
 
+/** เลเวลและอาชีพที่ใส่ได้ (กล่องเทียบใช้ด้วย G7.129) */
+export function itemCardTags(root: HTMLElement, card: ItemCardData): void {
+  ensureStyle();
+  if (!card.tags.length) return;
+  const tags = add(root, "div", "icb-tags");
+  for (const t of card.tags) add(tags, "span", t.bad ? "bad" : "", t.text);
+}
+
 /** เนื้อกล่อง (ใต้ไอคอนและชื่อ) · ความสูงตามเนื้อหาจริง ผู้เรียกวัดเอง */
 export function itemCardBody(card: ItemCardData): HTMLElement {
   ensureStyle();
   const root = document.createElement("div");
   root.className = "icb";
-  if (card.tags.length) {
-    const tags = add(root, "div", "icb-tags");
-    for (const t of card.tags) add(tags, "span", t.bad ? "bad" : "", t.text);
-  }
+  itemCardTags(root, card);
   add(root, "p", "icb-lore", card.lore);
   if (card.power.length) {
     const box = section(root, "icb-power", T.power);
@@ -90,6 +95,13 @@ export function itemCardBody(card: ItemCardData): HTMLElement {
     for (const o of card.options) add(add(box, "div", "icb-row", o.label), "b", "", o.value);
     if (card.optionNote) add(box, "p", "icb-note", card.optionNote);
   }
+  itemCardSet(root, card);
+  itemCardFoot(root, card);
+  return root;
+}
+
+/** ไอเทมเซต: ชิ้นที่ใส่แล้วและโบนัสแต่ละขั้น */
+export function itemCardSet(root: HTMLElement, card: ItemCardData): void {
   if (card.set) {
     const s = card.set;
     const box = section(root, "icb-set", T.set(s.name), T.setHave(s.have, s.need));
@@ -110,8 +122,11 @@ export function itemCardBody(card: ItemCardData): HTMLElement {
   } else if (card.setNote) {
     add(section(root, "icb-set", T.setTitle, T.none), "p", "icb-note", card.setNote);
   }
+}
+
+/** น้ำหนักและราคาขาย */
+export function itemCardFoot(root: HTMLElement, card: ItemCardData): void {
   const foot = add(root, "div", "icb-foot");
   add(foot, "span", "", card.weight);
   add(foot, "span", "", card.sellPrice === undefined ? TH.v88.sellNo : `${TH.v88.sell} ${TH.v88.sellEach(formatCount(card.sellPrice))}`);
-  return root;
 }

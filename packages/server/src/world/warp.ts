@@ -13,7 +13,8 @@ export interface WarpOutcome {
   transfer?: TransferEvent;
 }
 
-export async function performWarp(input: { raw: unknown; playerId: string; alive: boolean; exits: LinkWatcher; now: number }): Promise<WarpOutcome> {
+export async function performWarp(input: { raw: unknown; playerId: string; alive: boolean; exits: LinkWatcher; now: number;
+  /** (G8.42) อีกกี่ ms จึงออกจากการต่อสู้ครบ · ไม่ส่ง = ห้องที่ไม่มีการต่อสู้ (เมือง) */ calmLeftMs?: () => number }): Promise<WarpOutcome> {
   const msg = parseWarp(input.raw);
   const requestId = typeof (input.raw as { requestId?: unknown } | null)?.requestId === "string" ? (input.raw as { requestId: string }).requestId.slice(0, 128) : "";
   const fail = (reason: NonNullable<WarpResult["reason"]>): WarpOutcome => ({ result: { requestId, ok: false, reason, cost: 0 } });
@@ -29,6 +30,9 @@ export async function performWarp(input: { raw: unknown; playerId: string; alive
     return fail("unavailable");
   }
   if (input.exits.isFrozen(input.playerId, input.now)) return fail("busy");
+  // (G8.42) ถามตรงนี้ หลังรออ่านแมพที่เคยไป: โดนตีระหว่างรอก็นับ · ยังไม่ออกตั๋วและยังไม่หักเหรียญ
+  const leftMs = input.calmLeftMs?.() ?? 0;
+  if (leftMs > 0) return { result: { requestId, ok: false, reason: "in-combat", cost: 0, leftMs } };
   const transfer = input.exits.warp(input.playerId, msg.toMapId, input.now);
   if (!transfer) return fail("bad-map");
   let paid = false;

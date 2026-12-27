@@ -23,6 +23,7 @@ import type { AreaShape, MonsterMode } from "@upclass/shared";
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
+import { dropFade } from "./drop-fade.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
 import { LABEL_LAYOUT, MonsterLabelLayout, labelLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
 import { NUMBER_MAX_LIFT, NUMBER_RISE, liveNumberBox, numberKeepOutBoxes, numberSides, placeNumber, type NumberBox } from "../../logic/number-lift.ts";
@@ -123,6 +124,7 @@ import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../l
 import type { HuntRing } from "../../logic/hunt-ring.ts";
 import { paintHuntRing } from "./hunt-ring.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
+import { PAGE_AUDIO } from "../../logic/page-audio.ts";
 import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
 import { displaySettings } from "../../logic/display-settings.ts";
 import { TH } from "../../logic/text-th.ts";
@@ -179,16 +181,9 @@ const nowS = (): number => performance.now() / 1000;
  * เดิมสร้างตอนผู้เล่นกดปุ่ม/คลิกครั้งแรก เฟรมนั้นจึงค้าง (Q ครั้งแรกของ e2e) · สร้างก่อนกดได้ แต่จะหยุดอยู่ (suspended)
  * จนผู้เล่นกดครั้งแรก แล้ว resume() ซึ่งใช้ไม่ถึง 1 ms
  */
-let earlyAudio: AudioContext | undefined;
 export function prepareAudio(): void {
-  if (earlyAudio || typeof AudioContext === "undefined") return;
-  try {
-    earlyAudio = new AudioContext();
-    // (G16.33) เสียงจริง · (G9.80) โหลดหลังจอแรกเปิด (SFX_GATE.allow ใน arrived) ไม่ใช่ระหว่างโหลดเกม
-    SFX_GATE.want(earlyAudio);
-  } catch {
-    // ไม่มีเสียงก็เล่นได้
-  }
+  // (G16.51) ตัวเดียวของทั้งหน้า (logic/page-audio.ts): ฟังการกดตั้งแต่จอโหลด ปลุกซ้ำจนเสียงเดินจริง
+  PAGE_AUDIO.start();
 }
 /**
  * (G15.5) ทางเสียงของแต่ละกลุ่ม: ตัวเล่นเสียงของ Codex (playWarriorSound) ต่อเข้า audio.destination เสมอ
@@ -235,6 +230,8 @@ interface DropView {
   bornAt: number;
   /** (G7.74) ระดับแสงตามเกรดของชนิดไอเทม คิดครั้งเดียวตอนของเกิด */
   tier: DropTier;
+  /** (G6.110) เหลือเวลาบนพื้นกี่มิลลิวินาที */
+  left?: number | undefined;
 }
 
 interface WarningView {
@@ -436,7 +433,6 @@ export class ArtWorld implements WorldRenderer {
   /** (G7.74) แสงของตกตามเกรด · ภาพแสงวาดไว้ครั้งเดียว */
   private readonly dropGlow = new DropGlowPainter();
   private readonly onRender = (): void => this.render();
-  private readonly onGesture = (): void => this.unlockAudio();
   private readonly onKey = (e: KeyboardEvent): void => {
     // ปุ่มลัดสวิตช์เสียงเกม (สวิตช์เดียวกับหน้าตั้งค่า บันทึกในเครื่อง ระดับเดิมยังอยู่) · ?mute=1 ยังเงียบเสมอ
     if (e.code === "F7" && !e.repeat) soundSettings.set({ on: !soundSettings.get().on });
@@ -456,11 +452,10 @@ export class ArtWorld implements WorldRenderer {
     this.loot = makeLootPainters(this.ctx, { checked: CALM });
     dodgeArt();
     scene.game.events.on(Phaser.Core.Events.POST_RENDER, this.onRender);
-    window.addEventListener("pointerdown", this.onGesture);
-    window.addEventListener("keydown", this.onGesture);
     window.addEventListener("keydown", this.onKey);
     this.offFonts = this.labelWidths.watch(document.fonts);
     this.offSound.push(
+      PAGE_AUDIO.subscribe((a) => this.useAudio(a)),
       soundSettings.subscribe((v) => this.applyVolumes(v)),
       soundSettings.setPlayer((g) => this.previewSound(g)),
     );
@@ -486,14 +481,15 @@ export class ArtWorld implements WorldRenderer {
   destroy(): void {
     this.neighbours.stop();
     this.scene.game.events.off(Phaser.Core.Events.POST_RENDER, this.onRender);
-    window.removeEventListener("pointerdown", this.onGesture);
-    window.removeEventListener("keydown", this.onGesture);
     window.removeEventListener("keydown", this.onKey);
     this.offFonts();
     for (const off of this.offSound.splice(0)) off();
     this.canvas.remove();
     this.props?.art?.dispose();
-    void this.audio?.close();
+    // (G16.51) ระบบเสียงเป็นของหน้า ไม่ปิดตามโลกตัวนี้ (เดิมปิด แล้วโลกตัวถัดไปได้ตัวที่ปิดแล้ว = เงียบจนรีเฟรช)
+    if (this.mixer) for (const g of SOUND_GROUPS) this.mixer[g].gain.disconnect();
+    this.mixer = undefined;
+    this.audio = undefined;
   }
 
   // ---------- WorldRenderer ----------
@@ -964,6 +960,9 @@ export class ArtWorld implements WorldRenderer {
       setInRange: (r) => {
         d.inRange = r;
       },
+      setLeft: (ms) => {
+        d.left = ms;
+      },
       destroy: () => {
         this.drops.delete(init.id);
       },
@@ -1239,12 +1238,12 @@ export class ArtWorld implements WorldRenderer {
 
   // ---------- เสียง (Web Audio สังเคราะห์ของ Codex จาก audio.mjs) กด M เปิดปิด ----------
 
-  private unlockAudio(): void {
-    if (this.audio || typeof AudioContext === "undefined") return;
-    this.audio = earlyAudio ?? new AudioContext();
-    if (this.audio.state === "suspended") void this.audio.resume();
-    SFX_GATE.want(this.audio);
-    this.mixer = makeMixer(this.audio);
+  /** (G16.51) ได้ระบบเสียงของหน้า: ตอนสร้างโลก (เดินอยู่แล้ว = มีเสียงทันที ไม่ต้องกดอีก) และทุกครั้งที่หน้าเปลี่ยนตัวใหม่ */
+  private useAudio(audio: AudioContext): void {
+    this.audio = audio;
+    // (G16.33) เสียงจริง · (G9.80) โหลดหลังจอแรกเปิด (SFX_GATE.allow ใน arrived) ไม่ใช่ระหว่างโหลดเกม
+    SFX_GATE.want(audio);
+    this.mixer = makeMixer(audio);
     this.applyVolumes(soundSettings.get());
   }
 
@@ -1259,7 +1258,7 @@ export class ArtWorld implements WorldRenderer {
   private cue(kind: string, index = 0, critical = false, tag = "", at?: { wx: number; wy: number }): void {
     const a = this.audio;
     if (!a || !soundSettings.audible || a.state !== "running") {
-      if (a?.state === "suspended") void a.resume();
+      PAGE_AUDIO.nudge();
       return;
     }
     const group = soundGroup(kind);
@@ -1294,7 +1293,7 @@ export class ArtWorld implements WorldRenderer {
 
   /** ปุ่มลองฟังของหน้าตั้งค่า: เสียงสั้นของกลุ่มที่ปรับล่าสุด ไม่ส่งคำสั่งเกม */
   private previewSound(group: SoundGroup | "master"): void {
-    this.unlockAudio();
+    PAGE_AUDIO.wake();
     const c = PREVIEW_CUE[group];
     this.cue(c.kind, c.index);
   }
@@ -1352,7 +1351,7 @@ export class ArtWorld implements WorldRenderer {
     if (!choice) return false;
     const a = this.audio;
     if (!a || !soundSettings.audible || a.state !== "running") {
-      if (a?.state === "suspended") void a.resume();
+      PAGE_AUDIO.nudge();
       return true;
     }
     const out = this.mixer?.combat;
@@ -1451,7 +1450,7 @@ export class ArtWorld implements WorldRenderer {
     if (isNoviceStrike(run.def) && noviceSfx("impact") && this.novicePushCue(p, run, part)) return;
     const a = this.audio;
     if (!a || !soundSettings.audible || a.state !== "running") {
-      if (a?.state === "suspended") void a.resume();
+      PAGE_AUDIO.nudge();
       return;
     }
     // (G15.5) เสียงสกิลอยู่กลุ่มต่อสู้ · ระดับ 0 ไม่สร้างเสียง
@@ -2349,7 +2348,7 @@ export class ArtWorld implements WorldRenderer {
       const settle = Math.max(0, age - 0.58);
       const bounce = 4 * u * (1 - u) * 60 + Math.abs(Math.sin(settle * 15)) * 11 * Math.exp(-settle * 7);
       ctx.save();
-      ctx.globalAlpha = d.claim === "other" ? 0.5 : 1;
+      ctx.globalAlpha = (d.claim === "other" ? 0.5 : 1) * dropFade(d.left, calm);
       const k = DROP_ART_SCALE;
       const ix = toDemo(d.wx);
       const iy = toDemo(d.wy) - (20 + bounce) * k;

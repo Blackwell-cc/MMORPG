@@ -38,7 +38,6 @@ test("ผัง Novice: ดาบกวาด → ฟันฉับ กระ�
   assert.deepEqual(h.entries(), { "1": skill("novice.slash"), "3": skill("novice.push"), "5": item(HP) });
   assert.deepEqual(JSON.parse(store.data.get(HOTBAR_LAYOUT_KEY)!), { "1": skill("novice.slash"), "3": skill("novice.push"), "5": item(HP) });
   assert.equal(h.syncTree("novice"), false, "ครั้งที่สองไม่เปลี่ยน");
-  assert.equal(h.keepSkills, true, "ไม่ดู keepSkills: เกมเปลี่ยนให้");
 });
 
 test("Novice เก่าที่สกิล Warrior ค้างในช่อง (ไม่มีดาบกวาด) ได้ฟันฉับในช่องนั้นแทน", () => {
@@ -228,7 +227,7 @@ test("G2.13 ตัว Novice ล้างแถบสกิลจนว่าง
   const h = new HotbarItems(store);
   h.syncTree("novice", NOVICE_RANKS);
   assert.equal(store.data.get(HOTBAR_TREE_LAST_KEY), "novice");
-  h.keepSkills = false; // ผู้เล่นปลดล็อกช่องสกิลแล้วลากออก
+  // ผู้เล่นลากสกิลออก
   assert.equal(h.clear("1"), true);
   assert.equal(h.clear("3"), true);
   assert.deepEqual(h.entries(), { "7": item(HP), "8": item(MP) });
@@ -239,6 +238,45 @@ test("G2.13 ตัว Novice ล้างแถบสกิลจนว่าง
   assert.equal(h.clear("4"), true);
   assert.equal(h.syncTree("warrior", WARRIOR_RANKS), false);
   assert.equal(h.entries()["4"], undefined);
+});
+
+test("G2.20 ทุกอาชีพ: ลากสกิลออกแล้ว รับข้อมูลเติบโตซ้ำ เปิดเกมใหม่ หรือสลับตัวละคร ไม่กลับมาเอง", () => {
+  // Novice ลากฟันฉับออก
+  const store = memory();
+  const novice = new HotbarItems(store);
+  novice.syncTree("novice", NOVICE_RANKS);
+  assert.equal(novice.clear("1"), true);
+  for (const h of [novice, new HotbarItems(store)]) {
+    h.syncTree("novice", NOVICE_RANKS);
+    assert.deepEqual(h.entries(), { "7": item(HP), "8": item(MP) });
+  }
+  // ไปเล่นตัว Warrior ที่มีดาบกวาด แล้วกลับมาตัว Novice: ไม่ได้ฟันฉับคืน
+  const w = new HotbarItems(store);
+  w.syncTree("warrior", WARRIOR_RANKS);
+  assert.equal(w.placeSkill("1", "warrior.skill1", WARRIOR_RANKS), true);
+  assert.equal(w.placeSkill("2", "warrior.thrust", WARRIOR_RANKS), true);
+  assert.equal(w.clear("2"), true);
+  const w2 = new HotbarItems(store);
+  w2.syncTree("warrior", WARRIOR_RANKS);
+  assert.deepEqual(w2.entries(), { "1": skill("warrior.skill1"), "7": item(HP), "8": item(MP) });
+  const back = new HotbarItems(store);
+  back.syncTree("novice", NOVICE_RANKS);
+  assert.deepEqual(back.entries(), { "7": item(HP), "8": item(MP) });
+  // Archer และ Mage ที่เปลี่ยนอาชีพแล้ว
+  for (const [job, id] of [["archer", "archer.volley"], ["mage", "mage541.fire.1"]] as const) {
+    const s = memory();
+    const h = new HotbarItems(s);
+    h.setJob(job);
+    const ranks = { [id]: 1 };
+    assert.equal(h.placeSkill("3", id, ranks), true, id);
+    assert.equal(h.clear("3"), true, id);
+    const again = new HotbarItems(s);
+    again.setJob(job);
+    for (const x of [h, again]) {
+      x.syncArcher(ranks); x.syncMage(ranks); x.syncTree(job, ranks);
+      assert.equal(x.keyOfSkill(id), undefined, id);
+    }
+  }
 });
 
 test("G2.13 G5.92 เปลี่ยนอาชีพจริง Novice → Warrior ครั้งแรก (ไม่มีที่จำ): สกิล Novice ออก ช่องว่างให้ลากเอง จำผัง Novice ไว้", () => {

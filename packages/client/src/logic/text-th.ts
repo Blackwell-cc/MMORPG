@@ -1,6 +1,11 @@
 // ข้อความภาษาไทยทั้งหมดที่ขึ้นบนจอ รวมไว้ที่เดียวเพื่อแก้คำได้ง่าย
 import type { BuybackFailReason, LockFailReason, PickupFailReason, SellCartFailReason } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { NOVICE } from "@upclass/shared/data/novice.ts";
+import { noviceStatCost } from "@upclass/shared/rules/novice.ts";
+
+/** (G4.35) ค่าที่ราคาแต้มขึ้นสองขั้นแรก (10 และ 20) คิดจากกฎจริง ข้อความจึงตรงกับราคาเสมอ */
+const COST_STEPS = [1, 2].map((n) => n * NOVICE.statCostStep);
 
 /** transferring = ได้ตั๋วย้ายแมพแล้ว กำลังออกห้องเดิมไปเข้าห้องของแมพใหม่ */
 export type LinkStatus = "connecting" | "connected" | "reconnecting" | "offline" | "transferring" | "moved" | "stopped";
@@ -275,6 +280,9 @@ export const TH = {
     menuTip: "กด ล็อกไอเทม แล้วคลิกช่องเพื่อล็อกหรือปลดล็อก",
     sold: (coins: string) => `ขายแล้ว ได้ ${coins} เหรียญ`,
     boughtBack: (coins: string) => `ซื้อคืนแล้ว จ่าย ${coins} เหรียญ`,
+    /** (G8.43) ตะกร้าใหญ่ส่งหลายชุด แล้วหยุดกลางทาง */
+    soldPart: (coins: string, why: string) => `ขายได้บางส่วน ได้ ${coins} เหรียญ · ${why}`,
+    moreKinds: (text: string, more: string) => `${text} และอีก ${more} ชนิด`,
     chatSoldCart: (lines: string, coins: string) => `ขาย ${lines} ได้ ${coins} เหรียญ`,
     chatBoughtBack: (lines: string, coins: string) => `ซื้อคืน ${lines} จ่าย ${coins} เหรียญ`,
     locked: (name: string) => `ล็อก${name}แล้ว`,
@@ -329,6 +337,9 @@ export const TH = {
     notVisited: "ยังไม่เคยไปแมพนี้ ต้องเดินไปเองก่อนหนึ่งครั้ง จึงจะวาร์ปได้",
     opened: (name: string) => `เปิดแมพ${name}แล้ว · ใช้วาร์ปและเดินมาที่นี่อัตโนมัติจากแผนที่โลกได้`,
     ways: "ทางเข้า",
+    /** (G8.42) ใต้ปุ่มวาร์ประหว่างสู้ */
+    fighting: (sec: number) => `ออกจากการต่อสู้ก่อน · อีก ${sec} วิ`,
+    fightingAuto: (sec: number) => `ปิด AUTO หรือหยุดสู้ก่อน · อีก ${sec} วิ`,
   },
   itemCard: {
     power: "ค่าพลัง",
@@ -353,6 +364,40 @@ export const TH = {
     parts: { hand: "มือ", head: "หมวก", body: "เสื้อ", legs: "กางเกง" },
     weight: (each: string) => `น้ำหนัก ${each} WT`,
     weightAll: (each: string, all: string) => `น้ำหนัก ${each} WT · รวม ${all} WT`,
+  },
+  /** (G7.129) เทียบอุปกรณ์ที่ชี้กับชิ้นที่ใส่อยู่ (logic/gear-compare.ts · ui/item-compare-view.ts) */
+  compare: {
+    worn: "ใส่อยู่ตอนนี้",
+    pointed: "ชิ้นที่ชี้",
+    nothingWorn: "ยังไม่ได้ใส่",
+    wornInactive: "อาชีพนี้ใช้ไม่ได้ จึงไม่ได้ค่าจากชิ้นนี้",
+    better: "▲ ดีกว่าที่ใส่อยู่",
+    worse: "▼ ด้อยกว่าที่ใส่อยู่",
+    betterOverall: "▲ ดีกว่าโดยรวม",
+    worseOverall: "▼ ด้อยกว่าโดยรวม",
+    mixed: "● เด่นคนละด้าน",
+    same: "= เท่ากัน",
+    betterThanNone: "▲ ใส่แล้วเก่งขึ้น",
+    sameAsNone: "= ใส่แล้วค่าพลังเท่าเดิม",
+    after: "ใส่แล้ว:",
+    gain: "ได้",
+    lose: "เสีย",
+    level: (n: number) => `ใส่ได้ที่ Lv. ${n}`,
+    setLost: (name: string) => `เสียโบนัสเซต${name}`,
+    setGained: (name: string, n: number) => `ได้โบนัสเซต${name} ครบ ${n}`,
+    setDropped: (name: string, n: number) => `โบนัสเซต${name}เหลือแค่ครบ ${n}`,
+    equal: "เท่ากัน",
+    none: "–",
+    pending: "ยังไม่มีผล",
+    mark: "ดีกว่าที่ใส่อยู่",
+    /** ค่าของตัวละครในแถบสรุป */
+    values: {
+      atk: "โจมตี", matk: "โจมตีเวท", maxHp: "เลือด", def: "ป้องกัน", mdef: "ป้องกันเวท", maxMp: "มานา",
+      critPct: "คริติคอล", critDamagePct: "แรงคริติคอล", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว",
+      damage: "ดาเมจ", guard: "ลดเจ็บ", break: "ทุบโล่มอน",
+    },
+    /** ค่าบนไอเทมในสองกล่อง */
+    rows: { atk: "พลังโจมตี", matk: "โจมตีเวท", def: "พลังป้องกัน", mdef: "ป้องกันเวท", hp: "เลือดสูงสุด", mp: "มานาสูงสุด", crit: "คริติคอล", damage: "ดาเมจ", break: "ลดโล่มอน", guard: "ลดดาเมจที่โดน" },
   },
   v88: {
     bagTitle: "กระเป๋า",
@@ -446,7 +491,9 @@ export const TH = {
     statMissing: (n: number) => `ขาดอีก ${n} แต้ม`,
     statAtCap: (key: string, cap: number) => `${key} สูงสุดแล้ว (${cap})`,
     // (G4.29) ค่าที่ใช้คิดแต้ม = 5 + แต้มที่ลงเอง ไม่นับโบนัสอาชีพและอุปกรณ์ (ค่าที่หน้าต่างแสดงรวมทั้งหมด)
-    statCostRule: "นับแต้มที่ลงเอง · ถึง 20 ใช้ 2 · ถึง 30 ใช้ 3",
+    statCostRule: ["นับแต้มที่ลงเอง", ...COST_STEPS.map((v) => `ถึง ${v} ใช้ ${noviceStatCost(v)}`)].join(" · "),
+    // (G4.35 เจ้าของสั่ง 27 ธ.ค.) บอกครั้งเดียวหลังจอโหลดปิด เมื่อเซิร์ฟเวอร์คืนแต้มทั้งหมดให้ (S2C.growth.statsRefunded)
+    statRefunded: "ปรับสมดุลสเตตัสใหม่ · คืนแต้มทั้งหมดให้ลงใหม่ที่หน้าตัวละคร",
     statCounted: (n: number) => `นับที่ลงเอง ${n}`,
     statNames: { str: "พลัง", agi: "ว่องไว", vit: "ความอึด", int: "ปัญญา", dex: "แม่นยำ", luk: "โชค" } as Record<string, string>,
     statLess: (key: string) => `ลด ${key}`,
@@ -697,11 +744,10 @@ export const TH = {
   hotbar: {
     dashLabel: "พุ่ง",
     basicLabel: "โจมตี",
-    skillHint: (n: string) => `กด ${n} เพื่อใช้ · ลากไปช่องอื่นได้`,
+    skillHint: (n: string) => `กด ${n} เพื่อใช้ · ลากออกเพื่อเอาออก`,
     emptyHint: (_n: string) => "ลากยาจากกระเป๋าหรือสกิลจากหน้าต่างสกิล (K) มาวาง",
     potionKeys: "ยาวางได้ที่ช่อง 1–8",
-    skillHere: "ช่องนี้มีสกิลอยู่ · ย้ายสกิลไปช่องอื่นก่อน",
-    skillKept: "ยังเอาสกิลออกจากแถบไม่ได้ (รอหน้าต่างสกิล) · ลากไปช่องอื่นได้",
+    skillCleared: (n: string) => `เอาสกิลออกจากช่อง ${n} · กด K ลากกลับมาได้`,
     skillSet: (name: string, n: string) => `วาง${name}ที่ช่อง ${n}`,
     skillCannot: "สกิลนี้วางบนแถบลัดไม่ได้",
     notLearned: (name: string) => `ยังไม่ได้เรียน${name}`,

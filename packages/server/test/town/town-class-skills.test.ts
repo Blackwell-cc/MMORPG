@@ -52,14 +52,14 @@ async function enter(room:TownRoom,key:string){
 test("G5.92 a new Mage beside the trainer learns Mage skills in town, and the town room saves them",async()=>{
  const key="town-mage-"+newRequestId(),room=await town(),p=await enter(room,key);
  const changed=await p.become("mage");
- assert.equal(changed.growth!.skillPoints,5);assert.equal(changed.growth!.skillRanks["mage541.fire.1"]??0,0);
+ assert.equal(changed.growth!.skillPoints,9);assert.equal(changed.growth!.skillRanks["mage541.fire.1"]??0,0);
  const first=await p.learn({"mage541.fire.1":2,"mage541.mana":1});
  assert.equal(first.ok,true,JSON.stringify(first));
- assert.equal(first.growth!.skillRanks["mage541.fire.1"],2);assert.equal(first.growth!.skillPoints,2);
+ assert.equal(first.growth!.skillRanks["mage541.fire.1"],2);assert.equal(first.growth!.skillPoints,6);
  await p.sdk.leave(true);await until(()=>(room as any).runtimes.size===0,"ออกจากห้อง");
  const back=await enter(await town(),key);
  const saved=back.rt().growth.snapshot(back.rt().state.level) as GrowthSnapshot;
- assert.equal(saved.jobId,"mage");assert.equal(saved.skillRanks["mage541.fire.1"],2);assert.equal(saved.skillRanks["mage541.mana"],1);assert.equal(saved.skillPoints,2);
+ assert.equal(saved.jobId,"mage");assert.equal(saved.skillRanks["mage541.fire.1"],2);assert.equal(saved.skillRanks["mage541.mana"],1);assert.equal(saved.skillPoints,6);
 });
 
 test("G7.120 the class kit is worn in town at once: every player sees it, and the bag arrives before the answer",async()=>{
@@ -85,9 +85,9 @@ test("G5.92 the town still refuses a Mage: unknown ids, Warrior and Archer skill
  assert.equal((await p.learn({"mage541.fire.1":1,"warrior.thrust":1})).reason,"unknown-skill","ปนกันก็ไม่ลงให้ทั้งชุด");
  assert.equal((await p.learn({"mage541.fire.2":1})).reason,"needs-prerequisite","ยังไม่ได้เรียนท่าก่อนหน้า");
  assert.equal((await p.learn({"mage541.fire.1":999})).reason,"over-cap","เกินระดับสูงสุด");
- assert.equal((await p.learn({"mage541.mana":6})).reason,"not-enough-points","มี 5 แต้ม");
+ assert.equal((await p.learn({"mage541.mana":10})).reason,"not-enough-points","มี 9 แต้ม");
  assert.deepEqual(p.rt().growth.record.skillsLearned,{},"ที่ถูกปฏิเสธต้องไม่ลงให้เลย");
- assert.equal((await p.learn({"mage541.mana":5})).ok,true);
+ assert.equal((await p.learn({"mage541.mana":9})).ok,true);
  const none=await p.learn({"mage541.fire.1":1});
  assert.equal(none.ok,false);assert.equal(none.reason,"not-enough-points");
 });
@@ -98,7 +98,7 @@ test("G5.92 point reset and stat points work for a Mage in town",async()=>{
  assert.equal((await p.learn({"mage541.fire.1":3})).ok,true);
  const reset=await p.ask(C2S.resetSkills,{});
  assert.equal(reset.ok,true,JSON.stringify(reset));assert.equal(reset.refunded,3);
- assert.equal(reset.growth!.skillPoints,5);assert.equal(reset.growth!.skillRanks["mage541.fire.1"]??0,0);
+ assert.equal(reset.growth!.skillPoints,9);assert.equal(reset.growth!.skillRanks["mage541.fire.1"]??0,0);
  assert.equal((await p.ask(C2S.allocateStats,{add:{int:1}})).ok,true);
 });
 
@@ -107,7 +107,7 @@ test("G5.92 Warrior, Archer and Novice in town behave as before",async()=>{
  for(const [job,own,other] of [["warrior","warrior.thrust","mage541.fire.1"],["archer","archer.volley","mage541.fire.1"]] as const){
   const p=await enter(room,`town-${job}-`+newRequestId());await p.become(job);
   assert.equal((await p.learn({[other]:1})).reason,"unknown-skill",job);
-  const ok=await p.learn({[own]:1});assert.equal(ok.ok,true,`${job} ${JSON.stringify(ok)}`);assert.equal(ok.growth!.skillPoints,4);
+  const ok=await p.learn({[own]:1});assert.equal(ok.ok,true,`${job} ${JSON.stringify(ok)}`);assert.equal(ok.growth!.skillPoints,8);
  }
  const novice=await enter(room,"town-novice-"+newRequestId());
  assert.equal((await novice.learn({"mage541.fire.1":1})).reason,"class-locked");

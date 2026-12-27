@@ -20,19 +20,31 @@ export function reachedClassLevel(before: number | undefined, after: number, job
   return before !== undefined && before < CLASS_CHOICE_LEVEL && canChooseClass(jobId, after);
 }
 
+/**
+ * (G5.108 เจ้าของสั่ง 27 ธ.ค. 2026) เตือนก่อนกดเปลี่ยนอาชีพ: แต้มสกิลรีเซ็ตและได้คืนครบ (เลขเดียวกับที่เซิร์ฟเวอร์ให้)
+ */
+export const SKILL_RESET_NOTICE = `แต้มสกิลจะรีเซ็ต · ได้คืนครบ ${GROWTH.skillPoints.classStart} แต้มไปลงสกิลอาชีพใหม่ · สกิล Novice จะหายจากแถบลัด`;
+/** (G5.108) ขั้นยืนยัน: บอกซ้ำสั้น ๆ */
+export function confirmClassText(name: string): string {
+  return `ยืนยันเลือก ${name} ใช่ไหม · แต้มสกิลจะรีเซ็ต ได้คืนครบ ${GROWTH.skillPoints.classStart} แต้ม`;
+}
+/** (G5.108) หลังเปลี่ยนอาชีพ: แต้มพร้อมลง (จำนวนจากเซิร์ฟเวอร์) */
+export function classPointsReady(points: number): string {
+  return `ได้คืน ${points} แต้มสกิลแล้ว · กด K เปิดหน้าต่างสกิลเพื่อลงแต้ม`;
+}
+
 /** โบนัสถาวรของอาชีพ และ HP MP ที่เพิ่ม (รวมผลสเตตัสที่ลงไว้) · ข้อความเดียวกับแผงเดิม */
 export function choicePreview(job: FirstClass, level: number, added: Partial<StatBlock> | undefined): string {
   const p = CLASS_PROFILES[job];
   const before = noviceCombat(level, "novice", added ?? {});
   const after = noviceCombat(level, job, added ?? {});
   const bonus = Object.entries(p.bonus).map(([id, n]) => id.toUpperCase() + " +" + n).join(" · ");
-  // (G7.120) ชุดที่ได้และสวมให้ทันทีตอนเปลี่ยนอาชีพ อ่านจากตารางเดียวกับเซิร์ฟเวอร์ · (G5.92) สกิลเริ่ม 0 ได้แต้มไปลงเอง
+  // (G7.120) ชุดที่ได้และสวมให้ทันทีตอนเปลี่ยนอาชีพ อ่านจากตารางเดียวกับเซิร์ฟเวอร์ · (G5.108) เรื่องแต้มสกิลอยู่ใน SKILL_RESET_NOTICE
   const name = (id: string) => ITEM_TYPES[id]?.name ?? id;
   const kit = (CLASS_KITS[job] ?? []).map(([, id]) => name(id)).join(" · ");
   const hat = CLASS_KIT_HATS[job];
   const gear = kit ? `ได้ฟรีและสวมให้ทันที: ${kit} (${hat ? name(hat) + "และ" : ""}ของที่สวมอยู่เข้ากระเป๋า)` : "ใช้ของที่สวมอยู่ต่อได้เลย";
-  const skills = `สกิลอาชีพเริ่ม Lv. 0 ทุกท่า · ได้ ${GROWTH.skillPoints.classStart} แต้มไปลงเอง แล้วลากลงแถบลัด`;
-  return `${bonus}\nHP +${after.maxHp - before.maxHp} · MP +${after.maxMp - before.maxMp} (รวมผลสเตตัส)\n${gear}\n${skills}`;
+  return `${bonus}\nHP +${after.maxHp - before.maxHp} · MP +${after.maxMp - before.maxMp} (รวมผลสเตตัส)\n${gear}\nแต้มสเตตัสที่ลงไว้อยู่เหมือนเดิม`;
 }
 
 const REASON: Record<NonNullable<ChangeJobResult["reason"]>, string> = {

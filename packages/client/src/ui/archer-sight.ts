@@ -1,4 +1,5 @@
-import { SIGHT, archerRange } from "@upclass/shared/data/archer.ts";
+import { SIGHT, type archerRange } from "@upclass/shared/data/archer.ts";
+import { shotRange } from "../logic/archer-reach.ts";
 import { setArcherIcon } from "./archer-skill-board.ts";
 import "./archer-sight.css";
 
@@ -43,7 +44,8 @@ export class ArcherSightMeter {
       distance = Math.min(distance, Math.hypot(t.x-pos.x,t.y-pos.y));
     }
     const rank = player.sightRank ?? 0;
-    const range = archerRange(player, serverNow);
+    // (G12.26) เลขเดียวกับที่ AUTO และการยิงใช้
+    const range = shotRange(player, serverNow);
     const d = Math.ceil(distance);
     const key = [rank, this.dex, range, d, lock].join("/");
     if (this.panel.hidden) this.panel.hidden = false;
