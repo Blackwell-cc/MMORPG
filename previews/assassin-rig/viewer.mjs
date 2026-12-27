@@ -1,6 +1,8 @@
-import {strike,first,second,duration} from './attack.mjs'
+import {trails,drawSlashes} from './slash.mjs'
+import {strike,first,second,third,duration} from './attack.mjs'
 import {load,draw,pose,screen,speed,stride,gaitScale,sets,options} from './rig.mjs'
 import {StrideLean} from '../../packages/client/src/art/world/stride-lean.ts'
+const paths=trails(pose(0,0))
 const strideLean=new StrideLean()
 const el=id=>document.getElementById(id)
 const names={assassin:'Assassin',warrior:'Warrior',archer:'Archer',mage:'Mage'}
@@ -12,6 +14,8 @@ const views=['solo','original','pair','zoom']
 let view='solo',face=1,auto=false,paused=false,slow=false,guide=false
 let time=0,amount=0,distance=0,x=0,y=0,previous=0
 let phase=.47,lean=0,walking=false,start=0,legTime=0,scroll=0
+let effects=true
+el('fx').onclick=()=>{effects=!effects;update()}
 let chestAngle=0
 let attacking=false,loop=false,elapsed=0
 const ready=()=>kits.assassin.right==='dagger' && kits.assassin.left==='dagger'
@@ -42,7 +46,8 @@ function advance(dt){
  }
  const ms=Math.min(duration,Math.round(elapsed))
  seek.value=ms
- const label=ms===0 || ms===duration?'พัก':ms<first-35?'ง้าง':ms<first+65?'ซ้าย':ms<second-45?'บิดตัว':ms<second+85?'ขวา':'คืนท่า'
+ const label=ms===0 || ms===duration?'พัก':ms<first-50?'เตรียม':ms<second-75?'1 ขวา '+(face>0?'↖':'↗')
+  :ms<third-95?'2 ซ้าย '+(face>0?'→':'←'):ms<third+110?'3 ขวา '+(face>0?'↙':'↘'):'คืนท่า'
  const value=ready()?label+' · '+(ms/1000).toFixed(2)+' วิ':'ใส่มีดทั้งสองมือ'
  if(el('beat').value!==value) el('beat').value=value
 }
@@ -75,10 +80,11 @@ function update(){
  pressed('slow',slow)
  pressed('pause',paused)
  pressed('rig',guide)
+ pressed('fx',effects)
  pressed('left',face<0)
  pressed('right',face>0)
  el('pause').textContent=paused?'เล่นต่อ':'หยุดภาพ'
- el('mode').textContent=(paused?'หยุดภาพ':attacking?'ฟันซ้าย → ขวา':moving()?'เดิน':'ยืนพัก')+' · หัน'+(face>0?'ขวา':'ซ้าย')+' · '+options.body[1][kit.body]
+ el('mode').textContent=(paused?'หยุดภาพ':attacking?'ฟันขวา → ซ้าย → ขวา':moving()?'เดิน':'ยืนพัก')+' · หัน'+(face>0?'ขวา':'ซ้าย')+' · '+options.body[1][kit.body]
 }
 for(const id in names){
  const b=document.createElement('button')
@@ -199,12 +205,12 @@ function paint(dt){
  const field=view==='zoom'
  const column=pair?width/2:width
  const ground=height*(field ? .64 : pair ? .85 : .91)
- const size=field?screen:Math.min((ground-20)/515,column/545)
+ const size=field?screen:Math.min((ground-20)/515,column/660)
  // In the magnified views the camera follows both heroes. At 100% walk
  // across the field with the same world units per second as the client.
  time+=dt
  legTime+=dt
- const limit=Math.max(0,width/2-270*size)
+ const limit=Math.max(0,width/2-330*size)
  const key=(a,b)=>Number(held.has(a)||held.has(b))
  const dx=auto?face:key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
  const dy=field?key('KeyS','ArrowDown')-key('KeyW','ArrowUp'):0
@@ -271,6 +277,7 @@ function paint(dt){
  }
  const center=view==='original'?1.5*column:column/2
  draw(c,img,kits.assassin,center+x,ground+y,size,face,r,guide)
+ if(effects && attacking) drawSlashes(c,paths,elapsed,r,center+x,ground+y,size,face)
  if(view==='pair'){
   const other=partner()==='archer'?pose(time,phase*stride,amount,lean,'archer'):base
   draw(c,img,kits[partner()],column*1.5+x,ground,size,face,other,guide,partner())

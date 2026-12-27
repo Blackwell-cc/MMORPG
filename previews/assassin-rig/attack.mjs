@@ -1,38 +1,46 @@
 import {at,solve,track} from '../warrior-rig-v99/skeleton.mjs'
 import {armPose} from './rig.mjs'
 
-// The two accents are review poses only. There are no combat events in this viewer.
-export const first=150, second=330, duration=600
-// Arms: absolute upper arm, forearm and blade headings, clockwise in artwork space.
-// The far arm chops down as the near elbow chambers, then the near blade sweeps up.
-// Use the same monotone interpolation as the Warrior leg and torso tracks.
+// Times mark the three review accents, not authoritative combat events.
+export const first=170, second=350, third=540, duration=800
+// Absolute upper arm, forearm and blade headings, clockwise in artwork space.
+// The right hand rises across the target, the left cuts level, then the
+// near shoulder drops through the final stroke. Both feet use the shared IK.
 const rest={off:[67,58,117],arm:[119,104,50]}
+const planted=[96,-24,0]
 const keys=[
  [0,rest],
- [85,{x:-14,y:-132,lean:6,nod:-4,far:[71,-43,-9],off:[1,-55,-68],arm:[154,122,83]}],
- [first,{x:27,y:-123,lean:15,nod:-10,far:[97,-24,0],off:[9,-14,1],arm:[169,136,112]}],
- [174,{x:33,y:-120,lean:16,nod:-10,far:[97,-24,0],off:[15,-6,14],arm:[166,133,117]}],
- [233,{x:24,y:-113,lean:12,nod:-7,far:[97,-24,0],off:[69,31,69],arm:[133,83,92]}],
- [275,{x:26,y:-112,lean:14,nod:-11,far:[97,-24,0],off:[102,58,108],arm:[73,36,43]}],
- [second,{x:49,y:-121,lean:18,nod:-16,near:[-57,-29,10],far:[97,-24,0],off:[147,115,142],arm:[15,-6,-4]}],
- [355,{x:51,y:-123,lean:18,nod:-17,near:[-57,-29,10],far:[97,-24,0],off:[163,138,157],arm:[8,-17,-16]}],
- [405,{x:30,y:-136,lean:11,nod:-13,near:[-57,-27,7],far:[97,-24,0],off:[143,116,139],arm:[9,-37,-52]}],
- [485,{x:4,y:-131,lean:4,nod:-6,far:[72,-39,2],off:[84,45,90],arm:[85,8,2]}],
- [555,{x:-3,y:-149,lean:0,nod:1,off:[64,54,111],arm:[122,96,47]}],
+ [62,{x:-12,y:-122,lean:9,nod:-4,far:[68,-39,-8],arm:[131,80,63],off:[51,18,76]}],
+ [125,{x:38,y:-111,lean:19,nod:-11,far:planted,arm:[24,19,33],off:[126,106,146]}],
+ [first,{x:38,y:-123,lean:16,nod:-14,far:planted,near:[-57,-28,8],arm:[17,-13,0],off:[163,135,155]}],
+ [216,{x:24,y:-141,lean:8,nod:-10,far:planted,near:[-57,-29,10],arm:[12,-32,-76],off:[134,114,139]}],
+ [241,{x:17,y:-139,lean:7,nod:-10,far:planted,arm:[23,-29,-64],off:[114,75,93]}],
+ [285,{x:4,y:-124,lean:8,nod:-6,far:planted,arm:[86,21,-8],off:[97,-63,9]}],
+ [324,{x:19,y:-123,lean:12,nod:-8,far:planted,arm:[130,96,85],off:[54,-62,16]}],
+ [second,{x:31,y:-122,lean:15,nod:-10,far:planted,arm:[162,121,125],off:[16,-49,25]}],
+ [385,{x:41,y:-121,lean:17,nod:-13,far:planted,near:[-57,-27,7],arm:[169,135,131],off:[-2,-23,21]}],
+ [415,{x:34,y:-126,lean:14,nod:-11,far:planted,arm:[113,22,38],off:[6,-9,21]}],
+ [470,{x:16,y:-141,lean:7,nod:-9,far:planted,arm:[6,-39,-62],off:[92,63,93]}],
+ [495,{x:43,y:-127,lean:13,nod:-11,far:planted,near:[-57,-31,13],arm:[-7,-26,-33],off:[137,106,133]}],
+ [third,{x:43,y:-114,lean:23,nod:-13,far:planted,near:[-57,-33,16],arm:[35,-17,20],off:[171,150,158]}],
+ [591,{x:39,y:-103,lean:20,nod:-10,far:planted,arm:[53,12,100],off:[152,111,148]}],
+ [625,{x:26,y:-107,lean:17,nod:-9,far:planted,arm:[76,17,137],off:[139,106,139]}],
+ [715,{x:1,y:-136,lean:4,nod:-5,far:[77,-43,1],arm:[125,77,73],off:[78,52,85]}],
  [duration,rest]
 ]
-// Project shoulder rotation in profile. The cape follows the lunge a beat later.
+// Shoulder turn and trailing cloth pitch follow the change of lead.
 const twist=[
- [0,{}],[85,{x:-4,y:-5}],[first,{x:-6,y:-23}],[216,{x:1,y:-32}],
- [275,{x:30,y:-22}],[second,{x:45,y:-30}],[370,{x:46,y:-38}],
- [405,{x:52,y:-28}],[485,{x:12,y:1}],[555,{x:0,y:4}],[duration,{}]
-].map(([t,{x=0,y=0}])=>[t,{x,y}])
+ [0,0,0],[62,-6,-7],[125,52,-23],[first,46,-35],[216,50,-28],
+ [285,6,-9],[second,-6,-23],[385,-7,-31],[415,6,-26],
+ [470,50,-14],[495,54,-22],[third,33,-40],[591,24,-47],
+ [625,9,-34],[715,-4,3],[duration,0,0]
+].map(([t,x,y])=>[t,{x,y}])
 
 export function strike(ms,idle){
  if(ms<=0 || ms>=duration) return idle
  const p=track(keys,ms)
  const {x:turn,y:cloth}=track(twist,ms)
- const t=Math.min(1,ms/85,(duration-ms)/115)
+ const t=Math.min(1,ms/62,(duration-ms)/85)
  const settle=1-t*t*(3-2*t)
  const r=solve(p)
  // Carry the breath through entry and exit without changing the planted feet.

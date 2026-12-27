@@ -8,29 +8,51 @@ const {chromium}=require(process.env.UPCLASS_PLAYWRIGHT||'playwright')
   const page=await browser.newPage({viewport:{width:1366,height:1020}})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto(pathToFileURL(path.resolve(process.argv[2]||'D:/UPCLASS-Previews/Assassin-08/rig.html')).href)
+  // Use a stable raster backend for pixel readback throughout the comparisons.
+  await page.addInitScript(()=>document.addEventListener('readystatechange',()=>{
+   document.getElementById('hero')?.getContext('2d',{willReadFrequently:true})
+  }))
+  await page.goto(pathToFileURL(path.resolve(process.argv[2]||'D:/UPCLASS-Previews/Assassin-09/rig.html')).href)
   await page.waitForFunction(()=>window.preview)
-  // Inspect actual rendered poses, including the two distinct hands at contact.
+  await page.evaluate(()=>document.fonts.ready)
+  await page.waitForFunction(()=>preview.elapsed>90)
+  // Compare the same frozen pose with and without its own blade path.
   assert.equal(await page.evaluate(()=>preview.attacking),true)
   const scrub=ms=>page.evaluate(async ms=>{
    const seek=document.getElementById('seek')
    seek.value=ms
    seek.dispatchEvent(new Event('input'))
    await new Promise(requestAnimationFrame)
-   return [preview.elapsed,preview.chestAngle,document.getElementById('beat').value,
-    document.querySelector('#hero').toDataURL().slice(-50000)]
+   const c=document.getElementById('hero')
+   const rgba=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+   let red=0
+   for(let i=0;i<rgba.length;i+=4) red+=rgba[i]
+   return [preview.elapsed,preview.chestAngle,document.getElementById('beat').value,red]
   },ms)
-  const a=await scrub(150)
-  assert.deepEqual(a.slice(0,3),[150,15,'ซ้าย · 0.15 วิ'])
+  for(const [ms,lean,name] of [[170,16,'1 ขวา ↖'],[350,15,'2 ซ้าย →'],[540,23,'3 ขวา ↙']]){
+   const lit=await scrub(ms)
+   assert.deepEqual(lit.slice(0,3),[ms,lean,name+' · '+(ms/1000).toFixed(2)+' วิ'])
+   await page.click('#fx')
+   const bare=await scrub(ms)
+   assert.notEqual(lit[3],bare[3])
+   await page.click('#fx')
+   assert.deepEqual(await scrub(ms),lit)
+  }
   await page.waitForTimeout(90)
-  assert.equal(await page.evaluate(()=>preview.elapsed),150)
+  assert.equal(await page.evaluate(()=>preview.elapsed),540)
   await page.click('#left')
-  assert.ok((await scrub(150))[3]!==a[3])
+  assert.match((await scrub(540))[2],/↘/)
   await page.click('#right')
-  const b=await scrub(330)
-  assert.deepEqual(b.slice(0,3),[330,18,'ขวา · 0.33 วิ'])
-  assert.ok(a[3]!==b[3])
-  assert.equal((await scrub(600))[1],0)
+  const clean=await scrub(800)
+  assert.equal(clean[1],0)
+  await page.click('#fx')
+  assert.deepEqual(await scrub(800),clean)
+  await page.click('#fx')
+  await scrub(350)
+  for(const kit of ['warrior','archer','mage','assassin']){
+   await page.click('#set-'+kit)
+   assert.equal(await page.evaluate(()=>preview.elapsed),350)
+  }
   await page.click('#slow')
   await page.click('#attack')
   await page.waitForFunction(()=>preview.elapsed>50)
@@ -43,7 +65,7 @@ const {chromium}=require(process.env.UPCLASS_PLAYWRIGHT||'playwright')
   await page.waitForFunction(()=>preview.elapsed>100)
   await page.waitForFunction(()=>!preview.attacking)
   await page.click('#loop')
-  await page.waitForFunction(()=>preview.elapsed>620)
+  await page.waitForFunction(()=>preview.elapsed>820)
   await page.waitForFunction(()=>preview.elapsed<150 && preview.attacking)
   await page.click('#original')
   assert.equal(await page.locator('#legend span').count(),2)
@@ -126,6 +148,6 @@ const {chromium}=require(process.env.UPCLASS_PLAYWRIGHT||'playwright')
   await page.waitForFunction(()=>window.preview)
   assert.equal(await page.evaluate(()=>preview.attacking||preview.moving),false)
   assert.deepEqual(errors,[])
-  console.log('PASS: alternating strikes, scrub, facing, slow, disarm, repeat, J, reduced motion, live Warrior pitch, recovery, field movement, four sets while walking, 21 reversible swaps, stop, keyboard, pause, phone layout, left/right, both hand slots, boots, rig, game zoom, no page errors')
+  console.log('PASS: three strokes, FX on/off, no residue, mid-combo gear, scrub, facing, slow, disarm, repeat, J, reduced motion, live Warrior pitch, recovery, field movement, four sets while walking, 21 reversible swaps, stop, keyboard, pause, phone layout, left/right, both hand slots, boots, rig, game zoom, no page errors')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)})
