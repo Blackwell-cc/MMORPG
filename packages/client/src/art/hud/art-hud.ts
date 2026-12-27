@@ -309,6 +309,10 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
 ];
 
 const MAX_NOTICES = 5;
+/** (G4.35) ข้อความที่บอกครั้งเดียวและต้องได้อ่าน: อยู่บนจอนานกว่าข้อความปกติ */
+const IMPORTANT_NOTICE_MS = 12_000;
+/** (G4.35) จอโหลดแรก (ui/loading.ts) และจอโหลดเปลี่ยนแมพ (ui/map-loading.ts) ที่ยังบังเกมอยู่ */
+const LOADING_COVERS = "#arrival, .map-cover:not([hidden])";
 /** ขนาด HUD ที่ผู้เล่นเลือก เก็บในเครื่อง (ตั้งค่า) */
 const HUD_PERCENT_KEY = "upclass.hudPercent";
 /** ความทึบของแถว/ปุ่มที่ยังไม่มีระบบ */
@@ -424,6 +428,8 @@ export class ArtHud implements HudView {
   /** ภาพแผนที่ทั้งแมพ ตามรหัสแมพ (โหลดครั้งแรกที่เห็นแมพนั้น) */
   private readonly mapImages = new Map<string, MapImage | "loading">();
   private readonly notices: Notice[] = [];
+  /** (G4.35) ข้อความที่มาตอนเข้าห้อง รอจอโหลดปิดก่อนจึงแสดง */
+  private afterLoading: string | undefined;
   private readonly onSceneEnd = () => this.destroy();
 
   private readonly health = new HpMotion();
@@ -820,6 +826,7 @@ export class ArtHud implements HudView {
   }
 
   setGrowth(g: GrowthView): void {
+    if (g.statsRefunded) this.afterLoading = TH.v88.statRefunded;
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
@@ -1082,7 +1089,7 @@ export class ArtHud implements HudView {
     this.help.textContent = text;
   }
 
-  notice(text: string, tone: NoticeTone): void {
+  notice(text: string, tone: NoticeTone, ms: number = TUNING.noticeMs): void {
     if (this.destroyed) return;
     const now = this.scene.time.now;
     // ข้อความเดิมที่ยังแสดงอยู่ ต่อเวลาแทนการซ้อนเพิ่ม · (G15.39) เรื่องเดียวกันคนละคำ (อยู่ไกลเกินไป) = แถวเดิมเปลี่ยนคำ
@@ -1094,14 +1101,14 @@ export class ArtHud implements HudView {
         same.el.textContent = text;
         same.el.className = `ahud-notice ${tone}`;
       }
-      same.until = now + TUNING.noticeMs;
+      same.until = now + ms;
       same.el.style.opacity = "1";
       this.orderNotices();
       return;
     }
     const node = el("div", `ahud-notice ${tone}`, this.noticeBox);
     node.textContent = text;
-    this.notices.push({ el: node, text, until: now + TUNING.noticeMs });
+    this.notices.push({ el: node, text, until: now + ms });
     while (this.notices.length > MAX_NOTICES) this.notices.shift()?.el.remove();
     this.orderNotices();
   }
@@ -1131,6 +1138,10 @@ export class ArtHud implements HudView {
   update(_now: number, width: number, height: number): void {
     if (this.destroyed) return;
     const now = this.scene.time.now;
+    if (this.afterLoading && !document.querySelector(LOADING_COVERS)) {
+      this.notice(this.afterLoading, "good", IMPORTANT_NOTICE_MS);
+      this.afterLoading = undefined;
+    }
     for (let i = this.notices.length - 1; i >= 0; i--) {
       const n = this.notices[i]!;
       const left = n.until - now;

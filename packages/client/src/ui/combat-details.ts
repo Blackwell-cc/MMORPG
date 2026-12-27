@@ -8,6 +8,7 @@ import { bagCapacity } from "@upclass/shared/rules/bag-weight.ts";
 import type { StatPlan } from "../logic/stat-plan.ts";
 import { combatAfter, type PreviewSource } from "../logic/stat-preview.ts";
 import { noviceLive } from "../logic/novice-live.ts";
+import { hpRegenText } from "../logic/combat-stats-view.ts";
 
 const label = {warrior:"Warrior", mage:"Mage", archer:"Archer"};
 /** ชื่ออาชีพบนหัวกล่อง · Novice ใช้ท่าดาบของ Warrior (role) แต่ยังไม่ใช่ Warrior */
@@ -84,6 +85,9 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     pct("เจาะเกราะ", c.penetrationPct, next.penetrationPct, note(by("DEX", NOVICE.penetrationPerDex, `${NOVICE.penetrationCap}%`), "penetrationPct", "ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย"));
     rows.push(["การป้องกันและการฟื้นตัว",""]);
     line("HP สูงสุด", c.maxHp, next.maxHp, "", `VIT +1 → +${NOVICE.hpPerVit}`);
+    // (G4.36) เลือดฟื้นเองตลอด รวมตอนสู้ · พัก = ไม่ตีและไม่โดนตี 5 วินาที (เซิร์ฟเวอร์ใช้กติกาเดียวกับมานา)
+    if (c.hpRegen !== undefined) rows.push(["ฟื้นเลือด", hpRegenText(c.hpRegen), next.hpRegen !== undefined && next.hpRegen !== c.hpRegen ? `${next.hpRegen.toFixed(2)}/วิ` : undefined,
+      `ฟื้นระหว่างสู้ด้วย · VIT +1 → +${NOVICE.hpRegenPerVit} · เลเวล +1 → +${NOVICE.hpRegenPerLevel} · พัก = ไม่ตีและไม่โดนตี 5 วินาที`]);
     // MP สูงสุดจากแถบตัวละคร (รวมอุปกรณ์) · ส่วนที่จะเพิ่มจากแต้ม INT คิดจากสูตร
     const mpGain = (next.maxMp ?? 0) - (c.maxMp ?? 0);
     line("MP สูงสุด", maxMp, maxMp + mpGain, "", `INT +1 → +${NOVICE.mpPerInt}`);

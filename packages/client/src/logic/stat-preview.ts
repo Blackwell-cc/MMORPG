@@ -20,11 +20,11 @@ import { noviceLive } from "./novice-live.ts";
 export const TH_PENDING = "(ยังไม่มีผล)";
 
 type CombatKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct" | "maxMp"
-  | "attackSpeedPct" | "dodgePct" | "critDamagePct" | "penetrationPct" | "castSpeedPct";
+  | "attackSpeedPct" | "dodgePct" | "critDamagePct" | "penetrationPct" | "castSpeedPct" | "hpRegen";
 /** (G4.32) carry = น้ำหนักที่แบกได้ (rules/bag-weight.ts) ไม่อยู่ในค่าพลังต่อสู้ คิดจาก STR รวมอุปกรณ์ */
 export type PreviewKey = CombatKey | "carry";
 // (G4.29 · แชมป์ ทีม G 23 ธ.ค.) ค่าใหม่ของ G4.28 (ทาง Novice เท่านั้น ตัวละครแบบเดิมไม่มีค่าเหล่านี้ จึงไม่มีบรรทัดเพิ่ม)
-const KEYS: readonly CombatKey[] = ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"];
+const KEYS: readonly CombatKey[] = ["atk", "def", "matk", "mdef", "maxHp", "hpRegen", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"];
 /** ค่าที่เป็นร้อยละ: ทาง Novice แสดง % ต่อท้าย (ตัวละครแบบเดิมคงข้อความเดิม) */
 const PCT = new Set<PreviewKey>(["critPct", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"]);
 
@@ -43,6 +43,7 @@ export const PREVIEW_ROW: Readonly<Record<PreviewKey, CombatRowId | undefined>> 
   critDamagePct: undefined,
   penetrationPct: "stat-hit",
   castSpeedPct: undefined,
+  hpRegen: undefined,
   carry: undefined,
 };
 
@@ -59,6 +60,7 @@ const LABEL: Record<PreviewKey, string> = {
   critDamagePct: "ความแรงคริติคอล",
   penetrationPct: "เจาะเกราะ",
   castSpeedPct: "ร่ายเวทไว",
+  hpRegen: "ฟื้นเลือด",
   carry: "น้ำหนักที่แบกได้",
 };
 
@@ -79,7 +81,7 @@ export interface PreviewLine {
   key: PreviewKey;
   label: string;
   delta: number;
-  /** (G4.29) "%" สำหรับค่าร้อยละของทาง Novice · ไม่มี = ไม่มีหน่วย (แบบเดิม) */
+  /** (G4.29) "%" สำหรับค่าร้อยละของทาง Novice · "/วิ" ฟื้นเลือด (G4.36) · ไม่มี = ไม่มีหน่วย (แบบเดิม) */
   unit?: string;
   /** (G4.29) ค่านี้เซิร์ฟเวอร์ยังไม่ใช้ (logic/novice-live.ts) · คำแนะนำต่อท้ายว่า "ยังไม่มีผล" */
   pending?: true;
@@ -142,6 +144,7 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
     if (typeof a !== "number" || typeof b !== "number" || a === b) return [];
     const line: PreviewLine = { key, label: LABEL[key], delta: Math.round((a-b)*100)/100 };
     if (novice && PCT.has(key)) line.unit = "%";
+    if (key === "hpRegen") line.unit = "/วิ";
     if (novice && !noviceLive(key)) line.pending = true;
     if (novice && key === other) line.unused = true;
     return [line];
@@ -154,11 +157,11 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
 /** (G4.29) ชื่อสั้นสำหรับบรรทัดคำแนะนำใต้แถวค่าเมื่อข้อความเต็มยาวเกินบรรทัด (ข้อความเต็มยังอยู่ในคำแนะนำของปุ่ม) */
 const SHORT: Record<PreviewKey, string> = {
   atk: "โจมตี", def: "ป้องกัน", matk: "โจมตีเวท", mdef: "ป้องกันเวท", maxHp: "HP", maxMp: "MP", critPct: "คริ",
-  critDamagePct: "แรงคริ", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว", carry: "แบก",
+  critDamagePct: "แรงคริ", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว", hpRegen: "ฟื้น", carry: "แบก",
 };
-/** แบบสั้น เช่น "โจมตี +1 · HP +4" · ค่าที่ยังไม่มีผลไม่ใส่ (บอกในข้อความเต็ม) */
+/** แบบสั้น เช่น "โจมตี +1 · HP +4" · ค่าที่ยังไม่มีผลไม่ใส่ (บอกในข้อความเต็ม) · (G4.36) ฟื้นเลือดขึ้นทีละ 0.04 บอกในข้อความเต็มและหน้ารายละเอียด */
 export function previewShort(lines: readonly PreviewLine[]): string {
-  return lines.filter((l) => !l.pending && !l.unused).map((l) => `${SHORT[l.key]} ${signed(l.delta)}${l.unit ?? ""}`).join(" · ");
+  return lines.filter((l) => !l.pending && !l.unused && l.key !== "hpRegen").map((l) => `${SHORT[l.key]} ${signed(l.delta)}${l.unit ?? ""}`).join(" · ");
 }
 
 /** ข้อความคำแนะนำของปุ่ม + เช่น "STR +1 → พลังโจมตี +1" · ไม่มีอะไรเปลี่ยน = "" */
