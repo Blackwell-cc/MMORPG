@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · ผังสกิล Assassin คลาส 1</title>
+<style>
+@font-face{font-family:Prompt;src:url('/art/v62/fonts/Prompt-Medium.ttf');font-weight:500}
+@font-face{font-family:Prompt;src:url('/art/v62/fonts/Prompt-SemiBold.ttf');font-weight:600}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#112b2c;font-family:Prompt,Tahoma,sans-serif}
+#field{position:absolute;inset:0;background-position:center;background-size:cover;opacity:.84}
+#root{position:absolute;inset:0}
+.assassin-board .as-art{background-repeat:no-repeat;border-radius:6px}
+.assassin-board .as-element[data-element=poison]{background:linear-gradient(#6cae31,#236c35);color:#eaffbe}
+.assassin-board .as-element[data-element=dark]{background:linear-gradient(#8b46a8,#43285e);color:#fff0ff}
+.assassin-board .as-element[data-element=wind]{background:linear-gradient(#388bb8,#255e95)}
+.assassin-board .skw-tag.ultimate{background:#a26b23}
+.assassin-board .skw-detail-name{font-size:25px}
+.assassin-board .skw-detail-line{width:80px!important}
+.assassin-board .skw-tag.d2-abs{left:174px!important}
+.assassin-board .skw-node-row .skw-tag{padding:0 7px}
+.assassin-board .skw-chain-item{min-width:0;padding:4px 6px;white-space:normal}
+.assassin-board .as-rule b{font-size:12px;line-height:16px}
+.assassin-board .skw-detail .skw-status:not(.skw-tip){top:76px!important;height:50px!important}
+.assassin-board .skw-info{margin-top:22px!important}
+.assassin-board .skw-levels{margin-top:22px!important}
+.assassin-board .skw-bonus{font-size:12.8px}
+.assassin-board .skw-level-head small{font-size:11px}
+.assassin-board .skw-detail .skw-status.skw-tip{font-size:12px}
+.assassin-board .skw-levels{grid-template-rows:25px 68px 28px 1fr!important}
+.assassin-board .skw-bonus span{white-space:normal;line-height:1.25}
+.assassin-board .skw-value b{font-size:13px!important}
+.assassin-board .skw-chain{height:61px!important}
+.assassin-board .skw-chain-item .as-art{width:24px;height:24px}
+.assassin-board .as-choices .as-art{width:18px;height:18px}
+.assassin-board .as-choices{gap:4px}
+.assassin-board .skw-plan-note select{height:30px}
+#reopen{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 25px;background:#244c40;color:#ffe4a6;border:1px solid #e0b465;border-radius:7px;font:600 18px Prompt;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="field"></div>
+<div id="root" class="d2 skw"><div id="stage" class="d2-stage"></div></div>
+<button id="reopen" hidden>เปิดผังสกิลนักฆ่า</button>
+<script type="module" src="./playtest/assassin-skill-preview.ts"></script>
+</body></html>

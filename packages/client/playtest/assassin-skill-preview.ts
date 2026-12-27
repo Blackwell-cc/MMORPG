@@ -1,0 +1,224 @@
+// Standalone player-facing preview. Reuses the actual Warrior/Archer UI frame, link painter and fonts.
+import { createSkillFrame, createSkillNode, drawSkillLink } from "../src/ui/skill-frame.ts";
+import { ensureStyle as ensureSkillStyle } from "../src/ui/skill-window.ts";
+import { ensureStyle as ensureD2Style, place } from "../src/ui/shop-d2.ts";
+import { startPicture } from "../src/art/ui/board-picture.ts";
+import "../src/ui/archer-skill-board.css";
+import atlas from "../../../previews/assassin-skill-board/icons.png?url";
+import field from "../../../previews/assassin-skill-board/field.png?url";
+
+type Id = "gust"|"spin"|"step"|"storm"|"venom"|"mist"|"deep"|"maze"|"lunge"|"cross"|"mark"|"night"|"instinct"|"critical"|"breath";
+type Kind = "active" | "buff" | "passive" | "ultimate";
+type Element = "wind" | "poison" | "dark" | "shared";
+type Skill = {
+  id: Id; name: string; kind: Kind; element: Element; index: number;
+  max: number; cd: number; mp: number; effect: string; value: (rank: number) => string;
+};
+const damage = (base:number, step:number) => (r:number) => `รวม ${base + (r-1)*step}% ต่อเป้า`;
+const ranks = (values:number[], suffix:string) => (r:number) => `${values[r-1]}${suffix}`;
+const skill = (id:Id,name:string,kind:Kind,element:Element,index:number,max:number,cd:number,mp:number,effect:string,value:Skill["value"]): Skill => ({
+  id,name,kind,element,index,max,cd,mp,effect,value
+});
+const skills: Skill[] = [
+  skill("gust","วายุสะบั้น","active","wind",0,10,2,6,"ฟันมีดคู่เป็นรูปพัด 2 ครั้ง โดนสูงสุด 3 ตัว",damage(115,5)),
+  skill("spin","คมวายุวน","active","wind",1,10,3,10,"หมุนฟันรอบตัว 3 ครั้ง โดนสูงสุด 5 ตัว",damage(150,8)),
+  skill("step","ก้าววายุ","buff","wind",2,5,30,10,"เพิ่มความเร็วโจมตีและเคลื่อนที่ นาน 12 วินาที",r=>`โจมตี / เดิน +${[5,6,7,8,10][r-1]}%`),
+  skill("storm","พายุมีด","ultimate","wind",3,5,12,18,"สร้างพายุคมมีดรอบตัว โดนสูงสุด 6 ตัว",ranks([300,325,350,375,400],"% ต่อเป้า")),
+  skill("venom","คมพิษคราม","active","poison",5,10,2,7,"ฟันและฝังพิษ 3 วินาที สูงสุด 3 ตัว · โจมตีซ้ำต่อเวลาพิษ",r=>`ฟัน ${95+(r-1)*5}% + พิษ ${15+r-1}%/วิ ×3`),
+  skill("mist","ละอองพิษ","active","poison",6,10,3,11,"กวาดมีดโดนสูงสุด 5 ตัว กระจายพิษจากมอนที่ติดพิษในวง",damage(110,6)),
+  skill("deep","พิษฝังลึก","passive","poison",7,5,0,0,"เพิ่มดาเมจพิษที่ทำตามเวลาของสายพิษ",r=>`ดาเมจพิษ +${[8,12,16,20,24][r-1]}%`),
+  skill("maze","วงกตพิษ","ultimate","poison",8,5,10,18,"ปักคมมีดระเบิดหมอกพิษ 3 ระลอก สูงสุด 5 ตัว",ranks([210,230,255,275,300],"% ต่อเป้า")),
+  skill("lunge","เงาลอบเชือด","active","dark",10,10,2,7,"พุ่งฟันเป้าหลักและทำรอยเงา 4 วิ · ตัวข้างเคียง 2 ตัวรับครึ่งหนึ่ง",r=>`เป้าหลัก ${110+(r-1)*5}% · รอบข้าง 50%`),
+  skill("cross","คมเงาไขว้","active","dark",11,10,2.5,11,"ฟันมีดรูปกากบาท สูงสุด 4 ตัว · ใช้รอยเงาเพิ่มดาเมจเป้าหลัก 20%",damage(140,8)),
+  skill("mark","รอยสังหาร","passive","dark",12,5,0,0,"คมเงาไขว้ที่ใช้รอยเงาได้รับโบนัสเพิ่ม",r=>`โบนัสคอมโบรวม ${[25,27,30,32,35][r-1]}%`),
+  skill("night","ราตรีไร้เสียง","ultimate","dark",13,5,12,20,"ฟันต่อเนื่อง 4 จังหวะ สูงสุด 4 ตัว",ranks([320,345,370,395,420],"% ต่อเป้า")),
+  skill("instinct","สัญชาตญาณนักฆ่า","passive","shared",4,5,0,0,"เพิ่ม AGI ของ Assassin ตามสูตรสเตตัส",r=>`AGI +${r}`),
+  skill("critical","คมสังหาร","passive","shared",9,5,0,0,"เพิ่มโอกาสเกิดคริติคอลของมีดคู่และสกิล",r=>`คริติคอล +${r+1}%`),
+  skill("breath","ลมหายใจนักฆ่า","passive","shared",14,5,0,0,"สังหารมอนด้วยสกิลแล้วฟื้น MP · นับช่วงพักต่อผู้เล่น",r=>`คืน ${[1,2,2,3,3][r-1]} MP / ${[5,5,4,4,3][r-1]} วิ`)
+];
+const byId = Object.fromEntries(skills.map(s=>[s.id,s])) as Record<Id,Skill>;
+const paths = [
+  { label:"วายุ", tone:"#196a97", ids:["gust","spin","step","storm"] },
+  { label:"เขี้ยวพิษ", tone:"#25784b", ids:["venom","mist","deep","maze"] },
+  { label:"เงาทมิฬ", tone:"#814e85", ids:["lunge","cross","mark","night"] },
+] as const;
+const shared=["instinct","critical","breath"] as const;
+const baseIds=paths.map(p=>p.ids[0]!), areaIds=paths.map(p=>p.ids[1]!), supportIds=paths.map(p=>p.ids[2]!);
+type Plan = Record<Id,number>;
+const empty=():Plan=>Object.fromEntries(skills.map(s=>[s.id,0])) as Plan;
+let plan=empty();
+let budget=57;
+const example:Plan={...empty(),gust:3,spin:3,step:2,storm:1,venom:3,mist:1,deep:1,maze:1,lunge:3,cross:1,mark:1,night:1,instinct:3,critical:1,breath:1};
+plan={...example};
+let current:Id="gust";
+type Gate={ids:Id[], label:string, text:string, met:boolean};
+function gates(id:Id,p:Plan):Gate[] {
+  const one=(ids:Id[],rank:number,label:string,text:string):Gate=>({ids,label,text,met:ids.some(k=>p[k]>=rank)});
+  const specific=(source:Id,lv:number)=>one([source],lv,`Lv. ${lv}`,`${byId[source].name} Lv.${lv}`);
+  for (const {ids:[base,area,support,last]} of paths) {
+    if(id===area) return [specific(base,2)];
+    if(id===support) return [specific(base,3)];
+    if(id===last) return [specific(area,1),specific(support,1)];
+  }
+  if(id==="instinct") return [one(baseIds,2,"ท่าหลัก Lv.2","ท่าหลักใดก็ได้ Lv.2")];
+  if(id==="critical") return [specific("instinct",3),
+    {ids:baseIds,label:"หลัก 5 หรือ 3+3",text:"ท่าหลัก 1 สาย Lv.5 หรือ 2 สาย Lv.3",met:baseIds.some(k=>p[k]>=5)||baseIds.filter(k=>p[k]>=3).length>=2}];
+  if(id==="breath") return [one(areaIds,3,"ท่าหมู่ Lv.3","ท่าหมู่ใดก็ได้ Lv.3"),one(supportIds,2,"เสริม Lv.2","บัฟ/พาสซีฟธาตุใดก็ได้ Lv.2")];
+  return [];
+}
+const sum=(p:Plan)=>skills.reduce((n,s)=>n+p[s.id],0);
+const allowed=(id:Id,p:Plan)=>gates(id,p).every(g=>g.met);
+const allValid=(p:Plan)=>skills.every(s=>!p[s.id]||allowed(s.id,p));
+function block(delta:number) {
+  if(delta===1){
+    if(plan[current]>=byId[current].max)return "เรียนเต็มแล้ว";
+    if(!allowed(current,plan))return "ยังไม่ครบเงื่อนไข";
+    if(sum(plan)>=budget)return "แต้มสกิลหมด";
+  } else {
+    if(!plan[current])return "ยังไม่ได้เรียน";
+    if(!allValid({...plan,[current]:plan[current]-1}))return "ต้องคืนแต้มสกิลที่ต่อจากท่านี้ก่อน";
+  }
+  return "";
+}
+const make=(tag:string,cls:string,parent:HTMLElement,text?:string)=>{
+  const n=document.createElement(tag);n.className=cls;parent.append(n);if(text)n.textContent=text;return n;
+};
+const kinds:Record<Kind,string>={active:"กดใช้",buff:"บัฟ",passive:"ติดตัว",ultimate:"ท่าใหญ่"};
+const elementNames:Record<Element,string>={wind:"ธาตุลม",poison:"ธาตุพิษ",dark:"ธาตุความมืด",shared:"ทุกธาตุ"};
+const marks:Record<Element,string>={
+ wind:'<path d="M3 9h11a3 3 0 1 0-3-3M2 13h16a3 3 0 1 1-3 3M5 17h4a2 2 0 1 1-2 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+ poison:'<path fill="currentColor" d="M12 1C9 6 4 11 4 16a8 8 0 0 0 16 0c0-5-5-10-8-15Z"/><path d="m9 13 6 6m0-6-6 6" stroke="#285b32" stroke-width="2" stroke-linecap="round"/>',
+ dark:'<path fill="currentColor" d="M19 2a10 10 0 1 0 3 15A9 9 0 0 1 19 2Z"/><path fill="currentColor" d="m18 5 2 4 4 2-4 1-2 4-1-4-4-1 4-2Z"/>',
+ shared:'<path fill="currentColor" fill-rule="evenodd" d="m12 0 4 8 7 4-7 4-4 8-4-8-7-4 7-4Zm0 7-4 5 4 5 4-5Z"/>'
+};
+function icon(target:HTMLElement,id:Id,badge=false){
+  const s=byId[id], a=make("span","skw-node-ico as-art",target);
+  a.style.backgroundImage=`url("${atlas}")`;
+  a.style.backgroundSize="500% 300%";
+  a.style.backgroundPosition=`${s.index%5*25}% ${Math.floor(s.index/5)*50}%`;
+  if(badge){
+    const m=make("span","as-element",target);m.dataset.element=s.element;m.title=elementNames[s.element];
+    m.innerHTML=`<svg viewBox="0 0 24 24">${marks[s.element]}</svg>`;
+    m.setAttribute("aria-hidden","true");
+  }
+}
+ensureD2Style();ensureSkillStyle();
+document.querySelector<HTMLElement>("#field")!.style.backgroundImage=`url("${field}")`;
+const stage=document.querySelector<HTMLElement>("#stage")!, reopen=document.querySelector<HTMLButtonElement>("#reopen")!;
+const ui=createSkillFrame(stage,"ผังสกิลนักฆ่า","Assassin · คลาส 1",()=>{ui.frame.hidden=true;reopen.hidden=false});
+ui.frame.classList.add("as-frame","assassin-board");
+ui.career.textContent="เส้นทางอาชีพ ›";
+ui.career.disabled=true;
+ui.career.title="ตัวอย่างผังสกิลคลาส 1";
+ui.dt.facts.hidden=true;
+reopen.onclick=()=>{ui.frame.hidden=false;reopen.hidden=true};
+const nodes=new Map<Id,ReturnType<typeof createSkillNode>&{x:number;y:number}>();
+const counts:HTMLElement[]=[];
+function title(label:string,color:string,x:number,y:number){
+ const h=make("div","skw-line d2-abs",ui.board);place(h,x,y-14,170,28);h.style.color=color;
+ make("span","skw-line-name",h,label); counts.push(make("span","skw-line-count",h));
+}
+function node(id:Id,x:number,y:number){
+ const s=byId[id], n=createSkillNode(ui.board,id,s.name,s.kind,x,y);
+ n.tag.textContent=kinds[s.kind];icon(n.btn,id,true);n.btn.onclick=()=>select(id);
+ nodes.set(id,{...n,x,y});
+}
+paths.forEach((p,i)=>{
+ const y=[81,257,434][i]!, top=[33,214,393][i]!, bottom=[123,302,482][i]!;
+ title(p.label,p.tone,30,[32,209,390][i]!);
+ node(p.ids[0],89,y);node(p.ids[1],281,top);node(p.ids[2],281,bottom);
+ node(p.ids[3],473,y);node(shared[i]!,665,y);
+});
+title("สกิลร่วม","#855a21",589,32);
+function select(id:Id){current=id;feedback="";ui.planPanel.hidden=true;render();}
+const selector=make("select","",ui.note) as HTMLSelectElement;
+ui.note.textContent="";
+ui.note.append("งบแต้มทดลอง ",selector);
+for(const n of [9,24,57]){const o=document.createElement("option");o.value=String(n);o.textContent=String(n)+" แต้ม";selector.append(o)}
+selector.value=String(budget);
+selector.onchange=()=>{budget=Number(selector.value);plan=empty();render()};
+const preset=make("button","skw-nav",ui.note,"แผนตัวอย่าง 57 แต้ม") as HTMLButtonElement;
+preset.style.cssText="display:block;margin:8px auto 0;padding:4px 12px";
+preset.onclick=()=>{budget=57;selector.value="57";plan={...example};render()};
+let feedback="";
+ui.minus.onclick=()=>{if(!block(-1)){plan[current]--; feedback="";render()}};
+ui.dt.btn.onclick=()=>{if(!block(1)){plan[current]++;feedback="";render()}};
+ui.reset.onclick=()=>{plan=empty();feedback="ล้างแผนแล้ว";render()};
+ui.confirm.onclick=()=>{feedback="ตรวจแผนแล้ว · เงื่อนไขครบและแต้มถูกต้อง";render()};
+function render(){
+ const s=byId[current], rank=plan[current], {dt}=ui;
+ ui.points.textContent=`แต้มคงเหลือ ${budget-sum(plan)}`;
+ ui.summary.textContent=`ดูแผน · ${skills.filter(s=>plan[s.id]).length} สกิล · ${sum(plan)} แต้ม ▾`;
+ [...paths.map(p=>p.ids),shared].forEach((ids,i)=>counts[i]!.textContent=`${ids.filter(k=>plan[k]).length}/${ids.length}`);
+ ui.changes.replaceChildren();
+ for(const k of skills.filter(k=>plan[k.id])){
+  const b=make("button","skw-change",ui.changes);b.onclick=()=>select(k.id);b.setAttribute("aria-pressed",String(k.id===current));
+  icon(b,k.id);make("b","",b,k.name);make("span","",b,`Lv. ${plan[k.id]} / ${k.max}`);
+ }
+ for(const [id,n] of nodes){
+   n.btn.dataset.state=plan[id]?"learned":allowed(id,plan)?"ready":"locked";
+   n.btn.classList.toggle("selected",id===current);
+   n.btn.setAttribute("aria-pressed",String(id===current));
+   n.btn.setAttribute("aria-label",`${byId[id].name} Lv. ${plan[id]} / ${byId[id].max}`);
+   n.lv.textContent=plan[id]?`Lv. ${plan[id]}/${byId[id].max}`:allowed(id,plan)?"เรียนได้":"";
+ }
+ ui.links.replaceChildren();
+ for(const p of paths){
+   for(const id of p.ids.slice(1)){
+     const gs=gates(id,plan);
+     for(const g of gs) drawSkillLink(ui.links,nodes.get(g.ids[0]!)!,nodes.get(id)!,p.tone,
+      g.ids[0]+">"+id,g.label,g.met,{join:id===p.ids[3],allMet:gs.every(g=>g.met)});
+   }
+ }
+ for(const id of shared){
+   const dest=nodes.get(id)!,gs=gates(id,plan);
+   gs.forEach((g,i)=>drawSkillLink(ui.links,{x:502,y:dest.y+(gs.length===1?0:i===0?-16:16)},dest,"#956a2c",g.ids.join("|")+">"+id,
+     g.ids[0]==="instinct"?"สัญชาตฯ Lv.3":g.label,g.met,{join:true,group:true,allMet:gs.every(g=>g.met)}));
+ }
+ dt.ico.replaceChildren();dt.ico.dataset.state="learned";icon(dt.ico,current,true);
+ dt.line.textContent=elementNames[s.element];
+ dt.kind.className="skw-tag d2-abs "+s.kind;dt.kind.textContent=kinds[s.kind];
+ dt.name.textContent=s.name;dt.name.style.fontSize=s.name.length>15?"20px":"25px";
+ dt.lv.textContent=`Lv. ${rank} / ${s.max}`;dt.pips.replaceChildren();
+ for(let i=0;i<s.max;i++)make("i",i<rank?"on":"",dt.pips);
+ dt.effect.textContent=s.effect;dt.mana.textContent=s.mp?s.mp+" MP":"ไม่ใช้";
+ dt.cooldown.textContent=s.cd?s.cd+" วินาที":"—";
+ dt.cast.textContent=s.kind==="passive"?"อัตโนมัติ":s.kind==="buff"?"ทันที":s.kind==="ultimate"?"1–1.3 วิ":"0.5–0.8 วิ";
+ ui.levels.replaceChildren();
+ const h=make("div","skw-level-head",ui.levels); make("b","",h,"ผลตามระดับ");
+ if(s.kind==="active"||s.kind==="ultimate")make("small","",h,"100% = คอมโบปกติ 3 ฮิต");
+ const v=make("div","skw-values",ui.levels);
+ for(const [r,label,k] of [[rank,"ปัจจุบัน",""],[Math.min(rank+1,s.max),"ถัดไป","next"]] as const){
+   const c=make("div","skw-value "+k,v);make("span","",c,`${label} · Lv. ${r}`);make("b","",c,r?s.value(r):"ยังไม่ได้เรียน");
+ }
+ make("div","skw-level-head",ui.levels,"ระดับสำคัญ");
+ const list=make("div","skw-bonus-list",ui.levels);
+ for(const r of s.max===10?[5,10]:[3,5]){
+  const row=make("div","skw-bonus",list);row.dataset.state=rank>=r?"active":"locked";
+  make("i","",row,rank>=r?"✓":"·");make("b","",row,`Lv. ${r}`);make("span","",row,s.value(r));
+  make("small","",row,rank>=r?"ถึงแล้ว":r===s.max?"สูงสุด":"เป้าหมาย");
+ }
+ const gs=gates(current,plan);ui.titleNeeds.textContent=gs.length>1?"เงื่อนไขการเรียน · ต้องครบทั้งสองข้อ":"เงื่อนไขการเรียน";
+ dt.chain.replaceChildren();
+ if(!gs.length)make("span","skw-chain-item done",dt.chain,"✓ ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย");
+ for(const g of gs){
+  const row=make("div","skw-chain-item "+(g.met?"done":""),dt.chain);
+  const body=make("div","as-rule",row);
+  make("b","",body,g.text);
+  const choices=make("div","as-choices",body);
+  for(const id of g.ids){
+    const b=make("button","",choices);b.title=byId[id].name;b.onclick=()=>select(id);
+    icon(b,id);make("span","",b,String(plan[id]));
+  }
+  make("i","",row,g.met?"✓":"");
+ }
+ dt.status.textContent=feedback||block(1)||"ทดลองวางแต้ม · ใช้ 1 แต้มต่อระดับ";
+ dt.btn.disabled=!!block(1);ui.minus.disabled=!!block(-1);
+ dt.btnMain.textContent=rank<s.max?`＋ วางแต้ม Lv. ${rank+1}`:"เรียนเต็มแล้ว";dt.btnCost.textContent="ใช้ 1 แต้ม";
+ ui.confirm.disabled=!allValid(plan)||sum(plan)>budget;ui.confirm.textContent="ยืนยันแผนทดลอง";
+}
+function fit(){
+ const scale=Math.min(innerWidth/1440,innerHeight/810);
+ stage.style.transform=`translate(${(innerWidth-1440*scale)/2}px,${(innerHeight-810*scale)/2}px) scale(${scale})`;
+}
+addEventListener("resize",fit);fit();render();ui.frame.querySelectorAll("img").forEach(startPicture);
