@@ -1,0 +1,114 @@
+{
+  "crown": {
+    "file": "props/crown.webp",
+    "cell": [
+      1566,
+      1035
+    ]
+  },
+  "frozen-falls": {
+    "file": "props/frozen-falls.webp",
+    "cell": [
+      1032,
+      924
+    ]
+  },
+  "expedition": {
+    "file": "props/expedition.webp",
+    "cell": [
+      484,
+      277
+    ]
+  },
+  "crescent-tarn": {
+    "file": "props/crescent-tarn.webp",
+    "cell": [
+      479,
+      299
+    ]
+  },
+  "ice-slab": {
+    "file": "props/ice-slab.webp",
+    "cell": [
+      391,
+      244
+    ]
+  },
+  "ice-boulders": {
+    "file": "props/ice-boulders.webp",
+    "cell": [
+      450,
+      232
+    ]
+  },
+  "fir": {
+    "file": "props/fir.webp",
+    "cell": [
+      184,
+      333
+    ]
+  },
+  "pine": {
+    "file": "props/pine.webp",
+    "cell": [
+      578,
+      520
+    ]
+  },
+  "mesa": {
+    "file": "props/mesa.webp",
+    "cell": [
+      575,
+      337
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      553,
+      344
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      496,
+      270
+    ]
+  },
+  "grass": {
+    "file": "props/grass.webp",
+    "cell": [
+      460,
+      368
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      427,
+      373
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      302,
+      453
+    ]
+  },
+  "waystone": {
+    "file": "props/waystone.webp",
+    "cell": [
+      273,
+      334
+    ]
+  },
+  "snow-ridge": {
+    "file": "props/snow-ridge.webp",
+    "cell": [
+      459,
+      321
+    ]
+  }
+}
