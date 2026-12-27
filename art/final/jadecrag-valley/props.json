@@ -1,0 +1,107 @@
+{
+  "hamlet": {
+    "file": "props/hamlet.webp",
+    "cell": [
+      480,
+      294
+    ]
+  },
+  "spring": {
+    "file": "props/spring.webp",
+    "cell": [
+      437,
+      315
+    ]
+  },
+  "ridge": {
+    "file": "props/ridge.webp",
+    "cell": [
+      564,
+      267
+    ]
+  },
+  "jade": {
+    "file": "props/jade.webp",
+    "cell": [
+      277,
+      225
+    ]
+  },
+  "arena": {
+    "file": "props/arena.webp",
+    "cell": [
+      569,
+      293
+    ]
+  },
+  "jadecrag": {
+    "file": "props/jadecrag.webp",
+    "cell": [
+      1294,
+      1064
+    ]
+  },
+  "fir": {
+    "file": "props/fir.webp",
+    "cell": [
+      183,
+      332
+    ]
+  },
+  "pine": {
+    "file": "props/pine.webp",
+    "cell": [
+      294,
+      363
+    ]
+  },
+  "mesa": {
+    "file": "props/mesa.webp",
+    "cell": [
+      448,
+      170
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      361,
+      235
+    ]
+  },
+  "grass": {
+    "file": "props/grass.webp",
+    "cell": [
+      357,
+      250
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      361,
+      249
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      314,
+      306
+    ]
+  },
+  "snow-ridge": {
+    "file": "props/snow-ridge.webp",
+    "cell": [
+      459,
+      321
+    ]
+  },
+  "cairn": {
+    "file": "props/cairn.webp",
+    "cell": [
+      266,
+      233
+    ]
+  }
+}

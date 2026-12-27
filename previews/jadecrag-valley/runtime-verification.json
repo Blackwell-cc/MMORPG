@@ -1,0 +1,11 @@
+{
+  "requests": 80,
+  "boss": true,
+  "jadecrag": true,
+  "spring": true,
+  "roundtrip": true,
+  "return": [
+    588,
+    2228
+  ]
+}

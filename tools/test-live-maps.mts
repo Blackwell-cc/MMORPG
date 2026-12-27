@@ -16,7 +16,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 /** รายชื่อแผนที่ที่ใช้ตรวจการเปิดเบต้า G9.110 รวมพื้นที่ใหม่ · อัปเดตเมื่อเปิดหรือปิดแมพ */
 export const LIVE_MAPS: readonly string[] = [
   "amber-root-01", "bell-pines-01", "caravan-camp-01", "crystal-cavern-01", "embercliff-flats-01", "forest-stairs-01",
-  "frostglass-basin-01", "hollowwood-01", "winterstorm-pass-01", "whitecrown-glacier-01", "ironwhorl-quarry-01", "meadow-01", "moon-mirror-01", "plum-ridge-01", "pollen-bells-01", "shadowveil-pavilion-01",
+  "frostglass-basin-01", "hollowwood-01", "winterstorm-pass-01", "whitecrown-glacier-01", "jadecrag-valley-01", "ironwhorl-quarry-01", "meadow-01", "moon-mirror-01", "plum-ridge-01", "pollen-bells-01", "shadowveil-pavilion-01",
   "spirit-wreck-01", "sun-ruins-01", "thunder-plateau-01", "town-01", "watchtower-01", "wildwood-01", "wind-rise-01", "windmill-bluff-01",
 ];
 
@@ -43,6 +43,7 @@ export const SWITCH_MAPS: Readonly<Record<string, readonly string[]>> = {
   UPCLASS_FROSTGLASS_BASIN: ["frostglass-basin-01"],
   UPCLASS_SHADOWVEIL_PAVILION: ["shadowveil-pavilion-01"],
   UPCLASS_WINTERSTORM_PASS: ["winterstorm-pass-01"],
+  UPCLASS_JADECRAG_VALLEY: ["jadecrag-valley-01"],
   UPCLASS_WHITECROWN_GLACIER: ["whitecrown-glacier-01"],
   UPCLASS_AMBER_BRIDGE: ["amber-root-01"],
   UPCLASS_CRYSTAL_CAVERN: ["crystal-cavern-01"],
