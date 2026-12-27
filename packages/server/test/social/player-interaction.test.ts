@@ -144,7 +144,7 @@ test("out of range, blocked, disconnected, timed out or declined never exchange"
     assert.equal(x.commits(), 0);
   }
 });
-test("practice requires town and consent, outsider cannot play, surrender leaves HP intact", async (t) => {
+test("practice requires same map and consent, outsider cannot play, surrender leaves HP intact", async (t) => {
   const x = setup(t);
   await x.invite("duel");
   await x.send("b", "accept");
@@ -156,12 +156,21 @@ test("practice requires town and consent, outsider cannot play, surrender leaves
   x.step(1500);
   const hit = x.last();
   assert.ok(hit.phase === "duel");
-  assert.equal(hit.spar.fighters[1].hp, 65);
+  assert.equal(hit.spar.fighters[1].hp, 100);
   await x.send("b", "cancel");
   assert.equal(x.last().phase, "end");
   assert.equal(x.seats[1]!.hp, 100);
   x.step(6000);
   x.field();
   await x.invite("duel");
-  assert.equal(x.last().phase, "notice");
+  x.seats[1]!.x=150;
+  await x.send("b","accept");
+  assert.equal(x.room.duelOf("b")?.state.x,75);
+  x.seats[1]!.x=550;
+  x.step(5200);
+  assert.equal(x.last().phase,"duel");
+  x.seats[0]!.disconnected=true;
+  x.step(100);
+  assert.equal(x.last().phase,"end");
+  assert.equal(x.room.duelOf("b"),undefined);
 });
