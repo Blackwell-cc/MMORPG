@@ -18,6 +18,7 @@ import {
 import type { GameLink } from "../net/link.ts";
 import type { TutorialConfirmFailReason, TutorialEvent, TutorialResult, TutorialStepId, TutorialTarget } from "../net/tutorial-protocol.ts";
 import { TutorialFlagView } from "../ui/tutorial-flag.ts";
+import { handWords } from "../logic/touch-mode.ts";
 import type { FlagBox } from "../logic/tutorial-flag-layout.ts";
 import type { NoticeTone, QuestLine } from "../view/renderer.ts";
 
@@ -216,7 +217,7 @@ export class TutorialControl {
       const { shown, text } = tutorialHint(u.prompt, this.tally);
       if (shown !== this.hinted) {
         this.hinted = shown;
-        this.deps.notice(text, "info");
+        this.deps.notice(handWords(text, text.replace("คลิกซ้ายที่", "แตะ")), "info");
         this.log.push({ at: performance.now(), kind: "prompt", step: u.prompt, text });
       }
     }

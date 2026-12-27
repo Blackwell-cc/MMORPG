@@ -209,7 +209,7 @@ test("G12.26 scene wiring: AUTO, the clicked monster, skill keys and the range r
   const src=(p:string)=>readFileSync(new URL("../src/"+p,import.meta.url),"utf8").replace(/\r\n/g,"\n");
   const scene=src("scenes/FieldScene.ts");
   assert.doesNotMatch(scene,/\barcherRange\(/);
-  assert.equal(scene.match(/shotRange\((player|shooter), ?this\.serverNow\)/g)?.length,2);
+  assert.equal(scene.match(/shotRange\((player|shooter), ?this\.serverNow\)/g)?.length,3); // (G2.21) ปุ่มตีบนจอมือถือใช้ระยะเดียวกัน
   assert.match(scene,/if \(real && !shotLands\(reach, this\.roomSelf\(\), real\)\) return;/);
   assert.match(scene,/return this\.queueArcher\(id, true\);/);
   assert.match(src("scenes/auto-control.ts"),/archerReach:shotRange\(me,serverNow\)/);

@@ -7,6 +7,7 @@
 //   จอเล็ก: กล่องซ้ายเหลือชื่อกับแถวค่าก่อน แล้วค่อยย่อ · เล็กจนอ่านไม่ออก = กล่องเดียวแบบเดิม
 import { GearComparer, type CompareLine, type GearCompare } from "../logic/gear-compare.ts";
 import { HoverGate, tipScale } from "../logic/hover-gate.ts";
+import { bindHold } from "./touch-hold.ts";
 import { itemCardData, type ItemCardContext, type ItemCardData } from "../logic/item-card.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 import { placeTip } from "../logic/tip-place.ts";
@@ -24,40 +25,8 @@ export function bindHover(node: HTMLElement, show: () => void, hide: () => void,
   node.addEventListener("pointercancel", () => gate.leave());
   // เลื่อนรายการด้วยล้อ: ของใต้เมาส์เปลี่ยน ปิดไว้ก่อนจนชี้ใหม่
   node.addEventListener("wheel", () => gate.leave(), { passive: true });
-  if (touchMode()) bindHold(node, show, hide);
+  bindHold(node, show, hide); // (G2.21) นิ้วกดค้าง = ชี้
   return gate;
-}
-
-/** (G15.51) นิ้วไม่มีการชี้: แตะค้าง = กล่องรายละเอียด · ยกนิ้วแล้วยังอ่านต่อได้ แตะที่ไหนก็ปิด · เลื่อนรายการ = ไม่ขึ้น */
-const HOLD_MS = 380;
-function bindHold(node: HTMLElement, show: () => void, hide: () => void): void {
-  node.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch") return;
-    const x = e.clientX, y = e.clientY;
-    const stop = () => {
-      clearTimeout(timer);
-      node.removeEventListener("pointermove", move);
-      node.removeEventListener("pointerup", stop);
-      node.removeEventListener("pointercancel", stop);
-    };
-    const move = (m: PointerEvent) => {
-      if (Math.hypot(m.clientX - x, m.clientY - y) > 10) stop();
-    };
-    const timer = setTimeout(() => {
-      stop();
-      show();
-      const close = () => {
-        document.removeEventListener("pointerdown", close, true);
-        document.removeEventListener("scroll", close, true);
-        hide();
-      };
-      document.addEventListener("pointerdown", close, true);
-      document.addEventListener("scroll", close, true);
-    }, HOLD_MS);
-    node.addEventListener("pointermove", move);
-    node.addEventListener("pointerup", stop);
-    node.addEventListener("pointercancel", stop);
-  });
 }
 
 /** ของที่สวมอยู่และอาชีพ (นับชิ้นเซ็ต) · หน้าต่างตัวละครตั้งให้ (bag-v88) */

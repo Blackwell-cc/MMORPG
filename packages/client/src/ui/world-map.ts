@@ -1,5 +1,4 @@
 import { playerBadge } from "./player-badge.ts";
-import { touchMode } from "../logic/touch-mode.ts";
 // แผนที่ใหญ่ (ปุ่ม M เปิด/ปิด, Esc ปิด) · เจ้าของไฟล์: ลูกทีม ค
 // v71 (13 ธ.ค. 2026): กรอบ เข็มทิศ ปุ่มปิด หมุด ป้ายชื่อ ป้าย "ยังไม่เปิด" + กุญแจ และไอคอนคำอธิบาย 4 อัน
 // จากชุด map-ui-v71 ของธาร (coord/map-ui-v71.md) ขนาดตามเดโม previews/journey-v73/travel/travel.css
@@ -7,6 +6,7 @@ import { touchMode } from "../logic/touch-mode.ts";
 import type { Atlas } from "./atlas.ts";
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
+import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { fitWorldMap, labelsUnderMarks, mapPercent, placeNpcs, worldFromMap, type WorldMapMarker, type WorldMapNpc } from "../logic/world-map.ts";
 import { borderImage, MAP_UI, mapUiArt, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { NPC_LITE_ROOT } from "../art/world/npc-lite.ts";
@@ -33,7 +33,7 @@ const destination = {
   direct: new URL("../art/ui/map-destination/direct.svg", import.meta.url).href,
   adjusted: new URL("../art/ui/map-destination/adjusted.svg", import.meta.url).href,
 };
-const walkHint = touchMode() ? "แตะแผนที่เพื่อเดินไปจุดนั้น" : "คลิกขวาเพื่อเดินไปยังจุดหมาย";
+const walkHint = handWords("คลิกขวาเพื่อเดินไปยังจุดหมาย", "แตะบนแผนที่เพื่อเดินไปยังจุดนั้น");
 /** (G15.51) จอสัมผัส: แผนที่กว้างอย่างน้อยเท่านี้ (เลื่อนดูด้วยนิ้ว) ป้ายจึงไม่ทับกันและอ่านออก */
 const TOUCH_MAP_WIDTH = 760;
 const STYLE_ID = "upclass-world-map-style";
@@ -184,7 +184,7 @@ export class WorldMap {
     this.walkPin.hidden = true;
     // (G2.11) คลิกขวาบนช่องแผนที่: แปลงเป็นจุดในโลกแล้วให้ฉากเดิน · ไม่ส่งต่อให้เกม (ไม่มีแสงคลิกพื้นหลังแผนที่ ไม่มีเมนู)
     this.port.addEventListener("pointerdown", (e) => {
-      if (e.button !== 2) return;
+      if (e.button !== 2) return; // (G15.51) นิ้ว: แตะ = เดินไป อยู่ใน this.pan (ลากเลื่อนแผนที่ไม่นับเป็นแตะ)
       e.preventDefault();
       e.stopPropagation();
       if (!this.view || this.frame.hidden) return;

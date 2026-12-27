@@ -1,6 +1,5 @@
 // (G15.51 แชมป์ ทีม C 28 ธ.ค. 2026 · เจ้าของสั่ง) คำแนะนำบนจอสัมผัส: คีย์บอร์ดและเมาส์ -> นิ้วแตะ
-// จอคอมไม่ถูกแตะ: ค่าใน TH และ CHAT_TEXT เปลี่ยนเฉพาะเมื่อ initTouchUi() เรียก applyTouchText()
-import { CHAT_TEXT } from "./chat-log.ts";
+// จอคอมไม่ถูกแตะ: ค่าใน TH เปลี่ยนเฉพาะเมื่อ initTouchUi() เรียก applyTouchText()
 import { TH } from "./text-th.ts";
 import { touchMode } from "./touch-mode.ts";
 
@@ -29,7 +28,6 @@ type Loose = Record<string, unknown>;
 /** เปลี่ยนคำคงที่ก่อนสร้างหน้าจอ */
 export function applyTouchText(): void {
   const set = (group: object, values: Loose): void => void Object.assign(group as Loose, values);
-  set(CHAT_TEXT, { placeholder: "แตะเพื่อพิมพ์", typing: "พิมพ์ข้อความ" });
   set(TH.town, { boardCloseHint: "แตะ × เพื่อปิด", escClose: "" });
   Object.assign(TH.d2.cartHint, { sell: "แตะของในกระเป๋าเพื่อเลือกขาย" });
   Object.assign(TH.d2.bagTip, { sell: "แตะของในกระเป๋าเพื่อเลือกขาย" });

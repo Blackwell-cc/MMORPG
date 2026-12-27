@@ -13,15 +13,11 @@ const FOLD_KEY = "upclass.touch.fold";
 export const TOUCH_TH = {
   bag: "กระเป๋า",
   menu: "เมนู",
-  auto: "AUTO",
-  autoStop: "หยุด",
   quests: "ย่อหรือขยายกล่องเควส",
   character: "ตัวละคร",
   autoSettings: "ตั้งค่า AUTO",
   miniHide: "ซ่อนแผนที่ย่อ",
   miniShow: "แสดงแผนที่ย่อ",
-  full: "เต็มจอ",
-  fullOff: "ออกจากเต็มจอ",
   hint: "ปิดเมนู",
 } as const;
 
@@ -62,11 +58,8 @@ export class TouchHudBar {
   private readonly shade: HTMLDivElement;
   private readonly bagBtn: HTMLButtonElement;
   private readonly menuBtn: HTMLButtonElement;
-  private readonly autoBtn: HTMLButtonElement;
-  private readonly autoWord: HTMLElement;
   private readonly menuBadge: HTMLElement;
   private readonly miniBtn: HTMLButtonElement;
-  private readonly fullBtn: HTMLButtonElement;
   private readonly fold = { quests: false, mini: false };
   private open = false;
 
@@ -103,10 +96,6 @@ export class TouchHudBar {
     this.menuBadge = el("b", "ahud-badge tch-badge", this.menuBtn);
     this.menuBadge.hidden = true;
     this.menuBtn.setAttribute("aria-expanded", "false");
-    this.autoBtn = make("tch-auto", ICON.auto, TOUCH_TH.auto, () => deps.auto(false));
-    this.autoBtn.dataset.hunt = "toggle";
-    this.autoWord = el("span", "", this.autoBtn);
-    this.setAuto(false);
 
     this.extras = el("div", "tch-extras", root);
     this.extras.hidden = true;
@@ -127,9 +116,6 @@ export class TouchHudBar {
       deps.auto(true);
     });
     this.miniBtn = extra("", () => this.setFold("mini", !this.fold.mini));
-    this.fullBtn = extra(TOUCH_TH.full, () => void this.toggleFull());
-    this.fullBtn.hidden = document.fullscreenEnabled !== true;
-    document.addEventListener("fullscreenchange", this.onFull);
 
     this.questToggle = el("button", "tch-quest", root);
     this.questToggle.type = "button";
@@ -155,12 +141,6 @@ export class TouchHudBar {
 
   setBag(tone: "ok" | "near" | "over"): void {
     this.bagBtn.dataset.load = tone;
-  }
-
-  setAuto(running: boolean): void {
-    this.autoBtn.setAttribute("aria-pressed", String(running));
-    this.autoBtn.setAttribute("aria-label", running ? "หยุด AUTO" : "เริ่ม AUTO");
-    this.autoWord.textContent = running ? TOUCH_TH.autoStop : TOUCH_TH.auto;
   }
 
   setPoints(text: string): void {
@@ -189,23 +169,9 @@ export class TouchHudBar {
   }
 
   destroy(): void {
-    document.removeEventListener("fullscreenchange", this.onFull);
     for (const n of [this.shade, this.row, this.extras, this.questToggle, this.buffs]) n.remove();
   }
 
-  private readonly onFull = (): void => {
-    this.fullBtn.textContent = document.fullscreenElement ? TOUCH_TH.fullOff : TOUCH_TH.full;
-  };
-
-  private async toggleFull(): Promise<void> {
-    this.setOpen(false);
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-    } catch {
-      // เบราว์เซอร์ไม่ให้เต็มจอ: เล่นต่อได้ตามเดิม
-    }
-  }
 
   private setFold(key: "quests" | "mini", value: boolean): void {
     this.fold[key] = value;

@@ -95,6 +95,12 @@ export class CameraZoom {
     return cameraScale(decodePercent(this.level.percent));
   }
 
+  /** (G2.21) สองนิ้วบีบหรือกาง: ทีละขั้นเหมือนล้อเมาส์ */
+  step(notches: number): void {
+    this.level.stepBy(notches);
+    this.announce();
+  }
+
   /** ตั้งระดับ (ใช้ในสคริปต์ทดสอบและปุ่ม) · announce = แสดงป้าย */
   setPercent(percent: number, announce = true): number {
     const p = this.level.set(percent);

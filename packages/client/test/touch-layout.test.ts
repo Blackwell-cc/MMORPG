@@ -2,12 +2,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { touchModeOf } from "../src/logic/touch-mode.ts";
-import { ACTION_ZONE, NO_INSETS, STICK_ZONE, TOUCH_BUTTON, setTouchHud, touchHud, touchInsets, type Insets } from "../src/logic/touch-hud.ts";
+import { touchWanted } from "../src/logic/touch-mode.ts";
+import { NO_INSETS, TOUCH_BUTTON, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
 import { renderScaleOf, TOUCH_PIXELS } from "../src/logic/render-scale.ts";
 import { tapWords, tapWordsOf } from "../src/logic/touch-text.ts";
 import { TH } from "../src/logic/text-th.ts";
 import { flowRows } from "../src/ui/touch-flow.ts";
+import { stickWidth, touchLayout } from "../src/logic/touch-layout.ts";
 import { hudLayout, overlaps, type Box } from "../src/art/hud/v34-layout.ts";
 
 const NOTCH_SIDE: Insets = { t: 0, r: 47, b: 21, l: 47 };
@@ -25,10 +26,10 @@ const SCREENS: readonly (readonly [string, number, number, Insets])[] = [
 ];
 
 test("สวิตช์จอสัมผัส: ลิงก์สั่งได้ ไม่สั่ง = ดูว่านิ้วเป็นตัวชี้หลักไหม", () => {
-  assert.equal(touchModeOf("?touch=1", false), true);
-  assert.equal(touchModeOf("?touch=0", true), false);
-  assert.equal(touchModeOf("?map=meadow-01", true), true);
-  assert.equal(touchModeOf("", false), false);
+  assert.equal(touchWanted("?touch=1", false, 5), true);
+  assert.equal(touchWanted("?touch=0", true, 5), false);
+  assert.equal(touchWanted("?map=meadow-01", true, 5), true);
+  assert.equal(touchWanted("", false, 5), false);
 });
 
 test("HUD จอสัมผัส: ทุกกลุ่มอยู่ในจอ ไม่ทับกัน และไม่ลงมุมของแป้นเดินกับปุ่มสกิล", () => {
@@ -37,15 +38,13 @@ test("HUD จอสัมผัส: ทุกกลุ่มอยู่ใน�
       const t = touchHud(w, h, p, inset);
       const at = `${name} ${p}%`;
       const boxes: Record<string, Box> = { status: t.status, minimap: t.minimap, buttons: t.buttons, quests: t.quests, monster: t.monster, party: t.party, chat: t.chat };
-      const stick: Box = { x: inset.l, y: h - inset.b - STICK_ZONE.h, w: STICK_ZONE.w, h: STICK_ZONE.h };
-      const action: Box = { x: w - inset.r - ACTION_ZONE.w, y: h - inset.b - ACTION_ZONE.h, w: ACTION_ZONE.w, h: ACTION_ZONE.h };
+      const zones = touchZones(w, h, inset);
       const names = Object.keys(boxes);
       for (const n of names) {
         const b = boxes[n]!;
         assert.ok(b.w > 0 && b.h >= 0, `${n} ขนาดติดลบ ${at}`);
         assert.ok(b.x >= inset.l && b.y >= inset.t && b.x + b.w <= w - inset.r + 0.5 && b.y + b.h <= h - inset.b + 0.5, `${n} ล้นจอหรือทับรอยบาก ${at} ${JSON.stringify(b)}`);
-        assert.ok(!overlaps(b, stick), `${n} ทับมุมแป้นเดิน ${at} ${JSON.stringify(b)}`);
-        assert.ok(!overlaps(b, action), `${n} ทับมุมปุ่มสกิล ${at} ${JSON.stringify(b)}`);
+        for (const z of zones) assert.ok(!overlaps(b, z), `${n} ทับปุ่มเล่น ${at} ${JSON.stringify([b, z])}`);
       }
       for (let i = 0; i < names.length; i++)
         for (let j = i + 1; j < names.length; j++)
@@ -118,5 +117,17 @@ test("สไตล์มือถือทุกกฎอยู่ใต้ค�
       for (const s of parts) if (!ok.test(s.trim())) loose.push(s.trim());
     }
     assert.deepEqual(loose, [], file);
+  }
+});
+
+test("ทุกปุ่มของ G2.21 อยู่ในกรอบที่ HUD เว้นไว้", () => {
+  for (const [name, w, h, inset] of SCREENS) {
+    const zones = touchZones(w, h, inset);
+    for (const [id, s] of Object.entries(touchLayout(w, h))) {
+      const b: Box = { x: w - inset.r - s.right - s.size / 2, y: h - inset.b - s.bottom - s.size / 2, w: s.size, h: s.size };
+      const covered = zones.some((z) => b.x >= z.x - 1 && b.y >= z.y - 1 && b.x + b.w <= z.x + z.w + 1 && b.y + b.h <= z.y + z.h + 1);
+      assert.ok(covered, `${id} อยู่นอกกรอบที่เว้น ${name} ${JSON.stringify(b)}`);
+    }
+    assert.ok(stickWidth(w) <= zones[0]!.w, name);
   }
 });

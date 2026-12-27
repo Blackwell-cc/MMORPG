@@ -12,16 +12,31 @@ export interface Insets {
 
 export const NO_INSETS: Insets = { t: 0, r: 0, b: 0, l: 0 };
 
-/** พื้นที่ของทีม D (px จอ วัดจากขอบปลอดภัย) */
+/** พื้นที่ของแป้นเดิน (px จอ วัดจากขอบปลอดภัย) */
 export const STICK_ZONE = { w: 180, h: 180 } as const;
-export const ACTION_ZONE = { w: 240, h: 200 } as const;
+/** ปุ่มตีและสกิลของ G2.21 (logic/touch-layout.ts): จอนอนมีแถวยาวล่างสุด จอตั้งสูงกว่าและมีปุ่มคุยบนสุด */
+export const ACTION_WIDE = { w: 272, h: 212, rowW: 430, rowH: 64 } as const;
+export const ACTION_TALL = { w: 270, h: 280, talkW: 76, talkH: 334 } as const;
+/** ปุ่มเต็มจอของ G2.21: จอนอนข้างแป้นเดิน จอตั้งเหนือแป้นเดิน */
+const FULL = { wideRight: 224, tallH: 226 } as const;
+
+/** กรอบที่ปุ่มของ G2.21 ใช้ทั้งหมด · HUD ต้องไม่ลงไปทับ */
+export function touchZones(width: number, height: number, inset: Insets = NO_INSETS): Box[] {
+  const right = width - inset.r;
+  const bottom = height - inset.b;
+  const corner = (w: number, h: number): Box => ({ x: right - w, y: bottom - h, w, h });
+  const stick: Box = { x: inset.l, y: bottom - STICK_ZONE.h, ...STICK_ZONE };
+  return width >= height
+    ? [stick, corner(ACTION_WIDE.w, ACTION_WIDE.h), corner(ACTION_WIDE.rowW, ACTION_WIDE.rowH), { x: inset.l + STICK_ZONE.w, y: bottom - 60, w: FULL.wideRight - STICK_ZONE.w, h: 60 }]
+    : [stick, corner(ACTION_TALL.w, ACTION_TALL.h), corner(ACTION_TALL.talkW, ACTION_TALL.talkH), { x: inset.l, y: bottom - FULL.tallH, w: 60, h: FULL.tallH - STICK_ZONE.h }];
+}
 
 /** กรอบตัวละครแบบย่อ (พิกัดภาพ V34: ซ้ายบน 28,27) */
 export const COMPACT_STATUS = { x: 28, y: 27, w: 346, h: 112 } as const;
 const STATUS_SCALE = 0.62;
 const MINI = { w: 294, h: 232, scale: 0.44 } as const;
-/** ปุ่มแถวบน: กระเป๋า เมนู AUTO */
-export const TOUCH_BUTTON = { size: 48, gap: 6, count: 3 } as const;
+/** ปุ่มแถวบน: กระเป๋า เมนู (AUTO อยู่กับปุ่มสกิลของ G2.21) */
+export const TOUCH_BUTTON = { size: 48, gap: 6, count: 2 } as const;
 const EDGE = 8;
 
 export interface TouchHud {
@@ -70,21 +85,25 @@ export function touchHud(width: number, height: number, percent = 85, inset: Ins
     ? { x: minimap.x - EDGE - rowW, y: top, w: rowW, h: size }
     : { x: right - rowW, y: minimap.y + minimap.h + EDGE, w: rowW, h: size };
 
-  // แชตบรรทัดย่อ: กลางล่างระหว่างสองมุมของทีม D · จอตั้งแคบไป = เหนือสองมุม
-  const midL = inset.l + STICK_ZONE.w + EDGE;
-  const midR = width - inset.r - ACTION_ZONE.w - EDGE;
+  // แชตบรรทัดย่อ · จอนอน: ล่างสุดระหว่างแป้นเดินกับแถวปุ่มยา แคบไป = เหนือแถวนั้น · จอตั้ง: เหนือปุ่มทั้งหมด
   const chatH = Math.round(48 * u);
-  const between = midR - midL >= 230 || height < 520;
-  const chatW = between ? clamp(midR - midL, 96, 460) : Math.min(right - left, 460);
-  const chat: Box = between
-    ? { x: midL, y: bottom - chatH, w: chatW, h: chatH }
-    : { x: left, y: height - inset.b - ACTION_ZONE.h - EDGE - chatH, w: chatW, h: chatH };
+  const between = width >= height;
+  const lowL = inset.l + FULL.wideRight + EDGE;
+  const lowW = width - inset.r - ACTION_WIDE.rowW - EDGE - lowL;
+  const midL = inset.l + STICK_ZONE.w + EDGE;
+  const midW = width - inset.r - ACTION_WIDE.w - EDGE - midL;
+  const chat: Box = !between
+    ? { x: left, y: height - inset.b - ACTION_TALL.h - EDGE - chatH, w: Math.min(right - left - ACTION_TALL.talkW, 460), h: chatH }
+    : lowW >= 170
+      ? { x: lowL, y: bottom - chatH, w: Math.min(lowW, 460), h: chatH }
+      : { x: midL, y: height - inset.b - ACTION_WIDE.rowH - 4 - chatH, w: Math.min(midW, 460), h: chatH };
 
+  const actionH = between ? ACTION_WIDE.h : ACTION_TALL.talkH;
   // กล่องเควสใต้กรอบตัวละคร (มีปุ่มพับนำหน้า)
   const stickTop = height - inset.b - STICK_ZONE.h;
   const questY = status.y + status.h + EDGE;
   const questFloor = between && height < 700 ? stickTop - 4 : questY + (between ? 190 : 108) * u;
-  const quests: Box = { x: left, y: questY, w: Math.min(264 * u, (wide ? minimap.x : buttons.x) - left - EDGE), h: Math.max(0, questFloor - questY) };
+  const quests: Box = { x: left, y: questY, w: Math.min(264 * u, Math.min(minimap.x, wide ? minimap.x : buttons.x) - left - EDGE), h: Math.max(0, questFloor - questY) };
 
   // กรอบมอน: ช่องว่างแถวบนถ้ากว้างพอ · ไม่พอ = ใต้กลุ่มบน
   const gapL = status.x + status.w + EDGE;
@@ -96,11 +115,11 @@ export function touchHud(width: number, height: number, percent = 85, inset: Ins
   const monster: Box = topGap
     ? { x: gapL, y: top, w: gapR - gapL, h: 88 * u }
     : wide
-      ? { x: quests.x + quests.w + EDGE, y: buttons.y + buttons.h + EDGE, w: Math.max(120, minimap.x - EDGE - (quests.x + quests.w + EDGE)), h: Math.min(88 * u, height - inset.b - ACTION_ZONE.h - 4 - (buttons.y + buttons.h + EDGE)) }
+      ? { x: quests.x + quests.w + EDGE, y: buttons.y + buttons.h + EDGE, w: Math.max(120, minimap.x - EDGE - (quests.x + quests.w + EDGE)), h: Math.min(88 * u, height - inset.b - actionH - 4 - (buttons.y + buttons.h + EDGE)) }
       : { x: left, y: under, w: right - left, h: 80 * u };
 
   // ปาร์ตี้: จอนอน = ใต้แถวปุ่ม · จอตั้ง = ซ้าย ใต้กรอบมอน
-  const actionTop = height - inset.b - ACTION_ZONE.h;
+  const actionTop = height - inset.b - actionH;
   let party: Box;
   if (topGap) {
     const y = Math.max(buttons.y + buttons.h, monster.y + monster.h) + EDGE;
@@ -111,7 +130,7 @@ export function touchHud(width: number, height: number, percent = 85, inset: Ins
     party = { x: minimap.x, y, w: minimap.w, h: Math.max(0, actionTop - 4 - y) };
   } else {
     const y = monster.y + monster.h + EDGE;
-    party = { x: left, y, w: 156 * u, h: Math.max(0, Math.min(chat.y - 60, stickTop - 4, y + 230 * u) - y) };
+    party = { x: left, y, w: 156 * u, h: Math.max(0, Math.min(chat.y - 60, height - inset.b - FULL.tallH - 4, y + 230 * u) - y) };
   }
 
   return {

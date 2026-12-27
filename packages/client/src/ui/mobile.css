@@ -21,8 +21,6 @@ html.touch-ui #game>canvas{touch-action:none}
 .tch-ico{display:block;width:calc(var(--tch,48px)*.68);height:calc(var(--tch,48px)*.68);background-size:500% 500%;background-repeat:no-repeat}
 .tch-menu .tch-line{display:block;width:22px;height:3px;margin:1.5px 0;border-radius:2px;background:#4a3218}
 .tch-menu>span{margin-top:2px}
-.tch-auto .tch-ico{width:calc(var(--tch)*.5);height:calc(var(--tch)*.5)}
-.tch-auto[aria-pressed=true]{background:linear-gradient(#ffe995,#eaa439);box-shadow:inset 0 0 0 2px #fff3b0,0 0 10px #ffd66b}
 .tch-bag[data-load=near]{box-shadow:inset 0 0 0 3px #e8942c,0 3px 0 #10232199}
 .tch-bag[data-load=over]{box-shadow:inset 0 0 0 3px #cf3b2a,0 3px 0 #10232199}
 .tch-badge{left:calc(100% - 6px)!important;top:4px!important;font-size:12px!important;line-height:18px!important;padding:0 5px!important}

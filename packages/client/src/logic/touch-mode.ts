@@ -1,21 +1,17 @@
-// (G2.21 ทีม D เป็นเจ้าของ · G15.51 ทีม C ใช้ร่วม) สวิตช์จอสัมผัสตัวเดียวของทั้งเกม
-// ?touch=1 เปิด · ?touch=0 ปิด · ไม่ใส่ = เครื่องที่นิ้วเป็นตัวชี้หลัก (มือถือ แท็บเล็ต)
-// คอมที่จอสัมผัสได้แต่ใช้เมาส์เป็นหลัก = false หน้าจอเหมือนเดิมทุกจุด
+// (G2.21 เจ้าของสั่ง 28 ธ.ค. 2026) เล่นด้วยนิ้ว: เครื่องนี้ใช้ปุ่มบนจอไหม · เจ้าของไฟล์: แชมป์
+// คอมพิวเตอร์ (มีเมาส์เป็นหลัก) = false ทุกอย่างเหมือนเดิม · ?touch=1 เปิดเอง ?touch=0 ปิดเอง
 
-/** ตัดสินจากลิงก์และชนิดตัวชี้ (แยกไว้ให้ทดสอบได้) */
-export function touchModeOf(search: string, coarse: boolean): boolean {
-  const asked = new URLSearchParams(search).get("touch");
-  if (asked === "1") return true;
-  if (asked === "0") return false;
-  return coarse;
+export function touchWanted(search: string, coarse: boolean, touchPoints: number): boolean {
+  const v = (new URLSearchParams(search).get("touch") ?? "").trim();
+  if (v === "1") return true;
+  if (v === "0") return false;
+  return coarse && touchPoints > 0;
 }
 
-let cached: boolean | undefined;
+/** คำบอกวิธีเล่น: เครื่องสัมผัสเห็นคำของนิ้ว คอมพิวเตอร์เห็นคำเดิม */
+export const handWords = (mouse: string, finger: string): string => (touchMode() ? finger : mouse);
 
 export function touchMode(): boolean {
-  if (cached === undefined) {
-    if (typeof location === "undefined") return false;
-    cached = touchModeOf(location.search, typeof matchMedia === "function" && matchMedia("(hover: none) and (pointer: coarse)").matches);
-  }
-  return cached;
+  if (typeof window === "undefined" || typeof matchMedia !== "function") return false;
+  return touchWanted(window.location?.search ?? "", matchMedia("(pointer: coarse)").matches, navigator.maxTouchPoints);
 }

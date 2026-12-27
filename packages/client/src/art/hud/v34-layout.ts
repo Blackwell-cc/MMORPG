@@ -2,7 +2,7 @@
 // พิกัดทุกตัวเป็นพิกัดภาพ 1920 × 1080 ของแบบ แต่ละกลุ่มยึดมุมของตัวเองแล้วขยายรอบจุดยึด (anchor ใน hud32.mjs)
 // ไฟล์นี้คำนวณอย่างเดียว ไม่แตะหน้าเว็บ จึงทดสอบได้ว่ากลุ่มไม่ทับกันทุกขนาดจอและทุกขนาด HUD
 import { hudScale, type HudScale } from "./hud-math.ts";
-import { ACTION_ZONE, touchHud, touchInsets } from "../../logic/touch-hud.ts";
+import { touchHud, touchInsets, touchZones } from "../../logic/touch-hud.ts";
 
 export interface Box {
   x: number;
@@ -157,7 +157,7 @@ export function blockRects(width: number, height: number, percent: number): Reco
     // แถบลัดเดิมและปุ่มลัดบนซ่อน · hotbar = มุมปุ่มตีและสกิลของทีม D
     return {
       status: T.status, shortcuts: { x: T.monster.x, y: T.monster.y, w: 0, h: 0 }, minimap: T.minimap, chat: T.chat, menu: T.buttons,
-      hotbar: { x: width - inset.r - ACTION_ZONE.w, y: height - inset.b - ACTION_ZONE.h, w: ACTION_ZONE.w, h: ACTION_ZONE.h },
+      hotbar: touchZones(width, height, inset)[1]!,
     };
   }
   const L = hudLayout(width, height, percent);
