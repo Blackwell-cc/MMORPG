@@ -1,3 +1,4 @@
+import { GUST, ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 import { playerSlot } from "./player-slot.ts";
 // ร้านยารอบ 2: ช่องลัด 3–7 ใส่ยาที่ผู้เล่นลากมาเอง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026 (เจ้าของเลือก)
 // ตรรกะล้วน (ไม่แตะ DOM) ทดสอบได้ใน node: ช่องไหนรับอะไร หน้าช่อง (จำนวน จาง คูลดาวน์) และจำไว้ในเครื่องนี้ (localStorage)
@@ -74,7 +75,7 @@ export function canAssign(key: string, itemTypeId: string | undefined): key is I
 export function isPlaceableSkill(skillId: string | undefined, ranks?: Readonly<Record<string, number>>, archer = false): boolean {
   // (G5.82) สกิล Novice (novice.*) วางได้ทุกตัวละคร · ดูว่าเรียนแล้วจาก ranks เหมือนอาชีพอื่น
   const def = typeof skillId === "string"
-    ? (archer ? ARCHER_SKILL_BOOK : SKILL_BY_ID).get(skillId) ?? MAGE_SKILL_BOOK.get(skillId) ?? NOVICE_SKILL_BOOK.get(skillId)
+    ? (archer ? ARCHER_SKILL_BOOK : SKILL_BY_ID).get(skillId) ?? ASSASSIN_SKILL_BOOK.get(skillId) ?? MAGE_SKILL_BOOK.get(skillId) ?? NOVICE_SKILL_BOOK.get(skillId)
     : undefined;
   if (!def || !def.inGame || def.kind === "passive") return false;
   return ranks === undefined || (ranks[def.id] ?? 0) > 0;
@@ -258,6 +259,28 @@ export class HotbarItems {
    *   ไม่มีที่จำ (เปลี่ยนอาชีพ Novice → Warrior ครั้งแรก) = แบบเดิม · ที่เก็บเสียหรือเต็ม = ใช้ได้ต่อ แค่ไม่จำ
    */
   syncTree(tree: string | undefined, ranks?: Readonly<Record<string, number>>): boolean {
+    if (tree === "assassin") {
+      this.keepSkills = false;
+      let changed = false;
+      for (const key of HOTBAR_KEYS) {
+        const entry = this.slots[key];
+        if (entry?.kind === "skill" && (!ASSASSIN_SKILL_BOOK.has(entry.id) || !ranks?.[entry.id])) {
+          delete this.slots[key];
+          changed = true;
+        }
+      }
+      if (ranks?.[GUST.id] && !this.introduced.has(GUST.id)) {
+        const empty = HOTBAR_KEYS.find(k => !this.slots[k]);
+        if (!this.keyOfSkill(GUST.id) && empty) {
+          this.slots[empty] = {kind:"skill",id:GUST.id};
+          changed = true;
+        }
+        this.introduced.add(GUST.id);
+      }
+      if (!ranks?.[GUST.id]) this.introduced.delete(GUST.id);
+      if (changed) this.save();
+      return changed;
+    }
     if (this.job || this.rangedSlot || this.archer) return false;
     const novice = tree === "novice";
     if (!novice && tree !== undefined && tree !== "warrior") return false;
@@ -518,7 +541,7 @@ export class HotbarItems {
     return HOTBAR_KEYS.flatMap((key) => {
       const e = this.slots[key];
       if (e?.kind !== "skill") return [];
-      const name = (this.archer ? ARCHER_SKILL_BOOK : SKILL_BY_ID).get(e.id)?.name ?? MAGE_SKILL_BOOK.get(e.id)?.name ?? NOVICE_SKILL_BOOK.get(e.id)?.name ?? e.id;
+      const name = (this.archer ? ARCHER_SKILL_BOOK : SKILL_BY_ID).get(e.id)?.name ?? ASSASSIN_SKILL_BOOK.get(e.id)?.name ?? MAGE_SKILL_BOOK.get(e.id)?.name ?? NOVICE_SKILL_BOOK.get(e.id)?.name ?? e.id;
       return [{ key, skillId: e.id, name, dim: ranks !== undefined && (ranks[e.id] ?? 0) <= 0, cooldown: cooldownOf(e.id) }];
     });
   }
@@ -527,7 +550,7 @@ export class HotbarItems {
 
   private get layoutKey() {
     if (this.job) return `${HOTBAR_LAYOUT_KEY}.job.${this.job}.${this.slot || "main.default"}`;
-    return this.rangedSlot ? HOTBAR_LAYOUT_KEY + "." + this.slot : HOTBAR_LAYOUT_KEY;
+    return this.rangedSlot || this.slot.startsWith("assassin.") ? HOTBAR_LAYOUT_KEY + "." + this.slot : HOTBAR_LAYOUT_KEY;
   }
 
   /** สกิลที่เคยลงแถบเองแล้ว (เฉพาะของอาชีพนี้) · แถบที่บันทึกก่อนมีช่องนี้ = ว่าง */
@@ -554,6 +577,10 @@ export class HotbarItems {
     let old: string | null | undefined;
     try {
       raw = this.storage?.getItem(this.layoutKey);
+      if (this.slot.startsWith("assassin.")) {
+        this.readIntroduced(raw, ASSASSIN_SKILL_BOOK);
+        return parseHotbar(raw) ?? defaultHotbar(undefined);
+      }
       if (this.archer) return this.readArcher(raw);
       if (this.rangedSlot) return parseHotbar(raw) ?? {};
       if (raw === null || raw === undefined) old = this.storage?.getItem(HOTBAR_ITEMS_KEY);
@@ -565,7 +592,7 @@ export class HotbarItems {
 
   private save(): void {
     try {
-      const remember = this.archer || this.job === "mage";
+      const remember = this.slot.startsWith("assassin.") || this.archer || this.job === "mage";
       this.storage?.setItem(this.layoutKey, JSON.stringify(remember ? {...this.slots,introduced:[...this.introduced]} : this.slots));
     } catch {
       // เขียนไม่ได้ (โหมดส่วนตัว พื้นที่เต็ม) = ใช้ได้ในหน้านี้ แต่ไม่จำ

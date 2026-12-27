@@ -1,3 +1,5 @@
+import { gustTarget } from "@upclass/shared/rules/assassin.ts";
+import { GUST } from "@upclass/shared/data/assassin.ts";
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import { WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // ฉากทุ่งล่า · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
@@ -2481,6 +2483,7 @@ export class FieldScene extends Phaser.Scene {
     const reach = (skillId === GAME_RULES.skillMoveId ? GAME_RULES.skillLockReach : skillReach(move)) + (bash ? SHIELD_ADVANCE.distance : 0);
     const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
     const current = this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined;
+    if (skillId === GUST.id) return gustTarget(me, list)?.id;
     return pickNearestInReach(me, list, reach, bash ? current : undefined)?.id;
   }
 
@@ -2924,7 +2927,7 @@ export class FieldScene extends Phaser.Scene {
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
     // (G2.12) ผัง Novice: ดาบกวาด/กระแทกโล่ = ฟันฉับ/โล่ผลัก ใช้มานาตามตาราง Novice (เท่าที่เซิร์ฟเวอร์หัก)
-    if (kind === "skill" && this.link.state?.players.get(this.link.sessionId)?.assassinTrial) return false;
+    if (kind === "skill" && this.link.state?.players.get(this.link.sessionId)?.assassinTrial && (skillId !== GUST.id || !this.knownSkillRanks?.[skillId])) return false;
     if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.skillTree === "novice")) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;

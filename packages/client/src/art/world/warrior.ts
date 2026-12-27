@@ -1,3 +1,4 @@
+import { GUST } from "@upclass/shared/data/assassin.ts";
 // Warrior บนจอ: ยืนหายใจ วิ่ง 8 เฟรม และท่าโจมตีจากภาพที่เจ้าของอนุมัติ (warrior-v8 + warrior-v2)
 // วิธีวาดและตัวเลขตัดภาพมาจาก previews/warrior-wide-sweep/app.mjs ของ Codex (drawWarrior, currentBlade)
 // เวลาท่า: ลำดับภาพของเดโมถูกยืด/หดให้จังหวะเหวี่ยง โดน และจบท่า ตรงกับตารางท่าของเซิร์ฟเวอร์ (shared/data)
@@ -235,7 +236,7 @@ export class WarriorView {
     this.action = a;
     this.facing = a.facing;
     this.samples = [];
-    if (RIG_ON) {
+    if (RIG_ON && a.move.moveId !== GUST.id) {
       this.rig.startAction(a, this.novice);
       this.rig.startStrike(a, this.wx, this.wy, this.novice);
     }

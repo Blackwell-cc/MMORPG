@@ -1,3 +1,5 @@
+import { GUST, GUST_MOVE } from "@upclass/shared/data/assassin.ts";
+import { gustRing, gustFan } from "./assassin-gust.ts";
 import type { WarriorView } from "./warrior.ts";
 import { StrideLean } from "./stride-lean.ts";
 import { UNIT } from "./units.ts";
@@ -46,28 +48,34 @@ export function portrait(c:Ctx,bits=0) {
   art.rig.draw(c,art.img,kit(bits),w/2,h*.95,Math.min(w/335,h/496),1,art.rig.pose(0,0));
   return true;
 }
-export function paint(c:Ctx,p:WarriorView,now:number) {
+export function ground(c:Ctx,p:WarriorView,now:number,calm:boolean) {
+  if(p.life.kind==="alive" && p.action?.move.moveId===GUST.id)
+    gustRing(c,p.x,p.y,(now-p.action.startAt)*1000,calm);
+}
+export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
   const b=members.get(p);
   if(!b||!art)return;
   const {rig,img,paths}=art;
   const d=Math.hypot(p.wx-b.x,p.wy-b.y);
   b.x=p.wx;b.y=p.wy;
   const alive=p.life.kind==="alive";
-  const a=alive && p.action?.move.moveId==="assassin.basic" ? p.action : undefined;
+  const gust=p.action?.move.moveId===GUST.id;
+  const a=alive && (gust || p.action?.move.moveId==="assassin.basic") ? p.action : undefined;
   const moving=alive && p.moving && !a;
   if(moving&&!b.moving){ b.start=now;b.walked=.47*rig.stride; }
   b.moving=moving;
   if(moving&&d<100)b.walked+=d;
   const lean=b.lean.sample(now,moving,!!a||!alive);
   const base=rig.pose(now*1000,b.walked,moving?Math.min(1,(now-b.start)/.092):0,lean);
-  const ms=a?(now-a.startAt)*1000*800/a.move.durationMs:0;
-  const r=a?rig.strike(ms,base):base;
+  const ms=a?(now-a.startAt)*1000*(gust?GUST_MOVE.durationMs:800)/a.move.durationMs:0;
+  const r=a?rig.strike(ms,base,gust):base;
   const side=a?.facing??p.facing,k=rig.screen/UNIT;
   c.save();
   c.translate(p.x,p.y);
   if(p.disconnected)c.globalAlpha*=.4;
   if(!alive){c.rotate(-side*1.12);c.globalAlpha*=.68;}
   rig.draw(c,img,kit(p.rigBits),0,0,k,side,r);
-  if(a)rig.drawSlashes(c,paths,ms,r,0,0,k,side);
+  if(a)rig.drawSlashes(c,paths,ms,r,0,0,k,side,gust);
+  if(a&&gust)gustFan(c,ms,a.angle,calm);
   c.restore();
 }

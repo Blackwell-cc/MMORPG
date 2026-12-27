@@ -36,11 +36,18 @@ const twist=[
  [625,9,-34],[715,-4,3],[duration,0,0]
 ].map(([t,x,y])=>[t,{x,y}])
 
-export function strike(ms,idle){
- if(ms<=0 || ms>=duration) return idle
- const p=track(keys,ms)
- const {x:turn,y:cloth}=track(twist,ms)
- const t=Math.min(1,ms/62,(duration-ms)/85)
+// Two cuts share the approved grips and shoulder arcs, then settle without the overhead blow.
+const gustKeys=[...keys.filter(([ms])=>ms<=385),
+ [440,{x:23,y:-125,lean:13,nod:-9,far:planted,arm:[145,126,97],off:[21,5,51]}],
+ [530,{x:-2,y:-134,lean:3,nod:-3,far:[81,-35,0],arm:[116,92,45],off:[59,52,100]}],
+ [620,rest]]
+const gustTwist=[...twist.filter(([ms])=>ms<=385),[455,{x:-4,y:-15}],[620,{x:0,y:0}]]
+export function strike(ms,idle,gust=false){
+ const end=gust?620:duration
+ if(ms<=0 || ms>=end) return idle
+ const p=track(gust?gustKeys:keys,ms)
+ const {x:turn,y:cloth}=track(gust?gustTwist:twist,ms)
+ const t=Math.min(1,ms/62,(end-ms)/85)
  const settle=1-t*t*(3-2*t)
  const r=solve(p)
  // Carry the breath through entry and exit without changing the planted feet.

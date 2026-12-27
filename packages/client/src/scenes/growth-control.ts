@@ -1,3 +1,4 @@
+import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 // ลงแต้มสเตตัส ฝั่งเครื่องผู้เล่น · แชมป์ 15 ธ.ค. 2026 (G4.4 · แบบเดียวกับ equip-control.ts)
 // หน้าต่างตัวละคร V88 เรียก ShopActions.allocateStats → ที่นี่ส่ง C2S.allocateStats ครั้งละ 1 คำขอ
 // ค่าจริงมาจาก AllocateStatsResult.growth เสมอ (ผ่านหรือไม่ผ่าน) · ส่งซ้ำด้วยรหัสเดิมได้ผลเดิม ไม่หักแต้มซ้ำ (coord/growth-contract.md)
@@ -191,7 +192,7 @@ export class GrowthControl {
       return;
     }
     const [skillId, lv] = entries[0] ?? [];
-    if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(SKILL_BY_ID.get(skillId)?.name ?? ARCHER_SKILL_BOOK.get(skillId)?.name ?? NOVICE_SKILL_BOOK.get(skillId)?.name ?? skillId, lv), "good");
+    if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(SKILL_BY_ID.get(skillId)?.name ?? ASSASSIN_SKILL_BOOK.get(skillId)?.name ?? ARCHER_SKILL_BOOK.get(skillId)?.name ?? NOVICE_SKILL_BOOK.get(skillId)?.name ?? skillId, lv), "good");
   }
 
   // ---------- ร่วมกัน ----------

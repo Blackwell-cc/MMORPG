@@ -1,3 +1,5 @@
+import { gustTarget } from "@upclass/shared/rules/assassin.ts";
+import { GUST, GUST_MOVE, GUST_TARGETS, gustPercent } from "@upclass/shared/data/assassin.ts";
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomInt, randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
@@ -260,6 +262,7 @@ interface ThrustRun {
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
+  gustTargets?: Map<string, number>;
   assassinSpawn?: number;
   cast: CastProgress;
   /** (G2.17 + G3.14) ยิงลม: ไม่มีเป้า ลูกบินตรงไปทางเมาส์ โดนมอนตัวแรกที่บินผ่าน (./shot-path.ts) */
@@ -703,7 +706,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
     const growth = new GrowthSeat(progress.growth, progress.level);
-    growth.configureTrial(rangedTrial(progress),progress.archerTrial);
+    growth.configureTrial(rangedTrial(progress),progress.archerTrial,progress.assassinTrial);
     syncGearBonus(st, growth, true);
 
     st.sightRank = growth.sightRank;
@@ -909,7 +912,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       msg = { ...msg, skillId: def.move! };
     }
     // Instant buffs have independent clocks and never replace a buffered arrow.
-    if (rt.state.assassinTrial && msg.kind === "skill") return this.reject(client, msg.requestId, "unknown-skill");
+    if (rt.state.assassinTrial && msg.kind === "skill" && msg.skillId !== GUST.id) return this.reject(client, msg.requestId, "unknown-skill");
     if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id || msg.skillId === ROOTS.id)) {
       const p = rt.state;
       const rank = this.skillRank(rt, msg.skillId);
@@ -943,7 +946,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (!(airShot(msg) || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, this.monsterBrains.get(msg.targetId!), this.cfg.sight, this.now)))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
-    if (!rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
+    if (!rt.state.assassinTrial && !rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
     if (msg.kind === "skill") {
       const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
@@ -1319,6 +1322,29 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         emberPct: brand || rain ? emberPercent(this.skillRank(rt,EMBER.id)) : undefined,
         fireRank: brand || rain ? this.skillRank(rt,move.moveId) : undefined,
         windRank: rank,
+      }));
+    } else if (p.assassinTrial && msg.kind === "skill") {
+      const move = GUST_MOVE;
+      const candidates = [...this.monsterBrains.values()]
+        .filter(m => m.alive && distance(p,m.state) <= move.beats[0]!.reach && !m.shieldedFrom(p) && lineOfSight(this.cfg.collision, p, m.state))
+        .map(m => m.state);
+      const target = gustTarget(p, candidates);
+      p.facing = target ? angleTo(p, target) : aimAngle;
+      event.angle = p.facing;
+      if (target) event.targetId = target.id;
+      event.moveId = move.moveId;
+      event.resolvesAt = startAt + move.beats[0]!.atMs;
+      rt.comboIndex = null;
+      rt.actionEndsAt = startAt + move.durationMs;
+      rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
+      const combo = ASSASSIN_BASIC.beats.reduce((sum, beat) => sum + beat.damage, 0);
+      const total = Math.round(combo * gustPercent(this.skillRank(rt, GUST.id)) / 100);
+      const cast = new CastProgress(0);
+      const gustTargets = new Map<string,number>();
+      move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
+        cast, gustTargets, move, beat, actionId, hitIndex, sessionId: rt.sessionId,
+        at: startAt + beat.atMs, angle: p.facing,
+        baseDamage: hitIndex === 0 ? Math.floor(total / 2) : Math.ceil(total / 2),
       }));
     } else if (p.assassinTrial && msg.kind === "basic") {
       const move = ASSASSIN_BASIC;
@@ -1799,6 +1825,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }
       return;
     }
+    if (h.gustTargets) {
+      if (!p.assassinTrial || p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
+      // Count distinct spawns for the whole cast, but recheck contact on each cut.
+      const cone: AreaShape = { shape: "cone", x: p.x, y: p.y, radius: h.beat.reach, angle: h.angle, spread: GUST_MOVE.spread };
+      const targets = [...this.monsterBrains.values()]
+        .filter(m => m.alive && !m.shieldedFrom(p) && isInArea(cone,m.state.x,m.state.y,0)
+          && lineOfSight(this.cfg.collision,p,m.state))
+        .sort((a,b) => distance(p,a.state) - distance(p,b.state));
+      for (const m of targets) {
+        if (!h.gustTargets.has(m.id) && h.gustTargets.size < GUST_TARGETS) h.gustTargets.set(m.id, m.spawnSeq);
+        if (h.gustTargets.get(m.id) === m.spawnSeq) this.hitMonster(rt,m,h);
+      }
+      return;
+    }
     if (h.assassinSpawn !== undefined) {
       const m = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
       if (!m?.alive || m.spawnSeq !== h.assassinSpawn || !p.assassinTrial || m.shieldedFrom(p)) return;
@@ -2221,6 +2261,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
   private skillRank(rt: PlayerRuntime, skillId: string): number {
+    if (rt.state.assassinTrial) return skillId === GUST.id ? skillRankOf(rt.growth.record.skillsLearned, GUST) : 0;
     // (G5.81) ผัง Novice: สกิล Novice หรือท่าเดิมที่สกิล Novice ใช้ (ดาบกวาด → ฟันฉับ) · สกิลอาชีพและติดตัว Warrior = 0
     if (rt.growth.noviceTree) {
       const def = NOVICE_SKILL_BOOK.get(skillId) ?? noviceSkillForMove(skillId);
@@ -2704,7 +2745,6 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    if (kind === "skills" && rt.state.assassinTrial) return this.reject(client, requestIdOf(raw), "unknown-skill");
     if (kind === "skills" && rt.state.mageTrial && refuseForeignMageSkill(client, raw)) return;
     const previous = rt.growth.record.skillsLearned;
     await handleGrowthRequest(kind, client, rt.growth, raw, {

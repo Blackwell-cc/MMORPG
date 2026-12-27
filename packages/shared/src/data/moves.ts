@@ -1,3 +1,4 @@
+import { GUST_MOVE } from "./assassin.ts";
 import { FOREST_MOVES } from "./forest-monsters.ts";
 // รูปร่างของตารางท่า ใช้ร่วมกันทั้งเซิร์ฟเวอร์และเครื่องผู้เล่น · เจ้าของไฟล์: ลูกทีม ก
 // เซิร์ฟเวอร์ใช้ตารางนี้ตัดสินเวลาโดน ระยะ และดาเมจ ฝั่งภาพใช้เวลาเดียวกันเล่นท่าให้ตรงจังหวะ
@@ -94,6 +95,7 @@ export const ASSASSIN_BASIC: MoveDef = {
 export const MOVES: Readonly<Record<string, readonly MoveDef[]>> = {
   "warrior.basic": WARRIOR_BASIC_COMBO,
   "assassin.basic": [ASSASSIN_BASIC],
+  [GUST_MOVE.moveId]: [GUST_MOVE],
   "warrior.skill1": [WARRIOR_SKILL1],
   "warrior.thrust": [WARRIOR_THRUST],
   "warrior.bash": [WARRIOR_BASH],

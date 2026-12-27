@@ -1440,11 +1440,19 @@ var twist = [
   [715, -4, 3],
   [duration, 0, 0]
 ].map(([t, x, y]) => [t, { x, y }]);
-function strike(ms, idle) {
-  if (ms <= 0 || ms >= duration) return idle;
-  const p = track(keys2, ms);
-  const { x: turn, y: cloth2 } = track(twist, ms);
-  const t = Math.min(1, ms / 62, (duration - ms) / 85);
+var gustKeys = [
+  ...keys2.filter(([ms]) => ms <= 385),
+  [440, { x: 23, y: -125, lean: 13, nod: -9, far: planted, arm: [145, 126, 97], off: [21, 5, 51] }],
+  [530, { x: -2, y: -134, lean: 3, nod: -3, far: [81, -35, 0], arm: [116, 92, 45], off: [59, 52, 100] }],
+  [620, rest]
+];
+var gustTwist = [...twist.filter(([ms]) => ms <= 385), [455, { x: -4, y: -15 }], [620, { x: 0, y: 0 }]];
+function strike(ms, idle, gust = false) {
+  const end = gust ? 620 : duration;
+  if (ms <= 0 || ms >= end) return idle;
+  const p = track(gust ? gustKeys : keys2, ms);
+  const { x: turn, y: cloth2 } = track(gust ? gustTwist : twist, ms);
+  const t = Math.min(1, ms / 62, (end - ms) / 85);
   const settle = 1 - t * t * (3 - 2 * t);
   const r = solve(p);
   const lift = (idle.chest.y - idle.root.y) * settle;
@@ -1508,7 +1516,7 @@ function flare(c, x, y, length, thickness, angle, color) {
   c.fill();
   c.restore();
 }
-function sweep(c, cut2, ms, r) {
+function sweep(c, cut2, ms, r, wind) {
   const { key, start, end, points, side, width } = cut2;
   if (ms <= start + 3 || ms >= end + 112) return;
   const age = Math.max(0, ms - end) / 112;
@@ -1525,8 +1533,19 @@ function sweep(c, cut2, ms, r) {
     return { x: p.x, y: p.y, nx: -y * k, ny: x * k, w };
   });
   c.save();
-  c.globalAlpha = fade;
+  c.globalAlpha *= fade;
   const strip = (a, b, color) => ribbon(c, arc, a, b, color);
+  if (wind) {
+    strip(7, 42, "#15cfff42");
+    strip(7, 28, "#099dde99");
+    strip(6, 19, "#1fffea");
+    strip(2, 11, "#aeffed");
+    strip(0, 6, "#ffffff");
+    strip(-23, 1.8, "#f2fffc");
+    strip(40, 2, "#7ffff0");
+    c.restore();
+    return;
+  }
   strip(width * 0.28, width * 0.89, "#ff393a25");
   strip(width * 0.42, width * 0.6, "#7b1129cf");
   strip(width * 0.38, width * 0.47, "#e02d3b");
@@ -1559,11 +1578,11 @@ function sweep(c, cut2, ms, r) {
   }
   c.restore();
 }
-function drawSlashes(c, paths, ms, r, x, y, size, face2) {
+function drawSlashes(c, paths, ms, r, x, y, size, face2, wind = false) {
   c.save();
   c.translate(x, y);
   c.scale(size * face2, size);
-  for (const cut2 of paths) sweep(c, cut2, ms, r);
+  for (const cut2 of paths) if (!wind || cut2.start < second) sweep(c, cut2, ms, r, wind);
   c.restore();
 }
 export {

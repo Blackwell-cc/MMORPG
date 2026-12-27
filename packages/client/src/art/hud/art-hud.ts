@@ -1,3 +1,5 @@
+import { GUST } from "@upclass/shared/data/assassin.ts";
+import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 // HUD ภาพจริงตามแบบ V34 ของ Codex · เจ้าของไฟล์: ลูกทีม ค
 // r8 (13 ธ.ค.): จัดครบแปดกลุ่มตาม hud34.png / compact.mjs ที่ขนาดเริ่มต้น 85%
 //   ซ้ายบน ข้อมูลตัวละคร + เงิน · ขวาบนค่อนกลาง ปุ่มลัด 6 ปุ่ม · ขวาบน มินิแมป A + ตัวติดตามภารกิจ v71
@@ -489,7 +491,7 @@ export class ArtHud implements HudView {
   private readonly mageSkillAtlases=new Map<string,HTMLImageElement>();
 
   private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
-    const sprite=mageSkillSprite(id);
+    const sprite=id===GUST.id ? {src:assassinIcons,columns:5,rows:3,cell:0} : mageSkillSprite(id);
     if(sprite) {
       let atlas=this.mageSkillAtlases.get(sprite.src);
       if(!atlas) {
@@ -1220,7 +1222,6 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
-        if (this.stats?.jobLabel === "Assassin") return this.notice("Assassin · ใช้คลิกซ้ายฟันมีดคู่ 3 จังหวะ ยังไม่เปิดผังสกิล", "info");
         if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") {
           this.settingsWindow.close();
           this.shopD2.close();
@@ -1270,7 +1271,7 @@ export class ArtHud implements HudView {
 
   /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · ทุกอาชีพมีผังสกิลแล้ว ป้ายแต้มสกิลจึงขึ้นทุกอาชีพ (G5.92) */
   private refreshBadges(): void {
-    this.badges.set(pointBadges(this.stats?.jobLabel === "Assassin" ? { ...this.points, skillPoints: 0 } : this.points));
+    this.badges.set(pointBadges(this.points));
   }
 
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
@@ -1856,13 +1857,14 @@ export class ArtHud implements HudView {
     }
     // ช่องที่วางสกิลอาชีพไว้ใช้ชื่อสกิลนั้น ไม่ใช่ชื่อท่าโจมตีปกติ
     const placed = d.kind === "slot" ? this.skillFaces.get(d.key)?.skillId : undefined;
-    const classSkill = !!placed && (placed.startsWith("mage541.") || archerSkills.some((s) => s.id === placed));
+    const classSkill = !!placed && (placed === GUST.id || placed.startsWith("mage541.") || archerSkills.some((s) => s.id === placed));
     if (this.stats?.rangedPortrait && (d.kind === "basic" || (placed && !classSkill))) {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
       hint.textContent = this.archerTree && d.kind === "basic"
         ? `ระยะยิงก่อนบัฟ ${archerRange({sightRank:this.archerRanks[SIGHT.id] ?? 0},0)} · คลิกล็อกเป้า · Esc เลิกล็อก`
         : "คลิกมอนสเตอร์เพื่อล็อกยิง · Esc เลิกล็อก";
     }
+    if (placed === GUST.id) hint.textContent = "ฟันพัด 2 ครั้ง สูงสุด 3 ตัว · 6 MP · คูลดาวน์ 2 วิ";
     if (this.archerTree && d.kind === "slot") {
       const skill = this.skillFaces.get(d.key);
       const def = archerSkills.find(s=>s.id===skill?.skillId);

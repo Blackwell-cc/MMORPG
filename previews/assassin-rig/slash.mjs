@@ -47,7 +47,7 @@ function flare(c,x,y,length,thickness,angle,color){
  c.fill()
  c.restore()
 }
-function sweep(c,cut,ms,r){
+function sweep(c,cut,ms,r,wind){
  const {key,start,end,points,side,width}=cut
  if(ms<=start+3 || ms>=end+112) return
  const age=Math.max(0,ms-end)/112
@@ -64,9 +64,20 @@ function sweep(c,cut,ms,r){
   return {x:p.x,y:p.y,nx:-y*k,ny:x*k,w}
  })
  c.save()
- c.globalAlpha=fade
+ c.globalAlpha*=fade
  // A garnet silhouette keeps the silver cutting edge legible on pale ground.
  const strip=(a,b,color)=>ribbon(c,arc,a,b,color)
+ if(wind){
+  strip(7,42,'#15cfff42')
+  strip(7,28,'#099dde99')
+  strip(6,19,'#1fffea')
+  strip(2,11,'#aeffed')
+  strip(0,6,'#ffffff')
+  strip(-23,1.8,'#f2fffc')
+  strip(40,2,'#7ffff0')
+  c.restore()
+  return
+ }
  strip(width*.28,width*.89,'#ff393a25')
  strip(width*.42,width*.6,'#7b1129cf')
  strip(width*.38,width*.47,'#e02d3b')
@@ -100,10 +111,10 @@ function sweep(c,cut,ms,r){
  }
  c.restore()
 }
-export function drawSlashes(c,paths,ms,r,x,y,size,face){
+export function drawSlashes(c,paths,ms,r,x,y,size,face,wind=false){
  c.save()
  c.translate(x,y)
  c.scale(size*face,size)
- for(const cut of paths) sweep(c,cut,ms,r)
+ for(const cut of paths) if(!wind||cut.start<second) sweep(c,cut,ms,r,wind)
  c.restore()
 }

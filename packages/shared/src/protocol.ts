@@ -1076,7 +1076,7 @@ export interface GrowthSnapshot {
    * (G5.81 แชมป์ ทีม H 25 ธ.ค.) ผังสกิลที่ตัวละครใช้ได้ตอนนี้ · skillRanks และ skillPoints เป็นของผังนี้
    * "novice" = NOVICE_SKILL_BOOK (data/novice-skills.ts) · ไม่มี = ผังเดิม (Warrior SKILLS หรือผัง Archer/Mage ตามอาชีพ)
    */
-  skillTree?: "novice" | "warrior" | "archer" | "mage";
+  skillTree?: "assassin" | "novice" | "warrior" | "archer" | "mage";
   /** (G4.8) รีเซ็ตแต้มสกิลตอนนี้ต้องใช้ตั๋วคืนวิชา (เลเวลเกิน SKILL_RESET.freeUntilLevel) · ไม่มี = ฟรี */
   skillResetNeedsTicket?: boolean;
   /**

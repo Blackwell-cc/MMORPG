@@ -18,10 +18,10 @@ afterEach(async () => {
 });
 after(async () => { await server.shutdown(); });
 
-async function setup() {
+async function setup(slimes = [{ x: 1048, y: 800 }]) {
   setPlaytest(true);
   const { room } = await makeRoom(server, {
-    spawn: { x: 1000, y: 800 }, slimes: [{ x: 1048, y: 800 }], monsterBreak: true,
+    spawn: { x: 1000, y: 800 }, slimes, monsterBreak: true,
   });
   const playerKey = newRequestId("shared");
   async function join(job: string) {
@@ -74,4 +74,43 @@ test("target leaving melee range after first cut takes no further hits", async (
   target.x = 1300;
   room.advance(580);
   assert.equal(target.hp, hp);
+});
+
+test("Gust learns in the Assassin book, charges once and cuts at most three distinct enemies twice", async () => {
+  const { room, assassin, join, target } = await setup([
+    {x:1048,y:800}, {x:1050,y:840}, {x:1050,y:760}, {x:1090,y:800}, {x:959,y:800}, {x:1150,y:800},
+  ]);
+  const cast = (player = assassin, skillId = "assassin.gust") => sendAndWait(room, player, C2S.attack,
+    { kind:"skill", requestId:newRequestId(), skillId, aimX:1048, aimY:800 });
+  await cast();
+  await until(() => assassin.rejected.length === 1);
+  assert.equal(assassin.rejected[0]?.reason,"not-learned");
+  const warrior = await join("warrior");
+  await cast(warrior);
+  await until(() => warrior.rejected.length > 0);
+  await cast(assassin, "warrior.skill1");
+  await until(() => assassin.rejected.length === 2);
+  assert.equal(assassin.rejected[1]?.reason,"unknown-skill");
+  await sendAndWait(room, assassin, C2S.learnSkills, {requestId:newRequestId(),ranks:{"assassin.gust":1}});
+  await until(() => assassin.growths.at(-1)?.skillRanks["assassin.gust"] === 1,"learn gust");
+  const g=assassin.growths.at(-1)!;
+  assert.equal(g.skillTree,"assassin");
+  await cast();
+  room.advance(120);
+  assert.equal(assassin.hits.length,0);
+  room.advance(100);
+  await until(() => assassin.hits.length === 3,"first cut");
+  assert.deepEqual(assassin.hits.map(h=>h.targetId).sort(),["slime-1","slime-2","slime-3"]);
+  assert.equal(assassin.growths.at(-1)?.mp,g.mp-6);
+  target.x = 1200;
+  room.advance(500);
+  await until(() => assassin.hits.length === 5,"return cut");
+  assert.deepEqual(assassin.hits.filter(h=>h.hitIndex===1).map(h=>h.targetId).sort(),["slime-2","slime-3"]);
+  await cast();
+  await until(()=>assassin.rejected.length===3);
+  assert.equal(assassin.rejected[2]?.reason,"cooldown");
+  room.advance(1300);
+  await cast();
+  room.advance(620);
+  await until(()=>assassin.actions.filter(a=>a.moveId==="assassin.gust").length===2);
 });

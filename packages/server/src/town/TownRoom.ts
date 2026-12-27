@@ -328,7 +328,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.archerTrial = archerTrial;
       rt.state.assassinTrial = assassinTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state), rt.state.forgeLevels);
-      rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial);
+      rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial,assassinTrial);
       syncGearBonus(rt.state, rt.growth, true);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
@@ -741,7 +741,6 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     // (G5.92) Mage ลงแต้มในเมืองได้เหมือนอาชีพอื่น (เดิมปฏิเสธทุกคำขอ)
-    if (kind === "skills" && rt.state.assassinTrial) return this.reject(client, requestIdOf(raw), "unknown-skill");
     if (kind === "skills" && rt.state.mageTrial && refuseForeignMageSkill(client, raw)) return;
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,

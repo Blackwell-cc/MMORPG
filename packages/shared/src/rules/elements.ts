@@ -1,3 +1,4 @@
+import { GUST } from "../data/assassin.ts";
 // (G3.5 แชมป์ 25 ธ.ค.) ธาตุชนะทาง/แพ้ทาง ชุดแรก 6 ธาตุ ตาม docs/design/03-3-combat-elements.md
 // และ data/Monster/standard/elements-v1.json (เทสต์ตรวจว่าตรงกัน) · เซิร์ฟเวอร์คูณครั้งเดียวต่อการโดน ไคลเอนต์อ่านตารางเดียวกันไว้บอกผู้เล่น
 // ค่าทดลองตามที่เจ้าของอนุมัติขั้น 3.3: ได้เปรียบ ×1.5 · ปกติ ×1 · เสียเปรียบ ×0.75 · ไม่มี "ตีไม่เข้า"
@@ -61,6 +62,7 @@ const MAGE_ELEMENT: Readonly<Record<string, AttackElement>> = {
  * burst = ระเบิดเพลิงของ Archer ที่ติดมากับลูกธนูอื่น (ธาตุไฟเสมอ)
  */
 export function attackElementOf(hit: { jobId: string | undefined; moveId: string; burst?: boolean }): AttackElement {
+  if (hit.moveId === GUST.id) return "wind";
   if (hit.jobId === "archer") return hit.burst ? "fire" : ARCHER_SKILL_ELEMENT[hit.moveId] ?? "normal";
   if (hit.jobId === "mage") {
     const m = /^mage541\.([a-z]+)\./.exec(hit.moveId);

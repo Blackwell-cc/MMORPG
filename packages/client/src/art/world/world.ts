@@ -1,3 +1,4 @@
+import { GUST } from "@upclass/shared/data/assassin.ts";
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { affinity } from "./mage-aura.ts";
@@ -1036,7 +1037,10 @@ export class ArtWorld implements WorldRenderer {
   setSwingAngle(actorId: string, moveId: string, angle: number): void {
     const p = this.players.get(actorId);
     const a = p?.action;
-    if (a && a.move.moveId === moveId && !a.contacted && Number.isFinite(angle)) a.angle = angle;
+    if (a && a.move.moveId === moveId && !a.contacted && Number.isFinite(angle)) {
+      a.angle = angle;
+      if (moveId === GUST.id) a.facing = Math.cos(angle) < 0 ? -1 : 1;
+    }
     // (G5.19) สกิลที่หันหาตัวใกล้สุด: ภาพหันตามมุมที่เซิร์ฟเวอร์ใช้จริง
     const run = p?.rig.run;
     if (run && run.def.moveId === moveId) run.setAngle(angle);
@@ -1660,12 +1664,13 @@ export class ArtWorld implements WorldRenderer {
     this.burst.ground(ctx,now,rigCalm);
     this.dew.draw(ctx,now,rigCalm,this.players,true);
     for (const p of this.players.values()) {
+      if (assassin.has(p)) assassin.ground(ctx,p,now,rigCalm);
       if (this.archer.has(p.id) && p.wx>=view.x-150 && p.wx<=view.right+150 && p.wy>=view.y-85 && p.wy<=view.bottom+85)
         this.archer.ground(ctx,p,now,rigCalm);
     }
     if (RIG_ON) this.drawRigGround(ctx, view, now, rigCalm, img as unknown as RigArt);
     else {
-      const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
+      const charging = [...this.players.values()].filter((p) => !assassin.has(p) && p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
       paintWarriorGround(ctx, this.effects, this.groundAction(charging[0], now), charging[0] ?? { x: 0, y: 0 }, now, CALM);
       for (const p of charging.slice(1)) paintWarriorGround(ctx, [], this.groundAction(p, now), p, now, CALM);
     }
@@ -2103,6 +2108,18 @@ export class ArtWorld implements WorldRenderer {
       const a = p.action;
       if (!a || now < a.startAt) continue;
       // (G5.19) สกิล R T G B Y: เสียงและจังหวะโดนตามเวลาท่าของ Codex (ไม่มีคลื่นดาบกวาด)
+      if (a.move.moveId === GUST.id) {
+        const ms = (now-a.startAt)*1000;
+        if (!a.swung && ms >= a.move.beats[0]!.atMs - 38) {
+          a.swung = true;
+          if (this.hears(p)) this.cue("basic", 0, false, "", p);
+        }
+        if (!a.contacted && ms >= a.move.beats[1]!.atMs - 38) {
+          a.contacted = true;
+          if (this.hears(p)) this.sweepCue(p,"sweep");
+        }
+        continue;
+      }
       const run = p.rig.run;
       if (RIG_ON && run && run.def.moveId === a.move.moveId && Math.abs(run.cast.start - a.startAt) < 1e-6) {
         this.stepStrike(p, a, run, now);
@@ -2198,7 +2215,7 @@ export class ArtWorld implements WorldRenderer {
     const classFx = this.classFx.get(p.id);
     if (classFx && !isNullCanvas(ctx)) paintClassChange(ctx, p.x, p.y, classFx, false, CALM);
     if (assassin.has(p)) {
-      assassin.paint(ctx,p,now);
+      assassin.paint(ctx,p,now,calm);
       if (p.isSelf) this.rangedSteps(p);
       return;
     }
