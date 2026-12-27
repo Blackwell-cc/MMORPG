@@ -12,6 +12,7 @@ import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../src/logic/loading.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ARRIVAL_GUARD_MS } from "@upclass/shared";
 import { MAP_COVER_TEXT, MapLoadingScreen } from "../src/ui/map-loading.ts";
+import { isOptionalLoadingResource } from "../src/ui/loading-picture.ts";
 import { MapArt } from "../src/art/world/map-art.ts";
 import { SlimeView } from "../src/art/world/slime.ts";
 import { YoungleafView, retryYoungleafAtlas } from "../src/art/world/youngleaf-view.ts";
@@ -274,6 +275,10 @@ class FakeNode {
   alt = "";
   type = "";
   draggable = true;
+  fetchPriority = "";
+  decoding = "";
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
   width = 0;
   height = 0;
   readonly attrs = new Map<string, string>();
@@ -298,6 +303,10 @@ class FakeNode {
   getAttribute(k: string) {
     return k === "src" ? this.src || null : (this.attrs.get(k) ?? null);
   }
+  removeAttribute(k: string) {
+    this.attrs.delete(k);
+    if (k === "src") this.src = "";
+  }
   addEventListener(type: string, fn: (e: unknown) => void) {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
   }
@@ -318,8 +327,9 @@ function screenPage() {
   reloads.length = 0;
   clock = 10_000;
   (performance as { now: () => number }).now = () => clock;
+  const created: FakeNode[] = [];
   Object.assign(globalThis, {
-    document: { createElement: (t: string) => new FakeNode(t) },
+    document: { createElement: (t: string) => { const elem = new FakeNode(t); created.push(elem); return elem; } },
     window: {
       addEventListener: (t: string, fn: (e: KeyboardEvent) => void) => t === "keydown" && winKeys.push(fn),
       removeEventListener: (t: string, fn: (e: KeyboardEvent) => void) => {
@@ -337,6 +347,7 @@ function screenPage() {
   const find = (pred: (n: FakeNode) => boolean) => root.all().find(pred)!;
   return {
     screen,
+    created,
     root,
     button: find((n) => n.tag === "button"),
     title: find((n) => n.tag === "h1"),
@@ -374,6 +385,51 @@ test("G9.77 screen: Loading A markup (village picture, logo, track) with the des
   assert.match(css, /#arrival, \.map-cover \{\s*--art/);
   assert.match(css, /#arrival\.leaving, \.map-cover\.leaving \{/);
   assert.doesNotMatch(src("ui/town-panels.ts"), /class TransferScreen|\.tswitch/, "การ์ดเดิมที่จางตามเวลาเอาออกแล้ว");
+});
+
+test("S24: destination art loads lazily at low priority, falls back on failures, and ignores stale redirects", () => {
+  const { screen, root, created } = screenPage();
+  const scene = root.all().find(n => n.className === "arrival-scene")!;
+  const pending = (key: string) => created.filter(n => !root.all().includes(n) && n.src.endsWith(`/${key}.webp`)).at(-1)!;
+  assert.equal(created.filter(n => n.src.includes("/art/loading/")).length, 1);
+  screen.show("ทุ่งใบอ่อน", "meadow-01");
+  const meadow = pending("youngleaf");
+  assert.equal(meadow.fetchPriority, "low");
+  assert.match(scene.src, /village-clean\.webp$/);
+  const stale = meadow.onload;
+  screen.tick("connected", { joined: false, mapName: "ป่าโพรงไม้", mapId: "hollowwood-01" }, () => 0);
+  stale?.();
+  assert.match(scene.src, /village-clean\.webp$/);
+  const forest = pending("hollowwood");
+  forest.onload?.();
+  assert.match(scene.src, /hollowwood\.webp$/);
+  assert.equal(scene.fetchPriority, "low");
+  assert.equal(root.getAttribute("data-loading-scene"), "hollowwood");
+  screen.show("หมู่บ้านนักผจญภัย", "town-01");
+  assert.match(scene.src, /village-clean\.webp$/);
+  assert.equal(scene.fetchPriority, "");
+  assert.equal(root.getAttribute("data-loading-scene"), "");
+  screen.show("ถ้ำผลึก", "crystal-cavern-01");
+  pending("crystal-cavern").onerror?.();
+  assert.match(scene.src, /village-clean\.webp$/);
+  for (const [mapId, key] of [["meadow-01", "youngleaf"], ["crystal-cavern-01", "crystal-cavern"], ["caravan-camp-01", "caravan-camp"], ["thunder-plateau-01", "thunder-plateau"]] as const) {
+    screen.show(mapId, mapId);
+    pending(key).onload?.();
+    assert.ok(scene.src.endsWith(`/${key}.webp`));
+    assert.equal(root.getAttribute("data-loading-scene"), key);
+  }
+  screen.show("อื่น ๆ", "unknown-map");
+  assert.match(scene.src, /village-clean\.webp$/);
+  assert.equal(created.some(n => /01-village|village-v2/.test(n.src)), false);
+});
+
+test("S24: only decorative destination images are excluded from loading progress resource timing", () => {
+  for (const key of ["youngleaf", "hollowwood", "crystal-cavern", "caravan-camp", "thunder-plateau"]) {
+    assert.equal(isOptionalLoadingResource(`https://example.test/game/art/loading/${key}.webp?v=1`), true);
+  }
+  assert.equal(isOptionalLoadingResource("/art/loading/village-clean.webp"), false);
+  assert.equal(isOptionalLoadingResource("/art/v71/map/thunder-plateau.webp"), false);
+  assert.equal(isOptionalLoadingResource("/art/loading/01-village-v2.webp"), false);
 });
 
 test("G9.77 screen: closes only when the arrival view is ready; real percent; keys blocked until then (keyup is never blocked)", () => {

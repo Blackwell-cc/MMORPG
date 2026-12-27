@@ -8,7 +8,7 @@
 import { MAP_BADGES, mapUiArt } from "../art/ui/v71-art.ts";
 import { itemsCoverage, MapCoverGate, type ArrivalItems, type MapCoverOpen } from "../logic/map-loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
-import { LOADING_PICTURE } from "./loading-picture.ts";
+import { isOptionalLoadingResource, LOADING_PICTURE, LoadingPicture } from "./loading-picture.ts";
 
 const SCENE = LOADING_PICTURE;
 /** โลโก้ไฟล์เดียวกับจอแรก (index.html) · new URL ให้ Vite ใส่ไฟล์ใน build และเทสต์ใน node อ่านได้ */
@@ -49,6 +49,7 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, 
 
 export class MapLoadingScreen {
   private readonly root: HTMLElement;
+  private readonly picture: LoadingPicture;
   private readonly title: HTMLElement;
   private readonly badge: HTMLImageElement;
   private readonly name: HTMLSpanElement;
@@ -88,11 +89,12 @@ export class MapLoadingScreen {
     scene.width = 1672;
     scene.height = 941;
     scene.src = SCENE;
+    this.picture = new LoadingPicture(this.root, scene);
     const brand = node("img", "arrival-logo", this.root);
     brand.alt = "UPCLASS ONLINE";
     brand.draggable = false;
-    brand.width = 1844;
-    brand.height = 853;
+    brand.width = 1837;
+    brand.height = 856;
     brand.src = LOGO;
     const caption = node("div", "arrival-caption", this.root);
     this.title = node("h1", "", caption);
@@ -136,6 +138,8 @@ export class MapLoadingScreen {
     this.calmShown = false;
     this.percent = -1;
     this.setPercent(0);
+    this.picture.reset();
+    this.picture.setMap(mapId);
     this.setDest(mapName, mapId);
     this.label.textContent = MAP_COVER_TEXT.going;
     this.retryButton.hidden = true;
@@ -158,6 +162,7 @@ export class MapLoadingScreen {
     this.onRetry = () => {
       retry();
     };
+    if (frame.mapId) this.picture.setMap(frame.mapId);
     if (frame.mapName) this.setDest(frame.mapName, frame.mapId);
     if (frame.joined && !this.joined) {
       this.joined = true;
@@ -225,6 +230,7 @@ export class MapLoadingScreen {
   }
 
   private leave(): void {
+    this.picture.cancel();
     this.leaving = true;
     this.lastShownMs = performance.now() - this.shownAt;
     this.help(false);
@@ -242,6 +248,7 @@ export class MapLoadingScreen {
   }
 
   private hideNow(): void {
+    this.picture.cancel();
     this.lastShownMs = performance.now() - this.shownAt;
     this.block(false);
     this.watchFiles(false);
@@ -272,7 +279,9 @@ export class MapLoadingScreen {
     this.files = undefined;
     if (!on || typeof PerformanceObserver === "undefined") return;
     try {
-      this.files = new PerformanceObserver(() => this.gate?.touch(performance.now()));
+      this.files = new PerformanceObserver(list => {
+        if (list.getEntries().some(entry => !isOptionalLoadingResource(entry.name))) this.gate?.touch(performance.now());
+      });
       this.files.observe({ type: "resource" });
     } catch {
       this.files = undefined;
@@ -306,6 +315,7 @@ export class MapLoadingScreen {
   }
 
   destroy(): void {
+    this.picture.cancel();
     if (this.hideTimer) clearTimeout(this.hideTimer);
     this.block(false);
     this.watchFiles(false);

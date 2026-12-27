@@ -1255,7 +1255,7 @@ export class FieldScene extends Phaser.Scene {
       // (G9.80 ต่อ 2 · หัวหน้าสั่ง) เพดานจอแรก: แมพที่มีมอน 55 วินาที (เปิดก่อนช่วงกันโดน 60 วินาทีของห้องหมดเสมอ) · เมือง (ไม่มีมอน) 75 วินาที
       const maxMs = map === TOWN_MAP_ID ? ARRIVAL_TOWN_MAX_MS : ARRIVAL_MAX_MS;
       const rest = this.coverRest(coverage !== undefined && coverage >= 1);
-      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs, rest)) {
+      if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs, rest, map || undefined)) {
         this.arrival = undefined;
         // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
         this.link.sendArrived?.();

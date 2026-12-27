@@ -6,7 +6,7 @@
 .character-stages[hidden]{display:none!important}
 .character-stages button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;box-shadow:none;max-width:none;min-width:0;padding:0;line-height:1.3}
 .character-stages button:focus-visible,.stage-creator-back:focus-visible{outline:2px solid #ffefb1;outline-offset:4px}
-.stage-logo{position:absolute;top:2.1%;left:2.5%;width:9%;height:auto;filter:drop-shadow(0 2px 3px #231403)}
+.stage-logo{position:absolute;top:2.1%;left:2.5%;width:9%;height:auto;filter:none}
 .stage-langs{position:absolute;right:2.7%;top:3%;font-size:clamp(11px,1.35cqw,25px);text-shadow:0 2px 4px #000}
 .stage-langs button[aria-pressed=true]{border-bottom:2px solid #efcc7a}
 .stage-title{position:absolute;top:10.1%;left:0;width:100%;text-shadow:0 3px 7px #251b0c,0 1px 2px #251b0c}

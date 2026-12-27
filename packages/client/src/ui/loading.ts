@@ -1,6 +1,7 @@
 import { ARRIVAL_LOAD_TEXT_AFTER_MS, ARRIVAL_MAX_MS, ARRIVAL_READY_MS, arrivalOpen, arrivalPercent, arrivalRetryDue, loadFraction, loadingTitle } from "../logic/loading.ts";
 import { coverProgress, RestWait } from "../logic/entry-rest.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
+import { isOptionalLoadingResource, LoadingPicture } from "./loading-picture.ts";
 
 /**
  * (G9.77 หัวหน้าสั่ง 23 ธ.ค.) หัวข้อเริ่มต้นของจอแรกใน index.html: ยังโหลดสคริปต์/ไฟล์เกม ยังไม่ได้ต่อเซิร์ฟเวอร์
@@ -57,6 +58,8 @@ export function followLoader(arrival: ReturnType<typeof startArrival>, load: Arr
 export function startArrival() {
   const root = document.querySelector<HTMLElement>("#arrival");
   if (!root) return;
+  const scene = root.querySelector<HTMLImageElement>(".arrival-scene");
+  const picture = scene ? new LoadingPicture(root, scene) : undefined;
   const title = root.querySelector("h1")!;
   const label = root.querySelector(".arrival-readout span")!;
   const number = root.querySelector("strong")!;
@@ -125,7 +128,9 @@ export function startArrival() {
   // ไฟล์อื่นของหน้า (ฟอนต์ สคริปต์ JSON) โหลดเสร็จ = เน็ตยังมา · ไฟล์ที่ worker โหลดไม่เห็นตรงนี้ (ช่วงแผนที่ใช้ภาพในจอแทน)
   let files: PerformanceObserver | undefined;
   try {
-    files = new PerformanceObserver(() => progress());
+    files = new PerformanceObserver(list => {
+      if (list.getEntries().some(entry => !isOptionalLoadingResource(entry.name))) progress();
+    });
     files.observe({ type: "resource" });
   } catch {
     files = undefined;
@@ -133,6 +138,7 @@ export function startArrival() {
   function close() {
     if (removed) return;
     removed = true;
+    picture?.cancel();
     window.clearInterval(watch);
     files?.disconnect();
     window.removeEventListener("keydown", block, true);
@@ -203,7 +209,7 @@ export function startArrival() {
     /** (G18.60) มีไบต์เข้ามา (ไม่รู้สัดส่วน) */
     progress,
     /** bytesAt = (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพมาถึงล่าสุด (performance.now) · มาใหม่ = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้น) */
-    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number, maxMs?: number, rest?: number) {
+    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number, maxMs?: number, rest?: number, mapId?: string) {
       if (removed) return true;
       if (bytesAt !== undefined && bytesAt > seenBytesAt && bytesAt <= performance.now()) {
         seenBytesAt = bytesAt;
@@ -214,6 +220,7 @@ export function startArrival() {
         return true;
       }
       if (leaving) return false;
+      if (mapId) picture?.setMap(mapId);
       if (locationName && title.textContent !== locationName) title.textContent = locationName;
       const connected = status === "connected";
       const available = arrivalPercent(1, connected, coverage === undefined ? undefined : coverProgress(coverage, rest));
@@ -244,6 +251,7 @@ export function startArrival() {
       if (now - readyAt < ARRIVAL_READY_MS || (!reduced && elapsed < 650)) return false;
       if (open !== "full") console.warn(`[arrival] เปิดเกมก่อนภาพในจอครบ (${open} · ภาพในจอ ${Math.round((coverage ?? 0) * 100)}%)`);
       leaving = true;
+      picture?.cancel();
       stallShown = false;
       retry.hidden = true;
       label.textContent = "พร้อมแล้ว";
