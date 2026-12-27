@@ -1,4 +1,4 @@
-// คัดจาก previews/warrior-play-v102/light.mjs @ b077d28 (Codex V100–V103 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v103.mjs · ห้ามแก้มือ
+// คัดจาก previews/warrior-play-v102/light.mjs @ 441671d (Codex V100–V103 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v103.mjs · ห้ามแก้มือ
 import {TAU,brush,ease,fill,halo,jewel} from '../warrior-play-v99f/ink.mjs';
 import {paintCast} from '../warrior-play-v99f/cast.mjs';
 import {socket} from '../warrior-play-v99f/poses.mjs';
@@ -94,35 +94,77 @@ lower(4,[[59,73],[62,86],[72,89]],3);
 vein([[0,0],[-17,21],[-36,18],[-45,38],[-69,40],[-85,61]],7);
 vein([[0,0],[-25,-10],[-33,-33],[-51,-37],[-58,-55],[-76,-59]],8);
 vein([[0,0],[-30,3],[-53,-3],[-65,7]],5);
+
+// Directions and taper widths belong to the fixed fissure network, not to age.
+const segments=lines.map(({nodes,w})=>nodes.slice(1).map((b,index)=>{
+  const a=nodes[index],vx=b.x-a.x,vy=b.y-a.y,r=Math.hypot(vx,vy);
+  return {a,b,vx,vy,X:-vy/r,Y:vx/r,
+    u:w*(1-index/(nodes.length-1))*.5,v:w*(1-(index+1)/(nodes.length-1))*.5};
+}));
+const fractureLayers=[
+  [1.63,'#cb89578f',2],[1.52,'#341824',0],[.99,'#1c101c',0],
+  [.81,'#e44415',0],[.49,'#ff9030',0],[.205,'#fff1a1',0]
+];
+const recentFracturePaths=new Map();
+let completeFracturePaths;
+
+function fractureChunks(front){
+  const chunks=[];
+  for(const branch of segments){
+    for(const {a,b,vx,vy,X,Y,u,v} of branch){
+      if(front<=a.d)break;
+      const k=Math.min(1,(front-a.d)/(b.d-a.d));
+      const x=a.x+k*vx,y=a.y+k*vy;
+      chunks.push({a,x,y,u,v:v*k,X,Y});
+    }
+  }
+  return chunks;
+}
+
+function writeFractureLayer(path,chunks,size){
+  for(const {a,x,y,u,v,X,Y} of chunks){
+    path.moveTo(a.x+u*X*size,a.y+u*Y*size);path.lineTo(x+v*X*size,y+v*Y*size);
+    path.lineTo(x-v*X*size,y-v*Y*size);path.lineTo(a.x-u*X*size,a.y-u*Y*size);
+    path.closePath();path.moveTo(a.x+u*size,a.y);path.arc(a.x,a.y,u*size,0,TAU,true);
+  }
+}
+
+// Quake paints several rotated copies in one frame. Reuse their exact geometry
+// while it grows; after .25s the shape is constant for the remainder of the effect.
+// Keep only a bounded set of growing fronts when multiple casts overlap.
+function fracturePaths(front){
+  const complete=front===232;
+  const cached=complete?completeFracturePaths:recentFracturePaths.get(front);
+  if(cached)return cached;
+  const chunks=fractureChunks(front);
+  const paths=fractureLayers.map(([size])=>{
+    const path=new Path2D();writeFractureLayer(path,chunks,size);return path;
+  });
+  if(complete)completeFracturePaths=paths;
+  else{
+    if(recentFracturePaths.size>=4)recentFracturePaths.delete(recentFracturePaths.keys().next().value);
+    recentFracturePaths.set(front,paths);
+  }
+  return paths;
+}
+
 export function fractures(c,age,calm){
   const front=232*(1-(1-Math.min(1,age/.25))**2);
   const heat=1-ease((age-.28)/.95);
-  const chunks=[];
-  for(const {nodes,w} of lines){
-    for(let i=1;i<nodes.length;i++){
-      const a=nodes[i-1],b=nodes[i];
-      if(front<=a.d)break;
-      const k=Math.min(1,(front-a.d)/(b.d-a.d));
-      const vx=b.x-a.x,vy=b.y-a.y,r=Math.hypot(vx,vy);
-      const u=w*(1-(i-1)/(nodes.length-1))*.5;
-      const v=w*(1-i/(nodes.length-1))*.5*k;
-      const x=a.x+k*vx,y=a.y+k*vy;
-      const X=-vy/r,Y=vx/r;
-      chunks.push({a,x,y,u,v,X,Y});
+  const paths=typeof Path2D==='undefined'?undefined:fracturePaths(front);
+  const chunks=paths?undefined:fractureChunks(front);
+  function layer(i){
+    const [size,color,offset]=fractureLayers[i];
+    c.save();c.translate(0,offset);c.fillStyle=color;
+    if(paths)c.fill(paths[i]);
+    else{
+      c.beginPath();writeFractureLayer(c,chunks,size);c.fill();
     }
+    c.restore();
   }
-  function layer(size,color,offset=0){
-    c.save();c.translate(0,offset);c.fillStyle=color;c.beginPath();
-    for(const {a,x,y,u,v,X,Y} of chunks){
-      c.moveTo(a.x+u*X*size,a.y+u*Y*size);c.lineTo(x+v*X*size,y+v*Y*size);
-      c.lineTo(x-v*X*size,y-v*Y*size);c.lineTo(a.x-u*X*size,a.y-u*Y*size);
-      c.closePath();c.moveTo(a.x+u*size,a.y);c.arc(a.x,a.y,u*size,0,TAU,true);
-    }
-    c.fill();c.restore();
-  }
-  layer(1.63,'#cb89578f',2);layer(1.52,'#341824');layer(.99,'#1c101c');
+  layer(0);layer(1);layer(2);
   c.save();c.globalAlpha*=heat*(calm?.63:1);
-  layer(.81,'#e44415');layer(.49,'#ff9030');layer(.205,'#fff1a1');
+  layer(3);layer(4);layer(5);
   if(!calm){
     c.globalCompositeOperation='lighter';
     for(const {nodes} of lines)for(let j=1;j<nodes.length;j+=3){
@@ -132,11 +174,34 @@ export function fractures(c,age,calm){
   }
   c.restore();
 }
+// A stone's facets have a fixed silhouette. Its animation is entirely in the
+// outer scale/rotation, so each facet path can be shared between particles.
+export function makeFacetPainter(facets){
+  let paths;
+  return c=>{
+    if(typeof Path2D==='undefined'){
+      for(const [points,color] of facets)fill(c,points,color);
+      return;
+    }
+    paths??=facets.map(([points])=>{
+      const path=new Path2D();
+      path.moveTo(...points[0]);
+      for(let i=1;i<points.length;i++)path.lineTo(...points[i]);
+      path.closePath();return path;
+    });
+    for(let i=0;i<facets.length;i++){
+      c.fillStyle=facets[i][1];c.fill(paths[i]);
+    }
+  };
+}
+const paintStoneFacets=makeFacetPainter([
+  [[[-1,0],[-.45,-.86],[.6,-.65],[1,.21],[.1,.88],[-.85,.52]],'#462023'],
+  [[[-1,0],[-.45,-.86],[.6,-.65],[.3,.03],[-.2,.24]],'#b96332'],
+  [[[-1,0],[-.45,-.86],[.6,-.65],[-.23,-.52]],'#ffd477']
+]);
 export function stone(c,x,y,r,angle){
   c.save();c.translate(x,y);c.rotate(angle);c.scale(r,r);
-  fill(c,[[-1,0],[-.45,-.86],[.6,-.65],[1,.21],[.1,.88],[-.85,.52]],'#462023');
-  fill(c,[[-1,0],[-.45,-.86],[.6,-.65],[.3,.03],[-.2,.24]],'#b96332');
-  fill(c,[[-1,0],[-.45,-.86],[.6,-.65],[-.23,-.52]],'#ffd477');
+  paintStoneFacets(c);
   c.restore();
 }
 function groundBurst(c,age,calm){

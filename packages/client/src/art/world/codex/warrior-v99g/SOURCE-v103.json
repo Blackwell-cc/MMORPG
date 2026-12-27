@@ -87,8 +87,9 @@
     {
       "path": "warrior-play-v102/light.mjs",
       "source": "previews/warrior-play-v102/light.mjs",
-      "bytes": 8837,
-      "sha256": "825ee4a56dcde148c0a0f545c510358e00f258363c4ae91495a6fbf7ea441658"
+      "commit": "441671da6e3a3f4f276808f3f217d16ec380a7db",
+      "bytes": 10960,
+      "sha256": "9d85edef6a032d6fcb2bf8bbbf954cad021eef1e0bfa8ee6cfbdbc3fa17c373e"
     },
     {
       "path": "warrior-play-v102/sound.mjs",
@@ -111,8 +112,9 @@
     {
       "path": "warrior-play-v102b/quake.mjs",
       "source": "previews/warrior-play-v102b/quake.mjs",
-      "bytes": 6158,
-      "sha256": "d85c904b2abca04de26b427b5e1d35ba4abd9c7846c8f6d95ecdf3eba72e3131"
+      "commit": "441671da6e3a3f4f276808f3f217d16ec380a7db",
+      "bytes": 6194,
+      "sha256": "532ec6cb4524dedc434f97ba1f5c27cc6fad2f176ceff0ad32775a0a2c2e852d"
     },
     {
       "path": "warrior-play-v102b/sound.mjs",

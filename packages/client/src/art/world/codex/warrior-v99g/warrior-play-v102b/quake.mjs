@@ -1,7 +1,7 @@
-// คัดจาก previews/warrior-play-v102b/quake.mjs @ b077d28 (Codex V100–V103 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v103.mjs · ห้ามแก้มือ
-import {clamp,ease,brush,halo,TAU,fill,jewel} from '../warrior-play-v99f/ink.mjs';
+// คัดจาก previews/warrior-play-v102b/quake.mjs @ 441671d (Codex V100–V103 · ทดลองเล่นตามที่เจ้าของขอ ยังไม่อนุมัติ) · tools/sync-visual-v103.mjs · ห้ามแก้มือ
+import {clamp,ease,brush,halo,TAU,jewel} from '../warrior-play-v99f/ink.mjs';
 import {paintCast} from '../warrior-play-v99f/cast.mjs';
-import {paintBlade,paintBurst,paintCleave,paintTrail,fractures,stone} from '../warrior-play-v102/light.mjs';
+import {paintBlade,paintBurst,paintCleave,paintTrail,fractures,stone,makeFacetPainter} from '../warrior-play-v102/light.mjs';
 import {impact,phase,launch,sampleTrail,radius,flatten} from './motion.mjs';
 
 export const durationS=impact+1.49,burstS=.958;
@@ -92,6 +92,14 @@ const rocks=Array.from({length:50},(_,i)=>{
     delay:.012+.061*(r/radius)+.045*frac(i*.734),phase:a,
     time:(hero?.55:.344)+frac(.483*i)*.165};
 });
+const paintFlyingFacets=makeFacetPainter([
+  [[[-1,.21],[-.57,-.74],[.31,-1],[1,-.34],[.7,.51],[-.25,1]],'#331b22'],
+  [[[-.97,.16],[-.55,-.72],[.27,-.97],[.94,-.32],[.13,.21]],'#af5c32'],
+  [[[-.97,.16],[.14,.21],[-.24,.92]],'#754037'],
+  [[[.14,.21],[.94,-.32],[.61,.51],[-.21,.93]],'#472530'],
+  [[[-1,.21],[-.57,-.74],[.31,-1],[-.39,-.55]],'#ffce74'],
+  [[[-.1,.24],[.97,-.37],[.62,.01]],'#ff8c2d']
+]);
 function flyingRock(c,p,t,x0,y0){
   const dt=t-p.delay;if(dt<0)return;
   const k=dt/p.time;if(k>1.19)return;
@@ -112,12 +120,7 @@ function flyingRock(c,p,t,x0,y0){
     }
     halo(c,x,y-z,size*1.94,fire,.42);
     c.translate(x,y-z);c.rotate(p.phase+k*4.6);c.scale(size,size*(1+.38*Math.sin(p.phase)));
-    fill(c,[[-1,.21],[-.57,-.74],[.31,-1],[1,-.34],[.7,.51],[-.25,1]],'#331b22');
-    fill(c,[[-.97,.16],[-.55,-.72],[.27,-.97],[.94,-.32],[.13,.21]],'#af5c32');
-    fill(c,[[-.97,.16],[.14,.21],[-.24,.92]],'#754037');
-    fill(c,[[.14,.21],[.94,-.32],[.61,.51],[-.21,.93]],'#472530');
-    fill(c,[[-1,.21],[-.57,-.74],[.31,-1],[-.39,-.55]],'#ffce74');
-    fill(c,[[-.1,.24],[.97,-.37],[.62,.01]],'#ff8c2d');
+    paintFlyingFacets(c);
   }
   c.restore();
 }
