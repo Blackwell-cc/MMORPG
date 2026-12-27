@@ -18,7 +18,8 @@ const clips:Record<string,string>={
   "stairs-gale-hawk":"M0 480 H528 V910 L449 918 L448 1023 H0Z",
   "stairs-ember-squirrel":"M545 469 H970 V1023 H476 V730 L527 688Z"
 };
-const atlasUrlOf=(typeId:string)=>typeId.startsWith("hollow.grove-")?groveUrl:typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
+export const crystalMonsterUrl=(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/crystal-cavern/monsters/${key}.png`;
+const atlasUrlOf=(typeId:string)=>typeId.startsWith("hollow.cave-")?crystalMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.grove-")?groveUrl:typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
 /** (G9.77) แผ่นภาพมอนป่าที่โหลดพลาด: ขอใหม่ (ต่อท้ายเลขรอบ ไม่ใช้แคชของครั้งที่พลาด) · คืนจำนวนที่ขอใหม่ */
 let sheetRetries=0;
 export function retryForestSheets():number{
@@ -67,8 +68,8 @@ export class ForestView extends SlimeView {
     }
   }
   // Approved camp heights use the 152-world-pixel crested Warrior, including plume.
-  override bodyHeight(){return (this.art.key.startsWith("grove-")?136/UNIT:this.art.key.startsWith("mill-")?125/UNIT:this.art.key.startsWith("camp-")?152/UNIT:WARRIOR_HEIGHT_DEMO)*this.art.ratio;}
-  override barOffset(){return this.bodyHeight()+24+("lift" in this.art?this.art.lift/(this.art.key.startsWith("grove-")||this.art.key.startsWith("camp-")||this.art.key.startsWith("mill-")?UNIT:1):this.art.key==="stairs-gale-hawk"?34:0);}
+  override bodyHeight(){return (this.art.key.startsWith("cave-")?125.333/UNIT:this.art.key.startsWith("grove-")?136/UNIT:this.art.key.startsWith("mill-")?125/UNIT:this.art.key.startsWith("camp-")?152/UNIT:WARRIOR_HEIGHT_DEMO)*this.art.ratio;}
+  override barOffset(){return this.bodyHeight()+24+("lift" in this.art?this.art.lift/(this.art.key.startsWith("grove-")||this.art.key.startsWith("camp-")||this.art.key.startsWith("mill-")||this.art.key.startsWith("cave-")?UNIT:1):this.art.key==="stairs-gale-hawk"?34:0);}
   override tick(now:number){
     const result=super.tick(now);
     if(this.deadAt!==null && now-this.deadAt>.48)this.hidden=true;
@@ -95,7 +96,7 @@ export class ForestView extends SlimeView {
     const step=this.moving&&!calm?Math.sin(now*15):0;
     const flight=a.key==="longwing-hornet";
     const jump=pose==="attack"&&!calm&&!stun?Math.sin(Math.PI*u):0;
-    const lift=(a.key.startsWith("grove-")||a.key.startsWith("camp-")||a.key.startsWith("mill-"))&&"lift" in a&&a.lift?a.lift/UNIT+(calm?0:Math.sin(now*5)*2):"lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
+    const lift=(a.key.startsWith("grove-")||a.key.startsWith("camp-")||a.key.startsWith("mill-")||a.key.startsWith("cave-"))&&"lift" in a&&a.lift?a.lift/UNIT+(calm?0:Math.sin(now*5)*2):"lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
     c.save();
     c.translate(this.x+Math.cos(this.facingAngle)*jump*16,this.y+Math.sin(this.facingAngle)*jump*16);
     if(stun)paintBreak(c,0,0,h,stun,"back");

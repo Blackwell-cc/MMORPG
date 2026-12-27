@@ -14,6 +14,13 @@ type HandFit =
   | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  // Crystal Explorer 256px normalized source icons. Grip and both bow nocks
+  // are measured in source pixels, then transformed by the shared rig.
+  "cv-crystal-longsword":{kind:"sword",hilt:[51,196],angle:46,scale:.78},
+  "cv-geode-shield":{kind:"shield",size:186},
+  "cv-crystal-tome":{kind:"spellbook",angle:-6,width:98,height:112},
+  "cv-prism-staff":{kind:"staff",grip:[92,159],jewel:[190,46],angle:-43,width:.95,length:1.39},
+  "cv-crystal-bow":{kind:"bow",grip:[98,118],top:[205,30],bottom:[52,226],offset:60,clip:"M0 0H256V41H208L72 221L83 244V256H0Z"},
   "ag-saber":{kind:"sword",hilt:[73,326],angle:46,scale:.45},
   "ag-wall":{kind:"shield",size:210},
   "ag-book":{kind:"spellbook",angle:-6,width:98,height:115},
