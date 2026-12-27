@@ -1,0 +1,18 @@
+{
+  "names": [
+    "PartyA39301",
+    "PartyB39301"
+  ],
+  "checks": [
+    "decline received",
+    "accept same party",
+    "party HUD",
+    "same member cannot be invited",
+    "ground right click moves"
+  ],
+  "errors": [],
+  "partyIds": [
+    "5faad902-0c6d-46cb-94ab-67371ccd50aa",
+    "5faad902-0c6d-46cb-94ab-67371ccd50aa"
+  ]
+}
