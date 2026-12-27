@@ -461,9 +461,9 @@ const wander = <T extends { x: number; y: number }>(m: T): T => {
   return { ...m, x: m.x + r * Math.cos(a), y: m.y + r * Math.sin(a) };
 };
 
-test("G15.46 ฝูงแรกจริง (p31 Lv 1/2 ที่ประตู · p25 Lv 1–4) แต่ละตัวเดินเล่นสุ่มไม่เกิน 40 px: ผู้เล่นยืนทุกจุดรอบฝูงทุก 50 px · 3 ขนาดจอ มี/ไม่มีตัวที่เล็ง: ฉากนิ่งไม่มีป้ายทับกัน", () => {
+test("G15.46 ฝูงแรกจริง (p31 Lv 1/2 ที่ประตู · p25 Lv 2–4) แต่ละตัวเดินเล่นสุ่มไม่เกิน 40 px: ผู้เล่นยืนทุกจุดรอบฝูงทุก 50 px · 3 ขนาดจอ มี/ไม่มีตัวที่เล็ง: ฉากนิ่งไม่มีป้ายทับกัน", () => {
   seed = 31;
-  assert.deepEqual(FIRST.map((p) => p.members.map((m) => m.level).sort().join("")), ["11222", "122334"], "ฝูงแรกยังเป็นชุดเดิม");
+  assert.deepEqual(FIRST.map((p) => p.members.map((m) => m.level).sort().join("")), ["11122", "22334"], "ฝูงแรกยังเป็นชุดเดิม");
   let scenes = 0, shown = 0, all = 0;
   for (const pack of FIRST) {
     const xs = pack.members.map((m) => m.x), ys = pack.members.map((m) => m.y);

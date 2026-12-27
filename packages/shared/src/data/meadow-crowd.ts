@@ -5,7 +5,7 @@
 import type { CollisionWorld } from "../rules/collision.ts";
 import type { Point } from "../rules/geometry.ts";
 import { canopyOf, crowdCell, openGround, reachFrom, type CrowdRules, type CrowdSite } from "./field-crowd.ts";
-import { packMembers, planPacks, roadGapOf, type LoosePlanInput, type LooseRules, type Pack, type PackPlanInput, type PackRules } from "./field-packs.ts";
+import { FILL_CELL, packMembers, planPacks, roadGapOf, type LoosePlanInput, type LooseRules, type Pack, type PackPlanInput, type PackRules } from "./field-packs.ts";
 import { MEADOW_PACKS } from "./meadow-packs.ts";
 import { FIELD_LOOSE } from "./field-loose-data.ts";
 import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_POINTS, MAIN_QUEST_SITES } from "./main-quests.ts";
@@ -138,6 +138,8 @@ function meadowPicker() {
  * (G6.92 แชมป์ ทีม G 25 ธ.ค. 2026) เจ้าของ: มอนเกาะกลุ่มและมีมากขึ้น แต่เว้นเส้นทางเดิน · กติกาวางกลุ่มของทุ่งใบอ่อน (field-packs.ts)
  * ที่วางได้ = meadowOpenGround (แถบป่า ใต้พุ่มไม้ ประตู จุดเกิด) + ห่างขอบถนนในภาพ roadClear + ห่างจุดคุยของเควสหลักในทุ่ง questSafe
  * จำนวนตัวต่อกลุ่ม: ตัวเล็กเลเวลต่ำกลุ่มใหญ่ ตัวแรงกลุ่มเล็ก (sizes)
+ * (G6.111 แชมป์ ทีม G 27 ธ.ค. 2026) เจ้าของ: "ตอนนี้มีปัญหากลุ่มอย่างเดียวมากเกินไป" · กลุ่มเล็กลงจาก 5–6 เป็น 3–5 ตัว (ส่วนใหญ่ 4)
+ * ตัวในกลุ่มไม่เกินราว 45% ของทุ่ง (limit) ที่เหลือเป็นตัวเดี่ยวและคู่ · จำนวนรวมทั้งทุ่งเท่าเดิม 284 (MEADOW_LOOSE_RULES.limit)
  */
 export const MEADOW_PACK_RULES = {
   roadClear: 120,
@@ -149,10 +151,10 @@ export const MEADOW_PACK_RULES = {
   roomRadius: 120,
   grid: 20,
   wander: 40,
-  limit: 170,
+  limit: 128,
   /** ห่างจุดคุยของเควสหลักในทุ่ง (ป้ายเก่า ทางอ้อม) ให้ยืนอ่านได้โดยไม่อยู่กลางกลุ่ม */
   questSafe: 300,
-  sizes: { "leaf-slime": 6, puffcap: 6, "sprout-bun": 6, "pebble-crab": 5, "acorn-beetle": 5, "rookie-goblin": 5 } as Readonly<Record<string, number>>,
+  sizes: { "leaf-slime": 5, puffcap: 4, "sprout-bun": 4, "pebble-crab": 4, "acorn-beetle": 4, "rookie-goblin": 3 } as Readonly<Record<string, number>>,
   /** จำนวนมอนในช่วงเลเวลของเควสล่าหลักก่อน G6.92 (32 จุดเดิม + จุดเพิ่ม G6.76) · หลังวางกลุ่มต้องไม่น้อยกว่านี้และไม่น้อยกว่าจำนวนที่เควสสั่ง */
   questBandBefore: { puffcap: 5, "sprout-bun": 5, "pebble-crab": 15, "acorn-beetle": 3, "rookie-goblin": 5 } as Readonly<Record<string, number>>,
 } as const satisfies PackRules & Record<string, unknown>;
@@ -237,7 +239,8 @@ export interface PackSwap {
   /** ตัวของกลุ่ม b ที่ยืนที่เดิมและย้ายไปอยู่กลุ่ม a (ให้จำนวนตัวเท่าจุดยืน) */
   stay?: readonly string[];
 }
-export const MEADOW_PACK_SWAPS: readonly PackSwap[] = [{ a: "p25", b: "p31", stay: ["m1"] }];
+// (G6.111) กลุ่มเล็กลง: สองกลุ่มมี 5 ตัวเท่ากัน ไม่ต้องมีตัวที่ยืนที่เดิม (เดิม p31 มี 6 ตัว m1 ยืนที่เดิม)
+export const MEADOW_PACK_SWAPS: readonly PackSwap[] = [{ a: "p25", b: "p31" }];
 
 /**
  * (G6.97) แลกจุดยืนของกลุ่มตาม swaps · ลำดับกลุ่ม รหัสกลุ่ม ชนิดและเลเวลกลุ่มเดิม · กลางกลุ่มคิดใหม่แบบตัววาง (ค่าเฉลี่ยปัดเศษ)
@@ -284,13 +287,16 @@ export function planMeadowPacks(world: CollisionWorld): Pack[] {
 export const MEADOW_LOOSE_RULES = {
   roadClear: 40,
   packClear: 220,
-  gap: 260,
+  gap: 190,
+  jitter: 0.15,
+  cell: FILL_CELL,
   pairMin: 90,
   pairMax: 140,
-  pairEvery: 3,
+  pairEvery: 4,
   wander: 150,
   grid: 20,
-  limit: 300,
+  /** (G6.111) จำนวนรวมทั้งทุ่ง (กลุ่ม + ตัวเดี่ยวและคู่) เท่าก่อนกระจาย */
+  limit: 284,
   /** ห่างจุดโผล่ประตูหมู่บ้านไม่เกินนี้ = สไลม์ใบไม้ Lv 1–2 (ผู้เล่นใหม่เพิ่งออกมา) */
   gateNearPx: 1000,
 } as const satisfies LooseRules & Record<string, unknown>;

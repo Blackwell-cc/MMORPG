@@ -19,8 +19,8 @@ export const MAP_SWITCHES: readonly string[] = [
   ...new Set([...readFileSync(`${ROOT}/packages/shared/src/data/west-access.ts`, "utf8").matchAll(/process\.env\.(UPCLASS_[A-Z0-9_]+)/g)].map((m) => m[1]!)),
 ].sort();
 
-/** ลิงก์ออนไลน์ 23 ธ.ค. (/health c62ce841): 15 แมพ · สวิตช์ที่ปิดอยู่ */
-const LIVE_OFF = new Set(["UPCLASS_BELL_PINES", "UPCLASS_PLUM_RIDGE", "UPCLASS_SUN_RUINS", "UPCLASS_WILDWOOD", "UPCLASS_POLLEN_BELLS", "UPCLASS_MOON_MIRROR", "UPCLASS_WIND_RISE"]);
+/** สวิตช์แมพที่ลิงก์ออนไลน์ยังปิดอยู่ · (G6.111) ตั้งแต่ 27 ธ.ค. เปิดครบ 22 แมพ = ว่าง (เดิม 23 ธ.ค. ปิด 7 แมพ) */
+const LIVE_OFF = new Set<string>();
 
 /** ชุดสวิตช์ที่ต้องใช้ได้: ไม่เปิดเลย (ค่าตอนทดสอบ) · ลิงก์ออนไลน์ · เปิดทุกแมพ */
 export const SWITCH_SETS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
