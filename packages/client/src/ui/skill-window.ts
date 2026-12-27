@@ -772,7 +772,10 @@ export function ensureStyle(): void {
 .skw-facts span{color:#cfeade}
 .skw[data-tree=novice] .skw-detail>.skw-status:not(.skw-tip){top:86px!important;height:44px!important;font-size:15px;line-height:22px}
 .skw[data-tree=novice] .skw-info{top:190px!important}
-.skw[data-tree=novice] .skw-levels{top:241px!important}
+/* (G5.111) มือใหม่มี 5 ระดับ: แถวเตี้ยลงให้ครบ 5 แถวเหนือข้อความและปุ่ม */
+.skw[data-tree=novice] .skw-levels{top:239px!important;grid-template-rows:24px 56px 25px 1fr}
+.skw[data-tree=novice] .skw-bonus{font-size:13px;line-height:17px}
+.skw[data-tree=novice] .skw-bonus small{font-size:11.5px;line-height:15px}
 .skw[data-tree=novice] .skw-detail>:is(.skw-section,.skw-chain){display:none}
 .skw-node{touch-action:none;cursor:pointer;border:0;padding:0}
 .skw-art{background:#233331;border-radius:10px;box-shadow:0 2px 4px #3d231a44}
