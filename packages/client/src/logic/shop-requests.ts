@@ -3,6 +3,7 @@
 // กติกา: 1 กดยืนยัน = 1 คำขอ = 1 requestId · รอผลอยู่ไม่ส่งเพิ่ม · ต่อใหม่ส่งซ้ำด้วยรหัสเดิม (เซิร์ฟเวอร์ไม่ทำซ้ำ)
 // ของและเงินเปลี่ยนตาม inventory ที่เซิร์ฟเวอร์ส่งมาเท่านั้น (ไม่บวก coinsGained เอง) · ผลซ้ำของรหัสเดิมไม่แจ้งซ้ำ
 import type { BuybackEntry, BuybackResult, InventorySnapshot, ItemStack, LockResult, SellCartResult } from "@upclass/shared";
+import { SELL_CART_MAX_LINES } from "@upclass/shared/data/shop.ts";
 import { SeenOnce } from "./dedupe.ts";
 import { PendingRequests } from "./requests.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
@@ -16,6 +17,12 @@ interface PendingCart {
   kind: CartKind;
   npcId: string;
   lines: { key: string; qty: number }[];
+  /**
+   * (G8.43) ขายเกิน SELL_CART_MAX_LINES รายการ: ชุดที่ยังไม่ได้ส่ง และที่ขายไปแล้วในการกดครั้งนี้
+   * ส่งทีละชุดต่อกัน ผู้เล่นเห็นผลครั้งเดียว · แต่ละชุดมีรหัสของตัวเอง เซิร์ฟเวอร์ตรวจและจ่ายทีละชุด
+   */
+  rest?: { key: string; qty: number }[][];
+  sofar?: { sold: { itemTypeId: string; qty: number }[]; coins: number };
 }
 interface PendingLock {
   stackId: string;
@@ -54,6 +61,16 @@ export interface ShopRequestLog {
   failed?: string;
   /** ผลซ้ำของรหัสที่จบไปแล้ว (ไม่นับ ไม่แจ้ง) */
   duplicate: boolean;
+}
+
+/** ชื่อชนิดของที่บอกในแชต 1 บรรทัด ที่เหลือบอกเป็นจำนวนชนิด */
+export const CHAT_KINDS = 10;
+
+/** แบ่งตะกร้าเป็นชุด ชุดละไม่เกิน max รายการ (ลำดับเดิม ไม่ซ้ำไม่หาย) */
+export function splitCart<T>(lines: readonly T[], max: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < lines.length; i += max) out.push(lines.slice(i, i + max));
+  return out;
 }
 
 export class ShopRequests {
@@ -97,7 +114,9 @@ export class ShopRequests {
     const repeat = requestId !== undefined && this.carts.has(requestId);
     if (!repeat && this.carts.size > 0) return false;
     const id = requestId ?? this.host.newRequestId();
-    const data: PendingCart = repeat ? { kind, npcId: shop.npcId, lines } : { kind, npcId: shop.npcId, lines: lines.map((l) => ({ ...l })) };
+    const parts = kind === "sell" && !repeat ? splitCart(lines, SELL_CART_MAX_LINES) : [lines];
+    const data: PendingCart = { kind, npcId: shop.npcId, lines: parts[0]!.map((l) => ({ ...l })) };
+    if (parts.length > 1) data.rest = parts.slice(1).map((p) => p.map((l) => ({ ...l })));
     if (!this.transmit(id, data)) return false;
     this.sent.push({ at: this.host.now(), kind: kind === "sell" ? "sellCart" : "buyback", requestId: id, resend: repeat });
     if (!repeat) this.carts.add(id, data, this.host.now());
@@ -129,22 +148,51 @@ export class ShopRequests {
 
   // ---------- ผล ----------
 
-  onSellCart(r: SellCartResult): void {
+  /** คืน false = ยังมีชุดต่อไป (G8.43) ยังไม่ใช่ผลสุดท้ายของการกดขายครั้งนี้ */
+  onSellCart(r: SellCartResult): boolean {
     const pending = this.carts.take(r.requestId);
     const fresh = pending !== undefined && this.done.first(r.requestId);
     this.record({ kind: "sellCart", requestId: r.requestId, ok: r.ok, reason: r.reason, coins: r.coinsGained, lines: r.sold?.length, failed: r.failedStackId, duplicate: !fresh });
-    if (!pending) return;
+    if (!pending) return true;
+    // ส่งชุดต่อไปก่อนวาดร้าน ปุ่มขายจึงยังรออยู่ตลอดจนครบทุกชุด
+    const more = fresh && r.ok && this.sendNext(pending, r);
     this.applyState(r, pending.npcId);
     this.host.refreshShop();
-    if (!fresh) return;
+    if (more) return false;
+    if (!fresh) return true;
     this.host.outcome({ kind: "sell", ok: r.ok, ...(r.failedStackId ? { failedKey: r.failedStackId } : {}) });
     if (!r.ok) {
-      this.host.notice((r.reason && TH.d2.cartReasons[r.reason]) || TH.d2.sellFail, "warn");
-      return;
+      const why = (r.reason && TH.d2.cartReasons[r.reason]) || TH.d2.sellFail;
+      this.host.notice(pending.sofar ? TH.d2.soldPart(formatCount(pending.sofar.coins), why) : why, "warn");
+      this.chatPart(pending);
+      return true;
     }
-    const coins = formatCount(r.coinsGained);
+    const coins = formatCount((pending.sofar?.coins ?? 0) + r.coinsGained);
     this.host.notice(TH.d2.sold(coins), "good");
-    this.host.chat({ kind: "trade", text: TH.d2.chatSoldCart(this.linesText(r.sold), coins) });
+    this.host.chat({ kind: "trade", text: TH.d2.chatSoldCart(this.linesText([...(pending.sofar?.sold ?? []), ...r.sold]), coins) });
+    return true;
+  }
+
+  /** (G8.43) ชุดถัดไปของตะกร้าใหญ่ · หลุดตอนนี้พอดีก็ยังรออยู่ และส่งซ้ำเมื่อกลับเข้าห้อง (resend) */
+  private sendNext(done: PendingCart, r: SellCartResult): boolean {
+    const [lines, ...rest] = done.rest ?? [];
+    if (!lines) return false;
+    const id = this.host.newRequestId();
+    const data: PendingCart = {
+      kind: "sell",
+      npcId: done.npcId,
+      lines,
+      sofar: { sold: [...(done.sofar?.sold ?? []), ...r.sold], coins: (done.sofar?.coins ?? 0) + r.coinsGained },
+      ...(rest.length > 0 ? { rest } : {}),
+    };
+    this.carts.add(id, data, this.host.now());
+    if (this.transmit(id, data)) this.sent.push({ at: this.host.now(), kind: "sellCart", requestId: id, resend: false });
+    return true;
+  }
+
+  /** (G8.43) หยุดกลางทาง: ลงแชตส่วนที่ขายไปแล้ว ผู้เล่นจะได้รู้ว่าอะไรหายไปจากกระเป๋า */
+  private chatPart(c: PendingCart): void {
+    if (c.sofar) this.host.chat({ kind: "trade", text: TH.d2.chatSoldCart(this.linesText(c.sofar.sold), formatCount(c.sofar.coins)) });
   }
 
   onBuyback(r: BuybackResult): void {
@@ -186,6 +234,7 @@ export class ShopRequests {
     if (cart) {
       this.host.refreshShop();
       this.host.outcome({ kind: cart.kind, ok: false });
+      this.chatPart(cart);
     } else if (lock) this.host.outcome({ kind: "lock", ok: false, stackId: lock.stackId });
     if (!QUIET_REJECTS.has(reason)) this.host.notice(reason === "too-far" ? TH.town.tooFar : rejectText(reason), "warn");
     return true;
@@ -195,7 +244,10 @@ export class ShopRequests {
   expire(now: number, timeoutMs: number): void {
     const carts = this.carts.expire(now, timeoutMs);
     const locks = this.locks.expire(now, timeoutMs);
-    for (const c of carts) this.host.outcome({ kind: c.data.kind, ok: false });
+    for (const c of carts) {
+      this.host.outcome({ kind: c.data.kind, ok: false });
+      this.chatPart(c.data);
+    }
     for (const l of locks) this.host.outcome({ kind: "lock", ok: false, stackId: l.data.stackId });
     if (carts.length + locks.length === 0) return;
     this.host.notice(TH.requestTimeout, "warn");
@@ -220,7 +272,12 @@ export class ShopRequests {
   }
 
   private linesText(lines: readonly { itemTypeId: string; qty: number }[] | undefined): string {
-    return (lines ?? []).map((l) => `${this.host.nameOf(l.itemTypeId)} ×${formatCount(l.qty)}`).join(", ");
+    // (G8.43) ชนิดเดียวกันรวมเป็นรายการเดียว และไม่เกิน CHAT_KINDS ชนิด ขายทีละหลายสิบชิ้นแล้วแชตไม่ล้น
+    const total = new Map<string, number>();
+    for (const l of lines ?? []) total.set(l.itemTypeId, (total.get(l.itemTypeId) ?? 0) + l.qty);
+    const kinds = [...total];
+    const text = kinds.slice(0, CHAT_KINDS).map(([id, qty]) => `${this.host.nameOf(id)} ×${formatCount(qty)}`).join(", ");
+    return kinds.length > CHAT_KINDS ? TH.d2.moreKinds(text, formatCount(kinds.length - CHAT_KINDS)) : text;
   }
 
   private record(e: Omit<ShopRequestLog, "at" | "reason"> & { reason?: string }): void {

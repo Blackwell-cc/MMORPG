@@ -249,7 +249,7 @@ test("ทุ่ง: Job Lv จากไฟล์ขึ้นสถานะห�
   const a = await enterField(room, "growth-field");
   assert.equal(a.growths[0]!.jobLevel, 3);
   assert.equal(a.growths[0]!.jobExp, 4);
-  assert.equal(a.growths[0]!.skillPoints, skillPointsEarned(3) + GROWTH.skillPoints.classStart, "Job 3 + 5 แต้มของผังอาชีพ (G5.92)");
+  assert.equal(a.growths[0]!.skillPoints, skillPointsEarned(3) + GROWTH.skillPoints.classStart, "Job 3 + แต้มตั้งต้นของผังอาชีพ (G5.92)");
   assert.equal((a.sdk.state as any).players.get(a.sessionId).jobLevel, 3);
 
   const target = SKILL_BY_ID.get(SKILL1)!.startRank + 1;

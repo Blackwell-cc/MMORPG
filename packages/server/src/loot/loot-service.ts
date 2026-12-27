@@ -8,7 +8,6 @@
 // 3. ฐานข้อมูลจดรหัสของที่ถูกเก็บแล้วแบบห้ามซ้ำ แม้ชั้นบนพลาด ของ 1 ชิ้นก็เข้ากระเป๋าได้ครั้งเดียว
 import { randomUUID } from "node:crypto";
 import {
-  DROP_LIFETIME_MS,
   LOOT_PRIORITY_MS,
   PICKUP_RANGE,
   type DropRecord,
@@ -17,8 +16,12 @@ import {
   type PickupResult,
 } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { dropLifetimeMs, isPreciousDrop } from "@upclass/shared/rules/drop-lifetime.ts";
 import type { PickupLedger } from "../persistence/types.ts";
 import { BAG_MAX_STACKS, DROP_SPACING, MAX_REQUEST_ID_LENGTH, STACK_MAX_QTY } from "./rules.ts";
+
+/** (G6.110) ของที่ไม่มีห้องไหนลบ (ห้องปิดไปแล้ว) ห้องอื่นลบให้เมื่อเกินเวลามานานเท่านี้ */
+const ORPHAN_MS = 60_000;
 
 export interface LootOptions {
   maxBagStacks?: number;
@@ -106,7 +109,7 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
       return specs.map((spec, i) => {
         // (G11.3 แชมป์ ทีม E) สิทธิ์ต่อกองตามกติกาปาร์ตี้ · ไม่ใส่ ownerId = แบบเดิม (คนทำดาเมจมากสุด)
         const owner = spec.ownerId !== undefined ? spec.ownerId : topDamagePlayerId;
-        const expiresAt = now + DROP_LIFETIME_MS;
+        const expiresAt = now + dropLifetimeMs(spec.itemTypeId, spec.quality?.grade);
         const record: DropRecord = {
           dropId: spec.persistentId ?? randomUUID(),
           ...(spec.quality && { quality: spec.quality }),
@@ -143,15 +146,31 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
       return job;
     },
 
-    expire(now) {
+    expire(now, own) {
       const gone: string[] = [];
       for (const [id, drop] of drops) {
-        if (drop.expiresAt <= now) {
+        if (drop.expiresAt <= now && (!own || own.has(id) || drop.expiresAt + ORPHAN_MS <= now)) {
           drops.delete(id);
           gone.push(id);
         }
       }
       return gone;
+    },
+
+    crowdOut(ids, max) {
+      const plain: DropRecord[] = [];
+      for (const id of ids) {
+        const d = drops.get(id);
+        if (d && d.priorityUntil !== Number.MAX_SAFE_INTEGER && !isPreciousDrop(d.itemTypeId, d.quality?.grade)) plain.push(d);
+      }
+      if (plain.length <= max) return [];
+      return plain
+        .sort((a, b) => a.expiresAt - b.expiresAt)
+        .slice(0, plain.length - max)
+        .map((d) => {
+          drops.delete(d.dropId);
+          return d.dropId;
+        });
     },
 
     listDrops() {

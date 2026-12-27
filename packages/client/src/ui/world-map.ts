@@ -76,6 +76,7 @@ export class WorldMap {
   /** (G8.18) วาร์ปไปแมพที่เลือกในแผนที่โลก (เสียเหรียญ) */
   onWarp?: (mapId: string) => void;
   onCancelTravel?: () => void;
+  private fight: string | undefined;
   private readonly journey: HTMLDivElement;
   private readonly destinationLabel: HTMLSpanElement;
   private readonly otherMarks = new Map<string, HTMLDivElement>();
@@ -146,6 +147,7 @@ export class WorldMap {
           continent.focus();
         }, () => this.close(), path => this.onTravel?.(path) ?? false, mapId => this.onWarp?.(mapId));
         this.atlas.setVisited(this.visited);
+        this.atlas.setFight(this.fight);
         this.atlas.open(this.view.mapId, this.level);
         this.frame.hidden = true;
       } catch {
@@ -250,6 +252,12 @@ export class WorldMap {
   setVisited(maps: readonly string[]): void {
     this.visited = maps;
     this.atlas?.setVisited(maps);
+  }
+
+  /** (G8.42) ข้อความรอออกจากการต่อสู้ใต้ปุ่มวาร์ป · undefined = วาร์ปได้ */
+  setFight(text: string | undefined): void {
+    this.fight = text;
+    this.atlas?.setFight(text);
   }
 
   /** ตำแหน่งตัวเราและผู้เล่นอื่น เรียกได้ทุกเฟรม ไม่เปิดอยู่ก็ไม่ทำอะไร */

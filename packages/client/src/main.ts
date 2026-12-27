@@ -13,6 +13,7 @@ import { runBetaGate, showBetaTag } from "./ui/beta-gate.ts";
 import { betaUiEnabled, fetchBetaInfo, loadInviteCode } from "./logic/invite-code.ts";
 import { hasClassChoice, needsClassPick, pickerHref } from "./logic/class-pick.ts";
 import { failArrival } from "./ui/loading.ts";
+import { checkPageBuild } from "./ui/update-notice.ts";
 import { readStay, rememberStay, startGameEarly } from "./logic/boot-start.ts";
 
 // (G18.61 แชมป์ ทีม G) ตัวเกม (Phaser ฉาก ภาพ ~2.7 MB) เริ่มโหลดทันทีที่ไฟล์นี้รัน ระหว่างที่ boot() ถามบัญชี/อาชีพ/รหัสเชิญ
@@ -86,6 +87,10 @@ async function boot(): Promise<void> {
     document.title = "UPCLASS Online · BETA";
   }
   const link = await createLink();
+  // (G17.42) เซิร์ฟเวอร์เป็นรุ่นใหม่กว่าหน้านี้: แผงให้รีเฟรชบังจอ และออกจากห้อง (บันทึกตัวละคร) ไม่เล่นต่อด้วยโค้ดเก่า
+  link.on("updateNotice", (e) => {
+    if (checkPageBuild(e)) void link.leaveForPicker?.().catch(() => undefined);
+  });
   // (G1.27 แชมป์ ทีม G) ปุ่มในหน้าตั้งค่า: กลับหน้าเลือกตัวละคร (คลาสทดลองหรือบัญชีที่มีหน้าแท่น) และออกจากระบบ (บัญชี)
   //   ตัดสินด้วย gameExits ตัวเดียวกับที่ใช้ซ่อนปุ่ม · กดได้ทีละอย่าง · ไม่สำเร็จ = แจ้งหน้าตั้งค่าให้กดใหม่ เกมยังเล่นต่อได้
   let leaving = false;

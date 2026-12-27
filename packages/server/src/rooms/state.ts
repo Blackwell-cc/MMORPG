@@ -60,7 +60,8 @@ export const PlayerState = schema({
   gear: t.map("string"),
   forgeLevels: t.map("number"),
   mageTrial: t.boolean().default(false),
-  novice: own(t.boolean().default(false)),
+  /** (G5.110) ทุกคนต้องได้: เครื่องคนอื่นเลือกภาพฟันฉับ (ใบไม้) หรือดาบกวาดของ Warrior และแสงเปลี่ยนอาชีพจากช่องนี้ */
+  novice: t.boolean().default(false),
   starterOutfit: t.boolean().default(false),
   archerTrial: t.boolean().default(false),
   appearance: t.string().default(""),
@@ -115,6 +116,8 @@ export const DropState = schema({
   priorityParty: t.string().default(""),
   personal: t.boolean().default(false),
   grade: t.string().default(""),
+  /** (G6.110) เวลาห้องที่ของชิ้นนี้หาย จอใช้กะพริบก่อนหาย AUTO ใช้เก็บชิ้นใกล้หายก่อน · 0 = ไม่หาย (ของสงวนให้คนเดียว) */
+  expiresAt: t.number().default(0),
 });
 export type DropState = SchemaType<typeof DropState>;
 

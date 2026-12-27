@@ -33,8 +33,9 @@ test("G7.101 current meadow class kits reproduce each approved row winner with o
     for (let mask=0; mask<2**table.length; mask++) {
       let j=0, mass=1;
       const drops=planKillDrops({
-        table, shares:[{playerId:"solo", damage:1}], partyOf:()=>undefined, stackCap:()=>1,
+        table, level:monster.level, shares:[{playerId:"solo", damage:1}], partyOf:()=>undefined, stackCap:()=>1,
         rng:()=>{
+          if (j===table.length) return 0; // (G6.109) the keep roll after the table: always keep, so this still checks the approved winners
           const t=table[j]!.chance;
           const hit=(mask & (1<<j++))!==0;
           mass*=hit?t:1-t;

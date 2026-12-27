@@ -4,7 +4,6 @@
 import { isAppearance, appearanceFields } from "@upclass/shared/rules/appearance.ts";
 import { randomUUID } from "node:crypto";
 import {
-  DROP_LIFETIME_MS,
   LOOT_PRIORITY_MS,
   PICKUP_RANGE,
   type DropRecord,
@@ -14,6 +13,7 @@ import {
   type PlayerProgress,
   type SaveStore,
 } from "@upclass/shared";
+import { dropLifetimeMs } from "@upclass/shared/rules/drop-lifetime.ts";
 import type { ServerServices } from "../services.ts";
 import { createMemoryGrowthLedger } from "../growth/memory-growth.ts";
 import { createStorageService } from "../items/storage-service.ts";
@@ -100,7 +100,7 @@ export function createMemoryServices(): ServerServices {
           y: Number.isFinite(spec.y) ? spec.y! : y,
           priorityOwnerId: topDamagePlayerId,
           priorityUntil: now + LOOT_PRIORITY_MS,
-          expiresAt: now + DROP_LIFETIME_MS,
+          expiresAt: now + dropLifetimeMs(spec.itemTypeId, spec.quality?.grade),
         };
         drops.set(record.dropId, record);
         return { ...record };

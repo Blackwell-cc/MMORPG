@@ -11,6 +11,8 @@
 //   node tools/beta-update.mjs remember --new <โฟลเดอร์ที่เปิดอยู่> --env … [--set …]   (G17.34) จดรุ่นที่เปิดอยู่ลงไฟล์รุ่นล่าสุด ไม่เปิดหรือปิดอะไร
 // (G17.34) go / start ผ่าน และ remember = เขียนไฟล์รุ่นล่าสุด (--state ตั้งต้น %USERPROFILE%\.upclass\online-state.json) ให้ tools/open-online.cmd
 //   ไฟล์เก็บรุ่น โฟลเดอร์ ที่อยู่ไฟล์ค่าตั้ง --set พอร์ต --tmp ตัววัด tunnel · ลิงก์ (UPCLASS_PUBLIC_ORIGIN UPCLASS_ACCOUNT_ORIGIN) เก็บแค่ชื่อ
+//   node tools/beta-update.mjs announce --minutes 5 [--env … --new …]   (G17.42) บอกผู้เล่นในเกมว่าอีก 5 นาทีจะปิดอัปเดต (1–30) · ไม่หยุดเซิร์ฟเวอร์ ไม่แตะเซฟ
+//   node tools/beta-update.mjs announce --cancel                       ยกเลิกประกาศ · ไม่ใส่ --env/--new = ใช้ที่จดในไฟล์รุ่นล่าสุด · go / start ลบประกาศเอง
 //   --expect-version <รุ่น> = ไม่ไปต่อถ้าหน้าเกมในโฟลเดอร์ไม่ใช่รุ่นนี้ (ตรวจก่อนแตะเซฟ) · --hidden = start เปิดหน้าต่างซ่อน (เทสต์)
 // go/rehearse: --set UPCLASS_ชื่อ=ค่า (ใส่ซ้ำได้) = ค่าตั้งเพิ่มให้รุ่นใหม่โดยไม่แก้ไฟล์ค่าตั้ง เช่น --set UPCLASS_COMBAT_STATS=1 (ถอยกลับเปิดรุ่นเดิมโดยไม่มีค่านี้)
 // build: ใส่ --env และ --set ชุดเดียวกับตอนเปิด · สวิตช์แผนที่ถูกฝังในหน้าเกมตอน build (vite define) จึงต้อง build ด้วยค่าเดียวกับเซิร์ฟเวอร์
@@ -29,13 +31,14 @@ import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
-import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, switchDiff } from "./beta-client-build.mjs";
+import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, stampPages, switchDiff } from "./beta-client-build.mjs";
 import { portOwner, wmiStart } from "./beta-win.mjs";
+import { clearNotice, MINUTES_MAX, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
 import { defaultStateFile, liveOrigins, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
-const MODES = ["check", "build", "rehearse", "go", "rollback", "start", "remember"];
-const usage = `ใช้: node tools/beta-update.mjs ${MODES.join("|")} --new <โฟลเดอร์> --old <โฟลเดอร์> --env <ไฟล์> [--pid <PID>] [--ref <git ref>] [--spare-port 2903] [--restore <ไฟล์สำรอง>] [--set UPCLASS_ชื่อ=ค่า] [--tmp <โฟลเดอร์>] [--state <ไฟล์>] [--expect-version <รุ่น>] [--hidden]`;
+const MODES = ["check", "build", "rehearse", "go", "rollback", "start", "remember", "announce"];
+const usage = `ใช้: node tools/beta-update.mjs ${MODES.join("|")} --new <โฟลเดอร์> --old <โฟลเดอร์> --env <ไฟล์> [--pid <PID>] [--ref <git ref>] [--spare-port 2903] [--restore <ไฟล์สำรอง>] [--set UPCLASS_ชื่อ=ค่า] [--tmp <โฟลเดอร์>] [--state <ไฟล์>] [--expect-version <รุ่น>] [--hidden] · ประกาศในเกม: announce --minutes <1–30> | announce --cancel`;
 
 let values;
 let mode;
@@ -56,6 +59,8 @@ try {
       state: { type: "string" },
       "expect-version": { type: "string" },
       hidden: { type: "boolean" },
+      minutes: { type: "string" },
+      cancel: { type: "boolean" },
     },
   });
   values = parsed.values;
@@ -75,7 +80,7 @@ const tmpRoot = resolve(values.tmp ?? tmpdir());
 const metrics = values["tunnel-metrics"] ?? "127.0.0.1:20241";
 const newRoot = values.new ? resolve(values.new) : undefined;
 const oldRoot = values.old ? resolve(values.old) : undefined;
-const envFile = values.env ? resolve(values.env) : process.env.UPCLASS_ENV_FILE ? resolve(process.env.UPCLASS_ENV_FILE) : undefined;
+let envFile = values.env ? resolve(values.env) : process.env.UPCLASS_ENV_FILE ? resolve(process.env.UPCLASS_ENV_FILE) : undefined;
 const stateFile = resolve(values.state ?? defaultStateFile());
 
 // --set: ค่าที่สคริปต์ใช้ตรวจเอง (เซฟ พอร์ต ที่อยู่หน้าเกม รุ่น ไฟล์ค่าตั้ง) เปลี่ยนไม่ได้ · ค่ามีได้แค่อักษรธรรมดา (ส่งผ่าน cmd)
@@ -436,7 +441,57 @@ function rememberRelease(fresh, by) {
   return true;
 }
 
+/**
+ * (G17.42) ประกาศก่อนปิดอัปเดต: เขียนหรือลบไฟล์ข้างเซฟเท่านั้น เซิร์ฟเวอร์ที่เปิดอยู่อ่านเองแล้วบอกผู้เล่นทุกห้อง
+ * ไม่หยุดเซิร์ฟเวอร์ ไม่เปิดเซฟ ไม่ตัดสินเวลาอัปเดต (go ยังต้องผู้เล่น 0 คน)
+ */
+async function announce() {
+  const minutes = readMinutes(values.minutes);
+  need(values.cancel ? values.minutes === undefined : minutes !== undefined, `announce ต้องใส่ --minutes <1–${MINUTES_MAX}> หรือ --cancel อย่างใดอย่างหนึ่ง`);
+  const remembered = envFile && (newRoot ?? oldRoot) ? undefined : readState(stateFile).state;
+  envFile ??= remembered && resolve(remembered.env);
+  const root = newRoot ?? oldRoot ?? remembered?.folder;
+  need(envFile && existsSync(envFile) && root, "ไม่รู้ว่าเซฟอยู่ที่ไหน: ใส่ --env <ไฟล์ค่าตั้ง> และ --new <โฟลเดอร์ที่เปิดอยู่>");
+  const cfg = configOf(root);
+  need(existsSync(dirname(cfg.saveFile)), `ไม่พบโฟลเดอร์เซฟ ${dirname(cfg.saveFile)}`);
+  const file = noticeFile(cfg.saveFile);
+  let id = null;
+  if (values.cancel) say(clearNotice(file) ? "ยกเลิกประกาศแล้ว" : "ไม่มีประกาศค้างอยู่");
+  else {
+    const notice = writeNotice(file, minutes);
+    id = notice.id;
+    say(`เขียนประกาศแล้ว: อีก ${minutes} นาทีปิดอัปเดต (ราว ${new Date(notice.closesAt).toLocaleTimeString("th-TH")}) · ${file}`);
+  }
+  // เซิร์ฟเวอร์อ่านทุก 5 วินาที: รอดูว่าอ่านแล้วจริง
+  let h = await health(cfg.port);
+  if (!h) return say(`พอร์ต ${cfg.port} ไม่มีเซิร์ฟเวอร์ตอบ: ยังไม่มีผู้เล่นเห็นประกาศ`);
+  if (!("updateNotice" in h)) {
+    say(`รุ่นที่เปิดอยู่ (${h.version}) ยังไม่มีระบบประกาศ ผู้เล่นไม่เห็น: บอกผู้เล่นเองรอบนี้`);
+    process.exitCode = 2;
+    return;
+  }
+  for (let i = 0; i < 15 && (h?.updateNotice?.id ?? null) !== id; i++) {
+    await sleep(1000);
+    h = await health(cfg.port);
+  }
+  if (h && (h.updateNotice?.id ?? null) === id) say(id ? `ผู้เล่นเห็นประกาศแล้ว (ในเกมตอนนี้ ${h.players} คน)` : "เซิร์ฟเวอร์เอาประกาศออกแล้ว");
+  else {
+    say("เซิร์ฟเวอร์ยังไม่อ่านประกาศใน 15 วินาที: ตรวจว่าเซิร์ฟเวอร์ที่เปิดอยู่ใช้เซฟเดียวกัน");
+    process.exitCode = 2;
+  }
+}
+
+/** (G17.42) เซิร์ฟเวอร์เดิมปิดแล้ว: ประกาศของรอบนี้จบ (รุ่นใหม่ไม่นับถอยหลังต่อ) */
+function dropNotice(cfg) {
+  try {
+    if (clearNotice(noticeFile(cfg.saveFile))) say("ลบประกาศก่อนปิดอัปเดตแล้ว");
+  } catch (err) {
+    say(`เตือน: ลบประกาศไม่ได้ (${err instanceof Error ? err.message : err}) จะหมดอายุเอง`);
+  }
+}
+
 async function main() {
+  if (mode === "announce") return announce();
   if (mode === "build") {
     need(newRoot, "ใส่ --new <โฟลเดอร์>");
     const git = (cwd, ...a) => spawnSync("git", ["-C", cwd, ...a], { encoding: "utf8" });
@@ -483,7 +538,9 @@ async function main() {
     const switches = switchesOf(newRoot, buildVars);
     const maps = mapsOf(newRoot, buildVars);
     writeFileSync(join(cfg.clientDist, "build-info.json"), JSON.stringify({ commit, builtAt: new Date().toISOString(), switches, maps }, null, 2));
-    say(`build เสร็จ รุ่น ${commit} ที่ ${cfg.clientDist}`);
+    // (G17.42) หน้าเกมรู้รุ่นของตัวเอง: หน้าที่เปิดค้างไว้ก่อนอัปเดตขึ้นแผงให้รีเฟรช
+    const stamped = stampPages(cfg.clientDist, commit);
+    say(`build เสร็จ รุ่น ${commit} ที่ ${cfg.clientDist} · ประทับรุ่นใน ${stamped.join(" ") || "ไม่มีหน้าใดเลย"}`);
     say(`หน้าเกมเปิดแผนที่ (${maps.length}): ${maps.join(" ")} · สวิตช์ที่เปิด: ${Object.entries(switches).filter(([, v]) => v === "1").map(([k]) => k).join(" ") || "-"}`);
     if (!envFile) say("เตือน: build โดยไม่มี --env = หน้าเกมปิดสวิตช์แผนที่ทั้งหมด (check จะไม่ผ่านถ้าเซิร์ฟเวอร์เปิดแผนที่)");
     return;
@@ -582,6 +639,7 @@ async function main() {
     const b = backupNow(newRoot);
     need(b.players >= c.save.players, "ชุดสำรองมีผู้เล่นน้อยกว่าเซฟ");
     need(!(await health(c.fresh.port)) && !portOwner(c.fresh.port), `มีโปรเซสมาฟังพอร์ต ${c.fresh.port} ระหว่างสำรอง ไม่เปิด`);
+    dropNotice(c.fresh);
     try {
       const hidden = values.hidden ? { hidden: true, consoleLog: join(tmpRoot, `start-${stamp}-console.log`) } : {};
       const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}`, overrides: extraSets, ...hidden });
@@ -626,6 +684,7 @@ async function main() {
   const again = await health(c.fresh.port);
   need(again?.players === 0, `มีผู้เล่นเข้ามาระหว่างสำรอง (${again?.players}) ไม่อัปเดต`);
   await stopServer(c.fresh.port, pid);
+  dropNotice(c.fresh);
   let switchWarnings = [];
   try {
     const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}`, overrides: extraSets });

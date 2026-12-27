@@ -56,7 +56,7 @@ export const RULES = [
   { group: "labels", file: PAINTERS, fn: /^(paintNumbers|levelDisplay|warriorHpDisplay)$/ },
   { group: "labels", file: /^client\/(art\/world\/gate-sign|art\/town\/town-tags|logic\/(monster-labels|nameplates|number-lift|player-name|level-up-plate))\./ },
   { group: "sound", file: /^client\/(art\/world\/sfx-bank|ui\/ui-sounds)\./ },
-  { group: "sound", file: WORLD, fn: /^(cue|playSound|playNovice|playBreath|playPickup|previewSound|strikeCue|sweepCue|novicePushCue|noviceHitSound|applyVolumes|unlockAudio|hears)$/ },
+  { group: "sound", file: WORLD, fn: /^(cue|playSound|playNovice|playBreath|playPickup|previewSound|strikeCue|sweepCue|novicePushCue|noviceHitSound|applyVolumes|useAudio|hears)$/ },
   { group: "sound", file: PAINTERS, fn: /^playWarriorSound$/ },
   { group: "drops", file: WORLD, fn: /Drop|ItemIcon|Pickup/ },
   { group: "drops", file: PAINTERS, fn: /^(makeLootPainters|drawItemIcon)$/ },

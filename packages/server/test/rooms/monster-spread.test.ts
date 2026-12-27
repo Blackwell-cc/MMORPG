@@ -6,18 +6,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, LOOSE_WANDER, farmCrowdPlans, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
 import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
-import { FARM_LOOSE_RULES, looseLimit, outsideNoPack } from "@upclass/shared/data/farm-packs.ts";
+import { FARM_LOOSE_RULES, FIELD_TOTAL, outsideNoPack } from "@upclass/shared/data/farm-packs.ts";
 import { FIELD_LOOSE } from "@upclass/shared/data/field-loose-data.ts";
-import { packMembers, planLoose, roadGapOf, type Pack } from "@upclass/shared/data/field-packs.ts";
+import { FILL_CELL, packMembers, planLoose, roadGapOf, type LoosePlanInput, type Pack } from "@upclass/shared/data/field-packs.ts";
 import { FIELD_NO_PACK, FIELD_ROADS } from "@upclass/shared/data/field-roads.ts";
 import { MAIN_QUEST_SITES } from "@upclass/shared/data/main-quests.ts";
 import {
   MEADOW_CROWD_RESPAWN_MS, MEADOW_LOOSE_RULES, MEADOW_LOOSE_SITES, MEADOW_PACK_RULES, MEADOW_PACK_SITES, MEADOW_PACKS, MEADOW_QUEST_TALK_POINTS,
   meadowCrowdPlans, meadowLooseInput, meadowRoadGap, meadowStart,
 } from "@upclass/shared/data/meadow-crowd.ts";
-import { PACK_DEFAULT, PACK_PLAN_SIGHT } from "@upclass/shared/data/monster-pack.ts";
+import { PACK_PLAN_SIGHT } from "@upclass/shared/data/monster-pack.ts";
 import { PINES_OPEN } from "@upclass/shared/data/west-access.ts";
-import { FIELD_LINKS } from "@upclass/shared/data/meadow-gates.ts";
 import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { WILD_PACKS } from "@upclass/shared/data/wild-packs-data.ts";
 import { currentFieldRoomConfig } from "../../src/rooms/config.ts";
@@ -51,17 +50,19 @@ test("(G6.100) ทุกแมพที่จัดฝูงมีตัวเ�
         assert.ok(gap >= R.pairMin && gap <= R.pairMax, `${id} ${g.id} คู่ห่าง ${gap.toFixed(0)}`);
       }
     }
-    // เพดาน: ทุ่งใบอ่อน 300 · แมพอื่นไม่เกิน 2 เท่าของจำนวนในฝูงและ 300 · รวมกับฝูงไม่เกิน 2 เท่าของฝูง (ภาระเซิร์ฟเวอร์ หัวหน้าตั้งเป้า 1.6–2 เท่า)
-    assert.ok(members.length <= (id === MEADOW ? MEADOW_LOOSE_RULES.limit : looseLimit(packed)), `${id} ${members.length} ตัว`);
-    assert.ok(members.length + packed <= 2 * packed, `${id} รวม ${members.length + packed} ฝูง ${packed}`);
+    // (G6.111) เพดาน: จำนวนรวมของแมพ · ตัวเดี่ยวและคู่มากกว่าตัวในฝูง (เดิมรวมไม่เกิน 2 เท่าของฝูง) · ทุ่งใบอ่อนรวมเท่าก่อนกระจาย 284
+    assert.equal(members.length + packed, id === MEADOW ? 284 : FIELD_TOTAL[id], `${id} ฝูง ${packed} เดี่ยวและคู่ ${members.length}`);
+    assert.ok(members.length > packed, `${id} ฝูง ${packed} เดี่ยวและคู่ ${members.length}`);
+    // มีทั้งตัวเดี่ยวและคู่ ตัวเดี่ยวมากกว่า
+    const pairs = groups.filter((g) => g.members.length === 2).length;
+    assert.ok(pairs >= 5 && groups.length - pairs > pairs, `${id} เดี่ยว ${groups.length - pairs} คู่ ${pairs}`);
   }
 });
 
-test("(G6.100) ระยะ: ห่างตัวในฝูง ≥ 420 นอกทุ่ง (220 ในทุ่ง) · ห่างขอบถนน ≥ 40 · นอกกรอบห้ามฝูงรวมเดินเล่น 120 · ห่างตัวเดี่ยวกลุ่มอื่น ≥ 90", () => {
-  // ผู้เล่นตีตัวเดี่ยวที่เดินเล่นสุด 120 ด้วยระยะประชิด ~60 · ตัวในฝูงเดินเล่นสุด 40: ยังห่างตัวในฝูงเกินระยะตีก่อน 180 (420 − 120 − 40 − 60 = 200)
-  assert.equal(FARM_LOOSE_RULES.packClear, PACK_PLAN_SIGHT + FARM_PACK_WANDER + LOOSE_WANDER + 80);
+test("(G6.100) ระยะ: ห่างตัวในฝูง ≥ 340 นอกทุ่ง (220 ในทุ่ง) · ห่างขอบถนน ≥ 40 · นอกกรอบห้ามฝูงรวมเดินเล่น 120 · ห่างตัวเดี่ยวกลุ่มอื่น ≥ 90", () => {
+  // (G6.111) ตัวเดี่ยวที่เดินเล่นสุด 120 กับตัวในฝูงที่เดินเล่นสุด 40 ยังห่างกัน 180 (เท่าระยะห่างฝูง) · เดิมเผื่ออีก 80 ที่ว่างรอบฝูงกว้างเกินไป
+  assert.equal(FARM_LOOSE_RULES.packClear, PACK_PLAN_SIGHT + FARM_PACK_WANDER + LOOSE_WANDER);
   assert.equal(FARM_LOOSE_RULES.wander, LOOSE_WANDER);
-  assert.ok(FARM_LOOSE_RULES.packClear - FARM_PACK_WANDER - LOOSE_WANDER - 60 > PACK_PLAN_SIGHT);
   for (const [id, groups] of Object.entries(FIELD_LOOSE)) {
     const R = rulesOf(id);
     const pack = packMembers(packsOf(id));
@@ -89,16 +90,35 @@ test("(G6.100) ทุ่งใบอ่อน: ใกล้ประตูหม
   }
   for (const q of MAIN_QUEST_SITES) assert.equal(MEADOW_PACK_SITES.filter((s) => s.id === q.id).length, 1, q.id);
   assert.ok(!MEADOW_LOOSE_SITES.some((s) => MAIN_QUEST_SITES.some((q) => q.id === s.id)));
-  // (G6.108) รายการวางตอนด่านเหนือยังปิดทั้งแถบ · เปิดหุบสนแล้วด่านกลายเป็นประตูสองเสา (meadow-gates.ts) ที่ว่างเปลี่ยน ลำดับสุ่มจึงเลื่อน
-  // เปิดหุบสน = จุดเดิมต้องยังยืนได้ทุกจุด · ไม่เปิด = รันตัววางใหม่ต้องได้ไฟล์เดิม
-  // l38 ตัวเดียวห่างจุดโผล่จากหุบสน 338 px (กติกาวางใหม่ 380) แต่ยังไกลกว่าระยะที่มอนเห็นผู้เล่น จึงไม่ย้าย
-  const input = meadowLooseInput(currentFieldRoomConfig().collision);
+  // (G6.111) วางใหม่ตอนหุบสนเปิดแล้ว (ด่านเหนือเป็นประตูสองเสา meadow-gates.ts): ทุกจุดวางได้ และรันตัววางใหม่ได้ไฟล์เดิม
+  // ไม่เปิดหุบสน = ที่ว่างไม่เท่ากัน จึงเทียบเฉพาะตอนเปิด (ออนไลน์เปิดอยู่)
   if (PINES_OPEN) {
-    const tight = MEADOW_LOOSE_SITES.filter((s) => !input.open(s));
-    assert.deepEqual(tight.map((s) => s.id), ["l38"]);
-    for (const s of tight) assert.ok(d(s, FIELD_LINKS.find((g) => g.id === "reserve-gate")!.arrive) > PACK_DEFAULT.aggroRadius, s.id);
+    const input = meadowLooseInput(currentFieldRoomConfig().collision);
+    assert.deepEqual(MEADOW_LOOSE_SITES.filter((s) => !input.open(s)).map((s) => s.id), []);
+    assert.deepEqual(planLoose(input), FIELD_LOOSE[MEADOW], "รันใหม่ node --import tsx tools/map-packs-plan.mts");
   }
-  else assert.deepEqual(planLoose(input), FIELD_LOOSE[MEADOW], "รันใหม่ node --import tsx tools/map-packs-plan.mts");
+});
+
+test("(G6.111) planLoose: limit หยุดที่จำนวนรวม · jitter ให้ระยะไม่เท่ากันแต่ผลเดิมทุกครั้ง · cell เลือกหนึ่งในสี่จอที่ยังว่างก่อน", () => {
+  const input = (rules: Partial<LoosePlanInput["rules"]>): LoosePlanInput => ({
+    world: { width: 4100, height: 2310 },
+    edge: { top: 0, bottom: 0, side: 0 },
+    rules: { roadClear: 0, packClear: 300, gap: 150, pairMin: 90, pairMax: 140, pairEvery: 0, wander: 100, grid: 30, limit: 40, ...rules },
+    open: () => true,
+    packs: [{ members: [{ id: "x1", key: "leaf-slime", level: 1, x: 2000, y: 1100 }] }],
+    kind: () => ({ key: "leaf-slime", level: 1 }),
+  });
+  const sites = (r: Partial<LoosePlanInput["rules"]>) => packMembers(planLoose(input(r)));
+  const cells = (list: readonly P[]) => new Set([{ x: 2000, y: 1100 }, ...list].map((p) => `${Math.floor(p.x / FILL_CELL.w)},${Math.floor(p.y / FILL_CELL.h)}`)).size;
+  const near = (list: readonly P[]) => list.map((p) => Math.round(Math.min(...list.filter((o) => o !== p).map((o) => d(o, p)))));
+  const plain = sites({});
+  const mixed = sites({ jitter: 0.2 });
+  const filled = sites({ jitter: 0.2, cell: FILL_CELL });
+  for (const list of [plain, mixed, filled]) assert.equal(list.length, 39);
+  assert.deepEqual(sites({ jitter: 0.2, cell: FILL_CELL }), filled);
+  assert.ok(new Set(near(mixed)).size > new Set(near(plain)).size, "ระยะถึงตัวใกล้สุดต่างกันมากขึ้น");
+  for (const v of near(mixed)) assert.ok(v >= 150, `ชิดกัน ${v}`);
+  assert.ok(cells(filled) >= cells(mixed) && cells(filled) >= 34, `${cells(filled)} จาก 42 ช่อง`);
 });
 
 test("(G6.100) ค่ามอนในห้อง: ตัวเดี่ยว loose เกิดใหม่ 4 วินาที เดินเล่น 150 ในทุ่ง 120 นอกทุ่ง · ตัวในฝูงไม่ใช่ loose · รหัส <ชนิด>-l…", () => {

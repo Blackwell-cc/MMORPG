@@ -453,6 +453,8 @@ export const S2C = {
   monsterSitesResult: "monsterSitesResult",
   /** (G3.12 แชมป์ E 26 ธ.ค.) ผลรอบตีหุ่นวัดดาเมจในเมือง ส่งให้คนตีคนเดียว · ดู DummyRound (data/town-dummy.ts) */
   dummyMeter: "dummyMeter",
+  /** (G17.42 แชมป์ 27 ธ.ค.) รุ่นของเกม รายการอัปเดต และประกาศก่อนปิดอัปเดต · ส่งเฉพาะหน้าที่บอก pageBuild ตอนเข้าห้อง · ดู UpdateNoticeEvent (update-news.ts) */
+  updateNotice: "updateNotice",
 } as const;
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
@@ -1089,6 +1091,11 @@ export interface GrowthSnapshot {
    * หน้าตัวละครใช้ค่านี้ค่าเดียวหักออกตอนคิดเพดานลงแต้ม · ไม่มี = Archer ทางเดิม ใช้ระดับสกิลแทนเหมือนเดิม
    */
   sightDex?: number;
+  /**
+   * (G4.35 แชมป์ ทีม H 27 ธ.ค.) แต้มสเตตัสที่เพิ่งคืนให้ทั้งหมดเพราะราคาแต้มเปลี่ยน · มีในข้อความแรกหลังคืนครั้งเดียว
+   * ไคลเอนต์ใช้บอกผู้เล่นครั้งเดียว (แต้มจริงคือ statPoints)
+   */
+  statsRefunded?: number;
 }
 
 /**
@@ -1121,6 +1128,8 @@ export interface CombatStatsView {
   critDamagePct?: number;
   penetrationPct?: number;
   castSpeedPct?: number;
+  /** (G4.36) สาย Novice เท่านั้น: เลือดที่ฟื้นต่อวินาทีระหว่างสู้ (ตอนพัก × NOVICE.hpRegenRest) */
+  hpRegen?: number;
   live: boolean;
 }
 

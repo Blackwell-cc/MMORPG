@@ -137,7 +137,7 @@ test("G6.85 wiring: potions first, client-only walk, Archer and Mage only, skill
   const control = read("../src/scenes/auto-control.ts");
   const field = read("../src/scenes/FieldScene.ts");
   const potion = control.indexOf("h.potions.autoUse(supplies.use)");
-  const step = control.indexOf("stepBack});");
+  const step = control.indexOf("stepBack,collecting:r.loot});");
   assert.ok(potion > 0 && step > potion, "potions are used before the step-back is decided");
   assert.match(control, /const stepBack = ranged \? \{ranged,/, "only Archer and Mage (rangedTrial) get a step-back input");
   assert.match(control, /busy:h\.castBusy\?\.\(\) \?\? false/);

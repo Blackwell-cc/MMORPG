@@ -299,7 +299,7 @@ export class PartyWindow {
   fit(): void {
     const w = this.root.clientWidth || window.innerWidth;
     const h = this.root.clientHeight || window.innerHeight;
-    const zoom = Math.min(1, (w - 24) / WIN.width, (h - 24) / WIN.height);
+    const zoom = Math.min(.88, (w - 24) / WIN.width, (h - 24) / WIN.height);
     this.stage.style.setProperty("--zoom", String(Math.max(0.5, zoom)));
   }
 
@@ -648,11 +648,10 @@ class SharingDialog {
 
 export class InviteCard {
   private readonly root: HTMLDivElement;
-  private readonly fromName: HTMLElement;
-  private readonly fromSub: HTMLElement;
+
   private readonly title: HTMLElement;
   private readonly map: HTMLElement;
-  private readonly faces: HTMLElement;
+
   private readonly members: HTMLElement;
   private readonly exp: HTMLElement;
   private readonly loot: HTMLElement;
@@ -676,17 +675,13 @@ export class InviteCard {
     icon(ICON.mail, "", head);
     el("span", "", head).textContent = PARTY_TH.inviteTitle;
     const body = el("div", "pty-invite-body", this.root);
-    const left = el("div", "pty-invite-left", body);
-    portrait("big", left);
-    this.fromName = el("b", "", left);
-    this.fromSub = el("small", "", left);
     const right = el("div", "pty-invite-right", body);
     this.title = el("h3", "", right);
     const mapLine = el("p", "pty-invite-map", right);
     icon(ICON.map, "", mapLine);
     this.map = el("span", "", mapLine);
     const team = el("div", "pty-invite-team", right);
-    this.faces = el("div", "pty-faces", team);
+
     this.members = el("b", "", team);
     el("hr", "", right);
     const er = el("div", "pty-rule", right);
@@ -717,11 +712,8 @@ export class InviteCard {
     const key = `${inv.inviteId}|${inv.rules.version}|${inv.members.join(",")}|${live.length}`;
     if (key !== this.key) {
       this.key = key;
-      this.fromName.textContent = inv.fromName;
-      this.fromSub.textContent = PARTY_TH.classLv(inv.fromLevel);
-      this.title.textContent = PARTY_TH.inviteFrom(inv.fromName);
-      this.map.textContent = `${this.deps.mapName(inv.mapId)} · ${PARTY_TH.channel}`;
-      this.faces.replaceChildren(...inv.members.slice(0, PARTY.maxMembers).map(() => portrait("round tiny")));
+      this.title.textContent = PARTY_TH.inviteFrom(inv.fromName + " (Lv. " + inv.fromLevel + ")");
+      this.map.textContent = this.deps.mapName(inv.mapId);
       this.members.textContent = PARTY_TH.inviteMembers(inv.members.length, inv.max);
       this.exp.textContent = expModeName(inv.rules.exp);
       this.loot.textContent = lootModeName(inv.rules.loot);
@@ -856,7 +848,8 @@ export class PartyFrame {
     const p = partyFramePlace(width, height, percent, count);
     this.compact = p.compact;
     this.fit = p.fit;
-    this.root.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.scale})`;
+    const scale = Math.min(p.scale, Math.max(.78, p.scale * .8));
+    this.root.style.transform = `translate(${p.x}px,${p.y}px) scale(${scale})`;
   }
 
   private row(r: MemberRow): HTMLElement {
@@ -1027,18 +1020,17 @@ function css(): string {
 .pty-example{margin-top:12px;padding:10px 16px;border-radius:10px;background:#f0e1bd;border:1px solid #c9a46d}
 .pty-example b{font-size:16px}.pty-example p{margin:2px 0 0;white-space:pre-line;font-size:16px}
 .pty-sharing .pty-buttons{justify-content:flex-end;margin-top:8px}
-.pty-invite-card{position:absolute;z-index:35;left:50%;top:14%;width:780px;transform:translateX(-50%) scale(var(--zoom,1));transform-origin:50% 0;border-radius:16px;border:3px solid #3b2a17;box-shadow:inset 0 0 0 3px #d8ac63,0 10px 26px #0009;background:linear-gradient(#1f4c43,#123630);overflow:hidden}
-.pty-invite-card header{height:62px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:24px;font-weight:600;color:#fff3d4}
-.pty-invite-body{display:flex;background:#fdf0d2;border-top:2px solid #c89a52;border-bottom:2px solid #c89a52}
-.pty-invite-left{width:258px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:12px 0;background:radial-gradient(#2f6f5d,#173e36);color:#ffe7ae;border-right:2px solid #c89a52}
-.pty-invite-left b{font-size:22px}.pty-invite-left small{font-size:15px;color:#f4e3bd}
-.pty-invite-right{flex:1;padding:16px 28px 10px}
-.pty-invite-right h3{margin:0 0 6px;font-size:27px;font-weight:600}
-.pty-invite-map{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:17px;color:#4f5f52}
-.pty-invite-team{display:flex;align-items:center;gap:14px}.pty-faces{display:flex;gap:6px}
-.pty-invite-right hr{border:0;border-top:1.5px solid #d7bb8a;margin:10px 0 4px}
-.pty-invite-card footer{display:flex;align-items:center;gap:14px;justify-content:flex-end;padding:14px 26px}
-.pty-invite-timer{margin-right:auto;color:#f4e3bd;font-size:16px}.pty-invite-more{color:#ffe08a;font-weight:600}
+.pty-invite-card{position:absolute;z-index:35;left:50%;top:9%;width:min(354px,94%);transform:translateX(-50%);border-radius:12px;border:1px solid #e4ba70;box-shadow:0 0 0 2px #1c2c23,0 8px 24px #0007;background:linear-gradient(#215347,#10362f);overflow:auto;max-height:85%;font-size:14px}
+.pty-invite-card header{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;font-size:16px;font-weight:600;color:#ffedc4}
+.pty-invite-card .pty-icon{width:21px;height:21px}
+.pty-invite-right{padding:11px 16px;background:linear-gradient(115deg,#fff6de,#f4dfb6);border-block:1px solid #c89a52}
+.pty-invite-right h3{margin:0 0 4px;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.pty-invite-map,.pty-invite-team{display:inline-flex;align-items:center;vertical-align:middle;gap:4px;font-size:12px;color:#735338;margin:0 6px 0 0}
+.pty-invite-right hr{border:0;border-top:1px solid #d7bb8a;margin:7px 0 4px}
+.pty-invite-right .pty-rule{font-size:14px;line-height:25px;gap:7px}
+.pty-invite-card footer{display:flex;flex-wrap:wrap;align-items:center;gap:7px;justify-content:flex-end;padding:10px 12px}
+.pty-invite-card footer button{height:32px;padding:0 13px!important;font-size:14px!important;border-radius:7px!important}
+.pty-invite-timer{margin-right:auto;color:#f4e3bd;font-size:12px}.pty-invite-more{color:#ffe08a;font-weight:600}
 .pty-follow{position:absolute;z-index:30;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 12px 8px 16px;border-radius:14px;border:2px solid #2f2617;box-shadow:inset 0 0 0 2px #e2b55f,0 4px 10px #0006;background:linear-gradient(#24584a,#163d35);color:#fff3d4}
 .pty-follow .pty-icon{width:36px;height:36px}.pty-follow b{display:block;font-size:19px}.pty-follow small{font-size:14px;color:#f4e3bd}
 .pty-follow .pty-cream{height:40px;font-size:16px!important}

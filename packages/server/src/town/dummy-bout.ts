@@ -243,6 +243,7 @@ function fighterRuntime(f: DummyFighter, now: number): PlayerRuntime {
     counterUntil: 0,
     lastBreath: now,
     lastAttack: now - DUMMY_ROUND_GAP_MS,
+    fightAt: -Infinity, // (G8.42) หุ่นซ้อมไม่นับว่าสู้
     dewShots: 0,
     banners: new Map(),
     brands: new Map(),

@@ -48,6 +48,8 @@ export interface ChaseView {
   range?: number;
   /** ระยะเริ่มฟันของอาวุธระยะสั้น */
   approach?: number;
+  /** (G12.26) วิ่งจนลึกจากสุดระยะเท่านี้แล้วยิง · ไม่ใส่ = rangedInside */
+  inside?: number;
   /** เห็นมอนตรง ๆ (ไม่มีของบังหรือลำธารคั่น) */
   clear: boolean;
   /** ตัวเดินที่เราสั่งไปหามอนตัวนี้ยังเดินอยู่ */
@@ -90,7 +92,7 @@ export class ClickAttack {
 
   step(v: ChaseView): ChaseStep {
     const far = v.range ?? CLICK_ATTACK.meleeFar;
-    const near = v.approach ?? (v.range !== undefined ? v.range - CLICK_ATTACK.rangedInside : CLICK_ATTACK.meleeNear);
+    const near = v.approach ?? (v.range !== undefined ? v.range - (v.inside ?? CLICK_ATTACK.rangedInside) : CLICK_ATTACK.meleeNear);
     if (!v.clear) this.blockedAt = v.now;
     const open = v.clear && (!v.walking || v.now - this.blockedAt >= CLICK_ATTACK.clearMs);
     this.inRange = open && v.distance <= (this.inRange ? far : near);

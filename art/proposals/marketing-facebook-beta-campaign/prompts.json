@@ -1,0 +1,51 @@
+{
+  "mode": "built-in image_gen illustration + HTML/Chrome typography and exact R3",
+  "classSpotlight": {
+    "artwork": "03-class-spotlight-art.png",
+    "output": "03-class-spotlight.png",
+    "prompt": "Use case: ads-marketing / clean character spotlight illustration. Create ONE premium 16:9 wide full-bleed clean base artwork for an official marketing post introducing the three current class identities of original UPCLASS Online. Reference 1 is exact owner-approved character comparison sheet: carefully preserve Warrior first (russet swept hair, warm brown eyes, silver-blue armor, black-brown gloves, simple round wooden shield, short straight silver sword), Archer second (dark swept hair, green eyes, olive cape, green-leather outfit, simple brown wooden bow and quiver), and Mage third (lavender silver hair, blue eyes, indigo star hat, blue-gold cloak and tunic, staff with blue orb, spellbook), all exact chibi large-headed, short-bodied 2D anime designs, no realistic body or new armor. Reference 2 is approved registration poster for environmental style, premium lush fantasy world colors, gold/emerald art direction, and facial resemblance. References 3 and 4 are exact game sword and wooden bow designs to ensure anatomical fidelity. Ignore all text, logos, and layouts from refs. \nDesign an elegant unified woodland path composition: three equally important friendly adventurers standing full body in heroic relaxed postures on a gently lit path before distant rustic guild village, warm dappled sun, old mossy stones and beautiful hand-painted foliage, distinct subtly colored backdrops for their identities (warm gold near Warrior, fresh green near Archer, faint pale blue ambience near Mage), all still in same continuous world, not separated by heavy panels. Exactly three characters, no extras, no monsters. Position Warrior LEFT (character center x≈21%); Archer CENTER (x≈50%); Mage RIGHT (x≈79%). Keep characters' feet ending around y=76–79%, faces around y=39–45%, top of hair/hat below y=27%; each subject roughly 50–55% image height, with plenty of safe spacing between equipment, no overlaps. Keep ALL of their hair, faces, body, shoes and equipment visible. Warrior holds exact reference 3 rigid geometric straight short sword low on outer left of body, blade with one sharp symmetric tip and straight central axis aligned from single pommel through brown grip, perpendicular thin gold crossguard and rigid silver blade; fist clearly around grip behind guard, other hand has round wooden shield, no double pommel or hook. Archer calmly holds one simple curved wooden bow upright next to body, exact ref 4 with one taut visible straight string joining both tips, one central wrapped grip held by gloved hand, empty other hand at side, no arrow nocked, quiver on back. Mage supports one blue-orb straight staff in one hand and one closed accurate spellbook in other, clear gloves gripping both individually, no shield or extra staff. All exact recognizable expressions and chibi art style, clean contours and hand-painted detail, confident but relaxed. \nCRITICAL graphic design SAFE AREA: top 0–25% of the entire image stays deliberately naturally dark, calm deep emerald shaded tree canopy with minimal sharp detail, especially top left and top center/right, for later logo and large title overlaid independently. No face or weapon within top 25%. Bottom 81–100% entire width is continuous low-detail subtly shaded forest-green ground with breathing room, for three later English class names centered under each corresponding figure. No objects, shoes or props under y=81%, no artificial panel or rectangle, organic cinematic transition. Natural foreground darker, soft gold light behind characters. Style premium gorgeous cohesive 2D fantasy, fine quality and clarity at 16:9, strong character identities, high contrast and rich dark-emerald/pale-gold overall branding. \nArtwork only: absolutely NO logo, NO text anywhere, NO letter, name, UI, title, signage, writing, number, border, label, framing, fake screenshot or watermark. A polished base illustration to typeset afterwards, full-bleed landscape 16:9, approximately 1672×941 composition.",
+    "references": [
+      "coord/screens-archer-a/lineup.png",
+      "art/proposals/marketing-closed-beta-registration-r2/facebook-closed-beta-50-r2.png",
+      "packages/client/public/art/novice-b-items/starter-sword.png",
+      "packages/client/public/art/bron/training-bow.png"
+    ],
+    "logo": "art/proposals/logo-reference-r3/upclass-online-poster-match.png",
+    "copy": [
+      "คุณจะเลือกเส้นทางไหน?",
+      "Warrior",
+      "Archer",
+      "Mage"
+    ],
+    "qc": "1672x941; straight Warrior sword, complete bowstring, intact hands/gear and correct faces; Thai and English safe margins",
+    "sha256": "CFB407D1F8CA300D750819BA718E3C0E9928BCFF11BFF2F6FDF73F8D85A2947E"
+  },
+  "howToApply": {
+    "artwork": "08-how-to-apply-art.png",
+    "output": "08-how-to-apply.png",
+    "prompt": "Use case: stylized-concept. Create a new clean 16:9 landscape background, 1672x941, for a high-end Thai fantasy MMORPG community registration infographic. Image 1 and image 2 are references for approved UPCLASS illustration style and vibrant scenic mood, Image 3 is protagonist visual identity. This new scene is a peaceful and welcoming start-of-adventure vignette. Design as carefully composed background with reserved graphic typography space. \nOn RIGHT 38% of the composition (around x=1090–1580), one friendly chibi amber-eyed auburn-haired armored adventurer of the established game style, with a small leather satchel and folded cream blank parchment in hand, smiling and standing relaxed in front of a charming wooden adventurer's guild welcome doorway, golden lanterns, forest green banners with understated gold leaf motif, broad pathway leading into warm sunshine, hints of forests and mountain castle beyond. Full-body readable with natural hands and coherent clothing matching anchor, simple peaceful action. No visible sword or combat. Warm sun-kissed greens, gold highlights, refined anime painterly scenery. Keep right vignette richly detailed and visually legible at mobile feed scale.\nThe entire LEFT 58% from x0 to x1000 is elegantly composed dark deep forest-green and midnight teal, natural shaded woodland foliage, soft atmospheric depth with low-frequency texture and subtle warm leaf highlights along extreme perimeter ONLY, with a quiet dark uninterrupted area for real logo, headline, 3 text cards and footer to be added later. Smooth organic transition from shade to welcome doorway on right, no harsh split panel or artificial block. A subtle dark footer environment across bottom. Clean left side high contrast; no vines across the reserved text area. Tasteful premium fantasy aesthetic, warm cream and antique-gold accents matching brand. No text, no letters, no typography, no numbers, no logos, no game UI, no watermark, no fake signage text, no frames or labels, no border, no QR code. This output is illustration only, with all typography added later.",
+    "references": [
+      "art/proposals/marketing-closed-beta-registration-r2/imagegen-poster-without-logo.png",
+      "art/proposals/loading-screens-round1/02-youngleaf.png",
+      "art/raw/characters/warrior/warrior-visual-anchor-v1.png"
+    ],
+    "logo": "art/proposals/logo-reference-r3/upclass-online-poster-match.png",
+    "copy": [
+      "เริ่มการผจญภัยใน 3 ขั้นตอน",
+      "1. เข้าร่วม Discord",
+      "2. กรอกใบสมัคร Closed Beta",
+      "3. รอผลคัดเลือกจากทีมงาน",
+      "รับผู้ทดสอบรวม 50 สิทธิ์ • เล่นฟรีผ่านเว็บ PC",
+      "วันทดสอบจะแจ้งภายหลัง"
+    ],
+    "qc": "1672x941; tested at 680x383; no text clipping, invite/QR or date claim",
+    "sha256": "BB109B5CA41C0C17613CDE3C2790C722A1A5D2C08E1AFC7C455368F4CB3C75A7"
+  },
+  "meteorFall": {
+    "output": "05b-meteor-fall-real.png",
+    "source": "previews/mage-rework/meteor-fall.mp4",
+    "timestampSeconds": 9.5,
+    "mode": "unmodified frame extraction",
+    "qc": "QA game build frame, no real applicant/credentials"
+  }
+}

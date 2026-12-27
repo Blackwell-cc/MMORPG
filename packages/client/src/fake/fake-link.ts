@@ -3,8 +3,8 @@
 // ก่อนห้องจริงของลูกทีม ก มีมอน · ไม่ใช่กติกาเกมจริง ตัวเลขทุกตัวในนี้เป็นค่าสมมติ
 // มีของที่ตั้งใจทำให้ยาก: นาฬิกาเซิร์ฟเวอร์เร็วกว่าเครื่อง 7.8 วินาที, ส่งผลการโดนซ้ำบางครั้ง,
 // และกด F9 เพื่อจำลองเน็ตหลุด
+import { dropLifetimeMs } from "@upclass/shared/rules/drop-lifetime.ts";
 import {
-  DROP_LIFETIME_MS,
   FIRST_MAP,
   LOOT_PRIORITY_MS,
   PICKUP_RANGE,
@@ -47,6 +47,7 @@ import {
   freshGrowth,
   growthSnapshot,
   jobExpFromBaseExp,
+  jobMaxLevelOf,
   playerMaxMp,
   skillRanksOf,
 } from "@upclass/shared/rules/growth.ts";
@@ -347,7 +348,7 @@ class FakeServer {
           payload: d.ok ? { ...base, ok: true, added: d.added, spent: d.spent } : { ...base, ok: false, reason: d.reason, ...(d.stat ? { stat: d.stat } : {}), spent: 0 },
         };
       } else {
-        // (G5.92) ผัง Warrior ได้ 5 แต้มตั้งต้นเหมือนเซิร์ฟเวอร์
+        // (G5.92) ผัง Warrior ได้แต้มตั้งต้นเหมือนเซิร์ฟเวอร์
         const d = decideLearn(this.jobLevel, this.growth.skillsLearned, (msg as LearnSkillsMessage).ranks, undefined, classStartPoints(false));
         if (d.ok) this.growth = { ...this.growth, skillsLearned: d.skillsLearned };
         const base = { requestId, growth: this.growthView() };
@@ -925,7 +926,8 @@ class FakeServer {
       }
     }
     // ตารางดรอปเดียวกับเซิร์ฟเวอร์ (SLIME_LEAF.drops): ไม่มีเหรียญตกแล้วตามเจ้าของ 13 ธ.ค. · ลูกทีม ก รอบ 9
-    for (const drop of rollDrops((MONSTER_TYPES[brain.typeId] ?? SLIME_LEAF).drops, Math.random)) {
+    const def = MONSTER_TYPES[brain.typeId] ?? SLIME_LEAF;
+    for (const drop of rollDrops(def.drops, Math.random, def.level)) {
       const dropId = `d${++this.seq}`;
       this.drops.set(dropId, {
         id: dropId,
@@ -935,8 +937,9 @@ class FakeServer {
         y: m.y + rand(-18, 18),
         priorityOwnerId: top ?? "",
         priorityUntil: top ? now + LOOT_PRIORITY_MS : 0,
+        expiresAt: now + dropLifetimeMs(drop.itemTypeId),
       });
-      this.dropExpiry.set(dropId, now + DROP_LIFETIME_MS);
+      this.dropExpiry.set(dropId, now + dropLifetimeMs(drop.itemTypeId));
     }
     if (brain.damageBy.has(SELF_ID)) this.giveExp(id, 15);
     this.respawns.push({ at: now + 6000, id });
@@ -958,7 +961,7 @@ class FakeServer {
     // (ลูกทีม ข 14 ธ.ค.) Job EXP จำลองตามอัตราในตาราง · เลเวลขึ้นได้แต้มสเตตัส · Job ขึ้นได้แต้มสกิล
     // (ลูกทีม ก 14 ธ.ค.) เหมือนห้องจริง: รางวัลบอก Job EXP ด้วย · Job เต็มแล้วไม่ได้เพิ่มและไม่บอก
     const jobGained = jobExpFromBaseExp(gained);
-    if (jobGained > 0 && this.jobLevel < GROWTH.job.maxLevel) {
+    if (jobGained > 0 && this.jobLevel < jobMaxLevelOf(GROWTH.job.startJobId)) {
       const job = applyJobExpGain(this.jobLevel, this.jobExp, jobGained, GROWTH.job.startJobId);
       this.jobLevel = job.jobLevel;
       this.jobExp = job.jobExp;

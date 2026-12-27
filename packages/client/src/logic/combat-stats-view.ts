@@ -27,6 +27,11 @@ const PENETRATION_LABEL = "เจาะเกราะ";
 /** (G4.32) พลังโจมตีของ Archer มีครึ่งแต้มได้ (STR 1 แต้ม = 0.5) · เต็มจำนวนไม่มีทศนิยม */
 const power = (n: number): string => Number.isInteger(n) ? formatCount(n) : `${formatCount(n)}.${Math.round((n - Math.floor(n)) * 10)}`;
 
+/** (G4.36) เลือดที่ฟื้นต่อวินาที เช่น "0.98/วิ (ตอนพัก 2.94/วิ)" */
+export function hpRegenText(perSecond: number): string {
+  return `${perSecond.toFixed(2)}/วิ (ตอนพัก ${(perSecond * NOVICE.hpRegenRest).toFixed(2)}/วิ)`;
+}
+
 /** คำอธิบายตอนชี้ (title) · สวิตช์เปิด = บอกว่าแต้มไหนเพิ่มค่านี้ */
 const LIVE_HINT: Record<CombatRowId, string> = {
   "stat-atk": "ขึ้นตามเลเวลและอาชีพ · STR 1 แต้ม = +1",
@@ -78,7 +83,7 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, 
       // (G4.29) ค่าใหม่ของ G4.28: บอกแต้มที่เพิ่ม และค่าที่เซิร์ฟเวอร์ยังไม่ใช้ (logic/novice-live.ts)
       "stat-crit":`LUK +1 → +${NOVICE.critPerLuk}% (สูงสุด ${NOVICE.critCap}%)${notYet("critPct")} · ตีแรง ${noviceLive("critDamagePct") ? `${combat.critDamagePct ?? 150}% (LUK +1 → +${NOVICE.critDamagePerLuk}%)` : "×1.5"}`,
       "stat-aspd":`AGI +1 → +${NOVICE.attackSpeedPerAgi}% (สูงสุด +${NOVICE.attackSpeedCap}%) · ${noviceLive("attackSpeedPct") ? "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น" : "ยังไม่มีผลในเกม"}`,
-      "stat-maxhp":"VIT +1 → HP สูงสุด +4 · เลเวลขึ้น HP +6",
+      "stat-maxhp":`VIT +1 → HP สูงสุด +${NOVICE.hpPerVit} · เลเวลขึ้น HP +${NOVICE.hpPerLevel}${combat.hpRegen === undefined ? "" : ` · ฟื้นเลือด ${hpRegenText(combat.hpRegen)}`}`,
     })[id] : combat.progression && id === "stat-atk" ? "STR หรือ DEX 1 แต้ม เพิ่มพลังโจมตี 1" : combat.progression && id === "stat-def" ? "VIT และ AGI เพิ่มพลังป้องกัน คำนวณหลังปัดเศษ" : combat.progression && id === "stat-crit" ? "LUK 1 แต้ม เพิ่มโอกาสคริติคอล 0.1 จุดเปอร์เซ็นต์" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
 
   }));

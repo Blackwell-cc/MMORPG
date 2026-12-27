@@ -36,12 +36,14 @@ export interface WildCrowdMap {
    * (G6.79 ชุด 2) เส้นทางเดินจากภาพแมพ (พิกัดโลก) กับกลุ่มมอนตามทาง: ศูนย์กลางกลุ่มทุก every px ตามเส้นทาง
    * วางมอนเฉพาะในรัศมี radius จากศูนย์กลาง · แมพใหญ่ที่เพดาน 110 ตัวจะได้มอนเป็นกลุ่มเล็กเรียงตามทางเดิน
    * แทนการกระจายบางทั่วแมพ ผู้เล่นที่ล่าตามทางเห็นกลุ่มต่อไปเสมอ
+   * (G6.111) ใช้กับจุดเดิม (seeds) เท่านั้น: ฝูงและตัวเดี่ยวกระจายทั่วแมพ
    */
   paths?: readonly (readonly Point[])[];
   patches?: { every: number; radius: number };
   /**
-   * (G6.95 รอบ 3) มอนเป็นฝูง (wild-packs-data.ts): sites = ทุกตัวของฝูง · seeds = จุดที่วางไว้ตอน G6.79 (ตัววางฝูงอ่านจากนี้ ทุกตัวอยู่ครบในฝูง
-   * รหัส ชนิด เลเวลเดิม) · มอนทุกตัวเดินเล่นไม่เกิน FARM_PACK_WANDER · ตัววางจุดแบบเดิม (tools/farm-crowd-plan.mts) ไม่ใช้กับแมพนี้แล้ว
+   * (G6.95 รอบ 3) มอนเป็นฝูง (wild-packs-data.ts): sites = ทุกตัวของฝูง · ตัวเดี่ยวและคู่อยู่ใน field-loose-data.ts
+   * มอนในฝูงเดินเล่นไม่เกิน FARM_PACK_WANDER · ตัววางจุดแบบเดิม (tools/farm-crowd-plan.mts) ไม่ใช้กับแมพนี้แล้ว
+   * seeds = จุดที่วางไว้ตอน G6.79 เก็บไว้อ้างอิง · (G6.111) ตัววางฝูงไม่ใช้แล้ว: วางใหม่จากถิ่น (habitats) ชนิดและช่วงเลเวลต่อโซนเหมือนเดิม
    */
   packed?: boolean;
   seeds?: readonly CrowdSite[];
@@ -1860,56 +1862,56 @@ const SHADOW_SITES: readonly CrowdSite[] = [
 
 /** ชุดที่ 1: แมพที่ผู้เล่น Lv 1–20 ใช้ได้ (เพดานเลเวล 20) · ชุดที่ 2: Lv 27–44 (เปิดออนไลน์อยู่แล้ว เหนือเพดานเลเวล) */
 export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
-  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 103 จุดเป็น seeds (หนากว่าป่าโพรงไม้อยู่แล้ว จึงไม่เพิ่มตัว)
+  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 103 จุดเป็น seeds
   "crystal-cavern-01": packedWild("crystal-cavern-01", {
     band: [8, 10], entrance: "meadow-pass", low: { x: 914, y: 1581 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 480, side: 380 } },
     spotsPerMonster: 42,
     habitats: CRYSTAL_HABITATS, sites: CRYSTAL_SITES,
   }),
-  "pollen-bells-01": {
+  "pollen-bells-01": packedWild("pollen-bells-01", {
     band: [8, 12], entrance: "stair-return", low: { x: 500, y: 1746 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 330, side: 380 } },
     spotsPerMonster: 74,
     habitats: POLLEN_HABITATS, sites: POLLEN_SITES,
-  },
-  "wind-rise-01": {
+  }),
+  "wind-rise-01": packedWild("wind-rise-01", {
     band: [10, 14], entrance: "bells-path", low: { x: 3143, y: 3403 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 330, side: 380 } },
     spotsPerMonster: 79,
     habitats: WIND_HABITATS, sites: WIND_SITES,
-  },
-  "bell-pines-01": {
+  }),
+  "bell-pines-01": packedWild("bell-pines-01", {
     band: [11, 15], entrance: "meadow-towers", low: { x: 6114, y: 3953 },
     rules: { ...FARM_BASE_RULES, edge: { top: 500, bottom: 520, side: 460 } },
     spotsPerMonster: 92,
     habitats: PINES_HABITATS, sites: PINES_SITES,
-  },
-  "moon-mirror-01": {
+  }),
+  "moon-mirror-01": packedWild("moon-mirror-01", {
     band: [12, 16], entrance: "pollen-lanterns", low: { x: 3473, y: 303 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 400, side: 380 } },
     spotsPerMonster: 88,
     habitats: MOON_HABITATS, sites: MOON_SITES,
-  },
-  "plum-ridge-01": {
+  }),
+  "plum-ridge-01": packedWild("plum-ridge-01", {
     band: [12, 16], entrance: "pine-trail", low: { x: 7228, y: 2098 },
     rules: { ...FARM_BASE_RULES, edge: { top: 480, bottom: 520, side: 460 } },
     spotsPerMonster: 97,
     habitats: PLUM_HABITATS, sites: PLUM_SITES,
-  },
-  "sun-ruins-01": {
+  }),
+  "sun-ruins-01": packedWild("sun-ruins-01", {
     band: [14, 18], entrance: "plum-arch", low: { x: 6275, y: 1970 },
     rules: { ...FARM_BASE_RULES, edge: { top: 440, bottom: 480, side: 420 } },
     spotsPerMonster: 68,
     habitats: SUN_HABITATS, sites: SUN_SITES,
-  },
-  "wildwood-01": {
+  }),
+  "wildwood-01": packedWild("wildwood-01", {
     band: [16, 20], entrance: "sun-arch", low: { x: 8772, y: 2892 },
     rules: { ...FARM_BASE_RULES, edge: { top: 540, bottom: 560, side: 500 } },
     spotsPerMonster: 48,
     habitats: WILDWOOD_HABITATS, sites: WILDWOOD_SITES,
     paths: WILDWOOD_PATHS, patches: { every: 1100, radius: 330 },
-  },
+  }),
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 106 จุดเป็น seeds
   "thunder-plateau-01": packedWild("thunder-plateau-01", {
     band: [27, 32], entrance: "tower-pass", low: { x: 3568, y: 584 },

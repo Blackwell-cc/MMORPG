@@ -124,8 +124,8 @@ const caps = (id: string) => (id === "sword" ? 1 : 99);
 
 test("ของดรอปไม่มีปาร์ตี้: สุ่มครั้งเดียวลำดับเดียวกับเดิม คนทำดาเมจมากสุดเก็บก่อน", () => {
   const shares = [{ playerId: "a", damage: 10 }, { playerId: "b", damage: 30 }];
-  const plan = planKillDrops({ table: TABLE, shares, partyOf: nobody, rng: createRng(7), stackCap: caps });
-  const before = rollDrops(TABLE, createRng(7));
+  const plan = planKillDrops({ table: TABLE, level: 1, shares, partyOf: nobody, rng: createRng(7), stackCap: caps });
+  const before = rollDrops(TABLE, createRng(7), 1);
   assert.deepEqual(plan.map((d) => [d.itemTypeId, d.qty]), before.map((d) => [d.itemTypeId, d.qty]));
   for (const d of plan) {
     assert.equal(d.ownerId, "b");
@@ -141,7 +141,7 @@ test("ของใครของมัน: แต่ละคนสุ่มข
   let jellyTeam = 0;
   const owners = new Set<string>();
   for (let i = 0; i < N; i++) {
-    const plan = planKillDrops({ table: TABLE, shares: [{ playerId: "a", damage: 5 }], partyOf: ofMembers(p), rng, stackCap: caps });
+    const plan = planKillDrops({ table: TABLE, level: 1, shares: [{ playerId: "a", damage: 5 }], partyOf: ofMembers(p), rng, stackCap: caps });
     for (const id of ["a", "b"]) assert.ok(plan.filter((d) => d.ownerId === id).length <= 1, "(G6.46) คนละไม่เกิน 1 ชิ้นต่อตัว");
     for (const d of plan) {
       assert.equal(d.personal, true);
@@ -162,8 +162,8 @@ test("ของใครของมัน: แต่ละคนสุ่มข
 
 test("ใครเก็บก่อนได้ก่อน: สุ่มครั้งเดียว สมาชิกที่มีสิทธิ์ทุกคนเก็บได้ในช่วงเก็บก่อน", () => {
   const p = party("p1", ["a", "b", "c"], "equal", "first-come");
-  const plan = planKillDrops({ table: TABLE, shares: [{ playerId: "b", damage: 9 }, { playerId: "a", damage: 3 }], partyOf: ofMembers(p), rng: createRng(7), stackCap: caps });
-  assert.deepEqual(plan.map((d) => [d.itemTypeId, d.qty]), rollDrops(TABLE, createRng(7)).map((d) => [d.itemTypeId, d.qty]));
+  const plan = planKillDrops({ table: TABLE, level: 1, shares: [{ playerId: "b", damage: 9 }, { playerId: "a", damage: 3 }], partyOf: ofMembers(p), rng: createRng(7), stackCap: caps });
+  assert.deepEqual(plan.map((d) => [d.itemTypeId, d.qty]), rollDrops(TABLE, createRng(7), 1).map((d) => [d.itemTypeId, d.qty]));
   for (const d of plan) {
     assert.equal(d.ownerId, "b");
     assert.deepEqual(d.sharedWith, ["a", "b", "c"]);
@@ -176,7 +176,7 @@ test("สุ่มผู้รับ: แต่ละกองมีเจ้า
   const seen = new Set<string>();
   const rng = createRng(3);
   for (let i = 0; i < 200; i++) {
-    for (const d of planKillDrops({ table: TABLE, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p), rng, stackCap: caps })) {
+    for (const d of planKillDrops({ table: TABLE, level: 1, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p), rng, stackCap: caps })) {
       assert.equal(d.ownerForLife, true);
       assert.ok(d.ownerId === "a" || d.ownerId === "b");
       seen.add(d.ownerId!);
@@ -194,7 +194,7 @@ test("แบ่งเท่ากัน: ของซ้อนได้หาร
   const got = new Map<string, number>();
   for (const table of [jellyOnly, swordOnly]) {
     for (let i = 0; i < 4; i++) {
-      const plan = planKillDrops({ table, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p), rng: createRng(i), stackCap: caps });
+      const plan = planKillDrops({ table, level: 1, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p), rng: createRng(i), stackCap: caps });
       assert.equal(plan.length, 1, "ตัวละ 1 ชิ้น");
       for (const d of plan) {
         assert.equal(d.ownerForLife, true);
@@ -212,7 +212,7 @@ test("แบ่งเท่ากัน: ของซ้อนได้หาร
 
 test("ปาร์ตี้ไม่มีสมาชิกที่มีสิทธิ์ (หลุดหมด): ของตกแบบเดิม", () => {
   const p = party("p1", [], "equal", "personal");
-  const plan = planKillDrops({ table: TABLE, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p, ["a"]), rng: createRng(7), stackCap: caps });
-  assert.deepEqual(plan.map((d) => [d.itemTypeId, d.qty, d.ownerId]), rollDrops(TABLE, createRng(7)).map((d) => [d.itemTypeId, d.qty, "a"]));
+  const plan = planKillDrops({ table: TABLE, level: 1, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p, ["a"]), rng: createRng(7), stackCap: caps });
+  assert.deepEqual(plan.map((d) => [d.itemTypeId, d.qty, d.ownerId]), rollDrops(TABLE, createRng(7), 1).map((d) => [d.itemTypeId, d.qty, "a"]));
   assert.deepEqual(splitKillExp(10, [{ playerId: "a", damage: 1 }], ofMembers(p, ["a"])), []);
 });

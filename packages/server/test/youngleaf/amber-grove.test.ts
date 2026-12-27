@@ -15,10 +15,10 @@ import { AMBER_GEAR, AMBER_ITEMS } from "@upclass/shared/data/amber.generated.ts
 
 import { AMBER_SITES, AMBER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { SELL_PRICES } from "@upclass/shared/data/shop.ts";
+import { SELL_PRICES, lootPrice } from "@upclass/shared/data/shop.ts";
 import { capBelow,expectLevelAfterGain,expectOldMapCap,expectStopsAtCap,levelAfterKill } from "./level-cap.ts"; // G18.71 เช็กเลเวลตามเพดาน MAX_LEVEL
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
-import { rollDrops } from "@upclass/shared/rules/combat.ts";
+import { pickDrop } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { planYoungleaf } from "../../src/rooms/spawns.ts";
@@ -50,18 +50,19 @@ test("G6.74 sites, drops, prices and level cap",()=>{
  const found=new Set<string>();
  for(const def of AMBER_TYPES){
    const table=def.drops;
-   assert.equal(rollDrops(table,()=>0)[0]?.itemTypeId,"ag-leaf");
-   assert.equal(rollDrops(table,()=>.00055)[0]?.itemTypeId,"ag-diadem");
+   assert.equal(pickDrop(table,()=>0)?.itemTypeId,"ag-leaf");
+   assert.equal(pickDrop(table,()=>.00055)?.itemTypeId,"ag-diadem");
    let cursor=0;
    for(const d of table){
      assert.ok(ITEM_TYPES[d.itemTypeId]);found.add(d.itemTypeId);
-     assert.equal(rollDrops(table,()=>cursor+d.chance/2)[0]?.itemTypeId,d.itemTypeId);
+     assert.equal(pickDrop(table,()=>cursor+d.chance/2)?.itemTypeId,d.itemTypeId);
      cursor+=d.chance;
    }
-   assert.ok(cursor<1);assert.deepEqual(rollDrops(table,()=>.99999),[]);
+   assert.ok(cursor<1);assert.equal(pickDrop(table,()=>.99999),undefined);
  }
  assert.equal(found.size,36);
- for(const i of AMBER_ITEMS)assert.equal(SELL_PRICES[i.id],i.sell);
+ // (G6.109) ตารางของ Codex ตรวจด้วย pickDrop (ก่อนลดอัตรา) · ราคาของทั่วไป = ราคา Codex × COMMON_PRICE_RATE
+ for(const i of AMBER_ITEMS)assert.equal(SELL_PRICES[i.id],lootPrice(i.id,i.pool,i.sell));
  if(AMBER_OPEN){
    expectLevelAfterGain(37,162199,41); // G18.71 G4.33 ตามตาราง Lv 20–49 ใช้เมื่อเพดานถึง · ต่ำกว่าต้องหยุดที่เพดาน
    expectLevelAfterGain(37,162200,42);

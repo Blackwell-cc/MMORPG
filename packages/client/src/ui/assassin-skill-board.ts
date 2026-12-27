@@ -60,6 +60,18 @@ type Gate={ids:Id[], label:string, text:string, met:boolean};
 function gates(id:Id,p:Plan):Gate[] {
   const one=(ids:Id[],rank:number,label:string,text:string):Gate=>({ids,label,text,met:ids.some(k=>p[k]>=rank)});
   const specific=(source:Id,lv:number)=>one([source],lv,`Lv. ${lv}`,`${byId[source].name} Lv.${lv}`);
+  // The standalone design preview keeps its original thresholds. The live tree follows G5-c78.
+  if(live) {
+    for(const {ids:[base,area,support,last]} of paths){
+      if(id===area || id===support) return [specific(base,5)];
+      if(id===last) return [specific(area,5),specific(support,5)];
+    }
+    const main=one(baseIds,5,"ท่าหลัก Lv.5","ท่าหลักใดก็ได้ Lv.5");
+    if(id==="instinct") return [main];
+    if(id==="critical") return [specific("instinct",5),main];
+    if(id==="breath") return [one(areaIds,5,"ท่าหมู่ Lv.5","ท่าหมู่ใดก็ได้ Lv.5"),one(supportIds,5,"เสริม Lv.5","บัฟ/พาสซีฟธาตุใดก็ได้ Lv.5")];
+    return [];
+  }
   for (const {ids:[base,area,support,last]} of paths) {
     if(id===area) return [specific(base,2)];
     if(id===support) return [specific(base,3)];
@@ -165,7 +177,7 @@ function render(){
  ui.summary.textContent=`ดูแผน · ${skills.filter(s=>plan[s.id]).length} สกิล · ${sum(plan)} แต้ม ▾`;
  [...paths.map(p=>p.ids),shared].forEach((ids,i)=>counts[i]!.textContent=`${ids.filter(k=>plan[k]).length}/${ids.length}`);
  ui.changes.replaceChildren();
- for(const k of skills.filter(k=>plan[k.id])){
+ for(const k of skills.filter(k=>plan[k.id] && (!live || plan.gust>learned))){
   const b=make("button","skw-change",ui.changes);b.onclick=()=>select(k.id);b.setAttribute("aria-pressed",String(k.id===current));
   icon(b,k.id);make("b","",b,k.name);make("span","",b,`Lv. ${plan[k.id]} / ${k.max}`);
  }
@@ -187,7 +199,7 @@ function render(){
  for(const id of shared){
    const dest=nodes.get(id)!,gs=gates(id,plan);
    gs.forEach((g,i)=>drawSkillLink(ui.links,{x:502,y:dest.y+(gs.length===1?0:i===0?-16:16)},dest,"#956a2c",g.ids.join("|")+">"+id,
-     g.ids[0]==="instinct"?"สัญชาตฯ Lv.3":g.label,g.met,{join:true,group:true,allMet:gs.every(g=>g.met)}));
+     g.ids[0]==="instinct"?"สัญชาตฯ "+g.label:g.label,g.met,{join:true,group:true,allMet:gs.every(g=>g.met)}));
  }
  dt.ico.replaceChildren();dt.ico.dataset.state="learned";icon(dt.ico,current,true);
  dt.line.textContent=elementNames[s.element];

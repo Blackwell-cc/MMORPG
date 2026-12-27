@@ -5,7 +5,7 @@ import {statPreview,type PreviewSource} from "../src/logic/stat-preview.ts";
 
 test("Novice previews show the exact new VIT and INT effects without legacy Warrior coefficients",()=>{
  const src:PreviewSource={level:2,jobId:"novice",stats:noviceStats({},"novice"),skillRanks:{},combat:noviceCombat(2,"novice",{})};
- assert.deepEqual(Object.fromEntries(statPreview(src,{vit:1}).map(x=>[x.key,x.delta])),{def:1,maxHp:4});
+ assert.deepEqual(Object.fromEntries(statPreview(src,{vit:1}).map(x=>[x.key,x.delta])),{def:1,maxHp:4,hpRegen:0.04});
  assert.deepEqual(Object.fromEntries(statPreview(src,{int:1}).map(x=>[x.key,x.delta])),{matk:1,mdef:1,maxMp:2});
 });
 test("Archer DEX preview works after its permanent bonus and preserves invested points",()=>{

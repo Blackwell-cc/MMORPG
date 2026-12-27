@@ -1,3 +1,4 @@
+import { moveForClass } from "@upclass/shared/data/novice-skills.ts";
 import { FIRST_MAP, type ItemStack, type MonsterView, type PlayerView } from "@upclass/shared";
 import type { QuestHunt } from "../logic/quest-hunt.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -6,7 +7,8 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import { isTownDummy } from "@upclass/shared/data/town-dummy.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
-import { archerRange, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { rangedTrial } from "@upclass/shared/data/archer.ts";
+import { shotRange } from "../logic/archer-reach.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
@@ -14,6 +16,7 @@ import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, 
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
+import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -86,7 +89,9 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
   /** (G6.85) จุดที่กำลังถอยไป · เริ่มถอยเมื่อไร · ห้ามถอยครั้งใหม่ก่อนเวลานี้ */
   stepGoal?:Point; stepAt?:number; stepUntil?:number;
   /** (G12.22) ขอเก็บของครั้งต่อไปได้เมื่อไร */
-  lootAt?:number };
+  lootAt?:number;
+  /** (G12.27) โหมดตีให้หมดก่อน: กำลังเดินเก็บอยู่ · ตีปิดตัวที่ค้างระหว่างเก็บแล้วเก็บต่อ */
+  loot?:LootPhase | undefined };
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
@@ -341,7 +346,7 @@ export class AutoControl {
       const gear = !!equipmentOf(d.itemTypeId);
       if (!wantsDrop(this.config, gear) || this.avoid.has(id) || this.host.requested(id)) return;
       if (dropHidden(d,me.id) || dropClaim(d,me.id,cur.serverNow,this.host.party.partyId()) === "other") return;
-      list.push({id, x:d.x, y:d.y, gear});
+      list.push({id, x:d.x, y:d.y, gear, ...(d.expiresAt && {left:d.expiresAt - cur.serverNow})});
     });
     return list;
   }
@@ -434,7 +439,7 @@ export class AutoControl {
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
       const moveId = skillMoveOf(id);
-      const move = getMove(moveId);
+      const move = moveForClass(getMove(moveId), !!me.novice);
       return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id) ? [{id:moveId,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
@@ -454,8 +459,9 @@ export class AutoControl {
     const sight = this.sightOf(r.mapId);
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
-    const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:archerRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,quest:h.questHunt?.(),stepBack});
+    const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,quest:h.questHunt?.(),stepBack,collecting:r.loot});
+    r.loot = keepPhase(r.loot, order, r.focus);
     // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
     if (order.kind === "pickup") {
       r.next = Math.max(now, r.lootAt ?? 0);

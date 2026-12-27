@@ -34,7 +34,7 @@ export function gustRing(c:Ctx, x:number, y:number, ms:number, calm:boolean) {
     stroke(57,1.5,"#57ebff",.52);
     c.fillStyle=i%2?"#a8ffda":"#ffffff";
     c.beginPath(); c.moveTo(60,0); c.lineTo(48,3.8); c.lineTo(35,0); c.lineTo(48,-3.8); c.fill();
-    // Three swept vanes, repeated in the gaps between the compass points.
+    // Swept vanes between the compass points.
     c.beginPath(); c.moveTo(42,8);
     c.quadraticCurveTo(45,14,34,26); c.quadraticCurveTo(41,13,42,8);
     c.fill();
@@ -58,7 +58,7 @@ export function gustFan(c:Ctx, ms:number, angle:number, calm:boolean) {
     c.scale(1,.70);
     c.rotate(angle);
     c.scale(1,i===0?-1:1);
-    c.globalAlpha *= fade * (calm?.68:1);
+    c.globalAlpha *= fade * (calm ? .68 : 1);
     const stripe=(offset:number,thickness:number,color:string)=>{
       c.beginPath();
       for (let j=0;j<=56;j++){

@@ -11,6 +11,7 @@ import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import {
   CLASS_CHOICE_LEVEL,
   CLASS_READY_NOTICE,
+  SKILL_RESET_NOTICE,
   canChooseClass,
   changeJobText,
   choicePreview,
@@ -50,6 +51,7 @@ function ensureStyle(): void {
 .ccw-gold:disabled{filter:grayscale(.75) opacity(.6);cursor:default}
 .ccw-gold:focus-visible,.ccw-pale:focus-visible,.ccw-close:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
 .ccw-info{margin:0;min-height:84px;white-space:pre-line;font-size:18px;color:#163f35;font-weight:600}
+.ccw-reset{margin:0;padding:9px 14px;font-size:18px;font-weight:600;color:#7a3413;background:#ffedb8;border:2px solid #c98a35;border-radius:8px}
 .ccw-status{margin:0;min-height:25px;font-size:17px;color:#b24a1c}
 .ccw-status.ok{color:#15584b}
 .novice-lab{position:fixed;left:12px;bottom:12px;z-index:40;display:flex;gap:6px;padding:6px;border-radius:8px;background:#113e36e6;border:1px solid #c5a15a;font:500 12px/1.4 Prompt,Tahoma,sans-serif}
@@ -107,6 +109,8 @@ export class ClassChoiceWindow {
       this.jobs.push(b);
     }
     this.info = el("p", "ccw-info", body);
+    // (G5.108) เห็นก่อนปุ่มยืนยันเสมอ
+    el("p", "ccw-reset", body).textContent = SKILL_RESET_NOTICE;
     this.confirm = el("button", "ccw-gold", body);
     this.confirm.type = "button";
     this.confirm.textContent = "ยืนยันเปลี่ยนอาชีพ";

@@ -17,6 +17,7 @@ import { noBonus, type BonusTotals } from "@upclass/shared/data/training.ts";
 //
 // ทีม ก (ขั้น 2) ใช้ GrowthSeat: mp / maxMp / jobExp / jobLevel แล้วเรียก markDirty() ห้องส่ง S2C.growth ให้เองไม่เกินรอบละครั้ง (flushGrowth)
 
+import { randomUUID } from "node:crypto";
 import { ARCHER_SKILL_BOOK, SIGHT, sightBonus } from "@upclass/shared/data/archer.ts";
 import { classStartPoints, skillPointsEarned, skillPointsLeft, skillRankOf, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
@@ -37,7 +38,7 @@ import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { createMemoryGrowthLedger } from "./memory-growth.ts";
 import { combatStatsOn } from "./combat-stats.ts";
 import { noviceModeOn } from "./novice-mode.ts";
-import { allocateNovice, noviceClassOf, noviceCombat, novicePointsLeft, noviceStats, type NoviceGear } from "@upclass/shared/rules/novice.ts";
+import { allocateNovice, noviceClassOf, noviceCombat, noviceOverspent, novicePlanCost, novicePointsLeft, noviceStats, type NoviceGear } from "@upclass/shared/rules/novice.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import { isClassSkill, noviceLearned, noviceSkillPointsLeft, noviceSkillValue, skillResetNeedsTicket } from "@upclass/shared/rules/novice-skills.ts";
 
@@ -71,6 +72,36 @@ export function loadGrowthFor(playerId: string): Promise<GrowthLoad> {
   return growthLedger().loadGrowth(playerId);
 }
 
+/** (G4.35) ข้อมูลเติบโตตอนเข้าห้อง · statsRefunded = แต้มสเตตัสที่เพิ่งคืนให้ในการโหลดครั้งนี้ */
+export type EntryGrowth = GrowthLoad & { statsRefunded?: number };
+
+/**
+ * (G4.35 แชมป์ ทีม H 27 ธ.ค. 2026) โหลดตอนเข้าห้อง: ตัวละครที่ลงแต้มไว้เกินแต้มของเลเวลตามราคาใหม่ ได้แต้มสเตตัสคืนทั้งหมด 1 ครั้ง
+ * บันทึกลงฐานข้อมูลก่อนเข้าห้อง ตัดสินจากค่าในรายการบันทึกเดียวกัน (สองหน้าเข้าพร้อมกัน = คนแรกคืน คนหลังเห็นว่าพอดีแล้ว)
+ * คืนแล้วลงเกินไม่ได้อีก (allocateNovice) จึงไม่ต้องมีเครื่องหมายในเซฟ · ห้องเรียกเฉพาะตัวละครที่ยังไม่อยู่ในห้อง (ตัวที่เล่นอยู่ผ่านทางนี้มาแล้ว)
+ * บันทึกไม่ได้ = เข้าเกมได้ตามปกติด้วยค่าเดิม (แต้มเหลือ 0) แล้วลองใหม่ครั้งหน้า
+ */
+export async function loadEntryGrowth(playerId: string, level: number, room: string): Promise<EntryGrowth> {
+  const load = await loadGrowthFor(playerId);
+  if (!noviceModeOn() || !noviceOverspent(level, load.record.statsAdded)) return load;
+  try {
+    const out = await growthLedger().commitStats({
+      playerId,
+      requestId: `stat-refund-${randomUUID()}`,
+      decide: (current) => noviceOverspent(level, current.statsAdded)
+        ? { ok: true, statsAdded: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 }, added: {}, spent: novicePlanCost(current.statsAdded) }
+        : { ok: false, reason: "nothing-to-add" },
+    });
+    if (out.repeated || !out.decision.ok) return { ...load, record: out.record };
+    const statsRefunded = novicePointsLeft(level, out.record.statsAdded);
+    console.info(`[${room}] stat refund ${playerId}: Lv ${level}, build cost ${out.decision.spent}, points back ${statsRefunded}`);
+    return { ...load, record: out.record, statsRefunded };
+  } catch (err) {
+    console.error(`[${room}] คืนแต้มสเตตัสไม่สำเร็จ (ระบบบันทึก)`, err);
+    return load;
+  }
+}
+
 /** คำตอบที่ตัดสินแล้ว · ตอนส่งเติม growth ปัจจุบันทุกครั้ง */
 type Decided =
   | { type: typeof S2C.allocateStatsResult; payload: Omit<AllocateStatsResult, "growth">; ok: boolean }
@@ -87,6 +118,8 @@ export class GrowthSeat {
   record: GrowthRecord;
   /** ค่าเปลี่ยนแล้วยังไม่ได้ส่ง (flushGrowth ส่งแล้วล้าง) */
   dirty = false;
+  /** (G4.35) แต้มที่เพิ่งคืนตอนเข้าห้อง ยังไม่ได้บอกผู้เล่น (sendGrowth บอกครั้งเดียวแล้วล้าง) */
+  statsRefunded = 0;
   /** (G4.20 ทีม H) ตัวละคร Mage และ Archer ทดลอง: ค่าพลัง Warrior ไม่ใช้ แม้สวิตช์ UPCLASS_COMBAT_STATS เปิด (ห้องตั้งตอนสร้างตัวละคร) */
   trialRanged = false;
   /** (G8.33 · G7.75) ค่าจากอุปกรณ์ที่สวมและใช้ได้จริง · ห้องตั้งผ่าน rooms/gear.ts syncGearBonus เท่านั้น */
@@ -106,11 +139,12 @@ export class GrowthSeat {
   }
   get mageBonusPoints(): number {
     if(!this.mageSkills) return 0;
-    if(!this.mageSkillTesting) return skillPointsEarned(this.jobLevel);
+    // (G4.34) สองเท่าถึง Job 10 เท่านั้น (แต้มที่มีอยู่ไม่ลด) หลังจากนั้น Job ละ 1 แต้มเท่าอาชีพอื่น
+    if(!this.mageSkillTesting) return skillPointsEarned(Math.min(this.jobLevel, GROWTH.skillPoints.mageExtraUntilJob), this.jobId);
     const maxSpend=[...MAGE_SKILL_BOOK.values()].reduce((sum,skill)=>sum+skill.maxRank-skill.startRank,0);
-    return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel)-this.classPoints);
+    return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel, this.jobId)-this.classPoints);
   }
-  /** (G5.92) แต้มตั้งต้นของผังอาชีพ (5) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
+  /** (G5.92) แต้มตั้งต้นของผังอาชีพ (9 · G5.108) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
   get classPoints(): number { return classStartPoints(this.noviceTree); }
   mageSkillRank(id: string): number {
     const skill=MAGE_SKILL_BOOK.get(id);
@@ -143,13 +177,15 @@ export class GrowthSeat {
    * worn มาจาก activeGearTotals ตัวเดียวกับหน้าตัวละคร · ถอดของ = worn ว่าง = ค่าเดิมทุกตัว
    */
   noviceGear(): NoviceGear {
-    return { ...this.gearBonus, mp: this.worn.mp, mdef: this.worn.mdef, stats: { ...this.worn.stats } };
+    // (G4.37) bonus: โอกาสคริติคอลจากออปชั่นและโบนัสเซต · ดาเมจ ลดโล่ และ guard ห้องคิดเองตอนตีและโดนตี
+    return { ...this.gearBonus, mp: this.worn.mp, mdef: this.worn.mdef, stats: { ...this.worn.stats }, ...(this.worn.bonus && { bonus: this.worn.bonus }) };
   }
   /** งานลงแต้มต่อ "ชนิด:requestId" */
   readonly jobs = new Map<string, Promise<Decided>>();
   classWork: Promise<void> = Promise.resolve();
 
-  constructor(load: GrowthLoad, level: number) {
+  constructor(load: EntryGrowth, level: number) {
+    this.statsRefunded = load.statsRefunded ?? 0;
     this.jobId = load.jobId;
     this.jobLevel = load.jobLevel;
     this.jobExp = load.jobExp;
@@ -209,12 +245,12 @@ export class GrowthSeat {
       result.stats.dex += sight;
       if (this.noviceProfile) result.sightDex = sight;
       result.skillRanks = skillRanksOf(this.record.skillsLearned, ARCHER_SKILL_BOOK.values());
-      result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned), this.classPoints);
+      result.skillPoints = skillPointsLeft(this.jobLevel, archerLearned(this.record.skillsLearned), this.classPoints, this.jobId);
     }
     else if (this.mageSkills) {
       const learned=mageLearned(this.record.skillsLearned);
       result.skillRanks = skillRanksOf(learned, MAGE_SKILL_BOOK.values());
-      result.skillPoints=skillPointsLeft(this.jobLevel,learned,this.classPoints+this.mageBonusPoints);
+      result.skillPoints=skillPointsLeft(this.jobLevel,learned,this.classPoints+this.mageBonusPoints,this.jobId);
     }
     if (this.mageSkillTesting) {
       result.mageSkillReset=true;
@@ -267,7 +303,10 @@ export class GrowthSeat {
 /** ส่ง S2C.growth ตอนเข้าห้อง/ต่อใหม่ */
 export function sendGrowth(client: Sendable, seat: GrowthSeat, level: number): void {
   seat.dirty = false;
-  client.send(S2C.growth, seat.snapshot(level));
+  const growth = seat.snapshot(level);
+  if (seat.statsRefunded) growth.statsRefunded = seat.statsRefunded;
+  seat.statsRefunded = 0;
+  client.send(S2C.growth, growth);
 }
 
 /** ทีม ก: เรียกท้ายรอบคำนวณ ส่ง S2C.growth ให้คนที่ค่าเปลี่ยน (ไม่เกินรอบละครั้งต่อคน) */
@@ -381,7 +420,7 @@ async function decideGrowth(
     }
     if (seat.assassinTrial) return decideLearn(jobLevel, cur.skillsLearned, raw["ranks"], ASSASSIN_SKILL_BOOK, seat.classPoints);
     return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : seat.mageSkills ? mageLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
-      seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.classPoints+seat.mageBonusPoints);
+      seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.classPoints+seat.mageBonusPoints,seat.jobId);
   }});
   seat.record = out.record;
   if (out.repeated) return { type: S2C.learnSkillsResult, ok: true, payload: { requestId, ok: true, ranks: out.applied, spent: out.spent, repeated: true } };

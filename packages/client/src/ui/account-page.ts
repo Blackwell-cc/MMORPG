@@ -1,5 +1,10 @@
 import {accountStatus,accountPost} from "../logic/account.ts";
 import {prefetchTown,startGamePrefetch,stopGamePrefetch} from "../logic/game-prefetch.ts";
+import {fetchBetaInfo} from "../logic/invite-code.ts";
+import {defaultEndpoint} from "../net/endpoint.ts";
+import {watchUpdates} from "./update-notice.ts";
+// (G17.42) หน้านี้เปิดค้างไว้แล้วเกมอัปเดต: ขึ้นแผงให้รีเฟรช
+if(import.meta.env?.PROD)watchUpdates(()=>fetchBetaInfo(defaultEndpoint()));
 const q=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
 const form=q<HTMLFormElement>("form"),username=q<HTMLInputElement>("#username"),password=q<HTMLInputElement>("#password"),confirm=q<HTMLInputElement>("#confirm"),submit=q<HTMLButtonElement>("#submit"),message=q("#message");
 const params=new URLSearchParams(location.search),next=params.get("next");

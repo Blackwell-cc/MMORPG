@@ -330,17 +330,17 @@ test("G5.34 Warrior and Mage cannot request Archer volleys and dash cancels arro
   assert.equal(p.hits.filter(h=>h.targetId==="slime-1").length,1);
 });
 
-test("G5.34 held volley starts a fresh salvo every 600 ms without overlapping the previous cast",async()=>{
+test("G5.34 G5.109 held volley starts a fresh salvo every 2 s, buffered at the end of the cooldown",async()=>{
   const {room}=await setup(), p=await enter(room,false,undefined,true);
   await learnStarters(room,p,"archer"); // (G5.92) ห่าธนูเริ่ม 0
   await shoot(room,p);
-  room.advance(500); // 100 ms before recovery ends, within the input buffer.
+  room.advance(1900); // 100 ms before the cooldown ends, within the input buffer.
   await shoot(room,p);
   room.advance(1000);
   await until(()=>p.hits.length>=8);
   const actions=p.actions.filter(e=>e.moveId===VOLLEY.id);
   assert.equal(actions.length,2);
-  assert.equal(actions[1]!.startedAt-actions[0]!.startedAt,600);
+  assert.equal(actions[1]!.startedAt-actions[0]!.startedAt,2000);
   for (const action of actions) {
     assert.equal(p.hits.filter(h=>h.actionId===action.actionId && h.targetId==="slime-1").length,3);
   }

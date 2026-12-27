@@ -44,9 +44,11 @@ test("แมพฟาร์ม: จุดเพิ่มใช้แถวมอ
     // จุดเดิมของ Codex อยู่ครบ · รวมไม่เกิน FARM_MAX_PER_MAP (ทุ่งใบอ่อน 107) · แมพเล็กได้น้อยกว่าตามความหนาแน่นเดิม
     // แมพที่ตั้ง spotsPerMonster (พื้นโล่งมาก) ต้องได้ใกล้เพดาน
     // (G6.95) แมพที่จัดฝูงแล้วรวมไม่เกินเพดานของฝูง (farm-packs.test.ts ตรวจกติกาฝูง)
+    // (G6.111) แมพที่จัดฝูงแล้ว farm.sites คือตัวในฝูง · ขั้นต่ำของแมพนับตัวเดี่ยวและคู่ด้วย
     const total = old.length + farm.sites.length;
+    const every = total + (farm.packed ? looseSitesOf(layout.id).length : 0);
     assert.equal(old.length, codex.length, layout.id);
-    assert.ok(total <= (farm.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP) && total >= 55 && farm.sites.length >= 20, `${layout.id} รวม ${total}`);
+    assert.ok(total <= (farm.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP) && every >= 55 && every - old.length >= 20, `${layout.id} รวม ${every}`);
     if (farm.spotsPerMonster !== undefined) assert.ok(total >= FARM_MAX_PER_MAP - 10, `${layout.id} รวม ${total}`);
     // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ต่อท้าย · monster-spread.test.ts ตรวจค่าของตัวเดี่ยว
     const all = farmCrowdPlans(layout.id);

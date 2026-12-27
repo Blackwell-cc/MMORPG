@@ -92,7 +92,7 @@ for (const jobId of ["warrior", "archer", "mage"] as const) {
 
     // Shots are accepted right away (mage-no-target was the G7.107 bug), the basic attack before a point is spent (G5.92).
     const rt = room["runtimes"].get(p.sessionId)!, slime = room.monster("slime-1")!;
-    assert.deepEqual(p.jobs[0]!.growth.skillPoints, 5);
+    assert.deepEqual(p.jobs[0]!.growth.skillPoints, 9);
     assert.ok(Object.values(p.jobs[0]!.growth.skillRanks).every((rank) => rank === 0));
     for (const [kind, skillId] of [["basic", undefined], ["skill", { warrior: WARRIOR_SKILL1.moveId, archer: VOLLEY.id, mage: MAGE_SKILLS[0]!.id }[jobId]]] as const) {
       if (kind === "skill") await learnStarters(room, p, jobId);

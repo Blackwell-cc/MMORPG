@@ -115,6 +115,8 @@ export interface DropSprite {
   setClaim(claim: DropClaim): void;
   /** กำลังเก็บของชิ้นนี้ */
   setInRange(inRange: boolean): void;
+  /** (G6.110) เหลือเวลาบนพื้นกี่มิลลิวินาที · undefined = ไม่รู้ (ไม่กะพริบ) */
+  setLeft?(ms: number | undefined): void;
   destroy(): void;
 }
 
@@ -502,6 +504,8 @@ export interface GrowthView {
   stats?: StatBlock;
   statsAdded?: StatBlock;
   statPoints?: number;
+  /** (G4.35) เซิร์ฟเวอร์เพิ่งคืนแต้มสเตตัสทั้งหมดให้ (มีครั้งเดียว) · HUD บอกผู้เล่น */
+  statsRefunded?: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
   /** (G5.82) ผังสกิลจาก S2C.growth.skillTree · "novice" = หน้าต่างสกิลแสดงผัง Novice */
