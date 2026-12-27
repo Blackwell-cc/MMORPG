@@ -7,6 +7,7 @@
 //   จอเล็ก: กล่องซ้ายเหลือชื่อกับแถวค่าก่อน แล้วค่อยย่อ · เล็กจนอ่านไม่ออก = กล่องเดียวแบบเดิม
 import { GearComparer, type CompareLine, type GearCompare } from "../logic/gear-compare.ts";
 import { HoverGate, tipScale } from "../logic/hover-gate.ts";
+import { bindHold } from "./touch-hold.ts";
 import { itemCardData, type ItemCardContext, type ItemCardData } from "../logic/item-card.ts";
 import { placeTip } from "../logic/tip-place.ts";
 import { itemCardBody } from "./item-card-view.ts";
@@ -23,6 +24,7 @@ export function bindHover(node: HTMLElement, show: () => void, hide: () => void,
   node.addEventListener("pointercancel", () => gate.leave());
   // เลื่อนรายการด้วยล้อ: ของใต้เมาส์เปลี่ยน ปิดไว้ก่อนจนชี้ใหม่
   node.addEventListener("wheel", () => gate.leave(), { passive: true });
+  bindHold(node, show, hide); // (G2.21) นิ้วกดค้าง = ชี้
   return gate;
 }
 

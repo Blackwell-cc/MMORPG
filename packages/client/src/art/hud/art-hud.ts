@@ -60,6 +60,7 @@ import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { bindHover, itemTip } from "../../ui/item-hover.ts";
+import type { HudTouch, TouchIcon } from "../../ui/touch-controls.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { SIGHT, archerRange, ROOTS, ROOT_GUARD, rootShieldPct, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
@@ -485,6 +486,7 @@ export class ArtHud implements HudView {
   private skillKeys?: FaceKeys;
   private skillDropHandler: ((drop: { from: string; skillId: string; to: string | undefined }) => void) | undefined;
   private readonly slotButtons: HTMLButtonElement[] = [];
+  private touchPick?: (source: DragSource) => void;
 
   private statusDirty = true;
   private hotbarDirty = true;
@@ -701,6 +703,7 @@ export class ArtHud implements HudView {
     this.itemDrag = new HotbarDrag(this.root, {
       slotAt: (x, y) => this.itemSlotAt(x, y),
       drop: (src, to) => this.dropOnHotbar(src, to),
+      tapped: (src) => this.touchPick?.(src),
       ghostFor: (src, px) => (isItemSource(src) ? undefined : this.skillGhost(src.skillId, px)),
     });
     this.v88 = new V88Windows(this.host, {
@@ -1827,6 +1830,48 @@ export class ArtHud implements HudView {
   private dropOnHotbar(src: DragSource, to: string | undefined): void {
     if (isItemSource(src)) this.itemDropHandler?.({ from: src.from === "bag" ? "bag" : src.key, itemTypeId: src.itemTypeId, to });
     else this.skillDropHandler?.({ from: src.from === "skill" ? "skill" : src.key, skillId: src.skillId, to });
+  }
+
+  /** (G2.21) แถบนี้ให้ปุ่มบนจอมือถือใช้: หน้าช่องและภาพเดิม ไม่มีภาพใหม่ */
+  readonly touch: HudTouch = {
+    faces: () => ({ skills: this.skillFaces, items: this.itemFaces, dash: this.dashFace, basic: this.cooldowns.basic, version: this.hotbarDraws.full }),
+    icon: (kind, px) => this.touchIcon(kind, px),
+    skillIcon: (id, px) => this.skillGhost(id, px),
+    tip: (key, anchor) => this.touchTip(key, anchor),
+    drop: (src, to) => this.dropOnHotbar(src, to),
+    onPick: (handler) => { this.touchPick = handler; },
+  };
+
+  private touchIcon(kind: TouchIcon, px: number): HTMLElement | undefined {
+    const icons = this.images.icons;
+    const cv = document.createElement("canvas");
+    const c = icons && cv.getContext("2d");
+    if (!icons || !c) return undefined;
+    cv.width = cv.height = Math.ceil(px * Math.max(1, globalThis.devicePixelRatio || 1));
+    const k = cv.width / 68;
+    c.setTransform(k, 0, 0, k, 0, 0);
+    const job = kind === "basic" ? this.stats?.rangedPortrait?.job : undefined;
+    if (job) (job === "Archer" ? paintArrow : paintSpell)(c, 34, 34, 58);
+    else makePaint(c, icons).icon(kind === "basic" ? ICON.crossedSwords : ICON.boot, 34, 34, 46);
+    return cv;
+  }
+
+  private touchTip(key: string, anchor: HTMLElement | undefined): void {
+    this.root.querySelector(".ahud-tip.touch")?.remove();
+    itemTip().hide();
+    if (!anchor) return;
+    const item = this.skillFaces.has(key) ? undefined : this.itemFaces.get(key);
+    if (item) return itemTip().show(anchor, { itemTypeId: item.itemTypeId, name: ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId, qty: item.count });
+    const i = SLOTS.findIndex((s) => s.kind === "slot" && s.key === key);
+    this.showTip(i);
+    const box = this.tip.cloneNode(true) as HTMLElement;
+    this.hideTip(i);
+    const r = anchor.getBoundingClientRect();
+    box.classList.add("touch");
+    box.hidden = false;
+    // ซ้ายของปุ่ม นิ้วไม่บัง
+    Object.assign(box.style, { left: "auto", top: "auto", transform: "none", right: `${innerWidth - r.left + 10}px`, bottom: `${Math.max(8, innerHeight - r.bottom)}px`, maxWidth: `${Math.max(150, r.left - 20)}px` });
+    this.root.append(box);
   }
 
   /** (เฟส 2) ภาพที่ลากของสกิล: ช่องสีเดียวกับช่องสกิล + ไอคอน V109 */
