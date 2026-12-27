@@ -1,0 +1,17 @@
+{
+  "props/hamlet.webp": "prop-source.png",
+  "props/spring.webp": "prop-source.png",
+  "props/ridge.webp": "prop-source.png",
+  "props/jade.webp": "prop-source.png",
+  "props/arena.webp": "prop-source.png",
+  "props/jadecrag.webp": "jade-source.png",
+  "props/fir.webp": "six-fields\\props\\fir.webp",
+  "props/pine.webp": "six-fields\\props\\spruce.png",
+  "props/mesa.webp": "six-fields\\props\\crag.webp",
+  "props/rock.webp": "six-fields\\props\\rock.png",
+  "props/grass.webp": "six-fields\\props\\bracken.png",
+  "props/flowers.webp": "six-fields\\props\\daisy.png",
+  "props/crystal.webp": "six-fields\\props\\crystal.webp",
+  "props/snow-ridge.webp": "winterstorm-pass\\props\\snow-ridge.webp",
+  "props/cairn.webp": "six-fields\\props\\cairn.webp"
+}

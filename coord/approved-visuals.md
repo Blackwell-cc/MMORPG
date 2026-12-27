@@ -108,3 +108,5 @@
 ## ตรวจซ้ำ
 
 จากรากคลัง รัน `node coord/check-task-board.mjs` เพื่อตรวจยอดงาน เปิดวิธีสร้างพรีวิวจากลิงก์ในตาราง ตัวอย่างการสร้างภาพจบบทสอนคือ `node previews/tutorial-finish/render.cjs` ใช้ Node, Playwright และ Google Chrome ในเครื่อง ตรวจ 5 ขนาดจอและเขียนภาพเปรียบเทียบในโฟลเดอร์เดิม ควรทำในสาขางานของตนเอง
+
+- **G9.112 หุบเขาศิลาหยก N-06** เจ้าของผ่านภาพและสั่งสร้างจริง · [ภาพที่รับ](../art/final/jadecrag-valley/selected.png) · [ภาพจริง](../previews/jadecrag-valley/overview.jpg) · [ไฟล์ส่งต่อ](jadecrag-valley.md)
