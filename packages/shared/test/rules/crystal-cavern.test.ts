@@ -16,10 +16,14 @@ test("G6.103 all approved Crystal Cavern populations, drop weights, prices and e
   const plans=wildCrowdPlans("crystal-cavern-01");
   assert.equal(plans.length,126);
   assert.equal(CRYSTAL_TYPES.length,6);
+  // (G6.111) monsters were re-placed to fill the map: every one is still a cavern creature, and each creature keeps roughly its approved share
+  assert.ok(plans.every(p=>CRYSTAL_TYPES.some(t=>t.typeId===p.def.typeId)));
+  const approvedTotal=approved.creatures.reduce((n:number,c:{count:number})=>n+c.count,0);
   for(const creature of approved.creatures){
     const def=CRYSTAL_TYPES.find(type=>type.codexKey===creature.id)!;
     assert.ok(def);
-    assert.equal(plans.filter(p=>p.def.typeId===def.typeId).length,creature.count);
+    const share:number=(plans.filter(p=>p.def.typeId===def.typeId).length/plans.length)/(creature.count/approvedTotal);
+    assert.ok(share>=0.5&&share<=1.5,`${creature.id} ${share.toFixed(2)} of its approved share`);
     assert.equal(def.level,creature.level);
     const rows=[...creature.original,...creature.newGear];
     assert.equal(def.drops.length,rows.length);

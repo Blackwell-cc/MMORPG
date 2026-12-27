@@ -10,15 +10,19 @@ import {SELL_PRICES,lootPrice} from "../../src/data/shop.ts";
 import {pickDrop} from "../../src/rules/combat.ts";
 import {rollForestQuality} from "../../src/data/meadow-quality.ts";
 const catalog=JSON.parse(readFileSync(new URL("../../../../coord/pollen-bells-review/catalog.json",import.meta.url),"utf8"));
-test("G6.47 · 103 existing spawns, 8 profiles and 121 exact approved rolls",()=>{
+test("G6.47 · 180 spawns (G6.111, 103 before), 8 profiles and 121 exact approved rolls",()=>{
  const plans=wildCrowdPlans("pollen-bells-01");
- assert.equal(plans.length,103);assert.equal(POLLEN_TYPES.length,8);
+ // (G6.111) monsters were re-placed to fill the map: every one is still a Pollen Bells creature, and each profile keeps roughly its approved share
+ assert.equal(plans.length,180);assert.ok(plans.every(q=>POLLEN_TYPES.some(t=>t.typeId===q.def.typeId)));
+ const approvedTotal=catalog.monsters.flatMap((m:{profiles:{count:number}[]})=>m.profiles).reduce((n:number,p:{count:number})=>n+p.count,0);
+ assert.equal(POLLEN_TYPES.length,8);
  assert.equal(new Set(POLLEN_ART.map(a=>a.key)).size,6);
  assert.equal(POLLEN_ITEMS.length,36);let rows=0;
  for(const m of catalog.monsters)for(const p of m.profiles){
   const def=POLLEN_TYPES.find(t=>t.codexKey===m.id&&t.level===p.level)!;
   assert.ok(def);assert.equal(MONSTER_TYPES[def.typeId],def);
-  assert.equal(plans.filter(q=>q.def.typeId===def.typeId).length,p.count);
+  const share:number=(plans.filter(q=>q.def.typeId===def.typeId).length/plans.length)/(p.count/approvedTotal);
+  assert.ok(share>=0.5&&share<=1.5,`${def.typeId} ${share.toFixed(2)} of its approved share`);
   assert.equal(def.maxHp,p.hp);assert.equal(def.exp,p.exp);assert.deepEqual(def.shield,p.shield);assert.equal(def.element,p.element);
   assert.deepEqual(def.attackCycle.map(a=>a.move.beats.map(b=>b.damage)),p.damage);
   const expected=[...p.originalDrops,...p.newDrops];assert.equal(def.drops.length,expected.length);rows+=expected.length;

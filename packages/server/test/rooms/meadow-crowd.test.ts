@@ -34,11 +34,15 @@ const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 /** ก่อน G6.92: 32 จุดเดิม + 75 จุดเพิ่มของ G6.76 */
 const BEFORE = 107;
 
-test("(G6.92) กลุ่ม: รหัสไม่ซ้ำ รวม 1.3–1.6 เท่าของเดิมไม่เกินเพดาน · 32 จุดเดิมอยู่ครบหนึ่งครั้ง ค่ามอนเท่า meadowVariants() · เดินเล่นไม่เกิน 40", () => {
+test("(G6.92) กลุ่ม: รหัสไม่ซ้ำ รวมทั้งทุ่ง 284 ในกลุ่มไม่เกิน 45% · 32 จุดเดิมอยู่ครบหนึ่งครั้ง ค่ามอนเท่า meadowVariants() · เดินเล่นไม่เกิน 40", () => {
   const ids = MEADOW_PACK_SITES.map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(MEADOW_PACK_SITES.length, MAIN_QUEST_SITES.length + MEADOW_CROWD_SITES.length);
-  assert.ok(ALL.length >= BEFORE * 1.3 && ALL.length <= BEFORE * 1.6 && ALL.length <= P.limit, `รวม ${ALL.length}`);
+  // (G6.111) กลุ่มเล็กลง ตัวที่ดึงออกไปเป็นตัวเดี่ยวและคู่ · รวมทั้งทุ่งเท่าเดิม 284 ในกลุ่มไม่เกินราว 45%
+  const total = ALL.length + MEADOW_LOOSE_SITES.length;
+  assert.equal(total, MEADOW_LOOSE_RULES.limit);
+  assert.equal(total, 284);
+  assert.ok(ALL.length >= BEFORE && ALL.length <= P.limit && ALL.length / total <= 0.455, `ในกลุ่ม ${ALL.length} รวม ${total}`);
   for (const m of MAIN_QUEST_SITES) {
     const placed = MEADOW_PACK_SITES.filter((s) => s.id === m.id);
     assert.equal(placed.length, 1, m.id);
@@ -87,11 +91,11 @@ test("(G6.92) ทุกตัว: ห่างขอบถนนในภาพ 
   assert.ok(cells.size >= 30, `ถนนผ่าน ${cells.size} ช่อง`);
 });
 
-test("(G6.92) กลุ่มละ 3–6 ตัว ส่วนใหญ่ 4–6 · ในกลุ่มห่างตัวที่ใกล้สุด 95–130 · ชนิดเดียวกัน (จุดเดิมต่างชนิดเลเวลห่างไม่เกิน 2) · กลุ่มถัดไปไม่ไกลเกินจอ", () => {
-  let mostly = 0;
+test("(G6.92) กลุ่มละ 3–5 ตัว ส่วนใหญ่ 3–4 · ในกลุ่มห่างตัวที่ใกล้สุด 95–130 · ชนิดเดียวกัน (จุดเดิมต่างชนิดเลเวลห่างไม่เกิน 2) · กลุ่มถัดไปไม่ไกลเกินจอ", () => {
+  let big = 0;
   for (const p of MEADOW_PACKS) {
-    assert.ok(p.members.length >= 3 && p.members.length <= 6, `${p.id} ${p.members.length} ตัว`);
-    if (p.members.length >= 4) mostly++;
+    assert.ok(p.members.length >= 3 && p.members.length <= 5, `${p.id} ${p.members.length} ตัว`);
+    if (p.members.length === 5) big++;
     for (const m of p.members) {
       const near = Math.min(...p.members.filter((o) => o !== m).map((o) => dist(m, o)));
       assert.ok(near >= P.memberMin && near <= P.memberMax, `${p.id} ${m.id} ห่างเพื่อนในกลุ่ม ${near.toFixed(0)}`);
@@ -100,7 +104,7 @@ test("(G6.92) กลุ่มละ 3–6 ตัว ส่วนใหญ่ 4�
       else assert.ok(Math.abs(m.level - p.level) <= 2, `${p.id} ${m.id} Lv ${m.level} ในกลุ่ม Lv ${p.level}`);
     }
   }
-  assert.ok(mostly >= MEADOW_PACKS.length * 0.9, `กลุ่ม 4 ตัวขึ้นไป ${mostly}/${MEADOW_PACKS.length}`);
+  assert.ok(big <= MEADOW_PACKS.length * 0.2, `กลุ่ม 5 ตัว ${big}/${MEADOW_PACKS.length}`);
   const nn = MEADOW_PACKS.map((p) => Math.min(...MEADOW_PACKS.filter((o) => o !== p).map((o) => dist(p, o)))).sort((a, b) => a - b);
   const median = nn[nn.length >> 1]!;
   assert.ok(median >= 480 && median <= 650, `ศูนย์กลางถึงกลุ่มที่ใกล้สุด (มัธยฐาน) ${median.toFixed(0)}`);

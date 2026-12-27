@@ -110,13 +110,6 @@ export interface PackPlanInput {
    * ไม่เกินขนาดนี้) แล้วจับคู่กลุ่มกับช่องฝูงให้ระยะย้ายรวมน้อยที่สุด ช่องนั้นเป็นฝูงชนิดและเลเวลของจุดเดิมตัวแรก (apartPacks)
    */
   anchorSize?: (key: string) => number;
-  /**
-   * (G6.95 รอบ 3 แมพว่าง) กลุ่มจุดเดิมที่แบ่งไว้แล้ว (แต่ละกลุ่มชนิดเดียวกัน) ใช้แทนการรวมกลุ่มแบบไล่ตามลำดับจุดเดิม · ต้องใส่คู่กับ anchorSize
-   * จุดเดิมของแมพว่างวางห่างกันทั้งแมพ การไล่ตามลำดับเหลือกลุ่มเล็กมากเกินช่อง (ถ้ำผลึก) จนจุดเดิมต้องย้ายข้ามแมพไปอยู่ฝูงชนิดอื่น
-   */
-  seedGroups?: readonly (readonly CrowdSite[])[];
-  /** (G6.95 รอบ 3 แมพว่าง) ค่าเพิ่มตอนจับคู่กลุ่มจุดเดิมชนิด key กับช่อง · got = ที่วางของช่องเท่าจำนวนจุดเดิมในกลุ่ม (เช่น ช่องนอกถิ่นของชนิด) · ไม่ใส่ = 0 */
-  anchorCost?: (key: string, got: readonly Point[]) => number;
   /** เควสล่า: ชนิด key เลเวล min–max ต้องมีอย่างน้อย count ตัว · ไม่พอ = เลื่อนเลเวลกลุ่มชนิดนั้นที่เลเวลใกล้ช่วงที่สุดเข้าช่วง */
   needs?: readonly { key: string; min: number; max: number; count: number }[];
   /** (G6.95 รอบ 3) รหัสตัวใหม่ลำดับที่ n (เริ่ม 1) · ไม่ใส่ = x1, x2, ... · แมพว่างมีจุดเดิมรหัส x อยู่แล้ว จึงต่อเลขจากตัวสุดท้าย */
@@ -268,13 +261,7 @@ function apartPacks(input: PackPlanInput, spots: readonly Point[], centres: read
   }
   // 2) กลุ่มจุดเดิม → ช่อง
   const groups: { group: CrowdSite[]; size: number; mid: Point }[] = [];
-  if (input.anchorSize && input.seedGroups) {
-    for (const group of input.seedGroups) {
-      if (!group.length) continue;
-      const size = Math.max(input.anchorSize(group[0]!.key), group.length);
-      groups.push({ group: [...group], size, mid: { x: group.reduce((t, o) => t + o.x, 0) / group.length, y: group.reduce((t, o) => t + o.y, 0) / group.length } });
-    }
-  } else if (input.anchorSize) {
+  if (input.anchorSize) {
     const reach = R.anchorReach ?? R.packRadius * 2;
     const left = [...seeds];
     while (left.length) {
@@ -287,8 +274,7 @@ function apartPacks(input: PackPlanInput, spots: readonly Point[], centres: read
     }
   }
   const NO = 1e15;
-  const extra = (g: number, k: number) => input.anchorCost?.(groups[g]!.group[0]!.key, slots[k]!.got.slice(0, groups[g]!.group.length)) ?? 0;
-  const slotOf = matchMin(groups.length, slots.length, (g, k) => (slots[k]!.got.length >= groups[g]!.group.length ? dist(groups[g]!.mid, slots[k]!.c) ** 2 + extra(g, k) : NO));
+  const slotOf = matchMin(groups.length, slots.length, (g, k) => (slots[k]!.got.length >= groups[g]!.group.length ? dist(groups[g]!.mid, slots[k]!.c) ** 2 : NO));
   // 3) ฝูง
   const built: Built[] = [];
   const home = new Map<string, Built>();
@@ -477,6 +463,8 @@ export function packMembers(packs: readonly Pick<Pack, "members">[]): CrowdSite[
  * มีกระจุกบ้างได้ แต่อยากให้มีเยอะ ๆ รองรับผู้เล่นเยอะ" · ฝูงเดิมอยู่ครบ แล้วเติมตัวเดี่ยวและคู่ในที่ว่างระหว่างฝูง (planLoose)
  * ขั้นตอน: จุดที่ไกลมอนทุกตัว (ฝูงและตัวเดี่ยวที่วางแล้ว) ที่สุดก่อน วาง 1 ตัว (ทุก pairEvery ครั้งเป็นคู่) จนจุดที่ไกลสุดใกล้กว่า gap หรือถึงเพดาน
  * จุดที่วางได้ต้องห่างทุกตัวของฝูงอย่างน้อย packClear · ชนิดและเลเวลถามตามตำแหน่ง (kind) แบบฝูงใหม่ · ไม่สุ่ม ข้อมูลเดิม = ผลเดิม
+ * (G6.111 27 ธ.ค.) เจ้าของ: "กระจายทั้งมีอยู่ประปรายบ้างแล้วก็เป็นกลุ่มบ้าง ค่อนข้างเต็มพื้นที่" · จำนวนรวม (limit) เป็นตัวหยุด
+ * jitter = ไม่เลือกจุดไกลสุดเสมอ แต่เลือกจากจุดที่ไกลเกือบเท่ากัน (ลำดับตายตัว) ระยะห่างจึงไม่เท่ากันทุกตัว ไม่ดูเป็นตาราง
  */
 export interface LooseRules {
   /** ห่างขอบถนนในภาพอย่างน้อย (ตัวเรียกใส่ใน open) · น้อยกว่าฝูงได้ */
@@ -496,6 +484,20 @@ export interface LooseRules {
   grid: number;
   /** เพดานจำนวนมอนทั้งแมพ (ฝูง + ตัวเดี่ยว) */
   limit: number;
+  /** (G6.111) 0–1: เลือกจากจุดที่ห่างมอนอย่างน้อย (1 − jitter) ของจุดที่ไกลที่สุด · ไม่ใส่ = จุดไกลสุดเสมอ */
+  jitter?: number;
+  /** (G6.111) ในจุดที่เลือกได้ เลือกจุดในช่อง (กว้าง × สูง) ที่ยังไม่มีมอนก่อน · ใช้ขนาดหนึ่งในสี่จอ: ทุกส่วนของแมพมีมอน */
+  cell?: { w: number; h: number };
+}
+
+/** (G6.111) หนึ่งในสี่ของจอ 1366 × 768: ทุกช่องขนาดนี้ที่วางมอนได้ควรมีมอน (เครื่องมือวัดใช้ค่าเดียวกัน) */
+export const FILL_CELL = { w: 683, h: 384 } as const;
+
+/** (G6.111) เลขคงที่ 0–1 ของครั้งที่ n (กระจายสม่ำเสมอ ไม่สุ่ม) */
+function steady(n: number): number {
+  let t = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+  t = Math.imul(t ^ (t >>> 13), 0xc2b2ae35) >>> 0;
+  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
 }
 
 export interface LoosePlanInput {
@@ -541,9 +543,10 @@ export function planLoose(input: LoosePlanInput): LooseGroup[] {
     near[i] = d;
     okPack[i] = d >= R.packClear ? 1 : 0;
   }
-  const placedPts: Point[] = [];
+  const cellOf = (p: Point) => (R.cell ? `${Math.floor(p.x / R.cell.w)},${Math.floor(p.y / R.cell.h)}` : "");
+  const filled = new Set(pack.map(cellOf));
   const take = (q: Point) => {
-    placedPts.push(q);
+    filled.add(cellOf(q));
     for (let i = 0; i < spots.length; i++) {
       const d = Math.hypot(spots[i]!.x - q.x, spots[i]!.y - q.y);
       if (d < near[i]!) near[i] = d;
@@ -556,6 +559,18 @@ export function planLoose(input: LoosePlanInput): LooseGroup[] {
     let bi = -1;
     for (let i = 0; i < spots.length; i++) if (okPack[i] && (bi < 0 || near[i]! > near[bi]!)) bi = i;
     if (bi < 0 || near[bi]! < R.gap) break;
+    if (R.jitter) {
+      const least = Math.max(R.gap, near[bi]! * (1 - R.jitter));
+      const good: number[] = [];
+      const fresh: number[] = [];
+      for (let i = 0; i < spots.length; i++) {
+        if (!okPack[i] || near[i]! < least) continue;
+        good.push(i);
+        if (R.cell && !filled.has(cellOf(spots[i]!))) fresh.push(i);
+      }
+      const from = fresh.length ? fresh : good;
+      bi = from[Math.floor(steady(n) * from.length)]!;
+    }
     const first = spots[bi]!;
     const k = input.kind(first);
     take(first);
