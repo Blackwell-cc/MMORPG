@@ -4,7 +4,7 @@ import { ensureStyle as ensureSkillStyle } from "../src/ui/skill-window.ts";
 import { ensureStyle as ensureD2Style, place } from "../src/ui/shop-d2.ts";
 import { startPicture } from "../src/art/ui/board-picture.ts";
 import "../src/ui/archer-skill-board.css";
-import atlas from "../../../previews/assassin-skill-board/icons.png?url";
+import atlas from "../../../previews/assassin-skill-board/icons-v2.png?url";
 import field from "../../../previews/assassin-skill-board/field.png?url";
 
 type Id = "gust"|"spin"|"step"|"storm"|"venom"|"mist"|"deep"|"maze"|"lunge"|"cross"|"mark"|"night"|"instinct"|"critical"|"breath";
@@ -32,13 +32,13 @@ const skills: Skill[] = [
   skill("cross","คมเงาไขว้","active","dark",11,10,2.5,11,"ฟันมีดรูปกากบาท สูงสุด 4 ตัว · ใช้รอยเงาเพิ่มดาเมจเป้าหลัก 20%",damage(140,8)),
   skill("mark","รอยสังหาร","passive","dark",12,5,0,0,"คมเงาไขว้ที่ใช้รอยเงาได้รับโบนัสเพิ่ม",r=>`โบนัสคอมโบรวม ${[25,27,30,32,35][r-1]}%`),
   skill("night","ราตรีไร้เสียง","ultimate","dark",13,5,12,20,"ฟันต่อเนื่อง 4 จังหวะ สูงสุด 4 ตัว",ranks([320,345,370,395,420],"% ต่อเป้า")),
-  skill("instinct","สัญชาตญาณนักฆ่า","passive","shared",4,5,0,0,"เพิ่ม AGI ของ Assassin ตามสูตรสเตตัส",r=>`AGI +${r}`),
-  skill("critical","คมสังหาร","passive","shared",9,5,0,0,"เพิ่มโอกาสเกิดคริติคอลของมีดคู่และสกิล",r=>`คริติคอล +${r+1}%`),
-  skill("breath","ลมหายใจนักฆ่า","passive","shared",14,5,0,0,"สังหารมอนด้วยสกิลแล้วฟื้น MP · นับช่วงพักต่อผู้เล่น",r=>`คืน ${[1,2,2,3,3][r-1]} MP / ${[5,5,4,4,3][r-1]} วิ`)
+  skill("instinct","สัญชาตญาณนักฆ่า","passive","shared",4,5,0,0,"ฝึกจังหวะเข้าประชิดและชักมีดคู่ · เพิ่ม AGI",r=>`AGI +${r}`),
+  skill("critical","คมสังหาร","passive","shared",9,5,0,0,"เพิ่มโอกาสคริติคอลของคอมโบมีดคู่และสกิล Assassin",r=>`คริติคอล +${r+1}%`),
+  skill("breath","ลมหายใจนักฆ่า","passive","shared",14,5,0,0,"สังหารมอนด้วยสกิล Assassin แล้วฟื้น MP · นับช่วงพักต่อผู้เล่น",r=>`คืน ${[1,2,2,3,3][r-1]} MP / ${[5,5,4,4,3][r-1]} วิ`)
 ];
 const byId = Object.fromEntries(skills.map(s=>[s.id,s])) as Record<Id,Skill>;
 const paths = [
-  { label:"วายุ", tone:"#196a97", ids:["gust","spin","step","storm"] },
+  { label:"วายุ", tone:"#197d90", ids:["gust","spin","step","storm"] },
   { label:"เขี้ยวพิษ", tone:"#25784b", ids:["venom","mist","deep","maze"] },
   { label:"เงาทมิฬ", tone:"#814e85", ids:["lunge","cross","mark","night"] },
 ] as const;
