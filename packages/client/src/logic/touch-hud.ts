@@ -110,11 +110,13 @@ export function touchHud(width: number, height: number, percent = 85, inset: Ins
   const gapR = buttons.x - EDGE;
   const topGap = wide && gapR - gapL >= 230;
   // กรอบมอนอยู่แถวบน: กล่องเควสกว้างเท่ากรอบตัวละคร ไม่ยื่นไปใต้กรอบมอน
-  if (topGap) quests.w = Math.min(quests.w, status.w);
+  if (wide) quests.w = Math.min(quests.w, status.w);
+  // ช่องระหว่างกล่องเควสกับมินิแมปแคบไป (แท็บเล็ตตั้ง ขนาด HUD ใหญ่) = ใต้ทั้งแถว
+  const beside = wide && minimap.x - EDGE - (quests.x + quests.w + EDGE) >= 200;
   const under = Math.max(buttons.y + buttons.h, minimap.y + minimap.h, quests.y + quests.h) + EDGE;
   const monster: Box = topGap
     ? { x: gapL, y: top, w: gapR - gapL, h: 88 * u }
-    : wide
+    : beside
       ? { x: quests.x + quests.w + EDGE, y: buttons.y + buttons.h + EDGE, w: Math.max(120, minimap.x - EDGE - (quests.x + quests.w + EDGE)), h: Math.min(88 * u, height - inset.b - actionH - 4 - (buttons.y + buttons.h + EDGE)) }
       : { x: left, y: under, w: right - left, h: 80 * u };
 
@@ -123,8 +125,8 @@ export function touchHud(width: number, height: number, percent = 85, inset: Ins
   let party: Box;
   if (topGap) {
     const y = Math.max(buttons.y + buttons.h, monster.y + monster.h) + EDGE;
-    party = { x: buttons.x, y, w: buttons.w, h: Math.max(0, Math.min(actionTop - 4, y + 230 * u) - y) };
-  } else if (wide) {
+    party = { x: buttons.x + buttons.w - 156 * u, y, w: 156 * u, h: Math.max(0, Math.min(actionTop - 4, y + 230 * u) - y) };
+  } else if (beside) {
     const y = minimap.y + minimap.h + EDGE;
     // กรอบมอนอยู่ข้างซ้าย: แถบปาร์ตี้ไม่กว้างกว่ามินิแมป
     party = { x: minimap.x, y, w: minimap.w, h: Math.max(0, actionTop - 4 - y) };
