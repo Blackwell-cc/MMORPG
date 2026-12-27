@@ -63,7 +63,8 @@ import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
 import { mage541Picker } from "./mage-541-picker.ts";
 import { ArcherSightMeter } from "../ui/archer-sight.ts";
-import { MARK, ROOTS, ROOT_GUARD, THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, archerRange, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { MARK, ROOTS, ROOT_GUARD, THORNS, ARCHER_THORNS, SEED, ARCHER_SEED, BURST, FIRE_BURST, ARCHER_RAIN, RAIN, BRAND, ARCHER_BRAND, ARCHER_SKILL_BOOK, WING_TIME, ARCHER_PIERCE, PIERCE, ARCHER_BASIC, WING, wingFactor, ARCHER_VOLLEY, VOLLEY, TEMPEST, ARCHER_TEMPEST, rangedTrial } from "@upclass/shared/data/archer.ts";
+import { SHOT_INSIDE, shotLands, shotRange } from "../logic/archer-reach.ts";
 import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
@@ -1925,27 +1926,27 @@ export class FieldScene extends Phaser.Scene {
     return HOTBAR_KEY_NAMES.some(([name,n])=>key===n && this.keys[name].isDown);
   }
 
-  private queueArcher(id:string) {
-    if (this.peaceful || this.hud.windowOpen?.() || document.hidden) return;
+  /** auto = AUTO ร่ายบัฟ (ใช้ได้แม้หน้าต่างเปิด) · คืน true เมื่อส่งบัฟหรือต่อคิวท่ายิงแล้ว */
+  private queueArcher(id:string, auto = false): boolean {
+    if (this.peaceful || (!auto && (this.hud.windowOpen?.() || document.hidden))) return false;
     const skill = ARCHER_SKILL_BOOK.get(id);
-    if (!skill || skill.kind === "passive" || !this.knownSkillRanks?.[id]) return;
+    if (!skill || skill.kind === "passive" || !this.knownSkillRanks?.[id]) return false;
     if (id === WING.id || id === BURST.id || id === ROOTS.id) {
       const me = this.rangedPlayer();
-      if (!me?.archerTrial || me.hp <= 0 || (me.dashUntil ?? 0) > this.serverNow) return;
-      if (((id===ROOTS.id ? me.rootsReadyAt : id===BURST.id ? me.burstReadyAt : me.wingReadyAt) ?? 0) > this.serverNow) return;
-      if ((this.knownMp ?? 0) < skill.mpCost) return this.hud.notice("มานาไม่พอสำหรับ"+skill.name, "info");
-      this.link.sendAttack({kind:"skill",skillId:id,requestId:this.newRequestId(),aimX:0,aimY:0});
-      return;
+      if (!me?.archerTrial || me.hp <= 0 || (me.dashUntil ?? 0) > this.serverNow) return false;
+      if (((id===ROOTS.id ? me.rootsReadyAt : id===BURST.id ? me.burstReadyAt : me.wingReadyAt) ?? 0) > this.serverNow) return false;
+      if ((this.knownMp ?? 0) < skill.mpCost) { this.hud.notice("มานาไม่พอสำหรับ"+skill.name, "info"); return false; }
+      return this.link.sendAttack({kind:"skill",skillId:id,requestId:this.newRequestId(),aimX:0,aimY:0});
     }
-    if (id === THORNS.id && this.serverNow + GAME_RULES.inputBufferMs < this.thornReady) return;
-    if (id === RAIN.id && this.serverNow + GAME_RULES.inputBufferMs < this.rainReady) return;
-    if (id === BRAND.id && this.serverNow + GAME_RULES.inputBufferMs < this.brandReady) return;
+    if (id === THORNS.id && this.serverNow + GAME_RULES.inputBufferMs < this.thornReady) return false;
+    if (id === RAIN.id && this.serverNow + GAME_RULES.inputBufferMs < this.rainReady) return false;
+    if (id === BRAND.id && this.serverNow + GAME_RULES.inputBufferMs < this.brandReady) return false;
     // A fresh down event (or a slot click) ends the suppression of keys held during Esc.
     this.volleySuppressed = false;
     const now = performance.now();
     if (id === TEMPEST.id) {
-      if (this.serverNow < this.tempestReady) return;
-      if ((this.knownMp ?? 0) < TEMPEST.mpCost) return this.hud.notice("มานาไม่พอสำหรับศรพายุเวหา", "info");
+      if (this.serverNow < this.tempestReady) return false;
+      if ((this.knownMp ?? 0) < TEMPEST.mpCost) { this.hud.notice("มานาไม่พอสำหรับศรพายุเวหา", "info"); return false; }
     }
     this.tempestQueuedUntil = id === TEMPEST.id ? now + 850 : 0;
     this.pierceQueuedUntil = id === PIERCE.id ? now + ARCHER_PIERCE.cooldownMs + 100 : 0;
@@ -1958,6 +1959,7 @@ export class FieldScene extends Phaser.Scene {
     this.rainQueuedUntil = id === RAIN.id ? now + recovery + 850 : 0;
     this.brandQueuedUntil = id === BRAND.id ? now + recovery + 850 : 0;
     this.volleyQueuedUntil = id === VOLLEY.id ? now + 850 : 0;
+    return true;
   }
   private rangedLock?: string;
   private rangedReady = 0;
@@ -2154,7 +2156,7 @@ export class FieldScene extends Phaser.Scene {
     };
     const player = this.rangedPlayer();
     const archer = player?.archerTrial;
-    const reach = archer ? archerRange(player,this.serverNow) : MAGE_RANGE;
+    const reach = archer ? shotRange(player,this.serverNow) : MAGE_RANGE;
     if (click) this.thornQueuedUntil = this.seedQueuedUntil = this.rainQueuedUntil = this.brandQueuedUntil = this.tempestQueuedUntil = this.volleyQueuedUntil = this.pierceQueuedUntil = 0;
     if (!HOTBAR_KEY_NAMES.some(([name])=>this.keys[name].isDown)) this.volleySuppressed = false;
     const manual = archer && !this.volleySuppressed && !this.hud.windowOpen?.() && !document.hidden;
@@ -2206,7 +2208,9 @@ export class FieldScene extends Phaser.Scene {
     target.sprite.setTargeted(true);
     this.targetedId = id;
     const dx = target.rx-me.x, dy = target.ry-me.y;
-    const d = Math.hypot(dx,dy);
+    // (G12.26) Archer วัดถึงมอนตามที่ห้องส่งมา (ภาพมอนตามหลังเล็กน้อย) ให้ตรงกับที่ AUTO และห้องวัด
+    const real = archer ? this.link.state?.monsters?.get(id) : undefined;
+    const d = real ? Math.hypot(real.x-me.x, real.y-me.y) : Math.hypot(dx,dy);
     if (d > 1100) return this.releaseRanged();
     // (G2.17) กำลังวิ่งเข้าหา (ไกลไป หรือมีของบัง): ยังไม่ยิง หันตามทางที่วิ่ง
     if (chase !== undefined && chase !== "attack") return;
@@ -2215,6 +2219,8 @@ export class FieldScene extends Phaser.Scene {
       hint(archer ? `ระยะยิง ${reach} · ขยับอีก ${Math.ceil(d-reach)} เพื่อยิง` : "เข้าใกล้เป้าหมายอีกนิดเพื่อยิง");
       return;
     }
+    // (G12.26) เพิ่งหยุดวิ่งที่สุดระยะ: รอห้องเห็นเราถึงระยะก่อน ไม่ส่งลูกที่ห้องจะปฏิเสธ
+    if (real && !shotLands(reach, this.roomSelf(), real)) return;
     // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (canCast → handsAllowCast)
     const gear: Partial<Record<string, string>> = this.activeGear();
     if (!handsAllowCast(this.rangedPlayer() ?? {}, { get: (slot) => gear[slot] })) {
@@ -2286,10 +2292,12 @@ export class FieldScene extends Phaser.Scene {
     }
     const shooter = this.isRanged() ? this.rangedPlayer() : undefined;
     const at = { x: r.rx, y: r.ry };
-    const range = shooter ? (shooter.archerTrial ? archerRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
+    const range = shooter ? (shooter.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
+    // (G12.26) Archer: ระยะถึงมอนตัวจริงในห้อง และหยุดวิ่งที่เกือบสุดระยะ เลขเดียวกับ AUTO
+    const real = shooter?.archerTrial ? this.link.state?.monsters?.get(id) ?? at : at;
     const sight = collisionFor(this.mapId, FIRST_MAP);
     const step = this.clickAttack.step({
-      now, distance: Math.hypot(at.x - me.x, at.y - me.y), ...(range !== undefined ? { range } : {}),
+      now, distance: Math.hypot(real.x - me.x, real.y - me.y), ...(range !== undefined ? { range } : {}), ...(shooter?.archerTrial ? { inside: SHOT_INSIDE } : {}),
       // ยิงข้ามลำธารแล้วเลือดมอนเต็มกลับ (AUTO ก็อ้อมไปเหมือนกัน G12.17)
       clear: lineOfSight(sight, me, at) && !waterBetween(this.mapId)?.(me, at),
       walking: this.chaseWalk !== undefined,
@@ -2368,7 +2376,8 @@ export class FieldScene extends Phaser.Scene {
   private castAutoBuff(id: string, me: Vec2, now: number): boolean {
     if (id === NOVICE_BREATH) this.castBreath();
     else if (this.isMage541()) return this.castMage541(id) === MAGE_CASTING;
-    else if (this.isRanged()) this.queueArcher(id);
+    // (G12.26) ส่งขอจริงเท่านั้นจึงนับว่าร่าย · หน้าต่างเปิดหรือพับแท็บอยู่ AUTO ยังล่า บัฟจึงต้องต่อได้ด้วย
+    else if (this.isRanged()) return this.queueArcher(id, true);
     else return this.tryAttack("skill", me, undefined, now, true, false, id);
     return true;
   }

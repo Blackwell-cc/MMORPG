@@ -5,6 +5,7 @@ import { bagLimit } from "./bag-room.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { CONSUMABLES, type ConsumableDef } from "@upclass/shared/data/consumables.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
+import { SHOT_INSIDE, STOP_INSIDE } from "./archer-reach.ts";
 import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
@@ -318,7 +319,9 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const radius = config.radius * FIELD_UNITS_PER_METRE;
   const inside = (p: Point) => config.roam || distance(anchor,p) <= radius;
   const nearest = (a:Point,b:Point) => distance(me,a)-distance(me,b);
-  const reach = input.archer ? (input.archerReach ?? ARCHER_RANGE) - 20 : mage ? MAGE_RANGE - 20 : 132;
+  // (G12.26) Archer: เป้าใหม่เริ่มยิงที่เกือบสุดระยะของบัฟตอนนี้ เป้าที่ยิงอยู่ยิงต่อจนสุดระยะ (เดิมหัก 20 เสมอ)
+  const full = input.archerReach ?? ARCHER_RANGE;
+  const reach = input.archer ? full - SHOT_INSIDE : mage ? MAGE_RANGE - 20 : 132;
   // (G12.17) เป้าที่สู้อยู่ (เสียเลือดหรือโล่แล้ว ยังอยู่ในระยะตี) หลุดวงไปไม่เกิน AUTO_FINISH_MARGIN
   // และวงอยู่อีกฝั่งน้ำ: ตีให้จบก่อน ไม่เดินข้ามน้ำกลับ (ข้ามแล้วเซิร์ฟเวอร์คืนเลือดเต็ม) · ฆ่าแล้วค่อยกลับวง
   const finishing = (m: Mob) => !!input.water && m.id === focus && distance(me,m) <= reach &&
@@ -339,7 +342,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   // (G12.20) ตัวที่สู้อยู่ตีต่อจนจบ · ไม่มีแล้วเลือกมอนที่นับให้เควสก่อน (เฉพาะในวงและชนิดที่ติ๊ก) · ไม่มีเลยตีตัวใกล้สุดเหมือนเดิม
   const mob = candidates.find(m => m.id === focus) ?? candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
   // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
-  if (drop && (!mob || mob.id !== focus) && distance(me,drop) < 500 && !lootHeld(me, input.mobs, input.stepBack))
+  if (drop && (!mob || mob.id !== focus) && distance(me,drop) < (input.archer ? Math.max(500,full) : 500) && !lootHeld(me, input.mobs, input.stepBack))
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
     // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น
@@ -357,13 +360,15 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};
   }
-  const d = distance(me,mob);
+  // (G12.26) Archer วัดจากตัวบนจอ: ตำแหน่งที่ห้องส่งมาช้ากว่า ทำให้เดินเลยเข้าไปใกล้เกินระยะบัฟ (ลูกแรกรอห้องตามมาถึงที่ฉาก rangedInput)
+  const d = distance(input.archer ? feet : me,mob);
+  const limit = input.archer && mob.id === focus ? full : reach;
   const open = clear(mob);
   if (open) {
     // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
-    const skill = ready.find(s => d <= (input.archer || mage ? Math.min(s.reach,reach) : Math.max(s.reach - 18,reach)));
+    const skill = ready.find(s => d <= (input.archer || mage ? Math.min(s.reach,limit) : Math.max(s.reach - 18,reach)));
     if (skill) return {kind:"attack",target:mob,skill:skill.id};
   }
-  if (d <= reach && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};
-  return {kind:"approach",id:mob.id,point:mob,gap:open ? reach * .78 : 24};
+  if (d <= limit && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};
+  return {kind:"approach",id:mob.id,point:mob,gap:open ? (input.archer ? reach - STOP_INSIDE : reach * .78) : 24};
 }
