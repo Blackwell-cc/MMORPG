@@ -50,6 +50,7 @@ export interface PlayerSprite {
   setAppearance?(appearance: string | undefined): void;
   setMageTrial?(enabled: boolean): void;
   setRootShield?(remainingMs:number, shield:number): void;
+  setAssassinTrial?(enabled: boolean): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setStarterOutfit?(enabled: boolean): void;
   /** (G5.85) ยังเป็นมือใหม่ (PlayerView.novice): แสงสกิลใช้ชุดของมือใหม่แทนของ Warrior */

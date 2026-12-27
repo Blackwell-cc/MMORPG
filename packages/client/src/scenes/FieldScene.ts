@@ -1204,7 +1204,7 @@ export class FieldScene extends Phaser.Scene {
     this.measureFrame(now);
     if (this.naming?.open) {
       const player = this.link.state?.players?.get(this.link.sessionId);
-      if (player) this.naming.setClass(player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
+      if (player) this.naming.setClass(player.assassinTrial ? "assassin" : player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
     }
     if (this.arrival?.waitForName(this.link.status, this.link.entryName, !!this.naming?.open)) {
       this.keyTaps.clear();
@@ -1531,6 +1531,7 @@ export class FieldScene extends Phaser.Scene {
       // (G5.91) เพิ่งเปลี่ยนอาชีพ: หน้าตาเดิมจนแสงสว่างสุด (look) · แสงของคนอื่นก็จับจากสถานะเดียวกัน
       const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, (job, l) => this.world.jobArtReady?.(job, l.gear) ?? true);
       r.sprite.setAppearance?.(look.appearance);
+      r.sprite.setAssassinTrial?.(!!p.assassinTrial);
       r.sprite.setMageTrial?.(look.mageTrial);
       r.sprite.setStarterOutfit?.(look.starterOutfit);
       r.sprite.setNovice?.(look.novice);
@@ -1651,6 +1652,8 @@ export class FieldScene extends Phaser.Scene {
       s.setGear?.(this.activeGear());
     }
     s.setAppearance?.(look.appearance);
+    this.gate.setAssassin(!!mine.assassinTrial);
+    s.setAssassinTrial?.(!!mine.assassinTrial);
     s.setMageTrial?.(look.mageTrial);
     s.setStarterOutfit?.(look.starterOutfit);
     s.setNovice?.(look.novice);
@@ -2286,10 +2289,11 @@ export class FieldScene extends Phaser.Scene {
     }
     const shooter = this.isRanged() ? this.rangedPlayer() : undefined;
     const at = { x: r.rx, y: r.ry };
-    const range = shooter ? (shooter.archerTrial ? archerRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
+    const assassin = this.link.state?.players?.get(this.link.sessionId)?.assassinTrial;
+    const range = assassin ? 62 : shooter ? (shooter.archerTrial ? archerRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
     const sight = collisionFor(this.mapId, FIRST_MAP);
     const step = this.clickAttack.step({
-      now, distance: Math.hypot(at.x - me.x, at.y - me.y), ...(range !== undefined ? { range } : {}),
+      now, distance: Math.hypot(at.x - me.x, at.y - me.y), ...(range !== undefined ? { range } : {}), ...(assassin ? { approach: 52 } : {}),
       // ยิงข้ามลำธารแล้วเลือดมอนเต็มกลับ (AUTO ก็อ้อมไปเหมือนกัน G12.17)
       clear: lineOfSight(sight, me, at) && !waterBetween(this.mapId)?.(me, at),
       walking: this.chaseWalk !== undefined,
@@ -2300,7 +2304,7 @@ export class FieldScene extends Phaser.Scene {
       this.autoWalk.stopAutoWalk();
       this.party.ownMove();
       this.followSteering = false;
-      if (this.clickMove.start(me, this.monsterWalk(id, range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
+      if (this.clickMove.start(me, this.monsterWalk(id, assassin ? 40 : range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
     } else if (step === "give-up") {
       this.hud.notice("ไปหามอนตัวนี้ไม่ได้", "info");
       this.stopChase();
@@ -2920,6 +2924,7 @@ export class FieldScene extends Phaser.Scene {
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
     // (G2.12) ผัง Novice: ดาบกวาด/กระแทกโล่ = ฟันฉับ/โล่ผลัก ใช้มานาตามตาราง Novice (เท่าที่เซิร์ฟเวอร์หัก)
+    if (kind === "skill" && this.link.state?.players.get(this.link.sessionId)?.assassinTrial) return false;
     if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.skillTree === "novice")) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;
@@ -3589,7 +3594,7 @@ export class FieldScene extends Phaser.Scene {
     if (mine) {
       const rangedPortrait = rangedTrial(mine) ? this.world.rangedPortrait?.(!!mine.archerTrial) : undefined;
       if(this.noviceGrowth)this.novicePanel?.update(this.noviceGrowth,mine.level);
-      this.hud.setPlayerStats({ jobLabel: this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
+      this.hud.setPlayerStats({ jobLabel: mine.assassinTrial ? "Assassin" : this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: mine.hp, maxHp: mine.maxHp });
     }
     this.hud.setGuardStatus?.(mine && !this.peaceful && mine.hp>0 ? (mine.guardUntil ?? 0)-this.serverNow : 0, mine?.guardDefPct ?? 0);
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);

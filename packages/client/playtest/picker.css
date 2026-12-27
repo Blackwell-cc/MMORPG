@@ -8,6 +8,8 @@ main{text-align:center;width:min(862px,94vw);padding:28px 0}
 h1{font-size:clamp(22px,4vw,28px);font-weight:400;color:#ffda79;margin:9px auto 19px}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid #9adcfb;outline-offset:4px}
+.cards [hidden]{display:none}
+@media(min-width:661px){.cards:has([data-card=assassin]:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.5vw,13px)}
 .cards button{display:flex;align-items:center;flex-direction:column;padding:18px 3px 17px;border:1px solid #4a4e5c;background:linear-gradient(#242733,#1a1d27);border-radius:12px;transition:border-color .14s,box-shadow .14s}
 .cards button:hover{border-color:#b8a278}

@@ -1,0 +1,62 @@
+import {at,solve,track} from '../warrior-rig-v99/skeleton.mjs'
+import {armPose} from './rig.mjs'
+
+// Times mark the three review accents, not authoritative combat events.
+export const first=170, second=350, third=540, duration=800
+// Absolute upper arm, forearm and blade headings, clockwise in artwork space.
+// The right hand rises across the target, the left cuts level, then the
+// near shoulder drops through the final stroke. Both feet use the shared IK.
+const rest={off:[67,58,117],arm:[119,104,50]}
+const planted=[96,-24,0]
+const keys=[
+ [0,rest],
+ [62,{x:-12,y:-122,lean:9,nod:-4,far:[68,-39,-8],arm:[131,80,63],off:[51,18,76]}],
+ [125,{x:38,y:-111,lean:19,nod:-11,far:planted,arm:[24,19,33],off:[126,106,146]}],
+ [first,{x:38,y:-123,lean:16,nod:-14,far:planted,near:[-57,-28,8],arm:[17,-13,0],off:[163,135,155]}],
+ [216,{x:24,y:-141,lean:8,nod:-10,far:planted,near:[-57,-29,10],arm:[12,-32,-76],off:[134,114,139]}],
+ [241,{x:17,y:-139,lean:7,nod:-10,far:planted,arm:[23,-29,-64],off:[114,75,93]}],
+ [285,{x:4,y:-124,lean:8,nod:-6,far:planted,arm:[86,21,-8],off:[97,-63,9]}],
+ [324,{x:19,y:-123,lean:12,nod:-8,far:planted,arm:[130,96,85],off:[54,-62,16]}],
+ [second,{x:31,y:-122,lean:15,nod:-10,far:planted,arm:[162,121,125],off:[16,-49,25]}],
+ [385,{x:41,y:-121,lean:17,nod:-13,far:planted,near:[-57,-27,7],arm:[169,135,131],off:[-2,-23,21]}],
+ [415,{x:34,y:-126,lean:14,nod:-11,far:planted,arm:[113,22,38],off:[6,-9,21]}],
+ [470,{x:16,y:-141,lean:7,nod:-9,far:planted,arm:[6,-39,-62],off:[92,63,93]}],
+ [495,{x:43,y:-127,lean:13,nod:-11,far:planted,near:[-57,-31,13],arm:[-7,-26,-33],off:[137,106,133]}],
+ [third,{x:43,y:-114,lean:23,nod:-13,far:planted,near:[-57,-33,16],arm:[35,-17,20],off:[171,150,158]}],
+ [591,{x:39,y:-103,lean:20,nod:-10,far:planted,arm:[53,12,100],off:[152,111,148]}],
+ [625,{x:26,y:-107,lean:17,nod:-9,far:planted,arm:[76,17,137],off:[139,106,139]}],
+ [715,{x:1,y:-136,lean:4,nod:-5,far:[77,-43,1],arm:[125,77,73],off:[78,52,85]}],
+ [duration,rest]
+]
+// Shoulder turn and trailing cloth pitch follow the change of lead.
+const twist=[
+ [0,0,0],[62,-6,-7],[125,52,-23],[first,46,-35],[216,50,-28],
+ [285,6,-9],[second,-6,-23],[385,-7,-31],[415,6,-26],
+ [470,50,-14],[495,54,-22],[third,33,-40],[591,24,-47],
+ [625,9,-34],[715,-4,3],[duration,0,0]
+].map(([t,x,y])=>[t,{x,y}])
+
+export function strike(ms,idle){
+ if(ms<=0 || ms>=duration) return idle
+ const p=track(keys,ms)
+ const {x:turn,y:cloth}=track(twist,ms)
+ const t=Math.min(1,ms/62,(duration-ms)/85)
+ const settle=1-t*t*(3-2*t)
+ const r=solve(p)
+ // Carry the breath through entry and exit without changing the planted feet.
+ const lift=(idle.chest.y-idle.root.y)*settle
+ r.chest.y+=lift
+ r.neck=at(r.chest,0,-119,p.nod+idle.neck.a*settle)
+ r.head=at(r.neck,0,-87)
+ const [upper,fore,edge]=p.arm
+ const [back,lower,tip]=p.off
+ const breath=idle.right.hand.a*settle
+ r.right=armPose(at(r.chest,-49+turn,-85+.42*turn),upper+breath,fore,edge-50+breath)
+ r.left=armPose(at(r.chest,49-1.37*turn,-82+.22*turn),back,lower,tip-117-breath)
+ r.twist=turn
+ r.grip=0
+ r.cape=cloth+idle.cape*settle
+ r.fold=idle.fold*settle
+ r.blink=idle.blink*settle
+ return r
+}

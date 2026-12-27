@@ -50,7 +50,7 @@ import {
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { JADECRAG_VALLEY, WHITE_CROWN_GLACIER, WINTERSTORM_PASS, SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, SPIRIT_WRECK, IRONWHORL_QUARRY, THUNDER_PLATEAU, MOON_MIRROR, WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
-import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
+import { ASSASSIN_BASIC, type MoveBeat, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expAfterLevelGap, expToNextLevel, levelGapPct } from "@upclass/shared/data/progression.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
@@ -162,7 +162,7 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
 /** (G7.16) equipped = ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
-type FieldAuth = PlayerProgress & { mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null; /** (G1.31) เลือดและมานาตอนออกจากแมพนี้ */ vitals: SavedVitals | null };
+type FieldAuth = PlayerProgress & { assassinTrial: boolean; mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: GrowthLoad; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null; /** (G1.31) เลือดและมานาตอนออกจากแมพนี้ */ vitals: SavedVitals | null };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 /**
@@ -260,6 +260,7 @@ interface ThrustRun {
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
+  assassinSpawn?: number;
   cast: CastProgress;
   /** (G2.17 + G3.14) ยิงลม: ไม่มีเป้า ลูกบินตรงไปทางเมาส์ โดนมอนตัวแรกที่บินผ่าน (./shot-path.ts) */
   air?: { flight?: AirFlight };
@@ -514,7 +515,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
     const { name } = check.value;
-    const { playerKey, mageTrial, archerTrial } = playtestIdentity(check.value.playerKey, options);
+    const { playerKey, mageTrial, archerTrial, assassinTrial } = playtestIdentity(check.value.playerKey, options);
     // ตั๋วย้ายแมพ (ถ้ามี) ใช้ตอนเข้าห้อง · checkJoinOptions ไม่ส่งช่องนี้ต่อ
     const transferTicket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
@@ -523,7 +524,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const growth=await loadGrowthFor(progress.playerId), job=noviceClassOf(growth.jobId);
-    return { ...progress, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId, this.fieldLayout.id) };
+    return { ...progress, assassinTrial: !noviceModeOn() && !!assassinTrial, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId, this.fieldLayout.id) };
   }
 
   override async onJoin(client: Client) {
@@ -692,6 +693,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.novice = st.starterOutfit && noviceClassOf(progress.growth.jobId) === "novice";
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
+    st.assassinTrial = progress.assassinTrial;
     st.jobLevel = progress.growth.jobLevel;
     syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
@@ -760,6 +762,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.novice = o.novice;
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
+    st.assassinTrial = o.assassinTrial;
     st.sightRank = old.growth.sightRank;
     st.facing = o.facing;
     st.hp = o.hp;
@@ -906,6 +909,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       msg = { ...msg, skillId: def.move! };
     }
     // Instant buffs have independent clocks and never replace a buffered arrow.
+    if (rt.state.assassinTrial && msg.kind === "skill") return this.reject(client, msg.requestId, "unknown-skill");
     if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id || msg.skillId === ROOTS.id)) {
       const p = rt.state;
       const rank = this.skillRank(rt, msg.skillId);
@@ -1316,6 +1320,26 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         fireRank: brand || rain ? this.skillRank(rt,move.moveId) : undefined,
         windRank: rank,
       }));
+    } else if (p.assassinTrial && msg.kind === "basic") {
+      const move = ASSASSIN_BASIC;
+      const beat = move.beats[0]!;
+      const alive = [...this.monsterBrains.values()].filter(m => m.alive).map(m => m.state);
+      const target = pickLockTarget(p, aim, alive, beat.reach, msg.targetId, 0);
+      p.facing = target ? angleTo(p, target) : aimAngle;
+      event.moveId = move.moveId;
+      event.comboIndex = 0;
+      event.resolvesAt = startAt + beat.atMs / speed;
+      if (speed !== 1) event.rate = speed;
+      rt.actionEndsAt = startAt + move.durationMs / speed;
+      if (target) {
+        event.targetId = target.id;
+        const assassinSpawn = this.monsterBrains.get(target.id)!.spawnSeq;
+        const cast = new CastProgress(0);
+        move.beats.forEach((cut, hitIndex) => this.pendingHits.push({
+          at: startAt + cut.atMs / speed, sessionId: rt.sessionId, actionId, hitIndex,
+          targetId: target.id, assassinSpawn, cast, move, beat: cut, angle: p.facing,
+        }));
+      }
     } else if (msg.kind === "basic") {
       const index = nextComboIndex({
         lastIndex: rt.comboIndex,
@@ -1773,6 +1797,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (h.windRank && h.hitIndex === 0) this.splitVolley(rt, m, h, h.windRank);
         this.landBasicShot(rt, m, h);
       }
+      return;
+    }
+    if (h.assassinSpawn !== undefined) {
+      const m = h.targetId ? this.monsterBrains.get(h.targetId) : undefined;
+      if (!m?.alive || m.spawnSeq !== h.assassinSpawn || !p.assassinTrial || m.shieldedFrom(p)) return;
+      const t = m.state;
+      if (distance(p,t) > h.beat.reach || !lineOfSight(this.cfg.collision,p,t)) return;
+      if ((t.x-p.x)*Math.cos(h.angle)+(t.y-p.y)*Math.sin(h.angle) < -PLAYER.bodyRadius) return;
+      this.hitMonster(rt,m,h);
       return;
     }
     if (h.move.targeting === "lock") {
@@ -2671,6 +2704,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
+    if (kind === "skills" && rt.state.assassinTrial) return this.reject(client, requestIdOf(raw), "unknown-skill");
     if (kind === "skills" && rt.state.mageTrial && refuseForeignMageSkill(client, raw)) return;
     const previous = rt.growth.record.skillsLearned;
     await handleGrowthRequest(kind, client, rt.growth, raw, {

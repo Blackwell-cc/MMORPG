@@ -1220,6 +1220,7 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
+        if (this.stats?.jobLabel === "Assassin") return this.notice("Assassin · ใช้คลิกซ้ายฟันมีดคู่ 3 จังหวะ ยังไม่เปิดผังสกิล", "info");
         if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") {
           this.settingsWindow.close();
           this.shopD2.close();
@@ -1269,7 +1270,7 @@ export class ArtHud implements HudView {
 
   /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · ทุกอาชีพมีผังสกิลแล้ว ป้ายแต้มสกิลจึงขึ้นทุกอาชีพ (G5.92) */
   private refreshBadges(): void {
-    this.badges.set(pointBadges(this.points));
+    this.badges.set(pointBadges(this.stats?.jobLabel === "Assassin" ? { ...this.points, skillPoints: 0 } : this.points));
   }
 
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */

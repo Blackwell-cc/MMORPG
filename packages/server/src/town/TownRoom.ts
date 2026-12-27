@@ -110,6 +110,7 @@ const ANSWER_MEMORY = 64;
 export interface TownAuth {
   mageTrial: boolean;
   archerTrial: boolean;
+  assassinTrial: boolean;
   progress: PlayerProgress;
   /** ตั๋วย้ายแมพจากตัวเลือกตอนเข้าห้อง (ยังไม่ตรวจ) */
   ticket: string | null;
@@ -292,18 +293,18 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
     const { name } = check.value;
-    const { playerKey, mageTrial, archerTrial } = playtestIdentity(check.value.playerKey, options);
+    const { playerKey, mageTrial, archerTrial, assassinTrial } = playtestIdentity(check.value.playerKey, options);
     const ticket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
     // ห้องเก่าเพิ่งปล่อยตัวละคร (บันทึกที่ค้างเสร็จแล้ว): อ่านค่าล่าสุดอีกครั้ง
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const growth=await loadGrowthFor(progress.playerId),job=noviceClassOf(growth.jobId);
-    return { progress, ticket, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
+    return { progress, ticket, assassinTrial:!noviceModeOn() && !!assassinTrial, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
   }
 
   override async onJoin(client: Client) {
-    const { progress, ticket, growth, equipped, mageTrial, archerTrial, spot } = client.auth as TownAuth;
+    const { progress, ticket, growth, equipped, mageTrial, archerTrial, assassinTrial, spot } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
     // Preserve transfer points and returning players' existing map.
@@ -325,6 +326,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.starterOutfit = noviceModeOn();
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
+      rt.state.assassinTrial = assassinTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state), rt.state.forgeLevels);
       rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial);
       syncGearBonus(rt.state, rt.growth, true);
@@ -481,6 +483,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.novice = o.novice;
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
+    st.assassinTrial = o.assassinTrial;
     st.name = o.name;
     st.appearance = o.appearance;
     st.x = o.x;
@@ -738,6 +741,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     // (G5.92) Mage ลงแต้มในเมืองได้เหมือนอาชีพอื่น (เดิมปฏิเสธทุกคำขอ)
+    if (kind === "skills" && rt.state.assassinTrial) return this.reject(client, requestIdOf(raw), "unknown-skill");
     if (kind === "skills" && rt.state.mageTrial && refuseForeignMageSkill(client, raw)) return;
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,

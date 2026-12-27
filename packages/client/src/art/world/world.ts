@@ -74,6 +74,7 @@ import {
 import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, worldPicture, type WorldImages } from "./assets.ts";
+import * as assassin from "./assassin-art.ts";
 import { ArcherArt } from "./archer-art.ts";
 import { BurstArt } from "./archer-burst.ts";
 import { RootArt } from "./archer-roots.ts";
@@ -732,7 +733,7 @@ export class ArtWorld implements WorldRenderer {
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
     // (G9.80 ต่อ 2) หมวกฝึกมาจากแผ่นหมวกที่โหลดทีหลังหัว: แผ่นมาแล้ววาดใหม่ (ไม่สวมหมวกฝึก = ไม่แตะแผ่น)
     const hat = trainingCapOn(p.rigBits) && !!p.look.head?.hatSheet?.();
-    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
+    const key = [assassin.has(p),p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
 
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
@@ -741,7 +742,9 @@ export class ArtWorld implements WorldRenderer {
     canvas.width = 388;
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
-    if (archer) {
+    if (assassin.has(p)) {
+      if (!assassin.portrait(c,p.rigBits)) return;
+    } else if (archer) {
       if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
     } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit,p.novice)) return;
 
@@ -845,6 +848,7 @@ export class ArtWorld implements WorldRenderer {
       ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
       : undefined));
     return {
+      setAssassinTrial: enabled => assassin.set(view,enabled),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
       setNovice: (novice) => { view.novice=novice; },
@@ -2193,6 +2197,11 @@ export class ArtWorld implements WorldRenderer {
     this.drawLevelUp(ctx, p, now, false);
     const classFx = this.classFx.get(p.id);
     if (classFx && !isNullCanvas(ctx)) paintClassChange(ctx, p.x, p.y, classFx, false, CALM);
+    if (assassin.has(p)) {
+      assassin.paint(ctx,p,now);
+      if (p.isSelf) this.rangedSteps(p);
+      return;
+    }
     if (this.isRanged(p.id)) {
       ctx.save();
       if (p.disconnected) ctx.globalAlpha *= .4;

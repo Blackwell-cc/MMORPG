@@ -321,6 +321,8 @@ export class ColyseusLink implements GameLink {
       this.joinOptions.mageTrial = true;
     } else if (typeof location !== "undefined" && new URLSearchParams(location.search).get("archer") === "1") {
       this.joinOptions.archerTrial = true;
+    } else if (typeof location !== "undefined" && new URLSearchParams(location.search).get("assassin") === "1") {
+      this.joinOptions.assassinTrial = true;
     }
     const remembered = this.rooms.load();
     const devMap = typeof location !== "undefined" ? testMapRoom() : undefined;
