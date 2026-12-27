@@ -48,6 +48,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "player_appearance",
       "player_maps",
       "player_spots",
+      "player_vitals",
       "players",
       "quest_events",
       "quest_progress",

@@ -16,7 +16,7 @@
 //           รางวัลตอนส่ง: อ่านจาก TUTORIAL_COMPLETION_REWARD (shared/data/tutorial.ts) ตอนเริ่มรัน ไม่เขียนเลขตายตัว
 //           ส่งเควส: ปุ่ม "ส่งเควส" บรรทัดสุดท้ายของบทพูดเปิดการ์ดเควส แล้วกด "ส่งเควส" บนการ์ด (.qo-accept) เหมือนตอนรับเควส (G18.72)
 //   p11. รางวัลครั้งเดียว: ยืนยันซ้ำส่งไม่ได้ คุยซ้ำไม่มีปุ่มส่ง ของไม่เพิ่ม
-//   p12. กดปุ่ม "กลับหน้าเลือกตัวละคร" ในหน้าตั้งค่า (G1.27) → หน้าเลือกตัวละครเห็นตัวเดิม → ออกจากระบบ → เข้าสู่ระบบใหม่ → เข้าเกม:
+//   p12. กดปุ่ม "เปลี่ยนตัวละคร" ในหน้าตั้งค่า (G1.27 G15.50) → หน้าเลือกตัวละครเห็นตัวเดิม → ออกจากระบบ → เข้าสู่ระบบใหม่ → เข้าเกม:
 //        ตัวเดิม ของเดิม บทสอนจบแล้ว
 //   p12b. กดปุ่ม "ออกจากระบบ" ในหน้าตั้งค่า (G1.27) → หน้าบัญชี · เปิดลิงก์เกมตรงถูกส่งกลับหน้าบัญชี · เข้าสู่ระบบใหม่ไปหน้าเลือกเห็นตัวเดิม
 //   p13. ไม่มี error ในหน้าเว็บ
@@ -261,13 +261,12 @@ async function fill(page, selector, text) {
   await page.eval(`document.querySelector(${JSON.stringify(selector)}).select()`);
   await page.type(text);
 }
-/** เปิดหน้าตั้งค่าจากปุ่มเฟืองบนแถบเมนู แล้วไปแท็บเล่นเกม (ปุ่มออกจากเกมอยู่ท้ายแท็บนี้) */
-async function openGameplaySettings(page) {
-  if (!(await boxOf(page, "#set-tab-gameplay"))) await clickEl(page, '.ahud-hit[data-menu="settings"]', "ปุ่มตั้งค่าบนแถบเมนู");
-  await clickEl(page, "#set-tab-gameplay", "แท็บเล่นเกม");
+/** เปิดหน้าตั้งค่าจากปุ่มเฟืองบนแถบเมนู (G15.50 ปุ่มออกจากเกมอยู่บนการ์ดบัญชีใต้เมนูซ้าย เห็นทุกหมวด) */
+async function openSettings(page) {
+  if (!(await boxOf(page, "#set-tab-screen"))) await clickEl(page, '.ahud-hit[data-menu="settings"]', "ปุ่มตั้งค่าบนแถบเมนู");
   await sleep(300);
 }
-/** ปุ่มออกจากเกมในแท็บเล่นเกม: ขึ้นไหม และข้อความ (ซ่อนไว้จนถามเซิร์ฟเวอร์เสร็จ จึงรอให้ปุ่มกลับหน้าเลือกขึ้นก่อน) */
+/** ปุ่มออกจากเกมบนการ์ดบัญชี: ขึ้นไหม และข้อความ (ซ่อนไว้จนถามเซิร์ฟเวอร์เสร็จ จึงรอให้ปุ่มกลับหน้าเลือกขึ้นก่อน) */
 async function settingsExits(page) {
   await waitFor("ปุ่มกลับหน้าเลือกตัวละครขึ้น", () => boxOf(page, ".set-character"), 10_000).catch(() => undefined);
   return page.eval(`(() => { const r = (s) => { const b = document.querySelector(s); return b ? { shown: !b.hidden, text: (b.textContent ?? '').trim() } : null; };
@@ -278,7 +277,13 @@ async function pressSettingsButton(page, selector, what) {
   await waitFor(`${what} ขึ้น`, () => boxOf(page, selector), 10_000);
   await page.eval(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'center' })`);
   await sleep(250);
-  return clickEl(page, selector, what);
+  const label = await clickEl(page, selector, what);
+  // (G15.50) หน้ายืนยันขึ้นก่อน แล้วจึงกดออกจริง
+  await waitFor(`หน้ายืนยันของ${what}`, () => boxOf(page, ".set-leave-go"), 5_000);
+  await sleep(250);
+  await page.shot(selector === ".set-logout" ? "p12b-confirm" : "p12-confirm");
+  await clickEl(page, ".set-leave-go", "ปุ่มยืนยัน");
+  return label;
 }
 const untilPath = (page, what, re, timeoutMs = 30_000) => waitFor(what, async () => (re.test(await page.path()) ? await page.path() : undefined), timeoutMs, 200);
 const pageText = (page, selector) => page.eval(`document.querySelector(${JSON.stringify(selector)})?.textContent?.trim() ?? ''`).catch(() => "");
@@ -347,7 +352,8 @@ async function enterGame(page, what) {
 /** ปุ่มนำทางใต้ตัวติดตาม (บทสอน) · คืนข้อความบนปุ่ม */
 async function pressGuide(page) {
   const label = await waitFor("ปุ่มนำทางขึ้น", () => boxOf(page, ".ahud-quest-go"), 10_000);
-  await page.click(label.x, label.y);
+  // เดินตามทางนำอยู่แล้ว (ต่อเนื่องข้ามแมพ) ปุ่มเป็น "หยุดนำทาง": กดซ้ำ = หยุดเดิน
+  if (!label.text.includes("หยุด")) await page.click(label.x, label.y);
   return label.text;
 }
 const dialog = (page) => page.read("__upclass.town.dialog() ?? false");
@@ -678,7 +684,7 @@ try {
   try {
     await sleep(800);
     const before = { who: await self(page), bag: await purse(page) };
-    await openGameplaySettings(page);
+    await openSettings(page);
     const exits = await settingsExits(page);
     await page.shot("p12-settings-exits");
     const chooseLabel = await pressSettingsButton(page, ".set-character", "ปุ่มกลับหน้าเลือกตัวละคร");
@@ -706,7 +712,7 @@ try {
       slots2.find((s) => s.slot === "main")?.job === "Novice";
     const tutorialDone = !after.tutorial || after.tutorial.step === "done";
     check("p12", "ออกจากเกม → หน้าเลือกเห็นตัวเดิม → ออกจากระบบ → เข้าสู่ระบบใหม่ → เข้าเกม: ตัวเดิม ของเดิม บทสอนจบแล้ว",
-      exits?.select?.shown === true && exits?.logout?.shown === true && chooseLabel === "กลับหน้าเลือกตัวละคร" &&
+      exits?.select?.shown === true && exits?.logout?.shown === true && chooseLabel === "เปลี่ยนตัวละคร" &&
         slots1.find((s) => s.slot === "main")?.name.includes(NAME) && out.startsWith("/account.html") && relog.to.startsWith("/characters.html") &&
         enterLabel === "เข้าเกม" && same && tutorialDone,
       { exits, chooseLabel, backTo: back, slots: slots1, slotsAfterLogin: slots2, logoutTo: out, enterLabel, before: { ...before.who, ...before.bag }, after: { ...after.who, ...after.bag, tutorial: after.tutorial, tracker: after.tracker } });
@@ -719,7 +725,7 @@ try {
   // p12b ออกจากระบบจากในเกมด้วยปุ่มในหน้าตั้งค่า (G1.27)
   try {
     await sleep(800);
-    await openGameplaySettings(page);
+    await openSettings(page);
     const logoutLabel = await pressSettingsButton(page, ".set-logout", "ปุ่มออกจากระบบในเกม");
     const out = await untilPath(page, "ออกจากระบบแล้วไปหน้าบัญชี", /^\/account\.html/, 20_000);
     const outUrl = await page.eval("location.pathname + location.search");

@@ -1,0 +1,1789 @@
+{
+  "status": "proposed-owner-review",
+  "sourceCommit": "05df8446",
+  "map": "pollen-bells-01",
+  "band": [
+    8,
+    12
+  ],
+  "population": 103,
+  "originalRows": 81,
+  "addedRows": 40,
+  "totalRows": 121,
+  "monsters": [
+    {
+      "id": "pb-bell-snail",
+      "name": "หอยระฆังบุปผา",
+      "keys": [
+        "beetle.acorn:8"
+      ],
+      "theme": "หอยทากกระดองระฆังสีพีช",
+      "habitat": "ทุ่งดอกไม้ตะวันตกเฉียงเหนือ",
+      "point": [
+        621,
+        978
+      ],
+      "ability": "ก้มหัวแล้วพุ่งกระแทก กระดองรับแรง",
+      "scale": 52,
+      "items": [
+        "กลีบกระดองระฆัง",
+        "เมือกเกสร",
+        "ไข่มุกหนวดทอง",
+        "ระฆังอรุณจิ๋ว"
+      ],
+      "number": 1,
+      "population": 12,
+      "profiles": [
+        {
+          "count": 12,
+          "name": "ด้วงลูกโอ๊ก",
+          "loose": 0,
+          "level": 8,
+          "hp": 262,
+          "shield": {
+            "max": 122,
+            "stunMs": 1150,
+            "bonusPct": 40
+          },
+          "element": "plant",
+          "damage": [
+            [
+              12
+            ]
+          ],
+          "exp": 30,
+          "move": [
+            {
+              "id": "beetle.charge",
+              "range": 115,
+              "reach": 157,
+              "windup": 440,
+              "period": 1810
+            }
+          ],
+          "sourceKey": "beetle.acorn:8",
+          "originalDrops": [
+            {
+              "id": "pb-bell-snail-material",
+              "name": "กลีบกระดองระฆัง",
+              "pool": "material",
+              "probability": 0.4284026587425229,
+              "sell": 5,
+              "oldId": "meadow.acorn-husk",
+              "iconCell": 1,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "herb.bluebell",
+              "name": "ดอกระฆังฟ้า",
+              "pool": "herb",
+              "probability": 0.2584631425294256,
+              "sell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-bell-snail-trade",
+              "name": "เมือกเกสร",
+              "pool": "trade",
+              "probability": 0.142534821247845,
+              "sell": 4,
+              "oldId": "meadow.resin",
+              "iconCell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-bell-snail-collectible",
+              "name": "ไข่มุกหนวดทอง",
+              "pool": "collectible",
+              "probability": 0.0293886229377,
+              "sell": 11,
+              "oldId": "meadow.jade-wing",
+              "iconCell": 3,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-bell-snail-treasure",
+              "name": "ระฆังอรุณจิ๋ว",
+              "pool": "treasure",
+              "probability": 0.0029985000000000003,
+              "sell": 55,
+              "oldId": "meadow.gold-acorn",
+              "iconCell": 4,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "offhand.tracker-shield",
+              "name": "โล่พรานป่า",
+              "pool": "equipment",
+              "probability": 0.0009581745192307693,
+              "sell": 62,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.tracker-sword",
+              "name": "ดาบยาวพรานป่า",
+              "pool": "equipment",
+              "probability": 0.0018537153494168927,
+              "sell": 75,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.acorn-bow",
+              "name": "ธนูปีกด้วงลูกโอ๊ก",
+              "pool": "equipment",
+              "probability": 0.0018537153494168927,
+              "sell": 50,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.leaf-staff",
+              "name": "คทาหยดใบอ่อน",
+              "pool": "equipment",
+              "probability": 0.0018537153494168927,
+              "sell": 30,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "offhand.traveler-shield",
+              "name": "โล่นักเดินทาง",
+              "pool": "equipment",
+              "probability": 0.0015330792307692309,
+              "sell": 25,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "offhand.puffcap-book",
+              "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+              "pool": "equipment",
+              "probability": 0.00249125375,
+              "sell": 25,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "offhand.oakwing-quiver",
+              "name": "ซองลูกธนูปีกโอ๊ก",
+              "pool": "equipment",
+              "probability": 0.00249125375,
+              "sell": 25,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "ring.amber",
+              "name": "แหวนอำพัน",
+              "pool": "mapRare",
+              "probability": 0.0005,
+              "sell": 150,
+              "origin": "existing-weight"
+            }
+          ],
+          "newDrops": [
+            {
+              "id": "pb-sunbell-helm",
+              "name": "หมวกเกราะระฆังอรุณ",
+              "pool": "equipment",
+              "probability": 0.003531428571428571,
+              "sell": 45,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-sunbell-shield",
+              "name": "โล่ระฆังอรุณ",
+              "pool": "equipment",
+              "probability": 0.005149999999999999,
+              "sell": 60,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-goldwind-bow",
+              "name": "ธนูปีกลมทอง",
+              "pool": "equipment",
+              "probability": 0.004291666666666667,
+              "sell": 75,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-meadow-coat",
+              "name": "เสื้อผู้เฝ้าทุ่งเกสร",
+              "pool": "equipment",
+              "probability": 0.004858490566037736,
+              "sell": 65,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-dawnheart-bell",
+              "name": "กระดิ่งหัวใจอรุณ",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250,
+              "iconCell": 12,
+              "role": "สมบัติหายากทุกมอน",
+              "origin": "new-map-rare"
+            }
+          ],
+          "noDropBefore": 0.12467734724425572,
+          "noDropAfter": 0.10674576144012275
+        }
+      ]
+    },
+    {
+      "id": "pb-petal-fox",
+      "name": "จิ้งจอกกลีบส้ม",
+      "keys": [
+        "beetle.acorn:9"
+      ],
+      "theme": "สัตว์สี่ขาคล่องตัว หูและหางเป็นกลีบดอก",
+      "habitat": "ทุ่งดอกไม้ตะวันตกเฉียงใต้",
+      "point": [
+        621,
+        2619
+      ],
+      "ability": "วิ่งพุ่งตรง ใช้หัวและหางกลีบผลัก",
+      "scale": 60,
+      "items": [
+        "ขนกลีบส้ม",
+        "เศษกลีบหาง",
+        "เขี้ยวอรุณ",
+        "แกนหางอำพัน"
+      ],
+      "number": 2,
+      "population": 4,
+      "profiles": [
+        {
+          "count": 4,
+          "name": "ด้วงลูกโอ๊ก",
+          "loose": 0,
+          "level": 9,
+          "hp": 288,
+          "shield": {
+            "max": 134,
+            "stunMs": 1150,
+            "bonusPct": 40
+          },
+          "element": "plant",
+          "damage": [
+            [
+              13
+            ]
+          ],
+          "exp": 33,
+          "move": [
+            {
+              "id": "beetle.charge",
+              "range": 115,
+              "reach": 157,
+              "windup": 440,
+              "period": 1810
+            }
+          ],
+          "sourceKey": "beetle.acorn:9",
+          "originalDrops": [
+            {
+              "id": "pb-petal-fox-material",
+              "name": "ขนกลีบส้ม",
+              "pool": "material",
+              "probability": 0.4284026587425229,
+              "sell": 5,
+              "oldId": "meadow.acorn-husk",
+              "iconCell": 5,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "herb.bluebell",
+              "name": "ดอกระฆังฟ้า",
+              "pool": "herb",
+              "probability": 0.2584631425294256,
+              "sell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-petal-fox-trade",
+              "name": "เศษกลีบหาง",
+              "pool": "trade",
+              "probability": 0.142534821247845,
+              "sell": 4,
+              "oldId": "meadow.resin",
+              "iconCell": 6,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-petal-fox-collectible",
+              "name": "เขี้ยวอรุณ",
+              "pool": "collectible",
+              "probability": 0.0293886229377,
+              "sell": 11,
+              "oldId": "meadow.jade-wing",
+              "iconCell": 7,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-petal-fox-treasure",
+              "name": "แกนหางอำพัน",
+              "pool": "treasure",
+              "probability": 0.0029985000000000003,
+              "sell": 55,
+              "oldId": "meadow.gold-acorn",
+              "iconCell": 8,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "offhand.tracker-shield",
+              "name": "โล่พรานป่า",
+              "pool": "equipment",
+              "probability": 0.0009581745192307693,
+              "sell": 62,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.tracker-sword",
+              "name": "ดาบยาวพรานป่า",
+              "pool": "equipment",
+              "probability": 0.0018537153494168927,
+              "sell": 75,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.acorn-bow",
+              "name": "ธนูปีกด้วงลูกโอ๊ก",
+              "pool": "equipment",
+              "probability": 0.0018537153494168927,
+              "sell": 50,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.leaf-staff",
+              "name": "คทาหยดใบอ่อน",
+              "pool": "equipment",
+              "probability": 0.0018537153494168927,
+              "sell": 30,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "offhand.traveler-shield",
+              "name": "โล่นักเดินทาง",
+              "pool": "equipment",
+              "probability": 0.0015330792307692309,
+              "sell": 25,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "offhand.puffcap-book",
+              "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+              "pool": "equipment",
+              "probability": 0.00249125375,
+              "sell": 25,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "offhand.oakwing-quiver",
+              "name": "ซองลูกธนูปีกโอ๊ก",
+              "pool": "equipment",
+              "probability": 0.00249125375,
+              "sell": 25,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "ring.amber",
+              "name": "แหวนอำพัน",
+              "pool": "mapRare",
+              "probability": 0.0005,
+              "sell": 150,
+              "origin": "existing-weight"
+            }
+          ],
+          "newDrops": [
+            {
+              "id": "pb-petal-longsword",
+              "name": "ดาบยาวกลีบอรุณ",
+              "pool": "equipment",
+              "probability": 0.005722222222222222,
+              "sell": 75,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-pollen-hood",
+              "name": "ฮู้ดพรานเกสร",
+              "pool": "equipment",
+              "probability": 0.0044142857142857135,
+              "sell": 45,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-goldwind-quiver",
+              "name": "ซองลูกธนูปีกทอง",
+              "pool": "equipment",
+              "probability": 0.006253571428571428,
+              "sell": 60,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-meadow-trousers",
+              "name": "กางเกงผู้เฝ้าทุ่งเกสร",
+              "pool": "equipment",
+              "probability": 0.00515,
+              "sell": 55,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-dawnheart-bell",
+              "name": "กระดิ่งหัวใจอรุณ",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250,
+              "iconCell": 12,
+              "role": "สมบัติหายากทุกมอน",
+              "origin": "new-map-rare"
+            }
+          ],
+          "noDropBefore": 0.12467734724425572,
+          "noDropAfter": 0.10303726787917636
+        }
+      ]
+    },
+    {
+      "id": "pb-pondfin",
+      "name": "ปลาครีบบัวกระดิ่ง",
+      "keys": [
+        "hollow.bank-finskip.12:12"
+      ],
+      "theme": "ปลาสะเทินน้ำสะเทินบก ครีบดอกบัวสีฟ้า",
+      "habitat": "ขอบบ่อน้ำทางตะวันตก",
+      "point": [
+        1862,
+        1467
+      ],
+      "ability": "พ่นกระสุนน้ำเป็นแนวตรง มีท่าเตือนก่อนยิง",
+      "scale": 68,
+      "items": [
+        "เอ็นครีบบัว",
+        "เกล็ดฟ้าบัว",
+        "หยดน้ำมุก",
+        "มุกบัวกระดิ่ง"
+      ],
+      "number": 3,
+      "population": 18,
+      "profiles": [
+        {
+          "count": 18,
+          "name": "ปลาครีบค้ำ",
+          "loose": 0,
+          "level": 12,
+          "hp": 453,
+          "shield": {
+            "max": 143,
+            "stunMs": 1050,
+            "bonusPct": 40
+          },
+          "element": "water",
+          "damage": [
+            [
+              23
+            ]
+          ],
+          "exp": 45,
+          "move": [
+            {
+              "id": "hollow.bank-finskip.12.brook-shot",
+              "range": 306,
+              "reach": 340,
+              "windup": 760,
+              "period": 1460
+            }
+          ],
+          "sourceKey": "hollow.bank-finskip.12:12",
+          "originalDrops": [
+            {
+              "id": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "pool": "mapRare",
+              "probability": 0.0005,
+              "sell": 250,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 450,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-falls-orchid",
+              "name": "กล้วยไม้ม่านธาร",
+              "pool": "herb",
+              "probability": 0.2752939738734552,
+              "sell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-pondfin-material",
+              "name": "เอ็นครีบบัว",
+              "pool": "material",
+              "probability": 0.42751534766230687,
+              "sell": 8,
+              "oldId": "hw-bank-finskip-material",
+              "iconCell": 9,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-pondfin-trade",
+              "name": "เกล็ดฟ้าบัว",
+              "pool": "trade",
+              "probability": 0.14288614560905977,
+              "sell": 6,
+              "oldId": "hw-bank-finskip-trade",
+              "iconCell": 10,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-pondfin-collectible",
+              "name": "หยดน้ำมุก",
+              "pool": "collectible",
+              "probability": 0.029461060950321603,
+              "sell": 16,
+              "oldId": "hw-bank-finskip-collectible",
+              "iconCell": 11,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-pondfin-treasure",
+              "name": "มุกบัวกระดิ่ง",
+              "pool": "treasure",
+              "probability": 0.0029982000000000003,
+              "sell": 85,
+              "oldId": "hw-bank-finskip-treasure",
+              "iconCell": 12,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-fin-collar",
+              "name": "เสื้อครีบธารา",
+              "pool": "equipment",
+              "probability": 0.0104,
+              "sell": 165,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-fin-staff",
+              "name": "คทาหยดครีบธาร",
+              "pool": "equipment",
+              "probability": 0.003966434989280002,
+              "sell": 175,
+              "origin": "existing-weight"
+            }
+          ],
+          "newDrops": [
+            {
+              "id": "pb-pollen-witch-hat",
+              "name": "หมวกเวทบุปผา",
+              "pool": "equipment",
+              "probability": 0.00309,
+              "sell": 45,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-bloom-staff",
+              "name": "คทาดวงเกสร",
+              "pool": "equipment",
+              "probability": 0.0038625,
+              "sell": 75,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-bloom-tome",
+              "name": "สมุดเวทระฆังบุปผา",
+              "pool": "equipment",
+              "probability": 0.004270731707317073,
+              "sell": 60,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-meadow-coat",
+              "name": "เสื้อผู้เฝ้าทุ่งเกสร",
+              "pool": "equipment",
+              "probability": 0.004858490566037736,
+              "sell": 65,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-dawnheart-bell",
+              "name": "กระดิ่งหัวใจอรุณ",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250,
+              "iconCell": 12,
+              "role": "สมบัติหายากทุกมอน",
+              "origin": "new-map-rare"
+            }
+          ],
+          "noDropBefore": 0.10687883691557665,
+          "noDropAfter": 0.09069711464222184
+        }
+      ]
+    },
+    {
+      "id": "pb-spiral-pod",
+      "name": "เมล็ดเกสรเกลียว",
+      "keys": [
+        "hollow.thorn-chestnut.10:10",
+        "hollow.thorn-chestnut.11:11"
+      ],
+      "theme": "เมล็ดกลีบเกลียวม่วงทอง มีรากสั้น",
+      "habitat": "ทุ่งเกสรตอนใต้",
+      "point": [
+        2483,
+        2619
+      ],
+      "ability": "ม้วนกลีบแล้วพุ่งงับเป็นกรวยด้านหน้า",
+      "scale": 61,
+      "items": [
+        "เปลือกเกสรวง",
+        "ฝุ่นเกสรม่วง",
+        "เมล็ดเกสรคู่",
+        "หัวใจเกสรทอง"
+      ],
+      "number": 4,
+      "population": 22,
+      "profiles": [
+        {
+          "count": 12,
+          "name": "เกาลัดหนาม",
+          "loose": 0,
+          "level": 10,
+          "hp": 372,
+          "shield": {
+            "max": 130,
+            "stunMs": 1100,
+            "bonusPct": 40
+          },
+          "element": "plant",
+          "damage": [
+            [
+              18
+            ]
+          ],
+          "exp": 38,
+          "move": [
+            {
+              "id": "hollow.thorn-chestnut.10.husk-bite",
+              "range": 91.8,
+              "reach": 102,
+              "windup": 620,
+              "period": 1350
+            }
+          ],
+          "sourceKey": "hollow.thorn-chestnut.10:10",
+          "originalDrops": [
+            {
+              "id": "pb-spiral-pod-material",
+              "name": "เปลือกเกสรวง",
+              "pool": "material",
+              "probability": 0.4156745770751,
+              "sell": 7,
+              "oldId": "hw-thorn-chestnut-material",
+              "iconCell": 13,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-starbloom",
+              "name": "ดอกดาวชาด",
+              "pool": "herb",
+              "probability": 0.24403595523,
+              "sell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-spiral-pod-trade",
+              "name": "ฝุ่นเกสรม่วง",
+              "pool": "trade",
+              "probability": 0.1435505619,
+              "sell": 4,
+              "oldId": "hw-thorn-chestnut-trade",
+              "iconCell": 14,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-spiral-pod-collectible",
+              "name": "เมล็ดเกสรคู่",
+              "pool": "collectible",
+              "probability": 0.029598054000000002,
+              "sell": 12,
+              "oldId": "hw-thorn-chestnut-collectible",
+              "iconCell": 15,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-spiral-pod-treasure",
+              "name": "หัวใจเกสรทอง",
+              "pool": "treasure",
+              "probability": 0.0029982000000000003,
+              "sell": 60,
+              "oldId": "hw-thorn-chestnut-treasure",
+              "iconCell": 16,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-burr-knees",
+              "name": "กางเกงสนับหนาม",
+              "pool": "equipment",
+              "probability": 0.0098,
+              "sell": 120,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "pool": "mapRare",
+              "probability": 0.0005,
+              "sell": 250,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 450,
+              "origin": "existing-weight"
+            }
+          ],
+          "newDrops": [
+            {
+              "id": "pb-sunbell-shield",
+              "name": "โล่ระฆังอรุณ",
+              "pool": "equipment",
+              "probability": 0.005149999999999999,
+              "sell": 60,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-pollen-witch-hat",
+              "name": "หมวกเวทบุปผา",
+              "pool": "equipment",
+              "probability": 0.00309,
+              "sell": 45,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-bloom-staff",
+              "name": "คทาดวงเกสร",
+              "pool": "equipment",
+              "probability": 0.0038625,
+              "sell": 75,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-meadow-trousers",
+              "name": "กางเกงผู้เฝ้าทุ่งเกสร",
+              "pool": "equipment",
+              "probability": 0.00515,
+              "sell": 55,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-dawnheart-bell",
+              "name": "กระดิ่งหัวใจอรุณ",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250,
+              "iconCell": 12,
+              "role": "สมบัติหายากทุกมอน",
+              "origin": "new-map-rare"
+            }
+          ],
+          "noDropBefore": 0.1537426517949,
+          "noDropAfter": 0.1363901517949
+        },
+        {
+          "count": 10,
+          "name": "เกาลัดหนาม",
+          "loose": 0,
+          "level": 11,
+          "hp": 414,
+          "shield": {
+            "max": 140,
+            "stunMs": 1100,
+            "bonusPct": 40
+          },
+          "element": "plant",
+          "damage": [
+            [
+              20
+            ]
+          ],
+          "exp": 41,
+          "move": [
+            {
+              "id": "hollow.thorn-chestnut.11.husk-bite",
+              "range": 91.8,
+              "reach": 102,
+              "windup": 620,
+              "period": 1350
+            }
+          ],
+          "sourceKey": "hollow.thorn-chestnut.11:11",
+          "originalDrops": [
+            {
+              "id": "pb-spiral-pod-material",
+              "name": "เปลือกเกสรวง",
+              "pool": "material",
+              "probability": 0.4156745770751,
+              "sell": 7,
+              "oldId": "hw-thorn-chestnut-material",
+              "iconCell": 13,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-starbloom",
+              "name": "ดอกดาวชาด",
+              "pool": "herb",
+              "probability": 0.24403595523,
+              "sell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-spiral-pod-trade",
+              "name": "ฝุ่นเกสรม่วง",
+              "pool": "trade",
+              "probability": 0.1435505619,
+              "sell": 4,
+              "oldId": "hw-thorn-chestnut-trade",
+              "iconCell": 14,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-spiral-pod-collectible",
+              "name": "เมล็ดเกสรคู่",
+              "pool": "collectible",
+              "probability": 0.029598054000000002,
+              "sell": 12,
+              "oldId": "hw-thorn-chestnut-collectible",
+              "iconCell": 15,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-spiral-pod-treasure",
+              "name": "หัวใจเกสรทอง",
+              "pool": "treasure",
+              "probability": 0.0029982000000000003,
+              "sell": 60,
+              "oldId": "hw-thorn-chestnut-treasure",
+              "iconCell": 16,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-burr-knees",
+              "name": "กางเกงสนับหนาม",
+              "pool": "equipment",
+              "probability": 0.0098,
+              "sell": 120,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "pool": "mapRare",
+              "probability": 0.0005,
+              "sell": 250,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 450,
+              "origin": "existing-weight"
+            }
+          ],
+          "newDrops": [
+            {
+              "id": "pb-sunbell-shield",
+              "name": "โล่ระฆังอรุณ",
+              "pool": "equipment",
+              "probability": 0.005149999999999999,
+              "sell": 60,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-pollen-witch-hat",
+              "name": "หมวกเวทบุปผา",
+              "pool": "equipment",
+              "probability": 0.00309,
+              "sell": 45,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-bloom-staff",
+              "name": "คทาดวงเกสร",
+              "pool": "equipment",
+              "probability": 0.0038625,
+              "sell": 75,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-meadow-trousers",
+              "name": "กางเกงผู้เฝ้าทุ่งเกสร",
+              "pool": "equipment",
+              "probability": 0.00515,
+              "sell": 55,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-dawnheart-bell",
+              "name": "กระดิ่งหัวใจอรุณ",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250,
+              "iconCell": 12,
+              "role": "สมบัติหายากทุกมอน",
+              "origin": "new-map-rare"
+            }
+          ],
+          "noDropBefore": 0.1537426517949,
+          "noDropAfter": 0.1363901517949
+        }
+      ]
+    },
+    {
+      "id": "pb-goldwind",
+      "name": "แมลงปอละอองทอง",
+      "keys": [
+        "hollow.longwing-hornet.11:11",
+        "hollow.longwing-hornet.12:12"
+      ],
+      "theme": "แมลงปอปีกยาวแคบ ใบปีกสีทองมินต์",
+      "habitat": "ทุ่งเกสรเปิดทางตะวันออก",
+      "point": [
+        3414,
+        978
+      ],
+      "ability": "พุ่งเฉือนด้วยปีกเป็นแนวตรง เคลื่อนที่เร็ว",
+      "scale": 62,
+      "items": [
+        "ใยปีกแสง",
+        "ปลอกหางทอง",
+        "ตาแก้วลม",
+        "ปีกแก้วอรุณ"
+      ],
+      "number": 5,
+      "population": 24,
+      "profiles": [
+        {
+          "count": 8,
+          "name": "แตนปีกยาว",
+          "loose": 0,
+          "level": 11,
+          "hp": 396,
+          "shield": {
+            "max": 128,
+            "stunMs": 950,
+            "bonusPct": 35
+          },
+          "element": "wind",
+          "damage": [
+            [
+              19
+            ]
+          ],
+          "exp": 40,
+          "move": [
+            {
+              "id": "hollow.longwing-hornet.11.wind-shear",
+              "range": 193.5,
+              "reach": 215,
+              "windup": 500,
+              "period": 1170
+            }
+          ],
+          "sourceKey": "hollow.longwing-hornet.11:11",
+          "originalDrops": [
+            {
+              "id": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "pool": "mapRare",
+              "probability": 0.0005,
+              "sell": 250,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 450,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-goldwind-material",
+              "name": "ใยปีกแสง",
+              "pool": "material",
+              "probability": 0.4268306744147601,
+              "sell": 7,
+              "oldId": "hw-longwing-hornet-material",
+              "iconCell": 17,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-falls-orchid",
+              "name": "กล้วยไม้ม่านธาร",
+              "pool": "herb",
+              "probability": 0.26085908291200005,
+              "sell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-goldwind-trade",
+              "name": "ปลอกหางทอง",
+              "pool": "trade",
+              "probability": 0.1438561119,
+              "sell": 5,
+              "oldId": "hw-longwing-hornet-trade",
+              "iconCell": 18,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-goldwind-collectible",
+              "name": "ตาแก้วลม",
+              "pool": "collectible",
+              "probability": 0.029661054000000003,
+              "sell": 14,
+              "oldId": "hw-longwing-hornet-collectible",
+              "iconCell": 19,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-goldwind-treasure",
+              "name": "ปีกแก้วอรุณ",
+              "pool": "treasure",
+              "probability": 0.0029982000000000003,
+              "sell": 70,
+              "oldId": "hw-longwing-hornet-treasure",
+              "iconCell": 20,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-wasp-foil",
+              "name": "ดาบเหล็กในปีกยาว",
+              "pool": "equipment",
+              "probability": 0.00385,
+              "sell": 175,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-amberwing-bow",
+              "name": "ธนูปีกอำพัน",
+              "pool": "equipment",
+              "probability": 0.00385,
+              "sell": 175,
+              "origin": "existing-weight"
+            }
+          ],
+          "newDrops": [
+            {
+              "id": "pb-pollen-hood",
+              "name": "ฮู้ดพรานเกสร",
+              "pool": "equipment",
+              "probability": 0.0044142857142857135,
+              "sell": 45,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-goldwind-bow",
+              "name": "ธนูปีกลมทอง",
+              "pool": "equipment",
+              "probability": 0.004291666666666667,
+              "sell": 75,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-goldwind-quiver",
+              "name": "ซองลูกธนูปีกทอง",
+              "pool": "equipment",
+              "probability": 0.006253571428571428,
+              "sell": 60,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-meadow-trousers",
+              "name": "กางเกงผู้เฝ้าทุ่งเกสร",
+              "pool": "equipment",
+              "probability": 0.00515,
+              "sell": 55,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-dawnheart-bell",
+              "name": "กระดิ่งหัวใจอรุณ",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250,
+              "iconCell": 12,
+              "role": "สมบัติหายากทุกมอน",
+              "origin": "new-map-rare"
+            }
+          ],
+          "noDropBefore": 0.1274948767732399,
+          "noDropAfter": 0.1072853529637161
+        },
+        {
+          "count": 16,
+          "name": "แตนปีกยาว",
+          "loose": 0,
+          "level": 12,
+          "hp": 439,
+          "shield": {
+            "max": 138,
+            "stunMs": 950,
+            "bonusPct": 35
+          },
+          "element": "wind",
+          "damage": [
+            [
+              21
+            ]
+          ],
+          "exp": 43,
+          "move": [
+            {
+              "id": "hollow.longwing-hornet.12.wind-shear",
+              "range": 193.5,
+              "reach": 215,
+              "windup": 500,
+              "period": 1170
+            }
+          ],
+          "sourceKey": "hollow.longwing-hornet.12:12",
+          "originalDrops": [
+            {
+              "id": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "pool": "mapRare",
+              "probability": 0.0005,
+              "sell": 250,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 450,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-goldwind-material",
+              "name": "ใยปีกแสง",
+              "pool": "material",
+              "probability": 0.4268306744147601,
+              "sell": 7,
+              "oldId": "hw-longwing-hornet-material",
+              "iconCell": 17,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-falls-orchid",
+              "name": "กล้วยไม้ม่านธาร",
+              "pool": "herb",
+              "probability": 0.26085908291200005,
+              "sell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-goldwind-trade",
+              "name": "ปลอกหางทอง",
+              "pool": "trade",
+              "probability": 0.1438561119,
+              "sell": 5,
+              "oldId": "hw-longwing-hornet-trade",
+              "iconCell": 18,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-goldwind-collectible",
+              "name": "ตาแก้วลม",
+              "pool": "collectible",
+              "probability": 0.029661054000000003,
+              "sell": 14,
+              "oldId": "hw-longwing-hornet-collectible",
+              "iconCell": 19,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-goldwind-treasure",
+              "name": "ปีกแก้วอรุณ",
+              "pool": "treasure",
+              "probability": 0.0029982000000000003,
+              "sell": 70,
+              "oldId": "hw-longwing-hornet-treasure",
+              "iconCell": 20,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-wasp-foil",
+              "name": "ดาบเหล็กในปีกยาว",
+              "pool": "equipment",
+              "probability": 0.00385,
+              "sell": 175,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hw-amberwing-bow",
+              "name": "ธนูปีกอำพัน",
+              "pool": "equipment",
+              "probability": 0.00385,
+              "sell": 175,
+              "origin": "existing-weight"
+            }
+          ],
+          "newDrops": [
+            {
+              "id": "pb-pollen-hood",
+              "name": "ฮู้ดพรานเกสร",
+              "pool": "equipment",
+              "probability": 0.0044142857142857135,
+              "sell": 45,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-goldwind-bow",
+              "name": "ธนูปีกลมทอง",
+              "pool": "equipment",
+              "probability": 0.004291666666666667,
+              "sell": 75,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-goldwind-quiver",
+              "name": "ซองลูกธนูปีกทอง",
+              "pool": "equipment",
+              "probability": 0.006253571428571428,
+              "sell": 60,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-meadow-trousers",
+              "name": "กางเกงผู้เฝ้าทุ่งเกสร",
+              "pool": "equipment",
+              "probability": 0.00515,
+              "sell": 55,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-dawnheart-bell",
+              "name": "กระดิ่งหัวใจอรุณ",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250,
+              "iconCell": 12,
+              "role": "สมบัติหายากทุกมอน",
+              "origin": "new-map-rare"
+            }
+          ],
+          "noDropBefore": 0.1274948767732399,
+          "noDropAfter": 0.1072853529637161
+        }
+      ]
+    },
+    {
+      "id": "pb-pollen-gulper",
+      "name": "อสูรแตรเกสร",
+      "keys": [
+        "goblin.rookie:12"
+      ],
+      "theme": "สัตว์สี่ขาหนัก ปากแตรดอกไม้สีม่วงพีช",
+      "habitat": "ชายทุ่งตะวันออกใกล้ทางเชื่อม",
+      "point": [
+        5091,
+        698
+      ],
+      "ability": "เหวี่ยงปากแตรกระแทกเป็นกรวย มีจังหวะฟาดชัด",
+      "scale": 72,
+      "items": [
+        "กลีบกรามระฆัง",
+        "น้ำหวานข้น",
+        "เกสรเขี้ยวคู่",
+        "แก่นแตรเกสร"
+      ],
+      "number": 6,
+      "population": 23,
+      "profiles": [
+        {
+          "count": 23,
+          "name": "กอบลินฝึกหัด",
+          "loose": 0,
+          "level": 12,
+          "hp": 447,
+          "shield": {
+            "max": 146,
+            "stunMs": 1050,
+            "bonusPct": 40
+          },
+          "element": "normal",
+          "damage": [
+            [
+              22
+            ]
+          ],
+          "exp": 43,
+          "move": [
+            {
+              "id": "goblin.swing",
+              "range": 103,
+              "reach": 98,
+              "windup": 470,
+              "period": 1300
+            }
+          ],
+          "sourceKey": "goblin.rookie:12",
+          "originalDrops": [
+            {
+              "id": "pb-pollen-gulper-material",
+              "name": "กลีบกรามระฆัง",
+              "pool": "material",
+              "probability": 0.4185637935699201,
+              "sell": 6,
+              "oldId": "meadow.old-cloth",
+              "iconCell": 21,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "herb.bluebell",
+              "name": "ดอกระฆังฟ้า",
+              "pool": "herb",
+              "probability": 0.29430266735385,
+              "sell": 2,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-pollen-gulper-trade",
+              "name": "น้ำหวานข้น",
+              "pool": "trade",
+              "probability": 0.14426601340875,
+              "sell": 5,
+              "oldId": "meadow.copper-button",
+              "iconCell": 22,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-pollen-gulper-collectible",
+              "name": "เกสรเขี้ยวคู่",
+              "pool": "collectible",
+              "probability": 0.029745569775,
+              "sell": 13,
+              "oldId": "meadow.camp-pin",
+              "iconCell": 23,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "pb-pollen-gulper-treasure",
+              "name": "แก่นแตรเกสร",
+              "pool": "treasure",
+              "probability": 0.0029985000000000003,
+              "sell": 65,
+              "oldId": "meadow.silver-badge",
+              "iconCell": 24,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.tracker-sword",
+              "name": "ดาบยาวพรานป่า",
+              "pool": "equipment",
+              "probability": 0.00225624202337909,
+              "sell": 75,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.acorn-bow",
+              "name": "ธนูปีกด้วงลูกโอ๊ก",
+              "pool": "equipment",
+              "probability": 0.00225624202337909,
+              "sell": 50,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "weapon.leaf-staff",
+              "name": "คทาหยดใบอ่อน",
+              "pool": "equipment",
+              "probability": 0.00225624202337909,
+              "sell": 30,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hat.oak-guard",
+              "name": "หมวกเกราะอัศวินโอ๊ก",
+              "pool": "equipment",
+              "probability": 0.003,
+              "sell": 40,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hat.spore-sage",
+              "name": "หมวกเวทสปอร์คราม",
+              "pool": "equipment",
+              "probability": 0.003,
+              "sell": 40,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "hat.ranger-leaf",
+              "name": "หมวกพรานปีกใบ",
+              "pool": "equipment",
+              "probability": 0.003,
+              "sell": 40,
+              "origin": "existing-weight"
+            },
+            {
+              "id": "ring.amber",
+              "name": "แหวนอำพัน",
+              "pool": "mapRare",
+              "probability": 0.0005,
+              "sell": 150,
+              "origin": "existing-weight"
+            }
+          ],
+          "newDrops": [
+            {
+              "id": "pb-sunbell-helm",
+              "name": "หมวกเกราะระฆังอรุณ",
+              "pool": "equipment",
+              "probability": 0.003531428571428571,
+              "sell": 45,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-petal-longsword",
+              "name": "ดาบยาวกลีบอรุณ",
+              "pool": "equipment",
+              "probability": 0.005722222222222222,
+              "sell": 75,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-bloom-tome",
+              "name": "สมุดเวทระฆังบุปผา",
+              "pool": "equipment",
+              "probability": 0.004270731707317073,
+              "sell": 60,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-meadow-coat",
+              "name": "เสื้อผู้เฝ้าทุ่งเกสร",
+              "pool": "equipment",
+              "probability": 0.004858490566037736,
+              "sell": 65,
+              "origin": "new-gear"
+            },
+            {
+              "id": "pb-dawnheart-bell",
+              "name": "กระดิ่งหัวใจอรุณ",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250,
+              "iconCell": 12,
+              "role": "สมบัติหายากทุกมอน",
+              "origin": "new-map-rare"
+            }
+          ],
+          "noDropBefore": 0.09385472982234289,
+          "noDropAfter": 0.07537185675533728
+        }
+      ]
+    }
+  ],
+  "gear": [
+    {
+      "id": "pb-sunbell-helm",
+      "name": "หมวกเกราะระฆังอรุณ",
+      "role": "Warrior",
+      "slot": "head",
+      "stats": {
+        "str": 1,
+        "vit": 1
+      },
+      "bonus": {
+        "def": 2
+      },
+      "sell": 45,
+      "average": 0.0012,
+      "sources": [
+        1,
+        6
+      ],
+      "level": 10,
+      "iconCell": 1,
+      "rate": 0.003531428571428571
+    },
+    {
+      "id": "pb-petal-longsword",
+      "name": "ดาบยาวกลีบอรุณ",
+      "role": "Warrior",
+      "slot": "right-hand",
+      "stats": {
+        "str": 2,
+        "agi": 1
+      },
+      "bonus": {
+        "atk": 8
+      },
+      "sell": 75,
+      "average": 0.0015,
+      "sources": [
+        2,
+        6
+      ],
+      "level": 10,
+      "iconCell": 2,
+      "rate": 0.005722222222222222
+    },
+    {
+      "id": "pb-sunbell-shield",
+      "name": "โล่ระฆังอรุณ",
+      "role": "Warrior",
+      "slot": "left-hand",
+      "stats": {
+        "vit": 1,
+        "dex": 1
+      },
+      "bonus": {
+        "def": 6
+      },
+      "sell": 60,
+      "average": 0.0017,
+      "sources": [
+        1,
+        4
+      ],
+      "level": 10,
+      "iconCell": 3,
+      "rate": 0.005149999999999999
+    },
+    {
+      "id": "pb-pollen-witch-hat",
+      "name": "หมวกเวทบุปผา",
+      "role": "Mage",
+      "slot": "head",
+      "stats": {
+        "int": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 8
+      },
+      "sell": 45,
+      "average": 0.0012,
+      "sources": [
+        3,
+        4
+      ],
+      "level": 10,
+      "iconCell": 4,
+      "rate": 0.00309
+    },
+    {
+      "id": "pb-bloom-staff",
+      "name": "คทาดวงเกสร",
+      "role": "Mage",
+      "slot": "right-hand",
+      "stats": {
+        "int": 2,
+        "luk": 1
+      },
+      "bonus": {
+        "matk": 7
+      },
+      "sell": 75,
+      "average": 0.0015,
+      "sources": [
+        3,
+        4
+      ],
+      "level": 10,
+      "iconCell": 5,
+      "rate": 0.0038625
+    },
+    {
+      "id": "pb-bloom-tome",
+      "name": "สมุดเวทระฆังบุปผา",
+      "role": "Mage",
+      "slot": "left-hand",
+      "stats": {
+        "int": 1,
+        "agi": 1
+      },
+      "bonus": {
+        "mp": 15
+      },
+      "sell": 60,
+      "average": 0.0017,
+      "sources": [
+        3,
+        6
+      ],
+      "level": 10,
+      "iconCell": 6,
+      "rate": 0.004270731707317073
+    },
+    {
+      "id": "pb-pollen-hood",
+      "name": "ฮู้ดพรานเกสร",
+      "role": "Archer",
+      "slot": "head",
+      "stats": {
+        "agi": 1,
+        "dex": 1
+      },
+      "bonus": {
+        "hp": 6
+      },
+      "sell": 45,
+      "average": 0.0012,
+      "sources": [
+        2,
+        5
+      ],
+      "level": 10,
+      "iconCell": 7,
+      "rate": 0.0044142857142857135
+    },
+    {
+      "id": "pb-goldwind-bow",
+      "name": "ธนูปีกลมทอง",
+      "role": "Archer",
+      "slot": "right-hand",
+      "stats": {
+        "dex": 2,
+        "agi": 1
+      },
+      "bonus": {
+        "atk": 8
+      },
+      "sell": 75,
+      "average": 0.0015,
+      "sources": [
+        1,
+        5
+      ],
+      "level": 10,
+      "iconCell": 8,
+      "rate": 0.004291666666666667
+    },
+    {
+      "id": "pb-goldwind-quiver",
+      "name": "ซองลูกธนูปีกทอง",
+      "role": "Archer",
+      "slot": "left-hand",
+      "stats": {
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "hp": 8
+      },
+      "sell": 60,
+      "average": 0.0017,
+      "sources": [
+        2,
+        5
+      ],
+      "level": 10,
+      "iconCell": 9,
+      "rate": 0.006253571428571428
+    },
+    {
+      "id": "pb-meadow-coat",
+      "name": "เสื้อผู้เฝ้าทุ่งเกสร",
+      "role": "ทุกอาชีพ",
+      "slot": "body",
+      "stats": {
+        "agi": 1,
+        "vit": 1
+      },
+      "bonus": {
+        "def": 3,
+        "hp": 5
+      },
+      "sell": 65,
+      "average": 0.0025,
+      "sources": [
+        1,
+        3,
+        6
+      ],
+      "level": 10,
+      "iconCell": 10,
+      "rate": 0.004858490566037736
+    },
+    {
+      "id": "pb-meadow-trousers",
+      "name": "กางเกงผู้เฝ้าทุ่งเกสร",
+      "role": "ทุกอาชีพ",
+      "slot": "legs",
+      "stats": {
+        "dex": 1,
+        "agi": 1
+      },
+      "bonus": {
+        "def": 2
+      },
+      "sell": 55,
+      "average": 0.0025,
+      "sources": [
+        2,
+        4,
+        5
+      ],
+      "level": 10,
+      "iconCell": 11,
+      "rate": 0.00515
+    }
+  ],
+  "rare": {
+    "id": "pb-dawnheart-bell",
+    "name": "กระดิ่งหัวใจอรุณ",
+    "pool": "mapRare",
+    "probability": 0.0001,
+    "sell": 250,
+    "iconCell": 12,
+    "role": "สมบัติหายากทุกมอน"
+  },
+  "grade": {
+    "common": 0.6,
+    "uncommon": 0.25,
+    "rare": 0.15,
+    "options": [
+      0,
+      1,
+      2
+    ]
+  },
+  "set": {
+    "name": "ผู้เฝ้าทุ่งเกสร",
+    "level": 10,
+    "grouping": "หัว เสื้อ กางเกง และอาวุธหลัก/รองนับรวมกลุ่มมือ",
+    "tiers": [
+      {
+        "count": 2,
+        "bonus": {
+          "hp": 8
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "crit": 35,
+          "guard": 30
+        }
+      }
+    ]
+  },
+  "averages": {
+    "coinsBefore": 5.982977076146057,
+    "coinsAfter": 7.113477076146056,
+    "noDropBefore": 0.12154884260531958,
+    "noDropAfter": 0.10324884260531957,
+    "newGear": 0.018199999999999997,
+    "newRare": 0.0001
+  }
+}

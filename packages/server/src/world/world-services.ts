@@ -1,6 +1,6 @@
 // ทางเรียกแมพล่าสุดและภารกิจจากห้องแมพ · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026)
 
-import { S2C, type MapsSeenEvent, type QuestEvent, type WorldStore } from "@upclass/shared";
+import { S2C, type MapsSeenEvent, type QuestEvent, type SpotToSave, type WorldStore } from "@upclass/shared";
 import { FIRST_STEPS_QUEST, QUESTS } from "@upclass/shared/data/quests.ts";
 import { CLASS_PATH_MESSAGE, CLASS_PATH_QUEST_ID, CLASS_PATH_TALK_EVENT, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { getServices } from "../services.ts";
@@ -39,7 +39,7 @@ export async function recordClassPathTalk(playerId: string): Promise<void> {
 }
 
 /** จดแมพล่าสุดเมื่อผู้เล่นเข้าห้องแมพ ล้มเหลวแล้วแค่บันทึก log (ไม่ขวางการเล่น) · (G1.30) spot = จุดยืน ไม่ใส่ = ลืมจุดเดิม */
-export async function recordArrival(playerId: string, mapId: string, spot?: { x: number; y: number }): Promise<void> {
+export async function recordArrival(playerId: string, mapId: string, spot?: SpotToSave): Promise<void> {
   try {
     await worldStore().setLastMap(playerId, mapId, spot);
   } catch (err) {

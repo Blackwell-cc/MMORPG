@@ -838,5 +838,6 @@
   },
   "minimap": {
     "file": "../v71/map/hollowwood-01.webp"
-  }
+  },
+  "groundPreview": "floor.webp"
 }

@@ -1,7 +1,8 @@
 // ค่าตั้งของห้องแมพ ทดสอบเปลี่ยนได้ก่อนสร้างห้อง เพื่อให้ผลเดิมทุกครั้ง · เจ้าของไฟล์: ลูกทีม ก
 // เครื่องผู้เล่นเปลี่ยนค่าเหล่านี้ไม่ได้ (ไม่ได้อ่านจากตัวเลือกตอนเข้าห้อง)
 
-import { ARRIVAL_GUARD_MS, RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
+import { RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
+import { ARRIVAL_HOLD_MS } from "./arrival-guard.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { DASH, type DashDef } from "@upclass/shared/data/dash.ts";
 import { FIELD_SLIME_COUNT } from "@upclass/shared/data/slime.ts";
@@ -122,7 +123,7 @@ function defaults(): FieldRoomConfig {
     playerSpawnJitter: 100,
     reconnectWindowSeconds: RECONNECT_WINDOW_SECONDS,
     messageLimit: messageLimitFromEnv(),
-    arrivalGuardMs: ARRIVAL_GUARD_MS,
+    arrivalGuardMs: ARRIVAL_HOLD_MS,
     collision: meadowCollision,
     sight: meadowSight,
     // (G6.2 แชมป์ 22 ธ.ค. 2026 · เจ้าของรับตัวเลือก ข ทั้งชุด) เลิกไล่แล้วเลือดเต็ม ไม่ได้ EXP ไม่รับดาเมจตอนเดินกลับ (นานสุด 20 วินาที = ค่าทดลอง)

@@ -1,14 +1,16 @@
-// (G9.77 · แชมป์ ทีม G 23 ธ.ค. 2026 · หัวหน้ารับแบบนี้) ช่วงกันโดนตอนมาถึงแมพ
+// (G9.77 · แชมป์ ทีม G 23 ธ.ค. 2026 · G1.31 เจ้าของสั่ง 27 ธ.ค.) ช่วงกันโดนตอนมาถึงแมพ
 // เครื่องผู้เล่นขึ้นจอโหลดเต็มจอจนแมพรอบตัวพร้อม (ui/map-loading.ts ของไคลเอนต์ และจอแรกตอนเข้าเกม)
-// ระหว่างนั้นผู้เล่นมองไม่เห็นและกดอะไรไม่ได้: ห้องทำเหมือนตัวนี้ "หลุด" สำหรับมอน (ไม่ถูกเลือกเป็นเป้า ไม่โดนตี จึงไม่ถูกผลักและไม่ตาย)
+// ระหว่างนั้นผู้เล่นมองไม่เห็นและกดอะไรไม่ได้: ห้องทำเหมือนตัวนี้ "หลุด" สำหรับมอน (ไม่ถูกเลือก ไม่โดน ไม่ถูกผลัก)
 //
-// - เริ่ม: ทุกการเข้าห้องที่ได้ที่นั่งใหม่ (ตั๋วย้ายแมพ ส่งต่อห้อง เข้าเกมครั้งแรก เปิดหน้าใหม่รับช่วงตัวละคร)
-//   ต่อใหม่ที่นั่งเดิม (onReconnect) ไม่เริ่มใหม่และไม่ต่อเวลา · เวลาตั้งที่เซิร์ฟเวอร์เท่านั้น
-// - จบ: ข้อความเล่นเกมแรกจากตัวนั้น (เดินจริง ตี สกิล พุ่ง ยา ใช้ของ เก็บของ สวม/ถอด วาร์ป เควส ลงแต้ม ...)
-//   หรือ C2S.arrived (จอโหลดปิด) หรือครบ ARRIVAL_GUARD_MS · อะไรมาก่อนก็จบตอนนั้น
-// - ไม่จบ: C2S.arrived ไม่มีข้อมูล ส่งซ้ำไม่มีผล ไม่เริ่มและไม่ต่อเวลา · ปุ่มเดินทิศ 0 (หยุด) · ปิดหน้า · ตั้งชื่อ
-//   แชต ปาร์ตี้ เพื่อน ส่งความเห็น ลงทะเบียนแยกจากตาราง messages ของห้อง จึงไม่จบช่วงนี้ (ไม่ใช่การเล่น)
-// กันเปิดหน้าใหม่กลางไฟต์แล้วดื่มยาสบาย ๆ: ใช้ยาก็จบช่วงกันโดนทันที
+// - เริ่ม: ทุกการเข้าห้องที่ได้ที่นั่งใหม่ (ตั๋วย้ายแมพ ส่งต่อห้อง เข้าเกมครั้งแรก เปิดหน้าใหม่รับช่วง) เวลาตั้งที่เซิร์ฟเวอร์เท่านั้น
+// - จอโหลดปิด (C2S.arrived) หรือเริ่มเดิน: เหลืออีก ARRIVAL_GRACE_MS ให้ตั้งตัว (เดินระหว่างนั้นได้)
+// - จบทันที: ลงมือเล่น (PLAY: ตี สกิล พุ่ง ใช้ของ เก็บของ สวม/ถอด วาร์ป เควส ลงแต้ม เปลี่ยนอาชีพ)
+//   ใช้ยาก็จบ จึงเปิดหน้าใหม่กลางไฟต์แล้วดื่มยาสบาย ๆ ไม่ได้
+// - ข้อความอื่นไม่จบ: เครื่องผู้เล่นส่งเองระหว่างจอโหลด (จุดเกิดมอน พื้นที่ AUTO ยกเลิกเล็ง) · G1.31 คือบั๊กจากตรงนี้:
+//   เดิมนับทุกข้อความที่ไม่อยู่ในข้อยกเว้น คำขอจุดเกิดมอน (G18.69) จึงเลิกกันโดนตั้งแต่จอยังไม่ปิด
+//   ข้อความใหม่ในอนาคตไม่จบช่วงนี้จนกว่าจะเติมใน PLAY
+// - C2S.arrived ไม่มีข้อมูล ส่งซ้ำไม่มีผล ไม่เริ่มและไม่ต่อเวลา · ครบ arrivalGuardMs ของห้อง (5 นาที) จบเอง: ตัวที่ยังไม่ลงมือทำอะไรไม่ได้เปรียบใคร
+// - ต่อใหม่ที่นั่งเดิม (onReconnect): ได้ช่วงตั้งตัว ARRIVAL_GRACE_MS (ระหว่างหลุดมอนไม่เห็นอยู่แล้ว)
 import type { Client } from "colyseus";
 import { ARRIVAL_GUARD_MS, C2S } from "@upclass/shared";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
@@ -17,17 +19,27 @@ import { parseInput } from "./validate.ts";
 /** ช่วงกันโดนนานสุด (shared ARRIVAL_GUARD_MS) · หัวหน้าให้ 60 วินาที: เข้าแมพครั้งแรกบนเน็ตช้าอาจเกิน 20 วินาที (ระหว่างนี้ผู้เล่นทำอะไรไม่ได้อยู่แล้ว) */
 export { ARRIVAL_GUARD_MS };
 
-/** ข้อความในตาราง messages ที่ไม่ใช่การเล่น: ไม่จบช่วงกันโดน */
-const NOT_PLAY: ReadonlySet<string> = new Set([C2S.closingPage, C2S.chooseName]);
+/** (G1.31) ห้องรอจอโหลดได้นานเท่านี้ (แท็บถูกพับ เครื่องช้ามาก) · จอโหลดเองเปิดไม่เกิน 55 วินาที */
+export const ARRIVAL_HOLD_MS = 5 * 60_000;
+/** (G1.31) เวลาตั้งตัวหลังจอโหลดปิด หรือหลังต่อใหม่ */
+export const ARRIVAL_GRACE_MS = 5000;
 
-/** ข้อความนี้จากตัวที่กำลังมาถึง = เริ่มเล่นแล้ว (จบช่วงกันโดน) */
-export function endsArrival(type: string, msg: unknown): boolean {
-  if (NOT_PLAY.has(type)) return false;
+/** ข้อความที่เป็นการลงมือเล่น: จบช่วงกันโดนทันที · เดิน (C2S.input) ดูที่ arrivalStep */
+const PLAY: ReadonlySet<string> = new Set([
+  C2S.attack, C2S.dash, C2S.useItem, C2S.pickup, C2S.equip, C2S.unequip, C2S.warp, C2S.revive,
+  C2S.allocateStats, C2S.learnSkills, C2S.resetSkills, C2S.changeJob, "mainQuestAction",
+]);
+
+/** ผลของข้อความต่อช่วงกันโดน: play = จบ · here = จอปิดแล้ว (เริ่มช่วงตั้งตัว) · undefined = ไม่มีผล */
+export type ArrivalStep = "play" | "here" | undefined;
+
+export function arrivalStep(type: string, msg: unknown): ArrivalStep {
+  if (type === C2S.arrived) return "here";
   if (type === C2S.input) {
     const m = parseInput(msg);
-    return !!m && (m.moveX !== 0 || m.moveY !== 0);
+    return m && (m.moveX !== 0 || m.moveY !== 0) ? "here" : undefined;
   }
-  return true;
+  return PLAY.has(type) ? "play" : undefined;
 }
 
 /** ตัวละครในห้อง (PlayerRuntime ของ FieldRoom) ส่วนที่ใช้ที่นี่ */
@@ -39,11 +51,14 @@ interface Arriving {
 /** เวลาจบช่วงกันโดนต่อตัวละครในหน่วยความจำ (ผูกกับวัตถุตัวละคร: เปิดหน้าใหม่รับช่วงใช้วัตถุเดิม) */
 export class ArrivalGuard {
   private readonly until = new WeakMap<object, number>();
+  /** จอโหลดปิดแล้ว กำลังอยู่ในช่วงตั้งตัว */
+  private readonly here = new WeakSet<object>();
 
   /** ได้ที่นั่งใหม่: เริ่มช่วงกันโดน · ms 0 = ไม่กัน (ชุดทดสอบเดิม) · ปุ่มเดินและท่าที่รอไว้ของหน้าเก่าทิ้ง ตัวจึงไม่ไหลใต้จอโหลด */
   start(rt: Arriving, now: number, ms = ARRIVAL_GUARD_MS): void {
     rt.move = { x: 0, y: 0 };
     rt.buffered = null;
+    this.here.delete(rt);
     if (ms > 0) this.until.set(rt, now + ms);
     else this.until.delete(rt);
   }
@@ -57,6 +72,20 @@ export class ArrivalGuard {
     return false;
   }
 
+  /** จอโหลดปิดหรือเริ่มเดิน: เหลือช่วงตั้งตัว ครั้งเดียวต่อการมาถึง · ไม่มีช่วงกันโดนอยู่ = ไม่ทำอะไร */
+  arrived(rt: object, now: number): void {
+    if (!this.active(rt, now) || this.here.has(rt)) return;
+    this.here.add(rt);
+    this.until.set(rt, Math.min(this.until.get(rt)!, now + ARRIVAL_GRACE_MS));
+  }
+
+  /** ต่อใหม่ที่นั่งเดิม: ช่วงตั้งตัว · จอโหลดยังไม่ปิดตั้งแต่ก่อนหลุด = ช่วงเดิมเดินต่อ */
+  back(rt: object, now: number): void {
+    if (this.active(rt, now)) return;
+    this.here.add(rt);
+    this.until.set(rt, now + ARRIVAL_GRACE_MS);
+  }
+
   /** จบช่วงกันโดน (ไม่มีช่วงอยู่ = ไม่ทำอะไร) · คืน true ถ้าเพิ่งจบ */
   end(rt: object): boolean {
     return this.until.delete(rt);
@@ -66,10 +95,10 @@ export class ArrivalGuard {
 type Handler = (this: unknown, client: Client, msg: unknown, ...rest: unknown[]) => unknown;
 
 /**
- * ห่อตาราง messages ของห้อง: ข้อความเล่นเกมจบช่วงกันโดนก่อนทำงานตามเดิม และเพิ่มตัวรับ C2S.arrived
- * end(client) หาตัวละครเองและเรียก ArrivalGuard.end
+ * ห่อตาราง messages ของห้อง: บอกห้องว่าข้อความนี้มีผลต่อช่วงกันโดนอย่างไรก่อนทำงานตามเดิม และเพิ่มตัวรับ C2S.arrived
+ * onStep(client, step) หาตัวละครเองและเรียก ArrivalGuard.end / arrived
  */
-export function guardArrivalMessages<T extends Record<string, unknown>>(table: T, end: (client: Client) => void): T {
+export function guardArrivalMessages<T extends Record<string, unknown>>(table: T, onStep: (client: Client, step: "play" | "here") => void): T {
   const out: Record<string, unknown> = {};
   for (const [type, value] of Object.entries(table)) {
     if (typeof value !== "function") {
@@ -78,10 +107,11 @@ export function guardArrivalMessages<T extends Record<string, unknown>>(table: T
     }
     const fn = value as Handler;
     out[type] = function (this: unknown, client: Client, msg: unknown, ...rest: unknown[]) {
-      if (endsArrival(type, msg)) end(client);
+      const step = arrivalStep(type, msg);
+      if (step) onStep(client, step);
       return fn.call(this, client, msg, ...rest);
     };
   }
-  out[C2S.arrived] = (client: Client) => end(client);
+  out[C2S.arrived] = (client: Client) => onStep(client, "here");
   return out as T;
 }
