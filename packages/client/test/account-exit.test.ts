@@ -61,7 +61,7 @@ test("G15.50 the account card sits under the settings menu on every tab, and lea
   const settings = readFileSync(new URL("../src/ui/hud-windows.ts", import.meta.url), "utf8");
   const card = readFileSync(new URL("../src/ui/settings-account.ts", import.meta.url), "utf8");
   // การ์ดอยู่ในคอลัมน์เมนู (aside) ไม่ใช่ในหน้าของหมวดใดหมวดหนึ่ง · ปุ่มเดิมท้ายหมวดการเล่นเลิกใช้
-  assert.match(settings, /new AccountCard\(el\("div", "set-forest set-art", aside\), this\.body, player,/);
+  assert.match(settings, /new AccountCard\(el\("div", "set-forest set-art", aside\), this\.frame, player,/);
   assert.doesNotMatch(settings, /set-exits/);
   // ปุ่มบนการ์ดเปิดหน้ายืนยันเท่านั้น · เหตุการณ์ออกจริงส่งจากปุ่มในหน้ายืนยันที่เดียว
   assert.match(card, /b\.addEventListener\("click", \(\) => this\.open\(kind\)\)/);

@@ -313,7 +313,7 @@ export class SettingsWindow extends HudWindow {
       this.tabButtons.set(t, b);
     }
     // (G15.50 เจ้าของสั่ง 27 ธ.ค.) ช่องภาพทุ่งเป็นการ์ดบัญชี: ตัวที่เล่นอยู่ เปลี่ยนตัวละคร ออกจากระบบ (ui/settings-account.ts)
-    this.account = new AccountCard(el("div", "set-forest set-art", aside), this.body, player, this.selectAbort.signal);
+    this.account = new AccountCard(el("div", "set-forest set-art", aside), this.frame, player, this.selectAbort.signal);
     void this.account.load(fetchBetaInfo(defaultEndpoint()), accountStatus());
     // (G15.33) คอลัมน์ขวา = หน้าของหมวด + แถวปุ่มในพื้นครีม · แถบเขียวล่างของกรอบสูงแค่ 41 พิกเซล ใส่ปุ่มไม่พอดี
     const main = el("div", "set-main", this.body);
@@ -888,7 +888,6 @@ function ensureStyle(): void {
 .set-feedback-ico{width:26px;height:26px}
 .set-reset,.set-done{width:178px}
 .set-done{background:linear-gradient(#ffe58d,#e89c33);box-shadow:inset 0 0 0 2px #ffefbb,0 2px #784412}
-.hwin-settings .tboard-body{position:relative}
 ${ACCOUNT_CSS}`;
   document.head.append(style);
 }

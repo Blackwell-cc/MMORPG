@@ -64,7 +64,7 @@ export class AccountCard {
   private asking: ExitKind | undefined;
   private leaving = false;
 
-  /** card = ช่องภาพทุ่งใต้เมนูซ้าย · over = พื้นที่ที่หน้ายืนยันทับ (เนื้อหน้าต่างทั้งหมด) */
+  /** card = ช่องภาพทุ่งใต้เมนูซ้าย · over = กรอบหน้าต่าง หน้ายืนยันทับแผ่นกระดาษทั้งแผ่น */
   constructor(private readonly card: HTMLElement, over: HTMLElement, private readonly player: () => PlayerStats | undefined, signal: AbortSignal) {
     card.classList.add("set-account");
     this.who = add("div", "set-who", card);
@@ -209,7 +209,7 @@ export const ACCOUNT_CSS = `
 .set-account .set-btn .snd-svg{width:22px;height:22px}
 .set-account .set-btn[hidden]{display:none}
 .set-account .set-character{color:#fff3cd;background:linear-gradient(#35836a,#1a5746);border-color:#0f3328;box-shadow:inset 0 0 0 2px #e0b563,0 2px #0a221b}
-.set-leave{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#0f2521a8;border-radius:12px;white-space:normal}
+.set-leave{position:absolute;inset:56px 13px 48px;z-index:5;display:grid;place-items:center;background:#0f2521a8;border-radius:4px;white-space:normal}
 .set-leave[hidden]{display:none}
 .set-leave-box{width:min(560px,92%);padding:26px 34px 28px;text-align:center;border:3px solid #a8793b;border-radius:18px;background:linear-gradient(#fffaea,#f6e6bf);box-shadow:inset 0 0 0 3px #fff6d8,0 14px 34px #0a1d1a99}
 .set-leave-ico{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:50%;color:#fff1c6;background:linear-gradient(#2f7a62,#154a3c);box-shadow:inset 0 0 0 2px #e0b563,0 3px 6px #0004}
