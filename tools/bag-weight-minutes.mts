@@ -21,7 +21,7 @@ const potions = bagWeight([{ itemTypeId: ITEM.hpPotionS, qty: 20 }, { itemTypeId
 console.log(`ฐาน ${base} WT · พกยา 20 + 20 + มานา 100 = ${potions} WT`);
 for (const [name, level, types, str, perMin] of ROWS) {
   const near = (Object.values(types) as { level?: number; drops: never }[]).filter((d) => Math.abs((d.level ?? 0) - level) <= 2);
-  const wt = near.reduce((sum, d) => sum + [...dropOdds(d.drops)].reduce((t, [id, p]) => t + p * itemWeight(id), 0), 0) / near.length;
+  const wt = near.reduce((sum, d) => sum + [...dropOdds(d.drops, d.level)].reduce((t, [id, p]) => t + p * itemWeight(id), 0), 0) / near.length;
   const cap = bagCapacity(str) - BAG_WEIGHT.base + base;
   console.log(`${name}: จุได้ ${cap} WT · ${wt.toFixed(2)} WT ต่อตัว · ${(wt * perMin).toFixed(0)} WT ต่อนาที · เต็ม 90% ใน ${((autoStopWeight(cap) - potions) / (wt * perMin)).toFixed(0)} นาที`);
 }

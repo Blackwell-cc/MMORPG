@@ -2244,7 +2244,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const meadowTrial = classTrialOn() && this.state.mapId === "meadow-01" && m.def.codexKey && MEADOW_DROPS[m.def.codexKey];
     const jobPool = meadowTrial ? openingJobExp(m.def.exp) : jobExpFromBaseExp(m.def.exp);
     const jobShare = new Map(splitKillExp(jobPool, shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
-    const rolled = planKillDrops({ table: m.def.drops, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
+    const rolled = planKillDrops({ table: m.def.drops, level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     /**
      * (G10.27) เยลลี่ธรรมดาที่เป็นของผู้เล่นคนนี้คนเดียวในการตายครั้งนี้ (ลำดับใน rolled)
      * กองที่สมาชิกปาร์ตี้คนอื่นเก็บได้ด้วย (ใครเก็บก่อนได้ก่อน) ไม่นับ จึงไม่ถูกเปลี่ยนเป็นของบทสอนส่วนตัว (ตรงกับ Codex PR #5)

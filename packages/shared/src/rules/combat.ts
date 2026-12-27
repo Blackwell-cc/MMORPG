@@ -3,7 +3,8 @@
 
 import type { DropSpec } from "../services.ts";
 import type { DropChance } from "../data/slime.ts";
-import { dropRateOf } from "../data/drop-rate.ts";
+import { dropRateOf, gearCapOf } from "../data/drop-rate.ts";
+import { equipmentOf } from "../data/equipment.ts";
 import { playerAttackMultiplier } from "../data/progression.ts";
 import { distance, type Point } from "./geometry.ts";
 import type { Rng } from "./random.ts";
@@ -195,28 +196,26 @@ export function pickDrop(table: readonly DropChance[], rng: Rng): DropChance | u
 
 /**
  * สุ่มของดรอปของมอน 1 ตัว: แถวที่ชนะตามตารางเดิม (pickDrop) แล้วเก็บไว้ตามอัตราของกลุ่ม (G6.109 data/drop-rate.ts)
+ * level = เลเวลมอนตัวนี้ (เพดานอุปกรณ์) · base = ตารางเต็มของมอน เมื่อ table ถูกคูณส่วนแบ่งปาร์ตี้มาแล้ว
  * อัตราต่ำกว่า 1 ใช้ rng เพิ่ม 1 ครั้ง · ไม่ผ่าน = ไม่ดรอปเลย ไม่เลื่อนไปแถวถัดไป โอกาสของแถวอื่นจึงไม่เปลี่ยน
  * จำนวน 1 เสมอ (min/max ในตารางไม่ใช้แล้ว ตารางของ Codex ไม่แก้)
  * ปาร์ตี้แบบของใครของมัน: สมาชิกแต่ละคนเรียกครั้งละตัว จึงได้คนละไม่เกิน 1 ชิ้นต่อมอน
  */
-export function rollDrops(table: readonly DropChance[], rng: Rng): DropSpec[] {
+export function rollDrops(table: readonly DropChance[], rng: Rng, level: number | undefined, base = table): DropSpec[] {
   const row = pickDrop(table, rng);
   if (!row) return [];
-  const keep = dropRateOf(row.pool);
+  const keep = keepRate(base, row.pool, level);
   if (keep < 1 && rng() >= keep) return [];
   return [{ itemTypeId: row.itemTypeId, qty: 1 }];
 }
 
-const oddsOf = new WeakMap<readonly DropChance[], ReadonlyMap<string, number>>();
-/**
- * (G6.109) โอกาสจริงที่จะได้แต่ละชิ้นต่อการล้ม 1 ตัว ตรงกับ rollDrops ทุกแบบตาราง (คำนวณ ไม่สุ่ม)
- * ทุกที่ที่แสดงหรือคิดโอกาสดรอปใช้ฟังก์ชันนี้: สมุดมอน แผงไอเทม ร้านพริม เครื่องมือคิดรายได้
- */
-export function dropOdds(table: readonly DropChance[]): ReadonlyMap<string, number> {
-  const known = oddsOf.get(table);
+const pickOddsOf = new WeakMap<readonly DropChance[], ReadonlyMap<DropChance, number>>();
+/** โอกาสที่แต่ละแถวชนะใน pickDrop (ตารางเดิมก่อนลดอัตรา) คำนวณ ไม่สุ่ม */
+export function pickOdds(table: readonly DropChance[]): ReadonlyMap<DropChance, number> {
+  const known = pickOddsOf.get(table);
   if (known) return known;
-  const out = new Map<string, number>();
-  const add = (row: DropChance, p: number) => out.set(row.itemTypeId, (out.get(row.itemTypeId) ?? 0) + p * dropRateOf(row.pool));
+  const out = new Map<DropChance, number>();
+  const add = (row: DropChance, p: number) => out.set(row, p);
   if (isOneDraw(table)) for (const row of table) add(row, row.chance);
   else {
     let left = 1;
@@ -235,6 +234,32 @@ export function dropOdds(table: readonly DropChance[]): ReadonlyMap<string, numb
       left *= 1 - row.chance;
     }
   }
-  oddsOf.set(table, out);
+  pickOddsOf.set(table, out);
+  return out;
+}
+
+/** อัตราที่เก็บแถวที่ชนะไว้: ตามกลุ่ม · อุปกรณ์ลดต่อจนโอกาสรวม (นับชิ้นสวมใส่ที่เป็นของหายากประจำแมพด้วย) ไม่เกินเพดานของเลเวลมอน */
+function keepRate(table: readonly DropChance[], pool: string | undefined, level: number | undefined): number {
+  const rate = dropRateOf(pool);
+  if (pool !== "equipment") return rate;
+  let gear = 0;
+  let rare = 0;
+  for (const [row, p] of pickOdds(table)) {
+    if (row.pool === "equipment") gear += p;
+    else if (equipmentOf(row.itemTypeId)) rare += p;
+  }
+  return gear > 0 ? Math.min(rate, Math.max(0, gearCapOf(level) - rare) / gear) : rate;
+}
+
+/**
+ * (G6.109) โอกาสจริงที่จะได้แต่ละชิ้นต่อการล้มมอนเลเวลนี้ 1 ตัว ตรงกับ rollDrops ทุกแบบตาราง (คำนวณ ไม่สุ่ม)
+ * ทุกที่ที่แสดงหรือคิดโอกาสดรอปใช้ฟังก์ชันนี้: สมุดมอน แผงไอเทม ร้านพริม เครื่องมือคิดรายได้
+ */
+export function dropOdds(table: readonly DropChance[], level: number | undefined): ReadonlyMap<string, number> {
+  const gear = keepRate(table, "equipment", level);
+  const out = new Map<string, number>();
+  for (const [row, p] of pickOdds(table)) {
+    out.set(row.itemTypeId, (out.get(row.itemTypeId) ?? 0) + p * (row.pool === "equipment" ? gear : dropRateOf(row.pool)));
+  }
   return out;
 }

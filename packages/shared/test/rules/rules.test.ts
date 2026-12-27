@@ -192,21 +192,21 @@ test("ดรอป (G6.46): สุ่มทุกแถว ได้หลาย
     { itemTypeId: "d", chance: 0.3, min: 1, max: 1 },
   ];
   // ทุกแถวสำเร็จ: c กับ d หายากเท่ากัน เอาแถวที่มาก่อน · จำนวน 1 แม้ตารางบอก 2–6
-  assert.deepEqual(rollDrops(table, () => 0.1), [{ itemTypeId: "c", qty: 1 }]);
+  assert.deepEqual(rollDrops(table, () => 0.1, 1), [{ itemTypeId: "c", qty: 1 }]);
   // สำเร็จแค่ a กับ b (0.5 < 0.6 แต่ไม่ < 0.3) = เก็บ b ที่หายากกว่า จำนวน 1
-  assert.deepEqual(rollDrops(table, () => 0.5), [{ itemTypeId: "b", qty: 1 }]);
-  assert.deepEqual(rollDrops(table, () => 0.99), []);
+  assert.deepEqual(rollDrops(table, () => 0.5, 1), [{ itemTypeId: "b", qty: 1 }]);
+  assert.deepEqual(rollDrops(table, () => 0.99, 1), []);
   // ใช้ rng แถวละ 1 ครั้งเสมอ (ไม่สุ่มจำนวนเพิ่ม)
   let calls = 0;
-  rollDrops(table, () => (calls++, 0.1));
+  rollDrops(table, () => (calls++, 0.1), 1);
   assert.equal(calls, table.length);
   // ทั้ง seed ได้ไม่เกิน 1 ชิ้น
   const rng = createRng(5);
   for (let i = 0; i < 2000; i++) {
-    const out = rollDrops(table, rng);
+    const out = rollDrops(table, rng, 1);
     assert.ok(out.length <= 1 && out.every((d) => d.qty === 1));
   }
-  assert.deepEqual(rollDrops(table, createRng(5)), rollDrops(table, createRng(5)));
+  assert.deepEqual(rollDrops(table, createRng(5), 1), rollDrops(table, createRng(5), 1));
 });
 
 test("G7.101 an existing sample above the public cap (49 since G4.33) keeps its level and equipment eligibility",()=>{

@@ -155,7 +155,7 @@ export class PrimBrew {
     text(title, amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":"ทุ่งใบอ่อน", "", "b");
     text(title, "โอกาสดรอป", "", "small");
     (amber?amberMobs:mill?millMobs:camp?campMobs:tower?towerMobs:monsters).forEach((mon, index) => {
-      const odds = dropOdds(mon.drops).get(id);
+      const odds = dropOdds(mon.drops, mon.level).get(id);
       if (odds === undefined) return;
       const row = el("div", "prim-row prim-tile", dialog);
       const icon = el("div", "prim-mon", row);

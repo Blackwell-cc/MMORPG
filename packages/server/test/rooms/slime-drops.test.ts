@@ -21,7 +21,7 @@ test("สไลม์ไม่ดรอปเหรียญ: ตารางไ
   let coins = 0;
   const N = 20_000;
   for (let i = 0; i < N; i++) {
-    const out = rollDrops(SLIME_LEAF.drops, rng);
+    const out = rollDrops(SLIME_LEAF.drops, rng, SLIME_LEAF.level);
     assert.ok(out.length <= 1 && out.every((d) => d.qty === 1), "(G6.46) ตัวละไม่เกิน 1 ชิ้น จำนวน 1");
     for (const d of out) {
       if (d.itemTypeId === ITEM.coin) coins += d.qty;
@@ -49,7 +49,7 @@ test("(G6.46) มอนทุกชนิด: ตัวละไม่เกิ�
     let easy = 0;
     let empty = 0;
     for (let i = 0; i < N; i++) {
-      const out = rollDrops(table, rng);
+      const out = rollDrops(table, rng, def.level);
       assert.ok(out.length <= 1, `${def.typeId} ได้ ${out.length} ชิ้น`);
       if (out.length === 0) empty++;
       for (const d of out) {
@@ -59,7 +59,7 @@ test("(G6.46) มอนทุกชนิด: ตัวละไม่เกิ�
       }
     }
     // (G6.109) The expected numbers come from dropOdds (same rule as the screens), which drop-rate.test.ts checks against Codex's own final odds.
-    const odds = dropOdds(table);
+    const odds = dropOdds(table, def.level);
     const none = 1 - [...odds.values()].reduce((n, p) => n + p, 0);
     assert.ok(none > 0.55 && none < 0.63, `${def.typeId} ไม่ต้องตกทุกตัว: ว่าง ${(none * 100).toFixed(1)}%`);
     assert.ok(Math.abs(empty / N - none) < 0.01, `${def.typeId} ไม่ดรอป ${((empty / N) * 100).toFixed(1)}% (คาด ${(none * 100).toFixed(1)}%)`);

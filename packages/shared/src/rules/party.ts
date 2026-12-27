@@ -126,6 +126,8 @@ export type DropGrant = Omit<DropSpec, "x" | "y">;
 
 export interface KillDropInput {
   table: readonly DropChance[];
+  /** เลเวลมอนตัวนี้ (G6.109 เพดานโอกาสอุปกรณ์) */
+  level: number | undefined;
   shares: readonly DamageShare[];
   partyOf: PartyOf;
   rng: Rng;
@@ -155,13 +157,13 @@ function topShare(shares: readonly DamageShare[]): string | null {
  * - แบ่งเท่ากัน: ของที่ซ้อนได้หารเท่ากัน เศษและของชิ้นเดียววนคิว เป็นของผู้รับจนหมดเวลา
  */
 export function planKillDrops(input: KillDropInput): DropGrant[] {
-  const { table, shares, partyOf, rng, stackCap } = input;
+  const { table, level, shares, partyOf, rng, stackCap } = input;
   const groups = groupDamage(shares, partyOf);
   const top = topGroup(groups);
   const party = top?.party;
   const solo = (): DropGrant[] => {
     const owner = top ? topShare(top.shares) : null;
-    return rollDrops(table, rng).map((d) => ({ ...d, ownerId: owner }));
+    return rollDrops(table, rng, level).map((d) => ({ ...d, ownerId: owner }));
   };
   if (!top || !party || party.eligible.length === 0) return solo();
   const eligible = party.eligible;
@@ -170,22 +172,22 @@ export function planKillDrops(input: KillDropInput): DropGrant[] {
       const factor = byPartySize(PARTY.loot.personalChance, eligible.length);
       const scaled = table.map((r) => ({ ...r, chance: r.chance * factor }));
       return eligible.flatMap((playerId) =>
-        rollDrops(scaled, rng).map((d): DropGrant => ({ ...d, ownerId: playerId, ownerForLife: true, personal: true, partyId: party.partyId })),
+        rollDrops(scaled, rng, level, table).map((d): DropGrant => ({ ...d, ownerId: playerId, ownerForLife: true, personal: true, partyId: party.partyId })),
       );
     }
     case "first-come": {
       const owner = topShare(top.shares.filter((s) => eligible.includes(s.playerId))) ?? eligible[0]!;
-      return rollDrops(table, rng).map((d): DropGrant => ({ ...d, ownerId: owner, partyId: party.partyId, sharedWith: [...eligible] }));
+      return rollDrops(table, rng, level).map((d): DropGrant => ({ ...d, ownerId: owner, partyId: party.partyId, sharedWith: [...eligible] }));
     }
     case "random":
-      return rollDrops(table, rng).map((d): DropGrant => {
+      return rollDrops(table, rng, level).map((d): DropGrant => {
         const to = eligible[Math.min(eligible.length - 1, Math.floor(rng() * eligible.length))]!;
         return { ...d, ownerId: to, ownerForLife: true, partyId: party.partyId };
       });
     case "equal":
     default: {
       const out: DropGrant[] = [];
-      for (const d of rollDrops(table, rng)) {
+      for (const d of rollDrops(table, rng, level)) {
         if (stackCap(d.itemTypeId) <= 1) {
           out.push({ ...d, ownerId: party.turn(eligible, d.itemTypeId), ownerForLife: true, partyId: party.partyId });
           continue;

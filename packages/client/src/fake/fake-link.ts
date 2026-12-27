@@ -925,7 +925,8 @@ class FakeServer {
       }
     }
     // ตารางดรอปเดียวกับเซิร์ฟเวอร์ (SLIME_LEAF.drops): ไม่มีเหรียญตกแล้วตามเจ้าของ 13 ธ.ค. · ลูกทีม ก รอบ 9
-    for (const drop of rollDrops((MONSTER_TYPES[brain.typeId] ?? SLIME_LEAF).drops, Math.random)) {
+    const def = MONSTER_TYPES[brain.typeId] ?? SLIME_LEAF;
+    for (const drop of rollDrops(def.drops, Math.random, def.level)) {
       const dropId = `d${++this.seq}`;
       this.drops.set(dropId, {
         id: dropId,
