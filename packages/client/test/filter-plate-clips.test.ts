@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canGroupFilter, drawFiltered, plateMode, plateTee, resetPlate, plateStats } from "../src/art/world/filter-plate.ts";
 
+type Rect = [number, number, number, number];
 class FakePath {
-  points: number[][];
-  constructor(source?: FakePath) { this.points = source ? source.points.map(point => [...point]) : []; }
+  points: Rect[];
+  constructor(source?: FakePath) { this.points = source ? source.points.map((point): Rect => [...point]) : []; }
   rect(x: number, y: number, w: number, h: number) { this.points.push([x, y, w, h]); }
 }
 Object.defineProperty(globalThis, "Path2D", { value: FakePath, configurable: true });
@@ -16,7 +17,7 @@ class Context {
   globalAlpha = 1;
   filter = "none";
   masks: string[] = [];
-  path: number[][] = [];
+  path: Rect[] = [];
   stack: State[] = [];
   x = 0;
   log: string[];

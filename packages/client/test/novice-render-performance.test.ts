@@ -77,7 +77,7 @@ test("G18.90: the four immutable garment clips are constructed only once across 
   Object.defineProperty(globalThis, "Path2D", { configurable: true, value: RecordedPath });
   try {
     const torso = noviceLayers(undefined, 0);
-    const mixed = noviceLayers({ chest() {}, legs() {} } as Parameters<typeof noviceLayers>[0], 0);
+    const mixed = noviceLayers({ ...torso, chest() {}, legs() {} }, 0);
     const seen = new Set<unknown>();
     for (const withCollar of [true, false]) for (let i = 0; i < 3; i++) {
       install({ ...art, torso: image(220 + i, 280 + i), neckCollar: withCollar ? art.neckCollar : undefined });
