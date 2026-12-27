@@ -1,0 +1,192 @@
+{
+  "pixels": {
+    "tests": 144,
+    "changed": 0,
+    "exact": 144,
+    "worst": [
+      {
+        "kind": "fractures",
+        "t": 0,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.03,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.07,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.13,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.22,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.25,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.4,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.8,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 1.18,
+        "calm": false,
+        "angle": 0,
+        "scale": 1,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0,
+        "calm": false,
+        "angle": 0.63,
+        "scale": 0.52,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.03,
+        "calm": false,
+        "angle": 0.63,
+        "scale": 0.52,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      },
+      {
+        "kind": "fractures",
+        "t": 0.07,
+        "calm": false,
+        "angle": 0.63,
+        "scale": 0.52,
+        "pixels": 0,
+        "max": 0,
+        "sum": 0,
+        "above2": 0,
+        "above5": 0
+      }
+    ]
+  },
+  "timings": {
+    "fractures": {
+      "before": [
+        14.813333333345751,
+        14.603333333320915,
+        14.133333333333333
+      ],
+      "after": [
+        4.666666666666667,
+        5.363333333345751,
+        5.353333333383004
+      ]
+    },
+    "quake": {
+      "before": [
+        73.33666666671634,
+        112.28333333333333,
+        77.03333333333333
+      ],
+      "after": [
+        49.4,
+        76.48999999997517,
+        58.19333333335817
+      ]
+    },
+    "rocks": {
+      "before": [
+        7.103333333320916,
+        7.0466666666790845,
+        7.50666666670392
+      ],
+      "after": [
+        5.283333333333333,
+        7.2766666666294135,
+        6.6933333332960805
+      ]
+    }
+  },
+  "errors": []
+}

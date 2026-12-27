@@ -1,0 +1,291 @@
+{
+  "results": [
+    {
+      "frames": 2215,
+      "avgFps": 125.19216856574424,
+      "p50": 8.299999999999272,
+      "p95": 12.599999999998545,
+      "max": 46,
+      "over50": 0,
+      "visibleCounts": [
+        {
+          "players": 2,
+          "visible": 12
+        },
+        {
+          "players": 2,
+          "visible": 11
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 8
+        },
+        {
+          "players": 2,
+          "visible": 8
+        },
+        {
+          "players": 2,
+          "visible": 8
+        },
+        {
+          "players": 2,
+          "visible": 9
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 12
+        },
+        {
+          "players": 2,
+          "visible": 12
+        },
+        {
+          "players": 2,
+          "visible": 11
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        }
+      ],
+      "gameStats": {
+        "frames": {
+          "frames": 1335,
+          "spanMs": 10001.400000000373,
+          "avgFps": 133.48131261622876,
+          "p95Ms": 12.200000001117587,
+          "worstMs": 45.09999999962747
+        },
+        "fps": 137.13079296319188,
+        "status": "connected",
+        "sessionId": "a08no5XPf",
+        "players": 2,
+        "monsters": 19,
+        "drops": 4,
+        "telegraphs": 0,
+        "displayObjects": 1,
+        "jsHeapMB": 83.6,
+        "bag": [
+          {
+            "stackId": "wallet",
+            "itemTypeId": "currency.coin",
+            "qty": 1000
+          },
+          {
+            "stackId": "1131f09a-6058-4d27-84f7-369afc7a568e",
+            "itemTypeId": "potion.hp-s",
+            "qty": 20
+          },
+          {
+            "stackId": "ea032f91-cbca-4d9f-a438-be2cd90cfb4b",
+            "itemTypeId": "potion.hp-m",
+            "qty": 10
+          },
+          {
+            "stackId": "b323ada9-6442-4c63-8187-49c522dee801",
+            "itemTypeId": "potion.mp-m",
+            "qty": 10
+          },
+          {
+            "stackId": "27cf19b9-1b02-47a9-b8a5-c67fbe784f4c",
+            "itemTypeId": "weapon.traveler-sword",
+            "qty": 1
+          },
+          {
+            "stackId": "35e02bbf-f3be-422c-a07f-fd9a9ae69825",
+            "itemTypeId": "offhand.traveler-shield",
+            "qty": 1
+          },
+          {
+            "stackId": "c1487309-5b81-4896-985b-59468fb565bc",
+            "itemTypeId": "top.traveler-outfit",
+            "qty": 1
+          },
+          {
+            "stackId": "40ca1350-8423-4304-aa07-fe95e4278c6d",
+            "itemTypeId": "bottom.traveler-pants",
+            "qty": 1
+          }
+        ]
+      },
+      "hitCount": 49,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001F08) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hitDelta": 43
+    },
+    {
+      "frames": 2267,
+      "avgFps": 124.00921180029431,
+      "p50": 8.30000000000291,
+      "p95": 12.599999999998545,
+      "max": 45.900000000001455,
+      "over50": 0,
+      "visibleCounts": [
+        {
+          "players": 2,
+          "visible": 12
+        },
+        {
+          "players": 2,
+          "visible": 11
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 9
+        },
+        {
+          "players": 2,
+          "visible": 8
+        },
+        {
+          "players": 2,
+          "visible": 8
+        },
+        {
+          "players": 2,
+          "visible": 8
+        },
+        {
+          "players": 2,
+          "visible": 9
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 12
+        },
+        {
+          "players": 2,
+          "visible": 12
+        },
+        {
+          "players": 2,
+          "visible": 11
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 10
+        },
+        {
+          "players": 2,
+          "visible": 9
+        }
+      ],
+      "gameStats": {
+        "frames": {
+          "frames": 1344,
+          "spanMs": 10002.900000000373,
+          "avgFps": 134.36103529975807,
+          "p95Ms": 11.600000001490116,
+          "worstMs": 48.600000001490116
+        },
+        "fps": 134.3662224139982,
+        "status": "connected",
+        "sessionId": "E5Rsu1cxA",
+        "players": 2,
+        "monsters": 19,
+        "drops": 5,
+        "telegraphs": 0,
+        "displayObjects": 1,
+        "jsHeapMB": 82.9,
+        "bag": [
+          {
+            "stackId": "wallet",
+            "itemTypeId": "currency.coin",
+            "qty": 1000
+          },
+          {
+            "stackId": "5ef1c804-931b-41c0-a47f-2694cbd5cfe9",
+            "itemTypeId": "potion.hp-s",
+            "qty": 20
+          },
+          {
+            "stackId": "c04c162b-5841-431e-b982-d144b46b6809",
+            "itemTypeId": "potion.hp-m",
+            "qty": 10
+          },
+          {
+            "stackId": "8ff1079f-7a08-4c94-ad7e-ddcc72c6a40e",
+            "itemTypeId": "potion.mp-m",
+            "qty": 10
+          },
+          {
+            "stackId": "d2432beb-21b6-42d1-97b3-b2062acf7dd8",
+            "itemTypeId": "weapon.traveler-sword",
+            "qty": 1
+          },
+          {
+            "stackId": "e94d0b52-2e5b-4e31-9588-5013fc0f6f23",
+            "itemTypeId": "offhand.traveler-shield",
+            "qty": 1
+          },
+          {
+            "stackId": "cf573597-77a0-4e50-8b65-7f8f5f855538",
+            "itemTypeId": "top.traveler-outfit",
+            "qty": 1
+          },
+          {
+            "stackId": "6563541e-8e1d-4a67-ad95-4b90cc773774",
+            "itemTypeId": "bottom.traveler-pants",
+            "qty": 1
+          }
+        ]
+      },
+      "hitCount": 51,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001F08) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hitDelta": 45
+    }
+  ],
+  "errors": []
+}

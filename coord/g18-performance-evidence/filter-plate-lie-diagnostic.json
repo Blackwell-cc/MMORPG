@@ -1,0 +1,522 @@
+[
+  {
+    "slot": 1,
+    "plate": false,
+    "stats": {
+      "uses": 0,
+      "flushes": 0,
+      "direct": 0,
+      "grows": 0,
+      "clipFlushes": 0,
+      "fallbacks": 0
+    },
+    "worstGapMs": 46,
+    "worstGapOffsetMs": 128.59999999962747,
+    "worstFrame": {
+      "frameMs": 46,
+      "busy": [
+        [
+          "GPU Process/GpuVSyncThread",
+          45.9
+        ],
+        [
+          "Renderer/CrRendererMain",
+          45.9
+        ],
+        [
+          "GPU Process/CrGpuMain",
+          27.1
+        ],
+        [
+          "Renderer/ThreadPoolForegroundWorker",
+          22.7
+        ],
+        [
+          "GPU Process/VizCompositorThread",
+          1.5
+        ],
+        [
+          "Renderer/Compositor",
+          1.3
+        ],
+        [
+          "Service: network.mojom.NetworkService/CacheThread_BlockFile",
+          1.1
+        ],
+        [
+          "Service: network.mojom.NetworkService/Chrome_ChildIOThread",
+          0.8
+        ]
+      ],
+      "longest": [
+        {
+          "ms": 31.5,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 31.1,
+          "name": "MajorGC",
+          "cat": "devtools.timeline,v8",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 31,
+          "name": "V8.GC_MARK_COMPACTOR",
+          "cat": "devtools.timeline,disabled-by-default-v8.gc",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 14.6,
+          "name": "ThreadPool_RunTask",
+          "cat": "toplevel",
+          "thread": "Renderer/ThreadPoolForegroundWorker"
+        },
+        {
+          "ms": 14.3,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 12.2,
+          "name": "FireAnimationFrame",
+          "cat": "devtools.timeline",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 12.1,
+          "name": "FunctionCall",
+          "cat": "devtools.timeline",
+          "thread": "Renderer/CrRendererMain",
+          "fn": "step",
+          "url": "phaser.js"
+        },
+        {
+          "ms": 11.7,
+          "name": "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE",
+          "cat": "devtools.timeline,disabled-by-default-v8.gc",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 8.9,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 8.9,
+          "name": "Scheduler::RunTask",
+          "cat": "gpu,toplevel.flow",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 8.9,
+          "name": "GpuChannel::ExecuteDeferredRequest",
+          "cat": "gpu",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 8.9,
+          "name": "RendererMainThread",
+          "cat": "gpu",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 8.9,
+          "name": "CommandBuffer::Flush",
+          "cat": "gpu,toplevel.flow",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 8.9,
+          "name": "CommandBufferStub::OnAsyncFlush",
+          "cat": "gpu",
+          "thread": "GPU Process/CrGpuMain"
+        }
+      ]
+    }
+  },
+  {
+    "slot": 2,
+    "plate": true,
+    "stats": {
+      "uses": 1323,
+      "flushes": 1323,
+      "direct": 0,
+      "grows": 0,
+      "clipFlushes": 0,
+      "fallbacks": 0
+    },
+    "worstGapMs": 29.200000000004366,
+    "worstGapOffsetMs": 3987.699999999626,
+    "worstFrame": {
+      "frameMs": 29,
+      "busy": [
+        [
+          "Renderer/CrRendererMain",
+          29.1
+        ],
+        [
+          "GPU Process/GpuVSyncThread",
+          29.1
+        ],
+        [
+          "Renderer/ThreadPoolForegroundWorker",
+          10.8
+        ],
+        [
+          "GPU Process/CrGpuMain",
+          3.3
+        ],
+        [
+          "Renderer/Compositor",
+          1.3
+        ],
+        [
+          "GPU Process/VizCompositorThread",
+          1.2
+        ],
+        [
+          "GPU Process/Chrome_ChildIOThread",
+          0.3
+        ],
+        [
+          "Browser/Chrome_DevToolsHandlerThread",
+          0.2
+        ]
+      ],
+      "longest": [
+        {
+          "ms": 26,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 25.9,
+          "name": "FireAnimationFrame",
+          "cat": "devtools.timeline",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 25.9,
+          "name": "FunctionCall",
+          "cat": "devtools.timeline",
+          "thread": "Renderer/CrRendererMain",
+          "fn": "step",
+          "url": "phaser.js"
+        },
+        {
+          "ms": 17.9,
+          "name": "MajorGC",
+          "cat": "devtools.timeline,v8",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 17.8,
+          "name": "V8.GC_MARK_COMPACTOR",
+          "cat": "devtools.timeline,disabled-by-default-v8.gc",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 4.4,
+          "name": "ThreadPool_RunTask",
+          "cat": "toplevel",
+          "thread": "Renderer/ThreadPoolForegroundWorker"
+        },
+        {
+          "ms": 4.2,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 4.2,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 4.2,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 4.2,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 4.1,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 4.1,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 4.1,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 3,
+          "name": "V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE",
+          "cat": "devtools.timeline,disabled-by-default-v8.gc",
+          "thread": "Renderer/CrRendererMain"
+        }
+      ]
+    }
+  },
+  {
+    "slot": 3,
+    "plate": true,
+    "stats": {
+      "uses": 801,
+      "flushes": 801,
+      "direct": 0,
+      "grows": 0,
+      "clipFlushes": 0,
+      "fallbacks": 0
+    },
+    "worstGapMs": 22.099999999998545,
+    "worstGapOffsetMs": 557.0000000011205,
+    "worstFrame": {
+      "frameMs": 22,
+      "busy": [
+        [
+          "GPU Process/GpuVSyncThread",
+          22.1
+        ],
+        [
+          "Renderer/CrRendererMain",
+          11.5
+        ],
+        [
+          "GPU Process/CrGpuMain",
+          5.1
+        ],
+        [
+          "Renderer/Compositor",
+          0.8
+        ],
+        [
+          "GPU Process/VizCompositorThread",
+          0.6
+        ],
+        [
+          "GPU Process/Chrome_ChildIOThread",
+          0.2
+        ],
+        [
+          "Renderer/Chrome_ChildIOThread",
+          0.1
+        ],
+        [
+          "Service: network.mojom.NetworkService/Chrome_ChildIOThread",
+          0.1
+        ]
+      ],
+      "longest": [
+        {
+          "ms": 14.6,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 7.5,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 6.3,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 4.5,
+          "name": "FireAnimationFrame",
+          "cat": "devtools.timeline",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 4.4,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 4.3,
+          "name": "FunctionCall",
+          "cat": "devtools.timeline",
+          "thread": "Renderer/CrRendererMain",
+          "fn": "step",
+          "url": "phaser.js"
+        },
+        {
+          "ms": 3.3,
+          "name": "FireAnimationFrame",
+          "cat": "devtools.timeline",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 3.2,
+          "name": "FunctionCall",
+          "cat": "devtools.timeline",
+          "thread": "Renderer/CrRendererMain",
+          "fn": "step",
+          "url": "phaser.js"
+        }
+      ]
+    }
+  },
+  {
+    "slot": 4,
+    "plate": false,
+    "stats": {
+      "uses": 0,
+      "flushes": 0,
+      "direct": 0,
+      "grows": 0,
+      "clipFlushes": 0,
+      "fallbacks": 0
+    },
+    "worstGapMs": 28.80000000000291,
+    "worstGapOffsetMs": 5149.900000001115,
+    "worstFrame": {
+      "frameMs": 29,
+      "busy": [
+        [
+          "GPU Process/GpuVSyncThread",
+          28.8
+        ],
+        [
+          "GPU Process/CrGpuMain",
+          28.8
+        ],
+        [
+          "Renderer/CrRendererMain",
+          4.4
+        ],
+        [
+          "GPU Process/VizCompositorThread",
+          0.5
+        ],
+        [
+          "Renderer/Compositor",
+          0.5
+        ],
+        [
+          "Renderer/ThreadPoolForegroundWorker",
+          0.2
+        ],
+        [
+          "GPU Process/Chrome_ChildIOThread",
+          0.1
+        ],
+        [
+          "Renderer/Chrome_ChildIOThread",
+          0.1
+        ]
+      ],
+      "longest": [
+        {
+          "ms": 22.2,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 22.2,
+          "name": "Scheduler::RunTask",
+          "cat": "gpu,toplevel.flow",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 22.1,
+          "name": "SkiaOutputSurfaceImplOnGpu::SwapBuffers",
+          "cat": "viz",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 19.9,
+          "name": "Graphics.Pipeline",
+          "cat": "viz,benchmark,graphics.pipeline",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 19.9,
+          "name": "SkiaOutputDevice->ScheduleOverlays()",
+          "cat": "viz",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 19.9,
+          "name": "DXGISwapChainImageBacking::Present",
+          "cat": "gpu",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 15.8,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 13,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/GpuVSyncThread"
+        },
+        {
+          "ms": 3.9,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "Renderer/CrRendererMain"
+        },
+        {
+          "ms": 3.4,
+          "name": "ThreadControllerImpl::RunTask",
+          "cat": "toplevel",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 3.4,
+          "name": "Scheduler::RunTask",
+          "cat": "gpu,toplevel.flow",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 3.4,
+          "name": "GpuChannel::ExecuteDeferredRequest",
+          "cat": "gpu",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 3.4,
+          "name": "RendererMainThread",
+          "cat": "gpu",
+          "thread": "GPU Process/CrGpuMain"
+        },
+        {
+          "ms": 3.4,
+          "name": "CommandBuffer::Flush",
+          "cat": "gpu,toplevel.flow",
+          "thread": "GPU Process/CrGpuMain"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-27",
+  "testedCommit": "60feb4ca",
+  "mergedMain": "42c99b91",
+  "npmTest": {
+    "exitCode": 0,
+    "tests": 3296,
+    "pass": 3270,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 24,
+    "todo": 2,
+    "durationMs": 1326646.2063
+  },
+  "liveMaps": {
+    "exitCode": 0,
+    "maps": 25,
+    "flags": 22,
+    "tests": 91,
+    "pass": 91,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "durationMs": 91464.7108
+  },
+  "typecheck": {
+    "exitCode": 0,
+    "workspaces": [
+      "shared",
+      "server",
+      "client"
+    ]
+  },
+  "assetSync": {
+    "exitCode": 0,
+    "modules": 18,
+    "command": "node tools/sync-visual-v103.mjs --candidate --check"
+  },
+  "notes": [
+    "Two TODO cases in old cross-water variants of G6.2 are expected failures; full approved option has its own tests.",
+    "Default suite has map-flag-dependent skips; supplemental live-map test runs the actual open map set. The suites overlap.",
+    "Performance acceptance criteria are recorded separately; no claim that all G18 checks are closed."
+  ],
+  "logPaths": [
+    "D:/upclass-tmp/g18-integrated-tests.log",
+    "D:/upclass-tmp/g18-live-map-tests.log",
+    "D:/upclass-tmp/g18-final-typecheck.log"
+  ]
+}

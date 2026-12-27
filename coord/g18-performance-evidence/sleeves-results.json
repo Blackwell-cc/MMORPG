@@ -1,0 +1,25 @@
+{
+  "poses": 126,
+  "samples": [
+    {
+      "scale": 1,
+      "cases": 756,
+      "changed": 275546,
+      "marked": 2037150,
+      "material": 12489,
+      "maxDelta": 114,
+      "mean": 0.6478411410019665,
+      "opaque": 1746071
+    },
+    {
+      "scale": 0.28,
+      "cases": 756,
+      "changed": 40025,
+      "marked": 185622,
+      "material": 7051,
+      "maxDelta": 125,
+      "mean": 2.7145480558106585,
+      "opaque": 118790
+    }
+  ]
+}
