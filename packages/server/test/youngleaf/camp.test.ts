@@ -174,7 +174,8 @@ test("G7.95 real room: new helmet kill, collect, equip and respawn",{skip:!CAMP_
  await services.world.setLastMap(playerId,CARAVAN_CAMP.id);
  const server=await bootFreePort(createServer(services));
  try{
-   configureFieldRoom({manualClock:{t:1_000_000},random:()=>{const ds=CAMP_TYPES.find(t=>t.typeId==="hollow.camp-red-bluff-bison.30")?.drops ?? CAMP_TYPES.find(t=>t.typeId.includes("red-bluff-bison"))!.drops;const at=ds.findIndex(d=>d.itemTypeId==="cc-guard-helm");return ds.slice(0,at).reduce((s,d)=>s+d.chance,0)+ds[at]!.chance/2},monsterBreak:true,monsterPack:null});
+   // (G6.109) rollDrops rolls twice: which row, then whether that row survives the lower rate. The second roll always keeps the helmet here.
+   configureFieldRoom({manualClock:{t:1_000_000},random:()=>{if(/at rollDrops /.test(new Error().stack!.split("\n")[2]??""))return 0;const ds=CAMP_TYPES.find(t=>t.typeId==="hollow.camp-red-bluff-bison.30")?.drops ?? CAMP_TYPES.find(t=>t.typeId.includes("red-bluff-bison"))!.drops;const at=ds.findIndex(d=>d.itemTypeId==="cc-guard-helm");return ds.slice(0,at).reduce((s,d)=>s+d.chance,0)+ds[at]!.chance/2},monsterBreak:true,monsterPack:null});
    // (G6.95 รอบ 2) วัวผาแดง 30-1 อยู่ในฝูงแล้ว: ปิดการช่วยกันสู้ (G6.93) เทสต์นี้ดูของดรอปของมอนตัวเดียว
    const room=await server.createRoom(ROOM_CAMP,{}) as unknown as FieldRoom;
    const a=await join(server,room,key,"Hunter");
