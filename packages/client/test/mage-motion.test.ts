@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { MAGE_BASIC, MAGE_RELEASE_MS } from "@upclass/shared/data/mage.ts";
 import * as studio from "../src/art/world/codex/archer/archer.mjs";
 import { skeleton } from "../src/art/world/codex/mage/mage.mjs";
-import { firePhase, mageClock, magePose } from "../src/art/world/mage-motion.ts";
+import { carryWeight, MAGE_JOG_STRIDE, firePhase, mageClock, magePose } from "../src/art/world/mage-motion.ts";
 
 test("Mage keeps foot contacts and grip through cast edges, including backpedalling",()=>{
   for(const walked of [-119,-55,-3,0,28,61,93,130]) {
@@ -39,5 +39,44 @@ test("Mage release matches the room at any attack speed and does not retime spel
       assert.ok(Math.abs(firePhase(fire.duration,fire.rate)-1250)<1e-6);
       assert.ok(firePhase(650/speed,fire.rate)<447);
     }
+  }
+});
+
+test("Mage staff follows the opposite foot without changing the shared jog or stretching the arm",()=>{
+  const kit=studio.defaults.mage;
+  const motion={kit,moving:true,gait:"jog" as const,time:750,walked:0};
+  const pose=(walked:number)=>magePose(studio,{...motion,walked});
+  const forward=pose(0), back=pose(MAGE_JOG_STRIDE/2);
+  assert.ok(forward.right.hand.x+22<back.right.hand.x);
+  assert.ok(forward.right.shoulder.a-back.right.shoulder.a>30);
+  assert.ok(forward.right.hand.a+10<back.right.hand.a);
+  const distance=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y-b.y);
+  for(let i=-60;i<=60;i++){
+    const walked=MAGE_JOG_STRIDE*i/60;
+    const p=pose(walked), original=studio.skeleton({...motion,walked},0);
+    assert.deepEqual(p.left,original.left);
+    for(const leg of ["near","far"])assert.deepEqual(Reflect.get(p,leg),Reflect.get(original,leg));
+    const {shoulder,elbow,hand}=p.right;
+    assert.ok(Math.abs(distance(shoulder,elbow)-50)<1e-6);
+    assert.ok(Math.abs(distance(elbow,hand)-47)<1e-6);
+    assert.ok(Reflect.get(p,"butt").y<0);
+    assert.ok(distance(hand,pose(walked+MAGE_JOG_STRIDE).right.hand)<1e-6);
+    assert.deepEqual(p.right,magePose(studio,{...motion,walked,time:1999}).right);
+  }
+  const empty={...motion,kit:{...kit,"right-hand":"none"}};
+  assert.deepEqual(magePose(studio,empty),studio.skeleton(empty,0));
+});
+
+test("Mage staff eases into the stride and settles after stopping, including quick reversals",()=>{
+  const partial=carryWeight(0,true,.06);
+  assert.equal(partial,.5);
+  assert.equal(carryWeight(partial,false,.04),.25);
+  assert.equal(carryWeight(.25,true,.12),1);
+  assert.equal(carryWeight(1,false,.16),0);
+  const motion={kit:studio.defaults.mage,moving:false,gait:"jog" as const,time:750,walked:45};
+  assert.deepEqual(magePose(studio,{...motion,carry:0}),studio.skeleton(motion,0));
+  for(const carry of [0,.25,.5,.9,1]){
+    const m={...motion,carry};
+    assert.deepEqual(magePose(studio,m,500),skeleton({...m,cast:true},500));
   }
 });
