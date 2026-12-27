@@ -1,0 +1,130 @@
+[
+  {
+    "map": "meadow-01",
+    "mode": "old",
+    "round": 1,
+    "ms": 3006.0999999996275,
+    "bytes": 1748758,
+    "pixels": 22118400
+  },
+  {
+    "map": "meadow-01",
+    "mode": "current",
+    "round": 1,
+    "ms": 4817.200000001118,
+    "bytes": 2888564,
+    "pixels": 22118400
+  },
+  {
+    "map": "meadow-01",
+    "mode": "current",
+    "round": 2,
+    "ms": 4850.0999999996275,
+    "bytes": 2888564,
+    "pixels": 22118400
+  },
+  {
+    "map": "meadow-01",
+    "mode": "old",
+    "round": 2,
+    "ms": 2994.199999999255,
+    "bytes": 1748758,
+    "pixels": 22118400
+  },
+  {
+    "map": "town-01",
+    "mode": "old",
+    "round": 1,
+    "ms": 5071.699999999255,
+    "bytes": 3050100,
+    "pixels": 8294400
+  },
+  {
+    "map": "town-01",
+    "mode": "current",
+    "round": 1,
+    "ms": 4769.800000000745,
+    "bytes": 2870918,
+    "pixels": 8294400
+  },
+  {
+    "map": "town-01",
+    "mode": "current",
+    "round": 2,
+    "ms": 4760.5,
+    "bytes": 2870918,
+    "pixels": 8294400
+  },
+  {
+    "map": "town-01",
+    "mode": "old",
+    "round": 2,
+    "ms": 5098.199999999255,
+    "bytes": 3050100,
+    "pixels": 8294400
+  },
+  {
+    "map": "frostglass-basin-01",
+    "mode": "old",
+    "round": 1,
+    "ms": 1255.8999999985099,
+    "bytes": 644830,
+    "pixels": 16588800
+  },
+  {
+    "map": "frostglass-basin-01",
+    "mode": "current",
+    "round": 1,
+    "ms": 3062,
+    "bytes": 1790238,
+    "pixels": 16588800
+  },
+  {
+    "map": "frostglass-basin-01",
+    "mode": "current",
+    "round": 2,
+    "ms": 3161.4000000003725,
+    "bytes": 1790238,
+    "pixels": 16588800
+  },
+  {
+    "map": "frostglass-basin-01",
+    "mode": "old",
+    "round": 2,
+    "ms": 1190.7999999988824,
+    "bytes": 644830,
+    "pixels": 16588800
+  },
+  {
+    "map": "pollen-bells-01",
+    "mode": "old",
+    "round": 1,
+    "ms": 2203.7999999988824,
+    "bytes": 1180888,
+    "pixels": 24883200
+  },
+  {
+    "map": "pollen-bells-01",
+    "mode": "current",
+    "round": 1,
+    "ms": 4280.4000000003725,
+    "bytes": 2554680,
+    "pixels": 24883200
+  },
+  {
+    "map": "pollen-bells-01",
+    "mode": "current",
+    "round": 2,
+    "ms": 4263.4000000003725,
+    "bytes": 2554680,
+    "pixels": 24883200
+  },
+  {
+    "map": "pollen-bells-01",
+    "mode": "old",
+    "round": 2,
+    "ms": 2056.5,
+    "bytes": 1180888,
+    "pixels": 24883200
+  }
+]

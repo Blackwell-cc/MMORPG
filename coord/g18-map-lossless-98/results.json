@@ -1,0 +1,65 @@
+{
+  "pillow": "13.0.0",
+  "webp": "1.6.0",
+  "method": 2,
+  "lossless": true,
+  "qualityEffort": 100,
+  "results": [
+    {
+      "source": "v64/ground/2-2.webp",
+      "size": [
+        1920,
+        1440
+      ],
+      "originalBytes": 335294,
+      "candidateBytes": 3421540,
+      "gzipOriginalBytes": 335417,
+      "sizeRatio": 10.2046,
+      "encodeSeconds": 2.4615,
+      "decodedRGBMatchesPillow": true,
+      "decodedSha256Source": "acd57367076f5134de9adf1e9695cc50be9b7eab19ffdd69ea3eec9d28808f88",
+      "decodedSha256Candidate": "acd57367076f5134de9adf1e9695cc50be9b7eab19ffdd69ea3eec9d28808f88",
+      "sourceSha256": "a8cb38b20aa9dc5cfe1179a18a18cff93d08822babb87f8a4cbce36b54e81a00",
+      "sourceChunks": [
+        {
+          "id": "VP8 ",
+          "size": 335274
+        }
+      ],
+      "candidateChunks": [
+        {
+          "id": "VP8L",
+          "size": 3421519
+        }
+      ]
+    },
+    {
+      "source": "frostglass-basin-01/ground/0-2.webp",
+      "size": [
+        1920,
+        1440
+      ],
+      "originalBytes": 303684,
+      "candidateBytes": 2895824,
+      "gzipOriginalBytes": 303797,
+      "sizeRatio": 9.5356,
+      "encodeSeconds": 4.8112,
+      "decodedRGBMatchesPillow": true,
+      "decodedSha256Source": "6507087493089c3b85a21287a17898daca7d38251cd341a4a3d17eeb9cf07f81",
+      "decodedSha256Candidate": "6507087493089c3b85a21287a17898daca7d38251cd341a4a3d17eeb9cf07f81",
+      "sourceSha256": "cf72fd89a818c16cac3a3c15c1d4a97e6c1da644eb4f221e4dd841c6a000a616",
+      "sourceChunks": [
+        {
+          "id": "VP8 ",
+          "size": 303664
+        }
+      ],
+      "candidateChunks": [
+        {
+          "id": "VP8L",
+          "size": 2895803
+        }
+      ]
+    }
+  ]
+}

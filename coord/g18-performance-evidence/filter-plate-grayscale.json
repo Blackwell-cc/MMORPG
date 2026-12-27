@@ -1,0 +1,378 @@
+{
+ "k": 0.805,
+ "CW": 368,
+ "CH": 355,
+ "results": {
+  "novice": {
+   "flash": {
+    "plate": {
+     "over1": 24,
+     "over16": 0,
+     "max": 2,
+     "x": 190,
+     "y": 180
+    },
+    "control": {
+     "over1": 24,
+     "over16": 0,
+     "max": 2,
+     "x": 190,
+     "y": 180
+    },
+    "flush": {
+     "uses": 0,
+     "flushes": 0,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "flinch": {
+    "plate": {
+     "over1": 3,
+     "over16": 0,
+     "max": 6,
+     "x": 173,
+     "y": 238
+    },
+    "control": {
+     "over1": 3,
+     "over16": 0,
+     "max": 6,
+     "x": 173,
+     "y": 238
+    },
+    "flush": {
+     "uses": 0,
+     "flushes": 0,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "swing-flash": {
+    "plate": {
+     "over1": 50,
+     "over16": 0,
+     "max": 6,
+     "x": 173,
+     "y": 257
+    },
+    "control": {
+     "over1": 50,
+     "over16": 0,
+     "max": 6,
+     "x": 173,
+     "y": 257
+    },
+    "flush": {
+     "uses": 0,
+     "flushes": 0,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "swing-flinch": {
+    "plate": {
+     "over1": 2,
+     "over16": 0,
+     "max": 2,
+     "x": 174,
+     "y": 233
+    },
+    "control": {
+     "over1": 2,
+     "over16": 0,
+     "max": 2,
+     "x": 174,
+     "y": 233
+    },
+    "flush": {
+     "uses": 0,
+     "flushes": 0,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "hp0": {
+    "plate": {
+     "over1": 92,
+     "over16": 0,
+     "max": 3,
+     "x": 192,
+     "y": 216
+    },
+    "control": {
+     "over1": 1,
+     "over16": 0,
+     "max": 2,
+     "x": 196,
+     "y": 236
+    },
+    "flush": {
+     "uses": 1,
+     "flushes": 1,
+     "direct": 11,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "falling": {
+    "plate": {
+     "over1": 87,
+     "over16": 0,
+     "max": 3,
+     "x": 164,
+     "y": 225
+    },
+    "control": {
+     "over1": 0,
+     "over16": 0,
+     "max": 1,
+     "x": 171,
+     "y": 178
+    },
+    "flush": {
+     "uses": 1,
+     "flushes": 1,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "down",
+     "elapsedMs": 100
+    }
+   },
+   "down": {
+    "plate": {
+     "over1": 53,
+     "over16": 0,
+     "max": 2,
+     "x": 181,
+     "y": 236
+    },
+    "control": {
+     "over1": 2,
+     "over16": 0,
+     "max": 2,
+     "x": 149,
+     "y": 270
+    },
+    "flush": {
+     "uses": 1,
+     "flushes": 1,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "down",
+     "elapsedMs": 1000
+    }
+   },
+   "mostFlushes": 1,
+   "clipFlushes": 0
+  },
+  "warrior": {
+   "flash": {
+    "plate": {
+     "over1": 25,
+     "over16": 0,
+     "max": 3,
+     "x": 183,
+     "y": 224
+    },
+    "control": {
+     "over1": 23,
+     "over16": 0,
+     "max": 3,
+     "x": 183,
+     "y": 224
+    },
+    "flush": {
+     "uses": 0,
+     "flushes": 0,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "flinch": {
+    "plate": {
+     "over1": 5,
+     "over16": 0,
+     "max": 4,
+     "x": 181,
+     "y": 237
+    },
+    "control": {
+     "over1": 5,
+     "over16": 0,
+     "max": 4,
+     "x": 181,
+     "y": 237
+    },
+    "flush": {
+     "uses": 0,
+     "flushes": 0,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "swing-flash": {
+    "plate": {
+     "over1": 44,
+     "over16": 0,
+     "max": 3,
+     "x": 156,
+     "y": 249
+    },
+    "control": {
+     "over1": 44,
+     "over16": 0,
+     "max": 3,
+     "x": 156,
+     "y": 249
+    },
+    "flush": {
+     "uses": 0,
+     "flushes": 0,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "swing-flinch": {
+    "plate": {
+     "over1": 3,
+     "over16": 0,
+     "max": 2,
+     "x": 177,
+     "y": 216
+    },
+    "control": {
+     "over1": 3,
+     "over16": 0,
+     "max": 2,
+     "x": 177,
+     "y": 216
+    },
+    "flush": {
+     "uses": 0,
+     "flushes": 0,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "hp0": {
+    "plate": {
+     "over1": 226,
+     "over16": 0,
+     "max": 3,
+     "x": 190,
+     "y": 225
+    },
+    "control": {
+     "over1": 0,
+     "over16": 0,
+     "max": 1,
+     "x": 190,
+     "y": 194
+    },
+    "flush": {
+     "uses": 1,
+     "flushes": 1,
+     "direct": 11,
+     "clip": 0
+    },
+    "life": {
+     "kind": "alive"
+    }
+   },
+   "falling": {
+    "plate": {
+     "over1": 208,
+     "over16": 0,
+     "max": 3,
+     "x": 164,
+     "y": 225
+    },
+    "control": {
+     "over1": 3,
+     "over16": 0,
+     "max": 3,
+     "x": 197,
+     "y": 210
+    },
+    "flush": {
+     "uses": 1,
+     "flushes": 1,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "down",
+     "elapsedMs": 100
+    }
+   },
+   "down": {
+    "plate": {
+     "over1": 187,
+     "over16": 0,
+     "max": 3,
+     "x": 180,
+     "y": 247
+    },
+    "control": {
+     "over1": 2,
+     "over16": 0,
+     "max": 2,
+     "x": 149,
+     "y": 270
+    },
+    "flush": {
+     "uses": 1,
+     "flushes": 1,
+     "direct": 0,
+     "clip": 0
+    },
+    "life": {
+     "kind": "down",
+     "elapsedMs": 1000
+    }
+   },
+   "mostFlushes": 1,
+   "clipFlushes": 0
+  }
+ },
+ "errors": [],
+ "plateStats": {
+  "uses": 142,
+  "flushes": 142,
+  "direct": 220,
+  "grows": 27,
+  "clipFlushes": 0,
+  "fallbacks": 0
+ }
+}

@@ -1,0 +1,621 @@
+{
+ "results": [
+  {
+   "id": "mage-field-j",
+   "title": "mage: เฟรมสลับไม่ค้างเกิน 100 ms",
+   "ok": false,
+   "detail": {
+    "swapFrameMs": 105,
+    "heldMs": 622
+   }
+  },
+  {
+   "id": "mage-field-k",
+   "title": "mage: ตัวของอาชีพนี้อาชีพเดียววาดเตรียมก่อนสลับ",
+   "ok": false,
+   "detail": {
+    "keys": [],
+    "beforeSwapMs": [],
+    "longestFrameMs": 0
+   }
+  },
+  {
+   "id": "mage-field-m",
+   "title": "mage: เดินทันทีหลังข้อความจาง ไม่เตรียมสกิลระหว่างเดิน ไม่มีเฟรมเกิน 50 ms",
+   "ok": true,
+   "detail": {
+    "keyBeforeTextEndMs": 191,
+    "pathPx": 811,
+    "seconds": 4,
+    "frames": 567,
+    "longestMs": 29,
+    "secondMs": 15,
+    "over50": 0,
+    "jobs": 0,
+    "fightFrames": 0
+   }
+  },
+  {
+   "id": "mage-field-l",
+   "title": "mage: ยืนนิ่งแล้วเตรียมสกิลจนครบ ไม่มีเฟรมเกิน 100 ms",
+   "ok": false,
+   "detail": {
+    "planned": 31,
+    "left": 0,
+    "seconds": 6.4,
+    "frames": 754,
+    "longestMs": 267,
+    "secondMs": 38,
+    "over50": 1,
+    "jobs": 32,
+    "fightFrames": 0,
+    "slowest": [
+     {
+      "jobs": [
+       "mage:basic:flight"
+      ],
+      "ms": 267
+     },
+     {
+      "jobs": [
+       "mage:basic:flight:plain"
+      ],
+      "ms": 267
+     },
+     {
+      "jobs": [
+       "mage:mage541.lightning.1"
+      ],
+      "ms": 38
+     },
+     {
+      "jobs": [
+       "mage:mage541.lightning.1:plain"
+      ],
+      "ms": 22
+     },
+     {
+      "jobs": [
+       "mage:mage541.fire.2"
+      ],
+      "ms": 17
+     }
+    ]
+   }
+  },
+  {
+   "id": "mage-field-o",
+   "title": "mage: สวมชุดอาชีพครบ หมวกอยู่ในกระเป๋า ทุกสกิลเริ่ม 0 มี 5 แต้ม",
+   "ok": true,
+   "detail": {
+    "kit": [
+     [
+      "right-hand",
+      "weapon.leaf-staff"
+     ],
+     [
+      "left-hand",
+      "offhand.puffcap-book"
+     ],
+     [
+      "body",
+      "top.tracker-outfit"
+     ],
+     [
+      "legs",
+      "bottom.tracker-pants"
+     ]
+    ],
+    "hat": "hat.spore-sage",
+    "worn": {
+     "right-hand": "weapon.leaf-staff",
+     "left-hand": "offhand.puffcap-book",
+     "body": "top.tracker-outfit",
+     "legs": "bottom.tracker-pants"
+    },
+    "bag": [
+     "potion.hp-s",
+     "potion.mp-s",
+     "weapon.starter-sword",
+     "offhand.starter-shield",
+     "hat.spore-sage"
+    ],
+    "learned": [],
+    "points": 5
+   }
+  },
+  {
+   "id": "mage-field-n",
+   "title": "mage: กดเลข 1 ใช้ mage541.fire.1 ครั้งแรก ออกท่า ไม่มีเฟรมเกิน 100 ms",
+   "ok": true,
+   "detail": {
+    "id": "mage541.fire.1",
+    "rankBefore": 0,
+    "uses": [
+     {
+      "near": "slime.leaf",
+      "d": 83,
+      "acts": [
+       "mage541.fire.1"
+      ],
+      "seconds": 1.9,
+      "frames": 169,
+      "longestMs": 29,
+      "secondMs": 28,
+      "over50": 0,
+      "jobs": 0,
+      "fightFrames": 169
+     },
+     {
+      "near": "slime.leaf",
+      "d": 57,
+      "acts": [
+       "mage541.fire.1"
+      ],
+      "seconds": 1.9,
+      "frames": 175,
+      "longestMs": 27,
+      "secondMs": 19,
+      "over50": 0,
+      "jobs": 0,
+      "fightFrames": 173
+     }
+    ]
+   }
+  },
+  {
+   "id": "archer-field-j",
+   "title": "archer: เฟรมสลับไม่ค้างเกิน 100 ms",
+   "ok": true,
+   "detail": {
+    "swapFrameMs": 83,
+    "heldMs": 627
+   }
+  },
+  {
+   "id": "archer-field-k",
+   "title": "archer: ตัวของอาชีพนี้อาชีพเดียววาดเตรียมก่อนสลับ",
+   "ok": false,
+   "detail": {
+    "keys": [],
+    "beforeSwapMs": [],
+    "longestFrameMs": 0
+   }
+  },
+  {
+   "id": "archer-field-m",
+   "title": "archer: เดินทันทีหลังข้อความจาง ไม่เตรียมสกิลระหว่างเดิน ไม่มีเฟรมเกิน 50 ms",
+   "ok": true,
+   "detail": {
+    "keyBeforeTextEndMs": 164,
+    "pathPx": 819,
+    "seconds": 4.2,
+    "frames": 491,
+    "longestMs": 48,
+    "secondMs": 17,
+    "over50": 0,
+    "jobs": 0,
+    "fightFrames": 0
+   }
+  },
+  {
+   "id": "archer-field-l",
+   "title": "archer: ยืนนิ่งแล้วเตรียมสกิลจนครบ ไม่มีเฟรมเกิน 100 ms",
+   "ok": false,
+   "detail": {
+    "planned": 53,
+    "left": 0,
+    "seconds": 10.8,
+    "frames": 1106,
+    "longestMs": 477,
+    "secondMs": 340,
+    "over50": 8,
+    "jobs": 54,
+    "fightFrames": 0,
+    "slowest": [
+     {
+      "jobs": [
+       "archer:pierce:fade"
+      ],
+      "ms": 477
+     },
+     {
+      "jobs": [
+       "archer:pierce:fade:plain"
+      ],
+      "ms": 477
+     },
+     {
+      "jobs": [
+       "archer:pierce:flight"
+      ],
+      "ms": 340
+     },
+     {
+      "jobs": [
+       "archer:pierce:flight:plain"
+      ],
+      "ms": 340
+     },
+     {
+      "jobs": [
+       "archer:pierce-mid:impact"
+      ],
+      "ms": 306
+     }
+    ]
+   }
+  },
+  {
+   "id": "archer-field-o",
+   "title": "archer: สวมชุดอาชีพครบ หมวกอยู่ในกระเป๋า ทุกสกิลเริ่ม 0 มี 5 แต้ม",
+   "ok": true,
+   "detail": {
+    "kit": [
+     [
+      "right-hand",
+      "weapon.acorn-bow"
+     ],
+     [
+      "left-hand",
+      "offhand.oakwing-quiver"
+     ],
+     [
+      "body",
+      "top.tracker-outfit"
+     ],
+     [
+      "legs",
+      "bottom.tracker-pants"
+     ]
+    ],
+    "hat": "hat.ranger-leaf",
+    "worn": {
+     "right-hand": "weapon.acorn-bow",
+     "left-hand": "offhand.oakwing-quiver",
+     "body": "top.tracker-outfit",
+     "legs": "bottom.tracker-pants"
+    },
+    "bag": [
+     "potion.hp-s",
+     "potion.mp-s",
+     "weapon.starter-sword",
+     "offhand.starter-shield",
+     "hat.ranger-leaf"
+    ],
+    "learned": [],
+    "points": 5
+   }
+  },
+  {
+   "id": "archer-field-n",
+   "title": "archer: กดเลข 1 ใช้ archer.volley ครั้งแรก ออกท่า ไม่มีเฟรมเกิน 100 ms",
+   "ok": false,
+   "detail": {
+    "id": "archer.volley",
+    "rankBefore": 0,
+    "uses": [
+     {
+      "near": "slime.leaf",
+      "d": 50,
+      "acts": [
+       "archer.volley"
+      ],
+      "seconds": 1.9,
+      "frames": 140,
+      "longestMs": 133,
+      "secondMs": 46,
+      "over50": 1,
+      "jobs": 0,
+      "fightFrames": 140
+     },
+     {
+      "near": "slime.leaf",
+      "d": 37,
+      "acts": [
+       "archer.volley"
+      ],
+      "seconds": 1.9,
+      "frames": 151,
+      "longestMs": 269,
+      "secondMs": 28,
+      "over50": 1,
+      "jobs": 0,
+      "fightFrames": 151
+     }
+    ]
+   }
+  },
+  {
+   "id": "errors",
+   "title": "error ในหน้าเว็บ (ตัวทดสอบ + ผู้สังเกต)",
+   "ok": true,
+   "detail": {
+    "actor": [],
+    "observer": null
+   }
+  }
+ ],
+ "run": "33995",
+ "client": "http://127.0.0.1:5345",
+ "port": 2946,
+ "mode": "profile",
+ "mage-field": {
+  "spot": {
+   "x": 5711,
+   "y": 4180,
+   "clear": 606
+  },
+  "heldMs": 622,
+  "swapFrameMs": 105,
+  "body": {
+   "keys": [],
+   "beforeSwapMs": [],
+   "longestFrameMs": 0
+  },
+  "skillsUnderText": 0,
+  "walk": {
+   "keyBeforeTextEndMs": 191,
+   "pathPx": 811,
+   "seconds": 4,
+   "frames": 567,
+   "longestMs": 29,
+   "secondMs": 15,
+   "over50": 0,
+   "jobs": 0,
+   "fightFrames": 0
+  },
+  "stand": {
+   "seconds": 6.4,
+   "frames": 754,
+   "longestMs": 267,
+   "secondMs": 38,
+   "over50": 1,
+   "jobs": 32,
+   "fightFrames": 0,
+   "slowest": [
+    {
+     "jobs": [
+      "mage:basic:flight"
+     ],
+     "ms": 267
+    },
+    {
+     "jobs": [
+      "mage:basic:flight:plain"
+     ],
+     "ms": 267
+    },
+    {
+     "jobs": [
+      "mage:mage541.lightning.1"
+     ],
+     "ms": 38
+    },
+    {
+     "jobs": [
+      "mage:mage541.lightning.1:plain"
+     ],
+     "ms": 22
+    },
+    {
+     "jobs": [
+      "mage:mage541.fire.2"
+     ],
+     "ms": 17
+    }
+   ]
+  },
+  "skill": {
+   "id": "mage541.fire.1",
+   "rankBefore": 0,
+   "uses": [
+    {
+     "near": "slime.leaf",
+     "d": 83,
+     "acts": [
+      "mage541.fire.1"
+     ],
+     "seconds": 1.9,
+     "frames": 169,
+     "longestMs": 29,
+     "secondMs": 28,
+     "over50": 0,
+     "jobs": 0,
+     "fightFrames": 169
+    },
+    {
+     "near": "slime.leaf",
+     "d": 57,
+     "acts": [
+      "mage541.fire.1"
+     ],
+     "seconds": 1.9,
+     "frames": 175,
+     "longestMs": 27,
+     "secondMs": 19,
+     "over50": 0,
+     "jobs": 0,
+     "fightFrames": 173
+    }
+   ]
+  },
+  "planned": 31,
+  "left": 0,
+  "start": {
+   "kit": [
+    [
+     "right-hand",
+     "weapon.leaf-staff"
+    ],
+    [
+     "left-hand",
+     "offhand.puffcap-book"
+    ],
+    [
+     "body",
+     "top.tracker-outfit"
+    ],
+    [
+     "legs",
+     "bottom.tracker-pants"
+    ]
+   ],
+   "hat": "hat.spore-sage",
+   "worn": {
+    "right-hand": "weapon.leaf-staff",
+    "left-hand": "offhand.puffcap-book",
+    "body": "top.tracker-outfit",
+    "legs": "bottom.tracker-pants"
+   },
+   "bag": [
+    "potion.hp-s",
+    "potion.mp-s",
+    "weapon.starter-sword",
+    "offhand.starter-shield",
+    "hat.spore-sage"
+   ],
+   "learned": [],
+   "points": 5
+  }
+ },
+ "archer-field": {
+  "spot": {
+   "x": 5716,
+   "y": 4178,
+   "clear": 602
+  },
+  "heldMs": 627,
+  "swapFrameMs": 83,
+  "body": {
+   "keys": [],
+   "beforeSwapMs": [],
+   "longestFrameMs": 0
+  },
+  "skillsUnderText": 0,
+  "walk": {
+   "keyBeforeTextEndMs": 164,
+   "pathPx": 819,
+   "seconds": 4.2,
+   "frames": 491,
+   "longestMs": 48,
+   "secondMs": 17,
+   "over50": 0,
+   "jobs": 0,
+   "fightFrames": 0
+  },
+  "stand": {
+   "seconds": 10.8,
+   "frames": 1106,
+   "longestMs": 477,
+   "secondMs": 340,
+   "over50": 8,
+   "jobs": 54,
+   "fightFrames": 0,
+   "slowest": [
+    {
+     "jobs": [
+      "archer:pierce:fade"
+     ],
+     "ms": 477
+    },
+    {
+     "jobs": [
+      "archer:pierce:fade:plain"
+     ],
+     "ms": 477
+    },
+    {
+     "jobs": [
+      "archer:pierce:flight"
+     ],
+     "ms": 340
+    },
+    {
+     "jobs": [
+      "archer:pierce:flight:plain"
+     ],
+     "ms": 340
+    },
+    {
+     "jobs": [
+      "archer:pierce-mid:impact"
+     ],
+     "ms": 306
+    }
+   ]
+  },
+  "skill": {
+   "id": "archer.volley",
+   "rankBefore": 0,
+   "uses": [
+    {
+     "near": "slime.leaf",
+     "d": 50,
+     "acts": [
+      "archer.volley"
+     ],
+     "seconds": 1.9,
+     "frames": 140,
+     "longestMs": 133,
+     "secondMs": 46,
+     "over50": 1,
+     "jobs": 0,
+     "fightFrames": 140
+    },
+    {
+     "near": "slime.leaf",
+     "d": 37,
+     "acts": [
+      "archer.volley"
+     ],
+     "seconds": 1.9,
+     "frames": 151,
+     "longestMs": 269,
+     "secondMs": 28,
+     "over50": 1,
+     "jobs": 0,
+     "fightFrames": 151
+    }
+   ]
+  },
+  "planned": 53,
+  "left": 0,
+  "start": {
+   "kit": [
+    [
+     "right-hand",
+     "weapon.acorn-bow"
+    ],
+    [
+     "left-hand",
+     "offhand.oakwing-quiver"
+    ],
+    [
+     "body",
+     "top.tracker-outfit"
+    ],
+    [
+     "legs",
+     "bottom.tracker-pants"
+    ]
+   ],
+   "hat": "hat.ranger-leaf",
+   "worn": {
+    "right-hand": "weapon.acorn-bow",
+    "left-hand": "offhand.oakwing-quiver",
+    "body": "top.tracker-outfit",
+    "legs": "bottom.tracker-pants"
+   },
+   "bag": [
+    "potion.hp-s",
+    "potion.mp-s",
+    "weapon.starter-sword",
+    "offhand.starter-shield",
+    "hat.ranger-leaf"
+   ],
+   "learned": [],
+   "points": 5
+  }
+ }
+}
