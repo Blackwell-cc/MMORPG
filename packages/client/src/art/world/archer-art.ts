@@ -1,3 +1,4 @@
+import { StrideLean, leanStride } from "./stride-lean.ts";
 import { hasMain } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
@@ -28,7 +29,7 @@ import idle from "../../../playtest/archer.png?url";
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
 type Mark = Point & { at: number; angle: number; pierce?: boolean };
-type Body = { burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; air?: number; start: number; rate: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
+type Body = { stride: StrideLean; burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; air?: number; start: number; rate: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
 type Shot = MageBoltEvent & { origin: Point; d: number; angle: number; last: number; started: number };
 // Rooms without an Archer should not pay to load the animation bundle.
 type Rig = typeof import("./codex/archer/archer.mjs");
@@ -146,7 +147,7 @@ export class ArcherArt {
     }
     const body = this.bodies.get(id);
     if (body) { body.wingMs = wingMs; body.burstMs = burstMs; body.burstRank=burstRank; }
-    else this.bodies.set(id, { walked: 0, wingMs, burstMs, burstRank });
+    else this.bodies.set(id, { stride:new StrideLean(), walked: 0, wingMs, burstMs, burstRank });
     loadRig();
     this.stand ??= (STAND ??= texture(idle));
     this.textures ??= (TEXTURES ??= { archer: texture(archer), hunter: texture(hunter), mantles: texture(mantles) });
@@ -335,9 +336,11 @@ export class ArcherArt {
     const aimX = target?.wx ?? air?.x;
     const side = aimX !== undefined && Math.abs(aimX-p.wx)>3 ? Math.sign(aimX-p.wx) : p.facing;
     const moving = alive && (p.isSelf ? p.walkIntent : p.moving);
+    const travel = b.prev ? Math.hypot(p.wx-b.prev.x,p.wy-b.prev.y) : 0;
+    const weight = b.stride.sample(now, moving, !alive || !!b.cast || travel>=65);
     if (b.prev && moving) {
       const dx = p.wx-b.prev.x;
-      b.walked += Math.min(26,Math.hypot(dx,p.wy-b.prev.y)) * (dx*side < -.1 ? -1 : 1);
+      b.walked += Math.min(26,travel) * (dx*side < -.1 ? -1 : 1);
     }
     b.prev = { x:p.wx, y:p.wy };
     const k = scale/UNIT;
@@ -373,7 +376,7 @@ export class ArcherArt {
       c.restore();
       return;
     }
-    const pose = posed();
+    const pose = leanStride(posed(), "archer", b.walked / ((1400/3)*scale), weight);
     if (b.cast && hasMain(p.rigBits)) {
       if (ms>=free) b.cast.angle=pose.elevation;
       player(c,images,{pose,gear:kit,k,side});
