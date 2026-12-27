@@ -52,9 +52,9 @@ const SPEED = PLAYER.walkSpeed / 1.25;
 
 // (G6.109) โอกาสของแต่ละชิ้น = dropOdds ของ shared (ตัวเดียวกับหน้าจอและตรงกับ rollDrops ทุกแบบตาราง)
 /** เหรียญเฉลี่ยต่อการฆ่า 1 ตัว ถ้าขายของที่ได้ทุกชิ้นให้ร้าน */
-export function coinsPerKill(def: Pick<MonsterTypeDef, "drops">): number {
+export function coinsPerKill(def: Pick<MonsterTypeDef, "drops" | "level">): number {
   let total = 0;
-  for (const [id, p] of dropOdds(def.drops)) total += p * (sellPriceOf(id) ?? 0);
+  for (const [id, p] of dropOdds(def.drops, def.level)) total += p * (sellPriceOf(id) ?? 0);
   return total;
 }
 
@@ -62,7 +62,7 @@ export function coinsPerKill(def: Pick<MonsterTypeDef, "drops">): number {
  * (G6.100) เหรียญเฉลี่ยจากการฆ่ามอนชุดนี้ (หนึ่งค่าต่อหนึ่งตัว) ถ้าเก็บและขายทุกชิ้น · ไม่ขึ้นกับดวงของรอบนั้น
  * ใช้เทียบกำไรก่อนและหลังใน tools/farm-fair-sim.mts: ของที่ได้จริงใน 3 นาทีต่างกันได้ 4 เท่าเพราะของหายากชิ้นเดียว
  */
-export function averageLoot(killed: readonly Pick<MonsterTypeDef, "drops">[]): number {
+export function averageLoot(killed: readonly Pick<MonsterTypeDef, "drops" | "level">[]): number {
   return killed.reduce((t, def) => t + coinsPerKill(def), 0);
 }
 

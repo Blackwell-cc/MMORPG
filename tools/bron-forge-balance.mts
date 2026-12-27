@@ -16,7 +16,7 @@ let gross = 0,
   spores = 0;
 for (const type of sites) {
   // dropOdds is the same rule as rollDrops, including the G6.109 rate.
-  for (const [id, odds] of dropOdds(MONSTER_TYPES[type]!.drops)) {
+  for (const [id, odds] of dropOdds(MONSTER_TYPES[type]!.drops, MONSTER_TYPES[type]!.level)) {
     const p = odds / sites.length;
     const value = p * (sellPriceAt("town-buyer", id) ?? 0);
     gross += value;

@@ -5,7 +5,7 @@
 /**
  * โอกาสใหม่ ÷ โอกาสในตารางเดิม แยกตามกลุ่มของ (DropChance.pool)
  * - ของทั่วไป (วัตถุดิบ สมุนไพร ของซื้อขาย) รับส่วนลดทั้งหมด: มอนราว 40% ให้ของ จากเดิมราว 86–90%
- * - อุปกรณ์เหลือครึ่งหนึ่ง · ของสะสม สมบัติ และของหายากประจำแมพเท่าเดิม
+ * - อุปกรณ์เหลือครึ่งหนึ่ง แล้วยังไม่เกินเพดาน GEAR_CAP ต่อตัว · ของสะสม สมบัติ และของหายากประจำแมพเท่าเดิม
  */
 export const DROP_RATE: Readonly<Record<string, number>> = {
   material: 0.43,
@@ -17,7 +17,15 @@ export const DROP_RATE: Readonly<Record<string, number>> = {
   mapRare: 1,
 };
 
-/** แถวที่ไม่ระบุกลุ่ม (ตารางทดสอบ) = ไม่ลด */
+/**
+ * (G6.109 เจ้าของสั่งเพิ่ม 27 ธ.ค. "อาวุธแล้วก็ชุดค่อนข้างดร็อปง่ายเกินไป ปรับเรทให้ยากกว่านี้")
+ * เพดานโอกาสอุปกรณ์ทุกชิ้นรวมกันต่อการล้มมอน 1 ตัว ตามเลเวลมอน · นับชิ้นสวมใส่ที่เป็นของหายากประจำแมพ (mapRare) ด้วย แต่ตัวมันเองไม่ถูกลด
+ * ตารางที่ต่ำกว่าเพดานอยู่แล้วไม่เปลี่ยน · สัดส่วนระหว่างชิ้นในตารางเดียวกันคงเดิม
+ */
+export const GEAR_CAP = { highFrom: 8, low: 1 / 120, high: 1 / 220 } as const;
+export const gearCapOf = (monsterLevel: number | undefined): number => ((monsterLevel ?? 1) >= GEAR_CAP.highFrom ? GEAR_CAP.high : GEAR_CAP.low);
+
+/** แถวที่ไม่ระบุกลุ่ม (ตารางทดสอบ) = ไม่ลด · อุปกรณ์ใช้ gearRate ของ rules/combat.ts ที่คิดเพดานด้วย */
 export function dropRateOf(pool: string | undefined): number {
   return pool !== undefined && Object.hasOwn(DROP_RATE, pool) ? DROP_RATE[pool]! : 1;
 }
