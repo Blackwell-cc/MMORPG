@@ -1,3 +1,4 @@
+import {strike,first,second,duration} from './attack.mjs'
 import {load,draw,pose,screen,speed,stride,gaitScale,sets,options} from './rig.mjs'
 import {StrideLean} from '../../packages/client/src/art/world/stride-lean.ts'
 const strideLean=new StrideLean()
@@ -12,6 +13,39 @@ let view='solo',face=1,auto=false,paused=false,slow=false,guide=false
 let time=0,amount=0,distance=0,x=0,y=0,previous=0
 let phase=.47,lean=0,walking=false,start=0,legTime=0,scroll=0
 let chestAngle=0
+let attacking=false,loop=false,elapsed=0
+const ready=()=>kits.assassin.right==='dagger' && kits.assassin.left==='dagger'
+const seek=el('seek')
+seek.max=duration
+function startAttack(repeat,at=0,freeze=false){
+ if(!ready()) return
+ held.clear()
+ auto=false
+ attacking=true
+ loop=repeat
+ elapsed=at
+ paused=freeze
+ update()
+}
+function cancelAttack(){
+ attacking=loop=false
+ elapsed=0
+}
+el('attack').onclick=()=>startAttack(false)
+el('loop').onclick=()=>loop?motion(false):startAttack(true)
+seek.oninput=()=>startAttack(false,Number(seek.value),true)
+function advance(dt){
+ if(attacking && dt>0){
+  elapsed+=dt
+  if(loop) elapsed%=duration+300
+  else if(elapsed>=duration){cancelAttack();update()}
+ }
+ const ms=Math.min(duration,Math.round(elapsed))
+ seek.value=ms
+ const label=ms===0 || ms===duration?'พัก':ms<first-35?'ง้าง':ms<first+65?'ซ้าย':ms<second-45?'บิดตัว':ms<second+85?'ขวา':'คืนท่า'
+ const value=ready()?label+' · '+(ms/1000).toFixed(2)+' วิ':'ใส่มีดทั้งสองมือ'
+ if(el('beat').value!==value) el('beat').value=value
+}
 const partner=()=>el('partner').value
 const moving=()=>auto||held.size>0
 function pressed(id,on){el(id).setAttribute('aria-pressed',String(on))}
@@ -33,14 +67,18 @@ function update(){
  for(const key in options) el('slot-'+key).value=kit[key]
  for(const id in sets) pressed('set-'+id,clothes.every(key=>kit[key]===sets[id][key]))
  pressed('walk',moving())
- pressed('idle',!moving())
+ if(!ready()) cancelAttack()
+ for(const id of ['attack','loop','seek']) el(id).disabled=!ready()
+ pressed('idle',!moving()&&!attacking)
+ pressed('loop',loop)
+ pressed('attack',attacking&&!loop)
  pressed('slow',slow)
  pressed('pause',paused)
  pressed('rig',guide)
  pressed('left',face<0)
  pressed('right',face>0)
  el('pause').textContent=paused?'เล่นต่อ':'หยุดภาพ'
- el('mode').textContent=(paused?'หยุดภาพ':moving()?'เดิน':'ยืนพัก')+' · หัน'+(face>0?'ขวา':'ซ้าย')+' · '+options.body[1][kit.body]
+ el('mode').textContent=(paused?'หยุดภาพ':attacking?'ฟันซ้าย → ขวา':moving()?'เดิน':'ยืนพัก')+' · หัน'+(face>0?'ขวา':'ซ้าย')+' · '+options.body[1][kit.body]
 }
 for(const id in names){
  const b=document.createElement('button')
@@ -90,6 +128,7 @@ el('reset').onclick=()=>{
  update()
 }
 function motion(walk){
+ cancelAttack()
  legTime=0
  auto=walk
  paused=false
@@ -112,6 +151,8 @@ const keys={KeyA:-1,ArrowLeft:-1,KeyD:1,ArrowRight:1,KeyW:0,ArrowUp:0,KeyS:0,Arr
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey) return
  if(e.target.tagName==='SELECT' && !['KeyA','KeyD','KeyW','KeyS'].includes(e.code)) return
+ if(e.code==='KeyJ' && !e.repeat) startAttack(false)
+ if(e.target===seek && e.code.startsWith('Arrow')) return
  if(e.code==='Space' && e.target.tagName!=='BUTTON'){
   e.preventDefault()
   if(!e.repeat) el('pause').click()
@@ -120,6 +161,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault()
  if(e.repeat) return
  if(keys[e.code]===0 && view!=='zoom') setView('zoom')
+ cancelAttack()
  held.add(e.code)
  legTime=0
  auto=paused=false
@@ -157,12 +199,12 @@ function paint(dt){
  const field=view==='zoom'
  const column=pair?width/2:width
  const ground=height*(field ? .64 : pair ? .85 : .91)
- const size=field?screen:Math.min((ground-20)/515,column/465)
+ const size=field?screen:Math.min((ground-20)/515,column/545)
  // In the magnified views the camera follows both heroes. At 100% walk
  // across the field with the same world units per second as the client.
  time+=dt
  legTime+=dt
- const limit=Math.max(0,width/2-203*size)
+ const limit=Math.max(0,width/2-270*size)
  const key=(a,b)=>Number(held.has(a)||held.has(b))
  const dx=auto?face:key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
  const dy=field?key('KeyS','ArrowDown')-key('KeyW','ArrowUp'):0
@@ -213,7 +255,9 @@ function paint(dt){
   if(pair){c.moveTo(column,20);c.lineTo(column,height-20)}
   c.stroke()
  }
- const r=pose(time,phase*stride,amount,lean)
+ advance(dt)
+ const base=pose(time,phase*stride,amount,lean)
+ const r=attacking?strike(elapsed,pose(time,0)):base
  chestAngle=r.chest.a
  if(view==='original'){
   c.save()
@@ -228,7 +272,7 @@ function paint(dt){
  const center=view==='original'?1.5*column:column/2
  draw(c,img,kits.assassin,center+x,ground+y,size,face,r,guide)
  if(view==='pair'){
-  const other=partner()==='archer'?pose(time,phase*stride,amount,lean,'archer'):r
+  const other=partner()==='archer'?pose(time,phase*stride,amount,lean,'archer'):base
   draw(c,img,kits[partner()],column*1.5+x,ground,size,face,other,guide,partner())
  }
 }
@@ -240,11 +284,14 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 setView('solo')
-motion(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+if(matchMedia('(prefers-reduced-motion: reduce)').matches) motion(false)
+else startAttack(true)
 new ResizeObserver(thumbnails).observe(el('sets'))
 thumbnails()
 requestAnimationFrame(frame)
 window.preview={
+ get attacking(){return attacking},
+ get elapsed(){return elapsed},
  get kit(){return {...kits.assassin}},
  get other(){return {...kits[partner()]}},
  get face(){return face},

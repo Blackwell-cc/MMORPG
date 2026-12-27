@@ -56,7 +56,7 @@ function detail(c,img,part,x,y,sx,sy=sx){
  c.restore()
 }
 
-function armPose(origin,upper,fore,wrist){
+export function armPose(origin,upper,fore,wrist){
  const shoulder={...origin,a:upper}
  const elbow=at(shoulder,sizes.upper,0,fore-upper)
  return {shoulder,elbow,hand:at(elbow,sizes.fore,0,wrist-fore)}
@@ -286,7 +286,13 @@ export function draw(c,img,k,x,y,size,facing,r,showRig=false,id='assassin'){
  }
  if(id!=='assassin') hand(c,img,r,'left',k)
  arm(c,img,r,'right',k)
- if(k.body==='assassin') joint(c,r.chest,()=>detail(c,img,'scarf',566,918,.335,.325))
+ if(k.body==='assassin') joint(c,r.chest,()=>{
+  // The clasp travels with the near shoulder as the chest turns into the return cut.
+  const twist=r.twist??0
+  c.translate(.46*twist,0)
+  c.scale(1-Math.max(0,twist)*.002,1)
+  detail(c,img,'scarf',566,918,.335,.325)
+ })
  fit.mantle(c,img,r,k.cape)
  joint(c,r.neck,()=>{if(k.head==='atlas')fit.cap(c,img,()=>head(c,img,r,id));else head(c,img,r,id)})
  hand(c,img,r,'right',k)
