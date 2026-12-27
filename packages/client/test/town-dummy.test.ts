@@ -102,7 +102,7 @@ test("AUTO มองไม่เห็นหุ่น ทั้งรายก�
 
 test("ฉาก: ต่อสู้ในเมืองเปิดเฉพาะใกล้หุ่น · NPC ได้คลิกก่อน · หุ่นไม่อยู่บนแผนที่ย่อและการเตรียมภาพมอน", () => {
   const f = src("scenes/FieldScene.ts");
-  assert.match(f, /private get peaceful\(\): boolean \{ return this\.town && !this\.atDummy; \}/);
+  assert.match(f, /private get peaceful\(\): boolean \{ return this\.town && !this\.atDummy && !this\.social\?\.duel; \}/);
   assert.match(f, /this\.handleTownInput\(now, connected, esc\);\s*if \(this\.atDummy\) this\.handleDummyInput\(/);
   assert.match(f, /if \(hit \|\| !this\.atDummy\) \{\s+this\.basicQueuedAt = Number\.NEGATIVE_INFINITY;/);
   assert.match(f, /return sid && !this\.peaceful \? this\.link\.state/, "Archer/Mage");

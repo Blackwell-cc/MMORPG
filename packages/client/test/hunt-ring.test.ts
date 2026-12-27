@@ -73,7 +73,7 @@ test("painting: outside dimmed while setting, one faint line while hunting, noth
 
 test("wiring: the ground and the minimap get the same ring; the bar leaves the keys to the game", () => {
   const field = src("scenes/FieldScene.ts"), control = src("scenes/auto-control.ts"), win = src("ui/auto-window.ts"), bar = src("ui/auto-range-bar.ts");
-  assert.match(field, /this\.huntRing = this\.auto\.ring\(this\.mapId, this\.selfPos\(\), this\.cameras\.main\.worldView\);\s*this\.world\.setHuntRing\?\.\(this\.huntRing\);/);
+  assert.match(field, /this\.huntRing = duelRing \? \{x:duelRing\.x,y:duelRing\.y,r:SPAR\.radius,strong:true\} : this\.auto\.ring\(this\.mapId, this\.selfPos\(\), this\.cameras\.main\.worldView\);\s*this\.world\.setHuntRing\?\.\(this\.huntRing\);/);
   assert.match(field, /\.\.\.\(this\.huntRing \? \{ ring: this\.huntRing \} : \{\}\)/);
   assert.match(control, /get open\(\) \{ return this\.win\.isOpen; \}/, "the small bar does not block walking or fighting");
   assert.match(control, /autoProblemStep\(problem, this\.win\.isOpen \|\| this\.range\.isOpen\)/);

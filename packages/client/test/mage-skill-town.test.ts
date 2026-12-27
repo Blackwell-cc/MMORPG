@@ -34,7 +34,7 @@ test("learning and dragging to the bar work in town, casting stays in the field 
   assert.match(method(scene, "castMage541("), /if \(!this\.isMage541\(\)\) return/);
   assert.match(method(scene, "rangedPlayer()"), /!this\.peaceful/);
   // (G3.12) เมืองยังไม่มีการร่าย ยกเว้นยืนใกล้หุ่นวัดดาเมจ
-  assert.match(scene, /get peaceful\(\): boolean \{ return this\.town && !this\.atDummy; \}/);
+  assert.match(scene, /get peaceful\(\): boolean \{ return this\.town && !this\.atDummy && !this\.social\?\.duel; \}/);
   assert.match(src("scenes/mage-541-picker.ts"), /cast\.hidden=options\.canCast===false;/);
 });
 
