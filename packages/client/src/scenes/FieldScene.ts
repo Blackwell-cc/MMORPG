@@ -137,6 +137,8 @@ import { hotbarWarmCooldown, panelWarmTypes, panelWarmView } from "../logic/wind
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { DummyPanel } from "../ui/dummy-panel.ts";
 import { dummyClickCounts, dummyMeterView } from "../logic/dummy-meter.ts";
+import { PAGE_AUDIO, silentByChoice } from "../logic/page-audio.ts";
+import { soundSettings } from "../logic/sound-settings.ts";
 import { TOWN_DUMMY, isTownDummy, nearDummy, type DummyRound } from "@upclass/shared/data/town-dummy.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
@@ -649,6 +651,19 @@ export class FieldScene extends Phaser.Scene {
   private arrival: ReturnType<typeof startArrival>;
   /** (G9.80 ต่อ) เริ่มโหลดเสียงจริงแล้ว (ครั้งแรกที่ภาพแผนที่ทั้งแมพเริ่มได้หลังจอแรกเปิด) */
   private soundsStarted = false;
+  /** (G16.51) เข้าเกมแล้วเงียบ: บอกเหตุหนึ่งครั้ง (ปิดเสียงไว้ หรือเบราว์เซอร์ยังไม่ให้เสียงดัง) · F7 บอกทุกครั้งที่สลับ · ?mute=1 ไม่บอก */
+  private watchSound(): void {
+    if (soundSettings.testMute) return;
+    const quiet = silentByChoice(soundSettings.get());
+    if (quiet) this.hud.notice(quiet, "info");
+    let on = soundSettings.get().on;
+    this.unsubscribe.push(soundSettings.subscribe((s) => {
+      if (s.on === on) return;
+      on = s.on;
+      this.hud.notice(on ? "เปิดเสียงเกมแล้ว" : "ปิดเสียงเกมแล้ว · กด F7 เพื่อเปิด", "info");
+    }));
+    PAGE_AUDIO.watchBlocked(() => soundSettings.audible && !silentByChoice(soundSettings.get()), (text) => this.hud.notice(text, "info"));
+  }
   private readonly meetClerk = {
     label: "คุยกับมีนา", walking: false,
     onPress: () => {
@@ -1296,6 +1311,7 @@ export class FieldScene extends Phaser.Scene {
     if (picturesFree && !this.soundsStarted) {
       this.soundsStarted = true;
       this.world.arrived?.();
+      this.watchSound();
     }
     this.playQueuedSwing(now);
     this.updateTelegraphs(serverNow, now);
