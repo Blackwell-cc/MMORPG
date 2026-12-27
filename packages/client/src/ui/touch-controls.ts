@@ -68,6 +68,7 @@ html[data-touch],html[data-touch] body{overscroll-behavior:none;-webkit-text-siz
 html[data-touch] body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 :where(html[data-touch] body, html[data-touch] body *){touch-action:pan-x pan-y}
 html[data-touch] #game>canvas{touch-action:none;-webkit-user-select:none;user-select:none}
+html[data-touch] .spar-foot button{min-height:44px;padding-inline:16px}
 html[data-touch] :is(.ahud-hotbar>:is(canvas,.ahud-hit,.ahud-tip),.ahud-help,.touch>:is(.set-menu-keys,.set-keyhint)){display:none}
 .ahud-tip.touch{position:fixed;transform:none;font-size:14px;padding:8px 12px;box-sizing:border-box;z-index:5}
 .tctl{position:absolute;inset:0;z-index:2;pointer-events:none;font:600 13px Prompt,"Leelawadee UI",Tahoma,sans-serif;color:#fff1ce;user-select:none;-webkit-user-select:none;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -206,7 +207,7 @@ export class TouchControls {
     this.at("auto").el.setAttribute("aria-pressed", String(v.auto));
     this.at("auto").el.classList.toggle("off", !v.combat);
     const swap = this.at("swap");
-    swap.el.hidden = page.pages < 2;
+    swap.el.hidden = page.pages < 2 || !!v.talk;
     this.setFace(swap, `swap|${this.page % page.pages}|${page.pages}`, () => this.text(`${(this.page % page.pages) + 1}/${page.pages}`));
     const talk = this.at("talk");
     if (talk.el.hidden !== !v.talk) {

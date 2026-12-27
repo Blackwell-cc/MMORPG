@@ -17,6 +17,15 @@ const onArc = (deg: number): TouchSpot => ({
   size: 52,
 });
 
+/**
+ * พื้นที่ขวาล่างที่ HUD อื่นเว้นให้ (ตกลงกับ G15.51) · แนวนอนมีแถวล่างเพิ่ม
+ * talk อยู่ที่เดียวกับ swap: ใกล้ NPC หรือจุดเควส ปุ่มสลับชุดหลบให้
+ */
+export const TOUCH_SPACE = {
+  landscape: { width: 240, height: 210, rowWidth: 430, rowHeight: 66 },
+  portrait: { width: 240, height: 280, rowWidth: 0, rowHeight: 0 },
+} as const;
+
 /** สกิล 4 ช่องโค้งรอบปุ่มตี · แนวนอน: พุ่ง ยา AUTO ต่อเป็นแถวล่าง · แนวตั้ง: จอแคบ อยู่แถวเหนือสกิล */
 export function touchLayout(width: number, height: number): Record<TouchButtonId, TouchSpot> {
   const skills = { attack: ATTACK, skill1: onArc(175), skill2: onArc(145), skill3: onArc(115), skill4: onArc(85) };
@@ -28,7 +37,7 @@ export function touchLayout(width: number, height: number): Record<TouchButtonId
       potion2: { right: 348, bottom: 36, size: 48 },
       auto: { right: 402, bottom: 36, size: 48 },
       swap: { right: 184, bottom: 184, size: 46 },
-      talk: { right: 242, bottom: 104, size: 58 },
+      talk: { right: 184, bottom: 184, size: 52 },
     };
   }
   return {
@@ -38,6 +47,6 @@ export function touchLayout(width: number, height: number): Record<TouchButtonId
     potion1: { right: 96, bottom: 240, size: 48 },
     potion2: { right: 152, bottom: 246, size: 48 },
     auto: { right: 212, bottom: 252, size: 48 },
-    talk: { right: 40, bottom: 300, size: 58 },
+    talk: { right: 40, bottom: 236, size: 52 },
   };
 }

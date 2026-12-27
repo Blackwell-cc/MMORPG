@@ -3897,6 +3897,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private touchTalk(): string | undefined {
+    if (this.rivalId) return undefined; // กำลังประลอง
     if (this.town ? this.mainQuest?.near : this.mainQuest?.ready) return TH.touch.check;
     return this.town && this.npcInRange ? TH.touch.talk : undefined;
   }
@@ -3916,9 +3917,13 @@ export class FieldScene extends Phaser.Scene {
   private aimPoint(): Vec2 {
     const me = this.selfPos();
     if (!this.touch?.usingFinger || !me) return this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-    return this.nearestMonster(me, TOUCH_SEEK_PX) ?? { x: me.x + Math.cos(this.selfFacing) * 60, y: me.y + Math.sin(this.selfFacing) * 60 };
+    return this.nearestMonster(me, this.touchSeek) ?? { x: me.x + Math.cos(this.selfFacing) * 60, y: me.y + Math.sin(this.selfFacing) * 60 };
   }
 
+  /** ประลอง: คู่อยู่ตรงไหนในวงก็ไปหาได้ */
+  private get touchSeek(): number { return this.rivalId ? SPAR.radius * 2 : TOUCH_SEEK_PX; }
+
+  /** มอนที่ใกล้สุด · กำลังประลอง = คู่ประลองคนเดียว */
   private nearestMonster(me: Vec2, within: number): Vec2 | undefined {
     let best: TargetCandidate | undefined;
     let bestD = within;
@@ -3941,7 +3946,7 @@ export class FieldScene extends Phaser.Scene {
     const ranged = this.isRanged();
     if (walking && !ranged) return;
     const shooter = walking ? this.rangedPlayer() : undefined;
-    const at = this.nearestMonster(me, !walking ? TOUCH_SEEK_PX : shooter?.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE);
+    const at = this.nearestMonster(me, !walking ? this.touchSeek : shooter?.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE);
     if (at || ranged) this.leftClick = at ?? this.aimPoint();
   }
 
@@ -3950,7 +3955,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.auto.open) return;
     const p = this.worldAt(clientX, clientY);
     const id = this.peaceful ? undefined : monsterUnder(p, this.targetCandidates());
-    const m = id ? this.monsters.get(id) : undefined;
+    const m = id ? this.combatTarget(id) : undefined; // มอน หรือคู่ประลอง
     if (m) {
       // AUTO เลือกเป้าเอง เหมือนคลิกซ้ายของเมาส์
       if (this.auto.active) return;
@@ -3960,7 +3965,7 @@ export class FieldScene extends Phaser.Scene {
       this.leftClick = { x: m.rx, y: m.ry };
       return;
     }
-    if (this.town && (this.world.questMarkAt?.(p) || npcAt(this.npcs, p, layoutFor(this.mapId)))) {
+    if (this.town && !this.rivalId && (this.world.questMarkAt?.(p) || npcAt(this.npcs, p, layoutFor(this.mapId)))) {
       this.auto.stop("กลับมาควบคุมเอง");
       this.cancelJourney();
       this.cancelMainNavigation();
