@@ -8,7 +8,7 @@ const {chromium}=require(process.env.UPCLASS_PLAYWRIGHT||'playwright')
   const page=await browser.newPage({viewport:{width:1366,height:1020}})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto(pathToFileURL(path.resolve(process.argv[2]||'D:/UPCLASS-Previews/Assassin-06/rig.html')).href)
+  await page.goto(pathToFileURL(path.resolve(process.argv[2]||'D:/UPCLASS-Previews/Assassin-07/rig.html')).href)
   await page.waitForFunction(()=>window.preview)
   await page.click('#original')
   assert.equal(await page.locator('#legend span').count(),2)

@@ -1,4 +1,4 @@
-# Assassin · ขั้น 3 รุ่น 06
+# Assassin · ขั้น 3 รุ่น 07
 
 ภาพล่าสุดที่เจ้าของแนบตรงกับ [02-A-intermediate.png](../assassin-concept/02-A-intermediate.png) ทั้งไฟล์ ใช้ภาพนี้สำหรับหัว เสื้อ ผ้าพันคอ ถุงมือ มีด และส่วนเท้า ตอนยืนปลายมีดซ้ายชี้ลงเข้าด้านในตามภาพ แขนเสื้อกับปลอกแขนใช้ผิวภาพต้นแบบ กางเกงและผ้าคลุมด้านหลังใช้ [parts.png](parts.png) เสริมบริเวณที่ถูกบังในภาพต้นแบบ
 
@@ -6,8 +6,8 @@
 
 จากรากโปรเจกต์ที่มี esbuild และ Playwright พร้อม Chrome
 
-    node previews/assassin-rig/build.mjs D:/UPCLASS-Previews/Assassin-06/rig.html
-    node previews/assassin-rig/check.cjs D:/UPCLASS-Previews/Assassin-06/rig.html
+    node previews/assassin-rig/build.mjs D:/UPCLASS-Previews/Assassin-07/rig.html
+    node previews/assassin-rig/check.cjs D:/UPCLASS-Previews/Assassin-07/rig.html
 
 เปิด HTML โดยตรง ภาพและฟอนต์อยู่ในไฟล์ พรีวิวเริ่มที่ภาพขยาย Assassin เดินวน ยกเว้นอุปกรณ์ที่ตั้งค่าลดการเคลื่อนไหว
 
@@ -19,6 +19,6 @@
 
 [rig.mjs](rig.mjs) ใช้ gait jog และ [stride-lean.ts](../../packages/client/src/art/world/stride-lean.ts) ในไคลเอนต์จริงตาม G5.106 ใช้ค่า Warrior สำหรับ Assassin ค่ากลาง 12° ออกตัวที่เฟส 0.47 เปลี่ยนท่ายืนเข้าก้าวใน 92 ms น้ำหนักการโน้มขึ้นเต็มใน 220 ms และคลายภายใน 260 ms แขนแกว่งสวนขา ข้อศอกกับมือแกว่งตามไหล่คนละจังหวะ ปลายมีดชี้ไปทางหลังระหว่างเดินแล้วกลับมาท่ายืนตามภาพเมื่อหยุด
 
-[คลิป 15 วินาที](stride-06.mp4) แสดงการเดินสองทิศและหยุด ภาพช้า ¼ เท่าเริ่มประมาณวินาทีที่ 6 ตามด้วยการเทียบ Warrior
+[คลิป 14 วินาที](stride-07.mp4) แสดงการเดินสองทิศและหยุด ภาพช้า ¼ เท่าเริ่มประมาณวินาทีที่ 6 สังเกตหลังมือขวาด้านหน้าและจังหวะที่ขาบังมือกับมีดซ้าย
 
 [viewer.mjs](viewer.mjs) จำลองระยะเดิน 220 หน่วยโลกต่อวินาที กล้องขยายติดตามตัวละคร ส่วนฉาก 100% ใช้ [ภาพฉากเดิม](../../coord/screens-archer-a/field.webp) ทดสอบขนาดและทิศทาง ตัวละครคู่เทียบใช้จังหวะเดียวกันเพื่อตรวจเสื้อผ้าเฉพาะขั้น 3 การทดสอบนี้ทำในเครื่องก่อนเชื่อมคลาสกับระบบเกมจริง

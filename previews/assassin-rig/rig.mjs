@@ -37,8 +37,8 @@ const contours = {
  sleeve:'M335 713 Q370 690 409 681 L462 664 L430 758 L414 778 L400 823 Q355 794 298 794 L313 757 L326 747Z',
  bracer:'M271 799 Q327 779 409 830 Q393 862 377 887 L363 934 L344 925 Q302 916 267 919 L273 875 Q257 865 267 841Z',
  nearHand:'M279 906 Q321 909 357 934 L382 967 L379 989 Q327 1003 302 1047 Q202 1021 250 947Z',
- farHand:'M767 944 Q783 907 834 900 Q857 908 887 939 Q928 973 899 996 Q899 1011 884 1018 Q882 1033 869 1034 L855 1047 Q832 1011 792 1001 Q770 982 767 944Z',
- leftBlade:'M780 1001 Q811 988 865 1042 L845 1068 L746 1183 L733 1168 L752 1094Z',
+ farHand:'M772 945 Q785 922 831 904 Q852 905 891 947 Q920 975 898 995 Q898 1007 886 1016 Q883 1029 872 1033 Q867 1043 852 1045 Q837 1011 800 996 Q772 971 772 945Z',
+ leftBlade:'M772 1018 Q773 990 808 998 Q851 1013 858 1050 L848 1076 L744 1174 L738 1174 Q737 1110 772 1018Z',
  leftPommel:'M848 918 Q860 884 889 890 Q926 898 907 959Z',
  rightBlade:'M301 1050 Q332 995 385 985 L397 1002 L382 1016 Q450 1090 480 1180 Q397 1131 329 1071 L316 1077Z',
  rightPommel:'M204 945 Q218 886 271 912 L237 971Z',
@@ -93,7 +93,7 @@ export function pose(ms,distance,amount=0,lean=0,role="warrior"){
   const wrist=(near ? 1 : -1)*(breath*(1-lean)+8*lean*Math.cos(phase-.85))
   r[side]=armPose(shoulder,upperRest+(upper-upperRest)*lean,foreRest+(fore-foreRest)*lean,wrist)
  }
- // Hand orientation and blade travel are separate. Rotate the grip under the fingers.
+ // Ease from the resting grip into the trailing grip as the torso leans.
  r.grip=lean
  r.cape=weight*(-10+4*Math.sin(phase-.9))+.82*breath
  r.fold=weight*7*Math.sin(phase-1.15)+1.5*breath
@@ -205,10 +205,14 @@ function arm(c,img,r,key,k){
 }
 function hand(c,img,r,key,k){
  const b=r[key],armed=k[key]==='dagger'
+ const near=key==='right'
+ const turn=armed ? r.grip*(near ? 105 : 37) : 0
+ const wristRoll=25*r.grip
+
  joint(c,b.hand,()=>{
   if(armed){
    c.save()
-   c.rotate(r.grip*(key==='right'?105:37)*RAD)
+   c.rotate(turn*RAD)
    const {p}=brush(c)
    p(key==='right'?'M-19 -12 L14 16':'M14 -15 L-9 17',null,'#362022',9)
    const pivot=key==='right'?306:842
@@ -220,11 +224,21 @@ function hand(c,img,r,key,k){
    const {p,g}=brush(c)
    p('M-17 -8 Q-10 -21 9 -16 Q22 -10 17 10 Q13 21 -5 18 Q-18 16 -17 -8Z',
      g(0,-16,0,20,'#5d443d','#392a2d'),'#24191d',3)
-   if(key==='right') detail(c,img,'nearHand',306,976,.326)
-   else detail(c,img,'farHand',842,976,.326)
+   if(near){
+    // Keep the back of the glove toward the camera. The guard changes
+    // sides when the knife passes vertical, about 40° from rest.
+    c.rotate(wristRoll*RAD)
+    if(turn>40) c.scale(-1,1)
+    detail(c,img,'nearHand',306,976,.326)
+   }else detail(c,img,'farHand',842,976,.326)
   }
  })
- if(k.gloves!=='assassin') tailor.fist(c,b,k.gloves,armed,key==='left')
+ if(k.gloves!=='assassin'){
+  if(near && armed){
+   const grip={...b,hand:{...b.hand,a:b.hand.a+wristRoll}}
+   tailor.fist(c,grip,k.gloves,false)
+  }else tailor.fist(c,b,k.gloves,armed,!near)
+ }
 }
 function guide(c,r){
  const chain=(color,...points)=>{
@@ -247,8 +261,14 @@ export function draw(c,img,k,x,y,size,facing,r,showRig=false,id='assassin'){
  })
  else if(k.cape==='moss')archer.cape(c,r)
  else if(k.cape==='indigo')fit.cloak(c,r)
+ // Mirror the complete stack when turning. The off hand never crosses
+ // either leg in depth, even when the forward knee lifts to the wrist.
+ if(id==='assassin'){
+  arm(c,img,r,'left',k)
+  hand(c,img,r,'left',k)
+ }
  legs(c,img,r.far,k,false)
- arm(c,img,r,'left',k)
+ if(id!=='assassin') arm(c,img,r,'left',k)
  legs(c,img,r.near,k,true)
  joint(c,r.neck,()=>brush(c).p('M-21 -14 Q-3 -20 19 -11 L22 20 Q2 31 -22 16Z','#d8a18a','#35222a',2.5))
  if(k.body==='assassin')joint(c,r.chest,()=>{
@@ -264,7 +284,7 @@ export function draw(c,img,k,x,y,size,facing,r,showRig=false,id='assassin'){
   joint(c,r.chest,()=>brush(c).p('M-27 -101 L-19 -130 L24 -124 L35 -97 L24 -73 L-25 -77Z','#f2c7a6'))
   top.chest(c,r);fit.belt(c,r,k.body==='forest')
  }
- hand(c,img,r,'left',k)
+ if(id!=='assassin') hand(c,img,r,'left',k)
  arm(c,img,r,'right',k)
  if(k.body==='assassin') joint(c,r.chest,()=>detail(c,img,'scarf',566,918,.335,.325))
  fit.mantle(c,img,r,k.cape)
