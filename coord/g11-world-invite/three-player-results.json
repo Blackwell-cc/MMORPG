@@ -1,0 +1,107 @@
+{
+  "size": "1366x768",
+  "results": [
+    {
+      "no": 1,
+      "name": "สามคนเข้าทุ่งเห็นกัน",
+      "pass": true,
+      "detail": "แมพ meadow-01/meadow-01/meadow-01"
+    },
+    {
+      "no": 2,
+      "name": "ก เชิญ ข จากคลิกขวาตัวละคร ข กดเข้าร่วม · กรอบ HUD C ซ้ายไม่ทับแชท",
+      "pass": true,
+      "detail": "สมาชิก ปาร์ก-9743, ปาร์ข-9743 · หัวหน้า ปาร์ก-9743 · กรอบ x 25 y 231–398 กว้าง 296 แถว 1 แชทเริ่ม 528"
+    },
+    {
+      "no": 3,
+      "name": "คำขอรหัสเดิมส่งซ้ำ: กติกาเปลี่ยนครั้งเดียว ผลเดียวกัน",
+      "pass": true,
+      "detail": "รุ่นกติกา 1 → 2 · ผล ok,ok · ข เห็นรุ่น 2 first-come"
+    },
+    {
+      "no": 4,
+      "name": "ค ปฏิเสธแล้วรับคำเชิญรอบสอง · 3 คน · กรอบ ก 2 แถว",
+      "pass": true,
+      "detail": "ปฏิเสธแจ้ง ใช่ · สมาชิก ปาร์ก-9743, ปาร์ข-9743, ปาร์ค-9743 · กรอบ ก 2 แถว"
+    },
+    {
+      "no": 5,
+      "name": "แบ่ง EXP: ก ฆ่าคนเดียว ข ค ในห้องเดียวกันได้ EXP · ของดรอปเป็นของปาร์ตี้",
+      "pass": true,
+      "detail": "ฆ่า puffcap-1 · a EXP 0 → 6 · b EXP 0 → 5 · c EXP 0 → 5 · ของบนพื้นของปาร์ตี้ 1/1 (โอกาสดรอปอาจเป็น 0)"
+    },
+    {
+      "no": 6,
+      "name": "ติดตาม: ข กดแถว ก ในกรอบ HUD → ติดตาม · ข ตามไปใกล้ ก · กด W เลิกติดตาม",
+      "pass": true,
+      "detail": "ติดตาม ใช่ · ระยะ 103 px (เกณฑ์ ≤ 195) · กด W เลิก ใช่"
+    },
+    {
+      "no": 7,
+      "name": "ข้ามแมพ: ค เดินเข้าประตูเมือง ยังอยู่ปาร์ตี้ · ก เห็น ค อยู่เมือง",
+      "pass": true,
+      "detail": "ค เมือง สมาชิก ปาร์ก-9743, ปาร์ข-9743, ปาร์ค-9743 · ก เห็นสถานะ away \"หมู่บ้านนักผจญภัย\""
+    },
+    {
+      "no": "7b",
+      "name": "ส่วนแบ่งข้ามแมพ: ก ฆ่าในทุ่ง ข (ทุ่ง) ได้ EXP ค (เมือง) ไม่ได้",
+      "pass": false,
+      "detail": "ฆ่าสไลม์ไม่สำเร็จในเวลาที่ให้"
+    },
+    {
+      "no": 8,
+      "name": "เชื่อมใหม่: ข รีโหลดหน้า กลับมาอยู่ปาร์ตี้เดิม",
+      "pass": true,
+      "detail": "ปาร์ตี้เดิม ใช่ · สมาชิก ปาร์ก-9743, ปาร์ข-9743, ปาร์ค-9743"
+    },
+    {
+      "no": 9,
+      "name": "โอนหัวหน้า: ก กด ··· ที่การ์ด ค → โอน → ยืนยัน",
+      "pass": true,
+      "detail": "หัวหน้าใหม่ ปาร์ค-9743 · ค ได้แจ้ง ใช่"
+    },
+    {
+      "no": 10,
+      "name": "เชิญออก: ค (ในเมือง) กด ··· ที่การ์ด ข → เชิญออก → ยืนยัน",
+      "pass": true,
+      "detail": "ข ไม่มีปาร์ตี้ ใช่ · ข ได้แจ้ง ใช่ · เหลือ ปาร์ก-9743, ปาร์ค-9743"
+    },
+    {
+      "no": 11,
+      "name": "ออกจากปาร์ตี้: ก กดออก → ยืนยัน",
+      "pass": true,
+      "detail": "ก ออกแล้ว ใช่ · ค เหลือ ปาร์ค-9743 · กรอบ HUD ของ ก ซ่อน"
+    },
+    {
+      "no": "x",
+      "name": "ไม่มีข้อผิดพลาดในหน้าเว็บ",
+      "pass": true,
+      "detail": "ไม่มี"
+    }
+  ],
+  "shots": [
+    "D:\\upclass-tmp\\g11-party-world-three\\02a-world-menu-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\02a-world-confirm-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\02b-invite-card-b.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\02c-window-two-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\02d-hud-frame-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\04a-world-menu-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\04a-world-confirm-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\04a-invite-card-c.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\04a-world-menu-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\04a-world-confirm-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\04b-hud-three-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\04c-hud-three-c.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\05-kill-share-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\06a-follow-banner-b.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\06b-follow-arrived-b.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\07a-hud-away-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\07b-town-c.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\08-reconnect-b.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\09a-member-menu-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\09b-confirm-a.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\10-kicked-c.png",
+    "D:\\upclass-tmp\\g11-party-world-three\\11-left-a.png"
+  ]
+}
