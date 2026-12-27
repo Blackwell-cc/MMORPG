@@ -1,10 +1,11 @@
 // (G5.84 แชมป์ 25 ธ.ค. 2026) หน้าเส้นทางอาชีพของ Novice: เปิดจากปุ่ม "เส้นทางอาชีพ" ในหน้าสกิล และหลังคุยกับครูนาเดีย (G10.65)
 // Novice ซ้าย → Warrior / Archer / Mage ขวา · กดอาชีพ = ดูสายคลาส 2 → คลาส 3 ก่อนตัดสินใจ · "เลือกอาชีพนี้" ต้องกดยืนยันอีกครั้ง
-// (G5.90) Warrior และ Archer: กดแล้วเปิดแผนผังภาพตัวเดียวกับหน้าสกิล (warrior-career.ts · archer-career.ts) มีปุ่มเลือกอาชีพบนแถบล่าง · Mage ยังไม่มีภาพ (G5.88) = หน้าข้อความเดิม
+// (G5.90/G5.88) ทุกอาชีพเปิดแผนผังภาพตัวเดียวกับหน้าสกิล มีปุ่มเลือกอาชีพบนแถบล่าง
 // ส่ง C2S.changeJob ตัวเดิม (changeFirstClass) เซิร์ฟเวอร์ตัดสินผล · กรอบ ปุ่ม ฟอนต์ของหน้าเส้นทางอาชีพเดิม (CareerDialog · .wc-sheet)
 import type { ChangeJobResult, StatBlock } from "@upclass/shared";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { ARCHER_CAREER_PICTURES, ArcherCareer } from "./archer-career.ts";
+import { MAGE_CAREER_PICTURES, MageCareer } from "./mage-career.ts";
 import { CareerDialog, button, type CareerChoose, type CareerContext, type ChooseSlot } from "./career-dialog.ts";
 import { el } from "./town-panels.ts";
 import { WarriorCareer } from "./warrior-career.ts";
@@ -31,9 +32,9 @@ export interface ClassPathDeps extends CareerContext {
 }
 
 const art = (import.meta.env?.BASE_URL ?? "/") + "art/";
-/** ภาพที่มีอยู่แล้วของหน้าเส้นทางอาชีพเดิม · Mage ยังไม่มีภาพ */
+/** ภาพตัวแทนของอาชีพแรกในหน้าเลือก */
 // (G9.100) ภาพตัวฐาน Warrior: ที่อยู่เดียวกับหน้าเกม (WORLD_ART.idle) ไบต์เดียวกับ v109-base.png เดิม = ได้จากแคช ไม่โหลดซ้ำ
-const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp" };
+const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp", mage: MAGE_CAREER_PICTURES[0] };
 /** C17 ใน data/Town/trainer.md คำต่อคำ: ระหว่างรอผลจากเซิร์ฟเวอร์ */
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
 
@@ -45,7 +46,7 @@ export function warmClassPath(): void {
   const { covers, advanced } = WARRIOR_CAREER_PICTURES;
   const icons = SKILLS.filter((s) => s.id.startsWith("warrior.")).map((s) => skillArt(s.id)!);
   // การ์ดก่อน · ไอคอนในสมุดสกิล (ต้องกดอีกชั้น) ท้ายสุด
-  for (const url of [PORTRAIT.warrior!, ...covers, ...ARCHER_CAREER_PICTURES, ...icons, advanced]) {
+  for (const url of [PORTRAIT.warrior!, ...covers, ...ARCHER_CAREER_PICTURES, ...MAGE_CAREER_PICTURES, ...icons, advanced]) {
     afterCover(() => {
       const img = new Image();
       kept.push(img);
@@ -75,6 +76,7 @@ const style = `
 .cp-class .cp-text{flex:1}
 .cp-face{position:relative;overflow:hidden;width:190px;height:100%;flex:none;background:#153e42;display:grid;place-items:center;color:#efc783;font-weight:bold}
 .cp-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cp-class[data-career="mage"] .cp-face{background:#fff4dd}
 .wc-sheet :is(.cp-class button,.cp-choose button.cp-go){color:#312616;border:1px solid #ba8841;background:linear-gradient(#ffe7a5,#daaa54)}
 /* (G5.90) ทั้งการ์ดกดได้ (รวมภาพ): ปุ่มแผ่คลุมการ์ด · filter/transform ทำให้พื้นที่กดหดเหลือแค่ปุ่มตอนชี้ */
 .cp-class button::after{content:"";position:absolute;inset:0;border-radius:11px}
@@ -123,7 +125,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   /** ปุ่มเลือกของหน้าข้อความ (อาชีพที่ยังไม่มีแผนผังภาพ) */
   private textSlot: ChooseSlot | undefined;
   /** แผนผังภาพ สร้างครั้งแรกที่เปิด */
-  private readonly careers: Partial<Record<FirstClass, WarriorCareer | ArcherCareer>> = {};
+  private readonly careers: Partial<Record<FirstClass, WarriorCareer | ArcherCareer | MageCareer>> = {};
 
   constructor(host: HTMLElement, private readonly deps: ClassPathDeps) {
     // หน้าต่างนี้อยู่ใต้ body ตรง ๆ (ไม่ได้อยู่ในหน้าสกิลที่ตั้งฟอนต์ไว้): ครอบด้วยกล่องที่ตั้งฟอนต์ของเกม
@@ -153,13 +155,14 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     return Object.values(this.careers).find((c) => c.isOpen);
   }
 
-  private careerOf(id: FirstClass): WarriorCareer | ArcherCareer | undefined {
-    if (id === "mage") return undefined;
+  private careerOf(id: FirstClass): WarriorCareer | ArcherCareer | MageCareer {
     const { player, growth } = this.deps;
     const choosing: CareerChoose = { draw: (slot) => this.drawSlot(slot), back: () => this.list(id) };
     return (this.careers[id] ??= id === "warrior"
       ? new WarriorCareer(this.host, { player, growth, choosing, effect: effectAtRank })
-      : new ArcherCareer(this.host, { player, growth, choosing }));
+      : id === "archer"
+        ? new ArcherCareer(this.host, { player, growth, choosing })
+        : new MageCareer(this.host, { player, growth, choosing }));
   }
 
   /** หน้าเลือก 3 อาชีพ */
@@ -169,8 +172,8 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   }
 
   private pick(job: PathClass) {
+    if (!job.branches.length) return this.detail(job);
     const career = this.careerOf(job.id);
-    if (!career) return this.detail(job);
     super.close();
     this.confirming = undefined;
     this.error = "";

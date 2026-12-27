@@ -5,6 +5,8 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
 async function check() {
+  // Resolve junction-backed Windows worktrees to the same path Vite uses for @fs assets.
+  process.chdir(fs.realpathSync(path.resolve(__dirname, "../../..")));
   const { createServer } = await import("vite");
   const vite = await createServer({
     root: path.resolve(__dirname, ".."),
@@ -74,7 +76,15 @@ async function check() {
       assert.equal(await p.locator(".wc-icon").count(), count);
       const src = await p.locator(".wc-icon").first().evaluate(el => getComputedStyle(el).backgroundImage);
       assert.match(src, /^url/);
-      await p.evaluate(async url => { const i = new Image(); i.src = url.slice(5,-2); await i.decode(); }, src);
+      await p.evaluate(async url => {
+        const i = new Image();
+        i.src = url.slice(5,-2);
+        try { await i.decode(); }
+        catch (cause) {
+          const response = await fetch(i.src);
+          throw new Error("Cannot decode skill icon " + i.src + " (" + response.status + " " + response.headers.get("content-type") + ")", { cause });
+        }
+      }, src);
       if (job === "blade") await capture("book");
       await click(".wc-filters button:last-child");
       assert.ok(await p.locator('.wc-ability[data-kind=passive]:visible').count());
@@ -180,10 +190,12 @@ async function check() {
       const { ClassPathPage } = await import("/src/ui/class-path-page.ts");
       const { classPaths } = await import("/src/logic/class-path.ts");
       const { WARRIOR_PATH } = await import("/src/ui/warrior-career.ts");
+      const { ARCHER_PATH } = await import("/src/ui/archer-career.ts");
+      const { MAGE_PATH } = await import("/src/ui/mage-career.ts");
       window.picker = new ClassPathPage(document.body, {
         player: () => ({name:"Aster",level:10}),
         growth: () => ({jobId:"novice",jobLevel:10,skillRanks:{}}),
-        paths: () => classPaths({warrior:WARRIOR_PATH}),
+        paths: () => classPaths({warrior:WARRIOR_PATH, archer:ARCHER_PATH, mage:MAGE_PATH}),
         state: () => "ready",
         choose: () => { throw Error("Class change requested while previewing"); },
       });
@@ -215,6 +227,54 @@ async function check() {
     assert.equal(await modal.count(), 0);
     assert.deepEqual(errors, []);
     console.log("Novice path, Warrior book, confirmation, cancel and return passed");
+
+    await p.setViewportSize({width:1366,height:820});
+    await p.evaluate(async () => {
+      const { mage541Picker } = await import("/src/scenes/mage-541-picker.ts");
+      window.magePreview = mage541Picker({
+        cast: () => "", learn: () => false, close: () => window.magePreview.destroy(),
+        selected: "mage541.fire.1", ranks: {}, points: 9, needsTicket: false,
+        resetSkills: () => false, resetInfo: () => ({ pending:false, canSend:false, tickets:0 }),
+        canCast: false,
+        career: {
+          player: () => ({name:"Aster",level:12}),
+          growth: () => ({jobId:"mage",jobLevel:4,skillRanks:{},skillPoints:9}),
+        },
+      });
+    });
+    await click(".mage-skill-frame .skw-up");
+    const magePoints = await p.locator(".mage-skill-frame .skw-points").innerText();
+    await p.locator(".mage-skill-frame .skw-nav").filter({hasText:"เส้นทางอาชีพ"}).click();
+    assert.equal(await modal.locator(".mc-map .ac-card").count(),5);
+    await modal.locator(".mc-cover img").evaluateAll(images => Promise.all(images.map(img=>img.decode())));
+    for (const [width,height] of [[1366,820],[1280,720],[2560,1080],[844,390],[390,844],[320,680]]) {
+      await p.setViewportSize({width,height});
+      await p.waitForTimeout(100);
+      assert.ok(await modal.evaluate(fits), "Mage layout at " + width);
+      await capture("mage-map-"+width);
+      await show("skyshatter");
+      await view("skyshatter",["thunderstone"]);
+      await follow("thunderstone");
+      await view("thunderstone",["mage","skyshatter"]);
+      await modal.locator("footer > button").click();
+    }
+    await p.keyboard.press("Escape");
+    assert.equal(await modal.count(),0);
+    assert.equal(await p.locator(".mage-skill-frame .skw-points").innerText(),magePoints);
+    await p.evaluate(()=>window.magePreview.destroy());
+    await p.setViewportSize({width:1366,height:820});
+    await p.evaluate(()=>window.picker.show());
+    await modal.locator('.cp-class[data-career="mage"] button').click();
+    assert.equal(await modal.locator(".mc-map .ac-card").count(),5);
+    await modal.getByRole("button", {name:"เลือกอาชีพนี้"}).click();
+    assert.match(await modal.locator("footer [role=status]").innerText(), /ยืนยันเลือก นักเวท/);
+    await modal.getByRole("button", {name:"ยกเลิก"}).click();
+    await modal.getByRole("button", {name:"กลับไปเลือกอาชีพ"}).click();
+    assert.equal(await modal.locator(".cp-class").count(),3);
+    await p.keyboard.press("Escape");
+    assert.equal(await modal.count(),0);
+    assert.deepEqual(errors, []);
+    console.log("Mage K and Novice entry, six screen sizes, path links, pending plan, confirmation and cancel passed");
   } finally {
     await browser.close();
     await vite.close();

@@ -14,7 +14,7 @@ test("G15.49 the Novice column shows the player's Novice picture from the charac
   assert.match(field, /outfitPortrait: this\.world\.outfitPortrait\?\.\(\)/);
 });
 
-test("G15.49 the Novice picture sits in a face box the size of the Warrior and Archer pictures; Mage stays text-only", () => {
+test("G15.49 the Novice picture sits in a face box the size of the class pictures", () => {
   const page = src("ui/class-path-page.ts");
   const map = page.slice(page.indexOf("protected map("), page.indexOf("private detail("));
   assert.match(map, /const me = this\.deps\.portrait\?\.\(\);\s*if \(me\) face\(novice, "novice", "Novice", me\);/);
@@ -24,17 +24,18 @@ test("G15.49 the Novice picture sits in a face box the size of the Warrior and A
   assert.equal(faceW, 190);
   assert.match(page, /\.cp-novice \.cp-face\{width:190px;height:210px;align-self:center\}/);
   assert.match(page, /\.cp-face img\{position:absolute;inset:0;width:100%;height:100%;object-fit:contain\}/);
-  // Mage ยังไม่มีภาพ (กำลังพัฒนา): ไม่เพิ่มภาพใหม่
+  // G5.88 Mage now has a starter portrait too.
   const portraits = /const PORTRAIT[^=]*= \{([^}]*)\}/.exec(page)?.[1] ?? "";
-  assert.deepEqual([...portraits.matchAll(/(\w+):/g)].map((m) => m[1]), ["warrior", "archer"]);
+  assert.deepEqual([...portraits.matchAll(/(\w+):/g)].map((m) => m[1]), ["warrior", "archer", "mage"]);
 });
 
-test("G5.90 Warrior and Archer open the picture map shared with the skill page; only Mage keeps the text page", () => {
+test("G5.90 G5.88 all three first classes open the picture map shared with the skill page", () => {
   const page = src("ui/class-path-page.ts");
   assert.match(page, /button\(card, "ดูสายถัดไป  ›", \(\) => this\.pick\(job\)\)/);
-  assert.match(page, /if \(id === "mage"\) return undefined;/);
+  assert.match(page, /if \(!job\.branches\.length\) return this\.detail\(job\);/);
   assert.match(page, /new WarriorCareer\(this\.host, \{ player, growth, choosing, effect: effectAtRank \}\)/);
   assert.match(page, /new ArcherCareer\(this\.host, \{ player, growth, choosing \}\)/);
+  assert.match(page, /new MageCareer\(this\.host, \{ player, growth, choosing \}\)/);
   // ทั้งการ์ดกดได้ รวมภาพ
   assert.match(page, /\.cp-class button::after\{content:"";position:absolute;inset:0/);
   // หน้าสกิลเดิมไม่มีปุ่มเลือกอาชีพ
@@ -53,7 +54,7 @@ test("G5.90 the map pictures load quietly once the class quest can open, after t
   const page = src("ui/class-path-page.ts");
   const warm = page.slice(page.indexOf("export function warmClassPath"), page.indexOf("const style = "));
   assert.match(warm, /if \(warm\) return;/);
-  assert.match(warm, /\[PORTRAIT\.warrior!, \.\.\.covers, \.\.\.ARCHER_CAREER_PICTURES, \.\.\.icons, advanced\]/);
+  assert.match(warm, /\[PORTRAIT\.warrior!, \.\.\.covers, \.\.\.ARCHER_CAREER_PICTURES, \.\.\.MAGE_CAREER_PICTURES, \.\.\.icons, advanced\]/);
   assert.match(warm, /afterCover\(\(\) => \{/);
   assert.match(src("ui/warrior-career-style.ts"), /WARRIOR_CAREER_PICTURES = \{ covers: \[root \+ "v109-jobs\.png", rampart, standards\], advanced: tiles \}/);
   assert.match(src("ui/archer-career.ts"), /ARCHER_CAREER_PICTURES = \[scenery\(1\), scenery\(2\), \.\.\.jobs\.map/);
