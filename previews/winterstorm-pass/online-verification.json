@@ -1,0 +1,37 @@
+{
+  "version": "a75161de",
+  "maps": 23,
+  "winterstorm": true,
+  "files": [
+    {
+      "file": "art/atlas/world-v7.webp",
+      "bytes": 849558,
+      "matched": true
+    },
+    {
+      "file": "art/v71/map/winterstorm-pass-01.webp",
+      "bytes": 1199686,
+      "matched": true
+    },
+    {
+      "file": "art/winterstorm-pass-01/manifest.json",
+      "bytes": 56964,
+      "matched": true
+    },
+    {
+      "file": "art/winterstorm-pass-01/ground/4-5.webp",
+      "bytes": 243264,
+      "matched": true
+    },
+    {
+      "file": "art/winterstorm-pass-01/props/naga.webp",
+      "bytes": 59090,
+      "matched": true
+    },
+    {
+      "file": "art/winterstorm-pass-01/props/waystone.webp",
+      "bytes": 28830,
+      "matched": true
+    }
+  ]
+}
