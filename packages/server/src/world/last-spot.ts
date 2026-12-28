@@ -9,6 +9,7 @@ import { nearestFree, type CollisionWorld } from "@upclass/shared/rules/collisio
 import { clamp, type Point } from "@upclass/shared/rules/geometry.ts";
 import { checkLinks } from "./links.ts";
 import type { SavedVitals, SpotToSave } from "@upclass/shared";
+import { noteSaveError, noteSaveOk } from "../persistence/save-health.ts";
 import { recordArrival, worldStore } from "./world-services.ts";
 
 /** จดคนที่ขยับทุกเท่านี้ (เซิร์ฟเวอร์ดับกะทันหัน = ย้อนไม่เกินเท่านี้) */
@@ -32,7 +33,8 @@ export class SpotKeeper {
   readonly #saved = new Map<string, SpotToSave>();
   #nextAt: number | null = null;
 
-  constructor(private readonly mapId: string, private readonly room: string) {}
+  /** (G17.43) onFail = ห้องเตือนผู้เล่นเมื่อบันทึกไม่ได้ (ไม่ส่ง = log อย่างเดียว) */
+  constructor(private readonly mapId: string, private readonly room: string, private readonly onFail?: (err: unknown) => void) {}
 
   /** เข้าห้องใหม่ หรือลุกตรงที่ล้ม: แมพล่าสุดเป็นแมพนี้พร้อมจุดยืน (เขียนรายการเดียว) */
   arrive(p: SpotPlayer): Promise<void> {
@@ -75,8 +77,11 @@ export class SpotKeeper {
     if (moved.length === 0) return;
     try {
       await worldStore().saveSpots(this.mapId, moved);
+      noteSaveOk();
     } catch (err) {
       for (const m of moved) this.#saved.delete(m.playerId);
+      if (this.onFail) return this.onFail(err);
+      noteSaveError("spot", err);
       console.error(`[${this.room}] จดจุดยืน ${moved.length} คนไม่สำเร็จ`, err);
     }
   }

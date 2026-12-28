@@ -1,9 +1,10 @@
 import type {IncomingMessage,ServerResponse} from "node:http";
 import {Room,ServerError} from "colyseus";
 import type {CreateServerOptions} from "../app.ts";
-import {Accounts,AccountError} from "./accounts.ts";
+import {Accounts,AccountError,SESSION_MAX_MS} from "./accounts.ts";
 import type {CharacterEntry} from "./character-entry.ts";
 import {entryMapHint} from "./entry-hint.ts";
+import type {SeatGate} from "./seat-gate.ts";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
 const cookieName="upclass_account";
 function cookie(req:IncomingMessage){const m=(req.headers.cookie??"").match(/(?:^|;\s*)upclass_account=([A-Za-z0-9_-]{43})(?:;|$)/);return m?.[1]}
@@ -36,17 +37,20 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     const forwarded=req.headers["cf-connecting-ip"];
     const ip=(remote==="127.0.0.1"||remote==="::1"||remote==="::ffff:127.0.0.1")&&typeof forwarded==="string"?forwarded:remote;
     const key=ip+":"+path,rate=rates.get(key)??{count:0,until:now+60000};rates.set(key,rate);
-    if(++rate.count>(path.endsWith("ticket")?120:20)||rates.size>2000)throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
+    // (G1.34) ที่อยู่มากผิดปกติ: ลืมอันเก่าสุด (เดิมตอบ 429 ทุกคน คนแปลกหน้าจึงกันทุกคนออกจากเกมได้)
+    if(rates.size>2000)rates.delete(rates.keys().next().value!);
+    if(++rate.count>(path.endsWith("ticket")?120:20))throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
     if(path==="/account-api/login"||path==="/account-api/register"){
      // (G17.35) รอคิวตรวจรหัสผ่านตามลำดับ · ปิดหน้าระหว่างรอ = ออกจากคิว
      const leaving=new AbortController();res.on("close",()=>{if(!res.writableFinished)leaving.abort()});
      const turn={who:ip,signal:leaving.signal};
      const input=await body(req);
      const result=path.endsWith("register")?await accounts.register(input.username,input.password,entry?[]:input.legacy,turn):await accounts.login(input.username,input.password,turn);
-     res.setHeader("Set-Cookie",cookieName+"="+result.token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800"+(secure?"; Secure":""));
+     res.setHeader("Set-Cookie",cookieName+"="+result.token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age="+SESSION_MAX_MS/1000+(secure?"; Secure":""));
      return send(res,200,{username:result.username});
     }
     const token=cookie(req);const session=accounts.session(token);if(!token||!session)throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+    accounts.recognise(session.username,ip);
     if(entry&&path==="/account-api/characters")return send(res,200,{slots:await entry.roster(session.id)});
     if(entry&&path==="/account-api/create-character")return send(res,200,await entry.create(session.id,await body(req)));
     // (G1.28) ลบตัวละคร {slot,name} → {ok:true,slots} | {ok:false,reason} · ด่านเดียวกับสร้างตัวละคร (คุกกี้ ต้นทาง จำนวนครั้ง ขนาดคำขอ)
@@ -58,8 +62,20 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
    }catch(e){send(res,e instanceof AccountError?e.status:500,{message:e instanceof AccountError?e.message:"ระบบบัญชีไม่พร้อม กรุณาลองใหม่"})}
   })();
  };
+ /** ตัวละครของคำขอเข้าห้อง: ไม่ได้เข้าสู่ระบบหรือยังไม่มีตัวละคร = 4214 (ใช้ทั้งก่อนสร้างห้องและใน onAuth) */
+ const identify=(options:any)=>{
+  let key:string;try{key=accounts.player(options?.accountTicket,options?.accountSlot,entry?"warrior":options?.mageTrial===true?"mage":options?.archerTrial===true?"archer":"warrior")}catch{throw new ServerError(4214,"กรุณาเข้าสู่ระบบ")}
+  const named=entry?.named(key) as {player_id:string}|undefined;
+  if(entry&&!named)throw new ServerError(4214,"กรุณาสร้างตัวละครก่อนเข้าเกม");
+  return {key,named};
+ };
+ // (G17.45) ก่อนสร้างห้อง · เกมใช้ joinOrCreate กับ reconnect เท่านั้น: create ตรง ๆ (เปิดห้องใหม่ทุกครั้งที่ขอ) ไม่เปิดให้ใคร
+ const seatGate:SeatGate={
+  admit(method,options){identify(options);if(method==="create")throw new ServerError(4214,"คำขอไม่ถูกต้อง")},
+  playerId(options){try{return identify(options).named?.player_id}catch{return undefined}},
+ };
  const previous=base.server?.express;
- return {...base,server:{...base.server,express:app=>{app.use(middleware);previous?.(app)}},wrapRoom:<T extends new(...a:any[])=>Room>(klass:T,name:string)=>{
+ return {...base,seatGate,server:{...base.server,express:app=>{app.use(middleware);previous?.(app)}},wrapRoom:<T extends new(...a:any[])=>Room>(klass:T,name:string)=>{
   const Base=base.wrapRoom?.(klass,name)??klass;
   const Guard=class extends (Base as new(...a:any[])=>Room){
    private readonly accountSessions=new Map<string,string>();
@@ -80,9 +96,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     if(!this.clients.some(c=>c.sessionId===client.sessionId))this.accountSessions.delete(client.sessionId);
    }
    override async onAuth(client:any,options:any,context:any){
-    let key:string;try{key=accounts.player(options?.accountTicket,options?.accountSlot,entry?"warrior":options?.mageTrial===true?"mage":options?.archerTrial===true?"archer":"warrior")}catch{throw new ServerError(4214,"กรุณาเข้าสู่ระบบ")}
-    const named=entry?.named(key) as {player_id:string}|undefined;
-    if(entry&&!named)throw new ServerError(4214,"กรุณาสร้างตัวละครก่อนเข้าเกม");
+    const {key,named}=identify(options);
     // (G1.28) จองต่อจากตรวจชื่อทันที (ไม่มี await คั่น) · กำลังลบอยู่ = เหมือนไม่มีตัวละคร
     const release=named?entry!.enter(named.player_id):undefined;
     if(named&&!release)throw new ServerError(4214,"กรุณาสร้างตัวละครก่อนเข้าเกม");

@@ -29,13 +29,13 @@ import { dropFade } from "./drop-fade.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
 import { LABEL_LAYOUT, MonsterLabelLayout, labelLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
 import { NUMBER_MAX_LIFT, NUMBER_RISE, liveNumberBox, numberKeepOutBoxes, numberSides, placeNumber, type NumberBox } from "../../logic/number-lift.ts";
-import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
 // (G9.75) ตัววาดเกสรรุ่นเร็วของเรา ภาพเหมือน paint-pollen.ts ของ Codex ที่ไม่แก้
 import { paintPollenFast } from "./pollen-paint.ts";
+import { mapLevels } from "../../logic/map-levels.ts";
 import { paintMeadow } from "./paint-meadow.ts";
-import { fieldRange, paintVillage } from "./paint-village.ts";
+import { paintVillage } from "./paint-village.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -2978,4 +2978,4 @@ class DashLayerLog {
 }
 
 // Meadow uses live monster data. The three other gate signs mark their ranges as provisional.
-const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [26,32] as const, "steps-gate": [16,22] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+const VILLAGE_RANGES = { "amber-gate": mapLevels("amber-root-01"), "camp-gate": mapLevels("caravan-camp-01"), "steps-gate": mapLevels("forest-stairs-01"), "meadow-gate": mapLevels("meadow-01") };

@@ -16,6 +16,7 @@ import { createServer } from "../../src/app.ts";
 import { readBetaConfig } from "../../src/beta/config.ts";
 import { betaServerSetup } from "../../src/beta/setup.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
+import { getTransferDesk } from "../../src/world/transfer-desk.ts";
 import { freePort } from "../rooms/boot-free-port.ts";
 
 const CODE = "UPC-CAP-TEST1";
@@ -52,9 +53,9 @@ async function until(check: () => Promise<boolean>, label: string, ms = 3000): P
     await sleep(20);
   }
 }
-async function joinError(n: number): Promise<{ code?: number }> {
+async function joinError(n: number, more: Record<string, unknown> = {}): Promise<{ code?: number }> {
   try {
-    const r = await colyseus.sdk.joinOrCreate(ROOM_FIELD, opts(n));
+    const r = await colyseus.sdk.joinOrCreate(ROOM_FIELD, { ...opts(n), ...more });
     await r.leave();
     return {};
   } catch (err) {
@@ -72,6 +73,10 @@ test("G18.74 a player who drops at a full server gets back in with the reconnect
   const b = (await colyseus.sdk.joinOrCreate(ROOM_FIELD, opts(2))) as SdkRoom;
   assert.equal(await players(), 2, "เต็ม 2/2");
   assert.equal((await joinError(9)).code, SERVER_FULL_CODE, "คนที่สามเข้าไม่ได้");
+  // (G17.47) ตั๋วย้ายแมพแต่งเองไม่ข้ามด่านเต็ม · ตั๋วจริงข้ามได้ (ไม่มีบัญชี: ดูแค่ว่าตั๋วมีจริงและยังไม่หมดอายุ)
+  assert.equal((await joinError(9, { transferTicket: "made-up" })).code, SERVER_FULL_CODE, "ตั๋วแต่งเอง");
+  const real = getTransferDesk().issue({ playerId: "p9", fromMapId: "town", toMapId: "field", linkId: "l", arrive: null, now: Date.now() });
+  assert.equal((await joinError(9, { transferTicket: real.id })).code, undefined, "ตั๋วจริง");
 
   // A เน็ตหลุด (ไม่ได้ตั้งใจออก): ห้องเก็บที่นั่งไว้ · ระหว่างนั้น C เข้ามาแทนที่ว่าง เต็มอีกครั้ง
   const token = a.reconnectionToken;

@@ -5,10 +5,11 @@
 //   ตัวเลือก: --file <เซฟ> --dir <โฟลเดอร์สำรอง> --port <พอร์ตเซิร์ฟเวอร์> (ไม่ใส่ = ค่าเดียวกับ npm run beta)
 // ต้องปิดเซิร์ฟเวอร์ก่อน (สคริปต์ถาม /health ที่พอร์ตของเซิร์ฟเวอร์ ถ้ายังตอบ = ไม่ทำ)
 // ไฟล์เซฟปัจจุบันไม่ถูกลบ: คัดลอกไปเก็บชื่อ <เซฟ>.before-restore-<เวลา> ข้างกัน แล้วเปลี่ยนชื่อชุดที่กู้ทับในขั้นเดียว · ถูกปิดกลางทาง เซฟเดิมอยู่ที่เดิม (G17.12 แชมป์ 17 ธ.ค.)
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadBetaEnv } from "./beta-env.mjs";
+import { pendingRestart } from "./beta-keep.mjs";
 import { parseArgs } from "node:util";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -38,6 +39,7 @@ const { register } = await import("tsx/esm/api");
 register();
 const { readBetaConfig } = await import(pathToFileURL(join(root, "packages/server/src/beta/config.ts")).href);
 const { inspectSave, listBackups, restoreSave } = await import(pathToFileURL(join(root, "packages/server/src/beta/backup.ts")).href);
+const { lockHolder } = await import(pathToFileURL(join(root, "packages/server/src/persistence/save-lock.ts")).href);
 
 const cfg = readBetaConfig(process.env);
 const saveFile = resolve(values.file ?? cfg.saveFile);
@@ -55,18 +57,15 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(2);
 }
 // (G17.13) ไฟล์ล็อก <เซฟ>.lock ที่เซิร์ฟเวอร์เขียนตอนเปิด: เห็นพอร์ตหรือ host อื่นก็จับได้ ไม่พึ่ง /health อย่างเดียว
-const lockedBy = (() => {
-  try {
-    const pid = Number.parseInt(readFileSync(`${saveFile}.lock`, "utf8").trim(), 10);
-    if (!Number.isInteger(pid) || pid <= 0) return undefined;
-    process.kill(pid, 0);
-    return pid;
-  } catch (err) {
-    return err && err.code === "EPERM" ? -1 : undefined;
-  }
-})();
+// (G17.46) ล็อกค้างจากเครื่องที่ดับไป (เลข pid ตกเป็นของโปรแกรมอื่นแล้ว) ไม่กันการกู้ · กติกาเดียวกับตอนเปิดเซิร์ฟเวอร์
+const lockedBy = lockHolder(saveFile);
 if (lockedBy !== undefined) {
-  console.error(`ไฟล์เซฟ ${saveFile} ถูกเซิร์ฟเวอร์ใช้อยู่ (pid ${lockedBy > 0 ? lockedBy : "ไม่ทราบ"}): ปิดเซิร์ฟเวอร์ก่อนกู้`);
+  console.error(`ไฟล์เซฟ ${saveFile} ถูกเซิร์ฟเวอร์ใช้อยู่ (pid ${lockedBy}): ปิดเซิร์ฟเวอร์ก่อนกู้`);
+  process.exit(1);
+}
+// (G17.44) เซิร์ฟเวอร์เพิ่งล้มและตัวเฝ้ากำลังจะเปิดใหม่บนเซฟนี้
+if (pendingRestart(saveFile) !== undefined) {
+  console.error(`เซิร์ฟเวอร์กำลังจะเปิดใหม่เองบนเซฟ ${saveFile}: กด Ctrl+C ในหน้าต่างเซิร์ฟเวอร์ก่อนกู้`);
   process.exit(1);
 }
 const alive = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1500) }).then(

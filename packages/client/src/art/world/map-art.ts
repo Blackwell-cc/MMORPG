@@ -239,6 +239,12 @@ const V69_FADE_SMALL = 0.56;
 const ACTOR_SHADOW: [number, number] = [48, 12];
 /** โหลดภาพพร้อมกันได้ไม่เกินเท่านี้ (= จำนวนการเชื่อมต่อต่อเครื่องของเบราว์เซอร์ HTTP/1.1 ที่เหลือรอคิวตามลำดับความสำคัญของเรา ไม่ใช่ตามลำดับที่ขอ) */
 const MAX_INFLIGHT = 6;
+/** (G9.116) ภาพที่โหลดพลาด (เช่นสายหลุดชั่วครู่) ขอใหม่เองหลังเวลานี้ ครั้งที่ 1 2 3 · ครบแล้วเลิก ไม่วนขอไฟล์ที่เสียจริง */
+const FAIL_RETRY_MS = [1000, 3000, 8000] as const;
+/** (G9.116) ขอใหม่พร้อมกันไม่เกินนี้ */
+const FAIL_RETRY_SLOTS = 2;
+/** (G9.116) ชื่อแทน manifest ในรายการขอใหม่ */
+const MANIFEST_KEY = "<manifest>";
 /**
  * (G9.78 1.1) ไฟล์รอบจอ (ชิ้นพื้น/ของประกอบที่ยังไม่อยู่ในจอ) โหลดพร้อมกันไม่เกินเท่านี้ ช่องที่เหลือว่างไว้ให้ไฟล์ที่เข้าจอ
  * และไม่เริ่มไฟล์รอบจอใหม่ระหว่างที่ไฟล์ในจอยังโหลดอยู่ (เน็ตทั้งเส้นไปที่ของในจอ) · ไฟล์ที่เริ่มแล้วไม่ยกเลิก (เซิร์ฟเวอร์ไม่รับขอต่อกลางไฟล์)
@@ -442,6 +448,8 @@ export class MapArt {
   /** (G9.77) manifest โหลดพลาด (ขอใหม่ได้) · ชิ้นพื้นในจอที่โหลดพลาดในเฟรมล่าสุด */
   private manifestFailed = false;
   private failedTiles = 0;
+  /** (G9.116) ไฟล์ที่โหลดพลาด: พลาดมากี่ครั้ง และขอใหม่ได้เมื่อไร (Infinity = เลิกขอเอง) · สร้างเมื่อพลาดครั้งแรก */
+  private retries?: Map<string, { tries: number; at: number }>;
   /** (G9.88) กล้องเฟรมล่าสุด (เลือกไฟล์ที่เหลือที่ใกล้ที่สุด) */
   private view?: Rect;
   /** (G9.88) ไฟล์ที่เหลือของแมพ · เริ่มเมื่อ restItems() ถูกเรียกครั้งแรก หรือหลังจอเปิดเมื่อ picturesFree */
@@ -480,12 +488,42 @@ export class MapArt {
     return { done: total - missing, total, failures: failures + this.failedTiles };
   }
 
+  private noteFail(file: string): void {
+    const tries = this.retries?.get(file)?.tries ?? 0;
+    const wait: number | undefined = FAIL_RETRY_MS[tries];
+    (this.retries ??= new Map()).set(file, { tries: tries + 1, at: wait === undefined ? Infinity : performance.now() + wait });
+  }
+
+  /** (G9.116) หลังจอโหลดเปิด (จอโหลดขอใหม่ของมันเอง): ไฟล์ที่พลาดถึงเวลาแล้วขอใหม่ทีละไม่กี่ไฟล์ */
+  private retryDue(): void {
+    if (!this.retries?.size || this.focus || this.disposed || this.leaving) return;
+    const now = performance.now();
+    if (this.manifestFailed && (this.retries.get(MANIFEST_KEY)?.at ?? Infinity) <= now) {
+      this.manifestFailed = false;
+      void this.loadManifest();
+    }
+    let slots = FAIL_RETRY_SLOTS;
+    for (const file of this.retries.keys()) if (this.pending.has(file) || this.queue.has(file)) slots--;
+    for (const [file, r] of this.retries) {
+      if (slots <= 0) return;
+      if (r.at > now || !this.cache.get(file)?.failed) continue;
+      slots--;
+      this.forgetFailed(file);
+    }
+  }
+
+  /** ลืมว่าเคยพลาด: แผนเฟรมถัดไปขอไฟล์นี้ใหม่ถ้ายังต้องใช้ · ภาพพื้นรวมกับเงาไม่อยู่ในแผน จึงขอตรงนี้ */
+  private forgetFailed(file: string): void {
+    this.cache.delete(file);
+    if (this.manifest && (file === this.groundPicture || file === this.manifest.shadow?.file)) this.requestBase(this.manifest);
+  }
+
   /** (G9.77) ขอไฟล์ที่โหลดพลาดใหม่ (ชิ้นพื้น ของประกอบ manifest) · คืนจำนวนที่ขอใหม่ */
   retryFailed(): number {
     let n = 0;
-    for (const [file, e] of this.cache) {
+    for (const [file, e] of [...this.cache]) {
       if (!e.failed) continue;
-      this.cache.delete(file);
+      this.forgetFailed(file);
       n++;
     }
     if (this.manifestFailed && !this.disposed) {
@@ -995,16 +1033,22 @@ export class MapArt {
       this.markerList = m.markers ?? [];
       this.manifest = m;
       this.groundPicture = m.groundPreview ?? mapPicture(this.layout.id) ?? m.minimap.file;
-      if (this.layout.paintedInGround) {
-        // The full painting doubles as the map. Decode it once at source resolution.
-        this.request(this.groundPicture, undefined, undefined, PRI.minimap);
-      } else this.request(this.groundPicture, 1920, 1080, PRI.minimap);
-      this.request(m.shadow.file, undefined, undefined, PRI.shadow);
+      this.requestBase(m);
     } catch (err) {
       console.warn("[map-art] โหลด manifest ไม่ได้ ใช้พื้นสีเรียบแทน", err);
       this.stat.failures += 1;
       this.manifestFailed = !this.disposed;
+      this.noteFail(MANIFEST_KEY);
     }
+  }
+
+  /** ภาพพื้นรวมและเงา: ขอครั้งเดียวตอน manifest มา (และเมื่อโหลดพลาด G9.116) */
+  private requestBase(m: Manifest): void {
+    if (this.layout.paintedInGround) {
+      // The full painting doubles as the map. Decode it once at source resolution.
+      this.request(this.groundPicture, undefined, undefined, PRI.minimap);
+    } else this.request(this.groundPicture, 1920, 1080, PRI.minimap);
+    this.request(m.shadow.file, undefined, undefined, PRI.shadow);
   }
 
   /** แผ่นท่าพักของแมพนี้: ชุด V81 ก่อน (ถ้ามีและผ่านตรวจ) ไม่งั้นแผ่น v71 จาก url */
@@ -1184,6 +1228,7 @@ export class MapArt {
           old.bitmap.close();
           this.stat.redecodes += 1;
         }
+        this.retries?.delete(file);
         if (this.loadedAt.length < 200) this.loadedAt.push({ file, ms: Math.round(performance.now() - this.bornAt) });
       } catch (err) {
         if (ac.signal.aborted) return; // ยกเลิกเอง (ห่างกล้องแล้ว หรือย้ายแมพ) ไม่ใช่โหลดพลาด
@@ -1192,7 +1237,10 @@ export class MapArt {
         // ถอดใหม่ให้คมไม่สำเร็จ: ใช้ภาพเดิมต่อ ไม่ลองซ้ำที่สเกลนี้
         const old = this.cache.get(file);
         if (old?.bitmap) old.k = k;
-        else if (this.pending.get(file) === ticket) this.cache.set(file, { failed: true, bytes: 0 });
+        else if (this.pending.get(file) === ticket) {
+          this.cache.set(file, { failed: true, bytes: 0 });
+          this.noteFail(file);
+        }
       } finally {
         if (this.aborts.get(file) === ac) this.aborts.delete(file);
         if (this.pending.get(file) === ticket) {
@@ -1226,6 +1274,7 @@ export class MapArt {
 
   /** เรียกทุกเฟรมก่อนวาด: ขอภาพที่จะเข้ากล้อง และคืนภาพที่ห่างไปแล้ว */
   update(view: Rect): void {
+    this.retryDue();
     const m = this.manifest;
     if (!m) return;
     if (this.layout.paintedInGround) return;

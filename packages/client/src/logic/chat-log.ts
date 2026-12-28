@@ -95,6 +95,7 @@ export class ChatLog {
     for (let i = this.lines.length - 1; i >= 0; i--) {
       const e = this.lines[i]!.chat;
       if (e?.channel !== "whisper") continue;
+      if (this.blocked.has(e.fromId)) continue;
       if (e.fromId !== selfId) return { playerId: e.fromId, name: e.fromName };
       if (e.toId && e.toName) return { playerId: e.toId, name: e.toName };
     }
@@ -117,9 +118,14 @@ function inTab(l: ChatLine, tab: ChatTabId): boolean {
   return l.kind === "chat" && l.chat?.channel === tab;
 }
 
-/** ข้อความระหว่างผสมตัวอักษร (IME) · Safari ส่ง Enter ที่ยืนยันตัวอักษรหลัง compositionend จึงกันเวลาสั้น ๆ ด้วย */
-export function isImeEnter(e: { isComposing?: boolean; keyCode?: number }, composing: boolean, msSinceCompositionEnd: number): boolean {
-  return composing || e.isComposing === true || e.keyCode === 229 || msSinceCompositionEnd < 50;
+/** (G11.58) Safari บนคอมส่ง Enter ที่ยืนยันตัวอักษรหลัง compositionend · มือถือไม่ใช่: แป้น Android จบการผสมก่อน Enter จริงของผู้เล่นพอดี */
+export function enterAfterComposition(userAgent: string, touchPoints: number): boolean {
+  return !touchPoints && /AppleWebKit/.test(userAgent) && !/Chrome|Chromium|Android/.test(userAgent);
+}
+
+/** ข้อความระหว่างผสมตัวอักษร (IME) · lateEnter = เบราว์เซอร์ที่ต้องกันเวลาสั้น ๆ หลังจบการผสมด้วย (enterAfterComposition) */
+export function isImeEnter(e: { isComposing?: boolean; keyCode?: number }, composing: boolean, msSinceCompositionEnd: number, lateEnter = false): boolean {
+  return composing || e.isComposing === true || e.keyCode === 229 || (lateEnter && msSinceCompositionEnd < 50);
 }
 
 /** ช่องที่ช่องพิมพ์จะส่ง ตามแท็บที่เปิด · ทั้งหมด/ระบบ ใช้ช่องที่เลือกไว้ในปุ่มช่อง */
@@ -149,6 +155,9 @@ export const CHAT_TEXT = {
   block: "บล็อกผู้เล่น",
   report: "รายงานข้อความ",
   privateNote: "ข้อความส่วนตัว",
+  /** (G11.58) หัวแท็บส่วนตัว: ข้อความที่พิมพ์ไปถึงใคร · ปุ่มเปลี่ยนไปตอบคนที่เพิ่งกระซิบมา */
+  sendTo: (name: string) => `ส่งถึง ${name}`,
+  answer: (name: string) => `ตอบ ${name}`,
   blockTitle: "บล็อกผู้เล่น",
   blockAsk: (name: string) => `บล็อกข้อความจาก ${name} ไหม?`,
   blockBody: (name: string) => `คุณจะไม่เห็นข้อความจาก ${name} ในทุกช่องแชต\nปลดบล็อกได้ในรายชื่อผู้เล่นที่บล็อกไว้`,

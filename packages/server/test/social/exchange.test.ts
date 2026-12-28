@@ -15,7 +15,7 @@ const line = (itemTypeId: string, qty = 1) => ({ itemTypeId, qty });
 async function fixture(t: TestContext, loot: DurableOptions["loot"] = {}, levels: [number, number] = [30, 30]) {
   const dir = mkdtempSync(join(tmpdir(), "upclass-exchange-"));
   const file = join(dir, "qa.sqlite");
-  const open = () => createDurableServices(file, { loot, sqlite: { checkpointWorker: false } });
+  const open = (rules = loot) => createDurableServices(file, { loot: rules, sqlite: { checkpointWorker: false } });
   let s = open();
   setServices(s);
   t.after(async () => {
@@ -34,9 +34,9 @@ async function fixture(t: TestContext, loot: DurableOptions["loot"] = {}, levels
   return {
     a, b, file, save: s.save, bag, level,
     both: () => Promise.all([bag(a), bag(b)]),
-    async reopen() {
+    async reopen(rules = loot) {
       await s.save.close();
-      s = open();
+      s = open(rules);
       setServices(s);
     },
     async give(playerId: string, itemTypeId: string, qty = 1) {
@@ -242,4 +242,19 @@ test("no partial payment if second recipient lacks a gear slot", async t => {
   const before = await both();
   assert.equal(await exchange(a,b,before[0],[],"full-gear",[0,1200]),false);
   assert.deepEqual(await both(),before);
+});
+
+test("G11.59 a bag that is already too heavy may trade down in weight, never up", async t => {
+  const { a, b, give, both, reopen } = await fixture(t);
+  await give(a, jelly, 9);
+  await give(b, herb, 3);
+  const count = async (i: 0 | 1, id: string) => (await both())[i]!.filter(s => s.itemTypeId === id).reduce((n, s) => n + s.qty, 0);
+  const now = async () => [await count(0, jelly), await count(0, herb), await count(1, jelly), await count(1, herb)];
+  await reopen({ maxBagWeight: 3 });
+  assert.equal(await exchange(a, b, [line(jelly, 1)], [line(herb, 2)], "up"), false);
+  assert.equal(await exchange(a, b, [line(jelly, 4)], [line(herb, 3)], "partner-over"), false, "the light partner keeps the normal limit");
+  assert.deepEqual(await now(), [9, 0, 0, 3]);
+  assert.equal(await exchange(a, b, [line(jelly, 2)], [line(herb, 2)], "same"), true);
+  assert.equal(await exchange(a, b, [line(jelly, 1), line(herb, 1)], [line(jelly, 1)], "down"), false, "partner over the limit again");
+  assert.deepEqual(await now(), [7, 2, 2, 1]);
 });

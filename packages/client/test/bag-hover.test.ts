@@ -267,7 +267,9 @@ test("G15.32 เลือกอาชีพ: ปุ่มขึ้นเฉพ�
   assert.equal(reachedClassLevel(undefined, 10, "novice"), false, "เพิ่งเข้าเกม ไม่ประกาศ");
   assert.equal(reachedClassLevel(10, 11, "novice"), false);
   assert.equal(reachedClassLevel(9, 10, "mage"), false);
-  assert.match(CLASS_READY_NOTICE, /กด C/);
+  // (G10.71) เลือกอาชีพที่ครูนาเดีย: ปุ่ม C อย่างเดียวเลือกไม่ได้แล้ว
+  assert.match(CLASS_READY_NOTICE, /ไปคุยกับครูนาเดียที่ลานฝึกในเมือง/);
+  assert.doesNotMatch(CLASS_READY_NOTICE, /กด C/);
 });
 
 test("G15.32 โบนัสก่อนยืนยัน (ข้อความเดิมของแถบ) และข้อความผลจากเซิร์ฟเวอร์ทุกเหตุผล", () => {

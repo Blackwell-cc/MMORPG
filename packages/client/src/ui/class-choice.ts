@@ -1,7 +1,7 @@
 // (G15.32 · แชมป์ 23 ธ.ค.) เจ้าของไม่เอาแถบเขียว Novice ซ้ายจอ (ui/novice-panel.ts เดิม) บนจอเลย
 // - Novice ที่ Lv.10 ขึ้นไป: ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร (bag-v88) เปิดหน้าต่างเล็กนี้
 //   เนื้อหาเดิมของแถบ: Warrior Mage Archer · โบนัสถาวร · ยืนยัน · ผลจากเซิร์ฟเวอร์ (sendChangeJob เดิม ไม่เปลี่ยนกติกา)
-// - ถึง Lv.10 ระหว่างเล่น: ประกาศครั้งเดียวให้กด C
+// - ถึง Lv.10 ระหว่างเล่น: ประกาศครั้งเดียวให้ไปคุยกับครูนาเดีย
 // - ปุ่มทดลอง (EXP เพิ่ม 1 ระดับ · ถึง Lv.10 · ตัวใหม่) มีเฉพาะหน้าทดสอบในเครื่องที่ใส่ ?novicelab=1 (logic noviceLabAllowed)
 // หน้าตาแบบกล่องยืนยันของหน้าต่างคลัง (กรอบ board · ปุ่มทอง) ไม่มีภาพใหม่ · data-novice-job / data-novice=choose ชื่อเดิม
 import type { ChangeJobResult, NoviceLabMessage } from "@upclass/shared";
@@ -19,7 +19,7 @@ import {
   reachedClassLevel,
 } from "../logic/novice-choice.ts";
 import type { GrowthView, NoticeTone } from "../view/renderer.ts";
-import { warmClassPath } from "./class-path-page.ts";
+import { CLASS_ANSWER_MS, CLASS_NO_ANSWER, warmClassPath } from "./class-path-page.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -74,6 +74,7 @@ export class ClassChoiceWindow {
   private growth: Pick<GrowthView, "jobId" | "statsAdded"> | undefined;
   private level = 1;
   private pending = false;
+  private waitTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly choose: (job: FirstClass) => boolean) {
     ensureStyle();
@@ -118,6 +119,8 @@ export class ClassChoiceWindow {
     this.confirm.addEventListener("click", () => {
       if (!this.selected || !canChooseClass(this.growth?.jobId, this.level) || this.pending) return;
       this.pending = this.choose(this.selected);
+      clearTimeout(this.waitTimer);
+      if (this.pending) this.waitTimer = setTimeout(() => this.noAnswer(), CLASS_ANSWER_MS);
       this.render();
     });
     this.status = el("p", "ccw-status", body);
@@ -161,8 +164,21 @@ export class ClassChoiceWindow {
     window.removeEventListener("resize", this.onResize);
   }
 
+  /** (G5.117) ไม่มีคำตอบ (ครบเวลา หรือเพิ่งต่อเน็ตใหม่): ปล่อยปุ่ม */
+  noAnswer(): void {
+    if (!this.pending) return;
+    clearTimeout(this.waitTimer);
+    this.pending = false;
+    this.status.textContent = CLASS_NO_ANSWER;
+    this.status.classList.remove("ok");
+    // เปลี่ยนอาชีพไปแล้วแต่คำตอบหาย: ปิด (เหมือน update ที่รอคำตอบอยู่)
+    if (!canChooseClass(this.growth?.jobId, this.level)) this.close();
+    this.render();
+  }
+
   result(e: ChangeJobResult): void {
     this.pending = false;
+    clearTimeout(this.waitTimer);
     // (G5.91) สำเร็จ = ปิดทันที ไม่บังแสงเปลี่ยนอาชีพ (เดิมการโหลดหน้าใหม่ปิดให้)
     if (e.ok) this.close();
     this.status.textContent = changeJobText(e);
@@ -171,6 +187,7 @@ export class ClassChoiceWindow {
   }
 
   destroy(): void {
+    clearTimeout(this.waitTimer);
     this.close();
     this.root.remove();
   }
@@ -301,6 +318,11 @@ export class NoviceChoice {
 
   result(e: ChangeJobResult): void {
     this.window.result(e);
+  }
+
+  /** (G5.117) เพิ่งต่อเน็ตใหม่ คำขอก่อนหลุดอาจไม่มีคำตอบแล้ว */
+  noAnswer(): void {
+    this.window.noAnswer();
   }
 
   destroy(): void {

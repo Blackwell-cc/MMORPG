@@ -7,10 +7,10 @@ import { initTouchPage } from "./touch-page.ts";
 import { applyTouchText } from "../logic/touch-text.ts";
 import "./mobile.css";
 
-/** หน้าต่างทุกบาน (ราก) · บานที่มองเห็นอย่างน้อยหนึ่ง = win-open */
+/** หน้าต่างทุกบาน (ราก) · บานที่มองเห็นอย่างน้อยหนึ่ง = win-open · (G11.55) การ์ดคำเชิญแลกของหรือประลองไม่นับ */
 const WINDOWS = [
   ".d2", ".pty-win", ".tboard", ".tdlg", ".wmap", ".sta-win", ".frd-panel", ".frd-shade", ".ccw", ".bg-root",
-  ".un-root", ".un-window", ".auto-window", ".wc-dialog", ".peer-card", ".chat-a-layer", "dialog[open]", "[data-touch-window]",
+  ".un-root", ".un-window", ".auto-window", ".wc-dialog", '.peer-card:not([data-phase="invite"])', ".chat-a-layer", "dialog[open]", "[data-touch-window]",
 ].join(",");
 
 const holds = new Set<string>();

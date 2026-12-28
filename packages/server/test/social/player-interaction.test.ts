@@ -23,6 +23,7 @@ function setup(t: TestContext) {
     y: 0,
   }));
   const events: InteractionEvent[] = [];
+  const fighting = new Set<string>();
   const room = new PlayerInteractions(
     {
       roomId: "demo",
@@ -36,6 +37,7 @@ function setup(t: TestContext) {
     {
       blocked: () => blocked,
       now: () => now,
+      fighting: (id) => fighting.has(id),
       tradable: (id) => id === "jelly",
       snapshot: async () => ({
         stacks: [
@@ -57,6 +59,7 @@ function setup(t: TestContext) {
   return {
     room,
     seats,
+    fighting,
     last,
     send,
     commits: () => commits,
@@ -66,6 +69,9 @@ function setup(t: TestContext) {
     },
     field() {
       map = "meadow-01";
+    },
+    advance(ms: number) {
+      now += ms;
     },
     step(ms: number) {
       now += ms;
@@ -199,4 +205,70 @@ test("wallet amount is personal, money edits reset both confirmations, old clien
   assert.equal(x.commits(),0);
   await x.send("b","confirm",{revision:2,tradeVersion:2});
   assert.equal(x.commits(),1);
+});
+
+test("G11.55 refused or unanswered invite: same pair waits 30 s, others only the usual 5 s, withdrawing keeps 5 s", async (t) => {
+  for (const [stop, kind] of [["refuse", "trade"], ["timeout", "duel"]] as const) {
+    const x = setup(t);
+    await x.invite(kind);
+    if (stop === "refuse") await x.send("b", "cancel");
+    else x.step(20_000);
+    assert.equal(x.last().phase, "end");
+    x.step(6000);
+    for (const again of ["trade", "duel"]) {
+      await x.invite(again);
+      assert.equal(x.last().phase, "notice", stop + " " + again);
+    }
+    await x.send("a", "invite", { kind, targetId: "c" });
+    assert.equal(x.last().phase, "invite", "another player");
+    await x.send("a", "cancel");
+    x.step(24_000);
+    await x.invite(kind);
+    assert.equal(x.last().phase, "invite", "after 30 s");
+    await x.send("a", "cancel");
+    x.step(5000);
+    await x.invite(kind);
+    assert.equal(x.last().phase, "invite", "withdrawn by the sender");
+  }
+});
+
+test("G11.57 no duel invite or accept while either side just fought a monster, trade still allowed", async (t) => {
+  for (const who of ["a", "b"]) {
+    const x = setup(t);
+    x.fighting.add(who);
+    await x.invite("duel");
+    const reply = x.last();
+    assert.ok(reply.phase === "notice" && reply.text.includes("มอนสเตอร์"));
+    x.fighting.clear();
+    await x.invite("duel");
+    assert.equal(x.last().phase, "invite");
+    x.fighting.add(who);
+    await x.send("b", "accept");
+    assert.equal(x.room.duelOf("a"), undefined);
+    x.fighting.clear();
+    await x.send("b", "accept");
+    assert.equal(x.last().phase, "duel");
+    await x.send("a", "cancel");
+    x.fighting.add(who);
+    x.step(5000);
+    await x.invite("trade");
+    assert.equal(x.last().phase, "invite");
+  }
+});
+
+test("G17.44 one broken session does not stop the others or throw out of the timer", async (t) => {
+  const x = setup(t);
+  await x.invite();
+  const errors: unknown[] = [];
+  const broken = { phase: "invite", get end(): number { throw new Error("broken session"); }, players: [] };
+  const seats = (x.room as unknown as { bySeat: Map<string, unknown> }).bySeat;
+  const live = [...seats];
+  seats.clear();
+  seats.set("broken", broken);
+  for (const [sid, s] of live) seats.set(sid, s);
+  assert.throws(() => x.room.tick(), /broken session/);
+  x.advance(20_000);
+  x.room.tick((err) => errors.push(err));
+  assert.equal(errors.length, 1);
+  assert.equal(x.last().phase, "end");
 });

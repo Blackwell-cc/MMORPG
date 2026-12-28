@@ -146,9 +146,13 @@ export class ChatControl {
   }
 
   private onResult(e: ChatResult): void {
-    if (!this.sends.delete(e.requestId)) return;
+    const sent = this.sends.get(e.requestId);
+    if (!sent) return;
+    this.sends.delete(e.requestId);
     this.log.push(`result|${e.requestId}|${e.ok}|${e.reason ?? ""}`);
     if (e.ok) return;
+    // (G11.58) เซิร์ฟเวอร์ไม่รับ: คืนข้อความลงช่องพิมพ์ ไม่ต้องพิมพ์ใหม่
+    this.deps.panel.giveBack?.(sent);
     const reason = e.reason ?? "bad-request";
     const text = CHAT_TEXT.reasons[reason] ?? CHAT_TEXT.reasons["bad-request"];
     const wait = reason === "rate-limited" && e.retryAfterMs ? ` (${Math.ceil(e.retryAfterMs / 1000)} วินาที)` : "";

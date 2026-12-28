@@ -57,7 +57,8 @@ export function showStalePanel(e: Pick<UpdateNoticeEvent, "version" | "news">, r
     refresh();
   };
   const keep = (ev: Event) => ev.stopImmediatePropagation();
-  for (const type of ["keydown", "keyup", "keypress"]) window.addEventListener(type, keep, true);
+  // (G2.23) ปล่อยปุ่มต้องไปถึงเกมเสมอ ไม่อย่างนั้นปุ่มเดินค้าง
+  for (const type of ["keydown", "keypress"]) window.addEventListener(type, keep, true);
   host.append(root);
   btn.focus();
   return root;

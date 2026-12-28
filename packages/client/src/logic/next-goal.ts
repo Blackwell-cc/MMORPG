@@ -8,6 +8,9 @@ import { AMBER_TYPES, CAMP_TYPES, FOREST_TYPES, MILL_TYPES, STAIRS_TYPES, TOWER_
 import { layoutForMap, roomForMap } from "@upclass/shared/data/world.ts";
 import { FIRST_MAP } from "@upclass/shared";
 import type { QuestLine, QuestPart } from "../view/renderer.ts";
+import { calmRoute } from "./calm-route.ts";
+import { mapLevels } from "./map-levels.ts";
+import { CLASS_PATH_ABOUT } from "./class-path-control.ts";
 import { CLASS_CHOICE_LEVEL } from "./novice-choice.ts";
 
 export type NextGoal = { line: QuestLine; target?: MainQuestPoint; openCharacter?: true };
@@ -48,26 +51,11 @@ export function farmFor(level: number, open: (mapId: string) => boolean = id => 
   return [...maps].sort((a, b) => gap(a) - gap(b))[0];
 }
 
-/** แมพถัดไปที่ต้องผ่านจาก here ไป to (ผ่านประตูที่เปิดสองทาง) · อยู่แมพนั้นแล้วหรือไปไม่ได้ = undefined */
+/** แมพถัดไปที่ต้องผ่านจาก here ไป to (ผ่านประตูที่เปิดสองทาง) · อยู่แมพนั้นแล้วหรือไปไม่ได้ = undefined
+ *  (G9.114) ประตูเท่ากันหลายทาง = ทางที่มอนเลเวลต่ำกว่า */
 export function nextHop(here: string, to: string, links: (mapId: string) => readonly (string | null)[] = id =>
   roomForMap(id) ? (layoutForMap(id)?.links ?? []).map(l => l.to) : []): string | undefined {
-  if (here === to) return undefined;
-  const back = new Map<string, string>([[here, here]]);
-  const queue = [here];
-  while (queue.length) {
-    const at = queue.shift()!;
-    for (const next of links(at)) {
-      if (!next || back.has(next) || !links(next).includes(at)) continue;
-      back.set(next, at);
-      if (next === to) {
-        let step = next;
-        while (back.get(step) !== here) step = back.get(step)!;
-        return step;
-      }
-      queue.push(next);
-    }
-  }
-  return undefined;
+  return calmRoute(here, to, at => links(at).filter((next): next is string => !!next && links(next).includes(at)), id => mapLevels(id)?.[1] ?? 0)[1];
 }
 
 /** จุดล่าในทุ่งที่มอนเลเวลพอดีตัว (ป้ายบนแผนที่บอกเลเวล) */
@@ -82,7 +70,7 @@ const line = (key: string, objective: string, progress: number, goal: number, ab
 /** (G10.68) ข้อความกรอบของเป้าถัดไป */
 export const NEXT_ABOUT = {
   level: `ล่ามอนในทุ่งใบอ่อนให้ถึง Lv ${CLASS_CHOICE_LEVEL} แล้วไปหาครูนาเดียที่ลานฝึกเพื่อเลือกอาชีพแรก`,
-  choose: "กด C เปิดหน้าตัวละคร แล้วกดปุ่ม “เลือกอาชีพ” เพื่อเลือกอาชีพแรก",
+  choose: CLASS_PATH_ABOUT,
   farm: (map: string, min: number, max: number) => `ไปล่ามอนที่${map} (Lv ${min}–${max}) เหมาะกับเลเวลตอนนี้ เก็บ EXP ให้เก่งขึ้น`,
   near: "ล่ามอนที่เลเวลใกล้ตัว เก็บ EXP ให้เก่งขึ้น",
 } as const;
@@ -97,7 +85,7 @@ export function nextGoal(input: { novice: boolean; level: number; mapName: (mapI
     if (target) result.target = target;
     return result;
   }
-  if (novice) return { line: line("choose-class", "กด C แล้วกดปุ่ม “เลือกอาชีพ”", 0, 1, NEXT_ABOUT.choose, [{ label: "เลือกอาชีพ", done: false, now: true }]), openCharacter: true };
+  if (novice) return { line: line("choose-class", "ไปคุยกับครูนาเดียที่ลานฝึกในเมือง", 0, 1, NEXT_ABOUT.choose, [{ label: "เลือกอาชีพ", done: false, now: true }]), openCharacter: true };
   const map = farmFor(level, input.open);
   if (!map) return { line: line("farm", "ล่ามอนที่เลเวลใกล้ตัวเพื่อเก็บเลเวล", 0, 1, NEXT_ABOUT.near) };
   return {

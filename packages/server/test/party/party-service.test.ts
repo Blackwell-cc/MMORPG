@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { S2C, type PartyEvent, type PartyInvitesEvent, type PartyResult, type PartySnapshot } from "@upclass/shared";
 import { PARTY } from "@upclass/shared/data/party.ts";
-import { PartyService, type PartyRoomLink, type SeatView } from "../../src/party/party-service.ts";
+import { PARTY_ASK_AGAIN_MS, PartyService, type PartyRoomLink, type SeatView } from "../../src/party/party-service.ts";
 
 interface Sent {
   sessionId: string;
@@ -59,7 +59,8 @@ class FakeRoom implements PartyRoomLink {
 function setup() {
   const clock = { t: 1_000_000 };
   let n = 0;
-  const service = new PartyService({ now: () => clock.t, autoPump: false, newId: () => `id${++n}` });
+  const blocked = new Set<string>();
+  const service = new PartyService({ now: () => clock.t, autoPump: false, newId: () => `id${++n}`, blocks: { isBlocked: (o, t) => blocked.has(`${o}>${t}`) } });
   const town = new FakeRoom("town-1", "town-01");
   const field = new FakeRoom("field-1", "meadow-01");
   service.addRoom(town);
@@ -71,7 +72,7 @@ function setup() {
     assert.equal(res.requestId, requestId);
     return res;
   };
-  return { clock, service, town, field, ask };
+  return { clock, service, town, field, ask, blocked };
 }
 
 /** a ชวน b แล้ว b ตอบรับ · คืนรหัสปาร์ตี้ */
@@ -359,4 +360,56 @@ test("ข้อมูลตอนมอนตาย: สมาชิกที่
   assert.deepEqual([info.turn(info.eligible, "jelly"), info.turn(info.eligible, "jelly"), info.turn(info.eligible, "sword"), info.turn(info.eligible, "jelly")], ["a", "b", "a", "a"]);
   const next = s.service.killPartyOf(() => true)("a")!;
   assert.equal(next.turn(next.eligible, "jelly"), "b", "ต่อคิวเดิมของปาร์ตี้");
+});
+
+test("G11.54 บล็อกกัน (ทิศใดก็ได้): ชวนปาร์ตี้ไม่ได้ ไม่มีการ์ด · บล็อกหลังชวน การ์ดหายเอง · เลิกบล็อกแล้วชวนได้", () => {
+  for (const pairOf of ["a>b", "b>a"]) {
+    const s = setup();
+    s.town.join("a", "Mali");
+    s.town.join("b", "Rin");
+    s.blocked.add(pairOf);
+    assert.equal(s.ask(s.town, "a", "invite", { targetId: "b" }).reason, "not-online");
+    assert.equal(s.ask(s.town, "a", "invite", { targetName: "Rin" }).reason, "not-online");
+    assert.deepEqual(s.service.invitesFor("b"), []);
+    s.blocked.clear();
+    assert.equal(s.ask(s.town, "a", "invite", { targetId: "b" }).ok, true);
+    s.blocked.add(pairOf);
+    s.service.pump();
+    assert.deepEqual(s.town.last<PartyInvitesEvent>("b", S2C.partyInvites)!.invites, []);
+  }
+});
+
+test("G11.54 ถูกปฏิเสธหรือไม่ตอบจนหมดเวลา: ชวนคนเดิมซ้ำได้หลัง 30 วินาที · ชวนคนอื่นและคนอื่นชวนได้เลย", () => {
+  for (const how of ["declined", "expired"]) {
+    const s = setup();
+    for (const id of ["a", "b", "c"]) s.town.join(id, id.toUpperCase());
+    s.ask(s.town, "a", "invite", { targetId: "b" });
+    if (how === "declined") s.ask(s.town, "b", "answer", { inviteId: s.service.invitesFor("b")[0]!.inviteId, accept: false });
+    else {
+      s.clock.t += PARTY.inviteTtlMs;
+      s.service.pump();
+    }
+    for (let i = 0; i < 20; i++) assert.equal(s.ask(s.town, "a", "invite", { targetId: "b" }).reason, "already-invited");
+    assert.deepEqual(s.service.invitesFor("b"), []);
+    assert.equal(s.ask(s.town, "a", "invite", { targetId: "c" }).ok, true);
+    assert.equal(s.ask(s.town, "c", "invite", { targetId: "b" }).ok, true);
+    s.clock.t += PARTY_ASK_AGAIN_MS;
+    assert.equal(s.ask(s.town, "a", "invite", { targetId: "b" }).ok, true);
+  }
+});
+
+test("G11.54 คำเชิญที่ส่งไว้ก่อนเข้าปาร์ตี้คนอื่นไม่กินที่ว่าง · ผู้ชวนที่ตั้งปาร์ตี้เองคำเชิญยังใช้ได้", () => {
+  const s = setup();
+  for (const id of ["a", "x", "c", "d", "e", "f"]) s.town.join(id, id.toUpperCase());
+  for (const id of ["c", "d", "e"]) assert.equal(s.ask(s.town, "x", "invite", { targetId: id }).ok, true);
+  pair(s, s.town, "a", "x");
+  assert.deepEqual(s.town.last<PartySnapshot>("a", S2C.party)!.party!.pending, []);
+  assert.deepEqual(s.service.invitesFor("c"), []);
+  assert.equal(s.ask(s.town, "a", "invite", { targetId: "f" }).ok, true);
+
+  const own = setup();
+  for (const id of ["a", "b", "c"]) own.town.join(id, id.toUpperCase());
+  for (const id of ["b", "c"]) own.ask(own.town, "a", "invite", { targetId: id });
+  for (const id of ["b", "c"]) assert.equal(own.ask(own.town, id, "answer", { inviteId: own.service.invitesFor(id)[0]!.inviteId, accept: true }).ok, true);
+  assert.equal(own.service.viewOf("a")!.members.length, 3);
 });

@@ -17,6 +17,7 @@ import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
 import { closePage } from "../rooms/page-close.ts";
+import { logRoomError, roomUncaught, saveFailed } from "../rooms/room-safety.ts";
 import {
   C2S,
   CLOSE_CODE_MOVED,
@@ -194,7 +195,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   /** งานบันทึกภารกิจของผู้เล่นที่ออกไปแล้วแต่ยังไม่เสร็จ (ปิดห้องต้องรอ) */
   private readonly departing = new PendingWork();
   /** (G1.30) จดจุดยืนล่าสุด ดู ../world/last-spot.ts */
-  private readonly spots = new SpotKeeper(TOWN_MAP_ID, "TownRoom");
+  private readonly spots = new SpotKeeper(TOWN_MAP_ID, "TownRoom", (err) => saveFailed(this, "spot", err));
   /** ทดสอบ/ตรวจ: ผลการใช้ตั๋วครั้งล่าสุดของผู้เล่นแต่ละคน (null = เข้ามาโดยไม่มีตั๋ว) */
   readonly lastRedeem = new Map<string, RedeemResult | null>();
 
@@ -353,7 +354,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private async handleWarp(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0, exits: this.exits, now: this.readClock(), calmLeftMs:()=>this.party?.duelOf(rt.sessionId)?1000:0 });
+    const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0, exits: this.exits, now: this.readClock(), calmLeftMs:()=>this.party?.duelOf(rt.sessionId)?1000:0,
+      onRefund: () => { if (this.runtimeByPlayerId(rt.playerId)) void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId); } });
     client.send(S2C.warpResult, result);
     if (!transfer) return;
     rt.bout?.hold();
@@ -1122,13 +1124,24 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.state.serverTime = this.now;
     const dt = dtMs / 1000;
     for (const rt of this.runtimes.values()) {
-      if (!rt.bout && this.party?.duelOf(rt.sessionId)) this.combatOf(rt);
-      if (rt.bout) rt.bout.tick(this.now, dt); // (G3.12) ตีหุ่นแล้ว: เดินด้วยกติกาของทุ่ง
-      else this.updatePlayer(rt, dt);
-      // (14 ธ.ค.) ค่าเติบโตที่เปลี่ยนรอบนี้ ส่งให้เจ้าของไม่เกินรอบละครั้ง
-      if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
+      try {
+        if (!rt.bout && this.party?.duelOf(rt.sessionId)) this.combatOf(rt);
+        if (rt.bout) rt.bout.tick(this.now, dt); // (G3.12) ตีหุ่นแล้ว: เดินด้วยกติกาของทุ่ง
+        else this.updatePlayer(rt, dt);
+        // (14 ธ.ค.) ค่าเติบโตที่เปลี่ยนรอบนี้ ส่งให้เจ้าของไม่เกินรอบละครั้ง
+        if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
+      } catch (err) {
+        // (G17.44) ผู้เล่นคนเดียวพัง: จดแล้วทำคนถัดไปต่อ · เทสต์ที่เดินนาฬิกาเองยังเห็นข้อผิดพลาด
+        if (this.cfg.manualClock) throw err;
+        logRoomError("TownRoom.step.player", err);
+      }
     }
     this.spots.tick(this.now, this.state.players.values()); // (G1.30) จุดยืนของคนที่ขยับ
+  }
+
+  /** (G17.44) ข้อผิดพลาดที่หลุดจากรอบคำนวณ ตัวจับเวลา หรือข้อความของห้องนี้ ต้องไม่ปิดเซิร์ฟเวอร์ */
+  override onUncaughtException(error: Error, methodName: string) {
+    roomUncaught("TownRoom", error, methodName);
   }
 
   private updatePlayer(rt: TownRuntime, dt: number) {

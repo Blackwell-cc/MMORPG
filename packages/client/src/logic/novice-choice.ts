@@ -68,8 +68,8 @@ export function changeJobText(e: Pick<ChangeJobResult, "ok" | "reason"> & Partia
   return e.ok ? "เปลี่ยนอาชีพแล้ว" : REASON[e.reason ?? "save-error"] ?? REASON["save-error"];
 }
 
-/** ประกาศครั้งเดียวเมื่อถึง Lv.10 */
-export const CLASS_READY_NOTICE = "ถึง Lv.10 แล้ว · กด C เปิดหน้าตัวละครเพื่อเลือกอาชีพ";
+/** ประกาศครั้งเดียวเมื่อถึง Lv.10 · (G10.71) คำเดียวกับกล่องเควส (logic/class-path-control.ts): เซิร์ฟเวอร์ให้คุยกับครูก่อน */
+export const CLASS_READY_NOTICE = "ถึง Lv.10 แล้ว · ไปคุยกับครูนาเดียที่ลานฝึกในเมือง แล้วเลือกอาชีพแรก";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 

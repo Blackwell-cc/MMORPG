@@ -6,6 +6,7 @@ import { JADECRAG_OPEN, WHITE_CROWN_OPEN, WINTERSTORM_OPEN, SHADOW_OPEN, EMBER_O
 import { ROOM_JADECRAG, ROOM_WHITE_CROWN, ROOM_WINTERSTORM, ROOM_SHADOW, ROOM_EMBER, ROOM_FROST, ROOM_SPIRIT, ROOM_IRON, ROOM_THUNDER, ROOM_MOON, ROOM_WIND, ROOM_POLLEN, ROOM_WILDWOOD, ROOM_SUN, ROOM_PLUM, ROOM_PINES, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_STAIRS, ROOM_WATCHTOWER, ROOM_HOLLOWWOOD, ROOM_TOWN } from "@upclass/shared/data/world.ts";
 import { JadecragValleyRoom, WhitecrownGlacierRoom, WinterstormPassRoom, ShadowveilPavilionRoom, EmbercliffFlatsRoom, FrostglassBasinRoom, SpiritWreckRoom, IronwhorlQuarryRoom, ThunderPlateauRoom, MoonMirrorRoom, WindRiseRoom, PollenRoom, WildwoodRoom, SunRuinsRoom, PlumRidgeRoom, BellPinesRoom, CrystalCavernRoom, AmberRootRoom, WindmillBluffRoom, CaravanCampRoom, FieldRoom, HollowwoodRoom, ForestStairsRoom, WatchtowerRoom } from "./rooms/FieldRoom.ts";
 import { TownRoom } from "./town/TownRoom.ts";
+import { setSeatGate, type SeatGate } from "./auth/seat-gate.ts";
 import { setServices, type ServerServices } from "./services.ts";
 import { createMemoryServices } from "./testing/memory-services.ts";
 
@@ -16,10 +17,13 @@ import { createMemoryServices } from "./testing/memory-services.ts";
 export interface CreateServerOptions {
   wrapRoom?: <T extends new (...args: any[]) => Room>(klass: T, roomName: string) => T;
   server?: Pick<ServerOptions, "express" | "greet">;
+  /** (G17.45) ด่านบัญชีก่อนสร้างห้อง (auth/setup.ts) · ไม่ส่ง = ไม่มีบัญชี ไม่ตรวจ */
+  seatGate?: SeatGate;
 }
 
 export function createServer(services: ServerServices = createMemoryServices(), options: CreateServerOptions = {}) {
   setServices(services);
+  setSeatGate(options.seatGate);
   const room: NonNullable<CreateServerOptions["wrapRoom"]> = options.wrapRoom ?? ((klass) => klass);
   return defineServer({
     ...options.server,

@@ -64,11 +64,12 @@ test("ช่องพิมพ์: แท็บกำหนดช่อง · �
   assert.deepEqual(composerTarget("all", "whisper", { name: "Rin" }), { channel: "whisper", to: "Rin", label: "ถึง Rin" });
 });
 
-test("พิมพ์ไทย: Enter ระหว่างผสมตัวอักษรไม่ส่ง (isComposing · keyCode 229 · หลังจบผสมไม่ถึง 50 ms)", () => {
+test("พิมพ์ไทย: Enter ระหว่างผสมตัวอักษรไม่ส่ง (isComposing · keyCode 229 · หลังจบผสมไม่ถึง 50 ms เฉพาะ Safari บนคอม)", () => {
   assert.equal(isImeEnter({ isComposing: true }, false, 1e9), true);
   assert.equal(isImeEnter({ keyCode: 229 }, false, 1e9), true);
   assert.equal(isImeEnter({}, true, 1e9), true);
-  assert.equal(isImeEnter({ keyCode: 13 }, false, 10), true);
+  assert.equal(isImeEnter({ keyCode: 13 }, false, 10, true), true);
+  assert.equal(isImeEnter({ keyCode: 13 }, false, 10), false, "(G11.58) แป้นมือถือจบผสมก่อน Enter แรกพอดี: ต้องส่ง");
   assert.equal(isImeEnter({ keyCode: 13, isComposing: false }, false, 500), false);
 });
 

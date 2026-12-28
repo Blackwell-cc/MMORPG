@@ -25,9 +25,9 @@ test("the meadow spot never has monsters above the player's level", () => {
   for (let lv = 1; lv <= 12; lv++) { const s = meadowSpot(lv)!; assert.deepEqual({ x: s.x, y: s.y }, MEADOW_QUEST_SITE_AT[s.id], `Lv ${lv}`); }
 });
 
-test("a Novice at Lv 10 is told to choose a class with C, and the guide opens the character page", () => {
+test("a Novice at Lv 10 is sent to trainer Nadia to choose a class (G10.71), and the guide opens the character page", () => {
   const g = nextGoal({ novice: true, level: 10, mapName: name, open: allOpen });
-  assert.equal(g.line.objective, "กด C แล้วกดปุ่ม “เลือกอาชีพ”");
+  assert.equal(g.line.objective, "ไปคุยกับครูนาเดียที่ลานฝึกในเมือง");
   assert.equal(g.openCharacter, true);
   assert.equal(g.target, undefined);
 });

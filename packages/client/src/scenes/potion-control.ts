@@ -15,7 +15,7 @@ import { SeenOnce } from "../logic/dedupe.ts";
 import { countOf, useBlock } from "../logic/potion.ts";
 import { HotbarItems } from "../logic/hotbar-items.ts";
 import { BrewRequests } from "../logic/brew-requests.ts";
-import { PendingRequests } from "../logic/requests.ts";
+import { LATE_ANSWER_MS, PendingRequests } from "../logic/requests.ts";
 import { itemName, QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import type { GameLink } from "../net/link.ts";
@@ -44,9 +44,16 @@ export interface PotionHost {
 type BuyData = { npcId: string; itemTypeId: string; qty: number };
 type CartData = { npcId: string; lines: { itemTypeId: string; qty: number }[] };
 
+/** (G14.5) ตะกร้าเดียวกันไหม (ร้าน ชนิด จำนวน · ลำดับไม่สำคัญ) */
+const sameCart = (a: CartData, b: CartData): boolean => {
+  const key = (c: CartData) => c.npcId + "|" + c.lines.map((l) => l.itemTypeId + "x" + l.qty).sort().join(",");
+  return key(a) === key(b);
+};
+
 export class PotionControl {
-  private readonly pendingBuys = new PendingRequests<BuyData>();
-  private readonly pendingCarts = new PendingRequests<CartData>();
+  // (G14.5) คำตอบซื้อที่มาหลังหมดเวลารอยังล้างตะกร้าและแจ้งผล · กดซื้อตะกร้าเดิมซ้ำใช้รหัสเดิม จึงไม่ซื้อสองครั้ง
+  private readonly pendingBuys = new PendingRequests<BuyData>(LATE_ANSWER_MS);
+  private readonly pendingCarts = new PendingRequests<CartData>(LATE_ANSWER_MS);
   private readonly cartsDone = new SeenOnce(256);
   /** (รอบ 2) ยาบนช่องลัด (G2.12 ทุกช่อง 1–8) */
   readonly slots = new HotbarItems();
@@ -91,8 +98,8 @@ export class PotionControl {
     }
     const repeat = requestId !== undefined && this.pendingCarts.has(requestId);
     if (!repeat && this.buyPending) return false;
-    const id = requestId ?? this.host.newRequestId();
     const data: CartData = { npcId, lines: lines.map((l) => ({ itemTypeId: l.itemTypeId, qty: l.qty })) };
+    const id = requestId ?? this.pendingCarts.lateId((d) => sameCart(d, data)) ?? this.host.newRequestId();
     if (!link.sendBuyCart({ requestId: id, ...data })) return false;
     if (!repeat) this.pendingCarts.add(id, data, performance.now());
     this.host.refreshShop();
@@ -110,11 +117,16 @@ export class PotionControl {
     }
     const repeat = requestId !== undefined && this.pendingBuys.has(requestId);
     if (!repeat && this.pendingBuys.find(() => true) !== undefined) return false;
-    const id = requestId ?? this.host.newRequestId();
+    const id = requestId ?? this.pendingBuys.lateId((d) => d.npcId === npcId && d.itemTypeId === itemTypeId && d.qty === qty) ?? this.host.newRequestId();
     if (!link.sendBuy({ requestId: id, npcId, itemTypeId, qty })) return false;
     if (!repeat) this.pendingBuys.add(id, { npcId, itemTypeId, qty }, performance.now());
     this.host.refreshShop();
     return true;
+  }
+
+  /** บอกหน้าต่างร้านว่าซื้อได้หรือไม่ · (G14.5) คำตอบเก่ามาช้าขณะรอตะกร้าใหม่อยู่: ไม่แตะตะกร้าใหม่ */
+  private buyOutcome(o: { ok: boolean; failedKey?: string }): void {
+    if (!this.buyPending) this.host.hud.shopOutcome?.({ kind: "buy", ...o });
   }
 
   /** (รอบ 2) กดเลขช่องลัด 1–8: ใช้ยาที่วางไว้ · ช่องว่าง = ไม่ทำอะไร */
@@ -209,7 +221,7 @@ export class PotionControl {
     if (this.buyLog.length > 50) this.buyLog.shift();
     if (!pending) return;
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
-    this.host.hud.shopOutcome?.({ kind: "buy", ok: r.ok, ...(r.ok ? {} : { failedKey: r.itemTypeId }) });
+    this.buyOutcome({ ok: r.ok, ...(r.ok ? {} : { failedKey: r.itemTypeId }) });
     this.host.refreshShop();
     if (!fresh) return;
     const { hud } = this.host;
@@ -231,7 +243,7 @@ export class PotionControl {
     if (this.buyLog.length > 50) this.buyLog.shift();
     if (!pending) return;
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
-    this.host.hud.shopOutcome?.({ kind: "buy", ok: r.ok, ...(r.ok || !r.failedItemTypeId ? {} : { failedKey: r.failedItemTypeId }) });
+    this.buyOutcome({ ok: r.ok, ...(r.ok || !r.failedItemTypeId ? {} : { failedKey: r.failedItemTypeId }) });
     this.host.refreshShop();
     if (!fresh) return;
     const { hud } = this.host;
@@ -276,7 +288,7 @@ export class PotionControl {
     if (this.brew.rejected(e)) return true;
     const { hud } = this.host;
     if (e.requestId && (this.pendingBuys.take(e.requestId) || this.pendingCarts.take(e.requestId))) {
-      this.host.hud.shopOutcome?.({ kind: "buy", ok: false });
+      this.buyOutcome({ ok: false });
       this.host.refreshShop();
       if (!QUIET_REJECTS.has(e.reason)) hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return true;
@@ -321,6 +333,8 @@ export class PotionControl {
 
   /** เลข +HP สีเขียว (ยา MP: +MP สีฟ้า) ลอยขึ้นจากตัวเรา (รูปทรงชั่วคราว ไม่มีภาพเอฟเฟกต์ใหม่) */
   private showHeal(amount: number, kind: "hp" | "mp" = "hp"): void {
+    // (G15.53) แท็บพับอยู่ ภาพไม่เล่น: ไม่สร้างตัวเลขทิ้งไว้ให้โผล่พร้อมกันตอนกลับมา
+    if (typeof document !== "undefined" && document.hidden) return;
     const at = this.host.selfPos();
     if (!at || amount <= 0) return;
     const scene = this.host.scene;

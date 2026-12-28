@@ -68,7 +68,7 @@ const OUTFIT = "top.traveler-outfit";
 const TRACKER = "top.tracker-outfit";
 const POTION = "potion.hp-s";
 const MAGE_FIRE_1 = "mage541.fire.1";
-const READY = "ถึง Lv.10 แล้ว · กด C เปิดหน้าตัวละครเพื่อเลือกอาชีพ";
+const READY = "ถึง Lv.10 แล้ว · ไปคุยกับครูนาเดียที่ลานฝึกในเมือง แล้วเลือกอาชีพแรก";
 const name = (id) => ITEM_TYPES[id]?.name ?? id;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

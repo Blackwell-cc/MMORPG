@@ -4,7 +4,7 @@ import { TUNING } from "../config/tuning.ts";
 import type { GameLink } from "../net/link.ts";
 import type { BrewPotionMessage, BrewPotionResult } from "../net/shop-protocol.ts";
 import type { HudView } from "../view/renderer.ts";
-import { PendingRequests } from "./requests.ts";
+import { LATE_ANSWER_MS, PendingRequests } from "./requests.ts";
 import { itemName, rejectText, TH } from "./text-th.ts";
 
 interface BrewHost {
@@ -18,7 +18,7 @@ interface BrewHost {
 
 /** G7.22 · ส่งเฉพาะชนิดยากับจำนวน การเลือกกองและหักวัตถุดิบเป็นหน้าที่เซิร์ฟเวอร์ */
 export class BrewRequests {
-  private readonly requests = new PendingRequests<Omit<BrewPotionMessage, "requestId">>();
+  private readonly requests = new PendingRequests<Omit<BrewPotionMessage, "requestId">>(LATE_ANSWER_MS);
 
   constructor(private readonly host: BrewHost) {}
 
@@ -35,8 +35,9 @@ export class BrewRequests {
       hud.notice(TH.notConnected, "warn");
       return false;
     }
-    const requestId = this.host.newRequestId();
     const data = { npcId, itemTypeId, qty };
+    // (G14.5) กดซ้ำสูตรเดิมที่ยังไม่มีคำตอบ: รหัสเดิม เซิร์ฟเวอร์ไม่ปรุงสองครั้ง
+    const requestId = this.requests.lateId((d) => d.npcId === npcId && d.itemTypeId === itemTypeId && d.qty === qty) ?? this.host.newRequestId();
     if (!link.sendBrewPotion({ requestId, ...data })) return false;
     this.requests.add(requestId, data, performance.now());
     this.host.refreshShop();

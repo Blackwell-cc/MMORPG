@@ -212,7 +212,7 @@ export class SocialControl {
   /** หน้าต่างใดของเพื่อนเปิดอยู่ (ฉากใช้กันคลิกทะลุ/ซูมกล้อง) */
   get duel(){return this.interaction.duel}
   get anyOpen(): boolean {
-    return (this.interaction.active && !this.duel) || this.panel.isOpen || this.menu.isOpen || this.dialogs.isOpen || this.profile.isOpen;
+    return this.interaction.trading || this.panel.isOpen || this.menu.isOpen || this.dialogs.isOpen || this.profile.isOpen;
   }
 
   /** ดูโปรไฟล์ (รหัสหรือชื่อ) */

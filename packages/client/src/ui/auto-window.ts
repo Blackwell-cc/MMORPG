@@ -136,7 +136,8 @@ export class AutoWindow {
         this.close();
       }
     });
-    for (const type of ["keyup","keypress","pointerdown","mousedown","pointerup","mouseup","click","dblclick","wheel","touchstart","contextmenu"]) {
+    // (G2.23) keyup ปล่อยผ่าน: กดเดินค้างแล้วเปิดหน้าต่างนี้ ฉากต้องรู้ว่าปล่อยปุ่มแล้ว
+    for (const type of ["keypress","pointerdown","mousedown","pointerup","mouseup","click","dblclick","wheel","touchstart","contextmenu"]) {
       d.addEventListener(type, e => e.stopPropagation());
     }
   }

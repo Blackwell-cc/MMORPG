@@ -104,6 +104,12 @@ export class LinkWatcher {
     return { ...s.pending };
   }
 
+  /** (G9.115) ตั๋ววาร์ปที่จ่ายแล้วไม่ได้ใช้จนหมดอายุ (หรือถูกแทนด้วยใบใหม่): เรียก back ครั้งเดียว · ตั้งเวลาเองเพราะโต๊ะกวาดตั๋วเฉพาะตอนมีคนใช้ */
+  whenUnused(transfer: TransferEvent, back: () => void): void {
+    this.desk.whenUnused(transfer.ticket, back);
+    setTimeout(() => this.desk.prune(transfer.expiresAt), this.desk.ttlMs + 1000).unref();
+  }
+
   /** (G8.18) ยกเลิกตั๋วที่ออกไปแล้วแต่ยังไม่ได้ส่ง (วาร์ปแต่หักเหรียญไม่ผ่าน) */
   cancel(playerId: string): void {
     const s = this.#players.get(playerId);

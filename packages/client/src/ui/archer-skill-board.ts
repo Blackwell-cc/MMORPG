@@ -2,6 +2,7 @@
 // (G5.104 เจ้าของสั่ง 27 ธ.ค.) ไม่มีโหมดลองผังแล้ว: ผังนี้ใช้แต้มจริงของตัวละครอย่างเดียว
 import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { PULSE, MARK, SIGHT, archerRange, ROOTS, DEW, THORNS, SEED, BURST, EMBER, RAIN, BRAND, WING, PIERCE, TEMPEST, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { SKILL_RESET } from "@upclass/shared/data/novice-skills.ts";
 import type { GrowthView } from "../view/renderer.ts";
 import {
   ARCHER_IDS, ARCHER_PATHS, ARCHER_SHARED, ARCHER_SKILLS, archerElement, available,
@@ -10,6 +11,7 @@ import {
 import { SKILL_LINES, SKILL_NODES } from "../logic/skill-tree.ts";
 import { sightDexOf } from "../logic/stat-plan.ts";
 import { TH } from "../logic/text-th.ts";
+import { tapWords } from "../logic/touch-text.ts";
 import { boxOf, place } from "./shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
 import { el } from "./town-panels.ts";
@@ -130,14 +132,15 @@ export class ArcherSkillBoard {
   outcome(ok: boolean) {
     if (!this.pending) return;
     this.pending = false;
-    this.loadLive();
+    // (G5.117) ไม่สำเร็จหรือไม่มีคำตอบ: แต้มที่วางไว้ยังอยู่ กดยืนยันอีกครั้งได้
+    this.loadLive(ok);
     const id = this.submitted;
     const hint = id === PULSE.codexId ? "ยิงท่าหมู่ให้โดนอย่างน้อย 3 ตัวต่อชุด"
       : id === MARK.codexId ? "เล็งตัวเดิมแล้วกดสกิลหลักค้าง 4 ชุด"
       : id === SIGHT.codexId ? "ติดตัวทันที · ดูค่า DEX ในหน้าตัวละคร"
       : id === ROOTS.codexId ? "กดได้ทันทีรอบตัว · ไม่ต้องเลือกเป้า"
       : id === DEW.codexId ? "ติดตัวอัตโนมัติ · ยิงศรฝังเมล็ดหรือหนามบานสะพรั่ง"
-      : id === EMBER.codexId ? "ติดตัวอัตโนมัติ · ยิงไฟซ้ำขณะมีรอยไหม้" : "ลากไอคอนที่เรียนแล้วไปวางช่อง 1–8 ได้";
+      : id === EMBER.codexId ? "ติดตัวอัตโนมัติ · ยิงไฟซ้ำขณะมีรอยไหม้" : tapWords("ลากไอคอนที่เรียนแล้วไปวางช่อง 1–8 ได้");
     this.select(id, ok ? `อัปเป็น Lv. ${this.ranks[id]} แล้ว · ${hint}` : "ยังไม่ได้อัป กรุณาตรวจแต้มอีกครั้ง");
   }
 
@@ -438,14 +441,14 @@ export class ArcherSkillBoard {
       check.setAttribute("aria-label", need.met ? "ครบแล้ว" : "ยังไม่ครบ");
     }
     dt.status.textContent = this.feedback || (closed ? "ยังไม่เปิดให้เรียน"
-      : rank > this.accepted[id] ? "กดยืนยันเพื่อใช้แต้มของตัวละคร · เมื่อยืนยันแล้วคืนไม่ได้"
+      : rank > this.accepted[id] ? `กดยืนยันเพื่อใช้แต้ม · รีเซ็ตฟรีถึงเลเวล ${SKILL_RESET.freeUntilLevel} จากนั้นใช้ตั๋ว`
       : id === PULSE.codexId && rank ? "สะสมข้ามธาตุได้ · โดนซ้ำตัวเดิมนับครั้งเดียว"
       : id === MARK.codexId && rank ? "กดสกิลหลักค้าง · ศรปกติไม่เพิ่มจำนวนชุด"
       : id === SIGHT.codexId && rank ? "ติดตัวตลอดเวลาที่ใช้ธนู · ไม่ต้องใส่แถบลัด"
       : id === DEW.codexId && rank ? "ทำงานอัตโนมัติ · นับเฉพาะชุดที่ยิงโดน"
       : passive && rank ? "ทำงานอัตโนมัติ · ยิงศรตีตราแล้วตามด้วยฝนศรสีชาด"
-      : id === ROOTS.codexId && rank ? "ลากไอคอนไปช่อง 1–8 ได้ · กดได้ทันทีรอบตัว"
-      : rank ? "ลากไอคอนไปช่อง 1–8 แล้วกดเลขช่อง" + (skill.kind==="บัฟ" ? " · บัฟไม่ต้องเลือกเป้า" : id==="tempest" ? "" : " · กดค้างยิงต่อเนื่อง")
+      : id === ROOTS.codexId && rank ? tapWords("ลากไอคอนไปช่อง 1–8 ได้") + " · กดได้ทันทีรอบตัว"
+      : rank ? tapWords("ลากไอคอนไปช่อง 1–8 แล้วกดเลขช่อง") + (skill.kind==="บัฟ" ? " · บัฟไม่ต้องเลือกเป้า" : id==="tempest" ? "" : " · กดค้างยิงต่อเนื่อง")
       : available(plan,id) ? "กด + เพื่อเรียน"+skill.name
       // (G5.111) เงื่อนไขอ่านจากตารางเดียวกับเซิร์ฟเวอร์ (requirements) ทุกสกิล
       : `ต้องมี ${requirements(id, plan).filter(r => !r.met).map(r => r.text).join(" และ ")} ก่อน · ยืนยันพร้อมกันได้`);

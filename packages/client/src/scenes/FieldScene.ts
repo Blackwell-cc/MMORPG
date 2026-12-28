@@ -78,6 +78,9 @@ import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-mov
 import { ClickAttack, monsterUnder, type ChaseStep } from "../logic/click-attack.ts";
 import { SkillQueue } from "../logic/skill-queue.ts";
 import { waterBetween } from "../logic/auto-water.ts";
+import { AwayWatch } from "../logic/away.ts";
+import { clearTarget, sightFor } from "../logic/clear-target.ts";
+import { FRAME_BROKEN, FrameGuard } from "../logic/frame-guard.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
@@ -224,6 +227,10 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
 /** ช่อง 1 ของแถบลัด · (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: กดเลข 1 ใช้สกิลช่อง 1 ตามปกติ กด Q ไม่ทำอะไร (เว้นไว้ใช้อย่างอื่น) */
 const Q_SLOT_KEY = "1";
 const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 ใช้สกิลหรือยา · Z AUTO · K ลากจัดสกิล · Esc เลิกล็อก";
+/** (G5.113) เวทหรือธนูยิงไม่ถึงเพราะมีของบัง */
+const SHOT_BLOCKED = "ขยับให้พ้นสิ่งกีดขวางหรือเข้าใกล้เป้าหมาย";
+/** (G15.53) ปุ่ม F7 ไม่มีบนมือถือ */
+const soundWords = (text: string) => handWords(text, text.replace("กด F7 เพื่อเปิด", "เปิดได้ที่ เมนู › ตั้งค่า › เสียง"));
 const RANGED_HELP = "WASD/คลิกขวา เดิน · คลิกมอนล็อกยิง · 1–8 เวทและยา · Z AUTO · Esc เลิกล็อก · Shift พุ่ง · เดินทับเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
@@ -676,12 +683,12 @@ export class FieldScene extends Phaser.Scene {
   private watchSound(): void {
     if (soundSettings.testMute) return;
     const quiet = silentByChoice(soundSettings.get());
-    if (quiet) this.hud.notice(quiet, "info");
+    if (quiet) this.hud.notice(soundWords(quiet), "info");
     let on = soundSettings.get().on;
     this.unsubscribe.push(soundSettings.subscribe((s) => {
       if (s.on === on) return;
       on = s.on;
-      this.hud.notice(on ? "เปิดเสียงเกมแล้ว" : "ปิดเสียงเกมแล้ว · กด F7 เพื่อเปิด", "info");
+      this.hud.notice(on ? "เปิดเสียงเกมแล้ว" : soundWords("ปิดเสียงเกมแล้ว · กด F7 เพื่อเปิด"), "info");
     }));
     PAGE_AUDIO.watchBlocked(() => soundSettings.audible && !silentByChoice(soundSettings.get()), (text) => this.hud.notice(text, "info"));
   }
@@ -876,6 +883,11 @@ export class FieldScene extends Phaser.Scene {
       hud: this.hud,
       newRequestId: () => this.newRequestId(),
       applyGrowth: (g) => this.onGrowth(g),
+      // (G5.112) หน้าต่าง Mage ไม่ได้อยู่ใน HUD: หมดเวลารอหรือถูกปฏิเสธ ก็ต้องเลิกขึ้น "กำลังบันทึก…"
+      failed: (kind, text) => {
+        if (kind === "skills") this.mage541Window?.outcome(false, text);
+        else if (kind === "reset") this.mage541Window?.resetOutcome(text);
+      },
     });
     this.storage = new StorageControl({
       link: this.link,
@@ -1026,6 +1038,7 @@ export class FieldScene extends Phaser.Scene {
     if (touchMode()) this.startTouch(host);
     // Use physical DOM key codes so shortcuts work in Thai and stay out of text inputs.
     window.addEventListener("keydown", this.onMenuKey);
+    this.awayWatch = new AwayWatch((stillSeen) => this.stopWalkAway(stillSeen), undefined, touchMode);
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -1075,7 +1088,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("allocateStatsResult", (e) => this.growthReq.onResult(e)),
       l.on("learnSkillsResult", (e) => {
         this.growthReq.onLearnResult(e);
-        this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : rejectText(e.reason ?? "bad-request"));
+        this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : (e.reason && TH.skills.reasons[e.reason]) || TH.skills.fail);
       }),
       // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
       l.on("resetSkillsResult", (e) => {
@@ -1149,6 +1162,8 @@ export class FieldScene extends Phaser.Scene {
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener("keydown", this.onMenuKey);
+      this.awayWatch?.destroy();
+      this.awayWatch = undefined;
       this.uiSounds?.destroy();
       this.uiSounds = undefined;
       this.unsubscribe.splice(0).forEach((u) => u());
@@ -1242,7 +1257,34 @@ export class FieldScene extends Phaser.Scene {
     this.auto.tick(now);
   }
 
+  /** (G17.44) เฟรมเดียวพัง = ข้ามเฟรมนั้น เล่นต่อ · พังติดกันนาน = กล่องเดิมของการเชื่อมต่อ ให้รีเฟรช */
+  private readonly frameGuard = new FrameGuard(
+    (err) => console.error("[field] a frame failed", err),
+    (on) => {
+      if (on) this.hud.setConnection("stopped", FRAME_BROKEN.text, FRAME_BROKEN.hint, FRAME_BROKEN.action);
+      else if (this.link.status === "connected") this.hud.setConnection("connected", TH.status.connected);
+    },
+  );
+
   override update(_time: number, delta: number): void {
+    this.frameGuard.run(() => this.frame(delta));
+  }
+
+  /** (G2.22) เฝ้าพับแท็บและเสียโฟกัส · AUTO ปิดอยู่ = ยืนรอจนกลับมา (ปลายทางที่สั่งไว้ยังอยู่ เดินต่อเอง) */
+  private awayWatch: AwayWatch | undefined;
+
+  /** (G2.22) บอกห้องให้หยุดทันที: ลูปเกมหยุดตอนพับ ไม่มีเฟรมถัดไปมาส่งให้ · ยืนอยู่แล้วไม่ส่ง */
+  private stopWalkAway(stillSeen = false): void {
+    if (this.auto.active) return;
+    this.input.keyboard?.resetKeys();
+    if (stillSeen) return; // ยังเห็นเกมอยู่ข้าง ๆ: เฟรมถัดไปหยุดเองเมื่อไม่มีปุ่มกด
+    const idle = this.moves.next({ x: 0, y: 0 });
+    if (!idle || this.link.status !== "connected" || this.transferTo !== undefined) return;
+    this.link.sendInput(idle);
+    this.serverDelay.sent({ x: 0, y: 0 }, performance.now());
+  }
+
+  private frame(delta: number): void {
     if (document.hidden && this.auto.active) return;
     this.lastBackgroundAt = 0;
     const now = performance.now();
@@ -1659,7 +1701,9 @@ export class FieldScene extends Phaser.Scene {
     const ownT = this.serverNow + this.link.rttMs() / 2;
     const thrusting = this.thrustActive(ownT, pose);
     const thrustHold = thrusting || (this.selfAttackMoveId === WARRIOR_THRUST.moveId && now >= this.selfAttackFrom && now < this.selfAttackUntil);
-    const dir = canMove && !thrustHold ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
+    // (G2.22) ไม่ได้อยู่กับเกม: ไม่เดินตามคลิก นำทาง หรือเดินต่อหลังพุ่ง จนกลับมา
+    const away = !!this.awayWatch?.away && !this.auto.active;
+    const dir = canMove && !thrustHold && !away ? this.controlDir(keysDir, now, pose, mine) : { x: 0, y: 0 };
     this.world.setWalkMarkers?.(this.walkMarks.live(now));
     // (G12.21) วงระยะล่าของ AUTO: พื้นและมินิแมปใช้ค่าเดียวกัน
     const duelRing=this.social?.duel?.spar;
@@ -2096,6 +2140,12 @@ export class FieldScene extends Phaser.Scene {
   }
   private mage541Window?: ReturnType<typeof mage541Picker>;
   private mage541Request?: string;
+  /** (G5.112) เวทที่กำลังร่ายสั่งจากปุ่มในหน้าต่าง: เริ่มร่ายแล้วซ่อนหน้าต่าง (กดจากแถบลัดหรือ AUTO ไม่ซ่อน) */
+  private mageWindowCast = false;
+  /** (G5.112) หน้าต่างที่ซ่อนอยู่ไม่นับว่าเปิด */
+  private get mageWindowOpen(): boolean {
+    return !!this.mage541Window && !this.mage541Window.panel.hidden;
+  }
   /** (G2.18) สกิลที่กดระหว่างท่าเดิม และมอนที่คลิกไว้ก่อนร่าย */
   private readonly mageQueue = new SkillQueue();
   private mageResume: string | undefined;
@@ -2125,7 +2175,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.peaceful) this.releaseRanged();
     this.mage541Window=mage541Picker({
       canCast:!this.peaceful,
-      cast:id=>this.pressMage541(id),
+      cast:id=>this.pressMage541(id,true),
       beginSkillDrag:(id,event)=>this.hud.beginSkillDrag?.(id,event),
       learn:ranks=>this.growthReq.requestLearn(ranks),
       close:()=>this.closeMage541(),
@@ -2142,8 +2192,9 @@ export class FieldScene extends Phaser.Scene {
   private mageFree(): boolean { return this.serverNow+80>=this.rangedReady; }
 
   /** (G2.18) ผู้เล่นกดสกิล Mage เอง: ท่าเดิมยังไม่จบ = จำไว้ แล้วร่ายต่อให้ทันที (เดิมปุ่มที่กดระหว่างตีปกติหายไป) */
-  private pressMage541(id:string): string {
+  private pressMage541(id:string, fromWindow=false): string {
     const said=this.castMage541(id);
+    this.mageWindowCast=fromWindow && (said===MAGE_CASTING || said===MAGE_BUSY);
     if (said!==MAGE_BUSY) {
       this.mageQueue.clear();
       return said;
@@ -2179,9 +2230,10 @@ export class FieldScene extends Phaser.Scene {
     if (!handsAllowCast(meView ?? {},{get:slot=>gear[slot]})) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
     if (skill.move.targeting!=="self") {
       const candidates=[...this.targetCandidates()].filter(t=>t.alive && Math.hypot(t.x-me.x,t.y-me.y)<=MAGE_RANGE);
-      const target=candidates.find(t=>t.id===this.rangedLock) ?? candidates.sort((a,b)=>
-        Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
-      if (!target) return "ไม่พบมอนสเตอร์ในระยะร่าย";
+      // (G5.113) ตัวที่ล็อกหรือคลิกไว้ก่อน แล้วใกล้สุดที่ไม่มีของบัง · ถูกบังทุกตัว = บอกทันที ไม่ส่ง ไม่ล็อกการตี
+      const {target,nearest}=clearTarget(me,candidates,t=>this.shotClear(me,t),this.rangedLock ?? this.clickAttack.target);
+      if (!nearest) return "ไม่พบมอนสเตอร์ในระยะร่าย";
+      if (!target) return SHOT_BLOCKED;
       targetId=target.id;
       aim=target;
       this.selfFacing=Math.atan2(aim.y-me.y,aim.x-me.x);
@@ -2198,6 +2250,11 @@ export class FieldScene extends Phaser.Scene {
     return MAGE_CASTING;
   }
   private readonly mage541Ready = new Map<string, number>();
+
+  /** (G5.113) เส้นยิงโล่งตามโลกบังสายตาของเซิร์ฟเวอร์ */
+  private shotClear(from: Vec2, to: Vec2): boolean {
+    return lineOfSight(sightFor(this.mapId, FIRST_MAP), from, to);
+  }
 
   /**
    * (21 ธ.ค.) AUTO ถามว่าสกิล Archer/Mage ยิงได้ไหม: มานาพอ และคูลดาวน์ของท่านั้นหมด
@@ -2258,15 +2315,17 @@ export class FieldScene extends Phaser.Scene {
       this.airQueuedUntil = picked ? 0 : now + CLICK_BUFFER_MS;
     } else if (this.rangedNearest) {
       this.rangedNearest = false;
-      let selected: string | undefined;
       let closest = Infinity;
-      let best = reach + .01;
+      const inReach: TargetCandidate[] = [];
       for (const t of this.targetCandidates()) {
         if (!t.alive) continue;
         const d = Math.hypot(t.x-me.x,t.y-me.y);
         closest = Math.min(closest, d);
-        if (d < best) { best = d; selected = t.id; }
+        if (d < reach + .01) inReach.push(t);
       }
+      // (G5.113) ใกล้สุดที่ไม่มีของบังก่อน · ถูกบังทุกตัว = ใกล้สุดตามเดิม (เซิร์ฟเวอร์ปฏิเสธแล้วบอกให้ขยับ)
+      const pick = clearTarget(me, inReach, (t) => this.shotClear(me, t));
+      const selected = (pick.target ?? pick.nearest)?.id;
       if (this.rangedLock && selected !== this.rangedLock) this.releaseRanged();
       this.rangedLock = selected;
       if (!selected) hint(archer && Number.isFinite(closest)
@@ -3185,7 +3244,8 @@ export class FieldScene extends Phaser.Scene {
             this.mage541Request=undefined;
             this.mage541Action=e.actionId;
             this.mage541Window?.showResult("เริ่มร่ายเวท");
-            if(this.mage541Window) this.mage541Window.panel.hidden=true;
+            if(this.mage541Window && this.mageWindowCast) this.mage541Window.panel.hidden=true;
+            this.mageWindowCast=false;
           }
         }
         if (e.moveId === THORNS.id) this.thornReady = e.startedAt + ARCHER_THORNS.cooldownMs;
@@ -3502,9 +3562,19 @@ export class FieldScene extends Phaser.Scene {
     if (e.requestId && this.mage541Request===e.requestId) {
       this.mage541Request=undefined;
       this.skillBusyUntil=0;
-      this.mage541Window?.showResult(e.reason === "mage-no-target"
+      // (G5.113) ไม่ได้ร่าย: ปลดล็อกเหมือน Archer ข้างล่าง ไม่ค้างรอ 1.3 วินาที
+      if (this.rangedRequest===e.requestId) {
+        this.rangedRequest=undefined;
+        this.rangedReady=this.serverNow+180;
+      }
+      const why=e.reason === "mage-no-target"
         ? "เป้าอยู่นอกระยะหรือมีสิ่งกีดขวาง"
-        : e.reason === "unknown-skill" ? "เซิร์ฟเวอร์นี้ยังไม่ได้เปิด Mage 5–4–1" : rejectText(e.reason));
+        : e.reason === "unknown-skill" ? "เซิร์ฟเวอร์นี้ยังไม่ได้เปิด Mage 5–4–1" : rejectText(e.reason);
+      if (this.mageWindowOpen) this.mage541Window?.showResult(why);
+      else if (!this.auto.active && !QUIET_REJECTS.has(e.reason) && performance.now()>=this.rangedNoticeAt) {
+        this.hud.notice(e.reason === "mage-no-target" ? SHOT_BLOCKED : why,"info");
+        this.rangedNoticeAt=performance.now()+1800;
+      }
       return;
     }
     if (e.requestId && this.forging?.requestId === e.requestId) {
@@ -3523,7 +3593,7 @@ export class FieldScene extends Phaser.Scene {
       this.skillBusyUntil = 0;
       if (e.reason === "mage-no-target") {
         if (performance.now() >= this.rangedNoticeAt) {
-          this.hud.notice("ขยับให้พ้นสิ่งกีดขวางหรือเข้าใกล้เป้าหมาย", "info");
+          this.hud.notice(SHOT_BLOCKED, "info");
           this.rangedNoticeAt = performance.now()+1800;
         }
         return;
@@ -3541,10 +3611,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.shopReq.onRejected(e.requestId, e.reason)) return;
     if (this.potions.onRejected(e)) return;
     if (this.equips.onRejected(e)) return;
-    if (this.growthReq.onRejected(e)) {
-      this.mage541Window?.outcome(false,rejectText(e.reason));
-      return;
-    }
+    if (this.growthReq.onRejected(e)) return;
     if (this.storage.onRejected(e)) return;
     if (e.requestId && this.pendingSells.take(e.requestId)) {
       this.hud.shopOutcome?.({ kind: "sell", ok: false });
@@ -3596,6 +3663,13 @@ export class FieldScene extends Phaser.Scene {
     this.equips.resend();
     this.growthReq.resend();
     this.storage.resend();
+    this.classNoAnswer();
+  }
+
+  /** (G5.117) คำขอเลือกอาชีพไม่ส่งซ้ำ: ต่อเน็ตใหม่หรือเปลี่ยนห้องแล้วปล่อยปุ่ม ไม่ค้างรอคำตอบที่หายไป */
+  private classNoAnswer(): void {
+    this.classPathPage?.noAnswer();
+    this.novicePanel?.noAnswer();
   }
 
   /** ได้ห้องใหม่: ล้างภาพทั้งหมด แล้วให้เฟรมถัดไปสร้างใหม่จากสถานะใหม่ */
@@ -3619,11 +3693,18 @@ export class FieldScene extends Phaser.Scene {
     this.knownMp = undefined;
     this.clearWorld();
     this.link.sendInput(this.moves.force(this.moves.current));
+    this.classNoAnswer();
   }
 
   private clearWorld(): void {
     this.releaseRanged();
     this.rangedReady = this.thornReady = this.rainReady = this.brandReady = this.pierceReady = this.volleyReadyAt = this.tempestReady = 0;
+    // (G5.115) เซิร์ฟเวอร์เริ่มคูลดาวน์ใหม่ทุกห้อง: เวท Mage และพักหายใจลึกก็พร้อมใหม่ · คำสั่งที่ค้างจากแมพเดิมไม่ร่ายต่อ
+    this.mage541Ready.clear();
+    this.breathReadyAt = this.skillBusyUntil = 0;
+    this.mageQueue.clear();
+    this.swordQueue.clear();
+    this.mageResume = this.mage541Request = undefined;
     this.self?.sprite.destroy();
     this.self = undefined;
     for (const r of this.others.values()) r.sprite.destroy();
@@ -3875,7 +3956,7 @@ export class FieldScene extends Phaser.Scene {
       icon: hud.skillIcon,
       name: (s) => "skillId" in s ? skillNameOf(s.skillId) : itemName(s.itemTypeId),
       drop: hud.drop,
-      open: () => !!(this.hud.windowOpen?.() || this.mage541Window),
+      open: () => !!(this.hud.windowOpen?.() || this.mageWindowOpen),
     });
     hud.onPick((source) => this.touchSlots?.pick(source));
   }
@@ -3890,7 +3971,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** หน้าต่าง กล่องคุย จอโหลด ล้มอยู่ หรือกำลังพิมพ์: ซ่อนปุ่มบนจอ */
   private touchBlocked(): boolean {
-    return !!(this.arrival || this.cameraZoomBlocked() || this.transferScreen?.isShown || this.hud.windowOpen?.() || this.mage541Window || this.shop
+    return !!(this.arrival || this.cameraZoomBlocked() || this.transferScreen?.isShown || this.hud.windowOpen?.() || this.mageWindowOpen || this.shop
       || this.storageWin?.isOpen || this.social.anyOpen || this.party.windowOpen || this.naming?.open || this.auto.open || this.selfPose.kind !== "alive"
       || document.documentElement.classList.contains("win-open") // หน้าต่างบนจอเล็ก (G15.51)
       || document.querySelector("dialog[open]") || document.activeElement?.closest("input,textarea,select,[contenteditable]"));

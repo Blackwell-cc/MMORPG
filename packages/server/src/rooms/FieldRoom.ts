@@ -24,6 +24,7 @@ import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts
 
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
 import { closePage } from "./page-close.ts";
+import { logRoomError, roomUncaught, saveFailed, saveWorked } from "./room-safety.ts";
 import { ArrivalGuard, guardArrivalMessages } from "./arrival-guard.ts";
 import {
   C2S,
@@ -192,6 +193,8 @@ export interface PlayerRuntime {
   lastAttack: number;
   /** (G8.42) ครั้งล่าสุดที่ตี ดาเมจของเราโดนมอน หรือโดนมอนตี (รวมหลบได้) · เพิ่งเข้าแมพ = ยังไม่ได้สู้ */
   fightAt: number;
+  /** (G11.57) ครั้งล่าสุดที่ตีโดนมอนหรือมอนตี (ไม่นับการประลองและการตีลม) · ใช้ตอนเริ่มประลอง */
+  monsterAt?: number;
   burstNextAt?: number;
   brands: Map<string, {spawn:number; until:number}>;
   dewShots: number;
@@ -441,7 +444,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.rng = this.cfg.random;
     this.now = this.readClock();
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
-    this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom");
+    this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom", (err) => saveFailed(this, "spot", err));
     this.state.mapId = this.fieldLayout.id;
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
@@ -510,7 +513,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
-    this.party = attachPartyRoom(this, { mpOf: (id) => this.mpOf(id) });
+    this.party = attachPartyRoom(this, { mpOf: (id) => this.mpOf(id), fightingOf: (id) => warpCalmLeft(this.runtimeByPlayerId(id)?.monsterAt ?? -Infinity, this.readClock()) > 0 });
   }
 
   /** (G6.106) ห้องนี้ใช้กติกาฝูงกลับมาพร้อมกัน */
@@ -782,6 +785,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
     st.dashUntil = o.dashUntil;
     st.dashReadyAt = o.dashReadyAt;
+    // (G5.114) บัฟ โล่ และคูลดาวน์ที่อยู่ในสถานะ เดินต่อเหมือนเดิม
+    st.wingUntil = o.wingUntil;
+    st.wingReadyAt = o.wingReadyAt;
+    st.wingRank = o.wingRank;
+    st.burstUntil = o.burstUntil;
+    st.burstReadyAt = o.burstReadyAt;
+    st.burstRank = o.burstRank;
+    st.rootShield = o.rootShield;
+    st.rootShieldUntil = o.rootShieldUntil;
+    st.rootsReadyAt = o.rootsReadyAt;
+    st.guardUntil = o.guardUntil;
+    st.guardDefPct = o.guardDefPct;
+    st.paceUntil = o.paceUntil;
+    st.rallyShield = o.rallyShield;
     st.jobLevel = o.jobLevel;
     copyGear(o, st);
     this.keepOutOfObstacles(st);
@@ -1069,7 +1086,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (result.ok) await tutorialFact(this.holderOf(rt.playerId, client), rt.playerId, { kind: "pickup", itemTypeId: result.stack?.itemTypeId ?? "", qty: 1, key: msg.dropId }, "FieldRoom", this.fieldLayout.id);
     } catch (err) {
       console.error("[FieldRoom] เก็บของไม่สำเร็จ", err);
-      this.reject(client, msg.requestId, "pickup-failed");
+      this.reject(client, msg.requestId, "save-error");
     }
     this.syncDrops();
   }
@@ -1469,7 +1486,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (due.length === 0) return;
     this.pendingHits = later;
     due.sort((a, b) => a.at - b.at || a.hitIndex - b.hitIndex);
-    for (const h of due) this.resolveHit(h);
+    for (const h of due) {
+      try { this.resolveHit(h); } catch (err) { this.stepFailed("hit", err); }
+    }
     // A cast can have several arrows still in flight. An area selects all its
     // victims on landing, so an absent lock is already a miss on that wave.
     if (due.some(h => h.cast.hunt)) {
@@ -1894,6 +1913,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, factor = 1, group = false) {
     if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
     rt.fightAt = this.now;
+    if (!(m instanceof DuelTarget)) rt.monsterAt = this.now;
     // Commit only after acceptHit. Secondary lightning never increments the combo.
     // (G3.9) group = ฮิตข้างของตีหมู่: ไม่นับโต้กลับ ดาบคม ล่า ถ่าน น้ำค้าง ชีพจร ระเบิดตอนฆ่า และสถานะเวท
     const basic = h.move.moveId === "warrior.basic" && h.hitIndex === 0 && !group;
@@ -2437,7 +2457,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       .then(() => save.applyKillReward({ rewardId, playerId, expGained: gained, newLevel: r.level, newExp: r.exp, ...jobSave }))
       .then(() => this.sendToPlayer(playerId, S2C.reward, rewardJobId!==undefined && rewardJobId!==rt.growth.jobId
         ? {...reward,jobExpGained:0,jobLevel:rt.growth.jobLevel,jobLeveledUp:false} : reward))
-      .catch((err) => console.error(`[FieldRoom] บันทึกรางวัล ${rewardId} ไม่สำเร็จ`, err));
+      // (G17.43) บันทึกไม่ได้ (เช่นดิสก์เต็ม): เตือนคนในห้อง · EXP ในห้องยังอยู่ และลงเซฟพร้อมรางวัลถัดไปที่บันทึกได้
+      .then(saveWorked, (err) => saveFailed(this, "reward", err));
   }
 
   /** (ลูกทีม ก 14 ธ.ค.) สกิลติดตัว "แรงใจนักล่า" คืนมานาเมื่อได้ส่วนแบ่งจากมอน · ปิดในตาราง (GROWTH.mp.huntRefund) = ไม่ทำอะไร */
@@ -2472,13 +2493,15 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const every=cast.dewEvery;
     cast.dewEvery=0; // The same cast is shared by every splash contact.
     const p=rt.state;
-    if (!p.archerTrial || p.hp<=0 || p.disconnected) return;
+    // (G11.57) กำลังประลอง: คืนเลือดประลอง ไม่ใช่เลือดจริง (แบบเดียวกับ castBreath)
+    const health=this.duels.get(rt)?.self ?? p;
+    if (!p.archerTrial || health.hp<=0 || p.disconnected) return;
     if (++rt.dewShots < every) return;
     rt.dewShots=0;
-    const hp=p.hp, mp=rt.growth.mp;
-    p.hp=Math.min(p.maxHp,hp+Math.ceil(p.maxHp*DEW_RESTORE.hpPct/100));
+    const hp=health.hp, mp=rt.growth.mp;
+    health.hp=Math.min(health.maxHp,hp+Math.ceil(health.maxHp*DEW_RESTORE.hpPct/100));
     this.restoreMp(rt,DEW_RESTORE.mp);
-    hit.dew={casterId:rt.sessionId,hp:p.hp-hp,mp:rt.growth.mp-mp};
+    hit.dew={casterId:rt.sessionId,hp:health.hp-hp,mp:rt.growth.mp-mp};
   }
 
   private restoreMp(rt: PlayerRuntime, amount: number) {
@@ -2537,27 +2560,43 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.state.serverTime = this.now;
     const dt = dtMs / 1000;
     for (const rt of this.runtimes.values()) {
-      this.flushBuffered(rt);
-      this.updatePlayer(rt, dt);
+      try { this.flushBuffered(rt); this.updatePlayer(rt, dt); } catch (err) { this.stepFailed("player", err); }
     }
-    this.resolveDueHits();
-    for (const m of this.monsterBrains.values()) m.update(this, dt);
+    try { this.resolveDueHits(); } catch (err) { this.stepFailed("hits", err); }
+    for (const m of this.monsterBrains.values()) {
+      try { m.update(this, dt); } catch (err) { this.stepFailed("monster", err); }
+    }
+    try { this.sweepLoot(); } catch (err) { this.stepFailed("loot", err); }
+    this.spots.tick(this.now, spotsOf(this.runtimes.values())); // (G1.30) จุดยืนของคนที่ขยับ (G1.31) หรือเลือดมานาเปลี่ยน
+    // (ลูกทีม ข) ค่าเติบโตที่เปลี่ยนรอบนี้ (มานา Job EXP · ทีม ก ขั้น 2) ส่งให้เจ้าของไม่เกินรอบละครั้ง
+    for (const rt of this.runtimes.values()) {
+      try { if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level); } catch (err) { this.stepFailed("growth", err); }
+    }
+    // (G18.69) ท้ายรอบ: ปรับว่าใครได้รับมอนตัวไหนจากตำแหน่งล่าสุด (กฎของเกมในรอบนี้ใช้มอนครบไปแล้ว)
+    if (this.near) this.near.tick(this.nearPlayers(), this.nearList());
+  }
+
+  /** (G17.44) ผู้เล่น มอน หรือฮิตตัวเดียวพัง: จดแล้วทำตัวถัดไปต่อ · เทสต์ที่เดินนาฬิกาเองยังเห็นข้อผิดพลาด */
+  private stepFailed(where: string, err: unknown) {
+    if (this.cfg.manualClock) throw err;
+    logRoomError(`FieldRoom.step.${where}`, err);
+  }
+
+  /** (G17.44) ข้อผิดพลาดที่หลุดจากรอบคำนวณ ตัวจับเวลา หรือข้อความของห้องนี้ ต้องไม่ปิดเซิร์ฟเวอร์ */
+  override onUncaughtException(error: Error, methodName: string) {
+    roomUncaught("FieldRoom", error, methodName);
+  }
+
+  private sweepLoot() {
     if (this.now >= this.nextLootSweepAt) {
       this.nextLootSweepAt = this.now + LOOT_SWEEP_MS;
       const expired=getServices().loot.expire(this.now, this.spawnedDrops);
       // (G6.110) ของที่หมดเวลาแล้วเลิกจำ (ของสงวนถูกวางใหม่ด้านล่าง) และของทั่วไปเกินเพดานห้อง ชิ้นเก่าสุดหายก่อน
       for (const id of expired) if (!id.startsWith("tutorial-jelly:")) this.spawnedDrops.delete(id);
       for (const id of getServices().loot.crowdOut?.(this.spawnedDrops, DROP_ROOM_MAX) ?? []) this.spawnedDrops.delete(id);
-      for(const id of expired)if(id.startsWith("tutorial-jelly:")){const rt=this.runtimeByPlayerId(id.slice("tutorial-jelly:".length));if(rt)rt.saves=rt.saves.then(async()=>{this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));});}
+      for(const id of expired)if(id.startsWith("tutorial-jelly:")){const rt=this.runtimeByPlayerId(id.slice("tutorial-jelly:".length));if(rt)rt.saves=rt.saves.then(async()=>{this.spawnTutorialJelly(rt,await getServices().tutorial?.pendingLoot(rt.playerId));}).catch((err)=>logRoomError("FieldRoom.tutorialJelly",err));}
       this.syncDrops();
     }
-    this.spots.tick(this.now, spotsOf(this.runtimes.values())); // (G1.30) จุดยืนของคนที่ขยับ (G1.31) หรือเลือดมานาเปลี่ยน
-    // (ลูกทีม ข) ค่าเติบโตที่เปลี่ยนรอบนี้ (มานา Job EXP · ทีม ก ขั้น 2) ส่งให้เจ้าของไม่เกินรอบละครั้ง
-    for (const rt of this.runtimes.values()) {
-      if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
-    }
-    // (G18.69) ท้ายรอบ: ปรับว่าใครได้รับมอนตัวไหนจากตำแหน่งล่าสุด (กฎของเกมในรอบนี้ใช้มอนครบไปแล้ว)
-    if (this.near) this.near.tick(this.nearPlayers(), this.nearList());
   }
 
   /** (G18.69) มอนทุกตัวที่อยู่ในสถานะห้อง (สไลม์ซ่อนของ Mage เข้าเมื่อเผยตัว) */
@@ -2708,7 +2747,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (!rt) return;
     this.now = this.readClock();
     const { result, transfer } = await performWarp({ raw, playerId: rt.playerId, alive: rt.state.hp > 0 && !this.isGettingUp(rt.state), exits: this.exits, now: this.now,
-      calmLeftMs: () => this.duelOf(rt.sessionId) ? 1000 : warpCalmLeft((this.runtimeByPlayerId(rt.playerId) ?? rt).fightAt, this.readClock()) });
+      calmLeftMs: () => this.duelOf(rt.sessionId) ? 1000 : warpCalmLeft((this.runtimeByPlayerId(rt.playerId) ?? rt).fightAt, this.readClock()),
+      onRefund: () => { if (this.runtimeByPlayerId(rt.playerId)) void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId); } });
     client.send(S2C.warpResult, result);
     if (!transfer) return;
     rt.move = { x: 0, y: 0 };
@@ -2831,7 +2871,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const { playerId, state: { level, exp } } = rt;
       rt.saves = rt.saves
         .then(() => getServices().save.applyDeathLoss?.({ playerId, level, exp }))
-        .catch((err) => console.error(`[FieldRoom] บันทึก EXP ที่เสียตอนล้มของ ${playerId} ไม่สำเร็จ`, err));
+        .then(saveWorked, (err) => saveFailed(this, "death", err));
     },
   };
 
@@ -3089,7 +3129,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private hitPlayer(sid: string, rt: PlayerRuntime, attack: PendingAttack, damage: number, from: Point, sourceKey?:string, by?: MonsterBrain) {
     const p = rt.state;
-    rt.fightAt = this.now;
+    rt.fightAt = rt.monsterAt = this.now;
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
     // (G4.28) สาย Novice หลบตามค่าหลบ (สุ่มเฉพาะตัวที่มีโอกาส) · คลาสทดลองเดิมและตัวเดิมเหมือนเดิมทุกอย่าง
     if(this.evades(rt,damage)){

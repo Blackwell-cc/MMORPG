@@ -103,8 +103,7 @@ export const PARTY_TH = {
   leader: "หัวหน้า",
   youLeader: "คุณ · หัวหน้า",
   following: "กำลังติดตาม",
-  className: "นักรบ",
-  classLv: (level: number) => `นักรบ · Lv. ${level}`,
+  // (G11.60) เซิร์ฟเวอร์ยังไม่ส่งอาชีพของสมาชิก (PartyMemberView): แสดงเลเวลอย่างเดียว ห้ามเดา
   lv: (level: number) => `Lv. ${level}`,
   menuFollow: "ติดตามสมาชิก",
   menuUnfollow: "หยุดติดตาม",

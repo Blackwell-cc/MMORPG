@@ -36,6 +36,9 @@ const art = (import.meta.env?.BASE_URL ?? "/") + "art/";
 const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp" };
 /** C17 ใน data/Town/trainer.md คำต่อคำ: ระหว่างรอผลจากเซิร์ฟเวอร์ */
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
+/** (G5.117) เน็ตหลุดหรือคำตอบหาย: ครบเวลานี้ปุ่มกลับมา · กดซ้ำได้ เซิร์ฟเวอร์ไม่เปลี่ยนอาชีพซ้ำ */
+export const CLASS_ANSWER_MS = 8000;
+export const CLASS_NO_ANSWER = "ยังไม่ได้คำตอบจากเซิร์ฟเวอร์ ลองกดอีกครั้ง";
 
 let warm: HTMLImageElement[] | undefined;
 /** (G5.90) ภาพแผนผังอาชีพ โหลดล่วงหน้าครั้งเดียว ทีละ 2 ไฟล์หลังจอโหลดปิด (คิวภาพของเกม) · เก็บตัวอ้างไว้ให้ภาพไม่หลุดจากแคช */
@@ -117,6 +120,7 @@ function face(parent: HTMLElement, job: FirstClass | "novice", label: string, sr
 export class ClassPathPage extends CareerDialog<PathClass> {
   private confirming: FirstClass | undefined;
   private waiting = false;
+  private waitTimer: ReturnType<typeof setTimeout> | undefined;
   private error = "";
   /** อาชีพที่กำลังดู (แผนผังภาพหรือหน้าข้อความ) */
   private picked: PathClass | undefined;
@@ -306,9 +310,23 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     button(actions, "ยืนยัน", () => {
       this.waiting = this.deps.choose(job.id);
       if (!this.waiting) this.fail({ ok: false, reason: "save-error" });
-      else this.redraw();
+      else {
+        clearTimeout(this.waitTimer);
+        this.waitTimer = setTimeout(() => this.noAnswer(), CLASS_ANSWER_MS);
+        this.redraw();
+      }
     }).classList.add("cp-go");
     button(actions, "ยกเลิก", () => { this.confirming = undefined; this.redraw(); });
+  }
+
+  /** (G5.117) ไม่มีคำตอบ (ครบเวลา หรือเพิ่งต่อเน็ตใหม่): ปล่อยปุ่ม */
+  noAnswer() {
+    if (!this.waiting) return;
+    clearTimeout(this.waitTimer);
+    this.waiting = false;
+    this.confirming = undefined;
+    this.error = CLASS_NO_ANSWER;
+    this.redraw();
   }
 
   private fail(e: Pick<ChangeJobResult, "ok" | "reason">) {
@@ -321,6 +339,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   result(e: Pick<ChangeJobResult, "ok" | "reason">) {
     const mine = this.waiting;
     this.waiting = false;
+    clearTimeout(this.waitTimer);
     if (e.ok) this.close();
     else if (mine) this.fail(e);
   }
@@ -336,6 +355,8 @@ export class ClassPathPage extends CareerDialog<PathClass> {
 
   /** สถานะปุ่มเปลี่ยน (คุยกับครูแล้ว · ขึ้นเลเวล) วาดปุ่มใหม่ */
   update() {
+    // (G5.117) คำตอบหายแต่เปลี่ยนอาชีพสำเร็จแล้ว (ข้อมูลใหม่หลังต่อเน็ต) = ปิดเหมือนได้คำตอบ
+    if (this.waiting && this.deps.state() === "classed") return this.result({ ok: true });
     this.redraw();
   }
 }

@@ -1,10 +1,9 @@
-import { touchMode } from "../logic/touch-mode.ts";
+import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { layoutForMap, roomForMap } from "@upclass/shared/data/world.ts";
-import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
-import { YOUNGLEAF_TYPES } from "@upclass/shared/data/youngleaf.ts";
+import { calmRoute } from "../logic/calm-route.ts";
 import { TH } from "../logic/text-th.ts";
 import { mapPicture, MAP_UI_ART } from "../art/ui/v71-art.ts";
-import { suggested } from "../art/world/paint-meadow.ts";
+import { mapLevels } from "../logic/map-levels.ts";
 import { gateStatus, type Range } from "../art/world/paint-village.ts";
 import { geometry as g } from "./atlas-geometry.ts";
 import { personGlyph } from "./player-badge.ts";
@@ -40,8 +39,7 @@ const outside = g.outer.filter(o=>!core.some(k=>k===o.id));
 const zonePath = (k:Key)=>k===jadecrag?jadecragZone.d:k===whitecrown?whitecrownZone.d:k===winterstorm?winterstormZone.d:k===shadow?shadowZone.d:k===ember?emberZone.d:k===frost?frostZone.d:k===wreck?wreckZone.d:k===iron?ironZone.d:k===thunder?thunderZone.d:k===moon?moonZone.d:k===wind?windZone.d:k===pollen?pollenZone.d:k===wild?wildZone.d:k===sun?sunZone.d:k===pine?pineZone.d:k===plum?plumZone.d:g.zones[k];
 const anchors:Record<Key,number[]> = {[jadecrag]:[1143,197],[whitecrown]:[1373,110],[winterstorm]:[1310,284],[shadow]:[...shadowZone.anchor],[ember]:[...emberZone.anchor],[frost]:[1240,565],[wreck]:[1030,636],[iron]:[...ironZone.anchor],[thunder]:[...thunderZone.anchor],[moon]:[393,594],[wind]:[...windZone.anchor],[pollen]:[402,500],[wild]:[...wildZone.anchor],[sun]:[sunZone.anchor[0]+10,sunZone.anchor[1]+16],[plum]:[...plumZone.anchor],[pine]:[pineZone.anchor[0],pineZone.anchor[1]+12],n:[620,357],ne:[831,347],e:[1042,356],nw:[596,472],c:[819,482],
  se:[1045,479],w:[599,578],sw:[810,610],s:[1033,580]};
-const beasts = [SLIME_LEAF,...YOUNGLEAF_TYPES];
-const range = (k:Key):Range|undefined => k==="n" ? [10,17] : k==="ne" ? [Math.min(...beasts.map(m=>m.level!)),Math.max(...beasts.map(m=>m.level!))] : suggested[ids[k]];
+const range = (k:Key):Range|undefined => mapLevels(ids[k]);
 const name = (k:Key)=>TH.mapNames[ids[k]]!;
 const live = (k:Key)=>!!roomForMap(ids[k]);
 const outer = (key:string)=>g.outer.find(z=>z.id===key);
@@ -71,16 +69,9 @@ function exits(k:Key){
 }
 /** ทางสั้นสุดผ่านประตู · pass = ผ่านได้เฉพาะแมพไหน (ปลายทางไม่ต้องผ่านเงื่อนไข) */
 export function atlasRoute(from:Key,to:Key,pass:(k:Key)=>boolean=()=>true):Key[]{
-  const queue:Key[][]=[[from]],seen=new Set([from]);
-  for(const path of queue){
-    const k=path.at(-1)!;
-    if(k===to)return path;
-    // Prefer the safe village when two routes have equal length.
-    for(const {next} of exits(k).sort((a,b)=>Number(b.next==="c")-Number(a.next==="c")))if(!seen.has(next)&&(next===to||pass(next))){
-      seen.add(next);queue.push([...path,next]);
-    }
-  }
-  return [];
+  // Prefer the lower monster levels, then the safe village, when two routes have equal length.
+  return calmRoute(from,to,k=>exits(k).map(e=>e.next).filter(n=>n===to||pass(n))
+    .sort((a,b)=>Number(b==="c")-Number(a==="c")),k=>range(k)?.[1]??0);
 }
 const lock='<circle r="13" fill="#292116" stroke="#d7b271" stroke-width="1.6"/><image x="-8" y="-8" width="16" height="16" href="'+MAP_UI_ART+'lock.png"/>';
 const terrain=(import.meta.env?.BASE_URL??"/")+"art/atlas/world-v9.webp";
@@ -106,7 +97,7 @@ export class Atlas {
       </header>
       <div class="ua-body"><div class="ua-left">
         <div class="ua-window"><svg class="ua-land far" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="เลือกเขตบนแผนที่"></svg></div>
-        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">เลือกเขตแล้วกด เดินไป หรือคลิกขวาที่เขต　<i class="ua-grey"></i> ${TH.atlas.unseen}　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
+        <footer><button class="ua-home">◎ <span></span></button><span class="ua-key">${handWords("เลือกเขตแล้วกด เดินไป หรือคลิกขวาที่เขต","แตะเขต แล้วแตะ เดินไป")}　<i class="ua-grey"></i> ${TH.atlas.unseen}　<img src="${MAP_UI_ART}lock.png" alt=""> ยังไม่เปิด</span></footer>
       </div><aside aria-live="polite"></aside></div><div class="ua-tip" hidden></div>`;
     host.append(el);
     this.get(".ua-back").onclick=()=>this.hide();
@@ -137,7 +128,7 @@ export class Atlas {
       const tip=this.get(".ua-tip");
       tip.hidden=!key;
       if(!key)return;
-      const text=title(key)+"  ·  "+(inside(key)&&live(key)?caption(key)+(key===this.current?"":this.seen(key)?" · คลิกขวาเพื่อเดินไป":" · "+TH.atlas.unseen):"ยังไม่เปิด");
+      const text=title(key)+"  ·  "+(inside(key)&&live(key)?caption(key)+(key===this.current?"":this.seen(key)?" · "+handWords("คลิกขวาเพื่อเดินไป","แตะเพื่อเลือก"):" · "+TH.atlas.unseen):"ยังไม่เปิด");
       if(tip.textContent!==text)tip.textContent=text;
       const b=el.getBoundingClientRect();
       tip.style.left=Math.max(4,Math.min(b.width-tip.offsetWidth-6,e.clientX-b.left+12))+"px";

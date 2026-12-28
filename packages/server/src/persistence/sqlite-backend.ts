@@ -628,6 +628,17 @@ class SqliteSaveBackend implements SaveBackend {
     return this.#transaction("chargeCoins", (): boolean => this.#q.chargeCoins.run(coins, Date.now(), playerId, coins).changes > 0);
   }
 
+  /** (G9.115) คืนค่าวาร์ป: แถว applied_rewards กับเหรียญอยู่รายการเดียวกัน รหัสเดิมจึงคืนซ้ำไม่ได้แม้เปิดเซิร์ฟเวอร์ใหม่ */
+  async refundCoins(playerId: string, refundId: string, coins: number): Promise<boolean> {
+    if (!Number.isInteger(coins) || coins <= 0) return false;
+    assertText(refundId, "refundId");
+    return this.#transaction("refundCoins", (): boolean => {
+      if (!Number(this.#q.insertReward.run(playerId, refundId, 0, Date.now()).changes)) return false;
+      this.#addCoins(playerId, coins);
+      return true;
+    });
+  }
+
   /** G11.44: take from both live bags first. Neither side can pay with
    * the other side's incoming goods. Check capacity after outgoing items
    * have freed their slots and weight, rolling back even the final line. */
@@ -666,6 +677,8 @@ class SqliteSaveBackend implements SaveBackend {
         if (coins[1]) this.#q.spendCoins.run(coins[1], Date.now(), b);
         this.#addCoins(a, coins[1]);
         this.#addCoins(b, coins[0]);
+        // (G11.59) กระเป๋าหนักเกินอยู่แล้ว แลกแล้วเบาลงหรือเท่าเดิมทำได้ (แบบเดียวกับตีบวกและปรุงยา)
+        const weightBefore = { [a]: this.#bagWeight(a), [b]: this.#bagWeight(b) };
         const gear = new Map<string, Row>();
         const stacks = this.#db.prepare(`
           SELECT s.stack_id, s.qty, s.quality_json, f.level FROM item_stacks s
@@ -700,7 +713,6 @@ class SqliteSaveBackend implements SaveBackend {
         }
         for (const [recipient, incoming] of [[a, right], [b, left]] as const) {
           if (!incoming.length) continue;
-          if (this.#tooHeavy(recipient, incoming, rules(incoming[0]!.itemTypeId))) throw new Abort(false);
           for (const { itemTypeId, qty, stackId } of incoming) {
             const bag = rules(itemTypeId);
             if (stackId) {
@@ -725,6 +737,7 @@ class SqliteSaveBackend implements SaveBackend {
             }
             if (remaining && !this.#addManyToBag(recipient, itemTypeId, remaining, bag)) throw new Abort(false);
           }
+          if (!bagWeightOk(weightBefore[recipient]!, this.#bagWeight(recipient), this.#weightLimit(recipient, rules(incoming[0]!.itemTypeId)))) throw new Abort(false);
         }
         this.#db.prepare(`INSERT INTO player_exchanges(request_id,player_a,player_b,offer_a,offer_b,committed_at)
           VALUES (?,?,?,?,?,?)`).run(requestId, a, b, offerA, offerB, Date.now());

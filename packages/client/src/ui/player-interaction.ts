@@ -53,6 +53,10 @@ export class InteractionPanel {
   get active() {
     return !!this.current;
   }
+  /** (G11.55) หน้าต่างแลกของเปิดอยู่ · คำเชิญที่ยังไม่ตอบไม่นับ: คนอื่นเชิญแล้วปุ่มเดิน ปุ่มตี และปุ่มเมนูต้องใช้ได้ต่อ */
+  get trading() {
+    return this.current?.phase === "trade";
+  }
   private send(msg: InteractionRequest) {
     if (!this.link.sendInteraction?.(msg)) {
       this.clear();

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { S2C, type FriendEvent, type FriendResult, type FriendsSnapshot, type ProfileResult } from "@upclass/shared";
 import { FRIENDS } from "@upclass/shared/data/friends.ts";
 import type { PartyRoomLink, SeatView } from "../../src/party/party-service.ts";
-import { SocialService } from "../../src/social/social-service.ts";
+import { REQUEST_NOTE_MS, SocialService } from "../../src/social/social-service.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 
 interface Sent {
@@ -304,4 +304,29 @@ test("โปรไฟล์: ข้อมูลสาธารณะ · พื�
   assert.equal((await profile({ requestId: "too", targetId: w.ids.Rin })).reason, "too-fast");
   w.clock.now += FRIENDS.profileWindowMs;
   assert.equal((await profile({ requestId: "later", targetId: w.ids.Rin })).ok, true, "รอแล้วถามได้อีก");
+});
+
+test("G11.56 ขอแล้วยกเลิกวนซ้ำ: อีกฝ่ายได้แจ้งครั้งเดียวใน 5 นาที รายชื่อคำขอยังตรง · คนอื่นขอยังแจ้ง · ครบเวลาแจ้งใหม่", async () => {
+  const w = await world();
+  w.meadow.sit(w.ids.Aster!, "Aster");
+  w.meadow.sit(w.ids.Mali!, "Mali");
+  w.town.sit(w.ids.Rin!, "Rin");
+  await w.settle();
+  let n = 0;
+  const ask = (who: string, action: string) => w.social.handleFriend(w.meadow, `s-${who}`, { requestId: `loop${++n}`, action, targetId: w.ids.Rin });
+  const incoming = () => w.town.last<FriendsSnapshot>("s-Rin", S2C.friends)!.incoming.map((r) => r.name);
+  for (let i = 0; i < 10; i++) {
+    await ask("Aster", "request");
+    assert.deepEqual(incoming(), ["Aster"]);
+    await ask("Aster", "cancel");
+    assert.deepEqual(incoming(), []);
+  }
+  assert.equal(w.town.count("s-Rin", S2C.friendEvent), 1);
+  await ask("Mali", "request");
+  assert.equal(w.town.count("s-Rin", S2C.friendEvent), 2);
+  w.clock.now += REQUEST_NOTE_MS;
+  await ask("Aster", "request");
+  assert.equal(w.town.count("s-Rin", S2C.friendEvent), 3);
+  await w.social.handleFriend(w.town, "s-Rin", { requestId: "yes", action: "accept", targetId: w.ids.Aster });
+  assert.equal(w.meadow.count("s-Aster", S2C.friendEvent), 1);
 });

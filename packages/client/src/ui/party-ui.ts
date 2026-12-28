@@ -361,7 +361,7 @@ export class PartyWindow {
     const info = el("div", "pty-info", c);
     const line = el("div", "pty-line", info);
     el("b", "", line).textContent = row.name;
-    el("small", "", line).textContent = PARTY_TH.classLv(row.level);
+    el("small", "", line).textContent = PARTY_TH.lv(row.level);
     const badge = row.self && row.leader ? PARTY_TH.youLeader : row.self ? PARTY_TH.you : row.leader ? PARTY_TH.leader : "";
     if (badge) el("span", `pty-badge${row.self && !row.leader ? " you" : ""}`, line).textContent = badge;
     if (!row.self && this.view) {
@@ -396,7 +396,6 @@ export class PartyWindow {
     const info = el("div", "pty-info", c);
     const line = el("div", "pty-line", info);
     el("b", "", line).textContent = PARTY_TH.you;
-    el("small", "", line).textContent = PARTY_TH.className;
     el("span", "pty-badge you", line).textContent = PARTY_TH.you;
     return c;
   }
@@ -451,7 +450,7 @@ export class MemberMenu {
     this.close();
     this.onClosed = onClosed;
     this.name.textContent = row.name;
-    this.sub.textContent = PARTY_TH.classLv(row.level);
+    this.sub.textContent = PARTY_TH.lv(row.level);
     const items: HTMLElement[] = [];
     const item = (iconHtml: string | number, text: string, cls: string, act: () => void) => {
       const b = el("button", `pty-menu-item ${cls}`);

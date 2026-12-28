@@ -8,11 +8,6 @@ export type GateView = {x:number;y:number;width:number;height:number};
 export type Hero = {x:number;y:number;level:number};
 export const DANGER_GAP = 4;
 
-export function fieldRange(ids:readonly string[], types:Readonly<Record<string,{level?:number}>>):Range|undefined {
-  const levels = ids.map(id=>types[id]?.level);
-  if (!levels.length || levels.some(n=>!Number.isSafeInteger(n) || !n || n<1)) return;
-  return [Math.min(...levels as number[]),Math.max(...levels as number[])];
-}
 
 // Advisory only. Permissions and travel come from the server, independently of colour.
 export function gateStatus(level:number, range?:Range) {

@@ -1,8 +1,23 @@
 import {DatabaseSync} from "node:sqlite";
 import {randomBytes,scrypt,timingSafeEqual,createHash} from "node:crypto";
+import {LoginGuard} from "./login-guard.ts";
 const derive=(password:string,salt:string)=>new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,64,{N:131072,r:8,p:1,maxmem:256*1024*1024},(error,key)=>error?reject(error):resolve(key)));
 const hash=(text:string)=>createHash("sha256").update(text).digest("hex");
 const random=()=>randomBytes(32).toString("base64url");
+/**
+ * (G1.37 แชมป์ 28 ธ.ค. 2026) เซสชันที่ยังใช้อยู่ต่ออายุเป็น 7 วันนับจากครั้งล่าสุด แต่ไม่เกิน 30 วันนับจากเข้าสู่ระบบ
+ * เวลาเข้าสู่ระบบอยู่ใน 6 ไบต์แรกของโทเคน (สุ่มอีก 26 ไบต์ ยาว 43 ตัวเท่าเดิม) จึงไม่ต้องเพิ่มช่องในฐานข้อมูล
+ * โทเคนรุ่นเก่าไม่มีเวลา = หมดอายุตามเดิม · แก้เวลาในโทเคนเองไม่ได้ เพราะฐานข้อมูลเก็บแฮชของทั้งโทเคน
+ */
+const DAY=86400000;
+export const SESSION_IDLE_MS=7*DAY,SESSION_MAX_MS=30*DAY;
+function sessionToken(now:number){const b=randomBytes(32);b.writeUIntBE(now,0,6);return b.toString("base64url")}
+function renewedExpiry(token:string,expires:number,now:number){
+ const b=Buffer.from(token,"base64url");if(b.length!==32)return expires;
+ const opened=b.readUIntBE(0,6);
+ if(opened<expires-SESSION_MAX_MS||opened>expires-SESSION_IDLE_MS)return expires;
+ return Math.min(now+SESSION_IDLE_MS,opened+SESSION_MAX_MS);
+}
 export class AccountError extends Error { constructor(readonly status:number,message:string){super(message)} }
 /**
  * (G17.35 แชมป์ 23 ธ.ค. 2026) คิวตรวจรหัสผ่าน: ตรวจพร้อมกัน running ครั้ง (ครั้งละ 128 MiB) ที่เหลือรอตามลำดับมาก่อนได้ก่อน
@@ -19,10 +34,12 @@ export class Accounts {
  private busy=0;
  private readonly queue:{go:()=>void}[]=[];
  private readonly held=new Map<string,number>();
+ private readonly guard:LoginGuard;
  private readonly derive:(password:string,salt:string)=>Promise<Buffer>;
  private readonly rules:typeof PASSWORD_QUEUE;
  readonly db:DatabaseSync;
  constructor(file:string,private now=Date.now,options:AccountOptions={}){
+  this.guard=new LoginGuard(()=>this.now());
   this.derive=options.derive??derive;
   this.rules={...PASSWORD_QUEUE,...options.queue};
   this.db=new DatabaseSync(file);
@@ -95,22 +112,36 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
  }
  async login(username:unknown,password:unknown,turn?:PasswordTurn){
   if(typeof username!=="string"||typeof password!=="string"||password.length<8||password.length>128)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
+  // (G1.34) เดารหัสผิดหลายครั้ง: รอสั้น ๆ ก่อนตรวจครั้งต่อไป · ชื่อที่ไม่มีจริงก็ตอบเหมือนกัน
+  const tries=this.guard.begin(username.toLowerCase(),turn?.who);
+  if(!("right" in tries))throw new AccountError(429,"ลองรหัสผ่านผิดหลายครั้ง รออีก "+tries.wait+" วินาทีแล้วลองใหม่");
   const row=this.db.prepare("SELECT * FROM login_accounts WHERE username=?").get(username.toLowerCase()) as {id:string;username:string;password:string}|undefined;
   const salt=row?.password.split(":")[0]??"00000000000000000000000000000000";
-  const actual=await this.password(password,salt,turn);
+  let actual:string;
+  // คิวเต็มหรือปิดหน้าไปก่อน = ยังไม่ได้ตรวจ ไม่นับเป็นครั้งที่ผิด
+  try{actual=await this.password(password,salt,turn)}catch(e){tries.undo();throw e}
   const expected=row?.password??salt+":"+"0".repeat(128);
   if(!timingSafeEqual(Buffer.from(actual),Buffer.from(expected))||!row)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
+  tries.right();
   return this.open(row.id,row.username);
  }
+ /** (G1.34) ที่อยู่ที่มีเซสชันของบัญชีนี้อยู่แล้ว: คนแปลกหน้าที่เดารหัสไม่ทำให้ที่อยู่นี้ต้องรอ */
+ recognise(username:string,who?:string){this.guard.recognise(username,who)}
  private open(accountId:string,username:string){
-  const token=random();
-  this.db.prepare("INSERT INTO login_sessions VALUES(?,?,?)").run(hash(token),accountId,this.now()+7*86400000);
+  const now=this.now(),token=sessionToken(now);
+  this.db.prepare("INSERT INTO login_sessions VALUES(?,?,?)").run(hash(token),accountId,now+SESSION_IDLE_MS);
   this.prune();
   return {token,username};
  }
  session(token:string|undefined){
   if(!token||token.length>100)return undefined;
-  return this.db.prepare("SELECT a.id,a.username FROM login_accounts a JOIN login_sessions s ON a.id=s.account_id WHERE s.token=? AND s.expires>?").get(hash(token),this.now()) as {id:string;username:string}|undefined;
+  const now=this.now(),key=hash(token);
+  const row=this.db.prepare("SELECT a.id,a.username,s.expires FROM login_accounts a JOIN login_sessions s ON a.id=s.account_id WHERE s.token=? AND s.expires>?").get(key,now) as {id:string;username:string;expires:number}|undefined;
+  if(!row)return undefined;
+  const next=renewedExpiry(token,row.expires,now);
+  // เขียนไม่เกินวันละครั้ง · เขียนไม่ได้ตอนนี้ = ครั้งหน้าค่อยต่อ
+  if(next-row.expires>=DAY)try{this.db.prepare("UPDATE login_sessions SET expires=? WHERE token=? AND expires=?").run(next,key,row.expires)}catch(e){console.error("[accounts] ต่ออายุเซสชันไม่สำเร็จ",e)}
+  return {id:row.id,username:row.username};
  }
  ticket(token:string){
   if(!this.session(token))throw new AccountError(401,"กรุณาเข้าสู่ระบบ");

@@ -468,6 +468,8 @@ export interface TutorialLedger {
 /** (G8.18) หักเหรียญค่าวาร์ป: หักได้ต่อเมื่อมีเหรียญพอ ตรวจและหักในคำสั่งเดียว (ไม่ติดลบ ไม่หักซ้ำจากคำขอที่ชนกัน) */
 export interface WarpFee {
   chargeCoins(playerId: string, coins: number): Promise<boolean>;
+  /** (G9.115) คืนค่าวาร์ปที่ไม่ได้ใช้ · refundId เดิมคืนครั้งเดียว (false = คืนไปแล้วหรือค่าไม่ถูกต้อง) */
+  refundCoins?(playerId: string, refundId: string, coins: number): Promise<boolean>;
 }
 
 export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, FailedPickupPruner, CharacterDeleter {

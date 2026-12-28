@@ -38,6 +38,8 @@ interface Presence {
   sessionId: string;
 }
 
+/** (G11.56) ขอเป็นเพื่อนแล้วยกเลิกแล้วขอใหม่กับคนเดิม: เด้งบอกอีกฝ่ายไม่ถี่กว่านี้ (รายชื่อคำขอยังตรงเสมอ) */
+export const REQUEST_NOTE_MS = 5 * 60_000;
 const MAX_REQUEST_ID = 64;
 const MAX_TARGET_ID = 128;
 
@@ -80,6 +82,8 @@ export class SocialService {
   /** คำขอที่กำลังทำหรือเพิ่งทำของคนที่ออนไลน์ (กันส่งพร้อมกัน) · ผลถาวรอยู่ในตัวบันทึก ลบเมื่อออฟไลน์ */
   readonly #requests = new Map<string, Map<string, Promise<FriendResult>>>();
   readonly #profileTimes = new Map<string, number[]>();
+  /** (G11.56) ผู้ขอ + คนที่ถูกขอ → เด้งบอกล่าสุดเมื่อไร */
+  readonly #notedAt = new Map<string, number>();
 
   constructor(options: SocialServiceOptions = {}) {
     this.#ledger = options.ledger ?? (() => getServices().friends);
@@ -434,9 +438,19 @@ export class SocialService {
       this.#push(target.playerId);
       const event: FriendEvent | undefined =
         step.outcome === "sent" ? { kind: "request-in", playerId: seat.playerId, name: seat.name } : step.outcome === "friends" ? { kind: "accepted", playerId: seat.playerId, name: seat.name } : undefined;
-      if (event) this.#sendTo(target.playerId, S2C.friendEvent, event);
+      if (event && (event.kind !== "request-in" || this.#noteRequest(seat.playerId, target.playerId))) this.#sendTo(target.playerId, S2C.friendEvent, event);
     }
     return { requestId, action, ok: true, outcome: step.outcome, targetId: target.playerId, name: target.name };
+  }
+
+  /** true = บอกได้ (ยังไม่ได้บอกเรื่องคู่นี้ใน REQUEST_NOTE_MS) */
+  #noteRequest(fromId: string, toId: string): boolean {
+    const now = this.#now();
+    for (const [pair, at] of this.#notedAt) if (now - at >= REQUEST_NOTE_MS) this.#notedAt.delete(pair);
+    const pair = `${fromId}\n${toId}`;
+    if (this.#notedAt.has(pair)) return false;
+    this.#notedAt.set(pair, now);
+    return true;
   }
 
   async #profile(seat: Presence, requestId: string, raw: unknown): Promise<ProfileResult> {

@@ -17,6 +17,7 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { exchange, tradable, tradeGear, validCoins } from "./exchange.ts";
 import { createSpar, advanceSpar, DuelSeat } from "./sparring.ts";
 import { LIVE_CHAT_BLOCKS } from "./social-service.ts";
+import { logRoomError } from "../rooms/room-safety.ts";
 
 type Player = SeatView & { appearance?: string };
 type Session = {
@@ -35,8 +36,22 @@ type Session = {
   spar?: ReturnType<typeof createSpar>;
 };
 const sides = [0, 1] as const;
+const stepFailed = (err: unknown) => logRoomError("interaction.tick", err);
 const snapshot = (id: string) => inventorySnapshot(getServices(), id);
-const defaults = { snapshot, exchange, tradable, blocked: LIVE_CHAT_BLOCKS.isBlocked, now: Date.now };
+/** (G11.55) ผู้รับปฏิเสธหรือไม่ตอบ: คนเดิมชวนคนเดิมซ้ำได้หลังเท่านี้ */
+export const ASK_AGAIN_MS = 30_000;
+const FIGHTING = "เพิ่งสู้กับมอนสเตอร์ • รอ 5 วินาทีแล้วลองใหม่";
+interface Deps {
+  snapshot: typeof snapshot;
+  exchange: typeof exchange;
+  tradable: typeof tradable;
+  blocked(viewerId: string, targetId: string): boolean;
+  now(): number;
+  /** (G11.57) เพิ่งตีหรือโดนมอนตี (ห้องทุ่งบอก) · ไม่ส่ง = ไม่มีมอนในห้อง */
+  fighting?(playerId: string): boolean;
+}
+export const interactionDefaults: Deps = { snapshot, exchange, tradable, blocked: LIVE_CHAT_BLOCKS.isBlocked, now: Date.now };
+const pairKey = (from: Player, to: Player) => from.playerId + "\n" + to.playerId;
 function usable(p: Player) {
   return !!p.playerId && !p.disconnected && !p.downAt && p.hp > 0;
 }
@@ -51,7 +66,7 @@ export class PlayerInteractions {
   private timer?: ReturnType<typeof setInterval>;
   constructor(
     private readonly link: PartyRoomLink,
-    private readonly deps = defaults,
+    private readonly deps: Deps = interactionDefaults,
   ) {}
 
   duelOf(sid: string) {
@@ -91,8 +106,12 @@ export class PlayerInteractions {
       this.timer = undefined;
     }
   }
+  private askLater(s: Session) {
+    this.cooldown.set(pairKey(...s.players), this.deps.now() + ASK_AGAIN_MS);
+  }
   private valid(s: Session, seats: Player[]) {
     if (this.deps.now() >= s.end) {
+      if (s.phase === "invite") this.askLater(s);
       this.close(s, "หมดเวลาแล้ว");
       return false;
     }
@@ -123,11 +142,17 @@ export class PlayerInteractions {
     if (winner !== null) this.close(s, winner === "draw" ? "ประลองเสมอกัน" : s.players[winner].name + " ชนะการประลอง");
     else this.publish(s);
   }
-  tick() {
+  tick(failed?: (err: unknown) => void) {
     const seats = [...this.link.seats()];
     for (const s of new Set(this.bySeat.values())) {
-      if (s.phase === "committing" || !this.valid(s, seats)) continue;
-      if (s.phase === "duel") this.advance(s);
+      try {
+        if (s.phase === "committing" || !this.valid(s, seats)) continue;
+        if (s.phase === "duel") this.advance(s);
+      } catch (err) {
+        // (G17.44) รายการเดียวพังต้องไม่หยุดเซิร์ฟเวอร์หรือรายการอื่น · เทสต์เรียก tick() ตรงยังเห็นข้อผิดพลาด
+        if (!failed) throw err;
+        failed(err);
+      }
     }
   }
   dispose() {
@@ -173,7 +198,8 @@ export class PlayerInteractions {
         return notice("ทั้งสองคนต้องมีเลเวล " + TRADE_MIN_LEVEL + " ขึ้นไปจึงจะแลกของได้");
       if (!near(p, other)) return notice("เดินเข้าใกล้ผู้เล่นอีกนิด");
       for (const [id, until] of this.cooldown) if (until <= now) this.cooldown.delete(id);
-      if (this.cooldown.has(p.playerId)) return notice("กรุณารอสักครู่ก่อนส่งคำเชิญใหม่");
+      if (m.kind === "duel" && (this.deps.fighting?.(p.playerId) || this.deps.fighting?.(other.playerId))) return notice(FIGHTING);
+      if (this.cooldown.has(p.playerId) || this.cooldown.has(pairKey(p, other))) return notice("กรุณารอสักครู่ก่อนส่งคำเชิญใหม่");
       this.cooldown.set(p.playerId, now + 5000);
       const next: Session = {
         id: randomUUID(),
@@ -189,13 +215,20 @@ export class PlayerInteractions {
       };
       this.bySeat.set(sid, next);
       this.bySeat.set(other.sessionId, next);
-      this.timer ??= setInterval(() => this.tick(), 100).unref();
+      this.timer ??= setInterval(() => {
+        try {
+          this.tick(stepFailed);
+        } catch (err) {
+          stepFailed(err);
+        }
+      }, 100).unref();
       this.publish(next);
       return;
     }
     if (!s || m.id !== s.id || s.phase === "committing" || !this.valid(s, seats)) return;
     const me = s.players[0].sessionId === sid ? 0 : 1;
-    if (m.action === "cancel")
+    if (m.action === "cancel") {
+      if (s.phase === "invite" && me === 1) this.askLater(s);
       return this.close(
         s,
         p.name +
@@ -205,8 +238,10 @@ export class PlayerInteractions {
               ? " ปฏิเสธคำเชิญ"
               : " ยกเลิกรายการแล้ว"),
       );
+    }
     if (m.action === "accept" && me === 1 && s.phase === "invite") {
       if (s.kind === "duel") {
+        if (s.players.some((x) => this.deps.fighting?.(x.playerId))) return notice(FIGHTING);
         s.spar = createSpar(now, ...s.players);
         s.duel = [new DuelSeat(s.spar,0), new DuelSeat(s.spar,1)];
         s.end = s.spar.end + 5000;
@@ -258,7 +293,7 @@ export class PlayerInteractions {
     s.phase = "committing";
     const [a, b] = s.players;
     const ok = await this.deps.exchange(a.playerId, b.playerId, ...s.offers, s.id, s.coins).catch(() => false);
-    this.close(s, ok ? "แลกเปลี่ยนสำเร็จ" : "ไม่ได้แลก • ตรวจเงิน ของล็อก ค่าตีบวก และพื้นที่กระเป๋า");
+    this.close(s, ok ? "แลกเปลี่ยนสำเร็จ" : "ไม่ได้แลก • ตรวจเงิน ของล็อก ค่าตีบวก พื้นที่กระเป๋า และน้ำหนักที่ถือได้");
     if (ok)
       await Promise.all(
         s.players.map(async (x) => {

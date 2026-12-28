@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { INVITE_TEXT, normalizeInviteCode } from "@upclass/shared/beta.ts";
 import { BetaConfigError, DEFAULT_PRODUCTION_PORT, parseInviteList, readBetaConfig } from "../../src/beta/config.ts";
-import { INVITE_MAX_FAILS, INVITE_FAIL_WINDOW_MS, InviteGate } from "../../src/beta/invite.ts";
+import { INVITE_GUESS_CAP, INVITE_MAX_FAILS, INVITE_FAIL_WINDOW_MS, InviteGate } from "../../src/beta/invite.ts";
 import { contextIp, corsOriginFor } from "../../src/beta/setup.ts";
 import { maskIp } from "../../src/beta/log.ts";
 
@@ -88,17 +88,31 @@ test("ประตูรหัสเชิญ: ไม่มีรหัส = เ
   assert.deepEqual(gate.check("upc 7k3m-q9tx", "1.2.3.4"), { ok: true });
 });
 
-test("ลองรหัสผิดเกินกำหนดจากที่อยู่เดียวกัน: พัก 10 นาที (รหัสถูกก็รอ) ที่อยู่อื่นไม่โดน", () => {
+test("ลองรหัสผิดเกินกำหนดจากที่อยู่เดียวกัน: รหัสผิดถูกพัก 10 นาที แต่รหัสถูกยังผ่าน (G1.35)", () => {
   let now = 1_000_000;
   const gate = new InviteGate(["GOODCODE1"], () => now);
   for (let i = 0; i < INVITE_MAX_FAILS; i++) assert.equal((gate.check(`BAD${i}XXXX`, "9.9.9.9") as { reason: string }).reason, "invite-wrong");
-  assert.equal((gate.check("GOODCODE1", "9.9.9.9") as { reason: string }).reason, "invite-limited");
+  assert.equal((gate.check("BADMORE", "9.9.9.9") as { reason: string }).reason, "invite-limited");
+  assert.deepEqual(gate.check("GOODCODE1", "9.9.9.9"), { ok: true }, "คนในบ้านเดียวกันที่มีรหัส หรือกำลังย้ายแมพ");
+  assert.equal((gate.check("BADMORE", "9.9.9.9") as { reason: string }).reason, "invite-limited", "รหัสถูกไม่ล้างจำนวนครั้งที่ผิด");
   assert.deepEqual(gate.check("GOODCODE1", "8.8.8.8"), { ok: true });
   // ไม่ใส่รหัสไม่นับเป็นครั้งที่ผิด
   for (let i = 0; i < 20; i++) gate.check("", "7.7.7.7");
   assert.deepEqual(gate.check("GOODCODE1", "7.7.7.7"), { ok: true });
   now += INVITE_FAIL_WINDOW_MS + 1;
+  assert.equal((gate.check("BADMORE", "9.9.9.9") as { reason: string }).reason, "invite-wrong", "หมดช่วงแล้วนับใหม่");
+});
+
+test("G1.35 เครื่องที่สุ่มรหัสรัว ๆ: เดาถูกก็ไม่บอก · รหัสที่เคยผ่านจากที่อยู่นั้นยังใช้ได้", () => {
+  let now = 1_000_000;
+  const gate = new InviteGate(["GOODCODE1", "GOODCODE2"], () => now);
   assert.deepEqual(gate.check("GOODCODE1", "9.9.9.9"), { ok: true });
+  for (let i = 0; i < INVITE_GUESS_CAP; i++) gate.check(`BAD${i}XXXX`, "9.9.9.9");
+  assert.equal((gate.check("GOODCODE2", "9.9.9.9") as { reason: string }).reason, "invite-limited");
+  assert.deepEqual(gate.check("GOODCODE1", "9.9.9.9"), { ok: true }, "คนที่เล่นอยู่ย้ายแมพได้");
+  assert.deepEqual(gate.check("GOODCODE2", "8.8.8.8"), { ok: true });
+  now += INVITE_FAIL_WINDOW_MS + 1;
+  assert.deepEqual(gate.check("GOODCODE2", "9.9.9.9"), { ok: true });
 });
 
 test("CORS โหมดจริง: ตั้ง origin ไว้ = ตอบ origin นั้น · ไม่ตั้ง = ยอมเฉพาะหน้าจากเซิร์ฟเวอร์เดียวกัน", () => {

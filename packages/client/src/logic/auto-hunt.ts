@@ -271,9 +271,11 @@ export function huntSupplies(
 ): {stop?:string; use?:string} {
   const stacks = [...bag].filter(i => i.itemTypeId !== ITEM.coin && i.qty > 0);
   if (bagWeight(stacks) >= autoStopWeight(bagLimit())) return {stop:"กระเป๋าใกล้เต็ม"};
-  const hp = me.hp * 100 < me.maxHp * config.hp;
+  const hpSizes: string[] = [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL];
+  // (G12.28) HP ต่ำแต่ยา HP หมด = ดูมานาต่อ (เดิมไม่กินมานาอีกเลย)
+  const hp = me.hp * 100 < me.maxHp * config.hp && stacks.some(i => hpSizes.includes(i.itemTypeId));
   if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return {};
-  const items = hp ? [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL] : [ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL];
+  const items = hp ? hpSizes : [ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL];
   const amount = (id: string) => (hp ? potions[id]?.heal : potions[id]?.mp) ?? 0;
   // ที่มีในกระเป๋า เรียงจากฟื้นน้อยไปมาก (เท่ากัน = เล็ก กลาง ใหญ่ ตามเดิม)
   const owned = items.filter(id => stacks.some(i => i.itemTypeId === id)).sort((a, b) => amount(a) - amount(b));

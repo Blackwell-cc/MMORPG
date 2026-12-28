@@ -4,11 +4,11 @@
 // ไม่แตะ onJoin onLeave onDrop: บริการเห็นการเข้า ออก หลุด และย้ายแมพจาก state.players เอง
 // (G11.16 G11.17 G11.19 · 16 ธ.ค.) ตะขอเดียวกันลงทะเบียนห้องกับบริการเพื่อนด้วย (C2S.friend C2S.profile) ห้องไม่ต้องแก้เพิ่ม
 import { INTERACT } from "@upclass/shared/player-interaction.ts";
-import { PlayerInteractions } from "../social/player-interaction.ts";
+import { PlayerInteractions, interactionDefaults } from "../social/player-interaction.ts";
 import { C2S, type PartyAction } from "@upclass/shared";
 import type { PartyOf } from "@upclass/shared/rules/party.ts";
 import { getPartyService, type PartyRoomLink, type PartyService, type SeatView } from "./party-service.ts";
-import { getSocialService, type SocialService } from "../social/social-service.ts";
+import { getSocialService, LIVE_CHAT_BLOCKS, type SocialService } from "../social/social-service.ts";
 
 /** ผู้เล่นในสถานะห้อง (PlayerState ของ rooms/state.ts) ส่วนที่ปาร์ตี้อ่าน */
 interface SeatState {
@@ -36,6 +36,8 @@ export interface PartyHostRoom {
 export interface PartyRoomOptions {
   /** มานาของผู้เล่น (ห้องเก็บใน GrowthSeat ไม่อยู่ในสถานะ) · ไม่ส่ง = แสดง "—" */
   mpOf?(playerId: string): { mp: number; maxMp: number } | undefined;
+  /** (G11.57) เพิ่งตีหรือโดนมอนตีใน 5 วินาที: เริ่มประลองไม่ได้ · ไม่ส่ง = ห้องไม่มีมอน */
+  fightingOf?(playerId: string): boolean;
   service?: PartyService;
   /** (G11.17) บริการเพื่อน · ไม่ส่ง = ตัวเดียวของเซิร์ฟเวอร์ */
   social?: SocialService;
@@ -88,6 +90,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
       }
     });
   }
+  service.useBlocks(LIVE_CHAT_BLOCKS);
   service.addRoom(link);
   const social = options.social ?? getSocialService();
   room.onMessage(C2S.friend, (client, message) => {
@@ -97,7 +100,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     social.handleProfile(link, client.sessionId, message).catch((err) => console.error("[friends] profile ไม่สำเร็จ", err));
   });
   social.addRoom(link);
-  const interactions = new PlayerInteractions(link);
+  const interactions = new PlayerInteractions(link, { ...interactionDefaults, fighting: (playerId) => options.fightingOf?.(playerId) ?? false });
   room.onMessage(INTERACT, (client, message) => {
     interactions.handle(client.sessionId, message).catch(err => console.error("[interaction]", err));
   });

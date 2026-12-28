@@ -111,3 +111,45 @@ test("วาร์ปจากเมืองไปทุ่ง", async () => {
     assert.equal(bank.coins, 0);
   } finally { restore(); }
 });
+
+test("G9.115 ตั๋ววาร์ปที่จ่ายแล้วไม่ได้ใช้: คืน 100 เหรียญครั้งเดียว · ใช้แล้ว ยื่นแล้ว หรือหักไม่ผ่าน ไม่คืน", async () => {
+  const back: string[] = [];
+  const bank = { coins: 1000 };
+  setServices({ warp: {
+    chargeCoins: async (_p: string, n: number) => { if (bank.coins < n) return false; bank.coins -= n; return true; },
+    refundCoins: async (_p: string, id: string, n: number) => { if (back.includes(id)) return false; back.push(id); bank.coins += n; return true; },
+  } } as unknown as ServerServices);
+  const desk = new TransferDesk();
+  const exits = new LinkWatcher(FIRST_MAP.id, MEADOW_01, desk);
+  let told = 0;
+  const go = async (playerId: string, now: number) => (await performWarp({ raw: { requestId: "r", toMapId: TOWN_MAP_ID }, playerId, alive: true, exits, now, onRefund: () => told++ })).transfer!;
+  const settle = () => new Promise((r) => setTimeout(r, 5));
+  const at = (ticketId: string, playerId: string, now: number) => ({ ticketId, playerId, mapId: TOWN_MAP_ID, now });
+
+  const lost = await go("lost", NOW);
+  desk.prune(NOW + 1000);
+  await settle();
+  assert.equal(bank.coins, 900, "ยังไม่หมดอายุ ยังไม่คืน");
+  desk.prune(lost.expiresAt);
+  desk.prune(lost.expiresAt + 1);
+  await settle();
+  assert.deepEqual([bank.coins, back, told], [1000, ["warp-refund:" + lost.ticket], 1]);
+  assert.equal(desk.redeem(at(lost.ticket, "lost", lost.expiresAt)).ok, false, "คืนแล้วใช้ไม่ได้อีก");
+
+  const used = await go("used", NOW + 40_000);
+  assert.equal(desk.redeem(at(used.ticket, "used", NOW + 41_000)).ok, true);
+  // ผ่านประตูห้องปลายทางแล้ว ตั๋วหมดอายุพอดีก่อนวางตัว: ได้ย้ายแล้ว ไม่คืน
+  const late = await go("late", NOW + 40_000);
+  assert.equal(desk.check(at(late.ticket, "other", late.expiresAt - 1)).ok, false);
+  assert.equal(desk.check(at(late.ticket, "late", late.expiresAt - 1)).ok, true);
+  assert.equal(desk.redeem(at(late.ticket, "late", late.expiresAt)).ok, false);
+  desk.prune(NOW + 200_000);
+  await settle();
+  assert.deepEqual([bank.coins, told], [800, 1]);
+
+  bank.coins = 50;
+  assert.equal(await go("poor", NOW + 300_000), undefined);
+  desk.prune(NOW + 400_000);
+  await settle();
+  assert.equal(bank.coins, 50);
+});

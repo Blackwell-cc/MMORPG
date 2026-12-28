@@ -12,6 +12,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
 import { inviteGate } from "./invite.ts";
+import { saveStatus } from "./save-watch.ts";
 import { updateNotice } from "./update-notice.ts";
 import { trialClassesAllowed, trialClassesOn } from "../trial-classes.ts";
 import { betaLog, betaLogFileStats, maskIp } from "./log.ts";
@@ -267,6 +268,8 @@ export function healthBody(opts: BetaHttpOptions, startedAt: number, windowsSinc
     ...(updateNotice() ? { updateNotice: updateNotice()!.closing() ?? null } : {}),
     // (G17.22) ไฟล์บันทึก: จำนวนบรรทัด ข้อผิดพลาด บรรทัดที่ทิ้ง (ไม่บอกที่อยู่ไฟล์)
     ...(betaLogFileStats() ? { logFile: betaLogFileStats() } : {}),
+    // (G17.43) บันทึกเซฟได้ไหม และที่ว่างของไดรฟ์เซฟ (ตัวเลขเท่านั้น) · ok ด้านบนยังแปลว่า "เซิร์ฟเวอร์ตอบ" เหมือนเดิม
+    save: saveStatus(),
   };
   if (windowsSince !== undefined) {
     body.windowMs = WINDOW_MS;

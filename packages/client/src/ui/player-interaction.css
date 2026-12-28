@@ -99,3 +99,5 @@
   cursor: default;
 }
 @media (max-width:470px){.peer-body{padding:8px}}
+/* (G11.55) มือถือแนวนอน: การ์ดคำเชิญอยู่ระหว่างแป้นเดินกับปุ่มขวา ไม่ทับปุ่มไหน */
+@media (orientation:landscape) and (max-height:500px){.peer-card[data-phase="invite"]{top:6px;width:clamp(240px,calc(100vw - 420px),300px)}}

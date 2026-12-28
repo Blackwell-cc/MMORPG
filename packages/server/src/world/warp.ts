@@ -3,6 +3,7 @@
 //   หักไม่ได้ = ยกเลิกตั๋ว ไม่เสียอะไร · หักได้ = ส่ง S2C.transfer ให้เครื่องผู้เล่นย้ายห้อง
 import { parseWarp, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 import type { TransferEvent } from "@upclass/shared/protocol.ts";
+import type { WarpFee } from "../persistence/types.ts";
 import { getServices } from "../services.ts";
 import { roomForMap } from "@upclass/shared/data/world.ts";
 import { visitedMaps } from "./world-services.ts";
@@ -14,7 +15,8 @@ export interface WarpOutcome {
 }
 
 export async function performWarp(input: { raw: unknown; playerId: string; alive: boolean; exits: LinkWatcher; now: number;
-  /** (G8.42) อีกกี่ ms จึงออกจากการต่อสู้ครบ · ไม่ส่ง = ห้องที่ไม่มีการต่อสู้ (เมือง) */ calmLeftMs?: () => number }): Promise<WarpOutcome> {
+  /** (G8.42) อีกกี่ ms จึงออกจากการต่อสู้ครบ · ไม่ส่ง = ห้องที่ไม่มีการต่อสู้ (เมือง) */ calmLeftMs?: () => number;
+  /** (G9.115) คืนค่าวาร์ปแล้ว: ห้องส่งกระเป๋าใหม่ให้ผู้เล่น */ onRefund?: () => void }): Promise<WarpOutcome> {
   const msg = parseWarp(input.raw);
   const requestId = typeof (input.raw as { requestId?: unknown } | null)?.requestId === "string" ? (input.raw as { requestId: string }).requestId.slice(0, 128) : "";
   const fail = (reason: NonNullable<WarpResult["reason"]>): WarpOutcome => ({ result: { requestId, ok: false, reason, cost: 0 } });
@@ -46,5 +48,12 @@ export async function performWarp(input: { raw: unknown; playerId: string; alive
     input.exits.cancel(input.playerId);
     return fail("coins");
   }
+  // (G9.115) จ่ายแล้วแต่ไม่ได้ย้าย (หลุดจนตั๋วหมดอายุ): คืนครั้งเดียวต่อตั๋ว · เซิร์ฟเวอร์ปิดก่อนครบเวลา = ไม่คืน
+  const fee = charge as WarpFee;
+  if (fee.refundCoins) input.exits.whenUnused(transfer, () => {
+    fee.refundCoins!(input.playerId, "warp-refund:" + transfer.ticket, WARP_COST)
+      .then((back) => { if (back) input.onRefund?.(); })
+      .catch((err) => console.error("[world] คืนค่าวาร์ปไม่สำเร็จ", err));
+  });
   return { result: { requestId: msg.requestId, ok: true, cost: WARP_COST }, transfer };
 }

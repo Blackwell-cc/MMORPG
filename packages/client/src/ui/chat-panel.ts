@@ -14,12 +14,14 @@ import {
   ChatLog,
   chatTime,
   composerTarget,
+  enterAfterComposition,
   isImeEnter,
   senderColor,
   senderLabel,
   type ChatTabId,
   type ComposerTarget,
 } from "../logic/chat-log.ts";
+import { tapWords } from "../logic/touch-text.ts";
 import type { ChatLine, NoticeTone } from "../view/renderer.ts";
 import { keepInside } from "./shop-d2.ts";
 
@@ -68,6 +70,7 @@ const CSS = `
 .chat-a-tab:focus-visible,.chat-a-chan:focus-visible,.chat-a-send:focus-visible,.chat-a-name:focus-visible{outline:3px solid #fff2ad;outline-offset:1px}
 .chat-a-peer{flex:none;display:flex;align-items:center;gap:12px;padding:5px 7px;border-bottom:1px solid #92c1a355;font-size:19px}
 .chat-a-peer strong{color:#ffdd92}.chat-a-peer small{margin-left:auto;color:#b3e3d2;font-size:17px}
+.chat-a-peer button{margin-left:auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:7px;background:#1d5447;color:#fff4ce;font:600 17px/1.6 Prompt,Tahoma,sans-serif;padding:1px 11px;cursor:pointer}
 .chat-a-feed{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;margin:8px 0 10px;scrollbar-width:thin;scrollbar-color:#cfaa6988 transparent}
 .chat-a-row{display:flex;align-items:flex-start;gap:12px;min-height:40px;padding:3px 0}
 .chat-a-msg{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
@@ -154,6 +157,10 @@ export class ChatPanel {
   private tab: ChatTabId = "all";
   private chosen: "world" | "party" | "whisper" = "world";
   private peer: ChatTarget | undefined;
+  /** (G11.58) ผู้เล่นเลือกผู้รับเอง หรือตอบไปแล้ว: เปลี่ยนได้เมื่อผู้เล่นเลือกใหม่เท่านั้น */
+  private peerKept = false;
+  /** (G11.58) ข้อความที่เซิร์ฟเวอร์ไม่รับ รอคืนลงช่องพิมพ์ของช่องเดิม */
+  private refused: { channel: string; to?: string; text: string } | undefined;
   private blocked: ChatBlockedPlayer[] = [];
   private hooks: ChatPanelHooks | undefined;
   private pop: HTMLDivElement | undefined;
@@ -259,9 +266,16 @@ export class ChatPanel {
   /** เปิดแท็บส่วนตัวพร้อมผู้รับ (เมนูชื่อ หรือทีม E จากเมนูสมาชิกปาร์ตี้) */
   whisperTo(target: ChatTarget): void {
     this.peer = target;
+    this.peerKept = true;
     this.chosen = "whisper";
     this.selectTab("whisper");
     this.focusInput();
+  }
+
+  /** (G11.58) เซิร์ฟเวอร์ไม่รับข้อความ (ถี่เกินไป ไม่มีปาร์ตี้ อีกฝ่ายออฟไลน์): คืนลงช่องพิมพ์ ถ้าผู้เล่นยังไม่ได้พิมพ์ใหม่ */
+  giveBack(msg: { channel: string; to?: string; text: string }): void {
+    this.refused = msg;
+    this.refreshComposer();
   }
 
   /** (G15.51) จอสัมผัสย่อแชตไว้: เปิดแผ่นแชตก่อนโฟกัส */
@@ -304,7 +318,8 @@ export class ChatPanel {
 
   private selectTab(id: ChatTabId): void {
     this.tab = id;
-    if (id === "whisper" && !this.peer) this.peer = this.log.lastWhisperPeer(this.hooks?.selfId());
+    // ยังไม่ได้เลือกหรือตอบใคร: เปิดแท็บมาเจอคนที่กระซิบมาล่าสุด (มีข้อความพิมพ์ค้าง = ไม่เปลี่ยน)
+    if (id === "whisper" && (!this.peer || (!this.peerKept && !this.input.value))) this.peer = this.log.lastWhisperPeer(this.hooks?.selfId()) ?? this.peer;
     for (const [t, b] of this.tabs) {
       b.classList.toggle("on", t === id);
       b.setAttribute("aria-selected", String(t === id));
@@ -319,8 +334,11 @@ export class ChatPanel {
     this.peerRow.hidden = this.tab !== "whisper" || !this.peer;
     if (!this.peerRow.hidden && this.peer) {
       this.peerRow.replaceChildren();
-      el("strong", "", this.peerRow).textContent = this.peer.name;
-      el("small", "", this.peerRow).textContent = CHAT_TEXT.privateNote;
+      el("strong", "", this.peerRow).textContent = CHAT_TEXT.sendTo(this.peer.name);
+      // (G11.58) คนอื่นกระซิบมาล่าสุด: ไม่เปลี่ยนผู้รับเอง ให้กดเลือก
+      const last = this.log.lastWhisperPeer(self);
+      if (last && last.playerId !== this.peer.playerId) button("", this.peerRow, CHAT_TEXT.answer(last.name)).addEventListener("click", () => this.whisperTo(last));
+      else el("small", "", this.peerRow).textContent = CHAT_TEXT.privateNote;
     }
     const rows = this.log.visible(this.tab, 100).map((l) => this.row(l, self));
     if (!rows.length && (this.tab === "guild" || (this.tab === "whisper" && !this.peer))) {
@@ -342,7 +360,7 @@ export class ChatPanel {
       const t = el("span", "chat-a-tag", msg);
       t.textContent = `[${tag.tag}]`;
       t.style.color = tag.color;
-      msg.append(l.text);
+      msg.append(tapWords(l.text));
       return row;
     }
     row.dataset.id = e.id;
@@ -388,6 +406,12 @@ export class ChatPanel {
     else if (target.channel === "none") this.input.placeholder = target.reason;
     else if (!this.typing) this.input.placeholder = CHAT_TEXT.placeholder;
     if (!on && this.typing) this.input.blur();
+    const back = this.refused;
+    // คืนเฉพาะช่องและผู้รับเดิม ข้อความส่วนตัวจะได้ไม่ไปโผล่ในช่องโลก
+    if (back && target.channel === back.channel && (target.channel !== "whisper" || target.to === back.to)) {
+      this.refused = undefined;
+      if (!this.input.value) this.input.value = back.text;
+    }
     this.refreshCount();
   }
 
@@ -406,7 +430,7 @@ export class ChatPanel {
       return;
     }
     if (e.key !== "Enter") return;
-    if (isImeEnter(e, this.composing, performance.now() - this.compositionEndAt)) return;
+    if (isImeEnter(e, this.composing, performance.now() - this.compositionEndAt, enterAfterComposition(navigator.userAgent, navigator.maxTouchPoints))) return;
     e.preventDefault();
     e.stopPropagation();
     this.submit();
@@ -427,6 +451,7 @@ export class ChatPanel {
     }
     const ok = hooks.send(target.channel === "whisper" ? { channel: "whisper", to: target.to } : { channel: target.channel }, text);
     if (ok) {
+      if (target.channel === "whisper") this.peerKept = true;
       this.input.value = "";
       this.refreshCount();
       this.stick = true;
@@ -486,7 +511,10 @@ export class ChatPanel {
     g.disabled = true;
     g.title = CHAT_TEXT.guildClosed;
     el("small", "", g).textContent = "ยังไม่เปิด";
-    if (this.peer) button("chat-a-do", pop, `ถึง ${this.peer.name}`).addEventListener("click", () => pick("whisper"));
+    if (this.peer) button("chat-a-do", pop, `ถึง ${this.peer.name}`).addEventListener("click", () => {
+      this.peerKept = true;
+      pick("whisper");
+    });
     (pop.querySelector("button:not(:disabled)") as HTMLButtonElement | null)?.focus();
   }
 

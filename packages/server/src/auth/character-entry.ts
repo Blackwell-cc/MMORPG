@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
-import { playerNameProblem, normalizePlayerName, playerNameKey } from "@upclass/shared/rules/player-name.ts";
+import { playerNameProblem, normalizePlayerName, playerNameKey, playerNameLookKey } from "@upclass/shared/rules/player-name.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import type { SaveBackend } from "../persistence/types.ts";
 import { getPresence, type PresenceBoard } from "../world/presence.ts";
@@ -103,6 +103,13 @@ export class CharacterEntry {
     }
   }
 
+  /** (G1.36) มีตัวละครอื่นที่ชื่อมองแล้วเหมือนกัน (ตัวที่ลบแล้วไม่มี name_key ไม่นับ) */
+  #looksTaken(name: string, playerId: string): boolean {
+    const look = playerNameLookKey(name);
+    const others = this.accounts.db.prepare("SELECT name FROM players WHERE name_chosen=1 AND name_key IS NOT NULL AND player_id<>?").all(playerId) as {name:string}[];
+    return others.some(o => playerNameLookKey(o.name) === look);
+  }
+
   async create(accountId: string, input: unknown) {
     const data = input as {slot?:unknown;name?:unknown;appearance?:unknown}|null;
     if (!data || typeof data.slot !== "string" || typeof data.name !== "string" || !isAppearance(data.appearance)) {
@@ -114,6 +121,8 @@ export class CharacterEntry {
     // The game's naming transaction owns uniqueness and appearance. A retry on
     // an occupied slot returns its saved identity; it cannot rename or replace it.
     const progress = await this.save.loadOrCreatePlayer(key,normalizePlayerName(data.name));
+    // (G1.36) ต่อกับ chooseName โดยไม่มี await คั่น: สองคนตั้งชื่อหน้าตาเหมือนกันพร้อมกันไม่ได้
+    if (!this.named(key) && this.#looksTaken(data.name,progress.playerId)) return {ok:false,reason:"taken" as const,name:data.name};
     const chosen = await this.save.chooseName({playerId:progress.playerId,requestId:randomUUID(),name:data.name,appearance:data.appearance});
     return chosen;
   }

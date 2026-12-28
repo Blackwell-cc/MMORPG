@@ -7,6 +7,10 @@ import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import { ServerError, type Client, type Room } from "colyseus";
 import { JOIN_REDIRECT_CODE } from "@upclass/shared";
 import { INVITE_REJECT_CODE, SERVER_FULL_CODE, SERVER_FULL_TEXT } from "@upclass/shared/beta.ts";
+import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
+import { seatPlayerId } from "../auth/seat-gate.ts";
+import { getPresence } from "../world/presence.ts";
+import { getTransferDesk } from "../world/transfer-desk.ts";
 import { inviteGate } from "./invite.ts";
 import { betaLog, maskIp } from "./log.ts";
 import { updateNotice } from "./update-notice.ts";
@@ -332,8 +336,19 @@ function characterName(auth: unknown): string | undefined {
   return undefined;
 }
 
-function hasTicket(options: unknown): boolean {
-  return typeof options === "object" && options !== null && typeof (options as { transferTicket?: unknown }).transferTicket === "string";
+/**
+ * (G17.47) คนที่นับอยู่ในเซิร์ฟเวอร์แล้ว: ตัวละครนี้มีที่นั่งอยู่ (เปิดเครื่องที่สองรับช่วงต่อ หรือที่นั่งรอต่อใหม่)
+ * หรือกำลังย้ายแมพด้วยตั๋วจริงของตัวเองไปห้องนี้ · ตั๋วแต่งเอง หมดอายุ หรือของคนอื่น = คนใหม่
+ * ไม่มีบัญชี = ยังไม่รู้ว่าเป็นตัวละครไหน: ดูแค่ว่าตั๋วมีจริงและยังไม่หมดอายุ
+ */
+function alreadyInside(roomName: string, options: unknown): boolean {
+  const playerId = seatPlayerId(options);
+  if (playerId !== undefined && getPresence().where(playerId)) return true;
+  const ticketId = (options as { transferTicket?: unknown } | null | undefined)?.transferTicket;
+  if (typeof ticketId !== "string") return false;
+  const mapId = Object.keys(MAP_ROOMS).find((id) => MAP_ROOMS[id] === roomName) ?? "";
+  const found = getTransferDesk().check({ ticketId, playerId: playerId ?? "", mapId, now: Date.now() });
+  return found.ok || (playerId === undefined && found.reason === "not-yours");
 }
 
 function errorCode(err: unknown): number | undefined {
@@ -343,7 +358,7 @@ function errorCode(err: unknown): number | undefined {
 
 /**
  * ด่านรหัสเชิญและจำนวนผู้เล่น: ผ่านเงียบ ๆ หรือโยน ServerError (4320 รหัสเชิญ, 4321 เต็ม) พร้อมเหตุผลภาษาไทย
- * การเดินทางข้ามแผนที่ (มีตั๋ว transferTicket) ไม่ถูกนับว่าเต็ม เพราะผู้เล่นคนนั้นอยู่ในเซิร์ฟเวอร์แล้ว
+ * การเดินทางข้ามแผนที่และตัวละครที่ยังมีที่นั่ง ไม่ถูกนับว่าเต็ม เพราะผู้เล่นคนนั้นอยู่ในเซิร์ฟเวอร์แล้ว (alreadyInside)
  */
 export function admitJoin(roomName: string, options: unknown, ip: string | undefined, maxPlayers: number): void {
   const invite = inviteGate().check((options as { inviteCode?: unknown } | null)?.inviteCode, ip);
@@ -352,7 +367,7 @@ export function admitJoin(roomName: string, options: unknown, ip: string | undef
     betaLog("join-rejected", { room: roomName, reason: invite.reason, net: maskIp(ip) });
     throw new ServerError(INVITE_REJECT_CODE, invite.message);
   }
-  if (maxPlayers > 0 && !hasTicket(options) && playerCount() >= maxPlayers) {
+  if (maxPlayers > 0 && playerCount() >= maxPlayers && !alreadyInside(roomName, options)) {
     totals.rejected++;
     betaLog("join-rejected", { room: roomName, reason: "server-full", players: playerCount(), max: maxPlayers, net: maskIp(ip) });
     throw new ServerError(SERVER_FULL_CODE, SERVER_FULL_TEXT);
