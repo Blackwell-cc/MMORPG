@@ -471,7 +471,7 @@ export interface WarpFee {
 }
 
 export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, FailedPickupPruner, CharacterDeleter {
-  commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules): Promise<boolean>;
+  commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules, coins?: [number, number]): Promise<boolean>;
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;

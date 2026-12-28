@@ -13,7 +13,8 @@ import {
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import type { PartyRoomLink, SeatView } from "../party/party-service.ts";
 import { getServices } from "../services.ts";
-import { exchange, tradable } from "./exchange.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { exchange, tradable, tradeGear, validCoins } from "./exchange.ts";
 import { createSpar, advanceSpar, DuelSeat } from "./sparring.ts";
 import { LIVE_CHAT_BLOCKS } from "./social-service.ts";
 
@@ -25,6 +26,8 @@ type Session = {
   end: number;
   phase: "invite" | "loading" | "trade" | "duel" | "committing";
   bags: Pair<Line[]>;
+  wallets: Pair<number>;
+  coins: Pair<number>;
   offers: Pair<Line[]>;
   revision: number;
   confirmed: Pair<boolean>;
@@ -68,6 +71,8 @@ export class PlayerInteractions {
           ...base,
           phase: "trade",
           bag: s.bags[me],
+          looks: [s.players[0].appearance ?? "", s.players[1].appearance ?? ""],
+          wallet: s.wallets[me], coins: s.coins, levels: [s.players[0].level, s.players[1].level],
           offers: s.offers,
           revision: s.revision,
           confirmed: s.confirmed,
@@ -131,12 +136,18 @@ export class PlayerInteractions {
     this.cooldown.clear();
   }
   private bag(inv: InventorySnapshot): Line[] {
+    const gear: Line[] = [];
     const totals = new Map<string, number>();
     for (const i of inv.stacks) {
-      if (i.locked || i.quality || i.forgeLevel || !this.deps.tradable(i.itemTypeId)) continue;
+      if (i.locked || !this.deps.tradable(i.itemTypeId)) continue;
+      if (tradeGear(i.itemTypeId)) {
+        if (i.qty === 1) gear.push({ ...i });
+        continue;
+      }
+      if (i.quality || i.forgeLevel) continue;
       totals.set(i.itemTypeId, (totals.get(i.itemTypeId) ?? 0) + i.qty);
     }
-    return Array.from(totals, ([itemTypeId, qty]) => ({ itemTypeId, qty }));
+    return gear.concat(Array.from(totals, ([itemTypeId, qty]) => ({ itemTypeId, qty })));
   }
   async handle(sid: string, raw: unknown) {
     if (!raw || typeof raw !== "object") return;
@@ -171,6 +182,7 @@ export class PlayerInteractions {
         phase: "invite",
         end: now + 20000,
         bags: [[], []],
+        wallets: [0, 0], coins: [0, 0],
         offers: [[], []],
         revision: 0,
         confirmed: [false, false],
@@ -204,6 +216,8 @@ export class PlayerInteractions {
         const [a, b] = await Promise.all(s.players.map((x) => this.deps.snapshot(x.playerId))).catch(() => []);
         if (this.bySeat.get(sid) !== s || !this.valid(s, [...this.link.seats()])) return;
         if (!a || !b) return this.close(s, "เปิดกระเป๋าไม่ได้ กรุณาลองใหม่");
+        const wallet = (inv: InventorySnapshot) => inv.stacks.find(i => i.itemTypeId === ITEM.coin)?.qty ?? 0;
+        s.wallets = [wallet(a), wallet(b)];
         s.bags = [this.bag(a), this.bag(b)];
         s.phase = "trade";
         s.end = now + 120000;
@@ -213,32 +227,38 @@ export class PlayerInteractions {
     if (s.phase !== "trade") return;
     if (m.revision !== s.revision) return notice("รายการเปลี่ยนแล้ว กรุณาตรวจสอบอีกครั้ง");
     if (m.action === "offer" && Array.isArray(m.lines) && m.lines.length <= TRADE_LINES) {
+      const coins = m.coins === undefined ? 0 : m.coins;
+      if (!validCoins(coins) || coins > s.wallets[me]) return notice("จำนวนเงินไม่ถูกต้อง");
       const lines: Line[] = [];
       for (const line of m.lines) {
-        const item = s.bags[me].find((x) => x.itemTypeId === line?.itemTypeId);
+        const item = s.bags[me].find((x) => x.itemTypeId === line?.itemTypeId && x.stackId === line?.stackId);
         if (
           !item ||
-          lines.some((x) => x.itemTypeId === item.itemTypeId) ||
+          lines.some((x) => x.itemTypeId === item.itemTypeId && x.stackId === item.stackId) ||
           !Number.isInteger(line.qty) ||
           line.qty < 1 ||
           line.qty > Math.min(TRADE_QTY, item.qty)
         )
           return notice("จำนวนหรือชนิดไอเทมไม่ถูกต้อง");
-        lines.push({ itemTypeId: item.itemTypeId, qty: line.qty });
+        lines.push({ ...item, qty: line.qty });
       }
+      s.coins[me] = coins;
       s.offers[me] = lines;
       s.confirmed = [false, false];
       s.revision++;
       return this.publish(s);
     }
-    if (m.action !== "confirm" || !s.offers.some((x) => x.length)) return;
+    if (m.action !== "confirm" || (!s.offers.some((x) => x.length) && !s.coins.some(Boolean))) return;
+    // Older clients do not show coins or gear details. Never allow blind approval.
+    if (m.tradeVersion !== 2 && (s.coins.some(Boolean) || s.offers.some(o => o.some(l => l.stackId))))
+      return notice("กรุณารีเฟรชเกมก่อนแลกเงินหรืออุปกรณ์");
     s.confirmed[me] = true;
     if (!s.confirmed.every(Boolean)) return this.publish(s);
     // Consume both confirmations before awaiting the single atomic exchange.
     s.phase = "committing";
     const [a, b] = s.players;
-    const ok = await this.deps.exchange(a.playerId, b.playerId, ...s.offers, s.id).catch(() => false);
-    this.close(s, ok ? "แลกเปลี่ยนสำเร็จ" : "ไม่ได้แลกของ • ตรวจจำนวน ของล็อก และพื้นที่กระเป๋า");
+    const ok = await this.deps.exchange(a.playerId, b.playerId, ...s.offers, s.id, s.coins).catch(() => false);
+    this.close(s, ok ? "แลกเปลี่ยนสำเร็จ" : "ไม่ได้แลก • ตรวจเงิน ของล็อก ค่าตีบวก และพื้นที่กระเป๋า");
     if (ok)
       await Promise.all(
         s.players.map(async (x) => {

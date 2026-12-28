@@ -250,6 +250,14 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix || levelFor) {
         seen.set(g.itemTypeId, n);
         insert.run(`e2e-give-${p.playerId}-${g.itemTypeId}${n > 1 ? `-${n}` : ""}`, p.playerId, g.itemTypeId, g.qty, Date.now());
       }
+      if (args.includes("--trade-gear")) {
+        const forge = db.prepare("INSERT INTO forge_levels(stack_id,level) VALUES(?,?)");
+        for (const [item,rank] of [["pb-petal-longsword",7],["pb-meadow-coat",4]] as const) {
+          const stack = "test-trade-"+p.playerId+"-"+rank;
+          insert.run(stack,p.playerId,item,1,Date.now());
+          forge.run(stack,rank);
+        }
+      }
       // Disposable smith test only. Exercise late tiers without modifying live rolls.
       if (forgeTest) {
         const seedLevel = db.prepare("INSERT INTO forge_levels(stack_id, level) VALUES(?, ?)");

@@ -39,6 +39,7 @@ function setup(t: TestContext) {
       tradable: (id) => id === "jelly",
       snapshot: async () => ({
         stacks: [
+          { itemTypeId: "currency.coin", qty: 1234, stackId: "wallet" },
           { itemTypeId: "jelly", qty: 5, stackId: "one" },
           { itemTypeId: "jelly", qty: 99, stackId: "two", locked: true },
         ],
@@ -173,4 +174,29 @@ test("practice requires same map and consent, outsider cannot play, surrender le
   x.step(100);
   assert.equal(x.last().phase,"end");
   assert.equal(x.room.duelOf("b"),undefined);
+});
+
+test("wallet amount is personal, money edits reset both confirmations, old client cannot confirm unseen payment", async t => {
+  const x = setup(t);
+  await x.invite();
+  await x.send("b","accept");
+  const open = x.last();
+  assert.ok(open.phase === "trade" && open.wallet === 1234);
+  for (const coins of [1235,-1,1.5,"10",null]) {
+    await x.send("a","offer",{revision:0, lines:[], coins});
+    assert.equal(x.last().phase,"notice");
+  }
+  await x.send("a","offer",{revision:0,lines:[],coins:100});
+  await x.send("b","confirm",{revision:1,tradeVersion:2});
+  await x.send("a","offer",{revision:1,lines:[],coins:1200});
+  const view=x.last();
+  assert.ok(view.phase==="trade");
+  assert.deepEqual(view.confirmed,[false,false]);
+  assert.deepEqual(view.coins,[1200,0]);
+  await x.send("b","confirm",{revision:1,tradeVersion:2});
+  await x.send("b","confirm",{revision:2});
+  await x.send("a","confirm",{revision:2,tradeVersion:2});
+  assert.equal(x.commits(),0);
+  await x.send("b","confirm",{revision:2,tradeVersion:2});
+  assert.equal(x.commits(),1);
 });

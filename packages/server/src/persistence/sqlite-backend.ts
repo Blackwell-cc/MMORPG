@@ -80,7 +80,7 @@ import type { FriendStep } from "@upclass/shared/rules/friends.ts";
 import { killRewardRoom } from "./room-rewards.ts";
 import type { RewardPruneBatch } from "./reward-sweeper.ts";
 import { liveSql, tombstoneKey, type DeleteCharacterInput } from "./deleted-character.ts";
-import { validOffer, type ExchangeLine } from "../social/exchange.ts";
+import { validCoins, validOffer, type ExchangeLine } from "../social/exchange.ts";
 import { TRADE_MIN_LEVEL } from "@upclass/shared/player-interaction.ts";
 import type {
   BagRules,
@@ -631,9 +631,10 @@ class SqliteSaveBackend implements SaveBackend {
   /** G11.44: take from both live bags first. Neither side can pay with
    * the other side's incoming goods. Check capacity after outgoing items
    * have freed their slots and weight, rolling back even the final line. */
-  async commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules): Promise<boolean> {
+  async commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules, coins: [number, number] = [0, 0]): Promise<boolean> {
     if (typeof requestId !== "string" || !requestId.trim() || requestId.length > 128) return false;
-    if (!a || !b || a === b || !validOffer(left) || !validOffer(right) || !(left.length + right.length)) return false;
+    if (!a || !b || a === b || !validOffer(left) || !validOffer(right) || !validCoins(coins[0]) || !validCoins(coins[1]) ||
+        !(left.length || right.length || coins[0] || coins[1])) return false;
     try {
       return this.#transaction("commitExchange", () => {
         // Additive ledger created only on first trade. Old releases can open
@@ -646,19 +647,43 @@ class SqliteSaveBackend implements SaveBackend {
           offer_b TEXT NOT NULL,
           committed_at INTEGER NOT NULL
         ) STRICT`);
-        const encode = (offer: readonly ExchangeLine[]) => JSON.stringify(offer.map(({ itemTypeId, qty }) => ({ itemTypeId, qty })));
-        const offerA = encode(left), offerB = encode(right);
+        // Preserve old receipt bytes for stacks without coins.
+        const encode = (offer: readonly ExchangeLine[], money: number) => {
+          const lines = offer.map(({ itemTypeId, qty, stackId, forgeLevel, quality }) => ({ itemTypeId, qty, stackId, forgeLevel, quality }));
+          return JSON.stringify(money ? { lines, coins: money } : lines);
+        };
+        const offerA = encode(left, coins[0]), offerB = encode(right, coins[1]);
         const prior = this.#db.prepare("SELECT * FROM player_exchanges WHERE request_id = ?").get(requestId);
         if (prior) return prior.player_a === a && prior.player_b === b && prior.offer_a === offerA && prior.offer_b === offerB;
         const eligible = this.#db.prepare(`SELECT 1 FROM players WHERE player_id = ? AND level >= ? AND ${liveSql()}`);
         if (!eligible.get(a, TRADE_MIN_LEVEL) || !eligible.get(b, TRADE_MIN_LEVEL)) return false;
+        const balances = [this.#coinsOf(a), this.#coinsOf(b)];
+        for (const i of [0, 1] as const) {
+          if (balances[i]! < coins[i] || !Number.isSafeInteger(balances[i]! - coins[i] + coins[1-i]!)) return false;
+        }
+        // Debit both before crediting either. Roll back every change on any later failure.
+        if (coins[0]) this.#q.spendCoins.run(coins[0], Date.now(), a);
+        if (coins[1]) this.#q.spendCoins.run(coins[1], Date.now(), b);
+        this.#addCoins(a, coins[1]);
+        this.#addCoins(b, coins[0]);
+        const gear = new Map<string, Row>();
         const stacks = this.#db.prepare(`
           SELECT s.stack_id, s.qty, s.quality_json, f.level FROM item_stacks s
           LEFT JOIN forge_levels f ON f.stack_id = s.stack_id
           WHERE s.player_id = ? AND s.item_type_id = ? AND s.locked = 0
           ORDER BY s.qty ASC, s.rowid ASC`);
         for (const [owner, offer] of [[a, left], [b, right]] as const) {
-          for (const { itemTypeId, qty } of offer) {
+          for (const line of offer) {
+            const { itemTypeId, qty, stackId } = line;
+            if (stackId) {
+              const row = this.#q.bagStackOf.get(stackId, owner);
+              if (!row || row.locked || row.qty !== 1 || row.item_type_id !== itemTypeId ||
+                  this.#forgeLevel(stackId) !== (line.forgeLevel ?? 0) ||
+                  JSON.stringify(qualityOf(row).quality) !== JSON.stringify(line.quality)) throw new Abort(false);
+              gear.set(stackId, row);
+              this.#q.deleteStack.run(stackId);
+              continue;
+            }
             let remaining = qty;
             for (const row of stacks.all(owner, itemTypeId)) {
               const id = str(row, "stack_id");
@@ -676,8 +701,15 @@ class SqliteSaveBackend implements SaveBackend {
         for (const [recipient, incoming] of [[a, right], [b, left]] as const) {
           if (!incoming.length) continue;
           if (this.#tooHeavy(recipient, incoming, rules(incoming[0]!.itemTypeId))) throw new Abort(false);
-          for (const { itemTypeId, qty } of incoming) {
+          for (const { itemTypeId, qty, stackId } of incoming) {
             const bag = rules(itemTypeId);
+            if (stackId) {
+              const row = gear.get(stackId)!;
+              if (int(this.#q.countStacks.get(recipient)!, "n") >= bag.maxBagStacks) throw new Abort(false);
+              // As with unequipping, preserve identity, creation date, quality and forge_levels.
+              this.#q.restoreStack.run(stackId, recipient, itemTypeId, int(row, "created_at"), 0, savedQuality(row));
+              continue;
+            }
             if (!bag.stackable || bag.maxStackQty <= 1) throw new Abort(false);
             // Fill partial stacks first, even when no new slot is available.
             let remaining = qty;
