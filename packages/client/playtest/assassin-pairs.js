@@ -36,13 +36,13 @@ const designs=PAIRS.map(pair=>{
 })
 // Concepts are for fitting only, with no inventory IDs, stat awards or invented set tiers.
 const concepts=[
-  {art:'ring',name:'มีดเขี้ยวโพรงดำ',map:'ป่าโพรงไม้ · บอส',theme:'ผู้พิทักษ์วงปี',label:'Lv.25',clothes:["hw-moss-crown","oakheart-cuirass","oakheart-breeches"],icon:new URL('../src/art/ui/knives/ring.svg',import.meta.url).href},
-  {art:'wind',name:'มีดเข็มทิศชาด',map:'เนินรวงลม',theme:'ผู้ชี้ทางวายุ',label:'แบบร่าง',clothes:["wb-crest","wb-coat","wb-legs"],icon:new URL('../src/art/ui/knives/wind.svg',import.meta.url).href},
-  {art:'traveler',name:'มีดทางไกล',map:'ชุดเดิม',theme:'นักเดินทาง',label:'ชุด 03',clothes:["hat.leather-cap","top.traveler-outfit","bottom.traveler-pants"],icon:new URL('../src/art/ui/knives/traveler.svg',import.meta.url).href},
-  {art:'tracker',name:'มีดรอยใบไม้',map:'ชุดเดิม',theme:'พรานป่า',label:'ชุดพราน',clothes:[null,"top.tracker-outfit","bottom.tracker-pants"],icon:new URL('../src/art/ui/knives/tracker.svg',import.meta.url).href},
-  {art:'training',name:'มีดเหล็กฝึกหัด',map:'ชุดเดิม',theme:'ฝึกหัด',label:'ชุดฝึก',clothes:["hat.training-cap","top.training-shirt","bottom.training-pants"],icon:new URL('../src/art/ui/knives/training.svg',import.meta.url).href},
-  {art:'wolf',name:'มีดเขี้ยวคราม',map:'ชุดเดิม',theme:'หมาป่าคราม',label:'ชุดหมาป่า',clothes:[null,"top.azure-wolf-outfit","bottom.azure-wolf-pants"],icon:new URL('../src/art/ui/knives/wolf.svg',import.meta.url).href},
-  {art:'moon',name:'มีดเสี้ยวจันทรา',map:'ชุดเดิม',theme:'จ่าฝูงจันทรา',label:'ชุดจันทรา',clothes:[null,"top.moon-alpha-outfit","bottom.moon-alpha-pants"],icon:new URL('../src/art/ui/knives/moon.svg',import.meta.url).href},
+  {art:'ring',name:'มีดเขี้ยวโพรงดำ',map:'ป่าโพรงไม้ · บอส',theme:'ผู้พิทักษ์วงปี',label:'Lv.25',clothes:["hw-moss-crown","oakheart-cuirass","oakheart-breeches"],icon:new URL('../src/art/ui/knives/ring.png',import.meta.url).href},
+  {art:'wind',name:'มีดเข็มทิศชาด',map:'เนินรวงลม',theme:'ผู้ชี้ทางวายุ',label:'แบบร่าง',clothes:["wb-crest","wb-coat","wb-legs"],icon:new URL('../src/art/ui/knives/wind.png',import.meta.url).href},
+  {art:'traveler',name:'มีดทางไกล',map:'ชุดเดิม',theme:'นักเดินทาง',label:'ชุด 03',clothes:["hat.leather-cap","top.traveler-outfit","bottom.traveler-pants"],icon:new URL('../src/art/ui/knives/traveler.png',import.meta.url).href},
+  {art:'tracker',name:'มีดรอยใบไม้',map:'ชุดเดิม',theme:'พรานป่า',label:'ชุดพราน',clothes:[null,"top.tracker-outfit","bottom.tracker-pants"],icon:new URL('../src/art/ui/knives/tracker.png',import.meta.url).href},
+  {art:'training',name:'มีดเหล็กฝึกหัด',map:'ชุดเดิม',theme:'ฝึกหัด',label:'ชุดฝึก',clothes:["hat.training-cap","top.training-shirt","bottom.training-pants"],icon:new URL('../src/art/ui/knives/training.png',import.meta.url).href},
+  {art:'wolf',name:'มีดเขี้ยวคราม',map:'ชุดเดิม',theme:'หมาป่าคราม',label:'ชุดหมาป่า',clothes:[null,"top.azure-wolf-outfit","bottom.azure-wolf-pants"],icon:new URL('../src/art/ui/knives/wolf.png',import.meta.url).href},
+  {art:'moon',name:'มีดเสี้ยวจันทรา',map:'ชุดเดิม',theme:'จ่าฝูงจันทรา',label:'ชุดจันทรา',clothes:[null,"top.moon-alpha-outfit","bottom.moon-alpha-pants"],icon:new URL('../src/art/ui/knives/moon.png',import.meta.url).href},
 ]
 const all=[...designs,...concepts]
 const $=id=>document.getElementById(id)

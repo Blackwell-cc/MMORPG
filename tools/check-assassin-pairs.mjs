@@ -46,7 +46,7 @@ try {
    if(shots.length)for(const i of [0,1])assert(Math.abs(shots[0].hands[i].length-shot.hands[i].length)<.001,key)
    assert(!icons.has(shot.url));icons.add(shot.url)
    if(output){
-    const png=await p.evaluate(()=>{
+    await p.evaluate(()=>{
      const out=document.createElement('canvas')
      out.width=out.height=256
      const g=out.getContext('2d')
@@ -56,16 +56,38 @@ try {
      for(let i=0;i<256;i++)for(const pos of [i,255*256+i,i*256,i*256+255]){
       if(pixels[4*pos+3])throw Error('Icon touches canvas edge')
      }
-     return out.toDataURL('image/png').split(',')[1]
     })
     const base=output+'/'+String(shots.length+1).padStart(2,'0')+'-'+key
-    fs.writeFileSync(base+'.png',Buffer.from(png,'base64'))
-    fs.copyFileSync('packages/client/src/art/ui/'+(key==='maple'?'maple-dagger':'knives/'+key)+'.svg',base+'.svg')
+    fs.copyFileSync('packages/client/src/art/ui/knives/'+key+'.png',base+'.png')
    }
    shots.push(shot)
   }
  }
  assert.equal(icons.size,21)
+ // Every hand choice including empty, with the existing outfit held constant.
+ const combinations=await p.evaluate(()=>{
+  const right=document.getElementById('right'),left=document.getElementById('left')
+  const ctx=document.getElementById('view').getContext('2d')
+  const draw=ctx.drawImage
+  let n=0
+  try{
+   for(const a of right.options)for(const b of left.options){
+    const seen=[]
+    right.value=a.value;left.value=b.value;left.onchange()
+    ctx.drawImage=function(img,...args){
+     if(img.src?.includes('/knives/'))seen.push(img.src.split('/').pop().split('.')[0])
+     return draw.call(this,img,...args)
+    }
+    window.pairFrame(0,0)
+    const expected=[b.value,a.value].filter(Boolean)
+    if(seen.join()!==expected.join())throw Error('Wrong hand art '+seen+' expected '+expected)
+    n++
+   }
+  }finally{delete ctx.drawImage}
+  return n
+ })
+ assert.equal(combinations,22*22)
+ console.log('Hand combinations',combinations)
  for(const [right,left] of [['amber','mill'],['','mill'],['tower',''],['',''],['solar','slate']]){
   await p.locator('#right').selectOption(right)
   await p.locator('#left').selectOption(left)
@@ -77,16 +99,24 @@ try {
  await p.locator('#motion button').last().click()
  await p.locator('#motion button').nth(3).click()
  await p.locator('#groups button').first().click()
- for(const b of await p.locator('#cards button').all()){
-  await b.click();await wait()
-  await p.evaluate(()=>{window.pairFrame(0,0);window.pairFrame(1,.33);window.pairFrame(2,.2)})
+ const mirrored=[]
+ for(let group=0;group<2;group++){
+  await p.locator('#groups button').nth(group).click()
+  for(const b of await p.locator('#cards button').all()){
+   await b.click();await wait()
+   const data=await p.evaluate(()=>{
+    window.pairFrame(1,.33);window.pairFrame(2,.2);window.pairFrame(0,0)
+    return document.getElementById('view').toDataURL()
+   })
+   mirrored.push({...shots[mirrored.length],data})
+  }
  }
  for(const width of [390,1280]){
   await p.setViewportSize({width,height:940})
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  }
  assert.deepEqual(errors,[])
- for(const [name,entries,wear] of [['icons',shots,false],['field',shots.slice(0,14),true],['extra',shots.slice(14),true]]){
+ for(const [name,entries,wear] of [['icons',shots,false],['field',shots.slice(0,14),true],['extra',shots.slice(14),true],['mirrored',mirrored,true]]){
   const image=await p.evaluate(async({entries,wear})=>{
    const out=document.createElement('canvas'),n=7,w=wear?289:233,h=wear?352:252
    out.width=n*w+22;out.height=Math.ceil(entries.length/n)*h+22
