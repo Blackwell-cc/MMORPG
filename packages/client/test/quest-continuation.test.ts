@@ -33,3 +33,13 @@ test("G10.73 journal prioritizes tracked quest, accepted work, then available ma
  assert.deepEqual(rows.slice(0,5).map(r=>r.id),[side[0].id,side[1].id,main.id,side[2].id,survey.id]);
  assert.equal(rows.at(-1)?.id,"main-return-06");
 });
+test("G10.77 the tracked quest stays on top when side quests are already finished; history comes last",()=>{
+ const main=data.find(q=>q.episode===7)!,cave=data.filter(q=>q.lane==="crystal-cavern-01"),other=data.find(q=>q.category==="regional"&&q.lane!=="crystal-cavern-01")!;
+ const view:MainQuestView={questId:main.id,episode:7,title:main.title,status:"available",dialogue:[],npc:mainQuestPoint(main.acceptor),canAccept:true,canSubmit:false,lane:"main",
+  completedQuestIds:["main-return-06",...cave.map(q=>q.id)],
+  routes:[{lane:other.lane,questId:other.id,title:other.title,mapName:other.mapName,category:"regional",status:"available",minLevel:10,maxLevel:12,trackable:true}]};
+ const rows=journalEntries(undefined,view),ids=rows.map(r=>r.id);
+ assert.deepEqual(ids.slice(0,2),[main.id,other.id]);
+ assert.ok(rows.slice(2).every(r=>r.status==="สำเร็จแล้ว"));assert.equal(new Set(ids).size,ids.length);
+ assert.ok(cave.every(q=>ids.includes(q.id)));
+});

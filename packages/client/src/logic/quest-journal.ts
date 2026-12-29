@@ -52,7 +52,10 @@ export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView, 
   }
   // Keep the tracked quest first, then work in progress / level-appropriate routes, then history.
   const selected=rows.findIndex(row=>row.id===story?.questId);
-  rows.splice(selected<0?0:selected+1,0,...choices);
+  // (G10.77) Finished side quests come later in the data, so they were listed above the tracked quest.
+  const above=rows.splice(0,Math.max(0,selected)),done=above.filter(row=>row.status==="สำเร็จแล้ว");
+  rows.splice(selected<0?0:1,0,...choices,...done);
+  rows.unshift(...above.filter(row=>row.status!=="สำเร็จแล้ว"));
   return classLine ? [classEntry(classLine), ...rows] : rows;
 }
 
