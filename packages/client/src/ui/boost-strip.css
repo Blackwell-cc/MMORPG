@@ -28,8 +28,20 @@
 .boost-strip button[data-boost] {
   width:54px;height:54px;padding:0;border:0;background:transparent;
   box-shadow:0 0 0 2px #352319,0 3px 5px #102020a8;
-  border-radius:8px;
+  border-radius:7px;
 }
+/* (G7.136) ไอคอนแบบ A ที่เจ้าของเลือก: แสงค่อย ๆ เพิ่มและลด ไอคอนไม่ขยับ ค่าตามหน้าตัวอย่างของ Codex */
+.boost-strip [data-boost="base"] {--glow:#e0ad68}
+.boost-strip [data-boost="job"] {--glow:#b495d2;--wait:-1.1s}
+.boost-strip [data-boost="drop"] {--glow:#9bbd84;--wait:-2.2s}
+.boost-strip [data-boost="pack"] {--glow:#8bc6ca;--wait:-3.3s}
+.boost-strip [data-boost]::after {
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  box-shadow:0 0 7px 1px var(--glow),inset 0 0 6px var(--glow);
+  opacity:.18;animation:boost-breathe 4.4s ease-in-out var(--wait,0s) infinite;
+}
+@keyframes boost-breathe {0%,100% {opacity:.12} 50% {opacity:.4}}
+@media (prefers-reduced-motion:reduce) {.boost-strip [data-boost]::after {animation:none}}
 .boost-strip img {width:43px;height:43px}
 .boost-strip [data-boost] img {width:100%;height:100%;display:block}
 .boost-strip b {
