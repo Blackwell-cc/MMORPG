@@ -1,7 +1,8 @@
 // ตัดสินการตั้งชื่อครั้งแรก (G1.2 · แชมป์ 16 ธันวาคม 2026) · ใช้ร่วมกันทั้งตัว SQLite และตัวในหน่วยความจำ ผลจึงตรงกัน
 // ลำดับ: ตั้งแล้ว (ชื่อเดิม = สำเร็จ · ชื่ออื่น = already-named) → กติกาข้อความ (rules/player-name.ts) → ชื่อซ้ำกับคนอื่น (taken) → บันทึก
 import type { NameFailReason } from "@upclass/shared";
-import { normalizePlayerName, playerNameKey, playerNameProblem } from "@upclass/shared/rules/player-name.ts";
+import { normalizePlayerName, playerNameKey } from "@upclass/shared/rules/player-name.ts";
+import { newNameProblem } from "../naming/bad-names.ts";
 
 export interface NameNow {
   name: string;
@@ -19,7 +20,7 @@ export function decideName(now: NameNow, requested: unknown, takenByOther: (key:
   if (now.chosen) {
     return key === playerNameKey(now.name) ? { ok: true, name: now.name, write: false, key } : { ok: false, reason: "already-named", name: now.name };
   }
-  const problem = playerNameProblem(raw);
+  const problem = newNameProblem(raw);
   if (problem) return { ok: false, reason: problem, name: now.name };
   if (takenByOther(key)) return { ok: false, reason: "taken", name: now.name };
   return { ok: true, name: normalizePlayerName(raw), write: true, key };

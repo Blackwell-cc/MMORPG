@@ -1032,9 +1032,9 @@ export interface ChooseNameMessage {
 
 /**
  * empty / too-long / bad-chars: ตามกติกาใน rules/player-name.ts · taken: ตัวละครอื่นตั้งชื่อนี้แล้ว
- * already-named: ตัวละครนี้ตั้งชื่ออื่นไปแล้ว (G1.2 ยังไม่มีการเปลี่ยนชื่อ)
+ * not-allowed: (G1.38) คำหยาบ หรือแอบอ้างผู้พัฒนา/ทีมงาน · already-named: ตัวละครนี้ตั้งชื่ออื่นไปแล้ว (G1.2 ยังไม่มีการเปลี่ยนชื่อ)
  */
-export type NameFailReason = "empty" | "too-long" | "bad-chars" | "taken" | "already-named";
+export type NameFailReason = "empty" | "too-long" | "bad-chars" | "taken" | "not-allowed" | "already-named";
 
 /**
  * ผลตั้งชื่อ · name = สำเร็จ: ชื่อที่บันทึกจริง (แสดงอันนี้ ไม่ใช่ข้อความในช่อง) · ไม่สำเร็จ: ชื่อปัจจุบัน

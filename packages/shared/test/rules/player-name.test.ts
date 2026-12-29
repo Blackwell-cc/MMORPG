@@ -84,9 +84,9 @@ test("G1.36 ตัวที่มองไม่เห็น และเคร�
   for (const name of stacked) assert.equal(playerNameProblem(name), "bad-chars", name);
 });
 
-test("G1.36 ชื่อทีมงานและชื่อ NPC = taken แม้คั่นด้วยเว้นวรรค ขีด จุด หรือใช้ตัวหน้าตาเหมือน", () => {
+test("G1.36 G1.38 ชื่อทีมงาน = not-allowed และชื่อ NPC = taken แม้คั่นด้วยเว้นวรรค ขีด จุด หรือใช้ตัวหน้าตาเหมือน", () => {
   const staff = ["ระบบ", "แอดมิน", "แอด มิน", "แ-อ-ด-มิน", "แอดมินนิด", "ผู้ดูแล", "ผู้ ดูแล_ระบบ", "ทีมงาน", "ทีม.งาน 01", "GM", "gm", "G M", "G.M.", "GM01", "GM Nid", "Admin", "ADMIN_1", "a d m i n", "Administrator", "\u0410dmin", "\uFF21\uFF24\uFF2D\uFF29\uFF2E", "\u1D00\u1D05\u1D0D\u026A\u0274", "\u00C0dm\u0131n", "ADM\u0130N", "System", "S-y-s-t-e-m", "UPCLASS", "UP Class Online", "เเอดมิน"];
-  for (const name of staff) assert.equal(playerNameProblem(name), "taken", name);
+  for (const name of staff) assert.equal(playerNameProblem(name), "not-allowed", name);
   for (const name of ["ไค", "ไ ค", "มีนา", "มี-นา", "พริม", "โทบี้", "บรอน", "เรน", "ลูน่า", "นาเดีย"]) assert.equal(playerNameProblem(name), "taken", name);
   for (const npc of NPCS) assert.equal(isReservedName(npc.name.replace(" · ", " ")), true, `NPC ใหม่ต้องอยู่ในชื่อสงวน: ${npc.name}`);
 });

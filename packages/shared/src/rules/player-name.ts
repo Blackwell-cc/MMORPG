@@ -4,7 +4,8 @@
 // (หัวหน้าตัดสิน 16 ธ.ค.) นับตัวที่เห็นบนจอ: สระบน สระล่าง และวรรณยุกต์ไทยไม่นับ · เพดาน 16 ตัวที่เห็น และไม่เกิน 32 จุดรหัส (จำกัดขนาดที่บันทึก)
 // สัญญาข้อความ: โน้ต playtest-contract "Team B · G1.2 naming" และ "Team C · G1.2 screen"
 // (G1.36 แชมป์ 28 ธ.ค. 2026) ชื่อใหม่: ห้ามตัวที่มองไม่เห็นและวรรณยุกต์ซ้อนผิดแบบไทย (bad-chars) · ห้ามชื่อทีมงานและชื่อ NPC (taken)
-//   ใช้เหตุเดิมเพื่อให้หน้าเกมทุกรุ่นมีข้อความไทย · ตัวละครเดิมไม่ถูกตรวจซ้ำ ชื่อเดิมใช้ต่อได้
+//   ตัวละครเดิมไม่ถูกตรวจซ้ำ ชื่อเดิมใช้ต่อได้
+// (G1.38 แชมป์ 29 ธ.ค. 2026) ชื่อแอบอ้างผู้พัฒนา/ทีมงาน = not-allowed · คำหยาบตรวจที่เซิร์ฟเวอร์ (server/src/naming/bad-names.ts) เหตุเดียวกัน
 import { SERVICE_NPC_NAMES, STORY_NPC_NAMES, npcLabel, storyNpcLabel, type ServiceNpcId, type StoryNpcId } from "../data/npc-names.ts";
 
 /** ความยาวสูงสุด นับตัวที่เห็นบนจอ (playerNameLength) · ตัวนับบนหน้าจอใช้ค่านี้ ("5 / 16") */
@@ -15,8 +16,8 @@ export const PLAYER_NAME_MAX_CODE_POINTS = 32;
 /** สระบน สระล่าง และวรรณยุกต์ไทยที่ซ้อนบนตัวอื่น ไม่นับเป็นตัวที่เห็น: U+0E31 · U+0E34–U+0E3A · U+0E47–U+0E4E */
 const THAI_COMBINING = /[ัิ-ฺ็-๎]/u;
 
-/** ปัญหาที่ตรวจได้จากข้อความล้วน · taken = ชื่อสงวน (ชื่อซ้ำกับคนอื่นต้องให้เซิร์ฟเวอร์ตรวจ) */
-export type PlayerNameProblem = "empty" | "too-long" | "bad-chars" | "taken";
+/** ปัญหาที่ตรวจได้จากข้อความล้วน · taken = ชื่อ NPC (ชื่อซ้ำกับคนอื่นต้องให้เซิร์ฟเวอร์ตรวจ) · not-allowed = แอบอ้างทีมงาน หรือคำหยาบ */
+export type PlayerNameProblem = "empty" | "too-long" | "bad-chars" | "taken" | "not-allowed";
 
 /** จัดรูปชื่อ: NFC · ตัดช่องว่างหัวท้าย · ช่องว่างติดกันข้างในเหลือ 1 ช่อง (ช่องว่างทุกชนิดนับเป็นช่องว่าง) */
 export function normalizePlayerName(raw: string): string {
@@ -61,7 +62,8 @@ export function playerNameProblem(raw: string): PlayerNameProblem | undefined {
   if (name === "") return "empty";
   if (!ALLOWED.test(name) || !HAS_LETTER.test(name) || badMarks(name)) return "bad-chars";
   if (playerNameLength(name) > PLAYER_NAME_MAX || playerNameCodePoints(name) > PLAYER_NAME_MAX_CODE_POINTS) return "too-long";
-  if (isReservedName(name)) return "taken";
+  if (isStaffName(name)) return "not-allowed";
+  if (isNpcName(name)) return "taken";
   return undefined;
 }
 
@@ -120,9 +122,39 @@ export function playerNameLookKey(raw: string): string {
 /** ไม่สนเว้นวรรค - _ . และเครื่องหมายบนตัวอังกฤษ */
 const bare = (name: string) => playerNameLookKey(name).normalize("NFD").replace(/[ ._\u0300-\u036F-]/gu, "");
 
-/** คำของทีมงาน: อยู่ตรงไหนของชื่อก็ไม่ได้ · คำอังกฤษสั้นนับเฉพาะเมื่อเป็นทั้งคำ (Badminton Sigma ใช้ได้) */
-const STAFF_ANYWHERE = ["ระบบ", "แอดมิน", "ผู้ดูแล", "ทีมงาน", "UPCLASS"].map(bare);
-const STAFF_WORD = /^(?:gm|system|admin\p{L}*)$/u;
+/**
+ * คำในชื่อ: แยกที่เว้นวรรค - _ . และที่ตัวใหญ่ ("NeoGM" "BigDev") · ตัวเดี่ยวที่คั่นกันรวมเป็นคำเดียว ("G M", "d.e.v")
+ * คืนตัวอักษรเดิม ผู้เรียกจัดรูปเอง
+ */
+export function playerNameTokens(raw: string): string[] {
+  const chunks = normalizePlayerName(raw).normalize("NFKC").split(/[ ._-]+/u).filter(Boolean);
+  const camel = chunks.flatMap((chunk) => chunk.replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2").replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, "$1 $2").split(" "));
+  const spelled: string[] = [];
+  let run = "";
+  for (const chunk of [...chunks, ""]) {
+    if ([...chunk].length === 1) run += chunk;
+    else {
+      if (run.length > 1) spelled.push(run);
+      run = "";
+    }
+  }
+  return [...new Set([...chunks, ...camel, ...spelled])];
+}
+
+/** คำของทีมงาน: อยู่ตรงไหนของชื่อก็ไม่ได้ */
+const STAFF_ANYWHERE = (
+  "upclass อัพคลาส อัปคลาส ระบบ แอดมิน แอ็ดมิน ผู้ดูแล ทีมงาน ทีมพัฒนา ทีมสร้างเกม ผู้พัฒนา นักพัฒนา ผู้สร้างเกม คนสร้างเกม คนทำเกม เจ้าของเกม เจ้าของเซิ เจ้าของเว็บ " +
+  "จีเอ็ม เกมมาสเตอร์ โมเดอเรเตอร์ โปรแกรมเมอร์ เจ้าหน้าที่ ฝ่ายบริการ ฝ่ายสนับสนุน ฝ่ายช่วยเหลือ ฝ่ายซัพพอร์ต บริการลูกค้า ศูนย์ช่วยเหลือ คอลเซ็นเตอร์ เซิร์ฟเวอร์ เซิฟเวอร์ เป็นทางการ " +
+  "gamemaster administrat moderator developer sysadmin superuser helpdesk customerservice customersupport gamesupport techsupport programmer webmaster " +
+  "管理员 管理員 管理人 管理者 官方 客服 开发者 開發者 開発者 系统 系統 運営 公式 운영자 운영진 관리자 개발자 админ модератор разработчик administrador moderador desarrollador desenvolvedor entwickler pengembang مطور مشرف एडमिन quảntrị"
+).split(" ").map(bare);
+/** เฉพาะเมื่อเป็นทั้งคำ (Badminton Sigma Devon Modern ใช้ได้) */
+const STAFF_WORD =
+  /^(?:gms?|systems?|admin\p{L}*|\p{L}*admin|devs?|devteam|mods?|staffs?|owner|official|oficial|officiel|support|server|founder|creator)$/u;
+const STAFF_WHOLE = new Set(["ทีมเกม", "เดฟ", "ม็อด", "แอด", "ผู้สร้าง", "ทางการ", "เจ้าของ", "システム", "시스템", "공식"].map(bare));
+/** เลขแทนตัวอักษร ("4dm1n" "d3v") */
+const UNLEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t" };
+const unleet = (word: string) => (/[a-z]/u.test(word) ? word.replace(/[013457]/gu, (ch) => UNLEET[ch]!) : word);
 /** NPC ที่ไม่มีชื่อตัว (data/npcs.ts · ไม่ import ทั้งไฟล์เพราะหน้าสร้างตัวละครจะโหลดข้อมูลเมืองไปด้วย เทสต์คุมให้ครบ) */
 const PLAIN_NPC_NAMES = ["กระดานภารกิจ", "ยามหน้ากิลด์", "ยามประตูเมือง"];
 const NPC_NAMES = new Set(
@@ -134,10 +166,23 @@ const NPC_NAMES = new Set(
   ].map((name) => bare(name).replace("·", "")),
 );
 
-/** (G1.36) ชื่อสงวน: คำของทีมงาน และชื่อ NPC ทั้งชื่อ */
-export function isReservedName(raw: string): boolean {
+/** (G1.38) ชื่อที่ทำให้เข้าใจว่าเป็นผู้พัฒนา ทีมงาน หรือระบบ */
+export function isStaffName(raw: string): boolean {
   const whole = bare(raw);
-  if (NPC_NAMES.has(whole) || STAFF_ANYWHERE.some((word) => whole.includes(word))) return true;
-  const words = playerNameLookKey(raw).normalize("NFD").replace(/[\u0300-\u036F]/gu, "").split(/[ ._\p{N}-]+/u);
-  return [whole.replace(/\p{N}/gu, ""), ...words].some((word) => STAFF_WORD.test(word));
+  if ([whole, unleet(whole)].some((text) => STAFF_ANYWHERE.some((word) => text.includes(word)))) return true;
+  const words = playerNameTokens(raw).map(bare);
+  return [whole, ...words].some((word) => {
+    const letters = word.replace(/^\p{N}+|\p{N}+$/gu, "");
+    return [letters, unleet(letters), unleet(word)].some((text) => STAFF_WORD.test(text) || STAFF_WHOLE.has(text));
+  });
+}
+
+/** (G1.36) ชื่อ NPC ทั้งชื่อ */
+export function isNpcName(raw: string): boolean {
+  return NPC_NAMES.has(bare(raw));
+}
+
+/** ชื่อสงวน: แอบอ้างทีมงาน หรือชื่อ NPC */
+export function isReservedName(raw: string): boolean {
+  return isStaffName(raw) || isNpcName(raw);
 }

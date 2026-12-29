@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
-import { playerNameProblem, normalizePlayerName, playerNameKey, playerNameLookKey } from "@upclass/shared/rules/player-name.ts";
+import { newNameProblem } from "../naming/bad-names.ts";
+import { normalizePlayerName, playerNameKey, playerNameLookKey } from "@upclass/shared/rules/player-name.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import type { SaveBackend } from "../persistence/types.ts";
 import { getPresence, type PresenceBoard } from "../world/presence.ts";
@@ -116,7 +117,7 @@ export class CharacterEntry {
       throw new AccountError(400,"ข้อมูลตัวละครไม่ถูกต้อง");
     }
     const key = this.accounts.slotKey(accountId,data.slot);
-    const problem = playerNameProblem(data.name);
+    const problem = newNameProblem(data.name);
     if (problem) return {ok:false,reason:problem,name:data.name};
     // The game's naming transaction owns uniqueness and appearance. A retry on
     // an occupied slot returns its saved identity; it cannot rename or replace it.

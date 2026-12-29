@@ -67,7 +67,7 @@ test("G1.36 ชื่อที่หน้าตาเหมือนคนอ�
       const r=await make(b,"main",copy);
       assert.deepEqual([r.ok,r.reason],[false,"taken"],copy);
     }
-    for(const [name,reason] of [["Aster\u3164","bad-chars"],["แอดมิน","taken"],["ไค","taken"]] as const){
+    for(const [name,reason] of [["Aster\u3164","bad-chars"],["แอดมิน","not-allowed"],["ผู้พัฒนาเกม","not-allowed"],["f.u.c.k","not-allowed"],["ไอ้เหี้ย","not-allowed"],["ไค","taken"]] as const){
       const r=await make(b,"main",name);
       assert.deepEqual([r.ok,r.reason],[false,reason],name);
     }

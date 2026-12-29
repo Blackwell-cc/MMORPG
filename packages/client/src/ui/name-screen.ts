@@ -152,6 +152,7 @@ export class NameScreen {
             "too-long": "Use up to " + f.maxLength + " characters",
             "bad-chars": "Use letters, digits, spaces or - _ .",
             taken: "Name taken. Try another.",
+            "not-allowed": "This name is not allowed",
             "already-named": "This character already has a name",
             "save-error": "Could not save. Please retry.",
             "bad-request": "Could not send. Please retry.",
@@ -162,7 +163,7 @@ export class NameScreen {
     this.input.setAttribute(
       "aria-invalid",
       shownError &&
-        (shownError === "empty" || shownError === "too-long" || shownError === "bad-chars" || shownError === "taken")
+        (shownError === "empty" || shownError === "too-long" || shownError === "bad-chars" || shownError === "taken" || shownError === "not-allowed")
         ? "true"
         : "false",
     );
