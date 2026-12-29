@@ -11,7 +11,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import type { WarriorView } from "./warrior.ts";
 import type { SlimeView } from "./slime.ts";
 import type { PortraitImages, WorldImages } from "./assets.ts";
-import { at, focus, hug } from "./meadow-hands.mjs";
+import { at, focus } from "./meadow-hands.mjs";
 import { fittedHead } from "./character-look.ts";
 import { outfitLayers } from "./outfit-layers.ts";
 import { classLayers } from "./class-costume.ts";
@@ -23,7 +23,10 @@ import { drawFiltered } from "./filter-plate.ts";
 import { BODY_REACH } from "./player-reach.ts";
 import { draw, skeleton, scale, charge, bolt, impact, arrive, destination } from "./codex/mage/mage.mjs";
 
-import idle from "../../../playtest/mage-03.png?url";
+import idle from "./codex/mage/stand-a.png?url";
+import sprite from "./codex/mage/mage-a.webp?url";
+import { makeMageA } from "./mage-a.mjs";
+import { mageAppearance } from "./mage-a-kit.ts";
 import face from "./codex/mage/scholar.webp?url";
 import coat from "./codex/mage/atlas-jacket.webp?url";
 import hat from "./codex/mage/atlas-sky.webp?url";
@@ -36,9 +39,9 @@ function texture(src: string) {
   return image;
 }
 async function loadScholar() {
-  const layers = { scholar: texture(face), "atlas-jacket": texture(coat), "atlas-sky": texture(hat), "atlas-focus": texture(hands) };
+  const layers = { mageA:texture(sprite), scholar: texture(face), "atlas-jacket": texture(coat), "atlas-sky": texture(hat), "atlas-focus": texture(hands) };
   const [studio] = await Promise.all([import("./codex/archer/archer.mjs"), ...Object.values(layers).map(image => image.decode())]);
-  return { studio, layers: { ...layers, tailor: studio.prepare(layers, "robe") } };
+  return { studio, a:makeMageA(layers.mageA), layers: { ...layers, tailor: studio.prepare(layers, "robe") as {bare:HTMLCanvasElement} } };
 }
 // (G18.12) ภาพชั้นและชุดผ้าที่เตรียมแล้ว (แคนวาส 1435×1096) ใช้ร่วมทุกตัววาดในหน้า: ตัวเตรียมใต้จอโหลดกับโลกใช้ชุดเดียวกัน
 // โหลดไม่สำเร็จ = ล้างไว้ให้ครั้งถัดไปลองใหม่ (เหมือนเดิม)
@@ -104,10 +107,11 @@ export class MageArt {
     if (!this.art) return false;
     const {studio,layers} = this.art;
     const kit = this.kit(studio,bits);
-    if (customHead) kit.head = "none";
+    const look=mageAppearance(this.art.a,bits,outfit03,base.customHead,layers.tailor.bare);
+    if (customHead || look.classHead) kit.head = "none";
     const pose = studio.rig(kit,{walk:false,ms:0,distance:0});
-    if (outfit03?.book) hug(pose);
-    studio.actor(c,{...layers,...base},"mage",kit,204,507,1,1,false,{pose});
+    const {customHead:portraitHead,motion}=look.forPose(pose);
+    studio.actor(c,{...layers,...base,outfit03:look.outfit03,customHead:portraitHead},"mage",kit,204,507,1,1,false,motion);
     return true;
 
   }
@@ -219,8 +223,10 @@ export class MageArt {
     if (p.look.head) kit.head = "none";
     const motion = {kit,moving,time:now*1000,gait:"jog" as const,walked:body.walked,carry:body.carry};
     const castPose = (phase: number) => magePose(studio,motion,phase);
-    const outfit03 = classLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits);
-    const customHead = fittedHead(p.look.head, outfit03, "wizard");
+    const worn = classLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits);
+    const look=mageAppearance(this.art.a,p.rigBits,worn,fittedHead(p.look.head,worn,"wizard"),layers.tailor.bare);
+    if(look.classHead) kit.head="none";
+    const {outfit03}=look;
     // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
     const socket = outfit03?.staff ? (outfit03.focus ?? focus)
       : (pose: MagePose) => at(pose.right.hand,0,-111*(pose.projection ?? 1));
@@ -238,10 +244,10 @@ export class MageArt {
     }
     const r = magePose(studio,motion,body.cast ? ms : undefined);
 
-    if (outfit03?.book) hug(r);
+    const {customHead,motion:actorMotion}=look.forPose(r);
     drawFiltered(ctx, flash, box, (ctx) => {
     studio.actor(ctx,{...layers,outfit03,customHead,face:img.idle,parts:img.rig,shield:img.wolfShield,shadow:img.shadow},
-      "mage",kit,0,0,scale/UNIT,side,true,{pose:r});
+      "mage",kit,0,0,scale/UNIT,side,true,actorMotion);
     if (alive && hasMain(p.rigBits) && p.forgeLevel >= 7) {
       // Forge glow (+7 and up) rides the staff tip, same as the Warrior blade and Archer bow.
       const tip = socket(r);

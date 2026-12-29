@@ -15,7 +15,7 @@ import { autoSkillFace } from "./auto-skill-face.ts";
 import { el, img } from "./town-panels.ts";
 import targetsArt from "../../../../data/Monster/youngleaf-v1.png?url";
 import archerArt from "../../playtest/archer.png?url";
-import mageArt from "../../playtest/mage-03.png?url";
+import mageArt from "../art/world/codex/mage/stand-a.png?url";
 import "./auto-window.css";
 
 /** ชื่อสั้นในช่องสกิล (ยังไม่มีภาพของสกิล Mage และ Archer): Mage = ธาตุ + ขั้น เช่น "Fire I" · อื่น ๆ ตัดให้พอดีช่อง */
