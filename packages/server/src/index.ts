@@ -12,6 +12,7 @@ import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStar
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "./world/entry.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
+import { FileGate, setFileGate } from "./beta/file-gate.ts";
 import { armCrashGuard } from "./beta/crash-guard.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "./server-switches.ts";
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
@@ -66,6 +67,8 @@ const services = tutorialServices(playtest ? withPlaytestStart(durable) : durabl
 const authOn = switches.accounts;
 const accountOrigin = switches.accountOrigin;
 const accounts = authOn ? new Accounts(saveFile) : undefined;
+// (G17.49) โหมดจริงที่มีบัญชี: สคริปต์ ภาพ และเสียงของเกมส่งให้คนที่เข้าสู่ระบบแล้วเท่านั้น
+if (accounts && beta.fileGate) setFileGate(new FileGate({ account: (token) => accounts.session(token)?.id }));
 const baseOptions = betaOn ? betaServerSetup(beta) : {};
 const entry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.save) : undefined;
 const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry) : baseOptions);

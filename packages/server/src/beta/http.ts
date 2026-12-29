@@ -11,6 +11,8 @@ import { pipeline } from "node:stream";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
+import { accountCookie } from "../auth/cookie.ts";
+import { fileGate, SIGN_IN_PAGE, type GateAnswer } from "./file-gate.ts";
 import { inviteGate } from "./invite.ts";
 import { saveStatus } from "./save-watch.ts";
 import { updateNotice } from "./update-notice.ts";
@@ -64,6 +66,8 @@ const SAFE_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "same-origin",
+  // (G17.49) เว็บอื่นเอาภาพหรือสคริปต์ของเกมไปแปะตรง ๆ ไม่ได้
+  "Cross-Origin-Resource-Policy": "same-origin",
 };
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -174,7 +178,7 @@ export function artVersionMatches(root: string, file: string, query: string, ver
  * ช่วงส่งไม่ได้ = 416 · หลายช่วง = 200 ทั้งไฟล์ (static-file.ts) · คำนวณ ETag อ่านและส่งจาก fd เดียวกัน
  * ไฟล์หายไประหว่างทาง (build ใหม่ลบ dist) = 404 ผ่าน next()
  */
-async function serveFile(req: IncomingMessage, res: ServerResponse, file: string, root: string, next: () => void): Promise<void> {
+async function serveFile(req: IncomingMessage, res: ServerResponse, file: string, root: string, next: () => void, signedIn = false): Promise<void> {
   let fh: FileHandle;
   try {
     fh = await open(file, "r");
@@ -194,7 +198,8 @@ async function serveFile(req: IncomingMessage, res: ServerResponse, file: string
     const headers: Record<string, string | number> = {
       ...SAFE_HEADERS,
       "Content-Type": type,
-      "Cache-Control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+      // (G17.49) ไฟล์ที่ต้องเข้าสู่ระบบ = private: เบราว์เซอร์ของผู้เล่นเก็บได้เหมือนเดิม แต่แคชกลาง (Cloudflare) ห้ามเก็บไปแจกคนอื่น
+      "Cache-Control": hashed ? `${signedIn ? "private" : "public"}, max-age=31536000, immutable` : signedIn ? "private, no-cache" : "no-cache",
       ETag: etag,
       "Accept-Ranges": "bytes",
     };
@@ -286,6 +291,25 @@ function windowsParam(query: string): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+/** (G17.49) คำตอบของไฟล์ที่ไม่ส่งให้ · true = ตอบไปแล้ว */
+function refuseFile(res: ServerResponse, answer: GateAnswer, url: string): boolean {
+  if (answer.kind === "sign-in") {
+    res.writeHead(302, { ...SAFE_HEADERS, Location: `/${SIGN_IN_PAGE}?next=${encodeURIComponent(url)}`, "Cache-Control": "no-store", "Content-Length": 0 });
+    res.end();
+    return true;
+  }
+  if (answer.kind === "denied") {
+    sendJson(res, 401, { ok: false });
+    return true;
+  }
+  if (answer.kind === "bulk") {
+    res.setHeader("Retry-After", String(answer.retryAfterSec));
+    sendJson(res, 429, { ok: false });
+    return true;
+  }
+  return false;
+}
+
 /** ติดตั้งเส้นทาง HTTP ของโหมดจริงลงแอป express ที่ Colyseus สร้าง */
 export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void {
   const startedAt = opts.startedAt ?? Date.now();
@@ -320,7 +344,10 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
       if (dist && (method === "GET" || method === "HEAD")) {
         const file = resolveStatic(dist, path);
         if (file) {
-          void serveFile(req, res, file, dist, next).catch((err: unknown) => {
+          const gate = fileGate();
+          const answer = gate?.check(dist, file, accountCookie(req), clientIp(req));
+          if (answer && refuseFile(res, answer, req.url ?? "/")) return;
+          void serveFile(req, res, file, dist, next, answer?.kind === "ok").catch((err: unknown) => {
             betaLog("error", { where: "http", path: path.slice(0, 80), error: err as Error });
             if (!res.headersSent) sendJson(res, 500, { ok: false });
             else res.destroy();

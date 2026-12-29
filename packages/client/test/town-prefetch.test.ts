@@ -217,16 +217,11 @@ test("G9.97 page queue: the first game file (the build puts game-start, the bigg
   }
 });
 
-test("G9.97 sign-in page: the queue starts once the page's own pictures and fonts are in (not account-bound: every player needs the game scripts); the register tab = a new account = the town joins; the build puts both lists in account.html too", () => {
-  const s = read("src/ui/account-page.ts").replace(/\r\n/g, "\n");
-  assert.match(s, /import \{prefetchTown,startGamePrefetch,stopGamePrefetch\} from "\.\.\/logic\/game-prefetch\.ts";/);
-  assert.match(s, /const pageBusy=\(\)=>document\.readyState!=="complete"\|\|document\.fonts\?\.status==="loading"\|\|\[\.\.\.document\.images\]\.some\(img=>!img\.complete\);\n[^\n]*\nvoid startGamePrefetch\(pageBusy\);/);
-  assert.match(s, /submit\.disabled=true;stopGamePrefetch\(\);/, "(G9.97) กดส่ง: หยุดก่อน เน็ตว่างให้คำขอบัญชีและหน้าถัดไป");
-  assert.match(s, /catch\(error\)\{void startGamePrefetch\(pageBusy\);/, "ส่งไม่ผ่าน: โหลดต่อ");
-  assert.match(s, /mode=name;if\(name==="register"\)prefetchTown\(\);/);
-  assert.doesNotMatch(s.split("form.onsubmit")[0]!, /accountStatus\(\)[\s\S]*startGamePrefetch/, "ไม่รอผลบัญชี");
+test("G17.49 sign-in page: no game file is asked for before signing in, and the page does not list the game's files; the character page still does", () => {
+  assert.doesNotMatch(read("src/ui/account-page.ts"), /prefetchTown|startGamePrefetch|game-prefetch/);
+  assert.doesNotMatch(read("account.html"), /upclass-(game|town)-files/);
   const v = read("vite.config.ts").replace(/\r\n/g, "\n");
-  assert.match(v, /if \(!ctx\.bundle \|\| !\/\\\/\(characters\|account\)\\\.html\$\/\.test\(ctx\.filename\.replace\(\/\\\\\/g, "\/"\)\)\) return;/);
+  assert.match(v, /if \(!ctx\.bundle \|\| !\/\\\/characters\\\.html\$\/\.test\(ctx\.filename\.replace\(\/\\\\\/g, "\/"\)\)\) return;/);
 });
 
 test("G18.67 ต่อ character page: the town joins the queue on the empty page and the name page, and entering the game stops the queue first", () => {

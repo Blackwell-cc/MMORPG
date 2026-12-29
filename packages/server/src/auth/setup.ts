@@ -2,12 +2,11 @@ import type {IncomingMessage,ServerResponse} from "node:http";
 import {Room,ServerError} from "colyseus";
 import type {CreateServerOptions} from "../app.ts";
 import {Accounts,AccountError,SESSION_MAX_MS} from "./accounts.ts";
+import {accountCookie as cookie,cookieName} from "./cookie.ts";
 import type {CharacterEntry} from "./character-entry.ts";
 import {entryMapHint} from "./entry-hint.ts";
 import type {SeatGate} from "./seat-gate.ts";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
-const cookieName="upclass_account";
-function cookie(req:IncomingMessage){const m=(req.headers.cookie??"").match(/(?:^|;\s*)upclass_account=([A-Za-z0-9_-]{43})(?:;|$)/);return m?.[1]}
 async function body(req:IncomingMessage){
  let text="",large=false;
  for await(const chunk of req){if(!large){text+=String(chunk);if(Buffer.byteLength(text)>4096){large=true;text=""}}}

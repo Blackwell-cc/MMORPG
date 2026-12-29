@@ -31,6 +31,8 @@ export interface BetaConfig {
   /** ผู้เล่นพร้อมกันสูงสุด · 0 = ไม่จำกัด */
   maxPlayers: number;
   clientDist: string;
+  /** (G17.49) ไฟล์ของเกมต้องเข้าสู่ระบบก่อน · UPCLASS_FILE_GATE=0 = ปิดชั่วคราว (มีผลเมื่อเปิดระบบบัญชีเท่านั้น) */
+  fileGate: boolean;
   backup: { dir: string; everyHours: number; keep: number };
   /** (G17.22) โฟลเดอร์ไฟล์บันทึก server-YYYY-MM-DD.log (UPCLASS_LOG_DIR) · ตั้งต้น = โฟลเดอร์ของไฟล์เซฟ */
   logDir: string;
@@ -130,6 +132,7 @@ export function readBetaConfig(env: NodeJS.ProcessEnv = process.env): BetaConfig
     inviteCodes,
     maxPlayers: int(env, "UPCLASS_MAX_PLAYERS", production ? DEFAULT_PRODUCTION_MAX_PLAYERS : 0, 0, 100_000),
     clientDist,
+    fileGate: production && env.UPCLASS_FILE_GATE?.trim() !== "0",
     backup: {
       dir: resolve(env.UPCLASS_BACKUP_DIR?.trim() || join(dirname(saveFile), "backups")),
       everyHours: int(env, "UPCLASS_BACKUP_EVERY_HOURS", production ? 24 : 0, 0, 24 * 30),

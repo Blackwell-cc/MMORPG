@@ -51,8 +51,8 @@ function gameFiles(art: { versions(): Readonly<Record<string, string>>; same(): 
     transformIndexHtml: {
       order: "post",
       async handler(_html, ctx) {
-        // (G9.97) หน้าเข้าสู่ระบบด้วย: ผู้เล่นใหม่เริ่มโหลดตั้งแต่พิมพ์ชื่อบัญชี
-        if (!ctx.bundle || !/\/(characters|account)\.html$/.test(ctx.filename.replace(/\\/g, "/"))) return;
+        // (G17.49) ไม่ใส่ในหน้าเข้าสู่ระบบ: ไฟล์ของเกมต้องเข้าสู่ระบบก่อน และคนที่ยังไม่เข้าไม่ควรเห็นรายชื่อไฟล์
+        if (!ctx.bundle || !/\/characters\.html$/.test(ctx.filename.replace(/\\/g, "/"))) return;
         const chunks: ChunkInfo[] = Object.values(ctx.bundle).flatMap((f) => f.type !== "chunk" ? [] : [{
           fileName: f.fileName, isEntry: f.isEntry, facadeModuleId: f.facadeModuleId, imports: f.imports, dynamicImports: f.dynamicImports,
           css: [...((f as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata?.importedCss ?? [])],
@@ -208,6 +208,8 @@ export default defineConfig({
   // Phaser ทั้งก้อนใหญ่ราว 1.5 MB เป็นเรื่องปกติ ค่อยแบ่งไฟล์เมื่อเกมโตขึ้น
   // (G18.29 ทีม H) หน้าเลือก Warrior Mage Archer (ทดลอง) อยู่ในไฟล์ build ด้วย · แสดงเมื่อเซิร์ฟเวอร์เปิด UPCLASS_TRIAL_CLASSES
   build: { chunkSizeWarningLimit: 2000, rollupOptions: {
+    // (G17.52) บรรทัดลิขสิทธิ์บนสคริปต์ทุกไฟล์ที่ส่งออก (LICENSE.md)
+    output: { postBanner: "/*! (c) 2026 UPCLASS Online. All rights reserved. Copying or rehosting is not permitted. */" },
     input: { account: fileURLToPath(new URL("./account.html", import.meta.url)), main: fileURLToPath(new URL("./index.html", import.meta.url)), characters: fileURLToPath(new URL("./characters.html", import.meta.url)) },
     treeshake: { moduleSideEffects: (id) => !/\.generated\.ts$/.test(id) } } },
 });

@@ -7,6 +7,7 @@ export type BetaEvent =
   | "stop"
   | "join"
   | "join-rejected"
+  | "files-bulk"
   | "leave"
   | "drop"
   | "reconnect"
