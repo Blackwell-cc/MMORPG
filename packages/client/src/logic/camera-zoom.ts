@@ -52,6 +52,10 @@ export function heroLift(width: number, height: number, scale: number): number {
 /** (G2.28) ป้ายชื่อและหลอดเหนือหัวคนเมื่อซูมออกกว่าคอมพิวเตอร์: ย่อลงถึง 80% ไม่ให้ใหญ่กว่าตัว · ที่ 0.805 ขึ้นไป = 1 */
 export const plateShrink = (scale: number): number => Math.max(0.8, Math.min(1, 0.6 + scale / 2));
 
+/** (G2.28) มุมกว้างของมือถือ: ป้ายคนในเมืองเหลือชื่อ ("มีนา · เจ้าหน้าที่กิลด์" → "มีนา") ไม่ทับกัน · เข้าใกล้หรือซูมเข้าได้ชื่อเต็ม */
+const FULL_TAG_SCALE = 0.6;
+export const townTagText = (label: string, scale: number, near: boolean): string => (scale >= FULL_TAG_SCALE || near ? label : label.split(" · ")[0]!);
+
 /** สเกลกล้องสูงสุด (150%) */
 export const MAX_CAMERA_SCALE = cameraScale(CAMERA_ZOOM.maxPercent);
 

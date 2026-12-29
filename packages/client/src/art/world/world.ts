@@ -133,7 +133,7 @@ import type { HuntRing } from "../../logic/hunt-ring.ts";
 import { paintHuntRing } from "./hunt-ring.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
 import { PAGE_AUDIO } from "../../logic/page-audio.ts";
-import { DECODE_SCALE_KEY, plateShrink } from "../../logic/camera-zoom.ts";
+import { DECODE_SCALE_KEY, plateShrink, townTagText } from "../../logic/camera-zoom.ts";
 import { displaySettings } from "../../logic/display-settings.ts";
 import { TH } from "../../logic/text-th.ts";
 import { itemWorldArt } from "../ui/item-art.ts";
@@ -2089,18 +2089,18 @@ export class ArtWorld implements WorldRenderer {
       if (this.layout.id === "town-01" && t.linkId === "meadow-gate") continue;
       if (t.npcId) {
         // (แชมป์ G10.60) เก็บก่อนตัดตามขอบจอ: ป้ายชื่อมีอยู่แม้ตอนนี้อยู่นอกจอหรือหลบธงจบบทสอน
-        const z = this.labelZoom > 0 ? this.labelZoom : 1;
+        const z = this.plateZoom;
         const marked = this.questMarkSpec?.npcId === t.npcId;
         this.plateTops.set(t.npcId, t.y + (marked ? questMarkCenter(0) - QUEST_MARK_HIT.h / 2 : -21) / z);
       }
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
       const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
-      const tag = t.npcId ? { ...t, label: plateLabel(t.npcId, t.label) } : t;
-      const z = this.labelZoom > 0 ? this.labelZoom : 1;
+      const tag = t.npcId ? { ...t, label: townTagText(plateLabel(t.npcId, t.label), this.labelZoom, !!npc?.inRange) } : t;
+      const z = this.plateZoom; // ขนาดป้าย · ตำแหน่งบนจอใช้ labelZoom
       if (banner) {
         // (G10.50) ธงจบบทสอนอยู่บนสุด: ป้าย เครื่องหมายเควส และปุ่ม E ที่แตะกรอบธงหลบไปจนธงหาย
-        const box = townTagBox({ x: (t.x - view.x) * z, y: (t.y - view.y) * z }, townTagWidth(ctx, tag.label), !!npc?.inRange, !!mark);
+        const box = townTagBox({ x: (t.x - view.x) * this.labelZoom, y: (t.y - view.y) * this.labelZoom }, townTagWidth(ctx, tag.label), !!npc?.inRange, !!mark);
         if (underFlag(box, banner)) {
           this.bannerHidden.push(t.npcId ?? t.linkId ?? tag.label);
           continue;

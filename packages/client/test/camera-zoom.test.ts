@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { ARCHER_RANGE } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { CLICK_ATTACK, fingerGrow, monsterUnder } from "../src/logic/click-attack.ts";
-import { CAMERA_ZOOM, HERO_DROP, MAX_CAMERA_SCALE, cameraScale, clampPercent, decodePercent, heroLift, phoneBaseScale, phoneZoom, plateShrink, WheelSteps, wheelIgnored, ZoomLevel } from "../src/logic/camera-zoom.ts";
+import { CAMERA_ZOOM, HERO_DROP, MAX_CAMERA_SCALE, cameraScale, clampPercent, decodePercent, heroLift, phoneBaseScale, phoneZoom, plateShrink, townTagText, WheelSteps, wheelIgnored, ZoomLevel } from "../src/logic/camera-zoom.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 const wheel = (deltaY: number, timeStamp: number, extra: Partial<WheelEvent> = {}) => ({ deltaX: 0, deltaY, deltaMode: 0, timeStamp, ...extra });
@@ -147,6 +147,14 @@ test("G2.28 name plates over people shrink a little on the wide phone view and s
   for (const percent of [100, 125, 150]) assert.equal(plateShrink(cameraScale(percent)), 1);
   assert.equal(plateShrink(phoneBaseScale(393, 676)), 0.8);
   assert.ok(18 * plateShrink(0.36) >= 14, "the name is still at least 14 px");
+});
+
+test("G2.28 town signs show only the name on the wide phone view, the full sign up close, zoomed in and on computers", () => {
+  const full = "มีนา · เจ้าหน้าที่กิลด์";
+  assert.equal(townTagText(full, phoneBaseScale(393, 676), false), "มีนา");
+  assert.equal(townTagText(full, phoneBaseScale(393, 676), true), full);
+  assert.equal(townTagText(full, cameraScale(100), false), full);
+  assert.equal(townTagText("กระดานภารกิจ", 0.4, false), "กระดานภารกิจ");
 });
 
 test("G2.28 a finger still hits a small monster after zooming out, a mouse is unchanged", () => {
