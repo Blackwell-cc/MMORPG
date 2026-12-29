@@ -4,7 +4,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAIN_QUEST_CUES, MAIN_QUEST_DATA, MAIN_QUEST_POINTS, mainQuestPoint, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
-import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
+import * as MAPS from "@upclass/shared/data/maps.ts";
+import { MAP_LAYOUTS, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
+import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { NPCS, NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { TUTORIAL_TARGETS } from "@upclass/shared/data/tutorial.ts";
 import { TOWN_V69_ACTORS, TOWN_V69_MARKERS } from "@upclass/shared/data/town-v69.generated.ts";
@@ -34,6 +37,17 @@ function questPoints(): MainQuestPoint[] {
   return [...refs].map(mainQuestPoint);
 }
 
+/** (G10.73) ตั้งแต่ตอน 7: จุดสำรวจหลังล่า = กลางฝูงมอนที่เพิ่งล่า · จุดสำรวจแมพที่ยังไม่มีมอน = หน้าประตูที่เพิ่งผ่านมา */
+function continuationPlace(p: MainQuestPoint): boolean {
+  const quest = MAIN_QUEST_DATA.find((q) => q.episode > 6 && q.objectives.some((o) => o.target === p.id));
+  if (!quest) return false;
+  const hunt = quest.objectives.find((o) => o.kind === "kill")?.target as { typeId: string; typeIds?: readonly string[] } | undefined;
+  const spots = hunt
+    ? [...farmCrowdPlans(p.mapId), ...wildCrowdPlans(p.mapId)].filter((h) => (hunt.typeIds ?? [hunt.typeId]).includes(h.def.typeId)).map((h) => h.home)
+    : (Object.values(MAPS) as unknown as (MapLayout | undefined)[]).filter((m) => m?.id === p.mapId && !!m.links).flatMap((m) => m!.links!.map((l) => l.arrive));
+  return spots.some((s) => Math.hypot(s.x - p.x, s.y - p.y) <= 60);
+}
+
 function drawnPerson(npcId: string): void {
   const npc = NPC_BY_ID.get(npcId)!;
   assert.equal(npc.role, "talk", `${npcId} คุยได้`);
@@ -58,7 +72,7 @@ test("G10.64 every main-quest point is a drawn person, a drawn object, or a list
     } else if (PLACES[p.id]) {
       const { near, within } = PLACES[p.id]!;
       assert.ok(props(p.mapId).some((q) => q.id.startsWith(near) && Math.hypot(q.x - p.x, q.y - p.y) <= within), `${p.id} อยู่ใกล้ ${near}`);
-    } else assert.fail(`${p.id} (${p.label}) ไม่ใช่คน ไม่ใช่สิ่งของ และไม่อยู่ในรายชื่อสถานที่`);
+    } else if (!continuationPlace(p)) assert.fail(`${p.id} (${p.label}) ไม่ใช่คน ไม่ใช่สิ่งของ และไม่อยู่ในรายชื่อสถานที่`);
   }
 });
 

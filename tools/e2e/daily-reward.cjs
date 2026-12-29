@@ -79,7 +79,34 @@ fs.mkdirSync(out, { recursive: true });
     await page.waitForFunction(() => document.querySelector(".dr-progress")?.textContent.includes("1 / 7"));
     assert.ok(await page.locator(".dr-claim").isDisabled());
     await screenshot("rejoin");
-    console.log("Daily reward GUI, special-frame icon, claim, real inventory and rejoin passed", mobile ? "mobile" : "desktop");
+    await page.locator(".dr-close").click();
+    await page.locator(".daily-reward[open]").waitFor({ state: "hidden" });
+
+    // A claim accepted by the transport may receive no response while the room is changing.
+    const fixture = await page.evaluate(async () => {
+      const { DailyRewardWindow } = await import("/src/ui/daily-reward-window.ts");
+      const host = document.createElement("div");
+      host.id = "daily-timeout-test";
+      document.body.append(host);
+      const calls = { claims: 0, refreshes: 0 };
+      const windowUI = new DailyRewardWindow(host, () => { calls.claims++; return true; }, () => { calls.refreshes++; });
+      windowUI.update({ claimed: 0, claimDay: 1, nextResetAt: Date.now() + 86400000 });
+      windowUI.open();
+      window.__dailyTimeoutTest = { windowUI, calls };
+      return calls;
+    });
+    assert.equal(fixture.refreshes, 1);
+    const retry = page.locator("#daily-timeout-test .dr-claim");
+    await retry.click();
+    assert.ok(await retry.isDisabled());
+    await page.locator("#daily-timeout-test .dr-claim-notice").waitFor();
+    assert.ok(await retry.isEnabled());
+    assert.equal(await page.evaluate(() => window.__dailyTimeoutTest.calls.refreshes), 2);
+    await retry.click();
+    await page.evaluate(() => window.__dailyTimeoutTest.windowUI.update({ claimed: 1, claimDay: null, nextResetAt: Date.now() + 86400000 }));
+    assert.ok(await retry.isDisabled());
+    assert.equal(await page.evaluate(() => window.__dailyTimeoutTest.calls.claims), 2);
+    console.log("Daily reward GUI, special-frame icon, claim, real inventory, rejoin and timeout retry passed", mobile ? "mobile" : "desktop");
   } catch (error) {
     console.error(error);
     process.exitCode = 1;

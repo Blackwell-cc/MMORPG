@@ -21,7 +21,7 @@ test("real FieldRoom creates 32 authoritative level variants at collision-safe h
  }
 });
 test("prototype quest points are not inside world collision",()=>{
- for(const p of Object.values(MAIN_QUEST_POINTS)){
+ for(const p of Object.values(MAIN_QUEST_POINTS).filter(p=>p.mapId==="town-01"||p.mapId==="meadow-01")){
  const world=p.mapId==="town-01"?currentTownRoomConfig().collision:currentFieldRoomConfig().collision;
  assert.ok(!isBlocked(world,p.x,p.y,18),p.id);
  }

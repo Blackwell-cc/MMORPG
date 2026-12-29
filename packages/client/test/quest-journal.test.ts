@@ -36,8 +36,11 @@ test("sequential history shows only known chapters with their own goals and rewa
   const done = tutorial("done");
   assert.deepEqual(journalEntries(undefined, story(0, "locked")), []);
   assert.equal(journalEntries(done, story(0, "locked")).length, 1);
-  for (const [i, chapter] of MAIN_QUEST_DATA.entries()) {
-    const rows = journalEntries(done, story(i, "available"));
+  const main = MAIN_QUEST_DATA.filter(q => !("lane" in q));
+  for (const [i, chapter] of main.entries()) {
+    const view = story(i, "available");
+    if (chapter.episode > 6) view.completedQuestIds = main.slice(0, i).map(q => q.id);
+    const rows = journalEntries(done, view);
     assert.equal(rows.length, i + 2);
     assert.equal(rows[0]?.status, "รับได้");
     assert.deepEqual(rows[0]?.offer, storyOffer(chapter.id));

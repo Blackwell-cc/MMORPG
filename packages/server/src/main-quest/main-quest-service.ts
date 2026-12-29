@@ -1,39 +1,81 @@
-import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, MAIN_QUEST_CUES, MAIN_QUEST_SITES, mainQuestPoint, MAIN_QUEST_REACH, type MainQuestView, type MainQuestAction, type MainQuestResult, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
-import { MEADOW_QUEST_SITE_AT } from "@upclass/shared/data/meadow-packs.ts";
-import { mainQuestReward } from "@upclass/shared/data/quest-pace.ts";
-import type { SaveBackend } from "../persistence/types.ts";
-import { bagRulesOf } from "../shop/shop-service.ts";
+import {
+ MAIN_QUEST_DATA,MAIN_QUEST_GOALS,MAIN_QUEST_CUES,MAIN_QUEST_SITES,MAIN_QUEST_REACH,
+ MAIN_QUEST_REGIONAL_TARGETS,mainQuestPoint,type MainQuestAction,type MainQuestView,type MainQuestResult,type MainQuestPoint,type MainQuestRoute
+} from "@upclass/shared/data/main-quests.ts";
+import {mainQuestReward} from "@upclass/shared/data/quest-pace.ts";
+import {MEADOW_QUEST_SITE_AT} from "@upclass/shared/data/meadow-packs.ts";
+import {roomForMap} from "@upclass/shared/data/world.ts";
+import type {SaveBackend} from "../persistence/types.ts";
+import {bagRulesOf} from "../shop/shop-service.ts";
 const data=MAIN_QUEST_DATA as readonly any[];
 const cues=new Map<string,{speaker:string;text:string}>(MAIN_QUEST_CUES.map(c=>[c.id,c]));
-export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
- const value=(rows:Awaited<ReturnType<SaveBackend["getQuests"]>>,id:string)=>rows.find(r=>r.questId===id)?.progress??0;
+type Rows=Awaited<ReturnType<SaveBackend["getQuests"]>>;
+const value=(rows:Rows,id:string)=>rows.find(r=>r.questId===id)?.progress??0;
+const laneOf=(q:any):string=>q.lane??"main";
+const lanes=[...new Set(data.map(laneOf))];
+const inLane=(lane:string)=>data.filter(q=>laneOf(q)===lane);
+const current=(rows:Rows,lane:string)=>{const all=inLane(lane);return all.find(q=>value(rows,q.id)<2)??all.at(-1)!;};
+const goal=(o:any)=>o.goal??MAIN_QUEST_GOALS[o.goalParameter]??1;
+const objective=(rows:Rows,q:any)=>q.objectives.find((o:any)=>value(rows,q.id+"."+o.key)<goal(o));
+const selection=(rows:Rows)=>rows.filter(r=>r.questId.startsWith("main-quest.selection:"))
+ .sort((a,b)=>b.progress-a.progress).map(r=>r.questId.slice("main-quest.selection:".length)).find(l=>lanes.includes(l))??"main";
+export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),options:{mapAvailable?:(mapId:string)=>boolean}={}){
  const lines=(ids:readonly string[])=>ids.map(id=>cues.get(id)).filter((c):c is {speaker:string;text:string}=>!!c);
- async function snapshot(playerId:string){
-  const rows=await store.getQuests(playerId);
-  const enabled=value(rows,"guild-journey")>=3;
-  const q=data.find(q=>value(rows,q.id)<2)??data[data.length-1];
-  const progress=value(rows,q.id);
-  const objective=q.objectives.find((o:any)=>value(rows,q.id+"."+o.key)<(o.goal??q.parameters?.[o.goalParameter]??goals[o.goalParameter]??1));
-  const status:MainQuestView["status"]=!enabled?"locked":progress>=2?"complete":progress===0?"available":objective?"active":"ready";
-  let target:MainQuestPoint=mainQuestPoint(q.acceptor);
-  if(objective){
-   if(objective.kind==="kill"){
-    const t=objective.target,site=MAIN_QUEST_SITES.find(s=>s.key===t.monsterDataKey&&s.level>=t.minLevel&&s.level<=t.maxLevel)!;
-    // (G6.92) จุดเควสย้ายเข้ากลุ่มแล้ว: ชี้ไปที่มอนตัวนั้นจริง (ไม่ใช่จุดเดิมของ Codex)
-    const at=MEADOW_QUEST_SITE_AT[site.id]??site;
-    target={id:objective.key,mapId:"meadow-01",x:at.x,y:at.y,label:({ "puffcap.sleepy":"เห็ดปุ๊กปิ๊ก","bun.sprout":"กระต่ายใบอ่อน","crab.pebble":"ปูหินลำธาร","beetle.acorn":"ด้วงลูกโอ๊ก","goblin.rookie":"กอบลินฝึกหัด" } as Record<string,string>)[t.typeId]+" Lv"+t.minLevel+(t.maxLevel!==t.minLevel?"–"+t.maxLevel:"")};
-   }else target=mainQuestPoint(objective.target);
-  }
-  const scene=q.scenes.find((s:any)=>s.objective===objective?.key);
-  const ids=status==="available"?q.acceptCues:status==="ready"?q.readyCues:status==="complete"?q.completedCues:scene?.cues??[];
-  const view:MainQuestView={questId:q.id,episode:q.episode,title:q.title,status,npc:mainQuestPoint(status==="available"?q.acceptor:q.submitTo),canAccept:status==="available",canSubmit:status==="ready",dialogue:lines(ids),
-   ...(objective&&status==="active"?{objective:{key:objective.key,label:target.label,progress:value(rows,q.id+"."+objective.key),goal:objective.goal??goals[objective.goalParameter]??1,target}}:{})};
-  return {rows,q,objective,view};
+ const mapOpen=(mapId:string)=>options.mapAvailable?options.mapAvailable(mapId):!!roomForMap(mapId);
+ function mapOf(q:any):string{
+  const hunt=q.objectives.find((o:any)=>o.kind==="kill");
+  return hunt?.target.mapId??(q.episode>6?mainQuestPoint(q.objectives[0].target).mapId:"meadow-01");
  }
- const goals=MAIN_QUEST_GOALS;
+ function enabled(rows:Rows,q:any,level:number){
+  return value(rows,"guild-journey")>=3&&(q.episode<=6||(
+   (q.prerequisites??[]).every((id:string)=>value(rows,id)>=2)&&level>=(q.minPlayerLevel??1)&&mapOpen(mapOf(q))));
+ }
+ function describe(rows:Rows,q:any,level:number):MainQuestView{
+  const progress=value(rows,q.id),o=objective(rows,q);
+  const status:MainQuestView["status"]=progress>=2?"complete":progress===0?(!enabled(rows,q,level)?"locked":"available"):o?"active":"ready";
+  let target:MainQuestPoint=mainQuestPoint(q.acceptor);
+  if(o?.kind==="kill"){
+   const regional=MAIN_QUEST_REGIONAL_TARGETS[q.id];
+   if(regional)target=regional;
+   else{
+    const t=o.target,site=MAIN_QUEST_SITES.find(s=>s.key===t.monsterDataKey&&s.level>=t.minLevel&&s.level<=t.maxLevel)!;
+    const at=MEADOW_QUEST_SITE_AT[site.id]??site;
+    target={id:o.key,mapId:t.mapId,x:at.x,y:at.y,label:({"puffcap.sleepy":"เห็ดปุ๊กปิ๊ก","bun.sprout":"กระต่ายใบอ่อน","crab.pebble":"ปูหินลำธาร","beetle.acorn":"ด้วงลูกโอ๊ก","goblin.rookie":"กอบลินฝึกหัด"} as Record<string,string>)[t.typeId]+" Lv"+t.minLevel+(t.maxLevel!==t.minLevel?"–"+t.maxLevel:"")};
+   }
+  }else if(o)target=mainQuestPoint(o.target);
+  const scene=q.scenes.find((s:any)=>s.objective===o?.key);
+  const ids=status==="available"?q.acceptCues:status==="ready"?q.readyCues:status==="complete"?q.completedCues:scene?.cues??[];
+  return {questId:q.id,episode:q.episode,title:q.title,status,lane:laneOf(q),category:q.category??"main",
+   npc:mainQuestPoint(status==="available"?q.acceptor:q.submitTo),canAccept:status==="available",canSubmit:status==="ready",dialogue:lines(ids),
+   ...(o&&status==="active"?{objective:{key:o.key,label:target.label,progress:value(rows,q.id+"."+o.key),goal:goal(o),target}}:{})};
+ }
+ async function snapshot(playerId:string){
+  const [rows,progress]=await Promise.all([store.getQuests(playerId),store.tutorialProgress(playerId)]);
+  // (G10.75) A finished side route hands the guide back to the main story instead of showing a done quest with nothing to press.
+  const picked=selection(rows),lane=value(rows,current(rows,picked).id)>=2?"main":picked;let q=current(rows,lane),view=describe(rows,q,progress.level);
+  // Keep the established post-episode-six guidance when the next field is not enabled.
+  if(lane==="main"&&view.status==="locked"&&value(rows,"main-return-06")>=2&&!mapOpen(mapOf(q))){
+   const completed=inLane("main").filter(q=>value(rows,q.id)>=2).at(-1);
+   if(completed){q=completed;view=describe(rows,q,progress.level);}
+  }
+  if(value(rows,"main-return-06")>=2){
+   view.routes=lanes.map(id=>{
+    const next=current(rows,id),v=describe(rows,next,progress.level);
+    return {lane:id,questId:next.id,title:next.title,mapName:next.mapName??"เส้นทางหลัก",category:next.category??"main",status:v.status,minLevel:next.recommendedLevel[0],maxLevel:next.recommendedLevel[1],trackable:v.status!=="locked"} satisfies MainQuestRoute;
+   }).filter(r=>r.trackable);
+  }
+  view.completedQuestIds=data.filter(q=>value(rows,q.id)>=2).map(q=>q.id);
+  return {rows,q,objective:objective(rows,q),view,level:progress.level};
+ }
  async function run(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}):Promise<Omit<MainQuestResult,"requestId">&{repeated?:boolean}>{
   const s=await snapshot(playerId),q=data.find(q=>q.id===msg.questId);
   if(!q)return {ok:false,reason:"unknown-quest"};
+  if(msg.action==="track"){
+   const lane=laneOf(q),next=current(s.rows,lane);
+   if(next.id!==q.id||describe(s.rows,next,s.level).status==="locked")return {ok:false,reason:"locked"};
+   if(!store.selectMainQuestLane)return {ok:false,reason:"unavailable"};
+   return {ok:true,...await store.selectMainQuestLane({playerId,lane,requestId:msg.requestId})};
+  }
   if(value(s.rows,q.id)>=2)return {ok:true,repeated:true};
   if(s.q.id!==q.id||s.view.status==="locked")return {ok:false,reason:"locked"};
   if(msg.action==="interact"&&msg.objectiveKey!==s.objective?.key){
@@ -51,36 +93,30 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf()){
    if(s.view.status!=="active"||!s.objective||s.objective.kind==="kill")return {ok:false,reason:"wrong-step"};
    await store.advanceQuest({playerId,questId:q.id+"."+s.objective.key,eventId:"inspect",goal:1});return {ok:true};
   }
-  if(s.view.status!=="ready")return {ok:false,reason:"not-ready"};
-  const r=await store.commitQuestStep({playerId,questId:q.id,goal:2,expectProgress:1,eventId:"submit",bagRules:rules,
-   grant:mainQuestReward(q)});
+  if(msg.action!=="submit"||s.view.status!=="ready")return {ok:false,reason:"not-ready"};
+  const r=await store.commitQuestStep({playerId,questId:q.id,goal:2,expectProgress:1,eventId:"submit",bagRules:rules,grant:mainQuestReward(q)});
   return r==="bag-full"?{ok:false,reason:"bag-full"}:{ok:true,repeated:r==="stale",completedDialogue:r==="advanced"?lines(q.completedCues):undefined};
  }
  async function kill(playerId:string,event:{key:string;typeId:string;level:number;mapId:string}){
-  const s=await snapshot(playerId),o=s.objective;
-  if(s.view.status!=="active"||!o||o.kind!=="kill")return;
-  const t=o.target;
-  if(t.typeId!==event.typeId||t.mapId!==event.mapId||event.level<t.minLevel||event.level>t.maxLevel)return;
-  await store.advanceQuest({playerId,questId:s.q.id+"."+o.key,eventId:event.key,goal:o.goal??goals[o.goalParameter]??1});
+  const rows=await store.getQuests(playerId);
+  // Accepted routes may progress in parallel. A selected route is a display preference, never credit authority.
+  for(const lane of lanes){
+   const q=current(rows,lane);if(value(rows,q.id)!==1)continue;
+   const o=objective(rows,q);if(o?.kind!=="kill")continue;
+   const t=o.target;
+   if((t.typeIds?!t.typeIds.includes(event.typeId):t.typeId!==event.typeId)||t.mapId!==event.mapId||event.level<t.minLevel||event.level>t.maxLevel)continue;
+   await store.advanceQuest({playerId,questId:q.id+"."+o.key,eventId:event.key,goal:goal(o)});
+  }
  }
- /**
-  * (แชมป์ 17 ธ.ค. ตรวจ PR #5) คำขอเดิม (ผู้เล่น + requestId) ได้ผลเดิม (repeated: true เหมือนคำขออื่น): หน้าจอส่งคำขอที่ค้างซ้ำหลังต่อใหม่
-  * ผลสำเร็จจำไว้ในเซิร์ฟเวอร์ (ข้ามห้องและการต่อใหม่ได้ ไม่ข้ามการรีสตาร์ต) จึงยังได้บทพูดจบเควสและไม่ขึ้นว่าล้มเหลว
-  * ผลไม่สำเร็จไม่จำ (เช่นไกลเกิน) ส่ง requestId เดิมหลังแก้เหตุแล้วทำได้ เหมือนร้านค้า · คำขอที่กำลังทำอยู่ได้งานเดียวกัน
-  */
- const MEMO_PER_PLAYER=32;
  const answered=new Map<string,Map<string,Promise<Awaited<ReturnType<typeof run>>>>>();
+ const queues=new Map<string,Promise<unknown>>();
  function act(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}){
-  let mine=answered.get(playerId);
-  if(!mine){mine=new Map();answered.set(playerId,mine);}
-  const prior=mine.get(msg.requestId);
-  if(prior)return prior.then(r=>r.ok?{...r,repeated:true}:r);
-  const job=run(playerId,msg,mapId,position);
-  mine.set(msg.requestId,job);
-  if(mine.size>MEMO_PER_PLAYER)mine.delete(mine.keys().next().value!);
-  const forget=()=>{if(mine.get(msg.requestId)===job)mine.delete(msg.requestId);};
-  job.then(r=>{if(!r.ok)forget();},forget);
-  return job;
+  let mine=answered.get(playerId);if(!mine){mine=new Map();answered.set(playerId,mine);}
+  const prior=mine.get(msg.requestId);if(prior)return prior.then(r=>r.ok?{...r,repeated:true}:r);
+  const job=(queues.get(playerId)??Promise.resolve()).catch(()=>{}).then(()=>run(playerId,msg,mapId,position));
+  queues.set(playerId,job);void job.finally(()=>{if(queues.get(playerId)===job)queues.delete(playerId);}).catch(()=>{});
+  mine.set(msg.requestId,job);if(mine.size>32)mine.delete(mine.keys().next().value!);
+  const forget=()=>{if(mine!.get(msg.requestId)===job)mine!.delete(msg.requestId);};job.then(r=>{if(!r.ok)forget();},forget);return job;
  }
  return {view:async(id:string)=>(await snapshot(id)).view,act,kill};
 }

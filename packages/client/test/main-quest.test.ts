@@ -27,7 +27,7 @@ for(let ep=2;ep<=6;ep++)test("ตอน "+ep+" snapshots do not advance; accept 
  assert.equal(f.sent.length,0);assert.equal(f.talks[0]!.action!.label,"เควส");
  const offer=f.talks[0]!.action!.offer!,q=MAIN_QUEST_DATA[ep-2]!;
  assert.equal(offer.title,q.title);assert.equal(offer.goals.length,q.objectives.length);
- assert.equal(offer.goals[0]!.count,q.objectives[0].target.quantity+" ตัว");
+ assert.equal(offer.goals[0]!.count,(q.objectives[0].target as {quantity:number}).quantity+" ตัว");
  assert.deepEqual(offer.reward,mainQuestReward(q));
  f.talks[0]!.action!.onPress();f.talks[0]!.action!.onPress();assert.equal(f.sent.length,1);
  assert.equal(f.sent[0]!.action,"accept");

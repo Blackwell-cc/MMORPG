@@ -1,0 +1,478 @@
+{
+  "kind": "deterministic base EXP only; no elapsed-time/buff/party/gear simulation",
+  "start": {
+    "level": 10,
+    "exp": 890
+  },
+  "basis": "existing episode2-6 fixture lower bound; actual new player kills may add more EXP",
+  "rows": [
+    {
+      "quest": "main-return-07",
+      "map": "ป่าโพรงไม้",
+      "levelBefore": 10,
+      "target": [
+        10,
+        12
+      ],
+      "goal": 15,
+      "baseReward": 1650,
+      "levelAfter": 11,
+      "expAfter": 855
+    },
+    {
+      "quest": "main-return-08",
+      "map": "ป่าโพรงไม้",
+      "levelBefore": 11,
+      "target": [
+        11,
+        13
+      ],
+      "goal": 20,
+      "baseReward": 1900,
+      "levelAfter": 12,
+      "expAfter": 912
+    },
+    {
+      "quest": "main-return-09",
+      "map": "ป่าโพรงไม้",
+      "levelBefore": 12,
+      "target": [
+        12,
+        14
+      ],
+      "goal": 20,
+      "baseReward": 2100,
+      "levelAfter": 13,
+      "expAfter": 975
+    },
+    {
+      "quest": "main-return-10",
+      "map": "ป่าโพรงไม้",
+      "levelBefore": 13,
+      "target": [
+        13,
+        15
+      ],
+      "goal": 25,
+      "baseReward": 2450,
+      "levelAfter": 14,
+      "expAfter": 1253
+    },
+    {
+      "quest": "main-return-11",
+      "map": "ป่าโพรงไม้",
+      "levelBefore": 14,
+      "target": [
+        14,
+        16
+      ],
+      "goal": 25,
+      "baseReward": 2750,
+      "levelAfter": 15,
+      "expAfter": 1578
+    },
+    {
+      "quest": "main-return-12",
+      "map": "ป่าโพรงไม้",
+      "levelBefore": 15,
+      "target": [
+        15,
+        17
+      ],
+      "goal": 30,
+      "baseReward": 3150,
+      "levelAfter": 16,
+      "expAfter": 2058
+    },
+    {
+      "quest": "main-return-13",
+      "map": "บันไดป่า",
+      "levelBefore": 16,
+      "target": [
+        16,
+        18
+      ],
+      "goal": 18,
+      "baseReward": 3950,
+      "levelAfter": 17,
+      "expAfter": 1560
+    },
+    {
+      "quest": "main-return-14",
+      "map": "บันไดป่า",
+      "levelBefore": 17,
+      "target": [
+        17,
+        18
+      ],
+      "goal": 23,
+      "baseReward": 4300,
+      "levelAfter": 18,
+      "expAfter": 1268
+    },
+    {
+      "quest": "main-return-15",
+      "map": "บันไดป่า",
+      "levelBefore": 18,
+      "target": [
+        18,
+        19
+      ],
+      "goal": 23,
+      "baseReward": 4500,
+      "levelAfter": 19,
+      "expAfter": 965
+    },
+    {
+      "quest": "main-return-16",
+      "map": "บันไดป่า",
+      "levelBefore": 19,
+      "target": [
+        19,
+        20
+      ],
+      "goal": 28,
+      "baseReward": 4850,
+      "levelAfter": 20,
+      "expAfter": 973
+    },
+    {
+      "quest": "main-return-17",
+      "map": "บันไดป่า",
+      "levelBefore": 20,
+      "target": [
+        20,
+        20
+      ],
+      "goal": 28,
+      "baseReward": 5350,
+      "levelAfter": 21,
+      "expAfter": 795
+    },
+    {
+      "quest": "main-return-18",
+      "map": "บันไดป่า",
+      "levelBefore": 21,
+      "target": [
+        21,
+        21
+      ],
+      "goal": 33,
+      "baseReward": 6250,
+      "levelAfter": 22,
+      "expAfter": 851
+    },
+    {
+      "quest": "main-return-19",
+      "map": "หอคอย",
+      "levelBefore": 22,
+      "target": [
+        21,
+        22
+      ],
+      "goal": 21,
+      "baseReward": 6300,
+      "levelAfter": 22,
+      "expAfter": 8822
+    },
+    {
+      "quest": "main-return-20",
+      "map": "หอคอย",
+      "levelBefore": 22,
+      "target": [
+        23,
+        23
+      ],
+      "goal": 26,
+      "baseReward": 8150,
+      "levelAfter": 23,
+      "expAfter": 8982
+    },
+    {
+      "quest": "main-return-21",
+      "map": "หอคอย",
+      "levelBefore": 23,
+      "target": [
+        23,
+        24
+      ],
+      "goal": 26,
+      "baseReward": 8200,
+      "levelAfter": 24,
+      "expAfter": 7779
+    },
+    {
+      "quest": "main-return-22",
+      "map": "หอคอย",
+      "levelBefore": 24,
+      "target": [
+        24,
+        25
+      ],
+      "goal": 31,
+      "baseReward": 9100,
+      "levelAfter": 25,
+      "expAfter": 6779
+    },
+    {
+      "quest": "main-return-23",
+      "map": "หอคอย",
+      "levelBefore": 25,
+      "target": [
+        25,
+        25
+      ],
+      "goal": 31,
+      "baseReward": 9800,
+      "levelAfter": 26,
+      "expAfter": 5462
+    },
+    {
+      "quest": "main-return-24",
+      "map": "หอคอย",
+      "levelBefore": 26,
+      "target": [
+        26,
+        26
+      ],
+      "goal": 36,
+      "baseReward": 10500,
+      "levelAfter": 27,
+      "expAfter": 4562
+    },
+    {
+      "quest": "main-return-25",
+      "map": "ค่ายกระโจม",
+      "levelBefore": 27,
+      "target": [
+        26,
+        28
+      ],
+      "goal": 24,
+      "baseReward": 10550,
+      "levelAfter": 28,
+      "expAfter": 1340
+    },
+    {
+      "quest": "main-return-26",
+      "map": "ค่ายกระโจม",
+      "levelBefore": 28,
+      "target": [
+        27,
+        28
+      ],
+      "goal": 29,
+      "baseReward": 11300,
+      "levelAfter": 28,
+      "expAfter": 15582
+    },
+    {
+      "quest": "main-return-27",
+      "map": "ค่ายกระโจม",
+      "levelBefore": 28,
+      "target": [
+        28,
+        29
+      ],
+      "goal": 29,
+      "baseReward": 12050,
+      "levelAfter": 29,
+      "expAfter": 13519
+    },
+    {
+      "quest": "main-return-28",
+      "map": "ค่ายกระโจม",
+      "levelBefore": 29,
+      "target": [
+        29,
+        30
+      ],
+      "goal": 34,
+      "baseReward": 12900,
+      "levelAfter": 30,
+      "expAfter": 11844
+    },
+    {
+      "quest": "main-return-29",
+      "map": "ค่ายกระโจม",
+      "levelBefore": 30,
+      "target": [
+        30,
+        31
+      ],
+      "goal": 34,
+      "baseReward": 13750,
+      "levelAfter": 31,
+      "expAfter": 9887
+    },
+    {
+      "quest": "main-return-30",
+      "map": "ค่ายกระโจม",
+      "levelBefore": 31,
+      "target": [
+        31,
+        32
+      ],
+      "goal": 39,
+      "baseReward": 14600,
+      "levelAfter": 32,
+      "expAfter": 8505
+    },
+    {
+      "quest": "main-return-31",
+      "map": "กังหันกลางผา",
+      "levelBefore": 32,
+      "target": [
+        31,
+        33
+      ],
+      "goal": 27,
+      "baseReward": 14650,
+      "levelAfter": 33,
+      "expAfter": 4395
+    },
+    {
+      "quest": "main-return-32",
+      "map": "กังหันกลางผา",
+      "levelBefore": 33,
+      "target": [
+        32,
+        33
+      ],
+      "goal": 32,
+      "baseReward": 15400,
+      "levelAfter": 34,
+      "expAfter": 279
+    },
+    {
+      "quest": "main-return-33",
+      "map": "กังหันกลางผา",
+      "levelBefore": 34,
+      "target": [
+        33,
+        33
+      ],
+      "goal": 32,
+      "baseReward": 16450,
+      "levelAfter": 34,
+      "expAfter": 20793
+    },
+    {
+      "quest": "main-return-34",
+      "map": "กังหันกลางผา",
+      "levelBefore": 34,
+      "target": [
+        34,
+        35
+      ],
+      "goal": 37,
+      "baseReward": 17500,
+      "levelAfter": 35,
+      "expAfter": 18197
+    },
+    {
+      "quest": "main-return-35",
+      "map": "กังหันกลางผา",
+      "levelBefore": 35,
+      "target": [
+        35,
+        36
+      ],
+      "goal": 37,
+      "baseReward": 18650,
+      "levelAfter": 36,
+      "expAfter": 15333
+    },
+    {
+      "quest": "main-return-36",
+      "map": "กังหันกลางผา",
+      "levelBefore": 36,
+      "target": [
+        36,
+        37
+      ],
+      "goal": 42,
+      "baseReward": 19750,
+      "levelAfter": 37,
+      "expAfter": 12994
+    },
+    {
+      "quest": "main-return-37",
+      "map": "ป่ารากอำพัน",
+      "levelBefore": 37,
+      "target": [
+        36,
+        38
+      ],
+      "goal": 30,
+      "baseReward": 19800,
+      "levelAfter": 38,
+      "expAfter": 7514
+    },
+    {
+      "quest": "main-return-38",
+      "map": "ป่ารากอำพัน",
+      "levelBefore": 38,
+      "target": [
+        37,
+        38
+      ],
+      "goal": 35,
+      "baseReward": 20750,
+      "levelAfter": 39,
+      "expAfter": 2495
+    },
+    {
+      "quest": "main-return-39",
+      "map": "ป่ารากอำพัน",
+      "levelBefore": 39,
+      "target": [
+        38,
+        39
+      ],
+      "goal": 35,
+      "baseReward": 21700,
+      "levelAfter": 39,
+      "expAfter": 29531
+    },
+    {
+      "quest": "main-return-40",
+      "map": "ป่ารากอำพัน",
+      "levelBefore": 39,
+      "target": [
+        39,
+        40
+      ],
+      "goal": 40,
+      "baseReward": 22700,
+      "levelAfter": 40,
+      "expAfter": 26091
+    },
+    {
+      "quest": "main-return-41",
+      "map": "ป่ารากอำพัน",
+      "levelBefore": 40,
+      "target": [
+        40,
+        41
+      ],
+      "goal": 40,
+      "baseReward": 23700,
+      "levelAfter": 41,
+      "expAfter": 22571
+    },
+    {
+      "quest": "main-return-42",
+      "map": "ป่ารากอำพัน",
+      "levelBefore": 41,
+      "target": [
+        41,
+        42
+      ],
+      "goal": 45,
+      "baseReward": 24800,
+      "levelAfter": 42,
+      "expAfter": 19597
+    }
+  ]
+}
