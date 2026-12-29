@@ -117,3 +117,17 @@ test("G10.73 full bag and injected MP insertion rollback leave regional completi
  sql.exec("DROP TRIGGER deny_continuation_mp");sql.close();
  assert.equal((await service.act(id,request(q.id,"submit"),v.npc.mapId,v.npc)).ok,true);
 });
+test("G10.75 finishing the last quest of a side route returns the guide to the main story, and another route can still be picked",async t=>{
+ const db=tempSaves(t),s=db.open(),id=await seed(s,"side-end"),service=open(s.save);
+ const lane="crystal-cavern-01",side=data.filter(q=>q.lane===lane);assert.equal(side.length,3);
+ assert.equal((await service.act(id,request(side[0].id,"track"),"town-01",{x:0,y:0})).ok,true);
+ for(const q of side){
+  let v=await service.view(id);assert.equal(v.questId,q.id);
+  await service.act(id,request(q.id,"accept"),v.npc.mapId,v.npc);await finish(service,id,q);v=await service.view(id);
+  const r=await service.act(id,request(q.id,"submit"),v.npc.mapId,v.npc);assert.equal(r.ok,true);assert.ok(r.completedDialogue?.length);
+ }
+ const v=await service.view(id);assert.equal(v.questId,"main-return-07");assert.equal(v.lane,"main");assert.equal(v.status,"available");
+ assert.ok(side.every(q=>v.completedQuestIds?.includes(q.id)));
+ const other=v.routes!.find(r=>r.lane!=="main"&&r.lane!==lane&&r.status==="available")!;
+ assert.equal((await service.act(id,request(other.questId,"track"),"town-01",{x:0,y:0})).ok,true);assert.equal((await service.view(id)).lane,other.lane);
+});

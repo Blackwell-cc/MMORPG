@@ -51,7 +51,8 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
  }
  async function snapshot(playerId:string){
   const [rows,progress]=await Promise.all([store.getQuests(playerId),store.tutorialProgress(playerId)]);
-  const lane=selection(rows);let q=current(rows,lane),view=describe(rows,q,progress.level);
+  // (G10.75) A finished side route hands the guide back to the main story instead of showing a done quest with nothing to press.
+  const picked=selection(rows),lane=value(rows,current(rows,picked).id)>=2?"main":picked;let q=current(rows,lane),view=describe(rows,q,progress.level);
   // Keep the established post-episode-six guidance when the next field is not enabled.
   if(lane==="main"&&view.status==="locked"&&value(rows,"main-return-06")>=2&&!mapOpen(mapOf(q))){
    const completed=inLane("main").filter(q=>value(rows,q.id)>=2).at(-1);
