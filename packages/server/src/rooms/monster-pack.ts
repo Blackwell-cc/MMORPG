@@ -2,7 +2,7 @@
 // สมองมอน (monsters.ts) ถามเรื่องระยะและเขตพักจากที่นี่ และเรียกเพื่อนผ่าน callHelp ตอนโดนตีครั้งแรกของการต่อสู้
 
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
-import { MAIN_QUEST_POINTS } from "@upclass/shared/data/main-quests.ts";
+import { MAIN_QUEST_DATA, MAIN_QUEST_POINTS } from "@upclass/shared/data/main-quests.ts";
 import { PACK_HAVEN, attackTurnsAt, type AttackTurnBand, type MonsterPackRule } from "@upclass/shared/data/monster-pack.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
@@ -13,6 +13,14 @@ interface Circle extends Point {
   r: number;
 }
 
+/**
+ * (G10.76) จุดสำรวจหลังล่าของเควสตั้งแต่ตอน 7 อยู่กลางบ้านของฝูงมอน ไม่ใช่ที่ยืนคุย
+ * ถ้านับเป็นเขตพัก จะมีวงปลอดภัย 200 px กลางฝูงให้ยืนตีฟรีทุกแมพ
+ */
+const HUNT_GROUNDS: ReadonlySet<string> = new Set(MAIN_QUEST_DATA
+  .filter((q) => q.episode > 6 && q.objectives.some((o) => o.kind === "kill"))
+  .flatMap((q) => q.objectives.flatMap((o) => (typeof o.target === "string" ? [o.target] : []))));
+
 /** วงที่มอนไม่เข้าตีก่อน: จุดเกิดของแมพ ประตูทุกบาน (รวมที่ยังไม่เปิด) จุดที่โผล่จากประตู · (G6.102) จุดคุยเควสของแมพ */
 export function havensOf(layout: Pick<MapLayout, "spawn" | "links"> & { id?: string }): Circle[] {
   const { spawn, links = [] } = layout;
@@ -22,7 +30,7 @@ export function havensOf(layout: Pick<MapLayout, "spawn" | "links"> & { id?: str
       { x: l.x, y: l.y, r: l.radius + PACK_HAVEN.gateMargin },
       { x: l.arrive.x, y: l.arrive.y, r: PACK_HAVEN.arriveRadius },
     ]),
-    ...Object.values(MAIN_QUEST_POINTS).filter((q) => q.mapId === layout.id).map((q) => ({ x: q.x, y: q.y, r: PACK_HAVEN.talkRadius })),
+    ...Object.values(MAIN_QUEST_POINTS).filter((q) => q.mapId === layout.id && !HUNT_GROUNDS.has(q.id)).map((q) => ({ x: q.x, y: q.y, r: PACK_HAVEN.talkRadius })),
   ];
 }
 
