@@ -2212,6 +2212,7 @@
 | S28 | โปสเตอร์ Signature Teaser แอ็กชัน Mythic Class ต่อสู้สัตว์อสูร | — | เสร็จ | Codex | [โปสเตอร์ Mythic Action](art/proposals/marketing-mythic-action/README.md) · PNG 1672×941, ImageGen + ตราโลโก้ R3 จริงและข้อความแยก · QC ดาบ มือ สกิล ตัวอักษรและ feed 680px · ภาพแนวคิดแผนพัฒนา รอเจ้าของรับก่อนใช้ใน S27 · ไม่มีโพสต์จริง/แก้เกม |
 | S29 | ปรับจำนวน Closed Beta รอบแรกเป็น 30 สิทธิ์ พร้อมโปสเตอร์และแคปชั่น Facebook | — | เสร็จ | Codex | [PNG + แคปชั่นพร้อมส่ง](art/proposals/marketing-closed-beta-30/README.md) · ImageGen รักษาเลย์เอาต์ S25 ใช้โลโก้ R3 จริง · Discord/Form/Sheet ปรับโควตา 30 และตรวจแล้ว · ยังไม่ได้โพสต์ Facebook · S25/S26/S27 G18.8 · เจ้าของไม่รับภาพ 30 รอบแรกเพราะความคมชัด · [รอบแก้คมชัด](art/proposals/marketing-closed-beta-30/facebook-closed-beta-30-sharp.png) คงภาพ S25 เดิมทุกพิกเซลนอกกรอบตัวเลข เปลี่ยนเฉพาะเลข 3 รอเจ้าของรับ |
 | S30 | สตอรี่บอร์ดอินโทร UPCLASS Online ก่อนทำวิดีโอ | — | เสร็จ | Codex | [ภาพรวม](art/proposals/marketing-intro-board/storyboard.png) · [ดูทีละช็อต](art/proposals/marketing-intro-board/storyboard.html) 757a6784 · ตรวจภาพและปุ่มนำทาง 9 ช็อต รวม 29 วินาที · รอเจ้าของสรุปก่อนถ่ายทำ |
+| S31 | อินโทร UPCLASS Online รอบทดลอง ความยาวไม่เกิน 30 วินาที | — | กำลังทำ | Codex | codex/upclass-intro-film · art/proposals/marketing-intro-film/ · สื่อวิดีโอจาก S30 |
 
 ---
 
