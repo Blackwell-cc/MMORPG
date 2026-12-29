@@ -1,4 +1,4 @@
-import type { StatBlock } from "../services.ts";
+import type { StatBlock, StatId } from "../services.ts";
 
 /** G4.24 v3, accepted by the owner. Opt-in progression; legacy saves keep their rules. */
 export type NoviceClass = "novice" | "warrior" | "mage" | "archer" | "assassin";
@@ -23,19 +23,34 @@ export const NOVICE = {
   crit: 5, critPerLuk: .4, critCap: 60, critDamage: 150, critDamagePerLuk: 1,
   /** (G4.32 owner 26 Dec) An Archer's STR above 5 pulls the bow harder: half an ATK per point. DEX still gives a whole one and penetration. */
   archerAtkPerStr: .5,
+  /**
+   * (G4.40 owner 30 Dec: every class raises its own stat for damage) An Assassin's AGI gives a whole ATK per point, like Warrior's STR and
+   * Archer's DEX. STR above 5 still helps the cut: half an ATK, so points spent before this rule are not lost.
+   */
+  assassinAtkPerStr: .5,
   penetrationPerDex: .5, penetrationCap: 50, castSpeedPerDex: .5, castSpeedCap: 40,
 } as const;
 export const FIRST_CLASSES: readonly FirstClass[] = ["warrior", "mage", "archer", "assassin"];
-export const CLASS_PROFILES: Readonly<Record<NoviceClass, {
+export interface ClassProfile {
   name: string; bonus: Partial<StatBlock>; hp: number; mp: number;
   /** (G4.26) Percent of max MP per second while fighting; three times that at peace. */
   mpRegenPct: number;
   /** (G6.88 owner 24 Dec) Attack speed before AGI, percent of the class's own move times. Novice swings the Warrior sword combo slower: 2.42 hits/s, not 3.23. */
   attackSpeed: number;
-}>> = {
-  novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegenPct: 1, attackSpeed: 75 },
-  warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegenPct: 1, attackSpeed: 100 },
-  mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1, attackSpeed: 100 },
-  assassin: { name: "Assassin", bonus: { agi: 5, str: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 100 },
-  archer: { name: "Archer", bonus: { dex: 5, agi: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 100 },
+  /** (G4.40) The stat that gives a whole ATK (MATK for a Mage) per point. */
+  main: StatId;
+  /** (G4.40) Percent of crit chance and dodge the class has before any LUK or AGI, and its own dodge cap. None = NOVICE.dodgeCap. */
+  crit?: number; dodge?: number; dodgeCap?: number;
+  /**
+   * (G4.40) ATK per level above NOVICE.changeLevel. The game has one pair of daggers (Lv 10) while the other classes find a better
+   * weapon every five levels, so an Assassin's hand grows instead. Take this out when daggers for Lv 15 to 40 exist (G7.137).
+   */
+  masteryAtk?: number;
+}
+export const CLASS_PROFILES: Readonly<Record<NoviceClass, ClassProfile>> = {
+  novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegenPct: 1, attackSpeed: 75, main: "str" },
+  warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegenPct: 1, attackSpeed: 100, main: "str" },
+  mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1, attackSpeed: 100, main: "int" },
+  assassin: { name: "Assassin", bonus: { agi: 5, luk: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 105, main: "agi", crit: 10, dodge: 5, dodgeCap: 25, masteryAtk: .8 },
+  archer: { name: "Archer", bonus: { dex: 5, agi: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 100, main: "dex" },
 };

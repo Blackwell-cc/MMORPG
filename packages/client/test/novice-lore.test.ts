@@ -54,7 +54,7 @@ test("ป้ายตอนชี้แถบลัด: ชื่อ ระด�
   assert.equal(noviceTip("warrior.skill1", 1), undefined);
   const hud = src("art/hud/art-hud.ts");
   assert.match(hud, /this\.noviceRanks = g\.skillTree === "novice" \? /);
-  assert.match(hud, /noviceTip\(this\.skillFaces\.get\(d\.key\)\?\.skillId/);
+  assert.match(hud, /noviceTip\(this\.skillOn\(d\)\?\.skillId/);
 });
 
 test("ไฟล์คำไม่มีตัวเลขเกมพิมพ์ไว้ และหน้าต่างใช้คำนี้เฉพาะสกิลมือใหม่", () => {

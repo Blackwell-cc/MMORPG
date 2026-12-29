@@ -885,7 +885,7 @@ export class ArtHud implements HudView {
 
   setGrowth(g: GrowthView): void {
     if (g.skillsRefunded) this.afterLoading = g.statsRefunded ? TH.v88.bothRefunded(g.skillsRefunded) : TH.v88.skillRefunded(g.skillsRefunded);
-    else if (g.statsRefunded) this.afterLoading = TH.v88.statRefunded;
+    else if (g.statsRefunded) this.afterLoading = g.jobId === "assassin" ? TH.v88.statRefundedAssassin : TH.v88.statRefunded;
     // (G4.4 · แชมป์) หน้าต่างตัวละคร V88 ใช้ทั้งก้อน (MP Job Lv ค่าสเตตัส) · ส่งต่อก่อนเช็กว่า HUD เปลี่ยนไหม
     this.v88.setGrowth(g);
     this.skillWindow.setGrowth(g);
