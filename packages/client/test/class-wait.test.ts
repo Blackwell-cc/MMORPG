@@ -112,7 +112,7 @@ test("G5.117 Archer board: a refused or unanswered confirm keeps the planned poi
   plus.click();
   const status = () => doc.querySelectorAll(".skw-tip").map((e) => e.textContent).join(" ");
   assert.doesNotMatch(status(), /คืนไม่ได้/);
-  assert.match(status(), /รีเซ็ตฟรีถึงเลเวล 30/);
+  assert.match(status(), /รีเซ็ตที่ครูนาเดีย ฟรีถึงเลเวล 30/);
   const confirm = () => buttons(doc.body, /ยืนยันอัปสกิล/)[0]!;
   confirm().click();
   assert.equal(sent.length, 1);
