@@ -24,6 +24,8 @@ export interface PartyHost {
   /** ตำแหน่งของผู้เล่นคนนี้ในห้องเรา (จากสถานะห้อง) */
   posOf(playerId: string): Vec | undefined;
   mapName(mapId: string): string;
+  /** (G11.61) หน้าตาของเราจากสถานะห้อง */
+  selfAvatar?(): string | undefined;
   /** ขนาด HUD ที่ผู้เล่นเลือก (75–110) */
   hudPercent(): number;
   /** (G11.16) ดูโปรไฟล์สมาชิกจากเมนู · ไม่มี = ไม่มีปุ่ม */
@@ -73,6 +75,7 @@ export class PartyControl {
       setRules: (exp: PartyExpMode, loot: PartyLootMode, version: number) => this.send("rules", { exp, loot, rulesVersion: version }),
       answer: (inviteId: string, accept: boolean, rulesVersion: number) => this.send("answer", { inviteId, accept, rulesVersion }),
       mapName: (id: string) => host.mapName(id),
+      selfAvatar: () => host.selfAvatar?.(),
       ...(host.profile ? { profile: (row: MemberRow) => host.profile?.({ playerId: row.playerId, name: row.name }) } : {}),
       ...(host.friends ? { friends: () => host.friends?.() } : {}),
     };
@@ -90,6 +93,11 @@ export class PartyControl {
       this.menu.open(row, memberActions(this.view, host.selfId(), row), anchor);
     });
     this.banner = new FollowBanner(host.host, () => this.stopFollow());
+  }
+
+  /** (G11.61) หน้าตาของสมาชิกคนนี้ (จาก S2C.party) */
+  seen(match: (p: { playerId: string; name: string }) => boolean): { avatar?: string; level: number } | undefined {
+    return this.view?.members.find(match);
   }
 
   // ---------- จากเซิร์ฟเวอร์ ----------

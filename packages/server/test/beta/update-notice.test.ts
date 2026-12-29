@@ -211,8 +211,14 @@ test("ไฟล์ที่เครื่องมือเขียน เซ�
   mkdirSync(join(dir, "tool"));
   const made = tool.writeNotice(at, 5, 5_000_000);
   assert.deepEqual(parseNotice(readFileSync(at, "utf8"), 5_000_000), { id: made.id, closesAt: 5_300_000 });
+  // ปิดตอนยังมีคนเล่น: ต้องประกาศจนครบเวลา และไม่ใช่ประกาศเก่า
+  assert.match(tool.notDue(at, 5_299_999)!, /ยังไม่ครบเวลา/);
+  assert.equal(tool.notDue(at, 5_300_000), undefined);
+  assert.equal(tool.notDue(at, 5_300_000 + tool.DUE_MS), undefined);
+  assert.match(tool.notDue(at, 5_300_001 + tool.DUE_MS)!, /ประกาศใหม่/);
   assert.equal(tool.clearNotice(at), true);
   assert.equal(tool.clearNotice(at), false);
+  assert.match(tool.notDue(at)!, /ยังไม่ได้ประกาศ/);
   assert.deepEqual(["1", "30", "0", "31", "-5", "5.5", "", "x", undefined].map((v) => tool.readMinutes(v)), [1, 30, ...Array(7).fill(undefined)]);
 });
 

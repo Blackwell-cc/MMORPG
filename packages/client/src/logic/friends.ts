@@ -1,6 +1,7 @@
 // รายชื่อเพื่อน คำขอ และโปรไฟล์ฝั่งเครื่องผู้เล่น (G11.16 G11.17 G11.19 G11.20 G11.21) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
 // ตรรกะล้วน (ทดสอบได้) · ค่าทั้งหมดมาจากเซิร์ฟเวอร์ (S2C.friends S2C.profileResult) เครื่องนี้แค่เรียง กรอง และแปลงเป็นข้อความ
 // ภาพที่ผ่าน: previews/party-hud/friends-A.jpg (G11.18) friends-requests.jpg (G11.20) friends-actions.jpg (G11.21) social.jpg (G11.15)
+import { jobAndLevel } from "@upclass/shared/avatar.ts";
 import type { FriendFailReason, FriendOutcome, FriendRequestView, FriendsSnapshot, FriendView, ProfileFailReason, ProfileView } from "@upclass/shared";
 
 export type FriendTab = "all" | "favorite" | "requests" | "blocked";
@@ -65,7 +66,6 @@ export const FRIENDS_TH = {
   notConnected: "ยังไม่ได้เชื่อมต่อ ลองอีกครั้ง",
   requestIn: (name: string) => `${name} ส่งคำขอเป็นเพื่อนถึงคุณ`,
   acceptedEvent: (name: string) => `${name} เป็นเพื่อนกับคุณแล้ว`,
-  level: (lv: number) => `Lv. ${lv}`,
 };
 
 const OUTCOME_TEXT: Record<FriendOutcome, (name: string) => string> = {
@@ -184,8 +184,8 @@ export function chatNameMenu(snap: FriendsSnapshot | null, playerId: string, sel
   return items;
 }
 
-/** บรรทัดเลเวล · (G11.60) เซิร์ฟเวอร์ยังไม่ส่งอาชีพ (FriendView FriendRequestView ProfileView) จึงไม่บอกอาชีพ ห้ามเดา */
-export const jobLine = (level: number): string => FRIENDS_TH.level(level);
+/** (G11.61) "Archer · Lv. 13" จากหน้าตาที่เซิร์ฟเวอร์ส่ง (shared avatar.ts) · ไม่ได้ส่งมา = "Lv. 13" ห้ามเดาอาชีพ */
+export const jobLine = (level: number, avatar?: string): string => jobAndLevel(avatar, level);
 
 /** ปุ่มเพิ่มเพื่อนบนโปรไฟล์ตามความสัมพันธ์ */
 export function profileFriendButton(p: ProfileView): { label: string; action: "request" | "accept" | null } {

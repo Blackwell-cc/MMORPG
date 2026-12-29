@@ -2,76 +2,21 @@ import logo from "../src/art/brand/upclass-online.webp";
 import { accountHref, accountPost } from "../src/logic/account.ts";
 import { NameScreen } from "../src/ui/name-screen.ts";
 import { NameFlow, randomName } from "../src/logic/player-name.ts";
+import { JOB_NAMES as labels } from "@upclass/shared/avatar.ts";
 import { encodeAppearance } from "@upclass/shared/rules/appearance.ts";
 import type { NameResult, EquippedItem } from "@upclass/shared";
-import { creatorLoadState, loadNovicePreview, Portrait, sheet } from "../src/ui/creator-art.ts";
+import { creatorLoadState } from "../src/ui/creator-art.ts";
+import { paintCharacter } from "../src/ui/character-painter.ts";
 import { prefetchTown, startGamePrefetch, stopGamePrefetch } from "../src/logic/game-prefetch.ts";
-import { PORTRAIT_ART, worldArtUrl, type PortraitImages } from "../src/art/world/assets.ts";
-import { MageArt } from "../src/art/world/mage-art.ts";
-import { ArcherArt } from "../src/art/world/archer-art.ts";
-import { outfitReady } from "../src/art/world/outfit-layers.ts";
-import { lookBits, type WornGear } from "../src/logic/warrior-look.ts";
 import { DeleteRequest, deleteAnswerStep, seatKey, selectAfterDelete } from "./stage-delete.ts";
 import "./character-stages.css";
 
 type Character = {name:string;level:number;job:"novice"|"warrior"|"mage"|"archer"|"assassin";appearance:string;equipment:EquippedItem[]};
 type Slot = {slot:"main"|"extra"|"third";character:Character|null};
-const labels = { novice:"Novice", warrior:"Warrior", mage:"Mage", archer:"Archer", assassin:"Assassin" };
 // (G1.29 · แชมป์ ทีม G 23 ธ.ค. 2026) ไอคอนถังขยะเส้นเดียวสีตามปุ่ม ไม่ใช่ภาพวาดใหม่
 const BIN='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9.5 7V4.6h5V7M6.4 7l1.1 12.4h9L17.6 7M10.2 10.6v5.6M13.8 10.6v5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-// (G18.67) โหลดเฉพาะภาพที่ภาพตัวละครอ่าน (PORTRAIT_ART 1.7 MB) ไม่ใช่ทั้ง WORLD_ART (10.9 MB)
-let portraitArt:Promise<PortraitImages>|undefined;
-const mageArt=new MageArt(), archerArt=new ArcherArt();
-function loadPortraitArt() {
-  return portraitArt ??= Promise.all(PORTRAIT_ART.map(async key=>{
-    const img=new Image();img.src=worldArtUrl(key);
-    await img.decode();return [key,img] as const;
-  })).then(entries=>Object.fromEntries(entries) as PortraitImages).catch(error=>{portraitArt=undefined;throw error;});
-}
-
-async function paintCharacter(canvas: HTMLCanvasElement, character: Character) {
-  const [style="M01", dye="3", skin="0"] = character.appearance.split(":");
-  const [atlas, art, {createFitting}] = await Promise.all([sheet(style.startsWith("F"),style),loadPortraitArt(),import("../src/art/world/headwear.ts"),loadNovicePreview()]);
-  const portrait = new Portrait(style,atlas);
-  portrait.tint(Number(dye),Number(skin));
-  const head=await createFitting(character.appearance,portrait);
-  const gear:WornGear=Object.fromEntries(character.equipment.map(item=>[item.slot,item.itemTypeId]));
-  const bits=lookBits(gear);
-  const archer=character.job==="archer",mage=character.job==="mage";
-  if(archer)archerArt.set("picker",true);else if(mage)mageArt.set("picker",true);
-  canvas.width=388;canvas.height=524;
-  const c=canvas.getContext("2d")!;
-  if (character.job === "assassin") {
-    const assassin = await import("../src/art/world/assassin-art.ts");
-    await assassin.ready();
-    if (!assassin.portrait(c,bits,true)) throw new Error("Assassin portrait unavailable");
-    return;
-  }
-  // Use the same equipment, hair fitting and class painters as the live HUD.
-  // (G18.78 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) Archer: รอภาพของตัวเองจนมาครบไม่ว่าเน็ตช้าแค่ไหน (เดิมเลิกที่ 12 วินาที เห็นแต่ชื่อ
-  // ที่ 1.6 Mbps) · ภาพไหนโหลดไม่ได้ = เลิกทันที · 12 วินาทีนับหลังภาพของตัวเองครบ (เหลือรอแค่ภาพชุดที่สวม) · Mage/Novice เหมือนเดิม
-  let deadline=performance.now()+12000;
-  for(;;){
-    if(archer){
-      const own=archerArt.portraitPictures();
-      if(own==="failed")break;
-      if(own==="loading"){
-        deadline=performance.now()+12000;
-        await new Promise<void>(resolve=>setTimeout(resolve,60));
-        continue;
-      }
-    }
-    if(performance.now()>=deadline)break;
-    if(outfitReady(bits)){
-      c.clearRect(0,0,canvas.width,canvas.height);
-      const drawn=archer?archerArt.drawPortrait(c,art,bits,head,true):mageArt.drawPortrait(c,art,bits,mage,head,true,character.job==="novice");
-      if(drawn)return;
-    }
-    await new Promise<void>(resolve=>setTimeout(resolve,60));
-  }
-  throw new Error("Character art unavailable");
-}
+const paint=(canvas:HTMLCanvasElement,c:Character)=>paintCharacter(canvas,{job:c.job,appearance:c.appearance,gear:Object.fromEntries(c.equipment.map(item=>[item.slot,item.itemTypeId]))});
 
 export async function showCharacterStages() {
   document.body.className="character-stages-body";
@@ -180,7 +125,7 @@ export async function showCharacterStages() {
       const button=document.createElement("button");button.type="button";button.className="stage-slot";button.dataset.slot=slot.slot;
       button.innerHTML=`<span class="stage-figure"></span><span class="stage-label"><strong class="stage-name"></strong><strong class="stage-name-new" aria-hidden="true"></strong><small class="stage-job"></small></span>`;
       const figure=button.querySelector<HTMLElement>(".stage-figure")!;
-      if(slot.character){const canvas=document.createElement("canvas");canvas.width=500;canvas.height=520;figure.append(canvas);painting++;void paintCharacter(canvas,slot.character).catch(()=>{figure.textContent=slot.character!.name;}).finally(()=>{painting--;});}
+      if(slot.character){const canvas=document.createElement("canvas");canvas.width=500;canvas.height=520;figure.append(canvas);painting++;void paint(canvas,slot.character).catch(()=>{figure.textContent=slot.character!.name;}).finally(()=>{painting--;});}
       else {figure.classList.add("stage-empty");figure.innerHTML='<span aria-hidden="true">+</span>';}
       button.onclick=()=>{selected=i;update();if(!slot.character)create(slot);};
       button.ondblclick=()=>{if(slot.character)play(slot);};

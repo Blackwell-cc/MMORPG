@@ -94,6 +94,8 @@ export interface PartyMemberView {
   name: string;
   level: number;
   jobLevel: number;
+  /** (G11.61) อาชีพ ทรง และชุดจริงของคนนี้ (avatar.ts) · เซิร์ฟเวอร์รุ่นเก่าไม่ส่ง */
+  avatar?: string;
   /** -1 = ยังไม่รู้ (ไม่อยู่ในห้องใด) */
   hp: number;
   maxHp: number;
@@ -137,6 +139,8 @@ export interface PartyInviteView {
   fromId: string;
   fromName: string;
   fromLevel: number;
+  /** (G11.61) อาชีพ ทรง และชุดจริงของคนนี้ (avatar.ts) · เซิร์ฟเวอร์รุ่นเก่าไม่ส่ง */
+  fromAvatar?: string;
   /** แมพของผู้ชวน ว่าง = ไม่รู้ */
   mapId: string;
   /** ชื่อสมาชิกตอนนี้ (รวมผู้ชวน) */

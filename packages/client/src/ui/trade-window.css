@@ -304,11 +304,6 @@
   border-bottom: 1px solid #cc9a5180;
   white-space: nowrap;
 }
-.tr-window .tr-face canvas {
-  width: 125%;
-  left: -12%;
-  top: 6%;
-}
 .tr-name {
   font-size: 1.3em;
   text-overflow: ellipsis;
@@ -329,12 +324,12 @@
 .tr-other .tr-face {
   background: radial-gradient(#d6f6bc, #288a71);
 }
-.tr-face img,
-.tr-face canvas {
-  width: 110%;
+/* (G11.61) ภาพตัวจริง 388×524 ครอบหัวและไหล่ แบบเดียวกับหน้าเพื่อน */
+.tr-face img {
+  width: 134%;
   position: absolute;
-  left: -5%;
-  top: 0;
+  left: -17%;
+  top: -6%;
 }
 .peer-wait,
 .peer-ready {

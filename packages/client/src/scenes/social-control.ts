@@ -19,7 +19,7 @@ import {
   type FriendTab,
 } from "../logic/friends.ts";
 import type { GameLink } from "../net/link.ts";
-import { FriendMenu, FriendsPanel, ProfileWindow, SocialDialogs, type BlockHook, type FriendsUiDeps, type Who } from "../ui/social-ui.ts";
+import { FriendMenu, FriendsPanel, ProfileWindow, SocialDialogs, type BlockHook, type FriendsUiDeps, type Seen, type Who } from "../ui/social-ui.ts";
 import type { HudView } from "../view/renderer.ts";
 import type { PartyControl } from "./party-control.ts";
 
@@ -33,6 +33,8 @@ export interface SocialHost {
   newRequestId(): string;
   selfId(): string | undefined;
   selfName(): string;
+  /** (G11.61) หน้าตาและเลเวลของคนที่อยู่ในห้องนี้ (จากสถานะห้อง) */
+  inRoom(match: (p: { playerId: string; name: string }) => boolean): Seen | undefined;
   /** เวลาเซิร์ฟเวอร์ (ms) · ใช้กับ "เห็นล่าสุด" */
   serverNow(): number;
   mapName(mapId: string): string;
@@ -46,7 +48,8 @@ const LAYOUT_MS = 250;
 
 type Pending =
   | { kind: "friend"; msg: FriendMessage; name: string; sentAt: number }
-  | { kind: "profile"; requestId: string; target: { playerId?: string; name: string }; sentAt: number };
+  /** peek = ถามเงียบ ๆ เพื่อเติมภาพและอาชีพในกล่องเพิ่มเพื่อน/ชวนปาร์ตี้ (G11.61) */
+  | { kind: "profile" | "peek"; requestId: string; target: { playerId?: string; name: string }; sentAt: number };
 
 export class SocialControl {
   private snap: FriendsSnapshot | null = null;
@@ -81,6 +84,8 @@ export class SocialControl {
       party: () => host.party.brief(),
       inMyParty: (id) => host.party.isMember(id),
       selfName: () => host.selfName(),
+      seen: (t) => this.seen(t),
+      peek: (t) => this.peek(t),
     };
     this.interaction = new InteractionPanel(host.host, host.link, text => host.hud.notice(text,"info"), () => host.onDuel?.());
     this.menu = new FriendMenu(host.host);
@@ -88,7 +93,7 @@ export class SocialControl {
     this.panel = new FriendsPanel(host.host, deps, this.menu, this.dialogs);
     this.profile = new ProfileWindow(host.host, {
       whisper: () => this.whisper,
-      befriend: (p) => this.dialogs.addFriend({ playerId: p.playerId, name: p.name }, host.selfName()),
+      befriend: (p) => this.dialogs.addFriend({ playerId: p.playerId, name: p.name }),
       accept: (p) => this.sendFriend("accept", { playerId: p.playerId, name: p.name }),
       invite: (p) => this.dialogs.invite({ playerId: p.playerId, name: p.name, level: p.level }, host.party.brief()),
       canInvite: (p) => p.relation !== "self" && p.online === true && !host.party.isMember(p.playerId),
@@ -134,7 +139,7 @@ export class SocialControl {
       onPress:()=>this.interaction.invite(kind,target.playerId),
     }));
     const available = this.host.link.sendInteraction && !this.blocks?.isBlocked(target.playerId);
-    this.menu.openPlayer(target.name, available ? [...actions,...extra] : actions, clientX, clientY, zoom);
+    this.menu.openPlayer(target.name, this.seen(target), available ? [...actions,...extra] : actions, clientX, clientY, zoom);
     return true;
   }
 
@@ -171,6 +176,11 @@ export class SocialControl {
     const p = this.pending.get(r.requestId);
     const duplicate = !p && this.done.has(r.requestId);
     this.log.push({ at: performance.now(), requestId: r.requestId, action: "profile", ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), ...(duplicate ? { duplicate } : {}) });
+    if (p?.kind === "peek") {
+      this.finish(r.requestId);
+      if (r.ok && r.profile) this.dialogs.learn(p.target, r.profile);
+      return;
+    }
     if (!p || p.kind !== "profile") return;
     this.finish(r.requestId);
     if (!this.profile.isWaiting(r.requestId)) return;
@@ -235,7 +245,7 @@ export class SocialControl {
   /** กล่องยืนยันส่งคำขอเป็นเพื่อน */
   askAddFriend(target: { playerId?: string; name: string }): void {
     if (!this.ready()) return;
-    this.dialogs.addFriend(target, this.host.selfName());
+    this.dialogs.addFriend(target);
     this.layout(true);
   }
 
@@ -265,7 +275,7 @@ export class SocialControl {
       if (p.kind === "profile") {
         if (this.profile.isWaiting(id)) this.profile.close();
         this.host.hud.notice(profileFailText(undefined), "warn");
-      } else this.host.hud.notice(friendFailText(undefined), "warn");
+      } else if (p.kind === "friend") this.host.hud.notice(friendFailText(undefined), "warn");
     }
     if (now - this.lastLayoutAt >= LAYOUT_MS) {
       this.lastLayoutAt = now;
@@ -305,6 +315,23 @@ export class SocialControl {
     if (this.host.link.sendFriend && this.host.link.sendProfile) return true;
     this.host.hud.notice(FRIENDS_TH.needServer, "info");
     return false;
+  }
+
+  /** (G11.61) หน้าตาที่เครื่องนี้รู้แล้ว: คนในแมพ → ปาร์ตี้ → รายชื่อเพื่อนและคำขอ · playerId = "" คือตัวเรา */
+  private seen(target: { playerId?: string; name: string }): Seen {
+    const id = target.playerId === "" ? this.host.selfId() : target.playerId;
+    const name = target.name.trim().toLocaleLowerCase("en");
+    const match = (p: { playerId: string; name: string }) => (id ? p.playerId === id : p.name.toLocaleLowerCase("en") === name);
+    const s = this.snap;
+    const found = this.host.inRoom(match) ?? this.host.party.seen(match) ?? s?.friends.find(match) ?? s?.incoming.find(match) ?? s?.outgoing.find(match);
+    return found ? { ...(found.avatar ? { avatar: found.avatar } : {}), ...(found.level ? { level: found.level } : {}) } : {};
+  }
+
+  /** (G11.61) ยังไม่รู้หน้าตา: ถามโปรไฟล์เงียบ ๆ · ไม่ได้คำตอบ = คงเงาคนไว้ ไม่ขึ้นข้อความ */
+  private peek(target: { playerId?: string; name: string }): void {
+    const requestId = this.host.newRequestId();
+    if (!this.host.link.sendProfile?.({ requestId, ...this.targetFields(target) })) return;
+    this.pending.set(requestId, { kind: "peek", requestId, target, sentAt: performance.now() });
   }
 
   private targetFields(t: { playerId?: string; name: string }): { targetId: string } | { targetName: string } {

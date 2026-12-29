@@ -145,7 +145,7 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .pty-hud-title button{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0 6px 0 0;border:0!important;background:none!important;text-align:right;font-size:18px;line-height:26px;touch-action:manipulation}
 .touch-ui .pty-hud.compact .pty-hud-list{overflow:hidden}
 .touch-ui .pty-hud.compact .pty-hud-row{box-sizing:border-box;height:44px;min-height:0;min-width:0;padding:1px 4px;gap:0;touch-action:manipulation}
-.touch-ui .pty-hud-line small{display:none}
+.touch-ui .pty-hud-line .pty-hud-range,.touch-ui .pty-hud-job small{display:none}
 .tp-landscape .pty-hud{display:flex;height:44px;width:auto!important}
 .tp-landscape .pty-hud[hidden]{display:none}
 .tp-landscape .pty-hud-title{width:44px;flex:none}
@@ -159,14 +159,19 @@ html.touch-ui[data-touch-hud] .bg-tag>:not(i){display:none}
 html.touch-ui[data-touch-hud] .bg-tag>i{display:block}
 html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .pty-hud-row .pty-pic{display:none}
+/* (G11.61) จอตั้ง: อาชีพอยู่บรรทัดของตัวเอง ชื่อจึงไม่ถูกตัดสั้น */
+.tp-portrait .pty-card .pty-line{flex-wrap:wrap;row-gap:0}
+.tp-portrait .pty-card .pty-line b{flex:1 1 0}
+.tp-portrait .pty-card .pty-line small{order:9;flex:1 0 100%}
 .touch-ui .pty-hud-info{gap:1px;grid-template-columns:minmax(0,1fr)}
 .touch-ui .pty-hud.compact .pty-hud-line{font-size:12px;gap:0;overflow:hidden}
-.touch-ui .pty-hud-line b{line-height:18px;text-overflow:clip}
-.touch-ui .pty-hud.compact .pty-hud-foot{display:none}
-.touch-ui .pty-hud.compact .pty-hud-meter{height:9px;gap:0}
-.touch-ui .pty-hud.compact .pty-hud-meter .pty-gauge{height:8px;border-width:1px;box-sizing:border-box}
+.touch-ui .pty-hud-line b{line-height:15px;text-overflow:clip}
+.touch-ui .pty-hud.compact .pty-hud-foot{height:11px}
+.touch-ui .pty-hud.compact .pty-hud-job{font-size:9.5px;line-height:11px;letter-spacing:-.2px}
+.touch-ui .pty-hud.compact .pty-hud-meter{height:7px;gap:0}
+.touch-ui .pty-hud.compact .pty-hud-meter .pty-gauge{height:7px;border-width:1px;box-sizing:border-box}
 .touch-ui .pty-hud.compact .pty-hud-meter.mp{display:flex}
-.touch-ui .pty-hud.compact .pty-hud-meter.mp .pty-gauge{height:6px}
+.touch-ui .pty-hud.compact .pty-hud-meter.mp .pty-gauge{height:5px}
 .touch-ui .pty-hud.compact .pty-hud-meter b{display:none}
 .touch-ui .pty-hud-more{box-sizing:border-box;height:20px;padding:0 4px;font-size:12.5px;line-height:20px;text-align:center}
 .tp-landscape .pty-hud-more{height:44px;line-height:44px;width:24px;padding:0}

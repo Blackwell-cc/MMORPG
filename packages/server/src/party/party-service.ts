@@ -34,6 +34,8 @@ export interface SeatView {
   downAt: number;
   x: number;
   y: number;
+  /** (G11.61) อาชีพ ทรง และชุด (shared avatar.ts) */
+  avatar?: string;
 }
 
 /** ห้องแมพที่ลงทะเบียนกับบริการ (สร้างโดย ./party-room.ts) */
@@ -314,7 +316,7 @@ export class PartyService {
       joinedAt: now + party.members.size * 1e-3,
       lastSeenAt: now,
       following: "",
-      last: { name, level: seat?.level ?? 1, jobLevel: seat?.jobLevel ?? 1, hp: -1, maxHp: -1, mp: -1, maxMp: -1, mapId: seat?.mapId ?? "", down: false, downAt: 0 },
+      last: { name, level: seat?.level ?? 1, jobLevel: seat?.jobLevel ?? 1, hp: -1, maxHp: -1, mp: -1, maxMp: -1, mapId: seat?.mapId ?? "", down: false, downAt: 0, ...(seat?.avatar ? { avatar: seat.avatar } : {}) },
     });
     this.#memberOf.set(playerId, party.id);
     // อยู่ในปาร์ตี้แล้ว คำเชิญอื่นที่ส่งถึงคนนี้ใช้ไม่ได้อีก
@@ -547,6 +549,7 @@ export class PartyService {
       mapId: seat.mapId,
       down: seat.hp <= 0,
       downAt: seat.hp <= 0 ? seat.downAt : 0,
+      ...(seat.avatar ? { avatar: seat.avatar } : {}),
     };
   }
 
@@ -641,11 +644,13 @@ export class PartyService {
       const party = inv.partyId ? this.#parties.get(inv.partyId) : this.#partyOf(inv.fromId);
       const from = idx.get(inv.fromId);
       const fromMember = party?.members.get(inv.fromId);
+      const fromAvatar = from?.avatar ?? fromMember?.last.avatar;
       out.push({
         inviteId: inv.id,
         fromId: inv.fromId,
         fromName: inv.fromName,
         fromLevel: from?.level ?? fromMember?.last.level ?? 1,
+        ...(fromAvatar ? { fromAvatar } : {}),
         mapId: from?.mapId ?? fromMember?.last.mapId ?? "",
         members: party ? this.#ordered(party).map((m) => m.name) : [inv.fromName],
         max: PARTY.maxMembers,

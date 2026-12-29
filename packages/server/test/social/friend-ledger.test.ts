@@ -1,5 +1,6 @@
 // ที่บันทึกเพื่อนและคำขอ (G11.17 G11.19 G11.21 · แชมป์ ทีม E 16 ธ.ค. 2026 · ฐานข้อมูลรุ่น 11)
 // ชุดเดียวกันรันกับ SQLite และตัวในหน่วยความจำ ผลต้องตรงกัน · SQLite: ปิดเปิดแล้วอยู่ครบ และไฟล์รุ่น 10 อัปเดตได้
+import { jobNameOf, readAvatar } from "@upclass/shared/avatar.ts";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
@@ -282,4 +283,21 @@ test("SQLite: ไฟล์รุ่น 10 อัปเดตถึงรุ่�
   assert.deepEqual((await s.friends.friendGraph("old2")).friends, [{ friendId: "old1", favorite: false, since: 10 }]);
   assert.deepEqual(await s.friends.blockList("old1"), [], "ไฟล์เดิมไม่มีใครบล็อกใคร");
   assert.equal(await s.friends.setBlock("old2", "old1", true, 11), true);
+});
+
+test("(G11.61) การ์ดของคนออฟไลน์บอกอาชีพ ทรง และชุดที่สวมจากบันทึกจริง", async (t) => {
+  const saves = tempSaves(t);
+  const kit = saves.open();
+  const [a, b] = await people(kit, "Aster", "Rin");
+  const db = new DatabaseSync(saves.file);
+  db.prepare("UPDATE players SET job_id = 'archer' WHERE player_id = ?").run(a!);
+  db.prepare("INSERT OR REPLACE INTO player_appearance (player_id, look) VALUES (?, 'F02:6:1')").run(a!);
+  const worn = db.prepare("SELECT slot, item_type_id FROM equipped_items WHERE player_id = ?").all(a!) as { slot: string; item_type_id: string }[];
+  db.close();
+  const cards = await kit.friends.playerCards([a!, b!]);
+  const seen = readAvatar(cards.find((c) => c.playerId === a)!.avatar)!;
+  assert.equal(seen.job, "archer");
+  assert.equal(seen.look, "F02:6:1");
+  for (const [slot, item] of Object.entries(seen.gear)) assert.equal(item, worn.find((w) => w.slot === slot)?.item_type_id);
+  assert.notEqual(jobNameOf(cards.find((c) => c.playerId === b)!.avatar), "", "คนที่ยังไม่เลือกทรงก็รู้อาชีพ");
 });

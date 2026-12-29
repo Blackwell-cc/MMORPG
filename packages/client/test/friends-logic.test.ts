@@ -1,6 +1,7 @@
 // เพื่อนฝั่งเครื่องผู้เล่น (G11.16 G11.17 G11.19 G11.21 แชมป์ ทีม E): เรียง กรอง เวลา เมนู ความสัมพันธ์ ข้อความ ขนาดแผง
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { avatarText } from "@upclass/shared/avatar.ts";
 import type { FriendsSnapshot, FriendView, ProfileView } from "@upclass/shared";
 import {
   agoText,
@@ -135,8 +136,11 @@ test("friendsPanelPlace: 1920 HUD 85% = ×4/3 ของภาพ · จอเต
   assert.ok(small.top >= FRIENDS_PANEL.gap);
 });
 
-test("(G11.60) เซิร์ฟเวอร์ยังไม่ส่งอาชีพ: เพื่อน คำขอ และโปรไฟล์บอกเลเวลอย่างเดียว ไม่เดาว่าเป็นนักรบ", () => {
-  assert.equal(jobLine(12), FRIENDS_TH.level(12));
+test("(G11.61) เพื่อน คำขอ และโปรไฟล์บอกอาชีพจริงกับเลเวล · ไม่รู้อาชีพ = เลเวลอย่างเดียว ไม่เดาว่าเป็นนักรบ", () => {
+  assert.equal(jobLine(12), "Lv. 12");
+  assert.equal(jobLine(12, "ninja|M01:3:0|||||"), "Lv. 12");
+  assert.equal(jobLine(13, avatarText("archer", "F02:6:1", () => undefined)), "Archer · Lv. 13");
+  assert.equal(jobLine(15, avatarText("assassin", "M03:1:0", () => undefined)), "Assassin · Lv. 15");
   assert.doesNotMatch(jobLine(12) + JSON.stringify(FRIENDS_TH), /นักรบ/);
 });
 

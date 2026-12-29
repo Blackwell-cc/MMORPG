@@ -1,13 +1,20 @@
+import { jobNameOf } from "@upclass/shared/avatar.ts";
 import type { SparState } from "@upclass/shared/sparring.ts";
+import { portraitInto } from "./class-portrait.ts";
 import { el, keepFromGame } from "./town-panels.ts";
 import "./sparring.css";
 
-function side(parent: HTMLElement, rival: boolean) {
-  const wrap = el("div", rival ? "spar-side spar-rival" : "spar-side", parent);
+function side(parent: HTMLElement, rival: boolean, avatar: string | undefined) {
+  const box = el("div", rival ? "spar-side spar-rival" : "spar-side", parent);
+  // (G11.61) ภาพตัวจริงและชื่ออาชีพของทั้งสองฝ่าย
+  portraitInto(el("div", "spar-face", box), avatar);
+  const wrap = el("div", "spar-life", box);
   const row = el("div", "spar-name", wrap);
   const name = el("b", "", row),
     value = el("span", "", row);
   const fill = el("div", "", el("div", "spar-track", wrap));
+  const job = jobNameOf(avatar);
+  if (job) el("small", "spar-job", wrap).textContent = job;
   return (title: string, hp: number, max: number) => {
     if (name.textContent !== title) name.textContent = title;
     const label = hp + " / " + max;
@@ -24,12 +31,13 @@ export class Sparring {
   private count: HTMLElement;
   private own: ReturnType<typeof side>;
   private rival: ReturnType<typeof side>;
-  constructor(parent: HTMLElement, surrender: () => void) {
+  /** avatars = [เรา, คู่ประลอง] */
+  constructor(parent: HTMLElement, surrender: () => void, avatars?: [string, string]) {
     const root = (this.root = el("div", "spar-ring", parent));
     const strip = el("div", "spar-strip", root);
-    this.own = side(strip, false);
+    this.own = side(strip, false, avatars?.[0]);
     this.clock = el("b", "spar-clock", strip);
-    this.rival = side(strip, true);
+    this.rival = side(strip, true, avatars?.[1]);
     const foot = el("div", "spar-foot", root);
     el("span", "", foot).textContent = "ประลอง 1v1  ·  รัศมี 15 ม.";
     const quit = el("button", "", foot);

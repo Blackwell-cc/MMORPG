@@ -1,5 +1,6 @@
 // บริการเพื่อนและโปรไฟล์ (G11.16 G11.17 G11.19 G11.21 · แชมป์ ทีม E 16 ธ.ค. 2026)
 // ห้องจำลอง (PartyRoomLink) + ที่บันทึกในหน่วยความจำ · ทดสอบสิทธิ์เห็นพื้นที่ บล็อก ย้ายแมพ ออฟไลน์ เชื่อมใหม่ กันส่งซ้ำ และโปรไฟล์
+import { avatarText } from "@upclass/shared/avatar.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { S2C, type FriendEvent, type FriendResult, type FriendsSnapshot, type ProfileResult } from "@upclass/shared";
@@ -329,4 +330,35 @@ test("G11.56 ขอแล้วยกเลิกวนซ้ำ: อีกฝ�
   assert.equal(w.town.count("s-Rin", S2C.friendEvent), 3);
   await w.social.handleFriend(w.town, "s-Rin", { requestId: "yes", action: "accept", targetId: w.ids.Aster });
   assert.equal(w.meadow.count("s-Aster", S2C.friendEvent), 1);
+});
+
+test("(G11.61) เพื่อน คำขอ และโปรไฟล์ได้หน้าตาตามอาชีพปัจจุบัน · เปลี่ยนอาชีพแล้วรายชื่อเปลี่ยนตาม · ออกไปแล้วยังรู้อาชีพล่าสุด", async () => {
+  const w = await world();
+  await w.befriend("Aster", "Rin");
+  w.meadow.sit(w.ids.Aster!, "Aster").avatar = avatarText("assassin", "M03:1:0", () => undefined);
+  const rin = w.town.sit(w.ids.Rin!, "Rin");
+  rin.avatar = avatarText("novice", "F02:6:1", () => undefined);
+  w.town.sit(w.ids.Mali!, "Mali").avatar = avatarText("mage", "F05:9:0", () => undefined);
+  await w.settle();
+  const friend = () => w.social.snapshotOf(w.ids.Aster!)!.friends[0]!;
+  assert.equal(friend().avatar, rin.avatar);
+
+  rin.avatar = avatarText("archer", "F02:6:1", () => undefined);
+  w.clock.now += 1_000;
+  await w.settle();
+  assert.equal(friend().avatar, rin.avatar);
+  assert.equal(w.meadow.last<FriendsSnapshot>("s-Aster", S2C.friends)!.friends[0]!.avatar, rin.avatar, "ส่งรายชื่อใหม่เองเมื่ออาชีพเปลี่ยน");
+
+  await w.social.handleFriend(w.town, "s-Mali", { requestId: "m", action: "request", targetId: w.ids.Aster });
+  await w.settle();
+  assert.match(w.meadow.last<FriendsSnapshot>("s-Aster", S2C.friends)!.incoming[0]!.avatar!, /^mage\|/);
+  await w.social.handleProfile(w.meadow, "s-Aster", { requestId: "p", targetId: w.ids.Mali });
+  assert.match(w.meadow.last<ProfileResult>("s-Aster", S2C.profileResult)!.profile!.avatar!, /^mage\|/);
+
+  w.town.leave(w.ids.Rin!);
+  await w.settle();
+  w.clock.now += FRIENDS.travelGraceMs + 1;
+  await w.settle();
+  assert.equal(friend().online, false);
+  assert.equal(friend().avatar, rin.avatar);
 });

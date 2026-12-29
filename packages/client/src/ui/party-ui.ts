@@ -1,15 +1,17 @@
 // หน้าต่างและกรอบปาร์ตี้ (G11.2 G11.12) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
 // ภาพที่เจ้าของอนุมัติ: previews/auto-settings/b-party/{roster,sharing}.png · previews/party-actions/{member,follow,confirm,invite}.png
 //   กรอบ HUD แบบ C ซ้าย previews/party-hud/C-left.jpg (x 25 y 231 กว้าง 296 ที่ 1920×1080 HUD 85%) · สีและขนาดคัดจาก stills.css (.C)
-// ไม่มีภาพใหม่: ไอคอน HUD 5×5 (icons.png) ปุ่มปิด V71 รูปหน้า = idle.png ของนักรบ (ทุกคนเป็นนักรบ ยังไม่มีอาชีพอื่น)
+// ไม่มีภาพใหม่: ไอคอน HUD 5×5 (icons.png) ปุ่มปิด V71 รูปหน้า = ตัวจริงของแต่ละคน (G11.61 class-portrait.ts)
 //   มงกุฎและประตูเป็น SVG ที่ Codex เขียนไว้ใน previews/party-actions/render.cjs (โค้ด ไม่ใช่ไฟล์ภาพ)
 // หน้าต่างแค่วาดและส่งคำขอผ่าน PartyUiDeps · ผลทุกอย่างมาจากเซิร์ฟเวอร์ (scenes/party-control.ts)
+import { jobAndLevel, jobNameOf } from "@upclass/shared/avatar.ts";
 import type { PartyInviteView, PartyView } from "@upclass/shared";
 import { PARTY, PARTY_EXP_LABEL, PARTY_EXP_MODES, PARTY_LOOT_LABEL, PARTY_LOOT_MODES, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { barText, expModeName, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, sharingExample, type MemberRow } from "../logic/party.ts";
+import { portraitInto } from "./class-portrait.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -64,6 +66,8 @@ export interface PartyUiDeps {
   setRules(exp: PartyExpMode, loot: PartyLootMode, version: number): void;
   answer(inviteId: string, accept: boolean, rulesVersion: number): void;
   mapName(mapId: string): string;
+  /** (G11.61) หน้าตาของเราเอง (การ์ดของเราก่อนมีปาร์ตี้) */
+  selfAvatar?(): string | undefined;
   /** (G11.16) เปิดโปรไฟล์สมาชิก · ไม่มี = ไม่มีปุ่มในเมนู */
   profile?(row: MemberRow): void;
   /** (G11.19) เปิดรายชื่อเพื่อน · ไม่มี = ไม่มีปุ่มท้ายหน้าต่าง */
@@ -77,10 +81,12 @@ function icon(index: number, className: string, parent?: HTMLElement): HTMLEleme
   return i;
 }
 
-function portrait(className: string, parent?: HTMLElement): HTMLElement {
+/** (G11.61) ภาพคนตามอาชีพ ทรง และชุดจริง · ไม่รู้ = เงาคน */
+function portrait(className: string, parent: HTMLElement, avatar: string | undefined): HTMLElement {
   const p = el("div", `pty-pic ${className}`, parent);
-  img(HUD_ASSETS.hero.url, "", el("div", "", p));
-  return p;
+  const inner = el("div", "", p);
+  portraitInto(inner, avatar);
+  return inner;
 }
 
 function button(className: string, text: string, parent: HTMLElement, onClick: () => void): HTMLButtonElement {
@@ -357,11 +363,11 @@ export class PartyWindow {
   private card(row: MemberRow): HTMLElement {
     const c = el("div", `pty-card${row.self ? " self" : ""}${row.online ? "" : " off"}`);
     c.dataset.player = row.playerId;
-    portrait("round", c);
+    portrait("round", c, row.avatar);
     const info = el("div", "pty-info", c);
     const line = el("div", "pty-line", info);
     el("b", "", line).textContent = row.name;
-    el("small", "", line).textContent = PARTY_TH.lv(row.level);
+    el("small", "", line).textContent = PARTY_TH.job(row);
     const badge = row.self && row.leader ? PARTY_TH.youLeader : row.self ? PARTY_TH.you : row.leader ? PARTY_TH.leader : "";
     if (badge) el("span", `pty-badge${row.self && !row.leader ? " you" : ""}`, line).textContent = badge;
     if (!row.self && this.view) {
@@ -392,7 +398,7 @@ export class PartyWindow {
   /** ยังไม่มีปาร์ตี้: การ์ดของเราเอง (ค่าจากสถานะห้อง ไม่มีสถานะปาร์ตี้) */
   private placeholderSelf(): HTMLElement {
     const c = el("div", "pty-card self");
-    portrait("round", c);
+    portrait("round", c, this.deps.selfAvatar?.());
     const info = el("div", "pty-info", c);
     const line = el("div", "pty-line", info);
     el("b", "", line).textContent = PARTY_TH.you;
@@ -417,6 +423,7 @@ interface MenuDeps {
 
 export class MemberMenu {
   private readonly root: HTMLDivElement;
+  private readonly face: HTMLElement;
   private readonly name: HTMLElement;
   private readonly sub: HTMLElement;
   private readonly items: HTMLElement;
@@ -436,7 +443,7 @@ export class MemberMenu {
     this.root.hidden = true;
     keepInside(this.root);
     const head = el("div", "pty-menu-head", this.root);
-    portrait("round small", head);
+    this.face = portrait("round small", head, undefined);
     this.name = el("b", "", head);
     this.sub = el("small", "", head);
     this.items = el("div", "pty-menu-items", this.root);
@@ -450,7 +457,8 @@ export class MemberMenu {
     this.close();
     this.onClosed = onClosed;
     this.name.textContent = row.name;
-    this.sub.textContent = PARTY_TH.lv(row.level);
+    this.sub.textContent = PARTY_TH.job(row);
+    portraitInto(this.face, row.avatar);
     const items: HTMLElement[] = [];
     const item = (iconHtml: string | number, text: string, cls: string, act: () => void) => {
       const b = el("button", `pty-menu-item ${cls}`);
@@ -658,6 +666,8 @@ export class InviteCard {
   private readonly more: HTMLElement;
   private readonly yes: HTMLButtonElement;
   private readonly no: HTMLButtonElement;
+  private readonly face: HTMLElement;
+  private readonly job: HTMLElement;
   private current: PartyInviteView | undefined;
   private key = "";
 
@@ -675,7 +685,11 @@ export class InviteCard {
     el("span", "", head).textContent = PARTY_TH.inviteTitle;
     const body = el("div", "pty-invite-body", this.root);
     const right = el("div", "pty-invite-right", body);
-    this.title = el("h3", "", right);
+    const from = el("div", "pty-invite-from", right);
+    this.face = portrait("round", from, undefined);
+    const who = el("div", "", from);
+    this.title = el("h3", "", who);
+    this.job = el("small", "", who);
     const mapLine = el("p", "pty-invite-map", right);
     icon(ICON.map, "", mapLine);
     this.map = el("span", "", mapLine);
@@ -708,10 +722,12 @@ export class InviteCard {
       this.key = "";
       return;
     }
-    const key = `${inv.inviteId}|${inv.rules.version}|${inv.members.join(",")}|${live.length}`;
+    const key = `${inv.inviteId}|${inv.rules.version}|${inv.members.join(",")}|${live.length}|${inv.fromLevel}|${inv.fromAvatar ?? ""}`;
     if (key !== this.key) {
       this.key = key;
-      this.title.textContent = PARTY_TH.inviteFrom(inv.fromName + " (Lv. " + inv.fromLevel + ")");
+      this.title.textContent = PARTY_TH.inviteFrom(inv.fromName);
+      this.job.textContent = jobAndLevel(inv.fromAvatar, inv.fromLevel);
+      portraitInto(this.face, inv.fromAvatar);
       this.map.textContent = this.deps.mapName(inv.mapId);
       this.members.textContent = PARTY_TH.inviteMembers(inv.members.length, inv.max);
       this.exp.textContent = expModeName(inv.rules.exp);
@@ -856,21 +872,27 @@ export class PartyFrame {
     const sec = el("section", `pty-hud-row ${r.state.kind}${r.online ? "" : " off"}`);
     sec.tabIndex = 0;
     sec.setAttribute("role", "button");
-    sec.setAttribute("aria-label", `${r.name} ${PARTY_TH.lv(r.level)}`);
-    portrait("", sec);
+    sec.setAttribute("aria-label", `${r.name} ${PARTY_TH.job(r)}`);
+    portrait("", sec, r.avatar);
     const info = el("div", "pty-hud-info", sec);
     const line = el("div", "pty-hud-line", info);
     el("b", "", line).textContent = r.name;
-    el("small", "", line).textContent = PARTY_TH.lv(r.level);
-    const foot = el("div", "pty-hud-foot", info);
-    const st = el("span", "pty-hud-state", foot);
-    st.innerHTML = mark(r.state.kind);
-    el("span", "", st).textContent = r.state.text;
     if (r.range) {
-      const rg = el("span", "pty-hud-range", foot);
+      const rg = el("span", "pty-hud-range", line);
       el("strong", "", rg).textContent = r.range.arrow;
       el("span", "", rg).textContent = PARTY_TH.meters(r.range.meters);
     }
+    // (G11.61) บรรทัดที่สอง: อาชีพและเลเวล · สถานะสั้นอยู่ขวา · สถานะยาว (ชื่อแมพ เวลารอฟื้น) ได้บรรทัดของตัวเองแทนหลอด MP
+    const foot = el("div", "pty-hud-foot", info);
+    const job = jobNameOf(r.avatar);
+    const klass = el("span", "pty-hud-job", foot);
+    if (job) el("b", "", klass).textContent = job;
+    el("small", "", klass).textContent = `${job ? " · " : ""}Lv. ${r.level}`;
+    const long = r.state.kind === "away" || r.state.kind === "down";
+    const st = el("span", `pty-hud-state${long ? " long" : ""}`, long ? info : foot);
+    st.innerHTML = mark(r.state.kind);
+    el("span", "", st).textContent = r.state.text;
+    if (long) st.title = r.state.text;
     if (r.state.kind === "down") {
       const m = el("div", "pty-hud-meter", info);
       bar("hp", 0, m).classList.add("revive");
@@ -879,7 +901,7 @@ export class PartyFrame {
         ["hp", r.hpFrac, barText(r.hp, r.maxHp)],
         ["mp", r.mpFrac, barText(r.mp, r.maxMp)],
       ] as const) {
-        const m = el("div", `pty-hud-meter ${kind}`, info);
+        const m = el("div", `pty-hud-meter ${kind}${long ? " spare" : ""}`, info);
         bar(kind, f, m);
         el("b", "", m).textContent = text;
       }
@@ -956,9 +978,9 @@ function css(): string {
 .pty-pic img{position:absolute;left:50%;transform:translateX(-50%);width:129%;top:-6%}
 .pty-pic.small{width:46px;height:46px}.pty-pic.tiny{width:40px;height:40px;border-width:2px}
 .pty-pic.big{width:200px;height:200px;border-radius:14px;border:0;box-shadow:none;background:radial-gradient(#3a7f6b,#173e36)}
-.pty-info{flex:1;min-width:0;display:grid;gap:4px}
+.pty-info{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 .pty-line{display:flex;align-items:baseline;gap:12px}
-.pty-line b{font-size:22px;font-weight:600}.pty-line small{font-size:17px;color:#4f5f52}
+.pty-line b{font-size:22px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pty-line small{font-size:17px;color:#4f5f52;flex:none;white-space:nowrap}
 .pty-badge{margin-left:auto;font-size:14px;font-weight:600;color:#fff4dc;background:#8a4d1d;border-radius:99px;padding:1px 12px}
 .pty-badge.you{background:#1d5446}
 .pty-win .pty-more{margin-left:auto;width:38px;height:28px;border-radius:7px;background:#ead7a8;border:1px solid #b89155;font-weight:700;line-height:20px}
@@ -1024,7 +1046,10 @@ function css(): string {
 .pty-invite-card header{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;font-size:16px;font-weight:600;color:#ffedc4}
 .pty-invite-card .pty-icon{width:21px;height:21px}
 .pty-invite-right{padding:11px 16px;background:linear-gradient(115deg,#fff6de,#f4dfb6);border-block:1px solid #c89a52}
-.pty-invite-right h3{margin:0 0 4px;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.pty-invite-from{display:flex;align-items:center;gap:12px;margin-bottom:7px}
+.pty-invite-from .pty-pic{width:54px;height:54px;border-width:2px}
+.pty-invite-from small{font-size:13px;font-weight:600;color:#8a5523}
+.pty-invite-right h3{margin:0 0 1px;font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .pty-invite-map,.pty-invite-team{display:inline-flex;align-items:center;vertical-align:middle;gap:4px;font-size:12px;color:#735338;margin:0 6px 0 0}
 .pty-invite-right hr{border:0;border-top:1px solid #d7bb8a;margin:7px 0 4px}
 .pty-invite-right .pty-rule{font-size:14px;line-height:25px;gap:7px}
@@ -1047,11 +1072,14 @@ function css(): string {
 .pty-hud-row.low:before,.pty-hud-row.down:before{position:absolute;content:'';top:12px;bottom:12px;left:0;width:5px;background:#bb4a2e;border-radius:0 6px 6px 0}
 .pty-hud-row.down .pty-pic img,.pty-hud-row.off .pty-pic img{filter:grayscale(1) brightness(.81)}
 .pty-hud-row.off{opacity:.78}
-.pty-hud-info{flex:1;min-width:0;display:grid;gap:1px}
+.pty-hud-info{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
 .pty-hud-line{display:flex;align-items:baseline;gap:9px;font-size:20px;font-weight:600;white-space:nowrap}
 .pty-hud-line b{overflow:hidden;text-overflow:ellipsis}
-.pty-hud-line small{font-weight:500;font-size:15px;color:#665033}
+.pty-hud-line .pty-hud-range{margin-left:auto;flex:none}
 .pty-hud-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;height:23px;margin-bottom:1px}
+.pty-hud-job{flex:none;font-size:15px;white-space:nowrap;color:#665033}
+.pty-hud-job b{font-weight:600;color:#1d5446}.pty-hud-job small{font-size:inherit}
+.pty-hud-state.long{height:19px}.pty-hud-meter.mp.spare{display:none}
 .pty-hud-state{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600;color:#875627;white-space:nowrap;overflow:hidden}
 .pty-hud-row.low .pty-hud-state,.pty-hud-row.down .pty-hud-state{color:#a13332}
 .pty-hud-row.away .pty-hud-state,.pty-hud-row.offline .pty-hud-state{color:#665033}
@@ -1064,9 +1092,9 @@ function css(): string {
 .pty-hud-row.low .pty-gauge.hp>div{background:linear-gradient(#ffca8e,#ff452f 45%,#c22e1f)}
 .pty-hud.compact .pty-hud-row{padding:5px 11px;gap:10px}
 .pty-hud.compact .pty-hud-row .pty-pic{width:40px;height:44px;border-radius:10px}
-.pty-hud.compact .pty-hud-line{font-size:17px}.pty-hud.compact .pty-hud-line small{font-size:13px}
-.pty-hud.compact .pty-hud-foot{position:absolute;right:11px;top:5px;height:22px}
-.pty-hud.compact .pty-hud-foot .pty-hud-state{display:none}
+.pty-hud.compact .pty-hud-line{font-size:17px}.pty-hud.compact .pty-hud-job{font-size:13px}
+.pty-hud.compact .pty-hud-foot{height:17px;margin:0}
+.pty-hud.compact .pty-hud-state{display:none}
 .pty-hud.compact .pty-hud-meter.mp{display:none}
 .pty-hud.compact .pty-hud-meter b{width:58px;font-size:13px}
 .pty-hud.collapsed .pty-hud-title{height:42px}
