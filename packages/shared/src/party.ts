@@ -18,8 +18,15 @@ export interface PartyInviteMessage {
   targetName?: string;
 }
 
+/** (G11.62) C2S.partyAsk · ขอเข้าร่วมปาร์ตี้ของผู้เล่นคนนี้ (สมาชิกคนใดก็ได้) · หัวหน้าปาร์ตี้เป็นคนตอบด้วย C2S.partyAnswer */
+export interface PartyAskMessage {
+  requestId: string;
+  targetId?: string;
+  targetName?: string;
+}
+
 /**
- * C2S.partyAnswer · ตอบคำเชิญ
+ * C2S.partyAnswer · ตอบคำเชิญ หรือหัวหน้าตอบคำขอเข้าร่วม (G11.62)
  * rulesVersion = รุ่นกติกาที่เห็นบนหน้าคำเชิญ · ไม่ตรงกับปัจจุบัน = ไม่รับ ("rules-changed") แล้วส่งคำเชิญที่อัปเดตใหม่ให้ดูก่อน
  */
 export interface PartyAnswerMessage {
@@ -54,7 +61,7 @@ export interface PartyRulesMessage {
   rulesVersion: number;
 }
 
-export type PartyAction = "create" | "invite" | "answer" | "leave" | "kick" | "lead" | "follow" | "rules";
+export type PartyAction = "create" | "invite" | "ask" | "answer" | "leave" | "kick" | "lead" | "follow" | "rules";
 
 export type PartyFailReason =
   | "bad-request"
@@ -68,6 +75,10 @@ export type PartyFailReason =
   | "unknown-player"
   | "ambiguous-name"
   | "target-in-party"
+  /** (G11.62) ขอเข้าร่วมคนที่ไม่มีปาร์ตี้แล้ว · ขอปาร์ตี้นี้ไปแล้ว · ปาร์ตี้นี้มีคนรอคำตอบเต็มแล้ว */
+  | "target-no-party"
+  | "already-asked"
+  | "asks-full"
   | "already-invited"
   | "invite-gone"
   | "invite-expired"
@@ -136,6 +147,8 @@ export interface PartyView {
 /** คำเชิญที่ส่งถึงเรา (S2C.partyInvites ทั้งรายการเมื่อเปลี่ยน) */
 export interface PartyInviteView {
   inviteId: string;
+  /** (G11.62) true = คนนี้ขอเข้าร่วมปาร์ตี้ของเรา (ส่งถึงหัวหน้าเท่านั้น) · ไม่มี = เขาชวนเรา */
+  ask?: true;
   fromId: string;
   fromName: string;
   fromLevel: number;
@@ -155,7 +168,7 @@ export interface PartyInvitesEvent {
   invites: PartyInviteView[];
 }
 
-export type PartyEventKind = "joined" | "left" | "kicked" | "leader" | "rules" | "declined" | "expired" | "disbanded" | "removed-offline";
+export type PartyEventKind = "joined" | "left" | "kicked" | "leader" | "rules" | "declined" | "expired" | "disbanded" | "removed-offline" | "ask-declined" | "ask-expired" | "ask-full" | "switched";
 
 /** S2C.partyEvent · เหตุการณ์สั้นสำหรับข้อความแจ้ง (สถานะจริงอยู่ใน S2C.party) */
 export interface PartyEvent {
@@ -164,4 +177,6 @@ export interface PartyEvent {
   name: string;
   /** true = เหตุการณ์เกิดกับเราเอง (เราถูกเชิญออก เราเป็นหัวหน้าใหม่) */
   you?: boolean;
+  /** (G11.63) "switched": ชื่อตัวละครเดิมของบัญชีเดียวกัน (name = ตัวใหม่) */
+  from?: string;
 }

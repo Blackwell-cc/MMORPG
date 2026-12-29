@@ -1,7 +1,9 @@
 // (G17.42 แชมป์ 27 ธ.ค. 2026) ไฟล์ประกาศก่อนปิดอัปเดต ข้างไฟล์เซฟ · เซิร์ฟเวอร์ที่เปิดอยู่อ่านเองทุก 5 วินาที
-// (packages/server/src/beta/update-notice.ts) · ลบไฟล์ = ยกเลิก · ไม่มีข้อความอิสระในไฟล์ (ข้อความอยู่ในโค้ด)
+// (packages/server/src/beta/update-notice.ts) · ลบไฟล์ = ยกเลิก · ข้อความอยู่ในโค้ด
+// (G17.55) next = รายการบนสุดของ UPDATE_NEWS ของรุ่นที่กำลังจะเปิด เซิร์ฟเวอร์ตรวจกติกาเดียวกันก่อนบอกผู้เล่น
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 /** ชื่อเดียวกับ NOTICE_FILE ของเซิร์ฟเวอร์ (เทสต์ตรวจ) */
 export const NOTICE_FILE = "update-notice.json";
@@ -19,12 +21,21 @@ export function readMinutes(raw) {
 }
 
 /** เขียนทั้งไฟล์ครั้งเดียว (ไฟล์ชั่วคราวแล้วเปลี่ยนชื่อ): เซิร์ฟเวอร์ไม่เห็นไฟล์ครึ่งเดียว */
-export function writeNotice(file, minutes, now = Date.now()) {
-  const notice = { id: `close-${now}`, closesAt: now + minutes * 60_000, writtenAt: new Date(now).toISOString() };
+export function writeNotice(file, minutes, now = Date.now(), next = undefined) {
+  const notice = { id: `close-${now}`, closesAt: now + minutes * 60_000, writtenAt: new Date(now).toISOString(), ...(next ? { next } : {}) };
   const part = `${file}.part`;
   writeFileSync(part, `${JSON.stringify(notice)}\n`);
   renameSync(part, file);
   return notice;
+}
+
+/** (G17.55) รายการอัปเดตบนสุดของรุ่นในโฟลเดอร์นี้ · รูปแบบผิด = โยนเหตุผล */
+export async function nextNews(folder) {
+  const m = await import(pathToFileURL(join(folder, "packages/shared/src/update-news.ts")).href);
+  const problems = m.newsProblems(m.UPDATE_NEWS.slice(0, 1));
+  if (problems.length > 0) throw new Error(`รายการอัปเดตใช้ไม่ได้: ${problems.join(" · ")}`);
+  const { id, date, title, items } = m.UPDATE_NEWS[0];
+  return { id, date, title, items: [...items] };
 }
 
 /** ประกาศครบเวลาแล้วไม่เกินเท่านี้ = ยังเป็นการปิดรอบเดียวกับที่บอกผู้เล่น */

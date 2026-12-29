@@ -53,6 +53,8 @@ export const C2S = {
    */
   partyCreate: "partyCreate",
   partyInvite: "partyInvite",
+  /** (G11.62) ขอเข้าร่วมปาร์ตี้ของคนที่มีปาร์ตี้แล้ว (PartyAskMessage) */
+  partyAsk: "partyAsk",
   partyAnswer: "partyAnswer",
   partyLeave: "partyLeave",
   partyKick: "partyKick",

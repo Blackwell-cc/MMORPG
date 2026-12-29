@@ -930,6 +930,7 @@ export class FieldScene extends Phaser.Scene {
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
       profile: (t) => this.social.openProfile(t),
       friends: () => this.social.open(),
+      askJoin: (t) => this.social.askJoin(t),
     });
     this.social = new SocialControl({
       onDuel: () => this.auto.stop("เริ่มประลองฝึกฝน"),
@@ -942,9 +943,9 @@ export class FieldScene extends Phaser.Scene {
       selfName: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.name : undefined) ?? "",
       // (G11.61) อาชีพ ทรง และชุดจริงของคนในแมพนี้
       inRoom: (match) => {
-        let found: { avatar: string; level: number } | undefined;
+        let found: { avatar: string; level: number; inParty: boolean } | undefined;
         this.link.state?.players?.forEach((p) => {
-          if (!found && match({ playerId: p.id, name: p.name })) found = { avatar: avatarOfPlayer(p), level: p.level };
+          if (!found && match({ playerId: p.id, name: p.name })) found = { avatar: avatarOfPlayer(p), level: p.level, inParty: p.inParty === true };
         });
         return found;
       },
