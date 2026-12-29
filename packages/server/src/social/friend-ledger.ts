@@ -30,6 +30,8 @@ export interface PlayerCard {
   playerId: string;
   name: string;
   level: number;
+  /** (G11.61) อาชีพ ทรง และชุดที่บันทึก (shared avatar.ts) */
+  avatar?: string;
   /** บันทึกล่าสุดของตัวละคร (ms) ใช้เป็นเวลาที่เห็นล่าสุดเมื่อเซิร์ฟเวอร์ไม่เห็นเอง */
   lastActiveAt: number;
 }

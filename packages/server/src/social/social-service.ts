@@ -36,6 +36,7 @@ interface Presence {
   mapId: string;
   room: PartyRoomLink;
   sessionId: string;
+  avatar?: string;
 }
 
 /** (G11.56) ขอเป็นเพื่อนแล้วยกเลิกแล้วขอใหม่กับคนเดิม: เด้งบอกอีกฝ่ายไม่ถี่กว่านี้ (รายชื่อคำขอยังตรงเสมอ) */
@@ -43,6 +44,8 @@ export const REQUEST_NOTE_MS = 5 * 60_000;
 const MAX_REQUEST_ID = 64;
 const MAX_TARGET_ID = 128;
 
+/** (G11.61) ส่งหน้าตาเฉพาะเมื่อรู้ */
+const lookOf = (p: { avatar?: string }): { avatar?: string } => (p.avatar ? { avatar: p.avatar } : {});
 const fieldOf = (raw: unknown, key: string): unknown => (typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>)[key] : undefined);
 const requestIdOf = (raw: unknown): string | undefined => {
   const id = fieldOf(raw, "requestId");
@@ -189,7 +192,7 @@ export class SocialService {
       if (now - away.at < FRIENDS.travelGraceMs) continue;
       this.#away.delete(id);
       this.#lastSeen.set(id, away.at);
-      this.#cards.set(id, { playerId: id, name: away.last.name, level: away.last.level, lastActiveAt: away.at });
+      this.#cards.set(id, { playerId: id, name: away.last.name, level: away.last.level, lastActiveAt: away.at, ...lookOf(away.last) });
       this.#graphs.delete(id);
       this.#sent.delete(id);
       // ผลคำขอที่จำไว้: ส่งรหัสเดิมซ้ำหลังจากนี้อ่านจากตัวบันทึก (friend_results) แทน
@@ -246,7 +249,7 @@ export class SocialService {
   // ---------- ภายใน ----------
 
   #presence(s: SeatView, room: PartyRoomLink, mapId: string): Presence {
-    return { playerId: s.playerId, name: s.name, level: s.level, jobLevel: s.jobLevel, mapId, room, sessionId: s.sessionId };
+    return { playerId: s.playerId, name: s.name, level: s.level, jobLevel: s.jobLevel, mapId, room, sessionId: s.sessionId, ...lookOf(s) };
   }
 
   #seat(room: PartyRoomLink, sessionId: string): Presence | undefined {
@@ -324,11 +327,11 @@ export class SocialService {
     return { friends: graph.friends.filter((f) => keep(f.friendId)), incoming: graph.incoming.filter((r) => keep(r.playerId)), outgoing: graph.outgoing.filter((r) => keep(r.playerId)) };
   }
 
-  #who(playerId: string): { name: string; level: number } | undefined {
+  #who(playerId: string): { name: string; level: number; avatar?: string } | undefined {
     const on = this.#online(playerId);
-    if (on) return { name: on.name, level: on.level };
+    if (on) return { name: on.name, level: on.level, ...lookOf(on) };
     const card = this.#cards.get(playerId);
-    return card ? { name: card.name, level: card.level } : undefined;
+    return card ? { name: card.name, level: card.level, ...lookOf(card) } : undefined;
   }
 
   #snapshot(viewer: string, graph: FriendGraph): FriendsSnapshot {
@@ -337,7 +340,7 @@ export class SocialService {
       const who = this.#who(f.friendId);
       if (!who) continue;
       const on = this.#online(f.friendId);
-      const view: FriendView = { playerId: f.friendId, name: who.name, level: who.level, online: on !== undefined, favorite: f.favorite, since: f.since };
+      const view: FriendView = { playerId: f.friendId, name: who.name, level: who.level, ...lookOf(who), online: on !== undefined, favorite: f.favorite, since: f.since };
       if (on) {
         if (!this.#blocked(viewer, f.friendId) && !this.#blocked(f.friendId, viewer)) view.mapId = on.mapId;
       } else {
@@ -349,7 +352,7 @@ export class SocialService {
     const req = (list: FriendGraph["incoming"]): FriendRequestView[] =>
       list.flatMap((r) => {
         const who = this.#who(r.playerId);
-        return who ? [{ playerId: r.playerId, name: who.name, level: who.level, at: r.at }] : [];
+        return who ? [{ playerId: r.playerId, name: who.name, level: who.level, ...lookOf(who), at: r.at }] : [];
       });
     return { friends, incoming: req(graph.incoming), outgoing: req(graph.outgoing), maxFriends: FRIENDS.maxFriends };
   }
@@ -479,10 +482,10 @@ export class SocialService {
               ? "outgoing"
               : "none";
     const on = this.#online(id);
-    const who = this.#who(id) ?? { name: target.name, level: 1 };
+    const who: { name: string; level: number; avatar?: string } = this.#who(id) ?? { name: target.name, level: 1 };
     const hidden = id !== seat.playerId && this.#blocked(id, seat.playerId);
     const anyBlock = hidden || this.#blocked(seat.playerId, id);
-    const profile: ProfileView = { playerId: id, name: who.name, level: who.level, guild: null, relation };
+    const profile: ProfileView = { playerId: id, name: who.name, level: who.level, ...lookOf(who), guild: null, relation };
     if (on) profile.jobLevel = on.jobLevel;
     if (!hidden) {
       profile.online = on !== undefined;

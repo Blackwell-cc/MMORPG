@@ -28,7 +28,8 @@ export type InteractionView = {
   now: number;
   end: number;
 } & (
-  | { phase: "invite" }
+  // (G11.61) อาชีพ ทรง และชุดจริงของทั้งสองคน (avatar.ts) · ช่วงประลองไม่ส่งซ้ำ เครื่องผู้เล่นจำจากคำเชิญ
+  | { phase: "invite"; avatars?: Pair<string>; levels?: Pair<number> }
   | { phase: "duel"; spar: SparState }
   | {
       phase: "trade";
@@ -38,6 +39,7 @@ export type InteractionView = {
       coins: Pair<number>;
       levels: Pair<number>;
       looks: Pair<string>;
+      avatars?: Pair<string>;
       revision: number;
       confirmed: Pair<boolean>;
     }

@@ -64,6 +64,34 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+/* (G11.61) คนที่ชวน (หรือที่เราชวน): ภาพตัวจริงกับอาชีพ */
+.peer-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+.peer-face {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(#fcda87, #31756a);
+  border: 2px solid #e0b36a;
+  box-shadow: 0 0 0 2px #6b4a26;
+}
+.peer-face img {
+  position: absolute;
+  width: 134%;
+  left: -17%;
+  top: -6%;
+}
+.peer-job {
+  font-weight: 600;
+  color: #8a5523;
+}
 .peer-title {
   display: block;
   color: #194735;
@@ -100,4 +128,4 @@
 }
 @media (max-width:470px){.peer-body{padding:8px}}
 /* (G11.55) มือถือแนวนอน: การ์ดคำเชิญอยู่ระหว่างแป้นเดินกับปุ่มขวา ไม่ทับปุ่มไหน */
-@media (orientation:landscape) and (max-height:500px){.peer-card[data-phase="invite"]{top:6px;width:clamp(240px,calc(100vw - 420px),300px)}}
+@media (orientation:landscape) and (max-height:500px){.peer-card[data-phase="invite"]{top:6px;width:clamp(240px,calc(100vw - 420px),300px)}.peer-person{flex-direction:row;justify-content:center;gap:10px}.peer-face{width:42px;height:42px}}

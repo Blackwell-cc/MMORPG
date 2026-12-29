@@ -8,7 +8,7 @@ import type { BlockEntry, FriendCommit, FriendGraph, FriendLedger, NameLookup, P
 
 export interface MemoryPlayers {
   /** ตัวละครที่มีจริง: ชื่อ เลเวล · ไม่มี = undefined */
-  card(playerId: string): { name: string; level: number } | undefined;
+  card(playerId: string): { name: string; level: number; avatar?: string } | undefined;
   /** ทุกตัวละคร (ค้นชื่อ) */
   all(): Iterable<{ playerId: string; name: string }>;
   /** กุญแจชื่อที่ตั้งเอง (G1.2) */
@@ -93,7 +93,7 @@ export function createMemoryFriendLedger(players: MemoryPlayers): FriendLedger {
       const out: PlayerCard[] = [];
       for (const id of new Set(ids)) {
         const c = players.card(id);
-        if (c) out.push({ playerId: id, name: c.name, level: c.level, lastActiveAt: seen.get(id) ?? 0 });
+        if (c) out.push({ playerId: id, name: c.name, level: c.level, ...(c.avatar ? { avatar: c.avatar } : {}), lastActiveAt: seen.get(id) ?? 0 });
       }
       return out;
     },

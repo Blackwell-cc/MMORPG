@@ -80,14 +80,17 @@ export class PlayerInteractions {
     const names: Pair<string> = [s.players[0].name, s.players[1].name];
     for (const me of sides) {
       const base = { id: s.id, kind: s.kind, end: s.end, names, me, now: this.deps.now() };
-      if (s.phase === "invite") this.emit(s.players[me], { ...base, phase: "invite" });
+      const levels: Pair<number> = [s.players[0].level, s.players[1].level];
+      const [a, b] = s.players.map((p) => p.avatar);
+      const avatars = a && b ? { avatars: [a, b] as Pair<string> } : {};
+      if (s.phase === "invite") this.emit(s.players[me], { ...base, phase: "invite", levels, ...avatars });
       if (s.phase === "trade")
         this.emit(s.players[me], {
           ...base,
           phase: "trade",
           bag: s.bags[me],
           looks: [s.players[0].appearance ?? "", s.players[1].appearance ?? ""],
-          wallet: s.wallets[me], coins: s.coins, levels: [s.players[0].level, s.players[1].level],
+          wallet: s.wallets[me], coins: s.coins, levels, ...avatars,
           offers: s.offers,
           revision: s.revision,
           confirmed: s.confirmed,

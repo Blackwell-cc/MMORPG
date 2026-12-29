@@ -63,7 +63,8 @@ test("G18.67 every class portrait painter reads only PORTRAIT_ART pictures", () 
 });
 
 test("G18.67 the character page loads PORTRAIT_ART, not the whole WORLD_ART", () => {
-  const s = src("playtest/character-stages.ts");
+  const s = src("src/ui/character-painter.ts");
+  assert.match(src("playtest/character-stages.ts"), /import \{ paintCharacter \} from "\.\.\/src\/ui\/character-painter\.ts"/, "(G11.61) the roster and the social windows share one painter");
   assert.match(s, /PORTRAIT_ART\.map\(async key=>\{\n\s+const img=new Image\(\);img\.src=worldArtUrl\(key\);/);
   assert.doesNotMatch(s, /import[^;]*\bWORLD_ART\b|\((?:Object\.\w+\()?WORLD_ART\b/, "the whole WORLD_ART is not loaded");
   assert.match(s, /drawPortrait\(c,art,/, "the roster still paints with the same painters");
@@ -75,7 +76,7 @@ test("G18.78 the Archer portrait waits for its own pictures however slow the lin
   assert.match(art, /portraitPictures\(\): "loading" \| "ready" \| "failed" \{\s*if \(rigFailed\) return "failed";\s*const art = this\.textures;\s*if \(!art\) return "loading";\s*const own = \[art\.archer, art\.hunter, art\.mantles\];\s*if \(own\.some\(i => i\.complete && !i\.naturalWidth\)\) return "failed";\s*return rig && own\.every\(i => i\.complete && i\.naturalWidth\) \? "ready" : "loading";/);
   // drawPortrait วาดได้เมื่อภาพชุดเดียวกันครบ (เงื่อนไขเดียวกัน)
   assert.match(art, /if \(!rig \|\| !art \|\| !\[art\.archer,art\.hunter,art\.mantles\]\.every\(img=>img\.complete && img\.naturalWidth\)\) return false;/);
-  const page = src("playtest/character-stages.ts");
+  const page = src("src/ui/character-painter.ts");
   assert.match(page, /if\(archer\)\{\s*const own=archerArt\.portraitPictures\(\);\s*if\(own==="failed"\)break;\s*if\(own==="loading"\)\{\s*deadline=performance\.now\(\)\+12000;[\s\S]*?continue;\s*\}\s*\}\s*if\(performance\.now\(\)>=deadline\)break;/, "ยังโหลดอยู่ = ไม่นับเวลา");
   assert.doesNotMatch(page, /while\(performance\.now\(\)<deadline\)/, "ไม่มีเพดาน 12 วินาทีตั้งแต่เริ่มแล้ว");
 });

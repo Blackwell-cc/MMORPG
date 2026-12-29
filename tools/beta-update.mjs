@@ -13,6 +13,7 @@
 //   ไฟล์เก็บรุ่น โฟลเดอร์ ที่อยู่ไฟล์ค่าตั้ง --set พอร์ต --tmp ตัววัด tunnel · ลิงก์ (UPCLASS_PUBLIC_ORIGIN UPCLASS_ACCOUNT_ORIGIN) เก็บแค่ชื่อ
 //   node tools/beta-update.mjs announce --minutes 5 [--env … --new …]   (G17.42) บอกผู้เล่นในเกมว่าอีก 5 นาทีจะปิดอัปเดต (1–30) · ไม่หยุดเซิร์ฟเวอร์ ไม่แตะเซฟ
 //   node tools/beta-update.mjs announce --cancel                       ยกเลิกประกาศ · ไม่ใส่ --env/--new = ใช้ที่จดในไฟล์รุ่นล่าสุด · go / start ลบประกาศเอง
+//   go --announced = ปิดได้แม้มีผู้เล่น เฉพาะเมื่อประกาศ (announce) ครบเวลาแล้วไม่เกิน 15 นาที
 //   --expect-version <รุ่น> = ไม่ไปต่อถ้าหน้าเกมในโฟลเดอร์ไม่ใช่รุ่นนี้ (ตรวจก่อนแตะเซฟ) · --hidden = start เปิดหน้าต่างซ่อน (เทสต์)
 // go/rehearse: --set UPCLASS_ชื่อ=ค่า (ใส่ซ้ำได้) = ค่าตั้งเพิ่มให้รุ่นใหม่โดยไม่แก้ไฟล์ค่าตั้ง เช่น --set UPCLASS_COMBAT_STATS=1 (ถอยกลับเปิดรุ่นเดิมโดยไม่มีค่านี้)
 // build: ใส่ --env และ --set ชุดเดียวกับตอนเปิด · สวิตช์แผนที่ถูกฝังในหน้าเกมตอน build (vite define) จึงต้อง build ด้วยค่าเดียวกับเซิร์ฟเวอร์
@@ -34,7 +35,7 @@ import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, stampPages, switchDiff } from "./beta-client-build.mjs";
 import { standDown } from "./beta-keep.mjs";
 import { portOwner, wmiStart } from "./beta-win.mjs";
-import { clearNotice, MINUTES_MAX, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
+import { clearNotice, MINUTES_MAX, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
 import { defaultStateFile, liveOrigins, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
@@ -62,6 +63,7 @@ try {
       hidden: { type: "boolean" },
       minutes: { type: "string" },
       cancel: { type: "boolean" },
+      announced: { type: "boolean" },
     },
   });
   values = parsed.values;
@@ -689,12 +691,15 @@ async function main() {
   need(Number.isInteger(pid) && pid > 0, "go ต้องใส่ --pid <PID ของเซิร์ฟเวอร์เดิม> (ดูจาก check)");
   need(c.old, "go ต้องมี --old สำหรับถอยกลับ");
   need(c.live, "เซิร์ฟเวอร์เดิมไม่ตอบ /health");
-  need(c.live.players === 0, `ยังมีผู้เล่น ${c.live.players} คน ไม่อัปเดต`);
+  // --announced: เจ้าของให้ปิดตอนยังมีคนเล่นได้ แต่ต้องประกาศในเกมจนครบเวลาก่อน
+  const late = values.announced ? notDue(noticeFile(c.fresh.saveFile)) : "";
+  need(c.live.players === 0 || late === undefined, `ยังมีผู้เล่น ${c.live.players} คน ไม่อัปเดต${late ? ` (${late})` : ""}`);
   need(c.owner?.pid === pid, `PID ${pid} ไม่ใช่ตัวที่ฟังพอร์ต ${c.fresh.port} (ตัวจริง ${c.owner?.pid})`);
   const b = backupNow(newRoot);
   need(b.players >= c.save.players, "ชุดสำรองมีผู้เล่นน้อยกว่าเซฟ");
   const again = await health(c.fresh.port);
-  need(again?.players === 0, `มีผู้เล่นเข้ามาระหว่างสำรอง (${again?.players}) ไม่อัปเดต`);
+  need(again && (again.players === 0 || late === undefined), `มีผู้เล่นเข้ามาระหว่างสำรอง (${again?.players}) ไม่อัปเดต`);
+  if (again.players > 0) say(`ประกาศครบเวลาแล้ว ปิดทั้งที่มีผู้เล่น ${again.players} คน (เงิน ของ EXP บันทึกแล้วทุกครั้ง · จุดยืนย้อนได้ราว 20 วิ)`);
   await stopServer(c.fresh.port, pid);
   cancelRestart(c.fresh.saveFile);
   dropNotice(c.fresh);

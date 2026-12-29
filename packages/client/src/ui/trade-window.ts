@@ -1,5 +1,5 @@
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { isAppearance } from "@upclass/shared/rules/appearance.ts";
+import { jobAndLevel } from "@upclass/shared/avatar.ts";
 import {
   TRADE_LINES,
   TRADE_QTY,
@@ -13,7 +13,8 @@ import { itemName } from "../logic/text-th.ts";
 import { categoryOf, type CategoryFilter } from "../logic/shop-cart.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
 import { itemIcon } from "./item-icon.ts";
-import { el, img } from "./town-panels.ts";
+import { portraitInto } from "./class-portrait.ts";
+import { el } from "./town-panels.ts";
 import "./trade-window.css";
 
 type Trade = Extract<InteractionView, { phase: "trade" }>;
@@ -68,31 +69,7 @@ export class TradeWindow {
   private query = "";
   private sort = "original";
   private scroll = 0;
-  private faces = new Map<string, HTMLCanvasElement>();
-  private async portrait(parent: HTMLElement, look: string, side: number) {
-    const key = isAppearance(look) ? look : "M01:3:0";
-    const face = el("div", "tr-face", parent);
-    const cacheKey = side + key;
-    const cached = this.faces.get(cacheKey);
-    if (cached) {
-      face.append(cached);
-      return;
-    }
-    const fallback = img(HUD_ASSETS.hero.url, "", face);
-    try {
-      const { Portrait, sheet } = await import("./creator-art.ts");
-      const style = key.slice(0, 3),
-        atlas = await sheet(key.startsWith("F"), style);
-      if (!face.isConnected) return;
-      const tile = new Portrait(style, atlas).tint(Number(key[4]), Number(key[6]));
-      this.faces.set(cacheKey, tile);
-      fallback.replaceWith(tile);
-    } catch {
-      /* Keep the same portrait fallback as the party menu. */
-    }
-  }
   reset() {
-    this.faces.clear();
     this.query = "";
     this.filter = "all";
     this.sort = "original";
@@ -339,9 +316,9 @@ export class TradeWindow {
         };
       }
       const row = el("div", "tr-person", panel);
-      void this.portrait(row, v.looks[side], side);
+      portraitInto(el("div", "tr-face", row), v.avatars?.[side]);
       text(row, "tr-name", v.names[side]);
-      text(row, "tr-lv", "Lv. " + v.levels[side]);
+      text(row, "tr-lv", jobAndLevel(v.avatars?.[side], v.levels[side]));
       text(row, v.confirmed[side] ? "peer-ready" : "peer-wait", v.confirmed[side] ? "✓ ยืนยันแล้ว" : "รอยืนยัน");
       const cells = el("div", "tr-cells", panel);
       text(cells, "tr-tag", own ? "คุณให้ →" : "← คุณได้รับ");

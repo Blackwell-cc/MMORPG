@@ -5,6 +5,8 @@ import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { decideFriend, type FriendStep } from "@upclass/shared/rules/friends.ts";
 import { FRIENDS } from "@upclass/shared/data/friends.ts";
 import type { FriendFailReason, FriendOutcome } from "@upclass/shared";
+import { avatarText } from "@upclass/shared/avatar.ts";
+import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { liveSql } from "./deleted-character.ts";
 import { linkedFor, type BlockEntry, type FriendCommit, type FriendGraph, type NameLookup, type PlayerCard } from "../social/friend-ledger.ts";
 
@@ -25,6 +27,7 @@ export interface FriendStatements {
   deleteRequest: StatementSync;
   setStar: StatementSync;
   card: StatementSync;
+  worn: StatementSync;
   byKey: StatementSync;
   byName: StatementSync;
   blocks: StatementSync;
@@ -54,7 +57,9 @@ export function prepareFriendStatements(db: DatabaseSync): FriendStatements {
     deleteRequest: db.prepare("DELETE FROM friend_requests WHERE from_id = ? AND to_id = ?"),
     setStar: db.prepare("UPDATE friend_links SET favorite = ? WHERE player_id = ? AND friend_id = ?"),
     // (G1.28 แชมป์ ทีม H) ตัวละครที่ลบแล้ว (deleted-character.ts) ไม่มีบัตร ค้นชื่อไม่เจอ และไม่อยู่ในรายการบล็อก (แถวยังอยู่ในเซฟ)
-    card: db.prepare(`SELECT player_id, name, level, updated_at FROM players WHERE player_id = ? AND ${liveSql()}`),
+    card: db.prepare(`SELECT player_id, name, level, updated_at, job_id, (SELECT look FROM player_appearance a WHERE a.player_id = players.player_id) AS look FROM players WHERE player_id = ? AND ${liveSql()}`),
+    // (G11.61) ของที่สวมอยู่ ใช้วาดภาพตัวจริงของคนที่ออฟไลน์
+    worn: db.prepare("SELECT slot, item_type_id FROM equipped_items WHERE player_id = ?"),
     byKey: db.prepare("SELECT player_id FROM players WHERE name_key = ?"),
     byName: db.prepare(`SELECT player_id FROM players WHERE name = ? AND ${liveSql()} LIMIT 2`),
     blocks: db.prepare(
@@ -149,7 +154,10 @@ export function playerCardsSql(q: FriendStatements, ids: readonly string[]): Pla
   const out: PlayerCard[] = [];
   for (const id of new Set(ids)) {
     const r = q.card.get(id) as Row | undefined;
-    if (r) out.push({ playerId: s(r, "player_id"), name: s(r, "name"), level: n(r, "level"), lastActiveAt: n(r, "updated_at") });
+    if (!r) continue;
+    const worn = new Map((q.worn.all(id) as Row[]).map((w) => [s(w, "slot"), s(w, "item_type_id")]));
+    const avatar = avatarText(noviceClassOf(s(r, "job_id")), r.look, (slot) => worn.get(slot));
+    out.push({ playerId: s(r, "player_id"), name: s(r, "name"), level: n(r, "level"), avatar, lastActiveAt: n(r, "updated_at") });
   }
   return out;
 }

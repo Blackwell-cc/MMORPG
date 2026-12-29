@@ -2,6 +2,7 @@
 // ไม่ตัดสินผลใด ๆ เอง: สมาชิก หัวหน้า กติกา HP MP แผนที่ ล้ม มาจากเซิร์ฟเวอร์ (S2C.party) ทั้งหมด
 // ระยะและทิศคิดจากตำแหน่งในสถานะห้อง (เซิร์ฟเวอร์ส่ง) เฉพาะสมาชิกที่อยู่แมพเดียวกัน ไม่เดาระยะข้ามแมพ (Codex G11.12)
 // ชื่อคำในหน้าจอตามภาพที่เจ้าของอนุมัติ: previews/auto-settings/b-party/{roster,sharing}.png และ previews/party-actions/*.png
+import { jobAndLevel } from "@upclass/shared/avatar.ts";
 import { LOOT_PRIORITY_MS, type PartyEvent, type PartyFailReason, type PartyMemberView, type PartyView } from "@upclass/shared";
 import { PARTY, PARTY_EXP_LABEL, PARTY_LOOT_LABEL, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { DEATH } from "@upclass/shared/data/death.ts";
@@ -108,8 +109,8 @@ export const PARTY_TH = {
   leader: "หัวหน้า",
   youLeader: "คุณ · หัวหน้า",
   following: "กำลังติดตาม",
-  // (G11.60) เซิร์ฟเวอร์ยังไม่ส่งอาชีพของสมาชิก (PartyMemberView): แสดงเลเวลอย่างเดียว ห้ามเดา
-  lv: (level: number) => `Lv. ${level}`,
+  // (G11.61) "Archer · Lv. 13" จากหน้าตาที่เซิร์ฟเวอร์ส่ง (shared avatar.ts) · ไม่ได้ส่งมา = "Lv. 13" ห้ามเดาอาชีพ
+  job: (row: { level: number; avatar?: string }) => jobAndLevel(row.avatar, row.level),
   menuFollow: "ติดตามสมาชิก",
   menuUnfollow: "หยุดติดตาม",
   menuLead: "โอนหัวหน้าปาร์ตี้",
@@ -253,6 +254,8 @@ export interface MemberRow {
   playerId: string;
   name: string;
   level: number;
+  /** (G11.61) อาชีพ ทรง และชุดจริง (shared avatar.ts) */
+  avatar?: string;
   leader: boolean;
   self: boolean;
   online: boolean;
@@ -305,6 +308,7 @@ export function memberRow(m: PartyMemberView, view: PartyView, ctx: RowContext):
     playerId: m.playerId,
     name: m.name,
     level: m.level,
+    ...(m.avatar ? { avatar: m.avatar } : {}),
     leader: m.playerId === view.leaderId,
     self,
     online: m.online,

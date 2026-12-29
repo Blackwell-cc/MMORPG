@@ -58,6 +58,8 @@ export interface FriendView {
   playerId: string;
   name: string;
   level: number;
+  /** (G11.61) อาชีพ ทรง และชุดจริงของคนนี้ (avatar.ts) · เซิร์ฟเวอร์รุ่นเก่าไม่ส่ง */
+  avatar?: string;
   online: boolean;
   /** ดาวของเรา (แยกรายผู้ใช้) */
   favorite: boolean;
@@ -77,6 +79,8 @@ export interface FriendRequestView {
   playerId: string;
   name: string;
   level: number;
+  /** (G11.61) อาชีพ ทรง และชุดจริงของคนนี้ (avatar.ts) · เซิร์ฟเวอร์รุ่นเก่าไม่ส่ง */
+  avatar?: string;
   /** เวลาที่ส่ง (ms) */
   at: number;
 }
@@ -117,6 +121,8 @@ export interface ProfileView {
   playerId: string;
   name: string;
   level: number;
+  /** (G11.61) อาชีพ ทรง และชุดจริงของคนนี้ (avatar.ts) · เซิร์ฟเวอร์รุ่นเก่าไม่ส่ง */
+  avatar?: string;
   jobLevel?: number;
   online?: boolean;
   /** ออนไลน์อยู่ในปาร์ตี้ = จำนวนสมาชิกและสูงสุด · ไม่อยู่ = null */

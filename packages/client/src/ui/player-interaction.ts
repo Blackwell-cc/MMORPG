@@ -3,11 +3,14 @@ import {
   type InteractionKind,
   type InteractionRequest,
   type InteractionView,
+  type Pair,
 } from "@upclass/shared/player-interaction.ts";
 import type { GameLink } from "../net/link.ts";
 import "./player-interaction.css";
 import { TradeWindow } from "./trade-window.ts";
 import { keepInside } from "./shop-d2.ts";
+import { jobAndLevel } from "@upclass/shared/avatar.ts";
+import { portraitInto } from "./class-portrait.ts";
 import { Sparring } from "./sparring.ts";
 import { el } from "./town-panels.ts";
 
@@ -30,6 +33,8 @@ export class InteractionPanel {
   private root: HTMLElement;
   private current?: InteractionView;
   private spar?: Sparring;
+  /** (G11.61) หน้าตาและเลเวลของทั้งสองคนจากคำเชิญ · ช่วงประลองเซิร์ฟเวอร์ไม่ส่งซ้ำ */
+  private people: { id: string; avatars?: Pair<string>; levels?: Pair<number> } | undefined;
   private timer?: number;
   private off: Array<() => void>;
   constructor(
@@ -94,12 +99,14 @@ export class InteractionPanel {
     const other = names[me === 0 ? 1 : 0];
     const previous = this.current;
     this.current = v;
+    if (v.phase === "invite") this.people = { id, ...(v.avatars ? { avatars: v.avatars } : {}), ...(v.levels ? { levels: v.levels } : {}) };
     if (v.phase === "duel") {
+      const people = this.people?.id === id ? this.people : undefined;
       if (!this.spar) {
         this.onDuel();
         window.clearInterval(this.timer);
         this.root.hidden = true;
-        this.spar = new Sparring(this.host, () => this.cancel());
+        this.spar = new Sparring(this.host, () => this.cancel(), people?.avatars && [people.avatars[me], people.avatars[me === 0 ? 1 : 0]]);
       }
       this.spar.update(v.spar, me, names, v.now);
       return;
@@ -129,6 +136,10 @@ export class InteractionPanel {
     const body = el("div", "peer-body", root);
     const foot = el("footer", "", root);
     if (v.phase === "invite") {
+      const side = me === 0 ? 1 : 0;
+      const person = el("div", "peer-person", body);
+      portraitInto(el("div", "peer-face", person), v.avatars?.[side]);
+      if (v.levels) label(person, jobAndLevel(v.avatars?.[side], v.levels[side]), "peer-job");
       label(
         body,
         me === 0 ? "รอ " + other + " ตอบรับ" : other + (v.kind === "trade" ? " ขอแลกไอเทมกับคุณ" : " ท้าคุณประลอง 1 ต่อ 1"),

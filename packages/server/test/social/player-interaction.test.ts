@@ -1,4 +1,5 @@
 import { test, type TestContext } from "node:test";
+import { avatarText } from "@upclass/shared/avatar.ts";
 import assert from "node:assert/strict";
 import { INTERACTION_STATE, type InteractionEvent } from "@upclass/shared/player-interaction.ts";
 import { PlayerInteractions } from "../../src/social/player-interaction.ts";
@@ -271,4 +272,20 @@ test("G17.44 one broken session does not stop the others or throw out of the tim
   x.room.tick((err) => errors.push(err));
   assert.equal(errors.length, 1);
   assert.equal(x.last().phase, "end");
+});
+
+test("(G11.61) คำเชิญแลกของและประลองบอกหน้าตากับเลเวลของทั้งสองคน · ไม่รู้ = ไม่ส่ง", async (t) => {
+  for (const kind of ["trade", "duel"] as const) {
+    const x = setup(t);
+    await x.invite(kind);
+    const bare = x.last() as { avatars?: unknown; levels?: unknown };
+    assert.equal(bare.avatars, undefined);
+    assert.deepEqual(bare.levels, [30, 30]);
+    const y = setup(t);
+    const looks = [avatarText("assassin", "M03:1:0", () => undefined), avatarText("archer", "F02:6:1", () => undefined)];
+    Object.assign(y.seats[0]!, { avatar: looks[0] });
+    Object.assign(y.seats[1]!, { avatar: looks[1] });
+    await y.invite(kind);
+    assert.deepEqual((y.last() as { avatars?: unknown }).avatars, looks);
+  }
 });

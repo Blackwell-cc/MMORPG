@@ -1,9 +1,10 @@
 // หน้าต่างเพื่อน คำขอ และโปรไฟล์ (G11.16 G11.17 G11.19 G11.20 G11.21) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
 // ภาพที่เจ้าของผ่าน: previews/party-hud/friends-A.jpg (แผงขวา A) friends-requests.jpg (แท็บคำขอ) friends-actions.jpg (เมนูสามจุด ยืนยันลบ บล็อก)
 //   social.jpg (โปรไฟล์ เพิ่มเพื่อน เชิญเข้าปาร์ตี้) · ขนาดและสีคัดจาก friends.css friends-actions.css social.css ของ Codex (ภาพ 1440 × 810)
-// ไม่มีภาพใหม่: ไอคอน HUD 5×5 (จดหมาย ปาร์ตี้) รูปหน้า = idle.png ของนักรบ (ทุกคนยังเป็นนักรบ · รูปตามอาชีพ G11.35)
+// ไม่มีภาพใหม่: ไอคอน HUD 5×5 (จดหมาย ปาร์ตี้) รูปหน้า = ตัวจริงของแต่ละคน (G11.61 class-portrait.ts)
 //   ดาว หมุด บัตรโปรไฟล์ คนบวก เป็น SVG ที่ Codex เขียนไว้ใน friends.cjs social.cjs (โค้ด ไม่ใช่ไฟล์ภาพ) · วงห้ามและลบวาดด้วย CSS ตาม friends-actions.css
 // หน้าต่างแค่วาดและส่งคำขอผ่าน FriendsUiDeps · ผลทุกอย่างมาจากเซิร์ฟเวอร์ (scenes/social-control.ts)
+import { jobNameOf } from "@upclass/shared/avatar.ts";
 import type { FriendRequestView, FriendsSnapshot, FriendView, ProfileView } from "@upclass/shared";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
@@ -22,8 +23,9 @@ import {
   type FriendMenuId,
   type FriendTab,
 } from "../logic/friends.ts";
+import { portraitInto } from "./class-portrait.ts";
 import { keepInside } from "./shop-d2.ts";
-import { el, img } from "./town-panels.ts";
+import { el } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-social-style";
 const T = FRIENDS_TH;
@@ -40,6 +42,12 @@ export interface Who {
   playerId: string;
   name: string;
   /** ไม่รู้เลเวล (เช่นกดชื่อจากบรรทัดแชต) = แสดงแค่อาชีพ */
+  level?: number;
+}
+
+/** (G11.61) สิ่งที่รู้เกี่ยวกับหน้าตาของคนหนึ่ง */
+export interface Seen {
+  avatar?: string;
   level?: number;
 }
 
@@ -71,6 +79,10 @@ export interface FriendsUiDeps {
   /** เป็นสมาชิกปาร์ตี้เราแล้ว (ปิดปุ่มเชิญ) */
   inMyParty(playerId: string): boolean;
   selfName(): string;
+  /** (G11.61) หน้าตาและเลเวลที่เครื่องนี้รู้แล้ว (คนในแมพ ปาร์ตี้ รายชื่อเพื่อน) · playerId = "" คือตัวเรา */
+  seen(target: { playerId?: string; name: string }): Seen;
+  /** ยังไม่รู้: ถามโปรไฟล์จากเซิร์ฟเวอร์เงียบ ๆ แล้วเรียก SocialDialogs.learn */
+  peek(target: { playerId?: string; name: string }): void;
 }
 
 // ---------------------------------------------------------------- ชิ้นส่วน
@@ -89,9 +101,10 @@ function icon(index: number, className: string, parent?: HTMLElement): HTMLEleme
   return i;
 }
 
-function face(className: string, parent?: HTMLElement): HTMLElement {
+/** (G11.61) ภาพคนตามอาชีพ ทรง และชุดจริง · ไม่รู้ = เงาคน */
+function face(className: string, parent: HTMLElement, avatar: string | undefined): HTMLElement {
   const f = el("div", `frd-face ${className}`, parent);
-  img(HUD_ASSETS.hero.url, "", f);
+  portraitInto(f, avatar);
   return f;
 }
 
@@ -256,7 +269,7 @@ export class FriendsPanel {
       this.render(true);
       return;
     }
-    this.dialogs.addFriend({ name }, this.deps.selfName());
+    this.dialogs.addFriend({ name });
   }
 
   /** วาดใหม่เมื่อสิ่งที่แสดงเปลี่ยนเท่านั้น (กันคลิกหายเพราะสร้างปุ่มใหม่ระหว่างกด · บทเรียน G11.12) */
@@ -319,13 +332,13 @@ export class FriendsPanel {
       this.selected = this.selected === f.playerId ? undefined : f.playerId;
       this.render(true);
     });
-    face("", row);
+    face("", row, f.avatar);
     const who = el("div", "frd-who", row);
     const name = el("strong", "", who);
     el("span", "frd-name", name).textContent = f.name;
     name.title = f.name;
     if (f.favorite) svgSpan(STAR, "frd-star", name);
-    el("span", "frd-job", who).textContent = jobLine(f.level);
+    el("span", "frd-job", who).textContent = jobLine(f.level, f.avatar);
     if (f.online && f.mapId) {
       const area = el("span", "frd-area", who);
       svgSpan(PIN, "", area);
@@ -431,10 +444,10 @@ export class FriendsPanel {
     card.dataset.playerId = r.playerId;
     card.dataset.dir = dir;
     const top = el("div", "frd-summary", card);
-    face("", top);
+    face("", top, r.avatar);
     const who = el("div", "frd-who", top);
     el("strong", "", who).textContent = r.name;
-    el("span", "frd-job", who).textContent = jobLine(r.level);
+    el("span", "frd-job", who).textContent = jobLine(r.level, r.avatar);
     el("small", "frd-when", top).textContent = agoText(now, r.at);
     const choices = el("div", "frd-choices", card);
     const view = button("frd-link", `${T.viewProfile}  ›`, choices, () => this.deps.profile({ playerId: r.playerId, name: r.name }));
@@ -563,12 +576,14 @@ export class FriendMenu {
   }
 
   /** G11.42: เปิดเมนูชื่อผู้เล่นจากตำแหน่งคลิกบนฉาก ใช้กรอบเดียวกับรายชื่อเพื่อน */
-  openPlayer(name: string, items: ReadonlyArray<{ id: ChatNameMenuId | "trade" | "duel"; label: string; onPress(): void }>, clientX: number, clientY: number, zoom: number): void {
+  openPlayer(name: string, seen: Seen, items: ReadonlyArray<{ id: ChatNameMenuId | "trade" | "duel"; label: string; onPress(): void }>, clientX: number, clientY: number, zoom: number): void {
     this.close();
     if (!items.length) return;
     this.root.classList.add("world-actions");
     const title = el("div", "frd-pop-title");
-    title.textContent = name;
+    const label = el("div", "frd-pop-who", title);
+    el("b", "", label).textContent = name;
+    if (seen.level) el("small", "", label).textContent = jobLine(seen.level, seen.avatar);
     const nodes: HTMLElement[] = [title];
     for (const item of items) {
       const b = el("button", "frd-pop-item");
@@ -623,10 +638,12 @@ export class SocialDialogs {
   private readonly box: HTMLDivElement;
   private opened = false;
   private zoomArgs: [number, number, number] = [1, 1920, 1080];
+  /** (G11.61) กล่องที่เปิดอยู่รอหน้าตาของใคร */
+  private asked: { target: { playerId?: string; name: string }; show(seen: Seen): void } | undefined;
 
   constructor(
     host: HTMLElement,
-    private readonly deps: Pick<FriendsUiDeps, "request" | "invite">,
+    private readonly deps: Pick<FriendsUiDeps, "request" | "invite" | "selfName" | "seen" | "peek">,
   ) {
     ensureStyle();
     this.shade = el("div", "frd-shade", host);
@@ -659,22 +676,47 @@ export class SocialDialogs {
     if (this.opened) this.fit();
   }
 
-  remove(f: { name: string }, confirm: () => void): void {
+  /** คนในกล่อง: ภาพกับ "Archer · Lv. 13" ใต้ภาพ · ยังไม่รู้อาชีพ = ถามเซิร์ฟเวอร์แล้วเติมให้ */
+  private person(className: string, parent: HTMLElement, target: { playerId?: string; name: string }, known?: Seen): HTMLElement {
+    const box = el("div", "frd-person", parent);
+    const pic = face(className, box, undefined);
+    pic.title = target.name;
+    const line = el("small", "frd-person-job", box);
+    const show = (seen: Seen) => {
+      portraitInto(pic, seen.avatar);
+      line.textContent = seen.level ? jobLine(seen.level, seen.avatar) : jobNameOf(seen.avatar);
+    };
+    const seen = known ?? this.deps.seen(target);
+    show(seen);
+    if (!known && !seen.avatar) this.asked = { target, show };
+    return box;
+  }
+
+  /** (G11.61) โปรไฟล์ที่ถามไว้มาแล้ว */
+  learn(target: { playerId?: string; name: string }, seen: Seen): void {
+    const a = this.asked;
+    if (!this.opened || !a || a.target.playerId !== target.playerId || a.target.name !== target.name) return;
+    this.asked = undefined;
+    a.show(seen);
+  }
+
+  remove(f: { playerId: string; name: string; level: number; avatar?: string }, confirm: () => void): void {
     this.build("remove", T.removeTitle, "", (body) => {
-      face("frd-big", body);
+      this.person("frd-big", body, f, f);
       el("strong", "frd-ask", body).textContent = T.removeAsk(f.name);
       el("p", "", body).textContent = T.removeHint;
     }, T.removeTitle, "danger", confirm);
   }
 
-  addFriend(target: { playerId?: string; name: string }, selfName: string): void {
+  addFriend(target: { playerId?: string; name: string }): void {
+    const self = { playerId: "", name: this.deps.selfName() };
     this.build("add", T.addTitle, ADD_FRIEND, (body) => {
       const duo = el("div", "frd-duo", body);
-      face("frd-mid", duo).title = selfName;
+      this.person("frd-mid", duo, self, this.deps.seen(self));
       el("i", "frd-dash", duo);
       icon(ICON.mail, "frd-mail", duo);
       el("i", "frd-dash", duo);
-      face("frd-mid", duo).title = target.name;
+      this.person("frd-mid", duo, target);
       el("strong", "frd-ask", body).textContent = T.addAsk(target.name);
       el("p", "", body).textContent = T.addHint(target.name);
     }, T.send, "gold", () => this.deps.request(target));
@@ -682,6 +724,7 @@ export class SocialDialogs {
 
   invite(target: Who, party: PartyBrief | null): void {
     this.build("invite", T.inviteTitle, "", (body) => {
+      this.person("frd-mid", body, target);
       const head = el("div", "frd-target", body);
       el("strong", "frd-ask", head).textContent = T.inviteAsk(target.name);
       const size = party?.size ?? 1;
@@ -709,6 +752,7 @@ export class SocialDialogs {
   }
 
   private build(kind: string, title: string, headSvg: string, body: (b: HTMLElement) => void, yes: string, tone: "gold" | "danger", act: () => void): void {
+    this.asked = undefined;
     this.box.dataset.kind = kind;
     this.box.setAttribute("aria-label", title);
     const head = el("header", "frd-dialog-head");
@@ -727,11 +771,13 @@ export class SocialDialogs {
     this.shade.hidden = false;
     this.fit();
     ok.focus();
+    const asked = this.asked as SocialDialogs["asked"];
+    if (asked) this.deps.peek(asked.target);
   }
 
   private fit(): void {
     const [css, w, h] = this.zoomArgs;
-    this.box.style.setProperty("--zoom", String(this.box.dataset.kind==="invite" ? Math.min(1, (w-24)/344, (h-24)/240) : modalZoom(css, w, h, 540, 380)));
+    this.box.style.setProperty("--zoom", String(this.box.dataset.kind==="invite" ? Math.min(1, (w-24)/344, (h-24)/336) : modalZoom(css, w, h, 540, 410)));
   }
 }
 
@@ -837,7 +883,8 @@ export class ProfileWindow {
     const split = el("div", "frd-split");
     const painting = el("div", "frd-painting", split);
     el("div", "frd-crest", painting);
-    img(HUD_ASSETS.hero.url, "", painting);
+    const figure = el("div", "frd-figure", painting);
+    if (p) portraitInto(figure, p.avatar);
     const bio = el("div", "frd-bio", split);
     const id = el("div", "frd-identity", bio);
     el("b", "", id).textContent = name;
@@ -846,7 +893,7 @@ export class ProfileWindow {
       el("i", "frd-dot", pill);
       pill.append(document.createTextNode(p.online ? T.online : T.offline));
     }
-    el("div", "frd-job", bio).textContent = p ? jobLine(p.level) : T.loading;
+    el("div", "frd-job", bio).textContent = p ? jobLine(p.level, p.avatar) : T.loading;
     const info = (label: string, value: string, glyphHtml: string | number) => {
       const row = el("div", "frd-info", bio);
       if (typeof glyphHtml === "number") icon(glyphHtml, "", row);
@@ -1042,6 +1089,15 @@ function css(): string {
 .frd-mail{width:42px;height:42px}
 .frd-target{display:flex;align-items:center;gap:19px;margin-bottom:12px}
 .frd-target .frd-face{width:59px;height:59px}
+.frd-person{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0}
+.frd-person .frd-face{margin:0}
+.frd-person-job{white-space:nowrap;font-size:15px;font-weight:600;line-height:1.3;min-height:1.3em;color:#8a5523}
+.frd-duo .frd-person{width:150px}
+.frd-duo .frd-dash,.frd-duo .frd-mail{margin-bottom:28px}
+.frd-dialog[data-kind="invite"] .frd-person{margin-bottom:8px}
+.frd-dialog[data-kind="remove"] .frd-person{margin-bottom:8px}
+.frd-pop-who{min-width:0}.frd-pop-who b,.frd-pop-who small{display:block;overflow:hidden;text-overflow:ellipsis}
+.frd-pop-who small{font-size:12px;font-weight:500;line-height:1.35;color:#d9efd9}
 .frd-team{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #ccaf77}
 .frd-vacant{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px dashed #a87d46;color:#9b703e;font-size:23px;font-style:normal}
 .frd-team-count{margin-left:auto;color:#1d503e}
@@ -1051,7 +1107,8 @@ function css(): string {
 .frd-profile{width:615px}
 .frd-split{display:grid;grid-template-columns:231px 1fr;margin:0 2px}
 .frd-painting{position:relative;height:245px;overflow:hidden;background:radial-gradient(ellipse at center,#92ad67,#326955 62%,#12382e);border-right:2px solid #bb8842}
-.frd-painting img{height:219px;position:absolute;bottom:14px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #08262275)}
+.frd-painting .frd-figure{position:absolute;inset:0}
+.frd-painting img{height:231px;position:absolute;bottom:14px;left:50%;transform:translateX(-50%);filter:drop-shadow(0 4px 3px #08262275)}
 .frd-crest{position:absolute;width:220px;height:220px;top:12px;left:5px;opacity:.5;border-radius:50%;border:4px double #dcd67e;background:repeating-conic-gradient(#d4dd772e 0deg 8deg,transparent 8deg 18deg)}
 .frd-bio{padding:17px 24px;min-width:0}
 .frd-identity{display:flex;align-items:center;justify-content:space-between;gap:10px}

@@ -7,6 +7,7 @@ import { INTERACT } from "@upclass/shared/player-interaction.ts";
 import { PlayerInteractions, interactionDefaults } from "../social/player-interaction.ts";
 import { C2S, type PartyAction } from "@upclass/shared";
 import type { PartyOf } from "@upclass/shared/rules/party.ts";
+import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
 import { getPartyService, type PartyRoomLink, type PartyService, type SeatView } from "./party-service.ts";
 import { getSocialService, LIVE_CHAT_BLOCKS, type SocialService } from "../social/social-service.ts";
 
@@ -14,6 +15,11 @@ import { getSocialService, LIVE_CHAT_BLOCKS, type SocialService } from "../socia
 interface SeatState {
   id: string;
   appearance?: string;
+  novice?: boolean;
+  assassinTrial?: boolean;
+  archerTrial?: boolean;
+  mageTrial?: boolean;
+  gear?: { get(slot: string): string | undefined };
   name: string;
   level: number;
   jobLevel: number;
@@ -74,7 +80,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     *seats(): Iterable<SeatView> {
       const out: SeatView[] = [];
       room.state.players.forEach((p, sessionId) => {
-        out.push({ sessionId, ...(p.appearance ? { appearance:p.appearance } : {}), playerId: p.id, name: p.name, level: p.level, jobLevel: p.jobLevel, hp: p.hp, maxHp: p.maxHp, disconnected: p.disconnected, downAt: p.downAt, x: p.x, y: p.y });
+        out.push({ sessionId, ...(p.appearance ? { appearance:p.appearance } : {}), playerId: p.id, name: p.name, level: p.level, jobLevel: p.jobLevel, hp: p.hp, maxHp: p.maxHp, disconnected: p.disconnected, downAt: p.downAt, x: p.x, y: p.y, avatar: avatarOfPlayer(p) });
       });
       yield* out;
     },

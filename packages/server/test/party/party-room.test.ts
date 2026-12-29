@@ -1,5 +1,6 @@
 // ปาร์ตี้ในห้องแมพจริง (G11.2 G11.3) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
 // ชวน ตอบรับ ผ่านข้อความจริง แล้วตีสไลม์ตัวเดียวกัน: EXP แบ่งตามกติกาปาร์ตี้ ของดรอปมีสิทธิ์ตามกติกา
+import { avatarOfPlayer, jobNameOf } from "@upclass/shared/avatar.ts";
 import { test, before, after, afterEach, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
@@ -10,7 +11,7 @@ import { createDurableServices } from "../../src/persistence/index.ts";
 import type { DurableServices } from "../../src/persistence/index.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { resetPartyService } from "../../src/party/party-service.ts";
+import { getPartyService, resetPartyService } from "../../src/party/party-service.ts";
 import { bootFreePort } from "../rooms/boot-free-port.ts";
 import { join, makeRoom, newRequestId, sendAndWait, until, type TestPlayer } from "../rooms/helpers.ts";
 
@@ -92,7 +93,18 @@ async function killTogether(room: FieldRoom, a: TestPlayer, b: TestPlayer) {
 }
 
 test("ปาร์ตี้ค่าเริ่มต้น (EXP เท่ากัน ของใครของมัน): 12 × 1.1 = 13 แบ่ง 7/6 · แต่ละคนได้กองของตัวเองจนของหาย", async () => {
-  const { room, a, b, wa, idA, idB } = await partyOfTwo("default");
+  const { room, a, b, wa, wb, idA, idB } = await partyOfTwo("default");
+  // (G11.61) ปาร์ตี้และคำเชิญบอกหน้าตาตามอาชีพจริงของแต่ละคน
+  const looks = [a, b].map((p) => avatarOfPlayer(room.state.players.get(p.sessionId)!));
+  assert.deepEqual(wa.snaps.at(-1)!.party!.members.map((m) => m.avatar), looks);
+  assert.notEqual(jobNameOf(looks[0]), "");
+  assert.equal(wb.invites.find((m) => m.invites.length)!.invites[0]!.fromAvatar, looks[0]);
+  const changing = room.state.players.get(b.sessionId)!;
+  changing.novice = false;
+  changing.archerTrial = true;
+  getPartyService().pump();
+  await until(() => jobNameOf(wa.snaps.at(-1)!.party!.members[1]!.avatar) === "Archer", "เปลี่ยนอาชีพแล้วปาร์ตี้เห็นตาม");
+  changing.archerTrial = false;
   assert.deepEqual(wa.snaps.at(-1)!.party!.rules, { exp: "equal", loot: "personal", version: 1 });
   await killTogether(room, a, b);
   assert.equal(a.rewards[0]!.expGained, 7, "13 หาร 2 เศษให้คนตีมากกว่า");
