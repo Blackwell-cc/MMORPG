@@ -9,6 +9,8 @@ import {towerIcons} from "./tower-icons.ts";
 import {stairsIcons} from "./stairs-icons.ts";
 import {CRYSTAL_ITEMS} from "@upclass/shared/data/crystal-gear.generated.ts";
 export const forestIcons: Readonly<Record<string,string>> = {
+  "hw-maple-dagger": new URL("./maple-right.svg",import.meta.url).href,
+  "hw-maple-dagger-off": new URL("./maple-left.svg",import.meta.url).href,
   ...Object.fromEntries(OAK_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/oakheart/"+i.id+".png"])),
   ...stairsIcons,...towerIcons,...campIcons,...millIcons,...amberIcons,
   ...Object.fromEntries([...CRYSTAL_ITEMS,...WARDEN_ITEMS].map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/crystal-cavern/items/${i.id}.png`])),

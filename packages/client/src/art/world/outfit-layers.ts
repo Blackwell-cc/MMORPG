@@ -69,7 +69,8 @@ function forestParts(bits:number){
       forestCache.set(i.id,img);
     }
     if(img.complete && img.naturalWidth){
-      if(i.kind==="quiver") worn.quiver={image:img,id:i.id};
+      if(i.kind==="dagger" || i.kind==="offDagger") worn[i.kind]={image:img,id:i.id};
+      else if(i.kind==="quiver") worn.quiver={image:img,id:i.id};
       else if(i.kind) Object.assign(result,heldForestItem(i.id,img));
       else worn[i.slot]={image:img,id:i.id};
     }
@@ -217,6 +218,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     ...f,
     // (G7.120) The class costume brings its own sleeve and glove, so the book keeps its standard cuff.
     book: shirtCoversWaist && !stockOn(bits,"body") && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve,skinPalette[tone]) : bookPainter,
+    dagger: worn.dagger?.image, offDagger: worn.offDagger?.image,
     sword, gripAngle, shield,
     headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,

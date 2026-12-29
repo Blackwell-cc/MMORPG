@@ -25,7 +25,7 @@ export const V88_CATEGORIES: readonly V88Category[] = ["all", "weapon", "gear", 
  */
 export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
   const forest=FIELD_GEAR.find(i=>i.id===itemTypeId);
-  if(forest)return forest.kind&&["sword","bow","staff"].includes(forest.kind)?"weapon":"gear";
+  if(forest)return forest.kind&&["sword","bow","staff","dagger"].includes(forest.kind)?"weapon":"gear";
   const prefix = itemTypeId.split(".")[0] ?? "";
   if (prefix === "weapon") return "weapon";
   // (อุปกรณ์ขั้น B) ดาบ = weapon · โล่ เสื้อ กางเกง หมวก (offhand. top. bottom. hat.) = อุปกรณ์

@@ -33,7 +33,9 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
   if (character.job === "assassin") {
     const assassin = await import("../art/world/assassin-art.ts");
     await assassin.ready();
-    if (!assassin.portrait(c,bits,true)) throw new Error("Assassin portrait unavailable");
+    const limit = performance.now()+12000;
+    while (!outfitReady(bits) && performance.now()<limit) await new Promise(resolve=>setTimeout(resolve,32));
+    if (!assassin.portrait(c,bits,true,head)) throw new Error("Assassin portrait unavailable");
     return;
   }
   // Use the same equipment, hair fitting and class painters as the live HUD.

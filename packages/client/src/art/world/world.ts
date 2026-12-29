@@ -766,7 +766,7 @@ export class ArtWorld implements WorldRenderer {
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
     if (assassin.has(p)) {
-      if (!assassin.portrait(c,p.rigBits,p.starterOutfit)) return;
+      if (!assassin.portrait(c,p.rigBits,p.starterOutfit,p.look.head)) return;
     } else if (archer) {
       if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
     } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit,p.novice)) return;

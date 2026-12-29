@@ -1149,6 +1149,7 @@ function pose(ms, distance, amount = 0, lean = 0, role = "warrior") {
     r[side] = armPose(shoulder, upperRest + (upper - upperRest) * lean, foreRest + (fore - foreRest) * lean, wrist);
   }
   r.grip = lean;
+  r.restGrip = 1 - lean;
   r.cape = weight * (-10 + 4 * Math.sin(phase2 - 0.9)) + 0.82 * breath;
   r.fold = weight * 7 * Math.sin(phase2 - 1.15) + 1.5 * breath;
   r.blink = Math.max(0, 1 - Math.abs(ms % 3700 - 2500) / 85);
@@ -1261,6 +1262,7 @@ function bracer(c, img, b) {
   }, -90);
 }
 function arm3(c, img, r, key, k) {
+  if (img.layers?.arm) return img.layers.arm(c, r, key);
   const b = r[key], top = img.tailor[k.body];
   if (k.gloves === "assassin") bracer(c, img, b);
   if (k.body === "assassin") {
@@ -1296,17 +1298,33 @@ function hand(c, img, r, key, k) {
   const near = key === "right";
   const turn = armed ? r.grip * (near ? 105 : 37) : 0;
   const wristRoll = 25 * r.grip;
-  joint(c, b.hand, () => {
+  // At rest the hooked offhand must clear the wide maple hem. Roll the
+  // entire wrist, returning to the authored strike angle before contact.
+  const roll = !near && armed && img.layers?.offDagger ? -66 * (r.restGrip ?? 0) : 0;
+  const wrist = roll ? {...b.hand, a:b.hand.a + roll} : b.hand;
+  joint(c, wrist, () => {
     if (armed) {
       c.save();
       c.rotate(turn * RAD);
       const { p } = brush(c);
       p(key === "right" ? "M-19 -12 L14 16" : "M14 -15 L-9 17", null, "#362022", 9);
-      const pivot2 = key === "right" ? 306 : 842;
-      detail(c, img, key + "Pommel", pivot2, 976, 0.326);
-      detail(c, img, key + "Blade", pivot2, 976, 0.326);
+      const blade = near ? img.layers?.dagger : img.layers?.offDagger;
+      if (blade) {
+        // The SVG's grip is at (71,185). Keep V99g wrist rotation and each
+        // Assassin tip vector through the existing reverse-grip animation.
+        const length = (near ? Math.hypot(172,204) : Math.hypot(102,197)) * .326;
+        const scale = length / (near ? 219 : Math.hypot(206,31));
+        c.rotate((45 + (near ? 50 : 117 + Math.atan2(31,206)/RAD))*RAD);
+        c.scale(scale,scale);
+        c.drawImage(blade,-71,-185,256,256);
+      } else {
+        const pivot2 = near ? 306 : 842;
+        detail(c, img, key + "Pommel", pivot2, 976, 0.326);
+        detail(c, img, key + "Blade", pivot2, 976, 0.326);
+      }
       c.restore();
     }
+    if (img.layers?.hand) return img.layers.hand(c,key,armed);
     if (k.gloves === "assassin") {
       const { p, g } = brush(c);
       p(
@@ -1322,11 +1340,11 @@ function hand(c, img, r, key, k) {
       } else detail(c, img, "farHand", 842, 976, 0.326);
     }
   });
-  if (k.gloves !== "assassin") {
+  if (!img.layers?.hand && k.gloves !== "assassin") {
     if (near && armed) {
       const grip = { ...b, hand: { ...b.hand, a: b.hand.a + wristRoll } };
       fist(c, grip, k.gloves, false);
-    } else fist(c, b, k.gloves, armed, !near);
+    } else fist(c, {...b,hand:wrist}, k.gloves, armed, !near);
   }
 }
 function guide(c, r) {
@@ -1363,18 +1381,22 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
     c.rotate((-r.cape - r.chest.a * 0.7) * RAD);
     c.drawImage(img.partsAtlas, 465, 44, 325, 370, -147, -19, 186, 208);
   });
-  if (k.cape === "wine" && !r.back) mantle2();
+  const layers = img.layers;
+  if (img.customHead && !r.back) joint(c,r.neck,()=>img.customHead.back(c));
+  if (!layers?.chest && k.cape === "wine" && !r.back) mantle2();
   else if (k.cape === "moss") cape(c, r);
   else if (k.cape === "indigo") cloak(c, r);
   if (id === "assassin") {
     arm3(c, img, r, "left", k);
     hand(c, img, r, "left", k);
   }
-  legs(c, img, r.far, k, false);
+  if (layers?.legs) layers.legs(c,r);
+  else legs(c, img, r.far, k, false);
   if (id !== "assassin") arm3(c, img, r, "left", k);
-  legs(c, img, r.near, k, true);
+  if (!layers?.legs) legs(c, img, r.near, k, true);
   joint(c, r.neck, () => brush(c).p("M-21 -14 Q-3 -20 19 -11 L22 20 Q2 31 -22 16Z", "#d8a18a", "#35222a", 2.5));
-  if (k.body === "assassin") joint(c, r.chest, () => {
+  if (layers?.chest) layers.chest(c,r);
+  else if (k.body === "assassin") joint(c, r.chest, () => {
     brush(c).p("M-39 -93 L37 -90 L43 -32 L-37 -22Z", "#39272a", "#2c1924", 2);
     detail(c, img, "coat", 566, 918, 0.347, 0.326);
   });
@@ -1390,13 +1412,13 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
   }
   if (id !== "assassin") hand(c, img, r, "left", k);
   arm3(c, img, r, "right", k);
-  if (k.body === "assassin") joint(c, r.chest, () => {
+  if (!layers?.chest && k.body === "assassin") joint(c, r.chest, () => {
     const twist2 = r.twist ?? 0;
     c.translate(0.46 * twist2, 0);
     c.scale(1 - Math.max(0, twist2) * 2e-3, 1);
     detail(c, img, "scarf", 566, 918, 0.335, 0.325);
   });
-  if (r.back && k.cape === "wine") {
+  if (!layers?.chest && r.back && k.cape === "wine") {
     joint(c, r.chest, () => {
       c.translate(4, -95);
       c.rotate(0.23);
@@ -1405,8 +1427,10 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
   }
   mantle(c, img, r, k.cape);
   joint(c, r.neck, () => {
-    if (k.head === "atlas") cap(c, img, () => head2(c, img, r, id));
+    if (img.customHead && !r.back) img.customHead.front(c);
+    else if (k.head === "atlas") cap(c, img, () => head2(c, img, r, id));
     else head2(c, img, r, id);
+    if (!r.back) layers?.head?.(c);
   });
   hand(c, img, r, "right", k);
   if (showRig) guide(c, r);
@@ -1509,6 +1533,7 @@ function keyedStrike(ms, idle, sequence, turns) {
   const t = Math.min(1, ms / 62, (end - ms) / 85);
   const settle = 1 - t * t * (3 - 2 * t);
   const r = solve(p);
+  r.restGrip = settle * (idle.restGrip ?? 0);
   const lift = (idle.chest.y - idle.root.y) * settle;
   r.chest.y += lift;
   r.neck = at(r.chest, 0, -119, p.nod + idle.neck.a * settle);
@@ -1727,11 +1752,14 @@ function sweep(c, cut2, ms, r, wind) {
   }
   c.restore();
 }
-function drawSlashes(c, paths, ms, r, x, y, size, face2, wind = false) {
+function drawSlashes(c, paths, ms, r, x, y, size, face2, wind = false, kit) {
   c.save();
   c.translate(x, y);
   c.scale(size * face2, size);
-  for (const cut2 of paths) if (!wind || cut2.start < second) sweep(c, cut2, ms, r, wind);
+  for (const cut2 of paths) {
+    if (kit?.[cut2.key] === "none") continue;
+    if (!wind || cut2.start < second) sweep(c, cut2, ms, r, wind);
+  }
   c.restore();
 }
 export {

@@ -1,0 +1,15 @@
+<!doctype html><html lang="th"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>UPCLASS • ห้องลองชุด Assassin</title>
+<style>
+@font-face{font-family:Prompt;src:url(/art/v62/fonts/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 27% 20%,#244943,#0b1c20 80%);color:#fff4db;font:16px Prompt,sans-serif;margin:0 auto;padding:28px 24px;max-width:1230px;min-height:100vh}
+header,nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}h1{font-size:30px;margin:2px 0}h3{margin:5px 0}small{display:block;color:#abcdbe;font-size:13px}b{color:#fdd184}button{cursor:pointer;background:#213e3d;color:#fff7de;border:1px solid #53726a;border-radius:10px;padding:9px 13px;font:inherit;transition:background .15s}button:hover{border-color:#fba34e}button.on{background:#fee0a4;color:#311f17;border-color:#ffc76f}main{display:grid;grid-template-columns:1fr 1.2fr;gap:20px}section{border:1px solid #48615a;border-radius:19px;background:#112f2ee6;padding:17px;min-width:0}#field{width:100%;display:block;border-radius:12px;background:#172725;margin-bottom:15px} .row{border-top:1px solid #33534e;padding:11px 0;flex-wrap:nowrap}.row>div{width:104px;flex-shrink:0}.row button{font-size:13px;flex:1;padding:6px 3px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.35}.row img{display:block;width:49px;height:49px;object-fit:contain}.row .out{flex:0 0 52px}#bonus{padding:12px 16px;border-radius:12px;line-height:1.85;margin-top:15px;background:#0a2223}#stats{color:#fde0a5;font-size:14px}#wardrobe small{margin-bottom:8px}.note{margin-top:14px}#waiting{color:#ffc571}nav button{font-size:14px}
+@media(max-width:850px){main{grid-template-columns:1fr}body{padding:10px}section{padding:10px}.row{gap:4px}.row>div{width:65px;font-size:13px}.row button{font-size:11px}.row .out{flex-basis:35px}}
+#shared{margin-top:12px}#shared summary{color:#fdd184;cursor:pointer}#others{display:grid;gap:6px;margin:8px 0}select{font:inherit;font-size:14px;background:#1c403b;color:#fff4db;border:1px solid #53726a;border-radius:8px;padding:6px}
+</style>
+<header><div><small>UPCLASS ONLINE　 /　 ASSASSIN　 •　 Lv.15</small><h1>ห้องลองชุด <b>เมเปิลชาด</b></h1></div>
+<nav id="presets"></nav></header>
+<main><section><canvas id="field" width="800" height="774"></canvas><nav id="motion"></nav><div id="bonus"></div></section>
+<section id="wardrobe"><h3>แยกสวมทีละชิ้น</h3><small>เลือกมือขวาและมือซ้ายได้อิสระ กดถอดเพื่อดูมือเปล่า</small><div id="items"></div><div id="stats"></div><nav id="rolls" style="margin-top:12px"></nav><details id="shared"><summary>ลองของทุกคลาสถึง Lv.15</summary><div id="others"></div></details><small id="extra" style="margin-top:8px;white-space:pre-line"></small></section></main>
+<small class="note">ห้องทดลองในเครื่อง • ใช้ตัววาดและกติกาสวมของเกม • แสดงเฉพาะค่าจากอุปกรณ์ • สุ่มตัวอย่างเฉพาะเมเปิลชาด • ไม่มีผลกับเซฟจริง</small>
+<div id="waiting">กำลังโหลดตัวละคร…</div>
+<script type="module" src="./assassin-maple.js"></script></html>
