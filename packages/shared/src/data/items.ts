@@ -1,3 +1,4 @@
+import { BOOST_ITEMS } from "../boosts.ts";
 import { FOREST_ITEMS } from "./field-catalog.ts";
 // ชนิดของที่ดรอปได้ในวง 1 · เจ้าของไฟล์: ลูกทีม ก
 // ชื่อเป็นชื่อชั่วคราว ไอคอนและภาพรอเจ้าของอนุมัติงานของ Codex
@@ -110,6 +111,7 @@ export interface ItemTypeDef {
 }
 
 export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
+  ...BOOST_ITEMS,
   ...Object.fromEntries(FOREST_ITEMS.map(({id:itemTypeId,name,maxStack,grade})=>[itemTypeId,{itemTypeId,name,maxStack,grade}])),
 
   [ITEM.noviceShirt]: {itemTypeId:ITEM.noviceShirt,name:"เสื้อผ้านักผจญภัยใหม่",maxStack:1},

@@ -25,5 +25,7 @@ export const FROST_OPEN = SPIRIT_OPEN && process.env.UPCLASS_FROSTGLASS_BASIN ==
 export const SHADOW_OPEN = FROST_OPEN && process.env.UPCLASS_SHADOWVEIL_PAVILION === "1";
 export const WINTERSTORM_OPEN = SHADOW_OPEN && process.env.UPCLASS_WINTERSTORM_PASS === "1";
 export const WHITE_CROWN_OPEN = WINTERSTORM_OPEN && process.env.UPCLASS_WHITECROWN_GLACIER === "1";
+// Both authored entrances must be reachable before Cloudwing opens.
+export const CLOUDWING_OPEN = PINES_OPEN && WHITE_CROWN_OPEN && process.env.UPCLASS_CLOUDWING_RIDGE === "1";
 export const AMBER_OPEN = MILL_OPEN && process.env.UPCLASS_AMBER_BRIDGE === "1";
 export const CRYSTAL_OPEN = AMBER_OPEN && process.env.UPCLASS_CRYSTAL_CAVERN === "1";

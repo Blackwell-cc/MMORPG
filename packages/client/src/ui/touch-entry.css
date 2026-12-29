@@ -61,12 +61,11 @@ html.touch-ui :is(input:not([type=range]):not([type=checkbox]):not([type=radio])
 /* แท่นเลือกตัวละคร · แนวตั้ง: ฉากเดิมขยายจนสามแท่นเต็มความกว้างจอ หัวเรื่องอยู่บน ปุ่มอยู่ล่าง */
 html.touch-ui:has(>.character-stages-body){overflow:hidden}
 .touch-ui .character-stages-body{min-height:100vh;min-height:100dvh;overflow:hidden}
-.touch-ui .character-stages{height:min(100dvh,56.25vw);width:min(100vw,177.7778dvh)}
 .touch-ui .stage-langs button{min-width:44px;min-height:44px;font-size:15px}
 .touch-ui .stage-label{font-size:13px;line-height:1.25;min-height:42px;padding:3px 5px}
 .touch-ui .stage-job{font-size:12px}
-.touch-ui .character-stages .stage-enter{height:48px;top:auto;bottom:calc(6px + var(--safe-b));font-size:19px;border-radius:12px}
-.touch-ui .character-stages .stage-logout{min-height:44px;padding:0 8px;font-size:14px;bottom:calc(4px + var(--safe-b));left:max(0px,calc(var(--safe-l) - (100vw - 100cqw)/2))}
+.touch-ui .character-stages .stage-enter{height:48px;top:auto;bottom:calc(6px + var(--safe-b) + var(--cut-b,0px));font-size:19px;border-radius:12px}
+.touch-ui .character-stages .stage-logout{min-height:44px;padding:0 8px;font-size:14px;bottom:calc(4px + var(--safe-b) + var(--cut-b,0px));left:max(0px,calc(var(--safe-l) - (100vw - 100cqw)/2))}
 .touch-ui .stage-motto{display:none}
 .touch-ui .stage-message{font-size:14px}
 .touch-ui .character-stages .stage-bin{--bin:44px;bottom:30px}
@@ -76,7 +75,10 @@ html.touch-ui:has(>.character-stages-body){overflow:hidden}
 .touch-ui .character-stages .stage-delete-actions button{min-height:46px}
 .touch-ui.tp-landscape .stage-title h1{font-size:23px}
 .touch-ui.tp-landscape .stage-title p{font-size:13px}
-.touch-ui.tp-landscape .stage-title{top:4%}
+.touch-ui.tp-landscape .stage-title{top:calc(4px + var(--cut-t,0px))}
+/* (G9.117) จอเตี้ย: ตัดขอบบนของภาพมากกว่าล่าง ป้ายชื่อจึงไม่ชนปุ่มเข้าเกม · เตี้ยมากเหลือแค่หัวเรื่อง */
+@media(min-aspect-ratio:1778/1000){.touch-ui .character-stages{--w:min(100vw,254svh);--cut-t:calc(var(--over)*.8);--cut-b:calc(var(--over)*.2)}}
+@media(max-height:372px){.touch-ui.tp-landscape :is(.stage-rule,.stage-title p){display:none}}
 .touch-ui.tp-landscape .stage-empty span{width:34px;height:34px;font-size:26px}
 .touch-ui.tp-portrait .character-stages{width:148vw;height:83.25vw;margin-inline:-24vw}
 .touch-ui.tp-portrait .stage-logo{left:26.5vw;top:auto;bottom:calc(100% + (100dvh - 100%)/2 - 56px - var(--safe-t));width:92px}

@@ -27,7 +27,7 @@ afterEach(async()=>{resetFieldRoomConfig();await server.cleanup();});
 after(async()=>{await server.shutdown();setNoviceMode(false);});
 
 /** สไลม์ 9 ตัวไว้ฆ่าเก็บ Job (ตัวละ 1 Job Lv) และอีก 1 ตัวเลือดเต็มไว้รับสกิล */
-// (G4.34) Job 10 ไม่ใช่สูงสุดของอาชีพแล้ว (49) เทสต์นี้ยังเก็บถึง Job 10 เท่าเดิม
+// (G4.34 G4.39) Job 10 ไม่ใช่สูงสุดของอาชีพแล้ว (50) เทสต์นี้ยังเก็บถึง Job 10 เท่าเดิม
 const JOB_10=10,KILLS=JOB_10-1;
 // (G3.14) ลูกธนูโดนตัวแรกที่ขวางทาง: วางเป็นวงรอบผู้เล่น ทุกตัวมีแนวยิงของตัวเอง ห่างกันเกินวงกระจายของสกิล (90 px)
 const slimes=[...Array.from({length:KILLS},(_,i)=>{const a=(i+1)*Math.PI/5;return{x:Math.round(1000+260*Math.cos(a)),y:Math.round(800+260*Math.sin(a))};}),{x:1460,y:800}];
@@ -97,7 +97,7 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
   }
   await until(()=>p.growths.at(-1)?.jobLevel===JOB_10,"Job 10");
   const top=p.growths.at(-1)!;
-  assert.deepEqual([top.jobMaxLevel,top.jobExpToNext],[49,GROWTH.job.classExpToNext[9]],"(G4.34) Job 10 ยังไปต่อได้");
+  assert.deepEqual([top.jobMaxLevel,top.jobExpToNext],[50,GROWTH.job.classExpToNext[9]],"(G4.34) Job 10 ยังไปต่อได้");
   assert.equal(skillPointsEarned(JOB_10,"archer"),9,"แต้มจาก Job 9 แต้ม (G5.76)");
   assert.equal(top.skillPoints,9+GROWTH.skillPoints.classStart-3,"9 จาก Job + 9 ตอนเปลี่ยนอาชีพ − 3 ที่ลงแล้ว (G5.108)");
 

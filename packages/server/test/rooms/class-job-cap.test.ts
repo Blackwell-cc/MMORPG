@@ -1,7 +1,7 @@
-// (G4.34 แชมป์ ทีม H 27 ธ.ค. 2026 · เจ้าของตัดสิน) Job ของ Warrior Mage Archer สูงสุด 49 เท่าเลเวลตัวละคร
+// (G4.34 แชมป์ ทีม H 27 ธ.ค. 2026 · เจ้าของตัดสิน) Job ของ Warrior Mage Archer สูงสุดเท่าเลเวลตัวละคร · (G4.39 29 ธ.ค.) สูงสุด 50 ทั้งคู่ (เดิม 49)
 // ไฟล์บันทึก SQLite จริง · ห้องทุ่งจริง · ไม่มีเสียง ไม่มีเบราว์เซอร์
 // - เซฟเดิมที่ Job 10 EXP 0 ไปต่อได้ทันที ไม่ต้องแก้ฐานข้อมูล · แต้มที่มีอยู่ไม่ลด
-// - Lv 49 แล้วยังได้ Job EXP จนถึง Job 49 แล้วหยุด · รางวัลซ้ำและเข้าใหม่ไม่บวกซ้ำ
+// - Lv 50 แล้วยังได้ Job EXP จนถึง Job 50 แล้วหยุด · คนที่ตัน 49 ของรุ่นก่อนไปต่อได้ทันที · รางวัลซ้ำและเข้าใหม่ไม่บวกซ้ำ
 // - ก่อนเปลี่ยนอาชีพยังหยุดที่ Job 10
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -96,7 +96,7 @@ test("G4.34 เซฟเดิม Job 10 EXP 0 ของทุกอาชีพ
   for (const job of FIRST_CLASSES) {
     const key = `job10-${job}`, playerId = await saved(key, job, 20, 10);
     const a = await enter(key), g = a.p.growths[0]!;
-    assert.deepEqual([g.jobId, g.jobLevel, g.jobExp, g.jobMaxLevel, g.jobExpToNext, g.skillPoints], [job, 10, 0, 49, GROWTH.job.classExpToNext[9], before[job]], job);
+    assert.deepEqual([g.jobId, g.jobLevel, g.jobExp, g.jobMaxLevel, g.jobExpToNext, g.skillPoints], [job, 10, 0, 50, GROWTH.job.classExpToNext[9], before[job]], job);
     const r = await a.kill(GROWTH.job.classExpToNext[9]! * 2 + 6);
     assert.deepEqual([r.jobExpGained, r.jobLevel, r.jobLeveledUp], [GROWTH.job.classExpToNext[9]! + 3, 11, true], job);
     await until(() => a.p.growths.at(-1)!.jobLevel === 11, "growth Job 11");
@@ -106,46 +106,57 @@ test("G4.34 เซฟเดิม Job 10 EXP 0 ของทุกอาชีพ
   }
 });
 
-test("G4.34 ตัวละคร Lv 49 ยังได้ Job EXP จนถึง Job 49 แล้วหยุด · รางวัลเดิมซ้ำและเข้าใหม่ไม่บวกซ้ำ", async () => {
-  const last = GROWTH.job.classExpToNext[47]!;
-  const playerId = await saved("job48-archer", "archer", 49, 48, last - 10);
-  const a = await enter("job48-archer");
+test("G4.39 คนที่ตัน Lv 49 Job 49 ของรุ่นก่อน (EXP 0) ฆ่ามอนแล้วได้ EXP และ Job EXP ต่อทันที ขึ้น Lv 50 ได้", async () => {
+  const playerId = await saved("old-cap-49", "warrior", 49, 49);
+  const a = await enter("old-cap-49");
+  const r = await a.kill(1_000);
+  assert.deepEqual([r.level, r.exp, r.jobLevel, r.jobExpGained], [49, 1_000, 49, 500]);
+  assert.deepEqual(await stored(playerId), [49, 500]);
+  const up = await a.kill(46_400);
+  assert.deepEqual([up.level, up.exp, up.leveledUp], [50, 0, true], "47,400 EXP = Lv 50 และ EXP หยุดที่ 0");
+  await a.leave();
+});
+
+test("G4.34 ตัวละคร Lv 50 ยังได้ Job EXP จนถึง Job 50 แล้วหยุด · รางวัลเดิมซ้ำและเข้าใหม่ไม่บวกซ้ำ", async () => {
+  const last = GROWTH.job.classExpToNext[48]!;
+  const playerId = await saved("job49-archer-top", "archer", 50, 49, last - 10);
+  const a = await enter("job49-archer-top");
   const first = await a.kill(8);
-  assert.deepEqual([first.level, first.exp, first.jobExpGained, first.jobLevel], [49, 0, 4, 48], "EXP ตัวละครเต็มแล้ว แต่ Job EXP ยังเดิน");
-  assert.deepEqual(await stored(playerId), [48, last - 6]);
+  assert.deepEqual([first.level, first.exp, first.jobExpGained, first.jobLevel], [50, 0, 4, 49], "EXP ตัวละครเต็มแล้ว แต่ Job EXP ยังเดิน");
+  assert.deepEqual(await stored(playerId), [49, last - 6]);
 
   // ส่งรางวัลเดิมซ้ำ (เช่นหลุดแล้วเซิร์ฟเวอร์ลองบันทึกใหม่): ไม่บวกอีก
-  const again = { rewardId: "job48-replay", playerId, expGained: 0, newLevel: 49, newExp: 0, newJobLevel: 48, newJobExp: last - 5, rewardJobId: "archer" };
+  const again = { rewardId: "job49-replay", playerId, expGained: 0, newLevel: 50, newExp: 0, newJobLevel: 49, newJobExp: last - 5, rewardJobId: "archer" };
   await services.save.applyKillReward(again);
-  await services.save.applyKillReward({ ...again, newJobLevel: 49, newJobExp: 0 });
-  assert.deepEqual(await stored(playerId), [48, last - 5]);
+  await services.save.applyKillReward({ ...again, newJobLevel: 50, newJobExp: 0 });
+  assert.deepEqual(await stored(playerId), [49, last - 5]);
   await a.leave();
 
-  const b = await enter("job48-archer");
-  assert.deepEqual([b.p.growths[0]!.jobLevel, b.p.growths[0]!.jobExp], [48, last - 5], "เข้าใหม่ได้ค่าเดิม");
+  const b = await enter("job49-archer-top");
+  assert.deepEqual([b.p.growths[0]!.jobLevel, b.p.growths[0]!.jobExp], [49, last - 5], "เข้าใหม่ได้ค่าเดิม");
   const top = await b.kill(40);
-  assert.deepEqual([top.jobLevel, top.jobLeveledUp], [49, true]);
-  await until(() => b.p.growths.at(-1)!.jobLevel === 49, "growth Job 49");
+  assert.deepEqual([top.jobLevel, top.jobLeveledUp], [50, true]);
+  await until(() => b.p.growths.at(-1)!.jobLevel === 50, "growth Job 50");
   const g = b.p.growths.at(-1)!;
-  assert.deepEqual([g.jobExp, g.jobExpToNext, g.jobMaxLevel, g.skillPoints], [0, 0, 49, 57], "เต็ม: จอเขียนว่าสูงสุด · 48 + 9 แต้ม");
+  assert.deepEqual([g.jobExp, g.jobExpToNext, g.jobMaxLevel, g.skillPoints], [0, 0, 50, 58], "เต็ม: จอเขียนว่าสูงสุด · 49 + 9 แต้ม");
   const more = await b.kill(40);
   assert.equal(more.jobExpGained, undefined, "Job เต็มแล้วไม่บอก Job EXP");
-  assert.deepEqual(await stored(playerId), [49, 0]);
+  assert.deepEqual(await stored(playerId), [50, 0]);
   await b.leave();
 });
 
-test("G4.34 แต้มที่ Job 49 ใช้เรียนได้จริง ไม่เกินที่ได้ และไม่พอเรียนครบทุกสกิล", async () => {
+test("G4.34 แต้มที่ Job 50 ใช้เรียนได้จริง ไม่เกินที่ได้ และไม่พอเรียนครบทุกสกิล", async () => {
   const books: Record<FirstClass, ReadonlyMap<string, { id: string; maxRank: number }>> = {
     warrior: new Map(SKILLS.map((s) => [s.id, s])), mage: MAGE_SKILL_BOOK, archer: ARCHER_SKILL_BOOK,
   };
-  const points: Record<FirstClass, number> = { warrior: 57, archer: 57, mage: 66 };
+  const points: Record<FirstClass, number> = { warrior: 58, archer: 58, mage: 67 };
   for (const job of FIRST_CLASSES) {
-    const key = `job49-${job}`;
-    await saved(key, job, 49, 49);
+    const key = `job50-${job}`;
+    await saved(key, job, 50, 50);
     const a = await enter(key);
     assert.equal(a.p.growths[0]!.skillPoints, points[job], job);
     const all = [...books[job].values()].reduce((n, s) => n + s.maxRank, 0);
-    // (G5.108) แต้มตอนเปลี่ยนอาชีพ 9: Archer 57 จาก 91 ระดับ
+    // (G5.108) แต้มตอนเปลี่ยนอาชีพ 9: Archer 58 จาก 91 ระดับ
     assert.ok(points[job] <= all * 0.65, `${job} ${points[job]} จาก ${all} ระดับ`);
     // เรียนทีละท่าให้สูงสุดเท่าที่แต้มเหลือ
     let left = points[job];

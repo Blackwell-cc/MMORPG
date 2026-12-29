@@ -1,4 +1,4 @@
-import { CareerDialog, button, type CareerContext } from "./career-dialog.ts";
+import { CareerDialog, button, lockSign, withLock, type CareerContext } from "./career-dialog.ts";
 import "./archer-career.css";
 import { el } from "./town-panels.ts";
 // G5.24 · V52 แบบ A และสมุด V53 แยกการดูข้อมูลออกจากการเปลี่ยนอาชีพและการใช้แต้ม
@@ -7,7 +7,7 @@ import { skillArt } from "../art/ui/v109-art.ts";
 import { PORTRAIT_KEY } from "./warrior-career-style.ts";
 import { rankOf } from "../logic/skill-tree.ts";
 import { advancedSkills } from "./warrior-career-data.ts";
-import { firstClassNote, type PathJob } from "../logic/class-path.ts";
+import { NOT_OPEN_MAP, firstClassNote, type PathJob } from "../logic/class-path.ts";
 
 type ClassId = "warrior" | keyof typeof advancedSkills;
 interface Career {
@@ -52,6 +52,7 @@ function cover(parent: HTMLElement, job: Career) {
   const scene = el("div", "ac-cover", parent);
   scene.setAttribute("aria-hidden", "true");
   el("div", "wc-face", scene);
+  lockSign(scene, job.tier);
 }
 
 function profile(parent: HTMLElement, job: Career) {
@@ -90,10 +91,14 @@ export class WarriorCareer extends CareerDialog<Career> {
   protected map(focus: ClassId = "warrior") {
     this.current = undefined;
     this.title.textContent = "เส้นทางอาชีพนักรบ";
-    this.foot("เลือกตัวละครเพื่อดูสกิล · ระดับที่ใช้เลื่อนคลาสเป็นตัวอย่าง", "กลับสู่ผังสกิล", true);
+    this.foot("เลือกตัวละครเพื่อดูสกิล · " + NOT_OPEN_MAP, "กลับสู่ผังสกิล", true);
     this.content.replaceChildren();
     const map = el("div", "wc-map ac-map", this.content);
-    for (const tier of [1, 2, 3]) el("div", "wc-tier", map).textContent = "คลาส " + tier;
+    for (const tier of [1, 2, 3]) {
+      const head = el("div", "wc-tier", map);
+      head.textContent = "คลาส " + tier;
+      lockSign(head, tier);
+    }
     for (const job of jobs) {
       const card = el("article", "wc-card ac-card", map);
       card.dataset.tier = String(job.tier);
@@ -103,9 +108,11 @@ export class WarriorCareer extends CareerDialog<Career> {
       el("small", "", body).textContent = job.tier === 1 ? this.level(1) : blade ? "สายคมดาบ" : "สายพิทักษ์";
       el("h3", "", body).textContent = job.name;
       el("strong", "", body).textContent = job.english;
-      el("span", "wc-mobile-tier", body).textContent = "คลาส " + job.tier;
+      const tag = el("span", "wc-mobile-tier", body);
+      tag.textContent = "คลาส " + job.tier;
+      lockSign(tag, job.tier);
       const view = button(body, "ดูสกิลทั้งหมด   ›", () => this.book(job));
-      view.setAttribute("aria-label", "ดูสกิลทั้งหมดของ" + job.name);
+      view.setAttribute("aria-label", withLock("ดูสกิลทั้งหมดของ" + job.name, job.tier));
     }
     const target = map.querySelector<HTMLButtonElement>('[data-career="' + focus + '"] button')!;
     target.focus({ preventScroll: true });
@@ -124,6 +131,7 @@ export class WarriorCareer extends CareerDialog<Career> {
     profile(side, job);
     const parent = jobs.find(j => j.id === job.from);
     el("div", "wc-parent", side).textContent = "คลาส " + job.tier + (parent ? " · ต่อจาก" + parent.name : "");
+    lockSign(side, job.tier, "line");
     el("p", "", side).textContent = this.level(job.tier);
     const book = el("div", "wc-book", directory);
     const bar = el("div", "wc-filters", book);

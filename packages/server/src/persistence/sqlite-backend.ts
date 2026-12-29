@@ -1,3 +1,6 @@
+import { BoostLedger, GiftFull } from "./boost-ledger.ts";
+import { BOOST_KINDS, boostId, withPack } from "@upclass/shared/boosts.ts";
+import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
 import { randomInt } from "node:crypto";
 import { forgeStat, forgeStep, type ForgeMessage, type ForgeDecision, type ForgeFailure } from "@upclass/shared/data/forge.ts";
@@ -125,6 +128,7 @@ import type {
 export const WALLET_STACK_ID = "wallet";
 
 export interface SqliteBackendOptions {
+  giftRules?: (itemTypeId:string)=>BagRules;
   /**
    * "full" (ค่าเริ่มต้น): รอเขียนดิสก์ทุกรายการ ไฟดับก็ไม่เสียของ
    *   วัดบนเครื่องพัฒนา 11 ธ.ค. 2026: ฆ่ามอน + เก็บของ 1 คู่ บล็อกลูปเกม p50 0.9 ms, p95 1.3 ms, สูงสุด 2.2 ms
@@ -166,6 +170,7 @@ function qualityOf(row: Row): {quality?: Quality} {
 
 class SqliteSaveBackend implements SaveBackend {
   readonly #db: DatabaseSync;
+  readonly boosts: BoostLedger;
   readonly #q: Statements;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
   readonly #friends: FriendStatements;
@@ -209,6 +214,12 @@ class SqliteSaveBackend implements SaveBackend {
       throw err;
     }
     this.#db = db;
+    this.boosts = new BoostLedger(db, fn=>this.#transaction("boost",fn), id=>{
+      const rules=options.giftRules ?? boostRules();
+      const gift=BOOST_KINDS.map(k=>({itemTypeId:boostId(k,true),qty:1}));
+      if(this.#tooHeavy(id,gift,rules(gift[0]!.itemTypeId)))throw new GiftFull();
+      for(const {itemTypeId} of gift)if(!this.#addManyToBag(id,itemTypeId,1,rules(itemTypeId)))throw new GiftFull();
+    });
     this.#timing = options.commitTiming;
     if (this.#timing) {
       // ไฟล์ -shm มีแล้วหลังเปิดแบบ WAL และ migrate · อ่านไม่ได้ = วัดแต่เวลา
@@ -1737,6 +1748,7 @@ class SqliteSaveBackend implements SaveBackend {
 
   async close(): Promise<void> {
     if (this.#closed) return;
+    this.boosts.close();
     this.#closed = true;
     // (G18.28) worker checkpoint รอบสุดท้ายและปิดการเชื่อมต่อของตัวเองก่อน ฐานของเกมจึงปิดเป็นตัวสุดท้าย (SQLite checkpoint ทั้งหมดและลบ -wal)
     await this.#checkpointer?.stop();
@@ -1775,7 +1787,8 @@ class SqliteSaveBackend implements SaveBackend {
     const job = noviceClassOf(str(row, "job_id"));
     const novice = noviceModeOn();
     const own = novice ? noviceStats(added, job).str : effectiveStats(added).str;
-    return bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? job : "warrior").stats.str);
+    const limit = bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? job : "warrior").stats.str);
+    return this.boosts.active(playerId,"pack") ? withPack(limit) : limit;
   }
 
   /** บรรทัดแรกที่ใส่แล้วเกินความจุ · undefined = ใส่ได้ทั้งหมด */

@@ -148,26 +148,12 @@
 }
 #arrival.leaving, .map-cover.leaving { opacity: 0; transition: opacity 400ms ease-in; pointer-events: none }
 @keyframes arrival-sheen { 0%,12% { background-position:120% 0 } 88%,100% { background-position:-20% 0 } }
-@media (min-aspect-ratio: 21/10) {
-  .arrival-landscape::before {
-    content: "";
-    position: absolute;
-    inset: -24px;
-    background: var(--loading-picture, url("/art/loading/village-clean.webp")) center / cover;
-    filter: blur(16px) brightness(.65);
-  }
-  .arrival-scene {
-    position: relative;
-    margin: auto;
-    width: 205vh;
-    mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
-  }
-}
+/* (G9.117 เจ้าของสั่ง 29 ธ.ค. 2026) ภาพเดียวชัดเต็มจอทุกขนาด ไม่มีภาพเบลอสองข้าง · จอกว้างกว่าภาพตัดขอบบนล่างแทน */
 .arrival-logo {
   position: absolute;
   width: min(31vw, 60vh);
   height: auto;
-  left: max(1.6vw, calc(50vw - 99vh));
+  left: 1.6vw;
   top: 1.5vh;
   filter: none; /* S24: the approved brand file already contains its own shadow. */
 }
@@ -259,4 +245,4 @@
 /* (G18.57) ปุ่มลองใหม่ตอนตรวจตัวละครห้อยใต้หัวข้อ ไม่ดันหัวข้อขึ้นไปทับโลโก้ */
 #arrival.checking-name .arrival-caption button { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap }
 #arrival.checking-name h1 { font-size: clamp(15px, 1.3vw, 21px) }
-#arrival.naming .arrival-scene { filter: blur(4px) brightness(.7) }
+#arrival.naming .arrival-scene { filter: brightness(.7) }

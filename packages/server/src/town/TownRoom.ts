@@ -254,6 +254,20 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     // (ร้านยา) ใช้ยาได้ในทุ่งก่อน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
+    boostAction: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt || rt.state.disconnected || rt.state.hp <= 0 || this.exits.isFrozen(rt.playerId, this.readClock())) return;
+      try {
+        const state = getServices().boosts?.act(rt.playerId, client.sessionId, msg);
+        if (state) {
+          client.send("boostState", state);
+          if (state.notice) void this.sendInventory(client, rt.playerId);
+        }
+      } catch (error) {
+        console.error("boostAction",error);
+        this.reject(client,requestIdOf(msg),"save-error");
+      }
+    },
     [C2S.useItem]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (G3.7) เมืองไม่มีการล้ม
     [C2S.revive]: (client: Client, msg: unknown) => client.send(S2C.reviveResult, refuseRevive(msg)),
@@ -343,6 +357,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const pending = this.exits.pendingTransfer(rt.playerId, this.now);
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
+    const boosts = getServices().boosts;
+    if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     await this.sendInventory(client, rt.playerId);
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
@@ -368,6 +384,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     void this.spots.save(rt.state); // (G1.30)
+    getServices().boosts?.pause(rt.playerId, rt.sessionId);
     rt.state.disconnected = true;
     rt.move = { x: 0, y: 0 };
     const reconnection = this.allowReconnection(client, this.cfg.reconnectWindowSeconds);
@@ -387,6 +404,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const pending = this.exits.pendingTransfer(rt.playerId, this.readClock());
     if (pending) client.send(S2C.transfer, pending);
     sendGrowth(client, rt.growth, rt.state.level);
+    const boosts = getServices().boosts;
+    if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     await this.sendInventory(client, rt.playerId);
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
@@ -538,6 +557,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
 
   private removeRuntime(rt: TownRuntime) {
     this.runtimes.delete(rt.sessionId);
+    getServices().boosts?.pause(rt.playerId, rt.sessionId);
     this.state.players.delete(rt.sessionId);
     this.exits.forget(rt.playerId);
     this.gateShort?.forget(rt.playerId);

@@ -17,6 +17,7 @@ import { ironRoad } from "./iron-gates.ts";
 import { spiritRoad } from "./spirit-gates.ts";
 import { frostRoad } from "./frost-gates.ts";
 import { shadowRoad } from "./shadow-gates.ts";
+import { CLOUDWING_BASE } from "./cloudwing-ridge.generated.ts";
 import { JADECRAG_BASE } from "./jadecrag-valley.generated.ts";
 import { WHITE_CROWN_BASE } from "./whitecrown-glacier.generated.ts";
 import { whitecrownRoad } from "./whitecrown-gates.ts";
@@ -43,17 +44,24 @@ import { PLUM_BASE } from "./plum-ridge.generated.ts";
 import { openPlumArch } from "./plum-gates.ts";
 import { PINES_BASE } from "./bell-pines.generated.ts";
 import { CRYSTAL_BASE } from "./crystal-cavern.generated.ts";
-import { JADECRAG_OPEN, WHITE_CROWN_OPEN, WINTERSTORM_OPEN, SHADOW_OPEN, EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
+import { CLOUDWING_OPEN, JADECRAG_OPEN, WHITE_CROWN_OPEN, WINTERSTORM_OPEN, SHADOW_OPEN, EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN, HOLLOWWOOD_OPEN } from "./west-access.ts";
 export const FOREST_STAIRS = /* @__PURE__ */ (() => POLLEN_OPEN ? westStairs(stairsBase) : stairsBase)();
 export const EMBERCLIFF_FLATS: MapLayout = /* @__PURE__ */ (() => EMBER_OPEN ? EMBER_BASE : {
   ...EMBER_BASE, links: EMBER_BASE.links!.map(g => ({ ...g, to: null })),
 })();
+export const CLOUDWING_RIDGE: MapLayout = /* @__PURE__ */ (() => CLOUDWING_OPEN ? CLOUDWING_BASE : {
+  ...CLOUDWING_BASE, links: CLOUDWING_BASE.links!.map(g => ({ ...g, to: null })),
+})();
 export const JADECRAG_VALLEY: MapLayout = /* @__PURE__ */ (() => JADECRAG_OPEN ? JADECRAG_BASE : {
   ...JADECRAG_BASE, links: JADECRAG_BASE.links!.map(g => ({ ...g, to: null })),
 })();
-export const WHITE_CROWN_GLACIER: MapLayout = /* @__PURE__ */ (() => WHITE_CROWN_OPEN ? WHITE_CROWN_BASE : {
-  ...WHITE_CROWN_BASE, links: WHITE_CROWN_BASE.links!.map(g => ({ ...g, to: null })),
-})();
+export const WHITE_CROWN_GLACIER: MapLayout = /* @__PURE__ */ (() => ({
+  ...WHITE_CROWN_BASE, links: WHITE_CROWN_BASE.links!.map(g => {
+    if (!WHITE_CROWN_OPEN) return { ...g, to: null };
+    if (CLOUDWING_OPEN && g.id === "west-trail") return { ...g, to: CLOUDWING_BASE.id, label: "สันเขาวิหคเมฆา" };
+    return g;
+  }),
+}))();
 export const WINTERSTORM_PASS: MapLayout = /* @__PURE__ */ (() => WHITE_CROWN_OPEN ? whitecrownRoad(WINTERSTORM_BASE) : WINTERSTORM_OPEN ? WINTERSTORM_BASE : {
   ...WINTERSTORM_BASE, links: WINTERSTORM_BASE.links!.map(g => ({ ...g, to: null })),
 })();
@@ -108,6 +116,7 @@ export const BELL_PINES: MapLayout = /* @__PURE__ */ (() => ({
   ...PINES_BASE, links: PINES_BASE.links!.map(g => {
     if (!PINES_OPEN) return { ...g, to: null };
     if (PLUM_OPEN && g.id === "trail") return { ...g, to: PLUM_BASE.id, label: "เนินเหมยชายสน" };
+    if (CLOUDWING_OPEN && g.id === "ridge") return { ...g, to: CLOUDWING_BASE.id, label: "สันเขาวิหคเมฆา" };
     if (JADECRAG_OPEN && g.id === "beacons") return { ...g, to: JADECRAG_BASE.id, label: "หุบเขาศิลาหยก" };
     return g;
   }),
@@ -251,6 +260,7 @@ export const MAP_LAYOUTS: Readonly<Record<string, MapLayout>> = { [MEADOW_01.id]
   ...(EMBER_OPEN ? { [EMBERCLIFF_FLATS.id]: EMBERCLIFF_FLATS } : {}),
   ...(SHADOW_OPEN ? { [SHADOWVEIL_PAVILION.id]: SHADOWVEIL_PAVILION } : {}),
   ...(WINTERSTORM_OPEN ? { [WINTERSTORM_PASS.id]: WINTERSTORM_PASS } : {}),
+  ...(CLOUDWING_OPEN ? { [CLOUDWING_RIDGE.id]: CLOUDWING_RIDGE } : {}),
   ...(JADECRAG_OPEN ? { [JADECRAG_VALLEY.id]: JADECRAG_VALLEY } : {}),
   ...(WHITE_CROWN_OPEN ? { [WHITE_CROWN_GLACIER.id]: WHITE_CROWN_GLACIER } : {}),
   ...(SPIRIT_OPEN ? { [SPIRIT_WRECK.id]: SPIRIT_WRECK } : {}),
