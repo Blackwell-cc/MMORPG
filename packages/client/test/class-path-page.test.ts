@@ -41,6 +41,29 @@ test("G5.90 Warrior and Archer open the picture map shared with the skill page; 
   assert.doesNotMatch(src("ui/skill-window.ts"), /choosing/);
 });
 
+test("G5.118 class 2 and 3 say they are not open yet on every career page, and every look button still works", async () => {
+  const { classIsOpen, OPEN_TIER, NOT_OPEN, NOT_OPEN_MAP, notOpenText } = await import("../src/logic/class-path.ts");
+  assert.deepEqual([OPEN_TIER, classIsOpen(1), classIsOpen(2), classIsOpen(3)], [1, true, false, false]);
+  assert.equal(NOT_OPEN, "ยังไม่เปิดให้เล่น");
+  assert.equal(notOpenText(2), "คลาส 2 ยังไม่เปิดให้เล่น · เปิดดูข้อมูลก่อนได้ตามปกติ");
+  assert.equal(NOT_OPEN_MAP, "คลาส 2 ขึ้นไปยังไม่เปิดให้เล่น · กดดูได้ตามปกติ");
+  const dialog = src("ui/career-dialog.ts");
+  assert.match(dialog, /export function lockSign[^{]*\{\s*if \(classIsOpen\(tier\)\) return;/, "คลาสที่เปิดแล้วไม่มีป้าย");
+  assert.doesNotMatch(dialog, /disabled/, "ป้ายไม่ปิดปุ่ม");
+  for (const f of ["ui/warrior-career.ts", "ui/archer-career.ts"]) {
+    const page = src(f);
+    assert.match(page, /lockSign\(head, tier\);/, f + " หัวคอลัมน์");
+    assert.match(page, /lockSign\((scene|cover\(card, job\)), job\.tier\);/, f + " การ์ด");
+    assert.match(page, /lockSign\((side|bio), job\.tier, "line"\);/, f + " หน้ารายละเอียด");
+    assert.match(page, /NOT_OPEN_MAP, /);
+    assert.match(page, /withLock\("ดู/, f + " โปรแกรมอ่านหน้าจอได้ยินด้วย");
+  }
+  assert.match(src("ui/class-path-page.ts"), /lockSign\(right, 2, "line"\);/, "หน้าข้อความ (Mage)");
+  const css = src("ui/warrior-career-style.ts");
+  assert.match(css, /\.wc-lock::before\{.*v95\/lock\.png/, "กุญแจภาพเดิมของ HUD");
+  assert.match(css, /\.ac-cover>\.wc-lock\{[^}]*pointer-events:none/, "ป้ายไม่ขวางการกดการ์ด");
+});
+
 test("G5.90 a successful change closes the window at once (the class-change light plays on the character); a refusal stays with its reason", () => {
   const page = src("ui/class-path-page.ts");
   const result = page.slice(page.indexOf("  result(e:"), page.indexOf("/** เปิดหน้าเส้นทางอาชีพ · job"));

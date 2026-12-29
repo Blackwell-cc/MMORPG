@@ -3,6 +3,7 @@
 // ใช้เมื่อเซิร์ฟเวอร์บอกเวลากลับเมืองเอง (PlayerView.townAt มากกว่า 0) · ไม่มี = เซิร์ฟเวอร์รุ่นเก่า ใช้หน้าฟื้นเดิม (field-revive.ts) และห้ามส่งคำขอ
 import type { ItemStack, ReviveFailReason, ReviveMessage, ReviveMode, ReviveResult } from "@upclass/shared";
 import { DEATH } from "@upclass/shared/data/death.ts";
+import { MAX_LEVEL } from "@upclass/shared/data/progression.ts";
 import type { ReviveView } from "./field-revive.ts";
 
 /** รอคำตอบนานเท่านี้แล้วให้กดใหม่ได้ (ms) · กดแบบเดิม = ส่งรหัสเดิม เซิร์ฟเวอร์จึงไม่หักของซ้ำ */
@@ -12,7 +13,8 @@ export const CHOICE_TEXT = {
   title: (seconds: number) => ({ before: "จะกลับเมืองเองใน", number: String(seconds), after: "วินาที" }),
   /** เลเวลต่ำกว่า 50 ไม่เสียอะไร · ตั้งแต่ 50 กลับเมืองเสีย EXP (ตัวเลขจากตารางกติกา) */
   cost: (level: number) =>
-    level < DEATH.expLossFromLevel ? `เลเวลต่ำกว่า ${DEATH.expLossFromLevel} ล้มแล้วไม่เสียอะไรเลยค่ะ` : `กลับเมืองเสีย EXP ${DEATH.expLossPct}% · ลุกตรงนี้ไม่เสียค่ะ`,
+    // (G4.39) เลเวลสูงสุดไม่มี EXP ให้เสีย เซิร์ฟเวอร์ไม่หัก (rules: deathExpLoss) ข้อความจึงต้องบอกตามจริง
+    level >= MAX_LEVEL ? "เลเวลสูงสุดแล้ว ล้มแล้วไม่เสียอะไรเลยค่ะ" : level < DEATH.expLossFromLevel ? `เลเวลต่ำกว่า ${DEATH.expLossFromLevel} ล้มแล้วไม่เสียอะไรเลยค่ะ` : `กลับเมืองเสีย EXP ${DEATH.expLossPct}% · ลุกตรงนี้ไม่เสียค่ะ`,
   here: "ลุกตรงนี้",
   hereHave: (owned: number) => `ใช้หยาดรุ่งอรุณ 1 อัน · มี ${owned}`,
   hereNone: "ไม่มีหยาดรุ่งอรุณ · ซื้อได้ที่ร้านพริม",
