@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { BOOST_KINDS, BOOST_MS, BOOST_DURATION, boostOf, type BoostKind, type BoostState, type BoostTimes } from "@upclass/shared/boosts.ts";
 import { isRequestId } from "../shop/shop-service.ts";
+import type { DailyRewardLedger } from "./daily-reward-ledger.ts";
 
 type Session = { sid: string; ends: BoostTimes; claimed: boolean; dirty: boolean };
 export class GiftFull extends Error {}
@@ -14,6 +15,7 @@ export class BoostLedger {
     private atomic: <T>(fn: () => T) => T,
     private grant: (id: string) => void,
     private now = Date.now,
+    private daily?: DailyRewardLedger,
   ) {}
 
   join(id: string, sid: string): BoostState {
@@ -36,7 +38,7 @@ export class BoostLedger {
     const prev = this.online.get(id);
     if (prev) {
       prev.sid = sid;
-      return this.snapshot(prev);
+      return this.view(id, prev);
     }
     const row = this.db.prepare("SELECT remaining,claimed FROM player_boosts WHERE player_id=?").get(id);
     const times: BoostTimes = JSON.parse(String(row?.remaining ?? "{}"));
@@ -45,7 +47,7 @@ export class BoostLedger {
     for (const k of BOOST_KINDS) if ((times[k] ?? 0) > 0) ends[k] = now + times[k]!;
     const s = { sid, ends, claimed: !!row?.claimed, dirty: !!Object.keys(ends).length };
     this.online.set(id, s);
-    return this.snapshot(s);
+    return this.view(id, s);
   }
   active(id: string, key: BoostKind) {
     return (this.online.get(id)?.ends[key] ?? 0) > this.now();
@@ -55,6 +57,9 @@ export class BoostLedger {
       now = this.now();
     for (const k of BOOST_KINDS) if ((s.ends[k] ?? 0) > now) remaining[k] = s.ends[k]! - now;
     return { remaining, claimed: s.claimed };
+  }
+  private view(id: string, s: Session): BoostState {
+    return { ...this.snapshot(s), ...(this.daily ? { daily: this.daily.state(id) } : {}) };
   }
   private save(id: string, s: Session) {
     const { remaining, claimed } = this.snapshot(s);
@@ -88,6 +93,15 @@ export class BoostLedger {
     const s = this.online.get(id);
     if (!s || s.sid !== sid || !raw || typeof raw !== "object") return;
     const { action, stackId, requestId } = raw as Record<string, unknown>;
+    if (action === "dailyStatus") return this.view(id, s);
+    if (action === "dailyClaim") {
+      if (!this.daily) return this.view(id, s);
+      const result = this.daily.claim(id);
+      const notice = result.status === "claimed"
+        ? "รับรางวัลล็อกอินวันที่ " + result.state.claimed + " แล้ว · เปิดกระเป๋าเพื่อดูของ"
+        : result.status === "bag-full" ? "กระเป๋าเต็ม · เคลียร์พื้นที่แล้วกดรับอีกครั้ง" : "บัญชีนี้รับรางวัลวันนี้แล้ว";
+      return { ...this.snapshot(s), daily: result.state, notice };
+    }
     const next = { ...s, ends: { ...s.ends } };
     let notice: string | undefined;
     try {
@@ -119,6 +133,6 @@ export class BoostLedger {
       if (!(err instanceof GiftFull)) throw err;
       notice = "กระเป๋าเต็ม · เคลียร์พื้นที่แล้วกดรับอีกครั้ง";
     }
-    return { ...this.snapshot(this.online.get(id)!), ...(notice ? { notice } : {}) };
+    return { ...this.view(id, this.online.get(id)!), ...(notice ? { notice } : {}) };
   }
 }

@@ -1,6 +1,8 @@
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
 import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 import { BoostStrip } from "../../ui/boost-strip.ts";
+import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
+import type { DailyRewardAction } from "@upclass/shared/boosts.ts";
 // HUD ภาพจริงตามแบบ V34 ของ Codex · เจ้าของไฟล์: ลูกทีม ค
 // r8 (13 ธ.ค.): จัดครบแปดกลุ่มตาม hud34.png / compact.mjs ที่ขนาดเริ่มต้น 85%
 //   ซ้ายบน ข้อมูลตัวละคร + เงิน · ขวาบนค่อนกลาง ปุ่มลัด 6 ปุ่ม · ขวาบน มินิแมป A + ตัวติดตามภารกิจ v71
@@ -383,10 +385,24 @@ export class ArtHud implements HudView {
   private readonly root: HTMLDivElement;
   private readonly status: CanvasPanel;
   private readonly boosts: BoostStrip;
-  setBoosts(state:import("@upclass/shared/boosts.ts").BoostState,claim:()=>void,refresh:()=>void){
-    this.boosts.update(state, state.claimed ? ()=>this.notice("รับชุดบัฟไปแล้ว · เปิดกระเป๋าเพื่อเลือกใช้","info") : claim,refresh);
+  private dailyRewards?: DailyRewardWindow;
+  private dailySend?: (action: DailyRewardAction) => boolean;
+  setBoosts(state:import("@upclass/shared/boosts.ts").BoostState,claim:()=>void,refresh:()=>void,dailySend?:(action:DailyRewardAction)=>boolean){
+    if (state.daily && dailySend) {
+      this.dailySend = dailySend;
+      this.dailyRewards ??= new DailyRewardWindow(this.host, () => this.dailySend?.("dailyClaim") ?? false, () => { this.dailySend?.("dailyStatus"); });
+      this.dailyRewards.update(state.daily);
+    } else {
+      this.dailyRewards?.destroy();
+      this.dailyRewards = undefined;
+    }
+    this.boosts.update(state, state.claimed ? ()=>this.notice("รับชุดบัฟไปแล้ว · เปิดกระเป๋าเพื่อเลือกใช้","info") : claim,refresh, this.dailyRewards ? () => this.dailyRewards?.open() : undefined);
     const gift = this.shortcuts.el.querySelector<HTMLElement>(".ahud-hit");
     if(gift?.dataset.locked){delete gift.dataset.locked;this.staticDirty=true}
+    if (gift && state.daily) {
+      gift.dataset.dailyReady = String(state.daily.claimDay !== null);
+      gift.title = state.daily.claimDay ? "รางวัลล็อกอินรายวัน · พร้อมรับ" : "รางวัลล็อกอินรายวัน · รับแล้ววันนี้";
+    } else if (gift) delete gift.dataset.dailyReady;
   }
   private readonly shortcuts: CanvasPanel;
   private readonly hotbar: CanvasPanel;
@@ -592,7 +608,12 @@ export class ArtHud implements HudView {
       const x = shortcutCenter(i);
       const b = this.shortcuts.hit({ x: x - 28, y: V34.shortcuts.box.top - 2, w: 56, h: V34.shortcuts.labelY + 12 - V34.shortcuts.box.top }, name);
       b.dataset.locked = name;
-      b.addEventListener("click", () => i===0 && !b.dataset.locked ? this.boosts.gift() : this.locked(name));
+      b.addEventListener("click", () => {
+        if (i === 0 && !b.dataset.locked) {
+          if (this.dailyRewards) this.dailyRewards.open();
+          else this.boosts.gift();
+        } else this.locked(name);
+      });
     });
 
     // ช่องลัด + AUTO
@@ -1348,6 +1369,7 @@ export class ArtHud implements HudView {
     this.scene.events.off("destroy", this.onSceneEnd);
     this.itemDrag.cancel();
     this.shopD2.destroy();
+    this.dailyRewards?.destroy();
     this.boosts.destroy();
     this.v88.destroy();
     this.skillWindow.destroy();
