@@ -5,7 +5,7 @@
 import type { ChangeJobResult, StatBlock } from "@upclass/shared";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { ARCHER_CAREER_PICTURES, ArcherCareer } from "./archer-career.ts";
-import { CareerDialog, button, type CareerChoose, type CareerContext, type ChooseSlot } from "./career-dialog.ts";
+import { CareerDialog, button, lockSign, withLock, type CareerChoose, type CareerContext, type ChooseSlot } from "./career-dialog.ts";
 import { el } from "./town-panels.ts";
 import { WarriorCareer } from "./warrior-career.ts";
 import { WARRIOR_CAREER_PICTURES } from "./warrior-career-style.ts";
@@ -15,7 +15,7 @@ import { effectAtRank } from "./skill-window.ts";
 import { afterCover } from "../art/ui/board-picture.ts";
 import { worldArtUrl } from "../art/world/assets.ts";
 import { SKILL_RESET_NOTICE, changeJobText, choicePreview, confirmClassText } from "../logic/novice-choice.ts";
-import { CHOOSE_NOTE, IN_DEVELOPMENT, type ChooseState, type PathClass } from "../logic/class-path.ts";
+import { CHOOSE_NOTE, IN_DEVELOPMENT, NOT_OPEN_MAP, type ChooseState, type PathClass } from "../logic/class-path.ts";
 
 export interface ClassPathDeps extends CareerContext {
   paths(): PathClass[];
@@ -197,7 +197,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     this.textSlot = undefined;
     this.picked = undefined;
     this.title.textContent = "เส้นทางอาชีพ";
-    this.foot("กดอาชีพเพื่อดูสายถัดไปก่อนตัดสินใจ", "ปิด", true);
+    this.foot("กดอาชีพเพื่อดูสายถัดไปก่อนตัดสินใจ · " + NOT_OPEN_MAP, "ปิด", true);
     this.content.replaceChildren();
     const map = el("div", "cp-map", this.content);
     const novice = el("article", "cp-novice", map);
@@ -241,6 +241,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     el("pre", "", side).textContent = this.preview(job.id);
     const right = el("section", "cp-right", page);
     el("h3", "", right).textContent = "สายถัดไป";
+    lockSign(right, 2, "line");
     if (!job.branches.length) el("div", "cp-soon", right).textContent = IN_DEVELOPMENT;
     else {
       const list = el("div", "cp-branches", right);
@@ -264,7 +265,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
 
   private step(parent: HTMLElement, job: { tier: number; name: string; english: string; text?: string }) {
     const box = el("div", "cp-step", parent);
-    el("small", "", box).textContent = "คลาส " + job.tier + " · " + job.english;
+    el("small", "", box).textContent = withLock("คลาส " + job.tier + " · " + job.english, job.tier);
     el("b", "", box).textContent = job.name;
     if (job.text) el("p", "", box).textContent = job.text;
   }

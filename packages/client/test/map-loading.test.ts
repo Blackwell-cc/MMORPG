@@ -387,6 +387,13 @@ test("G9.77 screen: Loading A markup (village picture, logo, track) with the des
   assert.doesNotMatch(src("ui/town-panels.ts"), /class TransferScreen|\.tswitch/, "การ์ดเดิมที่จางตามเวลาเอาออกแล้ว");
 });
 
+test("(G9.117) loading picture is one sharp image to every edge: no blurred copy, no faded sides, cover fit on every page", () => {
+  const css = src("ui/loading.css");
+  assert.doesNotMatch(css, /blur\(|mask-image|205vh/, "ไม่มีภาพเบลอสองข้าง");
+  assert.match(css, /\.arrival-scene \{\s*display: block;\s*width: 100%;\s*height: 100%;\s*object-fit: cover;/);
+  assert.match(css, /#arrival\.naming \.arrival-scene \{ filter: brightness\(\.7\) \}/, "หน้าตั้งชื่อมืดลงอย่างเดียว");
+});
+
 test("S24: destination art loads lazily at low priority, falls back on failures, and ignores stale redirects", () => {
   const { screen, root, created } = screenPage();
   const scene = root.all().find(n => n.className === "arrival-scene")!;

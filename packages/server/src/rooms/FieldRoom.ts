@@ -2437,7 +2437,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /**
    * EXP และ Job EXP ของรางวัลเดียวกัน บันทึกในรายการเดียว (rewardId เดิมไม่บวกซ้ำ ค่าไม่ถอยหลัง)
-   * Job Lv ตันที่ jobMaxLevelOf (G4.34 อาชีพ 49 · ก่อนเปลี่ยนอาชีพ 10) · ตัวละคร Lv สูงสุดแล้วยังได้ Job EXP ต่อ · Job ขึ้นได้แต้มสกิลเอง (คิดจาก Job Lv ใน S2C.growth)
+   * Job Lv ตันที่ jobMaxLevelOf (G4.39 อาชีพ 50 · ก่อนเปลี่ยนอาชีพ 10) · ตัวละคร Lv สูงสุดแล้วยังได้ Job EXP ต่อ · Job ขึ้นได้แต้มสกิลเอง (คิดจาก Job Lv ใน S2C.growth)
    */
   private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number, jobGained: number, expPct = 100) {
     const p = rt.state;
@@ -2455,7 +2455,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       rt.growth.markDirty();
     }
     let job: JobLevelResult | undefined;
-    // Job เต็มแล้ว (ก่อนเปลี่ยนอาชีพ Job 10 · Warrior Mage Archer Job 49): ไม่ได้ Job EXP อีก รางวัลจึงไม่บอกและไม่บันทึกส่วน Job
+    // Job เต็มแล้ว (ก่อนเปลี่ยนอาชีพ Job 10 · Warrior Mage Archer Job 50): ไม่ได้ Job EXP อีก รางวัลจึงไม่บอกและไม่บันทึกส่วน Job
     if (jobGained > 0 && rt.growth.jobLevel < jobMaxLevelOf(rt.growth.jobId)) {
       job = applyJobExpGain(rt.growth.jobLevel, rt.growth.jobExp, jobGained, rt.growth.jobId);
       // ตั้ง Job Lv ในสถานะห้องด้วย (ทุกคนเห็น) และส่ง S2C.growth ท้ายรอบ

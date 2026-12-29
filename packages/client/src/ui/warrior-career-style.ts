@@ -38,6 +38,20 @@ export const careerStyle = `
 .wc-map{position:relative;display:grid;grid-template-columns:300px 1fr 1fr;grid-template-rows:74px 278px 278px;gap:18px 40px;padding:21px 27px 29px}
 .wc-mobile-tier{display:none}
 .wc-tier{text-align:center;border-bottom:2px solid #b59560;font-size:24px;font-weight:bold}
+/* (G5.118) ป้าย "ยังไม่เปิดให้เล่น" · กุญแจภาพเดิมของ HUD (V95) · แถบทับขอบบนของภาพ ไม่บังหน้าตัวละคร ไม่ขวางการกด */
+.wc-lock{color:#ffe7ad;font-weight:600;line-height:1.35;white-space:nowrap}
+.wc-lock::before{content:"";display:inline-block;width:1.15em;height:1.15em;margin-right:.35em;vertical-align:-.2em;background:url("${root}v95/lock.png") center/contain no-repeat}
+.ac-cover>.wc-lock{position:absolute;z-index:2;inset:0 0 auto;padding:5px 2px;font-size:15px;text-align:center;background:#1b2c2be6;border-bottom:1px solid #d7ac61;pointer-events:none}
+.wc-tier .wc-lock{display:inline-block;margin-left:14px;padding:1px 14px 1px 10px;border:1px solid #d7ac61;border-radius:20px;background:#24443f;font-size:16px;vertical-align:3px}
+.wc-lock-line{display:block;width:fit-content;max-width:100%;margin:12px 0;padding:7px 14px;border:1px solid #d7ac61;border-radius:9px;background:#24443f;font-size:17px;white-space:normal}
+.wc-profile .wc-lock-line{margin:8px auto;font-size:15px}
+.wc-compact .ac-cover>.wc-lock{padding:3px 0;font-size:11px}
+/* จอนอนเล็ก: ภาพในการ์ดแคบกว่าข้อความ ป้ายย้ายไปต่อท้ายคำว่า "คลาส 2" */
+.wc-mobile-tier .wc-lock{display:none}
+@media(min-width:701px){.wc-compact .ac-card>.ac-cover>.wc-lock{display:none}.wc-compact .wc-mobile-tier .wc-lock{display:inline-block;margin-left:6px;padding:1px 8px 1px 5px;border:1px solid #d7ac61;border-radius:12px;background:#24443f;font-size:11.5px}}
+.wc-compact .wc-lock-line{margin:7px 0;padding:5px 9px;font-size:13px}
+.wc-compact .wc-profile .wc-lock-line{margin:7px auto;align-self:start}
+@media(min-width:620px) and (max-height:600px){.wc-compact .wc-profile .wc-lock-line{margin:4px 0}}
 .wc-card,.wc-profile{--ink:#175549;--edge:#789454}
 :is(.wc-card,.wc-profile):is([data-career=blade],[data-career=master]){--ink:#90352c;--edge:#b76447}
 :is(.wc-card,.wc-profile):is([data-career=paladin],[data-career=royal]){--ink:#154884;--edge:#5883bb}

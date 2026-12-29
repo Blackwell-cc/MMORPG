@@ -57,7 +57,7 @@ export function effectiveStats(statsAdded: StatBlock): StatBlock {
 const isFirstClass = (jobId?: string) => (FIRST_CLASSES as readonly string[]).includes(jobId ?? "");
 
 /**
- * (G4.34) เลเวลอาชีพสูงสุดของอาชีพนี้: Warrior Mage Archer 49 · ก่อนเปลี่ยนอาชีพ (Novice ฮันเตอร์ฝึกหัด หรือไม่บอกอาชีพ) 10
+ * (G4.34) เลเวลอาชีพสูงสุดของอาชีพนี้: Warrior Mage Archer 50 · ก่อนเปลี่ยนอาชีพ (Novice ฮันเตอร์ฝึกหัด หรือไม่บอกอาชีพ) 10
  * ทุกที่ที่ถามว่า "Job เต็มหรือยัง" ใช้ตัวนี้ · jobId = อาชีพที่บันทึกไว้
  */
 export function jobMaxLevelOf(jobId?: string): number {
