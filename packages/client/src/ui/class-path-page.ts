@@ -1,9 +1,10 @@
 // (G5.84 แชมป์ 25 ธ.ค. 2026) หน้าเส้นทางอาชีพของ Novice: เปิดจากปุ่ม "เส้นทางอาชีพ" ในหน้าสกิล และหลังคุยกับครูนาเดีย (G10.65)
 // Novice ซ้าย → Warrior / Archer / Mage ขวา · กดอาชีพ = ดูสายคลาส 2 → คลาส 3 ก่อนตัดสินใจ · "เลือกอาชีพนี้" ต้องกดยืนยันอีกครั้ง
-// (G5.90) Warrior และ Archer: กดแล้วเปิดแผนผังภาพตัวเดียวกับหน้าสกิล (warrior-career.ts · archer-career.ts) มีปุ่มเลือกอาชีพบนแถบล่าง · Mage ยังไม่มีภาพ (G5.88) = หน้าข้อความเดิม
+// (G5.88) ทุกอาชีพใช้ผังเดียวกับหน้าสกิล มีปุ่มเลือกเฉพาะเมื่อเปิดผ่านหน้าเปลี่ยนอาชีพ
 // ส่ง C2S.changeJob ตัวเดิม (changeFirstClass) เซิร์ฟเวอร์ตัดสินผล · กรอบ ปุ่ม ฟอนต์ของหน้าเส้นทางอาชีพเดิม (CareerDialog · .wc-sheet)
 import type { ChangeJobResult, StatBlock } from "@upclass/shared";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
+import { MAGE_CAREER_PICTURES, MageCareer } from "./mage-career.ts";
 import { ASSASSIN_CAREER_PICTURES, AssassinCareer } from "./assassin-career.ts";
 import { ARCHER_CAREER_PICTURES, ArcherCareer } from "./archer-career.ts";
 import { CareerDialog, button, lockSign, withLock, type CareerChoose, type CareerContext, type ChooseSlot } from "./career-dialog.ts";
@@ -32,9 +33,9 @@ export interface ClassPathDeps extends CareerContext {
 }
 
 const art = (import.meta.env?.BASE_URL ?? "/") + "art/";
-/** ภาพที่มีอยู่แล้วของหน้าเส้นทางอาชีพเดิม · Mage ยังไม่มีภาพ */
+/** ภาพที่มีอยู่แล้วของหน้าเส้นทางอาชีพเดิม */
 // (G9.100) ภาพตัวฐาน Warrior: ที่อยู่เดียวกับหน้าเกม (WORLD_ART.idle) ไบต์เดียวกับ v109-base.png เดิม = ได้จากแคช ไม่โหลดซ้ำ
-const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp", assassin: art + "assassin-career/assassin.webp" };
+const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp", mage: art + "mage-career/mage.webp", assassin: art + "assassin-career/assassin.webp" };
 /** C17 ใน data/Town/trainer.md คำต่อคำ: ระหว่างรอผลจากเซิร์ฟเวอร์ */
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
 /** (G5.117) เน็ตหลุดหรือคำตอบหาย: ครบเวลานี้ปุ่มกลับมา · กดซ้ำได้ เซิร์ฟเวอร์ไม่เปลี่ยนอาชีพซ้ำ */
@@ -49,7 +50,7 @@ export function warmClassPath(): void {
   const { covers, advanced } = WARRIOR_CAREER_PICTURES;
   const icons = SKILLS.filter((s) => s.id.startsWith("warrior.")).map((s) => skillArt(s.id)!);
   // การ์ดก่อน · ไอคอนในสมุดสกิล (ต้องกดอีกชั้น) ท้ายสุด
-  for (const url of [PORTRAIT.warrior!, ...covers, ...ARCHER_CAREER_PICTURES, ...ASSASSIN_CAREER_PICTURES, ...icons, advanced]) {
+  for (const url of [PORTRAIT.warrior!, ...covers, ...ARCHER_CAREER_PICTURES, ...MAGE_CAREER_PICTURES, ...ASSASSIN_CAREER_PICTURES, ...icons, advanced]) {
     afterCover(() => {
       const img = new Image();
       kept.push(img);
@@ -128,7 +129,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   /** ปุ่มเลือกของหน้าข้อความ (อาชีพที่ยังไม่มีแผนผังภาพ) */
   private textSlot: ChooseSlot | undefined;
   /** แผนผังภาพ สร้างครั้งแรกที่เปิด */
-  private readonly careers: Partial<Record<FirstClass, WarriorCareer | ArcherCareer | AssassinCareer>> = {};
+  private readonly careers: Partial<Record<FirstClass, WarriorCareer | ArcherCareer | MageCareer | AssassinCareer>> = {};
 
   constructor(host: HTMLElement, private readonly deps: ClassPathDeps) {
     // หน้าต่างนี้อยู่ใต้ body ตรง ๆ (ไม่ได้อยู่ในหน้าสกิลที่ตั้งฟอนต์ไว้): ครอบด้วยกล่องที่ตั้งฟอนต์ของเกม
@@ -158,12 +159,12 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     return Object.values(this.careers).find((c) => c.isOpen);
   }
 
-  private careerOf(id: FirstClass): WarriorCareer | ArcherCareer | AssassinCareer | undefined {
-    if (id === "mage") return undefined;
+  private careerOf(id: FirstClass): WarriorCareer | ArcherCareer | MageCareer | AssassinCareer | undefined {
     const { player, growth } = this.deps;
     const choosing: CareerChoose = { draw: (slot) => this.drawSlot(slot), back: () => this.list(id) };
     return (this.careers[id] ??= id === "warrior"
       ? new WarriorCareer(this.host, { player, growth, choosing, effect: effectAtRank })
+      : id === "mage" ? new MageCareer(this.host, { player, growth, choosing })
       : id === "assassin" ? new AssassinCareer(this.host, { player, growth, choosing })
       : new ArcherCareer(this.host, { player, growth, choosing }));
   }
