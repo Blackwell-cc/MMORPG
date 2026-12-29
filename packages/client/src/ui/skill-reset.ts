@@ -84,7 +84,7 @@ export class SkillResetButton {
       }
       if (resetBlock(s) === undefined) this.deps.send();
       this.render();
-      this.button.focus();
+      this.refocus();
     };
     this.render();
   }
@@ -156,6 +156,12 @@ export class SkillResetButton {
 
   private closeDialog(focus: boolean): void {
     this.shade.hidden = true;
-    if (focus) this.button.focus();
+    if (focus) this.refocus();
+  }
+
+  /** โฟกัสกลับปุ่มหลังตอบกล่อง โดยไม่เปิดป้ายกติกาทับผลที่เพิ่งได้ (ป้ายขึ้นตอนชี้หรือกดเลือกปุ่มเอง) */
+  private refocus(): void {
+    this.button.focus({ preventScroll: true });
+    this.tip.hidden = true;
   }
 }
