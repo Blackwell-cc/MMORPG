@@ -798,6 +798,9 @@ export class PartyFrame {
   private collapsed: boolean;
   private key = "";
   private layoutKey = "";
+  /** (G11.64) ปุ่มรับชุดบัฟยังอยู่บนจอ (ดูทุกครึ่งวินาที ไม่ใช่ทุกเฟรม) */
+  private gift = false;
+  private giftCheckAt = 0;
   private compact = false;
   private fit = 99;
 
@@ -863,10 +866,15 @@ export class PartyFrame {
 
   /** ใต้กรอบตัวละคร (ช่องห่างตามภาพ C) ไม่ทับแชท · ไม่พอ = แถวย่อ · ยังไม่พอ = แสดงเท่าที่พอ แล้วบอก +N */
   private place(width: number, height: number, percent: number, count: number): void {
-    const lk = `${width}|${height}|${percent}|${count}|${this.collapsed}`;
+    const now = performance.now();
+    if (now >= this.giftCheckAt) {
+      this.giftCheckAt = now + 500;
+      this.gift = !!document.querySelector(".boost-strip:not(.boost-touch) .boost-gift");
+    }
+    const lk = `${width}|${height}|${percent}|${count}|${this.collapsed}|${this.gift}`;
     if (lk === this.layoutKey) return;
     this.layoutKey = lk;
-    const p = partyFramePlace(width, height, percent, count);
+    const p = partyFramePlace(width, height, percent, count, this.gift);
     this.compact = p.compact;
     this.fit = p.fit;
     const scale = p.width ? 1 : Math.min(p.scale, Math.max(.78, p.scale * .8));
