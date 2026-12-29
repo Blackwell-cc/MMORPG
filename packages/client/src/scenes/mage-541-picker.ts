@@ -4,6 +4,8 @@ import atlas from "../art/world/mage-class1.webp?url";
 import { d2Fit } from "../art/ui/v86-art.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "../ui/skill-frame.ts";
 import { ensureStyle } from "../ui/skill-window.ts";
+import { MageCareer } from "../ui/mage-career.ts";
+import type { CareerContext } from "../ui/career-dialog.ts";
 import { ensureStyle as ensureD2Style, place } from "../ui/shop-d2.ts";
 import { el } from "../ui/town-panels.ts";
 import { SkillResetButton } from "../ui/skill-reset.ts";
@@ -62,9 +64,12 @@ export function mage541Picker(options:{
   needsTicket:boolean;
   /** (G4.8) ปุ่มรีเซ็ตแต้มที่หัวหน้าต่าง (แทน "ดูแผน" และปุ่ม "รีแต้ม" เดิมของเซิร์ฟเวอร์ทดสอบ) */
   resetSkills:()=>boolean;
+  /** (G4.41) พาไปหาครูนาเดีย */
+  goReset:()=>void;
   resetInfo:()=>Omit<ResetState,"refund"|"needsTicket">;
   /** (G5.92) ร่ายจากหน้าต่างได้ไหม · ในเมือง = false: ลงแต้มและลากไปแถบลัดได้ แต่ไม่มีปุ่มร่ายเวท */
   canCast?:boolean;
+  career?: CareerContext;
 }) {
   ensureD2Style();
   ensureStyle();
@@ -72,11 +77,15 @@ export function mage541Picker(options:{
   const stage=el("div","d2-stage",panel);
   const ui=createSkillFrame(stage,"ผังสกิลเมจ","Mage · คลาส 1",options.close);
   ui.frame.classList.add("mage-skill-frame");
-  ui.career.hidden=true;
+  const career=options.career ? new MageCareer(panel, options.career) : undefined;
+  ui.career.hidden=!career;
+  ui.career.onclick=()=>career?.open();
   const castLabel=ui.dt.cast.parentElement!.querySelector(".skw-info-label")!;
   ui.legend.hidden=true;
-  place(ui.points.parentElement!,984,12,210,40);
-  place(ui.summary,763,12,204,40);
+  if (!career) {
+    place(ui.points.parentElement!,984,12,210,40);
+    place(ui.summary,763,12,204,40);
+  }
   const nodes=el("div","mage-nodes",ui.board);
   const cast=el("button","skw-nav d2-abs mage-cast",ui.dt.status.parentElement!);
   cast.type="button";
@@ -252,22 +261,29 @@ export function mage541Picker(options:{
       return {...info,refund,needsTicket,pending:info.pending||pending};
     },
     send:()=>{const sent=options.resetSkills();if(sent){status=TH.skills.resetPoints.sending;render();}return sent;},
+    go:()=>{options.close();options.goReset();},
   });
   ui.confirm.onclick=()=>{if(options.learn({...plan})){pending=true;render();}};
   cast.onclick=()=>showResult(options.cast(selected.id));
   const layout=()=>{
+    career?.layout();
     const {scale,x,y}=d2Fit(window.innerWidth,window.innerHeight);
     stage.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
   };
   window.addEventListener("resize",layout);
   panel.addEventListener("pointerdown",e=>e.stopPropagation());
   panel.addEventListener("keydown",e=>{
-    if(e.code==="Escape"){e.stopPropagation();if(!resetPoints.dismiss())options.close();}
+    if(e.code==="Escape"){
+      e.stopPropagation();
+      if(career?.isOpen) { e.preventDefault(); career.back(); return; }
+      if(!resetPoints.dismiss())options.close();
+    }
   });
   layout();
   render();
   return {panel,showResult,
-    destroy(){window.removeEventListener("resize",layout);panel.remove();},
+    hide(){career?.close();panel.hidden=true;},
+    destroy(){career?.close();window.removeEventListener("resize",layout);panel.remove();},
     outcome(ok:boolean,message:string) {
       if(!pending) return;
       pending=false;
@@ -275,12 +291,15 @@ export function mage541Picker(options:{
       status=message;
       render();
     },
+    /** (G4.41) เปิดจากหน้าคุยของครูนาเดีย */
+    askReset(){resetPoints.askNow();},
     /** (G4.8) ผลรีเซ็ตแต้ม (ข้อมูลใหม่มาทาง setGrowth) */
     resetOutcome(message:string){
       status=message;
       render();
     },
     setGrowth(next:Readonly<Record<string,number>>,available:number,ticket:boolean){
+      career?.refresh();
       const changedTicket=needsTicket!==ticket;
       needsTicket=ticket;
       if(!changedTicket && available===points && Object.keys(next).length===Object.keys(ranks).length &&

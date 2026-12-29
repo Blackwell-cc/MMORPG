@@ -1,0 +1,70 @@
+{
+  "status": "owner-approved",
+  "task": "G7.137",
+  "source": "previews/buff-scrolls/B.png",
+  "sourceSha256": "792a8b7a02d1bb3ff471c1c19f945744364e017571d2dca76b4051ec9d7851fd",
+  "generator": "ImageGen; selected B; original artwork cropped and antialiased to 128x128 with rounded transparent corners",
+  "categoryFrame": "lavender buff consumable",
+  "icons": [
+    {
+      "kind": "base",
+      "crop": [
+        63,
+        179,
+        346,
+        359
+      ],
+      "file": "base.png",
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "ca3b6e781c81bf275c26eaa448f97651342585387efde177f4bf9fb394034775"
+    },
+    {
+      "kind": "job",
+      "crop": [
+        419,
+        179,
+        346,
+        359
+      ],
+      "file": "job.png",
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "c3a96ccd195c4b775c20943eb4123e988f558525c19a91dc4042aed8447b9443"
+    },
+    {
+      "kind": "drop",
+      "crop": [
+        774,
+        179,
+        346,
+        359
+      ],
+      "file": "drop.png",
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "0b5a8122cf406de73a8939ecf9bb15a5daa42db9ce37d7679e63e864e01dce5e"
+    },
+    {
+      "kind": "pack",
+      "crop": [
+        1129,
+        179,
+        347,
+        359
+      ],
+      "file": "pack.png",
+      "size": [
+        128,
+        128
+      ],
+      "sha256": "c4f7fb148fff614d6f66f67982cc075cc9d1387856734714c0fa5c925b89609c"
+    }
+  ]
+}

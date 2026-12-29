@@ -26,6 +26,8 @@ export interface SocialServiceOptions {
   blocks?: BlockLookup;
   /** ขนาดปาร์ตี้ของผู้เล่น (โปรไฟล์) · ไม่ส่ง = ถามบริการปาร์ตี้ */
   partyOf?(playerId: string): { size: number; max: number } | null;
+  /** (G11.62) มีปาร์ตี้หรือไม่ (รายชื่อเพื่อน) · ไม่ส่ง = ถามบริการปาร์ตี้กลาง */
+  inParty?(playerId: string): boolean;
 }
 
 interface Presence {
@@ -60,6 +62,7 @@ export class SocialService {
   readonly #now: () => number;
   readonly #autoPump: boolean;
   readonly #partyOf: (playerId: string) => { size: number; max: number } | null;
+  readonly #inParty: (playerId: string) => boolean;
   #blocks: BlockLookup | undefined;
   #timer: ReturnType<typeof setInterval> | undefined;
 
@@ -99,6 +102,7 @@ export class SocialService {
         const view = getPartyService().viewOf(id);
         return view ? { size: view.members.length, max: view.max } : null;
       });
+    this.#inParty = options.inParty ?? ((id) => getPartyService().partyIdOf(id) !== undefined);
   }
 
   // ---------- ห้องลงทะเบียน ----------
@@ -342,7 +346,10 @@ export class SocialService {
       const on = this.#online(f.friendId);
       const view: FriendView = { playerId: f.friendId, name: who.name, level: who.level, ...lookOf(who), online: on !== undefined, favorite: f.favorite, since: f.since };
       if (on) {
-        if (!this.#blocked(viewer, f.friendId) && !this.#blocked(f.friendId, viewer)) view.mapId = on.mapId;
+        if (!this.#blocked(viewer, f.friendId) && !this.#blocked(f.friendId, viewer)) {
+          view.mapId = on.mapId;
+          if (this.#inParty(f.friendId)) view.inParty = true;
+        }
       } else {
         const seen = this.#lastSeen.get(f.friendId) ?? this.#cards.get(f.friendId)?.lastActiveAt;
         if (seen) view.lastSeenAt = seen;

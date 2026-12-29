@@ -84,6 +84,9 @@ export class TalkDialog {
   private readonly actLabel: HTMLSpanElement;
   private readonly nextKey: HTMLElement;
   private action?: TalkAction;
+  /** (G4.41) ปุ่มเสริมข้างปุ่มปิด (รีเซ็ตแต้มสกิลที่ครูนาเดีย) · E ไม่กดปุ่มนี้ ต้องคลิกเอง */
+  private readonly extraBtn: HTMLButtonElement;
+  private extra?: TalkAction;
   private offer?: HTMLDialogElement;
   private readonly portrait: HTMLCanvasElement;
   private readonly portraitCtx: CanvasRenderingContext2D | null;
@@ -122,6 +125,14 @@ export class TalkDialog {
     const foot = el("div", "tdlg-foot", this.root);
     this.page = el("span", "tdlg-page", foot);
     this.hint = el("span", "tdlg-hint", foot);
+    this.extraBtn = el("button", "tdlg-extra", foot);
+    this.extraBtn.type = "button";
+    this.extraBtn.hidden = true;
+    this.extraBtn.addEventListener("click", () => {
+      const extra = this.extra;
+      this.close();
+      extra?.onPress();
+    });
     this.nextBtn = el("button", "tdlg-next v71-skin", foot);
     this.nextBtn.type = "button";
     this.nextBtn.style.setProperty("--skin", borderImage(questArt(QUEST_UI.next), QUEST_UI.next.nineSlice));
@@ -144,9 +155,12 @@ export class TalkDialog {
     return !this.root.hidden;
   }
 
-  open(npcId: string, name: string, lines: readonly string[], action?: TalkAction): void {
+  open(npcId: string, name: string, lines: readonly string[], action?: TalkAction, extra?: TalkAction): void {
     if (this.offer) return;
     this.action = action;
+    this.extra = extra;
+    this.extraBtn.hidden = !extra;
+    this.extraBtn.textContent = extra?.label ?? "";
     if (npcId !== this.speakerNpc) {
       this.clearSpeaker();
       this.speakerNpc = "";
@@ -243,6 +257,7 @@ export class TalkDialog {
     this.root.hidden = true;
     this.npcId = "";
     this.action = undefined;
+    this.extra = undefined;
   }
 
   read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number; speaker: string; portraitPaints: number; portraitInk: number; action: string } {
@@ -544,6 +559,12 @@ export function ensurePanelStyle(): void {
 .tdlg-act{cursor:pointer;height:40px;min-width:110px;padding:0 16px;order:2;border:2px solid #965314;border-radius:9px;background:linear-gradient(#ffeda7,#f0b54a);color:#39220e;font:600 17px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #fff6c7,0 2px #783b16}
 .tdlg-foot:has(.tdlg-act:not([hidden])) .tdlg-next{width:80px;color:#fff6db;background:linear-gradient(#306857,#19473e);border:2px solid #12392e;border-radius:9px;box-shadow:inset 0 0 0 1px #78a897,0 2px #0d3027}
 .tdlg-foot:has(.tdlg-act:not([hidden])) .tdlg-next::before{display:none}
+.tdlg-extra{cursor:pointer;height:40px;padding:0 14px;margin-left:auto;border:2px solid #12392e;border-radius:9px;background:linear-gradient(#306857,#19473e);color:#fff6db;font:600 17px Prompt,Tahoma,sans-serif;box-shadow:inset 0 0 0 1px #78a897,0 2px #0d3027}
+.tdlg-extra[hidden]{display:none}
+.tdlg-extra:hover{filter:brightness(1.1)}
+.tdlg-extra:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
+.tdlg-foot:has(.tdlg-extra:not([hidden])) .tdlg-hint{display:none}
+.tdlg-foot:has(.tdlg-extra:not([hidden])) .tdlg-next{margin-left:0}
 @media(max-width:480px){.tdlg .tdlg-portrait{display:none}.tdlg.v71-skin{padding-left:18px;background:#fff3d4;border:3px solid #94581e;border-radius:12px}.tdlg.v71-skin::before{display:none}.tdlg .tdlg-foot,.tdlg .tdlg-text{left:18px}.tdlg .tdlg-act{min-width:86px;padding:0 8px}.tdlg .tdlg-foot .v71-key{display:none}}
 .tdlg-act:hover{filter:brightness(1.1)}
 .tdlg-act:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}

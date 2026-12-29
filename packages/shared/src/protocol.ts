@@ -53,6 +53,8 @@ export const C2S = {
    */
   partyCreate: "partyCreate",
   partyInvite: "partyInvite",
+  /** (G11.62) ขอเข้าร่วมปาร์ตี้ของคนที่มีปาร์ตี้แล้ว (PartyAskMessage) */
+  partyAsk: "partyAsk",
   partyAnswer: "partyAnswer",
   partyLeave: "partyLeave",
   partyKick: "partyKick",
@@ -103,6 +105,7 @@ export const C2S = {
   /**
    * (G4.8 แชมป์ ทีม H 25 ธ.ค.) คืนแต้มสกิลทั้งหมดของผังปัจจุบัน (ระดับเริ่มต้นคงไว้) · คำตอบ S2C.resetSkillsResult · ดู ResetSkillsMessage
    * เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี · สูงกว่าหักตั๋วคืนวิชา 1 ใบ (data/novice-skills.ts)
+   * (G4.41 เจ้าของสั่ง 30 ธ.ค. 2026) ต้องยืนใกล้ครูนาเดียในเมือง (atClassTrainer ใน data/npcs.ts)
    */
   resetSkills: "resetSkills",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝากของจากกระเป๋าเข้าคลัง · คำตอบ S2C.storageResult · ดู StorageDepositMessage · เมืองเท่านั้น */
@@ -1231,8 +1234,9 @@ export interface ResetSkillsMessage {
 /**
  * no-ticket = เลเวลเกิน 30 และไม่มีตั๋วคืนวิชาในกระเป๋า · nothing-to-reset = ไม่มีแต้มที่ลงไว้ให้คืน
  * dead = ล้มอยู่ · busy = กำลังออกท่า · transferring = ถือตั๋วย้ายแมพ · save-error = บันทึกไม่สำเร็จ (ไม่หักตั๋ว ไม่คืนแต้ม)
+ * not-at-trainer = (G4.41) ไม่ได้ยืนใกล้ครูนาเดีย
  */
-export type ResetSkillsFailReason = "bad-request" | "no-ticket" | "nothing-to-reset" | "dead" | "busy" | "transferring" | "save-error";
+export type ResetSkillsFailReason = "bad-request" | "not-at-trainer" | "no-ticket" | "nothing-to-reset" | "dead" | "busy" | "transferring" | "save-error";
 
 export interface ResetSkillsResult {
   requestId: string;

@@ -38,7 +38,7 @@ test("G4.36 the + on VIT says it before pressing; the short line stays short; ol
 test("G4.35 the refund notice is simple Thai and waits for the loading cover", () => {
   assert.equal(TH.v88.statRefunded, "ปรับสมดุลสเตตัสใหม่ · คืนแต้มทั้งหมดให้ลงใหม่ที่หน้าตัวละคร");
   const hud = src("art/hud/art-hud.ts");
-  assert.match(hud, /if \(g\.statsRefunded\) this\.afterLoading = TH\.v88\.statRefunded;/);
+  assert.match(hud, /if \(g\.statsRefunded\) this\.afterLoading = g\.jobId === "assassin" \? TH\.v88\.statRefundedAssassin : TH\.v88\.statRefunded;/);
   assert.match(hud, /if \(this\.afterLoading && !document\.querySelector\(LOADING_COVERS\)\)/);
   assert.match(hud, /LOADING_COVERS = "#arrival, \.map-cover:not\(\[hidden\]\)"/);
   // ตัวเลือกต้องตรงกับจอโหลดจริงสองจอ

@@ -6,13 +6,13 @@ import path from "node:path";
 import type { GrowthSnapshot, ResetSkillsMessage, ResetSkillsResult } from "@upclass/shared";
 import { NOVICE_SKILLS, SKILL_RESET } from "@upclass/shared/data/novice-skills.ts";
 import { SKILLS } from "@upclass/shared/data/growth.ts";
-import { refundPoints, resetBlock, resetConfirmLines, resetCostLine, resetTipLines, type ResetState } from "../src/logic/skill-reset.ts";
+import { refundPoints, resetBlock, resetConfirmLines, resetCostLine, resetGoLines, resetTipLines, type ResetState } from "../src/logic/skill-reset.ts";
 import { GrowthControl } from "../src/scenes/growth-control.ts";
 import { TH } from "../src/logic/text-th.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const R = TH.skills.resetPoints;
-const ok: ResetState = { refund: 4, needsTicket: false, tickets: 0, pending: false, canSend: true };
+const ok: ResetState = { refund: 4, needsTicket: false, tickets: 0, pending: false, canSend: true, atTrainer: true };
 
 test("แต้มที่ได้คืน = ระดับที่เกินระดับเริ่มต้น (ฟันฉับเริ่ม 1 ไม่นับ)", () => {
   assert.equal(refundPoints({ "novice.slash": 3, "novice.calm": 2 }, NOVICE_SKILLS), 4);
@@ -31,12 +31,24 @@ test("ก่อนกด: ฟรีถึงเลเวล 30 · เลยแ�
   assert.equal(resetBlock({ ...ok, needsTicket: true, tickets: 2 }), undefined);
   assert.equal(resetCostLine(ok), "ตอนนี้: ฟรี");
   assert.equal(resetCostLine({ ...ok, needsTicket: true, tickets: 2 }), "ตอนนี้: ใช้ตั๋วคืนวิชา 1 ใบ · มี 2 ใบ");
-  assert.equal(resetCostLine({ ...ok, needsTicket: true }), "ตอนนี้: ไม่มีตั๋วคืนวิชา");
+  assert.equal(resetCostLine({ ...ok, needsTicket: true }), "ตอนนี้: ไม่มีตั๋วคืนวิชา ซื้อได้ที่ร้านพริม");
+});
+
+test("G4.41 รีเซ็ตได้ที่ครูนาเดียเท่านั้น: อยู่ไกล = กล่องพาไปหา ไม่ใช่กล่องรีเซ็ต", () => {
+  const far = { ...ok, atTrainer: false };
+  assert.equal(resetBlock(far), "far");
+  assert.equal(resetBlock({ ...far, needsTicket: true }), "far", "บอกที่ก่อน แล้วบรรทัดราคาบอกว่าไม่มีตั๋ว");
+  assert.equal(resetBlock({ ...far, refund: 0 }), "nothing", "ไม่มีแต้มให้คืน ไม่ต้องเดินไป");
+  assert.deepEqual(resetGoLines(far), { title: "ไปหาครูนาเดียก่อน", body: ["รีเซ็ตแต้มสกิลได้ที่ลานฝึกในเมือง", "ฟรีถึงเลเวล 30 หลังจากนั้นใช้ตั๋ว 1 ใบ", "ตอนนี้: ฟรี"], yes: "พาไปหาครู", no: "ยกเลิก" });
+  assert.equal(resetGoLines({ ...far, needsTicket: true }).body[2], R.noTicket);
+  assert.match(R.reasons["not-at-trainer"]!, /ครูนาเดีย/);
+  const button = fs.readFileSync(path.join(root, "src/ui/skill-reset.ts"), "utf8");
+  assert.match(button, /if \(this\.asks === "go"\) \{\s*this\.deps\.go\(\);\s*return;/, "คำตอบทำตามที่กล่องถามเท่านั้น");
 });
 
 test("ข้อความตอนชี้และกล่องยืนยัน ตามที่เจ้าของสั่ง", () => {
   assert.equal(R.label, "รีเซ็ตแต้ม");
-  assert.deepEqual(resetTipLines(ok), ["รีเซ็ตฟรีถึงเลเวล 30 หลังจากนั้นใช้ตั๋วคืนวิชา 1 ใบ", "ตอนนี้: ฟรี", "ได้แต้มคืน 4 แต้ม"]);
+  assert.deepEqual(resetTipLines(ok), ["รีเซ็ตได้ที่ครูนาเดียในเมือง\nฟรีถึงเลเวล 30 หลังจากนั้นใช้ตั๋วคืนวิชา 1 ใบ", "ตอนนี้: ฟรี", "ได้แต้มคืน 4 แต้ม"]);
   assert.deepEqual(resetTipLines({ ...ok, refund: 0 }).slice(-1), [R.nothing]);
   const free = resetConfirmLines(ok);
   assert.equal(free.title, "รีเซ็ตแต้มสกิล?");
@@ -121,9 +133,13 @@ test("หน้าต่างสกิลทุกอาชีพใช้ป�
     assert.match(src, /new SkillResetButton\(ui\.summary/, f);
     assert.doesNotMatch(src, /ดูแผน ·/, f);
   }
+  const knife = fs.readFileSync(path.join(root, "src/ui/assassin-skill-board.ts"), "utf8");
+  assert.match(knife, /live && new SkillResetButton\(ui\.summary/, "(G4.41) ผังนักฆ่าในเกมจริงใช้ปุ่มเดียวกัน");
+  assert.match(knife, /if\(resetPoints\) resetPoints\.render\(\);\s*else ui\.summary\.textContent=`ดูแผน/, "ดูแผนเหลือเฉพาะหน้าทดลองของ Codex");
   const mage = fs.readFileSync(path.join(root, "src/scenes/mage-541-picker.ts"), "utf8");
   assert.doesNotMatch(mage, /textContent="รีแต้ม"/);
   const scene = fs.readFileSync(path.join(root, "src/scenes/FieldScene.ts"), "utf8");
   assert.match(scene, /resetSkills: \(\) => this\.growthReq\.requestReset\(\)/);
   assert.match(scene, /l\.on\("resetSkillsResult"/);
+  assert.match(scene, /e\.targetId === CLASS_TRAINER_ID \? \{ label: TH\.skills\.resetPoints\.talk, onPress: \(\) => this\.openSkillReset\(\)/, "(G4.41) ปุ่มในหน้าคุยของครู");
 });

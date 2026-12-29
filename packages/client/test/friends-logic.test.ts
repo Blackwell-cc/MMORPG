@@ -151,5 +151,7 @@ test("chatNameMenu (G11.39 G11.31): เมนูชื่อแชต ดูโ�
   assert.deepEqual(chatNameMenu(snap, "o1", "me", false), ["profile", "invite"], "ส่งคำขอค้างอยู่");
   assert.deepEqual(chatNameMenu(snap, friend, "me", true), ["profile"], "อยู่ปาร์ตี้เดียวกันแล้ว");
   assert.deepEqual(chatNameMenu(snap, "me", "me", false), [], "ชื่อตัวเอง");
+  assert.deepEqual(chatNameMenu(snap, "stranger", "me", false, true), ["profile", "add", "join"], "(G11.62) มีปาร์ตี้แล้ว = ขอเข้าร่วม แทนเชิญ");
+  assert.deepEqual(chatNameMenu(snap, friend, "me", true, true), ["profile"], "(G11.62) ปาร์ตี้เดียวกัน = ไม่มีทั้งสองอย่าง");
   assert.deepEqual(chatNameMenu(null, "x", undefined, false), ["profile", "add", "invite"], "รายชื่อยังไม่มา = แสดงครบ เซิร์ฟเวอร์ตัดสินเอง");
 });

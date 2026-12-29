@@ -1,0 +1,23 @@
+{
+  "status": "approved-design-pending-runtime",
+  "basisCommit": "893a3afd",
+  "mapId": "hollowwood-01",
+  "name": "อสูรโพรงไม้บรรพกาล",
+  "level": 17,
+  "element": "plant",
+  "heightPctOfWarrior": 240,
+  "home": {"x":2940,"y":2140,"clearRadius":290},
+  "combat": {
+    "maxHp":210000,"defense":58,"bodyRadius":60,"moveSpeed":58,"leashRadius":800,
+    "shield":{"max":32000,"refillAtHpPct":[70,40],"splitPct":65,"stunMs":4000,"bonusPct":40},
+    "baseExp":4200,"jobExp":2100,"minContributionPct":3,"resetAloneSeconds":20
+  },
+  "moves":[
+    {"id":"fist","name":"หมัดแก่นไม้","kind":"basic","phase":1,"shape":"cone","reach":138,"angleDeg":90,"damage":40,"windupMs":800,"recoveryMs":900,"cooldownMs":2500},
+    {"id":"fault","name":"รากแยกปฐพี","kind":"skill","phase":1,"shape":"rect","reach":560,"width":128,"damage":72,"windupMs":1300,"recoveryMs":1350,"cooldownMs":8500},
+    {"id":"rings","name":"วงปีพิฆาต","kind":"skill","phase":1,"shape":"annulus","innerRadius":158,"outerRadius":260,"damage":84,"windupMs":1650,"recoveryMs":1600,"cooldownMs":11000},
+    {"id":"spores","name":"เห็ดระเบิดโพรงไม้","kind":"skill","phase":2,"shape":"circles","maxTargets":2,"radius":100,"damage":64,"windupMs":1450,"recoveryMs":1250,"cooldownMs":12500},
+    {"id":"uproot","name":"ถอนรากล้างป่า","kind":"skill","phase":3,"shape":"circle","radius":215,"damage":108,"windupMs":2000,"recoveryMs":2000,"cooldownMs":16000}
+  ],
+  "spawn":{"initialChancePct":0.4,"firstRolls":180,"lateChancePct":1.2,"cooldownMinutes":60,"warningSeconds":60,"idleSeconds":420,"combatSeconds":480,"maxActivePerWorld":1}
+}

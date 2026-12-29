@@ -292,7 +292,7 @@ test("G2.13 G5.92 เปลี่ยนอาชีพจริง Novice → Wa
 
 test("G2.13 ที่เก็บเสีย อ่านไม่ได้ หรือเต็ม: แถบยังสลับผังได้แบบเดิม ไม่พัง", () => {
   // ค่าที่จำเสีย/ผิดรูป
-  for (const bad of ["not json", "[1,2]", JSON.stringify({ "9": "warrior.thrust", "2": 5, "3": "nope.skill", "4": "novice.slash" })]) {
+  for (const bad of ["not json", "[1,2]", JSON.stringify({ "11": "warrior.thrust", "2": 5, "3": "nope.skill", "4": "novice.slash" })]) {
     const store = memory({ "1": skill("novice.slash"), "7": item(HP) });
     store.data.set(HOTBAR_TREE_KEY("warrior"), bad);
     const h = new HotbarItems(store);

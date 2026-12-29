@@ -9,7 +9,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Client, Room } from "colyseus";
 import { S2C, type ChatEvent } from "@upclass/shared";
-import { closingDue, closingText, OLD_PAGE_TEXT, PAGE_BUILD_META, UPDATE_NEWS, type UpdateClosing, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
+import { closingDue, closingText, newsProblems, OLD_PAGE_TEXT, PAGE_BUILD_META, UPDATE_NEWS, type UpdateClosing, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
 import { betaLog } from "./log.ts";
 
 /** ชื่อไฟล์ข้างไฟล์เซฟ (ชื่อเดียวกับ tools/update-notice.mjs) */
@@ -24,12 +24,23 @@ const GRACE_MS = 60_000;
 interface Planned {
   id: string;
   closesAt: number;
+  /** (G17.55) รายการของรุ่นที่กำลังจะเปิด: บอกในแชตพร้อมประกาศ */
+  next?: UpdateNews;
+}
+
+/** (G17.55) รายการในไฟล์ใช้กติกาเดียวกับ UPDATE_NEWS (ไทย สั้น ไม่มีลิงก์หรือรหัส) · ผิดข้อเดียว = ประกาศแค่เวลา */
+function readNext(raw: unknown): UpdateNews | undefined {
+  const n = raw as Partial<UpdateNews> | null | undefined;
+  if (!n || typeof n !== "object" || typeof n.id !== "string" || typeof n.date !== "string" || typeof n.title !== "string") return undefined;
+  if (!Array.isArray(n.items) || !n.items.every((i): i is string => typeof i === "string")) return undefined;
+  const next: UpdateNews = { id: n.id, date: n.date, title: n.title, items: n.items };
+  return newsProblems([next]).length === 0 ? next : undefined;
 }
 
 /** ไฟล์ประกาศ → ประกาศ · ผิดรูปหรือเลยเวลา = undefined */
 export function parseNotice(text: string, now: number): Planned | undefined {
   if (text.length > FILE_MAX) return undefined;
-  let raw: { id?: unknown; closesAt?: unknown } | null;
+  let raw: { id?: unknown; closesAt?: unknown; next?: unknown } | null;
   try {
     raw = JSON.parse(text) as typeof raw;
   } catch {
@@ -39,7 +50,8 @@ export function parseNotice(text: string, now: number): Planned | undefined {
   const at = raw?.closesAt;
   if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return undefined;
   if (typeof at !== "number" || !Number.isFinite(at) || at > now + MAX_AHEAD_MS || at < now - GRACE_MS) return undefined;
-  return { id, closesAt: at };
+  const next = readNext(raw?.next);
+  return { id, closesAt: at, ...(next ? { next } : {}) };
 }
 
 /** รุ่นของหน้าเกมในโฟลเดอร์ที่เสิร์ฟ (tools/beta-client-build.mjs stampPages) · ไม่มี = ไม่รู้ */
@@ -58,6 +70,9 @@ interface Page {
   /** หน้ารุ่นเก่า: นาทีที่บอกในแชตแล้วของประกาศ closingId */
   said?: number;
   closingId?: string;
+  reader?: string;
+  /** (G17.55) ประกาศที่บอกรายละเอียดในแชตแล้ว */
+  toldNext?: string;
 }
 
 export interface UpdateNoticeOptions {
@@ -73,6 +88,8 @@ export class UpdateNotice {
   private readonly rooms = new Map<Room, Map<string, Page>>();
   /** ตัวละครที่หน้ารุ่นเก่าถูกบอกให้รีเฟรชแล้ว (ย้ายแมพ = เข้าห้องใหม่ ไม่บอกซ้ำทุกแมพ) */
   private readonly told = new Set<string>();
+  /** (G17.55) ประกาศ|ตัวละคร ที่ได้รายละเอียดแล้ว */
+  private readonly nextTold = new Set<string>();
   private planned: Planned | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
   private lines = 0;
@@ -100,6 +117,11 @@ export class UpdateNotice {
     let pages = this.rooms.get(room);
     if (!pages) this.rooms.set(room, (pages = new Map()));
     pages.set(client.sessionId, page);
+    // (G17.55) บอกครั้งเดียวต่อตัวละคร ย้ายแมพไม่บอกซ้ำ
+    const reader = name ?? client.sessionId;
+    if (this.planned && this.nextTold.has(`${this.planned.id}|${reader}`)) page.toldNext = this.planned.id;
+    page.reader = reader;
+    this.sayNext(client, page);
     if (page.knows) return this.send(client, true);
     // ไม่รู้รุ่นของหน้าเกมที่เสิร์ฟ (ไม่ได้ประทับ) = ไม่รู้ว่าหน้านี้เก่าไหม ไม่บอก
     const who = name ?? client.sessionId;
@@ -143,6 +165,7 @@ export class UpdateNotice {
       for (const [sessionId, page] of pages) {
         const client = room.clients.getById(sessionId);
         if (!client) continue;
+        this.sayNext(client, page);
         if (!page.knows) this.sayClosing(client, page);
         else if (changed) this.send(client, false);
       }
@@ -172,6 +195,16 @@ export class UpdateNotice {
   private send(client: Client, withNews: boolean): void {
     const { news, ...rest } = this.info();
     client.send(S2C.updateNotice, { version: this.opts.version, ...rest, ...(withNews && news ? { news } : {}) } satisfies UpdateNoticeEvent);
+  }
+
+  /** (G17.55) สิ่งที่รุ่นใหม่จะเปลี่ยน ลงแชตทีละบรรทัดพร้อมประกาศปิด */
+  private sayNext(client: Client, page: Page): void {
+    const plan = this.planned;
+    if (!plan?.next || !this.closing() || page.toldNext === plan.id) return;
+    page.toldNext = plan.id;
+    this.nextTold.add(`${plan.id}|${page.reader ?? client.sessionId}`);
+    this.chat(client, `อัปเดตรอบนี้ · ${plan.next.title}`);
+    for (const item of plan.next.items) this.chat(client, `• ${item}`);
   }
 
   private sayClosing(client: Client, page: Page): void {

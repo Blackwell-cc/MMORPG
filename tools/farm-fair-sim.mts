@@ -88,7 +88,7 @@ setGearEffects(false);
 setClassTrial(false);
 setTrialClasses(false);
 
-type Job = "warrior" | "mage" | "archer" | "novice";
+type Job = "warrior" | "mage" | "archer" | "assassin" | "novice";
 type Point = { x: number; y: number };
 interface Loadout { tag: "naked" | "normal" | "shop" | "d" | "starter"; points: Record<string, number>; gear: string[]; potions: [string, number][] }
 type Spot = "dense" | "normal" | "high" | "quiet" | "at" | "own";
@@ -97,6 +97,11 @@ interface Spec { map: string; room: string; level: number; job: Job; load: Loado
 const MINUTES = Number(opt("minutes", "3"));
 const ONLY = opt("only", "");
 const JOB = opt("job", "");
+/** ค่าหลักที่ลงแต้ม · (G4.40) --stat str = ลองลงค่าอื่นแทนค่าหลักของอาชีพ */
+const MAIN_STAT: Record<Job, string> = { warrior: "str", novice: "str", mage: "int", archer: "dex", assassin: "agi" };
+const STAT = opt("stat", "") || undefined;
+const { classHatRole } = await import(P("shared/src/data/equipment.ts"));
+const { ASSASSIN_SKILL_BOOK, KNIFE_HOLD, KNIFE_MOVES } = await import(P("shared/src/data/assassin.ts"));
 const LOAD = opt("load", "");
 const SPOT = opt("spot", "");
 const REPEAT = Math.max(1, Number(opt("repeat", "1")));
@@ -233,6 +238,9 @@ function spend(stat: string, level: number): Record<string, number> {
  * ผลต่อรอบสุ่มต่างกัน (ห้องใช้ Math.random): กรณีก้ำกึ่งให้ใช้ --repeat
  */
 function normalGear(job: Job, level: number): string[] {
+  // (G4.40) Assassin: เกมมีมีดคู่ชุดเดียว (มีดเงาจันทร์ Lv 10) จึงถือชุดนั้นทุกเลเวล · หมวก เสื้อ กางเกงแบบเดียวกับอาชีพอื่น
+  // หมวกประจำอาชีพอื่นสวมไม่ได้ ใช้หมวกกลาง
+  if (job === "assassin") return ["weapon.shade-dagger", "offhand.shade-dagger-red", ...normalGear("warrior", level).slice(2).map((id) => classHatRole(id) ? "hw-moss-crown" : id)];
   // (G6.94) Novice Lv 10: ของดรอปทุ่งใบอ่อนสายดาบ (ดาบและโล่นักตามรอย หมวกหนัง ชุดนักเดินทาง · หมวกโอ๊ก Lv 10 เป็นของ Warrior)
   if (job === "novice") return ["weapon.tracker-sword", "offhand.tracker-shield", "hat.leather-cap", "top.traveler-outfit", "bottom.traveler-pants"];
   // (G4.33) Lv 25 ขึ้นไป: ชุดดรอปของขั้นก่อนหน้า (ขั้นละ 5 เลเวล 20 25 30 35) เหมือน Lv 20 ที่ใส่ชุด Lv 15 · สูงสุดคือชุด Lv 40
@@ -257,7 +265,7 @@ function normalGear(job: Job, level: number): string[] {
   return ["hw-amberwing-bow", ITEM.oakQuiver, head, body, legs];
 }
 function loadouts(job: Job, level: number): Loadout[] {
-  const stat = job === "mage" ? "int" : job === "archer" ? "dex" : "str";
+  const stat = STAT ?? MAIN_STAT[job];
   const potions: [string, number][] = STOCK > 0
     ? [[ITEM.hpPotionS, STOCK], [ITEM.hpPotionM, STOCK], [ITEM.mpPotionS, STOCK], [ITEM.mpPotionM, STOCK]]
     : [[ITEM.hpPotionS, 20], [ITEM.hpPotionM, 20], [ITEM.mpPotionM, 20]];
@@ -268,7 +276,7 @@ function loadouts(job: Job, level: number): Loadout[] {
     // แบบที่ทีม D วัด: ไม่มีของ ไม่ลงแต้ม แต่มียา HP 60 ขวด (ขวดเล็ก 30 ขวดกลาง 30)
     { tag: "d", points: {}, gear: [], potions: [[ITEM.hpPotionS, 30], [ITEM.hpPotionM, 30]] },
     // ขั้นต่ำของคนไม่มีดวงดรอป: ของฝึกหัดจากช่างตีเหล็ก (อาวุธ หมวก เสื้อ กางเกง) · แต้มและยาแบบเดียวกัน
-    { tag: "shop", points: spend(stat, level), gear: [`weapon.training-${job === "mage" ? "staff" : job === "archer" ? "bow" : "sword"}`, "hat.training-cap", "top.training-shirt", "bottom.training-pants"], potions },
+    { tag: "shop", points: spend(stat, level), gear: [job === "assassin" ? "weapon.shade-dagger" : `weapon.training-${job === "mage" ? "staff" : job === "archer" ? "bow" : "sword"}`, "hat.training-cap", "top.training-shirt", "bottom.training-pants"], potions },
     // (G6.96) ของตั้งต้นที่เซฟให้เอง (ดาบ โล่ ยา) · ใช้เมื่อสั่ง --load starter เท่านั้น
     ...(LOAD === "starter" ? [{ tag: "starter" as const, points: SPEND ? spend(stat, level) : {}, gear: [], potions: KIT ? [[ITEM.hpPotionS, 10], [ITEM.mpPotionS, 10]] as [string, number][] : [] }] : []),
   ];
@@ -351,6 +359,7 @@ function huntList(job: Job): string[] {
   // (G6.94) Novice: ท่าที่ AUTO ใช้ (ฟันฉับ โล่ผลัก) และติดตัวที่ช่วยตี · เรียนไล่ทีละระดับตามลำดับนี้
   if (job === "novice") return ["novice.slash", "novice.push", "novice.vigor", "novice.calm", "novice.body"];
   if (job === "archer") return [...ARCHER_HUNT_SKILLS];
+  if (job === "assassin") return AUTO_DEFAULT_SKILLS.filter((id: string) => KNIFE_MOVES.has(id) && ASSASSIN_SKILL_BOOK.get(id)?.kind === "active");
   if (job === "mage") return [...MAGE_SKILL_BOOK.keys()].filter((id: string) => isHuntSkill(id));
   return AUTO_DEFAULT_SKILLS.filter((id: string) => SKILL_BY_ID.has(id) && autoSkillOk(id));
 }
@@ -553,7 +562,7 @@ async function runOne(spec: Spec, index: number) {
   let reactUntil = 0;
   const reached: Record<string, number> = {}, reachedJob: Record<string, number> = {};
   let growWait = 0, lastLv = me.level, lastJob = rt.growth.jobLevel, growId = 0;
-  const mainStat = spec.job === "mage" ? "int" : spec.job === "archer" ? "dex" : "str";
+  const mainStat = STAT ?? MAIN_STAT[spec.job];
   const grow = (now: number) => {
     if (me.level > lastLv) { lastLv = me.level; reached[lastLv] = Math.round((now - t0) / 1000); }
     if (rt.growth.jobLevel > lastJob) { lastJob = rt.growth.jobLevel; reachedJob[lastJob] = Math.round((now - t0) / 1000); }
@@ -615,6 +624,7 @@ async function runOne(spec: Spec, index: number) {
         if (job === "archer") { const s = ARCHER_SKILL_BOOK.get(id); return !!s && mp >= s.mpCost; }
         if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return !!s && !s.support && mp >= s.mp; }
         if (job === "novice") { const s = NOVICE_SKILL_BOOK.get(id); return !!s && s.kind === "active" && mp >= s.mpCost; }
+        if (job === "assassin") { const s = ASSASSIN_SKILL_BOOK.get(id); return !!s && mp >= s.mpCost; }
         return canPayMp(mp, id);
       };
       autoTicks++;
@@ -626,6 +636,7 @@ async function runOne(spec: Spec, index: number) {
         if (now < cd - 100) return [];
         if (job === "archer") { const s = ARCHER_SKILL_BOOK.get(id); return s && mp >= s.mpCost ? [{ id, reach: Infinity }] : []; }
         if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return s && !s.support && mp >= s.mp ? [{ id, reach: Infinity }] : []; }
+        if (job === "assassin") { const s = ASSASSIN_SKILL_BOOK.get(id), mv = getMove(id); return s && mv && mp >= s.mpCost ? [{ id, reach: skillReach(mv) }] : []; }
         if (job === "novice") {
           const s = NOVICE_SKILL_BOOK.get(id), mv = s?.move ? getMove(s.move) : undefined;
           return s && s.kind === "active" && mv && mp >= s.mpCost ? [{ id, reach: skillReach(mv) }] : [];
@@ -660,7 +671,7 @@ async function runOne(spec: Spec, index: number) {
         if (near(t) <= 132) return { kind: "attack", target: t };
         return { kind: "approach", id: t.id, point: { x: t.x, y: t.y }, gap: 100 };
       })() : huntOrder({
-        me, anchor, config, contested: () => false, mage: job === "mage", archer: job === "archer", archerReach: job === "archer" ? archerRange(me, now) : undefined,
+        me, anchor, config, contested: () => false, ...(job === "assassin" ? { melee: KNIFE_HOLD.auto } : {}), mage: job === "mage", archer: job === "archer", archerReach: job === "archer" ? archerRange(me, now) : undefined,
         mobs, drops, ready, focus, avoid: (id: string) => now < (backoff.get("avoid:" + id) ?? 0),
         clear: (q: Point) => lineOfSight(sight, me, q), water, stepBack,
       });
@@ -835,7 +846,7 @@ for (const [map, room, mapLevel] of HUNT_MAPS) {
   if (!ONLY && (WILD_ROOMS[map] || !["forest-stairs-01", "hollowwood-01"].includes(map))) continue;
   if (ONLY && ONLY !== map) continue;
   const level = LEVEL > 0 ? LEVEL : mapLevel;
-  for (const job of (JOB === "novice" ? ["novice"] : ["warrior", "mage", "archer"]) as Job[]) {
+  for (const job of (JOB === "novice" ? ["novice"] : ["warrior", "mage", "archer", "assassin"]) as Job[]) {
     if (JOB && JOB !== job) continue;
     for (const load of loadouts(job, level)) for (const spot of (AT ? ["at" as Spot] : SPOT ? [SPOT as Spot] : ["dense", "normal"] as const)) {
       if (LOAD && LOAD !== load.tag) continue;

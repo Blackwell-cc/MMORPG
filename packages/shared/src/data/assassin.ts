@@ -94,7 +94,13 @@ const attacks:KnifeMove[]=[
   technique("night","dark",4,145,890,12000,[100,235,370,505,680],r=>320+25*(r-1)),
 ];
 export const KNIFE_MOVES:ReadonlyMap<string,KnifeMove> = new Map(attacks.map(m=>[m.moveId,m]));
+/**
+ * (G4.40 เจ้าของสั่ง 30 ธ.ค. 2026) ดาเมจมีดคู่ 3 จังหวะ (เดิม 12 12 18 รวม 42) · 100% ในผังสกิล = รวมสามจังหวะนี้
+ * ดาบของ Warrior รวม 78 ใน 0.93 วิ ธนู 55 ใน 0.64 วิ มีด 54 ใน 0.8 วิ บวกคริและความไวของอาชีพจึงเท่ากัน
+ */
+export const KNIFE_BASIC_DAMAGE = [15,15,24] as const;
+export const KNIFE_BASIC_TOTAL = KNIFE_BASIC_DAMAGE.reduce((n:number,d)=>n+d,0);
 export function splitCut(percent:number,index:number,count:number) {
-  const total=Math.round(42*percent/100);
+  const total=Math.round(KNIFE_BASIC_TOTAL*percent/100);
   return Math.floor(total*(index+1)/count)-Math.floor(total*index/count);
 }

@@ -215,7 +215,7 @@ export interface GrowthLedger {
 
 export type SkillResetDecision =
   | { ok: true; refunded: number; ticket?: string }
-  | { ok: false; reason: "nothing-to-reset" | "no-ticket" };
+  | { ok: false; reason: "nothing-to-reset" | "no-ticket" | "not-at-trainer" };
 export interface SkillResetCommit {
   playerId: string;
   requestId: string;

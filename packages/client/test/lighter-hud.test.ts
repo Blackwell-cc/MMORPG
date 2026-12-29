@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { cooldownFace, cooldownKey, ringSteps, type CooldownFace } from "../src/art/hud/hud-math.ts";
 import { AUTO_REACH, devicePixels, hotbarChange, overlaps, ringRegion, slotFaceKeys, slotReach, SPRIG_REACH, type FaceKeys, type SlotShape } from "../src/art/hud/hotbar-redraw.ts";
-import { slotBox } from "../src/art/hud/v34-layout.ts";
+import { BAR_KEYS } from "@upclass/shared/hotbar.ts";
+import { pageBox, slotBox } from "../src/art/hud/v34-layout.ts";
 
 const FPS = 60;
 const FRAME = 1000 / FPS;
@@ -73,8 +74,8 @@ function fight() {
   return frames;
 }
 
-/** ช่องบนแถบ: วิ่ง คลิก และ 1–8 (แบบ SLOTS ใน art-hud) */
-const ELEMENTS = ["dash", "basic", "1", "2", "3", "4", "5", "6", "7", "8"];
+/** ช่องบนแถบ: วิ่ง คลิก และ 1–0 (แบบ SLOTS ใน art-hud) */
+const ELEMENTS = ["dash", "basic", ...BAR_KEYS];
 
 test("scripted fight: hotbar paints before and after, and the shown numbers never lag", () => {
   const frames = fight();
@@ -152,12 +153,12 @@ test("faces: a new skill, a count change or a dimmed slot repaints the whole bar
   assert.equal(hotbarChange(dim, slotFaceKeys([{ key: "1", id: "s", dim: true, cooldown: cooldownFace(200, 3000) }], look)), "same", "ช่องจางไม่วาดวง");
 });
 
-test("regions: a ring tick repaints only its own slot, plus the leaves over slot 1; device pixels are whole", () => {
-  // แบบ SLOTS ใน art-hud: กล่อง Shift / คลิก (ACTION_BOX 548, 893 → ช่อง x 553 + 117i, y 897, 115 × 48) แล้วช่อง 1–8
+test("regions: a ring tick repaints only its own slot, the leaves stay clear of every slot; device pixels are whole", () => {
+  // แบบ SLOTS ใน art-hud: กล่อง Shift / คลิก (ACTION_BOX 448, 893 → ช่อง x 453 + 117i, y 897, 115 × 48) แล้วช่อง 1–0
   const shapes: SlotShape[] = [
-    { kind: "dash", box: { x: 553, y: 897, w: 115, h: 48 } },
-    { kind: "basic", box: { x: 670, y: 897, w: 115, h: 48 } },
-    ...Array.from({ length: 8 }, (_, i): SlotShape => ({ kind: "slot", box: slotBox(i) })),
+    { kind: "dash", box: { x: 453, y: 897, w: 115, h: 48 } },
+    { kind: "basic", box: { x: 570, y: 897, w: 115, h: 48 } },
+    ...Array.from({ length: 10 }, (_, i): SlotShape => ({ kind: "slot", box: slotBox(i) })),
   ];
   shapes.forEach((d, i) => {
     const r = ringRegion(d);
@@ -166,9 +167,10 @@ test("regions: a ring tick repaints only its own slot, plus the leaves over slot
     const touched = shapes.filter((o) => overlaps(slotReach(o), r)).map((o) => shapes.indexOf(o));
     if (d.kind === "slot") assert.deepEqual(touched, [i], `ช่อง ${i - 1}: ไม่ต้องวาดช่องข้าง ๆ`);
     assert.equal(overlaps(AUTO_REACH, r), false, `${i}: ไม่แตะ AUTO`);
-    assert.equal(overlaps(SPRIG_REACH, r), i === 2, `${i}: ช่อใบไม้ทับเฉพาะช่อง 1`);
+    assert.equal(overlaps(SPRIG_REACH, r), false, `${i}: ช่อใบไม้อยู่ใต้ปุ่มหน้า ไม่ทับช่อง (G2.27)`);
+    for (const page of [0, 1]) assert.equal(overlaps(pageBox(page), r), false, `${i}: ไม่ทับปุ่มหน้า ${page + 1}`);
   });
-  const frame = { x: 540, y: 883, w: 850, h: 182 };
+  const frame = { x: 440, y: 883, w: 1050, h: 182 };
   for (const px of [0.85, 1.275, 1.5, 2.55]) {
     const size = { width: Math.ceil(frame.w * px), height: Math.ceil(frame.h * px) };
     for (const d of shapes) {

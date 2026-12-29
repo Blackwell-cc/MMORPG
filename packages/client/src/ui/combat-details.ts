@@ -2,13 +2,14 @@ import { basicCycle, basicPower, dodgePct, openingFactor, type OpeningClass } fr
 import { progressionCombat } from "@upclass/shared/rules/derived-stats.ts";
 import { WARRIOR_COMBAT } from "@upclass/shared/data/warrior.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
-import { NOVICE } from "@upclass/shared/data/novice.ts";
+import { CLASS_PROFILES, NOVICE } from "@upclass/shared/data/novice.ts";
+import { ASSASSIN_BASIC } from "@upclass/shared/data/moves.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { currentCapacity as bagCapacity } from "../logic/bag-room.ts";
 import type { StatPlan } from "../logic/stat-plan.ts";
 import { combatAfter, type PreviewSource } from "../logic/stat-preview.ts";
 import { noviceLive } from "../logic/novice-live.ts";
-import { hpRegenText } from "../logic/combat-stats-view.ts";
+import { atkHint, hpRegenText } from "../logic/combat-stats-view.ts";
 import { tapWords } from "../logic/touch-text.ts";
 
 const label = {warrior:"Warrior", mage:"Mage", archer:"Archer"};
@@ -30,7 +31,9 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
   for (const id of STAT_IDS) stats[id] += add[id];
   const novice = c.profile === "novice";
   const next = c.progression ? progressionCombat({...source, stats},c.progression) : novice ? combatAfter(source, add) : c;
-  const cycle = basicCycle(role);
+  // (G4.40) Assassin เดิมแสดงรอบดาบของ Warrior · มีดคู่ฟัน 3 ครั้งต่อหนึ่งท่า
+  const knife = novice && noviceClassOf(source.jobId) === "assassin";
+  const cycle = knife ? { moves: [ASSASSIN_BASIC], period: ASSASSIN_BASIC.durationMs, perSecond: ASSASSIN_BASIC.beats.length * 1000 / ASSASSIN_BASIC.durationMs } : basicCycle(role);
   const mage = role === "mage";
   const first = cycle.moves[0]!.beats[0]!;
   const rows: DetailRow[] = [];
@@ -68,7 +71,7 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     const note = (how: string, key: string, what: string) => `${how} · ${noviceLive(key) ? what : NOT_YET}`;
     rows.push(["การโจมตีปกติ", ""]);
     line(mage ? "พลังโจมตีเวท" : "พลังโจมตี", mage ? c.matk : c.atk, mage ? next.matk : next.atk, "",
-      mage ? "INT +1 → +1" : role === "archer" ? `DEX +1 → +1 · STR +1 → +${NOVICE.archerAtkPerStr}` : "STR +1 → +1");
+      mage ? "INT +1 → +1" : atkHint(source.jobId));
     // ความเร็วโจมตีเป็นครั้งต่อวินาที: รอบท่าตีธรรมดา × ตีไว (สวิตช์ปิด = รอบท่าเดิม)
     const rate = (v: typeof c) => noviceLive("attackSpeedPct") ? (v.attackSpeedPct ?? 100) / 100 : 1;
     const perSecond = (v: typeof c) => (cycle.perSecond * rate(v)).toFixed(2);
@@ -95,7 +98,7 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     line("MP สูงสุด", maxMp, maxMp + mpGain, "", `INT +1 → +${NOVICE.mpPerInt}`);
     line("พลังป้องกัน", c.def, next.def, "", "ลดดาเมจที่โดน · VIT +1 → +1");
     line("พลังป้องกันเวท", c.mdef, next.mdef, "", note("INT +1 → +1", "mdef", "ลดดาเมจเวทที่โดน").replace(NOT_YET, "ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล"));
-    pct("โอกาสหลบ", c.dodgePct, next.dodgePct, note(by("AGI", NOVICE.dodgePerAgi, `${NOVICE.dodgeCap}%`), "dodgePct", "โอกาสที่มอนตีพลาด"));
+    pct("โอกาสหลบ", c.dodgePct, next.dodgePct, note(by("AGI", NOVICE.dodgePerAgi, `${CLASS_PROFILES[noviceClassOf(source.jobId)].dodgeCap ?? NOVICE.dodgeCap}%`), "dodgePct", "โอกาสที่มอนตีพลาด"));
     rows.push(["พุ่งหลบ", tapWords("Shift")]);
     // (G4.32) STR ช่วยทุกอาชีพ: แบกของได้มากขึ้น (ค่าเดียวกับหน้าต่างกระเป๋า rules/bag-weight.ts)
     rows.push(["กระเป๋า", ""]);

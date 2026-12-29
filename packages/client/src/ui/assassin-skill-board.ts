@@ -1,5 +1,8 @@
 import { poolTickPercent, volleyPercent, GUST, GUST_MOVE, gustPercent, DAGGERS, KNIFE_MOVES, TRIAL_POINTS } from "@upclass/shared/data/assassin.ts";
+import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 import type { GrowthView } from "../view/renderer.ts";
+import type { ArcherResetDeps } from "./archer-skill-board.ts";
+import { SkillResetButton } from "./skill-reset.ts";
 import "./assassin-skill-board.css";
 import { place } from "./shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
@@ -49,9 +52,11 @@ type Live = {
  openCareer: () => void;
  learn: (ranks: Record<string,number>) => boolean;
  drag: (id:string,e:PointerEvent) => void;
+ /** (G4.41) ปุ่มรีเซ็ตแต้มแทน "ดูแผน" เหมือนทุกอาชีพ */
+ reset: ArcherResetDeps;
 };
 export function createAssassinBoard(stage:HTMLElement, close:()=>void, live?:Live) {
-let learned=empty(), pending=false;
+let learned=empty(), pending=false, needsTicket=false;
 let plan=empty();
 let budget=57;
 const example:Plan={...empty(),gust:3,spin:3,step:2,storm:1,venom:3,mist:1,deep:1,maze:1,lunge:3,cross:1,mark:1,night:1,instinct:3,critical:1,breath:1};
@@ -148,6 +153,15 @@ if(live) {
  };
 }
 ui.dt.facts.hidden=true;
+const resetPoints=live && new SkillResetButton(ui.summary,ui.frame,{
+ state:()=>{
+  const info=live.reset.info();
+  const refund=skills.reduce((n,s)=>n+Math.max(0,learned[s.id]-(ASSASSIN_SKILL_BOOK.get(DAGGERS[s.id].id)?.startRank??0)),0);
+  return {...info,refund,needsTicket,pending:info.pending||pending};
+ },
+ send:()=>live.reset.send(),
+ go:()=>live.reset.go(),
+});
 
 const nodes=new Map<Id,ReturnType<typeof createSkillNode>&{x:number;y:number}>();
 const counts:HTMLElement[]=[];
@@ -195,7 +209,8 @@ ui.confirm.onclick=()=>{
 function render(){
  const s=byId[current], rank=plan[current], {dt}=ui;
  ui.points.textContent=`แต้มคงเหลือ ${budget-sum(plan)}`;
- ui.summary.textContent=`ดูแผน · ${skills.filter(s=>plan[s.id]).length} สกิล · ${sum(plan)} แต้ม ▾`;
+ if(resetPoints) resetPoints.render();
+ else ui.summary.textContent=`ดูแผน · ${skills.filter(s=>plan[s.id]).length} สกิล · ${sum(plan)} แต้ม ▾`;
  [...paths.map(p=>p.ids),shared].forEach((ids,i)=>counts[i]!.textContent=`${ids.filter(k=>plan[k]).length}/${ids.length}`);
  ui.changes.replaceChildren();
  for(const k of skills.filter(k=>plan[k.id] && (!live || plan[k.id]>learned[k.id]))){
@@ -267,15 +282,15 @@ function render(){
  if(live){
   const delta=sum(plan)-sum(learned);
   if(!feedback && learned[current] && KNIFE_MOVES.has(DAGGERS[current].id))
-    dt.status.textContent="ลากไอคอนลงช่อง 1–8 เพื่อจัดสกิล";
+    dt.status.textContent="ลากไอคอนลงช่องด้านล่างเพื่อจัดสกิล";
   fill.hidden=budget<TRIAL_POINTS;
   fill.disabled=pending || budget<TRIAL_POINTS || sum(plan)===TRIAL_POINTS;
   ui.confirm.disabled=pending||delta<=0||sum(plan)>budget||!allValid(plan);
-  ui.confirm.textContent="ยืนยันอัปสกิล";
+  const picked=skills.filter(k=>plan[k.id]>learned[k.id]).length;
+  ui.confirm.textContent=delta>0?`ยืนยันอัปสกิล · ${picked} สกิล · ${delta} แต้ม`:"ยืนยันอัปสกิล";
   ui.reset.disabled=pending||delta<=0;
   const move=KNIFE_MOVES.get(DAGGERS[current].id);
   if(move)dt.cast.textContent=move.durationMs/1000+" วิ";
-  ui.summary.textContent="ดูแผน · "+delta+" แต้ม ▾";
  }
 }
 
@@ -288,7 +303,9 @@ return {
    for(const {id} of skills)rank[id]=g?.skillRanks?.[DAGGERS[id].id]??0;
    const total=sum(rank)+(g?.skillPoints??0);
    const changed=skills.some(s=>rank[s.id]!==learned[s.id]);
-   if(!opening && !changed && total===budget)return;
+   const ticket=g?.skillResetNeedsTicket===true;
+   if(!opening && !changed && total===budget && ticket===needsTicket)return;
+   needsTicket=ticket;
    if(changed || (opening&&!pending)) {
      plan={...rank};
      feedback="";
@@ -301,10 +318,14 @@ return {
  outcome(ok:boolean){
    if(!pending)return;
    pending=false;
-   feedback=ok?"บันทึกแล้ว · ลากไอคอนลงช่อง 1–8 เพื่อสลับท่า":"ยังไม่บันทึก กรุณาตรวจแต้มอีกครั้ง";
+   feedback=ok?"บันทึกแล้ว · ลากไอคอนลงช่องด้านล่างเพื่อสลับท่า":"ยังไม่บันทึก กรุณาตรวจแต้มอีกครั้ง";
    render();
  },
+ /** (G4.41) ผลรีเซ็ตมาแล้ว: ปุ่มกลับมากดได้ (ระดับใหม่มาทาง sync) */
+ resetOutcome(){render();},
+ askReset(){if(resetPoints)resetPoints.askNow();},
  dismissPanel(){
+   if(resetPoints && resetPoints.dismiss())return true;
    if(ui.planPanel.hidden)return false;
    ui.planPanel.hidden=true;
    return true;

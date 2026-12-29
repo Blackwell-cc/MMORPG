@@ -52,13 +52,20 @@ export interface CombatRow {
   hint: string;
 }
 
+/** (G4.32 · G4.40) แต้มไหนเพิ่มพลังโจมตีของอาชีพนี้เท่าไร · อาชีพละหนึ่งค่าหลัก: Warrior STR · Archer DEX · Assassin AGI (Mage = INT เข้าพลังโจมตีเวท) */
+export function atkHint(jobId?: string): string {
+  if (jobId === "archer") return `DEX +1 → +1 · STR +1 → +${NOVICE.archerAtkPerStr}`;
+  if (jobId === "assassin") return `AGI +1 → +1 · STR +1 → +${NOVICE.assassinAtkPerStr} · ฝีมือมีดเพิ่มตามเลเวล`;
+  return "STR +1 → +1";
+}
+
 /**
  * แถวพลังต่อสู้ 7 แถว · maxHp ส่งค่าจากแถบตัวละคร (PlayerState) ถ้ามี เพราะเป็นค่าที่ใช้จริงขณะนั้น
  * (G4.32) jobId บอกว่าอาชีพนี้ตีด้วยพลังไหน (Mage = พลังโจมตีเวท · อาชีพอื่น = พลังโจมตี)
  * ไม่มี combat (ยังไม่ได้ S2C.growth หรือเซิร์ฟเวอร์รุ่นเก่า) = "—" ยกเว้น HP สูงสุด
  */
 export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, jobId?: string): CombatRow[] {
-  const novice = combat?.profile === "novice", mage = jobId === "mage", archer = jobId === "archer";
+  const novice = combat?.profile === "novice", mage = jobId === "mage";
   const hp = maxHp ?? combat?.maxHp;
   const values: Record<CombatRowId, string> = {
     "stat-atk": combat ? power(combat.atk) : "—",
@@ -76,7 +83,7 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, 
     label: novice && id === "stat-hit" ? PENETRATION_LABEL : COMBAT_ROW_LABELS[id],
     value: values[id],
     hint: !combat ? "" : novice ? ({
-      "stat-atk":mage ? "Mage ตีด้วยพลังโจมตีเวท ค่านี้จึงไม่มีผล" : archer ? `DEX +1 → +1 · STR +1 → +${NOVICE.archerAtkPerStr}` : "STR +1 → +1",
+      "stat-atk":mage ? "Mage ตีด้วยพลังโจมตีเวท ค่านี้จึงไม่มีผล" : atkHint(jobId),
       "stat-def":"คะแนนลดดาเมจตามสัดส่วน · VIT +1 → DEF +1",
       "stat-matk":mage || !jobId ? "INT +1 → MATK +1 และ MP สูงสุด +2" : "อาชีพนี้ตีด้วยพลังโจมตี ค่านี้จึงไม่มีผล · INT เพิ่ม MP สูงสุด +2",
       "stat-hit":`DEX +1 → +${NOVICE.penetrationPerDex}% (สูงสุด ${NOVICE.penetrationCap}%) · ไม่นับเกราะมอนส่วนนี้ ตีแรงขึ้น`,

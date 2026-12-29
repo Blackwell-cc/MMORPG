@@ -210,10 +210,9 @@ class Page {
   }
 
   keyEvent(type, code) {
-    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyM: 77, Escape: 27, Digit0: 48 };
-    const key = code === "Escape" ? "Escape" : code === "Digit0" ? "0" : code.slice(3).toLowerCase();
-    const text = type === "keyDown" && code === "Digit0" ? { text: "0" } : {};
-    return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0, ...text });
+    const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyM: 77, Escape: 27, Home: 36 };
+    const key = code === "Escape" ? "Escape" : code === "Home" ? "Home" : code.slice(3).toLowerCase();
+    return this.send("Input.dispatchKeyEvent", { type, code, key, windowsVirtualKeyCode: VK[code] ?? 0 });
   }
 
   move(x, y) {
@@ -589,7 +588,7 @@ async function main() {
       const plate = plateCheck(m);
       shots.push(await page.shot(`glade-150-${W}`));
       // กลับ 100% ด้วยปุ่ม 0 แล้วเทียบ HUD และหน่วยความจำ
-      await page.key("Digit0");
+      await page.key("Home");
       const back = await settle(page);
       await sleep(400);
       const hud100 = await page.eval(HUD_RECTS);
@@ -610,7 +609,7 @@ async function main() {
       const b = await wheelAt(page, CX, CY, 100);
       const c = await wheelAt(page, CX, CY, 2000);
       const d = await wheelAt(page, CX, CY, -300);
-      await page.key("Digit0");
+      await page.key("Home");
       const e = await settle(page);
       const ok = a.percent === 125 && b.percent === 120 && c.percent === 100 && d.percent === 115 && e.percent === 100 && near(e.scale, BASE, 1e-9) && e.hint.text === "100%";
       record(3, "หมุน 5 จังหวะ = 125% · ลง 1 = 120% · ลงแรง = 100% · ปุ่ม 0 คืน 100%", ok, `${a.percent} → ${b.percent} → ${c.percent} → ${d.percent} → ปุ่ม 0 ${e.percent}% (${e.scale}) ป้าย "${e.hint.text}"`);
@@ -630,7 +629,7 @@ async function main() {
       };
       for (const percent of [100, 150]) {
         if (percent === 100) {
-          await page.key("Digit0");
+          await page.key("Home");
           await settle(page);
         } else {
           for (let i = 0; i < 10; i++) await page.wheel(CX, CY, -100);
@@ -687,7 +686,7 @@ async function main() {
 
     // ---------- 6. ซูม 130% แล้วเข้าเมือง · รีโหลดในเมือง = 100% ----------
     {
-      await page.key("Digit0");
+      await page.key("Home");
       await settle(page);
       for (let i = 0; i < 6; i++) await page.wheel(CX, CY, -100);
       const z0 = await settle(page);
@@ -730,7 +729,7 @@ async function main() {
       await sleep(500);
       for (const percent of [100, 150]) {
         if (percent === 100) {
-          await page.key("Digit0");
+          await page.key("Home");
           await settle(page);
         } else {
           for (let i = 0; i < 10; i++) await page.wheel(CX, CY, -100);

@@ -82,6 +82,7 @@ import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from
 const PARTY_MESSAGE: Record<PartyAction, string> = {
   create: C2S.partyCreate,
   invite: C2S.partyInvite,
+  ask: C2S.partyAsk,
   answer: C2S.partyAnswer,
   leave: C2S.partyLeave,
   kick: C2S.partyKick,

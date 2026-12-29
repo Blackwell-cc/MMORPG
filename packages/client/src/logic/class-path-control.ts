@@ -5,7 +5,7 @@
 //   แล้วขึ้นกล่อง "ก้าวต่อไป · กด C" ใหม่) · ปุ่มของกล่องนี้นำทางไปหาครู คุย หรือเปิดหน้าเส้นทางอาชีพ
 import { CLASS_PATH_TITLE, CLASS_TRAINER_ID, classChangeLocked, classPathQuestOpen } from "@upclass/shared/data/class-path-quest.ts";
 import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
-import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
+import { NPC_BY_ID, atClassTrainer } from "@upclass/shared/data/npcs.ts";
 import type { QuestGuide, QuestLine } from "../view/renderer.ts";
 
 export const CLASS_PATH_LINE_ID = "class-path";
@@ -48,8 +48,8 @@ export class ClassPathControl {
     return this.talked === false && job !== undefined && classChangeLocked(job, false);
   }
   get near(): boolean {
-    const p = trainerPoint(), me = this.host.position();
-    return !!me && p.mapId === this.host.mapId() && Math.hypot(p.x - me.x, p.y - me.y) <= TALK_RANGE;
+    const me = this.host.position();
+    return !!me && atClassTrainer(this.host.mapId(), me);
   }
   /** (G10.67) กล่องขึ้นตอนนี้ไหม: เควสเปิด (ยังไม่คุย) หรือคุยแล้วแต่ยังไม่เลือกอาชีพ (ยังเป็น Novice) */
   get shown(): boolean {
@@ -85,6 +85,10 @@ export class ClassPathControl {
     }
     const walking = this.host.walking();
     return { label: walking ? "หยุดนำทาง" : this.near ? "คุย" : "นำทาง", walking, onPress: () => (walking ? this.host.stopNavigation() : this.press()) };
+  }
+  /** (G4.41) พาไปหาครู (ทุกอาชีพ ไม่เกี่ยวกับเควส) */
+  goTo(): void {
+    this.host.navigate(trainerPoint());
   }
   /** ใกล้ครู = คุย · ไกล (หรือคนละแมพ) = นำทางไปหาครู */
   press(): void {
