@@ -6,7 +6,7 @@ import { boostOf, BOOST_DURATION } from "@upclass/shared/boosts.ts";
 //   โบนัสเซตอ่านจาก SETS ตัวเดียวกับที่เซิร์ฟเวอร์คิด (rules/gear-sets.ts) ไม่พิมพ์ตัวเลขซ้ำที่นี่
 // ตรรกะล้วน (ไม่มี DOM)
 import { allowsEquipment, equipmentOf, type EquipmentClass, type EquipmentDef } from "@upclass/shared/data/equipment.ts";
-import { SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
+import { ASSASSIN_SET_BY_ID, SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
 import { forgeBonusOf } from "@upclass/shared/data/forge.ts";
 import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { MEADOW_GRADES, OPTIONS, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
@@ -93,19 +93,21 @@ function setRole(def: EquipmentDef, mine: EquipmentClass | undefined): Equipment
 }
 
 export function setCard(id: string, ctx: ItemCardContext): ItemCardSet | undefined {
-  const family = Object.hasOwn(SET_BY_ID, id) ? SET_BY_ID[id] : undefined;
   const def = equipmentOf(id);
-  if (!family || !def) return undefined;
+  if (!def) return undefined;
   const role = setRole(def, ctx.equipmentClass);
+  const catalog=role==="assassin"?ASSASSIN_SET_BY_ID:SET_BY_ID;
+  const family=Object.hasOwn(catalog,id)?catalog[id]:undefined;
+  if(!family)return undefined;
   // เซตเดียวกันที่อาชีพนี้ใช้ได้ เรียงเลเวลใกล้ชิ้นนี้ก่อน (เมเปิลชาดและเกล็ดศิลามีทั้ง Lv. 15 และ 20)
-  const pool = Object.keys(SET_BY_ID)
-    .filter((i) => SET_BY_ID[i] === family)
+  const pool = Object.keys(catalog)
+    .filter((i) => catalog[i] === family)
     .map((i) => equipmentOf(i)!)
     .filter((d) => allowsEquipment(d, role))
     .sort((a, b) => Math.abs(a.minLevel - def.minLevel) - Math.abs(b.minLevel - def.minLevel));
   // นับแบบเดียวกับเซิร์ฟเวอร์
   const now = gearSets(ctx.equipped, "maple", ctx.equipmentClass ?? "warrior");
-  const wornIds = ctx.equipped.filter((e) => SET_BY_ID[e.itemTypeId] === family && equipmentOf(e.itemTypeId)?.slot === e.slot && allowsEquipment(equipmentOf(e.itemTypeId)!, ctx.equipmentClass ?? "warrior")).map((e) => e.itemTypeId);
+  const wornIds = ctx.equipped.filter((e) => catalog[e.itemTypeId] === family && equipmentOf(e.itemTypeId)?.slot === e.slot && allowsEquipment(equipmentOf(e.itemTypeId)!, ctx.equipmentClass ?? "warrior")).map((e) => e.itemTypeId);
   const parts: ItemCardPart[] = [];
   for (const p of PARTS) {
     const all = pool.filter((d) => partOf(d.slot) === p);

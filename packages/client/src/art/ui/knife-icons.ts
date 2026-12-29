@@ -14,6 +14,13 @@ const designs = {
   camp: new URL("./knives/camp.png",import.meta.url).href,
   mill: new URL("./knives/mill.png",import.meta.url).href,
   amber: new URL("./knives/amber.png",import.meta.url).href,
+  ring: new URL("./knives/ring.png",import.meta.url).href,
+  wind: new URL("./knives/wind.png",import.meta.url).href,
+  traveler: new URL("./knives/traveler.png",import.meta.url).href,
+  tracker: new URL("./knives/tracker.png",import.meta.url).href,
+  training: new URL("./knives/training.png",import.meta.url).href,
+  wolf: new URL("./knives/wolf.png",import.meta.url).href,
+  moon: new URL("./knives/moon.png",import.meta.url).href,
 } satisfies Record<typeof PAIRS[number]["art"],string>;
 
 export const knifeIcons = Object.fromEntries(PAIRS.flatMap(({id,art})=>[

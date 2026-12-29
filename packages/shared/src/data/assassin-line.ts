@@ -9,9 +9,8 @@ import { CLASS_PROFILES, type ClassProfile } from "./novice.ts";
  */
 export interface AssassinStep extends ClassProfile { from: string; tier: 2 | 3; open: false }
 const base = CLASS_PROFILES.assassin;
-const step = (from: string, tier: 2 | 3, own: Omit<ClassProfile, "main" | "masteryAtk" | "masteryDef" | "mpRegenPct">): AssassinStep => ({
-  main: base.main, mpRegenPct: base.mpRegenPct, ...(base.masteryAtk ? { masteryAtk: base.masteryAtk } : {}),
-  ...(base.masteryDef ? { masteryDef: base.masteryDef } : {}), ...own, from, tier, open: false,
+const step = (from: string, tier: 2 | 3, own: Omit<ClassProfile, "main" | "mpRegenPct">): AssassinStep => ({
+  main: base.main, mpRegenPct: base.mpRegenPct, ...own, from, tier, open: false,
 });
 export const ASSASSIN_LINE = {
   "gale-dancer": step("assassin", 2, { name: "Gale Dancer", bonus: { agi: 10, luk: 7 }, hp: 60, mp: 30, attackSpeed: 111, crit: 13, dodge: 11, dodgeCap: 35 }),

@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PAIRS, KNIVES } from "../../src/data/assassin-pairs.ts";
+import { ASSASSIN_SET_BY_ID, SETS } from "../../src/data/field-catalog.ts";
+import { activeEquipment, equipmentOf } from "../../src/data/equipment.ts";
+import { MONSTER_TYPES } from "../../src/data/slime.ts";
+import { OAK_LOOT } from "../../src/data/oakheart.ts";
+import { wildCrowdPlans } from "../../src/data/wild-crowd.ts";
+import { rollForestQuality } from "../../src/data/meadow-quality.ts";
+import { BLADE_HUNTS, fieldDrops } from "../../src/rules/assassin-drops.ts";
+import { dropOdds, rollDrops } from "../../src/rules/combat.ts";
+import { gearSets } from "../../src/rules/gear-sets.ts";
+import { activeGearTotals } from "../../src/rules/gear-stats.ts";
+
+test("G7.138 all 42 hand drops are reachable, symmetric, inside equipment budget and roll separately",()=>{
+  const available=new Set<string>(OAK_LOOT.map(row=>row.id));
+  const total=(m:ReadonlyMap<string,number>)=>Array.from(m.values()).reduce((a,b)=>a+b,0);
+  for(const [map,hunts] of Object.entries(BLADE_HUNTS)){
+    const monsters=map==="wind-rise-01"?wildCrowdPlans(map).map(site=>site.def):Object.values(MONSTER_TYPES);
+    for(const [key,arts] of Object.entries(hunts)){
+      const sources=monsters.filter(m=>m.codexKey===key);
+      assert.ok(sources.length,key);
+      for(const monster of sources){
+        const rows=fieldDrops(map,monster);
+        const odds=dropOdds(rows,monster.level);
+        const old=dropOdds(monster.drops,monster.level);
+        assert.ok(Math.abs(total(old)-total(odds))<1e-10,key);
+        for(const row of monster.drops)if(row.pool!=="equipment")assert.equal(odds.get(row.itemTypeId),old.get(row.itemTypeId));
+        for(const art of arts){
+          const {id}=PAIRS.find(x=>x.art===art)!;
+          assert.ok((odds.get(id)??0)>0,id);
+          assert.equal(odds.get(id),odds.get(id+"-off"));
+          for(const name of [id,id+"-off"]){
+            const index=rows.findIndex(r=>r.itemTypeId===name);
+            const target=rows.slice(0,index).reduce((s,r)=>s+r.chance,0)+rows[index]!.chance/2;
+            const draws=[target,0];
+            assert.deepEqual(rollDrops(rows,()=>draws.shift()!,monster.level),[{itemTypeId:name,qty:1}]);
+            available.add(name);
+          }
+        }
+      }
+    }
+  }
+  assert.equal(new Set(KNIVES.map(k=>k.id)).size,42);
+  for(const k of KNIVES){
+    assert.ok(available.has(k.id),k.id);
+    assert.ok(activeEquipment(k.slot,k.id,"assassin"));
+    assert.ok(!activeEquipment(k.slot,k.id,"warrior"));
+    for(const [roll,count] of [[0,0],[.7,1],[.95,2]] as const){
+      const q=rollForestQuality(k.id,k.id,()=>roll)!;
+      assert.equal(q.options.length,count);
+      const t=activeGearTotals([{itemTypeId:k.id,slot:k.slot,quality:q}],"assassin");
+      assert.equal(t.stats.agi,k.stats.agi);
+      assert.equal(t.stats.luk,k.stats.luk);
+      assert.equal(t.atk,"atk" in k.bonus?k.bonus.atk:0);
+      assert.equal(t.def,"def" in k.bonus?k.bonus.def:0);
+    }
+  }
+});
+
+test("G7.138 full Assassin tiers are attainable for every pair and shared clothes alone grant no exclusive bonus",()=>{
+  for(const {id,family} of PAIRS){
+    const hands=[{itemTypeId:id,slot:"right-hand"},{itemTypeId:id+"-off",slot:"left-hand"}];
+    const clothes=new Map<string,string>();
+    for(const [item,key] of Object.entries(ASSASSIN_SET_BY_ID)){
+      const slot=equipmentOf(item)!.slot;
+      if(key===family&&!slot.endsWith("hand")&&activeEquipment(slot,item,"assassin"))clothes.set(slot,item);
+    }
+    const shared=Array.from(clothes,([slot,itemTypeId])=>({slot,itemTypeId}));
+    const set=gearSets([...hands,...shared],"maple","assassin");
+    assert.equal(set.active,family);
+    assert.equal(set.counts[family],shared.length+1);
+    assert.ok(set.counts[family]>=Math.max(...SETS[family].tiers.map(t=>t.count)),id);
+    if("legacy" in SETS[family] && ["training","wolf","traveler","tracker","moon","wasp"].includes(family)){
+      assert.equal(gearSets(shared,"maple","warrior").active,null);
+      assert.equal(gearSets(shared,"maple","assassin").active,null);
+    }
+  }
+});

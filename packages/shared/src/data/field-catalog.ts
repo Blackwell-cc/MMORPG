@@ -8,13 +8,28 @@ import {CAMP_ITEMS,CAMP_GEAR,CAMP_SETS,CAMP_SET_BY_ID} from "./camp.generated.ts
 import {TOWER_ITEMS,TOWER_GEAR,TOWER_SETS,TOWER_SET_BY_ID} from "./tower.generated.ts";
 import * as stairs from "./stairs.generated.ts";
 import {CRYSTAL_ITEMS,CRYSTAL_GEAR,CRYSTAL_SETS,CRYSTAL_SET_BY_ID} from "./crystal-gear.generated.ts";
-export const SETS={...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,oakheart:OAK_SET,warden:WARDEN_SET};
+// Shared clothes retain their original behavior without a matching Assassin blade.
+function knifeSet(name:string,legacy:string[],hp:number,crit:number){
+  return {name,legacy,tiers:[{count:2,bonus:{hp}},{count:3,bonus:{crit}}]};
+}
+export const KNIFE_SETS = {
+  traveler:knifeSet("นักเดินทางใบโอ๊ก",["top.traveler-outfit","bottom.traveler-pants"],4,25),
+  tracker:knifeSet("พรานป่า",["top.tracker-outfit","bottom.tracker-pants"],6,35),
+  training:knifeSet("ฝึกหัด",["top.training-shirt","bottom.training-pants"],6,35),
+  wolf:knifeSet("หมาป่าคราม",["top.azure-wolf-outfit","bottom.azure-wolf-pants"],8,55),
+  moon:knifeSet("จ่าฝูงจันทรา",["top.moon-alpha-outfit","bottom.moon-alpha-pants"],10,75),
+  wasp:knifeSet("เหล็กในปีกใส",["hw-fin-collar","hw-burr-knees"],8,55),
+};
+export const SETS={...KNIFE_SETS,...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,oakheart:OAK_SET,warden:WARDEN_SET};
 export const SET_BY_ID:Readonly<Record<string,keyof typeof SETS>>={...stairs.SET_BY_ID,
-  ...Object.fromEntries(PAIRS.flatMap(({id,family})=>family?[[id,family],[id+"-off",family]] as const:[])),
+  ...Object.fromEntries(PAIRS.flatMap(({id,family})=>[[id,family],[id+"-off",family]] as const)),
   ...Object.fromEntries(hollow.HOLLOW_SET_ADDITIONS.map(id=>[id,id.startsWith("hw-maple-")?"maple" as const:"slate" as const])),
   ...TOWER_SET_BY_ID,...CAMP_SET_BY_ID,...MILL_SET_BY_ID,...AMBER_SET_BY_ID,...CRYSTAL_SET_BY_ID,...POLLEN_SET_BY_ID,
   ...Object.fromEntries(OAK_GEAR.filter(g=>g.slot!=="accessory-1").map(g=>[g.id,"oakheart" as const])),
   ...Object.fromEntries(WARDEN_GEAR.map(g=>[g.id,"warden" as const]))};
+export const ASSASSIN_SET_BY_ID:typeof SET_BY_ID={...SET_BY_ID,
+  ...Object.fromEntries(Object.entries(KNIFE_SETS).flatMap(([key,set])=>set.legacy.map(id=>[id,key as keyof typeof KNIFE_SETS]))),
+};
 import * as hollow from "./forest-loot.generated.ts";
 import {STAIRS_GEAR, STAIRS_ITEMS} from "./stairs.generated.ts";
 export const FIELD_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES] as const;

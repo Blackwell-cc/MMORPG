@@ -27,24 +27,21 @@ const outfits={
   camp: ["ค่ายกระโจม","ขบวนล้อทอง","cc-crest","cc-coat","cc-legs"],
   mill: ["กังหันกลางผา","ผู้พิทักษ์ช่องผา","wb-crest","wb-coat","wb-legs"],
   amber: ["ป่ารากอำพัน","ผู้เฝ้ารากแก้ว","ag-crest","ag-coat","ag-legs"],
+  ring: ["ป่าโพรงไม้","ผู้พิทักษ์วงปี","hw-moss-crown","oakheart-cuirass","oakheart-breeches"],
+  wind: ["เนินรวงลม","ผู้ชี้ทางวายุ","wb-crest","wb-coat","wb-legs"],
+  traveler: ["ชุดเดิม","นักเดินทาง","hat.leather-cap","top.traveler-outfit","bottom.traveler-pants"],
+  tracker: ["ชุดเดิม","พรานป่า",null,"top.tracker-outfit","bottom.tracker-pants"],
+  training: ["ชุดเดิม","ฝึกหัด","hat.training-cap","top.training-shirt","bottom.training-pants"],
+  wolf: ["ชุดเดิม","หมาป่าคราม",null,"top.azure-wolf-outfit","bottom.azure-wolf-pants"],
+  moon: ["ชุดเดิม","จ่าฝูงจันทรา",null,"top.moon-alpha-outfit","bottom.moon-alpha-pants"],
 }
-const designs=PAIRS.map(pair=>{
+const all=PAIRS.map(pair=>{
  const [map,theme,...clothes]=outfits[pair.art]
  const icon=pickItemIcon(pair.id,64).url
  if(!icon||icon!==pickItemIcon(pair.id+'-off',64).url)throw Error(pair.id)
  return {...pair,map,theme,clothes,icon,label:'Lv.'+pair.level}
 })
-// Concepts are for fitting only, with no inventory IDs, stat awards or invented set tiers.
-const concepts=[
-  {art:'ring',name:'มีดเขี้ยวโพรงดำ',map:'ป่าโพรงไม้ · บอส',theme:'ผู้พิทักษ์วงปี',label:'Lv.25',clothes:["hw-moss-crown","oakheart-cuirass","oakheart-breeches"],icon:new URL('../src/art/ui/knives/ring.png',import.meta.url).href},
-  {art:'wind',name:'มีดเข็มทิศชาด',map:'เนินรวงลม',theme:'ผู้ชี้ทางวายุ',label:'แบบร่าง',clothes:["wb-crest","wb-coat","wb-legs"],icon:new URL('../src/art/ui/knives/wind.png',import.meta.url).href},
-  {art:'traveler',name:'มีดทางไกล',map:'ชุดเดิม',theme:'นักเดินทาง',label:'ชุด 03',clothes:["hat.leather-cap","top.traveler-outfit","bottom.traveler-pants"],icon:new URL('../src/art/ui/knives/traveler.png',import.meta.url).href},
-  {art:'tracker',name:'มีดรอยใบไม้',map:'ชุดเดิม',theme:'พรานป่า',label:'ชุดพราน',clothes:[null,"top.tracker-outfit","bottom.tracker-pants"],icon:new URL('../src/art/ui/knives/tracker.png',import.meta.url).href},
-  {art:'training',name:'มีดเหล็กฝึกหัด',map:'ชุดเดิม',theme:'ฝึกหัด',label:'ชุดฝึก',clothes:["hat.training-cap","top.training-shirt","bottom.training-pants"],icon:new URL('../src/art/ui/knives/training.png',import.meta.url).href},
-  {art:'wolf',name:'มีดเขี้ยวคราม',map:'ชุดเดิม',theme:'หมาป่าคราม',label:'ชุดหมาป่า',clothes:[null,"top.azure-wolf-outfit","bottom.azure-wolf-pants"],icon:new URL('../src/art/ui/knives/wolf.png',import.meta.url).href},
-  {art:'moon',name:'มีดเสี้ยวจันทรา',map:'ชุดเดิม',theme:'จ่าฝูงจันทรา',label:'ชุดจันทรา',clothes:[null,"top.moon-alpha-outfit","bottom.moon-alpha-pants"],icon:new URL('../src/art/ui/knives/moon.png',import.meta.url).href},
-]
-const all=[...designs,...concepts]
+const designs=all.slice(0,14),concepts=all.slice(14)
 const $=id=>document.getElementById(id)
 const byArt=new Map(all.map(x=>[x.art,x]))
 const player=new WarriorView('pair-fitting',true)
@@ -53,7 +50,7 @@ const backdrop=new Image();backdrop.src=bg
 const ctx=$('view').getContext('2d')
 const locationKey=location.hash.slice(1)
 let design=byArt.get(locationKey)||byArt.get('slate')
-let group=design.id?0:1,sex=false,mode=0,t=0,preview={}
+let group=concepts.includes(design)?1:0,sex=false,mode=0,t=0,preview={}
 const button=(parent,text,cb)=>{
  const b=document.createElement('button');b.textContent=text;b.onclick=cb;parent.append(b);return b
 }
@@ -61,23 +58,20 @@ function sync(){
  window.pairReady=false
  const right=byArt.get($('right').value),left=byArt.get($('left').value)
  const [head,body,legs]=design.clothes
- const worn={head,body,legs,'right-hand':right&&(right.id||ITEM.shadeDagger),'left-hand':left&&(left.id?left.id+'-off':ITEM.shadeOffhand)}
+ const worn={head,body,legs,'right-hand':right?.id,'left-hand':left&&left.id+'-off'}
  const items=Object.entries(worn).filter(([,id])=>id).map(([slot,itemTypeId])=>{
   if(!activeEquipment(slot,itemTypeId,'assassin'))throw Error('Invalid gear '+itemTypeId)
   return {slot,itemTypeId}
  })
  player.rigBits=lookBits(worn)
  preview={}
- if(right&&!right.id)preview.dagger=right.img
- if(left&&!left.id)preview.offDagger=left.img
  const {counts,active,bonus}=gearSets(items,design.family||'maple','assassin')
  $('title').textContent=design.theme
  $('level').textContent=design.map+' • '+design.label
- const concept=!design.id||[right,left].some(x=>x&&!x.id)
- $('status').textContent=concept?'ลองทรงมีดเท่านั้น · ชุดประกอบใช้ของเดิม':active?
+ $('status').textContent=active?
   SETS[active].name+' · '+counts[active]+' กลุ่ม · '+Object.entries(bonus).map(([id,value])=>optionText({id,value})).join(' · '):
   'ยังไม่มีโบนัสเซ็ต'
- $('why').textContent=right===design&&left===design?(design.description||'แบบเสริมสำหรับดูท่าจับและสัดส่วน ยังไม่มีค่าสเตตัส'):
+ $('why').textContent=right===design&&left===design?(design.description):
   'ขวา '+(right?.name||'มือเปล่า')+'  ·  ซ้าย '+(left?.name||'มือเปล่า')
  window.pairState={key:design.art,worn,bits:player.rigBits,active,counts,bonus}
 }
@@ -119,7 +113,7 @@ async function init(){
  for(const side of ['right','left']){
   const select=$(side)
   select.add(new Option('มือเปล่า',''))
-  for(const x of all)select.add(new Option((x.id?x.label:'แบบเสริม')+' '+x.name,x.art))
+  for(const x of all)select.add(new Option((x.label)+' '+x.name,x.art))
   select.onchange=sync
  }
  ;['ยืน','เดิน','โจมตี'].forEach((label,i)=>button($('motion'),label,()=>{

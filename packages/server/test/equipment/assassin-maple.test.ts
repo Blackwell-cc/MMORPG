@@ -62,7 +62,7 @@ test("G7.138 Assassin swaps each blade independently, shares clothing, keeps rol
    assert.equal((await worn()).some(w=>w.slot===slot),false);
   }
   assert.equal(gearSets(await worn()).active,null);
-  // Only seeded drops in the disposable database. Do not add a source to a live monster.
+  // Only seeded drops in the disposable database. The drop tables are tested separately.
   for(const {id,level,family} of PAIRS){
    for(const itemTypeId of [id,id+"-off"]){
     if(id!==right){
