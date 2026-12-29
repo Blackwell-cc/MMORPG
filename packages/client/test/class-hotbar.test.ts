@@ -23,6 +23,26 @@ const S = ITEM.hpPotionS, M = ITEM.hpPotionM;
 /** แถบ Novice เดิมในเครื่อง: ดาบกวาดช่อง 1 ยาช่อง 3 และ 4 */
 const NOVICE_BAR = JSON.stringify({ "1": { kind: "skill", id: DEFAULT_SKILL_ID }, "3": { kind: "item", id: S }, "4": { kind: "item", id: M } });
 
+test("G5.107 saved Assassin keeps potions, places learned attacks and restores the layout", () => {
+  const store = memory({ [HOTBAR_LAYOUT_KEY]: NOVICE_BAR });
+  const job = hotbarJob({ jobId: "assassin", combat: { profile: "novice" } });
+  assert.equal(job, "assassin");
+  const h = new HotbarItems(store, ENTRY);
+  h.setJob(job);
+  const ranks = {"assassin.gust": 1};
+  h.syncTree("assassin", ranks);
+  assert.deepEqual(h.entries(), { "3": { kind: "item", id: S }, "4": { kind: "item", id: M } });
+  assert.equal(h.placeSkill("2","assassin.gust",ranks),true);
+  assert.equal(h.placeSkill("1","assassin.spin",ranks),false);
+  const back = new HotbarItems(store, ENTRY);
+  back.setJob(job);
+  back.syncTree("assassin", ranks);
+  assert.equal(back.keyOfSkill("assassin.gust"),"2");
+  assert.deepEqual(back.entries(), h.entries());
+  back.syncTree("assassin", {});
+  assert.equal(back.keyOfSkill("assassin.gust"),undefined);
+});
+
 test("the hotbar class comes from the server: state flags first, then the Novice-profile job", () => {
   assert.equal(hotbarJob({ jobId: "archer", combat: { profile: "novice" } }), "archer");
   assert.equal(hotbarJob({ jobId: "mage", combat: { profile: "novice" } }), "mage");

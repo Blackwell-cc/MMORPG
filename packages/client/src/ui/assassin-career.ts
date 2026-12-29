@@ -1,3 +1,4 @@
+import { firstClassNote, type PathJob } from "../logic/class-path.ts";
 import type { CareerContext } from "./career-dialog.ts";
 import { PortraitCareer, type PortraitJob } from "./portrait-career.ts";
 import "./assassin-career.css";
@@ -40,14 +41,17 @@ const jobs: AssassinJob[] = [
   },
 ];
 
-const branch = { assassin: "อาชีพปัจจุบัน", gale: "สายวายุสังหาร", venom: "สายพิษทมิฬ" };
+export const ASSASSIN_PATH: readonly PathJob[] = jobs.map(({id,name,english,tier,from,story}) => ({ id,name,english,tier,...(from ? {from} : {}),text:story }));
+const branch = { gale: "สายวายุสังหาร", venom: "สายพิษทมิฬ" };
 const art = (import.meta.env?.BASE_URL ?? "/") + "art/assassin-career/";
+
+export const ASSASSIN_CAREER_PICTURES = jobs.flatMap(j => [art + j.id + ".webp", art + j.backdrop + ".webp"]);
 
 export class AssassinCareer extends PortraitCareer<AssassinJob> {
   constructor(host: HTMLElement, deps: CareerContext) {
     super(host, deps, {
       title: "เส้นทางอาชีพนักฆ่า", jobs,
-      label: job => branch[job.branch],
+      label: job => job.branch === "assassin" ? firstClassNote(deps.growth()?.jobId,"assassin") : branch[job.branch],
       scenery: job => art + job.backdrop + ".webp",
       portrait: job => art + job.id + ".webp",
     });

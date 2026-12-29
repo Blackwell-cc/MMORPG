@@ -267,6 +267,11 @@ export class HotbarItems {
           changed = true;
         }
       }
+      // Keep the playtest auto-fill out of saved characters.
+      if (this.job === "assassin") {
+        if (changed) this.save();
+        return changed;
+      }
       for (const id of KNIFE_MOVES.keys()) {
         if (!ranks?.[id]) {this.introduced.delete(id);continue;}
         if (this.introduced.has(id)) continue;
