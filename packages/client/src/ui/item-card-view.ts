@@ -1,3 +1,6 @@
+import { BOOST_DURATION, boostOf } from "@upclass/shared/boosts.ts";
+import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
+import { ICON } from "../art/hud/paint.ts";
 // (G7.126 · แชมป์ 27 ธ.ค. เจ้าของสั่ง) เนื้อกล่องรายละเอียดไอเทมแบบแบ่งช่อง
 // ใช้ร่วมกันทั้งกล่องในกระเป๋า (bag-v88) และกล่องลอยในร้าน คลัง แถบลัด รางวัลเควส (item-hover)
 // ข้อมูลทั้งหมดมาจาก logic/item-card.ts · ไม่มีภาพใหม่ ใช้สีกระดาษเดิมของเกม
@@ -18,7 +21,12 @@ function ensureStyle(): void {
 .icb-tags{display:flex;flex-wrap:wrap;gap:6px}
 .icb-tags span{padding:1px 11px;border-radius:20px;background:#efdcae;color:#553719;font-size:13.5px;font-weight:600}
 .icb-tags .bad{background:#f7d2c4;color:#98290f}
-.icb-lore{color:#654730;font-size:14px}
+.icb-lore{color:#412c1c;font-size:16px;font-weight:600;line-height:1.5}
+.icb-boost{padding:8px 10px;background:linear-gradient(110deg,#e3f1cd,#f3f4d9);border:1px solid #b1c985;border-left:4px solid #367744;border-radius:8px;color:#135231}
+.icb-boost strong{display:block;font-size:17px;font-weight:700}
+.icb-boost small{display:block;font-size:13px;color:#435439}
+.icb-boost-time{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;margin:3px 0}
+.icb-boost-time:before{content:"";width:12px;height:12px;border:2px solid currentColor;border-radius:50%;background:linear-gradient(currentColor,currentColor) 50% 22%/1.6px 5px no-repeat,linear-gradient(currentColor,currentColor) 71% 50%/4px 1.6px no-repeat}
 .icb-sec{padding:5px 11px 7px;border:1px solid #dbbb82;border-radius:9px;background:#fffaec}
 .icb-sec>h5{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600;color:#8a5723}
 .icb-sec>h5>em{font-style:normal;color:#735b42}
@@ -42,7 +50,9 @@ function ensureStyle(): void {
 .icb-tier.on b{background:#3f7a28;color:#fff}
 .icb-tiers{margin-top:5px;padding-top:2px;border-top:1px dashed #b4cc99}
 .icb-note{font-size:13.5px;color:#735b42}
-.icb-foot{display:flex;justify-content:space-between;gap:10px;padding:5px 2px 0;border-top:1px solid #dbbb82;font-size:14px;color:#654730}
+.icb-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 6px;padding:6px 0 0;border-top:1px solid #dbbb82;font-size:12.5px;color:#765d46;font-weight:500}
+.icb-foot .icb-price{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-left:auto}
+.icb-coin{display:inline-block;width:15px;height:15px;background-size:500% 500%;background-repeat:no-repeat}
 `;
   document.head.append(s);
 }
@@ -76,7 +86,15 @@ export function itemCardBody(card: ItemCardData): HTMLElement {
   const root = document.createElement("div");
   root.className = "icb";
   itemCardTags(root, card);
-  add(root, "p", "icb-lore", card.lore);
+  const boost = boostOf(card.itemTypeId);
+  if (boost) {
+    const box = add(root, "div", "icb-boost");
+    add(box, "strong", "", boost.effect);
+    add(box, "div", "icb-boost-time", BOOST_DURATION + " ต่อชิ้น");
+    add(box, "small", "", "นับเฉพาะเวลาออนไลน์ · ใช้ซ้ำเพื่อต่อเวลา");
+  } else {
+    add(root, "p", "icb-lore", card.lore);
+  }
   if (card.power.length) {
     const box = section(root, "icb-power", T.power);
     for (const p of card.power) {
@@ -128,5 +146,17 @@ export function itemCardSet(root: HTMLElement, card: ItemCardData): void {
 export function itemCardFoot(root: HTMLElement, card: ItemCardData): void {
   const foot = add(root, "div", "icb-foot");
   add(foot, "span", "", card.weight);
-  add(foot, "span", "", card.sellPrice === undefined ? TH.v88.sellNo : `${TH.v88.sell} ${TH.v88.sellEach(formatCount(card.sellPrice))}`);
+  const price = add(foot, "span", "icb-price");
+  if (card.sellPrice === undefined) {
+    price.textContent = TH.v88.sellNo;
+  } else {
+    const amount = formatCount(card.sellPrice);
+    price.setAttribute("aria-label", TH.v88.sell + " " + TH.v88.sellEach(amount));
+    price.append("ขายชิ้นละ ");
+    const icon = add(price, "i", "icb-coin");
+    icon.setAttribute("aria-hidden", "true");
+    icon.style.backgroundImage = "url(" + HUD_ASSETS.icons.url + ")";
+    icon.style.backgroundPosition = iconBackground(ICON.coin);
+    price.append(amount);
+  }
 }

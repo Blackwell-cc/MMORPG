@@ -13,6 +13,7 @@ import { tempSaves, memorySaves } from "../persistence/temp-save.ts";
 
 test("G7.132 gift is atomic, one per character and bound; locked, foreign and duplicate uses cannot spend twice", async (t) => {
   const { save } = memorySaves(t);
+  assert.equal(BOOST_MS, 3_600_000);
   const ledger = save.boosts;
   const { playerId: id } = await save.loadOrCreatePlayer("giftA", "A");
   const { playerId: b } = await save.loadOrCreatePlayer("giftB", "B");
