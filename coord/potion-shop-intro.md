@@ -32,3 +32,5 @@ Rootถือ shared/data/tutorial.ts+protocol.ts, server/tutorial/tutorial-serv
 G10.72ยังรอหัวหน้าClaudeตรวจและรวมโค้ดตามAGENTS ไม่deploy/แก้เซฟจริงในรอบนี้ G18.7ลองผู้เล่นใหม่และG17.3ลองต่างเครื่อง ไม่มีงานภาพ/ราคา/ไอเทม/schemaเพิ่ม PR11เดิมแยกรอreviewตามเดิม
 
 สำเนาเดิมD:/CodexData/.codex/worktrees/quest-runtime-v2/MMORPGมีcheckoutค้างจากดิสก์เต็มก่อนเริ่มแก้โค้ดรอบนี้ ห้ามadd/commitไฟล์ค้างเหล่านั้น; commit c39247fbและPR11บนGitHubยังอยู่ครบ ใช้สำเนาCที่ระบุข้างต้นสำหรับงานร้านยา
+
+ส่งตรวจที่ [Draft PR31](https://github.com/Blackwell-cc/MMORPG/pull/31) · โค้ด011a259f รวมmain c0cf7af5ด้วยa1a7695e · ยังไม่merged/deployed
