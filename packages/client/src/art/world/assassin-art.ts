@@ -1,3 +1,6 @@
+import { classLayers } from "./class-costume.ts";
+import { fittedHead, type CharacterHead } from "./character-look.ts";
+import { outfitLayers, outfitReady } from "./outfit-layers.ts";
 import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { technique, blinkSmoke, windOrbit } from "./assassin-fx.ts";
 import { DAGGERS as D, ASSASSIN_SCALE, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
@@ -44,6 +47,13 @@ export function set(p:WarriorView,on:boolean,step=false) {
     void ready();
   }
 }
+// Per draw state. Never attach another player's head or gear to the shared texture cache.
+type PreviewBlades = {dagger?:HTMLImageElement;offDagger?:HTMLImageElement};
+function dressed(img:object,bits:number,equipped:boolean,head?:CharacterHead,preview?:PreviewBlades) {
+  if(!equipped)return img;
+  const layers=classLayers(outfitLayers({},bits,head?.key),bits);
+  return {...img, layers:preview?{...layers,...preview}:layers, customHead:fittedHead(head,layers,"hood")};
+}
 function kit(bits:number, equipped = false) {
   const k={...art!.rig.sets.assassin};
   if (equipped && !hasMain(bits)) k.right="none";
@@ -52,11 +62,12 @@ function kit(bits:number, equipped = false) {
   if(bits&2){ k.legs="linen"; k.boots="leather"; }
   return k;
 }
-export function portrait(c:Ctx,bits=0,equipped=false) {
-  if (!art) return false;
+export function portrait(c:Ctx,bits=0,equipped=false,head?:CharacterHead) {
+  equipped ||= bits !== 0;
+  if (!art || (equipped && !outfitReady(bits))) return false;
   const {width:w,height:h}=c.canvas;
   c.clearRect(0,0,w,h);
-  art.rig.draw(c,art.img,kit(bits,equipped),w/2,h*.95,Math.min(w/335,h/496),1,art.rig.pose(0,0));
+  art.rig.draw(c,dressed(art.img,bits,equipped,head),kit(bits,equipped),w/2,h*.95,Math.min(w/335,h/496),1,art.rig.pose(0,0));
   return true;
 }
 export function ground(c:Ctx,p:WarriorView,now:number,calm:boolean) {
@@ -75,10 +86,13 @@ export function ground(c:Ctx,p:WarriorView,now:number,calm:boolean) {
     c.restore();
   }
 }
-export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
+export function paint(c:Ctx,p:WarriorView,now:number,calm=false,preview?:PreviewBlades) {
   const b=members.get(p);
   if(!b||!art)return;
-  const {rig,img,paths}=art;
+  const {rig,paths}=art;
+  const equipped=p.starterOutfit || p.rigBits!==0;
+  const worn=kit(p.rigBits,equipped);
+  const img=dressed(art.img,p.rigBits,equipped,p.look.head,preview);
   const d=Math.hypot(p.wx-b.x,p.wy-b.y);
   b.x=p.wx;b.y=p.wy;
   const alive=p.life.kind==="alive";
@@ -122,16 +136,16 @@ export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
       if(!calm && age<410){
         c.save();c.globalAlpha*=.77*(1-age/410);
         c.filter="brightness(0.3) saturate(0.6)";
-        rig.draw(c,img,kit(p.rigBits,p.starterOutfit),0,-age*.035,k,b.blink.face,rig.strike(62,base,true));
+        rig.draw(c,img,worn,0,-age*.035,k,b.blink.face,rig.strike(62,base,true));
         c.restore();
       }
       c.restore();
       blinkSmoke(c,age,true,calm);
     }
   }
-  rig.draw(c,img,kit(p.rigBits,p.starterOutfit),0,0,k,side,r);
+  rig.draw(c,img,worn,0,0,k,side,r);
   if(b.step && alive)windOrbit(c,now,true,calm);
-  if(a && (!move||gust))rig.drawSlashes(c,paths,ms,r,0,0,k,side,gust);
+  if(a && (!move||gust))rig.drawSlashes(c,paths,ms,r,0,0,k,side,gust,worn);
   if(a&&gust)gustFan(c,ms,a.angle,calm);
   else if(a&&move)technique(c,move,ms,a.angle,true,calm);
   c.restore();

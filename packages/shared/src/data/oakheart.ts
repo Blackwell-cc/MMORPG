@@ -14,6 +14,8 @@ export const OAK_LOOT = [
   {"id":"oakheart-crown","qty":1,"chancePct":4},
   {"id":"oakheart-cuirass","qty":1,"chancePct":6},
   {"id":"oakheart-breeches","qty":1,"chancePct":8},
+  {"id":"oakheart-dagger","qty":1,"chancePct":2.5},
+  {"id":"oakheart-dagger-off","qty":1,"chancePct":2.5},
   {"id":"oakheart-sword","qty":1,"chancePct":5},
   {"id":"oakheart-staff","qty":1,"chancePct":5},
   {"id":"oakheart-bow","qty":1,"chancePct":5},

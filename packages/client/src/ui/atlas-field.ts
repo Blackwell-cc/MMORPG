@@ -1,3 +1,4 @@
+import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { POLLEN_TYPES } from "@upclass/shared/data/pollen-monsters.generated.ts";
 import { CRYSTAL_TYPES } from "@upclass/shared/data/crystal-monsters.generated.ts";
 import { crystalMonsterUrl,pollenMonsterUrl } from "../art/world/forest-view.ts";
@@ -71,9 +72,10 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     roster.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
     get("#from").textContent=m.name;
     let selected=0;
-    const profiles=pollen||crystal?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m];
+    const region=pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01";
+    const profiles=(pollen||crystal?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m]).map(o=>({...o,drops:fieldDrops(region,o)}));
     // มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล (ตารางเดียวกัน) เพดานอุปกรณ์ต่างกันที่ Lv 8
-    const oddsLevels=forest?profiles:meadowLevels(m).map(level=>({level,drops:m.drops}));
+    const oddsLevels=forest?profiles:meadowLevels(m).map(level=>({level,drops:profiles[0]!.drops}));
     const drops=profiles.flatMap(p=>p.drops.map(d=>({...d,level:p.level}))).filter((d,i,all)=>all.findIndex(o=>o.itemTypeId===d.itemTypeId)===i);
     const choices = drops.map(({itemTypeId,pool},j)=>{
       const el=document.createElement("button");

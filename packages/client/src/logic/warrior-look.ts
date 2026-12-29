@@ -106,6 +106,8 @@ export function lookBits(gear: WornGear | undefined): number {
       case "shield": bits |= TRACKER.shield;break;
       case "bow": bits |= MEADOW_HANDS.bow;break;
       case "staff": bits |= MEADOW_HANDS.staff;break;
+      case "dagger":
+      case "offDagger":
       case "quiver": break;
       case "spellbook": bits |= MEADOW_HANDS.book;break;
       default: bits |= OUTFIT_03[item.slot];break;
