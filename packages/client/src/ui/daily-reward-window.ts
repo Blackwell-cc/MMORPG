@@ -1,7 +1,5 @@
 import { DAILY_REWARD_LENGTH, DAILY_REWARDS, type DailyRewardItem, type DailyRewardState } from "@upclass/shared/daily-reward.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
-import { ICON } from "../art/hud/paint.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
 import { itemIcon } from "./item-icon.ts";
 import "./daily-reward-window.css";
@@ -34,6 +32,7 @@ export class DailyRewardWindow {
   private dialog?: HTMLDialogElement;
   private state?: DailyRewardState;
   private pending = false;
+  private resetTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private readonly host: HTMLElement,
@@ -55,6 +54,7 @@ export class DailyRewardWindow {
     const dialog = node(this.host, "dialog", "daily-reward");
     dialog.setAttribute("aria-label", "รางวัลล็อกอินรายวัน");
     dialog.addEventListener("close", () => {
+      clearInterval(this.resetTimer);
       itemTip().hide();
       dialog.remove();
       if (this.dialog === dialog) this.dialog = undefined;
@@ -64,6 +64,9 @@ export class DailyRewardWindow {
     this.render();
     dialog.showModal();
     this.refresh();
+    this.resetTimer = setInterval(() => {
+      if (this.state && Date.now() >= this.state.nextResetAt) this.refresh();
+    }, 30_000);
   }
 
   destroy(): void {
@@ -105,10 +108,9 @@ export class DailyRewardWindow {
 
     const final = node(calendar, "article", "dr-milestone");
     node(final, "span", "dr-number", "วันที่ " + DAILY_REWARD_LENGTH);
-    const chest = node(final, "i", "dr-chest");
-    chest.style.backgroundImage = `url(${HUD_ASSETS.icons.url})`;
-    chest.style.backgroundPosition = iconBackground(ICON.chest);
-    chest.setAttribute("aria-hidden", "true");
+    const chest = node(final, "img", "dr-chest");
+    chest.src = "/art/daily-reward/chest.png?v=62";
+    chest.alt = "";
     node(final, "strong", "dr-bundle-title", "ชุดบัฟนักผจญภัย");
     node(final, "span", "dr-bundle-copy", "รับครบ 4 ชิ้น");
     const items = node(final, "div", "dr-bundle");

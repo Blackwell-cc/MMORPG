@@ -95,3 +95,53 @@ test("G15.62 bag-full rolls back partial bundle and the daily receipt", (t) => {
   assert.equal(ledger.claim("player").status, "claimed");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM bag").get()?.n, 10);
 });
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { memorySaves, tempSaves } from "../persistence/temp-save.ts";
+
+test("G15.62 actual save ledger grants once per account, keeps welcome gift independent and reloads daily progress", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: justBeforeMidnight });
+  const db = tempSaves(t);
+  let { save } = db.open();
+  const a = (await save.loadOrCreatePlayer("account.daily-test.main", "A")).playerId;
+  const b = (await save.loadOrCreatePlayer("account.daily-test.extra", "B")).playerId;
+  const qty = async (id: string, type: string) => (await save.getInventory(id)).filter(i => i.itemTypeId === type).reduce((sum, i) => sum + i.qty, 0);
+  save.boosts.join(a, "session-a");
+  save.boosts.join(b, "session-b");
+  const initial = await qty(a, ITEM.hpPotionS);
+  assert.equal(save.boosts.act(a, "wrong-session", { action: "dailyClaim" }), undefined);
+  assert.equal(save.boosts.act(a, "session-a", { action: "dailyStatus" })?.daily?.claimDay, 1);
+  assert.equal(await qty(a, ITEM.hpPotionS), initial);
+  const claimed = save.boosts.act(a, "session-a", { action: "dailyClaim" });
+  assert.equal(claimed?.daily?.claimed, 1);
+  assert.equal(claimed?.daily?.claimDay, null);
+  assert.equal(await qty(a, ITEM.hpPotionS), initial + 10);
+  const beforeB = await qty(b, ITEM.hpPotionS);
+  assert.equal(save.boosts.act(b, "session-b", { action: "dailyClaim" })?.daily?.claimDay, null);
+  assert.equal(await qty(b, ITEM.hpPotionS), beforeB);
+  assert.equal(save.boosts.act(b, "session-b", { action: "claim" })?.claimed, true);
+  assert.equal(await qty(b, boostId("base", true)), 1);
+  await save.close();
+
+  t.mock.timers.tick(1);
+  save = db.open().save;
+  assert.equal(save.boosts.join(b, "new-session").daily?.claimDay, 2);
+  const mpBefore = await qty(b, ITEM.mpPotionS);
+  assert.equal(save.boosts.act(b, "new-session", { action: "dailyClaim" })?.daily?.claimed, 2);
+  assert.equal(await qty(b, ITEM.mpPotionS), mpBefore + 10);
+});
+
+test("G15.62 actual save refuses a claim when the bag has no slot, without advancing the account", async (t) => {
+  const { save } = memorySaves(t, { loot: { maxBagStacks: 1 } });
+  const id = (await save.loadOrCreatePlayer("daily-full", "Full")).playerId;
+  save.boosts.join(id, "s");
+  const starter = await save.getInventory(id);
+  if (!starter.length) {
+    const { bagRulesOf } = await import("../../src/shop/shop-service.ts");
+    await save.commitBuy({ requestId: "daily-fill", playerId: id, npcId: "qa", itemTypeId: ITEM.slimeJelly, qty: 1, unitPrice: 0, bagRules: bagRulesOf()(ITEM.slimeJelly) });
+  }
+  const before = await save.getInventory(id);
+  const blocked = save.boosts.act(id, "s", { action: "dailyClaim" });
+  assert.equal(blocked?.daily?.claimDay, 1);
+  assert.match(blocked?.notice ?? "", /กระเป๋าเต็ม/);
+  assert.deepEqual(await save.getInventory(id), before);
+});

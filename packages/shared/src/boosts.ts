@@ -1,3 +1,5 @@
+import type { DailyRewardState } from "./daily-reward.ts";
+
 export const BOOSTS = {
   base: { name: "คัมภีร์ดาวรุ่ง", effect: "Base EXP จากมอนสเตอร์ ×1.5" },
   job: { name: "ตำราฝึกวิชา", effect: "Job EXP จากมอนสเตอร์ ×1.5" },
@@ -23,9 +25,11 @@ const items = BOOST_KINDS.flatMap((kind) =>
 export const BOOST_ITEMS = Object.fromEntries(items.map((item) => [item.itemTypeId, item]));
 export const boostOf = (id?: string) => (id && Object.hasOwn(BOOST_ITEMS, id) ? BOOST_ITEMS[id] : undefined);
 export type BoostTimes = Partial<Record<BoostKind, number>>;
-export type BoostAction = { action: "claim" } | { action: "use"; stackId: string; requestId: string };
+export type DailyRewardAction = "dailyStatus" | "dailyClaim";
+export type BoostAction = { action: "claim" } | { action: "use"; stackId: string; requestId: string } | { action: DailyRewardAction };
 export interface BoostState {
   remaining: BoostTimes;
   claimed: boolean;
   notice?: string;
+  daily?: DailyRewardState;
 }

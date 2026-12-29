@@ -33,7 +33,7 @@
 .today .dr-badge {background:#ecc068;color:#63431c;}
 .dr-milestone { display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0;padding:8px;border:1px solid #e4b95e;border-radius:9px;background:radial-gradient(ellipse at 50% 34%,#4b653b,#213f2d 63%);color:#ffe2a2; }
 .dr-milestone.today { outline:2px solid #ffe4a2; }
-.dr-chest { display:block;width:100px;height:100px;background-size:500% 500%;background-repeat:no-repeat; }
+.dr-chest { display:block;width:125px;height:125px;object-fit:contain;mask-image:radial-gradient(ellipse at center,#000 52%,#000e 63%,transparent 78%); }
 .dr-bundle-title {font-size:13px;text-align:center;}
 .dr-bundle-copy {font-size:11px;color:#e9dcb9;}
 .dr-bundle {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;margin:7px 0;}
