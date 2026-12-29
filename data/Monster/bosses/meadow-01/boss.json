@@ -1,5 +1,5 @@
 {
-  "status": "concept approved; v2 used for animation review; no runtime integration",
+  "status": "V2 combat baseline; V3 loot and art in review",
   "mapId": "meadow-01",
   "basisCommit": "bf0873d7",
   "id": "proposal.boss.oakheart-slime",
@@ -127,78 +127,240 @@
   ],
   "attackRules": "One move at a time. Lock shape at windup. One authoritative hit per target per action. Prefer eligible skills over basic, no consecutive identical skills, prioritize heart-wave on phase 2 entry. Cooldown starts at contact or BREAK interruption. BREAK cancels windup. Never chain unavoidable hits.",
   "reward": {
-    "status": "v2 review baseline; icons pending approval",
+    "status": "V3 draft, isolated preview only",
     "eligibility": "Personal once per account per encounter, in area at victory (including downed), credit >=3% of actual boss HP + shield removed in final attempt. No overkill, no last hit bonus.",
     "xpPolicy": "Per eligible account before level-gap reductions and level caps. Separate boss reward route, not normal splitKillExp.",
+    "rolls": "Guaranteed fragment and an independent roll per other item, per eligible account. Roll grades after drop or exchange only.",
     "guaranteed": {
+      "key": "fragment",
       "id": "proposal.mat.oakheart-fragment",
       "name": "เศษแกนรากโอ๊ก",
+      "chancePct": 100,
       "qty": 1,
       "sell": 12,
-      "exchange": "8 bound fragments for one pendant with the same grade roll. Consume once, no resale of spent fragments.",
-      "icon": "items/fragment.png"
+      "icon": "items/v3/fragment.png",
+      "info": "เศษเปลือกที่ยังมีวุ้นไหลอยู่ในรอยแตก สะสมแลกอุปกรณ์ที่เลือกได้",
+      "bound": true
     },
     "bonusRoll": [
       {
+        "key": "berry",
+        "id": "oakheart-berry",
+        "name": "ผลวุ้นทับทิม",
+        "chancePct": 55,
+        "qty": 2,
+        "sell": 5,
+        "icon": "items/v3/berry.png",
+        "info": "ผลโอ๊กที่อุ้มน้ำเลี้ยงสีแดง ใช้ปรุงยาฟื้น HP ขวดกลาง"
+      },
+      {
+        "key": "bell",
+        "id": "oakheart-bell",
+        "name": "กระดิ่งหยาดคราม",
+        "chancePct": 45,
+        "qty": 2,
+        "sell": 5,
+        "icon": "items/v3/bell.png",
+        "info": "ดอกไม้ที่เก็บหยดมานาใต้รากโอ๊ก ใช้ปรุงยาฟื้น MP ขวดกลาง"
+      },
+      {
+        "key": "crown",
+        "id": "oakheart-crown",
+        "name": "รัดเกล้ายอดโอ๊ก",
+        "chancePct": 4,
+        "qty": 1,
+        "sell": 145,
+        "icon": "items/v3/crown.png",
+        "info": "แตกยอดอ่อนจากเกราะบนศีรษะของราชัน",
+        "slot": "head",
+        "itemLevel": 10,
+        "stats": {
+          "vit": 1,
+          "luk": 1
+        },
+        "bonus": {
+          "def": 3,
+          "mp": 8
+        },
+        "exchangeCost": 10,
+        "role": "all"
+      },
+      {
+        "key": "cuirass",
+        "id": "oakheart-cuirass",
+        "name": "เกราะหัวใจรากโอ๊ก",
+        "chancePct": 6,
+        "qty": 1,
+        "sell": 160,
+        "icon": "items/v3/cuirass.png",
+        "info": "เกล็ดไม้ซ้อนชั้น ตัวกลัดแกนวุ้นรักษาความชุ่มชื้น",
+        "slot": "body",
+        "itemLevel": 10,
+        "stats": {
+          "vit": 2
+        },
+        "bonus": {
+          "def": 5,
+          "hp": 15
+        },
+        "exchangeCost": 8,
+        "role": "all"
+      },
+      {
+        "key": "breeches",
+        "id": "oakheart-breeches",
+        "name": "กางเกงสนับรากไม้",
+        "chancePct": 8,
+        "qty": 1,
+        "sell": 125,
+        "icon": "items/v3/breeches.png",
+        "info": "สนับเข่าจากรากโค้ง ช่วยรับแรงตอนกระโดดลงพื้น",
+        "slot": "legs",
+        "itemLevel": 10,
+        "stats": {
+          "agi": 2,
+          "vit": 1
+        },
+        "bonus": {
+          "def": 3
+        },
+        "exchangeCost": 6,
+        "role": "all"
+      },
+      {
+        "key": "sword",
+        "id": "oakheart-sword",
+        "name": "ดาบผ่าวารี",
+        "chancePct": 5,
+        "qty": 1,
+        "sell": 190,
+        "icon": "items/v3/sword.png",
+        "info": "สันวุ้นไหลไปตามคมดาบเมื่อเหวี่ยง",
+        "slot": "right-hand",
+        "itemLevel": 10,
+        "stats": {
+          "str": 2,
+          "dex": 1
+        },
+        "bonus": {
+          "atk": 9
+        },
+        "exchangeCost": 10,
+        "hand": "sword",
+        "role": "warrior"
+      },
+      {
+        "key": "staff",
+        "id": "oakheart-staff",
+        "name": "คทาธารแก้ว",
+        "chancePct": 5,
+        "qty": 1,
+        "sell": 190,
+        "icon": "items/v3/staff.png",
+        "info": "รากไม้โอบวุ้นที่กักพลังของคลื่นหัวใจโอ๊ก",
+        "slot": "right-hand",
+        "itemLevel": 10,
+        "stats": {
+          "int": 2,
+          "dex": 1
+        },
+        "bonus": {
+          "matk": 8,
+          "mp": 6
+        },
+        "exchangeCost": 10,
+        "hand": "staff",
+        "role": "mage"
+      },
+      {
+        "key": "bow",
+        "id": "oakheart-bow",
+        "name": "ธนูรากคลื่น",
+        "chancePct": 5,
+        "qty": 1,
+        "sell": 190,
+        "icon": "items/v3/bow.png",
+        "info": "กิ่งคู่ดีดกลับเหมือนจังหวะพุ่งชนของราชัน",
+        "slot": "right-hand",
+        "itemLevel": 10,
+        "stats": {
+          "dex": 2,
+          "agi": 1
+        },
+        "bonus": {
+          "atk": 9
+        },
+        "exchangeCost": 10,
+        "hand": "bow",
+        "role": "archer"
+      },
+      {
         "id": "mat.slime-jelly",
         "name": "เยลลี่สไลม์",
-        "chancePct": 30,
+        "chancePct": 65,
         "qty": 3,
-        "sell": 2
+        "sell": 2,
+        "key": "jelly",
+        "info": "วัตถุดิบปรุงยาหรือขาย"
       },
       {
         "id": "meadow.resin",
         "name": "เศษยางไม้",
-        "chancePct": 15,
+        "chancePct": 35,
         "qty": 2,
-        "sell": 4
+        "sell": 9,
+        "key": "resin",
+        "info": "ขายที่ร้านค้า"
       },
       {
         "id": "meadow.jelly-pearl",
         "name": "ไข่มุกวุ้น",
-        "chancePct": 25,
+        "chancePct": 18,
         "qty": 1,
-        "sell": 25
-      },
-      {
-        "id": "proposal.accessory.oakheart-pendant",
-        "name": "จี้หัวใจรากโอ๊ก",
-        "chancePct": 10,
-        "qty": 1,
-        "sell": 80,
-        "itemLevel": 10,
-        "slot": "accessory",
-        "classes": "all",
-        "baseStats": {
-          "vit": 1,
-          "hp": 15,
-          "mp": 8
-        },
-        "gradeConditionalPct": {
-          "normal": 60,
-          "good": 25,
-          "rare": 15
-        },
-        "randomOptions": {
-          "normal": 0,
-          "good": 1,
-          "rare": 2
-        },
-        "icon": "items/pendant.png"
+        "sell": 25,
+        "key": "jelly-pearl",
+        "info": "ของสะสมสำหรับขาย"
       },
       {
         "id": "ring.amber",
         "name": "แหวนอำพัน",
         "chancePct": 0.05,
         "qty": 1,
-        "sell": 150
+        "sell": 150,
+        "key": "amber",
+        "info": "ของแรร์ประจำทุ่งสำหรับขาย"
+      }
+    ],
+    "grades": [
+      {
+        "id": "common",
+        "name": "ธรรมดา",
+        "pct": 60,
+        "count": 0
       },
       {
-        "id": null,
-        "name": "ไม่ดรอปโบนัส",
-        "chancePct": 19.95,
-        "qty": 0,
-        "sell": 0
+        "id": "uncommon",
+        "name": "ดี",
+        "pct": 25,
+        "count": 1
+      },
+      {
+        "id": "rare",
+        "name": "หายาก",
+        "pct": 15,
+        "count": 2
+      }
+    ],
+    "recipes": [
+      {
+        "material": "berry",
+        "qty": 1,
+        "output": "potion.hp-m"
+      },
+      {
+        "material": "bell",
+        "qty": 1,
+        "output": "potion.mp-m"
       }
     ]
   },
@@ -227,7 +389,7 @@
   },
   "open": [
     "ตรวจขนาดจริงกับ Warrior และ clearance",
-    "ตรวจบอร์ดท่าและไอคอนของบอส",
+    "ตรวจรางวัล V3 รูปภาพ เรทแยกรายชิ้นและสูตรแปรรูป",
     "ยืนยันจุดเกิดและการมีส่วนร่วม",
     "สร้าง sprite/animation/icon and integrate authoritative server/client"
   ],

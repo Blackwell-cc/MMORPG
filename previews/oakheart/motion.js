@@ -11,7 +11,7 @@ const seq=[
  length:400+m.windupMs+m.recoveryMs+400,tip:["เดินอ้อมหลังเพื่อหลบกรวยด้านหน้า","ถอยออกจากวงรากไม้ แล้วกลับเข้าโจมตี","ล็อกแนวที่คนไกล หลบออกด้านข้าง","HP ≤ 40% แยกกลุ่มเมื่อวงใต้เท้าสว่าง"][i]})),
  {name:"สะบัดรับแรง",type:"โดนโจมตี",length:1350,tip:"วุ้นสะเทือนสั้น ๆ เกราะยังไม่แตก จึงไม่หยุดท่าโจมตี"},
  {name:"เกราะแตก",type:"BREAK",length:shield.stunMs+850,tip:"หยุดท่าที่กำลังง้าง เปิดช่องโจมตีแรงขึ้น 35% นาน 4 วิ"},
- {name:"แตกตัวคืนสู่ป่า",type:"พ่ายแพ้",length:3200,tip:"ตัวอย่างรางวัลเมื่อสุ่มได้จี้ พร้อมเศษแกนที่รับทุกครั้ง"}
+ {name:"แตกตัวคืนสู่ป่า",type:"พ่ายแพ้",length:3200,tip:"ตัวอย่างรางวัลเมื่อสุ่มได้เกราะ พร้อมเศษแกนที่รับทุกครั้ง"}
 ];
 const rate=x=>x.toLocaleString("en-US",{maximumFractionDigits:2});
 let index=0,time=0,loop=false,speed=1,reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,playing=!reduced;
@@ -273,11 +273,11 @@ function render(i,ms){
  }
  if(i===9&&t>.96){
    const q=smooth((t-.96)/.65);
-   opacity(q,()=>{for(const [idx,id] of ["fragment","pendant"].entries()){
+   opacity(q,()=>{for(const [idx,id] of ["fragment","cuirass"].entries()){
     const px=640+(idx?121:-121)*q,py=458-99*sin(PI*q)+6*sin(t*4+idx);
     glow(px,py-80,152,idx?"#33e1e7ad":"#ffd376a8");stamp(id,px,py,169);
     for(let j=0;j<5;j++)star(px+cos(j*1.3+t)*93,py-75+sin(j*1.3+t)*97,8);
-    label(idx?"จี้หัวใจรากโอ๊ก":"เศษแกนรากโอ๊ก",px,515,24,"#fff5d6","center",6)
+    label(idx?"เกราะหัวใจรากโอ๊ก":"เศษแกนรากโอ๊ก",px,515,24,"#fff5d6","center",6)
    }})
  }
  label("UPCLASS   /   FIELD BOSS     01",39,51,22,"#ffdb94","left");
@@ -288,23 +288,6 @@ function render(i,ms){
  label(m.damage?"DMG  "+m.damage+"    ·    CD  "+m.cooldownMs/1000+" วิ":"ทุ่งใบอ่อน",1238,662,25,"#fff3cd","right");
  c.fillStyle="#d2d8be50";c.fillRect(40,691,1200,4);c.fillStyle="#ffd58a";c.fillRect(40,691,progress*1200,4)
 }
-const loot=boss.reward, pendant=loot.bonusRoll.find(x=>x.itemLevel), fragment=loot.guaranteed;
-const itemKeys=["jelly","resin","jelly-pearl","pendant","amber",null];
-$("loot").innerHTML=`
- <article><div class="item"><div class="icon raw"><img src="${files.fragment}" alt=""></div><div><b>${fragment.name}</b><br><strong>100% × 1</strong>　·　ขาย ${fragment.sell}</div></div><p>ชิ้นเปลือกไม้ที่มีแกนวุ้นซ่อนอยู่ รับทุกครั้งที่ร่วมปราบสำเร็จและมีสิทธิ์</p><p><strong>สะสม 8 ชิ้น แลกจี้ 1 ชิ้น</strong><br><small>ผูกบัญชี · ใช้เกรดเดียวกับการดรอป</small></p></article>
- <article><div class="item"><div class="icon" id="pendant"><img src="${files.pendant}" alt=""><span>Lv.${pendant.itemLevel}</span><em id="rank"></em></div><div><b>${pendant.name}</b><br><strong>${pendant.chancePct}% × 1</strong>　·　ขาย ${pendant.sell}<br><small>เครื่องประดับทุกอาชีพ</small></div></div><p>VIT +${pendant.baseStats.vit}　 HP +${pendant.baseStats.hp}　 MP +${pendant.baseStats.mp}</p><div class="grade"></div><small id="quality"></small></article>
- <div class="list">${loot.bonusRoll.map((v,i)=>v===pendant?"":`<div class="row">${v.id?'<img alt="" src="'+files[itemKeys[i]]+'">':'<span style="width:32px"></span>'}${v.name}${v.qty?" × "+v.qty:""} <b>${v.chancePct}%</b><small>${v.qty?"ขาย "+v.sell:"—"}</small></div>`).join("")}<small>ราคาขายต่อชิ้นเป็นเหรียญ · เรทโบนัสรวมจี้ 100%</small></div>`;
-function chooseGrade(i){
- const color=["#d6dae5","#6cde93","#6ebaff"][i],box=$("pendant"),pct=Object.values(pendant.gradeConditionalPct)[i];
- box.style.setProperty("--grade",color);box.style.borderColor=color;
- box.style.background="radial-gradient("+color+"93,#122138)";
- $("rank").textContent=["I","II","III"][i];
- $("quality").textContent="สุ่ม "+i+" ออปชัน · โอกาสดรอปเกรดนี้ "+rate(pct*pendant.chancePct/100)+"% ต่อคน";
- document.querySelectorAll(".grade button").forEach((b,j)=>b.classList.toggle("on",j===i))
-}
-Object.values(pendant.gradeConditionalPct).forEach((p,i)=>{
- const b=document.createElement("button");b.textContent=["เทา","เขียว","ฟ้า"][i]+" "+p+"%";b.onclick=()=>chooseGrade(i);document.querySelector(".grade").append(b)
-});chooseGrade(2);
 function controls(){
  $("pause").textContent=playing?"หยุด":"เล่น";
  $("repeat").classList.toggle("on",loop);$("speed").textContent=speed+"×";
