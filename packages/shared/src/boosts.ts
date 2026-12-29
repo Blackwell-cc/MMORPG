@@ -6,7 +6,9 @@ export const BOOSTS = {
 } as const;
 export type BoostKind = keyof typeof BOOSTS;
 export const BOOST_KINDS = Object.keys(BOOSTS) as BoostKind[];
-export const BOOST_MS = 2 * 60 * 60 * 1000;
+export const BOOST_HOURS = 1;
+export const BOOST_MS = BOOST_HOURS * 60 * 60 * 1000;
+export const BOOST_DURATION = BOOST_HOURS + " ชั่วโมง";
 export const withPack = (limit: number) => Math.floor(limit * 1.2);
 export const boostId = (kind: BoostKind, bound: boolean) => "use.boost-" + kind + (bound ? "-bound" : "");
 const items = BOOST_KINDS.flatMap((kind) =>

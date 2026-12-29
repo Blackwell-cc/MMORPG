@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { BOOST_KINDS, BOOST_MS, boostOf, type BoostKind, type BoostState, type BoostTimes } from "@upclass/shared/boosts.ts";
+import { BOOST_KINDS, BOOST_MS, BOOST_DURATION, boostOf, type BoostKind, type BoostState, type BoostTimes } from "@upclass/shared/boosts.ts";
 import { isRequestId } from "../shop/shop-service.ts";
 
 type Session = { sid: string; ends: BoostTimes; claimed: boolean; dirty: boolean };
@@ -112,7 +112,7 @@ export class BoostLedger {
           .run(stackId);
         next.ends[item.kind] = Math.max(this.now(), s.ends[item.kind] ?? 0) + BOOST_MS;
         this.save(id, next);
-        return item.name + " · " + item.effect + " (+2 ชม.)";
+        return item.name + " · " + item.effect + " (+" + BOOST_DURATION + ")";
       });
       this.online.set(id, next);
     } catch (err) {

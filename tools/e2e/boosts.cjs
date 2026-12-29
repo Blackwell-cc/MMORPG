@@ -1,7 +1,7 @@
 // Disposable save only. Run test-server.mts --port 2967 --start-map town-01 and Vite on port 5367.
 // NODE_PATH should contain Playwright. Run node tools/e2e/boosts.cjs [2967] [--mobile].
 const mobile = process.argv.includes("--mobile");
-const out = require("node:path").join(require("node:os").tmpdir(), "upclass-boost-qa");
+const out = require("node:path").join(require("node:os").tmpdir(), "upclass-boost-134");
 require("node:fs").mkdirSync(out, { recursive: true });
 const { chromium } = require("playwright"),
   assert = require("node:assert/strict");
@@ -44,7 +44,7 @@ const { chromium } = require("playwright"),
   try {
     const stamp = String(Date.now()).slice(-6);
     await p.goto(
-      "http://localhost:5367/?port=" +
+      (process.env.BOOST_TEST_CLIENT || "http://localhost:5367") + "/?port=" +
         (Number(process.argv[2]) || 2967) +
         "&slot=boost-" +
         stamp +
@@ -60,6 +60,12 @@ const { chromium } = require("playwright"),
     else await gift.click();
     await p.waitForTimeout(700);
     await p.keyboard.press("i");
+    const material = p.locator('[data-stack][aria-label*="เยลลี่"]').first();
+    if (!mobile && await material.isVisible()) {
+      await material.hover();
+      await p.locator(".icb-price .icb-coin:visible").first().waitFor();
+      await shot("coin");
+    }
     let i = 0;
     for (const name of ["คัมภีร์ดาวรุ่ง", "ตำราฝึกวิชา", "โคลเวอร์นำโชค", "เป้ขนนก"]) {
       const slot = p.locator('[data-stack][aria-label^="' + name + '"]').first();
@@ -67,6 +73,7 @@ const { chromium } = require("playwright"),
       else await slot.click();
       const use = p.locator(".v88-pop-equip:visible").first();
       if (!mobile) await use.hover();
+      assert.match(await p.locator(".icb-boost:visible").first().innerText(), /1 ชั่วโมง/);
       if (!i) await shot("bag");
       if (mobile) await use.tap();
       else await use.click();
@@ -80,6 +87,8 @@ const { chromium } = require("playwright"),
     const drop = p.locator(".boost-strip [data-boost=drop]");
     if (mobile) await drop.tap();
     else await drop.hover();
+    assert.deepEqual(await p.locator(".boost-strip b").allTextContents(),Array(4).fill("1H"));
+    assert.match(await drop.locator("span").innerText(), /เหลือ 0:59:/);
     await shot("active");
     console.log("active", await p.locator(".boost-strip b").allTextContents());
     await p.reload({ timeout: 60000 });
