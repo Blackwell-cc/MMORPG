@@ -1,0 +1,48 @@
+{
+  "version": "864e581d",
+  "mapCount": 26,
+  "map": "cloudwing-ridge-01",
+  "cloudwingOpen": true,
+  "backedUpPlayers": 5,
+  "saveSchema": 14,
+  "rollbackVersion": "c42e13f9",
+  "publicHealthVerified": true,
+  "publicAssets": [
+    {
+      "bytes": 850546,
+      "path": "art/atlas/world-v10.webp",
+      "sha256": "49b01a6337333f050fe218cd645c38044b570cc1eb84eb865a8b214c204a7408"
+    },
+    {
+      "bytes": 1346978,
+      "path": "art/v71/map/cloudwing-ridge-01.webp",
+      "sha256": "99ed76b4445f53f9823023e2390b49d39cbabe7e8a1713a129ff7fd818de3dfb"
+    },
+    {
+      "bytes": 68595,
+      "path": "art/cloudwing-ridge-01/manifest.json",
+      "sha256": "30bb28a677c65bd1e7771ccecff14c026c4389659b2243089564487f08769cad"
+    },
+    {
+      "bytes": 289764,
+      "path": "art/cloudwing-ridge-01/ground/0-0.webp",
+      "sha256": "28e7c4e50dd3edb6fa73bbf16e12c0c2f2b1784265fd30c0a5d594e6034c1ec9"
+    },
+    {
+      "bytes": 524368,
+      "path": "art/cloudwing-ridge-01/props/bird.webp",
+      "sha256": "d26a9faea1c6d5cebac52d11882114db0ff4b2ead609e5ae70930388949a1c39"
+    },
+    {
+      "bytes": 59716,
+      "path": "art/cloudwing-ridge-01/props/signal.webp",
+      "sha256": "d6f324aec8f16b84ec5df5b0c76641312ee02ffda77edfbfd9d903798fe90117"
+    },
+    {
+      "bytes": 20448,
+      "path": "art/cloudwing-ridge-01/props/pennant.webp",
+      "sha256": "79c6caf3dfe89c07ca7783e7e84181bf5f599c31062fe2493267674d4f5a8772"
+    }
+  ],
+  "recordedAt": "2026-12-29T13:47:23.18Z"
+}

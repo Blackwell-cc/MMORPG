@@ -218,5 +218,20 @@
     "backedUpPlayers": 19,
     "rollbackCommit": "3433c654",
     "report": "coord/jadecrag-valley.md"
+  },
+  "cloudwingRelease": {
+    "task": "G9.118",
+    "version": "864e581d",
+    "date": "2026-12-29T20:47:23+07:00",
+    "deployed": true,
+    "onlineVerified": true,
+    "playerSessionVerified": false,
+    "prototypePlayable": true,
+    "mainIntegration": "pending PR #23",
+    "mapCount": 26,
+    "saveSchema": 14,
+    "backedUpPlayers": 5,
+    "rollbackCommit": "c42e13f9",
+    "report": "coord/cloudwing-ridge.md"
   }
 }
