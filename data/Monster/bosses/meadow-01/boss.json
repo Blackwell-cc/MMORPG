@@ -1,0 +1,222 @@
+{
+  "status": "proposed",
+  "mapId": "meadow-01",
+  "basisCommit": "6b7bac8a",
+  "id": "proposal.boss.oakheart-slime",
+  "name": "สไลม์ราชันรากโอ๊ก",
+  "englishName": "Oakheart Slime",
+  "type": "field-boss",
+  "level": 12,
+  "recommendedLevel": [
+    10,
+    12
+  ],
+  "recommendedPartySize": [
+    1,
+    3
+  ],
+  "element": "water",
+  "lore": "สไลม์ใบไม้ซึมซับน้ำและยางไม้จากรากโอ๊กเก่าริมทุ่งนานหลายปี จนก่อตัวเป็นเกราะเปลือกไม้และเฝ้าปกป้องแหล่งน้ำของฝูง",
+  "combat": {
+    "maxHp": 3000,
+    "shield": {
+      "max": 650,
+      "stunMs": 2000,
+      "bonusPct": 35,
+      "splitPct": 65,
+      "refillAfterStunMs": 5000
+    },
+    "defense": 0,
+    "defenseNote": "เกราะภาพใช้โล่ BREAK เป็นหลัก ยังไม่เพิ่มสูตร DEF มอน",
+    "baseDamage": 20,
+    "baseExp": 260,
+    "moveSpeed": 65,
+    "aggroRadius": 180,
+    "leashRadius": 420,
+    "bodyRadius": 48,
+    "statsDesignOnly": {
+      "str": 32,
+      "agi": 9,
+      "vit": 38,
+      "int": 12,
+      "dex": 16,
+      "luk": 8
+    },
+    "phase2AtHpPct": 40
+  },
+  "scale": {
+    "heightRelativeWarrior": 1.8,
+    "widthRelativeWarrior": 2.5,
+    "status": "requires in-map fitting; concept not to scale"
+  },
+  "spawn": {
+    "onePerRoom": true,
+    "respawnMinutes": [
+      6,
+      9
+    ],
+    "warningSeconds": 30,
+    "siteNotes": "ลานริมทางฝั่งตะวันตกทางโซนกอบลิน เลือกจุดบนแมพจริงที่ไม่ทับจุดฟาร์มและประตูไปป่าโพรงไม้",
+    "coordinates": null,
+    "retreat": "กลับจุดเกิดและคืน HP/Shield เมื่อหลุด leash; no reward on reset"
+  },
+  "moves": [
+    {
+      "id": "gel-bash",
+      "name": "หมัดวุ้นกระแทก",
+      "phase": 1,
+      "shape": "cone",
+      "reach": 100,
+      "angleDeg": 95,
+      "windupMs": 650,
+      "activeMs": 1,
+      "recoveryMs": 800,
+      "cooldownMs": 2400,
+      "damage": 20,
+      "vfx": "ยกแขนและวงกรวยเตือน ก่อนฟาดเป็นริ้วน้ำ"
+    },
+    {
+      "id": "root-slam",
+      "name": "ทุบรากสะเทือน",
+      "phase": 1,
+      "shape": "circle",
+      "radius": 125,
+      "windupMs": 1100,
+      "activeMs": 1,
+      "recoveryMs": 1200,
+      "cooldownMs": 7500,
+      "damage": 32,
+      "vfx": "วงเตือนกางบนพื้น ใบไม้และน้ำกระจายจากจุดกระแทก"
+    },
+    {
+      "id": "tidal-roll",
+      "name": "คลื่นวุ้นพุ่งชน",
+      "phase": 1,
+      "shape": "rect",
+      "reach": 220,
+      "width": 82,
+      "windupMs": 900,
+      "activeMs": 1,
+      "recoveryMs": 1100,
+      "cooldownMs": 8500,
+      "damage": 28,
+      "vfx": "ตรึงแนวเตือนก่อนพุ่งตรง มีละอองน้ำตามทางและหยุดที่ปลายแนว"
+    },
+    {
+      "id": "heart-wave",
+      "name": "คลื่นหัวใจโอ๊ก",
+      "phase": 2,
+      "shape": "circle",
+      "radius": 175,
+      "windupMs": 1450,
+      "activeMs": 1,
+      "recoveryMs": 1500,
+      "cooldownMs": 12000,
+      "damage": 40,
+      "vfx": "แกนกลางส่องสีน้ำเงิน เกราะเปิด วงเตือนขยายและคลื่นน้ำกระจายหนึ่งครั้ง"
+    }
+  ],
+  "attackRules": "One attack at a time. Boss selects a valid target and locks direction at windup start; one authoritative hit per player per action. BREAK cancels pending attack. Attack cooldowns begin after contact. Phase two adds Heart Wave, not a raw damage multiplier.",
+  "reward": {
+    "status": "proposed",
+    "eligibility": "กติกาเครดิตส่วนร่วมตามดาเมจ HP + Shield เดิม; เสนอ personal loot ให้ผู้ร่วมสู้ที่ทำเครดิตอย่างน้อย 5% และยังอยู่ในพื้นที่เมื่อบอสตาย; no repeat claim per kill",
+    "xpPolicy": "260 base EXP total split by contribution using current level-gap and Job EXP rules",
+    "guaranteed": {
+      "id": "proposal.mat.oakheart-fragment",
+      "name": "เศษแกนรากโอ๊ก",
+      "qty": 1,
+      "sell": 12
+    },
+    "bonusRoll": [
+      {
+        "id": "mat.slime-jelly",
+        "name": "เยลลี่สไลม์",
+        "chancePct": 30,
+        "qty": 3,
+        "sell": 2
+      },
+      {
+        "id": "meadow.resin",
+        "name": "เศษยางไม้",
+        "chancePct": 15,
+        "qty": 2,
+        "sell": 4
+      },
+      {
+        "id": "meadow.jelly-pearl",
+        "name": "ไข่มุกวุ้น",
+        "chancePct": 8,
+        "qty": 1,
+        "sell": 25
+      },
+      {
+        "id": "proposal.accessory.oakheart-pendant",
+        "name": "จี้หัวใจรากโอ๊ก",
+        "chancePct": 2,
+        "qty": 1,
+        "sell": 80,
+        "itemLevel": 10,
+        "slot": "accessory",
+        "classes": "all",
+        "baseStats": {
+          "vit": 1,
+          "hp": 15,
+          "mp": 8
+        },
+        "gradeConditionalPct": {
+          "normal": 60,
+          "good": 25,
+          "rare": 15
+        },
+        "randomOptions": {
+          "normal": 0,
+          "good": 1,
+          "rare": 2
+        }
+      },
+      {
+        "id": "ring.amber",
+        "name": "แหวนอำพัน",
+        "chancePct": 0.05,
+        "qty": 1,
+        "sell": 150
+      },
+      {
+        "id": null,
+        "name": "ไม่ดรอปโบนัส",
+        "chancePct": 44.95,
+        "qty": 0,
+        "sell": 0
+      }
+    ]
+  },
+  "art": {
+    "file": "concept.png",
+    "sha256": "9f4fbbd2636a40ecfeaf6444f6131c9c376ed55deb665dd5044bcf2361f82d44",
+    "generator": "built-in ImageGen",
+    "references": [
+      "data/Monster/youngleaf-v1.png",
+      "art/final/warrior-v8/idle.png",
+      "coord/screens-v99f/V99f-field.png"
+    ],
+    "status": "concept review; not runtime sprite",
+    "animationsNeeded": [
+      "idle",
+      "walk",
+      "gel-bash",
+      "root-slam",
+      "tidal-roll",
+      "heart-wave",
+      "hurt",
+      "break-stun",
+      "death"
+    ]
+  },
+  "open": [
+    "เจ้าของเลือกภาพและชื่อ",
+    "ตรวจขนาดจริงกับ Warrior และ clearance",
+    "ยืนยันค่าต่อสู้และเรท",
+    "ยืนยันจุดเกิดและการมีส่วนร่วม",
+    "สร้าง sprite/animation/icon and integrate authoritative server/client"
+  ]
+}
