@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · วงสอง • แผนที่ระดับมอนสเตอร์</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#081a19;color:#f9edd5;font:17px Tahoma,'Leelawadee UI',sans-serif}main{max-width:1672px;margin:auto}
+header,footer,nav,.key{display:flex;align-items:center;gap:24px;flex-wrap:wrap}header,footer{padding:14px 32px;justify-content:space-between;background:#102e2a}
+header{min-height:100px;border-bottom:2px solid #b99456}small{color:#e2bd79;font:bold 13px Arial;letter-spacing:3px}h1,h2,p{margin:0}h1{font-size:29px}h2{font-size:24px;color:#ffdd99}
+.key b{color:#95eedb}.key strong,em{color:#ffd181;font-style:normal}nav{gap:4px;background:#081b19;border-radius:10px;padding:5px}
+button{font:inherit;font-weight:bold;color:inherit;background:none;border:none;padding:9px 18px;border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{color:#2f2214;background:#f8ca7f}button:hover{box-shadow:inset 0 0 0 1px #ffde99}
+.map{overflow:auto}svg{display:block;width:100%;min-width:1030px;background:#07241f}path{stroke-width:2.3;cursor:pointer}
+.r0{fill:#f2edc018;stroke:#fff6d1}.r1{fill:#0d806520;stroke:#95ead3}.r2{fill:#f7c04914;stroke:#f2bc6e}
+path.active{fill:#ffc03560;stroke:#fff2a6;stroke-width:5}path:hover{fill:#fff4a447}
+g[data-id]{cursor:pointer;outline:none}g[data-id] rect{fill:#172520;fill-opacity:.96;stroke:#f3bc66;stroke-width:2}
+g.inner rect{stroke:#82e7ce;fill:#0a3230}g.home rect{stroke:#ffeabe;fill:#462e20}g.empty rect{stroke-dasharray:7 4}
+text{text-anchor:middle;font:bold 20px Tahoma,'Leelawadee UI',sans-serif;fill:#fffaed}text.num{font: bold 20px Tahoma,sans-serif;fill:#ffce79}
+.inner .num{fill:#90f1d6}g.active rect,g[data-id]:focus rect,g[data-id]:hover rect{fill:#ffda83;fill-opacity:1;stroke:#fff4ce;stroke-width:3}g.active text,g[data-id]:focus text,g[data-id]:hover text{fill:#38220a}
+footer{border-top:1px solid #997d4b;font-size:16px}footer p{line-height:1.7}.links button{color:#9ce4d2;padding:2px 8px;text-decoration:underline}
+article{padding:25px 3% 48px}article p{line-height:1.7;margin:6px 0 15px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(315px,1fr));gap:10px}
+section button{display:grid;grid-template-columns:1fr auto;text-align:left;background:#143530;padding:14px;gap:3px}section span{grid-column:1/-1;font-size:14px;color:#afd2c7;font-weight:400}
+section .active{outline:2px solid #f8ca7f}#note{font-size:15px;color:#c2d9ce}
+@media(max-width:1100px){header,footer{padding:14px;gap:10px}h1{font-size:22px}.key{gap:10px;font-size:15px}}
+</style>
+<main><header><div><small>UPCLASS ONLINE　/　WORLD ATLAS</small><h1 id="title">แผนที่ระดับมอนสเตอร์</h1></div>
+<div class="key"><b>วงแรก · 8 แมพ</b><strong>วงสอง · 16 แมพ</strong><span>เส้นประ = ยังไม่มีมอน</span></div>
+<nav><button id="old">ข้อมูลเดิม</button><button id="next">ข้อเสนอวงสอง</button></nav></header>
+<div class="map"><svg viewBox="0 0 1672 941" xmlns="http://www.w3.org/2000/svg" aria-label="เลือกพื้นที่เพื่อดูเลเวลและประตูเชื่อม">
+<image width="1672" height="941" href="data:image/webp;base64,%%ART%%"/>
+<defs><filter id="shade" x="-25%" width="150%" y="-40%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity=".6"/></filter>
+<mask id="fog"><rect width="1672" height="941" fill="white"/><g id="cut"/></mask></defs>
+<rect width="1672" height="941" fill="#021415" opacity=".65" mask="url(#fog)"/>
+<g id="zones">%%PATHS%%</g><g id="labels"></g>
+<g transform="translate(836,852)"><rect x="-470" y="-47" width="940" height="94" rx="16" fill="#081e1e" stroke="#c99753" stroke-width="2" opacity=".97"/>
+<text id="headline" y="-9" style="font-size:24px;fill:#ffdb8f"></text><text id="subtitle" y="24" style="font-size:19px"></text></g>
+</svg></div>
+<footer><div><h2 id="chosen"></h2><p id="levels"></p></div><div class="links">ประตูเชื่อม <span id="doors"></span></div></footer>
+<article><h2>เทียบทั้ง 16 แมพในวงสอง</h2>
+<p>เลือกชื่อแมพเพื่อดูตำแหน่งบนผังและทางเชื่อม ตัวเลขเดิมอิงจุดเกิดในโค้ดเมื่อเปิดทุกพื้นที่ ข้อเสนอนี้ยังไม่ใช้ในเกมออนไลน์</p>
+<section id="list"></section>
+<p><em>แนะนำหลังจบป่ารากอำพัน</em>　กลับหมู่บ้าน → บันไดป่า → ทุ่งกระดิ่งเกสร (43–45) → เนินรวงลม (45–47) → ซากนครสุริยศิลา (46–48) → ป่าพฤกษาบรรพกาล (47–49)</p>
+<p id="note">วงแรกจบที่ Lv.42 · เพดานผู้เล่น Lv.49 · เป้าหมายของวงสองคือเก็บเลเวลต่อได้หลายทางและฟาร์มอุปกรณ์ Lv.45 ก่อนเปลี่ยนอาชีพขั้นสอง<br>ฐานข้อมูล 01fbdf09 · ภาพแผนที่โลก V9 · G6.48 / G6.80</p></article></main>
+<script>
+const rows=%%ROWS%%
+const el=id=>document.getElementById(id)
+const get=id=>rows.find(r=>r.id===id)
+const level=a=>a.length?'Lv.'+a.join('–'):'ยังไม่มีมอน'
+let current='wind-rise-01', proposal=true
+for(const path of el('zones').children){
+ const copy=path.cloneNode()
+ copy.removeAttribute('data-id')
+ copy.removeAttribute('class')
+ el('cut').append(copy)
+}
+function render(){
+ el('next').setAttribute('aria-pressed',proposal)
+ el('old').setAttribute('aria-pressed',!proposal)
+ el('title').textContent=proposal?'ระดับมอนสเตอร์  ·  วงแรก 1–42  /  วงสอง 43–49':'ระดับมอนสเตอร์  ·  ก่อนปรับวงสอง'
+ el('labels').innerHTML=rows.map(r=>{
+ const w=r.zone==="w-01"?216:r.name.length>=16?204:r.name.length>=12?180:156
+ const v=r.ring?level(proposal?r.plan:r.levels):'เขตปลอดภัย'
+ return '<g role="button" tabindex="0" aria-label="'+r.name+' '+v+'" filter="url(#shade)" data-id="'+r.id+'" class="'+(!r.ring?'home':r.ring===1?'inner':!r.levels.length?'empty':'outer')+'" transform="translate('+r.x+','+r.y+')"><rect x="'+(-w/2)+'" y="-32" width="'+w+'" height="64" rx="12"/><text y="-5">'+r.name+'</text><text y="21" class="num">'+v+'</text></g>'
+ }).join('')
+ choose(current)
+}
+function choose(id){
+ current=id
+ const r=get(id)
+ document.querySelectorAll('[data-id]').forEach(n=>n.classList.toggle('active',n.dataset.id===id))
+ el('chosen').textContent=r.name
+ el('levels').textContent=r.ring===2?'เดิม '+level(r.levels)+'　→　เสนอ '+level(r.plan):r.ring?'วงแรก · '+level(r.levels):'จุดเริ่มต้น'
+ const gear=r.ring===2 && proposal?(id==='wind-rise-01'?'　•　ชุดผู้ชี้ทางวายุ Lv.45':'　•　อุปกรณ์เป้าหมาย Lv.45'):''
+ el('headline').textContent=r.name+'　'+(r.ring?level(proposal?r.plan:r.levels):'เขตปลอดภัย')+gear
+ el('subtitle').textContent='ประตูเชื่อม　'+r.exits.map(i=>get(i).name).join('　·　')
+ el('doors').innerHTML=r.exits.map(i=>'<button data-id="'+i+'">'+get(i).name+'</button>').join('')
+}
+el('list').innerHTML=rows.filter(r=>r.ring===2).sort((a,b)=>a.plan[0]-b.plan[0]).map(r=>'<button data-id="'+r.id+'">'+r.name+'<em>'+level(r.plan)+'</em><span>เดิม '+level(r.levels)+'　·　'+r.zone.toUpperCase()+'</span></button>').join('')
+function click(e){
+ const n=e.target.closest('[data-id]')
+ if(!n)return
+ choose(n.dataset.id)
+ if(n.closest('section,.links')){
+   el('labels').querySelector('.active').scrollIntoView({block:'center',inline:'center'})
+ }
+}
+document.addEventListener('click',click)
+el('labels').addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();click(e)}})
+el('next').onclick=()=>{proposal=true;render()}
+el('old').onclick=()=>{proposal=false;render()}
+render()
+</script></html>
