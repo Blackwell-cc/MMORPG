@@ -31,7 +31,37 @@
   border-radius:8px;
 }
 .boost-strip img {width:43px;height:43px}
-.boost-strip [data-boost] img {width:100%;height:100%;display:block}
+.boost-strip [data-boost] img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+}
+/* G7.135: a quiet, occasional sparkle signals an active buff without moving the HUD. */
+.boost-strip [data-boost]::after {
+  content: "✦";
+  pointer-events: none;
+  position: absolute;
+  top: 3%;
+  right: 8%;
+  color: #fffae6;
+  font: 15px/1 system-ui, sans-serif;
+  text-shadow: 0 0 2px #725b49;
+  opacity: 0;
+  animation: boost-pastel-sparkle 5.4s ease-in-out infinite;
+}
+.boost-strip [data-boost="job"]::after { animation-delay: -1.2s; }
+.boost-strip [data-boost="drop"]::after { animation-delay: -2.4s; }
+.boost-strip [data-boost="pack"]::after { animation-delay: -3.6s; }
+@keyframes boost-pastel-sparkle {
+  0%, 56%, 100% { opacity: 0; transform: translateY(2px) scale(.75); }
+  70%, 78% { opacity: .62; transform: translateY(0) scale(1); }
+  92% { opacity: 0; transform: translateY(-3px) scale(.85); }
+}
+.boost-strip.boost-touch [data-boost]::after { font-size: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .boost-strip [data-boost]::after { animation: none; }
+}
 .boost-strip b {
   position:absolute;right:1px;bottom:-1px;
   color:#fffbe3;font:800 22px/1 system-ui;

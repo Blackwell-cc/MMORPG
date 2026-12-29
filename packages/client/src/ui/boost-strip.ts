@@ -71,7 +71,7 @@ export class BoostStrip {
       const el = button(name, "กำลังใช้ " + name + "\n" + effect);
       el.dataset.boost = k;
       const art = document.createElement("img");
-      art.src = "/art/boosts/" + k + "-buff.png?v=134";
+      art.src = "/art/boosts/" + k + "-buff.png?v=135";
       art.alt = name;
       const time = document.createElement("b");
       el.prepend(art, time);
