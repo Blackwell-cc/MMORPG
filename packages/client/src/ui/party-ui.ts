@@ -1048,7 +1048,8 @@ function css(): string {
 .pty-example{margin-top:12px;padding:10px 16px;border-radius:10px;background:#f0e1bd;border:1px solid #c9a46d}
 .pty-example b{font-size:16px}.pty-example p{margin:2px 0 0;white-space:pre-line;font-size:16px}
 .pty-sharing .pty-buttons{justify-content:flex-end;margin-top:8px}
-.pty-invite-card{position:absolute;z-index:35;left:50%;top:9%;width:min(354px,94%);transform:translateX(-50%);border-radius:12px;border:1px solid #e4ba70;box-shadow:0 0 0 2px #1c2c23,0 8px 24px #0007;background:linear-gradient(#215347,#10362f);overflow:auto;max-height:85%;font-size:14px}
+/* (G11.62) เหนือหน้าต่างปาร์ตี้ (40): หัวหน้าที่เปิดหน้าต่างรออยู่ต้องเห็นคำขอ */
+.pty-invite-card{position:absolute;z-index:41;left:50%;top:9%;width:min(354px,94%);transform:translateX(-50%);border-radius:12px;border:1px solid #e4ba70;box-shadow:0 0 0 2px #1c2c23,0 8px 24px #0007;background:linear-gradient(#215347,#10362f);overflow:auto;max-height:85%;font-size:14px}
 .pty-invite-card.ask :is(hr,.pty-rule){display:none}
 .pty-invite-card header{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;font-size:16px;font-weight:600;color:#ffedc4}
 .pty-invite-card .pty-icon{width:21px;height:21px}

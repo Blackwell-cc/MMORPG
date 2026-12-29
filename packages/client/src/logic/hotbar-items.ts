@@ -495,6 +495,11 @@ export class HotbarItems {
     this.room.synced = true;
     // เคยจำของอาชีพนี้ และยังไม่ได้จัดเองในหน้านี้ = ใช้ของเซิร์ฟเวอร์ · นอกนั้นส่งแถบตอนนี้ไปเก็บ
     if (!layout || layout.job !== this.saveJob || this.touched) {
+      // (G2.27) ตัวละครที่เซิร์ฟเวอร์ยังไม่เคยจำแถบเริ่มหน้า 1: เลขหน้าในเบราว์เซอร์อาจเป็นของตัวละครอื่น จะเจอหน้า 2 ว่าง
+      if (!synced && !layout && !this.pageTouched && this.open !== 0) {
+        this.open = 0;
+        this.savePage();
+      }
       this.sendNow();
       return false;
     }

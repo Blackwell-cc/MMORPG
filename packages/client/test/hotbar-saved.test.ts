@@ -135,6 +135,14 @@ test("(G2.27) the number keys use the open page; the page comes back in another 
   assert.equal(enter(server).page, 0);
 });
 
+test("(G2.27) a new character on the same browser starts on page 1, not on the page of the other character", () => {
+  const data = store();
+  const first: { saved?: HotbarSave } = {}, second: { saved?: HotbarSave } = {};
+  enter(first, data).setPage(1);
+  assert.equal(enter(second, data).page, 0, "ตัวใหม่");
+  assert.equal(enter(first, data).page, 1, "ตัวเดิมยังได้หน้าของตัวเอง");
+});
+
 test("(G2.27) each page has its own set: the same skill and potion may be on both, once per page", () => {
   const server: { saved?: HotbarSave } = {};
   const bar = enter(server, store(), "assassin");
