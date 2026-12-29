@@ -45,6 +45,7 @@
 .dr-foot {display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:14px;}
 .dr-progress {font-size:13px;color:#f9dca3;}
 .dr-reset {font-size:11px;text-align:right;color:#c1cbbd;}
+.dr-claim-notice {grid-column:1/-1;text-align:center;color:#ffdda1;font-size:12px;}
 .daily-reward .dr-claim {border:1px solid #ffdda1;background:linear-gradient(#ffe0a0,#e6b654 58%,#c38c36);box-shadow:0 2px 0 #654520;color:#432a14;padding:9px 24px;border-radius:9px;font-size:15px;font-weight:700;white-space:nowrap;}
 .dr-claim:disabled {background:#476d51;border-color:#8da277;color:#e2eace;box-shadow:none;cursor:default;}
 @media(max-width:620px) {
