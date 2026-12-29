@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
-const test=execFileSync('git',['show','01fbdf09:packages/client/test/map-levels.test.ts'],{encoding:'utf8'})
+const test=execFileSync('git',['show','7db79db6:packages/client/test/map-levels.test.ts'],{encoding:'utf8'})
 for(const flag of JSON.parse(test.match(/for \(const name of (\[[^\]]+\])/)[1]))process.env['UPCLASS_'+flag]='1'
 const imp=name=>import('../../packages/shared/src/data/'+name+'.ts')
 const {MAP_LAYOUTS}=await imp('maps')
