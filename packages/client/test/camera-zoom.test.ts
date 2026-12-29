@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { ARCHER_RANGE } from "@upclass/shared/data/archer.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { CLICK_ATTACK, fingerGrow, monsterUnder } from "../src/logic/click-attack.ts";
-import { CAMERA_ZOOM, HERO_DROP, MAX_CAMERA_SCALE, cameraScale, clampPercent, decodePercent, heroLift, phoneBaseScale, phoneZoom, WheelSteps, wheelIgnored, ZoomLevel } from "../src/logic/camera-zoom.ts";
+import { CAMERA_ZOOM, HERO_DROP, MAX_CAMERA_SCALE, cameraScale, clampPercent, decodePercent, heroLift, phoneBaseScale, phoneZoom, plateShrink, WheelSteps, wheelIgnored, ZoomLevel } from "../src/logic/camera-zoom.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 const wheel = (deltaY: number, timeStamp: number, extra: Partial<WheelEvent> = {}) => ({ deltaX: 0, deltaY, deltaMode: 0, timeStamp, ...extra });
@@ -141,6 +141,12 @@ test("G2.28 phones: pinching in reaches the old size again, turning the phone ke
   near(z.current, 393 / 900);
   near(z.decodeScale, detail);
   assert.equal(z.fit(phoneZoom(676, 393)), false, "same screen: nothing to do");
+});
+
+test("G2.28 name plates over people shrink a little on the wide phone view and stay as they are on computers", () => {
+  for (const percent of [100, 125, 150]) assert.equal(plateShrink(cameraScale(percent)), 1);
+  assert.equal(plateShrink(phoneBaseScale(393, 676)), 0.8);
+  assert.ok(18 * plateShrink(0.36) >= 14, "the name is still at least 14 px");
 });
 
 test("G2.28 a finger still hits a small monster after zooming out, a mouse is unchanged", () => {

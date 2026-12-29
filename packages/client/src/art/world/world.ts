@@ -133,7 +133,7 @@ import type { HuntRing } from "../../logic/hunt-ring.ts";
 import { paintHuntRing } from "./hunt-ring.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
 import { PAGE_AUDIO } from "../../logic/page-audio.ts";
-import { DECODE_SCALE_KEY } from "../../logic/camera-zoom.ts";
+import { DECODE_SCALE_KEY, plateShrink } from "../../logic/camera-zoom.ts";
 import { displaySettings } from "../../logic/display-settings.ts";
 import { TH } from "../../logic/text-th.ts";
 import { itemWorldArt } from "../ui/item-art.ts";
@@ -416,6 +416,10 @@ export class ArtWorld implements WorldRenderer {
   private bonusTags: Array<{ time: number; x: number; y: number; pct: number }> = [];
   /** ซูมกล้องของเฟรมนี้ (V80 ของทีม ก: 0.805–1.5) ป้ายบนโลกใช้คงขนาดบนจอ */
   private labelZoom = 1;
+  /** (G2.28) ซูมที่ใช้คิดขนาดป้ายชื่อคน: มือถือที่ซูมออกได้ป้ายเล็กลงเล็กน้อย */
+  private get plateZoom(): number {
+    return this.labelZoom > 0 ? this.labelZoom / plateShrink(this.labelZoom) : 1;
+  }
   /** (G15.40) ป้ายมอนในฝูง: เลือกป้ายเต็มหรือ "Lv. N" ต่อตัว (logic/monster-labels.ts) · labelPlaces อ่านได้จากเทสต์ในเบราว์เซอร์ */
   private readonly labelLayout = new MonsterLabelLayout();
   /** (G18.92) ความกว้างข้อความของป้ายมอนและป้ายชื่อผู้เล่น · ล้างเมื่อฟอนต์เว็บโหลดเสร็จ */
@@ -2659,7 +2663,7 @@ export class ArtWorld implements WorldRenderer {
     const calm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
     const rigLift = (p: WarriorView): number => this.isRanged(p.id) ? toDemo(18) : (RIG_ON ? toDemo(p.rig.labelLift(now, calm)) : 0);
     // V80: ป้ายคงขนาดบนจอ (s = 1/ซูม) ยึดที่ขอบล่างป้าย (-132) กรอบที่ใช้หลบกันจึงสูง 38·s
-    const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
+    const s = 1 / this.plateZoom;
     let lifts: Map<string, number> | undefined;
     let plates: Plate[] = [];
     if (list.length > 1 || this.townTagBounds.length) {
@@ -2691,7 +2695,7 @@ export class ArtWorld implements WorldRenderer {
         this.playerPaint.platesSkipped++;
         return;
       }
-      if (show && alpha > 0) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.labelZoom, () => this.drawNameplate(ctx, p, lift, alpha));
+      if (show && alpha > 0) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.plateZoom, () => this.drawNameplate(ctx, p, lift, alpha));
     });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
     this.plateLifts = list.map((p, i) => {
@@ -2712,7 +2716,7 @@ export class ArtWorld implements WorldRenderer {
       return;
     }
     const k = 1 / UNIT;
-    const s = this.labelZoom > 0 ? 1 / this.labelZoom : 1;
+    const s = 1 / this.plateZoom;
     const fixed: PlateBounds[] = [...this.townTagBounds];
     const anchors: SpeechAnchor[] = [];
     ctx.font = `600 ${18 * k}px ${NAME_FONT}`;
