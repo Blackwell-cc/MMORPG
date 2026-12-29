@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · ตัวเลือกบัฟ</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,system-ui,sans-serif;background:#132323;color:#f3e7cc}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;background:radial-gradient(ellipse at 50% 0,#314b3d,#142727 68%);min-height:100vh}
+main{max-width:850px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{margin:0;font-size:22px;color:#f5e7c7}
+h2{font-size:18px;margin:0 0 3px}
+p{font-size:13px;color:#c1cdbd;margin:0}
+button{font:inherit}
+#toggle{background:#28463b;border:1px solid #a49363;color:#f3e7cc;padding:8px 12px;border-radius:7px;cursor:pointer;white-space:nowrap;font-size:13px}
+.variant{display:grid;grid-template-columns:185px 1fr;align-items:center;gap:20px;padding:20px;background:#152c28e8;border:1px solid #826b46;border-radius:14px;margin-bottom:13px}
+.tray{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.samples{display:flex;align-items:center;gap:10px;padding:10px;background:#0e1e20a0;border:1px solid #7a715047;border-radius:9px}
+.samples.large{--size:70px;--radius:10px}
+.samples.small{--size:31px;--radius:5px;gap:5px;padding:6px}
+.sample-label{font-size:11px;color:#c9c1a6;margin-bottom:5px}
+.tile{position:relative;isolation:isolate;display:block;width:var(--size);height:var(--size);border-radius:var(--radius);border:0;padding:0;background:transparent;cursor:help}
+.art{position:absolute;inset:0;background-repeat:no-repeat;border-radius:inherit;overflow:hidden}
+.time{position:absolute;z-index:3;right:1px;bottom:0;font:800 calc(var(--size) * .29)/1 system-ui,sans-serif;color:#fff9e7;-webkit-text-stroke:2px #17251e;paint-order:stroke fill;letter-spacing:-.04em;text-shadow:0 1px 2px #141c14}
+.tile:focus-visible{outline:2px solid #fff3b8;outline-offset:3px}
+@property --angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+.a .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 7px 1px var(--accent),inset 0 0 6px var(--accent);opacity:.18;animation:breathe 4.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.12}50%{opacity:.40}}
+.b .tile::after{content:"✦";position:absolute;z-index:2;color:#fffbea;top:3%;right:10%;font-size:calc(var(--size)*.19);line-height:1;text-shadow:0 0 2px var(--accent);opacity:0;animation:sparkle 5.4s ease-in-out infinite}
+@keyframes sparkle{0%,56%,100%{opacity:0;transform:translateY(3px) scale(.72)}70%,78%{opacity:.85;transform:translateY(-1px) scale(1)}92%{opacity:0;transform:translateY(-4px) scale(.85)}}
+.c .tile::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--angle),transparent 0deg 260deg,var(--accent) 315deg,transparent 359deg);opacity:.78;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;animation:orbit 7s linear infinite}
+@keyframes orbit{to{--angle:360deg}}
+.tile::after{pointer-events:none;animation-delay:var(--delay)!important}
+.paused .tile::after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.tile::after{animation:none!important}}
+@media(max-width:740px){.variant{grid-template-columns:1fr;gap:12px;padding:14px}.samples.large{--size:56px}.tray{gap:8px}h1{font-size:18px}}
+@media(max-width:370px){.samples.large{--size:50px}.samples{gap:6px}}
+</style>
+</head>
+<body><main>
+<header><div><h1>UPCLASS Online · บัฟ 3 แบบ</h1><p>เอาเมาส์ชี้เพื่อดูผล · ลองเปรียบเทียบขนาดที่ใช้จริง</p></div><button id="toggle" aria-pressed="false">พักแอนิเมชัน</button></header>
+<div id="rows"></div>
+</main>
+<script>
+const styles = [
+ {id:"a", name:"A · Fantasy Enamel", details:"ขอบทองบาง · แสงค่อย ๆ หายใจ", sheet:"A.png", rects:[[30,35,571,563],[651,35,573,563],[30,650,571,568],[651,650,573,568]]},
+ {id:"b", name:"B · Pastel", details:"พื้นพาสเทล · ประกายดาวเบา ๆ", sheet:"B.png", rects:[[31,38,580,570],[643,38,581,570],[31,642,580,580],[643,642,581,580]]},
+ {id:"c", name:"C · Dark Aura", details:"พื้นเข้ม · แสงวิ่งรอบขอบช้า ๆ", sheet:"C.png", rects:[[38,46,570,563],[647,46,569,563],[38,646,570,567],[647,646,569,567]]}
+];
+const buffs=[
+ ["EXP","Base EXP ×1.5","#e0ad68"],
+ ["JOB","Job EXP ×1.5","#b495d2"],
+ ["ดรอป","โอกาสดรอป ×1.5","#9bbd84"],
+ ["น้ำหนัก","น้ำหนักที่แบกได้ +20%","#8bc6ca"]
+];
+function rowFor(style){
+ const row=document.createElement("section");
+ row.className="variant "+style.id;
+ const heading=document.createElement("div");
+ heading.innerHTML="<h2>"+style.name+"</h2><p>"+style.details+"</p>";
+ row.append(heading);
+ const tray=document.createElement("div");tray.className="tray";
+ for(const [size,label] of [["large","ดูรายละเอียด"],["small","ตัวอย่างขนาดบน HUD (31 px)"]]){
+   const column=document.createElement("div");
+   const description=document.createElement("div");description.className="sample-label";description.textContent=label;
+   const samples=document.createElement("div");samples.className="samples "+size;
+   buffs.forEach(([name,effect,accent],index)=>{
+     const tile=document.createElement("button");tile.className="tile";tile.title="กำลังใช้ "+name+" · "+effect+" · เหลือ 1:00:00";tile.setAttribute("aria-label",tile.title);
+     tile.style.setProperty("--accent",accent);tile.style.setProperty("--delay",(-index*.7)+"s");
+     const art=document.createElement("span");art.className="art";
+     const [x,y,w,h]=style.rects[index], atlas=1254;
+     art.style.backgroundImage="url("+style.sheet+")";
+     art.style.backgroundSize=(atlas/w*100)+"% "+(atlas/h*100)+"%";
+     art.style.backgroundPosition=(x/(atlas-w)*100)+"% "+(y/(atlas-h)*100)+"%";
+     const timer=document.createElement("span");timer.className="time";timer.textContent="1H";
+     tile.append(art,timer);samples.append(tile);
+   });
+   column.append(description,samples);tray.append(column);
+ }
+ row.append(tray);return row;
+}
+styles.forEach(style=>document.querySelector("#rows").append(rowFor(style)));
+const toggle=document.querySelector("#toggle");
+toggle.addEventListener("click",()=>{
+ const paused=document.body.classList.toggle("paused");
+ toggle.textContent=paused?"เล่นแอนิเมชัน":"พักแอนิเมชัน";
+ toggle.setAttribute("aria-pressed",String(paused));
+});
+</script></body></html>
