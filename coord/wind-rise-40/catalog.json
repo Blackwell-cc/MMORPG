@@ -1,0 +1,1161 @@
+{
+  "meanSell": 15.699066666666665,
+  "map": "wind-rise-01",
+  "status": "proposal",
+  "count": 180,
+  "monsters": [
+    {
+      "id": "wr-oat",
+      "name": "เมล็ดวิ่งใบพัด",
+      "element": "พืช",
+      "counters": [
+        "ไฟ",
+        "ลม"
+      ],
+      "size": 72,
+      "xy": [
+        28,
+        77
+      ],
+      "area": "เนินรวงทองฝั่งใต้",
+      "skill": "ใบพัดตัดรวง",
+      "tell": "ใบพัดหุบชิดตัวแล้วพุ่งเส้นสั้น หลบข้างเมื่อล็อกทิศ",
+      "windup": 700,
+      "period": 2300,
+      "stun": 1250,
+      "bonus": 40,
+      "profiles": [
+        {
+          "level": 36,
+          "hp": 1870,
+          "shield": 435,
+          "hit": 76,
+          "echo": 0,
+          "exp": 141,
+          "job": 70,
+          "count": 10
+        },
+        {
+          "level": 37,
+          "hp": 1940,
+          "shield": 448,
+          "hit": 78,
+          "echo": 0,
+          "exp": 144,
+          "job": 72,
+          "count": 10
+        },
+        {
+          "level": 38,
+          "hp": 2012,
+          "shield": 461,
+          "hit": 80,
+          "echo": 0,
+          "exp": 147,
+          "job": 73,
+          "count": 10
+        }
+      ],
+      "drops": [
+        {
+          "itemTypeId": "wr-pole-star",
+          "name": "วงแหวนดาวนำลม",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 2700,
+          "icon": "g11",
+          "probability": 0.0001
+        },
+        {
+          "itemTypeId": "wr-oat-hat",
+          "name": "หมวกเวทรวงลม",
+          "pool": "equipment",
+          "chance": 0.0022,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 740,
+          "icon": "g3",
+          "probability": 0.0011
+        },
+        {
+          "itemTypeId": "wr-oat-quiver",
+          "name": "ซองลูกธนูรวงทอง",
+          "pool": "equipment",
+          "chance": 0.0025,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 940,
+          "icon": "g8",
+          "probability": 0.00125
+        },
+        {
+          "itemTypeId": "wr-oat-material",
+          "name": "ปีกเมล็ดรวงลม",
+          "pool": "material",
+          "chance": 0.38,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 44,
+          "icon": "l0",
+          "probability": 0.1634
+        },
+        {
+          "itemTypeId": "wr-oat-trade",
+          "name": "เปลือกรวงแห้ง",
+          "pool": "trade",
+          "chance": 0.14,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 37,
+          "icon": "l1",
+          "probability": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "wr-oat-collectible",
+          "name": "ช่อข้าวลมทอง",
+          "pool": "collectible",
+          "chance": 0.03,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 44,
+          "icon": "l2",
+          "probability": 0.03
+        },
+        {
+          "itemTypeId": "wr-oat-treasure",
+          "name": "เมล็ดอำพันแรกฤดู",
+          "pool": "treasure",
+          "chance": 0.003,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 245,
+          "icon": "l3",
+          "probability": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "name": "ดอกดาวชาด",
+          "pool": "herb",
+          "chance": 0.3,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 5,
+          "icon": null,
+          "probability": 0.129
+        }
+      ],
+      "total": 0.38805
+    },
+    {
+      "id": "wr-silk",
+      "name": "หนอนไหมหางว่าว",
+      "element": "พืช",
+      "counters": [
+        "ไฟ",
+        "ลม"
+      ],
+      "size": 78,
+      "xy": [
+        75,
+        70
+      ],
+      "area": "โคนต้นว่าวฝั่งตะวันออก",
+      "skill": "บ่วงไหมหางว่าว",
+      "tell": "ชูหางส้มแล้วพ่นไหมเป็นพัด ลดความเร็วเดิน 15% นาน 1.2 วิ ไม่ซ้อน อ้อมหลังได้",
+      "windup": 950,
+      "period": 2700,
+      "stun": 1350,
+      "bonus": 40,
+      "profiles": [
+        {
+          "level": 37,
+          "hp": 2018,
+          "shield": 495,
+          "hit": 81,
+          "echo": 0,
+          "exp": 148,
+          "job": 74,
+          "count": 10
+        },
+        {
+          "level": 38,
+          "hp": 2091,
+          "shield": 509,
+          "hit": 83,
+          "echo": 0,
+          "exp": 151,
+          "job": 75,
+          "count": 10
+        },
+        {
+          "level": 39,
+          "hp": 2165,
+          "shield": 523,
+          "hit": 85,
+          "echo": 0,
+          "exp": 154,
+          "job": 77,
+          "count": 10
+        }
+      ],
+      "drops": [
+        {
+          "itemTypeId": "wr-pole-star",
+          "name": "วงแหวนดาวนำลม",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 2700,
+          "icon": "g11",
+          "probability": 0.0001
+        },
+        {
+          "itemTypeId": "wr-kite-hood",
+          "name": "ฮู้ดปีกว่าว",
+          "pool": "equipment",
+          "chance": 0.0022,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 740,
+          "icon": "g6",
+          "probability": 0.0011
+        },
+        {
+          "itemTypeId": "wr-trousers",
+          "name": "กางเกงผู้ชี้ทางวายุ",
+          "pool": "equipment",
+          "chance": 0.0029,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 780,
+          "icon": "g10",
+          "probability": 0.00145
+        },
+        {
+          "itemTypeId": "wr-silk-material",
+          "name": "ไหมรับลม",
+          "pool": "material",
+          "chance": 0.38,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 46,
+          "icon": "l16",
+          "probability": 0.1634
+        },
+        {
+          "itemTypeId": "wr-silk-trade",
+          "name": "เขี้ยวทองแดง",
+          "pool": "trade",
+          "chance": 0.14,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 39,
+          "icon": "l17",
+          "probability": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "wr-silk-collectible",
+          "name": "ใบหางว่าว",
+          "pool": "collectible",
+          "chance": 0.03,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 46,
+          "icon": "l18",
+          "probability": 0.03
+        },
+        {
+          "itemTypeId": "wr-silk-treasure",
+          "name": "รังไหมลายทอง",
+          "pool": "treasure",
+          "chance": 0.003,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 260,
+          "icon": "l19",
+          "probability": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "name": "กล้วยไม้ม่านธาร",
+          "pool": "herb",
+          "chance": 0.3,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 5,
+          "icon": null,
+          "probability": 0.129
+        }
+      ],
+      "total": 0.38825
+    },
+    {
+      "id": "wr-crab",
+      "name": "ปูเข็มทิศ",
+      "element": "ธรรมดา",
+      "counters": [],
+      "size": 88,
+      "xy": [
+        22,
+        70
+      ],
+      "area": "ลานเข็มทิศตะวันตก",
+      "skill": "ก้ามล็อกทิศ",
+      "tell": "เข็มแดงหยุดชี้แนวหนีบ เดินพ้นปลายก้ามแล้วสวน ช่วงหนีบพลาด 1.2 วิ รับดาเมจเกราะเพิ่ม 20%",
+      "windup": 1050,
+      "period": 2850,
+      "stun": 1500,
+      "bonus": 45,
+      "profiles": [
+        {
+          "level": 38,
+          "hp": 2000,
+          "shield": 610,
+          "hit": 85,
+          "echo": 0,
+          "exp": 151,
+          "job": 75,
+          "count": 10
+        },
+        {
+          "level": 39,
+          "hp": 2073,
+          "shield": 626,
+          "hit": 87,
+          "echo": 0,
+          "exp": 154,
+          "job": 77,
+          "count": 10
+        },
+        {
+          "level": 40,
+          "hp": 2147,
+          "shield": 642,
+          "hit": 89,
+          "echo": 0,
+          "exp": 157,
+          "job": 78,
+          "count": 10
+        }
+      ],
+      "drops": [
+        {
+          "itemTypeId": "wr-pole-star",
+          "name": "วงแหวนดาวนำลม",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 2700,
+          "icon": "g11",
+          "probability": 0.0001
+        },
+        {
+          "itemTypeId": "wr-needle-sword",
+          "name": "ดาบยาวเข็มชาด",
+          "pool": "equipment",
+          "chance": 0.0018,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 1140,
+          "icon": "g1",
+          "probability": 0.0009
+        },
+        {
+          "itemTypeId": "wr-compass-shield",
+          "name": "โล่เข็มทิศ",
+          "pool": "equipment",
+          "chance": 0.0025,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 940,
+          "icon": "g2",
+          "probability": 0.00125
+        },
+        {
+          "itemTypeId": "wr-crab-material",
+          "name": "กระดองดาวทิศ",
+          "pool": "material",
+          "chance": 0.38,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 46,
+          "icon": "l4",
+          "probability": 0.1634
+        },
+        {
+          "itemTypeId": "wr-crab-trade",
+          "name": "ก้ามแดง",
+          "pool": "trade",
+          "chance": 0.14,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 39,
+          "icon": "l5",
+          "probability": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "wr-crab-collectible",
+          "name": "เข็มชี้ทิศ",
+          "pool": "collectible",
+          "chance": 0.03,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 48,
+          "icon": "l6",
+          "probability": 0.03
+        },
+        {
+          "itemTypeId": "wr-crab-treasure",
+          "name": "เข็มทิศเจ้าลาน",
+          "pool": "treasure",
+          "chance": 0.003,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 275,
+          "icon": "l7",
+          "probability": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "name": "ดอกดาวชาด",
+          "pool": "herb",
+          "chance": 0.3,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 5,
+          "icon": null,
+          "probability": 0.129
+        }
+      ],
+      "total": 0.38785000000000003
+    },
+    {
+      "id": "wr-whale",
+      "name": "วาฬกระดิ่งลม",
+      "element": "ลม",
+      "counters": [
+        "ดิน"
+      ],
+      "size": 86,
+      "xy": [
+        35,
+        34
+      ],
+      "area": "ศิลากระดิ่งลม",
+      "skill": "เสียงกังวานย้อน",
+      "tell": "กระดิ่งเรียงตัว ส่งคลื่นตรงหนึ่งครั้ง อีก 0.55 วิสะท้อนซ้ำแนวเดิม ออกด้านข้างหลบได้ทั้งคู่",
+      "windup": 1000,
+      "period": 2900,
+      "stun": 1350,
+      "bonus": 40,
+      "profiles": [
+        {
+          "level": 39,
+          "hp": 2150,
+          "shield": 472,
+          "hit": 59,
+          "echo": 29,
+          "exp": 155,
+          "job": 77,
+          "count": 10
+        },
+        {
+          "level": 40,
+          "hp": 2225,
+          "shield": 485,
+          "hit": 60,
+          "echo": 30,
+          "exp": 158,
+          "job": 79,
+          "count": 10
+        },
+        {
+          "level": 41,
+          "hp": 2301,
+          "shield": 498,
+          "hit": 62,
+          "echo": 30,
+          "exp": 161,
+          "job": 80,
+          "count": 10
+        }
+      ],
+      "drops": [
+        {
+          "itemTypeId": "wr-pole-star",
+          "name": "วงแหวนดาวนำลม",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 2700,
+          "icon": "g11",
+          "probability": 0.0001
+        },
+        {
+          "itemTypeId": "wr-fin-staff",
+          "name": "คทาครีบเวหา",
+          "pool": "equipment",
+          "chance": 0.0018,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 1140,
+          "icon": "g4",
+          "probability": 0.0009
+        },
+        {
+          "itemTypeId": "wr-atlas",
+          "name": "ตำราทิศดารา",
+          "pool": "equipment",
+          "chance": 0.0025,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 940,
+          "icon": "g5",
+          "probability": 0.00125
+        },
+        {
+          "itemTypeId": "wr-whale-material",
+          "name": "ครีบเมฆ",
+          "pool": "material",
+          "chance": 0.38,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 48,
+          "icon": "l8",
+          "probability": 0.1634
+        },
+        {
+          "itemTypeId": "wr-whale-trade",
+          "name": "หยาดไอเวหา",
+          "pool": "trade",
+          "chance": 0.14,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 41,
+          "icon": "l9",
+          "probability": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "wr-whale-collectible",
+          "name": "หลอดกระดิ่งทอง",
+          "pool": "collectible",
+          "chance": 0.03,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 51,
+          "icon": "l10",
+          "probability": 0.03
+        },
+        {
+          "itemTypeId": "wr-whale-treasure",
+          "name": "กระดิ่งหางวาฬ",
+          "pool": "treasure",
+          "chance": 0.003,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 290,
+          "icon": "l11",
+          "probability": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "name": "กล้วยไม้ม่านธาร",
+          "pool": "herb",
+          "chance": 0.3,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 5,
+          "icon": null,
+          "probability": 0.129
+        }
+      ],
+      "total": 0.38785000000000003
+    },
+    {
+      "id": "wr-ram",
+      "name": "แกะเขาศิลา",
+      "element": "ดิน",
+      "counters": [
+        "น้ำ",
+        "พืช"
+      ],
+      "size": 108,
+      "xy": [
+        14,
+        19
+      ],
+      "area": "แนวหินตะวันตกเฉียงเหนือ",
+      "skill": "เขาทะลวงผา",
+      "tell": "ก้มเขาแล้วขูดพื้นก่อนพุ่งไกล หยุดที่สิ่งกีดขวาง ถ้าชนพลาดจะชะงัก 1.2 วิ",
+      "windup": 1200,
+      "period": 3050,
+      "stun": 1550,
+      "bonus": 45,
+      "profiles": [
+        {
+          "level": 40,
+          "hp": 2250,
+          "shield": 618,
+          "hit": 94,
+          "echo": 0,
+          "exp": 164,
+          "job": 82,
+          "count": 10
+        },
+        {
+          "level": 41,
+          "hp": 2326,
+          "shield": 634,
+          "hit": 96,
+          "echo": 0,
+          "exp": 167,
+          "job": 83,
+          "count": 10
+        },
+        {
+          "level": 42,
+          "hp": 2403,
+          "shield": 650,
+          "hit": 98,
+          "echo": 0,
+          "exp": 170,
+          "job": 85,
+          "count": 10
+        }
+      ],
+      "drops": [
+        {
+          "itemTypeId": "wr-pole-star",
+          "name": "วงแหวนดาวนำลม",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 2700,
+          "icon": "g11",
+          "probability": 0.0001
+        },
+        {
+          "itemTypeId": "wr-ram-helm",
+          "name": "หมวกเกราะเขาทิศ",
+          "pool": "equipment",
+          "chance": 0.0022,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 740,
+          "icon": "g0",
+          "probability": 0.0011
+        },
+        {
+          "itemTypeId": "wr-horn-bow",
+          "name": "ธนูเขาศิลา",
+          "pool": "equipment",
+          "chance": 0.0018,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 1140,
+          "icon": "g7",
+          "probability": 0.0009
+        },
+        {
+          "itemTypeId": "wr-ram-material",
+          "name": "แผ่นหินงาช้าง",
+          "pool": "material",
+          "chance": 0.38,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 51,
+          "icon": "l20",
+          "probability": 0.1634
+        },
+        {
+          "itemTypeId": "wr-ram-trade",
+          "name": "กีบหินดำ",
+          "pool": "trade",
+          "chance": 0.14,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 44,
+          "icon": "l21",
+          "probability": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "wr-ram-collectible",
+          "name": "เขาเกลียวศิลา",
+          "pool": "collectible",
+          "chance": 0.03,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 54,
+          "icon": "l22",
+          "probability": 0.03
+        },
+        {
+          "itemTypeId": "wr-ram-treasure",
+          "name": "ศิลาศรทอง",
+          "pool": "treasure",
+          "chance": 0.003,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 305,
+          "icon": "l23",
+          "probability": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "name": "ดอกดาวชาด",
+          "pool": "herb",
+          "chance": 0.3,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 5,
+          "icon": null,
+          "probability": 0.129
+        }
+      ],
+      "total": 0.3877
+    },
+    {
+      "id": "wr-wyrm",
+      "name": "มังกรว่าวหยก",
+      "element": "ลม",
+      "counters": [
+        "ดิน"
+      ],
+      "size": 114,
+      "xy": [
+        52,
+        20
+      ],
+      "area": "สันเนินใต้ธงสุริยัน",
+      "skill": "ว่าวเฉือนลม",
+      "tell": "ขดตัวแล้วสะบัดหางแดง พุ่งตามเส้นและทิ้งคมลมซ้ำหลัง 0.65 วิ พ้นแนวแล้วรอจังหวะสวน",
+      "windup": 1100,
+      "period": 3100,
+      "stun": 1450,
+      "bonus": 45,
+      "profiles": [
+        {
+          "level": 40,
+          "hp": 2265,
+          "shield": 565,
+          "hit": 64,
+          "echo": 30,
+          "exp": 165,
+          "job": 82,
+          "count": 10
+        },
+        {
+          "level": 41,
+          "hp": 2341,
+          "shield": 580,
+          "hit": 65,
+          "echo": 31,
+          "exp": 168,
+          "job": 84,
+          "count": 10
+        },
+        {
+          "level": 42,
+          "hp": 2418,
+          "shield": 595,
+          "hit": 66,
+          "echo": 32,
+          "exp": 171,
+          "job": 85,
+          "count": 10
+        }
+      ],
+      "drops": [
+        {
+          "itemTypeId": "wr-pole-star",
+          "name": "วงแหวนดาวนำลม",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 2700,
+          "icon": "g11",
+          "probability": 0.0001
+        },
+        {
+          "itemTypeId": "wr-needle-sword",
+          "name": "ดาบยาวเข็มชาด",
+          "pool": "equipment",
+          "chance": 0.0007,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 1140,
+          "icon": "g1",
+          "probability": 0.00035
+        },
+        {
+          "itemTypeId": "wr-fin-staff",
+          "name": "คทาครีบเวหา",
+          "pool": "equipment",
+          "chance": 0.0007,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 1140,
+          "icon": "g4",
+          "probability": 0.00035
+        },
+        {
+          "itemTypeId": "wr-horn-bow",
+          "name": "ธนูเขาศิลา",
+          "pool": "equipment",
+          "chance": 0.0007,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 1140,
+          "icon": "g7",
+          "probability": 0.00035
+        },
+        {
+          "itemTypeId": "wr-jacket",
+          "name": "เสื้อผู้ชี้ทางวายุ",
+          "pool": "equipment",
+          "chance": 0.0029,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 940,
+          "icon": "g9",
+          "probability": 0.00145
+        },
+        {
+          "itemTypeId": "wr-wyrm-material",
+          "name": "เกล็ดว่าวหยก",
+          "pool": "material",
+          "chance": 0.38,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 53,
+          "icon": "l12",
+          "probability": 0.1634
+        },
+        {
+          "itemTypeId": "wr-wyrm-trade",
+          "name": "ริ้วหางชาด",
+          "pool": "trade",
+          "chance": 0.14,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 46,
+          "icon": "l13",
+          "probability": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "wr-wyrm-collectible",
+          "name": "เขามังกรว่าว",
+          "pool": "collectible",
+          "chance": 0.03,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 57,
+          "icon": "l14",
+          "probability": 0.03
+        },
+        {
+          "itemTypeId": "wr-wyrm-treasure",
+          "name": "ว่าวดาวมรกต",
+          "pool": "treasure",
+          "chance": 0.003,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 325,
+          "icon": "l15",
+          "probability": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "name": "กล้วยไม้ม่านธาร",
+          "pool": "herb",
+          "chance": 0.3,
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "sell": 5,
+          "icon": null,
+          "probability": 0.129
+        }
+      ],
+      "total": 0.3882
+    }
+  ],
+  "gear": [
+    {
+      "id": "wr-ram-helm",
+      "name": "หมวกเกราะเขาทิศ",
+      "role": "Warrior",
+      "slot": "head",
+      "level": 40,
+      "stats": "STR +3 · VIT +4 · DEX +1",
+      "bonus": "DEF +7",
+      "sell": 740,
+      "sources": [
+        [
+          4,
+          220
+        ]
+      ]
+    },
+    {
+      "id": "wr-needle-sword",
+      "name": "ดาบยาวเข็มชาด",
+      "role": "Warrior",
+      "slot": "right-hand",
+      "level": 40,
+      "stats": "STR +9 · AGI +2 · DEX +4",
+      "bonus": "ATK +37",
+      "sell": 1140,
+      "sources": [
+        [
+          2,
+          180
+        ],
+        [
+          5,
+          70
+        ]
+      ]
+    },
+    {
+      "id": "wr-compass-shield",
+      "name": "โล่เข็มทิศ",
+      "role": "Warrior",
+      "slot": "left-hand",
+      "level": 40,
+      "stats": "STR +1 · VIT +6 · DEX +2",
+      "bonus": "DEF +24",
+      "sell": 940,
+      "sources": [
+        [
+          2,
+          250
+        ]
+      ]
+    },
+    {
+      "id": "wr-oat-hat",
+      "name": "หมวกเวทรวงลม",
+      "role": "Mage",
+      "slot": "head",
+      "level": 40,
+      "stats": "INT +4 · DEX +3 · LUK +1",
+      "bonus": "DEF +7",
+      "sell": 740,
+      "sources": [
+        [
+          0,
+          220
+        ]
+      ]
+    },
+    {
+      "id": "wr-fin-staff",
+      "name": "คทาครีบเวหา",
+      "role": "Mage",
+      "slot": "right-hand",
+      "level": 40,
+      "stats": "INT +12 · DEX +3",
+      "bonus": "MATK +46",
+      "sell": 1140,
+      "sources": [
+        [
+          3,
+          180
+        ],
+        [
+          5,
+          70
+        ]
+      ]
+    },
+    {
+      "id": "wr-atlas",
+      "name": "ตำราทิศดารา",
+      "role": "Mage",
+      "slot": "left-hand",
+      "level": 40,
+      "stats": "INT +1 · VIT +3 · DEX +4 · LUK +1",
+      "bonus": "MP +48 · DEF +6 · MATK +11",
+      "sell": 940,
+      "sources": [
+        [
+          3,
+          250
+        ]
+      ]
+    },
+    {
+      "id": "wr-kite-hood",
+      "name": "ฮู้ดปีกว่าว",
+      "role": "Archer",
+      "slot": "head",
+      "level": 40,
+      "stats": "AGI +3 · DEX +4 · LUK +1",
+      "bonus": "DEF +7",
+      "sell": 740,
+      "sources": [
+        [
+          1,
+          220
+        ]
+      ]
+    },
+    {
+      "id": "wr-horn-bow",
+      "name": "ธนูเขาศิลา",
+      "role": "Archer",
+      "slot": "right-hand",
+      "level": 40,
+      "stats": "AGI +7 · VIT +3 · DEX +14",
+      "bonus": "ATK +33",
+      "sell": 1140,
+      "sources": [
+        [
+          4,
+          180
+        ],
+        [
+          5,
+          70
+        ]
+      ]
+    },
+    {
+      "id": "wr-oat-quiver",
+      "name": "ซองลูกธนูรวงทอง",
+      "role": "Archer",
+      "slot": "left-hand",
+      "level": 40,
+      "stats": "—",
+      "bonus": "HP +32 · DEF +3",
+      "sell": 940,
+      "sources": [
+        [
+          0,
+          250
+        ]
+      ]
+    },
+    {
+      "id": "wr-jacket",
+      "name": "เสื้อผู้ชี้ทางวายุ",
+      "role": "ทุกอาชีพ",
+      "slot": "body",
+      "level": 40,
+      "stats": "AGI +3 · VIT +6 · LUK +1",
+      "bonus": "DEF +13",
+      "sell": 940,
+      "sources": [
+        [
+          5,
+          290
+        ]
+      ]
+    },
+    {
+      "id": "wr-trousers",
+      "name": "กางเกงผู้ชี้ทางวายุ",
+      "role": "ทุกอาชีพ",
+      "slot": "legs",
+      "level": 40,
+      "stats": "AGI +5 · VIT +2 · DEX +3",
+      "bonus": "DEF +7",
+      "sell": 780,
+      "sources": [
+        [
+          1,
+          290
+        ]
+      ]
+    }
+  ],
+  "grade": {
+    "common": 0.6,
+    "uncommon": 0.25,
+    "rare": 0.15,
+    "options": [
+      0,
+      1,
+      2
+    ]
+  },
+  "set": {
+    "name": "ผู้ชี้ทางวายุ",
+    "level": 40,
+    "groups": [
+      "head",
+      "body",
+      "legs",
+      "hand"
+    ],
+    "tiers": [
+      {
+        "count": 2,
+        "hp": 26,
+        "mp": 15
+      },
+      {
+        "count": 3,
+        "critPct": 1.5,
+        "guardPct": 1
+      }
+    ]
+  }
+}
