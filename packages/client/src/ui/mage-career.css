@@ -1,0 +1,14 @@
+[data-branch="academy"] { --ink:#175549; --edge:#789454 }
+[data-branch="frostfire"] { --ink:#90352c; --edge:#b76447 }
+[data-branch="thunderstone"] { --ink:#154884; --edge:#5883bb }
+:is([data-branch=academy],[data-branch=frostfire],[data-branch=thunderstone]) > .ac-cover {
+  --wash: #fff2dd55;
+  background-size: cover;
+  background-position: center top;
+}
+.wc-sheet:not(.wc-compact) .ac-card:is([data-branch=frostfire],[data-branch=thunderstone]) > .ac-label {
+  padding-inline:8px 12px;
+}
+.wc-sheet:not(.wc-compact) .ac-card:is([data-branch=frostfire],[data-branch=thunderstone]) > .ac-cover {
+  width:43.5%;
+}

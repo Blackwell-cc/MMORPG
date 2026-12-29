@@ -1,0 +1,10 @@
+const fs=require('node:fs'), path=require("node:path");
+const esbuild=require('esbuild');
+const out=process.argv[2]||__dirname;
+const root=path.resolve(__dirname,'../..'),world=root+'/packages/client/src/art/world';
+const b=esbuild.buildSync({entryPoints:[__dirname+'/stage.mjs'],bundle:true,write:false,alias:{"@upclass/shared":root+'/packages/shared/src'},format:'iife',target:'es2022',minify:true});
+const media={approved:__dirname+'/approved.png',cloth:__dirname+'/garments.png',shadow:root+'/art/final/warrior-v8/shadow.png'};
+for(const id of ['atlas-jacket','atlas-focus','atlas-sky','scholar']) media[id]=world+'/codex/mage/'+id+'.webp';
+for(const [key,f] of Object.entries(media))media[key]='data:image/'+path.extname(f).slice(1)+';base64,'+fs.readFileSync(f).toString('base64');
+const html=fs.readFileSync(__dirname+'/index.html','utf8').replace('/*APP*/',()=> 'const textures='+JSON.stringify(media)+';\n'+b.outputFiles[0].text);
+fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'Mage-A.html'),html);
