@@ -67,17 +67,12 @@ export type CardLane = { readonly left: number; readonly right: number };
 /** สเกลของแผงมีปุ่ม: เท่า HUD แต่ไม่กว้างกว่าช่อง (จอแคบกับ HUD 110%) */
 export const choiceScale = (t: number, lane: CardLane): number => Math.min(t, (lane.right - lane.left) / CHOICE_CARD.w);
 
-/** (G2.25) มือถือ: ตัวเราอยู่ต่ำกว่ากลางจอ แผงจึงอยู่เหนือตัวเรา เว้นจากเท้าเท่านี้ (พิกเซลจอ) */
-export const REVIVE_ABOVE = 104;
-
 /** ตำแหน่งขอบบนกลางของแผง (พิกเซลจอ) จากจุดเท้าตัวละครบนจอ · ไม่ล้นจอ ไม่ทับแถบลัด · lane = แผงมีปุ่ม ไม่ทับแชต */
-export function reviveCardPlace(anchor: { x: number; y: number } | undefined, width: number, height: number, t: number, lane?: CardLane, above = false): { x: number; y: number } {
+export function reviveCardPlace(anchor: { x: number; y: number } | undefined, width: number, height: number, t: number, lane?: CardLane): { x: number; y: number } {
   const a = anchor ?? { x: width / 2, y: height / 2 };
   const half = (lane ? CHOICE_CARD.w / 2 : REVIVE_CARD_HALF) * t;
   const x = Math.max((lane?.left ?? 0) + half, Math.min((lane?.right ?? width) - half, a.x));
-  const tall = (lane ? CHOICE_CARD.h : REVIVE_CARD_HEIGHT) * t;
-  if (above) return { x: Math.round(x), y: Math.round(Math.max(8, a.y - REVIVE_ABOVE - tall)) };
-  const maxTop = height * REVIVE_CARD_BOTTOM - tall;
+  const maxTop = height * REVIVE_CARD_BOTTOM - (lane ? CHOICE_CARD.h : REVIVE_CARD_HEIGHT) * t;
   const y = Math.max(8, Math.min(maxTop, a.y + REVIVE_CARD_GAP * t));
   return { x: Math.round(x), y: Math.round(y) };
 }

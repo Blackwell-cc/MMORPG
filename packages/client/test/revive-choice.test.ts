@@ -179,16 +179,6 @@ test("แผงมีปุ่มไม่ทับแชต เมนู แล
   }
 });
 
-test("(G2.25) มือถือ: แผงอยู่เหนือตัวเรา ไม่ทับปุ่มมุมจอ", () => {
-  for (const [w, h] of [[393, 676], [360, 640], [390, 844]] as const) {
-    const lane = { left: 0, right: w };
-    const t = choiceScale(0.86, lane);
-    const feet = h * 0.7;
-    const at = reviveCardPlace({ x: w / 2, y: feet }, w, h, t, lane, true);
-    assert.ok(at.y >= 8 && at.y + CHOICE_CARD.h * t <= Math.min(feet - 60, h - 212), `${w}×${h} y=${at.y}`);
-  }
-});
-
 test("ปุ่มจริง: กดด้วยแป้นพิมพ์ได้ ไม่เปิดแชต · ไม่แย่งโฟกัสเอง · ฉากส่งคำขอผ่านตัวกันซ้ำเท่านั้น", () => {
   const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
   const card = src("ui/field-revive-card.ts");
