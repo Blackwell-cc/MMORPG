@@ -79,7 +79,7 @@ import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
 import { CLICK_STOP, ClickMover, type ClickMoveTarget } from "../logic/click-move.ts";
-import { ClickAttack, monsterUnder, type ChaseStep } from "../logic/click-attack.ts";
+import { ClickAttack, fingerGrow, monsterUnder, type ChaseStep } from "../logic/click-attack.ts";
 import { SkillQueue } from "../logic/skill-queue.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { AwayWatch } from "../logic/away.ts";
@@ -972,7 +972,14 @@ export class FieldScene extends Phaser.Scene {
         block: (playerId, name) => chat.setBlock({ playerId, name }, true),
         unblock: (playerId) => chat.setBlock({ playerId, name: blocked().find((b) => b.playerId === playerId)?.name ?? "" }, false),
       });
-      this.social.setWhisper((who) => chat.whisperTo(who));
+      this.social.setWhisper((who) => {
+        // (G11.66) มือถือหน้าต่างเต็มจอ: ปิดก่อน แชตจึงอยู่บนสุดและพิมพ์ได้ในการแตะเดียว
+        if (touchMode()) {
+          this.social.closeWindows();
+          this.party.closeWindow();
+        }
+        chat.whisperTo(who);
+      });
     }
     this.auto = new AutoControl(host, {
       hud: this.hud, party: this.party, potions: this.potions,
@@ -4168,7 +4175,7 @@ export class FieldScene extends Phaser.Scene {
   private tapScene(clientX: number, clientY: number): void {
     if (this.auto.open) return;
     const p = this.worldAt(clientX, clientY);
-    const id = this.peaceful ? undefined : monsterUnder(p, this.targetCandidates());
+    const id = this.peaceful ? undefined : monsterUnder(p, this.targetCandidates(), fingerGrow(this.cameras.main.zoom));
     const m = id ? this.combatTarget(id) : undefined; // มอน หรือคู่ประลอง
     if (m) {
       // AUTO เลือกเป้าเอง เหมือนคลิกซ้ายของเมาส์
@@ -4196,7 +4203,7 @@ export class FieldScene extends Phaser.Scene {
   /** แตะใกล้ของบนพื้น = เดินไปที่ของพอดี */
   private dropNear(p: Vec2): Vec2 | undefined {
     let best: Vec2 | undefined;
-    let bestD = 44;
+    let bestD = Math.max(44, 26 / this.cameras.main.zoom); // นิ้ว: อย่างน้อย 26 px บนจอ
     this.link.state?.drops?.forEach((d) => {
       const far = Math.hypot(d.x - p.x, d.y - p.y);
       if (far < bestD) { best = { x: d.x, y: d.y }; bestD = far; }

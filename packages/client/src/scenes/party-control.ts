@@ -166,6 +166,12 @@ export class PartyControl {
     if (this.window.isOpen) this.refresh(true);
   }
 
+  /** (G11.66) ปิดหน้าต่างปาร์ตี้และเมนูสมาชิก */
+  closeWindow(): void {
+    this.menu.close();
+    this.window.close();
+  }
+
   get windowOpen(): boolean {
     return this.window.isOpen || this.menu.isOpen;
   }
