@@ -1,5 +1,7 @@
 # G6.4 · อสูรโพรงไม้บรรพกาล
 
+Codex จอง codex/hollow-boss-fit-v2 เฉพาะภาพนิ่งแก้โล่ มีดคู่ และเพิ่ม Cleric ใน previews/hollowwood-guardian-fit/ บันทึกนี้และสถานะในกระดาน G6.4 ไม่แก้ไฟล์ทีม G5.122 หรือเกมจริง
+
 เจ้าของรับไอคอน รางวัลและโบนัสแล้ว · Codex จอง codex/hollow-boss-fit-v1 ภาพนิ่งใน previews/hollowwood-guardian-fit/ บันทึกนี้และสถานะในเอกสารบอส รางวัล และกระดาน G6.4 ไม่แตะเกมหรือเซฟ
 
 เจ้าของรับบอร์ด 8 ช่วงแล้ว · Codex จอง G6.4 สาขา codex/hollow-boss-loot-v1 เฉพาะข้อเสนอดรอปและภาพใน previews/hollowwood-loot/ บันทึกนี้กับ task-board.md ยังไม่จองรหัสจริง ไม่เปลี่ยนเซฟหรือเกมออนไลน์
@@ -23,4 +25,4 @@ Codex · สาขา `codex/hollow-boss-size-a` · เฉพาะภาพน�
 
 ### บาลานซ์และบอร์ดท่าที่รับแล้ว
 
-เจ้าของรับ [240% ในภาพ 03](../data/Monster/bosses/hollowwood-01/scene-240.png) และ [สเตตัส สกิล และการสุ่มเกิด](../data/Monster/bosses/hollowwood-01/README.md) แล้ว [บอร์ด 8 ช่วง](../previews/hollowwood-boss/README.md) ใช้จุดสู้ทางขวาของภาพ 160 หน่วยเพื่อให้มีพื้นที่หลบ เจ้าของรับภาพเคลื่อนไหวแล้ว รับ[รางวัล Lv.25](../previews/hollowwood-loot/README.md) แล้ว [ภาพสวมใส่ 4 อาชีพ](../previews/hollowwood-guardian-fit/README.md) รอตรวจ ยังไม่เชื่อมเกม
+เจ้าของรับ [240% ในภาพ 03](../data/Monster/bosses/hollowwood-01/scene-240.png) และ [สเตตัส สกิล และการสุ่มเกิด](../data/Monster/bosses/hollowwood-01/README.md) แล้ว [บอร์ด 8 ช่วง](../previews/hollowwood-boss/README.md) ใช้จุดสู้ทางขวาของภาพ 160 หน่วยเพื่อให้มีพื้นที่หลบ เจ้าของรับภาพเคลื่อนไหวแล้ว รับ[รางวัล Lv.25](../previews/hollowwood-loot/README.md) แล้ว [ภาพสวมใส่ V2 แก้โล่ มีดคู่ และเพิ่ม Cleric รวม 5 อาชีพ](../previews/hollowwood-guardian-fit/README.md) รอตรวจ ยังไม่เชื่อมเกม
