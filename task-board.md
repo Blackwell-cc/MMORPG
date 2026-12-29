@@ -2255,6 +2255,7 @@
 | S30 | สตอรี่บอร์ดอินโทร UPCLASS Online ก่อนทำวิดีโอ | — | เสร็จ | Codex | [ภาพรวม](art/proposals/marketing-intro-board/storyboard.png) · [ดูทีละช็อต](art/proposals/marketing-intro-board/storyboard.html) 757a6784 · ตรวจภาพและปุ่มนำทาง 9 ช็อต รวม 29 วินาที · รอเจ้าของสรุปก่อนถ่ายทำ |
 | S31 | อินโทร UPCLASS Online รอบทดลอง ความยาวไม่เกิน 30 วินาที | — | เสร็จ | Codex | [คลิปทดลองและที่มา](art/proposals/marketing-intro-film/README.md) 942dd188 · 29.5 วินาที 1080p ตรวจ 885 เฟรมและเสียงครบ · รอเจ้าของตรวจคลิปก่อนเผยแพร่ |
 | S32 | อินโทร UPCLASS Online V2 ถ่ายเล่นจริง ปรับไตเติลคลาสลับและตลาด รักษาตอนจบ S31 | — | เสร็จ | Codex | [คลิปและบันทึกการถ่าย](art/proposals/marketing-intro-v2/README.md) 723621b9 · 29.5 วินาที 1080p 885 เฟรม · ตรวจการต่อสู้ ของดรอปจริงและเสียงแล้ว รอเจ้าของตรวจสื่อ ไม่มีงานระบบต่อ |
+| S33 | รับยศ Closed Beta ผ่านรีแอ็กชัน Discord หลังส่งใบสมัคร | — | เสร็จ | Codex | [ขั้นตอน S33](docs/marketing/discord-closed-beta-registration.md) · ✅ บอตแจก Beta Tester จริง ตรวจ Audit Log · ปรับประกาศและฟอร์ม · โควตา 30 ปิดรับด้วยคำสั่งเมื่อครบ (แผนฟรี) · งานชุมชน ไม่มีแก้โค้ดเกม |
 
 ---
 
