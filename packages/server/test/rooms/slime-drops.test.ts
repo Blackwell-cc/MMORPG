@@ -38,8 +38,13 @@ test("สไลม์ไม่ดรอปเหรียญ: ตารางไ
   assert.equal(ITEM_TYPES[ITEM.coin]?.maxStack, 999_999, "ชนิดเหรียญยังอยู่ในตารางของ");
 });
 
-test("(G6.46) มอนทุกชนิด: ตัวละไม่เกิน 1 ชิ้น จำนวน 1 · ของที่หายากที่สุดตกในอัตราเดิมพอดี (G6.109: ตามโอกาสจริงของ dropOdds) · ของง่ายและจำนวนลดลง", () => {
+test("(G6.46) มอนทั่วไปทุกชนิด: ตัวละไม่เกิน 1 ชิ้น จำนวน 1 · ของที่หายากที่สุดตกในอัตราเดิมพอดี (G6.109: ตามโอกาสจริงของ dropOdds) · ของง่ายและจำนวนลดลง", () => {
   for (const def of Object.values(MONSTER_TYPES)) {
+    if (def.boss) {
+      // Field bosses have their own personal rolls, never enter planKillDrops.
+      assert.equal(def.drops.length,0);
+      continue;
+    }
     const table = def.drops;
     const rarest = [...table].sort((x, y) => x.chance - y.chance)[0]!;
     const common = [...table].sort((x, y) => y.chance - x.chance)[0]!;
