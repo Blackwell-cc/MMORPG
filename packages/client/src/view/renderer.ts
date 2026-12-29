@@ -549,7 +549,9 @@ export interface ShopActions {
   /** (G4.8) ปุ่มรีเซ็ตแต้ม: ส่ง C2S.resetSkills · false = ไม่ได้ส่ง */
   resetSkills?(): boolean;
   /** (G4.8) สถานะที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */
-  resetInfo?(): { pending: boolean; canSend: boolean; tickets: number };
+  resetInfo?(): { pending: boolean; canSend: boolean; tickets: number; atTrainer: boolean };
+  /** (G4.41) พาไปหาครูนาเดีย (รีเซ็ตแต้มสกิลได้ที่ครูเท่านั้น) */
+  goReset?(): void;
   /** (แชมป์ G5.84) ปุ่ม "เส้นทางอาชีพ" ในหน้าสกิลของ Novice: เปิดหน้าเส้นทางอาชีพ (Novice → Warrior / Archer / Mage) */
   openClassPath?(): void;
 }
@@ -586,6 +588,8 @@ export interface HudView {
   arrived?(): void;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ผลคำขอลงแต้มสเตตัส/สกิล ครั้งเดียวต่อคำขอ (หน้าต่างเลิกรอ) */
   growthOutcome?(o: GrowthOutcome): void;
+  /** (G4.41) เปิดหน้าสกิลพร้อมกล่องรีเซ็ตแต้ม (จากหน้าคุยของครูนาเดีย) · Mage = ปิดหน้าต่างอื่นอย่างเดียว ฉากเปิดผัง Mage เอง */
+  openSkillReset?(): void;
   /** มินิแมป เรียกราว 5 ครั้งต่อวินาที */
   setMinimap?(view: MinimapView): void;
   /**
@@ -624,7 +628,7 @@ export interface HudView {
   updateShop?(view: ShopView): void;
   closeShop?(): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ฉากบอกช่องทางส่งคำขอร้านและล็อก ครั้งเดียวตอนสร้างฉาก */
-  setBoosts?(state:import("@upclass/shared/boosts.ts").BoostState, claim:()=>void, refresh:()=>void):void;
+  setBoosts?(state:import("@upclass/shared/boosts.ts").BoostState, claim:()=>void, refresh:()=>void, dailySend?:(action:import("@upclass/shared/boosts.ts").DailyRewardAction)=>boolean):void;
   setShopActions?(actions: ShopActions): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
   setLockAvailable?(available: boolean): void;

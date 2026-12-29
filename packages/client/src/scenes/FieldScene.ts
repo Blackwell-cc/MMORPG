@@ -46,7 +46,7 @@ import {
   type TransferEvent,
   type MonsterSitesEvent,
 } from "@upclass/shared";
-import { NPC_BY_ID, TALK_RANGE, type NpcDef, npcsOnMap } from "@upclass/shared/data/npcs.ts";
+import { NPC_BY_ID, TALK_RANGE, atClassTrainer, type NpcDef, npcsOnMap } from "@upclass/shared/data/npcs.ts";
 import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { npcInit } from "../logic/town-markers.ts";
 import { questHunt } from "../logic/quest-hunt.ts";
@@ -120,7 +120,7 @@ import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
 import { worldMapMarkers, worldMapNpcs } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
-import { walkedAway } from "../logic/talk-step.ts";
+import { TalkUnderWindow, walkedAway } from "../logic/talk-step.ts";
 import { MapLoadingScreen } from "../ui/map-loading.ts";
 import { itemsCoverage, mapCoverLimit } from "../logic/map-loading.ts";
 import { restShare, type RestItems } from "../logic/entry-rest.ts";
@@ -616,6 +616,7 @@ export class FieldScene extends Phaser.Scene {
   private talk: TalkDialog | undefined;
   /** (G10.70) จุดที่ยืนตอนเปิดบทเควสหลัก (ผู้พูดไม่ใช่ id ของ NPC จึงวัดระยะจาก NPC ไม่ได้) เดินห่างแล้วปิดเอง */
   private talkFrom: Vec2 | undefined;
+  private readonly talkUnder = new TalkUnderWindow();
   private uiSounds: UiSounds | undefined;
   private board: QuestBoard | undefined;
   /** (G9.77) จอโหลดเปลี่ยนแมพ (หน้าตาจอแรก) แทนการ์ดย้ายพื้นที่เดิม */
@@ -1146,7 +1147,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("boostState", (state) => {
-        this.hud.setBoosts?.(state, () => l.sendBoost?.({action:"claim"}), () => this.refreshBag());
+        this.hud.setBoosts?.(state, () => l.sendBoost?.({action:"claim"}), () => this.refreshBag(), action => l.sendBoost?.({action}) ?? false);
         if (state.notice) this.hud.notice(state.notice, "info");
       }),
       l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); this.resultSound(e.ok, "potion", e.requestId); }),
@@ -1449,6 +1450,7 @@ export class FieldScene extends Phaser.Scene {
     if (esc) this.mageQueue.clear();
     this.runMageQueue();
     if (this.talk?.isOpen && walkedAway(this.talkFrom, this.selfPos())) this.talk.close();
+    if (this.talkUnder.update(!!this.hud.windowOpen?.(), !!this.talk?.isOpen)) this.talk?.close();
     if (!this.talk?.isOpen) this.talkFrom = undefined;
     if (duel && duel.now<duel.spar.start){
       this.leftClick=undefined;
@@ -2175,6 +2177,24 @@ export class FieldScene extends Phaser.Scene {
     for (const s of this.bag.values()) if (s.itemTypeId === ITEM.skillResetTicket) n += s.qty;
     return n;
   }
+  /** (G4.8 G4.41) สิ่งที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */
+  private resetInfo() {
+    const me = this.selfPos();
+    return { pending: this.growthReq.learnBusy, canSend: this.growthReq.canReset, tickets: this.resetTickets(), atTrainer: !!me && atClassTrainer(this.mapId, me) };
+  }
+  /** (G4.41) รีเซ็ตแต้มสกิลได้ที่ครูนาเดียเท่านั้น: พาไปหา */
+  private goReset(): void {
+    if (!this.classPath) return;
+    this.hud.notice(TH.skills.resetPoints.going, "info");
+    this.classPath.goTo();
+  }
+  /** (G4.41) ปุ่มในหน้าคุยของครูนาเดีย: เปิดผังสกิลของอาชีพนี้พร้อมกล่องถามรีเซ็ต */
+  private openSkillReset(): void {
+    this.hud.openSkillReset?.();
+    if (!this.isMageClass()) return;
+    if (!this.mageWindowOpen) this.toggleMage541();
+    this.mage541Window?.askReset();
+  }
   private mage541Window?: ReturnType<typeof mage541Picker>;
   private mage541Request?: string;
   /** (G5.112) เวทที่กำลังร่ายสั่งจากปุ่มในหน้าต่าง: เริ่มร่ายแล้วซ่อนหน้าต่าง (กดจากแถบลัดหรือ AUTO ไม่ซ่อน) */
@@ -2225,7 +2245,8 @@ export class FieldScene extends Phaser.Scene {
       points:this.mageSkillPoints,
       needsTicket:this.resetNeedsTicket,
       resetSkills:()=>this.growthReq.requestReset(),
-      resetInfo:()=>({pending:this.growthReq.learnBusy,canSend:this.growthReq.canReset,tickets:this.resetTickets()}),
+      resetInfo:()=>this.resetInfo(),
+      goReset:()=>this.goReset(),
     });
   }
 
@@ -2882,7 +2903,9 @@ export class FieldScene extends Phaser.Scene {
     // (G5.84) ปุ่มในหน้าคุยเปิดหน้าเส้นทางอาชีพ (เลือกอาชีพได้ในหน้านั้น)
     const classAction = e.classPath ? { label: "ดูเส้นทางอาชีพ", onPress: () => { this.talk?.close(); this.openClassPath(); } } : undefined;
     this.talkFrom = undefined;
-    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, this.tutorial?.dialogue(e.targetId) ?? e.lines ?? [], this.tutorial?.talkAction(e.targetId) ?? classAction);
+    this.talk?.open(e.targetId, NPC_BY_ID.get(e.targetId)?.name ?? e.targetId, this.tutorial?.dialogue(e.targetId) ?? e.lines ?? [], this.tutorial?.talkAction(e.targetId) ?? classAction,
+      // (G4.41 เจ้าของสั่ง 30 ธ.ค. 2026) รีเซ็ตแต้มสกิลที่ครูนาเดีย
+      e.targetId === CLASS_TRAINER_ID ? { label: TH.skills.resetPoints.talk, onPress: () => this.openSkillReset() } : undefined);
   }
 
   /** ความคืบหน้าภารกิจจากเซิร์ฟเวอร์ (ส่งตอนเข้าห้องและเมื่อเปลี่ยน) ตัวติดตามและกระดานแสดงตามนี้อย่างเดียว */
@@ -5077,7 +5100,8 @@ export class FieldScene extends Phaser.Scene {
       resetSkills: () => this.growthReq.requestReset(),
       // (G5.84) ปุ่ม "เส้นทางอาชีพ" ในหน้าสกิลของ Novice
       openClassPath: () => this.openClassPath(),
-      resetInfo: () => ({ pending: this.growthReq.learnBusy, canSend: this.growthReq.canReset, tickets: this.resetTickets() }),
+      resetInfo: () => this.resetInfo(),
+      goReset: () => this.goReset(),
     });
   }
 

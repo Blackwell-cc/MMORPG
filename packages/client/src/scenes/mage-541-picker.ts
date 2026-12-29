@@ -64,6 +64,8 @@ export function mage541Picker(options:{
   needsTicket:boolean;
   /** (G4.8) ปุ่มรีเซ็ตแต้มที่หัวหน้าต่าง (แทน "ดูแผน" และปุ่ม "รีแต้ม" เดิมของเซิร์ฟเวอร์ทดสอบ) */
   resetSkills:()=>boolean;
+  /** (G4.41) พาไปหาครูนาเดีย */
+  goReset:()=>void;
   resetInfo:()=>Omit<ResetState,"refund"|"needsTicket">;
   /** (G5.92) ร่ายจากหน้าต่างได้ไหม · ในเมือง = false: ลงแต้มและลากไปแถบลัดได้ แต่ไม่มีปุ่มร่ายเวท */
   canCast?:boolean;
@@ -259,6 +261,7 @@ export function mage541Picker(options:{
       return {...info,refund,needsTicket,pending:info.pending||pending};
     },
     send:()=>{const sent=options.resetSkills();if(sent){status=TH.skills.resetPoints.sending;render();}return sent;},
+    go:()=>{options.close();options.goReset();},
   });
   ui.confirm.onclick=()=>{if(options.learn({...plan})){pending=true;render();}};
   cast.onclick=()=>showResult(options.cast(selected.id));
@@ -288,6 +291,8 @@ export function mage541Picker(options:{
       status=message;
       render();
     },
+    /** (G4.41) เปิดจากหน้าคุยของครูนาเดีย */
+    askReset(){resetPoints.askNow();},
     /** (G4.8) ผลรีเซ็ตแต้ม (ข้อมูลใหม่มาทาง setGrowth) */
     resetOutcome(message:string){
       status=message;

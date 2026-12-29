@@ -4,6 +4,7 @@
 // - คืนทุกแต้มที่ลงไว้ในผังปัจจุบัน ระดับเริ่มต้นคงไว้ (ฟันฉับระดับ 1 · ดาบกวาดระดับ 2 ฯลฯ ไม่ได้ใช้แต้ม)
 // - เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี · สูงกว่า หักตั๋วคืนวิชา 1 ใบในรายการเดียวกับการคืนแต้ม (ledger.resetSkills)
 // - requestId ที่สำเร็จแล้ว (ส่งซ้ำ หลุดแล้วต่อใหม่ ห้องอื่น) = ผลเดิม repeated ไม่หักตั๋วซ้ำ
+// - (G4.41 เจ้าของสั่ง 30 ธ.ค. 2026) รีเซ็ตได้ที่ครูนาเดียเท่านั้น ไม่ได้ยืนใกล้ = not-at-trainer
 // - ล้มอยู่ = dead · กำลังออกท่า = busy · ถือตั๋วย้ายแมพ = transferring · ไม่มีแต้มให้คืน = nothing-to-reset
 // - หลังรีเซ็ต HP และ MP ปัจจุบันไม่เกินค่าสูงสุดใหม่ (ห้องตั้ง HP · seat ตั้ง MP)
 // ห้องเรียกต่อท้าย classWork (เหมือนเปลี่ยนอาชีพ) จึงทำทีละคำขอ และห้องรอให้เสร็จก่อนปล่อยตัวละคร (seat.settle)
@@ -25,6 +26,8 @@ export function spentSkillPoints(seat: Pick<GrowthSeat, "noviceTree" | "archerTr
 
 export interface SkillResetContext {
   playerId: string;
+  /** (G4.41) ยืนใกล้ครูนาเดีย (ตำแหน่งบนเซิร์ฟเวอร์) */
+  atTrainer: boolean;
   /** ถือตั๋วย้ายแมพอยู่ */
   frozen: boolean;
   /** กำลังออกท่า (ตี สกิล พุ่งหลบ) */
@@ -75,6 +78,8 @@ export async function resetSkillPoints(
       playerId: ctx.playerId,
       requestId,
       decide: (cur) => {
+        // คำขอเดิมที่สำเร็จแล้วตอบผลเดิมก่อนถึงตรงนี้ แม้เดินออกมาแล้ว
+        if (!ctx.atTrainer) return { ok: false, reason: "not-at-trainer" };
         const refunded = spentSkillPoints(seat, cur.skillsLearned);
         if (refunded <= 0) return { ok: false, reason: "nothing-to-reset" };
         return ticket ? { ok: true, refunded, ticket: SKILL_RESET.ticket } : { ok: true, refunded };

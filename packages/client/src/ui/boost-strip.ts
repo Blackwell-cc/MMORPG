@@ -2,6 +2,8 @@ import { boostTime } from "../logic/buff-time.ts";
 import type { TouchHud } from "../logic/touch-hud.ts";
 import { BOOST_KINDS, BOOSTS, type BoostState } from "@upclass/shared/boosts.ts";
 import { setPack } from "../logic/bag-room.ts";
+import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
+import { ICON } from "../art/hud/paint.ts";
 import "./boost-strip.css";
 
 function clock(ms: number) {
@@ -40,7 +42,7 @@ export class BoostStrip {
   gift() {
     this.claim?.();
   }
-  update(state: BoostState, claim: () => void, refresh: () => void) {
+  update(state: BoostState, claim: () => void, refresh: () => void, openDaily?: () => void) {
     const start = performance.now();
     clearInterval(this.timer);
     this.row.replaceChildren();
@@ -63,6 +65,19 @@ export class BoostStrip {
       gift.className = "boost-gift";
       gift.insertAdjacentHTML("afterbegin", '<img src="/art/boosts/base.png?v=137" alt="">รับชุดบัฟ');
       gift.onclick = claim;
+    }
+    // Mobile hides the desktop reward shortcut, so keep a compact daily reward entry here.
+    if (this.giftSlot === this.row && state.daily && openDaily) {
+      const daily = button("รางวัลล็อกอินรายวัน", state.daily.claimDay ? "มีรางวัลพร้อมรับ" : "รับรางวัลวันนี้แล้ว");
+      daily.className = "boost-daily";
+      daily.dataset.ready = String(state.daily.claimDay !== null);
+      const art = document.createElement("i");
+      art.className = "boost-daily-art";
+      art.style.backgroundImage = `url(${HUD_ASSETS.icons.url})`;
+      art.style.backgroundPosition = iconBackground(ICON.gift);
+      art.setAttribute("aria-hidden", "true");
+      daily.prepend(art);
+      daily.onclick = openDaily;
     }
     const icons = BOOST_KINDS.flatMap((k) => {
       const duration = state.remaining[k] ?? 0;

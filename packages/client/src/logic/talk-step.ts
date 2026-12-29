@@ -24,6 +24,21 @@ export function talkStep(index: number, count: number, action: TalkAction | unde
 /** เดินห่างจากจุดที่เปิดหน้าคุยเกินนี้ (พิกเซลโลก) = เดินออกจากการคุยแล้ว ปิดให้ */
 export const TALK_WALK_AWAY = 160;
 
+/**
+ * (G15.63) หน้าต่างใหญ่ (สกิล กระเป๋า ตั้งค่า) เพิ่งเปิดระหว่างคุย = จบการคุย ไม่ให้หน้าคุยค้างทับปุ่มในหน้าต่าง
+ * นับเฉพาะจังหวะที่เพิ่งเปิด: คุยขณะหน้าต่างเปิดอยู่แล้วต้องไม่ถูกปิดทันที
+ */
+export class TalkUnderWindow {
+  private open = false;
+
+  /** เรียกทุกเฟรม · true = ปิดหน้าคุย */
+  update(windowOpen: boolean, talking: boolean): boolean {
+    const opened = windowOpen && !this.open;
+    this.open = windowOpen;
+    return opened && talking;
+  }
+}
+
 export function walkedAway(from: { x: number; y: number } | undefined, me: { x: number; y: number } | undefined): boolean {
   return !!from && !!me && Math.hypot(me.x - from.x, me.y - from.y) > TALK_WALK_AWAY;
 }

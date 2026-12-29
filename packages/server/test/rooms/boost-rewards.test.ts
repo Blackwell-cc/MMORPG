@@ -36,3 +36,25 @@ test("G7.132 FieldRoom uses real bag items and grants 18 Base and 9 Job for the 
     await server.shutdown();
   }
 });
+test("G15.62 FieldRoom forwards daily claims to the account ledger and updates the inventory", async (t) => {
+  const { ITEM } = await import("@upclass/shared/data/items.ts");
+  const services = memorySaves(t);
+  const server = await bootFreePort(createServer(services));
+  try {
+    const { room } = await makeRoom(server, { slimes: [], spawn: { x: 1000, y: 800 } });
+    const player = await join(server, room, "daily-room-test", "Daily");
+    const id = room.state.players.get(player.sessionId)!.id;
+    const qty = async () => (await services.save.getInventory(id)).filter(i => i.itemTypeId === ITEM.hpPotionS).reduce((sum, i) => sum + i.qty, 0);
+    const before = await qty();
+    await sendAndWait(room, player, "boostAction", { action: "dailyStatus" });
+    assert.equal(await qty(), before);
+    await sendAndWait(room, player, "boostAction", { action: "dailyClaim" });
+    assert.equal(await qty(), before + 10);
+    await sendAndWait(room, player, "boostAction", { action: "dailyClaim" });
+    assert.equal(await qty(), before + 10);
+  } finally {
+    resetFieldRoomConfig();
+    await server.cleanup();
+    await server.shutdown();
+  }
+});

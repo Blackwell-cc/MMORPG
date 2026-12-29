@@ -40,7 +40,7 @@ import { boxOf, ensureStyle as ensureD2Style, place } from "./shop-d2.ts";
 import { ArcherCareer } from "./archer-career.ts";
 import { WarriorCareer } from "./warrior-career.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
-import { ArcherSkillBoard } from "./archer-skill-board.ts";
+import { ArcherSkillBoard, type ArcherResetDeps } from "./archer-skill-board.ts";
 import { el, img } from "./town-panels.ts";
 import { needWindowPictures, startPicture, windowPicture } from "../art/ui/board-picture.ts";
 
@@ -214,6 +214,7 @@ export class SkillWindow {
     this.resetPoints = new SkillResetButton(ui.summary, ui.frame, {
       state: () => this.resetState(),
       send: () => this.actions?.resetSkills?.() ?? false,
+      go: () => this.goReset(),
     });
     this.changes = ui.changes;
     this.levels = ui.levels;
@@ -290,6 +291,7 @@ export class SkillWindow {
         openCareer: () => this.assassinCareer?.open(),
         learn: ranks => this.actions?.learnSkills?.(ranks) ?? false,
         drag: (id,e) => this.deps.beginSkillDrag?.(id,e),
+        reset: this.resetDeps,
       });
       this.assassin.sync(this.growth,true);
     }
@@ -299,13 +301,7 @@ export class SkillWindow {
         growth: () => this.growth,
       });
       this.archer ??= new ArcherSkillBoard(this.stage, () => this.close(), () => this.careers.open(),
-        ranks => this.actions?.learnSkills?.(ranks) ?? false, this.deps.beginSkillDrag, {
-          info: () => {
-            const info = this.actions?.resetInfo?.();
-            return { tickets: info?.tickets ?? 0, pending: info?.pending ?? false, canSend: !!this.actions?.resetSkills && (info?.canSend ?? false) };
-          },
-          send: () => this.actions?.resetSkills?.() ?? false,
-        });
+        ranks => this.actions?.learnSkills?.(ranks) ?? false, this.deps.beginSkillDrag, this.resetDeps);
       this.archer.sync(this.growth);
       this.archer.show();
     } else if (this.archer) this.archer.frame.hidden = true;
@@ -316,6 +312,30 @@ export class SkillWindow {
     this.layout();
     this.render();
   }
+
+  /** (G4.41) ปุ่ม "รีเซ็ตแต้มสกิล" ในหน้าคุยของครูนาเดีย: เปิดผังของอาชีพนี้แล้วถามเลย */
+  openReset(archer = false): void {
+    this.open(archer);
+    if (this.assassin && !this.assassin.frame.hidden) this.assassin.askReset();
+    else if (this.archer && !this.archer.frame.hidden) this.archer.askReset();
+    else this.resetPoints.askNow();
+  }
+
+  /** (G4.41) อยู่ไกลครู: ปิดหน้าต่างแล้วพาไปหา */
+  private goReset(): void {
+    this.close();
+    this.actions?.goReset?.();
+  }
+
+  /** ปุ่มรีเซ็ตของผังที่วาดเอง (Archer Assassin) */
+  private readonly resetDeps: ArcherResetDeps = {
+    info: () => {
+      const info = this.actions?.resetInfo?.();
+      return { tickets: info?.tickets ?? 0, pending: info?.pending ?? false, canSend: !!this.actions?.resetSkills && (info?.canSend ?? false), atTrainer: info?.atTrainer ?? false };
+    },
+    send: () => this.actions?.resetSkills?.() ?? false,
+    go: () => this.goReset(),
+  };
 
   close(): void {
     if (!this.opened) return;
@@ -360,6 +380,7 @@ export class SkillWindow {
   growthOutcome(o: GrowthOutcome): void {
     if (o.kind === "reset") {
       this.archer?.resetOutcome();
+      this.assassin?.resetOutcome();
       if (this.opened) this.render();
       return;
     }
@@ -415,6 +436,7 @@ export class SkillWindow {
       tickets: info?.tickets ?? 0,
       pending: this.pending || (info?.pending ?? false),
       canSend: !!this.actions?.resetSkills && (info?.canSend ?? false),
+      atTrainer: info?.atTrainer ?? false,
     };
   }
 

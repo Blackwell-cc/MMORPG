@@ -86,6 +86,7 @@ import {
   type AttackRejectReason,
 } from "@upclass/shared/rules/combat.ts";
 import { compileCollision, isBlocked, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { atClassTrainer } from "@upclass/shared/data/npcs.ts";
 import { angleTo, clamp, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { applyShieldHit, shieldHitKey } from "@upclass/shared/rules/monster-shield.ts";
 import { GROUP_HITS, groupHitIndex, higherMonsterDamagePct } from "@upclass/shared/data/group-combat.ts";
@@ -2578,6 +2579,11 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   /** (G4.8) รีเซ็ตแต้มสกิลทั้งหมด · กติกาทั้งหมดอยู่ใน ../growth/skill-reset.ts · ต่อท้ายงานเปลี่ยนอาชีพ (ทำทีละคำขอ) */
+  /** (G4.41) รีเซ็ตแต้มสกิลได้เฉพาะแมพที่ครูนาเดียอยู่ (ทุ่งไม่มี) */
+  private atTrainer(at: Point): boolean {
+    return atClassTrainer(this.fieldLayout.id, at);
+  }
+
   private handleResetSkills(client: Client, raw: unknown): void {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
@@ -2586,6 +2592,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const work = rt.saves.then(() => resetSkillPoints(client, rt.growth, rt.state, raw, {
       playerId: rt.playerId, frozen: this.exits.isFrozen(rt.playerId, now),
       busy: rt.actionEndsAt > now || rt.state.dashUntil > now, room: "FieldRoom",
+      atTrainer: this.atTrainer(rt.state),
       maxHp: () => maxWarriorHp(rt.state.level, rt.growth),
       refreshBag: () => this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId),
     })).then(() => {

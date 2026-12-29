@@ -1,7 +1,8 @@
 // (G4.8 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) ปุ่ม "รีเซ็ตแต้ม" ที่หัวหน้าต่างสกิล แทนปุ่ม "ดูแผน" · ใช้ร่วม Warrior/Novice Archer Mage
 // ชี้ = บอกกติกา (ฟรีถึงเลเวล 30 หลังจากนั้นใช้ตั๋ว) และสถานะตอนนี้ · กด = ถามยืนยันครั้งเดียว บอกแต้มที่ได้คืน แล้วจึงส่ง
+// (G4.41 เจ้าของสั่ง 30 ธ.ค. 2026) รีเซ็ตได้ที่ครูนาเดียเท่านั้น: อยู่ไกล = กล่องถามพาไปหาครู · ใกล้แล้ว = ถามยืนยันรีเซ็ต
 // ข้อความและเหตุที่กดไม่ได้อยู่ใน logic/skill-reset.ts · หน้าตาอยู่ใน ensureStyle ของ ui/skill-window.ts
-import { resetBlock, resetConfirmLines, resetTipLines, type ResetState } from "../logic/skill-reset.ts";
+import { resetBlock, resetConfirmLines, resetGoLines, resetTipLines, type ResetState } from "../logic/skill-reset.ts";
 import { SKILL_WINDOW as W } from "../logic/skill-tree.ts";
 import { TH } from "../logic/text-th.ts";
 import { place } from "./shop-d2.ts";
@@ -11,6 +12,8 @@ export interface SkillResetDeps {
   state(): ResetState;
   /** ส่งคำขอรีเซ็ต · false = ไม่ได้ส่ง */
   send(): boolean;
+  /** (G4.41) อยู่ไกลครู: ปิดหน้าต่างแล้วพาไปหาครูนาเดีย */
+  go(): void;
   /** ปุ่มนี้เป็นปุ่มรีเซ็ตตอนนี้ · false = หน้าต่างใช้ปุ่มนี้ทำอย่างอื่น (เช่น แผนทดลองของ Archer) · ไม่มี = เสมอ */
   active?(): boolean;
   /** กดตอน active() เป็น false */
@@ -26,6 +29,8 @@ export class SkillResetButton {
   private readonly body: HTMLElement;
   private readonly yes: HTMLButtonElement;
   private readonly no: HTMLButtonElement;
+  /** กล่องที่เปิดอยู่ถามอะไร · คำตอบ "ตกลง" ทำตามที่ถามไว้เท่านั้น */
+  private asks: "reset" | "go" = "reset";
 
   constructor(private readonly button: HTMLButtonElement, frame: HTMLElement, private readonly deps: SkillResetDeps) {
     const [, , fw, fh] = W.frame;
@@ -73,9 +78,13 @@ export class SkillResetButton {
     this.yes.onclick = () => {
       const s = this.deps.state();
       this.closeDialog(false);
+      if (this.asks === "go") {
+        this.deps.go();
+        return;
+      }
       if (resetBlock(s) === undefined) this.deps.send();
       this.render();
-      this.button.focus();
+      this.refocus();
     };
     this.render();
   }
@@ -100,11 +109,12 @@ export class SkillResetButton {
     const s = this.deps.state();
     const block = resetBlock(s);
     this.button.textContent = block === "pending" ? TH.skills.resetPoints.sending : TH.skills.resetPoints.label;
-    this.button.setAttribute("aria-disabled", String(block !== undefined));
-    this.button.classList.toggle("skr-off", block !== undefined);
+    const off = block !== undefined && block !== "far";
+    this.button.setAttribute("aria-disabled", String(off));
+    this.button.classList.toggle("skr-off", off);
     if (!this.tip.hidden) this.tip.textContent = resetTipLines(s).join("\n");
     // ข้อมูลเปลี่ยนจนรีเซ็ตไม่ได้ระหว่างถาม (เช่น ตั๋วหมด) = ปิดกล่อง
-    if (this.asking && block !== undefined) this.closeDialog(true);
+    if (this.asking && block !== (this.asks === "go" ? "far" : undefined)) this.closeDialog(true);
   }
 
   /** Esc หรือกดยกเลิก: ปิดกล่องยืนยัน · true = มีกล่องให้ปิด */
@@ -114,6 +124,13 @@ export class SkillResetButton {
     return true;
   }
 
+  /** (G4.41) เปิดจากหน้าคุยของครูนาเดีย: ถามเลย หรือบอกเหตุที่รีเซ็ตไม่ได้ */
+  askNow(): void {
+    if (!this.isActive) return;
+    this.button.focus({ preventScroll: true });
+    this.ask();
+  }
+
   private showTip(): void {
     this.tip.textContent = resetTipLines(this.deps.state()).join("\n");
     this.tip.hidden = false;
@@ -121,11 +138,13 @@ export class SkillResetButton {
 
   private ask(): void {
     const s = this.deps.state();
-    if (resetBlock(s) !== undefined) {
+    const block = resetBlock(s);
+    if (block !== undefined && block !== "far") {
       this.showTip();
       return;
     }
-    const c = resetConfirmLines(s);
+    this.asks = block === "far" ? "go" : "reset";
+    const c = block === "far" ? resetGoLines(s) : resetConfirmLines(s);
     this.title.textContent = c.title;
     this.body.textContent = c.body.join("\n");
     this.yes.textContent = c.yes;
@@ -137,6 +156,12 @@ export class SkillResetButton {
 
   private closeDialog(focus: boolean): void {
     this.shade.hidden = true;
-    if (focus) this.button.focus();
+    if (focus) this.refocus();
+  }
+
+  /** โฟกัสกลับปุ่มหลังตอบกล่อง โดยไม่เปิดป้ายกติกาทับผลที่เพิ่งได้ (ป้ายขึ้นตอนชี้หรือกดเลือกปุ่มเอง) */
+  private refocus(): void {
+    this.button.focus({ preventScroll: true });
+    this.tip.hidden = true;
   }
 }
