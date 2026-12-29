@@ -478,6 +478,8 @@ export interface MapsSeenEvent {
 export interface MageBoltEvent {
   /** Existing launch channel. Unmarked events remain Mage bolts. */
   projectile?: "arrow";
+  /** Assassin: released in world coordinates, independent of the caster's next pose. */
+  knifeFlight?: { kind:"gust"|"mist"|"maze"; x:number; y:number; flightMs:number; index:number };
   /** Server hit index, unique per arrow in a single volley. */
   arrowIndex?: number;
   fireArrow?: boolean;

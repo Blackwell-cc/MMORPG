@@ -6,12 +6,17 @@ export const GUST = {
   startRank: 0, maxRank: 10, needs: null, mpCost: 6, inGame: true,
 } as const satisfies SkillDef;
 export const GUST_TARGETS = 3;
+export const WIND_BLADE = { close:105, reach:310, halfWidth:62, speed:760 } as const;
+export const POISON_POOL = { range:340, radius:108, durationMs:4000, tickMs:1000 } as const;
+export const KNIFE_THROW_RANGE = 360;
+export const poolTickPercent = (rank:number) => 22 + 2*(rank-1);
+export const volleyPercent = (rank:number) => [210,230,255,275,300][rank-1]!;
 export const gustPercent = (rank: number) => 115 + 5 * (rank - 1);
 export const GUST_MOVE = {
   moveId: GUST.id, name: GUST.name, actor: "player", targeting: "cone",
   durationMs: 620, cooldownMs: 2000, telegraphed: false, spread: Math.PI * .8,
   beats: [170, 350].map(atMs => ({
-    atMs, damage: 24, reach: 105, push: 0, hitStopMs: 0, lunge: 0,
+    atMs, damage: 24, reach: WIND_BLADE.reach, push: 0, hitStopMs: 0, lunge: 0,
   })),
 } as const satisfies MoveDef;
 
@@ -71,12 +76,12 @@ function technique(key:Key,element:KnifeMove["element"],cap:number,reach:number,
 }
 const attacks:KnifeMove[]=[
   {...GUST_MOVE,cap:GUST_TARGETS,percent:gustPercent,element:"wind"},
-  technique("spin","wind",5,134,750,3000,[160,365,570],r=>150+8*(r-1)),
+  technique("spin","wind",5,134,750,3000,[200,500],r=>150+8*(r-1)),
   technique("step","wind",0,0,500,30000,[100],()=>0),
   technique("storm","wind",6,180,1220,12000,[185,365,545,725,905,1085],r=>300+25*(r-1)),
-  technique("venom","poison",3,108,600,2000,[190],r=>95+5*(r-1),Math.PI*.8),
-  technique("mist","poison",5,143,730,3000,[335],r=>110+6*(r-1)),
-  technique("maze","poison",5,168,1200,10000,[255,585,915],r=>[210,230,255,275,300][r-1]!),
+  technique("venom","poison",3,135,600,2000,[190],r=>95+5*(r-1),Math.PI),
+  technique("mist","poison",5,POISON_POOL.range,730,3000,[235],poolTickPercent),
+  technique("maze","poison",1,KNIFE_THROW_RANGE,1020,10000,[150,300,450,600,750],volleyPercent),
   technique("lunge","dark",3,SHADOW_REACH,500,2000,[148],r=>110+5*(r-1)),
   technique("cross","dark",4,119,680,2500,[185,395],r=>140+8*(r-1),Math.PI*.9),
   technique("night","dark",4,145,890,12000,[100,235,370,505,680],r=>320+25*(r-1)),

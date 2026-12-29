@@ -116,3 +116,61 @@ export function whirl(ms,idle,times,duration) {
  r.blink=idle.blink*(1-t)
  return r
 }
+
+// One complete turn per contact. Pivot on the supporting foot and recover
+// in the original facing. The storm keeps its separate six-beat corkscrew.
+export function doubleTurn(ms,idle,beats,end,calm){
+ const span=beats[1]-beats[0]
+ const u=Math.max(0,Math.min(2,(ms-beats[0])/span+.5))
+ const phase=u*Math.PI*2
+ const depth=Math.sin(phase), across=Math.cos(phase)
+ const r=whirl(ms,idle,[beats[0],beats[0]+span/2],end)
+ if(calm||u<=0||u>=2)return r
+ const t=Math.min(1,u*5,(2-u)*5)
+ r.reverse=across<0
+ r.back=depth<-.42
+ r.cape=-t*(52+21*depth)
+ const shift=t*32*Math.abs(depth)
+ const lift=t*(10+19*depth)
+ r.right=armPose(at(r.chest,-49+shift,-85+lift),119+t*(51-28*depth),104+t*(69+16*depth),125*t)
+ r.left=armPose(at(r.chest,49-shift,-82-lift),67+t*(-54+22*depth),58+t*(-65-19*depth),-121*t)
+ return r
+}
+
+const venomKeys=[
+ [0,rest],
+ [94,{x:-9,y:-120,lean:7,nod:-5,arm:[154,178,183],off:[75,12,42]}],
+ [190,{x:23,y:-117,lean:14,nod:-12,far:planted,arm:[21,-16,0],off:[134,115,162]}],
+ [266,{x:28,y:-116,lean:19,nod:-11,far:planted,arm:[-10,4,-9],off:[152,132,167]}],
+ [396,{x:4,y:-127,lean:7,nod:-7,arm:[72,9,16],off:[65,53,119]}],
+ [600,rest]]
+const venomTurns=[[0,{x:0,y:0}],[94,{x:-5,y:-4}],[204,{x:53,y:-39}],[320,{x:32,y:-26}],[600,{x:0,y:0}]]
+export function levelCut(ms,idle){return keyedStrike(ms,idle,venomKeys,venomTurns)}
+
+const chargeKeys=[
+ [0,rest],[105,{y:-114,lean:8,nod:-3,arm:[97,16,-37],off:[72,125,196]}],
+ [265,{y:-148,lean:1,nod:-6,arm:[142,162,142],off:[42,16,32]}],
+ [500,rest]]
+const chargeTurns=[[0,{x:0,y:0}],[105,{x:11,y:-16}],[265,{x:0,y:-38}],[500,{x:0,y:0}]]
+export function focus(ms,idle){return keyedStrike(ms,idle,chargeKeys,chargeTurns)}
+
+// The off hand winds up while the other releases, then they exchange roles.
+export function throwPose(ms,idle,beats,end){
+ const flask=beats.length===1
+ const frames=[[0,rest]],turns=[[0,{x:0,y:0}]]
+ for(const [i,release] of beats.entries()){
+  const near=i%2===0
+  const aim=flask?-28:0
+  const pull=near?[146,221,176]:[115,210,169]
+  const send=near?[12,aim-14,aim-7]:[11,aim-21,aim-4]
+  const guard=near?[82,31,85]:[103,45,41]
+  frames.push([release-(flask?143:72),{x:1,y:-124,lean:7,nod:-4,far:planted,arm:near?pull:guard,off:near?guard:pull}],
+    [release,{x:26,y:-129,lean:15,nod:-9,far:planted,arm:near?send:guard,off:near?guard:send}])
+  turns.push([release-75,{x:near?0:32,y:-11}],[release,{x:near?47:-6,y:-29}])
+ }
+ frames.push([end,rest]);turns.push([end,{x:0,y:0}])
+ const r=keyedStrike(ms,idle,frames,turns)
+ if(flask || beats.some((t,i)=>i%2===0 && ms>=t && ms<t+108))r.freeRight=ms>42 && ms<end-95
+ r.freeLeft=beats.some((t,i)=>i%2===1 && ms>=t && ms<t+108)
+ return r
+}

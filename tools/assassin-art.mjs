@@ -9,7 +9,7 @@ await build({
   banner:{js:"// Generated with node tools/assassin-art.mjs from G5.107. Edit the rig source, then rebuild."},
   stdin:{resolveDir:root,contents:`
     export {draw,load,pose,screen,stride,sets} from "./previews/assassin-rig/rig.mjs";
-    export {strike,whirl,shadowStrike} from "./previews/assassin-rig/attack.mjs";
+    export {strike,whirl,shadowStrike,doubleTurn,levelCut,focus,throwPose} from "./previews/assassin-rig/attack.mjs";
     export {trails,drawSlashes} from "./previews/assassin-rig/slash.mjs";`},
   plugins:[{name:"assassin-art",setup(b){
     b.onLoad({filter:/[\\/]warrior-rig-v99b[\\/]wardrobe\.mjs$/},async({path})=>({

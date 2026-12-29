@@ -1158,6 +1158,26 @@ function head2(c, img, r, id) {
   if (id === "warrior") return head(c, img);
   if (id === "archer") return hunter(c, img, r);
   if (id === "mage") return scholar(c, img);
+  if (r.back) {
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side, 1);
+      c.beginPath();
+      c.rect(-155, -195, 157, 215);
+      c.clip();
+      detail(c, img, "hair", 431, 538, 0.395, 0.335);
+      c.restore();
+    }
+    const { p, g } = brush(c);
+    p(
+      "M-72 -110 Q-28 -169 24 -140 Q85 -122 75 -69 L62 -76 Q76 -40 45 -11 L43 -24 Q33 0 7 10 L12 -6 Q-22 13 -48 -5 L-37 -10 Q-69 -17 -77 -56Z",
+      g(5, -150, -24, 4, "#584044", "#45343b", "#241e26"),
+      "#211820",
+      3
+    );
+    p("M-44 -100 Q4 -102 26 -134 Q11 -85 -33 -67 M48 -102 Q34 -48 -13 -27", null, "#78595b", 4);
+    return;
+  }
   detail(c, img, "hair", 552, 538, 0.335);
   if (r.blink > 0) {
     c.save();
@@ -1272,7 +1292,7 @@ function arm3(c, img, r, key, k) {
   }
 }
 function hand(c, img, r, key, k) {
-  const b = r[key], armed = k[key] === "dagger";
+  const b = r[key], armed = k[key] === "dagger" && !(key === "right" ? r.freeRight : r.freeLeft);
   const near = key === "right";
   const turn = armed ? r.grip * (near ? 105 : 37) : 0;
   const wristRoll = 25 * r.grip;
@@ -1335,14 +1355,15 @@ function guide(c, r) {
 function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin") {
   c.save();
   c.translate(x, y);
-  c.scale(size * facing, size);
+  c.scale(size * facing * (r.reverse ? -1 : 1), size);
   c.imageSmoothingQuality = "high";
   c.drawImage(img.shadow, -171, -34, 355, 69);
-  if (k.cape === "wine") joint(c, r.chest, () => {
+  const mantle2 = () => joint(c, r.chest, () => {
     c.translate(-15, -91);
     c.rotate((-r.cape - r.chest.a * 0.7) * RAD);
     c.drawImage(img.partsAtlas, 465, 44, 325, 370, -147, -19, 186, 208);
   });
+  if (k.cape === "wine" && !r.back) mantle2();
   else if (k.cape === "moss") cape(c, r);
   else if (k.cape === "indigo") cloak(c, r);
   if (id === "assassin") {
@@ -1375,6 +1396,13 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
     c.scale(1 - Math.max(0, twist2) * 2e-3, 1);
     detail(c, img, "scarf", 566, 918, 0.335, 0.325);
   });
+  if (r.back && k.cape === "wine") {
+    joint(c, r.chest, () => {
+      c.translate(4, -95);
+      c.rotate(0.23);
+      c.drawImage(img.partsAtlas, 465, 44, 325, 370, -97, -16, 213, 220);
+    });
+  }
   mantle(c, img, r, k.cape);
   joint(c, r.neck, () => {
     if (k.head === "atlas") cap(c, img, () => head2(c, img, r, id));
@@ -1531,6 +1559,67 @@ function whirl(ms, idle, times, duration2) {
   r.blink = idle.blink * (1 - t);
   return r;
 }
+function doubleTurn(ms, idle, beats, end, calm) {
+  const span = beats[1] - beats[0];
+  const u = Math.max(0, Math.min(2, (ms - beats[0]) / span + 0.5));
+  const phase2 = u * Math.PI * 2;
+  const depth = Math.sin(phase2), across = Math.cos(phase2);
+  const r = whirl(ms, idle, [beats[0], beats[0] + span / 2], end);
+  if (calm || u <= 0 || u >= 2) return r;
+  const t = Math.min(1, u * 5, (2 - u) * 5);
+  r.reverse = across < 0;
+  r.back = depth < -0.42;
+  r.cape = -t * (52 + 21 * depth);
+  const shift = t * 32 * Math.abs(depth);
+  const lift = t * (10 + 19 * depth);
+  r.right = armPose(at(r.chest, -49 + shift, -85 + lift), 119 + t * (51 - 28 * depth), 104 + t * (69 + 16 * depth), 125 * t);
+  r.left = armPose(at(r.chest, 49 - shift, -82 - lift), 67 + t * (-54 + 22 * depth), 58 + t * (-65 - 19 * depth), -121 * t);
+  return r;
+}
+var venomKeys = [
+  [0, rest],
+  [94, { x: -9, y: -120, lean: 7, nod: -5, arm: [154, 178, 183], off: [75, 12, 42] }],
+  [190, { x: 23, y: -117, lean: 14, nod: -12, far: planted, arm: [21, -16, 0], off: [134, 115, 162] }],
+  [266, { x: 28, y: -116, lean: 19, nod: -11, far: planted, arm: [-10, 4, -9], off: [152, 132, 167] }],
+  [396, { x: 4, y: -127, lean: 7, nod: -7, arm: [72, 9, 16], off: [65, 53, 119] }],
+  [600, rest]
+];
+var venomTurns = [[0, { x: 0, y: 0 }], [94, { x: -5, y: -4 }], [204, { x: 53, y: -39 }], [320, { x: 32, y: -26 }], [600, { x: 0, y: 0 }]];
+function levelCut(ms, idle) {
+  return keyedStrike(ms, idle, venomKeys, venomTurns);
+}
+var chargeKeys = [
+  [0, rest],
+  [105, { y: -114, lean: 8, nod: -3, arm: [97, 16, -37], off: [72, 125, 196] }],
+  [265, { y: -148, lean: 1, nod: -6, arm: [142, 162, 142], off: [42, 16, 32] }],
+  [500, rest]
+];
+var chargeTurns = [[0, { x: 0, y: 0 }], [105, { x: 11, y: -16 }], [265, { x: 0, y: -38 }], [500, { x: 0, y: 0 }]];
+function focus(ms, idle) {
+  return keyedStrike(ms, idle, chargeKeys, chargeTurns);
+}
+function throwPose(ms, idle, beats, end) {
+  const flask = beats.length === 1;
+  const frames = [[0, rest]], turns = [[0, { x: 0, y: 0 }]];
+  for (const [i, release] of beats.entries()) {
+    const near = i % 2 === 0;
+    const aim = flask ? -28 : 0;
+    const pull = near ? [146, 221, 176] : [115, 210, 169];
+    const send = near ? [12, aim - 14, aim - 7] : [11, aim - 21, aim - 4];
+    const guard = near ? [82, 31, 85] : [103, 45, 41];
+    frames.push(
+      [release - (flask ? 143 : 72), { x: 1, y: -124, lean: 7, nod: -4, far: planted, arm: near ? pull : guard, off: near ? guard : pull }],
+      [release, { x: 26, y: -129, lean: 15, nod: -9, far: planted, arm: near ? send : guard, off: near ? guard : send }]
+    );
+    turns.push([release - 75, { x: near ? 0 : 32, y: -11 }], [release, { x: near ? 47 : -6, y: -29 }]);
+  }
+  frames.push([end, rest]);
+  turns.push([end, { x: 0, y: 0 }]);
+  const r = keyedStrike(ms, idle, frames, turns);
+  if (flask || beats.some((t, i) => i % 2 === 0 && ms >= t && ms < t + 108)) r.freeRight = ms > 42 && ms < end - 95;
+  r.freeLeft = beats.some((t, i) => i % 2 === 1 && ms >= t && ms < t + 108);
+  return r;
+}
 
 // previews/assassin-rig/slash.mjs
 var cuts2 = [
@@ -1646,8 +1735,11 @@ function drawSlashes(c, paths, ms, r, x, y, size, face2, wind = false) {
   c.restore();
 }
 export {
+  doubleTurn,
   draw,
   drawSlashes,
+  focus,
+  levelCut,
   load,
   pose,
   screen,
@@ -1655,6 +1747,7 @@ export {
   shadowStrike,
   stride,
   strike,
+  throwPose,
   trails,
   whirl
 };

@@ -2560,6 +2560,16 @@ export class FieldScene extends Phaser.Scene {
    */
   private skillTargetFrom(me: Vec2, skillId: string = GAME_RULES.skillMoveId): string | undefined {
     const move = moveForClass(getMove(skillId), this.isNovice(this.self?.key));
+    if(skillId===DAGGERS.mist.id || skillId===DAGGERS.maze.id){
+      const mouse=this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+      const lock=this.clickAttack.target;
+      const pointed=monsterUnder(mouse,this.targetCandidates());
+      const selected=pointed ?? (lock && this.isAliveMonster(lock) ? lock : undefined);
+      if(skillId===DAGGERS.mist.id) return selected;
+      const sight=collisionFor(this.mapId,FIRST_MAP);
+      const options=[...this.targetCandidates()].filter(t=>t.alive && lineOfSight(sight,me,t)).map(t=>({...t,hp:1}));
+      return pickNearestInReach(me,options,skillReach(move!),selected)?.id;
+    }
     if(skillId===DAGGERS.lunge.id){
       const mouse=this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
       const lock=this.clickAttack.target;
@@ -2576,7 +2586,11 @@ export class FieldScene extends Phaser.Scene {
     const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
     const current = this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined;
     const knife=KNIFE_MOVES.get(skillId);
-    if(knife?.spread)return gustTarget(me,list,reach,knife.spread,knife.cap)?.id;
+    if(knife?.spread){
+      const sight=collisionFor(this.mapId,FIRST_MAP);
+      const visible=list.filter(t=>t.hp && Math.hypot(t.x-me.x,t.y-me.y)<=reach && lineOfSight(sight,me,t));
+      return gustTarget(me,visible,reach,knife.spread,knife.cap,skillId===DAGGERS.gust.id)?.id;
+    }
     return pickNearestInReach(me, list, reach, bash ? current : undefined)?.id;
   }
 
@@ -3082,7 +3096,7 @@ export class FieldScene extends Phaser.Scene {
       this.skillLockUntil = this.selfAttackUntil;
     }
     // Blink needs a confirmed landing and facing before starting its single cut.
-    if(plan.moveId===DAGGERS.lunge.id)return true;
+    if(plan.moveId===DAGGERS.lunge.id || plan.moveId===DAGGERS.maze.id)return true;
     this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(moveForClass(plan.move, this.isNovice(this.self?.key)), plan, plan.rate), ...(targetId ? { targetId } : {}) }, now);
     return true;
   }
@@ -3268,7 +3282,7 @@ export class FieldScene extends Phaser.Scene {
     }
 
     // ท่าของผู้เล่นที่เรายังไม่ได้เล่นภาพไปก่อน (ของคนอื่น หรือของเราหลังรีเฟรช)
-    if (e.actorKind !== "player" || (matched && !blink)) return;
+    if (e.actorKind !== "player" || (matched && !blink && e.moveId!==DAGGERS.maze.id)) return;
     const from = own ? this.selfPos() : this.remotePos(this.others.get(e.actorId));
     if (!from) return;
     const target = e.targetId ? this.entityPos(e.targetId) : undefined;

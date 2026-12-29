@@ -1,3 +1,4 @@
+import { KnifeFlights } from "./assassin-flights.ts";
 import { statusGlyph, breakShadow } from './assassin-fx.ts';
 import { DAGGERS, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { ON_GPU } from "../steady-canvas.ts";
@@ -374,6 +375,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly mageContacts: {id:string;target:string;point?:{x:number;y:number};from:{x:number;y:number};at:number;radius:number}[]=[];
   private readonly nightCues=new WeakMap<object,number>();
   private readonly shatters:{x:number;y:number;at:number}[]=[];
+  private readonly flights=new KnifeFlights();
   private readonly knifeMarks=new Map<string,{poison?:number;mark?:number}>();
   private knifeMp?:{at:number;mp:number};
   knifeContact(id:string,fx:NonNullable<import("@upclass/shared").HitEvent["knife"]>){
@@ -563,6 +565,7 @@ export class ArtWorld implements WorldRenderer {
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
+      this.flights.clear();this.knifeMarks.clear();
       this.moonRipples.clear();
       this.effects = [];
       this.pickups = [];
@@ -791,6 +794,7 @@ export class ArtWorld implements WorldRenderer {
     (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e,start);
   }
   rangedBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
+    if(e.knifeFlight)return this.flights.launch(e,nowS()-elapsed/1000);
     if (e.projectile === "arrow") {
       this.archer.launch(e, nowS()-elapsed/1000, this.monsters);
       if (this.players.get(e.actorId)?.isSelf && (e.arrowIndex ?? 0) < 3) this.cue("bow", e.arrowIndex ?? 0);
@@ -1683,6 +1687,7 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    this.flights.paint(ctx,now,true,rigCalm,this.monsters);
     this.archer.stormGround(ctx,now,rigCalm);
     this.burst.ground(ctx,now,rigCalm);
     this.dew.draw(ctx,now,rigCalm,this.players,true);
@@ -1779,20 +1784,11 @@ export class ArtWorld implements WorldRenderer {
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
+    this.flights.paint(ctx,now,false,rigCalm,this.monsters);
     for(let i=this.shatters.length-1;i>=0;i--){
       const fx=this.shatters[i]!,age=now-fx.at;
       if(age>=.56)this.shatters.splice(i,1);
       else breakShadow(ctx,fx.x,fx.y,age/.56,rigCalm);
-    }
-    for(const [id,fx] of this.knifeMarks){
-      const target=this.monsters.get(id);
-      if(!target||target.hp<=0){this.knifeMarks.delete(id);continue;}
-      if(fx.poison!==undefined&&now-fx.poison>=3)delete fx.poison;
-      if(fx.mark!==undefined&&now-fx.mark>=4)delete fx.mark;
-      const offset=fx.mark!==undefined&&fx.poison!==undefined?10:0;
-      if(fx.poison!==undefined)statusGlyph(ctx,target.x-offset,target.y,false,now-fx.poison,3+fx.poison-now);
-      if(fx.mark!==undefined)statusGlyph(ctx,target.x+offset,target.y,true,now-fx.mark,4+fx.mark-now);
-      if(!fx.mark&&!fx.poison)this.knifeMarks.delete(id);
     }
     if(this.knifeMp){
       const p=this.selfView(), age=now-this.knifeMp.at;
@@ -1897,11 +1893,12 @@ export class ArtWorld implements WorldRenderer {
     // the caster's face. Keep both together at its feet while they overlap.
     const local = this.selfView();
     const mage = local && this.isRanged(local.id) ? local : undefined;
+    const caster = local && assassin.has(local) ? local : mage;
     const lowered = new Set<SlimeView>();
     this.loweredNow = lowered;
     for (const m of this.monsters.values()) {
-      if (mage && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
-          Math.abs(m.x - mage.x) < 79 && m.y >= mage.y - 8 && m.y < mage.y + 116) {
+      if (caster && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
+          Math.abs(m.x - caster.x) < 79 && m.y >= caster.y - 8 && m.y < caster.y + 116) {
         lowered.add(m);
         ctx.save();
         ctx.translate(0, m.barOffset() + 34);
@@ -1926,6 +1923,17 @@ export class ArtWorld implements WorldRenderer {
       }
       ctx.restore();
     } else this.labelPlaces = new Map();
+    for(const [id,fx] of this.knifeMarks){
+      const target=this.monsters.get(id);
+      if(!target||target.hp<=0){this.knifeMarks.delete(id);continue;}
+      if(fx.poison!==undefined&&now-fx.poison>=3)delete fx.poison;
+      if(fx.mark!==undefined&&now-fx.mark>=4)delete fx.mark;
+      if(target.hidden)continue;
+      const y=target.y+(target.stunLook(now)?52:lowered.has(target)?34:-target.barOffset())+8;
+      if(fx.poison!==undefined)statusGlyph(ctx,target.x-53,y,false,now-fx.poison,3+fx.poison-now);
+      if(fx.mark!==undefined)statusGlyph(ctx,target.x,target.y-56,true,now-fx.mark,4+fx.mark-now);
+      if(!fx.mark&&!fx.poison)this.knifeMarks.delete(id);
+    }
     this.drawTownTags(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
@@ -2160,7 +2168,7 @@ export class ArtWorld implements WorldRenderer {
       // (G5.19) สกิล R T G B Y: เสียงและจังหวะโดนตามเวลาท่าของ Codex (ไม่มีคลื่นดาบกวาด)
       if (KNIFE_MOVES.has(a.move.moveId)) {
         const ms = (now-a.startAt)*1000;
-        if(a.move.moveId===DAGGERS.night.id){
+        if(a.move.moveId===DAGGERS.night.id || a.move.moveId===DAGGERS.maze.id){
           let count=this.nightCues.get(a)??0;
           const previous=count;
           while(count<a.move.beats.length && ms>=a.move.beats[count]!.atMs-38)count++;
@@ -2865,6 +2873,7 @@ export class ArtWorld implements WorldRenderer {
       // หลอด (slime.ts drawBar: กว้าง 70 กรอบ ±3 สูง 16 + 6 เมื่อมีโล่) · สตัน = ใต้เท้า · ตัวที่ลดป้ายลงเท้า = เลื่อนลง barOffset + 34
       const barY = stun ? m.y + 52 : below ? m.y + 34 : m.y - m.barOffset();
       out.push({ x: m.x - 38, y: barY - 3, w: 76, h: 16 + (m.shieldMax > 0 ? 6 : 0) });
+      if(this.knifeMarks.get(id)?.poison!==undefined)out.push({x:m.x-67,y:barY-6,w:28,h:28});
       const place = this.labelPlaces.get(id);
       if (names && place?.mode !== "hidden") {
         const spec = this.monsterLabelSpec(m, now, below);

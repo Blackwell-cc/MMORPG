@@ -1,11 +1,11 @@
-import { GUST, GUST_MOVE, gustPercent, DAGGERS, KNIFE_MOVES, TRIAL_POINTS } from "@upclass/shared/data/assassin.ts";
+import { poolTickPercent, volleyPercent, GUST, GUST_MOVE, gustPercent, DAGGERS, KNIFE_MOVES, TRIAL_POINTS } from "@upclass/shared/data/assassin.ts";
 import type { GrowthView } from "../view/renderer.ts";
 import "./assassin-skill-board.css";
 import { place } from "./shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
 import { startPicture } from "../art/ui/board-picture.ts";
 import "./archer-skill-board.css";
-import atlas from "../../../../previews/assassin-skill-board/icons-v2.png?url";
+const atlas=new URL("../../../../previews/assassin-skill-board/icons-v2.png",import.meta.url).href;
 type Id = "gust"|"spin"|"step"|"storm"|"venom"|"mist"|"deep"|"maze"|"lunge"|"cross"|"mark"|"night"|"instinct"|"critical"|"breath";
 type Kind = "active" | "buff" | "passive" | "ultimate";
 type Element = "wind" | "poison" | "dark" | "shared";
@@ -19,14 +19,14 @@ const skill = (id:Id,name:string,kind:Kind,element:Element,index:number,max:numb
   id,name,kind,element,index,max,cd,mp,effect,value
 });
 const skills: Skill[] = [
-  skill("gust",GUST.name,"active","wind",0,GUST.maxRank,GUST_MOVE.cooldownMs/1000,GUST.mpCost,"ฟันมีดคู่เป็นรูปพัด 2 ครั้ง โดนสูงสุด 3 ตัว",r=>`รวม ${gustPercent(r)}% ต่อเป้า`),
-  skill("spin","คมวายุวน","active","wind",1,10,3,10,"หมุนฟันรอบตัว 3 ครั้ง โดนสูงสุด 5 ตัว",damage(150,8)),
+  skill("gust",GUST.name,"active","wind",0,GUST.maxRank,GUST_MOVE.cooldownMs/1000,GUST.mpCost,"ฟัน 2 ครั้ง ส่งคมลมทะลุแนวไกล 310 หน่วย สูงสุด 3 ตัว",r=>`รวม ${gustPercent(r)}% ต่อเป้า`),
+  skill("spin","คมวายุวน","active","wind",1,10,3,10,"หมุนฟันรอบตัว 2 รอบ โดนสูงสุด 5 ตัว",damage(150,8)),
   skill("step","ก้าววายุ","buff","wind",2,5,30,10,"เพิ่มความเร็วโจมตีและเคลื่อนที่ นาน 12 วินาที",r=>`โจมตี / เดิน +${[5,6,7,8,10][r-1]}%`),
   skill("storm","พายุมีด","ultimate","wind",3,5,12,18,"สร้างพายุคมมีดรอบตัว โดนสูงสุด 6 ตัว",ranks([300,325,350,375,400],"% ต่อเป้า")),
-  skill("venom","คมพิษคราม","active","poison",5,10,2,7,"ฟันและฝังพิษ 3 วินาที สูงสุด 3 ตัว · โจมตีซ้ำต่อเวลาพิษ",r=>`ฟัน ${95+(r-1)*5}% + พิษ ${15+r-1}%/วิ ×3`),
-  skill("mist","ละอองพิษ","active","poison",6,10,3,11,"กวาดมีดโดนสูงสุด 5 ตัว กระจายพิษจากมอนที่ติดพิษในวง",damage(110,6)),
+  skill("venom","คมพิษคราม","active","poison",5,10,2,7,"ฟันกว้างแนวราบ ฝังพิษ 3 วินาที สูงสุด 3 ตัว · โจมตีซ้ำต่อเวลาพิษ",r=>`ฟัน ${95+(r-1)*5}% + พิษ ${15+r-1}%/วิ ×3`),
+  skill("mist","ละอองพิษ","active","poison",6,10,3,11,"โยนขวดตามเมาส์หรือเป้าล็อก แอ่งอยู่ 4 วิ โดน 5 ตัวพร้อมกัน ติดพิษตามคมพิษคราม",r=>"พื้น "+poolTickPercent(r)+"%/วิ ×4 + พิษ 3 วิ"),
   skill("deep","พิษฝังลึก","passive","poison",7,5,0,0,"เพิ่มดาเมจพิษที่ทำตามเวลาของสายพิษ",r=>`ดาเมจพิษ +${[8,12,16,20,24][r-1]}%`),
-  skill("maze","วงกตพิษ","ultimate","poison",8,5,10,18,"ปักคมมีดระเบิดหมอกพิษ 3 ระลอก สูงสุด 5 ตัว",ranks([210,230,255,275,300],"% ต่อเป้า")),
+  skill("maze","วงกตพิษ","ultimate","poison",8,5,10,18,"ขว้างมีด 5 เล่มใส่เป้าเดียว ต่อเวลาพิษตามคมพิษคราม",r=>"รวม "+volleyPercent(r)+"% + พิษ 3 วิ"),
   skill("lunge","เงาลอบเชือด","active","dark",10,10,2,7,"วาร์ปหลังเป้าฟัน 1 ครั้ง ทิ้งรอยเงา 4 วิ · โดนอีก 2 ตัวใกล้เคียง",r=>`เป้าหลัก ${110+(r-1)*5}% · รอบข้าง 50%`),
   skill("cross","คมเงาไขว้","active","dark",11,10,2.5,11,"ฟันไขว้สูงสุด 4 ตัว · ทำลายรอยเงาเพิ่มดาเมจเป้าหลัก 20%",damage(140,8)),
   skill("mark","รอยสังหาร","passive","dark",12,5,0,0,"คมเงาไขว้ที่ใช้รอยเงาได้รับโบนัสเพิ่ม",r=>`โบนัสคอมโบรวม ${[25,27,30,32,35][r-1]}%`),

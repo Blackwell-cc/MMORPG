@@ -2,7 +2,7 @@ import { DAGGERS as D, TRIAL_POINTS } from "@upclass/shared/data/assassin.ts";
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
-import { C2S } from "@upclass/shared";
+import { C2S, S2C, type MageBoltEvent } from "@upclass/shared";
 import { createServer } from "../../src/app.ts";
 import { setPlaytest } from "../../src/playtest.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
@@ -104,7 +104,7 @@ test("Gust learns in the Assassin book, charges once and cuts at most three dist
   await until(() => assassin.hits.length === 3,"first cut");
   assert.deepEqual(assassin.hits.map(h=>h.targetId).sort(),["slime-1","slime-2","slime-3"]);
   assert.equal(assassin.growths.at(-1)?.mp,g.mp-6);
-  target.x = 1200;
+  target.x = 1400;
   room.advance(500);
   await until(() => assassin.hits.length === 5,"return cut");
   assert.deepEqual(assassin.hits.filter(h=>h.hitIndex===1).map(h=>h.targetId).sort(),["slime-2","slime-3"]);
@@ -157,29 +157,104 @@ test("only the farthest blade contacts the exact outside edge",async()=>{
   await attack();room.advance(810);
   assert.equal(target.hp,hp);
 });
-test("full plan, spin 3 beats around the caster with one shared cap, step and storm",async()=>{
+test("full plan, spin 2 beats around the caster with one shared cap, step and storm",async()=>{
   const {room,assassin,cast}=await trained(Array.from({length:6},(_,i)=>({x:1000+75*Math.cos(i*Math.PI/3),y:800+75*Math.sin(i*Math.PI/3)})));
   await cast(D.spin.id,800);
-  await until(()=>contacts(assassin).length>=15);
+  await until(()=>contacts(assassin).length>=10);
   assert.equal(new Set(contacts(assassin).map(h=>h.targetId)).size,5);
-  assert.equal(contacts(assassin).length,15);
+  assert.equal(contacts(assassin).length,10);
   await cast(D.step.id,560);
   const p=room.state.players.get(assassin.sessionId)!;
   assert.equal(p.stepRank,5);
   await cast(D.storm.id,1300);
-  await until(()=>contacts(assassin).length>=51);
-  assert.equal(contacts(assassin).length,51);
+  await until(()=>contacts(assassin).length>=46);
+  assert.equal(contacts(assassin).length,46);
 });
-test("venom spreads, refresh replaces previous ticks, maze has three waves",async()=>{
-  const {room,assassin,cast}=await trained([{x:1050,y:800},{x:930,y:800}]);
-  await cast(D.venom.id,650);
-  await cast(D.mist.id,3450);
-  await until(()=>contacts(assassin).length>=9);
-  assert.equal(contacts(assassin).filter(h=>h.knife?.poison).length,3);
-  assert.equal(contacts(assassin).filter(h=>h.hitIndex>=10).length,6);
-  await cast(D.maze.id,1300);
-  await until(()=>contacts(assassin).length>=15);
-  assert.equal(contacts(assassin).length,15);
+test("gust pierces along each traveling edge once, and stops at the wall",async()=>{
+  const {room,assassin,cast}=await trained([55,195,265,303].map(dx=>({x:1000+dx,y:800})),{x0:1290,x1:1296,y0:720,y1:880});
+  for(const m of room.state.monsters.values())room.monster(m.id)!.update=()=>{};
+  const shots:MageBoltEvent[]=[];
+  assassin.sdk.onMessage(S2C.mageBolt,e=>shots.push(e));
+  await cast(D.gust.id,215);
+  await until(()=>contacts(assassin).length>=1);
+  assert.deepEqual(contacts(assassin).map(h=>h.targetId),["slime-1"]);
+  room.advance(540);
+  await until(()=>contacts(assassin).length>=6);
+  assert.equal(shots.length,2);
+  assert.ok(shots.every(s=>s.knifeFlight?.kind==="gust" && s.knifeFlight.x<1290));
+  for(const i of [0,1])assert.deepEqual(contacts(assassin).filter(h=>h.hitIndex===i).map(h=>h.targetId),["slime-1","slime-2","slime-3"]);
+});
+
+test("poison flask lands at cursor, checks late entries, stops ground hits on exit and expires",async()=>{
+  const {room,assassin,target,cast}=await trained([{x:1100,y:800},{x:1350,y:800}]);
+  for(const m of room.state.monsters.values())room.monster(m.id)!.update=()=>{};
+  const shots:MageBoltEvent[]=[];
+  assassin.sdk.onMessage(S2C.mageBolt,e=>shots.push(e));
+  await cast(D.mist.id,350);
+  assert.equal(target.hp,2000);
+  room.advance(300);
+  await until(()=>contacts(assassin).length>=1);
+  assert.equal(shots[0]?.knifeFlight?.x,1100);
+  assert.equal(shots[0]?.knifeFlight?.kind,"mist");
+  assert.ok(contacts(assassin)[0]?.knife?.poison);
+  room.state.players.get(assassin.sessionId)!.x=1430;
+  const entrant=room.monster("slime-2")!.state;
+  target.x=970; entrant.x=1150;
+  room.advance(200);
+  await until(()=>contacts(assassin).length>=2);
+  assert.ok(contacts(assassin)[1]?.knife?.poison);
+  room.advance(4900);
+  await until(()=>contacts(assassin).length>=11);
+  const indexes=(id:string)=>contacts(assassin).filter(h=>h.targetId===id).map(h=>h.hitIndex).sort((a,b)=>a-b);
+  assert.deepEqual(indexes(target.id),[0,11,12,13]);
+  assert.deepEqual(indexes(entrant.id),[0,1,2,3,11,12,13]);
+});
+
+test("venom sweeps horizontally and five ranged blades poison only the locked spawn",async()=>{
+  const {room,assassin,cast,target}=await trained([{x:1050,y:800},{x:1010,y:925}]);
+  for(const m of room.state.monsters.values())room.monster(m.id)!.update=()=>{};
+  const shots:MageBoltEvent[]=[];
+  assassin.sdk.onMessage(S2C.mageBolt,e=>shots.push(e));
+  await cast(D.venom.id,700);
+  await until(()=>contacts(assassin).length>=2);
+  assert.ok(contacts(assassin).every(h=>h.knife?.poison));
+  target.x=1320;
+  await sendAndWait(room,assassin,C2S.attack,{kind:"skill",requestId:newRequestId(),skillId:D.maze.id,targetId:target.id,aimX:1100,aimY:800});
+  room.advance(4200);
+  await until(()=>shots.length===5 && contacts(assassin).length>=13);
+  assert.ok(shots.every(s=>s.knifeFlight?.kind==="maze" && s.targetId===target.id));
+  const hits=contacts(assassin).filter(h=>h.actionId===shots[0]!.actionId);
+  assert.ok(hits.every(h=>h.targetId===target.id));
+  assert.deepEqual(hits.map(h=>h.hitIndex),[0,1,2,3,4,11,12,13]);
+  assert.ok(hits.slice(0,5).every(h=>h.knife?.poison));
+});
+
+test("locked flask lands on the monster, stays put and never ticks through a wall",async()=>{
+  const {room,assassin,target}=await trained([{x:1260,y:800},{x:1340,y:800}],{x0:1298,x1:1304,y0:700,y1:900});
+  for(const m of room.state.monsters.values())room.monster(m.id)!.update=()=>{};
+  const shots:MageBoltEvent[]=[];
+  assassin.sdk.onMessage(S2C.mageBolt,e=>shots.push(e));
+  await sendAndWait(room,assassin,C2S.attack,{kind:"skill",requestId:newRequestId(),skillId:D.mist.id,targetId:target.id,aimX:860,aimY:800});
+  room.advance(700);
+  await until(()=>contacts(assassin).length>=1);
+  assert.equal(shots[0]?.knifeFlight?.x,1260);
+  target.x=1110;
+  room.advance(150);target.x=1260;
+  const hp=target.hp;
+  room.advance(500);
+  assert.equal(target.hp,hp);
+  room.advance(4500);
+  await until(()=>contacts(assassin).length>=7);
+  assert.deepEqual(contacts(assassin).map(h=>h.targetId),Array(7).fill(target.id));
+});
+
+test("no target spends no mana for throwing knives",async()=>{
+  const {room,assassin}=await trained([{x:1400,y:800}]);
+  const mp=assassin.growths.at(-1)!.mp;
+  await sendAndWait(room,assassin,C2S.attack,{kind:"skill",requestId:newRequestId(),skillId:D.maze.id,aimX:1400,aimY:800});
+  await until(()=>assassin.rejected.length>0);
+  assert.equal(assassin.rejected[0]?.reason,"knife-no-target");
+  assert.equal(assassin.growths.at(-1)!.mp,mp);
 });
 test("blink marks, cross consumes once, night cuts five times within 890 ms",async()=>{
   const {room,assassin,cast}=await trained([{x:1190,y:800}]);

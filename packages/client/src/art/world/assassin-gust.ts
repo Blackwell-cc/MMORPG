@@ -1,9 +1,9 @@
-import { GUST_MOVE } from "@upclass/shared/data/assassin.ts";
+import { GUST_MOVE, WIND_BLADE } from "@upclass/shared/data/assassin.ts";
 import { UNIT } from "./units.ts";
 
 type Ctx = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
-const reach = GUST_MOVE.beats[0]!.reach / UNIT;
+const reach = WIND_BLADE.close / UNIT;
 const clamp = (t:number) => Math.min(1, Math.max(0,t));
 
 export function gustRing(c:Ctx, x:number, y:number, ms:number, calm:boolean) {
@@ -47,7 +47,7 @@ export function gustRing(c:Ctx, x:number, y:number, ms:number, calm:boolean) {
 // The two crescents sweep in opposite directions. Only the server awards hits.
 export function gustFan(c:Ctx, ms:number, angle:number, calm:boolean) {
   for (const [i,beat] of GUST_MOVE.beats.entries()) {
-    const t = (ms-beat.atMs+60)/292;
+    const t = (ms-beat.atMs+70)/174;
     if (t<=0 || t>=1) continue;
     const front = 1-(1-clamp(t*2.4))**2;
     const fade = clamp((1-t)*1.75);

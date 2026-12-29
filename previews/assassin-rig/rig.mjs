@@ -105,6 +105,19 @@ function head(c,img,r,id){
  if(id==='warrior') return w.head(c,img)
  if(id==='archer') return archer.hunter(c,img,r)
  if(id==='mage') return fit.scholar(c,img)
+ if(r.back){
+  // Two rear locks cover the face as the shoulders rotate past profile.
+  for(const side of [-1,1]){
+   c.save();c.scale(side,1);c.beginPath();c.rect(-155,-195,157,215);c.clip()
+   detail(c,img,'hair',431,538,.395,.335)
+   c.restore()
+  }
+  const {p,g}=brush(c)
+  p('M-72 -110 Q-28 -169 24 -140 Q85 -122 75 -69 L62 -76 Q76 -40 45 -11 L43 -24 Q33 0 7 10 L12 -6 Q-22 13 -48 -5 L-37 -10 Q-69 -17 -77 -56Z',
+    g(5,-150,-24,4,'#584044','#45343b','#241e26'),'#211820',3)
+  p('M-44 -100 Q4 -102 26 -134 Q11 -85 -33 -67 M48 -102 Q34 -48 -13 -27',null,'#78595b',4)
+  return
+ }
  detail(c,img,'hair',552,538,.335)
  if(r.blink>0){
   c.save()
@@ -204,7 +217,7 @@ function arm(c,img,r,key,k){
  }
 }
 function hand(c,img,r,key,k){
- const b=r[key],armed=k[key]==='dagger'
+ const b=r[key],armed=k[key]==='dagger' && !(key==='right'?r.freeRight:r.freeLeft)
  const near=key==='right'
  const turn=armed ? r.grip*(near ? 105 : 37) : 0
  const wristRoll=25*r.grip
@@ -252,13 +265,14 @@ function guide(c,r){
  }
 }
 export function draw(c,img,k,x,y,size,facing,r,showRig=false,id='assassin'){
- c.save();c.translate(x,y);c.scale(size*facing,size);c.imageSmoothingQuality='high'
+ c.save();c.translate(x,y);c.scale(size*facing*(r.reverse?-1:1),size);c.imageSmoothingQuality='high'
  c.drawImage(img.shadow,-171,-34,355,69)
- if(k.cape==='wine')joint(c,r.chest,()=>{
+ const mantle=()=>joint(c,r.chest,()=>{
   c.translate(-15,-91)
   c.rotate((-r.cape-r.chest.a*.7)*RAD)
   c.drawImage(img.partsAtlas,465,44,325,370,-147,-19,186,208)
  })
+ if(k.cape==='wine' && !r.back)mantle()
  else if(k.cape==='moss')archer.cape(c,r)
  else if(k.cape==='indigo')fit.cloak(c,r)
  // Mirror the complete stack when turning. The off hand never crosses
@@ -293,6 +307,12 @@ export function draw(c,img,k,x,y,size,facing,r,showRig=false,id='assassin'){
   c.scale(1-Math.max(0,twist)*.002,1)
   detail(c,img,'scarf',566,918,.335,.325)
  })
+ if(r.back && k.cape==='wine'){
+  joint(c,r.chest,()=>{
+    c.translate(4,-95);c.rotate(.23)
+    c.drawImage(img.partsAtlas,465,44,325,370,-97,-16,213,220)
+  })
+ }
  fit.mantle(c,img,r,k.cape)
  joint(c,r.neck,()=>{if(k.head==='atlas')fit.cap(c,img,()=>head(c,img,r,id));else head(c,img,r,id)})
  hand(c,img,r,'right',k)

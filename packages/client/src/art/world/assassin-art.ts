@@ -1,4 +1,4 @@
-import { technique, blinkSmoke } from "./assassin-fx.ts";
+import { technique, blinkSmoke, windOrbit } from "./assassin-fx.ts";
 import { DAGGERS as D, ASSASSIN_SCALE, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { gustRing, gustFan } from "./assassin-gust.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -57,15 +57,8 @@ export function portrait(c:Ctx,bits=0) {
 }
 export function ground(c:Ctx,p:WarriorView,now:number,calm:boolean) {
   if(p.life.kind!=="alive")return;
-  if(members.get(p)?.step) {
-    c.save();c.translate(p.x,p.y-12);c.scale(1,.42);
-    c.rotate(calm?0:now*4);
-    for(let i=0;i<3;i++){
-      c.rotate(Math.PI*2/3);
-      c.strokeStyle="#88ffe0";c.lineWidth=2;c.beginPath();c.arc(0,0,37,0,1.23);c.stroke();
-      c.fillStyle="#efffff";c.fillRect(35,-3,4,7);
-    }
-    c.restore();
+  if(members.get(p)?.step){
+    c.save();c.translate(p.x,p.y);windOrbit(c,now,false,calm);c.restore();
   }
   if(!p.action)return;
   const m=KNIFE_MOVES.get(p.action.move.moveId);
@@ -96,7 +89,7 @@ export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
   const base=rig.pose(now*1000,b.walked,moving?Math.min(1,(now-b.start)/.092):0,lean);
   const ms=a?(now-a.startAt)*1000:0;
   const times=move?.beats.map(b=>b.atMs)??[];
-  const spinning=move && [D.spin.id,D.storm.id,D.maze.id].includes(move.moveId);
+  const spinning=move?.moveId===D.storm.id;
   const shadow=move && (move.moveId===D.night.id || move.moveId===D.lunge.id);
   let poseMs=ms;
   if(move && !gust && !shadow){
@@ -106,7 +99,11 @@ export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
     else if(ms<=second)poseMs=170+180*(ms-first)/(second-first);
     else poseMs=350+270*(ms-second)/(move.durationMs-second);
   }
-  const r=shadow ? rig.shadowStrike(ms,base,times,move.durationMs) : spinning ? rig.whirl(ms,base,times,move.durationMs) : a ? rig.strike(poseMs,base,!!move) : base;
+  const r=move?.moveId===D.step.id ? rig.focus(ms,base)
+    : move?.moveId===D.spin.id ? rig.doubleTurn(ms,base,times,move.durationMs,calm)
+    : move?.moveId===D.venom.id ? rig.levelCut(ms,base)
+    : move && (move.moveId===D.mist.id || move.moveId===D.maze.id) ? rig.throwPose(ms,base,times,move.durationMs)
+    : shadow ? rig.shadowStrike(ms,base,times,move.durationMs) : spinning ? rig.whirl(ms,base,times,move.durationMs) : a ? rig.strike(poseMs,base,!!move) : base;
   const side=a?.facing??p.facing,k=ASSASSIN_SCALE/UNIT;
   c.save();
   c.translate(p.x,p.y);
@@ -129,6 +126,7 @@ export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
     }
   }
   rig.draw(c,img,kit(p.rigBits),0,0,k,side,r);
+  if(b.step && alive)windOrbit(c,now,true,calm);
   if(a && (!move||gust))rig.drawSlashes(c,paths,ms,r,0,0,k,side,gust);
   if(a&&gust)gustFan(c,ms,a.angle,calm);
   else if(a&&move)technique(c,move,ms,a.angle,true,calm);
