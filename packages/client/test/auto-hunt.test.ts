@@ -1,3 +1,4 @@
+import { KNIFE_BASIC_REACH, KNIFE_HOLD } from "@upclass/shared/data/assassin.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -98,7 +99,7 @@ test("G12.14 AUTO save v5: old saves tick the new Archer attacks once; an Archer
   const added=["archer.tempest","archer.thorns","archer.brand","archer.rain","archer.seed"];
   assert.ok(AUTO_SAVE_VERSION>=5);
   for (const id of ARCHER_HUNT_SKILLS) assert.ok(AUTO_DEFAULT.skills.includes(id),id);
-  assert.ok(AUTO_DEFAULT.skills.length<=40,"autoChoice keeps at most 40");
+  assert.ok(AUTO_DEFAULT.skills.length<=80,"autoChoice keeps at most 80");
   const archer=autoLoad({skills:["archer.volley"],v:4}).skills;
   assert.deepEqual(archer.filter(id=>id.startsWith("archer.")).sort(),[...added,"archer.volley"].sort(),"pierce unticked by the Archer stays unticked");
   const novice=autoLoad({skills:["warrior.skill1"],v:4}).skills;
@@ -109,16 +110,17 @@ test("G12.14 AUTO save v5: old saves tick the new Archer attacks once; an Archer
 });
 
 test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · เซฟเก่าติ๊กฟันฉับ โล่ผลักให้ครั้งเดียว · ว่าง = ว่าง · พักหายใจลึกไม่ใช่ท่าล่า",()=>{
-  assert.equal(AUTO_SAVE_VERSION,6);
+  assert.equal(AUTO_SAVE_VERSION,7);
   assert.ok(AUTO_DEFAULT.skills.includes("novice.slash") && AUTO_DEFAULT.skills.includes("novice.push"));
   assert.ok(!AUTO_DEFAULT.skills.includes("novice.breath"));
-  assert.ok(AUTO_DEFAULT.skills.length<=40,"autoChoice keeps at most 40");
+  assert.ok(AUTO_DEFAULT.skills.length<=80,"autoChoice keeps at most 80");
   assert.equal(isHuntSkill("novice.slash"),true);
   assert.equal(isHuntSkill("novice.breath"),false,"ฟื้นเลือด ไม่ใช่ท่าตีมอน");
   const old=autoLoad({skills:["warrior.skill1"],v:5}).skills;
   assert.ok(old.includes("warrior.skill1") && old.includes("novice.slash") && old.includes("novice.push"),"Novice เก่าที่แถบเปลี่ยนเป็นฟันฉับใช้ AUTO ต่อได้");
   assert.deepEqual(autoLoad({skills:[],v:5}).skills,[],"ว่าง = ผู้เล่นเลือกเอง");
-  assert.deepEqual(autoLoad({skills:["warrior.skill1"],v:6}).skills,["warrior.skill1"],"v6 = เลือกเองแล้ว ไม่เติม");
+  assert.ok(!autoLoad({skills:["warrior.skill1"],v:6}).skills.includes("novice.slash"),"v6 = เลือกเองแล้ว ไม่เติม Novice");
+  assert.deepEqual(autoLoad({skills:["warrior.skill1"],v:7}).skills,["warrior.skill1"],"v7 = เลือกเองแล้ว ไม่เติม");
   assert.ok(autoChoice({skills:["novice.slash","novice.vigor"]}).skills.includes("novice.slash"),"อ่านกลับได้ · ติดตัวทิ้ง");
   assert.ok(!autoChoice({skills:["novice.vigor"]}).skills.includes("novice.vigor"));
   const c=autoChoice(null);
@@ -126,6 +128,30 @@ test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · �
   assert.deepEqual(huntingSkills(c,bar,{"novice.slash":1,"novice.breath":1}),["novice.slash"],"โล่ผลักยังไม่เรียน · พักหายใจลึกไม่ใช่ท่าล่า");
   assert.deepEqual(huntingSkills(c,bar,undefined),["novice.slash"],"ยังไม่รู้ระดับ: ฟันฉับเริ่มที่ระดับ 1");
   assert.equal(canHunt({...c,basic:false},["novice.slash"]),undefined,"ปิดตีธรรมดา ฟันฉับพอให้ล่า");
+});
+
+test("(G5.121) AUTO knows every Assassin attack and the step buff; a save from before gets them once",()=>{
+  const bar={"1":{kind:"skill",id:"assassin.gust"},"2":{kind:"skill",id:"assassin.lunge"},"3":{kind:"skill",id:"assassin.step"},"4":{kind:"skill",id:"assassin.venom"}} as const;
+  const ranks={"assassin.gust":1,"assassin.lunge":2,"assassin.step":1,"assassin.venom":0};
+  const old=autoLoad({skills:["warrior.skill1"],v:6});
+  assert.deepEqual(huntingSkills(old,bar,ranks),["assassin.gust","assassin.lunge"]);
+  for(const id of ["gust","spin","storm","venom","mist","maze","lunge","cross","night","step"]) assert.ok(old.skills.includes("assassin."+id),id);
+  for(const id of ["deep","mark","instinct","critical","breath"]) assert.ok(!AUTO_DEFAULT.skills.includes("assassin."+id),id);
+  assert.deepEqual(autoLoad({skills:[],v:6}).skills,[],"ว่าง = ผู้เล่นเลือกเอง");
+});
+
+test("(G5.120) an Assassin swings from inside the knives' real reach and casts each skill inside its own",()=>{
+  const knife={...base,config:{...AUTO_DEFAULT,targets:["slime.leaf"],roam:true},melee:KNIFE_HOLD.auto};
+  const at=(x:number)=>[{...mob,x}];
+  assert.ok(KNIFE_HOLD.stop<KNIFE_HOLD.near && KNIFE_HOLD.near<KNIFE_HOLD.auto && KNIFE_HOLD.auto<KNIFE_HOLD.far && KNIFE_HOLD.far<KNIFE_BASIC_REACH);
+  assert.equal(huntOrder({...knife,mobs:at(122)}).kind,"attack");
+  assert.equal(huntOrder({...knife,mobs:at(123)}).kind,"approach");
+  const cross=[{id:"assassin.cross",reach:119}];
+  const far=huntOrder({...knife,mobs:at(115),ready:cross}), near=huntOrder({...knife,mobs:at(109),ready:cross});
+  assert.ok(far.kind==="attack" && far.skill===undefined,"ท่าสั้นกว่าระยะยืน: ตีธรรมดาไปก่อน ไม่ร่ายลม");
+  assert.ok(near.kind==="attack" && near.skill==="assassin.cross");
+  const blink=huntOrder({...knife,mobs:at(300),ready:[{id:"assassin.lunge",reach:380}]});
+  assert.ok(blink.kind==="attack" && blink.skill==="assassin.lunge");
 });
 
 test("Mage hunts with the attack spells on the bar, never the buffs or passives",()=>{

@@ -19,6 +19,7 @@ import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { WARRIOR_BASH, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
+import { cleanHotbar, type HotbarEvent, type HotbarSave } from "@upclass/shared/hotbar.ts";
 import { countOf } from "./potion.ts";
 
 /** (เฟส 2) ปุ่มของทั้ง 8 ช่องบนแถบลัด (V48: 1–8) */
@@ -417,6 +418,84 @@ export class HotbarItems {
     return changed;
   }
 
+  // ---- (G2.26 เจ้าของสั่ง 29 ธ.ค. 2026) แถบอยู่ค่าล่าสุดเสมอ: เซิร์ฟเวอร์จำให้ทีละตัวละคร ----
+  // เข้าเกมใหม่ เปลี่ยนลิงก์ เปลี่ยนเครื่อง = แถบเดิม · ที่จำในเบราว์เซอร์ยังใช้แสดงก่อนคำตอบมาถึง
+
+  /** ผู้เล่นจัดแถบเองในหน้านี้แล้ว (ไม่ใช่ที่เกมเติมให้) */
+  private touched = false;
+  private room: { event?: HotbarEvent; ranks: boolean; synced: boolean; send?: (layout: HotbarSave) => void } = { ranks: false, synced: false };
+
+  /** ฉากต่อสายส่งแถบให้เซิร์ฟเวอร์ (ส่งหลังเซิร์ฟเวอร์ตอบแถบที่จำไว้แล้วเท่านั้น) */
+  connect(send: (layout: HotbarSave) => void): void {
+    this.room.send = send;
+  }
+
+  /** S2C.hotbar ตอนเข้าห้องและต่อใหม่ · คืน true เมื่อแถบเปลี่ยน */
+  fromServer(event: HotbarEvent): boolean {
+    this.room.event = event;
+    return this.settle();
+  }
+
+  /** S2C.growth มาแล้ว (รู้อาชีพ เรียก setJob แล้ว) */
+  jobKnown(): boolean {
+    if (this.room.ranks) return false;
+    this.room.ranks = true;
+    return this.settle();
+  }
+
+  private settle(): boolean {
+    const { event, ranks, synced } = this.room;
+    if (!event || !ranks) return false;
+    delete this.room.event;
+    const layout = synced ? undefined : cleanHotbar(event.layout);
+    this.room.synced = true;
+    // เคยจำของอาชีพนี้ และยังไม่ได้จัดเองในหน้านี้ = ใช้ของเซิร์ฟเวอร์ · นอกนั้นส่งแถบตอนนี้ไปเก็บ
+    if (!layout || layout.job !== this.saveJob || this.touched) {
+      this.sendNow();
+      return false;
+    }
+    for (const id of layout.starter ?? []) (this.starterSeen ??= this.readStarterSeen()).add(id);
+    const next = parseHotbar(JSON.stringify(layout.slots), this.archer) ?? {};
+    if (JSON.stringify(next) === JSON.stringify(this.entries())) return false;
+    this.slots = next;
+    this.save();
+    return true;
+  }
+
+  private get saveJob(): HotbarSave["job"] {
+    return this.job ?? (this.archer ? "archer" : this.slot.startsWith("mage.") ? "mage" : this.slot.startsWith("assassin.") ? "assassin" : "base");
+  }
+
+  private sendNow(): void {
+    if (!this.room?.synced) return;
+    this.room.send?.({ job: this.saveJob, slots: this.entries(), starter: [...(this.starterSeen ??= this.readStarterSeen())] });
+  }
+
+  /**
+   * (G5.121 เจ้าของสั่ง 29 ธ.ค. 2026) เพิ่งเรียนสกิล (ระดับ 0 → 1 ขึ้นไป): ลงช่องว่างแรกเอง · ไม่ทับของที่วางไว้
+   * แทน G5.92 (25 ธ.ค. ให้ลากเอง) · เอาออกเองแล้วอัปต่อ = ไม่กลับมา · แถบเต็ม = คืนชื่อใน full ให้ฉากบอกผู้เล่น
+   */
+  learned(before: Readonly<Record<string, number>>, after: Readonly<Record<string, number>>): { fresh: string[]; placed: { key: HotbarKey; id: string }[]; full: string[] } {
+    const fresh = Object.keys(after).filter((id) => (before[id] ?? 0) <= 0 && after[id]! > 0 && isPlaceableSkill(id, after, this.archer));
+    const placed: { key: HotbarKey; id: string }[] = [];
+    const full: string[] = [];
+    for (const id of fresh) {
+      if (this.keyOfSkill(id)) continue;
+      const key = HOTBAR_KEYS.find((k) => !this.slots[k]);
+      if (!key) {
+        full.push(id);
+        continue;
+      }
+      this.slots[key] = { kind: "skill", id };
+      placed.push({ key, id });
+    }
+    if (placed.length) {
+      this.touched = true;
+      this.save();
+    }
+    return { fresh, placed, full };
+  }
+
   private starterSeen?: Set<string>;
 
   private readStarterSeen(): Set<string> {
@@ -485,6 +564,7 @@ export class HotbarItems {
     const e: HotbarEntry = { kind: "item", id: itemTypeId };
     for (const k of HOTBAR_KEYS) if (sameEntry(this.slots[k], e)) delete this.slots[k];
     this.slots[key] = e;
+    this.touched = true;
     this.save();
     return true;
   }
@@ -499,6 +579,7 @@ export class HotbarItems {
     if (sameEntry(this.slots[key], e)) return true;
     for (const k of HOTBAR_KEYS) if (sameEntry(this.slots[k], e)) delete this.slots[k];
     this.slots[key] = e;
+    this.touched = true;
     this.save();
     return true;
   }
@@ -513,6 +594,7 @@ export class HotbarItems {
     this.slots[to] = moving;
     if (other) this.slots[from] = other;
     else delete this.slots[from];
+    this.touched = true;
     this.save();
     return true;
   }
@@ -522,6 +604,7 @@ export class HotbarItems {
     if (!isHotbarKey(key)) return false;
     if (!this.slots[key]) return false;
     delete this.slots[key];
+    this.touched = true;
     this.save();
     return true;
   }
@@ -601,6 +684,7 @@ export class HotbarItems {
   }
 
   private save(): void {
+    this.sendNow();
     try {
       const remember = this.slot.startsWith("assassin.") || this.archer || !!this.job;
       this.storage?.setItem(this.layoutKey, JSON.stringify(remember ? {...this.slots,introduced:[...this.introduced]} : this.slots));

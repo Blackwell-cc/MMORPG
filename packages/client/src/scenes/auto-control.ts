@@ -9,9 +9,10 @@ import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { shotRange } from "../logic/archer-reach.ts";
+import { KNIFE_HOLD } from "@upclass/shared/data/assassin.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
-import { distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
+import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
   autoJump, huntTypes, autoBuffs, autoSkillRank, AUTO_RADIUS,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
@@ -283,6 +284,14 @@ export class AutoControl {
       advanced,range:page=>this.adjustRange(mapId,page)});
   }
 
+  /** (G5.121 เจ้าของสั่ง 29 ธ.ค.) สกิลที่เพิ่งเรียน: ติ๊กให้ AUTO ใช้เลย · ติดตัวหรือกดเองเท่านั้น = ข้าม */
+  learned(ids:readonly string[]) {
+    const add = ids.filter(id => autoSkillOk(id) && !this.config.skills.includes(id));
+    if (!add.length) return;
+    this.config = {...this.config, skills:[...this.config.skills,...add]};
+    this.saver.push({mapId:this.configMap, config:this.config});
+  }
+
   pickupFailed(id:string, full:boolean) {
     if (!this.run) return;
     if (full) return this.stop("กระเป๋าเต็ม");
@@ -461,7 +470,7 @@ export class AutoControl {
     const sight = this.sightOf(r.mapId);
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
-    const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
+    const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,quest:h.questHunt?.(),stepBack,collecting:r.loot});
     r.loot = keepPhase(r.loot, order, r.focus);
     // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป

@@ -46,6 +46,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "novice_outfit_archive",
       "pickup_requests",
       "player_appearance",
+      "player_hotbars",
       "player_maps",
       "player_spots",
       "player_vitals",

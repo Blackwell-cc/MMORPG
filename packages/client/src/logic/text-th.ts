@@ -777,6 +777,9 @@ export const TH = {
     potionKeys: "ยาวางได้ที่ช่อง 1–8",
     skillCleared: (n: string) => `เอาสกิลออกจากช่อง ${n} · กด K ลากกลับมาได้`,
     skillSet: (name: string, n: string) => `วาง${name}ที่ช่อง ${n}`,
+    /** (G5.121) อัปสกิลแล้วลงแถบเอง */
+    autoPlaced: (list: string) => `ลงแถบและ AUTO แล้ว · ${list}`,
+    barFull: (names: string) => handWords(`แถบเต็ม · ลาก${names}ไปทับช่องที่ต้องการ`, `แถบเต็ม · แตะ${names} แล้วแตะช่องที่ต้องการ`),
     skillCannot: "สกิลนี้วางบนแถบลัดไม่ได้",
     notLearned: (name: string) => `ยังไม่ได้เรียน${name}`,
     /** (G2.12) พักหายใจลึก (สกิล Novice) ฟื้นเลือดแล้ว · hp = ที่ฟื้นจริงจากเซิร์ฟเวอร์ */

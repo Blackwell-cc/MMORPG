@@ -5,6 +5,7 @@ import { BURST, ROOTS, ROOT_GUARD, WING } from "@upclass/shared/data/archer.ts";
 import { bonusTier, WARRIOR_BONUS_RULES } from "@upclass/shared/data/warrior-bonuses.ts";
 import { noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
+import { DAGGERS } from "@upclass/shared/data/assassin.ts";
 import { skillDef } from "./auto-hunt.ts";
 
 /** เหลือเวลาไม่เกินเท่านี้ = ต่ออายุได้แล้ว */
@@ -17,7 +18,7 @@ export const BUFF_ASK_MS = 1500;
 export const VALOR_BUFF_MS = 10_000;
 const VALOR = "warrior.valor";
 
-type Me = { hp: number; maxHp: number; guardUntil?: number | undefined; wingUntil?: number | undefined; burstUntil?: number | undefined; rootShieldUntil?: number | undefined };
+type Me = { hp: number; maxHp: number; guardUntil?: number | undefined; wingUntil?: number | undefined; burstUntil?: number | undefined; rootShieldUntil?: number | undefined; stepUntil?: number | undefined };
 
 /** เวลาบัฟที่จำเองจากท่าของเราที่เซิร์ฟเวอร์ยืนยัน (ธงชัยนักรบ) และคำขอที่เพิ่งส่ง */
 export class BuffClock {
@@ -36,7 +37,7 @@ export class BuffClock {
   /** บัฟนี้เหลืออีกกี่มิลลิวินาที (0 = ไม่มี) */
   left(id: string, me: Me, serverNow: number): number {
     const until = id === "warrior.guard" ? me.guardUntil : id === WING.id ? me.wingUntil : id === BURST.id ? me.burstUntil
-      : id === ROOTS.id ? me.rootShieldUntil : this.until.get(id);
+      : id === ROOTS.id ? me.rootShieldUntil : id === DAGGERS.step.id ? me.stepUntil : this.until.get(id);
     return Math.max(0, (until ?? 0) - serverNow);
   }
 }

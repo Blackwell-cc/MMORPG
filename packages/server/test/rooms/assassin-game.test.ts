@@ -1,3 +1,4 @@
+import { KNIFE_BASIC_REACH } from "@upclass/shared/data/assassin.ts";
 import { DAGGERS as D, TRIAL_POINTS } from "@upclass/shared/data/assassin.ts";
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -145,13 +146,14 @@ async function trained(slimes?:{x:number;y:number}[],wall?:Parameters<typeof set
   for(const m of room.state.monsters.values()) m.hp=m.maxHp=2000;
   return {...game,cast};
 }
-test("only the farthest blade contacts the exact outside edge",async()=>{
+test("(G5.120) every basic cut reaches the same distance, and one step farther none does",async()=>{
   const {room,target,assassin,attack}=await setup();
   room.monster('slime-1')!.update=()=>{}; // keep the contact boundary stationary after aggro
-  target.x=1000+79+room.monster("slime-1")!.def.bodyRadius;
+  assert.ok(KNIFE_BASIC_REACH>=130 && KNIFE_BASIC_REACH<165,"ไกลกว่าเดิม แต่สั้นกว่าดาบ");
+  target.x=1000+KNIFE_BASIC_REACH+room.monster("slime-1")!.def.bodyRadius;
   await attack();room.advance(810);
-  await until(()=>contacts(assassin).length>0);
-  assert.deepEqual(contacts(assassin).map(h=>h.hitIndex),[1]);
+  await until(()=>contacts(assassin).length>=3);
+  assert.deepEqual(contacts(assassin).map(h=>h.hitIndex),[0,1,2]);
   target.x+=1;
   const hp=target.hp;
   await attack();room.advance(810);

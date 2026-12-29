@@ -1626,6 +1626,18 @@ class SqliteSaveBackend implements SaveBackend {
     return this.#q.mapsOf.all(playerId).map((r) => str(r, "map_id"));
   }
 
+  /** (G2.26) แถบลัดของตัวละคร · ไม่รอดิสก์แบบเดียวกับจุดยืน (ไฟดับเสียแค่การจัดแถบครั้งท้าย) */
+  async getHotbar(playerId: string): Promise<string | null> {
+    this.#assertOpen();
+    const row = this.#q.hotbarOf.get(playerId);
+    return row ? str(row, "layout") : null;
+  }
+
+  async saveHotbar(playerId: string, layout: string): Promise<void> {
+    assertText(playerId, "playerId");
+    this.#withoutDiskWait(() => this.#transaction("saveHotbar", () => void this.#q.putHotbar.run(layout, Date.now(), playerId)));
+  }
+
   async getLastMap(playerId: string): Promise<string | null> {
     this.#assertOpen();
     const value = this.#q.lastMapOf.get(playerId)?.["last_map_id"];
@@ -1931,6 +1943,8 @@ interface Statements {
   lastMapOf: Query;
   seeMap: StatementSync;
   mapsOf: Query;
+  hotbarOf: Query;
+  putHotbar: StatementSync;
   putSpot: StatementSync;
   dropSpot: StatementSync;
   putVitals: StatementSync;
@@ -2047,6 +2061,11 @@ function prepareStatements(db: DatabaseSync): Statements {
     lastMapOf: q("SELECT last_map_id FROM players WHERE player_id = ?"),
     seeMap: db.prepare("INSERT OR IGNORE INTO player_maps (player_id, map_id, first_at) VALUES (?, ?, ?)"),
     mapsOf: q("SELECT map_id FROM player_maps WHERE player_id = ? ORDER BY first_at, map_id"),
+    hotbarOf: q("SELECT layout FROM player_hotbars WHERE player_id = ?"),
+    putHotbar: db.prepare(
+      "INSERT INTO player_hotbars (player_id, layout, saved_at) SELECT player_id, ?, ? FROM players WHERE player_id = ?" +
+        " ON CONFLICT (player_id) DO UPDATE SET layout = excluded.layout, saved_at = excluded.saved_at",
+    ),
     // (G1.30) เขียนเฉพาะเมื่อแมพล่าสุดของคนนี้คือแมพของจุดนั้น
     putSpot: db.prepare(
       "INSERT INTO player_spots (player_id, map_id, x, y, saved_at) SELECT player_id, last_map_id, ?, ?, ? FROM players WHERE player_id = ? AND last_map_id = ?" +

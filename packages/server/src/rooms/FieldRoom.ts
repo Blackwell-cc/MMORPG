@@ -156,6 +156,7 @@ import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "./ge
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
+import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
 import { attachMessageLimit } from "./message-limit.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, parseRevive, RequestMemory } from "./validate.ts";
 
@@ -462,6 +463,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     roomOpened(this.roomId);
     this.chat = attachChatRoom(this);
     attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
+    attachHotbarRoom(this); // (G2.26) จำแถบลัด
     this.cfg = this.fieldConfig();
     attachMessageLimit(this, { limit: this.cfg.messageLimit, mapId: this.fieldLayout.id }); // (G18.74) ก่อนมีคนเข้า
     // (G18.69) สวิตช์เปิด: สถานะช่องเดียวกันแต่ monsters ส่งตามมุมมองของแต่ละคน · ต้องตั้งก่อนเขียนอะไรลงสถานะ
@@ -600,6 +602,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
+    await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, this.fieldLayout.id);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom", this.fieldLayout.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");
@@ -646,6 +649,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
+    await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, this.fieldLayout.id);
     await sendQuestSnapshot(client, rt.playerId, "FieldRoom", this.fieldLayout.id);
     await sendNameRequired(client, rt.playerId, "FieldRoom");

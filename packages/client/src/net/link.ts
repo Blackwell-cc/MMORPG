@@ -167,6 +167,8 @@ export interface LinkEvents {
   chatReportResult: (e: ChatReportResult) => void;
   /** (G17.32 แชมป์ ทีม G) ผลส่งความเห็น (S2C.feedbackResult) */
   feedbackResult: (e: FeedbackResult) => void;
+  /** (G2.26) แถบลัดที่เซิร์ฟเวอร์จำไว้ (S2C.hotbar) */
+  hotbar: (e: import("@upclass/shared/hotbar.ts").HotbarEvent) => void;
   /** (G17.42) รุ่นของเกม รายการอัปเดต ประกาศก่อนปิดอัปเดต (S2C.updateNotice) ตอนเข้าห้อง ต่อใหม่ และเมื่อประกาศเปลี่ยน */
   updateNotice: (e: import("@upclass/shared/update-news.ts").UpdateNoticeEvent) => void;
 }
@@ -260,6 +262,8 @@ export interface GameLink {
   sendChatSync?(): boolean;
   /** (G17.32) ส่งความเห็นถึงทีม · requestId เดิมนับครั้งเดียว · คำตอบ feedbackResult · เมืองและทุ่ง */
   sendFeedback?(msg: FeedbackSendMessage): boolean;
+  /** (G2.26) ให้เซิร์ฟเวอร์จำแถบลัดของตัวละครนี้ · ไม่มีคำตอบ */
+  sendHotbar?(msg: import("@upclass/shared/hotbar.ts").HotbarSave): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

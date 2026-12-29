@@ -438,6 +438,12 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       mp INTEGER NOT NULL CHECK(mp >= 0),
       saved_at INTEGER NOT NULL
     ) STRICT`);
+    // (G2.26 29 ธ.ค. 2026) แถบลัดของตัวละคร · ตารางเพิ่มเติมนอกเลขรุ่นแบบเดียวกัน เซิร์ฟเวอร์รุ่นก่อนเปิดไฟล์ได้และไม่อ่าน
+    db.exec(`CREATE TABLE IF NOT EXISTS player_hotbars (
+      player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
+      layout TEXT NOT NULL CHECK(length(layout) <= 2000),
+      saved_at INTEGER NOT NULL
+    ) STRICT`);
     // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
     ensureVisitedMaps(db);
   }

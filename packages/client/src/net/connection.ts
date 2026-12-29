@@ -541,6 +541,11 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.chatSync, {});
   }
 
+  /** (G2.26) ให้เซิร์ฟเวอร์จำแถบลัดของตัวละครนี้ */
+  sendHotbar(msg: import("@upclass/shared/hotbar.ts").HotbarSave): boolean {
+    return this.send(C2S.hotbarSave, msg);
+  }
+
   sendFeedback(msg: FeedbackSendMessage): boolean {
     return this.send(C2S.feedbackSend, msg);
   }
@@ -824,6 +829,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.chatBlocks, (e: ChatBlocksEvent) => this.emitter.emit("chatBlocks", e));
     room.onMessage(S2C.chatReportResult, (e: ChatReportResult) => this.emitter.emit("chatReportResult", e));
     room.onMessage(S2C.feedbackResult, (e: FeedbackResult) => this.emitter.emit("feedbackResult", e));
+    room.onMessage(S2C.hotbar, (e) => this.emitter.emit("hotbar", e)); // (G2.26)
     // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));

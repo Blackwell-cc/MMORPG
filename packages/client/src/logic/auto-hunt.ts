@@ -7,6 +7,7 @@ import { CONSUMABLES, type ConsumableDef } from "@upclass/shared/data/consumable
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
 import { SHOT_INSIDE, STOP_INSIDE } from "./archer-reach.ts";
 import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
@@ -24,8 +25,8 @@ export type AutoChoice = {
   /** (G12.27) false = เก็บทันทีที่ตก (แบบเดิม) · true = ตีมอนใกล้ตัวให้หมดก่อน แล้วค่อยเดินเก็บรวดเดียว */
   lootAfter: boolean;
 };
-/** สกิลของรหัสนี้ (Warrior / Mage / Archer / G2.12 Novice) · ไม่มี = undefined */
-export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.get(id) ?? ARCHER_SKILL_BOOK.get(id) ?? NOVICE_SKILL_BOOK.get(id);
+/** สกิลของรหัสนี้ (Warrior / Mage / Archer / G2.12 Novice / G5.121 Assassin) · ไม่มี = undefined */
+export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.get(id) ?? ARCHER_SKILL_BOOK.get(id) ?? NOVICE_SKILL_BOOK.get(id) ?? ASSASSIN_SKILL_BOOK.get(id);
 /** สกิลทำดาเมจที่ AUTO ใช้ได้: กดใช้ มีในเกมแล้ว ไม่ใช่บัฟ/พาสซีฟ/คำราม และไม่ใช่เวทเสริม (โล่ เร่ง ฯลฯ) ของ Mage */
 export function isHuntSkill(id: string): boolean {
   const def = skillDef(id);
@@ -64,6 +65,10 @@ export function archerHuntOrder(ids: readonly string[], last?: string): string[]
 function noviceHuntSkills(): string[] {
   return NOVICE_SKILLS.filter((s) => isHuntSkill(s.id)).map((s) => s.id);
 }
+/** (G5.121) ท่าโจมตีและบัฟของ Assassin ที่ AUTO ใช้ได้ */
+function assassinAutoSkills(): string[] {
+  return [...ASSASSIN_SKILL_BOOK.keys()].filter((id) => isHuntSkill(id) || isAutoBuff(id));
+}
 /** ค่าเริ่มต้น: ใช้สกิลทำดาเมจทุกตัวที่เรียนแล้วและวางบนแถบลัด (huntingSkills กรองให้อีกชั้น) · ไม่รวมบัฟ/พาสซีฟ/คำราม */
 export const AUTO_DEFAULT_SKILLS = [
   ...[...SKILL_BY_ID.values()].filter(s => s.inGame && s.kind === "active" && s.id !== "warrior.rally").map(s => s.id).slice(0, 8),
@@ -72,6 +77,7 @@ export const AUTO_DEFAULT_SKILLS = [
   ...MAGE_SKILLS.filter(s => isHuntSkill(s.id)).map(s => s.id),
   // (G2.12 เจ้าของสั่ง 25 ธ.ค.) AUTO ของ Novice ใช้ฟันฉับ (และโล่ผลักเมื่อเรียนแล้ว)
   ...noviceHuntSkills(),
+  ...assassinAutoSkills(),
 ];
 export const AUTO_DEFAULT: AutoChoice = {
   // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว
@@ -185,7 +191,7 @@ export function huntTypes(known: Iterable<string>, sites: Iterable<string>, site
 }
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
-export const AUTO_SAVE_VERSION = 6;
+export const AUTO_SAVE_VERSION = 7;
 /** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
 const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
 /** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
@@ -211,6 +217,8 @@ export function autoLoad(saved: unknown, allowed: readonly string[] = FIELD_MONS
   }
   // (G2.12) รุ่นก่อน 6 ยังไม่มีสกิล Novice ใน AUTO: ติ๊กฟันฉับ โล่ผลัก ให้ครั้งเดียว (Novice เก่าที่แถบเปลี่ยนเป็นฟันฉับใช้ AUTO ต่อได้)
   if (version < 6 && config.skills.length) config.skills = [...new Set([...config.skills, ...noviceHuntSkills()])];
+  // (G5.121) รุ่นก่อน 7 AUTO ไม่รู้จักสกิล Assassin เลย: ติ๊กให้ครั้งเดียว
+  if (version < 7 && config.skills.length) config.skills = [...new Set([...config.skills, ...assassinAutoSkills()])];
   return config;
 }
 
@@ -291,6 +299,8 @@ type Drop = Point & { id: string; gear: boolean; left?: number };
 type PlanInput = {
   /** (G12.22) ตัวเราบนจอ (นำหน้าตำแหน่งที่ห้องรู้เล็กน้อย) ใช้เลือกของที่จะเดินไปเก็บ · ไม่ส่งมา = me */
   feet?: Point | undefined;
+  /** (G5.120) ระยะตีของ Assassin · ไม่ใส่ = ดาบ */
+  melee?: number | undefined;
   me: Point; anchor: Point; mage: boolean; archer?: boolean; archerReach?: number; focus?: string | undefined; config: AutoChoice;
   mobs: Mob[]; drops: Drop[]; ready: {id:string; reach:number}[];
   avoid: (id:string) => boolean; clear: (p:Point) => boolean;
@@ -329,7 +339,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const nearest = (a:Point,b:Point) => distance(me,a)-distance(me,b);
   // (G12.26) Archer: เป้าใหม่เริ่มยิงที่เกือบสุดระยะของบัฟตอนนี้ เป้าที่ยิงอยู่ยิงต่อจนสุดระยะ (เดิมหัก 20 เสมอ)
   const full = input.archerReach ?? ARCHER_RANGE;
-  const reach = input.archer ? full - SHOT_INSIDE : mage ? MAGE_RANGE - 20 : 132;
+  const reach = input.archer ? full - SHOT_INSIDE : mage ? MAGE_RANGE - 20 : input.melee ?? 132;
   // (G12.17) เป้าที่สู้อยู่ (เสียเลือดหรือโล่แล้ว ยังอยู่ในระยะตี) หลุดวงไปไม่เกิน AUTO_FINISH_MARGIN
   // และวงอยู่อีกฝั่งน้ำ: ตีให้จบก่อน ไม่เดินข้ามน้ำกลับ (ข้ามแล้วเซิร์ฟเวอร์คืนเลือดเต็ม) · ฆ่าแล้วค่อยกลับวง
   const finishing = (m: Mob) => !!input.water && m.id === focus && distance(me,m) <= reach &&
@@ -386,7 +396,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const open = clear(mob);
   if (open) {
     // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
-    const skill = ready.find(s => d <= (input.archer || mage ? Math.min(s.reach,limit) : Math.max(s.reach - 18,reach)));
+    const skill = ready.find(s => d <= (input.archer || mage ? Math.min(s.reach,limit) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
     if (skill) return {kind:"attack",target:mob,skill:skill.id};
   }
   if (d <= limit && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};

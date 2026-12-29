@@ -103,6 +103,7 @@ import { seatCombatStats } from "../growth/combat-stats.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
+import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
 import { attachMessageLimit } from "../rooms/message-limit.ts";
 
 /** จำคำตอบของ interact ล่าสุดต่อผู้เล่นไม่เกินเท่านี้ (requestId เดิมได้คำตอบเดิม) */
@@ -279,6 +280,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   override onCreate() {
     this.chat = attachChatRoom(this);
     attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
+    attachHotbarRoom(this); // (G2.26) จำแถบลัด
     this.cfg = currentTownRoomConfig();
     attachMessageLimit(this, { limit: this.cfg.messageLimit, mapId: TOWN_MAP_ID }); // (G18.74) ก่อนมีคนเข้า
     this.rng = this.cfg.random;
@@ -362,6 +364,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     await this.sendInventory(client, rt.playerId);
+    await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
@@ -409,6 +412,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     await this.sendInventory(client, rt.playerId);
+    await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");

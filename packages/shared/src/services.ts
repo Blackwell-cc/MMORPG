@@ -170,6 +170,9 @@ export interface WorldStore {
   getLastMap(playerId: string): Promise<string | null>;
   /** (G9.107) แมพที่เคยเข้าไปเอง (setLastMap จดให้) เรียงตามที่ไปก่อน */
   visitedMaps(playerId: string): Promise<string[]>;
+  /** (G2.26) แถบลัดของตัวละคร (JSON ของ HotbarSave) · null = ยังไม่เคยจำ */
+  getHotbar?(playerId: string): Promise<string | null>;
+  saveHotbar?(playerId: string, layout: string): Promise<void>;
   /**
    * (G1.30) จดจุดยืนของหลายคนในแมพเดียวเป็นรายการเดียว · ข้ามคนที่แมพล่าสุดไม่ใช่ mapId แล้ว
    * (ล้มแล้วแมพล่าสุดเป็นเมือง หรือย้ายแมพไปแล้ว) จุดของแมพเก่าจึงไม่ทับ

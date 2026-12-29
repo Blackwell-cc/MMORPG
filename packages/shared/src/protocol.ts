@@ -123,6 +123,8 @@ export const C2S = {
   chatSync: "chatSync",
   /** (G17.32 แชมป์ ทีม G 22 ธ.ค.) ส่งความเห็นถึงทีม · คำตอบ S2C.feedbackResult · ดู FeedbackSendMessage ใน feedback.ts · ทุกแมพ */
   feedbackSend: "feedbackSend",
+  /** (G2.26 แชมป์ 29 ธ.ค.) จำแถบลัดของตัวละครนี้ · ไม่มีคำตอบ · ดู HotbarSave ใน hotbar.ts · ทุ่งและเมือง */
+  hotbarSave: "hotbarSave",
   /**
    * (G18.69 แชมป์ E 23 ธ.ค.) พื้นที่ล่าของ AUTO แบบรัศมี · AutoAreaMessage = เปิด · {} = ปิด (หยุด AUTO เดินอิสระ ย้ายแมพ)
    * ห้องที่เปิดสวิตช์ nearMonsters ส่งมอนในวงนี้ให้ด้วย · มีผลแค่สิ่งที่ส่ง ไม่เปลี่ยนว่าตีอะไรได้
@@ -449,6 +451,8 @@ export const S2C = {
   chatReportResult: "chatReportResult",
   /** (G17.32 แชมป์ ทีม G 22 ธ.ค.) คำตอบของ C2S.feedbackSend · ดู FeedbackResult */
   feedbackResult: "feedbackResult",
+  /** (G2.26 แชมป์ 29 ธ.ค.) แถบลัดที่จำไว้ ตอนเข้าห้องและต่อใหม่ · ดู HotbarEvent ใน hotbar.ts */
+  hotbar: "hotbar",
   /** (G18.69 แชมป์ E 23 ธ.ค.) คำตอบของ C2S.monsterSites · จุดเกิดมอนทั้งแมพ · ดู MonsterSitesEvent */
   monsterSitesResult: "monsterSitesResult",
   /** (G3.12 แชมป์ E 26 ธ.ค.) ผลรอบตีหุ่นวัดดาเมจในเมือง ส่งให้คนตีคนเดียว · ดู DummyRound (data/town-dummy.ts) */

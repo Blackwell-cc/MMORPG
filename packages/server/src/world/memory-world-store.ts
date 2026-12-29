@@ -20,6 +20,7 @@ export function createMemoryWorldStore(): WorldStore {
   };
   const visited = new Map<string, Set<string>>();
   const quests = new Map<string, Map<string, QuestRow>>();
+  const hotbars = new Map<string, string>();
   const view = (questId: string, r: QuestRow): QuestRecord => ({
     questId,
     progress: r.progress,
@@ -50,6 +51,12 @@ export function createMemoryWorldStore(): WorldStore {
     },
     async visitedMaps(playerId) {
       return [...(visited.get(playerId) ?? [])];
+    },
+    async getHotbar(playerId) {
+      return hotbars.get(playerId) ?? null;
+    },
+    async saveHotbar(playerId, layout) {
+      hotbars.set(playerId, layout);
     },
     async getLastMap(playerId) {
       return lastMap.get(playerId) ?? null;

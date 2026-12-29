@@ -1,5 +1,5 @@
 import { gustTarget } from "@upclass/shared/rules/assassin.ts";
-import { DAGGERS, KNIFE_MOVES, SHADOW_REACH, stepFactor } from "@upclass/shared/data/assassin.ts";
+import { DAGGERS, KNIFE_HOLD, KNIFE_MOVES, SHADOW_REACH, stepFactor } from "@upclass/shared/data/assassin.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import { WARP_CALM_MS, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
@@ -866,6 +866,7 @@ export class FieldScene extends Phaser.Scene {
       serverNow: () => this.serverNow,
       selfPos: () => this.selfPos(),
     });
+    this.potions.slots.connect((layout) => this.link.sendHotbar?.(layout)); // (G2.26)
     this.hotbar = new HotbarControl({
       hud: this.hud,
       slots: this.potions.slots,
@@ -1088,6 +1089,7 @@ export class FieldScene extends Phaser.Scene {
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
       l.on("growth", (g) => this.onGrowth(g)),
       l.on("allocateStatsResult", (e) => this.growthReq.onResult(e)),
+      l.on("hotbar", (e) => { this.potions.slots.fromServer(e); }), // (G2.26)
       l.on("learnSkillsResult", (e) => {
         this.growthReq.onLearnResult(e);
         this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : (e.reason && TH.skills.reasons[e.reason]) || TH.skills.fail);
@@ -2444,12 +2446,12 @@ export class FieldScene extends Phaser.Scene {
     const shooter = this.isRanged() ? this.rangedPlayer() : undefined;
     const at = { x: r.rx, y: r.ry };
     const assassin = this.link.state?.players?.get(this.link.sessionId)?.assassinTrial;
-    const range = assassin ? 82 : shooter ? (shooter.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
+    const range = assassin ? KNIFE_HOLD.far : shooter ? (shooter.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
     // (G12.26) Archer: ระยะถึงมอนตัวจริงในห้อง และหยุดวิ่งที่เกือบสุดระยะ เลขเดียวกับ AUTO
     const real = shooter?.archerTrial ? this.link.state?.monsters?.get(id) ?? at : at;
     const sight = collisionFor(this.mapId, FIRST_MAP);
     const step = this.clickAttack.step({
-      now, distance: Math.hypot(real.x - me.x, real.y - me.y), ...(range !== undefined ? { range } : {}), ...(assassin ? {approach:70} : shooter?.archerTrial ? { inside: SHOT_INSIDE } : {}),
+      now, distance: Math.hypot(real.x - me.x, real.y - me.y), ...(range !== undefined ? { range } : {}), ...(assassin ? {approach:KNIFE_HOLD.near} : shooter?.archerTrial ? { inside: SHOT_INSIDE } : {}),
       // ยิงข้ามลำธารแล้วเลือดมอนเต็มกลับ (AUTO ก็อ้อมไปเหมือนกัน G12.17)
       clear: lineOfSight(sight, me, at) && !waterBetween(this.mapId)?.(me, at),
       walking: this.chaseWalk !== undefined,
@@ -2460,7 +2462,7 @@ export class FieldScene extends Phaser.Scene {
       this.autoWalk.stopAutoWalk();
       this.party.ownMove();
       this.followSteering = false;
-      if (this.clickMove.start(me, this.monsterWalk(id, assassin ? 58 : range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
+      if (this.clickMove.start(me, this.monsterWalk(id, assassin ? KNIFE_HOLD.stop : range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
     } else if (step === "give-up") {
       this.hud.notice(this.rivalId ? "ไปหาคู่ประลองไม่ได้" : "ไปหามอนตัวนี้ไม่ได้", "info");
       this.stopChase();
@@ -3574,6 +3576,7 @@ export class FieldScene extends Phaser.Scene {
     this.knownMp = g.mp;
     // (ลูกทีม ง เฟส 2) ระดับสกิลใช้ตัดสินว่าสกิลไหนวางบนแถบลัดได้ (เรียนแล้ว)
     if (this.sightMeter) this.sightMeter.dex = g.stats.dex;
+    const before = this.skillTree === g.skillTree ? this.knownSkillRanks : undefined;
     this.knownSkillRanks = { ...g.skillRanks };
     this.mageSkillPoints=g.skillPoints;
     this.mageSkillReset=g.mageSkillReset===true;
@@ -3587,10 +3590,23 @@ export class FieldScene extends Phaser.Scene {
     // (G2.12) ผัง Novice ใช้สกิล Novice บนแถบ (ดาบกวาดที่ค้างในช่อง → ฟันฉับ) · ผัง Warrior กลับกัน
     this.skillTree = g.skillTree;
     this.potions.slots.syncTree(g.skillTree, this.knownSkillRanks);
+    this.potions.slots.jobKnown(); // (G2.26)
+    if (before) this.placeLearned(before, this.knownSkillRanks);
     this.hud.setGrowth?.(g);
     if (setBagStrength(g.stats.str)) this.refreshBag(); // (G7.3) STR เปลี่ยน = ความจุกระเป๋าเปลี่ยน
     this.world.setOwnMp?.(g.mp, g.maxMp);
     this.potions.onGrowth(g); // (ยา MP · ลูกทีม ข) รู้มานาไว้ทาย "full-mp"
+  }
+
+  /** (G5.121 เจ้าของสั่ง 29 ธ.ค.) สกิลที่เพิ่งเรียนลงแถบและ AUTO เอง · อัปทีละหลายสกิล = ข้อความเดียว */
+  private placeLearned(before: Readonly<Record<string, number>>, after: Readonly<Record<string, number>>): void {
+    const { fresh, placed, full } = this.potions.slots.learned(before, after);
+    if (!fresh.length) return;
+    this.auto.learned(fresh);
+    this.hotbar?.update();
+    const text = full.length ? TH.hotbar.barFull(full.map(skillNameOf).join(" "))
+      : placed.length ? TH.hotbar.autoPlaced(placed.map((p) => `${skillNameOf(p.id)} ช่อง ${p.key}`).join(" · ")) : undefined;
+    if (text) this.hud.notice(text, full.length ? "warn" : "good");
   }
 
   /** (G16.40) เสียงคำตอบร้านค้าและยา: สำเร็จ = เสียงของเรื่องนั้น · ไม่สำเร็จ = เสียงทำไม่ได้ */

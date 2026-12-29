@@ -22,6 +22,13 @@ export const GUST_MOVE = {
 
 export const ASSASSIN_SCALE = .228 * 1.23;
 export const KNIFE_REACH = [66,79,68] as const; // peak blade tip x across each active arc at world scale
+/**
+ * (G5.120 เจ้าของสั่ง 29 ธ.ค. 2026) ระยะตีปกติของมีดคู่ เท่ากันทั้งสามจังหวะ (บวกรัศมีตัวมอนที่เซิร์ฟเวอร์)
+ * เดิมใช้ปลายมีดในภาพ (KNIFE_REACH 66–79) สั้นกว่าครึ่งของดาบ (165) และ AUTO ยืนตีที่ 132 จึงฟันลม
+ */
+export const KNIFE_BASIC_REACH = 140;
+/** ระยะยืนตีของหน้าเกม (อยู่ในระยะข้างบน เผื่อเน็ตช้า): near เริ่มฟัน · far มอนถอยเกินนี้จึงตาม · stop วิ่งไปหยุด · auto ระยะของ AUTO */
+export const KNIFE_HOLD = { stop: 82, near: 104, far: 128, auto: 122 } as const;
 export const SHADOW_REACH = 380;
 export const SHADOW_SPLASH = 85;
 export const STEP_DURATION = 12000;
