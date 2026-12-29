@@ -61,6 +61,7 @@ async function oldNovice(key: string) {
 
 async function enter(key: string) {
   const { room } = await makeRoom(colyseus, { slimes: [], spawn: { x: 600, y: 600 } });
+  (room as unknown as { atTrainer: () => boolean }).atTrainer = () => true; // (G4.41) รีเซ็ตได้ที่ครูเท่านั้น เทสต์นี้ตรวจแต้มที่คืน
   const sdk = await colyseus.sdk.joinById(room.roomId, { playerKey: key, name: "มือใหม่เก่า" });
   const growths: GrowthSnapshot[] = [], learned: LearnSkillsResult[] = [], resets: ResetSkillsResult[] = [], jobs: ChangeJobResult[] = [];
   sdk.onMessage(S2C.growth, (g: GrowthSnapshot) => growths.push(g));

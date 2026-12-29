@@ -733,7 +733,7 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .tdlg .tdlg-foot{position:static;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:6px}
 .touch-ui .tdlg .tdlg-hint{display:none}
 .touch-ui .tdlg .tdlg-page{margin-right:auto}
-.touch-ui .tdlg :is(.tdlg-next,.tdlg-act){height:46px;margin-left:0;font-size:16px}
+.touch-ui .tdlg :is(.tdlg-next,.tdlg-act,.tdlg-extra){height:46px;margin-left:0;font-size:16px}
 .touch-ui .tdlg .tdlg-act{flex:1 1 auto}
 
 /* รับภารกิจ สมุดภารกิจ */

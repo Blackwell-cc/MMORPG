@@ -23,6 +23,8 @@ import "./archer-skill-board.css";
 export interface ArcherResetDeps {
   info(): Omit<ResetState, "refund" | "needsTicket">;
   send(): boolean;
+  /** (G4.41) พาไปหาครูนาเดีย */
+  go(): void;
 }
 
 export const liveSkills = [VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, EMBER, BURST, SEED, THORNS, DEW, ROOTS, SIGHT, MARK, PULSE] as const;
@@ -157,6 +159,7 @@ export class ArcherSkillBoard {
         return { ...info, refund, needsTicket: this.needsTicket, pending: info.pending || this.pending };
       },
       send: () => reset.send(),
+      go: () => reset.go(),
     });
     this.liveNote = el("div","skw-plan-note",ui.planPanel);
     this.liveNote.textContent = "กดยืนยันเพื่อใช้แต้มของตัวละคร";
@@ -231,6 +234,9 @@ export class ArcherSkillBoard {
       this.select(this.submitted, this.pending ? "กำลังบันทึก…" : "ยังไม่ได้ส่งคำขออัปสกิล");
     };
   }
+
+  /** (G4.41) */
+  askReset() { this.resetPoints?.askNow(); }
 
   dismissPanel() {
     if (this.resetPoints?.dismiss()) return true;
@@ -441,7 +447,7 @@ export class ArcherSkillBoard {
       check.setAttribute("aria-label", need.met ? "ครบแล้ว" : "ยังไม่ครบ");
     }
     dt.status.textContent = this.feedback || (closed ? "ยังไม่เปิดให้เรียน"
-      : rank > this.accepted[id] ? `กดยืนยันเพื่อใช้แต้ม · รีเซ็ตฟรีถึงเลเวล ${SKILL_RESET.freeUntilLevel} จากนั้นใช้ตั๋ว`
+      : rank > this.accepted[id] ? `กดยืนยันเพื่อใช้แต้ม · รีเซ็ตที่ครูนาเดีย ฟรีถึงเลเวล ${SKILL_RESET.freeUntilLevel} จากนั้นใช้ตั๋ว`
       : id === PULSE.codexId && rank ? "สะสมข้ามธาตุได้ · โดนซ้ำตัวเดิมนับครั้งเดียว"
       : id === MARK.codexId && rank ? "กดสกิลหลักค้าง · ศรปกติไม่เพิ่มจำนวนชุด"
       : id === SIGHT.codexId && rank ? "ติดตัวตลอดเวลาที่ใช้ธนู · ไม่ต้องใส่แถบลัด"

@@ -16,9 +16,12 @@ export interface ResetState {
   pending: boolean;
   /** การเชื่อมต่อนี้ส่ง C2S.resetSkills ได้ */
   canSend: boolean;
+  /** (G4.41) ยืนใกล้ครูนาเดียแล้ว (รีเซ็ตได้ที่ครูเท่านั้น) */
+  atTrainer: boolean;
 }
 
-export type ResetBlock = "offline" | "pending" | "nothing" | "no-ticket";
+/** far = ไม่ได้อยู่กับครูนาเดีย: ปุ่มยังกดได้ (ถามพาไปหาครู) */
+export type ResetBlock = "offline" | "pending" | "nothing" | "far" | "no-ticket";
 
 /** แต้มที่ได้คืน = ผลรวมระดับที่เกินระดับเริ่มต้น (ระดับเริ่มต้นคงไว้ตามกติกาเซิร์ฟเวอร์) */
 export function refundPoints(
@@ -38,6 +41,7 @@ export function resetBlock(s: ResetState): ResetBlock | undefined {
   if (!s.canSend) return "offline";
   if (s.pending) return "pending";
   if (s.refund <= 0) return "nothing";
+  if (!s.atTrainer) return "far";
   if (s.needsTicket && s.tickets < 1) return "no-ticket";
   return undefined;
 }
@@ -57,8 +61,14 @@ export function resetTipLines(s: ResetState): string[] {
   if (block === "nothing") lines.push(R.nothing);
   else if (block === "offline") lines.push(R.offline);
   else if (block === "pending") lines.push(R.sending);
-  else if (block === undefined) lines.push(R.refund(s.refund));
+  else if (block === undefined || block === "far") lines.push(R.refund(s.refund));
   return lines;
+}
+
+/** (G4.41) กล่องตอนอยู่ไกลครู: บอกที่รีเซ็ต กติกา และสิ่งที่ต้องจ่าย แล้วถามว่าจะให้พาไปไหม */
+export function resetGoLines(s: ResetState): { title: string; body: string[]; yes: string; no: string } {
+  const R = TH.skills.resetPoints;
+  return { title: R.goTitle, body: [R.goWhere, R.rule(SKILL_RESET.freeUntilLevel), resetCostLine(s)], yes: R.goYes, no: R.no };
 }
 
 /** กล่องยืนยัน: บอกแต้มที่ได้คืนและสิ่งที่ต้องจ่าย */

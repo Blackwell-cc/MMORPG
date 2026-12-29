@@ -134,6 +134,12 @@ export const NPCS: readonly NpcDef[] = [
 
 export const NPC_BY_ID: ReadonlyMap<string, NpcDef> = new Map(NPCS.map((n) => [n.id, n]));
 
+/** (G4.41) อยู่ในระยะคุยกับครูนาเดีย = รีเซ็ตแต้มสกิลได้ · เซิร์ฟเวอร์ตัดสิน เครื่องผู้เล่นใช้บอกล่วงหน้า */
+export function atClassTrainer(mapId: string, at: { x: number; y: number }): boolean {
+  const n = NPC_BY_ID.get(CLASS_TRAINER_ID)!;
+  return n.mapId === mapId && Math.hypot(n.x - at.x, n.y - at.y) <= TALK_RANGE;
+}
+
 export function npcsOnMap(mapId: string): NpcDef[] {
   return NPCS.filter((n) => n.mapId === mapId);
 }

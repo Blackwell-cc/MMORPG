@@ -50,6 +50,7 @@ async function novice(skills: Record<string, number> = {}, others: Array<{ x: nu
   rt().growth.jobLevel = 10; // 9 skill points, like a Novice who farmed to the job change
   Object.assign(rt().growth.record.skillsLearned, skills);
   rt().growth.mp = 999;
+  (room as unknown as { atTrainer: () => boolean }).atTrainer = () => true; // (G4.41) the reset rules themselves; the place is tested below and in town
   const m = room.monster("slime-1")!;
   m.state.maxHp = m.state.hp = 10_000_000;
   m.stun(room.now + 1e9);
@@ -253,6 +254,15 @@ test("G4.8 reset: free at Lv 10, refunds Novice points, resend = same answer, no
   idle(room, 2000);
   assert.equal((await reset()).ok, true);
   assert.equal(snap().skillPoints, 9);
+});
+
+test("G4.41 reset: a field has no class trainer, so nothing is refunded there", async () => {
+  const { room, rt, learn, reset } = await novice();
+  delete (room as unknown as { atTrainer?: () => boolean }).atTrainer;
+  assert.equal((await learn({ "novice.push": 1 })).ok, true);
+  const out = await reset();
+  assert.deepEqual([out.ok, out.reason, out.refunded, out.ticketUsed], [false, "not-at-trainer", 0, false]);
+  assert.equal(rt().growth.record.skillsLearned["novice.push"], 1);
 });
 
 test("G4.8 reset: HP and MP stay within the new max; Lv 31 needs a ticket", async () => {
