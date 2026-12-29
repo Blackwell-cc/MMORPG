@@ -1,0 +1,13 @@
+{
+  "requests": 148,
+  "boss": true,
+  "bird": true,
+  "wind": 1145076,
+  "fog": 11205,
+  "glacierRoundtrip": true,
+  "pinesRoundtrip": true,
+  "return": [
+    6091,
+    6124
+  ]
+}

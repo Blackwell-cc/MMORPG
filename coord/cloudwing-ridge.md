@@ -14,4 +14,7 @@
 - TypeScript ทุก workspace ผ่าน · ตรวจ 148 ไฟล์ runtime ตรงต้นฉบับ 130 พื้นและ 16 sprite ขนาด/alpha ถูกต้อง · [ผล](../previews/cloudwing-ridge/asset-check.json)
 - ตรวจ 650 ordered atlas routes, 152 arrival-to-exit walks, 56 เส้นทางระหว่าง landmark, 1,977 จุดในลานบอส และสวิตช์ปิด
 
+- `npm run test:live-maps` 91/91 ผ่าน · test build/locked bundle/gate-sign/gate switch รวม 32/32 ผ่าน · asset_report ผ่าน
+- เล่นผ่าน browser และเซิร์ฟเวอร์ทดสอบ เดินไปผาวิหค ลานบอส หอสังเกตลม และข้ามประตูทั้งสองกลับจริง · [ภาพในเกม](../previews/cloudwing-ridge/bird.jpg) · [World Map](../previews/cloudwing-ridge/atlas.jpg) · [หลักฐาน](../previews/cloudwing-ridge/runtime-verification.json)
+
 งานต่อ G9.111/G9.59/G9.104/G17.23/G17.3 ตรวจรวมและออนไลน์ · G6.79/G6.80 มอนและบอสเมื่อรับแบบ ไม่มีเปลี่ยน schema หรือเซฟผู้เล่น
