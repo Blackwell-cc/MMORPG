@@ -1,3 +1,4 @@
+import { boostOf } from "@upclass/shared/boosts.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 import { touchFlow } from "./touch-flow.ts";
@@ -1120,12 +1121,18 @@ export class V88Windows {
     pu.lockBtn.dataset.locked = String(line.locked === true);
     pu.lockNote.textContent = pending ? TH.v88.lockPending : !this.lockAvailable ? TH.v88.lockTownOnly : line.locked ? TH.v88.lockedTag : "";
     // (อุปกรณ์ขั้น B) ของที่สวมอยู่ล็อกไม่ได้ · ปุ่มสวมใส่/ถอดเฉพาะอุปกรณ์
-    const showEquip = worn !== undefined || eq.kind !== "none";
+    const boost = boostOf(line.itemTypeId);
+    const showEquip = !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
     pu.equipNote.hidden = !showEquip;
-    if (showEquip) {
+    if (boost) {
+      pu.equipBtn.textContent = "ใช้งาน";
+      pu.equipBtn.disabled = !!line.locked || !this.actions?.useBoost;
+      pu.equipBtn.title = boost.effect;
+      pu.equipNote.textContent = boost.bound ? "ติดตัวละคร · ขายหรือเทรดไม่ได้" : "แลกเปลี่ยนกับผู้เล่นได้";
+    } else if (showEquip) {
       const act = worn ? this.actions?.unequip : this.actions?.equip;
       pu.equipBtn.textContent = worn ? TH.equip.takeOff : TH.equip.wear;
       const blocked = this.equipBlock(eq);
@@ -1209,6 +1216,10 @@ export class V88Windows {
   private quickEquip(stackId: string): void {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
+    if (boostOf(line.itemTypeId)) {
+      if (!line.locked && this.actions?.useBoost?.(stackId)) this.closeDetail();
+      return;
+    }
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
     if (eq.kind === "none" || !this.actions?.equip) return;
     const blocked = this.equipBlock(eq);
@@ -1226,6 +1237,7 @@ export class V88Windows {
   private pressEquipButton(): void {
     const d = this.detail;
     if (!d || !this.actions) return;
+    if (!d.equippedSlot && boostOf(this.bag.find(l=>l.stackId===d.stackId)?.itemTypeId)) return this.quickEquip(d.stackId);
     const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId);
     if (sent) this.closeDetail();
   }

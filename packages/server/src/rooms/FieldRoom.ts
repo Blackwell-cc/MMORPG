@@ -386,6 +386,20 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     },
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
+    boostAction: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt || rt.state.disconnected || rt.state.hp <= 0 || this.exits.isFrozen(rt.playerId, this.readClock())) return;
+      try {
+        const state = getServices().boosts?.act(rt.playerId, client.sessionId, msg);
+        if (state) {
+          client.send("boostState", state);
+          if (state.notice) void this.sendInventory(client, rt.playerId);
+        }
+      } catch (error) {
+        console.error("boostAction",error);
+        this.reject(client,requestIdOf(msg),"save-error");
+      }
+    },
     [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
     [C2S.revive]: (client: Client, msg: unknown) => this.handleRevive(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดในทุ่งได้ · ล้มอยู่ = dead
@@ -568,6 +582,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
     sendGrowth(client, rt.growth, rt.state.level);
+    const boosts = getServices().boosts;
+    if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendVisitedMaps(client, rt.playerId, this.fieldLayout.id);
@@ -583,6 +599,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     void this.spots.save(spotOf(rt)); // (G1.30)
     resetMark(rt);
     delete rt.pulse;
+    getServices().boosts?.pause(rt.playerId, rt.sessionId);
     rt.state.disconnected = true;
     rt.move = { x: 0, y: 0 };
     rt.buffered = null;
@@ -611,6 +628,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     // (G18.73) Client ใหม่ของการต่อใหม่ไม่มีมุมมองติดมา: ใส่ตัวเองกลับ (ได้ในสถานะแรกหรือ patch ถัดไป)
     this.own.show(client, rt.state);
     sendGrowth(client, rt.growth, rt.state.level);
+    const boosts = getServices().boosts;
+    if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendVisitedMaps(client, rt.playerId, this.fieldLayout.id);
@@ -811,6 +830,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   private removeRuntime(rt: PlayerRuntime) {
     this.runtimes.delete(rt.sessionId);
+    getServices().boosts?.pause(rt.playerId, rt.sessionId);
     this.state.players.delete(rt.sessionId);
     this.pendingHits = this.pendingHits.filter((h) => h.sessionId !== rt.sessionId);
     for (const m of this.monsterBrains.values()) m.forget(rt.sessionId);
@@ -2334,7 +2354,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const meadowTrial = classTrialOn() && this.state.mapId === "meadow-01" && m.def.codexKey && MEADOW_DROPS[m.def.codexKey];
     const jobPool = meadowTrial ? openingJobExp(m.def.exp) : jobExpFromBaseExp(m.def.exp);
     const jobShare = new Map(splitKillExp(jobPool, shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
-    const rolled = planKillDrops({ table: m.def.drops, level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
+    const rolled = planKillDrops({ boosted: id=>!!getServices().boosts?.active(id,"drop"), table: m.def.drops, level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     /**
      * (G10.27) เยลลี่ธรรมดาที่เป็นของผู้เล่นคนนี้คนเดียวในการตายครั้งนี้ (ลำดับใน rolled)
      * กองที่สมาชิกปาร์ตี้คนอื่นเก็บได้ด้วย (ใครเก็บก่อนได้ก่อน) ไม่นับ จึงไม่ถูกเปลี่ยนเป็นของบทสอนส่วนตัว (ตรงกับ Codex PR #5)
@@ -2421,6 +2441,9 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
    */
   private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number, jobGained: number, expPct = 100) {
     const p = rt.state;
+    const boosts = getServices().boosts;
+    if (boosts?.active(rt.playerId,"base")) gained = Math.floor(gained * 1.5);
+    if (boosts?.active(rt.playerId,"job")) jobGained = Math.floor(jobGained * 1.5);
     const r = applyExpGain(p.level, p.exp, gained);
     p.level = r.level;
     p.exp = r.exp;

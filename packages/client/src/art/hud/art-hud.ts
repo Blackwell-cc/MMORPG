@@ -1,3 +1,4 @@
+import { BoostStrip } from "../../ui/boost-strip.ts";
 // HUD ภาพจริงตามแบบ V34 ของ Codex · เจ้าของไฟล์: ลูกทีม ค
 // r8 (13 ธ.ค.): จัดครบแปดกลุ่มตาม hud34.png / compact.mjs ที่ขนาดเริ่มต้น 85%
 //   ซ้ายบน ข้อมูลตัวละคร + เงิน · ขวาบนค่อนกลาง ปุ่มลัด 6 ปุ่ม · ขวาบน มินิแมป A + ตัวติดตามภารกิจ v71
@@ -378,6 +379,12 @@ export class ArtHud implements HudView {
   private readonly restoreHostPosition: boolean;
   private readonly root: HTMLDivElement;
   private readonly status: CanvasPanel;
+  private readonly boosts: BoostStrip;
+  setBoosts(state:import("@upclass/shared/boosts.ts").BoostState,claim:()=>void,refresh:()=>void){
+    this.boosts.update(state, state.claimed ? ()=>this.notice("รับชุดบัฟไปแล้ว · เปิดกระเป๋าเพื่อเลือกใช้","info") : claim,refresh);
+    const gift = this.shortcuts.el.querySelector<HTMLElement>(".ahud-hit");
+    if(gift?.dataset.locked){delete gift.dataset.locked;this.staticDirty=true}
+  }
   private readonly shortcuts: CanvasPanel;
   private readonly hotbar: CanvasPanel;
   private readonly menu: CanvasPanel;
@@ -571,12 +578,13 @@ export class ArtHud implements HudView {
     this.status = new CanvasPanel(this.root, touch ? { x: S.x - 8, y: S.y - 8, w: S.w + 16, h: S.h + 18 } : V34.status.frame, statusAnchor, "status");
 
     // ปุ่มลัดบน: วาดด้วย canvas ปุ่มโปร่งใสทับ กดแล้วบอกว่ายังไม่เปิด
+    this.boosts = new BoostStrip(touch ? this.root : this.status.el, 226);
     this.shortcuts = new CanvasPanel(this.root, V34.shortcuts.frame, V34.shortcuts.anchor, "shortcuts");
     TH.r8.shortcuts.forEach((name, i) => {
       const x = shortcutCenter(i);
       const b = this.shortcuts.hit({ x: x - 28, y: V34.shortcuts.box.top - 2, w: 56, h: V34.shortcuts.labelY + 12 - V34.shortcuts.box.top }, name);
       b.dataset.locked = name;
-      b.addEventListener("click", () => this.locked(name));
+      b.addEventListener("click", () => i===0 && !b.dataset.locked ? this.boosts.gift() : this.locked(name));
     });
 
     // ช่องลัด + AUTO
@@ -1260,6 +1268,7 @@ export class ArtHud implements HudView {
     this.scene.events.off("destroy", this.onSceneEnd);
     this.itemDrag.cancel();
     this.shopD2.destroy();
+    this.boosts.destroy();
     this.v88.destroy();
     this.skillWindow.destroy();
     this.settingsWindow.destroy();
@@ -1495,6 +1504,7 @@ export class ArtHud implements HudView {
     if (this.menu.place(right, top + h * scale, scale, dpr)) this.staticDirty = true;
     this.touchBar?.place(T, { x: right - w * scale, y: top, w: w * scale, h: h * scale });
     this.touchChat?.place(T.chat);
+    this.boosts.touch(T);
     this.shareTouch(T);
     Object.assign(this.questList.style, { left: `${Math.round(T.quests.x)}px`, top: `${Math.round(T.quests.y)}px`, width: `${Math.floor(T.quests.w)}px` });
     this.questSpace = Infinity;

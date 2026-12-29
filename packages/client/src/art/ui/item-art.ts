@@ -1,3 +1,4 @@
+import { boostOf } from "@upclass/shared/boosts.ts";
 import { forestIcons } from "./forest-icons.ts";
 import { trainingOf } from "@upclass/shared/data/training.ts";
 // ไอคอนไอเทม V93 ของ Codex (art/final/items-v93 · approved 13 ธ.ค. 2026) · ลูกทีม ค รอบ 12
@@ -86,6 +87,8 @@ export function wornIconUrls(itemTypeIds: readonly string[]): string[] {
  * ไม่มีภาพ: มีข้อมูลไอเทมจริง (known) = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ (ไม่ใช้ป้ายแทนช่องว่างหรือของที่มีภาพ)
  */
 export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64, known: (id: string) => boolean = (id) => id in ITEM_TYPES): ItemIconPick {
+  const boost = boostOf(itemTypeId);
+  if(boost) return {kind:"art",url:"/art/boosts/"+boost.kind+".png"};
   if(itemTypeId && Object.hasOwn(forestIcons,itemTypeId))return {kind:"art",url:forestIcons[itemTypeId]!};
   if (itemTypeId === ITEM.coin) return { kind: "coin" };
   const art = itemTypeId ? ITEM_ART_FILES[itemTypeId] : undefined;
