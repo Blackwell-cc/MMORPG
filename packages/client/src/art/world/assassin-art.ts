@@ -1,4 +1,4 @@
-import { technique } from "./assassin-fx.ts";
+import { technique, blinkSmoke } from "./assassin-fx.ts";
 import { DAGGERS as D, ASSASSIN_SCALE, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { gustRing, gustFan } from "./assassin-gust.ts";
 import type { WarriorView } from "./warrior.ts";
@@ -17,7 +17,7 @@ import jacket from "../../../../../previews/archer-a-rig/atlas-jacket.png?url";
 import sky from "../../../../../previews/archer-a-rig/atlas-sky.png?url";
 
 type Ctx = CanvasRenderingContext2D;
-const members = new WeakMap<WarriorView,{lean:StrideLean,x:number,y:number,walked:number,start:number,moving:boolean,step:boolean}>();
+const members = new WeakMap<WarriorView,{lean:StrideLean,x:number,y:number,walked:number,start:number,moving:boolean,step:boolean,blink?:{x:number;y:number;start:number;face:number}}>();
 async function prepare() {
   const rig = await import("./codex/assassin/assassin.mjs");
   const img = await rig.load({approved,partsAtlas,shadow,face,parts,archer,hunter,mantles,scholar,"atlas-jacket":jacket,"atlas-sky":sky});
@@ -27,6 +27,10 @@ let art:Awaited<ReturnType<typeof prepare>>|undefined;
 let loading:Promise<void>|undefined;
 export function ready() {
   return loading ??= prepare().then(data=>{ art=data; });
+}
+export function blink(p:WarriorView,path:{x:number;y:number;toX:number;toY:number},now:number){
+  const b=members.get(p);
+  if(b)b.blink={x:path.x/UNIT,y:path.y/UNIT,start:now,face:path.toX>=path.x?1:-1};
 }
 export function has(p:WarriorView) { return members.has(p); }
 export function set(p:WarriorView,on:boolean,step=false) {
@@ -93,31 +97,36 @@ export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
   const ms=a?(now-a.startAt)*1000:0;
   const times=move?.beats.map(b=>b.atMs)??[];
   const spinning=move && [D.spin.id,D.storm.id,D.maze.id].includes(move.moveId);
-  // Retime the approved IK poses to each contact, including a second pair on Night.
+  const shadow=move && (move.moveId===D.night.id || move.moveId===D.lunge.id);
   let poseMs=ms;
-  if(move && !gust){
-    const pair=times.length===4 && ms>=(times[1]!+times[2]!)/2 ? 2 : 0;
-    const from=pair?(times[1]!+times[2]!)/2:0;
-    const to=times.length===4 && !pair?(times[1]!+times[2]!)/2:move.durationMs;
-    const first=times[pair]!, second=times[pair+1];
-    if(ms<=first)poseMs=170*(ms-from)/(first-from);
-    else if(!second)poseMs=170+450*(ms-first)/(to-first);
+  if(move && !gust && !shadow){
+    const first=times[0]!,second=times[1];
+    if(ms<=first)poseMs=170*ms/first;
+    else if(!second)poseMs=170+450*(ms-first)/(move.durationMs-first);
     else if(ms<=second)poseMs=170+180*(ms-first)/(second-first);
-    else poseMs=350+270*(ms-second)/(to-second);
+    else poseMs=350+270*(ms-second)/(move.durationMs-second);
   }
-  const r=spinning ? rig.whirl(ms,base,times,move.durationMs) : a ? rig.strike(poseMs,base,!!move) : base;
+  const r=shadow ? rig.shadowStrike(ms,base,times,move.durationMs) : spinning ? rig.whirl(ms,base,times,move.durationMs) : a ? rig.strike(poseMs,base,!!move) : base;
   const side=a?.facing??p.facing,k=ASSASSIN_SCALE/UNIT;
   c.save();
   c.translate(p.x,p.y);
   if(p.disconnected)c.globalAlpha*=.4;
   if(!alive){c.rotate(-side*1.12);c.globalAlpha*=.68;}
-  if(move?.moveId===D.lunge.id && !calm && ms>70 && ms<310){
-    c.save();c.globalAlpha*=.25;
-    for(let i=1;i<=3;i++){
-      rig.draw(c,img,kit(p.rigBits),-i*22*Math.cos(a!.angle),-i*22*Math.sin(a!.angle),k,side,r);
-      c.globalAlpha*=.55;
+  if(b.blink){
+    const age=(now-b.blink.start)*1000;
+    if(age>=520 || !alive)delete b.blink;
+    else{
+      c.save();c.translate(b.blink.x-p.x,b.blink.y-p.y);
+      blinkSmoke(c,age,false,calm);
+      if(!calm && age<410){
+        c.save();c.globalAlpha*=.77*(1-age/410);
+        c.filter="brightness(0.3) saturate(0.6)";
+        rig.draw(c,img,kit(p.rigBits),0,-age*.035,k,b.blink.face,rig.strike(62,base,true));
+        c.restore();
+      }
+      c.restore();
+      blinkSmoke(c,age,true,calm);
     }
-    c.restore();
   }
   rig.draw(c,img,kit(p.rigBits),0,0,k,side,r);
   if(a && (!move||gust))rig.drawSlashes(c,paths,ms,r,0,0,k,side,gust);

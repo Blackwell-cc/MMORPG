@@ -19,10 +19,11 @@ afterEach(async () => {
 });
 after(async () => { await server.shutdown(); });
 
-async function setup(slimes = [{ x: 1048, y: 800 }]) {
+async function setup(slimes = [{ x: 1048, y: 800 }], wall?:{x0:number;y0:number;x1:number;y1:number}) {
   setPlaytest(true);
   const { room } = await makeRoom(server, {
     spawn: { x: 1000, y: 800 }, slimes, monsterBreak: true,
+    ...(wall?{collision:{width:4000,height:3000,circles:[],rects:[wall]}}:{}),
   });
   const playerKey = newRequestId("shared");
   async function join(job: string) {
@@ -120,8 +121,8 @@ function contacts(player:ReturnType<typeof watch>) {
   return player.hits.filter(h=>h.targetKind==="monster");
 }
 
-async function trained(slimes?:{x:number;y:number}[]) {
-  const game=await setup(slimes);
+async function trained(slimes?:{x:number;y:number}[],wall?:Parameters<typeof setup>[1]) {
+  const game=await setup(slimes,wall);
   const {room,assassin}=game;
   await until(()=>assassin.growths.length>0,'initial stats');
   const before=assassin.growths.at(-1);
@@ -180,16 +181,18 @@ test("venom spreads, refresh replaces previous ticks, maze has three waves",asyn
   await until(()=>contacts(assassin).length>=15);
   assert.equal(contacts(assassin).length,15);
 });
-test("lunge reaches the marked victim, cross consumes once, night cuts four times",async()=>{
+test("blink marks, cross consumes once, night cuts five times within 890 ms",async()=>{
   const {room,assassin,cast}=await trained([{x:1190,y:800}]);
   await cast(D.lunge.id,710);
   assert.ok(room.state.players.get(assassin.sessionId)!.x>1100);
   await cast(D.cross.id,750);
-  await cast(D.night.id,1250);
-  await until(()=>contacts(assassin).length>=7);
+  await cast(D.night.id,890);
+  await until(()=>contacts(assassin).length>=8);
   assert.ok(contacts(assassin)[0]?.knife?.mark);
   assert.equal(contacts(assassin).filter(h=>h.knife?.consume).length,1);
-  assert.equal(contacts(assassin).length,7);
+  assert.equal(contacts(assassin).length,8);
+  assert.deepEqual(contacts(assassin).slice(-5).map(h=>h.hitIndex),[0,1,2,3,4]);
+  assert.ok(contacts(assassin).find(h=>h.knife?.consume)?.knife?.breakAt);
 });
 
 test("breath refunds only once for simultaneous kills and rejects casting passives",async()=>{
@@ -201,4 +204,71 @@ test("breath refunds only once for simultaneous kills and rejects casting passiv
   await sendAndWait(room,assassin,C2S.attack,{kind:"skill",skillId:D.breath.id,requestId:newRequestId(),aimX:1040,aimY:800});
   await until(()=>assassin.rejected.length>0);
   assert.equal(assassin.rejected.at(-1)?.reason,"unknown-skill");
+});
+
+test("blink snaps behind a distant locked target, no path damage, two splash hits",async()=>{
+  const {room,assassin,target}=await trained([{x:1380,y:800},{x:1180,y:800},{x:1365,y:850},{x:1370,y:745},{x:1340,y:747}]);
+  for(const m of room.state.monsters.values())room.monster(m.id)!.update=()=>{};
+  target.facing=Math.PI;
+  const request={kind:"skill",skillId:D.lunge.id,targetId:target.id,requestId:newRequestId(),aimX:1380,aimY:800};
+  await sendAndWait(room,assassin,C2S.attack,request);
+  const p=room.state.players.get(assassin.sessionId)!;
+  assert.equal(p.x,1432);
+  assert.equal(p.y,800);
+  assert.ok(Math.cos(p.facing)<-.99);
+  room.advance(100);
+  assert.equal(contacts(assassin).length,0);
+  room.advance(450);
+  await until(()=>contacts(assassin).length>=3);
+  const a=assassin.actions.find(a=>a.moveId===D.lunge.id)!;
+  assert.ok(a.path && a.path.fromAt===a.path.toAt);
+  const hits=contacts(assassin);
+  assert.equal(hits.length,3);
+  assert.ok(hits[0]?.knife?.mark);
+  assert.equal(hits.filter(h=>h.side).length,2);
+  assert.ok(hits.every(h=>h.targetId!=="slime-2"));
+});
+test("an unreachable blink spends no mana or cooldown, and a lethal cross still breaks the mark",async()=>{
+  const {room,assassin,target,cast}=await trained([{x:1381,y:800}]);
+  const mp=assassin.growths.at(-1)!.mp;
+  await sendAndWait(room,assassin,C2S.attack,{kind:"skill",skillId:D.lunge.id,requestId:newRequestId(),aimX:1381,aimY:800});
+  await until(()=>assassin.rejected.length>0);
+  assert.equal(assassin.rejected.at(-1)?.reason,"shadow-no-target");
+  assert.equal(assassin.growths.at(-1)!.mp,mp);
+  assert.equal(room.state.players.get(assassin.sessionId)!.x,1000);
+  target.x=1240;target.facing=Math.PI/2;
+  room.monster(target.id)!.update=()=>{};
+  await cast(D.lunge.id,550);
+  assert.equal(room.state.players.get(assassin.sessionId)!.y,748);
+  target.hp=1;
+  await cast(D.cross.id,700);
+  await until(()=>contacts(assassin).some(h=>h.killed));
+  assert.ok(contacts(assassin).at(-1)?.knife?.consume);
+  assert.equal(contacts(assassin).at(-1)?.knife?.mp,3);
+});
+
+test("a wall covering the back rejects blink, a narrow obstacle permits a rear flank",async()=>{
+  const {room,assassin,target}=await trained([{x:1300,y:800}],{x0:1326,y0:680,x1:1355,y1:920});
+  target.facing=Math.PI;
+  room.monster(target.id)!.update=()=>{};
+  const blink=()=>sendAndWait(room,assassin,C2S.attack,{kind:"skill",skillId:D.lunge.id,requestId:newRequestId(),aimX:1300,aimY:800});
+  await blink();
+  await until(()=>assassin.rejected.length>0);
+  assert.equal(assassin.rejected[0]?.reason,"shadow-no-target");
+  const p=room.state.players.get(assassin.sessionId)!;
+  assert.equal(p.x,1000);
+  target.x=1280;
+  await blink();
+  await until(()=>assassin.actions.some(a=>a.moveId===D.lunge.id));
+  assert.ok(p.x>target.x && p.x<=1310 && Math.abs(p.y-target.y)>30);
+});
+test("unmarked and expired crosses do not shatter",async()=>{
+  const {room,assassin,cast,target}=await trained();
+  room.monster(target.id)!.update=()=>{};
+  target.facing=Math.PI;
+  await cast(D.cross.id,800);
+  await cast(D.lunge.id,4700);
+  await cast(D.cross.id,700);
+  await until(()=>contacts(assassin).length>=5);
+  assert.equal(contacts(assassin).filter(h=>h.knife?.consume).length,0);
 });

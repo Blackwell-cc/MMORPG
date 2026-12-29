@@ -1,5 +1,5 @@
-import { statusGlyph } from './assassin-fx.ts';
-import { KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
+import { statusGlyph, breakShadow } from './assassin-fx.ts';
+import { DAGGERS, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { affinity } from "./mage-aura.ts";
@@ -372,6 +372,8 @@ export class ArtWorld implements WorldRenderer {
     lastContact?:{index:number;point:{x:number;y:number}};
   }>();
   private readonly mageContacts: {id:string;target:string;point?:{x:number;y:number};from:{x:number;y:number};at:number;radius:number}[]=[];
+  private readonly nightCues=new WeakMap<object,number>();
+  private readonly shatters:{x:number;y:number;at:number}[]=[];
   private readonly knifeMarks=new Map<string,{poison?:number;mark?:number}>();
   private knifeMp?:{at:number;mp:number};
   knifeContact(id:string,fx:NonNullable<import("@upclass/shared").HitEvent["knife"]>){
@@ -379,7 +381,10 @@ export class ArtWorld implements WorldRenderer {
     const at=nowS();
     if(fx.poison)state.poison=at;
     if(fx.mark)state.mark=at;
-    if(fx.consume)delete state.mark;
+    if(fx.consume){
+      delete state.mark;
+      if(fx.breakAt)this.shatters.push({x:toDemo(fx.breakAt.x),y:toDemo(fx.breakAt.y),at});
+    }
     if(fx.mp)this.knifeMp={at,mp:fx.mp};
     this.knifeMarks.set(id,state);
   }
@@ -1040,6 +1045,11 @@ export class ArtWorld implements WorldRenderer {
 
   /** (G5.19) แทงเปิดทาง: ทางพุ่งจริงจากเซิร์ฟเวอร์ */
   setStrikePath(actorId: string, moveId: string, path: { x: number; y: number; toX: number; toY: number }): void {
+    if(moveId===DAGGERS.lunge.id){
+      const p=this.players.get(actorId);
+      if(p)assassin.blink(p,path,nowS());
+      return;
+    }
     this.players.get(actorId)?.rig.setStrikePath(moveId, path, nowS());
   }
 
@@ -1769,6 +1779,11 @@ export class ArtWorld implements WorldRenderer {
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
+    for(let i=this.shatters.length-1;i>=0;i--){
+      const fx=this.shatters[i]!,age=now-fx.at;
+      if(age>=.56)this.shatters.splice(i,1);
+      else breakShadow(ctx,fx.x,fx.y,age/.56,rigCalm);
+    }
     for(const [id,fx] of this.knifeMarks){
       const target=this.monsters.get(id);
       if(!target||target.hp<=0){this.knifeMarks.delete(id);continue;}
@@ -2145,6 +2160,21 @@ export class ArtWorld implements WorldRenderer {
       // (G5.19) สกิล R T G B Y: เสียงและจังหวะโดนตามเวลาท่าของ Codex (ไม่มีคลื่นดาบกวาด)
       if (KNIFE_MOVES.has(a.move.moveId)) {
         const ms = (now-a.startAt)*1000;
+        if(a.move.moveId===DAGGERS.night.id){
+          let count=this.nightCues.get(a)??0;
+          const previous=count;
+          while(count<a.move.beats.length && ms>=a.move.beats[count]!.atMs-38)count++;
+          if(count>previous){
+            this.nightCues.set(a,count);
+            a.swung=true;
+            a.contacted=true;
+            if(this.hears(p)){
+              if(count===a.move.beats.length)this.sweepCue(p,"sweep");
+              else this.cue("basic",(count-1)%2,false,"",p);
+            }
+          }
+          continue;
+        }
         if (!a.swung && ms >= a.move.beats[0]!.atMs - 38) {
           a.swung = true;
           if (this.hears(p)) this.cue("basic", 0, false, "", p);

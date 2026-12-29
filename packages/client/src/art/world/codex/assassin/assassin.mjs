@@ -1447,11 +1447,37 @@ var gustKeys = [
   [620, rest]
 ];
 var gustTwist = [...twist.filter(([ms]) => ms <= 385), [455, { x: -4, y: -15 }], [620, { x: 0, y: 0 }]];
+var blinkKeys = [
+  ...keys2.filter(([t]) => t <= 216),
+  [310, { x: 12, y: -135, lean: 8, nod: -6, far: planted, arm: [55, 16, 18], off: [85, 71, 110] }],
+  [415, { x: -3, y: -134, lean: 2, nod: -2, arm: [113, 98, 57], off: [65, 51, 116] }],
+  [500, rest]
+];
+var blinkTwist = [...twist.filter(([t]) => t <= 216), [300, { x: 22, y: -20 }], [420, { x: -3, y: 3 }], [500, { x: 0, y: 0 }]];
+var repeatPair = (sequence, bridge) => [
+  ...sequence.filter(([t]) => t <= 385),
+  [440, bridge],
+  ...sequence.filter(([t]) => t >= 125).map(([t, p]) => [t + 360, p])
+];
+var nightKeys = repeatPair(keys2, { x: -4, y: -115, lean: 8, nod: -7, far: planted, arm: [92, 51, 45], off: [83, 23, 74] });
+var nightTwist = repeatPair(twist, { x: 11, y: -18 });
 function strike(ms, idle, gust = false) {
-  const end = gust ? 620 : duration;
+  return keyedStrike(ms, idle, gust ? gustKeys : keys2, gust ? gustTwist : twist);
+}
+function shadowStrike(ms, idle, beats, end) {
+  const night = beats.length === 5;
+  const times = [0, ...beats, end], poses = night ? [0, 170, 350, 530, 710, 900, 1160] : [0, 170, 500];
   if (ms <= 0 || ms >= end) return idle;
-  const p = track(gust ? gustKeys : keys2, ms);
-  const { x: turn, y: cloth2 } = track(gust ? gustTwist : twist, ms);
+  const i = times.findIndex((t) => t >= ms);
+  const u = (ms - times[i - 1]) / (times[i] - times[i - 1]);
+  const frame = poses[i - 1] + u * (poses[i] - poses[i - 1]);
+  return keyedStrike(frame, idle, night ? nightKeys : blinkKeys, night ? nightTwist : blinkTwist);
+}
+function keyedStrike(ms, idle, sequence, turns) {
+  const end = sequence.at(-1)[0];
+  if (ms <= 0 || ms >= end) return idle;
+  const p = track(sequence, ms);
+  const { x: turn, y: cloth2 } = track(turns, ms);
   const t = Math.min(1, ms / 62, (end - ms) / 85);
   const settle = 1 - t * t * (3 - 2 * t);
   const r = solve(p);
@@ -1626,6 +1652,7 @@ export {
   pose,
   screen,
   sets,
+  shadowStrike,
   stride,
   strike,
   trails,

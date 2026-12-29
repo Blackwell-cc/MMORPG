@@ -17,6 +17,8 @@ export const GUST_MOVE = {
 
 export const ASSASSIN_SCALE = .228 * 1.23;
 export const KNIFE_REACH = [66,79,68] as const; // peak blade tip x across each active arc at world scale
+export const SHADOW_REACH = 380;
+export const SHADOW_SPLASH = 85;
 export const STEP_DURATION = 12000;
 export const stepPercent = (rank:number) => [0,5,6,7,8,10][rank] ?? 0;
 export const stepFactor = (p:{stepUntil?:number;stepRank?:number},now:number) =>
@@ -65,7 +67,6 @@ function technique(key:Key,element:KnifeMove["element"],cap:number,reach:number,
   const def=DAGGERS[key];
   return {moveId:def.id,name:def.name,actor:"player",telegraphed:false,cap,element,durationMs,cooldownMs,percent,
     targeting:!cap?"self":spread?"cone":"circle", ...(spread?{spread}:{}),
-    ...(key==="lunge"?{travel:{fromMs:70,toMs:235}}:{}),
     beats:times.map(atMs=>({atMs,reach,damage:0,push:0,lunge:0,hitStopMs:0}))};
 }
 const attacks:KnifeMove[]=[
@@ -76,9 +77,9 @@ const attacks:KnifeMove[]=[
   technique("venom","poison",3,108,600,2000,[190],r=>95+5*(r-1),Math.PI*.8),
   technique("mist","poison",5,143,730,3000,[335],r=>110+6*(r-1)),
   technique("maze","poison",5,168,1200,10000,[255,585,915],r=>[210,230,255,275,300][r-1]!),
-  technique("lunge","dark",3,225,610,2000,[255],r=>110+5*(r-1)),
+  technique("lunge","dark",3,SHADOW_REACH,500,2000,[148],r=>110+5*(r-1)),
   technique("cross","dark",4,119,680,2500,[185,395],r=>140+8*(r-1),Math.PI*.9),
-  technique("night","dark",4,145,1150,12000,[165,385,605,865],r=>320+25*(r-1)),
+  technique("night","dark",4,145,890,12000,[100,235,370,505,680],r=>320+25*(r-1)),
 ];
 export const KNIFE_MOVES:ReadonlyMap<string,KnifeMove> = new Map(attacks.map(m=>[m.moveId,m]));
 export function splitCut(percent:number,index:number,count:number) {

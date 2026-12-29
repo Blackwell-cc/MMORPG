@@ -1,5 +1,5 @@
 import { gustTarget } from "@upclass/shared/rules/assassin.ts";
-import { KNIFE_MOVES, stepFactor } from "@upclass/shared/data/assassin.ts";
+import { DAGGERS, KNIFE_MOVES, SHADOW_REACH, stepFactor } from "@upclass/shared/data/assassin.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import { WARP_CALM_MS, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
@@ -2560,6 +2560,16 @@ export class FieldScene extends Phaser.Scene {
    */
   private skillTargetFrom(me: Vec2, skillId: string = GAME_RULES.skillMoveId): string | undefined {
     const move = moveForClass(getMove(skillId), this.isNovice(this.self?.key));
+    if(skillId===DAGGERS.lunge.id){
+      const mouse=this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+      const lock=this.clickAttack.target;
+      if(lock && this.isAliveMonster(lock))return lock;
+      const wanted=monsterUnder(mouse,this.targetCandidates());
+      const sight=collisionFor(this.mapId,FIRST_MAP);
+      const options=[...this.targetCandidates()].filter(t=>t.alive && lineOfSight(sight,me,t))
+        .map(t=>({...t,hp:1}));
+      return pickNearestInReach(me,options,SHADOW_REACH,wanted)?.id;
+    }
     if (!move || !facesNearest(move)) return undefined;
     const bash = skillId === WARRIOR_BASH.moveId;
     const reach = skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0);
@@ -3071,6 +3081,8 @@ export class FieldScene extends Phaser.Scene {
       this.skillLockId = targetId;
       this.skillLockUntil = this.selfAttackUntil;
     }
+    // Blink needs a confirmed landing and facing before starting its single cut.
+    if(plan.moveId===DAGGERS.lunge.id)return true;
     this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(moveForClass(plan.move, this.isNovice(this.self?.key)), plan, plan.rate), ...(targetId ? { targetId } : {}) }, now);
     return true;
   }
@@ -3209,6 +3221,22 @@ export class FieldScene extends Phaser.Scene {
     const matched = own && this.pendingAttacks.take(e.requestId) !== undefined;
     if (own && e.actorKind === "player") this.confirmOwnAction(e, matched);
     // (G5.19) แทงเปิดทางของเรา: เซิร์ฟเวอร์พาตัวไปตามทางนี้ (หยุดก่อนกำแพงแล้ว) ตัวเราเลื่อนตามโดยไม่เทียบตำแหน่ง
+    const blink=e.moveId===DAGGERS.lunge.id && e.path;
+    if(blink){
+      const now=performance.now();
+      if(own){
+        this.predictor.reset(blink.toX,blink.toY,now);
+        this.lastSelfStepAt=now;
+        this.selfFacing=e.angle??this.selfFacing;
+        this.skillLockId=e.targetId;
+      } else {
+        const remote=this.others.get(e.actorId);
+        if(remote){
+          remote.buffer.reset(now,blink.toX,blink.toY);
+          remote.rx=blink.toX;remote.ry=blink.toY;
+        }
+      }
+    }
     if (own && e.actorKind === "player" && e.path) {
       this.thrust = { path: e.path, holdUntil: e.path.toAt + this.link.rttMs() + SERVER_TICK_MS + 50 };
     }
@@ -3240,7 +3268,7 @@ export class FieldScene extends Phaser.Scene {
     }
 
     // ท่าของผู้เล่นที่เรายังไม่ได้เล่นภาพไปก่อน (ของคนอื่น หรือของเราหลังรีเฟรช)
-    if (e.actorKind !== "player" || matched) return;
+    if (e.actorKind !== "player" || (matched && !blink)) return;
     const from = own ? this.selfPos() : this.remotePos(this.others.get(e.actorId));
     if (!from) return;
     const target = e.targetId ? this.entityPos(e.targetId) : undefined;
@@ -3254,7 +3282,7 @@ export class FieldScene extends Phaser.Scene {
     const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
     this.world.playSwing({ ...spec, from, angle, own, actorId: e.actorId, elapsedMs: Math.max(0, this.serverNow - e.startedAt) });
     if (kind === "skill" && e.angle !== undefined) this.world.setSwingAngle?.(e.actorId, e.moveId, e.angle);
-    if (e.path) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
+    if (e.path && !blink) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
     this.noteSwing({ at: performance.now(), own, actorId: e.actorId, moveId: e.moveId, angle, actionId: e.actionId, ...(e.targetId ? { targetId: e.targetId } : {}) });
   }
 
