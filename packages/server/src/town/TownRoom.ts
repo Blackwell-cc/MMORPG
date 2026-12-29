@@ -51,7 +51,7 @@ import {
 } from "@upclass/shared";
 import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
-import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
+import { NPC_BY_ID, TALK_RANGE, atClassTrainer } from "@upclass/shared/data/npcs.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
 import { FIRST_STEPS_QUEST, questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
@@ -795,11 +795,17 @@ export class TownRoom extends Room<{ state: FieldState }> {
   }
 
   /** (G4.8 แชมป์ ทีม H) รีเซ็ตแต้มสกิลทั้งหมด · กติกาใน growth/skill-reset.ts · ในเมืองไม่มีท่าที่ค้าง (busy เสมอ false) */
+  /** (G4.41) ยืนใกล้ครูนาเดียพอจะรีเซ็ตแต้มสกิล */
+  private atTrainer(at: Point): boolean {
+    return atClassTrainer(TOWN_MAP_ID, at);
+  }
+
   private handleResetSkills(client: Client, raw: unknown): void {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     rt.growth.classWork = rt.growth.classWork.then(() => resetSkillPoints(client, rt.growth, rt.state, raw, {
       playerId: rt.playerId, frozen: this.exits.isFrozen(rt.playerId, this.readClock()), busy: false, room: "TownRoom",
+      atTrainer: this.atTrainer(rt.state),
       maxHp: () => seatCombatStats(rt.growth, rt.state.level).maxHp,
       refreshBag: () => this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId),
     })).catch((err) => console.error("[TownRoom] skill reset failed", err));

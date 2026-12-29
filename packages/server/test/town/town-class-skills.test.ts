@@ -6,10 +6,13 @@ import assert from "node:assert/strict";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {DatabaseSync} from "node:sqlite";
 import type {ColyseusTestServer} from "@colyseus/testing";
 import {C2S,S2C,type AllocateStatsResult,type ChangeJobResult,type GrowthSnapshot,type InventorySnapshot,type LearnSkillsResult,type RejectedEvent,type ResetSkillsResult} from "@upclass/shared";
 import {ROOM_TOWN,TOWN_MAP_ID} from "@upclass/shared/data/world.ts";
-import {CLASS_KIT_HATS,CLASS_KITS} from "@upclass/shared/data/items.ts";
+import {CLASS_KIT_HATS,CLASS_KITS,ITEM} from "@upclass/shared/data/items.ts";
+import {CLASS_TRAINER_ID} from "@upclass/shared/data/class-path-quest.ts";
+import {NPC_BY_ID,TALK_RANGE} from "@upclass/shared/data/npcs.ts";
 import {configureEntry,resetEntry} from "../../src/world/entry.ts";
 import {createServer} from "../../src/app.ts";
 import {createDurableServices,type DurableServices} from "../../src/persistence/index.ts";
@@ -92,10 +95,40 @@ test("G5.92 the town still refuses a Mage: unknown ids, Warrior and Archer skill
  assert.equal(none.ok,false);assert.equal(none.reason,"not-enough-points");
 });
 
+const giveTicket=(playerId:string)=>{const db=new DatabaseSync(join(dir,"save.sqlite"));try{db.prepare("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, 1, 1)").run("ticket-"+playerId,playerId,ITEM.skillResetTicket);}finally{db.close();}};
+const TRAINER=NPC_BY_ID.get(CLASS_TRAINER_ID)!;
+const beside=(p:{rt:()=>any},away=0)=>{Object.assign(p.rt().state,{x:TRAINER.x+away,y:TRAINER.y});};
+
+test("G4.41 skills are reset only beside Nadia, a resend after walking away gives the same answer, and Lv 31 pays one ticket",async()=>{
+ const p=await enter(await town(),"town-reset-place-"+newRequestId());
+ await p.become("assassin");
+ assert.equal((await p.learn({"assassin.gust":5,"assassin.spin":1})).ok,true);
+ const learned={...p.rt().growth.record.skillsLearned};
+ beside(p,TALK_RANGE+30);
+ const far=await p.ask(C2S.resetSkills,{});
+ assert.deepEqual([far.ok,far.reason,far.refunded],[false,"not-at-trainer",0]);
+ assert.deepEqual(p.rt().growth.record.skillsLearned,learned,"nothing changed");
+ beside(p,TALK_RANGE-10);
+ const id=newRequestId(),done=await p.ask(C2S.resetSkills,{requestId:id});
+ assert.deepEqual([done.ok,done.refunded,done.growth!.skillPoints],[true,6,9]);
+ beside(p,900);
+ const again=await p.ask(C2S.resetSkills,{requestId:id});
+ assert.deepEqual([again.ok,again.refunded],[true,6]);
+ assert.equal((await p.learn({"assassin.gust":2})).ok,true);
+ beside(p);p.rt().state.level=31;
+ assert.equal((await p.ask(C2S.resetSkills,{})).reason,"no-ticket");
+ const playerId=p.rt().playerId;
+ giveTicket(playerId);
+ const paid=await p.ask(C2S.resetSkills,{}) as Answer&{ticketUsed?:boolean};
+ assert.deepEqual([paid.ok,paid.refunded,paid.ticketUsed],[true,2,true]);
+ assert.equal((await p.ask(C2S.resetSkills,{})).reason,"nothing-to-reset");
+});
+
 test("G5.92 point reset and stat points work for a Mage in town",async()=>{
  const p=await enter(await town(),"town-mage-reset-"+newRequestId());
  await p.become("mage");
  assert.equal((await p.learn({"mage541.fire.1":3})).ok,true);
+ beside(p);
  const reset=await p.ask(C2S.resetSkills,{});
  assert.equal(reset.ok,true,JSON.stringify(reset));assert.equal(reset.refunded,3);
  assert.equal(reset.growth!.skillPoints,9);assert.equal(reset.growth!.skillRanks["mage541.fire.1"]??0,0);

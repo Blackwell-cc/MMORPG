@@ -1192,6 +1192,15 @@ export class ArtHud implements HudView {
     this.skillWindow.growthOutcome(o);
   }
 
+  /** (G4.41) */
+  openSkillReset(): void {
+    this.settingsWindow.close();
+    this.shopD2.close();
+    this.v88.close();
+    if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") return;
+    this.skillWindow.openReset(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");
+  }
+
   shopOutcome(o: ShopOutcome): void {
     this.shopD2.outcome(o);
     this.v88.outcome(o);
