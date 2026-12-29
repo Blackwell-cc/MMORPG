@@ -4,6 +4,8 @@ import {randomUUID} from "node:crypto";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {PAIRS} from "@upclass/shared/data/assassin-pairs.ts";
+import {SET_BY_ID,SETS,FOREST_GEAR} from "@upclass/shared/data/field-catalog.ts";
 import {ITEM} from "@upclass/shared/data/items.ts";
 import {rollForestQuality} from "@upclass/shared/data/meadow-quality.ts";
 import {gearSets} from "@upclass/shared/rules/gear-sets.ts";
@@ -60,5 +62,35 @@ test("G7.138 Assassin swaps each blade independently, shares clothing, keeps rol
    assert.equal((await worn()).some(w=>w.slot===slot),false);
   }
   assert.equal(gearSets(await worn()).active,null);
+  // Only seeded drops in the disposable database. Do not add a source to a live monster.
+  for(const {id,level,family} of PAIRS){
+   for(const itemTypeId of [id,id+"-off"]){
+    if(id!==right){
+     const quality=rollForestQuality(itemTypeId,randomUUID(),()=>.95)!;
+     const [drop]=s.loot.spawnDrops({monsterId:randomUUID(),x:1,y:1,topDamagePlayerId:playerId,now:0,
+      drops:[{itemTypeId,qty:1,x:1,y:1,quality}]});
+     assert.ok((await s.loot.pickup({requestId:randomUUID(),playerId,playerX:1,playerY:1,dropId:drop!.dropId,now:1})).ok,itemTypeId);
+    }
+    assert.equal(await equip(itemTypeId,level-1),false);
+    assert.ok(await equip(itemTypeId,level),itemTypeId);
+    assert.equal(SET_BY_ID[itemTypeId]??null,family);
+   }
+   const weapons=(await worn()).filter(w=>w.slot.endsWith("-hand"));
+   assert.equal(weapons.length,2);
+   assert.ok(weapons.every(w=>w.quality?.options.length===2));
+   const counts=gearSets(weapons,"maple","assassin").counts;
+   if(family)assert.equal(counts[family],1);
+   assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),family?1:0);
+  }
  }finally{await s.save.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test("G7.138 All existing set families and sword tiers have matching Assassin hands",()=>{
+ const families=new Set(PAIRS.map(pair=>pair.family).filter(Boolean));
+ assert.deepEqual(families,new Set(Object.keys(SETS)));
+ for(const gear of FOREST_GEAR){
+  if(gear.kind!=="sword")continue;
+  const key=SET_BY_ID[gear.id];
+  if(key)assert.ok(PAIRS.some(pair=>pair.family===key&&pair.level===gear.level),gear.id);
+ }
 });

@@ -1,3 +1,4 @@
+import {PAIRS} from "@upclass/shared/data/assassin-pairs.ts";
 // ชุดบนตัว Warrior V99g (G16.8 · แชมป์ 15 ธ.ค. 2026): ของที่สวม → บิตชิ้นของชุด · ของคนอื่นจาก PlayerState.gear
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -162,4 +163,16 @@ test("G7.98 empty hands stay independent of garments, legacy weapons and quivers
       }
     }
   }
+});
+
+test("G7.138 Every independent pair of Assassin hands survives mixed wardrobe encoding",()=>{
+  const digits=new Set<number>();
+  for(const main of PAIRS)for(const off of PAIRS){
+    const bits=lookBits({head:"ag-crest",body:"cc-coat",legs:"hw-maple-legs","right-hand":main.id,"left-hand":off.id+"-off"});
+    assert.ok(Number.isSafeInteger(bits)&&hasMain(bits)&&hasOff(bits));
+    const visible=FOREST_GEAR.filter((_,i)=>fieldCodes[i]!.matches(bits)).map(g=>g.id);
+    assert.deepEqual(visible.sort(),["ag-crest","cc-coat","hw-maple-legs",main.id,off.id+"-off"].sort());
+    digits.add(bits);
+  }
+  assert.equal(digits.size,PAIRS.length**2);
 });

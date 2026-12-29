@@ -48,10 +48,11 @@ export function set(p:WarriorView,on:boolean,step=false) {
   }
 }
 // Per draw state. Never attach another player's head or gear to the shared texture cache.
-function dressed(img:object,bits:number,equipped:boolean,head?:CharacterHead) {
+type PreviewBlades = {dagger?:HTMLImageElement;offDagger?:HTMLImageElement};
+function dressed(img:object,bits:number,equipped:boolean,head?:CharacterHead,preview?:PreviewBlades) {
   if(!equipped)return img;
   const layers=classLayers(outfitLayers({},bits,head?.key),bits);
-  return {...img, layers, customHead:fittedHead(head,layers,"hood")};
+  return {...img, layers:preview?{...layers,...preview}:layers, customHead:fittedHead(head,layers,"hood")};
 }
 function kit(bits:number, equipped = false) {
   const k={...art!.rig.sets.assassin};
@@ -85,13 +86,13 @@ export function ground(c:Ctx,p:WarriorView,now:number,calm:boolean) {
     c.restore();
   }
 }
-export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
+export function paint(c:Ctx,p:WarriorView,now:number,calm=false,preview?:PreviewBlades) {
   const b=members.get(p);
   if(!b||!art)return;
   const {rig,paths}=art;
   const equipped=p.starterOutfit || p.rigBits!==0;
   const worn=kit(p.rigBits,equipped);
-  const img=dressed(art.img,p.rigBits,equipped,p.look.head);
+  const img=dressed(art.img,p.rigBits,equipped,p.look.head,preview);
   const d=Math.hypot(p.wx-b.x,p.wy-b.y);
   b.x=p.wx;b.y=p.wy;
   const alive=p.life.kind==="alive";
