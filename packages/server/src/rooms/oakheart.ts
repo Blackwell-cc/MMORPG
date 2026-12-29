@@ -159,8 +159,9 @@ export class OakBrain extends MonsterBrain {
     const ready=(i:number)=>now>=this.cooldown[i]! && (i===0 || this.lastSkill!==i);
     let i=-1;
     if(this.stage===2 && ready(3)){
-      const count=(v:Point)=>players.filter(([,other])=>distance(v,other)<=155).length;
-      [sid,p]=players.sort((a,b)=>count(b[1])-count(a[1]))[0]!;
+      // Aim at the biggest group of fighters. People hunting nearby who never hit the boss are not chosen.
+      const count=(v:Point)=>targets.filter(([,other])=>distance(v,other)<=155).length;
+      [sid,p]=[...targets].sort((a,b)=>count(b[1])-count(a[1]))[0]!;
       i=3;
     }else if(d<=125 && ready(1))i=1;
     else if(far && ready(2)){[sid,p]=far;i=2;}

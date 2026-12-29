@@ -125,3 +125,21 @@ test("Oakheart • exclusive drops, exchange, accessory, gear options and calend
     assert.ok(bag.some(i=>i.itemTypeId==="oakheart-breeches" && i.quality));
   }finally{await s.save.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+test("Oakheart • the heart wave aims at fighters, never at a bigger group that is only hunting nearby",()=>{
+  const world=new OakCalendar();
+  world.defeat(0,"x",()=>0);
+  const fighter=new PlayerState(), hunters=[new PlayerState(),new PlayerState(),new PlayerState()];
+  const aimed:string[]=[];
+  const host:MonsterHost={
+    now:60000,collision:compileCollision(MEADOW_01),rng:()=>.5,sessionOfPlayer:id=>id==="me"?"s":undefined,
+    targetablePlayer:()=>fighter,targetablePlayers:()=>[...hunters.map((h,i):[string,PlayerState]=>["h"+i,h]),["s",fighter]],
+    newActionId:randomUUID,broadcastAction:e=>{if(e.moveId==="oak.heart-wave")aimed.push(e.targetId!);},resolveMonsterAttack:()=>{}
+  };
+  const b=new OakBrain(host,world,world.data.visit!);
+  fighter.x=b.home.x+60;fighter.y=b.home.y;
+  for(const h of hunters){h.x=b.home.x-400;h.y=b.home.y;}
+  b.state.hp=60000;b.onDamaged("me","s",35);
+  Object.assign(host,{now:60200});b.update(host,.05);
+  assert.deepEqual(aimed,["s"]);
+});
