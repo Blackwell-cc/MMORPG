@@ -61,7 +61,7 @@ export class BoostStrip {
       const gift = button("รับชุดบัฟ", "รับไอเทมบัฟ 4 ชิ้น ติดตัวละคร รับได้ครั้งเดียว เวลาเริ่มเมื่อกดใช้ในกระเป๋า");
       this.giftSlot.append(gift);
       gift.className = "boost-gift";
-      gift.insertAdjacentHTML("afterbegin", '<img src="/art/boosts/base.png" alt="">รับชุดบัฟ');
+      gift.insertAdjacentHTML("afterbegin", '<img src="/art/boosts/base.png?v=137" alt="">รับชุดบัฟ');
       gift.onclick = claim;
     }
     const icons = BOOST_KINDS.flatMap((k) => {
