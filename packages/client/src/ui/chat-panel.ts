@@ -259,6 +259,11 @@ export class ChatPanel {
     this.render();
   }
 
+  /** รหัสของเราเอง (ไอคอนแชตบนมือถือไม่นับข้อความตัวเอง) */
+  get selfId(): string | undefined {
+    return this.hooks?.selfId();
+  }
+
   isBlocked(playerId: string): boolean {
     return this.blocked.some((b) => b.playerId === playerId);
   }

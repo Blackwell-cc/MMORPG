@@ -134,8 +134,12 @@ export class TouchHudBar {
     };
     this.row.style.setProperty("--tch", `${Math.round(T.buttons.h)}px`);
     put(this.row, T.buttons.x, T.buttons.y);
-    put(this.questToggle, T.quests.x, T.quests.y);
+    put(this.questToggle, T.toggle.x, T.toggle.y);
+    this.questToggle.style.width = this.questToggle.style.height = `${Math.round(T.toggle.h)}px`;
     put(this.buffs, T.buffs.x, T.buffs.y);
+    // (G15.56) บัฟเรียงลงชิดขวา (จอตั้ง) หรือเรียงขวาแถวล่าง (จอนอน)
+    this.buffs.classList.toggle("down", T.buffDown);
+    this.buffs.style.setProperty("--tb", `${T.buffSize}px`);
     Object.assign(this.extras.style, { left: `${Math.round(menu.x)}px`, top: `${Math.round(menu.y + menu.h + 6)}px`, width: `${Math.round(menu.w)}px` });
   }
 

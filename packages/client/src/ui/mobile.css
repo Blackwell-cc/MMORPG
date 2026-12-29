@@ -28,43 +28,95 @@ html.touch-ui #game>canvas{touch-action:none}
 .tch-extras[hidden]{display:none}
 .tch-extra{height:46px;padding:0 8px;border:2px solid #152923;border-radius:11px;background:linear-gradient(#2f7a63,#18503f);box-shadow:inset 0 0 0 1px #e8b45c;color:#fff3cf;font:600 14px/1.2 Prompt,Tahoma,sans-serif;touch-action:manipulation}
 .tch-extra[hidden]{display:none}
-.tch-quest{position:absolute;pointer-events:auto;touch-action:manipulation;width:44px;height:44px;padding:0;border:2px solid #152923;border-radius:11px;background:linear-gradient(#fff7db,#ebce94);box-shadow:inset 0 0 0 1.5px #e8b45c;display:grid;place-items:center}
+.tch-quest{position:absolute;pointer-events:auto;touch-action:manipulation;box-sizing:border-box;width:44px;height:44px;padding:0;border:2px solid #152923;border-radius:11px;background:linear-gradient(#fff7db,#ebce94);box-shadow:inset 0 0 0 1.5px #e8b45c;display:grid;place-items:center}
 .tch-quest .tch-ico{width:30px;height:30px}
 .fold-quests .tch-quest{opacity:.85}
 .fold-quests .tch-quests{display:none!important}
 .ahud:has(.tch-quests[hidden]) .tch-quest{display:none}
-.tch-quests{position:absolute;align-content:start;gap:5px!important;overflow-y:auto;overflow-x:hidden;pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
+/* (G15.56) ขนาดและที่วางทั้งหมดมาจาก logic/touch-hud.ts ผ่านตัวแปร: --tk ตัวคูณตัวหนังสือ --qh/--qf กล่องเควสปกติ/ตอนสู้ --mpw/--mph แถบมอน --n* ข้อความแจ้ง */
+.tch-quests{position:absolute;align-content:start;gap:3px!important;max-height:var(--qh);overflow-y:auto;overflow-x:hidden;pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
 .tch-quests::-webkit-scrollbar{display:none}
-.tch-quests .ahud-tracker{min-height:50px;padding:5px 10px 6px;font-size:12.5px;pointer-events:auto;justify-content:center}
-.tch-quests .ahud-tracker-title{font-size:14px;gap:4px}
-.tch-quests .ahud-tracker-title img{width:18px;height:18px}
+.touch-ui :is(.mpanel,.dpanel):not([hidden])~.ahud .tch-quests{max-height:var(--qf)}
+/* หนึ่งเควสหนึ่งแถว: ชื่อกับความคืบหน้า แล้วปุ่มของเควสนั้นข้าง ๆ */
+.tch-quests .ahud-qbox{display:flex;gap:3px;height:calc(44px*var(--tk))}
+.tch-quests .ahud-tracker{flex:1;width:auto;min-width:0;min-height:0;height:100%;padding:0 8px;gap:0;font-size:calc(12px*var(--tk));line-height:1.25;pointer-events:auto;justify-content:center}
+.tch-quests .ahud-tracker-title{font-size:calc(12.5px*var(--tk));line-height:1.3;gap:4px}
+.tch-quests .ahud-tracker-title img{display:none}
 .tch-quests .ahud-quest-about{display:none}
-.tch-quests .ahud-quest-parts{font-size:12.5px;flex-wrap:nowrap;overflow:hidden}
+.tch-quests .ahud-quest-parts{font-size:calc(12px*var(--tk));line-height:1.3;flex-wrap:nowrap;column-gap:2px}
+/* ส่วนที่เสร็จ = เครื่องหมายถูก · แสดงคำเฉพาะส่วนที่ต้องทำตอนนี้ คำจึงไม่ถูกตัด */
+.tch-quests .ahud-quest-parts>span:not(.now){font-size:0}
+.tch-quests .ahud-quest-parts>span:not(.now,.done){display:none}
+.tch-quests .ahud-quest-parts>span:last-child:nth-child(1 of :not(.done)){display:inline-flex;font-size:inherit}
+.tch-quests .ahud-quest-parts>span::before{display:none}
+.tch-quests .ahud-quest-parts .now:not(:first-child){margin-left:3px}
+.tch-quests .ahud-tracker.about{justify-content:center}
+.tch-quests .ahud-quest-parts img{width:14px;height:14px}
+.tch-quests .ahud-tracker-line{gap:5px}
+/* ข้อความยาว (art-hud.ts fitQuests): สองบรรทัดเต็มกล่อง แทนที่ชื่อเควส */
+.tch-quests .long .ahud-tracker-title{display:none}
+.tch-quests .long .ahud-tracker-line>span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.3}
+.tch-quests .long .ahud-quest-parts{white-space:normal;line-height:1.3}
+.tch-quests .long .ahud-quest-parts .now{display:inline}
+.tch-quests .keep{white-space:nowrap}
+.tch-quests .ahud-tracker-line b img{width:16px;height:16px;margin:0}
+/* ขั้นที่เสร็จแล้ว: เครื่องหมายถูกอย่างเดียว ข้อความจึงพอหนึ่งบรรทัด */
+.tch-quests .ahud-tracker-line.done b{font-size:0}
 .tch-quests .ahud-new{font-size:12px}
-.tch-quests .ahud-quest-go{height:44px;min-width:58px;max-width:76px;top:50%;right:5px;translate:0 -50%;padding:0 7px;font-size:13px;white-space:normal;line-height:1.15;touch-action:manipulation}
-.tp-landscape .tch-quests .has-go .ahud-tracker{padding-right:82px}
+.tch-quests .ahud-quest-go{position:static;flex:none;width:calc(50px*var(--tk));max-width:none;height:100%;padding:0 2px;font-size:calc(12.5px*var(--tk));white-space:normal;line-height:1.2;touch-action:manipulation}
 .tch-quests .has-go .ahud-tracker-title{padding-right:0!important}
-.tp-portrait.tp-narrow .tch-quests .ahud-quest-go{position:static;translate:none;display:block;width:100%;max-width:none;margin-top:3px}
-.tch-buffs{position:absolute;display:flex;gap:6px}
-.tch-buffs>div{position:relative!important;left:auto!important;top:auto!important;width:42px;height:42px;font-size:18px}
-.tch-buffs :is(.ahud-guard-tip,.ahud-buff-tip){font-size:14px!important;padding:8px 12px;left:0;transform:none}
-.touch-ui .ahud-notice{font-size:max(13px,calc(15px*var(--t)));padding:4px 12px}
-.touch-ui .mpanel{font-size:12.5px}
-.touch-ui .mpanel :is(.mp-num,.mp-lv){font-size:12.5px}
-.touch-ui .loot-row{font-size:13px}
+.tch-buffs{--tb:42px;position:absolute;display:flex;gap:4px}
+.tch-buffs.down{flex-direction:column}
+.tch-buffs>div{position:relative!important;left:auto!important;top:auto!important;width:var(--tb);height:var(--tb);border-width:2px;font-size:max(13px,calc(var(--tb)*.42))}
+.tch-buffs>div[hidden]{display:none}
+.tch-buffs :is(.ahud-guard-tip,.ahud-buff-tip){font-size:14px!important;padding:8px 12px;left:0;bottom:calc(100% + 6px);transform:none}
+.tch-buffs.down :is(.ahud-guard-tip,.ahud-buff-tip){left:auto;right:calc(100% + 6px);bottom:0}
 
-/* แชต: ปกติ = แถวข้อความล่าสุด · แตะ = แผ่นเต็ม */
+/* (G15.56) ข้อความแจ้ง: ใต้กล่องเควสหรือแถบมอน จบเหนือกลางจอ · ใหม่สุดบนสุด แถวเก่าที่สูงไม่พอตกไปคอลัมน์ที่ถูกซ่อน */
+.touch-ui .ahud-notices{left:var(--nx);top:var(--ny);width:var(--nw);height:var(--nh);max-width:none;transform:none;translate:none;transition:none;display:flex;flex-flow:column wrap;align-content:flex-start;align-items:center;gap:calc(2px*var(--tk));overflow:hidden}
+.touch-ui .ahud-notices::before{content:"";order:-999999;width:100%;height:0;margin-bottom:calc(-2px*var(--tk));flex:none}
+.touch-ui :is(.mpanel,.dpanel):not([hidden])~.ahud .ahud-notices{left:var(--nfx);top:var(--nfy);width:var(--nfw);height:var(--nfh)}
+.touch-ui .ahud-notice{box-sizing:border-box;flex:none;max-width:100%;padding:calc(1px*var(--tk)) 9px;border:0;border-radius:8px;background:#102b2dd9;box-shadow:inset 0 0 0 1px #efc77799;font-size:calc(12.5px*var(--tk));line-height:calc(15px*var(--tk));overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.touch-ui .ahud-notice.warn{box-shadow:inset 0 0 0 1px #ffab58}
+.touch-ui .ahud-notice .keep{white-space:nowrap}
+
+/* (G15.56) มอนที่กำลังสู้: แถบเดียว ชื่อ เลเวล ธาตุที่แพ้และต้าน แล้วหลอด HP · โล่ = เส้นล่างของหลอด */
+.touch-ui .mpanel{width:var(--mpw);height:var(--mph);padding:1px 7px 2px;border-width:1.5px;border-radius:9px;background:#102b2de0;box-shadow:0 2px 6px #0005;grid-template:minmax(0,1fr) calc(13px*var(--tk))/minmax(0,1fr) auto;gap:1px 5px;font-size:calc(12px*var(--tk))}
+.touch-ui .mp-head{gap:4px;align-items:center}
+.touch-ui .mp-name{font-size:calc(12.5px*var(--tk));line-height:calc(15px*var(--tk))}
+.touch-ui .mp-lv{font-size:calc(12px*var(--tk))}
+.touch-ui .mp-row{grid-area:1/2;gap:3px;pointer-events:none}
+.touch-ui .mp-ic{width:calc(14px*var(--tk));height:calc(14px*var(--tk))}
+.touch-ui .mp-me{margin:0}
+.touch-ui :is(.mp-x,.mp-sep){display:none}
+.touch-ui .mp-weak .mp-w{color:#9be37f}
+.touch-ui .mp-resist .mp-w{color:#ffb28a}
+.touch-ui .mp-hp{grid-area:2/1/3/3}
+.touch-ui .mp-num{font-size:calc(12px*var(--tk));line-height:calc(12px*var(--tk))}
+.touch-ui .mp-sh{grid-area:2/1/3/3;align-self:end;z-index:1;height:3px;border:0;background:none}
+/* จอแคบ: คำว่าแพ้และต้านเหลือลูกศรขึ้นลง ชื่อมอนจึงเต็ม */
+.touch-ui .mpanel{container-type:inline-size}
+@container (max-width:185px){.touch-ui .mpanel .mp-w{font-size:0}.touch-ui .mpanel .mp-w::before{font-size:10px}.touch-ui .mp-weak .mp-w::before{content:"▲"}.touch-ui .mp-resist .mp-w::before{content:"▼"}.touch-ui .mpanel .mp-me{display:none}}
+/* ผลหุ่นวัดดาเมจ: ที่เดียวกับแถบมอน */
+.touch-ui .dpanel{width:var(--mpw);height:var(--mph);padding:0 8px;border-width:1.5px;border-radius:9px;background:#102b2de0;grid-template-rows:none;align-items:center}
+.touch-ui .dp-head{display:none}
+.touch-ui .dp-cell>b{font-size:calc(13px*var(--tk));line-height:1.15}
+.touch-ui .dp-cell>span{line-height:1.15}
+
+/* (G15.56) ของที่เก็บได้: แถวเล็กโปร่งชิดซ้ายเหนือแป้นเดิน (จอนอน: ข้างแป้นเดิน) */
+.touch-ui .loot-feed{gap:1px;container-type:inline-size}
+.touch-ui .loot-row{--icon:14px;box-sizing:border-box;height:16px;padding:0 6px 0 3px;gap:3px;border-radius:6px;font-size:12px;line-height:16px;background:#0b1f1e8c}
+@container (max-width:100px){.touch-ui .loot-row .ui-item{display:none}}
+
+/* (G15.55) แชต: ปกติ = ไอคอนเดียวกับตัวเลขที่ยังไม่อ่าน · แตะ = แผ่นเต็ม */
 .touch-ui .ahud-chat-anchor{inset:0;width:auto;height:auto;transform:none!important}
 .touch-ui .chat-a{width:auto!important;font-size:15px;touch-action:manipulation}
-.touch-ui .chat-a.tch-mini-chat{left:var(--cx);top:var(--cy);bottom:auto;width:var(--cw)!important;height:var(--ch);padding:3px 10px;border-radius:12px;opacity:.9;overflow:hidden}
-.tch-mini-chat :is(.chat-a-tabs,.chat-a-peer,.chat-a-composer){display:none}
-.tch-mini-chat .chat-a-feed{margin:0;overflow:hidden;pointer-events:none}
-.tch-mini-chat .chat-a-row{min-height:0;padding:0}
-.tch-mini-chat .chat-a-msg{font-size:13px;line-height:1.5}
-.tch-mini-chat .chat-a-name{font-size:13px;line-height:1.5}
-.tch-mini-chat .chat-a-row time{display:none}
-.tch-chat-open{display:none;position:absolute;inset:0;border:0;background:none;padding:0}
-.tch-mini-chat .tch-chat-open{display:block}
+.touch-ui .chat-a.tch-mini-chat{display:none}
+.tch-chat-open{position:absolute;pointer-events:auto;touch-action:manipulation;box-sizing:border-box;padding:0;border:2px solid #152923;border-radius:11px;background:linear-gradient(#fff7db,#ebce94);box-shadow:inset 0 0 0 1.5px #e8b45c;display:grid;place-items:center}
+.tch-chat-open:active{filter:brightness(.88)}
+.tch-chat-open svg{width:64%;height:64%}
+.tch-chat-open path{fill:#2f7a63;stroke:#173e38;stroke-width:2.4;stroke-linejoin:round}
+.tch-chat-open g{fill:#fff3cf}
 .tch-chat-close{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:#1d5447;color:#fff4ce;font:600 20px/1 Prompt,Tahoma,sans-serif}
 .touch-ui .chat-a:not(.tch-mini-chat){position:fixed;left:calc(var(--safe-l) + 6px);right:calc(var(--safe-r) + 6px);max-width:620px;margin:0 auto;bottom:calc(var(--kb) + max(6px,var(--safe-b)));height:min(calc(var(--vh) - var(--safe-t) - 12px),460px);padding:2px 10px 8px;z-index:2}
 .touch-ui .chat-a:not(.tch-mini-chat) .chat-a-tabs{height:48px;gap:2px}
@@ -84,21 +136,40 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .chat-a-btn{height:46px;font-size:16px;min-width:0;flex:1}
 .touch-ui .chat-a-count{font-size:12.5px}
 
-/* กรอบปาร์ตี้: แถวชื่อ + หลอด HP/MP */
-.touch-ui .pty-hud{padding:0;overflow:hidden}
-.touch-ui .pty-hud-title{height:32px;font-size:13px;padding:0 4px 0 8px;gap:5px}
-.touch-ui .pty-hud-title .pty-icon{width:18px;height:18px}
-.touch-ui .pty-hud-title b{font-size:12.5px}
-.touch-ui .pty-hud-title button{width:44px;height:32px}
-.touch-ui .pty-hud-row{height:44px;min-height:0;padding:2px 6px;gap:6px;touch-action:manipulation}
+/* (G15.56) กรอบปาร์ตี้: คนละช่องแคบ ชื่อ + หลอด HP/MP · จอตั้งเรียงลงชิดซ้าย จอนอนเรียงขวาแถวล่าง · ช่องหัวทั้งช่องคือปุ่มย่อขยาย */
+.touch-ui .pty-hud{padding:0;overflow:hidden;box-sizing:border-box;border-width:0;box-shadow:inset 0 0 0 1px #efc77780;background:#102b2dc7}
+.touch-ui .pty-hud.compact .pty-hud-title{position:relative;display:grid;grid-template:24px 16px/24px 1fr;height:44px;padding:2px 0 0 2px;gap:0;box-sizing:border-box}
+.touch-ui .pty-hud-title .pty-icon{width:24px;height:24px}
+.touch-ui .pty-hud-title span{display:none}
+.touch-ui .pty-hud-title b{grid-area:2/1/3/3;font-size:12px;line-height:15px;text-align:center}
+.touch-ui .pty-hud-title button{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0 6px 0 0;border:0!important;background:none!important;text-align:right;font-size:18px;line-height:26px;touch-action:manipulation}
+.touch-ui .pty-hud.compact .pty-hud-list{overflow:hidden}
+.touch-ui .pty-hud.compact .pty-hud-row{box-sizing:border-box;height:44px;min-height:0;min-width:0;padding:1px 4px;gap:0;touch-action:manipulation}
+.touch-ui .pty-hud-line small{display:none}
+.tp-landscape .pty-hud{display:flex;height:44px;width:auto!important}
+.tp-landscape .pty-hud[hidden]{display:none}
+.tp-landscape .pty-hud-title{width:44px;flex:none}
+.tp-landscape .pty-hud.compact .pty-hud-list{flex-direction:row}
+.tp-landscape .pty-hud.compact .pty-hud-row{width:46px;border-width:0 0 0 1px;border-radius:0}
+
+/* (G15.58) ป้ายเบต้า: หน้าโหลด = ประโยคเต็มที่ขอบล่าง · ในเกม = ป้าย BETA เล็กในที่ที่ผังเว้นไว้ · ซ่อนเมื่อเปิดหน้าต่าง */
+html.touch-ui .bg-tag{top:auto;bottom:calc(3px + var(--safe-b));font-size:12px}
+html.touch-ui[data-touch-hud] .bg-tag{left:var(--beta-x);top:var(--beta-y);bottom:auto;transform:none;box-sizing:border-box;width:44px;height:14px;padding:0;border-radius:5px;line-height:14px;text-align:center;opacity:.8}
+html.touch-ui[data-touch-hud] .bg-tag>:not(i){display:none}
+html.touch-ui[data-touch-hud] .bg-tag>i{display:block}
+html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .pty-hud-row .pty-pic{display:none}
-.touch-ui .pty-hud-info{gap:1px}
-.touch-ui .pty-hud-line b{font-size:12.5px;line-height:16px}
-.touch-ui .pty-hud-line small{font-size:12px}
-.touch-ui .pty-hud-foot{display:none!important}
-.touch-ui .pty-hud-meter{height:9px}
-.touch-ui .pty-hud-meter b{display:none}
-.touch-ui .pty-hud-more{height:20px;font-size:12.5px;line-height:20px}
+.touch-ui .pty-hud-info{gap:1px;grid-template-columns:minmax(0,1fr)}
+.touch-ui .pty-hud.compact .pty-hud-line{font-size:12px;gap:0;overflow:hidden}
+.touch-ui .pty-hud-line b{line-height:18px;text-overflow:clip}
+.touch-ui .pty-hud.compact .pty-hud-foot{display:none}
+.touch-ui .pty-hud.compact .pty-hud-meter{height:9px;gap:0}
+.touch-ui .pty-hud.compact .pty-hud-meter .pty-gauge{height:8px;border-width:1px;box-sizing:border-box}
+.touch-ui .pty-hud.compact .pty-hud-meter.mp{display:flex}
+.touch-ui .pty-hud.compact .pty-hud-meter.mp .pty-gauge{height:6px}
+.touch-ui .pty-hud.compact .pty-hud-meter b{display:none}
+.touch-ui .pty-hud-more{box-sizing:border-box;height:20px;padding:0 4px;font-size:12.5px;line-height:20px;text-align:center}
+.tp-landscape .pty-hud-more{height:44px;line-height:44px;width:24px;padding:0}
 
 /* ---------- หน้าต่างที่จัดด้วย ui/touch-flow.ts ---------- */
 .touch-ui .d2-stage{transform:none!important;width:100%!important;height:100%!important}
@@ -157,60 +228,107 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .v88-bar.tf-item{height:26px!important}
 .touch-ui .v88-exp.tf-item{height:9px!important}
 
-/* ร้านทุกร้าน (โทบี้ พริม บรอน): แผ่นเดียวเลื่อนลง หัวกับปุ่มปิดค้างบน ตะกร้าค้างล่าง (จอตั้ง) หรือค้างขวา (จอนอน) */
+/* (G15.57) ร้านทุกร้าน (โทบี้ พริม บรอน): หน้าไม่เลื่อนทั้งแผ่น · หัว แท็บ และแถบซื้อขายล่างเห็นตลอด มีแต่รายการของที่เลื่อน ไม่มีอะไรซ่อนหลังแถบ
+   แถวของตาราง: 1 หัว · 2 แท็บใหญ่ (พริม บรอน) · 3 ซื้อ/ขาย/ซื้อคืน · 4 หมวด · 5 ค้นหา · 6 รายการ (เลื่อน) · 7 แถบล่าง */
 .touch-ui .d2:not(.v88)>.d2-stage{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;display:flex;flex-direction:column;box-sizing:border-box;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+.touch-ui .d2.tf-shop{bottom:auto;height:var(--vh)}
+.touch-ui .d2.tf-shop:not(.menu)>.d2-stage{overflow:hidden}
 .touch-ui .d2>.d2-stage>:is(.d2-shop,.d2-bag){position:relative!important;left:auto!important;top:auto!important;translate:none!important;width:100%!important;max-width:1000px;height:auto!important;min-height:100%;margin:0 auto;flex:none;box-sizing:border-box;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-content:start;gap:6px;padding:0 12px 14px;filter:none}
-.touch-ui .d2>.d2-stage>:is(.d2-shop,.d2-bag)[hidden]{display:none!important}
-.touch-ui .d2>.d2-stage:has(>.d2-shop:not([hidden]))>.d2-bag:not(.forge-bag){order:-1;min-height:0}
+.touch-ui .d2>.d2-stage>.d2-shop{height:100%!important;min-height:0;align-content:stretch;grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto;gap:0 6px;padding:0 12px}
+.touch-ui .d2>.d2-stage>:is(.d2-shop,.d2-bag)[hidden],.touch-ui .d2.tf-shop:not(.menu)>.d2-stage>.d2-bag{display:none!important}
 .touch-ui :is(.d2-shop,.d2-bag)>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:auto;min-width:0;grid-column:1/-1;box-sizing:border-box}
 .touch-ui :is(.d2-shop,.d2-bag)>.tf-head{position:sticky!important;top:0!important;z-index:9;margin:0 -8px;height:50px!important;border-radius:10px 10px 0 0;background:linear-gradient(#1d4d40,#123730);border-bottom:2px solid #c69647}
-.touch-ui .d2-shop>:is(.d2-cat-line,.d2-cat-under,.d2-vrule),.touch-ui .d2-bag>.d2-rule{display:none!important}
-.touch-ui .d2-shop>.d2-section{grid-column:span 6;height:44px}
-.touch-ui .d2-shop>.d2-section-right{grid-column:span 6;height:44px}
-.touch-ui .d2-shop>.d2-auto{grid-column:span 4;height:44px!important;font-size:14px}
-.touch-ui .d2-shop>.d2-gear{grid-column:span 2;height:44px!important}
-.touch-ui .d2-shop>.d2-tab{grid-column:span 4;height:46px!important;font-size:16px}
-.touch-ui .d2-shop>.d2-cat{grid-column:span 2;height:50px!important;flex-direction:column;justify-content:center;gap:0;padding:0;font-size:12.5px;border-radius:8px}
+.touch-ui .d2-shop>:is(.d2-cat-line,.d2-cat-under,.d2-vrule,.d2-section,.d2-section-right,.d2-detail),.touch-ui .d2-bag>.d2-rule{display:none!important}
+.touch-ui .d2-shop>.tf-head{grid-row:1}
+.touch-ui .d2-shop>:is(.bron-nav,.prim-nav){grid-row:2;order:1}
+.touch-ui .d2-shop>.d2-tab{grid-row:3;order:2;grid-column:span 4;margin-top:6px;height:46px!important;font-size:16px;padding:0 2px}
+.touch-ui .d2-shop>.d2-auto{grid-row:3;order:3;grid-column:span 4;margin-top:6px;height:46px!important;font-size:14px;padding:0 2px}
+.touch-ui .d2-shop>.d2-gear{grid-row:3;order:3;grid-column:span 2;margin-top:6px;height:46px!important}
+.touch-ui .d2-shop:has(>.d2-auto:not([hidden]))>.d2-tab{grid-column:span 2;font-size:15px}
+.touch-ui .d2-shop:not(.prim,.bron)>.d2-tab:not(#x){grid-column:span 3}
+.touch-ui .d2-shop>.d2-cat{grid-row:4;order:4;grid-column:span 2;margin-top:4px;height:48px!important;flex-direction:column;justify-content:center;gap:0;padding:0;font-size:12.5px;border-radius:8px}
 .touch-ui .d2-shop>.d2-cat.on{box-shadow:inset 0 -3px #c0762b}
-.touch-ui .d2-shop>.d2-field{grid-column:span 7;height:46px!important}
+.touch-ui .d2-shop>.d2-field{grid-row:5;order:5;grid-column:span 7;margin-top:6px;height:46px!important}
 .touch-ui .d2-shop>.d2-select{grid-column:span 5}
-.touch-ui .d2-catalog,.touch-ui :is(.prim,.bron) .d2-catalog{height:auto!important;max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(106px,1fr))!important;gap:8px;padding:2px 0;touch-action:pan-y}
+.touch-ui .d2-catalog,.touch-ui :is(.prim,.bron) .d2-catalog{grid-row:6;order:6;min-height:0;height:auto!important;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;align-content:start;grid-template-columns:repeat(auto-fill,minmax(106px,1fr))!important;gap:8px;margin-top:4px;padding:4px 2px 10px}
 .touch-ui .d2-card{width:100%}
 .touch-ui .d2-shop:not(.bron,.prim) .d2-card-ico{left:50%;translate:-50% 0}
 .touch-ui .d2-shop:not(.bron,.prim) [data-grade].d2-card>.gear-frame{left:50%!important;translate:-50% 0}
-.touch-ui .d2-detail{height:64px!important}
-.touch-ui .prim .d2-detail.prim-buy{height:auto!important;min-height:232px;padding-bottom:72px}
-.touch-ui .prim .d2-detail.prim-buy .prim-actions{flex-wrap:wrap}
-.tf-cart{display:flex;flex-direction:column;gap:6px;position:sticky!important;bottom:0;z-index:4;padding:6px 0;background:#f6e6c3;border-top:2px solid #c69647}
-.tf-cart>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important;box-sizing:border-box}
-.touch-ui .tf-cart>.d2-section{height:28px!important}
-.touch-ui .tf-cart>.d2-section-right{position:absolute!important;right:4px!important;top:6px!important;height:28px!important}
-.touch-ui .tf-cart>.d2-cart{height:auto!important;max-height:min(30vh,200px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-.touch-ui .tf-cart .d2-cart-lines{position:static;overflow:visible;padding:4px}
-.touch-ui .tf-cart .d2-cart-empty{margin:6px 0}
-.touch-ui .tf-cart .d2-line{width:100%;height:98px}
+.tp-landscape .d2-shop>.d2-catalog:not(#x){grid-template-columns:repeat(auto-fill,minmax(128px,1fr))!important}
+.touch-ui .d2-card-price{white-space:nowrap}
+.touch-ui .d2-card.tf-on{outline:3px solid #18523c;outline-offset:-3px;border-radius:10px}
+/* แถบล่าง: ของที่เลือก · ยอดเงิน · จำนวน · ปุ่มยืนยัน (ui/touch-shop-bar.ts) */
+.touch-ui .d2-shop>.tf-cart{grid-row:7;order:7;z-index:8;margin:0 -8px}
+.touch-ui .tf-cart[hidden]{display:none!important}
+.tf-bar{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;padding:6px 8px 8px;background:#f6e6c3;border-top:2px solid #c69647;box-shadow:0 -5px 10px #4a2c1230;color:#442c1c}
+.tf-pick{flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;gap:7px}
+.tp-portrait .tf-bar:after{content:"";flex:0 0 100%;height:6px}
+.tp-portrait .tf-bar>:is(.tf-step,.tf-extra,.tf-go){order:1}
+.tf-pick-ico{flex:none;width:40px;height:40px}
+.tf-pick-text{min-width:0;display:flex;flex-direction:column}
+.tf-pick-text>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-pick-text b{font-size:15.5px;line-height:22px;font-weight:650}
+.tf-pick-text small{font-size:12.5px;line-height:18px;color:#7a5336}
+.tf-pick-text.hint b{white-space:normal;font-size:14.5px;line-height:20px;font-weight:500;color:#7a5336}
+.touch-ui .tf-total{flex:0 1 auto;max-width:48%;min-width:92px;height:44px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;padding:0 9px;border:1px solid #a87a3c;border-radius:9px;background:linear-gradient(#fffdf4,#fbe7bd);font:inherit;color:inherit;touch-action:manipulation}
+.touch-ui .tf-total:disabled{border-color:transparent;background:none}
+.tf-total-sum{display:flex;align-items:center;gap:4px}
+.tf-total b{font-size:17px;line-height:22px;font-weight:700}
+.tf-total small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:#7a5336}
+.tf-total.warn :is(b,small){color:#a43025}
+.touch-ui .prim-foot .tf-total.warn b{color:inherit}
+.tf-step{flex:none;display:flex;gap:3px}
+.touch-ui .tf-step :is(button,.tf-qty),.touch-ui .tf-extra{box-sizing:border-box;width:44px;height:46px;padding:0;border:1px solid #855426;border-radius:8px;background:linear-gradient(#fffdfa,#f6dcaa);box-shadow:0 2px #815833,inset 0 0 0 2px #fff6d4;font:650 22px/1 Prompt,sans-serif;color:#402817;text-align:center;touch-action:manipulation}
+.touch-ui .tf-step .tf-qty{width:52px;background:#fffdf2;box-shadow:none;font-size:17px!important;user-select:text;-webkit-user-select:text;border-radius:8px;outline:0}
+.touch-ui .tf-step .tf-qty:focus{border-color:#175242;box-shadow:0 0 0 2px #e8b259}
+.touch-ui .tf-step .tf-ten{font-size:16px}
+.touch-ui .tf-extra{flex:none;min-width:48px;width:auto;display:flex;align-items:center;justify-content:center;gap:0;font-size:13px;padding:0 4px}
+.touch-ui .tf-extra b{font-size:18px}
+.touch-ui .tf-bar button:active:not(:disabled){transform:translateY(1px);filter:brightness(1.05)}
+.touch-ui :is(.tf-step :is(button,.tf-qty),.tf-extra):disabled{opacity:.5;filter:grayscale(.5)}
+.touch-ui .tf-bar>.tf-go{position:relative!important;left:auto!important;top:auto!important;flex:1 1 80px;width:auto!important;min-width:80px;height:48px!important;padding:0 8px;gap:0;justify-content:center;font-size:18px;white-space:nowrap;touch-action:manipulation}
+.tf-go .d2-confirm-tick{display:none}
+.touch-ui .prim-foot .tf-go{font-size:15px;line-height:19px;white-space:normal}
+/* แผ่นรายละเอียดเหนือแถบ (แตะยอดเงิน): ตะกร้าทุกบรรทัด หรือวัตถุดิบของสูตร · แตะนอกแผ่น = ปิด */
+.tf-scrim{position:absolute;left:0;right:0;bottom:0;height:var(--vh);background:#0b1f1b8c}
+.tf-sheet{position:absolute;z-index:1;left:0;right:0;bottom:100%;max-height:calc(var(--vh) - 210px);box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px 10px 10px;background:#f6e6c3;border-top:2px solid #c69647;border-radius:14px 14px 0 0}
+.touch-ui .tf-sheet[hidden],.touch-ui .tf-scrim[hidden]{display:none!important}
+.tf-sheet>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important;box-sizing:border-box;grid-column:1/-1}
+.touch-ui .tf-sheet>.d2-section{grid-column:1;grid-row:1;height:44px!important}
+.touch-ui .tf-sheet>.d2-section-right{grid-column:1;grid-row:1;height:44px!important}
+.touch-ui .tf-sheet>.d2-clear{grid-column:2;grid-row:1;height:44px!important;min-width:64px}
+.touch-ui .tf-sheet>.d2-cart{height:auto!important}
+.touch-ui .tf-sheet .d2-cart-lines{position:static;overflow:visible;padding:4px}
+.touch-ui .tf-sheet .d2-line{width:100%;height:98px}
 .touch-ui .d2-line .d2-step{top:44px;height:44px;line-height:44px}
 .touch-ui .d2-step.min{left:6px;width:50px}.touch-ui .d2-step.less{left:60px;width:44px}.touch-ui .d2-step.more{left:160px;width:44px}.touch-ui .d2-step.max{left:208px;width:50px}
 .touch-ui .d2-line .d2-qty-field{left:108px;top:44px;width:48px;height:44px}
 .touch-ui .d2-line-ico{left:6px;top:2px}
 .touch-ui .d2-line-x{left:auto;right:0;top:0;width:44px;height:44px}
-.touch-ui .d2-line-sum{right:46px}
+.touch-ui .d2-line-sum{right:52px}
 .touch-ui .d2-line-each{top:52px;font-size:12.5px}
-.touch-ui .tf-cart>.d2-totals{height:auto!important;padding:4px 16px}
-.touch-ui .tf-cart .d2-sum{height:24px;font-size:14px}
-.touch-ui .tf-cart .d2-sum b{font-size:16px}
-.touch-ui .tf-cart>.d2-tip{white-space:normal;font-size:13px;line-height:18px}
-.tf-pay{display:flex;gap:8px}
-.touch-ui .tf-pay>*{position:relative!important;left:auto!important;top:auto!important;height:48px!important;width:auto!important}
-.touch-ui .tf-pay>.d2-confirm{flex:2}.touch-ui .tf-pay>.d2-clear{flex:1}
+.touch-ui .tf-sheet>.d2-totals{height:auto!important;padding:4px 16px}
+.touch-ui .tf-sheet .d2-sum{height:24px;font-size:14px}
+.touch-ui .tf-sheet .d2-sum b{font-size:16px}
+.touch-ui .tf-sheet>.d2-tip{white-space:normal;font-size:13px;line-height:18px;height:auto!important}
 .touch-ui .d2-popover.v97-auto{position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:0!important;margin:auto!important;width:259px!important;height:196px!important;z-index:20;zoom:1.25}
-.tp-landscape .d2>.d2-stage>.d2-shop:not(.forge-shop,.brewing){grid-template-columns:repeat(12,minmax(0,1fr)) minmax(286px,46vw)}
-.tp-landscape .d2-shop:not(.forge-shop,.brewing)>*{grid-column-end:13}
-.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.tf-head{grid-column:1/-1}
-.tp-landscape .d2-shop:not(.forge-shop,.brewing)>:is(.d2-section,.d2-section-right,.d2-auto,.d2-gear,.d2-tab,.d2-cat,.d2-field){grid-column-end:auto}
-.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.tf-cart{grid-column:13;grid-row:2/span 12;align-self:start;top:52px;bottom:auto;border-top:0;border-left:2px solid #c6964788;padding:4px 0 4px 8px;max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 60px);overflow-y:auto}
-.tp-landscape .tf-cart>.d2-cart{flex:1 1 auto;max-height:none;min-height:70px}
-.tp-landscape .tf-pay{position:sticky;bottom:0;background:#f6e6c3;padding:4px 0}
+/* แนวนอน: ค้นหาขึ้นไปอยู่แถวหัว แท็บทุกชนิดแถวเดียว แถบล่างแถวเดียว รายการจึงได้ที่มากสุด */
+.tp-landscape .d2-shop>.d2-field{grid-row:1;order:0;z-index:10;align-self:center;margin:0;grid-column:5/10;justify-self:start;width:calc(50% - 3px)!important;height:44px!important}
+.tp-landscape .d2-shop>.d2-select{justify-self:end}
+.tp-landscape .d2-shop.prim>.prim-search:not(#x){grid-column:6/10;margin:0;align-self:center;height:44px!important}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>:is(.bron-nav,.prim-nav,.d2-tab,.d2-auto,.d2-gear,.d2-cat){grid-row:2;margin-top:4px}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.prim-nav{grid-column:span 3}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.bron-nav{grid-column:span 6}
+.tp-landscape .d2-shop>.d2-auto{grid-column:span 2}
+.tp-landscape .d2-shop>.d2-gear{grid-column:span 1}
+.tp-landscape .d2-shop:not(.bron)>.d2-tab:not(#x){grid-column:span 2}
+.tp-landscape .d2-shop.bron>.d2-tab:not(#x){grid-column:span 1;font-size:14px}
+.tp-landscape .d2-shop:not(.prim,.bron)>.d2-cat{grid-column:span 1}
+.tp-landscape .d2-shop:not(.prim,.bron)>.d2-cat[data-cat=all]{grid-column:8/9}
+.tp-landscape .tf-bar{flex-wrap:nowrap;padding:5px 10px 6px}
+.tp-landscape .tf-pick{order:0}.tp-landscape .tf-step{order:1}.tp-landscape .tf-extra{order:2}.tp-landscape .tf-total{order:3;max-width:none}
+.tp-landscape .tf-bar>.tf-go{order:4;flex:0 0 clamp(112px,18vw,190px)}
+.tp-landscape .tf-sheet{left:auto;width:min(480px,62vw);max-height:calc(var(--vh) - 66px)}
 .touch-ui .d2-bag>.d2-field{grid-column:span 7;height:46px!important}
 .touch-ui .d2-bag>.d2-select{grid-column:span 5}
 .touch-ui .d2-bag>.d2-capacity{grid-column:span 7;align-self:center}
@@ -218,37 +336,67 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .d2-slots{height:auto!important;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));grid-auto-rows:54px;justify-items:center}
 .touch-ui .d2-slot[data-stack]{touch-action:pan-y}
 .touch-ui .d2-bag>.d2-merchant{height:110px!important}
-.touch-ui .d2-bag:not(.forge-bag)>:is(.d2-merchant,.d2-wallet-row){display:none}
+.touch-ui .d2-bag>:is(.d2-merchant,.d2-wallet-row){display:none}
 /* ร้านบรอน + ตีบวก */
 .touch-ui .d2-shop.bron .bron-nav,.touch-ui .prim-nav{height:48px;gap:2px;font-size:14px;line-height:46px}
 .touch-ui .bron-nav span{flex:1;justify-content:center;gap:3px;min-width:0;white-space:nowrap}
 .touch-ui .bron-nav img{width:20px;height:20px}
 .touch-ui .prim-nav button{flex:1;min-height:46px;font-size:15px}
-.touch-ui .d2-shop.prim .prim-search{grid-column:1/-1;width:auto!important;height:46px!important}
+.tp-portrait .d2-shop.prim>.prim-nav{grid-column:span 7}
+.touch-ui .prim-nav button{padding:0 4px 4px}
+.tp-portrait .d2-shop.prim>.prim-search:not(#x){grid-row:2;order:2;grid-column:span 5;margin:0;align-self:center;width:auto!important;height:44px!important}
+.touch-ui .prim-search .d2-input{padding:0 6px 0 38px!important}
 .touch-ui .prim .d2-card,.touch-ui .bron .d2-card{width:100%}
-.touch-ui .prim-brew{inset:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.tp-landscape .prim-brew{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
-.touch-ui .prim-brew .prim-scroll{height:auto;overflow:visible;padding:4px 2px}
+.touch-ui .prim-brew{inset:auto;grid-row:6;order:6;min-height:0;display:flex;flex-direction:column;margin-top:6px;pointer-events:auto}
+.touch-ui .prim-brew[hidden]{display:none}
+.touch-ui .prim-brew>section{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.touch-ui .prim-brew .prim-scroll{flex:1 1 0;min-height:0;height:auto;margin:4px 0;padding:4px 3px 8px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.touch-ui .prim-brew>section>:is(b,small){font-size:12.5px;line-height:18px;font-weight:500;color:#7a5336}
+.tp-short .prim-brew>section>:is(b,small,.prim-flex){display:none}
+.tp-landscape .prim-brew .prim-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+.tp-landscape .prim-recipe{margin:0}
 .touch-ui .prim-craft:before{display:none}
 .touch-ui :is(.prim-pick,.prim-mat){min-height:44px}
 .touch-ui .prim-step button,.touch-ui .prim-step .prim-qty{min-width:44px;height:44px;line-height:42px}
 .touch-ui .prim-btn{min-height:46px}
 .touch-ui .prim-shade{position:fixed!important;inset:0!important;z-index:60}
 .touch-ui .prim-dialog{width:min(425px,calc(100vw - 20px));max-height:calc(var(--vh) - 20px);overflow-y:auto;box-sizing:border-box}
-.touch-ui .d2>.d2-stage>.d2-bag.forge-bag{min-height:0}
-.touch-ui .bf-list{inset:auto}
-.touch-ui .bf-grid{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+/* จอนอนเตี้ย: การ์ดร้านบรอนเตี้ยลง เห็นราคาโดยไม่ต้องเลื่อน */
+.tp-landscape.tp-short .bron-group{height:26px;font-size:16px}
+.tp-landscape.tp-short .bron.bron-buy .d2-catalog{row-gap:6px}
+.tp-landscape.tp-short .d2-shop.bron.bron-buy .d2-card:not(#x){height:106px;min-height:0}
+.tp-landscape.tp-short .bron.bron-buy .d2-card-ico{top:0;scale:.78;transform-origin:50% 0}
+.tp-landscape.tp-short .bron.bron-buy .d2-card-name{top:57px;font-size:15px}
+.tp-landscape.tp-short .bron.bron-buy .d2-card-price{top:79px}
+/* หน้าตีบวก: เลือกอุปกรณ์ · ผล · วัตถุดิบ เลื่อนด้วยกันในช่องเดียว · ค่าตีบวกและปุ่มอยู่แถบล่างเสมอ */
+.touch-ui .forge-shop>.bf-scroll{grid-row:6;order:6;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;padding:6px 0 12px}
+.touch-ui .d2-shop:not(.forge-shop)>:is(.bf-scroll,.bf-foot){display:none}
+.touch-ui .bf-scroll>:is(.bf-list,.bf-main,.bf-side){display:block;position:relative;inset:auto;left:auto;top:auto;width:auto;font:500 16px/1.5 Prompt,sans-serif;color:#442c1c}
+.touch-ui .bf-grid{max-height:182px;margin:6px 0 10px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+.touch-ui .bf-empty,.touch-ui .bf-help{display:none}
+.touch-ui .forge-shop>.bf-foot{grid-row:7;order:7;z-index:8;margin:0 -8px;display:grid;grid-template-columns:40px minmax(0,1fr) auto minmax(128px,auto);align-items:center;gap:2px 8px;padding:6px 10px 8px;background:#f6e6c3;border-top:2px solid #c69647;box-shadow:0 -5px 10px #4a2c1230;color:#442c1c;font:500 15px/20px Prompt,sans-serif}
+.touch-ui .forge-shop>.bf-foot:empty{display:none}
+.touch-ui .bf-foot-what{min-width:0}
+.touch-ui .bf-foot-what>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.touch-ui .bf-foot-what b{font-weight:650}
+.touch-ui .bf-foot-what small{font-size:13px;color:#15684d}
+.touch-ui .bf-foot-pay{display:flex;align-items:center;gap:4px;font-size:16px}
+.touch-ui .bf-foot-pay.short{color:#a43025}
+.touch-ui .bf-foot>.bf-go{position:relative;left:auto;right:auto;bottom:auto;grid-row:1;grid-column:4;height:48px;padding:0 10px;font-size:15.5px;white-space:nowrap}
+.touch-ui .bf-foot>.bf-go:before{margin-right:6px;width:20px;height:20px}
+.touch-ui .bf-foot>.bf-hint{position:relative;bottom:auto;width:auto;grid-row:2;grid-column:1/-1;font-size:13px;line-height:17px}
 .touch-ui .bf-stage{height:190px}
 .touch-ui .bf-side{height:auto;border-left:0;padding:0}
-.touch-ui .bf-side>:is(.bf-cost,.bf-hint,.bf-go){position:relative;left:auto;right:auto;bottom:auto;width:100%;box-sizing:border-box;margin-top:10px}
-.touch-ui .bf-side>.bf-go{position:sticky;bottom:4px;z-index:3}
+.touch-ui .bf-side>.bf-cost{position:relative;left:auto;right:auto;bottom:auto;width:100%;box-sizing:border-box;margin-top:10px}
 .touch-ui .bf-max{margin-top:20px}
 .touch-ui .bf-mats>div{padding:9px 7px;gap:6px;font-size:14px;min-width:0}
-@media (min-width:760px){
-  .tp-landscape .d2>.d2-stage:has(>.forge-shop){flex-direction:row;align-items:flex-start}
-  .tp-landscape .d2>.d2-stage:has(>.forge-shop)>.forge-bag{flex:0 0 34%;width:34%!important;position:sticky!important;top:0!important;max-height:100%;overflow-y:auto}
-  .tp-landscape .d2>.d2-stage:has(>.forge-shop)>.forge-shop{flex:1 1 0;width:auto!important}
-}
+.tp-landscape .bf-scroll{column-gap:14px}
+.tp-landscape .forge-shop>.bf-scroll{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);align-content:start}
+.tp-landscape .bf-scroll>.bf-list{grid-row:1/3;align-self:start;position:sticky;top:0}
+.tp-landscape .bf-foot>.bf-hint{grid-row:1;grid-column:4}
+.tp-landscape .forge-shop>.bf-foot{grid-template-columns:40px minmax(0,1fr) auto auto minmax(150px,auto)}
+.tp-landscape .bf-foot>.bf-go{grid-column:5}
+.tp-landscape .bf-list .bf-row small{display:none}
 
 /* คลัง: จอตั้งซ้อนบนล่าง จอนอนซ้ายขวา ช่องของเลื่อนแยกฝั่ง */
 .touch-ui .sta-stage{width:auto;height:auto;inset:0;transform:none!important;gap:6px;align-items:stretch;padding:calc(var(--safe-t) + 4px) calc(var(--safe-r) + 4px) calc(var(--safe-b) + 4px) calc(var(--safe-l) + 4px);background:#0b1f1bd9;box-sizing:border-box;pointer-events:auto}
@@ -413,6 +561,9 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .au-body p{font-size:14.5px;margin:6px 0}
 .touch-ui .au-scene{height:130px}
 .touch-ui .auto-window .au-sheet>.au-money{flex:none;margin:0 10px 4px}
+/* จอแคบ: หัวข้อรอบล่าสุดอยู่บรรทัดบน ไม่ทับตัวเลขเงิน */
+.tp-portrait.tp-narrow .auto-window .au-sheet>.au-money{display:block}
+.tp-portrait.tp-narrow .auto-window .au-money>b{display:block;font-size:14px;white-space:normal;line-height:1.35;margin-bottom:2px}
 .touch-ui .auto-window .au-sheet>footer{display:flex;flex:none;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;background:#143c34}
 .touch-ui .auto-window .au-sheet>footer>span{flex:1 1 160px;padding:0;font-size:13px}
 .touch-ui .auto-window .au-sheet>footer>button{margin:0;min-height:44px}
@@ -660,7 +811,6 @@ html.touch-ui #game>canvas{touch-action:none}
 
 .touch-ui .itip{max-width:calc(100vw - 12px)}
 /* ป้ายทดลองและแถบคลาสไม่ทับมุมปุ่ม */
-.touch-ui .bg-tag{bottom:auto;top:calc(1px + var(--safe-t));font-size:10px;padding:0 7px;opacity:.75}
 .touch-ui .auto-range{bottom:auto;top:calc(62px + var(--safe-t));grid-template-columns:auto minmax(70px,1fr) auto auto;gap:4px 8px;padding:6px 10px;font-size:14px;max-width:calc(100vw - 16px)}
 .tp-portrait .auto-range{top:calc(128px + var(--safe-t))}
 .touch-ui .auto-range button{min-width:44px;min-height:44px;padding:0 8px}
@@ -681,22 +831,11 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .d2-shop>.d2-catalog:not(#x){height:auto!important;grid-auto-rows:auto}
 .touch-ui .d2-shop>.d2-catalog:not(#x)>.d2-card{min-height:116px}
 .touch-ui .d2-shop.prim .prim-search:not(#x){width:auto!important}
-.touch-ui .d2-shop>.tf-head{order:-10}
-.touch-ui .d2-shop>:is(.bron-nav,.prim-nav){order:-9}
-.touch-ui .d2-shop>.d2-tab{order:-8}
-.touch-ui .d2-shop>:is(.d2-section,.d2-section-right,.d2-auto,.d2-gear){order:-7}
-.touch-ui .d2-shop>.d2-cat{order:-6}
-.touch-ui .d2-shop>:is(.d2-field,.d2-select){order:-5}
-.touch-ui .d2-shop>.tf-cart:not(#x){position:sticky!important;order:5}
-.tp-landscape .d2-shop:not(.forge-shop,.brewing)>:is(.bron-nav,.prim-nav,.prim-search){grid-column-end:13}
 .touch-ui .bron-nav{gap:0}
 .tp-narrow .bron-nav span{font-size:12.5px;gap:1px;letter-spacing:-.2px}
 .tp-narrow .bron-nav img{width:16px;height:16px}
-.tp-portrait .tf-cart:has(.d2-cart-empty)>:is(.d2-totals,.d2-tip,.tf-pay){display:none!important}
-.tp-portrait .tf-cart .d2-cart-empty{margin:0}
 .touch-ui .tf-head .v97-wallet{flex:none!important}
 .touch-ui .d2-pop-cat{min-height:29px}
-.tp-portrait .d2-bag.forge-bag .bf-grid{max-height:176px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 /* กล่องคุย: กรอบภาพมีช่องรูปกว้าง 150 */
 .touch-ui:not(.tp-narrow) .tdlg.v71-skin{padding-left:172px}
 .touch-ui:not(.tp-narrow) .tdlg .tdlg-portrait{width:127px}
@@ -716,7 +855,6 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .v88-stat-label.tf-item{flex:0 0 28px;font-size:16px;white-space:nowrap}
 .touch-ui .frd-panel input{min-height:44px}
 .touch-ui .cp-class button,.touch-ui .wc-compact button{min-height:44px}
-.tp-landscape.tp-short .forge-bag>.d2-merchant{display:none!important}
 /* AUTO: เนื้อในเต็มจอ แถบล่างติดขอบ */
 .touch-ui .au-sheet>.au-body{margin:0}
 .touch-ui .au-sheet>footer{margin:0!important}
@@ -768,7 +906,8 @@ html.touch-ui #game>canvas{touch-action:none}
 .tp-narrow .d2-popover.v97-auto{zoom:1.35}
 .touch-ui:not(.tp-narrow):not(.tp-short) .mpanel,.touch-ui:not(.tp-narrow):not(.tp-short) .mpanel :is(.mp-num,.mp-lv,.mp-w,.mp-x){font-size:14px}
 .touch-ui .ahud.touch .ahud-mini-title{line-height:1.2;padding:0 6px 2px}
-.tp-portrait.tp-narrow .prim .d2-card-name{font-size:12.5px;letter-spacing:-.2px}
+.tp-portrait.tp-narrow .d2-shop:not(.bron) .d2-card-name{font-size:12.5px;letter-spacing:-.2px}
+.tp-portrait.tp-narrow .bron .d2-card-name{font-size:14.5px;letter-spacing:-.2px}
 /* จอนอนเตี้ย: ปุ่มสวมใส่ในกล่องของเห็นเสมอ */
 .tp-landscape.tp-short .v88-pop .v88-pop-acts{position:sticky;bottom:-6px;z-index:2;background:#f8e9c8;padding:6px 0;box-shadow:0 -6px 8px #f8e9c8}
 .touch-ui .cmp-touch{margin:0 0 10px;padding:8px 10px;border:2px solid #b98750;border-radius:10px;background:#fffaec}

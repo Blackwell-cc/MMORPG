@@ -29,9 +29,11 @@ import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
 import { touchMode } from "../../logic/touch-mode.ts";
-import { COMPACT_STATUS, NO_INSETS, touchHud, touchInsets } from "../../logic/touch-hud.ts";
+import { COMPACT_STATUS, NO_INSETS, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
 import { TouchHudBar } from "../../ui/touch-hud-bar.ts";
 import { TouchChat } from "../../ui/touch-chat.ts";
+import { countsUnread } from "../../logic/chat-unread.ts";
+import { phoneRuns, questSays } from "../../logic/touch-notes.ts";
 import { holdWindow } from "../../ui/touch-ui.ts";
 import { LootFeed } from "../../ui/loot-feed.ts";
 import { lootPlace, type LootPick } from "../../logic/loot-feed.ts";
@@ -316,6 +318,8 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
 ];
 
 const MAX_NOTICES = 5;
+/** (G15.56) มือถือ: ข้อความแจ้งพร้อมกันไม่เกินสองแถว */
+const TOUCH_NOTICES = 2;
 /** (G4.35) ข้อความที่บอกครั้งเดียวและต้องได้อ่าน: อยู่บนจอนานกว่าข้อความปกติ */
 const IMPORTANT_NOTICE_MS = 12_000;
 /** (G4.35) จอโหลดแรก (ui/loading.ts) และจอโหลดเปลี่ยนแมพ (ui/map-loading.ts) ที่ยังบังเกมอยู่ */
@@ -409,6 +413,8 @@ export class ArtHud implements HudView {
   /** false = ในเมือง ช่องโจมตีจางลง (Dash ยังใช้ได้) */
   private combat = true;
   private readonly noticeBox: HTMLDivElement;
+  /** (G15.56) ลำดับข้อความแจ้งบนมือถือ */
+  private noticeSeq = 0;
   /** (G8.37) ชั้นของข้อความกลางบน ถัดจาก HUD (ข้อความใน HUD ขึ้นเหนือหน้าต่างไม่ได้ เพราะ HUD เป็นชั้น z 1 ของตัวเอง) */
   private readonly noticeLayer: HTMLDivElement;
   private readonly overlay: HTMLDivElement;
@@ -996,13 +1002,17 @@ export class ArtHud implements HudView {
     if (lines.length === 0) {
       this.questList.hidden = true;
       this.questList.replaceChildren();
+      this.placeNotices();
       return;
     }
     // (G10.67) เควสละกล่อง (quest-boxes.ts): แตะกล่อง = เปิดสมุดเควส · ปุ่มในกล่อง = ปุ่มของเควสนั้น
     const act = { open: () => this.trackerHandler?.(), press: (i: number) => this.questGuides[i]?.onPress() };
     this.questList.replaceChildren(...lines.map((q, i) => questBox(q, i, act)));
     this.questList.hidden = false;
+    // (G15.56) มือถือ: งานที่ทำครั้งเดียว (0 / 1) ไม่ต้องมีเลข ที่ว่างให้ข้อความเต็ม
+    if (this.touchBar) lines.forEach((q, i) => { if (q.goal === 1 && !q.completed) this.questList.children[i]?.querySelector(".ahud-tracker-line b")?.remove(); });
     this.fitQuests();
+    this.placeNotices();
   }
 
   /** (G10.67) ที่ว่างใต้มินิแมปไม่พอ: กล่องล่างซ่อนข้อความยาวก่อน กล่องที่นำทางอยู่ซ่อนท้ายสุด (quest-fit.ts) */
@@ -1013,6 +1023,20 @@ export class ArtHud implements HudView {
       this.questSpace,
     );
     boxes.forEach((b, i) => b.classList.toggle("short", short[i] ?? false));
+    if (!this.touchBar) return;
+    for (const go of this.questList.querySelectorAll<HTMLElement>(".ahud-quest-go")) if (!go.childElementCount) this.keepNames(go, go.textContent ?? "");
+    // (G15.56) มือถือ: ข้อความยาวกว่าหนึ่งบรรทัด = ใช้สองบรรทัดแทนที่ชื่อเควส ไม่ตัดคำ
+    for (const b of boxes) {
+      b.classList.remove("long");
+      const row = b.querySelector<HTMLElement>(".ahud-tracker-line>span,.ahud-quest-parts");
+      if (!row) continue;
+      const line = document.createRange();
+      line.selectNodeContents(row);
+      if (line.getBoundingClientRect().width <= row.getBoundingClientRect().width + 0.1) continue;
+      b.classList.add("long");
+      const words = row.matches(".ahud-quest-parts") ? row.querySelector<HTMLElement>(".now") : row;
+      if (words && !words.childElementCount) this.keepNames(words, words.textContent ?? "");
+    }
   }
 
   onTrackerOpen(handler: () => void): void {
@@ -1047,7 +1071,9 @@ export class ArtHud implements HudView {
 
   addChat(line: ChatLine): void {
     if (this.destroyed) return;
-    this.chat.add(line);
+    const fresh = this.chat.add(line);
+    // (G15.55) มือถือ: แชตเหลือไอคอน นับข้อความของคนอื่นที่ยังไม่อ่าน
+    if (fresh && this.touchChat && countsUnread(line, this.chat.selfId, (id) => this.chat.isBlocked(id))) this.touchChat.unread();
   }
 
   /** ร้าน D2: ปุ่มยืนยันเรียก ShopActions ที่ฉากตั้งไว้ (onSell เดิมไม่ใช้แล้ว ฉากส่งขายแบบเดิมเองถ้าเซิร์ฟเวอร์ยังไม่รองรับตะกร้า) */
@@ -1118,18 +1144,37 @@ export class ArtHud implements HudView {
       if (same.text !== text) {
         same.text = text;
         same.el.textContent = text;
+        this.keepNames(same.el, text);
         same.el.className = `ahud-notice ${tone}`;
       }
       same.until = now + ms;
       same.el.style.opacity = "1";
+      if (this.touchBar) same.el.style.order = String(-++this.noticeSeq);
       this.orderNotices();
       return;
     }
+    // (G15.56) มือถือ: กล่องเควสบนจอบอกเรื่องเดียวกันอยู่แล้ว ไม่ต้องบอกซ้ำ
+    if (this.touchBar && this.questSpeaks(text)) return;
     const node = el("div", `ahud-notice ${tone}`, this.noticeBox);
     node.textContent = text;
+    this.keepNames(node, text);
     this.notices.push({ el: node, text, until: now + ms });
-    while (this.notices.length > MAX_NOTICES) this.notices.shift()?.el.remove();
+    // ใหม่สุดอยู่บน · แถวเก่าที่สูงไม่พอหลบไปเอง (ui/mobile.css) และกลับมาเมื่อมีที่
+    if (this.touchBar) node.style.order = String(-++this.noticeSeq);
+    while (this.notices.length > (this.touchBar ? TOUCH_NOTICES : MAX_NOTICES)) this.notices.shift()?.el.remove();
     this.orderNotices();
+  }
+
+  /** (G15.56) มือถือ: แถวแคบ ชื่อคน มอน และที่ไม่ถูกตัดกลางบรรทัด (phoneRuns) · จอคอมข้อความเดิม */
+  private keepNames(node: HTMLElement, text: string): void {
+    if (!this.touchBar) return;
+    node.replaceChildren(...phoneRuns(text).map((r) => {
+      if (!r.keep) return document.createTextNode(r.text);
+      const name = document.createElement("span");
+      name.className = "keep";
+      name.textContent = r.text;
+      return name;
+    }));
   }
 
   /** (G15.36) เก็บของสำเร็จ: แถวเล็กเหนือแชต สีตามระดับของ */
@@ -1142,11 +1187,15 @@ export class ArtHud implements HudView {
   private placeLoot(): void {
     const L = this.layoutNow;
     if (!L) return;
+    if (this.touchBar) {
+      const { loot } = this.touchLayout();
+      this.lootFeed.place({ left: Math.round(loot.x), bottom: Math.round(loot.y + loot.h), width: Math.floor(loot.w), max: TOUCH_LOOT.rows }, this.lastH);
+      return;
+    }
     // กรอบปาร์ตี้อยู่นอก HUD (ui/party-ui.ts) อ่านกล่องจริงบนจอ
     const party = this.host.querySelector(".pty-hud:not([hidden])")?.getBoundingClientRect();
     const host = party && this.host.getBoundingClientRect();
-    const T = this.touchBar && this.touchLayout();
-    const chat = T ? { x: T.chat.x, y: T.buffs.y, w: Math.max(T.chat.w, 200) } : { x: Math.round(L.margin), y: L.dockY - this.chatH * L.bottom, w: chatWidth(this.lastW, L) * L.bottom };
+    const chat = { x: Math.round(L.margin), y: L.dockY - this.chatH * L.bottom, w: chatWidth(this.lastW, L) * L.bottom };
     this.lootFeed.place(lootPlace(chat, L.css, party && host && { x: party.x - host.x, y: party.y - host.y, w: party.width, h: party.height }), this.lastH);
   }
 
@@ -1406,7 +1455,9 @@ export class ArtHud implements HudView {
       },
       folded: (f) => {
         this.root.classList.toggle("fold-quests", f.quests);
+        if (!f.quests) this.fitQuests();
         this.root.classList.toggle("fold-mini", f.mini);
+        this.placeNotices();
       },
     });
     this.touchBar = bar;
@@ -1444,16 +1495,51 @@ export class ArtHud implements HudView {
     if (this.menu.place(right, top + h * scale, scale, dpr)) this.staticDirty = true;
     this.touchBar?.place(T, { x: right - w * scale, y: top, w: w * scale, h: h * scale });
     this.touchChat?.place(T.chat);
-    Object.assign(this.questList.style, {
-      left: `${Math.round(T.quests.x + 48)}px`, top: `${Math.round(T.quests.y)}px`, width: `${Math.round(T.quests.w - 48)}px`, maxHeight: `${Math.round(T.quests.h)}px`,
-    });
+    this.shareTouch(T);
+    Object.assign(this.questList.style, { left: `${Math.round(T.quests.x)}px`, top: `${Math.round(T.quests.y)}px`, width: `${Math.floor(T.quests.w)}px` });
     this.questSpace = Infinity;
     this.fitQuests();
     this.placeLoot();
-    this.noticeBox.style.top = `${T.noticeTop}px`;
+    this.placeNotices();
     this.help.hidden = this.perf.hidden = true;
     this.staticDirty = true;
     this.v88.relayout();
+  }
+
+  /** (G15.56) ขนาดของชิ้นที่อยู่นอก HUD (แถบมอน ผลหุ่น ข้อความแจ้ง) และป้าย BETA: ส่งเป็นตัวแปร CSS ให้ ui/mobile.css */
+  private shareTouch(T: TouchHud): void {
+    const px = (v: number) => `${Math.floor(v)}px`;
+    const set = (to: HTMLElement, vars: Record<string, string>) => {
+      for (const [k, v] of Object.entries(vars)) to.style.setProperty(k, v);
+    };
+    set(this.host, {
+      "--tk": T.k.toFixed(3), "--mpw": px(T.monster.w), "--mph": px(T.monster.h), "--qh": px(T.quests.h + 0.5), "--qf": px(T.questsFight + 0.5),
+      "--nfx": px(T.notesFight.x), "--nfy": px(T.notesFight.y), "--nfw": px(T.notesFight.w), "--nfh": px(T.notesFight.h),
+    });
+    set(document.documentElement, { "--beta-x": px(T.beta.x), "--beta-y": px(T.beta.y) });
+    document.documentElement.dataset.touchHud = "";
+  }
+
+  /** (G15.56) มือถือ: ข้อความแจ้งอยู่ใต้กล่องเควสที่เห็นจริง (กล่องเดียว = สูงขึ้นไปอีก) จบเหนือกลางจอเสมอ */
+  private placeNotices(): void {
+    if (!this.touchBar || !this.lastW) return;
+    const T = this.touchLayout();
+    let y = T.notes.y;
+    if (!T.partyRow) {
+      const shown = this.questList.hidden || this.touchBar.questsFolded ? 0 : Math.min(this.questList.childElementCount * (44 * T.k + 3), T.quests.h + 3);
+      y = Math.min(y, Math.max(T.quests.y + shown, T.buttons.y + T.buttons.h + 2));
+    }
+    y = Math.ceil(y);
+    const s = this.noticeBox.style;
+    s.setProperty("--nx", `${Math.floor(T.notes.x)}px`);
+    s.setProperty("--ny", `${y}px`);
+    s.setProperty("--nw", `${Math.floor(T.notes.w)}px`);
+    s.setProperty("--nh", `${Math.floor(T.notes.y + T.notes.h - y)}px`);
+  }
+
+  private questSpeaks(text: string): boolean {
+    if (this.questList.hidden || this.touchBar?.questsFolded) return false;
+    return [...this.questList.children].some((b) => questSays(b.textContent ?? "", text));
   }
 
   /** กรอบตัวละครย่อ: รูป ชื่อ Lv HP MP มีเลข · EXP เป็นเส้นบาง · เงินและน้ำหนักดูในกระเป๋า */

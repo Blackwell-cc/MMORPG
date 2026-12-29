@@ -172,12 +172,9 @@ export class MonsterPanelTracker {
 export function monsterPanelPlace(width: number, height: number, percent: number): { x: number; y: number; scale: number; box: Box; noticePush: number; noticeRows: number } {
   const inset = touchInsets();
   if (inset) {
-    // (G15.51) จอสัมผัส: ช่องกลางบนตามผัง touch-hud · เลขและคำในกรอบไม่เล็กกว่า 12 px
-    const T = touchHud(width, height, percent, inset);
-    const s = Math.min(1.1 * T.u, T.monster.w / MONSTER_PANEL_SIZE.w);
-    const pw = MONSTER_PANEL_SIZE.w * s, ph = MONSTER_PANEL_SIZE.h * s;
-    const px = Math.round(T.monster.x + (T.monster.w - pw) / 2);
-    return { x: px, y: Math.round(T.monster.y), scale: s, box: { x: px, y: T.monster.y, w: pw, h: ph }, noticePush: Math.max(0, Math.ceil(T.monster.y + ph + GAP - T.noticeTop)), noticeRows: 2 };
+    // (G15.51 · G15.56) จอสัมผัส: แถบบางบนจอตามผัง touch-hud · ขนาดจริงไม่ย่อ (แถวและตัวหนังสืออยู่ใน ui/mobile.css) · ข้อความแจ้งมีที่ของตัวเองใต้แถบ จึงไม่ดันลง
+    const box = touchHud(width, height, percent, inset).monster;
+    return { x: Math.round(box.x), y: Math.round(box.y), scale: 1, box, noticePush: 0, noticeRows: 2 };
   }
   const L = hudLayout(width, height, percent);
   const b = blockRects(width, height, percent);
@@ -209,7 +206,7 @@ export function numberKeepOut(width: number, height: number, percent: number): B
   const inset = touchInsets();
   if (inset) {
     const T = touchHud(width, height, percent, inset);
-    return [monsterPanelPlace(width, height, percent).box, T.status, T.minimap, T.buttons, T.quests, T.chat];
+    return [T.monster, T.status, T.minimap, T.buttons, T.quests, T.toggle, T.chat, T.notes];
   }
   const b = blockRects(width, height, percent);
   const L = hudLayout(width, height, percent);

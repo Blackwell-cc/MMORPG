@@ -1,5 +1,6 @@
 // ผูกการซูมกล้อง V80 กับฉาก Phaser: ล้อเมาส์ ปุ่ม 0 ป้ายระดับซูม และตั้ง cam.zoom ทุกเฟรม · ลูกทีม ก รอบ 9 (13 ธ.ค. 2026)
 // ค่าและสูตรอยู่ใน logic/camera-zoom.ts
+// (G2.25) มือถือ: ตัวละครอยู่ต่ำกว่ากลางจอ (HERO_DROP) ทุกระดับซูม · หมุนจอแล้วอยู่ที่ใหม่ตั้งแต่เฟรมแรก · ขอบแมพยังหยุดด้วย setBounds
 //
 // - รับล้อเฉพาะตอนเมาส์อยู่บนผืนเกมจริง (เป้าหมายของเหตุการณ์ = canvas ของ Phaser) และไม่อยู่บนแผง HUD
 //   แผง HUD (art/hud) วาดเป็น canvas ที่ pointer-events: none วางทับเกม ล้อจึงตกถึงผืนเกม ต้องเช็กกรอบแผงเอง
@@ -7,7 +8,9 @@
 // - ไม่รับเลยเมื่อ blocked() (มีหน้าต่างเปิด ย้ายแมพ) · Ctrl/⌘/Alt/Shift+ล้อ ปล่อยให้เบราว์เซอร์ (ไม่ preventDefault)
 // - ปุ่ม 0 (แถวบนหรือแป้นตัวเลข) คืน 100% · เปิดหน้าใหม่ = 100% (ค่าอยู่ในหน่วยความจำของหน้า) · ข้ามประตูคงระดับเดิม (ฉากเดิม)
 import Phaser from "phaser";
-import { CAMERA_ZOOM, DECODE_SCALE_KEY, decodePercent, cameraScale, WheelSteps, wheelIgnored, ZoomLevel } from "../logic/camera-zoom.ts";
+import { CAMERA_ZOOM, DECODE_SCALE_KEY, decodePercent, cameraScale, heroLift, WheelSteps, wheelIgnored, ZoomLevel } from "../logic/camera-zoom.ts";
+import { STICK_ZONE } from "../logic/touch-layout.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 
 const CALM = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -37,6 +40,11 @@ export class CameraZoom {
   private skipped = 0;
   /** สเกลถอดภาพแมพที่ส่งให้ MapArt แล้ว (registry) */
   private published = 0;
+  /** (G2.25) มือถือ: กลางกล้องอยู่เหนือตัวเราเท่านี้ (หน่วยโลก) และขนาดจอที่ใช้คิด · คอมพิวเตอร์ = 0 เสมอ */
+  private readonly touch = touchMode();
+  private lift = 0;
+  private screen = "";
+  private target: Phaser.GameObjects.Zone | undefined;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -75,6 +83,7 @@ export class CameraZoom {
       '<output aria-label="ระดับซูม">100%</output>' +
       '<span style="margin-left:2px;border-left:1px solid #e2c99866;padding-left:10px;font-size:13px"><kbd style="font:inherit;font-size:12px;margin-right:4px">0</kbd>คืนค่า</span>';
     this.label = this.hint.querySelector("output")!;
+    if (this.touch) this.hint.lastElementChild!.remove(); // ไม่มีปุ่ม 0
     host.append(this.hint);
 
     scene.cameras.main.setZoom(this.level.current);
@@ -83,6 +92,19 @@ export class CameraZoom {
     window.addEventListener("keydown", this.onKey);
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.onUpdate);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
+  }
+
+  /** กล้องตามจุดนี้แบบนุ่ม */
+  follow(target: Phaser.GameObjects.Zone): void {
+    this.target = target;
+    this.aim();
+    this.scene.cameras.main.startFollow(target, false, 0.25, 0.25, 0, this.lift);
+  }
+
+  /** (G2.25) ย้ายกล้องไปหาจุดนี้ทันที (ตัวเรามาถึงแมพ) · มือถือ = จุดอยู่ต่ำกว่ากลางจอ */
+  centerOn(x: number, y: number): void {
+    this.aim();
+    this.scene.cameras.main.centerOn(x, y - this.lift);
   }
 
   /** ระดับที่เลือก (%) */
@@ -144,7 +166,25 @@ export class CameraZoom {
     if (this.level.advance(delta, CALM)) this.scene.cameras.main.setZoom(this.level.current);
     // ถอดภาพแมพตามระดับใหม่เมื่อกล้องถึงระดับที่เลือกแล้วเท่านั้น: หมุนรวดเดียว 100 → 150% ถอดครั้งเดียวที่ 150 (ไม่ถอดที่ 125 ก่อน)
     else if (this.decodeScale() !== this.published) this.publishDecodeScale();
+    this.aim();
   };
+
+  /**
+   * (G2.25) มือถือ: ระยะที่กล้องอยู่เหนือตัวเราตามขนาดจอและซูมตอนนี้
+   * ซูมเปลี่ยน = เลื่อนกล้องตามในเฟรมเดียวกัน ตัวเราไม่ไหลบนจอ · ขนาดจอเปลี่ยน (หมุนจอ) = ไปที่ใหม่ทันที ไม่ไหลข้ามจอ
+   */
+  private aim(): void {
+    if (!this.touch) return;
+    const cam = this.scene.cameras.main;
+    const before = this.lift;
+    this.lift = heroLift(cam.width, cam.height, cam.zoom);
+    const screen = `${cam.width}x${cam.height}`;
+    if (this.lift === before && screen === this.screen) return;
+    cam.setFollowOffset(0, this.lift);
+    cam.scrollY += before - this.lift;
+    if (screen !== this.screen && this.target) cam.centerOn(this.target.x, this.target.y - this.lift);
+    this.screen = screen;
+  }
 
   private readonly onWheel = (e: WheelEvent): void => {
     if (e.defaultPrevented || e.target !== this.scene.game.canvas || wheelIgnored(e) || this.deps.blocked() || this.overHud(e.clientX, e.clientY)) {
@@ -204,6 +244,11 @@ export class CameraZoom {
     const game = this.scene.game.canvas;
     const host = game.parentElement;
     if (!host) return;
+    // (G2.25) มือถือ: เหนือแป้นเดิน ไม่บังพื้นที่เล่นกลางจอ
+    if (this.touch) {
+      Object.assign(this.hint.style, { left: "calc(env(safe-area-inset-left, 0px) + 62px)", top: "auto", bottom: `calc(env(safe-area-inset-bottom, 0px) + ${STICK_ZONE.height + 10}px)`, transform: "none" });
+      return;
+    }
     const box = host.getBoundingClientRect();
     let left = Infinity;
     let bottom = -Infinity;

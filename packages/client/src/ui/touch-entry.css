@@ -16,6 +16,21 @@ html.touch-ui :is(input:not([type=range]):not([type=checkbox]):not([type=radio])
 .touch-ui #reveal{min-height:44px;padding:0 6px;margin-top:0}
 .touch-ui .account-card h1{margin-bottom:10px}
 .touch-ui #submit{min-height:50px;font-size:17px}
+/* (G15.54) แนวตั้ง: ปุ่มเข้าสู่ระบบและสร้างบัญชีอยู่ในจอแรก (360 × 640 ขึ้นไป) · คำบอกรหัสผ่านอยู่แถวเดียวกับปุ่มแสดงรหัส */
+.touch-ui.tp-portrait main:has(.account-card){padding:calc(6px + var(--safe-t)) 0 calc(8px + var(--safe-b))}
+.touch-ui.tp-portrait .account-logo{width:104px;margin-bottom:6px}
+.touch-ui.tp-portrait .account-card{padding:12px 16px}
+.touch-ui.tp-portrait .account-card h1{margin-bottom:2px}
+.touch-ui.tp-portrait .account-tabs{margin-bottom:8px}
+.touch-ui.tp-portrait .account-card label{margin:8px 0 3px}
+.touch-ui.tp-portrait .account-card input:not([type=checkbox]){min-height:44px;padding-block:8px}
+.touch-ui.tp-portrait .account-card small{margin-top:3px}
+.touch-ui.tp-portrait .account-card form{position:relative}
+.touch-ui.tp-portrait #reveal+small{height:44px;margin:-44px 130px 0 0;display:flex;align-items:center}
+.touch-ui.tp-portrait #confirmation label{margin-top:0}
+.touch-ui.tp-portrait #message{margin:4px 0}
+.touch-ui.tp-portrait #submit{margin-top:2px;min-height:48px}
+.touch-ui.tp-portrait .account-note{margin-top:8px}
 .touch-ui.tp-short main:has(.account-card){width:min(720px,calc(100vw - 24px - var(--safe-l) - var(--safe-r)))}
 .touch-ui.tp-short main:has(.account-card) .account-logo{width:84px;margin-bottom:4px}
 .touch-ui.tp-short .account-card form{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}
@@ -88,35 +103,67 @@ html.touch-ui:has(>.character-stages-body){overflow:hidden}
 .touch-ui .nm-parts button{font-size:13px;min-height:44px}
 .touch-ui .nm-form .nm-submit{min-height:50px;font-size:18px;white-space:nowrap}
 .touch-ui .nm-undo{min-height:44px;font-size:13px!important}
-.touch-ui.tp-portrait .nm-stage{min-height:max(100%,720px);grid-template-rows:auto auto auto 1fr;padding-top:calc(4px + var(--safe-t))}
-.touch-ui.tp-portrait .nm-stage .nm-hero{margin:172px 0 14px}
-.touch-ui.tp-portrait .nm-preview{height:clamp(140px,19vh,220px)}
-.touch-ui.tp-portrait .nm-card{font-size:14px;max-width:none;width:calc(100% - 16px);padding:8px;justify-self:center;grid-column:1/3}
-.touch-ui.tp-portrait .nm-stage{row-gap:8px}
-.touch-ui.tp-portrait .nm-hair{grid-row:2}
-.touch-ui.tp-portrait .nm-colors{grid-row:3}
-.touch-ui.tp-portrait .nm-grid{grid-template-columns:repeat(6,1fr)}
-.touch-ui.tp-portrait .nm-swatches button{aspect-ratio:auto;height:44px}
+/* (G15.54) แนวตั้ง: หัว 48 · ชื่อ · ตัวละคร (เพศสองข้าง) · ช่องเลื่อนทรงผมและสีผม · แถบปุ่มล่าง 62 · ไม่มีชิ้นไหนซ้อนกัน หน้าไม่เลื่อน */
+.touch-ui .nm-root{overflow:hidden;--foot:calc(62px + var(--safe-b))}
+.touch-ui .nm-langs{font-size:0;gap:0}
+.touch-ui .nm-langs button{font-size:15px}
+.touch-ui .nm-dye-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.touch-ui .nm-dye-head h2{margin:0}
+.touch-ui .nm-dye-head .nm-undo{position:static;padding:0 10px;border:1px solid #9b844b9c;border-radius:8px;background:#0a1a12aa;white-space:nowrap}
+.touch-ui .nm-root[aria-busy=true] .nm-sex{pointer-events:none}
+.touch-ui.tp-portrait .nm-stage{display:flex;flex-direction:column;align-items:stretch;gap:0;height:100%;min-height:0;padding:calc(108px + var(--safe-t)) 0 var(--foot)}
+.touch-ui.tp-portrait .nm-logo{left:8px;top:calc(4px + var(--safe-t));width:86px}
+.touch-ui.tp-portrait .nm-langs{top:calc(2px + var(--safe-t));right:6px}
+.touch-ui.tp-portrait .nm-form h1{height:48px;margin:var(--safe-t) 0 0;font-size:20px;line-height:48px}
 .touch-ui.tp-portrait .nm-form h1:after{display:none}
-.touch-ui.tp-portrait .nm-form h1{margin:50px 0 4px;font-size:21px}
-.touch-ui.tp-portrait .nm-form .nm-submit{margin-bottom:calc(12px + var(--safe-b));margin-right:10px;align-self:flex-end;padding:0 24px}
-.touch-ui.tp-portrait .nm-undo{bottom:calc(58px + var(--safe-b));left:10px}
+.touch-ui.tp-portrait .nm-name{width:min(440px,calc(100% - 16px));box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px}
+.touch-ui.tp-portrait .nm-name label{flex:none;margin:0;font-size:13px;white-space:nowrap}
+.touch-ui.tp-portrait .nm-name label:before,.touch-ui.tp-portrait .nm-name label:after{display:none}
+.touch-ui.tp-portrait .nm-row{flex:1;min-width:0}
+.touch-ui.tp-portrait .nm-root #nm-input{height:44px}
+.touch-ui.tp-portrait #nm-error{position:relative;z-index:3;font-size:13px;margin:4px 8px 0}
+.touch-ui.tp-portrait .nm-hero{align-self:stretch;flex:0 1 auto;min-height:0;margin:0;overflow:hidden;height:clamp(136px,22.5vh,250px);padding-top:4px;box-sizing:border-box}
+.touch-ui.tp-portrait .nm-preview{height:91%;flex:none}
+.touch-ui.tp-portrait .nm-sex{position:absolute;z-index:2;left:10px;right:10px;top:calc(108px + var(--safe-t) + clamp(136px,22.5vh,250px)/2 - 24px);margin:0;padding:0;border:0;justify-content:space-between;pointer-events:none}
+.touch-ui.tp-portrait .nm-sex button{flex:none;width:clamp(86px,25vw,150px);height:48px;border:2px solid #9b844b;background:#0f2419e0;pointer-events:auto}
+.touch-ui.tp-portrait .nm-sex button[aria-pressed=true]{border-color:#ffdd8d;background:#3b5356}
+.touch-ui.tp-portrait .nm-sex button+button[aria-pressed=true]{background:#7a4632}
+.touch-ui.tp-portrait .nm-choices{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:5px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;padding:3px 8px 5px}
+.touch-ui.tp-portrait .nm-choices:before,.touch-ui.tp-portrait .nm-choices:after{content:"";margin:auto}
+.touch-ui.tp-portrait .nm-card{flex:none;align-self:center;font-size:14px;width:100%;max-width:560px;margin:0;padding:5px 8px 6px;backdrop-filter:none}
+.touch-ui.tp-portrait .nm-card h2{font-size:15px;line-height:22px;margin:0 0 2px}
+.touch-ui.tp-portrait .nm-grid{grid-template-columns:repeat(6,1fr);gap:3px 4px}
+.touch-ui.tp-portrait .nm-colors{padding-top:4px}
+.touch-ui.tp-portrait .nm-swatches{margin-top:2px;padding:2px}
+.touch-ui.tp-portrait .nm-swatches button{aspect-ratio:auto;height:44px}
+.touch-ui.tp-portrait .nm-stage:after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--foot);box-sizing:border-box;background:linear-gradient(#173529,#0d2119);border-top:2px solid #c39a47}
+.touch-ui.tp-portrait .nm-form .nm-submit{position:absolute;z-index:2;left:12px;right:12px;bottom:calc(6px + var(--safe-b));height:48px;min-height:0;margin:0;padding:0 8px}
+.touch-ui.tp-portrait .stage-creator .nm-submit{left:128px}
+.touch-ui.tp-portrait .stage-creator-back{left:10px;bottom:calc(6px + var(--safe-b));box-sizing:border-box;width:108px;height:48px;padding:0;white-space:nowrap}
 .touch-ui.tp-portrait .nm-note{display:none}
-.touch-ui.tp-portrait .nm-stage::after{content:"";grid-column:1/3;height:104px}
+/* แนวนอน: ซ้าย เพศกับทรงผม · กลาง ชื่อ ตัวละคร ปุ่มสร้าง · ขวา สีผมกับปุ่มคืนสี · การ์ดเลื่อนในตัวเอง ไม่ถึงแถวปุ่มล่าง */
+.touch-ui.tp-landscape .nm-choices{display:contents}
+.touch-ui.tp-landscape .nm-sex{grid-area:1/1;align-self:end;width:95%;margin:8px 0 0;padding:0;border:0}
+.touch-ui.tp-landscape .nm-sex button{background:#152817ed}
+.touch-ui.tp-landscape .nm-hair{grid-area:2/1}
+.touch-ui.tp-landscape .nm-hero{grid-area:1/2/3/3}
+.touch-ui.tp-landscape .nm-colors{grid-area:1/3/3/4}
+.touch-ui.tp-landscape .nm-stage{grid-template-rows:auto minmax(0,1fr)}
+.touch-ui.tp-landscape.tp-short .nm-swatches{grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+.touch-ui.tp-landscape.tp-short .nm-swatches button{aspect-ratio:auto;height:44px}
 .touch-ui.tp-landscape.tp-short .nm-stage{font-size:14px;grid-template-columns:minmax(0,34%) minmax(0,32%) minmax(0,30%);padding:0 var(--safe-r) 0 var(--safe-l);align-items:start}
 .touch-ui.tp-landscape.tp-short .nm-logo{display:none}
-.touch-ui.tp-landscape.tp-short .nm-card{max-width:none;margin:8px 0 0;padding:8px;max-height:calc(100% - 70px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;z-index:2}
-.touch-ui.tp-landscape.tp-short .nm-colors{margin-top:48px;max-height:calc(100% - 112px)}
+.touch-ui.tp-landscape.tp-short .nm-card{max-width:none;margin:6px 0 0;padding:8px;max-height:calc(100% - 68px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;z-index:2}
+.touch-ui.tp-landscape.tp-short .nm-colors{margin-top:48px;max-height:calc(100% - 60px)}
 .touch-ui.tp-landscape.tp-short .nm-grid{grid-template-columns:repeat(4,1fr);gap:2px}
 .touch-ui.tp-landscape.tp-short .nm-hero{margin-top:112px}
 .touch-ui.tp-landscape.tp-short .nm-preview{height:calc(100cqh - 200px)}
 .touch-ui.tp-landscape.tp-short .nm-form h1{font-size:17px;margin:4px 0}
 .touch-ui.tp-landscape.tp-short .nm-form h1:after{display:none}
-.touch-ui.tp-landscape.tp-short .nm-name{width:min(250px,31cqw)}
+.touch-ui.tp-landscape.tp-short .nm-name{width:min(250px,29cqw)}
 .touch-ui.tp-landscape.tp-short .nm-name label{font-size:13px;margin:0}
 .touch-ui.tp-landscape.tp-short .nm-form .nm-submit{margin-bottom:calc(6px + var(--safe-b))}
 .touch-ui.tp-landscape.tp-short .nm-langs{top:0;right:calc(8px + var(--safe-r))}
-.touch-ui.tp-landscape.tp-short .nm-undo{left:auto;right:calc(12px + var(--safe-r));bottom:calc(8px + var(--safe-b))}
 .touch-ui.tp-landscape.tp-short .nm-note{display:none}
 
 /* จอโหลด */

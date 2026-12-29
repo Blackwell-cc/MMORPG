@@ -5,6 +5,7 @@
 import type { ReviveMode } from "@upclass/shared";
 import { CHOICE_CARD, choiceScale, REVIVE_TEXT, reviveCardPlace, type CardLane, type ReviveView } from "../logic/field-revive.ts";
 import { CHOICE_TEXT } from "../logic/revive-choice.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 import { keepInside } from "./shop-d2.ts";
 
 const STYLE_ID = "frevive-style";
@@ -78,7 +79,7 @@ export class ReviveCard {
     this.bar.style.width = waiting ? "0%" : `${(view.fraction * 100).toFixed(2)}%`;
     const free = pick ? (lane ?? { left: 0, right: width }) : undefined;
     const scale = free ? choiceScale(t, free) : t;
-    const at = reviveCardPlace(anchor, width, height, scale, free);
+    const at = reviveCardPlace(anchor, width, height, scale, free, touchMode());
     this.box.style.transform = `translate(${at.x}px,${at.y}px) scale(${scale}) translateX(-50%)`;
     if (this.box.hidden) this.box.hidden = false;
   }

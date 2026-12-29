@@ -16,6 +16,8 @@ import type { CartSource } from "../logic/shop-cart.ts";
 import { itemIcon } from "./item-icon.ts";
 import { el } from "./town-panels.ts";
 import { keepTyping, qtyInput } from "./qty-input.ts";
+import { TouchShopBar } from "./touch-shop-bar.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 import "./prim-shop.css";
 
 const name = (id: string) => ITEM_TYPES[id]?.name ?? id;
@@ -52,6 +54,12 @@ function stepper(parent: HTMLElement, key: string, qty: number, max: number, set
   // (G8.39) ตัวเลขคลิกแล้วพิมพ์ได้
   qtyInput(row, { key, className: "prim-qty", value: qty, max, label: "พิมพ์จำนวน", disabled: max < 1, set });
   button(row, "+", "", () => set(qty + 1), qty >= max).ariaLabel = "เพิ่มจำนวน";
+}
+
+/** ผลของยาแบบสั้น (การ์ดและแถบล่างจอมือถือ) · ไม่ใช่ยา = ว่าง */
+export function effectText(id: string): string {
+  const def = consumableOf(id);
+  return def ? `${def.mp ? "MP" : "HP"} +${def.mp ?? def.heal}` : "";
 }
 
 export function potionEffect(parent: HTMLElement, id: string, full = false) {
@@ -95,6 +103,9 @@ export class PrimBrew {
   readonly nav: HTMLElement;
   private readonly shopBtn: HTMLButtonElement;
   private readonly brewBtn: HTMLButtonElement;
+  /** (G15.57) จอสัมผัส: แถบล่างของหน้าปรุงยา (จำนวนและปุ่มปรุงเห็นตลอด) · รายละเอียดวัตถุดิบอยู่ในแผ่นที่กาง */
+  private readonly bar: TouchShopBar | undefined;
+  private act: { set(n: number): void; max(): void; go(): void } | undefined;
 
   constructor(private readonly host: HTMLElement, switchTab: (brew: boolean) => void) {
     this.nav = el("div", "prim-nav", host);
@@ -106,12 +117,19 @@ export class PrimBrew {
     this.brewBtn = button(this.nav, "", "d2-btn", () => switchTab(true));
     itemIcon(ITEM.hibiscus, this.brewBtn, 26, "", undefined, true);
     text(this.brewBtn, WORKSHOP.length>POTION_RECIPES.length?"คราฟต์":"ปรุงยา");
+    if (touchMode()) {
+      const go = button(host, "", "prim-btn gold", () => this.act?.go());
+      this.bar = new TouchShopBar(host, { className: "prim-foot", key: "brew-bar", go, set: (n) => this.act?.set(n) });
+      this.bar.extra.textContent = "สูงสุด";
+      this.bar.extra.addEventListener("click", () => this.act?.max());
+    }
     this.show(false, false);
   }
 
   show(prim: boolean, brew: boolean) {
     this.nav.hidden = !prim;
     this.panel.hidden = !brew;
+    if (this.bar) this.bar.node.hidden = !brew;
     this.shopBtn.classList.toggle("on", !brew);
     this.brewBtn.classList.toggle("on", brew);
     this.shopBtn.setAttribute("aria-pressed", String(!brew));
@@ -127,7 +145,7 @@ export class PrimBrew {
   }
 
   dismiss() {
-    if (!this.modal) return false;
+    if (!this.modal) return this.bar?.close() ?? false;
     this.modal.remove();
     this.modal = undefined;
     this.opener?.focus({ preventScroll: true });
@@ -187,6 +205,8 @@ export class PrimBrew {
     const results = WORKSHOP.filter(r => [r, ...r.ingredients].some(i => name(i.itemTypeId).includes(query.trim())));
     const top = this.panel.querySelector(".prim-scroll")?.scrollTop ?? 0;
     this.panel.replaceChildren();
+    this.bar?.sheet.replaceChildren();
+    this.act = undefined;
     const left = el("section", "", this.panel);
     const heading = el("div", "prim-flex", left);
     text(heading, WORKSHOP.length>POTION_RECIPES.length?"ยาและอุปกรณ์หอคอย":"สูตรยาทุ่งใบอ่อน", "prim-sub", "b");
@@ -195,6 +215,10 @@ export class PrimBrew {
     list.tabIndex = 0;
     if (!results.length) {
       text(list, "ไม่พบสูตร");
+      if (this.bar) {
+        this.bar.show({ name: "ไม่พบสูตร", qty: 1, max: 0, total: "0", note: "", sheet: false, extraOff: true });
+        this.bar.go("วัตถุดิบไม่พอ", true);
+      }
       return;
     }
     if (!results.includes(this.selected)) {
@@ -232,7 +256,7 @@ export class PrimBrew {
     text(left, "ทุกสูตรใช้วัตถุดิบจากกระเป๋าเดียวกัน ยกเว้นกองที่ล็อกไว้", "", "b");
     text(left, "กดรูปหรือชื่อวัตถุดิบเพื่อดูแหล่งที่หาได้", "", "small");
 
-    const right = el("section", "prim-craft", this.panel);
+    const right = el("section", "prim-craft", this.bar?.sheet ?? this.panel);
     const recipe = this.selected;
     const available = max(recipe);
     this.qty = Math.max(1, Math.min(this.qty, available));
@@ -240,11 +264,13 @@ export class PrimBrew {
     const gear=!!recipe.fee;
     text(right, gear?"อุปกรณ์ "+(recipe.itemTypeId.startsWith("ag-")?"Lv.40":recipe.itemTypeId.startsWith("wb-")?"Lv.35":recipe.itemTypeId.startsWith("cc-")?"Lv.30":"Lv.25")+" · เกรดธรรมดา":"ยาที่จะปรุง", "prim-sub", "b");
     info(el("div", "prim-tile", right), recipe.itemTypeId);
-    const row = el("div", "prim-flex", right);
-    text(row, gear?"จำนวนที่คราฟต์":"จำนวนที่ปรุง", "", "b");
     const set = (qty: number) => { this.qty = qty; redraw(); };
-    stepper(row, "brew-" + recipe.itemTypeId, amount, available, set);
-    button(row, "สูงสุด", "prim-btn", () => set(available), !available);
+    if (!this.bar) {
+      const row = el("div", "prim-flex", right);
+      text(row, gear?"จำนวนที่คราฟต์":"จำนวนที่ปรุง", "", "b");
+      stepper(row, "brew-" + recipe.itemTypeId, amount, available, set);
+      button(row, "สูงสุด", "prim-btn", () => set(available), !available);
+    }
     const title = el("div", "prim-flex", right);
     text(title, gear?"วัตถุดิบสำหรับ 1 ชิ้น":`วัตถุดิบสำหรับ ${amount} ขวด`, "", "b");
     text(title, "มี / ใช้", "", "small");
@@ -265,6 +291,26 @@ export class PrimBrew {
       text(line, label);
       text(line, value, "", "b");
     }
-    button(right, recipe.fee?(available?"คราฟต์ 1 ชิ้น":wallet<recipe.fee?"เหรียญไม่พอ":"วัตถุดิบไม่พอ"):available ? `ปรุงยา ${amount} ขวด` : "วัตถุดิบไม่พอ", "prim-btn gold", () => submit(recipe.itemTypeId, amount), !available || !enabled);
+    const label = recipe.fee?(available?"คราฟต์ 1 ชิ้น":wallet<recipe.fee?"เหรียญไม่พอ":"วัตถุดิบไม่พอ"):available ? `ปรุงยา ${amount} ขวด` : "วัตถุดิบไม่พอ";
+    if (this.bar) {
+      this.act = { set, max: () => set(available), go: () => submit(recipe.itemTypeId, amount) };
+      const lacking = recipe.ingredients.some(m => have(m.itemTypeId) < m.qty * amount);
+      this.bar.show({
+        itemTypeId: recipe.itemTypeId,
+        name: name(recipe.itemTypeId),
+        sub: gear ? "เกรดธรรมดา" : [effectText(recipe.itemTypeId), available ? `ปรุงได้ ${available} ขวด` : ""].filter(Boolean).join(" · "),
+        qty: amount,
+        max: available,
+        total: recipe.fee ? String(recipe.fee) : "ฟรี",
+        free: !recipe.fee,
+        note: "วัตถุดิบ",
+        warn: lacking,
+        sheet: true,
+        extraOff: amount >= available,
+      });
+      this.bar.go(label, !available || !enabled);
+      return;
+    }
+    button(right, label, "prim-btn gold", () => submit(recipe.itemTypeId, amount), !available || !enabled);
   }
 }

@@ -1,4 +1,5 @@
 import type { TrialJob } from "../logic/class-pick.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 import { keptAfterName } from "./creator-drop.ts";
 import { Portrait, slotNames, type Slot, dyes, sheet, armor, loadNovicePreview, drawNovicePreview, creatorPicture, dropCreatorPictures, lookUrls } from "./creator-art.ts";
 import village from "../../../../previews/creator-b/village-clean.webp";
@@ -59,7 +60,20 @@ const colors = [
   ],
   ["Black", "Espresso", "Chocolate", "Chestnut", "Light brown", "Auburn", "Copper", "Gold", "Ash blond", "Silver"],
 ];
-export function creatorMarkup(dice: string) {
+/**
+ * (G15.54) จอสัมผัส: ชิ้นเดิมทุกชิ้น จัดลำดับใหม่ · เพศอยู่ข้างตัวละคร ทรงผมกับสีผมอยู่ในช่องเลื่อนเดียว (.nm-choices)
+ * ปุ่มคืนสีผมอยู่ข้างหัวข้อสีผม · ปุ่มย้อนกลับและสร้างตัวละครมีแถบของตัวเองด้านล่าง (ui/touch-entry.css)
+ */
+const TOUCH_BODY = `<div class="nm-sex"><button data-sex="M"><b>♂</b> <span></span></button><button data-sex="F"><b>♀</b> <span></span></button></div>
+ <div class="nm-hero">
+ <div class="nm-preview"><div class="nm-plinth" aria-hidden="true"></div><canvas width="500" height="520"></canvas></div>
+ <small class="nm-art-status" role="status"></small></div>
+ <div class="nm-choices"><section class="nm-card nm-hair">
+ <h2 id="nm-hair-title"></h2><div class="nm-grid"></div></section>
+ <section class="nm-card nm-colors">
+ <div class="nm-dye-head"><h2 id="nm-dye-title"></h2><button type="button" class="nm-undo"></button></div><div class="nm-swatches dye"></div><div class="nm-parts" hidden></div><div class="nm-test" hidden><select></select><button type="button"></button></div></section></div>
+ <span hidden class="nm-tag"></span><small class="nm-note"></small></main>`;
+export function creatorMarkup(dice: string, touch = touchMode()) {
   return `<style>${css}</style><main class="nm-stage">
  <img class="nm-logo" src="${logo}" alt="UPCLASS ONLINE" width="1837" height="856" draggable="false">
  <div class="nm-langs"><button data-lang="th">ไทย</button> ︱ <button data-lang="en">EN</button></div>
@@ -70,7 +84,7 @@ export function creatorMarkup(dice: string) {
  <button type="button" class="nm-roll">${dice}</button></div></div>
  <p id="nm-error" role="alert"></p>
  <button type="submit" class="nm-submit"><span></span></button></form>
- <section class="nm-card nm-hair">
+ ${touch ? TOUCH_BODY : `<section class="nm-card nm-hair">
  <div class="nm-sex"><button data-sex="M"><b>♂</b> <span></span></button><button data-sex="F"><b>♀</b> <span></span></button></div>
  <h2 id="nm-hair-title"></h2><div class="nm-grid"></div></section>
  <div class="nm-hero">
@@ -79,7 +93,7 @@ export function creatorMarkup(dice: string) {
  <section class="nm-card nm-colors">
  <h2 id="nm-dye-title"></h2><div class="nm-swatches dye"></div><div class="nm-parts" hidden></div><div class="nm-test" hidden><select></select><button type="button"></button></div></section>
  <span hidden class="nm-tag"></span>
- <button class="nm-undo"></button><small class="nm-note"></small></main>`;
+ <button class="nm-undo"></button><small class="nm-note"></small></main>`}`;
 }
 export class Creator {
   private hidden = new Set<Slot>();
@@ -123,6 +137,7 @@ export class Creator {
     private rerender: () => void,
   ) {
     this.view = root.querySelector("canvas")!;
+    if (touchMode()) this.touchName();
     for (const sex of ["M", "F"])
       this.btn('[data-sex="' + sex + '"]').onclick = () => {
         if (this.female === (sex === "F")) return;
@@ -179,6 +194,25 @@ export class Creator {
       this.paint(true);
     };
   }
+  /**
+   * (G15.54) จอสัมผัส: แป้นพิมพ์ขึ้นเมื่อแตะช่องชื่อเท่านั้น (สุ่มชื่อแล้วแป้นไม่เด้งมาบัง)
+   * iPhone เลื่อนหน้าตอนแป้นขึ้นแล้วค้างไว้ หัวจึงขาด: ออกจากช่องชื่อ = หน้ากลับขึ้นบนสุด
+   */
+  private touchName() {
+    const field = this.root.querySelector("input")!;
+    const top = () => {
+      if (document.activeElement === field) return;
+      window.scrollTo(0, 0);
+      this.root.scrollTop = 0;
+    };
+    field.addEventListener("blur", () => {
+      top();
+      for (const ms of [80, 350]) setTimeout(top, ms);
+    });
+    this.find(".nm-row").addEventListener("click", (e) => {
+      if ((e.target as Element).closest(".nm-roll")) field.blur();
+    });
+  }
   private find(s: string) {
     return this.root.querySelector<HTMLElement>(s)!;
   }
@@ -200,6 +234,8 @@ export class Creator {
   start() {
     if (this.started) return;
     this.started = true;
+    // (G15.54) เปิดหน้านี้แล้ว NameScreen โฟกัสช่องชื่อเอง: จอสัมผัสยังไม่ให้แป้นพิมพ์ขึ้นมาบังตัวเลือก
+    if (touchMode()) queueMicrotask(() => this.root.querySelector("input")!.blur());
     // (G9.80 ต่อ 2) พื้นหลังโหลดผ่านรายการของหน้านี้ (ยกเลิกได้ตอนยืนยันชื่อ) แล้วค่อยใส่ (ไฟล์เดิม เริ่มเวลาเดิม)
     const round = ++this.round;
     void creatorPicture(village).then(() => {

@@ -5,9 +5,9 @@
 import type { CooldownFace } from "../art/hud/hud-math.ts";
 import type { ItemSlotFace, SkillSlotFace } from "../logic/hotbar-items.ts";
 import { TH } from "../logic/text-th.ts";
-import { STICK_ZONE, stickWidth, touchLayout, type TouchButtonId } from "../logic/touch-layout.ts";
+import { STICK_BASE, STICK_ZONE, stickWidth, touchLayout, type TouchButtonId } from "../logic/touch-layout.ts";
 import { touchPage } from "../logic/touch-slots.ts";
-import { TouchStick } from "../logic/touch-stick.ts";
+import { STICK, TouchStick } from "../logic/touch-stick.ts";
 import { TAP, TouchTaps } from "../logic/touch-tap.ts";
 import type { Vec2 } from "../logic/input.ts";
 import { itemIconImage, type DragSource } from "./hotbar-drag.ts";
@@ -63,6 +63,9 @@ export interface TouchHost {
 }
 
 const STYLE_ID = "upclass-touch-style";
+/** ปุ่มกลางของแป้นเดิน (px) และระยะที่เลื่อนให้เห็น (ระยะลากจริงอยู่ที่ STICK) */
+const KNOB = 48;
+const KNOB_TRAVEL = 38;
 const CSS = `
 html[data-touch],html[data-touch] body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 html[data-touch] body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -75,13 +78,13 @@ html[data-touch] :is(.ahud-hotbar>:is(canvas,.ahud-hit,.ahud-tip),.ahud-help,.to
 .tctl[hidden],.tctl [hidden]{display:none!important}
 .tctl-zone{position:absolute;left:var(--sl);bottom:var(--sb);pointer-events:auto;touch-action:none}
 .tctl-base,.tctl-knob{position:absolute;border-radius:50%;pointer-events:none;box-sizing:border-box;transform:translate(-50%,-50%)}
-.tctl-base{width:124px;height:124px;background:#102b2d73;border:3px solid #dfb46399;box-shadow:inset 0 0 0 2px #0b1d1f80}
-.tctl-knob{width:56px;height:56px;background:linear-gradient(#f4d99c,#b98540);border:3px solid #3a2917;box-shadow:0 2px 6px #0008;opacity:.85}
+.tctl-base{width:${STICK_BASE.size}px;height:${STICK_BASE.size}px;background:#102b2d66;border:2px solid #dfb46399;box-shadow:inset 0 0 0 2px #0b1d1f80}
+.tctl-knob{width:${KNOB}px;height:${KNOB}px;background:linear-gradient(#f4d99c,#b98540);border:3px solid #3a2917;box-shadow:0 2px 6px #0008;opacity:.85}
 .tctl-btn{position:absolute;box-sizing:border-box;padding:0;margin:0;border:2px solid #dfb463;border-radius:50%;background:linear-gradient(#24504ae6,#102b2de6);box-shadow:0 0 0 2px #152923,0 3px 7px #0007;color:inherit;font:inherit;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;transform:translate(50%,50%);display:grid;place-items:center}
 .tctl-btn:focus-visible{outline:3px solid #fff2ad;outline-offset:3px}
 .tctl-btn.down{filter:brightness(1.3);transform:translate(50%,50%) scale(.93)}
 .tctl-btn.off{opacity:.45}
-.tctl-btn.empty{background:#102b2d80;border-color:#dfb46366;box-shadow:none}
+.tctl-btn.empty{background:#102b2d38;border:1px solid #dfb46340;box-shadow:none}
 .tctl-btn.on{border-color:#b8ff9c;box-shadow:0 0 0 2px #152923,0 0 12px 3px #8fe36c}
 .tctl-face{position:absolute;inset:3px;border-radius:50%;overflow:hidden;display:grid;place-items:center;pointer-events:none}
 .tctl-face>*{width:100%;height:100%;object-fit:contain}
@@ -89,12 +92,13 @@ html[data-touch] :is(.ahud-hotbar>:is(canvas,.ahud-hit,.ahud-tip),.ahud-help,.to
 .tctl-btn.nomana .tctl-face{filter:grayscale(.7) brightness(.6)}
 .tctl-btn.nomana{border-color:#5f9ae8}
 .tctl-cd{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(#030812b8 var(--cd,0turn),transparent 0)}
-.tctl-num{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:700;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
-.tctl-count{position:absolute;right:-3px;bottom:-3px;min-width:20px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#102b2d;border:1px solid #dfb463;font-size:12px;line-height:17px;text-align:center;pointer-events:none}
-.tctl-text{position:relative;font-size:13px;line-height:1.1;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none}
-.tctl-full{left:calc(var(--sl) + 32px);bottom:calc(var(--sb) + 200px);width:44px;height:44px;transform:translate(-50%,50%)}
+.tctl-num{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;font-weight:700;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
+.tctl-count{position:absolute;right:-4px;bottom:-4px;min-width:20px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#102b2d;border:1px solid #dfb463;font-size:12px;line-height:15px;text-align:center;pointer-events:none}
+.tctl-text{position:relative;font-size:12px;line-height:1.1;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none}
+.tctl-btn[data-touch=talk]{border-color:#fff2c4;background:linear-gradient(#ffe7a6,#d99a3c)}
+.tctl-btn[data-touch=talk] .tctl-text{font-size:16px;font-weight:700;color:#3a2413;text-shadow:none}
+.tctl-full{left:calc(var(--sl) + 32px);bottom:calc(var(--sb) + ${STICK_ZONE.height + 26}px);width:44px;height:44px;transform:translate(-50%,50%)}
 .tctl-full.down{transform:translate(-50%,50%) scale(.93)}
-.tctl-full.wide{left:calc(var(--sl) + 198px);bottom:calc(var(--sb) + 34px)}
 .tctl-full svg{width:22px;height:22px;fill:none;stroke:#fff1ce;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:no-preference){.tctl-btn{transition:transform .06s}}
 `;
@@ -271,12 +275,13 @@ export class TouchControls {
 
   private paintStick(): void {
     const held = this.stick.held;
-    const c = held ? this.stick.center : { x: 86, y: STICK_ZONE.height - 86 };
+    const c = held ? this.stick.center : { x: STICK_BASE.left, y: STICK_ZONE.height - STICK_BASE.bottom };
     const k = this.stick.knob;
+    const travel = KNOB_TRAVEL / STICK.radius;
     this.base.style.left = `${c.x}px`;
     this.base.style.top = `${c.y}px`;
-    this.knob.style.left = `${c.x + k.x}px`;
-    this.knob.style.top = `${c.y + k.y}px`;
+    this.knob.style.left = `${c.x + k.x * travel}px`;
+    this.knob.style.top = `${c.y + k.y * travel}px`;
   }
 
   // ---------- แตะบนฉาก ----------
@@ -395,7 +400,7 @@ export class TouchControls {
     c.toggle("off", !!skill && (!v.combat || skill.dim) || !!item?.dim);
     c.toggle("nomana", !!skill && v.combat && !skill.dim && v.noMana(skill.skillId));
     if (skill) {
-      this.setFace(b, `s|${skill.skillId}|${v.version}`, () => this.host.skillIcon(skill.skillId, 52));
+      this.setFace(b, `s|${skill.skillId}|${v.version}`, () => this.host.skillIcon(skill.skillId, 44));
       b.el.setAttribute("aria-label", skill.name);
     } else if (item) {
       this.setFace(b, `i|${item.itemTypeId}`, () => {
@@ -412,7 +417,7 @@ export class TouchControls {
 
   private paintFixed(id: TouchButtonId, icon: TouchIcon, v: TouchView, face?: CooldownFace): void {
     const b = this.at(id);
-    this.setFace(b, `${icon}|${v.version}`, () => this.host.icon(icon, id === "attack" ? 80 : 54));
+    this.setFace(b, `${icon}|${v.version}`, () => this.host.icon(icon, id === "attack" ? 68 : 48));
     this.setCooldown(b, face);
   }
 
@@ -467,7 +472,6 @@ export class TouchControls {
       st.bottom = `calc(var(--sb) + ${s.bottom}px)`;
       st.width = st.height = `${s.size}px`;
     }
-    this.full.classList.toggle("wide", width >= height);
     this.paintStick();
   }
 

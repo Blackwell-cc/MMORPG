@@ -80,15 +80,13 @@ test("scene: tap, hold once, drag is nothing, two fingers zoom", () => {
 });
 
 test("buttons: at least 44 px, on screen, apart from each other and from the stick at every phone size", () => {
-  for (const [w, h] of [[844, 390], [667, 375], [800, 360], [390, 844], [360, 800], [360, 640], [1024, 768], [768, 1024]] as const) {
+  for (const [w, h] of [[844, 390], [740, 330], [667, 375], [800, 360], [393, 676], [390, 844], [360, 800], [360, 640], [1024, 768], [768, 1024]] as const) {
     const all = Object.entries(touchLayout(w, h));
     for (const [id, s] of all) {
       const r = s.size / 2;
       assert.ok(s.size >= TOUCH_MIN, id);
       assert.ok(s.right - r >= 4 && s.bottom - r >= 4 && w - s.right - r >= 4 && h - s.bottom - r >= 4, `${id} ออกนอกจอ ${w}x${h}`);
-      const room = w >= h ? TOUCH_SPACE.landscape : TOUCH_SPACE.portrait;
-      const inside = (width: number, height: number) => s.right + r <= width && s.bottom + r <= height;
-      assert.ok(inside(room.width, room.height) || inside(room.rowWidth, room.rowHeight), `${id} เกินพื้นที่ที่เว้นไว้ ${w}x${h}`);
+      assert.ok(s.right + r <= TOUCH_SPACE.width && s.bottom + r <= TOUCH_SPACE.height, `${id} เกินพื้นที่ที่เว้นไว้ ${w}x${h}`);
       const inStick = w - s.right - r < stickWidth(w) && s.bottom - r < STICK_ZONE.height;
       assert.ok(stickWidth(w) >= 140);
       assert.ok(!inStick, `${id} ทับแป้นเดิน ${w}x${h}`);

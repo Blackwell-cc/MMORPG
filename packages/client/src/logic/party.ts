@@ -15,8 +15,8 @@ import { touchHud, touchInsets } from "./touch-hud.ts";
  */
 export const PARTY_FRAME = { width: 296, title: 46, row: 112, compact: 66, foot: 5, gapTop: 22, gapChat: 12, more: 24 } as const;
 
-/** (G15.51) กรอบสมาชิกบนจอสัมผัส: px จอจริง (สไตล์อยู่ใน ui/mobile.css) */
-export const PARTY_TOUCH = { title: 32, row: 44, more: 20 } as const;
+/** (G15.51) กรอบสมาชิกบนจอสัมผัส: px จอจริง (สไตล์อยู่ใน ui/mobile.css) · (G15.56) จอตั้งเรียงลงชิดซ้าย จอนอนเรียงขวาแถวล่าง (หัว 44 คนละ 46 +N 24) */
+export const PARTY_TOUCH = { title: 44, row: 44, more: 20, headW: 44, chipW: 46, moreW: 24 } as const;
 
 export interface PartyFramePlace {
   /** จอสัมผัส: ความกว้างจริง ไม่ย่อด้วยสเกล */
@@ -48,10 +48,15 @@ export function partyFramePlace(width: number, height: number, percent: number, 
     // (G15.51) จอสัมผัส: แถวย่อในช่องที่ผัง touch-hud เว้นไว้ · ที่เหลือบอก +N
     const T = touchHud(width, height, percent, inset);
     const M = PARTY_TOUCH;
+    if (T.partyRow) {
+      const every = M.headW + count * M.chipW <= T.party.w;
+      const chips = every ? count : Math.max(0, Math.min(count - 1, Math.floor((T.party.w - M.headW - M.moreW) / M.chipW)));
+      return { x: Math.round(T.party.x), y: Math.round(T.party.y), scale: 1, compact: true, fit: chips, bottom: T.party.y + M.row, statusBottom: T.status.y + T.status.h, chatTop: height, width: Math.round(T.party.w) };
+    }
     const all = M.title + count * M.row <= T.party.h;
     const fitT = all ? count : Math.max(0, Math.min(count - 1, Math.floor((T.party.h - M.title - M.more) / M.row)));
     const bottom = T.party.y + M.title + fitT * M.row + (fitT < count ? M.more : 0);
-    return { x: Math.round(T.party.x), y: Math.round(T.party.y), scale: 1, compact: true, fit: fitT, bottom, statusBottom: T.status.y + T.status.h, chatTop: T.chat.y, width: Math.round(T.party.w) };
+    return { x: Math.round(T.party.x), y: Math.round(T.party.y), scale: 1, compact: true, fit: fitT, bottom, statusBottom: T.status.y + T.status.h, chatTop: T.loot.y, width: Math.round(T.party.w) };
   }
   const L = hudLayout(width, height, percent);
   const r = blockRects(width, height, percent);

@@ -26,6 +26,18 @@ export function clampPercent(percent: number): number {
   return Math.max(CAMERA_ZOOM.minPercent, Math.min(CAMERA_ZOOM.maxPercent, percent));
 }
 
+/**
+ * (G2.25 เจ้าของสั่ง 29 ธ.ค. 2026) มือถือ: เท้าตัวละครอยู่ต่ำกว่ากลางจอเท่านี้ของครึ่งจอล่าง · 0 = กลางจอ 1 = ขอบล่าง
+ * แนวตั้ง 0.4 = เท้าอยู่ที่ 70% ของความสูงจอ · แนวนอน 0.25 = 62.5% · จูนที่นี่ที่เดียว คอมพิวเตอร์อยู่กลางจอเหมือนเดิม
+ */
+export const HERO_DROP = { portrait: 0.4, landscape: 0.25 } as const;
+
+/** (G2.25) มือถือ: กลางกล้องอยู่เหนือเท้าตัวละครกี่หน่วยโลก · จอกว้าง width สูง height (px CSS) ที่สเกลกล้อง scale */
+export function heroLift(width: number, height: number, scale: number): number {
+  const drop = height > width ? HERO_DROP.portrait : HERO_DROP.landscape;
+  return (drop * height) / 2 / scale;
+}
+
 /** สเกลกล้องสูงสุด (150%) */
 export const MAX_CAMERA_SCALE = cameraScale(CAMERA_ZOOM.maxPercent);
 

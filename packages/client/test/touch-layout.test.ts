@@ -3,13 +3,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { touchWanted } from "../src/logic/touch-mode.ts";
-import { NO_INSETS, TOUCH_BUTTON, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
+import { ACTION_ZONE, NO_INSETS, STICK_ZONE as STICK_CORNER, TOUCH_BUTTON, TOUCH_LOOT, TOUCH_ROW, clearPlay, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
+import { monsterPanelPlace } from "../src/logic/monster-panel.ts";
+import { partyFramePlace } from "../src/logic/party.ts";
+import { countsUnread, unreadText } from "../src/logic/chat-unread.ts";
+import { phoneRuns, questSays } from "../src/logic/touch-notes.ts";
+import type { ChatLine } from "../src/view/renderer.ts";
 import { renderScaleOf, TOUCH_PIXELS } from "../src/logic/render-scale.ts";
 import { tapWords, tapWordsOf } from "../src/logic/touch-text.ts";
 import { TH } from "../src/logic/text-th.ts";
 import { CLASS_READY_NOTICE, classPointsReady } from "../src/logic/novice-choice.ts";
 import { flowRows } from "../src/ui/touch-flow.ts";
-import { stickWidth, touchLayout } from "../src/logic/touch-layout.ts";
+import { STICK_BASE, STICK_ZONE, stickWidth, TOUCH_MIN, TOUCH_SPACE, touchLayout } from "../src/logic/touch-layout.ts";
 import { hudLayout, overlaps, type Box } from "../src/art/hud/v34-layout.ts";
 
 const NOTCH_SIDE: Insets = { t: 0, r: 47, b: 21, l: 47 };
@@ -24,6 +29,15 @@ const SCREENS: readonly (readonly [string, number, number, Insets])[] = [
   ["ตั้ง 360x800", 360, 800, NO_INSETS],
   ["แท็บเล็ตตั้ง 768x1024", 768, 1024, NO_INSETS],
   ["แท็บเล็ตนอน 1024x768", 1024, 768, NO_INSETS],
+  // (G15.56) มือถือเจ้าของ และจอเตี้ยเพราะแถบเบราว์เซอร์
+  ["ตั้ง 393x676", 393, 676, NO_INSETS],
+  ["ตั้ง 393x676 มีรอยบาก", 393, 676, NOTCH_TOP],
+  ["ตั้ง 360x640", 360, 640, NO_INSETS],
+  ["ตั้ง 360x640 มีรอยบาก", 360, 640, NOTCH_TOP],
+  ["แท็บเล็ตตั้ง 768x1024 มีรอยบาก", 768, 1024, NOTCH_TOP],
+  ["นอน 740x330", 740, 330, NO_INSETS],
+  ["นอน 740x330 มีรอยบาก", 740, 330, NOTCH_SIDE],
+  ["แท็บเล็ตนอน 1024x768 มีรอยบาก", 1024, 768, NOTCH_SIDE],
 ];
 
 test("สวิตช์จอสัมผัส: ลิงก์สั่งได้ ไม่สั่ง = ดูว่านิ้วเป็นตัวชี้หลักไหม", () => {
@@ -33,27 +47,105 @@ test("สวิตช์จอสัมผัส: ลิงก์สั่งไ
   assert.equal(touchWanted("", false, 5), false);
 });
 
-test("HUD จอสัมผัส: ทุกกลุ่มอยู่ในจอ ไม่ทับกัน และไม่ลงมุมของแป้นเดินกับปุ่มสกิล", () => {
-  for (const [name, w, h, inset] of SCREENS) {
-    for (const p of [50, 85, 110]) {
-      const t = touchHud(w, h, p, inset);
-      const at = `${name} ${p}%`;
-      const boxes: Record<string, Box> = { status: t.status, minimap: t.minimap, buttons: t.buttons, quests: t.quests, monster: t.monster, party: t.party, chat: t.chat };
-      const zones = touchZones(w, h, inset);
+/** ทุกจอ ทุกขนาด HUD มีและไม่มีปุ่มเต็มจอ (iPhone ไม่มี) */
+function eachHud(run: (t: ReturnType<typeof touchHud>, at: string, w: number, h: number, inset: Insets, full: boolean) => void): void {
+  for (const [name, w, h, inset] of SCREENS)
+    for (const p of [50, 85, 110])
+      for (const full of [true, false]) run(touchHud(w, h, p, inset, full), `${name} ${p}%${full ? "" : " ไม่มีปุ่มเต็มจอ"}`, w, h, inset, full);
+}
+
+test("G15.56 HUD จอสัมผัส: ไม่มีกลุ่มใดทับกัน ทับมุมปุ่ม ทับมุมแป้นเดิน หรือลงกลางจอ ทั้งตอนปกติและตอนสู้", () => {
+  eachHud((t, at, w, h, inset, full) => {
+    const always: Record<string, Box> = {
+      status: t.status, minimap: t.minimap, buttons: t.buttons, toggle: t.toggle, chat: t.chat, party: t.party, buffs: t.buffs, loot: t.loot, beta: t.beta,
+    };
+    const fight: Record<string, Box> = { ...always, monster: t.monster, notes: t.notesFight };
+    // จอเตี้ยมีรอยบาก: แถบมอนใช้ที่ของกล่องเควส (questsFight = 0)
+    if (t.questsFight > 0) fight.quests = { ...t.quests, h: t.questsFight };
+    const zones = touchZones(w, h, inset, full);
+    const clear = clearPlay(w, h, inset);
+    for (const [when, boxes] of [["ปกติ", { ...always, quests: t.quests, notes: t.notes }], ["สู้", fight]] as const) {
       const names = Object.keys(boxes);
+      const box = boxes as Record<string, Box>;
       for (const n of names) {
-        const b = boxes[n]!;
-        assert.ok(b.w > 0 && b.h >= 0, `${n} ขนาดติดลบ ${at}`);
+        const b = box[n]!;
+        assert.ok(b.w > 0 && b.h > 0, `${n} ไม่มีที่ ${at} ${when} ${JSON.stringify(b)}`);
         assert.ok(b.x >= inset.l && b.y >= inset.t && b.x + b.w <= w - inset.r + 0.5 && b.y + b.h <= h - inset.b + 0.5, `${n} ล้นจอหรือทับรอยบาก ${at} ${JSON.stringify(b)}`);
         for (const z of zones) assert.ok(!overlaps(b, z), `${n} ทับปุ่มเล่น ${at} ${JSON.stringify([b, z])}`);
+        assert.ok(!overlaps(b, clear), `${n} ลงกลางจอ ${at} ${when} ${JSON.stringify([b, clear])}`);
       }
       for (let i = 0; i < names.length; i++)
         for (let j = i + 1; j < names.length; j++)
-          assert.ok(!overlaps(boxes[names[i]!]!, boxes[names[j]!]!), `${names[i]} ทับ ${names[j]} ${at}`);
-      const size = (t.buttons.w - (TOUCH_BUTTON.count - 1) * TOUCH_BUTTON.gap) / TOUCH_BUTTON.count;
-      assert.ok(size >= 44, `ปุ่มแตะเล็กกว่า 44 px ${at}`);
+          assert.ok(!overlaps(box[names[i]!]!, box[names[j]!]!), `${names[i]} ทับ ${names[j]} ${at} ${when} ${JSON.stringify([box[names[i]!], box[names[j]!]])}`);
     }
+  });
+});
+
+test("G15.56 มุมที่เว้นตามข้อตกลง: ปุ่ม 212 × 212 แป้นเดิน 150 × 160 และกลางจอโล่ง", () => {
+  assert.deepEqual([ACTION_ZONE, STICK_CORNER], [{ w: 212, h: 212 }, { w: 150, h: 160 }]);
+  assert.deepEqual(touchZones(393, 676, NO_INSETS, false), [{ x: 0, y: 516, w: 150, h: 160 }, { x: 181, y: 464, w: 212, h: 212 }]);
+  const tall = clearPlay(393, 676), wide = clearPlay(844, 390);
+  assert.deepEqual([tall.x, Math.round(tall.y), tall.x + tall.w, Math.round(tall.y + tall.h)], [56, 216, 337, 464]);
+  assert.deepEqual([wide.x, wide.y, wide.w, wide.h].map(Math.round), [253, 98, 338, 195]);
+});
+
+test("G15.56 ขนาดที่ใช้ได้จริง: ปุ่มแตะ 44 px กล่องเควสหนึ่งแถว แถบมอนบาง ข้อความแจ้งสองบรรทัด ของที่เก็บสามแถว", () => {
+  eachHud((t, at, w, h) => {
+    const size = (t.buttons.w - (TOUCH_BUTTON.count - 1) * TOUCH_BUTTON.gap) / TOUCH_BUTTON.count;
+    assert.ok(size >= 44 && t.toggle.w >= 44 && t.toggle.h >= 44 && t.chat.w >= 44 && t.chat.h >= 44, `ปุ่มแตะเล็กกว่า 44 px ${at}`);
+    assert.ok(t.quests.h >= TOUCH_ROW.quest && t.quests.w >= 110, `กล่องเควสไม่พอหนึ่งแถว ${at} ${JSON.stringify(t.quests)}`);
+    assert.ok(t.monster.h <= 46 && t.monster.w <= 300 && (w >= 600 || t.monster.h <= 40), `แถบมอนหนาไป ${at}`);
+    assert.ok(t.monster.w >= 160, `แถบมอนแคบไป ${at} ${t.monster.w}`);
+    assert.ok(t.notes.h >= TOUCH_ROW.note2 && t.notesFight.h >= TOUCH_ROW.note2, `ข้อความแจ้งสองบรรทัดไม่พอ ${at} ${t.notes.h} ${t.notesFight.h}`);
+    assert.equal(t.loot.h, TOUCH_LOOT.rows * TOUCH_LOOT.row);
+    assert.ok(t.loot.w <= 130 && t.loot.w >= 70, `แถวเก็บของ ${at} ${t.loot.w}`);
+    assert.ok(h > w || t.buffSize >= 24, `บัฟเล็กไป ${at} ${t.buffSize}`);
+  });
+  // มือถือเจ้าของ และจอตั้งเล็กสุด: ความคืบหน้าหนึ่งบรรทัด + คำแนะนำสองบรรทัด ขึ้นพร้อมแถบมอนได้
+  const both = TOUCH_ROW.note1 + TOUCH_ROW.note2 + TOUCH_ROW.noteGap;
+  for (const [w, h] of [[393, 676], [360, 640], [390, 844], [844, 390]] as const) assert.ok(touchHud(w, h, 85).notesFight.h >= both, `${w}x${h} ${touchHud(w, h, 85).notesFight.h}`);
+  assert.ok(touchHud(393, 676, 85).monster.w >= 200);
+});
+
+test("G15.56 กรอบมอนและปาร์ตี้ของเกมใช้ผังเดียวกัน · ปาร์ตี้ไม่ล้นที่ที่เว้นไว้", () => {
+  for (const [name, w, h, inset] of SCREENS) {
+    setTouchHud(inset);
+    try {
+      const t = touchHud(w, h, 85, inset);
+      const m = monsterPanelPlace(w, h, 85);
+      assert.deepEqual([m.scale, m.noticePush, m.box], [1, 0, t.monster], name);
+      for (let others = 1; others <= 4; others++) {
+        const f = partyFramePlace(w, h, 85, others);
+        assert.ok(f.bottom <= t.party.y + t.party.h + 0.5 && f.fit >= 0 && f.fit <= others, `${name} ${others} ${JSON.stringify(f)}`);
+      }
+    } finally { setTouchHud(undefined); }
   }
+  setTouchHud(NO_INSETS);
+  try {
+    for (const [w, h] of [[393, 676], [360, 640], [844, 390]] as const) assert.equal(partyFramePlace(w, h, 85, 4).fit, 4, `${w}x${h} เห็นเพื่อนครบ`);
+  } finally { setTouchHud(undefined); }
+});
+
+test("G15.55 ไอคอนแชต: นับข้อความคนอื่น ไม่นับของเรา ระบบ ของดรอป และคนที่บล็อก · เกิน 99 = 99+", () => {
+  const say = (fromId: string): ChatLine => ({ kind: "chat", text: "", chat: { id: fromId, channel: "world", fromId, fromName: fromId, text: "ดี", at: 0 } });
+  const no = () => false;
+  assert.equal(countsUnread(say("friend"), "me", no), true);
+  assert.equal(countsUnread(say("me"), "me", no), false);
+  assert.equal(countsUnread(say("rude"), "me", (id) => id === "rude"), false);
+  for (const kind of ["system", "loot", "combat", "trade"] as const) assert.equal(countsUnread({ kind, text: "x" }, "me", no), false, kind);
+  assert.deepEqual([0, 1, 99, 100, 5000].map(unreadText), ["", "1", "99", "99+", "99+"]);
+});
+
+test("G15.56 ข้อความคืบหน้า: ซ้ำกับกล่องเควสบนจอ = ไม่ขึ้น · ขั้นที่เพิ่งครบยังบอก", () => {
+  const note = "✓ เก็บเยลลี่สไลม์ 1 / 3 ชิ้น";
+  assert.equal(questSays("ก้าวแรกเก็บเยลลี่สไลม์1 / 3", note), true);
+  assert.equal(questSays("ก้าวแรกเก็บเยลลี่สไลม์11 / 3", note), false);
+  assert.equal(questSays("ก้าวแรกขายเยลลี่0 / 3", note), false);
+  assert.equal(questSays("อะไรก็ได้ 1 / 3", "กระเป๋าเต็ม"), false);
+  // แถวแคบ: ชื่อและคำว่ากิลด์ไม่ถูกตัดกลาง ข้อความครบเดิม
+  const line = "คุยกับมีนา เจ้าหน้าที่กิลด์";
+  assert.equal(phoneRuns(line).map((r) => r.text).join(""), line);
+  assert.deepEqual(phoneRuns(line).filter((r) => r.keep).map((r) => r.text), ["มีนา", "เจ้าหน้าที่กิลด์"]);
 });
 
 test("ไม่ใช่จอสัมผัส: ผัง HUD จอคอมเท่าเดิม และเปิดแล้วปิดกลับมาค่าเดิม", () => {
@@ -131,6 +223,21 @@ test("สไตล์มือถือทุกกฎอยู่ใต้ค�
     }
     assert.deepEqual(loose, [], file);
   }
+});
+
+test("G2.24 ปุ่มทั้งหมดอยู่ในมุมขวาล่าง 212 × 212 แนวตั้งกับแนวนอนวางเหมือนกัน แป้นเดินไม่เกิน 150 × 160", () => {
+  assert.deepEqual(TOUCH_SPACE, { width: 212, height: 212 });
+  assert.ok(STICK_ZONE.width <= 150 && STICK_ZONE.height <= 160);
+  assert.ok(STICK_BASE.left + STICK_BASE.size / 2 <= STICK_ZONE.width && STICK_BASE.bottom + STICK_BASE.size / 2 <= STICK_ZONE.height, "ฐานแป้นอยู่ในกรอบ");
+  assert.deepEqual(touchLayout(844, 390), touchLayout(393, 676));
+  const spots = touchLayout(360, 640);
+  for (const [id, s] of Object.entries(spots)) {
+    const r = s.size / 2;
+    assert.ok(s.size >= TOUCH_MIN && s.right - r >= 4 && s.bottom - r >= 4 && s.right + r <= TOUCH_SPACE.width && s.bottom + r <= TOUCH_SPACE.height, id);
+    assert.ok(360 - s.right - r >= stickWidth(360), `${id} ชิดแป้นเดินที่จอ 360`);
+  }
+  // พุ่งและคุยใหญ่กว่าปุ่มรอบข้าง
+  assert.ok(spots.dash.size > spots.potion1.size && spots.talk.size > spots.swap.size);
 });
 
 test("ทุกปุ่มของ G2.21 อยู่ในกรอบที่ HUD เว้นไว้", () => {

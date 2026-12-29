@@ -996,10 +996,9 @@ export class FieldScene extends Phaser.Scene {
 
     // กล้อง V80 (เจ้าของอนุมัติ 13 ธ.ค.): 100% = สเกล 0.805 (1 หน่วยโลก = 0.805 พิกเซล CSS) ซูมเข้าด้วยล้อได้ถึง 150% (scenes/camera-zoom.ts)
     // ตามตัวเราตลอดและหยุดที่ขอบแมพ (setBounds) ขนาดแมพเปลี่ยนตามแมพใน applyMap() · ข้ามประตูคงระดับซูม (ฉากเดิม)
-    const cam = this.cameras.main;
     this.cameraZoom = new CameraZoom(this, { blocked: () => this.cameraZoomBlocked() });
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
-    cam.startFollow(this.followProxy, false, 0.25, 0.25);
+    this.cameraZoom.follow(this.followProxy);
 
     this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
@@ -1681,7 +1680,7 @@ export class FieldScene extends Phaser.Scene {
       this.classWatch.settle();
       this.gearHeld = false;
       this.predictor.reset(mine.x, mine.y, now);
-      this.cameras.main.centerOn(mine.x, mine.y);
+      this.cameraZoom.centerOn(mine.x, mine.y); // (G2.25) มือถือ: ตัวเราต่ำกว่ากลางจอ
       this.followProxy.setPosition(mine.x, mine.y);
     }
     if (!this.predictor.isStarted) this.predictor.reset(mine.x, mine.y, now);

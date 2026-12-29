@@ -123,7 +123,7 @@ export function hudLayout(width: number, height: number, percent: number): HudLa
   const inset = touchInsets();
   if (inset) {
     const T = touchHud(width, height, percent, inset);
-    return { canvas: T.statusScale, css: 0.85 * T.u, margin: T.status.x, bottom: 0.9 * T.u, combat: 0.6 * T.u, stacked: false, topY: T.status.y, shortcutsX: width, dockY: T.chat.y + T.chat.h };
+    return { canvas: T.statusScale, css: 0.85 * T.u, margin: T.status.x, bottom: 0.9 * T.u, combat: 0.6 * T.u, stacked: false, topY: T.status.y, shortcutsX: width, dockY: height - inset.b - 4 };
   }
   const s = hudScale(width, height, percent);
   const stacked = width < 980 && height >= 540 && height > width * 0.78;
