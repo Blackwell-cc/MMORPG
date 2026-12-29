@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -176,10 +176,51 @@ export function artVersions(artDir = fileURLToPath(new URL("./public/art", impor
   };
 }
 
+/**
+ * (G17.53 แชมป์ 29 ธ.ค. 2026) ภาพและเสียงใน dist เป็นชื่อที่สองของไฟล์เดิมใน public (hard link) ไม่ใช่สำเนา: รุ่นหนึ่งใช้ที่เพิ่มราว 90 MB แทน 690 MB
+ * ไฟล์อื่นใน public และที่ที่ทำ hard link ไม่ได้ (คนละไดรฟ์) = สำเนาตามเดิม · ลบ dist ไม่กระทบ public
+ */
+export function linkPublic(from: string, to: string, link: (rel: string) => boolean = (rel) => /^(art|audio)\//.test(rel)): { linked: number; copied: number } {
+  const count = { linked: 0, copied: 0 };
+  const walk = (rel: string): void => {
+    mkdirSync(join(to, rel), { recursive: true });
+    for (const e of readdirSync(join(from, rel), { withFileTypes: true })) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) { walk(r); continue; }
+      if (!e.isFile() || existsSync(join(to, r))) continue;
+      try {
+        if (!link(r)) throw new Error("copy");
+        linkSync(join(from, r), join(to, r));
+        count.linked += 1;
+      } catch {
+        copyFileSync(join(from, r), join(to, r));
+        count.copied += 1;
+      }
+    }
+  };
+  if (existsSync(from)) walk("");
+  return count;
+}
+
+/** เปิดด้วย UPCLASS_LINK_PUBLIC=1 (เครื่องที่เปิดเบต้า พื้นที่น้อย) · ไม่ตั้ง = Vite คัดลอกตามเดิม */
+function linkedPublic(): Plugin {
+  let out = "";
+  return {
+    name: "upclass-linked-public",
+    apply: "build",
+    config: () => ({ build: { copyPublicDir: false } }),
+    configResolved(c) { out = join(c.root, c.build.outDir); },
+    writeBundle() {
+      const n = linkPublic(join(CLIENT_ROOT, "public"), out);
+      this.info(`public: ใช้ไฟล์เดิม ${n.linked} · คัดลอก ${n.copied}`);
+    },
+  };
+}
+
 const art = artVersions();
 
 export default defineConfig({
-  plugins: [characterPicker(), gameFiles(art), art],
+  plugins: [characterPicker(), gameFiles(art), art, process.env.UPCLASS_LINK_PUBLIC === "1" && linkedPublic()],
   define: {
     "process.env.UPCLASS_CLOUDWING_RIDGE": JSON.stringify(process.env.UPCLASS_CLOUDWING_RIDGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_JADECRAG_VALLEY": JSON.stringify(process.env.UPCLASS_JADECRAG_VALLEY === "1" ? "1" : "0"),
