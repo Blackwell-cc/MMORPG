@@ -88,6 +88,7 @@ import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
+import { townMark } from "../logic/quest-box.ts";
 import { QuestNav, type QuestNavOwner } from "../logic/quest-nav.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
 import { facesNearest, isSkillMove, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
@@ -1321,8 +1322,8 @@ export class FieldScene extends Phaser.Scene {
       this.questNav.tick();
       this.hud.setQuests?.(this.questTrackerLines());
       // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง) · (G10.65) ! เหนือครูนาเดียเมื่อเควสเลือกเส้นทางอาชีพเปิด
-      this.world.setQuestMark?.(this.town ? this.classMark ?? this.tutorial.questMark ?? this.mainQuestMark : undefined);
-    } else this.world.setQuestMark?.(this.town ? this.classMark ?? this.mainQuestMark : undefined);
+      this.world.setQuestMark?.(this.townMark?.mark);
+    } else this.world.setQuestMark?.(this.townMark?.mark);
     // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
     if (this.auto.open) this.keyTaps.clear();
     this.keyTaps.beginFrame();
@@ -2732,7 +2733,7 @@ export class FieldScene extends Phaser.Scene {
         this.leftClick = undefined;
       }
       // (แชมป์ G10.60) ! / ? ของเควสหลัก = กดเควสหลัก (ใกล้ = เปิดบทพูด ไกล = นำทางไปหา)
-      if (marked && markId === this.mainQuestMark?.npcId && !this.tutorial?.questMark) this.mainQuest?.press();
+      if (marked && markId === this.mainQuestMark?.npcId && (!this.tutorial?.questMark || this.townMark?.main)) this.mainQuest?.press();
       else if (marked && !withinTalkRange(marked, me)) {
         if (!this.tutorial?.walkToMark() && !(tap && this.walkToNpc(marked.id))) this.hud.notice(TH.town.tooFar, "info");
       } else if (hit) {
@@ -2899,6 +2900,10 @@ export class FieldScene extends Phaser.Scene {
     this.classPathPage.show();
   }
   /** (G10.65) ! เหนือครูนาเดียตอนเควสเลือกเส้นทางอาชีพเปิด */
+  /** เครื่องหมายเหนือหัว NPC ในเมืองตอนนี้ (มีได้จุดเดียว) */
+  private get townMark() {
+    return this.town ? townMark({ classMark: this.classMark, tutorial: this.tutorial?.questMark, intro: this.tutorial?.intro, main: this.mainQuestMark }) : undefined;
+  }
   private get classMark():{npcId:string;kind:"accept"}|undefined {
     return this.classPath?.open?{npcId:CLASS_TRAINER_ID,kind:"accept"}:undefined;
   }
@@ -2953,6 +2958,9 @@ export class FieldScene extends Phaser.Scene {
     const out: QuestLine[] = classLine ? [withGuide(classLine, this.classPath?.guide)] : [];
     if (!t?.ownsTracker) {
       const line = this.mainQuest?.line;
+      // (G10.72) เควสเลือกทำรู้จักร้านยา: กล่องของตัวเอง เควสหลักยังอยู่ครบ
+      const potion = t?.intro ? t.questLine : undefined;
+      if (potion) out.push(withGuide(potion, t!.guide));
       if (!line) return [...out, ...this.trackerLines];
       // (G10.68) กล่องเลือกเส้นทางอาชีพบอกการเลือกอาชีพแล้ว ไม่ขึ้นกล่อง "ก้าวต่อไป · กด C" ซ้ำ
       if (classLine && line.questId === NEXT_CHOOSE_CLASS) return out;

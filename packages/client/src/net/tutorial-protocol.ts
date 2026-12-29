@@ -20,6 +20,7 @@ export type TutorialTarget =
   | { kind: "bag"; itemTypeId: string };
 
 export interface TutorialEvent {
+  potionShopIntro?: "active" | "complete";
   step: TutorialStepId | "done";
   /** 0..9 (9 = จบ) ตัวติดตามแสดง stepIndex+1 / totalSteps */
   stepIndex: number;

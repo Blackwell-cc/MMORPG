@@ -1,3 +1,4 @@
+import { POTION_SHOP_INTRO_ABOUT, POTION_SHOP_INTRO_TITLE } from "@upclass/shared/data/tutorial.ts";
 // (แชมป์ G10.19) ตัวคุมบทสอนฝั่งหน้าจอ: รับขั้นจากเซิร์ฟเวอร์ ส่งบรรทัดให้ตัวติดตามภารกิจเดิม ประกาศคำแนะนำ ธงจบ A
 // และส่งคำขอยืนยันกับเจ้าหน้าที่กิลด์ (รับเควส / ส่งเควส) · ไม่ให้ของ ไม่เปลี่ยนขั้นเอง
 // ส่งซ้ำหลังต่อใหม่ด้วย requestId เดิม เซิร์ฟเวอร์ตอบผลเดิม ไม่ให้ของซ้ำ
@@ -93,6 +94,11 @@ export class TutorialControl {
     return !!this.flow.event && !this.flow.done;
   }
 
+  /** (G10.72) เควสเลือกทำ "รู้จักร้านยาของพริม" กำลังเปิด · อยู่คู่กับเควสหลัก ไม่บังกล่อง เครื่องหมาย หรือการกดคุยของเควสหลัก */
+  get intro(): boolean {
+    return this.flow.event?.potionShopIntro === "active";
+  }
+
   /** (หัวหน้า 16 ธ.ค.) ระหว่างบทสอน ตัวติดตามแสดงบรรทัดบทสอนแทนภารกิจเดิม จนธงจบ A หายไป */
   get ownsTracker(): boolean {
     return this.active || this.flow.flagPending || this.flag.showing;
@@ -105,13 +111,14 @@ export class TutorialControl {
   get questLine(): QuestLine | undefined {
     const line = tutorialQuestLine(this.flow.event);
     const step = this.flow.event?.step;
+    if (line && this.flow.event?.potionShopIntro === "active") return { ...line, about: POTION_SHOP_INTRO_ABOUT, parts: [{ label: "คุยและเปิดร้านพริม", done: false, now: true, progress: 0, goal: 1 }] };
     if (!line || !step || step === "done") return line;
     return { ...line, about: TUTORIAL_ABOUT, parts: tutorialParts(step, this.tally) };
   }
 
   /** ปุ่มใต้ตัวติดตาม: เป้าหมายในกระเป๋า = เปิดกระเป๋า · มีระบบเดินอัตโนมัติและจุดหมาย = นำทาง/หยุด · ไม่มี = ไม่แสดง */
   get guide(): TutorialGuide | undefined {
-    const e = this.active ? this.flow.event : undefined;
+    const e = this.active || this.intro ? this.flow.event : undefined;
     const target = e ? tutorialWalkTarget(e, this.tally) : undefined;
     if (!target) return undefined;
     if (target.kind === "bag") return this.guideBag;
@@ -125,8 +132,13 @@ export class TutorialControl {
     this.log.push({ at: performance.now(), kind: "event", step: e.step });
     // ขั้นเลยขั้นที่รอยืนยันไปแล้ว = เซิร์ฟเวอร์รับแล้ว (คำตอบอาจหายตอนหลุด) ไม่ต้องส่งซ้ำ
     if (this.pending && e.step !== this.pending.step) this.pending = undefined;
+    const priorIntro = this.flow.event?.potionShopIntro;
     this.tally.see(e);
     this.apply(this.flow.update(e));
+    if (e.potionShopIntro !== priorIntro) {
+      if (e.potionShopIntro === "active") this.deps.notice("เควสใหม่: " + POTION_SHOP_INTRO_TITLE + " · แวะคุยและเปิดร้านที่ตลาดกลาง", "info");
+      if (e.potionShopIntro === "complete") this.deps.notice("รู้จักร้านยาของพริมแล้ว · ยาเลือดฟื้น HP ยามานาฟื้น MP ดูราคาและจำนวนก่อนซื้อได้เลย", "info");
+    }
   }
 
   onResult(r: TutorialResult): void {

@@ -1,3 +1,4 @@
+import { POTION_SHOP_INTRO_TARGET } from "@upclass/shared/data/tutorial.ts";
 // (G10.67 G10.68 แชมป์ 25 ธ.ค. 2026 · เจ้าของสั่งหลังลองเล่นรอบ 4) ข้อความในกล่องเควสขวาจอ เควสละหนึ่งกล่อง
 // - about: หนึ่งถึงสองประโยค บอกครบในครั้งเดียว ไปหาใคร ที่ไหน ทำอะไร เพื่ออะไร · คงเดิมตลอดทั้งเควส
 // - parts: ส่วนของเควสเรียงตามลำดับ ชื่อคงที่ เปลี่ยนแค่ตัวเลขกับเครื่องหมายถูก
@@ -13,6 +14,17 @@ import { TUTORIAL_TEXT } from "./tutorial.ts";
 
 /** ชื่อเล่นของคน (ป้ายเต็มคือ "มีนา · เจ้าหน้าที่กิลด์") */
 const shortName = (label: string) => label.split(" · ")[0]!;
+
+/**
+ * (G10.72) เครื่องหมาย ! / ? ในเมืองมีได้จุดเดียว: เลือกอาชีพ > บทสอน > เควสหลัก > เควสเลือกทำ (รู้จักร้านยา)
+ * เควสเลือกทำจึงไม่บังคนที่เควสหลักรออยู่ · main = เครื่องหมายที่ขึ้นเป็นของเควสหลัก (คลิกแล้วกดเควสหลัก)
+ */
+export function townMark<M extends { npcId: string }>(p: { classMark?: M | undefined; tutorial?: M | undefined; intro?: boolean | undefined; main?: M | undefined }): { mark: M; main: boolean } | undefined {
+  if (p.classMark) return { mark: p.classMark, main: false };
+  if (p.tutorial && !p.intro) return { mark: p.tutorial, main: false };
+  if (p.main) return { mark: p.main, main: true };
+  return p.tutorial ? { mark: p.tutorial, main: false } : undefined;
+}
 
 // ---------- บทสอน (เควสแรกของมีนา) ----------
 
@@ -117,6 +129,7 @@ export function tutorialShownStep(step: TutorialStepId, t: TutorialTally): Tutor
 
 /** จุดหมายของปุ่มนำทางบทสอน: ขั้นเดินพาไปถึงงานถัดไปเลย (นำทางข้ามประตูให้เอง) ไม่หยุดแค่หน้าประตู · ไม่รู้ยอด = ประตูตามเซิร์ฟเวอร์ */
 export function tutorialWalkTarget(e: TutorialEvent, t: TutorialTally): TutorialTarget | null {
+  if (e.potionShopIntro === "active") return POTION_SHOP_INTRO_TARGET;
   if (e.step === "done") return e.target;
   const shown = tutorialShownStep(e.step, t);
   return shown === e.step ? e.target : TUTORIAL_TARGETS[shown];

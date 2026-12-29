@@ -3,6 +3,8 @@
 import type { ItemStack, TutorialEvent, TutorialPassed, WorldStore } from "@upclass/shared";
 import { TOWN_01 } from "@upclass/shared/data/town-01.ts";
 import {
+  POTION_SHOP_INTRO_ID,
+  POTION_SHOP_INTRO_ENROLLED,
   TUTORIAL_GOALS,
   TUTORIAL_COMPLETION_REWARD,
   TUTORIAL_LOOT_ITEM,
@@ -46,6 +48,7 @@ const TOTAL = TUTORIAL_STEPS.length;
 const PASSABLE = new Set<TutorialStepId>(["join-guild", "hunt-slime", "collect-loot", "sell-loot", "report-guild"]);
 
 interface Snapshot {
+  potionShopIntro?: "active" | "complete";
   milestone: number;
   counters: Record<TutorialCounter, number>;
   state: TutorialState;
@@ -72,6 +75,8 @@ export function createTutorialService(
       available = Math.max(0, Math.min(inBag, counters.picked - counters.sold));
     }
     return {
+      ...(milestone >= TUTORIAL_MILESTONES && value(POTION_SHOP_INTRO_ENROLLED) > 0
+        ? { potionShopIntro: value(POTION_SHOP_INTRO_ID) > 0 ? "complete" as const : "active" as const } : {}),
       milestone,
       counters,
       state: {
@@ -85,8 +90,8 @@ export function createTutorialService(
     };
   }
 
-  function toEvent(objective: TutorialObjective | null): TutorialEvent {
-    if (!objective) return { step: "done", stepIndex: TOTAL, totalSteps: TOTAL, progress: 0, goal: 0, target: null };
+  function toEvent(objective: TutorialObjective | null, intro?: Snapshot["potionShopIntro"]): TutorialEvent {
+    if (!objective) return { step: "done", stepIndex: TOTAL, totalSteps: TOTAL, progress: 0, goal: 0, target: null, ...(intro ? { potionShopIntro: intro } : {}) };
     return {
       step: objective.step,
       stepIndex: tutorialStepIndex(objective.step),
@@ -98,7 +103,8 @@ export function createTutorialService(
   }
 
   async function view(playerId: string, mapId: string): Promise<TutorialEvent> {
-    return toEvent(tutorialObjective((await read(playerId, mapId)).state));
+    const at = await read(playerId, mapId);
+    return toEvent(tutorialObjective(at.state), at.potionShopIntro);
   }
 
   /** เพิ่มตัวนับทีละชิ้น (รหัส key#i) จนครบ qty หรือถึงเป้า · คืน true ถ้ามีการนับใหม่ */
@@ -145,11 +151,18 @@ export function createTutorialService(
   /** บันทึกข้อเท็จจริง · คืน "bag-full" / true (มีการเปลี่ยน) / false */
   async function record(playerId: string, fact: TutorialFact, at: Snapshot): Promise<boolean | "bag-full"> {
     const { milestone, counters, state } = at;
+    if (fact.kind === "open-shop") {
+      if (at.potionShopIntro !== "active" || fact.npcId !== "potion-seller" || state.where !== "town") return false;
+      const result = await store.advanceQuest({ playerId, questId: POTION_SHOP_INTRO_ID, goal: 1, eventId: "open:" + fact.key });
+      return result.changed;
+    }
     if (state.reported) return false;
     switch (fact.kind) {
       case "confirm": {
         if (fact.step === "join-guild") {
           if (milestone !== 0) return false;
+          // Mark only new acceptances; never enrol legacy saves retroactively.
+          await store.advanceQuest({ playerId, questId: POTION_SHOP_INTRO_ENROLLED, goal: 1, eventId: "enrol-at-accept" });
           const r = await commit(playerId, 0, "step:join-guild");
           return r === "bag-full" ? "bag-full" : r === "advanced";
         }
@@ -182,7 +195,7 @@ export function createTutorialService(
     const after = await read(playerId, mapId);
     const was = tutorialObjective(before.state);
     const now = tutorialObjective(after.state);
-    const event = toEvent(now);
+    const event = toEvent(now, after.potionShopIntro);
     const passed = was ? passedBetween(was, now, after.state) : [];
     if (passed.length === 0) {
       const same = was && now && was.step === now.step && was.progress === now.progress && was.goal === now.goal;

@@ -1281,6 +1281,8 @@ export interface QuestEvent {
 
 /** สถานะบทสอนของผู้เล่นคนนี้ ตามที่บันทึกไว้ (ถึงผู้เล่นคนนั้นคนเดียว) */
 export interface TutorialEvent {
+  /** G10.72 optional quest after the original tutorial; does not gate main story or repeat its reward. */
+  potionShopIntro?: "active" | "complete";
   /** ขั้นปัจจุบัน · "done" = จบแล้ว */
   step: TutorialStepId | "done";
   /** ลำดับขั้น 0 ถึง totalSteps (เท่ากับ totalSteps = จบ) · ตัวติดตามแสดง stepIndex + 1 / totalSteps */

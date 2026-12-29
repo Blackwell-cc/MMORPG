@@ -169,7 +169,7 @@ test("ส่งเควส: เฉพาะในเมืองเมื่อ
   const done = await s.tutorial.apply(p, REPORT, TOWN);
   assert.ok(done.kind === "advanced");
   assert.deepEqual([done.completedNow, done.granted, done.passed], [true, true, [{ step: "report-guild", progress: 1, goal: 1 }]]);
-  assert.deepEqual(done.view, { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null });
+  assert.deepEqual(done.view, { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null, potionShopIntro: "active" });
   for (const f of [REPORT, JOIN, EQUIP, buy("again"), kill("4")]) assert.deepEqual(await s.tutorial.apply(p, f, TOWN), { kind: "none" });
   const main = (await s.save.getQuests(p)).find((q) => q.questId === TUTORIAL_QUEST_ID)!;
   assert.deepEqual([main.progress, main.goal, main.completed], [3, 3, true]);
@@ -235,6 +235,6 @@ test("ตรวจรับ V110: ปิดเปิดเซิร์ฟเว�
   assert.deepEqual([qtyOf(bag, ITEM.travelerSword), qtyOf(bag, ITEM.coin)], [0, 2 + 60], "ขายเยลลี่และส่งเควส");
   const counters = (await s.save.getQuests(p)).filter((q) => q.questId.startsWith(`${TUTORIAL_QUEST_ID}.`)).map((q) => [q.questId, q.progress]);
   assert.deepEqual(new Map(counters as [string, number][]), new Map([
-    [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1], ["guild-journey.jelly-received",1],
+    [tutorialCounterId("defeats"), 3], [tutorialCounterId("picked"), 1], [tutorialCounterId("sold"), 1], ["guild-journey.jelly-received",1], ["guild-journey.potion-shop-intro-v1",1],
   ]));
 });

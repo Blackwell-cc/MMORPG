@@ -1,0 +1,36 @@
+{
+  "id": "guild-journey.potion-shop-intro",
+  "title": "รู้จักร้านยาของพริม",
+  "category": "tutorial-follow-up",
+  "status": {
+    "implemented": true,
+    "merged": false,
+    "deployed": false
+  },
+  "activation": {
+    "after": "guild-journey.reported",
+    "enrolment": "guild-journey.potion-shop-intro-v1",
+    "newAcceptancesOnly": true
+  },
+  "objective": {
+    "kind": "server-confirmed-shop-interaction",
+    "npcId": "potion-seller",
+    "mapId": "town-01",
+    "goal": 1,
+    "requiresPurchase": false
+  },
+  "reward": null,
+  "blocksMainStory": false,
+  "completion": {
+    "ledger": "existing quest_progress/quest_events",
+    "once": true,
+    "restoresOnReconnect": true
+  },
+  "contentSource": "packages/shared/src/data/tutorial.ts: POTION_SHOP_INTRO_TITLE / POTION_SHOP_INTRO_ABOUT",
+  "runtimeSnapshot": "TutorialEvent.potionShopIntro (active | complete)",
+  "notes": [
+    "Original seven tutorial steps and first reward remain unchanged",
+    "No client message may claim that a shop has opened",
+    "Legacy active/completed saves are not enrolled retroactively"
+  ]
+}

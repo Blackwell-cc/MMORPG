@@ -1,9 +1,9 @@
 import { MAIN_QUEST_DATA, type MainQuestView } from "@upclass/shared/data/main-quests.ts";
-import { TUTORIAL_GOALS, TUTORIAL_QUEST_ID } from "@upclass/shared/data/tutorial.ts";
+import { POTION_SHOP_INTRO_ID, TUTORIAL_GOALS, TUTORIAL_QUEST_ID } from "@upclass/shared/data/tutorial.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import type { QuestLine } from "../view/renderer.ts";
-import { FIRST_HUNT, storyOffer, type QuestOffer } from "./quest-offer.ts";
+import { POTION_SHOP_INTRO_OFFER, FIRST_HUNT, storyOffer, type QuestOffer } from "./quest-offer.ts";
 import { tutorialQuestLine, TUTORIAL_TEXT } from "./tutorial.ts";
 import { tutorialShownStep, type TutorialTally } from "./quest-box.ts";
 
@@ -59,6 +59,11 @@ function questRows(tutorial?: TutorialEvent, story?: MainQuestView, tally?: Tuto
   }
   const rows: JournalEntry[] = [];
   if (tutorial?.step === "done") rows.push(finished(TUTORIAL_QUEST_ID, FIRST_HUNT));
+  if (tutorial?.potionShopIntro) rows.unshift({
+    id: POTION_SHOP_INTRO_ID, offer: POTION_SHOP_INTRO_OFFER,
+    status: tutorial.potionShopIntro === "complete" ? "สำเร็จแล้ว" : "กำลังทำ",
+    action: tutorial.potionShopIntro === "complete" ? "รู้จักร้านยาแล้ว" : "คุยและเปิดร้านยาของพริม · ตลาดกลาง",
+  });
   if (!story || story.status === "locked") return rows;
 
   // The story is sequential. Show the current chapter and known history, never future chapters.

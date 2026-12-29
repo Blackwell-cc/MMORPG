@@ -1,3 +1,4 @@
+import { POTION_SHOP_INTRO_TITLE } from "@upclass/shared/data/tutorial.ts";
 import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { mainQuestReward } from "@upclass/shared/data/quest-pace.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
@@ -39,6 +40,11 @@ export interface TalkAction {
 export function offerButtonLabel(talkLabel: string): string {
   return talkLabel === "ส่งเควส" ? "ส่งเควส" : "รับเควส";
 }
+
+export const POTION_SHOP_INTRO_OFFER: QuestOffer = {
+  title: POTION_SHOP_INTRO_TITLE, category: "เควสฝึกเล่น", level: "1", recipient: "พริม",
+  goals: [{ icon: "talk", title: "คุยกับพริมและเปิดร้านยา", location: "ร้านยาของพริม · ตลาดกลาง", count: "1 ครั้ง" }],
+};
 
 export const FIRST_HUNT: QuestOffer = {
   title: TUTORIAL_QUEST_TITLE,
