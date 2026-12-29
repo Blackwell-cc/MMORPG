@@ -1407,10 +1407,12 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   if (k.back === "arrows" && layers?.quiver) {
     joint(c, r.chest, () => {
       c.save();
-      c.translate(layers.stairsQuiver ? -92 : -79, layers.stairsQuiver ? -78 : -74);
+      if (layers.wardenQuiver) c.translate(-104, -90);
+      else c.translate(layers.stairsQuiver ? -92 : -79, layers.stairsQuiver ? -78 : -74);
       c.rotate(0.08 + 0.12 * r.cape * RAD);
-      c.scale(-1, 1);
-      if (layers.stairsQuiver) c.drawImage(layers.quiver, -100, -108, 214, 214);
+      if (!layers.wardenQuiver) c.scale(-1, 1);
+      if (layers.wardenQuiver) c.drawImage(layers.quiver, -117, -114, 230, 230);
+      else if (layers.stairsQuiver) c.drawImage(layers.quiver, -100, -108, 214, 214);
       else c.drawImage(layers.quiver, -86, -97, 188, 188);
       c.restore();
     });

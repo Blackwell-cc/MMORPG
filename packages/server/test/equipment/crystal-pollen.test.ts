@@ -1,3 +1,4 @@
+import { WARDEN_GEAR } from "@upclass/shared/data/crystal-warden.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -17,7 +18,7 @@ for(const [index,role] of (["warrior","mage","archer"] as const).entries()){
     let s=open();
     try{
       const {playerId}=await s.save.loadOrCreatePlayer(randomUUID(),"Fit");
-      for(const gear of [CRYSTAL_GEAR,POLLEN_GEAR]){
+      for(const gear of [CRYSTAL_GEAR,POLLEN_GEAR,WARDEN_GEAR]){
         const pieces=[...gear.slice(index*3,index*3+3),...gear.slice(9)];
         assert.equal(pieces.length,5);
         for(const [i,item] of pieces.entries()){
@@ -29,8 +30,8 @@ for(const [index,role] of (["warrior","mage","archer"] as const).entries()){
           assert.ok(got.ok&&got.stack);
           const stackId=got.stack.stackId;
           const equip=(level:number)=>s.equipment.answer({requestId:randomUUID(),playerId,kind:"equip",level,role,stackId,dead:false});
-          assert.equal((await equip(9)).ok,false);
-          assert.ok((await equip(10)).ok,item.id);
+          assert.equal((await equip(item.level-1)).ok,false);
+          assert.ok((await equip(item.level)).ok,item.id);
           const worn=await s.equipment.getEquipped(playerId);
           assert.deepEqual(worn.find(w=>w.slot===item.slot)?.quality,quality);
           if(gear===POLLEN_GEAR && i===3){
@@ -43,14 +44,14 @@ for(const [index,role] of (["warrior","mage","archer"] as const).entries()){
         assert.deepEqual(worn.map(w=>w.itemTypeId).sort(),pieces.map(g=>g.id).sort());
         assert.ok(worn.every(w=>w.quality?.options.length===2));
         const set=gearSets(worn,"maple",role);
-        assert.equal(set.active,gear===POLLEN_GEAR?"pollen":"crystal");
+        assert.equal(set.active,gear===WARDEN_GEAR?"warden":gear===POLLEN_GEAR?"pollen":"crystal");
         assert.equal(set.counts[set.active!],4);
-        assert.deepEqual(set.bonus,gear===POLLEN_GEAR?{hp:8,crit:35,guard:30}:{hp:8,damage:35,break:50});
+        assert.deepEqual(set.bonus,gear===WARDEN_GEAR?{hp:10,mp:8,break:225}:gear===POLLEN_GEAR?{hp:8,crit:35,guard:30}:{hp:8,damage:35,break:50});
       }
       for(const {slot} of await s.equipment.getEquipped(playerId))
-        assert.ok((await s.equipment.answer({requestId:randomUUID(),playerId,kind:"unequip",slot,level:10,role,dead:false})).ok);
+        assert.ok((await s.equipment.answer({requestId:randomUUID(),playerId,kind:"unequip",slot,level:15,role,dead:false})).ok);
       assert.equal((await s.equipment.getEquipped(playerId)).length,0);
-      assert.equal((await s.save.getInventory(playerId)).length,10);
+      assert.equal((await s.save.getInventory(playerId)).length,15);
     }finally{await s.save.close();rmSync(dir,{recursive:true,force:true});}
   });
 }

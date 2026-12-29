@@ -28,7 +28,7 @@ const gearOdds = (table: readonly DropChance[], level: number | undefined) => [.
 const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (equipmentOf(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 132);
+  assert.equal(types.length, 144);
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
     assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);

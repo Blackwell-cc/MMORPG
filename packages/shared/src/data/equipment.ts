@@ -35,6 +35,7 @@ const MEADOW_HATS = {
 export const CLASS_HATS = {
   ...MEADOW_HATS,
   "pb-sunbell-helm":"warrior","pb-pollen-witch-hat":"mage","pb-pollen-hood":"archer",
+  "cv-warden-helm":"warrior","cv-warden-hat":"mage","cv-warden-hood":"archer",
   "cv-explorer-helm":"warrior","cv-prism-witch-hat":"mage","cv-cave-ranger-hood":"archer",
   "cc-guard-helm":"warrior","cc-guard-hat":"mage","cc-guard-hood":"archer",
   "wt-guard-helm":"warrior","wt-guard-hat":"mage","wt-guard-hood":"archer",
