@@ -235,7 +235,7 @@ test("ของจริง: npm run beta ล้มเอง → บันทึ
   const log = readdirSync(home).filter((f) => /^server-.*\.log$/.test(f)).map((f) => readFileSync(join(home, f), "utf8")).join("");
   const events = log.split("\n").filter(Boolean).map((l) => (JSON.parse(l) as { ev: string }).ev);
   const seen = events.filter((e) => e !== "disk-low").join(" ");
-  // (29 ธ.ค.) ตัวที่สามถูกฆ่าทันทีหลัง /health ตอบ: เครื่องหนัก ๆ บรรทัด start ของมันอาจยังไม่ลงไฟล์ (up(second) ยืนยันแล้วว่าเปิดจริง)
-  assert.match(seen, /^start error stop start (start (stop )?)?start error stop$/);
+  // (29 ธ.ค.) ตัวที่สามถูกฆ่าทันทีหลัง /health ตอบ: เครื่องหนัก ๆ บรรทัด start ของมันอาจยังไม่ลงไฟล์ (up(second) ยืนยันแล้วว่าเปิดจริง) · ตัวที่ล้มเขียนบรรทัด error ทันที บรรทัด start ที่ค้างอยู่จึงตามหลังได้
+  assert.match(seen, /^start error stop start (start (stop )?)?(start error|error start) stop$/);
   assert.match(log, /"where":"uncaughtException","error":"Error: boom test","stack":"at /);
 });
