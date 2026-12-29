@@ -582,7 +582,6 @@ export class ArtHud implements HudView {
     this.status = new CanvasPanel(this.root, touch ? { x: S.x - 8, y: S.y - 8, w: S.w + 16, h: S.h + 18 } : V34.status.frame, statusAnchor, "status");
 
     // ปุ่มลัดบน: วาดด้วย canvas ปุ่มโปร่งใสทับ กดแล้วบอกว่ายังไม่เปิด
-    this.boosts = new BoostStrip(touch ? this.root : this.status.el, 226);
     this.shortcuts = new CanvasPanel(this.root, V34.shortcuts.frame, V34.shortcuts.anchor, "shortcuts");
     TH.r8.shortcuts.forEach((name, i) => {
       const x = shortcutCenter(i);
@@ -593,6 +592,10 @@ export class ArtHud implements HudView {
 
     // ช่องลัด + AUTO
     this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
+    const bar = V34.hotbar;
+    this.boosts = new BoostStrip(touch ? this.root : this.status.el,
+      touch ? undefined : { parent: this.hotbar.el, x: bar.buffs.x + 20 - bar.anchor.x, y: bar.buffs.y - bar.anchor.y });
+    keepClickFromGame(this.boosts.row);
     this.guardStatus = el("div","ahud-guard-buff",this.hotbar.el);
     this.guardStatus.hidden = true;
     this.guardStatus.tabIndex = 0;
