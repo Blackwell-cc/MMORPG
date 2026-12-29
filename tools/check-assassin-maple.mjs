@@ -25,6 +25,24 @@ try{
  }
  const click=async(row,btn)=>page.locator('#items .row').nth(row).locator('button').nth(btn).click()
  const full=await frame('เมเปิลชาด  •  ครบชุด')
+ // Inspect the live canvas in its resting pose. The far hand is painted first.
+ const checkPair=()=>page.evaluate(()=>{
+  const c=document.querySelector('#field').getContext('2d')
+  const icons=[3,4].map(i=>document.querySelectorAll('#items .row')[i].querySelector('img').src)
+  if(!icons[0]||icons[0]!==icons[1])throw Error('Mismatched Maple icons')
+  const draw=c.drawImage, blades=[]
+  c.drawImage=function(img,...args){
+   if(img.src===icons[0]){
+    const m=this.getTransform()
+    // The straight blade points 45 degrees up and right on the texture.
+    blades.push({dx:m.a-m.c,dy:m.b-m.d})
+   }
+   return draw.call(this,img,...args)
+  }
+  try{window.fitFrame(0,0)}finally{delete c.drawImage}
+  if(blades.length!==2||blades[0].dx>=0||blades[1].dx<=0||blades.some(d=>d.dy<=0))throw Error('Unexpected grip '+JSON.stringify(blades))
+ })
+ await checkPair()
  await click(3,1)
  const right=await frame('ขวาเงาจันทร์  •  ซ้ายเมเปิล')
  if(right.gear[4]!==full.gear[4])throw Error('Changed offhand')
@@ -117,5 +135,28 @@ try{
  await mix('hw-slate-body','hw-maple-legs','เสื้อเกล็ดผา  •  กางเกงเมเปิล')
  await mix('cv-explorer-jacket','cv-explorer-trousers','ชุดนักสำรวจผลึก')
  await save(12,18,'coord/assassin-common.jpg')
+ const grip=[]
+ for(const preset of [2,0]){
+  await page.locator('#presets button').nth(preset).click()
+  await wait()
+  if(!preset)await checkPair()
+  grip.push(await page.evaluate(()=>{window.fitFrame(0,0);return document.querySelector('#field').toDataURL()}))
+ }
+ const comparison=await page.evaluate(async frames=>{
+  const out=document.createElement('canvas')
+  out.width=1120;out.height=588
+  const c=out.getContext('2d')
+  c.fillStyle='#102e2b';c.fillRect(0,0,out.width,out.height)
+  for(const [i,data] of frames.entries()){
+   const img=new Image();img.src=data;await img.decode()
+   const x=14+i*553
+   c.save();c.beginPath();c.roundRect(x,14,539,522,14);c.clip()
+   c.drawImage(img,x,14,539,522);c.restore()
+   c.fillStyle='#ffdf9f';c.textAlign='center';c.font='20px Prompt'
+   c.fillText(i?'เมเปิลชาด  •  มีดคู่ทรงตรง':'ชุด 03  •  ท่าจับต้นแบบ',x+269,569)
+  }
+  return out.toDataURL('image/jpeg',.96).split(',')[1]
+ },grip)
+ fs.writeFileSync('coord/assassin-grip.jpg',Buffer.from(comparison,'base64'))
  if(errors.length)throw Error(errors.join())
 }finally{await browser.close()}

@@ -10,5 +10,5 @@ export const MAPLE_KNIFE_ITEMS = [
   { id: MAPLE_KNIVES[0].id, name: "มีดเขี้ยวเมเปิลชาด", maxStack: 1, sell: 400, grade: "common",
     description: "คมเงินเรียวแทรกเส้นทอง ด้ามพันหนังสีน้ำตาลเข้ม การ์ดใบเมเปิลรับนิ้วหัวแม่มือขวา", pool: "equipment", sources: [] },
   { id: MAPLE_KNIVES[1].id, name: "มีดเกี่ยวเงาเมเปิล", maxStack: 1, sell: 340, grade: "common",
-    description: "มีดโค้งสำหรับปัดคมอาวุธด้วยมือซ้าย หยดอำพันยึดใบเมเปิลสีชาดไว้ตรงโคนมีด", pool: "equipment", sources: [] }
+    description: "มีดคมตรงคู่กับมีดเขี้ยวเมเปิลชาด ใช้มือซ้ายปัดคมอาวุธ มีหยดอำพันประดับการ์ดใบเมเปิล", pool: "equipment", sources: [] }
 ] as const;

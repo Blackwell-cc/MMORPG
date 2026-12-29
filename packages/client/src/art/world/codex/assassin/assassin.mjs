@@ -1149,7 +1149,6 @@ function pose(ms, distance, amount = 0, lean = 0, role = "warrior") {
     r[side] = armPose(shoulder, upperRest + (upper - upperRest) * lean, foreRest + (fore - foreRest) * lean, wrist);
   }
   r.grip = lean;
-  r.restGrip = 1 - lean;
   r.cape = weight * (-10 + 4 * Math.sin(phase2 - 0.9)) + 0.82 * breath;
   r.fold = weight * 7 * Math.sin(phase2 - 1.15) + 1.5 * breath;
   r.blink = Math.max(0, 1 - Math.abs(ms % 3700 - 2500) / 85);
@@ -1298,11 +1297,7 @@ function hand(c, img, r, key, k) {
   const near = key === "right";
   const turn = armed ? r.grip * (near ? 105 : 37) : 0;
   const wristRoll = 25 * r.grip;
-  // At rest the hooked offhand must clear the wide maple hem. Roll the
-  // entire wrist, returning to the authored strike angle before contact.
-  const roll = !near && armed && img.layers?.offDagger ? -66 * (r.restGrip ?? 0) : 0;
-  const wrist = roll ? {...b.hand, a:b.hand.a + roll} : b.hand;
-  joint(c, wrist, () => {
+  joint(c, b.hand, () => {
     if (armed) {
       c.save();
       c.rotate(turn * RAD);
@@ -1310,13 +1305,13 @@ function hand(c, img, r, key, k) {
       p(key === "right" ? "M-19 -12 L14 16" : "M14 -15 L-9 17", null, "#362022", 9);
       const blade = near ? img.layers?.dagger : img.layers?.offDagger;
       if (blade) {
-        // The SVG's grip is at (71,185). Keep V99g wrist rotation and each
-        // Assassin tip vector through the existing reverse-grip animation.
-        const length = (near ? Math.hypot(172,204) : Math.hypot(102,197)) * .326;
-        const scale = length / (near ? 219 : Math.hypot(206,31));
-        c.rotate((45 + (near ? 50 : 117 + Math.atan2(31,206)/RAD))*RAD);
+        // Both hands use the same straight blade (grip 85,171; tip 219 px
+        // along -45 degrees). Follow the stock grip and slash tip on each side.
+        const {x,y} = bladeOffset[key];
+        const scale = Math.hypot(x,y) / 219;
+        c.rotate(Math.PI/4 + Math.atan2(y,x));
         c.scale(scale,scale);
-        c.drawImage(blade,-71,-185,256,256);
+        c.drawImage(blade,-85,-171,256,256);
       } else {
         const pivot2 = near ? 306 : 842;
         detail(c, img, key + "Pommel", pivot2, 976, 0.326);
@@ -1344,7 +1339,7 @@ function hand(c, img, r, key, k) {
     if (near && armed) {
       const grip = { ...b, hand: { ...b.hand, a: b.hand.a + wristRoll } };
       fist(c, grip, k.gloves, false);
-    } else fist(c, {...b,hand:wrist}, k.gloves, armed, !near);
+    } else fist(c, b, k.gloves, armed, !near);
   }
 }
 function guide(c, r) {
@@ -1533,7 +1528,6 @@ function keyedStrike(ms, idle, sequence, turns) {
   const t = Math.min(1, ms / 62, (end - ms) / 85);
   const settle = 1 - t * t * (3 - 2 * t);
   const r = solve(p);
-  r.restGrip = settle * (idle.restGrip ?? 0);
   const lift = (idle.chest.y - idle.root.y) * settle;
   r.chest.y += lift;
   r.neck = at(r.chest, 0, -119, p.nod + idle.neck.a * settle);
@@ -1652,8 +1646,13 @@ var cuts2 = [
   { key: "left", start: second - 64, end: second + 32, side: 1, width: 22 },
   { key: "right", start: third - 44, end: third + 51, side: 1, width: 43 }
 ];
+const bladeOffset = {
+  right: {x: 172 * 0.326, y: 204 * 0.326},
+  left: {x: -102 * 0.326, y: 197 * 0.326}
+};
 function tip(r, key) {
-  return key === "right" ? at(r.right.hand, 172 * 0.326, 204 * 0.326) : at(r.left.hand, -102 * 0.326, 197 * 0.326);
+  const {x,y} = bladeOffset[key];
+  return at(r[key].hand,x,y);
 }
 function trails(idle) {
   return cuts2.map((cut2) => {
