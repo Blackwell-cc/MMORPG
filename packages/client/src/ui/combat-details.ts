@@ -4,7 +4,7 @@ import { WARRIOR_COMBAT } from "@upclass/shared/data/warrior.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
-import { bagCapacity } from "@upclass/shared/rules/bag-weight.ts";
+import { currentCapacity as bagCapacity } from "../logic/bag-room.ts";
 import type { StatPlan } from "../logic/stat-plan.ts";
 import { combatAfter, type PreviewSource } from "../logic/stat-preview.ts";
 import { noviceLive } from "../logic/novice-live.ts";

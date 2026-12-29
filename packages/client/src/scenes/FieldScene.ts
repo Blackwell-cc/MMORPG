@@ -1116,6 +1116,10 @@ export class FieldScene extends Phaser.Scene {
       l.on("buybackResult", (e) => { this.shopReq.onBuyback(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
+      l.on("boostState", (state) => {
+        this.hud.setBoosts?.(state, () => l.sendBoost?.({action:"claim"}), () => this.refreshBag());
+        if (state.notice) this.hud.notice(state.notice, "info");
+      }),
       l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); this.resultSound(e.ok, "potion", e.requestId); }),
       l.on("warpResult", (e) => this.onWarpResult(e)),
       l.on("mapsSeen", (e) => {
@@ -4957,6 +4961,7 @@ export class FieldScene extends Phaser.Scene {
       lock: (stackId, locked) => this.shopReq.lock(stackId, locked),
       buy: (lines) => !this.potions.brew.pending && this.potions.buyLines(lines),
       brew: (itemTypeId, qty) => !this.potions.buyPending && !this.shopReq.cartPending && this.potions.brew.request(itemTypeId, qty),
+      useBoost: (stackId) => !!this.link.sendBoost?.({action:"use",stackId, requestId:this.newRequestId()}),
       equip: (stackId) => this.equips.requestEquip(stackId),
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),
