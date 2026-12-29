@@ -1,4 +1,5 @@
 import { OakView } from "./oak-view.ts";
+import { paintAreaWarning } from "./warn-area.ts";
 import { KnifeFlights } from "./assassin-flights.ts";
 import { statusGlyph, breakShadow } from './assassin-fx.ts';
 import { DAGGERS, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
@@ -2390,20 +2391,8 @@ export class ArtWorld implements WorldRenderer {
         const scene = { start: 0, land: 1, landing: { x: toDemo(area.x), y: toDemo(area.y) }, radius: toDemo(area.radius) };
         paintSlamWarning(ctx, Math.min(0.999, w.progress), scene, CALM);
       } else {
-        // วงชนิดอื่นยังไม่มีแบบของ Codex: เส้นประบาง ๆ
-        ctx.save();
-        ctx.setLineDash([6, 6]);
-        ctx.strokeStyle = w.hostile ? "#ff876ecc" : "#ffe0a6bd";
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        if (area.shape === "circle") ctx.arc(toDemo(area.x), toDemo(area.y), toDemo(area.radius), 0, Math.PI * 2);
-        else if (area.shape === "cone") {
-          ctx.moveTo(toDemo(area.x), toDemo(area.y));
-          ctx.arc(toDemo(area.x), toDemo(area.y), toDemo(area.radius), area.angle - area.spread / 2, area.angle + area.spread / 2);
-          ctx.closePath();
-        }
-        ctx.stroke();
-        ctx.restore();
+        // วงชนิดอื่นยังไม่มีแบบของ Codex: เส้นประบาง ๆ (บอสมีพื้นแดง)
+        paintAreaWarning(ctx, area, { hostile: w.hostile, progress: w.progress, strong: actor instanceof OakView });
       }
     }
   }
