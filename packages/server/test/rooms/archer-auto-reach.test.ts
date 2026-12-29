@@ -4,7 +4,7 @@
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
-import { C2S, FIRST_MAP, S2C, type LearnSkillsResult } from "@upclass/shared";
+import { C2S, FIRST_MAP } from "@upclass/shared";
 import { BRAND, PIERCE, RAIN, SEED, SIGHT, TEMPEST, THORNS, VOLLEY, WING, archerRange, wingFactor } from "@upclass/shared/data/archer.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -14,7 +14,7 @@ import { setPlaytest, withPlaytestStart } from "../../src/playtest.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { learnStarters, makeRoom, newRequestId, sendAndWait, until, watch } from "./helpers.ts";
+import { giveSkills, learnStarters, makeRoom, newRequestId, sendAndWait, until, watch } from "./helpers.ts";
 
 type P = { x: number; y: number };
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -40,15 +40,9 @@ async function archer(slimes: P[], ranks: Record<string, number>, still = true) 
   const { room } = await makeRoom(server, { spawn: START, slimes });
   const sdk = await server.sdk.joinById(room.roomId, { playerKey: newRequestId("archer-reach"), name: "Test", archerTrial: true });
   const p = watch(sdk as never);
-  const answers: LearnSkillsResult[] = [];
-  sdk.onMessage(S2C.learnSkillsResult, (r: LearnSkillsResult) => answers.push(r));
   await learnStarters(room, p, "archer");
-  if (Object.keys(ranks).length) {
-    const before = answers.length;
-    await sendAndWait(room, p, C2S.learnSkills, { requestId: newRequestId(), ranks });
-    await until(() => answers.length > before);
-    assert.ok(answers[before]!.ok, `เรียนสกิล: ${answers[before]!.reason}`);
-  }
+  // (G5.111) เทสต์นี้ตรวจระยะ ไม่ใช่การเรียน: วางระดับที่ต้องการตรง ๆ
+  if (Object.keys(ranks).length) await giveSkills(room, p, ranks);
   if (still) for (const id of room.state.monsters.keys()) (room as any).monsterBrains.get(id).idleUntil = Infinity;
   const me = room.state.players.get(p.sessionId)!;
   const wing = async () => {
@@ -133,11 +127,12 @@ const shots: { d: number; range: number; refused: number }[] = [];
 
 const CASES: [string, Record<string, number>, boolean, number][] = [
   ["ไม่มีบัฟ", {}, false, 500],
-  ["ปีก 1", { [VOLLEY.id]: 3, [WING.id]: 1 }, true, 525],
-  ["ปีก 2", { [VOLLEY.id]: 3, [WING.id]: 2 }, true, 550],
-  ["ปีก 3", { [VOLLEY.id]: 3, [WING.id]: 3 }, true, 575],
-  ["เนตร 5", { [VOLLEY.id]: 2, [SIGHT.id]: 5 }, false, 525],
-  ["ปีก 3 เนตร 5", { [VOLLEY.id]: 3, [WING.id]: 3, [SIGHT.id]: 5 }, true, 600],
+  // (G5.111) ปีกหนุนศรมี 5 ระดับ ระดับละ 3% · ระดับสูงสุดยัง 15% เท่าเดิม
+  ["ปีก 1", { [VOLLEY.id]: 5, [WING.id]: 1 }, true, 515],
+  ["ปีก 3", { [VOLLEY.id]: 5, [WING.id]: 3 }, true, 545],
+  ["ปีก 5", { [VOLLEY.id]: 5, [WING.id]: 5 }, true, 575],
+  ["เนตร 5", { [VOLLEY.id]: 5, [SIGHT.id]: 5 }, false, 525],
+  ["ปีก 5 เนตร 5", { [VOLLEY.id]: 5, [WING.id]: 5, [SIGHT.id]: 5 }, true, 600],
 ];
 
 for (const [name, ranks, buff, full] of CASES) {
@@ -154,7 +149,7 @@ for (const [name, ranks, buff, full] of CASES) {
   });
 }
 
-const FULL = { [VOLLEY.id]: 3, [WING.id]: 3, [SIGHT.id]: 5 };
+const FULL = { [VOLLEY.id]: 5, [WING.id]: 5, [SIGHT.id]: 5 };
 /** สกิลที่ต้องมีก่อนท่านั้น */
 const NEEDS: Record<string, Record<string, number>> = {
   [VOLLEY.id]: {}, [BRAND.id]: {}, [SEED.id]: {}, [PIERCE.id]: { [PIERCE.id]: 1 }, [TEMPEST.id]: { [PIERCE.id]: 1, [TEMPEST.id]: 1 },
@@ -162,9 +157,8 @@ const NEEDS: Record<string, Record<string, number>> = {
 };
 for (const skill of Object.keys(NEEDS)) {
   test(`G12.26 ทุกท่ายิงของ Archer ใช้ระยะบัฟเดียวกัน ห้องรับและโดนมอน: ${skill}`, async () => {
-    const { room, p, me, wing } = await archer([{ x: 1900, y: 800 }], { ...FULL, [WING.id]: 1, ...NEEDS[skill] });
+    const { room, p, me, wing } = await archer([{ x: 1900, y: 800 }], { ...FULL, ...NEEDS[skill] });
     await wing();
-    me.wingRank = 3; // แต้มทดลองไม่พอเรียนครบ: ใช้ปีกระดับ 3 จากสถานะห้อง
     (room as any).runtimes.get(p.sessionId).growth.mp = 99;
     const shot = await firstShot(room, p, { skill });
     if (process.env.REACH_LOG) console.log(`REACH ${skill}: ${shot.d.toFixed(0)} จาก 600`);

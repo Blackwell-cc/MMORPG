@@ -64,11 +64,11 @@ const SETTLE_MS = Math.max(0, Number(opt("settle", "6000")) || 0);
 const SHOTS = opt("shots", "").split(",").map((k) => k.trim().toUpperCase()).filter(Boolean);
 /** ลงแต้มตามลำดับ (ค่า = ระดับเป้าหมาย) และสกิลที่วางบนช่องเลข (archer/mage) */
 const LEARN = {
-  // (G5.92) สกิลอาชีพเริ่ม 0: ลงท่าที่ต้องเรียนก่อนด้วย (Warrior รวม 12 จาก 14 แต้ม)
-  warrior: [{ "warrior.thrust": 1, "warrior.bash": 1, "warrior.skill1": 3, "warrior.guard": 1 }, { "warrior.cleave": 1, "warrior.rally": 1, "warrior.guard": 5 }],
-  archer: [{ "archer.volley": 2, "archer.brand": 2, "archer.seed": 2 }, { "archer.pierce": 1, "archer.rain": 1, "archer.thorns": 1 }],
+  // (G5.92) สกิลอาชีพเริ่ม 0: ลงท่าที่ต้องเรียนก่อนด้วย (Warrior รวม 17 จาก 18 แต้ม · G5.111 เงื่อนไขเป็นระดับ 5 จึงไม่พอลงผ่าหนัก)
+  warrior: [{ "warrior.thrust": 5, "warrior.bash": 5, "warrior.skill1": 1, "warrior.guard": 5 }, { "warrior.rally": 1 }],
+  archer: [{ "archer.volley": 5, "archer.brand": 5, "archer.seed": 5 }, { "archer.pierce": 1, "archer.rain": 1, "archer.thorns": 1 }],
   mage: [{ "mage541.fire.1": 1, "mage541.ice.1": 1, "mage541.lightning.1": 1, "mage541.earth.1": 1, "mage541.spirit.1": 1 }],
-  novice: [{ "warrior.thrust": 1, "warrior.skill1": 1 }],
+  novice: [{ "warrior.thrust": 5, "warrior.skill1": 1 }],
 }[CLASS] ?? [];
 const SLOT_SKILLS = {
   archer: ["archer.volley", "archer.pierce", "archer.brand", "archer.rain", "archer.seed", "archer.thorns"],
@@ -97,7 +97,6 @@ const SKILL_KEYS = [
   ["1", "Digit1", 49, "warrior.skill1"],
   ["2", "Digit2", 50, "warrior.thrust"],
   ["3", "Digit3", 51, "warrior.bash"],
-  ["4", "Digit4", 52, "warrior.cleave"],
   ["5", "Digit5", 53, "warrior.guard"],
   ["6", "Digit6", 54, "warrior.rally"],
 ];

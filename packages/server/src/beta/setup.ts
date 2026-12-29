@@ -49,6 +49,8 @@ export function contextIp(ctx: { ip?: string; headers?: Headers } | undefined): 
 export function betaHttpStatus(code: unknown): number | undefined {
   if (code === INVITE_REJECT_CODE) return 403;
   if (code === SERVER_FULL_CODE) return 503;
+  // (G17.45) ยังไม่ได้เข้าสู่ระบบ หรือยังไม่มีตัวละคร (auth/seat-gate.ts)
+  if (code === 4214) return 401;
   return undefined;
 }
 
@@ -103,7 +105,7 @@ export function betaServerSetup(cfg: BetaConfig, opts: { startedAt?: number; log
 /** บันทึกข้อผิดพลาดที่หลุดถึงระดับโปรเซส (ไม่เปลี่ยนพฤติกรรมเดิมของ Node: แค่ดูแล้วปล่อยต่อ) */
 export function watchProcessErrors(): void {
   process.on("uncaughtExceptionMonitor", (err, origin) => {
-    betaLog("error", { where: origin, error: err });
+    betaLog("error", { where: origin, error: err, stack: err?.stack?.split("\n").slice(1, 7).map((l) => l.trim()).join(" | ") });
     // (G17.22) โปรเซสกำลังล้ม: เขียนบรรทัดที่ค้างลงไฟล์บันทึกทันที
     flushBetaLogFileSync();
   });

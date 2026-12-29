@@ -162,17 +162,18 @@ test("EXP และเลเวล: ขึ้นเลเวลเมื่อ�
     // G4.33 (27 ธ.ค.) Lv 20 → 49
     7600, 8900, 10200, 11600, 13000, 14000, 15000, 16100, 17200, 18400,
     19600, 20800, 22000, 23500, 25000, 26600, 28200, 29600, 31000, 32400,
-    33800, 35400, 37000, 38700, 40400, 41800, 43200, 44600, 46000]);
+    33800, 35400, 37000, 38700, 40400, 41800, 43200, 44600, 46000, 47400]); // ช่องท้าย G4.39 (29 ธ.ค.) Lv 49 → 50
   assert.deepEqual(applyExpGain(1, 0, 12), { level: 1, exp: 12, expToNext: 60, leveledUp: false, levelsGained: 0 });
   assert.deepEqual(applyExpGain(1, 55, 12), { level: 2, exp: 7, expToNext: 230, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyExpGain(1, 0, 60 + 230 + 5), { level: 3, exp: 5, expToNext: 290, leveledUp: true, levelsGained: 2 });
-  // (G4.33) 27 ธ.ค. เพดานเลเวล 49 ทั้งเกม ไม่ขึ้นกับแมพที่เปิด (เดิม 20)
-  assert.equal(MAX_LEVEL, 49);
+  // (G4.39) 29 ธ.ค. เพดานเลเวล 50 ทั้งเกม ไม่ขึ้นกับแมพที่เปิด (เดิม 49 จาก G4.33)
+  assert.equal(MAX_LEVEL, 50);
   assert.deepEqual(applyExpGain(9, 1490, 50), { level: 10, exp: 40, expToNext: 2300, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyExpGain(19, 6890, 50), { level: 20, exp: 40, expToNext: 7600, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyExpGain(20, 0, 999), { level: 20, exp: 999, expToNext: 7600, leveledUp: false, levelsGained: 0 }, "ตัวที่เคยตันที่ 20 เก็บต่อได้");
-  assert.deepEqual(applyExpGain(48, 45990, 50), { level: 49, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyExpGain(49, 0, 999), { level: 49, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
+  assert.deepEqual(applyExpGain(48, 45990, 50), { level: 49, exp: 40, expToNext: 47400, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(49, 47390, 50), { level: 50, exp: 0, expToNext: 0, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyExpGain(50, 0, 999), { level: 50, exp: 0, expToNext: 0, leveledUp: false, levelsGained: 0 });
 });
 
 test("(G4.27) EXP จากมอนที่เลเวลต่ำกว่า: ห่าง 5 เหลือ 70% ห่าง 8 เหลือ 40% ห่าง 11 เหลือ 10% · ปัดลง ไม่ต่ำกว่า 1", () => {
@@ -209,6 +210,6 @@ test("ดรอป (G6.46): สุ่มทุกแถว ได้หลาย
   assert.deepEqual(rollDrops(table, createRng(5), 1), rollDrops(table, createRng(5), 1));
 });
 
-test("G7.101 an existing sample above the public cap (49 since G4.33) keeps its level and equipment eligibility",()=>{
+test("G7.101 an existing sample above the public cap (50 since G4.39) keeps its level and equipment eligibility",()=>{
   assert.deepEqual(applyExpGain(60,0,30),{level:60,exp:0,expToNext:0,leveledUp:false,levelsGained:0});
 });

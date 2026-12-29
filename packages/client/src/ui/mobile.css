@@ -1,0 +1,916 @@
+/* (G15.51 แชมป์ ทีม C 28 ธ.ค. 2026 · เจ้าของสั่ง) สไตล์จอสัมผัสทั้งเกม
+   ทุกกฎอยู่ใต้ html.touch-ui (ui/touch-ui.ts) จอคอมจึงไม่ถูกแตะ
+   เกณฑ์: ตัวหนังสือที่ต้องอ่าน 12 px ขึ้นไป ปุ่มแตะ 44 px ช่องพิมพ์ 16 px เว้นรอยบากด้วย --safe-* */
+.touch-safe-probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+html.touch-ui #game{height:100vh;height:100dvh;touch-action:none}
+html.touch-ui #game>canvas{touch-action:none}
+
+/* ---------- HUD ---------- */
+.touch-ui .ahud.touch :is(.ahud-shortcuts,.ahud-hotbar,.ahud-help,.ahud-perf){display:none!important}
+.touch-ui .ahud.touch.fold-mini .ahud-rail{display:none}
+.touch-ui .ahud.touch .ahud-rail.ahud-near-gate{opacity:.4}
+.touch-ui .ahud.touch .ahud-mini-ctl{display:none}
+.touch-ui .ahud.touch .ahud-mini-title{font-size:29px;line-height:1.3;padding:1px 6px 3px}
+.touch-ui .ahud.touch .ahud-mini-title span{overflow:hidden;text-overflow:ellipsis}
+.touch-ui .ahud-status .ahud-badge{font-size:23px;line-height:30px}
+.tch-shade{position:absolute;inset:0;pointer-events:auto;background:#06151f8c}
+.tch-shade[hidden]{display:none}
+.tch-row{--tch:48px;position:absolute;display:flex;gap:6px}
+.tch-btn{position:relative;pointer-events:auto;touch-action:manipulation;box-sizing:border-box;width:var(--tch);height:var(--tch);padding:0;border:2px solid #152923;border-radius:12px;background:linear-gradient(#fff7db,#ebce94);box-shadow:inset 0 0 0 1.5px #e8b45c,0 3px 0 #10232199;color:#352512;display:grid;place-items:center;align-content:center;font:600 12px/1.15 Prompt,Tahoma,sans-serif;cursor:pointer}
+.tch-btn:active,.tch-quest:active,.tch-extra:active{filter:brightness(.88)}
+.tch-ico{display:block;width:calc(var(--tch,48px)*.68);height:calc(var(--tch,48px)*.68);background-size:500% 500%;background-repeat:no-repeat}
+.tch-menu .tch-line{display:block;width:22px;height:3px;margin:1.5px 0;border-radius:2px;background:#4a3218}
+.tch-menu>span{margin-top:2px}
+.tch-bag[data-load=near]{box-shadow:inset 0 0 0 3px #e8942c,0 3px 0 #10232199}
+.tch-bag[data-load=over]{box-shadow:inset 0 0 0 3px #cf3b2a,0 3px 0 #10232199}
+.tch-badge{left:calc(100% - 6px)!important;top:4px!important;font-size:12px!important;line-height:18px!important;padding:0 5px!important}
+.tch-extras{position:absolute;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;pointer-events:auto}
+.tch-extras[hidden]{display:none}
+.tch-extra{height:46px;padding:0 8px;border:2px solid #152923;border-radius:11px;background:linear-gradient(#2f7a63,#18503f);box-shadow:inset 0 0 0 1px #e8b45c;color:#fff3cf;font:600 14px/1.2 Prompt,Tahoma,sans-serif;touch-action:manipulation}
+.tch-extra[hidden]{display:none}
+.tch-quest{position:absolute;pointer-events:auto;touch-action:manipulation;box-sizing:border-box;width:44px;height:44px;padding:0;border:2px solid #152923;border-radius:11px;background:linear-gradient(#fff7db,#ebce94);box-shadow:inset 0 0 0 1.5px #e8b45c;display:grid;place-items:center}
+.tch-quest .tch-ico{width:30px;height:30px;clip-path:inset(0 2px 0 0)}
+.fold-quests .tch-quest{opacity:.85}
+.fold-quests .tch-quests{display:none!important}
+.ahud:has(.tch-quests[hidden]) .tch-quest{display:none}
+/* (G15.56) ขนาดและที่วางทั้งหมดมาจาก logic/touch-hud.ts ผ่านตัวแปร: --tk ตัวคูณตัวหนังสือ --qh/--qf กล่องเควสปกติ/ตอนสู้ --mpw/--mph แถบมอน --n* ข้อความแจ้ง */
+.tch-quests{position:absolute;align-content:start;gap:3px!important;max-height:var(--qh);overflow-y:auto;overflow-x:hidden;pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
+.tch-quests::-webkit-scrollbar{display:none}
+.touch-ui :is(.mpanel,.dpanel):not([hidden])~.ahud .tch-quests{max-height:var(--qf)}
+/* หนึ่งเควสหนึ่งแถว: ชื่อกับความคืบหน้า แล้วปุ่มของเควสนั้นข้าง ๆ */
+.tch-quests .ahud-qbox{display:flex;gap:3px;height:calc(44px*var(--tk))}
+.tch-quests .ahud-tracker{flex:1;width:auto;min-width:0;min-height:0;height:100%;padding:0 8px;gap:0;font-size:calc(12px*var(--tk));line-height:1.25;pointer-events:auto;justify-content:center}
+.tch-quests .ahud-tracker-title{font-size:calc(12.5px*var(--tk));line-height:1.3;gap:4px}
+.tch-quests .ahud-tracker-title img{display:none}
+.tch-quests .ahud-quest-about{display:none}
+.tch-quests .ahud-quest-parts{font-size:calc(12px*var(--tk));line-height:1.3;flex-wrap:nowrap;column-gap:2px}
+/* ส่วนที่เสร็จ = เครื่องหมายถูก · แสดงคำเฉพาะส่วนที่ต้องทำตอนนี้ คำจึงไม่ถูกตัด */
+.tch-quests .ahud-quest-parts>span:not(.now){font-size:0}
+.tch-quests .ahud-quest-parts>span:not(.now,.done){display:none}
+.tch-quests .ahud-quest-parts>span:last-child:nth-child(1 of :not(.done)){display:inline-flex;font-size:inherit}
+.tch-quests .ahud-quest-parts>span::before{display:none}
+.tch-quests .ahud-quest-parts .now:not(:first-child){margin-left:3px}
+.tch-quests .ahud-tracker.about{justify-content:center}
+.tch-quests .ahud-quest-parts img{width:14px;height:14px}
+.tch-quests .ahud-tracker-line{gap:5px}
+/* ข้อความยาว (art-hud.ts fitQuests): สองบรรทัดเต็มกล่อง แทนที่ชื่อเควส */
+.tch-quests .long .ahud-tracker-title{display:none}
+.tch-quests .long .ahud-tracker-line>span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.3}
+.tch-quests .long .ahud-quest-parts{white-space:normal;line-height:1.3}
+.tch-quests .long .ahud-quest-parts .now{display:inline}
+.tch-quests .keep{white-space:nowrap}
+.tch-quests .ahud-tracker-line b img{width:16px;height:16px;margin:0}
+/* ขั้นที่เสร็จแล้ว: เครื่องหมายถูกอย่างเดียว ข้อความจึงพอหนึ่งบรรทัด */
+.tch-quests .ahud-tracker-line.done b{font-size:0}
+.tch-quests .ahud-new{font-size:12px}
+.tch-quests .ahud-quest-go{position:static;flex:none;width:calc(50px*var(--tk));max-width:none;height:100%;padding:0 2px;font-size:calc(12.5px*var(--tk));white-space:normal;line-height:1.2;touch-action:manipulation}
+.tch-quests .has-go .ahud-tracker-title{padding-right:0!important}
+.tch-buffs{--tb:42px;position:absolute;display:flex;gap:4px}
+.tch-buffs.down{flex-direction:column}
+.tch-buffs>div{position:relative!important;left:auto!important;top:auto!important;width:var(--tb);height:var(--tb);border-width:2px;font-size:max(13px,calc(var(--tb)*.42))}
+.tch-buffs>div[hidden]{display:none}
+.tch-buffs :is(.ahud-guard-tip,.ahud-buff-tip){font-size:14px!important;padding:8px 12px;left:0;bottom:calc(100% + 6px);transform:none}
+.tch-buffs.down :is(.ahud-guard-tip,.ahud-buff-tip){left:auto;right:calc(100% + 6px);bottom:0}
+
+/* (G15.56) ข้อความแจ้ง: ใต้กล่องเควสหรือแถบมอน จบเหนือกลางจอ · ใหม่สุดบนสุด แถวเก่าที่สูงไม่พอตกไปคอลัมน์ที่ถูกซ่อน */
+.touch-ui .ahud-notices{left:var(--nx);top:var(--ny);width:var(--nw);height:var(--nh);max-width:none;transform:none;translate:none;transition:none;display:flex;flex-flow:column wrap;align-content:flex-start;align-items:center;gap:calc(2px*var(--tk));overflow:hidden}
+.touch-ui .ahud-notices::before{content:"";order:-999999;width:100%;height:0;margin-bottom:calc(-2px*var(--tk));flex:none}
+.touch-ui :is(.mpanel,.dpanel):not([hidden])~.ahud .ahud-notices{left:var(--nfx);top:var(--nfy);width:var(--nfw);height:var(--nfh)}
+.touch-ui .ahud-notice{box-sizing:border-box;flex:none;max-width:100%;padding:calc(1px*var(--tk)) 9px;border:0;border-radius:8px;background:#102b2dd9;box-shadow:inset 0 0 0 1px #efc77799;font-size:calc(12.5px*var(--tk));line-height:calc(15px*var(--tk));overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.touch-ui .ahud-notice.warn{box-shadow:inset 0 0 0 1px #ffab58}
+.touch-ui .ahud-notice .keep{white-space:nowrap}
+
+/* (G15.56) มอนที่กำลังสู้: แถบเดียว ชื่อ เลเวล ธาตุที่แพ้และต้าน แล้วหลอด HP · โล่ = เส้นล่างของหลอด */
+.touch-ui .mpanel{width:var(--mpw);height:var(--mph);padding:1px 7px 2px;border-width:1.5px;border-radius:9px;background:#102b2de0;box-shadow:0 2px 6px #0005;grid-template:minmax(0,1fr) calc(13px*var(--tk))/minmax(0,1fr) auto;gap:1px 5px;font-size:calc(12px*var(--tk))}
+.touch-ui .mp-head{gap:4px;align-items:center}
+.touch-ui .mp-name{font-size:calc(12.5px*var(--tk));line-height:calc(15px*var(--tk))}
+.touch-ui .mp-lv{font-size:calc(12px*var(--tk))}
+.touch-ui .mp-row{grid-area:1/2;gap:3px;pointer-events:none}
+.touch-ui .mp-ic{width:calc(14px*var(--tk));height:calc(14px*var(--tk))}
+.touch-ui .mp-me{margin:0}
+.touch-ui :is(.mp-x,.mp-sep){display:none}
+.touch-ui .mp-weak .mp-w{color:#9be37f}
+.touch-ui .mp-resist .mp-w{color:#ffb28a}
+.touch-ui .mp-hp{grid-area:2/1/3/3}
+.touch-ui .mp-num{font-size:calc(12px*var(--tk));line-height:calc(12px*var(--tk))}
+.touch-ui .mp-sh{grid-area:2/1/3/3;align-self:end;z-index:1;height:3px;border:0;background:none}
+/* จอแคบ: คำว่าแพ้และต้านเหลือลูกศรขึ้นลง ชื่อมอนจึงเต็ม */
+.touch-ui .mpanel{container-type:inline-size}
+@container (max-width:185px){.touch-ui .mpanel .mp-w{font-size:0}.touch-ui .mpanel .mp-w::before{font-size:10px}.touch-ui .mp-weak .mp-w::before{content:"▲"}.touch-ui .mp-resist .mp-w::before{content:"▼"}.touch-ui .mpanel .mp-me{display:none}}
+/* ผลหุ่นวัดดาเมจ: ที่เดียวกับแถบมอน */
+.touch-ui .dpanel{width:var(--mpw);height:var(--mph);padding:0 8px;border-width:1.5px;border-radius:9px;background:#102b2de0;grid-template-rows:none;align-items:center}
+.touch-ui .dp-head{display:none}
+.touch-ui .dp-cell>b{font-size:calc(13px*var(--tk));line-height:1.15}
+.touch-ui .dp-cell>span{line-height:1.15}
+
+/* (G15.56) ของที่เก็บได้: แถวเล็กโปร่งชิดซ้ายเหนือแป้นเดิน (จอนอน: ข้างแป้นเดิน) */
+.touch-ui .loot-feed{gap:1px;container-type:inline-size}
+.touch-ui .loot-row{--icon:14px;box-sizing:border-box;height:16px;padding:0 6px 0 3px;gap:3px;border-radius:6px;font-size:12px;line-height:16px;background:#0b1f1e8c}
+@container (max-width:100px){.touch-ui .loot-row .ui-item{display:none}}
+
+/* (G15.55) แชต: ปกติ = ไอคอนเดียวกับตัวเลขที่ยังไม่อ่าน · แตะ = แผ่นเต็ม */
+.touch-ui .ahud-chat-anchor{inset:0;width:auto;height:auto;transform:none!important}
+.touch-ui .chat-a{width:auto!important;font-size:15px;touch-action:manipulation}
+.touch-ui .chat-a.tch-mini-chat{display:none}
+.tch-chat-open{position:absolute;pointer-events:auto;touch-action:manipulation;box-sizing:border-box;padding:0;border:2px solid #152923;border-radius:11px;background:linear-gradient(#fff7db,#ebce94);box-shadow:inset 0 0 0 1.5px #e8b45c;display:grid;place-items:center}
+.tch-chat-open:active{filter:brightness(.88)}
+.tch-chat-open svg{width:64%;height:64%}
+.tch-chat-open path{fill:#2f7a63;stroke:#173e38;stroke-width:2.4;stroke-linejoin:round}
+.tch-chat-open g{fill:#fff3cf}
+.tch-chat-close{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:#1d5447;color:#fff4ce;font:600 20px/1 Prompt,Tahoma,sans-serif}
+.touch-ui .chat-a:not(.tch-mini-chat){position:fixed;left:calc(var(--safe-l) + 6px);right:calc(var(--safe-r) + 6px);max-width:620px;margin:0 auto;bottom:calc(var(--kb) + max(6px,var(--safe-b)));height:min(calc(var(--vh) - var(--safe-t) - 12px),460px);padding:2px 10px 8px;z-index:2}
+.touch-ui .chat-a:not(.tch-mini-chat) .chat-a-tabs{height:48px;gap:2px}
+.touch-ui .chat-a-tab{font-size:15px;min-height:44px;min-width:40px;padding:0 7px}
+.touch-ui .chat-a:not(.tch-mini-chat) .chat-a-row{gap:8px;min-height:32px}
+.touch-ui .chat-a:not(.tch-mini-chat) .chat-a-name{font-size:15px;min-height:30px}
+.touch-ui .chat-a-row time{font-size:12.5px}
+.touch-ui .chat-a-peer{font-size:15px}.touch-ui .chat-a-peer small{font-size:13px}
+.touch-ui .chat-a-composer{height:50px;gap:8px;padding:2px 4px}
+.touch-ui .chat-a-chan{font-size:15px;min-height:44px}
+.touch-ui .chat-a-send{width:44px;height:44px;align-items:center;justify-content:center}
+.touch-ui .chat-a-pop{left:6px!important;right:6px!important;top:auto!important;bottom:58px!important;min-width:0!important;max-height:calc(100% - 66px);overflow-y:auto}
+.touch-ui .chat-a-do{height:48px;font-size:16px}
+.touch-ui .chat-a-do small{font-size:13px}
+.touch-ui .chat-a-cap{font-size:17px;padding:8px 14px}
+.touch-ui .chat-a-dialog{max-height:calc(var(--vh) - 16px);overflow-y:auto}
+.touch-ui .chat-a-btn{height:46px;font-size:16px;min-width:0;flex:1}
+.touch-ui .chat-a-count{font-size:12.5px}
+
+/* (G15.56) กรอบปาร์ตี้: คนละช่องแคบ ชื่อ + หลอด HP/MP · จอตั้งเรียงลงชิดซ้าย จอนอนเรียงขวาแถวล่าง · ช่องหัวทั้งช่องคือปุ่มย่อขยาย */
+.touch-ui .pty-hud{padding:0;overflow:hidden;box-sizing:border-box;border-width:0;box-shadow:inset 0 0 0 1px #efc77780;background:#102b2dc7}
+.touch-ui .pty-hud.compact .pty-hud-title{position:relative;display:grid;grid-template:24px 16px/24px 1fr;height:44px;padding:2px 0 0 2px;gap:0;box-sizing:border-box}
+.touch-ui .pty-hud-title .pty-icon{width:24px;height:24px}
+.touch-ui .pty-hud-title span{display:none}
+.touch-ui .pty-hud-title b{grid-area:2/1/3/3;font-size:12px;line-height:15px;text-align:center}
+.touch-ui .pty-hud-title button{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0 6px 0 0;border:0!important;background:none!important;text-align:right;font-size:18px;line-height:26px;touch-action:manipulation}
+.touch-ui .pty-hud.compact .pty-hud-list{overflow:hidden}
+.touch-ui .pty-hud.compact .pty-hud-row{box-sizing:border-box;height:44px;min-height:0;min-width:0;padding:1px 4px;gap:0;touch-action:manipulation}
+.touch-ui .pty-hud-line small{display:none}
+.tp-landscape .pty-hud{display:flex;height:44px;width:auto!important}
+.tp-landscape .pty-hud[hidden]{display:none}
+.tp-landscape .pty-hud-title{width:44px;flex:none}
+.tp-landscape .pty-hud.compact .pty-hud-list{flex-direction:row}
+.tp-landscape .pty-hud.compact .pty-hud-row{width:46px;border-width:0 0 0 1px;border-radius:0}
+
+/* (G15.58) ป้ายเบต้า: หน้าโหลด = ประโยคเต็มที่ขอบล่าง · ในเกม = ป้าย BETA เล็กในที่ที่ผังเว้นไว้ · ซ่อนเมื่อเปิดหน้าต่าง */
+html.touch-ui .bg-tag{top:auto;bottom:calc(3px + var(--safe-b));font-size:12px}
+html.touch-ui[data-touch-hud] .bg-tag{left:var(--beta-x);top:var(--beta-y);bottom:auto;transform:none;box-sizing:border-box;width:44px;height:14px;padding:0;border-radius:5px;line-height:14px;text-align:center;opacity:.8}
+html.touch-ui[data-touch-hud] .bg-tag>:not(i){display:none}
+html.touch-ui[data-touch-hud] .bg-tag>i{display:block}
+html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
+.touch-ui .pty-hud-row .pty-pic{display:none}
+.touch-ui .pty-hud-info{gap:1px;grid-template-columns:minmax(0,1fr)}
+.touch-ui .pty-hud.compact .pty-hud-line{font-size:12px;gap:0;overflow:hidden}
+.touch-ui .pty-hud-line b{line-height:18px;text-overflow:clip}
+.touch-ui .pty-hud.compact .pty-hud-foot{display:none}
+.touch-ui .pty-hud.compact .pty-hud-meter{height:9px;gap:0}
+.touch-ui .pty-hud.compact .pty-hud-meter .pty-gauge{height:8px;border-width:1px;box-sizing:border-box}
+.touch-ui .pty-hud.compact .pty-hud-meter.mp{display:flex}
+.touch-ui .pty-hud.compact .pty-hud-meter.mp .pty-gauge{height:6px}
+.touch-ui .pty-hud.compact .pty-hud-meter b{display:none}
+.touch-ui .pty-hud-more{box-sizing:border-box;height:20px;padding:0 4px;font-size:12.5px;line-height:20px;text-align:center}
+.tp-landscape .pty-hud-more{height:44px;line-height:44px;width:24px;padding:0}
+
+/* ---------- หน้าต่างที่จัดด้วย ui/touch-flow.ts ---------- */
+.touch-ui .d2-stage{transform:none!important;width:100%!important;height:100%!important}
+.touch-ui .tf-panel{position:absolute!important;left:var(--safe-l)!important;right:var(--safe-r)!important;top:var(--safe-t)!important;bottom:var(--safe-b)!important;width:auto!important;height:auto!important;translate:none!important;transform:none!important;margin:0 auto;max-width:1000px;display:flex;flex-direction:column;box-sizing:border-box;padding:4px 10px 12px;filter:none;zoom:1}
+.touch-ui .tf-panel[hidden]{display:none!important}
+.touch-ui .tf-head{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:48px!important;flex:none;display:flex;align-items:center;gap:8px;cursor:default;padding:0 2px 0 6px}
+.touch-ui .tf-head>*{position:relative!important;left:auto!important;top:auto!important;flex:none}
+.touch-ui .tf-head>:is(img,.d2-ico,i){width:32px;height:32px}
+.touch-ui .tf-head .d2-move{display:none!important}
+.touch-ui .tf-head .d2-title{width:auto!important;flex:1 1 auto;min-width:0;font-size:20px;overflow:hidden;text-overflow:ellipsis}
+.touch-ui .tf-head .v97-wallet{flex:0 1 auto;zoom:.82;margin-left:auto}
+.touch-ui .d2-close{width:44px!important;height:44px!important;touch-action:manipulation}
+.touch-ui .tf-head .d2-close{order:9;margin-left:auto}
+.touch-ui .tf-head .v97-wallet~.d2-close,.touch-ui .tf-head:has(.v97-wallet) .d2-close{margin-left:0}
+.touch-ui .d2-close img{width:36px;height:36px}
+.tf-hide{display:none!important}
+.tf-body{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:flex;flex-direction:column;gap:8px;padding:4px 6px 4px;scrollbar-width:thin}
+.tf-side>.tf-body{flex-direction:row;overflow:hidden;gap:12px}
+.tf-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tf-side>.tf-body>.tf-col{flex:var(--tf-grow) 1 var(--tf-min);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.tf-row{display:flex;align-items:center;gap:6px;min-width:0;flex:none}
+.touch-ui .tf-item{position:relative!important;left:auto!important;top:auto!important;translate:none!important;width:auto!important;height:auto!important;min-height:0;min-width:0;flex:var(--tf-w) 1 0;box-sizing:border-box}
+.touch-ui .tf-item[hidden]{display:none!important}
+.touch-ui .tf-item.tf-keep{height:var(--tf-h)!important}
+.touch-ui .tf-item.tf-fixed{flex:none;width:var(--tf-px)!important;height:var(--tf-h)!important;margin:0 auto}
+.touch-ui .tf-item.tf-list{overflow:visible!important;max-height:none!important}
+.touch-ui .tf-item:is(button,label){min-height:44px;touch-action:manipulation}
+.tf-strip{display:flex;gap:4px;flex:1 1 0;min-width:0}
+.touch-ui .tf-strip>.tf-item{flex:1 1 0}
+.tf-sticky{position:sticky;bottom:0;z-index:3;padding:6px 0 2px;background:linear-gradient(#f6e6c300,#f6e6c3 8px)}
+
+/* กระเป๋าและตัวละคร V88 */
+.touch-ui .v88-capacity{text-align:right;line-height:24px}
+.touch-ui .v88-cat{flex-direction:column;justify-content:center;gap:0;padding:3px 0;font-size:12.5px;min-height:52px}
+.touch-ui .v88-cat .v88-cat-img{width:26px;height:26px}
+.touch-ui .v88-slots{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));grid-auto-rows:auto;gap:6px;padding:2px 0;touch-action:pan-y}
+.touch-ui .v88-slot{width:auto;height:auto;aspect-ratio:1}
+.touch-ui .v88-group,.touch-ui .v88-bag .d2-lock{font-size:14px}
+.touch-ui .v88-pop{position:fixed!important;left:0!important;right:0!important;top:calc(var(--safe-t) + 6px)!important;bottom:calc(var(--safe-b) + 6px)!important;margin:auto!important;width:min(360px,calc(100vw - 16px))!important;height:fit-content!important;max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 12px);display:flex;flex-direction:column;z-index:6}
+.touch-ui .v88-pop[hidden]{display:none!important}
+.touch-ui .v88-pop .v88-arrow{display:none}
+.touch-ui .v88-pop .v88-pop-body{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 22px 6px;margin:78px 0 26px;min-height:0}
+.touch-ui .v88-pop .d2-close{left:304px!important;top:10px!important}
+.touch-ui .v88-pop-acts .d2-btn{min-height:46px}
+.touch-ui .v88-stat-btn{min-height:44px;flex:0 0 46px!important;background-size:40px 40px}
+.touch-ui .v88-stat-cost{flex:0 0 24px!important;height:22px!important}
+.touch-ui .v88-stat-key{flex:0 0 38px!important}
+.touch-ui .v88-stat-hint{white-space:normal;min-height:20px}
+.touch-ui .v88-stat-reset,.touch-ui .v88-stat-confirm{height:46px!important}
+.touch-ui .v88-more{min-height:44px}
+.touch-ui .v88-combat-row{height:32px}
+.touch-ui .v88-sheet{position:fixed!important;left:calc(var(--safe-l) + 6px)!important;right:calc(var(--safe-r) + 6px)!important;top:calc(var(--safe-t) + 6px)!important;bottom:calc(var(--safe-b) + 6px)!important;width:auto!important;height:auto!important;max-width:560px;margin:0 auto;font-size:15px;z-index:7}
+.touch-ui .v88-sheet-title{font-size:18px;padding:6px 8px 6px 16px}
+.touch-ui .v88-sheet-title button{width:44px;height:44px}
+.touch-ui .v88-bar,.touch-ui .v88-exp{flex-basis:200px}
+.touch-ui .v88-bar.tf-item{height:26px!important}
+.touch-ui .v88-exp.tf-item{height:9px!important}
+
+/* (G15.57) ร้านทุกร้าน (โทบี้ พริม บรอน): หน้าไม่เลื่อนทั้งแผ่น · หัว แท็บ และแถบซื้อขายล่างเห็นตลอด มีแต่รายการของที่เลื่อน ไม่มีอะไรซ่อนหลังแถบ
+   แถวของตาราง: 1 หัว · 2 แท็บใหญ่ (พริม บรอน) · 3 ซื้อ/ขาย/ซื้อคืน · 4 หมวด · 5 ค้นหา · 6 รายการ (เลื่อน) · 7 แถบล่าง */
+.touch-ui .d2:not(.v88)>.d2-stage{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;display:flex;flex-direction:column;box-sizing:border-box;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+.touch-ui .d2.tf-shop{bottom:auto;height:var(--vh)}
+.touch-ui .d2.tf-shop:not(.menu)>.d2-stage{overflow:hidden}
+.touch-ui .d2>.d2-stage>:is(.d2-shop,.d2-bag){position:relative!important;left:auto!important;top:auto!important;translate:none!important;width:100%!important;max-width:1000px;height:auto!important;min-height:100%;margin:0 auto;flex:none;box-sizing:border-box;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-content:start;gap:6px;padding:0 12px 14px;filter:none}
+.touch-ui .d2>.d2-stage>.d2-shop{height:100%!important;min-height:0;align-content:stretch;grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto;gap:0 6px;padding:0 12px}
+.touch-ui .d2>.d2-stage>:is(.d2-shop,.d2-bag)[hidden],.touch-ui .d2.tf-shop:not(.menu)>.d2-stage>.d2-bag{display:none!important}
+.touch-ui :is(.d2-shop,.d2-bag)>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:auto;min-width:0;grid-column:1/-1;box-sizing:border-box}
+.touch-ui :is(.d2-shop,.d2-bag)>.tf-head{position:sticky!important;top:0!important;z-index:9;margin:0 -8px;height:50px!important;border-radius:10px 10px 0 0;background:linear-gradient(#1d4d40,#123730);border-bottom:2px solid #c69647}
+.touch-ui .d2-shop>:is(.d2-cat-line,.d2-cat-under,.d2-vrule,.d2-section,.d2-section-right,.d2-detail),.touch-ui .d2-bag>.d2-rule{display:none!important}
+.touch-ui .d2-shop>.tf-head{grid-row:1}
+.touch-ui .d2-shop>:is(.bron-nav,.prim-nav){grid-row:2;order:1}
+.touch-ui .d2-shop>.d2-tab{grid-row:3;order:2;grid-column:span 4;margin-top:6px;height:46px!important;font-size:16px;padding:0 2px}
+.touch-ui .d2-shop>.d2-auto{grid-row:3;order:3;grid-column:span 4;margin-top:6px;height:46px!important;font-size:14px;padding:0 2px}
+.touch-ui .d2-shop>.d2-gear{grid-row:3;order:3;grid-column:span 2;margin-top:6px;height:46px!important}
+.touch-ui .d2-shop:has(>.d2-auto:not([hidden]))>.d2-tab{grid-column:span 2;font-size:15px}
+.touch-ui .d2-shop:not(.prim,.bron)>.d2-tab:not(#x){grid-column:span 3}
+.touch-ui .d2-shop>.d2-cat{grid-row:4;order:4;grid-column:span 2;margin-top:4px;height:48px!important;flex-direction:column;justify-content:center;gap:0;padding:0;font-size:12.5px;border-radius:8px}
+.touch-ui .d2-shop>.d2-cat.on{box-shadow:inset 0 -3px #c0762b}
+.touch-ui .d2-shop>.d2-field{grid-row:5;order:5;grid-column:span 7;margin-top:6px;height:46px!important}
+.touch-ui .d2-shop>.d2-select{grid-column:span 5}
+.touch-ui .d2-catalog,.touch-ui :is(.prim,.bron) .d2-catalog{grid-row:6;order:6;min-height:0;height:auto!important;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;align-content:start;grid-template-columns:repeat(auto-fill,minmax(106px,1fr))!important;gap:8px;margin-top:4px;padding:4px 2px 10px}
+.touch-ui .d2-card{width:100%}
+.touch-ui .d2-shop:not(.bron,.prim) .d2-card-ico{left:50%;translate:-50% 0}
+.touch-ui .d2-shop:not(.bron,.prim) [data-grade].d2-card>.gear-frame{left:50%!important;translate:-50% 0}
+.tp-landscape .d2-shop>.d2-catalog:not(#x){grid-template-columns:repeat(auto-fill,minmax(128px,1fr))!important}
+.touch-ui .d2-card-price{white-space:nowrap}
+.touch-ui .d2-card.tf-on{outline:3px solid #18523c;outline-offset:-3px;border-radius:10px}
+/* แถบล่าง: ของที่เลือก · ยอดเงิน · จำนวน · ปุ่มยืนยัน (ui/touch-shop-bar.ts) */
+.touch-ui .d2-shop>.tf-cart{grid-row:7;order:7;z-index:8;margin:0 -8px}
+.touch-ui .tf-cart[hidden]{display:none!important}
+.tf-bar{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;padding:6px 8px 8px;background:#f6e6c3;border-top:2px solid #c69647;box-shadow:0 -5px 10px #4a2c1230;color:#442c1c}
+.tf-pick{flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;gap:7px}
+.tp-portrait .tf-bar:after{content:"";flex:0 0 100%;height:6px}
+.tp-portrait .tf-bar>:is(.tf-step,.tf-extra,.tf-go){order:1}
+.tf-pick-ico{flex:none;width:40px;height:40px}
+.tf-pick-text{min-width:0;display:flex;flex-direction:column}
+.tf-pick-text>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-pick-text b{font-size:15.5px;line-height:22px;font-weight:650}
+.tf-pick-text small{font-size:12.5px;line-height:18px;color:#7a5336}
+.tf-pick-text.hint b{white-space:normal;font-size:14.5px;line-height:20px;font-weight:500;color:#7a5336}
+.touch-ui .tf-total{flex:0 1 auto;max-width:48%;min-width:92px;height:44px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;padding:0 9px;border:1px solid #a87a3c;border-radius:9px;background:linear-gradient(#fffdf4,#fbe7bd);font:inherit;color:inherit;touch-action:manipulation}
+.touch-ui .tf-total:disabled{border-color:transparent;background:none}
+.tf-total-sum{display:flex;align-items:center;gap:4px}
+.tf-total b{font-size:17px;line-height:22px;font-weight:700}
+.tf-total small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:#7a5336}
+.tf-total.warn :is(b,small){color:#a43025}
+.touch-ui .prim-foot .tf-total.warn b{color:inherit}
+.tf-step{flex:none;display:flex;gap:3px}
+.touch-ui .tf-step :is(button,.tf-qty),.touch-ui .tf-extra{box-sizing:border-box;width:44px;height:46px;padding:0;border:1px solid #855426;border-radius:8px;background:linear-gradient(#fffdfa,#f6dcaa);box-shadow:0 2px #815833,inset 0 0 0 2px #fff6d4;font:650 22px/1 Prompt,sans-serif;color:#402817;text-align:center;touch-action:manipulation}
+.touch-ui .tf-step .tf-qty{width:52px;background:#fffdf2;box-shadow:none;font-size:17px!important;user-select:text;-webkit-user-select:text;border-radius:8px;outline:0}
+.touch-ui .tf-step .tf-qty:focus{border-color:#175242;box-shadow:0 0 0 2px #e8b259}
+.touch-ui .tf-step .tf-ten{font-size:16px}
+.touch-ui .tf-extra{flex:none;min-width:48px;width:auto;display:flex;align-items:center;justify-content:center;gap:0;font-size:13px;padding:0 4px}
+.touch-ui .tf-extra b{font-size:18px}
+.touch-ui .tf-bar button:active:not(:disabled){transform:translateY(1px);filter:brightness(1.05)}
+.touch-ui :is(.tf-step :is(button,.tf-qty),.tf-extra):disabled{opacity:.5;filter:grayscale(.5)}
+.touch-ui .tf-bar>.tf-go{position:relative!important;left:auto!important;top:auto!important;flex:1 1 80px;width:auto!important;min-width:80px;height:48px!important;padding:0 8px;gap:0;justify-content:center;font-size:18px;white-space:nowrap;touch-action:manipulation}
+.tf-go .d2-confirm-tick{display:none}
+.touch-ui .prim-foot .tf-go{font-size:15px;line-height:19px;white-space:normal}
+/* แผ่นรายละเอียดเหนือแถบ (แตะยอดเงิน): ตะกร้าทุกบรรทัด หรือวัตถุดิบของสูตร · แตะนอกแผ่น = ปิด */
+.tf-scrim{position:absolute;left:0;right:0;bottom:0;height:var(--vh);background:#0b1f1b8c}
+.tf-sheet{position:absolute;z-index:1;left:0;right:0;bottom:100%;max-height:calc(var(--vh) - 210px);box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px 10px 10px;background:#f6e6c3;border-top:2px solid #c69647;border-radius:14px 14px 0 0}
+.touch-ui .tf-sheet[hidden],.touch-ui .tf-scrim[hidden]{display:none!important}
+.tf-sheet>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important;box-sizing:border-box;grid-column:1/-1}
+.touch-ui .tf-sheet>.d2-section{grid-column:1;grid-row:1;height:44px!important}
+.touch-ui .tf-sheet>.d2-section-right{grid-column:1;grid-row:1;height:44px!important}
+.touch-ui .tf-sheet>.d2-clear{grid-column:2;grid-row:1;height:44px!important;min-width:64px}
+.touch-ui .tf-sheet>.d2-cart{height:auto!important}
+.touch-ui .tf-sheet .d2-cart-lines{position:static;overflow:visible;padding:4px}
+.touch-ui .tf-sheet .d2-line{width:100%;height:98px}
+.touch-ui .d2-line .d2-step{top:44px;height:44px;line-height:44px}
+.touch-ui .d2-step.min{left:6px;width:50px}.touch-ui .d2-step.less{left:60px;width:44px}.touch-ui .d2-step.more{left:160px;width:44px}.touch-ui .d2-step.max{left:208px;width:50px}
+.touch-ui .d2-line .d2-qty-field{left:108px;top:44px;width:48px;height:44px}
+.touch-ui .d2-line-ico{left:6px;top:2px}
+.touch-ui .d2-line-x{left:auto;right:0;top:0;width:44px;height:44px}
+.touch-ui .d2-line-sum{right:52px}
+.touch-ui .d2-line-each{top:52px;font-size:12.5px}
+.touch-ui .tf-sheet>.d2-totals{height:auto!important;padding:4px 16px}
+.touch-ui .tf-sheet .d2-sum{height:24px;font-size:14px}
+.touch-ui .tf-sheet .d2-sum b{font-size:16px}
+.touch-ui .tf-sheet>.d2-tip{white-space:normal;font-size:13px;line-height:18px;height:auto!important}
+.touch-ui .d2-popover.v97-auto{position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:0!important;margin:auto!important;width:259px!important;height:196px!important;z-index:20;zoom:1.25}
+/* แนวนอน: ค้นหาขึ้นไปอยู่แถวหัว แท็บทุกชนิดแถวเดียว แถบล่างแถวเดียว รายการจึงได้ที่มากสุด */
+.tp-landscape .d2-shop>.d2-field{grid-row:1;order:0;z-index:10;align-self:center;margin:0;grid-column:5/10;justify-self:start;width:calc(50% - 3px)!important;height:44px!important}
+.tp-landscape .d2-shop>.d2-select{justify-self:end}
+.tp-landscape .d2-shop.prim>.prim-search:not(#x){grid-column:6/10;margin:0;align-self:center;height:44px!important}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>:is(.bron-nav,.prim-nav,.d2-tab,.d2-auto,.d2-gear,.d2-cat){grid-row:2;margin-top:4px}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.prim-nav{grid-column:span 3}
+.tp-landscape .d2-shop:not(.forge-shop,.brewing)>.bron-nav{grid-column:span 6}
+.tp-landscape .d2-shop>.d2-auto{grid-column:span 2}
+.tp-landscape .d2-shop>.d2-gear{grid-column:span 1}
+.tp-landscape .d2-shop:not(.bron)>.d2-tab:not(#x){grid-column:span 2}
+.tp-landscape .d2-shop.bron>.d2-tab:not(#x){grid-column:span 1;font-size:14px}
+.tp-landscape .d2-shop:not(.prim,.bron)>.d2-cat{grid-column:span 1}
+.tp-landscape .d2-shop:not(.prim,.bron)>.d2-cat[data-cat=all]{grid-column:8/9}
+.tp-landscape .tf-bar{flex-wrap:nowrap;padding:5px 10px 6px}
+.tp-landscape .tf-pick{order:0}.tp-landscape .tf-step{order:1}.tp-landscape .tf-extra{order:2}.tp-landscape .tf-total{order:3;max-width:none}
+.tp-landscape .tf-bar>.tf-go{order:4;flex:0 0 clamp(112px,18vw,190px)}
+.tp-landscape .tf-sheet{left:auto;width:min(480px,62vw);max-height:calc(var(--vh) - 66px)}
+.touch-ui .d2-bag>.d2-field{grid-column:span 7;height:46px!important}
+.touch-ui .d2-bag>.d2-select{grid-column:span 5}
+.touch-ui .d2-bag>.d2-capacity{grid-column:span 7;align-self:center}
+.touch-ui .d2-bag>.d2-lock{grid-column:span 5;height:44px!important}
+.touch-ui .d2-slots{height:auto!important;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));grid-auto-rows:54px;justify-items:center}
+.touch-ui .d2-slot[data-stack]{touch-action:pan-y}
+.touch-ui .d2-bag>.d2-merchant{height:110px!important}
+.touch-ui .d2-bag>:is(.d2-merchant,.d2-wallet-row){display:none}
+/* ร้านบรอน + ตีบวก */
+.touch-ui .d2-shop.bron .bron-nav,.touch-ui .prim-nav{height:48px;gap:2px;font-size:14px;line-height:46px}
+.touch-ui .bron-nav span{flex:1;justify-content:center;gap:3px;min-width:0;white-space:nowrap}
+.touch-ui .bron-nav img{width:20px;height:20px}
+.touch-ui .prim-nav button{flex:1;min-height:46px;font-size:15px}
+.tp-portrait .d2-shop.prim>.prim-nav{grid-column:span 7}
+.touch-ui .prim-nav button{padding:0 4px 4px}
+.tp-portrait .d2-shop.prim>.prim-search:not(#x){grid-row:2;order:2;grid-column:span 5;margin:0;align-self:center;width:auto!important;height:44px!important}
+.touch-ui .prim-search .d2-input{padding:0 6px 0 38px!important}
+.touch-ui .prim .d2-card,.touch-ui .bron .d2-card{width:100%}
+.touch-ui .prim-brew{inset:auto;grid-row:6;order:6;min-height:0;display:flex;flex-direction:column;margin-top:6px;pointer-events:auto}
+.touch-ui .prim-brew[hidden]{display:none}
+.touch-ui .prim-brew>section{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.touch-ui .prim-brew .prim-scroll{flex:1 1 0;min-height:0;height:auto;margin:4px 0;padding:4px 3px 8px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.touch-ui .prim-brew>section>:is(b,small){font-size:12.5px;line-height:18px;font-weight:500;color:#7a5336}
+.tp-short .prim-brew>section>:is(b,small,.prim-flex){display:none}
+.tp-landscape .prim-brew .prim-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+.tp-landscape .prim-recipe{margin:0}
+.touch-ui .prim-craft:before{display:none}
+.touch-ui :is(.prim-pick,.prim-mat){min-height:44px}
+.touch-ui .prim-step button,.touch-ui .prim-step .prim-qty{min-width:44px;height:44px;line-height:42px}
+.touch-ui .prim-btn{min-height:46px}
+.touch-ui .prim-shade{position:fixed!important;inset:0!important;z-index:60}
+.touch-ui .prim-dialog{width:min(425px,calc(100vw - 20px));max-height:calc(var(--vh) - 20px);overflow-y:auto;box-sizing:border-box}
+/* จอนอนเตี้ย: การ์ดร้านบรอนเตี้ยลง เห็นราคาโดยไม่ต้องเลื่อน */
+.tp-landscape.tp-short .bron-group{height:26px;font-size:16px}
+.tp-landscape.tp-short .bron.bron-buy .d2-catalog{row-gap:6px}
+.tp-landscape.tp-short .d2-shop.bron.bron-buy .d2-card:not(#x){height:106px;min-height:0}
+.tp-landscape.tp-short .bron.bron-buy .d2-card-ico{top:0;scale:.78;transform-origin:50% 0}
+.tp-landscape.tp-short .bron.bron-buy .d2-card-name{top:57px;font-size:15px}
+.tp-landscape.tp-short .bron.bron-buy .d2-card-price{top:79px}
+/* หน้าตีบวก: เลือกอุปกรณ์ · ผล · วัตถุดิบ เลื่อนด้วยกันในช่องเดียว · ค่าตีบวกและปุ่มอยู่แถบล่างเสมอ */
+.touch-ui .forge-shop>.bf-scroll{grid-row:6;order:6;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;pointer-events:auto;scrollbar-width:thin;padding:6px 0 12px}
+.touch-ui .d2-shop:not(.forge-shop)>:is(.bf-scroll,.bf-foot){display:none}
+.touch-ui .bf-scroll>:is(.bf-list,.bf-main,.bf-side){display:block;position:relative;inset:auto;left:auto;top:auto;width:auto;font:500 16px/1.5 Prompt,sans-serif;color:#442c1c}
+.touch-ui .bf-grid{max-height:182px;margin:6px 0 10px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+.touch-ui .bf-empty,.touch-ui .bf-help{display:none}
+.touch-ui .forge-shop>.bf-foot{grid-row:7;order:7;z-index:8;margin:0 -8px;display:grid;grid-template-columns:40px minmax(0,1fr) auto minmax(128px,auto);align-items:center;gap:2px 8px;padding:6px 10px 8px;background:#f6e6c3;border-top:2px solid #c69647;box-shadow:0 -5px 10px #4a2c1230;color:#442c1c;font:500 15px/20px Prompt,sans-serif}
+.touch-ui .forge-shop>.bf-foot:empty{display:none}
+.touch-ui .bf-foot-what{min-width:0}
+.touch-ui .bf-foot-what>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.touch-ui .bf-foot-what b{font-weight:650}
+.touch-ui .bf-foot-what small{font-size:13px;color:#15684d}
+.touch-ui .bf-foot-pay{display:flex;align-items:center;gap:4px;font-size:16px}
+.touch-ui .bf-foot-pay.short{color:#a43025}
+.touch-ui .bf-foot>.bf-go{position:relative;left:auto;right:auto;bottom:auto;grid-row:1;grid-column:4;height:48px;padding:0 10px;font-size:15.5px;white-space:nowrap}
+.touch-ui .bf-foot>.bf-go:before{margin-right:6px;width:20px;height:20px}
+.touch-ui .bf-foot>.bf-hint{position:relative;bottom:auto;width:auto;grid-row:2;grid-column:1/-1;font-size:13px;line-height:17px}
+.touch-ui .bf-stage{height:190px}
+.touch-ui .bf-side{height:auto;border-left:0;padding:0}
+.touch-ui .bf-side>.bf-cost{position:relative;left:auto;right:auto;bottom:auto;width:100%;box-sizing:border-box;margin-top:10px}
+.touch-ui .bf-max{margin-top:20px}
+.touch-ui .bf-mats>div{padding:9px 7px;gap:6px;font-size:14px;min-width:0}
+.tp-landscape .bf-scroll{column-gap:14px}
+.tp-landscape .forge-shop>.bf-scroll{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);align-content:start}
+.tp-landscape .bf-scroll>.bf-list{grid-row:1/3;align-self:start;position:sticky;top:0}
+.tp-landscape .bf-foot>.bf-hint{grid-row:1;grid-column:4}
+.tp-landscape .forge-shop>.bf-foot{grid-template-columns:40px minmax(0,1fr) auto auto minmax(150px,auto)}
+.tp-landscape .bf-foot>.bf-go{grid-column:5}
+.tp-landscape .bf-list .bf-row small{display:none}
+
+/* คลัง: จอตั้งซ้อนบนล่าง จอนอนซ้ายขวา ช่องของเลื่อนแยกฝั่ง */
+.touch-ui .sta-stage{width:auto;height:auto;inset:0;transform:none!important;gap:6px;align-items:stretch;padding:calc(var(--safe-t) + 4px) calc(var(--safe-r) + 4px) calc(var(--safe-b) + 4px) calc(var(--safe-l) + 4px);background:#0b1f1bd9;box-sizing:border-box;pointer-events:auto}
+.tp-portrait .sta-stage{flex-direction:column}
+.tp-portrait .sta-stage>.sta-bag{order:-1}
+.touch-ui .sta-stage>.sta-panel,.touch-ui .sta-confirm-card{flex:1 1 0;min-width:0;min-height:0;width:auto;display:flex;flex-direction:column;border-width:0;border-radius:12px;background:#f6e6c3;box-shadow:inset 0 0 0 2px #c69647;overflow:hidden;filter:none}
+.touch-ui .sta-panel>header{position:relative;inset:auto;height:46px;flex:none;padding:0 6px 0 8px;font-size:18px;gap:6px;background:linear-gradient(#1d4d40,#123730)}
+.touch-ui .sta-panel>.sta-close,.touch-ui .sta-close{right:0;top:0;width:46px;height:46px;padding:5px}
+.touch-ui .sta-bag>header{padding-right:50px}
+.touch-ui .sta-hud{width:30px;height:30px}
+.touch-ui .sta-capacity{font-size:13px}
+.touch-ui .sta-capacity>div{width:48px}
+.touch-ui .sta-capacity b{font-size:15px}
+.touch-ui .sta-panel>footer{display:none}
+.touch-ui .sta-stage>.sta-panel>section{flex:1 1 0;min-height:0;margin:0;padding:6px 8px 8px;display:flex;flex-direction:column}
+.touch-ui .sta-tools{margin:0 0 6px;gap:6px;flex:none}
+.touch-ui .sta-search,.touch-ui .sta-menu{height:44px;font-size:16px;padding:0 10px;min-width:0}
+.touch-ui .sta-menu{width:112px;padding:0;flex:none}
+.touch-ui .sta-menu select{padding:0 26px 0 10px}
+.touch-ui .sta-menu em{right:12px}
+.touch-ui .sta-grid-wrap{flex:1 1 0;min-height:0;display:flex}
+.touch-ui .sta-grid{flex:1;height:auto;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;touch-action:pan-y;overscroll-behavior:contain}
+.touch-ui .sta-actions{margin-top:6px;padding-top:6px;flex:none}
+.touch-ui .sta-label{font-size:13px;line-height:1.3;min-width:0}
+.touch-ui .sta-gold,.touch-ui .sta-pale{min-width:0;padding:0 14px;height:44px;font-size:16px;white-space:nowrap}
+.touch-ui .sta-empty{top:20px;font-size:15px}
+.touch-ui .sta-confirm-card{flex:0 1 420px;max-height:100%}
+.touch-ui .sta-confirm-card>section{margin:0;padding:16px;overflow-y:auto}
+
+/* ผังสกิล: กระดานเลื่อนดูได้ รายละเอียดอยู่ล่าง (จอตั้ง) หรือขวา (จอนอน) */
+.touch-ui .skw .d2-stage{position:absolute;inset:0;width:auto;height:auto}
+.touch-ui .skw .skw-frame{left:0!important;top:0!important;width:100%!important;height:100%!important;border:0;border-radius:0;translate:none!important;display:grid;gap:6px;box-sizing:border-box;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);grid-template:auto minmax(0,43fr) minmax(0,57fr)/minmax(0,1fr)}
+.touch-ui .skw .skw-frame[hidden]{display:none!important}
+.tp-landscape .skw .skw-frame{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(300px,46%)}
+.tp-landscape .skw-head{grid-column:1/-1}
+.touch-ui .skw-frame>:is(.skw-head,.skw-board,.skw-detail){position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:auto!important;min-width:0;min-height:0}
+.touch-ui .skw-head{border-radius:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:2px 50px 4px 8px}
+.touch-ui .skw-head>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important}
+.touch-ui .skw-head>img:first-child{display:none}
+.touch-ui .skw-head .d2-title{font-size:18px;line-height:44px;height:44px!important;flex:1 1 auto}
+.touch-ui .skw-head>.skw-sub{display:none}
+.touch-ui .skw-head>.skw-nav{min-height:44px;padding:0 10px;font-size:13px}
+.touch-ui .skw-head>.skw-points{height:32px!important;padding:0 12px;font-size:13px;border-image:none;background:#0f2b2b;border-radius:16px}
+.touch-ui .skw-head>.d2-close{position:absolute!important;right:0!important;left:auto!important;top:1px!important;width:46px!important}
+.touch-ui .skw .skw-board{overflow:auto;margin-left:6px;overscroll-behavior:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.tp-portrait .skw .skw-board{margin-right:6px}
+.touch-ui .skw-node{touch-action:pan-x pan-y}
+.touch-ui .skw-legend{border:0;font-size:13px}
+.touch-ui .skw-legend-note{display:none}
+.touch-ui .skw .skw-detail{margin:0 6px 6px;padding:8px 10px 0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-content:start}
+.touch-ui .skw-detail>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:auto!important;min-width:0;grid-column:1/-1;margin:0!important;order:5}
+.touch-ui .skw-detail>.skw-detail-ico{order:0;grid-column:1/3;grid-row:1/3;width:48px!important;height:48px!important}
+.touch-ui .skw-detail>.skw-detail-line{order:0;grid-column:3/7;grid-row:1}
+.touch-ui .skw-detail>.skw-tag{order:0;grid-column:7/10;grid-row:1;justify-self:start;height:20px!important}
+.touch-ui .skw-detail>.skw-detail-lv{order:0;grid-column:10/13;grid-row:1;font-size:16px;line-height:22px}
+.touch-ui .skw-detail>.skw-detail-name{order:0;grid-column:3/13;grid-row:2;font-size:20px!important;line-height:28px}
+.touch-ui .skw-detail>.skw-pips{order:1;height:7px!important}
+.touch-ui .skw-detail>.skw-status{order:2;font-size:14.5px!important;line-height:21px!important;white-space:normal;height:auto!important}
+.touch-ui .skw-detail>.skw-facts{order:3;white-space:normal}
+.touch-ui .skw-detail>.skw-info{order:4;grid-column:span 4;height:46px!important;padding:0 6px}
+.touch-ui .skw-detail>.skw-info .skw-info-value{font-size:14px}
+/* ผัง Novice บนจอใหญ่วางช่องด้วย top ตายตัว · จอสัมผัสเรียงต่อกันเหมือนทุกอาชีพ */
+.touch-ui .skw[data-tree=novice] .skw-detail>:is(.skw-status:not(.skw-tip),.skw-info,.skw-levels){top:auto!important}
+.touch-ui .skw[data-tree=novice] .skw-detail>.skw-status:not(.skw-tip){height:auto!important}
+.touch-ui .skw-levels{grid-template-rows:none!important;gap:6px}
+.touch-ui .skw-value{height:auto;min-height:48px;padding:4px 5px;white-space:normal}
+.touch-ui .skw-value b{font-size:15px;line-height:20px}
+.touch-ui .skw-bonus{white-space:normal;padding:3px 0}
+.touch-ui .skw-chain{flex-wrap:wrap}
+.touch-ui .skw-chain-item{flex:1 1 45%;min-height:44px;white-space:normal}
+.touch-ui .skw-detail>:is(.skw-levels,.skw-section){order:4}
+.touch-ui .skw-detail>.skw-tip{order:6}
+.touch-ui .skw-detail>.mage-cast{order:6;height:44px!important}
+.touch-ui .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){height:44px!important;order:7;position:sticky!important;z-index:3}
+.touch-ui .skw-detail>:is(.skw-minus,.skw-up){bottom:50px!important;top:auto!important}
+.touch-ui .skw-detail>:is(.skw-reset,.skw-confirm){bottom:0!important;top:auto!important;order:8;margin-bottom:4px!important}
+.touch-ui .skw-detail>.skw-minus{grid-column:1/3}
+.touch-ui .skw-detail>.skw-up{grid-column:3/13;padding:0 14px}
+.touch-ui .skw-detail>.skw-up:disabled{opacity:1;filter:saturate(.4) brightness(.8)}
+.touch-ui .skw-detail>.skw-reset{grid-column:1/5}
+.touch-ui .skw-detail>.skw-confirm{grid-column:5/13}
+.touch-ui .skw-detail>:is(.skw-minus,.skw-reset,.skw-confirm):disabled{opacity:1;filter:saturate(.4) brightness(.75)}
+.touch-ui .skw .skw-plan{left:8px!important;right:8px;top:56px!important;width:auto!important;max-width:420px;margin:0 auto;max-height:calc(100% - 64px)!important}
+.touch-ui .skr-box{max-width:calc(100vw - 20px);left:0!important;right:0!important;margin:auto;padding:16px}
+.touch-ui .skr-tip{max-width:calc(100vw - 20px)}
+/* แผนผังอาชีพ */
+.touch-ui .wc-dialog,.touch-ui .wc-sheet{max-width:none;max-height:none}
+.touch-ui .wc-compact{width:calc(100vw - 8px);height:calc(var(--vh) - 8px)}
+.touch-ui .wc-compact :is(header,footer){padding:3px 8px;padding-left:calc(8px + var(--safe-l));padding-right:calc(8px + var(--safe-r))}
+.touch-ui .wc-compact button{min-height:44px;min-width:44px}
+.touch-ui .wc-compact .wc-body{overscroll-behavior:contain;touch-action:pan-y}
+
+/* ตั้งค่า: หมวดเป็นแถวบน เนื้อเลื่อนลง ปุ่มเสร็จค้างล่าง */
+.touch-ui .hwin-settings{padding:0;align-items:stretch}
+.touch-ui .hwin-settings .tboard-frame{width:100%;max-width:1000px;height:100%;max-height:none;margin:0 auto;transform:none;box-sizing:border-box;border:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);display:flex;flex-direction:column;background:#f6e6c3;border-image:none;border-radius:0}
+.touch-ui .hwin-settings .tboard-frame::before{display:none}
+.touch-ui .hwin-settings .tboard-head{position:relative;inset:auto;flex:none;height:48px;font-size:20px;justify-content:flex-start;padding:0 54px 0 10px;background:linear-gradient(#1d4d40,#123730);border-bottom:2px solid #c69647;box-sizing:border-box}
+.touch-ui .hwin-settings .tboard-head .v71-close{right:0;top:0;width:48px;height:46px;padding:5px;box-sizing:border-box}
+.touch-ui .hwin-settings .tboard-note{display:none}
+.touch-ui .hwin-settings .tboard-body{margin:0;padding:8px 10px;gap:8px;flex-direction:column;font-size:16px;min-height:0}
+.touch-ui .set-aside{width:auto;border:0;padding:0}
+.touch-ui .set-nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:3px}
+.touch-ui .set-tab{flex:1 0 auto;height:46px;padding:0 9px;gap:5px;font-size:15px;justify-content:center}
+.touch-ui .set-tab .set-glyph{width:24px;height:24px}
+.touch-ui .set-tab.chosen::after,.touch-ui .set-forest{display:none}
+.touch-ui .set-main{min-height:0}
+.touch-ui .set-page{padding:0 2px;overscroll-behavior:contain;touch-action:pan-y}
+.touch-ui .set-h2{font-size:18px;margin-bottom:6px}
+.touch-ui .set-h3,.touch-ui .set-sub{font-size:17px}
+.touch-ui .set-scale-head{font-size:17px}
+.touch-ui .set-rail-marks em{font-size:13px}
+.touch-ui .set-row,.touch-ui .set-pref,.touch-ui .set-gameplay .set-pref{height:auto;min-height:52px}
+.touch-ui .set-pref-text small{font-size:13.5px}
+.touch-ui .snd-switch{height:44px;min-width:78px;border-radius:22px;flex:none}
+.touch-ui .set-pair,.touch-ui .set-guide{grid-template-columns:minmax(0,1fr)}
+.tp-landscape .set-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.touch-ui .set-sound .snd-bar{height:56px;gap:8px}
+.touch-ui .set-sound .snd-label{width:132px;font-size:15px;gap:4px;white-space:normal;line-height:1.2}
+.touch-ui .set-sound .snd-ico{width:26px;height:26px}
+.touch-ui .snd-range,.touch-ui .set-hud-range{height:44px;touch-action:pan-y}
+.touch-ui .set-rail{height:64px;margin-top:0}
+.touch-ui .set-rail-marks{top:32px}
+.touch-ui .snd-out{width:46px;font-size:15px}
+.touch-ui .set-test{height:44px}
+.touch-ui .set-banner{height:auto;min-height:60px;padding:4px 12px;font-size:15px}
+.touch-ui .set-actions{gap:8px;margin:0;padding:6px 0 0;justify-content:stretch}
+.touch-ui .set-actions .set-btn{flex:1 1 0;width:auto;min-width:0;padding:0 6px;font-size:15px;margin:0}
+.touch-ui .set-btn{min-height:44px}
+/* ตัวอย่างแถบลัดและผังปุ่มคีย์บอร์ด: จอสัมผัสไม่ใช้ */
+.touch-ui .hwin-settings .set-examples,.touch-ui .hwin-settings .set-tab[data-tab=controls],.touch-ui .hwin-settings .set-keyhint{display:none}
+
+/* ตั้งค่า AUTO */
+.touch-ui .auto-window{width:100vw;height:var(--vh);max-width:none;max-height:none}
+.touch-ui .au-sheet{width:100%;height:100%;border-radius:0;display:flex;flex-direction:column;background:#f6e6c3;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+.touch-ui .au-sheet::before{display:none}
+.touch-ui .auto-window header{position:relative;flex:none;height:48px;justify-content:flex-start;padding:0 54px 0 10px;background:linear-gradient(#1d4d40,#123730);border-bottom:2px solid #c69647}
+.touch-ui .auto-window header b{font-size:19px;white-space:nowrap}
+.touch-ui .auto-window header i{width:28px;height:28px}
+.touch-ui .auto-window header span{position:static;order:3;margin-left:auto;font-size:13px;max-width:40%}
+.touch-ui .auto-window .au-close{right:0;top:0;width:48px;height:46px;padding:5px}
+.touch-ui .auto-window .au-body{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1fr);align-content:start;padding:10px 2px;font-size:16px;touch-action:pan-y}
+.tp-landscape .auto-window .au-body{grid-template-columns:repeat(2,minmax(0,1fr))}
+.touch-ui .au-body section{padding:0 10px}
+.tp-portrait .au-body section+section{border-left:0;border-top:1px solid #c59763;margin-top:12px;padding-top:12px}
+.touch-ui .au-body h2,.touch-ui .au-body h3{font-size:17px;margin:0 0 8px;gap:6px}
+.touch-ui .au-body h3{margin-top:14px}
+.touch-ui .au-body small{font-size:13px}
+.touch-ui .auto-window i{width:28px;height:28px}
+.touch-ui .auto-window .au-targets,.touch-ui .auto-window .au-targets.au-chips{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));margin:10px 0}
+.touch-ui .auto-window .au-targets.au-chips button{min-height:44px}
+.touch-ui .auto-window .au-mode{flex-wrap:wrap}
+.touch-ui .auto-window .au-mode button{min-height:44px;font-size:14px;flex:1 1 90px}
+.touch-ui .auto-window label{min-height:48px;gap:8px}
+.touch-ui .auto-window input[type=checkbox]{width:30px;height:30px;flex:none}
+.touch-ui .auto-window input[type=checkbox]:checked::after{transform:translate(6px,6px) rotate(-45deg)}
+.touch-ui .auto-window input[type=range]{height:20px;touch-action:pan-y}
+.touch-ui .auto-window input[type=range]::-webkit-slider-thumb{width:34px;height:34px}
+.touch-ui .au-body strong{min-width:46px;font-size:15px}
+.touch-ui .au-bar{grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 4px;gap:10px 2px}
+.touch-ui .auto-window .au-stop{min-height:0;padding:10px;font-size:15px}
+.touch-ui .auto-window :is(.au-more,.au-range-row,.au-party-button){height:48px;font-size:16px;margin-top:12px;padding:0 12px}
+.touch-ui .au-body p{font-size:14.5px;margin:6px 0}
+.touch-ui .au-scene{height:130px}
+.touch-ui .auto-window .au-sheet>.au-money{flex:none;margin:0 10px 4px}
+/* จอแคบ: หัวข้อรอบล่าสุดอยู่บรรทัดบน ไม่ทับตัวเลขเงิน */
+.tp-portrait.tp-narrow .auto-window .au-sheet>.au-money{display:block}
+.tp-portrait.tp-narrow .auto-window .au-money>b{display:block;font-size:14px;white-space:normal;line-height:1.35;margin-bottom:2px}
+.touch-ui .auto-window .au-sheet>footer{display:flex;flex:none;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;background:#143c34}
+.touch-ui .auto-window .au-sheet>footer>span{flex:1 1 160px;padding:0;font-size:13px}
+.touch-ui .auto-window .au-sheet>footer>button{margin:0;min-height:44px}
+
+/* ปาร์ตี้ */
+.touch-ui .pty-stage{left:0;top:0;width:100%;height:100%;transform:none;border:0;border-radius:0;box-shadow:none;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}
+.touch-ui .pty-head{height:48px;flex:none;justify-content:flex-start;padding:0 54px 0 10px;gap:10px}
+.touch-ui .pty-head h2{font-size:19px;gap:6px}
+.touch-ui .pty-head .pty-icon{width:28px;height:28px}
+.touch-ui .pty-map{position:static;order:2;font-size:13px;margin-left:auto}
+.touch-ui .pty-win .pty-close{right:0;top:0;width:48px;height:46px}
+.touch-ui .pty-main{margin:0;border-radius:0;border-width:2px 0 0;padding:10px;gap:14px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+.tp-portrait .pty-main{flex-direction:column}
+.touch-ui .pty-left,.touch-ui .pty-right{flex:1 1 0;min-width:0}
+.tp-portrait .pty-left,.tp-portrait .pty-right{flex:none;border:0;padding:0}
+.tp-landscape .pty-left{padding-right:12px;height:max-content}
+.touch-ui .pty-list{overflow:visible;flex:none}
+.touch-ui .pty-main h3{font-size:18px;margin-bottom:8px}
+.touch-ui .pty-main h4{font-size:16px;margin:12px 0 8px}
+.touch-ui .pty-card,.touch-ui .pty-list.many .pty-card{padding:8px 10px;gap:10px;flex-wrap:wrap}
+.touch-ui .pty-card .pty-pic,.touch-ui .pty-list.many .pty-pic{width:52px;height:52px}
+.touch-ui .pty-line{gap:6px}
+.touch-ui .pty-line b,.touch-ui .pty-list.many .pty-line b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.touch-ui .pty-line small,.touch-ui .pty-list.many .pty-line small{font-size:13px;white-space:nowrap}
+.touch-ui .pty-meter{gap:6px;font-size:13px}
+.touch-ui .pty-badge{font-size:12.5px;white-space:nowrap}
+.touch-ui .pty-win .pty-more,.touch-ui .pty-win .pty-list.many .pty-more{width:46px;height:44px;line-height:36px;flex:none}
+.touch-ui .pty-meet{padding:10px;gap:10px;flex-wrap:wrap}
+.touch-ui .pty-meet b{font-size:17px}.touch-ui .pty-meet small{font-size:13.5px}
+.touch-ui .pty-invite{gap:8px}
+.touch-ui .pty-invite input{font-size:16px;height:46px}
+.touch-ui :is(.pty-gold,.pty-cream,.pty-red,.pty-teal){height:46px!important;min-width:0;padding:0 14px!important;font-size:16px!important}
+.touch-ui .pty-seats,.touch-ui .pty-pending,.touch-ui .pty-note{font-size:14px}
+.touch-ui .pty-rule{font-size:15px;line-height:30px}
+.touch-ui .pty-foot{height:auto;flex:none;padding:6px 10px;gap:8px;flex-wrap:wrap;font-size:13px}
+.tp-portrait .pty-foot>span{flex-basis:100%}
+.tp-portrait .pty-foot>button{flex:1}
+.touch-ui .pty-menu{left:10px!important;right:10px!important;width:auto;max-width:340px;margin:auto;top:0!important;bottom:0!important;height:max-content;max-height:calc(100% - 16px);overflow-y:auto}
+.touch-ui .pty-menu-item{height:50px;font-size:17px!important}
+.touch-ui .pty-confirm{padding:8px;box-sizing:border-box}
+.touch-ui :is(.pty-confirm-box,.pty-sharing){width:min(520px,100%);max-height:100%;overflow-y:auto;padding:14px}
+.touch-ui .pty-sharing{width:100%}
+.tp-portrait .pty-cols{flex-direction:column;gap:10px}
+.touch-ui .pty-radio{min-height:44px}
+.touch-ui .pty-invite-card footer button{height:44px;font-size:15px!important}
+.touch-ui .pty-invite-card :is(.pty-invite-timer,.pty-invite-map,.pty-invite-team){font-size:13px}
+.touch-ui .pty-follow{max-width:calc(100vw - 16px)}
+
+/* แผนที่แมพ: เต็มจอ แผนที่เลื่อนด้วยนิ้ว แตะเพื่อเดิน */
+.touch-ui .wmap{backdrop-filter:none;background:#0c2524}
+.touch-ui .wmap-frame{width:100%;height:100%;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);display:flex;flex-direction:column;filter:none}
+.touch-ui .wmap-frame::before{display:none}
+.touch-ui .wmap-head{height:48px;flex:none;padding:0 0 0 8px;gap:8px;background:linear-gradient(#1d4d40,#123730);border-bottom:2px solid #c69647}
+.touch-ui .wmap-title{font-size:18px}
+.touch-ui .wmap-keys{font-size:0;gap:4px}
+.touch-ui .wmap-keys kbd{display:none}
+.touch-ui .wmap-continent{min-height:44px;padding:0 16px;font-size:14px;border-radius:22px}
+.touch-ui .wmap-close{width:48px;height:46px;margin:0}
+.touch-ui .wmap-pan{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:none;display:grid;align-content:center;justify-content:start;background:#122f2a}
+.touch-ui .wmap-pan>.wmap-port{margin:0 auto}
+.touch-ui .wmap-foot{height:auto;flex:none;padding:6px 10px;gap:4px 12px;flex-wrap:wrap;font-size:13px;container-type:normal}
+.touch-ui .wmap-legend{gap:12px;font-size:12.5px;flex-wrap:wrap}
+.touch-ui .wmap-legend img{width:14px;height:14px}
+.touch-ui .wmap-walk-hint{display:flex;font-size:13px}
+.touch-ui .wmap-name{font-size:13px}
+.touch-ui .wmap-person small{font-size:12px}
+.touch-ui .wmap-journey:not([hidden]) button{min-height:44px}
+/* แผนที่โลก */
+.touch-ui .u-atlas{width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);box-sizing:border-box}
+.touch-ui .u-atlas header{height:50px;padding:0 0 0 8px;gap:4px}
+.touch-ui .u-atlas header img{display:none}
+.touch-ui .u-atlas h2{display:block;font-size:17px;flex:1;overflow-x:clip;text-overflow:ellipsis}
+.touch-ui .u-atlas :is(.ua-whole,.ua-back){min-height:44px;padding:0 10px;font-size:13.5px;margin:0}
+.touch-ui .u-atlas .ua-close{width:44px;height:44px;font-size:24px;margin:0 2px}
+.touch-ui .u-atlas footer,.touch-ui .ua-hero{display:none}
+.touch-ui .u-atlas aside{overscroll-behavior:contain;touch-action:pan-y}
+.touch-ui .u-atlas .ua-row{min-height:46px}
+.touch-ui .ua-row small{font-size:12.5px}
+.touch-ui .u-atlas .ua-warp button{min-height:46px}
+.touch-ui .u-atlas summary{min-height:44px;line-height:44px}
+.tp-portrait .ua-body{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
+.tp-portrait .ua-window{flex:none;height:auto;aspect-ratio:1.62}
+.tp-landscape .ua-body{grid-template-columns:minmax(0,1fr) clamp(280px,38%,400px)}
+/* ตั้งค่า: บัญชี */
+.touch-ui .hwin-settings .set-aside{display:contents}
+.touch-ui .hwin-settings .set-forest.set-account:not(.set-account-empty){display:flex;order:3;flex:none;flex-direction:row;margin:0;padding:0;border:0;box-shadow:none;background:none;overflow:visible}
+.touch-ui .set-account:not(.set-account-empty)::before,.touch-ui .set-account .set-who{display:none}
+.touch-ui .set-account .set-btn{flex:1 1 0;height:46px;font-size:15px;padding:0 6px}
+.touch-ui .hwin-settings .set-main{flex:1 1 0}
+.touch-ui .set-leave{inset:0;border-radius:0}
+.touch-ui .set-leave-box{padding:16px;max-height:100%;overflow-y:auto}
+.touch-ui .set-leave-ico{display:none}
+.touch-ui .set-leave-box h3{font-size:20px;margin:0 0 8px}
+.touch-ui .set-leave-notes p{font-size:15px}
+.touch-ui .set-leave-row{margin-top:14px}
+.touch-ui .hwin-settings .set-h3:has(+.set-examples){display:none}
+/* กระดานภารกิจ และหน้าต่างเล็กอื่นที่ใช้กรอบเดียวกัน */
+.touch-ui .tboard:not(.hwin-settings) .tboard-note span:last-child:not(:first-child){display:none}
+.touch-ui .tboard:not(.hwin-settings) .v71-close{width:48px;height:48px;padding:7px;box-sizing:border-box;margin:-8px -10px 0 0}
+.touch-ui .tboard:not(.hwin-settings) .tboard-quest{font-size:14px}
+.touch-ui .tboard:not(.hwin-settings) .tboard-quest b{font-size:15.5px}
+.touch-ui .tboard:not(.hwin-settings) .tboard-note{font-size:13px}
+/* สกิล: ปุ่มล่างแถวเดียวเมื่อจอเตี้ย */
+.touch-ui .skw-detail>.skw-detail-name{overflow:visible;line-height:32px}
+.touch-ui .skw-up-main{flex:1;text-align:center}
+.tp-short .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){bottom:0!important;order:7;margin-bottom:4px!important;font-size:14px;padding:0 4px;white-space:nowrap}
+.tp-short .skw-detail>.skw-minus{grid-column:1/3}
+.tp-short .skw-detail>.skw-up{grid-column:3/7}
+.tp-short .skw-detail>.skw-up .skw-up-main{font-size:14px}
+.tp-short .skw-detail>.skw-up .skw-up-cost{display:none}
+.tp-short .skw-detail>.skw-reset{grid-column:7/9;font-size:13px}
+.tp-short .skw-detail>.skw-confirm{grid-column:9/13}
+/* กระเป๋า: หมวดอยู่เหนือช่องของ เลื่อนข้างได้ · ตัวละคร: ป้าย HP/MP ไม่ชนหลอด */
+.touch-ui .tf-strip{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+.touch-ui .tf-strip>.v88-cat{flex:1 0 58px!important;min-width:58px;overflow:hidden}
+.touch-ui .tf-row:has(.v88-slots){order:9}
+
+/* เพื่อน โปรไฟล์ เมนูผู้เล่น */
+.touch-ui .frd-panel{left:0!important;right:0!important;top:0!important;width:100%;height:100%;transform:none;border:0;border-radius:0;box-sizing:border-box;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);z-index:42}
+.touch-ui .frd-head{height:48px;padding:0 0 0 10px}
+.touch-ui .frd-head h2{font-size:19px}
+.touch-ui .frd-online{font-size:13.5px}
+.touch-ui .frd-panel .frd-head .frd-x{width:48px;height:46px;border-radius:0;background:none!important;border:0!important;color:#fff1c8!important;font-size:34px!important}
+.touch-ui .frd-tabs{margin:8px 10px 0}
+.touch-ui .frd-tab{height:44px;font-size:14.5px!important;padding:0 3px!important}
+.touch-ui .frd-main{padding:0 10px 8px}
+.touch-ui .frd-find-row{margin:8px 0 4px}
+.touch-ui .frd-find{height:44px}
+.touch-ui .frd-find input{height:42px;font-size:16px}
+.touch-ui .frd-body{margin:0;padding:0;overscroll-behavior:contain;touch-action:pan-y}
+.touch-ui .frd-row{height:auto!important;min-height:66px;padding:6px 4px;gap:8px}
+.touch-ui .frd-quick{width:auto}
+.touch-ui .frd-em,.touch-ui .frd-dots{width:44px;height:44px}
+.touch-ui .frd-shortcuts{gap:4px}
+.touch-ui .frd-who strong{font-size:16.5px}
+.touch-ui .frd-name{max-width:none}
+.touch-ui :is(.frd-gold,.frd-light,.frd-red,.frd-link),.touch-ui .frd-choices :is(.frd-gold,.frd-light),.touch-ui .frd-muted .frd-light{height:44px}
+.touch-ui .frd-pop{width:220px;max-height:calc(var(--vh) - 16px);overflow-y:auto}
+.touch-ui .frd-pop.world-actions{width:200px}
+.touch-ui .frd-pop-item,.touch-ui .world-actions .frd-pop-item{height:46px;font-size:15.5px}
+.touch-ui :is(.frd-dialog,.frd-profile){transform:none;width:min(520px,calc(100vw - 20px))!important;max-height:calc(var(--vh) - 16px);display:flex;flex-direction:column}
+.touch-ui .frd-dialog-head{flex:none;height:48px;font-size:18px}
+.touch-ui .frd-dialog-head .frd-x{right:2px;top:2px;width:44px;height:44px;background:none!important;border:0!important;color:#fff1c8!important;font-size:30px!important}
+.touch-ui .frd-dialog-body{padding:12px;overflow-y:auto;min-height:0}
+.touch-ui .frd-ask{font-size:17px}
+.touch-ui .frd-dialog-foot,.touch-ui .frd-dialog[data-kind="invite"] .frd-dialog-foot{height:auto;flex:none;padding:8px;gap:8px}
+.touch-ui .frd-dialog-foot>button,.touch-ui .frd-dialog[data-kind="invite"] button:not(.frd-x),.touch-ui .frd-profile-foot .frd-btn{flex:1 1 0;width:auto!important;height:46px;min-width:0;white-space:nowrap}
+.touch-ui .frd-profile .frd-split{grid-template-columns:34% minmax(0,1fr);overflow-y:auto;min-height:0}
+.touch-ui .frd-painting{height:auto;min-height:170px}
+.touch-ui .frd-painting img{height:150px}
+.touch-ui .frd-crest{width:120px;height:120px;left:calc(50% - 60px)}
+.touch-ui .frd-bio{padding:10px 12px}
+.touch-ui .frd-identity b{font-size:20px}
+.touch-ui .frd-info{height:44px;font-size:14px}
+
+/* คุยกับ NPC: กล่องล่างเต็มกว้าง ปุ่มใหญ่ */
+.touch-ui .tdlg.v71-skin{left:calc(6px + var(--safe-l));right:calc(6px + var(--safe-r));bottom:calc(6px + var(--safe-b));width:auto;max-width:720px;margin:0 auto;transform:none;height:auto;min-height:170px;max-height:calc(var(--vh) - 12px);padding:8px 14px 12px 128px;display:flex;flex-direction:column;box-sizing:border-box}
+.touch-ui .tdlg .tdlg-portrait{display:flex;left:12px;top:auto;bottom:12px;width:106px;height:146px}
+.touch-ui .tdlg .tdlg-head{font-size:17px;height:44px;flex:none}
+.touch-ui .tdlg .tdlg-head .v71-close{width:44px;height:44px;padding:6px;box-sizing:border-box}
+.touch-ui .tdlg .tdlg-text{position:static;flex:1 1 auto;min-height:52px;font-size:15.5px;align-items:flex-start;overscroll-behavior:contain}
+.touch-ui .tdlg .tdlg-foot{position:static;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:6px}
+.touch-ui .tdlg .tdlg-hint{display:none}
+.touch-ui .tdlg .tdlg-page{margin-right:auto}
+.touch-ui .tdlg :is(.tdlg-next,.tdlg-act){height:46px;margin-left:0;font-size:16px}
+.touch-ui .tdlg .tdlg-act{flex:1 1 auto}
+
+/* รับภารกิจ สมุดภารกิจ */
+.touch-ui .quest-offer{max-height:calc(var(--vh) - 12px);width:min(686px,calc(100vw - 12px))}
+.touch-ui .qo-head{padding:4px 4px 4px 14px}
+.touch-ui .qo-head>img{display:none}
+.touch-ui .qo-close{width:46px;height:46px;padding:7px}
+.touch-ui .qo-body{padding:10px 12px;touch-action:pan-y}
+.touch-ui .qo-kicker{font-size:13px}
+.touch-ui .qo-heading h2{font-size:18px;margin:0}
+.touch-ui .qo-foot{padding:8px 10px;flex-wrap:wrap}
+.touch-ui .qo-foot button{height:46px;flex:1 1 auto}
+.tp-portrait .qo-return{flex-basis:100%}
+.touch-ui .qo-accept kbd{display:none}
+.tp-landscape .qo-rewards{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.touch-ui .qo-badge{font-size:12px}
+.touch-ui .tboard .tboard-frame.journal{max-height:calc(var(--vh) - 12px);width:min(615px,calc(100% - 12px))}
+.touch-ui .journal .tboard-head{padding:4px 12px;min-height:46px;box-sizing:border-box}
+.touch-ui .journal .tboard-head .v71-close{right:0;top:0;margin:0}
+.touch-ui .journal .tboard-body{padding:10px;touch-action:pan-y}
+.touch-ui .journal-row{min-height:56px}
+.touch-ui :is(.journal-status,.qo-current b){font-size:12.5px}
+
+/* แผงล้ม: กลางจอ ขนาดจริง */
+.touch-ui .frevive{left:50%;top:auto;bottom:calc(12px + var(--safe-b));transform:translateX(-50%)!important;width:min(430px,calc(100vw - 16px))!important;height:auto!important;font-size:16px;white-space:normal;z-index:34}
+.touch-ui .frevive-portrait{width:84px;height:auto;min-height:92px}
+.touch-ui .frevive-portrait img{width:92px;left:-4px}
+.touch-ui .frevive .frevive-message{flex:1;min-width:0;height:auto;padding:8px 14px}
+.touch-ui .frevive-message strong{font-size:24px;line-height:1.2}
+.touch-ui .frevive-message span,.touch-ui .frevive-pick .frevive-note{font-size:14px}
+.touch-ui .frevive-wait .frevive-message b{font-size:19px}
+.touch-ui .frevive-bar{height:14px;margin-top:7px}
+.touch-ui .frevive-buttons{padding:8px;gap:8px}
+.touch-ui .frevive-btn{height:56px;font-size:16px}
+.touch-ui .frevive-btn small{font-size:13px}
+
+/* เลือกอาชีพ */
+.touch-ui .ccw-stage{inset:0;width:auto;height:auto;transform:none!important;padding:calc(6px + var(--safe-t)) 8px calc(6px + var(--safe-b));box-sizing:border-box}
+.touch-ui .ccw-panel{width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;border:2px solid #c69647;border-image:none;border-radius:12px;background:#f6e6c3;overflow:hidden;filter:none}
+.touch-ui .ccw-panel>header{position:relative;inset:auto;flex:none;height:48px;font-size:18px;background:linear-gradient(#1d4d40,#123730)}
+.touch-ui .ccw-close{width:48px;height:46px;padding:5px}
+.touch-ui .ccw-panel>section{margin:0;padding:12px;overflow-y:auto;gap:10px}
+.touch-ui .ccw-jobs{flex-wrap:wrap;gap:8px}
+.touch-ui .ccw-pale{min-width:92px;flex:1;padding:0 8px;font-size:16px}
+.touch-ui .ccw-gold{min-width:0;width:100%;font-size:17px}
+.touch-ui .ccw-info,.touch-ui .ccw-lead,.touch-ui .ccw-reset,.touch-ui .ccw-status{font-size:15px;min-height:0}
+.touch-ui .wc-compact .cp-map{padding:8px;gap:10px;display:grid}
+.touch-ui .wc-compact .cp-classes{grid-template-rows:none;gap:10px}
+.touch-ui .wc-compact .cp-class{gap:10px;padding-right:8px;min-height:128px}
+.touch-ui .wc-compact .cp-class .cp-face{width:96px;height:auto;align-self:stretch}
+.touch-ui .wc-compact .cp-class h3{font-size:19px}
+.touch-ui .wc-compact .cp-class p{font-size:14px;-webkit-line-clamp:4}
+.touch-ui .wc-compact .cp-novice{flex-direction:row;padding:8px;gap:12px}
+.touch-ui .wc-compact .cp-novice .cp-face{width:84px;height:92px}
+.touch-ui .wc-compact .cp-novice h3{font-size:20px}
+.tp-landscape .wc-compact .cp-map{grid-template-columns:150px minmax(0,1fr)}
+.tp-landscape .wc-compact .cp-novice{flex-direction:column;justify-content:flex-start}
+.touch-ui .wc-compact footer{flex-wrap:wrap}
+
+/* ความเห็น */
+.touch-ui .hwin-feedback .tboard-frame{width:min(680px,100%);height:100%;max-height:560px;transform:none;padding:0;box-sizing:border-box;background:#f6e6c3;border:0;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.touch-ui .hwin-feedback .tboard-frame::before{display:none}
+.touch-ui .hwin-feedback .tboard-head{flex:none;height:48px;font-size:18px;background:linear-gradient(#1d4d40,#123730)}
+.touch-ui .hwin-feedback .fb-title-en{display:none}
+.touch-ui .hwin-feedback .tboard-head .v71-close{right:0;top:0;margin:0}
+.touch-ui .hwin-feedback .tboard-body{margin:0;padding:8px 12px;overflow-y:auto}
+.touch-ui .hwin-feedback .tboard-note{display:none}
+.touch-ui .fb-form{height:auto;min-height:100%}
+.touch-ui .fb-text{height:110px;font-size:16px}
+.touch-ui .fb-kinds{gap:6px}
+.touch-ui .fb-kind{font-size:14.5px}
+
+/* แลกของ คำชวน ประลอง */
+.touch-ui .peer-card{max-height:calc(var(--vh) - 12px);overscroll-behavior:contain}
+.touch-ui .peer-card button{min-height:46px;font-size:15px}
+.touch-ui .peer-card .peer-row button{min-width:44px;height:44px;min-height:44px}
+.touch-ui .peer-card .peer-columns{grid-template-columns:1fr 1fr}
+.touch-ui .peer-card footer{position:sticky;bottom:0;background:#163f34}
+
+.touch-ui .itip{max-width:calc(100vw - 12px)}
+/* ป้ายทดลองและแถบคลาสไม่ทับมุมปุ่ม */
+.touch-ui .auto-range{bottom:auto;top:calc(62px + var(--safe-t));grid-template-columns:auto minmax(70px,1fr) auto auto;gap:4px 8px;padding:6px 10px;font-size:14px;max-width:calc(100vw - 16px)}
+.tp-portrait .auto-range{top:calc(128px + var(--safe-t))}
+.touch-ui .auto-range button{min-width:44px;min-height:44px;padding:0 8px}
+.touch-ui .auto-range small{font-size:12.5px}
+.touch-ui .wmap:not([hidden]){grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.touch-ui .wmap-frame{min-width:0;min-height:0}
+.touch-ui .wmap-pan{min-width:0}
+.touch-ui .sta-amount{flex:1;min-height:44px;border-radius:9px;border:2px solid #865a31;background:#fff6df;color:#4a3017;font:600 14px Prompt,Tahoma,sans-serif}
+.touch-ui .sta-amount[aria-pressed=true]{background:linear-gradient(#2a6555,#113d36);color:#fff3cd}
+/* ประลองกลางทุ่ง: แถบเลือดสองฝั่งอยู่ใต้แถวบนของ HUD ไม่ทับปุ่มกระเป๋าและเมนู */
+.touch-ui .spar-ring{top:calc(62px + var(--safe-t));width:min(430px,calc(100vw - 16px))}
+.tp-portrait .spar-ring{top:calc(128px + var(--safe-t))}
+.touch-ui .spar-name span{font-size:12.5px}
+.touch-ui .spar-foot button{min-height:44px;min-width:64px;font-size:13px}
+
+/* รอบดูบนจอจริง 28 ธ.ค.: ร้านพริมและบรอนตั้งตำแหน่งด้วย !important เฉพาะแผ่น จึงทับด้วย :not(#x) */
+.touch-ui .d2-shop>:is(.d2-catalog,.d2-detail,.d2-auto,.d2-gear,.d2-field,.d2-select):not(#x){left:auto!important;top:auto!important}
+.touch-ui .d2-shop>.d2-catalog:not(#x){height:auto!important;grid-auto-rows:auto}
+.touch-ui .d2-shop>.d2-catalog:not(#x)>.d2-card{min-height:116px}
+.touch-ui .d2-shop.prim .prim-search:not(#x){width:auto!important}
+.touch-ui .bron-nav{gap:0}
+.tp-narrow .bron-nav span{font-size:12.5px;gap:1px;letter-spacing:-.2px}
+.tp-narrow .bron-nav img{width:16px;height:16px}
+.touch-ui .tf-head .v97-wallet{flex:none!important}
+.touch-ui .d2-pop-cat{min-height:29px}
+/* กล่องคุย: กรอบภาพมีช่องรูปกว้าง 150 */
+.touch-ui:not(.tp-narrow) .tdlg.v71-skin{padding-left:172px}
+.touch-ui:not(.tp-narrow) .tdlg .tdlg-portrait{width:127px}
+/* กล่องรีเซ็ตสกิล */
+.touch-ui .skr-shade:not(#x){position:fixed!important;left:0!important;top:0!important;width:auto!important;height:auto!important;right:0!important;bottom:0!important;border-radius:0;display:grid;place-items:center}
+.touch-ui .skr-shade .skr-box:not(#x){position:relative!important;left:auto!important;top:auto!important;width:min(400px,calc(100vw - 24px))!important;height:auto!important;margin:0}
+.touch-ui .skr-box button{min-height:46px}
+/* ปุ่มค้างล่างของหน้าสกิล: พื้นทึบ ตัวหนังสือที่เลื่อนผ่านไม่ลอดออกมา */
+.touch-ui .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){box-shadow:0 0 0 6px #123b37;clip-path:inset(-6px -6px -6px -6px)}
+/* ตั้งค่า */
+.touch-ui .hwin-frame{max-width:100vw}
+.touch-ui .set-main,.touch-ui .set-page{min-width:0}
+.touch-ui .set-pref-text{flex:1 1 0;min-width:0;white-space:normal}
+.touch-ui .set-pref-text *{white-space:normal}
+.touch-ui .set-kbd{display:none}
+.tp-narrow .set-actions .set-btn{font-size:13.5px;padding:0 4px;gap:3px}
+.touch-ui .v88-stat-label.tf-item{flex:0 0 28px;font-size:16px;white-space:nowrap}
+.touch-ui .frd-panel input{min-height:44px}
+.touch-ui .cp-class button,.touch-ui .wc-compact button{min-height:44px}
+/* AUTO: เนื้อในเต็มจอ แถบล่างติดขอบ */
+.touch-ui .au-sheet>.au-body{margin:0}
+.touch-ui .au-sheet>footer{margin:0!important}
+.tp-landscape.tp-short .auto-window .au-sheet>.au-money{display:flex;gap:10px;align-items:baseline;padding:4px 10px;border-width:1px;font-size:13px}
+.tp-landscape.tp-short .au-sheet>.au-money>*{margin:0;font-size:13px}
+/* แผนที่โลก: ขยายให้อ่านชื่อเขตออก ลากดูได้ */
+.touch-ui .u-atlas .ua-whole{display:flex;align-items:center;cursor:pointer}
+.touch-ui .ua-window{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;align-items:flex-start;scrollbar-width:none}
+.touch-ui .ua-window:not(.ua-fit)>.ua-land{position:static;flex:none;margin:auto}
+.tp-portrait .ua-window:not(.ua-fit)>.ua-land{width:240%!important;height:auto!important}
+.tp-landscape .ua-window:not(.ua-fit)>.ua-land{width:190%!important;height:auto!important}
+.tp-portrait .ua-window:not(.ua-fit){aspect-ratio:1.25}
+.touch-ui .auto-window .au-sheet{display:flex;flex-direction:column}
+.touch-ui .au-money p{white-space:normal!important}
+.touch-ui .skr-tip:not(#x){position:fixed!important;left:auto!important;right:calc(8px + var(--safe-r))!important;width:min(320px,calc(100vw - 16px))!important;height:auto!important;white-space:pre-wrap}
+.tp-landscape.tp-short .auto-window .au-sheet>.au-money{height:auto;min-height:0}
+/* ปรับระยะล่า: แถวแรก กลับ ระยะ เสร็จ · แถวสอง − แถบ + */
+.touch-ui .auto-range:not([hidden]){display:grid;grid-template-columns:minmax(64px,auto) minmax(110px,1fr) minmax(64px,auto);width:min(400px,calc(100vw - 16px));box-sizing:border-box}
+.touch-ui .auto-range b{display:none}
+.touch-ui .auto-range>button:first-child{grid-area:1/1;white-space:nowrap}
+.touch-ui .auto-range strong{grid-area:1/2;text-align:center}
+.touch-ui .auto-range .ar-done{grid-area:1/3}
+.touch-ui .auto-range .ar-step{display:block;width:auto;grid-row:2;grid-column:1}
+.touch-ui .auto-range input~.ar-step{grid-column:3}
+.touch-ui .auto-range input{grid-area:2/2}
+.touch-ui .auto-range small{grid-row:3}
+.tp-portrait .auto-range{top:calc(172px + var(--safe-t))}
+/* จอนอน: อยู่ระหว่างกรอบตัวละครกับปุ่มเมนู ไม่บังหัวตัวละคร */
+@media (min-width:840px){.tp-landscape.tp-short .auto-range:not([hidden]){top:calc(3px + var(--safe-t));width:min(372px,calc(100vw - 470px - var(--safe-l) - var(--safe-r)))}}
+/* แถบประลอง: ไม่ทับกรอบเควสและปุ่มเมนู */
+.tp-landscape.tp-short .spar-ring{width:min(372px,calc(100vw - 470px))}
+.tp-portrait .spar-ring{top:calc(172px + var(--safe-t))}
+/* จอแคบ 360: ราคายาอยู่บรรทัดเดียว ชื่อแมพไม่เล็กกว่า 12 */
+.tp-narrow .d2-card-price{white-space:nowrap}
+.tp-portrait.tp-narrow .d2-card-price strong{font-size:12px;letter-spacing:-.3px;white-space:nowrap}
+.tp-portrait.tp-narrow .d2-card-price{gap:2px;font-size:13px}
+.touch-ui .ahud.touch .ahud-mini-title{font-size:30px}
+.tp-narrow .chat-a-tab{padding:0 5px}
+/* แท็บเล็ตแนวตั้ง: แผนที่โลกเหลือที่ให้รายละเอียดเขต */
+.tp-portrait:not(.tp-narrow) .ua-window:not(.ua-fit){aspect-ratio:1.55}
+.tp-portrait:not(.tp-narrow) .ua-window:not(.ua-fit)>.ua-land{width:170%!important}
+.tp-portrait .ua-cover{aspect-ratio:auto!important;height:96px!important}
+/* รายละเอียดสกิล Novice และปุ่มหน้าเส้นทางอาชีพ */
+.touch-ui .skw-detail>.skw-status:not(#x):not(#y){inset:auto!important;transform:none;height:auto!important}
+.touch-ui .wc-sheet :is(footer,.wc-choose,.cp-choose,.cp-map,.ac-map,.wc-map) button{min-height:44px;min-width:44px}
+.touch-ui .wc-sheet header button{min-width:44px;min-height:44px}
+.touch-ui .tdlg .v71-key{display:none}
+.tp-landscape .wc-sheet>header button{height:44px!important}
+/* รอบวัดทั้งชุด: กล่องเงื่อนไขขายกดง่ายขึ้น แผงมอนบนแท็บเล็ตอ่านออก หัวมินิแมพไม่ขาด */
+.touch-ui .d2-popover.v97-auto{zoom:1.5}
+.tp-narrow .d2-popover.v97-auto{zoom:1.35}
+.touch-ui:not(.tp-narrow):not(.tp-short) .mpanel,.touch-ui:not(.tp-narrow):not(.tp-short) .mpanel :is(.mp-num,.mp-lv,.mp-w,.mp-x){font-size:14px}
+.touch-ui .ahud.touch .ahud-mini-title{line-height:1.2;padding:0 6px 2px}
+.tp-portrait.tp-narrow .d2-shop:not(.bron) .d2-card-name{font-size:12.5px;letter-spacing:-.2px}
+.tp-portrait.tp-narrow .bron .d2-card-name{font-size:14.5px;letter-spacing:-.2px}
+/* จอนอนเตี้ย: ปุ่มสวมใส่ในกล่องของเห็นเสมอ */
+.tp-landscape.tp-short .v88-pop .v88-pop-acts{position:sticky;bottom:-6px;z-index:2;background:#f8e9c8;padding:6px 0;box-shadow:0 -6px 8px #f8e9c8}
+.touch-ui .cmp-touch{margin:0 0 10px;padding:8px 10px;border:2px solid #b98750;border-radius:10px;background:#fffaec}
+.touch-ui .cmp-touch .cmp-vd{padding:5px 9px;margin-bottom:5px}
+.touch-ui .cmp-touch .cmp-vd>b{font-size:18px}

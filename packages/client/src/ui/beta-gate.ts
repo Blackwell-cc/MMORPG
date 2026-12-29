@@ -87,7 +87,7 @@ export function showBetaTag(host: HTMLElement = document.body): HTMLElement {
   const tag = document.createElement("div");
   tag.className = "bg-tag";
   tag.setAttribute("aria-label", `${BETA_TEXT.tag} · ${BETA_TEXT.reset}`);
-  tag.innerHTML = `<b>${BETA_TEXT.tag}</b><span> · ข้อมูลอาจถูกรีเซ็ต</span>`;
+  tag.innerHTML = `<b>${BETA_TEXT.tag}</b><span> · ข้อมูลอาจถูกรีเซ็ต</span><i>BETA</i>`; // (G15.58) <i> = ป้ายสั้นบนมือถือ (ui/mobile.css)
   host.appendChild(tag);
   return tag;
 }
@@ -118,6 +118,7 @@ function ensureStyle(): void {
 .bg-submit:focus-visible{outline:3px solid #2c745e;outline-offset:2px}
 .bg-tag{position:fixed;left:50%;bottom:3px;transform:translateX(-50%);z-index:45;pointer-events:none;padding:1px 10px;border-radius:999px;background:#0b1f1ccc;color:#ffefc6;font:500 11px/1.6 Prompt,Tahoma,sans-serif;white-space:nowrap;opacity:.85}
 .bg-tag b{color:#ffd27a;font-weight:600}
+.bg-tag i{display:none;color:#ffd27a;font-weight:600;font-style:normal}
 `;
   document.head.appendChild(s);
 }

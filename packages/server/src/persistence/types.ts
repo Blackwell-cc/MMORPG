@@ -468,10 +468,13 @@ export interface TutorialLedger {
 /** (G8.18) หักเหรียญค่าวาร์ป: หักได้ต่อเมื่อมีเหรียญพอ ตรวจและหักในคำสั่งเดียว (ไม่ติดลบ ไม่หักซ้ำจากคำขอที่ชนกัน) */
 export interface WarpFee {
   chargeCoins(playerId: string, coins: number): Promise<boolean>;
+  /** (G9.115) คืนค่าวาร์ปที่ไม่ได้ใช้ · refundId เดิมคืนครั้งเดียว (false = คืนไปแล้วหรือค่าไม่ถูกต้อง) */
+  refundCoins?(playerId: string, refundId: string, coins: number): Promise<boolean>;
 }
 
 export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, FailedPickupPruner, CharacterDeleter {
-  commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules): Promise<boolean>;
+  readonly boosts: import("./boost-ledger.ts").BoostLedger;
+  commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules, coins?: [number, number]): Promise<boolean>;
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;

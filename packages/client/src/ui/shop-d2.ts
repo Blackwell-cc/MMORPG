@@ -1,3 +1,4 @@
+import { touchMode } from "../logic/touch-mode.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { fitNames } from "./fit-names.ts";
 import { paintQuality } from "./gear-quality.ts";
@@ -17,7 +18,7 @@ import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { ICON } from "../art/hud/paint.ts";
 import {
-  D2_BOARD_IMAGE,
+  D2_BOARD_IMAGE, d2BoardImageScaled,
   D2_CLOSE,
   D2_COLORS as C,
   D2_CONFIRM_FILL,
@@ -84,7 +85,9 @@ import type { ShopHotbar } from "./hotbar-drag.ts";
 import { itemIcon as sharedItemIcon } from "./item-icon.ts";
 import { hoverItem, isUpgrade, itemTip } from "./item-hover.ts";
 import { upgradeMark } from "./upgrade-mark.ts";
-import { PrimBrew, buyDetails, potionEffect } from "./prim-shop.ts";
+import { PrimBrew, buyDetails, effectText, potionEffect } from "./prim-shop.ts";
+import { TouchShopBar } from "./touch-shop-bar.ts";
+import { barLine, dropLoose } from "../logic/shop-bar.ts";
 import { keepTyping, qtyInput } from "./qty-input.ts";
 import { payable } from "../logic/qty-text.ts";
 import { el, img } from "./town-panels.ts";
@@ -268,6 +271,9 @@ export class D2Shop {
   private tab: ShopTab = "sell";
   private readonly carts: Record<ShopTab, Map<string, number>> = { buy: new Map(), sell: new Map(), buyback: new Map() };
   private readonly selected: Record<ShopTab, string | undefined> = { buy: undefined, sell: undefined, buyback: undefined };
+  /** (G15.57) จอสัมผัส: แถบซื้อขายล่างจอ · loose = สินค้าที่แตะเลือกแต่ยังไม่ได้เก็บลงตะกร้า (แตะชิ้นอื่น = แทนกัน) */
+  private bar: TouchShopBar | undefined;
+  private loose: string | undefined;
   /** (G8.40) รายการที่วาดอยู่: แท็บ หมวด คำค้น การเรียง */
   private listKey = "";
   private readonly sorts: Record<ShopTab, SortKey> = { buy: "shop", sell: "shop", buyback: "recent" };
@@ -296,7 +302,7 @@ export class D2Shop {
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || this.mode === "closed") return;
     e.stopPropagation();
-    if (this.prim.dismiss()) return;
+    if (this.prim.dismiss() || this.bar?.close()) return;
     if (this.drag) return this.cancelDrag();
     if (this.popoverOpen) return this.setPopover(false);
     this.close();
@@ -375,9 +381,10 @@ export class D2Shop {
       this.cancelDrag();
       this.setPopover(false);
       this.forge.active = active;
-      this.bagShown = true;
+      this.bagShown = !touchMode();
       this.render();
     });
+    if (touchMode()) this.touchLayout();
     this.prim = new PrimBrew(this.shopPanel, (brew) => {
       if (brew === this.brewing) return;
       this.setPopover(false);
@@ -385,6 +392,57 @@ export class D2Shop {
       this.query = this.el.search.value = "";
       this.render();
     });
+  }
+
+  /**
+   * (G15.51 G15.57) จอสัมผัส: แผ่นร้านเรียงเป็นตารางเต็มจอ (ui/mobile.css) รายการของเลื่อนในช่องตัวเอง แถบซื้อขายค้างล่างเสมอ
+   * ชิ้นตะกร้าเดิมย้ายไปอยู่ในแผ่นที่กางเหนือแถบ · ชิ้นอื่นยังเป็นลูกตรงของแผง (สไตล์ร้านพริมและบรอนอ้างแบบ .d2-shop>)
+   */
+  private touchLayout(): void {
+    const E = this.el;
+    this.root.classList.add("tf-shop");
+    for (const p of [this.bagPanel, this.shopPanel]) {
+      p.style.setProperty("--d2-board", d2BoardImageScaled(0.5));
+      p.querySelector(".d2-head")?.classList.add("tf-head");
+    }
+    const heading = E.cartCount.previousElementSibling!;
+    this.bar = new TouchShopBar(this.shopPanel, {
+      key: "bar",
+      go: E.confirm,
+      set: (n) => {
+        const s = this.barSource();
+        if (s) this.changeCart((c) => setQty(c, s, n));
+      },
+    });
+    this.bar.sheet.append(heading, E.cartCount, E.cart, E.totals, E.note.parentElement!, E.clear);
+    this.bar.extra.addEventListener("click", () => {
+      if (this.tab === "buy") this.loose = undefined;
+      else {
+        const s = this.barSource();
+        if (s) return this.changeCart((c) => setQty(c, s, this.lineMax(this.tab, s, c)));
+      }
+      this.render();
+    });
+  }
+
+  /** (G15.57) ของที่แถบล่างกำลังแสดง */
+  private barSource(): CartSource | undefined {
+    const key = barLine(this.carts[this.tab], this.selected[this.tab]);
+    return key === undefined ? undefined : this.sources(this.tab).find((s) => s.key === key);
+  }
+
+  /** (G15.57) จอสัมผัส แท็บซื้อ: แตะการ์ด = เลือกชิ้นนั้น 1 ชิ้น แทนชิ้นที่เลือกค้างไว้ · ของที่เก็บลงตะกร้าแล้วไม่หาย */
+  private pickBuy(key: string): void {
+    if (this.pending()) return;
+    this.carts.buy = dropLoose(this.carts.buy, this.loose, key);
+    this.selected.buy = key;
+    const s = this.sources("buy").find((x) => x.key === key);
+    if (s && !this.carts.buy.has(key)) {
+      this.loose = key;
+      this.carts.buy = setQty(this.carts.buy, s, 1);
+    }
+    if (this.failed?.tab === "buy") this.failed = undefined;
+    this.render();
   }
 
   // ---------- เปิด ปิด ----------
@@ -425,12 +483,15 @@ export class D2Shop {
     this.view = copyView(view);
     this.onClosed = onClose;
     this.mode = "shop";
-    this.bagShown = true;
+    // (G15.51) จอสัมผัส: ร้านเต็มจอก่อน · กระเป๋าขึ้นเฉพาะหน้าตีบวก (เลือกอาวุธ)
+    this.bagShown = !touchMode() || (same && this.bagShown);
     if (!same) {
       this.brewing = false;
       this.forge.reset(view.forgeOutcome?.requestId);
       this.prim.reset();
       this.buyQty = 1;
+      this.loose = undefined;
+      this.bar?.close();
       this.category = "all";
       this.query = this.el.search.value = "";
       this.selected.buy = undefined;
@@ -454,6 +515,7 @@ export class D2Shop {
     this.cancelDrag();
     this.forge.reset();
     this.prim.dismiss();
+    this.bar?.close();
     this.setPopover(false);
     this.mode = "closed";
     this.root.hidden = true;
@@ -521,6 +583,7 @@ export class D2Shop {
       this.sending = undefined;
       if (o.ok) {
         this.carts[tab].clear();
+        if (tab === "buy") this.loose = undefined;
         this.failed = undefined;
       } else if (o.failedKey) {
         this.failed = { tab, key: o.failedKey };
@@ -535,6 +598,7 @@ export class D2Shop {
   private layout(): void {
     const host = this.root.parentElement;
     if (!host) return;
+    if (touchMode()) return void (this.fit = { scale: 1, x: 0, y: 0 });
     const r = host.getBoundingClientRect();
     this.fit = d2Fit(r.width || window.innerWidth, r.height || window.innerHeight);
     this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
@@ -838,7 +902,7 @@ export class D2Shop {
   /** ลากหัวหน้าต่างเพื่อย้าย (ปุ่มในหัวยังกดได้ตามปกติ) */
   private mover(head: HTMLElement, key: "bag" | "shop"): void {
     head.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+      if (touchMode() || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
       const start = { x: e.clientX, y: e.clientY, ox: this.offset[key].x, oy: this.offset[key].y };
       head.setPointerCapture(e.pointerId);
@@ -881,6 +945,7 @@ export class D2Shop {
     this.query = "";
     this.el.search.value = "";
     this.setPopover(false);
+    this.bar?.close();
     this.render();
   }
 
@@ -929,6 +994,7 @@ export class D2Shop {
   private clearCart(): void {
     if (this.pending()) return;
     this.carts[this.tab].clear();
+    if (this.tab === "buy") this.loose = undefined;
     this.failed = undefined;
     this.render();
   }
@@ -1126,6 +1192,8 @@ export class D2Shop {
       if (!id) return;
       if (this.lockMode) return this.requestLock(id);
       if (this.mode === "shop" && this.tab === "sell") {
+        // (G15.51) จอสัมผัสไม่มีคลิกขวา: แตะ = ใส่หรือเอาออกจากตะกร้าขาย
+        if (touchMode()) return this.bagToCart(id, "toggle");
         this.selected.sell = id;
         this.renderShop();
       }
@@ -1246,7 +1314,8 @@ export class D2Shop {
     const all = this.sources(tab);
     const list = this.isBron && tab === "buy" ? all : sortSources(filterSources(all, this.category, this.query), this.sorts[tab]);
     const cart = this.carts[tab];
-    const preview = this.isPrim && tab === "buy";
+    const preview = this.isPrim && tab === "buy" && !this.bar;
+    const picked = this.bar ? barLine(cart, this.selected[tab]) : undefined;
     if (preview && !list.some(s => s.key === this.selected.buy)) {
       this.selected.buy = list[0]?.key;
       this.buyQty = 1;
@@ -1296,6 +1365,7 @@ export class D2Shop {
         card.classList.toggle("preview", active);
         card.setAttribute("aria-pressed", String(active));
       }
+      if (this.bar) card.classList.toggle("tf-on", s.key === picked);
       el("b", "d2-card-name", card).textContent = s.name;
       const price = el("span", "d2-card-price", card);
       if (state === "locked") price.textContent = TH.d2.lockedTag;
@@ -1306,6 +1376,7 @@ export class D2Shop {
       }
       card.setAttribute("aria-label", `${s.name} ×${s.max}${state === "locked" ? ` ${TH.d2.lockedTag}` : ""}${better ? ` ${TH.compare.mark}` : ""}`);
       card.addEventListener("click", () => {
+        if (this.bar && tab === "buy") return this.pickBuy(s.key);
         this.selected[tab] = s.key;
         if (preview) {
           this.buyQty = 1;
@@ -1349,8 +1420,8 @@ export class D2Shop {
     const s = all.find((x) => x.key === key) ?? all.find((x) => cart.has(x.key)) ?? all[0];
     const d = this.el.detail;
     d.replaceChildren();
-    d.hidden = this.isBron || !s;
-    if (this.isBron) return;
+    d.hidden = this.isBron || !s || !!this.bar;
+    if (d.hidden) return;
     const preview = this.isPrim && tab === "buy";
     d.classList.toggle("prim-buy", preview);
     if (!s) return;
@@ -1377,6 +1448,13 @@ export class D2Shop {
     const n = cart.get(s.key);
     const right = el("span", "d2-detail-in", d);
     right.textContent = s.locked ? TH.d2.lockedTag : n ? TH.d2.inCart(n) : "";
+  }
+
+  /** (G8.39) จำนวนมากสุดของบรรทัด: ไม่เกินที่มีหรือที่เงินพอ (เงินที่เหลือหลังหักบรรทัดอื่น) */
+  private lineMax(tab: ShopTab, s: CartSource, cart: ReadonlyMap<string, number>): number {
+    if (tab === "sell") return s.max;
+    const others = cartTotals(cart, this.sources(tab)).total - (cart.get(s.key) ?? 0) * (s.price ?? 0);
+    return payable(s.max, s.price, this.wallet === undefined ? undefined : this.wallet - others);
   }
 
   private renderCart(): void {
@@ -1433,7 +1511,7 @@ export class D2Shop {
       const field = el("span", "d2-qty-field", line);
       skin(field, "quantity-field");
       // (G8.39) พิมพ์จำนวนได้ ไม่เกินที่มีหรือที่เงินพอ (เงินที่เหลือหลังหักบรรทัดอื่น) · ปุ่มสูงสุดใช้เลขเดียวกัน
-      const max = tab === "sell" ? s.max : payable(s.max, s.price, this.wallet === undefined ? undefined : this.wallet - (t.total - qty * (s.price ?? 0)));
+      const max = this.lineMax(tab, s, cart);
       qtyInput(field, { key: "cart-" + key, className: "d2-input", value: qty, max, label: `${TH.d2.qty} ${s.name}`, disabled: pending, set: (n) => this.changeCart((c) => setQty(c, s, n)) });
       step("more", "", TH.d2.more, () => qty + 1, qty >= max);
       step("max", TH.d2.max, TH.d2.max, () => max, qty === max);
@@ -1471,6 +1549,44 @@ export class D2Shop {
     c.disabled = pending || !this.canConfirm(tab);
     c.classList.toggle("busy", pending);
     this.el.clear.disabled = pending || cart.size === 0;
+    if (this.bar) this.renderBar(this.bar, tab, by, t, after, short, oneOnly || oneKind);
+  }
+
+  /** (G15.57) แถบล่าง: ค่าเดียวกับตะกร้าทุกตัว ปุ่มยืนยันเป็นปุ่มเดิม ย่อคำเป็นชื่อแท็บ (ซื้อ ขาย ซื้อคืน) */
+  private renderBar(bar: TouchShopBar, tab: ShopTab, by: ReadonlyMap<string, CartSource>, t: { lines: number; total: number }, after: number | undefined, short: boolean, blocked: boolean): void {
+    const cart = this.carts[tab];
+    const pending = this.pending();
+    const s = by.get(barLine(cart, this.selected[tab]) ?? "");
+    const buy = tab === "buy";
+    const kept = buy && t.lines > 0 && !(this.loose !== undefined && cart.has(this.loose));
+    const effect = s && buy ? effectText(s.itemTypeId) : "";
+    const each = s?.price === undefined ? "" : TH.d2.each(formatCount(s.price));
+    bar.show({
+      itemTypeId: s?.itemTypeId,
+      name: s?.name ?? TH.d2.cartHint[tab] ?? "",
+      sub: !s ? "" : blocked ? this.el.note.textContent ?? "" : [buy ? effect : `×${formatCount(s.max)}`, each].filter(Boolean).join(" · "),
+      qty: s ? cart.get(s.key) ?? 1 : 1,
+      max: !s || pending ? 0 : this.lineMax(tab, s, cart),
+      total: `${tab === "sell" && t.total > 0 ? "+" : ""}${formatCount(t.total)}`,
+      note: t.lines === 0 ? TH.d2.total[tab] ?? "" : short ? TH.d2.notEnough : t.lines > 1 || kept ? `${t.lines} รายการ` : `${TH.d2.after[tab] ?? ""} ${after === undefined ? "—" : formatCount(after)}`,
+      warn: short || blocked,
+      sheet: t.lines > 0,
+      extraOff: !s || pending || (buy ? this.loose !== s.key : cart.get(s.key) === this.lineMax(tab, s, cart)),
+    });
+    this.el.confirm.lastElementChild!.textContent = pending ? TH.d2.sending : TH.d2.tabs[tab] ?? "";
+    const x = bar.extra;
+    const kind = buy ? "keep" : "max";
+    if (x.dataset.kind === kind) return;
+    x.dataset.kind = kind;
+    x.replaceChildren();
+    if (buy) {
+      hudIcon(ICON.chest, x, 28);
+      el("b", "", x).textContent = "+";
+      x.setAttribute("aria-label", "เพิ่มลงตะกร้า");
+    } else {
+      x.textContent = TH.d2.max;
+      x.removeAttribute("aria-label");
+    }
   }
 
   // ---------- ลากของจากกระเป๋า ----------

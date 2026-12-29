@@ -302,7 +302,7 @@ test("G5.78 Archer ทาง Novice เรียนเนตรเวหาจ�
   assert.equal(archerRange(me(), room["now"]), ARCHER_RANGE);
 
   // Rank up without a bow: the rank and the range count, the DEX does not.
-  const noBow = await learn({ [VOLLEY.id]: 2, [SIGHT.id]: 2 });
+  const noBow = await learn({ [VOLLEY.id]: 5, [SIGHT.id]: 2 });
   assert.equal(noBow.skillRanks[SIGHT.id], 2);
   formula(noBow, 0);
   assert.deepEqual(noBow.stats, start.stats, "no bow: shown stats unchanged");

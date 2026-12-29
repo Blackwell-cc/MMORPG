@@ -22,6 +22,10 @@ export interface HotbarHost {
   skillRanks(): Readonly<Record<string, number>> | undefined;
 }
 
+export function skillNameOf(id: string): string {
+  return SKILL_BY_ID.get(id)?.name ?? ASSASSIN_SKILL_BOOK.get(id)?.name ?? ARCHER_SKILL_BOOK.get(id)?.name ?? MAGE_SKILL_BOOK.get(id)?.name ?? NOVICE_SKILL_BOOK.get(id)?.name ?? id;
+}
+
 export class HotbarControl {
   /** ผลการลากวางสกิลล่าสุด (ทดสอบ e2e อ่านผ่าน __upclass.hotbar) */
   readonly dropLog: Array<{ from: string; skillId: string; to: string | undefined; ok: boolean }> = [];
@@ -56,7 +60,7 @@ export class HotbarControl {
   place(key: string, skillId: string): boolean {
     const { hud, slots } = this.host;
     const ranks = this.host.skillRanks();
-    const name = SKILL_BY_ID.get(skillId)?.name ?? ASSASSIN_SKILL_BOOK.get(skillId)?.name ?? ARCHER_SKILL_BOOK.get(skillId)?.name ?? MAGE_SKILL_BOOK.get(skillId)?.name ?? NOVICE_SKILL_BOOK.get(skillId)?.name ?? skillId;
+    const name = skillNameOf(skillId);
     if (!isPlaceableSkill(skillId,ranks,slots.archer)) {
       hud.notice(isPlaceableSkill(skillId,undefined,slots.archer) ? TH.hotbar.notLearned(name) : TH.hotbar.skillCannot, "warn");
       return false;

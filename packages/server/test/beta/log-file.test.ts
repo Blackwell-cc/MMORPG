@@ -2,10 +2,12 @@
 // เขียนพลาดไม่ทำให้เกมล้ม นับใน /health · ใช้โฟลเดอร์ชั่วคราวทั้งหมด ไม่เปิดเซิร์ฟเวอร์
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BetaLogFile, betaLogFileName } from "../../src/beta/log-file.ts";
+import { BetaLogFile, betaLogFileName, removeOldBetaLogs } from "../../src/beta/log-file.ts";
+import { freeSpaceOf, LOW_DISK_REPEAT_MS, watchSaveDrive } from "../../src/beta/save-watch.ts";
+import { noteSaveError, resetSaveHealthForTest } from "../../src/persistence/save-health.ts";
 import { betaLog, betaLogFileStats, enableBetaLog, setBetaLogFile } from "../../src/beta/log.ts";
 import { readBetaConfig } from "../../src/beta/config.ts";
 import { startBetaRuntime } from "../../src/beta/runtime.ts";
@@ -144,6 +146,68 @@ test("โหมดจริง: startBetaRuntime เขียนไฟล์ใ�
   const files = readdirSync(join(dir, "rt-logs")).filter((f) => /^server-\d{4}-\d{2}-\d{2}\.log$/.test(f));
   assert.equal(files.length, 1);
   const evs = files.flatMap((f) => fileLines(join(dir, "rt-logs", f))).map((l) => (JSON.parse(l) as { ev: string }).ev);
-  assert.deepEqual(evs, ["start", "drop", "stop"]);
+  assert.deepEqual(evs.filter((ev) => ev !== "disk-low"), ["start", "drop", "stop"]);
   assert.equal(existsSync(saveFile), false, "ไม่แตะไฟล์เซฟ");
+});
+
+test("G17.48 ลบเฉพาะไฟล์ server-YYYY-MM-DD.log ที่เก่ากว่า 14 วัน ตอนเปิดเซิร์ฟเวอร์", async () => {
+  const logDir = join(dir, "old");
+  mkdirSync(join(logDir, "server-2026-01-01.log"), { recursive: true });
+  const now = new Date(2026, 11, 28, 9, 0, 0);
+  const keep = ["server-2026-12-14.log", "server-2026-12-28.log", "server-2027-01-01.log", "server-2026-01-02.log.txt", "my-server-2026-01-02.log", "server-20260102.log", "beta.sqlite"];
+  for (const f of [...keep, "server-2026-12-13.log", "server-2025-12-31.log"]) writeFileSync(join(logDir, f), "x");
+  assert.equal(removeOldBetaLogs(logDir, now), 2);
+  assert.deepEqual(readdirSync(logDir).sort(), [...keep, "server-2026-01-01.log"].sort(), "โฟลเดอร์และชื่ออื่นไม่แตะ");
+  assert.equal(removeOldBetaLogs(join(dir, "no-such-folder"), now), 0);
+
+  // ต่อสายไว้ใน startBetaRuntime จริง
+  const saveFile = join(dir, "old-rt", "beta.sqlite");
+  mkdirSync(join(dir, "old-rt"));
+  writeFileSync(join(dir, "old-rt", "server-2020-01-01.log"), "x");
+  enableBetaLog(() => {});
+  try {
+    await startBetaRuntime(readBetaConfig({ UPCLASS_ENV: "production", UPCLASS_INVITE_CODES: "TESTCODE1234", UPCLASS_SAVE_FILE: saveFile, UPCLASS_BACKUP_EVERY_HOURS: "0" }), saveFile)();
+  } finally {
+    enableBetaLog(null);
+  }
+  assert.equal(existsSync(join(dir, "old-rt", "server-2020-01-01.log")), false);
+});
+
+test("G17.43 /health บอกว่าบันทึกเซฟได้ไหมและที่ว่าง (ไม่มีที่อยู่ไฟล์ ok เดิมไม่เปลี่ยน) · เหลือไม่ถึง 1 GB บันทึก disk-low ไม่ถี่กว่า 10 นาที", async () => {
+  const health = () => healthBody({ production: true, version: "t" }, Date.now()) as { ok: boolean; save: Record<string, unknown> };
+  assert.deepEqual(health().save, { ok: true });
+  assert.ok((freeSpaceOf(join(dir, "x.sqlite")) ?? 0) > 0, "อ่านที่ว่างจริงได้");
+  assert.equal(freeSpaceOf(join(dir, "no", "folder", "x.sqlite")), undefined);
+
+  let now = 1_000_000;
+  let free = 5 * 1024 ** 3;
+  const lines: string[] = [];
+  enableBetaLog((line) => lines.push(line));
+  const stop = watchSaveDrive(join(dir, "x.sqlite"), { free: () => free, now: () => now, everyMs: 5 });
+  const wait = () => new Promise((r) => setTimeout(r, 40));
+  try {
+    assert.deepEqual(health().save, { ok: true, freeMB: 5120 });
+    free = 700 * 1048576 + 5;
+    await wait();
+    assert.equal(health().save.freeMB, 700);
+    assert.equal(lines.length, 1, "หนึ่งบรรทัด");
+    assert.match(lines[0]!, /"ev":"disk-low","freeMB":700,"limitMB":1024/);
+    now += LOW_DISK_REPEAT_MS - 1;
+    await wait();
+    assert.equal(lines.length, 1);
+    now += 1;
+    await wait();
+    assert.equal(lines.length, 2, "ยังเหลือน้อยหลัง 10 นาที = เตือนอีกครั้ง");
+
+    noteSaveError("reward", new Error("C:/upclass-beta/secret.sqlite is full"));
+    const h = health();
+    assert.equal(h.ok, true, "beta-update และ beta-smoke ใช้ ok นี้");
+    assert.deepEqual(h.save, { ok: false, failingSec: 0, freeMB: 700 });
+    assert.equal(/upclass-beta|sqlite|reward/.test(JSON.stringify(h)), false);
+  } finally {
+    stop();
+    resetSaveHealthForTest();
+    enableBetaLog(null);
+  }
+  assert.deepEqual(health().save, { ok: true });
 });

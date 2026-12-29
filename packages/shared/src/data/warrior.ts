@@ -70,14 +70,20 @@ export const WARRIOR_SKILL1: MoveDef = {
 /** ฐานคิดดาเมจสกิล: ดาบกวาด 60 = 120% ของ V53 · ดาเมจสกิล = round(60 × เปอร์เซ็นต์ / 120) */
 export const WARRIOR_SKILL_DAMAGE_BASE = { damage: 60, pct: 120 } as const;
 
-/** เปอร์เซ็นต์ที่ระดับ 1 และเพิ่มต่อระดับ (V53 tuning) · ดาบกวาดไม่ปรับตามระดับรอบนี้ (คง 60) */
+/**
+ * เปอร์เซ็นต์ที่ระดับ 1 และเพิ่มต่อระดับ
+ * (G4.38 แชมป์ ทีม H 28 ธ.ค. 2026) คิดใหม่: ท่าที่ลึกกว่าคุ้มกว่าท่าแรกของสายเมื่อระดับเท่ากัน ทั้งต่อมานาและต่อเวลาร่าย (มอน 3 ตัว)
+ * ดาบกวาดแรงขึ้นทุกระดับแล้ว (เดิมคง 60 ทุกระดับ) · ระดับ 1 ต้องเป็น 120% = 60 เพราะฟันฉับของ Novice ใช้ท่านี้
+ */
 export const WARRIOR_SKILL_TUNING: Readonly<Record<string, { basePct: number; stepPct: number }>> = {
   "warrior.edge": { basePct: 30, stepPct: 5 },
-  "warrior.storm": { basePct: 65, stepPct: 8 },
-  "warrior.quake": { basePct: 145, stepPct: 14 },
-  "warrior.thrust": { basePct: 135, stepPct: 15 },
-  "warrior.bash": { basePct: 100, stepPct: 15 },
-  "warrior.cleave": { basePct: 210, stepPct: 25 },
+  // ระดับ 1 คงที่ 120% เพราะฟันฉับของ Novice ใช้ท่านี้
+  "warrior.skill1": { basePct: 120, stepPct: 6 },
+  "warrior.storm": { basePct: 79, stepPct: 7 },
+  "warrior.quake": { basePct: 180, stepPct: 22 },
+  "warrior.thrust": { basePct: 135, stepPct: 11 },
+  "warrior.bash": { basePct: 100, stepPct: 12 },
+  "warrior.cleave": { basePct: 266, stepPct: 25 },
 };
 
 /** ดาเมจพื้นฐานของสกิลที่ระดับ rank (ก่อนคูณเลเวลและคริติคอล) · ระดับต่ำกว่า 1 = 0 · สกิลที่ไม่มีในตาราง = ดาเมจในตารางท่า */
@@ -91,7 +97,7 @@ export function warriorSkillDamage(moveId: string, rank: number, fallback = 0): 
 
 /**
  * (G5.16 V108 · เจ้าของขอ 16 ธ.ค. 2026) ตั้งโล่ = บัฟ DEF ของตัวเอง ตามระดับ · ค่าทดลอง ยังไม่อนุมัติ
- * ระดับ 1–5 ตามตาราง V108 · ระดับเกิน 5 (growth.ts maxRank 10) ใช้ค่าระดับ 5 จนกว่าเจ้าของกำหนด
+ * ระดับ 1–5 ตามตาราง V108 · (G5.111 28 ธ.ค.) ระดับ 6–10 ดีขึ้นทุกระดับ (เดิมใช้ค่าระดับ 5 เป็นเลเวลเปล่า) DEF +2% และนานขึ้น 1 วินาทีต่อระดับ
  */
 export const WARRIOR_GUARD_BUFF: readonly { defPct: number; durationMs: number }[] = [
   { defPct: 10, durationMs: 8000 },
@@ -99,6 +105,11 @@ export const WARRIOR_GUARD_BUFF: readonly { defPct: number; durationMs: number }
   { defPct: 20, durationMs: 8000 },
   { defPct: 25, durationMs: 8000 },
   { defPct: 30, durationMs: 10000 },
+  { defPct: 32, durationMs: 11000 },
+  { defPct: 34, durationMs: 12000 },
+  { defPct: 36, durationMs: 13000 },
+  { defPct: 38, durationMs: 14000 },
+  { defPct: 40, durationMs: 15000 },
 ];
 
 /** บัฟตั้งโล่ที่ระดับ rank · ยังไม่เรียน = DEF +0 นาน 0 */
@@ -156,7 +167,7 @@ export const WARRIOR_CLEAVE: MoveDef = {
   moveId: "warrior.cleave", name: "ผ่าหนัก", actor: "player", targeting: "ellipse", telegraphed: false,
   durationMs: 1239, cooldownMs: 7000,
   radius: 320, yScale: 0.62,
-  beats: [{ swingAtMs: 506, atMs: 696, damage: 105, reach: 320, push: 0, hitStopMs: 70, lunge: 0, sideFactor: 0.7 }],
+  beats: [{ swingAtMs: 506, atMs: 696, damage: 133, reach: 320, push: 0, hitStopMs: 70, lunge: 0, sideFactor: 0.7 }],
 };
 
 /**
@@ -174,6 +185,7 @@ export const WARRIOR_GUARD: MoveDef = {
 /**
  * Y คำรามท้ารบ: วงรีรอบตัว รัศมี 485 (ระยะดาบกวาด + ตีปกติ) แนวตั้ง × 0.68 เริ่มผลที่ 373
  * มอนที่อยู่ในวงหันมาไล่ผู้ใช้นาน 4 วินาที ไม่มีดาเมจ · คูลดาวน์ 10 วินาที
+ * taunt.durationMs = ระดับ 1 (ระยะจริงตามระดับ อ่าน warriorTauntMs)
  */
 export const WARRIOR_RALLY: MoveDef = {
   moveId: "warrior.rally", name: "คำรามท้ารบ", actor: "player", targeting: "ellipse", telegraphed: false,
@@ -183,17 +195,22 @@ export const WARRIOR_RALLY: MoveDef = {
   beats: [{ swingAtMs: 237, atMs: 373, damage: 0, reach: 485, push: 0, hitStopMs: 0, lunge: 0 }],
 };
 
+/** (G5.111 28 ธ.ค. 2026) คำรามท้ารบนานขึ้นทุกระดับ: 4 วินาทีที่ระดับ 1 เพิ่มระดับละ 0.5 วินาที (เดิม 4 วินาทีทุกระดับ) · เซิร์ฟเวอร์และหน้าต่างอ่านฟังก์ชันนี้ */
+export function warriorTauntMs(rank: number): number {
+  return rank >= 1 ? WARRIOR_RALLY.taunt!.durationMs + 500 * (Math.min(10, Math.floor(rank)) - 1) : 0;
+}
+
 /** สกิลที่ Warrior ใช้ได้ในวง 1 */
 // V47 B · ท่าหมู่และธงสนับสนุน ใช้เวลาในหน่วย ms ทั้งฝั่งภาพและเซิร์ฟเวอร์
 export const WARRIOR_STORM: MoveDef = {
   moveId: "warrior.storm", name: "พายุคมดาบ", actor: "player", targeting: "ellipse", telegraphed: false,
   durationMs: 1343, cooldownMs: 14000, radius: 165, yScale: 0.68,
-  beats: [293, 620, 947].map(atMs => ({ swingAtMs: atMs - 133, atMs, damage: 33, reach: 165, push: 0, hitStopMs: 20, lunge: 0 })),
+  beats: [293, 620, 947].map(atMs => ({ swingAtMs: atMs - 133, atMs, damage: 40, reach: 165, push: 0, hitStopMs: 20, lunge: 0 })),
 };
 export const WARRIOR_QUAKE: MoveDef = {
   moveId: "warrior.quake", name: "โล่สะเทือนปฐพี", actor: "player", targeting: "ellipse", telegraphed: false,
   durationMs: 977, cooldownMs: 12000, radius: 320, yScale: 0.68,
-  beats: [{ swingAtMs: 302, atMs: 472, damage: 73, reach: 320, push: 0, hitStopMs: 60, lunge: 0 }],
+  beats: [{ swingAtMs: 302, atMs: 472, damage: 90, reach: 320, push: 0, hitStopMs: 60, lunge: 0 }],
 };
 export const WARRIOR_VALOR: MoveDef = {
   moveId: "warrior.valor", name: "ธงชัยนักรบ", actor: "player", targeting: "ellipse", telegraphed: false,

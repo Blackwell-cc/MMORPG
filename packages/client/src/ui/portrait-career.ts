@@ -1,4 +1,5 @@
-import { button, CareerDialog, type CareerContext } from "./career-dialog.ts";
+import { button, CareerDialog, lockSign, withLock, type CareerContext } from "./career-dialog.ts";
+import { NOT_OPEN_MAP } from "../logic/class-path.ts";
 import { el } from "./town-panels.ts";
 import "./archer-career.css";
 
@@ -43,28 +44,33 @@ export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
     hero.style.height = height * scale + "%";
     hero.style.bottom = (6.5 - (height - floor) * scale) + "%";
     hero.style.transform = "translateX(-" + 100 * center / width + "%)";
+    return scene;
   }
 
   protected map(focus: J["id"] = this.path.jobs[0]!.id) {
     this.current = undefined;
     this.title.textContent = this.path.title;
-    this.foot("เลือกตัวละครเพื่อดูภาพเต็มและเส้นทางของแต่ละสาย", "กลับสู่ผังสกิล", true);
+    this.foot("เลือกตัวละครเพื่อดูภาพเต็ม · " + NOT_OPEN_MAP, "กลับสู่ผังสกิล", true);
     this.content.replaceChildren();
     const map = el("div", "wc-map ac-map", this.content);
     for (const tier of [1, 2, 3]) {
-      el("div", "wc-tier", map).textContent = "คลาส " + tier;
+      const head = el("div", "wc-tier", map);
+      head.textContent = "คลาส " + tier;
+      lockSign(head, tier);
     }
     for (const job of this.path.jobs) {
       const card = el("article", "ac-card", map);
       card.dataset.tier = String(job.tier);
-      this.cover(card, job);
+      lockSign(this.cover(card, job), job.tier);
       const body = el("div", "ac-label", card);
       el("small", "", body).textContent = this.path.label(job);
       el("h3", "", body).textContent = job.name;
       el("strong", "", body).textContent = job.english;
-      el("span", "wc-mobile-tier", body).textContent = "คลาส " + job.tier;
+      const tag = el("span", "wc-mobile-tier", body);
+      tag.textContent = "คลาส " + job.tier;
+      lockSign(tag, job.tier);
       const show = button(body, "ดูตัวละคร　›", () => this.detail(job));
-      show.setAttribute("aria-label", "ดู" + job.name + " " + job.english + " คลาส " + job.tier);
+      show.setAttribute("aria-label", withLock("ดู" + job.name + " " + job.english + " คลาส " + job.tier, job.tier));
     }
     const target = map.querySelector<HTMLButtonElement>('[data-career="' + focus + '"] button')!;
     target.focus({ preventScroll: true });
@@ -77,11 +83,12 @@ export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
     this.foot("ดูเส้นทางอาชีพได้โดยไม่เปลี่ยนคลาสของตัวละคร", "กลับสู่เส้นทางอาชีพ");
     this.content.replaceChildren();
     const page = el("article", "ac-page", this.content);
-    this.cover(page, job);
+    lockSign(this.cover(page, job), job.tier);
     const bio = el("div", "ac-info", page);
     el("small", "", bio).textContent = this.path.label(job) + "　/　คลาส " + job.tier;
     el("h3", "", bio).textContent = job.name;
     el("strong", "", bio).textContent = job.english;
+    lockSign(bio, job.tier, "line");
     el("h4", "", bio).textContent = job.place;
     el("p", "", bio).textContent = job.story;
     const links = el("div", "ac-links", bio);
@@ -94,7 +101,7 @@ export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
       el("small", "", caption).textContent = label;
       el("b", "", caption).textContent = other.name;
       el("strong", "", caption).textContent = other.english;
-      next.setAttribute("aria-label", label + " " + other.english);
+      next.setAttribute("aria-label", withLock(label + " " + other.english, other.tier));
     }
     this.content.scrollTop = 0;
     this.focusBack();

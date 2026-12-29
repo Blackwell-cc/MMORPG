@@ -27,7 +27,7 @@ afterEach(async()=>{resetFieldRoomConfig();await server.cleanup();});
 after(async()=>{await server.shutdown();setNoviceMode(false);});
 
 /** สไลม์ 9 ตัวไว้ฆ่าเก็บ Job (ตัวละ 1 Job Lv) และอีก 1 ตัวเลือดเต็มไว้รับสกิล */
-// (G4.34) Job 10 ไม่ใช่สูงสุดของอาชีพแล้ว (49) เทสต์นี้ยังเก็บถึง Job 10 เท่าเดิม
+// (G4.34 G4.39) Job 10 ไม่ใช่สูงสุดของอาชีพแล้ว (50) เทสต์นี้ยังเก็บถึง Job 10 เท่าเดิม
 const JOB_10=10,KILLS=JOB_10-1;
 // (G3.14) ลูกธนูโดนตัวแรกที่ขวางทาง: วางเป็นวงรอบผู้เล่น ทุกตัวมีแนวยิงของตัวเอง ห่างกันเกินวงกระจายของสกิล (90 px)
 const slimes=[...Array.from({length:KILLS},(_,i)=>{const a=(i+1)*Math.PI/5;return{x:Math.round(1000+260*Math.cos(a)),y:Math.round(800+260*Math.sin(a))};}),{x:1460,y:800}];
@@ -52,7 +52,8 @@ async function learn(room:FieldRoom,p:Awaited<ReturnType<typeof enter>>,ranks:Re
 
 // (G5.108) 18 แต้ม = 9 ตอนเปลี่ยนอาชีพ + 9 จาก Job · ลงท่าแรก 3 แต้มก่อน แล้วใช้ 15 แต้มที่เหลือให้หมดในคำขอเดียว
 // ข้ามสายลม (ต้องการ volley 2/3) และสายไฟ (ต้องการ brand 2/3)
-const SPEND={[VOLLEY.id]:7,[PIERCE.id]:1,[WING.id]:1,[TEMPEST.id]:1,[BRAND.id]:3,[RAIN.id]:1,[EMBER.id]:1,[SEED.id]:3};
+// (G5.111) ทุกขั้นใช้เลเวล 5: 18 แต้มที่ Job 10 พอดีกับสายลมจนถึงศรพายุเวหา
+const SPEND={[VOLLEY.id]:5,[PIERCE.id]:5,[WING.id]:5,[TEMPEST.id]:1};
 
 test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10 from real kills, spends all 18 points once and keeps them after relog",async()=>{
   const {room,clock}=await makeRoom(server,{slimes,spawn:{x:1000,y:800},sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height)});
@@ -96,7 +97,7 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
   }
   await until(()=>p.growths.at(-1)?.jobLevel===JOB_10,"Job 10");
   const top=p.growths.at(-1)!;
-  assert.deepEqual([top.jobMaxLevel,top.jobExpToNext],[49,GROWTH.job.classExpToNext[9]],"(G4.34) Job 10 ยังไปต่อได้");
+  assert.deepEqual([top.jobMaxLevel,top.jobExpToNext],[50,GROWTH.job.classExpToNext[9]],"(G4.34) Job 10 ยังไปต่อได้");
   assert.equal(skillPointsEarned(JOB_10,"archer"),9,"แต้มจาก Job 9 แต้ม (G5.76)");
   assert.equal(top.skillPoints,9+GROWTH.skillPoints.classStart-3,"9 จาก Job + 9 ตอนเปลี่ยนอาชีพ − 3 ที่ลงแล้ว (G5.108)");
 
@@ -108,15 +109,15 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
   const again=await learn(room,p,SPEND,id);
   assert.equal(again.repeated,true);assert.equal(again.growth.skillPoints,0);
   assert.deepEqual(again.growth.skillRanks,spent.growth.skillRanks);
-  const more=await learn(room,p,{...SPEND,[SEED.id]:4});
+  const more=await learn(room,p,{...SPEND,[SEED.id]:2});
   assert.equal(more.ok,false,"หมดแต้มแล้วเรียนเพิ่มไม่ได้");
-  assert.equal(more.growth.skillPoints,0);assert.equal(more.growth.skillRanks[SEED.id],3);
+  assert.equal(more.growth.skillPoints,0);assert.equal(more.growth.skillRanks[SEED.id],1);
   const ranks=spent.growth.skillRanks;
   for(const [skill,rank] of Object.entries(SPEND))assert.equal(ranks[skill],rank,skill);
 
   // 4) ท่าที่ AUTO ส่งมา: ท่าโจมตีที่เรียนแล้วต้องผ่าน ท่าที่ยังไม่เรียนและติดตัวต้องถูกปฏิเสธ
   const rt=seat(room,p),slime=room.monster(target)!;
-  for(const skillId of [PIERCE.id,VOLLEY.id,TEMPEST.id,BRAND.id,RAIN.id,SEED.id]){
+  for(const skillId of [PIERCE.id,VOLLEY.id,TEMPEST.id,BRAND.id,SEED.id]){
     clock.t+=20_000;rt.growth.mp=rt.growth.maxMp;slime.state.hp=slime.state.maxHp;
     const rejected=p.rejected.length,acted=p.actions.length;
     await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId,targetId:target,aimX:slime.state.x,aimY:slime.state.y});
@@ -124,7 +125,7 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
     assert.equal(p.rejected.length,rejected,`${skillId} ${JSON.stringify(p.rejected.at(-1))}`);
     assert.ok(p.actions.slice(acted).some(a=>a.actorId===p.sessionId),skillId);
   }
-  for(const [skillId,reason] of [[THORNS.id,"not-learned"],[EMBER.id,"unknown-skill"]] as const){
+  for(const [skillId,reason] of [[THORNS.id,"not-learned"],[RAIN.id,"not-learned"],[EMBER.id,"unknown-skill"]] as const){
     clock.t+=20_000;rt.growth.mp=rt.growth.maxMp;
     const rejected=p.rejected.length;
     await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId,targetId:target,aimX:slime.state.x,aimY:slime.state.y});
@@ -151,6 +152,7 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
 // ตัว Novice จึงได้ค่าพลังแบบ progression ไม่มี profile novice ไคลเอนต์ไม่สร้างแผงเลือกอาชีพ · เปิดสมดุลคลาสด้วย
 // (UPCLASS_CLASS_BALANCE) เพราะเดิมตัว Novice ได้คลาสตั้งต้นทดลองไปด้วย (MP ของ Mage ถูกทับตอนเข้าเกมใหม่)
 for(const row of [
+  {job:"assassin" as const,add:{str:11,agi:6,vit:4},hp:170,mp:76},
   {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:170,mp:76},
   {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:160,mp:118},
 ])test(`G1.26 with gear effects and class balance on, a Novice keeps the Novice formula and changes into ${row.job} at Lv10`,async()=>{
@@ -181,6 +183,7 @@ for(const row of [
     assert.equal(after.growth.combat!.openingClass,undefined,"ไม่รับค่าตั้งต้นคลาสทดลอง");
     if(rt.growth.gearBonus.hp===0)assert.deepEqual([want.maxHp,want.maxMp],[row.hp,row.mp],"ตัวเลขเดียวกับตาราง novice.test.ts");
     const st=room.state.players.get(p.sessionId)!;
+    assert.equal(st.assassinTrial,row.job==="assassin");
     assert.equal(st.maxHp,want.maxHp);assert.equal(st.archerTrial,row.job==="archer");assert.equal(st.mageTrial,row.job==="mage");
     await p.sdk.leave();
     await until(()=>!room.state.players.has(p.sessionId),"ออก");
@@ -189,6 +192,8 @@ for(const row of [
     assert.equal(g.jobId,row.job);assert.equal(g.combat?.profile,"novice");
     assert.equal(g.combat!.maxHp,want.maxHp);assert.equal(g.maxMp,want.maxMp,"เข้าเกมใหม่ MP ไม่ถูกค่าคลาสทดลองทับ");
     assert.equal(next.state.players.get(back.sessionId)!.maxHp,want.maxHp);
+    assert.equal(next.state.players.get(back.sessionId)!.assassinTrial,row.job==="assassin");
+    if(row.job==="assassin")assert.equal(g.skillTree,"assassin");
   }finally{setGearEffects(prior);setClassTrial(false);}
 });
 

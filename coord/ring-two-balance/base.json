@@ -1,0 +1,308 @@
+[
+  {
+    "id": "meadow-01",
+    "name": "ทุ่งใบอ่อน",
+    "levels": [
+      1,
+      12
+    ],
+    "exits": [
+      "town-01",
+      "bell-pines-01",
+      "hollowwood-01",
+      "crystal-cavern-01"
+    ]
+  },
+  {
+    "id": "town-01",
+    "name": "หมู่บ้านนักผจญภัย",
+    "levels": [],
+    "exits": [
+      "meadow-01",
+      "amber-root-01",
+      "caravan-camp-01",
+      "forest-stairs-01"
+    ]
+  },
+  {
+    "id": "hollowwood-01",
+    "name": "ป่าโพรงไม้",
+    "levels": [
+      10,
+      17
+    ],
+    "exits": [
+      "meadow-01",
+      "forest-stairs-01",
+      "plum-ridge-01",
+      "wind-rise-01"
+    ]
+  },
+  {
+    "id": "forest-stairs-01",
+    "name": "บันไดป่า",
+    "levels": [
+      16,
+      22
+    ],
+    "exits": [
+      "hollowwood-01",
+      "town-01",
+      "watchtower-01",
+      "pollen-bells-01"
+    ]
+  },
+  {
+    "id": "watchtower-01",
+    "name": "หอคอย",
+    "levels": [
+      21,
+      27
+    ],
+    "exits": [
+      "forest-stairs-01",
+      "caravan-camp-01",
+      "moon-mirror-01",
+      "thunder-plateau-01"
+    ]
+  },
+  {
+    "id": "caravan-camp-01",
+    "name": "ค่ายกระโจม",
+    "levels": [
+      26,
+      32
+    ],
+    "exits": [
+      "town-01",
+      "watchtower-01",
+      "windmill-bluff-01",
+      "ironwhorl-quarry-01"
+    ]
+  },
+  {
+    "id": "windmill-bluff-01",
+    "name": "กังหันกลางผา",
+    "levels": [
+      31,
+      37
+    ],
+    "exits": [
+      "caravan-camp-01",
+      "amber-root-01",
+      "spirit-wreck-01"
+    ]
+  },
+  {
+    "id": "amber-root-01",
+    "name": "ป่ารากอำพัน",
+    "levels": [
+      36,
+      42
+    ],
+    "exits": [
+      "windmill-bluff-01",
+      "town-01",
+      "crystal-cavern-01"
+    ]
+  },
+  {
+    "id": "frostglass-basin-01",
+    "name": "แอ่งเกลือเหมันต์",
+    "levels": [
+      36,
+      41
+    ],
+    "exits": [
+      "spirit-wreck-01",
+      "shadowveil-pavilion-01"
+    ]
+  },
+  {
+    "id": "embercliff-flats-01",
+    "name": "ลานผาอัคนี",
+    "levels": [
+      30,
+      35
+    ],
+    "exits": [
+      "thunder-plateau-01"
+    ]
+  },
+  {
+    "id": "shadowveil-pavilion-01",
+    "name": "ศาลาม่านเงา",
+    "levels": [
+      39,
+      42
+    ],
+    "exits": [
+      "frostglass-basin-01",
+      "winterstorm-pass-01"
+    ]
+  },
+  {
+    "id": "winterstorm-pass-01",
+    "name": "ช่องผาพายุเหมันต์",
+    "levels": [],
+    "exits": [
+      "shadowveil-pavilion-01",
+      "whitecrown-glacier-01"
+    ]
+  },
+  {
+    "id": "jadecrag-valley-01",
+    "name": "หุบเขาศิลาหยก",
+    "levels": [],
+    "exits": [
+      "bell-pines-01"
+    ]
+  },
+  {
+    "id": "whitecrown-glacier-01",
+    "name": "ธารน้ำแข็งมงกุฎขาว",
+    "levels": [],
+    "exits": [
+      "winterstorm-pass-01"
+    ]
+  },
+  {
+    "id": "spirit-wreck-01",
+    "name": "สุสานเรือวิญญาณ",
+    "levels": [
+      34,
+      39
+    ],
+    "exits": [
+      "windmill-bluff-01",
+      "ironwhorl-quarry-01",
+      "frostglass-basin-01"
+    ]
+  },
+  {
+    "id": "ironwhorl-quarry-01",
+    "name": "เหมืองเกลียวเหล็ก",
+    "levels": [
+      32,
+      37
+    ],
+    "exits": [
+      "caravan-camp-01",
+      "thunder-plateau-01",
+      "spirit-wreck-01"
+    ]
+  },
+  {
+    "id": "thunder-plateau-01",
+    "name": "ที่ราบอัสนีบาต",
+    "levels": [
+      27,
+      32
+    ],
+    "exits": [
+      "watchtower-01",
+      "ironwhorl-quarry-01",
+      "embercliff-flats-01"
+    ]
+  },
+  {
+    "id": "moon-mirror-01",
+    "name": "แอ่งจันทร์สะท้อน",
+    "levels": [
+      12,
+      16
+    ],
+    "exits": [
+      "pollen-bells-01",
+      "watchtower-01"
+    ]
+  },
+  {
+    "id": "wind-rise-01",
+    "name": "เนินรวงลม",
+    "levels": [
+      10,
+      14
+    ],
+    "exits": [
+      "sun-ruins-01",
+      "hollowwood-01",
+      "pollen-bells-01"
+    ]
+  },
+  {
+    "id": "pollen-bells-01",
+    "name": "ทุ่งกระดิ่งเกสร",
+    "levels": [
+      8,
+      12
+    ],
+    "exits": [
+      "forest-stairs-01",
+      "wind-rise-01",
+      "moon-mirror-01"
+    ]
+  },
+  {
+    "id": "wildwood-01",
+    "name": "ป่าพฤกษาบรรพกาล",
+    "levels": [
+      16,
+      20
+    ],
+    "exits": [
+      "sun-ruins-01"
+    ]
+  },
+  {
+    "id": "sun-ruins-01",
+    "name": "ซากนครสุริยศิลา",
+    "levels": [
+      14,
+      18
+    ],
+    "exits": [
+      "plum-ridge-01",
+      "wildwood-01",
+      "wind-rise-01"
+    ]
+  },
+  {
+    "id": "plum-ridge-01",
+    "name": "เนินเหมยชายสน",
+    "levels": [
+      12,
+      16
+    ],
+    "exits": [
+      "bell-pines-01",
+      "hollowwood-01",
+      "sun-ruins-01"
+    ]
+  },
+  {
+    "id": "bell-pines-01",
+    "name": "หุบสนระฆังเก่า",
+    "levels": [
+      11,
+      15
+    ],
+    "exits": [
+      "meadow-01",
+      "plum-ridge-01",
+      "jadecrag-valley-01"
+    ]
+  },
+  {
+    "id": "crystal-cavern-01",
+    "name": "ถ้ำผลึก",
+    "levels": [
+      8,
+      10
+    ],
+    "exits": [
+      "meadow-01",
+      "amber-root-01"
+    ]
+  }
+]

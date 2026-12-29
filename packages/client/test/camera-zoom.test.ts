@@ -1,7 +1,8 @@
 // กล้อง V80: ระดับซูม ช่วง 100–150% การเลื่อนนุ่ม และการนับจังหวะล้อ (logic/camera-zoom.ts) · ลูกทีม ก รอบ 9
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAMERA_ZOOM, MAX_CAMERA_SCALE, cameraScale, clampPercent, decodePercent, WheelSteps, wheelIgnored, ZoomLevel } from "../src/logic/camera-zoom.ts";
+import { readFileSync } from "node:fs";
+import { CAMERA_ZOOM, HERO_DROP, MAX_CAMERA_SCALE, cameraScale, clampPercent, decodePercent, heroLift, WheelSteps, wheelIgnored, ZoomLevel } from "../src/logic/camera-zoom.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 const wheel = (deltaY: number, timeStamp: number, extra: Partial<WheelEvent> = {}) => ({ deltaX: 0, deltaY, deltaMode: 0, timeStamp, ...extra });
@@ -14,6 +15,23 @@ test("100% is the approved V80 scale 0.805, applied once; 150% is 0.805 × 1.5",
   const z = new ZoomLevel();
   assert.equal(z.percent, 100);
   near(z.current, 0.805);
+});
+
+test("G2.25 phones: the feet stand at 70% of the height in portrait and 62.5% in landscape at every zoom level", () => {
+  assert.deepEqual(HERO_DROP, { portrait: 0.4, landscape: 0.25 });
+  for (const [w, h, at] of [[393, 676, 0.7], [360, 640, 0.7], [390, 844, 0.7], [844, 390, 0.625], [740, 330, 0.625]] as const)
+    for (const percent of [100, 125, 150]) {
+      const scale = cameraScale(percent);
+      const top = -heroLift(w, h, scale) - h / scale / 2; // ขอบบนของภาพในโลก เท้าอยู่ที่ 0
+      near((-top * scale) / h, at);
+    }
+});
+
+test("G2.25 the camera stays in the middle on computers", () => {
+  const scene = readFileSync(new URL("../src/scenes/camera-zoom.ts", import.meta.url), "utf8");
+  assert.match(scene, /private readonly touch = touchMode\(\);/);
+  assert.match(scene, /private aim\(\): void \{\r?\n\s+if \(!this\.touch\) return;/);
+  assert.equal(scene.match(/this\.lift = /g)?.length, 1, "only aim() moves the camera away from the middle");
 });
 
 test("levels clamp to 100–150 before the move starts (target never leaves the range)", () => {

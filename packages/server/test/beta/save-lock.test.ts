@@ -1,10 +1,10 @@
 // (G17.13) ล็อกไฟล์เซฟ: ตัวที่สองถูกปฏิเสธ ล็อกค้างจากโปรเซสที่ตายถูกยึดต่อ ปล่อยแล้วเปิดใหม่ได้
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { acquireSaveLock, lockHolder, lockPathFor, SaveLockedError } from "../../src/persistence/save-lock.ts";
+import { acquireSaveLock, lockHolder, lockPathFor, processStartedAt, SaveLockedError } from "../../src/persistence/save-lock.ts";
 
 const saveIn = () => join(mkdtempSync(join(tmpdir(), "upclass-lock-")), "save.sqlite");
 // pid ของโปรเซสแม่ (ยังมีชีวิตแน่ ๆ และไม่ใช่เรา)
@@ -60,4 +60,33 @@ test("ปล่อยล็อกไม่ลบล็อกของตัว�
   writeFileSync(lockPathFor(save), `${OTHER_ALIVE}\n`);
   mine.release();
   assert.equal(readFileSync(lockPathFor(save), "utf8").trim(), String(OTHER_ALIVE));
+});
+
+// (G17.46 แชมป์ 28 ธ.ค. 2026) เครื่องดับแล้ว pid ในไฟล์ล็อกเป็นของโปรแกรมอื่น
+test("G17.46 pid ในล็อกเป็นของโปรแกรมที่เปิดหลังเขียนล็อก = ล็อกค้าง ยึดต่อได้ · เปิดก่อนเขียนล็อก = ยังมีคนใช้", () => {
+  const save = saveIn();
+  const path = lockPathFor(save);
+  writeFileSync(path, `${OTHER_ALIVE}\n`);
+  assert.ok(processStartedAt(OTHER_ALIVE)! <= Date.now());
+  assert.equal(lockHolder(save), OTHER_ALIVE, "โปรเซสแม่เปิดก่อนเขียนล็อก");
+  assert.throws(() => acquireSaveLock(save), SaveLockedError);
+
+  const old = new Date("2026-01-01T00:00:00Z");
+  utimesSync(path, old, old);
+  assert.equal(lockHolder(save), undefined, "เขียนไว้ตั้งแต่ก่อนโปรเซสนี้เกิด");
+  const lock = acquireSaveLock(save);
+  assert.equal(readFileSync(path, "utf8"), `${process.pid}\n`, "เนื้อไฟล์รูปเดิม เครื่องมือรุ่นเก่าอ่านได้");
+  assert.equal(lockHolder(save), process.pid);
+  lock.release();
+});
+
+test("G17.46 ล็อกค้างที่เลข pid บังเอิญตรงกับเราเอง: ใช้ต่อและลงเวลาใหม่ ตัวอื่นจึงไม่เห็นเป็นล็อกค้าง", () => {
+  const save = saveIn();
+  const path = lockPathFor(save);
+  writeFileSync(path, `${process.pid}\n`);
+  const old = new Date("2026-01-01T00:00:00Z");
+  utimesSync(path, old, old);
+  const lock = acquireSaveLock(save);
+  assert.ok(statSync(path).mtimeMs > Date.now() - 60_000);
+  lock.release();
 });

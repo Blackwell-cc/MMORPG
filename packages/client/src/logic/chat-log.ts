@@ -4,13 +4,15 @@
 // แสดง `ชื่อผู้ส่ง: ข้อความ` ตาม G11.14 · ทวิภาคเป็นตัวแสดงผล ไม่ใช่ส่วนของชื่อ · ไม่เก็บลงเครื่อง (รีโหลดแล้วหาย)
 import type { ChatChannel, ChatEvent, ChatRejectReason } from "@upclass/shared";
 import type { ChatKind, ChatLine } from "../view/renderer.ts";
+import { handWords } from "./touch-mode.ts";
 
 /** แท็กหน้าบรรทัดระบบและสีตามแบบ V34 (hud32.mjs: [ระบบ] ทอง [ได้รับ] เขียวมิ้นต์ [ต่อสู้] ทอง) · [ขาย] ใช้สีมิ้นต์แบบของที่ได้ */
 export const CHAT_TAGS: Readonly<Record<Exclude<ChatKind, "chat">, { tag: string; color: string }>> = {
   system: { tag: "ระบบ", color: "#ffe1a0" },
   loot: { tag: "ได้รับ", color: "#a0efc6" },
   combat: { tag: "ต่อสู้", color: "#ffe1a0" },
-  trade: { tag: "ขาย", color: "#a0efc6" },
+  // (G15.61 แชมป์) ใช้กับซื้อ ขาย ซื้อคืน และปรุงยา เดิมขึ้น "ขาย" ตอนซื้อด้วย
+  trade: { tag: "ร้านค้า", color: "#a0efc6" },
 };
 
 /** แท็บแชต A (G11.13): ทั้งหมด โลก ปาร์ตี้ กิลด์ ส่วนตัว · ระบบอยู่ในปุ่ม ••• */
@@ -94,6 +96,7 @@ export class ChatLog {
     for (let i = this.lines.length - 1; i >= 0; i--) {
       const e = this.lines[i]!.chat;
       if (e?.channel !== "whisper") continue;
+      if (this.blocked.has(e.fromId)) continue;
       if (e.fromId !== selfId) return { playerId: e.fromId, name: e.fromName };
       if (e.toId && e.toName) return { playerId: e.toId, name: e.toName };
     }
@@ -116,9 +119,14 @@ function inTab(l: ChatLine, tab: ChatTabId): boolean {
   return l.kind === "chat" && l.chat?.channel === tab;
 }
 
-/** ข้อความระหว่างผสมตัวอักษร (IME) · Safari ส่ง Enter ที่ยืนยันตัวอักษรหลัง compositionend จึงกันเวลาสั้น ๆ ด้วย */
-export function isImeEnter(e: { isComposing?: boolean; keyCode?: number }, composing: boolean, msSinceCompositionEnd: number): boolean {
-  return composing || e.isComposing === true || e.keyCode === 229 || msSinceCompositionEnd < 50;
+/** (G11.58) Safari บนคอมส่ง Enter ที่ยืนยันตัวอักษรหลัง compositionend · มือถือไม่ใช่: แป้น Android จบการผสมก่อน Enter จริงของผู้เล่นพอดี */
+export function enterAfterComposition(userAgent: string, touchPoints: number): boolean {
+  return !touchPoints && /AppleWebKit/.test(userAgent) && !/Chrome|Chromium|Android/.test(userAgent);
+}
+
+/** ข้อความระหว่างผสมตัวอักษร (IME) · lateEnter = เบราว์เซอร์ที่ต้องกันเวลาสั้น ๆ หลังจบการผสมด้วย (enterAfterComposition) */
+export function isImeEnter(e: { isComposing?: boolean; keyCode?: number }, composing: boolean, msSinceCompositionEnd: number, lateEnter = false): boolean {
+  return composing || e.isComposing === true || e.keyCode === 229 || (lateEnter && msSinceCompositionEnd < 50);
 }
 
 /** ช่องที่ช่องพิมพ์จะส่ง ตามแท็บที่เปิด · ทั้งหมด/ระบบ ใช้ช่องที่เลือกไว้ในปุ่มช่อง */
@@ -136,8 +144,8 @@ export function composerTarget(tab: ChatTabId, chosen: "world" | "party" | "whis
 
 /** ข้อความภาษาไทยของแชต (คำพูดยังรอตรวจคำ) */
 export const CHAT_TEXT = {
-  placeholder: "กด Enter เพื่อแชต",
-  typing: "Enter ส่ง · Esc ออก",
+  placeholder: handWords("กด Enter เพื่อแชต", "แตะเพื่อแชต"),
+  typing: handWords("Enter ส่ง · Esc ออก", "พิมพ์ข้อความ"),
   guildClosed: "แชตกิลด์จะเปิดเมื่อมีระบบกิลด์",
   noPeer: "กดชื่อผู้เล่นในแชต แล้วเลือกกระซิบ",
   more: "เพิ่มเติม",
@@ -148,6 +156,9 @@ export const CHAT_TEXT = {
   block: "บล็อกผู้เล่น",
   report: "รายงานข้อความ",
   privateNote: "ข้อความส่วนตัว",
+  /** (G11.58) หัวแท็บส่วนตัว: ข้อความที่พิมพ์ไปถึงใคร · ปุ่มเปลี่ยนไปตอบคนที่เพิ่งกระซิบมา */
+  sendTo: (name: string) => `ส่งถึง ${name}`,
+  answer: (name: string) => `ตอบ ${name}`,
   blockTitle: "บล็อกผู้เล่น",
   blockAsk: (name: string) => `บล็อกข้อความจาก ${name} ไหม?`,
   blockBody: (name: string) => `คุณจะไม่เห็นข้อความจาก ${name} ในทุกช่องแชต\nปลดบล็อกได้ในรายชื่อผู้เล่นที่บล็อกไว้`,

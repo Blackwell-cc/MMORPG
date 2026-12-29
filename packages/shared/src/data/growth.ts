@@ -64,7 +64,7 @@ export const GROWTH = {
     /** เลเวลอาชีพสูงสุดของฮันเตอร์ฝึกหัด · เอกสาร 3.2 ตกลงแล้ว (เปลี่ยนอาชีพที่ Lv 10 / Job 10 ทำภายหลัง) */
     maxLevel: 10,
     /** (G4.34 เจ้าของตัดสิน 27 ธ.ค. 2026) เลเวลอาชีพสูงสุดของ Warrior Mage Archer เท่าเลเวลตัวละครสูงสุด · อ่านผ่าน jobMaxLevelOf (rules/growth.ts) */
-    classMaxLevel: 49,
+    classMaxLevel: 50, // (G4.39 เจ้าของสั่ง 29 ธ.ค. 2026 · เดิม 49)
     /** Job EXP ที่ต้องเก็บเพื่อขึ้นจาก Job Lv นั้น (ช่อง 0 = Job 1 → 2) ก่อนเปลี่ยนอาชีพ (Novice และฮันเตอร์ฝึกหัด) */
     // (G3.9 G6.92 ทีม H 25 ธ.ค.) ×2.6 ตามตาราง EXP ตัวละคร Lv 2–10 ที่ใหญ่ขึ้น: Job EXP มาจากการล่า ถ้าคงเดิม Job 10 (แต้มสกิลครบ) มาตั้งแต่ Lv 6
     // ค่าใหม่ Job 10 มาราว Lv 9 ทั้งคนล่าล้วนและคนทำเควส (เดิม 60 90 130 180 240 310 390 480 580)
@@ -80,6 +80,7 @@ export const GROWTH = {
       5400, 5850, 6200, 6550, 7000, 7450, 7900, 8350, 8750, 9200,
       9700, 10250, 10850, 11450, 12050, 12600, 13100, 13600, 14150, 14650,
       15350, 15950, 16550, 17150, 17750, 18250, 18750, 19350, 19900,
+      20500, // (G4.39) Job 49 → 50
     ] as readonly number[],
     /**
      * Job EXP ที่ได้ต่อ EXP ตัวละคร 1 หน่วยเมื่อล่ามอน (ทีม ก ใช้ในขั้น 2) · ตัวอย่าง Codex
@@ -99,7 +100,7 @@ export const GROWTH = {
     classStart: 9,
     /**
      * (G5.103) ผัง Mage ได้แต้มจาก Job เป็นสองเท่า · (G4.34 27 ธ.ค.) เฉพาะถึง Job นี้: แต้มที่ Mage มีอยู่ไม่ลด
-     * หลังจากนั้น Job ละ 1 แต้มเท่าอาชีพอื่น (ที่ Job 49 = 66 จาก 114 ระดับ ถ้าสองเท่าตลอดจะได้ 101 จนแทบไม่ต้องเลือก)
+     * หลังจากนั้น Job ละ 1 แต้มเท่าอาชีพอื่น (ที่ Job 50 = 67 จาก 114 ระดับ ถ้าสองเท่าตลอดจะได้ 101 จนแทบไม่ต้องเลือก)
      */
     mageExtraUntilJob: 10,
   },
@@ -131,27 +132,33 @@ export const GROWTH = {
 } as const;
 
 /**
+ * (G5.111 เจ้าของสั่ง 28 ธ.ค. 2026) ระดับที่สกิลก่อนหน้าต้องถึงก่อนเรียนสกิลถัดไป · เกณฑ์เดียวทุกอาชีพ ทุกขั้น
+ * ระดับสูงสุดของสกิลทุกท่าทุกอาชีพ (รวม Novice) เป็น 5 หรือ 10 เท่านั้น · ตรวจด้วย packages/shared/test/rules/skill-tree-5-10.test.ts
+ */
+export const SKILL_STEP_RANK = 5;
+
+/**
  * สกิลคลาส 1 ของ Warrior ตามเดโมผังเรียน B ของ Codex · ชื่อและชนิดจาก previews/warrior-skill-planner/catalog.mjs
  * startRank maxRank needs mpCost = ตัวอย่าง Codex previews/skills/rules.mjs:5-15 (ตาราง tuning) · รอเจ้าของ
  * ผัง V47 B ทั้ง 16 สกิล · คำถามเปิด: ฮันเตอร์ฝึกหัดควรเรียนสกิล Warrior ได้ไหม (ดู coord/growth-contract.md)
  */
 export const SKILLS: readonly SkillDef[] = [
-  { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.thrust", rank: 1 }, mpCost: 8, inGame: true },
+  { id: "warrior.skill1", codexId: "sweep", name: "ดาบกวาด", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8, inGame: true },
   { id: "warrior.thrust", codexId: "thrust", name: "แทงเปิดทาง", kind: "active", startRank: 0, maxRank: 10, needs: null, mpCost: 12, inGame: true },
   { id: "warrior.bash", codexId: "bash", name: "กระแทกโล่", kind: "active", startRank: 0, maxRank: 10, needs: null, mpCost: 10, inGame: true },
-  { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 3 }, mpCost: 16, inGame: true },
-  { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 1 }, mpCost: 10, inGame: true },
-  { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 14, inGame: true },
+  { id: "warrior.cleave", codexId: "cleave", name: "ผ่าหนัก", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: SKILL_STEP_RANK }, mpCost: 16, inGame: true },
+  { id: "warrior.guard", codexId: "guard", name: "ตั้งโล่", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: SKILL_STEP_RANK }, mpCost: 10, inGame: true },
+  { id: "warrior.rally", codexId: "rally", name: "คำรามท้ารบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: SKILL_STEP_RANK }, mpCost: 14, inGame: true },
   { id: "warrior.steadfast", codexId: "steadfast", name: "ตั้งหลัก", kind: "passive", startRank: 0, maxRank: 10, needs: null, mpCost: 0, inGame: true },
-  { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: 2 }, mpCost: 0, inGame: true },
-  { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 1 }, mpCost: 0, inGame: true },
-  { id: "warrior.pace", codexId: "pace", name: "ก้าวมั่นคง", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: 1 }, mpCost: 0, inGame: true },
-  { id: "warrior.hunt", codexId: "hunt", name: "แรงใจนักล่า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.breather", rank: 2 }, mpCost: 0, inGame: true },
-  { id: "warrior.edge", codexId: "edge", name: "คมสายฟ้า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 2 }, mpCost: 0, inGame: true },
-  { id: "warrior.storm", codexId: "storm", name: "พายุคมดาบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.cleave", rank: 3 }, mpCost: 24, inGame: true },
-  { id: "warrior.quake", codexId: "quake", name: "โล่สะเทือนปฐพี", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.rally", rank: 2 }, mpCost: 22, inGame: true },
-  { id: "warrior.heart", codexId: "heart", name: "หัวใจเหล็ก", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: 2 }, mpCost: 0, inGame: true },
-  { id: "warrior.valor", codexId: "valor", name: "ธงชัยนักรบ", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.hunt", rank: 2 }, mpCost: 20, inGame: true },
+  { id: "warrior.riposte", codexId: "riposte", name: "สวนจังหวะ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.bash", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.breather", codexId: "breather", name: "พักหายใจ", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.pace", codexId: "pace", name: "ก้าวมั่นคง", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.guard", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.hunt", codexId: "hunt", name: "แรงใจนักล่า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.breather", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.edge", codexId: "edge", name: "คมสายฟ้า", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.skill1", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.storm", codexId: "storm", name: "พายุคมดาบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.cleave", rank: SKILL_STEP_RANK }, mpCost: 20, inGame: true },
+  { id: "warrior.quake", codexId: "quake", name: "โล่สะเทือนปฐพี", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.rally", rank: SKILL_STEP_RANK }, mpCost: 18, inGame: true },
+  { id: "warrior.heart", codexId: "heart", name: "หัวใจเหล็ก", kind: "passive", startRank: 0, maxRank: 10, needs: { skillId: "warrior.steadfast", rank: SKILL_STEP_RANK }, mpCost: 0, inGame: true },
+  { id: "warrior.valor", codexId: "valor", name: "ธงชัยนักรบ", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.hunt", rank: SKILL_STEP_RANK }, mpCost: 20, inGame: true },
 ];
 
 export const SKILL_BY_ID: ReadonlyMap<string, SkillDef> = new Map(SKILLS.map((s) => [s.id, s]));

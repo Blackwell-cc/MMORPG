@@ -17,6 +17,7 @@ export type BetaEvent =
   | "error"
   | "backup"
   | "backup-error"
+  | "disk-low" // (G17.43) ไดรฟ์ที่เก็บเซฟเหลือไม่ถึง 1 GB
   | "chat-report"
   | "update-notice"; // (G17.42) ประกาศก่อนปิดอัปเดตที่อ่านจากไฟล์ (เปลี่ยนหรือยกเลิก)
 

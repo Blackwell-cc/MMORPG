@@ -7,7 +7,9 @@
 //   จอเล็ก: กล่องซ้ายเหลือชื่อกับแถวค่าก่อน แล้วค่อยย่อ · เล็กจนอ่านไม่ออก = กล่องเดียวแบบเดิม
 import { GearComparer, type CompareLine, type GearCompare } from "../logic/gear-compare.ts";
 import { HoverGate, tipScale } from "../logic/hover-gate.ts";
+import { bindHold } from "./touch-hold.ts";
 import { itemCardData, type ItemCardContext, type ItemCardData } from "../logic/item-card.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 import { placeTip } from "../logic/tip-place.ts";
 import { itemCardBody } from "./item-card-view.ts";
 import { itemCompareBody } from "./item-compare-view.ts";
@@ -23,6 +25,7 @@ export function bindHover(node: HTMLElement, show: () => void, hide: () => void,
   node.addEventListener("pointercancel", () => gate.leave());
   // เลื่อนรายการด้วยล้อ: ของใต้เมาส์เปลี่ยน ปิดไว้ก่อนจนชี้ใหม่
   node.addEventListener("wheel", () => gate.leave(), { passive: true });
+  bindHold(node, show, hide); // (G2.21) นิ้วกดค้าง = ชี้
   return gate;
 }
 
@@ -125,7 +128,7 @@ export class ItemTip {
     const worn = cmp.worn && itemCardData(cmp.worn, context());
     const r = this.anchor!.getBoundingClientRect();
     const view = { w: window.innerWidth, h: window.innerHeight };
-    const scale = tipScale(view.h);
+    const scale = touchMode() ? 1 : tipScale(view.h);
     root.classList.add("cmp");
     root.style.transform = "none";
     root.style.left = root.style.top = "0px";
@@ -168,7 +171,8 @@ export class ItemTip {
     const root = this.root!, anchor = this.anchor!;
     const vw = window.innerWidth, vh = window.innerHeight;
     // ย่อตามจอ: จอ 1080 สูง = เต็มขนาด · (แชมป์ 23 ธ.ค. ดูภาพจริง) ไม่เล็กกว่า 0.85 ตัวหนังสือยังอ่านง่ายที่ 1366 × 768
-    const scale = tipScale(vh);
+    // (G15.51) จอสัมผัส: ขนาดจริง ย่อเฉพาะเมื่อกล่องสูงเกินจอ
+    const scale = touchMode() ? Math.min(1, (vh - 2 * EDGE) / Math.max(1, root.offsetHeight)) : tipScale(vh);
     root.style.transform = `scale(${scale})`;
     const w = root.offsetWidth * scale, h = root.offsetHeight * scale;
     const r = anchor.getBoundingClientRect();

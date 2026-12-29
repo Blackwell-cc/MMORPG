@@ -305,14 +305,14 @@ test("requestId ผิดรูปถูกปฏิเสธ bad-request · ถ
 test("G4.15 หัวใจเหล็กคิดจาก HP ฐานครั้งเดียวแม้ส่งซ้ำและต่อใหม่", async () => {
   const key = "growth-heart";
   const { playerId } = await services.save.loadOrCreatePlayer(key, "Heart");
-  await services.save.applyKillReward({ rewardId: "seed-heart", playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 3, newJobExp: 0 });
+  await services.save.applyKillReward({ rewardId: "seed-heart", playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 7, newJobExp: 0 });
   const { room } = await makeRoom(colyseus, { slimes: [], spawn: { x: 600, y: 600 } });
   const a = await enterField(room, key);
-  const ranks = { "warrior.steadfast": 2, "warrior.heart": 1 };
+  const ranks = { "warrior.steadfast": 5, "warrior.heart": 1 };
   const state = () => room.state.players.get(a.sessionId)!;
   const max = Math.round(state().maxHp * 1.03);
   const reply = (await learn(a, "heart-1", ranks)).msg;
-  assert.equal(reply.spent, 3); // (G5.92) ตั้งหลัก 2 + หัวใจเหล็ก 1
+  assert.equal(reply.spent, 6); // (G5.111) ตั้งหลัก 5 + หัวใจเหล็ก 1
   assert.deepEqual([state().maxHp, state().hp], [max, max]);
   assert.equal((await learn(a, "heart-1", ranks)).msg.repeated, true);
   assert.equal(state().maxHp, max);
@@ -327,13 +327,13 @@ test("G4.15 หัวใจเหล็กคิดจาก HP ฐานคร�
 test("G4.21 เมืองนับหัวใจเหล็กเหมือนทุ่ง: ลงในเมืองแล้ว HP สูงสุดขึ้นทันที · เข้าเมืองใหม่ยังนับ (สวิตช์ค่าพลังปิด)", async () => {
   const key = "growth-heart-town";
   const { playerId } = await services.save.loadOrCreatePlayer(key, "Heart");
-  await services.save.applyKillReward({ rewardId: "seed-heart-town", playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 3, newJobExp: 0 });
+  await services.save.applyKillReward({ rewardId: "seed-heart-town", playerId, expGained: 0, newLevel: 1, newExp: 0, newJobLevel: 7, newJobExp: 0 });
   const { room } = await makeTown();
   const a = await enterTown(room, key);
   const state = () => room.state.players.get(a.sessionId)!;
   const base = state().maxHp;
   const max = Math.round(base * 1.03);
-  assert.equal((await learn(a, "heart-town-1", { "warrior.steadfast": 2, "warrior.heart": 1 })).msg.spent, 3);
+  assert.equal((await learn(a, "heart-town-1", { "warrior.steadfast": 5, "warrior.heart": 1 })).msg.spent, 6);
   assert.deepEqual([state().maxHp, state().hp], [max, max]);
   await a.sdk.leave();
   const second = await makeTown();
@@ -346,11 +346,11 @@ test("G4.21 เมืองนับหัวใจเหล็กเหมื�
 // G10.37 / G10-c15: room messages, saved skills, and actual reward refresh.
 // Fixtures move only server coordinates and seed combat facts; quest confirmation
 // and learning still go through the same network handlers as the normal game.
-const heartRanks = { "warrior.steadfast": 2, "warrior.heart": 1 };
+const heartRanks = { "warrior.steadfast": 5, "warrior.heart": 1 };
 const heartMax = (level: number) => Math.round(playerMaxHp(level) * 1.03);
 async function heartTown(key: string) {
  const {playerId}=await services.save.loadOrCreatePlayer(key,"Heart");
- await services.save.applyKillReward({rewardId:"seed-"+key,playerId,expGained:0,newLevel:1,newExp:0,newJobLevel:3,newJobExp:0});
+ await services.save.applyKillReward({rewardId:"seed-"+key,playerId,expGained:0,newLevel:1,newExp:0,newJobLevel:7,newJobExp:0});
  const {room}=await makeTown();const p=await enterTown(room,key);
  assert.equal((await learn(p,key+"-learn",heartRanks)).msg.ok,true);
  await until(()=>room.state.players.get(p.sessionId)!.maxHp===heartMax(1),"Heart learned in town applies max HP immediately");

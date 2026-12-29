@@ -1,3 +1,6 @@
+import { BoostLedger, GiftFull } from "./boost-ledger.ts";
+import { BOOST_KINDS, boostId, withPack } from "@upclass/shared/boosts.ts";
+import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
 import { randomInt } from "node:crypto";
 import { forgeStat, forgeStep, type ForgeMessage, type ForgeDecision, type ForgeFailure } from "@upclass/shared/data/forge.ts";
@@ -80,7 +83,7 @@ import type { FriendStep } from "@upclass/shared/rules/friends.ts";
 import { killRewardRoom } from "./room-rewards.ts";
 import type { RewardPruneBatch } from "./reward-sweeper.ts";
 import { liveSql, tombstoneKey, type DeleteCharacterInput } from "./deleted-character.ts";
-import { validOffer, type ExchangeLine } from "../social/exchange.ts";
+import { validCoins, validOffer, type ExchangeLine } from "../social/exchange.ts";
 import { TRADE_MIN_LEVEL } from "@upclass/shared/player-interaction.ts";
 import type {
   BagRules,
@@ -125,6 +128,7 @@ import type {
 export const WALLET_STACK_ID = "wallet";
 
 export interface SqliteBackendOptions {
+  giftRules?: (itemTypeId:string)=>BagRules;
   /**
    * "full" (ค่าเริ่มต้น): รอเขียนดิสก์ทุกรายการ ไฟดับก็ไม่เสียของ
    *   วัดบนเครื่องพัฒนา 11 ธ.ค. 2026: ฆ่ามอน + เก็บของ 1 คู่ บล็อกลูปเกม p50 0.9 ms, p95 1.3 ms, สูงสุด 2.2 ms
@@ -166,6 +170,7 @@ function qualityOf(row: Row): {quality?: Quality} {
 
 class SqliteSaveBackend implements SaveBackend {
   readonly #db: DatabaseSync;
+  readonly boosts: BoostLedger;
   readonly #q: Statements;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
   readonly #friends: FriendStatements;
@@ -209,6 +214,12 @@ class SqliteSaveBackend implements SaveBackend {
       throw err;
     }
     this.#db = db;
+    this.boosts = new BoostLedger(db, fn=>this.#transaction("boost",fn), id=>{
+      const rules=options.giftRules ?? boostRules();
+      const gift=BOOST_KINDS.map(k=>({itemTypeId:boostId(k,true),qty:1}));
+      if(this.#tooHeavy(id,gift,rules(gift[0]!.itemTypeId)))throw new GiftFull();
+      for(const {itemTypeId} of gift)if(!this.#addManyToBag(id,itemTypeId,1,rules(itemTypeId)))throw new GiftFull();
+    });
     this.#timing = options.commitTiming;
     if (this.#timing) {
       // ไฟล์ -shm มีแล้วหลังเปิดแบบ WAL และ migrate · อ่านไม่ได้ = วัดแต่เวลา
@@ -628,12 +639,24 @@ class SqliteSaveBackend implements SaveBackend {
     return this.#transaction("chargeCoins", (): boolean => this.#q.chargeCoins.run(coins, Date.now(), playerId, coins).changes > 0);
   }
 
+  /** (G9.115) คืนค่าวาร์ป: แถว applied_rewards กับเหรียญอยู่รายการเดียวกัน รหัสเดิมจึงคืนซ้ำไม่ได้แม้เปิดเซิร์ฟเวอร์ใหม่ */
+  async refundCoins(playerId: string, refundId: string, coins: number): Promise<boolean> {
+    if (!Number.isInteger(coins) || coins <= 0) return false;
+    assertText(refundId, "refundId");
+    return this.#transaction("refundCoins", (): boolean => {
+      if (!Number(this.#q.insertReward.run(playerId, refundId, 0, Date.now()).changes)) return false;
+      this.#addCoins(playerId, coins);
+      return true;
+    });
+  }
+
   /** G11.44: take from both live bags first. Neither side can pay with
    * the other side's incoming goods. Check capacity after outgoing items
    * have freed their slots and weight, rolling back even the final line. */
-  async commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules): Promise<boolean> {
+  async commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules, coins: [number, number] = [0, 0]): Promise<boolean> {
     if (typeof requestId !== "string" || !requestId.trim() || requestId.length > 128) return false;
-    if (!a || !b || a === b || !validOffer(left) || !validOffer(right) || !(left.length + right.length)) return false;
+    if (!a || !b || a === b || !validOffer(left) || !validOffer(right) || !validCoins(coins[0]) || !validCoins(coins[1]) ||
+        !(left.length || right.length || coins[0] || coins[1])) return false;
     try {
       return this.#transaction("commitExchange", () => {
         // Additive ledger created only on first trade. Old releases can open
@@ -646,19 +669,45 @@ class SqliteSaveBackend implements SaveBackend {
           offer_b TEXT NOT NULL,
           committed_at INTEGER NOT NULL
         ) STRICT`);
-        const encode = (offer: readonly ExchangeLine[]) => JSON.stringify(offer.map(({ itemTypeId, qty }) => ({ itemTypeId, qty })));
-        const offerA = encode(left), offerB = encode(right);
+        // Preserve old receipt bytes for stacks without coins.
+        const encode = (offer: readonly ExchangeLine[], money: number) => {
+          const lines = offer.map(({ itemTypeId, qty, stackId, forgeLevel, quality }) => ({ itemTypeId, qty, stackId, forgeLevel, quality }));
+          return JSON.stringify(money ? { lines, coins: money } : lines);
+        };
+        const offerA = encode(left, coins[0]), offerB = encode(right, coins[1]);
         const prior = this.#db.prepare("SELECT * FROM player_exchanges WHERE request_id = ?").get(requestId);
         if (prior) return prior.player_a === a && prior.player_b === b && prior.offer_a === offerA && prior.offer_b === offerB;
         const eligible = this.#db.prepare(`SELECT 1 FROM players WHERE player_id = ? AND level >= ? AND ${liveSql()}`);
         if (!eligible.get(a, TRADE_MIN_LEVEL) || !eligible.get(b, TRADE_MIN_LEVEL)) return false;
+        const balances = [this.#coinsOf(a), this.#coinsOf(b)];
+        for (const i of [0, 1] as const) {
+          if (balances[i]! < coins[i] || !Number.isSafeInteger(balances[i]! - coins[i] + coins[1-i]!)) return false;
+        }
+        // Debit both before crediting either. Roll back every change on any later failure.
+        if (coins[0]) this.#q.spendCoins.run(coins[0], Date.now(), a);
+        if (coins[1]) this.#q.spendCoins.run(coins[1], Date.now(), b);
+        this.#addCoins(a, coins[1]);
+        this.#addCoins(b, coins[0]);
+        // (G11.59) กระเป๋าหนักเกินอยู่แล้ว แลกแล้วเบาลงหรือเท่าเดิมทำได้ (แบบเดียวกับตีบวกและปรุงยา)
+        const weightBefore = { [a]: this.#bagWeight(a), [b]: this.#bagWeight(b) };
+        const gear = new Map<string, Row>();
         const stacks = this.#db.prepare(`
           SELECT s.stack_id, s.qty, s.quality_json, f.level FROM item_stacks s
           LEFT JOIN forge_levels f ON f.stack_id = s.stack_id
           WHERE s.player_id = ? AND s.item_type_id = ? AND s.locked = 0
           ORDER BY s.qty ASC, s.rowid ASC`);
         for (const [owner, offer] of [[a, left], [b, right]] as const) {
-          for (const { itemTypeId, qty } of offer) {
+          for (const line of offer) {
+            const { itemTypeId, qty, stackId } = line;
+            if (stackId) {
+              const row = this.#q.bagStackOf.get(stackId, owner);
+              if (!row || row.locked || row.qty !== 1 || row.item_type_id !== itemTypeId ||
+                  this.#forgeLevel(stackId) !== (line.forgeLevel ?? 0) ||
+                  JSON.stringify(qualityOf(row).quality) !== JSON.stringify(line.quality)) throw new Abort(false);
+              gear.set(stackId, row);
+              this.#q.deleteStack.run(stackId);
+              continue;
+            }
             let remaining = qty;
             for (const row of stacks.all(owner, itemTypeId)) {
               const id = str(row, "stack_id");
@@ -675,9 +724,15 @@ class SqliteSaveBackend implements SaveBackend {
         }
         for (const [recipient, incoming] of [[a, right], [b, left]] as const) {
           if (!incoming.length) continue;
-          if (this.#tooHeavy(recipient, incoming, rules(incoming[0]!.itemTypeId))) throw new Abort(false);
-          for (const { itemTypeId, qty } of incoming) {
+          for (const { itemTypeId, qty, stackId } of incoming) {
             const bag = rules(itemTypeId);
+            if (stackId) {
+              const row = gear.get(stackId)!;
+              if (int(this.#q.countStacks.get(recipient)!, "n") >= bag.maxBagStacks) throw new Abort(false);
+              // As with unequipping, preserve identity, creation date, quality and forge_levels.
+              this.#q.restoreStack.run(stackId, recipient, itemTypeId, int(row, "created_at"), 0, savedQuality(row));
+              continue;
+            }
             if (!bag.stackable || bag.maxStackQty <= 1) throw new Abort(false);
             // Fill partial stacks first, even when no new slot is available.
             let remaining = qty;
@@ -693,6 +748,7 @@ class SqliteSaveBackend implements SaveBackend {
             }
             if (remaining && !this.#addManyToBag(recipient, itemTypeId, remaining, bag)) throw new Abort(false);
           }
+          if (!bagWeightOk(weightBefore[recipient]!, this.#bagWeight(recipient), this.#weightLimit(recipient, rules(incoming[0]!.itemTypeId)))) throw new Abort(false);
         }
         this.#db.prepare(`INSERT INTO player_exchanges(request_id,player_a,player_b,offer_a,offer_b,committed_at)
           VALUES (?,?,?,?,?,?)`).run(requestId, a, b, offerA, offerB, Date.now());
@@ -1692,6 +1748,7 @@ class SqliteSaveBackend implements SaveBackend {
 
   async close(): Promise<void> {
     if (this.#closed) return;
+    this.boosts.close();
     this.#closed = true;
     // (G18.28) worker checkpoint รอบสุดท้ายและปิดการเชื่อมต่อของตัวเองก่อน ฐานของเกมจึงปิดเป็นตัวสุดท้าย (SQLite checkpoint ทั้งหมดและลบ -wal)
     await this.#checkpointer?.stop();
@@ -1730,7 +1787,8 @@ class SqliteSaveBackend implements SaveBackend {
     const job = noviceClassOf(str(row, "job_id"));
     const novice = noviceModeOn();
     const own = novice ? noviceStats(added, job).str : effectiveStats(added).str;
-    return bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? job : "warrior").stats.str);
+    const limit = bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? job : "warrior").stats.str);
+    return this.boosts.active(playerId,"pack") ? withPack(limit) : limit;
   }
 
   /** บรรทัดแรกที่ใส่แล้วเกินความจุ · undefined = ใส่ได้ทั้งหมด */

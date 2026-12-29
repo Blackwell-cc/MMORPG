@@ -15,7 +15,7 @@ const line = (itemTypeId: string, qty = 1) => ({ itemTypeId, qty });
 async function fixture(t: TestContext, loot: DurableOptions["loot"] = {}, levels: [number, number] = [30, 30]) {
   const dir = mkdtempSync(join(tmpdir(), "upclass-exchange-"));
   const file = join(dir, "qa.sqlite");
-  const open = () => createDurableServices(file, { loot, sqlite: { checkpointWorker: false } });
+  const open = (rules = loot) => createDurableServices(file, { loot: rules, sqlite: { checkpointWorker: false } });
   let s = open();
   setServices(s);
   t.after(async () => {
@@ -34,9 +34,9 @@ async function fixture(t: TestContext, loot: DurableOptions["loot"] = {}, levels
   return {
     a, b, file, save: s.save, bag, level,
     both: () => Promise.all([bag(a), bag(b)]),
-    async reopen() {
+    async reopen(rules = loot) {
       await s.save.close();
-      s = open();
+      s = open(rules);
       setServices(s);
     },
     async give(playerId: string, itemTypeId: string, qty = 1) {
@@ -50,13 +50,13 @@ async function fixture(t: TestContext, loot: DurableOptions["loot"] = {}, levels
   };
 }
 
-test("trade allowlist excludes currency, equipment, free starter potions and special items", () => {
-  for (const id of [ITEM.coin, ITEM.starterShield, ITEM.travelerSword, ITEM.amberRing, ITEM.skillResetTicket,
+test("trade allowlist excludes wallet stacks, starter gear, free potions and special items", () => {
+  for (const id of [ITEM.coin, ITEM.starterShield, ITEM.starterSword, ITEM.noviceShirt, ITEM.skillResetTicket,
     ITEM.dawnDrop, ITEM.hpPotionS, ITEM.mpPotionS, "unregistered", "__proto__"]) assert.equal(tradable(id), false, id);
-  for (const id of [jelly, herb, ITEM.hpPotionM, ITEM.mpPotionL, "hw-thorn-chestnut-trade"]) assert.ok(tradable(id), id);
+  for (const id of [jelly, herb, ITEM.travelerSword, ITEM.amberRing, ITEM.hpPotionM, ITEM.mpPotionL, "hw-thorn-chestnut-trade"]) assert.ok(tradable(id), id);
   for (const qty of [0, -1, 1.2, 100, NaN, Infinity]) assert.equal(validOffer([line(jelly, qty)]), false);
   assert.equal(validOffer([line(jelly), line(jelly)]), false);
-  assert.equal(validOffer([jelly, herb, ITEM.hpPotionM, ITEM.mpPotionM, ITEM.bluebell].map(id => line(id))), false);
+  assert.equal(validOffer([jelly, herb, ITEM.hpPotionM, ITEM.mpPotionM, ITEM.bluebell, ITEM.hpPotionL].map(id => line(id))), false);
   assert.equal(validOffer([line(jelly, 99)]), true);
 });
 
@@ -186,4 +186,75 @@ test("one receipt per request, replay after restart cannot change either side or
   await assert.rejects(exchange(a, b, [line(jelly)], [], "new"), /receipt interrupted/);
   await reopen();
   assert.deepEqual(await both(), after);
+});
+
+test("equipment and coins: preserve exact individual rolls and forge after reopening, reject swapped or spent assets", async t => {
+  const { a, b, give, both, file, reopen, save } = await fixture(t);
+  const first = await give(a, ITEM.travelerSword);
+  const second = await give(a, ITEM.travelerSword);
+  const coat = await give(b, "pb-meadow-coat");
+  const db = new DatabaseSync(file);
+  const quality = { version: 1, instanceId: second, grade: "uncommon", options: [{id: "hp", value: 6}] };
+  try {
+    db.prepare("UPDATE players SET coins=8400 WHERE player_id=?").run(b);
+    db.prepare("UPDATE item_stacks SET quality_json=? WHERE stack_id=?").run(JSON.stringify(quality),second);
+    db.prepare("INSERT INTO forge_levels(stack_id, level) VALUES (?,7)").run(second);
+  } finally { db.close(); }
+  const [aa,bb] = await both();
+  const sword = aa.find(i=>i.stackId===second)!;
+  const armor = bb.find(i=>i.stackId===coat)!;
+  assert.equal(sword.forgeLevel,7);
+  assert.deepEqual(sword.quality,quality);
+  for (const bad of [{...sword, stackId:first}, {...sword, forgeLevel:6}, {...sword, qty:2}, {...sword, quality:undefined}]) {
+    assert.equal(await exchange(a,b,[bad],[armor],"changed",[0,1200]),false);
+  }
+  assert.equal(await exchange(a,b,[sword,sword],[armor],"twice",[0,1200]),false);
+  assert.equal(await exchange(a,b,[armor],[],"other-bag"),false);
+  await save.setLocked(a,second,true);
+  assert.equal(await exchange(a,b,[sword],[armor],"locked",[0,1200]),false);
+  await save.setLocked(a,second,false);
+  for(const n of [-1, 1.2, 8401, Infinity, Number.MAX_SAFE_INTEGER+1]) {
+    assert.equal(await exchange(a,b,[sword],[armor],"insufficient",[0,n]),false);
+  }
+  assert.equal(await exchange(a,b,[],[],"cannot-borrow",[1,1200]),false);
+  assert.deepEqual(await both(),[aa,bb]);
+  const swap = (n: number) => exchange(a,b,[sword],[armor],"gear",[0,n]);
+  assert.ok(await swap(1200));
+  await reopen();
+  assert.ok(await swap(1200));
+  assert.equal(await swap(1199),false);
+  const [afterA,afterB] = await both();
+  assert.equal(afterA[0]!.qty,1200);
+  assert.equal(afterB[0]!.qty,7200);
+  assert.deepEqual(afterA.slice(1),[aa[0],armor]);
+  assert.deepEqual(afterB.slice(1),[sword]);
+  assert.ok(await exchange(a,b,[],[],"money",[700,200]));
+  assert.deepEqual((await both()).map(x=>x[0]?.qty),[700,7700]);
+});
+
+test("no partial payment if second recipient lacks a gear slot", async t => {
+  const {a,b,file,give,both} = await fixture(t,{maxBagStacks:1});
+  await give(a, ITEM.travelerSword);
+  await give(b, ITEM.amberRing);
+  const db = new DatabaseSync(file);
+  try { db.prepare("UPDATE players SET coins=1200 WHERE player_id=?").run(b); }
+  finally { db.close(); }
+  const before = await both();
+  assert.equal(await exchange(a,b,before[0],[],"full-gear",[0,1200]),false);
+  assert.deepEqual(await both(),before);
+});
+
+test("G11.59 a bag that is already too heavy may trade down in weight, never up", async t => {
+  const { a, b, give, both, reopen } = await fixture(t);
+  await give(a, jelly, 9);
+  await give(b, herb, 3);
+  const count = async (i: 0 | 1, id: string) => (await both())[i]!.filter(s => s.itemTypeId === id).reduce((n, s) => n + s.qty, 0);
+  const now = async () => [await count(0, jelly), await count(0, herb), await count(1, jelly), await count(1, herb)];
+  await reopen({ maxBagWeight: 3 });
+  assert.equal(await exchange(a, b, [line(jelly, 1)], [line(herb, 2)], "up"), false);
+  assert.equal(await exchange(a, b, [line(jelly, 4)], [line(herb, 3)], "partner-over"), false, "the light partner keeps the normal limit");
+  assert.deepEqual(await now(), [9, 0, 0, 3]);
+  assert.equal(await exchange(a, b, [line(jelly, 2)], [line(herb, 2)], "same"), true);
+  assert.equal(await exchange(a, b, [line(jelly, 1), line(herb, 1)], [line(jelly, 1)], "down"), false, "partner over the limit again");
+  assert.deepEqual(await now(), [7, 2, 2, 1]);
 });

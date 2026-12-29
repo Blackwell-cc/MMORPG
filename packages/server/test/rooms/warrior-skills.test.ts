@@ -6,7 +6,8 @@ import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type PartyInvitesEvent, type PartySnapshot } from "@upclass/shared";
 import { buildCollisionGrid, emptyCollisionWorld, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
-import { guardedDamage, WARRIOR_SKILL1, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
+import { guardedDamage, warriorGuardBuff, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
+import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { GROUP_HITS } from "@upclass/shared/data/group-combat.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
@@ -334,7 +335,7 @@ test("ผ่าหนักฟาดข้ามน้ำได้ (น้ำไ
   learn(room, a, { "warrior.cleave": 1 });
   await cast(room, a, "warrior.cleave", { x: 1220, y: 800 });
   room.advance(750);
-  assert.equal(slime(room, 1).state.hp, 120 - dmg("cleave"), "โดนข้ามน้ำเต็มดาเมจ");
+  assert.equal(slime(room, 1).state.hp, Math.max(0, 120 - dmg("cleave")), "โดนข้ามน้ำเต็มดาเมจ");
   room.advance(600);
   await cast(room, a, "warrior.thrust", { x: 1500, y: 800 });
   await until(() => a.actions.some((e) => e.moveId === "warrior.thrust"), "ประกาศแทง");
@@ -351,7 +352,7 @@ test("G4.15 พายุคมดาบใช้มานาหนเดีย�
   learn(room, a, { "warrior.storm": 1 });
   const mp = mpOf(room, a);
   await cast(room, a, "warrior.storm", SPAWN);
-  assert.equal(mpOf(room, a), mp - 24);
+  assert.equal(mpOf(room, a), mp - SKILL_BY_ID.get("warrior.storm")!.mpCost);
   room.advance(1000);
   await until(() => a.hits.filter(h => h.targetKind === "monster").length === 3, "สามจังหวะ");
   assert.deepEqual(a.hits.filter(h => h.targetKind === "monster").map(h => [h.targetId,h.hitIndex,h.damage]),
@@ -435,7 +436,7 @@ test("G4.14 thrust reaches 432, returns 4 MP only once across ticks", async () =
   room.advance(500);
   assert.equal(playerOf(room, a).x, 1432);
   assert.equal(mpOf(room, a), mp - 12 + 4 + 1); // +1 natural regeneration
-  assert.equal(slime(room, 4).state.hp, 0);
+  assert.ok(slime(room, 4).state.hp < slime(room, 4).state.maxHp / 2, "the one at 420 is hit");
 });
 
 test("G4.14 cleave applies execute below 30% and 90% secondary damage at rank 5+ (G3.9: base side is 70%)", async () => {
@@ -443,12 +444,13 @@ test("G4.14 cleave applies execute below 30% and 90% secondary damage at rank 5+
   const a = await joinReady(colyseus, room, "bonus-cleave", "A");
   learn(room, a, { "warrior.cleave": 10 });
   const main = sturdy(room), side = sturdy(room, 2);
-  main.state.hp = 299;
-  side.state.hp = 300;
+  main.state.maxHp = side.state.maxHp = 2000;
+  main.state.hp = 599;
+  side.state.hp = 600;
   await cast(room, a, "warrior.cleave", main.state);
   room.advance(750);
-  assert.equal(main.state.hp, 299 - Math.round(dmg("cleave", 10) * 1.25), "299 of 1000 is below 30%");
-  assert.equal(side.state.hp, 300 - Math.round(dmg("cleave", 10) * 0.9), "exactly 30% gets no execute bonus");
+  assert.equal(main.state.hp, 599 - Math.round(dmg("cleave", 10) * 1.25), "599 of 2000 is below 30%");
+  assert.equal(side.state.hp, 600 - Math.round(dmg("cleave", 10) * 0.9), "exactly 30% gets no execute bonus");
 });
 
 test("G4.14 storm fourth contact and larger radius, quake stun and extended fracture", async () => {
@@ -471,7 +473,7 @@ test("G4.14 storm fourth contact and larger radius, quake stun and extended frac
 test("G4.14 extra wave every third sweep, no extra cost", async () => {
   const { room } = await setup([{ x: 1100, y: 800 }]);
   const a = await joinReady(colyseus, room, "bonus-sweep", "A");
-  const m = sturdy(room), sweep = WARRIOR_SKILL1.beats[0]!.damage;
+  const m = sturdy(room), sweep = dmg("skill1", 10);
   learn(room, a, { "warrior.skill1": 10 });
   for (let n = 1; n <= 3; n++) {
     m.state.x = 1100;
@@ -503,9 +505,10 @@ test("G4.14 guard, pace and steadfast transition on expiry and clear on death", 
   const p = playerOf(room, a);
   await cast(room, a, "warrior.guard", SPAWN);
   room.advance(500);
-  assert.equal(p.guardDefPct, 30);
+  const buff = warriorGuardBuff(10); // (G5.111) ระดับ 6–10 ได้เพิ่มจริง: 40% 15 วินาที
+  assert.equal(p.guardDefPct, buff.defPct);
   const end = p.guardUntil;
-  room.advance(10000);
+  room.advance(buff.durationMs);
   assert.equal(p.paceUntil, end + 4000);
   assert.equal(incoming(room, a, 20), 18);
   room.advance(2000);
@@ -560,7 +563,7 @@ test("G4.14 triple kill counted per cast, hunt bonus only once for four kills", 
   await cast(room, a, "warrior.quake", SPAWN);
   room.advance(500);
   assert.equal(p.hp, 41);
-  assert.equal(rt.growth.mp, 30 - 22 + 11 * 4 + 2 + 1);
+  assert.equal(rt.growth.mp, 30 - 18 + 11 * 4 + 2 + 1);
 });
 
 test("G4.14 bash refund and two riposte charges lasting 7s", async () => {

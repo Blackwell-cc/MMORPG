@@ -1,0 +1,2098 @@
+{
+  "status": "proposal",
+  "revision": "7611e63d",
+  "map": "wind-rise-01",
+  "population": 180,
+  "monsters": [
+    {
+      "id": "wr-oat",
+      "n": 1,
+      "name": "เมล็ดวิ่งใบพัด",
+      "element": "พืช",
+      "area": "เนินหญ้าทางใต้",
+      "anchor": [
+        1958,
+        3011
+      ],
+      "size": 54,
+      "tell": "หมุนใบพัดแล้วเตะเป็นพัดสั้นด้านหน้า ถอยออกหนึ่งช่วงตัว",
+      "keys": [
+        "hollow.thorn-chestnut.10:10",
+        "hollow.thorn-chestnut.11:11"
+      ],
+      "loot": [
+        "ปีกเมล็ดรวงลม",
+        "เปลือกรวงแห้ง",
+        "ช่อข้าวลมทอง",
+        "เมล็ดอำพันแรกฤดู"
+      ],
+      "count": 39,
+      "profiles": [
+        {
+          "source": "hollow.thorn-chestnut.10:10",
+          "count": 29,
+          "level": 10,
+          "hp": 372,
+          "shield": {
+            "max": 130,
+            "stunMs": 1100,
+            "bonusPct": 40
+          },
+          "damage": 18,
+          "exp": 38,
+          "job": 19,
+          "windup": 620,
+          "range": 102,
+          "cycle": 1350,
+          "shape": "cone",
+          "local": [
+            {
+              "id": "wr-oat-material",
+              "source": "hw-thorn-chestnut-material",
+              "name": "ปีกเมล็ดรวงลม",
+              "sell": 16,
+              "probability": 0.4156745770751,
+              "pool": "material"
+            },
+            {
+              "id": "wr-oat-trade",
+              "source": "hw-thorn-chestnut-trade",
+              "name": "เปลือกรวงแห้ง",
+              "sell": 9,
+              "probability": 0.1435505619,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-oat-collectible",
+              "source": "hw-thorn-chestnut-collectible",
+              "name": "ช่อข้าวลมทอง",
+              "sell": 12,
+              "probability": 0.029598054000000002,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-oat-treasure",
+              "source": "hw-thorn-chestnut-treasure",
+              "name": "เมล็ดอำพันแรกฤดู",
+              "sell": 60,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "wr-oat-material",
+              "source": "hw-thorn-chestnut-material",
+              "name": "ปีกเมล็ดรวงลม",
+              "sell": 16,
+              "probability": 0.4156745770751,
+              "pool": "material"
+            },
+            {
+              "id": "hw-starbloom",
+              "source": "hw-starbloom",
+              "name": "ดอกดาวชาด",
+              "sell": 5,
+              "probability": 0.24403595523,
+              "pool": "herb"
+            },
+            {
+              "id": "wr-oat-trade",
+              "source": "hw-thorn-chestnut-trade",
+              "name": "เปลือกรวงแห้ง",
+              "sell": 9,
+              "probability": 0.1435505619,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-oat-collectible",
+              "source": "hw-thorn-chestnut-collectible",
+              "name": "ช่อข้าวลมทอง",
+              "sell": 12,
+              "probability": 0.029598054000000002,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-oat-treasure",
+              "source": "hw-thorn-chestnut-treasure",
+              "name": "เมล็ดอำพันแรกฤดู",
+              "sell": 60,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "hw-burr-knees",
+              "source": "hw-burr-knees",
+              "name": "กางเกงสนับหนาม",
+              "sell": 120,
+              "probability": 0.0098,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-moss-crown",
+              "source": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "sell": 250,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "source": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "sell": 450,
+              "probability": 0.0001,
+              "pool": "mapRare"
+            },
+            {
+              "id": "wr-oat-hat",
+              "name": "หมวกเวทรวงลม",
+              "probability": 0.0036610169491525417,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-fin-staff",
+              "name": "คทาครีบเวหา",
+              "probability": 0.004029850746268657,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-oat-quiver",
+              "name": "ซองลูกธนูรวงทอง",
+              "probability": 0.0033260869565217392,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-jacket",
+              "name": "เสื้อผู้ชี้ทางวายุ",
+              "probability": 0.004017857142857143,
+              "sell": 65,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-trousers",
+              "name": "กางเกงผู้ชี้ทางวายุ",
+              "probability": 0.004545454545454545,
+              "sell": 55,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.13406238545464544
+        },
+        {
+          "source": "hollow.thorn-chestnut.11:11",
+          "count": 10,
+          "level": 11,
+          "hp": 414,
+          "shield": {
+            "max": 140,
+            "stunMs": 1100,
+            "bonusPct": 40
+          },
+          "damage": 20,
+          "exp": 41,
+          "job": 20,
+          "windup": 620,
+          "range": 102,
+          "cycle": 1350,
+          "shape": "cone",
+          "local": [
+            {
+              "id": "wr-oat-material",
+              "source": "hw-thorn-chestnut-material",
+              "name": "ปีกเมล็ดรวงลม",
+              "sell": 16,
+              "probability": 0.4156745770751,
+              "pool": "material"
+            },
+            {
+              "id": "wr-oat-trade",
+              "source": "hw-thorn-chestnut-trade",
+              "name": "เปลือกรวงแห้ง",
+              "sell": 9,
+              "probability": 0.1435505619,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-oat-collectible",
+              "source": "hw-thorn-chestnut-collectible",
+              "name": "ช่อข้าวลมทอง",
+              "sell": 12,
+              "probability": 0.029598054000000002,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-oat-treasure",
+              "source": "hw-thorn-chestnut-treasure",
+              "name": "เมล็ดอำพันแรกฤดู",
+              "sell": 60,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "wr-oat-material",
+              "source": "hw-thorn-chestnut-material",
+              "name": "ปีกเมล็ดรวงลม",
+              "sell": 16,
+              "probability": 0.4156745770751,
+              "pool": "material"
+            },
+            {
+              "id": "hw-starbloom",
+              "source": "hw-starbloom",
+              "name": "ดอกดาวชาด",
+              "sell": 5,
+              "probability": 0.24403595523,
+              "pool": "herb"
+            },
+            {
+              "id": "wr-oat-trade",
+              "source": "hw-thorn-chestnut-trade",
+              "name": "เปลือกรวงแห้ง",
+              "sell": 9,
+              "probability": 0.1435505619,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-oat-collectible",
+              "source": "hw-thorn-chestnut-collectible",
+              "name": "ช่อข้าวลมทอง",
+              "sell": 12,
+              "probability": 0.029598054000000002,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-oat-treasure",
+              "source": "hw-thorn-chestnut-treasure",
+              "name": "เมล็ดอำพันแรกฤดู",
+              "sell": 60,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "hw-burr-knees",
+              "source": "hw-burr-knees",
+              "name": "กางเกงสนับหนาม",
+              "sell": 120,
+              "probability": 0.0098,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-moss-crown",
+              "source": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "sell": 250,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "source": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "sell": 450,
+              "probability": 0.0001,
+              "pool": "mapRare"
+            },
+            {
+              "id": "wr-oat-hat",
+              "name": "หมวกเวทรวงลม",
+              "probability": 0.0036610169491525417,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-fin-staff",
+              "name": "คทาครีบเวหา",
+              "probability": 0.004029850746268657,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-oat-quiver",
+              "name": "ซองลูกธนูรวงทอง",
+              "probability": 0.0033260869565217392,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-jacket",
+              "name": "เสื้อผู้ชี้ทางวายุ",
+              "probability": 0.004017857142857143,
+              "sell": 65,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-trousers",
+              "name": "กางเกงผู้ชี้ทางวายุ",
+              "probability": 0.004545454545454545,
+              "sell": 55,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.13406238545464544
+        }
+      ]
+    },
+    {
+      "id": "wr-crab",
+      "n": 2,
+      "name": "ปูเข็มทิศ",
+      "element": "ธรรมดา",
+      "area": "ลานเข็มทิศตะวันตก",
+      "anchor": [
+        1436,
+        2424
+      ],
+      "size": 72,
+      "tell": "เข็มสีแดงชี้เป้าก่อนหนีบก้ามเป็นพัดแคบ อ้อมข้างตอนยกก้าม",
+      "keys": [
+        "goblin.rookie:11",
+        "goblin.rookie:12"
+      ],
+      "loot": [
+        "กระดองดาวทิศ",
+        "ก้ามแดง",
+        "เข็มชี้ทิศ",
+        "เข็มทิศเจ้าลาน"
+      ],
+      "count": 42,
+      "profiles": [
+        {
+          "source": "goblin.rookie:11",
+          "count": 19,
+          "level": 11,
+          "hp": 404,
+          "shield": {
+            "max": 136,
+            "stunMs": 1050,
+            "bonusPct": 40
+          },
+          "damage": 20,
+          "exp": 40,
+          "job": 20,
+          "windup": 470,
+          "range": 98,
+          "cycle": 1300,
+          "shape": "cone",
+          "local": [
+            {
+              "id": "wr-crab-material",
+              "source": "meadow.old-cloth",
+              "name": "กระดองดาวทิศ",
+              "sell": 14,
+              "probability": 0.4185637935699201,
+              "pool": "material"
+            },
+            {
+              "id": "wr-crab-trade",
+              "source": "meadow.copper-button",
+              "name": "ก้ามแดง",
+              "sell": 12,
+              "probability": 0.14426601340875,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-crab-collectible",
+              "source": "meadow.camp-pin",
+              "name": "เข็มชี้ทิศ",
+              "sell": 13,
+              "probability": 0.029745569775,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-crab-treasure",
+              "source": "meadow.silver-badge",
+              "name": "เข็มทิศเจ้าลาน",
+              "sell": 65,
+              "probability": 0.0029985000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "wr-crab-material",
+              "source": "meadow.old-cloth",
+              "name": "กระดองดาวทิศ",
+              "sell": 14,
+              "probability": 0.4185637935699201,
+              "pool": "material"
+            },
+            {
+              "id": "herb.bluebell",
+              "source": "herb.bluebell",
+              "name": "ดอกระฆังฟ้า",
+              "sell": 2,
+              "probability": 0.29430266735385,
+              "pool": "herb"
+            },
+            {
+              "id": "wr-crab-trade",
+              "source": "meadow.copper-button",
+              "name": "ก้ามแดง",
+              "sell": 12,
+              "probability": 0.14426601340875,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-crab-collectible",
+              "source": "meadow.camp-pin",
+              "name": "เข็มชี้ทิศ",
+              "sell": 13,
+              "probability": 0.029745569775,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-crab-treasure",
+              "source": "meadow.silver-badge",
+              "name": "เข็มทิศเจ้าลาน",
+              "sell": 65,
+              "probability": 0.0029985000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "weapon.tracker-sword",
+              "source": "weapon.tracker-sword",
+              "name": "ดาบยาวพรานป่า",
+              "sell": 75,
+              "probability": 0.00225624202337909,
+              "pool": "equipment"
+            },
+            {
+              "id": "weapon.acorn-bow",
+              "source": "weapon.acorn-bow",
+              "name": "ธนูปีกด้วงลูกโอ๊ก",
+              "sell": 50,
+              "probability": 0.00225624202337909,
+              "pool": "equipment"
+            },
+            {
+              "id": "weapon.leaf-staff",
+              "source": "weapon.leaf-staff",
+              "name": "คทาหยดใบอ่อน",
+              "sell": 30,
+              "probability": 0.00225624202337909,
+              "pool": "equipment"
+            },
+            {
+              "id": "hat.oak-guard",
+              "source": "hat.oak-guard",
+              "name": "หมวกเกราะอัศวินโอ๊ก",
+              "sell": 40,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "hat.spore-sage",
+              "source": "hat.spore-sage",
+              "name": "หมวกเวทสปอร์คราม",
+              "sell": 40,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "hat.ranger-leaf",
+              "source": "hat.ranger-leaf",
+              "name": "หมวกพรานปีกใบ",
+              "sell": 40,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "ring.amber",
+              "source": "ring.amber",
+              "name": "แหวนอำพัน",
+              "sell": 150,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "wr-ram-helm",
+              "name": "หมวกเกราะเขาทิศ",
+              "probability": 0.0035999999999999995,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-needle-sword",
+              "name": "ดาบยาวเข็มชาด",
+              "probability": 0.0026213592233009712,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-compass-shield",
+              "name": "โล่เข็มทิศ",
+              "probability": 0.0050999999999999995,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-atlas",
+              "name": "ตำราทิศดารา",
+              "probability": 0.0049354838709677416,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-trousers",
+              "name": "กางเกงผู้ชี้ทางวายุ",
+              "probability": 0.004545454545454545,
+              "sell": 55,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.0729524321826196
+        },
+        {
+          "source": "goblin.rookie:12",
+          "count": 23,
+          "level": 12,
+          "hp": 447,
+          "shield": {
+            "max": 146,
+            "stunMs": 1050,
+            "bonusPct": 40
+          },
+          "damage": 22,
+          "exp": 43,
+          "job": 21,
+          "windup": 470,
+          "range": 98,
+          "cycle": 1300,
+          "shape": "cone",
+          "local": [
+            {
+              "id": "wr-crab-material",
+              "source": "meadow.old-cloth",
+              "name": "กระดองดาวทิศ",
+              "sell": 14,
+              "probability": 0.4185637935699201,
+              "pool": "material"
+            },
+            {
+              "id": "wr-crab-trade",
+              "source": "meadow.copper-button",
+              "name": "ก้ามแดง",
+              "sell": 12,
+              "probability": 0.14426601340875,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-crab-collectible",
+              "source": "meadow.camp-pin",
+              "name": "เข็มชี้ทิศ",
+              "sell": 13,
+              "probability": 0.029745569775,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-crab-treasure",
+              "source": "meadow.silver-badge",
+              "name": "เข็มทิศเจ้าลาน",
+              "sell": 65,
+              "probability": 0.0029985000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "wr-crab-material",
+              "source": "meadow.old-cloth",
+              "name": "กระดองดาวทิศ",
+              "sell": 14,
+              "probability": 0.4185637935699201,
+              "pool": "material"
+            },
+            {
+              "id": "herb.bluebell",
+              "source": "herb.bluebell",
+              "name": "ดอกระฆังฟ้า",
+              "sell": 2,
+              "probability": 0.29430266735385,
+              "pool": "herb"
+            },
+            {
+              "id": "wr-crab-trade",
+              "source": "meadow.copper-button",
+              "name": "ก้ามแดง",
+              "sell": 12,
+              "probability": 0.14426601340875,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-crab-collectible",
+              "source": "meadow.camp-pin",
+              "name": "เข็มชี้ทิศ",
+              "sell": 13,
+              "probability": 0.029745569775,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-crab-treasure",
+              "source": "meadow.silver-badge",
+              "name": "เข็มทิศเจ้าลาน",
+              "sell": 65,
+              "probability": 0.0029985000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "weapon.tracker-sword",
+              "source": "weapon.tracker-sword",
+              "name": "ดาบยาวพรานป่า",
+              "sell": 75,
+              "probability": 0.00225624202337909,
+              "pool": "equipment"
+            },
+            {
+              "id": "weapon.acorn-bow",
+              "source": "weapon.acorn-bow",
+              "name": "ธนูปีกด้วงลูกโอ๊ก",
+              "sell": 50,
+              "probability": 0.00225624202337909,
+              "pool": "equipment"
+            },
+            {
+              "id": "weapon.leaf-staff",
+              "source": "weapon.leaf-staff",
+              "name": "คทาหยดใบอ่อน",
+              "sell": 30,
+              "probability": 0.00225624202337909,
+              "pool": "equipment"
+            },
+            {
+              "id": "hat.oak-guard",
+              "source": "hat.oak-guard",
+              "name": "หมวกเกราะอัศวินโอ๊ก",
+              "sell": 40,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "hat.spore-sage",
+              "source": "hat.spore-sage",
+              "name": "หมวกเวทสปอร์คราม",
+              "sell": 40,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "hat.ranger-leaf",
+              "source": "hat.ranger-leaf",
+              "name": "หมวกพรานปีกใบ",
+              "sell": 40,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "ring.amber",
+              "source": "ring.amber",
+              "name": "แหวนอำพัน",
+              "sell": 150,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "wr-ram-helm",
+              "name": "หมวกเกราะเขาทิศ",
+              "probability": 0.0035999999999999995,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-needle-sword",
+              "name": "ดาบยาวเข็มชาด",
+              "probability": 0.0026213592233009712,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-compass-shield",
+              "name": "โล่เข็มทิศ",
+              "probability": 0.0050999999999999995,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-atlas",
+              "name": "ตำราทิศดารา",
+              "probability": 0.0049354838709677416,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-trousers",
+              "name": "กางเกงผู้ชี้ทางวายุ",
+              "probability": 0.004545454545454545,
+              "sell": 55,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.0729524321826196
+        }
+      ]
+    },
+    {
+      "id": "wr-whale",
+      "n": 3,
+      "name": "วาฬกระดิ่งลม",
+      "element": "ลม",
+      "area": "ศิลากระดิ่งลม",
+      "anchor": [
+        2154,
+        1212
+      ],
+      "size": 72,
+      "tell": "หลอดกระดิ่งเรียงตรงใต้ท้องแล้วพุ่งเป็นเส้น หลบออกด้านข้าง",
+      "keys": [
+        "hollow.longwing-hornet.12:12"
+      ],
+      "loot": [
+        "ครีบเมฆ",
+        "หยาดไอเวหา",
+        "หลอดกระดิ่งทอง",
+        "กระดิ่งหางวาฬ"
+      ],
+      "count": 20,
+      "profiles": [
+        {
+          "source": "hollow.longwing-hornet.12:12",
+          "count": 20,
+          "level": 12,
+          "hp": 439,
+          "shield": {
+            "max": 138,
+            "stunMs": 950,
+            "bonusPct": 35
+          },
+          "damage": 21,
+          "exp": 43,
+          "job": 21,
+          "windup": 500,
+          "range": 215,
+          "cycle": 1170,
+          "shape": "rect",
+          "charge": 176.29999999999998,
+          "local": [
+            {
+              "id": "wr-whale-material",
+              "source": "hw-longwing-hornet-material",
+              "name": "ครีบเมฆ",
+              "sell": 16,
+              "probability": 0.4268306744147601,
+              "pool": "material"
+            },
+            {
+              "id": "wr-whale-trade",
+              "source": "hw-longwing-hornet-trade",
+              "name": "หยาดไอเวหา",
+              "sell": 12,
+              "probability": 0.1438561119,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-whale-collectible",
+              "source": "hw-longwing-hornet-collectible",
+              "name": "หลอดกระดิ่งทอง",
+              "sell": 14,
+              "probability": 0.029661054000000003,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-whale-treasure",
+              "source": "hw-longwing-hornet-treasure",
+              "name": "กระดิ่งหางวาฬ",
+              "sell": 70,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "hw-moss-crown",
+              "source": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "sell": 250,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "source": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "sell": 450,
+              "probability": 0.0001,
+              "pool": "mapRare"
+            },
+            {
+              "id": "wr-whale-material",
+              "source": "hw-longwing-hornet-material",
+              "name": "ครีบเมฆ",
+              "sell": 16,
+              "probability": 0.4268306744147601,
+              "pool": "material"
+            },
+            {
+              "id": "hw-falls-orchid",
+              "source": "hw-falls-orchid",
+              "name": "กล้วยไม้ม่านธาร",
+              "sell": 5,
+              "probability": 0.26085908291200005,
+              "pool": "herb"
+            },
+            {
+              "id": "wr-whale-trade",
+              "source": "hw-longwing-hornet-trade",
+              "name": "หยาดไอเวหา",
+              "sell": 12,
+              "probability": 0.1438561119,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-whale-collectible",
+              "source": "hw-longwing-hornet-collectible",
+              "name": "หลอดกระดิ่งทอง",
+              "sell": 14,
+              "probability": 0.029661054000000003,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-whale-treasure",
+              "source": "hw-longwing-hornet-treasure",
+              "name": "กระดิ่งหางวาฬ",
+              "sell": 70,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "hw-wasp-foil",
+              "source": "hw-wasp-foil",
+              "name": "ดาบเหล็กในปีกยาว",
+              "sell": 175,
+              "probability": 0.00385,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-amberwing-bow",
+              "source": "hw-amberwing-bow",
+              "name": "ธนูปีกอำพัน",
+              "sell": 175,
+              "probability": 0.00385,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-oat-hat",
+              "name": "หมวกเวทรวงลม",
+              "probability": 0.0036610169491525417,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-fin-staff",
+              "name": "คทาครีบเวหา",
+              "probability": 0.004029850746268657,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-atlas",
+              "name": "ตำราทิศดารา",
+              "probability": 0.0049354838709677416,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-jacket",
+              "name": "เสื้อผู้ชี้ทางวายุ",
+              "probability": 0.004017857142857143,
+              "sell": 65,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.1107506680639938
+        }
+      ]
+    },
+    {
+      "id": "wr-wyrm",
+      "n": 4,
+      "name": "มังกรว่าวหยก",
+      "element": "ลม",
+      "area": "สันเนินเหนือศิลากระดิ่ง",
+      "anchor": [
+        2742,
+        734
+      ],
+      "size": 82,
+      "tell": "ขดตัวเป็นรูปตัว S แล้วเหยียดพุ่งตามแนวหัว หางแดงเป็นสัญญาณ ไม่ตีซ้ำ",
+      "keys": [
+        "hollow.longwing-hornet.13:13"
+      ],
+      "loot": [
+        "เกล็ดว่าวหยก",
+        "ริ้วหางชาด",
+        "เขามังกรว่าว",
+        "ว่าวดาวมรกต"
+      ],
+      "count": 8,
+      "profiles": [
+        {
+          "source": "hollow.longwing-hornet.13:13",
+          "count": 8,
+          "level": 13,
+          "hp": 483,
+          "shield": {
+            "max": 148,
+            "stunMs": 950,
+            "bonusPct": 35
+          },
+          "damage": 23,
+          "exp": 46,
+          "job": 23,
+          "windup": 500,
+          "range": 215,
+          "cycle": 1170,
+          "shape": "rect",
+          "charge": 176.29999999999998,
+          "local": [
+            {
+              "id": "wr-wyrm-material",
+              "source": "hw-longwing-hornet-material",
+              "name": "เกล็ดว่าวหยก",
+              "sell": 16,
+              "probability": 0.4268306744147601,
+              "pool": "material"
+            },
+            {
+              "id": "wr-wyrm-trade",
+              "source": "hw-longwing-hornet-trade",
+              "name": "ริ้วหางชาด",
+              "sell": 12,
+              "probability": 0.1438561119,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-wyrm-collectible",
+              "source": "hw-longwing-hornet-collectible",
+              "name": "เขามังกรว่าว",
+              "sell": 14,
+              "probability": 0.029661054000000003,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-wyrm-treasure",
+              "source": "hw-longwing-hornet-treasure",
+              "name": "ว่าวดาวมรกต",
+              "sell": 70,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "hw-moss-crown",
+              "source": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "sell": 250,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "source": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "sell": 450,
+              "probability": 0.0001,
+              "pool": "mapRare"
+            },
+            {
+              "id": "wr-wyrm-material",
+              "source": "hw-longwing-hornet-material",
+              "name": "เกล็ดว่าวหยก",
+              "sell": 16,
+              "probability": 0.4268306744147601,
+              "pool": "material"
+            },
+            {
+              "id": "hw-falls-orchid",
+              "source": "hw-falls-orchid",
+              "name": "กล้วยไม้ม่านธาร",
+              "sell": 5,
+              "probability": 0.26085908291200005,
+              "pool": "herb"
+            },
+            {
+              "id": "wr-wyrm-trade",
+              "source": "hw-longwing-hornet-trade",
+              "name": "ริ้วหางชาด",
+              "sell": 12,
+              "probability": 0.1438561119,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-wyrm-collectible",
+              "source": "hw-longwing-hornet-collectible",
+              "name": "เขามังกรว่าว",
+              "sell": 14,
+              "probability": 0.029661054000000003,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-wyrm-treasure",
+              "source": "hw-longwing-hornet-treasure",
+              "name": "ว่าวดาวมรกต",
+              "sell": 70,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "hw-wasp-foil",
+              "source": "hw-wasp-foil",
+              "name": "ดาบเหล็กในปีกยาว",
+              "sell": 175,
+              "probability": 0.00385,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-amberwing-bow",
+              "source": "hw-amberwing-bow",
+              "name": "ธนูปีกอำพัน",
+              "sell": 175,
+              "probability": 0.00385,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-needle-sword",
+              "name": "ดาบยาวเข็มชาด",
+              "probability": 0.0026213592233009712,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-fin-staff",
+              "name": "คทาครีบเวหา",
+              "probability": 0.004029850746268657,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-kite-hood",
+              "name": "ฮู้ดปีกว่าว",
+              "probability": 0.0035409836065573765,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-horn-bow",
+              "name": "ธนูเขาศิลา",
+              "probability": 0.003417721518987342,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.11378496167812557
+        }
+      ]
+    },
+    {
+      "id": "wr-silk",
+      "n": 5,
+      "name": "หนอนไหมหางว่าว",
+      "element": "พืช",
+      "area": "ต้นว่าวฝั่งตะวันออก",
+      "anchor": [
+        4831,
+        2020
+      ],
+      "size": 76,
+      "tell": "ยกปล้องและกางใบหางก่อนทุบพื้นรอบตัว ถอยพ้นวงแล้วสวน",
+      "keys": [
+        "hollow.log-grub.13:13",
+        "hollow.log-grub.14:14"
+      ],
+      "loot": [
+        "ไหมรับลม",
+        "เขี้ยวทองแดง",
+        "ใบหางว่าว",
+        "รังไหมลายทอง"
+      ],
+      "count": 53,
+      "profiles": [
+        {
+          "source": "hollow.log-grub.13:13",
+          "count": 18,
+          "level": 13,
+          "hp": 499,
+          "shield": {
+            "max": 180,
+            "stunMs": 1200,
+            "bonusPct": 45
+          },
+          "damage": 26,
+          "exp": 50,
+          "job": 25,
+          "windup": 880,
+          "range": 145,
+          "cycle": 1640,
+          "shape": "circle",
+          "local": [
+            {
+              "id": "wr-silk-material",
+              "source": "hw-log-grub-material",
+              "name": "ไหมรับลม",
+              "sell": 21,
+              "probability": 0.4214804202374401,
+              "pool": "material"
+            },
+            {
+              "id": "wr-silk-trade",
+              "source": "hw-log-grub-trade",
+              "name": "เขี้ยวทองแดง",
+              "sell": 14,
+              "probability": 0.1434778119,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-silk-collectible",
+              "source": "hw-log-grub-collectible",
+              "name": "ใบหางว่าว",
+              "sell": 18,
+              "probability": 0.029583054000000004,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-silk-treasure",
+              "source": "hw-log-grub-treasure",
+              "name": "รังไหมลายทอง",
+              "sell": 100,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "hw-starbloom",
+              "source": "hw-starbloom",
+              "name": "ดอกดาวชาด",
+              "sell": 5,
+              "probability": 0.292694736276,
+              "pool": "herb"
+            },
+            {
+              "id": "hw-moss-crown",
+              "source": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "sell": 250,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "source": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "sell": 450,
+              "probability": 0.0001,
+              "pool": "mapRare"
+            },
+            {
+              "id": "wr-silk-material",
+              "source": "hw-log-grub-material",
+              "name": "ไหมรับลม",
+              "sell": 21,
+              "probability": 0.4214804202374401,
+              "pool": "material"
+            },
+            {
+              "id": "wr-silk-trade",
+              "source": "hw-log-grub-trade",
+              "name": "เขี้ยวทองแดง",
+              "sell": 14,
+              "probability": 0.1434778119,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-silk-collectible",
+              "source": "hw-log-grub-collectible",
+              "name": "ใบหางว่าว",
+              "sell": 18,
+              "probability": 0.029583054000000004,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-silk-treasure",
+              "source": "hw-log-grub-treasure",
+              "name": "รังไหมลายทอง",
+              "sell": 100,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "hw-log-buckler",
+              "source": "hw-log-buckler",
+              "name": "โล่วงปีตอยักษ์",
+              "sell": 150,
+              "probability": 0.0033,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-silk-knot",
+              "source": "hw-silk-knot",
+              "name": "กางเกงไหมขอนไม้",
+              "sell": 275,
+              "probability": 0.0037,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-mossring-book",
+              "source": "hw-mossring-book",
+              "name": "ตำราวงปีมอส",
+              "sell": 150,
+              "probability": 0.0033,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-maple-legs",
+              "source": "hw-maple-legs",
+              "name": "กางเกงปักใบเมเปิล",
+              "sell": 275,
+              "probability": 0.0042,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-maple-quiver",
+              "source": "hw-maple-quiver",
+              "name": "ซองลูกธนูไหมขอน",
+              "sell": 340,
+              "probability": 0.0036,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-legs",
+              "source": "hw-slate-legs",
+              "name": "กางเกงสนับศิลา",
+              "sell": 275,
+              "probability": 0.0042,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-needle-sword",
+              "name": "ดาบยาวเข็มชาด",
+              "probability": 0.0026213592233009712,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-kite-hood",
+              "name": "ฮู้ดปีกว่าว",
+              "probability": 0.0035409836065573765,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-horn-bow",
+              "name": "ธนูเขาศิลา",
+              "probability": 0.003417721518987342,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-oat-quiver",
+              "name": "ซองลูกธนูรวงทอง",
+              "probability": 0.0033260869565217392,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-jacket",
+              "name": "เสื้อผู้ชี้ทางวายุ",
+              "probability": 0.004017857142857143,
+              "sell": 65,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.06984176913833529
+        },
+        {
+          "source": "hollow.log-grub.14:14",
+          "count": 35,
+          "level": 14,
+          "hp": 544,
+          "shield": {
+            "max": 190,
+            "stunMs": 1200,
+            "bonusPct": 45
+          },
+          "damage": 28,
+          "exp": 53,
+          "job": 26,
+          "windup": 880,
+          "range": 145,
+          "cycle": 1640,
+          "shape": "circle",
+          "local": [
+            {
+              "id": "wr-silk-material",
+              "source": "hw-log-grub-material",
+              "name": "ไหมรับลม",
+              "sell": 21,
+              "probability": 0.4214804202374401,
+              "pool": "material"
+            },
+            {
+              "id": "wr-silk-trade",
+              "source": "hw-log-grub-trade",
+              "name": "เขี้ยวทองแดง",
+              "sell": 14,
+              "probability": 0.1434778119,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-silk-collectible",
+              "source": "hw-log-grub-collectible",
+              "name": "ใบหางว่าว",
+              "sell": 18,
+              "probability": 0.029583054000000004,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-silk-treasure",
+              "source": "hw-log-grub-treasure",
+              "name": "รังไหมลายทอง",
+              "sell": 100,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "hw-starbloom",
+              "source": "hw-starbloom",
+              "name": "ดอกดาวชาด",
+              "sell": 5,
+              "probability": 0.292694736276,
+              "pool": "herb"
+            },
+            {
+              "id": "hw-moss-crown",
+              "source": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "sell": 250,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "source": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "sell": 450,
+              "probability": 0.0001,
+              "pool": "mapRare"
+            },
+            {
+              "id": "wr-silk-material",
+              "source": "hw-log-grub-material",
+              "name": "ไหมรับลม",
+              "sell": 21,
+              "probability": 0.4214804202374401,
+              "pool": "material"
+            },
+            {
+              "id": "wr-silk-trade",
+              "source": "hw-log-grub-trade",
+              "name": "เขี้ยวทองแดง",
+              "sell": 14,
+              "probability": 0.1434778119,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-silk-collectible",
+              "source": "hw-log-grub-collectible",
+              "name": "ใบหางว่าว",
+              "sell": 18,
+              "probability": 0.029583054000000004,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-silk-treasure",
+              "source": "hw-log-grub-treasure",
+              "name": "รังไหมลายทอง",
+              "sell": 100,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "hw-log-buckler",
+              "source": "hw-log-buckler",
+              "name": "โล่วงปีตอยักษ์",
+              "sell": 150,
+              "probability": 0.0033,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-silk-knot",
+              "source": "hw-silk-knot",
+              "name": "กางเกงไหมขอนไม้",
+              "sell": 275,
+              "probability": 0.0037,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-mossring-book",
+              "source": "hw-mossring-book",
+              "name": "ตำราวงปีมอส",
+              "sell": 150,
+              "probability": 0.0033,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-maple-legs",
+              "source": "hw-maple-legs",
+              "name": "กางเกงปักใบเมเปิล",
+              "sell": 275,
+              "probability": 0.0042,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-maple-quiver",
+              "source": "hw-maple-quiver",
+              "name": "ซองลูกธนูไหมขอน",
+              "sell": 340,
+              "probability": 0.0036,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-legs",
+              "source": "hw-slate-legs",
+              "name": "กางเกงสนับศิลา",
+              "sell": 275,
+              "probability": 0.0042,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-needle-sword",
+              "name": "ดาบยาวเข็มชาด",
+              "probability": 0.0026213592233009712,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-kite-hood",
+              "name": "ฮู้ดปีกว่าว",
+              "probability": 0.0035409836065573765,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-horn-bow",
+              "name": "ธนูเขาศิลา",
+              "probability": 0.003417721518987342,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-oat-quiver",
+              "name": "ซองลูกธนูรวงทอง",
+              "probability": 0.0033260869565217392,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-jacket",
+              "name": "เสื้อผู้ชี้ทางวายุ",
+              "probability": 0.004017857142857143,
+              "sell": 65,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.06984176913833529
+        }
+      ]
+    },
+    {
+      "id": "wr-ram",
+      "n": 6,
+      "name": "แกะเขาศิลา",
+      "element": "ดิน",
+      "area": "แนวหินเหนือฝั่งตะวันตก",
+      "anchor": [
+        783,
+        551
+      ],
+      "size": 92,
+      "tell": "ก้มเขา ไถพื้นแล้วพุ่งชนไกล หลบข้างตอนก้มเขาแล้วโจมตีเมื่อหยุด",
+      "keys": [
+        "hollow.slate-pangolin.14:14"
+      ],
+      "loot": [
+        "แผ่นหินงาช้าง",
+        "กีบหินดำ",
+        "เขาเกลียวศิลา",
+        "ศิลาศรทอง"
+      ],
+      "count": 18,
+      "profiles": [
+        {
+          "source": "hollow.slate-pangolin.14:14",
+          "count": 18,
+          "level": 14,
+          "hp": 535,
+          "shield": {
+            "max": 224,
+            "stunMs": 1300,
+            "bonusPct": 45
+          },
+          "damage": 29,
+          "exp": 56,
+          "job": 28,
+          "windup": 950,
+          "range": 280,
+          "cycle": 2180,
+          "shape": "rect",
+          "charge": 229.6,
+          "local": [
+            {
+              "id": "wr-ram-material",
+              "source": "hw-slate-pangolin-material",
+              "name": "แผ่นหินงาช้าง",
+              "sell": 23,
+              "probability": 0.41851815099786,
+              "pool": "material"
+            },
+            {
+              "id": "wr-ram-trade",
+              "source": "hw-slate-pangolin-trade",
+              "name": "กีบหินดำ",
+              "sell": 16,
+              "probability": 0.1435214619,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-ram-collectible",
+              "source": "hw-slate-pangolin-collectible",
+              "name": "เขาเกลียวศิลา",
+              "sell": 21,
+              "probability": 0.029592054000000003,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-ram-treasure",
+              "source": "hw-slate-pangolin-treasure",
+              "name": "ศิลาศรทอง",
+              "sell": 120,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            }
+          ],
+          "drops": [
+            {
+              "id": "hw-moss-crown",
+              "source": "hw-moss-crown",
+              "name": "มงกุฎตอไม้ตื่น",
+              "sell": 250,
+              "probability": 0.0005,
+              "pool": "mapRare"
+            },
+            {
+              "id": "hw-gate-lantern",
+              "source": "hw-gate-lantern",
+              "name": "คทาโคมปากโพรง",
+              "sell": 450,
+              "probability": 0.0001,
+              "pool": "mapRare"
+            },
+            {
+              "id": "hw-falls-orchid",
+              "source": "hw-falls-orchid",
+              "name": "กล้วยไม้ม่านธาร",
+              "sell": 5,
+              "probability": 0.30904954795800005,
+              "pool": "herb"
+            },
+            {
+              "id": "wr-ram-material",
+              "source": "hw-slate-pangolin-material",
+              "name": "แผ่นหินงาช้าง",
+              "sell": 23,
+              "probability": 0.41851815099786,
+              "pool": "material"
+            },
+            {
+              "id": "wr-ram-trade",
+              "source": "hw-slate-pangolin-trade",
+              "name": "กีบหินดำ",
+              "sell": 16,
+              "probability": 0.1435214619,
+              "pool": "trade"
+            },
+            {
+              "id": "wr-ram-collectible",
+              "source": "hw-slate-pangolin-collectible",
+              "name": "เขาเกลียวศิลา",
+              "sell": 21,
+              "probability": 0.029592054000000003,
+              "pool": "collectible"
+            },
+            {
+              "id": "wr-ram-treasure",
+              "source": "hw-slate-pangolin-treasure",
+              "name": "ศิลาศรทอง",
+              "sell": 120,
+              "probability": 0.0029982000000000003,
+              "pool": "treasure"
+            },
+            {
+              "id": "hw-shale-wall",
+              "source": "hw-shale-wall",
+              "name": "โล่เกล็ดผาซ้อน",
+              "sell": 340,
+              "probability": 0.005,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-book",
+              "source": "hw-slate-book",
+              "name": "ตำราเกล็ดศิลา",
+              "sell": 340,
+              "probability": 0.005,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-helm",
+              "source": "hw-slate-helm",
+              "name": "หมวกเกราะเกล็ดผา",
+              "sell": 300,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-hat",
+              "source": "hw-slate-hat",
+              "name": "หมวกเวทเกล็ดศิลา",
+              "sell": 300,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-hood",
+              "source": "hw-slate-hood",
+              "name": "ฮู้ดพรานเกล็ดศิลา",
+              "sell": 300,
+              "probability": 0.003,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-body",
+              "source": "hw-slate-body",
+              "name": "เกราะอกเกล็ดผา",
+              "sell": 375,
+              "probability": 0.005,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-saber",
+              "source": "hw-slate-saber",
+              "name": "ดาบยาวสันศิลา",
+              "sell": 400,
+              "probability": 0.00275,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-staff",
+              "source": "hw-slate-staff",
+              "name": "คทาแกนอำพัน",
+              "sell": 400,
+              "probability": 0.00275,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-bow",
+              "source": "hw-slate-bow",
+              "name": "ธนูขอบศิลา",
+              "sell": 400,
+              "probability": 0.00275,
+              "pool": "equipment"
+            },
+            {
+              "id": "hw-slate-quiver",
+              "source": "hw-slate-quiver",
+              "name": "ซองลูกธนูเกล็ดผา",
+              "sell": 340,
+              "probability": 0.005,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-ram-helm",
+              "name": "หมวกเกราะเขาทิศ",
+              "probability": 0.0035999999999999995,
+              "sell": 45,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-compass-shield",
+              "name": "โล่เข็มทิศ",
+              "probability": 0.0050999999999999995,
+              "sell": 60,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-horn-bow",
+              "name": "ธนูเขาศิลา",
+              "probability": 0.003417721518987342,
+              "sell": 75,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-trousers",
+              "name": "กางเกงผู้ชี้ทางวายุ",
+              "probability": 0.004545454545454545,
+              "sell": 55,
+              "pool": "equipment"
+            },
+            {
+              "id": "wr-pole-star",
+              "name": "วงแหวนดาวนำลม",
+              "pool": "mapRare",
+              "probability": 0.0001,
+              "sell": 250
+            }
+          ],
+          "noDrop": 0.041707409079697944
+        }
+      ]
+    }
+  ],
+  "gear": [
+    {
+      "id": "wr-ram-helm",
+      "name": "หมวกเกราะเขาทิศ",
+      "role": "Warrior",
+      "slot": "head",
+      "level": 10,
+      "stats": {
+        "str": 1,
+        "vit": 1
+      },
+      "bonus": {
+        "def": 2
+      },
+      "sources": [
+        2,
+        6
+      ],
+      "probability": 0.0035999999999999995,
+      "sell": 45
+    },
+    {
+      "id": "wr-needle-sword",
+      "name": "ดาบยาวเข็มชาด",
+      "role": "Warrior",
+      "slot": "right-hand",
+      "level": 10,
+      "stats": {
+        "str": 2,
+        "dex": 1
+      },
+      "bonus": {
+        "atk": 8
+      },
+      "sources": [
+        2,
+        4,
+        5
+      ],
+      "probability": 0.0026213592233009712,
+      "sell": 75
+    },
+    {
+      "id": "wr-compass-shield",
+      "name": "โล่เข็มทิศ",
+      "role": "Warrior",
+      "slot": "left-hand",
+      "level": 10,
+      "stats": {
+        "vit": 1,
+        "agi": 1
+      },
+      "bonus": {
+        "def": 6
+      },
+      "sources": [
+        2,
+        6
+      ],
+      "probability": 0.0050999999999999995,
+      "sell": 60
+    },
+    {
+      "id": "wr-oat-hat",
+      "name": "หมวกเวทรวงลม",
+      "role": "Mage",
+      "slot": "head",
+      "level": 10,
+      "stats": {
+        "int": 1,
+        "dex": 1
+      },
+      "bonus": {
+        "mp": 8
+      },
+      "sources": [
+        1,
+        3
+      ],
+      "probability": 0.0036610169491525417,
+      "sell": 45
+    },
+    {
+      "id": "wr-fin-staff",
+      "name": "คทาครีบเวหา",
+      "role": "Mage",
+      "slot": "right-hand",
+      "level": 10,
+      "stats": {
+        "int": 2,
+        "agi": 1
+      },
+      "bonus": {
+        "matk": 7
+      },
+      "sources": [
+        1,
+        3,
+        4
+      ],
+      "probability": 0.004029850746268657,
+      "sell": 75
+    },
+    {
+      "id": "wr-atlas",
+      "name": "ตำราทิศดารา",
+      "role": "Mage",
+      "slot": "left-hand",
+      "level": 10,
+      "stats": {
+        "int": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 15
+      },
+      "sources": [
+        2,
+        3
+      ],
+      "probability": 0.0049354838709677416,
+      "sell": 60
+    },
+    {
+      "id": "wr-kite-hood",
+      "name": "ฮู้ดปีกว่าว",
+      "role": "Archer",
+      "slot": "head",
+      "level": 10,
+      "stats": {
+        "agi": 1,
+        "dex": 1
+      },
+      "bonus": {
+        "hp": 6
+      },
+      "sources": [
+        4,
+        5
+      ],
+      "probability": 0.0035409836065573765,
+      "sell": 45
+    },
+    {
+      "id": "wr-horn-bow",
+      "name": "ธนูเขาศิลา",
+      "role": "Archer",
+      "slot": "right-hand",
+      "level": 10,
+      "stats": {
+        "dex": 2,
+        "agi": 1
+      },
+      "bonus": {
+        "atk": 8
+      },
+      "sources": [
+        4,
+        5,
+        6
+      ],
+      "probability": 0.003417721518987342,
+      "sell": 75
+    },
+    {
+      "id": "wr-oat-quiver",
+      "name": "ซองลูกธนูรวงทอง",
+      "role": "Archer",
+      "slot": "left-hand",
+      "level": 10,
+      "stats": {
+        "dex": 1,
+        "vit": 1
+      },
+      "bonus": {
+        "hp": 8
+      },
+      "sources": [
+        1,
+        5
+      ],
+      "probability": 0.0033260869565217392,
+      "sell": 60
+    },
+    {
+      "id": "wr-jacket",
+      "name": "เสื้อผู้ชี้ทางวายุ",
+      "role": "ทุกอาชีพ",
+      "slot": "body",
+      "level": 10,
+      "stats": {
+        "agi": 1,
+        "vit": 1
+      },
+      "bonus": {
+        "def": 3,
+        "hp": 5
+      },
+      "sources": [
+        1,
+        3,
+        5
+      ],
+      "probability": 0.004017857142857143,
+      "sell": 65
+    },
+    {
+      "id": "wr-trousers",
+      "name": "กางเกงผู้ชี้ทางวายุ",
+      "role": "ทุกอาชีพ",
+      "slot": "legs",
+      "level": 10,
+      "stats": {
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 2
+      },
+      "sources": [
+        1,
+        2,
+        6
+      ],
+      "probability": 0.004545454545454545,
+      "sell": 55
+    }
+  ],
+  "rare": {
+    "id": "wr-pole-star",
+    "name": "วงแหวนดาวนำลม",
+    "pool": "mapRare",
+    "probability": 0.0001,
+    "sell": 250
+  },
+  "set": {
+    "name": "ผู้ชี้ทางวายุ",
+    "groups": [
+      "head",
+      "body",
+      "legs",
+      "hand"
+    ],
+    "tiers": [
+      {
+        "count": 2,
+        "bonus": {
+          "hp": 8
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "crit": 35,
+          "guard": 30
+        }
+      }
+    ]
+  },
+  "grade": {
+    "common": 0.6,
+    "uncommon": 0.25,
+    "rare": 0.15,
+    "options": [
+      0,
+      1,
+      2
+    ]
+  },
+  "average": {
+    "before": 14.8019959862858,
+    "after": 15.9324959862858,
+    "gear": 0.0182
+  }
+}

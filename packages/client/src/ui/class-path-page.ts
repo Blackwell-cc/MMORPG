@@ -4,8 +4,9 @@
 // ส่ง C2S.changeJob ตัวเดิม (changeFirstClass) เซิร์ฟเวอร์ตัดสินผล · กรอบ ปุ่ม ฟอนต์ของหน้าเส้นทางอาชีพเดิม (CareerDialog · .wc-sheet)
 import type { ChangeJobResult, StatBlock } from "@upclass/shared";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
+import { ASSASSIN_CAREER_PICTURES, AssassinCareer } from "./assassin-career.ts";
 import { ARCHER_CAREER_PICTURES, ArcherCareer } from "./archer-career.ts";
-import { CareerDialog, button, type CareerChoose, type CareerContext, type ChooseSlot } from "./career-dialog.ts";
+import { CareerDialog, button, lockSign, withLock, type CareerChoose, type CareerContext, type ChooseSlot } from "./career-dialog.ts";
 import { el } from "./town-panels.ts";
 import { WarriorCareer } from "./warrior-career.ts";
 import { WARRIOR_CAREER_PICTURES } from "./warrior-career-style.ts";
@@ -15,7 +16,7 @@ import { effectAtRank } from "./skill-window.ts";
 import { afterCover } from "../art/ui/board-picture.ts";
 import { worldArtUrl } from "../art/world/assets.ts";
 import { SKILL_RESET_NOTICE, changeJobText, choicePreview, confirmClassText } from "../logic/novice-choice.ts";
-import { CHOOSE_NOTE, IN_DEVELOPMENT, type ChooseState, type PathClass } from "../logic/class-path.ts";
+import { CHOOSE_NOTE, IN_DEVELOPMENT, NOT_OPEN_MAP, type ChooseState, type PathClass } from "../logic/class-path.ts";
 
 export interface ClassPathDeps extends CareerContext {
   paths(): PathClass[];
@@ -33,9 +34,12 @@ export interface ClassPathDeps extends CareerContext {
 const art = (import.meta.env?.BASE_URL ?? "/") + "art/";
 /** ภาพที่มีอยู่แล้วของหน้าเส้นทางอาชีพเดิม · Mage ยังไม่มีภาพ */
 // (G9.100) ภาพตัวฐาน Warrior: ที่อยู่เดียวกับหน้าเกม (WORLD_ART.idle) ไบต์เดียวกับ v109-base.png เดิม = ได้จากแคช ไม่โหลดซ้ำ
-const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp" };
+const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp", assassin: art + "assassin-career/assassin.webp" };
 /** C17 ใน data/Town/trainer.md คำต่อคำ: ระหว่างรอผลจากเซิร์ฟเวอร์ */
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
+/** (G5.117) เน็ตหลุดหรือคำตอบหาย: ครบเวลานี้ปุ่มกลับมา · กดซ้ำได้ เซิร์ฟเวอร์ไม่เปลี่ยนอาชีพซ้ำ */
+export const CLASS_ANSWER_MS = 8000;
+export const CLASS_NO_ANSWER = "ยังไม่ได้คำตอบจากเซิร์ฟเวอร์ ลองกดอีกครั้ง";
 
 let warm: HTMLImageElement[] | undefined;
 /** (G5.90) ภาพแผนผังอาชีพ โหลดล่วงหน้าครั้งเดียว ทีละ 2 ไฟล์หลังจอโหลดปิด (คิวภาพของเกม) · เก็บตัวอ้างไว้ให้ภาพไม่หลุดจากแคช */
@@ -45,7 +49,7 @@ export function warmClassPath(): void {
   const { covers, advanced } = WARRIOR_CAREER_PICTURES;
   const icons = SKILLS.filter((s) => s.id.startsWith("warrior.")).map((s) => skillArt(s.id)!);
   // การ์ดก่อน · ไอคอนในสมุดสกิล (ต้องกดอีกชั้น) ท้ายสุด
-  for (const url of [PORTRAIT.warrior!, ...covers, ...ARCHER_CAREER_PICTURES, ...icons, advanced]) {
+  for (const url of [PORTRAIT.warrior!, ...covers, ...ARCHER_CAREER_PICTURES, ...ASSASSIN_CAREER_PICTURES, ...icons, advanced]) {
     afterCover(() => {
       const img = new Image();
       kept.push(img);
@@ -67,7 +71,7 @@ const style = `
 .cp-novice h3{font-size:34px}
 /* (G15.49) ภาพ Novice ช่องซ้าย: กล่องขนาดเดียวกับภาพ Warrior / Archer ในการ์ดขวา (กว้าง 190 สูงเท่าการ์ด ~210) ตัวละครจึงขนาดเท่ากัน */
 .cp-novice .cp-face{width:190px;height:210px;align-self:center}
-.cp-classes{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:18px;min-height:0}
+.cp-classes{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:10px;min-height:0}
 .cp-class{position:relative;display:flex;align-items:center;gap:22px;padding-right:20px;border-radius:13px;border:2px solid #a46c45;background:#fff5df;box-shadow:0 3px #80653b33;overflow:hidden}
 .cp-class small{color:#8a5a26}
 .cp-class h3{font-size:26px}
@@ -98,7 +102,7 @@ const style = `
 .cp-actions{display:flex;gap:12px}
 .cp-choose span{flex:1;min-width:240px;font-weight:600}
 .wc-compact .cp-map,.wc-compact .cp-detail{grid-template-columns:1fr;height:auto}
-.wc-compact .cp-classes{grid-template-rows:repeat(3,minmax(150px,auto))}
+.wc-compact .cp-classes{grid-template-rows:repeat(4,minmax(150px,auto))}
 .wc-compact .cp-branch{grid-template-columns:1fr}
 .wc-compact .cp-arrow{transform:rotate(90deg)}
 `;
@@ -117,13 +121,14 @@ function face(parent: HTMLElement, job: FirstClass | "novice", label: string, sr
 export class ClassPathPage extends CareerDialog<PathClass> {
   private confirming: FirstClass | undefined;
   private waiting = false;
+  private waitTimer: ReturnType<typeof setTimeout> | undefined;
   private error = "";
   /** อาชีพที่กำลังดู (แผนผังภาพหรือหน้าข้อความ) */
   private picked: PathClass | undefined;
   /** ปุ่มเลือกของหน้าข้อความ (อาชีพที่ยังไม่มีแผนผังภาพ) */
   private textSlot: ChooseSlot | undefined;
   /** แผนผังภาพ สร้างครั้งแรกที่เปิด */
-  private readonly careers: Partial<Record<FirstClass, WarriorCareer | ArcherCareer>> = {};
+  private readonly careers: Partial<Record<FirstClass, WarriorCareer | ArcherCareer | AssassinCareer>> = {};
 
   constructor(host: HTMLElement, private readonly deps: ClassPathDeps) {
     // หน้าต่างนี้อยู่ใต้ body ตรง ๆ (ไม่ได้อยู่ในหน้าสกิลที่ตั้งฟอนต์ไว้): ครอบด้วยกล่องที่ตั้งฟอนต์ของเกม
@@ -153,16 +158,17 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     return Object.values(this.careers).find((c) => c.isOpen);
   }
 
-  private careerOf(id: FirstClass): WarriorCareer | ArcherCareer | undefined {
+  private careerOf(id: FirstClass): WarriorCareer | ArcherCareer | AssassinCareer | undefined {
     if (id === "mage") return undefined;
     const { player, growth } = this.deps;
     const choosing: CareerChoose = { draw: (slot) => this.drawSlot(slot), back: () => this.list(id) };
     return (this.careers[id] ??= id === "warrior"
       ? new WarriorCareer(this.host, { player, growth, choosing, effect: effectAtRank })
+      : id === "assassin" ? new AssassinCareer(this.host, { player, growth, choosing })
       : new ArcherCareer(this.host, { player, growth, choosing }));
   }
 
-  /** หน้าเลือก 3 อาชีพ */
+  /** หน้าเลือก 4 อาชีพ */
   private list(focus?: FirstClass) {
     if (this.isOpen) this.map(focus);
     else this.open(focus);
@@ -193,7 +199,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     this.textSlot = undefined;
     this.picked = undefined;
     this.title.textContent = "เส้นทางอาชีพ";
-    this.foot("กดอาชีพเพื่อดูสายถัดไปก่อนตัดสินใจ", "ปิด", true);
+    this.foot("กดอาชีพเพื่อดูสายถัดไปก่อนตัดสินใจ · " + NOT_OPEN_MAP, "ปิด", true);
     this.content.replaceChildren();
     const map = el("div", "cp-map", this.content);
     const novice = el("article", "cp-novice", map);
@@ -237,6 +243,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     el("pre", "", side).textContent = this.preview(job.id);
     const right = el("section", "cp-right", page);
     el("h3", "", right).textContent = "สายถัดไป";
+    lockSign(right, 2, "line");
     if (!job.branches.length) el("div", "cp-soon", right).textContent = IN_DEVELOPMENT;
     else {
       const list = el("div", "cp-branches", right);
@@ -260,7 +267,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
 
   private step(parent: HTMLElement, job: { tier: number; name: string; english: string; text?: string }) {
     const box = el("div", "cp-step", parent);
-    el("small", "", box).textContent = "คลาส " + job.tier + " · " + job.english;
+    el("small", "", box).textContent = withLock("คลาส " + job.tier + " · " + job.english, job.tier);
     el("b", "", box).textContent = job.name;
     if (job.text) el("p", "", box).textContent = job.text;
   }
@@ -306,9 +313,23 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     button(actions, "ยืนยัน", () => {
       this.waiting = this.deps.choose(job.id);
       if (!this.waiting) this.fail({ ok: false, reason: "save-error" });
-      else this.redraw();
+      else {
+        clearTimeout(this.waitTimer);
+        this.waitTimer = setTimeout(() => this.noAnswer(), CLASS_ANSWER_MS);
+        this.redraw();
+      }
     }).classList.add("cp-go");
     button(actions, "ยกเลิก", () => { this.confirming = undefined; this.redraw(); });
+  }
+
+  /** (G5.117) ไม่มีคำตอบ (ครบเวลา หรือเพิ่งต่อเน็ตใหม่): ปล่อยปุ่ม */
+  noAnswer() {
+    if (!this.waiting) return;
+    clearTimeout(this.waitTimer);
+    this.waiting = false;
+    this.confirming = undefined;
+    this.error = CLASS_NO_ANSWER;
+    this.redraw();
   }
 
   private fail(e: Pick<ChangeJobResult, "ok" | "reason">) {
@@ -321,6 +342,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   result(e: Pick<ChangeJobResult, "ok" | "reason">) {
     const mine = this.waiting;
     this.waiting = false;
+    clearTimeout(this.waitTimer);
     if (e.ok) this.close();
     else if (mine) this.fail(e);
   }
@@ -336,6 +358,8 @@ export class ClassPathPage extends CareerDialog<PathClass> {
 
   /** สถานะปุ่มเปลี่ยน (คุยกับครูแล้ว · ขึ้นเลเวล) วาดปุ่มใหม่ */
   update() {
+    // (G5.117) คำตอบหายแต่เปลี่ยนอาชีพสำเร็จแล้ว (ข้อมูลใหม่หลังต่อเน็ต) = ปิดเหมือนได้คำตอบ
+    if (this.waiting && this.deps.state() === "classed") return this.result({ ok: true });
     this.redraw();
   }
 }

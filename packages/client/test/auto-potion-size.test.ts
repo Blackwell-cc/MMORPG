@@ -59,3 +59,11 @@ test("G6.86 unchanged: when to drink, HP before MP, missing sizes, empty bag, fu
   // a Novice with only small potions: exactly as before (the first owned of small, medium, large)
   for (const hp of [1, 50, 100, 164]) assert.equal(huntSupplies(at55, { hp, maxHp: 300 }, 100, 100, own(S)).use, S);
 });
+
+test("G12.28 HP under the line with no HP potion left: mana is still drunk", () => {
+  const low = { hp: 50, maxHp: 100 };
+  assert.equal(huntSupplies(at55, low, 5, 100, own(mS)).use, mS, "no HP potion: go on to mana");
+  assert.equal(huntSupplies(at55, low, 5, 100, own(S, mS)).use, S, "an HP potion is still first");
+  assert.deepEqual(huntSupplies(at55, low, 90, 100, own(mS)), {}, "mana above its line: nothing");
+  assert.deepEqual(huntSupplies(at55, low, undefined, 100, own(mS)), {}, "mana not known yet: nothing");
+});

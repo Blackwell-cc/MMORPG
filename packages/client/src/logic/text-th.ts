@@ -2,6 +2,7 @@
 import type { BuybackFailReason, LockFailReason, PickupFailReason, SellCartFailReason } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
+import { handWords } from "./touch-mode.ts";
 import { noviceStatCost } from "@upclass/shared/rules/novice.ts";
 
 /** (G4.35) ค่าที่ราคาแต้มขึ้นสองขั้นแรก (10 และ 20) คิดจากกฎจริง ข้อความจึงตรงกับราคาเสมอ */
@@ -25,7 +26,7 @@ export const TH = {
     /** เซิร์ฟเวอร์ส่งให้ไปห้องอื่น (JOIN_REDIRECT_CODE) เกินจำนวนที่ตามได้: หยุด ไม่วนลองใหม่ */
     redirectFailed: "พาไปแมพล่าสุดของตัวละครไม่สำเร็จ รีเฟรชหน้าเพื่อลองใหม่",
     rejoining: "กำลังเข้าเกมใหม่...",
-    offlineHint: "เปิดเซิร์ฟเวอร์ด้วยคำสั่ง npm run dev",
+    offlineHint: "เซิร์ฟเวอร์ยังไม่พร้อม กำลังลองใหม่ให้เอง",
     backOnline: "กลับมาเชื่อมต่อแล้ว",
     alreadyPlaying: "ตัวละครนี้เล่นอยู่ในแท็บหรือเครื่องอื่น",
     alreadyPlayingHint: "ปิดหน้านั้นก่อน แล้วหน้านี้จะเข้าเกมให้เอง",
@@ -92,6 +93,7 @@ export const TH = {
     "embercliff-flats-01": "ลานผาอัคนี",
     "shadowveil-pavilion-01": "ศาลาม่านเงา",
     "winterstorm-pass-01": "ช่องผาพายุเหมันต์",
+    "cloudwing-ridge-01": "สันเขาวิหคเมฆา",
     "jadecrag-valley-01": "หุบเขาศิลาหยก",
     "whitecrown-glacier-01": "ธารน้ำแข็งมงกุฎขาว",
     "spirit-wreck-01": "สุสานเรือวิญญาณ",
@@ -330,6 +332,27 @@ export const TH = {
    * ข้อความทุกบรรทัดในส่วนนี้เป็นข้อเสนอ รอเจ้าของอนุมัติ · describe = คำอธิบายสั้นตามข้อมูลจริงเท่านั้น
    */
   /** (G7.126 เจ้าของสั่ง 27 ธ.ค.) กล่องรายละเอียดไอเทมแบบแบ่งช่อง (logic/item-card.ts · ui/item-card-view.ts) */
+  /** (G2.21 เจ้าของสั่ง 28 ธ.ค.) เล่นด้วยนิ้ว · ข้อความเป็นข้อเสนอ */
+  touch: {
+    move: "แป้นเดิน",
+    use: "แตะเพื่อใช้ · ย้ายช่องได้ในหน้าสกิล",
+    talk: "คุย",
+    check: "ตรวจ",
+    fullscreen: "เต็มจอ",
+    buttons: {
+      attack: "ตี", skill1: "สกิลปุ่ม 1", skill2: "สกิลปุ่ม 2", skill3: "สกิลปุ่ม 3", skill4: "สกิลปุ่ม 4",
+      dash: "พุ่ง", swap: "สลับชุดสกิล", potion1: "ยาปุ่ม 1", potion2: "ยาปุ่ม 2", auto: "AUTO กดค้างเพื่อตั้งค่า", talk: "คุยหรือตรวจ",
+    },
+    slots: {
+      title: "จัดช่องลัด",
+      idle: "แตะช่องเพื่อย้ายหรือเอาออก",
+      put: (name: string) => `แตะช่องที่จะใส่ ${name}`,
+      move: (name: string) => `แตะช่องใหม่เพื่อย้าย ${name}`,
+      remove: "เอาออก",
+      close: "ปิดแถบจัดช่อง",
+      slot: (key: string, name: string | undefined) => `ช่อง ${key}${name ? ` มี ${name}` : " ว่าง"}`,
+    },
+  },
   /** (G9.107 เจ้าของสั่ง 27 ธ.ค.) แผนที่โลก: แมพที่ยังไม่เคยไปเป็นขาวดำ */
   atlas: {
     unseen: "ยังไม่เคยไป",
@@ -496,6 +519,9 @@ export const TH = {
     statCostRule: ["นับแต้มที่ลงเอง", ...COST_STEPS.map((v) => `ถึง ${v} ใช้ ${noviceStatCost(v)}`)].join(" · "),
     // (G4.35 เจ้าของสั่ง 27 ธ.ค.) บอกครั้งเดียวหลังจอโหลดปิด เมื่อเซิร์ฟเวอร์คืนแต้มทั้งหมดให้ (S2C.growth.statsRefunded)
     statRefunded: "ปรับสมดุลสเตตัสใหม่ · คืนแต้มทั้งหมดให้ลงใหม่ที่หน้าตัวละคร",
+    // (G5.111 เจ้าของสั่ง 28 ธ.ค.) ผังสกิลใหม่: คืนแต้มสกิลทั้งหมดฟรีครั้งเดียว (S2C.growth.skillsRefunded)
+    skillRefunded: (n: number) => `ผังสกิลใหม่ · คืนแต้มสกิล ${n} แต้มให้แล้ว ลงใหม่ได้ที่หน้าต่างสกิล`,
+    bothRefunded: (n: number) => `ปรับสเตตัสและผังสกิลใหม่ · คืนแต้มสเตตัสทั้งหมดและแต้มสกิล ${n} แต้มให้ลงใหม่`,
     statCounted: (n: number) => `นับที่ลงเอง ${n}`,
     statNames: { str: "พลัง", agi: "ว่องไว", vit: "ความอึด", int: "ปัญญา", dex: "แม่นยำ", luk: "โชค" } as Record<string, string>,
     statLess: (key: string) => `ลด ${key}`,
@@ -600,7 +626,7 @@ export const TH = {
       "no-data": "รอข้อมูลจากเซิร์ฟเวอร์",
       unknown: "ไม่มีสกิลนี้",
     } as Record<string, string>,
-    dragTip: "ลากสกิลที่เรียนแล้วไปวางที่แถบลัดด้านล่าง",
+    dragTip: handWords("ลากสกิลที่เรียนแล้วไปวางที่แถบลัดด้านล่าง", "แตะสกิลที่เรียนแล้ว แล้วแตะช่องที่จะวาง"),
     learned: (name: string, lv: number) => `${name} เป็น Lv. ${lv} แล้ว`,
     fail: "อัปสกิลไม่สำเร็จ",
     reasons: {

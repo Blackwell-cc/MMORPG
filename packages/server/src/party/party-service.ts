@@ -87,7 +87,17 @@ export interface PartyServiceOptions {
   /** ส่งค่าเองทุก PARTY.syncMs (ปิดในทดสอบ แล้วเรียก pump เอง) */
   autoPump?: boolean;
   newId?: () => string;
+  /** (G11.54) การบล็อกแชต · ไม่ส่ง = ห้องแมพต่อรายการบล็อกจริงให้ (./party-room.ts) */
+  blocks?: PartyBlocks;
 }
+
+/** isBlocked(เจ้าของรายการ, คนที่ถูกบล็อก) */
+interface PartyBlocks {
+  isBlocked(ownerId: string, targetId: string): boolean;
+}
+
+/** (G11.54) ถูกปฏิเสธหรือไม่ตอบจนหมดเวลา: ชวนคนเดิมซ้ำได้หลังเท่านี้ */
+export const PARTY_ASK_AGAIN_MS = 30_000;
 
 const MAX_REQUEST_ID = 64;
 
@@ -101,6 +111,8 @@ const field = (raw: unknown, key: string): unknown => (typeof raw === "object" &
 /** ชื่อเทียบกัน: ตัดช่องว่างหัวท้าย NFC ตัวพิมพ์เล็ก (ภาษาไทยไม่มีตัวพิมพ์) */
 export const nameKey = (name: string): string => name.trim().normalize("NFC").toLocaleLowerCase("en");
 
+const pairKey = (fromId: string, toId: string): string => `${fromId}\n${toId}`;
+
 export class PartyService {
   readonly #rooms = new Set<PartyRoomLink>();
   readonly #parties = new Map<string, Party>();
@@ -113,12 +125,21 @@ export class PartyService {
   readonly #now: () => number;
   readonly #newId: () => string;
   readonly #autoPump: boolean;
+  #blocks: PartyBlocks | undefined;
+  /** (G11.54) ผู้ชวน + คนที่ถูกชวน → ชวนซ้ำได้เมื่อไร */
+  readonly #askAgainAt = new Map<string, number>();
   #timer: ReturnType<typeof setInterval> | undefined;
 
   constructor(options: PartyServiceOptions = {}) {
     this.#now = options.now ?? Date.now;
     this.#newId = options.newId ?? randomUUID;
     this.#autoPump = options.autoPump ?? true;
+    this.#blocks = options.blocks;
+  }
+
+  /** (G11.54) ต่อรายการบล็อก เมื่อยังไม่มี */
+  useBlocks(blocks: PartyBlocks): void {
+    this.#blocks ??= blocks;
   }
 
   // ---------- ห้องลงทะเบียน ----------
@@ -297,7 +318,10 @@ export class PartyService {
     });
     this.#memberOf.set(playerId, party.id);
     // อยู่ในปาร์ตี้แล้ว คำเชิญอื่นที่ส่งถึงคนนี้ใช้ไม่ได้อีก
-    for (const inv of [...this.#invites.values()]) if (inv.toId === playerId) this.#invites.delete(inv.id);
+    // และคำเชิญที่คนนี้เคยส่งตอนยังไม่มีปาร์ตี้ก็ใช้ไม่ได้ (ไม่ใช่หัวหน้า) ต้องไม่กินที่ว่างของปาร์ตี้
+    for (const inv of [...this.#invites.values()]) {
+      if (inv.toId === playerId || (inv.partyId === null && inv.fromId === playerId && party.leaderId !== playerId)) this.#invites.delete(inv.id);
+    }
     if (seat) this.#observe(party.members.get(playerId)!, seat, now);
   }
 
@@ -322,11 +346,15 @@ export class PartyService {
     }
     if (!target) return "not-online";
     if (target.playerId === seat.playerId) return "self";
+    // (G11.54) บล็อกกันอยู่ (ฝ่ายใดก็ได้) = เหมือนไม่พบ ไม่บอกว่าถูกบล็อก
+    if (this.#blocked(seat.playerId, target.playerId)) return "not-online";
     if (this.#memberOf.has(target.playerId)) return "target-in-party";
     const pending = [...this.#invites.values()].filter((i) =>
       party ? i.partyId === party.id || (i.partyId === null && party.members.has(i.fromId)) : i.partyId === null && i.fromId === seat.playerId,
     );
     if (pending.some((i) => i.toId === target.playerId)) return "already-invited";
+    for (const [pair, at] of this.#askAgainAt) if (at <= now) this.#askAgainAt.delete(pair);
+    if (this.#askAgainAt.has(pairKey(seat.playerId, target.playerId))) return "already-invited";
     const seats = (party?.members.size ?? 1) + pending.length;
     if (seats >= PARTY.maxMembers) return "full";
     const invite: Invite = {
@@ -355,6 +383,7 @@ export class PartyService {
     }
     if (!accept) {
       this.#invites.delete(invite.id);
+      this.#askAgainAt.set(pairKey(invite.fromId, invite.toId), now + PARTY_ASK_AGAIN_MS);
       this.#tell([invite.fromId], { kind: "declined", name: seat.name });
       return undefined;
     }
@@ -527,8 +556,14 @@ export class PartyService {
 
   #expireInvites(now: number): void {
     for (const inv of [...this.#invites.values()]) {
+      // (G11.54) บล็อกกันหลังชวน (หรือรายการบล็อกเพิ่งโหลดเสร็จ): การ์ดหายไปเงียบ ๆ
+      if (this.#blocked(inv.fromId, inv.toId)) {
+        this.#invites.delete(inv.id);
+        continue;
+      }
       if (now < inv.expiresAt) continue;
       this.#invites.delete(inv.id);
+      this.#askAgainAt.set(pairKey(inv.fromId, inv.toId), now + PARTY_ASK_AGAIN_MS);
       this.#tell([inv.fromId], { kind: "expired", name: inv.toName });
     }
   }
@@ -632,6 +667,10 @@ export class PartyService {
   }
 
   // ---------- ภายใน: ตัวช่วย ----------
+
+  #blocked(a: string, b: string): boolean {
+    return !!this.#blocks && (this.#blocks.isBlocked(a, b) || this.#blocks.isBlocked(b, a));
+  }
 
   #partyOf(playerId: string): Party | undefined {
     const id = this.#memberOf.get(playerId);

@@ -1,3 +1,4 @@
+import { touchMode } from "../logic/touch-mode.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { forestIcon } from "../art/world/forest-view.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -135,7 +136,8 @@ export class AutoWindow {
         this.close();
       }
     });
-    for (const type of ["keyup","keypress","pointerdown","mousedown","pointerup","mouseup","click","dblclick","wheel","touchstart","contextmenu"]) {
+    // (G2.23) keyup ปล่อยผ่าน: กดเดินค้างแล้วเปิดหน้าต่างนี้ ฉากต้องรู้ว่าปล่อยปุ่มแล้ว
+    for (const type of ["keypress","pointerdown","mousedown","pointerup","mouseup","click","dblclick","wheel","touchstart","contextmenu"]) {
       d.addEventListener(type, e => e.stopPropagation());
     }
   }
@@ -169,6 +171,8 @@ export class AutoWindow {
   }
 
   private readonly fit = () => {
+    // (G15.51) จอสัมผัส: เต็มจอขนาดจริง จัดด้วย ui/mobile.css
+    if (touchMode()) return;
     const width = Math.max(1, window.innerWidth - 12);
     const height = Math.max(1, window.innerHeight - 12);
     const narrow = width < 750 && height > width;

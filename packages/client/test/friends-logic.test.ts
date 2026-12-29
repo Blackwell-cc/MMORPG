@@ -11,6 +11,8 @@ import {
   friendOutcomeText,
   friendsPanelPlace,
   FRIENDS_PANEL,
+  FRIENDS_TH,
+  jobLine,
   onlineCount,
   profileFailText,
   profileFriendButton,
@@ -131,6 +133,11 @@ test("friendsPanelPlace: 1920 HUD 85% = ×4/3 ของภาพ · จอเต
   assert.ok(small.zoom < 1.1 * (4 / 3));
   assert.ok(small.top + FRIENDS_PANEL.height * small.zoom <= 768 - FRIENDS_PANEL.gap + 1e-6);
   assert.ok(small.top >= FRIENDS_PANEL.gap);
+});
+
+test("(G11.60) เซิร์ฟเวอร์ยังไม่ส่งอาชีพ: เพื่อน คำขอ และโปรไฟล์บอกเลเวลอย่างเดียว ไม่เดาว่าเป็นนักรบ", () => {
+  assert.equal(jobLine(12), FRIENDS_TH.level(12));
+  assert.doesNotMatch(jobLine(12) + JSON.stringify(FRIENDS_TH), /นักรบ/);
 });
 
 test("chatNameMenu (G11.39 G11.31): เมนูชื่อแชต ดูโปรไฟล์ทุกคน · เพิ่มเพื่อนเฉพาะคนที่ยังไม่เป็นเพื่อนและไม่ได้ส่งคำขอค้าง · เชิญเมื่อยังไม่อยู่ปาร์ตี้เดียวกัน · ตัวเองไม่มี", () => {

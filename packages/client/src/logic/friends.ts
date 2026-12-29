@@ -65,8 +65,6 @@ export const FRIENDS_TH = {
   notConnected: "ยังไม่ได้เชื่อมต่อ ลองอีกครั้ง",
   requestIn: (name: string) => `${name} ส่งคำขอเป็นเพื่อนถึงคุณ`,
   acceptedEvent: (name: string) => `${name} เป็นเพื่อนกับคุณแล้ว`,
-  /** ทุกคนยังเป็นนักรบ (ยังไม่มีอาชีพอื่น) */
-  className: "นักรบ",
   level: (lv: number) => `Lv. ${lv}`,
 };
 
@@ -186,8 +184,8 @@ export function chatNameMenu(snap: FriendsSnapshot | null, playerId: string, sel
   return items;
 }
 
-/** บรรทัดอาชีพ · เลเวล */
-export const jobLine = (level: number): string => `${FRIENDS_TH.className} · ${FRIENDS_TH.level(level)}`;
+/** บรรทัดเลเวล · (G11.60) เซิร์ฟเวอร์ยังไม่ส่งอาชีพ (FriendView FriendRequestView ProfileView) จึงไม่บอกอาชีพ ห้ามเดา */
+export const jobLine = (level: number): string => FRIENDS_TH.level(level);
 
 /** ปุ่มเพิ่มเพื่อนบนโปรไฟล์ตามความสัมพันธ์ */
 export function profileFriendButton(p: ProfileView): { label: string; action: "request" | "accept" | null } {

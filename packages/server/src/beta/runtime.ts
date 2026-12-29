@@ -2,7 +2,8 @@
 import { BetaConfigError, readBetaConfig, type BetaConfig } from "./config.ts";
 import { saveLeftoverProblem, scheduleBackups } from "./backup.ts";
 import { betaLog, setBetaLogFile } from "./log.ts";
-import { BetaLogFile } from "./log-file.ts";
+import { BetaLogFile, removeOldBetaLogs } from "./log-file.ts";
+import { watchSaveDrive } from "./save-watch.ts";
 import { watchProcessErrors } from "./setup.ts";
 import { updateNotice } from "./update-notice.ts";
 
@@ -34,6 +35,7 @@ export function guardSaveOrExit(saveFile: string): void {
 /** เริ่มงานรอบตัวของโหมดจริง คืนฟังก์ชันหยุด (เรียกตอนปิดเซิร์ฟเวอร์ รอไฟล์บันทึกเขียนครบนานสุด 2 วินาที) */
 export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => Promise<void> {
   // (G17.22) บันทึกลงไฟล์ด้วย (stdout เหมือนเดิม): เปิดใหม่ด้วยเครื่องมือไหนก็ไม่หาย
+  const oldLogs = removeOldBetaLogs(cfg.logDir);
   const logFile = new BetaLogFile(cfg.logDir);
   setBetaLogFile(logFile);
   watchProcessErrors();
@@ -46,7 +48,9 @@ export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => Promi
     maxPlayers: cfg.maxPlayers,
     backupEveryHours: cfg.backup.everyHours,
     node: process.version,
+    ...(oldLogs > 0 ? { oldLogsRemoved: oldLogs } : {}),
   });
+  const stopDrive = watchSaveDrive(saveFile);
   if (cfg.inviteCodes.size === 0) console.warn("[beta] คำเตือน: ไม่มีรหัสเชิญ (UPCLASS_OPEN_BETA=1) ทุกคนที่มีลิงก์เข้าเกมได้");
   const stopBackups = scheduleBackups(saveFile, cfg.backup, (r) => {
     if (r.ok) betaLog("backup", { file: r.result.file, bytes: r.result.bytes, ms: r.result.ms, removed: r.result.removed.length });
@@ -55,6 +59,7 @@ export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => Promi
   updateNotice()?.start(); // (G17.42) อ่านไฟล์ประกาศก่อนปิดอัปเดตข้างไฟล์เซฟ
   return async () => {
     stopBackups();
+    stopDrive();
     updateNotice()?.stop();
     betaLog("stop", {});
     await logFile.close();

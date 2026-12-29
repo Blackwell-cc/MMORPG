@@ -26,3 +26,20 @@ test("chargeCoins หักเมื่อพอ ไม่พอไม่หั�
   assert.equal(coins(), 50);
   assert.equal(await save.chargeCoins("no-such-player", 100), false);
 });
+
+test("G9.115 refundCoins คืนครั้งเดียวต่อรหัส แม้ขนานกันหรือเปิดเซิร์ฟเวอร์ใหม่ · ค่าผิดไม่คืน", async (t) => {
+  const saves = tempSaves(t);
+  const first = saves.open();
+  const { playerId } = await first.save.loadOrCreatePlayer("refund-key", "Warper");
+  const coins = async (s: typeof first) => (await s.save.getInventory(playerId)).find((i) => i.itemTypeId === "currency.coin")?.qty ?? 0;
+  const start = await coins(first);
+  assert.deepEqual((await Promise.all([1, 2, 3].map(() => first.save.refundCoins!(playerId, "warp-refund:t1", 100)))).filter(Boolean).length, 1);
+  assert.equal(await coins(first), start + 100);
+  await first.save.close();
+  const again = saves.open();
+  assert.equal(await again.save.refundCoins!(playerId, "warp-refund:t1", 100), false);
+  for (const bad of [0, -100, 1.5]) assert.equal(await again.save.refundCoins!(playerId, "warp-refund:t2", bad), false);
+  assert.equal(await coins(again), start + 100);
+  assert.equal(await again.save.refundCoins!(playerId, "warp-refund:t3", 100), true);
+  assert.equal(await coins(again), start + 200);
+});

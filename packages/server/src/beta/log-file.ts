@@ -4,7 +4,7 @@
 // ไม่ให้เกมสะดุด: เขียนแบบไม่รอ (fs.promises.appendFile) รวมหลายบรรทัดต่อครั้ง เรียงตามลำดับ · คิวเกิน maxQueuedBytes = ทิ้งและนับ
 // เขียนไม่ได้ (ดิสก์เต็ม สิทธิ์ไม่พอ โฟลเดอร์หาย) = ไม่โยนข้อผิดพลาด นับ errors / dropped แล้วพัก retryMs ก่อนลองใหม่
 // โปรเซสกำลังล้ม: flushSync() เขียนที่ค้างในคิวทันที (ตอนนั้นเกมหยุดอยู่แล้ว)
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
 import { appendFile, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
@@ -30,6 +30,29 @@ export interface BetaLogFileStats {
 export function betaLogFileName(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `server-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.log`;
+}
+
+/** (G17.48) เก็บไฟล์บันทึกย้อนหลังกี่วัน */
+export const LOG_KEEP_DAYS = 14;
+
+/** (G17.48 แชมป์ 28 ธ.ค. 2026) ลบไฟล์บันทึกของเซิร์ฟเวอร์ที่วันที่ในชื่อเก่ากว่า 14 วัน · ชื่ออื่นในโฟลเดอร์ไม่แตะ · คืนจำนวนที่ลบ */
+export function removeOldBetaLogs(dir: string, now = new Date(), keepDays = LOG_KEEP_DAYS): number {
+  const oldest = betaLogFileName(new Date(now.getFullYear(), now.getMonth(), now.getDate() - keepDays));
+  let removed = 0;
+  try {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isFile() || !/^server-\d{4}-\d{2}-\d{2}\.log$/.test(e.name) || e.name >= oldest) continue;
+      try {
+        unlinkSync(join(dir, e.name));
+        removed++;
+      } catch {
+        // เปิดค้างอยู่หรือไม่มีสิทธิ์: รอบหน้าค่อยลบ
+      }
+    }
+  } catch {
+    // ยังไม่มีโฟลเดอร์
+  }
+  return removed;
 }
 
 interface Pending {

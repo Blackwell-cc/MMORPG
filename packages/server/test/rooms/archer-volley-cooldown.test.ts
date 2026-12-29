@@ -82,7 +82,7 @@ test("G5.109 ระหว่างคูลดาวน์ยิงปกติ 
   await until(() => casts(p, SEED.id).length === 2 && casts(p, ARCHER_BASIC.moveId).length === 1, "ท่าอื่นออก");
   assert.equal(p.rejected.length, 0);
   assert.equal(ARCHER_SEED.cooldownMs, 0);
-  assert.equal(ARCHER_PIERCE.cooldownMs, 1200);
+  assert.equal(ARCHER_PIERCE.cooldownMs, 3000);
 });
 
 test("G5.109 เปิดหน้าใหม่ในห้องเดิมไม่ล้างคูลดาวน์ · ย้ายห้องเหมือนศรผ่าแนว", async () => {

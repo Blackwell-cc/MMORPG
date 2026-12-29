@@ -1,0 +1,121 @@
+// (G1.32 G1.33) หน้าบัญชี: หลังเข้าสู่ระบบไปได้เฉพาะหน้าของเกมในเว็บเดียวกัน · ช่องว่างหน้าและหลังชื่อบัญชีไม่กันการเข้า
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { checkUsername, nextPage, passwordProblem, USERNAME_HELP } from "../src/ui/account-rules.ts";
+
+// ไฟล์ .css ว่าง และ import.meta.env ที่ Vite ใส่ให้ เฉพาะในการทดสอบนี้
+registerHooks({
+  load(url, context, next) {
+    if (url.endsWith(".css")) return { format: "module", source: "", shortCircuit: true };
+    const out = next(url, context);
+    if (url.includes("/packages/client/src/") && out.source && String(out.source).includes("import.meta.env")) {
+      out.source = 'import.meta.env ??= { BASE_URL: "/", DEV: false, PROD: false, MODE: "test" };\n' + String(out.source);
+    }
+    return out;
+  },
+});
+
+const ORIGIN = "https://play.example";
+const PICKER = "/characters.html";
+
+/** รันหน้าบัญชีตัวจริงกับหน้าเว็บจำลอง: คืนที่อยู่ที่ไปหลังเข้าสู่ระบบ ชื่อและรหัสผ่านที่ส่ง และข้อความ */
+let run = 0;
+async function page(search: string, typed?: { username: string; password: string }, signedIn = false) {
+  const els = new Map<string, Record<string, unknown>>();
+  const el = (s: string) => {
+    if (!els.has(s)) els.set(s, { value: "", textContent: "", hidden: false, disabled: false, type: "password", focus() {}, setAttribute() {}, checked: false, reportValidity: () => true, content: "" });
+    return els.get(s)!;
+  };
+  const went: string[] = [];
+  const posts: { path: string; body: { username: string; password: string } }[] = [];
+  const globals: Record<string, unknown> = {
+    document: { querySelector: (s: string) => el(s), querySelectorAll: () => [], readyState: "loading", images: [], fonts: { status: "loading" }, addEventListener() {}, removeEventListener() {},
+      documentElement: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: { setProperty() {}, removeProperty() {} }, dataset: {} }, head: { append() {}, appendChild() {} },
+      createElement: () => ({ style: {}, dataset: {}, append() {}, setAttribute() {} }), body: null },
+    location: { search, origin: ORIGIN, protocol: "https:", host: "play.example", hostname: "play.example", href: ORIGIN + "/account.html" + search, pathname: "/account.html", assign: (u: string) => went.push(u), replace: (u: string) => went.push(u) },
+    window: { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), innerWidth: 1366, innerHeight: 768, setTimeout, clearTimeout },
+    addEventListener() {},
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    fetch: async (url: string, init?: { body?: string }) => {
+      const path = new URL(url).pathname;
+      if (path.endsWith("/status")) return new Response(JSON.stringify({ enabled: true, authenticated: signedIn }));
+      posts.push({ path, body: JSON.parse(init!.body!) });
+      return new Response(JSON.stringify({ username: "x" }));
+    },
+  };
+  const old = new Map(Object.keys(globals).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)] as const));
+  for (const [k, v] of Object.entries(globals)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  try {
+    await import(`../src/ui/account-page.ts?run=${run += 1}`);
+    await new Promise((r) => setTimeout(r, 5));
+    if (typed) {
+      el("#username").value = typed.username;
+      el("#password").value = typed.password;
+      await (el("form").onsubmit as (e: unknown) => Promise<void>)({ preventDefault() {} });
+    }
+    return { went, posts, message: el("#message").textContent as string, name: el("#username").value as string };
+  } finally {
+    for (const [k, d] of old) {
+      if (d) Object.defineProperty(globalThis, k, d);
+      else Reflect.deleteProperty(globalThis, k);
+    }
+  }
+}
+
+// ค่าหลังอ่าน ?next= แล้ว (ถอด % หนึ่งชั้น)
+const BAD = [
+  "/\t/evil.example/login", "\t//evil.example", "/\n/evil.example/login", "/\r\n/evil.example", "//evil.example/characters.html", "///evil.example/characters.html",
+  "/\\evil.example/characters.html", "\\\\evil.example/", "/\t\\evil.example", "https://evil.example/characters.html", "http:evil.example/characters.html",
+  "https://play.example@evil.example/characters.html", "https://user:pw@play.example/characters.html", "https://play.example.evil.example/", "http://play.example/characters.html",
+  "https://play.example:8443/characters.html", "javascript:alert(1)", "data:text/html,x", "blob:https://play.example/characters.html", "/%2Fevil.example", "/%5Cevil.example", "/%09/evil.example",
+  "/./\t/evil.example", "/account.html?next=/characters.html", "/account-api/logout", "/characters.html/../../evil", "//play.example:1/", "/unknown.html", "https://", "http://[bad", " //evil.example",
+];
+
+test("G1.32 crafted next addresses never leave the game: every one is refused", () => {
+  for (const next of BAD) assert.equal(nextPage(next, ORIGIN), undefined, JSON.stringify(next));
+  for (const next of [null, undefined, ""]) assert.equal(nextPage(next, ORIGIN), undefined);
+});
+
+test("G1.32 the game's own pages keep working, with their settings", () => {
+  for (const [next, to] of [
+    ["/", "/"], ["/?port=2667&entry=1&slot=main", "/?port=2667&entry=1&slot=main"], ["/index.html?entry=1", "/index.html?entry=1"], ["/characters.html", "/characters.html"],
+    ["/characters.html?port=2821&next=//evil.example", "/characters.html?port=2821&next=//evil.example"], ["https://play.example/characters.html", "/characters.html"], ["/x/../characters.html", "/characters.html"],
+  ] as const) assert.equal(nextPage(next, ORIGIN), to);
+});
+
+test("G1.32 the real page: after sign-in, or already signed in, a crafted link ends at the character page", async () => {
+  const typed = { username: "tester_01", password: "long password" };
+  for (const next of BAD) {
+    const search = "?next=" + encodeURIComponent(next);
+    assert.deepEqual((await page(search, typed)).went, [PICKER], JSON.stringify(next));
+    assert.deepEqual((await page(search, undefined, true)).went, [PICKER], JSON.stringify(next));
+  }
+  assert.deepEqual((await page("?port=2821&next=/%09/evil.example/login", typed)).went, [PICKER + "?port=2821"]);
+  assert.deepEqual((await page("?next=" + encodeURIComponent("/index.html?entry=1"), typed)).went, ["/index.html?entry=1"]);
+});
+
+test("G1.33 a space before or after the account name is dropped; the password is sent exactly as typed", async () => {
+  for (const username of [" tester_01", "tester_01 ", "\u00a0tester_01\t ", "tester_01"]) {
+    const r = await page("", { username, password: "  spaces stay  " });
+    assert.deepEqual(r.posts.map((p) => [p.path, p.body.username, p.body.password]), [["/account-api/login", "tester_01", "  spaces stay  "]], JSON.stringify(username));
+    assert.deepEqual(r.went, [PICKER]);
+  }
+  assert.deepEqual(checkUsername("  "), { name: "", error: "กรอกชื่อบัญชีก่อน" });
+});
+
+test("G1.33 a wrong account name or short password says so in Thai and sends nothing", async () => {
+  for (const username of ["ab", "มีนา", "two words", "a".repeat(25), "name!"]) {
+    const r = await page("", { username, password: "long password" });
+    assert.deepEqual([r.posts.length, r.went.length, r.message], [0, 0, USERNAME_HELP], username);
+  }
+  assert.equal((await page("", { username: "tester_01", password: "short" })).message, passwordProblem("short"));
+  assert.equal(passwordProblem("12345678"), undefined);
+  // เบราว์เซอร์ต้องไม่กันก่อนหน้าเราตรวจ และไม่ตัดชื่อที่วางมาพร้อมช่องว่าง
+  const html = readFileSync(new URL("../account.html", import.meta.url), "utf8");
+  const field = /<input id="username"[^>]*>/.exec(html)![0];
+  assert.match(html, /<form novalidate>/);
+  assert.doesNotMatch(field, /pattern=/);
+  assert.ok(Number(/maxlength="(\d+)"/.exec(field)![1]) > 30);
+});

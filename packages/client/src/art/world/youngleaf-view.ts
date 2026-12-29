@@ -2,6 +2,7 @@
 // ตัววาดท่าของ Codex ที่คัดไบต์ตรง (codex/youngleaf/meadow-motion-v2 · youngleaf-break/stun.mjs) + แผ่นภาพ concepts.png
 // ต่อแบบเดียวกับ previews/youngleaf-hunt/paint.mjs (paintMonster) · ท่า/โดน/แตก/สตัน/ตาย มาจากเหตุการณ์ของห้องผ่าน RigClock
 // สืบจาก SlimeView เพื่อใช้หลอด HP โล่ ป้ายสตัน การล็อกเป้า และจุดเรียกเดิมใน world.ts ทั้งหมด
+import { renderScale } from "../../logic/render-scale.ts";
 import { draw as drawGlade } from "./codex/youngleaf/meadow-motion-v2/glade.mjs";
 import { draw as drawForest } from "./codex/youngleaf/meadow-motion-v2/forest.mjs";
 import { draw as drawShell } from "./codex/youngleaf/meadow-motion-v2/shell.mjs";
@@ -98,7 +99,7 @@ function bakePose(look: YoungleafLook, frame: HTMLCanvasElement, state: "idle" |
     return hit;
   }
   if (typeof document === "undefined") return undefined;
-  const dpr = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1));
+  const dpr = Math.max(1, renderScale());
   const s = k * UNIT * 1.25 * dpr;
   const [ax, ay, h] = look.anchor;
   // The 229 px body excludes both ears. Include the full bunny plus headroom

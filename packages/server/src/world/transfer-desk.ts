@@ -41,6 +41,8 @@ export class TransferDesk {
   readonly #tickets = new Map<string, TransferTicket>();
   /** ตั๋วที่ยังไม่ใช้ล่าสุดของผู้เล่นแต่ละคน (ออกใบใหม่แล้วใบเก่ายกเลิก) */
   readonly #openByPlayer = new Map<string, string>();
+  /** (G9.115) ตั๋วที่จ่ายเงินแล้ว: เรียกครั้งเดียวเมื่อตั๋วหมดสิทธิ์โดยไม่มีใครยื่นที่ห้องปลายทาง */
+  readonly #whenUnused = new Map<string, () => void>();
 
   constructor(
     readonly ttlMs: number = TRANSFER_TICKET_MS,
@@ -56,8 +58,7 @@ export class TransferDesk {
     }
     if (!Number.isFinite(now)) throw new TypeError("now ต้องเป็นตัวเลข");
     this.prune(now);
-    const previous = this.#openByPlayer.get(playerId);
-    if (previous !== undefined) this.#tickets.delete(previous);
+    this.revoke(playerId);
     const ticket: TransferTicket = {
       id: this.newId(),
       playerId,
@@ -91,10 +92,12 @@ export class TransferDesk {
 
   /**
    * ตรวจตั๋วโดยไม่ใช้ (กติกาเดียวกับ redeem) · ห้องตรวจตอน onAuth ก่อนตัดสินว่ารับผู้เล่นไหม
-   * แล้วใช้จริงด้วย redeem ตอนวางตัวละครใน onJoin · ไม่เปลี่ยนอะไรในโต๊ะ (ไม่ลบตั๋วหมดอายุ) · ตั๋วที่ได้เป็นสำเนา
+   * แล้วใช้จริงด้วย redeem ตอนวางตัวละครใน onJoin · ไม่เปลี่ยนตั๋วในโต๊ะ (ไม่ลบตั๋วหมดอายุ) · ตั๋วที่ได้เป็นสำเนา
+   * (G9.115) ยื่นที่ห้องปลายทางแล้ว = ได้ย้าย ไม่คืนค่าวาร์ปอีก แม้ตั๋วหมดอายุพอดีก่อน redeem
    */
   check(input: { ticketId: unknown; playerId: string; mapId: string; now: number }): RedeemResult {
     const found = this.#find(input, false);
+    if (found.ok) this.#whenUnused.delete(found.ticket.id);
     return found.ok ? { ok: true, ticket: copy(found.ticket) } : found;
   }
 
@@ -111,6 +114,11 @@ export class TransferDesk {
     if (ticket.toMapId !== mapId) return { ok: false, reason: "wrong-map" };
     if (ticket.usedAt !== null) return { ok: false, reason: "used" };
     return { ok: true, ticket };
+  }
+
+  /** (G9.115) จำว่าตั๋วนี้จ่ายเงินแล้ว · back ถูกเรียกไม่เกินครั้งเดียว และไม่ถูกเรียกเมื่อตั๋วถูกใช้หรือยื่นแล้ว */
+  whenUnused(ticketId: string, back: () => void): void {
+    if (this.#tickets.get(ticketId)?.usedAt === null) this.#whenUnused.set(ticketId, back);
   }
 
   /** ยกเลิกตั๋วที่ยังไม่ใช้ของผู้เล่น (เช่น ออกเกมไปแล้ว) */
@@ -134,6 +142,9 @@ export class TransferDesk {
   #drop(ticket: TransferTicket): void {
     this.#tickets.delete(ticket.id);
     if (this.#openByPlayer.get(ticket.playerId) === ticket.id) this.#openByPlayer.delete(ticket.playerId);
+    const back = this.#whenUnused.get(ticket.id);
+    this.#whenUnused.delete(ticket.id);
+    if (ticket.usedAt === null) back?.();
   }
 }
 

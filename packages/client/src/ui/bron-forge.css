@@ -1,5 +1,5 @@
-.bf-list,.bf-main,.bf-side{display:none}
-.d2 .d2-panel.forge-shop>:not(.d2-head,.bron-nav,.bf-main,.bf-side),
+.bf-list,.bf-main,.bf-side,.bf-foot{display:none}
+.d2 .d2-panel.forge-shop>:not(.d2-head,.bron-nav,.bf-main,.bf-side,.bf-scroll,.bf-foot),
 .d2 .d2-panel.forge-bag>:not(.d2-head,.d2-merchant,.bf-list){display:none!important}
 .forge-bag .bf-list,.forge-shop .bf-main,.forge-shop .bf-side{display:block;position:absolute;font:500 18px/1.5 Prompt,sans-serif;color:#442c1c}
 .bf-list{inset:109px 25px auto}

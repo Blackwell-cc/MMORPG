@@ -1,18 +1,15 @@
-import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 // ลงแต้มสเตตัส ฝั่งเครื่องผู้เล่น · แชมป์ 15 ธ.ค. 2026 (G4.4 · แบบเดียวกับ equip-control.ts)
 // หน้าต่างตัวละคร V88 เรียก ShopActions.allocateStats → ที่นี่ส่ง C2S.allocateStats ครั้งละ 1 คำขอ
 // ค่าจริงมาจาก AllocateStatsResult.growth เสมอ (ผ่านหรือไม่ผ่าน) · ส่งซ้ำด้วยรหัสเดิมได้ผลเดิม ไม่หักแต้มซ้ำ (coord/growth-contract.md)
 // (G4.8) ปุ่มรีเซ็ตแต้มเรียก ShopActions.resetSkills → C2S.resetSkills ครั้งละ 1 คำขอ (ไม่ส่งซ้อนกับการอัปสกิล) ผลจริงจาก ResetSkillsResult.growth
 // (G4.6) หน้าต่างสกิลเรียก ShopActions.learnSkills → C2S.learnSkills ครั้งละ 1 คำขอ กติกาเดียวกัน แยกคิวจากสเตตัส
 import type { AllocateStatsResult, GrowthSnapshot, LearnSkillsResult, RejectedEvent, ResetSkillsResult, StatBlock } from "@upclass/shared";
-import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
-import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
-import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
-import { PendingRequests } from "../logic/requests.ts";
+import { LATE_ANSWER_MS, PendingRequests } from "../logic/requests.ts";
 import { planToAdd } from "../logic/stat-plan.ts";
 import { QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
+import { skillNameOf } from "./hotbar-control.ts";
 import type { GameLink } from "../net/link.ts";
 import type { HudView } from "../view/renderer.ts";
 
@@ -22,14 +19,21 @@ export interface GrowthHost {
   newRequestId(): string;
   /** ข้อมูลเติบโตใหม่จากผลคำขอ (ทางเดียวกับ S2C.growth) */
   applyGrowth(g: GrowthSnapshot): void;
+  /** (G5.112) คำขอที่ไม่ได้คำตอบแบบมีผล (หมดเวลารอ หรือถูกปฏิเสธก่อนตัดสิน) · หน้าต่าง Mage ที่ไม่ได้อยู่ใน HUD ต้องรู้ด้วย */
+  failed?(kind: "stats" | "skills" | "reset", text: string): void;
 }
 
 type StatData = { add: Partial<StatBlock> };
 type SkillData = { ranks: Record<string, number>; resetMage?: true };
 type LogLine = { kind: "stats" | "skills" | "reset"; requestId: string; ok: boolean; reason?: string; spent?: number; repeated?: boolean; duplicate: boolean; rejected?: boolean };
 
+/** แต้มชุดเดียวกันไหม (ช่องที่ไม่มี = 0) */
+const sameStats = (a: Partial<StatBlock>, b: Partial<StatBlock>): boolean =>
+  ([...new Set([...Object.keys(a), ...Object.keys(b)])] as (keyof StatBlock)[]).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+
 export class GrowthControl {
-  private readonly pending = new PendingRequests<StatData>();
+  /** (G14.5) คำตอบที่มาหลังหมดเวลารอยังนับ · กดยืนยันแต้มชุดเดิมซ้ำใช้รหัสเดิม จึงไม่ลงแต้มสองครั้ง */
+  private readonly pending = new PendingRequests<StatData>(LATE_ANSWER_MS);
   private readonly learning = new PendingRequests<SkillData>();
   private readonly resetting = new PendingRequests<true>();
   private readonly done = new SeenOnce(256);
@@ -55,7 +59,7 @@ export class GrowthControl {
     }
     const repeat = requestId !== undefined && this.pending.has(requestId);
     if (!repeat && this.busy) return false;
-    const id = requestId ?? this.host.newRequestId();
+    const id = requestId ?? this.pending.lateId((d) => sameStats(d.add, clean)) ?? this.host.newRequestId();
     if (!link.sendAllocateStats({ requestId: id, add: clean })) return false;
     if (!repeat) this.pending.add(id, { add: clean }, performance.now());
     return true;
@@ -77,7 +81,8 @@ export class GrowthControl {
     if (r.growth && typeof r.growth === "object") this.host.applyGrowth(r.growth);
     if (!pending) return;
     const { hud } = this.host;
-    hud.growthOutcome?.({ kind: "stats", ok: r.ok });
+    // (G14.5) คำตอบเก่ามาช้าขณะรอแต้มชุดใหม่อยู่: ไม่แตะแผนที่กำลังส่ง
+    if (!this.busy) hud.growthOutcome?.({ kind: "stats", ok: r.ok });
     if (!fresh) return;
     if (!r.ok) {
       hud.notice((r.reason && TH.growth.statReasons[r.reason]) || TH.growth.statFail, "warn");
@@ -192,7 +197,7 @@ export class GrowthControl {
       return;
     }
     const [skillId, lv] = entries[0] ?? [];
-    if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(SKILL_BY_ID.get(skillId)?.name ?? ASSASSIN_SKILL_BOOK.get(skillId)?.name ?? ARCHER_SKILL_BOOK.get(skillId)?.name ?? NOVICE_SKILL_BOOK.get(skillId)?.name ?? skillId, lv), "good");
+    if (skillId !== undefined && lv !== undefined) hud.notice(TH.skills.learned(skillNameOf(skillId), lv), "good");
   }
 
   // ---------- ร่วมกัน ----------
@@ -203,7 +208,8 @@ export class GrowthControl {
     const kind = this.pending.take(e.requestId) ? "stats" : this.learning.take(e.requestId) ? "skills" : this.resetting.take(e.requestId) ? "reset" : undefined;
     if (!kind) return false;
     this.push({ kind, requestId: e.requestId, ok: false, reason: e.reason, duplicate: false, rejected: true });
-    this.host.hud.growthOutcome?.({ kind, ok: false });
+    if (kind !== "stats" || !this.busy) this.host.hud.growthOutcome?.({ kind, ok: false });
+    this.host.failed?.(kind, rejectText(e.reason));
     if (!QUIET_REJECTS.has(e.reason)) this.host.hud.notice(rejectText(e.reason), "warn");
     return true;
   }
@@ -216,6 +222,7 @@ export class GrowthControl {
     ] as const) {
       if (q.expire(now, TUNING.pendingTimeoutMs).length > 0) {
         this.host.hud.growthOutcome?.({ kind, ok: false });
+        this.host.failed?.(kind, TH.requestTimeout);
         this.host.hud.notice(TH.requestTimeout, "warn");
       }
     }

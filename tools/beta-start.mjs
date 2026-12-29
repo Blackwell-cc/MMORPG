@@ -1,7 +1,8 @@
 // (G17.7 แชมป์ ทีม F 16 ธ.ค. 2026) เปิดเกมโหมดจริง (เบต้า) ด้วยคำสั่งเดียว: npm run beta
 // 1) อ่านค่าตั้ง (.env ที่รากคลัง ถ้ามี + ตัวแปรแวดล้อม) ผิดกติกา = หยุดก่อน build
 // 2) build หน้าเกม (packages/client/dist) และเขียน build-info.json (commit ที่ build)
-// 3) เปิดเซิร์ฟเวอร์ในโปรเซสนี้: หน้าเกม + WebSocket พอร์ตเดียว (UPCLASS_ENV=production)
+// 3) เปิดเซิร์ฟเวอร์: หน้าเกม + WebSocket พอร์ตเดียว (UPCLASS_ENV=production)
+//    (G17.44) เซิร์ฟเวอร์อยู่ในโปรเซสลูก (ไฟล์นี้กับ --serve) โปรเซสนี้เฝ้า: ล้มเองแล้วเปิดใหม่ให้ · Ctrl+C ปิดทั้งคู่ (beta-keep.mjs)
 //
 //   npm run beta                 build แล้วเปิด
 //   npm run beta -- --no-build   เปิดอย่างเดียว (build ไว้แล้ว)
@@ -14,16 +15,22 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { stampPages } from "./beta-client-build.mjs";
 import { loadBetaEnv } from "./beta-env.mjs";
+import { keepServer } from "./beta-keep.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
 // ค่าที่ตั้งในหน้าต่างคำสั่งมาก่อนค่าในไฟล์ .env (หรือไฟล์ที่ UPCLASS_ENV_FILE ชี้ G18.27)
 const envFile = loadBetaEnv(root);
-if (envFile) console.log(`[beta] อ่านค่าตั้งจาก ${envFile}`);
+const serve = args.includes("--serve"); // โปรเซสลูกที่ตัวเฝ้าเปิด: ตรวจและ build ไปแล้ว เปิดเซิร์ฟเวอร์อย่างเดียว
+if (envFile && !serve) console.log(`[beta] อ่านค่าตั้งจาก ${envFile}`);
 process.env.UPCLASS_ENV = "production";
 
 const { register } = await import("tsx/esm/api");
 register();
+if (serve) {
+  await import(pathToFileURL(join(root, "packages/server/src/index.ts")).href);
+  await new Promise(() => {}); // เซิร์ฟเวอร์จบโปรเซสเองตอนปิด
+}
 const { readBetaConfig, BetaConfigError } = await import(pathToFileURL(join(root, "packages/server/src/beta/config.ts")).href);
 const { saveLeftoverProblem } = await import(pathToFileURL(join(root, "packages/server/src/beta/backup.ts")).href);
 const { saveDiskOf, saveDiskMessage } = await import(pathToFileURL(join(root, "packages/server/src/beta/disk.ts")).href);
@@ -80,4 +87,4 @@ if (!args.includes("--no-build")) {
   process.exit(1);
 }
 
-await import(pathToFileURL(join(root, "packages/server/src/index.ts")).href);
+process.exit(await keepServer({ script: fileURLToPath(import.meta.url), args: ["--no-build", "--serve"], saveFile: cfg.saveFile, port: cfg.port, host: cfg.host }));

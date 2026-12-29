@@ -2,6 +2,7 @@
 // ส่ง C2S.friend / C2S.profile ด้วย requestId (ต่อใหม่ส่งซ้ำรหัสเดิม เซิร์ฟเวอร์ไม่ทำซ้ำ) · ผลซ้ำของรหัสเดิมไม่แจ้งซ้ำ
 // รายชื่อมาจาก S2C.friends ทั้งก้อนเสมอ ไม่เดาผลเอง · การบล็อกและกระซิบเป็นของแชตทีม ค (ต่อผ่าน setBlocks / setWhisper ตอนรวม)
 // ทางเข้า: ปุ่ม O · ปุ่มรายชื่อเพื่อนในหน้าต่างปาร์ตี้ · ดูโปรไฟล์จากเมนูสมาชิกปาร์ตี้ · เมนูชื่อในแชตเรียก openProfile / askAddFriend / askInvite
+import { touchMode } from "../logic/touch-mode.ts";
 import type { FriendAction, FriendEvent, FriendMessage, FriendResult, FriendsSnapshot, ProfileResult, ProfileView } from "@upclass/shared";
 import { TRADE_MIN_LEVEL } from "@upclass/shared/player-interaction.ts";
 import { InteractionPanel } from "../ui/player-interaction.ts";
@@ -126,7 +127,7 @@ export class SocialControl {
     if (!items.length) return false;
     const w = this.host.host.clientWidth || window.innerWidth;
     const h = this.host.host.clientHeight || window.innerHeight;
-    const zoom = Math.min(1, Math.max(.85,hudLayout(w, h, this.host.hudPercent()).css), (w-16)/172, (h-16)/220);
+    const zoom = touchMode() ? 1 : Math.min(1, Math.max(.85,hudLayout(w, h, this.host.hudPercent()).css), (w-16)/172, (h-16)/220);
     const actions = [...items];
     const extra = (["trade","duel"] as const).map(kind => ({
       id:kind, label:kind==="trade" ? "แลกของ · Lv. "+TRADE_MIN_LEVEL : "ท้าประลอง",
@@ -211,7 +212,7 @@ export class SocialControl {
   /** หน้าต่างใดของเพื่อนเปิดอยู่ (ฉากใช้กันคลิกทะลุ/ซูมกล้อง) */
   get duel(){return this.interaction.duel}
   get anyOpen(): boolean {
-    return (this.interaction.active && !this.duel) || this.panel.isOpen || this.menu.isOpen || this.dialogs.isOpen || this.profile.isOpen;
+    return this.interaction.trading || this.panel.isOpen || this.menu.isOpen || this.dialogs.isOpen || this.profile.isOpen;
   }
 
   /** ดูโปรไฟล์ (รหัสหรือชื่อ) */

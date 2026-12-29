@@ -5,6 +5,16 @@ import { CLASS_PROFILES, NOVICE, type FirstClass } from "@upclass/shared/data/no
 
 export const IN_DEVELOPMENT = "กำลังพัฒนา";
 
+/** (G5.118 เจ้าของสั่ง 29 ธ.ค. 2026) คลาสสูงสุดที่เล่นได้จริงตอนนี้ · คลาสที่สูงกว่านี้เปิดดูได้ตามปกติ มีป้ายบอกว่ายังไม่เปิด · เปิดคลาส 2 เมื่อไร (G5.11) เปลี่ยนเลขนี้ที่เดียว */
+export const OPEN_TIER = 1;
+export const classIsOpen = (tier: number): boolean => tier <= OPEN_TIER;
+/** ป้ายสั้นบนภาพและหัวคอลัมน์ */
+export const NOT_OPEN = "ยังไม่เปิดให้เล่น";
+/** บรรทัดเต็มในหน้ารายละเอียด */
+export const notOpenText = (tier: number): string => `คลาส ${tier} ${NOT_OPEN} · เปิดดูข้อมูลก่อนได้ตามปกติ`;
+/** บรรทัดบนแถบล่างของแผนผังทั้งสาย */
+export const NOT_OPEN_MAP = `คลาส ${OPEN_TIER + 1} ขึ้นไป${NOT_OPEN} · กดดูได้ตามปกติ`;
+
 /** อาชีพหนึ่งขั้นในสาย (รูปเดียวกับข้อมูลในหน้าเส้นทางอาชีพเดิม) */
 export interface PathJob {
   id: string;
@@ -40,10 +50,10 @@ export function classBranches(jobs: readonly PathJob[]): PathBranch[] {
     });
 }
 
-/** ลำดับบนหน้า (หัวหน้าสั่ง 25 ธ.ค.): Warrior → Archer → Mage */
-export const PATH_ORDER: readonly FirstClass[] = ["warrior", "archer", "mage"];
+/** ลำดับบนหน้า (หัวหน้าสั่ง 25 ธ.ค.): Warrior → Archer → Mage → Assassin */
+export const PATH_ORDER: readonly FirstClass[] = ["warrior", "archer", "mage", "assassin"];
 
-/** อาชีพแรกทั้งสามตามลำดับบนหน้า · ไม่มีข้อมูลสาย = ชื่อจาก CLASS_PROFILES และไม่มีสายถัดไป */
+/** อาชีพแรกทั้งสี่ตามลำดับบนหน้า · ไม่มีข้อมูลสาย = ชื่อจาก CLASS_PROFILES และไม่มีสายถัดไป */
 export function classPaths(source: Partial<Record<FirstClass, readonly PathJob[]>>): PathClass[] {
   return PATH_ORDER.map((id) => {
     const jobs = source[id] ?? [];

@@ -1,7 +1,11 @@
+import { boostOf } from "@upclass/shared/boosts.ts";
 import { smoothPanels } from "./panel-surface.ts";
+import { touchMode } from "../logic/touch-mode.ts";
+import { touchFlow } from "./touch-flow.ts";
 import { paintQuality } from "./gear-quality.ts";
 import { optionText } from "@upclass/shared/data/meadow-quality.ts";
 import { itemCardData } from "../logic/item-card.ts";
+import { itemCompareSummary } from "./item-compare-view.ts";
 import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
 import { whenIdle } from "../logic/idle.ts";
 import { itemCardBody } from "./item-card-view.ts";
@@ -239,10 +243,19 @@ export class V88Windows {
     this.cu = this.buildCharacter(this.panels.character);
     this.ui = this.buildBag(this.panels.bag);
     this.pu = this.buildPopup();
+    if (touchMode()) this.touchLayout();
     // (G7.113) กล่องลอยในร้านและคลังนับชิ้นเซ็ตจากของที่สวมอยู่จริงเหมือนกล่องในกระเป๋า
     setItemCardContext(() => ({ equipped: this.equipped, equipmentClass: this.stats?.equipmentClass, level: this.stats?.level }));
     // (G7.129) ตัวเทียบชิ้นที่ชี้กับที่ใส่อยู่: กระเป๋า คลัง ร้าน และรางวัลเควสใช้ตัวเดียวกัน
     setGearComparer(() => this.comparer);
+  }
+
+  /** (G15.51) จอสัมผัส: เรียงชิ้นเดิมใหม่ให้เต็มจอ ไม่ย่อตัวหนังสือ */
+  private touchLayout(): void {
+    for (const k of PANEL_KEYS) this.panels[k].style.setProperty("--d2-board", d2BoardImageScaled(0.5));
+    const head = (k: PanelKey) => this.panels[k].querySelector<HTMLElement>(".d2-head");
+    touchFlow(this.panels.character, head("character"), { cols: [[0, 417, 340], [417, 800, 330]], hide: ".v88-divider,.v88-rule", fixed: ".v88-hero-panel" });
+    touchFlow(this.panels.bag, head("bag"), { cols: [[0, 600, 340]], strips: [".v88-cat"], lists: ".v88-slots" });
   }
 
   // ---------- เปิด ปิด ----------
@@ -259,6 +272,7 @@ export class V88Windows {
   /** (G7.112) ปุ่มกระเป๋าในเมนูและปุ่ม I: เปิดกระเป๋าคู่หน้าตัวละคร · ครบสองบานแล้วกดซ้ำ = ปิดทั้งคู่ (logic v88BagKey) */
   toggle(): void {
     const next = v88BagKey({ character: this.isShown("character"), bag: this.isShown("bag") });
+    if (touchMode()) return this.toggleBag();
     if (!next.character && !next.bag) return this.close();
     for (const k of PANEL_KEYS) if (next[k]) this.open(k);
   }
@@ -277,6 +291,8 @@ export class V88Windows {
   open(key: PanelKey = "bag"): void {
     if (this.isShown(key)) return;
     needWindowPictures();
+    // (G15.51) จอสัมผัสเปิดทีละหน้าต่าง
+    if (touchMode()) for (const k of PANEL_KEYS) if (k !== key && this.isShown(k)) this.hide(k);
     if (!this.opened) {
       this.opened = true;
       // (G9.80 ต่อ 5 แก้ 2) ชุด V97 ที่ถือไว้ (ภาพร้าน ภาพหน้าต่างอื่น) เข้าคิว · ภาพของกระเป๋าบนจอมาจาก CSS/รูปบนจอเอง
@@ -504,6 +520,7 @@ export class V88Windows {
   private layout(): void {
     const host = this.root.parentElement;
     if (!host) return;
+    if (touchMode()) return void (this.fit = { ...this.fit, scale: 1, x: 0, y: 0 });
     const r = host.getBoundingClientRect();
     this.fit = v88Fit(r.width || window.innerWidth, r.height || window.innerHeight, this.deps.hotbarTop?.());
     this.stage.style.transform = `translate(${this.fit.x}px, ${this.fit.y}px) scale(${this.fit.scale})`;
@@ -561,7 +578,7 @@ export class V88Windows {
   /** ลากหัวหน้าต่างเพื่อย้าย (ปุ่มในหัวยังกดได้ตามปกติ) */
   private mover(head: HTMLElement, key: PanelKey): void {
     head.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+      if (touchMode() || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
       e.preventDefault();
       this.closeDetail();
       const start = { x: e.clientX, y: e.clientY, ox: this.offset[key].x, oy: this.offset[key].y };
@@ -1077,8 +1094,9 @@ export class V88Windows {
     const pu = this.pu;
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
     const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
-    if (pu.pop.dataset.key === key) return;
-    pu.pop.dataset.key = key;
+    const shown = touchMode() ? `${key}|${this.comparerKey}` : key;
+    if (pu.pop.dataset.key === shown) return;
+    pu.pop.dataset.key = shown;
     pu.pop.dataset.stack = line.stackId;
     pu.pop.setAttribute("aria-label", card.name);
     pu.ico.replaceChildren();
@@ -1089,6 +1107,11 @@ export class V88Windows {
     pu.sub.textContent = card.sub;
     pu.sub.style.color = card.subColor ?? "";
     pu.card.replaceChildren(itemCardBody(card));
+    // (G15.51) จอสัมผัสไม่มีการชี้: ผลเทียบกับชิ้นที่สวมอยู่ขึ้นบนสุดของกล่องที่แตะ
+    if (touchMode() && !worn) {
+      const cmp = this.comparer.compare(line);
+      if (cmp) pu.card.prepend(itemCompareSummary(cmp));
+    }
     const pending = this.lockPending.has(line.stackId);
     pu.lockBtn.replaceChildren();
     img(d2Art("badge-locked"), "d2-lock-ico", pu.lockBtn);
@@ -1098,12 +1121,18 @@ export class V88Windows {
     pu.lockBtn.dataset.locked = String(line.locked === true);
     pu.lockNote.textContent = pending ? TH.v88.lockPending : !this.lockAvailable ? TH.v88.lockTownOnly : line.locked ? TH.v88.lockedTag : "";
     // (อุปกรณ์ขั้น B) ของที่สวมอยู่ล็อกไม่ได้ · ปุ่มสวมใส่/ถอดเฉพาะอุปกรณ์
-    const showEquip = worn !== undefined || eq.kind !== "none";
+    const boost = boostOf(line.itemTypeId);
+    const showEquip = !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
     pu.equipNote.hidden = !showEquip;
-    if (showEquip) {
+    if (boost) {
+      pu.equipBtn.textContent = "ใช้งาน";
+      pu.equipBtn.disabled = !!line.locked || !this.actions?.useBoost;
+      pu.equipBtn.title = boost.effect;
+      pu.equipNote.textContent = boost.bound ? "ติดตัวละคร · ขายหรือเทรดไม่ได้" : "แลกเปลี่ยนกับผู้เล่นได้";
+    } else if (showEquip) {
       const act = worn ? this.actions?.unequip : this.actions?.equip;
       pu.equipBtn.textContent = worn ? TH.equip.takeOff : TH.equip.wear;
       const blocked = this.equipBlock(eq);
@@ -1187,6 +1216,10 @@ export class V88Windows {
   private quickEquip(stackId: string): void {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
+    if (boostOf(line.itemTypeId)) {
+      if (!line.locked && this.actions?.useBoost?.(stackId)) this.closeDetail();
+      return;
+    }
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
     if (eq.kind === "none" || !this.actions?.equip) return;
     const blocked = this.equipBlock(eq);
@@ -1204,6 +1237,7 @@ export class V88Windows {
   private pressEquipButton(): void {
     const d = this.detail;
     if (!d || !this.actions) return;
+    if (!d.equippedSlot && boostOf(this.bag.find(l=>l.stackId===d.stackId)?.itemTypeId)) return this.quickEquip(d.stackId);
     const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId);
     if (sent) this.closeDetail();
   }

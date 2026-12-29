@@ -39,7 +39,7 @@ test("ตารางเติบโต: 6 สเตตัสตามเอก�
   assert.equal(GROWTH.job.expToNext.length, GROWTH.job.maxLevel - 1, "Job 1→2 ถึง 9→10");
   // (G4.34 เจ้าของตัดสิน 27 ธ.ค. 2026) Job ของอาชีพสูงสุดเท่าเลเวลตัวละคร
   assert.equal(GROWTH.job.classMaxLevel, MAX_LEVEL);
-  assert.equal(GROWTH.job.classExpToNext.length, GROWTH.job.classMaxLevel - 1, "Job 1→2 ถึง 48→49");
+  assert.equal(GROWTH.job.classExpToNext.length, GROWTH.job.classMaxLevel - 1, "Job 1→2 ถึง 49→50");
   assert.equal(SKILL_BY_ID.size, SKILLS.length);
   for (const s of SKILLS) {
     assert.ok(s.startRank >= 0 && s.startRank <= s.maxRank, s.id);
@@ -100,8 +100,8 @@ test("แต้มสกิล: Job Lv 1 ได้แต้มเริ่มต
   assert.equal(skillPointsEarned(1), GROWTH.skillPoints.start);
   assert.equal(skillPointsEarned(3), GROWTH.skillPoints.start + 2 * k);
   assert.equal(skillPointsEarned(99), skillPointsEarned(GROWTH.job.maxLevel));
-  // (G4.34) อาชีพได้แต้มต่อถึง Job 49 · ก่อนเปลี่ยนอาชีพหยุดที่ Job 10
-  for (const id of FIRST_CLASSES) assert.deepEqual([10, 11, 49, 99].map((n) => skillPointsEarned(n, id)), [9, 10, 48, 48], id);
+  // (G4.34 G4.39) อาชีพได้แต้มต่อถึง Job 50 · ก่อนเปลี่ยนอาชีพหยุดที่ Job 10
+  for (const id of FIRST_CLASSES) assert.deepEqual([10, 11, 49, 50, 99].map((n) => skillPointsEarned(n, id)), [9, 10, 48, 49, 49], id);
   for (const id of ["novice", GROWTH.job.startJobId, undefined]) assert.equal(skillPointsEarned(49, id), 9, String(id));
   assert.equal(novicePointsEarned(49), 9);
   // ระดับจริง = ระดับเริ่มต้นในตาราง + ที่ลง
@@ -113,16 +113,16 @@ test("แต้มสกิล: Job Lv 1 ได้แต้มเริ่มต
 test("ลงแต้มสกิล: ระบุระดับเป้าหมาย (ไม่ใช่จำนวนที่เพิ่ม) · ส่งเป้าเดิมซ้ำไม่ลงเพิ่ม", () => {
   const def = SKILL_BY_ID.get(SKILL1)!;
   const jobFor = (points: number) => 1 + Math.ceil((points - GROWTH.skillPoints.start) / GROWTH.skillPoints.perJobLevel);
-  const job = jobFor(3);
-  const had = { "warrior.thrust": 1 }; // (G5.92) ดาบกวาดต้องเรียนแทงเปิดทางก่อน
+  const job = jobFor(7);
+  const had = { "warrior.thrust": 5 }; // (G5.92) ดาบกวาดต้องเรียนแทงเปิดทางก่อน (G5.111) ระดับ 5
   const d = decideLearn(job, had, { [SKILL1]: def.startRank + 2 });
   assert.deepEqual(d, { ok: true, skillsLearned: { ...had, [SKILL1]: 2 }, ranks: { [SKILL1]: def.startRank + 2 }, spent: 2 });
-  assert.equal(skillPointsLeft(job, { ...had, [SKILL1]: 2 }), skillPointsEarned(job) - 3);
+  assert.equal(skillPointsLeft(job, { ...had, [SKILL1]: 2 }), skillPointsEarned(job) - 7);
   // เป้าเดิมกับค่าปัจจุบัน = ไม่มีอะไรให้ลง (ส่งซ้ำแบบนี้ไม่หักแต้ม แม้ requestId ใหม่)
   const same = decideLearn(job, { ...had, [SKILL1]: 2 }, { [SKILL1]: def.startRank + 2 });
   assert.deepEqual(same, { ok: false, reason: "nothing-to-learn" });
   // สกิลอื่นที่เท่าระดับปัจจุบันข้ามได้ ไม่นับ
-  const skip = decideLearn(job, had, { [SKILL1]: def.startRank + 1, "warrior.thrust": 1 });
+  const skip = decideLearn(job, had, { [SKILL1]: def.startRank + 1, "warrior.thrust": 5 });
   assert.equal(skip.ok && skip.spent, 1);
 });
 
@@ -131,11 +131,14 @@ test("(G5.92) ผังอาชีพเริ่ม 0 ทุกท่า (G5.1
   assert.equal(classStartPoints(true), 0);
   for (const [job, table] of Object.entries(trees)) {
     for (const s of table.values()) assert.equal(s.startRank, 0, s.id);
-    const free = FREE_RANKS_BEFORE_G592[job]!;
-    const d = decideLearn(1, {}, free, table, classStartPoints(false));
-    assert.ok(d.ok, `${job} ${JSON.stringify(d)}`);
-    assert.ok(d.spent <= 5, `${job} ${d.spent}`);
-    assert.equal(decideLearn(1, {}, free, table).ok, false, "ไม่มีแต้มอาชีพ = ลงไม่ได้");
+    // (G5.111) ชุดฟรีเดิมใช้กับการคืนแต้มครั้งก่อนเท่านั้น: ทุกท่าในชุดยังมีในผังและไม่เกินระดับสูงสุด
+    for (const [id, rank] of Object.entries(FREE_RANKS_BEFORE_G592[job]!)) assert.ok(rank <= table.get(id)!.maxRank, id);
+    // 9 แต้มแรก = ท่าแรกระดับ 5 และท่าที่สองระดับ 4
+    const first = [...table.values()].find((s) => s.kind === "active" && !s.needs)!, second = [...table.values()].find((s) => s.needs?.skillId === first.id)!;
+    const start = { [first.id]: 5, [second.id]: 4 };
+    const d = decideLearn(1, {}, start, table, classStartPoints(false));
+    assert.ok(d.ok && d.spent === 9, `${job} ${JSON.stringify(d)}`);
+    assert.equal(decideLearn(1, {}, start, table).ok, false, "ไม่มีแต้มอาชีพ = ลงไม่ได้");
   }
   assert.deepEqual([skillPointsLeft(1, {}, classStartPoints(false)), skillPointsLeft(GROWTH.job.maxLevel, {}, classStartPoints(false))], [9, 18]);
   assert.equal(classStartPoints(false), skillPointsLeft(GROWTH.job.expToNext.length + 1, {}), "Novice Job 10 ได้คืนครบ");
@@ -194,7 +197,7 @@ test("(G4.27) ตาราง Job EXP สองชุด: ก่อนเปล�
   // (G4.31 เจ้าของสั่ง 26 ธ.ค. "เวลไวขึ้น") ลดตามตาราง EXP ตัวละคร (เดิม 160…1510 และคลาส 250…2500)
   const trainee = [80, 120, 170, 240, 320, 410, 520, 640, 770, 0];
   for (const id of [undefined, "novice", GROWTH.job.startJobId, "unknown"]) assert.deepEqual(steps.map((lv) => jobExpToNext(lv, id)), trainee, String(id));
-  // (G4.34 27 ธ.ค.) เก้าขั้นแรกคงเดิม · เดิม Job 10 คือสูงสุด (0) ตอนนี้ไปต่อถึง 49
+  // (G4.34 27 ธ.ค.) เก้าขั้นแรกคงเดิม · เดิม Job 10 คือสูงสุด (0) ตอนนี้ไปต่อถึง 50
   const cls = [175, 310, 485, 625, 800, 970, 1180, 1420, 1735, 1950];
   for (const id of ["warrior", "mage", "archer"]) assert.deepEqual(steps.map((lv) => jobExpToNext(lv, id)), cls, id);
   // EXP เท่ากัน อาชีพต่างกัน ขึ้นไม่เท่ากัน และยอดที่ต้องเก็บถัดไปมาจากตารางเดียวกัน
@@ -202,10 +205,12 @@ test("(G4.27) ตาราง Job EXP สองชุด: ก่อนเปล�
   assert.deepEqual(applyJobExpGain(1, 0, 390, "mage"), { jobLevel: 2, jobExp: 215, jobExpToNext: 310, leveledUp: true, levelsGained: 1 });
   assert.deepEqual(applyJobExpGain(9, 0, 1734, "archer"), { jobLevel: 9, jobExp: 1734, jobExpToNext: 1735, leveledUp: false, levelsGained: 0 });
   assert.deepEqual(applyJobExpGain(9, 1734, 1, "archer"), { jobLevel: 10, jobExp: 0, jobExpToNext: 1950, leveledUp: true, levelsGained: 1 });
-  // (G4.34) เซฟเดิมที่ Job 10 EXP 0 ไปต่อได้ทันที · Job 49 คือสูงสุด EXP เป็น 0
+  // (G4.34) เซฟเดิมที่ Job 10 EXP 0 ไปต่อได้ทันที · Job 50 คือสูงสุด EXP เป็น 0
   assert.deepEqual(applyJobExpGain(10, 0, 1951, "warrior"), { jobLevel: 11, jobExp: 1, jobExpToNext: 2350, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyJobExpGain(48, 0, 10_000_000, "mage"), { jobLevel: 49, jobExp: 0, jobExpToNext: 0, leveledUp: true, levelsGained: 1 });
-  assert.deepEqual(applyJobExpGain(49, 0, 50, "mage"), { jobLevel: 49, jobExp: 0, jobExpToNext: 0, leveledUp: false, levelsGained: 0 });
+  assert.deepEqual(applyJobExpGain(49, 0, 10_000_000, "mage"), { jobLevel: 50, jobExp: 0, jobExpToNext: 0, leveledUp: true, levelsGained: 1 });
+  assert.deepEqual(applyJobExpGain(50, 0, 50, "mage"), { jobLevel: 50, jobExp: 0, jobExpToNext: 0, leveledUp: false, levelsGained: 0 });
+  // (G4.39) คนที่ตัน Job 49 ของรุ่นก่อน (EXP 0) ไปต่อได้ทันที
+  assert.deepEqual(applyJobExpGain(49, 0, 50, "mage"), { jobLevel: 49, jobExp: 50, jobExpToNext: 20500, leveledUp: false, levelsGained: 0 });
   assert.deepEqual(applyJobExpGain(10, 0, 5000, "novice"), { jobLevel: 10, jobExp: 0, jobExpToNext: 0, leveledUp: false, levelsGained: 0 });
   // หน้าต่างของผู้เล่นได้ยอดจากตารางของอาชีพตัวเอง
   const view = (jobId: string) => growthSnapshot({ level: 10, jobId, jobLevel: 1, jobExp: 0, mp: 0, maxMp: 1, record: freshGrowth() }).jobExpToNext;
@@ -222,15 +227,15 @@ test("(G4.34) ตาราง Job ของอาชีพ: ขั้นไม�
   for (const perLevel of [3, 9, 15]) {
     let hero = { level: 10, exp: 0 }, job = { jobLevel: 1, jobExp: 0 };
     const at: Record<number, number> = {};
-    for (let kills = 0; job.jobLevel < 49; kills++) {
-      assert.ok(kills < 200_000, "Job 49 ไปถึงได้");
+    for (let kills = 0; job.jobLevel < 50; kills++) {
+      assert.ok(kills < 200_000, "Job 50 ไปถึงได้");
       const exp = perLevel * hero.level + (kills % 7);
       hero = applyExpGain(hero.level, hero.exp, exp);
       job = applyJobExpGain(job.jobLevel, job.jobExp, jobExpFromBaseExp(exp), "archer");
       at[job.jobLevel] ??= hero.level + (hero.level < MAX_LEVEL ? hero.exp / EXP_TO_NEXT[hero.level - 1]! : 0);
     }
     assert.ok(at[10]! >= 14.8 && at[10]! <= 15.4, `Job 10 ตอน Lv ${at[10]}`);
-    assert.ok(at[49]! >= 48.5 && at[49]! <= 49, `Job 49 ตอน Lv ${at[49]}`);
+    assert.ok(at[50]! >= 49.4 && at[50]! <= 50, `Job 50 ตอน Lv ${at[50]}`);
   }
 });
 

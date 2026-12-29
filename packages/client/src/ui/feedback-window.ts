@@ -4,6 +4,7 @@
 import { FEEDBACK_KINDS, FEEDBACK_TEXT_MAX, checkFeedbackText, feedbackTextLength, normalizeFeedbackText, type FeedbackKind } from "@upclass/shared";
 import { ICON } from "../art/hud/paint.ts";
 import { FEEDBACK_OPEN_EVENT, FEEDBACK_TEXT as T, bindFeedbackLink, feedbackFailText, newFeedbackRequestId, sendFeedback, type FeedbackOutcome } from "../logic/feedback-send.ts";
+import { tapWords } from "../logic/touch-text.ts";
 import type { GameLink } from "../net/link.ts";
 import { HudWindow } from "./hud-windows.ts";
 import { el } from "./town-panels.ts";
@@ -107,7 +108,7 @@ export class FeedbackWindow extends HudWindow {
     close.addEventListener("click", () => this.close());
 
     // ---- แถบล่าง ----
-    this.noteLeft.textContent = "Ctrl+Enter ส่ง · Esc ปิด";
+    this.noteLeft.textContent = tapWords("Ctrl+Enter ส่ง · Esc ปิด");
     this.noteRight.textContent = "";
     this.choose("bug", false);
   }

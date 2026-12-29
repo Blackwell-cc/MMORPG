@@ -32,6 +32,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, stampPages, switchDiff } from "./beta-client-build.mjs";
+import { standDown } from "./beta-keep.mjs";
 import { portOwner, wmiStart } from "./beta-win.mjs";
 import { clearNotice, MINUTES_MAX, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
 import { defaultStateFile, liveOrigins, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
@@ -272,6 +273,12 @@ async function stopServer(port, pid) {
   say(`หยุดเซิร์ฟเวอร์ PID ${owner.pid} แล้ว พอร์ต ${port} ว่าง`);
 }
 
+/** (G17.44) เซิร์ฟเวอร์ที่ล้มไปแล้วและตัวเฝ้ากำลังจะเปิดใหม่บนเซฟนี้: สั่งเลิกก่อนเปิดรุ่นอื่นหรือกู้เซฟ */
+function cancelRestart(saveFile) {
+  const pid = standDown(saveFile);
+  if (pid !== undefined) say(`เซิร์ฟเวอร์เดิมล้มและกำลังจะเปิดใหม่เอง (ตัวเฝ้า PID ${pid}) สั่งเลิกแล้ว`);
+}
+
 function smoke(root, port) {
   const r = spawnSync(process.execPath, ["--import", "tsx", "tools/beta-smoke.mts", "--url", `http://127.0.0.1:${port}`, "--no-join"], {
     cwd: root,
@@ -397,6 +404,7 @@ async function check() {
 
 async function rollback(old, port, restoreFile) {
   need(oldRoot && old, "ถอยกลับต้องมี --old");
+  cancelRestart(old.saveFile);
   const owner = portOwner(port);
   if (owner) await stopServer(port);
   const save = inspect(old.saveFile);
@@ -607,6 +615,7 @@ async function main() {
           if (existsSync(log)) for (const l of readFileSync(log, "utf8").trim().split("\n").slice(-15)) say(`  ${tag}| ${l}`);
           throw err;
         } finally {
+          cancelRestart(save);
           if (portOwner(spare)) await stopServer(spare);
         }
       };
@@ -623,6 +632,7 @@ async function main() {
   if (mode === "start") {
     // (G17.25) เปิดเบต้าตอนพอร์ตว่าง: ไม่มีของเดิมให้ถอยกลับ ตรวจไม่ผ่าน = ปิดตัวที่เพิ่งเปิดแล้วบอกสภาพ
     need(!c.live && !c.owner, `พอร์ต ${c.fresh.port} มีเซิร์ฟเวอร์อยู่แล้ว (PID ${c.owner?.pid ?? "?"}) ใช้ go แทน`);
+    cancelRestart(c.fresh.saveFile);
     // สำเนาไฟล์เซฟดิบ (รวม -wal -shm) ก่อน: ไม่มีโปรเซสเปิดเซฟ คัดลอกตรงได้ครบ (กันพลาดก่อนเซิร์ฟเวอร์รวม WAL)
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
     const raw = join(dirname(c.fresh.backupDir), `raw-before-start-${stamp}`);
@@ -654,6 +664,7 @@ async function main() {
       say(`เซฟโหลดครบ: ผู้เล่น ${after.players} · รุ่นข้อมูล ${after.schema}`);
     } catch (err) {
       say(`ไม่ผ่าน: ${err instanceof Error ? err.message : err}`);
+      cancelRestart(c.fresh.saveFile);
       if (portOwner(c.fresh.port)) await stopServer(c.fresh.port);
       say(`สภาพตอนนี้: เกมปิดอยู่ (พอร์ต ${c.fresh.port} ว่าง) · เซฟ ${c.fresh.saveFile} · ชุดสำรอง ${b.file} · สำเนาดิบ ${raw}`);
       process.exitCode = 1;
@@ -684,6 +695,7 @@ async function main() {
   const again = await health(c.fresh.port);
   need(again?.players === 0, `มีผู้เล่นเข้ามาระหว่างสำรอง (${again?.players}) ไม่อัปเดต`);
   await stopServer(c.fresh.port, pid);
+  cancelRestart(c.fresh.saveFile);
   dropNotice(c.fresh);
   let switchWarnings = [];
   try {

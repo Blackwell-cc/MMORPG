@@ -453,6 +453,12 @@ async function killOne(page, timeoutMs = 120_000) {
   return undefined;
 }
 
+/** killOne ไม่ได้ผล: หลุดไปแมพอื่น ล้ม หรือหมดเวลาจริง */
+async function whyNoKill(page) {
+  const v = await page.view(), self = me(v);
+  return `ฆ่าไม่สำเร็จ · อยู่แมพ ${v?.mapId} · ท่า ${v?.pose?.kind} · HP ${self?.hp} · จุด ${Math.round(self?.drawn?.x)},${Math.round(self?.drawn?.y)}`;
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = findChrome();
@@ -554,6 +560,8 @@ async function main() {
       await c.shot("04a-invite-card");
       await c.press(".pty-invite-card .pty-cream");
       const declined = await waitFor("ก ได้ข่าวปฏิเสธ", async () => ((await a.party())?.events ?? []).some((e) => e.kind === "declined" && e.name === NAMES.c), 5_000).catch(() => false);
+      // (G11.54) ถูกปฏิเสธแล้วต้องรอ 30 วินาทีจึงชวนคนเดิมได้อีก
+      await sleep(31_000);
       await sleep(500);
       await invite();
       await c.press(".pty-invite-card .pty-gold");
@@ -573,7 +581,7 @@ async function main() {
       const exp0 = Object.fromEntries(await Promise.all([a, b, c].map(async (p) => [p.label, me(await p.view())?.exp ?? -1])));
       const lv0 = Object.fromEntries(await Promise.all([a, b, c].map(async (p) => [p.label, me(await p.view())?.level ?? -1])));
       const kill = await killOne(a);
-      if (!kill) return { pass: false, detail: "ฆ่าสไลม์ไม่สำเร็จในเวลาที่ให้" };
+      if (!kill) return { pass: false, detail: await whyNoKill(a) };
       const got = await waitFor("EXP ทุกคนเพิ่ม", async () => {
         const now = Object.fromEntries(await Promise.all([a, b, c].map(async (p) => [p.label, me(await p.view())])));
         const up = (l) => now[l] && (now[l].level > lv0[l] || now[l].exp > exp0[l]);
@@ -632,7 +640,7 @@ async function main() {
       const snap = async () => Object.fromEntries(await Promise.all([a, b, c].map(async (p) => [p.label, me(await p.view())])));
       const before = await snap();
       const kill = await killOne(a);
-      if (!kill) return { pass: false, detail: "ฆ่าสไลม์ไม่สำเร็จในเวลาที่ให้" };
+      if (!kill) return { pass: false, detail: await whyNoKill(a) };
       const up = (now, l) => now[l] && (now[l].level > before[l].level || now[l].exp > before[l].exp);
       const got = await waitFor("ก ข ได้ EXP", async () => {
         const now = await snap();

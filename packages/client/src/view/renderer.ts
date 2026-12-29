@@ -8,6 +8,7 @@
 // ตัววาดห้ามคำนวณดาเมจ ตำแหน่ง หรือผลใด ๆ เอง ทำหน้าที่วาดอย่างเดียว
 import type { ChatEvent } from "@upclass/shared";
 import type { ChatPanel } from "../ui/chat-panel.ts";
+import type { HudTouch } from "../ui/touch-controls.ts";
 import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, CombatStatsView, MonsterMode, StatBlock } from "@upclass/shared";
@@ -507,6 +508,8 @@ export interface GrowthView {
   statPoints?: number;
   /** (G4.35) เซิร์ฟเวอร์เพิ่งคืนแต้มสเตตัสทั้งหมดให้ (มีครั้งเดียว) · HUD บอกผู้เล่น */
   statsRefunded?: number;
+  /** (G5.111) เซิร์ฟเวอร์เพิ่งคืนแต้มสกิลทั้งหมดให้ (มีครั้งเดียว) */
+  skillsRefunded?: number;
   skillRanks?: Record<string, number>;
   skillPoints?: number;
   /** (G5.82) ผังสกิลจาก S2C.growth.skillTree · "novice" = หน้าต่างสกิลแสดงผัง Novice */
@@ -535,6 +538,7 @@ export interface ShopActions {
   /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ซื้อจาก shop.stock · เซิร์ฟเวอร์รับ 1 ชนิดต่อคำขอ ไม่เกิน BUY_MAX_QTY · ไม่มี = ปุ่มยืนยันซื้อปิด */
   buy?(lines: { itemTypeId: string; qty: number }[]): boolean;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมกองนี้ / ถอดช่องนี้ · false = ไม่ได้ส่ง (มีคำขอค้าง ไม่ได้เชื่อมต่อ เซิร์ฟเวอร์ไม่รองรับ) · ไม่มี = ไม่มีปุ่มสวม/ถอด */
+  useBoost?(stackId:string):boolean;
   equip?(stackId: string): boolean;
   unequip?(slot: string): boolean;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ยืนยันแต้มสเตตัสที่จัดไว้ (C2S.allocateStats ครั้งเดียว) · add = แต้มที่เพิ่มต่อค่า */
@@ -619,6 +623,7 @@ export interface HudView {
   updateShop?(view: ShopView): void;
   closeShop?(): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ฉากบอกช่องทางส่งคำขอร้านและล็อก ครั้งเดียวตอนสร้างฉาก */
+  setBoosts?(state:import("@upclass/shared/boosts.ts").BoostState, claim:()=>void, refresh:()=>void):void;
   setShopActions?(actions: ShopActions): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
   setLockAvailable?(available: boolean): void;
@@ -645,6 +650,8 @@ export interface HudView {
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;
+  /** (G2.21) แถบลัดให้ปุ่มบนจอมือถือใช้ */
+  readonly touch?: HudTouch;
   /** (ลูกทีม ค เพิ่ม r8) มีหน้าต่างของ HUD เปิดอยู่ (กระเป๋า ร้าน ตั้งค่า) ฉากใช้ตัดสินว่า Esc ปิดอะไร */
   windowOpen?(): boolean;
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ที่ผู้เล่นเลือกตอนนี้ (75–110) ให้กรอบปาร์ตี้ย่อ/ขยายตาม */

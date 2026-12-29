@@ -7,6 +7,7 @@ import { forgeStat, forgeStep, FORGE_MAX, type ForgeDecision, type ForgeFailure 
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import type { ShopView } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 import "./bron-forge.css";
 
 const errors: Record<ForgeFailure, string> = {
@@ -31,15 +32,20 @@ export class BronForge {
   private list: HTMLElement;
   private main: HTMLElement;
   private side: HTMLElement;
+  /** (G15.57) จอสัมผัส: แถบล่างค้างไว้ (ของที่เลือก ค่าตีบวก ปุ่มตีบวก) · รายการอุปกรณ์อยู่หน้าเดียวกับร้าน เลื่อนด้วยกัน */
+  private foot: HTMLElement | undefined;
   private frame?: number;
   private draw?: ReturnType<Motion["forgeMotion"]>;
   get busy() { return this.frame !== undefined; }
   private view?: ShopView;
 
   constructor(private bag: HTMLElement, private shop: HTMLElement, private send: (id: string, level: number) => boolean) {
-    this.list = add(bag, "div", "bf-list");
-    this.main = add(shop, "div", "bf-main");
-    this.side = add(shop, "div", "bf-side");
+    const touch = touchMode();
+    const page = touch ? add(shop, "div", "bf-scroll") : shop;
+    this.list = add(touch ? page : bag, "div", "bf-list");
+    this.main = add(page, "div", "bf-main");
+    this.side = add(page, "div", "bf-side");
+    if (touch) this.foot = add(shop, "div", "bf-foot");
   }
 
   reset(last = "") {
@@ -80,6 +86,7 @@ export class BronForge {
     this.list.replaceChildren();
     this.main.replaceChildren();
     this.side.replaceChildren();
+    this.foot?.replaceChildren();
     const { stacks = [], equipped = [] } = v.forgeBag ?? {};
     const rows = [...equipped, ...stacks].filter(s => forgeStat(s.itemTypeId));
     const selected = rows.find(s => s.stackId === this.selection) ?? rows.find(s => !s.locked && (s.forgeLevel ?? 0) < FORGE_MAX) ?? rows[0];
@@ -187,8 +194,18 @@ export class BronForge {
       add(line, "b", "", num(n));
     }
     const warning = selected.locked ? errors.locked : coins < step.coins ? errors.coins : !enough ? errors.materials : "";
-    const note = add(this.side, "div", "bf-hint", warning || "ตรวจสอบอีกครั้งก่อนยืนยัน");
-    const btn = add(this.side, "button", "bf-go", v.forgePending ? "กำลังตีบวก…" : "ตีบวกเป็น +" + target);
+    const foot = this.foot ?? this.side;
+    if (this.foot) {
+      itemIcon(id, foot, 40);
+      const what = add(foot, "div", "bf-foot-what");
+      add(what, "b", "", ITEM_TYPES[id]!.name);
+      add(what, "small", "", "+" + lv + " → +" + target + " · " + step.chance + "%");
+      const pay = add(foot, "div", "bf-foot-pay" + (coins < step.coins ? " short" : ""));
+      itemIcon(ITEM.coin, pay, 20);
+      add(pay, "b", "", num(step.coins));
+    }
+    const note = add(foot, "div", "bf-hint", warning || "ตรวจสอบอีกครั้งก่อนยืนยัน");
+    const btn = add(foot, "button", "bf-go", v.forgePending ? "กำลังตีบวก…" : "ตีบวกเป็น +" + target);
     btn.disabled = !!warning || !!v.forgePending;
     btn.onclick = () => {
       if (!this.active || this.view !== v || btn.disabled || !btn.isConnected) return;
@@ -202,13 +219,13 @@ export class BronForge {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = performance.now();
     const stage = this.main.querySelector(".bf-stage")!;
-    const hint = this.side.querySelector(".bf-hint");
+    const hint = this.shop.querySelector(".bf-hint");
     if (hint) hint.textContent = "บรอนกำลังตีบวกอุปกรณ์";
     const balance = this.side.querySelector(".bf-cost .bf-row:nth-child(2) span");
     if (balance) balance.textContent = "เงินก่อนตีบวก";
     stage.setAttribute("aria-busy", "true");
     for (const b of this.list.querySelectorAll("button")) b.disabled = true;
-    const btn = this.side.querySelector("button");
+    const btn = this.shop.querySelector<HTMLButtonElement>(".bf-go");
     if (btn) {
       btn.disabled = true;
       btn.textContent = "กำลังตีบวก…";

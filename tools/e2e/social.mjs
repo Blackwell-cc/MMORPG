@@ -310,6 +310,7 @@ async function open(page, map) {
     const phase = await page.eval("globalThis.__upclass?.naming?.()?.flow.phase ?? 'hidden'").catch(() => "hidden");
     return phase === "hidden" || phase === "done";
   }, 20_000, 200);
+  await waitFor(`${page.label} หน้าจอโหลดปิด`, () => page.eval("!document.querySelector('#arrival:not([hidden]),.map-cover:not([hidden])')"), BOOT_MS, 250);
 }
 
 const me = (v) => v?.players.find((p) => p.self);

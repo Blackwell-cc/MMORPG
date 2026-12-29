@@ -40,7 +40,7 @@ test("elemental cast times, max ranks and old skill points",()=>{
   const chain=trialMageAttack("mage541.lightning.1",5)!;
   const spear=trialMageAttack("mage541.lightning.2",3)!;
   assert.deepEqual([ice,nova,chain,spear].map(s=>[s.mp,s.move.cooldownMs,s.move.beats[0]!.atMs]),
-    [[11,1800,600],[18,5000,300],[10,1500,400],[17,3500,600]]);
+    [[11,1800,600],[18,4000,300],[10,1500,400],[17,3000,600]]);
   assert.deepEqual(spear.move.beats.map(b=>b.damage),[17.5,6]);
   const old={"mage541.ice.2":4,"mage541.lightning.2":4};
   assert.deepEqual(mageLearned(old),old);
@@ -62,10 +62,10 @@ test("Fire Ball unlocks burn at 5 and Flame Pillar scales all three pulses",()=>
   for(const rank of [1,2,3,4,5]){
     const next=trialMageAttack("mage541.fire.2",rank)!;
     assert.deepEqual(next.move.beats.map(b=>b.atMs),[900,1280,1660]);
-    assert.ok(next.move.beats.every(b=>b.damage===6.5+rank));
+    assert.ok(next.move.beats.every(b=>Math.abs(b.damage-(9.5+.8*(rank-1)))<1e-9),String(next.move.beats[0]!.damage));
     assert.equal(next.status,undefined);
     assert.equal(next.mp,19);
-    assert.equal(next.move.cooldownMs,4000);
+    assert.equal(next.move.cooldownMs,3000);
     assert.equal(next.size,96);
   }
   assert.equal(trialMageAttack("mage541.fire.3",1),undefined);
@@ -336,19 +336,19 @@ test("Common passives apply without casting, persist after 30s and stop on reset
       await until(()=>mage.rejected.length>before);
     }
     assert.equal(mage.actions.length,0);
-    assert.deepEqual(await use("mage541.ice.2"),[234,4100]);
+    assert.deepEqual(await use("mage541.ice.2"),[234,3280]);
     await until(()=>mage.growths.some(g=>g.mp<g.maxMp));
     const after=mage.growths.at(-1)!.mp;
     room.advance(1000);
     await until(()=>mage.growths.at(-1)!.mp>=after+3);
     room.advance(30000);
-    assert.deepEqual(await use("mage541.ice.2"),[234,4100]);
+    assert.deepEqual(await use("mage541.ice.2"),[234,3280]);
     room.advance(5000);
     await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{},resetMage:true});
     await until(()=>learns.some(e=>e.ok && e.spent===0));
     await sendAndWait(room,mage,C2S.learnSkills,{requestId:newRequestId(),ranks:{"mage541.ice.1":5,"mage541.ice.2":1}});
     await until(()=>learns.at(-1)?.growth?.skillRanks?.["mage541.ice.2"]===1 && !learns.at(-1)?.growth?.skillRanks?.["mage541.haste"]);
-    assert.deepEqual(await use("mage541.ice.2"),[300,5000]);
+    assert.deepEqual(await use("mage541.ice.2"),[300,4000]);
   } finally {
     delete process.env.UPCLASS_MAGE_TEST_POINTS;
     setPlaytest(false);

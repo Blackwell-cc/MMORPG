@@ -12,6 +12,7 @@ import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStar
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "./world/entry.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
+import { armCrashGuard } from "./beta/crash-guard.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "./server-switches.ts";
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
 import { tutorialFromEnv, tutorialServices } from "./tutorial/tutorial-switch.ts";
@@ -80,6 +81,7 @@ server.onShutdown(async () => {
 });
 const port = beta.production ? beta.port : GAME_PORT;
 await server.listen(port, beta.host);
+if (beta.production) armCrashGuard();
 // กวาดใบรับของรอบก่อนรีสตาร์ต (ห้องเหล่านั้นปิดไปแล้วทั้งหมด)
 rewardSweeper.request();
 console.log(`UPCLASS server: ws://${beta.host ?? "localhost"}:${port}`);

@@ -17,9 +17,14 @@ export const FLAG_GAP = 8;
 export const FLAG_MIN_SCALE = 0.62;
 export const FLAG_MAX_SCALE = 1.25;
 
+/** (G15.51) มือถือแนวตั้งแคบกว่าธงที่ขั้นต่ำเดิม (471 px): ย่อต่อจนพอดีความกว้างจอ */
+export function flagMinScale(w: number): number {
+  return Math.min(FLAG_MIN_SCALE, (w - 8) / FLAG_DESIGN.width);
+}
+
 /** ขนาดตามจอ: ออกแบบที่ 1600×900 เหมือน G10.8 จอเล็กลดลงแต่ไม่ต่ำกว่า 0.62 */
 export function tutorialScale(w: number, h: number): number {
-  return Math.max(FLAG_MIN_SCALE, Math.min(FLAG_MAX_SCALE, Math.min(w / 1600, h / 900)));
+  return Math.max(flagMinScale(w), Math.min(FLAG_MAX_SCALE, Math.min(w / 1600, h / 900)));
 }
 
 export interface FlagPlacement {
@@ -57,8 +62,9 @@ export function placeTutorialFlag(w: number, h: number, keep: readonly FlagBox[]
   const lifted = limit - design.h;
   if (lifted >= 0) return { scale, top: lifted, box: flagBox(w, scale, lifted), how: "lifted" };
   const fit = limit / FLAG_DESIGN.height;
-  if (fit >= FLAG_MIN_SCALE) return { scale: fit, top: 0, box: flagBox(w, fit, 0), how: "shrunk" };
-  return { scale: FLAG_MIN_SCALE, top: 0, box: flagBox(w, FLAG_MIN_SCALE, 0), how: "floor" };
+  const min = flagMinScale(w);
+  if (fit >= min) return { scale: fit, top: 0, box: flagBox(w, fit, 0), how: "shrunk" };
+  return { scale: min, top: 0, box: flagBox(w, min, 0), how: "floor" };
 }
 
 /** ป้ายในโลกที่แตะกรอบธง + ช่องห่าง ต้องหลบ (ไม่วาด) ระหว่างธงแสดง */

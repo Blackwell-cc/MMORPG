@@ -214,6 +214,8 @@ try {
     await p.clickSel(".nm-submit");
     await p.waitFor(`${p.label} ตั้งชื่อแล้ว`, CLOSED_DONE, 10000);
     await p.waitFor(`${p.label} แชตพร้อม`, CHAT_READY, 10000);
+    // จอโหลดแรกกันทุกปุ่ม (ui/loading.ts) · พิมพ์ก่อนจอปิด = Enter หาย ข้อความค้างในช่อง
+    await p.waitFor(`${p.label} จอโหลดปิด`, `!document.querySelector("#arrival")`, 60_000);
   }
   await a.ev("document.fonts.ready.then(() => true)");
   const rooms = await Promise.all(pages.map((p) => p.ev("__upclass.scene?.mapId ?? null").catch(() => null)));

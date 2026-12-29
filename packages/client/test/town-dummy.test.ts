@@ -66,7 +66,7 @@ test("(G2.17 + G3.12) คลิกหุ่น = เลือกเป็นเ�
   assert.equal(monsterUnder({ x: TOWN_DUMMY.x, y: TOWN_DUMMY.y }, [{ id: TOWN_DUMMY.id, x: TOWN_DUMMY.x, y: TOWN_DUMMY.y, alive: true }]), TOWN_DUMMY.id);
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /this\.leftClick = this\.peaceful \? undefined : /, "ในเมืองจำคลิกเฉพาะตอนใกล้หุ่น");
-  assert.match(scene, /const held = aimed && pointer\.leftButtonDown\(\)/, "กดค้างที่อื่นในเมืองไม่ยิงลม");
+  assert.match(scene, /const held = aimed && \(pointer\.leftButtonDown\(\)/, "กดค้างที่อื่นในเมืองไม่ยิงลม");
   assert.match(scene, /if \(hit \|\| !this\.atDummy\) \{\s+this\.basicQueuedAt = Number\.NEGATIVE_INFINITY;\s+this\.leftClick = undefined;/, "คลิก NPC ไม่กลายเป็นตีหุ่น");
 });
 
@@ -102,7 +102,7 @@ test("AUTO มองไม่เห็นหุ่น ทั้งรายก�
 
 test("ฉาก: ต่อสู้ในเมืองเปิดเฉพาะใกล้หุ่น · NPC ได้คลิกก่อน · หุ่นไม่อยู่บนแผนที่ย่อและการเตรียมภาพมอน", () => {
   const f = src("scenes/FieldScene.ts");
-  assert.match(f, /private get peaceful\(\): boolean \{ return this\.town && !this\.atDummy; \}/);
+  assert.match(f, /private get peaceful\(\): boolean \{ return this\.town && !this\.atDummy && !this\.social\?\.duel; \}/);
   assert.match(f, /this\.handleTownInput\(now, connected, esc\);\s*if \(this\.atDummy\) this\.handleDummyInput\(/);
   assert.match(f, /if \(hit \|\| !this\.atDummy\) \{\s+this\.basicQueuedAt = Number\.NEGATIVE_INFINITY;/);
   assert.match(f, /return sid && !this\.peaceful \? this\.link\.state/, "Archer/Mage");

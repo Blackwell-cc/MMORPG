@@ -1,15 +1,19 @@
+import {initTouchPage} from "./touch-page.ts";
 import {accountStatus,accountPost} from "../logic/account.ts";
 import {prefetchTown,startGamePrefetch,stopGamePrefetch} from "../logic/game-prefetch.ts";
 import {fetchBetaInfo} from "../logic/invite-code.ts";
 import {defaultEndpoint} from "../net/endpoint.ts";
 import {watchUpdates} from "./update-notice.ts";
+import {checkUsername,nextPage,passwordProblem} from "./account-rules.ts";
 // (G17.42) หน้านี้เปิดค้างไว้แล้วเกมอัปเดต: ขึ้นแผงให้รีเฟรช
+initTouchPage();
 if(import.meta.env?.PROD)watchUpdates(()=>fetchBetaInfo(defaultEndpoint()));
 const q=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
 const form=q<HTMLFormElement>("form"),username=q<HTMLInputElement>("#username"),password=q<HTMLInputElement>("#password"),confirm=q<HTMLInputElement>("#confirm"),submit=q<HTMLButtonElement>("#submit"),message=q("#message");
-const params=new URLSearchParams(location.search),next=params.get("next");
+const params=new URLSearchParams(location.search);
 const pickerTarget="/characters.html"+(params.has("port")?"?port="+encodeURIComponent(params.get("port")!):"");
-let target=next?.startsWith("/")&&!next.startsWith("//")&&!next.includes("\\")&&!next.startsWith("/account.html")?next:pickerTarget;
+// (G1.32) ไปต่อเฉพาะหน้าของเกมในเว็บนี้ (account-rules.ts)
+let target=nextPage(params.get("next"),location.origin)??pickerTarget;
 let mode="login";
 let freshEntry=false;
 for(const name of ["login","register"]){
@@ -21,7 +25,12 @@ for(const name of ["login","register"]){
 }
 q<HTMLButtonElement>("#reveal").onclick=()=>{const reveal=password.type==="password";password.type=reveal?"text":"password";q("#reveal").textContent=reveal?"ซ่อนรหัสผ่าน":"แสดงรหัสผ่าน";q("#reveal").setAttribute("aria-pressed",String(reveal))};
 form.onsubmit=async e=>{
- e.preventDefault();if(!form.reportValidity())return;
+ e.preventDefault();
+ // (G1.33) ฟอร์มเป็น novalidate: ตัดช่องว่างหน้าและหลังชื่อบัญชีก่อนตรวจ แล้วบอกเป็นภาษาไทย · รหัสผ่านไม่แตะ
+ const account=checkUsername(username.value);username.value=account.name;
+ if(account.error){message.textContent=account.error;username.focus();return}
+ const badPassword=passwordProblem(password.value);
+ if(badPassword){message.textContent=badPassword;password.focus();return}
  if(mode==="register"&&password.value!==confirm.value){message.textContent="รหัสผ่านทั้งสองช่องไม่ตรงกัน";confirm.focus();return}
  // (G9.97) กดส่ง: หยุดโหลดล่วงหน้า (ไฟล์ที่ค้างถูกตัดตอนย้ายหน้าอยู่แล้ว) เน็ตช้าว่างให้คำขอบัญชีและหน้าถัดไปทันที
  submit.disabled=true;stopGamePrefetch();message.textContent="กำลังตรวจสอบ…";
@@ -35,7 +44,7 @@ form.onsubmit=async e=>{
    if(key)legacy.push({job,slot,key});
   }
  }
- await accountPost(mode,{username:username.value.trim(),password:password.value,legacy});password.value="";confirm.value="";location.assign(target)}
+ await accountPost(mode,{username:account.name,password:password.value,legacy});password.value="";confirm.value="";location.assign(target)}
  catch(error){void startGamePrefetch(pageBusy);message.textContent=error instanceof Error?error.message:"กรุณาลองใหม่";submit.disabled=false}
 };
 // (G9.97 แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) ระหว่างผู้เล่นพิมพ์: โหลดสคริปต์ของหน้าเกมล่วงหน้า หลังภาพและฟอนต์ของหน้านี้ครบ (ทุกคนต้องใช้ ไม่ขึ้นกับบัญชี)

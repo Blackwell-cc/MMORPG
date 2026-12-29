@@ -113,11 +113,12 @@ test("ต่อใหม่: ส่งตะกร้าและล็อกท
   ]);
   assert.equal(s.notices.filter((n) => n.text === TH.requestTimeout).length, 1);
   assert.equal(s.req.cartPending, false);
-  // ผลที่มาช้าหลังหมดเวลา: ไม่แจ้ง ไม่แก้ (กระเป๋ามาทาง S2C.inventory ตามปกติ)
+  // (G14.5) ผลที่มาช้าหลังหมดเวลายังนับหนึ่งครั้ง: ผู้เล่นรู้ว่าได้จริง และไม่กดซ้ำจนจ่ายสองรอบ
   const late: BuybackResult = { requestId: "r1", ok: true, bought: [], coinsSpent: 6, inventory: inv([]), buyback: [] };
   s.req.onBuyback(late);
-  assert.equal(s.outcomes.length, 2);
-  assert.equal(s.bags.length, 0);
+  s.req.onBuyback(late);
+  assert.deepEqual(s.outcomes.slice(2), [{ kind: "buyback", ok: true }]);
+  assert.equal(s.bags.length, 1);
 });
 
 test("ล็อก: ในเมืองเท่านั้น · กองเดียวกันรอผลอยู่ไม่ส่งซ้ำ · ผลจับคู่ด้วย requestId", () => {

@@ -1,6 +1,8 @@
 import { KnifeFlights } from "./assassin-flights.ts";
 import { statusGlyph, breakShadow } from './assassin-fx.ts';
 import { DAGGERS, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
+import { renderScale } from "../../logic/render-scale.ts";
+import { touchMode } from "../../logic/touch-mode.ts";
 import { ON_GPU } from "../steady-canvas.ts";
 import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from "./mage-battle-fx.ts";
 import { affinity } from "./mage-aura.ts";
@@ -30,13 +32,13 @@ import { dropFade } from "./drop-fade.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
 import { LABEL_LAYOUT, MonsterLabelLayout, labelLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
 import { NUMBER_MAX_LIFT, NUMBER_RISE, liveNumberBox, numberKeepOutBoxes, numberSides, placeNumber, type NumberBox } from "../../logic/number-lift.ts";
-import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
 // (G9.75) ตัววาดเกสรรุ่นเร็วของเรา ภาพเหมือน paint-pollen.ts ของ Codex ที่ไม่แก้
 import { paintPollenFast } from "./pollen-paint.ts";
+import { mapLevels } from "../../logic/map-levels.ts";
 import { paintMeadow } from "./paint-meadow.ts";
-import { fieldRange, paintVillage } from "./paint-village.ts";
+import { paintVillage } from "./paint-village.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -559,7 +561,7 @@ export class ArtWorld implements WorldRenderer {
       old && old.layout.id === layout.id
         ? old
         : hasMapArt(layout.id)
-          ? new MapArt(layout, () => Math.min(2, window.devicePixelRatio || 1) * this.decodeScale())
+          ? new MapArt(layout, () => renderScale() * this.decodeScale())
           : undefined;
     if (old && old !== art) old.dispose();
     art?.setFocus(this.arrivalFocus, this.arrivalEntry);
@@ -1563,7 +1565,7 @@ export class ArtWorld implements WorldRenderer {
 
   private syncCanvas(): number {
     const game = this.scene.game.canvas;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = renderScale();
     const w = game.clientWidth;
     const h = game.clientHeight;
     const style = this.canvas.style;
@@ -1666,7 +1668,7 @@ export class ArtWorld implements WorldRenderer {
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
-      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01", "moon-mirror-01", "thunder-plateau-01", "ironwhorl-quarry-01", "spirit-wreck-01", "frostglass-basin-01", "embercliff-flats-01", "shadowveil-pavilion-01", "winterstorm-pass-01", "whitecrown-glacier-01", "jadecrag-valley-01",
+      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01", "moon-mirror-01", "thunder-plateau-01", "ironwhorl-quarry-01", "spirit-wreck-01", "frostglass-basin-01", "embercliff-flats-01", "shadowveil-pavilion-01", "winterstorm-pass-01", "whitecrown-glacier-01", "jadecrag-valley-01", "cloudwing-ridge-01",
     ].includes(this.layout.id) ? this.layout : undefined;
     const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
@@ -2098,7 +2100,7 @@ export class ArtWorld implements WorldRenderer {
         }
       }
       atScreenSize(ctx, t.x, t.y, z, () => {
-        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, "E", mark);
+        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, touchMode() ? "" : "E", mark);
         if (!npc) return;
         // Keep the clickable NPC tag and quest marker anchored. Lift overlapping player bars.
         const reserve = (left: number, top: number, right: number, bottom: number) => {
@@ -3077,4 +3079,4 @@ class DashLayerLog {
 }
 
 // Meadow uses live monster data. The three other gate signs mark their ranges as provisional.
-const VILLAGE_RANGES = { "amber-gate": [7,10] as const, "camp-gate": [26,32] as const, "steps-gate": [16,22] as const, "meadow-gate": fieldRange(FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES) };
+const VILLAGE_RANGES = { "amber-gate": mapLevels("amber-root-01"), "camp-gate": mapLevels("caravan-camp-01"), "steps-gate": mapLevels("forest-stairs-01"), "meadow-gate": mapLevels("meadow-01") };

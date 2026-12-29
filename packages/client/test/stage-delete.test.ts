@@ -171,8 +171,13 @@ test("G1.29 the delete dialog: Cancel has focus first, Esc closes, Thai and Engl
 test("G1.29 pointing and chosen light use CSS on the approved art only; breathing stops with reduced motion", () => {
   const pictures = [...new Set([...css.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1]))];
   assert.deepEqual(pictures, ["/art/v62/fonts/Prompt-SemiBold.ttf", "/art/loading/character-stages.png"], "ไม่มีภาพใหม่");
-  assert.match(css, /\.character-stages-body::before\{[^}]*url\('\/art\/loading\/character-stages\.png'\) center\/cover[^}]*filter:blur\(26px\) brightness\(\.42\)/, "ขอบจอกว้างเป็นภาพเดิมเบลอมืด");
-  assert.match(css, /\.character-stages\{position:relative;width:min\(100vw,177\.7778svh\);height:min\(100svh,56\.25vw\);/, "แท่นยังขนาดเดิม 16:9 ไม่ถูกตัด");
+  // (G9.117 เจ้าของสั่ง 29 ธ.ค. 2026) ภาพชัดเต็มจอ ไม่มีขอบเบลอ: จอกว้างขยายฉากจนเต็มความกว้าง ปุ่มและหัวเรื่องยึดขอบจอ
+  assert.doesNotMatch(css, /blur\(/, "ไม่มีภาพเบลอ");
+  const wide = css.slice(css.indexOf("@media(min-aspect-ratio:1778/1000){"));
+  assert.match(wide, /\.character-stages\{--w:min\(100vw,236svh\);--over:calc\(var\(--w\)\*\.5625 - 100svh\);[^}]*width:var\(--w\);height:calc\(var\(--w\)\*\.5625\)/, "ฉากกว้างเต็มจอ");
+  assert.match(wide, /\.stage-title\{top:calc\([^}]*var\(--cut-t\)\)\}/);
+  assert.match(wide, /\.stage-enter\{[^}]*bottom:calc\(var\(--cut-b\)/, "ปุ่มเข้าเกมไม่หลุดจอเมื่อขอบล่างถูกตัด");
+  assert.match(css, /\.character-stages\{position:relative;width:min\(100vw,177\.7778svh\);height:min\(100svh,56\.25vw\);/, "จอปกติ แท่นยังขนาดเดิม 16:9 ไม่ถูกตัด");
   assert.match(css, /\.stage-seat:is\(:hover,:focus-within\) \.stage-slot::before\{opacity:\.85\}\n\.stage-seat:is\(:hover,:focus-within\) \.stage-slot::after\{opacity:\.5\}/, "ชี้ = แสงบนแท่นและขอบแท่นครึ่งหนึ่ง");
   assert.match(css, /\.stage-seat\.is-chosen \.stage-slot::after\{opacity:1;/, "เลือก = วงแสงบนแท่นตลอด");
   assert.match(css, /\.stage-slots \.stage-seat:is\(:hover,:focus-within\) canvas\{translate:0 -2\.2%;filter:drop-shadow/, "ชี้ = ยกตัวและแสงตามเส้นตัว");

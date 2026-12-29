@@ -162,7 +162,11 @@ test("G5.87 world: Novice cues go through the switch, volume sliders and ?mute=1
   assert.match(play, /if \(voice && run\) \{\s*run\.sinks\.push\(voice\);/, "โล่ผลัก: ม้วนหรือปิดเสียงกลางท่า = ตัดเสียงไฟล์ด้วย (run.mute)");
   assert.match(play, /if \(!SFX_GATE\.allowed\) SFX_GATE\.allow\(\);\s*return false;/);
   // ฟันฉับ: ทั้งสามที่ที่เคยเล่นเสียงดาบกวาดของ Warrior ผ่าน sweepCue (มือใหม่ = ชุดใหม่ อื่น ๆ = เดิม)
-  assert.equal(world.match(/this\.sweepCue\(/g)?.length, 3);
+  const knifeStart = world.indexOf("if (KNIFE_MOVES.has(a.move.moveId)) {");
+  const knifeEnd = world.indexOf("if (RIG_ON && run && run.def.moveId", knifeStart);
+  assert.ok(knifeStart > 0 && knifeEnd > knifeStart);
+  assert.equal(world.slice(knifeStart, knifeEnd).match(/this\.sweepCue\(/g)?.length, 2);
+  assert.equal((world.slice(0,knifeStart)+world.slice(knifeEnd)).match(/this\.sweepCue\(/g)?.length, 3);
   assert.doesNotMatch(world, /this\.cue\("charge"/);
   assert.doesNotMatch(world, /this\.hears\(p\)\) this\.cue\("sweep"/);
   assert.match(body("sweepCue"), /if \(p\.novice && this\.playNovice\(kind === "charge" \? "wind" : "cut", p\)\) return;\s*this\.cue\(kind, 0, false, "", p\);/);

@@ -1,3 +1,4 @@
+import { initTouchPage } from "../src/ui/touch-page.ts";
 import { accountStatus, accountHref, accountPost } from "../src/logic/account.ts";
 import archer from "./archer.png?url";
 import mage from "./mage-03.png?url";
@@ -13,6 +14,7 @@ const online = import.meta.env.PROD;
 const sharedServer = pickerUsesSharedServer(location.search, online, /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? ""));
 
 // (G17.42) หน้านี้เปิดค้างไว้แล้วเกมอัปเดต: ขึ้นแผงให้รีเฟรช
+initTouchPage();
 if (online) watchUpdates(() => fetchBetaInfo(defaultEndpoint()));
 
 type Job = "warrior" | "mage" | "archer" | "assassin";

@@ -1,3 +1,4 @@
+import { touchMode } from "../logic/touch-mode.ts";
 import { paintQuality } from "./gear-quality.ts";
 // หน้าต่างคลังแบบ A "คลังคู่กระเป๋า" (G8.19 · แชมป์ 16 ธันวาคม 2026) · ต่อจากหน้าต่างชั่วคราวของ will (N10 N19 14 ธ.ค.)
 // ภาพที่เจ้าของเลือก 16 ธ.ค.: previews/storage-ui/A.jpg · สเปก coord/visual-handoff-storage.md · ขนาดและสีคัดจาก previews/storage-ui/style.css
@@ -231,9 +232,12 @@ export class StorageWindow {
       img(d2Art("badge-locked"), "sta-badge", foot);
       el("span", "", foot).textContent = TH.storage.lockedHint;
     } else {
-      el("span", "", foot).textContent = TH.storage.tipMove;
-      el("kbd", "", foot).textContent = "Shift";
-      el("span", "", foot).textContent = TH.storage.tipOne;
+      if (touchMode()) this.touchAmount(foot);
+      else {
+        el("span", "", foot).textContent = TH.storage.tipMove;
+        el("kbd", "", foot).textContent = "Shift";
+        el("span", "", foot).textContent = TH.storage.tipOne;
+      }
     }
 
     const parts: SideParts = { panel, bar, used, max, search, category, grid, empty, label, labelText, all, filter: { ...NO_FILTER } };
@@ -311,6 +315,17 @@ export class StorageWindow {
     return performance.now() < this.slotGuardUntil;
   }
 
+  /** (G7.131) ของออกแล้วชิ้นถัดไปเลื่อนมาอยู่ช่องเดิม: คลิกที่สองของดับเบิลคลิกไม่ย้ายชิ้นนั้น (กองเดิมหรือช่องอื่นคลิกต่อได้ทันที) */
+  private lastMove: { cell: HTMLElement; id: string; at: number } | undefined;
+
+  private moveOnce(cell: HTMLElement, id: string): boolean {
+    const now = performance.now();
+    const last = this.lastMove;
+    if (last && last.cell === cell && last.id !== id && now - last.at < DOUBLE_CLICK_MS) return false;
+    this.lastMove = { cell, id, at: now };
+    return true;
+  }
+
   private hideConfirm(): void {
     if (!this.confirmBox.hidden) this.slotGuardUntil = performance.now() + CONFIRM_GRACE_MS;
     this.confirmKind = undefined;
@@ -356,7 +371,7 @@ export class StorageWindow {
       const n = slot.dataset.slot;
       // อ่านคลังตอนคลิก (ตัวจัดการนี้สร้างครั้งเดียว ห้ามใช้ view ของรอบวาดนั้น)
       const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
-      if (st && !this.busy && !this.slotGuarded()) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey));
+      if (st && !this.busy && !this.slotGuarded() && this.moveOnce(slot, String(st.slot))) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey || this.oneByOne));
     }, (slot) => {
       const n = slot.dataset.slot;
       const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
@@ -373,11 +388,29 @@ export class StorageWindow {
     }, (slot, e) => {
       const id = slot.dataset.stack;
       const l = id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
-      if (l && !this.busy && !this.slotGuarded()) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey));
+      if (l && !this.busy && !this.slotGuarded() && this.moveOnce(slot, l.stackId)) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey || this.oneByOne));
     }, (slot) => {
       const id = slot.dataset.stack;
       return id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
     });
+  }
+
+  /** (G15.51) จอสัมผัสไม่มี Shift: ปุ่มสลับ แตะ = ทั้งกอง หรือทีละ 1 ชิ้น */
+  private oneByOne = false;
+  private touchAmount(foot: HTMLElement): void {
+    const whole = el("button", "sta-amount", foot);
+    const one = el("button", "sta-amount", foot);
+    whole.type = one.type = "button";
+    whole.textContent = "แตะ = ทั้งกอง";
+    one.textContent = "แตะ = 1 ชิ้น";
+    const set = (v: boolean) => {
+      this.oneByOne = v;
+      whole.setAttribute("aria-pressed", String(!v));
+      one.setAttribute("aria-pressed", String(v));
+    };
+    whole.addEventListener("click", () => set(false));
+    one.addEventListener("click", () => set(true));
+    set(false);
   }
 
   private capacity(p: SideParts, used: number, max: number, unit?: string): void {
@@ -481,6 +514,9 @@ const MESSAGE_MS = 4000;
 
 /** (G8.13) ช่วงหลังเปิดกล่องยืนยันที่คลิกพื้นหลังไม่ปิดกล่อง · ยาวกว่าระยะดับเบิลคลิกของ Windows (500 ms) เล็กน้อย */
 const CONFIRM_GRACE_MS = 600;
+
+/** (G7.131) ระยะดับเบิลคลิกของ Windows และการแตะสองครั้ง */
+const DOUBLE_CLICK_MS = 500;
 
 function arrow(left: boolean): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";

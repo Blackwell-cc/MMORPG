@@ -1,6 +1,6 @@
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
-import { warriorGuardBuff, warriorSkillDamage, TRAITS, traitValue, type Trait } from "@upclass/shared/data/warrior.ts";
+import { warriorGuardBuff, warriorSkillDamage, warriorTauntMs, TRAITS, traitValue, type Trait } from "@upclass/shared/data/warrior.ts";
 
 import { BONUS_LEVELS, WARRIOR_BONUSES } from "@upclass/shared/data/warrior-bonuses.ts";
 import { isNoviceSkill, noviceDetails, noviceSkill } from "./novice-tree.ts";
@@ -50,7 +50,7 @@ export function skillDetails(id: string, actual: number, planned: number) {
       const buff = warriorGuardBuff(level);
       return `+${buff.defPct}% · ${buff.durationMs / 1000} วิ`;
     }
-    if (taunt) return `${taunt.durationMs / 1000} วินาที`;
+    if (taunt) return `${warriorTauntMs(level) / 1000} วินาที`;
     return String(damage(level));
   };
   const next = planned < def.maxRank ? planned + 1 : undefined;
@@ -66,7 +66,8 @@ export function skillDetails(id: string, actual: number, planned: number) {
       const before = warriorGuardBuff(planned), after = warriorGuardBuff(next);
       const time = (after.durationMs - before.durationMs) / 1000;
       delta = `DEF +${after.defPct - before.defPct}%${time ? " · +" + time + " วิ" : ""}`;
-    } else delta = `+${damage(next) - damage(planned)} หน่วย`;
+    } else if (taunt) delta = `+${(warriorTauntMs(next) - warriorTauntMs(planned)) / 1000} วินาที`;
+    else delta = `+${damage(next) - damage(planned)} หน่วย`;
   }
   return {
     label, columns, delta, bonuses: milestones(def.codexId, actual, planned),

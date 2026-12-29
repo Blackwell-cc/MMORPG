@@ -12,7 +12,7 @@ import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type ChangeJobResult, type GrowthSnapshot, type LearnSkillsResult, type ResetSkillsResult } from "@upclass/shared";
 import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
-import { decideLearn, skillPointsEarned } from "@upclass/shared/rules/growth.ts";
+import { skillPointsEarned } from "@upclass/shared/rules/growth.ts";
 import { createServer } from "../../src/app.ts";
 import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -52,7 +52,8 @@ const NOVICE_IDS = NOVICE_SKILLS.map((s) => s.id);
 async function oldNovice(key: string) {
   const { playerId } = await services.save.loadOrCreatePlayer(key, "มือใหม่เก่า");
   await services.save.applyKillReward({ rewardId: `${key}-to10`, playerId, expGained: 4240, newLevel: 10, newExp: 0, newJobLevel: 10, newJobExp: 0, rewardJobId: "hunter-trainee" });
-  const old = await services.growth.commitSkills({ playerId, requestId: `${key}-old`, decide: (cur) => decideLearn(10, cur.skillsLearned, OLD_WARRIOR_RANKS) });
+  const old = await services.growth.commitSkills({ playerId, requestId: `${key}-old`, // (G5.111) that build no longer passes the prerequisites, so the old rows are written as they were saved
+    decide: () => ({ ok: true, skillsLearned: { ...OLD_WARRIOR_RANKS }, ranks: OLD_WARRIOR_RANKS, spent: 9 }) });
   assert.ok(!old.repeated && old.decision.ok && old.decision.spent === 9, `old save spent all 9 points: ${JSON.stringify(old)}`);
   await recordClassPathTalk(playerId); // (G10.65) คุยกับครูนาเดียแล้ว จึงเปลี่ยนอาชีพได้
   return playerId;

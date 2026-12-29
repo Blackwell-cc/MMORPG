@@ -1,3 +1,4 @@
+import { boostOf } from "@upclass/shared/boosts.ts";
 // (G7.113 · แชมป์ 23 ธ.ค.) ข้อมูลกล่องรายละเอียดไอเทมชุดเดียว
 // ให้กล่องในกระเป๋า/ช่องสวมใส่ (bag-v88) และกล่องลอยตอนชี้ของในร้าน คลัง แถบลัด รางวัลเควส (ui/item-hover.ts) ใช้ข้อมูลเดียวกัน
 // (G7.126 · แชมป์ 27 ธ.ค. เจ้าของสั่ง) แบ่งเป็นช่อง: ค่าพลัง (รวมตีบวก) · สเตตัส · ออปชั่นเสริม · ไอเทมเซต · น้ำหนักกับราคา
@@ -133,6 +134,7 @@ export function setCard(id: string, ctx: ItemCardContext): ItemCardSet | undefin
 export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCardData {
   const info = itemInfo(line.itemTypeId ?? "", line.name);
   const id = info.itemTypeId;
+  const boost = boostOf(id);
   const def = equipmentOf(id);
   const q = line.quality;
   const grade = q && MEADOW_GRADES[q.grade];
@@ -141,9 +143,9 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
   const card: ItemCardData = {
     itemTypeId: id,
     name: line.forgeLevel ? line.name : info.name,
-    sub: `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`}`,
+    sub: (boost ? (boost.bound ? "ติดตัวละคร · " : "เทรดได้ · ") : "") + `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`}`,
     // (G7.115) ยาจาก CONSUMABLES · ของดรอปที่ยังไม่มีคำอธิบายสร้างจากตารางดรอป (logic/item-lore.ts)
-    lore: itemLore(id) ?? TH.v88.describeNone,
+    lore: boost ? boost.effect + " · 2 ชม. เฉพาะเวลาออนไลน์ ใช้ซ้ำเพื่อต่อเวลา" : itemLore(id) ?? TH.v88.describeNone,
     tags: [],
     power: [],
     attrs: [],

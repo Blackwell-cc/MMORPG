@@ -63,7 +63,7 @@ import { applyShieldHit } from "@upclass/shared/rules/monster-shield.ts";
 import { moveBody, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { pickNearestInReach, rollDrops, skillReach } from "@upclass/shared/rules/combat.ts";
 import { skillArea, thrustTravelLimit } from "@upclass/shared/rules/skill-area.ts";
-import { guardedDamage, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_THRUST, warriorGuardBuff } from "@upclass/shared/data/warrior.ts";
+import { guardedDamage, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_THRUST, warriorGuardBuff, warriorTauntMs } from "@upclass/shared/data/warrior.ts";
 import { facesNearest, isSkillMove } from "../logic/warrior-skills.ts";
 import { GAME_RULES } from "../config/tuning.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -598,7 +598,7 @@ class FakeServer {
         if (m.mode === "dead") continue;
         if (skillId === WARRIOR_RALLY.moveId) {
           if (area && isInArea(area, m.x, m.y, SLIME_LEAF.bodyRadius)) {
-            m.tauntUntil = this.now() + (WARRIOR_RALLY.taunt?.durationMs ?? 4000);
+            m.tauntUntil = this.now() + warriorTauntMs(1);
             m.tauntBy = SELF;
           }
           continue;

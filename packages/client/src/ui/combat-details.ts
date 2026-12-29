@@ -4,11 +4,12 @@ import { WARRIOR_COMBAT } from "@upclass/shared/data/warrior.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
-import { bagCapacity } from "@upclass/shared/rules/bag-weight.ts";
+import { currentCapacity as bagCapacity } from "../logic/bag-room.ts";
 import type { StatPlan } from "../logic/stat-plan.ts";
 import { combatAfter, type PreviewSource } from "../logic/stat-preview.ts";
 import { noviceLive } from "../logic/novice-live.ts";
 import { hpRegenText } from "../logic/combat-stats-view.ts";
+import { tapWords } from "../logic/touch-text.ts";
 
 const label = {warrior:"Warrior", mage:"Mage", archer:"Archer"};
 /** ชื่ออาชีพบนหัวกล่อง · Novice ใช้ท่าดาบของ Warrior (role) แต่ยังไม่ใช่ Warrior */
@@ -58,7 +59,7 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
   line("พลังป้องกัน",c.def,next.def);
   line("พลังป้องกันเวท¹",c.mdef,next.mdef);
   if(c.openingClass) line("โอกาสหลบ",dodgePct(source.stats.agi),dodgePct(stats.agi),"%");
-  else rows.push(["การหลบ","พุ่งหลบด้วย Shift"]);
+  else rows.push(["การหลบ",tapWords("พุ่งหลบด้วย Shift")]);
   return { rows, footer: "¹ ค่าต้านเวทยังไม่ใช้กับการโจมตีในทุ่งนี้\nความเร็ววัดจากรอบท่าต่อเนื่อง ดาเมจก่อนคริติคอลและโบนัสโล่แตก" };
 
   /** (G4.29) ทาง Novice: ค่าจาก S2C.growth.combat · ค่าหลังจัดแต้มจากสูตรเดียวกับเซิร์ฟเวอร์ (combatAfter) */
@@ -95,7 +96,7 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     line("พลังป้องกัน", c.def, next.def, "", "ลดดาเมจที่โดน · VIT +1 → +1");
     line("พลังป้องกันเวท", c.mdef, next.mdef, "", note("INT +1 → +1", "mdef", "ลดดาเมจเวทที่โดน").replace(NOT_YET, "ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล"));
     pct("โอกาสหลบ", c.dodgePct, next.dodgePct, note(by("AGI", NOVICE.dodgePerAgi, `${NOVICE.dodgeCap}%`), "dodgePct", "โอกาสที่มอนตีพลาด"));
-    rows.push(["พุ่งหลบ", "Shift"]);
+    rows.push(["พุ่งหลบ", tapWords("Shift")]);
     // (G4.32) STR ช่วยทุกอาชีพ: แบกของได้มากขึ้น (ค่าเดียวกับหน้าต่างกระเป๋า rules/bag-weight.ts)
     rows.push(["กระเป๋า", ""]);
     line("น้ำหนักที่แบกได้", bagCapacity(source.stats.str), bagCapacity(stats.str), " WT", `STR +1 → +${bagCapacity(1) - bagCapacity(0)} WT`);

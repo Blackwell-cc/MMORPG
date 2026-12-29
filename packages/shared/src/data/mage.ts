@@ -3,7 +3,8 @@ import type { MoveDef } from "./moves.ts";
 // G5.95 · keep the original 500/1250 staff motion, at 1.25x the former basic rate.
 export const MAGE_RATE = 1.5;
 export const MAGE_RANGE = 500;
-export const MAGE_SPEED = 740;
+/** (G4.38 28 ธ.ค. 2026) เดิม 740: ลูกเวทถึงช้า เป้าตายก่อน ท่าถัดไปจึงเสียเปล่า Mage ล่าช้ากว่าอีกสองอาชีพ · เซิร์ฟเวอร์และภาพใช้ค่านี้ร่วมกัน */
+export const MAGE_SPEED = 1100;
 export const MAGE_RELEASE_MS = 500 / MAGE_RATE;
 export const MAGE_PERIOD_MS = 1250 / MAGE_RATE;
 export const MAGE_BASIC = {

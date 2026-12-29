@@ -87,7 +87,15 @@ export class ReviveCard {
     const { here, town } = this.buttons;
     here.el.disabled = view.owned < 1;
     here.name.textContent = CHOICE_TEXT.here;
-    here.sub.textContent = view.owned < 1 ? CHOICE_TEXT.hereNone : CHOICE_TEXT.hereHave(view.owned);
+    // วลีละก้อน: จอแคบขึ้นบรรทัดใหม่ที่ "·" ไม่ตัดกลางคำ
+    const [first, second] = (view.owned < 1 ? CHOICE_TEXT.hereNone : CHOICE_TEXT.hereHave(view.owned)).split(" · ");
+    here.sub.textContent = first!;
+    if (second) {
+      const rest = document.createElement("span");
+      rest.className = "frevive-phrase";
+      rest.textContent = second;
+      here.sub.append(" · ", rest);
+    }
     town.name.textContent = CHOICE_TEXT.town(view.seconds);
     town.sub.textContent = CHOICE_TEXT.townNote;
     // รอคำตอบ: จางทั้งสองปุ่มแต่ไม่ปิดจริง โฟกัสของแป้นพิมพ์จึงไม่หลุด (ตัวกันกดซ้ำอยู่ใน ReviveChoice)
@@ -120,6 +128,7 @@ function ensureStyle(): void {
   box-shadow:0 0 0 4px #143d38,0 5px 0 4px #17150c90,inset 0 0 0 2px #80511b;filter:drop-shadow(0 6px 8px #06191688)}
 .frevive *{box-sizing:border-box}
 .frevive[hidden],.frevive [hidden]{display:none!important}
+.frevive-phrase{display:inline-block;white-space:nowrap}
 .frevive-portrait{width:160px;height:158px;flex:none;background:radial-gradient(#588974,#123934);border-radius:15px 0 0 15px;border-right:3px solid #b8894b;position:relative;overflow:hidden}
 .frevive-portrait img{position:absolute;width:170px;left:-9px;bottom:0}
 .frevive-message{padding:12px 32px;text-align:left;display:flex;flex-direction:column;justify-content:center;min-width:300px}

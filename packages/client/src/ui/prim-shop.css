@@ -1,7 +1,7 @@
 .d2-shop.prim>.d2-cat,.d2-shop.prim>.d2-cat-under,.d2-shop.prim>.d2-cat-line,.d2-shop.prim>.prim-hide,.d2-shop.prim>.d2-select{display:none}
 .d2-shop.prim .prim-search{left:325px!important;top:102px!important;width:234px!important;height:41px!important;background:#fffaf0!important;border:1px solid #936036;border-radius:8px;display:flex;align-items:center}
 .prim-search .d2-input{padding:0 12px 0 42px!important}
-.d2-shop.prim.brewing>:not(.prim-nav,.prim-search,.prim-brew,.d2-head,.prim-shade){display:none!important}
+.d2-shop.prim.brewing>:not(.prim-nav,.prim-search,.prim-brew,.prim-foot,.d2-head,.prim-shade){display:none!important}
 .prim-nav{display:flex;position:absolute;left:34px;top:101px;height:46px;gap:14px}
 .prim-nav button{font-size:18px;padding:0 9px 4px;color:#795033}
 .prim-nav button.on{color:#184f40;box-shadow:inset 0 -4px #1b5644}

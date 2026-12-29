@@ -18,20 +18,35 @@ interface Entry<T> {
   sentAt: number;
 }
 
-/** คำขอที่ส่งไปแล้วและรอคำตอบ จับคู่ด้วย requestId */
+/** (G14.5) คำขอที่เลิกรอแล้ว จำไว้อีกนานเท่านี้: คำตอบที่มาช้ายังนับ และกดซ้ำเรื่องเดิมใช้รหัสเดิม (เซิร์ฟเวอร์ไม่ทำซ้ำ) */
+export const LATE_ANSWER_MS = 60_000;
+
+/** คำขอที่ส่งไปแล้วและรอคำตอบ จับคู่ด้วย requestId · lateMs > 0 = ยังรับคำตอบที่มาหลังหมดเวลารอ */
 export class PendingRequests<T> {
   private readonly items = new Map<string, Entry<T>>();
+  /** (G14.5) หมดเวลารอแล้วแต่ยังไม่มีคำตอบ · ไม่นับว่ารออยู่ (has/find/size/resendAll) */
+  private readonly late = new Map<string, Entry<T>>();
+
+  constructor(private readonly lateMs = 0) {}
 
   add(requestId: string, data: T, now: number): void {
+    this.late.delete(requestId);
     this.items.set(requestId, { data, sentAt: now });
+  }
+
+  /** (G14.5) รหัสของคำขอเรื่องเดียวกันที่หมดเวลารอไปแล้วและยังไม่มีคำตอบ · ส่งใหม่ด้วยรหัสนี้จึงไม่ถูกทำสองครั้ง */
+  lateId(same: (data: T) => boolean): string | undefined {
+    for (const [id, e] of this.late) if (same(e.data)) return id;
+    return undefined;
   }
 
   /** เอาออกและคืนข้อมูล ถ้าไม่มี (ตอบซ้ำหรือหมดอายุแล้ว) คืน undefined */
   take(requestId: string | undefined): T | undefined {
     if (requestId === undefined) return undefined;
-    const e = this.items.get(requestId);
+    const e = this.items.get(requestId) ?? this.late.get(requestId);
     if (!e) return undefined;
     this.items.delete(requestId);
+    this.late.delete(requestId);
     return e.data;
   }
 
@@ -51,9 +66,11 @@ export class PendingRequests<T> {
     for (const [id, e] of this.items) {
       if (now - e.sentAt > timeoutMs) {
         this.items.delete(id);
+        this.late.set(id, e);
         out.push({ requestId: id, data: e.data });
       }
     }
+    for (const [id, e] of this.late) if (now - e.sentAt > this.lateMs) this.late.delete(id);
     return out;
   }
 
@@ -69,6 +86,7 @@ export class PendingRequests<T> {
 
   clear(): void {
     this.items.clear();
+    this.late.clear();
   }
 
   get size(): number {

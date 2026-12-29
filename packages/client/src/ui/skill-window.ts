@@ -31,7 +31,8 @@ import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import { refundPoints, type ResetState } from "../logic/skill-reset.ts";
 import { SkillResetButton } from "./skill-reset.ts";
 import { changeRank, dependent, previewPlan, validPlan, type SkillPlan } from "../logic/skill-plan.ts";
-import { bonusTier } from "@upclass/shared/data/warrior-bonuses.ts";
+import { bonusTier, WARRIOR_BONUS_RULES } from "@upclass/shared/data/warrior-bonuses.ts";
+import { WARRIOR_CLEAVE } from "@upclass/shared/data/warrior.ts";
 import { skillDetails } from "../logic/skill-details.ts";
 import { TH } from "../logic/text-th.ts";
 import type { GrowthOutcome, GrowthView, ShopActions } from "../view/renderer.ts";
@@ -52,7 +53,7 @@ export function effectAtRank(id: string, rank: number) {
   const tier = bonusTier(rank);
   if (tier) {
     switch (id) {
-      case "warrior.cleave": return "ฟันหนักใส่เป้าหลัก เป้ารองโดนดาเมจ 70%";
+      case "warrior.cleave": return cleaveText(WARRIOR_BONUS_RULES.cleave.sidePct);
       case "warrior.riposte": return `ขัดท่าสำเร็จ ตีแรงขึ้น ${tier === 2 ? 2 : 1} ครั้ง ภายใน 7 วิ`;
       case "warrior.breather": return "พัก 3 วิ เริ่มฟื้น HP แล้วฟื้นซ้ำทุก 5 วิ";
       case "warrior.storm": return `หมุนกวาดรอบตัว ${tier === 2 ? 4 : 3} ครั้ง เคลื่อนที่ได้ระหว่างใช้`;
@@ -64,10 +65,13 @@ export function effectAtRank(id: string, rank: number) {
   return effects[id] ?? "สกิลติดตัวของนักรบ ไม่ต้องวางลงแถบลัด";
 }
 
+/** (G5.116) ดาเมจเป้ารองอ่านจากตารางท่าจริง */
+const cleaveText = (sidePct: number) => `ฟันหนักใส่เป้าหลัก เป้ารองโดนดาเมจ ${sidePct}%`;
+
 const effects: Readonly<Record<string, string>> = {
   "warrior.thrust": "พุ่งตรงผ่านศัตรู โจมตีทุกตัวในเส้นทาง",
   "warrior.skill1": "กวาดศัตรูเป็นวงกว้างด้านหน้าแล้วผลักให้ถอย",
-  "warrior.cleave": "ฟันหนักใส่เป้าหลัก ศัตรูใกล้เคียงโดนดาเมจครึ่งหนึ่ง",
+  "warrior.cleave": cleaveText(Math.round(WARRIOR_CLEAVE.beats[0]!.sideFactor! * 100)),
   "warrior.bash": "สไลด์เข้าหาเป้าที่กำลังตีหรือใกล้สุด กระแทกโล่ให้เสียหายและสตัน",
   "warrior.guard": "เพิ่ม DEF ชั่วคราว ยังใช้สกิลและพุ่งหลบได้",
   "warrior.rally": "ล่อศัตรูรอบตัวให้ไล่ตาม โดยไม่สร้างดาเมจ",
@@ -432,10 +436,10 @@ export class SkillWindow {
     // (G9.100 ต่อ 2 · หัวหน้าสั่ง) ต้องรู้ผังจากห้องก่อนด้วย: เปิดก่อนห้องบอกผัง (กดเองหรือ G18.82 เปิดใต้จอโหลด) = ยังไม่ขอ
     // setGrowth ขอผังจริงเมื่อห้องบอก (Warrior ได้ครบทุกภาพตอนนั้น)
     if (this.iconsKnown) this.askTree(tree);
+    this.root.dataset.tree = tree;
     if (this.shownTree === tree) return;
     this.shownTree = tree;
     const novice = tree === "novice";
-    this.root.dataset.tree = tree;
     for (const n of this.nodes) n.btn.hidden = n.label.hidden = n.row.hidden = n.tree !== tree;
     for (const h of this.lineHeads) h.el.hidden = h.tree !== tree;
     this.title.textContent = novice ? TH.skills.noviceTitle : TH.skills.title;
@@ -478,7 +482,11 @@ export class SkillWindow {
   // ---------- วาด ----------
 
   private render(): void {
-    if (this.frame.hidden) return;
+    if (this.frame.hidden) {
+      // Archer วาดผังเอง: ล้างผังเดิมที่ค้างหลังเปลี่ยนอาชีพ ไม่งั้นกฎจัดหน้าของ Novice ดันช่องลงและซ่อนเงื่อนไข
+      this.root.dataset.tree = "archer";
+      return;
+    }
     this.showTree(this.tree);
     const g = this.growth;
     const { ranks, spent, left: points } = previewPlan(g, this.plan);
@@ -794,7 +802,10 @@ export function ensureStyle(): void {
 .skw-facts span{color:#cfeade}
 .skw[data-tree=novice] .skw-detail>.skw-status:not(.skw-tip){top:86px!important;height:44px!important;font-size:15px;line-height:22px}
 .skw[data-tree=novice] .skw-info{top:190px!important}
-.skw[data-tree=novice] .skw-levels{top:241px!important}
+/* (G5.111) มือใหม่มี 5 ระดับ: แถวเตี้ยลงให้ครบ 5 แถวเหนือข้อความและปุ่ม */
+.skw[data-tree=novice] .skw-levels{top:239px!important;grid-template-rows:24px 56px 25px 1fr}
+.skw[data-tree=novice] .skw-bonus{font-size:13px;line-height:17px}
+.skw[data-tree=novice] .skw-bonus small{font-size:11.5px;line-height:15px}
 .skw[data-tree=novice] .skw-detail>:is(.skw-section,.skw-chain){display:none}
 .skw-node{touch-action:none;cursor:pointer;border:0;padding:0}
 .skw-art{background:#233331;border-radius:10px;box-shadow:0 2px 4px #3d231a44}

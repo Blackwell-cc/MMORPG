@@ -5,7 +5,7 @@
 import type { BuybackEntry, BuybackResult, InventorySnapshot, ItemStack, LockResult, SellCartResult } from "@upclass/shared";
 import { SELL_CART_MAX_LINES } from "@upclass/shared/data/shop.ts";
 import { SeenOnce } from "./dedupe.ts";
-import { PendingRequests } from "./requests.ts";
+import { LATE_ANSWER_MS, PendingRequests } from "./requests.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { rejectText, QUIET_REJECTS, TH } from "./text-th.ts";
 import { inventoryOf } from "../net/shop-protocol.ts";
@@ -74,7 +74,8 @@ export function splitCart<T>(lines: readonly T[], max: number): T[][] {
 }
 
 export class ShopRequests {
-  private readonly carts = new PendingRequests<PendingCart>();
+  /** (G14.5) คำตอบขายหรือซื้อคืนที่มาช้ายังนับ และกดซ้ำตะกร้าเดิมใช้รหัสเดิม จึงไม่ขายสองครั้ง */
+  private readonly carts = new PendingRequests<PendingCart>(LATE_ANSWER_MS);
   private readonly locks = new PendingRequests<PendingLock>();
   private readonly done = new SeenOnce(512);
   /** ทดสอบ: ผลที่ได้รับทุกครั้ง (รวมผลซ้ำ) และคำขอที่ส่งออกไป (รวมส่งซ้ำหลังต่อใหม่) */
@@ -113,8 +114,10 @@ export class ShopRequests {
     }
     const repeat = requestId !== undefined && this.carts.has(requestId);
     if (!repeat && this.carts.size > 0) return false;
-    const id = requestId ?? this.host.newRequestId();
     const parts = kind === "sell" && !repeat ? splitCart(lines, SELL_CART_MAX_LINES) : [lines];
+    const same = (c: PendingCart): boolean => c.kind === kind && c.npcId === shop.npcId && c.lines.length === parts[0]!.length &&
+      c.lines.every((l, i) => l.key === parts[0]![i]!.key && l.qty === parts[0]![i]!.qty);
+    const id = requestId ?? this.carts.lateId(same) ?? this.host.newRequestId();
     const data: PendingCart = { kind, npcId: shop.npcId, lines: parts[0]!.map((l) => ({ ...l })) };
     if (parts.length > 1) data.rest = parts.slice(1).map((p) => p.map((l) => ({ ...l })));
     if (!this.transmit(id, data)) return false;
@@ -240,13 +243,16 @@ export class ShopRequests {
     return true;
   }
 
-  /** รอเกินเวลา: บอกครั้งเดียว ปลดปุ่ม · ผลที่มาช้าหลังจากนี้ไม่แจ้ง (แต่กระเป๋ายังมาทาง S2C.inventory ตามปกติ) */
+  /** รอเกินเวลา: บอกครั้งเดียว ปลดปุ่ม · (G14.5) ผลของตะกร้าที่มาช้าภายในหนึ่งนาทียังนับและแจ้ง */
   expire(now: number, timeoutMs: number): void {
     const carts = this.carts.expire(now, timeoutMs);
     const locks = this.locks.expire(now, timeoutMs);
     for (const c of carts) {
       this.host.outcome({ kind: c.data.kind, ok: false });
       this.chatPart(c.data);
+      // (G14.5) บอกหมดเวลาแล้ว: คำตอบที่มาช้านับเฉพาะชุดนี้ ไม่ขายชุดต่อไปเอง
+      delete c.data.rest;
+      delete c.data.sofar;
     }
     for (const l of locks) this.host.outcome({ kind: "lock", ok: false, stackId: l.data.stackId });
     if (carts.length + locks.length === 0) return;

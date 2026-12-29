@@ -1,5 +1,6 @@
 // npm install playwright outside the project, use NODE_PATH. Run against a disposable local server only.
 // node --import tsx tools/e2e/test-server.mts --port 2952 --start-map town-01 --level-for QA=30 --job-level-for QA=10 --give mat.slime-jelly:5,herb.hibiscus:4
+// For --trade-gear add --trade-gear to test-server and append ,currency.coin:8400,potion.hp-m:10,potion.mp-m:5,ring.amber:1 to --give.
 // For --field, start the same disposable server on 2953 with --start-map meadow-01.
 // npm run dev -w @upclass/client -- --port 5352 --strictPort
 const { chromium } = require("playwright");
@@ -104,6 +105,71 @@ const errors = [],
       checks.push("field duel with movement, dash, edge and surrender");
       return;
     }
+    if (process.argv.includes("--trade-gear")) {
+      await menu("trade");
+      await act(b,"accept");
+      const bag=(p,id)=>p.locator('.peer-bag [data-item="'+id+'"]');
+      const got=(p,id)=>p.locator('.tr-other [data-item="'+id+'"]');
+      const sword="pb-petal-longsword",coat="pb-meadow-coat";
+      await bag(a,coat).dragTo(a.locator(".tr-mine"));
+      await got(b,coat).waitFor();
+      await bag(b,sword).click();
+      await got(a,sword).waitFor();
+      await bag(a,"potion.hp-m").click();
+      await got(b,"potion.hp-m").waitFor();
+      await a.locator('.tr-mine [data-item="potion.hp-m"]').click();
+      await a.locator(".tr-qty input").fill("3");
+      await act(a,"save");
+      await b.locator('.tr-other [data-item="potion.hp-m"] .tr-count:text-is("3")').waitFor();
+      await bag(b,"potion.mp-m").click();
+      await got(a,"potion.mp-m").waitFor();
+      await act(b,"confirm");
+      await a.locator(".peer-ready").waitFor();
+      await a.locator(".tr-field input").fill("1200");
+      assert.ok(await a.locator("[data-action=confirm]").isDisabled());
+      await act(a,"money");
+      await b.locator(".peer-ready").waitFor({state:"hidden"});
+      await b.locator(".tr-other .tr-field").getByText("1,200").waitFor();
+      checks.push("drag armor, offer sword, group potions, coin change clears approval");
+      await a.mouse.move(3,3);
+      await a.waitForTimeout(800);
+      assert.equal(await a.locator(".tr-face canvas").count(),2);
+      await shot(a,"gear");
+      await got(a,sword).hover();
+      const tip=a.locator(".itip");
+      await tip.waitFor();
+      assert.match(await tip.innerText(),/\+7/);
+      await shot(a,"gear-hover");
+      await a.mouse.move(4,4);
+      await bag(a,sword).hover();
+      await tip.waitFor();
+      assert.match(await tip.innerText(),/\+7/);
+      await a.mouse.move(3,3);
+      checks.push("normal tooltip on bag and incoming +7");
+      for(const [width,height] of [[844,390],[390,844]]){
+        await a.setViewportSize({width,height});
+        await a.waitForTimeout(400);
+        await shot(a,"gear-"+width);
+        const box=await a.locator("[data-action=confirm]").boundingBox();
+        assert.ok(box && box.y+box.height<=height && box.x+box.width<=width);
+      }
+      await a.setViewportSize({width:1366,height:768});
+      await act(a,"confirm");
+      await b.locator(".peer-ready").waitFor();
+      await act(b,"confirm");
+      await a.locator(".peer-card").waitFor({state:"hidden"});
+      assert.equal(await a.locator(".peer-card").evaluate(n=>getComputedStyle(n).display),"none");
+      for(const [p,gear,coins] of [[a,sword,7200],[b,coat,9600]]){
+        await p.waitForFunction(([gear,coins])=>{
+          const lines=__upclass.view().bag;
+          return lines.filter(i=>i.itemTypeId===gear).length===2 && lines.some(i=>i.itemTypeId==="currency.coin"&&i.qty===coins);
+        },[gear,coins]);
+      }
+      checks.push("both players receive correct items and coins");
+      assert.deepEqual(errors,[]);
+      console.log("PASS",checks);
+      return;
+    }
     if (process.argv.includes("--edge-cases")) {
       await a.setViewportSize({ width: 1280, height: 720 });
       await b.setViewportSize({ width: 1024, height: 600 });
@@ -123,7 +189,7 @@ const errors = [],
       await a.waitForTimeout(5100);
       await menu("trade");
       await act(b, "accept");
-      await a.locator(".peer-bag [data-action=max]").first().click();
+      await a.locator(".peer-bag [data-action=more]").first().click();
       await b.locator(".peer-offer .peer-row").waitFor();
       await act(a, "confirm");
       assert.equal(await a.locator(".peer-card [data-action=confirm]").innerText(), "ยืนยันให้ฟรี");

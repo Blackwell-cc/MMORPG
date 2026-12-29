@@ -1,0 +1,20 @@
+// รันเมท็อดตัวจริงของ scenes/FieldScene.ts ทีละตัวโดยไม่มี Phaser: ตัดข้อความเมท็อดออกมา ใส่ค่าภายนอกที่เมท็อดนั้นใช้
+import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+
+export const sceneText = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8").replace(/\r/g, "");
+
+/** ข้อความของเมท็อด (หัวขึ้นต้นด้วยสองช่องว่าง จบที่ปีกกาปิดระดับเมท็อด · เมท็อดบรรทัดเดียวจบที่บรรทัดนั้น) */
+export function methodText(head: string): string {
+  const at = sceneText.indexOf(`\n  ${head}`);
+  if (at < 0) throw new Error(`no ${head}`);
+  const line = sceneText.slice(at, sceneText.indexOf("\n", at + 1));
+  return /\{.*\}$/.test(line) ? line : sceneText.slice(at, sceneText.indexOf("\n  }\n", at) + 5);
+}
+
+/** ออบเจ็กต์ที่มีเมท็อดเหล่านี้ · outer = ชื่อนอกคลาสที่เมท็อดใช้ · extra = เมท็อดเสริมที่ตัดเอง */
+export function sceneWith(heads: readonly string[], outer: Record<string, unknown>, extra = ""): any {
+  const js = stripTypeScriptTypes(`class S { ${heads.map(methodText).join("\n")} ${extra} }`);
+  const S = new Function(...Object.keys(outer), `${js}; return S;`)(...Object.values(outer));
+  return new S();
+}
