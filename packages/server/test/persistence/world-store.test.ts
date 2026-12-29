@@ -44,6 +44,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "item_use_requests",
       "name_requests",
       "novice_outfit_archive",
+      "oakheart_world",
       "pickup_requests",
       "player_appearance",
       "player_hotbars",

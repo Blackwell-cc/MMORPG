@@ -202,7 +202,6 @@ class SqliteSaveBackend implements SaveBackend {
       }
       migrate(db);
       // Separate world calendar. No changes to player rows or save format.
-      db.exec("CREATE TABLE IF NOT EXISTS oakheart_world(id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL) STRICT");
       this.oak={
         read:()=>{
           const row=db.prepare("SELECT value FROM oakheart_world WHERE id=1").get();
