@@ -9,6 +9,7 @@ import { C2S, type PartyAction } from "@upclass/shared";
 import type { PartyOf } from "@upclass/shared/rules/party.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
 import { getPartyService, type PartyRoomLink, type PartyService, type SeatView } from "./party-service.ts";
+import { getServices } from "../services.ts";
 import { getSocialService, LIVE_CHAT_BLOCKS, type SocialService } from "../social/social-service.ts";
 
 /** ผู้เล่นในสถานะห้อง (PlayerState ของ rooms/state.ts) ส่วนที่ปาร์ตี้อ่าน */
@@ -29,12 +30,14 @@ interface SeatState {
   downAt: number;
   x: number;
   y: number;
+  /** (G11.62) PlayerView.inParty */
+  inParty?: boolean;
 }
 
 /** ส่วนของห้อง Colyseus ที่ตะขอใช้ (FieldRoom และ TownRoom มีครบ) */
 export interface PartyHostRoom {
   roomId: string;
-  state: { mapId: string; players: { forEach(cb: (p: SeatState, sessionId: string) => void): void } };
+  state: { mapId: string; players: { get(sessionId: string): SeatState | undefined; forEach(cb: (p: SeatState, sessionId: string) => void): void } };
   clients: { getById(sessionId: string): { send(type: string, payload: unknown): void } | undefined };
   onMessage(type: string, cb: (client: { sessionId: string }, message: unknown) => unknown): unknown;
 }
@@ -62,6 +65,7 @@ export interface PartyRoomHandle {
 const MESSAGES: ReadonlyArray<[string, PartyAction]> = [
   [C2S.partyCreate, "create"],
   [C2S.partyInvite, "invite"],
+  [C2S.partyAsk, "ask"],
   [C2S.partyAnswer, "answer"],
   [C2S.partyLeave, "leave"],
   [C2S.partyKick, "kick"],
@@ -86,6 +90,10 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     },
     mp: (playerId) => options.mpOf?.(playerId),
     send: (sessionId, type, payload) => room.clients.getById(sessionId)?.send(type, payload),
+    mark: (sessionId, inParty) => {
+      const p = room.state.players.get(sessionId);
+      if (p && p.inParty !== inParty) p.inParty = inParty;
+    },
   };
   for (const [type, action] of MESSAGES) {
     room.onMessage(type, (client, message) => {
@@ -97,6 +105,8 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     });
   }
   service.useBlocks(LIVE_CHAT_BLOCKS);
+  // (G11.63) ตัวหาบัญชีตัวเดียวกับรางวัลบอสสนาม (persistence/sqlite-backend.ts) · ไม่มีบัญชี = แต่ละตัวเป็นคนละคน
+  service.useAccounts((playerId) => getServices().oak?.account(playerId) ?? playerId);
   service.addRoom(link);
   const social = options.social ?? getSocialService();
   room.onMessage(C2S.friend, (client, message) => {

@@ -9,7 +9,8 @@ import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { autoGoLabel } from "../logic/auto-live.ts";
 import { coinLines, type CoinView } from "../logic/auto-coins.ts";
 import { autoChoice, autoSkillOk, autoSkillRank, isAutoBuff, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
-import { HOTBAR_KEYS, type HotbarLayout } from "../logic/hotbar-items.ts";
+import { BAR_KEYS, barKeyOf, barSlot } from "@upclass/shared/hotbar.ts";
+import { slotText, type HotbarLayout } from "../logic/hotbar-items.ts";
 import { itemIcon } from "./item-icon.ts";
 import { autoSkillFace } from "./auto-skill-face.ts";
 import { el, img } from "./town-panels.ts";
@@ -267,11 +268,17 @@ export class AutoWindow {
     const picked = () => find(".au-picked").textContent = `ใช้ ${draft.skills.filter(id => usable.has(id)).length} / ${usable.size} ท่า`;
     // (G12.14 แชมป์) ทุกอาชีพแสดงแถบลัดจริง: Archer มีสกิลบนแถบลัดแล้ว (G5.34 G5.77) ไม่ใช่ปุ่ม 1 2 ตายตัว
     const layout: HotbarLayout = ctx.slots;
-    for (const key of HOTBAR_KEYS) {
+    // (G2.27) สองหน้า: หน้า 2 ขึ้นเฉพาะช่องที่มีของที่ยังไม่อยู่หน้า 1 (ติ๊กครั้งเดียวใช้ทั้งสองหน้า)
+    const first = new Set(BAR_KEYS.map((key) => layout[key]?.id));
+    const second = BAR_KEYS.map((key) => barSlot(1, key)).filter((key) => layout[key] && !first.has(layout[key].id));
+    if (second.length) bar.dataset.pages = "2";
+    else delete bar.dataset.pages;
+    for (const key of [...BAR_KEYS, ...second]) {
+      if (key === second[0]) el("p", "au-page2", bar).textContent = "หน้า 2";
       const entry = layout[key];
       const slot = el("label", "", bar);
       const face = el("span", "", slot);
-      el("b", "", slot).textContent = key;
+      el("b", "", slot).textContent = barKeyOf(key);
       const skill = entry?.kind === "skill" ? skillDef(entry.id) : undefined;
       if (skill && skill.inGame && autoSkillOk(skill.id) && autoSkillRank(skill.id, ctx.ranks) > 0) {
         usable.add(skill.id);
@@ -288,7 +295,7 @@ export class AutoWindow {
         slot.title = skill.name + (buff ? skill.kind === "buff" ? " · AUTO ร่ายใหม่เมื่อบัฟหมด" : " · AUTO ใช้เมื่อเลือดลด" : "");
         const toggle = el("input", "", slot);
         toggle.type = "checkbox";
-        toggle.setAttribute("aria-label", `ช่อง ${key} ${skill.name}`);
+        toggle.setAttribute("aria-label", `ช่อง ${slotText(key)} ${skill.name}`);
         toggle.checked = draft.skills.includes(skill.id);
         toggle.onchange = () => {
           draft.skills = draft.skills.filter(s => s !== skill.id);

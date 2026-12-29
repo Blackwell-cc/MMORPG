@@ -67,6 +67,8 @@ export interface FriendView {
   since: number;
   /** ออนไลน์และอนุญาต: แมพที่อยู่ตอนนี้ */
   mapId?: string;
+  /** (G11.62) ออนไลน์และมีปาร์ตี้: ปุ่มชวนเป็น "ขอเข้าร่วมปาร์ตี้" */
+  inParty?: true;
   /** ยังไม่มีระบบเซิร์ฟเวอร์และช่อง: ไม่ส่ง */
   server?: string;
   channel?: number;

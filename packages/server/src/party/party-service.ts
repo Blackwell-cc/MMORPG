@@ -45,6 +45,8 @@ export interface PartyRoomLink {
   seats(): Iterable<SeatView>;
   mp(playerId: string): { mp: number; maxMp: number } | undefined;
   send(sessionId: string, type: string, payload: unknown): void;
+  /** (G11.62) บอกคนในห้องว่าคนนี้มีปาร์ตี้หรือไม่ */
+  mark?(sessionId: string, inParty: boolean): void;
 }
 
 interface Seat extends SeatView {
@@ -75,6 +77,8 @@ interface Party {
 
 interface Invite {
   id: string;
+  /** (G11.62) คำขอเข้าร่วม: from = คนขอ · to = คนที่ถูกคลิก · ผู้ตอบ = หัวหน้าปาร์ตี้ตอนนั้น · ไม่จองที่นั่ง */
+  ask?: true;
   /** null = ผู้ชวนยังไม่มีปาร์ตี้ (ตอบรับแล้วตั้งปาร์ตี้ใหม่ให้ผู้ชวนเป็นหัวหน้า) */
   partyId: string | null;
   fromId: string;
@@ -91,6 +95,8 @@ export interface PartyServiceOptions {
   newId?: () => string;
   /** (G11.54) การบล็อกแชต · ไม่ส่ง = ห้องแมพต่อรายการบล็อกจริงให้ (./party-room.ts) */
   blocks?: PartyBlocks;
+  /** (G11.63) บัญชีของตัวละคร · ไม่ส่ง = ห้องแมพต่อตัวหาบัญชีจริงให้ (./party-room.ts) */
+  accountOf?: (playerId: string) => string;
 }
 
 /** isBlocked(เจ้าของรายการ, คนที่ถูกบล็อก) */
@@ -100,6 +106,8 @@ interface PartyBlocks {
 
 /** (G11.54) ถูกปฏิเสธหรือไม่ตอบจนหมดเวลา: ชวนคนเดิมซ้ำได้หลังเท่านี้ */
 export const PARTY_ASK_AGAIN_MS = 30_000;
+/** (G11.62) คำขอเข้าร่วมที่รอหัวหน้าตอบพร้อมกันต่อปาร์ตี้ (กันการ์ดกองบนจอหัวหน้า) */
+export const PARTY_MAX_ASKS = 8;
 
 const MAX_REQUEST_ID = 64;
 
@@ -130,6 +138,11 @@ export class PartyService {
   #blocks: PartyBlocks | undefined;
   /** (G11.54) ผู้ชวน + คนที่ถูกชวน → ชวนซ้ำได้เมื่อไร */
   readonly #askAgainAt = new Map<string, number>();
+  /** (G11.63) ตัวละคร → บัญชี (ไม่เปลี่ยน จึงถามครั้งเดียว) */
+  #accountOf: ((playerId: string) => string) | undefined;
+  readonly #accounts = new Map<string, string>();
+  /** (G11.63) ตัวละครที่ต่ออยู่: เริ่มเล่นรอบนี้เมื่อไร เห็นล่าสุดเมื่อไร (ย้ายแมพนับเป็นรอบเดียว) */
+  readonly #playing = new Map<string, { since: number; last: number }>();
   #timer: ReturnType<typeof setInterval> | undefined;
 
   constructor(options: PartyServiceOptions = {}) {
@@ -137,11 +150,17 @@ export class PartyService {
     this.#newId = options.newId ?? randomUUID;
     this.#autoPump = options.autoPump ?? true;
     this.#blocks = options.blocks;
+    this.#accountOf = options.accountOf;
   }
 
   /** (G11.54) ต่อรายการบล็อก เมื่อยังไม่มี */
   useBlocks(blocks: PartyBlocks): void {
     this.#blocks ??= blocks;
+  }
+
+  /** (G11.63) ต่อตัวหาบัญชี เมื่อยังไม่มี */
+  useAccounts(accountOf: (playerId: string) => string): void {
+    this.#accountOf ??= accountOf;
   }
 
   // ---------- ห้องลงทะเบียน ----------
@@ -247,6 +266,7 @@ export class PartyService {
   /** อัปเดตสถานะออนไลน์ หมดอายุคำเชิญ ย้ายหัวหน้า นำคนหลุดนานออก แล้วส่งค่าที่เปลี่ยน */
   pump(now: number = this.#now()): void {
     const idx = this.#index();
+    this.#switched(idx, now);
     for (const party of this.#parties.values()) {
       for (const m of party.members.values()) this.#observe(m, idx.get(m.playerId), now);
     }
@@ -272,6 +292,8 @@ export class PartyService {
         return this.#create(seat, now);
       case "invite":
         return this.#invite(seat, raw, now);
+      case "ask":
+        return this.#ask(seat, raw, now);
       case "answer":
         return this.#answer(seat, raw, now);
       case "leave":
@@ -322,41 +344,144 @@ export class PartyService {
     // อยู่ในปาร์ตี้แล้ว คำเชิญอื่นที่ส่งถึงคนนี้ใช้ไม่ได้อีก
     // และคำเชิญที่คนนี้เคยส่งตอนยังไม่มีปาร์ตี้ก็ใช้ไม่ได้ (ไม่ใช่หัวหน้า) ต้องไม่กินที่ว่างของปาร์ตี้
     for (const inv of [...this.#invites.values()]) {
-      if (inv.toId === playerId || (inv.partyId === null && inv.fromId === playerId && party.leaderId !== playerId)) this.#invites.delete(inv.id);
+      const stale = inv.ask ? inv.fromId === playerId : inv.toId === playerId || (inv.partyId === null && inv.fromId === playerId && party.leaderId !== playerId);
+      if (stale) this.#invites.delete(inv.id);
     }
     if (seat) this.#observe(party.members.get(playerId)!, seat, now);
   }
 
-  #invite(seat: Seat, raw: unknown, now: number): PartyFailReason | undefined {
-    const party = this.#partyOf(seat.playerId);
-    if (party && party.leaderId !== seat.playerId) return "not-leader";
-    const idx = this.#index();
+  /** ผู้เล่นที่ออนไลน์จากรหัสหรือชื่อ (ใช้ทั้งชวนและขอเข้าร่วม) */
+  #target(seat: Seat, raw: unknown, idx: Map<string, Seat>): Seat | PartyFailReason {
     const targetId = field(raw, "targetId");
     const targetName = field(raw, "targetName");
     let target: Seat | undefined;
     if (typeof targetId === "string" && targetId.length > 0 && targetId.length <= 128) {
       target = idx.get(targetId);
-      if (!target || target.disconnected) return "not-online";
     } else if (typeof targetName === "string" && targetName.trim().length > 0 && [...targetName.trim()].length <= PARTY.nameMaxLength) {
       const key = nameKey(targetName);
       const found = [...idx.values()].filter((s) => !s.disconnected && nameKey(s.name) === key);
-      if (found.length === 0) return "not-online";
       if (found.length > 1) return "ambiguous-name";
       target = found[0];
     } else {
       return "bad-request";
     }
-    if (!target) return "not-online";
+    if (!target || target.disconnected) return "not-online";
     if (target.playerId === seat.playerId) return "self";
     // (G11.54) บล็อกกันอยู่ (ฝ่ายใดก็ได้) = เหมือนไม่พบ ไม่บอกว่าถูกบล็อก
     if (this.#blocked(seat.playerId, target.playerId)) return "not-online";
+    return target;
+  }
+
+  /** ยังรอพักก่อนส่งซ้ำ (G11.54) */
+  #resting(key: string, now: number): boolean {
+    for (const [pair, at] of this.#askAgainAt) if (at <= now) this.#askAgainAt.delete(pair);
+    return this.#askAgainAt.has(key);
+  }
+
+  /** รับคนนี้เข้าปาร์ตี้ (ผ่านทุกเงื่อนไขแล้ว) แล้วบอกคนในปาร์ตี้ */
+  #admit(party: Party, seat: Seat, now: number): void {
+    this.#addMember(party, seat.playerId, seat.name, now, seat);
+    // ที่นั่งของปาร์ตี้หมดแล้ว: คำเชิญและคำขอที่ค้างของปาร์ตี้นี้ยกเลิก
+    if (party.members.size >= PARTY.maxMembers) this.#dropPending(party, "ask-full");
+    this.#tell(this.#ids(party), { kind: "joined", name: seat.name }, seat.playerId);
+  }
+
+  /** ยกเลิกคำเชิญและคำขอของปาร์ตี้นี้ · คนที่ขอไว้ได้รู้ว่าไม่ต้องรอแล้ว */
+  #dropPending(party: Party, why: "ask-full" | "ask-expired"): void {
+    for (const inv of [...this.#invites.values()]) {
+      if (inv.partyId !== party.id) continue;
+      this.#invites.delete(inv.id);
+      if (inv.ask) this.#tell([inv.fromId], { kind: why, name: inv.toName });
+    }
+  }
+
+  /** (G11.62) ปาร์ตี้ของเรามีเราคนเดียว = ย้ายไปปาร์ตี้อื่นได้ */
+  #alone(playerId: string): boolean {
+    return (this.#partyOf(playerId)?.members.size ?? 0) <= 1;
+  }
+
+  /** (G11.62) ขอเข้าร่วมปาร์ตี้ของคนที่คลิก · หัวหน้าปาร์ตี้เห็นการ์ดแล้วกดรับหรือปฏิเสธ */
+  #ask(seat: Seat, raw: unknown, now: number): PartyFailReason | undefined {
+    const target = this.#target(seat, raw, this.#index());
+    if (typeof target === "string") return target;
+    const party = this.#partyOf(target.playerId);
+    if (!party) return "target-no-party";
+    if (party.members.has(seat.playerId) || !this.#alone(seat.playerId)) return "in-party";
+    if (this.#blocked(seat.playerId, party.leaderId)) return "not-online";
+    if (party.members.size >= PARTY.maxMembers) return "full";
+    // หัวหน้าชวนเราค้างอยู่แล้ว = ตกลงกันทั้งสองฝ่าย เข้าได้เลย
+    if ([...this.#invites.values()].some((i) => !i.ask && i.partyId === party.id && i.toId === seat.playerId)) {
+      this.#join(party, seat, now);
+      return undefined;
+    }
+    const asks = [...this.#invites.values()].filter((i) => i.ask);
+    const key = pairKey(seat.playerId, party.id);
+    if (asks.some((i) => i.fromId === seat.playerId && i.partyId === party.id) || this.#resting(key, now)) return "already-asked";
+    if (asks.filter((i) => i.partyId === party.id).length >= PARTY_MAX_ASKS) return "asks-full";
+    // ขอได้ทีละปาร์ตี้: คำขอเก่าที่ปาร์ตี้อื่นยกเลิก · พักตั้งแต่ตอนส่ง สลับไปมารัว ๆ จึงไม่ได้
+    for (const i of asks) if (i.fromId === seat.playerId) this.#invites.delete(i.id);
+    this.#askAgainAt.set(key, now + PARTY_ASK_AGAIN_MS);
+    const invite: Invite = {
+      id: this.#newId(),
+      ask: true,
+      partyId: party.id,
+      fromId: seat.playerId,
+      fromName: seat.name,
+      toId: target.playerId,
+      toName: target.name,
+      expiresAt: now + PARTY.inviteTtlMs,
+    };
+    this.#invites.set(invite.id, invite);
+    return undefined;
+  }
+
+  /** เข้าปาร์ตี้ใหม่ · ปาร์ตี้เดิมที่มีเราคนเดียวปิดไปก่อน */
+  #join(party: Party, seat: Seat, now: number): void {
+    const own = this.#partyOf(seat.playerId);
+    if (own) {
+      own.members.delete(seat.playerId);
+      this.#memberOf.delete(seat.playerId);
+      this.#disband(own);
+    }
+    this.#admit(party, seat, now);
+    this.#tell([seat.playerId], { kind: "joined", name: party.members.get(party.leaderId)?.name ?? "", you: true });
+  }
+
+  /** (G11.62) หัวหน้าตอบคำขอเข้าร่วม */
+  #answerAsk(seat: Seat, invite: Invite, accept: boolean, now: number): PartyFailReason | undefined {
+    const party = this.#parties.get(invite.partyId!)!;
+    if (!accept) {
+      this.#invites.delete(invite.id);
+      this.#askAgainAt.set(pairKey(invite.fromId, party.id), now + PARTY_ASK_AGAIN_MS);
+      this.#tell([invite.fromId], { kind: "ask-declined", name: seat.name });
+      return undefined;
+    }
+    if (party.members.size >= PARTY.maxMembers) return "full";
+    const from = this.#index().get(invite.fromId);
+    // กำลังย้ายแมพหรือหลุดชั่วคราว: การ์ดยังอยู่ กดใหม่ได้จนหมดเวลา
+    if (!from || from.disconnected) return "not-online";
+    if (!this.#alone(invite.fromId)) {
+      this.#invites.delete(invite.id);
+      return "target-in-party";
+    }
+    this.#join(party, from, now);
+    return undefined;
+  }
+
+  #invite(seat: Seat, raw: unknown, now: number): PartyFailReason | undefined {
+    const party = this.#partyOf(seat.playerId);
+    if (party && party.leaderId !== seat.playerId) return "not-leader";
+    const target = this.#target(seat, raw, this.#index());
+    if (typeof target === "string") return target;
+    // (G11.62) คนนี้ขอเข้าร่วมปาร์ตี้เราค้างอยู่ = รับเข้าเลย
+    const asked = party && [...this.#invites.values()].find((i) => i.ask && i.partyId === party.id && i.fromId === target.playerId);
+    if (asked) return this.#answerAsk(seat, asked, true, now);
     if (this.#memberOf.has(target.playerId)) return "target-in-party";
-    const pending = [...this.#invites.values()].filter((i) =>
-      party ? i.partyId === party.id || (i.partyId === null && party.members.has(i.fromId)) : i.partyId === null && i.fromId === seat.playerId,
+    const pending = [...this.#invites.values()].filter(
+      (i) => !i.ask && (party ? i.partyId === party.id || (i.partyId === null && party.members.has(i.fromId)) : i.partyId === null && i.fromId === seat.playerId),
     );
     if (pending.some((i) => i.toId === target.playerId)) return "already-invited";
-    for (const [pair, at] of this.#askAgainAt) if (at <= now) this.#askAgainAt.delete(pair);
-    if (this.#askAgainAt.has(pairKey(seat.playerId, target.playerId))) return "already-invited";
+    if (this.#resting(pairKey(seat.playerId, target.playerId), now)) return "already-invited";
     const seats = (party?.members.size ?? 1) + pending.length;
     if (seats >= PARTY.maxMembers) return "full";
     const invite: Invite = {
@@ -378,11 +503,13 @@ export class PartyService {
     if (typeof inviteId !== "string" || typeof accept !== "boolean") return "bad-request";
     const invite = this.#invites.get(inviteId);
     // คำเชิญของคนอื่น = ทำเหมือนไม่มี (ไม่บอกว่ามีอยู่)
-    if (!invite || invite.toId !== seat.playerId) return "invite-gone";
+    if (!invite || this.#answerer(invite) !== seat.playerId) return "invite-gone";
     if (now >= invite.expiresAt) {
       this.#invites.delete(invite.id);
+      if (invite.ask) this.#tell([invite.fromId], { kind: "ask-expired", name: invite.toName });
       return "invite-expired";
     }
+    if (invite.ask) return this.#answerAsk(seat, invite, accept, now);
     if (!accept) {
       this.#invites.delete(invite.id);
       this.#askAgainAt.set(pairKey(invite.fromId, invite.toId), now + PARTY_ASK_AGAIN_MS);
@@ -409,12 +536,7 @@ export class PartyService {
     if (party && party.members.size >= PARTY.maxMembers) return "full";
     this.#invites.delete(invite.id);
     if (!party) party = this.#newParty(invite.fromId, invite.fromName, now, this.#index().get(invite.fromId));
-    this.#addMember(party, seat.playerId, seat.name, now, seat);
-    // ที่นั่งของปาร์ตี้หมดแล้ว: คำเชิญที่ค้างของปาร์ตี้นี้ยกเลิก
-    if (party.members.size >= PARTY.maxMembers) {
-      for (const inv of [...this.#invites.values()]) if (inv.partyId === party.id) this.#invites.delete(inv.id);
-    }
-    this.#tell(this.#ids(party), { kind: "joined", name: seat.name }, seat.playerId);
+    this.#admit(party, seat, now);
     return undefined;
   }
 
@@ -499,7 +621,7 @@ export class PartyService {
   #disband(party: Party): void {
     this.#parties.delete(party.id);
     for (const id of party.members.keys()) this.#memberOf.delete(id);
-    for (const inv of [...this.#invites.values()]) if (inv.partyId === party.id) this.#invites.delete(inv.id);
+    this.#dropPending(party, "ask-expired");
   }
 
   #setLeader(party: Party, playerId: string): void {
@@ -533,6 +655,80 @@ export class PartyService {
 
   // ---------- ภายใน: รอบดูแล ----------
 
+  #account(playerId: string): string {
+    const known = this.#accounts.get(playerId);
+    if (known !== undefined) return known;
+    let account = playerId;
+    try {
+      account = this.#accountOf?.(playerId) ?? playerId;
+    } catch (err) {
+      console.error("[party] หาบัญชีของตัวละครไม่สำเร็จ", err);
+      return playerId;
+    }
+    this.#accounts.set(playerId, account);
+    return account;
+  }
+
+  /**
+   * (G11.63) เจ้าของบัญชีสลับตัวละคร: ตัวใหม่รับที่นั่งในปาร์ตี้ต่อจากตัวเดิม
+   * ตัวเดิมต้องไม่ได้ต่ออยู่ และตัวใหม่เพิ่งเข้าหลังตัวเดิมออก · เปิดสองตัวพร้อมกันสองหน้าจอ (ตัวเดิมแค่ย้ายแมพ)
+   * จึงไม่แย่งที่กัน จนตัวเดิมหายไปนานเท่าเวลาย้ายหัวหน้า
+   */
+  #switched(idx: Map<string, Seat>, now: number): void {
+    for (const [id, seat] of idx) {
+      if (seat.disconnected) continue;
+      const p = this.#playing.get(id);
+      if (p && now - p.last <= PARTY.travelGraceMs) p.last = now;
+      else this.#playing.set(id, { since: now, last: now });
+    }
+    for (const [id, p] of this.#playing) if (now - p.last > PARTY.travelGraceMs) this.#playing.delete(id);
+    if (!this.#accountOf) return;
+    const missing: Array<{ party: Party; member: Member }> = [];
+    for (const party of this.#parties.values()) {
+      for (const member of party.members.values()) {
+        const seat = idx.get(member.playerId);
+        if (!seat || seat.disconnected) missing.push({ party, member });
+      }
+    }
+    if (missing.length === 0) return;
+    const free = new Map<string, Seat>();
+    for (const [id, seat] of idx) if (!seat.disconnected && !this.#memberOf.has(id)) free.set(this.#account(id), seat);
+    for (const { party, member } of missing) {
+      const account = this.#account(member.playerId);
+      const next = free.get(account);
+      if (!next || account === member.playerId) continue;
+      const fresh = (this.#playing.get(next.playerId)?.since ?? 0) >= member.lastSeenAt;
+      if (!fresh && now - member.lastSeenAt <= PARTY.leaderHandoffMs) continue;
+      free.delete(account);
+      this.#replace(party, member, next, now);
+    }
+  }
+
+  /** (G11.63) ตัวใหม่แทนตัวเดิม: ลำดับเข้า หัวหน้า คิวแบ่งของ คนที่ตามอยู่ และคำเชิญที่ส่งไว้ */
+  #replace(party: Party, old: Member, seat: Seat, now: number): void {
+    const oldId = old.playerId;
+    const id = seat.playerId;
+    party.members.delete(oldId);
+    this.#memberOf.delete(oldId);
+    this.#addMember(party, id, seat.name, now, seat);
+    party.members.get(id)!.joinedAt = old.joinedAt;
+    if (party.leaderId === oldId) party.leaderId = id;
+    for (const [key, last] of party.lastTurn) if (last === oldId) party.lastTurn.set(key, id);
+    for (const m of party.members.values()) if (m.following === oldId) m.following = id;
+    for (const inv of this.#invites.values()) {
+      if (inv.partyId === party.id && !inv.ask && inv.fromId === oldId) Object.assign(inv, { fromId: id, fromName: seat.name });
+    }
+    // หน้าต่างเดิมต่อกลับมาภายหลัง: ต้องได้รู้ว่าตัวเดิมไม่อยู่ในปาร์ตี้แล้ว
+    if (this.#sentParty.has(oldId)) this.#sentParty.set(oldId, "?");
+    this.#tell(this.#ids(party), { kind: "switched", name: seat.name, from: old.name }, id);
+    this.#tell([id], { kind: "switched", name: seat.name, from: old.name, you: true });
+  }
+
+  /** ใครเป็นคนตอบ: คำเชิญ = คนที่ถูกชวน · คำขอเข้าร่วม = หัวหน้าปาร์ตี้ตอนนี้ */
+  #answerer(inv: Invite): string | undefined {
+    return inv.ask ? this.#parties.get(inv.partyId ?? "")?.leaderId : inv.toId;
+  }
+
   #observe(m: Member, seat: Seat | undefined, now: number): void {
     if (!seat) return;
     if (!seat.disconnected) m.lastSeenAt = now;
@@ -560,14 +756,14 @@ export class PartyService {
   #expireInvites(now: number): void {
     for (const inv of [...this.#invites.values()]) {
       // (G11.54) บล็อกกันหลังชวน (หรือรายการบล็อกเพิ่งโหลดเสร็จ): การ์ดหายไปเงียบ ๆ
-      if (this.#blocked(inv.fromId, inv.toId)) {
+      if (this.#blocked(inv.fromId, this.#answerer(inv) ?? inv.toId)) {
         this.#invites.delete(inv.id);
         continue;
       }
       if (now < inv.expiresAt) continue;
       this.#invites.delete(inv.id);
-      this.#askAgainAt.set(pairKey(inv.fromId, inv.toId), now + PARTY_ASK_AGAIN_MS);
-      this.#tell([inv.fromId], { kind: "expired", name: inv.toName });
+      this.#askAgainAt.set(pairKey(inv.fromId, inv.ask ? inv.partyId! : inv.toId), now + PARTY_ASK_AGAIN_MS);
+      this.#tell([inv.fromId], { kind: inv.ask ? "ask-expired" : "expired", name: inv.toName });
     }
   }
 
@@ -587,6 +783,7 @@ export class PartyService {
 
   #send(idx: Map<string, Seat>, now: number): void {
     for (const seat of idx.values()) {
+      seat.room.mark?.(seat.sessionId, this.#memberOf.has(seat.playerId));
       if (seat.disconnected) {
         // ข้อความที่ส่งตอนหลุดอาจหาย: ต่อกลับมาแล้วส่งก้อนล่าสุดใหม่เสมอ (แม้ไม่มีปาร์ตี้แล้ว)
         if (this.#sentParty.has(seat.playerId)) this.#sentParty.set(seat.playerId, "?");
@@ -632,7 +829,7 @@ export class PartyService {
         };
       }),
       pending: [...this.#invites.values()]
-        .filter((i) => i.partyId === party.id || (i.partyId === null && party.members.has(i.fromId)))
+        .filter((i) => !i.ask && (i.partyId === party.id || (i.partyId === null && party.members.has(i.fromId))))
         .map((i) => ({ inviteId: i.id, name: i.toName, expiresAt: i.expiresAt })),
     };
   }
@@ -640,13 +837,14 @@ export class PartyService {
   #inviteViews(playerId: string, idx: Map<string, Seat>): PartyInviteView[] {
     const out: PartyInviteView[] = [];
     for (const inv of this.#invites.values()) {
-      if (inv.toId !== playerId) continue;
+      if (this.#answerer(inv) !== playerId) continue;
       const party = inv.partyId ? this.#parties.get(inv.partyId) : this.#partyOf(inv.fromId);
       const from = idx.get(inv.fromId);
       const fromMember = party?.members.get(inv.fromId);
       const fromAvatar = from?.avatar ?? fromMember?.last.avatar;
       out.push({
         inviteId: inv.id,
+        ...(inv.ask ? { ask: true as const } : {}),
         fromId: inv.fromId,
         fromName: inv.fromName,
         fromLevel: from?.level ?? fromMember?.last.level ?? 1,

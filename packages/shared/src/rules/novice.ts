@@ -1,4 +1,4 @@
-import { CLASS_PROFILES, NOVICE, type NoviceClass } from "../data/novice.ts";
+import { CLASS_PROFILES, NOVICE, type ClassProfile, type NoviceClass } from "../data/novice.ts";
 import type { CombatStatsView } from "../protocol.ts";
 import type { StatBlock, StatId } from "../services.ts";
 import type { AllocateDecision } from "./growth.ts";
@@ -9,9 +9,9 @@ const levelOf = (n: number): number => Math.max(1, whole(n));
 export function noviceClassOf(jobId: string): NoviceClass {
   return jobId === "warrior" || jobId === "mage" || jobId === "archer" || jobId === "assassin" ? jobId : "novice";
 }
-export function noviceStats(added: Partial<StatBlock>, job: NoviceClass): StatBlock {
+export function noviceStats(added: Partial<StatBlock>, job: NoviceClass, profile: ClassProfile = CLASS_PROFILES[job]): StatBlock {
   const out = { ...NOVICE.base } as StatBlock;
-  for (const id of IDS) out[id] += whole(added[id]) + (CLASS_PROFILES[job].bonus[id] ?? 0);
+  for (const id of IDS) out[id] += whole(added[id]) + (profile.bonus[id] ?? 0);
   return out;
 }
 /** (G4.29 G4.35) Points needed to raise a stat from `value` to `value + 1`. Counts the base 5 and allocated points, not job, gear or skill bonuses. */
@@ -75,24 +75,30 @@ export interface NoviceCombat extends CombatStatsView {
 }
 const tenth = (n: number): number => Math.round(n * 10) / 10;
 const above = (stat: number): number => Math.max(0, stat - 5);
-/** Baselines already include five in each stat; allocated points, job, gear each enter once. */
-export function noviceCombat(level: number, job: NoviceClass, added: Partial<StatBlock>, gear: NoviceGear = {}): NoviceCombat {
+/**
+ * Baselines already include five in each stat; allocated points, job, gear each enter once.
+ * `profile` (G4.40) = numbers of a later class on the same line, such as data/assassin-line.ts. None = class 1.
+ */
+export function noviceCombat(level: number, job: NoviceClass, added: Partial<StatBlock>, gear: NoviceGear = {}, profile: ClassProfile = CLASS_PROFILES[job]): NoviceCombat {
   const L = levelOf(level) - 1;
-  const stats = noviceStats(added, job), profile = CLASS_PROFILES[job];
+  const stats = noviceStats(added, job, profile);
   for (const id of IDS) stats[id] += whole(gear.stats?.[id]);
-  const power = job === "archer" ? stats.dex + above(stats.str) * NOVICE.archerAtkPerStr : stats.str;
+  // (G4.40) Physical ATK: the class's own stat counts whole. Archer and Assassin get half from STR too. A Mage hits with MATK below.
+  const power = job === "archer" ? stats.dex + above(stats.str) * NOVICE.archerAtkPerStr
+    : job === "assassin" ? stats.agi + above(stats.str) * NOVICE.assassinAtkPerStr : stats.str;
+  const skilled = Math.max(0, L + 1 - NOVICE.changeLevel);
   return {
     profile: "novice",
-    atk: tenth(NOVICE.power + L + power - 5 + whole(gear.atk)),
+    atk: tenth(NOVICE.power + L + power - 5 + skilled * (profile.masteryAtk ?? 0) + whole(gear.atk)),
     matk: NOVICE.power + L + stats.int - 5 + whole(gear.matk),
-    def: stats.vit + whole(gear.def), mdef: stats.int + whole(gear.mdef),
+    def: stats.vit + Math.floor(skilled * (profile.masteryDef ?? 0)) + whole(gear.def), mdef: stats.int + whole(gear.mdef),
     maxHp: NOVICE.hp + L * NOVICE.hpPerLevel + (stats.vit - 5) * NOVICE.hpPerVit + profile.hp + whole(gear.hp),
     maxMp: NOVICE.mp + L * NOVICE.mpPerLevel + (stats.int - 5) * NOVICE.mpPerInt + profile.mp + whole(gear.mp),
     // (G4.37) the crit option on gear counts too, inside the same cap
-    critPct: Math.min(NOVICE.critCap, Math.round(tenth(NOVICE.crit + above(stats.luk) * NOVICE.critPerLuk) * 100 + whole(gear.bonus?.crit)) / 100),
+    critPct: Math.min(NOVICE.critCap, Math.round(tenth(NOVICE.crit + (profile.crit ?? 0) + above(stats.luk) * NOVICE.critPerLuk) * 100 + whole(gear.bonus?.crit)) / 100),
     critDamagePct: NOVICE.critDamage + above(stats.luk) * NOVICE.critDamagePerLuk,
     attackSpeedPct: tenth(profile.attackSpeed + Math.min(NOVICE.attackSpeedCap, above(stats.agi) * NOVICE.attackSpeedPerAgi)),
-    dodgePct: tenth(Math.min(NOVICE.dodgeCap, stats.agi * NOVICE.dodgePerAgi)),
+    dodgePct: tenth(Math.min(profile.dodgeCap ?? NOVICE.dodgeCap, (profile.dodge ?? 0) + stats.agi * NOVICE.dodgePerAgi)),
     penetrationPct: tenth(Math.min(NOVICE.penetrationCap, above(stats.dex) * NOVICE.penetrationPerDex)),
     castSpeedPct: tenth(100 + (job === "mage" ? Math.min(NOVICE.castSpeedCap, above(stats.dex) * NOVICE.castSpeedPerDex) : 0)),
     hpRegen: Math.round(noviceHpRegen(level, stats.vit, false) * 100) / 100,

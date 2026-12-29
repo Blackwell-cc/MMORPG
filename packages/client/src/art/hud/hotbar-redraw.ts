@@ -46,7 +46,7 @@ export function grow(b: Box, n: number): Box {
   return { x: b.x - n, y: b.y - n, w: b.w + 2 * n, h: b.h + 2 * n };
 }
 
-/** ช่องบนแถบ: วิ่ง คลิก (กล่อง Shift / คลิก) หรือ 1–8 */
+/** ช่องบนแถบ: วิ่ง คลิก (กล่อง Shift / คลิก) หรือช่องเลข */
 export interface SlotShape {
   kind: "dash" | "basic" | "slot";
   box: Box;
@@ -69,10 +69,10 @@ export function slotReach(d: SlotShape): Box {
   return grow(d.box, d.kind === "slot" ? 8 : 4);
 }
 
-/** ช่อใบไม้มุมซ้ายล่าง P.sprig(554, 1048, 1, 0.87): ใบยาวสุดราว 30 px · ทับมุมช่อง 1 */
-export const SPRIG_REACH: Box = { x: 522, y: 1014, w: 72, h: 50 };
-/** กลุ่ม AUTO (1219, 953, 153 × 102) + เงากรอบ แสงขอบ ป้าย Z และเฟือง */
-export const AUTO_REACH: Box = { x: 1199, y: 933, w: 193, h: 142 };
+/** ช่อใบไม้มุมซ้ายล่าง P.sprig(454, 1048, 1, 0.87): ใบยาวสุดราว 30 px · ทับมุมปุ่มหน้า 2 */
+export const SPRIG_REACH: Box = { x: 422, y: 1014, w: 72, h: 50 };
+/** กลุ่ม AUTO (1319, 953, 153 × 102) + เงากรอบ แสงขอบ ป้าย Z และเฟือง */
+export const AUTO_REACH: Box = { x: 1299, y: 933, w: 193, h: 142 };
 
 export function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

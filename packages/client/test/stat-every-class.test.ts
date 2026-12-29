@@ -29,7 +29,7 @@ function windowOf(job: NoviceClass, level: number, added: Partial<Record<StatId,
 const RAISES: Record<NoviceClass, Record<StatId, string[]>> = {
   novice: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
   warrior: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
-  assassin: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
+  assassin: { str: ["atk", "carry"], agi: ["atk", "attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
   archer: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["atk", "penetrationPct"], luk: ["critPct", "critDamagePct"] },
   mage: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
 };

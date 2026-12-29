@@ -24,7 +24,8 @@ import { NoviceChoice } from "../ui/class-choice.ts";
 
 import { AutoControl } from "./auto-control.ts";
 import { distance as huntDistance, type HuntOrder } from "../logic/auto-hunt.ts";
-import { hotbarJob } from "../logic/hotbar-items.ts";
+import { HOTBAR_KEYS, hotbarJob, isHotbarKey, slotText } from "../logic/hotbar-items.ts";
+import type { BarKey } from "@upclass/shared/hotbar.ts";
 import {
   FIRST_MAP,
   SERVER_TICK_MS,
@@ -218,8 +219,8 @@ const MAGE_BUSY = "กำลังจบท่าเดิม ลองกดอ
 type KeyName = "W" | "A" | "S" | "D" | "E" | "O" | "ESC" | "F8" | "F9" | "SHIFT" | HotbarKeyName;
 /** (ร้านยารอบ 2) ช่องลัด 3–7 ใช้ยาที่วางไว้ · เลิกปุ่ม 1 */
 /** (ลูกทีม ง เฟส 2) ปุ่มเลข 1–8 ของแถบลัด (ร้านยารอบ 2 ใช้ 3–7) · ไม่ผูกเลข 0 และล้อเมาส์ */
-type HotbarKeyName = "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE" | "SIX" | "SEVEN" | "EIGHT";
-const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
+type HotbarKeyName = "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE" | "SIX" | "SEVEN" | "EIGHT" | "NINE" | "ZERO";
+const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, BarKey]> = [
   ["ONE", "1"],
   ["TWO", "2"],
   ["THREE", "3"],
@@ -228,22 +229,28 @@ const HOTBAR_KEY_NAMES: ReadonlyArray<[HotbarKeyName, string]> = [
   ["SIX", "6"],
   ["SEVEN", "7"],
   ["EIGHT", "8"],
+  ["NINE", "9"],
+  ["ZERO", "0"],
 ];
 /** ช่อง 1 ของแถบลัด · (G2.12 เจ้าของสั่ง 25 ธ.ค.) เลิกปุ่ม Q: กดเลข 1 ใช้สกิลช่อง 1 ตามปกติ กด Q ไม่ทำอะไร (เว้นไว้ใช้อย่างอื่น) */
 const Q_SLOT_KEY = "1";
-const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–8 ใช้สกิลหรือยา · Z AUTO · K ลากจัดสกิล · Esc เลิกล็อก";
+const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–0 ใช้สกิลหรือยา · Z AUTO · K ลากจัดสกิล · Esc เลิกล็อก";
 /** (G5.113) เวทหรือธนูยิงไม่ถึงเพราะมีของบัง */
 const SHOT_BLOCKED = "ขยับให้พ้นสิ่งกีดขวางหรือเข้าใกล้เป้าหมาย";
 /** (G15.53) ปุ่ม F7 ไม่มีบนมือถือ */
 const soundWords = (text: string) => handWords(text, text.replace("กด F7 เพื่อเปิด", "เปิดได้ที่ เมนู › ตั้งค่า › เสียง"));
-const RANGED_HELP = "WASD/คลิกขวา เดิน · คลิกมอนล็อกยิง · 1–8 เวทและยา · Z AUTO · Esc เลิกล็อก · Shift พุ่ง · เดินทับเก็บของ";
+const RANGED_HELP = "WASD/คลิกขวา เดิน · คลิกมอนล็อกยิง · 1–0 เวทและยา · Z AUTO · Esc เลิกล็อก · Shift พุ่ง · เดินทับเก็บของ";
 /** (แชมป์ 1.2.8) ปุ่มที่ทำงานครั้งต่อการกด (ไม่ใช่กดค้าง) · นับจากเหตุการณ์กดลงทั้งหมด ไม่ใช้ JustDown (logic/key-taps.ts) */
 /** (G11.19 แชมป์ ทีม E) O = เปิด/ปิดรายชื่อเพื่อน (ยังไม่มีปุ่มในเมนู HUD) */
 const ONE_SHOT_KEYS = ["ESC", "E", "O", "SHIFT", "F8", "F9"] as const satisfies readonly KeyName[];
 /** (G10.10 · แชมป์ 16 ธ.ค.) การกดลงของ WASD: แตะสั้นกว่าหนึ่งเฟรม (กดและปล่อยระหว่างเฟรม) ก็หยุดเดินตามคลิก (G10.44 รวมเข้า main) */
 const MOVE_TAPS = ["W", "A", "S", "D"] as const satisfies readonly KeyName[];
-/** การกดของแถบลัด: เลขช่อง "1"–"8" (G2.12 เลิกปุ่ม Q) */
-const HOTBAR_TAPS: ReadonlySet<string> = new Set(HOTBAR_KEY_NAMES.map(([, key]) => key));
+/**
+ * การกดของแถบลัด: เลขบนแป้น "1"–"0" = ช่องของหน้าที่เปิดอยู่ (G2.27) · คลิกหรือแตะช่อง = "#" + ช่องนั้นตรง ๆ
+ * (ปุ่มบนมือถือมีของได้ทั้งสองหน้า จึงบอกช่องจริง ไม่ใช่เลขปุ่ม)
+ */
+const SLOT_TAP = "#";
+const HOTBAR_TAPS: ReadonlySet<string> = new Set([...HOTBAR_KEY_NAMES.map(([, key]) => key), ...HOTBAR_KEYS.map((slot) => SLOT_TAP + slot)]);
 
 interface Remote<S> {
   sprite: S;
@@ -930,6 +937,7 @@ export class FieldScene extends Phaser.Scene {
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
       profile: (t) => this.social.openProfile(t),
       friends: () => this.social.open(),
+      askJoin: (t) => this.social.askJoin(t),
     });
     this.social = new SocialControl({
       onDuel: () => this.auto.stop("เริ่มประลองฝึกฝน"),
@@ -942,9 +950,9 @@ export class FieldScene extends Phaser.Scene {
       selfName: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.name : undefined) ?? "",
       // (G11.61) อาชีพ ทรง และชุดจริงของคนในแมพนี้
       inRoom: (match) => {
-        let found: { avatar: string; level: number } | undefined;
+        let found: { avatar: string; level: number; inParty: boolean } | undefined;
         this.link.state?.players?.forEach((p) => {
-          if (!found && match({ playerId: p.id, name: p.name })) found = { avatar: avatarOfPlayer(p), level: p.level };
+          if (!found && match({ playerId: p.id, name: p.name })) found = { avatar: avatarOfPlayer(p), level: p.level, inParty: p.inParty === true };
         });
         return found;
       },
@@ -1018,7 +1026,7 @@ export class FieldScene extends Phaser.Scene {
     this.followProxy = this.add.zone(FIRST_MAP.width / 2, FIRST_MAP.height / 2, 1, 1);
     this.cameraZoom.follow(this.followProxy);
 
-    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT") as Record<KeyName, Phaser.Input.Keyboard.Key>;
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,E,O,ESC,F8,F9,SHIFT,ONE,TWO,THREE,FOUR,FIVE,SIX,SEVEN,EIGHT,NINE,ZERO") as Record<KeyName, Phaser.Input.Keyboard.Key>;
     // (แชมป์ 1.2.8) จำการกดจากเหตุการณ์กดลง (ปุ่มค้างไม่นับซ้ำ) · ปุ่มถูกทำลายพร้อมฉาก ตัวฟังหายไปด้วย · WASD ยังอ่านแบบกดค้าง (isDown)
     this.keyTaps.clear();
     this.hud.onArcherSkill?.(key => { if (this.rangedPlayer()?.archerTrial) this.queueArcher(key); });
@@ -1029,9 +1037,9 @@ export class FieldScene extends Phaser.Scene {
         this.keyTaps.push("SHIFT");
         return;
       }
-      if (!HOTBAR_TAPS.has(key)) return;
+      if (!isHotbarKey(key)) return;
       this.cancelMainNavigation();
-      this.keyTaps.push(key);
+      this.keyTaps.push(SLOT_TAP + key);
     });
     for (const [name, key] of HOTBAR_KEY_NAMES) this.keyTaps.watch(key, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
     for (const name of ONE_SHOT_KEYS) this.keyTaps.watch(name, this.keys[name], Phaser.Input.Keyboard.Events.DOWN);
@@ -1984,7 +1992,8 @@ export class FieldScene extends Phaser.Scene {
       if (e?.kind === "item") this.potions.useSlot(key);
       else if (e?.kind === "skill" && !this.peaceful) skill ??= this.hotbar.usableSkillAt(key);
     };
-    for (const tap of this.keyTaps.takeAll(HOTBAR_TAPS)) {
+    for (const pressed of this.keyTaps.takeAll(HOTBAR_TAPS)) {
+      const tap = pressed.startsWith(SLOT_TAP) ? pressed.slice(SLOT_TAP.length) : this.potions.slots.slotOfKey(pressed as BarKey);
       if (this.rangedPlayer()?.archerTrial) {
         const id = this.hotbar.usableSkillAt(tap);
         if (id) this.queueArcher(id);
@@ -2071,9 +2080,9 @@ export class FieldScene extends Phaser.Scene {
   private lastArcherSkill?: string;
   private rangedPeriod: number = ARCHER_BASIC.durationMs;
   private holdingArcher(id:string) {
-    const key = this.potions.slots.keyOfSkill(id);
-    if (!key) return false;
-    return this.touchHeld.has(key) || HOTBAR_KEY_NAMES.some(([name,n])=>key===n && this.keys[name].isDown);
+    const { slots } = this.potions;
+    const at = (slot: string) => { const e = slots.entry(slot); return e?.kind === "skill" && e.id === id; };
+    return [...this.touchHeld].some(at) || HOTBAR_KEY_NAMES.some(([name,n])=>this.keys[name].isDown && at(slots.slotOfKey(n)));
   }
 
   /** auto = AUTO ร่ายบัฟ (ใช้ได้แม้หน้าต่างเปิด) · คืน true เมื่อส่งบัฟหรือต่อคิวท่ายิงแล้ว */
@@ -3627,7 +3636,7 @@ export class FieldScene extends Phaser.Scene {
     this.auto.learned(fresh);
     this.hotbar?.update();
     const text = full.length ? TH.hotbar.barFull(full.map(skillNameOf).join(" "))
-      : placed.length ? TH.hotbar.autoPlaced(placed.map((p) => `${skillNameOf(p.id)} ช่อง ${p.key}`).join(" · ")) : undefined;
+      : placed.length ? TH.hotbar.autoPlaced(placed.map((p) => `${skillNameOf(p.id)} ช่อง ${slotText(p.key)}`).join(" · ")) : undefined;
     if (text) this.hud.notice(text, full.length ? "warn" : "good");
   }
 
@@ -4030,7 +4039,7 @@ export class FieldScene extends Phaser.Scene {
         if (key === "dash" || key === "talk") return this.keyTaps.push(key === "dash" ? "SHIFT" : "E");
         this.cancelMainNavigation();
         this.touchHeld.add(key);
-        this.keyTaps.push(key);
+        this.keyTaps.push(SLOT_TAP + key);
       },
       release: (key) => this.touchHeld.delete(key),
       attack: () => this.touchAttack(),

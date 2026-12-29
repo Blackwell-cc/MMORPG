@@ -61,11 +61,12 @@
 .auto-window input[type=checkbox]:checked::after { content:""; display:block; width:15px; height:9px; border:solid #ffd460; border-width:0 0 3px 3px; transform:translate(4px,5px) rotate(-45deg); }
 .auto-window .au-fair { font-size:16px; color:#314f3b; }
 .auto-window .au-fair input { margin:0; }
-.au-bar { display:grid; grid-template-columns: repeat(8,1fr); padding:13px 7px; background:linear-gradient(#224f43,#10322e); border:2px solid #a57b3f; border-radius:13px; margin-bottom:11px; }
+.au-bar { display:grid; grid-template-columns: repeat(10,1fr); row-gap:14px; padding:13px 7px; background:linear-gradient(#224f43,#10322e); border:2px solid #a57b3f; border-radius:13px; margin-bottom:11px; }
 .au-bar label { flex-direction:column; position:relative; gap:8px; justify-content:space-between; }
 .au-bar label:not(:has(input)) { cursor:default; }
 .au-bar label b { position:absolute; top:-5px; left:2px; color:#443022; background:#fff0c5; border-radius:4px; width:19px; text-align:center; font-size:14px; }
-.au-bar label>span { display:grid; place-items:center; width:54px; height:54px; overflow:hidden; border:2px solid #9b7e56; border-radius:10px; background:linear-gradient(#2c4041,#172126); color:#bea577; }
+.au-bar .au-page2 { grid-column:1/-1; margin:0; color:#ffe7a6; font-size:15px; line-height:1; }
+.au-bar label>span { display:grid; place-items:center; width:46px; height:46px; overflow:hidden; border:2px solid #9b7e56; border-radius:10px; background:linear-gradient(#2c4041,#172126); color:#bea577; }
 .au-bar label>span:has(>img) { border-color:#edb658; }
 .au-bar label>span>img:not(.ui-item) { width:100%; height:100%; }
 /* (G12.13) ภาพสกิล Mage/Archer จากแผ่นไอคอนเดิม (auto-skill-face.ts) */
@@ -74,7 +75,7 @@
 .au-bar label>span.au-label { font-size:13px; line-height:1.15; font-weight:700; text-align:center; color:#f6d598; padding:2px; }
 .au-bar small { color:#b0c3b9; font-size:14px; }
 /* (G12.23) ป้ายบัฟมุมล่างของภาพสกิล */
-.au-bar .au-buff { position:absolute; top:37px; right:2px; padding:0 5px; border-radius:6px; background:#14533fe6; color:#ffe7a6; font-size:12px; line-height:17px; font-style:normal; pointer-events:none; }
+.au-bar .au-buff { position:absolute; top:29px; right:2px; padding:0 5px; border-radius:6px; background:#14533fe6; color:#ffe7a6; font-size:12px; line-height:17px; font-style:normal; pointer-events:none; }
 .auto-window .au-bar input { margin:auto; }
 .auto-window input[type=range] {
   --fill:#509773; flex:1; min-width:60px; height:14px; border-radius:10px; appearance:none; border:2px solid #6b4a2b;

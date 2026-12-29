@@ -49,6 +49,8 @@ export interface Who {
 export interface Seen {
   avatar?: string;
   level?: number;
+  /** (G11.62) มีปาร์ตี้อยู่ · ไม่รู้ = ไม่มีค่า */
+  inParty?: boolean;
 }
 
 export interface PartyBrief {
@@ -70,6 +72,10 @@ export interface FriendsUiDeps {
   profile(target: { playerId?: string; name: string }): void;
   /** ส่งคำเชิญปาร์ตี้ (หลังยืนยันแล้ว) */
   invite(target: Who): void;
+  /** (G11.62) ส่งคำขอเข้าร่วมปาร์ตี้ (หลังยืนยันแล้ว) */
+  join(target: { playerId?: string; name: string }): void;
+  /** (G11.62) กดปุ่มปาร์ตี้ของคนนี้: เปิดกล่องเชิญหรือกล่องขอเข้าร่วม */
+  openParty(target: Who): void;
   /** แชตของทีม ค · ไม่มี = ปุ่มกระซิบกดไม่ได้ */
   /** (G11.39) เปิดช่องกระซิบของแชต · ไม่มี = ปุ่มกระซิบกดไม่ได้ */
   whisper(): ((who: Who) => void) | undefined;
@@ -362,11 +368,11 @@ export class FriendsPanel {
       w.addEventListener("click", () => whisper?.({ playerId: f.playerId, name: f.name }));
       const p = el("button", "frd-em", shortcuts);
       p.type = "button";
-      p.title = T.invite;
-      p.setAttribute("aria-label", `${T.invite} ${f.name}`);
+      p.title = f.inParty ? T.join : T.invite;
+      p.setAttribute("aria-label", `${p.title} ${f.name}`);
       icon(ICON.party, "", p);
       p.disabled = this.deps.inMyParty(f.playerId);
-      p.addEventListener("click", () => this.dialogs.invite({ playerId: f.playerId, name: f.name, level: f.level }, this.deps.party()));
+      p.addEventListener("click", () => this.deps.openParty({ playerId: f.playerId, name: f.name, level: f.level }));
       this.dots(f, shortcuts, blocks);
     } else {
       const ago = el("small", "frd-ago", side);
@@ -590,7 +596,7 @@ export class FriendMenu {
       b.type = "button";
       b.setAttribute("role", "menuitem");
       b.dataset.id = item.id;
-      const glyph = {profile:ICON.scroll,add:ICON.mail,invite:ICON.party,trade:ICON.market,duel:ICON.crossedSwords};
+      const glyph = {profile:ICON.scroll,add:ICON.mail,invite:ICON.party,join:ICON.party,trade:ICON.market,duel:ICON.crossedSwords};
       icon(glyph[item.id], "frd-pop-icon", b);
       el("span", "", b).textContent = item.label;
       b.addEventListener("click", () => {
@@ -643,7 +649,7 @@ export class SocialDialogs {
 
   constructor(
     host: HTMLElement,
-    private readonly deps: Pick<FriendsUiDeps, "request" | "invite" | "selfName" | "seen" | "peek">,
+    private readonly deps: Pick<FriendsUiDeps, "request" | "invite" | "join" | "selfName" | "seen" | "peek">,
   ) {
     ensureStyle();
     this.shade = el("div", "frd-shade", host);
@@ -668,7 +674,7 @@ export class SocialDialogs {
 
   /** ทดสอบ: ชนิดกล่องที่เปิด */
   get kind(): string | undefined {
-    return this.opened ? this.box.dataset.kind : undefined;
+    return this.opened ? (this.box.dataset.mode ?? this.box.dataset.kind) : undefined;
   }
 
   setZoom(css: number, w: number, h: number): void {
@@ -737,6 +743,23 @@ export class SocialDialogs {
         el("span", "", rules).textContent = party.loot;
       }
     }, T.inviteSend, "gold", () => this.deps.invite(target));
+    this.partyHead();
+  }
+
+  /** (G11.62) ขอเข้าร่วมปาร์ตี้ของคนนี้ (กรอบเดียวกับกล่องเชิญ) */
+  join(target: { playerId?: string; name: string }): void {
+    this.build("invite", T.join, "", (body) => {
+      this.person("frd-mid", body, target);
+      const head = el("div", "frd-target", body);
+      el("strong", "frd-ask", head).textContent = T.joinAsk(target.name);
+      const team = el("div", "frd-team", body);
+      el("b", "frd-team-count", team).textContent = T.joinHint;
+    }, T.send, "gold", () => this.deps.join(target));
+    this.box.dataset.mode = "join";
+    this.partyHead();
+  }
+
+  private partyHead(): void {
     const head = this.box.querySelector(".frd-dialog-head");
     if (head) icon(ICON.party, "frd-head-icon", head as HTMLElement);
   }
@@ -754,6 +777,7 @@ export class SocialDialogs {
   private build(kind: string, title: string, headSvg: string, body: (b: HTMLElement) => void, yes: string, tone: "gold" | "danger", act: () => void): void {
     this.asked = undefined;
     this.box.dataset.kind = kind;
+    delete this.box.dataset.mode;
     this.box.setAttribute("aria-label", title);
     const head = el("header", "frd-dialog-head");
     if (headSvg) svgSpan(headSvg, "frd-head-svg", head);
@@ -790,6 +814,8 @@ export interface ProfileDeps {
   accept(p: ProfileView): void;
   invite(p: ProfileView): void;
   canInvite(p: ProfileView): boolean;
+  /** (G11.62) คนนี้มีปาร์ตี้อื่นอยู่: ปุ่มเป็นขอเข้าร่วม */
+  joins(p: ProfileView): boolean;
   mapName(mapId: string): string;
 }
 
@@ -928,8 +954,10 @@ export class ProfileWindow {
     const inv = el("button", "frd-gold frd-btn yes", foot);
     inv.type = "button";
     icon(ICON.party, "", inv);
-    el("span", "", inv).textContent = T.invite;
-    inv.disabled = !p || !this.deps.canInvite(p);
+    const joins = !!p?.party && this.deps.joins(p);
+    const full = joins && p.party!.size >= p.party!.max;
+    el("span", "", inv).textContent = full ? T.joinFull : joins ? T.join : T.invite;
+    inv.disabled = !p || full || !this.deps.canInvite(p);
     inv.addEventListener("click", () => p && this.deps.invite(p));
     this.box.replaceChildren(head, split, foot);
     this.box.dataset.playerId = p?.playerId ?? "";

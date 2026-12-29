@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import type { InteractionEvent } from "@upclass/shared";
-import { blockRects, bottomFit, hudLayout, menuCell, overlaps, shortcutCenter, slotBox, RAIL_LEFT, V34 } from "../src/art/hud/v34-layout.ts";
+import { blockRects, bottomFit, hudLayout, menuCell, overlaps, pageBox, shortcutCenter, slotBox, RAIL_LEFT, V34 } from "../src/art/hud/v34-layout.ts";
 import { ChatLog, CHAT_TABS } from "../src/logic/chat-log.ts";
 import { readShop, sellInventory, type SellResult } from "../src/net/shop-protocol.ts";
 import { TH } from "../src/logic/text-th.ts";
@@ -44,9 +44,13 @@ test("ที่ 1920×1080 ขนาด 85% แถวล่างใช้สเ
   assert.equal(small.bottom, Math.min(small.canvas, bottomFit(1366, small.margin)));
 });
 
-test("ตำแหน่งตามแบบ V34: ช่องลัด 8 ช่องห่าง 80 · เมนู 4×2 · ปุ่มลัดบนห่าง 73 และเว้นจากมินิแมป 39", () => {
-  assert.deepEqual(slotBox(0), { x: 564, y: 970, w: 68, h: 69 });
-  assert.equal(slotBox(7).x - slotBox(0).x, 7 * 80);
+test("ตำแหน่งตามแบบ V34: ช่องลัด 10 ช่องห่าง 80 ปุ่มหน้า 1 / 2 ซ้ายสุด (G2.27) · เมนู 4×2 · ปุ่มลัดบนห่าง 73 และเว้นจากมินิแมป 39", () => {
+  assert.deepEqual(slotBox(0), { x: 504, y: 970, w: 68, h: 69 });
+  assert.equal(slotBox(9).x - slotBox(0).x, 9 * 80);
+  const { shell } = V34.hotbar;
+  const [one, two, first, last] = [pageBox(0), pageBox(1), slotBox(0), slotBox(9)];
+  assert.ok(one.x > shell.x && one.x + one.w < first.x && last.x + last.w < shell.x + shell.w, "ปุ่มหน้าอยู่ซ้ายช่อง 1 ในกรอบเดียวกัน");
+  assert.ok(one.y >= first.y && one.y + one.h < two.y && two.y + two.h <= first.y + first.h, "หน้า 1 อยู่บน หน้า 2 อยู่ล่าง ไม่ทับกัน");
   assert.equal(menuCell(4).y - menuCell(0).y, 89);
   assert.equal(menuCell(1).x - menuCell(0).x, 90);
   assert.equal(menuCell(3).x + menuCell(3).w, 1896);

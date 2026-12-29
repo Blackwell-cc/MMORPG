@@ -33,7 +33,7 @@ test("G2.14 คลิกช่องเข้าคิวเดียวกั�
 
 test("G2.14 HUD: คลิกช่อง 1–8 ที่มีของ = ใช้ · กล่อง Shift = พุ่ง · ช่องว่าง = ป้ายเดิม · ลากยังเป็นการย้าย · กดไม่ถึงเกม", () => {
   const hud = read("src/art/hud/art-hud.ts");
-  assert.match(hud, /else if \(this\.slotPress && d\.kind === "slot" && \(skill \|\| this\.itemFaces\.has\(d\.key\)\)\) this\.slotPress\(d\.key\);\n      else if \(this\.slotPress && d\.kind === "dash"\) this\.slotPress\("dash"\);\n      else show\(\);/);
+  assert.match(hud, /else if \(this\.slotPress && d\.kind === "slot" && \(skill \|\| this\.itemOn\(d\)\)\) this\.slotPress\(this\.slotOf\(d\)\);\n      else if \(this\.slotPress && d\.kind === "dash"\) this\.slotPress\("dash"\);\n      else show\(\);/);
   // Archer ยิงชุด (volley) ยังใช้ทางเดิมก่อน
   assert.match(hud, /if \(this\.archerTree && this\.combat && skill && !skill\.dim\) this\.archerPress\?\.\(skill\.skillId\);\n      else if \(this\.slotPress/);
   // ปุ่มทุกช่องกันเมาส์จากเกม: Phaser ไม่เห็นการกด ตัวละครไม่ตีไม่เดิน
@@ -47,9 +47,9 @@ test("G2.14 HUD: คลิกช่อง 1–8 ที่มีของ = ใ�
 
 test("G2.14 ฉาก: คลิกช่อง = กดเลขช่องนั้น (คิว readHotbarKeys) · กล่อง Shift = กด Shift (G2.16 AUTO และนำทางไปต่อ)", () => {
   const scene = read("src/scenes/FieldScene.ts");
-  assert.match(scene, /this\.hud\.onSlotPress\?\.\(key => \{\n      if \(key === "dash"\) \{\n        this\.keyTaps\.push\("SHIFT"\);\n        return;\n      \}\n      if \(!HOTBAR_TAPS\.has\(key\)\) return;\n      this\.cancelMainNavigation\(\);\n      this\.keyTaps\.push\(key\);/);
+  assert.match(scene, /this\.hud\.onSlotPress\?\.\(key => \{\n      if \(key === "dash"\) \{\n        this\.keyTaps\.push\("SHIFT"\);\n        return;\n      \}\n      if \(!isHotbarKey\(key\)\) return;\n      this\.cancelMainNavigation\(\);\n      this\.keyTaps\.push\(SLOT_TAP \+ key\);/);
   // ปุ่มเลขอ่านคิวเดียวกัน (ยา สกิล Archer Mage ทางเดิมทั้งหมด)
-  assert.match(scene, /for \(const tap of this\.keyTaps\.takeAll\(HOTBAR_TAPS\)\) \{/);
+  assert.match(scene, /for \(const pressed of this\.keyTaps\.takeAll\(HOTBAR_TAPS\)\) \{/);
   assert.match(scene, /if \(this\.keyTaps\.take\("SHIFT"\)\) this\.tryDash\(/);
   assert.match(read("src/view/renderer.ts"), /onSlotPress\?\(handler: \(key: string\) => void\): void;/);
 });
@@ -92,4 +92,11 @@ test("ข้อความช่วยล่างจอ: ไม่มี Q · 
   }
   assert.match(TH.help, /คลิกซ้ายตี \(กดค้างได้\)/);
   assert.match(TH.help, /เดินทับเก็บของ · M แผนที่$/);
+});
+
+test("(G2.27) ลากไปปล่อยบนปุ่มหน้า = ไม่ทำอะไร (สกิลไม่หลุดจากแถบ) · ลากผ่าน = เปิดหน้านั้น", () => {
+  const drag = read("src/ui/hotbar-drag.ts");
+  assert.match(drag, /if \(this\.host\.over\?\.\(e\.clientX, e\.clientY\)\) return;\n    this\.host\.drop\(/);
+  const hud = read("src/art/hud/art-hud.ts");
+  assert.match(hud, /if \(page !== undefined && page !== this\.barPage\) this\.pagePress\?\.\(page\);\n    return page !== undefined;/);
 });

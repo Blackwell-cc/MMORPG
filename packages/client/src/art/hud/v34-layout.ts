@@ -30,18 +30,27 @@ export const V34 = {
   shortcuts: { anchor: { x: 1896, y: 24 }, frame: { x: 1088, y: 20, w: 430, h: 90 }, pitch: 73, box: { w: 52, h: 51, top: 26 }, labelY: 94, gap: 39 },
   /** ซ้ายล่าง: กล่องแชท 24,857,385,198 แท็บที่ y 880 บรรทัดละ 25 ช่องพิมพ์ 35,1011,363,33 */
   chat: { anchor: { x: 24, y: 1056 }, box: { x: 24, y: 857, w: 385, h: 198 } },
-  /** กลางล่าง: บัฟ (y 894) ช่องลัด 8 ช่อง (shell 548,953,660,102) และ AUTO (1219,953,153,102 + ปุ่มฟันเฟือง 1365,959 r18) */
+  /**
+   * กลางล่าง: บัฟ (y 894) ช่องลัด และ AUTO (กว้าง 153 + ปุ่มฟันเฟือง r18)
+   * (G2.27 เจ้าของสั่ง 30 ธ.ค. 2026) เดิม 8 ช่องกว้าง 660 จาก x 548 · ตอนนี้ปุ่มเลือกหน้า 1 / 2 ซ้ายสุด + 10 ช่อง กว้าง 860 จาก x 448
+   */
   hotbar: {
     anchor: { x: 960, y: 1056 },
-    frame: { x: 540, y: 935, w: 850, h: 130 },
-    shell: { x: 548, y: 953, w: 660, h: 102 },
-    slot: { x: 564, y: 970, w: 68, h: 69, pitch: 80 },
-    auto: { x: 1219, y: 953, w: 153, h: 102 },
-    autoGear: { x: 1365, y: 959, r: 18 },
-    buffs: { x: 801, y: 894, size: 46, pitch: 54 },
+    frame: { x: 440, y: 935, w: 1050, h: 130 },
+    shell: { x: 448, y: 953, w: 860, h: 102 },
+    slot: { x: 504, y: 970, w: 68, h: 69, pitch: 80 },
+    page: { x: 462, y: 970, w: 30, h: 32, pitch: 37 },
+    auto: { x: 1319, y: 953, w: 153, h: 102 },
+    autoGear: { x: 1465, y: 959, r: 18 },
+    buffs: { x: 701, y: 894, size: 46, pitch: 54 },
     /** ขอบซ้ายสุดและขวาสุดของกลุ่ม (รวมปุ่มฟันเฟือง) ใช้ตรวจชนกับแชทและเมนู */
-    left: 548,
-    right: 1383,
+    left: 448,
+    right: 1483,
+    /**
+     * ที่ที่แถวล่างกันให้ช่องลัดตอนคิดสเกลแชทกับเมนู (หน่วยแบบจากกลางจอ และกว้างรวมตอนแยกแถว)
+     * ช่องลัดวาดที่ 0.7 ของสเกลนั้น 10 ช่องจึงยังอยู่ในที่เดิมของ 8 ช่อง แชทและเมนูไม่เล็กลง
+     */
+    reserve: { left: 412, right: 423, w: 850 },
   },
   /** ขวาล่าง: เมนู 4 × 2 ช่อง 81 × 79 ห่าง 90 / 89 (compact.mjs menu) */
   menu: { anchor: { x: 1896, y: 1056 }, frame: { x: 1540, y: 884, w: 360, h: 180 }, cell: { w: 81, h: 79 }, pitchX: 90, pitchY: 89, cols: 4, rows: 2 },
@@ -70,6 +79,12 @@ export function slotBox(i: number): Box {
   return { x: s.x + i * s.pitch, y: s.y, w: s.w, h: s.h };
 }
 
+/** (G2.27) ปุ่มสี่เหลี่ยมเลือกหน้า: หน้า 1 บน หน้า 2 ล่าง ซ้ายสุดในกรอบแถบ */
+export function pageBox(page: number): Box {
+  const p = V34.hotbar.page;
+  return { x: p.x, y: p.y + page * p.pitch, w: p.w, h: p.h };
+}
+
 /** ระยะห่างขั้นต่ำระหว่างกลุ่มล่าง (พิกเซลจอ) */
 export const BOTTOM_GAP = 12;
 
@@ -95,8 +110,7 @@ export interface HudLayout extends HudScale {
 export function bottomFit(width: number, margin: number): number {
   const half = width / 2 - margin - BOTTOM_GAP;
   const chat = V34.chat.box.x + V34.chat.box.w - V34.chat.anchor.x;
-  const hotLeft = V34.hotbar.anchor.x - V34.hotbar.left;
-  const hotRight = V34.hotbar.right - V34.hotbar.anchor.x;
+  const { left: hotLeft, right: hotRight } = V34.hotbar.reserve;
   const menu = V34.menu.anchor.x - menuCell(0).x;
   return Math.min(half / (chat + hotLeft), half / (hotRight + menu));
 }
@@ -114,7 +128,7 @@ export function chatWidth(width: number, L: Pick<HudLayout, "margin" | "bottom" 
     const menu = V34.menu.anchor.x - menuCell(0).x;
     return Math.max(V34.chat.box.w, Math.min(CHAT_A.w, Math.floor((width - gap) / L.bottom - menu)));
   }
-  const room = (width / 2 - L.margin - BOTTOM_GAP - (V34.hotbar.anchor.x - V34.hotbar.left) * L.bottom) / L.bottom;
+  const room = (width / 2 - L.margin - BOTTOM_GAP - V34.hotbar.reserve.left * L.bottom) / L.bottom;
   return Math.max(V34.chat.box.w, Math.min(CHAT_A.w, Math.floor(room)));
 }
 
@@ -135,7 +149,7 @@ export function hudLayout(width: number, height: number, percent: number): HudLa
   // กันที่ให้หัวเควส แถวแชต และช่องเล่นตรงกลาง เมื่อหน้าต่างใกล้สี่เหลี่ยม
   const canvas = Math.max(0.01, Math.min(s.canvas, topFit, stacked ? height / 1180 : height / 690));
   const css = canvas === s.canvas ? s.css : canvas / 0.85;
-  const bottom = Math.max(0.01, Math.min(canvas, stacked ? usable / V34.hotbar.frame.w : bottomFit(width, margin)));
+  const bottom = Math.max(0.01, Math.min(canvas, stacked ? usable / V34.hotbar.reserve.w : bottomFit(width, margin)));
   const topY = stacked ? Math.round(margin + V34.shortcuts.frame.h * canvas + 6) : margin;
   const mid = (shortcutCenter(0) + shortcutCenter(5)) / 2;
   const shortcutsX = stacked ? Math.round(width / 2 + (V34.shortcuts.anchor.x - mid) * canvas) : width - margin;

@@ -6,6 +6,7 @@
 import type { PartyAction, PartyEvent, PartyInviteView, PartyInvitesEvent, PartyResult, PartySnapshot, PartyView } from "@upclass/shared";
 import { PARTY, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { expModeName, lootModeName, memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, type MemberRow, type Vec } from "../logic/party.ts";
+import { FRIENDS_TH } from "../logic/friends.ts";
 import type { GameLink } from "../net/link.ts";
 import { FollowBanner, InviteCard, MemberMenu, PartyFrame, PartyWindow } from "../ui/party-ui.ts";
 import type { HudView } from "../view/renderer.ts";
@@ -32,6 +33,8 @@ export interface PartyHost {
   profile?(target: { playerId: string; name: string }): void;
   /** (G11.19) ปุ่มรายชื่อเพื่อนท้ายหน้าต่างปาร์ตี้ · ไม่มี = ไม่มีปุ่ม */
   friends?(): void;
+  /** (G11.62) เปิดกล่องขอเข้าร่วมปาร์ตี้ของคนนี้ */
+  askJoin?(target: { playerId?: string; name: string }): void;
 }
 
 /** รอผลนานสุดก่อนเลิกรอ (ข้อความหาย) */
@@ -120,10 +123,16 @@ export class PartyControl {
     this.pending.delete(r.requestId);
     this.remember(r.requestId);
     if (!r.ok) {
-      this.host.hud.notice(partyFailText(r.reason), "warn");
+      // (G11.62) ชวนคนที่มีปาร์ตี้แล้ว (จอนี้เพิ่งรู้จากเซิร์ฟเวอร์) = ถามว่าจะขอเข้าร่วมแทนไหม
+      if (r.action === "invite" && r.reason === "target-in-party" && this.host.askJoin && !this.crowded()) {
+        this.host.askJoin({ ...(p.body.targetId ? { playerId: String(p.body.targetId) } : {}), name: String(p.body.targetName ?? "") });
+        return;
+      }
+      this.host.hud.notice(r.action === "ask" && r.reason === "in-party" ? PARTY_TH.askBusy : r.action === "ask" && r.reason === "full" ? FRIENDS_TH.joinFull : partyFailText(r.reason), "warn");
       return;
     }
     if (r.action === "invite") this.host.hud.notice(`ส่งคำเชิญถึง ${String(p.body.targetName ?? "")} แล้ว`, "info");
+    else if (r.action === "ask" && !this.isMember(String(p.body.targetId ?? ""))) this.host.hud.notice(PARTY_TH.askSent(String(p.body.targetName ?? "")), "info");
     else if (r.action === "create") this.host.hud.notice("ตั้งปาร์ตี้แล้ว", "info");
     else if (r.action === "rules") this.host.hud.notice("ใช้กติกาใหม่แล้ว", "info");
     this.refresh(true);
@@ -134,7 +143,7 @@ export class PartyControl {
     const text = partyEventText(e);
     if (!text) return;
     this.host.hud.addChat?.({ kind: "system", text: `[ปาร์ตี้] ${text}` });
-    if (e.you || e.kind === "joined") this.host.hud.notice(text, "info");
+    if (e.you || e.kind === "joined" || e.kind.startsWith("ask-")) this.host.hud.notice(text, "info");
   }
 
   /** ต่อใหม่/ย้ายห้อง: ส่งคำขอที่ยังไม่ได้ผลซ้ำด้วยรหัสเดิม (เซิร์ฟเวอร์ไม่ทำซ้ำ) */
@@ -186,6 +195,22 @@ export class PartyControl {
    */
   invitePlayer(target: { playerId?: string; name: string }): void {
     this.send("invite", target.playerId ? { targetId: target.playerId, targetName: target.name } : { targetName: target.name });
+  }
+
+  /** (G11.62) ขอเข้าร่วมปาร์ตี้ของคนนี้ · หัวหน้าปาร์ตี้เขาเป็นคนรับ */
+  askJoin(target: { playerId?: string; name: string }): void {
+    this.send("ask", target.playerId ? { targetId: target.playerId, targetName: target.name } : { targetName: target.name });
+  }
+
+  /** (G11.62) เราอยู่ปาร์ตี้กับคนอื่นอยู่: บอกให้ออกก่อน · คืน true = ขอเข้าร่วมไม่ได้ */
+  refuseJoin(): boolean {
+    if (!this.crowded()) return false;
+    this.host.hud.notice(PARTY_TH.askBusy, "warn");
+    return true;
+  }
+
+  private crowded(): boolean {
+    return (this.view?.members.length ?? 0) > 1;
   }
 
   /** สรุปปาร์ตี้สำหรับกล่องยืนยันเชิญ · ไม่มีปาร์ตี้ = null */
