@@ -1,4 +1,4 @@
-import { WORKSHOP, WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
+import { recipeKey, WORKSHOP, WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
 // ร้านยา: ซื้อจากร้านและใช้ของ · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
 // ห้องเป็นคนตรวจสิ่งที่ห้องรู้ (เมือง: ร้านกับระยะ · ทุ่ง: มีชีวิต HP คูลดาวน์) ที่นี่ตรวจของ ราคา จำนวน แล้วให้ฐานข้อมูลทำรายการเดียว
 // ราคา (SHOP_STOCK) เพดานต่อคำขอ (BUY_MAX_QTY) ค่าฟื้นและคูลดาวน์ (CONSUMABLES) เป็นค่าทดลอง ยังไม่อนุมัติ
@@ -81,9 +81,9 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
   async function runBrew(input: BuyRequest): ReturnType<ItemService["brew"]> {
     const { requestId, playerId, npcId, itemTypeId, qty } = input;
     if (npcId !== WORKSHOP_NPC) return "not-shop";
-    const recipe = WORKSHOP.find((entry) => entry.itemTypeId === itemTypeId);
+    const recipe = WORKSHOP.find((entry) => recipeKey(entry) === itemTypeId);
     if (!recipe) return "unknown-recipe";
-    if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1 || qty > (recipe.fee?1:BREW_MAX_QTY)) return "bad-qty";
+    if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1 || qty > (recipe.fee!==undefined?1:BREW_MAX_QTY)) return "bad-qty";
     return ledger.commitBrew({ requestId, playerId, itemTypeId: recipe.itemTypeId,
       ingredients: recipe.ingredients, qty, bagRules: bagRules(recipe.itemTypeId) });
   }

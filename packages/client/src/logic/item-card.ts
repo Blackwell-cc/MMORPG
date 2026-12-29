@@ -153,7 +153,7 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
     sellPrice: info.sellPrice,
   };
   if (!def) return card;
-  card.sub = `${grade ? grade.name + " · " : ""}${def.hand ? T.hands[def.hand] : T.parts[partOf(def.slot)] ?? card.sub}`;
+  card.sub = `${grade ? grade.name + " · " : ""}${def.slot==="accessory-1"?"เครื่องประดับ":def.hand ? T.hands[def.hand] : T.parts[partOf(def.slot)] ?? card.sub}`;
   if (grade) card.subColor = grade.color;
   // เลเวลและอาชีพ: กติกาเดียวกับปุ่มสวมใส่ (logic/equip.ts equipStateOf)
   const level = q ? meadowLevel(id) : def.minLevel;

@@ -1,3 +1,4 @@
+import { OAK_ID, OAK_NAME, OAK_MOVES } from "./oakheart.ts";
 import { POLLEN_TYPES } from "./pollen-monsters.generated.ts";
 import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "./forest-monsters.ts";
 import { CRYSTAL_TYPES } from "./crystal-monsters.generated.ts";
@@ -172,7 +173,18 @@ export const SLIME_LEAF: MonsterTypeDef = {
   shield: { max: 42, stunMs: 1150, bonusPct: 35 },
 };
 
+export const OAK_ATTACKS = OAK_MOVES.map((m): MoveDef => ({
+  moveId: "oak."+m.id, actor:"monster", name:m.name, targeting:m.shape, telegraphed:true,
+  durationMs:m.windupMs+m.recoveryMs, cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs, damage:m.damage, reach:"reach" in m?m.reach:m.radius, push:0, hitStopMs:65, lunge:0}],
+}));
+export const OAK_BOSS: MonsterTypeDef = {
+  ...SLIME_LEAF, typeId:OAK_ID, codexKey:OAK_ID, name:OAK_NAME, boss:true, level:12,
+  maxHp:150000, bodyRadius:48, exp:2400, chaseSpeed:65, leashRadius:800,
+  shield:{max:25000,stunMs:4000,bonusPct:35}, attackCycle:[], drops:[],
+};
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
+  [OAK_ID]: OAK_BOSS,
   [SLIME_LEAF.typeId]: SLIME_LEAF,
   // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด · data/youngleaf.ts
   ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES,...CRYSTAL_TYPES,...POLLEN_TYPES].map((t) => [t.typeId, t])),

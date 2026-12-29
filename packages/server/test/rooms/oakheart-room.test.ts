@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { C2S } from "@upclass/shared";
+import { bootFreePort } from "./boot-free-port.ts";
+import { createServer } from "../../src/app.ts";
+import { createMemoryServices } from "../../src/testing/memory-services.ts";
+import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
+import { calendarFor } from "../../src/rooms/oakheart.ts";
+import { join, makeRoom, newRequestId, sendAndWait, until } from "./helpers.ts";
+
+test("Oakheart • actual field attack, two eligible players, one bystander, personal drops and no repeat",async()=>{
+  const services=createMemoryServices();
+  const server=await bootFreePort(createServer(services));
+  try{
+    const {room,clock}=await makeRoom(server,{slimes:[],spawn:{x:852,y:1830}});
+    const a=await join(server,room,"oakheart-player-1","One");
+    const b=await join(server,room,"oakheart-player-2","Two");
+    const other=await join(server,room,"oakheart-player-3","Three");
+    const world=calendarFor(services);
+    world.defeat(clock.t,room.roomId,()=>0);
+    room.advance(59000);assert.equal(room.monster("oakheart-slime"),undefined);
+    room.advance(1100);
+    const king=room.monster("oakheart-slime")!;
+    assert.equal(king.state.hp,150000);
+    assert.equal(king.state.shield,25000);
+    const swing=async(p:typeof a,targetId?:string)=>{
+      await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"basic",aimX:895,aimY:1830,targetId});
+      room.advance(450);
+    };
+    await swing(a);
+    assert.equal(king.damageBy.size,0);
+    await swing(a,king.id);
+    assert.ok(king.state.hp<150000 && king.state.shield<25000);
+    // Only the isolated test room shortens the last phase.
+    king.state.hp=1;king.state.shield=0;
+    await swing(b,king.id);
+    assert.equal(king.alive,false);
+    await until(()=>a.rewards.length===1 && b.rewards.length===1,"shared victory");
+    assert.equal(other.rewards.length,0);
+    const fragments=[...room.state.drops.values()].filter(r=>r.itemTypeId==="oakheart-fragment");
+    assert.equal(fragments.length,2);
+    assert.equal(new Set(fragments.map(d=>d.priorityOwnerId)).size,2);
+    assert.equal(world.data.visit,undefined);
+    room.advance(2500);
+    assert.equal(room.monster(king.id),undefined);
+    assert.equal(b.rewards.length,1);
+  }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();}
+});

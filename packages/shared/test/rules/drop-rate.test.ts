@@ -18,7 +18,8 @@ import { byPartySize, PARTY } from "../../src/data/party.ts";
 import { planKillDrops, type KillParty } from "../../src/rules/party.ts";
 import { createRng } from "../../src/rules/random.ts";
 
-const types = Object.values(MONSTER_TYPES);
+// G6.112 rolls independent personal rewards, outside normal map drop budgets.
+const types = Object.values(MONSTER_TYPES).filter(t=>!t.boss);
 const sum = (odds: ReadonlyMap<string, number>) => [...odds.values()].reduce((n, p) => n + p, 0);
 /** โอกาสสุดท้ายในตารางของ Codex ก่อนลด: ตารางที่สุ่มแยกแถวเก็บไว้ใน winnerChance · ตารางสุ่มครั้งเดียว chance คือค่านั้นอยู่แล้ว */
 const codexFinal = (row: DropChance) => row.winnerChance ?? row.chance;

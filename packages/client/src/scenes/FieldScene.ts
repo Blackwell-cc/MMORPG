@@ -1081,6 +1081,7 @@ export class FieldScene extends Phaser.Scene {
         if (this.board?.isOpen) this.board.update(this.questTrackerLines());
       }),
       l.on("tutorialResult", (e) => this.tutorial?.onResult(e)),
+      l.on("oakNotice", (text) => { this.hud.notice(text, "good"); this.hud.addChat?.({kind:"system",text}); }),
       l.on("action", (e) => this.onAction(e)),
       l.on("mageBolt", (e) => { if (!document.hidden) this.world.rangedBolt?.(e, Math.max(0, this.serverNow-e.launchedAt)); }),
       l.on("hit", (e) => this.onHit(e)),

@@ -12,6 +12,7 @@ import type { GrowthLedger } from "./persistence/types.ts";
 import type { FriendLedger } from "./social/friend-ledger.ts";
 
 export interface ServerServices {
+  oak?: import("./rooms/oakheart.ts").OakStore;
   /** G11.44: both bags must share one transactional backend. */
   boosts?: import("./persistence/boost-ledger.ts").BoostLedger;
   exchange?: typeof import("./social/exchange.ts").exchange;

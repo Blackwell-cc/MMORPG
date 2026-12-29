@@ -66,6 +66,7 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
   return {
     save,
     loot,
+    ...(save.oak && {oak:save.oak}),
     boosts: save.boosts,
     exchange: (a, b, left, right, requestId, coins) => save.commitExchange(a, b, left, right, requestId, bagRules, coins),
     forge: save,

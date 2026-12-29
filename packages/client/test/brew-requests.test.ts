@@ -1,3 +1,4 @@
+import { craftable, recipeKey, WORKSHOP } from "@upclass/shared/data/workshop.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { BrewPotionMessage, BrewPotionResult, InventorySnapshot } from "@upclass/shared";
@@ -71,4 +72,24 @@ test("brewing is limited to Prim's recipes, whole counts and the same room", () 
   assert.equal(sent.length, 1);
   assert.equal(bags.length, 0);
   assert.equal(brew.pending, false);
+});
+
+test("(G6.112) boss berries and bells are ordered by their own recipe; every shown recipe can be sent", () => {
+  for (const recipe of WORKSHOP) {
+    const { brew, sent } = setup();
+    assert.equal(brew.request(recipeKey(recipe), 1), true, recipeKey(recipe));
+    assert.equal(sent.length, 1);
+  }
+  assert.equal(new Set(WORKSHOP.map(recipeKey)).size, WORKSHOP.length, "each recipe has its own key");
+});
+
+test("(G6.112) gear needs enough coins and is made one at a time; exchange gear has no fee", () => {
+  const plenty = () => 9999;
+  const paid = { ...WORKSHOP.find((r) => r.fee === 0)!, fee: 250 }; // paid recipes only exist once the higher maps are open
+  assert.equal(craftable(paid, paid.fee! - 1, plenty, 99), 0, "one coin short");
+  assert.equal(craftable(paid, paid.fee!, plenty, 99), 1);
+  const swap = WORKSHOP.find((r) => r.fee === 0)!;
+  assert.equal(craftable(swap, 0, plenty, 99), 1);
+  assert.equal(craftable(swap, 0, () => swap.ingredients[0]!.qty - 1, 99), 0);
+  assert.equal(craftable(WORKSHOP[0]!, 0, plenty, 99), 99);
 });
