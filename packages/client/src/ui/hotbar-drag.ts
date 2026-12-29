@@ -29,8 +29,8 @@ export function isItemSource(s: DragSource): s is Extract<DragSource, { itemType
 export interface HotbarDragHost {
   /** ช่องลัดใต้จุดนี้บนจอ (ช่องของหน้าที่เปิดอยู่) · ไม่มี = undefined */
   slotAt(clientX: number, clientY: number): string | undefined;
-  /** (G2.27) กำลังลากผ่านจุดนี้: ผ่านปุ่มหน้า = เปิดหน้านั้น */
-  over?(clientX: number, clientY: number): void;
+  /** (G2.27) กำลังลากผ่านจุดนี้: ผ่านปุ่มหน้า = เปิดหน้านั้น คืน true (ปล่อยตรงนั้น = ยกเลิก ไม่เอาของออก) */
+  over?(clientX: number, clientY: number): boolean;
   /** ปล่อยแล้ว: to = ช่องที่วาง (undefined = ปล่อยนอกช่อง) */
   drop(source: DragSource, to: string | undefined): void;
   /** (เฟส 2) ภาพที่ลากของสกิล (ไอคอนจากแผ่นไอคอน HUD) · ไม่มี = กล่องว่าง */
@@ -172,6 +172,7 @@ export class HotbarDrag {
     if (!dragged || e.type !== "pointerup") return;
     // ลากแล้วปล่อย: คลิกที่ตามมา (ถ้ามี) ไม่ต้องเปิดรายละเอียดของหรือคำอธิบายช่อง
     swallowNextClick();
+    if (this.host.over?.(e.clientX, e.clientY)) return;
     this.host.drop(d.source, this.host.slotAt(e.clientX, e.clientY));
   };
 

@@ -2278,12 +2278,13 @@ export class ArtHud implements HudView {
   }
 
   /** (G2.27) ลากของค้างบนปุ่มหน้า = เปิดหน้านั้น แล้วลากต่อไปวางได้ · ใช้พิกัด: หน้าต่างที่เปิดอยู่อาจบังปุ่ม */
-  private dragOverPage(x: number, y: number): void {
+  private dragOverPage(x: number, y: number): boolean {
     const page = BAR_PAGES.find((p) => {
       const r = this.pageButtons[p]!.getBoundingClientRect();
       return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
     });
     if (page !== undefined && page !== this.barPage) this.pagePress?.(page);
+    return page !== undefined;
   }
 
   private hideTip(i: number): void {
