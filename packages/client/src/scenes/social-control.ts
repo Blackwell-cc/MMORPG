@@ -79,6 +79,8 @@ export class SocialControl {
       favorite: (id, on) => this.sendFriend("favorite", { playerId: id, name: this.nameOf(id) }, on),
       profile: (t) => this.openProfile(t),
       invite: (t) => host.party.invitePlayer(t),
+      join: (t) => host.party.askJoin(t),
+      openParty: (t) => this.openParty(t),
       whisper: () => this.whisper,
       blocks: () => this.blocks,
       party: () => host.party.brief(),
@@ -95,7 +97,8 @@ export class SocialControl {
       whisper: () => this.whisper,
       befriend: (p) => this.dialogs.addFriend({ playerId: p.playerId, name: p.name }),
       accept: (p) => this.sendFriend("accept", { playerId: p.playerId, name: p.name }),
-      invite: (p) => this.dialogs.invite({ playerId: p.playerId, name: p.name, level: p.level }, host.party.brief()),
+      invite: (p) => (p.party ? this.askJoin({ playerId: p.playerId, name: p.name }) : this.askInvite({ playerId: p.playerId, name: p.name, level: p.level })),
+      joins: (p) => p.relation !== "self" && !host.party.isMember(p.playerId),
       canInvite: (p) => p.relation !== "self" && p.online === true && !host.party.isMember(p.playerId),
       mapName: (id) => host.mapName(id),
     });
@@ -117,12 +120,14 @@ export class SocialControl {
   chatMenu(target: Who): Array<{ id: ChatNameMenuId; label: string; onPress(): void }> {
     const T = FRIENDS_TH;
     const who: Who = { ...target };
-    return chatNameMenu(this.snap, target.playerId, this.host.selfId(), this.host.party.isMember(target.playerId)).map((id) =>
+    return chatNameMenu(this.snap, target.playerId, this.host.selfId(), this.host.party.isMember(target.playerId), this.seen(target).inParty).map((id) =>
       id === "profile"
         ? { id, label: T.viewProfile, onPress: () => this.openProfile(who) }
         : id === "add"
           ? { id, label: T.add, onPress: () => this.askAddFriend(who) }
-          : { id, label: T.invite, onPress: () => this.askInvite(who) },
+          : id === "join"
+            ? { id, label: T.join, onPress: () => this.askJoin(who) }
+            : { id, label: T.invite, onPress: () => this.askInvite(who) },
     );
   }
 
@@ -255,6 +260,19 @@ export class SocialControl {
     this.layout(true);
   }
 
+  /** (G11.62) กล่องยืนยันขอเข้าร่วมปาร์ตี้ของคนนี้ · เราอยู่กับคนอื่นอยู่แล้ว = บอกให้ออกก่อน */
+  askJoin(target: { playerId?: string; name: string }): void {
+    if (this.host.party.refuseJoin()) return;
+    this.dialogs.join(target);
+    this.layout(true);
+  }
+
+  /** (G11.62) ปุ่มปาร์ตี้ของคนนี้ */
+  private openParty(target: Who): void {
+    if (this.seen(target).inParty && !this.host.party.isMember(target.playerId)) this.askJoin(target);
+    else this.askInvite(target);
+  }
+
   /** Esc: ปิดชั้นบนสุดก่อน · คืน true = ใช้ Esc ไปแล้ว */
   escape(): boolean {
     if (this.menu.isOpen) this.menu.close();
@@ -324,7 +342,10 @@ export class SocialControl {
     const match = (p: { playerId: string; name: string }) => (id ? p.playerId === id : p.name.toLocaleLowerCase("en") === name);
     const s = this.snap;
     const found = this.host.inRoom(match) ?? this.host.party.seen(match) ?? s?.friends.find(match) ?? s?.incoming.find(match) ?? s?.outgoing.find(match);
-    return found ? { ...(found.avatar ? { avatar: found.avatar } : {}), ...(found.level ? { level: found.level } : {}) } : {};
+    const friend = s?.friends.find(match);
+    const inParty = this.host.inRoom(match)?.inParty ?? (friend ? friend.inParty === true : undefined);
+    const party = inParty === undefined ? {} : { inParty };
+    return found ? { ...party, ...(found.avatar ? { avatar: found.avatar } : {}), ...(found.level ? { level: found.level } : {}) } : {};
   }
 
   /** (G11.61) ยังไม่รู้หน้าตา: ถามโปรไฟล์เงียบ ๆ · ไม่ได้คำตอบ = คงเงาคนไว้ ไม่ขึ้นข้อความ */

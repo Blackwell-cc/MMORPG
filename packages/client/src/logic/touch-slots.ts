@@ -13,13 +13,20 @@ export interface TouchPage {
 }
 
 /**
+ * (G2.27) แถบลัดสองหน้า: ปุ่มบนจอมีของทั้งสองหน้าต่อกัน · ของที่อยู่ทั้งสองหน้าขึ้นครั้งเดียว (ช่องหน้า 1)
  * ยา 2 ช่องแรกที่ผู้เล่นวางไว้ไปปุ่มยา · ช่องอื่นทุกช่องที่มีของ (สกิล และยาที่เกิน 2) เรียงชุดละ 4
  * ทุกช่องจึงกดถึงได้เสมอ
  */
-export function touchPage(kindOf: (key: string) => "skill" | "item" | undefined, page: number): TouchPage {
-  const items = HOTBAR_KEYS.filter((k) => kindOf(k) === "item");
+export function touchPage(kindOf: (key: string) => "skill" | "item" | undefined, page: number, idOf: (key: string) => string | undefined = (key) => key): TouchPage {
+  const seen = new Set<string>();
+  const keys = HOTBAR_KEYS.filter((k) => {
+    if (kindOf(k) === undefined) return false;
+    const once = `${kindOf(k)}:${idOf(k)}`;
+    return !seen.has(once) && !!seen.add(once);
+  });
+  const items = keys.filter((k) => kindOf(k) === "item");
   const potions = items.slice(0, 2);
-  const rest = HOTBAR_KEYS.filter((k) => kindOf(k) !== undefined && !potions.includes(k)).sort((a, b) => Number(kindOf(a) === "item") - Number(kindOf(b) === "item"));
+  const rest = keys.filter((k) => !potions.includes(k)).sort((a, b) => Number(kindOf(a) === "item") - Number(kindOf(b) === "item"));
   const pages = Math.max(1, Math.ceil(rest.length / 4));
   const at = (((page % pages) + pages) % pages) * 4;
   return {

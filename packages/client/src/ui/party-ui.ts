@@ -656,6 +656,7 @@ class SharingDialog {
 export class InviteCard {
   private readonly root: HTMLDivElement;
 
+  private readonly head: HTMLElement;
   private readonly title: HTMLElement;
   private readonly map: HTMLElement;
 
@@ -682,7 +683,7 @@ export class InviteCard {
     this.root.setAttribute("role", "dialog");
     const head = el("header", "", this.root);
     icon(ICON.mail, "", head);
-    el("span", "", head).textContent = PARTY_TH.inviteTitle;
+    this.head = el("span", "", head);
     const body = el("div", "pty-invite-body", this.root);
     const right = el("div", "pty-invite-right", body);
     const from = el("div", "pty-invite-from", right);
@@ -725,7 +726,12 @@ export class InviteCard {
     const key = `${inv.inviteId}|${inv.rules.version}|${inv.members.join(",")}|${live.length}|${inv.fromLevel}|${inv.fromAvatar ?? ""}`;
     if (key !== this.key) {
       this.key = key;
-      this.title.textContent = PARTY_TH.inviteFrom(inv.fromName);
+      // (G11.62) การ์ดเดียวกัน: เขาชวนเรา หรือเขาขอเข้าปาร์ตี้ของเรา (เราเป็นหัวหน้า ไม่ต้องอ่านกติกาของตัวเอง)
+      this.root.classList.toggle("ask", inv.ask === true);
+      this.head.textContent = inv.ask ? PARTY_TH.askTitle : PARTY_TH.inviteTitle;
+      this.root.setAttribute("aria-label", this.head.textContent);
+      this.yes.textContent = inv.ask ? PARTY_TH.askAccept : PARTY_TH.accept;
+      this.title.textContent = inv.ask ? PARTY_TH.askFrom(inv.fromName) : PARTY_TH.inviteFrom(inv.fromName);
       this.job.textContent = jobAndLevel(inv.fromAvatar, inv.fromLevel);
       portraitInto(this.face, inv.fromAvatar);
       this.map.textContent = this.deps.mapName(inv.mapId);
@@ -1042,7 +1048,9 @@ function css(): string {
 .pty-example{margin-top:12px;padding:10px 16px;border-radius:10px;background:#f0e1bd;border:1px solid #c9a46d}
 .pty-example b{font-size:16px}.pty-example p{margin:2px 0 0;white-space:pre-line;font-size:16px}
 .pty-sharing .pty-buttons{justify-content:flex-end;margin-top:8px}
-.pty-invite-card{position:absolute;z-index:35;left:50%;top:9%;width:min(354px,94%);transform:translateX(-50%);border-radius:12px;border:1px solid #e4ba70;box-shadow:0 0 0 2px #1c2c23,0 8px 24px #0007;background:linear-gradient(#215347,#10362f);overflow:auto;max-height:85%;font-size:14px}
+/* (G11.62) เหนือหน้าต่างปาร์ตี้ (40): หัวหน้าที่เปิดหน้าต่างรออยู่ต้องเห็นคำขอ */
+.pty-invite-card{position:absolute;z-index:41;left:50%;top:9%;width:min(354px,94%);transform:translateX(-50%);border-radius:12px;border:1px solid #e4ba70;box-shadow:0 0 0 2px #1c2c23,0 8px 24px #0007;background:linear-gradient(#215347,#10362f);overflow:auto;max-height:85%;font-size:14px}
+.pty-invite-card.ask :is(hr,.pty-rule){display:none}
 .pty-invite-card header{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;font-size:16px;font-weight:600;color:#ffedc4}
 .pty-invite-card .pty-icon{width:21px;height:21px}
 .pty-invite-right{padding:11px 16px;background:linear-gradient(115deg,#fff6de,#f4dfb6);border-block:1px solid #c89a52}

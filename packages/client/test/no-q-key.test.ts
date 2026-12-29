@@ -16,7 +16,8 @@ test("ฉากทุ่ง: ไม่ลงทะเบียนปุ่ม Q 
   const keys = scene.match(/addKeys\("([^"]+)"\)/)?.[1] ?? "";
   assert.ok(keys.includes("ONE"), "ยังลงทะเบียนเลข 1");
   assert.ok(!keys.split(",").includes("Q"), "ไม่มี Q ใน addKeys");
-  assert.match(scene, /const HOTBAR_TAPS: ReadonlySet<string> = new Set\(HOTBAR_KEY_NAMES\.map\(\(\[, key\]\) => key\)\);/);
+  // (G2.27) ปุ่มเลขบนแถบ และการแตะช่องบนจอ (SLOT_TAP + ช่อง) เท่านั้น
+  assert.match(scene, /const HOTBAR_TAPS: ReadonlySet<string> = new Set\(\[\.\.\.HOTBAR_KEY_NAMES\.map\(\(\[, key\]\) => key\), \.\.\.HOTBAR_KEYS\.map\(\(slot\) => SLOT_TAP \+ slot\)\]\);/);
   assert.doesNotMatch(scene, /keys\.Q\b|tap ?=== ?"Q"|tap ?!== ?"Q"|"Q"[,\]]/);
   assert.doesNotMatch(scene, /const (ARCHER|RANGED)_HELP = "[^"]*\bQ\b/);
 });

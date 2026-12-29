@@ -251,3 +251,28 @@ test("คำสั่ง announce: เขียนไฟล์ข้างเซ
   assert.ok(!existsSync(file));
   assert.equal((await fetch(`http://localhost:${port}/health`)).status, 200, "เซิร์ฟเวอร์ยังเปิดอยู่");
 });
+
+test("(G17.55) ประกาศพร้อมรายละเอียดของรุ่นใหม่: ลงแชตครั้งเดียวต่อคน ทั้งคนที่อยู่ก่อนและเข้าทีหลัง · รายการผิดกติกา = บอกแค่เวลา", async (t) => {
+  const hub = updateNotice()!;
+  const next = await tool.nextNews(root);
+  assert.deepEqual(next, { ...UPDATE_NEWS[0], items: [...UPDATE_NEWS[0]!.items] });
+  const told = [`อัปเดตรอบนี้ · ${next.title}`, ...next.items.map((i) => `• ${i}`)];
+  const a = await enter(t, ROOM_FIELD, { pageBuild: "build222" });
+  tool.writeNotice(file, 10, Date.now(), next);
+  await hub.check();
+  await hub.check();
+  const b = await enter(t, ROOM_TOWN, { pageBuild: "build222" });
+  for (const p of [a, b]) {
+    assert.deepEqual(p.chats.map((c) => c.text), told);
+    assert.ok(p.notices.at(-1)!.closing);
+  }
+  await a.room.leave();
+  await b.room.leave();
+  const bad = [{ ...next, items: ["เข้าได้ที่ https://example.com"] }, { ...next, title: "hello" }, { ...next, items: "ก" }, "ก", null];
+  for (const wrong of bad) {
+    const plan = parseNotice(JSON.stringify({ id: "close-9", closesAt: 60_000, next: wrong }), 0);
+    assert.deepEqual(plan, { id: "close-9", closesAt: 60_000 });
+  }
+  rmSync(file, { force: true });
+  await hub.check();
+});

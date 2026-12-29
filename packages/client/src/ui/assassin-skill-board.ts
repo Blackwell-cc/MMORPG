@@ -267,7 +267,7 @@ function render(){
  if(live){
   const delta=sum(plan)-sum(learned);
   if(!feedback && learned[current] && KNIFE_MOVES.has(DAGGERS[current].id))
-    dt.status.textContent="ลากไอคอนลงช่อง 1–8 เพื่อจัดสกิล";
+    dt.status.textContent="ลากไอคอนลงช่องด้านล่างเพื่อจัดสกิล";
   fill.hidden=budget<TRIAL_POINTS;
   fill.disabled=pending || budget<TRIAL_POINTS || sum(plan)===TRIAL_POINTS;
   ui.confirm.disabled=pending||delta<=0||sum(plan)>budget||!allValid(plan);
@@ -301,7 +301,7 @@ return {
  outcome(ok:boolean){
    if(!pending)return;
    pending=false;
-   feedback=ok?"บันทึกแล้ว · ลากไอคอนลงช่อง 1–8 เพื่อสลับท่า":"ยังไม่บันทึก กรุณาตรวจแต้มอีกครั้ง";
+   feedback=ok?"บันทึกแล้ว · ลากไอคอนลงช่องด้านล่างเพื่อสลับท่า":"ยังไม่บันทึก กรุณาตรวจแต้มอีกครั้ง";
    render();
  },
  dismissPanel(){

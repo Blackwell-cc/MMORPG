@@ -15,7 +15,7 @@ import { zeroStats } from "@upclass/shared/rules/growth.ts";
 import { noviceCombat, noviceOverspent, novicePlanCost, novicePointsEarned } from "@upclass/shared/rules/novice.ts";
 import { createServer } from "../../src/app.ts";
 import { setNoviceMode } from "../../src/growth/novice-mode.ts";
-import { loadEntryGrowth } from "../../src/growth/room-growth.ts";
+import { ASSASSIN_STAT_REFUND, loadEntryGrowth } from "../../src/growth/room-growth.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { resetPresence } from "../../src/world/presence.ts";
@@ -176,4 +176,38 @@ test("G4.35 a save error never locks the player out: the build stays, 0 points, 
     assert.deepEqual(load.record.statsAdded, OLD_BUILD);
   } finally { services.growth.commitStats = real; }
   assert.equal((await loadEntryGrowth(playerId, 10, "test")).statsRefunded, EARNED);
+});
+
+/** (G4.40) ตัวละครทางเมืองที่เป็น Assassin จริงในไฟล์บันทึก */
+async function savedAssassin(key: string, build: StatBlock) {
+  const playerId = await saved(key, build);
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(joinPath(dir, "save.sqlite"));
+  try { db.exec("PRAGMA busy_timeout=2000"); db.prepare("UPDATE players SET job_id='assassin' WHERE player_id=?").run(playerId); } finally { db.close(); }
+  return playerId;
+}
+
+test("G4.40 an Assassin who raised STR gets the points back once, and can raise STR again if they like", async () => {
+  const str: StatBlock = { ...zeroStats(), str: 11, vit: 6, dex: 4 };
+  const playerId = await savedAssassin("assassin-str", str);
+  const both = await Promise.all([loadEntryGrowth(playerId, 10, "test"), loadEntryGrowth(playerId, 10, "test")]);
+  assert.equal(both[0]!.jobId, "assassin");
+  assert.deepEqual(both.map((x) => x.statsRefunded).filter((x) => x !== undefined), [EARNED], "once even from two tabs");
+  assert.deepEqual(await stored(playerId), zeroStats());
+  // เลือก STR เองอีกครั้ง = เคารพ ไม่คืนซ้ำ
+  await services.growth.commitStats({ playerId, requestId: "own-choice", decide: () => ({ ok: true, statsAdded: str, added: str, spent: EARNED }) });
+  const later = await loadEntryGrowth(playerId, 10, "test");
+  assert.equal(later.statsRefunded, undefined);
+  assert.deepEqual(later.record.statsAdded, str);
+  assert.match(ASSASSIN_STAT_REFUND, /:v1$/);
+});
+
+test("G4.40 an Assassin on AGI and every other class keep their points", async () => {
+  const agi: StatBlock = { ...zeroStats(), agi: 11, vit: 6, dex: 4 }, str: StatBlock = { ...zeroStats(), str: 11, vit: 6, dex: 4 };
+  const a = await loadEntryGrowth(await savedAssassin("assassin-agi", agi), 10, "test");
+  assert.equal(a.statsRefunded, undefined);
+  assert.deepEqual(a.record.statsAdded, agi);
+  const w = await loadEntryGrowth(await saved("novice-str", str), 10, "test");
+  assert.equal(w.statsRefunded, undefined);
+  assert.deepEqual(w.record.statsAdded, str);
 });

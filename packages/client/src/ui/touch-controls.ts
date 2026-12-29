@@ -199,7 +199,8 @@ export class TouchControls {
     this.layout(width, height);
     const hold = this.taps.tick(now);
     if (hold?.kind === "hold") this.host.hold(hold.x, hold.y);
-    const page = touchPage((k) => (v.skills.has(k) ? "skill" : v.items.has(k) ? "item" : undefined), this.page);
+    const page = touchPage((k) => (v.skills.has(k) ? "skill" : v.items.has(k) ? "item" : undefined), this.page,
+      (k) => v.skills.get(k)?.skillId ?? v.items.get(k)?.itemTypeId);
     this.pages = page.pages;
     SKILL_BUTTONS.forEach((id, i) => this.paintSlot(id, page.skills[i], v));
     POTION_BUTTONS.forEach((id, i) => this.paintSlot(id, page.potions[i], v));

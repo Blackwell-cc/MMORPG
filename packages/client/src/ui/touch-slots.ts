@@ -1,6 +1,7 @@
-// (G2.21) จัดช่องลัดด้วยนิ้ว: แตะสกิลหรือยา แล้วแตะช่อง 1–8 · แตะช่องเดิมซ้ำหรือปุ่มเอาออก = เอาออก · เจ้าของไฟล์: แชมป์
+// (G2.21) จัดช่องลัดด้วยนิ้ว: แตะสกิลหรือยา แล้วแตะช่อง (G2.27 เลือกหน้า 1 / 2 ได้) · แตะช่องเดิมซ้ำหรือปุ่มเอาออก = เอาออก · เจ้าของไฟล์: แชมป์
 // แทนการลากบนจอเล็ก · ผลการวางไปทางเดียวกับการลาก (host.drop) ฉากตัดสินว่าวางได้ไหมและบอกผู้เล่นเอง
-import { HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../logic/hotbar-items.ts";
+import { BAR_KEYS, BAR_PAGES, barKeyOf, barPageOf, barSlot, type BarPage } from "@upclass/shared/hotbar.ts";
+import { HOTBAR_KEYS, slotText, type ItemSlotFace, type SkillSlotFace } from "../logic/hotbar-items.ts";
 import { TH } from "../logic/text-th.ts";
 import { slotTap } from "../logic/touch-slots.ts";
 import { itemIconImage, type DragSource } from "./hotbar-drag.ts";
@@ -22,9 +23,11 @@ const CSS = `
 .tslots-top span{flex:1;min-width:0;line-height:1.3}
 .tslots button{box-sizing:border-box;min-width:44px;height:44px;padding:0;border:2px solid #dfb46399;border-radius:10px;background:#24504a;color:inherit;font:inherit;position:relative}
 .tslots-top button{padding:0 12px}
+.tslots-pages{display:flex;gap:6px}
+.tslots-pages button[aria-pressed=true]{background:#e2b04c;border-color:#fff1ce;color:#2b2118;font-weight:700}
 .tslots button:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
-.tslots-row{display:grid;grid-template-columns:repeat(8,46px);gap:6px;justify-content:center}
-@media (max-width:840px){.tslots-row{grid-template-columns:repeat(4,56px)}}
+.tslots-row{display:grid;grid-template-columns:repeat(10,46px);gap:6px;justify-content:center}
+@media (max-width:840px){.tslots-row{grid-template-columns:repeat(5,56px)}}
 /* แนวนอนอยู่ซ้ายบนผังสกิล แนวตั้งอยู่เหนือปุ่มวางแต้มและยืนยัน: ไม่บังปุ่มอัปสกิล */
 @media (orientation:portrait){.tslots{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 114px)}}
 .tslots-row button{height:46px;overflow:hidden}
@@ -37,7 +40,10 @@ export class TouchSlotPicker {
   private readonly root = document.createElement("div");
   private readonly label = document.createElement("span");
   private readonly removeBtn = document.createElement("button");
-  private readonly slots = new Map<string, HTMLButtonElement>();
+  /** ปุ่มเลขของแถว (ช่องจริงตามหน้าที่เลือก) */
+  private readonly slots = new Map<(typeof BAR_KEYS)[number], HTMLButtonElement>();
+  private readonly tabs: HTMLButtonElement[] = [];
+  private page: BarPage = 0;
   private source: DragSource | undefined;
   private faceKey = "";
 
@@ -68,14 +74,30 @@ export class TouchSlotPicker {
     close.textContent = "✕";
     close.setAttribute("aria-label", TH.touch.slots.close);
     close.addEventListener("click", () => this.close());
-    top.append(this.label, this.removeBtn, close);
+    const pages = document.createElement("div");
+    pages.className = "tslots-pages";
+    for (const page of BAR_PAGES) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = String(page + 1);
+      b.dataset.touchPage = String(page);
+      b.setAttribute("aria-label", TH.touch.slots.page(page + 1));
+      b.addEventListener("click", () => {
+        this.page = page;
+        this.faceKey = "";
+        this.paint();
+      });
+      pages.append(b);
+      this.tabs.push(b);
+    }
+    top.append(pages, this.label, this.removeBtn, close);
     const row = document.createElement("div");
     row.className = "tslots-row";
-    for (const key of HOTBAR_KEYS) {
+    for (const key of BAR_KEYS) {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.touchSlot = key;
-      b.addEventListener("click", () => this.tap(key));
+      b.addEventListener("click", () => this.tap(barSlot(this.page, key)));
       row.append(b);
       this.slots.set(key, b);
     }
@@ -92,6 +114,7 @@ export class TouchSlotPicker {
   /** แตะสกิลในผังหรือยาในกระเป๋า */
   pick(source: DragSource): void {
     this.source = source;
+    if ("key" in source) this.page = barPageOf(source.key);
     // หน้าต่างแบบ dialog อยู่ชั้นบนสุดของเบราว์เซอร์ แถบต้องอยู่ข้างในถึงจะเห็น
     (document.querySelector("dialog[open]") ?? document.body).append(this.root);
     this.root.hidden = false;
@@ -137,14 +160,16 @@ export class TouchSlotPicker {
     const now = JSON.stringify([s, HOTBAR_KEYS.map((k) => this.sourceAt(k))]);
     if (now === this.faceKey) return;
     this.faceKey = now;
+    this.tabs.forEach((b, page) => b.setAttribute("aria-pressed", String(page === this.page)));
     this.label.textContent = !s ? TH.touch.slots.idle : picked ? TH.touch.slots.move(this.host.name(s)) : TH.touch.slots.put(this.host.name(s));
     this.removeBtn.hidden = !picked;
-    for (const [key, b] of this.slots) {
+    for (const [barKey, b] of this.slots) {
+      const key = barSlot(this.page, barKey);
       const at = this.sourceAt(key);
       b.classList.toggle("on", key === picked);
-      b.setAttribute("aria-label", TH.touch.slots.slot(key, at ? this.host.name(at) : undefined));
+      b.setAttribute("aria-label", TH.touch.slots.slot(slotText(key), at ? this.host.name(at) : undefined));
       const num = document.createElement("b");
-      num.textContent = key;
+      num.textContent = barKeyOf(key);
       b.replaceChildren(...this.art(at), num);
     }
   }

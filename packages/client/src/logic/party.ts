@@ -131,6 +131,12 @@ export const PARTY_TH = {
   inviteLeft: (s: number) => `หมดเวลาใน ${s} วิ`,
   decline: "ปฏิเสธ",
   accept: "เข้าร่วมปาร์ตี้",
+  // (G11.62) คำขอเข้าร่วมที่หัวหน้าเห็น และข้อความของคนขอ
+  askTitle: "คำขอเข้าร่วมปาร์ตี้",
+  askFrom: (name: string) => `${name} ขอเข้าร่วมปาร์ตี้ของคุณ`,
+  askAccept: "รับเข้าปาร์ตี้",
+  askSent: (name: string) => `ส่งคำขอถึงปาร์ตี้ของ ${name} แล้ว รอหัวหน้ากดรับ`,
+  askBusy: "คุณอยู่ในปาร์ตี้แล้ว ออกจากปาร์ตี้เดิมก่อน แล้วค่อยขอเข้าร่วม",
   followBanner: (name: string) => `กำลังติดตาม ${name}`,
   followHint: "ขยับตัวละครเองเพื่อหยุดติดตาม",
   followStop: "หยุดติดตาม",
@@ -162,6 +168,9 @@ const FAIL_TEXT: Record<PartyFailReason, string> = {
   "unknown-player": "ไม่พบผู้เล่นชื่อนี้",
   "ambiguous-name": "มีผู้เล่นชื่อนี้มากกว่าหนึ่งคน",
   "target-in-party": "ผู้เล่นคนนี้อยู่ในปาร์ตี้อื่นแล้ว",
+  "target-no-party": "ผู้เล่นคนนี้ไม่มีปาร์ตี้แล้ว ชวนเข้าปาร์ตี้ของคุณแทนได้",
+  "already-asked": "ขอเข้าร่วมปาร์ตี้นี้ไปแล้ว รอสักครู่แล้วค่อยขอใหม่",
+  "asks-full": "มีคนรอเข้าปาร์ตี้นี้หลายคนแล้ว ลองใหม่อีกครั้ง",
   "already-invited": "ชวนคนนี้ไปแล้ว รอคำตอบอยู่",
   "invite-gone": "คำเชิญนี้ใช้ไม่ได้แล้ว",
   "invite-expired": "คำเชิญหมดเวลาแล้ว",
@@ -177,7 +186,7 @@ export function partyFailText(reason: PartyFailReason | undefined): string {
 export function partyEventText(e: PartyEvent): string {
   switch (e.kind) {
     case "joined":
-      return `${e.name} เข้าปาร์ตี้แล้ว`;
+      return e.you ? `คุณเข้าปาร์ตี้ของ ${e.name} แล้ว` : `${e.name} เข้าปาร์ตี้แล้ว`;
     case "left":
       return e.you ? "คุณออกจากปาร์ตี้แล้ว" : `${e.name} ออกจากปาร์ตี้`;
     case "kicked":
@@ -192,6 +201,14 @@ export function partyEventText(e: PartyEvent): string {
       return `คำเชิญถึง ${e.name} หมดเวลา`;
     case "disbanded":
       return "ปาร์ตี้ถูกยุบแล้ว";
+    case "ask-declined":
+      return `${e.name} ไม่รับคำขอเข้าร่วมปาร์ตี้`;
+    case "ask-expired":
+      return `ปาร์ตี้ของ ${e.name} ไม่ได้ตอบคำขอเข้าร่วม`;
+    case "ask-full":
+      return `ปาร์ตี้ของ ${e.name} เต็มแล้ว`;
+    case "switched":
+      return e.you ? `${e.name} อยู่ในปาร์ตี้เดิมต่อจาก ${e.from ?? "ตัวละครเดิม"}` : `${e.from ?? "สมาชิก"} เปลี่ยนตัวละครเป็น ${e.name}`;
     case "removed-offline":
       return e.you ? "คุณออฟไลน์นานเกินไป จึงออกจากปาร์ตี้" : `${e.name} ออฟไลน์นานเกินไป จึงออกจากปาร์ตี้`;
     default:

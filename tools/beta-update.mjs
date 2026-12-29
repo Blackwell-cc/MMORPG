@@ -12,6 +12,7 @@
 // (G17.34) go / start ผ่าน และ remember = เขียนไฟล์รุ่นล่าสุด (--state ตั้งต้น %USERPROFILE%\.upclass\online-state.json) ให้ tools/open-online.cmd
 //   ไฟล์เก็บรุ่น โฟลเดอร์ ที่อยู่ไฟล์ค่าตั้ง --set พอร์ต --tmp ตัววัด tunnel · ลิงก์ (UPCLASS_PUBLIC_ORIGIN UPCLASS_ACCOUNT_ORIGIN) เก็บแค่ชื่อ
 //   node tools/beta-update.mjs announce --minutes 5 [--env … --new …]   (G17.42) บอกผู้เล่นในเกมว่าอีก 5 นาทีจะปิดอัปเดต (1–30) · ไม่หยุดเซิร์ฟเวอร์ ไม่แตะเซฟ
+//     --news <โฟลเดอร์รุ่นใหม่> = บอกรายการบนสุดของ UPDATE_NEWS ของรุ่นนั้นในแชตพร้อมประกาศ (G17.55)
 //   node tools/beta-update.mjs announce --cancel                       ยกเลิกประกาศ · ไม่ใส่ --env/--new = ใช้ที่จดในไฟล์รุ่นล่าสุด · go / start ลบประกาศเอง
 //   go --announced = ปิดได้แม้มีผู้เล่น เฉพาะเมื่อประกาศ (announce) ครบเวลาแล้วไม่เกิน 15 นาที
 //   --expect-version <รุ่น> = ไม่ไปต่อถ้าหน้าเกมในโฟลเดอร์ไม่ใช่รุ่นนี้ (ตรวจก่อนแตะเซฟ) · --hidden = start เปิดหน้าต่างซ่อน (เทสต์)
@@ -35,7 +36,7 @@ import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, stampPages, switchDiff } from "./beta-client-build.mjs";
 import { standDown } from "./beta-keep.mjs";
 import { portOwner, wmiStart } from "./beta-win.mjs";
-import { clearNotice, MINUTES_MAX, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
+import { clearNotice, MINUTES_MAX, nextNews, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
 import { defaultStateFile, liveOrigins, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
@@ -63,6 +64,7 @@ try {
       hidden: { type: "boolean" },
       minutes: { type: "string" },
       cancel: { type: "boolean" },
+      news: { type: "string" },
       announced: { type: "boolean" },
     },
   });
@@ -468,8 +470,10 @@ async function announce() {
   let id = null;
   if (values.cancel) say(clearNotice(file) ? "ยกเลิกประกาศแล้ว" : "ไม่มีประกาศค้างอยู่");
   else {
-    const notice = writeNotice(file, minutes);
+    const next = values.news ? await nextNews(resolve(values.news)) : undefined;
+    const notice = writeNotice(file, minutes, Date.now(), next);
     id = notice.id;
+    if (next) say(`บอกรายละเอียดในแชตด้วย: ${next.title} (${next.items.length} ข้อ)`);
     say(`เขียนประกาศแล้ว: อีก ${minutes} นาทีปิดอัปเดต (ราว ${new Date(notice.closesAt).toLocaleTimeString("th-TH")}) · ${file}`);
   }
   // เซิร์ฟเวอร์อ่านทุก 5 วินาที: รอดูว่าอ่านแล้วจริง

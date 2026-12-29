@@ -6,7 +6,7 @@
 //   แผง HUD (art/hud) วาดเป็น canvas ที่ pointer-events: none วางทับเกม ล้อจึงตกถึงผืนเกม ต้องเช็กกรอบแผงเอง
 //   หน้าต่างอื่น (บทสนทนา กระดาน แผนที่ใหญ่ ร้าน) เป็น DOM ที่รับเมาส์เอง ล้อไม่ถึงผืนเกมอยู่แล้ว
 // - ไม่รับเลยเมื่อ blocked() (มีหน้าต่างเปิด ย้ายแมพ) · Ctrl/⌘/Alt/Shift+ล้อ ปล่อยให้เบราว์เซอร์ (ไม่ preventDefault)
-// - ปุ่ม 0 (แถวบนหรือแป้นตัวเลข) คืน 100% · เปิดหน้าใหม่ = 100% (ค่าอยู่ในหน่วยความจำของหน้า) · ข้ามประตูคงระดับเดิม (ฉากเดิม)
+// - ปุ่ม Home หรือ 0 บนแป้นตัวเลข คืน 100% (เลข 0 แถวบนเป็นช่องสกิล G2.27) · เปิดหน้าใหม่ = 100% (ค่าอยู่ในหน่วยความจำของหน้า) · ข้ามประตูคงระดับเดิม (ฉากเดิม)
 import Phaser from "phaser";
 import { CAMERA_ZOOM, DECODE_SCALE_KEY, decodePercent, cameraScale, heroLift, WheelSteps, wheelIgnored, ZoomLevel } from "../logic/camera-zoom.ts";
 import { STICK_ZONE } from "../logic/touch-layout.ts";
@@ -81,7 +81,7 @@ export class CameraZoom {
     this.hint.innerHTML =
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#f2cd86" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>' +
       '<output aria-label="ระดับซูม">100%</output>' +
-      '<span style="margin-left:2px;border-left:1px solid #e2c99866;padding-left:10px;font-size:13px"><kbd style="font:inherit;font-size:12px;margin-right:4px">0</kbd>คืนค่า</span>';
+      '<span style="margin-left:2px;border-left:1px solid #e2c99866;padding-left:10px;font-size:13px"><kbd style="font:inherit;font-size:12px;margin-right:4px">Home</kbd>คืนค่า</span>';
     this.label = this.hint.querySelector("output")!;
     if (this.touch) this.hint.lastElementChild!.remove(); // ไม่มีปุ่ม 0
     host.append(this.hint);
@@ -201,7 +201,8 @@ export class CameraZoom {
   };
 
   private readonly onKey = (e: KeyboardEvent): void => {
-    if (e.code !== "Digit0" && e.code !== "Numpad0") return;
+    // (G2.27 เจ้าของสั่ง 30 ธ.ค. 2026) เลข 0 แถวบนเป็นช่องสกิลแล้ว
+    if (e.code !== "Home" && e.code !== "Numpad0") return;
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.deps.blocked() || typing(e.target)) return;
     this.reset(true);
   };

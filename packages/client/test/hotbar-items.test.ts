@@ -19,10 +19,10 @@ function memory(initial?: string) {
   return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
 }
 
-test("(G2.12) ช่องที่รับยา: ทุกช่อง 1–8 · ช่อง Shift / คลิก / Q / 0 / 9 ไม่รับ · ของที่ไม่ใช่ยา (เยลลี่ เหรียญ) ไม่รับ", () => {
-  assert.deepEqual([...ITEM_SLOT_KEYS], ["1", "2", "3", "4", "5", "6", "7", "8"]);
+test("(G2.12) ช่องที่รับยา: ทุกช่องทั้งสองหน้า (G2.27) · ช่อง Shift / คลิก / Q ไม่รับ · ของที่ไม่ใช่ยา (เยลลี่ เหรียญ) ไม่รับ", () => {
+  assert.deepEqual([...ITEM_SLOT_KEYS], [..."1234567890", ...[..."1234567890"].map((k) => `b${k}`)]);
   for (const key of ITEM_SLOT_KEYS) for (const t of [S, M, L]) assert.equal(canAssign(key, t), true, `${key} ${t}`);
-  for (const key of ["Shift", "SHIFT", "คลิก", "Q", "0", "9", "", "dash", "basic", "skill1"]) assert.equal(canAssign(key, S), false, key);
+  for (const key of ["Shift", "SHIFT", "คลิก", "Q", "", "b", "11", "c1", "dash", "basic", "skill1"]) assert.equal(canAssign(key, S), false, key);
   for (const t of [ITEM.slimeJelly, ITEM.coin, "potion.unknown", undefined]) assert.equal(canAssign("3", t), false, String(t));
   const h = new HotbarItems(memory());
   assert.equal(h.assign("Q", S), false);

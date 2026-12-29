@@ -82,7 +82,33 @@ export type EntryGrowth = GrowthLoad & { statsRefunded?: number; skillsRefunded?
 export async function loadEntryGrowth(playerId: string, level: number, room: string): Promise<EntryGrowth> {
   const load = await loadGrowthFor(playerId);
   if (!noviceModeOn()) return load;
-  return refundSkills(await refundStats(load, playerId, level, room), playerId, room);
+  return refundSkills(await refundAssassin(await refundStats(load, playerId, level, room), playerId, level, room), playerId, room);
+}
+
+/**
+ * (G4.40 เจ้าของสั่ง 30 ธ.ค. 2026) Assassin ใช้ AGI เพิ่มพลังโจมตีแทน STR: ตัวที่ลง STR มากกว่า AGI ได้แต้มคืนทั้งหมดฟรีครั้งเดียว
+ * รหัสรายการคงที่ใน growth_requests จึงไม่คืนซ้ำแม้เข้าสองหน้าพร้อมกัน ไม่เปลี่ยนรุ่นฐานข้อมูล · บันทึกไม่ได้ = เข้าเกมต่อด้วยแต้มเดิม ลองใหม่ครั้งหน้า
+ */
+export const ASSASSIN_STAT_REFUND = "stat-refund:assassin-agi:v1";
+async function refundAssassin(load: EntryGrowth, playerId: string, level: number, room: string): Promise<EntryGrowth> {
+  const misplaced = (s: StatBlock) => s.str > s.agi;
+  if (load.jobId !== "assassin" || !misplaced(load.record.statsAdded)) return load;
+  try {
+    const out = await growthLedger().commitStats({
+      playerId,
+      requestId: ASSASSIN_STAT_REFUND,
+      decide: (current) => misplaced(current.statsAdded)
+        ? { ok: true, statsAdded: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 }, added: {}, spent: novicePlanCost(current.statsAdded) }
+        : { ok: false, reason: "nothing-to-add" },
+    });
+    if (out.repeated || !out.decision.ok) return { ...load, record: out.record };
+    const statsRefunded = novicePointsLeft(level, out.record.statsAdded);
+    console.info(`[${room}] assassin stat refund ${playerId}: Lv ${level}, points back ${statsRefunded}`);
+    return { ...load, record: out.record, statsRefunded };
+  } catch (err) {
+    console.error(`[${room}] คืนแต้มสเตตัส Assassin ไม่สำเร็จ (ระบบบันทึก)`, err);
+    return load;
+  }
 }
 
 /**

@@ -184,3 +184,31 @@ test('shared natural jelly collected before kill three suppresses only the colle
  assert.equal(await services.tutorial.pendingLoot(idA),undefined);
  assert.equal((await services.tutorial.pendingLoot(idB))?.qty,1);
 });
+
+test("(G11.62 G11.63) ห้องจริง: ขอเข้าร่วมผ่านข้อความ คนในห้องเห็นป้ายมีปาร์ตี้ · สลับตัวละครในบัญชีเดียวกันแล้วยังอยู่ปาร์ตี้เดิม", async () => {
+  const { room, a, wa, idA } = await partyOfTwo("ask");
+  const c = await join(colyseus, room, "account.acc-one.main", "Knight");
+  const wc = watchParty(c);
+  const stateOf = (p: TestPlayer) => room.state.players.get(p.sessionId)!;
+  getPartyService().pump();
+  assert.equal(stateOf(a).inParty, true);
+  assert.equal(stateOf(c).inParty, false);
+  assert.equal((await ask(room, c, wc, C2S.partyInvite, { targetId: idA })).reason, "target-in-party");
+  assert.equal((await ask(room, c, wc, C2S.partyAsk, { targetId: idA })).ok, true);
+  await until(() => (wa.invites.at(-1)?.invites.length ?? 0) === 1, "หัวหน้าเห็นคำขอ");
+  const card = wa.invites.at(-1)!.invites[0]!;
+  assert.equal(card.ask, true);
+  assert.equal((await ask(room, a, wa, C2S.partyAnswer, { inviteId: card.inviteId, accept: true })).ok, true);
+  await until(() => wc.snaps.at(-1)?.party?.members.length === 3, "คนขอเข้าปาร์ตี้แล้ว");
+  assert.equal(stateOf(c).inParty, true);
+  const partyId = wc.snaps.at(-1)!.party!.partyId;
+  await c.sdk.leave();
+  await until(() => !room.state.players.has(c.sessionId), "ตัวเดิมออกจากห้อง");
+  const d = await join(colyseus, room, "account.acc-one.extra", "Rogue");
+  const other = await join(colyseus, room, "account.acc-two.main", "Stranger");
+  getPartyService().pump();
+  assert.equal(getPartyService().partyIdOf(stateOf(d).id), partyId);
+  assert.equal(getPartyService().partyIdOf(stateOf(other).id), undefined);
+  await until(() => wa.snaps.at(-1)!.party!.members.some((m) => m.name === "Rogue"), "หัวหน้าเห็นตัวใหม่");
+  assert.deepEqual(wa.snaps.at(-1)!.party!.members.map((m) => m.name), ["Mali", "Rin", "Rogue"]);
+});
