@@ -48,8 +48,8 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 165 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 165);
+test("(อุปกรณ์ ขั้น B) ไอคอน 167 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 167);
 
   for (const type of EQUIPMENT_ITEM_IDS) {
     if(type.startsWith("cv-") || type.startsWith("pb-")){
@@ -68,6 +68,15 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 165 ชิ้น: �
       continue;
     }
     const id = equipmentIconFile(type);
+    // (G5.107) มีดคู่ของ Assassin: ภาพของ Codex ใน v93-extra ไม่อยู่ใน manifest ชุด v93
+    if(id==="shade-dagger"||id==="shade-dagger-red"){
+      const icon=pickItemIcon(type,48);
+      assert.ok(icon.kind==="art",type);
+      assert.match(icon.url,new RegExp("/"+id+"\\.png$"));
+      const png=readFileSync(new URL("../public"+icon.url,import.meta.url));
+      assert.deepEqual([...png.subarray(1,4)],[80,78,71],type);
+      continue;
+    }
     // G7.105 traces the starter icon files and their originals in starter-arms.test.ts.
     if(ICONS_PENDING.includes(type)){assert.equal(pickItemIcon(type,48).kind,'unknown');continue;}
     if(id==='starter-sword'||id==='starter-shield'){
