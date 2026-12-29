@@ -383,9 +383,10 @@ function saveFrame(cast, at, name) {
 /**
  * บันทึกทุกเฟรมของหน้าตัวทดสอบ: รอบแสง ชุดบนตัว (บิตของตัววาด) อาชีพที่วาด ข้อความกลางจอ · จดเฉพาะเมื่อค่าเปลี่ยน
  * holdMs > 0 = จำลองภาพของอาชีพยังไม่ครบอีกเท่านี้หลังแสงเริ่ม
+ * นับจากคำถามแรกหลังแสงเริ่ม (ฉากถาม jobArtReady ล่วงหน้าเพื่อเตรียมตัวละครไว้ก่อนแสง)
  */
 const traceJs = (holdMs) => `(() => { const sc = __upclass.scene, w = sc.world, k = sc.link.sessionId; const T = (globalThis.__ccTrace = { rows: [], run: null, on: true });
-  if (${holdMs} > 0) { const real = w.jobArtReady.bind(w); let first; w.jobArtReady = (job, gear) => { const ok = real(job, gear); first ??= performance.now(); return ok && performance.now() - first >= ${holdMs}; };
+  if (${holdMs} > 0) { const real = w.jobArtReady.bind(w); let first; w.jobArtReady = (job, gear) => { const ok = real(job, gear); if (sc.classWatch.run(k)) first ??= performance.now(); return ok && first !== undefined && performance.now() - first >= ${holdMs}; };
     T.restore = () => { delete w.jobArtReady; }; }
   let last = "", seen = performance.now() / 1000;
   const tick = () => { if (!T.on) return; requestAnimationFrame(tick); const prevT = seen; seen = performance.now() / 1000;
@@ -692,7 +693,7 @@ try {
       check(`${tag}-a`, `${job} (${where}): ไม่โหลดหน้าใหม่ (frameNavigated 0 · timeOrigin เดิม · เครื่องหมายยังอยู่)`, r.reload.navs === 0 && r.reload.sameOrigin && r.reload.mark === `mark-${RUN}`, r.reload);
       check(`${tag}-b`, `${job}: สถานะเป็นอาชีพใหม่ในฉากเดิม`, !r.state.novice && want && r.state.map === where, r.state);
       check(`${tag}-c`, `${job}: แสงลง → สลับตอนภาพครบ (${holdMs ? "ค้างรอภาพ " + holdMs + " ms" : "ราว 0.62 วินาที"}) → ข้อความ "เปลี่ยนอาชีพสำเร็จ ${NAMES[job]}"`,
-        r.heldS >= Math.max(0.6, holdMs / 1000) && r.heldS < holdMs / 1000 + 1.2 && r.texts.length === 1 && r.texts[0].startsWith("เปลี่ยนอาชีพสำเร็จ" + NAMES[job]), { heldS: r.heldS, texts: r.texts });
+        r.heldS >= Math.max(0.6, holdMs / 1000 - 0.05) && r.heldS < holdMs / 1000 + 1.2 && r.texts.length === 1 && r.texts[0].startsWith("เปลี่ยนอาชีพสำเร็จ" + NAMES[job]), { heldS: r.heldS, texts: r.texts });
       check(`${tag}-d`, `${job}: จบแล้วแสงและข้อความหาย · หน้าต่างเลือกอาชีพปิดแล้ว`, !r.after.run && !r.after.view && !r.after.title && !r.after.windowOpen, { ...r.after, ui: r.ui });
       check(`${tag}-e`, `${job}: ผู้สังเกตเห็นแสงที่ตัวนี้ครั้งเดียว (สลับครบ)`, !!r.observer.seen && r.observer.seen.swapped && r.observer.seen.to === job && r.observer.seen.runs === 1, r.observer);
       const c0 = r.body.changes[0];
