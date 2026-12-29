@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><script type=module>
+globalThis.process={env:{}};globalThis.__name=f=>f;
+try{
+ const {MapArt}=await import('/src/art/world/map-art.ts'),{RigState}=await import('/src/art/world/warrior-rig.ts'),{UNIT}=await import('/src/art/world/units.ts'),{lookBits}=await import('/src/logic/warrior-look.ts'),{outfitReady}=await import('/src/art/world/outfit-layers.ts')
+ const base=new URL('../../../',location.href).pathname
+ const {WIND_BASE:map}=await import(base+'packages/shared/src/data/wind-rise.generated.ts')
+ const {WARRIOR_BASIC_COMBO}=await import(base+'packages/shared/src/data/warrior.ts')
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),can=(width,height)=>Object.assign(document.createElement('canvas'),{width,height})
+ async function img(src){let i=new Image;i.src=src;await i.decode();return i}
+ const [idle,rig,wolfShield]=await Promise.all([img('/art/v62/warrior/idle.png'),img('/art/v99g/rig.png'),img('/art/v93-extra/azure-wolf-shield.png')])
+ const bits=lookBits({head:'hat.leather-cap',body:'top.traveler-outfit',legs:'bottom.traveler-pants','right-hand':'weapon.tracker-sword','left-hand':'offhand.tracker-shield'})
+ for(let n=0;!outfitReady(bits);n++){if(n>120)throw Error('Warrior asset missing');await wait(40)}
+ const poses=[],scenes=[],state=new RigState(),s=2,actors={idle,rig,wolfShield}
+ let height=0,feet=0
+ for(let i=0;i<=20;i++){
+ const walking=i>0&&i<13, strike=i>=13
+ const C=can(480,440),g=C.getContext('2d',{willReadFrequently:true});g.translate(200,370);g.scale(s*UNIT,s*UNIT)
+ const actor={wx:i*10,wy:0,life:{kind:'alive'},facing:1,rigBits:bits,isSelf:true,walkIntent:walking,moving:walking}
+ if(strike)actor.action={kind:'basic',startAt:1,combo:0,move:WARRIOR_BASIC_COMBO[0],facing:1,hitStopped:false}
+ state.draw(actor,g,actors,strike?1+(i-13)*.042:i*.04,0,0,null,true)
+ if(!i){
+ let data=g.getImageData(0,0,C.width,C.height).data,l=C.height,h=0
+ for(let n=3;n<data.length;n+=4)if(data[n]>80){const y=Math.floor(n/4/C.width);l=Math.min(l,y);h=Math.max(h,y)}
+ height=(h-l+1)/s;feet=(h+1)/s
+ }
+ poses.push(C.toDataURL('image/webp',.96))
+ }
+ const scene=new MapArt(map,()=>1);await scene.loaded
+ const W=900,H=506
+ // World points on clear ground, below the visible landmarks. Foot line at screen y=344.
+ for(const [cx,cy] of [[1410,3110],[4780,3160],[1524,2640],[2310,1660],[733,607],[3350,751]]){
+ const view={x:cx-W/2,y:cy-344,width:W,height:H},C=can(1350,759),c=C.getContext('2d')
+ for(let i=0;;i++){
+ scene.update(view);c.setTransform(1.5,0,0,1.5,-view.x*1.5,-view.y*1.5)
+ scene.drawGround(c,view);scene.drawFlat(c,view)
+ for(const o of scene.depthSortables(view,undefined,performance.now()))o.draw(c)
+ const st=scene.stats()
+ if(i>=4&&st.ready&&!st.tilesPending&&!st.tilesFallback&&!st.propsWaiting&&!st.failures)break
+ if(i>110)throw Error('Map '+JSON.stringify(st))
+ await wait(40)
+ }
+ const blocks=map.props.flatMap(p=>(map.defs[p.id]?.colliders||[]).map(b=>({...b,x:p.x-view.x+b.dx,y:p.y-view.y+b.dy}))).filter(b=>b.x>-200&&b.x<W+200&&b.y>-220&&b.y<H+220)
+ scenes.push({cx,cy,blocks,bg:C.toDataURL('image/webp',.92)})
+ }
+ window.assets={poses,scenes,height,feet};window.finished=true
+}catch(e){window.problem=e.stack+' '+e.message}
+</script>

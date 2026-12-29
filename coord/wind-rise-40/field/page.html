@@ -1,0 +1,14 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UPCLASS • สนามซ้อมเนินรวงลม</title>
+<style>
+@font-face{font-family:Prompt;src:url(FONTDATA)}
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#184b42,#081d20 75%);min-height:100vh;margin:auto;padding:24px;color:#fff7df;font:16px Prompt, sans-serif;max-width:1460px}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px}small{font-size:13px;color:#acd3bf;display:block}h1{margin:2px 0 0;font-size:28px;line-height:1.35}main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}section,aside{min-width:0}button{font:inherit;background:#173b39;border:1px solid #467064;border-radius:10px;color:inherit;padding:10px 16px;cursor:pointer;touch-action:manipulation;user-select:none}button:hover{border-color:#ffd981}button.on{color:#1a302c;background:#ffda8c}button.on small{color:#425047}canvas{display:block;width:100%;border-radius:14px;touch-action:none}aside{display:grid;gap:8px;grid-template-rows:repeat(6,1fr)}aside button{display:flex;gap:12px;align-items:center;text-align:left;padding:6px 10px}aside img{width:68px;height:65px;object-fit:contain}footer{margin:16px 0 8px}p{margin:6px 0;color:#ffda8c}#compare{margin-top:20px}#preview{width:100%}[hidden]{display:none}
+@media(max-width:960px){main{display:flex;flex-direction:column}aside{grid-template-columns:repeat(2,1fr);grid-template-rows:auto}body{padding:10px}button{font-size:14px;padding:8px}aside img{width:39px;height:42px}aside button{gap:5px;padding:6px}small{font-size:11px}h1{font-size:22px}}
+</style>
+<header><div><small>UPCLASS ONLINE   /   W–03    •    สนามซ้อมออฟไลน์</small><h1>เนินรวงลม <span style="color:#ffd489">Lv.36–42</span></h1></div>
+<nav><button id="auto">ดูสกิลวนซ้ำ</button><button id="play">เล่นเอง</button><button id="map">ดูจุดบนแผนที่</button><button id="chart">เทียบขนาดทั้ง 6 ตัว</button></nav></header>
+<main><section><canvas width="1350" height="759" id="screen"></canvas>
+<footer><button id="pause">หยุดภาพ</button><button id="reset">เริ่มใหม่ R</button><button id="attack">ฟัน Space</button><button id="dash">พุ่ง Shift</button></footer>
+<p id="tip">กำลังเตรียมแผนที่…</p><small id="help">เลือกเล่นเอง ใช้ WASD หรือแตะพื้นเพื่อเดิน กดฟันค้างเพื่อโจมตีต่อเนื่อง กดพุ่งพร้อมทิศทางเพื่อหลบ</small>
+</section><aside id="list"></aside></main>
+<div id="points" hidden><p>เลือกมอนสเตอร์บนแผนที่เพื่อเปิดสนามซ้อมจุดนั้น</p></div><div id="compare" hidden></div>
+<script>/*SOURCE*/</script></html>
