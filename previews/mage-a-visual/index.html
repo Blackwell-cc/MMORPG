@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="th"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online • Mage A</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fdf1d4;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#21524d,#0b1d20 85%);font-family:Tahoma,system-ui,sans-serif}
+main{width:min(1320px,97vw,calc((100dvh - 118px)*1.7778));min-width:min(97vw,580px);border:1.5px solid #d9a957;border-radius:16px;background:#0d302f;overflow:hidden;box-shadow:0 1em 4em #0006;margin-block:8px}
+canvas{width:100%;display:block}nav,div{display:flex;gap:7px;align-items:center;flex-wrap:wrap}nav{border-top:2px solid #d9a957;justify-content:space-between;padding:13px 18px}button{background:#18423d;border:1px solid #7f8a6c;color:#fff0d4;font:600 15px Tahoma,system-ui;cursor:pointer;border-radius:7px;padding:7px 14px;min-height:40px}button:hover,button:focus-visible{border-color:#ffeab7;background:#32594d}button[aria-pressed=true]{background:linear-gradient(#ffebb4,#e9b456);border-color:#fff2b7;color:#36240c;box-shadow:inset 0 0 0 2px #ae702633}input{margin:0;width:100%;accent-color:#e6b052;cursor:pointer;height:10px;display:block}
+@media(max-width:860px){nav{padding:10px;justify-content:center}button{font-size:13px;padding:6px 9px}div{justify-content:center}}
+</style>
+<main><canvas id="stage" width="1440" height="810" aria-label="Mage A กับโครงและท่าเดิม"></canvas>
+<input id="scrub" type="range" min="0" max="12000" value="0" aria-label="เลื่อนดูจังหวะท่า">
+<nav><div id="modes"><button>เล่นครบทุกท่า</button><button>ยืน</button><button>เดิน</button><button>หัน</button><button>โจมตี</button></div>
+<div><button id="compare">เทียบตัวเดิม</button><button id="turn">กลับด้าน</button><button id="slow">ช้า ×0.5</button><button id="pause">หยุดภาพ</button></div></nav></main>
+<script>/*APP*/</script></html>
