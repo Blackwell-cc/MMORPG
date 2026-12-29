@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { talkStep, walkedAway, TALK_WALK_AWAY } from "../src/logic/talk-step.ts";
+import { talkStep, TalkUnderWindow, walkedAway, TALK_WALK_AWAY } from "../src/logic/talk-step.ts";
 import { KeyTaps } from "../src/logic/key-taps.ts";
 import { MainQuestControl, type MainQuestHost } from "../src/scenes/main-quest-control.ts";
 import type { TalkAction } from "../src/logic/quest-offer.ts";
@@ -120,4 +120,16 @@ test("ฉาก: ป้าย E อยู่ในปุ่ม ไม่อย�
   assert.match(scene, /this\.mainQuest\?\.receive\(e\);this\.talk\?\.refresh\(\);/);
   const page = readFileSync(new URL("../src/ui/class-path-page.ts", import.meta.url), "utf8");
   assert.doesNotMatch(page, /KeyE/, "เลือกอาชีพย้อนไม่ได้ ต้องกดยืนยันเอง ไม่ผูกกับ E");
+});
+
+test("G15.63 เปิดหน้าต่างใหญ่ระหว่างคุย = จบการคุย · คุยขณะหน้าต่างเปิดอยู่แล้วไม่ถูกปิด", () => {
+  const t = new TalkUnderWindow();
+  assert.equal(t.update(false, true), false);
+  assert.equal(t.update(true, true), true, "เพิ่งเปิดหน้าต่าง");
+  assert.equal(t.update(true, true), false, "หน้าขอบคุณที่ขึ้นทีหลังต้องอ่านได้");
+  assert.equal(t.update(false, false), false);
+  assert.equal(t.update(true, false), false, "ไม่ได้คุยอยู่");
+  assert.equal(t.update(true, true), false);
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  assert.match(scene, /if \(this\.talkUnder\.update\(!!this\.hud\.windowOpen\?\.\(\), !!this\.talk\?\.isOpen\)\) this\.talk\?\.close\(\);/);
 });

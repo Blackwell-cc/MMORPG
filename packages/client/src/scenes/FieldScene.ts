@@ -120,7 +120,7 @@ import { gateLegs, WorldJourney } from "../logic/world-journey.ts";
 import { worldMapMarkers, worldMapNpcs } from "../logic/world-map.ts";
 import { isTownMap, nearestInteractable, newlyCompleted, npcAt, questLines, townNpcs, withinTalkRange, type TrackerLine } from "../logic/town.ts";
 import { QuestBoard, TalkDialog } from "../ui/town-panels.ts";
-import { walkedAway } from "../logic/talk-step.ts";
+import { TalkUnderWindow, walkedAway } from "../logic/talk-step.ts";
 import { MapLoadingScreen } from "../ui/map-loading.ts";
 import { itemsCoverage, mapCoverLimit } from "../logic/map-loading.ts";
 import { restShare, type RestItems } from "../logic/entry-rest.ts";
@@ -616,6 +616,7 @@ export class FieldScene extends Phaser.Scene {
   private talk: TalkDialog | undefined;
   /** (G10.70) จุดที่ยืนตอนเปิดบทเควสหลัก (ผู้พูดไม่ใช่ id ของ NPC จึงวัดระยะจาก NPC ไม่ได้) เดินห่างแล้วปิดเอง */
   private talkFrom: Vec2 | undefined;
+  private readonly talkUnder = new TalkUnderWindow();
   private uiSounds: UiSounds | undefined;
   private board: QuestBoard | undefined;
   /** (G9.77) จอโหลดเปลี่ยนแมพ (หน้าตาจอแรก) แทนการ์ดย้ายพื้นที่เดิม */
@@ -1449,6 +1450,7 @@ export class FieldScene extends Phaser.Scene {
     if (esc) this.mageQueue.clear();
     this.runMageQueue();
     if (this.talk?.isOpen && walkedAway(this.talkFrom, this.selfPos())) this.talk.close();
+    if (this.talkUnder.update(!!this.hud.windowOpen?.(), !!this.talk?.isOpen)) this.talk?.close();
     if (!this.talk?.isOpen) this.talkFrom = undefined;
     if (duel && duel.now<duel.spar.start){
       this.leftClick=undefined;
