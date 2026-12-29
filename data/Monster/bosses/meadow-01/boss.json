@@ -1,5 +1,5 @@
 {
-  "status": "V2 combat baseline; V3 loot and art in review",
+  "status": "V2 combat and V4 boss loot review",
   "mapId": "meadow-01",
   "basisCommit": "bf0873d7",
   "id": "proposal.boss.oakheart-slime",
@@ -127,7 +127,7 @@
   ],
   "attackRules": "One move at a time. Lock shape at windup. One authoritative hit per target per action. Prefer eligible skills over basic, no consecutive identical skills, prioritize heart-wave on phase 2 entry. Cooldown starts at contact or BREAK interruption. BREAK cancels windup. Never chain unavoidable hits.",
   "reward": {
-    "status": "V3 draft, isolated preview only",
+    "status": "V4 Level 20 rewards, isolated preview including new accessory slot",
     "eligibility": "Personal once per account per encounter, in area at victory (including downed), credit >=3% of actual boss HP + shield removed in final attempt. No overkill, no last hit bonus.",
     "xpPolicy": "Per eligible account before level-gap reductions and level caps. Separate boss reward route, not normal splitKillExp.",
     "rolls": "Guaranteed fragment and an independent roll per other item, per eligible account. Roll grades after drop or exchange only.",
@@ -169,18 +169,18 @@
         "name": "รัดเกล้ายอดโอ๊ก",
         "chancePct": 4,
         "qty": 1,
-        "sell": 145,
+        "sell": 420,
         "icon": "items/v3/crown.png",
         "info": "แตกยอดอ่อนจากเกราะบนศีรษะของราชัน",
         "slot": "head",
-        "itemLevel": 10,
+        "itemLevel": 20,
         "stats": {
-          "vit": 1,
-          "luk": 1
+          "vit": 3,
+          "luk": 2
         },
         "bonus": {
-          "def": 3,
-          "mp": 8
+          "def": 4,
+          "mp": 12
         },
         "exchangeCost": 10,
         "role": "all"
@@ -191,17 +191,19 @@
         "name": "เกราะหัวใจรากโอ๊ก",
         "chancePct": 6,
         "qty": 1,
-        "sell": 160,
+        "sell": 550,
         "icon": "items/v3/cuirass.png",
         "info": "เกล็ดไม้ซ้อนชั้น ตัวกลัดแกนวุ้นรักษาความชุ่มชื้น",
         "slot": "body",
-        "itemLevel": 10,
+        "itemLevel": 20,
         "stats": {
-          "vit": 2
+          "vit": 4,
+          "agi": 1,
+          "luk": 1
         },
         "bonus": {
-          "def": 5,
-          "hp": 15
+          "def": 6,
+          "hp": 20
         },
         "exchangeCost": 8,
         "role": "all"
@@ -212,17 +214,17 @@
         "name": "กางเกงสนับรากไม้",
         "chancePct": 8,
         "qty": 1,
-        "sell": 125,
+        "sell": 440,
         "icon": "items/v3/breeches.png",
         "info": "สนับเข่าจากรากโค้ง ช่วยรับแรงตอนกระโดดลงพื้น",
         "slot": "legs",
-        "itemLevel": 10,
+        "itemLevel": 20,
         "stats": {
-          "agi": 2,
-          "vit": 1
+          "agi": 3,
+          "vit": 2
         },
         "bonus": {
-          "def": 3
+          "def": 4
         },
         "exchangeCost": 6,
         "role": "all"
@@ -233,17 +235,18 @@
         "name": "ดาบผ่าวารี",
         "chancePct": 5,
         "qty": 1,
-        "sell": 190,
+        "sell": 620,
         "icon": "items/v3/sword.png",
         "info": "สันวุ้นไหลไปตามคมดาบเมื่อเหวี่ยง",
         "slot": "right-hand",
-        "itemLevel": 10,
+        "itemLevel": 20,
         "stats": {
-          "str": 2,
-          "dex": 1
+          "str": 5,
+          "agi": 1,
+          "dex": 2
         },
         "bonus": {
-          "atk": 9
+          "atk": 18
         },
         "exchangeCost": 10,
         "hand": "sword",
@@ -255,18 +258,18 @@
         "name": "คทาธารแก้ว",
         "chancePct": 5,
         "qty": 1,
-        "sell": 190,
+        "sell": 620,
         "icon": "items/v3/staff.png",
         "info": "รากไม้โอบวุ้นที่กักพลังของคลื่นหัวใจโอ๊ก",
         "slot": "right-hand",
-        "itemLevel": 10,
+        "itemLevel": 20,
         "stats": {
-          "int": 2,
-          "dex": 1
+          "int": 6,
+          "dex": 2
         },
         "bonus": {
-          "matk": 8,
-          "mp": 6
+          "matk": 17,
+          "mp": 10
         },
         "exchangeCost": 10,
         "hand": "staff",
@@ -278,30 +281,22 @@
         "name": "ธนูรากคลื่น",
         "chancePct": 5,
         "qty": 1,
-        "sell": 190,
+        "sell": 620,
         "icon": "items/v3/bow.png",
         "info": "กิ่งคู่ดีดกลับเหมือนจังหวะพุ่งชนของราชัน",
         "slot": "right-hand",
-        "itemLevel": 10,
+        "itemLevel": 20,
         "stats": {
-          "dex": 2,
-          "agi": 1
+          "dex": 7,
+          "agi": 4,
+          "vit": 2
         },
         "bonus": {
-          "atk": 9
+          "atk": 18
         },
         "exchangeCost": 10,
         "hand": "bow",
         "role": "archer"
-      },
-      {
-        "id": "mat.slime-jelly",
-        "name": "เยลลี่สไลม์",
-        "chancePct": 65,
-        "qty": 3,
-        "sell": 2,
-        "key": "jelly",
-        "info": "วัตถุดิบปรุงยาหรือขาย"
       },
       {
         "id": "meadow.resin",
@@ -322,13 +317,33 @@
         "info": "ของสะสมสำหรับขาย"
       },
       {
-        "id": "ring.amber",
-        "name": "แหวนอำพัน",
+        "key": "ring",
+        "id": "oakheart-sovereign-ring",
+        "name": "แหวนหยาดราชัน",
         "chancePct": 0.05,
         "qty": 1,
-        "sell": 150,
-        "key": "amber",
-        "info": "ของแรร์ประจำทุ่งสำหรับขาย"
+        "sell": 2500,
+        "icon": "items/v4/ring.png",
+        "info": "หยดน้ำที่ยังเต้นตามจังหวะหัวใจราชัน กิ่งโอ๊กโอบอัญมณีไว้ไม่ให้แตกตัว",
+        "slot": "accessory",
+        "display": "panel-only",
+        "role": "all",
+        "itemLevel": 20,
+        "stats": {
+          "vit": 4,
+          "luk": 3
+        },
+        "bonus": {
+          "hp": 60,
+          "mp": 35
+        },
+        "passive": {
+          "name": "แรงสะท้อนวารี",
+          "bonus": {
+            "break": 300
+          }
+        },
+        "dropOnly": true
       }
     ],
     "grades": [
@@ -362,7 +377,38 @@
         "qty": 1,
         "output": "potion.mp-m"
       }
-    ]
+    ],
+    "set": {
+      "name": "ราชันรากโอ๊ก",
+      "members": [
+        "crown",
+        "cuirass",
+        "breeches",
+        "sword",
+        "staff",
+        "bow"
+      ],
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "guard": 100
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "damage": 100
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 150
+          }
+        }
+      ]
+    }
   },
   "art": {
     "file": "concept.png",
@@ -389,7 +435,7 @@
   },
   "open": [
     "ตรวจขนาดจริงกับ Warrior และ clearance",
-    "ตรวจรางวัล V3 รูปภาพ เรทแยกรายชิ้นและสูตรแปรรูป",
+    "ตรวจรางวัล V4, ช่องเครื่องประดับจริง, โบนัสเซ็ต และการแปรรูป",
     "ยืนยันจุดเกิดและการมีส่วนร่วม",
     "สร้าง sprite/animation/icon and integrate authoritative server/client"
   ],
