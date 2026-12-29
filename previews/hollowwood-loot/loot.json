@@ -1,0 +1,346 @@
+{
+  "status": "proposal",
+  "basis": "d2c5fe38",
+  "boss": "อสูรโพรงไม้บรรพกาล",
+  "map": "hollowwood-01",
+  "level": 17,
+  "personal": {
+    "minCreditPct": 3,
+    "radius": 800,
+    "oncePerAccountPerEncounter": true,
+    "independent": true
+  },
+  "gradePct": [
+    60,
+    25,
+    15
+  ],
+  "tierPct": [
+    65,
+    30,
+    5
+  ],
+  "pools": {
+    "head": {
+      "mp": 30,
+      "hp": 30,
+      "crit": 25,
+      "damage": 15
+    },
+    "body": {
+      "hp": 40,
+      "guard": 30,
+      "break": 20,
+      "damage": 10
+    },
+    "legs": {
+      "hp": 30,
+      "crit": 30,
+      "guard": 20,
+      "mp": 20
+    },
+    "right-hand": {
+      "damage": 35,
+      "crit": 30,
+      "break": 25,
+      "mp": 10
+    },
+    "accessory-1": {
+      "hp": 25,
+      "mp": 25,
+      "guard": 25,
+      "crit": 25
+    }
+  },
+  "options": {
+    "hp": [
+      6,
+      9,
+      12
+    ],
+    "mp": [
+      5,
+      6,
+      8
+    ],
+    "damage": [
+      53,
+      83,
+      113
+    ],
+    "crit": [
+      38,
+      60,
+      83
+    ],
+    "break": [
+      90,
+      135,
+      180
+    ],
+    "guard": [
+      30,
+      45,
+      60
+    ]
+  },
+  "percentUnit": "bp",
+  "caps": {
+    "damage": 500,
+    "crit": 400,
+    "break": 650,
+    "guard": 300
+  },
+  "set": {
+    "name": "ผู้พิทักษ์วงปี",
+    "members": [
+      "crown",
+      "cuirass",
+      "legs",
+      "sword",
+      "staff",
+      "bow",
+      "dagger"
+    ],
+    "tiers": [
+      {
+        "count": 2,
+        "bonus": {
+          "guard": 125
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "damage": 125
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "break": 200
+        }
+      }
+    ]
+  },
+  "items": [
+    {
+      "key": "core",
+      "icon": "icons/core.png",
+      "name": "เศษแก่นวงปี",
+      "chancePct": 100,
+      "qty": 1,
+      "sell": 15,
+      "info": "สะสมแลกชิ้นเซ็ตที่เลือกได้"
+    },
+    {
+      "key": "fungus",
+      "icon": "icons/fungus.png",
+      "name": "เห็ดชั้นตะวัน",
+      "chancePct": 55,
+      "qty": 2,
+      "sell": 6,
+      "info": "เห็ดจากบ่าบอส • 1 ชิ้นปรุงยา HP กลาง 1 ขวด",
+      "recipe": {
+        "qty": 1,
+        "output": "potion.hp-m"
+      }
+    },
+    {
+      "key": "dew",
+      "icon": "icons/dew.png",
+      "name": "ยอดเฟิร์นหยาดฟ้า",
+      "chancePct": 45,
+      "qty": 2,
+      "sell": 6,
+      "info": "น้ำค้างใต้โพรง • 1 ชิ้นปรุงยา MP กลาง 1 ขวด",
+      "recipe": {
+        "qty": 1,
+        "output": "potion.mp-m"
+      }
+    },
+    {
+      "key": "amber",
+      "icon": "icons/amber.png",
+      "name": "อำพันผนึกเฟิร์น",
+      "chancePct": 18,
+      "qty": 1,
+      "sell": 90,
+      "info": "ใบเฟิร์นยุคแรกในยางไม้ • ของขาย"
+    },
+    {
+      "key": "crown",
+      "icon": "icons/crown.png",
+      "name": "รัดเกล้าเฟิร์นคู่",
+      "chancePct": 4,
+      "qty": 1,
+      "sell": 540,
+      "info": "ยอดเฟิร์นโอบตราวงปี",
+      "level": 25,
+      "slot": "head",
+      "role": "all",
+      "stats": {
+        "vit": 3,
+        "luk": 3
+      },
+      "bonus": {
+        "def": 5,
+        "mp": 15
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "cuirass",
+      "icon": "icons/cuirass.png",
+      "name": "เกราะบ่าเห็ดพันปี",
+      "chancePct": 6,
+      "qty": 1,
+      "sell": 700,
+      "info": "บ่าเห็ดแข็งรับแรงทุบ • เข็มขัดอยู่กับเสื้อ",
+      "level": 25,
+      "slot": "body",
+      "role": "all",
+      "stats": {
+        "vit": 5,
+        "agi": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 8,
+        "hp": 25
+      },
+      "exchangeCost": 8
+    },
+    {
+      "key": "legs",
+      "icon": "icons/legs.png",
+      "name": "กางเกงสนับวงปี",
+      "chancePct": 8,
+      "qty": 1,
+      "sell": 560,
+      "info": "แผ่นวงปีรับแรงที่เข่า • แยกรองเท้า",
+      "level": 25,
+      "slot": "legs",
+      "role": "all",
+      "stats": {
+        "agi": 2,
+        "vit": 3,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 5
+      },
+      "exchangeCost": 6
+    },
+    {
+      "key": "pendant",
+      "icon": "icons/pendant.png",
+      "name": "จี้เนตรโพรงลึก",
+      "chancePct": 0.05,
+      "qty": 1,
+      "sell": 3200,
+      "info": "เนตรเฝ้าป่า • โอกาสคริติคอล +1.5 จุดเปอร์เซ็นต์",
+      "level": 25,
+      "slot": "accessory-1",
+      "role": "all",
+      "stats": {
+        "vit": 5,
+        "luk": 4
+      },
+      "bonus": {
+        "hp": 70,
+        "mp": 40
+      },
+      "dropOnly": true,
+      "passive": {
+        "crit": 150
+      },
+      "display": "panel-only"
+    },
+    {
+      "key": "sword",
+      "icon": "icons/sword.png",
+      "name": "ดาบผ่าแก่นตะวัน",
+      "chancePct": 5,
+      "qty": 1,
+      "sell": 790,
+      "info": "คมยาวหล่อรอบรอยแยกของแก่นไม้",
+      "level": 25,
+      "slot": "right-hand",
+      "role": "Warrior",
+      "stats": {
+        "str": 7,
+        "agi": 1,
+        "dex": 2
+      },
+      "bonus": {
+        "atk": 23
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "staff",
+      "icon": "icons/staff.png",
+      "name": "คทาสุริยันในโพรง",
+      "chancePct": 5,
+      "qty": 1,
+      "sell": 790,
+      "info": "เก็บแสงแรกที่ส่องถึงก้นโพรง",
+      "level": 25,
+      "slot": "right-hand",
+      "role": "Mage",
+      "stats": {
+        "int": 8,
+        "dex": 2
+      },
+      "bonus": {
+        "matk": 22,
+        "mp": 12
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "bow",
+      "icon": "icons/bow.png",
+      "name": "ธนูรากสะบัด",
+      "chancePct": 5,
+      "qty": 1,
+      "sell": 790,
+      "info": "กิ่งคู่ดีดตัวเหมือนรากแยกปฐพี",
+      "level": 25,
+      "slot": "right-hand",
+      "role": "Archer",
+      "stats": {
+        "dex": 8,
+        "agi": 4,
+        "vit": 3
+      },
+      "bonus": {
+        "atk": 21
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "dagger",
+      "icon": "icons/dagger.png",
+      "name": "มีดเขี้ยวโพรงดำ",
+      "chancePct": 5,
+      "qty": 1,
+      "sell": 790,
+      "info": "ขอเกี่ยวจากรากที่ไม่เคยต้องแสง",
+      "level": 25,
+      "slot": "right-hand",
+      "role": "Assassin",
+      "stats": {
+        "agi": 7,
+        "dex": 2,
+        "luk": 1
+      },
+      "bonus": {
+        "atk": 20
+      },
+      "exchangeCost": 10
+    }
+  ]
+}
