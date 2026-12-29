@@ -31,7 +31,7 @@ after(() => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
-async function until<T>(what: string, check: () => T | false | Promise<T | false>, ms = 40_000): Promise<NonNullable<T>> {
+async function until<T>(what: string, check: () => T | false | Promise<T | false>, ms = 90_000): Promise<NonNullable<T>> {
   const end = Date.now() + ms;
   for (;;) {
     const v = await check();

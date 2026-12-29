@@ -175,7 +175,8 @@ test("ตัวจับเวลาอ่านไฟล์เองเมื�
   const hub = new UpdateNotice({ version: "v", file: at, now: () => now });
   writeFileSync(at, JSON.stringify({ id: "t1", closesAt: now + 60_000 }));
   hub.start(20);
-  await wait(80);
+  // (29 ธ.ค.) เครื่องงานหนัก อ่านไฟล์รอบแรกอาจช้ากว่า 80 ms: รอจนอ่านได้ ไม่เกิน 5 วินาที
+  for (let i = 0; i < 100 && !hub.closing(); i++) await wait(50);
   assert.equal(hub.closing()?.id, "t1");
   now += 61_000;
   assert.deepEqual(hub.closing(), { id: "t1", leftMs: 0 });

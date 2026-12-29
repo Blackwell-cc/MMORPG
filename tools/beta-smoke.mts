@@ -30,7 +30,14 @@ try {
 
 const page = await fetch(`${base}/`);
 const html = await page.text();
-ok("หน้าเกม /", page.status === 200 && html.includes('id="game"'), `${page.status} ${page.headers.get("content-type")}`);
+// (G17.49) รุ่นที่ให้เข้าสู่ระบบก่อน: หน้าแรกพาไปหน้าเข้าสู่ระบบ ไฟล์ของหน้านั้นโหลดได้ และไฟล์เกมตอบ 401
+const locked = new URL(page.url).pathname === "/account.html";
+if (locked) {
+  ok("หน้าแรกพาไปหน้าเข้าสู่ระบบ", page.status === 200 && html.includes('id="username"'), `${page.status} ${page.headers.get("content-type")}`);
+  const r = await fetch(base + "/art-versions.json");
+  await r.arrayBuffer();
+  ok("ไฟล์เกมต้องเข้าสู่ระบบก่อน", r.status === 401, String(r.status));
+} else ok("หน้าเกม /", page.status === 200 && html.includes('id="game"'), `${page.status} ${page.headers.get("content-type")}`);
 for (const ref of [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1]!)) {
   const r = await fetch(base + ref);
   await r.arrayBuffer();
