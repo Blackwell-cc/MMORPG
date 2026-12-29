@@ -1,5 +1,6 @@
 import { DAILY_REWARD_LENGTH, DAILY_REWARDS, type DailyRewardItem, type DailyRewardState } from "@upclass/shared/daily-reward.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { TUNING } from "../config/tuning.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
 import { itemIcon } from "./item-icon.ts";
 import "./daily-reward-window.css";
@@ -33,6 +34,8 @@ export class DailyRewardWindow {
   private state?: DailyRewardState;
   private pending = false;
   private resetTimer?: ReturnType<typeof setInterval>;
+  private claimTimer?: ReturnType<typeof setTimeout>;
+  private claimNotice = "";
 
   constructor(
     private readonly host: HTMLElement,
@@ -42,8 +45,15 @@ export class DailyRewardWindow {
 
   update(state: DailyRewardState): void {
     this.state = state;
-    this.pending = false;
+    this.clearClaim();
     if (this.dialog) this.render();
+  }
+
+  private clearClaim(): void {
+    clearTimeout(this.claimTimer);
+    this.claimTimer = undefined;
+    this.pending = false;
+    this.claimNotice = "";
   }
 
   open(): void {
@@ -51,16 +61,20 @@ export class DailyRewardWindow {
       this.refresh();
       return;
     }
+    clearInterval(this.resetTimer);
     const dialog = node(this.host, "dialog", "daily-reward");
     dialog.setAttribute("aria-label", "รางวัลล็อกอินรายวัน");
     dialog.addEventListener("close", () => {
-      clearInterval(this.resetTimer);
       itemTip().hide();
       dialog.remove();
-      if (this.dialog === dialog) this.dialog = undefined;
+      if (this.dialog === dialog) {
+        clearInterval(this.resetTimer);
+        this.clearClaim();
+        this.dialog = undefined;
+      }
     }, { once: true });
     this.dialog = dialog;
-    this.pending = false;
+    this.clearClaim();
     this.render();
     dialog.showModal();
     this.refresh();
@@ -70,6 +84,8 @@ export class DailyRewardWindow {
   }
 
   destroy(): void {
+    clearInterval(this.resetTimer);
+    this.clearClaim();
     this.dialog?.close();
     this.dialog = undefined;
   }
@@ -125,8 +141,18 @@ export class DailyRewardWindow {
     button.onclick = () => {
       if (button.disabled) return;
       this.pending = this.claim();
+      this.claimNotice = this.pending ? "" : "ยังรับรางวัลไม่ได้ · ลองใหม่เมื่อพร้อม";
+      if (this.pending) {
+        this.claimTimer = setTimeout(() => {
+          this.clearClaim();
+          this.claimNotice = "ยังไม่ได้รับการตอบกลับ · ลองใหม่เมื่อพร้อม";
+          this.render();
+          this.refresh();
+        }, TUNING.pendingTimeoutMs);
+      }
       this.render();
     };
     node(foot, "small", "dr-reset", "รีเซ็ตทุกวัน 00:00 น. เวลาไทย");
+    if (this.claimNotice) node(foot, "small", "dr-claim-notice", this.claimNotice).setAttribute("role", "status");
   }
 }
