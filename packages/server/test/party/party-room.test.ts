@@ -111,12 +111,13 @@ test("ปาร์ตี้ค่าเริ่มต้น (EXP เท่า�
   assert.equal(b.rewards[0]!.expGained, 6);
   // ตัวสุ่ม 0.1: แต่ละคนสุ่มตารางเอง โอกาส × 0.55 → เยลลี่ (44%) และกลีบชบา (12.1%) ตก เมล็ดใส (8.25%) ไม่ตก
   // (G6.46 แก้ตั้งใจ) ได้หลายแถวเก็บแถวหายากสุด 1 ชิ้น: แต่ละคนได้กลีบชบา 1 กอง
+  // (G7.138) สไลม์ทุ่งใบอ่อนมีมีดในตาราง จึงสุ่มครั้งเดียวต่อคนตามโอกาสจริงเดิม: 0.1 อยู่ในช่วงเยลลี่ (50.6% × 0.55) → เยลลี่คนละ 1 กอง
   await until(() => room.state.drops.size === 2, "ของ 2 กอง คนละ 1");
   const drops = [...room.state.drops.values()];
   const pid = wa.snaps.at(-1)!.party!.partyId;
   for (const owner of [idA, idB]) {
     const mine = drops.filter((d) => d.priorityOwnerId === owner);
-    assert.deepEqual(mine.map((d) => [d.itemTypeId, d.qty]), [[ITEM.hibiscus, 1]], `ของของ ${owner}`);
+    assert.deepEqual(mine.map((d) => [d.itemTypeId, d.qty]), [[ITEM.slimeJelly, 1]], `ของของ ${owner}`);
   }
   assert.ok(drops.every((d) => d.personal && d.priorityParty === pid));
   const record = services.loot.listDrops().find((d) => room.state.drops.has(d.dropId) && d.priorityOwnerId === idB)!;
@@ -159,6 +160,8 @@ for(const mode of ['personal','first-come'] as const)test('tutorial jelly entitl
  }
  // (G10.44) main G6.46: มอน 1 ตัวได้ของ 1 ชิ้น · ใครเก็บก่อนสุ่มครั้งเดียว จึงตั้งตารางเป็นเยลลี่อย่างเดียวเพื่อตรวจว่าเยลลี่ธรรมดาที่แบ่งกันยังเป็นของปาร์ตี้
  if(mode==='first-come'){const mon=room.monster(SLIME)! as any;mon.def={...mon.def,drops:[{itemTypeId:ITEM.slimeJelly,chance:1,min:1,max:1}]};}
+ // (G7.138) ของใครของมัน: ตั้งตารางเป็นกลีบชบาอย่างเดียว เพราะเยลลี่ที่ตกเองจะแทนเยลลี่ชดเชย
+ if(mode==='personal'){const mon=room.monster(SLIME)! as any;mon.def={...mon.def,drops:[{itemTypeId:'herb.hibiscus',chance:1,min:1,max:1}]};}
  await killTogether(room,a,b);
  // ของใครของมัน: กลีบชบาคนละ 1 + เยลลี่ชดเชยคนละ 1 · ใครเก็บก่อน: เยลลี่ที่แบ่งกัน 1 + เยลลี่ชดเชยคนละ 1
  await until(()=>room.state.drops.size===(mode==='first-come'?3:4),'normal party drops plus protected entitlement');

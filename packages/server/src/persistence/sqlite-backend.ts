@@ -1,3 +1,4 @@
+import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import {rollForestQuality as rollExchange} from "@upclass/shared/data/meadow-quality.ts";
 import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
@@ -1182,7 +1183,7 @@ class SqliteSaveBackend implements SaveBackend {
           if (left) throw new Abort("not-enough");
         }
         const fee = gear?.fee ?? 0;
-        const quality:Quality|undefined=itemTypeId.startsWith("oakheart-") ? rollExchange(itemTypeId,randomUUID(),Math.random) : gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
+        const quality:Quality|undefined=(itemTypeId.startsWith("oakheart-") || isPairedBlade(itemTypeId)) ? rollExchange(itemTypeId,randomUUID(),Math.random) : gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
         if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules, quality?JSON.stringify(quality):null)) throw new Abort("bag-full");
         // (G7.3) ชั่งหลังหักวัตถุดิบ: ผลที่เบาลงทำได้แม้กระเป๋าหนักเกินอยู่แล้ว
         if (!bagWeightOk(weightBefore, this.#bagWeight(playerId), this.#weightLimit(playerId, bagRules))) throw new Abort("bag-full");

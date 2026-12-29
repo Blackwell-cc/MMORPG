@@ -19,6 +19,7 @@ import {
   pct,
   reviveSeconds,
   sharingExample,
+  sharingNext,
   type RowContext,
 } from "../src/logic/party.ts";
 import { blockRects, hudLayout } from "../src/art/hud/v34-layout.ts";
@@ -197,4 +198,14 @@ test("กรอบ HUD C ซ้าย: ตรงภาพที่ 85% บน 19
   assert.ok(small.scale < 0.6 && !small.compact && small.fit === 4);
   // ทุกแถวพอที่แล้ว ไม่ต้องเผื่อบรรทัด +N (เคยซ่อนแถวสุดท้ายทั้งที่พอ)
   assert.equal(partyFramePlace(1920, 1080, 85, 4).fit, 4);
+});
+
+test("G11.65 ลูกปาร์ตี้เปิดกล่องแบ่ง EXP และของดรอปแล้วกล่องไม่ปิดเองตอนข้อมูลใหม่มา · หัวหน้ากำลังเลือกไม่ถูกทับ", () => {
+  assert.equal(sharingNext(false, true, false), "show");
+  assert.equal(sharingNext(true, true, true), "keep");
+  assert.equal(sharingNext(false, true, true), "close", "ได้เป็นหัวหน้าระหว่างเปิด");
+  assert.equal(sharingNext(true, true, false), "close", "โอนหัวหน้าไปแล้ว");
+  assert.equal(sharingNext(false, false, false), "close", "ออกจากปาร์ตี้");
+  const ui = readFileSync(new URL("../src/ui/party-ui.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(ui, /leaderId !== selfId\) this\.sharing\.close/);
 });

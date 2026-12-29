@@ -32,6 +32,10 @@ export const LEGACY_GEAR_BONUS: Readonly<Record<string, Bonus>> = {
   // (G7.120 · ค่าทดลอง) เสื้อกางเกงของชุดอาชีพ: เท่าชุดฝึกหัดที่ Lv 5 เท่ากัน เดิมไม่มีค่า
   "top.tracker-outfit": { def: 2, hp: 5 },
   "bottom.tracker-pants": { def: 1 },
+  "top.azure-wolf-outfit": { def: 4, hp: 8 },
+  "bottom.azure-wolf-pants": { def: 3 },
+  "top.moon-alpha-outfit": { def: 6, hp: 12 },
+  "bottom.moon-alpha-pants": { def: 4 },
   "weapon.tracker-sword": { atk: 7 },
   "weapon.shade-dagger": { atk: 7 },
   "weapon.acorn-bow": { atk: 7 },

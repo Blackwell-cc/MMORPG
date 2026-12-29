@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
+import { knifeIcons } from "../src/art/ui/knife-icons.ts";
 import { EXTRA_ITEM_ICONS, ICONS_PENDING, equipmentIconFile, itemWorldArt, pickItemIcon } from "../src/art/ui/item-art.ts";
 
 const approved: Record<string, [string, string]> = {
@@ -48,10 +50,21 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 174 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 174);
+test("(อุปกรณ์ ขั้น B) ไอคอน 216 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 216);
 
   for (const type of EQUIPMENT_ITEM_IDS) {
+    // (G7.138) มีดคู่ 21 แบบ: ภาพ PNG 256 ของ Codex ใช้ภาพเดียวกันทั้งสองมือ ไม่อยู่ใน manifest ชุด v93
+    if(isPairedBlade(type)){
+      const icon=pickItemIcon(type,48);
+      assert.ok(icon.kind==="art",type);
+      assert.equal(icon.url,knifeIcons[type],type);
+      assert.equal(icon.url,knifeIcons[type.replace(/-off$/,"")],type);
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      const bytes=readFileSync(new URL(icon.url));
+      assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[256,256],type);
+      continue;
+    }
     if(type.startsWith("oakheart-")){
       const icon=pickItemIcon(type,48);
       assert.deepEqual(icon,{kind:"art",url:"/art/oakheart/"+type+".png"});

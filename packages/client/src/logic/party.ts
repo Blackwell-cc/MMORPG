@@ -103,6 +103,9 @@ export const PARTY_TH = {
   exp: "EXP",
   loot: "ของดรอป",
   rulesButton: "ตั้งค่าการแบ่ง EXP และของดรอป",
+  /** (G11.65) ลูกปาร์ตี้ดูได้อย่างเดียว */
+  rulesView: "ดูการแบ่ง EXP และของดรอป",
+  rulesReadOnly: "หัวหน้าปาร์ตี้เป็นคนเปลี่ยนได้คนเดียว",
   leaderSets: "หัวหน้าปาร์ตี้เป็นผู้ตั้งกติกา",
   create: "ตั้งปาร์ตี้",
   leave: "ออกจากปาร์ตี้",
@@ -150,7 +153,7 @@ export const PARTY_TH = {
   sharingLoot: "การแบ่งของดรอป",
   sharingExample: "ตัวอย่าง",
   sharingApply: "ใช้กติกานี้",
-  sharingTrial: "ตัวเลขทุกตัวเป็นค่าทดลอง ยังไม่อนุมัติ",
+  sharingTrial: "ช่วงทดลอง ตัวเลขอาจปรับได้",
   hudTitle: "ปาร์ตี้",
   hudCollapse: "ย่อกรอบปาร์ตี้",
   hudExpand: "ขยายกรอบปาร์ตี้",
@@ -225,6 +228,15 @@ export const expModeName = (m: PartyExpMode): string => PARTY_EXP_LABEL[m]?.name
 export const lootModeName = (m: PartyLootMode): string => PARTY_LOOT_LABEL[m]?.name ?? m;
 
 /** ตัวอย่างใต้ตัวเลือกกติกา (คิดจากตาราง data/party.ts เสมอ ไม่เขียนตัวเลขซ้ำ) */
+/**
+ * (G11.65) กล่องกติกาเปิดอยู่แล้วข้อมูลปาร์ตี้ใหม่มาถึง (มาทุกครั้งที่เลือดหรือตำแหน่งใครเปลี่ยน)
+ * close = ไม่มีปาร์ตี้แล้วหรือสิทธิ์ตั้งกติกาเปลี่ยน · show = ลูกปาร์ตี้ แสดงกติกาล่าสุด · keep = หัวหน้ากำลังเลือก ไม่ทับ
+ */
+export function sharingNext(openedAsLeader: boolean, inParty: boolean, leaderNow: boolean): "close" | "show" | "keep" {
+  if (!inParty || openedAsLeader !== leaderNow) return "close";
+  return leaderNow ? "keep" : "show";
+}
+
 export function sharingExample(exp: PartyExpMode, loot: PartyLootMode): string {
   const bonus = PARTY.exp.poolBonus[1] ?? 1;
   const pool = Math.floor(100 * bonus);

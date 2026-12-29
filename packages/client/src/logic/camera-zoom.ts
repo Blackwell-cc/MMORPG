@@ -22,6 +22,17 @@ export function cameraScale(percent: number): number {
   return (CAMERA_ZOOM.baseScale * percent) / 100;
 }
 
+/**
+ * (G2.28 เจ้าของสั่ง 30 ธ.ค. 2026) มือถือ: 100% = มุมกว้างที่เห็นมอนในระยะยิงของธนูและเวท (500) ทั้งซ้ายและขวา
+ * จอตั้งวัดจากความกว้าง จอนอนวัดจากความสูง · บีบนิ้วซูมเข้าได้ถึงประมาณขนาดเดิมก่อนวันนี้ · จูนที่นี่ที่เดียว คอมพิวเตอร์ไม่ใช้
+ */
+export const PHONE_VIEW = { width: 1040, height: 900, minScale: 0.36, maxPercent: 220, stepPercent: 10, decodePercents: [100, 150, 220] } as const;
+
+/** (G2.28) สเกลกล้องที่ 100% ของจอมือถือขนาดนี้ (px CSS) · จอสัมผัสใหญ่ไม่เกินสเกลของคอมพิวเตอร์ */
+export function phoneBaseScale(width: number, height: number): number {
+  return Math.max(PHONE_VIEW.minScale, Math.min(CAMERA_ZOOM.baseScale, width / PHONE_VIEW.width, height / PHONE_VIEW.height));
+}
+
 export function clampPercent(percent: number): number {
   return Math.max(CAMERA_ZOOM.minPercent, Math.min(CAMERA_ZOOM.maxPercent, percent));
 }
@@ -37,6 +48,13 @@ export function heroLift(width: number, height: number, scale: number): number {
   const drop = height > width ? HERO_DROP.portrait : HERO_DROP.landscape;
   return (drop * height) / 2 / scale;
 }
+
+/** (G2.28) ป้ายชื่อและหลอดเหนือหัวคนเมื่อซูมออกกว่าคอมพิวเตอร์: ย่อลงถึง 80% ไม่ให้ใหญ่กว่าตัว · ที่ 0.805 ขึ้นไป = 1 */
+export const plateShrink = (scale: number): number => Math.max(0.8, Math.min(1, 0.6 + scale / 2));
+
+/** (G2.28) มุมกว้างของมือถือ: ป้ายคนในเมืองเหลือชื่อ ("มีนา · เจ้าหน้าที่กิลด์" → "มีนา") ไม่ทับกัน · เข้าใกล้หรือซูมเข้าได้ชื่อเต็ม */
+const FULL_TAG_SCALE = 0.6;
+export const townTagText = (label: string, scale: number, near: boolean): string => (scale >= FULL_TAG_SCALE || near ? label : label.split(" · ")[0]!);
 
 /** สเกลกล้องสูงสุด (150%) */
 export const MAX_CAMERA_SCALE = cameraScale(CAMERA_ZOOM.maxPercent);
@@ -57,14 +75,47 @@ export function decodePercent(percent: number): number {
  */
 export const DECODE_SCALE_KEY = "upclass.camera.decodeScale";
 
+/** ช่วงซูมของเครื่องนี้ · base = สเกลกล้องที่ 100% · decodeBase = ฐานของความละเอียดภาพแมพ (มือถือใช้ค่ามากสุดของจอตั้งและจอนอน หมุนจอจึงไม่ถอดภาพใหม่) */
+export interface ZoomRange {
+  readonly base: number;
+  readonly decodeBase: number;
+  readonly maxPercent: number;
+  readonly stepPercent: number;
+  readonly decodePercents: readonly number[];
+}
+
+/** คอมพิวเตอร์: ค่า V80 ที่เจ้าของรับ */
+export const DESK_ZOOM: ZoomRange = {
+  base: CAMERA_ZOOM.baseScale,
+  decodeBase: CAMERA_ZOOM.baseScale,
+  maxPercent: CAMERA_ZOOM.maxPercent,
+  stepPercent: CAMERA_ZOOM.stepPercent,
+  decodePercents: DECODE_PERCENTS,
+};
+
+/** (G2.28) มือถือจอขนาดนี้ (px CSS) */
+export function phoneZoom(width: number, height: number): ZoomRange {
+  return {
+    base: phoneBaseScale(width, height),
+    decodeBase: Math.max(phoneBaseScale(width, height), phoneBaseScale(height, width)),
+    maxPercent: PHONE_VIEW.maxPercent,
+    stepPercent: PHONE_VIEW.stepPercent,
+    decodePercents: PHONE_VIEW.decodePercents,
+  };
+}
+
 /** ระดับซูมปัจจุบัน + การเลื่อนนุ่ม (ease-out ลูกบาศก์ เหมือน view.mjs) */
 export class ZoomLevel {
+  constructor(private range: ZoomRange = DESK_ZOOM) {
+    this.current = this.from = this.target = this.scaleAt(this.percent);
+  }
+
   /** ระดับที่เลือก (%) หลังปรับเข้าช่วงแล้ว */
   percent: number = CAMERA_ZOOM.minPercent;
   /** สเกลที่ใช้วาดตอนนี้ (ระหว่างเลื่อนนุ่มอยู่ระหว่าง from กับ target) */
-  current: number = cameraScale(CAMERA_ZOOM.minPercent);
-  private from = this.current;
-  private target = this.current;
+  current: number;
+  private from: number;
+  private target: number;
   private elapsed = 0;
 
   /** สเกลปลายทาง (ใช้เลือกความละเอียดภาพ ไม่ใช้ค่าระหว่างเลื่อน) */
@@ -72,18 +123,36 @@ export class ZoomLevel {
     return this.target;
   }
 
+  private scaleAt(percent: number): number {
+    return (this.range.base * percent) / 100;
+  }
+
+  /** สเกลที่ใช้ถอดรหัสภาพแมพ: ระดับปลายทางปัดขึ้นเป็นขั้น (ดู decodePercent) */
+  get decodeScale(): number {
+    const step = this.range.decodePercents.find((d) => this.percent <= d + 1e-9) ?? this.range.maxPercent;
+    return (this.range.decodeBase * step) / 100;
+  }
+
+  /** (G2.28) จอเปลี่ยนขนาดหรือหมุน: ระดับ (%) เท่าเดิม สเกลเปลี่ยนตามจอใหม่ทันที · คืน true เมื่อสเกลเปลี่ยน */
+  fit(range: ZoomRange): boolean {
+    if (range.base === this.range.base && range.decodeBase === this.range.decodeBase) return false;
+    this.range = range;
+    this.current = this.from = this.target = this.scaleAt(this.percent);
+    return true;
+  }
+
   /** ตั้งระดับใหม่ (ปรับเข้าช่วงก่อน) แล้วเริ่มเลื่อนจากสเกลปัจจุบัน · คืนระดับหลังปรับ */
   set(percent: number): number {
-    this.percent = clampPercent(percent);
+    this.percent = Math.max(CAMERA_ZOOM.minPercent, Math.min(this.range.maxPercent, percent));
     this.from = this.current;
-    this.target = cameraScale(this.percent);
+    this.target = this.scaleAt(this.percent);
     this.elapsed = 0;
     return this.percent;
   }
 
   /** ซูมตามจำนวนจังหวะล้อ (+ = เข้า) */
   stepBy(notches: number): number {
-    return this.set(this.percent + notches * CAMERA_ZOOM.stepPercent);
+    return this.set(this.percent + notches * this.range.stepPercent);
   }
 
   /** กลับ 100% · instant = ไม่เลื่อนนุ่ม */

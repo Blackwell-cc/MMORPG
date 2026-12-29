@@ -21,6 +21,10 @@ export function paintQuality(slot: HTMLElement, item?: {itemTypeId?: string; qua
 }
 
 export const LORE: Record<string,string> = {
+  "top.azure-wolf-outfit":"เสื้อสีน้ำเงินครามเสริมแผ่นเกราะที่หัวไหล่สำหรับวิ่งฝ่าพงไม้",
+  "bottom.azure-wolf-pants":"กางเกงเดินป่ารัดปลายขา คล่องตัวเมื่อไล่ตามรอยหมาป่า",
+  "top.moon-alpha-outfit":"เสื้อคลุมสีเข้มของจ่าฝูง ซ่อนเงายามล่าใต้แสงจันทร์",
+  "bottom.moon-alpha-pants":"กางเกงจ่าฝูงเย็บเสริมข้อเข่าสำหรับย่อตัวซุ่มในโพรงไม้",
   "hat.oak-guard":"หมวกเหล็กของยามฝึกหัด ตีสันหมวกตามแนวปีกด้วงลูกโอ๊ก",
   "hat.spore-sage":"หมวกของศิษย์นักเวท ปักจุดสปอร์สีครีมไว้บนผ้าสีมะกอก",
   "hat.ranger-leaf":"พรานทุ่งพับปีกหมวกขึ้นข้างหนึ่งเพื่อไม่ให้ขวางสายธนู",

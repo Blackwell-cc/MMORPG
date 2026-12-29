@@ -273,6 +273,14 @@ export class SocialControl {
     else this.askInvite(target);
   }
 
+  /** (G11.66) ปิดรายชื่อเพื่อน เมนู กล่องถาม และโปรไฟล์ (ไม่ยกเลิกการแลกของหรือประลอง) */
+  closeWindows(): void {
+    this.menu.close();
+    this.dialogs.close();
+    this.profile.close();
+    this.panel.close();
+  }
+
   /** Esc: ปิดชั้นบนสุดก่อน · คืน true = ใช้ Esc ไปแล้ว */
   escape(): boolean {
     if (this.menu.isOpen) this.menu.close();

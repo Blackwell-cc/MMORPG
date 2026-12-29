@@ -8,7 +8,7 @@
 // - ไม่รับเลยเมื่อ blocked() (มีหน้าต่างเปิด ย้ายแมพ) · Ctrl/⌘/Alt/Shift+ล้อ ปล่อยให้เบราว์เซอร์ (ไม่ preventDefault)
 // - ปุ่ม Home หรือ 0 บนแป้นตัวเลข คืน 100% (เลข 0 แถวบนเป็นช่องสกิล G2.27) · เปิดหน้าใหม่ = 100% (ค่าอยู่ในหน่วยความจำของหน้า) · ข้ามประตูคงระดับเดิม (ฉากเดิม)
 import Phaser from "phaser";
-import { CAMERA_ZOOM, DECODE_SCALE_KEY, decodePercent, cameraScale, heroLift, WheelSteps, wheelIgnored, ZoomLevel } from "../logic/camera-zoom.ts";
+import { CAMERA_ZOOM, DECODE_SCALE_KEY, DESK_ZOOM, heroLift, phoneZoom, WheelSteps, wheelIgnored, ZoomLevel } from "../logic/camera-zoom.ts";
 import { STICK_ZONE } from "../logic/touch-layout.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 
@@ -30,7 +30,7 @@ export interface CameraZoomDebug {
 }
 
 export class CameraZoom {
-  private readonly level = new ZoomLevel();
+  private readonly level: ZoomLevel;
   private readonly wheel = new WheelSteps();
   private readonly hint: HTMLDivElement;
   private readonly label: HTMLOutputElement;
@@ -50,6 +50,8 @@ export class CameraZoom {
     private readonly scene: Phaser.Scene,
     private readonly deps: CameraZoomDeps,
   ) {
+    const cam = scene.cameras.main;
+    this.level = new ZoomLevel(this.touch ? phoneZoom(cam.width, cam.height) : DESK_ZOOM);
     const game = scene.game.canvas;
     const host = game.parentElement ?? document.body;
     this.hint = document.createElement("div");
@@ -114,7 +116,7 @@ export class CameraZoom {
 
   /** สเกลที่ใช้ถอดรหัสภาพแมพ: ระดับปลายทางปัดขึ้น 100/125/150% (ดู decodePercent) */
   decodeScale(): number {
-    return cameraScale(decodePercent(this.level.percent));
+    return this.level.decodeScale;
   }
 
   /** (G2.21) สองนิ้วบีบหรือกาง: ทีละขั้นเหมือนล้อเมาส์ */
@@ -177,8 +179,10 @@ export class CameraZoom {
     if (!this.touch) return;
     const cam = this.scene.cameras.main;
     const before = this.lift;
-    this.lift = heroLift(cam.width, cam.height, cam.zoom);
     const screen = `${cam.width}x${cam.height}`;
+    // (G2.28) หมุนจอหรือจอเปลี่ยนขนาด: มุมกว้างของจอใหม่ในเฟรมเดียวกัน
+    if (screen !== this.screen && this.level.fit(phoneZoom(cam.width, cam.height))) cam.setZoom(this.level.current);
+    this.lift = heroLift(cam.width, cam.height, cam.zoom);
     if (this.lift === before && screen === this.screen) return;
     cam.setFollowOffset(0, this.lift);
     cam.scrollY += before - this.lift;

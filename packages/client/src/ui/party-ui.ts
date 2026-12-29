@@ -10,7 +10,7 @@ import { PARTY, PARTY_EXP_LABEL, PARTY_EXP_MODES, PARTY_LOOT_LABEL, PARTY_LOOT_M
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
-import { barText, expModeName, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, sharingExample, type MemberRow } from "../logic/party.ts";
+import { barText, expModeName, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, sharingExample, sharingNext, type MemberRow } from "../logic/party.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
@@ -120,6 +120,7 @@ export class PartyWindow {
   private readonly expValue: HTMLElement;
   private readonly lootValue: HTMLElement;
   private readonly rulesBtn: HTMLButtonElement;
+  private readonly rulesLabel: HTMLElement;
   private readonly rulesNote: HTMLElement;
   private readonly hint: HTMLElement;
   private readonly createBtn: HTMLButtonElement;
@@ -211,7 +212,8 @@ export class PartyWindow {
     this.lootValue = el("b", "", lr);
     this.rulesBtn = el("button", "pty-teal", rules);
     this.rulesBtn.type = "button";
-    el("span", "", this.rulesBtn).textContent = PARTY_TH.rulesButton;
+    this.rulesLabel = el("span", "", this.rulesBtn);
+    this.rulesLabel.textContent = PARTY_TH.rulesButton;
     el("b", "", this.rulesBtn).textContent = "›";
     this.rulesBtn.addEventListener("click", () => this.view && this.sharing.open(this.view.rules, this.view.leaderId === this.selfId));
     this.rulesNote = el("p", "pty-note", rules);
@@ -297,7 +299,7 @@ export class PartyWindow {
       this.menu.close();
       this.confirm.close();
     }
-    if (!view || view.leaderId !== selfId) this.sharing.close();
+    this.sharing.sync(view?.rules, !!view && view.leaderId === selfId);
     if (this.opened) this.render();
   }
 
@@ -352,6 +354,7 @@ export class PartyWindow {
     this.expValue.textContent = expModeName(rules.exp);
     this.lootValue.textContent = lootModeName(rules.loot);
     this.rulesBtn.hidden = !v;
+    this.rulesLabel.textContent = v && v.leaderId !== me ? PARTY_TH.rulesView : PARTY_TH.rulesButton;
     this.rulesNote.textContent = v && v.leaderId !== me ? PARTY_TH.leaderSets : "";
     this.hint.textContent = v ? PARTY_TH.pickMember : PARTY_TH.noParty;
     this.createBtn.hidden = !!v;
@@ -571,7 +574,10 @@ class SharingDialog {
   private readonly root: HTMLDivElement;
   private readonly example: HTMLElement;
   private readonly apply: HTMLButtonElement;
+  private readonly cancel: HTMLButtonElement;
   private readonly note: HTMLElement;
+  private readonly locked: HTMLElement;
+  private canEdit = false;
   private readonly expInputs = new Map<PartyExpMode, HTMLInputElement>();
   private readonly lootInputs = new Map<PartyLootMode, HTMLInputElement>();
   private opened = false;
@@ -584,6 +590,8 @@ class SharingDialog {
     const h = el("h3", "", box);
     icon(ICON.party, "", h);
     el("span", "", h).textContent = PARTY_TH.sharingTitle;
+    this.locked = el("p", "pty-locked", box);
+    this.locked.textContent = PARTY_TH.rulesReadOnly;
     const cols = el("div", "pty-cols", box);
     const col = <M extends string>(title: string, iconIndex: number, modes: readonly M[], labels: Readonly<Record<M, { name: string; hint: string }>>, store: Map<M, HTMLInputElement>, group: string) => {
       const c = el("fieldset", "", cols);
@@ -610,7 +618,7 @@ class SharingDialog {
     this.example = el("p", "", ex);
     this.note = el("p", "pty-note", box);
     const row = el("div", "pty-buttons", box);
-    button("pty-cream", PARTY_TH.cancel, row, () => this.close());
+    this.cancel = button("pty-cream", PARTY_TH.cancel, row, () => this.close());
     this.apply = button("pty-gold", PARTY_TH.sharingApply, row, () => {
       const exp = this.picked(this.expInputs);
       const loot = this.picked(this.lootInputs);
@@ -624,13 +632,31 @@ class SharingDialog {
   }
 
   open(rules: { exp: PartyExpMode; loot: PartyLootMode }, canEdit: boolean): void {
-    this.expInputs.get(rules.exp)!.checked = true;
-    this.lootInputs.get(rules.loot)!.checked = true;
+    this.canEdit = canEdit;
+    this.pick(rules);
     for (const i of [...this.expInputs.values(), ...this.lootInputs.values()]) i.disabled = !canEdit;
     this.apply.hidden = !canEdit;
-    this.note.textContent = canEdit ? PARTY_TH.sharingTrial : `${PARTY_TH.leaderSets} · ${PARTY_TH.sharingTrial}`;
+    this.locked.hidden = canEdit;
+    this.cancel.textContent = canEdit ? PARTY_TH.cancel : PARTY_TH.close;
+    this.note.textContent = PARTY_TH.sharingTrial;
     this.opened = true;
     this.root.hidden = false;
+  }
+
+  /**
+   * (G11.65) ข้อมูลปาร์ตี้ใหม่จากเซิร์ฟเวอร์ (มาเรื่อย ๆ ระหว่างเปิดกล่อง) · ปิดเมื่อไม่มีปาร์ตี้หรือสิทธิ์เปลี่ยนเท่านั้น
+   * ลูกปาร์ตี้เห็นกติกาล่าสุดเสมอ · หัวหน้ากำลังเลือกอยู่ ไม่ทับที่เลือก
+   */
+  sync(rules: { exp: PartyExpMode; loot: PartyLootMode } | undefined, canEdit: boolean): void {
+    if (!this.opened) return;
+    const next = sharingNext(this.canEdit, !!rules, canEdit);
+    if (next === "close") this.close();
+    else if (next === "show" && rules) this.pick(rules);
+  }
+
+  private pick(rules: { exp: PartyExpMode; loot: PartyLootMode }): void {
+    this.expInputs.get(rules.exp)!.checked = true;
+    this.lootInputs.get(rules.loot)!.checked = true;
     this.refresh();
   }
 
@@ -1056,6 +1082,8 @@ function css(): string {
 .pty-example{margin-top:12px;padding:10px 16px;border-radius:10px;background:#f0e1bd;border:1px solid #c9a46d}
 .pty-example b{font-size:16px}.pty-example p{margin:2px 0 0;white-space:pre-line;font-size:16px}
 .pty-sharing .pty-buttons{justify-content:flex-end;margin-top:8px}
+.pty-locked{margin:0 0 12px;padding:8px 14px;border-radius:10px;background:#1f4a3f;color:#fff0cd;font-size:16px}
+.pty-locked[hidden]{display:none}
 /* (G11.62) เหนือหน้าต่างปาร์ตี้ (40): หัวหน้าที่เปิดหน้าต่างรออยู่ต้องเห็นคำขอ */
 .pty-invite-card{position:absolute;z-index:41;left:50%;top:9%;width:min(354px,94%);transform:translateX(-50%);border-radius:12px;border:1px solid #e4ba70;box-shadow:0 0 0 2px #1c2c23,0 8px 24px #0007;background:linear-gradient(#215347,#10362f);overflow:auto;max-height:85%;font-size:14px}
 .pty-invite-card.ask :is(hr,.pty-rule){display:none}
