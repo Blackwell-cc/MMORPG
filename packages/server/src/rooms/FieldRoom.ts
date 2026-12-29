@@ -1,6 +1,5 @@
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
-import { KNIVES } from "@upclass/shared/data/assassin-pairs.ts";
-const knifeIds=new Set<string>(KNIVES.map(g=>g.id));
+import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { OakBrain, calendarFor, type OakCalendar } from "./oakheart.ts";
 import { OAK_ID, OAK_LOOT } from "@upclass/shared/data/oakheart.ts";
 import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
@@ -2787,7 +2786,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const drops = remaining.map((d, i) => {
-          const quality = knifeIds.has(d.itemTypeId) ? rollForestQuality(d.itemTypeId,newGearId(),this.rng)
+          const quality = isPairedBlade(d.itemTypeId) ? rollForestQuality(d.itemTypeId,newGearId(),this.rng)
             : (this.fieldLayout.id===CRYSTAL_CAVERN.id || this.fieldLayout.id===POLLEN.id) && d.qty===1 ? (rollForestQuality(d.itemTypeId,newGearId(),this.rng) ?? rollMeadowQuality(d.itemTypeId,newGearId(),this.rng)) : (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id || this.fieldLayout.id===WINDMILL_BLUFF.id || this.fieldLayout.id===AMBER_ROOT.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
             ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
           return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };

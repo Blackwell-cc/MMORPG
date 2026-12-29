@@ -1,3 +1,4 @@
+import { GEAR_RECIPES } from "../../src/data/workshop.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PAIRS, KNIVES } from "../../src/data/assassin-pairs.ts";
@@ -74,6 +75,15 @@ test("G7.138 full Assassin tiers are attainable for every pair and shared clothe
     if("legacy" in SETS[family] && ["training","wolf","traveler","tracker","moon","wasp"].includes(family)){
       assert.equal(gearSets(shared,"maple","warrior").active,null);
       assert.equal(gearSets(shared,"maple","assassin").active,null);
+    }
+  }
+});
+
+test("G7.138 workshop offers both hands under the same regional gate and cost as the sword",()=>{
+  for(const [sword,id] of Object.entries({"oakheart-sword":"oakheart-dagger","wt-saber":"wt-dagger","cc-saber":"cc-dagger","wb-saber":"wb-dagger","ag-saber":"ag-dagger"})){
+    const reference=GEAR_RECIPES.find(r=>r.output===sword);
+    for(const output of [id,id+"-off"]){
+      assert.deepEqual(GEAR_RECIPES.find(r=>r.output===output),reference&&{...reference,output});
     }
   }
 });

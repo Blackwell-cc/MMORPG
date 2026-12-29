@@ -38,6 +38,8 @@ export const KNIVES = PAIRS.flatMap(({id,level})=>{
     {id:id+"-off",slot:"left-hand",kind:"offDagger",level,stats:{...zero,luk},bonus:{def}}
   ] as const;
 });
+const bladeIds = new Set<string>(KNIVES.map(g=>g.id));
+export const isPairedBlade = (id:string)=>bladeIds.has(id);
 export const KNIFE_ITEMS = PAIRS.flatMap(({id,name,description,sell,offSell})=>{
   const base={maxStack:1,grade:"common",pool:"equipment",sources:[]} as const;
   return [
