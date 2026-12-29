@@ -86,12 +86,12 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
   // (G4.40) Physical ATK: the class's own stat counts whole. Archer and Assassin get half from STR too. A Mage hits with MATK below.
   const power = job === "archer" ? stats.dex + above(stats.str) * NOVICE.archerAtkPerStr
     : job === "assassin" ? stats.agi + above(stats.str) * NOVICE.assassinAtkPerStr : stats.str;
-  const mastery = Math.max(0, L + 1 - NOVICE.changeLevel) * (profile.masteryAtk ?? 0);
+  const skilled = Math.max(0, L + 1 - NOVICE.changeLevel);
   return {
     profile: "novice",
-    atk: tenth(NOVICE.power + L + power - 5 + mastery + whole(gear.atk)),
+    atk: tenth(NOVICE.power + L + power - 5 + skilled * (profile.masteryAtk ?? 0) + whole(gear.atk)),
     matk: NOVICE.power + L + stats.int - 5 + whole(gear.matk),
-    def: stats.vit + whole(gear.def), mdef: stats.int + whole(gear.mdef),
+    def: stats.vit + Math.floor(skilled * (profile.masteryDef ?? 0)) + whole(gear.def), mdef: stats.int + whole(gear.mdef),
     maxHp: NOVICE.hp + L * NOVICE.hpPerLevel + (stats.vit - 5) * NOVICE.hpPerVit + profile.hp + whole(gear.hp),
     maxMp: NOVICE.mp + L * NOVICE.mpPerLevel + (stats.int - 5) * NOVICE.mpPerInt + profile.mp + whole(gear.mp),
     // (G4.37) the crit option on gear counts too, inside the same cap

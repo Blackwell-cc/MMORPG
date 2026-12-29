@@ -43,14 +43,16 @@ export interface ClassProfile {
   crit?: number; dodge?: number; dodgeCap?: number;
   /**
    * (G4.40) ATK per level above NOVICE.changeLevel. The game has one pair of daggers (Lv 10) while the other classes find a better
-   * weapon every five levels, so an Assassin's hand grows instead. Take this out when daggers for Lv 15 to 40 exist (G7.137).
+   * weapon every five levels, so an Assassin's hand grows instead. Take both out when daggers for Lv 15 to 40 exist (G7.138).
    */
   masteryAtk?: number;
+  /** (G4.40) The same for DEF: Warrior finds shields and Archer quivers for the left hand, an Assassin has nothing new there. */
+  masteryDef?: number;
 }
 export const CLASS_PROFILES: Readonly<Record<NoviceClass, ClassProfile>> = {
   novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegenPct: 1, attackSpeed: 75, main: "str" },
   warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegenPct: 1, attackSpeed: 100, main: "str" },
   mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1, attackSpeed: 100, main: "int" },
-  assassin: { name: "Assassin", bonus: { agi: 5, luk: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 105, main: "agi", crit: 10, dodge: 5, dodgeCap: 25, masteryAtk: .8 },
+  assassin: { name: "Assassin", bonus: { agi: 5, luk: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 105, main: "agi", crit: 10, dodge: 8, dodgeCap: 30, masteryAtk: .8, masteryDef: .5 },
   archer: { name: "Archer", bonus: { dex: 5, agi: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 100, main: "dex" },
 };

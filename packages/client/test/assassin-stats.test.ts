@@ -40,7 +40,11 @@ test("a new Assassin: more crit, speed and dodge than a Warrior, less HP and def
   assert.equal(a.critPct, 16.2);
   assert.ok(a.critPct >= w.critPct + 10 && a.attackSpeedPct > w.attackSpeedPct && a.dodgePct > w.dodgePct + 5);
   assert.ok(a.maxHp < w.maxHp && a.def < w.def);
-  assert.equal(noviceCombat(50, "assassin", { agi: 99 }).dodgePct, 25, "the Assassin's own dodge cap");
+  // ยังไม่มีมีดและของมือซ้ายเลเวลสูง: ฝีมือเพิ่มพลังโจมตี +0.8 และป้องกัน +0.5 ต่อเลเวลหลัง Lv 10 (G7.138)
+  const up = noviceCombat(40, "assassin", {}), level = noviceCombat(40, "novice", {}).atk - noviceCombat(10, "novice", {}).atk;
+  assert.equal(Math.round((up.atk - a.atk - level) * 10) / 10, 24);
+  assert.equal(up.def - a.def, 15);
+  assert.equal(noviceCombat(50, "assassin", { agi: 99 }).dodgePct, 30, "the Assassin's own dodge cap");
   assert.equal(noviceCombat(50, "warrior", { agi: 99 }).dodgePct, NOVICE.dodgeCap);
 });
 

@@ -9,13 +9,14 @@ import { CLASS_PROFILES, type ClassProfile } from "./novice.ts";
  */
 export interface AssassinStep extends ClassProfile { from: string; tier: 2 | 3; open: false }
 const base = CLASS_PROFILES.assassin;
-const step = (from: string, tier: 2 | 3, own: Omit<ClassProfile, "main" | "masteryAtk" | "mpRegenPct">): AssassinStep => ({
-  main: base.main, mpRegenPct: base.mpRegenPct, ...(base.masteryAtk ? { masteryAtk: base.masteryAtk } : {}), ...own, from, tier, open: false,
+const step = (from: string, tier: 2 | 3, own: Omit<ClassProfile, "main" | "masteryAtk" | "masteryDef" | "mpRegenPct">): AssassinStep => ({
+  main: base.main, mpRegenPct: base.mpRegenPct, ...(base.masteryAtk ? { masteryAtk: base.masteryAtk } : {}),
+  ...(base.masteryDef ? { masteryDef: base.masteryDef } : {}), ...own, from, tier, open: false,
 });
 export const ASSASSIN_LINE = {
-  "gale-dancer": step("assassin", 2, { name: "Gale Dancer", bonus: { agi: 10, luk: 7 }, hp: 60, mp: 30, attackSpeed: 111, crit: 13, dodge: 8, dodgeCap: 30 }),
-  "tempest-reaper": step("gale-dancer", 3, { name: "Tempest Reaper", bonus: { agi: 17, luk: 12 }, hp: 120, mp: 60, attackSpeed: 117, crit: 16, dodge: 10, dodgeCap: 35 }),
-  "shadow-fang": step("assassin", 2, { name: "Shadow Fang", bonus: { agi: 10, dex: 8, vit: 4 }, hp: 110, mp: 40, attackSpeed: 107, crit: 13, dodge: 6, dodgeCap: 25 }),
-  "venom-sovereign": step("shadow-fang", 3, { name: "Venom Sovereign", bonus: { agi: 18, dex: 14, vit: 8 }, hp: 220, mp: 80, attackSpeed: 110, crit: 15, dodge: 7, dodgeCap: 28 }),
+  "gale-dancer": step("assassin", 2, { name: "Gale Dancer", bonus: { agi: 10, luk: 7 }, hp: 60, mp: 30, attackSpeed: 111, crit: 13, dodge: 11, dodgeCap: 35 }),
+  "tempest-reaper": step("gale-dancer", 3, { name: "Tempest Reaper", bonus: { agi: 17, luk: 12 }, hp: 120, mp: 60, attackSpeed: 117, crit: 16, dodge: 13, dodgeCap: 40 }),
+  "shadow-fang": step("assassin", 2, { name: "Shadow Fang", bonus: { agi: 10, dex: 8, vit: 4 }, hp: 110, mp: 40, attackSpeed: 107, crit: 13, dodge: 9, dodgeCap: 30 }),
+  "venom-sovereign": step("shadow-fang", 3, { name: "Venom Sovereign", bonus: { agi: 18, dex: 14, vit: 8 }, hp: 220, mp: 80, attackSpeed: 110, crit: 15, dodge: 10, dodgeCap: 33 }),
 } as const satisfies Record<string, AssassinStep>;
 export type AssassinNext = keyof typeof ASSASSIN_LINE;
