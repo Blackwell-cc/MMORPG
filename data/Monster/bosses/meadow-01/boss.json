@@ -1,5 +1,5 @@
 {
-  "status": "concept approved; v2 encounter proposal only",
+  "status": "concept approved; v2 used for animation review; no runtime integration",
   "mapId": "meadow-01",
   "basisCommit": "bf0873d7",
   "id": "proposal.boss.oakheart-slime",
@@ -127,7 +127,7 @@
   ],
   "attackRules": "One move at a time. Lock shape at windup. One authoritative hit per target per action. Prefer eligible skills over basic, no consecutive identical skills, prioritize heart-wave on phase 2 entry. Cooldown starts at contact or BREAK interruption. BREAK cancels windup. Never chain unavoidable hits.",
   "reward": {
-    "status": "proposed",
+    "status": "v2 review baseline; icons pending approval",
     "eligibility": "Personal once per account per encounter, in area at victory (including downed), credit >=3% of actual boss HP + shield removed in final attempt. No overkill, no last hit bonus.",
     "xpPolicy": "Per eligible account before level-gap reductions and level caps. Separate boss reward route, not normal splitKillExp.",
     "guaranteed": {
@@ -135,7 +135,8 @@
       "name": "เศษแกนรากโอ๊ก",
       "qty": 1,
       "sell": 12,
-      "exchange": "8 bound fragments for one pendant with the same grade roll. Consume once, no resale of spent fragments."
+      "exchange": "8 bound fragments for one pendant with the same grade roll. Consume once, no resale of spent fragments.",
+      "icon": "items/fragment.png"
     },
     "bonusRoll": [
       {
@@ -182,7 +183,8 @@
           "normal": 0,
           "good": 1,
           "rare": 2
-        }
+        },
+        "icon": "items/pendant.png"
       },
       {
         "id": "ring.amber",
@@ -220,11 +222,12 @@
       "hurt",
       "break-stun",
       "death"
-    ]
+    ],
+    "reviewBoard": "previews/oakheart/board.html"
   },
   "open": [
     "ตรวจขนาดจริงกับ Warrior และ clearance",
-    "ยืนยันค่าต่อสู้และเรท",
+    "ตรวจบอร์ดท่าและไอคอนของบอส",
     "ยืนยันจุดเกิดและการมีส่วนร่วม",
     "สร้าง sprite/animation/icon and integrate authoritative server/client"
   ],

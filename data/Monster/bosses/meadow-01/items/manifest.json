@@ -1,0 +1,28 @@
+{
+  "scope": "G6.112 review only",
+  "source": "Original procedural SVG in previews/oakheart/build.mjs, rendered with Chromium canvas",
+  "license": "UPCLASS Online original project artwork; no external art",
+  "pivot": [
+    0.5,
+    0.5
+  ],
+  "collision": "none",
+  "size": [
+    256,
+    256
+  ],
+  "alpha": true,
+  "technical_checks_passed": true,
+  "items": [
+    {
+      "id": "proposal.mat.oakheart-fragment",
+      "png": "fragment.png",
+      "svg": "fragment.svg"
+    },
+    {
+      "id": "proposal.accessory.oakheart-pendant",
+      "png": "pendant.png",
+      "svg": "pendant.svg"
+    }
+  ]
+}
