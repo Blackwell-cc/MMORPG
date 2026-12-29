@@ -93,6 +93,7 @@ export const TH = {
     "embercliff-flats-01": "ลานผาอัคนี",
     "shadowveil-pavilion-01": "ศาลาม่านเงา",
     "winterstorm-pass-01": "ช่องผาพายุเหมันต์",
+    "cloudwing-ridge-01": "สันเขาวิหคเมฆา",
     "jadecrag-valley-01": "หุบเขาศิลาหยก",
     "whitecrown-glacier-01": "ธารน้ำแข็งมงกุฎขาว",
     "spirit-wreck-01": "สุสานเรือวิญญาณ",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MEADOW_01 as meadow, BELL_PINES as pines, TOWN_01 } from "@upclass/shared/data/maps.ts";
-import { JADECRAG_OPEN, PINES_OPEN, PLUM_OPEN } from "@upclass/shared/data/west-access.ts";
+import { CLOUDWING_OPEN, JADECRAG_OPEN, PINES_OPEN, PLUM_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_PINES, roomForMap } from "@upclass/shared/data/world.ts";
 import { entryMapFor } from "../../src/world/entry.ts";
 import { arrivalPoint, checkLinks, LinkWatcher } from "../../src/world/links.ts";
@@ -11,11 +11,12 @@ test("Bell Pines · independent switch, west trail follows Plum Ridge, fallback 
   assert.equal(PINES_OPEN,process.env.UPCLASS_BELL_PINES==="1");
   assert.equal(roomForMap(pines.id),PINES_OPEN?ROOM_PINES:undefined);
   assert.equal(entryMapFor(pines.id),PINES_OPEN?pines.id:TOWN_01.id);
-  assert.deepEqual(pines.links!.filter(g=>g.to).map(g=>g.id),[...(PINES_OPEN?["meadow-towers"]:[]),...(PLUM_OPEN?["trail"]:[]),...(JADECRAG_OPEN?["beacons"]:[])]);
+  assert.deepEqual(pines.links!.filter(g=>g.to).map(g=>g.id),[...(PINES_OPEN?["meadow-towers"]:[]),...(CLOUDWING_OPEN?["ridge"]:[]),...(PLUM_OPEN?["trail"]:[]),...(JADECRAG_OPEN?["beacons"]:[])]);
   for(const g of pines.links!){
     assert.equal(checkLinks(g.arrive,pines),null);
     if(!g.to)assert.equal(checkLinks(g,pines),null);
     else if(g.id==="trail")assert(g.x<pines.width*.1 && g.arrive.x>g.x);
+    else if(g.id==="ridge")assert(g.y<pines.height*.1 && g.arrive.y>g.y);
     else if(g.id==="beacons")assert(g.x>pines.width*.9 && g.arrive.x<g.x); // G9.112 ประตูตะวันออกไปหุบเขาศิลาหยก
     else assert(g.y>pines.height*.9 && g.arrive.y<g.y);
   }
