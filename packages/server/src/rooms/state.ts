@@ -65,6 +65,8 @@ export const PlayerState = schema({
   starterOutfit: t.boolean().default(false),
   archerTrial: t.boolean().default(false),
   appearance: t.string().default(""),
+  stepUntil: t.number().default(0),
+  stepRank: t.number().default(0),
   wingUntil: t.number().default(0),
   wingReadyAt: own(t.number().default(0)),
   wingRank: own(t.number().default(0)),
@@ -79,6 +81,7 @@ export const PlayerState = schema({
   markCount: own(t.number().default(0)),
   /** (G18.30) PlayerView.pageClosed · ปิดหน้าเกมแล้วรอต่อใหม่ (คนอื่นไม่เห็นตัว) */
   pageClosed: t.boolean().default(false),
+  assassinTrial: t.boolean().default(false),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

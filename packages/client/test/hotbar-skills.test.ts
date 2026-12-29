@@ -285,3 +285,20 @@ test("Roots takes slot 6 beside Thorns and Seed without replacing assigned keys 
   assert.equal(reserved.keyOfSkill("archer.roots"),"4");
   assert.equal(reserved.get("6"),S);
 });
+
+test("Assassin learns Gust in the first free slot and remembers moves separately from Warrior", () => {
+  const db = memory();
+  const ranks={"assassin.gust":1};
+  const bar=new HotbarItems(db,"assassin.main.default");
+  bar.syncTree("assassin",{});
+  assert.equal(bar.entry("1"),undefined);
+  assert.equal(bar.placeSkill("1","assassin.gust",{}),false);
+  bar.syncTree("assassin",ranks);
+  assert.deepEqual(bar.entry("1"),skill("assassin.gust"));
+  assert.equal(bar.move("1","4"),true);
+  const reopened=new HotbarItems(db,"assassin.main.default");
+  reopened.syncTree("assassin",ranks);
+  assert.deepEqual(reopened.entry("4"),skill("assassin.gust"));
+  assert.equal(reopened.entry("1"),undefined);
+  assert.deepEqual(new HotbarItems(db).entry("1"),skill(SWEEP));
+});

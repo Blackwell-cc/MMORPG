@@ -6,10 +6,10 @@
 // เซิร์ฟเวอร์ปิดสวิตช์ หรือถามไม่ได้ = เข้าเกมเป็น Warrior เหมือนเบต้าเดิม (หน้าเลือกพากลับหน้าเกม)
 import type { BetaInfo } from "@upclass/shared/beta.ts";
 
-export type TrialJob = "warrior" | "mage" | "archer";
+export type TrialJob = "warrior" | "mage" | "archer" | "assassin";
 
 /** ค่าในลิงก์ที่บอกว่าเลือกอาชีพแล้ว */
-export const CLASS_PARAMS = ["play", "mage", "archer"] as const;
+export const CLASS_PARAMS = ["play", "mage", "archer", "assassin"] as const;
 export const PICKER_PATH = "/characters.html";
 /** ช่องตัวละครสำรองของหน้าเลือก (อาชีพละ 1 ช่อง · player-slot.ts เติม mage. / archer. ให้เอง) */
 export const PICKER_EXTRA_SLOT = "picker-extra";
@@ -48,6 +48,7 @@ export function classGameHref(search: string, job?: TrialJob, extra = false): st
   for (const k of CLASS_PARAMS) params.delete(k);
   if (job === "mage") params.set("mage", "1");
   else if (job === "archer") params.set("archer", "1");
+  else if (job === "assassin") params.set("assassin", "1");
   else if (job === "warrior") params.set("play", "warrior");
   if (extra) params.set("slot", PICKER_EXTRA_SLOT);
   const q = params.toString();

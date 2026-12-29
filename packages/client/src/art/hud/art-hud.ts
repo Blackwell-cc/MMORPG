@@ -1,3 +1,5 @@
+import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
+import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 import { BoostStrip } from "../../ui/boost-strip.ts";
 // HUD ภาพจริงตามแบบ V34 ของ Codex · เจ้าของไฟล์: ลูกทีม ค
 // r8 (13 ธ.ค.): จัดครบแปดกลุ่มตาม hud34.png / compact.mjs ที่ขนาดเริ่มต้น 85%
@@ -493,6 +495,7 @@ export class ArtHud implements HudView {
   private archerRanks:Record<string,number> = {};
   /** (G5.86) ระดับสกิลของผัง Novice (ว่างเมื่อไม่ใช่มือใหม่) · ใช้ในป้ายตอนชี้ช่อง */
   private noviceRanks:Record<string,number> = {};
+  private readonly stepStatus: HTMLElement;
   private readonly wingStatus: HTMLElement;
   private readonly rootsStatus: HTMLElement;
   private readonly burstStatus: HTMLElement;
@@ -516,7 +519,8 @@ export class ArtHud implements HudView {
   private readonly mageSkillAtlases=new Map<string,HTMLImageElement>();
 
   private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
-    const sprite=mageSkillSprite(id);
+    const knife=ASSASSIN_SKILL_BOOK.get(id);
+    const sprite=knife ? {src:assassinIcons,columns:5,rows:3,cell:knife.cell} : mageSkillSprite(id);
     if(sprite) {
       let atlas=this.mageSkillAtlases.get(sprite.src);
       if(!atlas) {
@@ -605,7 +609,7 @@ export class ArtHud implements HudView {
     el("span","ahud-guard-tip",this.guardStatus).setAttribute("role","tooltip");
     keepClickFromGame(this.guardStatus);
     // Only active effects live above the normal eight slots.
-    const buffIcon = (id:"wing"|"burst"|"roots", offset:number) => {
+    const buffIcon = (id:"wing"|"burst"|"roots"|"step", offset:number) => {
       const status=el("div","ahud-buff",this.hotbar.el);
       status.hidden=true;
       status.tabIndex=0;
@@ -615,11 +619,13 @@ export class ArtHud implements HudView {
       status.style.top=(V34.hotbar.buffs.y - V34.hotbar.anchor.y) + "px";
       keepClickFromGame(status);
       const art=el("span","as-art",status);
-      setArcherIcon(art,id);
+      if(id==="step") art.style.background='url("'+assassinIcons+'") 50% 0 / 500% 300%';
+      else setArcherIcon(art,id);
       el("b","",status);
       el("span","ahud-buff-tip",status).setAttribute("role","tooltip");
       return status;
     };
+    this.stepStatus=buffIcon('step',0);
     this.wingStatus=buffIcon(WING.codexId,0);
     this.burstStatus=buffIcon(BURST.codexId,66);
     this.rootsStatus=buffIcon(ROOTS.codexId,132);
@@ -818,6 +824,10 @@ export class ArtHud implements HudView {
   }
 
 
+  setStepStatus(rank:number,activeMs:number) {
+    this.buffStatus(this.stepStatus,"ก้าววายุ",rank,activeMs,STEP_DURATION,"เดินและโจมตีเร็วขึ้น "+stepPercent(rank)+"%");
+  }
+
   setWingStatus(rank:number, activeMs:number) {
     this.buffStatus(this.wingStatus, WING.name, rank, activeMs, WING_TIME.durationMs,
       "ระยะยิงและความเร็วเดิน +" + wingPercent(rank) + "%");
@@ -997,7 +1007,7 @@ export class ArtHud implements HudView {
   setCombatAvailable(available: boolean): void {
     if (available === this.combat) return;
     this.combat = available;
-    for(const status of [this.wingStatus,this.burstStatus,this.rootsStatus]) {
+    for(const status of [this.stepStatus,this.wingStatus,this.burstStatus,this.rootsStatus]) {
       if(!available) status.hidden=true;
       delete status.dataset.timer;
     }
@@ -2142,12 +2152,17 @@ export class ArtHud implements HudView {
     }
     // ช่องที่วางสกิลอาชีพไว้ใช้ชื่อสกิลนั้น ไม่ใช่ชื่อท่าโจมตีปกติ
     const placed = d.kind === "slot" ? this.skillFaces.get(d.key)?.skillId : undefined;
-    const classSkill = !!placed && (placed.startsWith("mage541.") || archerSkills.some((s) => s.id === placed));
+    const classSkill = !!placed && (KNIFE_MOVES.has(placed) || placed.startsWith("mage541.") || archerSkills.some((s) => s.id === placed));
     if (this.stats?.rangedPortrait && (d.kind === "basic" || (placed && !classSkill))) {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
       hint.textContent = this.archerTree && d.kind === "basic"
         ? `ระยะยิงก่อนบัฟ ${archerRange({sightRank:this.archerRanks[SIGHT.id] ?? 0},0)} · คลิกล็อกเป้า · Esc เลิกล็อก`
         : "คลิกมอนสเตอร์เพื่อล็อกยิง · Esc เลิกล็อก";
+    }
+    if(placed && KNIFE_MOVES.has(placed)){
+      const move=KNIFE_MOVES.get(placed)!;
+      name.textContent=move.name;
+      hint.textContent=(move.cap ? "สูงสุด "+move.cap+" ตัว" : "เพิ่มความเร็วเดินและโจมตี 12 วิ")+" · "+ASSASSIN_SKILL_BOOK.get(placed)!.mpCost+" MP · คูลดาวน์ "+move.cooldownMs/1000+" วิ";
     }
     if (this.archerTree && d.kind === "slot") {
       const skill = this.skillFaces.get(d.key);

@@ -1,0 +1,138 @@
+import { hasMain, hasOff } from "../../logic/warrior-look.ts";
+import { technique, blinkSmoke, windOrbit } from "./assassin-fx.ts";
+import { DAGGERS as D, ASSASSIN_SCALE, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
+import { gustRing, gustFan } from "./assassin-gust.ts";
+import type { WarriorView } from "./warrior.ts";
+import { StrideLean } from "./stride-lean.ts";
+import { UNIT } from "./units.ts";
+import approved from "../../../../../previews/assassin-concept/02-A-intermediate.png?url";
+import partsAtlas from "../../../../../previews/assassin-rig/parts.png?url";
+import shadow from "../../../../../art/final/warrior-v8/shadow.png?url";
+import face from "../../../../../art/final/warrior-v8/idle.png?url";
+import parts from "../../../../../art/raw/warrior-v2/rig.png?url";
+import archer from "../../../../../previews/archer-stills-v1/a.png?url";
+import hunter from "../../../../../previews/archer-a-rig/hunter.png?url";
+import mantles from "../../../../../previews/archer-a-rig/mantles.png?url";
+import scholar from "../../../../../previews/archer-a-rig/scholar.png?url";
+import jacket from "../../../../../previews/archer-a-rig/atlas-jacket.png?url";
+import sky from "../../../../../previews/archer-a-rig/atlas-sky.png?url";
+
+type Ctx = CanvasRenderingContext2D;
+const members = new WeakMap<WarriorView,{lean:StrideLean,x:number,y:number,walked:number,start:number,moving:boolean,step:boolean,blink?:{x:number;y:number;start:number;face:number}}>();
+async function prepare() {
+  const rig = await import("./codex/assassin/assassin.mjs");
+  const img = await rig.load({approved,partsAtlas,shadow,face,parts,archer,hunter,mantles,scholar,"atlas-jacket":jacket,"atlas-sky":sky});
+  return {rig,img,paths:rig.trails(rig.pose(0,0))};
+}
+let art:Awaited<ReturnType<typeof prepare>>|undefined;
+let loading:Promise<void>|undefined;
+export function loaded() { return !!art; }
+export function ready() {
+  return loading ??= prepare().then(data=>{ art=data; });
+}
+export function blink(p:WarriorView,path:{x:number;y:number;toX:number;toY:number},now:number){
+  const b=members.get(p);
+  if(b)b.blink={x:path.x/UNIT,y:path.y/UNIT,start:now,face:path.toX>=path.x?1:-1};
+}
+export function has(p:WarriorView) { return members.has(p); }
+export function set(p:WarriorView,on:boolean,step=false) {
+  if (!on) { members.delete(p); return; }
+  const current=members.get(p);
+  if(current)current.step=step;
+  else {
+    members.set(p,{lean:new StrideLean(),x:p.wx,y:p.wy,walked:0,start:0,moving:false,step});
+    void ready();
+  }
+}
+function kit(bits:number, equipped = false) {
+  const k={...art!.rig.sets.assassin};
+  if (equipped && !hasMain(bits)) k.right="none";
+  if (equipped && !hasOff(bits)) k.left="none";
+  if(bits&1){ k.body="armor"; k.gloves="steel"; }
+  if(bits&2){ k.legs="linen"; k.boots="leather"; }
+  return k;
+}
+export function portrait(c:Ctx,bits=0,equipped=false) {
+  if (!art) return false;
+  const {width:w,height:h}=c.canvas;
+  c.clearRect(0,0,w,h);
+  art.rig.draw(c,art.img,kit(bits,equipped),w/2,h*.95,Math.min(w/335,h/496),1,art.rig.pose(0,0));
+  return true;
+}
+export function ground(c:Ctx,p:WarriorView,now:number,calm:boolean) {
+  if(p.life.kind!=="alive")return;
+  if(members.get(p)?.step){
+    c.save();c.translate(p.x,p.y);windOrbit(c,now,false,calm);c.restore();
+  }
+  if(!p.action)return;
+  const m=KNIFE_MOVES.get(p.action.move.moveId);
+  if(!m)return;
+  const ms=(now-p.action.startAt)*1000;
+  if(m.moveId===D.gust.id)gustRing(c,p.x,p.y,ms,calm);
+  else{
+    c.save();c.translate(p.x,p.y);
+    technique(c,m,ms,p.action.angle,false,calm);
+    c.restore();
+  }
+}
+export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
+  const b=members.get(p);
+  if(!b||!art)return;
+  const {rig,img,paths}=art;
+  const d=Math.hypot(p.wx-b.x,p.wy-b.y);
+  b.x=p.wx;b.y=p.wy;
+  const alive=p.life.kind==="alive";
+  const move=p.action && KNIFE_MOVES.get(p.action.move.moveId);
+  const gust=move?.moveId===D.gust.id;
+  const a=alive && (move || p.action?.move.moveId==="assassin.basic") ? p.action : undefined;
+  const moving=alive && p.moving && !a;
+  if(moving&&!b.moving){ b.start=now;b.walked=.47*rig.stride; }
+  b.moving=moving;
+  if(moving&&d<100)b.walked+=d*rig.screen/ASSASSIN_SCALE;
+  const lean=b.lean.sample(now,moving,!!a||!alive);
+  const base=rig.pose(now*1000,b.walked,moving?Math.min(1,(now-b.start)/.092):0,lean);
+  const ms=a?(now-a.startAt)*1000:0;
+  const times=move?.beats.map(b=>b.atMs)??[];
+  const spinning=move?.moveId===D.storm.id;
+  const shadow=move && (move.moveId===D.night.id || move.moveId===D.lunge.id);
+  let poseMs=ms;
+  if(move && !gust && !shadow){
+    const first=times[0]!,second=times[1];
+    if(ms<=first)poseMs=170*ms/first;
+    else if(!second)poseMs=170+450*(ms-first)/(move.durationMs-first);
+    else if(ms<=second)poseMs=170+180*(ms-first)/(second-first);
+    else poseMs=350+270*(ms-second)/(move.durationMs-second);
+  }
+  const r=move?.moveId===D.step.id ? rig.focus(ms,base)
+    : move?.moveId===D.spin.id ? rig.doubleTurn(ms,base,times,move.durationMs,calm)
+    : move?.moveId===D.venom.id ? rig.levelCut(ms,base)
+    : move && (move.moveId===D.mist.id || move.moveId===D.maze.id) ? rig.throwPose(ms,base,times,move.durationMs)
+    : shadow ? rig.shadowStrike(ms,base,times,move.durationMs) : spinning ? rig.whirl(ms,base,times,move.durationMs) : a ? rig.strike(poseMs,base,!!move) : base;
+  const side=a?.facing??p.facing,k=ASSASSIN_SCALE/UNIT;
+  c.save();
+  c.translate(p.x,p.y);
+  if(p.disconnected)c.globalAlpha*=.4;
+  if(!alive){c.rotate(-side*1.12);c.globalAlpha*=.68;}
+  if(b.blink){
+    const age=(now-b.blink.start)*1000;
+    if(age>=520 || !alive)delete b.blink;
+    else{
+      c.save();c.translate(b.blink.x-p.x,b.blink.y-p.y);
+      blinkSmoke(c,age,false,calm);
+      if(!calm && age<410){
+        c.save();c.globalAlpha*=.77*(1-age/410);
+        c.filter="brightness(0.3) saturate(0.6)";
+        rig.draw(c,img,kit(p.rigBits,p.starterOutfit),0,-age*.035,k,b.blink.face,rig.strike(62,base,true));
+        c.restore();
+      }
+      c.restore();
+      blinkSmoke(c,age,true,calm);
+    }
+  }
+  rig.draw(c,img,kit(p.rigBits,p.starterOutfit),0,0,k,side,r);
+  if(b.step && alive)windOrbit(c,now,true,calm);
+  if(a && (!move||gust))rig.drawSlashes(c,paths,ms,r,0,0,k,side,gust);
+  if(a&&gust)gustFan(c,ms,a.angle,calm);
+  else if(a&&move)technique(c,move,ms,a.angle,true,calm);
+  c.restore();
+}

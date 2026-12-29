@@ -21,13 +21,20 @@ export function characterPicker(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         if (req.method !== "GET" || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host ?? "")) return next();
         // Preserve named, test-server, beta and other direct links.
-        if (req.url === "/") req.url = "/characters.html";
+        if (req.url === "/") {
+          const port = Number(process.env.UPCLASS_PLAYTEST_PORT || 2567);
+          if (port !== 2567 && process.env.VITE_UPCLASS_ASSASSIN === "1") {
+            res.writeHead(302, {Location: "/characters.html?port=" + port}).end();
+            return;
+          }
+          req.url = "/characters.html";
+        }
         if (!req.url?.startsWith("/__playtest/")) return next();
         const target = req.url.slice("/__playtest/".length);
         const port = Number(process.env.UPCLASS_PLAYTEST_PORT || 2567);
         if (port !== 2567) res.setHeader("X-Playtest-Port",String(port));
         const ok = target === "lab" ? await listening("localhost", 28914)
-          : (target === "warrior" || target === "mage" || target === "archer") && await listening(port === 2567 ? "localhost" : "127.0.0.1", port);
+          : (target === "warrior" || target === "mage" || target === "archer" || target === "assassin") && await listening(port === 2567 ? "localhost" : "127.0.0.1", port);
         res.writeHead(ok ? 204 : 503, { "Cache-Control": "no-store" }).end();
       });
     },

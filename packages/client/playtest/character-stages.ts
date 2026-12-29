@@ -14,9 +14,9 @@ import { lookBits, type WornGear } from "../src/logic/warrior-look.ts";
 import { DeleteRequest, deleteAnswerStep, seatKey, selectAfterDelete } from "./stage-delete.ts";
 import "./character-stages.css";
 
-type Character = {name:string;level:number;job:"novice"|"warrior"|"mage"|"archer";appearance:string;equipment:EquippedItem[]};
+type Character = {name:string;level:number;job:"novice"|"warrior"|"mage"|"archer"|"assassin";appearance:string;equipment:EquippedItem[]};
 type Slot = {slot:"main"|"extra"|"third";character:Character|null};
-const labels = { novice:"Novice", warrior:"Warrior", mage:"Mage", archer:"Archer" };
+const labels = { novice:"Novice", warrior:"Warrior", mage:"Mage", archer:"Archer", assassin:"Assassin" };
 // (G1.29 · แชมป์ ทีม G 23 ธ.ค. 2026) ไอคอนถังขยะเส้นเดียวสีตามปุ่ม ไม่ใช่ภาพวาดใหม่
 const BIN='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9.5 7V4.6h5V7M6.4 7l1.1 12.4h9L17.6 7M10.2 10.6v5.6M13.8 10.6v5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -42,6 +42,12 @@ async function paintCharacter(canvas: HTMLCanvasElement, character: Character) {
   if(archer)archerArt.set("picker",true);else if(mage)mageArt.set("picker",true);
   canvas.width=388;canvas.height=524;
   const c=canvas.getContext("2d")!;
+  if (character.job === "assassin") {
+    const assassin = await import("../src/art/world/assassin-art.ts");
+    await assassin.ready();
+    if (!assassin.portrait(c,bits,true)) throw new Error("Assassin portrait unavailable");
+    return;
+  }
   // Use the same equipment, hair fitting and class painters as the live HUD.
   // (G18.78 · แชมป์ ทีม G 25 ธ.ค. 2026 · หัวหน้าสั่ง) Archer: รอภาพของตัวเองจนมาครบไม่ว่าเน็ตช้าแค่ไหน (เดิมเลิกที่ 12 วินาที เห็นแต่ชื่อ
   // ที่ 1.6 Mbps) · ภาพไหนโหลดไม่ได้ = เลิกทันที · 12 วินาทีนับหลังภาพของตัวเองครบ (เหลือรอแค่ภาพชุดที่สวม) · Mage/Novice เหมือนเดิม

@@ -1,3 +1,5 @@
+import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
+import { DAGGERS as D, KNIFE_THROW_RANGE, POISON_POOL, WIND_BLADE, SHADOW_REACH, SHADOW_SPLASH, KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, splitCut, stepFactor, critPoints, markBonus, poisonPercent, breathMp, breathDelay } from "@upclass/shared/data/assassin.ts";
 import { DuelTarget } from "./duel-target.ts";
 import type { DuelSeat } from "../social/sparring.ts";
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
@@ -54,7 +56,7 @@ import {
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { CLOUDWING_RIDGE, JADECRAG_VALLEY, WHITE_CROWN_GLACIER, WINTERSTORM_PASS, SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, SPIRIT_WRECK, IRONWHORL_QUARRY, THUNDER_PLATEAU, MOON_MIRROR, WIND_RISE, POLLEN, WILDWOOD, SUN_RUINS, PLUM_RIDGE, BELL_PINES, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, FOREST_STAIRS, WATCHTOWER, HOLLOWWOOD_01, MEADOW_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
-import type { MoveBeat, MoveDef } from "@upclass/shared/data/moves.ts";
+import { ASSASSIN_BASIC, type MoveBeat, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expAfterLevelGap, expToNextLevel, levelGapPct } from "@upclass/shared/data/progression.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
@@ -168,7 +170,7 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
 /** (G7.16) equipped = ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
-type FieldAuth = PlayerProgress & { mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: EntryGrowth; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null; /** (G1.31) เลือดและมานาตอนออกจากแมพนี้ */ vitals: SavedVitals | null };
+type FieldAuth = PlayerProgress & { assassinTrial: boolean; mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: EntryGrowth; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null; /** (G1.31) เลือดและมานาตอนออกจากแมพนี้ */ vitals: SavedVitals | null };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 /**
@@ -179,7 +181,11 @@ function maxWarriorHp(level: number, seat: GrowthSeat) {
   return seatCombatStats(seat, level).maxHp;
 }
 
+interface KnifeStatus { spawn:number; until:number; rank:number }
 export interface PlayerRuntime {
+  venom?: Map<string, KnifeStatus>;
+  shadows?: Map<string, KnifeStatus>;
+  breathAt?: number;
   currentMove?: string;
   /** (G18.73 step 2) มอนที่ตีล่าสุดและนับว่ายังล็อกอยู่ถึงเมื่อไร (ผลฮิตของมอนตัวนั้นส่งถึงเสมอ) */
   aim?: { id: string; until: number };
@@ -270,6 +276,14 @@ interface ThrustRun {
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
+  knife?: { victims:Map<string, number>; primary?:string; spawn?:number; bonus?:number; aim:Point };
+  flight?: {
+    origin:Point; to:Point; at:number; duration:number;
+    wind?:{ previous:number; struck:Set<string> };
+    pool?:Map<string,{next:number;count:number;spawn:number}>;
+  };
+  toxin?: KnifeStatus;
+  assassinSpawn?: number;
   cast: CastProgress;
   /** (G2.17 + G3.14) ยิงลม: ไม่มีเป้า ลูกบินตรงไปทางเมาส์ โดนมอนตัวแรกที่บินผ่าน (./shot-path.ts) */
   air?: { flight?: AirFlight };
@@ -538,7 +552,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
     const { name } = check.value;
-    const { playerKey, mageTrial, archerTrial } = playtestIdentity(check.value.playerKey, options);
+    const { playerKey, mageTrial, archerTrial, assassinTrial } = playtestIdentity(check.value.playerKey, options);
     // ตั๋วย้ายแมพ (ถ้ามี) ใช้ตอนเข้าห้อง · checkJoinOptions ไม่ส่งช่องนี้ต่อ
     const transferTicket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
@@ -548,7 +562,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     // (G4.35) ตัวละครยังอยู่ในห้องนี้ (เปิดหน้าใหม่) = ไม่ตรวจคืนแต้ม ค่าในห้องคือค่าจริงและผ่านการตรวจตอนเข้ามาแล้ว
     const growth=await (this.runtimeByPlayerId(progress.playerId) ? loadGrowthFor(progress.playerId) : loadEntryGrowth(progress.playerId, progress.level, "FieldRoom")), job=noviceClassOf(growth.jobId);
-    return { ...progress, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId, this.fieldLayout.id) };
+    return { ...progress, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId, this.fieldLayout.id) };
   }
 
   override async onJoin(client: Client) {
@@ -722,6 +736,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.novice = st.starterOutfit && noviceClassOf(progress.growth.jobId) === "novice";
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
+    st.assassinTrial = progress.assassinTrial;
     st.jobLevel = progress.growth.jobLevel;
     syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
@@ -731,7 +746,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
     const growth = new GrowthSeat(progress.growth, progress.level);
-    growth.configureTrial(rangedTrial(progress),progress.archerTrial);
+    growth.configureTrial(rangedTrial(progress),progress.archerTrial,progress.assassinTrial);
     syncGearBonus(st, growth, true);
 
     st.sightRank = growth.sightRank;
@@ -790,6 +805,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     st.novice = o.novice;
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
+    st.assassinTrial = o.assassinTrial;
     st.sightRank = old.growth.sightRank;
     st.facing = o.facing;
     st.hp = o.hp;
@@ -916,7 +932,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private cancelWindup(rt: PlayerRuntime) {
     const cancelled = new Set<CastProgress>();
     this.pendingHits = this.pendingHits.filter(h => {
-      if (h.sessionId !== rt.sessionId || h.mage?.shot || h.air?.flight || h.mage541?.pillar?.center || h.mage541?.line?.origin || h.mage541?.jumped) return true;
+      if (h.sessionId !== rt.sessionId || h.toxin || h.flight || h.mage?.shot || h.air?.flight || h.mage541?.pillar?.center || h.mage541?.line?.origin || h.mage541?.jumped) return true;
       if (h.cast.hunt) cancelled.add(h.cast);
       return false;
     });
@@ -992,6 +1008,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       msg = { ...msg, skillId: def.move! };
     }
     // Instant buffs have independent clocks and never replace a buffered arrow.
+    if (rt.state.assassinTrial && msg.kind === "skill" && !KNIFE_MOVES.has(msg.skillId ?? '')) return this.reject(client, msg.requestId, "unknown-skill");
     if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id || msg.skillId === ROOTS.id)) {
       const p = rt.state;
       const rank = this.skillRank(rt, msg.skillId);
@@ -1025,7 +1042,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (!(airShot(msg) || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, this.targets(rt).get(msg.targetId!), this.cfg.sight, this.now)))
         return this.reject(client, msg.requestId, "mage-no-target");
     }
-    if (!rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
+    if (!rt.state.assassinTrial && !rangedTrial(rt.state) && msg.kind === "skill" && !WARRIOR_SKILLS[msg.skillId ?? WARRIOR_SKILL1.moveId])
       return this.reject(client, msg.requestId, "unknown-skill");
     if (msg.kind === "skill") {
       const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
@@ -1279,6 +1296,31 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (rank>0) return trialMageAttack(msg.skillId,rank);
   }
 
+  private shadowLanding(rt: PlayerRuntime, targetId?: string) {
+    const p=rt.state, world=this.cfg.collision, radius=PLAYER.bodyRadius;
+    const duel=this.duels.get(rt);
+    if (p.disconnected || this.exits.isFrozen(rt.playerId,this.now)
+      || (duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now)) return;
+    const targets=[...this.targets(rt).values()].filter(m=>m.alive && (!targetId || targetId===m.id)
+      && distance(p,m.state)<=SHADOW_REACH && !m.shieldedFrom(p) && lineOfSight(world,p,m.state))
+      .sort((a,b)=>distance(p,a.state)-distance(p,b.state));
+    for (const m of targets) {
+      const t=m.state;
+      // Stay in the rear hemisphere, even when the central landing is obstructed.
+      const gap=Math.max(52,m.def.bodyRadius+radius+3);
+      if(gap>SHADOW_SPLASH)continue;
+      for(const offset of [0,.42,-.42,.84,-.84,1.2,-1.2]){
+        const angle=t.facing+offset;
+        const x=t.x-gap*Math.cos(angle), y=t.y-gap*Math.sin(angle);
+        if(x<radius || y<radius || x>world.width-radius || y>world.height-radius)continue;
+        const end={x,y};
+        if(isBlocked(world,x,y,radius) || (duel && !duel.inside(end)))continue;
+        if(!lineOfSight(world,t,end) || !lineOfSight(world,p,end) || m.shieldedFrom(end))continue;
+        return {target:t,x,y};
+      }
+    }
+  }
+
   private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
     const experimental = this.mage541Attack(rt, msg);
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
@@ -1297,6 +1339,23 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (client) this.reject(client, msg.requestId, "mage-no-target");
       return;
     }
+    const throwing=rt.state.assassinTrial && msg.kind==="skill" && msg.skillId===D.maze.id;
+    const throwTarget=throwing ? [...this.targets(rt).values()]
+      .filter(m=>m.alive && (!msg.targetId || m.id===msg.targetId) && distance(rt.state,m.state)<=KNIFE_THROW_RANGE &&
+        !m.shieldedFrom(rt.state) && lineOfSight(this.cfg.collision,rt.state,m.state))
+      .sort((a,b)=>distance(rt.state,a.state)-distance(rt.state,b.state))[0] : undefined;
+    if(throwing && !throwTarget){
+      const client=this.clients.getById(rt.sessionId);
+      if(client)this.reject(client,msg.requestId,"knife-no-target");
+      return;
+    }
+    const blink=rt.state.assassinTrial && msg.kind==="skill" && msg.skillId===D.lunge.id;
+    const landing=blink ? this.shadowLanding(rt,msg.targetId) : undefined;
+    if(blink && !landing) {
+      const client=this.clients.getById(rt.sessionId);
+      if(client)this.reject(client,msg.requestId,"shadow-no-target");
+      return;
+    }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) หักมานาตอนท่าเริ่มจริง ครั้งเดียวต่อคำขอ: คำขอที่รอคิวหักตอนเริ่ม · ส่ง requestId ซ้ำไม่ถึงที่นี่
     // ตีปกติไม่ใช้มานา · ระหว่างรอคิวไม่มีอะไรหักมานาได้ จึงพอเสมอ (ตรวจซ้ำกันพลาด)
     if (msg.kind === "skill" && (experimental ? rt.growth.mp < experimental.mp : !this.spendMp(rt, msg.skillId ?? WARRIOR_SKILL1.moveId))) {
@@ -1309,7 +1368,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const p = rt.state;
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
     const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
-    const speed = attackRate(speedStats);
+    const speed = attackRate(speedStats) * stepFactor(p,this.now);
     if (experimental) {
       rt.growth.mp -= experimental.mp;
       rt.growth.markDirty();
@@ -1405,6 +1464,63 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         fireRank: brand || rain ? this.skillRank(rt,move.moveId) : undefined,
         windRank: rank,
       }));
+    } else if (p.assassinTrial && msg.kind === "skill") {
+      const move = KNIFE_MOVES.get(msg.skillId!)!;
+      const reach = move.beats[0]!.reach;
+      const pool = this.targets(rt);
+      const candidates = landing || throwing ? [] : [...pool.values()]
+        .filter(m => m.alive && distance(p,m.state) <= reach && !m.shieldedFrom(p) && lineOfSight(this.cfg.collision,p,m.state))
+        .sort((a,b)=>distance(p,a.state)-distance(p,b.state));
+      const marked = move.moveId === D.cross.id && candidates.find(m=>{
+        const shadow = rt.shadows?.get(m.id);
+        return shadow && shadow.spawn===m.spawnSeq && shadow.until>this.now;
+      });
+      if(landing){
+        event.path={x:p.x,y:p.y,toX:landing.x,toY:landing.y,fromAt:startAt,toAt:startAt};
+        p.x=landing.x; p.y=landing.y;
+      }
+      const target = move.moveId===D.mist.id ? candidates.find(m=>m.id===msg.targetId)?.state
+        : throwTarget ? throwTarget.state : landing ? landing.target : marked ? marked.state : move.spread
+        ? gustTarget(p,candidates.map(m=>m.state),reach,move.spread,move.cap,move.moveId===D.gust.id)
+        : (candidates.find(m=>m.id===msg.targetId) ?? candidates[0])?.state;
+      p.facing = target ? angleTo(p, target) : aimAngle;
+      event.angle = p.facing;
+      if (target) event.targetId = target.id;
+      event.moveId = move.moveId;
+      event.resolvesAt = startAt + move.beats[0]!.atMs;
+      rt.comboIndex = null;
+      rt.actionEndsAt = startAt + move.durationMs;
+      rt.skillReadyAt.set(move.moveId, startAt + move.cooldownMs);
+      const cast = new CastProgress(0);
+      const knife = { victims:new Map<string,number>(), aim, primary:target?.id, spawn:target && pool.get(target.id)?.spawnSeq };
+      const percent = move.percent(this.skillRank(rt,move.moveId));
+      move.beats.forEach((beat, hitIndex) => this.pendingHits.push({
+        cast, knife, move, beat, actionId, hitIndex, sessionId: rt.sessionId,
+        at: startAt + beat.atMs, angle: p.facing,
+        baseDamage: splitCut(percent,hitIndex,move.beats.length),
+      }));
+    } else if (p.assassinTrial && msg.kind === "basic") {
+      const move = ASSASSIN_BASIC;
+      const beat = move.beats[0]!;
+      const tip = Math.max(...move.beats.map(b=>b.reach));
+      const alive = [...this.targets(rt).values()].filter(m => m.alive && !m.shieldedFrom(p)
+        && distance(p,m.state) <= tip + m.def.bodyRadius && lineOfSight(this.cfg.collision,p,m.state)).map(m => m.state);
+      const target = pickLockTarget(p, aim, alive, Infinity, msg.targetId, 0);
+      p.facing = target ? angleTo(p, target) : aimAngle;
+      event.moveId = move.moveId;
+      event.comboIndex = 0;
+      event.resolvesAt = startAt + beat.atMs / speed;
+      if (speed !== 1) event.rate = speed;
+      rt.actionEndsAt = startAt + move.durationMs / speed;
+      if (target) {
+        event.targetId = target.id;
+        const assassinSpawn = this.targets(rt).get(target.id)!.spawnSeq;
+        const cast = new CastProgress(0);
+        move.beats.forEach((cut, hitIndex) => this.pendingHits.push({
+          at: startAt + cut.atMs / speed, sessionId: rt.sessionId, actionId, hitIndex,
+          targetId: target.id, assassinSpawn, cast, move, beat: cut, angle: p.facing,
+        }));
+      }
     } else if (msg.kind === "basic") {
       const index = nextComboIndex({
         lastIndex: rt.comboIndex,
@@ -1870,6 +1986,16 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }
       return;
     }
+    if (h.knife || h.toxin) return this.resolveKnife(rt,h);
+    if (h.assassinSpawn !== undefined) {
+      const m = h.targetId ? this.targets(rt).get(h.targetId) : undefined;
+      if (!m?.alive || m.spawnSeq !== h.assassinSpawn || !p.assassinTrial || m.shieldedFrom(p)) return;
+      const t = m.state;
+      if (distance(p,t) > h.beat.reach + m.def.bodyRadius || !lineOfSight(this.cfg.collision,p,t)) return;
+      if ((t.x-p.x)*Math.cos(h.angle)+(t.y-p.y)*Math.sin(h.angle) < -PLAYER.bodyRadius) return;
+      this.hitMonster(rt,m,h);
+      return;
+    }
     if (h.move.targeting === "lock") {
       const m = h.targetId ? this.targets(rt).get(h.targetId) : undefined;
       // เป้าต้องยังอยู่ในระยะตอนถึงจังหวะโดน ไม่อย่างนั้นฟันวืด
@@ -1924,6 +2050,162 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     this.groupHits(rt, main, h, (m) => isInArea(area, m.state.x, m.state.y, m.def.bodyRadius), impact, GROUP_HITS.ranged.maxTargets, factorOf);
   }
 
+  // Each blade has its own sweep history. The shared cast still limits distinct victims.
+  private flyingKnife(rt:PlayerRuntime,h:PendingHit,kind:"gust"|"mist"|"maze") {
+    const p=rt.state, k=h.knife!, world=this.cfg.collision, mobs=this.targets(rt);
+    const primary=k.primary ? mobs.get(k.primary) : undefined;
+    const lock=primary?.alive && primary.spawnSeq===k.spawn ? primary : undefined;
+    const visible=(m:MonsterBrain,from:Point)=>m.alive && !m.shieldedFrom(p) && lineOfSight(world,from,m.state);
+    const cap=KNIFE_MOVES.get(h.move.moveId)!.cap;
+    if(!h.flight){
+      const origin={x:p.x,y:p.y};
+      if(kind==="maze" && (!lock || distance(p,lock.state)>KNIFE_THROW_RANGE || !visible(lock,p)))return;
+      const aim=lock?.state ?? k.aim;
+      const angle=kind==="gust" ? h.angle : angleTo(p,aim);
+      const reach=kind==="gust" ? WIND_BLADE.reach : Math.min(h.beat.reach,distance(p,aim));
+      let length=0;
+      const to={...origin};
+      while(length<reach){
+        const d=Math.min(reach,length+4);
+        const x=p.x+d*Math.cos(angle),y=p.y+d*Math.sin(angle);
+        if(x<0 || y<0 || x>=world.width || y>=world.height || isBlocked(world,x,y,1))break;
+        to.x=x;to.y=y;length=d;
+      }
+      if(kind==="maze" && length<reach)return;
+      const duration=kind==="gust" ? Math.max(1,(length-WIND_BLADE.close)*1000/WIND_BLADE.speed)
+        : kind==="mist" ? 220+length*.55 : 145+length*.34;
+      h.flight={origin,to,at:h.at,duration};
+      if(kind==="gust")h.flight.wind={previous:0,struck:new Set()};
+      if(kind==="mist")h.flight.pool=new Map();
+      this.sendBolt(rt,{actionId:h.actionId, actorId:rt.sessionId, targetId:lock?.id??"",
+        ...origin, launchedAt:h.at, knifeFlight:{kind,...to,flightMs:duration,index:h.hitIndex}} satisfies MageBoltEvent);
+    }
+    const f=h.flight, age=this.now-f.at;
+    if(f.wind){
+      const wave=f.wind;
+      const front=Math.min(distance(f.origin,f.to),WIND_BLADE.close+WIND_BLADE.speed*age/1000);
+      const touched=[...mobs.values()].filter(m=>!wave.struck.has(m.id) &&
+        gustContact(f.origin,h.angle,m.state,wave.previous,front) && visible(m,f.origin))
+        .sort((a,b)=>distance(f.origin,a.state)-distance(f.origin,b.state));
+      for(const m of touched){
+        if(!k.victims.has(m.id) && k.victims.size<cap) k.victims.set(m.id,m.spawnSeq);
+        if(k.victims.get(m.id)!==m.spawnSeq)continue;
+        wave.struck.add(m.id);
+        this.hitMonster(rt,m,{...h,at:this.now});
+      }
+      wave.previous=front;
+      if(age<f.duration && wave.struck.size<cap)this.pendingHits.push(h);
+      return;
+    }
+    if(age<f.duration){
+      h.at=f.at+f.duration;
+      this.pendingHits.push(h);
+      return;
+    }
+    if(!f.pool){
+      if(lock && visible(lock,f.origin) && distance(f.origin,lock.state)<=KNIFE_THROW_RANGE)
+        this.hitMonster(rt,lock,{...h,at:this.now});
+      return;
+    }
+    // Sample occupancy every simulation tick. Entering mid-pulse damages immediately,
+    // exiting stops ground damage, and re-entry never resets the per-spawn timer.
+    if(age>=f.duration+POISON_POOL.durationMs)return;
+    const inside=[...mobs.values()].filter(m=>distance(f.to,m.state)<=POISON_POOL.radius && visible(m,f.to))
+      .sort((a,b)=>distance(f.to,a.state)-distance(f.to,b.state)).slice(0,cap);
+    for(const m of inside){
+      let contact=f.pool.get(m.id);
+      if(!contact || contact.spawn!==m.spawnSeq){
+        contact={next:this.now,count:0,spawn:m.spawnSeq};
+        f.pool.set(m.id,contact);
+      }
+      if(this.now<contact.next)continue;
+      contact.next=this.now+POISON_POOL.tickMs;
+      this.hitMonster(rt,m,{...h,at:this.now,hitIndex:contact.count++});
+    }
+    h.at=this.now;
+    this.pendingHits.push(h);
+  }
+
+  private resolveKnife(rt:PlayerRuntime,h:PendingHit) {
+    const p=rt.state, pool=this.targets(rt);
+    if (!p.assassinTrial || p.disconnected || this.exits.isFrozen(rt.playerId,this.now)) return;
+    if (h.toxin) {
+      const m=pool.get(h.targetId!);
+      if (m?.alive && m.spawnSeq===h.toxin.spawn && !m.shieldedFrom(p) && rt.venom?.get(m.id)===h.toxin)
+        this.hitMonster(rt,m,h);
+      return;
+    }
+    const k=h.knife!, move=KNIFE_MOVES.get(h.move.moveId)!;
+    if (move.moveId===D.step.id) {
+      p.stepUntil=h.at+STEP_DURATION;
+      p.stepRank=this.skillRank(rt,D.step.id);
+      return;
+    }
+    if(move.moveId===D.gust.id)return this.flyingKnife(rt,h,"gust");
+    if(move.moveId===D.mist.id)return this.flyingKnife(rt,h,"mist");
+    if(move.moveId===D.maze.id)return this.flyingKnife(rt,h,"maze");
+    const lunge=move.moveId===D.lunge.id;
+    const primary=k.primary ? pool.get(k.primary) : undefined;
+    const visible=(m:MonsterBrain)=>m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.collision,p,m.state);
+    if (lunge && (!primary || primary.spawnSeq!==k.spawn || !visible(primary) || distance(p,primary.state)>SHADOW_SPLASH)) return;
+    const area:AreaShape=move.spread
+      ? {shape:"cone",x:p.x,y:p.y,angle:h.angle,radius:h.beat.reach,spread:move.spread}
+      : {shape:"circle",x:p.x,y:p.y,radius:h.beat.reach};
+    const targets=[...pool.values()].filter(m=>
+      (lunge ? distance(primary!.state,m.state)<=SHADOW_SPLASH : isInArea(area,m.state.x,m.state.y,0)) && visible(m))
+      .sort((a,b)=>Number(b===primary)-Number(a===primary) || distance(p,a.state)-distance(p,b.state));
+    for (const m of targets) {
+      if (!k.victims.has(m.id) && k.victims.size<move.cap) k.victims.set(m.id,m.spawnSeq);
+      if (k.victims.get(m.id)!==m.spawnSeq) continue;
+      let factor=lunge && m!==primary ? .5 : 1;
+      if (move.moveId===D.cross.id && m===primary && m.spawnSeq===k.spawn) {
+        const shadow=rt.shadows?.get(m.id);
+        if (shadow && shadow.spawn===m.spawnSeq && shadow.until>=h.at)
+          k.bonus=markBonus(this.skillRank(rt,D.mark.id));
+        factor+= (k.bonus??0)/100;
+      }
+      this.hitMonster(rt,m,h,factor);
+    }
+  }
+
+  private knifeContact(rt:PlayerRuntime,m:MonsterBrain,h:PendingHit,hit:HitEvent,killed:boolean) {
+    const id=h.move.moveId, k=h.knife;
+    if (id===D.cross.id && k?.bonus && k.primary===m.id && k.spawn===m.spawnSeq && rt.shadows?.delete(m.id)) {
+      hit.knife={consume:true,breakAt:{x:m.state.x,y:m.state.y}};
+    }
+    if (killed) {
+      rt.shadows?.delete(m.id); rt.venom?.delete(m.id);
+      const rank=this.skillRank(rt,D.breath.id);
+      if (rank && !(m instanceof DuelTarget) && (rt.breathAt??0)<=this.now) {
+        const before=rt.growth.mp;
+        this.restoreMp(rt,breathMp(rank));
+        rt.breathAt=this.now+breathDelay(rank);
+        hit.knife={...hit.knife,mp:rt.growth.mp-before};
+      }
+      return;
+    }
+    if (!k) return;
+    // One poison per caster. The floor deals separate damage, so its later
+    // pulses must not keep postponing the three poison ticks.
+    const poisons=id===D.venom.id || id===D.maze.id || (id===D.mist.id && h.hitIndex===0);
+    const rank=poisons ? this.skillRank(rt,D.venom.id) : 0;
+    if (rank) {
+      const toxin={spawn:m.spawnSeq,until:h.at+3000,rank};
+      (rt.venom??=new Map()).set(m.id,toxin);
+      hit.knife={poison:true};
+      const percent=poisonPercent(rank,this.skillRank(rt,D.deep.id));
+      for (let i=1;i<=3;i++) this.pendingHits.push({
+        ...h, knife:undefined, flight:undefined, toxin, at:h.at+1000*i, hitIndex:10+i,
+        targetId:m.id, baseDamage:splitCut(percent,0,1),
+      });
+    }
+    if (k.primary!==m.id || k.spawn!==m.spawnSeq) return;
+    if (id===D.lunge.id) {
+      (rt.shadows??=new Map()).set(m.id,{spawn:m.spawnSeq,until:h.at+4000,rank:1});
+      hit.knife={mark:true};
+    }
+  }
+
   /**
    * ผู้เล่นตีโดนมอน 1 ครั้ง · factor = สัดส่วนดาเมจ (เป้ารองของผ่าหนัก)
    * (G6.10 แชมป์) มอนมีโล่และห้องเปิด BREAK: หักโล่ก่อน ส่วนเกินเข้า HP โล่แตก = สตัน (ใช้เวลาจังหวะโดน h.at)
@@ -1963,7 +2245,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       level: rt.state.level,
       rng: this.rng,
       // (G4.28) สาย Novice: โอกาสและดาเมจคริติคอลจากค่าพลังเสมอ แม้สวิตช์ผลอุปกรณ์ปิด · ทางอื่นเหมือนเดิม
-      criticalChance: rt.growth.noviceProfile || effects ? stats.critPct / 100 : WARRIOR_COMBAT.criticalChance,
+      criticalChance: (rt.growth.noviceProfile || effects ? stats.critPct / 100 : WARRIOR_COMBAT.criticalChance)
+        + (rt.state.assassinTrial ? critPoints(this.skillRank(rt,D.critical.id))/100 : 0),
       criticalMultiplier: rt.growth.noviceProfile ? (stats.critDamagePct ?? WARRIOR_COMBAT.criticalMultiplier * 100) / 100 : WARRIOR_COMBAT.criticalMultiplier,
       attackFactor: power,
     });
@@ -2013,7 +2296,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         hit.huntMark = {casterId:rt.sessionId,count:hunt.count,bonusPct:hunt.bonusPct,x:s.x,y:s.y};
       }
     }
-    if (factor !== 1 || group) hit.side = true;
+    if ((factor !== 1 && !h.knife?.bonus) || group) hit.side = true;
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
     if (!(m instanceof DuelTarget) && rt.growth.noviceProfile && damage > 0) {
@@ -2114,6 +2397,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       else rt.brands.set(m.id,{spawn:m.spawnSeq,until});
       hit.brand = {...h.fireOrigin,until,casterId:rt.sessionId};
     }
+    if ((h.knife || h.toxin) && hit.damage>0) this.knifeContact(rt,m,h,hit,killed);
     hit.hpAfter = s.hp;
     hit.killed = killed;
     if (h.burstRank) hit.burstHit = true;
@@ -2304,6 +2588,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
   /** ระดับสกิลที่เรียนแล้ว (รวมระดับเริ่ม) */
   private skillRank(rt: PlayerRuntime, skillId: string): number {
+    if (rt.state.assassinTrial) {
+      const skill = ASSASSIN_SKILL_BOOK.get(skillId);
+      return skill ? skillRankOf(rt.growth.record.skillsLearned, skill) : 0;
+    }
     // (G5.81) ผัง Novice: สกิล Novice หรือท่าเดิมที่สกิล Novice ใช้ (ดาบกวาด → ฟันฉับ) · สกิลอาชีพและติดตัว Warrior = 0
     if (rt.growth.noviceTree) {
       const def = NOVICE_SKILL_BOOK.get(skillId) ?? noviceSkillForMove(skillId);
@@ -2698,7 +2986,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       const pace = rt.growth.record.skillsLearned["warrior.pace"] ?? 0;
       const factor = guardSpeed(this.now, p.guardUntil, p.paceUntil, this.skillRank(rt, "warrior.guard"));
       const slow = this.monsterSlow.get(rt);
-      const speed = PLAYER.walkSpeed * (duel && duel.slowUntil>this.now ? .65 : 1) * (slow && slow.until > this.now ? slow.factor : 1) * factor * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
+      const speed = PLAYER.walkSpeed * (duel && duel.slowUntil>this.now ? .65 : 1) * (slow && slow.until > this.now ? slow.factor : 1) * factor * stepFactor(p,this.now) * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
       const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
@@ -2955,7 +3243,10 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     delete rt.pulse;
     rt.dewShots=0;
     rt.state.rootsReadyAt = rt.state.rootShieldUntil = rt.state.rootShield = 0;
-    // Clear Archer buff timers on death so they can be renewed after respawn.
+    // End class effects at death, including any delayed poison or blades.
+    if(rt.state.assassinTrial)this.pendingHits=this.pendingHits.filter(h=>h.sessionId!==rt.sessionId);
+    rt.state.stepUntil = rt.state.stepRank = 0;
+    rt.venom?.clear(); rt.shadows?.clear();
     rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
     rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;
     fallDown(rt, this.now);
@@ -3058,13 +3349,13 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   /** ลูกศร ลูกไฟ: จุดเริ่ม เป้า ปลายทางแทงทะลุ จุดกลางพายุหรือฝนไฟ · ผู้ยิง ปาร์ตี้ และคนที่ล็อกเป้าได้เสมอ */
-  private sendBolt(rt: PlayerRuntime, bolt: Pick<MageBoltEvent, "targetId" | "x" | "y" | "pierce" | "tempest" | "rain" | "air"> & Record<string, unknown>): void {
+  private sendBolt(rt: PlayerRuntime, bolt: Pick<MageBoltEvent, "targetId" | "x" | "y" | "pierce" | "tempest" | "rain" | "air" | "knifeFlight"> & Record<string, unknown>): void {
     this.sendFight(S2C.mageBolt, bolt, () => {
       const m = this.monsterBrains.get(bolt.targetId);
       const at: Point[] = [rt.state, { x: bolt.x, y: bolt.y }];
       if (m) at.push(m.state);
       if (bolt.pierce) at.push({ x: bolt.pierce.x + bolt.pierce.dx * bolt.pierce.length, y: bolt.pierce.y + bolt.pierce.dy * bolt.pierce.length });
-      const field = bolt.tempest ?? bolt.rain ?? bolt.air;
+      const field = bolt.tempest ?? bolt.rain ?? bolt.air ?? bolt.knifeFlight;
       if (field) at.push(field);
       const party = this.partyOfAny([rt]);
       return { at, always: (sid) => sid === rt.sessionId || party(sid) || this.locksOn(sid, m) };

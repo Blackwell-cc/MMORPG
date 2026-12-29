@@ -1,3 +1,5 @@
+import { AssassinCareer } from "./assassin-career.ts";
+import { createAssassinBoard } from "./assassin-skill-board.ts";
 import { smoothPanels } from "./panel-surface.ts";
 // หน้าต่างสกิลแบบ B (G4.6 · แชมป์ 15 ธ.ค. 2026) เปิดจากปุ่ม "สกิล" ในเมนู
 // ผังตาม previews/skills/design/outputs/v47-skill-layout-B-lv5.png (เจ้าของอนุมัติแบบ B 10 ธ.ค.) · วางบนผัง D2 1440 × 810
@@ -120,9 +122,12 @@ export class SkillWindow {
   private readonly planPanel: HTMLElement;
   private readonly warriorCareer: WarriorCareer;
   private archerCareer?: ArcherCareer;
+  private assassinCareer?: AssassinCareer;
   private get careers() {
+    if (this.assassinCareer && this.assassin && !this.assassin.frame.hidden) return this.assassinCareer;
     return this.frame.hidden && this.archerCareer ? this.archerCareer : this.warriorCareer;
   }
+  private assassin?: ReturnType<typeof createAssassinBoard>;
   private archer?: ArcherSkillBoard;
   private readonly changes: HTMLElement;
   private readonly minus: HTMLButtonElement;
@@ -273,7 +278,21 @@ export class SkillWindow {
   open(archer = false): void {
     if (this.opened) return;
     needWindowPictures();
-    this.frame.hidden = archer;
+    const assassin = this.growth?.skillTree === "assassin";
+    this.frame.hidden = archer || assassin;
+    if (this.assassin) this.assassin.frame.hidden = !assassin;
+    if (assassin) {
+      this.assassinCareer ??= new AssassinCareer(this.root, {
+        player: () => this.deps.getCareerPlayer?.(),
+        growth: () => this.growth,
+      });
+      this.assassin ??= createAssassinBoard(this.stage, () => this.close(), {
+        openCareer: () => this.assassinCareer?.open(),
+        learn: ranks => this.actions?.learnSkills?.(ranks) ?? false,
+        drag: (id,e) => this.deps.beginSkillDrag?.(id,e),
+      });
+      this.assassin.sync(this.growth,true);
+    }
     if (archer) {
       this.archerCareer ??= new ArcherCareer(this.root, {
         player: () => this.deps.getCareerPlayer?.(),
@@ -324,6 +343,7 @@ export class SkillWindow {
     // (G9.100) ผังของตัวละครตอนนี้ (Novice → Warrior = ผัง Warrior เริ่มโหลดตอนนี้)
     this.askTree(this.tree);
     this.archer?.sync(this.growth);
+    this.assassin?.sync(this.growth);
     this.careers.refresh();
     if (!this.pending && Object.keys(this.plan).length && !validPlan(g, this.plan)) {
       this.plan = {};
@@ -345,6 +365,7 @@ export class SkillWindow {
     }
     if (o.kind !== "skills") return;
     this.archer?.outcome(o.ok);
+    this.assassin?.outcome(o.ok);
     if (!this.pending) return;
     this.pending = false;
     this.feedback = o.ok ? "บันทึกการอัปสกิลแล้ว" : "ยังไม่ยืนยัน ตรวจสอบแต้มอีกครั้ง";
@@ -446,7 +467,8 @@ export class SkillWindow {
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !this.opened) return;
     e.stopPropagation();
-    if (this.frame.hidden && this.archer?.dismissPanel()) return;
+    if (this.assassin && !this.assassin.frame.hidden && this.assassin.dismissPanel()) return;
+    if (this.archer && !this.archer.frame.hidden && this.archer.dismissPanel()) return;
     if (!this.frame.hidden && this.resetPoints.dismiss()) return;
     if (this.careers.isOpen) {
       e.preventDefault();

@@ -685,7 +685,7 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
     },
     bodyReady(jobId, look) {
       const cls = warmClassOf(jobId);
-      if (off || !cls || cls === "novice") return true;
+      if (off || !cls || cls === "novice" || cls === "assassin") return true; // Assassin preloads its own rig in jobArtReady.
       try {
         return quiet.bodyReady(cls, () => {
           img ??= worldImages(scene);

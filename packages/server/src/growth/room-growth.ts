@@ -1,3 +1,4 @@
+import { ASSASSIN_SKILL_BOOK, TRIAL_POINTS, DAGGERS, critPoints } from "@upclass/shared/data/assassin.ts";
 import { GROWTH, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { emptyGearTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { openingStats, openingClass, seatCombatStats, gearEffectsOn, GearFractions, equippedStats } from "./combat-stats.ts";
@@ -179,7 +180,7 @@ export class GrowthSeat {
     return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel, this.jobId)-this.classPoints);
   }
   /** (G5.92) แต้มตั้งต้นของผังอาชีพ (9 · G5.108) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
-  get classPoints(): number { return classStartPoints(this.noviceTree); }
+  get classPoints(): number { return this.assassinTrial && !this.noviceProfile ? TRIAL_POINTS - skillPointsEarned(this.jobLevel) : classStartPoints(this.noviceTree); }
   mageSkillRank(id: string): number {
     const skill=MAGE_SKILL_BOOK.get(id);
     if (!this.mageSkills || !skill) return 0;
@@ -188,7 +189,9 @@ export class GrowthSeat {
     return skillRankOf(ranks,skill);
   }
 
-  configureTrial(ranged: boolean, archer: boolean) {
+  assassinTrial = false;
+  configureTrial(ranged: boolean, archer: boolean, assassin = false) {
+    this.assassinTrial = assassin;
     this.trialRanged = ranged;
     this.archerTrial = archer;
     if (openingClass(this) === "mage") this.mp = this.maxMp = GROWTH.mp.max + 32;
@@ -251,7 +254,7 @@ export class GrowthSeat {
    * คิดใหม่ทุกครั้ง ไม่บันทึกเป็นแต้ม · เพดานลงแต้มยังนับเฉพาะแต้มที่ลงเอง · Archer ทางเดิมไม่ใช้สูตรนี้ จึงไม่เปลี่ยน
    */
   noviceAdded(): StatBlock {
-    return { ...this.record.statsAdded, dex: this.record.statsAdded.dex + this.sightDex };
+    return { ...this.record.statsAdded, agi: this.record.statsAdded.agi + (this.assassinTrial ? this.record.skillsLearned[DAGGERS.instinct.id] ?? 0 : 0), dex: this.record.statsAdded.dex + this.sightDex };
   }
 
   snapshot(level: number): GrowthSnapshot {
@@ -268,7 +271,13 @@ export class GrowthSeat {
       result.stats = shown;
       result.statPoints = novicePointsLeft(level, this.record.statsAdded);
     }
-    if (this.archerTrial) {
+    if (this.assassinTrial) {
+      result.skillRanks = skillRanksOf(this.record.skillsLearned, ASSASSIN_SKILL_BOOK.values());
+      if (this.noviceProfile || !gearEffectsOn()) result.stats.agi+=result.skillRanks[DAGGERS.instinct.id]??0;
+      result.combat.critPct=Math.min(100,result.combat.critPct+critPoints(result.skillRanks[DAGGERS.critical.id]??0));
+      result.skillPoints = skillPointsLeft(this.jobLevel, this.record.skillsLearned, this.classPoints, this.jobId);
+    }
+    else if (this.archerTrial) {
       // Derived every snapshot. Never persist the passive as an allocated stat.
       const sight = this.sightDex;
       result.stats.dex += sight;
@@ -289,7 +298,7 @@ export class GrowthSeat {
       result.skillRanks = skillRanksOf(this.record.skillsLearned, NOVICE_SKILLS);
       result.skillPoints = noviceSkillPointsLeft(this.jobLevel, this.record.skillsLearned);
     }
-    result.skillTree = this.noviceTree ? "novice" : this.archerTrial ? "archer" : this.mageSkills ? "mage" : "warrior";
+    result.skillTree = this.assassinTrial ? "assassin" : this.noviceTree ? "novice" : this.archerTrial ? "archer" : this.mageSkills ? "mage" : "warrior";
     if (skillResetNeedsTicket(level)) result.skillResetNeedsTicket = true;
     return result;
   }
@@ -448,6 +457,7 @@ async function decideGrowth(
       if (locked) return {ok:false,reason:"class-locked",skillId:locked};
       return decideLearn(jobLevel,noviceLearned(cur.skillsLearned),ranks,NOVICE_SKILL_BOOK);
     }
+    if (seat.assassinTrial) return decideLearn(jobLevel, cur.skillsLearned, raw["ranks"], ASSASSIN_SKILL_BOOK, seat.classPoints, seat.jobId);
     return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : seat.mageSkills ? mageLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
       seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.classPoints+seat.mageBonusPoints,seat.jobId);
   }});

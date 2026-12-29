@@ -382,8 +382,8 @@ export const TH = {
     forged: (n: number) => `ตีบวก +${n}`,
     level: (n: number) => `Lv. ${n} ขึ้นไป`,
     anyClass: "ทุกอาชีพ",
-    classes: { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer" },
-    hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง" },
+    classes: { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin" },
+    hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง", dagger: "มีด · มือหลัก", offDagger: "มีด · มือรอง" },
     parts: { hand: "มือ", head: "หมวก", body: "เสื้อ", legs: "กางเกง" },
     weight: (each: string) => `น้ำหนัก ${each} WT`,
     weightAll: (each: string, all: string) => `น้ำหนัก ${each} WT · รวม ${all} WT`,
@@ -460,6 +460,8 @@ export const TH = {
     sellEach: (p: string) => `ชิ้นละ ${p} เหรียญ`,
     sellNo: "ร้านไม่รับซื้อ",
     describe: {
+      "weapon.shade-dagger": "มีดเงาจันทร์สำหรับ Assassin · มือหลัก · Lv.10",
+      "offhand.shade-dagger-red": "มีดพู่แดงเข้าคู่กับมีดเงาจันทร์สำหรับ Assassin · มือรอง · Lv.10",
       "weapon.acorn-bow": "คันธนูปีกด้วงสำหรับ Archer · มือหลัก · Lv.10",
       "weapon.leaf-staff": "คทาสำหรับ Mage · มือหลัก · Lv.10",
       "offhand.puffcap-book": "ตำราเวทสำหรับ Mage · มือรอง · Lv.10",
@@ -790,6 +792,8 @@ export const TH = {
 
 /** เหตุผลที่เซิร์ฟเวอร์ปฏิเสธ แปลเป็นไทย ถ้าไม่รู้จักแสดงรหัสเดิม */
 const REJECT_REASONS: Record<string, string> = {
+  "knife-no-target": "เลือกมอนที่อยู่ในระยะขว้างมีดและไม่มีสิ่งกีดขวาง",
+  "shadow-no-target": "ขยับเข้าใกล้มอนหรือเลือกเป้าที่มีที่ว่างด้านหลัง",
   cooldown: "ยังใช้ไม่ได้ รอคูลดาวน์",
   // (ลูกทีม ก 14 ธ.ค.) ใช้สกิลแต่มานาไม่พอ (เซิร์ฟเวอร์ตอบ หรือฉากทายไว้ก่อนส่ง)
   "no-mp": "มานาไม่พอ",

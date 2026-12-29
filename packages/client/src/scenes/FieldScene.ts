@@ -1,3 +1,5 @@
+import { gustTarget } from "@upclass/shared/rules/assassin.ts";
+import { DAGGERS, KNIFE_MOVES, SHADOW_REACH, stepFactor } from "@upclass/shared/data/assassin.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import { WARP_CALM_MS, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
@@ -133,6 +135,7 @@ import { ClassChangeTitle } from "../art/world/class-change-title.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { CLASS_CHOICE_LEVEL, classPointsReady } from "../logic/novice-choice.ts";
 import { WARRIOR_PATH } from "../ui/warrior-career.ts";
+import { ASSASSIN_PATH } from "../ui/assassin-career.ts";
 import { ARCHER_PATH } from "../ui/archer-career.ts";
 import { CLASS_TRAINER_ID } from "@upclass/shared/data/class-path-quest.ts";
 import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
@@ -1297,7 +1300,7 @@ export class FieldScene extends Phaser.Scene {
     this.frameTouch(now);
     if (this.naming?.open) {
       const player = this.link.state?.players?.get(this.link.sessionId);
-      if (player) this.naming.setClass(player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
+      if (player) this.naming.setClass(player.assassinTrial ? "assassin" : player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
     }
     if (this.arrival?.waitForName(this.link.status, this.link.entryName, !!this.naming?.open)) {
       this.keyTaps.clear();
@@ -1644,6 +1647,7 @@ export class FieldScene extends Phaser.Scene {
       // (G5.91) เพิ่งเปลี่ยนอาชีพ: หน้าตาเดิมจนแสงสว่างสุด (look) · แสงของคนอื่นก็จับจากสถานะเดียวกัน
       const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, (job, l) => this.world.jobArtReady?.(job, l.gear) ?? true);
       r.sprite.setAppearance?.(look.appearance);
+      r.sprite.setAssassinTrial?.(look.assassinTrial,(p.stepUntil??0)>this.serverNow);
       r.sprite.setMageTrial?.(look.mageTrial);
       r.sprite.setStarterOutfit?.(look.starterOutfit);
       r.sprite.setNovice?.(look.novice);
@@ -1733,7 +1737,7 @@ export class FieldScene extends Phaser.Scene {
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
     const guardFactor = guardSpeed(this.serverNow, mine.guardUntil ?? 0, mine.paceUntil ?? 0, this.knownSkillRanks?.["warrior.guard"] ?? 0);
-    const speedScale = pose.kind !== "alive" ? 0 : guardFactor * wingFactor(mine,this.serverNow) * (attacking ? warriorMoveFactor(this.selfAttackMoveId, GAME_RULES.attackMoveFactor, this.knownSkillRanks?.["warrior.pace"] ?? 0) : 1);
+    const speedScale = pose.kind !== "alive" ? 0 : guardFactor * stepFactor(mine,this.serverNow) * wingFactor(mine,this.serverNow) * (attacking ? warriorMoveFactor(this.selfAttackMoveId, GAME_RULES.attackMoveFactor, this.knownSkillRanks?.["warrior.pace"] ?? 0) : 1);
     if (thrusting && this.thrust) {
       const at = thrustPoint(this.thrust.path, ownT);
       this.predictor.reset(at.x, at.y, now);
@@ -1767,6 +1771,9 @@ export class FieldScene extends Phaser.Scene {
       s.setGear?.(this.activeGear());
     }
     s.setAppearance?.(look.appearance);
+    this.gate.setAssassin(!!mine.assassinTrial);
+    if(mine.assassinTrial)this.gate.setRate(this.ownRate*stepFactor(mine,this.serverNow));
+    s.setAssassinTrial?.(look.assassinTrial,(mine.stepUntil??0)>this.serverNow);
     s.setMageTrial?.(look.mageTrial);
     s.setStarterOutfit?.(look.starterOutfit);
     s.setNovice?.(look.novice);
@@ -1836,7 +1843,7 @@ export class FieldScene extends Phaser.Scene {
     this.classWatch.settle();
     this.liveClass = run.to;
     this.world.playSound?.("levelUp");
-    const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH }).find((c) => c.id === run.to);
+    const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH, assassin: ASSASSIN_PATH }).find((c) => c.id === run.to);
     if (path) this.classTitle?.show(run.to, path.name, path.english, performance.now() / 1000);
     if (!this.town) {
       const help = run.to === "archer" ? ARCHER_HELP : run.to === "mage" ? RANGED_HELP : TH.help;
@@ -2436,12 +2443,13 @@ export class FieldScene extends Phaser.Scene {
     }
     const shooter = this.isRanged() ? this.rangedPlayer() : undefined;
     const at = { x: r.rx, y: r.ry };
-    const range = shooter ? (shooter.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
+    const assassin = this.link.state?.players?.get(this.link.sessionId)?.assassinTrial;
+    const range = assassin ? 82 : shooter ? (shooter.archerTrial ? shotRange(shooter, this.serverNow) : MAGE_RANGE) : undefined;
     // (G12.26) Archer: ระยะถึงมอนตัวจริงในห้อง และหยุดวิ่งที่เกือบสุดระยะ เลขเดียวกับ AUTO
     const real = shooter?.archerTrial ? this.link.state?.monsters?.get(id) ?? at : at;
     const sight = collisionFor(this.mapId, FIRST_MAP);
     const step = this.clickAttack.step({
-      now, distance: Math.hypot(real.x - me.x, real.y - me.y), ...(range !== undefined ? { range } : {}), ...(shooter?.archerTrial ? { inside: SHOT_INSIDE } : {}),
+      now, distance: Math.hypot(real.x - me.x, real.y - me.y), ...(range !== undefined ? { range } : {}), ...(assassin ? {approach:70} : shooter?.archerTrial ? { inside: SHOT_INSIDE } : {}),
       // ยิงข้ามลำธารแล้วเลือดมอนเต็มกลับ (AUTO ก็อ้อมไปเหมือนกัน G12.17)
       clear: lineOfSight(sight, me, at) && !waterBetween(this.mapId)?.(me, at),
       walking: this.chaseWalk !== undefined,
@@ -2452,7 +2460,7 @@ export class FieldScene extends Phaser.Scene {
       this.autoWalk.stopAutoWalk();
       this.party.ownMove();
       this.followSteering = false;
-      if (this.clickMove.start(me, this.monsterWalk(id, range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
+      if (this.clickMove.start(me, this.monsterWalk(id, assassin ? 58 : range === undefined ? CLICK_STOP.monster : 60), now)) this.chaseWalk = this.clickMove.walking;
     } else if (step === "give-up") {
       this.hud.notice(this.rivalId ? "ไปหาคู่ประลองไม่ได้" : "ไปหามอนตัวนี้ไม่ได้", "info");
       this.stopChase();
@@ -2625,11 +2633,37 @@ export class FieldScene extends Phaser.Scene {
    */
   private skillTargetFrom(me: Vec2, skillId: string = GAME_RULES.skillMoveId): string | undefined {
     const move = moveForClass(getMove(skillId), this.isNovice(this.self?.key));
+    if(skillId===DAGGERS.mist.id || skillId===DAGGERS.maze.id){
+      const mouse=this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+      const lock=this.clickAttack.target;
+      const pointed=monsterUnder(mouse,this.targetCandidates());
+      const selected=pointed ?? (lock && this.isAliveMonster(lock) ? lock : undefined);
+      if(skillId===DAGGERS.mist.id) return selected;
+      const sight=collisionFor(this.mapId,FIRST_MAP);
+      const options=[...this.targetCandidates()].filter(t=>t.alive && lineOfSight(sight,me,t)).map(t=>({...t,hp:1}));
+      return pickNearestInReach(me,options,skillReach(move!),selected)?.id;
+    }
+    if(skillId===DAGGERS.lunge.id){
+      const mouse=this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+      const lock=this.clickAttack.target;
+      if(lock && this.isAliveMonster(lock))return lock;
+      const wanted=monsterUnder(mouse,this.targetCandidates());
+      const sight=collisionFor(this.mapId,FIRST_MAP);
+      const options=[...this.targetCandidates()].filter(t=>t.alive && lineOfSight(sight,me,t))
+        .map(t=>({...t,hp:1}));
+      return pickNearestInReach(me,options,SHADOW_REACH,wanted)?.id;
+    }
     if (!move || !facesNearest(move)) return undefined;
     const bash = skillId === WARRIOR_BASH.moveId;
     const reach = skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0);
     const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
     const current = this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined;
+    const knife=KNIFE_MOVES.get(skillId);
+    if(knife?.spread){
+      const sight=collisionFor(this.mapId,FIRST_MAP);
+      const visible=list.filter(t=>t.hp && Math.hypot(t.x-me.x,t.y-me.y)<=reach && lineOfSight(sight,me,t));
+      return gustTarget(me,visible,reach,knife.spread,knife.cap,skillId===DAGGERS.gust.id)?.id;
+    }
     return pickNearestInReach(me, list, reach, bash ? current : undefined)?.id;
   }
 
@@ -2848,7 +2882,7 @@ export class FieldScene extends Phaser.Scene {
     this.classPathPage??=new ClassPathPage(document.body,{
       player:()=>{const me=this.link.state?.players?.get(this.link.sessionId);return me?{name:me.name,level:me.level}:undefined;},
       growth:()=>this.lastGrowth,
-      paths:()=>classPaths({warrior:WARRIOR_PATH,archer:ARCHER_PATH}),
+      paths:()=>classPaths({warrior:WARRIOR_PATH,archer:ARCHER_PATH,assassin:ASSASSIN_PATH}),
       state:()=>{
         const level=this.link.state?.players?.get(this.link.sessionId)?.level??0;
         if(this.growthJob!=="novice")return "classed";
@@ -3099,6 +3133,7 @@ export class FieldScene extends Phaser.Scene {
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
     // (G2.12) ผัง Novice: ดาบกวาด/กระแทกโล่ = ฟันฉับ/โล่ผลัก ใช้มานาตามตาราง Novice (เท่าที่เซิร์ฟเวอร์หัก)
+    if (kind === "skill" && this.link.state?.players.get(this.link.sessionId)?.assassinTrial && (!skillId || !KNIFE_MOVES.has(skillId) || !this.knownSkillRanks?.[skillId])) return false;
     if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.skillTree === "novice")) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;
@@ -3135,6 +3170,8 @@ export class FieldScene extends Phaser.Scene {
       this.skillLockId = targetId;
       this.skillLockUntil = this.selfAttackUntil;
     }
+    // Blink needs a confirmed landing and facing before starting its single cut.
+    if(plan.moveId===DAGGERS.lunge.id || plan.moveId===DAGGERS.maze.id)return true;
     this.queueSwing({ at: startLocal, requestId, angle, spec: this.swingSpecFor(moveForClass(plan.move, this.isNovice(this.self?.key)), plan, plan.rate), ...(targetId ? { targetId } : {}) }, now);
     return true;
   }
@@ -3274,6 +3311,22 @@ export class FieldScene extends Phaser.Scene {
     const matched = own && this.pendingAttacks.take(e.requestId) !== undefined;
     if (own && e.actorKind === "player") this.confirmOwnAction(e, matched);
     // (G5.19) แทงเปิดทางของเรา: เซิร์ฟเวอร์พาตัวไปตามทางนี้ (หยุดก่อนกำแพงแล้ว) ตัวเราเลื่อนตามโดยไม่เทียบตำแหน่ง
+    const blink=e.moveId===DAGGERS.lunge.id && e.path;
+    if(blink){
+      const now=performance.now();
+      if(own){
+        this.predictor.reset(blink.toX,blink.toY,now);
+        this.lastSelfStepAt=now;
+        this.selfFacing=e.angle??this.selfFacing;
+        this.skillLockId=e.targetId;
+      } else {
+        const remote=this.others.get(e.actorId);
+        if(remote){
+          remote.buffer.reset(now,blink.toX,blink.toY);
+          remote.rx=blink.toX;remote.ry=blink.toY;
+        }
+      }
+    }
     if (own && e.actorKind === "player" && e.path) {
       this.thrust = { path: e.path, holdUntil: e.path.toAt + this.link.rttMs() + SERVER_TICK_MS + 50 };
     }
@@ -3305,7 +3358,7 @@ export class FieldScene extends Phaser.Scene {
     }
 
     // ท่าของผู้เล่นที่เรายังไม่ได้เล่นภาพไปก่อน (ของคนอื่น หรือของเราหลังรีเฟรช)
-    if (e.actorKind !== "player" || matched) return;
+    if (e.actorKind !== "player" || (matched && !blink && e.moveId!==DAGGERS.maze.id)) return;
     const from = own ? this.selfPos() : this.remotePos(this.others.get(e.actorId));
     if (!from) return;
     const target = e.targetId ? this.entityPos(e.targetId) : undefined;
@@ -3319,7 +3372,7 @@ export class FieldScene extends Phaser.Scene {
     const spec = this.swingSpecFor(move, { kind, comboIndex: kind === "basic" ? (e.comboIndex ?? 0) : null }, eventRate(e));
     this.world.playSwing({ ...spec, from, angle, own, actorId: e.actorId, elapsedMs: Math.max(0, this.serverNow - e.startedAt) });
     if (kind === "skill" && e.angle !== undefined) this.world.setSwingAngle?.(e.actorId, e.moveId, e.angle);
-    if (e.path) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
+    if (e.path && !blink) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
     this.noteSwing({ at: performance.now(), own, actorId: e.actorId, moveId: e.moveId, angle, actionId: e.actionId, ...(e.targetId ? { targetId: e.targetId } : {}) });
   }
 
@@ -3365,6 +3418,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.town) this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId);
     // (G8.42) มอนตีเรา (รวมหลบได้) หรือลูกและไฟไหม้ของเราเพิ่งโดนมอน = ยังสู้อยู่
     if (!this.town && (e.targetId === this.link.sessionId || (e.targetKind === "monster" && this.actionActors.get(e.actionId) === this.link.sessionId))) this.warpCalm.fought(performance.now());
+    if(e.knife && this.actionActors.get(e.actionId)===this.link.sessionId)this.world.knifeContact?.(e.targetId,e.knife);
     if (e.huntMark && e.huntMark.casterId === this.link.sessionId && !document.hidden) {
       this.world.confirmMark?.(e.targetId,e.huntMark);
     }
@@ -3512,7 +3566,7 @@ export class FieldScene extends Phaser.Scene {
     this.growthJob = g.jobId;
     this.lastGrowth = g;
     this.classPathPage?.update();
-    this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;
+    this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer",assassin:"Assassin"}[g.jobId] ?? "Novice") : undefined;
     this.ownRate = attackRate(g.combat);
     this.gate.setRate(this.ownRate);
     // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
@@ -3798,7 +3852,7 @@ export class FieldScene extends Phaser.Scene {
       if(this.noviceGrowth)this.novicePanel?.update(this.noviceGrowth,mine.level);
       const duel=this.social.duel;
       const practice=duel?.spar.fighters[duel.me];
-      this.hud.setPlayerStats({ jobLabel: this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
+      this.hud.setPlayerStats({ jobLabel: mine.assassinTrial ? "Assassin" : this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
     }
     this.hud.setGuardStatus?.(mine && !this.peaceful && mine.hp>0 ? (mine.guardUntil ?? 0)-this.serverNow : 0, mine?.guardDefPct ?? 0);
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
@@ -3813,6 +3867,7 @@ export class FieldScene extends Phaser.Scene {
       (mine?.rootShieldUntil ?? 0)-this.serverNow,mine?.rootShield ?? 0);
     this.hud.setBurstStatus?.(mine?.archerTrial && !this.peaceful ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);
     const wingMs = (mine?.wingUntil ?? 0) - this.serverNow;
+    this.hud.setStepStatus?.(mine?.assassinTrial ? mine.stepRank??0 : 0,Math.max(0,(mine?.stepUntil??0)-this.serverNow));
     this.hud.setWingStatus?.(mine?.archerTrial && !this.peaceful ? mine.wingRank ?? 0 : 0,wingMs);
     if (this.rangedPlayer()?.archerTrial) this.hud.setCooldown?.("skill1", Math.max(0,this.pierceReady-this.serverNow), ARCHER_PIERCE.cooldownMs);
     else this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);
@@ -5220,16 +5275,18 @@ interface ClassLook {
   mageTrial: boolean;
   starterOutfit: boolean;
   novice: boolean;
+  assassinTrial: boolean;
   archerTrial: boolean;
   gear: Parameters<NonNullable<PlayerSprite["setGear"]>>[0];
   forge: number;
 }
-function lookOf(p: { appearance?: unknown; mageTrial?: boolean; starterOutfit?: boolean; novice?: boolean; archerTrial?: boolean; forgeLevels?: { get(slot: string): number | undefined } }, gear: ClassLook["gear"]): ClassLook {
+function lookOf(p: { appearance?: unknown; assassinTrial?: boolean; mageTrial?: boolean; starterOutfit?: boolean; novice?: boolean; archerTrial?: boolean; forgeLevels?: { get(slot: string): number | undefined } }, gear: ClassLook["gear"]): ClassLook {
   return {
     appearance: p.appearance as ClassLook["appearance"],
     mageTrial: !!p.mageTrial,
     starterOutfit: !!p.starterOutfit,
     novice: !!p.novice,
+    assassinTrial: !!p.assassinTrial,
     archerTrial: !!p.archerTrial,
     gear,
     forge: p.forgeLevels?.get(p.archerTrial ? "left-hand" : "right-hand") ?? 0,

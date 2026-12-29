@@ -148,11 +148,11 @@ export class WarmQueue<T> {
 }
 
 /** อาชีพที่มีชุดเตรียมภาพสกิล (ตามรหัส jobId ของ growth) · อาชีพอื่น/ไม่รู้ = ไม่มีงานสกิล */
-export type WarmClass = "novice" | "warrior" | "archer" | "mage";
+export type WarmClass = "novice" | "warrior" | "archer" | "mage" | "assassin";
 export function warmClassOf(jobId: string | undefined): WarmClass | undefined {
   // hunter-trainee (TRAINEE_JOB_ID) = อาชีพเริ่มเดิมก่อนมี Novice ใช้ท่าและสกิล Warrior ทั้งชุด
   if (jobId === "hunter-trainee") return "warrior";
-  return jobId === "novice" || jobId === "warrior" || jobId === "archer" || jobId === "mage" ? jobId : undefined;
+  return jobId === "novice" || jobId === "warrior" || jobId === "archer" || jobId === "mage" || jobId === "assassin" ? jobId : undefined;
 }
 
 /** ชนิดมอนที่ต้องเตรียม: ไม่ซ้ำ เรียงตามที่เจอก่อน ตัดค่าว่าง */

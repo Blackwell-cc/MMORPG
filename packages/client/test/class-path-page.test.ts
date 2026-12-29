@@ -26,7 +26,7 @@ test("G15.49 the Novice picture sits in a face box the size of the Warrior and A
   assert.match(page, /\.cp-face img\{position:absolute;inset:0;width:100%;height:100%;object-fit:contain\}/);
   // Mage ยังไม่มีภาพ (กำลังพัฒนา): ไม่เพิ่มภาพใหม่
   const portraits = /const PORTRAIT[^=]*= \{([^}]*)\}/.exec(page)?.[1] ?? "";
-  assert.deepEqual([...portraits.matchAll(/(\w+):/g)].map((m) => m[1]), ["warrior", "archer"]);
+  assert.deepEqual([...portraits.matchAll(/(\w+):/g)].map((m) => m[1]), ["warrior", "archer", "assassin"]);
 });
 
 test("G5.90 Warrior and Archer open the picture map shared with the skill page; only Mage keeps the text page", () => {
@@ -50,10 +50,10 @@ test("G5.118 class 2 and 3 say they are not open yet on every career page, and e
   const dialog = src("ui/career-dialog.ts");
   assert.match(dialog, /export function lockSign[^{]*\{\s*if \(classIsOpen\(tier\)\) return;/, "คลาสที่เปิดแล้วไม่มีป้าย");
   assert.doesNotMatch(dialog, /disabled/, "ป้ายไม่ปิดปุ่ม");
-  for (const f of ["ui/warrior-career.ts", "ui/archer-career.ts"]) {
+  for (const f of ["ui/warrior-career.ts", "ui/portrait-career.ts"]) {
     const page = src(f);
     assert.match(page, /lockSign\(head, tier\);/, f + " หัวคอลัมน์");
-    assert.match(page, /lockSign\((scene|cover\(card, job\)), job\.tier\);/, f + " การ์ด");
+    assert.match(page, /lockSign\((scene|this\.cover\(card, job\)), job\.tier\);/, f + " การ์ด");
     assert.match(page, /lockSign\((side|bio), job\.tier, "line"\);/, f + " หน้ารายละเอียด");
     assert.match(page, /NOT_OPEN_MAP, /);
     assert.match(page, /withLock\("ดู/, f + " โปรแกรมอ่านหน้าจอได้ยินด้วย");
@@ -76,7 +76,7 @@ test("G5.90 the map pictures load quietly once the class quest can open, after t
   const page = src("ui/class-path-page.ts");
   const warm = page.slice(page.indexOf("export function warmClassPath"), page.indexOf("const style = "));
   assert.match(warm, /if \(warm\) return;/);
-  assert.match(warm, /\[PORTRAIT\.warrior!, \.\.\.covers, \.\.\.ARCHER_CAREER_PICTURES, \.\.\.icons, advanced\]/);
+  assert.match(warm, /\[PORTRAIT\.warrior!, \.\.\.covers, \.\.\.ARCHER_CAREER_PICTURES, \.\.\.ASSASSIN_CAREER_PICTURES, \.\.\.icons, advanced\]/);
   assert.match(warm, /afterCover\(\(\) => \{/);
   assert.match(src("ui/warrior-career-style.ts"), /WARRIOR_CAREER_PICTURES = \{ covers: \[root \+ "v109-jobs\.png", rampart, standards\], advanced: tiles \}/);
   assert.match(src("ui/archer-career.ts"), /ARCHER_CAREER_PICTURES = \[scenery\(1\), scenery\(2\), \.\.\.jobs\.map/);

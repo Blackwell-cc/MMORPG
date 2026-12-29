@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type LearnSkillsResult } from "@upclass/shared";
+import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { GROWTH, SKILLS } from "@upclass/shared/data/growth.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
@@ -92,7 +93,7 @@ const stored = async (playerId: string) => { const g = await services.growth.loa
 
 test("G4.34 เซฟเดิม Job 10 EXP 0 ของทุกอาชีพไปต่อเป็น Job 11 จากการล่าจริง และได้แต้มเพิ่ม 1", async () => {
   // Mage ได้แต้มจาก Job สองเท่าถึง Job 10 (G5.103) จึงมี 27 (แต้มตอนเปลี่ยนอาชีพ 9 · G5.108) แล้วหลังจากนั้นขึ้นทีละ 1 เท่าอาชีพอื่น
-  const before: Record<FirstClass, number> = { warrior: 18, archer: 18, mage: 27 };
+  const before: Record<FirstClass, number> = { warrior: 18, archer: 18, assassin: 18, mage: 27 };
   for (const job of FIRST_CLASSES) {
     const key = `job10-${job}`, playerId = await saved(key, job, 20, 10);
     const a = await enter(key), g = a.p.growths[0]!;
@@ -147,9 +148,9 @@ test("G4.34 ตัวละคร Lv 50 ยังได้ Job EXP จนถึ�
 
 test("G4.34 แต้มที่ Job 50 ใช้เรียนได้จริง ไม่เกินที่ได้ และไม่พอเรียนครบทุกสกิล", async () => {
   const books: Record<FirstClass, ReadonlyMap<string, { id: string; maxRank: number }>> = {
-    warrior: new Map(SKILLS.map((s) => [s.id, s])), mage: MAGE_SKILL_BOOK, archer: ARCHER_SKILL_BOOK,
+    warrior: new Map(SKILLS.map((s) => [s.id, s])), mage: MAGE_SKILL_BOOK, archer: ARCHER_SKILL_BOOK, assassin: ASSASSIN_SKILL_BOOK,
   };
-  const points: Record<FirstClass, number> = { warrior: 58, archer: 58, mage: 67 };
+  const points: Record<FirstClass, number> = { warrior: 58, archer: 58, assassin: 58, mage: 67 };
   for (const job of FIRST_CLASSES) {
     const key = `job50-${job}`;
     await saved(key, job, 50, 50);

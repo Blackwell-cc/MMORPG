@@ -12,7 +12,7 @@ const warrior: PathJob[] = [
 
 test("G5.84 the three first classes come Warrior, Archer, Mage; a class without path data has no branches (shown as กำลังพัฒนา)", () => {
   const paths = classPaths({ warrior });
-  assert.deepEqual(paths.map((p) => p.id), ["warrior", "archer", "mage"]);
+  assert.deepEqual(paths.map((p) => p.id), ["warrior", "archer", "mage", "assassin"]);
   assert.equal(paths[0]!.name, "นักรบ");
   assert.equal(paths[0]!.text, "ดาบ");
   const mage = paths[2]!;

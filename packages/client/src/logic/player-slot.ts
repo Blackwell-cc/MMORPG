@@ -4,5 +4,6 @@ export function playerSlot(search = location.search): string {
   const slot = (params.get("slot") ?? "").replace(/[^a-z0-9_-]/gi, "").slice(0, 16);
   // A dot cannot occur in a user slot. Preserve all existing Warrior keys and room tickets.
   return params.get("mage") === "1" ? "mage." + (slot || "main.default")
-    : params.get("archer") === "1" ? "archer." + (slot || "main.default") : slot;
+    : params.get("archer") === "1" ? "archer." + (slot || "main.default")
+    : params.get("assassin") === "1" ? "assassin." + (slot || "main.default") : slot;
 }

@@ -33,6 +33,7 @@ export const LEGACY_GEAR_BONUS: Readonly<Record<string, Bonus>> = {
   "top.tracker-outfit": { def: 2, hp: 5 },
   "bottom.tracker-pants": { def: 1 },
   "weapon.tracker-sword": { atk: 7 },
+  "weapon.shade-dagger": { atk: 7 },
   "weapon.acorn-bow": { atk: 7 },
   "weapon.leaf-staff": { matk: 6 },
   "offhand.puffcap-book": { mp: 12 },

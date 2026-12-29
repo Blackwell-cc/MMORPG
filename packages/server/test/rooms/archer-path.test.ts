@@ -152,6 +152,7 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
 // ตัว Novice จึงได้ค่าพลังแบบ progression ไม่มี profile novice ไคลเอนต์ไม่สร้างแผงเลือกอาชีพ · เปิดสมดุลคลาสด้วย
 // (UPCLASS_CLASS_BALANCE) เพราะเดิมตัว Novice ได้คลาสตั้งต้นทดลองไปด้วย (MP ของ Mage ถูกทับตอนเข้าเกมใหม่)
 for(const row of [
+  {job:"assassin" as const,add:{str:11,agi:6,vit:4},hp:170,mp:76},
   {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:170,mp:76},
   {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:160,mp:118},
 ])test(`G1.26 with gear effects and class balance on, a Novice keeps the Novice formula and changes into ${row.job} at Lv10`,async()=>{
@@ -182,6 +183,7 @@ for(const row of [
     assert.equal(after.growth.combat!.openingClass,undefined,"ไม่รับค่าตั้งต้นคลาสทดลอง");
     if(rt.growth.gearBonus.hp===0)assert.deepEqual([want.maxHp,want.maxMp],[row.hp,row.mp],"ตัวเลขเดียวกับตาราง novice.test.ts");
     const st=room.state.players.get(p.sessionId)!;
+    assert.equal(st.assassinTrial,row.job==="assassin");
     assert.equal(st.maxHp,want.maxHp);assert.equal(st.archerTrial,row.job==="archer");assert.equal(st.mageTrial,row.job==="mage");
     await p.sdk.leave();
     await until(()=>!room.state.players.has(p.sessionId),"ออก");
@@ -190,6 +192,8 @@ for(const row of [
     assert.equal(g.jobId,row.job);assert.equal(g.combat?.profile,"novice");
     assert.equal(g.combat!.maxHp,want.maxHp);assert.equal(g.maxMp,want.maxMp,"เข้าเกมใหม่ MP ไม่ถูกค่าคลาสทดลองทับ");
     assert.equal(next.state.players.get(back.sessionId)!.maxHp,want.maxHp);
+    assert.equal(next.state.players.get(back.sessionId)!.assassinTrial,row.job==="assassin");
+    if(row.job==="assassin")assert.equal(g.skillTree,"assassin");
   }finally{setGearEffects(prior);setClassTrial(false);}
 });
 

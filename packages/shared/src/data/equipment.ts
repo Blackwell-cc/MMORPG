@@ -11,22 +11,24 @@ import { ITEM } from "./items.ts";
 export { EQUIP_SLOTS, type EquipSlot } from "../protocol.ts";
 
 // G7.91 · Shared clothing, explicit class hats, and primary/secondary equipment slots.
-export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer";
-export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow" | "quiver";
+export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer" | "assassin";
+export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow" | "quiver" | "dagger" | "offDagger";
 
 export const HAND_RULES = {
   sword: { slot: "right-hand", roles: ["hunter-trainee", "novice", "warrior"] },
   shield: { slot: "left-hand", roles: ["novice", "warrior"] },
   staff: { slot: "right-hand", roles: ["mage"] },
   spellbook: { slot: "left-hand", roles: ["mage"] },
+  dagger: { slot: "right-hand", roles: ["assassin"] },
+  offDagger: { slot: "left-hand", roles: ["assassin"] },
   bow: { slot: "right-hand", roles: ["archer"] },
   quiver: { slot: "left-hand", roles: ["archer"] },
 } as const satisfies Record<HandKind, { slot: EquipSlot; roles: readonly EquipmentClass[] }>;
 
 // G18.29: the current playable roles are Warrior by default, Mage and Archer.
 // All three share a provisional growth jobId. G5.1 must supply the actual role once enabled.
-export function equipmentClassOf(player: { novice?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
-  return player.novice ? "novice" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
+export function equipmentClassOf(player: { novice?: boolean; assassinTrial?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
+  return player.novice ? "novice" : player.assassinTrial ? "assassin" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
 const MEADOW_HATS = {
@@ -135,6 +137,8 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
     held(ITEM.leafStaff, "staff", 10),
     ...Object.keys(MEADOW_HATS).map(id => piece(id, "head", 10)),
     held(ITEM.oakQuiver, "quiver", 10),
+    held(ITEM.shadeDagger, "dagger", 10),
+    held(ITEM.shadeOffhand, "offDagger", 10),
     held(ITEM.acornBow, "bow", 10),
     held(ITEM.puffcapBook, "spellbook", 10),
     ...TRAINING.map(item => "hand" in item

@@ -1,0 +1,7 @@
+@import '../archer-field/field.css';
+#fill{background:linear-gradient(#fff3d0,#ffbf68 46%,#bd492e)}
+#portrait{background:radial-gradient(#cc805a,#57343b)}
+#target{min-width:220px}
+#status{font-size:13px}
+#touch #attack{border-radius:50%;width:68px;height:68px;background:linear-gradient(#bd6046,#7b2824);color:#fff3cb}
+@media(max-width:550px){#target{min-width:0}}

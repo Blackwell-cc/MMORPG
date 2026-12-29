@@ -1,3 +1,6 @@
+import { KnifeFlights } from "./assassin-flights.ts";
+import { statusGlyph, breakShadow } from './assassin-fx.ts';
+import { DAGGERS, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { renderScale } from "../../logic/render-scale.ts";
 import { touchMode } from "../../logic/touch-mode.ts";
 import { ON_GPU } from "../steady-canvas.ts";
@@ -77,6 +80,7 @@ import {
 import { paintDash, durationS as DASH_FX_S } from "./codex/dash-v82/paint-dash.mjs";
 import { paintWalkMarker, durationS as WALK_FX_S } from "./codex/walk-marker-v96/paint-walk-marker.mjs";
 import { ICON_COIN, iconRect, worldImages, worldPicture, type WorldImages } from "./assets.ts";
+import * as assassin from "./assassin-art.ts";
 import { ArcherArt } from "./archer-art.ts";
 import { BurstArt } from "./archer-burst.ts";
 import { RootArt } from "./archer-roots.ts";
@@ -337,6 +341,7 @@ export class ArtWorld implements WorldRenderer {
   /** (G5.91) ภาพของอาชีพนี้และของที่สวมครบ วาดได้ทั้งตัวไหม (ไม่ครบ = แสงค้างรอก่อนสลับชุด) */
   jobArtReady(job: JobKey, gear?: WornGear): boolean {
     const worn = this.gearReady(gear);
+    if (job === "assassin") { void assassin.ready(); return assassin.loaded() && worn; }
     if (job === "archer") { this.archer.preload(); return this.archer.ready() && worn; }
     if (job === "mage") { this.mage.preload(); return this.mage.ready() && worn; }
     return worn;
@@ -371,6 +376,24 @@ export class ArtWorld implements WorldRenderer {
     lastContact?:{index:number;point:{x:number;y:number}};
   }>();
   private readonly mageContacts: {id:string;target:string;point?:{x:number;y:number};from:{x:number;y:number};at:number;radius:number}[]=[];
+  private readonly nightCues=new WeakMap<object,number>();
+  private readonly shatters:{x:number;y:number;at:number}[]=[];
+  private readonly flights=new KnifeFlights();
+  private readonly knifeMarks=new Map<string,{poison?:number;mark?:number}>();
+  private knifeMp?:{at:number;mp:number};
+  knifeContact(id:string,fx:NonNullable<import("@upclass/shared").HitEvent["knife"]>){
+    const state=this.knifeMarks.get(id)??{};
+    const at=nowS();
+    if(fx.poison)state.poison=at;
+    if(fx.mark)state.mark=at;
+    if(fx.consume){
+      delete state.mark;
+      if(fx.breakAt)this.shatters.push({x:toDemo(fx.breakAt.x),y:toDemo(fx.breakAt.y),at});
+    }
+    if(fx.mp)this.knifeMp={at,mp:fx.mp};
+    this.knifeMarks.set(id,state);
+  }
+
   private readonly mageStatuses=new Map<string,Map<string,{at:number;duration:number}>>();
   /** ภาพท่าพุ่ง V82 ต่อผู้เล่น (ฉากส่งทุกเฟรมผ่าน PlayerSprite.setDash) · ชั้นท่าพุ่งของลูกทีม ง รอบ 11 */
   private readonly dashFx = new Map<string, DashFx>();
@@ -545,6 +568,7 @@ export class ArtWorld implements WorldRenderer {
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
+      this.flights.clear();this.knifeMarks.clear();
       this.moonRipples.clear();
       this.effects = [];
       this.pickups = [];
@@ -730,7 +754,7 @@ export class ArtWorld implements WorldRenderer {
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
     // (G9.80 ต่อ 2) หมวกฝึกมาจากแผ่นหมวกที่โหลดทีหลังหัว: แผ่นมาแล้ววาดใหม่ (ไม่สวมหมวกฝึก = ไม่แตะแผ่น)
     const hat = trainingCapOn(p.rigBits) && !!p.look.head?.hatSheet?.();
-    const key = [p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
+    const key = [assassin.has(p),p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
 
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
@@ -739,7 +763,9 @@ export class ArtWorld implements WorldRenderer {
     canvas.width = 388;
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
-    if (archer) {
+    if (assassin.has(p)) {
+      if (!assassin.portrait(c,p.rigBits,p.starterOutfit)) return;
+    } else if (archer) {
       if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
     } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit,p.novice)) return;
 
@@ -771,6 +797,7 @@ export class ArtWorld implements WorldRenderer {
     (this.archer.has(e.actorId) ? this.archer : this.mage).cast(e,start);
   }
   rangedBolt(e: import("@upclass/shared").MageBoltEvent, elapsed: number): void {
+    if(e.knifeFlight)return this.flights.launch(e,nowS()-elapsed/1000);
     if (e.projectile === "arrow") {
       this.archer.launch(e, nowS()-elapsed/1000, this.monsters);
       if (this.players.get(e.actorId)?.isSelf && (e.arrowIndex ?? 0) < 3) this.cue("bow", e.arrowIndex ?? 0);
@@ -843,6 +870,7 @@ export class ArtWorld implements WorldRenderer {
       ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
       : undefined));
     return {
+      setAssassinTrial: (enabled,step) => assassin.set(view,enabled,step),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
       setNovice: (novice) => { view.novice=novice; },
@@ -1024,6 +1052,11 @@ export class ArtWorld implements WorldRenderer {
 
   /** (G5.19) แทงเปิดทาง: ทางพุ่งจริงจากเซิร์ฟเวอร์ */
   setStrikePath(actorId: string, moveId: string, path: { x: number; y: number; toX: number; toY: number }): void {
+    if(moveId===DAGGERS.lunge.id){
+      const p=this.players.get(actorId);
+      if(p)assassin.blink(p,path,nowS());
+      return;
+    }
     this.players.get(actorId)?.rig.setStrikePath(moveId, path, nowS());
   }
 
@@ -1034,7 +1067,10 @@ export class ArtWorld implements WorldRenderer {
   setSwingAngle(actorId: string, moveId: string, angle: number): void {
     const p = this.players.get(actorId);
     const a = p?.action;
-    if (a && a.move.moveId === moveId && !a.contacted && Number.isFinite(angle)) a.angle = angle;
+    if (a && a.move.moveId === moveId && !a.contacted && Number.isFinite(angle)) {
+      a.angle = angle;
+      if (KNIFE_MOVES.has(moveId)) a.facing = Math.cos(angle) < 0 ? -1 : 1;
+    }
     // (G5.19) สกิลที่หันหาตัวใกล้สุด: ภาพหันตามมุมที่เซิร์ฟเวอร์ใช้จริง
     const run = p?.rig.run;
     if (run && run.def.moveId === moveId) run.setAngle(angle);
@@ -1654,16 +1690,18 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
+    this.flights.paint(ctx,now,true,rigCalm,this.monsters);
     this.archer.stormGround(ctx,now,rigCalm);
     this.burst.ground(ctx,now,rigCalm);
     this.dew.draw(ctx,now,rigCalm,this.players,true);
     for (const p of this.players.values()) {
+      if (assassin.has(p)) assassin.ground(ctx,p,now,rigCalm);
       if (this.archer.has(p.id) && p.wx>=view.x-150 && p.wx<=view.right+150 && p.wy>=view.y-85 && p.wy<=view.bottom+85)
         this.archer.ground(ctx,p,now,rigCalm);
     }
     if (RIG_ON) this.drawRigGround(ctx, view, now, rigCalm, img as unknown as RigArt);
     else {
-      const charging = [...this.players.values()].filter((p) => p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
+      const charging = [...this.players.values()].filter((p) => !assassin.has(p) && p.action?.kind === "skill" && !p.action.contacted && now >= p.action.startAt);
       paintWarriorGround(ctx, this.effects, this.groundAction(charging[0], now), charging[0] ?? { x: 0, y: 0 }, now, CALM);
       for (const p of charging.slice(1)) paintWarriorGround(ctx, [], this.groundAction(p, now), p, now, CALM);
     }
@@ -1749,6 +1787,24 @@ export class ArtWorld implements WorldRenderer {
     }
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
+    this.flights.paint(ctx,now,false,rigCalm,this.monsters);
+    for(let i=this.shatters.length-1;i>=0;i--){
+      const fx=this.shatters[i]!,age=now-fx.at;
+      if(age>=.56)this.shatters.splice(i,1);
+      else breakShadow(ctx,fx.x,fx.y,age/.56,rigCalm);
+    }
+    if(this.knifeMp){
+      const p=this.selfView(), age=now-this.knifeMp.at;
+      if(age>1||!p)this.knifeMp=undefined;
+      else{
+        ctx.save();ctx.globalAlpha*=Math.min(1,3*(1-age));
+        ctx.font="bold 16px sans-serif";ctx.textAlign="center";
+        const msg="+"+this.knifeMp.mp+" MP";
+        ctx.strokeStyle="#082046";ctx.lineWidth=3;ctx.strokeText(msg,p.x,p.y-85-age*39);
+        ctx.fillStyle="#8cfff4";ctx.fillText(msg,p.x,p.y-85-age*39);
+        ctx.restore();
+      }
+    }
     this.mage.front(ctx, now, CALM, this.monsters);
     ctx.save();
     ctx.scale(1/UNIT,1/UNIT);
@@ -1840,11 +1896,12 @@ export class ArtWorld implements WorldRenderer {
     // the caster's face. Keep both together at its feet while they overlap.
     const local = this.selfView();
     const mage = local && this.isRanged(local.id) ? local : undefined;
+    const caster = local && assassin.has(local) ? local : mage;
     const lowered = new Set<SlimeView>();
     this.loweredNow = lowered;
     for (const m of this.monsters.values()) {
-      if (mage && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
-          Math.abs(m.x - mage.x) < 79 && m.y >= mage.y - 8 && m.y < mage.y + 116) {
+      if (caster && !m.hidden && m.hp > 0 && !m.stunLook(now) &&
+          Math.abs(m.x - caster.x) < 79 && m.y >= caster.y - 8 && m.y < caster.y + 116) {
         lowered.add(m);
         ctx.save();
         ctx.translate(0, m.barOffset() + 34);
@@ -1869,6 +1926,17 @@ export class ArtWorld implements WorldRenderer {
       }
       ctx.restore();
     } else this.labelPlaces = new Map();
+    for(const [id,fx] of this.knifeMarks){
+      const target=this.monsters.get(id);
+      if(!target||target.hp<=0){this.knifeMarks.delete(id);continue;}
+      if(fx.poison!==undefined&&now-fx.poison>=3)delete fx.poison;
+      if(fx.mark!==undefined&&now-fx.mark>=4)delete fx.mark;
+      if(target.hidden)continue;
+      const y=target.y+(target.stunLook(now)?52:lowered.has(target)?34:-target.barOffset())+8;
+      if(fx.poison!==undefined)statusGlyph(ctx,target.x-53,y,false,now-fx.poison,3+fx.poison-now);
+      if(fx.mark!==undefined)statusGlyph(ctx,target.x,target.y-56,true,now-fx.mark,4+fx.mark-now);
+      if(!fx.mark&&!fx.poison)this.knifeMarks.delete(id);
+    }
     this.drawTownTags(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
@@ -2101,6 +2169,33 @@ export class ArtWorld implements WorldRenderer {
       const a = p.action;
       if (!a || now < a.startAt) continue;
       // (G5.19) สกิล R T G B Y: เสียงและจังหวะโดนตามเวลาท่าของ Codex (ไม่มีคลื่นดาบกวาด)
+      if (KNIFE_MOVES.has(a.move.moveId)) {
+        const ms = (now-a.startAt)*1000;
+        if(a.move.moveId===DAGGERS.night.id || a.move.moveId===DAGGERS.maze.id){
+          let count=this.nightCues.get(a)??0;
+          const previous=count;
+          while(count<a.move.beats.length && ms>=a.move.beats[count]!.atMs-38)count++;
+          if(count>previous){
+            this.nightCues.set(a,count);
+            a.swung=true;
+            a.contacted=true;
+            if(this.hears(p)){
+              if(count===a.move.beats.length)this.sweepCue(p,"sweep");
+              else this.cue("basic",(count-1)%2,false,"",p);
+            }
+          }
+          continue;
+        }
+        if (!a.swung && ms >= a.move.beats[0]!.atMs - 38) {
+          a.swung = true;
+          if (this.hears(p)) this.cue("basic", 0, false, "", p);
+        }
+        if (!a.contacted && a.move.beats[1] && ms >= a.move.beats[1].atMs - 38) {
+          a.contacted = true;
+          if (this.hears(p)) this.sweepCue(p,"sweep");
+        }
+        continue;
+      }
       const run = p.rig.run;
       if (RIG_ON && run && run.def.moveId === a.move.moveId && Math.abs(run.cast.start - a.startAt) < 1e-6) {
         this.stepStrike(p, a, run, now);
@@ -2195,6 +2290,11 @@ export class ArtWorld implements WorldRenderer {
     this.drawLevelUp(ctx, p, now, false);
     const classFx = this.classFx.get(p.id);
     if (classFx && !isNullCanvas(ctx)) paintClassChange(ctx, p.x, p.y, classFx, false, CALM);
+    if (assassin.has(p)) {
+      assassin.paint(ctx,p,now,calm);
+      if (p.isSelf) this.rangedSteps(p);
+      return;
+    }
     if (this.isRanged(p.id)) {
       ctx.save();
       if (p.disconnected) ctx.globalAlpha *= .4;
@@ -2776,6 +2876,7 @@ export class ArtWorld implements WorldRenderer {
       // หลอด (slime.ts drawBar: กว้าง 70 กรอบ ±3 สูง 16 + 6 เมื่อมีโล่) · สตัน = ใต้เท้า · ตัวที่ลดป้ายลงเท้า = เลื่อนลง barOffset + 34
       const barY = stun ? m.y + 52 : below ? m.y + 34 : m.y - m.barOffset();
       out.push({ x: m.x - 38, y: barY - 3, w: 76, h: 16 + (m.shieldMax > 0 ? 6 : 0) });
+      if(this.knifeMarks.get(id)?.poison!==undefined)out.push({x:m.x-67,y:barY-6,w:28,h:28});
       const place = this.labelPlaces.get(id);
       if (names && place?.mode !== "hidden") {
         const spec = this.monsterLabelSpec(m, now, below);

@@ -24,7 +24,7 @@ test("หน้าเกมพาไปหน้าเลือกเฉพา�
   assert.equal(needsClassPick("", { trialClasses: false }), false);
   assert.equal(needsClassPick("", {}), false);
   assert.equal(needsClassPick("", undefined), false);
-  assert.deepEqual([...CLASS_PARAMS], ["play", "mage", "archer"]);
+  assert.deepEqual([...CLASS_PARAMS], ["play", "mage", "archer", "assassin"]);
   assert.equal(hasClassChoice("?mage=0"), true, "มีชื่อค่าก็นับว่าเลือกแล้ว (กันวนกลับหน้าเลือก)");
 });
 
@@ -37,6 +37,8 @@ test("ที่อยู่หน้าเลือกส่งค่าอื�
 test("หน้าเลือกส่งกลับหน้าเกมพร้อมอาชีพ บนเซิร์ฟเวอร์เดียวกัน (ไม่มีพอร์ต) · ช่องสำรองแยกตามอาชีพ", () => {
   assert.equal(classGameHref("", "warrior"), "/?play=warrior");
   assert.equal(classGameHref("", "mage"), "/?mage=1");
+  assert.equal(classGameHref("?port=2688&mage=1", "assassin"), "/?port=2688&assassin=1");
+  assert.equal(playerSlot("assassin=1"), "assassin.main.default");
   assert.equal(classGameHref("", "archer"), "/?archer=1");
   assert.equal(classGameHref("?mage=1&slot=2", "archer"), "/?slot=2&archer=1");
   assert.equal(classGameHref("", "archer", true), "/?archer=1&slot=picker-extra");

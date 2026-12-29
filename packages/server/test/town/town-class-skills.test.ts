@@ -64,7 +64,7 @@ test("G5.92 a new Mage beside the trainer learns Mage skills in town, and the to
 
 test("G7.120 the class kit is worn in town at once: every player sees it, and the bag arrives before the answer",async()=>{
  const room=await town();
- for(const job of ["warrior","archer","mage"] as const){
+ for(const job of ["warrior","archer","mage","assassin"] as const){
   const p=await enter(room,`town-kit-${job}-`+newRequestId());
   await p.become(job);
   const gear=(room.state as any).players.get(p.sdk.sessionId).gear as Map<string,string>;
@@ -111,4 +111,26 @@ test("G5.92 Warrior, Archer and Novice in town behave as before",async()=>{
  }
  const novice=await enter(room,"town-novice-"+newRequestId());
  assert.equal((await novice.learn({"mage541.fire.1":1})).reason,"class-locked");
+});
+
+test("Assassin job comes from the saved choice, spends real points and survives re-entry",async()=>{
+ const key="town-knife-"+newRequestId(),room=await town(),p=await enter(room,key);
+ const first=await p.become("assassin");
+ assert.equal(first.growth!.skillTree,"assassin");
+ assert.equal(first.growth!.skillPoints,9);
+ assert.equal(p.rt().state.assassinTrial,true);
+ assert.equal((await p.learn({"assassin.gust":10})).ok,false);
+ assert.equal((await p.learn({"assassin.spin":1})).ok,false);
+ assert.equal((await p.learn({"archer.volley":1})).ok,false);
+ const got=await p.learn({"assassin.gust":5,"assassin.spin":1});
+ assert.equal(got.ok,true);
+ assert.equal(got.growth!.skillPoints,3);
+ await p.sdk.leave(true);await until(()=>(room as any).runtimes.size===0,"leave");
+ const back=await enter(await town(),key);
+ const saved=back.rt().growth.snapshot(back.rt().state.level) as GrowthSnapshot;
+ assert.equal(saved.jobId,"assassin");
+ assert.equal(saved.skillRanks["assassin.gust"],5);
+ assert.equal(saved.skillRanks["assassin.spin"],1);
+ assert.equal(saved.skillPoints,3);
+ assert.equal(back.rt().state.assassinTrial,true);
 });

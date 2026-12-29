@@ -14,7 +14,7 @@ import { previewInSync, previewShort, previewText, statPreview, type PreviewSour
 before(() => setNoviceMode(true));
 after(() => setNoviceMode(false));
 
-const JOBS: readonly NoviceClass[] = ["novice", "warrior", "archer", "mage"];
+const JOBS: readonly NoviceClass[] = ["novice", "warrior", "archer", "mage", "assassin"];
 const zero = () => Object.fromEntries(STAT_IDS.map((id) => [id, 0])) as Record<StatId, number>;
 /** สิ่งที่เซิร์ฟเวอร์ส่งให้หน้าต่างจริง (S2C.growth) */
 function windowOf(job: NoviceClass, level: number, added: Partial<Record<StatId, number>>, skillsLearned: Record<string, number> = {}): PreviewSource {
@@ -29,6 +29,7 @@ function windowOf(job: NoviceClass, level: number, added: Partial<Record<StatId,
 const RAISES: Record<NoviceClass, Record<StatId, string[]>> = {
   novice: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
   warrior: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
+  assassin: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
   archer: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["atk", "penetrationPct"], luk: ["critPct", "critDamagePct"] },
   mage: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
 };

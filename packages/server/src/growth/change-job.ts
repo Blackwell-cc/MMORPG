@@ -32,7 +32,9 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   state.jobLevel=seat.jobLevel;
   state.novice=false;
   state.mageTrial=seat.jobId==="mage";state.archerTrial=seat.jobId==="archer";
+  state.assassinTrial=seat.jobId==="assassin";
   seat.trialRanged=state.mageTrial||state.archerTrial;seat.archerTrial=state.archerTrial;
+  seat.assassinTrial=state.assassinTrial;
   const before=state.maxHp,mpBefore=seat.maxMp;
   state.maxHp=seatCombatStats(seat,state.level).maxHp;
   if(!out.repeated)state.hp=Math.min(state.maxHp,state.hp+Math.max(0,state.maxHp-before));

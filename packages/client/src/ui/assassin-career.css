@@ -1,0 +1,9 @@
+[data-branch="assassin"] { --ink:#843342; --edge:#b88c48; --tint:#ffe2c895 }
+[data-branch="gale"] { --ink:#10605f; --edge:#498f91; --tint:#d8f3ee87 }
+[data-branch="venom"] { --ink:#672e66; --edge:#996092; --tint:#fae1fe85 }
+/* Fade the square scene to the shared paper under the portrait. */
+:is([data-branch="assassin"],[data-branch="gale"],[data-branch="venom"]) > .ac-cover {
+  --wash:var(--tint);
+  background-size:100% auto;
+  background-position:center top;
+}

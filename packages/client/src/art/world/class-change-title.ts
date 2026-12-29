@@ -23,7 +23,7 @@ const STYLE = `
 `;
 
 /** ชื่อไทยเมื่อข้อมูลหน้าเส้นทางอาชีพยังมีแค่ชื่ออังกฤษ (Mage ยังไม่มีข้อมูลสาย · ชื่อตามที่หัวหน้าให้ใน G5.91) */
-const THAI_FALLBACK: Partial<Record<JobKey, string>> = { mage: "นักเวท" };
+const THAI_FALLBACK: Partial<Record<JobKey, string>> = { mage: "นักเวท", assassin: "นักฆ่า" };
 
 export class ClassChangeTitle {
   private readonly host: HTMLDivElement;

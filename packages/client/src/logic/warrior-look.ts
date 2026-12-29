@@ -125,7 +125,7 @@ export function lookBits(gear: WornGear | undefined): number {
   const main = equipmentOf(gear["right-hand"] ?? "");
   const off = equipmentOf(gear["left-hand"] ?? "");
   if(main?.slot==="right-hand" && main.hand && !hasMain(bits))extra+=stockMain;
-  if(off?.slot==="left-hand" && off.hand==="shield" && !hasOff(bits))extra+=stockOff;
+  if(off?.slot==="left-hand" && (off.hand==="shield" || off.hand==="offDagger") && !hasOff(bits))extra+=stockOff;
   for(const [slot,unit] of [["body",stockBody],["legs",stockLegs]] as const){
     const drawn = bits & (LOOK_BIT[slot]|OUTFIT_03[slot]) || hasNovicePiece(bits,slot);
     if(!drawn && equipmentOf(gear[slot] ?? "")?.slot===slot) extra+=unit;

@@ -10,7 +10,12 @@ export type DrawRanged = (view: HTMLCanvasElement, parts: HTMLImageElement, port
 
 // The name prompt can precede the world. Load only the chosen class's body,
 // leave headgear off, and reuse its idle pose and tailoring across edits.
-export async function prepare(job: "mage" | "archer"): Promise<DrawRanged> {
+export async function prepare(job: "mage" | "archer" | "assassin"): Promise<DrawRanged> {
+  if (job === "assassin") {
+    const art = await import("../art/world/assassin-art.ts");
+    await art.ready();
+    return view => art.portrait(view.getContext("2d")!);
+  }
   const urls = job === "mage" ? { "atlas-jacket": jacket, "atlas-sky": cape, "atlas-focus": focus } : { hunter, mantles };
   const layers = Object.fromEntries(await Promise.all(Object.entries(urls).map(async ([key, url]) => {
     const image = new Image();

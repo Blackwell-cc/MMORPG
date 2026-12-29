@@ -5,6 +5,7 @@ import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
+import { playtestOn } from "../playtest.ts";
 import { trialClassesAllowed } from "../trial-classes.ts";
 import type { MonsterBrain } from "./monsters.ts";
 import type { PlayerState } from "./state.ts";
@@ -14,10 +15,12 @@ export function playtestIdentity(key: string, options: unknown) {
   const enabled = mageTrial(options);
   const archerTrial = !enabled && trialClassesAllowed() && typeof options === "object" && options !== null &&
     "archerTrial" in options && options.archerTrial === true;
+  const assassinTrial = playtestOn() && !enabled && !archerTrial && typeof options === "object" && options !== null &&
+    "assassinTrial" in options && options.assassinTrial === true;
   // Internal identities exceed the valid raw join key length. Keep both older namespaces intact.
-  const prefix = enabled ? "mage:" : archerTrial ? "archer:" : "";
+  const prefix = enabled ? "mage:" : archerTrial ? "archer:" : assassinTrial ? "assassin:" : "";
   const playerKey = prefix ? prefix + createHash("sha256").update(key).digest("hex") : key;
-  return { playerKey, mageTrial: enabled, archerTrial };
+  return { playerKey, mageTrial: enabled, archerTrial, ...(assassinTrial ? { assassinTrial } : {}) };
 }
 
 export function mageTrial(options: unknown): boolean {

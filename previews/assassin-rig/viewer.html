@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assassin · ท่าโจมตีปกติ | UPCLASS Online</title>
+<style>
+@font-face{font-family:Prompt;src:url(__FONT__)}
+*{box-sizing:border-box}
+:root{--green:#16433d;--ink:#193936;--gold:#c49b55;--paper:#fff4dc;--line:#d5bd90}
+body{margin:0;background:radial-gradient(ellipse at top,#285148,#0b2526 82%);color:var(--ink);font:15px Prompt,sans-serif;min-height:100vh;padding:clamp(8px,2.3vw,34px)}
+main{max-width:1290px;margin:auto;background:#f5e9cb;border:2px solid #cfa352;border-radius:16px;overflow:hidden;box-shadow:0 12px 38px #00181999,0 0 0 5px #0b2425}
+header,footer,.bar,.row,nav,.tools{display:flex;align-items:center;gap:9px}
+header{color:var(--paper);background:linear-gradient(#25564c,#123b37);padding:14px 24px;border-bottom:2px solid var(--gold)}
+.brand{font:bold 23px Georgia;color:#f9d38b;letter-spacing:1px}
+h1,h2{margin:0;font-size:21px;font-weight:500}
+h1{border-left:1px solid #e5ca9361;margin-left:10px;padding-left:20px}
+header small{margin-left:auto;color:#f3d397;letter-spacing:1px;font-size:14px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 337px;gap:17px;padding:18px}
+section,aside{min-width:0}
+nav{gap:5px;flex-wrap:wrap;margin-bottom:10px}
+button,select{font:inherit;color:var(--ink);border:1px solid #c6a66c;border-radius:7px;padding:7px 14px;cursor:pointer;background:linear-gradient(#fffbeb,#f6e5be);box-shadow:0 1px 1px #68421035}
+button:hover,select:hover{border-color:#845718;filter:brightness(1.035)}
+button[aria-pressed=true]{color:#fff4d5;background:linear-gradient(#286052,#15403b);border-color:#123932}
+button:focus-visible,select:focus-visible{outline:3px solid #52a696;outline-offset:2px}
+#rig{margin-left:auto}
+.viewport{position:relative}.stage{background:#f7eac7;border:1px solid #b99759;border-radius:11px;overflow:hidden}
+#hero{display:block;width:100%;height:clamp(355px,48vh,505px);background:radial-gradient(ellipse at 50% 40%,#fffdf2,#f8e9c5 72%,#e0c38e)}
+#legend{position:absolute;left:0;right:0;bottom:7px;display:flex;justify-content:space-around;text-align:center;pointer-events:none}
+#legend span{background:#fff3d6e8;color:#66461d;font-size:14px;border:1px solid #c8a565;border-radius:6px;padding:3px 15px}
+.tools{background:#fffaec;gap:6px;padding:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.tools button{font-size:14px;padding:6px 12px}
+#pause{margin-left:auto}
+aside{background:var(--paper);border:1px solid #be985a;border-radius:11px;overflow:hidden;align-self:start}
+.bar{background:var(--green);color:#ffedc3;padding:11px 16px;justify-content:space-between}
+.bar h2{font-size:18px}
+#reset{font-size:13px;padding:4px 10px;background:transparent;color:#ffebbf}
+.controls{padding:14px 17px}
+.slot{display:grid;grid-template-columns:88px 1fr;align-items:center;margin-bottom:8px}
+select{width:100%;min-width:0;font-size:14px;padding:7px 8px;background:#fffcf3}
+.slot:nth-child(7),.exchange{border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
+.row select{flex:1}
+.exchange h2{font-size:16px;margin-bottom:9px}
+#swap{width:100%;margin-top:9px;color:#452906;background:linear-gradient(#ffe6a4,#ddb059);border-color:#af762e}
+#sets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}
+#sets button{padding:3px 4px 6px;min-width:0;display:flex;align-items:center;justify-content:center;gap:2px;background:#fff5dc;color:#274337;font-size:14px}
+#sets button[aria-pressed=true]{background:#f9e3ae;box-shadow:inset 0 0 0 2px #c68a31;border-color:#b57c2d}
+#sets canvas{width:48%;max-width:88px;height:105px}
+footer{justify-content:space-between;padding:12px 22px;background:#112f2e;color:#e7ddbe;font-size:13px;flex-wrap:wrap}
+#mode{color:#ffdb8d}
+@media(max-width:1050px){.work{grid-template-columns:minmax(0,1fr) 295px;padding:12px;gap:12px}.tools button,nav button{font-size:13px;padding:6px 9px}#sets button{flex-direction:column}#sets canvas{width:95%;height:88px}.controls{padding:11px}.slot{grid-template-columns:74px 1fr}}
+@media(max-width:810px){.work{grid-template-columns:1fr}header{padding:12px}header small{display:none}.brand{font-size:17px}h1{font-size:16px;padding-left:12px;margin-left:2px}#hero{height:360px}#rig,#pause{margin-left:0}#sets{gap:5px}#sets button{font-size:12px}.slot{grid-template-columns:90px 1fr}.tools{padding:7px}footer{padding:10px}}
+.strike{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff6df;border-top:1px solid var(--line);padding:10px}
+.strike button{font-size:14px;padding:6px 12px}
+.strike input{flex:1;min-width:90px;accent-color:#933b34}
+.strike output{font-size:13px;width:156px;text-align:center;color:#85382c}
+button:disabled{opacity:.52;cursor:default}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">UPCLASS</span><h1>ท่าโจมตีปกติ Assassin</h1><small>มีดคู่ · คอมโบ 3 จังหวะ</small></header>
+<div class="work">
+<section>
+<nav aria-label="มุมมอง">
+<button id="solo">เคลื่อนไหว</button><button id="original">เทียบภาพ A</button><button id="pair">เทียบอาชีพ</button>
+<button id="zoom">ในฉาก 100%</button><button id="fx">เอฟเฟกต์</button><button id="rig">ดูข้อต่อ</button>
+</nav>
+<div class="stage">
+<div class="viewport"><canvas id="hero" aria-label="ตัวอย่างการเคลื่อนไหว Assassin"></canvas>
+<div id="legend"></div></div>
+<div class="strike">
+<button id="attack">ฟัน 1 ชุด · J</button><button id="loop">ฟันวน</button>
+<input id="seek" type="range" min="0" value="0" aria-label="เลื่อนดูจังหวะฟัน">
+<output id="beat" aria-live="off" for="seek"></output>
+</div>
+<div class="tools">
+<button id="idle">ยืนพัก</button><button id="walk">เดินวน</button>
+<button id="left">← หันซ้าย</button><button id="right">หันขวา →</button>
+<button id="pause">หยุดภาพ</button><button id="slow">ช้า ¼×</button>
+</div>
+</div>
+<div id="sets" aria-label="เลือกชุดให้ Assassin"></div>
+</section>
+<aside>
+<div class="bar"><h2>อุปกรณ์ Assassin</h2><button id="reset">คืนค่าเริ่มต้น</button></div>
+<div class="controls">
+<div id="slots"></div>
+<div class="exchange">
+<h2>แลกเสื้อผ้ากับอีกอาชีพ</h2>
+<div class="row"><select id="partner" aria-label="อาชีพคู่เทียบ"></select><select id="part" aria-label="ชิ้นที่แลก"><option value="all">ทั้งชุด</option></select></div>
+<button id="swap">⇄ สลับชุด</button>
+</div>
+</div>
+</aside>
+</div>
+<footer><span id="mode" role="status">กำลังโหลดตัวละคร…</span><span>A / D เดินซ้ายขวา · W / S เดินในฉาก · ปล่อยเพื่อหยุด</span></footer>
+</main>
+<script>window.artSources=__ART__;</script>
+<script>__SCRIPT__</script>
+</body></html>

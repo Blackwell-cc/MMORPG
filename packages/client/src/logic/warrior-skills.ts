@@ -1,3 +1,4 @@
+import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 // (G5.19 แชมป์ · 15 ธ.ค. 2026) สกิล Warrior หลายท่าฝั่งเครื่องผู้เล่น · ทดลองเล่นตามที่เจ้าของขอ ค่าทดลอง ยังไม่อนุมัติ
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง (แต้ม มานา คูลดาวน์ เป้า ดาเมจ ทางพุ่ง) · ไฟล์นี้แค่: ท่าไหนหันหาตัวใกล้สุด และตำแหน่งบนทางพุ่ง
 // สกิลใช้ด้วยเลขของช่องที่วางเท่านั้น (เจ้าของสั่ง 25 ธ.ค.): ปุ่มตายตัว R T G B Y เอาออกแล้ว
@@ -8,7 +9,7 @@ import { thrustProgress } from "@upclass/shared/rules/skill-area.ts";
 
 /** ท่านี้เป็นสกิล (ส่ง attack kind "skill") ไหม */
 export function isSkillMove(moveId: string | undefined): boolean {
-  return typeof moveId === "string" && Object.prototype.hasOwnProperty.call(WARRIOR_SKILLS, moveId);
+  return typeof moveId === "string" && (ASSASSIN_SKILL_BOOK.has(moveId) || Object.prototype.hasOwnProperty.call(WARRIOR_SKILLS, moveId));
 }
 
 /** ท่าที่หันหามอนตัวใกล้สุดในระยะ (กติกาเดียวกับเซิร์ฟเวอร์ startAttack): ดาบกวาด กระแทกโล่ ผ่าหนัก · ที่เหลือไปทางเล็ง */

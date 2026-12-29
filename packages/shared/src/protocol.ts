@@ -14,6 +14,7 @@ export interface JoinOptions {
   /** G5.8 G5.31 · ignored unless playtest is on or the server sets UPCLASS_TRIAL_CLASSES (G18.29). */
   mageTrial?: boolean;
   archerTrial?: boolean;
+  assassinTrial?: boolean;
   /** รหัสสุ่มที่เก็บในเครื่องผู้เล่น ใช้แทนบัญชีจนถึงวง 4 ห้ามแสดงให้ผู้เล่นอื่นเห็น */
   playerKey: string;
   /** ชื่อตัวละครที่แสดงบนหัว */
@@ -477,6 +478,8 @@ export interface MapsSeenEvent {
 export interface MageBoltEvent {
   /** Existing launch channel. Unmarked events remain Mage bolts. */
   projectile?: "arrow";
+  /** Assassin: released in world coordinates, independent of the caster's next pose. */
+  knifeFlight?: { kind:"gust"|"mist"|"maze"; x:number; y:number; flightMs:number; index:number };
   /** Server hit index, unique per arrow in a single volley. */
   arrowIndex?: number;
   fireArrow?: boolean;
@@ -538,6 +541,7 @@ export interface ActionEvent {
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
 export interface HitEvent {
+  knife?: { poison?: boolean; mark?: boolean; consume?: boolean; breakAt?: {x:number;y:number}; mp?: number };
   /** Status that the server actually applied to this monster. */
   /** Fixed world position of a Flame Pillar, shared by all victims and pulses. */
   pillarCenter?: {x:number;y:number};
@@ -1077,7 +1081,7 @@ export interface GrowthSnapshot {
    * (G5.81 แชมป์ ทีม H 25 ธ.ค.) ผังสกิลที่ตัวละครใช้ได้ตอนนี้ · skillRanks และ skillPoints เป็นของผังนี้
    * "novice" = NOVICE_SKILL_BOOK (data/novice-skills.ts) · ไม่มี = ผังเดิม (Warrior SKILLS หรือผัง Archer/Mage ตามอาชีพ)
    */
-  skillTree?: "novice" | "warrior" | "archer" | "mage";
+  skillTree?: "assassin" | "novice" | "warrior" | "archer" | "mage";
   /** (G4.8) รีเซ็ตแต้มสกิลตอนนี้ต้องใช้ตั๋วคืนวิชา (เลเวลเกิน SKILL_RESET.freeUntilLevel) · ไม่มี = ฟรี */
   skillResetNeedsTicket?: boolean;
   /**

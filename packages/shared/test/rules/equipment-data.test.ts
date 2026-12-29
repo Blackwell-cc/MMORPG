@@ -17,8 +17,8 @@ import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
 import { NPC_BY_ID } from "../../src/data/npcs.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 165 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 165); // G6.103 +11 ผู้พิทักษ์แกนผลึก
+test("อุปกรณ์ 167 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 167); // G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
 
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
@@ -35,6 +35,11 @@ test("อุปกรณ์ 165 ชิ้น: ชนิดไอเทม ซ้
     if(id===ITEM.starterSword||id===ITEM.starterShield){
       assert.equal(def.minLevel,1);assert.equal(def.slot,id===ITEM.starterSword?'right-hand':'left-hand');
       assert.equal(buyPriceOf('smith',id),undefined);assert.equal(sellPriceAt('smith',id),undefined);
+      continue;
+    }
+    if (id===ITEM.shadeDagger || id===ITEM.shadeOffhand) {
+      assert.equal(def.minLevel,10);assert.equal(def.slot,id===ITEM.shadeDagger?"right-hand":"left-hand");
+      assert.equal(buyPriceOf("smith",id),undefined);assert.equal(sellPriceAt("smith",id),undefined);
       continue;
     }
     if(classHatRole(id) && !FOREST_GEAR.some(i=>i.id===id)){assert.equal(def.slot,"head",id);assert.equal(def.minLevel,10,id);continue;}
@@ -67,7 +72,7 @@ test("อุปกรณ์ 165 ชิ้น: ชนิดไอเทม ซ้
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 165);
+  assert.equal(Object.keys(EQUIPMENT).length, 167);
 
 });
 
@@ -84,7 +89,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   const drops = new Set([...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES,...POLLEN_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
-    const starter=id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
+    const starter=id===ITEM.shadeDagger||id===ITEM.shadeOffhand||id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
     assert.equal(drops.has(id), !training&&!starter, id);
     assert.equal(buyPriceOf("smith", id) !== undefined, training, id);
   }

@@ -1,3 +1,4 @@
+import { KNIFE_MOVES } from "../data/assassin.ts";
 // (G3.5 แชมป์ 25 ธ.ค.) ธาตุชนะทาง/แพ้ทาง ชุดแรก 6 ธาตุ ตาม docs/design/03-3-combat-elements.md
 // และ data/Monster/standard/elements-v1.json (เทสต์ตรวจว่าตรงกัน) · เซิร์ฟเวอร์คูณครั้งเดียวต่อการโดน ไคลเอนต์อ่านตารางเดียวกันไว้บอกผู้เล่น
 // ค่าทดลองตามที่เจ้าของอนุมัติขั้น 3.3: ได้เปรียบ ×1.5 · ปกติ ×1 · เสียเปรียบ ×0.75 · ไม่มี "ตีไม่เข้า"
@@ -5,7 +6,7 @@
 /** ธาตุของมอนในชุดแรก (ตรงกับ MonsterTypeDef.element) */
 export type Element = "normal" | "fire" | "water" | "plant" | "earth" | "wind";
 /** ธาตุของการตี: ชุดแรก + ธาตุสกิล Mage ที่ยังไม่อยู่ในตาราง (ตีได้ ×1 ทุกตัว) */
-export type AttackElement = Element | "ice" | "lightning" | "spirit";
+export type AttackElement = Element | "ice" | "lightning" | "spirit" | "poison" | "dark";
 export type ElementEdge = "strong" | "normal" | "weak";
 
 export const ELEMENTS: readonly Element[] = ["normal", "fire", "water", "plant", "earth", "wind"];
@@ -23,7 +24,7 @@ export const ELEMENT_TABLE: Readonly<Record<Element, readonly number[]>> = {
 
 export const ELEMENT_NAME: Readonly<Record<AttackElement, string>> = {
   normal: "ธรรมดา", fire: "ไฟ", water: "น้ำ", plant: "พืช", earth: "ดิน", wind: "ลม",
-  ice: "น้ำแข็ง", lightning: "สายฟ้า", spirit: "วิญญาณ",
+  ice: "น้ำแข็ง", lightning: "สายฟ้า", spirit: "วิญญาณ", poison: "พิษ", dark: "ความมืด",
 };
 
 const isElement = (e: unknown): e is Element => typeof e === "string" && (ELEMENTS as readonly string[]).includes(e);
@@ -61,6 +62,8 @@ const MAGE_ELEMENT: Readonly<Record<string, AttackElement>> = {
  * burst = ระเบิดเพลิงของ Archer ที่ติดมากับลูกธนูอื่น (ธาตุไฟเสมอ)
  */
 export function attackElementOf(hit: { jobId: string | undefined; moveId: string; burst?: boolean }): AttackElement {
+  const knife=KNIFE_MOVES.get(hit.moveId);
+  if (knife) return knife.element;
   if (hit.jobId === "archer") return hit.burst ? "fire" : ARCHER_SKILL_ELEMENT[hit.moveId] ?? "normal";
   if (hit.jobId === "mage") {
     const m = /^mage541\.([a-z]+)\./.exec(hit.moveId);

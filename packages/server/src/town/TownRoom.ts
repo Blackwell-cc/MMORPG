@@ -111,6 +111,7 @@ const ANSWER_MEMORY = 64;
 export interface TownAuth {
   mageTrial: boolean;
   archerTrial: boolean;
+  assassinTrial: boolean;
   progress: PlayerProgress;
   /** ตั๋วย้ายแมพจากตัวเลือกตอนเข้าห้อง (ยังไม่ตรวจ) */
   ticket: string | null;
@@ -307,7 +308,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
     const { name } = check.value;
-    const { playerKey, mageTrial, archerTrial } = playtestIdentity(check.value.playerKey, options);
+    const { playerKey, mageTrial, archerTrial, assassinTrial } = playtestIdentity(check.value.playerKey, options);
     const ticket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     const released = await admitToMap({ playerId: progress.playerId, mapId: TOWN_MAP_ID, roomId: this.roomId, ticketId: ticket, now: this.readClock() });
@@ -315,11 +316,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     // (G4.35) เหมือนทุ่ง: ตัวละครที่ยังอยู่ในห้องนี้ไม่ตรวจคืนแต้มซ้ำ
     const growth=await (this.runtimeByPlayerId(progress.playerId) ? loadGrowthFor(progress.playerId) : loadEntryGrowth(progress.playerId, progress.level, "TownRoom")),job=noviceClassOf(growth.jobId);
-    return { progress, ticket, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
+    return { progress, ticket, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
   }
 
   override async onJoin(client: Client) {
-    const { progress, ticket, growth, equipped, mageTrial, archerTrial, spot } = client.auth as TownAuth;
+    const { progress, ticket, growth, equipped, mageTrial, archerTrial, assassinTrial, spot } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
     // Preserve transfer points and returning players' existing map.
@@ -341,8 +342,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.starterOutfit = noviceModeOn();
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
+      rt.state.assassinTrial = assassinTrial;
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state), rt.state.forgeLevels);
-      rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial);
+      rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial,assassinTrial);
       syncGearBonus(rt.state, rt.growth, true);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
@@ -503,6 +505,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.novice = o.novice;
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
+    st.assassinTrial = o.assassinTrial;
     st.name = o.name;
     st.appearance = o.appearance;
     st.x = o.x;

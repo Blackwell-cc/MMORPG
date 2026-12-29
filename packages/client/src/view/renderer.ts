@@ -51,6 +51,7 @@ export interface PlayerSprite {
   setAppearance?(appearance: string | undefined): void;
   setMageTrial?(enabled: boolean): void;
   setRootShield?(remainingMs:number, shield:number): void;
+  setAssassinTrial?(enabled: boolean,step?:boolean): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setStarterOutfit?(enabled: boolean): void;
   /** (G5.85) ยังเป็นมือใหม่ (PlayerView.novice): แสงสกิลใช้ชุดของมือใหม่แทนของ Warrior */
@@ -238,6 +239,7 @@ export interface WorldRenderer {
   hunterPulse?(event:NonNullable<import("@upclass/shared").HitEvent["hunterPulse"]>):void;
   dewRestore?(event:NonNullable<import("@upclass/shared").HitEvent["dew"]>): void;
   trackMark?(targetId:string | undefined, count:number):void;
+  knifeContact?(id:string,fx:NonNullable<import('@upclass/shared').HitEvent['knife']>):void;
   confirmMark?(targetId:string, event:NonNullable<import("@upclass/shared").HitEvent["huntMark"]>):void;
   rangedImpact?(actionId: string, hitIndex?: number, targetId?: string, status?: import("@upclass/shared").HitEvent["mageStatus"], brand?: {x:number;y:number;remaining:number;casterId:string;finisher?:boolean}, seed?: {x:number;y:number;remaining:number;own:boolean}, thorns?:import("@upclass/shared").HitEvent["thorns"], pillarCenter?:{x:number;y:number}, magePath?:import("@upclass/shared").HitEvent["magePath"]): void;
   cancelRanged?(id: string): void;
@@ -643,6 +645,7 @@ export interface HudView {
   onSlotPress?(handler: (key: string) => void): void;
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
+  setStepStatus?(rank:number,activeMs:number):void;
   setWingStatus?(rank:number, activeMs:number): void;
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */

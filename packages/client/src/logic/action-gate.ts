@@ -60,6 +60,8 @@ export class ActionGate {
   private rate = 1;
 
   constructor(private readonly cfg: ActionGateConfig) {}
+  private assassin = false;
+  setAssassin(enabled: boolean): void { this.assassin = enabled; }
 
   /** (G4.28) attackSpeedPct ÷ 100 จาก S2C.growth ล่าสุด */
   setRate(rate: number): void {
@@ -132,10 +134,10 @@ export class ActionGate {
         lastIndex: this.comboIndex,
         lastEndsAt: this.comboEndsAt,
         now: startAt,
-        stageCount: this.cfg.comboStages,
+        stageCount: this.assassin ? 1 : this.cfg.comboStages,
         windowMs: this.cfg.comboWindowMs,
       });
-      const move = getMove(this.cfg.basicMoveId, comboIndex);
+      const move = getMove(this.assassin ? "assassin.basic" : this.cfg.basicMoveId, comboIndex);
       if (!move) return null;
       return { kind, moveId: move.moveId, comboIndex, move, startAt, waitMs: startAt - arrival, rate: this.rate };
     }
@@ -154,7 +156,7 @@ export class ActionGate {
     const move = getMove(e.moveId, e.comboIndex ?? 0);
     if (!move) return undefined;
     this.actionEndsAt = Math.max(this.actionEndsAt, this.endOf(e, move));
-    if (e.moveId === this.cfg.basicMoveId) {
+    if (e.moveId === this.cfg.basicMoveId || e.moveId === "assassin.basic") {
       this.comboIndex = e.comboIndex ?? 0;
       this.comboEndsAt = e.startedAt + move.durationMs / eventRate(e);
     } else {

@@ -1,3 +1,4 @@
+import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 // แถบลัดเฟส 2 (ลูกทีม ง 14 ธันวาคม 2026 · หัวหน้าอนุมัติแผน): ฝั่งสกิลของแถบลัด 1–8
 // ใช้แถบเดียวกับยา (PotionControl.slots ของทีม จ) ไม่ทำระบบที่สอง · ยายังไปทางเดิมของร้านยา (onItemSlotDrop)
 // ที่นี่ทำแค่: รับสกิลที่ลากวาง/ย้าย/ลากออก (onSkillSlotDrop) บอกผู้เล่น และส่งหน้าช่องสกิลให้ HUD ทุกเฟรม
@@ -22,7 +23,7 @@ export interface HotbarHost {
 }
 
 export function skillNameOf(id: string): string {
-  return SKILL_BY_ID.get(id)?.name ?? ARCHER_SKILL_BOOK.get(id)?.name ?? MAGE_SKILL_BOOK.get(id)?.name ?? NOVICE_SKILL_BOOK.get(id)?.name ?? id;
+  return SKILL_BY_ID.get(id)?.name ?? ASSASSIN_SKILL_BOOK.get(id)?.name ?? ARCHER_SKILL_BOOK.get(id)?.name ?? MAGE_SKILL_BOOK.get(id)?.name ?? NOVICE_SKILL_BOOK.get(id)?.name ?? id;
 }
 
 export class HotbarControl {
@@ -49,7 +50,7 @@ export class HotbarControl {
   usableSkill(id: string): string | undefined {
     const ranks = this.host.skillRanks();
     if (ranks !== undefined && (ranks[id] ?? 0) <= 0) {
-      this.host.hud.notice(TH.hotbar.notLearned(SKILL_BY_ID.get(id)?.name ?? ARCHER_SKILL_BOOK.get(id)?.name ?? MAGE_SKILL_BOOK.get(id)?.name ?? NOVICE_SKILL_BOOK.get(id)?.name ?? id), "warn");
+      this.host.hud.notice(TH.hotbar.notLearned(SKILL_BY_ID.get(id)?.name ?? ASSASSIN_SKILL_BOOK.get(id)?.name ?? ARCHER_SKILL_BOOK.get(id)?.name ?? MAGE_SKILL_BOOK.get(id)?.name ?? NOVICE_SKILL_BOOK.get(id)?.name ?? id), "warn");
       return undefined;
     }
     return id;

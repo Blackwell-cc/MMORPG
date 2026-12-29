@@ -7,7 +7,7 @@ const IDS: readonly StatId[] = ["str", "agi", "vit", "int", "dex", "luk"];
 const whole = (n: unknown): number => typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 const levelOf = (n: number): number => Math.max(1, whole(n));
 export function noviceClassOf(jobId: string): NoviceClass {
-  return jobId === "warrior" || jobId === "mage" || jobId === "archer" ? jobId : "novice";
+  return jobId === "warrior" || jobId === "mage" || jobId === "archer" || jobId === "assassin" ? jobId : "novice";
 }
 export function noviceStats(added: Partial<StatBlock>, job: NoviceClass): StatBlock {
   const out = { ...NOVICE.base } as StatBlock;
