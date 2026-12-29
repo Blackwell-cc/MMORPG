@@ -355,7 +355,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (goal) return {kind:"approach", id:STEP_BACK_ID, point:goal, gap:STEP_BACK.gap};
   }
   const candidates = input.mobs.filter(m => m.hp > 0 && (inside(m) || finishing(m)) && !avoid(m.id) &&
-    config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
+    m.typeId !== "oakheart-slime" && config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
     (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
   // (G12.20) ตัวที่สู้อยู่ตีต่อจนจบ · ไม่มีแล้วเลือกมอนที่นับให้เควสก่อน (เฉพาะในวงและชนิดที่ติ๊ก) · ไม่มีเลยตีตัวใกล้สุดเหมือนเดิม
   const mob = candidates.find(m => m.id === focus) ?? candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];

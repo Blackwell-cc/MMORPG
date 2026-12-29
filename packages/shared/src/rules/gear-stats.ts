@@ -104,6 +104,7 @@ export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass,
     const b = forgeBonusOf(w.itemTypeId, w.forgeLevel);
     if (b) for (const k of ["atk", "matk", "def", "hp"] as const) out[k] += b[k] ?? 0;
   }
+  if (active.some(w=>w.itemTypeId==="oakheart-sovereign-ring")) out.bonus = combineSetOptions(out.bonus ?? {}, {break:300});
   const set = gearSets(active);
   if (set.active) {
     const rolled = out.bonus ?? {};

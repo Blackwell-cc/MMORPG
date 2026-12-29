@@ -1,3 +1,4 @@
+import { OakView } from "./oak-view.ts";
 import { KnifeFlights } from "./assassin-flights.ts";
 import { statusGlyph, breakShadow } from './assassin-fx.ts';
 import { DAGGERS, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
@@ -931,7 +932,7 @@ export class ArtWorld implements WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
     // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
     const key = youngleafKey(init.typeId);
-    const view = init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
+    const view = init.typeId === "oakheart-slime" ? new OakView(init.id,init.typeId) : init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
@@ -1011,7 +1012,8 @@ export class ArtWorld implements WorldRenderer {
         const now = nowS();
         if (!started) {
           started = true;
-          if (slime instanceof YoungleafView || slime instanceof ForestView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
+          if (slime instanceof OakView) slime.windup(now - p * warnS, opts.moveId, area);
+          else if (slime instanceof YoungleafView || slime instanceof ForestView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
           if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "", { wx: area.x, wy: area.y });
         }

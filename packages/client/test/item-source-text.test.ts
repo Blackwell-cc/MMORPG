@@ -1,3 +1,4 @@
+import { OAK_LOOT, OAK_NAME } from "@upclass/shared/data/oakheart.ts";
 // (G7.30 แชมป์ 22 ธ.ค. 2026) แผงไอเทม "ได้จาก" ต้องตรงกับทางที่เซิร์ฟเวอร์ให้ของจริงทุกชิ้น
 // ค่าที่คาดคิดใหม่ในเทสต์จากฟังก์ชันและตารางที่ฝั่งเซิร์ฟเวอร์เรียกเอง ไม่ใช่จาก itemOrigins:
 // ร้าน buyPriceOf (item-service buy) · โต๊ะทำของ WORKSHOP + WORKSHOP_NPC (runBrew) · ดาบโล่เริ่มต้น STARTER_ARMS (#starterArms)
@@ -37,6 +38,7 @@ function expected(id: string): string[] {
   if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
   if (quests.length > 1) lines.push(T.mainQuests(quests.length));
   const monsters = Object.values(MONSTER_TYPES).filter((m) => m.drops?.some((d) => d.itemTypeId === id)).map((m) => m.name);
+  if(OAK_LOOT.some(row=>row.id===id)) monsters.unshift(OAK_NAME);
   return [...lines, ...new Set(monsters)];
 }
 

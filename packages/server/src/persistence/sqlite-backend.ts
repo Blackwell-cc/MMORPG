@@ -1,3 +1,4 @@
+import {rollForestQuality as rollExchange} from "@upclass/shared/data/meadow-quality.ts";
 import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { BOOST_KINDS, boostId, withPack } from "@upclass/shared/boosts.ts";
 import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
@@ -186,6 +187,7 @@ class SqliteSaveBackend implements SaveBackend {
   #closeWalIndex: (() => void) | undefined;
   /** อยู่ใน #withoutDiskWait (COMMIT แบบไม่รอดิสก์) · ใช้แยกสถิติเท่านั้น */
   #relaxed = false;
+  readonly oak: import("../rooms/oakheart.ts").OakStore;
   #closed = false;
 
   constructor(file: string, options: SqliteBackendOptions) {
@@ -199,6 +201,23 @@ class SqliteSaveBackend implements SaveBackend {
         db.exec(`PRAGMA wal_autocheckpoint = ${options.walAutocheckpointPages}`);
       }
       migrate(db);
+      // Separate world calendar. No changes to player rows or save format.
+      db.exec("CREATE TABLE IF NOT EXISTS oakheart_world(id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL) STRICT");
+      this.oak={
+        read:()=>{
+          const row=db.prepare("SELECT value FROM oakheart_world WHERE id=1").get();
+          return row ? JSON.parse(String(row.value)) : undefined;
+        },
+        write:value=>{db.prepare("INSERT OR REPLACE INTO oakheart_world VALUES(1,?)").run(JSON.stringify(value));},
+        account:id=>{
+          const key=db.prepare("SELECT player_key FROM players WHERE player_id=?").get(id)?.player_key;
+          if(typeof key!=="string")return id;
+          const account=/^account\.([^.]+)\./.exec(key)?.[1];
+          if(account)return account;
+          if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='login_characters'").get())return id;
+          return String(db.prepare("SELECT account_id FROM login_characters WHERE stored_key=?").get(key)?.account_id??id);
+        }
+      };
       this.#q = prepareStatements(db);
       this.#friends = prepareFriendStatements(db);
       this.#full = options.synchronous !== "normal";
@@ -1156,7 +1175,7 @@ class SqliteSaveBackend implements SaveBackend {
           if (left) throw new Abort("not-enough");
         }
         const fee = gear?.fee ?? 0;
-        const quality:Quality|undefined=gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
+        const quality:Quality|undefined=itemTypeId.startsWith("oakheart-") ? rollExchange(itemTypeId,randomUUID(),Math.random) : gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
         if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules, quality?JSON.stringify(quality):null)) throw new Abort("bag-full");
         // (G7.3) ชั่งหลังหักวัตถุดิบ: ผลที่เบาลงทำได้แม้กระเป๋าหนักเกินอยู่แล้ว
         if (!bagWeightOk(weightBefore, this.#bagWeight(playerId), this.#weightLimit(playerId, bagRules))) throw new Abort("bag-full");

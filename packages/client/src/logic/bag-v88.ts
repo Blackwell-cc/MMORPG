@@ -1,4 +1,5 @@
-import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
+import { OAK_ID, OAK_LOOT, OAK_NAME } from "@upclass/shared/data/oakheart.ts";
+import { FIELD_GEAR } from "@upclass/shared/data/field-catalog.ts";
 // กระเป๋าและหน้าต่างตัวละคร V88 (ลูกทีม ค รอบ 12) · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้)
 // ข้อมูลจริงเท่านั้น: ชื่อ หมวด ราคาขาย ที่มา (ตารางดรอปของมอน + แมพที่มอนเกิด) มาจาก packages/shared
 // ภาพอ้างอิง coord/screens-v93/V88-shield.png (ผังเท่านั้น) · หน่วยผัง 1440 × 810 เหมือนร้าน D2
@@ -23,7 +24,7 @@ export const V88_CATEGORIES: readonly V88Category[] = ["all", "weapon", "gear", 
  * mat. (ของที่มอนดรอป เช่นเยลลี่สไลม์) และรหัสที่ไม่รู้จัก = ของดรอป
  */
 export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
-  const forest=FOREST_GEAR.find(i=>i.id===itemTypeId);
+  const forest=FIELD_GEAR.find(i=>i.id===itemTypeId);
   if(forest)return forest.kind&&["sword","bow","staff"].includes(forest.kind)?"weapon":"gear";
   const prefix = itemTypeId.split(".")[0] ?? "";
   if (prefix === "weapon") return "weapon";
@@ -101,6 +102,8 @@ export interface ItemSource {
 
 export function itemSources(itemTypeId: string): ItemSource[] {
   const out: ItemSource[] = [];
+  const oak=OAK_LOOT.find(i=>i.id===itemTypeId);
+  if(oak)out.push({monsterTypeId:OAK_ID,monsterName:OAK_NAME,mapIds:["meadow-01"],chance:oak.chancePct/100,min:oak.qty,max:oak.qty});
   for (const m of Object.values(MONSTER_TYPES)) {
     for (const d of m.drops ?? []) {
       if (d.itemTypeId !== itemTypeId) continue;

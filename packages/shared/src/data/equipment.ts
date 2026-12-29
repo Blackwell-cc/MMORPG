@@ -1,4 +1,4 @@
-import { FOREST_GEAR } from "./field-catalog.ts";
+import { FIELD_GEAR } from "./field-catalog.ts";
 import { TRAINING } from "./training.ts";
 // อุปกรณ์ที่สวมได้ · ขั้น B ของระบบอุปกรณ์ (วง 1) · 14 ธันวาคม 2026
 // **ตัวเลขทุกตัวในไฟล์นี้เป็นค่าทดลอง ยังไม่อนุมัติ** (เจ้าของให้ Claude ตั้งชื่อ ราคา เลเวลเอง · ยังไม่มีผลต่อการต่อสู้ ไม่มีภาพเสื้อผ้าบนตัว)
@@ -51,6 +51,7 @@ export function classHatRole(id?: string) {
 }
 
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass): boolean {
+  if (def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
   const hatRole = classHatRole(def.itemTypeId);
   if (hatRole) return def.slot === "head" && role === hatRole;
   if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;
@@ -109,7 +110,7 @@ const T = LOOK_MIN_LEVEL;
 
 export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntries(
   [
-    ...FOREST_GEAR.map(i=>i.kind?held(i.id,i.kind,i.level):piece(i.id,i.slot,i.level)),
+    ...FIELD_GEAR.map(i=>i.kind?held(i.id,i.kind,i.level):piece(i.id,i.slot,i.level)),
 
     piece(ITEM.noviceShirt,"body",1),
     piece(ITEM.novicePants,"legs",1),

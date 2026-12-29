@@ -200,7 +200,7 @@ export class PrimBrew {
 
   render(bag: readonly BagLine[], wallet:number, query: string, enabled: boolean, submit: (id: string, n: number) => void) {
     const have = (id: string) => bag.reduce((n, line) => n + (line.itemTypeId === id && !line.locked ? line.qty : 0), 0);
-    const max = (recipe: WorkshopRecipe) => Math.min(recipe.fee?(wallet>=recipe.fee?1:0):BREW_MAX_QTY, ...recipe.ingredients.map(m => Math.floor(have(m.itemTypeId) / m.qty)));
+    const max = (recipe: WorkshopRecipe) => Math.min(recipe.fee!==undefined?(wallet>=recipe.fee!==undefined?1:0):BREW_MAX_QTY, ...recipe.ingredients.map(m => Math.floor(have(m.itemTypeId) / m.qty)));
     const redraw = () => keepTyping(this.panel, () => this.render(bag, wallet, query, enabled, submit));
     const results = WORKSHOP.filter(r => [r, ...r.ingredients].some(i => name(i.itemTypeId).includes(query.trim())));
     const top = this.panel.querySelector(".prim-scroll")?.scrollTop ?? 0;
@@ -209,7 +209,7 @@ export class PrimBrew {
     this.act = undefined;
     const left = el("section", "", this.panel);
     const heading = el("div", "prim-flex", left);
-    text(heading, WORKSHOP.length>POTION_RECIPES.length?"ยาและอุปกรณ์หอคอย":"สูตรยาทุ่งใบอ่อน", "prim-sub", "b");
+    text(heading, WORKSHOP.length>POTION_RECIPES.length?"ปรุงยาและแลกอุปกรณ์":"สูตรยาทุ่งใบอ่อน", "prim-sub", "b");
     text(heading, `${results.length} สูตร`, "", "small");
     const list = el("div", "prim-scroll", left);
     list.tabIndex = 0;
@@ -240,10 +240,11 @@ export class PrimBrew {
       itemIcon(recipe.itemTypeId, pick, 66);
       const detail = el("div", "", pick);
       text(detail, name(recipe.itemTypeId), "", "b");
-      if(recipe.fee)text(detail,(recipe.itemTypeId.startsWith("ag-")?"Lv.40":recipe.itemTypeId.startsWith("wb-")?"Lv.35":recipe.itemTypeId.startsWith("cc-")?"Lv.30":"Lv.25")+" · "+recipe.fee+" เหรียญ","","small");
+      if(recipe.fee===0)text(detail,"Lv.20 · แลกเศษแกน · สุ่มเกรด","","small");
+      else if(recipe.fee)text(detail,(recipe.itemTypeId.startsWith("ag-")?"Lv.40":recipe.itemTypeId.startsWith("wb-")?"Lv.35":recipe.itemTypeId.startsWith("cc-")?"Lv.30":"Lv.25")+" · "+recipe.fee+" เหรียญ","","small");
       else potionEffect(detail, recipe.itemTypeId);
       const available = max(recipe);
-      text(pick, recipe.fee?(available?"พร้อมคราฟต์":wallet<recipe.fee?"เหรียญไม่พอ":"วัตถุดิบไม่พอ"):available ? `ปรุงได้ ${available} ขวด` : "วัตถุดิบไม่พอ", available ? "prim-tag" : "prim-tag short");
+      text(pick, recipe.fee!==undefined?(available?"พร้อมคราฟต์":wallet<recipe.fee!==undefined?"เหรียญไม่พอ":"วัตถุดิบไม่พอ"):available ? `ปรุงได้ ${available} ขวด` : "วัตถุดิบไม่พอ", available ? "prim-tag" : "prim-tag short");
       const chips = el("div", "prim-row", tile);
       for (const m of recipe.ingredients) {
         const chip = material(chips, m.itemTypeId);
@@ -261,8 +262,8 @@ export class PrimBrew {
     const available = max(recipe);
     this.qty = Math.max(1, Math.min(this.qty, available));
     const amount = this.qty;
-    const gear=!!recipe.fee;
-    text(right, gear?"อุปกรณ์ "+(recipe.itemTypeId.startsWith("ag-")?"Lv.40":recipe.itemTypeId.startsWith("wb-")?"Lv.35":recipe.itemTypeId.startsWith("cc-")?"Lv.30":"Lv.25")+" · เกรดธรรมดา":"ยาที่จะปรุง", "prim-sub", "b");
+    const gear=recipe.fee!==undefined;
+    text(right, recipe.fee===0?"Lv.20 · สุ่มเกรดและออปชัน":gear?"อุปกรณ์ "+(recipe.itemTypeId.startsWith("ag-")?"Lv.40":recipe.itemTypeId.startsWith("wb-")?"Lv.35":recipe.itemTypeId.startsWith("cc-")?"Lv.30":"Lv.25")+" · เกรดธรรมดา":"ยาที่จะปรุง", "prim-sub", "b");
     info(el("div", "prim-tile", right), recipe.itemTypeId);
     const set = (qty: number) => { this.qty = qty; redraw(); };
     if (!this.bar) {
@@ -286,19 +287,19 @@ export class PrimBrew {
       text(chip, `${have(id)} / ${need}`, "", "b");
     }
     const summary = el("div", "prim-total", right);
-    for (const [label, value] of [["ผลลัพธ์", gear?"1 ชิ้น · ไม่มีออปชัน":`${amount} ขวด`], [gear?"ค่าแรง":"ค่าปรุง", gear?recipe.fee+" เหรียญ":"ฟรี"]] as const) {
+    for (const [label, value] of [["ผลลัพธ์", recipe.fee===0?"1 ชิ้น · สุ่มเกรด":gear?"1 ชิ้น · ไม่มีออปชัน":`${amount} ขวด`], [gear?"ค่าแรง":"ค่าปรุง", gear?recipe.fee+" เหรียญ":"ฟรี"]] as const) {
       const line = el("div", "prim-flex", summary);
       text(line, label);
       text(line, value, "", "b");
     }
-    const label = recipe.fee?(available?"คราฟต์ 1 ชิ้น":wallet<recipe.fee?"เหรียญไม่พอ":"วัตถุดิบไม่พอ"):available ? `ปรุงยา ${amount} ขวด` : "วัตถุดิบไม่พอ";
+    const label = recipe.fee!==undefined?(available?"คราฟต์ 1 ชิ้น":wallet<recipe.fee!==undefined?"เหรียญไม่พอ":"วัตถุดิบไม่พอ"):available ? `ปรุงยา ${amount} ขวด` : "วัตถุดิบไม่พอ";
     if (this.bar) {
-      this.act = { set, max: () => set(available), go: () => submit(recipe.itemTypeId, amount) };
+      this.act = { set, max: () => set(available), go: () => submit(recipe.key ?? recipe.itemTypeId, amount) };
       const lacking = recipe.ingredients.some(m => have(m.itemTypeId) < m.qty * amount);
       this.bar.show({
         itemTypeId: recipe.itemTypeId,
         name: name(recipe.itemTypeId),
-        sub: gear ? "เกรดธรรมดา" : [effectText(recipe.itemTypeId), available ? `ปรุงได้ ${available} ขวด` : ""].filter(Boolean).join(" · "),
+        sub: recipe.fee===0?"สุ่มเกรดและออปชัน":gear ? "เกรดธรรมดา" : [effectText(recipe.itemTypeId), available ? `ปรุงได้ ${available} ขวด` : ""].filter(Boolean).join(" · "),
         qty: amount,
         max: available,
         total: recipe.fee ? String(recipe.fee) : "ฟรี",
@@ -311,6 +312,6 @@ export class PrimBrew {
       this.bar.go(label, !available || !enabled);
       return;
     }
-    button(right, label, "prim-btn gold", () => submit(recipe.itemTypeId, amount), !available || !enabled);
+    button(right, label, "prim-btn gold", () => submit(recipe.key ?? recipe.itemTypeId, amount), !available || !enabled);
   }
 }

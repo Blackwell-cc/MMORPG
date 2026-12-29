@@ -127,7 +127,7 @@ test("ถอด: กลับกระเป๋าด้วยรหัสเด
   assert.deepEqual(await unequip(s, playerId, "o5", "right-hand"), { reason: "slot-empty" });
   assert.deepEqual(await unequip(s, playerId, "o6", "body"), { reason: "slot-empty" });
   assert.deepEqual((await s.save.getEquipped(playerId)).map((e) => e.stackId), [cap, shield]);
-  await assert.rejects(unequip(s, playerId, "o7", "accessory-1" as EquipSlot), TypeError);
+  await assert.rejects(unequip(s, playerId, "o7", "accessory-2" as EquipSlot), TypeError);
 });
 
 test("กระเป๋าเต็ม: ถอดไม่ได้ · สลับไม่ได้ (กระเป๋าเกินเพดานอยู่ก่อน) → bag-full ไม่มีอะไรเปลี่ยน ไม่บันทึก · มีที่แล้ว requestId เดิมทำได้", async () => {

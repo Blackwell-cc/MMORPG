@@ -81,9 +81,9 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
   async function runBrew(input: BuyRequest): ReturnType<ItemService["brew"]> {
     const { requestId, playerId, npcId, itemTypeId, qty } = input;
     if (npcId !== WORKSHOP_NPC) return "not-shop";
-    const recipe = WORKSHOP.find((entry) => entry.itemTypeId === itemTypeId);
+    const recipe = WORKSHOP.find((entry) => (entry.key ?? entry.itemTypeId) === itemTypeId);
     if (!recipe) return "unknown-recipe";
-    if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1 || qty > (recipe.fee?1:BREW_MAX_QTY)) return "bad-qty";
+    if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1 || qty > (recipe.fee!==undefined?1:BREW_MAX_QTY)) return "bad-qty";
     return ledger.commitBrew({ requestId, playerId, itemTypeId: recipe.itemTypeId,
       ingredients: recipe.ingredients, qty, bagRules: bagRules(recipe.itemTypeId) });
   }

@@ -793,6 +793,7 @@ export class ColyseusLink implements GameLink {
     // (G10.65) คุยกับครูนาเดียแล้วหรือยัง (เควสเลือกเส้นทางอาชีพ)
     room.onMessage(CLASS_PATH_MESSAGE, (e: ClassPathView) => this.emitter.emit("classPath", e));
     room.onMessage(MAIN_QUEST_RESULT, (e: MainQuestResult) => this.emitter.emit("mainQuestResult", e));
+    room.onMessage(S2C.oakNotice, (text: string) => this.emitter.emit("oakNotice", text));
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
     room.onMessage(S2C.mageBolt, (e) => this.emitter.emit("mageBolt", e));
     room.onMessage(S2C.hit, (e) => this.emitter.emit("hit", e));

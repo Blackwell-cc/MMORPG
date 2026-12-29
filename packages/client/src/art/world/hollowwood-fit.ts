@@ -212,6 +212,10 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string],back
   c.drawImage(tex,-180,-250,320,300);
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="oakheart-crown"){
+    c.drawImage(crown.image,0,35,256,187,-130,-175,260,141);
+    return;
+  }
   if(fittedCaps[crown.id])return drawFittedCap(c,crown,false);
   if(crown.id==="ag-crest" || crown.id==="ag-diadem" || crown.id==="wb-diadem")return fittedShell(c,crown.image,crown.id);
   const profile=profiles[crown.id];
@@ -341,7 +345,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
   const source=base;
   if(tone)base={...source,arm:(c,b,j,on,wrap)=>source.arm(c,b,j,on,wrap,tone)};
   if(top.id==="top.training-shirt")return withNeck(trainingCoat(top.image,base,tone),tone);
-  if(top.id==="cv-warden-coat" || top.id==="cv-explorer-jacket" || top.id==="pb-meadow-coat")return withNeck(fieldCoat(top,base,tone),tone);
+  if(top.id==="oakheart-cuirass" || top.id==="cv-warden-coat" || top.id==="cv-explorer-jacket" || top.id==="pb-meadow-coat")return withNeck(fieldCoat(top,base,tone),tone);
   if(top.id==="hw-slate-body")return withNeck(cliffCoat(top.image,base,tone),tone);
   if(top.id==="ag-coat")return withNeck(rootwatchCoat(top.image,base,tone),tone);
   if(top.id==="wb-coat")return withNeck(wardenCoat(top.image,base,tone),tone);
@@ -396,7 +400,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
-  if(legs.id==="cv-warden-legs" || legs.id==="cv-explorer-trousers" || legs.id==="pb-meadow-trousers")return fieldLegs(legs,base,top);
+  if(legs.id==="oakheart-breeches" || legs.id==="cv-warden-legs" || legs.id==="cv-explorer-trousers" || legs.id==="pb-meadow-trousers")return fieldLegs(legs,base,top);
   if(legs.id==="bottom.training-pants")return trainingLegs(legs.image,base,top);
   if(legs.id==="hw-maple-legs"||legs.id==="hw-slate-legs")return hollowLegs(legs,base,top);
   if(legs.id==="ag-legs"||legs.id==="wb-legs"||legs.id==="cc-legs"||legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);

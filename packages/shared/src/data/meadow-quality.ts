@@ -1,4 +1,4 @@
-import { FOREST_GEAR } from "./field-catalog.ts";
+import { FIELD_GEAR } from "./field-catalog.ts";
 // G7.83. G7.24 normal meadow sources. Only the first three tiers can roll here.
 import { ITEM } from "./items.ts";
 import { classHatRole, equipmentOf } from "./equipment.ts";
@@ -26,6 +26,7 @@ export const CAPS = {
   guard: 300,
 } as const;
 const weights = {
+  "accessory-1": { hp:25, mp:25, guard:25, crit:25 },
   "right-hand": { damage: 35, crit: 30, break: 25, mp: 10 },
   "left-hand": { hp: 35, guard: 35, break: 20, mp: 10 },
   body: { hp: 40, guard: 30, mp: 20, damage: 10 },
@@ -42,7 +43,7 @@ export interface Quality {
 }
 
 export const mainWeapon = (id: string) => id === ITEM.trackerSword || id === ITEM.acornBow || id === ITEM.leafStaff;
-const forest = new Map<string, typeof FOREST_GEAR[number]>(FOREST_GEAR.map(i=>[i.id,i]));
+const forest = new Map<string, typeof FIELD_GEAR[number]>(FIELD_GEAR.map(i=>[i.id,i]));
 export const meadowLevel = (id: string) => forest.get(id)?.level ?? (classHatRole(id) || equipmentOf(id)?.hand ? 10 : 5);
 export function optionText(o: Quality["options"][number]) {
   const def = OPTIONS[o.id];
@@ -70,7 +71,7 @@ export function rollForestQuality(itemTypeId:string, instanceId:string, rng:()=>
 function rollQuality(itemTypeId:string,instanceId:string,rng:()=>number,main:boolean,woods:boolean):Quality {
   const grade = (["common","uncommon","rare"] as const)[draw(woods ? [60,25,15] : main ? [55,25,20] : [65,25,10], rng)]!;
   const slot = main ? "right-hand" : equipmentOf(itemTypeId)!.slot;
-  const pool = Object.entries(weights[slot]) as [OptionId, number][];
+  const pool = Object.entries(itemTypeId==="oakheart-cuirass" ? {hp:40,guard:30,break:20,damage:10} : weights[slot]) as [OptionId, number][];
   const options: Quality["options"] = [];
   const factor = meadowLevel(itemTypeId) >= 15 ? 1.5 : meadowLevel(itemTypeId) === 10 ? 1.25 : 1;
   for (let i = 0; i < MEADOW_GRADES[grade].count; i++) {
