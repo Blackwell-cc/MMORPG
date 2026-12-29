@@ -1,5 +1,25 @@
 # G6.4 · อสูรโพรงไม้บรรพกาล
 
+## V2 ผ่านแล้ว · G6.4 · สาขา codex/guardian-runtime
+
+[ภาพสวมใส่จากโครง](guardian-runtime.png) · [ภาพ V2 ที่อนุมัติ](../previews/hollowwood-guardian-fit/lineup-v2.png) · [ข้อมูลไอเทมและสกิล](../packages/shared/src/data/guardian.ts) · [ทดสอบห้องและฐานข้อมูล](../packages/server/test/rooms/guardian.test.ts)
+
+- โค้ด bf8b9f6d ทดสอบร่วมกับ main 5ff455a2 ในเครื่อง ยังไม่เปิดออนไลน์ ใช้ไอคอน PNG ที่แยกจากชุดรางวัลเป็นเลเยอร์ ผูกกับจุดหมุนเดิมบนศีรษะ อก แขน ขาและมือ ภาพจึงต่างจากภาพวาด V2 บางส่วน เช่น ทรงใบมีดและรายละเอียดโล่
+- ระดับ 25 รัดเกล้า เสื้อ กางเกง และอาวุธหลักนับครบสี่ชิ้น ลดความเสียหาย 1.25% เมื่อครบสองชิ้น เพิ่มดาเมจ 1.25% ที่สามชิ้น และเพิ่มดาเมจต่อโล่ 2% ที่สี่ชิ้น จี้ช่องประดับ 1 เพิ่มคริติคอล 1.5% แยกต่างหาก
+- Warrior ดาบกับโล่ที่สวมบังถุงมือ Archer ธนูกับซองเดิม Assassin ใช้ guardian-dagger มือหลักชิ้นเดียวสร้างภาพมีดเล็กสองข้าง ไม่สร้างของหรือสเตตัสมือรองเพิ่ม แยกจากมีดทั่วไป G7.138
+- Mage และ Cleric ใช้ guardian-staff และตำราเดิมร่วมกัน ภาพทดสอบใช้ hw-mossring-book ไม่ต้องสุ่มคทาหรือตำราใหม่แยกคลาส
+- เซิร์ฟเวอร์ใช้ปฏิทินย่อย hollowwood ในแถวเดิมของ oakheart_world ไม่เพิ่ม schema และไม่สุ่มชนกับบอสทุ่ง เชื่อมท่า 5 ท่า สัญญาณเตือน รางวัล 12 ชิ้น เกรด ออปชัน เซ็ต ร้านแลกและเซฟ ใช้รหัสไอเทม guardian-* เริ่มใช้พร้อมกันทั้งไคลเอนต์และเซิร์ฟเวอร์ สำรองฐานข้อมูลก่อนปล่อยและอย่าย้อนเซิร์ฟเวอร์เป็นรุ่นที่อ่านไอเทมใหม่ไม่ได้หลังแจกของจริง
+
+### ตรวจซ้ำในเครื่อง
+
+เปิด UPCLASS_HOLLOWWOOD=1 ในกระบวนการทดสอบ จาก root เรียก `node --import tsx --test packages/client/test/guardian-look.test.ts packages/server/test/rooms/guardian.test.ts` แล้ว `npm run typecheck` และ `npm run build` ใช้ SQLite ชั่วคราว ทดสอบการสุ่ม การโจมตี การเก็บของ สวมของ ถอดจี้ เข้าใหม่ แลกและปรุงยา ตรวจแยกช่องทั้งห้าบนโครง ใช้ระดับ 24 และ 25 ทดสอบเงื่อนไขระดับ
+
+### ขอบเขต Cleric และงานต่อ
+
+main ยังไม่มีคลาส Cleric ตรวจโครง G5.122 จาก 7d7dab83 แยกในเครื่อง รวมถึงจุดปล่อยเวทและท่ากอดตำรา [แพตช์](guardian-cleric.patch) เก็บเฉพาะส่วนเชื่อมโครง ไม่รวมซอร์สคลาสที่ทีมยังไม่ปล่อย เมื่อรวมโครงดังกล่าวกับสาขานี้แล้ว ใช้ `git apply --check coord/guardian-cleric.patch` แล้ว `git apply coord/guardian-cleric.patch` และ `node tools/cleric-art.mjs` เพื่อสร้างไฟล์ rig อีกครั้ง ทดสอบทั้งหน้าตัวละครและฉากต่อสู้ แพตช์นี้ไม่เปิดสิทธิ์ทดสอบคลาสใน production
+
+G17.3 ตรวจหลายบัญชีร่วมกัน กรณีได้เครดิตซ้ำ กดออกกลับเข้าระหว่างต่อสู้และตรวจเสียงของบอสในแพตช์รวม ก่อนปล่อยตามคิวทีม
+
 G6.4 รับภาพ V2 แล้ว Codex จอง codex/guardian-runtime สำหรับ guardian-* ใน shared data/rules เซ็ต อุปกรณ์ ดรอป เวิร์กช็อป ฝั่ง client art/world, ui, logic สวมใส่และไอคอน ฝั่ง server rooms บอสป่าและรางวัล ตรวจร่วมกับโครง Cleric G5.122 ใน worktree แยก ไม่แก้สาขา Cleric ไม่เพิ่มข้อความหรือ NPC
 
 Codex จอง codex/hollow-boss-fit-v2 เฉพาะภาพนิ่งแก้โล่ มีดคู่ และเพิ่ม Cleric ใน previews/hollowwood-guardian-fit/ บันทึกนี้และสถานะในกระดาน G6.4 ไม่แก้ไฟล์ทีม G5.122 หรือเกมจริง
@@ -27,4 +47,4 @@ Codex · สาขา `codex/hollow-boss-size-a` · เฉพาะภาพน�
 
 ### บาลานซ์และบอร์ดท่าที่รับแล้ว
 
-เจ้าของรับ [240% ในภาพ 03](../data/Monster/bosses/hollowwood-01/scene-240.png) และ [สเตตัส สกิล และการสุ่มเกิด](../data/Monster/bosses/hollowwood-01/README.md) แล้ว [บอร์ด 8 ช่วง](../previews/hollowwood-boss/README.md) ใช้จุดสู้ทางขวาของภาพ 160 หน่วยเพื่อให้มีพื้นที่หลบ เจ้าของรับภาพเคลื่อนไหวแล้ว รับ[รางวัล Lv.25](../previews/hollowwood-loot/README.md) แล้ว [ภาพสวมใส่ V2 แก้โล่ มีดคู่ และเพิ่ม Cleric รวม 5 อาชีพ](../previews/hollowwood-guardian-fit/README.md) รอตรวจ ยังไม่เชื่อมเกม
+เจ้าของรับ [240% ในภาพ 03](../data/Monster/bosses/hollowwood-01/scene-240.png) และ [สเตตัส สกิล และการสุ่มเกิด](../data/Monster/bosses/hollowwood-01/README.md) แล้ว [บอร์ด 8 ช่วง](../previews/hollowwood-boss/README.md) ใช้จุดสู้ทางขวาของภาพ 160 หน่วยเพื่อให้มีพื้นที่หลบ เจ้าของรับภาพเคลื่อนไหวแล้ว รับ[รางวัล Lv.25](../previews/hollowwood-loot/README.md) แล้ว [ภาพสวมใส่ V2 แก้โล่ มีดคู่ และเพิ่ม Cleric รวม 5 อาชีพ](../previews/hollowwood-guardian-fit/README.md) ผ่านแล้ว การเชื่อมเกมอยู่ในสาขา codex/guardian-runtime
