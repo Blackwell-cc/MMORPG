@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · รางวัลล็อกอินรายวัน</title>
+<style>
+@font-face{font-family:Prompt;src:url(demo-assets/Prompt-Medium.ttf);font-weight:500;font-display:swap}
+@font-face{font-family:Prompt;src:url(demo-assets/Prompt-SemiBold.ttf);font-weight:600 800;font-display:swap}
+:root{font-family:Prompt,Tahoma,sans-serif;font-weight:500;color:#f5e9c6;background:#19332b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:18px;background:linear-gradient(#0a1c1b45,#0a1c1b45),url(demo-assets/scene.png) center/cover fixed}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff5ce;outline-offset:2px}
+[hidden]{display:none!important}
+.window{width:min(730px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:linear-gradient(160deg,#254c40,#16352d 66%,#102b25);border:2px solid #deb15c;box-shadow:0 0 0 2px #543a24,0 12px 32px #091c19a8;border-radius:15px;padding:18px;position:relative}
+.header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:14px}
+h1{font-size:22px;line-height:1.25;margin:0;color:#ffe8b6}
+.subtitle{font-size:12px;color:#becfbd;margin:3px 0 0}
+.close{border:1px solid #cead69;color:#f9dfad;display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;background:#152f2c;border-radius:8px;font:600 23px/1 system-ui}
+.calendar{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.13fr);gap:10px;padding:11px;border:1px solid #9e8957;border-radius:11px;background:#122d27}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.day{position:relative;min-width:0;min-height:127px;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;padding:7px 6px 6px;background:linear-gradient(#fff6dd,#f0deb0);border:1px solid #c3a36c;border-radius:9px;color:#4c3325;box-shadow:inset 0 0 0 1px #fff9df8c}
+.day.today{background:linear-gradient(#fff5d7,#fee0a2);outline:2px solid #ffe4a2;box-shadow:0 0 8px #d8a2408c,inset 0 0 0 1px #b48536}
+.day.done{background:linear-gradient(#eee6cb,#e4d2a6)}
+.day.future img{filter:saturate(.82)}
+.day-number{font-size:13px;font-weight:700;line-height:1.3}
+.item{width:100%;border:0;background:none;color:inherit;padding:2px;display:grid;justify-items:center;align-items:center}
+.item:focus-visible{outline:2px solid #977135;outline-offset:0;border-radius:6px}
+.item img{width:66px;height:66px;display:block;object-fit:contain;filter:drop-shadow(0 2px 1px #77541b28)}
+.qty{font-size:13px;line-height:1.2;font-weight:700;margin-top:2px}
+.badge{width:100%;min-height:22px;display:grid;place-items:center;font-size:11px;font-weight:700;background:#d8c79f;color:#80633f;border-radius:5px}
+.done .badge{background:#d8dfaa;color:#305637}
+.today .badge{background:#ecc068;color:#63431c}
+.milestone{border:1px solid #e4b95e;background:radial-gradient(ellipse at 50% 34%,#4b653b,#213f2d 63%);border-radius:9px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px;min-width:0;box-shadow:inset 0 0 0 1px #dfbd7b38}
+.milestone .day-number{color:#ffe2a2;font-size:14px}
+.chest{padding:0;border:0;background:none;color:#ffe9b7;width:100%}
+.chest img{width:100%;max-width:156px;height:auto;mask-image:radial-gradient(ellipse at center,#000 52%,#000e 63%,transparent 78%);display:block;margin:auto}
+.chest strong{font-size:13px}
+.chest small{display:block;color:#e9dcb9;font-size:11px}
+.bundle-items{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;margin:7px 0}
+.bundle-item{padding:2px;background:#132e25;border:1px solid #b4a06b;border-radius:4px;min-width:0}
+.bundle-item img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.milestone .badge{background:#526b46;color:#f5e6b4}
+.footer{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:14px}
+.progress{font-size:13px;font-weight:700;color:#f9dca3}
+.reset{font-size:11px;text-align:right;color:#c1cbbd}
+.claim{border:1px solid #ffdda1;background:linear-gradient(#ffe0a0,#e6b654 58%,#c38c36);box-shadow:0 2px 0 #654520;color:#432a14;font-weight:700;padding:9px 24px;border-radius:9px;font-size:15px;white-space:nowrap}
+.claim:disabled{background:#476d51;border-color:#8da277;color:#e2eace;box-shadow:none;cursor:default}
+.notice{text-align:center;color:#cadcc5;font-size:11px;margin:11px 0 0}
+.reopen{background:#254c40;border:2px solid #e4ad58;color:#ffe6b2;border-radius:9px;padding:10px 24px}
+.tip{position:fixed;z-index:30;width:min(300px,calc(100vw - 16px));padding:11px 13px;background:#fff3d9;border:2px solid #784c2c;box-shadow:0 0 0 1.5px #f0c86d,0 6px 18px #171d17a8;border-radius:10px;color:#563b25;pointer-events:none;font-size:12px}
+.tip-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tip-head img{flex:0 0 43px;width:43px;height:43px;object-fit:contain;background:#fff8e8;border:1px solid #b98d55;border-radius:6px}
+.tip-head strong{display:block;font-size:15px;color:#39281a;font-weight:700}
+.tip-head small{display:block;color:#896749;font-size:11px}
+.tip-effect{background:#e4efcf;border:1px solid #b1c784;border-radius:5px;padding:7px 8px;color:#245835;font-weight:700;margin-bottom:7px}
+.tip-effect small{display:block;font-size:11px;font-weight:500;color:#426a43}
+.tip-lore{padding:2px 0 7px;margin:0;font-size:13px;font-weight:600}
+.tip-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:3px 8px;color:#80634d;border-top:1px solid #d2b988;padding-top:5px;font-size:11px}
+.sell-price{display:inline-flex;align-items:center;gap:3px}.sell-price img{width:13px;height:13px;object-fit:contain}.bundle-detail{display:grid;gap:6px}
+.bundle-detail div{display:grid;grid-template-columns:28px 1fr;gap:7px;align-items:center;font-size:11px}
+.bundle-detail img{width:28px;height:28px;object-fit:contain}
+.bundle-detail b{font-size:12px;color:#315c3a;display:block}
+@media(max-width:620px){
+ body{padding:10px;align-items:center}
+ .window{max-height:calc(100dvh - 20px);padding:12px}
+ h1{font-size:17px}.subtitle{font-size:10px}.close{width:28px;height:28px;flex-basis:28px}
+ .calendar{grid-template-columns:1fr;padding:8px;gap:8px}.days{gap:6px}
+ .day{min-height:101px;padding:5px 4px}.day-number{font-size:12px}.item img{width:48px;height:48px}.qty{font-size:12px}.badge{font-size:10px}
+ .milestone{display:grid;grid-template-columns:62px 1fr 1fr;gap:3px 9px;align-items:center;padding:7px}
+ .milestone .day-number{grid-column:1 / -1;text-align:left}
+ .chest{display:contents}.chest img{max-width:62px;grid-row:2/4}.chest strong{font-size:12px}.chest small{grid-column:2}
+ .bundle-items{grid-column:3;grid-row:2/4;margin:0}.milestone .badge{grid-column:1/-1}
+ .footer{grid-template-columns:1fr 1fr;gap:7px}.claim{grid-row:2;grid-column:1/-1;justify-self:stretch}
+ .reset{font-size:10px}.progress{font-size:12px}.notice{font-size:10px;margin-top:8px}
+}
+</style>
+</head>
+<body>
+<button class="reopen" id="open" hidden>รางวัลล็อกอินรายวัน</button>
+<main class="window" id="window" aria-labelledby="title">
+  <header class="header">
+    <div><h1 id="title">รางวัลล็อกอินรายวัน</h1><p class="subtitle">รางวัลนักผจญภัยช่วงเบต้า · 7 วันสะสม</p></div>
+    <button class="close" id="close" type="button" aria-label="ปิดหน้าต่าง">×</button>
+  </header>
+  <section class="calendar" aria-label="ตารางรางวัล 7 วัน">
+    <div class="days" id="days"></div>
+    <article class="milestone">
+      <span class="day-number">วันที่ 7</span>
+      <button class="chest" type="button" id="chest" aria-label="รายละเอียดชุดบัฟนักผจญภัย"><img src="demo-assets/chest-preview.png" alt=""><strong>ชุดบัฟนักผจญภัย</strong><small>รับครบ 4 ชิ้น</small></button>
+      <div class="bundle-items" id="bundle"></div>
+      <span class="badge" aria-label="รอถึงวันที่ 7">🔒 ยังไม่ถึงวัน</span>
+    </article>
+  </section>
+  <footer class="footer">
+    <span class="progress" id="progress">รับแล้ว 2 / 7</span>
+    <button class="claim" id="claim" type="button">รับรางวัลวันนี้</button>
+    <span class="reset">รีเซ็ต 00:00 น.<br>เวลาไทย</span>
+  </footer>
+  <p class="notice" id="notice">หน้าทดลอง · ชี้หรือแตะไอเทมเพื่ออ่านรายละเอียด</p>
+</main>
+<aside class="tip" id="tip" role="tooltip" hidden></aside>
+<script src="demo-assets/rewards.js"></script>
+<script>
+const tip=document.querySelector("#tip");
+const art=card=>"demo-assets/"+card.key+".png";
+let currentDay=3, claimed=2, anchor=null, tipPinned=false;
+function node(tag,cls,text){
+ const el=document.createElement(tag);
+ if(cls)el.className=cls;
+ if(text!==undefined)el.textContent=text;
+ return el;
+}
+function icon(card){const img=node("img");img.src=art(card);img.alt="";return img}
+function tooltipPosition(target){
+ const rect=target.getBoundingClientRect();
+ const w=tip.offsetWidth,h=tip.offsetHeight,gap=9;
+ let x=rect.right+gap,y=rect.top;
+ if(x+w>innerWidth-8)x=rect.left-w-gap;
+ if(x<8){x=Math.max(8,Math.min(innerWidth-w-8,rect.left));y=rect.bottom+gap}
+ if(y+h>innerHeight-8)y=Math.max(8,rect.top-h-gap);
+ tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+"px";
+ tip.style.top=Math.max(8,Math.min(innerHeight-h-8,y))+"px";
+}
+function showTip(target,card){
+ anchor=target;tip.replaceChildren();
+ const head=node("div","tip-head");
+ const picture=card?icon(card):node("img");
+ if(!card){picture.src="demo-assets/chest-preview.png";picture.alt=""}
+ const title=node("div");
+ title.append(node("strong","",card?card.name:"ชุดบัฟนักผจญภัย"),node("small","",card?card.sub:"รางวัลครบ 7 วัน · 4 ชิ้น"));
+ head.append(picture,title);tip.append(head);
+ if(card){
+   if(card.effect){
+     const effect=node("div","tip-effect",card.effect);
+     effect.append(node("small","",card.duration+" ต่อชิ้น · เฉพาะเวลาออนไลน์"),node("small","","ใช้ซ้ำเพื่อต่อเวลา"));
+     tip.append(effect);
+   }else tip.append(node("p","tip-lore",card.lore));
+   const foot=node("div","tip-foot");
+   const price=node("span","sell-price",card.sellPrice===undefined?"ร้านไม่รับซื้อ":"ขายชิ้นละ");
+   if(card.sellPrice!==undefined){const coin=node("img");coin.src="demo-assets/coin.png";coin.alt="เหรียญ";price.append(coin,node("span","",String(card.sellPrice)))}
+   foot.append(node("span","",card.weight),price);
+   tip.append(foot);
+ }else{
+   tip.append(node("div","tip-effect","บัฟทั้งสี่ชนิด อย่างละ 1 ชิ้น"));
+   const list=node("div","bundle-detail");
+   for(const item of rewardCards.slice(2)){
+     const row=node("div"),text=node("span");
+     text.append(node("b","",item.name),node("span","",item.effect+" · 1 ชั่วโมง"));
+     row.append(icon(item),text);list.append(row);
+   }
+   tip.append(list,node("div","tip-foot","ติดตัวละคร · รับเข้ากระเป๋าโดยตรง · รวม 4 WT"));
+ }
+ tip.hidden=false;tooltipPosition(target);
+}
+function hideTip(){anchor=null;tip.hidden=true;tipPinned=false}
+function bindTooltip(button,card){
+ button.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){tipPinned=false;showTip(button,card)}});
+ button.addEventListener("pointerleave",()=>{if(!tipPinned)hideTip()});
+ button.addEventListener("focus",()=>showTip(button,card));
+ button.addEventListener("blur",()=>{if(!tipPinned)hideTip()});
+ button.addEventListener("click",e=>{e.stopPropagation();if(tipPinned&&anchor===button){hideTip();return}tipPinned=true;showTip(button,card)});
+}
+const days=document.querySelector("#days");
+function render(){
+ hideTip();days.replaceChildren();
+ rewardCards.forEach((card,index)=>{
+   const day=index+1,done=day<=claimed,today=day===currentDay&&!done;
+   const article=node("article","day "+(done?"done":today?"today":"future"));
+   article.dataset.day=String(day);
+   const heading=node("span","day-number","วันที่ "+day);
+   const button=node("button","item");button.type="button";
+   button.setAttribute("aria-label","รายละเอียด "+card.name+" "+card.qty+" ชิ้น");
+   button.append(icon(card),node("span","qty","×"+card.qty));
+   bindTooltip(button,card);
+   const badge=node("span","badge",done?"✓ รับแล้ว":today?"วันนี้":"🔒 ยังไม่ถึงวัน");
+   article.append(heading,button,badge);days.append(article);
+ });
+ document.querySelector("#progress").textContent="รับแล้ว "+claimed+" / 7";
+ const claim=document.querySelector("#claim");claim.disabled=claimed>=currentDay;
+ claim.textContent=claim.disabled?"✓ รับแล้ววันนี้":"รับรางวัลวันนี้";
+}
+rewardCards.slice(2).forEach(card=>{
+ const b=node("button","bundle-item");b.type="button";b.append(icon(card));
+ b.setAttribute("aria-label","รายละเอียด "+card.name);bindTooltip(b,card);
+ document.querySelector("#bundle").append(b);
+});
+bindTooltip(document.querySelector("#chest"),null);
+document.querySelector("#claim").addEventListener("click",()=>{
+ if(claimed>=currentDay)return;claimed=currentDay;render();
+ document.querySelector("#notice").textContent="จำลองรับคัมภีร์ดาวรุ่ง ×1 สำเร็จ · หน้าเว็บนี้ไม่แจกไอเทมจริง";
+});
+document.querySelector("#close").addEventListener("click",()=>{
+ hideTip();document.querySelector("#window").hidden=true;document.querySelector("#open").hidden=false;
+});
+document.querySelector("#open").addEventListener("click",()=>{
+ document.querySelector("#open").hidden=true;document.querySelector("#window").hidden=false;
+});
+document.addEventListener("click",hideTip);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip()});
+window.addEventListener("resize",()=>{if(anchor)tooltipPosition(anchor)});
+document.querySelector("#window").addEventListener("scroll",hideTip,{passive:true});
+render();
+</script>
+</body></html>
