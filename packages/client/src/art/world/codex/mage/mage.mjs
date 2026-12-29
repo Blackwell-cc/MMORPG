@@ -1123,14 +1123,14 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   const k = kit["right-hand"];
   if (actor === "warrior" && layers?.sword && k !== "none") {
     layers.sword(c, r);
-    joint(c, r.right.hand, () => drawHand(c), layers.gripAngle);
+    if (!layers.paintedGrip) joint(c, r.right.hand, () => drawHand(c), layers.gripAngle);
   } else if (actor === "mage" && layers?.staff) {
     joint(c, r.right.hand, () => {
       c.save();
       c.scale(1, r.projection ?? 1);
       layers.staff(c);
       c.restore();
-      hand(c, true);
+      if (!layers.paintedGrip) hand(c, true);
     });
   } else if (k === "staff") staff2(c, r.right.hand, r.projection);
   else joint(c, r.right.hand, () => k === "none" ? drawHand(c, "right", false) : sword(c, k === "wolf", drawHand));

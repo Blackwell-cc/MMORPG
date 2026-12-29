@@ -209,14 +209,15 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const held = equipment({bow,staff,book});
   const bookPainter=f.book??held.book;
   const tone=Number(appearance?.slice(-1)??0);
-  const bookSleeve = worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
+  const bookSleeve = worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
   const coat = parts && worn.body ? forestJacket(worn.body,parts,tone) : undefined;
   return {
     tone,
+    guardianCoat:worn.body?.id==="guardian-cuirass",
     ...held,
     ...f,
     // (G7.120) The class costume brings its own sleeve and glove, so the book keeps its standard cuff.
-    book: shirtCoversWaist && !stockOn(bits,"body") && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve,skinPalette[tone]) : bookPainter,
+    book: shirtCoversWaist && !stockOn(bits,"body") && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve,skinPalette[tone],worn.body?.id==="guardian-cuirass"?worn.body.image:undefined) : bookPainter,
     sword, gripAngle, shield,
     headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,

@@ -1,20 +1,22 @@
 diff --git a/packages/client/src/art/world/cleric-art.ts b/packages/client/src/art/world/cleric-art.ts
-index c0b4f472..32f5f55f 100644
+index 1649f5fe..30fc8e94 100644
 --- a/packages/client/src/art/world/cleric-art.ts
 +++ b/packages/client/src/art/world/cleric-art.ts
-@@ -1,2 +1,4 @@
+@@ -2,4 +2,6 @@ import { byId, keyOf, recoveryMs, type Id } from "@upclass/shared/data/cleric-pl
+ import type { LightFx } from "@upclass/shared/data/cleric.ts";
+ import { clamp, flare, glow, palette, ring, star, tau } from "./cleric-runes.ts";
 +import { outfitLayers } from "./outfit-layers.ts";
 +import { hug } from "./meadow-hands.mjs";
  import { UNIT } from "./units.ts";
  import { isNullCanvas } from "./null-canvas.ts";
-@@ -8,5 +10,5 @@ import hunter from "../../../../../previews/archer-a-rig/hunter.png?url";
+@@ -11,5 +13,5 @@ import hunter from "../../../../../previews/archer-a-rig/hunter.png?url";
  import jacket from "../../../../../previews/archer-a-rig/atlas-jacket.png?url";
  import focus from "../../../../../previews/archer-a-rig/atlas-focus.png?url";
 -import { OUTFIT_03, MEADOW_HANDS } from "../../logic/warrior-look.ts";
 +import { guardianStaffOn, OUTFIT_03, MEADOW_HANDS } from "../../logic/warrior-look.ts";
 
  type Point = { x:number; y:number };
-@@ -28,5 +30,9 @@ function kitFor(bits:number) {
+@@ -31,5 +33,9 @@ function kitFor(bits:number) {
    if(bits & MEADOW_HANDS.staff) k.right="staff";
    if(bits & MEADOW_HANDS.book) k.left="book";
 -  return k;
@@ -25,28 +27,28 @@ index c0b4f472..32f5f55f 100644
 +  return Object.assign(k,{layers});
  }
  export function drawPortrait(c:Ctx,bits=0) {
-@@ -35,5 +41,6 @@ export function drawPortrait(c:Ctx,bits=0) {
+@@ -38,5 +44,6 @@ export function drawPortrait(c:Ctx,bits=0) {
    c.clearRect(0,0,w,h);
    const r=rig.skeleton({kit,time:0,moving:false,lean:0,walked:0,moveStart:0},0);
 -  rig.actor(c,images,"priest",kit,r,w/2,h*.958,Math.min(w/345,h/480),1);
 +  if(kit.layers?.book) hug(r as unknown as Parameters<typeof hug>[0]);
-+  rig.actor(c,images,"priest",kit,r,w*(guardianStaffOn(bits)?.59:.5),h*.958,Math.min(w/345,h/480),1);
++  rig.actor(c,images,"priest",kit,r,w*(guardianStaffOn(bits) ? .59 : .5),h*.958,Math.min(w/345,h/480),1);
    return true;
  }
-@@ -60,4 +67,5 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
+@@ -108,4 +115,5 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
    const r=rig.skeleton(s,ms);
    const socket=(pose:typeof r)=>{
 +    if(kit.layers?.focus) return kit.layers.focus(pose as unknown as Parameters<typeof kit.layers.focus>[0]);
      const tip=rig.emitter(pose);
      if(kit.right==="staff"){
-@@ -72,4 +80,5 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
+@@ -120,4 +128,5 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
    }
    if(isNullCanvas(c))return;
 +  if(kit.layers?.book) hug(r as unknown as Parameters<typeof hug>[0]);
    rig.actor(c,images,"priest",kit,r,0,0,rig.scale/UNIT,side);
-   if(b.cast && !b.cast.launched && ms>152 && ms<rig.launch){
+   if(spell) {
 diff --git a/previews/priest-a-rig/priest.mjs b/previews/priest-a-rig/priest.mjs
-index 25968a46..37bae359 100644
+index 25968a46..1ba5997c 100644
 --- a/previews/priest-a-rig/priest.mjs
 +++ b/previews/priest-a-rig/priest.mjs
 @@ -47,4 +47,5 @@ function priestHead(c,cut,r){
@@ -59,7 +61,7 @@ index 25968a46..37bae359 100644
   const item=k[key],b=r[key],near=key==='right'
   if(item==='dagger')return base.hand(c,img,r,key,{...k,gloves:k.gloves==='honey'?'steel':k.gloves})
 + if(near&&k.layers?.staff){
-+  joint(c,b.hand,()=>{k.layers.staff(c);cut(1310,105,124,139,-24,-27,48,54)})
++  joint(c,b.hand,()=>{k.layers.staff(c);if(!k.layers.paintedGrip)cut(1310,105,124,139,-24,-27,48,54)})
 +  return
 + }
 + if(!near&&k.layers?.book){k.layers.book(c,b);return}

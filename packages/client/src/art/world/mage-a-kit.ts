@@ -1,6 +1,6 @@
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
-import { guardianStaffOn, fieldCodes, meadowHatOn, MEADOW_HANDS, stockOn } from "../../logic/warrior-look.ts";
+import { fieldCodes, meadowHatOn, MEADOW_HANDS, stockOn } from "../../logic/warrior-look.ts";
 import { hug } from "./meadow-hands.mjs";
 import type { CharacterHead } from "./character-look.ts";
 import type { classLayers } from "./class-costume.ts";
@@ -19,7 +19,7 @@ export function mageSlots(bits:number){
     robe: stockOn(bits,"body"),
     hat: meadowHatOn(bits)===ITEM.sporeSage,
     staff: !!(bits & MEADOW_HANDS.staff) && !staves.some(code=>code.matches(bits)),
-    book: !guardianStaffOn(bits) && !!(bits & MEADOW_HANDS.book) && !books.some(code=>code.matches(bits)),
+    book: !!(bits & MEADOW_HANDS.book) && !books.some(code=>code.matches(bits)),
   };
 }
 
@@ -27,6 +27,8 @@ export function mageSlots(bits:number){
 // Keep personal appearances with the hat off and never write back to player data.
 export function mageAppearance(a:Pieces, bits:number, base:Outfit, head:CharacterHead|undefined, bare:CanvasImageSource){
   const slots=mageSlots(bits);
+  // The hug painter owns the armored sleeve. Changing the staff alone must never swap the book.
+  if(base.guardianCoat && base.book) slots.book=false;
   const classHead=slots.hat || (!head && !base.head && !base.headId);
   const outfit03={...base};
   if(slots.robe) {outfit03.chest=a.chest;outfit03.arm=a.arm}
