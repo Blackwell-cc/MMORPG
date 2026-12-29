@@ -268,6 +268,7 @@ function render(){
   const delta=sum(plan)-sum(learned);
   if(!feedback && learned[current] && KNIFE_MOVES.has(DAGGERS[current].id))
     dt.status.textContent="ลากไอคอนลงช่อง 1–8 เพื่อจัดสกิล";
+  fill.hidden=budget<TRIAL_POINTS;
   fill.disabled=pending || budget<TRIAL_POINTS || sum(plan)===TRIAL_POINTS;
   ui.confirm.disabled=pending||delta<=0||sum(plan)>budget||!allValid(plan);
   ui.confirm.textContent="ยืนยันอัปสกิล";

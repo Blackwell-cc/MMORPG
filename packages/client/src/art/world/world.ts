@@ -339,6 +339,7 @@ export class ArtWorld implements WorldRenderer {
   /** (G5.91) ภาพของอาชีพนี้และของที่สวมครบ วาดได้ทั้งตัวไหม (ไม่ครบ = แสงค้างรอก่อนสลับชุด) */
   jobArtReady(job: JobKey, gear?: WornGear): boolean {
     const worn = this.gearReady(gear);
+    if (job === "assassin") { void assassin.ready(); return assassin.loaded() && worn; }
     if (job === "archer") { this.archer.preload(); return this.archer.ready() && worn; }
     if (job === "mage") { this.mage.preload(); return this.mage.ready() && worn; }
     return worn;
@@ -761,7 +762,7 @@ export class ArtWorld implements WorldRenderer {
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
     if (assassin.has(p)) {
-      if (!assassin.portrait(c,p.rigBits)) return;
+      if (!assassin.portrait(c,p.rigBits,p.starterOutfit)) return;
     } else if (archer) {
       if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
     } else if (!this.mage.drawPortrait(c, img, p.rigBits, mage, p.look.head,p.starterOutfit,p.novice)) return;

@@ -301,7 +301,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     // (G4.35) เหมือนทุ่ง: ตัวละครที่ยังอยู่ในห้องนี้ไม่ตรวจคืนแต้มซ้ำ
     const growth=await (this.runtimeByPlayerId(progress.playerId) ? loadGrowthFor(progress.playerId) : loadEntryGrowth(progress.playerId, progress.level, "TownRoom")),job=noviceClassOf(growth.jobId);
-    return { progress, ticket, assassinTrial: !noviceModeOn() && !!assassinTrial, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
+    return { progress, ticket, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial:noviceModeOn()?job==="mage":mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
   }
 
   override async onJoin(client: Client) {

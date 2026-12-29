@@ -360,7 +360,7 @@ export const TH = {
     level: (n: number) => `Lv. ${n} ขึ้นไป`,
     anyClass: "ทุกอาชีพ",
     classes: { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer" },
-    hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง" },
+    hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง", dagger: "มีด · มือหลัก", offDagger: "มีด · มือรอง" },
     parts: { hand: "มือ", head: "หมวก", body: "เสื้อ", legs: "กางเกง" },
     weight: (each: string) => `น้ำหนัก ${each} WT`,
     weightAll: (each: string, all: string) => `น้ำหนัก ${each} WT · รวม ${all} WT`,
@@ -437,6 +437,8 @@ export const TH = {
     sellEach: (p: string) => `ชิ้นละ ${p} เหรียญ`,
     sellNo: "ร้านไม่รับซื้อ",
     describe: {
+      "weapon.shade-dagger": "มีดเงาจันทร์สำหรับ Assassin · มือหลัก · Lv.10",
+      "offhand.shade-dagger-red": "มีดพู่แดงเข้าคู่กับมีดเงาจันทร์สำหรับ Assassin · มือรอง · Lv.10",
       "weapon.acorn-bow": "คันธนูปีกด้วงสำหรับ Archer · มือหลัก · Lv.10",
       "weapon.leaf-staff": "คทาสำหรับ Mage · มือหลัก · Lv.10",
       "offhand.puffcap-book": "ตำราเวทสำหรับ Mage · มือรอง · Lv.10",

@@ -52,7 +52,7 @@ const DROP_2: ReadonlySet<string> = new Set([
 /** อุปกรณ์: ฐานตามขนาดของชนิด + ส่วนเพิ่มต่อเลเวลที่ต้องใช้ */
 const GEAR: Readonly<Record<string, readonly [base: number, perLevel: number]>> = {
   head: [20, 1], body: [50, 1], legs: [30, 1],
-  sword: [40, 1], shield: [60, 2], staff: [35, 1], spellbook: [20, 1], bow: [30, 1], quiver: [15, 1],
+  sword: [40, 1], shield: [60, 2], staff: [35, 1], spellbook: [20, 1], bow: [30, 1], quiver: [15, 1], dagger: [20, 1], offDagger: [20, 1],
 };
 
 /** น้ำหนักต่อชิ้น · undefined = ไม่มีในรายการไอเทมของเกม */

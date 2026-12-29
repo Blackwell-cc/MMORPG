@@ -20,6 +20,7 @@ test("ของเดิม: ค่าตรง G7.66 ที่เจ้าข�
     [ITEM.trackerOutfit]: { def: 2, hp: 5 },
     [ITEM.trackerPants]: { def: 1 },
     [ITEM.trackerSword]: { atk: 7 },
+    [ITEM.shadeDagger]: { atk: 7 },
     [ITEM.acornBow]: { atk: 7 },
     [ITEM.leafStaff]: { matk: 6 },
     [ITEM.puffcapBook]: { mp: 12 },

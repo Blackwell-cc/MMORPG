@@ -1591,7 +1591,7 @@ export class FieldScene extends Phaser.Scene {
       // (G5.91) เพิ่งเปลี่ยนอาชีพ: หน้าตาเดิมจนแสงสว่างสุด (look) · แสงของคนอื่นก็จับจากสถานะเดียวกัน
       const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, (job, l) => this.world.jobArtReady?.(job, l.gear) ?? true);
       r.sprite.setAppearance?.(look.appearance);
-      r.sprite.setAssassinTrial?.(!!p.assassinTrial,(p.stepUntil??0)>this.serverNow);
+      r.sprite.setAssassinTrial?.(look.assassinTrial,(p.stepUntil??0)>this.serverNow);
       r.sprite.setMageTrial?.(look.mageTrial);
       r.sprite.setStarterOutfit?.(look.starterOutfit);
       r.sprite.setNovice?.(look.novice);
@@ -1715,7 +1715,7 @@ export class FieldScene extends Phaser.Scene {
     s.setAppearance?.(look.appearance);
     this.gate.setAssassin(!!mine.assassinTrial);
     if(mine.assassinTrial)this.gate.setRate(this.ownRate*stepFactor(mine,this.serverNow));
-    s.setAssassinTrial?.(!!mine.assassinTrial,(mine.stepUntil??0)>this.serverNow);
+    s.setAssassinTrial?.(look.assassinTrial,(mine.stepUntil??0)>this.serverNow);
     s.setMageTrial?.(look.mageTrial);
     s.setStarterOutfit?.(look.starterOutfit);
     s.setNovice?.(look.novice);
@@ -3490,7 +3490,7 @@ export class FieldScene extends Phaser.Scene {
     this.growthJob = g.jobId;
     this.lastGrowth = g;
     this.classPathPage?.update();
-    this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer"}[g.jobId] ?? "Novice") : undefined;
+    this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer",assassin:"Assassin"}[g.jobId] ?? "Novice") : undefined;
     this.ownRate = attackRate(g.combat);
     this.gate.setRate(this.ownRate);
     // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
@@ -5007,16 +5007,18 @@ interface ClassLook {
   mageTrial: boolean;
   starterOutfit: boolean;
   novice: boolean;
+  assassinTrial: boolean;
   archerTrial: boolean;
   gear: Parameters<NonNullable<PlayerSprite["setGear"]>>[0];
   forge: number;
 }
-function lookOf(p: { appearance?: unknown; mageTrial?: boolean; starterOutfit?: boolean; novice?: boolean; archerTrial?: boolean; forgeLevels?: { get(slot: string): number | undefined } }, gear: ClassLook["gear"]): ClassLook {
+function lookOf(p: { appearance?: unknown; assassinTrial?: boolean; mageTrial?: boolean; starterOutfit?: boolean; novice?: boolean; archerTrial?: boolean; forgeLevels?: { get(slot: string): number | undefined } }, gear: ClassLook["gear"]): ClassLook {
   return {
     appearance: p.appearance as ClassLook["appearance"],
     mageTrial: !!p.mageTrial,
     starterOutfit: !!p.starterOutfit,
     novice: !!p.novice,
+    assassinTrial: !!p.assassinTrial,
     archerTrial: !!p.archerTrial,
     gear,
     forge: p.forgeLevels?.get(p.archerTrial ? "left-hand" : "right-hand") ?? 0,

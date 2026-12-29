@@ -86,7 +86,7 @@ export type ItemSlots = Partial<Record<ItemSlotKey, string>>;
 /** (เฟส 2) ของในช่องหนึ่ง: ยา (รหัสของ) หรือสกิล (รหัสสกิล = รหัสท่า) */
 export type HotbarEntry = { kind: "item"; id: string } | { kind: "skill"; id: string };
 /** (G5.77) อาชีพที่แถบลัดต้องรู้จากเซิร์ฟเวอร์ (Archer และ Mage ที่ได้จากการเปลี่ยนอาชีพ Novice) */
-export type HotbarJob = "archer" | "mage";
+export type HotbarJob = "archer" | "mage" | "assassin";
 
 /**
  * (G5.77 แชมป์) อาชีพของแถบลัดจากสถานะและค่าเติบโตของเซิร์ฟเวอร์ ไม่ใช่ URL
@@ -99,7 +99,7 @@ export function hotbarJob(
   if (me?.archerTrial) return "archer";
   if (me?.mageTrial) return "mage";
   const job = growth?.combat?.profile === "novice" ? growth.jobId : undefined;
-  return job === "archer" || job === "mage" ? job : undefined;
+  return job === "archer" || job === "mage" || job === "assassin" ? job : undefined;
 }
 export type HotbarLayout = Partial<Record<HotbarKey, HotbarEntry>>;
 
@@ -177,10 +177,10 @@ export class HotbarItems {
       raw = undefined;
     }
     if (parseObject(raw)) {
-      this.slots = job === "archer" ? this.readArcher(raw) : this.readMage(raw);
+      this.slots = job === "assassin" ? this.readAssassin(raw) : job === "archer" ? this.readArcher(raw) : this.readMage(raw);
       return true;
     }
-    const book = job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
+    const book = job === "assassin" ? ASSASSIN_SKILL_BOOK : job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
     const next: HotbarLayout = {};
     for (const k of HOTBAR_KEYS) {
       const e = carried[k];
@@ -561,6 +561,11 @@ export class HotbarItems {
     }
   }
 
+  private readAssassin(raw: string | null | undefined): HotbarLayout {
+    this.readIntroduced(raw, ASSASSIN_SKILL_BOOK);
+    return parseHotbar(raw) ?? {};
+  }
+
   private readArcher(raw: string | null | undefined): HotbarLayout {
     this.readIntroduced(raw, ARCHER_SKILL_BOOK);
     return parseHotbar(raw,true) ?? {};
@@ -592,7 +597,7 @@ export class HotbarItems {
 
   private save(): void {
     try {
-      const remember = this.slot.startsWith("assassin.") || this.archer || this.job === "mage";
+      const remember = this.slot.startsWith("assassin.") || this.archer || !!this.job;
       this.storage?.setItem(this.layoutKey, JSON.stringify(remember ? {...this.slots,introduced:[...this.introduced]} : this.slots));
     } catch {
       // เขียนไม่ได้ (โหมดส่วนตัว พื้นที่เต็ม) = ใช้ได้ในหน้านี้ แต่ไม่จำ

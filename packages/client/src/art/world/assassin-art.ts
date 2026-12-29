@@ -1,3 +1,4 @@
+import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { technique, blinkSmoke, windOrbit } from "./assassin-fx.ts";
 import { DAGGERS as D, ASSASSIN_SCALE, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { gustRing, gustFan } from "./assassin-gust.ts";
@@ -25,6 +26,7 @@ async function prepare() {
 }
 let art:Awaited<ReturnType<typeof prepare>>|undefined;
 let loading:Promise<void>|undefined;
+export function loaded() { return !!art; }
 export function ready() {
   return loading ??= prepare().then(data=>{ art=data; });
 }
@@ -42,17 +44,19 @@ export function set(p:WarriorView,on:boolean,step=false) {
     void ready();
   }
 }
-function kit(bits:number) {
+function kit(bits:number, equipped = false) {
   const k={...art!.rig.sets.assassin};
+  if (equipped && !hasMain(bits)) k.right="none";
+  if (equipped && !hasOff(bits)) k.left="none";
   if(bits&1){ k.body="armor"; k.gloves="steel"; }
   if(bits&2){ k.legs="linen"; k.boots="leather"; }
   return k;
 }
-export function portrait(c:Ctx,bits=0) {
+export function portrait(c:Ctx,bits=0,equipped=false) {
   if (!art) return false;
   const {width:w,height:h}=c.canvas;
   c.clearRect(0,0,w,h);
-  art.rig.draw(c,art.img,kit(bits),w/2,h*.95,Math.min(w/335,h/496),1,art.rig.pose(0,0));
+  art.rig.draw(c,art.img,kit(bits,equipped),w/2,h*.95,Math.min(w/335,h/496),1,art.rig.pose(0,0));
   return true;
 }
 export function ground(c:Ctx,p:WarriorView,now:number,calm:boolean) {
@@ -118,14 +122,14 @@ export function paint(c:Ctx,p:WarriorView,now:number,calm=false) {
       if(!calm && age<410){
         c.save();c.globalAlpha*=.77*(1-age/410);
         c.filter="brightness(0.3) saturate(0.6)";
-        rig.draw(c,img,kit(p.rigBits),0,-age*.035,k,b.blink.face,rig.strike(62,base,true));
+        rig.draw(c,img,kit(p.rigBits,p.starterOutfit),0,-age*.035,k,b.blink.face,rig.strike(62,base,true));
         c.restore();
       }
       c.restore();
       blinkSmoke(c,age,true,calm);
     }
   }
-  rig.draw(c,img,kit(p.rigBits),0,0,k,side,r);
+  rig.draw(c,img,kit(p.rigBits,p.starterOutfit),0,0,k,side,r);
   if(b.step && alive)windOrbit(c,now,true,calm);
   if(a && (!move||gust))rig.drawSlashes(c,paths,ms,r,0,0,k,side,gust);
   if(a&&gust)gustFan(c,ms,a.angle,calm);

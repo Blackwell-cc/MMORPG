@@ -16,6 +16,8 @@ export const ITEM = {
   oakGuard: "hat.oak-guard",
   sporeSage: "hat.spore-sage",
   rangerLeaf: "hat.ranger-leaf",
+  shadeDagger: "weapon.shade-dagger",
+  shadeOffhand: "offhand.shade-dagger-red",
   acornBow: "weapon.acorn-bow",
   slimeJelly: "mat.slime-jelly",
   coin: "currency.coin",
@@ -123,6 +125,8 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.oakGuard]: { itemTypeId: ITEM.oakGuard, name: "หมวกเกราะอัศวินโอ๊ก", maxStack: 1 },
   [ITEM.sporeSage]: { itemTypeId: ITEM.sporeSage, name: "หมวกเวทสปอร์คราม", maxStack: 1 },
   [ITEM.rangerLeaf]: { itemTypeId: ITEM.rangerLeaf, name: "หมวกพรานปีกใบ", maxStack: 1 },
+  [ITEM.shadeDagger]: { itemTypeId: ITEM.shadeDagger, name: "มีดเงาจันทร์", maxStack: 1 },
+  [ITEM.shadeOffhand]: { itemTypeId: ITEM.shadeOffhand, name: "มีดเงาจันทร์พู่แดง", maxStack: 1 },
   [ITEM.acornBow]: { itemTypeId: ITEM.acornBow, name: "ธนูปีกด้วงลูกโอ๊ก", maxStack: 1 },
   [ITEM.slimeJelly]: { itemTypeId: ITEM.slimeJelly, name: "เยลลี่สไลม์", maxStack: 99 },
   [ITEM.coin]: { itemTypeId: ITEM.coin, name: "เหรียญ", maxStack: 999_999 },
@@ -216,6 +220,7 @@ export const CLASS_ARMS: Readonly<Record<string, string>> = { archer: ITEM.acorn
  */
 export const CLASS_KITS: Readonly<Record<string, readonly (readonly [EquipSlot, string])[]>> = {
   warrior: [["right-hand", "weapon.training-sword"], ["left-hand", ITEM.travelerShield], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
+  assassin: [["right-hand", ITEM.shadeDagger], ["left-hand", ITEM.shadeOffhand], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
   archer: [["right-hand", ITEM.acornBow], ["left-hand", ITEM.oakQuiver], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
   mage: [["right-hand", ITEM.leafStaff], ["left-hand", ITEM.puffcapBook], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
 };
@@ -224,4 +229,4 @@ export const CLASS_KITS: Readonly<Record<string, readonly (readonly [EquipSlot, 
  * (G7.120) หมวกของชุดอาชีพ ได้พร้อมชุดแต่ลงกระเป๋า ไม่สวมให้: ภาพคลาส 1 ของ Warrior และ Archer ไม่สวมหมวก
  * หมวกเกราะปิดหน้าทั้งหมด หมวกพรานบังผมที่ผู้เล่นเลือก และหมวกสปอร์สีเขียวไม่เข้ากับเสื้อคลุมน้ำเงินของ Mage
  */
-export const CLASS_KIT_HATS: Readonly<Record<string, string>> = { warrior: ITEM.oakGuard, archer: ITEM.rangerLeaf, mage: ITEM.sporeSage };
+export const CLASS_KIT_HATS: Readonly<Record<string, string>> = { assassin: ITEM.leatherCap, warrior: ITEM.oakGuard, archer: ITEM.rangerLeaf, mage: ITEM.sporeSage };

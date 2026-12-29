@@ -125,7 +125,7 @@ test("G7.120 กระเป๋าไม่พอ: bag-full บอกช่อ�
 
 // ตัวที่เปลี่ยนอาชีพก่อนรุ่นนี้ (job อาชีพแรก ไม่มีใบรับ class-skills:from-zero:v1) · ranks เดิม = startRank เดิม + learned
 const book = new Map([...SKILLS, ...ARCHER_SKILL_BOOK.values(), ...MAGE_SKILL_BOOK.values()].map((s) => [s.id, s]));
-const OLD: Record<FirstClass, { jobLevel: number; learned: Record<string, number> }> = {
+const OLD: Record<Exclude<FirstClass, "assassin">, { jobLevel: number; learned: Record<string, number> }> = {
   // ดาบกวาด 2+1 = 3 · ผ่าหนักต้องดาบกวาด 3 (ลงไว้ 1)
   warrior: { jobLevel: 4, learned: { "warrior.skill1": 1, "warrior.cleave": 1 } },
   // ศรตีตรา 1+1 = 2 · ฝนศรต้องศรตีตรา 2
