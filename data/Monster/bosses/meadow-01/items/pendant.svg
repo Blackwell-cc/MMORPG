@@ -1,0 +1,23 @@
+<svg width="256" height="256" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="metal" x2=".35" y2="1"><stop stop-color="#fffee1"/><stop offset=".26" stop-color="#ffcb57"/><stop offset=".56" stop-color="#b85816"/><stop offset=".8" stop-color="#ffb330"/><stop offset="1" stop-color="#fff5a5"/></linearGradient>
+<linearGradient id="wood" x2=".8" y2=".5"><stop stop-color="#ffdc95"/><stop offset=".33" stop-color="#c67c3b"/><stop offset=".7" stop-color="#8c472a"/><stop offset="1" stop-color="#4f241c"/></linearGradient>
+<linearGradient id="leaf" x2=".5" y2="1"><stop stop-color="#fff990"/><stop offset=".39" stop-color="#c8cf36"/><stop offset="1" stop-color="#527520"/></linearGradient>
+<radialGradient id="aqua" cx=".33" cy=".25" r=".83"><stop stop-color="#e3ffff"/><stop offset=".26" stop-color="#56f5e4"/><stop offset=".64" stop-color="#09a8be"/><stop offset=".9" stop-color="#074683"/><stop offset="1" stop-color="#3edce6"/></radialGradient>
+<g id="sprout"><path d="M1 0Q-1-46 52-46Q66-5 1 0Z" fill="url(#leaf)" stroke="#422619" stroke-width="6"/><path d="M2 2Q12-25 43-36Q16-18 2 2" fill="#46651b"/><path d="M9-19Q20-41 43-41Q23-35 9-19" fill="#fffab6"/></g>
+<path id="spark" d="M0-14 Q1-2 11 0 Q1 1 0 14 Q-1 1-11 0 Q-1-2 0-14" fill="#fffce1"/>
+</defs><g stroke="#3a2015" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"><path d="M41 48C-19 105 103 112 128 121C157 113 279 103 215 48Q133-1 41 48Z" fill="none" stroke-width="22"/>
+ <path d="M41 48C-19 105 103 112 128 121C157 113 279 103 215 48Q133-1 41 48Z" fill="none" stroke="url(#wood)" stroke-width="12"/>
+ <path d="M37 64Q48 34 115 30M193 42Q232 54 224 74" fill="none" stroke="#ffce86" stroke-width="4"/>
+ <path d="M98 107L110 80Q128 73 146 80L158 107L128 127Z" fill="url(#metal)"/>
+ <use href="#sprout" transform="translate(124 132) rotate(-88) scale(1.16)"/>
+ <use href="#sprout" transform="translate(134 130) rotate(5) scale(1.09)"/>
+ <path fill="url(#wood)" d="M119 117Q80 127 54 99Q34 151 72 189L61 188Q85 223 128 239Q168 225 195 179L183 183Q214 147 201 103Q165 132 137 117Z"/>
+ <path fill="none" stroke="#f8ac51" stroke-width="5" d="M58 118Q56 150 74 162M196 122Q191 153 177 166M84 201L114 223"/>
+ <path fill="url(#metal)" d="M128 99Q172 130 174 158Q177 199 128 226Q79 199 82 158Q84 130 128 99Z"/>
+ <path fill="url(#aqua)" stroke-width="5" d="M128 119Q202 179 128 209Q55 176 128 119Z"/>
+ <path fill="#88fff5" stroke="none" d="M103 169Q122 196 154 169Q148 188 128 200Q106 188 103 169"/>
+ <ellipse cx="119" cy="151" rx="13" ry="7" transform="rotate(-48 119 151)" fill="white" stroke="none"/>
+ <use href="#spark" stroke="none" transform="translate(146 164)"/>
+ <use href="#spark" stroke="none" transform="translate(168 193) scale(1.3)"/>
+ <path fill="url(#metal)" stroke-width="4" d="M117 107L128 89L140 107L128 122Z"/></g></svg>
