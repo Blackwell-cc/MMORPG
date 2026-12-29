@@ -91,8 +91,15 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       const s = map.sites[i]!;
       assert.equal(p.def.respawnMs, FARM_CROWD_RESPAWN_MS, p.id);
       assert.deepEqual(p.home, xy(s), p.id);
-      if (p.def.typeId.startsWith("hollow.cave-") || p.def.typeId.startsWith("hollow.pb-")) {
-        // (G6.103 G6.47) ถ้ำผลึกและทุ่งกระดิ่งเกสรมีมอนของตัวเอง: ชื่อ ภาพ และของดรอปใหม่ · เลือด EXP ดาเมจ และจังหวะโจมตีเท่ามอนเดิมของจุดนั้น
+      if (layout.id === "crystal-cavern-01") {
+        // The packed coordinates still use the original seed table. Levels now come from the six cave species.
+        const cave = MONSTER_TYPES[p.def.typeId]!;
+        assert.ok(cave.codexKey?.startsWith("cave-"));
+        assert.ok(cave.level! >= lo && cave.level! <= hi);
+        assert.deepEqual(p.def, packedDef(cave), p.id);
+        continue;
+      } else if (p.def.typeId.startsWith("hollow.pb-")) {
+        // (G6.103 G6.47) ทุ่งกระดิ่งเกสรมีมอนของตัวเอง: ชื่อ ภาพ และของดรอปใหม่ · เลือด EXP ดาเมจ และจังหวะโจมตีเท่ามอนเดิมของจุดนั้น
         const old = isMeadowKey(s.key) ? meadowSiteDef(s, FARM_CROWD_RESPAWN_MS) : MONSTER_TYPES[`hollow.${s.key}.${s.level}`]!;
         const fight = (d: typeof p.def) => ({ hp: d.maxHp, exp: d.exp, element: d.element, body: d.bodyRadius, chase: d.chaseSpeed, aggro: d.aggroRadius, shield: d.shield,
           moves: d.attackCycle.map((a) => ({ ...a, move: { ...a.move, moveId: "", name: "", telegraphed: false } })) });
@@ -111,9 +118,9 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       assert.ok(own.includes(s.level), `${layout.id} ${s.id} ${s.key} ไม่มีแถว Lv ${s.level}`);
     }
     // เลเวลครบป้ายของแมพ (ต่ำสุดฝั่งที่มาจากแมพเลเวลต่ำ ถึงสูงสุด) · ศาลาเงาหมอก 39–44 ได้ถึง Lv 42 ที่มีแถว
-    const levels = every.map((s) => s.level);
+    const levels = all.map((p) => p.def.level!);
     assert.deepEqual([Math.min(...levels), Math.max(...levels)], [lo, Math.min(hi, TOP_LEVEL)], `${layout.id} เลเวลไม่ครบป้าย`);
-    // ทุกชนิดในถิ่นได้มอนพอให้เห็น · ถ้ำผลึกมีชนิดในช่วง Lv 8–10 แค่ 4 ชนิด
+    // ตรวจชนิดของจุดตั้งต้น ถ้ำผลึกแปลงจุดเหล่านี้เป็น 6 ชนิดจริงใน crystalPopulation
     const keys = [...new Set(map.habitats.map((h) => h.key))];
     assert.ok(keys.length >= (layout.id === "crystal-cavern-01" ? 4 : 5) && keys.length <= 6, `${layout.id} ${keys.length} ชนิด`);
     for (const k of keys) assert.ok(every.filter((s) => s.key === k).length >= 8, `${layout.id} ${k} น้อยไป`);
@@ -206,7 +213,7 @@ for (const { layout, room: klass } of MAPS) {
       const m = room.monster(p.id);
       const s = map.sites[i]!;
       assert.ok(m, p.id);
-      assert.deepEqual([m.state.x, m.state.y, m.state.level], [s.x, s.y, s.level], p.id);
+      assert.deepEqual([m.state.x, m.state.y, m.state.level], [s.x, s.y, p.def.level], p.id);
       assert.deepEqual(m.def, p.def, p.id);
       assert.equal(typeof m.spawnClear, "function", `${p.id} ไม่มีตัวกันเกิดทับ`);
     }

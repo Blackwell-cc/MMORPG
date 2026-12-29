@@ -41,7 +41,7 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
         const tile = forest?monsters.indexOf(m):tileOrder.indexOf(m.typeId);
         const picture = crystal || pollen ? `<span class="portrait" style="background-image:url(${(pollen?pollenMonsterUrl:crystalMonsterUrl)(m.codexKey!)});background-size:contain;background-repeat:no-repeat;background-position:center"></span>` : tile < 0 ? "" : `<span class="portrait" style="${forest?"background-image:url("+atlas+");":""}background-position:${(tile%3)*50}% ${tile>2?100:0}%"></span>`;
         return `<button type="button">${picture}<span class="copy"><b>${m.name}</b>
-          <span class="props">Lv. ${m.level}${forest&&!crystal&&fieldTypes.some(o=>o.codexKey===m.codexKey&&o.level!==m.level)?"–"+Math.max(...fieldTypes.filter(o=>o.codexKey===m.codexKey).map(o=>o.level!)):forest?"":"–"+Math.max(...meadowLevels(m))} ${element(m.element??"normal")}</span></span></button>`;
+          <span class="props">Lv. ${m.level}${forest&&fieldTypes.some(o=>o.codexKey===m.codexKey&&o.level!==m.level)?"–"+Math.max(...fieldTypes.filter(o=>o.codexKey===m.codexKey).map(o=>o.level!)):forest?"":"–"+Math.max(...meadowLevels(m))} ${element(m.element??"normal")}</span></span></button>`;
       }).join("")}</div>
       <div class="line"><h3>ไอเทมที่ดรอป</h3><em id="from"></em></div>
       <div id="loot"></div><div id="detail" role="status"></div>
@@ -71,7 +71,7 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     roster.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
     get("#from").textContent=m.name;
     let selected=0;
-    const profiles=pollen?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m];
+    const profiles=pollen||crystal?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m];
     // มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล (ตารางเดียวกัน) เพดานอุปกรณ์ต่างกันที่ Lv 8
     const oddsLevels=forest?profiles:meadowLevels(m).map(level=>({level,drops:m.drops}));
     const drops=profiles.flatMap(p=>p.drops.map(d=>({...d,level:p.level}))).filter((d,i,all)=>all.findIndex(o=>o.itemTypeId===d.itemTypeId)===i);

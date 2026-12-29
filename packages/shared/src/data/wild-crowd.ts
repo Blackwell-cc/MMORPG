@@ -12,7 +12,7 @@ import type { Point } from "../rules/geometry.ts";
 import type { CrowdPlanInput, CrowdRules, CrowdSite } from "./field-crowd.ts";
 import { FARM_BASE_RULES, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, FARM_SPOTS_PER_MONSTER, farmSiteDef, habitatPick, looseDef, looseSitesOf, type FarmOldSite } from "./farm-crowd.ts";
 import { MEADOW_LEVEL_PROFILES } from "./meadow-levels.ts";
-import { crystalTypeFor } from "./crystal-monsters.generated.ts";
+import { crystalPopulation } from "./crystal-monsters.generated.ts";
 import { meadowSiteDef } from "./meadow-crowd.ts";
 import type { MonsterTypeDef } from "./slime.ts";
 import { WILD_PACKS } from "./wild-packs-data.ts";
@@ -1864,7 +1864,7 @@ const SHADOW_SITES: readonly CrowdSite[] = [
 export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 103 จุดเป็น seeds
   "crystal-cavern-01": packedWild("crystal-cavern-01", {
-    band: [8, 10], entrance: "meadow-pass", low: { x: 914, y: 1581 },
+    band: [10, 17], entrance: "meadow-pass", low: { x: 914, y: 1581 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 480, side: 380 } },
     spotsPerMonster: 42,
     habitats: CRYSTAL_HABITATS, sites: CRYSTAL_SITES,
@@ -1976,7 +1976,8 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   if (!map) return [];
   // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
   const loose = map.packed ? looseSitesOf(mapId) : [];
-  const localDef = (site: CrowdSite) => (mapId === "crystal-cavern-01" ? crystalTypeFor(site.key, site.level) : mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+  const cavern = mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
+  const localDef = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {
       const base = localDef(site);
