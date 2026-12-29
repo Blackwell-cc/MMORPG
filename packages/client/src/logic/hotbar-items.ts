@@ -4,8 +4,8 @@ import { playerSlot } from "./player-slot.ts";
 // ตรรกะล้วน (ไม่แตะ DOM) ทดสอบได้ใน node: ช่องไหนรับอะไร หน้าช่อง (จำนวน จาง คูลดาวน์) และจำไว้ในเครื่องนี้ (localStorage)
 // ยาหมดแล้วช่องยังจำไว้แต่จาง · จำตามตัวละครบนเซิร์ฟเวอร์เป็นงานทีหลัง
 //
-// (ลูกทีม ง เฟส 2 สกิลบนแถบลัด 14 ธ.ค. · หัวหน้าอนุมัติแผน) แถบลัด 8 ช่อง ปุ่ม 1–8 ตามแบบ V48 ของ Codex
-// - ช่องหนึ่งมีของได้อย่างเดียว: ยาหรือสกิล ช่องไหนก็ได้ 1–8 (G2.12 เจ้าของสั่ง 25 ธ.ค. เลิกจำกัดยาไว้ 3–7)
+// (ลูกทีม ง เฟส 2 สกิลบนแถบลัด 14 ธ.ค. · หัวหน้าอนุมัติแผน) แถบลัด (G2.27: 2 หน้า หน้าละ 10 ช่อง ปุ่ม 1–9 และ 0) ตามแบบ V48 ของ Codex
+// - ช่องหนึ่งมีของได้อย่างเดียว: ยาหรือสกิล ช่องไหนก็ได้ (G2.12 เจ้าของสั่ง 25 ธ.ค. เลิกจำกัดยาไว้ 3–7)
 // - สกิลที่วางได้ = เรียนแล้ว เป็นท่ากดใช้ (active / buff ไม่ใช่ติดตัว) และมีในเกมแล้ว (วันนี้มีแค่ดาบกวาด)
 // - ค่าเริ่มต้น (G2.12 เจ้าของสั่ง 25 ธ.ค.): ช่อง 1 = ฟันฉับ (Warrior ได้ดาบกวาดเมื่อรู้ผัง) · 7 = ยาฟื้นพลังขวดเล็ก · 8 = ยาฟื้นมานาขวดเล็ก
 //   ผู้เล่นที่มีที่เก็บเดิม (ร้านยารอบ 2 ช่อง 3–7) ได้ยาที่เคยวางไว้ ไม่ได้ยาค่าเริ่มต้นเพิ่ม · กดเลข 1 ใช้ช่อง 1 (เลิกปุ่ม Q)
@@ -19,14 +19,22 @@ import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { WARRIOR_BASH, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
-import { cleanHotbar, type HotbarEvent, type HotbarSave } from "@upclass/shared/hotbar.ts";
+import { BAR_KEYS, type BarKey, barKeyOf, barPageOf, barSlot, cleanHotbar, HOTBAR_SLOTS, type BarPage, type HotbarEvent, type HotbarSave, type HotbarSlotKey } from "@upclass/shared/hotbar.ts";
 import { countOf } from "./potion.ts";
 
-/** (เฟส 2) ปุ่มของทั้ง 8 ช่องบนแถบลัด (V48: 1–8) */
-export const HOTBAR_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8"] as const;
-export type HotbarKey = (typeof HOTBAR_KEYS)[number];
+/**
+ * (เฟส 2) ช่องทั้งหมดของแถบลัด · (G2.27 เจ้าของสั่ง 30 ธ.ค. 2026) 10 ช่องต่อหน้า (1–9 และ 0) สองหน้า
+ * ช่องหน้า 1 = เลขปุ่ม · ช่องหน้า 2 = "b" + เลขปุ่ม · ของอย่างเดียวกันอยู่ได้หน้าละช่อง
+ */
+export const HOTBAR_KEYS = HOTBAR_SLOTS;
+export type HotbarKey = HotbarSlotKey;
 
-/** ปุ่มของช่องที่ใส่ยาได้ · (G2.12 เจ้าของสั่ง 25 ธ.ค.) ทุกช่อง 1–8 (เดิมร้านยารอบ 2 ใช้แค่ 3–7) */
+/** ชื่อช่องในข้อความถึงผู้เล่น: "3" หรือ "3 หน้า 2" */
+export function slotText(key: string): string {
+  return barPageOf(key) === 1 ? `${barKeyOf(key)} หน้า 2` : key;
+}
+
+/** ช่องที่ใส่ยาได้ · (G2.12 เจ้าของสั่ง 25 ธ.ค.) ทุกช่อง (เดิมร้านยารอบ 2 ใช้แค่ 3–7) */
 export const ITEM_SLOT_KEYS = HOTBAR_KEYS;
 export type ItemSlotKey = HotbarKey;
 /** ช่องของที่เก็บเดิม (ร้านยารอบ 2 เก็บแค่ 3–7) · อ่านที่เก็บเดิมด้วยช่องเหล่านี้เท่านั้น ของในช่องอื่นของที่เก็บเดิมเป็นค่าเสีย */
@@ -34,7 +42,7 @@ const OLD_ITEM_SLOT_KEYS = ["3", "4", "5", "6", "7"] as const;
 
 /** ที่เก็บเดิมของร้านยารอบ 2 (เฉพาะยา 3–7) · เฟส 2 อ่านครั้งเดียวตอนยังไม่มีที่เก็บใหม่ ไม่เขียนทับ ไม่ลบ */
 export const HOTBAR_ITEMS_KEY = "upclass.hotbarItems";
-/** (เฟส 2) ที่เก็บใหม่: ทั้ง 8 ช่อง ทั้งยาและสกิล (ในเครื่องนี้ แบบเดียวกับขนาด HUD) */
+/** (เฟส 2) ที่เก็บใหม่: ทุกช่อง ทั้งยาและสกิล (ในเครื่องนี้ แบบเดียวกับขนาด HUD) */
 export const HOTBAR_LAYOUT_KEY = "upclass.hotbar";
 /** (G2.12) ยาเริ่มต้นที่เติมช่อง 7 8 ไปแล้ว (รายการรหัสยา JSON) · ในเครื่องนี้ แบบเดียวกับแถบ */
 export const HOTBAR_STARTER_KEY = "upclass.hotbar.starterPotions";
@@ -43,6 +51,8 @@ export const HOTBAR_STARTER_KEY = "upclass.hotbar.starterPotions";
  * เบราว์เซอร์เดียวมีหลายตัวละครคนละผัง: กลับมาผังเดิมได้ช่องเดิมคืน
  */
 export const HOTBAR_TREE_KEY = (tree: "warrior" | "novice") => `upclass.hotbar.tree.${tree}`;
+/** (G2.27) หน้าที่เปิดค้างไว้ในเครื่องนี้ (เซิร์ฟเวอร์จำตามตัวละครอีกชั้น) */
+export const HOTBAR_PAGE_KEY = "upclass.hotbar.page";
 /** (G2.13) ผังที่แถบนี้ใช้ล่าสุด: ตัวละครคนละผังเข้ามา = สลับผัง แม้แถบไม่มีสกิลของผังเดิมเหลือ */
 export const HOTBAR_TREE_LAST_KEY = "upclass.hotbar.tree.last";
 
@@ -64,7 +74,7 @@ export function isHotbarKey(key: string): key is HotbarKey {
   return (HOTBAR_KEYS as readonly string[]).includes(key);
 }
 
-/** วางของชนิดนี้ที่ช่องนี้ได้ไหม: ช่อง 1–8 และของที่กดใช้ได้ (ยา) */
+/** วางของชนิดนี้ที่ช่องนี้ได้ไหม: ช่องของแถบ และของที่กดใช้ได้ (ยา) */
 export function canAssign(key: string, itemTypeId: string | undefined): key is ItemSlotKey {
   return isItemSlotKey(key) && typeof itemTypeId === "string" && consumableOf(itemTypeId) !== undefined;
 }
@@ -147,7 +157,7 @@ function fits(key: HotbarKey, e: HotbarEntry): boolean {
 const sameEntry = (a: HotbarEntry | undefined, b: HotbarEntry) => a !== undefined && a.kind === b.kind && a.id === b.id;
 
 /**
- * แถบลัดทั้ง 8 ช่อง (ชื่อคลาสเดิมจากร้านยารอบ 2 ให้โค้ดเดิมใช้ต่อได้) · ทุกการเปลี่ยนบันทึกทันที
+ * แถบลัดทั้งสองหน้า (ชื่อคลาสเดิมจากร้านยารอบ 2 ให้โค้ดเดิมใช้ต่อได้) · ทุกการเปลี่ยนบันทึกทันที
  * อ่าน/เขียนไม่ได้ = ใช้ได้ในหน้านี้ แต่ไม่จำ
  */
 export class HotbarItems {
@@ -198,13 +208,14 @@ export class HotbarItems {
   syncArcher(ranks:Readonly<Record<string,number>>) {
     if (!this.archer || this.job === "archer" || !ranks[VOLLEY.id]) return;
     let changed = false;
-    // Learnable skills now outnumber the eight slots. Try the key beside Seed first.
+    // Learnable skills outnumber the first eight slots. Try the key beside Seed first, then 9, 0 and page 2 (G2.27).
     const preferred = [VOLLEY,PIERCE,WING,TEMPEST,BRAND,RAIN,BURST,SEED,THORNS,ROOTS];
     preferred.forEach(({id},i) => {
       if (!ranks[id] || this.introduced.has(id)) return;
       if (!this.keyOfSkill(id)) {
-        const base = HOTBAR_KEYS[i] ?? (id===ROOTS.id ? "6" : "7");
-        const k = !this.slots[base] ? base : [...HOTBAR_KEYS].reverse().find(key=>!this.slots[key]);
+        const eight = BAR_KEYS.slice(0, 8);
+        const base = eight[i] ?? (id===ROOTS.id ? "6" : "7");
+        const k = !this.slots[base] ? base : eight.reverse().find(key=>!this.slots[key]) ?? HOTBAR_KEYS.find(key=>!this.slots[key]);
         if (!k) return;
         this.slots[k] = {kind:"skill",id};
       }
@@ -318,14 +329,14 @@ export class HotbarItems {
     for (const k of Object.keys(leaving) as HotbarKey[]) {
       const to = swap[leaving[k]!];
       delete this.slots[k];
-      if (to && wanted(to) && !this.keyOfSkill(to)) this.slots[k] = { kind: "skill", id: to };
+      if (to && wanted(to) && !this.keyOfSkill(to, barPageOf(k))) this.slots[k] = { kind: "skill", id: to };
       else freed.push(k);
     }
     // ผังที่กลับเข้ามา: ช่องเดิมของสกิลที่จำไว้ (ช่องว่างเท่านั้น) · ใช้แล้วลบที่จำ (ครั้งหน้าที่ออกจากผังนี้จำใหม่)
     if (switched) {
       const own = (id: string) => (novice ? NOVICE_SKILL_BOOK.has(id) : SKILL_BY_ID.has(id));
       for (const [k, id] of Object.entries(this.readTree(back)) as [HotbarKey, string][]) {
-        if (this.slots[k] || !own(id) || this.keyOfSkill(id) || !isPlaceableSkill(id, ranks)) continue;
+        if (this.slots[k] || !own(id) || this.keyOfSkill(id, barPageOf(k)) || !isPlaceableSkill(id, ranks)) continue;
         this.slots[k] = { kind: "skill", id };
       }
       this.writeTree(back, {});
@@ -425,6 +436,39 @@ export class HotbarItems {
   private touched = false;
   private room: { event?: HotbarEvent; ranks: boolean; synced: boolean; send?: (layout: HotbarSave) => void } = { ranks: false, synced: false };
 
+  /** (G2.27) หน้าที่เปิดอยู่: เลขบนแป้นพิมพ์ใช้ช่องของหน้านี้ */
+  private open: BarPage = 0;
+  private pageTouched = false;
+  get page(): BarPage {
+    return this.open;
+  }
+
+  /** ผู้เล่นเลือกหน้า · คืน true เมื่อเปลี่ยน */
+  setPage(page: BarPage): boolean {
+    if (page === this.open) return false;
+    this.open = page;
+    this.pageTouched = true;
+    this.savePage();
+    this.sendNow();
+    return true;
+  }
+
+  private savePage(): void {
+    try {
+      this.storage?.setItem(HOTBAR_PAGE_KEY, String(this.open));
+    } catch {
+      // ไม่จำ: ใช้ได้ในหน้านี้
+    }
+  }
+
+  private readPage(): BarPage {
+    try {
+      return this.storage?.getItem(HOTBAR_PAGE_KEY) === "1" ? 1 : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   /** ฉากต่อสายส่งแถบให้เซิร์ฟเวอร์ (ส่งหลังเซิร์ฟเวอร์ตอบแถบที่จำไว้แล้วเท่านั้น) */
   connect(send: (layout: HotbarSave) => void): void {
     this.room.send = send;
@@ -454,6 +498,11 @@ export class HotbarItems {
       this.sendNow();
       return false;
     }
+    if (this.pageTouched) this.sendNow();
+    else if (this.open !== (layout.page ?? 0)) {
+      this.open = layout.page ?? 0;
+      this.savePage();
+    }
     for (const id of layout.starter ?? []) (this.starterSeen ??= this.readStarterSeen()).add(id);
     const next = parseHotbar(JSON.stringify(layout.slots), this.archer) ?? {};
     if (JSON.stringify(next) === JSON.stringify(this.entries())) return false;
@@ -468,7 +517,7 @@ export class HotbarItems {
 
   private sendNow(): void {
     if (!this.room?.synced) return;
-    this.room.send?.({ job: this.saveJob, slots: this.entries(), starter: [...(this.starterSeen ??= this.readStarterSeen())] });
+    this.room.send?.({ job: this.saveJob, slots: this.entries(), starter: [...(this.starterSeen ??= this.readStarterSeen())], ...(this.open === 1 ? { page: 1 } : {}) });
   }
 
   /**
@@ -512,6 +561,7 @@ export class HotbarItems {
     private readonly slot = typeof location === "undefined" ? "" : playerSlot(),
   ) {
     this.slots = this.load();
+    this.open = this.readPage();
   }
 
   /** รหัสยาในช่อง (ช่องสกิล/ว่าง = undefined) · แบบเดิมของร้านยารอบ 2 */
@@ -546,9 +596,20 @@ export class HotbarItems {
     return out;
   }
 
-  /** (เฟส 2) ช่องที่มีสกิลนี้ (มีได้ช่องเดียว) */
-  keyOfSkill(skillId: string): HotbarKey | undefined {
-    return HOTBAR_KEYS.find((k) => sameEntry(this.slots[k], { kind: "skill", id: skillId }));
+  /** (เฟส 2) ช่องแรกที่มีสกิลนี้ · (G2.27) page = ดูเฉพาะหน้านั้น */
+  keyOfSkill(skillId: string, page?: BarPage): HotbarKey | undefined {
+    return HOTBAR_KEYS.find((k) => (page === undefined || barPageOf(k) === page) && sameEntry(this.slots[k], { kind: "skill", id: skillId }));
+  }
+
+  /** (G2.27) ช่องบนหน้าที่เปิดอยู่ของปุ่มเลขนี้ */
+  slotOfKey(key: BarKey): HotbarKey {
+    return barSlot(this.open, key);
+  }
+
+  /** ของชิ้นนี้อยู่ได้หน้าละช่อง: เหลือเฉพาะช่อง keep ของหน้านั้น */
+  private onlyAt(keep: HotbarKey): void {
+    const e = this.slots[keep];
+    if (e) for (const k of HOTBAR_KEYS) if (k !== keep && barPageOf(k) === barPageOf(keep) && sameEntry(this.slots[k], e)) delete this.slots[k];
   }
 
   /** วางยาที่ช่องนี้ไม่ได้เพราะอะไร · undefined = วางได้ */
@@ -561,9 +622,8 @@ export class HotbarItems {
   /** วางยาที่ช่อง · วางไม่ได้ = false ไม่เปลี่ยนอะไร · ชนิดเดียวกันอยู่ช่องอื่นอยู่แล้ว = ย้ายมาช่องนี้ · ทับของเดิมในช่อง */
   assign(key: string, itemTypeId: string): boolean {
     if (this.assignBlock(key, itemTypeId) !== undefined || !isItemSlotKey(key)) return false;
-    const e: HotbarEntry = { kind: "item", id: itemTypeId };
-    for (const k of HOTBAR_KEYS) if (sameEntry(this.slots[k], e)) delete this.slots[k];
-    this.slots[key] = e;
+    this.slots[key] = { kind: "item", id: itemTypeId };
+    this.onlyAt(key);
     this.touched = true;
     this.save();
     return true;
@@ -577,8 +637,8 @@ export class HotbarItems {
     if (!isHotbarKey(key) || !isPlaceableSkill(skillId, ranks, this.archer)) return false;
     const e: HotbarEntry = { kind: "skill", id: skillId };
     if (sameEntry(this.slots[key], e)) return true;
-    for (const k of HOTBAR_KEYS) if (sameEntry(this.slots[k], e)) delete this.slots[k];
     this.slots[key] = e;
+    this.onlyAt(key);
     this.touched = true;
     this.save();
     return true;
@@ -594,6 +654,8 @@ export class HotbarItems {
     this.slots[to] = moving;
     if (other) this.slots[from] = other;
     else delete this.slots[from];
+    this.onlyAt(to);
+    this.onlyAt(from);
     this.touched = true;
     this.save();
     return true;
@@ -734,8 +796,9 @@ export function parseHotbar(raw: string | null | undefined, archer = false): Hot
     const { kind, id } = v as { kind?: unknown; id?: unknown };
     if (typeof id !== "string") continue;
     const ok = kind === "item" ? canAssign(key, id) : kind === "skill" ? isPlaceableSkill(id,undefined,archer) : false;
-    if (!ok || seen.has(`${kind}:${id}`)) continue;
-    seen.add(`${kind}:${id}`);
+    const once = `${barPageOf(key)}:${kind}:${id}`;
+    if (!ok || seen.has(once)) continue;
+    seen.add(once);
     out[key] = { kind, id } as HotbarEntry;
   }
   return out;

@@ -42,7 +42,7 @@ const read = (f: string) => fs.readFileSync(path.resolve(import.meta.dirname, ".
 test("G5.92 skills are used only through the numbered slots: no letter key is registered or listed in the help", () => {
   const scene = read("src/scenes/FieldScene.ts");
   const keys = /addKeys\("([^"]+)"\)/.exec(scene)![1]!.split(",");
-  assert.deepEqual(keys, ["W", "A", "S", "D", "E", "O", "ESC", "F8", "F9", "SHIFT", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT"]);
+  assert.deepEqual(keys, ["W", "A", "S", "D", "E", "O", "ESC", "F8", "F9", "SHIFT", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "ZERO"]);
   for (const code of ["KeyQ", "KeyR", "KeyT", "KeyG", "KeyB", "KeyY"]) assert.equal(menuShortcut({ ...base, code }), undefined, code);
   const help = read("src/ui/hud-windows.ts");
   const controls = help.slice(help.indexOf("const CONTROLS"), help.indexOf("\n];", help.indexOf("const CONTROLS")));

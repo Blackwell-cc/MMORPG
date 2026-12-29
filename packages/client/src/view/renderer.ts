@@ -18,6 +18,7 @@ import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
 import type { ItemSlotFace, SkillSlotFace } from "../logic/hotbar-items.ts";
+import type { BarPage } from "@upclass/shared/hotbar.ts";
 import type { WalkMarkerView } from "../logic/walk-marker.ts";
 import type { HuntRing } from "../logic/hunt-ring.ts";
 
@@ -641,8 +642,11 @@ export interface HudView {
   setSkillSlots?(faces: SkillSlotFace[]): void;
   /** (ลูกทีม ง เฟส 2) ผู้เล่นลากสกิลลงช่อง/ออกจากช่อง · from "skill" = จากหน้าต่างสกิล · อื่น ๆ = ปุ่มช่องเดิม · to undefined = ปล่อยนอกช่อง */
   onArcherSkill?(handler: (skillId:string) => void): void;
-  /** (G2.14) คลิกช่องแถบลัด 1–8 (key = "1"…"8") หรือกล่อง Shift (key = "dash") = ทางเดียวกับกดปุ่ม */
+  /** (G2.14) คลิกช่องแถบลัด (key = ช่องใน HOTBAR_SLOTS) หรือกล่อง Shift (key = "dash") = ทางเดียวกับกดปุ่ม */
   onSlotPress?(handler: (key: string) => void): void;
+  /** (G2.27) หน้าของแถบลัดที่เปิดอยู่ และปุ่มเลือกหน้า */
+  setBarPage?(page: BarPage): void;
+  onBarPage?(handler: (page: BarPage) => void): void;
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setStepStatus?(rank:number,activeMs:number):void;

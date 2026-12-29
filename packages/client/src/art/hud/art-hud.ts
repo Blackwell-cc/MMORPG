@@ -75,7 +75,8 @@ import type { HudTouch, TouchIcon } from "../../ui/touch-controls.ts";
 import { HotbarDrag, isItemSource, itemIconImage, type DragSource } from "../../ui/hotbar-drag.ts";
 import { ART as archerArt, liveSkills as archerSkills, setArcherIcon } from "../../ui/archer-skill-board.ts";
 import { SIGHT, archerRange, ROOTS, ROOT_GUARD, rootShieldPct, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, burstPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, BRAND, ARCHER_BRAND, FIRE_BRAND, WING, WING_TIME, wingPercent, TEMPEST, ARCHER_TEMPEST, STORM, VOLLEY, PIERCE, PIERCE_PATH, ARCHER_PIERCE } from "@upclass/shared/data/archer.ts";
-import { canAssign, HOTBAR_KEYS, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
+import { BAR_KEYS, BAR_PAGES, barKeyOf, barPageOf, barSlot, type BarKey, type BarPage } from "@upclass/shared/hotbar.ts";
+import { canAssign, type ItemSlotFace, type SkillSlotFace } from "../../logic/hotbar-items.ts";
 import { HUD_ASSETS, ensureHudStyle, hudFontsReady, hudImage, mapArt, type HudAsset } from "./assets.ts";
 import { mapPictureBitmap, hasMapPicture } from "../ui/map-picture.ts";
 import { QUEST_UI, questArt } from "../ui/v71-art.ts";
@@ -106,9 +107,9 @@ import {
   type MiniRect,
 } from "./hud-math.ts";
 import { diffImages, zoomPair, type PixelDiff } from "./hotbar-pixels.ts";
-import { AUTO_REACH, devicePixels, hotbarChange, overlaps, ringRegion, slotFaceKeys, slotReach, SPRIG_REACH, type FaceKeys } from "./hotbar-redraw.ts";
+import { AUTO_REACH, devicePixels, grow, hotbarChange, overlaps, ringRegion, slotFaceKeys, slotReach, SPRIG_REACH, type FaceKeys } from "./hotbar-redraw.ts";
 import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } from "./paint.ts";
-import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
+import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, pageBox, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { paintArrow } from "../world/archer-art.ts";
 import { drawMiniNpc } from "./mini-npc.ts";
 import { answerBoxOpen } from "../../logic/notice-layer.ts";
@@ -259,9 +260,9 @@ const keepClickFromGame = (node: HTMLElement) => {
   node.addEventListener("pointerdown", (e) => e.stopPropagation());
 };
 
-// ---------- ช่องลัด 8 ช่อง (V48: 1–8) + กล่อง Shift / คลิก (ลูกทีม ง เฟส 2) ----------
+// ---------- ช่องลัด 10 ช่องต่อหน้า (1–9 และ 0) + กล่อง Shift / คลิก (ลูกทีม ง เฟส 2) ----------
 
-/** "slot" = ช่องลัด 1–8 (ยาหรือสกิลที่ผู้เล่นวาง) · dash / basic = กล่องการกระทำแยกจากแถบ */
+/** "slot" = ช่องลัด (ยาหรือสกิลที่ผู้เล่นวาง) key = เลขบนแป้น ช่องจริงขึ้นกับหน้าที่เปิด · dash / basic = กล่องการกระทำแยกจากแถบ */
 type SlotKind = "dash" | "basic" | "slot";
 
 interface SlotDef {
@@ -283,9 +284,9 @@ interface SlotDef {
 /**
  * (เฟส 2) กล่อง Shift / คลิก แบบ V48 (สองช่อง ไอคอน + ป้ายปุ่ม + ชื่อ) ย้ายออกจากแถบ ไอคอนเดิมของ V34
  * V48 วางไว้เหนือเมนูขวา แต่ส่วนนั้นเป็นของทีม ค จึงวางเหนือปลายซ้ายของแถบลัด ในแถวบัฟที่ยังว่าง (บัฟเริ่ม x 801)
- * ไม่เลยขอบซ้ายของกลุ่ม (548) สเกลแถวล่างที่จอแคบจึงเท่าเดิม · อยู่ใต้คำแนะนำปุ่ม (ฐานคำแนะนำอยู่เหนือ y 894)
+ * ไม่เลยขอบซ้ายของกลุ่ม (448) สเกลแถวล่างที่จอแคบจึงเท่าเดิม · อยู่ใต้คำแนะนำปุ่ม (ฐานคำแนะนำอยู่เหนือ y 894)
  */
-const ACTION_BOX: Box = { x: 548, y: 893, w: 242, h: 56 };
+const ACTION_BOX: Box = { x: 448, y: 893, w: 242, h: 56 };
 const actionCell = (i: number): Box => ({ x: ACTION_BOX.x + 5 + i * 117, y: ACTION_BOX.y + 4, w: 115, h: 48 });
 /** กรอบ canvas ของกลุ่มช่องลัด: V34 + ส่วนบนที่กล่อง Shift / คลิก ใช้ (ป้ายปุ่มยื่นขึ้น 5) */
 const HOTBAR_FRAME: Box = (() => {
@@ -297,7 +298,7 @@ const HOTBAR_FRAME: Box = (() => {
 const SLOTS: readonly SlotDef[] = [
   { kind: "dash", icon: ICON.boot, tint: "#247482", key: TH.r8.dashKey, name: TH.r8.dashName, hint: TH.r8.dashHint, combat: false, box: actionCell(0), label: TH.hotbar.dashLabel },
   { kind: "basic", icon: ICON.crossedSwords, tint: "#755942", key: TH.hud.basicKey, name: TH.hud.basicName, hint: TH.hud.basicHint, combat: true, box: actionCell(1), label: TH.hotbar.basicLabel },
-  ...HOTBAR_KEYS.map((n, i): SlotDef => ({ kind: "slot", tint: "#273638", key: n, name: TH.r8.emptySlot(n), hint: TH.hotbar.emptyHint(n), combat: false, box: slotBox(i) })),
+  ...BAR_KEYS.map((n, i): SlotDef => ({ kind: "slot", tint: "#273638", key: n, name: TH.r8.emptySlot(n), hint: TH.hotbar.emptyHint(n), combat: false, box: slotBox(i) })),
 ];
 
 /** สีพื้นช่องที่มีสกิล (สีช่อง Q เดิมของ V34) */
@@ -350,7 +351,7 @@ const LOCK_SIZE = 22;
  * (G15.16) ส่วนของแถบลัดที่หน้าตั้งค่าใช้เป็นตัวอย่าง: กล่อง Shift / คลิก (V48) + ช่อง 1–8 ไม่รวม AUTO
  * พิกัดภาพ 1920 ของกลุ่มช่องลัด (กล่องการกระทำเริ่ม y 893 ฐานแถบจบ y 1055)
  */
-export const BAR_PREVIEW_BOX: Box = { x: 540, y: 883, w: 674, h: 176 };
+export const BAR_PREVIEW_BOX: Box = { x: 440, y: 883, w: 874, h: 176 };
 
 interface Notice {
   el: HTMLDivElement;
@@ -512,6 +513,10 @@ export class ArtHud implements HudView {
 
   private statusDirty = true;
   private hotbarDirty = true;
+  /** (G2.27) หน้าของแถบ */
+  private barPage: BarPage = 0;
+  private pageButtons: HTMLButtonElement[] = [];
+  private pagePress: ((page: BarPage) => void) | undefined;
   /** (G18.85) ช่องที่วงคูลดาวน์เปลี่ยนอย่างเดียว วาดเฉพาะช่อง · "dash" "basic" หรือปุ่ม 1–8 */
   private readonly hotbarSlotsDirty = new Set<string>();
   /** (G18.85) นับการวาดแถบลัด: full ทั้งแถบ · partial รอบที่วาดเฉพาะช่อง · slots จำนวนช่องที่วาดเฉพาะ */
@@ -632,6 +637,15 @@ export class ArtHud implements HudView {
     this.tip = el("div", "ahud-tip", this.hotbar.el);
     this.tip.hidden = true;
     SLOTS.forEach((d, i) => this.makeSlotButton(d, i));
+    // (G2.27 เจ้าของสั่ง 30 ธ.ค. 2026) ปุ่มสี่เหลี่ยมเล็กซ้ายสุด: หน้า 1 / หน้า 2
+    this.pageButtons = BAR_PAGES.map((page) => {
+      const b = this.hotbar.hit(pageBox(page), TH.hotbar.page(page + 1));
+      b.dataset.barPage = String(page);
+      b.title = TH.hotbar.page(page + 1);
+      b.addEventListener("click", () => this.pagePress?.(page));
+      return b;
+    });
+    this.markBarPage();
     const hb = V34.hotbar;
     const auto = this.hotbar.hit(hb.auto, TH.r8.auto);
     this.autoButton = auto;
@@ -738,6 +752,7 @@ export class ArtHud implements HudView {
     // (ลูกทีม ง เฟส 2) ตัวลากเดียวกันลากสกิลด้วย: ยาไปทางเดิม (onItemSlotDrop) สกิลไป onSkillSlotDrop
     this.itemDrag = new HotbarDrag(this.root, {
       slotAt: (x, y) => this.itemSlotAt(x, y),
+      over: (x, y) => this.dragOverPage(x, y),
       drop: (src, to) => this.dropOnHotbar(src, to),
       tapped: (src) => this.touchPick?.(src),
       ghostFor: (src, px) => (isItemSource(src) ? undefined : this.skillGhost(src.skillId, px)),
@@ -941,7 +956,46 @@ export class ArtHud implements HudView {
     this.itemKeys = keys;
     this.itemFaces = new Map(faces.map((f) => [f.key, f]));
     if (change === "full") this.hotbarDirty = true;
-    else for (const k of change) this.hotbarSlotsDirty.add(k);
+    else this.ringsMoved(change);
+  }
+
+  /** (G2.27) วงคูลดาวน์ของช่องบนหน้าที่เปิดอยู่เท่านั้นที่ต้องวาด */
+  private ringsMoved(slots: readonly string[]): void {
+    for (const k of slots) if (barPageOf(k) === this.barPage) this.hotbarSlotsDirty.add(barKeyOf(k));
+  }
+
+  /** (G2.27) หน้าของแถบที่เปิดอยู่ · ฉากเป็นเจ้าของ (HotbarItems.page) */
+  setBarPage(page: BarPage): void {
+    if (page === this.barPage) return;
+    this.barPage = page;
+    SLOTS.forEach((d, i) => {
+      if (d.kind === "slot") this.slotButtons[i]!.dataset.key = this.slotOf(d);
+    });
+    this.markBarPage();
+    this.hideTip(this.tipSlot);
+    this.labelSlots();
+    this.hotbarDirty = true;
+  }
+
+  onBarPage(handler: (page: BarPage) => void): void {
+    this.pagePress = handler;
+  }
+
+  private markBarPage(): void {
+    this.pageButtons.forEach((b, page) => b.setAttribute("aria-pressed", String(page === this.barPage)));
+  }
+
+  /** ช่องจริงของปุ่มนี้บนหน้าที่เปิดอยู่ */
+  private slotOf(d: SlotDef): string {
+    return barSlot(this.barPage, d.key as BarKey);
+  }
+
+  private skillOn(d: SlotDef): SkillSlotFace | undefined {
+    return this.skillFaces.get(this.slotOf(d));
+  }
+
+  private itemOn(d: SlotDef): ItemSlotFace | undefined {
+    return this.itemFaces.get(this.slotOf(d));
   }
 
   onItemSlotDrop(handler: (drop: { from: string; itemTypeId: string; to: string | undefined }) => void): void {
@@ -957,16 +1011,20 @@ export class ArtHud implements HudView {
     this.skillKeys = keys;
     this.skillFaces = new Map(faces.map((f) => [f.key, f]));
     if (change !== "full") {
-      for (const k of change) this.hotbarSlotsDirty.add(k);
+      this.ringsMoved(change);
       return;
     }
+    this.labelSlots();
+    this.hotbarDirty = true;
+  }
+
+  private labelSlots(): void {
     if (this.archerTree) SLOTS.forEach((slot,i) => {
       if (slot.kind!=="slot") return;
-      const face = this.skillFaces.get(slot.key);
+      const face = this.skillOn(slot);
       const label = face ? `${face.name} Lv. ${this.archerRanks[face.skillId] ?? 0} · ${slot.key}` : `${slot.name} · ${slot.hint}`;
       this.slotButtons[i]?.setAttribute("aria-label",label);
     });
-    this.hotbarDirty = true;
   }
 
   onSkillSlotDrop(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void {
@@ -1740,7 +1798,7 @@ export class ArtHud implements HudView {
   private faceFor(d: SlotDef): CooldownFace | undefined {
     if (d.kind === "dash") return this.dashFace;
     if (d.kind === "basic") return this.cooldowns.basic;
-    return this.skillFaces.get(d.key)?.cooldown;
+    return this.skillOn(d)?.cooldown;
   }
 
   private drawHotbar(): void {
@@ -1843,18 +1901,18 @@ export class ArtHud implements HudView {
       c.lineWidth = 3;
       c.stroke();
     }
-    P.icon(ICON.auto, 1248, 990, 38);
-    P.num(TH.r8.auto, 1310, 990, 28, active ? "#f1ffcf" : "#fff2d1");
+    P.icon(ICON.auto, a.x + 29, a.y + 37, 38);
+    P.num(TH.r8.auto, a.x + 91, a.y + 37, 28, active ? "#f1ffcf" : "#fff2d1");
     c.restore();
-    P.box(1240, 1010, 111, 30, 15, active ? "#083624" : "#1a1d29");
+    P.box(a.x + 21, a.y + 57, 111, 30, 15, active ? "#083624" : "#1a1d29");
     c.save();
     if (active) {
       c.shadowColor = "#43ff87";
       c.shadowBlur = 7;
     }
-    P.oval(1257, 1025, 6, 6, active ? "#7aff97" : "#a8afbd");
+    P.oval(a.x + 38, a.y + 72, 6, 6, active ? "#7aff97" : "#a8afbd");
     c.restore();
-    P.txt(active ? "กำลังล่า" : "เริ่มล่า", 1305, 1025, 19, active ? "#c0ffcb" : "#ece8df", "center");
+    P.txt(active ? "กำลังล่า" : "เริ่มล่า", a.x + 86, a.y + 72, 19, active ? "#c0ffcb" : "#ece8df", "center");
     P.oval(hb.autoGear.x, hb.autoGear.y, hb.autoGear.r, hb.autoGear.r, CREAM, DARK);
     P.icon(ICON.settings, hb.autoGear.x, hb.autoGear.y, 25);
     // (G2.15) ป้ายปุ่ม Z มุมซ้ายบนของ AUTO แบบเดียวกับป้ายเลขของช่องลัด
@@ -1890,7 +1948,17 @@ export class ArtHud implements HudView {
       if (d.kind === "slot") this.drawBarSlot(c, P, d);
       else this.drawActionCell(c, P, d);
     }
-    if (!only || overlaps(SPRIG_REACH, only)) P.sprig(554, 1048, 1, 0.87);
+    for (const page of BAR_PAGES) if (!only || overlaps(grow(pageBox(page), 4), only)) this.drawPageTab(c, P, page);
+    if (!only || overlaps(SPRIG_REACH, only)) P.sprig(454, 1048, 1, 0.87);
+  }
+
+  /** (G2.27) ปุ่มหน้า: หน้าที่เปิดอยู่เป็นสีทองตัวเลขเข้ม อีกหน้าเป็นสีเดียวกับกรอบ */
+  private drawPageTab(c: CanvasRenderingContext2D, P: Paint, page: BarPage): void {
+    const { x, y, w, h } = pageBox(page);
+    const on = page === this.barPage;
+    c.globalAlpha = 1;
+    P.box(x, y, w, h, 8, on ? P.grad(y, h, "#ffe9a6", "#d99f3c") : P.grad(y, h, "#2f5a54", "#152c31"), on ? CREAM : "#a68e69", on ? 2 : 1.4);
+    P.num(String(page + 1), x + w / 2, y + h / 2 + 1, 19, on ? INK : "#e6dcc2", "center", on ? 0 : 3);
   }
 
   /** กุญแจ V95 กึ่งกลางที่ (x, y) ในพิกัดของกลุ่ม · ยังโหลดไม่เสร็จก็ข้าม (โหลดเสร็จวาดใหม่ทั้งหมด) */
@@ -1907,8 +1975,8 @@ export class ArtHud implements HudView {
   private slotState(d: SlotDef): "ready" | "cooldown" | "empty" | "town" {
     if (d.kind === "dash") return this.dashFace.active ? "cooldown" : "ready";
     if (d.kind === "basic") return !this.combat ? "town" : this.cooldowns.basic.active ? "cooldown" : "ready";
-    const skill = this.skillFaces.get(d.key);
-    const item = skill ? undefined : this.itemFaces.get(d.key);
+    const skill = this.skillOn(d);
+    const item = skill ? undefined : this.itemOn(d);
     if (!skill && !item) return "empty";
     if (skill && !this.combat) return "town";
     return (skill ?? item)?.cooldown?.active ? "cooldown" : "ready";
@@ -1935,9 +2003,9 @@ export class ArtHud implements HudView {
   /** ช่อง 1–8: สกิล (ไอคอน V109) หรือยา (ไอคอน V93 + จำนวน) หรือว่าง · ป้ายปุ่มมุมซ้ายบน */
   private drawBarSlot(c: CanvasRenderingContext2D, P: Paint, d: SlotDef): void {
     const { x, y, w, h } = d.box;
-    const skill = this.skillFaces.get(d.key);
+    const skill = this.skillOn(d);
     // (ร้านยารอบ 2) ยาที่ผู้เล่นวางไว้: ไอคอน V93 จำนวน (หมดแล้วจาง) เงาคูลดาวน์แบบเดียวกับท่า
-    const item = skill ? undefined : this.itemFaces.get(d.key);
+    const item = skill ? undefined : this.itemOn(d);
     // สกิลใช้ในเมืองไม่ได้ (เหมือนช่อง Q เดิม) · ยายังกดได้ (ฉากบอกว่าใช้ได้ในทุ่ง)
     const off = skill !== undefined && !this.combat;
     const base = off ? OFF_ALPHA : 1;
@@ -2009,15 +2077,15 @@ export class ArtHud implements HudView {
     b.dataset.slot = d.kind;
     if (d.kind === "slot") {
       // ช่อง 1–8 รับของที่ลากมา · ลากออกเพื่อย้ายช่อง/เอาออก (ยา: ร้านยารอบ 2 · สกิล: เฟส 2)
-      b.dataset.key = d.key;
+      b.dataset.key = this.slotOf(d);
       b.addEventListener("pointerdown", (e) => {
-        const skill = this.skillFaces.get(d.key);
+        const skill = this.skillOn(d);
         if (skill) {
-          this.itemDrag.begin(e, { from: "skillSlot", key: d.key, skillId: skill.skillId });
+          this.itemDrag.begin(e, { from: "skillSlot", key: this.slotOf(d), skillId: skill.skillId });
           return;
         }
-        const item = this.itemFaces.get(d.key);
-        if (item) this.itemDrag.begin(e, { from: "slot", key: d.key, itemTypeId: item.itemTypeId });
+        const item = this.itemOn(d);
+        if (item) this.itemDrag.begin(e, { from: "slot", key: this.slotOf(d), itemTypeId: item.itemTypeId });
       });
     }
     const show = () => this.showTip(i);
@@ -2025,7 +2093,7 @@ export class ArtHud implements HudView {
     // (G7.113 แชมป์ 23 ธ.ค.) ช่องที่มียา: ชี้ค้าง ~100 ms = กล่องรายละเอียดชุดเดียวกับกระเป๋า (ท้ายกล่องบอกปุ่มที่กด)
     // แทนป้ายเล็กเหนือช่องตอนชี้ด้วยเมาส์ · คลิกและโฟกัสยังขึ้นป้ายเล็กเหมือนเดิม · ลากออกจากช่องแล้วกล่องปิด
     // กล่องอยู่เหนือช่อง ("above") ไม่ทับช่องอื่นในแถบ
-    const itemOf = () => (d.kind === "slot" && !this.skillFaces.has(d.key) ? this.itemFaces.get(d.key) : undefined);
+    const itemOf = () => (d.kind === "slot" && !this.skillOn(d) ? this.itemOn(d) : undefined);
     if (d.kind === "slot") {
       bindHover(b, () => {
         const item = itemOf();
@@ -2047,9 +2115,9 @@ export class ArtHud implements HudView {
     // กล่องคลิก (ตีปกติ) ไม่ใช้: ตีปกติเล็งที่เมาส์ ซึ่งอยู่บนแถบ · ช่องว่าง = ป้ายเล็กแบบเดิม
     b.addEventListener("click", () => {
       itemTip().hide(b);
-      const skill = d.kind==="slot" && this.skillFaces.get(d.key);
+      const skill = d.kind==="slot" && this.skillOn(d);
       if (this.archerTree && this.combat && skill && !skill.dim) this.archerPress?.(skill.skillId);
-      else if (this.slotPress && d.kind === "slot" && (skill || this.itemFaces.has(d.key))) this.slotPress(d.key);
+      else if (this.slotPress && d.kind === "slot" && (skill || this.itemOn(d))) this.slotPress(this.slotOf(d));
       else if (this.slotPress && d.kind === "dash") this.slotPress("dash");
       else show();
     });
@@ -2144,14 +2212,14 @@ export class ArtHud implements HudView {
     hint.textContent = d.hint;
     if (d.kind === "slot") {
       // สกิล: ชื่อสกิลและปุ่มที่กด · ยา (ร้านยารอบ 2): ชื่อยาและวิธีใช้ · ช่องว่างบอกว่าวางอะไรได้
-      const skill = this.skillFaces.get(d.key);
-      const item = skill ? undefined : this.itemFaces.get(d.key);
+      const skill = this.skillOn(d);
+      const item = skill ? undefined : this.itemOn(d);
       if (skill) name.textContent = skill.name;
       else if (item) name.textContent = ITEM_TYPES[item.itemTypeId]?.name ?? item.itemTypeId;
       hint.textContent = skill ? TH.hotbar.skillHint(d.key) : item ? TH.potion.slotItemHint(d.key) : TH.hotbar.emptyHint(d.key);
     }
     // ช่องที่วางสกิลอาชีพไว้ใช้ชื่อสกิลนั้น ไม่ใช่ชื่อท่าโจมตีปกติ
-    const placed = d.kind === "slot" ? this.skillFaces.get(d.key)?.skillId : undefined;
+    const placed = d.kind === "slot" ? this.skillOn(d)?.skillId : undefined;
     const classSkill = !!placed && (KNIFE_MOVES.has(placed) || placed.startsWith("mage541.") || archerSkills.some((s) => s.id === placed));
     if (this.stats?.rangedPortrait && (d.kind === "basic" || (placed && !classSkill))) {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
@@ -2165,7 +2233,7 @@ export class ArtHud implements HudView {
       hint.textContent=(move.cap ? "สูงสุด "+move.cap+" ตัว" : "เพิ่มความเร็วเดินและโจมตี 12 วิ")+" · "+ASSASSIN_SKILL_BOOK.get(placed)!.mpCost+" MP · คูลดาวน์ "+move.cooldownMs/1000+" วิ";
     }
     if (this.archerTree && d.kind === "slot") {
-      const skill = this.skillFaces.get(d.key);
+      const skill = this.skillOn(d);
       const def = archerSkills.find(s=>s.id===skill?.skillId);
       if (def) {
         const rank = this.archerRanks[def.id] ?? 0;
@@ -2184,7 +2252,7 @@ export class ArtHud implements HudView {
     }
     this.tip.replaceChildren(name, hint);
     // (G5.86) สกิลมือใหม่: ชื่อกับระดับ ท่าทำอะไร ดาเมจ มานา คูลดาวน์ แล้วค่อยบอกปุ่ม
-    const novice = d.kind === "slot" ? noviceTip(this.skillFaces.get(d.key)?.skillId ?? "", this.noviceRanks[this.skillFaces.get(d.key)?.skillId ?? ""] ?? 0) : undefined;
+    const novice = d.kind === "slot" ? noviceTip(this.skillOn(d)?.skillId ?? "", this.noviceRanks[this.skillOn(d)?.skillId ?? ""] ?? 0) : undefined;
     if (novice) {
       name.textContent = novice.name;
       hint.before(...novice.lines.map((text) => {
@@ -2207,6 +2275,15 @@ export class ArtHud implements HudView {
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return b.dataset.key;
     }
     return undefined;
+  }
+
+  /** (G2.27) ลากของค้างบนปุ่มหน้า = เปิดหน้านั้น แล้วลากต่อไปวางได้ · ใช้พิกัด: หน้าต่างที่เปิดอยู่อาจบังปุ่ม */
+  private dragOverPage(x: number, y: number): void {
+    const page = BAR_PAGES.find((p) => {
+      const r = this.pageButtons[p]!.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    });
+    if (page !== undefined && page !== this.barPage) this.pagePress?.(page);
   }
 
   private hideTip(i: number): void {
@@ -2482,8 +2559,10 @@ export class ArtHud implements HudView {
           /** (G15.16) ready / cooldown / empty / town ตามแบบ G15.2 */
           state: this.slotState(d),
           box: rect(this.slotButtons[i]),
-          ...(d.kind === "slot" ? { item: this.itemFaces.get(d.key) ?? null, skill: this.skillFaces.get(d.key) ?? null } : {}),
+          ...(d.kind === "slot" ? { item: this.itemOn(d) ?? null, skill: this.skillOn(d) ?? null } : {}),
         })),
+      /** (G2.27) หน้าของแถบที่เปิดอยู่และปุ่มเลือกหน้า */
+      barPage: () => ({ page: this.barPage, buttons: this.pageButtons.map((b) => rect(b)) }),
       /** (G18.85) นับการวาดแถบลัด (ทั้งแถบ / รอบที่วาดเฉพาะช่อง / จำนวนช่อง) */
       hotbarDraws: () => ({ ...this.hotbarDraws }),
       /** (G18.85) ภาพหลังวาดเฉพาะช่องเทียบวาดทั้งแถบ และเทียบวิธีเดิม บน canvas เดียวกัน · tol = ต่างที่ยอม (จาก 255) · อ่านพิกเซล (ใช้ในเทสต์เท่านั้น) */

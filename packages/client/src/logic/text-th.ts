@@ -38,7 +38,7 @@ export const TH = {
     retry: "ลองอีกครั้ง",
   } satisfies Record<LinkStatus, string> & Record<string, string>,
   // (G2.15) Z เปิด/ปิด AUTO · ไม่มี Q แล้ว (G2.12) · (ตรวจจอ 1366×768) ต้องกว้างไม่เกินช่องระหว่างกล่องแชตกับปุ่มเมนู ~690 px
-  help: "WASD/คลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–8 สกิลและยา · Z AUTO · เดินทับเก็บของ · M แผนที่",
+  help: "WASD/คลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–0 สกิลและยา · Z AUTO · เดินทับเก็บของ · M แผนที่",
   /** ในเมืองไม่มีการต่อสู้ */
   helpTown: "WASD หรือคลิกขวา เดิน · E หรือคลิก คุยกับ NPC / เปิดกระดาน · M แผนที่",
   /** (ลูกทีม ง 13 ธ.ค.) พุ่ง (Shift) */
@@ -350,6 +350,7 @@ export const TH = {
       move: (name: string) => `แตะช่องใหม่เพื่อย้าย ${name}`,
       remove: "เอาออก",
       close: "ปิดแถบจัดช่อง",
+      page: (n: number) => `หน้า ${n}`,
       slot: (key: string, name: string | undefined) => `ช่อง ${key}${name ? ` มี ${name}` : " ว่าง"}`,
     },
   },
@@ -774,7 +775,9 @@ export const TH = {
     basicLabel: "โจมตี",
     skillHint: (n: string) => `กด ${n} เพื่อใช้ · ลากออกเพื่อเอาออก`,
     emptyHint: (_n: string) => "ลากยาจากกระเป๋าหรือสกิลจากหน้าต่างสกิล (K) มาวาง",
-    potionKeys: "ยาวางได้ที่ช่อง 1–8",
+    potionKeys: "ยาวางได้ที่ช่องของแถบลัด",
+    /** (G2.27) ปุ่มเลือกหน้าของแถบลัด */
+    page: (n: number) => `แถบสกิลหน้า ${n}`,
     skillCleared: (n: string) => `เอาสกิลออกจากช่อง ${n} · กด K ลากกลับมาได้`,
     skillSet: (name: string, n: string) => `วาง${name}ที่ช่อง ${n}`,
     /** (G5.121) อัปสกิลแล้วลงแถบเอง */

@@ -13,7 +13,7 @@ import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { countOf, useBlock } from "../logic/potion.ts";
-import { HotbarItems } from "../logic/hotbar-items.ts";
+import { HotbarItems, slotText } from "../logic/hotbar-items.ts";
 import { BrewRequests } from "../logic/brew-requests.ts";
 import { LATE_ANSWER_MS, PendingRequests } from "../logic/requests.ts";
 import { itemName, QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
@@ -177,9 +177,9 @@ export class PotionControl {
   private onSlotDrop(d: { from: string; itemTypeId: string; to: string | undefined }): void {
     const { hud } = this.host;
     if (d.to === undefined) {
-      if (d.from !== "bag" && this.slots.clear(d.from)) hud.notice(TH.potion.slotCleared(d.from), "info");
+      if (d.from !== "bag" && this.slots.clear(d.from)) hud.notice(TH.potion.slotCleared(slotText(d.from)), "info");
     } else if (d.from === "bag") {
-      if (this.slots.assign(d.to, d.itemTypeId)) hud.notice(TH.potion.slotSet(itemName(d.itemTypeId), d.to), "info");
+      if (this.slots.assign(d.to, d.itemTypeId)) hud.notice(TH.potion.slotSet(itemName(d.itemTypeId), slotText(d.to)), "info");
       else {
         // (ลูกทีม ง เฟส 2) บอกเหตุผล: ของนี้ไม่ใช่ยา
         const why = this.slots.assignBlock(d.to, d.itemTypeId);

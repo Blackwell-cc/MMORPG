@@ -560,7 +560,7 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .auto-window input[type=range]{height:20px;touch-action:pan-y}
 .touch-ui .auto-window input[type=range]::-webkit-slider-thumb{width:34px;height:34px}
 .touch-ui .au-body strong{min-width:46px;font-size:15px}
-.touch-ui .au-bar{grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 4px;gap:10px 2px}
+.touch-ui .au-bar{grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 4px;gap:10px 2px}
 .touch-ui .auto-window .au-stop{min-height:0;padding:10px;font-size:15px}
 .touch-ui .auto-window :is(.au-more,.au-range-row,.au-party-button){height:48px;font-size:16px;margin-top:12px;padding:0 12px}
 .touch-ui .au-body p{font-size:14.5px;margin:6px 0}

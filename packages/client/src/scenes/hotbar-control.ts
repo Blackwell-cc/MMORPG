@@ -8,7 +8,7 @@ import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import type { CooldownFace } from "../art/hud/hud-math.ts";
-import { isPlaceableSkill, type HotbarItems } from "../logic/hotbar-items.ts";
+import { isPlaceableSkill, slotText, type HotbarItems } from "../logic/hotbar-items.ts";
 import { TH } from "../logic/text-th.ts";
 import type { HudView } from "../view/renderer.ts";
 
@@ -32,6 +32,9 @@ export class HotbarControl {
 
   constructor(private readonly host: HotbarHost) {
     host.hud.onSkillSlotDrop?.((d) => this.onDrop(d));
+    host.hud.onBarPage?.((page) => {
+      if (host.slots.setPage(page)) this.update();
+    });
   }
 
   /** สกิลในช่องนี้ (ไม่มี / เป็นยา = undefined) */
@@ -66,7 +69,7 @@ export class HotbarControl {
       return false;
     }
     if (!slots.placeSkill(key, skillId, ranks)) return false;
-    hud.notice(TH.hotbar.skillSet(name, key), "info");
+    hud.notice(TH.hotbar.skillSet(name, slotText(key)), "info");
     this.update();
     return true;
   }
@@ -74,6 +77,7 @@ export class HotbarControl {
   /** หน้าช่องสกิล · เรียกทุกเฟรม (HUD วาดใหม่เฉพาะตอนเปลี่ยน) */
   update(): void {
     const { hud, slots } = this.host;
+    hud.setBarPage?.(slots.page);
     hud.setSkillSlots?.(slots.skillFaces((id) => this.host.skillCooldown(id), this.host.skillRanks()));
   }
 
@@ -83,7 +87,7 @@ export class HotbarControl {
     if (d.to === undefined) {
       // ลากจากหน้าต่างแล้วปล่อยนอกช่อง = ไม่มีอะไรเปลี่ยน · ลากออกจากช่อง = เอาออก (ทุกอาชีพ · G2.20)
       ok = d.from !== "skill" && slots.clear(d.from);
-      if (ok) hud.notice(TH.hotbar.skillCleared(d.from), "info");
+      if (ok) hud.notice(TH.hotbar.skillCleared(slotText(d.from)), "info");
     } else if (d.from === "skill") {
       ok = this.place(d.to, d.skillId);
     } else {

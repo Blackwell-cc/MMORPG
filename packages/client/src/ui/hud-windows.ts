@@ -14,7 +14,7 @@ import { borderImage, QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { WORLD_ART } from "../art/world/assets.ts";
 import { displaySettings, type DisplayKey, type DisplaySettings, type DisplayStore } from "../logic/display-settings.ts";
 import { MENU_KEYS } from "../logic/menu-shortcuts.ts";
-import { HOTBAR_KEYS } from "../logic/hotbar-items.ts";
+import { BAR_KEYS } from "@upclass/shared/hotbar.ts";
 import { SOUND_GROUPS, soundSettings, type SoundGroup, type SoundSettings, type SoundStore } from "../logic/sound-settings.ts";
 import { TH } from "../logic/text-th.ts";
 import { touchMode } from "../logic/touch-mode.ts";
@@ -133,7 +133,7 @@ const SET = {
   shortcuts: "ทางลัด",
   or: "หรือ",
   qTitle: "จัดสกิลลงแถบลัด",
-  qHint: "ลากสกิลที่เรียนแล้วจากหน้าต่างสกิลมาวางช่อง 1–8 แล้วกดเลขช่องนั้น",
+  qHint: "ลากสกิลที่เรียนแล้วจากหน้าต่างสกิลมาวางช่องด้านล่าง แล้วกดเลขช่องนั้น",
 } as const;
 
 /** สวิตช์การแสดงผล: หมวดหน้าจอ 2 ตัว (ภาพ A) หมวดการเล่น 3 ตัว (G15.17) · ทุกตัวเปลี่ยนสิ่งที่วาดจริงใน art/world/world.ts */
@@ -145,6 +145,8 @@ const SWITCHES: ReadonlyArray<{ key: DisplayKey; tab: SettingsTab; title: string
   { key: "dodgeText", tab: "gameplay", title: "แจ้งเตือนเมื่อหลบสำเร็จ", info: "แสดงคำว่า “หลบ” เหนือตัวละครเมื่อหลบการโจมตีได้" },
 ];
 
+/** (G2.27) ปุ่มของแถบลัดทั้งสิบช่อง: ป้าย 1–9 และ 0 */
+const BAR_KEYS_TEXT = `${BAR_KEYS[0]}–${BAR_KEYS[8]} ${BAR_KEYS[9]}`;
 /**
  * คู่มือปุ่ม (อ่านอย่างเดียว) ตามโค้ดล่าสุด: scenes/FieldScene.ts (WASD E M Shift 1–8 คลิกซ้าย/ขวา) และ F7 ใน art/world/world.ts
  * (เจ้าของสั่ง 25 ธ.ค.) สกิลใช้ด้วยเลข 1–8 ตามช่องที่วางเท่านั้น: เลิกปุ่ม Q (G2.12) และ R T G B Y (G5.92)
@@ -164,7 +166,8 @@ const CONTROLS: ReadonlyArray<{ title: string; icon: number; rows: ReadonlyArray
     title: SET.shortcuts,
     icon: ICON.huntBook,
     rows: [
-      ["ใช้สกิลหรือยาในช่องลัด", `${HOTBAR_KEYS[0]}–${HOTBAR_KEYS[HOTBAR_KEYS.length - 1]}`],
+      ["ใช้สกิลหรือยาในช่องลัด", BAR_KEYS_TEXT],
+      ["เปลี่ยนหน้าแถบสกิล (ปุ่มซ้ายแถบ)", "คลิก\u00a01/2"],
       ["คุยกับ NPC", "E"],
       ["เก็บของ", "เดินทับ"],
       ["เปิดแผนที่", MENU_KEYS.map],
@@ -457,7 +460,7 @@ export class SettingsWindow extends HudWindow {
     el("small", "", words).textContent = SET.qHint;
     this.keys(hint, MENU_KEYS.skills);
     el("span", "set-or", hint).textContent = "→";
-    this.keys(hint, `${HOTBAR_KEYS[0]}–${HOTBAR_KEYS[HOTBAR_KEYS.length - 1]}`);
+    this.keys(hint, BAR_KEYS_TEXT);
 
     // ---- การเล่น ----
     const play = pageOf("gameplay");
