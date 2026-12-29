@@ -1,3 +1,4 @@
+import { boostOf } from "@upclass/shared/boosts.ts";
 import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { sellPriceOf } from "@upclass/shared/data/shop.ts";
 import { FOREST_ITEMS } from "@upclass/shared/data/field-catalog.ts";
@@ -28,7 +29,7 @@ export function validCoins(value: unknown): value is number {
 }
 
 export function tradable(itemTypeId: string): boolean {
-  return tradeGear(itemTypeId) || (allowed.has(itemTypeId) && (ITEM_TYPES[itemTypeId]?.maxStack ?? 0) > 1);
+  return boostOf(itemTypeId)?.bound === false || tradeGear(itemTypeId) || (allowed.has(itemTypeId) && (ITEM_TYPES[itemTypeId]?.maxStack ?? 0) > 1);
 }
 
 export function validOffer(lines: readonly ExchangeLine[]): boolean {

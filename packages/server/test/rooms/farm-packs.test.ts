@@ -162,7 +162,10 @@ test("ฝูงแมพว่าง: กติกาฝูงเดียวก
     for (const m of [...members, ...looseSitesOf(layout.id)]) {
       assert.ok(keys.has(m.key), `${layout.id} ${m.id} ${m.key} ไม่มีในถิ่น`);
       assert.ok(wildSiteDef(m), `${layout.id} ${m.id} ไม่มีแถว ${m.key} Lv ${m.level}`);
-      assert.ok(m.level >= map.band[0] && m.level <= map.band[1], `${layout.id} ${m.id} Lv ${m.level}`);
+    }
+    // Check effective levels after the local species have been assigned to the pack and loose seeds.
+    for (const {def, id} of wildCrowdPlans(layout.id)) {
+      assert.ok(def.level! >= map.band[0] && def.level! <= map.band[1], layout.id + " " + id + " Lv " + def.level);
     }
     for (const p of packs) assert.equal(new Set(p.members.map((m) => m.key)).size, 1, `${layout.id} ${p.id} ปนชนิด`);
     // เดินเล่นไม่เกิน FARM_PACK_WANDER (ฝูงไม่แตก)

@@ -201,7 +201,18 @@ export function pickDrop(table: readonly DropChance[], rng: Rng): DropChance | u
  * จำนวน 1 เสมอ (min/max ในตารางไม่ใช้แล้ว ตารางของ Codex ไม่แก้)
  * ปาร์ตี้แบบของใครของมัน: สมาชิกแต่ละคนเรียกครั้งละตัว จึงได้คนละไม่เกิน 1 ชิ้นต่อมอน
  */
-export function rollDrops(table: readonly DropChance[], rng: Rng, level: number | undefined, base = table): DropSpec[] {
+export function rollDrops(table: readonly DropChance[], rng: Rng, level: number | undefined, base = table, boosted = false): DropSpec[] {
+  // Apply after pool/gear limits. Keep relative odds and the one-drop rule.
+  if (boosted) {
+    const odds = dropOdds(table, level, base);
+    const total = [...odds.values()].reduce((sum,p)=>sum+p,0);
+    let n = rng() * Math.max(total, 1 / 1.5);
+    for (const [itemTypeId,p] of odds) {
+      n -= p;
+      if (n < 0) return [{itemTypeId,qty:1}];
+    }
+    return [];
+  }
   const row = pickDrop(table, rng);
   if (!row) return [];
   const keep = keepRate(base, row.pool, level);
@@ -255,8 +266,8 @@ function keepRate(table: readonly DropChance[], pool: string | undefined, level:
  * (G6.109) โอกาสจริงที่จะได้แต่ละชิ้นต่อการล้มมอนเลเวลนี้ 1 ตัว ตรงกับ rollDrops ทุกแบบตาราง (คำนวณ ไม่สุ่ม)
  * ทุกที่ที่แสดงหรือคิดโอกาสดรอปใช้ฟังก์ชันนี้: สมุดมอน แผงไอเทม ร้านพริม เครื่องมือคิดรายได้
  */
-export function dropOdds(table: readonly DropChance[], level: number | undefined): ReadonlyMap<string, number> {
-  const gear = keepRate(table, "equipment", level);
+export function dropOdds(table: readonly DropChance[], level: number | undefined, base = table): ReadonlyMap<string, number> {
+  const gear = keepRate(base, "equipment", level);
   const out = new Map<string, number>();
   for (const [row, p] of pickOdds(table)) {
     out.set(row.itemTypeId, (out.get(row.itemTypeId) ?? 0) + p * (row.pool === "equipment" ? gear : dropRateOf(row.pool)));

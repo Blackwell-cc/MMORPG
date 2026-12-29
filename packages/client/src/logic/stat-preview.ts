@@ -12,7 +12,7 @@ import { COMBAT_ROW_LABELS, type CombatRowId } from "./combat-stats-view.ts";
 import { noviceClassOf, noviceCombat } from "@upclass/shared/rules/novice.ts";
 import { NOVICE_BODY } from "@upclass/shared/rules/novice-skills.ts";
 import { noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
-import { bagCapacity } from "@upclass/shared/rules/bag-weight.ts";
+import { currentCapacity as bagCapacity } from "../logic/bag-room.ts";
 import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
 import { noviceLive } from "./novice-live.ts";
 

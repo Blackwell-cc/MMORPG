@@ -1,0 +1,127 @@
+.boost-strip {
+  position: absolute;
+  left: 5px;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+.boost-strip button {
+  --a: #ffcb58;
+  pointer-events: auto;
+  cursor: help;
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 62px;
+  height: 65px;
+  padding: 1px 2px 2px;
+  background: radial-gradient(ellipse at 50% 20%, #826533, #173934 65%, #0d2523);
+  border: 2px solid var(--a);
+  border-radius: 12px;
+  color: #fff4ce;
+  font: bold 14px/1.05 system-ui;
+  box-shadow:
+    0 2px 4px #130d07aa,
+    inset 0 0 0 2px #2814079c;
+}
+.boost-strip [data-boost="job"] {
+  --a: #a0d3ff;
+  background: radial-gradient(#405791, #102336);
+}
+.boost-strip [data-boost="drop"] {
+  --a: #a1ed81;
+  background: radial-gradient(#55894c, #092e23);
+}
+.boost-strip [data-boost="pack"] {
+  --a: #ebad78;
+}
+.boost-strip img {
+  width: 43px;
+  height: 43px;
+  filter: drop-shadow(0 2px 1px #0009);
+}
+.boost-strip b {
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px black;
+}
+.boost-strip .boost-gift {
+  display: flex;
+  gap: 7px;
+  padding: 3px 12px 3px 6px;
+  width: max-content;
+  height: 46px;
+  font-size: 18px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.boost-strip button span {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  max-width: 300px;
+  white-space: pre-line;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--a);
+  background: #102d29f7;
+  box-shadow: 0 3px 6px #0006;
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.boost-strip button:is(:hover, :focus-visible, :focus) {
+  z-index: 3;
+  border-color: #fff4b1;
+}
+.boost-strip button:is(:hover, :focus-visible, :focus) span {
+  display: block;
+}
+
+.boost-strip.boost-touch {
+  transform: translateX(-100%);
+  gap: 2px;
+}
+.boost-touch.vertical {
+  flex-direction: column;
+}
+.boost-touch button[data-boost] {
+  width: 33px;
+  height: 40px;
+  font: 700 9px/1 system-ui;
+  border: 1px solid var(--a);
+  border-radius: 7px;
+}
+.boost-touch.vertical button[data-boost] {
+  width: 41px;
+  height: 44px;
+  font-size: 10px;
+}
+.boost-touch button[data-boost] img {
+  width: 26px;
+  height: 26px;
+}
+.boost-touch .boost-gift {
+  height: 38px;
+  font-size: 14px;
+  padding: 2px 8px 2px 3px;
+}
+.boost-touch .boost-gift img {
+  width: 30px;
+  height: 30px;
+}
+.boost-touch button span {
+  left: auto;
+  right: 0;
+  font-size: 14px;
+}
+.boost-touch.vertical button span {
+  top: 0;
+  right: calc(100% + 5px);
+  max-width: min(244px, calc(100vw - 120px));
+}
+.ahud:has(.tch-buffs.down > div:not([hidden])) .boost-touch.vertical:has([data-boost]) {
+  margin-left: -48px;
+}

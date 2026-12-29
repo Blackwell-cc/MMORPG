@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{background:#15342c;color:#f6e2ba;font:18px sans-serif;margin:10px}main{display:grid;grid-template-columns:repeat(4,300px);gap:8px}article{text-align:center;background:#204238;border-radius:8px}canvas{width:285px;height:385px}</style></head><body><main></main><script type="module">
+globalThis.process={env:{}};globalThis.__name=f=>f;
+const {MageArt}=await import('/src/art/world/mage-art.ts'),{ArcherArt}=await import('/src/art/world/archer-art.ts'),{CharacterLook}=await import('/src/art/world/character-look.ts'),{lookBits}=await import('/src/logic/warrior-look.ts'),{outfitReady,outfitLayers}=await import('/src/art/world/outfit-layers.ts');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function img(src){const i=new Image();i.src=src;await i.decode();return i;}
+try{
+ const [idle,rig,wolfShield]=await Promise.all([img('/art/v62/warrior/idle.png'),img('/art/v99g/rig.png'),img('/art/v93-extra/azure-wolf-shield.png')]);
+ const mage=new MageArt(),archer=new ArcherArt();mage.preload();archer.preload();
+ const {RigState}=await import('/src/art/world/warrior-rig.ts');
+ const {WARRIOR_BASIC_COMBO}=await import('../../packages/shared/src/data/warrior.ts');
+ const shadow=await img('/art/v62/warrior/shadow.png');
+ for(let i=0;!mage.ready()||!archer.ready();i++){if(i>150)throw Error('class art');await wait(50)}
+ const {noviceReady}=await import('/src/art/world/novice-outfit.mjs');
+ for(let i=0;!noviceReady();i++){if(i>100)throw Error('base');await wait(50)}
+ const world=new URLSearchParams(location.search).has('world');
+ if(world)document.head.insertAdjacentHTML("beforeend","<style>canvas{width:300px;height:380px}</style>");
+ const classes=[['Warrior','cv-warden-helm','cv-warden-sword','cv-warden-shield'],['Mage','cv-warden-hat','cv-warden-staff','cv-warden-book'],['Archer','cv-warden-hood','cv-warden-bow','cv-warden-quiver']];
+ for(const [role,head,main,off] of classes){
+  const pb=role==='Warrior'?['pb-sunbell-helm','pb-petal-longsword','pb-sunbell-shield']:role==='Mage'?['pb-pollen-witch-hat','pb-bloom-staff','pb-bloom-tome']:['pb-pollen-hood','pb-goldwind-bow','pb-goldwind-quiver'];
+  const look=new CharacterLook();look.set(new URLSearchParams(location.search).get("hair")||"M01:0:1");for(let i=0;!look.head;i++){if(i>100)throw Error('head');await wait(50)}
+  for(const [label,body,legs,cap,weapon,secondary] of [
+    ['แกนผลึก','cv-warden-coat','cv-warden-legs',head,main,off],
+    ['เกสร','pb-meadow-coat','pb-meadow-trousers',...pb],
+    ['เสื้อแกนผลึก × กางเกงเกสร','cv-warden-coat','pb-meadow-trousers',pb[0],main,pb[2]],
+    ['เสื้อเกสร × กางเกงแกนผลึก','pb-meadow-coat','cv-warden-legs',head,pb[1],off]
+  ]){
+   const bits=lookBits({head:cap,body,legs,'right-hand':weapon,'left-hand':secondary});
+   for(let i=0;!outfitReady(bits);i++){if(i>100)throw Error('outfit '+bits);await wait(50)}
+   let card=document.createElement('article'),c=Object.assign(document.createElement('canvas'),{width:388,height:524}),ctx=c.getContext('2d');card.append(c,document.createElement('div'));card.lastChild.textContent=role+' · '+label;document.querySelector('main').append(card);
+   if(world){
+    for(let i=0;;i++){
+      const layers=outfitLayers({idle,rig,wolfShield},bits,look.head.key);
+      if(layers?.chest && layers?.legs)break;
+      if(i>100)throw Error("missing clothing "+role+" "+label);
+      await wait(50);
+    }
+    c.width=300;c.height=380;
+    for(const [k,side,moving,attack] of [[0,1,false,false],[1,-1,false,false],[2,-1,true,false],[3,1,false,true]]){
+     const rs=new RigState(),actor=role==='Mage'?mage:archer,id=role+k+label;
+     actor.set(id,true);
+     for(let i=0;!actor.ready();i++){if(i>100)throw Error(role);await wait(50)}
+     const player={id,wx:0,wy:0,x:0,y:0,rigBits:bits,facing:side,look,life:{kind:'alive'},moving,walkIntent:moving,isSelf:true};
+     const images={idle,rig,wolfShield,shadow};
+     if(role==='Warrior' && k===0){
+       // Draw the first update on an offscreen surface, as happens before a snapshot in a running room.
+       const pre=document.createElement('canvas').getContext('2d');
+       const warm=new RigState();
+       warm.draw(player,pre,images,0,0,0,null,true);
+
+       await wait(100);
+     }
+     if(attack){
+       player.action={kind:'basic',startAt:1,combo:0,move:WARRIOR_BASIC_COMBO[0],facing:side,hitStopped:false};
+       actor.cast({actorId:id,actionId:id,moveId:role.toLowerCase()+'.basic',angle:0,targetId:'target'},1);
+     }
+     ctx.save();ctx.translate(k%2?218:80,k<2?170:352);
+     for(let t=0;t<=5;t++){
+       player.wx=t*6*side;
+       const now=1+t*(attack?(role==='Warrior'?.021:.055):.03);
+       ctx.save();
+       if(t<5)ctx.globalAlpha=0;
+       if(role==='Warrior')rs.draw(player,ctx,images,now,0,0,null,true);
+       else actor.draw(ctx,images,player,now,true,new Map());
+       ctx.restore();
+     }
+     ctx.restore();
+    }
+    continue;
+   }
+   for(let i=0;;i++){ctx.clearRect(0,0,388,524);const ok=role==='Archer'?archer.drawPortrait(ctx,{idle,rig,wolfShield},bits,look.head):mage.drawPortrait(ctx,{idle,rig,wolfShield},bits,role==='Mage',look.head);if(ok&&i>1)break;if(i>100)throw Error('portrait');await wait(50)}
+  }
+ }
+ document.documentElement.dataset.ready='yes';
+}catch(e){document.body.append(String(e));document.documentElement.dataset.error=String(e);console.error(e)}
+</script></body></html>
