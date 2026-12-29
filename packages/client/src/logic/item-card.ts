@@ -79,7 +79,7 @@ export interface ItemCardData {
 const POWER = ["atk", "matk", "def", "hp", "mp"] as const;
 const PARTS = ["hand", "head", "body", "legs"] as const;
 type Part = (typeof PARTS)[number];
-const CLASSES = ["novice", "warrior", "mage", "archer"] as const;
+const CLASSES = ["novice", "warrior", "mage", "archer", "assassin"] as const;
 const partOf = (slot: string): Part => (slot.endsWith("-hand") ? "hand" : (slot as Part));
 const T = TH.itemCard;
 
