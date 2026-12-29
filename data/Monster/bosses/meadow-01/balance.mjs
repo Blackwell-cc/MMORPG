@@ -15,7 +15,11 @@ import { expAfterLevelGap } from "../../../../packages/shared/src/data/progressi
 const { combat: c, spawn: s, reward: r } = boss;
 assert(boss.moves.filter(m => m.kind === "skill" && m.phase === 1).length >= 2);
 assert.equal(jobExpFromBaseExp(c.baseExp), c.jobExp);
-assert.equal(r.bonusRoll.reduce((sum, item) => sum + Math.round(item.chancePct * 100), 0), 10000);
+assert(r.bonusRoll.every(item => item.chancePct > 0 && item.chancePct <= 100));
+assert.equal(r.grades.reduce((s,g)=>s+g.pct,0),100);
+const equipment=r.bonusRoll.filter(item=>item.slot);
+console.log("At least one equipment %",100*(1-equipment.reduce((v,a)=>v*(1-a.chancePct/100),1)));
+console.log("Average distinct drops",1+r.bonusRoll.reduce((v,a)=>v+a.chancePct/100,0));
 const sale = r.guaranteed.sell * r.guaranteed.qty + r.bonusRoll.reduce(
   (sum, item) => sum + item.sell * item.qty * item.chancePct / 100, 0);
 console.log("Expected sale (without exchange or grade premium)", sale);
