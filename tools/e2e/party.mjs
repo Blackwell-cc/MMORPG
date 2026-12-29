@@ -554,6 +554,8 @@ async function main() {
       await c.shot("04a-invite-card");
       await c.press(".pty-invite-card .pty-cream");
       const declined = await waitFor("ก ได้ข่าวปฏิเสธ", async () => ((await a.party())?.events ?? []).some((e) => e.kind === "declined" && e.name === NAMES.c), 5_000).catch(() => false);
+      // (G11.54) ถูกปฏิเสธแล้วต้องรอ 30 วินาทีจึงชวนคนเดิมได้อีก
+      await sleep(31_000);
       await sleep(500);
       await invite();
       await c.press(".pty-invite-card .pty-gold");
