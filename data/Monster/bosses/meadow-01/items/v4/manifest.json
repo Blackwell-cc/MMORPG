@@ -1,0 +1,15 @@
+{
+  "source": "ring-source.png",
+  "tool": "Image Gen (built-in)",
+  "prompt": "prompt.txt",
+  "license": "Original UPCLASS Online artwork generated for the project",
+  "id": "oakheart-sovereign-ring",
+  "icon": "ring.png",
+  "alpha": true,
+  "size": [
+    256,
+    256
+  ],
+  "technical_checks_passed": true,
+  "otherIcons": "../v3/manifest.json"
+}

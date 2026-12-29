@@ -4,8 +4,8 @@ import {resolve,dirname} from 'node:path';
 const here=dirname(fileURLToPath(import.meta.url));
 const root=resolve(here,'../..'), d='data/Monster/bosses/meadow-01/';
 const art='packages/client/public/art/', field='art/final/meadow-v64/';
-const assets={concept:d+'concept.png', jelly:art+'v93/items/png/jelly.png', floor:field+'floor.webp'};
-for(const k of ['amber','resin','jelly-pearl'])assets[k]=art+'youngleaf/icons/'+k+'.png';
+const assets={concept:d+'concept.png', floor:field+'floor.webp'};
+for(const k of ['resin','jelly-pearl'])assets[k]=art+'youngleaf/icons/'+k+'.png';
 for(const k of ['oak','bush','rock','fern','daisy','stump','iris'])assets[k]=field+k+'.png';
 const raw=p=>readFileSync(resolve(root,p));
 const boss=JSON.parse(raw(d+'boss.json'));
@@ -16,13 +16,13 @@ for(const [key,path] of Object.entries(assets)){
   files[key]='data:image/'+mime+';base64,'+raw(path).toString('base64');
 }
 import {stripTypeScriptTypes} from "node:module";
-import {OPTIONS} from "../../packages/shared/src/data/meadow-quality.ts";
+import {OPTIONS,CAPS} from "../../packages/shared/src/data/meadow-quality.ts";
 import {consumableOf} from "../../packages/shared/src/data/consumables.ts";
 import {NOVICE,CLASS_PROFILES} from "../../packages/shared/src/data/novice.ts";
 
 const potions=Object.fromEntries(boss.reward.recipes.map(({output})=>[output,consumableOf(output)]));
 const novice=stripTypeScriptTypes(raw("packages/shared/src/rules/novice.ts").toString()).replace(/^import .+$/gm,"").replaceAll("export ","");
-const globals={boss,files,options:OPTIONS,potions,NOVICE,CLASS_PROFILES};
+const globals={boss,files,options:OPTIONS,caps:CAPS,potions,NOVICE,CLASS_PROFILES};
 const script='const {'+Object.keys(globals).join(',')+'}='+JSON.stringify(globals)+';\n'+
   'const statsFor=(()=>{'+novice+';return noviceCombat})();\n'+raw(d+'loot.mjs').toString().replace('export function','function');
 const read=name=>readFileSync(resolve(here,name),'utf8');
