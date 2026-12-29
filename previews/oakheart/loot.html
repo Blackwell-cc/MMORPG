@@ -1,0 +1,49 @@
+<style>
+.showcase{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.showcase article{display:flex;gap:12px;align-items:center;background:linear-gradient(125deg,#214c41,#102f29);padding:15px 12px;position:relative}
+.showcase img{width:30%;max-width:119px;filter:drop-shadow(0 5px 3px #04161190)}
+.showcase article small{font-size:13px}
+.showcase h3{font-size:19px;line-height:1.4}
+.showcase p{color:#9befdf;font-size:15px;margin-top:5px}
+.showcase strong{color:#ffcf78}
+.showcase .scope{font:700 12px Arial;color:#c9dcb7;letter-spacing:1px}
+.showcase .price{margin-top:4px;color:#d7dfc3;font-size:14px}
+#extra{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;gap:10px}
+#extra .row{border:1px solid #3b594f;border-radius:12px;background:#0a2321;padding:7px 12px}
+#extra img{width:48px;height:48px}
+.lab{border:1px solid #3f675a;border-radius:15px;background:#0b2421;padding:17px;margin:20px 0}
+.flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:9px 0}
+.gold{background:#fbd385;color:#20312a;font-weight:bold}
+.lab select{border:1px solid #709689;background:#14362e;color:#fff1d0;font:inherit;padding:6px;border-radius:8px}
+.lab button{font-size:15px}
+.lab button:disabled{opacity:.55;cursor:default}
+#stats{color:#a7ebd5}.lab b{color:#ffce80}
+#report{color:#f4dcaa}
+#sack{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+#sack button{text-align:left;display:flex;align-items:center;gap:8px}
+#sack img{width:54px;height:54px}
+#sack small{font-size:13px}
+#sack .on small{color:#163c35}
+#stock{font-size:14px;color:#bcddcc}
+@media(max-width:1080px){.showcase{grid-template-columns:1fr 1fr}#extra{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.showcase,#extra{grid-template-columns:1fr}.showcase img{max-width:104px}.lab{padding:12px}}
+</style>
+<div class="top" style="padding-top:0"><h2>สมบัติทุ่งใบอ่อน</h2><small>รับเศษแกนทุกครั้งที่มีสิทธิ์ · สุ่มของอื่นแยกกันทุกชิ้น · ราคาเป็นเหรียญต่อชิ้น</small></div>
+<div class="showcase" id="collection"></div>
+<div id="extra"></div>
+<div class="flex"><span>เกรดเมื่อได้รับอุปกรณ์</span> <b style="color:#dbe1eb">I ธรรมดา 60%</b>　<b style="color:#72df94">II ดี 25%</b>　<b style="color:#69baff">III หายาก 15%</b><small>สุ่ม 0 / 1 / 2 ออปชันตามลำดับ · แลกด้วยเศษแกนใช้เรทเดียวกัน</small></div>
+<div class="lab">
+<h2>ลองเก็บของและสวมใส่</h2>
+<small>ห้องทดลอง Lv.12 แยกจากเซฟเกม เลือกอาชีพเพื่อดูค่าจริงตามสูตรตัวละคร เปลี่ยนอาชีพแล้วถอดอาวุธอัตโนมัติ</small>
+<div class="flex">
+<select id="role" aria-label="อาชีพ"><option value="warrior">Warrior</option><option value="mage">Mage</option><option value="archer">Archer</option></select>
+<button class="gold" id="roll">ล่าบอส 1 ครั้ง</button><button id="ten">ล่า 10 ครั้ง</button><button id="sample">ลองของครบ 6 ชิ้น</button><button id="reset">เริ่มใหม่</button>
+</div>
+<div id="stats"></div>
+<div class="flex"><b id="count"></b><select id="trade" aria-label="แลกเศษแกน"></select><button id="exchange">แลกอุปกรณ์</button></div>
+<div class="flex"><button id="red">ปรุงยา HP</button><button id="blue">ปรุงยา MP</button><span id="stock"></span></div>
+<p id="report" aria-live="polite"></p>
+<div id="materials" class="sub"></div>
+<div class="flex"><b>กระเป๋าอุปกรณ์</b><small>กดที่ชิ้นเพื่อใส่หรือถอด · ผลสุ่มติดกับอุปกรณ์แต่ละชิ้น</small></div>
+<div id="sack"></div>
+</div>

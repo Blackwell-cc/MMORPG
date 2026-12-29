@@ -1,0 +1,48 @@
+{
+  "source": "Image Gen (built-in), one transparent 3x3 atlas, atlas.png. See prompt.txt and slice.mjs.",
+  "license": "UPCLASS Online original project artwork, generated for review",
+  "size": [
+    256,
+    256
+  ],
+  "alpha": true,
+  "technical_checks_passed": true,
+  "items": [
+    {
+      "id": "proposal.mat.oakheart-fragment",
+      "icon": "items/v3/fragment.png"
+    },
+    {
+      "id": "oakheart-berry",
+      "icon": "items/v3/berry.png"
+    },
+    {
+      "id": "oakheart-bell",
+      "icon": "items/v3/bell.png"
+    },
+    {
+      "id": "oakheart-crown",
+      "icon": "items/v3/crown.png"
+    },
+    {
+      "id": "oakheart-cuirass",
+      "icon": "items/v3/cuirass.png"
+    },
+    {
+      "id": "oakheart-breeches",
+      "icon": "items/v3/breeches.png"
+    },
+    {
+      "id": "oakheart-sword",
+      "icon": "items/v3/sword.png"
+    },
+    {
+      "id": "oakheart-staff",
+      "icon": "items/v3/staff.png"
+    },
+    {
+      "id": "oakheart-bow",
+      "icon": "items/v3/bow.png"
+    }
+  ]
+}
