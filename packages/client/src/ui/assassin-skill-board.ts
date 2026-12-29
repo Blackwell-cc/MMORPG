@@ -46,6 +46,7 @@ const baseIds=paths.map(p=>p.ids[0]!), areaIds=paths.map(p=>p.ids[1]!), supportI
 type Plan = Record<Id,number>;
 const empty=():Plan=>Object.fromEntries(skills.map(s=>[s.id,0])) as Plan;
 type Live = {
+ openCareer: () => void;
  learn: (ranks: Record<string,number>) => boolean;
  drag: (id:string,e:PointerEvent) => void;
 };
@@ -125,12 +126,21 @@ function icon(target:HTMLElement,id:Id,badge=false){
 const ui=createSkillFrame(stage,"ผังสกิลนักฆ่า","Assassin · คลาส 1",close);
 ui.frame.classList.add("as-frame","assassin-board");
 ui.career.textContent="เส้นทางอาชีพ ›";
-ui.career.disabled=true;
-ui.career.title="ตัวอย่างผังสกิลคลาส 1";
+ui.career.disabled=!live;
+const fill = document.createElement("button");
 if(live) {
- ui.career.textContent="จัดเต็มผัง";
- ui.career.title="ทดสอบทุกสกิล · กดยืนยันอีกครั้งเพื่อบันทึก";
  ui.career.onclick=()=>{
+   ui.planPanel.hidden=true;
+   live.openCareer();
+ };
+ fill.type="button";
+ fill.className="skw-nav d2-abs";
+ fill.textContent="จัดเต็มผัง";
+ fill.title="ทดสอบทุกสกิล · กดยืนยันอีกครั้งเพื่อบันทึก";
+ place(ui.sub,272,14,155,36);
+ place(fill,430,12,106,40);
+ ui.head.append(fill);
+ fill.onclick=()=>{
    if(pending || budget<TRIAL_POINTS)return;
    for(const s of skills) plan[s.id]=s.max;
    feedback="จัดเต็มผังแล้ว · กดยืนยันอัปสกิลเพื่อบันทึก";
@@ -258,7 +268,7 @@ function render(){
   const delta=sum(plan)-sum(learned);
   if(!feedback && learned[current] && KNIFE_MOVES.has(DAGGERS[current].id))
     dt.status.textContent="ลากไอคอนลงช่อง 1–8 เพื่อจัดสกิล";
-  ui.career.disabled=pending || budget<TRIAL_POINTS || sum(plan)===TRIAL_POINTS;
+  fill.disabled=pending || budget<TRIAL_POINTS || sum(plan)===TRIAL_POINTS;
   ui.confirm.disabled=pending||delta<=0||sum(plan)>budget||!allValid(plan);
   ui.confirm.textContent="ยืนยันอัปสกิล";
   ui.reset.disabled=pending||delta<=0;

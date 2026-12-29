@@ -1,3 +1,4 @@
+import { AssassinCareer } from "./assassin-career.ts";
 import { createAssassinBoard } from "./assassin-skill-board.ts";
 import { smoothPanels } from "./panel-surface.ts";
 // หน้าต่างสกิลแบบ B (G4.6 · แชมป์ 15 ธ.ค. 2026) เปิดจากปุ่ม "สกิล" ในเมนู
@@ -117,7 +118,9 @@ export class SkillWindow {
   private readonly planPanel: HTMLElement;
   private readonly warriorCareer: WarriorCareer;
   private archerCareer?: ArcherCareer;
+  private assassinCareer?: AssassinCareer;
   private get careers() {
+    if (this.assassinCareer && this.assassin && !this.assassin.frame.hidden) return this.assassinCareer;
     return this.frame.hidden && this.archerCareer ? this.archerCareer : this.warriorCareer;
   }
   private assassin?: ReturnType<typeof createAssassinBoard>;
@@ -275,7 +278,12 @@ export class SkillWindow {
     this.frame.hidden = archer || assassin;
     if (this.assassin) this.assassin.frame.hidden = !assassin;
     if (assassin) {
+      this.assassinCareer ??= new AssassinCareer(this.root, {
+        player: () => this.deps.getCareerPlayer?.(),
+        growth: () => this.growth,
+      });
       this.assassin ??= createAssassinBoard(this.stage, () => this.close(), {
+        openCareer: () => this.assassinCareer?.open(),
         learn: ranks => this.actions?.learnSkills?.(ranks) ?? false,
         drag: (id,e) => this.deps.beginSkillDrag?.(id,e),
       });
@@ -456,7 +464,7 @@ export class SkillWindow {
     if (e.key !== "Escape" || !this.opened) return;
     e.stopPropagation();
     if (this.assassin && !this.assassin.frame.hidden && this.assassin.dismissPanel()) return;
-    if (this.frame.hidden && this.archer?.dismissPanel()) return;
+    if (this.archer && !this.archer.frame.hidden && this.archer.dismissPanel()) return;
     if (!this.frame.hidden && this.resetPoints.dismiss()) return;
     if (this.careers.isOpen) {
       e.preventDefault();

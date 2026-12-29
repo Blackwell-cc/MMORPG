@@ -1,0 +1,102 @@
+import { button, CareerDialog, type CareerContext } from "./career-dialog.ts";
+import { el } from "./town-panels.ts";
+import "./archer-career.css";
+
+export interface PortraitJob {
+  id: string;
+  from?: string;
+  tier: 1 | 2 | 3;
+  name: string;
+  english: string;
+  branch: string;
+  place: string;
+  story: string;
+  // Align the eye line and soles, independent of hair, headgear and weapon bounds.
+  portrait: readonly [width: number, height: number, center: number, eye: number, floor: number];
+}
+
+interface Path<J extends PortraitJob> {
+  title: string;
+  jobs: readonly J[];
+  label(job: J): string;
+  scenery(job: J): string;
+  portrait(job: J): string;
+}
+
+export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
+  constructor(host: HTMLElement, context: CareerContext, private readonly path: Path<J>) {
+    super(host, context, path.title);
+  }
+
+  private cover(parent: HTMLElement, job: J) {
+    parent.dataset.career = job.id;
+    parent.dataset.branch = job.branch;
+    const scene = el("div", "ac-cover", parent);
+    scene.setAttribute("aria-hidden", "true");
+    scene.style.backgroundImage = 'url("' + this.path.scenery(job) + '")';
+    const [width, height, center, eye, floor] = job.portrait;
+    const hero = el("img", "", scene);
+    hero.alt = "";
+    hero.draggable = false;
+    hero.src = this.path.portrait(job);
+    const scale = 51 / (floor - eye);
+    hero.style.height = height * scale + "%";
+    hero.style.bottom = (6.5 - (height - floor) * scale) + "%";
+    hero.style.transform = "translateX(-" + 100 * center / width + "%)";
+  }
+
+  protected map(focus: J["id"] = this.path.jobs[0]!.id) {
+    this.current = undefined;
+    this.title.textContent = this.path.title;
+    this.foot("เลือกตัวละครเพื่อดูภาพเต็มและเส้นทางของแต่ละสาย", "กลับสู่ผังสกิล", true);
+    this.content.replaceChildren();
+    const map = el("div", "wc-map ac-map", this.content);
+    for (const tier of [1, 2, 3]) {
+      el("div", "wc-tier", map).textContent = "คลาส " + tier;
+    }
+    for (const job of this.path.jobs) {
+      const card = el("article", "ac-card", map);
+      card.dataset.tier = String(job.tier);
+      this.cover(card, job);
+      const body = el("div", "ac-label", card);
+      el("small", "", body).textContent = this.path.label(job);
+      el("h3", "", body).textContent = job.name;
+      el("strong", "", body).textContent = job.english;
+      el("span", "wc-mobile-tier", body).textContent = "คลาส " + job.tier;
+      const show = button(body, "ดูตัวละคร　›", () => this.detail(job));
+      show.setAttribute("aria-label", "ดู" + job.name + " " + job.english + " คลาส " + job.tier);
+    }
+    const target = map.querySelector<HTMLButtonElement>('[data-career="' + focus + '"] button')!;
+    target.focus({ preventScroll: true });
+    target.closest("article")?.scrollIntoView({ block: "nearest" });
+  }
+
+  private detail(job: J) {
+    this.current = job;
+    this.title.textContent = this.path.title + "　·　คลาส " + job.tier;
+    this.foot("ดูเส้นทางอาชีพได้โดยไม่เปลี่ยนคลาสของตัวละคร", "กลับสู่เส้นทางอาชีพ");
+    this.content.replaceChildren();
+    const page = el("article", "ac-page", this.content);
+    this.cover(page, job);
+    const bio = el("div", "ac-info", page);
+    el("small", "", bio).textContent = this.path.label(job) + "　/　คลาส " + job.tier;
+    el("h3", "", bio).textContent = job.name;
+    el("strong", "", bio).textContent = job.english;
+    el("h4", "", bio).textContent = job.place;
+    el("p", "", bio).textContent = job.story;
+    const links = el("div", "ac-links", bio);
+    for (const other of this.path.jobs) {
+      if (other.from !== job.id && job.from !== other.id) continue;
+      const label = (other.id === job.from ? "ย้อนดู" : "ดูต่อ") + "คลาส " + other.tier;
+      const next = button(links, "", () => this.detail(other));
+      this.cover(next, other);
+      const caption = el("span", "", next);
+      el("small", "", caption).textContent = label;
+      el("b", "", caption).textContent = other.name;
+      el("strong", "", caption).textContent = other.english;
+      next.setAttribute("aria-label", label + " " + other.english);
+    }
+    this.content.scrollTop = 0;
+    this.focusBack();
+  }
+}
