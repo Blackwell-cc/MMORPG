@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "task": "G10.73",
+  "status": "owner-directed-coverage; playtest-balance-pending",
+  "hunting": [
+    {"map":"crystal-cavern-01","name":"ถ้ำผลึก","keys":["cave-moss-scarab","cave-lantern-mimic","cave-amber-seed"]},
+    {"map":"pollen-bells-01","name":"ทุ่งกระดิ่งเกสร","keys":["pb-bell-snail","pb-spiral-pod","pb-pollen-gulper"]},
+    {"map":"wind-rise-01","name":"เนินรวงลม","keys":["thorn-chestnut","longwing-hornet","slate-pangolin"]},
+    {"map":"bell-pines-01","name":"หุบสนระฆังเก่า","keys":["thorn-chestnut","log-grub","maple-fang"]},
+    {"map":"moon-mirror-01","name":"แอ่งจันทร์สะท้อน","keys":["longwing-hornet","log-grub","stairs-ringtail-civet"]},
+    {"map":"plum-ridge-01","name":"เนินเหมยชายสน","keys":["rookie-goblin","log-grub","stairs-hidden-pear"]},
+    {"map":"sun-ruins-01","name":"ซากนครสุริยศิลา","keys":["log-grub","maple-fang","stairs-gale-hawk"]},
+    {"map":"wildwood-01","name":"ป่าพฤกษาบรรพกาล","keys":["maple-fang","stairs-gale-hawk","stairs-sunhorn-ram"]},
+    {"map":"thunder-plateau-01","name":"ที่ราบอัสนีบาต","keys":["camp-provision-rat","camp-gale-wheel","mill-shale-gecko"]},
+    {"map":"embercliff-flats-01","name":"ลานผาอัคนี","keys":["camp-red-bluff-bison","mill-shale-gecko","mill-dew-lynx"]},
+    {"map":"ironwhorl-quarry-01","name":"เหมืองเกลียวเหล็ก","keys":["mill-shale-gecko","mill-mill-fist","grove-timber-sawyer"]},
+    {"map":"spirit-wreck-01","name":"สุสานเรือวิญญาณ","keys":["mill-wind-kite","grove-goldfish-bell","grove-amber-cleft"]},
+    {"map":"frostglass-basin-01","name":"แอ่งเกลือเหมันต์","keys":["mill-dew-lynx","grove-timber-sawyer","grove-heartroot-wraith"]},
+    {"map":"shadowveil-pavilion-01","name":"ศาลาม่านเงา","keys":["grove-amber-cleft","grove-birch-whistler","grove-heartroot-wraith"]}
+  ],
+  "survey": [
+    {"map":"winterstorm-pass-01","name":"ช่องผาพายุเหมันต์","entryFrom":"shadowveil-pavilion-01","minPlayerLevel":44,"recommendedLevel":[44,49],"levelBasis":"existing client paint-meadow suggested range; no live monsters","links":["shadow-south","north-trail"]},
+    {"map":"cloudwing-ridge-01","name":"สันเขาวิหคเมฆา","entryFrom":"bell-pines-01","minPlayerLevel":11,"recommendedLevel":[11,15],"levelBasis":"survey access threshold from live bell-pines entry band; map monster level not assigned","links":["pines-south","glacier-east"]},
+    {"map":"jadecrag-valley-01","name":"หุบเขาศิลาหยก","entryFrom":"bell-pines-01","minPlayerLevel":11,"recommendedLevel":[11,15],"levelBasis":"survey access threshold from live bell-pines entry band; map monster level not assigned","links":["bell-pines-west","east-trail"]},
+    {"map":"whitecrown-glacier-01","name":"ธารน้ำแข็งมงกุฎขาว","entryFrom":"winterstorm-pass-01","minPlayerLevel":44,"recommendedLevel":[44,49],"levelBasis":"survey access threshold from existing winterstorm suggested range; map monster level not assigned","links":["winterstorm-south","west-trail"]}
+  ],
+  "balance": {"huntGoals":[20,25,30],"huntExpFractions":[0.30,0.375,0.45],"surveyExperience":[80,120],"surveyCoins":[15,20],"notes":"EXP and rewards are playtest values. Survey level gates for unassigned maps derive from reachable approach, not invented monster levels."}
+}
+

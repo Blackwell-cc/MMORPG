@@ -154,6 +154,7 @@ export function tutorialHint(step: TutorialStepId, t: TutorialTally): { shown: T
 
 /** ข้อความกรอบเควสของแต่ละตอน · ส่วน = ชื่อสั้นของเป้าหมายแต่ละข้อ (key ตามข้อมูลเควส) */
 export const STORY_TEXT: Readonly<Record<string, { about: string; parts: Readonly<Record<string, string>> }>> = {
+  ...Object.fromEntries(MAIN_QUEST_DATA.filter(q => "about" in q).map(q => [q.id, { about: "about" in q ? q.about : "", parts: Object.fromEntries(q.objectives.map(o => [o.key, o.kind === "kill" ? "ล่า" : "สำรวจ"])) }])),
   "main-return-02": {
     about: "มีนาให้ล่าเห็ดปุ๊กปิ๊ก Lv 2–3 ในทุ่งใบอ่อน แล้วถามไคข้างกิลด์ว่าทางลัดกลับเมืองใช้ได้ไหม",
     parts: { hunt: "เห็ด", "hear-return-route": "คุยไค" },

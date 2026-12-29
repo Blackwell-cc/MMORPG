@@ -13,6 +13,7 @@ export interface JournalEntry {
   status: "รับได้" | "กำลังทำ" | "พร้อมส่ง" | "สำเร็จแล้ว";
   action: string;
   progress?: string;
+  onTrack?: () => void;
 }
 
 function finished(id: string, offer: QuestOffer): JournalEntry {
@@ -36,8 +37,25 @@ function classEntry(line: QuestLine): JournalEntry {
 }
 
 /** Only the server's current step has a reliable progress count, including after reconnect. */
-export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView, tally?: TutorialTally, classLine?: QuestLine): JournalEntry[] {
+export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView, tally?: TutorialTally, classLine?: QuestLine, track?: (questId:string)=>void): JournalEntry[] {
   const rows = questRows(tutorial, story, tally);
+  const choices:JournalEntry[]=[];
+  const rank=(status:string)=>status==="ready"?0:status==="active"?1:status==="available"?2:3;
+  const routes=[...(story?.routes??[])].sort((a,b)=>rank(a.status)-rank(b.status)
+    ||Number(b.category==="main")-Number(a.category==="main")||a.minLevel-b.minLevel||a.mapName.localeCompare(b.mapName,"th"));
+  for(const route of routes){
+    if(route.questId===story?.questId||rows.some(r=>r.id===route.questId))continue;
+    const offer=storyOffer(route.questId);if(!offer)continue;
+    choices.push({id:route.questId,offer,status:route.status==="complete"?"สำเร็จแล้ว":route.status==="ready"?"พร้อมส่ง":route.status==="active"?"กำลังทำ":"รับได้",
+      action:route.mapName+" · Lv "+route.minLevel+"–"+route.maxLevel,
+      ...(track&&route.trackable?{onTrack:()=>track(route.questId)}:{})});
+  }
+  // Keep the tracked quest first, then work in progress / level-appropriate routes, then history.
+  const selected=rows.findIndex(row=>row.id===story?.questId);
+  // (G10.77) Finished side quests come later in the data, so they were listed above the tracked quest.
+  const above=rows.splice(0,Math.max(0,selected)),done=above.filter(row=>row.status==="สำเร็จแล้ว");
+  rows.splice(selected<0?0:1,0,...choices,...done);
+  rows.unshift(...above.filter(row=>row.status!=="สำเร็จแล้ว"));
   return classLine ? [classEntry(classLine), ...rows] : rows;
 }
 
@@ -68,14 +86,16 @@ function questRows(tutorial?: TutorialEvent, story?: MainQuestView, tally?: Tuto
 
   // The story is sequential. Show the current chapter and known history, never future chapters.
   const index = MAIN_QUEST_DATA.findIndex(q => q.id === story.questId);
-  for (let i = 0; i <= index; i++) {
+  const completed=story.completedQuestIds?new Set(story.completedQuestIds):undefined;
+  for (let i = 0; i <= (completed?MAIN_QUEST_DATA.length-1:index); i++) {
     const id = MAIN_QUEST_DATA[i]!.id;
     const offer = storyOffer(id);
     if (!offer) continue;
-    if (i < index || story.status === "complete") {
+    if (completed?completed.has(id):((i < index && MAIN_QUEST_DATA[i]!.episode<=6) || id===story.questId && story.status === "complete")) {
       rows.unshift(finished(id, offer));
       continue;
     }
+    if(id!==story.questId)continue;
     const o = story.objective;
     const active = story.status === "active";
     const quest = MAIN_QUEST_DATA[i]!;

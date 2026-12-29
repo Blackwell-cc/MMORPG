@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { ARRIVAL_GUARD_MS, C2S, FIRST_MAP } from "@upclass/shared";
 import { HOLLOWWOOD_01, MAP_LAYOUTS, MEADOW_01 } from "@upclass/shared/data/maps.ts";
-import { MAIN_QUEST_POINTS } from "@upclass/shared/data/main-quests.ts";
+import { MAIN_QUEST_DATA, MAIN_QUEST_POINTS } from "@upclass/shared/data/main-quests.ts";
 import { PACK_DEFAULT, PACK_HAVEN, RUSH_SPEED_CAP, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
@@ -136,6 +136,16 @@ test("(G6.102) จุดคุยเควสในทุ่งเป็นเ�
   const havens = havensOf(MEADOW_01);
   for (const q of talk) assert.ok(havens.some((h) => Math.hypot(h.x - q.x, h.y - q.y) + 60 <= h.r), q.id);
   assert.equal(havensOf(HOLLOWWOOD_01).length, 1 + 2 * HOLLOWWOOD_01.links!.length, "แมพอื่นไม่มีจุดคุย");
+});
+
+test("(G10.76) จุดสำรวจหลังล่าอยู่กลางฝูงมอน ไม่ใช่เขตพัก: ทุกแมพไม่มีวงปลอดภัยเพิ่มกลางฝูง", () => {
+  const spots = MAIN_QUEST_DATA.filter((q) => q.episode > 6 && q.objectives.some((o) => o.kind === "kill"))
+    .flatMap((q) => q.objectives.flatMap((o) => (typeof o.target === "string" ? [MAIN_QUEST_POINTS[o.target]!] : [])));
+  assert.equal(spots.length, 78);
+  for (const p of spots) {
+    const havens = havensOf({ id: p.mapId, spawn: { x: -9999, y: -9999, clearRadius: 0 }, links: [] });
+    assert.ok(!havens.some((h) => Math.hypot(h.x - p.x, h.y - p.y) <= h.r), p.id);
+  }
 });
 
 test("ตีตัวหนึ่ง: ตัวที่ใกล้ที่สุด 3 ตัวใน 260 px มาช่วย · ตีตัวที่มาช่วยไม่เรียกต่อ · ตัวไกลไม่มา", async () => {
