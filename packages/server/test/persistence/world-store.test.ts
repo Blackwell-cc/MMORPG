@@ -32,6 +32,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "buyback_entries",
       "buyback_requests",
       "chat_blocks",
+      "daily_reward_progress",
       "equip_requests",
       "equipped_items",
       "forge_levels",
