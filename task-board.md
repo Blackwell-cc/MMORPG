@@ -2209,6 +2209,7 @@
 | S27 | ชุดแคมเปญ Facebook รับสมัคร Closed Beta 50 คน และคอนเทนต์ 28 ธ.ค.–10 ม.ค. | — | เสร็จ | Codex | [แผนแคมเปญ](docs/marketing/facebook-beta-campaign.md) · ตรวจ About/Rules กลุ่ม FB 9 แห่ง ปฏิทิน 10 หัวข้อและเวอร์ชันกลุ่ม · [ภาพใหม่ 03/08 + Meteor QA](art/proposals/marketing-facebook-beta-campaign/) · ใช้ R2 ที่รับแล้วและภาพเกมจริง แยกแนวคิดอนาคต · ชุด HTML/ภาพ/แคปชั่น/CSV ส่งเจ้าของ · ยังไม่เผยแพร่หรือเข้ากลุ่มจริง · S25/S26 G18.8 G17.32 · 29 ธ.ค. ใช้โควตา 30 ตาม S29 |
 | S28 | โปสเตอร์ Signature Teaser แอ็กชัน Mythic Class ต่อสู้สัตว์อสูร | — | เสร็จ | Codex | [โปสเตอร์ Mythic Action](art/proposals/marketing-mythic-action/README.md) · PNG 1672×941, ImageGen + ตราโลโก้ R3 จริงและข้อความแยก · QC ดาบ มือ สกิล ตัวอักษรและ feed 680px · ภาพแนวคิดแผนพัฒนา รอเจ้าของรับก่อนใช้ใน S27 · ไม่มีโพสต์จริง/แก้เกม |
 | S29 | ปรับจำนวน Closed Beta รอบแรกเป็น 30 สิทธิ์ พร้อมโปสเตอร์และแคปชั่น Facebook | — | เสร็จ | Codex | [PNG + แคปชั่นพร้อมส่ง](art/proposals/marketing-closed-beta-30/README.md) · ImageGen รักษาเลย์เอาต์ S25 ใช้โลโก้ R3 จริง · Discord/Form/Sheet ปรับโควตา 30 และตรวจแล้ว · ยังไม่ได้โพสต์ Facebook · S25/S26/S27 G18.8 · เจ้าของไม่รับภาพ 30 รอบแรกเพราะความคมชัด · [รอบแก้คมชัด](art/proposals/marketing-closed-beta-30/facebook-closed-beta-30-sharp.png) คงภาพ S25 เดิมทุกพิกเซลนอกกรอบตัวเลข เปลี่ยนเฉพาะเลข 3 รอเจ้าของรับ |
+| S30 | สตอรี่บอร์ดอินโทร UPCLASS Online ก่อนทำวิดีโอ | — | กำลังทำ | Codex | codex/marketing-intro-board · art/proposals/marketing-intro-board/ · ภาพอ้างอิงเพื่อคุยกับเจ้าของ |
 
 ---
 
