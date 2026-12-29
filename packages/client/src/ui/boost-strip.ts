@@ -1,3 +1,4 @@
+import { boostTime } from "../logic/buff-time.ts";
 import type { TouchHud } from "../logic/touch-hud.ts";
 import { BOOST_KINDS, BOOSTS, type BoostState } from "@upclass/shared/boosts.ts";
 import { setPack } from "../logic/bag-room.ts";
@@ -11,13 +12,22 @@ function clock(ms: number) {
 }
 
 export class BoostStrip {
-  private row = document.createElement("div");
+  readonly row = document.createElement("div");
+  private giftSlot: HTMLDivElement;
   private timer?: ReturnType<typeof setInterval>;
   private claim?: () => void;
-  constructor(parent: HTMLElement, top: number) {
+  constructor(parent: HTMLElement, bar?: {parent:HTMLElement;x:number;y:number}) {
     this.row.className = "boost-strip";
-    this.row.style.top = top + "px";
-    parent.append(this.row);
+    this.giftSlot = bar ? document.createElement("div") : this.row;
+    if(bar){
+      this.giftSlot.className="boost-strip";
+      this.giftSlot.style.top="226px";
+      parent.append(this.giftSlot);
+      this.row.classList.add("boost-hotbar");
+      this.row.style.top=bar.y+"px";
+      this.row.style.left=bar.x+"px";
+    }
+    (bar?.parent ?? parent).append(this.row);
   }
   touch(layout: TouchHud) {
     const { minimap, buttons, buffDown } = layout;
@@ -34,6 +44,7 @@ export class BoostStrip {
     const start = performance.now();
     clearInterval(this.timer);
     this.row.replaceChildren();
+    if(this.giftSlot!==this.row)this.giftSlot.replaceChildren();
     const button = (label: string, tip: string) => {
       const el = document.createElement("button");
       el.type = "button";
@@ -48,8 +59,9 @@ export class BoostStrip {
     this.claim = claim;
     if (!state.claimed) {
       const gift = button("รับชุดบัฟ", "รับไอเทมบัฟ 4 ชิ้น ติดตัวละคร รับได้ครั้งเดียว เวลาเริ่มเมื่อกดใช้ในกระเป๋า");
+      this.giftSlot.append(gift);
       gift.className = "boost-gift";
-      gift.insertAdjacentHTML("afterbegin", '<img src="/art/boosts/base-buff.png" alt="">รับชุดบัฟ');
+      gift.insertAdjacentHTML("afterbegin", '<img src="/art/boosts/base.png" alt="">รับชุดบัฟ');
       gift.onclick = claim;
     }
     const icons = BOOST_KINDS.flatMap((k) => {
@@ -59,17 +71,17 @@ export class BoostStrip {
       const el = button(name, "กำลังใช้ " + name + "\n" + effect);
       el.dataset.boost = k;
       const art = document.createElement("img");
-      art.src = "/art/boosts/" + k + "-buff.png";
+      art.src = "/art/boosts/" + k + "-buff.png?v=134";
       art.alt = name;
       const time = document.createElement("b");
       el.prepend(art, time);
-      return [{ el, time, k, duration }];
+      return [{ el, time, k, duration, help: el.querySelector("span")!, title:name+"\n"+effect }];
     });
     const tick = () => {
       let pack = false,
         active = false;
       const elapsed = performance.now() - start;
-      for (const { el, time, k, duration } of icons) {
+      for (const { el, time, k, duration, help, title } of icons) {
         const left = duration - elapsed;
         if (left <= 0) {
           if (el.isConnected) el.remove();
@@ -77,12 +89,13 @@ export class BoostStrip {
         }
         active = true;
         if (k === "pack") pack = true;
-        const text =
-          this.row.classList.contains("boost-touch") && left > 60000
-            ? Math.ceil(left / 60000) + " นาที"
-            : left <= 60000
-              ? clock(left).slice(-5)
-              : clock(left);
+        const text = boostTime(left);
+        const detail = title+"\nเหลือ "+clock(left)+" · เฉพาะเวลาออนไลน์";
+        if(help.textContent!==detail){
+          help.textContent=detail;
+          el.setAttribute("aria-label",detail);
+          el.dataset.expiring=String(left<=3000);
+        }
         if (time.textContent !== text) time.textContent = text;
       }
       if (setPack(pack)) refresh();
@@ -93,6 +106,7 @@ export class BoostStrip {
   }
   destroy() {
     clearInterval(this.timer);
+    this.giftSlot.remove();
     this.row.remove();
     setPack(false);
   }

@@ -25,26 +25,29 @@
     0 2px 4px #130d07aa,
     inset 0 0 0 2px #2814079c;
 }
-.boost-strip [data-boost="job"] {
-  --a: #a0d3ff;
-  background: radial-gradient(#405791, #102336);
+.boost-strip button[data-boost] {
+  width:54px;height:54px;padding:0;border:0;background:transparent;
+  box-shadow:0 0 0 2px #352319,0 3px 5px #102020a8;
+  border-radius:8px;
 }
-.boost-strip [data-boost="drop"] {
-  --a: #a1ed81;
-  background: radial-gradient(#55894c, #092e23);
-}
-.boost-strip [data-boost="pack"] {
-  --a: #ebad78;
-}
-.boost-strip img {
-  width: 43px;
-  height: 43px;
-  filter: drop-shadow(0 2px 1px #0009);
-}
+.boost-strip img {width:43px;height:43px}
+.boost-strip [data-boost] img {width:100%;height:100%;display:block}
 .boost-strip b {
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 2px black;
+  position:absolute;right:1px;bottom:-1px;
+  color:#fffbe3;font:800 22px/1 system-ui;
+  font-variant-numeric:tabular-nums;letter-spacing:-.04em;
+  -webkit-text-stroke:4px #170e0e;paint-order:stroke fill;
+  text-shadow:0 1px 3px black;
 }
+.boost-strip [data-expiring="true"] b {color:#ffd66b}
+.boost-strip.boost-hotbar {gap:12px}
+.boost-hotbar button[data-boost] span {
+  left:50%;transform:translateX(-50%);bottom:calc(100% + 54px);top:auto;
+  max-width:490px;text-align:center;font:500 23px/1.45 Prompt,Tahoma,sans-serif;
+  color:#b5ffde;border:2px solid #ecc57d;pointer-events:none;
+}
+.boost-strip button[data-boost] span::first-line {color:#ffdf96;font-weight:700}
+.boost-strip button[data-boost]:is(:hover,:focus-visible){outline:3px solid #fff3af}
 .boost-strip .boost-gift {
   display: flex;
   gap: 7px;
@@ -87,22 +90,10 @@
 .boost-touch.vertical {
   flex-direction: column;
 }
-.boost-touch button[data-boost] {
-  width: 33px;
-  height: 40px;
-  font: 700 9px/1 system-ui;
-  border: 1px solid var(--a);
-  border-radius: 7px;
-}
-.boost-touch.vertical button[data-boost] {
-  width: 41px;
-  height: 44px;
-  font-size: 10px;
-}
-.boost-touch button[data-boost] img {
-  width: 26px;
-  height: 26px;
-}
+.boost-strip.boost-touch button[data-boost]{width:33px;height:33px;border-radius:6px}
+.boost-strip.boost-touch.vertical button[data-boost]{width:41px;height:41px}
+.boost-touch b{font-size:15px;-webkit-text-stroke-width:3px}
+.boost-touch button span{pointer-events:none}
 .boost-touch .boost-gift {
   height: 38px;
   font-size: 14px;
