@@ -88,7 +88,7 @@ export function wornIconUrls(itemTypeIds: readonly string[]): string[] {
  */
 export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64, known: (id: string) => boolean = (id) => id in ITEM_TYPES): ItemIconPick {
   const boost = boostOf(itemTypeId);
-  if(boost) return {kind:"art",url:"/art/boosts/"+boost.kind+".png"};
+  if(boost) return {kind:"art",url:"/art/boosts/"+boost.kind+".png?v=137"};
   if(itemTypeId && Object.hasOwn(forestIcons,itemTypeId))return {kind:"art",url:forestIcons[itemTypeId]!};
   if (itemTypeId === ITEM.coin) return { kind: "coin" };
   const art = itemTypeId ? ITEM_ART_FILES[itemTypeId] : undefined;

@@ -19,6 +19,9 @@ export const PARTY_FRAME = { width: 296, title: 46, row: 112, compact: 66, foot:
 /** (G15.51) กรอบสมาชิกบนจอสัมผัส: px จอจริง (สไตล์อยู่ใน ui/mobile.css) · (G15.56) จอตั้งเรียงลงชิดซ้าย จอนอนเรียงขวาแถวล่าง (หัว 44 คนละ 46 +N 24) */
 export const PARTY_TOUCH = { title: 44, row: 44, more: 20, headW: 44, chipW: 46, moreW: 24 } as const;
 
+/** ขอบล่างของปุ่มรับชุดบัฟในพิกัดกรอบตัวละคร (top 226 สูง 52) บวกช่องว่าง */
+export const PARTY_GIFT_BOTTOM = 286;
+
 export interface PartyFramePlace {
   /** จอสัมผัส: ความกว้างจริง ไม่ย่อด้วยสเกล */
   width?: number;
@@ -42,7 +45,7 @@ export interface PartyFramePlace {
  * ตำแหน่งกรอบสมาชิกใต้กรอบตัวละคร ไม่ทับแชท · ใช้ได้ทุกขนาด HUD (ช่วงที่ตั้งค่าได้ 50–110% ตาม claude/settings-a)
  * แถวเต็มพอ = แสดงครบ · ไม่พอ = แถวย่อ · ยังไม่พอ = แสดงเท่าที่พอแล้วบอก +N (อย่างน้อย 1 แถว)
  */
-export function partyFramePlace(width: number, height: number, percent: number, count: number): PartyFramePlace {
+export function partyFramePlace(width: number, height: number, percent: number, count: number, giftButton = false): PartyFramePlace {
   const F = PARTY_FRAME;
   const inset = touchInsets();
   if (inset) {
@@ -63,7 +66,8 @@ export function partyFramePlace(width: number, height: number, percent: number, 
   const r = blockRects(width, height, percent);
   const s = L.css;
   const statusBottom = r.status.y + r.status.h;
-  const top = statusBottom + F.gapTop * s;
+  // (G11.64) ปุ่ม "รับชุดบัฟ" (ui/boost-strip.ts) อยู่ใต้กรอบตัวละคร: ยังไม่กดรับ = กรอบปาร์ตี้ลงไปอยู่ใต้ปุ่ม
+  const top = Math.max(statusBottom + F.gapTop * s, giftButton ? r.status.y + PARTY_GIFT_BOTTOM * L.canvas : 0);
   const room = (r.chat.y - F.gapChat * s - top) / s;
   const need = (rowH: number) => F.title + F.foot + count * rowH;
   const compact = need(F.row) > room;
@@ -128,7 +132,8 @@ export const PARTY_TH = {
   inviteTitle: "คำเชิญเข้าปาร์ตี้",
   inviteFrom: (name: string) => `${name} ชวนคุณเข้าปาร์ตี้`,
   inviteMembers: (n: number, max: number) => `สมาชิก ${n} / ${max} คน`,
-  inviteLeft: (s: number) => `หมดเวลาใน ${s} วิ`,
+  // เขียนเต็ม: "วิ" ตัวเล็กในกล่องคำขออ่านเป็นเลข 5
+  inviteLeft: (s: number) => `หมดเวลาใน ${s} วินาที`,
   decline: "ปฏิเสธ",
   accept: "เข้าร่วมปาร์ตี้",
   // (G11.62) คำขอเข้าร่วมที่หัวหน้าเห็น และข้อความของคนขอ

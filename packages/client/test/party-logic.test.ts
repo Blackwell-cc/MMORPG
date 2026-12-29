@@ -1,6 +1,7 @@
 // ปาร์ตี้ฝั่งเครื่องผู้เล่น (G11.2 G11.12 แชมป์ ทีม E): แถวสมาชิก สถานะ ทิศ ระยะ เมนู ข้อความ ของดรอปของปาร์ตี้
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import type { PartyMemberView, PartyView } from "@upclass/shared";
 import { DEATH } from "@upclass/shared/data/death.ts";
 import {
@@ -9,6 +10,7 @@ import {
   memberActions,
   memberRows,
   metersBetween,
+  PARTY_GIFT_BOTTOM,
   PARTY_HUD,
   PARTY_TH,
   partyEventText,
@@ -19,6 +21,7 @@ import {
   sharingExample,
   type RowContext,
 } from "../src/logic/party.ts";
+import { blockRects, hudLayout } from "../src/art/hud/v34-layout.ts";
 import { dropClaim, dropHidden } from "../src/logic/world-rules.ts";
 
 const member = (playerId: string, over: Partial<PartyMemberView> = {}): PartyMemberView => ({
@@ -161,6 +164,18 @@ test("drops: party first-come counts as mine, others' personal drops are hidden"
   assert.equal(dropHidden({ priorityOwnerId: "b", personal: true }, "a"), true);
   assert.equal(dropHidden({ priorityOwnerId: "a", personal: true }, "a"), false);
   assert.equal(dropHidden({ priorityOwnerId: "b" }, "a"), false);
+});
+
+test("(G11.64) กรอบปาร์ตี้อยู่ใต้ปุ่มรับชุดบัฟเมื่อยังไม่กดรับ และไม่ทับแชท", () => {
+  const css = readFileSync(new URL("../src/ui/boost-strip.css", import.meta.url), "utf8"), strip = readFileSync(new URL("../src/ui/boost-strip.ts", import.meta.url), "utf8");
+  const top = Number(/giftSlot\.style\.top="(\d+)px"/.exec(strip)?.[1]), tall = Number(/\.boost-gift \{[^}]*height: (\d+)px/.exec(css)?.[1]);
+  assert.ok(PARTY_GIFT_BOTTOM >= top + tall + 6, `ปุ่มจบที่ ${top + tall}`);
+  for (const [w, h] of [[1366, 650], [1366, 768], [1920, 1080]] as const) for (const percent of [50, 85, 110]) for (let n = 1; n <= 4; n++) {
+    const p = partyFramePlace(w, h, percent, n, true), r = blockRects(w, h, percent), s = hudLayout(w, h, percent).canvas;
+    assert.ok(p.y >= Math.round(r.status.y + (top + tall) * s), `${w}×${h} ${percent}% ใต้ปุ่ม`);
+    if (h >= 768) assert.ok(p.bottom <= p.chatTop, `${w}×${h} ${percent}% ${n} ไม่ทับแชท`);
+    assert.ok(p.y >= partyFramePlace(w, h, percent, n).y);
+  }
 });
 
 test("กรอบ HUD C ซ้าย: ตรงภาพที่ 85% บน 1920×1080 และไม่ทับแชททุกขนาด HUD 50–110% (ทีม ข ลดขั้นต่ำเป็น 50)", () => {

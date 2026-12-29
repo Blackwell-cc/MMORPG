@@ -176,7 +176,7 @@ test("G5.112 the Mage window hides only for a cast from its own button, and a hi
     `confirm(e) { ${branch} }`);
   Object.assign(s, {
     cameraZoomBlocked: () => false, hud: {}, social: {}, party: {}, auto: {}, selfPose: { kind: "alive" }, mageQueue: new SkillQueue(), serverNow: 0, rangedReady: 0,
-    castMage541: () => "casting", mage541Window: { panel: { hidden: false }, showResult() {} },
+    castMage541: () => "casting", mage541Window: { panel: { hidden: false }, showResult() {}, hide() { this.panel.hidden = true; } },
   });
   const cast = (fromWindow: boolean) => {
     s.pressMage541("fire", fromWindow);
@@ -189,6 +189,7 @@ test("G5.112 the Mage window hides only for a cast from its own button, and a hi
   cast(true);
   assert.equal(s.mage541Window.panel.hidden, true);
   assert.equal(s.touchBlocked(), false, "phone buttons are back");
+  assert.match(readFileSync(new URL("../src/scenes/mage-541-picker.ts", import.meta.url), "utf8"), /hide\(\)\{career\?\.close\(\);panel\.hidden=true;\}/, "(G5.88) hiding also closes the career page");
   assert.match(methodText("private toggleMage541("), /cast:id=>this\.pressMage541\(id,true\)/);
   assert.doesNotMatch(sceneText, /windowOpen\?\.\(\) \|\| this\.mage541Window\b/);
 });
