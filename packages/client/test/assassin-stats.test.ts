@@ -40,10 +40,13 @@ test("a new Assassin: more crit, speed and dodge than a Warrior, less HP and def
   assert.equal(a.critPct, 16.2);
   assert.ok(a.critPct >= w.critPct + 10 && a.attackSpeedPct > w.attackSpeedPct && a.dodgePct > w.dodgePct + 5);
   assert.ok(a.maxHp < w.maxHp && a.def < w.def);
-  // ยังไม่มีมีดและของมือซ้ายเลเวลสูง: ฝีมือเพิ่มพลังโจมตี +0.8 และป้องกัน +0.5 ต่อเลเวลหลัง Lv 10 (G7.138)
+  // G7.138 Higher-level blades now supply the former class allowance once.
   const up = noviceCombat(40, "assassin", {}), level = noviceCombat(40, "novice", {}).atk - noviceCombat(10, "novice", {}).atk;
-  assert.equal(Math.round((up.atk - a.atk - level) * 10) / 10, 24);
-  assert.equal(up.def - a.def, 15);
+  assert.equal(Math.round((up.atk - a.atk - level) * 10) / 10, 0);
+  assert.equal(up.def - a.def, 0);
+  const equipped=noviceCombat(40,"assassin",{},{atk:24,def:15,stats:{agi:7,luk:4}});
+  assert.equal(equipped.atk-up.atk,31);
+  assert.equal(equipped.def-up.def,15);
   assert.equal(noviceCombat(50, "assassin", { agi: 99 }).dodgePct, 30, "the Assassin's own dodge cap");
   assert.equal(noviceCombat(50, "warrior", { agi: 99 }).dodgePct, NOVICE.dodgeCap);
 });

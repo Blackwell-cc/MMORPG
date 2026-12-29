@@ -1,4 +1,5 @@
 {
+  "assassinPairsRelease": {"version":"06c70cee","date":"2026-12-29T21:27:31Z","previous":"7353ba6e","deployed":true,"onlineVerified":true,"mapCount":26,"savedPlayers":17,"loginSmoke":11,"localLoadouts":484,"onlineEquipTest":false,"notes":"coord/assassin-pairs.md"},
   "boostHudRelease": {"version":"9ececb52","date":"2026-12-29T14:17:01Z","previous":"7fc5a57b","deployed":true,"onlineVerified":true,"mapCount":26,"savedPlayers":5,"review":24,"assetChecks":8,"localUseAndRejoin":true,"onlineClaimTest":false,"notes":"coord/boost-items.md"},
   "boostItemsRelease": {"version":"c42e13f9","date":"2026-12-29T13:44:17Z","previous":"cacb3c74","deployed":true,"onlineVerified":true,"mapCount":25,"savedPlayers":5,"review":24,"assetChecks":8,"localUseAndRejoin":true,"onlineClaimTest":false,"notes":"coord/boost-items.md"},
   "tradeEquipmentRelease": {"version":"248cb1b7","date":"2026-12-28T01:26:26.032Z","previous":"7611e63d","deployed":true,"onlineVerified":true,"mapCount":25,"savedPlayers":3,"localTwoPlayerTrade":true,"onlineTwoPlayerTrade":false,"notes":"coord/g11-interactions.md"},
