@@ -1,5 +1,5 @@
 // (แชมป์ G10.19) บทสอนฝั่งหน้าจอ: คำแนะนำแต่ละขั้น บรรทัดในตัวติดตามภารกิจเดิม เครื่องหมายเหนือหัว NPC และธงจบ A
-import { TUTORIAL_STEPS } from "@upclass/shared/data/tutorial.ts";
+import { POTION_SHOP_INTRO_ID, POTION_SHOP_INTRO_TITLE, TUTORIAL_STEPS } from "@upclass/shared/data/tutorial.ts";
 // ไม่ตัดสินอะไรเอง: ขั้น ความคืบหน้า และการจบมาจากเซิร์ฟเวอร์ (S2C.tutorial) เท่านั้น
 import type { TutorialEvent, TutorialStepId } from "../net/tutorial-protocol.ts";
 
@@ -95,6 +95,7 @@ export type QuestMarkKind = "accept" | "report";
 
 /** NPC ที่ขั้นนี้ต้องไปหา (เป้าหมายจากเซิร์ฟเวอร์ชนิด npc) · ส่งเควสที่กิลด์ = ? ขั้นอื่น = ! */
 export function questMark(e: TutorialEvent | undefined): { npcId: string; kind: QuestMarkKind } | undefined {
+  if (e?.potionShopIntro === "active") return { npcId: "potion-seller", kind: "accept" };
   if (!e || e.step === "done" || e.target?.kind !== "npc") return undefined;
   return { npcId: e.target.npcId, kind: e.step === "report-guild" ? "report" : "accept" };
 }
@@ -131,6 +132,7 @@ export interface TutorialQuestLine {
 
 /** ขั้นปัจจุบันเป็นบรรทัดในตัวติดตามภารกิจ · จบแล้วหรือไม่มีบทสอน = undefined · ตัวเลขจากเซิร์ฟเวอร์ */
 export function tutorialQuestLine(e: TutorialEvent | undefined): TutorialQuestLine | undefined {
+  if (e?.potionShopIntro === "active") return { questId: POTION_SHOP_INTRO_ID, title: POTION_SHOP_INTRO_TITLE, objective: "คุยและเปิดร้านยาของพริม", progress: 0, goal: 1, completed: false };
   if (!e || e.step === "done" || !TUTORIAL_ORDER.includes(e.step)) return undefined;
   const goal = Math.max(1, Math.floor(e.goal));
   const progress = Math.min(goal, Math.max(0, Math.floor(e.progress)));

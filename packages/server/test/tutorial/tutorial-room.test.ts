@@ -1,3 +1,4 @@
+import { TUTORIAL_GOALS } from "@upclass/shared/data/tutorial.ts";
 // G10.2 ทดสอบเควสแรกในห้องจริงและ SQLite
 // รับเควสที่เมือง ออกล่าได้ทันที ไม่ขึ้นเควสคุยซ้ำ เก็บของ ขาย แล้วส่งรับรางวัล
 // ตัวเลข (เงิน 12 ยา 12 สไลม์ 3) ค่าทดลอง ยังไม่อนุมัติ
@@ -258,7 +259,7 @@ test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → 
   const finished = await waitStep(c, "done", "จบ");
   assert.deepEqual(
     finished,
-    { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null, passed: [{ step: "report-guild", progress: 1, goal: 1 }], justFinished: true },
+    { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null, potionShopIntro: "active", passed: [{ step: "report-guild", progress: 1, goal: 1 }], justFinished: true },
     "ข้อความหลังส่งเควสมี justFinished (ธง A) และยอดขั้นส่งเควส",
   );
   const rewardBag = await services.save.getInventory(c.playerId);
@@ -270,7 +271,7 @@ test("G10.2 รับเควส → ออกทุ่ง → ล่า 3 → 
 
   // ---------- เข้าใหม่หลังจบ: จบอยู่ ไม่มี justFinished ----------
   ({ room: town, c } = await enterTown(KEY));
-  assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null }, "เข้าใหม่ไม่แสดงธงซ้ำ");
+  assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null, potionShopIntro: "active" }, "เข้าใหม่ไม่แสดงธงซ้ำ");
   const swords = qty(c, ITEM.travelerSword) + (bag(c).equipped?.filter((e) => e.itemTypeId === ITEM.travelerSword).length ?? 0);
   assert.equal(swords, 0);
   teleport(town,c,{x:CLERK.x+60,y:CLERK.y});
@@ -403,7 +404,7 @@ test("ต่อใหม่หลังรับเควส ล่า เก็
   const finished = await waitStep(c, "done", "ส่งแล้ว");
   assert.equal(finished.justFinished, true);
   c = await reconnect(town, c);
-  assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null }, "หลังส่ง: ต่อใหม่ไม่มีธงซ้ำ");
+  assert.deepEqual(tutorialOf(c), { step: "done", stepIndex: 7, totalSteps: 7, progress: 0, goal: 0, target: null, potionShopIntro: "active" }, "หลังส่ง: ต่อใหม่ไม่มีธงซ้ำ");
   assert.deepEqual(await confirm(town, c, "report-guild", "v-report"), { requestId: "v-report", step: "report-guild", ok: true });
   assert.equal(c.tutorials.filter((e) => e.justFinished).length, 0, "ส่งซ้ำหลังต่อใหม่ไม่มีธง");
   await leave(c);
@@ -444,4 +445,38 @@ test("G10.27 tutorial ledger failure cannot discard unrelated normal rare loot",
  await killSlime(field.room,field.c,2);
  await until(()=>[...field.room.state.drops.values()].some(d=>d.itemTypeId===ITEM.slimeJelly),"natural jelly despite tutorial failure");
  }finally{services.tutorial.killLoot=original;await leave(field.c)}
+});
+
+test("G10.72 real shop interaction: range and correct merchant are required; reconnect does not repeat rewards", async () => {
+ const key="potion-intro-room";
+ const {room,c}=await enterTown(key);
+ // Trusted preparation fixture; actual NPC interactions below go through Room+SDK.
+ await services.tutorial.apply(c.playerId,{kind:"confirm",step:"join-guild"},TOWN_MAP_ID);
+ for(let n=0;n<TUTORIAL_GOALS.defeat;n++)await services.tutorial.apply(c.playerId,{kind:"kill",typeId:"slime.leaf",key:key+n},FIRST_MAP.id);
+ for(const counter of ["picked","sold"])await services.save.advanceQuest({playerId:c.playerId,questId:"guild-journey."+counter,goal:1,eventId:key+counter});
+ await services.tutorial.apply(c.playerId,{kind:"confirm",step:"report-guild"},TOWN_MAP_ID);
+ const before=await services.save.getInventory(c.playerId);
+ const prim=NPC_BY_ID.get("potion-seller")!;
+ teleport(room,c,{x:0,y:0});
+ await send(room,c,C2S.interact,{requestId:"prim-too-far",targetId:prim.id});
+ await until(()=>c.rejected.some(x=>x.requestId==="prim-too-far"),"far interaction rejected");
+ assert.equal((await services.tutorial.view(c.playerId,TOWN_MAP_ID)).potionShopIntro,"active");
+ teleport(room,c,BUYER);
+ await send(room,c,C2S.interact,{requestId:"buyer-not-prim",targetId:BUYER.id});
+ await until(()=>c.other.some(x=>x.type===S2C.interaction&&x.msg.requestId==="buyer-not-prim"),"buyer opened");
+ assert.equal((await services.tutorial.view(c.playerId,TOWN_MAP_ID)).potionShopIntro,"active");
+ teleport(room,c,prim);
+ await send(room,c,C2S.interact,{requestId:"open-prim-intro",targetId:prim.id});
+ await until(()=>tutorialOf(c)?.potionShopIntro==="complete","Prim opening persisted and sent");
+ assert.ok(c.other.some(x=>x.type===S2C.interaction&&x.msg.requestId==="open-prim-intro"&&x.msg.shop?.npcId===prim.id));
+ assert.deepEqual(await services.save.getInventory(c.playerId),before);
+ await send(room,c,C2S.interact,{requestId:"open-prim-intro",targetId:prim.id});
+ await send(room,c,C2S.interact,{requestId:"open-prim-again",targetId:prim.id});
+ assert.deepEqual(await services.save.getInventory(c.playerId),before);
+ await leave(c);
+ const again=await enterTown(key);
+ assert.equal(tutorialOf(again.c)?.potionShopIntro,"complete");
+ assert.equal(tutorialOf(again.c)?.justFinished,undefined);
+ assert.deepEqual(await services.save.getInventory(c.playerId),before);
+ await leave(again.c);
 });

@@ -6,7 +6,7 @@ import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint, type MainQuestPoint,
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { CLASS_PATH_TITLE } from "@upclass/shared/data/class-path-quest.ts";
 import { TOWN_V69_LANDMARKS } from "@upclass/shared/data/town-v69.generated.ts";
-import { TUTORIAL_GOALS, TUTORIAL_STEPS, TUTORIAL_TARGETS, tutorialObjective, tutorialStepIndex, type TutorialState } from "@upclass/shared/data/tutorial.ts";
+import { POTION_SHOP_INTRO_ABOUT, POTION_SHOP_INTRO_TITLE, TUTORIAL_GOALS, TUTORIAL_STEPS, TUTORIAL_TARGETS, tutorialObjective, tutorialStepIndex, type TutorialState } from "@upclass/shared/data/tutorial.ts";
 import { textWidth } from "./font-width.ts";
 import { questBox, questBoxKey } from "../src/art/hud/quest-boxes.ts";
 import { QUEST_FIT, questHeight, questRoom, questShort } from "../src/art/hud/quest-fit.ts";
@@ -313,7 +313,7 @@ function wrap(text: string, room = CARD - 4): string[] {
 }
 
 const TEXTS: [string, string][] = [
-  ["บทสอน", TUTORIAL_ABOUT], ["อาชีพ", CLASS_PATH_ABOUT], ...MAIN_QUEST_DATA.map((q): [string, string] => [q.id, storyAbout(q.id)]),
+  ["ร้านยา", POTION_SHOP_INTRO_ABOUT], ["บทสอน", TUTORIAL_ABOUT], ["อาชีพ", CLASS_PATH_ABOUT], ...MAIN_QUEST_DATA.map((q): [string, string] => [q.id, storyAbout(q.id)]),
   ["ถึง Lv 10", NEXT_ABOUT.level], ["เลือกอาชีพ", NEXT_ABOUT.choose], ["ใกล้ตัว", NEXT_ABOUT.near],
   ...FARM_MAPS.map((m): [string, string] => [m.mapId, NEXT_ABOUT.farm(TH.mapNames[m.mapId] ?? assert.fail(m.mapId), m.min, m.max)]),
 ];
@@ -333,7 +333,7 @@ test("G10.67 quest names clear the button, button labels fit, and the numbers ro
   const badge = num(rule(".ahud-new"), /width:(\d+)px/), gap = num(rule(".ahud-tracker-title"), /gap:(\d+)px/);
   const reserve = num(rule(".ahud-qbox.has-go .ahud-tracker-title"), /padding-right:(\d+)px/);
   const w = (t: string) => textWidth(t, title, "Prompt-SemiBold.ttf") + 4;
-  for (const t of [TUTORIAL_QUEST_TITLE, "ก้าวต่อไป", ...MAIN_QUEST_DATA.map((q) => q.title)]) assert.ok(w(t) <= CARD - icon - gap - reserve, `${t} ${Math.round(w(t))}`);
+  for (const t of [POTION_SHOP_INTRO_TITLE, TUTORIAL_QUEST_TITLE, "ก้าวต่อไป", ...MAIN_QUEST_DATA.map((q) => q.title)]) assert.ok(w(t) <= CARD - icon - gap - reserve, `${t} ${Math.round(w(t))}`);
   assert.ok(w(CLASS_PATH_TITLE) <= CARD - badge - gap - reserve);
   const b = rule(".ahud-quest-go"), max = num(b, /max-width:(\d+)px/), pad = num(b, /padding:0 (\d+)px/);
   for (const t of ["นำทาง", "หยุดนำทาง", "คุย", "ตรวจ", "เลือกอาชีพ", "กระเป๋า"]) assert.ok(textWidth(t, 13, "Prompt-SemiBold.ttf") + pad * 2 + 4 <= max, t);

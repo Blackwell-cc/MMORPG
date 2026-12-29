@@ -1,3 +1,4 @@
+import { POTION_SHOP_INTRO_TARGET } from "@upclass/shared/data/tutorial.ts";
 // (G10.67 G10.68 แชมป์ 25 ธ.ค. 2026 · เจ้าของสั่งหลังลองเล่นรอบ 4) ข้อความในกล่องเควสขวาจอ เควสละหนึ่งกล่อง
 // - about: หนึ่งถึงสองประโยค บอกครบในครั้งเดียว ไปหาใคร ที่ไหน ทำอะไร เพื่ออะไร · คงเดิมตลอดทั้งเควส
 // - parts: ส่วนของเควสเรียงตามลำดับ ชื่อคงที่ เปลี่ยนแค่ตัวเลขกับเครื่องหมายถูก
@@ -117,6 +118,7 @@ export function tutorialShownStep(step: TutorialStepId, t: TutorialTally): Tutor
 
 /** จุดหมายของปุ่มนำทางบทสอน: ขั้นเดินพาไปถึงงานถัดไปเลย (นำทางข้ามประตูให้เอง) ไม่หยุดแค่หน้าประตู · ไม่รู้ยอด = ประตูตามเซิร์ฟเวอร์ */
 export function tutorialWalkTarget(e: TutorialEvent, t: TutorialTally): TutorialTarget | null {
+  if (e.potionShopIntro === "active") return POTION_SHOP_INTRO_TARGET;
   if (e.step === "done") return e.target;
   const shown = tutorialShownStep(e.step, t);
   return shown === e.step ? e.target : TUTORIAL_TARGETS[shown];

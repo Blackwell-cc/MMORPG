@@ -7,6 +7,11 @@ import { MEADOW_01 } from "./maps.ts";
 import { SLIME_LEAF } from "./slime.ts";
 
 export const TUTORIAL_QUEST_ID = "guild-journey";
+/** G10.72: separate, optional post-tutorial quest; existing seven milestones stay unchanged. */
+export const POTION_SHOP_INTRO_ID = "guild-journey.potion-shop-intro";
+export const POTION_SHOP_INTRO_ENROLLED = "guild-journey.potion-shop-intro-v1";
+export const POTION_SHOP_INTRO_TITLE = "รู้จักร้านยาของพริม";
+export const POTION_SHOP_INTRO_ABOUT = "คุยและเปิดร้านยาของพริมที่ตลาดกลาง ยาเลือดฟื้น HP ยามานาฟื้น MP ยังไม่ต้องซื้อเพิ่มก็ได้";
 /** ตัวนับย่อย เก็บเป็นภารกิจย่อยในตารางเดิม รหัส `${TUTORIAL_QUEST_ID}.${counter}` (ไม่อยู่ใน QUESTS จึงไม่ส่งในตัวติดตามภารกิจเดิม) */
 export type TutorialCounter = "defeats" | "picked" | "sold";
 export const tutorialCounterId = (counter: TutorialCounter) => `${TUTORIAL_QUEST_ID}.${counter}`;
@@ -47,6 +52,7 @@ const npcTarget = (npcId: string): TutorialTarget => {
   if (!npc) throw new Error(`บทสอน: ไม่มี NPC ${npcId}`);
   return { kind: "npc", mapId: npc.mapId, npcId, x: npc.x, y: npc.y };
 };
+export const POTION_SHOP_INTRO_TARGET = npcTarget("potion-seller");
 const gateTarget = (layout: { id: string; links?: readonly { id: string; x: number; y: number; to: string | null }[] }, linkId: string): TutorialTarget => {
   const link = layout.links?.find((l) => l.id === linkId);
   if (!link?.to) throw new Error(`บทสอน: ไม่มีจุดเชื่อม ${layout.id}/${linkId}`);
@@ -123,6 +129,7 @@ export function tutorialObjective(state: TutorialState, goals: { defeat: number;
  * key = รหัสเหตุการณ์ที่ไม่ซ้ำ กันนับซ้ำเมื่อส่งคำขอเดิมซ้ำหรือต่อใหม่ (ล่า: รหัสรางวัลต่อมอนหนึ่งตัว · เก็บ: รหัสของบนพื้น · ซื้อ/ขาย: requestId ของร้าน)
  */
 export type TutorialFact =
+  | { kind: "open-shop"; npcId: string; key: string }
   | { kind: "confirm"; step: TutorialConfirmStep }
   | { kind: "equip"; itemTypeId: string }
   | { kind: "buy"; itemTypeId: string; qty: number; key: string }

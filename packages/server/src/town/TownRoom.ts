@@ -680,6 +680,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const outcome = await rt.answers.get(msg.requestId)!;
     client.send(outcome.answer.type, outcome.answer.payload);
     if (first && outcome.quests) client.send(S2C.quest, outcome.quests);
+    // Only an actual, range-checked successful shop interaction can finish the introduction.
+    if (first && outcome.answer.type === S2C.interaction && (outcome.answer.payload as InteractionEvent).shop?.npcId === "potion-seller") {
+      rt.saves = rt.saves.catch(err => console.error("[TownRoom] previous save", err)).then(() =>
+        tutorialFact(client, rt.playerId, { kind: "open-shop", npcId: "potion-seller", key: msg.requestId }, "TownRoom", TOWN_MAP_ID));
+      await rt.saves;
+    }
   }
 
   /** ตัดสินคำขอคุยครั้งแรกของ requestId นี้ ตำแหน่งที่ใช้คือตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ */
