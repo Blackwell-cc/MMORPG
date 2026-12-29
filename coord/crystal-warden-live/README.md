@@ -25,3 +25,7 @@
 - npm run typecheck และ node --import tsx --test สำหรับ packages/shared/test/rules, packages/server/test/equipment, rooms/{wild-crowd,monster-spread,farm-packs} และ client/{equipment-icons,crystal-pollen-look,map-levels} รอบปิดสวิตช์แมพเสริม 366 ผ่าน 14 ข้าม เปิดสวิตช์แมพตามเบต้าแล้วทดสอบ wild-crowd ซ้ำ 31/31 ผ่านครบ รวมทางเข้าออกถ้ำทั้งสองด้าน ไม่พบข้อผิดพลาด ตรวจไอคอน 165 ชิ้น สวมถอด บันทึก SQLite และกลับเข้าห้อง
 - node coord/crystal-pollen-fit/serve.mjs แล้ว node coord/crystal-warden-live/check.mjs ผ่าน Playwright ตั้ง UPCLASS_PLAYWRIGHT หากติดตั้งแยก ตรวจตัววาดจริง [ชาย](fit.png) [หญิง](female.png) [ท่ายืน เดิน โจมตี](world.png) คอลัมน์แรกชุดใหม่ ที่เหลือชุดเกสรและสลับท่อนบนล่าง
 - G17.3 รอทดสอบจากเครื่องเพื่อนจริง ผลเปิดเซิร์ฟเวอร์ยืนยันแยกจากการทดสอบในเครื่อง
+
+## ผลเปิดเบต้า 29 ธ.ค. 2026 เวลา 20:39 น.
+
+รุ่น cacb3c74 แทน f2734e43 ซ้อมเปิดและถอยกลับผ่านด้วยสำเนาเซฟ หยุดเมื่อผู้เล่น 0 คน สำรอง game-20261229-133853.sqlite ก่อนสลับ รุ่นข้อมูล 14 โหลดครบ 5 ผู้เล่น ตรวจหน้าเข้า 15/15 ผ่าน HTTPS ตอบรุ่นเดียวกัน 25 แผนที่ ประตูบัญชีปฏิเสธคำขอว่างตามคาด หน้าแรก หน้าเข้า build-info และ PNG ใหม่ทั้ง 11 ไฟล์ตรงกับไฟล์ที่ build ทุกไบต์ รอ G17.3 ทดลองเล่นจากอีกเครื่อง
