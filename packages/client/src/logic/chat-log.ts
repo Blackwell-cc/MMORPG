@@ -11,7 +11,8 @@ export const CHAT_TAGS: Readonly<Record<Exclude<ChatKind, "chat">, { tag: string
   system: { tag: "ระบบ", color: "#ffe1a0" },
   loot: { tag: "ได้รับ", color: "#a0efc6" },
   combat: { tag: "ต่อสู้", color: "#ffe1a0" },
-  trade: { tag: "ขาย", color: "#a0efc6" },
+  // (G15.61 แชมป์) ใช้กับซื้อ ขาย ซื้อคืน และปรุงยา เดิมขึ้น "ขาย" ตอนซื้อด้วย
+  trade: { tag: "ร้านค้า", color: "#a0efc6" },
 };
 
 /** แท็บแชต A (G11.13): ทั้งหมด โลก ปาร์ตี้ กิลด์ ส่วนตัว · ระบบอยู่ในปุ่ม ••• */
