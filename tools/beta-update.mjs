@@ -536,7 +536,8 @@ async function main() {
     const buildVars = serverVars(envFile ? parseEnv(readFileSync(envFile, "utf8")) : {}, extraSets);
     for (const step of [...(fresh ? [] : ["npm ci --no-audit --no-fund"]), "npm run build -w @upclass/client"]) {
       say(step);
-      const r = spawnSync(step, { cwd: newRoot, stdio: "inherit", shell: true, env: childEnv(step.includes("build") ? buildVars : {}) });
+      // (G17.53) ภาพและเสียงใน dist ใช้ไฟล์เดิมใน public ไม่คัดลอกซ้ำ (UPCLASS_LINK_PUBLIC=0 = คัดลอกแบบเดิม)
+      const r = spawnSync(step, { cwd: newRoot, stdio: "inherit", shell: true, env: childEnv(step.includes("build") ? { ...buildVars, UPCLASS_LINK_PUBLIC: process.env.UPCLASS_LINK_PUBLIC ?? "1" } : {}) });
       need(r.status === 0, `${step} ไม่ผ่าน`);
     }
     const out = (...a) => git(newRoot, ...a).stdout.trim();
