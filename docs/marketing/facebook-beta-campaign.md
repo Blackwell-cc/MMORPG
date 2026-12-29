@@ -53,7 +53,7 @@
 
 | ไฟล์ในชุดเจ้าของ | ต้นทาง |
 |---|---|
-| 01-closed-beta-30.png | [S29](../../art/proposals/marketing-closed-beta-30/facebook-closed-beta-30.png) |
+| 01-closed-beta-30-sharp.png | [S29](../../art/proposals/marketing-closed-beta-30/facebook-closed-beta-30-sharp.png) |
 | 02a/b | [หมู่บ้าน](../../previews/world-ground-detail/game-town-01.jpg), [ทุ่ง](../../previews/world-ground-detail/game-meadow-01.jpg) QA จากเกม |
 | 03-class-spotlight.png | [ภาพใหม่](../../art/proposals/marketing-facebook-beta-campaign/03-class-spotlight.png) |
 | 04a/b/c | [หุบเขา](../../previews/jadecrag-valley/jadecrag.jpg), [หิมะ](../../previews/whitecrown-glacier/frozen-falls.jpg), [หน้าโหลดถ้ำผลึก](../../art/proposals/loading-screens-round1/04-crystal-cavern.png) แยกประเภท |
