@@ -4,19 +4,19 @@ const point=(a,v,u,w=0)=>({x:a.x+v.x*u-v.y*w,y:a.y+v.y*u+v.x*w})
 const vector=(a,b)=>{const d=dist(a,b)||1;return {x:(b.x-a.x)/d,y:(b.y-a.y)/d}}
 function local(a,v,b){return [(b.x-a.x)*v.x+(b.y-a.y)*v.y,(b.y-a.y)*v.x-(b.x-a.x)*v.y]}
 const styles=[
- ['เห็นแล้วไล่','ตรวจจับ 360 px • เร่งจาก 120 เป็น 390 px/วิ','วิ่งตัดออกข้างเมื่อเห็นทางลมสีทอง','#fbd066'],
- ['ไหมเหนี่ยวรั้ง','โดนไหมแล้วเดินช้าลง 15% นาน 1.2 วิ ไม่ทบกัน','ออกข้างพัดหรืออ้อมไปด้านหลัง','#bbef6b'],
- ['ก้ามช็อก','หนีบกลางแนวทำให้สตัน 0.65 วิ ขอบโดนเฉพาะดาเมจ','หลบออกข้างเมื่อเข็มเปลี่ยนเป็นสีแดง','#ff9875'],
- ['เสียงสะท้อน','คลื่นเสียง 2 รอบ ห่างกัน 0.55 วิ ไม่มีดีบัฟ','ออกจากแนวคลื่น หรือพุ่งสวนผ่านคลื่น','#68e1ff'],
- ['เขางัดธรณี','ยกเขางัดหินเป็นสองแนวโค้ง ปิดเข้าหากันที่เป้า','ออกจากจุดบรรจบ หรือถอยลงช่องว่างกลางแนว','#ffbf67'],
- ['รอยว่าวสะบั้น','มังกรพุ่งผ่านตัว แล้วคมลมวิ่งซ้ำตามริบบิ้นแดง','หลบข้างเส้นแดงก่อนคมลมซ้ำ 0.65 วิ','#67efcf']
+ ['ลมเร่งล่า','เห็นผู้เล่นแล้ววิ่งเข้าหาทันที เร็วกว่าเดินปกติ 3.25 เท่า','พุ่งหลบตอนเมล็ดเข้ามาใกล้','#fbd066'],
+ ['กัดให้เหนื่อย','กัดโดนจึงติดเหนื่อย เดินช้าลง 15% นาน 1.2 วินาที','ถอยตอนเห็นหนอนอ้าปาก','#bbef6b'],
+ ['ก้ามหนีบ','โดนเต็มก้ามจะสตัน 0.65 วินาที','ถอยออกเมื่อปูยกก้ามขึ้น','#ff9875'],
+ ['กระดิ่งสะท้อน','กระดิ่งแกว่งสองจังหวะ ห่างกัน 0.55 วินาที','ขยับออกด้านข้างตอนกระดิ่งแกว่ง','#9ccfd5'],
+ ['งัดเขา','เข้าประชิดแล้วขวิดให้ถอยหลัง','อ้อมข้างตอนแกะก้มเขา','#ffbf67'],
+ ['โฉบวกกลับ','มังกรโฉบผ่านแล้ววกกลับมาซ้ำที่เดิม','ก้าวออกข้างหลังมังกรผ่านไปครั้งแรก','#90d6b2']
 ]
 const STEP=1/120, mid=344, width=900
 function start(i,demo=true,scale=1){
- const m=specs[i],p=m.profiles[1],offset=[155,122,102,149,149,152][i]
- const hero={x:450-offset,y:mid,hp:1000,face:1,run:0,slow:0,stun:0,cd:0,slash:0,dash:0,cool:0}
+ const m=specs[i],p=m.profiles[1],offset=[155,112,112,149,128,145][i]
+ const hero={x:450-offset-(demo&&i===0?100:0),y:mid,hp:1000,face:1,run:0,slow:0,stun:0,cd:0,slash:0,dash:0,cool:0}
  const mob={x:450+offset,y:mid,hp:p.hp,shield:p.shield,break:0,face:-1}
- return {i,demo,hero,mob,m,p,scale,t:0,ready:demo?.68:.44,cast:null,signals:[],hits:[],cycles:0,events:[],over:false,keys:{},trail:[]}
+ return {i,demo,hero,mob,m,p,scale,t:0,ready:0,cast:null,signals:[],hits:[],cycles:0,events:[],over:false,keys:{}}
 }
 function free(s,x,y){
  if(x<60||x>840||y<112||y>468)return false
@@ -24,61 +24,92 @@ function free(s,x,y){
 }
 function move(s,h,v,d){let x=clamp(h.x+v.x*d,62,838),y=clamp(h.y+v.y*d,114,466)
  if(free(s,x,h.y))h.x=x;if(free(s,h.x,y))h.y=y}
-function cue(s,actor,text,color='#ffe290'){s.signals.push({x:actor.x,y:actor.y,text,color,t:s.t})}
+function cue(s,actor,text,color='#fff6de'){s.signals.push({x:actor.x,y:actor.y,text,color,t:s.t})}
+// Approach, physical contact and recovery run at the same fixed step in demo and play.
+const approach=[360,84,97,420,108,380]
+const gait=[390,120,135,120,143,145]
+const flySpeed=560
 function begin(s){
  const {mob:b,hero:h,m,i}=s
  const d=dist(b,h),v=d?vector(b,h):{x:b.face,y:0}
- const range=[380,315,275,495,clamp(d,160,410),Math.min(540,d+158)][i]
- const a=s.cast={x:b.x,y:b.y,v,d,range,t:0,w:m.windup/1000,hit:new Set(),path:[]}
+ const a=s.cast={x:b.x,y:b.y,v,d,t:0,w:m.windup/1000,hit:new Set()}
  b.face=v.x<=0?-1:1;s.cycles++
- if(i===4)for(let k=0;k<=8;k++)for(let j of [-1,1]){
-  if(k===8&&j===1)continue
-  const u=k/8;a.path.push({...point(a,v,44+(range-44)*u,j*75*Math.sin(Math.PI*u)),at:.08*k})
+ if(i===5){
+  // At the original target, the out-and-back distance is 2 × 182.
+  a.range=0
+  for(let q=0;q<=d+182;q+=2){
+   const p=point(a,v,q)
+   if(!free(s,p.x,p.y))break
+   a.range=q
+  }
+  a.turn=a.range/flySpeed
+  // Allow the same time to turn when the edge shortens the flight.
+  a.rest=Math.max(0,.65-2*(a.range-d)/flySpeed)
  }
- if(i===5){let end=range;for(let q=0;q<=range;q+=4){const p=point(a,v,q);if(!free(s,p.x,p.y)){end=Math.max(0,q-4);break}}a.range=end}
- s.events.push({type:'lock',time:s.t})
+ s.events.push({type:'attack',time:s.t})
 }
 function impact(s,a,n,stun=false){
  if(a.hit.has(n))return
  a.hit.add(n)
  const {hero:h,i,p}=s
- if(h.dash>0){cue(s,h,'หลบ!','#bbfff2');return}
+ if(h.dash>0){cue(s,h,'หลบ');return}
  const damage=n?p.echo:p.hit;h.hp=Math.max(0,h.hp-damage)
  if(i===1)h.slow=1.2
- if(stun)h.stun=.65
+ if(stun){h.stun=.65;h.slash=0;h.run=false}
+ if(i===4)h.push={...a.v,left:.24}
  s.hits.push({t:s.t,n,x:h.x,y:h.y,damage})
  s.events.push({type:'hit',time:s.t,n,damage,stun:h.stun,slow:h.slow})
  if(!h.hp)s.over='แพ้'
 }
+function finish(s){
+ s.ready=Math.max(.32,s.m.period/1000-s.cast.t)
+ s.cast=null
+}
 function updateCast(s,dt){
- const {i,mob:b,hero:h,m}=s,a=s.cast
- a.t+=dt;const u=a.t-a.w,r=a.range
+ const {i,mob:b,hero:h}=s,a=s.cast
+ a.t+=dt
+ const u=a.t-a.w
  if(u<0)return
- const [x,y]=local(a,a.v,h),ay=Math.abs(y)
  if(i===0){
-  const prev=a.progress||0
-  a.progress=Math.min(390*u,Math.max(0,a.d-42));move(s,b,a.v,a.progress-prev)
-  if((u<=a.d/390||u<.012)&&dist(b,h)<=66&&ay<=52)impact(s,a,0)
- }else if(i===1){
-  if(u<.13&&x>=0&&Math.atan2(ay,x)<=.55&&dist(h,a)<=r)impact(s,a,0)
- }else if(i===2){
-  if(u<.11&&x>=0&&x<=r&&ay<=85)impact(s,a,0,ay<=40)
+  const d=dist(b,h)
+  // Follow the running target until the last stride, then commit.
+  if(!a.finalStep&&d>0)a.v=vector(b,h)
+  if(d<116)a.finalStep=true
+  b.face=a.v.x<=0?-1:1
+  if(!a.hit.size){
+   const delta=local(b,a.v,h)
+   if(delta[0]>=0)move(s,b,a.v,Math.min(dt*gait[0],Math.max(0,d-66)))
+   if(dist(b,h)<=67&&delta[0]>=0){impact(s,a,0);a.contact=u}
+   if(delta[0]<0||u>1.6)finish(s)
+  }else{
+   // Replant both feet a short step away after contact.
+   move(s,b,a.v,-dt*220*Math.max(0,1-(u-a.contact)/.30))
+   if(u-a.contact>.30)finish(s)
+  }
+ }else if(i===1||i===2||i===4){
+  // A bite or a clamp resolves only at the instant of jaw closure.
+  if(!a.closed){
+   a.closed=true
+   const [x,y]=local(b,a.v,h)
+   const within=dist(b,h)<=approach[i]+(i===2?9:4)
+   if(within&&x>=0&&Math.abs(y)<=[0,35,52,0,48][i])
+    impact(s,a,0,i===2&&Math.abs(y)<=26)
+  }
+  if(u>.34)finish(s)
  }else if(i===3){
+  const [x,y]=local(a,a.v,h)
   for(const n of [0,1]){
    const f=u-n*.55
-   if(f>=0&&f<r/670&&x>=0&&x<=r&&Math.abs(x-f*670)<22&&ay<=82)impact(s,a,n)
+   if(f>=0&&f<495/670&&x>=0&&x<=495&&Math.abs(x-f*670)<16&&Math.abs(y)<=74)impact(s,a,n)
   }
- }else if(i===4){
-  for(const p of a.path)if(u>=p.at&&u<p.at+.14&&dist(h,p)<=37)impact(s,a,0)
+  if(u>1.32)finish(s)
  }else{
-  const q=Math.min(u/.42,1),pos=point(a,a.v,r*q)
-  b.x=pos.x;b.y=pos.y
-  if(u<=.42&&x>=0&&x<=r&&Math.abs(x-r*q)<22&&ay<=54)impact(s,a,0)
-  if(u>=.65&&u<1.07&&x>=0&&x<=r&&Math.abs(x-r*(u-.65)/.42)<22&&ay<=54)impact(s,a,1)
- }
- if((i===0&&u<=a.d/390)||(i===5&&u<.42))s.trail.push({x:b.x,y:b.y,t:s.t})
- if(u>[a.d/390+.18,.55,.6,1.56,1.04,1.37][i]){
-  s.ready=Math.max(.32,m.period/1000-a.t);s.cast=null
+  const back=u>=a.turn+a.rest
+  const travel=back?Math.max(0,a.range-(u-a.turn-a.rest)*flySpeed):Math.min(a.range,u*flySpeed)
+  const p=point(a,a.v,travel)
+  b.x=p.x;b.y=p.y;b.face=(a.v.x<=0?-1:1)*(back?-1:1)
+  if((u<a.turn||back)&&dist(b,h)<=54)impact(s,a,+back)
+  if(back&&travel===0)finish(s)
  }
 }
 function tick(s,dt=STEP){
@@ -86,16 +117,30 @@ function tick(s,dt=STEP){
  s.t+=dt
  const {hero:h,mob:b,i,keys:k}=s
  for(const key of ['dash','cool','stun','slow','slash','cd'])h[key]=Math.max(0,h[key]-dt)
- s.hits=s.hits.filter(o=>s.t-o.t<.8);s.signals=s.signals.filter(o=>s.t-o.t<.76);s.trail=s.trail.filter(o=>s.t-o.t<.21)
+ s.hits=s.hits.filter(o=>s.t-o.t<.8);s.signals=s.signals.filter(o=>s.t-o.t<.76)
+ if(h.push){
+  move(s,h,h.push,dt*720*h.push.left/.24)
+  if((h.push.left-=dt)<=0)h.push=null
+ }
+ if(s.demo&&i===0){
+  h.run=s.t<.26
+  if(h.run)move(s,h,{x:1,y:0},dt*walkSpeed(h))
+ }
+ // Demonstrate the actual movement penalty after the bite.
+ if(s.demo&&i===1&&s.hits.length&&s.t-s.hits[0].t>.11)h.fleeUntil=s.hits[0].t+1.43
+ if(s.demo&&h.fleeUntil){
+  h.run=s.t<h.fleeUntil
+  if(h.run){h.face=-1;move(s,h,{x:-1,y:0},dt*walkSpeed(h))}
+ }
  if(h.stun)h.run=false
- if(!s.demo&&!h.stun){
+ if(!s.demo&&!h.stun&&!h.push){
   let dx=(+!!k.d)-(+!!k.a),dy=(+!!k.s)-(+!!k.w)
   if(!dx&&!dy&&s.target&&dist(h,s.target)>4){let v=vector(h,s.target);dx=v.x;dy=v.y}
   const len=Math.hypot(dx,dy)||1;let v={x:dx/len,y:dy/len}
   if(k.shift&&!h.cool){h.dv=dx||dy?v:{x:0,y:h.y>290?-1:1};h.dash=.16;h.cool=1.65}
   k.shift=false
   h.run=!!(dx||dy||h.dash)
-  if(h.run){move(s,h,h.dash?h.dv:v,dt*(h.dash?860:210*(h.slow?.85:1)));if(dx)h.face=Math.sign(dx)}
+  if(h.run){move(s,h,h.dash?h.dv:v,dt*(h.dash?860:walkSpeed(h)));if(dx)h.face=Math.sign(dx)}
   if(k.space&&!h.cd&&!h.dash){
     h.face=b.x<h.x?-1:1;h.slash=.32;h.cd=.46;h.cut=false
   }
@@ -106,20 +151,24 @@ function tick(s,dt=STEP){
     b.hp=Math.max(0,b.hp-dealt);cue(s,b,'−'+dealt)
     if(!b.hp){s.over='ชนะ';s.cast=null;return}
     if(!b.break&&(b.shield=Math.max(0,b.shield-200))===0){
-     b.break=s.m.stun/1000;s.cast=null;s.ready=.5;cue(s,{x:b.x,y:b.y-35},'เกราะแตก','#8af1ff')
+     b.break=s.m.stun/1000;s.cast=null;s.ready=.5;cue(s,{x:b.x,y:b.y-35},'เกราะแตก')
     }
    }
   }
  }
- if(b.break){b.break=Math.max(0,b.break-dt);if(!b.break)b.shield=s.p.shield;return}
- if(s.cast)updateCast(s,dt)
- else{
+ if(b.break){b.walk=false;b.break=Math.max(0,b.break-dt);if(!b.break)b.shield=s.p.shield;return}
+ b.walk=false
+ if(!s.cast){
   s.ready-=dt
-  const d=dist(b,h),reach=[360,285,250,420,409,380][i]
+  const d=dist(b,h)
   b.face=h.x<b.x?-1:1
-  if(s.ready<=0&&!(s.demo&&s.cycles)){
-   if(d<=reach)begin(s)
-   else if(!s.demo&&i!==0)move(s,b,vector(b,h),dt*120)
+  if(s.ready>0||(s.demo&&s.cycles))return
+  if(d<=approach[i])begin(s)
+  else if(i!==0){
+   b.walk=true;move(s,b,vector(b,h),dt*gait[i])
   }
  }
+ if(s.cast)updateCast(s,dt)
 }
+const demoDuration=[2,3.5,2.75,2.5,2.75,2.5]
+function walkSpeed(h){return 210*(h.slow?.85:1)}

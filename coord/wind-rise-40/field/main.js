@@ -13,7 +13,7 @@ function frame(t){
  if(!paused){
   acc+=Math.min(.10,(t-last)/1000)
   while(acc>=STEP){tick(s);acc-=STEP}
-  if(s.demo&&s.t>4.1)select((s.i+1)%6,true)
+  if(s.demo&&s.t>demoDuration[s.i])select((s.i+1)%6,true)
   render(ctx,s)
  }
  last=t;requestAnimationFrame(frame)
