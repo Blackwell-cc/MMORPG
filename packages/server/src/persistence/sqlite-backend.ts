@@ -1647,6 +1647,21 @@ class SqliteSaveBackend implements SaveBackend {
     return row ? { mapId: str(row, "map_id"), x: Number(row["x"]), y: Number(row["y"]) } : null;
   }
 
+  /** Atomic route preference plus replay receipt; at most one metadata row per lane. No schema migration. */
+  async selectMainQuestLane(input:{playerId:string;lane:string;requestId:string}):Promise<{repeated:boolean}> {
+    this.#assertOpen(); assertText(input.playerId,"playerId"); assertText(input.lane,"lane"); assertText(input.requestId,"requestId");
+    return this.#transaction("selectMainQuestLane",()=>{
+      const root="main-quest.selection",key=root+":"+input.lane,now=Date.now();
+      if(this.#db.prepare("SELECT 1 FROM quest_events WHERE player_id=? AND quest_id=? AND event_id=?").get(input.playerId,root,input.requestId))return {repeated:true};
+      this.#q.startQuest.run(input.playerId,root,2147483647,now);
+      const n=int(this.#q.questOf.get(input.playerId,root)!,"progress")+1;
+      this.#q.startQuest.run(input.playerId,key,2147483647,now);
+      const put=this.#db.prepare("UPDATE quest_progress SET progress=?,updated_at=? WHERE player_id=? AND quest_id=?");
+      put.run(n,now,input.playerId,root);put.run(n,now,input.playerId,key);
+      this.#q.insertQuestEvent.run(input.playerId,root,input.requestId,now);return {repeated:false};
+    });
+  }
+
   async visitedMaps(playerId: string): Promise<string[]> {
     this.#assertOpen();
     return this.#q.mapsOf.all(playerId).map((r) => str(r, "map_id"));

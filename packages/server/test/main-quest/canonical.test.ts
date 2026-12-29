@@ -13,9 +13,10 @@ test('G10.53 first completion reward has one canonical authority and both starte
 });
 test('browser catalogue and all dialogue match canonical format 3',()=>{
  const q=read('data/Quest/main-story/quests.json');assert.equal(q.formatVersion,3);
- assert.deepEqual(MAIN_QUEST_DATA,q.quests.filter((q:any)=>q.episode>1));
- assert.deepEqual(MAIN_QUEST_GOALS,q.parameters);
- assert.deepEqual(MAIN_QUEST_CUES,read('data/Quest/main-story/dialogue.json').cues.map((c:any)=>({id:c.id,speaker:c.speakerName,text:c.text})));
+ const extra=read('data/Quest/continuation/quests.json'),regional=read('data/Quest/continuation/regions.json');
+ assert.deepEqual(MAIN_QUEST_DATA,[...q.quests.filter((q:any)=>q.episode>1),...extra.quests,...regional.quests]);
+ assert.deepEqual(MAIN_QUEST_GOALS,{...q.parameters,...extra.parameters,...regional.parameters});
+ assert.deepEqual(MAIN_QUEST_CUES,[...read('data/Quest/main-story/dialogue.json').cues,...extra.cues,...regional.cues].map((c:any)=>({id:c.id,speaker:c.speakerName,text:c.text})));
  assert.deepEqual(MAIN_QUEST_SITES,read('data/Monster/meadow-levels/sites.json').sites);
  assert.throws(()=>mainQuestPoint('unbound-objective'),/Unknown quest point/);
 });

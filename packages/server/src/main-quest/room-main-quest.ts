@@ -6,7 +6,7 @@ export async function sendMainQuest(client:{send(t:string,p:unknown):void},id:st
 }
 export async function handleMainQuest(client:{send(t:string,p:unknown):void},raw:unknown,ctx:{playerId:string;mapId:string;position:{x:number;y:number};frozen:boolean}){
  const m=raw as Partial<MainQuestAction>|null;
- if(!m||typeof m.requestId!=="string"||m.requestId.length>128||!m.requestId||typeof m.questId!=="string"||!["accept","interact","submit"].includes(m.action??""))return;
+ if(!m||typeof m.requestId!=="string"||m.requestId.length>128||!m.requestId||typeof m.questId!=="string"||!["accept","interact","submit","track"].includes(m.action??""))return;
  const service=getServices().mainQuest;
  try{
  const r=ctx.frozen?{ok:false,reason:"transferring"}:service?await service.act(ctx.playerId,m as MainQuestAction,ctx.mapId,ctx.position):{ok:false,reason:"unavailable"};

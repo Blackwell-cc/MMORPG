@@ -68,7 +68,7 @@ export function storyOffer(id: string): QuestOffer | undefined {
   if (!q) return;
   return {
     title: q.title,
-    category: "เควสหลัก · ตอนที่ " + q.episode,
+    category: "category" in q && q.category === "regional" ? "เควสภูมิภาค · " + q.mapName : "category" in q && q.category === "survey" ? "เควสสำรวจ · " + q.mapName : "เควสหลัก · ตอนที่ " + q.episode,
     level: q.recommendedLevel.join("–"),
     recipient: mainQuestPoint(q.submitTo).label.split(" · ")[0]!,
     goals: q.objectives.map((o): QuestGoal => {
@@ -77,7 +77,7 @@ export function storyOffer(id: string): QuestOffer | undefined {
         const levels = t.minLevel === t.maxLevel ? String(t.minLevel) : t.minLevel + "–" + t.maxLevel;
         return {
           icon: { monster: t.typeId }, title: "กำจัด" + MONSTER_TYPES[t.typeId]!.name,
-          location: "ทุ่งใบอ่อน · มอนสเตอร์ Lv. " + levels,
+          location: ("mapName" in q ? q.mapName : "ทุ่งใบอ่อน") + " · มอนสเตอร์ Lv. " + levels,
           count: (MAIN_QUEST_GOALS[o.goalParameter] ?? t.quantity) + " ตัว",
         };
       }
@@ -85,7 +85,7 @@ export function storyOffer(id: string): QuestOffer | undefined {
       const talk = o.kind === "interaction-confirm";
       return {
         icon: talk ? "talk" : "inspect", title: (talk ? "คุยกับ" : "ตรวจสอบ") + point.label,
-        location: point.mapId === "town-01" ? "หมู่บ้านนักผจญภัย" : "ทุ่งใบอ่อน", count: o.goal + " ครั้ง",
+        location: point.mapId === "town-01" ? "หมู่บ้านนักผจญภัย" : ("mapName" in q ? q.mapName : "ทุ่งใบอ่อน"), count: o.goal + " ครั้ง",
       };
     }),
     reward: mainQuestReward(q),
