@@ -3133,7 +3133,7 @@ export class FieldScene extends Phaser.Scene {
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
     // (G2.12) ผัง Novice: ดาบกวาด/กระแทกโล่ = ฟันฉับ/โล่ผลัก ใช้มานาตามตาราง Novice (เท่าที่เซิร์ฟเวอร์หัก)
-    if (kind === "skill" && this.link.state?.players.get(this.link.sessionId)?.assassinTrial && (!skillId || !KNIFE_MOVES.has(skillId) || !this.knownSkillRanks?.[skillId])) return false;
+    if (kind === "skill" && this.link.state?.players?.get(this.link.sessionId)?.assassinTrial && (!skillId || !KNIFE_MOVES.has(skillId) || !this.knownSkillRanks?.[skillId])) return false;
     if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.skillTree === "novice")) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;

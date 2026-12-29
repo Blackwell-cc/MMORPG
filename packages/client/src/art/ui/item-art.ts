@@ -119,6 +119,7 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "moon-alpha-outfit": 0.898, "moon-alpha-pants": 0.852, "moon-alpha-shield": 0.891, "moon-alpha-sword": 0.922,
   "mp-l": 0.883, "mp-m": 0.789, "mp-s": 0.664,
   "tracker-outfit": 0.766, "tracker-pants": 0.797, "tracker-shield": 0.797, "tracker-sword": 0.844,
+  "shade-dagger": 0.895, "shade-dagger-red": 0.922,
   "training-bow": .867, "training-cap": .799,
   "training-pants": .838, "training-shirt": .846, "training-staff": .859, "training-sword": .84,
   "traveler-outfit": 0.789, "traveler-pants": 0.805, "traveler-shield": 0.711, "traveler-sword": 0.746,
