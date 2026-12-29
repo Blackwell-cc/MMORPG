@@ -102,6 +102,7 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     }
   }
   const foot = node(modal, "footer", "qo-foot");
+  if(journal?.entry.onTrack)foot.classList.add("qo-foot-tracking");
   const recipient = node(foot, "span", "qo-return");
   image(recipient, questArt(QUEST_UI.crest));
   node(recipient, "span", "", "ส่งเควสกับ" + data.recipient);
@@ -117,6 +118,12 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     const back = node(foot, "button", "qo-back", "กลับสู่รายการ");
     back.autofocus = true;
     back.onclick = dismiss;
+    if(journal?.entry.onTrack){
+      const choose=node(foot,"button","qo-accept");
+      node(choose,"kbd","","E");
+      node(choose,"span","","ติดตามเส้นทางนี้");
+      choose.onclick=()=>{journal.entry.onTrack?.();dismiss();};
+    }
   }
   close.onclick = dismiss;
   modal.oncancel = e => { e.preventDefault(); dismiss(); };
@@ -133,6 +140,7 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     if (e.repeat) return;
     if (e.key === "Escape") dismiss();
     else if (typeof action === "function") action();
+    else if(journal?.entry.onTrack){journal.entry.onTrack();dismiss();}
   };
   for (const event of ["pointerdown", "mousedown", "click", "wheel", "contextmenu"]) {
     modal.addEventListener(event, e => e.stopPropagation());

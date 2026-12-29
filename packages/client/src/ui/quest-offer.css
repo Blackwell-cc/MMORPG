@@ -82,6 +82,10 @@
   .qo-copy span { font-size: 13px }
 }
 @media(max-width: 480px) {
+  .qo-foot-tracking { flex-wrap: wrap }
+  .qo-foot-tracking .qo-return { flex-basis: 100% }
+  .qo-foot-tracking button { flex: 1; padding-inline: 5px; font-size: 15px }
+  .qo-foot-tracking .qo-accept { font-size: 15px; gap: 5px; justify-content: center }
   .qo-head > img,.qo-return img { display: none }
   .qo-return { font-size: 13px }
   .qo-foot button { padding: 0 9px }

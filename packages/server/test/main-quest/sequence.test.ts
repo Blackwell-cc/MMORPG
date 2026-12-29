@@ -24,7 +24,7 @@ test("episodes 2–6 persist ordered objectives, reject wrong credit and pay onc
  const db=tempSaves(t);let s=db.open(),id=await seed(s);
  const other=(await s.save.loadOrCreatePlayer("other","B")).playerId;
  assert.equal((await s.mainQuest!.view(other)).status,"locked");
- for(const q of MAIN_QUEST_DATA){
+ for(const q of MAIN_QUEST_DATA.filter(q=>q.episode<=6)){
  let v=await s.mainQuest!.view(id);assert.equal(v.questId,q.id);assert.equal(v.status,"available");
  const target:any=q.objectives[0]!.target;
  await s.mainQuest!.kill(id,{key:"before",typeId:target.typeId,level:target.minLevel,mapId:"meadow-01"});
@@ -61,7 +61,7 @@ test("quest Job EXP of a class character counts on the class Job table (G4.27)",
  const s=tempSaves(t).open(),id=await seed(s);
  await s.save.applyKillReward({rewardId:"to10",playerId:id,expGained:4240,newLevel:10,newExp:0});
  assert.equal((await s.save.changeFirstClass!({playerId:id,jobId:"warrior",level:10})).ok,true);
- for(const q of MAIN_QUEST_DATA){
+ for(const q of MAIN_QUEST_DATA.filter(q=>q.episode<=6)){
  let v=await s.mainQuest!.view(id);assert.equal((await s.mainQuest!.act(id,request(q.id,"accept"),v.npc.mapId,v.npc)).ok,true);
  await finishObjectives(s,id);v=await s.mainQuest!.view(id);
  assert.equal((await s.mainQuest!.act(id,request(q.id,"submit"),v.npc.mapId,v.npc)).ok,true);
@@ -120,7 +120,7 @@ test('accept and submit use their respective NPC points at range boundary',async
 test('restart after every kill, inspection and milestone preserves all five episodes',async t=>{
  const db=tempSaves(t);let s=db.open();const id=await seed(s);
  async function restart(){const before=await s.mainQuest!.view(id);await s.save.close();s=db.open();assert.deepEqual(await s.mainQuest!.view(id),before);}
- for(const q of MAIN_QUEST_DATA){
+ for(const q of MAIN_QUEST_DATA.filter(q=>q.episode<=6)){
   const initial=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'accept'),initial.npc.mapId,initial.npc);await restart();
   while(true){const v=await s.mainQuest!.view(id);if(v.status!=='active')break;const o=v.objective!;
    if(o.key==='hunt'){const target=q.objectives[0]!.target as any;await s.mainQuest!.kill(id,{key:q.id+'-restart-'+o.progress,typeId:target.typeId,level:target.minLevel,mapId:target.mapId});}

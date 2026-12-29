@@ -25,6 +25,7 @@ export interface MainQuestHost {
 export class MainQuestControl {
  view?:MainQuestView;
  private pending?:MainQuestAction;
+ private pendingLane?:string;
  private pendingObjective?:string;
  private pendingTitle?:string;
  private pendingAt=0;
@@ -35,7 +36,7 @@ export class MainQuestControl {
  constructor(private host:MainQuestHost){}
  receive(view:MainQuestView):void {
   const p=this.pending;
-  if(p&&(view.questId!==p.questId||(p.action==="accept"&&view.status!=="available")||(p.action==="submit"&&view.status==="complete")||(p.action==="interact"&&(view.objective?.key!==this.pendingObjective||view.status==="ready"))))this.pending=undefined;
+  if(p&&((p.action==="track"&&view.lane===this.pendingLane)||view.questId!==p.questId||(p.action==="accept"&&view.status!=="available")||(p.action==="submit"&&view.status==="complete")||(p.action==="interact"&&(view.objective?.key!==this.pendingObjective||view.status==="ready"))))this.pending=undefined;
   this.view=view;this.stale=false;
   if(this.goOn){this.goOn=false;if(this.ready)this.press();}
  }
@@ -43,6 +44,7 @@ export class MainQuestControl {
   if(result.requestId!==this.pending?.requestId)return;
   const action=this.pending;
   this.pending=undefined;
+  if(action.action==="track"){this.stale=false;this.goOn=false;this.host.notice(result.ok?"เปลี่ยนเส้นทางติดตามแล้ว ใช้ปุ่มนำทางเพื่อไปต่อได้เลย":"ยังเลือกเส้นทางนี้ไม่ได้ ตรวจเลเวลและเควสก่อนหน้าอีกครั้ง");return;}
   // ส่งเควสแล้วมีคำขอบคุณ: หน้านั้นพาไปเควสถัดไปเอง (follow)
   this.stale=result.ok;
   this.goOn=result.ok&&!(action.action==="submit"&&result.completedDialogue?.length);
@@ -54,6 +56,13 @@ export class MainQuestControl {
   if(result.ok&&action.action==="submit")this.host.sound?.("quest");
   if(!result.ok)this.host.sound?.("deny");
   if(!result.ok)this.host.notice(result.reason==="too-far"?"เข้าไปใกล้จุดหมายอีกนิดนะ":"ยังยืนยันไม่ได้ ลองตรวจภารกิจแล้วกดอีกครั้ง");
+ }
+ track(questId:string):void {
+  const route=this.view?.routes?.find(r=>r.questId===questId);
+  if(!route?.trackable||this.pending||!this.host.connected())return;
+  const message:MainQuestAction={requestId:this.host.requestId(),questId,action:"track"};
+  this.host.stopNavigation?.();
+  if(this.host.send(message)){this.pending=message;this.pendingLane=route.lane;this.pendingAt=Date.now();}
  }
  reconnect():void { if(this.pending)this.host.send(this.pending); }
  get point():MainQuestPoint|undefined {
@@ -78,7 +87,7 @@ export class MainQuestControl {
  /** รอคำตอบและเควสชุดใหม่ของขั้นที่เพิ่งกด: กด E ซ้ำระหว่างนี้ไม่เปิดหน้าเดิมอีก (เกิน 3 วินาทีเปิดดูได้) */
  private get waiting():boolean { return (!!this.pending||this.stale)&&Date.now()-this.pendingAt<3000; }
  /** (G10.62) จบตอนสุดท้ายแล้ว (ไม่มีเควสหลักถัดไปให้รับ) = เป้าถัดไปตามเลเวลและอาชีพ */
- private get next():NextGoal|undefined { return this.view?.status==="complete"?this.host.nextGoal?.():undefined; }
+ private get next():NextGoal|undefined { return this.view?.status==="complete"&&(!this.view.category||this.view.category==="main")?this.host.nextGoal?.():undefined; }
  get line(){
   const v=this.view;if(!v||v.status==="locked")return;
   const next=this.next;if(next)return next.line;
