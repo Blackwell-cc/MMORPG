@@ -1,3 +1,4 @@
+import { GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_LOOT } from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_LOOT, OAK_NAME } from "@upclass/shared/data/oakheart.ts";
 import { FIELD_GEAR } from "@upclass/shared/data/field-catalog.ts";
 // กระเป๋าและหน้าต่างตัวละคร V88 (ลูกทีม ค รอบ 12) · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้)
@@ -102,6 +103,8 @@ export interface ItemSource {
 
 export function itemSources(itemTypeId: string): ItemSource[] {
   const out: ItemSource[] = [];
+  const g=GUARDIAN_LOOT.find(i=>i.id===itemTypeId);
+  if(g)out.push({monsterTypeId:GUARDIAN_ID,monsterName:GUARDIAN_NAME,mapIds:["hollowwood-01"],chance:g.chancePct/100,min:g.qty,max:g.qty});
   const oak=OAK_LOOT.find(i=>i.id===itemTypeId);
   if(oak)out.push({monsterTypeId:OAK_ID,monsterName:OAK_NAME,mapIds:["meadow-01"],chance:oak.chancePct/100,min:oak.qty,max:oak.qty});
   for (const m of Object.values(MONSTER_TYPES)) {

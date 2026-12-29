@@ -212,6 +212,11 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string],back
   c.drawImage(tex,-180,-250,320,300);
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="guardian-crown"){
+    // Keep the open underside of the inventory circlet behind the fringe.
+    c.save(); c.beginPath(); c.rect(-125,-181,252,105); c.clip();
+    c.drawImage(crown.image,-120,-216,242,222); c.restore(); return;
+  }
   if(crown.id==="oakheart-crown"){
     c.drawImage(crown.image,0,35,256,187,-130,-175,260,141);
     return;
@@ -344,6 +349,7 @@ function standingCollar(c:Ctx, base:string, trim:string){
 export function forestJacket(top:Sprite, base:Base,tone=0) {
   const source=base;
   if(tone)base={...source,arm:(c,b,j,on,wrap)=>source.arm(c,b,j,on,wrap,tone)};
+  if(top.id==="guardian-cuirass")return withNeck(guardianCoat(top.image,base),tone);
   if(top.id==="top.training-shirt")return withNeck(trainingCoat(top.image,base,tone),tone);
   if(top.id==="oakheart-cuirass" || top.id==="cv-warden-coat" || top.id==="cv-explorer-jacket" || top.id==="pb-meadow-coat")return withNeck(fieldCoat(top,base,tone),tone);
   if(top.id==="hw-slate-body")return withNeck(cliffCoat(top.image,base,tone),tone);
@@ -400,6 +406,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
+  if(legs.id==="guardian-legs")return fieldLegs(legs,base,top);
   if(legs.id==="oakheart-breeches" || legs.id==="cv-warden-legs" || legs.id==="cv-explorer-trousers" || legs.id==="pb-meadow-trousers")return fieldLegs(legs,base,top);
   if(legs.id==="bottom.training-pants")return trainingLegs(legs.image,base,top);
   if(legs.id==="hw-maple-legs"||legs.id==="hw-slate-legs")return hollowLegs(legs,base,top);
@@ -620,6 +627,28 @@ function rootwatchCoat(image:HTMLImageElement,base:Base,tone:number){
 
 // Both coats use the same waist and neck sockets. The near pauldron follows
 // the shoulder, leaving the elbow and wrist to the active class.
+// V2. Chest, both mushroom caps and both sleeves follow independent sockets.
+// The dark green sash and circular knee guards stay on the trouser layer.
+function guardianCoat(image:HTMLImageElement,base:Base){
+  const cuirass=new Path2D("M72 47L95 40V12H179V42L198 54L173 93L166 153L218 220L160 246H98L35 222L81 156L73 99L59 69Z");
+  const cap=new Path2D("M14 95L30 76L32 55L69 30L106 35L117 72L95 88L70 123L26 129Z");
+  return {
+    chest(c:Ctx,r:Rig){
+      pivot(c,r.chest);
+      fill(c,"M-52 -86 Q0 -127 52 -86L39 -10L58 24L0 34L-58 24L-39 -10Z","#40261c");
+      c.scale(.79,.72);c.translate(-130,-184);
+      c.clip(cuirass);c.drawImage(image,0,0);c.restore();
+    },
+    arm(c:Ctx,r:Rig,side:"left"|"right"){
+      coatSleeve(c,r,side,base,["#2f1916","#995e36","#40231c"],"#c78a50",true);
+      const far=side==="left",j=r[side].shoulder;
+      c.save();c.translate(j.x,j.y);c.rotate(r.chest.a*deg);
+      c.scale(far?-.69:.79,.66);c.translate(-68,-74);
+      c.clip(cap);c.drawImage(image,0,0);c.restore();
+    }
+  };
+}
+
 function fieldCoat(piece:Sprite,base:Base,tone:number){
   const pollen=piece.id==="pb-meadow-coat";
   const warden=piece.id==="cv-warden-coat";
@@ -656,6 +685,7 @@ function fieldCoat(piece:Sprite,base:Base,tone:number){
   };
 }
 function fieldLegs(piece:Sprite,base:Base,top:boolean){
+  const guardian=piece.id==="guardian-legs";
   const pollen=piece.id==="pb-meadow-trousers";
   const warden=piece.id==="cv-warden-legs";
   const cloth=warden?"#433342":"#664633";
@@ -665,7 +695,7 @@ function fieldLegs(piece:Sprite,base:Base,top:boolean){
       const leg=j?r.far:r.near;
       base.lower(c,leg,j,false);pivot(c,leg.hip,90);
       fill(c,"M-21 2 Q-9 -15 21 3 L25 54 Q20 70 0 71 Q-22 70 -25 54Z",cloth);
-      c.drawImage(piece.image,j?128:128-width,warden?56:pollen?53:68,width,warden?168:pollen?161:162,-32,-7,64,86);
+      c.drawImage(piece.image,j?128:128-width,guardian?42:warden?56:pollen?53:68,width,guardian?190:warden?168:pollen?161:162,-32,guardian?2:-7,64,86);
       c.restore();
     }
     pivot(c,r.root);fill(c,"M-44 0 Q0 -24 44 0 L44 15 H-44Z",cloth,false);

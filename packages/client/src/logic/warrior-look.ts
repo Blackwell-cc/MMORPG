@@ -77,6 +77,9 @@ export const fieldCodes = FOREST_GEAR.map((i,j)=>{
   return {value:index*stride, matches:(bits:number)=>Math.floor((stride===secondaryUnit ? bits : bits >>> 0)/stride)%radix===index};
 });
 
+const guardianStaff = fieldCodes[FOREST_GEAR.findIndex(i=>i.id==="guardian-staff")]!;
+export const guardianStaffOn = (bits:number)=>guardianStaff.matches(bits);
+
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
 export function lookBits(gear: WornGear | undefined): number {
   if (!gear) return 0;
@@ -106,7 +109,7 @@ export function lookBits(gear: WornGear | undefined): number {
       case "shield": bits |= TRACKER.shield;break;
       case "bow": bits |= MEADOW_HANDS.bow;break;
       case "staff": bits |= MEADOW_HANDS.staff;break;
-      case "quiver": break;
+      case "dagger": case "quiver": break;
       case "spellbook": bits |= MEADOW_HANDS.book;break;
       default: bits |= OUTFIT_03[item.slot];break;
     }

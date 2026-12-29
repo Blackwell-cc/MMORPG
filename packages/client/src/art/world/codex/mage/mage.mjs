@@ -1076,11 +1076,9 @@ function item(c, img, r, k, drawHand = glove) {
   if (k === "book") return grimoire(c, r.left);
   joint(c, r.left.hand, () => {
     if (k === "none") return drawHand(c, false);
-    if (drawHand !== glove) {
-      drawHand(c);
-      shield(c, img, k === "wolf", () => {
-      });
-    } else shield(c, img, k === "wolf");
+    drawHand(c);
+    shield(c, img, k === "wolf", () => {
+    });
   });
 }
 function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {

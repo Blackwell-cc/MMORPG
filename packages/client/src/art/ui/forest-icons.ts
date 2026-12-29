@@ -1,3 +1,4 @@
+import {GUARDIAN_ITEMS} from "@upclass/shared/data/guardian.ts";
 import {OAK_ITEMS} from "@upclass/shared/data/oakheart.ts";
 import {WARDEN_ITEMS} from "@upclass/shared/data/crystal-warden.ts";
 import {POLLEN_ITEMS} from "@upclass/shared/data/pollen-gear.ts";
@@ -9,6 +10,7 @@ import {towerIcons} from "./tower-icons.ts";
 import {stairsIcons} from "./stairs-icons.ts";
 import {CRYSTAL_ITEMS} from "@upclass/shared/data/crystal-gear.generated.ts";
 export const forestIcons: Readonly<Record<string,string>> = {
+  ...Object.fromEntries(GUARDIAN_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/guardian/"+i.id+".png"])),
   ...Object.fromEntries(OAK_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/oakheart/"+i.id+".png"])),
   ...stairsIcons,...towerIcons,...campIcons,...millIcons,...amberIcons,
   ...Object.fromEntries([...CRYSTAL_ITEMS,...WARDEN_ITEMS].map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/crystal-cavern/items/${i.id}.png`])),

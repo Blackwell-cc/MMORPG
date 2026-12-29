@@ -71,7 +71,7 @@ export function rollForestQuality(itemTypeId:string, instanceId:string, rng:()=>
 function rollQuality(itemTypeId:string,instanceId:string,rng:()=>number,main:boolean,woods:boolean):Quality {
   const grade = (["common","uncommon","rare"] as const)[draw(woods ? [60,25,15] : main ? [55,25,20] : [65,25,10], rng)]!;
   const slot = main ? "right-hand" : equipmentOf(itemTypeId)!.slot;
-  const pool = Object.entries(itemTypeId==="oakheart-cuirass" ? {hp:40,guard:30,break:20,damage:10} : weights[slot]) as [OptionId, number][];
+  const pool = Object.entries(itemTypeId==="guardian-cuirass" || itemTypeId==="oakheart-cuirass" ? {hp:40,guard:30,break:20,damage:10} : weights[slot]) as [OptionId, number][];
   const options: Quality["options"] = [];
   const factor = meadowLevel(itemTypeId) >= 15 ? 1.5 : meadowLevel(itemTypeId) === 10 ? 1.25 : 1;
   for (let i = 0; i < MEADOW_GRADES[grade].count; i++) {

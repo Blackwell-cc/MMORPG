@@ -7,6 +7,7 @@ type Ctx = CanvasRenderingContext2D;
 type Image = HTMLImageElement;
 type Point = readonly [number, number];
 type HandFit =
+  | { kind:"dagger" }
   | { kind:"sword"; hilt:Point; angle:number; scale:number }
   | { kind:"shield"; size:number }
   | { kind:"staff"; grip:Point; jewel:Point; angle:number; width:number; length:number }
@@ -14,6 +15,10 @@ type HandFit =
   | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  "guardian-dagger":{kind:"dagger"},
+  "guardian-sword":{kind:"sword",hilt:[59,200],angle:46,scale:.95},
+  "guardian-staff":{kind:"staff",grip:[88,163],jewel:[157,74],angle:-35,width:1.12,length:1.29},
+  "guardian-bow":{kind:"bow",grip:[87,124],top:[208,47],bottom:[88,212],offset:60,clip:"M0 0H256V52L199 55L84 211L103 231V256H0Z"},
   "oakheart-sword":{kind:"sword",hilt:[62,191],angle:46,scale:.82},
   "oakheart-staff":{kind:"staff",grip:[83,172],jewel:[177,66],angle:-41,width:.84,length:1.26},
   "oakheart-bow":{kind:"bow",grip:[101,108],top:[211,31],bottom:[53,225],offset:60,clip:"M0 0H256V31H207L52 221L30 255H0Z"},
@@ -88,6 +93,7 @@ const rad=Math.PI/180;
 export const gripAngle=-7;
 type CastPose = Pick<Rig,"right"> & {projection?:number};
 type Painters = {
+  dagger?:(c:Ctx,near:boolean)=>void;
   sword?:(c:Ctx,r:Rig)=>void;
   shield?:(c:Ctx,r:Rig)=>void;
   staff?:(c:Ctx)=>void;
@@ -142,6 +148,11 @@ function bowFrame(image:Image,fit:Extract<HandFit,{kind:"bow"}>) {
 
 function fitHand(image:Image,fit:HandFit):Painters {
   switch(fit.kind) {
+    case "dagger": return {dagger(c,near){
+      // One item instance, two reflected blades. The rig draws the glove last.
+      c.save(); c.scale(near?1:-1,1);c.rotate(86*rad);
+      c.scale(.41,.41);c.drawImage(image,-72,-191);c.restore();
+    }};
     case "sword":
       return {sword(c,r) {
         const h=r.right.hand;

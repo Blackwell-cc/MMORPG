@@ -1,6 +1,6 @@
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
-import { fieldCodes, meadowHatOn, MEADOW_HANDS, stockOn } from "../../logic/warrior-look.ts";
+import { guardianStaffOn, fieldCodes, meadowHatOn, MEADOW_HANDS, stockOn } from "../../logic/warrior-look.ts";
 import { hug } from "./meadow-hands.mjs";
 import type { CharacterHead } from "./character-look.ts";
 import type { classLayers } from "./class-costume.ts";
@@ -19,7 +19,7 @@ export function mageSlots(bits:number){
     robe: stockOn(bits,"body"),
     hat: meadowHatOn(bits)===ITEM.sporeSage,
     staff: !!(bits & MEADOW_HANDS.staff) && !staves.some(code=>code.matches(bits)),
-    book: !!(bits & MEADOW_HANDS.book) && !books.some(code=>code.matches(bits)),
+    book: !guardianStaffOn(bits) && !!(bits & MEADOW_HANDS.book) && !books.some(code=>code.matches(bits)),
   };
 }
 

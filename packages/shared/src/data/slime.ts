@@ -1,3 +1,4 @@
+import {GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_MOVES} from "./guardian.ts";
 import { OAK_ID, OAK_NAME, OAK_MOVES } from "./oakheart.ts";
 import { POLLEN_TYPES } from "./pollen-monsters.generated.ts";
 import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "./forest-monsters.ts";
@@ -183,8 +184,19 @@ export const OAK_BOSS: MonsterTypeDef = {
   maxHp:150000, bodyRadius:48, exp:2400, chaseSpeed:65, leashRadius:800,
   shield:{max:25000,stunMs:4000,bonusPct:35}, attackCycle:[], drops:[],
 };
+export const GUARDIAN_ATTACKS = GUARDIAN_MOVES.map((m):MoveDef=>({
+  moveId:"guardian."+m.id, actor:"monster", name:m.name,
+  targeting:m.shape==="rect"||m.shape==="cone"?m.shape:"circle", telegraphed:true,
+  durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:"reach" in m?m.reach:"outerRadius" in m?m.outerRadius:m.radius,push:0,hitStopMs:65,lunge:0}],
+}));
+export const GUARDIAN_BOSS:MonsterTypeDef={
+  ...OAK_BOSS, typeId:GUARDIAN_ID, codexKey:GUARDIAN_ID, name:GUARDIAN_NAME, element:"plant",level:17,
+  maxHp:210000,bodyRadius:60,exp:4200,chaseSpeed:58,shield:{max:32000,stunMs:4000,bonusPct:40}
+};
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
   [OAK_ID]: OAK_BOSS,
+  [GUARDIAN_ID]: GUARDIAN_BOSS,
   [SLIME_LEAF.typeId]: SLIME_LEAF,
   // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด · data/youngleaf.ts
   ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES,...CRYSTAL_TYPES,...POLLEN_TYPES].map((t) => [t.typeId, t])),

@@ -1,5 +1,7 @@
 # G6.4 · อสูรโพรงไม้บรรพกาล
 
+G6.4 รับภาพ V2 แล้ว Codex จอง codex/guardian-runtime สำหรับ guardian-* ใน shared data/rules เซ็ต อุปกรณ์ ดรอป เวิร์กช็อป ฝั่ง client art/world, ui, logic สวมใส่และไอคอน ฝั่ง server rooms บอสป่าและรางวัล ตรวจร่วมกับโครง Cleric G5.122 ใน worktree แยก ไม่แก้สาขา Cleric ไม่เพิ่มข้อความหรือ NPC
+
 Codex จอง codex/hollow-boss-fit-v2 เฉพาะภาพนิ่งแก้โล่ มีดคู่ และเพิ่ม Cleric ใน previews/hollowwood-guardian-fit/ บันทึกนี้และสถานะในกระดาน G6.4 ไม่แก้ไฟล์ทีม G5.122 หรือเกมจริง
 
 เจ้าของรับไอคอน รางวัลและโบนัสแล้ว · Codex จอง codex/hollow-boss-fit-v1 ภาพนิ่งใน previews/hollowwood-guardian-fit/ บันทึกนี้และสถานะในเอกสารบอส รางวัล และกระดาน G6.4 ไม่แตะเกมหรือเซฟ

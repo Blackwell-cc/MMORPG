@@ -1,3 +1,4 @@
+import {outfitLayers} from "./outfit-layers.ts";
 import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { technique, blinkSmoke, windOrbit } from "./assassin-fx.ts";
 import { DAGGERS as D, ASSASSIN_SCALE, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
@@ -50,7 +51,10 @@ function kit(bits:number, equipped = false) {
   if (equipped && !hasOff(bits)) k.left="none";
   if(bits&1){ k.body="armor"; k.gloves="steel"; }
   if(bits&2){ k.legs="linen"; k.boots="leather"; }
-  return k;
+  const layers=outfitLayers({},bits);
+  if(layers?.chest)k.cape="none";
+  if(layers?.dagger)k.left=k.right="dagger";
+  return Object.assign(k,{layers});
 }
 export function portrait(c:Ctx,bits=0,equipped=false) {
   if (!art) return false;

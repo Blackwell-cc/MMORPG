@@ -59,8 +59,7 @@ function item(c,img,r,k,drawHand=w.glove){
  joint(c,r.left.hand,()=>{
    if(k==='none')return drawHand(c,false)
    // A bare supporting hand holds the shield from behind its face.
-   if(drawHand!==w.glove){drawHand(c);w.shield(c,img,k==='wolf',()=>{})}
-   else w.shield(c,img,k==='wolf')
+   drawHand(c);w.shield(c,img,k==='wolf',()=>{})
  })
 }
 // Gear drives just one set of painters. Only the portrait varies by wearer.

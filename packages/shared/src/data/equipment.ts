@@ -27,8 +27,8 @@ export const HAND_RULES = {
 
 // G18.29: the current playable roles are Warrior by default, Mage and Archer.
 // All three share a provisional growth jobId. G5.1 must supply the actual role once enabled.
-export function equipmentClassOf(player: { novice?: boolean; assassinTrial?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
-  return player.novice ? "novice" : player.assassinTrial ? "assassin" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
+export function equipmentClassOf(player: { novice?: boolean; clericTrial?: boolean; assassinTrial?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
+  return player.novice ? "novice" : player.assassinTrial ? "assassin" : (player.mageTrial || player.clericTrial) ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
 const MEADOW_HATS = {
@@ -51,7 +51,7 @@ export function classHatRole(id?: string) {
 }
 
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass): boolean {
-  if (def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
+  if (def.itemTypeId === "guardian-sword" || def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
   const hatRole = classHatRole(def.itemTypeId);
   if (hatRole) return def.slot === "head" && role === hatRole;
   if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;
@@ -78,7 +78,7 @@ export function holdsBow(rightHand: string | undefined, role: EquipmentClass): b
  * เซิร์ฟเวอร์ (canCast) และ AUTO ฝั่งเกมใช้ฟังก์ชันเดียวกัน · gear = ของที่แสดงบนตัว (syncGear กรองของผิดอาชีพออกแล้ว)
  */
 export function handsAllowCast(
-  player: { mageTrial?: boolean; archerTrial?: boolean },
+  player: { mageTrial?: boolean; clericTrial?: boolean; archerTrial?: boolean },
   gear: { get(slot: string): string | undefined } | undefined,
 ): boolean {
   const role = equipmentClassOf(player);
