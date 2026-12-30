@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เคียวสุริยันชาด • UPCLASS Online</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071f1e;color:#fff1d2;font:16px/1.55 Tahoma,sans-serif}main{max-width:1300px;margin:auto;padding:26px 36px 32px}header{position:relative;overflow:hidden;background:radial-gradient(ellipse at 82% 70%,#ef632a88,transparent 40%),linear-gradient(110deg,#612a21,#2c191d);border:1px solid #b27a44;border-radius:24px;padding:24px 32px}header img{position:absolute;right:4%;width:185px;top:-2px;filter:drop-shadow(0 5px 10px #0a201c)}small,label{color:#ffd387;font-weight:bold;letter-spacing:2px;font-size:13px}h1,h2,p{margin:0}h1{font-size:38px;line-height:1.45;margin-top:6px}p{color:#b3d5c9}header p{font-size:17px}header strong{display:block;margin-top:12px;color:#ffdb93}section{margin:24px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h2{font-size:23px}h2 small{margin-right:12px;color:#b9cf94}button{font:inherit;cursor:pointer;border:1px solid #5c736c;color:#eee9ce;padding:5px 15px;border-radius:9px;background:#153732}button[aria-pressed=true]{color:#072628;background:var(--g);border-color:var(--g);font-weight:bold}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{display:flex;gap:16px;border-radius:16px;background:linear-gradient(115deg,#183f38,#102f2b);padding:16px;border:1px solid #345850;align-items:center}.rare{border-color:#b18b47;background:linear-gradient(115deg,#424024,#1d342b)}.pic{position:relative;width:102px;height:102px;border:2px solid var(--g);border-radius:15px;flex:none;background:radial-gradient(circle,color-mix(in srgb,var(--g) 35%,#0b1922),#091520);box-shadow:0 3px 9px #08191866;overflow:hidden}.pic img{width:100%;height:100%;object-fit:contain}.pic b,.pic i{position:absolute;font-size:16px;line-height:22px;padding:0 5px}.pic b{left:0;bottom:0;background:#07151aef;border-radius:0 7px 0 0;color:white}.pic i{top:0;right:0;background:var(--g);color:#0d2326;font-style:normal;font-weight:bold;border-radius:0 0 0 7px}.txt{flex:1;min-width:0}.title,.line{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.title{font-weight:bold;font-size:20px;color:#fff1d2}.title span,.gold{color:#ffd280}.line{font-size:14px;color:#b2cdc1}.line b{color:#d9e6e0}.stats{color:#8de7bd;font-weight:bold;font-size:16px}.bonus{color:#a4d7ff;font-weight:bold;font-size:16px}.affix{color:var(--g);font-size:15px;margin-top:4px}.cash{font-size:14px}.note{font-size:15px;margin-top:10px}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tier{padding:13px 16px;background:#243e31;border-radius:12px;font-size:17px}.tier b{color:#ffd284;margin-right:12px}.tier strong{color:#a7efc1;float:right}.mat .pic{height:80px;width:80px;border:0;background:#0c2926}.mat .card{padding:11px 16px}.mat .txt p{font-size:15px;color:#c8dbd0}.foot{margin-top:20px;border-top:1px solid #39584f;padding-top:14px}#grades{display:flex;gap:6px;flex-wrap:wrap}#reroll:disabled{display:none}
+@media(max-width:1000px){.grid,.trio{grid-template-columns:1fr}main{padding:16px}header img{opacity:.8;width:154px;right:0}header{padding:16px}header p,header strong{max-width:75%}h1{font-size:28px}}
+@media(max-width:620px){header img{width:88px;top:34px}header p,header strong{max-width:100%;font-size:14px}header p{margin-top:40px}h1{font-size:20px;max-width:76%}small{font-size:11px}.pic,.mat .pic{width:70px;height:70px}.card,.mat .card{gap:10px;padding:10px}.title{font-size:16px}.stats,.bonus,.mat .txt p,.affix,.note{font-size:13px}.line,.cash{font-size:12px}.pic b,.pic i{font-size:12px;line-height:16px}h2{font-size:19px}button{padding:4px 8px;font-size:14px}.tier{font-size:15px}}
+@media(max-width:1000px){header img{width:145px}}@media(max-width:620px){header img{width:76px;top:5px}.card .line{gap:3px}} #count{display:flex;gap:5px;flex-wrap:wrap}#odds .tier{justify-content:space-between}#odds b{font-size:14px}#odds strong{font-size:19px}</style>
+<main>
+<header><img alt="ราชินีเคียวเมเปิลชาด" src="BOSS_IMAGE"><small>UPCLASS ONLINE　 /　 FOREST STAIRS　 03</small>
+<h1>ราชินีเคียวเมเปิลชาด</h1><p>บอสบันไดป่า Lv.22　 •　 ของดรอป 12 ชิ้น　 •　 ข้อเสนอรอบแรก</p>
+<strong>สุ่มแยกต่อบัญชีที่ได้สิทธิ์　 ·　 ได้หลายชิ้นในครั้งเดียว　 ·　 เศษปีกสุริยัน 1 ชิ้นทุกครั้ง</strong></header>
+<section><h2>ชุดเคียวสุริยันชาด　<span class="gold">Lv.30</span></h2><div id="grades"></div></section>
+<p id="hint" style="margin-bottom:13px"></p>
+<div class="grid" id="armor"></div>
+<section><h2>อาวุธประจำอาชีพ</h2><p>ดรอปชนิดละ 5%　 ·　 ใช้อาวุธตรงอาชีพ 1 ชิ้นเพื่อครบเซ็ต</p></section>
+<div class="grid" id="arms"></div>
+<section><h2>โบนัสเซ็ตสะสม</h2><p>รัดเกล้า + เกราะ + กางเกง + อาวุธ　 ·　 แหวนแยกจากเซ็ต</p></section>
+<div class="trio" id="tiers"></div>
+<p class="note">ใส่ครบ 4 ชิ้นได้ ATK หรือ MATK เพิ่ม 36 จากค่าสเตตัสและอาวุธเท่ากันทั้ง 5 อาชีพ ก่อนโบนัสเปอร์เซ็นต์ ออปชันสุ่ม และตีบวก</p>
+<section><h2>วัตถุดิบและของขาย</h2><p>ราคาเป็นเหรียญต่อชิ้น　 ·　 ตัวเลขหลัง × คือจำนวนที่ได้รับ</p></section>
+<div class="grid mat" id="mats"></div>
+<section><h2>โอกาสได้อย่างน้อยหนึ่งครั้ง</h2><div id="count"></div></section>
+<div id="odds" class="trio"></div>
+<p class="note">คิดเฉพาะรอบที่ได้สิทธิ์ · ต้องออนไลน์ในระยะ 800 และร่วมลด HP กับโล่รวมอย่างน้อย 3% · ตารางนี้ไม่นับการแลก</p>
+<p class="foot">แหวนสุริยคราสดรอปเท่านั้น · เมื่อศัตรูติดสตันจากโล่แตก โบนัสของผู้สวมเพิ่มจาก 40% เป็น 45% ทุกฮิตระหว่าง BREAK หลังโล่แตก</p><p class="note">เก็บเศษปีกสุริยัน 34 ชิ้นแลกครบเซ็ตได้ · มีดคู่ใช้หนึ่งช่องและคิดโบนัสครั้งเดียว · คทาใช้ร่วมกันทั้ง Mage และ Cleric</p>
+<p class="note">ทุกเกรดใช้ค่าสเตตัสพื้นฐานเท่ากัน โอกาสดรอปบนการ์ดรวมทุกเกรด สุ่มสีหลังได้ชิ้นนั้นแล้ว ตัวอย่างนี้ไม่มีผลกับตัวละครในเกม</p>
+</main>
+<script>
+const d=/*DATA*/,q=id=>document.getElementById(id),colors=['#dbe1eb','#72df94','#69baff'],grades=['ธรรมดา','ดี','หายาก'],labels={breakWindow:'โบนัสช่วง BREAK',guard:'ลดความเสียหายที่ได้รับ',damage:'ความเสียหาย',crit:'โอกาสคริติคอล',break:'ความเสียหายต่อโล่'};
+const show=(o)=>Object.entries(o).map(([k,v])=>labels[k]?labels[k]+' +'+v/100+'%':k.toUpperCase()+' +'+v).join('　');
+const pick=pool=>{let n=Math.random()*Object.values(pool).reduce((a,b)=>a+b,0);for(const k in pool)if((n-=pool[k])<0)return k};
+function card(i,g){
+ const gear=!!i.slot, pool={...d.pools[i.slot]},opts={};
+ for(let n=0;gear&&n<g;n++){const k=pick(pool);delete pool[k];opts[k]=d.options[k][pick(d.tierPct)]}
+ return '<div class="card '+(i.dropOnly?'rare':'')+'"><div class="pic"><img alt="'+i.name+'" src="'+i.image+'">'+(gear?'<b>Lv.'+i.level+'</b><i>'+['I','II','III'][g]+'</i>':'')+'</div><div class="txt"><div class="title">'+i.name+'<span>'+i.chancePct+'%</span></div>'+
+ (gear?'<div class="stats">'+show(i.stats)+'</div><div class="bonus">'+show(i.bonus)+'</div>'+(i.passive?'<div class="gold">ดาเมจช่วง BREAK +5 จุดเปอร์เซ็นต์</div>':'')+(g?'<div class="affix">สุ่ม　'+show(opts)+'</div>':''):'<p>'+i.info+'</p>')+
+ '<div class="line"><b>'+(gear?(i.role==='all'?'ทุกอาชีพ':i.role):'× '+i.qty)+' </b><span>'+(i.exchangeCost?'แลก '+i.exchangeCost+' เศษ　 ·　 ':i.dropOnly?'ดรอปเท่านั้น　 ·　 ':'')+'ขาย '+i.sell.toLocaleString('en-US')+'</span></div></div></div>';
+}
+let grade=0,runs=10;
+function odds(){
+ const chances=[['อาวุธตรงอาชีพ · ทุกสี',5],['อาวุธตรงอาชีพ · '+grades[grade],5*d.gradePct[grade]/100],['แหวนสุริยคราส · ทุกสี',d.items[7].chancePct]];
+ q('odds').innerHTML=chances.map(([name,v])=>'<div class="tier"><b>'+name+'</b><strong>'+Number((100*(1-(1-v/100)**runs)).toFixed(3))+'%</strong></div>').join('');
+ for(const b of q('count').children)b.setAttribute('aria-pressed',Number(b.value)===runs);
+}
+for(const n of [1,10,34,100]){
+ const b=document.createElement('button');b.value=n;b.textContent=n+' รอบ';b.onclick=()=>{runs=n;odds()};q('count').append(b);
+}
+function render(g){
+ grade=g;odds();document.body.style.setProperty('--g',colors[g]);
+ grades.forEach((_,i)=>q('grade'+i).setAttribute('aria-pressed',g===i));
+ q('reroll').disabled=!g;
+ q('hint').textContent='ตัวอย่างเกรด'+grades[g]+'　 ·　 '+(g?'สุ่ม '+g+' ออปชันต่อชิ้น':'ไม่มีออปชันสุ่ม')+'　 ·　 อาวุธเฉพาะชิ้นเกรดนี้ '+(5*d.gradePct[g]/100)+'% ต่อครั้งที่ได้สิทธิ์';
+ q('armor').innerHTML=d.items.slice(4,8).map(i=>card(i,g)).join('');
+ q('arms').innerHTML=d.items.slice(8).map(i=>card(i,g)).join('');
+}
+grades.forEach((s,i)=>{const b=document.createElement('button');b.id='grade'+i;b.style.setProperty('--g',colors[i]);b.textContent=s+' '+d.gradePct[i]+'%';b.onclick=()=>render(i);q('grades').append(b)});
+q('grades').insertAdjacentHTML('beforeend','<button id="reroll">สุ่มใหม่</button>');q('reroll').onclick=()=>render(grade);
+q('mats').innerHTML=d.items.slice(0,4).map(i=>card(i,0)).join('');
+q('tiers').innerHTML=d.set.tiers.map(t=>{const [k,v]=Object.entries(t.bonus)[0];return '<div class="tier"><b>'+t.count+' ชิ้น</b>'+labels[k]+'<strong>+'+v/100+'%</strong></div>'}).join('');
+render(0);
+</script></html>

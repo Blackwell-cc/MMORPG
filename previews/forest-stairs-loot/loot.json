@@ -1,0 +1,373 @@
+{
+  "status": "proposal",
+  "basis": "94826ad6",
+  "boss": "ราชินีเคียวเมเปิลชาด",
+  "map": "forest-stairs-01",
+  "level": 22,
+  "personal": {
+    "minCreditPct": 3,
+    "radius": 800,
+    "oncePerAccountPerEncounter": true,
+    "independent": true,
+    "onlineAtDefeat": true,
+    "unit": "damage to hp and shield actually removed",
+    "baseExp": 6500,
+    "jobExp": 3250
+  },
+  "gradePct": [
+    60,
+    25,
+    15
+  ],
+  "tierPct": [
+    65,
+    30,
+    5
+  ],
+  "pools": {
+    "head": {
+      "mp": 30,
+      "hp": 30,
+      "crit": 25,
+      "damage": 15
+    },
+    "body": {
+      "hp": 40,
+      "guard": 30,
+      "break": 20,
+      "damage": 10
+    },
+    "legs": {
+      "hp": 30,
+      "crit": 30,
+      "guard": 20,
+      "mp": 20
+    },
+    "right-hand": {
+      "damage": 35,
+      "crit": 30,
+      "break": 25,
+      "mp": 10
+    },
+    "accessory-1": {
+      "hp": 25,
+      "mp": 25,
+      "guard": 25,
+      "crit": 25
+    }
+  },
+  "options": {
+    "hp": [
+      6,
+      9,
+      12
+    ],
+    "mp": [
+      5,
+      6,
+      8
+    ],
+    "damage": [
+      53,
+      83,
+      113
+    ],
+    "crit": [
+      38,
+      60,
+      83
+    ],
+    "break": [
+      90,
+      135,
+      180
+    ],
+    "guard": [
+      30,
+      45,
+      60
+    ]
+  },
+  "percentUnit": "bp",
+  "caps": {
+    "damage": 500,
+    "crit": 400,
+    "break": 650,
+    "guard": 300,
+    "hp": 100,
+    "mp": 65
+  },
+  "set": {
+    "name": "เคียวสุริยันชาด",
+    "members": [
+      "crown",
+      "cuirass",
+      "legs",
+      "sword",
+      "staff",
+      "bow",
+      "dagger"
+    ],
+    "tiers": [
+      {
+        "count": 2,
+        "bonus": {
+          "crit": 100
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "break": 250
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "damage": 175
+        }
+      }
+    ]
+  },
+  "items": [
+    {
+      "key": "shard",
+      "id": "fsq-shard",
+      "name": "เศษปีกสุริยัน",
+      "chancePct": 100,
+      "qty": 1,
+      "sell": 20,
+      "info": "สะสมแลกชิ้นเซ็ตที่เลือกได้ • ผูกบัญชี",
+      "icon": "icons/shard.png"
+    },
+    {
+      "key": "seed",
+      "id": "fsq-seed",
+      "name": "เมล็ดเมเปิลเพลิง",
+      "chancePct": 55,
+      "qty": 2,
+      "sell": 8,
+      "info": "เมล็ดปีกคู่ • 1 ชิ้นปรุงยา HP กลาง 1 ขวด",
+      "icon": "icons/seed.png",
+      "recipe": {
+        "qty": 1,
+        "output": "potion.hp-m"
+      }
+    },
+    {
+      "key": "dew",
+      "id": "fsq-dew",
+      "name": "น้ำค้างใต้ปีกชาด",
+      "chancePct": 45,
+      "qty": 2,
+      "sell": 8,
+      "info": "หยดน้ำบนปีกยามเช้า • 1 ชิ้นปรุงยา MP กลาง 1 ขวด",
+      "icon": "icons/dew.png",
+      "recipe": {
+        "qty": 1,
+        "output": "potion.mp-m"
+      }
+    },
+    {
+      "key": "dial",
+      "id": "fsq-dial",
+      "name": "นาฬิกาแดดโบราณ",
+      "chancePct": 18,
+      "qty": 1,
+      "sell": 120,
+      "info": "ของขาย • เข็มยังชี้เที่ยงแม้อยู่ในเงาไม้",
+      "icon": "icons/dial.png"
+    },
+    {
+      "key": "crown",
+      "icon": "icons/crown.png",
+      "name": "รัดเกล้าหน้ากากชาด",
+      "chancePct": 4,
+      "qty": 1,
+      "sell": 720,
+      "info": "หน้ากากจากเปลือกขาวของราชินี",
+      "level": 30,
+      "slot": "head",
+      "role": "all",
+      "stats": {
+        "vit": 4,
+        "luk": 4
+      },
+      "bonus": {
+        "def": 6,
+        "mp": 20
+      },
+      "exchangeCost": 10,
+      "id": "fsq-crown"
+    },
+    {
+      "key": "cuirass",
+      "icon": "icons/cuirass.png",
+      "name": "เกราะปีกสุริยัน",
+      "chancePct": 6,
+      "qty": 1,
+      "sell": 920,
+      "info": "เกล็ดปีกซ้อนที่บ่า • เข็มขัดอยู่กับเสื้อ",
+      "level": 30,
+      "slot": "body",
+      "role": "all",
+      "stats": {
+        "vit": 6,
+        "agi": 1,
+        "luk": 2
+      },
+      "bonus": {
+        "def": 10,
+        "hp": 35
+      },
+      "exchangeCost": 8,
+      "id": "fsq-cuirass"
+    },
+    {
+      "key": "legs",
+      "icon": "icons/legs.png",
+      "name": "กางเกงสนับใบเพลิง",
+      "chancePct": 8,
+      "qty": 1,
+      "sell": 740,
+      "info": "แผ่นปีกพับป้องกันเข่า • แยกรองเท้า",
+      "level": 30,
+      "slot": "legs",
+      "role": "all",
+      "stats": {
+        "agi": 3,
+        "vit": 4,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 6
+      },
+      "exchangeCost": 6,
+      "id": "fsq-legs"
+    },
+    {
+      "key": "ring",
+      "icon": "icons/ring.png",
+      "name": "แหวนสุริยคราส",
+      "chancePct": 0.05,
+      "qty": 1,
+      "sell": 4200,
+      "info": "วงแสงที่ขอบเงาเที่ยงวัน",
+      "level": 30,
+      "slot": "accessory-1",
+      "role": "all",
+      "stats": {
+        "vit": 6,
+        "luk": 5
+      },
+      "bonus": {
+        "hp": 85,
+        "mp": 50
+      },
+      "dropOnly": true,
+      "passive": {
+        "breakWindow": 500
+      },
+      "display": "panel-only",
+      "id": "fsq-ring",
+      "trigger": "only a hit after shield break during stun, additive to boss vulnerability, 40% becomes 45%, no stacking"
+    },
+    {
+      "key": "sword",
+      "icon": "icons/sword.png",
+      "name": "ดาบเคียวอรุณ",
+      "chancePct": 5,
+      "qty": 1,
+      "sell": 1050,
+      "info": "คมเคียวหลอมจากขาหน้าของราชินี",
+      "level": 30,
+      "slot": "right-hand",
+      "role": "Warrior",
+      "stats": {
+        "str": 9,
+        "agi": 1,
+        "dex": 2
+      },
+      "bonus": {
+        "atk": 27
+      },
+      "exchangeCost": 10,
+      "id": "fsq-sword"
+    },
+    {
+      "key": "staff",
+      "icon": "icons/staff.png",
+      "name": "คทาตะวันกลางปีก",
+      "chancePct": 5,
+      "qty": 1,
+      "sell": 1050,
+      "info": "กักแสงอาทิตย์ไว้ระหว่างปีกคู่",
+      "level": 30,
+      "slot": "right-hand",
+      "role": "Mage / Cleric",
+      "stats": {
+        "int": 10,
+        "dex": 2
+      },
+      "bonus": {
+        "matk": 26,
+        "mp": 16
+      },
+      "exchangeCost": 10,
+      "id": "fsq-staff"
+    },
+    {
+      "key": "bow",
+      "icon": "icons/bow.png",
+      "name": "ธนูปีกโฉบ",
+      "chancePct": 5,
+      "qty": 1,
+      "sell": 1050,
+      "info": "โค้งปีกคู่จากจังหวะโฉบตัดเงา",
+      "level": 30,
+      "slot": "right-hand",
+      "role": "Archer",
+      "stats": {
+        "dex": 9,
+        "agi": 5,
+        "vit": 4
+      },
+      "bonus": {
+        "atk": 26
+      },
+      "exchangeCost": 10,
+      "id": "fsq-bow"
+    },
+    {
+      "key": "dagger",
+      "icon": "icons/dagger.png",
+      "name": "มีดคู่เงาเที่ยง",
+      "chancePct": 5,
+      "qty": 1,
+      "sell": 1050,
+      "info": "คมคู่ตามเงาเข็ม • หนึ่งไอเทม หนึ่งโบนัส",
+      "level": 30,
+      "slot": "right-hand",
+      "role": "Assassin",
+      "stats": {
+        "agi": 9,
+        "dex": 2,
+        "luk": 1
+      },
+      "bonus": {
+        "atk": 23
+      },
+      "exchangeCost": 10,
+      "id": "fsq-dagger",
+      "pairedVisual": true
+    }
+  ],
+  "gearLevel": 30,
+  "exchange": {
+    "currency": "fsq-shard",
+    "boundToAccount": true,
+    "gradeRoll": "same as drop",
+    "fee": 0
+  }
+}

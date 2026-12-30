@@ -1,0 +1,4 @@
+interface:
+  display_name: "UPCLASS Field Boss"
+  short_description: "Design and test UPCLASS field bosses and their loot"
+  default_prompt: "Use $upclass-field-boss to design and test a field boss for an UPCLASS Online map."
