@@ -1,0 +1,200 @@
+[
+  {
+    "key": "pine-snail",
+    "name": "หอยเกราะลูกสน",
+    "element": "plant",
+    "ratio": 0.56,
+    "stun": 1350,
+    "bonus": 40,
+    "period": 2450,
+    "windup": 360,
+    "skill": "เกราะลูกสน",
+    "details": "หดรับการโจมตีแรกที่ทำดาเมจ ลด 50% ก่อนแบ่งเข้าโล่กับ HP ใช้ครั้งเดียวต่อการเกิด แม้โล่ฟื้นก็ไม่รีเซ็ต",
+    "params": {
+      "firstHitReductionPct": 50
+    },
+    "profiles": [
+      {
+        "level": 36,
+        "hp": 1820,
+        "shield": 480,
+        "hit": 76,
+        "exp": 146
+      },
+      {
+        "level": 37,
+        "hp": 1890,
+        "shield": 494,
+        "hit": 78,
+        "exp": 149
+      }
+    ]
+  },
+  {
+    "key": "crest-pecker",
+    "name": "หัวขวานหงอนเพลิง",
+    "element": "wind",
+    "ratio": 0.69,
+    "stun": 1250,
+    "bonus": 40,
+    "period": 2450,
+    "windup": 420,
+    "skill": "โฉบจิก",
+    "details": "ล็อกทิศแล้วโฉบจิกครั้งเดียว จากนั้นไต่ระดับถอยกลับ ช่วงบินขึ้นยังถูกโจมตีได้",
+    "params": {
+      "retreat": 145,
+      "retreatMs": 760
+    },
+    "profiles": [
+      {
+        "level": 37,
+        "hp": 2012,
+        "shield": 432,
+        "hit": 80,
+        "exp": 148
+      },
+      {
+        "level": 38,
+        "hp": 2084,
+        "shield": 445,
+        "hit": 82,
+        "exp": 151
+      }
+    ]
+  },
+  {
+    "key": "needle-fin",
+    "name": "ปลาครีบเข็มสน",
+    "element": "water",
+    "ratio": 0.62,
+    "stun": 1350,
+    "bonus": 40,
+    "period": 2750,
+    "windup": 520,
+    "skill": "หางคลื่น",
+    "details": "กระโดดจากริมบ่อ ฟาดหางครั้งเดียว เมื่อโดนผลักเป้าหมายถอย หยุดที่สิ่งกีดขวาง แล้วกลับบ่อ",
+    "params": {
+      "push": 88,
+      "pushMs": 370
+    },
+    "profiles": [
+      {
+        "level": 38,
+        "hp": 2080,
+        "shield": 505,
+        "hit": 85,
+        "exp": 154
+      },
+      {
+        "level": 39,
+        "hp": 2154,
+        "shield": 519,
+        "hit": 87,
+        "exp": 157
+      }
+    ]
+  },
+  {
+    "key": "resin-spider",
+    "name": "แมงมุมยางอำพัน",
+    "element": "plant",
+    "ratio": 0.65,
+    "stun": 1400,
+    "bonus": 40,
+    "period": 2950,
+    "windup": 330,
+    "skill": "ยางเหนียว",
+    "details": "กัดโดนแล้วลดความเร็วเดิน 40% นาน 2 วินาที โดนซ้ำรีเฟรชเวลา ไม่คูณซ้อนและไม่ลดความเร็วโจมตี",
+    "params": {
+      "slowPct": 40,
+      "slowMs": 2000
+    },
+    "profiles": [
+      {
+        "level": 39,
+        "hp": 2140,
+        "shield": 518,
+        "hit": 83,
+        "exp": 158
+      },
+      {
+        "level": 40,
+        "hp": 2215,
+        "shield": 532,
+        "hit": 85,
+        "exp": 161
+      }
+    ]
+  },
+  {
+    "key": "bell-tortoise",
+    "name": "เต่าระฆังโบราณ",
+    "element": "earth",
+    "ratio": 1.04,
+    "stun": 1550,
+    "bonus": 45,
+    "period": 3250,
+    "windup": 700,
+    "skill": "ระฆังสะเทือน",
+    "details": "หุบหัวแล้วยกกระดอง กระแทกรอบตัวครั้งเดียว ผู้เล่นที่โดนเสียหลัก 0.76 วินาที หลบพ้นรัศมีหรือทำ BREAK ระหว่างยกเพื่อหยุดท่าได้",
+    "params": {
+      "radius": 154,
+      "staggerMs": 760
+    },
+    "profiles": [
+      {
+        "level": 40,
+        "hp": 2185,
+        "shield": 672,
+        "hit": 94,
+        "exp": 166
+      },
+      {
+        "level": 41,
+        "hp": 2261,
+        "shield": 688,
+        "hit": 96,
+        "exp": 169
+      },
+      {
+        "level": 42,
+        "hp": 2338,
+        "shield": 704,
+        "hit": 98,
+        "exp": 172
+      }
+    ]
+  },
+  {
+    "key": "root-lynx",
+    "name": "แมวป่าเขี้ยวรากสน",
+    "element": "plant",
+    "ratio": 1.16,
+    "stun": 1450,
+    "bonus": 45,
+    "period": 3050,
+    "windup": 600,
+    "skill": "ซุ่มตะปบ",
+    "details": "หมอบล็อกตำแหน่งเป้าหมายแล้วกระโจน ตะปบครั้งเดียวตอนลงพื้น หลบออกด้านข้างได้ ไม่ตามแก้ทิศกลางอากาศ",
+    "params": {
+      "flightMs": 570,
+      "landRadius": 79
+    },
+    "profiles": [
+      {
+        "level": 42,
+        "hp": 2455,
+        "shield": 594,
+        "hit": 102,
+        "exp": 175
+      },
+      {
+        "level": 43,
+        "hp": 2533,
+        "shield": 609,
+        "hit": 104,
+        "exp": 179
+      }
+    ]
+  }
+]
