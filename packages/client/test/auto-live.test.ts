@@ -88,7 +88,7 @@ test("G12.15 the AUTO window has no save, cancel or OK button and sends every ch
   assert.match(win, /<button class="au-party-button">เปิดเมนูปาร์ตี้ <b>›<\/b><\/button>/);
   assert.match(win, /r\.oninput = \(\) => \{ draft\[key\] = Number\(r\.value\); update\(\); apply\(""\); \};/, "sliders apply while dragged");
   assert.match(win, /toggle\.onchange = \(\) => \{ draft\[key\] = toggle\.checked; update\(\); apply\(""\); \};/, "checkboxes apply at once");
-  assert.equal(win.match(/apply\(/g)?.length, 8, "targets, skills, sliders, checkboxes, both area buttons, both loot-timing buttons (G12.27) call apply");
+  assert.equal(win.match(/apply\(/g)?.length, 9, "targets, skills, sliders, checkboxes, three area buttons (G12.30), both loot-timing buttons (G12.27) call apply");
   assert.match(win, /const problem = ctx\.change\(structuredClone\(draft\)\);\s*if \(problem\) note\(/, "a setting that cannot hunt says why in the window");
   assert.match(win, /go\.textContent = autoGoLabel\(running\);/);
 });

@@ -7,7 +7,8 @@ import { CONSUMABLES, type ConsumableDef } from "@upclass/shared/data/consumable
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
 import { SHOT_INSIDE, STOP_INSIDE } from "./archer-reach.ts";
 import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
-import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
+import { ASSASSIN_SKILL_BOOK, DAGGERS } from "@upclass/shared/data/assassin.ts";
+import { getMove } from "@upclass/shared/data/moves.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
@@ -15,6 +16,7 @@ import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
 import { questCounts, type QuestHunt } from "./quest-hunt.ts";
+import { skillMoveOf } from "./novice-tree.ts";
 import { LOOT_AFTER, lootPhase, type LootPhase } from "./auto-loot-after.ts";
 
 export type Point = { x: number; y: number };
@@ -24,6 +26,8 @@ export type AutoChoice = {
   hp: number; mp: number; follow: boolean; leave: boolean;
   /** (G12.27) false = เก็บทันทีที่ตก (แบบเดิม) · true = ตีมอนใกล้ตัวให้หมดก่อน แล้วค่อยเดินเก็บรวดเดียว */
   lootAfter: boolean;
+  /** (G12.30) พื้นที่ล่าแบบที่ 3 "ยืนอยู่กับที่": ไม่เดินเลย ตีเฉพาะตัวที่ถึงจากที่ยืน · เปิดอยู่ roam และ follow เป็น false เสมอ */
+  hold: boolean;
 };
 /** สกิลของรหัสนี้ (Warrior / Mage / Archer / G2.12 Novice / G5.121 Assassin) · ไม่มี = undefined */
 export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.get(id) ?? ARCHER_SKILL_BOOK.get(id) ?? NOVICE_SKILL_BOOK.get(id) ?? ASSASSIN_SKILL_BOOK.get(id);
@@ -38,6 +42,8 @@ export function isAutoBuff(id: string): boolean {
   const def = skillDef(id);
   return !!def?.inGame && (def.kind === "buff" || id === NOVICE_BREATH);
 }
+/** (G12.30) ท่าที่พาตัวเราเคลื่อนไปด้วย (แทงเปิดทาง กระแทกโล่ โล่ผลัก เงาลอบเชือด): "ยืนอยู่กับที่" ไม่ใช้ */
+export const movesCaster = (id: string) => id === DAGGERS.lunge.id || !!getMove(skillMoveOf(id))?.travel;
 /** ติ๊กให้ AUTO ใช้ได้ไหม: ท่าโจมตีและบัฟของทุกอาชีพ (Warrior รวมคำราม) · ไม่รวมสกิลติดตัว และเวทกดเองของ Mage (Slow Field, Reveal) */
 export const autoSkillOk = (id: string) => isAutoBuff(id) || (SKILL_BY_ID.has(id) ? SKILL_BY_ID.get(id)!.kind !== "passive" : isHuntSkill(id));
 /** ระดับที่ใช้ตัดสินว่าเรียนแล้ว: เซิร์ฟเวอร์ยังไม่ส่ง Warrior = ยังไม่เรียน · Mage Archer = ระดับเริ่มของท่า */
@@ -83,7 +89,7 @@ export const AUTO_DEFAULT: AutoChoice = {
   // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว
   targets: [...FIELD_MONSTER_TYPE_IDS], skills: [...AUTO_DEFAULT_SKILLS], basic: true, fair: true,
   radius: 15, roam: false, back: true, loot: true, gear: true, hp: 55, mp: 30,
-  follow: false, leave: true, lootAfter: false,
+  follow: false, leave: true, lootAfter: false, hold: false,
 };
 /** ระยะล่าที่เลือกได้ (เมตร) */
 export const AUTO_RADIUS = { min: 5, max: 30, step: 5 } as const;
@@ -94,6 +100,12 @@ export const FIELD_UNITS_PER_METRE = 64;
  * (ข้ามน้ำกลับ = เซิร์ฟเวอร์คืนเลือดมอนเต็ม ไม่มีวันฆ่าได้) · ไกลกว่านี้ทิ้งเป้าแล้วกลับวงตามเดิม
  */
 export const AUTO_FINISH_MARGIN = 5 * FIELD_UNITS_PER_METRE;
+/**
+ * (G12.29 เจ้าของสั่ง 30 ธ.ค. 2026) สู้กลับมอนที่กำลังตีเรา แม้ไม่ติ๊กชนิดนั้นหรือเปิด "ไม่แย่งมอน"
+ * ออกนอกวงล่าได้ไม่เกิน THREAT_MARGIN (5 เมตร) และห่างตัวเราไม่เกิน THREAT_REACH: มันเลิกตีแล้วเดินหนี ไม่ไล่ตามไปไกล
+ */
+export const THREAT_MARGIN = 5 * FIELD_UNITS_PER_METRE;
+export const THREAT_REACH = 600;
 
 /** (G18.69) จุดเกิดมอนจากห้อง (S2C.monsterSitesResult) · id = "site:<ลำดับ>" คงที่ตลอดห้อง */
 export type AutoSite = Point & { id: string; typeId: string };
@@ -126,11 +138,11 @@ export function siteWait(order: HuntOrder, waitAt: number | undefined, now: numb
   return now - at >= SITE_GIVE_UP_MS ? { give: order.site } : { waitAt: at };
 }
 /**
- * (G18.69) พื้นที่ล่าที่ส่งให้ห้อง (C2S.autoArea): แบบรัศมีเท่านั้น (รวมติดตามสมาชิก) · เดินอิสระ = ไม่ส่ง
+ * (G18.69) พื้นที่ล่าที่ส่งให้ห้อง (C2S.autoArea): แบบรัศมีเท่านั้น (รวมติดตามสมาชิก) · เดินอิสระ หรือยืนอยู่กับที่ (G12.30) = ไม่ส่ง
  * ห้องที่ส่งเฉพาะมอนใกล้ตัวจะส่งมอนในวงนี้ด้วย AUTO จึงเห็นทั้งวงแม้วงกว้างกว่าจอ
  */
 export function autoArea(config: AutoChoice, anchor: Point): { x: number; y: number; r: number } | undefined {
-  return config.roam ? undefined : { x: Math.round(anchor.x), y: Math.round(anchor.y), r: config.radius * FIELD_UNITS_PER_METRE };
+  return config.roam || config.hold ? undefined : { x: Math.round(anchor.x), y: Math.round(anchor.y), r: config.radius * FIELD_UNITS_PER_METRE };
 }
 /** ส่งพื้นที่ใหม่เมื่อจุดเริ่มขยับเกิน 150 หรือรัศมีเปลี่ยน */
 export function areaMoved(a: { x: number; y: number; r: number } | undefined, b: { x: number; y: number; r: number } | undefined): boolean {
@@ -191,7 +203,7 @@ export function huntTypes(known: Iterable<string>, sites: Iterable<string>, site
 }
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
-export const AUTO_SAVE_VERSION = 7;
+export const AUTO_SAVE_VERSION = 8;
 /** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
 const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
 /** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
@@ -219,6 +231,7 @@ export function autoLoad(saved: unknown, allowed: readonly string[] = FIELD_MONS
   if (version < 6 && config.skills.length) config.skills = [...new Set([...config.skills, ...noviceHuntSkills()])];
   // (G5.121) รุ่นก่อน 7 AUTO ไม่รู้จักสกิล Assassin เลย: ติ๊กให้ครั้งเดียว
   if (version < 7 && config.skills.length) config.skills = [...new Set([...config.skills, ...assassinAutoSkills()])];
+  // (G12.30) รุ่นก่อน 8 ไม่มี "ยืนอยู่กับที่": autoChoice ให้เป็นปิด พื้นที่ล่าเดิมของผู้เล่นไม่เปลี่ยน
   return config;
 }
 
@@ -232,9 +245,10 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
     const n = input[k];
     if (typeof n === "number" && n % 5 === 0 && (k === "radius" ? n >= AUTO_RADIUS.min && n <= AUTO_RADIUS.max : n >= 0 && n <= 95)) result[k] = n;
   }
-  for (const k of ["basic","fair","roam","back","loot","gear","follow","leave","lootAfter"] as const) {
+  for (const k of ["basic","fair","roam","back","loot","gear","follow","leave","lootAfter","hold"] as const) {
     if (typeof input[k] === "boolean") result[k] = input[k];
   }
+  if (result.hold) result.roam = result.follow = false;
   // (G12.9) ไม่จำกัดจำนวน · ค่าเก่าที่บันทึกไว้ (สูงสุด 4 ชนิด) ใช้ตามเดิม · ว่างหรือไม่มีชนิดที่รู้จัก = ทุกตัว
   if (Array.isArray(input.targets)) {
     const picked = allowed.filter(id => (input.targets as unknown[]).includes(id));
@@ -250,7 +264,7 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
  * ระดับที่เซิร์ฟเวอร์ยังไม่ส่ง: Warrior นับเป็นยังไม่เรียน · Mage Archer ใช้ระดับเริ่มของสกิลนั้น
  */
 export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined, archer = false, last?: string) {
-  const usable = tickedSkills(config, slots, ranks).filter(id => !isAutoBuff(id));
+  const usable = tickedSkills(config, slots, ranks).filter(id => !isAutoBuff(id) && !(config.hold && movesCaster(id)));
   return archer ? archerHuntOrder(usable, last) : usable;
 }
 /** (G12.23) บัฟที่ติ๊กไว้ เรียนแล้ว และอยู่บนแถบลัด เรียงตามช่อง · ไม่นับเป็นท่าตีมอน */
@@ -320,7 +334,16 @@ type PlanInput = {
   quest?: QuestHunt | undefined;
   /** (G12.27) รอบก่อนกำลังเดินเก็บอยู่แบบไหน (HuntOrder.loot) · เริ่มเก็บแล้วเก็บต่อจนหมดแถวนั้น */
   collecting?: LootPhase | undefined;
+  /** (G12.29) มอนตัวนี้กำลังตีเราอยู่ไหม (ThreatWatch) · ไม่ส่งมา = ไม่มีตัวไหน */
+  threat?: ((id: string) => boolean) | undefined;
 };
+/**
+ * (G12.31) ค่าที่ใช้จริงในรอบที่เปิดเองเมื่อนำทางเควสถึงจุดล่า: ล่ามอนของเควสด้วยแม้ไม่ได้ติ๊ก และไม่ตามเพื่อน (นำทางเควส = เลิกติดตามแล้ว)
+ * ใช้เฉพาะรอบนั้น ไม่เขียนทับค่าที่ผู้เล่นบันทึกไว้
+ */
+export function questChoice(config: AutoChoice, hunt: Pick<QuestHunt, "typeId" | "typeIds"> | undefined): AutoChoice {
+  return hunt ? { ...config, follow: false, targets: [...new Set([...config.targets, ...(hunt.typeIds ?? [hunt.typeId])])] } : config;
+}
 export type HuntOrder =
   | {kind:"pickup"; id:string}
   /** loot (G12.27) = เดินไปเก็บของในโหมดตีให้หมดก่อน */
@@ -335,7 +358,8 @@ export function distance(a: Point, b: Point) { return Math.hypot(a.x-b.x, a.y-b.
 export function huntOrder(input: PlanInput): HuntOrder {
   const { me, anchor, mage, config, focus, ready, clear, avoid } = input;
   const radius = config.radius * FIELD_UNITS_PER_METRE;
-  const inside = (p: Point) => config.roam || distance(anchor,p) <= radius;
+  // (G12.30) ยืนอยู่กับที่ไม่มีวง: ตัวที่ตีถึงจากที่ยืนเท่านั้น (inReach ด้านล่าง)
+  const inside = (p: Point) => config.roam || config.hold || distance(anchor,p) <= radius;
   const nearest = (a:Point,b:Point) => distance(me,a)-distance(me,b);
   // (G12.26) Archer: เป้าใหม่เริ่มยิงที่เกือบสุดระยะของบัฟตอนนี้ เป้าที่ยิงอยู่ยิงต่อจนสุดระยะ (เดิมหัก 20 เสมอ)
   const full = input.archerReach ?? ARCHER_RANGE;
@@ -349,18 +373,32 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort((a,b) => distance(feet,a)-distance(feet,b))[0];
   if (drop && distance(feet, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   // (G6.85) ถอยก่อนเลือกเป้า: ถอยค้างอยู่ = เดินต่อ · ไม่งั้นดูว่าควรเริ่มถอยไหม (ในวงล่า หรือใกล้สมาชิกที่ติดตาม)
-  if (input.stepBack) {
+  if (input.stepBack && !config.hold) {
     const area = {anchor, radius: config.roam && !config.follow ? undefined : radius};
     const goal = input.stepBack.goal ?? stepBackPoint(me, input.mobs, area, input.stepBack);
     if (goal) return {kind:"approach", id:STEP_BACK_ID, point:goal, gap:STEP_BACK.gap};
   }
-  const candidates = input.mobs.filter(m => m.hp > 0 && (inside(m) || finishing(m)) && !avoid(m.id) &&
-    m.typeId !== "guardian-hollowwood" && m.typeId !== "oakheart-slime" && config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
-    (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
-  // (G12.20) ตัวที่สู้อยู่ตีต่อจนจบ · ไม่มีแล้วเลือกมอนที่นับให้เควสก่อน (เฉพาะในวงและชนิดที่ติ๊ก) · ไม่มีเลยตีตัวใกล้สุดเหมือนเดิม
-  const mob = candidates.find(m => m.id === focus) ?? candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
+  const wounded = (m: Mob) => m.hp < m.maxHp || (m.shield ?? 0) < (m.shieldMax ?? 0);
+  // (G12.29) ตัวที่กำลังตีเรา: ไม่ดูชนิดที่ติ๊กและ "ไม่แย่งมอน" · ไม่รวมบอสทุ่ง
+  const threat = (m: Mob) => !!input.threat?.(m.id) && distance(me,m) <= THREAT_REACH && (config.roam || config.hold || distance(anchor,m) <= radius + THREAT_MARGIN);
+  // (G12.26) Archer วัดจากตัวบนจอ: ตำแหน่งที่ห้องส่งมาช้ากว่า ทำให้เดินเลยเข้าไปใกล้เกินระยะบัฟ (ลูกแรกรอห้องตามมาถึงที่ฉาก rangedInput)
+  const range = (m: Mob) => distance(input.archer ? feet : me,m);
+  const limitOf = (m: Mob) => input.archer && m.id === focus ? full : reach;
+  // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
+  const skillFor = (m: Mob) => ready.find(s => range(m) <= (input.archer || mage ? Math.min(s.reach,limitOf(m)) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
+  const inReach = (m: Mob) => ((config.basic && range(m) <= limitOf(m)) || !!skillFor(m)) && clear(m);
+  const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && m.typeId !== "guardian-hollowwood" && m.typeId !== "oakheart-slime" &&
+    (threat(m) || ((inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
+  const hitting = candidates.filter(threat).sort(nearest);
+  // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)
+  // → ตัวที่เล็งไว้เดิม → (G12.20) มอนที่นับให้เควส (ในวงและชนิดที่ติ๊ก) → ตัวใกล้สุดเหมือนเดิม
+  const held = candidates.find(m => m.id === focus);
+  const mob = (held && (wounded(held) || threat(held)) ? held : hitting[0]) ?? held ??
+    candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
   // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
-  if (config.lootAfter) {
+  // (G12.29) มีตัวตีเราอยู่: ไม่เดินไปเก็บของเช่นกัน · (G12.30) ยืนอยู่กับที่ก็ไม่เดินเก็บ
+  const calm = !hitting.length && !config.hold;
+  if (calm && config.lootAfter) {
     // (G12.27) ตีมอนที่ AUTO ตีได้และอยู่ใกล้ให้หมดก่อน แล้วเดินเก็บรวดเดียว · ตัวที่กำลังตีอยู่ตีให้จบเสมอ
     const wanted = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot) && distance(me,d) < LOOT_AFTER.reach);
     const fight = candidates.some(m => distance(me,m) <= LOOT_AFTER.near);
@@ -372,9 +410,10 @@ export function huntOrder(input: PlanInput): HuntOrder {
       return {kind:"approach",id:next.id,point:next,gap:CONTACT_RADIUS * .6,loot:phase};
     }
   }
-  else if (drop && (!mob || mob.id !== focus) && distance(me,drop) < (input.archer ? Math.max(500,full) : 500) && !lootHeld(me, input.mobs, input.stepBack))
+  else if (calm && drop && (!mob || mob.id !== focus) && distance(me,drop) < (input.archer ? Math.max(500,full) : 500) && !lootHeld(me, input.mobs, input.stepBack))
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
+    if (config.hold) return {kind:"wait"};
     // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น
     // แบบรัศมีไม่ออกนอกวง (ห้องส่งมอนทั้งวงให้อยู่แล้ว) · ติดตามสมาชิกอยู่กับสมาชิกก่อน · จุดที่เดินไปไม่ได้ = avoid
     if (config.roam && !config.follow && input.sites?.length) {
@@ -390,15 +429,12 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};
   }
-  // (G12.26) Archer วัดจากตัวบนจอ: ตำแหน่งที่ห้องส่งมาช้ากว่า ทำให้เดินเลยเข้าไปใกล้เกินระยะบัฟ (ลูกแรกรอห้องตามมาถึงที่ฉาก rangedInput)
-  const d = distance(input.archer ? feet : me,mob);
-  const limit = input.archer && mob.id === focus ? full : reach;
   const open = clear(mob);
   if (open) {
-    // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
-    const skill = ready.find(s => d <= (input.archer || mage ? Math.min(s.reach,limit) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
+    const skill = skillFor(mob);
     if (skill) return {kind:"attack",target:mob,skill:skill.id};
   }
-  if (d <= limit && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};
+  if (range(mob) <= limitOf(mob) && open) return config.basic ? {kind:"attack",target:mob} : {kind:"wait"};
+  if (config.hold) return {kind:"wait"};
   return {kind:"approach",id:mob.id,point:mob,gap:open ? (input.archer ? reach - STOP_INSIDE : reach * .78) : 24};
 }

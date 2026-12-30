@@ -110,7 +110,7 @@ test("G12.14 AUTO save v5: old saves tick the new Archer attacks once; an Archer
 });
 
 test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · เซฟเก่าติ๊กฟันฉับ โล่ผลักให้ครั้งเดียว · ว่าง = ว่าง · พักหายใจลึกไม่ใช่ท่าล่า",()=>{
-  assert.equal(AUTO_SAVE_VERSION,7);
+  assert.equal(AUTO_SAVE_VERSION,8);
   assert.ok(AUTO_DEFAULT.skills.includes("novice.slash") && AUTO_DEFAULT.skills.includes("novice.push"));
   assert.ok(!AUTO_DEFAULT.skills.includes("novice.breath"));
   assert.ok(AUTO_DEFAULT.skills.length<=80,"autoChoice keeps at most 80");

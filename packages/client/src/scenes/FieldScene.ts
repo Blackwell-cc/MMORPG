@@ -50,7 +50,7 @@ import {
 import { NPC_BY_ID, TALK_RANGE, atClassTrainer, type NpcDef, npcsOnMap } from "@upclass/shared/data/npcs.ts";
 import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { npcInit } from "../logic/town-markers.ts";
-import { questHunt } from "../logic/quest-hunt.ts";
+import { afterHunt, questHunt, tutorialHunt } from "../logic/quest-hunt.ts";
 import { NEXT_CHOOSE_CLASS, nextGoal, nextHop } from "../logic/next-goal.ts";
 import { PotionHint, hasSellableDrops, hpPotionCount } from "../logic/potion-hint.ts";
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
@@ -308,6 +308,8 @@ interface PendingPickup {
 const mapNameOf = (mapId: string): string => TH.mapNames[mapId] ?? TH.hud.mapFallback;
 /** เดินห่าง NPC เกินระยะคุยไปอีกเท่านี้ กล่องบทพูด/แผงกระดานปิดเอง */
 const TALK_CLOSE_SLACK = 60;
+/** (G12.31) ห่างจุดหมายของเควสไม่เกินนี้ = ถึงแถวจุดล่าแล้ว (โดนมอนตีในวงนี้ หยุดเดินแล้วเปิด AUTO เลย) */
+const QUEST_HUNT_NEAR = 400;
 /** จำรหัสท่าย้อนหลังเท่านี้ ใช้หาว่าใครเป็นผู้ตีของแต่ละการโดน */
 const ACTION_ACTORS_MAX = 256;
 
@@ -839,7 +841,14 @@ export class FieldScene extends Phaser.Scene {
       this.tutorial.frame(); // Hold the first prompt until the arrival screen has closed.
     }
     // (G10.67) นำทางหยุดเองเพราะติดหรือประตูไม่พาไป: บอกเหตุคำเดียวกับการเดินจากแผนที่
-    this.autoWalk.onAutoWalkEnd = why => { if(why !== "arrived")this.pendingMainPoint=undefined; if(why === "blocked")this.hud.notice("เส้นทางถูกกีดขวาง","warn"); };
+    this.autoWalk.onAutoWalkEnd = why => {
+      if(why !== "arrived")this.pendingMainPoint=undefined;
+      if(why === "blocked")this.hud.notice("เส้นทางถูกกีดขวาง","warn");
+      // (G12.31) บทสอนของมีนา: เดินถึงสไลม์แล้ว
+      const at=this.selfPos();
+      this.huntTried=false;
+      if(why === "arrived" && at && this.autoWalk.log.at(-1)?.target.kind === "monster")this.huntArrival={mapId:this.mapId,x:at.x,y:at.y};
+    };
     this.mainQuest = new MainQuestControl({
       connected:()=>this.link.status==="connected",position:()=>this.selfPos(),mapId:()=>this.mapId,
       walking:()=>this.questNav.isWalking("main"),
@@ -1022,7 +1031,8 @@ export class FieldScene extends Phaser.Scene {
       requested: id => this.claimedDrops.has(id) || !!this.pendingPickups.find(p => p.dropId === id),
       lastArcherSkill: () => this.lastArcherSkill,
       castBusy: () => performance.now() < this.skillBusyUntil,
-      questHunt: () => questHunt(this.mainQuest?.view, this.mapId),
+      questHunt: () => this.trackedHunt(),
+      afterHunt: id => afterHunt(this.mainQuest?.view, id),
       cancel: () => {
         this.autoRoute = undefined;
         // (G12.25) เริ่ม AUTO = เลิกนำทางทุกแบบ (เควส ข้ามแมพ ยืนรอประตู) และเลิกไล่ตีตัวที่คลิกไว้ ไม่ทำงานพร้อมกัน
@@ -1279,6 +1289,12 @@ export class FieldScene extends Phaser.Scene {
     // เฟรมที่ห่างจากเฟรมก่อนนาน (หน้าเว็บค้าง) ทำให้ ClickMover รายงาน blocked ทั้งที่ไม่ได้ติด: ส่งช่วงห่างไปให้ไม่วาดกากบาท
     this.clickMove.onStop = (rec) => {
       this.mainWalkActive=false;
+      // (G12.31) นำทางเควสเดินถึงจริงเท่านั้น · เดินเอง ถูกขวาง ล้ม = ไม่เปิด AUTO
+      if (rec === this.questWalk?.rec) {
+        if (rec.stop === "arrived") this.huntArrival = this.questWalk.point;
+        this.questWalk = undefined;
+        this.huntTried = false;
+      }
       if (rec.stop) this.walkMarks.stopped(rec, rec.stop, performance.now(), this.frameGapMs);
       if (rec === this.mapWalk) {
         this.mapWalk = undefined;
@@ -3005,6 +3021,7 @@ export class FieldScene extends Phaser.Scene {
    * หลังจากนั้น = ภารกิจเดิมจาก S2C.quest (หัวหน้า 16 ธ.ค.)
    */
   private cancelMainNavigation():void {
+    this.huntArrival=undefined;
     if(!this.pendingMainPoint&&!this.mainWalkActive)return;
     this.pendingMainPoint=undefined;this.mainWalkActive=false;
     this.autoWalk.stopAutoWalk();this.clickMove.cancel("replaced",this.selfPos(),performance.now());
@@ -3051,6 +3068,7 @@ export class FieldScene extends Phaser.Scene {
    * เลิกเดินทางจากแผนที่โลก และเลิกติดตามสมาชิก · เดิม AUTO แย่งเดินทันที ปุ่มเหมือนไม่ทำงาน
    */
   private beginQuestWalk(owner:QuestNavOwner):void {
+    this.huntArrival=undefined;
     this.cancelJourney();
     this.auto.stop("กลับมาควบคุมเอง");
     this.party.ownMove();
@@ -3065,9 +3083,45 @@ export class FieldScene extends Phaser.Scene {
       // (G10.62) แมพที่ไม่ติดกัน (เช่นเมือง → ป่า): เดินไปประตูของแมพถัดไปในเส้นทางก่อน ถึงแล้วค่อยเดินทอดต่อ
       const hop=nextHop(this.mapId,point.mapId)??point.mapId;
       if(this.autoWalk.startAutoWalk({kind:"gate",mapId:this.mapId,toMapId:hop})){this.pendingMainPoint=point;this.pendingMainFrom=this.mapId;}
-    }else this.mainWalkActive=this.clickMove.start(me,this.clickTarget(point),performance.now());
+    }else{
+      this.mainWalkActive=this.clickMove.start(me,this.clickTarget(point),performance.now());
+      const rec=this.mainWalkActive?this.clickMove.log.at(-1):undefined;
+      this.questWalk=rec&&{rec,point};
+    }
+  }
+  /** (G12.31) การเดินของกล่องเควสที่ไปจุดหมายบนแมพนี้ */
+  private questWalk?:{rec:unknown;point:{mapId:string;x:number;y:number}}|undefined;
+  /** (G12.31) เดินถึงจุดหมายของเควสแล้ว รอเปิด AUTO ให้ (ถ้าขั้นนี้เป็นล่ามอน) */
+  private huntArrival?:{mapId:string;x:number;y:number}|undefined;
+  private huntTried=false;
+  /** มอนที่เควสในกล่องให้ล่าตอนนี้บนแมพนี้: บทสอนของมีนาก่อน ไม่งั้นเควสหลักหรือเควสภูมิภาคที่ตามอยู่ */
+  private trackedHunt() {
+    return this.tutorial?.active?tutorialHunt(this.tutorial.flow.event,this.mapId):questHunt(this.mainQuest?.view,this.mapId);
+  }
+  /** (G12.31) ถึงจุดล่า หรือโดนมอนตีตอนใกล้ถึง (ในวง QUEST_HUNT_NEAR) = เปิด AUTO ให้ทำเควสนั้น */
+  private frameQuestHunt():void {
+    const me=this.selfPos();
+    if(!me||this.transferTo!==undefined)return;
+    const near=(p:{mapId:string;x:number;y:number})=>p.mapId===this.mapId&&Math.hypot(p.x-me.x,p.y-me.y)<=QUEST_HUNT_NEAR;
+    if(this.auto.hurtNow&&!this.huntTried){
+      const mob=this.autoWalk.autoWalking&&this.autoWalk.log.at(-1)?.target.kind==="monster"?this.clickMove.route?.at(-1):undefined;
+      const goal=mob?{mapId:this.mapId,x:mob.x,y:mob.y}:this.questWalk?.point;
+      if(goal&&near(goal)&&this.trackedHunt())this.huntArrival=goal;
+    }
+    const at=this.huntArrival;
+    if(!at)return;
+    // ถึงแล้วแต่ผู้เล่นสั่งเดินไปที่อื่นเอง (ระหว่างรอปิดหน้าต่าง) = ไม่เปิด
+    const left=this.clickMove.active&&!this.questWalk&&!this.autoWalk.autoWalking;
+    const hunt=!left&&near(at)&&this.selfPose.kind==="alive"?this.trackedHunt():undefined;
+    if(!hunt)this.huntArrival=undefined;
+    else if(this.auto.startForQuest(hunt)){
+      this.huntArrival=undefined;
+      // เปิดไม่ได้และบอกเหตุผลแล้ว: โดนตีซ้ำระหว่างเดินรอบนี้ไม่บอกอีก
+      this.huntTried=!this.auto.active;
+    }
   }
   private frameMainQuest():void {
+    this.frameQuestHunt();
     const pend=this.pendingMainPoint;
     if(pend&&this.transferTo===undefined&&(pend.mapId===this.mapId||(this.mapId!==this.pendingMainFrom&&!this.autoWalk.autoWalking))){
       this.pendingMainPoint=undefined;this.navigateMainQuest(pend);
@@ -3395,6 +3449,8 @@ export class FieldScene extends Phaser.Scene {
     if (this.actionMoves.size > ACTION_ACTORS_MAX) this.actionMoves.delete(this.actionMoves.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
     if (own) this.auto.acted(e);
+    // (G12.29) มอนง้างท่าใส่เรา: AUTO สู้กลับ
+    if (e.actorKind === "monster" && e.targetId === this.link.sessionId) this.auto.struck(e.actorId);
     // (G8.42) ในเมืองมีแต่หุ่นซ้อม ไม่นับว่าสู้
     if (own && !this.town) this.warpCalm.acted(e.moveId, performance.now());
     // (G9.95) เราออกท่า หรือมอนออกท่าใส่เรา = กำลังสู้: โหลดแมพข้างเคียงล่วงหน้าพัก (พักหายใจลึกไม่นับ)
@@ -3553,6 +3609,9 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
+    // (G12.29) โดนมอนตีจริง (รวมที่ท่าเดียวโดนหลายคน): AUTO สู้กลับตัวนั้น
+    const striker = e.targetId === this.link.sessionId ? this.actionActors.get(e.actionId) : undefined;
+    if (striker !== undefined && this.monsters.has(striker)) this.auto.struck(striker, !e.dodged);
     // (G3.12) ในเมืองมีแต่หุ่นวัดดาเมจ ซึ่งมีกรอบของตัวเอง
     if (!this.town) this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId);
     // (G8.42) มอนตีเรา (รวมหลบได้) หรือลูกและไฟไหม้ของเราเพิ่งโดนมอน = ยังสู้อยู่
