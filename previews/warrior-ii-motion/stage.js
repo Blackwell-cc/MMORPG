@@ -35,25 +35,56 @@ function takeoff(a,b,t){
 }
 const lean=new StrideLean();
 let t=0,elapsed=0,travel=0,phase=.47,face=1,moving=false,previous=evaluate("idle",0),start,weight=0;
+// Set both feet out, drop the pelvis and bring the chest over the lead leg.
+// The grounded pose takes over from the normal jog only between strides.
+function wolfGuard(idle){
+  const guard=solve({y:-117,lean:8,nod:-5,near:[-87,-23,0],far:[103,-25,0]});
+  // Mirror the outward bend of the other leg about the pelvis.
+  const outside=solve({x:-1,y:-116,far:[87,-23,0]}).far;
+  for(const j of ["hip","knee"])guard.near[j]={x:-outside[j].x,y:outside[j].y,a:180-outside[j].a};
+  const rise=-10+idle.chest.y-idle.root.y;
+  for(const joint of [guard.chest,guard.neck,guard.head,guard.right.shoulder,guard.left.shoulder])joint.y+=rise;
+  guard.right.shoulder.x-=22;
+  guard.right.shoulder.y+=13;
+  guard.left.shoulder.x+=1;
+  guard.left.shoulder.y+=5;
+  return guard;
+}
+function blendGuard(from,to,t){
+  const r=takeoff(from,to,t);
+  const u=t*t*(3-2*t);
+  // Project the turning knee as the boot pivots from open guard into stride.
+  const near=r.near;
+  near.knee=between(from.near.knee,to.near.knee,u);
+  near.ankle=between(from.near.ankle,to.near.ankle,u);
+  for(const [p,q] of [[near.hip,near.knee],[near.knee,near.ankle]])p.a=Math.atan2(q.y-p.y,q.x-p.x)/RAD;
+  return r;
+}
+let wolfPose=wolfGuard(previous),wolfStart;
 function advance(dt,direction){
   const run=!!direction;
   t+=dt;
-  if(run!==moving){elapsed=0;start=previous;if(run)phase=.47}
+  if(run!==moving){elapsed=0;start=previous;wolfStart=wolfPose;if(run)phase=.47}
   moving=run;
   if(run){
     face=direction;
     phase=(phase+dt*220/stride)%1;
     travel+=face*dt*220;
     previous=locomotion("jog",phase*stride);
+    wolfPose=elapsed<.12?blendGuard(wolfStart,previous,elapsed/.12):previous;
     if(elapsed<.092)previous=takeoff(start,previous,elapsed/.092);
-  }else previous=evaluate("idle",elapsed*1000);
+  }else{
+    previous=evaluate("idle",elapsed*1000);
+    const rest=wolfGuard(previous);
+    wolfPose=wolfStart&&elapsed<.15?blendGuard(wolfStart,rest,elapsed/.15):rest;
+  }
   weight=lean.sample(t,moving);
   elapsed+=dt;
 }
 // Keep the common neck, hips, knees, shoulder sockets and foot targets.
 // Class-specific arm angles are solved from the same two bone lengths.
 function poseFor(id){
-  const r=leanStride(previous,"warrior",phase,weight);
+  const r=leanStride(id===1?wolfPose:previous,"warrior",phase,weight);
   if(id===0)return r;
   const q=phase*TAU, step=moving?Math.min(elapsed/.095,1):0;
   const drive=Math.cos(q-.14)*step,follow=Math.cos(q-.52)*step;
@@ -63,18 +94,20 @@ function poseFor(id){
     const hand=at(elbow,47,0,w-b);
     return {shoulder,elbow,hand};
   }
-  // Carry the heavy blade trailing, with its point clear of the ground.
+  // Ease the elbows in for the run. Hand angles here are shaft angles
+  // in character space, so mirroring the entire rig preserves the grip.
+  const ready=id===1?1-step:0;
   return {...r,
-    right:id===1?arm(r.right,126+22*drive,105+29*follow,10+7*follow):
-      arm(r.right,126+16*drive,100+19*follow,12+4*follow),
-    left:id===1?arm(r.left,59-19*drive,40-23*follow,-12-6*follow):
+    right:id===1?arm(r.right,126+10*ready+22*drive,105+23*ready+29*follow,14+4*follow):
+      arm(r.right,126+16*drive,100+19*follow,34-12*step+5*follow),
+    left:id===1?arm(r.left,59-19*ready-19*drive,40-9*ready-23*follow,-14+4*follow):
       arm(r.left,68-10*drive,19-11*follow,-7-4*follow)};
 }
 function pivot(c,j,angle,paint){
   c.save();c.translate(j.x,j.y);c.rotate(angle*RAD);paint();c.restore();
 }
 function cloth(c,path,col,border="#311a24",w=3){
-  const p=new Path2D(path);c.fillStyle=col;c.fill(p);
+  const p=new Path2D(path);if(col){c.fillStyle=col;c.fill(p)}
   if(w){c.lineWidth=w;c.strokeStyle=border;c.stroke(p)}
 }
 function fade(c,x,y,x1,y1,colors){
@@ -94,6 +127,7 @@ function paint(c,id,r){
     pivot(c,b.ankle,b.ankle.a,()=>{
       // A rounded tongue under the instep closes the gap at extreme ankle pitch.
       c.fillStyle=legs?"#46393a":"#472415";c.beginPath();c.ellipse(-2,-9,24,20,0,0,TAU);c.fill();
+      if(id===1&&!far&&!moving)c.scale(-1,1);
       part(legs,"boot",-34,-29,far?99:89,53);
     });
   }
@@ -115,18 +149,37 @@ function paint(c,id,r){
       part(armor,"hand",-29,-33,58,60);
     });
   }
+  function axe(b,far){
+    // Both palms support the haft. Draw the haft between palm and fingers.
+    const a=(far?-1:1)*(id===1?Math.abs(b.hand.a):16);
+    pivot(c,b.hand,a,()=>{
+      if(!far)c.scale(-1,1);
+      if(!armor)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
+      c.scale(.97,.97);
+      c.drawImage(sheets[0],781,851,260,316,-56,-114,102,218);
+      c.drawImage(sheets[0],1036,851,215,316,43,-114,144,218);
+      if(armor)return;
+      const skin=fade(c,0,-18,0,21,["#ffe4b5","#ffbd87","#e38959","#ab5135"]);
+      cloth(c,"M-21 -6 Q-26 8 -19 14 Q-10 22 7 20 Q23 17 21 2 Q20 -5 15 -4 Q11 -8 6 -6 Q1 -10 -5 -7 L-10 -8Z",skin);
+      cloth(c,"M-10 -5 Q-5 6 -12 16 M1 -5 Q7 9 -2 18 M12 -3 Q17 8 9 18",null,"#a55138",1.7);
+      cloth(c,"M-20 -12 Q-9 -28 9 -18 Q22 -14 18 -3 Q15 6 6 4 L-3 -3 Q-5 8 -16 8",skin,"#53261e",2.3);
+      cloth(c,"M-12 -14 Q-1 -22 10 -13 L4 -12 Q-1 -15 -12 -10Z","#ffe3af",null,0);
+    });
+    if(armor)fist(b,far);
+  }
   function weapon(b,far){
     if(unarmed){fist(b,far);return}
     const metal=kit(far?"off":"main");
-    if(!metal){
-      const angle=far?b.hand.a-9:-b.hand.a-17;
-      pivot(c,b.hand,angle,()=>{
-        if(!far)c.scale(-1,1);
-        part(0,"axe",-47,-79,225,152);
+    if(!metal)return axe(b,far);
+    if(!far){
+      // Same downward, inward cut as Warrior. Mirror the art at the
+      // handle, then rotate the 45-degree blade to the wrist's pitch.
+      const pitch=id===2?b.hand.a:29;
+      const clearance=Math.asin(Math.min(1,(-b.hand.y-12)/226))/RAD;
+      pivot(c,b.hand,Math.min(pitch,clearance)-45,()=>{
+        c.scale(-1,1);
+        part(1,"sword",-166,-29,198,191);
       });
-    }else if(!far){
-      const pitch=Math.min(30,Math.asin(Math.min(1,(-b.hand.y-10)/237))/RAD);
-      pivot(c,b.hand,45-Math.min(pitch,17+b.hand.a),()=>part(1,"sword",-166,-29,198,191));
     }
     fist(b,far);
     if(metal&&far)pivot(c,b.hand,b.hand.a,()=>part(1,"shield",-59,-109,161,199));
@@ -154,7 +207,7 @@ function paint(c,id,r){
   sleeve(r.right,false);
   pivot(c,r.right.shoulder,r.chest.a*.65,()=>{
     if(armor)part(1,"shoulder",-46,-35,94,76);
-    else part(0,"shoulder",-114,-45,150,99);
+    else part(0,"shoulder",-112,-72,153,98);
   });
   pivot(c,r.neck,r.neck.a,()=>{
     if(id===1){
@@ -175,7 +228,7 @@ function paint(c,id,r){
   c.restore();
 }
 const canvases=[...document.querySelectorAll("canvas")];
-let showRig=false,actual=false,paused=false,slow=false,mode="demo",demoTime=0,mirror=1;
+let showRig=false,actual=false,paused=false,slow=false,mode=location.hash==="#capture"?"demo":"idle",demoTime=0,mirror=1;
 function inspect(c,r){
   c.lineWidth=3;c.strokeStyle="#173434";c.fillStyle="#5ffff1";
   for(const chain of [[r.near.ankle,r.near.knee,r.near.hip,r.root,r.far.hip,r.far.knee,r.far.ankle],
@@ -209,14 +262,13 @@ function draw(){
     c.fillStyle=shadow;c.fillRect(-188,-185,376,370);c.restore();
     c.scale(dir,1);
     const r=poseFor(i);
-    if(reference&&i){
-      const img=get(i===1?"wolfRef":"lionRef");
-      const h=i===1?456:464,w=h*img.naturalWidth/img.naturalHeight;
-      c.drawImage(img,-w/2,-h+(i===1?6:15),w,h);
+    if(reference&&i===1){
+      const img=get("wolfRef"),h=445,w=h*img.naturalWidth/img.naturalHeight;
+      c.drawImage(img,-w/2,-h+8,w,h);
     }else{paint(c,i,r);if(showRig)inspect(c,r)}
     c.restore();
   }
-  const txt=reference?"ภาพต้นแบบ":paused?"หยุดภาพ":moving?(face*mirror>0?"เดินขวา":"เดินซ้าย"):"ยืน";
+  const txt=reference?"ต้นแบบ Berserker":paused?"หยุดภาพ":moving?(face*mirror>0?"เดินขวา":"เดินซ้าย"):"ยืน";
   if(get("status").textContent!==txt)get("status").textContent=txt;
 }
 function update(dt){
@@ -230,8 +282,9 @@ function refresh(){
   for(const [id,on] of Object.entries({ref:reference,empty:unarmed,actual,bones:showRig,slow,pause:paused,dark:document.body.classList.contains("dark")}))get(id).setAttribute("aria-pressed",on);
   get("pause").textContent=paused?"เล่นต่อ":"หยุดภาพ";
   function caption(id){
-    if(unarmed&&!reference)return "· มือเปล่า";
-    const sword=id^Number(swap.main&&!reference),shield=id^Number(swap.off&&!reference);
+    if(unarmed&&(!reference||id===1))return "· มือเปล่า";
+    const live=!reference||id===1;
+    const sword=id^Number(swap.main&&live),shield=id^Number(swap.off&&live);
     if(!sword&&!shield)return "· ขวานคู่";
     return "· "+(sword?"ดาบใหญ่":"ขวาน")+"และ"+(shield?"โล่":"ขวาน")
   }
@@ -271,7 +324,7 @@ window.addEventListener("keyup",e=>{
 });
 window.addEventListener("blur",()=>{if(held.size){held.clear();play("idle")}});
 window.addEventListener("resize",()=>{resize();draw()});
-Promise.all([...sheets,base.face,base.parts,get("wolfRef"),get("lionRef")].map(i=>i.decode()).concat(document.fonts.ready)).then(()=>{
+Promise.all([...sheets,base.face,base.parts,get("wolfRef")].map(i=>i.decode()).concat(document.fonts.ready)).then(()=>{
   resize();refresh();
   if(location.hash==="#capture"){
     window.frame=dt=>{update(dt);draw()};return;
