@@ -9,7 +9,7 @@ import type { CareerContext } from "../ui/career-dialog.ts";
 import { ensureStyle as ensureD2Style, place } from "../ui/shop-d2.ts";
 import { el } from "../ui/town-panels.ts";
 import { SkillResetButton } from "../ui/skill-reset.ts";
-import type { ResetState } from "../logic/skill-reset.ts";
+import { ranksDropped, type ResetState } from "../logic/skill-reset.ts";
 import { TH } from "../logic/text-th.ts";
 import "./mage-skill-board.css";
 
@@ -304,6 +304,7 @@ export function mage541Picker(options:{
       needsTicket=ticket;
       if(!changedTicket && available===points && Object.keys(next).length===Object.keys(ranks).length &&
         Object.keys(next).every(key=>next[key]===ranks[key])) return;
+      if(ranksDropped(ranks,next)) plan={}; // (G4.48) รีเซ็ตแต้มแล้ว: ล้างแผนที่วางค้างไว้
       ranks=next;
       points=available;
       for(const id of Object.keys(plan)) if(plan[id]!<=base(MAGE_SKILL_BOOK.get(id)!)) delete plan[id];

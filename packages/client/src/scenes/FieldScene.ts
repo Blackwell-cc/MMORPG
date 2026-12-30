@@ -97,6 +97,8 @@ import { FRAME_BROKEN, FRAME_BROKEN_EVENT, FrameGuard } from "../logic/frame-gua
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
+import { skillBoardOf } from "../logic/skill-reset.ts";
+import type { ArcherResetDeps } from "../ui/archer-skill-board.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
 import { townMark } from "../logic/quest-box.ts";
@@ -949,7 +951,7 @@ export class FieldScene extends Phaser.Scene {
       // (G5.112) หน้าต่าง Mage ไม่ได้อยู่ใน HUD: หมดเวลารอหรือถูกปฏิเสธ ก็ต้องเลิกขึ้น "กำลังบันทึก…"
       failed: (kind, text) => {
         if (kind === "skills") this.mage541Window?.outcome(false, text);
-        else if (kind === "reset") this.mage541Window?.resetOutcome(text);
+        else if (kind === "reset") this.showResetResult(text);
       },
     });
     this.storage = new StorageControl({
@@ -1183,7 +1185,7 @@ export class FieldScene extends Phaser.Scene {
       // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
       l.on("resetSkillsResult", (e) => {
         this.growthReq.onResetResult(e);
-        this.mage541Window?.resetOutcome(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
+        this.showResetResult(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
       }),
       // (G10.65) เซิร์ฟเวอร์บอกตอนเข้าห้องว่าคุยกับครูนาเดียแล้วหรือยัง
       l.on("classPath",e=>{if(this.classPath)this.classPath.talked=e.talked===true;this.classPathPage?.update();}),
@@ -2324,10 +2326,20 @@ export class FieldScene extends Phaser.Scene {
     this.hud.notice(TH.skills.resetPoints.going, "info");
     this.classPath.goTo();
   }
+  /** (G4.47) ทางรีเซ็ตเดียวกันสำหรับผังที่อยู่นอก HUD (playtest/cleric-light.ts) */
+  readonly skillReset: ArcherResetDeps = { info: () => this.resetInfo(), send: () => this.growthReq.requestReset(), go: () => this.goReset() };
+  /** (G4.8 G4.47) ผลรีเซ็ตของผังที่ฉากเปิดเอง (Mage Cleric) · ผังใน HUD รู้จาก growthOutcome */
+  private showResetResult(text: string): void {
+    this.mage541Window?.resetOutcome(text);
+    this.events.emit("cleric:reset", text);
+  }
   /** (G4.41) ปุ่มในหน้าคุยของครูนาเดีย: เปิดผังสกิลของอาชีพนี้พร้อมกล่องถามรีเซ็ต */
   private openSkillReset(): void {
     this.hud.openSkillReset?.();
-    if (!this.isMageClass()) return;
+    const me = this.link.state?.players?.get(this.link.sessionId);
+    const board = skillBoardOf(me && equipmentClassOf(me));
+    if (board === "cleric") return void this.events.emit("cleric:skills", true);
+    if (board !== "mage") return;
     if (!this.mageWindowOpen) this.openMage541();
     this.mage541Window?.askReset();
   }
@@ -3995,6 +4007,8 @@ export class FieldScene extends Phaser.Scene {
     this.mage541Window?.setGrowth(this.knownSkillRanks,this.mageSkillPoints,this.resetNeedsTicket);
     // (G5.77 แชมป์) แถบลัดรู้อาชีพจากเซิร์ฟเวอร์: Archer/Mage ที่เปลี่ยนอาชีพจาก Novice ไม่มี ?archer=1 ใน URL
     this.potions.slots.setJob(hotbarJob(g, this.link.state?.players?.get(this.link.sessionId)));
+    // (G4.48) รีเซ็ตแต้มแล้ว: สกิลที่ไม่ได้เรียนแล้วออกจากแถบ (AUTO ใช้เฉพาะท่าที่เรียนแล้วบนแถบ)
+    if (before && this.potions.slots.forget(before, this.knownSkillRanks)) this.hotbar?.update();
     this.potions.slots.syncArcher(this.knownSkillRanks);
     // (G5.79) Mage ที่เปลี่ยนอาชีพ: สกิลที่เรียนแล้วลงช่องว่างครั้งเดียว (ตัว ?mage=1 ไม่เปลี่ยน)
     this.potions.slots.syncMage(this.knownSkillRanks);

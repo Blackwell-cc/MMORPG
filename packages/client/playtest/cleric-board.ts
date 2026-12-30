@@ -2,6 +2,9 @@ import { SKILL_LINES, SKILL_NODES } from "../src/logic/skill-tree.ts";
 import { place } from "../src/ui/shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "../src/ui/skill-frame.ts";
 import { startPicture } from "../src/art/ui/board-picture.ts";
+import { SkillResetButton } from "../src/ui/skill-reset.ts";
+import type { ArcherResetDeps } from "../src/ui/archer-skill-board.ts";
+import { TH } from "../src/logic/text-th.ts";
 import "../src/ui/archer-skill-board.css";
 import "./cleric-board.css";
 import atlas from "../../../previews/cleric-skill-board/icons.png?url";
@@ -48,17 +51,25 @@ export function createClericBoard(
     learn: (rank: number, verdict: number, plan: Plan) => void;
     /** (G5.128) กดค้างที่สกิลที่เรียนแล้ว: ลากไปวางบนแถบลัด · มือถือ = แตะแล้วเลือกช่อง */
     drag?: (id: Id, e: PointerEvent) => void;
+    /** (G4.47) ปุ่มรีเซ็ตแต้มแทน "ดูแผน" เหมือนทุกอาชีพ */
+    reset?: ArcherResetDeps;
+    /** (G4.8) รีเซ็ตต้องใช้ตั๋ว (growth.skillResetNeedsTicket) */
+    needsTicket?: boolean;
   },
 ) {
-  const start = field?.plan ?? { ...empty(), lance: field?.rank ?? 0, verdict: field?.verdict ?? 0 };
+  let needsTicket = field?.needsTicket === true;
+  let start = field?.plan ?? { ...empty(), lance: field?.rank ?? 0, verdict: field?.verdict ?? 0 };
   const available = (id: Id) =>
     !field || !!field.plan || id === "lance" || (id === "verdict" && field.verdict !== undefined);
   let plan: Plan = field ? { ...start } : { ...example },
     budget = field?.left !== undefined ? field.left + sum(start) : budgetAt(field ? 10 : 50),
     current: Id = start.lance >= 5 && field?.verdict !== undefined ? "verdict" : "lance",
     feedback = "";
+  /** (G4.47) ส่งรีเซ็ตหรืออัปสกิลไปแล้ว รอผล: ยังไม่ให้แก้แผน */
+  const waiting = () => field?.reset?.info().pending === true;
   function block(delta: number) {
     if (!available(current)) return "ยังไม่เปิดใช้ในสนามนี้";
+    if (waiting()) return "กำลังบันทึก…";
     if (field && delta < 0 && plan[current] <= start[current]) return "ยืนยันแล้ว";
     if (delta > 0) {
       if (plan[current] >= byId[current].max) return "เรียนเต็มแล้ว";
@@ -134,6 +145,22 @@ export function createClericBoard(
         ? "ศรสุริยัน และ แสงพิพากษา"
         : "สนามนี้เปิดเฉพาะศรสุริยัน";
   }
+  const reset = field?.reset;
+  const resetPoints =
+    reset &&
+    new SkillResetButton(ui.summary, ui.frame, {
+      // ทุกสกิลของ Cleric เริ่มที่ 0: แต้มที่ได้คืน = แต้มที่ลงไว้ทั้งหมด
+      state: () => ({ ...reset.info(), refund: sum(start), needsTicket }),
+      send: () => {
+        const sent = reset.send();
+        if (sent) {
+          feedback = TH.skills.resetPoints.sending;
+          render();
+        }
+        return sent;
+      },
+      go: () => reset.go(),
+    });
   const nodes = new Map<Id, ReturnType<typeof createSkillNode> & { x: number; y: number }>();
   const counts: HTMLElement[] = [];
   function title(label: string, color: string, x: number, y: number) {
@@ -200,7 +227,7 @@ export function createClericBoard(
     select(current);
   };
   ui.confirm.onclick = () => {
-    if (!valid(plan, budget)) return;
+    if (!valid(plan, budget) || waiting()) return;
     if (field) {
       field.learn(plan.lance, plan.verdict, plan);
       return;
@@ -215,7 +242,8 @@ export function createClericBoard(
       { dt } = ui;
     const sources = new Set(gates(current, plan).flatMap((g) => g.ids));
     ui.points.textContent = `แต้มคงเหลือ ${budget - sum(plan)}`;
-    ui.summary.textContent = `ดูแผน · ${skills.filter((s) => plan[s.id]).length} สกิล · ${sum(plan)} แต้ม ▾`;
+    if (resetPoints) resetPoints.render();
+    else ui.summary.textContent = `ดูแผน · ${skills.filter((s) => plan[s.id]).length} สกิล · ${sum(plan)} แต้ม ▾`;
     [...paths.map((p) => p.ids), shared].forEach(
       (ids, i) => (counts[i]!.textContent = `${ids.filter((k) => plan[k]).length}/${ids.length}`),
     );
@@ -368,10 +396,44 @@ export function createClericBoard(
     dt.btnCost.textContent = rank < s.max ? "ใช้ 1 แต้ม" : "";
     ui.confirm.disabled = !valid(plan, budget) || !sum(plan);
     ui.confirm.textContent = field ? "ยืนยันอัปสกิล" : "ตรวจแผนทดลอง";
-    if (field) ui.confirm.disabled = sum(plan) <= sum(start);
+    if (field) {
+      const added = sum(plan) - sum(start);
+      ui.confirm.disabled = added <= 0 || waiting();
+      // ปุ่ม "ดูแผน" กลายเป็นรีเซ็ตแต้ม: จำนวนสกิลและแต้มในแผนอยู่ที่ปุ่มยืนยัน (แบบเดียวกับอาชีพอื่น)
+      if (added > 0)
+        ui.confirm.textContent = `ยืนยันอัปสกิล · ${skills.filter((k) => plan[k.id] > start[k.id]).length} สกิล · ${added} แต้ม`;
+    }
     ui.reset.disabled = field ? sum(plan) <= sum(start) : !sum(plan);
   }
   ui.frame.querySelectorAll("img").forEach(startPicture);
   render();
-  return ui;
+  return {
+    ...ui,
+    /** (G4.47) ค่าเติบโตใหม่จากเซิร์ฟเวอร์ · ระดับสกิลเปลี่ยน (รีเซ็ต) = ล้างแผนที่วางค้างไว้ */
+    sync(next: { plan: Plan; left: number; job: number; needsTicket: boolean }) {
+      const total = next.left + sum(next.plan);
+      const changed = skills.some((s) => next.plan[s.id] !== start[s.id]);
+      if (!changed && total === budget && next.needsTicket === needsTicket && selector.value === String(next.job)) return;
+      needsTicket = next.needsTicket;
+      budget = total;
+      selector.value = String(next.job);
+      if (changed) {
+        start = { ...next.plan };
+        feedback = "";
+      }
+      if (changed || sum(plan) > budget) plan = { ...start };
+      render();
+    },
+    /** (G4.41) ปุ่มในหน้าคุยของครูนาเดีย: ถามเลย */
+    askReset() {
+      resetPoints?.askNow();
+    },
+    /** (G4.8) ผลรีเซ็ตแต้ม สำเร็จหรือไม่สำเร็จ (ระดับใหม่มาทาง sync) */
+    resetOutcome(message: string) {
+      feedback = message;
+      render();
+    },
+    /** Esc: ปิดกล่องยืนยันก่อน · true = มีกล่องให้ปิด */
+    dismiss: () => resetPoints?.dismiss() ?? false,
+  };
 }
