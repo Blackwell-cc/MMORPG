@@ -1,0 +1,1641 @@
+{
+  "status": "proposed",
+  "name": "ผู้เฝ้าระฆังสน",
+  "tiers": [
+    {
+      "count": 2,
+      "bonus": {
+        "hp": 32,
+        "mp": 10
+      }
+    },
+    {
+      "count": 3,
+      "bonus": {
+        "break": 200,
+        "guard": 100
+      }
+    }
+  ],
+  "gear": [
+    {
+      "id": "bp-warrior-0",
+      "name": "หมวกเกราะหูพยัคฆ์",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 3,
+        "agi": 0,
+        "vit": 4,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 740,
+      "from": [
+        [
+          "เต่าระฆังโบราณ",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-warrior-1",
+      "name": "เกราะเขี้ยวผู้พิทักษ์",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 7,
+        "int": 0,
+        "dex": 0,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 13
+      },
+      "sell": 940,
+      "from": [
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-warrior-2",
+      "name": "กางเกงเกราะสนสำริด",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 4,
+        "vit": 2,
+        "int": 0,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 780,
+      "from": [
+        [
+          "แมงมุมยางอำพัน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-warrior-3",
+      "name": "ดาบยาวสันอำพัน",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "right-hand",
+      "kind": "sword",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 9,
+        "agi": 2,
+        "vit": 1,
+        "int": 0,
+        "dex": 3,
+        "luk": 0
+      },
+      "bonus": {
+        "atk": 37
+      },
+      "sell": 1140,
+      "from": [
+        [
+          "เต่าระฆังโบราณ",
+          "0.06%"
+        ],
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.02%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-warrior-4",
+      "name": "โล่ระฆังไพร",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "left-hand",
+      "kind": "shield",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 1,
+        "agi": 0,
+        "vit": 6,
+        "int": 0,
+        "dex": 2,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 24
+      },
+      "sell": 940,
+      "from": [
+        [
+          "เต่าระฆังโบราณ",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-mage-0",
+      "name": "หมวกเวทลูกสน",
+      "roles": [
+        "Mage"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 4,
+        "dex": 3,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 740,
+      "from": [
+        [
+          "หอยเกราะลูกสน",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-mage-1",
+      "name": "เสื้อคลุมกิ่งอำพัน",
+      "roles": [
+        "Mage"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 7,
+        "int": 0,
+        "dex": 0,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 13
+      },
+      "sell": 940,
+      "from": [
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-mage-2",
+      "name": "กางเกงชายปักสน",
+      "roles": [
+        "Mage"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 4,
+        "vit": 2,
+        "int": 0,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 780,
+      "from": [
+        [
+          "แมงมุมยางอำพัน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-mage-3",
+      "name": "คทารากอำพัน",
+      "roles": [
+        "Mage",
+        "Cleric"
+      ],
+      "slot": "right-hand",
+      "kind": "staff",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 1,
+        "int": 11,
+        "dex": 3,
+        "luk": 0
+      },
+      "bonus": {
+        "matk": 46
+      },
+      "sell": 1140,
+      "from": [
+        [
+          "แมงมุมยางอำพัน",
+          "0.06%"
+        ],
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.02%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-mage-4",
+      "name": "ตำราเรซินโบราณ",
+      "roles": [
+        "Mage",
+        "Cleric"
+      ],
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 3,
+        "int": 1,
+        "dex": 4,
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 48,
+        "def": 6,
+        "matk": 11
+      },
+      "sell": 940,
+      "from": [
+        [
+          "แมงมุมยางอำพัน",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-archer-0",
+      "name": "ฮู้ดเข็มสน",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 3,
+        "vit": 0,
+        "int": 0,
+        "dex": 4,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 740,
+      "from": [
+        [
+          "หัวขวานหงอนเพลิง",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-archer-1",
+      "name": "เสื้อพรานคอขน",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 7,
+        "int": 0,
+        "dex": 0,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 13
+      },
+      "sell": 940,
+      "from": [
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-archer-2",
+      "name": "กางเกงพรานไพร",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 4,
+        "vit": 2,
+        "int": 0,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 780,
+      "from": [
+        [
+          "แมงมุมยางอำพัน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-archer-3",
+      "name": "ธนูรากสนโค้ง",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "right-hand",
+      "kind": "bow",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 6,
+        "vit": 4,
+        "int": 0,
+        "dex": 14,
+        "luk": 0
+      },
+      "bonus": {
+        "atk": 33
+      },
+      "sell": 1140,
+      "from": [
+        [
+          "หัวขวานหงอนเพลิง",
+          "0.06%"
+        ],
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.02%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-archer-4",
+      "name": "ซองลูกธนูหงอนชาด",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "left-hand",
+      "kind": "quiver",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "bonus": {
+        "hp": 32,
+        "def": 3
+      },
+      "sell": 940,
+      "from": [
+        [
+          "หัวขวานหงอนเพลิง",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-assassin-0",
+      "name": "หน้ากากผ้าเงาชาด",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 4,
+        "vit": 0,
+        "int": 0,
+        "dex": 2,
+        "luk": 2
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 740,
+      "from": [
+        [
+          "แมงมุมยางอำพัน",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-assassin-1",
+      "name": "เสื้อกรงเล็บเงา",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 7,
+        "int": 0,
+        "dex": 0,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 13
+      },
+      "sell": 940,
+      "from": [
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-assassin-2",
+      "name": "กางเกงเงาสน",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 4,
+        "vit": 2,
+        "int": 0,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 780,
+      "from": [
+        [
+          "แมงมุมยางอำพัน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-assassin-3",
+      "name": "มีดเขี้ยวสน",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "right-hand",
+      "kind": "dagger",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 7,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "bonus": {
+        "atk": 24
+      },
+      "sell": 1140,
+      "from": [
+        [
+          "ปลาครีบเข็มสน",
+          "0.06%"
+        ],
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.02%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-assassin-4",
+      "name": "มีดเขี้ยวสน (รอง)",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "left-hand",
+      "kind": "offDagger",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 4
+      },
+      "bonus": {
+        "def": 15
+      },
+      "sell": 940,
+      "from": [
+        [
+          "ปลาครีบเข็มสน",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-cleric-0",
+      "name": "หมวกพิธีรวงสน",
+      "roles": [
+        "Cleric"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 3,
+        "int": 4,
+        "dex": 1,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 740,
+      "from": [
+        [
+          "หอยเกราะลูกสน",
+          "0.08%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-cleric-1",
+      "name": "เสื้อคลุมพิธีระฆัง",
+      "roles": [
+        "Cleric"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 7,
+        "int": 0,
+        "dex": 0,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 13
+      },
+      "sell": 940,
+      "from": [
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-cleric-2",
+      "name": "กางเกงชายผ้าพิธี",
+      "roles": [
+        "Cleric"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 4,
+        "vit": 2,
+        "int": 0,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 7
+      },
+      "sell": 780,
+      "from": [
+        [
+          "แมงมุมยางอำพัน",
+          "0.028%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-cleric-3",
+      "name": "คทาระฆังสำริด",
+      "roles": [
+        "Mage",
+        "Cleric"
+      ],
+      "slot": "right-hand",
+      "kind": "staff",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 4,
+        "int": 9,
+        "dex": 2,
+        "luk": 0
+      },
+      "bonus": {
+        "matk": 42
+      },
+      "sell": 1140,
+      "from": [
+        [
+          "หอยเกราะลูกสน",
+          "0.06%"
+        ],
+        [
+          "แมวป่าเขี้ยวรากสน",
+          "0.02%"
+        ]
+      ]
+    },
+    {
+      "id": "bp-cleric-4",
+      "name": "ตำราเสียงกังวาน",
+      "roles": [
+        "Mage",
+        "Cleric"
+      ],
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "level": 40,
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 4,
+        "int": 2,
+        "dex": 3,
+        "luk": 0
+      },
+      "bonus": {
+        "mp": 60,
+        "def": 8,
+        "matk": 8
+      },
+      "sell": 940,
+      "from": [
+        [
+          "เต่าระฆังโบราณ",
+          "0.08%"
+        ]
+      ]
+    }
+  ],
+  "goods": [
+    {
+      "id": "bp-heart",
+      "name": "หัวใจระฆังสน",
+      "pool": "mapRare",
+      "sell": 2700
+    },
+    {
+      "id": "bp-pine-snail-material",
+      "name": "เกล็ดสนเคลือบยาง",
+      "pool": "material",
+      "sell": 44,
+      "basePrice": 19
+    },
+    {
+      "id": "bp-pine-snail-trade",
+      "name": "เข็มสนแห้ง",
+      "pool": "trade",
+      "sell": 37,
+      "basePrice": 16
+    },
+    {
+      "id": "bp-pine-snail-collectible",
+      "name": "เปลือกก้นหอยมอส",
+      "pool": "collectible",
+      "sell": 44,
+      "basePrice": 44
+    },
+    {
+      "id": "bp-pine-snail-treasure",
+      "name": "ไข่มุกเกลียวสน",
+      "pool": "treasure",
+      "sell": 245,
+      "basePrice": 245
+    },
+    {
+      "id": "bp-crest-pecker-material",
+      "name": "ขนหงอนชาด",
+      "pool": "material",
+      "sell": 46,
+      "basePrice": 20
+    },
+    {
+      "id": "bp-crest-pecker-trade",
+      "name": "เศษไม้สน",
+      "pool": "trade",
+      "sell": 39,
+      "basePrice": 17
+    },
+    {
+      "id": "bp-crest-pecker-collectible",
+      "name": "ขนปีกลายคู่",
+      "pool": "collectible",
+      "sell": 46,
+      "basePrice": 46
+    },
+    {
+      "id": "bp-crest-pecker-treasure",
+      "name": "นกหวีดไม้ก้องไพร",
+      "pool": "treasure",
+      "sell": 260,
+      "basePrice": 260
+    },
+    {
+      "id": "bp-needle-fin-material",
+      "name": "ครีบเข็มฟ้า",
+      "pool": "material",
+      "sell": 46,
+      "basePrice": 20
+    },
+    {
+      "id": "bp-needle-fin-trade",
+      "name": "เกล็ดเงิน",
+      "pool": "trade",
+      "sell": 39,
+      "basePrice": 17
+    },
+    {
+      "id": "bp-needle-fin-collectible",
+      "name": "น้ำบ่อสนเอน",
+      "pool": "collectible",
+      "sell": 48,
+      "basePrice": 48
+    },
+    {
+      "id": "bp-needle-fin-treasure",
+      "name": "มุกธารแก้ว",
+      "pool": "treasure",
+      "sell": 275,
+      "basePrice": 275
+    },
+    {
+      "id": "bp-resin-spider-material",
+      "name": "ด้ายใยอำพัน",
+      "pool": "material",
+      "sell": 48,
+      "basePrice": 21
+    },
+    {
+      "id": "bp-resin-spider-trade",
+      "name": "เขี้ยวแมงมุม",
+      "pool": "trade",
+      "sell": 41,
+      "basePrice": 18
+    },
+    {
+      "id": "bp-resin-spider-collectible",
+      "name": "หยดยางสน",
+      "pool": "collectible",
+      "sell": 51,
+      "basePrice": 51
+    },
+    {
+      "id": "bp-resin-spider-treasure",
+      "name": "อำพันกักกิ่งสน",
+      "pool": "treasure",
+      "sell": 290,
+      "basePrice": 290
+    },
+    {
+      "id": "bp-bell-tortoise-material",
+      "name": "แผ่นสำริดเก่า",
+      "pool": "material",
+      "sell": 51,
+      "basePrice": 22
+    },
+    {
+      "id": "bp-bell-tortoise-trade",
+      "name": "มอสหิน",
+      "pool": "trade",
+      "sell": 44,
+      "basePrice": 19
+    },
+    {
+      "id": "bp-bell-tortoise-collectible",
+      "name": "ลูกตุ้มระฆัง",
+      "pool": "collectible",
+      "sell": 54,
+      "basePrice": 54
+    },
+    {
+      "id": "bp-bell-tortoise-treasure",
+      "name": "ระฆังสนโบราณ",
+      "pool": "treasure",
+      "sell": 305,
+      "basePrice": 305
+    },
+    {
+      "id": "bp-root-lynx-material",
+      "name": "กรงเล็บรากสน",
+      "pool": "material",
+      "sell": 53,
+      "basePrice": 23
+    },
+    {
+      "id": "bp-root-lynx-trade",
+      "name": "ขนลายเพลิง",
+      "pool": "trade",
+      "sell": 46,
+      "basePrice": 20
+    },
+    {
+      "id": "bp-root-lynx-collectible",
+      "name": "เขี้ยวคมงา",
+      "pool": "collectible",
+      "sell": 57,
+      "basePrice": 57
+    },
+    {
+      "id": "bp-root-lynx-treasure",
+      "name": "เขี้ยวราชันลายชาด",
+      "pool": "treasure",
+      "sell": 325,
+      "basePrice": 325
+    }
+  ],
+  "herbs": [
+    {
+      "id": "hw-starbloom",
+      "name": "ดอกดาวชาด",
+      "sell": 5,
+      "pool": "herb"
+    },
+    {
+      "id": "hw-falls-orchid",
+      "name": "กล้วยไม้ม่านธาร",
+      "sell": 5,
+      "pool": "herb"
+    }
+  ],
+  "recipes": [
+    {
+      "name": "หอยเกราะลูกสน",
+      "levels": [
+        36,
+        37
+      ],
+      "rows": [
+        {
+          "itemTypeId": "bp-heart",
+          "chance": 0.0001,
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "bp-pine-snail-material",
+          "chance": 0.38,
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "bp-pine-snail-trade",
+          "chance": 0.14,
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "bp-pine-snail-collectible",
+          "chance": 0.03,
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "bp-pine-snail-treasure",
+          "chance": 0.003,
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "chance": 0.3,
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "bp-mage-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        },
+        {
+          "itemTypeId": "bp-cleric-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        },
+        {
+          "itemTypeId": "bp-cleric-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0012,
+          "net": 0.0006
+        }
+      ],
+      "gear": 0.0022,
+      "chance": 0.3879,
+      "gold": 14.255,
+      "windGold": 14.415000000000001
+    },
+    {
+      "name": "หัวขวานหงอนเพลิง",
+      "levels": [
+        37,
+        38
+      ],
+      "rows": [
+        {
+          "itemTypeId": "bp-heart",
+          "chance": 0.0001,
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "bp-crest-pecker-material",
+          "chance": 0.38,
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "bp-crest-pecker-trade",
+          "chance": 0.14,
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "bp-crest-pecker-collectible",
+          "chance": 0.03,
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "bp-crest-pecker-treasure",
+          "chance": 0.003,
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "chance": 0.3,
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "bp-archer-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        },
+        {
+          "itemTypeId": "bp-archer-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0012,
+          "net": 0.0006
+        },
+        {
+          "itemTypeId": "bp-archer-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        }
+      ],
+      "gear": 0.0022,
+      "chance": 0.3879,
+      "gold": 14.967199999999998,
+      "windGold": 15.215200000000003
+    },
+    {
+      "name": "ปลาครีบเข็มสน",
+      "levels": [
+        38,
+        39
+      ],
+      "rows": [
+        {
+          "itemTypeId": "bp-heart",
+          "chance": 0.0001,
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "bp-needle-fin-material",
+          "chance": 0.38,
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "bp-needle-fin-trade",
+          "chance": 0.14,
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "bp-needle-fin-collectible",
+          "chance": 0.03,
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "bp-needle-fin-treasure",
+          "chance": 0.003,
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "chance": 0.3,
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "bp-assassin-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0012,
+          "net": 0.0006
+        },
+        {
+          "itemTypeId": "bp-assassin-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        }
+      ],
+      "gear": 0.0014,
+      "chance": 0.3871,
+      "gold": 14.480199999999998,
+      "windGold": 15.916199999999998
+    },
+    {
+      "name": "แมงมุมยางอำพัน",
+      "levels": [
+        39,
+        40
+      ],
+      "rows": [
+        {
+          "itemTypeId": "bp-heart",
+          "chance": 0.0001,
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "bp-resin-spider-material",
+          "chance": 0.38,
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "bp-resin-spider-trade",
+          "chance": 0.14,
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "bp-resin-spider-collectible",
+          "chance": 0.03,
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "bp-resin-spider-treasure",
+          "chance": 0.003,
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "chance": 0.3,
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "bp-warrior-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-mage-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-mage-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0012,
+          "net": 0.0006
+        },
+        {
+          "itemTypeId": "bp-mage-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        },
+        {
+          "itemTypeId": "bp-archer-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-assassin-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        },
+        {
+          "itemTypeId": "bp-assassin-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-cleric-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        }
+      ],
+      "gear": 0.0035999999999999995,
+      "chance": 0.38930000000000003,
+      "gold": 16.746399999999998,
+      "windGold": 15.814399999999997
+    },
+    {
+      "name": "เต่าระฆังโบราณ",
+      "levels": [
+        40,
+        41,
+        42
+      ],
+      "rows": [
+        {
+          "itemTypeId": "bp-heart",
+          "chance": 0.0001,
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "bp-bell-tortoise-material",
+          "chance": 0.38,
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "bp-bell-tortoise-trade",
+          "chance": 0.14,
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "bp-bell-tortoise-collectible",
+          "chance": 0.03,
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "bp-bell-tortoise-treasure",
+          "chance": 0.003,
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "chance": 0.3,
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "bp-warrior-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        },
+        {
+          "itemTypeId": "bp-warrior-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0012,
+          "net": 0.0006
+        },
+        {
+          "itemTypeId": "bp-warrior-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        },
+        {
+          "itemTypeId": "bp-cleric-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0016,
+          "net": 0.0008
+        }
+      ],
+      "gear": 0.003,
+      "chance": 0.38870000000000005,
+      "gold": 17.212199999999996,
+      "windGold": 16.300199999999997
+    },
+    {
+      "name": "แมวป่าเขี้ยวรากสน",
+      "levels": [
+        42,
+        43
+      ],
+      "rows": [
+        {
+          "itemTypeId": "bp-heart",
+          "chance": 0.0001,
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "bp-root-lynx-material",
+          "chance": 0.38,
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "bp-root-lynx-trade",
+          "chance": 0.14,
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "bp-root-lynx-collectible",
+          "chance": 0.03,
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "bp-root-lynx-treasure",
+          "chance": 0.003,
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "chance": 0.3,
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "bp-warrior-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-warrior-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0004,
+          "net": 0.0002
+        },
+        {
+          "itemTypeId": "bp-mage-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-mage-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0004,
+          "net": 0.0002
+        },
+        {
+          "itemTypeId": "bp-archer-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-archer-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0004,
+          "net": 0.0002
+        },
+        {
+          "itemTypeId": "bp-assassin-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-assassin-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0004,
+          "net": 0.0002
+        },
+        {
+          "itemTypeId": "bp-cleric-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00056,
+          "net": 0.00028
+        },
+        {
+          "itemTypeId": "bp-cleric-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0004,
+          "net": 0.0002
+        }
+      ],
+      "gear": 0.0024,
+      "chance": 0.3880999999999999,
+      "gold": 17.485400000000006,
+      "windGold": 17.485400000000002
+    }
+  ]
+}

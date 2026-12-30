@@ -46,6 +46,20 @@ function duel(m,power,interval){
  }
  throw Error('No kill '+m.key)
 }
+// A hit at the exact stun deadline no longer receives the bonus.
+for(const r of candidates){
+ const def={max:r.shield,stunMs:r.stun,bonusPct:r.bonus};
+ assert.equal(r.stun,r.bonus===45?1150:1200);
+ const first=applyShieldHit({hp:r.hp,shield:1,stunUntil:0},def,100,1000);
+ assert.equal(first.broke,true);
+ assert.equal(first.bonusPct,0);
+ const stunned={hp:first.hpAfter,shield:0,stunUntil:first.stunUntil};
+ const bonusAt=t=>applyShieldHit(stunned,def,100,1000+t).bonusPct;
+ assert.equal(bonusAt(r.stun-1),r.bonus);
+ assert.equal(bonusAt(r.stun),0);
+ assert.deepEqual([550,1100,1650].map(bonusAt),[r.bonus,r.bonus,0]);
+ assert.deepEqual([700,1400].map(bonusAt),[r.bonus,0]);
+}
 const trials=[[100,500],[160,550],[245,700]];
 const run=r=>({...r,samples:trials.map(t=>duel(r,...t))});
 const all=candidates.map(run),wind=base.map(run);
@@ -74,8 +88,9 @@ writeFileSync(file('balance.csv'),'\ufeff'+[fields,...rows].map(row=>row.join(',
 const table=(heads,body)=>[heads,heads.map(()=>'---'),...body].map(r=>'| '+r.join(' | ')+' |').join('\n');
 const md=[
  '# หุบสนระฆังเก่า · ค่าสู้ Lv.36–43',
- 'G6.103 · รับภาพ ขนาดและแนวพาสซีฟแล้ว ตัวเลขค่าสู้รอตรวจ ใช้แยกจากคลิปสาธิตที่ตั้ง HP 100 ยังไม่เปิดแมพหรือเปลี่ยนข้อมูลเกม',
+ 'G6.103 · เจ้าของรับค่าสู้อื่นแล้ว ลดเฉพาะเวลาสตันมอนสเตอร์หลัง BREAK ใช้แยกจากคลิปสาธิตที่ตั้ง HP 100 ยังไม่เปิดแมพหรือเปลี่ยนข้อมูลเกม',
  '[ตารางโต้ตอบ](balance.html) · [เปิดใน Excel](balance.csv) · [ข้อมูลต้นทาง](profiles.json) · [วิดีโอพาสซีฟ](passives.mp4)',
+ 'โบนัส +40% ใช้ 1.20 วิ และ +45% ใช้ 1.15 วิ ตีทุก 550 ms จึงได้สองฮิตโบนัสทั้งสองกลุ่ม หากตีทุก 700 ms ได้หนึ่งฮิต การสะเทือนของเต่ายังทำให้ผู้เล่นเสียหลัก 0.76 วิเท่าเดิม',
  '## ค่าต่อมอนสเตอร์หนึ่งตัว',
  'ดาเมจต่อการโจมตีโดนหนึ่งครั้งก่อน DEF ของผู้เล่น การโจมตีพิเศษใช้ดาเมจเดียวกัน ไม่มีฮิตแฝง EXP เต็มก่อนแบ่งปาร์ตี้ ตัวคูณ และส่วนต่างเลเวล Job EXP ปัดลงจากครึ่งหนึ่งของ Base EXP',
  table(['มอนสเตอร์','Lv.','HP','เกราะ','Shield','ดาเมจ','Base EXP','Job EXP','BREAK ฮิตที่','ล้มฮิตที่'],rows.map(r=>[r[0],...r.slice(2,9),r[13],r[14]])),

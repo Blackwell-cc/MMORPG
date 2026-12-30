@@ -1,0 +1,49 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ผู้เฝ้าระฆังสน · Lv.40</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081c19;color:#fff0d6;font:16px/1.55 Tahoma,sans-serif}main{max-width:1150px;margin:auto;padding:22px 16px}header,nav,section,.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}header{justify-content:space-between}h1{font-size:26px;margin:0}h2{font-size:18px;color:#ffd68b;margin:4px 0}#hero{display:block;width:100%;margin:12px 0;border-radius:10px}a,b{color:#ffd68b}button{background:#193932;border:1px solid #52725c;color:inherit;font:inherit;font-size:15px;cursor:pointer;padding:7px 12px;border-radius:8px}button.on{background:#ffcf83;color:#16261c}nav{padding:14px 0 8px}section{gap:6px;margin-bottom:12px}section button{font-size:14px}p{margin:10px 0}small,footer{color:#bad4bd;font-size:14px}#list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}article,.intro{padding:12px;border-radius:10px;background:#12332c;border:1px solid #2e5145;display:flex;align-items:center;gap:14px}article{font-size:14px}article b{font-size:16px}.ico{background-repeat:no-repeat;flex:none;border-radius:8px}footer{padding:18px 0}.intro{background:#1d4038;margin-bottom:12px}#data{display:none}em{color:#89ddc9;font-style:normal}.line{gap:18px}
+@media(max-width:850px){#list{grid-template-columns:1fr}button,section button{font-size:13px;padding:6px 9px}.intro{flex-wrap:wrap}article{padding:8px;gap:10px}main{padding:12px}h1{font-size:21px}}
+</style><main><header><h1>ผู้เฝ้าระฆังสน · Lv.40</h1><div class="line"><a href="balance.html">เทียบ BREAK</a><a href="equipment.csv">ตารางอุปกรณ์</a></div></header>
+<img id="hero" src="keepers.png" alt="เทียบชุด 5 อาชีพ">
+<nav></nav><section></section><div id="intro"></div><div id="list"></div>
+<footer>แบบเสนอสำหรับตรวจภาพ · เรทสุทธิต่อมอนหนึ่งตัวก่อนบัฟ สุ่มได้ 0 หรือ 1 ชิ้น · ขายเป็นเหรียญต่อชิ้น · <a href="gear.png">ภาพอุปกรณ์</a>　<a href="loot.png">ภาพของดรอป</a>　<a href="heart.png">หัวใจระฆังสน</a></footer></main>
+<script>
+const {gear,goods,herbs,recipes}=/*DATA*/;
+const $=s=>document.querySelector(s),roles=['Warrior','Mage','Archer','Assassin','Cleric'],slots=['ศีรษะ','เสื้อ','กางเกง','มือหลัก','มือรอง'];
+let mode=0,k=0;
+function box(file,x,y,w,h,size=82){
+ const rate=size/Math.max(w,h);
+ const full={gear:1254,loot:1024,'monsters-v1':1536,heart:1254}[file];
+ return '<div class="ico" style="width:'+w*rate+'px;height:'+h*rate+'px;background-image:url('+file+'.png);background-size:'+full*rate+'px auto;background-position:-'+x*rate+'px -'+y*rate+'px"></div>'
+}
+function frame(file,xx,yy,n){
+ const i=n%(xx.length-1),j=Math.floor(n/(xx.length-1));
+ return box(file,xx[i],yy[j],xx[i+1]-xx[i],yy[j+1]-yy[j])
+}
+function icon(g){
+ const a=gear.indexOf(g),b=goods.indexOf(g);
+ if(a>=0)return frame('gear',[0,283,532,758,1001,1254],[0,254,510,759,987,1254],a);
+ if(b>0)return frame('loot',[0,262,510,756,1024],[47,298,542,777,1009,1253,1536],b-1);
+ return b===0?box('heart',0,0,1254,1254):'<div style="width:82px;text-align:center;font-size:30px">🌿</div>'
+}
+const pct=x=>Number((x*100).toFixed(5))+'%';
+function buttons(sel,names,index,fn){
+ const el=$(sel);el.replaceChildren();
+ names.forEach((name,j)=>{const b=document.createElement('button');b.textContent=name;b.className=j===index?'on':'';b.onclick=()=>{fn(j);render()};el.append(b)})
+}
+function render(){
+ buttons('nav',['ดูตามมอนสเตอร์','ดูตามอาชีพ'],mode,j=>{mode=j;k=0});
+ buttons('section',mode?roles:recipes.map(r=>r.name),k,j=>k=j);
+ const r=recipes[k];
+ const mob=[[6,10,468,476],[472,6,553,487],[1025,10,510,475],[0,506,473,485],[475,488,501,508],[977,501,558,518]][k];
+ $('#intro').innerHTML=mode?'<div><h2>โบนัสสะสม · 2 ส่วน HP +32 และ MP +10</h2>3 ส่วน เพิ่มความเสียหายต่อเกจโล่ 2% และลดดาเมจที่ได้รับ 1% มือหลักกับมือรองนับรวมเป็นส่วนเดียว<br><small>ขาว 60% · เขียว 25% · ฟ้า 15% สุ่ม 0 / 1 / 2 ออปชันตามลำดับ แยกทีละชิ้น</small></div>':box('monsters-v1',...mob,128)+'<div><h2>'+r.name+' · Lv.'+r.levels.join('–')+'</h2>โอกาสได้ของ '+pct(r.chance)+'　·　อุปกรณ์รวม '+pct(r.gear)+'　·　ไม่ดรอป '+pct(1-r.chance)+'<br><small>มูลค่าเฉลี่ยหากขายทั้งหมด '+r.gold.toFixed(2)+' เหรียญต่อตัว</small></div>';
+ $('#intro').className='intro';
+ const items=mode?gear.filter(g=>g.roles.includes(roles[k])):r.rows.map(d=>[...goods,...gear,...herbs].find(g=>g.id===d.itemTypeId));
+ $('#list').innerHTML=items.map(g=>{
+ const stats=Object.entries({...g.stats,...g.bonus}).filter(x=>x[1]).map(([a,b])=>a.toUpperCase()+' +'+b).join(' · ');
+ const name=g.roles?slots[gear.indexOf(g)%5]+' · '+g.roles.join(' / '):({trade:'ของขาย',collectible:'ของสะสม',treasure:'สมบัติ',material:'วัตถุดิบ',mapRare:'แรร์ประจำแมพ',herb:'สมุนไพร'})[g.pool];
+ const odds=mode?g.from.map(src=>src.join(' ')).join(' / '):pct(r.rows.find(d=>d.itemTypeId===g.id).net);
+ return '<article>'+icon(g)+'<div><small>'+name+'</small><br><b>'+g.name+'</b>　ขาย '+g.sell+'<br>'+(stats?stats+'<br>':'')+'<em>'+odds+'</em></div></article>'
+ }).join('')
+}
+render()
+</script></html>
