@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { touchWanted } from "../src/logic/touch-mode.ts";
-import { ACTION_ZONE, fullSpot, NO_INSETS, STICK_ZONE as STICK_CORNER, TOUCH_BUTTON, TOUCH_LOOT, TOUCH_ROW, clearPlay, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
+import { ACTION_ZONE, fullSpot, menuPlace, NO_INSETS, STICK_ZONE as STICK_CORNER, TOUCH_BUTTON, TOUCH_LOOT, TOUCH_ROW, clearPlay, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
 import { monsterPanelPlace } from "../src/logic/monster-panel.ts";
 import { partyFramePlace } from "../src/logic/party.ts";
 import { countsUnread, unreadText } from "../src/logic/chat-unread.ts";
@@ -146,6 +146,18 @@ test("G15.60 แถบประลองกับข้อความแจ้�
   // ค่าก่อน G15.59: มือถือเจ้าของไม่ขยับ
   assert.deepEqual([tall.minimap, tall.buttons, tall.notes].map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), [[255, 3, 130, 103], [283, 109, 102, 48], [56, 169, 329, 47]]);
   assert.deepEqual([wide.minimap, wide.buttons, wide.notes].map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), [[707, 3, 129, 102], [603, 3, 98, 46], [255, 3, 341, 94]]);
+});
+
+test("G15.59 เมนูที่กาง: เมนูและปุ่มเพิ่มสี่ปุ่มอยู่ในจอครบ ไม่ทับกัน ทุกจอเล็ก", () => {
+  eachSmall((t, at, w, h, inset) => {
+    const { menu, extras } = menuPlace(w, h, inset, t, 351, 168);
+    const rows = Math.ceil(4 / Math.min(4, Math.max(1, Math.floor((extras.w + 6) / 124))));
+    const more: Box = { ...extras, h: rows * 52 - 6 };
+    for (const b of [menu, more]) assert.ok(b.x >= inset.l - 0.5 && b.x + b.w <= w - inset.r + 0.5 && b.y + b.h <= h - inset.b + 0.5, `${at} ${JSON.stringify([menu, more])}`);
+    assert.ok(!overlaps(menu, more), `${at} ${JSON.stringify([menu, more])}`);
+  });
+  const wide = touchHud(844, 390, 85), m = menuPlace(844, 390, NO_INSETS, wide, 351, 168);
+  assert.ok(m.extras.y > m.menu.y + m.menu.h, "จอของเจ้าของ ปุ่มเพิ่มยังอยู่ใต้เมนู");
 });
 
 test("G15.59 ปุ่มเต็มจอ: ที่เดิมทุกจอ ยกเว้นจอนอนเตี้ยกว่า 272 ที่ลงไปแถวล่างข้างแป้นเดิน", () => {

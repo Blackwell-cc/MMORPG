@@ -41,7 +41,7 @@ import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
 import { touchMode } from "../../logic/touch-mode.ts";
-import { COMPACT_STATUS, NO_INSETS, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
+import { COMPACT_STATUS, menuPlace, NO_INSETS, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
 import { TouchHudBar } from "../../ui/touch-hud-bar.ts";
 import { TouchChat } from "../../ui/touch-chat.ts";
 import { countsUnread } from "../../logic/chat-unread.ts";
@@ -1673,10 +1673,9 @@ export class ArtHud implements HudView {
     this.root.classList.toggle("hud-short", T.short);
     // เมนู 4 × 2 เดิม ขยายเท่าที่จอพอ ชิดขวาใต้แถวปุ่ม
     const w = V34.menu.anchor.x - menuCell(0).x, h = V34.menu.anchor.y - menuCell(0).y;
-    const top = T.buttons.y + T.buttons.h + 8;
-    const scale = Math.min(1.15 * T.u, (right - T.status.x) / w, (this.lastH - top - 118) / h);
-    if (this.menu.place(right, top + h * scale, scale, dpr)) this.staticDirty = true;
-    this.touchBar?.place(T, { x: right - w * scale, y: top, w: w * scale, h: h * scale });
+    const { scale, menu, extras } = menuPlace(this.lastW, this.lastH, touchInsets() ?? NO_INSETS, T, w, h);
+    if (this.menu.place(right, menu.y + menu.h, scale, dpr)) this.staticDirty = true;
+    this.touchBar?.place(T, extras);
     this.touchChat?.place(T.chat);
     this.boosts.touch(T);
     this.shareTouch(T);

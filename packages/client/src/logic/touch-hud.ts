@@ -396,3 +396,21 @@ export function setTouchHud(next: Insets | undefined): void {
 export function touchInsets(): Insets | undefined {
   return insets;
 }
+
+/** ปุ่มเพิ่มใต้เมนู (ตัวละคร ตั้งค่า AUTO แผนที่ย่อ บันทึกอัปเดต) */
+const EXTRA = { count: 4, min: 118, h: 46, gap: 6, side: 242 } as const;
+/** เมนูที่กางใต้แถวปุ่ม กว้าง×สูงก่อนย่อ w×h · จอนอนที่ปุ่มเพิ่มไม่พออยู่ใต้เมนู ให้ปุ่มเพิ่มไปอยู่ซ้ายของเมนู (G15.59) */
+export function menuPlace(width: number, height: number, inset: Insets, T: TouchHud, w: number, h: number): { scale: number; menu: Box; extras: { x: number; y: number; w: number } } {
+  const right = T.minimap.x + T.minimap.w;
+  const top = T.buttons.y + T.buttons.h + 8;
+  const at = (scale: number): Box => ({ x: right - w * scale, y: top, w: w * scale, h: h * scale });
+  const scale = Math.min(1.15 * T.u, (right - T.status.x) / w, (height - top - 118) / h);
+  const menu = at(scale);
+  const cols = Math.min(EXTRA.count, Math.max(1, Math.floor((menu.w + EXTRA.gap) / (EXTRA.min + EXTRA.gap))));
+  const below = menu.y + menu.h + EXTRA.gap;
+  const end = below + Math.ceil(EXTRA.count / cols) * (EXTRA.h + EXTRA.gap) - EXTRA.gap;
+  if (width < height || end <= height - inset.b) return { scale, menu, extras: { x: menu.x, y: below, w: menu.w } };
+  const wide = Math.min(1.15 * T.u, (right - inset.l - 16 - EXTRA.side) / w, (height - inset.b - top - 4) / h);
+  const beside = at(wide);
+  return { scale: wide, menu: beside, extras: { x: beside.x - 8 - EXTRA.side, y: top, w: EXTRA.side } };
+}
