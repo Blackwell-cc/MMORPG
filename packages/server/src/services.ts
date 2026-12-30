@@ -14,6 +14,8 @@ import type { FriendLedger } from "./social/friend-ledger.ts";
 export interface ServerServices {
   oak?: import("./rooms/oakheart.ts").OakStore;
   guilds?: import("./guild/guild-store.ts").GuildStore;
+  /** (G11.34) ปาร์ตี้ในไฟล์บันทึก · ไม่มี = ปาร์ตี้หายเมื่อปิดเซิร์ฟเวอร์ */
+  parties?: import("./party/party-store.ts").PartyStore;
   /** G11.44: both bags must share one transactional backend. */
   boosts?: import("./persistence/boost-ledger.ts").BoostLedger;
   exchange?: typeof import("./social/exchange.ts").exchange;

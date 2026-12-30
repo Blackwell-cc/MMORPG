@@ -1,5 +1,6 @@
 import { GuildStore, GuildLevelGiftFull } from "../guild/guild-store.ts";
 import { GUILD_LEVEL_GIFT } from "@upclass/shared/guild.ts";
+import { SqlitePartyStore } from "../party/party-store.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import {rollForestQuality as rollExchange} from "@upclass/shared/data/meadow-quality.ts";
 import { BoostLedger, GiftFull } from "./boost-ledger.ts";
@@ -181,6 +182,8 @@ function qualityOf(row: Row): {quality?: Quality} {
 
 class SqliteSaveBackend implements SaveBackend {
   readonly guilds: GuildStore;
+  /** (G11.34) ปาร์ตี้ที่คงอยู่หลังปิดเปิดเซิร์ฟเวอร์ */
+  readonly parties: SqlitePartyStore;
   readonly #db: DatabaseSync;
   readonly boosts: BoostLedger;
   readonly #q: Statements;
@@ -266,6 +269,10 @@ class SqliteSaveBackend implements SaveBackend {
               !this.#addManyToBag(id, item.itemTypeId, item.qty, rules)) throw new GuildLevelGiftFull();
         },
       },
+    );
+    this.parties = new SqlitePartyStore(
+      db, fn => this.#withoutDiskWait(() => this.#transaction("party", fn)),
+      id => playerCardsSql(this.#friends, [id])[0]?.avatar,
     );
     const daily = new DailyRewardLedger(db, fn => this.#transaction("dailyReward", fn), id => this.oak.account(id), (id, items) => {
       const rules = options.giftRules ?? boostRules();
@@ -1932,6 +1939,7 @@ class SqliteSaveBackend implements SaveBackend {
       console.error("[guild] hunt count not saved while closing", err);
     }
     this.boosts.close();
+    this.parties.close();
     this.#closed = true;
     // (G18.28) worker checkpoint รอบสุดท้ายและปิดการเชื่อมต่อของตัวเองก่อน ฐานของเกมจึงปิดเป็นตัวสุดท้าย (SQLite checkpoint ทั้งหมดและลบ -wal)
     await this.#checkpointer?.stop();
