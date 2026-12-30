@@ -115,7 +115,22 @@ async function check() {
     const modal = p.locator(".wc-dialog[open]");
     const show = id => click('.ac-card[data-career="'+id+'"] button');
     const follow = id => click('.ac-links [data-career="'+id+'"]');
+    const checkArt = async () => {
+      const covers = modal.locator(".ac-fit");
+      assert.ok(await covers.count() > 0);
+      assert.ok(await covers.evaluateAll(async nodes => {
+        await Promise.all(nodes.map(node => node.querySelector("img").decode()));
+        return nodes.every(node => {
+          const img = node.querySelector("img"), box = node.getBoundingClientRect();
+          const art = img.getBoundingClientRect(), lock = node.querySelector(".wc-lock")?.getBoundingClientRect();
+          return getComputedStyle(img).objectFit === "contain" && art.width > 0 && art.height > 0 &&
+            art.top >= Math.max(box.top, lock?.bottom ?? box.top) - 1 && art.bottom <= box.bottom + 1 &&
+            art.left >= box.left - 1 && art.right <= box.right + 1;
+        });
+      }), "Archer weapons fit below the lock and within the frame");
+    };
     const view = async (id, adjacent) => {
+      await checkArt();
       assert.equal(await modal.locator('.ac-page').getAttribute('data-career'), id);
       assert.deepEqual(await modal.locator(".ac-links button").evaluateAll(nodes=>nodes.map(n=>n.dataset.career)), adjacent);
       assert.equal(await modal.locator(".wc-ability,.wc-entries,.skw-up").count(), 0);
@@ -148,6 +163,7 @@ async function check() {
     for(const [width,height] of [[1280,720],[2560,1080],[1024,768],[844,390],[390,844],[320,680]]){
       await p.setViewportSize({width,height});
       await p.waitForFunction(()=>document.querySelector("dialog[open] .wc-sheet").classList.contains("wc-compact")===(Math.min((innerWidth-32)/1500,(innerHeight-32)/876)<.67));
+      await checkArt();
       await capture("archer-map-"+width);
       // The branching line extends beyond the starting card. Check the actual art, labels and scrollport.
       assert.ok(await modal.evaluate(fits), "Archer layout at " + width);
@@ -161,6 +177,7 @@ async function check() {
     assert.ok(await career.evaluate(btn=>btn===document.activeElement));
     await p.setViewportSize({width:1366,height:820});
     await career.click();
+    await capture("archer-map-1366");
     await show("dragonbane");
     await modal.locator("header button").click();
     const after = await p.evaluate(()=>window.skills.read());
