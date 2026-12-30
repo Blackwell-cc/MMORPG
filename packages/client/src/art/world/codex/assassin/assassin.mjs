@@ -1301,21 +1301,24 @@ function hand(c, img, r, key, k) {
     if (armed) {
       c.save();
       c.rotate(turn * RAD);
-      const { p } = brush(c);
-      p(key === "right" ? "M-19 -12 L14 16" : "M14 -15 L-9 17", null, "#362022", 9);
-      const blade = near ? img.layers?.dagger : img.layers?.offDagger;
-      if (blade) {
-        // Both hands use the same straight blade (grip 85,171; tip 219 px
-        // along -45 degrees). Follow the stock grip and slash tip on each side.
-        const {x,y} = bladeOffset[key];
-        const scale = Math.hypot(x,y) / 219;
-        c.rotate(Math.PI/4 + Math.atan2(y,x));
-        c.scale(scale,scale);
-        c.drawImage(blade,-85,-171,256,256);
-      } else {
-        const pivot2 = near ? 306 : 842;
-        detail(c, img, key + "Pommel", pivot2, 976, 0.326);
-        detail(c, img, key + "Blade", pivot2, 976, 0.326);
+      if (img.layers?.guardianKnife && (near || !img.layers.offDagger)) img.layers.guardianKnife(c, near);
+      else {
+        const { p } = brush(c);
+        p(key === "right" ? "M-19 -12 L14 16" : "M14 -15 L-9 17", null, "#362022", 9);
+        const blade = near ? img.layers?.dagger : img.layers?.offDagger;
+        if (blade) {
+          // Both hands use the same straight blade (grip 85,171; tip 219 px
+          // along -45 degrees). Follow the stock grip and slash tip on each side.
+          const {x,y} = bladeOffset[key];
+          const scale = Math.hypot(x,y) / 219;
+          c.rotate(Math.PI/4 + Math.atan2(y,x));
+          c.scale(scale,scale);
+          c.drawImage(blade,-85,-171,256,256);
+        } else {
+          const pivot2 = near ? 306 : 842;
+          detail(c, img, key + "Pommel", pivot2, 976, 0.326);
+          detail(c, img, key + "Blade", pivot2, 976, 0.326);
+        }
       }
       c.restore();
     }
@@ -1383,7 +1386,7 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
   else if (k.cape === "indigo") cloak(c, r);
   if (id === "assassin") {
     arm3(c, img, r, "left", k);
-    hand(c, img, r, "left", k);
+    if (!layers?.guardianKnife) hand(c, img, r, "left", k);
   }
   if (layers?.legs) layers.legs(c,r);
   else legs(c, img, r.far, k, false);
@@ -1405,7 +1408,7 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
     top.chest(c, r);
     belt(c, r, k.body === "forest");
   }
-  if (id !== "assassin") hand(c, img, r, "left", k);
+  if (id !== "assassin" || layers?.guardianKnife) hand(c, img, r, "left", k);
   arm3(c, img, r, "right", k);
   if (!layers?.chest && k.body === "assassin") joint(c, r.chest, () => {
     const twist2 = r.twist ?? 0;

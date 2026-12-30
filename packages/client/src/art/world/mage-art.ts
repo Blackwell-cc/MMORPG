@@ -26,6 +26,7 @@ import { draw, skeleton, scale, charge, bolt, impact, arrive, destination } from
 import idle from "./codex/mage/stand-a.png?url";
 import sprite from "./codex/mage/mage-a.webp?url";
 import { makeMageA } from "./mage-a.mjs";
+import { guardianStaffOn } from "../../logic/warrior-look.ts";
 import { mageAppearance } from "./mage-a-kit.ts";
 import face from "./codex/mage/scholar.webp?url";
 import coat from "./codex/mage/atlas-jacket.webp?url";
@@ -111,7 +112,7 @@ export class MageArt {
     if (customHead || look.classHead) kit.head = "none";
     const pose = studio.rig(kit,{walk:false,ms:0,distance:0});
     const {customHead:portraitHead,motion}=look.forPose(pose);
-    studio.actor(c,{...layers,...base,outfit03:look.outfit03,customHead:portraitHead},"mage",kit,204,507,1,1,false,motion);
+    studio.actor(c,{...layers,...base,outfit03:look.outfit03,customHead:portraitHead},"mage",kit,guardianStaffOn(bits)?233:204,507,1,1,false,motion);
     return true;
 
   }

@@ -1479,7 +1479,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
       layers.staff(c);
     });
     else staff(c, img, r.right, r.projection);
-    glove3(r.right, true);
+    if (!layers?.paintedGrip) glove3(r.right, true);
   } else {
     if (right === "blade" || right === "wolf") joint(c, r.right.hand, () => sword(c, right === "wolf"));
     glove3(r.right);
