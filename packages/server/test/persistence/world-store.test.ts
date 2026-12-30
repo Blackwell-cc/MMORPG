@@ -43,6 +43,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "growth_requests",
       "guild_cards",
       "guild_invites",
+      "guild_level_gifts",
       "guild_members",
       "guilds",
       "item_stacks",

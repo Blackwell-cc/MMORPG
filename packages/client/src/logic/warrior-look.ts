@@ -125,7 +125,9 @@ export function lookBits(gear: WornGear | undefined): number {
       case "dagger": case "offDagger": break;
       case "quiver": break;
       case "spellbook": bits |= MEADOW_HANDS.book;break;
-      default: bits |= OUTFIT_03[item.slot];break;
+      default:
+        if (item.slot === "head" || item.slot === "body" || item.slot === "legs") bits |= OUTFIT_03[item.slot];
+        break;
     }
   });
 

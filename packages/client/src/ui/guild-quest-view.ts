@@ -1,0 +1,311 @@
+import {
+  GUILD_CAP,
+  GUILD_LEVEL_EMBLEMS,
+  GUILD_LEVEL_GIFT,
+  guildCapacity,
+  type GuildAction,
+  type GuildPeriod,
+  type GuildQuestCard,
+  type GuildSnapshot,
+} from "@upclass/shared/guild.ts";
+import { BOOSTS } from "@upclass/shared/boosts.ts";
+import {
+  guildCardCount,
+  guildCardFill,
+  guildCardText,
+} from "../logic/guild-quest-text.ts";
+import { HUD_ASSETS } from "../art/hud/assets.ts";
+import { ICON } from "../art/hud/paint.ts";
+import { hoverItem, itemTip } from "./item-hover.ts";
+import { itemIcon } from "./item-icon.ts";
+import "./guild-quest-view.css";
+
+export type GuildQuestTab = GuildPeriod | "rewards";
+interface Deps {
+  mapName(id: string): string;
+  send(action: GuildAction): void;
+  emblem(host: HTMLElement, id: string): void;
+  select(tab: GuildQuestTab): void;
+}
+function element<K extends keyof HTMLElementTagNameMap>(
+  host: HTMLElement,
+  tag: K,
+  cls: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  host.append(el);
+  return el;
+}
+function icon(host: HTMLElement, id: number): void {
+  const el = element(host, "i", "gqv-icon");
+  el.style.backgroundImage = `url(${HUD_ASSETS.icons.url})`;
+  el.style.backgroundPosition = `${(id % 5) * 25}% ${Math.floor(id / 5) * 25}%`;
+  el.setAttribute("aria-hidden", "true");
+}
+const labels: Record<GuildQuestTab, string> = {
+  daily: "รายวัน",
+  weekly: "รายสัปดาห์",
+  rewards: "รางวัลเลเวล",
+};
+const questIcons: Record<GuildQuestCard["kind"], number> = {
+  hunt: ICON.crossedSwords,
+  map: ICON.map,
+  species: ICON.huntBook,
+  pack: ICON.crossedSwords,
+  high: ICON.huntBook,
+  together: ICON.party,
+};
+
+/** Progress updates write into the existing rows and keep selection/scroll. */
+export class GuildQuestView {
+  private readonly list: HTMLElement;
+  private readonly resetText: HTMLElement;
+  private readonly remainingText: HTMLElement;
+  private readonly summaryText: HTMLElement;
+  private readonly summaryTrack: HTMLElement;
+  private readonly summaryFill: HTMLElement;
+  private readonly summaryCount: HTMLElement;
+  private readonly tabs: HTMLButtonElement[] = [];
+  private snapshot?: GuildSnapshot;
+  private key = "";
+  private refreshRows: (() => void)[] = [];
+  private timer: ReturnType<typeof setInterval>;
+
+  constructor(
+    host: HTMLElement,
+    private tab: GuildQuestTab,
+    private readonly deps: Deps,
+    private readonly scroll: Map<GuildQuestTab, number>,
+  ) {
+    const nav = element(host, "nav", "gqv-tabs");
+    nav.setAttribute("aria-label", "ประเภทภารกิจกิลด์");
+    for (const id of ["daily", "weekly", "rewards"] as const) {
+      const b = element(nav, "button", "", labels[id]);
+      b.type = "button";
+      this.tabs.push(b);
+      b.onclick = () => {
+        this.scroll.set(this.tab, this.list.scrollTop);
+        this.tab = id;
+        this.deps.select(id);
+        if (this.snapshot) this.update(this.snapshot);
+      };
+    }
+    const header = element(host, "div", "gqv-header");
+    this.resetText = element(header, "span", "");
+    this.resetText.title =
+      "ใบใหม่เข้ากระดานเมื่อถึงเวลา ใบที่รับแล้วทำต่อได้จนสำเร็จ";
+    this.remainingText = element(header, "span", "gqv-remaining");
+    this.list = element(host, "div", "gqv-list");
+    this.list.tabIndex = 0;
+    this.list.setAttribute("role", "region");
+    const foot = element(host, "div", "gqv-summary");
+    this.summaryText = element(foot, "span", "");
+    this.summaryTrack = element(foot, "div", "gqv-track");
+    this.summaryFill = element(this.summaryTrack, "i", "");
+    this.summaryCount = element(foot, "strong", "");
+    this.timer = setInterval(() => this.refreshSummary(), 1000);
+    (this.timer as unknown as { unref?: () => void }).unref?.();
+  }
+  destroy(): void {
+    this.scroll.set(this.tab, this.list.scrollTop);
+    clearInterval(this.timer);
+    if (this.tab === "rewards") itemTip().hide();
+  }
+
+  update(s: GuildSnapshot): void {
+    this.snapshot = s;
+    (["daily", "weekly", "rewards"] as const).forEach((id, i) => {
+      this.tabs[i]!.classList.toggle("active", id === this.tab);
+      this.tabs[i]!.setAttribute("aria-pressed", String(id === this.tab));
+    });
+    this.list.setAttribute("aria-label", labels[this.tab]);
+    const cards = s.quests?.cards.filter((c) => c.period === this.tab) ?? [];
+    const key =
+      this.tab === "rewards"
+        ? JSON.stringify([
+            this.tab,
+            s.guild?.level,
+            s.guild?.emblem,
+            s.levelGiftClaimed,
+            s.members.find((m) => m.playerId === s.selfId)?.role,
+          ])
+        : JSON.stringify([
+            this.tab,
+            cards.map((c) => [c.id, c.state, c.goal, c.exp]),
+          ]);
+    if (key !== this.key) {
+      const top = this.key.startsWith(`["${this.tab}"`)
+        ? this.list.scrollTop
+        : (this.scroll.get(this.tab) ?? 0);
+      this.key = key;
+      this.refreshRows = [];
+      this.list.replaceChildren();
+      if (this.tab === "rewards") this.rewards(s);
+      else if (cards.length === 0)
+        element(this.list, "p", "gqv-empty", "กำลังโหลดภารกิจ");
+      else for (const c of cards) this.card(c);
+      this.list.scrollTop = top;
+    }
+    this.refreshRows.forEach((fn) => fn());
+    this.refreshSummary();
+  }
+
+  private card(c: GuildQuestCard): void {
+    const row = element(this.list, "article", "gqv-card");
+    row.classList.toggle("gqv-done", c.state === "done");
+    const picture = element(row, "div", "gqv-picture");
+    icon(picture, questIcons[c.kind]);
+    const body = element(row, "div", "gqv-body");
+    const words = guildCardText(c, this.deps.mapName);
+    element(body, "strong", "gqv-title", words.title);
+    element(body, "small", "gqv-objective", words.objective);
+    const track = element(body, "div", "gqv-track");
+    const fill = element(track, "i", "");
+    const count = element(track, "span", "");
+    const reward = element(row, "div", "gqv-reward");
+    icon(reward, ICON.guild);
+    const detail = element(reward, "div", "");
+    element(detail, "small", "", "รางวัล");
+    element(detail, "strong", "", `${c.exp} Guild EXP`);
+    element(
+      detail,
+      "small",
+      "gqv-state",
+      c.state === "done"
+        ? "✓ สำเร็จแล้ว"
+        : c.state === "offered"
+          ? "รับที่กระดานกลางเมือง"
+          : "กำลังทำ",
+    );
+    reward.title = `ได้รับ ${c.exp} Guild EXP อัตโนมัติเมื่อภารกิจสำเร็จ`;
+    this.refreshRows.push(() => {
+      const current =
+        this.snapshot?.quests?.cards.find((x) => x.id === c.id) ?? c;
+      fill.style.width = guildCardFill(current);
+      count.textContent = guildCardCount(current);
+      track.setAttribute("aria-label", guildCardCount(current));
+    });
+  }
+
+  private rewards(s: GuildSnapshot): void {
+    const guild = s.guild;
+    if (!guild) return;
+    const leader =
+      s.members.find((m) => m.playerId === s.selfId)?.role === "leader";
+    for (let level = 1; level <= GUILD_CAP; level++) {
+      const reached = guild.level >= level;
+      const row = element(this.list, "article", "gqv-level");
+      row.classList.toggle("gqv-unlocked", reached);
+      element(row, "span", "gqv-level-shield", `Lv. ${level}`).title = reached
+        ? "ปลดล็อกแล้ว"
+        : "ยังไม่ปลดล็อก";
+      element(
+        row,
+        "strong",
+        "gqv-capacity",
+        `สมาชิก ${guildCapacity(level)} คน`,
+      );
+      const extra = element(row, "div", "gqv-extra");
+      const emblems = GUILD_LEVEL_EMBLEMS.filter((e) => e.level === level);
+      if (emblems.length) {
+        element(
+          extra,
+          "small",
+          "",
+          level === 10 ? "ตราเกียรติยศ" : "ตรากิลด์เพิ่มเติม",
+        );
+        const picks = element(extra, "div", "gqv-emblem-picks");
+        for (const e of emblems) {
+          const b = element(picks, "button", "gqv-emblem-btn");
+          b.type = "button";
+          b.title = e.name;
+          b.setAttribute("aria-label", e.name);
+          b.disabled = !reached || !leader;
+          b.classList.toggle("selected", guild.emblem === e.id);
+          this.deps.emblem(b, e.id);
+          b.onclick = () => this.deps.send({ action: "emblem", emblem: e.id });
+        }
+      } else if (level === GUILD_LEVEL_GIFT.level) {
+        const item = element(extra, "button", "gqv-gift");
+        item.type = "button";
+        itemIcon(GUILD_LEVEL_GIFT.itemTypeId, item, 34);
+        const line = {
+          itemTypeId: GUILD_LEVEL_GIFT.itemTypeId,
+          name: BOOSTS.base.name,
+          qty: GUILD_LEVEL_GIFT.qty,
+        };
+        hoverItem(item, () => line);
+        item.onclick = () => itemTip().show(item, line);
+        item.title = "คัมภีร์ดาวรุ่งติดตัว ×1 · 1 ชั่วโมง";
+        element(extra, "small", "", "คัมภีร์ดาวรุ่ง ×1");
+      } else
+        element(
+          extra,
+          "small",
+          "",
+          level === 1 ? "เริ่มต้นกิลด์" : "เพิ่มความจุสมาชิก",
+        );
+      const state = element(row, "div", "gqv-level-state");
+      if (level === GUILD_LEVEL_GIFT.level && reached && !s.levelGiftClaimed) {
+        const claim = element(state, "button", "gd-gold", "รับรางวัล");
+        claim.type = "button";
+        claim.onclick = () => this.deps.send({ action: "claimLevelGift" });
+      } else
+        element(
+          state,
+          "span",
+          reached ? "gqv-check" : "gqv-locked",
+          level === GUILD_LEVEL_GIFT.level && s.levelGiftClaimed
+            ? "✓ รับแล้ว"
+            : reached
+              ? "✓ ปลดล็อกแล้ว"
+              : "🔒",
+        );
+    }
+  }
+
+  private refreshSummary(): void {
+    const s = this.snapshot;
+    if (!s?.guild) return;
+    if (this.tab === "rewards") {
+      this.resetText.textContent =
+        s.guild.level < GUILD_CAP
+          ? `เลเวลถัดไป Lv. ${s.guild.level + 1} · สมาชิก ${guildCapacity(s.guild.level + 1)} คน`
+          : "ปลดล็อกครบทุกเลเวล";
+      this.remainingText.hidden = true;
+      this.summaryTrack.hidden = true;
+      this.summaryCount.hidden = true;
+      this.summaryText.textContent =
+        "ตรากิลด์เลือกได้โดยหัวหน้า · คัมภีร์รับได้ครั้งเดียวต่อบัญชี";
+      return;
+    }
+    this.remainingText.hidden = false;
+    this.summaryTrack.hidden = false;
+    this.summaryCount.hidden = false;
+    const end =
+      this.tab === "daily" ? s.quests?.dailyEndsAt : s.quests?.weeklyEndsAt;
+    const seconds = Math.max(
+      0,
+      Math.ceil(((end ?? Date.now()) - Date.now()) / 1000),
+    );
+    const minutes = Math.floor(seconds / 60);
+    const remain =
+      seconds >= 86400
+        ? `${Math.floor(seconds / 86400)} วัน ${Math.floor(seconds / 3600) % 24} ชม.`
+        : seconds >= 3600
+          ? `${Math.floor(seconds / 3600)} ชม. ${minutes % 60} นาที`
+          : `${minutes} นาที ${seconds % 60} วิ`;
+    this.resetText.textContent = `รีเซ็ต${this.tab === "daily" ? "ทุกวัน" : "วันจันทร์"} 00:00 น. (ไทย)`;
+    this.remainingText.textContent = `เหลือ ${remain}`;
+    const cards = s.quests?.cards.filter((c) => c.period === this.tab) ?? [];
+    const done = cards.filter((c) => c.state === "done").length;
+    this.summaryText.textContent =
+      "สำเร็จราย" + (this.tab === "daily" ? "วัน" : "สัปดาห์");
+    this.summaryFill.style.width = `${cards.length ? (done / cards.length) * 100 : 0}%`;
+    this.summaryCount.textContent = `${done} / ${cards.length} ภารกิจ`;
+    this.summaryCount.title = "รับใบใหม่ที่กระดานกลางเมือง";
+  }
+}

@@ -81,7 +81,7 @@ test("G11.7 saves membership, XP and roles across closing the SQLite backend and
   g.invite(a, b, NOW);
   g.answer(b, id, true, NOW);
   g.manage(a, b, "role", "officer");
-  for (let day = 0; day < 3; day++) finish(g, a, "hunt", NOW + day * 86_400_000);
+  for (let day = 0; day < 4; day++) finish(g, a, "hunt", NOW + day * 86_400_000);
   await s.save.close();
   s = saves.open();
   g = s.save.guilds;

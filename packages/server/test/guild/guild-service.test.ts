@@ -180,7 +180,7 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   pumpGuilds();
   assert.deepEqual(w.sent.map((e) => [e.to, e.type]), [["Lead", GUILD_PROGRESS]]);
   assert.equal(count(w.sent[0]!.payload as GuildProgress), 405);
-  assert.ok(JSON.stringify(w.sent[0]!.payload).length < 900, "small");
+  assert.ok(JSON.stringify(w.sent[0]!.payload).length < 1800, "small: six cards and no members or ranking");
 
   w.sent.length = 0;
   hunt(goal - 405);

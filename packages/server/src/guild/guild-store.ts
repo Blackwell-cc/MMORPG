@@ -15,6 +15,8 @@ import {
   GUILD_CARDS,
   GUILD_COLORS,
   GUILD_EMBLEMS,
+  GUILD_LEVEL_EMBLEMS,
+  GUILD_LEVEL_GIFT,
   GUILD_INVITE_MS,
   GUILD_QUEST,
   guildCapacity,
@@ -51,6 +53,13 @@ const identity = (r: Row): GuildIdentity => ({
   officerName: str(r, "officer_name"),
   memberName: str(r, "member_name"),
 });
+
+export class GuildLevelGiftFull extends Error {}
+
+interface LevelGiftGrant {
+  accountOf(playerId: string): string;
+  grant(playerId: string): void;
+}
 
 interface Membership {
   id: string;
@@ -119,6 +128,7 @@ export class GuildStore {
     private readonly periods: readonly GuildPeriod[] = GUILD_QUEST.weeklyOpen ? ["daily", "weekly"] : ["daily"],
     /** Tests: other maps and monsters. */
     private readonly ground?: HuntingGround,
+    private readonly levelGift?: LevelGiftGrant,
   ) {
     this.tx = (fn) => {
       try {
@@ -444,6 +454,45 @@ export class GuildStore {
         .run(officer, member, m.id);
       return ok();
     });
+  }
+  emblem(playerId: string, value: unknown): GuildResult {
+    if (typeof value !== "string") return fail("bad-input");
+    return this.tx(() => {
+      const member = this.membership(playerId);
+      const guild = member && this.guild(member.id);
+      if (member?.role !== "leader" || !guild) return fail("no-permission");
+      const extra = GUILD_LEVEL_EMBLEMS.find(e => e.id === value);
+      if (!(GUILD_EMBLEMS as readonly string[]).includes(value) && !extra) return fail("bad-input");
+      if (extra && guild.level < extra.level) return fail("level-locked");
+      this.sql("UPDATE guilds SET emblem=? WHERE id=?").run(value, guild.id);
+      return ok();
+    });
+  }
+  hasLevelGift(playerId: string): boolean {
+    if (!this.levelGift) return false;
+    return !!this.sql("SELECT 1 FROM guild_level_gifts WHERE account_key=?")
+      .get(this.levelGift.accountOf(playerId));
+  }
+  claimLevelGift(playerId: string, now: number): GuildResult {
+    const gift = this.levelGift;
+    if (!gift) return fail("unavailable");
+    try {
+      return this.tx(() => {
+        const member = this.membership(playerId);
+        const guild = member && this.guild(member.id);
+        if (!guild) return fail("no-guild");
+        if (guild.level < GUILD_LEVEL_GIFT.level) return fail("level-locked");
+        const account = gift.accountOf(playerId);
+        if (this.sql("SELECT 1 FROM guild_level_gifts WHERE account_key=?").get(account))
+          return fail("already-claimed");
+        gift.grant(playerId);
+        this.sql("INSERT INTO guild_level_gifts(account_key,claimed_at) VALUES(?,?)").run(account, now);
+        return ok();
+      });
+    } catch (err) {
+      if (err instanceof GuildLevelGiftFull) return fail("bag-full");
+      throw err;
+    }
   }
   leave(playerId: string): GuildResult {
     return this.tx(() => {

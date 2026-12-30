@@ -1,3 +1,4 @@
+import {plumHead,plumLegs,plumJacket} from "./plum-fit.ts";
 import {pineHead,pineLegs,pineJacket} from "./pine-fit.ts";
 import {windHead,windJacket,windLegs} from "./windward-fit.ts";
 import { fittedShell } from "./head-fit-799.ts";
@@ -22,6 +23,7 @@ const pants = {
 } as const;
 
 export function forestFitUrl(id:string) {
+  if(/^pr-(warrior|mage|archer|assassin|cleric)-[12]$/.test(id))return (import.meta.env?.BASE_URL ?? "/")+"art/plum-ridge/worn/"+id+".png";
   if(id.startsWith("bp-")){
     const root=(import.meta.env?.BASE_URL ?? "/")+"art/pine-watch/";
     if(id.endsWith("-0"))return root+"heads.webp";
@@ -147,6 +149,7 @@ function drawFittedCap(c:Ctx,crown:Sprite,back:boolean){
   c.drawImage(crown.image,0,0,256,256);c.restore();
 }
 export function forestHatBack(crown:Sprite){
+  if(crown.id.startsWith("pr-"))return (c:Ctx)=>plumHead(c,crown,true);
   if(crown.id.startsWith("bp-"))return (c:Ctx)=>pineHead(c,crown,true);
   if(crown.id.startsWith("wr-") && crown.id!=="wr-ram-helm")return (c:Ctx)=>windHead(c,crown,true);
   if(fittedCaps[crown.id])return (c:Ctx)=>drawFittedCap(c,crown,true);
@@ -245,6 +248,7 @@ export function clericSporeHat(c:Ctx,image:HTMLImageElement,back=false){
   c.restore();
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id.startsWith("pr-"))return plumHead(c,crown);
   if(crown.id.startsWith("bp-"))return pineHead(c,crown);
   if(crown.id.startsWith("wr-") && crown.id!=="wr-ram-helm")return windHead(c,crown);
   if(crown.id==="fsq-crown"){c.drawImage(crown.image,-74,-160,204,85);return;}
@@ -387,6 +391,7 @@ function standingCollar(c:Ctx, base:string, trim:string){
 export function forestJacket(top:Sprite, base:Base,tone=0) {
   const source=base;
   if(tone)base={...source,arm:(c,b,j,on,wrap)=>source.arm(c,b,j,on,wrap,tone)};
+  if(top.id.startsWith("pr-"))return withNeck(plumJacket(top,base),tone);
   if(top.id.startsWith("bp-"))return withNeck(pineJacket(top,base),tone);
   if(top.id.startsWith("wr-jacket-"))return withNeck(windJacket(top,base),tone);
   if(top.id==="fsq-cuirass")return guardianCoat(top.image,base,tone,true);
@@ -447,6 +452,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
+  if(legs.id.startsWith("pr-"))return plumLegs(legs,top);
   if(legs.id.startsWith("bp-"))return pineLegs(legs,base,top);
   if(legs.id.startsWith("wr-trousers-"))return windLegs(legs,base,top);
   if(legs.id==="fsq-legs")return fieldLegs(legs,base,top);
