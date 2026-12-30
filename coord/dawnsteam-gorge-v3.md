@@ -13,4 +13,4 @@
 - ตรวจ 133 ไฟล์ runtime ตรงต้นฉบับ · ขนาดและ alpha ผ่าน · [ผล](../previews/dawnsteam-gorge/asset-check.json)
 - Browser + เซิร์ฟเวอร์ทดสอบจริง เดินไปกลับประตูทั้งสองคู่ต่อเนื่อง · เดินเข้าทางลับถึงลานบอสและกลับออกมา · ตรวจการวาดน้ำกระเพื่อม/ไอน้ำ · [หลักฐาน](../previews/dawnsteam-gorge/runtime-verification.json) · [ปากทาง](../previews/dawnsteam-gorge/secret-approach.jpg) · [ช่องลับ](../previews/dawnsteam-gorge/secret-cleft.jpg) · [แอ่งบอส](../previews/dawnsteam-gorge/boss-reserve.jpg)
 
-รอเจ้าของรับ V3 ก่อนอัปเดตเบต้า · G6.79/G6.80 เนื้อหามอนและบอสเป็นงานต่อ
+[Draft PR #35](https://github.com/Blackwell-cc/MMORPG/pull/35) · รอเจ้าของรับ V3 ก่อนอัปเดตเบต้า · G6.79/G6.80 เนื้อหามอนและบอสเป็นงานต่อ
