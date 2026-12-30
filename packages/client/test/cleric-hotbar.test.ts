@@ -38,6 +38,10 @@ function enter(server: { saved?: HotbarSave | undefined }, ranks: Record<string,
 test("a Cleric gets a bar of its own although the room marks it as a caster like the Mage", () => {
   const growth = { jobId: "cleric", combat: { profile: "novice" } };
   assert.equal(hotbarJob(growth, { mageTrial: true }), "cleric");
+  // (G1.40) หน้าตาเป็นหน้าที่ผู้เล่นเลือก อาชีพอยู่ที่ clericTrial · หน้าตาอย่างเดียวไม่บอกอาชีพ
+  const looks = { mageTrial: true, clericTrial: true, appearance: "F02:6:1" }, mageWithSun = { mageTrial: true, clericTrial: false, appearance: "cleric.sun" };
+  assert.equal(hotbarJob(undefined, looks), "cleric");
+  assert.equal(hotbarJob(undefined, mageWithSun), "mage");
   assert.equal(hotbarJob({ jobId: "mage", combat: { profile: "novice" } }, { mageTrial: true }), "mage");
   assert.equal(cleanHotbar({ job: "cleric", slots: {} })?.job, "cleric");
 });
