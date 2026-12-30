@@ -11,10 +11,10 @@ export function trialPlugin(){
     load(id){
       if(id==='\0virtual:penetration')return read('./penetration.js')
       if(id==='\0virtual:drake05'){
-        const body=sub(base.load(id),'moving,weight,now,calm,shadow){','moving,weight,now,calm,shadow,charge){')
+        const body=sub(base.load(id),'moving,weight,now,calm,shadow){','moving,weight,now,calm,shadow,charge,flame){')
         const rig=sub(body,'if(t>=194&&t<free)chargeFX(c,r,t,calm)',
-          'if(t>=194&&t<free){chargeFX(c,r,t,calm);if(charge!=null)gatherFang(c,r,charge,calm)}')
-        return rig+'\n'+read('./fang.js')+'\n'+read('./sky.js')
+          'if(t>=194&&t<free){if(flame)gatherFire(c,r,charge,calm);else{chargeFX(c,r,t,calm);if(charge!=null)gatherFang(c,r,charge,calm)}}')
+        return rig+'\n'+read('./fang.js')+'\n'+read('./sky.js')+'\n'+read('./flare.js')
       }
     },
     configureServer(server){
@@ -49,7 +49,13 @@ export function trialPlugin(){
       if(id.endsWith('/scenes/FieldScene.ts')){
         edit('if (this.serverNow < this.tempestReady) return false;', 'if(DrakePanel.rank()<5){this.hud.notice("ต้องเปิดแรงทะลวง Lv.5 ก่อนใช้ศรมังกรผ่าเวหา","info");return false}if(this.serverNow<this.tempestReady)return false;')
         edit('มานาไม่พอสำหรับศรพายุเวหา','มานาไม่พอสำหรับศรมังกรผ่าเวหา')
-        edit('if (e.huntMark &&',`if(e.drakeSky?.burst && e.drakeSky.owner===this.link.sessionId){
+        edit('if (e.huntMark &&',`if(e.drakeFlare){
+          const f=e.drakeFlare
+          if(f.owner===this.link.sessionId)DrakePanel.record(e)
+          const fx=this.world.archer.flareFx
+          if(!fx.has(e.actionId))fx.set(e.actionId,{...f,start:performance.now()-(f.phase===2?f.delay:0)})
+        }
+        if(e.drakeSky?.burst && e.drakeSky.owner===this.link.sessionId){
           this.world.archer.fractures.delete(e.targetId)
           this.world.archer.skyBursts.push({...e.drakeSky,start:performance.now()})
         }
@@ -62,31 +68,37 @@ export function trialPlugin(){
         edit('this.knownSkillRanks = { ...g.skillRanks };','this.knownSkillRanks = { ...g.skillRanks }; PIERCE.mpCost=13+Math.round(6*(Math.max(1,g.skillRanks[PIERCE.id]??1)-1)/9);')
       }else if(id.endsWith('/logic/archer-skills.ts')){
         s=s.replace(/effect: .ยิงศรลมกว้าง.+/, 'effect: "ศรทะลุแนว แตกคมลมสองข้าง รอยร้าว 5 วิ เพิ่มดาเมจผู้ยิง 4% ต่อชั้น สูงสุด 3 ชั้น",')
+          .replace(/effect: .ระเบิดเมื่อกระทบ รัศมี .+/, 'effect: "ปะทุซ้ำที่จุดเดิมหลัง 0.45 วิ ติดตราไฟและเพิ่ม 1 รอยร้าวต่อชุด",')
+          .replace(/value: r => .เป้าหลัก .\{brandPercent.+/, 'value: r => (135+10*r)+"% + "+(60+5*r)+"% · "+(5+Math.round((r-1)/9))+" ตัว" },')
           .replace(/value: r => .ดาเมจ .\{piercePercent.+/, 'value: r => piercePercent(r)+"% · คมลม "+(25+r*5)+"% · "+(5+Math.round((r-1)*2/9))+" ตัว" },')
       }else if(id.endsWith('/art/hud/art-hud.ts')){
         edit('this.skillWindow.toggle(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");','if(!DrakePanel.toggleBoard())this.skillWindow.toggle(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");')
         s='import * as DrakePanel from "virtual:penetration";\nconst fangTile=new Image();fangTile.src="/fang-icons.png";\n'+s
         edit('P.txt(this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15,','P.txt(this.stats?.rangedPortrait?.job==="Archer"?"Drake Ranger":this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 13,')
-        edit('const def = skill.codexId;',`if((id===PIERCE.id||id===TEMPEST.id) && fangTile.naturalWidth){
-          P.clip(x+3,y+3,62,62,10,()=>c.drawImage(fangTile,id===TEMPEST.id?fangTile.naturalWidth*2/3:0,0,fangTile.naturalWidth/3,fangTile.naturalHeight/4,x+3,y+3,62,62));return
+        edit('const def = skill.codexId;',`if((id===PIERCE.id||id===TEMPEST.id||id===BRAND.id) && fangTile.naturalWidth){
+          P.clip(x+3,y+3,62,62,10,()=>c.drawImage(fangTile,id===TEMPEST.id?fangTile.naturalWidth*2/3:0,id===BRAND.id?fangTile.naturalHeight/4:0,fangTile.naturalWidth/3,fangTile.naturalHeight/4,x+3,y+3,62,62));return
         }
         const def = skill.codexId;`)
+        s=s.replace(/: def.id===BRAND.id .+/,': def.id===BRAND.id ? "ปะทุ 2 ครั้ง · 6 ตัว · รอยร้าว 1 ชั้น · รอ 2 วิ" : "กดค้างเพื่อยิงต่อเนื่อง";')
         s=s.replace(/: def.id===TEMPEST.id .+/,': def.id===TEMPEST.id ? "ทะลุ 10 ตัว · แตก 3 ชั้น +150% · รอ 10 วิ"')
         s=s.replace(/: def.id===PIERCE.id .+/,': def.id===PIERCE.id ? "ชาร์จ 0.55 วิ · ทะลุ "+(5+Math.round((rank-1)*2/9))+" ตัว · รอยร้าว +4% × 3 ชั้น · รอ 1.5 วิ"')
       }else if(id.endsWith('/art/world/archer-art.ts')){
-        edit('private bodies =','skyBursts=[]; fractures = new Map(); private bodies =')
-        edit('b.drake05 = e.moveId===ARCHER_BASIC.moveId','b.drake05 = (e.moveId===ARCHER_BASIC.moveId || e.moveId===PIERCE.id || e.moveId===TEMPEST.id)')
-        edit('b.cast = { start, rate:eventRate(e)', 'b.cast = { skyShot:e.moveId===TEMPEST.id,start, rate:eventRate(e)')
+        edit('private bodies =','flareFx=new Map(); skyBursts=[]; fractures = new Map(); private bodies =')
+        edit('b.drake05 = e.moveId===ARCHER_BASIC.moveId','b.drake05 = (e.moveId===ARCHER_BASIC.moveId || e.moveId===PIERCE.id || e.moveId===TEMPEST.id || e.moveId===BRAND.id)')
+        edit('b.cast = { start, rate:eventRate(e)', 'b.cast = { flare:e.moveId===BRAND.id,skyShot:e.moveId===TEMPEST.id,start, rate:eventRate(e)')
         if(!s.includes('ARCHER_TEMPEST,'))edit('TEMPEST, ARCHER_PIERCE,','TEMPEST, ARCHER_TEMPEST, ARCHER_PIERCE,')
-        edit('const ms = b.cast ? poseAt(',`const shotMove=b.cast?.skyShot?ARCHER_TEMPEST:ARCHER_PIERCE
+        edit('const ms = b.cast ? poseAt(',`const shotMove=b.cast?.flare?ARCHER_BRAND:b.cast?.skyShot?ARCHER_TEMPEST:ARCHER_PIERCE
     const drawMs=shotMove.beats[0].atMs
-    const fangAge=b.cast?.pierce && b.drake05 ? Math.max(0,castMs(b.cast,now)) : null
+    const fangAge=(b.cast?.flare||b.cast?.pierce) && b.drake05 ? Math.max(0,castMs(b.cast,now)) : null
     const ms=fangAge!==null ? Drake.fangPose(fangAge,drawMs,shotMove.durationMs) : b.cast ? poseAt(`)
-        edit('now,calm,img.shadow);','now,calm,img.shadow,fangAge===null?null:fangAge/drawMs);')
-        edit('windSeal(c,','if(cast.skyShot) Drake.skySeal(c,(now-cast.start)*cast.rate,calm,ARCHER_TEMPEST.beats[0].atMs/1000);else if(body.drake05 && cast.pierce) Drake.fangSeal(c,(now-cast.start)*cast.rate,calm,ARCHER_PIERCE.beats[0].atMs/1000);else windSeal(c,')
+        edit('now,calm,img.shadow);','now,calm,img.shadow,fangAge===null?null:fangAge/drawMs,!!b.cast?.flare);')
+        edit('windSeal(c,','if(cast.flare) Drake.flareSeal(c,(now-cast.start)*cast.rate,calm,ARCHER_BRAND.beats[0].atMs/1000);else if(cast.skyShot) Drake.skySeal(c,(now-cast.start)*cast.rate,calm,ARCHER_TEMPEST.beats[0].atMs/1000);else if(body.drake05 && cast.pierce) Drake.fangSeal(c,(now-cast.start)*cast.rate,calm,ARCHER_PIERCE.beats[0].atMs/1000);else windSeal(c,')
         edit('pierce ? ARCHER_PIERCE : volley','pierce ? ARCHER_TEMPEST : volley')
         edit('b.cast.pierce ? ARCHER_PIERCE :','b.cast.pierce ? (b.cast.skyShot ? ARCHER_TEMPEST : ARCHER_PIERCE) :')
         edit('windDraw(c,castMs(b.cast,now)/ARCHER_PIERCE.beats','windDraw(c,castMs(b.cast,now)/ARCHER_TEMPEST.beats')
+        edit('local(b,1); fireFlight(c,b.d,now-b.started,calm);','local(b,1); Drake.fireLance(c,b.d,now-b.started,calm);')
+        edit('this.fire.impact(targetId,t ? aim(t) : undefined,fire,now,hitIndex>0);','this.fire.impact(targetId,t ? aim(t) : undefined,{...fire,finisher:true},now,true);')
+        edit('if (this.fire.active) this.fire.draw','Drake.drawFlare(c,this.flareFx,calm); if (this.fire.active) this.fire.draw')
         // Draw the dragon above the monster labels. Keep the ordinary arrow below them.
         edit('if (!drawWindArrow(c,flight,now,calm))', 'if (!flight.ray.sky && !drawWindArrow(c,flight,now,calm))')
         edit('private bodies =',`skyFront(c,now,calm){
@@ -104,7 +116,7 @@ export function trialPlugin(){
         edit('if (f.pierce) windBurst(c,(now-f.at)/.25,true,calm);','if (f.pierce) Drake.fangRelease(c,(now-f.at)/.25,calm);')
         edit('...aim(t), pierce:true,','...aim(t), pierce:true, skyShot:r.sky, wing:this.fractures.get(targetId)?.wing,')
         edit('if (f.pierce) windBurst(c,(now-f.at)/(calm ? .112 : .31),false,calm);','if(f.skyShot) Drake.skyStrike(c,(now-f.at)/.3,calm);else if (f.pierce) Drake.fangHit(c,(now-f.at)/(calm ? .112 : .31),calm,f.wing);')
-        edit('!this.thorns.active &&','!this.skyBursts.length && !this.fractures.size && !this.thorns.active &&')
+        edit('!this.thorns.active &&','!this.flareFx.size && !this.skyBursts.length && !this.fractures.size && !this.thorns.active &&')
         edit('else strike(c,{age:(now-f.at)*1000},calm,zero);\n      c.restore();\n    }','else strike(c,{age:(now-f.at)*1000},calm,zero);\n      c.restore();\n    }\n    Drake.drawFractures(c,this.fractures,position,calm); Drake.skyBursts(c,this.skyBursts,calm);')
       }
       if(s!==src)return s
