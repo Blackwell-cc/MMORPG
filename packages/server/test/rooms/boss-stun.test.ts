@@ -1,4 +1,5 @@
-// (G6.139 แชมป์ 30 ธ.ค. 2026) ราชินีต้องได้โจมตีแม้มี Warrior ผลัดกันกระแทกโล่ และรางวัลราชินีตามกฎเลเวลห่าง (G4.44)
+// (G6.150 G6.153 แชมป์ 31 ธ.ค. 2026) บอสทุกตัวใช้กฎสตันชุดเดียว (BOSS_CONTROL): Warrior ผลัดกันกระแทกโล่ล็อกบอสไม่ได้ มอนธรรมดาเหมือนเดิม
+// และรางวัลราชินีตามกฎเลเวลห่าง (G4.44)
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -6,26 +7,35 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join as path } from "node:path";
 import { C2S } from "@upclass/shared";
-import { FOREST_STAIRS } from "@upclass/shared/data/maps.ts";
+import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
-import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_STAIRS } from "@upclass/shared/data/world.ts";
+import { HOLLOWWOOD_OPEN, QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
+import { ROOM_FIELD, ROOM_HOLLOWWOOD, ROOM_STAIRS } from "@upclass/shared/data/world.ts";
+import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
+import { GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { expAfterLevelGap } from "@upclass/shared/data/progression.ts";
 import { QUEEN_COMBAT } from "@upclass/shared/data/queen.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import type { MonsterHost } from "../../src/rooms/monsters.ts";
+import { MonsterBrain, type MonsterHost } from "../../src/rooms/monsters.ts";
 import { calendarFor, OakBrain, OakCalendar } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { join as enter, newRequestId, sendAndWait, until } from "./helpers.ts";
 
 afterEach(() => resetFieldRoomConfig());
 
-/** ห้องบันไดป่าที่ราชินีออกมาแล้ว พร้อมผู้เล่นตามเลเวลที่ให้ */
-async function arena(levels: number[], random: () => number, run: (a: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
-  const a = await setup(levels, random);
+const BOSSES = {
+  oak: { id: "oakheart-slime", room: ROOM_FIELD, map: MEADOW_01, open: true },
+  guardian: { id: "guardian-hollowwood", room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01, open: HOLLOWWOOD_OPEN },
+  queen: { id: "queen-maple", room: ROOM_STAIRS, map: FOREST_STAIRS, open: QUEEN_OPEN },
+} as const;
+type Kind = keyof typeof BOSSES;
+
+/** ห้องของบอสที่ออกมาแล้ว พร้อมผู้เล่นตามเลเวลที่ให้ */
+async function arena(kind: Kind, levels: number[], random: () => number, run: (a: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
+  const a = await setup(kind, levels, random);
   try {
     await run(a);
   } finally {
@@ -35,34 +45,35 @@ async function arena(levels: number[], random: () => number, run: (a: Awaited<Re
     rmSync(a.dir, { recursive: true, force: true });
   }
 }
-async function setup(levels: number[], random: () => number) {
-  const dir = mkdtempSync(path(tmpdir(), "fsq-stun-"));
+async function setup(kind: Kind, levels: number[], random: () => number) {
+  const place = BOSSES[kind];
+  const dir = mkdtempSync(path(tmpdir(), "boss-stun-"));
   const services = createDurableServices(path(dir, "a.sqlite"), { sqlite: { checkpointWorker: false } });
   const server = await bootFreePort(createServer(services));
   const clock = { t: 1_000_000 };
   configureFieldRoom({ manualClock: clock, random, monsterBreak: true, monsterPack: null, arrivalGuardMs: 0 });
-  const room = (await server.createRoom(ROOM_STAIRS, {})) as unknown as FieldRoom;
+  const room = (await server.createRoom(place.room, {})) as unknown as FieldRoom;
   const people: { playerId: string; client: Awaited<ReturnType<typeof enter>>; rt: any; p: any }[] = [];
   for (const [i, level] of levels.entries()) {
-    const key = `fsq-stun-key-${i}`;
+    const key = `boss-stun-key-${i}`;
     const { playerId } = await services.save.loadOrCreatePlayer(key, `Stun${i}`);
-    await services.world.setLastMap(playerId, FOREST_STAIRS.id);
+    await services.world.setLastMap(playerId, place.map.id);
     const client = await enter(server, room, key, `Stun${i}`);
     const rt = (room as any).runtimes.get(client.sessionId);
     rt.state.level = rt.growth.record.level = level;
     people.push({ playerId, client, rt, p: room.state.players.get(client.sessionId)! });
   }
-  assert.ok(calendarFor(services, false, true).defeat(clock.t, room.roomId, () => 0));
+  assert.ok(calendarFor(services, kind === "guardian", kind === "queen").defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
-  const boss = room.monster("queen-maple")! as OakBrain;
-  const stand = () => { for (const { p } of people) { p.hp = 99_999; p.x = boss.state.x + 90; p.y = boss.state.y; } };
+  const boss = room.monster(place.id)! as OakBrain;
+  const stand = () => { for (const { p } of people) { p.hp = 99_999; p.x = boss.state.x + boss.def.bodyRadius + 22; p.y = boss.state.y; } };
   return { dir, services, server, room, clock, people, boss, stand };
 }
 
-/** สู้ 60 วินาที · bashers คนผลัดกันกระแทกโล่ทุกคูลดาวน์ คืนเวลาที่ติดสตันและจำนวนท่าที่ราชินีออกได้ */
-async function minute(bashers: number) {
+/** สู้ 60 วินาที · bashers คนผลัดกันกระแทกโล่ทุกคูลดาวน์ คืนเวลาที่ติดสตันและจำนวนท่าที่บอสออกได้ */
+async function minute(kind: Kind, bashers: number) {
   const out = { stunnedMs: 0, attacks: 0, bashes: 0 };
-  await arena([30, 30], () => 0.5, async ({ room, clock, people, boss, stand }) => {
+  await arena(kind, [30, 30], () => 0.5, async ({ room, clock, people, boss, stand }) => {
     for (const { rt } of people) rt.growth.record.skillsLearned["warrior.bash"] = 10;
     const landed = new Set<string>();
     const resolve = (room as any).resolveMonsterAttack.bind(room);
@@ -70,6 +81,7 @@ async function minute(bashers: number) {
     boss.onDamaged(people[0]!.playerId, people[0]!.client.sessionId, 1);
     for (let t = 0; t < 60_000; t += 50) {
       stand();
+      boss.state.shield = boss.state.shieldMax; // วัดเฉพาะสตันจากสกิล ไม่ให้โล่แตกปน
       const who = t % 6050 === 0 ? 0 : (t - 3000) % 6050 === 0 ? 1 : -1;
       if (who >= 0 && who < bashers) {
         people[who]!.rt.growth.mp = 999;
@@ -79,15 +91,15 @@ async function minute(bashers: number) {
       room.advance(50);
       if (clock.t < boss.state.stunUntil) out.stunnedMs += 50;
     }
-    assert.ok(boss.state.shield > 0, "ยังไม่มี BREAK ในการวัดนี้");
     out.attacks = landed.size;
   });
   return out;
 }
 
-test("60 seconds of Shield Bash from one or two Warriors never locks the Queen", { skip: !QUEEN_OPEN }, async (t) => {
-  const [none, one, two] = [await minute(0), await minute(1), await minute(2)];
-  t.diagnostic(`stun ms / attacks / bashes: none ${Object.values(none)} · one ${Object.values(one)} · two ${Object.values(two)}`);
+for (const kind of ["oak", "guardian", "queen"] as const)
+test(`60 seconds of Shield Bash from one or two Warriors never locks the ${kind}`, { skip: !BOSSES[kind].open }, async (t) => {
+  const [none, one, two] = [await minute(kind, 0), await minute(kind, 1), await minute(kind, 2)];
+  t.diagnostic(`${kind} stun ms / attacks / bashes: none ${Object.values(none)} · one ${Object.values(one)} · two ${Object.values(two)}`);
   assert.equal(none.stunnedMs, 0);
   assert.ok(one.bashes >= 9 && two.bashes >= 19);
   for (const run of [one, two]) {
@@ -97,15 +109,17 @@ test("60 seconds of Shield Bash from one or two Warriors never locks the Queen",
 });
 
 /** บอสตัวเดียวนอกห้อง สำหรับเทียบกฎของบอสแต่ละตัว */
-function brain(kind: "oak" | "guardian" | "queen") {
+function brain(kind: Kind) {
   const calendar = new OakCalendar(undefined, kind === "guardian", kind === "queen");
   calendar.defeat(0, "x", () => 0);
-  const host = {
+  return new OakBrain(host(), calendar, calendar.data.visit!);
+}
+function host() {
+  return {
     now: 60_000, collision: compileCollision(FOREST_STAIRS), rng: () => 0.5, sessionOfPlayer: () => "s",
     targetablePlayer: () => undefined, targetablePlayers: () => [], newActionId: randomUUID,
     broadcastAction: () => {}, resolveMonsterAttack: () => {},
   } as unknown as MonsterHost;
-  return new OakBrain(host, calendar, calendar.data.visit!);
 }
 
 test("a resisted bash keeps the Queen's cast; BREAK keeps its full stun and bonus", () => {
@@ -133,15 +147,33 @@ test("a resisted bash keeps the Queen's cast; BREAK keeps its full stun and bonu
   assert.equal(q.state.stunUntil, broke + 12_400);
 });
 
-test("the other two bosses keep their old skill stun", () => {
-  for (const kind of ["oak", "guardian"] as const) {
+test("one rule for all three bosses, and only for them", () => {
+  assert.deepEqual(BOSS_CONTROL, { skillStunResistancePct: 90, maxSkillStunMs: 400, immunityAfterStunMs: 8_000 });
+  for (const kind of ["oak", "guardian", "queen"] as const) {
     const b = brain(kind);
-    b.skillStun(60_000, 4_000);
-    assert.equal(b.state.stunUntil, 64_000, kind);
-    assert.equal(b.shieldForHit(60_100)?.bonusPct, b.def.shield!.bonusPct, kind);
-    b.skillStun(63_000, 4_000);
-    assert.equal(b.state.stunUntil, 67_000, kind);
+    b.skillStun(60_000, 9_000); // ยาวแค่ไหนก็ไม่เกินเพดาน
+    assert.equal(b.state.stunUntil, 60_400, kind);
+    b.skillStun(68_399, 9_000);
+    assert.equal(b.state.stunUntil, 60_400, kind);
+    b.skillStun(68_400, 9_000);
+    assert.equal(b.state.stunUntil, 68_800, kind);
   }
+  assert.ok([OAK_BOSS, GUARDIAN_BOSS, QUEEN_BOSS].every((d) => d.boss));
+  const flagged = Object.values(MONSTER_TYPES).filter((d) => d.boss).map((d) => d.typeId).sort();
+  assert.deepEqual(flagged, ["guardian-hollowwood", "oakheart-slime", ...(QUEEN_OPEN ? ["queen-maple"] : [])]);
+});
+
+test("a normal monster keeps the old skill stun: full length, extended by the next hit, full bonus, cast cancelled", () => {
+  const m = new MonsterBrain("m", SLIME_LEAF, { x: 900, y: 900 }, host(), null, undefined, true);
+  m.attack = { move: { cooldownMs: 5_000 } } as any;
+  m.skillStun(60_000, 1_150);
+  assert.equal(m.attack, null);
+  assert.equal(m.state.stunUntil, 61_150);
+  assert.equal(m.shieldForHit(60_100), m.shieldDef);
+  m.skillStun(60_900, 1_150);
+  assert.equal(m.state.stunUntil, 62_050);
+  m.skillStun(61_000, 100);
+  assert.equal(m.state.stunUntil, 62_050, "สตันสั้นไม่ตัดสตันที่ยาวกว่า");
 });
 
 test("Queen rewards follow the level gap: full to Lv 32, half drops at 33-36, nothing from 37", { skip: !QUEEN_OPEN }, async () => {
@@ -149,7 +181,7 @@ test("Queen rewards follow the level gap: full to Lv 32, half drops at 33-36, no
   for (const [roll, half] of [[0.45, 1], [0.55, 0]] as const) {
     let rng = 0.5;
     const levels = [22, 32, 33, 36, 37, 50];
-    await arena(levels, () => rng, async ({ room, people, boss, stand }) => {
+    await arena("queen", levels, () => rng, async ({ room, people, boss, stand }) => {
       for (const { playerId, client } of people) boss.onDamaged(playerId, client.sessionId, 1_000);
       const before = people.map(({ p }) => { p.exp = 0; return p.level; });
       assert.deepEqual(before, levels);
