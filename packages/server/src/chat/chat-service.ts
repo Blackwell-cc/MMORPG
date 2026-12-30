@@ -1,3 +1,4 @@
+import { guildIdOf } from "../guild/guild-service.ts";
 // แชตในเกม ฝั่งเซิร์ฟเวอร์ (G11.4 ส่งข้อความ · G11.5 กระซิบ บล็อก รายงาน) · เจ้าของไฟล์: แชมป์ (16 ธ.ค. 2026)
 // บริการเดียวข้ามทุกห้อง: ห้องลงทะเบียนผ่าน chat-room.ts แล้วบริการอ่านที่นั่งจากสถานะห้องตอนส่งเอง
 // - ผู้ส่ง = ที่นั่งของ sessionId ในห้อง (ไม่เชื่อชื่อหรือรหัสจากเครื่องผู้เล่น) · ที่นั่งที่กำลังหลุดส่งไม่ได้ และไม่ได้รับ
@@ -171,7 +172,7 @@ export class ChatService {
     if (memo) {
       // ส่งซ้ำหลังหลุด: ข้อความของตัวเองอาจส่งไปทางการเชื่อมต่อเก่าที่หลุดแล้ว ส่งคืนเฉพาะคนส่ง (เครื่องเล่นกันซ้ำด้วยรหัสข้อความ)
       const stored = memo.ok && memo.messageId ? this.#messages.get(memo.messageId) : undefined;
-      if (stored) room.send(sessionId, S2C.chat, stored.event);
+      if (stored && (stored.event.channel !== "guild" || stored.event.guildId === guildIdOf(seat.playerId))) room.send(sessionId, S2C.chat, stored.event);
       room.send(sessionId, S2C.chatResult, memo);
       return;
     }
@@ -185,13 +186,17 @@ export class ChatService {
     const fail = (reason: ChatResult["reason"], extra: Partial<ChatResult> = {}): ChatResult => ({ requestId: msg.requestId, ok: false, reason, ...extra });
     const text = checkChatText(msg.text);
     if (!text.ok) return fail(text.reason);
-    if (msg.channel === "guild") return fail("guild-closed");
+
 
     const online = this.#online();
     let recipients: Online[];
     let target: Online | undefined;
     if (msg.channel === "world") {
       recipients = online;
+    } else if (msg.channel === "guild") {
+      const guildId = guildIdOf(seat.playerId);
+      if (!guildId || msg.guildId !== guildId) return fail("guild-closed");
+      recipients = online.filter(s => guildIdOf(s.playerId) === guildId);
     } else if (msg.channel === "party") {
       const partyId = this.#party.partyIdOf(seat.playerId);
       if (!partyId) return fail("no-party");
@@ -213,6 +218,7 @@ export class ChatService {
     const event: ChatEvent = {
       id: this.#nextId(),
       channel: msg.channel,
+      ...(msg.channel === "guild" ? { guildId: msg.guildId } : {}),
       fromId: seat.playerId,
       fromName: seat.name,
       text: text.text,
@@ -435,12 +441,13 @@ function requestIdOf(raw: unknown): string | undefined {
 
 export function parseSend(raw: unknown): ChatSendMessage | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
-  const { requestId, channel, text, to } = raw as Record<string, unknown>;
+  const { requestId, channel, text, to, guildId } = raw as Record<string, unknown>;
   if (!isRequestId(requestId) || typeof text !== "string" || text.length > CHAT_RAW_LIMIT) return undefined;
   if (typeof channel !== "string" || !CHAT_CHANNELS.includes(channel as ChatChannel)) return undefined;
   if (to !== undefined && (typeof to !== "string" || to.length > 256)) return undefined;
   if (channel === "whisper" && typeof to !== "string") return undefined;
-  return { requestId, channel: channel as ChatChannel, text, ...(typeof to === "string" ? { to } : {}) };
+  if (guildId !== undefined && (typeof guildId !== "string" || guildId.length > 100)) return undefined;
+  return { requestId, channel: channel as ChatChannel, text, ...(typeof to === "string" ? { to } : {}), ...(typeof guildId === "string" ? {guildId} : {}) };
 }
 
 function parseBlock(raw: unknown): ChatBlockMessage | undefined {
