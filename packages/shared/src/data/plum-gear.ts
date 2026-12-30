@@ -27,15 +27,16 @@ export const PLUM_GEAR=PINE_GEAR.map(item=>{
   return {id:item.id.replace("bp-","pr-"),slot:item.slot,kind:item.kind,level:45,stats,bonus};
 });
 
-/** All 25 pieces have an obtainable source. A second main weapon source lies in
- * the deepest habitat. All six monsters keep the same total equipment rate. */
+/** Owner-approved map specialization: only the Warrior Lv.45 set drops here.
+ * Other class items remain registered for existing saves and later placement.
+ * Two items per species retain the current combined equipment rate. */
 export const PLUM_DROP_GEAR:Readonly<Record<string,readonly string[]>>={
-  "pr-seed":["pr-mage-0","pr-cleric-0","pr-archer-4","pr-warrior-2","pr-mage-2"],
-  "pr-marten":["pr-archer-0","pr-assassin-0","pr-assassin-2","pr-archer-2","pr-cleric-2"],
-  "pr-moth":["pr-mage-3","pr-mage-4","pr-cleric-4","pr-mage-1","pr-archer-3"],
-  "pr-snail":["pr-warrior-4","pr-warrior-0","pr-cleric-3","pr-assassin-4","pr-cleric-1"],
-  "pr-jackal":["pr-warrior-3","pr-assassin-3","pr-archer-1","pr-assassin-1","pr-warrior-1"],
-  "pr-stump":["pr-warrior-3","pr-mage-3","pr-archer-3","pr-assassin-3","pr-cleric-3"],
+  "pr-seed":["pr-warrior-0","pr-warrior-2"],
+  "pr-marten":["pr-warrior-0","pr-warrior-1"],
+  "pr-moth":["pr-warrior-2","pr-warrior-1"],
+  "pr-snail":["pr-warrior-4","pr-warrior-2"],
+  "pr-jackal":["pr-warrior-3","pr-warrior-1"],
+  "pr-stump":["pr-warrior-3","pr-warrior-4"],
 };
 const prices=[850,1070,890,1300,1070] as const;
 const speciesNames:Readonly<Record<string,string>>={

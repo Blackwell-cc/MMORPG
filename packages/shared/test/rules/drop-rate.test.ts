@@ -158,8 +158,8 @@ test("ราคารับซื้อ: ของทั่วไปแพงข
     if(key==="wr")assert.ok(Math.abs(m.now/18-15.8577333333333)<1e-9);
     // (G6.103) หุบสนระฆังเก่าเปิดหลังลดของตกเหมือนกัน: ตรึงรายได้คาดหวังต่อตัวของที่เปิดจริงแทน
     else if (key === "bp") assert.ok(Math.abs(m.now / 13 - 15.96192307692311) < 1e-9, `bp ${m.now / 13}`);
-    // (G6.104) เนินเหมยชายสน Lv 40–49 รวมชุดผู้พิทักษ์ชายสน Lv.45: ต่อตัวสูงกว่าหุบสนราว 17% เพราะเลือดกับโล่มากกว่าราว 20% (เหรียญต่อเลือดไม่สูงกว่าเดิม)
-    else if (key === "pr") assert.ok(Math.abs(m.now / 18 - 18.656766666666666) < 1e-9, `pr ${m.now / 18}`);
+    // G6.104: Plum Ridge was released after the rate cut and now drops Warrior gear only.
+    else if (key === "pr") assert.ok(Math.abs(m.now / 18 - 18.528766666666666) < 1e-9, `pr ${m.now / 18}`);
     else assert.ok(cut > 0.14 && cut < 0.42, `${key} รายได้ลด ${(100 * cut).toFixed(1)}%`);
     assert.ok(loot < 0.15, `${key} ของทั่วไปทำให้รายได้ลด ${(100 * loot).toFixed(1)}%`);
   }

@@ -97,7 +97,9 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
     const starter=id===ITEM.shadeDagger||id===ITEM.shadeOffhand||id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
-    assert.equal(drops.has(id), !training&&!starter, id);
+    // (G6.104) เจ้าของให้เนินเหมยชายสนดรอปเฉพาะ Warrior: ชุด Lv.45 ของสายอื่นสวมได้แต่ยังไม่มีแหล่งดรอป
+    const parked=/^pr-(mage|archer|assassin|cleric)-/.test(id);
+    assert.equal(drops.has(id), !training&&!starter&&!parked, id);
     assert.equal(buyPriceOf("smith", id) !== undefined, training, id);
   }
   for (const s of SHOP_STOCK.smith!) {
