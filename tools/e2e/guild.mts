@@ -21,6 +21,7 @@ await server.listen(port);
 const testServer = new ColyseusTestServer(server);
 const browser = await chromium.launch({
   channel: "chrome",
+  ignoreDefaultArgs: ["--hide-scrollbars"],
   args: ["--mute-audio", "--disable-gpu"],
 });
 let tick: ReturnType<typeof setInterval> | undefined;
@@ -180,7 +181,75 @@ try {
     .locator(".gd-rank")
     .filter({ hasText: "Leafbound" })
     .waitFor({ state: "visible" });
+  // Fill the level-2 roster with persisted offline players to exercise real overflow.
+  const offlineMembers: string[] = [];
+  for (let i = 1; i <= 10; i++) {
+    const member = await services.save.loadOrCreatePlayer(
+      "guild-roster-" + i,
+      "Member" + String(i).padStart(2, "0"),
+    );
+    offlineMembers.push(member.playerId);
+    const now = Date.now();
+    assert.ok(guilds.invite(playerId, member.playerId, now).ok);
+    assert.ok(guilds.answer(member.playerId, guildId, true, now).ok);
+  }
   await dialog.getByRole("button", { name: "สมาชิก", exact: true }).click();
+  await a.waitForFunction(
+    () => document.querySelectorAll(".gd-member").length === 12,
+  );
+  const list = dialog.locator(".gd-list");
+  const metrics = await list.evaluate((el) => {
+    const bounds = el.getBoundingClientRect();
+    const visible = [...el.querySelectorAll(".gd-member")].filter((row) => {
+      const rect = row.getBoundingClientRect();
+      return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+    }).length;
+    return {
+      visible,
+      height: el.clientHeight,
+      scrollHeight: el.scrollHeight,
+      overflow: getComputedStyle(el).overflowY,
+    };
+  });
+  console.log("Desktop roster:", metrics);
+  assert.ok(metrics.visible >= 8, "at least eight full rows visible");
+  assert.ok(metrics.scrollHeight > metrics.height);
+  assert.equal(metrics.overflow, "auto");
+  await a.screenshot({ path: join(out, "roster-many.png") });
+  await list.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const bottom = await list.evaluate((el) => el.scrollTop);
+  assert.ok(bottom > 0);
+  await a.screenshot({ path: join(out, "roster-scroll.png") });
+  await dialog.getByRole("button", { name: "เควสกิลด์", exact: true }).click();
+  await a.screenshot({ path: join(out, "quest.png") });
+  await dialog.getByRole("button", { name: "สมาชิก", exact: true }).click();
+  assert.equal(await list.evaluate((el) => el.scrollTop), bottom);
+  assert.ok(guilds.manage(playerId, offlineMembers[9]!, "role", "officer").ok);
+  await dialog
+    .locator(".gd-member")
+    .filter({ hasText: "Member10" })
+    .getByText("รองหัวหน้า", { exact: true })
+    .waitFor({ state: "visible" });
+  assert.equal(await list.evaluate((el) => el.scrollTop), bottom);
+  await open(b, true);
+  await b.waitForFunction(
+    () => document.querySelectorAll(".gd-member").length === 12,
+  );
+  const mobileList = b.locator(".gd-list");
+  assert.ok(
+    await mobileList.evaluate((el) => el.scrollHeight > el.clientHeight),
+  );
+  await b.screenshot({ path: join(out, "roster-mobile-many.png") });
+  await mobileList.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  assert.ok(await mobileList.evaluate((el) => el.scrollTop > 0));
+  await b.screenshot({ path: join(out, "roster-mobile-scroll.png") });
+  await list.evaluate((el) => {
+    el.scrollTop = 0;
+  });
   await dialog
     .locator(".gd-member")
     .filter({ hasText: "GuildMira" })
@@ -194,9 +263,9 @@ try {
     .locator(".gd-member")
     .filter({ hasText: "GuildMira" })
     .waitFor({ state: "hidden" });
-  assert.equal(guilds.members(guildId).length, 1);
+  assert.equal(guilds.members(guildId).length, 11);
   console.log(
-    "PASS: create, art, invite, mobile, roles, guild chat, outsider isolation, quest, rank, kick",
+    "PASS: create, art, invite, mobile, roles, guild chat, outsider isolation, quest, rank, 12-member scroll, kick",
     out,
   );
 } finally {

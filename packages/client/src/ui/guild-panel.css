@@ -1007,3 +1007,262 @@
     gap: 5px;
   }
 }
+
+.gd-window.gd-roster[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(940px, 94vw);
+  height: min(790px, 92dvh);
+}
+.gd-roster .gd-header {
+  flex: none;
+}
+.gd-roster .gd-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow: hidden;
+  padding: 12px 16px 8px;
+}
+.gd-roster .gd-hero {
+  flex: none;
+  min-height: 98px;
+  padding: 8px 14px;
+}
+.gd-roster .gd-brand {
+  width: 68px;
+}
+.gd-roster .gd-hero h2 {
+  font-size: 24px;
+  margin-bottom: 3px;
+}
+.gd-roster-layout {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+  flex: 1;
+  min-height: 0;
+}
+.gd-roster .gd-tabs {
+  flex-direction: column;
+  align-items: stretch;
+  align-self: start;
+  gap: 5px;
+  margin: 0;
+  padding: 6px;
+  background: linear-gradient(135deg, #255447, #143c33);
+  border: 1px solid #b79557;
+}
+.gd-roster .gd-tabs button {
+  flex: none;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  color: #fff0ce;
+}
+.gd-roster .gd-tabs .gd-tab-active {
+  background: linear-gradient(#fceab4, #e8be69);
+  color: #49371d;
+  border-color: #c3974b;
+  box-shadow:
+    inset 0 0 0 1px #fff5d4,
+    0 2px 3px #10291f99;
+}
+.gd-roster-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.gd-roster-content[data-tab="quests"],
+.gd-roster-content[data-tab="settings"] {
+  display: block;
+  overflow-y: auto;
+}
+.gd-roster .gd-filter,
+.gd-roster .gd-invite-form,
+.gd-roster .gd-actions,
+.gd-roster .gd-confirm {
+  flex: none;
+}
+.gd-roster .gd-filter .gd-field {
+  min-width: 0;
+}
+.gd-roster .gd-filter input {
+  width: 100%;
+}
+.gd-roster .gd-list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  gap: 3px;
+  margin-top: 5px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.gd-roster .gd-list,
+.gd-roster-content[data-gd-scroll] {
+  overscroll-behavior: contain;
+}
+.gd-roster .gd-list::-webkit-scrollbar,
+.gd-roster-content[data-gd-scroll]::-webkit-scrollbar {
+  width: 9px;
+}
+.gd-roster .gd-list::-webkit-scrollbar-track,
+.gd-roster-content[data-gd-scroll]::-webkit-scrollbar-track {
+  background: #e5d3ad;
+  border-radius: 8px;
+}
+.gd-roster .gd-list::-webkit-scrollbar-thumb,
+.gd-roster-content[data-gd-scroll]::-webkit-scrollbar-thumb {
+  background: linear-gradient(#c69d58, #a67a3a);
+  border: 1px solid #e5d3ad;
+  border-radius: 8px;
+}
+.gd-roster .gd-member {
+  flex: none;
+  grid-template-columns: 34px minmax(0, 1fr) 100px minmax(100px, 155px) 36px;
+  min-height: 43px;
+  padding: 4px 8px;
+  gap: 8px;
+  border-radius: 8px;
+}
+.gd-roster .gd-own-member {
+  padding: 3px 7px;
+}
+.gd-roster .gd-avatar {
+  height: 32px;
+  width: 32px;
+}
+.gd-roster .gd-who strong {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.gd-roster .gd-who small,
+.gd-roster .gd-presence small {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.gd-roster .gd-role {
+  font-size: 12px;
+  padding: 2px 5px;
+}
+.gd-roster .gd-presence {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.gd-roster .gd-member-menu,
+.gd-roster .gd-member-placeholder {
+  width: 36px;
+  min-width: 36px;
+  min-height: 30px;
+  height: 30px;
+  line-height: 1.2;
+}
+.gd-roster .gd-rank {
+  flex: none;
+}
+.gd-roster .gd-actions {
+  margin-top: 6px;
+  padding-top: 9px;
+  padding-bottom: 4px;
+}
+@media (max-width: 600px) {
+  .gd-window.gd-roster[open] {
+    width: 96vw;
+    max-width: 96vw;
+    height: 94dvh;
+  }
+  .gd-roster .gd-body {
+    padding: 8px 7px 6px;
+  }
+  .gd-roster .gd-hero {
+    min-height: 84px;
+    padding: 6px 7px;
+  }
+  .gd-roster .gd-brand {
+    width: 48px;
+  }
+  .gd-roster .gd-hero h2 {
+    font-size: 19px;
+  }
+  .gd-roster-layout {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .gd-roster .gd-tabs {
+    padding: 3px;
+    gap: 3px;
+  }
+  .gd-roster .gd-tabs button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 5px 1px;
+    font-size: 10px;
+    min-height: 46px;
+  }
+  .gd-roster .gd-tabs .gd-icon {
+    width: 19px;
+    height: 19px;
+  }
+  .gd-roster .gd-filter {
+    gap: 4px;
+  }
+  .gd-roster .gd-filter select {
+    max-width: 92px;
+    min-width: 0;
+    font-size: 10px;
+  }
+  .gd-roster .gd-filter input {
+    font-size: 12px;
+  }
+  .gd-roster .gd-member {
+    grid-template-columns: 25px minmax(40px, 1fr) 48px minmax(48px, 65px) 24px;
+    gap: 4px;
+    padding: 4px 3px;
+    min-height: 43px;
+  }
+  .gd-roster .gd-own-member {
+    padding: 3px 2px;
+  }
+  .gd-roster .gd-avatar {
+    height: 24px;
+    width: 24px;
+  }
+  .gd-roster .gd-who strong {
+    font-size: 11px;
+  }
+  .gd-roster .gd-who small,
+  .gd-roster .gd-presence small,
+  .gd-roster .gd-presence,
+  .gd-roster .gd-role {
+    font-size: 10px;
+  }
+  .gd-roster .gd-member-menu,
+  .gd-roster .gd-member-placeholder {
+    width: 24px;
+    min-width: 24px;
+    min-height: 28px;
+    padding: 0 !important;
+  }
+  .gd-roster .gd-rank {
+    gap: 5px;
+    padding: 5px;
+    font-size: 12px;
+  }
+  .gd-roster .gd-invite-form .gd-field {
+    min-width: 0;
+  }
+  .gd-roster .gd-invite-form input {
+    width: 100%;
+  }
+}
