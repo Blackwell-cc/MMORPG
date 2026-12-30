@@ -42,7 +42,7 @@ async function setup(levels: number[], random: () => number) {
   const clock = { t: 1_000_000 };
   configureFieldRoom({ manualClock: clock, random, monsterBreak: true, monsterPack: null, arrivalGuardMs: 0 });
   const room = (await server.createRoom(ROOM_STAIRS, {})) as unknown as FieldRoom;
-  const people = [];
+  const people: { playerId: string; client: Awaited<ReturnType<typeof enter>>; rt: any; p: any }[] = [];
   for (const [i, level] of levels.entries()) {
     const key = `fsq-stun-key-${i}`;
     const { playerId } = await services.save.loadOrCreatePlayer(key, `Stun${i}`);
