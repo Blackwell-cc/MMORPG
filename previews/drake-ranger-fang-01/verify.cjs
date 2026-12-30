@@ -25,25 +25,45 @@ const path=require('node:path')
     console.log(pre)
     await snap('ready')
     await p.mouse.move(423,380)
+    await p.evaluate(()=>{
+      const s=window.__upclassGame.scene.scenes[0], art=s.world.archer
+      const shots=window.__fangShots={}
+      function observe(){
+        const cast=art.bodies.get(s.link.sessionId)?.cast
+        if(cast?.pierce){
+          const elapsed=performance.now()-cast.start*1000
+          const shot=shots[cast.id]??={held:false}
+          if(elapsed>=330&&elapsed<500&&!art.wind.has(cast.id))shot.held=true
+          const bolt=art.wind.get(cast.id)
+          if(bolt && !shot.flight)shot.flight=elapsed
+        }
+        requestAnimationFrame(observe)
+      }
+      observe()
+    })
     const seen=[]
     for(let i=1;i<=3;i++){
       await p.keyboard.press('2',{delay:70})
-      await p.waitForTimeout(60)
-      if(i===1)await snap('seal')
-      await p.waitForTimeout(i===1?150:272)
+      await p.waitForFunction(i=>Object.values(window.__fangShots).filter(x=>x.held).length>=i,i,{timeout:5000})
+      if(i===1)await snap('charge')
+      await p.waitForFunction(i=>Object.values(window.__fangShots).filter(x=>x.flight).length>=i,i,{timeout:3500})
       await snap('shot'+i)
       await p.waitForTimeout(630)
       const result=await info()
       seen.push(result)
       console.log(result)
       await snap('marks'+i)
-      await p.waitForTimeout(792)
+      await p.waitForTimeout(476)
     }
     await p.keyboard.press('Escape')
     await p.keyboard.down('d');await p.waitForTimeout(390);await p.keyboard.up('d')
     await p.waitForTimeout(4050)
     const post=await info()
     console.log(post,errors)
+    const shots=await p.evaluate(()=>Object.values(window.__fangShots))
+    console.log('Draw and release (ms)',shots)
+    assert.equal(shots.length,3)
+    assert.ok(shots.every(x=>x.held&&x.flight>=510&&x.flight<845))
     assert.deepEqual(errors,[])
     assert.ok(seen[0].hp<pre.hp && seen[0].mp<pre.mp)
     assert.ok(seen[0].marks.length===5 && seen[0].marks.some(m=>m[2]))

@@ -8,7 +8,14 @@ export function profile(s){
     ['startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'],
     ['name: "ศรผ่าแนว"', 'name: "ศรเขี้ยวมังกร"'],
     ['startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: SKILL_STEP_RANK}, mpCost: 10','startRank: 1, maxRank: 10, needs: {skillId: VOLLEY.id, rank: SKILL_STEP_RANK}, mpCost: 13'],
-    ['name: PIERCE.name, durationMs: 600, cooldownMs: 3000','name: PIERCE.name, durationMs: 600, cooldownMs: 1500'],
+    // Tempest inherits the Archer timing. Only the trial Fang gets a longer draw.
+    ['export const ARCHER_PIERCE = {','const BASE_WIND_SHOT = {'],
+    ['...ARCHER_PIERCE, moveId:TEMPEST.id','...BASE_WIND_SHOT, moveId:TEMPEST.id'],
+    ['export const PIERCE_PATH =',`export const ARCHER_PIERCE = {
+      ...BASE_WIND_SHOT, durationMs:845, cooldownMs:1500,
+      beats:[{...BASE_WIND_SHOT.beats[0],atMs:550}]
+    } as const satisfies MoveDef;
+    export const PIERCE_PATH =`],
     ['speed: 1770, halfWidth: 72, nose: 32, targets: 4','speed: 1310, halfWidth: 48, nose: 32, targets: 7'],
     ['130 + 14 * Math.max','165 + 15 * Math.max']
   ])s=sub(s,a,b)

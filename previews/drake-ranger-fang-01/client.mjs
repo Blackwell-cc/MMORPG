@@ -7,7 +7,12 @@ export function trialPlugin(){
   const base=drakePlugin()
   return {...base,
     load(id){
-      if(id==='\0virtual:drake05')return base.load(id)+'\n'+read('./fang.js')
+      if(id==='\0virtual:drake05'){
+        const body=sub(base.load(id),'moving,weight,now,calm,shadow){','moving,weight,now,calm,shadow,charge){')
+        const rig=sub(body,'if(t>=194&&t<free)chargeFX(c,r,t,calm)',
+          'if(t>=194&&t<free){chargeFX(c,r,t,calm);if(charge!=null)gatherFang(c,r,charge,calm)}')
+        return rig+'\n'+read('./fang.js')
+      }
     },
     configureServer(server){
       server.middlewares.use('/fang-icons.png',(req,res)=>{
@@ -30,6 +35,7 @@ export function trialPlugin(){
         edit('this.knownSkillRanks = { ...g.skillRanks };','this.knownSkillRanks = { ...g.skillRanks }; PIERCE.mpCost=13+Math.round(6*(Math.max(1,g.skillRanks[PIERCE.id]??1)-1)/9);')
       }else if(id.endsWith('/ui/archer-skill-board.ts')){
         edit('if (id === "tempest") {','if(id==="pierce"){Object.assign(art.style,{backgroundImage:"url(/fang-icons.png)",backgroundSize:"300% 400%",backgroundPosition:"0 0"});return} if (id === "tempest") {')
+        edit('id === "pierce" || id === "tempest"', 'id === "pierce" ? "ชาร์จ 0.55 วิ" : id === "tempest"')
         edit('TH.skills.manaValue(skill.cost)','TH.skills.manaValue(id==="pierce"?13+Math.round(6*(Math.max(1,rank)-1)/9):skill.cost)')
       }else if(id.endsWith('/logic/archer-skills.ts')){
         s=s.replace(/effect: .ยิงศรลมกว้าง.+/, 'effect: "ศรทะลุแนว แตกคมลมสองข้าง รอยร้าว 5 วิ เพิ่มดาเมจผู้ยิง 4% ต่อชั้น สูงสุด 3 ชั้น",')
@@ -41,11 +47,18 @@ export function trialPlugin(){
           P.clip(x+3,y+3,62,62,10,()=>c.drawImage(fangTile,0,0,fangTile.naturalWidth/3,fangTile.naturalHeight/4,x+3,y+3,62,62));return
         }
         const def = skill.codexId;`)
-        s=s.replace(/: def.id===PIERCE.id .+/,': def.id===PIERCE.id ? "ทะลุ "+(5+Math.round((rank-1)*2/9))+" ตัว · รอยร้าว +4% × 3 ชั้น · รอ 1.5 วิ"')
+        s=s.replace(/: def.id===PIERCE.id .+/,': def.id===PIERCE.id ? "ชาร์จ 0.55 วิ · ทะลุ "+(5+Math.round((rank-1)*2/9))+" ตัว · รอยร้าว +4% × 3 ชั้น · รอ 1.5 วิ"')
       }else if(id.endsWith('/art/world/archer-art.ts')){
         edit('private bodies =','fractures = new Map(); private bodies =')
         edit('b.drake05 = e.moveId===ARCHER_BASIC.moveId','b.drake05 = (e.moveId===ARCHER_BASIC.moveId || e.moveId===PIERCE.id)')
-        edit('windSeal(c,','if(body.drake05 && cast.pierce) Drake.fangSeal(c,(now-cast.start)*cast.rate,calm);else windSeal(c,')
+        edit('const ms = b.cast ? poseAt(',`const drawMs=ARCHER_PIERCE.beats[0].atMs
+    const fangAge=b.cast?.pierce && b.drake05 ? Math.max(0,castMs(b.cast,now)) : null
+    const ms=fangAge!==null ? Drake.fangPose(fangAge,drawMs,ARCHER_PIERCE.durationMs) : b.cast ? poseAt(`)
+        edit('now,calm,img.shadow);','now,calm,img.shadow,fangAge===null?null:fangAge/drawMs);')
+        edit('windSeal(c,','if(body.drake05 && cast.pierce) Drake.fangSeal(c,(now-cast.start)*cast.rate,calm,ARCHER_PIERCE.beats[0].atMs/1000);else windSeal(c,')
+        edit('pierce ? ARCHER_PIERCE : volley','pierce ? ARCHER_TEMPEST : volley')
+        edit('b.cast.pierce ? ARCHER_PIERCE :','b.cast.pierce ? (b.drake05 ? ARCHER_PIERCE : ARCHER_TEMPEST) :')
+        edit('windDraw(c,castMs(b.cast,now)/ARCHER_PIERCE.beats','windDraw(c,castMs(b.cast,now)/ARCHER_TEMPEST.beats')
         edit('windFlight(c,length,','Drake.fangArrow(c,length,')
         edit('if (hitIndex+1 >= PIERCE_PATH.targets) w.stop = along;',`const rank=this.fractures.get(targetId)?.level??1
         if(hitIndex+1>=5+Math.round((rank-1)*2/9))w.stop=Math.min(w.stop,along+48)`)

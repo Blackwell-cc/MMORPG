@@ -12,11 +12,68 @@ function circleF(c,r,a,b,color,w){
   c.beginPath();c.arc(0,0,r,a,b);c.strokeStyle=color;c.lineWidth=w;c.stroke()
 }
 const tau=Math.PI*2
-export function fangSeal(c,t,calm){
-  fx(c,t/.6,()=>{
+// Feed the approved bow rig its own frame clock. Nock, draw, hold full
+// tension, then let the string travel for the final 40 ms before launch.
+export function fangPose(ms,release,end){
+  const snap=release-40
+  if(ms<310)return ms*357/310
+  if(ms<snap)return lerp(357,402*444/440,ramp(ms,310,snap))
+  if(ms<release)return lerp(402*444/440,444,(ms-snap)/40)
+  return lerp(444,800,Math.min(1,(ms-release)/(end-release)))
+}
+function gatherFang(c,r,u,calm){
+  if(!r.arrow || u>=1)return
+  const energy=ramp(u,.34,.88),pinch=ramp(u,.78,.95)
+  const core=energy*(1-ramp(u,.93,1))
+  // Follow the actual arrow through IK, walking, facing and elevation.
+  joint(c,r.arrow,()=>{
+    c.save()
+    c.translate(205,0)
+    c.lineCap=c.lineJoin='round'
+    c.globalAlpha*=core*(calm?.62:1)
+    const radius=155-83*pinch
+    bloom(c,0,0,148+42*pinch,105,'#1765ff',.88)
+    if(!calm){
+      for(let i=0;i<18;i++){
+        const t=(u*2.5+i*.618)%1,a=i*2.4+u*1.5
+        const d=(1-t)**1.7*176+23
+        const x=Math.cos(a)*d,y=Math.sin(a)*d
+        diamond(c,x,y,26*Math.sin(t*Math.PI),3.5,a,i%3?sky:gold)
+      }
+      for(const sign of [-1,1]){
+        c.save();c.scale(1,sign)
+        cutFX(c,'#89faffac',p=>{
+          p.moveTo(-211,22)
+          p.quadraticCurveTo(-79,radius*1.48,18,4)
+          p.quadraticCurveTo(-64,radius,-211,22)
+        })
+        c.restore()
+      }
+    }
+    c.save()
+    c.scale(.42,1)
+    for(let i=0;i<3;i++){
+      const a=i*tau/3+(calm?0:u*4)
+      circleF(c,radius,a,a+1.55,sky,7)
+      circleF(c,radius*.81,-a,-a+1.7,pearl,4)
+      diamond(c,radius*Math.cos(a),radius*Math.sin(a),15,9,a,gold)
+    }
+    c.restore()
+    bloom(c,0,0,88,81,sky)
+    diamond(c,0,0,92+42*pinch,10+7*pinch,0,ice)
+    diamond(c,0,0,10+3*pinch,45+43*pinch,.08,pearl)
+    diamond(c,0,0,32,31,0,gold)
+    diamond(c,0,0,23,22,0,'#ffffff')
+    c.restore()
+  })
+}
+export function fangSeal(c,t,calm,release){
+  const end=release+.295
+  fx(c,t/end,()=>{
     const k=Math.min(1,t/.18)
-    c.globalAlpha*=Math.min(k*2,1,(.6-t)/.26)*(calm?.55:1)
-    c.scale(.74+.26*k,.38+.13*k)
+    c.globalAlpha*=Math.min(k*2,1,(end-t)/.26)*(calm?.55:1)
+    const compression=calm?1:1-.13*ramp(t,release-.18,release)+.23*ramp(t,release,release+.1)
+    c.scale((.74+.26*k)*compression,(.38+.13*k)*compression)
     bloom(c,0,0,166,166,'#4f76ff',.68)
     c.rotate(calm?0:t*1.9)
     circleF(c,103,0,tau,'#6444ed99',10)
@@ -32,7 +89,7 @@ export function fangSeal(c,t,calm){
       if(!odd)line(c,[72,0,0,72], '#cbdeffb0',1.6)
     }
   })
-  if(!calm)fx(c,t/.58,()=>{
+  if(!calm)fx(c,t/(release+.04),()=>{
     for(let i=0;i<12;i++){
       const u=(t*2+i*.381)%1,x=93*Math.cos(i*2.4),y=31*Math.sin(i*2.4)-86*u
       diamond(c,x,y,2,17*Math.sin(u*Math.PI),0,i%3?sky:gold)
