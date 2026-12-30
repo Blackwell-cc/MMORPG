@@ -193,6 +193,7 @@ function bracer(c,img,b){
  },-90)
 }
 function arm(c,img,r,key,k){
+ if(k.layers?.arm)return k.layers.arm(c,r,key)
  const b=r[key],top=img.tailor[k.body]
  if(k.gloves==='assassin') bracer(c,img,b)
  if(k.body==='assassin'){
@@ -226,11 +227,14 @@ function hand(c,img,r,key,k){
   if(armed){
    c.save()
    c.rotate(turn*RAD)
+   if(k.layers?.dagger) k.layers.dagger(c,near)
+   else {
    const {p}=brush(c)
    p(key==='right'?'M-19 -12 L14 16':'M14 -15 L-9 17',null,'#362022',9)
    const pivot=key==='right'?306:842
    detail(c,img,key+'Pommel',pivot,976,.326)
    detail(c,img,key+'Blade',pivot,976,.326)
+   }
    c.restore()
   }
   if(k.gloves==='assassin'){
@@ -279,13 +283,15 @@ export function draw(c,img,k,x,y,size,facing,r,showRig=false,id='assassin'){
  // either leg in depth, even when the forward knee lifts to the wrist.
  if(id==='assassin'){
   arm(c,img,r,'left',k)
-  hand(c,img,r,'left',k)
+  if(!k.layers?.dagger)hand(c,img,r,'left',k)
  }
- legs(c,img,r.far,k,false)
+ if(k.layers?.legs) k.layers.legs(c,r)
+ else legs(c,img,r.far,k,false)
  if(id!=='assassin') arm(c,img,r,'left',k)
- legs(c,img,r.near,k,true)
+ if(!k.layers?.legs)legs(c,img,r.near,k,true)
  joint(c,r.neck,()=>brush(c).p('M-21 -14 Q-3 -20 19 -11 L22 20 Q2 31 -22 16Z','#d8a18a','#35222a',2.5))
- if(k.body==='assassin')joint(c,r.chest,()=>{
+ if(k.layers?.chest)k.layers.chest(c,r)
+ else if(k.body==='assassin')joint(c,r.chest,()=>{
    brush(c).p('M-39 -93 L37 -90 L43 -32 L-37 -22Z','#39272a','#2c1924',2)
    detail(c,img,'coat',566,918,.347,.326)
   })
@@ -298,9 +304,9 @@ export function draw(c,img,k,x,y,size,facing,r,showRig=false,id='assassin'){
   joint(c,r.chest,()=>brush(c).p('M-27 -101 L-19 -130 L24 -124 L35 -97 L24 -73 L-25 -77Z','#f2c7a6'))
   top.chest(c,r);fit.belt(c,r,k.body==='forest')
  }
- if(id!=='assassin') hand(c,img,r,'left',k)
+ if(id!=='assassin'||k.layers?.dagger) hand(c,img,r,'left',k)
  arm(c,img,r,'right',k)
- if(k.body==='assassin') joint(c,r.chest,()=>{
+ if(!k.layers?.chest && k.body==='assassin') joint(c,r.chest,()=>{
   // The clasp travels with the near shoulder as the chest turns into the return cut.
   const twist=r.twist??0
   c.translate(.46*twist,0)
@@ -314,7 +320,7 @@ export function draw(c,img,k,x,y,size,facing,r,showRig=false,id='assassin'){
   })
  }
  fit.mantle(c,img,r,k.cape)
- joint(c,r.neck,()=>{if(k.head==='atlas')fit.cap(c,img,()=>head(c,img,r,id));else head(c,img,r,id)})
+ joint(c,r.neck,()=>{if(k.head==='atlas')fit.cap(c,img,()=>head(c,img,r,id));else head(c,img,r,id);k.layers?.head?.(c)})
  hand(c,img,r,'right',k)
  if(showRig)guide(c,r)
  c.restore()

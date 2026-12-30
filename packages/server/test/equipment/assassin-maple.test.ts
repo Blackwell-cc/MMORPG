@@ -86,11 +86,17 @@ test("G7.138 Assassin swaps each blade independently, shares clothing, keeps rol
 });
 
 test("G7.138 All existing set families and sword tiers have matching Assassin hands",()=>{
+ // Guardian drops a single paired weapon. Its mirrored grip is cosmetic.
+ const guardian=FOREST_GEAR.find(g=>g.id==="guardian-dagger");
+ assert.ok(guardian && guardian.kind==="dagger" && guardian.slot==="right-hand");
+ assert.equal(SET_BY_ID[guardian.id],"guardian");
  const families=new Set(PAIRS.map(pair=>pair.family).filter(Boolean));
- assert.deepEqual(families,new Set(Object.keys(SETS)));
+ const supported=new Set<string>([...families,"guardian"]);
+ assert.deepEqual(supported,new Set(Object.keys(SETS)));
  for(const gear of FOREST_GEAR){
   if(gear.kind!=="sword")continue;
   const key=SET_BY_ID[gear.id];
-  if(key)assert.ok(PAIRS.some(pair=>pair.family===key&&pair.level===gear.level),gear.id);
+  if(key==="guardian")assert.equal(guardian.level,gear.level);
+  else if(key)assert.ok(PAIRS.some(pair=>pair.family===key&&pair.level===gear.level),gear.id);
  }
 });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SUN_RUINS as ruins, WILDWOOD as wood, TOWN_01 } from "@upclass/shared/data/maps.ts";
-import { SUN_OPEN, WILDWOOD_OPEN } from "@upclass/shared/data/west-access.ts";
+import { DAWNSTEAM_OPEN, SUN_OPEN, WILDWOOD_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_WILDWOOD, roomForMap } from "@upclass/shared/data/world.ts";
 import { entryMapFor } from "../../src/world/entry.ts";
 import { arrivalPoint, checkLinks, LinkWatcher } from "../../src/world/links.ts";
@@ -11,7 +11,7 @@ test("Wildwood · east gate requires Sun Ruins, all other directions stay sealed
   assert.equal(WILDWOOD_OPEN,SUN_OPEN && process.env.UPCLASS_WILDWOOD==="1");
   assert.equal(roomForMap(wood.id),WILDWOOD_OPEN?ROOM_WILDWOOD:undefined);
   assert.equal(entryMapFor(wood.id),WILDWOOD_OPEN?wood.id:TOWN_01.id);
-  assert.deepEqual(wood.links!.filter(g=>g.to).map(g=>g.id),WILDWOOD_OPEN?["sun-arch"]:[]);
+  assert.deepEqual(wood.links!.filter(g=>g.to).map(g=>g.id),WILDWOOD_OPEN?["sun-arch",...(DAWNSTEAM_OPEN?["high-pass"]:[])]:[]);
   for(const g of wood.links!){
     assert.equal(checkLinks(g.arrive,wood),null);
     if(!g.to)assert.equal(checkLinks(g,wood),null);

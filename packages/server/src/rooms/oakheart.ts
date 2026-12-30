@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { AreaShape } from "@upclass/shared";
+import {GUARDIAN_ID,GUARDIAN_MOVES} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_MOVES } from "@upclass/shared/data/oakheart.ts";
-import { OAK_ATTACKS, OAK_BOSS } from "@upclass/shared/data/slime.ts";
+import { GUARDIAN_ATTACKS, GUARDIAN_BOSS, OAK_ATTACKS, OAK_BOSS } from "@upclass/shared/data/slime.ts";
 import { angleTo, distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { MonsterBrain, type MonsterHost } from "./monsters.ts";
@@ -11,8 +12,8 @@ export const clearings = [{x:895,y:1830},{x:1120,y:2140},{x:1330,y:1640}];
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; visit?:Visit };
 export interface OakStore {
-  read(): Calendar | undefined;
-  write(value:Calendar):void;
+  read(guardian?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -21,19 +22,20 @@ export interface OakStore {
 export class OakCalendar {
   data:Calendar;
   owner?:string;
-  constructor(private store?:OakStore) {
-    this.data=store?.read() ?? {next:0,rolls:0};
+  constructor(private store?:OakStore,readonly guardian=false) {
+    this.data=store?.read(guardian) ?? {next:0,rolls:0};
   }
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
     if(d.visit || now<d.next)return false;
     d.next=(Math.floor(now/minute)+1)*minute;
-    const success=rng()<(d.rolls++<180 ? .005 : .015);
+    const chance=this.guardian ? .004 : .005;
+    const success=rng()<chance*(d.rolls++<180 ? 1 : 3);
     if(success){
-      d.visit={id:randomUUID(),site:Math.floor(rng()*3),arrives:now+minute,ends:now+8*minute,engaged:false};
+      d.visit={id:randomUUID(),site:this.guardian?0:Math.floor(rng()*3),arrives:now+minute,ends:now+8*minute,engaged:false};
       this.owner=room;
     }
-    this.store?.write(d);
+    this.store?.write(d,this.guardian);
     return success;
   }
   engage(now:number){
@@ -41,19 +43,20 @@ export class OakCalendar {
     if(!visit || visit.engaged)return;
     visit.engaged=true;
     visit.ends=now+480000;
-    this.store?.write(this.data);
+    this.store?.write(this.data,this.guardian);
   }
   finish(now:number){
     const next={next:now+60*minute,rolls:0};
-    this.store?.write(next);
+    this.store?.write(next,this.guardian);
     this.data=next;
     delete this.owner;
   }
 }
-const worlds=new WeakMap<object,OakCalendar>();
-export function calendarFor(services:{oak?:OakStore;save:object}){
+const meadowWorlds=new WeakMap<object,OakCalendar>(), hollowWorlds=new WeakMap<object,OakCalendar>();
+export function calendarFor(services:{oak?:OakStore;save:object},guardian=false){
+  const worlds=guardian?hollowWorlds:meadowWorlds;
   let world=worlds.get(services.save);
-  if(!world){world=new OakCalendar(services.oak);worlds.set(services.save,world);}
+  if(!world){world=new OakCalendar(services.oak,guardian);worlds.set(services.save,world);}
   return world;
 }
 
@@ -61,14 +64,15 @@ export class OakBrain extends MonsterBrain {
   private stage=0;
   private lastSkill=-1;
   private freeAt=0;
-  private cooldown=[0,0,0,0];
+  private cooldown=[0,0,0,0,0];
   private aloneSince:number|undefined;
 
   private actionIndex=0;
   private dash?:{from:Point;to:Point;start:number};
   constructor(private host:MonsterHost, readonly calendar:OakCalendar, readonly visit:Visit){
-    const p=clearings[visit.site]!;
-    super(OAK_ID,OAK_BOSS,nearestFree(host.collision,p.x,p.y,OAK_BOSS.bodyRadius),host,null,undefined,true);
+    const p=calendar.guardian?{x:2940,y:2140}:clearings[visit.site]!;
+    const def=calendar.guardian?GUARDIAN_BOSS:OAK_BOSS;
+    super(calendar.guardian?GUARDIAN_ID:OAK_ID,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
   }
   override knockBack(_world:CollisionWorld){return {x:this.state.x,y:this.state.y};}
   override interrupt(){return false;}
@@ -130,10 +134,10 @@ export class OakBrain extends MonsterBrain {
       const attack=this.attack;
       this.attack=null;
       this.cooldown[this.actionIndex]=now+attack.move.cooldownMs;
-      this.freeAt=now+OAK_MOVES[this.actionIndex]!.recoveryMs;
+      this.freeAt=now+(this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES)[this.actionIndex]!.recoveryMs;
       s.mode="idle";
       host.resolveMonsterAttack(this,attack);
-      if(attack.area?.shape==="rect"){
+      if(!this.calendar.guardian && attack.area?.shape==="rect"){
         const {angle,length}=attack.area;
         let to={x:s.x,y:s.y};
         for(let t=0;t<length;t+=9){
@@ -158,7 +162,13 @@ export class OakBrain extends MonsterBrain {
     const far=targets.filter(([,v])=>distance(s,v)<=540).at(-1);
     const ready=(i:number)=>now>=this.cooldown[i]! && (i===0 || this.lastSkill!==i);
     let i=-1;
-    if(this.stage===2 && ready(3)){
+    if(this.calendar.guardian){
+      if(this.stage===2 && d<=215 && ready(4))i=4;
+      else if(this.stage>=1 && ready(3))i=3;
+      else if(targets.some(([,v])=>distance(s,v)>=158 && distance(s,v)<=260) && ready(2))i=2;
+      else if(d<=138 && ready(0))i=0;
+      else if(d<=560 && ready(1)){[sid,p]=targets.filter(([,v])=>distance(s,v)<=560).at(-1)!;i=1;}
+    }else if(this.stage===2 && ready(3)){
       // Aim at the biggest group of fighters. People hunting nearby who never hit the boss are not chosen.
       const count=(v:Point)=>targets.filter(([,other])=>distance(v,other)<=155).length;
       [sid,p]=[...targets].sort((a,b)=>count(b[1])-count(a[1]))[0]!;
@@ -172,16 +182,22 @@ export class OakBrain extends MonsterBrain {
     if(i<0){
       s.mode=d>76?"chase":"idle";
       if(d>76){
-        const step=Math.min(d-76,dt*65);
-        const pos=moveBody(host.collision,s.x,s.y,Math.cos(angle)*step,Math.sin(angle)*step,48);
+        const step=Math.min(d-76,dt*this.def.chaseSpeed);
+        const pos=moveBody(host.collision,s.x,s.y,Math.cos(angle)*step,Math.sin(angle)*step,this.def.bodyRadius);
         s.x=pos.x;s.y=pos.y;
       }
       return;
     }
-    const def=OAK_MOVES[i]!,move=OAK_ATTACKS[i]!,pos={x:s.x,y:s.y};
+    const def=(this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES)[i]!;
+    const move=(this.calendar.guardian?GUARDIAN_ATTACKS:OAK_ATTACKS)[i]!,pos={x:s.x,y:s.y};
     const area:AreaShape=def.shape==="rect"?{...pos,shape:"rect",angle,length:def.reach,width:def.width}:
       def.shape==="cone"?{...pos,shape:"cone",angle,radius:def.reach,spread:def.angleDeg*Math.PI/180}:
-      {shape:"circle",x:i===3?p.x:s.x,y:i===3?p.y:s.y,radius:def.radius};
+      {shape:"circle",x:i===3?p.x:s.x,y:i===3?p.y:s.y,radius:"outerRadius" in def?def.outerRadius:def.radius};
+    // Freeze both marks at windup. A shared action deals only one hit in their overlap.
+    if(area.shape==="circle" && def.shape==="annulus")area.innerRadius=def.innerRadius;
+    if(area.shape==="circle" && def.shape==="circles" && targets.length>1){
+      const second=targets.at(-1)![1];area.second={x:second.x,y:second.y};
+    }
     if(i>0)this.lastSkill=i;
     this.actionIndex=i;
     const actionId=host.newActionId(),resolvesAt=now+def.windupMs;

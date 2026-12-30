@@ -1,6 +1,6 @@
 # G6.4 · ของดรอปอสูรโพรงไม้บรรพกาล
 
-เจ้าของรับ [Animation Board](../hollowwood-boss/) และรางวัลทั้งหมดแล้ว [ภาพนิ่งสวมใส่](../hollowwood-guardian-fit/README.md) รอตรวจ ยังไม่ลงทะเบียนไอเทม สูตร หรือระบบรางวัลออนไลน์
+เจ้าของรับ [Animation Board](../hollowwood-boss/) และรางวัลทั้งหมดแล้ว [ภาพนิ่งสวมใส่](../hollowwood-guardian-fit/README.md) V2 ผ่านแล้ว ลงทะเบียนใน [guardian.ts](../../packages/shared/src/data/guardian.ts) บนสาขาเกม ดู[การทดสอบและข้อจำกัด](../../coord/hollowwood-boss.md)
 
 [ดาวน์โหลดบอร์ดเพื่อเปิดในเบราว์เซอร์](index.html) · [ข้อเสนอแบบข้อมูล](loot.json) · [ต้นฉบับ Image Gen](atlas.png) · [ไอคอนแยก](icons/)
 

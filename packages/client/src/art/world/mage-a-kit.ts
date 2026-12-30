@@ -27,6 +27,8 @@ export function mageSlots(bits:number){
 // Keep personal appearances with the hat off and never write back to player data.
 export function mageAppearance(a:Pieces, bits:number, base:Outfit, head:CharacterHead|undefined, bare:CanvasImageSource){
   const slots=mageSlots(bits);
+  // The hug painter owns the armored sleeve. Changing the staff alone must never swap the book.
+  if(base.guardianCoat && base.book) slots.book=false;
   const classHead=slots.hat || (!head && !base.head && !base.headId);
   const outfit03={...base};
   if(slots.robe) {outfit03.chest=a.chest;outfit03.arm=a.arm}

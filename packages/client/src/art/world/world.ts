@@ -1,3 +1,4 @@
+import { GuardianView,guardianCircles } from "./guardian-view.ts";
 import { OakView } from "./oak-view.ts";
 import { paintAreaWarning } from "./warn-area.ts";
 import { KnifeFlights } from "./assassin-flights.ts";
@@ -937,7 +938,7 @@ export class ArtWorld implements WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
     // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
     const key = youngleafKey(init.typeId);
-    const view = init.typeId === "oakheart-slime" ? new OakView(init.id,init.typeId) : init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
+    const view = init.typeId==="guardian-hollowwood" ? new GuardianView(init.id,init.typeId) : init.typeId === "oakheart-slime" ? new OakView(init.id,init.typeId) : init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
@@ -1017,7 +1018,7 @@ export class ArtWorld implements WorldRenderer {
         const now = nowS();
         if (!started) {
           started = true;
-          if (slime instanceof OakView) slime.windup(now - p * warnS, opts.moveId, area);
+          if (slime instanceof GuardianView || slime instanceof OakView) slime.windup(now - p * warnS, opts.moveId, area);
           else if (slime instanceof YoungleafView || slime instanceof ForestView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
           if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "", { wx: area.x, wy: area.y });
@@ -1675,7 +1676,7 @@ export class ArtWorld implements WorldRenderer {
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
-      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01", "moon-mirror-01", "thunder-plateau-01", "ironwhorl-quarry-01", "spirit-wreck-01", "frostglass-basin-01", "embercliff-flats-01", "shadowveil-pavilion-01", "winterstorm-pass-01", "whitecrown-glacier-01", "jadecrag-valley-01", "cloudwing-ridge-01",
+      "caravan-camp-01", "windmill-bluff-01", "amber-root-01", "crystal-cavern-01", "bell-pines-01", "plum-ridge-01", "sun-ruins-01", "wildwood-01", "pollen-bells-01", "wind-rise-01", "moon-mirror-01", "thunder-plateau-01", "ironwhorl-quarry-01", "spirit-wreck-01", "frostglass-basin-01", "embercliff-flats-01", "shadowveil-pavilion-01", "winterstorm-pass-01", "whitecrown-glacier-01", "jadecrag-valley-01", "cloudwing-ridge-01", "dawnsteam-gorge-01",
     ].includes(this.layout.id) ? this.layout : undefined;
     const gateTime = (REDUCED_MOTION?.matches ?? CALM) ? 0 : now;
     let gatePlayer: {x:number;y:number;level:number} | undefined;
@@ -2391,12 +2392,14 @@ export class ArtWorld implements WorldRenderer {
       const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
       if (actor && !actor.alive) continue; // มอนตายระหว่างเตือน ท่าถูกยกเลิก
       const area = w.area;
+      if(actor instanceof GuardianView && actor.mode==="stunned")continue;
+      if(actor instanceof GuardianView && area.shape==="circle"){guardianCircles(ctx,area,w.progress);continue;}
       if (area.shape === "circle" && w.hostile) {
         const scene = { start: 0, land: 1, landing: { x: toDemo(area.x), y: toDemo(area.y) }, radius: toDemo(area.radius) };
         paintSlamWarning(ctx, Math.min(0.999, w.progress), scene, CALM);
       } else {
         // วงชนิดอื่นยังไม่มีแบบของ Codex: เส้นประบาง ๆ (บอสมีพื้นแดง)
-        paintAreaWarning(ctx, area, { hostile: w.hostile, progress: w.progress, strong: actor instanceof OakView });
+        paintAreaWarning(ctx, area, { hostile: w.hostile, progress: w.progress, strong: actor instanceof GuardianView || actor instanceof OakView });
       }
     }
   }
@@ -2404,7 +2407,7 @@ export class ArtWorld implements WorldRenderer {
   private drawImpact(ctx: CanvasRenderingContext2D, w: WarningView, now: number): void {
     if (w.landedAt === null || w.area.shape !== "circle" || !w.hostile) return;
     const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
-    if (actor && actor.deadAt !== null && actor.deadAt < w.landedAt) return;
+    if (actor instanceof GuardianView || (actor && actor.deadAt !== null && actor.deadAt < w.landedAt)) return;
     const scene = { land: w.landedAt, landing: { x: toDemo(w.area.x), y: toDemo(w.area.y) }, radius: toDemo(w.area.radius) };
     paintSlamImpact(ctx, now, scene, CALM);
   }

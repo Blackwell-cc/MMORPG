@@ -1,7 +1,7 @@
 import { classLayers } from "./class-costume.ts";
 import { fittedHead, type CharacterHead } from "./character-look.ts";
 import { outfitLayers, outfitReady } from "./outfit-layers.ts";
-import { hasMain, hasOff } from "../../logic/warrior-look.ts";
+import { guardianDaggerOn, hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { technique, blinkSmoke, windOrbit } from "./assassin-fx.ts";
 import { DAGGERS as D, ASSASSIN_SCALE, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { gustRing, gustFan } from "./assassin-gust.ts";
@@ -60,6 +60,7 @@ function kit(bits:number, equipped = false) {
   if (equipped && !hasOff(bits)) k.left="none";
   if(bits&1){ k.body="armor"; k.gloves="steel"; }
   if(bits&2){ k.legs="linen"; k.boots="leather"; }
+  if (equipped && guardianDaggerOn(bits)) k.left=k.right="dagger";
   return k;
 }
 export function portrait(c:Ctx,bits=0,equipped=false,head?:CharacterHead) {

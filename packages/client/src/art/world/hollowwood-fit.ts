@@ -20,6 +20,7 @@ const pants = {
 } as const;
 
 export function forestFitUrl(id:string) {
+  if(/^guardian-(crown|cuirass|sword|staff|dagger)$/.test(id))return (import.meta.env?.BASE_URL ?? "/")+"art/guardian/worn/"+id+".png";
   // The loose carrying loop belongs to the bag icon. The worn quiver sits against the back.
   if(id==="pb-goldwind-quiver")return (import.meta.env?.BASE_URL ?? "/")+"art/pollen-bells/fitting/pb-goldwind-quiver.png";
   if(id==="fs-maple-band")return new URL("../../../../../data/Monster/loot/forest-stairs-01/fitting/fs-maple-band.png",import.meta.url).href;
@@ -212,6 +213,13 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string],back
   c.drawImage(tex,-180,-250,320,300);
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="guardian-crown"){
+    c.save();
+    c.translate(6,3);
+    c.rotate(-.036);
+    c.drawImage(crown.image,-107,-162,199,80);
+    c.restore();return;
+  }
   if(crown.id==="oakheart-crown"){
     c.drawImage(crown.image,0,35,256,187,-130,-175,260,141);
     return;
@@ -303,7 +311,7 @@ function coatSleeve(c:Ctx,r:Rig,side:"left"|"right",base:Base,colors:readonly [s
     colors.forEach((color,i)=>g.addColorStop(i/2,color));
     c.lineCap="round";c.lineJoin="round";c.strokeStyle="#382824";c.lineWidth=35;c.stroke(path);
     c.strokeStyle=g;c.lineWidth=29;c.stroke(path);c.restore();
-    if(!coversBook){
+    if(!coversBook && cuff){
       c.save();c.translate(b.hand.x,b.hand.y);c.rotate(Math.atan2(b.elbow.y-b.hand.y,b.elbow.x-b.hand.x));
       towerCuff(c);
       c.restore();
@@ -344,6 +352,7 @@ function standingCollar(c:Ctx, base:string, trim:string){
 export function forestJacket(top:Sprite, base:Base,tone=0) {
   const source=base;
   if(tone)base={...source,arm:(c,b,j,on,wrap)=>source.arm(c,b,j,on,wrap,tone)};
+  if(top.id==="guardian-cuirass")return guardianCoat(top.image,base,tone);
   if(top.id==="top.training-shirt")return withNeck(trainingCoat(top.image,base,tone),tone);
   if(top.id==="oakheart-cuirass" || top.id==="cv-warden-coat" || top.id==="cv-explorer-jacket" || top.id==="pb-meadow-coat")return withNeck(fieldCoat(top,base,tone),tone);
   if(top.id==="hw-slate-body")return withNeck(cliffCoat(top.image,base,tone),tone);
@@ -400,6 +409,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
+  if(legs.id==="guardian-legs")return fieldLegs(legs,base,top);
   if(legs.id==="oakheart-breeches" || legs.id==="cv-warden-legs" || legs.id==="cv-explorer-trousers" || legs.id==="pb-meadow-trousers")return fieldLegs(legs,base,top);
   if(legs.id==="bottom.training-pants")return trainingLegs(legs.image,base,top);
   if(legs.id==="hw-maple-legs"||legs.id==="hw-slate-legs")return hollowLegs(legs,base,top);
@@ -618,8 +628,67 @@ function rootwatchCoat(image:HTMLImageElement,base:Base,tone:number){
   };
 }
 
+// G6.4. The scarf wraps the neck, as on the approved Novice collar.
+// Work in chest coordinates. Only the two upper anchors follow head motion.
+function guardianCollar(c:Ctx, r:Rig, tone:number){
+  const a = r.chest.a * deg, tilt = (r.neck.a-r.chest.a) * deg;
+  const dx=r.neck.x-r.chest.x,dy=r.neck.y-r.chest.y;
+  const x=dx*Math.cos(a)+dy*Math.sin(a), y=dy*Math.cos(a)-dx*Math.sin(a);
+  const edge=(u:number,v:number)=>
+    [x+u*Math.cos(tilt)-v*Math.sin(tilt),y+u*Math.sin(tilt)+v*Math.cos(tilt)].join(" ");
+  const line=(d:string,stops:string[],top:number,bottom:number)=>{
+    const g=c.createLinearGradient(0,top,0,bottom);
+    stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));
+    const p=new Path2D(d);
+    c.fillStyle=g;c.fill(p);c.strokeStyle="#2c1912";c.lineJoin="round";c.lineWidth=2.2;c.stroke(p);
+  };
+  c.save();
+  // Raised back fold and dark lining sit behind the throat.
+  line("M-38 -96 Q-42 -112 -32 -119 Q-23 -125 -12 -121 L16 -117 Q33 -113 36 -102 L36 -94Z",
+    ["#889d49","#4b5f25","#252615"],-123,-106);
+  insetNeck(c,tone,`M${edge(-22,-14)} L${edge(13,-10)} Q11 -116 15 -102 L-1 -99 Q-16 -99 -23 -107Z`,-22,14,-118,2.25);
+  // The lower seam disappears behind the front panel of the woven scarf.
+  line("M-38 -106 Q-39 -117 -28 -120 C-34 -113 -17 -111 -5 -108 Q13 -101 22 -109 Q26 -111 22 -114 Q38 -113 37 -98 L29 -90 L-27 -93Z",
+    ["#34491f","#799541","#4b6829","#1b2b10"],-120,-98);
+  c.restore();
+}
+
 // Both coats use the same waist and neck sockets. The near pauldron follows
 // the shoulder, leaving the elbow and wrist to the active class.
+// V2. Chest, both mushroom caps and both sleeves follow independent sockets.
+// The dark green sash and circular knee guards stay on the trouser layer.
+// Shoulder caps sit above the torso on both sides. The far sleeve is behind it.
+// The cuff follows the wrist-to-elbow vector, even when the elbow folds across a book.
+function guardianCoat(image:HTMLImageElement,base:Base,tone:number){
+  function shoulder(c:Ctx,r:Rig,far:boolean){
+    const b=far?r.left:r.right;
+    c.save();c.translate(b.shoulder.x,b.shoulder.y);c.rotate(r.chest.a*deg);
+    c.scale(far?-.88:1,1);
+    c.drawImage(image,0,225,112,88,-48,-27,78,60);
+    c.restore();
+  }
+  return {
+    chest(c:Ctx,r:Rig){
+      pivot(c,r.chest);
+      guardianCollar(c,r,tone);
+      fill(c,"M-49 -92 Q-30 -104 -12 -97 Q13 -88 40 -99 L50 -77 L39 -13 L52 5 Q22 24 -50 9 L-39 -15Z","#442419");
+      c.drawImage(image,0,0,208,225,-75,-118,152,164);
+      c.restore();
+      shoulder(c,r,true);
+    },
+    arm(c:Ctx,r:Rig,side:"left"|"right"){
+      const b=r[side];
+      coatSleeve(c,r,side,base,["#301619","#995e36","#40231c"],undefined,true);
+      if(!("cover" in b && b.cover)){
+        c.save();c.translate(b.hand.x,b.hand.y);
+        c.rotate(Math.atan2(b.elbow.y-b.hand.y,b.elbow.x-b.hand.x)+Math.PI*.36);
+        c.drawImage(image,112,225,88,80,-15,-47,54,50);
+        c.restore();
+      }
+      if(side==="right")shoulder(c,r,false);
+    }
+  };
+}
 function fieldCoat(piece:Sprite,base:Base,tone:number){
   const pollen=piece.id==="pb-meadow-coat";
   const warden=piece.id==="cv-warden-coat";
@@ -656,6 +725,7 @@ function fieldCoat(piece:Sprite,base:Base,tone:number){
   };
 }
 function fieldLegs(piece:Sprite,base:Base,top:boolean){
+  const guardian=piece.id==="guardian-legs";
   const pollen=piece.id==="pb-meadow-trousers";
   const warden=piece.id==="cv-warden-legs";
   const cloth=warden?"#433342":"#664633";
@@ -665,7 +735,7 @@ function fieldLegs(piece:Sprite,base:Base,top:boolean){
       const leg=j?r.far:r.near;
       base.lower(c,leg,j,false);pivot(c,leg.hip,90);
       fill(c,"M-21 2 Q-9 -15 21 3 L25 54 Q20 70 0 71 Q-22 70 -25 54Z",cloth);
-      c.drawImage(piece.image,j?128:128-width,warden?56:pollen?53:68,width,warden?168:pollen?161:162,-32,-7,64,86);
+      c.drawImage(piece.image,j?128:128-width,guardian?42:warden?56:pollen?53:68,width,guardian?190:warden?168:pollen?161:162,-32,guardian?2:-7,64,86);
       c.restore();
     }
     pivot(c,r.root);fill(c,"M-44 0 Q0 -24 44 0 L44 15 H-44Z",cloth,false);

@@ -1,4 +1,4 @@
-// G6.39 · Each held item uses the same source artwork as the inventory.
+// G6.39 · Use worn cuts when a grip is approved separately from its bag icon.
 // Grip coordinates are in source pixels. Rig transforms are applied AFTER fitting.
 import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import { at, makeBook, makeBow } from "./meadow-hands.mjs";
@@ -7,6 +7,8 @@ type Ctx = CanvasRenderingContext2D;
 type Image = HTMLImageElement;
 type Point = readonly [number, number];
 type HandFit =
+  | { kind:"dagger" }
+  | { kind:"sword"|"staff"; worn:true }
   | { kind:"sword"; hilt:Point; angle:number; scale:number }
   | { kind:"shield"; size:number }
   | { kind:"staff"; grip:Point; jewel:Point; angle:number; width:number; length:number }
@@ -14,6 +16,10 @@ type HandFit =
   | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  "guardian-dagger":{kind:"dagger"},
+  "guardian-sword":{kind:"sword",worn:true},
+  "guardian-staff":{kind:"staff",worn:true},
+  "guardian-bow":{kind:"bow",grip:[87,124],top:[208,47],bottom:[88,212],offset:60,clip:"M0 0H256V52L199 55L84 211L103 231V256H0Z"},
   "oakheart-sword":{kind:"sword",hilt:[62,191],angle:46,scale:.82},
   "oakheart-staff":{kind:"staff",grip:[83,172],jewel:[177,66],angle:-41,width:.84,length:1.26},
   "oakheart-bow":{kind:"bow",grip:[101,108],top:[211,31],bottom:[53,225],offset:60,clip:"M0 0H256V31H207L52 221L30 255H0Z"},
@@ -88,6 +94,8 @@ const rad=Math.PI/180;
 export const gripAngle=-7;
 type CastPose = Pick<Rig,"right"> & {projection?:number};
 type Painters = {
+  paintedGrip?:boolean;
+  guardianKnife?:(c:Ctx,near:boolean)=>void;
   sword?:(c:Ctx,r:Rig)=>void;
   shield?:(c:Ctx,r:Rig)=>void;
   staff?:(c:Ctx)=>void;
@@ -140,8 +148,57 @@ function bowFrame(image:Image,fit:Extract<HandFit,{kind:"bow"}>) {
   return makeBow({bow:sprite},true);
 }
 
+// The V2 grips are part of the weapon cut. Rotate with the existing game hand,
+// subtracting only the rest angle, so a swing and an idle frame share the pivot.
+function guardianKnife(c:Ctx,near:boolean,image:Image){
+  c.save();
+  c.scale(near?1:-1,1);
+  c.rotate((near?47:54)*rad);
+  c.lineJoin="round";
+  const blade=new Path2D("M19 -11 L49 -10 L82 0 L49 10 L19 11Z");
+  const sheen=c.createLinearGradient(0,-10,0,11);
+  ["#743d34","#f7d9a7","#fff8da","#b49089","#534456"].forEach((v,i)=>sheen.addColorStop(i/4,v));
+  c.fillStyle=sheen;c.fill(blade);c.strokeStyle="#32191b";c.lineWidth=2.4;c.stroke(blade);
+  c.fillStyle="#f18b13";c.fill(new Path2D("M21 -4 L70 0 L21 4Z"));
+  c.fillStyle="#ffe573";c.fill(new Path2D("M22 -3 L65 0 L22 0Z"));
+  c.restore();
+  // Keep the approved 03 knuckles and palm in front of a single mirrored hilt.
+  c.save();c.scale(near?1:-1,1);
+  c.rotate(near?0:7*rad);
+  c.drawImage(image,0,0,115,100,-30,-26,64,56);
+  c.restore();
+}
+function guardianWeapon(kind:"sword"|"staff",image:Image):Painters{
+  if(kind==="sword")return {
+    paintedGrip:true,
+    sword(c,r){
+      const h=r.right.hand;
+      c.save();c.translate(h.x,h.y);c.rotate((h.a-34)*rad);
+      c.drawImage(image,-35,-29,204,117);
+      c.restore();
+    }
+  };
+  {
+    const tilt=6*rad, k=.65;
+    const x=(517-545)*k,y=(151-356)*k;
+    const fx=x*Math.cos(tilt)-y*Math.sin(tilt),fy=x*Math.sin(tilt)+y*Math.cos(tilt);
+    return {
+      paintedGrip:true,
+      staff(c){
+        c.save();c.rotate(tilt);c.scale(k,k);
+        c.drawImage(image,0,0,176,576,-120,-292,176,576);
+        c.drawImage(image,176,0,88,82,-39,-40,88,82);
+        c.restore();
+      },
+      focus(r){return at(r.right.hand,fx,fy*(r.projection??1));},
+    };
+  }
+}
+
 function fitHand(image:Image,fit:HandFit):Painters {
+  if("worn" in fit)return guardianWeapon(fit.kind,image);
   switch(fit.kind) {
+    case "dagger": return {guardianKnife:(c,near)=>guardianKnife(c,near,image)};
     case "sword":
       return {sword(c,r) {
         const h=r.right.hand;

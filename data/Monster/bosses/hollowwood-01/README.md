@@ -1,6 +1,6 @@
 # อสูรโพรงไม้บรรพกาล · แบบที่รับแล้ว G6.4 รอบ 1
 
-เจ้าของรับแบบ A [ขนาด 240%](scene-240.png) และตัวเลขใน [boss.json](boss.json) แล้ว [บอร์ดท่าและเอฟเฟกต์](../../../../previews/hollowwood-boss/README.md) ผ่านแล้ว [ไอคอนและรางวัล](../../../../previews/hollowwood-loot/README.md) ผ่านแล้ว [ภาพสวมใส่](../../../../previews/hollowwood-guardian-fit/README.md) รอตรวจ ยังไม่เปิดออนไลน์
+เจ้าของรับแบบ A [ขนาด 240%](scene-240.png) และตัวเลขใน [boss.json](boss.json) แล้ว [บอร์ดท่าและเอฟเฟกต์](../../../../previews/hollowwood-boss/README.md) ผ่านแล้ว [ไอคอนและรางวัล](../../../../previews/hollowwood-loot/README.md) ผ่านแล้ว [ภาพสวมใส่](../../../../previews/hollowwood-guardian-fit/README.md) V2 ผ่านแล้ว ดู[สถานะสาขาเกม](../../../../coord/hollowwood-boss.md) ยังไม่เปิดออนไลน์
 
 เมื่อหนอนขอนไม้กินเนื้อไม้จนกลวง รากที่ยังมีชีวิตจะพันรอบโพรงนั้นจนกลายเป็นแขนคู่ใหญ่ ดวงตาในโพรงและเห็ดบนบ่าจะเตือนว่ามันกำลังจะโจมตีแบบไหน
 

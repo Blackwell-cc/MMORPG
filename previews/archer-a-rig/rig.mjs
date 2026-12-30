@@ -68,10 +68,12 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
  if(k.back==='arrows'&&layers?.quiver){
   joint(c,r.chest,()=>{
    c.save()
-   c.translate(layers.stairsQuiver?-92:-79,layers.stairsQuiver?-78:-74)
+   if(layers.wardenQuiver)c.translate(-104,-90)
+   else c.translate(layers.stairsQuiver?-92:-79,layers.stairsQuiver?-78:-74)
    c.rotate(.08+.12*r.cape*RAD)
-   c.scale(-1,1)
-   if(layers.stairsQuiver)c.drawImage(layers.quiver,-100,-108,214,214)
+   if(!layers.wardenQuiver)c.scale(-1,1)
+   if(layers.wardenQuiver)c.drawImage(layers.quiver,-117,-114,230,230)
+   else if(layers.stairsQuiver)c.drawImage(layers.quiver,-100,-108,214,214)
    else c.drawImage(layers.quiver,-86,-97,188,188)
    c.restore()
   })
@@ -128,7 +130,7 @@ export function actor(c,img,id,k,x,y,size,side=1,shadow=true,motion){
    layers.staff(c)
   })
   else fit.staff(c,img,r.right,r.projection)
-  glove(r.right,true)
+  if(!layers?.paintedGrip)glove(r.right,true)
  }
  else{
   if(right==='blade'||right==='wolf')joint(c,r.right.hand,()=>w.sword(c,right==='wolf'))

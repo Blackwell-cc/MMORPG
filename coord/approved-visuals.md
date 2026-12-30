@@ -115,3 +115,5 @@
 - **G9.112 หุบเขาศิลาหยก N-06** เจ้าของผ่านภาพและสั่งสร้างจริง · [ภาพที่รับ](../art/final/jadecrag-valley/selected.png) · [ภาพจริง](../previews/jadecrag-valley/overview.jpg) · [ไฟล์ส่งต่อ](jadecrag-valley.md)
 
 - **G9.118 สันเขาวิหคเมฆา N-02** เจ้าของผ่านภาพและสั่งสร้างจริง · [ภาพที่รับ](../art/final/cloudwing-ridge/selected.png) · [ภาพจริง](../previews/cloudwing-ridge/overview.jpg) · [ไฟล์ส่งต่อ](cloudwing-ridge.md)
+
+- **G9.119 หุบผาธารอรุณ N-01 V2** เจ้าของรับแบบช่องลับและแอ่งบอส · [ภาพที่รับ](../art/final/dawnsteam-gorge/selected.png) · [ภาพจริง](../previews/dawnsteam-gorge/overview.jpg) · [ไฟล์ส่งต่อ](dawnsteam-gorge.md)

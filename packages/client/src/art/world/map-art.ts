@@ -1,6 +1,7 @@
 import { paintFrost, saltWind } from "./paint-frost.ts";
 import { paintEmber } from "./paint-ember.ts";
 import { paintShadow, shadowMist } from "./paint-shadow.ts";
+import { paintDawnsteam } from "./paint-dawnsteam.ts";
 import { cloudwingWeather } from "./paint-cloudwing.ts";
 import { glacierGlint } from "./paint-whitecrown.ts";
 import { winterSnow, winterLightning } from "./paint-winterstorm.ts";
@@ -53,6 +54,7 @@ const MAP_ART_DIRS: Readonly<Record<string, string>> = {
   "embercliff-flats-01": "art/embercliff-flats-01/",
   "shadowveil-pavilion-01": "art/shadowveil-pavilion-01/",
   "winterstorm-pass-01": "art/winterstorm-pass-01/",
+  "dawnsteam-gorge-01": "art/dawnsteam-gorge-01/",
   "cloudwing-ridge-01": "art/cloudwing-ridge-01/",
   "jadecrag-valley-01": "art/jadecrag-valley-01/",
   "whitecrown-glacier-01": "art/whitecrown-glacier-01/",
@@ -957,7 +959,7 @@ export class MapArt {
       }
       // One cache entry per file. Tiny meadow blooms must not set the
       // decode resolution of the same flower used as the main landmark.
-      if (this.layout.id === "cloudwing-ridge-01" || this.layout.id === "jadecrag-valley-01" || this.layout.id === "whitecrown-glacier-01" || this.layout.id === "winterstorm-pass-01" || this.layout.id === "shadowveil-pavilion-01" || this.layout.id === "embercliff-flats-01" || this.layout.id === "frostglass-basin-01" || this.layout.id === "spirit-wreck-01" || this.layout.id === "ironwhorl-quarry-01" || this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
+      if (this.layout.id === "dawnsteam-gorge-01" || this.layout.id === "cloudwing-ridge-01" || this.layout.id === "jadecrag-valley-01" || this.layout.id === "whitecrown-glacier-01" || this.layout.id === "winterstorm-pass-01" || this.layout.id === "shadowveil-pavilion-01" || this.layout.id === "embercliff-flats-01" || this.layout.id === "frostglass-basin-01" || this.layout.id === "spirit-wreck-01" || this.layout.id === "ironwhorl-quarry-01" || this.layout.id === "thunder-plateau-01" || this.layout.id === "moon-mirror-01" || this.layout.id === "wind-rise-01" || this.layout.id === "pollen-bells-01") {
         for (const spec of Object.values(m.sprites)) {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
@@ -1734,6 +1736,7 @@ export class MapArt {
       ctx.drawImage(img, f.sx * kx, f.sy * ky, f.sw * kx, f.sh * ky, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     } else ctx.drawImage(img, -o.ax, -o.ay, s.worldWidth, s.worldHeight);
     if(mine && s.file==="props/anvil.webp" && !CALM)paintSparks(ctx,s.worldHeight,performance.now());
+    if(this.layout.id==="dawnsteam-gorge-01")paintDawnsteam(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000,CALM);
     if(this.layout.id==="whitecrown-glacier-01"&&!CALM)glacierGlint(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,performance.now()/1000);
     if(this.layout.id==="shadowveil-pavilion-01")paintShadow(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);
     if(this.layout.id==="embercliff-flats-01")paintEmber(ctx,s.file,s.worldWidth,s.worldHeight,o.ax,o.ay,CALM?0:performance.now()/1000);

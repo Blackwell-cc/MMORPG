@@ -1,0 +1,19 @@
+{
+  "props/pool.webp": "prop-source.png",
+  "props/vent.webp": "prop-source.png",
+  "props/shelter.webp": "prop-source.png",
+  "props/cliff.webp": "prop-source.png",
+  "props/spire.webp": "prop-source.png",
+  "props/crag.webp": "prop-source.png",
+  "props/falls.webp": "falls-source.png",
+  "props/fir.webp": "six-fields\\props\\fir.webp",
+  "props/pine.webp": "six-fields\\props\\spruce.png",
+  "props/rock.webp": "six-fields\\props\\slate.png",
+  "props/grass.webp": "six-fields\\props\\bracken.png",
+  "props/flowers.webp": "six-fields\\props\\daisy.png",
+  "props/brazier.webp": "six-fields\\props\\brazier.webp",
+  "props/bush.webp": "six-fields\\props\\bush.png",
+  "props/snow-ridge.webp": "winterstorm-pass\\props\\snow-ridge.webp",
+  "props/crystal.webp": "winterstorm-pass\\props\\crystal.webp",
+  "props/oats.webp": "wind-rise\\props\\oats.webp"
+}
