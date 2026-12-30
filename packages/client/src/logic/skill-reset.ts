@@ -2,8 +2,28 @@
 // เกมตัดสินที่เซิร์ฟเวอร์ (C2S.resetSkills ของทีม H): เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี · สูงกว่าหักตั๋วคืนวิชา 1 ใบ
 // ฝั่งนี้แค่บอกสถานะล่วงหน้าตาม growth.skillResetNeedsTicket และจำนวนตั๋วในกระเป๋า แล้วถามยืนยันครั้งเดียวก่อนส่ง
 
+import type { NoviceClass } from "@upclass/shared/data/novice.ts";
 import { SKILL_RESET } from "@upclass/shared/data/novice-skills.ts";
 import { TH } from "./text-th.ts";
+
+/**
+ * (G4.48 เจ้าของสั่ง 31 ธ.ค. 2026) ผังสกิลของอาชีพนี้ใครเปิด · ปุ่มเมนูและปุ่มของครูนาเดียอ่านตารางเดียวกัน
+ * hud = หน้าต่างสกิลกลาง (ui/skill-window.ts เลือกผังเอง) · mage และ cleric = ฉากเปิดผังของอาชีพนั้น
+ * อาชีพใหม่ไม่เติมแถวนี้ = ตรวจชนิดข้อมูลไม่ผ่าน · ปุ่มรีเซ็ตของทุกผังตรวจใน test/skill-reset.test.ts
+ */
+export const SKILL_BOARD: Readonly<Record<NoviceClass, "hud" | "mage" | "cleric">> = {
+  novice: "hud", warrior: "hud", archer: "hud", assassin: "hud", mage: "mage", cleric: "cleric",
+};
+
+/** ผังของตัวละครนี้ · ไม่รู้อาชีพ = หน้าต่างสกิลกลาง */
+export function skillBoardOf(job: string | undefined): "hud" | "mage" | "cleric" {
+  return job !== undefined && Object.hasOwn(SKILL_BOARD, job) ? SKILL_BOARD[job as NoviceClass] : "hud";
+}
+
+/** (G4.48) มีสกิลที่ระดับลดลง = เพิ่งรีเซ็ตแต้ม · แผนที่วางค้างไว้คิดจากระดับเดิม ต้องล้าง */
+export function ranksDropped(before: Readonly<Record<string, number>> | undefined, after: Readonly<Record<string, number>> | undefined): boolean {
+  return !!before && !!after && Object.keys(before).some((id) => (after[id] ?? 0) < before[id]!);
+}
 
 export interface ResetState {
   /** แต้มที่จะได้คืน: ระดับที่ลงไว้เกินระดับเริ่มต้นของผังที่ใช้อยู่ */
