@@ -119,17 +119,21 @@ test("ต่อสายใน world.ts: ป้ายผู้เล่นใช
   const plates = body("drawNameplates");
   assert.ok(plates, "หา drawNameplates ไม่เจอ");
   assert.doesNotMatch(plates, /measureText/, "ไม่วัดตรงทุกเฟรมแล้ว");
-  assert.match(plates, /width: Math\.max\(103 \* k, this\.labelWidth\(ctx, nameplateText\(p\), 18 \* k, PLATE_TEXT_COLOUR\) \+ 10 \* k\) \* s,/);
+  // (G11.85) กว้างเท่าบรรทัดที่กว้างกว่าระหว่างชื่อกับกิลด์ คิดที่เดียว (plateWidth)
+  assert.match(plates, /width: this\.plateWidth\(ctx, p\) \* s,/);
+  assert.match(body("plateWidth"), /this\.labelWidth\(ctx, nameplateText\(p\), 18 \* k, PLATE_TEXT_COLOUR\)\) \+ 10 \* k\)/);
   // ctx.font ยังตั้งก่อนจัดป้าย: สถานะ canvas หลังป้ายเหมือนเดิมแม้ไม่ได้วัด
   assert.match(plates, /ctx\.font = `600 \$\{18 \* k\}px \$\{NAME_FONT\}`;\s*\n\s*plates = list\.map/);
   // ฟอนต์ในกุญแจ = ฟอนต์ที่วาด (v34Text ใช้ 600 ขนาด ตระกูล NAME_FONT) · สีเดียวกับที่วาด
-  assert.match(body("labelWidth"), /this\.labelWidths\.width\(ctx, `600 \$\{size\}px \$\{NAME_FONT\}`, text, colour\)/);
-  assert.match(world, /function v34Text\([^)]*\): void \{\s*\n\s*ctx\.font = `600 \$\{size\}px \$\{NAME_FONT\}`;/);
+  assert.match(body("labelWidth"), /this\.labelWidths\.width\(ctx, plateFont\(size\), text, colour\)/);
+  assert.match(world, /function plateFont\(size: number, weight: number = 600\): string \{\s*\n\s*return `\$\{weight\} \$\{size\}px \$\{NAME_FONT\}`;/);
+  assert.match(world, /function v34Text\([^)]*\): void \{\s*\n\s*ctx\.font = plateFont\(size, weight\);/);
   assert.match(body("drawNameplate"), /v34Text\(ctx, nameplateText\(p\), x, y - 160 \* k, 18 \* k, 5 \* k, PLATE_TEXT_COLOUR\);/);
   assert.match(world, /const PLATE_TEXT_COLOUR = "#fffaf0";/, "สีเดิมของ v34Text");
-  assert.match(world, /color = "#fffaf0"\): void/);
+  assert.match(world, /color = "#fffaf0", weight\?: number\): void/);
   // ป้ายผู้เล่นในการจัดป้ายมอนและการหลบของตัวเลข และที่วางข้อความแชตบนหัว (G11.41) ใช้กุญแจเดียวกัน (ไม่วัดซ้ำเป็นอีกแบบ)
-  assert.equal((world.match(/this\.labelWidth\((?:this\.)?ctx, nameplateText\(p\), 18 \* k, PLATE_TEXT_COLOUR\)/g) ?? []).length, 4);
+  assert.equal((world.match(/this\.plateWidth\((?:this\.)?ctx, p\)/g) ?? []).length, 4);
+  assert.equal((world.match(/labelWidth\([^)]*nameplateText\(p\)/g) ?? []).length, 1, "วัดชื่อที่ plateWidth ที่เดียว");
   assert.doesNotMatch(world, /labelWidth\([^)]*nameplateText\(p\), 18 \* k\)/);
   // ฟังฟอนต์โหลดตอนสร้างโลก เลิกฟังตอนทิ้ง
   assert.match(world, /this\.offFonts = this\.labelWidths\.watch\(document\.fonts\);/);

@@ -1801,6 +1801,7 @@ export class FieldScene extends Phaser.Scene {
       const opponent=this.rivalId===key ? this.social.duel?.spar.fighters.find(f=>f.sid===key) : undefined;
       r.sprite.setHp(opponent?.hp ?? p.hp, opponent?.maxHp ?? p.maxHp);
       r.sprite.setLabel(p.name, p.level);
+      r.sprite.setGuild?.(p.guild ?? "");
       r.sprite.setDisconnected(p.disconnected);
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
@@ -1951,6 +1952,7 @@ export class FieldScene extends Phaser.Scene {
     const practice=duel?.spar.fighters[duel.me];
     s.setHp(practice?.hp ?? mine.hp, practice?.maxHp ?? mine.maxHp);
     s.setLabel(mine.name, mine.level);
+    s.setGuild?.(mine.guild ?? "");
     s.setDisconnected(false);
     s.setLifePose?.(pose);
     // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับภาพจาก guardDefPct ของบัฟที่มีผลจริง
