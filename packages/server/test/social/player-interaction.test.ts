@@ -289,3 +289,14 @@ test("(G11.61) คำเชิญแลกของและประลอง�
     assert.deepEqual((y.last() as { avatars?: unknown }).avatars, looks);
   }
 });
+
+test("(G1.41) busyWith: คำเชิญที่ยังไม่ตอบไม่นับ · แลกหรือประลองแล้วบอกชนิดทั้งสองฝ่าย · เลิกแล้วว่าง", async (t) => {
+  const s = setup(t);
+  assert.equal(s.room.busyWith("a"), undefined);
+  await s.invite();
+  assert.deepEqual([s.room.busyWith("a"), s.room.busyWith("b")], [undefined, undefined]);
+  await s.send("b", "accept");
+  assert.deepEqual([s.room.busyWith("a"), s.room.busyWith("b"), s.room.busyWith("c")], ["trade", "trade", undefined]);
+  await s.send("a", "cancel");
+  assert.equal(s.room.busyWith("a"), undefined);
+});

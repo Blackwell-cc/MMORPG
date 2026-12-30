@@ -164,6 +164,7 @@ import { itemStackCap } from "../loot/loot-service.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
+import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
@@ -450,6 +451,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     [C2S.resetSkills]: (client: Client, msg: unknown) => this.handleResetSkills(client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
+    [C2S.remakeCharacter]: (client: Client, msg: unknown) => this.handleRemake(client, msg), // (G1.41)
     // (G18.69) จุดเกิดมอนทั้งแมพ: เครื่องผู้เล่นขอครั้งเดียวต่อห้อง · ตอบไม่ถี่กว่า 5 วินาทีต่อคน (กันขอซ้ำเพื่อดึงข้อมูลไม่หยุด)
     [C2S.monsterSites]: (client: Client) => {
       const last = this.sitesAskedAt.get(client.sessionId) ?? -Infinity;
@@ -910,6 +912,23 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           if (!now.growth.clericTrial) now.state.appearance = appearance ?? "";
         }
       },
+    }, "FieldRoom");
+  }
+
+  /** (G1.41) C2S.remakeCharacter · การ์ดเปลี่ยนชื่อและสีผม (naming/remake-messages.ts) */
+  private handleRemake(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const { playerId } = rt;
+    void handleRemakeCharacter(client, raw, playerId, {
+      blocked: () => {
+        const busy = this.party?.busyWith(rt.sessionId);
+        return this.exits.isFrozen(playerId, this.readClock()) ? "transferring" : rt.state.hp <= 0 ? "dead"
+          : busy ? (busy === "duel" ? "duel" : "trading") : warpCalmLeft(rt.fightAt, this.readClock()) > 0 ? "fighting" : undefined;
+      },
+      reject: (requestId, reason) => this.reject(client, requestId, reason),
+      state: () => this.runtimeByPlayerId(playerId)?.state,
+      refreshBag: () => this.sendInventory(this.holderOf(playerId, client), playerId),
     }, "FieldRoom");
   }
 

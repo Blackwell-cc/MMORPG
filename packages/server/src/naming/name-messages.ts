@@ -8,9 +8,10 @@ import { S2C, type ChooseNameMessage, type NameRequiredEvent, type NameResult } 
 import { PLAYER_NAME_MAX } from "@upclass/shared/rules/player-name.ts";
 import { getServices } from "../services.ts";
 import { isRequestId } from "../shop/shop-service.ts";
+import { sendRemakeWaiting } from "./remake-messages.ts";
 
 /** ข้อความในช่องชื่อยาวได้ไม่เกินนี้ก่อนถือว่ารูปผิด (กันข้อความใหญ่ผิดปกติ ชื่อยาวเกินกติกาตอบ too-long ตามปกติ) */
-const RAW_NAME_LIMIT = 256;
+export const RAW_NAME_LIMIT = 256;
 
 /** ส่งหน้าตั้งชื่อถ้าตัวละครยังไม่ได้ตั้ง · แจ้งผลแยกให้หน้ารอเข้าเกมโดยไม่ใช้เวลาหน่วงเดา */
 export async function sendNameRequired(client: Client, playerId: string, tag: string): Promise<void> {
@@ -19,7 +20,10 @@ export async function sendNameRequired(client: Client, playerId: string, tag: st
   try {
     const now = await save.nameChoice(playerId);
     if (!now.chosen) client.send(S2C.nameRequired, { current: now.name, maxLength: PLAYER_NAME_MAX } satisfies NameRequiredEvent);
-    else client.send(S2C.nameChecked, { ok: true });
+    else {
+      client.send(S2C.nameChecked, { ok: true });
+      await sendRemakeWaiting(client, playerId, tag); // (G1.41)
+    }
   } catch (err) {
     client.send(S2C.nameChecked, { ok: false });
     console.error(`[${tag}] อ่านสถานะชื่อไม่สำเร็จ`, err);

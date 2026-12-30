@@ -1,3 +1,4 @@
+import { isCharacterBound } from "@upclass/shared/data/items.ts";
 import { boostOf, BOOST_DURATION } from "@upclass/shared/boosts.ts";
 // (G7.113 · แชมป์ 23 ธ.ค.) ข้อมูลกล่องรายละเอียดไอเทมชุดเดียว
 // ให้กล่องในกระเป๋า/ช่องสวมใส่ (bag-v88) และกล่องลอยตอนชี้ของในร้าน คลัง แถบลัด รางวัลเควส (ui/item-hover.ts) ใช้ข้อมูลเดียวกัน
@@ -145,7 +146,7 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
   const card: ItemCardData = {
     itemTypeId: id,
     name: line.forgeLevel ? line.name : info.name,
-    sub: (boost ? (boost.bound ? "ติดตัวละคร · " : "เทรดได้ · ") : "") + `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`}`,
+    sub: (boost ? (boost.bound ? "ติดตัวละคร · " : "เทรดได้ · ") : isCharacterBound(id) ? "ติดตัวละคร · " : "") + `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`}`,
     // (G7.115) ยาจาก CONSUMABLES · ของดรอปที่ยังไม่มีคำอธิบายสร้างจากตารางดรอป (logic/item-lore.ts)
     lore: boost ? boost.effect + " · " + BOOST_DURATION + " เฉพาะเวลาออนไลน์ ใช้ซ้ำเพื่อต่อเวลา" : itemLore(id) ?? TH.v88.describeNone,
     tags: [],

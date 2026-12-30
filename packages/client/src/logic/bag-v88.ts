@@ -35,7 +35,7 @@ export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
   // (G6.23 ทดลองเล่น) แหวนอำพันของทุ่งใบอ่อน: เครื่องประดับ = อุปกรณ์ · ของขาย สมุนไพร วัตถุดิบใหม่ = ของดรอป (ค่าเริ่ม)
   if (prefix === "ring" || prefix === "accessory" || prefix === "acc") return "gear";
   // (G7.119) ตั๋ว (ticket.skill-reset ตั๋วคืนวิชา) ใช้ได้ = ของใช้ ไม่ใช่ของดรอป
-  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive" || prefix === "ticket") return "use";
+  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive" || prefix === "ticket" || prefix === "service") return "use";
   if (prefix === "refine") return "refine";
   if (prefix === "quest") return "quest";
   return "drop";
