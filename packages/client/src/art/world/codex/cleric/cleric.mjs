@@ -1545,6 +1545,17 @@ function windForearm(c, b, cut2) {
     cut2(547, 788, 154, 190, -27, -6, 56, 66);
   }, -90);
 }
+function pineSleeve(c,b,part="both"){
+   c.save();
+   const s=b.shoulder,e=b.elbow,h=b.hand;
+   c.lineCap="round";c.lineJoin="round";c.beginPath();if(part==="lower")c.moveTo(e.x,e.y);else {c.moveTo(s.x,s.y);c.lineTo(e.x,e.y);}
+   if(part!=="upper")c.lineTo(h.x,h.y);
+   for(const [col,w] of [["#301918",40],["#b78459",35],["#ffeacc",30]]){c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+   if(part==="upper"){c.restore();return;}
+   c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x));
+   for(const [col,x,w] of [["#36211b",10,33],["#29442b",13,27],["#ffc766",14,5],["#ffc766",36,4]]){c.fillStyle=col;c.fillRect(x,-18,w,36)}
+   c.restore();
+ }
 function windSleeve(c, b, cut2, lifted=false) {
   if(!lifted)windForearm(c,b,cut2);
   joint(c, b.shoulder, () => {
@@ -1725,7 +1736,8 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   });
   if (k.cape === "moss") cape(c, r);
   if (k.cape === "indigo") cloak(c, r);
-  if(gear?.windClericBack)windSleeve(c,r.left,cut2);
+  if(gear?.pineCleric)pineSleeve(c,r.left);
+  else if(gear?.windClericBack)windSleeve(c,r.left,cut2);
   else if(gear?.arm)gear.arm(c,r,"left");else drawArm(c, img, r, k, "left", cut2);
   if (id === "assassin") hold(c, img, r, k, "left", cut2);
   if(gear?.legs)gear.legs(c,r);else {
@@ -1747,7 +1759,8 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   gear?.chest?.(c,r);
   // When the cast crosses the chest, bring only the forearm in front of the book.
   const lifted=gear?.windClericBack && r.cast && r.right.hand.x>r.chest.x-16;
-  if(gear?.windClericBack)windSleeve(c,r.right,cut2,lifted);
+  if(gear?.pineCleric)pineSleeve(c,r.right,lifted?"upper":"both");
+  else if(gear?.windClericBack)windSleeve(c,r.right,cut2,lifted);
   else if(gear?.arm)gear.arm(c,r,"right");else drawArm(c, img, r, k, "right", cut2, r.cast ? "upper" : "both");
   if (k.cape === "sun") mantle2(c, r, cut2, false, gear?.windClericBack ? 4 : 0);
   else if (k.cape === "wine") joint(c, r.chest, () => detail(c, img, "scarf", 566, 918, 0.335, 0.325));
@@ -1762,7 +1775,8 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
     gear?.head?.(c);
   });
   if (id !== "assassin") hold(c, img, r, k, "left", cut2);
-  if(lifted)windForearm(c,r.right,cut2);
+  if(lifted && gear?.pineCleric)pineSleeve(c,r.right,"lower");
+  else if(lifted)windForearm(c,r.right,cut2);
   else if (r.cast && !gear?.arm) drawArm(c, img, r, k, "right", cut2, "forearm");
   hold(c, img, r, k, "right", cut2);
   if (guide2) guide(c, r);

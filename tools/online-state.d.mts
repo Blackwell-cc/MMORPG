@@ -34,4 +34,6 @@ export function readState(file: string): { state?: OnlineState; problem?: string
 export function rollbackSets(remembered: { state?: OnlineState; problem?: string; missing?: boolean } | undefined, oldVersion: string, sets: Record<string, string>): Record<string, string>;
 /** (G17.41) origin settings that still hold an old quick link, with the link that is open now */
 export function liveOrigins(fileEnv: Record<string, string | undefined>, sets: Record<string, string>, hostname: string | null | undefined): Record<string, string>;
+/** (G17.61) host of the permanent site in the settings; undefined for quick links, local addresses or nothing */
+export function siteHost(fileEnv: Record<string, string | undefined>, sets?: Record<string, string>): string | undefined;
 export function writeState(file: string, state: OnlineState): void;

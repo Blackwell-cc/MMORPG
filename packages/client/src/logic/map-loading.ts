@@ -12,6 +12,14 @@ import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "./loading.ts";
 import { coverProgress, RestWait } from "./entry-rest.ts";
 
+/**
+ * (G9.123 เจ้าของแจ้ง 31 ธ.ค. 2026) เข้าห้องแล้วแต่ไม่มีตัวเรา (ค้างที่ 15%): ปกติมาในไม่ถึงครึ่งวินาที (เน็ตช้าวัดได้ 0.4)
+ * นาน MAP_COVER_LOST_MS = ขึ้นปุ่มลองใหม่ที่โหลดหน้าใหม่ · นาน MAP_COVER_RELOAD_MS = โหลดหน้าใหม่ให้เอง (กลับที่นั่งเดิม ที่เดิม)
+ */
+export const MAP_COVER_LOST_MS = 8_000;
+export const MAP_COVER_RELOAD_MS = 20_000;
+/** โหลดหน้าใหม่เองได้ครั้งเดียวในช่วงนี้ (กันวนโหลดไม่จบ) หลังจากนั้นเหลือปุ่ม */
+export const MAP_COVER_RELOAD_GAP_MS = 120_000;
 /** แสดงอย่างน้อยเท่านี้ แมพที่อยู่ในแคชผ่านเร็วโดยไม่กะพริบ */
 export const MAP_COVER_MIN_MS = 500;
 /** ของในจอครบติดกันนานเท่านี้ (หลายเฟรมที่วาดจริง ไม่ใช่แค่ไฟล์มาครบ) ถึงเปิด */
@@ -71,6 +79,10 @@ export interface MapCoverStep {
   help: boolean;
   /** (G9.77) ใกล้หมดช่วงกันโดน เน็ตยังมา: ข้อความสงบ ไม่มีปุ่ม */
   calm: boolean;
+  /** (G9.123) อยู่ในห้องนานแล้วแต่ไม่มีตัวเรา: ปุ่มลองใหม่ต้องโหลดหน้าใหม่ ขอภาพใหม่ไม่ช่วย */
+  lost?: boolean;
+  /** (G9.123) นานเกินไปแล้ว: โหลดหน้าใหม่ให้เลย */
+  reload?: boolean;
 }
 
 /** เปอร์เซ็นต์จากขั้นจริง: ยังไม่เข้าห้อง 0–10 · เข้าห้องแล้ว 15 · ตัวเราอยู่ในแมพใหม่ 20 + ของในจอ 79 ส่วน */
@@ -91,6 +103,7 @@ export class MapCoverGate {
   private opened: MapCoverOpen | undefined;
   private joinedAt: number | undefined;
   private bestRest = 0;
+  private lostAt: number | undefined;
   private readonly restWait = new RestWait();
 
   constructor(private readonly shownAt: number) {
@@ -159,8 +172,13 @@ export class MapCoverGate {
     }
     const guardEnding = this.joinedAt !== undefined && now - this.joinedAt >= MAP_COVER_GUARD_MS;
     // ปุ่มลองใหม่ช่วยได้เฉพาะตอนไม่มีอะไรมาเลย หรือมีไฟล์พลาด · เน็ตช้าแต่ยังมา = ข้อความสงบ
-    const help = still >= MAP_COVER_HELP_MS || (guardEnding && input.failures > 0);
-    return { percent, retry, help, calm: guardEnding && !help };
+    // (G9.123) สายหลุดอยู่ (joined = false) ไม่นับ: ตัวต่อเซิร์ฟเวอร์ต่อใหม่เอง
+    if (!input.joined || coverage !== undefined) this.lostAt = undefined;
+    else this.lostAt ??= now;
+    const lostFor = this.lostAt === undefined ? 0 : now - this.lostAt;
+    const lost = lostFor >= MAP_COVER_LOST_MS;
+    const help = still >= MAP_COVER_HELP_MS || (guardEnding && input.failures > 0) || lost;
+    return { percent, retry, help, calm: guardEnding && !help, ...(lost ? { lost } : {}), ...(lostFor >= MAP_COVER_RELOAD_MS ? { reload: true } : {}) };
   }
 }
 

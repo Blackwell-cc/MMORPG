@@ -1,3 +1,4 @@
+import {pineHead,pineLegs,pineJacket} from "./pine-fit.ts";
 import {windHead,windJacket,windLegs} from "./windward-fit.ts";
 import { fittedShell } from "./head-fit-799.ts";
 import { towerCuff } from "./meadow-hands.mjs";
@@ -21,6 +22,12 @@ const pants = {
 } as const;
 
 export function forestFitUrl(id:string) {
+  if(id.startsWith("bp-")){
+    const root=(import.meta.env?.BASE_URL ?? "/")+"art/pine-watch/";
+    if(id.endsWith("-0"))return root+"heads.webp";
+    if(id.endsWith("-1") || id.endsWith("-2"))return root+"clothes.webp";
+    return root+"held/"+id+".png";
+  }
   if(/^wr-(jacket-|trousers-|oat-hat|kite-hood|wind-mask|choral-cap)/.test(id))return (import.meta.env?.BASE_URL ?? "/")+"art/wind-rise/worn.png";
   if(/^guardian-(crown|cuirass|sword|staff|dagger)$/.test(id))return (import.meta.env?.BASE_URL ?? "/")+"art/guardian/worn/"+id+".png";
   // The loose carrying loop belongs to the bag icon. The worn quiver sits against the back.
@@ -139,6 +146,7 @@ function drawFittedCap(c:Ctx,crown:Sprite,back:boolean){
   c.drawImage(crown.image,0,0,256,256);c.restore();
 }
 export function forestHatBack(crown:Sprite){
+  if(crown.id.startsWith("bp-"))return (c:Ctx)=>pineHead(c,crown,true);
   if(crown.id.startsWith("wr-") && crown.id!=="wr-ram-helm")return (c:Ctx)=>windHead(c,crown,true);
   if(fittedCaps[crown.id])return (c:Ctx)=>drawFittedCap(c,crown,true);
   // The open ends must curl behind short hair at the temples.
@@ -236,6 +244,7 @@ export function clericSporeHat(c:Ctx,image:HTMLImageElement,back=false){
   c.restore();
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id.startsWith("bp-"))return pineHead(c,crown);
   if(crown.id.startsWith("wr-") && crown.id!=="wr-ram-helm")return windHead(c,crown);
   if(crown.id==="guardian-crown"){
     c.save();
@@ -376,6 +385,7 @@ function standingCollar(c:Ctx, base:string, trim:string){
 export function forestJacket(top:Sprite, base:Base,tone=0) {
   const source=base;
   if(tone)base={...source,arm:(c,b,j,on,wrap)=>source.arm(c,b,j,on,wrap,tone)};
+  if(top.id.startsWith("bp-"))return withNeck(pineJacket(top,base),tone);
   if(top.id.startsWith("wr-jacket-"))return withNeck(windJacket(top,base),tone);
   if(top.id==="guardian-cuirass")return guardianCoat(top.image,base,tone);
   if(top.id==="top.training-shirt")return withNeck(trainingCoat(top.image,base,tone),tone);
@@ -434,6 +444,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
 }
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
+  if(legs.id.startsWith("bp-"))return pineLegs(legs,base,top);
   if(legs.id.startsWith("wr-trousers-"))return windLegs(legs,base,top);
   if(legs.id==="guardian-legs")return fieldLegs(legs,base,top);
   if(legs.id==="oakheart-breeches" || legs.id==="cv-warden-legs" || legs.id==="cv-explorer-trousers" || legs.id==="pb-meadow-trousers")return fieldLegs(legs,base,top);

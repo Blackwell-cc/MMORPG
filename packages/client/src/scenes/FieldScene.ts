@@ -93,7 +93,7 @@ import { SkillQueue } from "../logic/skill-queue.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { AwayWatch } from "../logic/away.ts";
 import { clearTarget, sightFor } from "../logic/clear-target.ts";
-import { FRAME_BROKEN, FrameGuard } from "../logic/frame-guard.ts";
+import { FRAME_BROKEN, FRAME_BROKEN_EVENT, FrameGuard } from "../logic/frame-guard.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
@@ -808,6 +808,7 @@ export class FieldScene extends Phaser.Scene {
     this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line, (id) => this.mainQuest?.track(id)));
 
     this.transferScreen = new MapLoadingScreen();
+    this.game.events.on(FRAME_BROKEN_EVENT, this.frameBroken);
     this.naming = new NameControl(host, {
       link: this.link,
       newRequestId: () => this.newRequestId(),
@@ -1308,6 +1309,7 @@ export class FieldScene extends Phaser.Scene {
       this.naming?.destroy();
       this.chat?.destroy();
       this.naming = undefined;
+      this.game.events.off(FRAME_BROKEN_EVENT, this.frameBroken);
       this.transferScreen?.destroy();
       this.talk = this.board = this.transferScreen = undefined;
       this.tutorial?.destroy();
@@ -1376,11 +1378,14 @@ export class FieldScene extends Phaser.Scene {
   /** (G17.44) เฟรมเดียวพัง = ข้ามเฟรมนั้น เล่นต่อ · พังติดกันนาน = กล่องเดิมของการเชื่อมต่อ ให้รีเฟรช */
   private readonly frameGuard = new FrameGuard(
     (err) => console.error("[field] a frame failed", err),
-    (on) => {
-      if (on) this.hud.setConnection("stopped", FRAME_BROKEN.text, FRAME_BROKEN.hint, FRAME_BROKEN.action);
-      else if (this.link.status === "connected") this.hud.setConnection("connected", TH.status.connected);
-    },
+    (on) => this.frameBroken(on),
   );
+  /** (G9.123) จอโหลดเปลี่ยนแมพบังกล่องข้อความอยู่: จอโหลดขึ้นปุ่มลองใหม่ (โหลดหน้าใหม่) เอง */
+  private readonly frameBroken = (on: boolean): void => {
+    if (on) this.hud.setConnection("stopped", FRAME_BROKEN.text, FRAME_BROKEN.hint, FRAME_BROKEN.action);
+    else if (this.link.status === "connected") this.hud.setConnection("connected", TH.status.connected);
+    if (on) this.transferScreen?.stuck();
+  };
 
   override update(_time: number, delta: number): void {
     this.frameGuard.run(() => this.frame(delta));
