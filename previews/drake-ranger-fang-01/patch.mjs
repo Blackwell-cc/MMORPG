@@ -4,7 +4,7 @@ export function sub(s,a,b){
   return s.replace(a,()=>b)
 }
 export const archer=process.argv.includes('--archer')
-export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind"')
+export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire"')
 export function profile(s){
   s=s.replaceAll('\r\n','\n')
   s=sub(s,'id: "archer.pierce"','id: "archer.drakeFang"')
@@ -12,6 +12,10 @@ export function profile(s){
   s=sub(s,'startRank:0, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}', 'startRank:5, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}')
   for(const [a,b] of [
     ['startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'],
+    ['id:"archer.brand", codexId:"brand", name:"ศรตีตรา"','id:"archer.drakeFlare", codexId:"brand", name:"ศรเพลิงปะทุ"'],
+    ['startRank:0, maxRank:10, needs:null, mpCost:10, inGame:true','startRank:10, maxRank:10, needs:null, mpCost:21, inGame:true'],
+    ['startRank:0, maxRank:5, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:0','startRank:5, maxRank:5, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:0'],
+    ['name:BRAND.name, durationMs:600, cooldownMs:2000,\n  beats:[{...ARCHER_BASIC.beats[0],atMs:305}]','name:BRAND.name, durationMs:815, cooldownMs:2000,\n  beats:[{...ARCHER_BASIC.beats[0],atMs:510}]'],
     ['name: "ศรผ่าแนว"', 'name: "ศรเขี้ยวมังกร"'],
     ['startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: SKILL_STEP_RANK}, mpCost: 10','startRank: 5, maxRank: 10, needs: {skillId: VOLLEY.id, rank: SKILL_STEP_RANK}, mpCost: 13'],
     ['id:"archer.tempest", codexId:"tempest", name:"ศรพายุเวหา"', 'id:"archer.drakeSky", codexId:"tempest", name:"ศรมังกรผ่าเวหา"'],
@@ -40,6 +44,35 @@ export function room(s){
       rt.drakeRank=value
       client.send("drakeRank",value)
     },`)
+  s=sub(s,'private spreadArrow(rt:PlayerRuntime, lock:MonsterBrain, h:PendingHit) {',`
+  private erupt(rt,h,flare,phase){
+    const {origin,stats}=flare
+    Fang.eruption(flare,phase,this.targets(rt).values(),
+      m=>!m.shieldedFrom(rt.state)&&lineOfSight(this.cfg.sight,origin,m.state),
+      (m,hitIndex,pct)=>this.hitMonster(rt,m,{
+        ...h,hitIndex,targetId:m.id,flare,phase,fireOrigin:origin,
+        // Ember can only spend a brand that predates this shot.
+        emberPct:phase===1?h.emberPct:0,baseDamage:ARCHER_BASIC.beats[0].damage*pct/100
+      }))
+    if(phase===1)this.pendingHits.push({...h,flare,at:flare.at+stats.delay})
+    else this.finishArrowBeat(rt,h)
+  }
+  private spreadArrow(rt:PlayerRuntime, lock:MonsterBrain, h:PendingHit) {
+    if(h.move.moveId===BRAND.id)return this.erupt(rt,h,Fang.ignite(lock,h.fireRank,this.now),1)
+  `)
+  s=sub(s,'if (h.mage541) return this.resolveMage541(rt,h,h.mage541);',`if(h.flare){
+      if(!p.archerTrial || p.disconnected || this.exits.isFrozen(rt.playerId,this.now))return
+      return this.erupt(rt,{...h,at:this.now},h.flare,2)
+    }
+    if (h.mage541) return this.resolveMage541(rt,h,h.mage541);`)
+  s=sub(s,'if (h.fireOrigin && hit.damage>0) {',`if(h.flare){
+      hit.drakeFlare={owner:rt.sessionId,phase:h.phase,...h.flare.origin,radius:h.flare.stats.radius,delay:h.flare.stats.delay,at:this.now}
+      if(hit.damage>0 && !group && !immune && !killed && !hit.dodged){
+        const stamp=Fang.flareFracture(h.flare,rt,m,this.now)
+        if(stamp)hit.drakeFang=stamp
+      }
+    }
+    if (h.fireOrigin && hit.damage>0) {`)
   s=sub(s,'// Instant buffs have independent clocks',`if(rt.state.archerTrial && msg.kind==="skill" && msg.skillId===TEMPEST.id &&
       ((rt.drakeRank??5)<5 || this.skillRank(rt,PIERCE.id)<5 || this.skillRank(rt,WING.id)<5))
       return this.reject(client,msg.requestId,"not-learned");

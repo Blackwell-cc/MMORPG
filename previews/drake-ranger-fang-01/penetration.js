@@ -1,7 +1,8 @@
 // Local comparison lens. Numbers come from a single authoritative hit.
-let root, list, buttons, note, action, selected=5
+let root, list, buttons, note, action, selected=5, pendingFlare
 const hits=new Map()
 const fangId='archer.drakeFang'
+const flareId='archer.drakeFlare'
 const skyId='archer.drakeSky'
 export function rank(){return selected}
 function fangKey(id=fangId){
@@ -13,11 +14,30 @@ function paint(){
   for(const b of buttons)b.setAttribute('aria-pressed',String(Number(b.value)===selected))
   const rows=[...hits.values()].sort((a,b)=>a.order-b.order)
   list.replaceChildren()
+  const fire=!!rows[0]?.fire
+  root.querySelector('header b').textContent=fire?'ศรเพลิงปะทุ':'แรงทะลวง'
+  root.querySelector('header i').style.backgroundPosition=fire?'0 33.333%':'50% 0'
+  root.querySelector('nav').style.display=fire?'none':'flex'
+  const columns=fire?['เป้า','แรก','ปะทุ','รวม']:['เป้า','ก่อน','จริง','โบนัส']
+  root.querySelectorAll('.columns span').forEach((n,i)=>n.textContent=columns[i])
+  if(fire){
+    note.textContent=rows.length+' เป้า · '+(rows.some(r=>r.second!=null)?'ปะทุซ้ำแล้ว':pendingFlare?'รอปะทุซ้ำ':'ไม่มีเป้ารอบสอง')
+    for(const row of rows){
+      const el=document.createElement('div')
+      el.className='result'
+      Object.assign(el.dataset,row)
+      for(const v of [row.order,row.first??'—',row.second??'—',(row.first??0)+(row.second??0)]){
+        const n=document.createElement('span');n.textContent=v;el.append(n)
+      }
+      list.append(el)
+    }
+    return
+  }
   note.textContent=rows.length ? rows[0].sky?'มังกร · '+rows.length+' เป้า · แตก '+rows.filter(r=>r.burst).length+' ตัว':'ศรล่าสุด · Lv.'+rows[0].rank+' · '+rows.length+' เป้า'
     : selected?'เพิ่ม '+selected*2+'% ต่อเป้า · สูงสุด '+selected*6+'%':'ปิดโบนัสแรงทะลวง'
   if(!rows.length){
     const key=fangKey()
-    list.innerHTML='<div class="aim">'+(key?fangKey(skyId)&&selected===5?'กด '+key+' สามครั้ง → กด '+fangKey(skyId):'กด '+key+' ยิงตามแนวสไลม์':'กด K ลากศรลงช่องลัด')+'</div>'
+    list.innerHTML='<div class="aim">'+(fangKey(flareId)?'กด '+fangKey(flareId)+' ยิงเพลิงใส่ฝูงมอน':key?fangKey(skyId)&&selected===5?'กด '+key+' สามครั้ง → กด '+fangKey(skyId):'กด '+key+' ยิงตามแนวสไลม์':'กด K ลากศรลงช่องลัด')+'</div>'
     return
   }
   for(const row of rows){
@@ -42,7 +62,7 @@ export function mount(scene){
   action=null;hits.clear();selected=5
   const card=root=document.createElement('section')
   card.id='drake-rank'
-  card.setAttribute('aria-label','ทดลองแรงทะลวง')
+  card.setAttribute('aria-label','ผลทดสอบสกิล Drake Ranger')
   card.innerHTML=`<style>
   #drake-rank{position:fixed;bottom:20vh;right:1.4vw;width:218px;z-index:8;pointer-events:auto;
   padding:9px 10px 8px;box-sizing:border-box;border-radius:12px;border:1px solid #e4b351;
@@ -95,11 +115,30 @@ export function mount(scene){
   for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','contextmenu'])card.addEventListener(type,e=>e.stopPropagation())
   document.body.append(card)
   attachBoard(scene)
-  scene.events.once('shutdown',()=>card.remove())
+  scene.events.once('shutdown',()=>{clearTimeout(pendingFlare);card.remove()})
   paint()
 }
 export function record(e){
-  if(e.actionId!==action){hits.clear();action=e.actionId}
+  if(e.actionId!==action){
+    clearTimeout(pendingFlare)
+    pendingFlare=undefined
+    hits.clear();action=e.actionId
+    if(e.drakeFlare?.phase===1){
+      // There is no second hit event if the whole group dies or leaves the area.
+      pendingFlare=setTimeout(()=>{pendingFlare=undefined;paint()},e.drakeFlare.delay+300)
+    }
+  }
+  if(e.drakeFlare){
+    const row=hits.get(e.targetId)??{fire:true,order:hits.size+1}
+    const phase=e.drakeFlare.phase===1?'first':'second'
+    row[phase]=e.damage
+    row[phase+'At']=e.drakeFlare.at
+    if(e.emberPct)row.ember=e.emberPct
+    if(e.drakeFang)row.stacks=e.drakeFang.count
+    hits.set(e.targetId,row)
+    paint()
+    return
+  }
   hits.set(e.targetId,{...e.drakePierce,sky:!!e.drakeSky,burst:e.drakeSky?.burst??0,critical:e.critical,damage:e.damage,at:performance.now()})
   paint()
 }
@@ -129,7 +168,7 @@ let boardFrame, field
 function syncBoard(placed){
   if(!hits.size)paint()
   const ranks=field?.knownSkillRanks??{}
-  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),sky:ranks[skyId]??0,placed,rank:selected,fang:ranks['archer.drakeFang']??0,
+  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,fang:ranks['archer.drakeFang']??0,
     volley:ranks['archer.volley']??0,wing:ranks['archer.wing']??0},location.origin)
 }
 export function toggleBoard(){
@@ -162,7 +201,7 @@ function attachBoard(scene){
         const key=e.data.key
         const current=scene.potions.slots.page===1?'b':''
         if(typeof key==='string'&&key.length===current.length+1&&key.startsWith(current)&&/\d$/.test(key)){
-          const id=e.data.index===0?fangId:e.data.index===2&&selected===5?skyId:null
+          const id=e.data.index===3?flareId:e.data.index===0?fangId:e.data.index===2&&selected===5?skyId:null
           syncBoard(!!id&&scene.hotbar.place(key,id))
           frame.contentWindow.focus()
         }
