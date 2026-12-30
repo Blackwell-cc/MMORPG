@@ -19,11 +19,11 @@ const PATH = [...readFileSync(new URL("../src/ui/assassin-career.ts", import.met
 
 const power = (job: NoviceClass, add: Partial<Record<StatId, number>>, level = 20) => {
   const c = noviceCombat(level, job, add);
-  return job === "mage" ? c.matk : c.atk;
+  return job === "mage" || job === "cleric" ? c.matk : c.atk;
 };
 
 test("every class has one stat that gives a whole point of attack, and no other stat gives as much", () => {
-  const MAIN: Record<NoviceClass, StatId> = { novice: "str", warrior: "str", archer: "dex", mage: "int", assassin: "agi" };
+  const MAIN: Record<NoviceClass, StatId> = { novice: "str", warrior: "str", archer: "dex", mage: "int", cleric: "int", assassin: "agi" };
   for (const job of Object.keys(MAIN) as NoviceClass[]) {
     assert.equal(CLASS_PROFILES[job].main, MAIN[job]);
     for (const id of STAT_IDS) {

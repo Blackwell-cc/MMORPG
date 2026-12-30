@@ -1,5 +1,6 @@
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
+import { CLERIC_LOOK, CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
 import { OakBrain, calendarFor, type OakCalendar } from "./oakheart.ts";
 import {GUARDIAN_ID,GUARDIAN_LOOT} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_LOOT } from "@upclass/shared/data/oakheart.ts";
@@ -177,7 +178,7 @@ type UseDecision = Omit<UseItemResult, "inventory">;
 
 /** client.auth ของห้องนี้: ตัวละครที่โหลดแล้ว + ตั๋วย้ายแมพจากตัวเลือกตอนเข้า (ยังไม่ตรวจ) */
 /** (G7.16) equipped = ของที่สวมที่บันทึกไว้ ใช้ตั้ง PlayerState.gear ก่อนผู้เล่นอื่นเห็นตัวละคร */
-type FieldAuth = PlayerProgress & { assassinTrial: boolean; mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: EntryGrowth; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null; /** (G1.31) เลือดและมานาตอนออกจากแมพนี้ */ vitals: SavedVitals | null };
+type FieldAuth = PlayerProgress & { clericTrial: boolean; assassinTrial: boolean; mageTrial: boolean; archerTrial: boolean; transferTicket: string | null; growth: EntryGrowth; equipped: EquippedItem[]; /** (G1.30) จุดยืนล่าสุดในแมพนี้ */ spot: Point | null; /** (G1.31) เลือดและมานาตอนออกจากแมพนี้ */ vitals: SavedVitals | null };
 
 /** ข้อมูลของผู้เล่น 1 คนที่อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น */
 /**
@@ -339,7 +340,8 @@ function* spotsOf(all: Iterable<PlayerRuntime>): Iterable<SpotPlayer> {
   for (const rt of all) yield spotOf(rt);
 }
 
-export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHost {
+import { clericField } from "./cleric-light.ts";
+export class BaseFieldRoom extends Room<{ state: FieldState }> implements MonsterHost {
   override state = new FieldState();
   protected readonly fieldLayout: MapLayout = MEADOW_01;
 
@@ -564,7 +566,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     const check = checkJoinOptions(options);
     if (!check.ok) throw new ServerError(ErrorCode.AUTH_FAILED, check.reason);
     const { name } = check.value;
-    const { playerKey, mageTrial, archerTrial, assassinTrial } = playtestIdentity(check.value.playerKey, options);
+    const { playerKey, mageTrial, archerTrial, assassinTrial, clericTrial } = playtestIdentity(check.value.playerKey, options);
     // ตั๋วย้ายแมพ (ถ้ามี) ใช้ตอนเข้าห้อง · checkJoinOptions ไม่ส่งช่องนี้ต่อ
     const transferTicket = readTransferTicket(options);
     let progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
@@ -574,7 +576,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     // (G4.35) ตัวละครยังอยู่ในห้องนี้ (เปิดหน้าใหม่) = ไม่ตรวจคืนแต้ม ค่าในห้องคือค่าจริงและผ่านการตรวจตอนเข้ามาแล้ว
     const growth=await (this.runtimeByPlayerId(progress.playerId) ? loadGrowthFor(progress.playerId) : loadEntryGrowth(progress.playerId, progress.level, "FieldRoom")), job=noviceClassOf(growth.jobId);
-    return { ...progress, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial: noviceModeOn() ? job==="mage" : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId, this.fieldLayout.id) };
+    return { ...progress, clericTrial: noviceModeOn() ? job==="cleric" : !!clericTrial, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial: noviceModeOn() ? (job==="mage"||job==="cleric") : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId, this.fieldLayout.id) };
   }
 
   override async onJoin(client: Client) {
@@ -756,12 +758,12 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
     syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
     st.name = progress.name;
-    st.appearance = progress.appearance ?? "";
+    st.appearance = progress.clericTrial ? CLERIC_LOOK : progress.appearance ?? "";
     st.level = progress.level;
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
     const growth = new GrowthSeat(progress.growth, progress.level);
-    growth.configureTrial(rangedTrial(progress),progress.archerTrial,progress.assassinTrial);
+    growth.configureTrial(rangedTrial(progress),progress.archerTrial,progress.assassinTrial,progress.clericTrial);
     syncGearBonus(st, growth, true);
 
     st.sightRank = growth.sightRank;
@@ -899,7 +901,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         const now = this.runtimeByPlayerId(playerId);
         if (now) {
           now.state.name = name;
-          now.state.appearance = appearance ?? "";
+          if (!now.growth.clericTrial) now.state.appearance = appearance ?? "";
         }
       },
     }, "FieldRoom");
@@ -1022,6 +1024,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       if (def.id === NOVICE_BREATH) return this.castBreath(client, rt, msg.requestId);
       msg = { ...msg, skillId: def.move! };
     }
+    if (rt.growth.clericTrial && msg.kind !== "basic") return this.reject(client,msg.requestId,"unknown-skill");
     // Instant buffs have independent clocks and never replace a buffered arrow.
     if (rt.state.assassinTrial && msg.kind === "skill" && !KNIFE_MOVES.has(msg.skillId ?? '')) return this.reject(client, msg.requestId, "unknown-skill");
     if (rt.state.archerTrial && msg.kind === "skill" && (msg.skillId === WING.id || msg.skillId === BURST.id || msg.skillId === ROOTS.id)) {
@@ -1306,7 +1309,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   }
 
   private mage541Attack(rt: PlayerRuntime, msg: AttackMessage) {
-    if (!rt.state.mageTrial || msg.kind!=="skill" || !msg.skillId) return;
+    if (rt.growth.clericTrial || !rt.state.mageTrial || msg.kind!=="skill" || !msg.skillId) return;
     const rank=rt.growth.mageSkillRank(msg.skillId);
     if (rank>0) return trialMageAttack(msg.skillId,rank);
   }
@@ -1430,13 +1433,14 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       }
       if (air) {
         // (G2.17) ยิงลม: ท่าและจังหวะเท่ายิงปกติ (ตีไวเท่ากัน ยิงถี่ขึ้นไม่ได้) · ปล่อยลูกแล้วบินไปทางเมาส์จนสุดระยะ ไม่ตัดสินโดนใคร
-        const move = p.archerTrial ? ARCHER_BASIC : MAGE_BASIC;
+        const move = p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : MAGE_BASIC;
         p.facing = aimAngle;
         rt.actionEndsAt = startAt + move.durationMs / speed;
         event.moveId = move.moveId;
         event.angle = aimAngle;
         event.resolvesAt = startAt + move.beats[0]!.atMs / speed;
-        if (speed !== 1) event.rate = speed;
+        if (rt.growth.clericTrial) event.rate = speed * CLERIC_CLOCK;
+        else if (speed !== 1) event.rate = speed;
         this.pendingHits.push({ at: event.resolvesAt, sessionId: rt.sessionId, actionId, hitIndex: 0, move, beat: move.beats[0]!,
           angle: aimAngle, cast: new CastProgress(0), air: {} });
         rt.lastAttack = startAt;
@@ -1444,7 +1448,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         return;
       }
       const m = target!;
-      const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : MAGE_BASIC);
+      const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : MAGE_BASIC);
       const factor=experimental ? castTimeFactor(speedStats) : 1;
       const haste=experimental ? factor*(1-this.mageBoost(rt,"haste")/100) : 1;
       const rate=!experimental && speedsUp(msg.kind, move) ? speed : 1;
@@ -1461,7 +1465,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
       event.targetId = m.id;
       event.angle = p.facing;
       event.resolvesAt = startAt + move.beats[0]!.atMs*haste/rate;
-      if (rate !== 1) event.rate = rate;
+      if (rt.growth.clericTrial) event.rate = rate * CLERIC_CLOCK;
+      else if (rate !== 1) event.rate = rate;
       const cast = new CastProgress(0);
       if (p.archerTrial) aimMark(rt,cast,m.id,m.spawnSeq,move.moveId,this.skillRank(rt,MARK.id));
       if (PULSE_MOVES.has(move.moveId)) cast.pulse = startPulse(rt,this.skillRank(rt,PULSE.id));
@@ -1977,6 +1982,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
         if (!canCast(p, m, this.cfg.sight, this.now)) return;
         p.facing = angleTo(p, m.state);
         const shot = h.mage.shot = (p.archerTrial ? releaseArrow : releaseBolt)(p, m, h.at);
+        if (rt.growth.clericTrial) Object.assign(shot,clericTip(p,m.state,m.def.codexKey,!!p.gear.get("right-hand")));
         h.mage.from = { x: p.x, y: p.y };
         this.sendBolt(rt, {
           actionId: h.actionId, actorId: rt.sessionId, targetId: m.id, x: shot.x, y: shot.y, launchedAt: h.at,
@@ -3209,7 +3215,7 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
   private async handleGrowth(kind: "stats" | "skills", client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    if (kind === "skills" && rt.state.mageTrial && refuseForeignMageSkill(client, raw)) return;
+    if (kind === "skills" && rt.state.mageTrial && !rt.growth.clericTrial && refuseForeignMageSkill(client, raw)) return;
     const previous = rt.growth.record.skillsLearned;
     await handleGrowthRequest(kind, client, rt.growth, raw, {
       playerId: rt.playerId,
@@ -3578,6 +3584,8 @@ export class FieldRoom extends Room<{ state: FieldState }> implements MonsterHos
 
 // Room selection is server-owned. Keep the meadow's original combat and travel
 // lifecycle without inheriting its spawn tables or obstacles in the forest.
+export class FieldRoom extends clericField(BaseFieldRoom) {}
+
 abstract class EmptyHuntingField extends FieldRoom {
 
   protected override fieldConfig(): FieldRoomConfig {

@@ -50,7 +50,8 @@ export function classHatRole(id?: string) {
   return id && Object.hasOwn(CLASS_HATS,id) ? CLASS_HATS[id as keyof typeof CLASS_HATS] : undefined;
 }
 
-export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass): boolean {
+export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass | "cleric"): boolean {
+  if (role === "cleric") role = "mage";
   if (def.itemTypeId === "guardian-sword" || def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
   const hatRole = classHatRole(def.itemTypeId);
   if (hatRole) return def.slot === "head" && role === hatRole;
@@ -62,14 +63,16 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
 }
 
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
-export function activeEquipment(slot: string, id: string, role: EquipmentClass): boolean {
+export function activeEquipment(slot: string, id: string, role: EquipmentClass | "cleric"): boolean {
+  if (role === "cleric") role = "mage";
   if (slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
   return !!def && def.slot === slot && allowsEquipment(def, role);
 }
 
 /** (G5.78 แชมป์) มือหลักถือธนูที่อาชีพนี้ใช้ได้จริง (ของผิดอาชีพจากเซฟเก่าไม่นับ) · เนตรเวหานับ DEX เฉพาะตอนนี้ */
-export function holdsBow(rightHand: string | undefined, role: EquipmentClass): boolean {
+export function holdsBow(rightHand: string | undefined, role: EquipmentClass | "cleric"): boolean {
+  if (role === "cleric") role = "mage";
   return !!rightHand && equipmentOf(rightHand)?.hand === "bow" && activeEquipment("right-hand", rightHand, role);
 }
 /**

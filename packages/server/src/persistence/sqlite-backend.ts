@@ -1853,7 +1853,7 @@ class SqliteSaveBackend implements SaveBackend {
     const job = noviceClassOf(str(row, "job_id"));
     const novice = noviceModeOn();
     const own = novice ? noviceStats(added, job).str : effectiveStats(added).str;
-    const limit = bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? job : "warrior").stats.str);
+    const limit = bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? (job==="cleric"?"mage":job) : "warrior").stats.str);
     return this.boosts.active(playerId,"pack") ? withPack(limit) : limit;
   }
 

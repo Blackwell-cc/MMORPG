@@ -15,7 +15,7 @@ export interface Avatar {
 
 /** ทรงเริ่มต้นเมื่อไม่มีทรงที่บันทึก (เหมือนหน้าเลือกตัวละคร) */
 export const DEFAULT_LOOK = "M01:3:0";
-export const JOB_NAMES: Readonly<Record<AvatarJob, string>> = { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin" };
+export const JOB_NAMES: Readonly<Record<AvatarJob, string>> = { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", cleric: "Cleric", assassin: "Assassin" };
 
 export function avatarText(job: AvatarJob, look: unknown, worn: (slot: AvatarSlot) => string | undefined): string {
   return [job, isAppearance(look) ? look : DEFAULT_LOOK, ...AVATAR_SLOTS.map((slot) => worn(slot) ?? "")].join("|");
@@ -30,7 +30,7 @@ export function avatarOfPlayer(p: {
   mageTrial?: boolean;
   gear?: { get(slot: string): string | undefined } | undefined;
 }): string {
-  const job: AvatarJob = p.novice ? "novice" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
+  const job: AvatarJob = p.novice ? "novice" : p.appearance==="cleric.sun" ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
   return avatarText(job, p.appearance, (slot) => p.gear?.get(slot));
 }
 

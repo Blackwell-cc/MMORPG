@@ -34,7 +34,7 @@ export function characterPicker(): Plugin {
         const port = Number(process.env.UPCLASS_PLAYTEST_PORT || 2567);
         if (port !== 2567) res.setHeader("X-Playtest-Port",String(port));
         const ok = target === "lab" ? await listening("localhost", 28914)
-          : (target === "warrior" || target === "mage" || target === "archer" || target === "assassin") && await listening(port === 2567 ? "localhost" : "127.0.0.1", port);
+          : (target === "warrior" || target === "mage" || target === "archer" || target === "assassin" || target === "cleric" && process.env.VITE_UPCLASS_CLERIC === "1") && await listening(port === 2567 ? "localhost" : "127.0.0.1", port);
         res.writeHead(ok ? 204 : 503, { "Cache-Control": "no-store" }).end();
       });
     },

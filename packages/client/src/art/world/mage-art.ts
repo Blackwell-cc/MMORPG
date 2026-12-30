@@ -1,8 +1,10 @@
+import * as cleric from "./cleric-art.ts";
+import { CLERIC_CLOCK, clericAim } from "@upclass/shared/data/cleric.ts";
 import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { eventRate } from "@upclass/shared/rules/attack-speed.ts";
-import { MAGE_BASIC, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
+import { MAGE_BASIC, MAGE_RATE, MAGE_SPEED, AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { carryWeight, firePhase, mageClock, magePose } from "./mage-motion.ts";
 import { elementCharge } from "./mage-battle-fx.ts";
 import { isEarthCast, elementSpell, FIRE_BALL, FLAME_PILLAR, FIRE_CAST_MS } from "@upclass/shared/data/mage-541.ts";
@@ -58,6 +60,8 @@ function sharedScholar(): ReturnType<typeof loadScholar> {
 
 type Point = { x: number; y: number };
 interface Body {
+  cleric?: boolean;
+  moveStart?: number;
   prev?: Point;
   walked: number;
   carry?: number;
@@ -66,7 +70,7 @@ interface Body {
   cast?: { start: number; rate: number; duration:number; target?: string; id: string; air?: number; fire:boolean; pillar:boolean; element?:string; launched?:boolean };
   tip?: Point;
 }
-type Shot = MageBoltEvent & { d: number; angle: number; last: number };
+type Shot = MageBoltEvent & { origin?: Point; d: number; angle: number; last: number };
 type Ctx = CanvasRenderingContext2D;
 type MagePose = ReturnType<typeof skeleton>;
 
@@ -131,16 +135,17 @@ export class MageArt {
 
   private bodies = new Map<string, Body>();
   private shots = new Map<string, Shot>();
-  private bursts: (Point & { at: number })[] = [];
+  private bursts: (Point & { at: number; sunAngle?:number })[] = [];
 
-  set(id: string, active: boolean) {
+  isCleric(id:string) {return !!this.bodies.get(id)?.cleric;}
+  set(id: string, active: boolean, sun=false) {
     if (!active) {
       if (this.bodies.delete(id)) {
         for (const [k,b] of this.shots) if (b.actorId === id) this.shots.delete(k);
       }
-    } else if (!this.bodies.has(id)) {
-      this.load();
-      this.bodies.set(id, { walked: 0 });
+    } else if (!this.bodies.has(id) || this.isCleric(id)!==sun) {
+      if(sun) void cleric.ready(); else this.load();
+      this.bodies.set(id, { walked: 0, cleric:sun });
     }
   }
 
@@ -166,8 +171,8 @@ export class MageArt {
   launch(e: MageBoltEvent, start: number) {
     const body = this.bodies.get(e.actorId);
     const tip = body?.cast?.id === e.actionId ? body.tip : undefined;
-    if (e.fireBall && body?.cast?.id===e.actionId) body.cast.launched=true;
-    this.shots.set(e.actionId, { ...e, launchedAt: start*1000, ...(tip ?? {}), d: 0, angle: 0, last: start });
+    if ((body?.cleric || e.fireBall) && body?.cast?.id===e.actionId) body.cast.launched=true;
+    this.shots.set(e.actionId, { ...e, launchedAt: start*1000, ...(tip ?? {}), ...(body?.cleric ? {origin:tip ?? {x:e.x,y:e.y}} : {}), d: 0, angle: 0, last: start });
   }
 
   contact(id: string, now: number, monsters: Map<string, SlimeView>, hitId?: string) {
@@ -175,7 +180,7 @@ export class MageArt {
     if (!shot) return;
     // (G3.14) ยิงลมไม่มีเป้า: แตกที่ตัวที่โดน
     const target = monsters.get(shot.targetId || (hitId ?? ""));
-    if (!shot.fireBall) this.bursts.push({ ...(target ? this.aim(target) : { x: shot.x, y: shot.y }), at: now });
+    if (!shot.fireBall) this.bursts.push({ ...(target ? this.aim(target) : { x: shot.x, y: shot.y }), ...(shot.origin?{sunAngle:shot.angle}:{}), at: now });
     this.shots.delete(id);
   }
 
@@ -207,6 +212,13 @@ export class MageArt {
     ctx.save();
     ctx.translate(p.x,p.y);
     if (!alive) { ctx.rotate(-side*1.13); ctx.globalAlpha *= .68; }
+    if(body.cleric) {
+      const aim=target ? clericAim({x:p.wx,y:p.wy},this.aim(target))
+        : body.cast?.air===undefined ? 0 : Math.min(36,Math.max(-34,Math.asin(Math.sin(body.cast.air))*180/Math.PI));
+      cleric.paint(ctx,p,body,now,elapsed*(body.cast?.rate??1)/(CLERIC_CLOCK*MAGE_RATE),moving,side,aim,calm);
+      ctx.restore();
+      return;
+    }
     const flash = !calm && p.hurt && now-p.hurt.time < .1 ? "brightness(1.45)" : undefined;
     // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า รวมตอนร่าย (H วัดทุกท่ารวมร่ายแล้วอยู่ในกรอบ: บันทึก G18.92 19:05)
     const box = { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
@@ -295,11 +307,13 @@ export class MageArt {
       b.x+=Math.cos(b.angle)*step;
       b.y+=Math.sin(b.angle)*step;
       b.d+=step;
-      if (b.fireBall) fireFlight(ctx,b,now*1000-b.launchedAt,calm,true);
+      if (b.origin) cleric.flight(ctx,b,b.origin,now*1000-b.launchedAt,calm);
+      else if (b.fireBall) fireFlight(ctx,b,now*1000-b.launchedAt,calm,true);
       else bolt(ctx,b,calm);
     }
     this.bursts = this.bursts.filter(b=>now-b.at<.26);
     for (const b of this.bursts) {
+      if(b.sunAngle!==undefined){ cleric.burst(ctx,b,b.sunAngle,(now-b.at)*1000,calm);continue; }
       ctx.save();
       ctx.translate(b.x,b.y);ctx.scale(scale,scale);ctx.translate(-destination.x,-destination.y);
       impact(ctx,arrive+(now-b.at)*1000,calm);
