@@ -12,6 +12,7 @@ import {
   type GuildIdentity,
   type GuildMember,
   type GuildProgress,
+  type GuildQuestCard,
   type GuildResult,
   type GuildSnapshot,
 } from "@upclass/shared/guild.ts";
@@ -19,6 +20,7 @@ import {
   PLAYER_NAME_MAX,
   PLAYER_NAME_MAX_CODE_POINTS,
 } from "@upclass/shared/rules/player-name.ts";
+import { guildCardCount, guildCardFill, guildCardText, guildNumber } from "../logic/guild-quest-text.ts";
 import { nameErrorText } from "../logic/player-name.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
@@ -132,6 +134,8 @@ interface Deps {
   notice(text: string): void;
   membership(id: string | undefined): void;
   badge(count: number): void;
+  /** The town's quest board shows the same block: closing this window must not stop its updates. */
+  boardOpen?(): boolean;
 }
 export class GuildPanel {
   readonly dialog: HTMLDialogElement;
@@ -159,6 +163,13 @@ export class GuildPanel {
   private quest?: () => void;
   private fill?: () => void;
   private late = false;
+  /** The latest block with the latest numbers, also while the window is closed. */
+  get state(): GuildSnapshot | undefined {
+    return this.snap;
+  }
+  get isOpen(): boolean {
+    return this.dialog.open;
+  }
   constructor(private deps: Deps) {
     this.dialog = make("dialog", "gd-window", document.body);
     this.dialog.setAttribute("aria-label", "กิลด์");
@@ -196,9 +207,9 @@ export class GuildPanel {
       this.dialog.addEventListener(type, (e) => e.stopPropagation(), {
         passive: true,
       });
-    this.dialog.addEventListener("close", () =>
-      this.deps.send({ action: "unwatch" }),
-    );
+    this.dialog.addEventListener("close", () => {
+      if (!this.deps.boardOpen?.()) this.deps.send({ action: "unwatch" });
+    });
     // A row's menu was open when the list changed: show the change once the menu is left.
     this.dialog.addEventListener("focusout", () => {
       if (this.late) setTimeout(() => this.late && this.refill(), 250);
@@ -213,7 +224,9 @@ export class GuildPanel {
   resync(): void {
     this.pending = false;
     this.deps.send(
-      this.dialog.open ? { action: "sync", watch: true } : { action: "sync" },
+      this.dialog.open || this.deps.boardOpen?.()
+        ? { action: "sync", watch: true }
+        : { action: "sync" },
     );
   }
   toggle(): void {
@@ -270,15 +283,15 @@ export class GuildPanel {
     this.quest?.();
     this.refill();
   }
-  /** Hunt count and guild EXP while the window is open. */
+  /** Quest counts and guild EXP while the window or the quest board is open. */
   progress(e: GuildProgress): void {
     if (!this.snap?.guild) return;
-    const { level, exp, totalExp, capacity, quest } = e;
+    const { level, exp, totalExp, capacity, quests } = e;
     this.snap = {
       ...this.snap,
       guild: { ...this.snap.guild, level, exp, totalExp },
       capacity,
-      quest,
+      quests,
     };
     if (!this.dialog.open) return;
     this.hero?.();
@@ -495,10 +508,6 @@ export class GuildPanel {
     badge(hero, g.emblem, g.color, "gd-brand");
     const title = make("div", "gd-hero-text", hero);
     make("h2", "", title, g.name);
-    if (g.description) {
-      const about = make("p", "gd-about", title, g.description);
-      about.title = g.description;
-    }
     const size = make("small", "gd-level", title),
       bar = make("i", "", make("div", "gd-xp", title)),
       exp = make("small", "", title),
@@ -509,7 +518,7 @@ export class GuildPanel {
         need = guildRequiredExp(now.level);
       size.textContent = `กิลด์ Lv. ${now.level} · สมาชิก ${members.length} / ${capacity}`;
       bar.style.width = `${top ? 100 : Math.min(100, (100 * now.exp) / need)}%`;
-      exp.textContent = top ? "เลเวลสูงสุด" : `${now.exp} / ${need} Guild EXP`;
+      exp.textContent = top ? "เลเวลสูงสุด" : `${guildNumber(now.exp)} / ${guildNumber(need)} Guild EXP`;
       here.textContent = `● ออนไลน์ ${members.filter((m) => m.online).length} / ${members.length}`;
     };
     this.hero();
@@ -530,6 +539,9 @@ export class GuildPanel {
       b.classList.toggle("gd-tab-active", id === this.tab);
       b.setAttribute("aria-pressed", String(id === this.tab));
     }
+    // Under the menu on computers, above it on phones (guild-panel.css): readable in full, and no roster row is lost.
+    layout.classList.toggle("gd-has-about", !!g.description);
+    if (g.description) make("p", "gd-about", layout, g.description);
     const content = make("section", "gd-roster-content", layout);
     content.dataset.tab = this.tab;
     if (this.tab === "quests" || this.tab === "settings") {
@@ -613,26 +625,46 @@ export class GuildPanel {
         );
       }
     } else if (this.tab === "quests") {
-      const box = make("section", "gd-quest", content);
-      make("h3", "", box, "ร่วมแรงออกล่า");
-      const count = make("p", "", box),
-        bar = make("i", "", make("div", "gd-xp", box)),
-        prize = make("p", "", box);
-      make("small", "", box, "รีเซ็ตทุกวันเวลา 00:00 น. (ไทย)");
+      const list = make("div", "", content);
+      let shown = "",
+        write: (() => void)[] = [];
+      const card = (c: GuildQuestCard) => {
+        const box = make("section", "gd-quest", list),
+          words = guildCardText(c, this.deps.mapName);
+        make("h3", "", box, words.title);
+        make("p", "", box, words.objective);
+        const bar = make("i", "", make("div", "gd-xp", box)),
+          count = make("p", "", box);
+        write.push(() => {
+          const now = this.snap?.quests?.cards.find((x) => x.id === c.id) ?? c;
+          bar.style.width = guildCardFill(now);
+          count.textContent =
+            `${guildCardCount(now)} · ` +
+            (now.state === "done" ? `สำเร็จแล้ว · ได้ ${now.exp} Guild EXP` : `รางวัลเมื่อสำเร็จ ${now.exp} Guild EXP`);
+        });
+      };
       const unlock = make("section", "gd-quest", content);
       make("h3", "", unlock, "รางวัลเลเวลกิลด์");
       const next = make("p", "", unlock);
       this.quest = () => {
-        const { quest: q, guild: now = g } = this.snap!;
-        box.hidden = !q;
-        if (q) {
-          count.textContent = `กำจัดมอนสเตอร์ร่วมกัน ${q.count} / ${q.goal} ตัว`;
-          bar.style.width = `${Math.min(100, (100 * q.count) / q.goal)}%`;
-          prize.textContent =
-            q.count >= q.goal
-              ? `สำเร็จแล้ว · ได้ ${q.exp} Guild EXP`
-              : `รางวัลเมื่อสำเร็จ ${q.exp} Guild EXP`;
+        const { quests, guild: now = g } = this.snap!,
+          cards = quests?.cards ?? [],
+          taken = cards.filter((c) => c.state !== "offered"),
+          free = cards.length - taken.length,
+          key = JSON.stringify([taken.map((c) => [c.id, c.state]), free]);
+        if (key !== shown) {
+          shown = key;
+          write = [];
+          list.replaceChildren();
+          if (free) {
+            const go = make("section", "gd-quest", list);
+            make("h3", "", go, `มีเควสใหม่ให้รับ ${free} ใบ`);
+            make("p", "", go, "ไปรับที่กระดานภารกิจกลางเมือง · สมาชิกคนใดก็รับแทนกิลด์ได้ รับแล้วถึงเริ่มนับ");
+          }
+          taken.forEach(card);
+          make("small", "", list, "ใบที่รับแล้วทำต่อได้จนเสร็จ · ใบใหม่มาทุกวันเวลา 00:00 น. (ไทย)");
         }
+        write.forEach((fn) => fn());
         next.textContent =
           now.level < GUILD_CAP
             ? `Lv. ${now.level + 1} · เพิ่มจำนวนสมาชิกเป็น ${guildCapacity(now.level + 1)} คน`

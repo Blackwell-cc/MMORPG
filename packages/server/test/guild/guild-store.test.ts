@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { migrate } from "../../src/persistence/schema.ts";
 import { GuildStore } from "../../src/guild/guild-store.ts";
-import { guildCapacity, guildQuestGoal } from "@upclass/shared/guild.ts";
+import { finish } from "./kills.ts";
 
 const NOW = Date.UTC(2026, 11, 30, 10);
 function fixture() {
@@ -66,29 +66,6 @@ test("G11.7 create, durable membership, exclusive names, invitations and permiss
     db.close();
   }
 });
-test("G11.7 server kill quest is idempotent; daily XP unlocks capacity and persists ranking", () => {
-  const { db, guilds: g } = fixture();
-  try {
-    g.create("a", draft, NOW);
-    const id = g.membership("a")!.id;
-    assert.equal(g.recordKill("b", "fake", NOW), false);
-    assert.equal(g.recordKill("a", "first", NOW), true);
-    assert.equal(g.recordKill("a", "first", NOW), false);
-    for (let i = 1; i < guildQuestGoal(1); i++)
-      assert.equal(g.recordKill("a", String(i), NOW), true);
-    assert.equal(g.guild(id)?.level, 2);
-    assert.equal(g.quest(id, NOW)?.count, 30);
-    assert.equal(guildCapacity(g.guild(id)!.level), 12);
-    assert.equal(g.recordKill("a", "extra", NOW), false);
-    assert.equal(g.ranking()[0]?.totalExp, 100);
-    assert.equal(g.recordKill("a", "new", NOW + 86400_000), true);
-    assert.equal(g.quest(id, NOW + 86400_000)?.goal, 40);
-    assert.equal(g.quest(id, NOW + 86400_000)?.count, 1);
-  } finally {
-    db.close();
-  }
-});
-
 test("G11.7 saves membership, XP and roles across closing the SQLite backend and isolates guild chat", async (t) => {
   const { tempSaves } = await import("../persistence/temp-save.ts");
   const { setServices } = await import("../../src/services.ts");
@@ -104,7 +81,7 @@ test("G11.7 saves membership, XP and roles across closing the SQLite backend and
   g.invite(a, b, NOW);
   g.answer(b, id, true, NOW);
   g.manage(a, b, "role", "officer");
-  for (let i = 0; i < 30; i++) g.recordKill(a, `kill-${i}`, NOW);
+  for (let day = 0; day < 3; day++) finish(g, a, "hunt", NOW + day * 86_400_000);
   await s.save.close();
   s = saves.open();
   g = s.save.guilds;
