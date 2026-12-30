@@ -1,0 +1,309 @@
+import {
+  GUILD_ACTION,
+  GUILD_PROGRESS,
+  GUILD_RESULT,
+  GUILD_STATE,
+  guildCapacity,
+  type GuildProgress,
+  type GuildResult,
+  type GuildSnapshot,
+} from "@upclass/shared/guild.ts";
+import { ChatRate } from "@upclass/shared/rules/chat.ts";
+import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
+import { getServices } from "../services.ts";
+import type { PartyRoomLink, SeatView } from "../party/party-service.ts";
+import { getChatService } from "../chat/chat-service.ts";
+import type { GuildStore } from "./guild-store.ts";
+
+// What is sent, and when (30 Dec 2026 review):
+// - window closed: the whole block only when the player's guild or invitations change, so hunting sends nothing
+// - window open ("sync" with watch): the block when members or the guild change, and a small guildProgress
+//   for the hunt count and guild EXP · at most one message per PUMP_MS
+// - kills are counted in memory (guild-store.ts) and written here once per PUMP_MS
+const PUMP_MS = 3000;
+
+interface Online extends SeatView {
+  room: PartyRoomLink;
+}
+/** What one connection was told last. */
+interface Told {
+  store: GuildStore;
+  version: number;
+  /** When its first invitation runs out. */
+  until: number;
+  closed: string;
+  watching: boolean;
+  block: string;
+  progress: string;
+}
+const rooms = new Set<PartyRoomLink>();
+const told = new Map<string, Told>();
+const lastSeen = new Map<string, number>();
+const rates = new Map<string, ChatRate>();
+let timer: ReturnType<typeof setInterval> | undefined;
+const seatKey = (s: Online) => `${s.room.roomId}:${s.sessionId}`;
+function store(): GuildStore | undefined {
+  try {
+    return getServices().guilds;
+  } catch {
+    return undefined;
+  }
+}
+export function guildProfileOf(
+  playerId: string,
+): { id: string; name: string; level: number } | null {
+  const db = store(),
+    member = db?.membership(playerId),
+    guild = member && db?.guild(member.id);
+  return guild ? { id: guild.id, name: guild.name, level: guild.level } : null;
+}
+export function guildIdOf(playerId: string): string | undefined {
+  return store()?.membership(playerId)?.id;
+}
+function online(): Map<string, Online> {
+  const players = new Map<string, Online>();
+  for (const room of rooms)
+    for (const s of room.seats())
+      if (s.playerId && !s.disconnected)
+        players.set(s.playerId, { ...s, room });
+  return players;
+}
+
+/** One round: guild blocks and the ranking are read once, however many members look at them. */
+class Round {
+  readonly #guilds = new Map<string, Pick<GuildSnapshot, "guild" | "members" | "quest" | "capacity">>();
+  #ranking?: GuildSnapshot["ranking"];
+  constructor(
+    readonly db: GuildStore,
+    readonly all: Map<string, Online>,
+    readonly now: number,
+  ) {}
+  snapshot(s: Online, ranking: boolean): GuildSnapshot {
+    const m = this.db.membership(s.playerId);
+    return {
+      selfId: s.playerId,
+      ...(m ? this.#guild(m.id) : { members: [] }),
+      invites: this.db.invites(s.playerId, this.now),
+      ranking: ranking ? (this.#ranking ??= this.db.ranking()) : [],
+    };
+  }
+  #guild(id: string) {
+    let block = this.#guilds.get(id);
+    if (block) return block;
+    const guild = this.db.guild(id),
+      members = guild ? this.db.members(id) : [];
+    for (const member of members) {
+      const p = this.all.get(member.playerId);
+      if (p) {
+        member.online = true;
+        member.lastSeenAt = 0;
+        member.mapId = p.room.mapId();
+        member.avatar = p.avatar;
+        member.name = p.name;
+        member.level = p.level;
+      } else
+        member.lastSeenAt = lastSeen.get(member.playerId) ?? member.lastSeenAt;
+    }
+    block = {
+      ...(guild ? { guild, quest: this.db.quest(id, this.now), capacity: guildCapacity(guild.level) } : {}),
+      members,
+    };
+    this.#guilds.set(id, block);
+    return block;
+  }
+}
+const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
+  v.guild && {
+    level: v.guild.level,
+    exp: v.guild.exp,
+    totalExp: v.guild.totalExp,
+    capacity: v.capacity ?? guildCapacity(v.guild.level),
+    quest: v.quest,
+  };
+/** The block without what guildProgress carries. */
+const blockKey = (v: GuildSnapshot) =>
+  JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking]);
+/** All a player with the window closed needs: guild chat on or off, and the invitation count. */
+const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.invites]);
+
+function sendBlock(s: Online, round: Round, watching: boolean, value = round.snapshot(s, watching)): void {
+  told.set(seatKey(s), {
+    store: round.db,
+    version: round.db.version,
+    until: value.invites[0]?.expiresAt ?? Infinity,
+    closed: closedKey(value),
+    watching,
+    block: watching ? blockKey(value) : "",
+    progress: watching ? JSON.stringify(progressOf(value)) : "",
+  });
+  s.room.send(s.sessionId, GUILD_STATE, value);
+}
+function pump(): void {
+  const db = store();
+  if (!db) return;
+  db.flush();
+  const round = new Round(db, online(), Date.now()),
+    active = new Set<string>();
+  for (const s of round.all.values()) {
+    lastSeen.set(s.playerId, round.now);
+    const key = seatKey(s),
+      last = told.get(key);
+    active.add(key);
+    if (last?.store === db && !last.watching && last.version === db.version && round.now < last.until) continue;
+    const watching = last?.watching ?? false,
+      value = round.snapshot(s, watching);
+    if (!last || last.store !== db || (watching ? last.block !== blockKey(value) : last.closed !== closedKey(value))) {
+      sendBlock(s, round, watching, value);
+      continue;
+    }
+    last.version = db.version;
+    last.until = value.invites[0]?.expiresAt ?? Infinity;
+    if (!watching) continue;
+    const progress = progressOf(value),
+      text = JSON.stringify(progress);
+    if (last.progress === text) continue;
+    last.progress = text;
+    s.room.send(s.sessionId, GUILD_PROGRESS, progress);
+  }
+  for (const key of told.keys()) if (!active.has(key)) told.delete(key);
+  for (const id of rates.keys()) if (!round.all.has(id)) rates.delete(id);
+}
+export function addGuildRoom(room: PartyRoomLink): void {
+  rooms.add(room);
+  if (!timer) {
+    timer = setInterval(() => {
+      try {
+        pump();
+      } catch (err) {
+        console.error("[guild] sync", err);
+      }
+    }, PUMP_MS);
+    timer.unref();
+  }
+}
+export function removeGuildRoom(room: PartyRoomLink): void {
+  rooms.delete(room);
+  try {
+    store()?.flush();
+  } catch (err) {
+    console.error("[guild] hunt count", err);
+  }
+  if (!rooms.size) {
+    clearInterval(timer);
+    timer = undefined;
+    told.clear();
+    lastSeen.clear();
+    rates.clear();
+  }
+}
+/** Once per monster death (FieldRoom.onMonsterKilled). Counts in memory only. */
+export function guildKill(playerId: string, killId: string): void {
+  try {
+    store()?.recordKill(playerId, killId, Date.now());
+  } catch (err) {
+    console.error("[guild] kill", err);
+  }
+}
+/** Invitations, clicks and opening the window: 12 in 10 seconds per character. */
+function tooFast(playerId: string, now: number): boolean {
+  let rate = rates.get(playerId);
+  if (!rate) rates.set(playerId, (rate = new ChatRate(12, 10_000, 0)));
+  return !rate.take(now).ok;
+}
+export function handleGuildAction(
+  room: PartyRoomLink,
+  sessionId: string,
+  raw: unknown,
+): void {
+  const db = store();
+  let s: Online | undefined;
+  for (const x of room.seats())
+    if (x.sessionId === sessionId && x.playerId && !x.disconnected) s = { ...x, room };
+  if (!s || !db) {
+    room.send(sessionId, GUILD_RESULT, { ok: false, reason: "unavailable" });
+    return;
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    room.send(sessionId, GUILD_RESULT, { ok: false, reason: "bad-input" });
+    return;
+  }
+  const msg = raw as Record<string, unknown>,
+    id = s.playerId,
+    now = Date.now();
+  if (msg.action === "unwatch") {
+    const last = told.get(seatKey(s));
+    if (last) last.watching = false;
+    return;
+  }
+  if (tooFast(id, now)) {
+    room.send(sessionId, GUILD_RESULT, { ok: false, reason: "rate-limited" });
+    return;
+  }
+  const all = online();
+  let result: GuildResult = { ok: false, reason: "bad-input" };
+  try {
+    switch (msg.action) {
+      case "sync":
+        sendBlock(s, new Round(db, all, now), msg.watch === true);
+        return;
+      case "create":
+        result = db.create(
+          id,
+          {
+            name: msg.name,
+            description: msg.description,
+            emblem: msg.emblem,
+            color: msg.color,
+          },
+          now,
+        );
+        break;
+      case "invite": {
+        if (typeof msg.name !== "string" || msg.name.length > 100) break;
+        const wanted = playerNameKey(msg.name),
+          target = [...all.values()].find((p) => playerNameKey(p.name) === wanted);
+        if (
+          !target ||
+          target.playerId === id ||
+          getChatService().isBlocked(target.playerId, id) ||
+          getChatService().isBlocked(id, target.playerId)
+        ) {
+          result = { ok: false, reason: "not-online" };
+          break;
+        }
+        result = db.invite(id, target.playerId, now);
+        break;
+      }
+      case "answer":
+        if (typeof msg.guildId === "string" && typeof msg.accept === "boolean")
+          result = db.answer(id, msg.guildId, msg.accept, now);
+        break;
+      case "role":
+        if (
+          typeof msg.playerId === "string" &&
+          (msg.role === "officer" || msg.role === "member")
+        )
+          result = db.manage(id, msg.playerId, "role", msg.role);
+        break;
+      case "kick":
+      case "transfer":
+        if (typeof msg.playerId === "string")
+          result = db.manage(id, msg.playerId, msg.action);
+        break;
+      case "leave":
+        result = db.leave(id);
+        break;
+      case "roles":
+        result = db.roles(id, msg.officerName, msg.memberName);
+        break;
+    }
+  } catch (err) {
+    console.error("[guild] action", err);
+    result = { ok: false, reason: "server-error" };
+  }
+  room.send(sessionId, GUILD_RESULT, result);
+  if (result.ok) pump();
+}
+/** Tests: one round now. */
+export const pumpGuilds = pump;
+export { GUILD_ACTION };

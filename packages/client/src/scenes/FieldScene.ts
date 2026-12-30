@@ -1,3 +1,4 @@
+import { GuildPanel } from "../ui/guild-panel.ts";
 import { CLERIC_PATH } from "../ui/cleric-career.ts";
 import { gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
@@ -397,6 +398,7 @@ export class FieldScene extends Phaser.Scene {
   private naming?: NameControl;
   /** (แชมป์ G11.4) แชตผู้เล่น · ต่อเมื่อ HUD มีแผงแชต A */
   private chat?: ChatControl;
+  private guild?: GuildPanel;
   private storageWin: StorageWindow | undefined;
   private followProxy!: Phaser.GameObjects.Zone;
   /** ซูมกล้อง V80 (ล้อเมาส์ 100–150% · ปุ่ม 0) · ลูกทีม ก รอบ 9 */
@@ -908,6 +910,7 @@ export class FieldScene extends Phaser.Scene {
         nameMenuExtras: (t) => this.social?.chatMenu(t) ?? [],
       });
     }
+    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count)});
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.potions = new PotionControl({
@@ -1249,6 +1252,11 @@ export class FieldScene extends Phaser.Scene {
       l.on("reconnected", () => this.party.resend()),
       l.on("roomChanged", () => this.party.resend()),
       l.on("friends", (e) => { this.social.onFriends(e); this.hud.setFriendRequests?.(e.incoming.length); }),
+      l.on("guildState", e => this.guild?.update(e)),
+      l.on("guildProgress", e => this.guild?.progress(e)),
+      l.on("guildResult", e => this.guild?.result(e)),
+      l.on("reconnected", () => this.guild?.resync()),
+      l.on("roomChanged", () => this.guild?.resync()),
       l.on("friendResult", (e) => this.social.onFriendResult(e)),
       l.on("friendEvent", (e) => this.social.onFriendEvent(e)),
       l.on("profileResult", (e) => this.social.onProfileResult(e)),
@@ -1298,6 +1306,7 @@ export class FieldScene extends Phaser.Scene {
       this.party.destroy();
       this.rescuePanel?.destroy();
       this.social.destroy();
+      this.guild?.destroy();
       this.naming?.destroy();
       this.chat?.destroy();
       this.naming = undefined;
@@ -5256,6 +5265,7 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
+    if (id === "guild") { if (!this.naming?.open && !document.querySelector("dialog[open]")) this.guild?.toggle(); return; }
     if (id === "friends") {
       if (!this.naming?.open && !document.querySelector("dialog[open]")) this.social.toggle();
       return;
