@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { touchWanted } from "../src/logic/touch-mode.ts";
-import { ACTION_ZONE, fullSpot, menuPlace, NO_INSETS, STICK_ZONE as STICK_CORNER, TOUCH_BUTTON, TOUCH_LOOT, TOUCH_ROW, clearPlay, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
+import { ACTION_ZONE, fullSpot, menuPlace, noteBeside, NO_INSETS, STICK_ZONE as STICK_CORNER, TOUCH_BUTTON, TOUCH_LOOT, TOUCH_ROW, clearPlay, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
 import { monsterPanelPlace } from "../src/logic/monster-panel.ts";
 import { partyFramePlace } from "../src/logic/party.ts";
 import { countsUnread, unreadText } from "../src/logic/chat-unread.ts";
@@ -158,6 +158,27 @@ test("G15.59 เมนูที่กาง: เมนูและปุ่ม�
   });
   const wide = touchHud(844, 390, 85), m = menuPlace(844, 390, NO_INSETS, wide, 351, 168);
   assert.ok(m.extras.y > m.menu.y + m.menu.h, "จอของเจ้าของ ปุ่มเพิ่มยังอยู่ใต้เมนู");
+});
+
+test("G15.68 ข้อความแจ้งไม่พาดปุ่มรับชุดบัฟหรือไอคอนบัฟ ทั้งปกติ สู้ ประลอง · ไม่มีชุดบัฟ = เต็มความกว้างเดิม", () => {
+  const check = (t: ReturnType<typeof touchHud>, at: string) => {
+    for (const box of [t.notes, t.notesFight, t.notesSpar]) {
+      assert.deepEqual(noteBeside(t, box, 0), { w: box.w, lines: 2 }, at);
+      // 106 = ปุ่มรับชุดบัฟ · 41 = ไอคอนบัฟหรือของขวัญ · 89 = ไอคอนที่หลบบัฟสกิลเข้ามา 48 px
+      for (const strip of [106, 89, 41]) {
+        const { w, lines } = noteBeside(t, box, strip);
+        assert.ok(w >= 150 || w === box.w, `แคบไป ${at} ${strip} ${w}`);
+        assert.ok(lines === 2 || box.h >= 46, `สามบรรทัดไม่พอ ${at}`);
+        if (t.boosts?.down && t.boosts.y < box.y + box.h) assert.ok(box.x + w <= t.boosts.right - strip, `พาดชุดบัฟ ${at} ${strip}`);
+      }
+    }
+  };
+  eachSmall((t, at) => check(t, at));
+  eachHud((t, at) => check(t, at));
+  const own = touchHud(393, 676, 85);
+  assert.deepEqual([noteBeside(own, own.notes, 106).lines, noteBeside(own, own.notesFight, 106).lines], [3, 3]);
+  const wide = touchHud(844, 390, 85);
+  assert.equal(noteBeside(wide, wide.notes, 141).w, wide.notes.w);
 });
 
 test("G15.59 ปุ่มเต็มจอ: ที่เดิมทุกจอ ยกเว้นจอนอนเตี้ยกว่า 272 ที่ลงไปแถวล่างข้างแป้นเดิน", () => {
