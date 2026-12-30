@@ -11,6 +11,6 @@
 ## ตรวจ
 - TypeScript ทั้งสาม workspace · 12/12 เทสต์ประตูและป้ายผ่าน · 702 เส้นทาง World Map/160 เดินระหว่างประตู/56 เดินระหว่างจุดสำคัญผ่าน · 801 จุดในแอ่งบอสเดินได้ · ทดสอบปิดช่องลับชั่วคราวแล้วเข้าแอ่งบอสไม่ได้
 - ตรวจ 133 ไฟล์ runtime ตรงต้นฉบับ · ขนาดและ alpha ผ่าน · [ผล](../previews/dawnsteam-gorge/asset-check.json)
-- รอทดสอบ browser รอบสุดท้าย
+- Browser + เซิร์ฟเวอร์ทดสอบจริง เดินไปกลับประตูทั้งสองคู่ต่อเนื่อง · เดินเข้าทางลับถึงลานบอสและกลับออกมา · ตรวจการวาดน้ำกระเพื่อม/ไอน้ำ · [หลักฐาน](../previews/dawnsteam-gorge/runtime-verification.json) · [ปากทาง](../previews/dawnsteam-gorge/secret-approach.jpg) · [ช่องลับ](../previews/dawnsteam-gorge/secret-cleft.jpg) · [แอ่งบอส](../previews/dawnsteam-gorge/boss-reserve.jpg)
 
 รอเจ้าของรับ V3 ก่อนอัปเดตเบต้า · G6.79/G6.80 เนื้อหามอนและบอสเป็นงานต่อ
