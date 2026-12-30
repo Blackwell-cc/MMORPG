@@ -3,7 +3,7 @@
 // เซิร์ฟเวอร์เป็นคนตัดสินทุกอย่าง ที่นี่คำนวณเพื่อบอกผู้เล่นก่อนส่งเท่านั้น (คลังเต็ม กระเป๋าเต็ม ของที่ย้ายไม่ได้)
 import { bagFitCount, bagWeight } from "@upclass/shared/rules/bag-weight.ts";
 import type { ItemStack, StorageFailReason, StorageSnapshot, StoredStack } from "@upclass/shared";
-import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import { ITEM, ITEM_TYPES, isCharacterBound } from "@upclass/shared/data/items.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 
 /** กองสูงสุดของชนิดนี้ (ตารางของกลาง · ชนิดที่ไม่รู้จักใช้ 9,999 เท่าเซิร์ฟเวอร์) */
@@ -12,11 +12,12 @@ export function stackCapOf(itemTypeId: string): number {
 }
 
 /** ย้ายเข้าคลังได้ไหม: เงินและกองที่ล็อกฝากไม่ได้ (ของที่สวมไม่อยู่ในกระเป๋าอยู่แล้ว) */
-export type DepositCheck = "ok" | "wallet" | "locked";
+export type DepositCheck = "ok" | "wallet" | "locked" | "bound";
 
 export function depositCheck(line: Pick<ItemStack, "stackId" | "itemTypeId" | "locked">): DepositCheck {
   // เงินอยู่ในกระเป๋าเงิน (บรรทัด currency.coin รหัส "wallet") ไม่ใช่ของฝากได้
   if (line.itemTypeId === ITEM.coin) return "wallet";
+  if (isCharacterBound(line.itemTypeId)) return "bound";
   return line.locked === true ? "locked" : "ok";
 }
 
@@ -62,7 +63,7 @@ export function withdrawFits(bag: readonly Pick<ItemStack, "stackId" | "itemType
 }
 
 /** ผลฝาก/ถอนที่ผู้เล่นต้องเห็นก่อนส่ง (ไม่ส่งถ้าไม่ใช่ "ok") */
-export type MoveVerdict = "ok" | "wallet" | "locked" | "storage-full" | "bag-full";
+export type MoveVerdict = "ok" | "wallet" | "locked" | "bound" | "storage-full" | "bag-full";
 
 export function depositVerdict(s: StorageSnapshot, line: Pick<ItemStack, "stackId" | "itemTypeId" | "locked">, qty: number): MoveVerdict {
   const c = depositCheck(line);

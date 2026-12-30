@@ -1,0 +1,52 @@
+/* (G1.41) หน้าเปลี่ยนชื่อและสีผม: ต่อจาก creator-style.css · เฉพาะส่วนที่ต่างจากหน้าสร้างตัวละคร */
+.nm-root.rm-root{background-size:cover;background-position:center}
+.rm-root #rm-input{color:#fff5da;font-size:1.16em;flex:1;min-width:0;min-height:1.8em;cursor:text;user-select:text;outline:none}
+.rm-root #rm-count{font-size:.73em;white-space:nowrap;color:#e9d4ab}
+.rm-root #rm-count.nm-over{color:#ff9c81}
+.rm-root #rm-error{margin:.2em;font-size:.83em;border-radius:.5em;background:#491708e6;color:#ffeacf;padding:.2em .85em}
+.rm-root #rm-error:empty{display:none}
+.rm-root .nm-choices{display:contents}
+.rm-root .nm-hair{grid-area:1/1}
+.rm-root .nm-hero{grid-area:1/2}
+.rm-root .nm-colors{grid-area:1/3}
+.rm-root .nm-preview canvas{object-fit:contain}
+.rm-root .rm-keep p{margin:.5em 0 0;font-size:.95em;font-weight:500}
+.rm-root .nm-dye-head{display:flex;align-items:center;justify-content:space-between;gap:.6em;margin-bottom:.8em}
+.rm-root .nm-dye-head h2{margin:0}
+.rm-root .nm-dye-head .nm-undo{position:static;padding:.2em .7em;border:1px solid #9b844b9c;border-radius:.5em;background:#0a1a12aa;white-space:nowrap}
+.rm-root .nm-undo:disabled{opacity:.45;cursor:default}
+.rm-root .rm-close{position:absolute;z-index:2;right:2.6%;top:3%;padding:.35em 1.4em;border:1.5px solid #c39a47;border-radius:.55em;background:#152817ed}
+.rm-ask{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:12px;background:#0a120cb8}
+.rm-box{width:min(420px,100%);padding:18px 20px;border:2px solid #c39a47;border-radius:14px;background:#17301f;box-shadow:0 10px 34px #0009;text-align:center;font-size:16px}
+.rm-box h2{margin:0 0 10px;font-size:20px;color:#ffe2a2}
+.rm-box dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;text-align:left;padding:10px 12px;border-radius:10px;background:#0c1b12}
+.rm-box dt{color:#d9c9a3}
+.rm-box dd{margin:0;overflow-wrap:anywhere}
+.rm-box dd b{color:#ffe08a}
+.rm-box i{display:inline-block;width:16px;height:16px;margin-right:5px;border-radius:4px;border:1px solid #fff8;vertical-align:-3px}
+.rm-box p{margin:12px 0;color:#ffcfa8}
+.rm-box .rm-same{margin-bottom:0;color:#d7e6cf;font-size:14px}
+.rm-row{display:flex;gap:10px}
+.nm-root .rm-row button{flex:1;min-height:46px;border:2px solid #9b844b;border-radius:9px;background:#0f2419}
+.nm-root .rm-row .rm-yes{border-color:#e6b854;background:linear-gradient(#2f6341,#153a2b)}
+.nm-root .rm-row button:disabled{opacity:.6;cursor:default}
+/* จอแคบบนคอม: ตัวละครบน ช่องเลือกล่าง (เหมือนหน้าสร้างตัวละคร) */
+@container (max-aspect-ratio:6/5){
+  .rm-root .nm-hero{grid-area:1/1/2/3}
+  .rm-root .nm-hair{grid-area:2/1}
+  .rm-root .nm-colors{grid-area:2/2}
+}
+/* จอสัมผัส */
+.touch-ui .rm-root #rm-input{min-height:44px;font-size:16px}
+.touch-ui .rm-root #rm-count{font-size:12px}
+.touch-ui .rm-root .rm-close{min-width:72px;min-height:44px;padding:0 12px}
+.touch-ui.tp-portrait .rm-root .rm-close{top:auto;right:auto;left:10px;bottom:calc(6px + var(--safe-b));width:108px;height:48px}
+.touch-ui.tp-portrait .rm-root .nm-form .nm-submit{left:128px}
+.touch-ui.tp-portrait .rm-root #rm-error{position:relative;z-index:3;font-size:13px;margin:4px 8px 0}
+.touch-ui.tp-portrait .rm-root .nm-hero{flex:1 1 0;height:auto;max-height:420px;justify-content:center}
+.touch-ui.tp-portrait .rm-root .nm-preview{height:80%}
+.touch-ui.tp-portrait .rm-root .nm-choices{display:flex;flex:0 1 auto}
+.touch-ui.tp-portrait .rm-root .rm-keep p{margin:0;font-size:13px;line-height:19px}
+.touch-ui.tp-landscape .rm-root .nm-hair{grid-area:1/1/3/2}
+.touch-ui.tp-landscape.tp-short .rm-root .nm-hair{margin-top:48px}
+.touch-ui.tp-landscape.tp-short .rm-root .nm-hero{margin-top:104px}

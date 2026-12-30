@@ -482,4 +482,6 @@ export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedg
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;
+  remakeCharacter: NonNullable<SaveStore["remakeCharacter"]>;
+  remakeCardWaiting: NonNullable<SaveStore["remakeCardWaiting"]>;
 }

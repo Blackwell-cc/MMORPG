@@ -700,6 +700,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G17.42) รายการอัปเดตและนับถอยหลังก่อนปิดอัปเดต */
   private readonly updates = new UpdateControl((text) => this.hud.addChat?.({ kind: "system", text }));
   private arrival: ReturnType<typeof startArrival>;
+  private cardWaiting = false;
   /** (G9.80 ต่อ) เริ่มโหลดเสียงจริงแล้ว (ครั้งแรกที่ภาพแผนที่ทั้งแมพเริ่มได้หลังจอแรกเปิด) */
   private soundsStarted = false;
   /** (G16.51) เข้าเกมแล้วเงียบ: บอกเหตุหนึ่งครั้ง (ปิดเสียงไว้ หรือเบราว์เซอร์ยังไม่ให้เสียงดัง) · F7 บอกทุกครั้งที่สลับ · ?mute=1 ไม่บอก */
@@ -798,6 +799,13 @@ export class FieldScene extends Phaser.Scene {
       link: this.link,
       newRequestId: () => this.newRequestId(),
       notice: (text) => { if (!this.arrival) this.hud.notice(text, "good"); },
+      remake: {
+        self: () => {
+          const me = this.link.state?.players?.get(this.link.sessionId);
+          return me && { name: me.name, look: me.appearance, job: jobKeyOf(me), gear: this.activeGear() };
+        },
+        done: (text) => { this.hud.notice(text, "good"); this.hud.addChat?.({ kind: "system", text }); },
+      },
     });
     // (แชมป์ G10.19) บทสอนใช้ตัวติดตามภารกิจเดิม (G10-c6) จึงมีเฉพาะ HUD ที่มีตัวติดตาม
     if (this.hud.setQuests) {
@@ -1216,6 +1224,8 @@ export class FieldScene extends Phaser.Scene {
       l.on("reconnected", () => this.naming?.onReconnected()),
       l.on("roomChanged", () => this.naming?.onReconnected()),
       l.on("nameResult", (e) => this.naming?.onResult(e)),
+      l.on("remakeResult", (e) => this.naming?.remake.onResult(e)), // (G1.41)
+      l.on("remakeCardWaiting", () => { this.cardWaiting = true; this.hud.addChat?.({ kind: "system", text: TH.remake.waiting }); }),
       l.on("updateNotice", (e) => this.updates.on(e)), // (G17.42)
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1427,6 +1437,8 @@ export class FieldScene extends Phaser.Scene {
     // (G9.87 เจ้าของสั่ง) จอโหลดขึ้นอยู่และของในจอครบแล้ว: ภาพของทุกหน้าต่างและมินิแมปโหลดใต้จอ ไม่รอจอเปิด
     const coverUp = !!this.arrival || !!this.transferScreen?.isShown;
     if (!coverUp) this.restOpen = false;
+    // (G1.41) ป้ายการ์ดที่รอแจกขึ้นหลังจอโหลดปิด ไม่งั้นหมดเวลาใต้จอโหลด
+    if (!coverUp && this.cardWaiting) { this.cardWaiting = false; this.hud.notice(TH.remake.waiting, "warn"); }
     setCoverRush(this.restOpen);
     holdMapPictures(!picturesFree && !this.restOpen);
     // (G9.80 ต่อ) กรอบกระดาน quest-board.png (กระดานภารกิจ AUTO คลัง ร้าน กระเป๋า) รอแบบเดียวกัน · เปิดหน้าต่างก่อนนั้น = โหลดทันที มีกรอบสำรอง
@@ -5158,6 +5170,11 @@ export class FieldScene extends Phaser.Scene {
       buy: (lines) => !this.potions.brew.pending && this.potions.buyLines(lines),
       brew: (itemTypeId, qty) => !this.potions.buyPending && !this.shopReq.cartPending && this.potions.brew.request(itemTypeId, qty),
       useBoost: (stackId) => !!this.link.sendBoost?.({action:"use",stackId, requestId:this.newRequestId()}),
+      openRemake: () => {
+        if (this.link.status !== "connected" || this.selfPose.kind !== "alive" || !this.naming?.remake.start()) return false;
+        this.auto.stop(TH.remake.name); // ล่าอยู่ = เพิ่งสู้เสมอ ใช้การ์ดไม่ได้
+        return true;
+      },
       equip: (stackId) => this.equips.requestEquip(stackId),
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),
