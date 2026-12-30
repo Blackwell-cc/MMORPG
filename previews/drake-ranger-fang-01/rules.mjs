@@ -3,6 +3,37 @@ export function stats(level) {
   const n=Math.min(10,Math.max(1,level))-1
   return {main:180+15*n, side:30+5*n, limit:5+Math.round(2*n/9), mp:13+Math.round(6*n/9)}
 }
+export function flareStats(level){
+  const n=Math.max(1,Math.min(10,level))-1
+  return {first:145+10*n,second:65+5*n,targets:5+Math.round(n/9),mp:15+Math.round(6*n/9),radius:164,delay:450}
+}
+// One cast owns one fixed patch of ground, a six-victim budget and a set of
+// successful fracture grants. Never follow a dead lock or re-hit a respawn.
+export function ignite(lock,rank,now){
+  const {x,y}=lock.state
+  return {origin:{x,y},lock:lock.id,stats:flareStats(rank),victims:new Map(),marked:new Set(),at:now}
+}
+export function eruption(f,phase,mobs,eligible,damage){
+  const {origin,stats,victims}=f
+  const distance=m=>Math.hypot(m.state.x-origin.x,m.state.y-origin.y)
+  const candidates=[...mobs].filter(m=>m.alive&&distance(m)<=stats.radius&&eligible(m))
+  candidates.sort((a,b)=>Number(b.id===f.lock)-Number(a.id===f.lock)||distance(a)-distance(b)||a.id.localeCompare(b.id))
+  for(const m of candidates){
+    if(!victims.has(m.id)){
+      if(victims.size===stats.targets)continue
+      victims.set(m.id,{index:victims.size,spawn:m.spawnSeq,phase:0})
+    }
+    const v=victims.get(m.id)
+    if(v.spawn!==m.spawnSeq||v.phase>=phase)continue
+    v.phase=phase
+    damage(m,v.index+(phase-1)*stats.targets,phase===1?stats.first:stats.second)
+  }
+}
+export function flareFracture(f,owner,m,now){
+  if(f.marked.has(m.id))return
+  f.marked.add(m.id)
+  return mark(owner,m,now)
+}
 const marks=new WeakMap()
 export function stacks(owner,m,now){
   const mark=marks.get(owner)?.get(m)

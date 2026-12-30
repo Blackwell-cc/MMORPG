@@ -58,7 +58,7 @@ test("G11.7 a full save from before guilds keeps every row, gets the guild table
   for (const [key, name] of [["key-a", "Aster"], ["key-b", "Mira"], ["key-c", "Theo"]] as const) ids.push((await s.save.loadOrCreatePlayer(key, name)).playerId);
   await s.save.close();
   const old = new DatabaseSync(saves.file, { enableForeignKeyConstraints: true });
-  old.exec("DROP TABLE guild_cards; DROP TABLE guild_invites; DROP TABLE guild_members; DROP TABLE guilds");
+  old.exec("DROP TABLE guild_level_gifts; DROP TABLE guild_cards; DROP TABLE guild_invites; DROP TABLE guild_members; DROP TABLE guilds");
   fillEveryTable(old, ids);
   const rows = dump(old), shape = structure(old);
   old.close();
