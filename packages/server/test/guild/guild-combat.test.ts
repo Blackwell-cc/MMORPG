@@ -27,6 +27,9 @@ test("G11.7 actual Colyseus monster kills advance the guild hunt once", async ()
       true,
     );
     const guildId = g.membership(id)!.id;
+    const card = () => g.quests(guildId, Date.now())!.cards[0]!;
+    assert.deepEqual([card().kind, card().state], ["hunt", "offered"]);
+    assert.equal(g.takeCard(id, card().id, Date.now()).ok, true);
     for (let i = 0; i < 12 && room.monster("slime-1")!.state.hp > 0; i++) {
       const m = room.monster("slime-1")!.state;
       await sendAndWait(room, a, C2S.attack, {
@@ -38,7 +41,7 @@ test("G11.7 actual Colyseus monster kills advance the guild hunt once", async ()
       room.advance(450);
     }
     assert.equal(room.monster("slime-1")!.state.hp, 0);
-    assert.equal(g.quest(guildId, Date.now())?.count, 1);
+    assert.equal(card().count, 1);
     await room.settleSaves();
   } finally {
     resetFieldRoomConfig();

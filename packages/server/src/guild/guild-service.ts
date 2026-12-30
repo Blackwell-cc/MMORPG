@@ -1,26 +1,34 @@
 import {
   GUILD_ACTION,
+  GUILD_NOTICE,
   GUILD_PROGRESS,
   GUILD_RESULT,
   GUILD_STATE,
   guildCapacity,
+  type GuildNotice,
   type GuildProgress,
   type GuildResult,
   type GuildSnapshot,
 } from "@upclass/shared/guild.ts";
+import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { ChatRate } from "@upclass/shared/rules/chat.ts";
 import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { getServices } from "../services.ts";
 import type { PartyRoomLink, SeatView } from "../party/party-service.ts";
 import { getChatService } from "../chat/chat-service.ts";
-import type { GuildStore } from "./guild-store.ts";
+import { huntingGround } from "./guild-offers.ts";
+import type { GuildKill, GuildStore } from "./guild-store.ts";
 
 // What is sent, and when (30 Dec 2026 review):
 // - window closed: the whole block only when the player's guild or invitations change, so hunting sends nothing
 // - window open ("sync" with watch): the block when members or the guild change, and a small guildProgress
-//   for the hunt count and guild EXP · at most one message per PUMP_MS
+//   for the quest counts and guild EXP · at most one message per PUMP_MS
+// - the town's quest board shows the same block, and watches it the same way while it is open
 // - kills are counted in memory (guild-store.ts) and written here once per PUMP_MS
 const PUMP_MS = 3000;
+/** Cards are taken at this board. A little further than talking to it, as far as the open board stays open. */
+const BOARD = NPC_BY_ID.get("quest-board")!;
+const BOARD_REACH = TALK_RANGE + 60;
 
 interface Online extends SeatView {
   room: PartyRoomLink;
@@ -71,7 +79,7 @@ function online(): Map<string, Online> {
 
 /** One round: guild blocks and the ranking are read once, however many members look at them. */
 class Round {
-  readonly #guilds = new Map<string, Pick<GuildSnapshot, "guild" | "members" | "quest" | "capacity">>();
+  readonly #guilds = new Map<string, Pick<GuildSnapshot, "guild" | "members" | "quests" | "capacity">>();
   #ranking?: GuildSnapshot["ranking"];
   constructor(
     readonly db: GuildStore,
@@ -105,7 +113,7 @@ class Round {
         member.lastSeenAt = lastSeen.get(member.playerId) ?? member.lastSeenAt;
     }
     block = {
-      ...(guild ? { guild, quest: this.db.quest(id, this.now), capacity: guildCapacity(guild.level) } : {}),
+      ...(guild ? { guild, quests: this.db.quests(id, this.now), capacity: guildCapacity(guild.level) } : {}),
       members,
     };
     this.#guilds.set(id, block);
@@ -118,7 +126,7 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
     exp: v.guild.exp,
     totalExp: v.guild.totalExp,
     capacity: v.capacity ?? guildCapacity(v.guild.level),
-    quest: v.quest,
+    quests: v.quests,
   };
 /** The block without what guildProgress carries. */
 const blockKey = (v: GuildSnapshot) =>
@@ -172,6 +180,12 @@ function pump(): void {
 export function addGuildRoom(room: PartyRoomLink): void {
   rooms.add(room);
   if (!timer) {
+    // Worked out once (about 40 ms with every map open): now, not while someone waits at the board.
+    try {
+      huntingGround();
+    } catch (err) {
+      console.error("[guild] hunting maps", err);
+    }
     timer = setInterval(() => {
       try {
         pump();
@@ -187,7 +201,7 @@ export function removeGuildRoom(room: PartyRoomLink): void {
   try {
     store()?.flush();
   } catch (err) {
-    console.error("[guild] hunt count", err);
+    console.error("[guild] quest counts", err);
   }
   if (!rooms.size) {
     clearInterval(timer);
@@ -198,13 +212,28 @@ export function removeGuildRoom(room: PartyRoomLink): void {
   }
 }
 /** Once per monster death (FieldRoom.onMonsterKilled). Counts in memory only. */
-export function guildKill(playerId: string, killId: string): void {
+export function guildKill(playerId: string, kill: GuildKill): void {
   try {
-    store()?.recordKill(playerId, killId, Date.now());
+    store()?.recordKill(playerId, kill, Date.now());
   } catch (err) {
     console.error("[guild] kill", err);
   }
 }
+/** Someone of the hunter's guild is in the hunter's party, and one of `here` (the players of the map). */
+export function guildmateBeside(
+  hunterId: string,
+  here: Iterable<string>,
+  partyIdOf: (playerId: string) => string | undefined,
+): boolean {
+  const party = partyIdOf(hunterId),
+    guild = party && guildIdOf(hunterId);
+  if (!guild) return false;
+  for (const id of here)
+    if (id !== hunterId && partyIdOf(id) === party && guildIdOf(id) === guild) return true;
+  return false;
+}
+const atBoard = (s: Online) =>
+  s.room.mapId() === BOARD.mapId && Math.hypot(s.x - BOARD.x, s.y - BOARD.y) <= BOARD_REACH;
 /** Invitations, clicks and opening the window: 12 in 10 seconds per character. */
 function tooFast(playerId: string, now: number): boolean {
   let rate = rates.get(playerId);
@@ -297,6 +326,26 @@ export function handleGuildAction(
       case "roles":
         result = db.roles(id, msg.officerName, msg.memberName);
         break;
+      case "takeQuest":
+      case "dropQuest": {
+        if (typeof msg.id !== "string" || msg.id.length > 100) break;
+        if (!atBoard(s)) {
+          result = { ok: false, reason: "too-far" };
+          break;
+        }
+        if (msg.action === "dropQuest") {
+          result = db.dropCard(id, msg.id);
+          break;
+        }
+        const { card, ...taken } = db.takeCard(id, msg.id, now);
+        result = taken;
+        if (!card) break;
+        const notice: GuildNotice = { id: `${card.id}@${now}`, at: now, by: card.takenBy ?? "", card },
+          guild = guildIdOf(id);
+        for (const p of all.values())
+          if (guildIdOf(p.playerId) === guild) p.room.send(p.sessionId, GUILD_NOTICE, notice);
+        break;
+      }
     }
   } catch (err) {
     console.error("[guild] action", err);
