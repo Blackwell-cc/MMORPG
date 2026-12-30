@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
+import {sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
 const mob=(id,x,y)=>({id,spawnSeq:1,state:{x,y},def:{bodyRadius:16},alive:true,shieldedFrom:()=>false})
 const flight=()=>({pierced:new Set(),ray:{x:0,y:0,length:760,dx:1,dy:0}})
 test('board rank endpoints and curve',()=>{
@@ -57,4 +57,33 @@ test('a wing cannot advance the shaft or receive a penetration bonus',()=>{
     result.push([victim.id,wing?null:penetration(f,5).pct])
   })
   assert.deepEqual(result,[['a',0],['c',null],['b',10]])
+})
+
+test('sky shot uses the board curve, shares penetration across ticks and cannot hit twice',()=>{
+  assert.deepEqual(skyStats(1),{main:420,burst:90,targets:8,mp:30})
+  assert.deepEqual(skyStats(5),{main:620,burst:150,targets:10,mp:38})
+  const a={},f=flight(),mobs=Array.from({length:12},(_,i)=>({m:mob(i,i*55,0)})),hits=[]
+  const take=(m,i,p,b,r)=>hits.push([i,p,b,r.pct])
+  sweep(a,f,mobs.slice(0,2),5,5,100,take)
+  sweep(a,f,mobs,5,5,110,take)
+  assert.equal(hits.length,10)
+  assert.deepEqual(hits[0],[0,620,0,0])
+  assert.deepEqual(hits[9],[9,620,0,30])
+})
+test('only the shooter can detonate a live triple mark and only once on a confirmed hit',()=>{
+  const a={},b={},m=mob('a',1,0),other=mob('b',2,0)
+  for(let i=0;i<3;i++){mark(a,m,0);mark(b,m,0)}
+  mark(a,other,0);mark(a,other,1)
+  const result=[]
+  sweep(a,flight(),[{m},{m:other}],5,5,200,(target,i,p,bonus)=>{
+    result.push([p,bonus])
+    if(bonus)assert.ok(shatter(a,target,200))
+  })
+  assert.deepEqual(result,[[770,150],[620,0]])
+  assert.equal(shatter(a,m,201),false)
+  assert.equal(stacks(a,other,201),2)
+  assert.equal(stacks(b,m,201),3)
+  assert.equal(shatter(b,m,5000),false)
+  m.spawnSeq++
+  assert.equal(shatter(b,m,300),false)
 })
