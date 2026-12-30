@@ -6,7 +6,7 @@ import { ITEM } from "./items.ts";
  * แจกตัวละครที่สร้างก่อนเวลานี้ ตัวละ 1 ใบ ครั้งเดียว
  * >>> หัวหน้าตั้งเป็นเวลาเปิดรุ่นจริงทุกครั้งก่อนเปิด <<< ตัวละครที่สร้างตั้งแต่เวลานี้ไม่ได้รับ
  */
-export const REMAKE_CARD_CREATED_BEFORE = Date.parse("2026-12-30T19:00:00+07:00");
+export const REMAKE_CARD_CREATED_BEFORE = Date.parse("2026-12-30T20:40:00+07:00");
 
 /** true = การ์ดเปลี่ยนทรงผมได้ด้วย (เพศเดิม) ทั้งหน้าจอและเซิร์ฟเวอร์ · false = เฉพาะชื่อและสีผม */
 export const REMAKE_CARD_HAIRSTYLE: boolean = true;
