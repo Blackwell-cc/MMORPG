@@ -10,6 +10,7 @@ export interface NextNews {
 }
 export function writeNotice(file: string, minutes: number, now?: number, next?: NextNews): { id: string; closesAt: number; writtenAt: string; next?: NextNews };
 export function nextNews(folder: string): Promise<NextNews>;
+export function releaseNews(folder: string, previousFolder?: string): Promise<string>;
 export const DUE_MS: number;
 export function notDue(file: string, now?: number): string | undefined;
 export function clearNotice(file: string): boolean;
