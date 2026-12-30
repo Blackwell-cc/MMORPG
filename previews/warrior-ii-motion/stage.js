@@ -121,7 +121,8 @@ function fade(c,x,y,x1,y1,colors){
 function paint(c,id,r){
   if(!id){dress(c,base,r,0);return}
   const side=id-1,kit=k=>side ^ Number(swap[k]),armor=kit("body"),legs=kit("legs");
-  const trail=(moving?Math.sin(phase*TAU-.8)*6:Math.sin(t*2)*1.3);
+  const motion=r.attack;
+  const trail=motion?.trail??(moving?Math.sin(phase*TAU-.8)*6:Math.sin(t*2)*1.3);
   function part(i,name,...dst){c.drawImage(sheets[i],...atlas[i][name],...dst)}
   function leg(b,far){
     pivot(c,b.hip,b.hip.a-90,()=>part(legs,"thigh",-36,-19,72,110));
@@ -141,6 +142,9 @@ function paint(c,id,r){
       c.rotate((armor?-22:-12)*RAD);
       part(armor,"upper",armor?-33:-27,-16,armor?66:54,84);
     });
+    if(far||!motion?.raised)forearm(b,far);
+  }
+  function forearm(b,far){
     pivot(c,b.elbow,b.elbow.a-90,()=>{
       if(far)c.scale(-1,1);
       c.rotate((armor?-6:0)*RAD);
@@ -160,15 +164,16 @@ function paint(c,id,r){
   }
   function axe(b,far){
     // The near wrist rolls over as the blade turns forward.
-    const turn=far?1:-Math.cos(Math.PI*carry);
+    const roll=motion?.roll??carry;
+    const turn=far?(motion?.offTurn??1):-Math.cos(Math.PI*roll);
     const back=id===1&&!far&&turn>0;
-    const a=id===1?b.hand.a*Math.abs(turn):-16*turn;
+    const a=motion?b.hand.a:(id===1?b.hand.a*Math.abs(turn):-16*turn);
     pivot(c,b.hand,a,()=>{
       c.save();
       // Keep a visible steel edge when the blade passes edge-on.
       c.scale((turn<0?-1:1)*Math.max(.12,Math.abs(turn)),1);
       if(!armor&&!back)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
-      if(!far)c.translate(-14*carry,0);
+      if(!far)c.translate(-14*roll,0);
       c.scale(.97,.97);
       c.drawImage(sheets[0],781,851,260,316,-56,-114,102,218);
       c.drawImage(sheets[0],1036,851,215,316,43,-114,144,218);
@@ -203,7 +208,7 @@ function paint(c,id,r){
     if(!far){
       // Same downward, inward cut as Warrior. Mirror the art at the
       // handle, then rotate the 45-degree blade to the wrist's pitch.
-      const pitch=id===2?b.hand.a:29;
+      const pitch=motion||id===2?b.hand.a:29;
       const clearance=Math.asin(Math.min(1,(-b.hand.y-12)/226))/RAD;
       pivot(c,b.hand,Math.min(pitch,clearance),()=>{
         // Extend the wrapped grip along the blade axis. Reuse the
@@ -232,15 +237,15 @@ function paint(c,id,r){
     pivot(c,b.hand,b.hand.a,()=>part(1,"shield",-59,-109,161,199));
   }
   c.save();c.lineCap=c.lineJoin="round";
-  if(armor)pivot(c,r.chest,r.chest.a-13+weight*13+trail*.54,()=>part(1,"cape",-252,-126,282,228));
-  else pivot(c,r.chest,r.chest.a+weight*19+trail,()=>{
+  if(armor)pivot(c,r.chest,r.chest.a-13+weight*13+trail*.54+(motion?Math.max(0,-r.chest.a)*1.45:0),()=>part(1,"cape",-252,-126,282,228));
+  else pivot(c,r.chest,r.chest.a+weight*19+trail+(motion?Math.max(0,-r.chest.a)*2.5:0),()=>{
     cloth(c,"M-32 -6 Q-126 11 -146 109 L-106 81 L-113 110 Q-65 87 -16 11Z",fade(c,-116,32,-95,94,["#5f1524","#ae3330","#721823","#441323"]));
     cloth(c,"M-34 0 Q-109 28 -135 94 L-101 63 L-97 72Z","#c34536",null,0);
   });
   leg(r.far,true); leg(r.near,false);
   sleeve(r.left,true);
   if(armor)pivot(c,r.left.shoulder,0,()=>{c.scale(-1,1);part(1,"shoulder",-44,-28,82,65)});
-  else weapon(r.left,true);
+  if(!armor||motion)weapon(r.left,true);
   pivot(c,r.chest,r.chest.a,()=>{
     if(armor)part(1,"skirt",-83,-17,181,81);
     else pivot(c,{x:12,y:0},trail+weight*15,()=>{
@@ -250,7 +255,15 @@ function paint(c,id,r){
     });
     part(armor,"body",-72,-135,151,155);
   });
-  if(armor)weapon(r.left,true);
+  if(armor&&!motion)weapon(r.left,true);
+  if(armor&&motion&&motion.turn>0){
+    // The cape folds across the rear shoulder as the sword arm comes forward.
+    pivot(c,r.chest,r.chest.a,()=>{
+      c.globalAlpha=Math.min(1,motion.turn/28);
+      cloth(c,"M-74 -98 Q-65 -126 -24 -116 L-40 -73 Q-56 -60 -72 -60Z",fade(c,-70,-100,-42,-78,["#142556","#3458ac","#111a4a"]),"#291c2b",2);
+      cloth(c,"M-72 -92 Q-66 -113 -37 -111 L-42 -105 Q-62 -105 -72 -86Z","#e4a448",null,0);
+    });
+  }
   sleeve(r.right,false);
   pivot(c,r.right.shoulder,r.chest.a*.65,()=>{
     if(armor)part(1,"shoulder",-46,-35,94,76);
@@ -271,9 +284,12 @@ function paint(c,id,r){
     }
     part(side,"head",-122,-184,239,201);
   });
+  if(motion?.raised)forearm(r.right,false);
   weapon(r.right,false);
   c.restore();
 }
+export { poseFor, paint, swap, scale };
+if(!document.body.hasAttribute("data-attack")){
 const canvases=[...document.querySelectorAll("canvas")];
 let showRig=false,actual=false,paused=false,slow=false,mode=location.hash==="#capture"?"demo":"idle",demoTime=0,mirror=1;
 function inspect(c,r){
@@ -384,3 +400,5 @@ Promise.all([...sheets,base.face,base.parts,get("wolfRef")].map(i=>i.decode()).c
   }
   requestAnimationFrame(tick)
 });
+
+}
