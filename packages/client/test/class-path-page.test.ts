@@ -84,14 +84,18 @@ test("G5.90 the map pictures load quietly once the class quest can open, after t
 });
 
 test("G5.108 before the change both windows say skill points reset and come back in full, with the server's number; the change itself says how to spend them", async () => {
-  const { SKILL_RESET_NOTICE, confirmClassText, classPointsReady, choicePreview } = await import("../src/logic/novice-choice.ts");
+  const { SKILL_RESET_NOTICE, confirmClassText, classPointsReady, classStatsReady, choicePreview } = await import("../src/logic/novice-choice.ts");
   const { GROWTH } = await import("@upclass/shared/data/growth.ts");
   const { skillPointsEarned } = await import("@upclass/shared/rules/growth.ts");
   assert.equal(GROWTH.skillPoints.classStart, skillPointsEarned(GROWTH.job.expToNext.length + 1), "คืนครบเท่าที่ Novice เก็บได้");
   assert.equal(SKILL_RESET_NOTICE, "แต้มสกิลจะรีเซ็ต · ได้คืนครบ 9 แต้มไปลงสกิลอาชีพใหม่ · สกิล Novice จะหายจากแถบลัด");
   assert.equal(confirmClassText("นักรบ"), "ยืนยันเลือก นักรบ ใช่ไหม · แต้มสกิลจะรีเซ็ต ได้คืนครบ 9 แต้ม");
   assert.equal(classPointsReady(9), "ได้คืน 9 แต้มสกิลแล้ว · กด K เปิดหน้าต่างสกิลเพื่อลงแต้ม");
-  assert.match(choicePreview("mage", 10, {}), /แต้มสเตตัสที่ลงไว้อยู่เหมือนเดิม$/);
+  // (G4.42) แต้มสเตตัสคืนทั้งหมด บอกก่อนกด และหลังเปลี่ยนบอกจำนวน ค่าหลัก และทางไปอัปแต้ม
+  assert.match(choicePreview("mage", 10), /แต้มสเตตัสที่ลงไว้ได้คืนทั้งหมด · ค่าหลักของอาชีพนี้คือ INT$/);
+  assert.equal(classStatsReady("cleric", 28, 28), "คืนแต้มสเตตัส 28 แต้มแล้ว · Cleric อัป INT เพิ่มพลังโจมตีเวทและฮีล · กด C เปิดหน้าตัวละครเพื่ออัปแต้ม");
+  assert.equal(classStatsReady("assassin", 0, 28), "มีแต้มสเตตัส 28 แต้ม · Assassin อัป AGI เพิ่มพลังโจมตี · กด C เปิดหน้าตัวละครเพื่ออัปแต้ม");
+  assert.match(src("scenes/FieldScene.ts"), /if\(e\.ok&&!e\.repeated&&job!=="novice"\)\{const said=classStatsReady\(job,e\.statsRefunded\?\?0,e\.growth\.statPoints\);this\.hud\.notice\(said,"good"\);/);
   const small = src("ui/class-choice.ts");
   assert.ok(small.indexOf('"ccw-reset", body).textContent = SKILL_RESET_NOTICE') < small.indexOf('el("button", "ccw-gold", body)'), "อยู่ก่อนปุ่มยืนยัน");
   const page = src("ui/class-path-page.ts");

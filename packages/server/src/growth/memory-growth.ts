@@ -6,6 +6,7 @@ import { GROWTH } from "@upclass/shared/data/growth.ts";
 import { FIRST_CLASSES, NOVICE } from "@upclass/shared/data/novice.ts";
 import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/growth.ts";
 import { freshGrowth } from "@upclass/shared/rules/growth.ts";
+import { novicePlanCost } from "@upclass/shared/rules/novice.ts";
 import type { GrowthCommit, GrowthLedger, GrowthLoad, GrowthOutcome, SkillResetCommit, SkillResetOutcome } from "../persistence/types.ts";
 
 export interface MemoryGrowthLedger extends GrowthLedger {
@@ -63,7 +64,10 @@ export function createMemoryGrowthLedger(): MemoryGrowthLedger {
       e.jobId=input.jobId;e.jobLevel=1;e.jobExp=0;
       // (G5.81) แต้มที่ลงตอนเป็น Novice หายไปกับผัง Novice เหมือน SQLite
       e.record.skillsLearned={};
-      return{ok:true,repeated:false,growth:load()};
+      // (G4.42) แต้มสเตตัสที่ลงตอนเป็น Novice คืนทั้งหมด เหมือน SQLite
+      const statsRefunded=novicePlanCost(e.record.statsAdded);
+      e.record.statsAdded=freshGrowth().statsAdded;
+      return{ok:true,repeated:false,statsRefunded,growth:load()};
     },
     async commitStats(input: GrowthCommit<AllocateDecision>) {
       return commit("stats", input, (e, d) => {

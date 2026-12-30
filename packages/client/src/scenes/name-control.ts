@@ -10,12 +10,15 @@ import { NameFlow, randomName } from "../logic/player-name.ts";
 import type { GameLink } from "../net/link.ts";
 import type { NameRequiredEvent, NameResult } from "../net/name-protocol.ts";
 import { NameScreen } from "../ui/name-screen.ts";
+import { RemakeControl, type RemakeHost } from "./remake-control.ts";
 
 export interface NameHost {
   readonly link: GameLink;
   newRequestId(): string;
   /** ข้อความสั้นตอนบันทึกสำเร็จ */
   notice(text: string): void;
+  /** (G1.41) ตัวเราและข้อความสำเร็จของการ์ดเปลี่ยนชื่อ */
+  remake: Pick<RemakeHost, "self" | "done">;
 }
 
 export interface NameLogEntry {
@@ -31,6 +34,8 @@ export class NameControl {
   readonly flow = new NameFlow();
   readonly log: NameLogEntry[] = [];
   private readonly screen: NameScreen;
+  /** (G1.41) การ์ดเปลี่ยนชื่อและสีผม · อยู่ที่นี่เพื่อให้ open กันคีย์และคลิกของเกมจุดเดียว */
+  readonly remake: RemakeControl;
 
   setClass(job: TrialJob) {
     const cleric=job==="mage" && import.meta.env?.DEV && import.meta.env.VITE_UPCLASS_CLERIC==="1"
@@ -48,11 +53,12 @@ export class NameControl {
     private readonly host: NameHost,
   ) {
     this.screen = new NameScreen(hostEl, this.flow, { onSubmit: () => this.submit(), onRandom: () => this.random() }, () => this.current);
+    this.remake = new RemakeControl(hostEl, { link: host.link, newRequestId: () => host.newRequestId(), ...host.remake });
   }
 
   /** เปิดอยู่ = ฉากไม่รับคีย์/คลิกของเกม */
   get open(): boolean {
-    return this.screen.open;
+    return this.screen.open || this.remake.open;
   }
 
   onRequired(e: NameRequiredEvent): void {
@@ -67,6 +73,7 @@ export class NameControl {
     this.epoch += 1;
     if (this.flow.pending()) this.resend();
     this.screen.render();
+    this.remake.onReconnected();
   }
 
   private resend(): void {
@@ -88,6 +95,7 @@ export class NameControl {
 
   /** true = เป็นคำขอตั้งชื่อของเรา (จัดการแล้ว) */
   onRejected(e: RejectedEvent): boolean {
+    if (this.remake.onRejected(e)) return true;
     if (!this.flow.rejected(e.requestId, e.reason)) return false;
     this.log.push({ at: performance.now(), kind: "rejected", requestId: e.requestId, reason: e.reason });
     this.screen.render();
@@ -122,6 +130,7 @@ export class NameControl {
   }
 
   destroy(): void {
+    this.remake.destroy();
     this.screen.destroy();
   }
 }

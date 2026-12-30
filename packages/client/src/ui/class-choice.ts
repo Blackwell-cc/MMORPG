@@ -207,7 +207,7 @@ export class ClassChoiceWindow {
   private render(): void {
     const ready = canChooseClass(this.growth?.jobId, this.level);
     for (const b of this.jobs) b.setAttribute("aria-pressed", String(b.dataset.noviceJob === this.selected));
-    this.info.textContent = this.selected ? choicePreview(this.selected, this.level, this.growth?.statsAdded) : "กดชื่ออาชีพเพื่อดูโบนัสก่อนเลือก";
+    this.info.textContent = this.selected ? choicePreview(this.selected, this.level) : "กดชื่ออาชีพเพื่อดูโบนัสก่อนเลือก";
     this.confirm.disabled = !this.selected || !ready || this.pending;
   }
 

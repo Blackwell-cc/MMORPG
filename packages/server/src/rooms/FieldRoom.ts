@@ -1,6 +1,6 @@
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
-import { CLERIC_LOOK, CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
+import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
 import { OakBrain, calendarFor, type OakCalendar } from "./oakheart.ts";
 import {GUARDIAN_ID,GUARDIAN_LOOT} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_LOOT } from "@upclass/shared/data/oakheart.ts";
@@ -164,6 +164,7 @@ import { itemStackCap } from "../loot/loot-service.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
+import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
@@ -450,6 +451,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     [C2S.resetSkills]: (client: Client, msg: unknown) => this.handleResetSkills(client, msg),
     // (แชมป์ 16 ธ.ค. G1.2) ตั้งชื่อตอนเข้าเกมครั้งแรก ทั้งเมืองและทุ่ง
     [C2S.chooseName]: (client: Client, msg: unknown) => this.handleName(client, msg),
+    [C2S.remakeCharacter]: (client: Client, msg: unknown) => this.handleRemake(client, msg), // (G1.41)
     // (G18.69) จุดเกิดมอนทั้งแมพ: เครื่องผู้เล่นขอครั้งเดียวต่อห้อง · ตอบไม่ถี่กว่า 5 วินาทีต่อคน (กันขอซ้ำเพื่อดึงข้อมูลไม่หยุด)
     [C2S.monsterSites]: (client: Client) => {
       const last = this.sitesAskedAt.get(client.sessionId) ?? -Infinity;
@@ -760,8 +762,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.assassinTrial = progress.assassinTrial;
+    st.clericTrial = progress.clericTrial;
     st.jobLevel = progress.growth.jobLevel;
-    st.appearance = progress.clericTrial ? CLERIC_LOOK : progress.appearance ?? "";
+    st.appearance = progress.appearance ?? "";
     syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
     st.name = progress.name;
@@ -829,6 +832,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.assassinTrial = o.assassinTrial;
+    st.clericTrial = o.clericTrial;
     st.sightRank = old.growth.sightRank;
     st.facing = o.facing;
     st.hp = o.hp;
@@ -907,9 +911,26 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         const now = this.runtimeByPlayerId(playerId);
         if (now) {
           now.state.name = name;
-          if (!now.growth.clericTrial) now.state.appearance = appearance ?? "";
+          now.state.appearance = appearance ?? "";
         }
       },
+    }, "FieldRoom");
+  }
+
+  /** (G1.41) C2S.remakeCharacter · การ์ดเปลี่ยนชื่อและสีผม (naming/remake-messages.ts) */
+  private handleRemake(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt) return;
+    const { playerId } = rt;
+    void handleRemakeCharacter(client, raw, playerId, {
+      blocked: () => {
+        const busy = this.party?.busyWith(rt.sessionId);
+        return this.exits.isFrozen(playerId, this.readClock()) ? "transferring" : rt.state.hp <= 0 ? "dead"
+          : busy ? (busy === "duel" ? "duel" : "trading") : warpCalmLeft(rt.fightAt, this.readClock()) > 0 ? "fighting" : undefined;
+      },
+      reject: (requestId, reason) => this.reject(client, requestId, reason),
+      state: () => this.runtimeByPlayerId(playerId)?.state,
+      refreshBag: () => this.sendInventory(this.holderOf(playerId, client), playerId),
     }, "FieldRoom");
   }
 

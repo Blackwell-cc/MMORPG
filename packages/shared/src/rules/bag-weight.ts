@@ -22,7 +22,7 @@ export function autoStopWeight(capacity: number): number {
 }
 
 const FIXED: Readonly<Record<string, number>> = {
-  [ITEM.coin]: 0,
+  [ITEM.coin]: 0, [ITEM.renameCard]: 0,
   [ITEM.hpPotionS]: 4, [ITEM.mpPotionS]: 4,
   [ITEM.hpPotionM]: 6, [ITEM.mpPotionM]: 6,
   [ITEM.hpPotionL]: 9, [ITEM.mpPotionL]: 9,

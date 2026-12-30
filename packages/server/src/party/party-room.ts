@@ -18,6 +18,7 @@ interface SeatState {
   appearance?: string;
   novice?: boolean;
   assassinTrial?: boolean;
+  clericTrial?: boolean;
   archerTrial?: boolean;
   mageTrial?: boolean;
   gear?: { get(slot: string): string | undefined };
@@ -55,6 +56,8 @@ export interface PartyRoomOptions {
 export interface PartyRoomHandle {
   readonly link: PartyRoomLink;
   duelOf: PlayerInteractions["duelOf"];
+  /** (G1.41) กำลังแลกของหรือประลองอยู่ (คำเชิญที่ยังไม่ตอบไม่นับ) */
+  busyWith: PlayerInteractions["busyWith"];
   /** ข้อมูลปาร์ตี้ตอนมอนตาย: สมาชิกที่มีสิทธิ์ = อยู่ห้องนี้และเชื่อมต่ออยู่ */
   killPartyOf(): PartyOf;
   /** (G18.73 step 2) ปาร์ตี้ของผู้เล่น (ไม่มี = undefined) · ใช้ตัดสินว่าใครได้รับเหตุการณ์ต่อสู้เสมอ */
@@ -123,6 +126,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
   return {
     link,
     duelOf: sid => interactions.duelOf(sid),
+    busyWith: sid => interactions.busyWith(sid),
     killPartyOf() {
       const live = new Set<string>();
       room.state.players.forEach((p) => {

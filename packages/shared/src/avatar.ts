@@ -15,6 +15,8 @@ export interface Avatar {
 
 /** ทรงเริ่มต้นเมื่อไม่มีทรงที่บันทึก (เหมือนหน้าเลือกตัวละคร) */
 export const DEFAULT_LOOK = "M01:3:0";
+/** (G1.41) หน้าที่เกมแสดงให้ตัวละครเก่าที่ไม่มีหน้าในเซฟ ตามอาชีพ · ค่าเดียวกับ syncLook ใน client art/world/world.ts */
+export const legacyLook = (job: AvatarJob): string => (job === "archer" ? "F05:3:0" : job === "mage" || job === "cleric" ? "M08:9:0" : DEFAULT_LOOK);
 export const JOB_NAMES: Readonly<Record<AvatarJob, string>> = { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", cleric: "Cleric", assassin: "Assassin" };
 
 export function avatarText(job: AvatarJob, look: unknown, worn: (slot: AvatarSlot) => string | undefined): string {
@@ -26,11 +28,12 @@ export function avatarOfPlayer(p: {
   appearance?: unknown;
   novice?: boolean;
   assassinTrial?: boolean;
+  clericTrial?: boolean;
   archerTrial?: boolean;
   mageTrial?: boolean;
   gear?: { get(slot: string): string | undefined } | undefined;
 }): string {
-  const job: AvatarJob = p.novice ? "novice" : p.appearance==="cleric.sun" ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
+  const job: AvatarJob = p.novice ? "novice" : p.clericTrial ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
   return avatarText(job, p.appearance, (slot) => p.gear?.get(slot));
 }
 
