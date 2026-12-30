@@ -304,12 +304,12 @@ const armReceipts = (file: string, id: string) =>
   sql(file, (db) => Number((db.prepare("SELECT COUNT(*) AS n FROM applied_rewards WHERE player_id=? AND reward_id=?").get(id, CLASS_ARM_REWARD) as { n: number }).n));
 
 test("G7.106 ตารางอาวุธตอนเปลี่ยนอาชีพ: อาชีพนั้นถือได้ที่ Lv.10 และ Warrior ไม่มีแถว", () => {
-  assert.deepEqual(Object.keys(CLASS_ARMS).sort(), ["archer", "mage"]);
+  assert.deepEqual(Object.keys(CLASS_ARMS).sort(), ["archer", "cleric", "mage"]);
   for (const [job, id] of Object.entries(CLASS_ARMS)) {
     const def = equipmentOf(id)!;
     assert.equal(def.slot, "right-hand", id);
     assert.ok(def.minLevel <= 10, id);
-    assert.ok(allowsEquipment(def, job as "archer" | "mage"), id);
+    assert.ok(allowsEquipment(def, job as "archer" | "cleric" | "mage"), id);
   }
 });
 
