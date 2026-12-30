@@ -1,3 +1,4 @@
+import {BOAR_ID,BOAR_NAME,BOAR_COMBAT,BOAR_MOVES} from "./furnace-boar.ts";
 import {QUEEN_ID,QUEEN_MOVES,QUEEN_NAME,QUEEN_COMBAT} from "./queen.ts";
 import { WIND_TYPES } from "./windward-monsters.ts";
 import {GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_COMBAT, GUARDIAN_MOVES} from "./guardian.ts";
@@ -207,7 +208,20 @@ export const QUEEN_BOSS:MonsterTypeDef={
   maxHp:QUEEN_COMBAT.maxHp,bodyRadius:QUEEN_COMBAT.bodyRadius,exp:QUEEN_COMBAT.baseExp,
   chaseSpeed:QUEEN_COMBAT.moveSpeed,shield:QUEEN_COMBAT.shield,
 };
+export const BOAR_BOSS:MonsterTypeDef={
+  ...OAK_BOSS,typeId:BOAR_ID,codexKey:BOAR_ID,name:BOAR_NAME,element:"fire",level:BOAR_COMBAT.level,
+  maxHp:BOAR_COMBAT.maxHp,bodyRadius:BOAR_COMBAT.bodyRadius,exp:BOAR_COMBAT.baseExp,chaseSpeed:BOAR_COMBAT.chaseSpeed,
+  shield:{max:BOAR_COMBAT.maxShield,stunMs:4000,bonusPct:40},
+};
+export const BOAR_ATTACKS=BOAR_MOVES.map((m):MoveDef=>({
+  moveId:"boar."+m.id,actor:"monster",name:m.name,telegraphed:true,
+  targeting:m.shape==="rect"||m.shape==="cone"?m.shape:"circle",
+  durationMs:m.windupMs+m.recoveryMs+(m.shape==="rect"?BOAR_COMBAT.dashMs+BOAR_COMBAT.afterburnMs:0),
+  cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:"reach" in m?m.reach:"outerRadius" in m?m.outerRadius:m.radius,push:0,hitStopMs:65,lunge:0}],
+}));
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
+  [BOAR_ID]: BOAR_BOSS,
   [QUEEN_ID]: QUEEN_BOSS,
   [OAK_ID]: OAK_BOSS,
   [GUARDIAN_ID]: GUARDIAN_BOSS,

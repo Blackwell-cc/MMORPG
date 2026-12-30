@@ -36,3 +36,26 @@
 ทดสอบห้องแยกด้วยตัวแปรเดียวกัน ตั้ง OAK_PORT=2696 ทั้งเซิร์ฟเวอร์และ check.cjs บนห้อง QA เมื่อพอร์ตว่าง ตรวจสัญญาณเตือน การนับเครดิต การหลบ การกดยา และการเริ่มเฟสท้ายด้วย OAK_RESET=1 เทียบผล 5 และ 10 คนในงาน G17.3 ก่อนสรุปเวลาปราบของผู้เล่นจริง
 
 ผลตรวจในเครื่อง 31 ธ.ค. 2026 · [ทีม 5 คนก่อนเปิดไฟต์](guardian-v4.jpg) และ [ถอนรากล้างป่ากับทีม 10 คน](guardian-uproot.jpg) เข้าไฟต์ครบ 5 และ 10 คนตามลำดับ Warrior Lv.17 โดนท่าไม้ตาย 223 จาก HP 274 ในรอบนี้ ทดสอบเริ่มใหม่ 3 คนที่เฟส 3 แล้ว ผลนี้ยังไม่ได้วัดเวลาปราบจริงของปาร์ตี้ผู้เล่น
+
+## หอคอย · ราชันสี่เขี้ยวเตาเพลิง V4 · G6.141
+
+ใช้ PowerShell ที่รากโปรเจกต์ เลือกพอร์ตที่ว่าง ห้องนี้ใช้ข้อมูลในหน่วยความจำและเปิดเฉพาะเครื่อง
+
+```powershell
+$env:UPCLASS_HOLLOWWOOD="1"
+$env:UPCLASS_WEST_FIELDS="1"
+$env:PRACTICE_BOSS="boar"
+$env:OAK_PORT="2696"
+node --import tsx tools/oak-private/server.mts
+```
+
+เปิด [ห้องซ้อม](http://127.0.0.1:5396/) เป็น Warrior Lv.27 กดซ้อม V4 เพื่อเลือก 1, 3, 5 หรือ 10 คนรวมผู้เล่นและเลือกเฟส คลิกซ้ายที่บอสให้บอทเริ่มตาม ใช้ WASD และ Shift หลบ กด 1–3 ใช้สกิล 7/8 ใช้ยา
+
+ในหน้าต่าง PowerShell อีกบานที่ตั้งค่าตัวแปรเดียวกัน ทดสอบด้วยคำสั่งต่อไปนี้ ใช้ check.cjs เฉพาะห้อง QA ที่ว่าง มี Chrome และ Playwright โดยตั้ง UPCLASS_PLAYWRIGHT ไปยังโมดูลหากติดตั้งแยก
+
+```powershell
+node --import tsx --test packages/server/test/rooms/boss-control.test.ts packages/server/test/rooms/boar-room.test.ts
+node tools/oak-private/check.cjs
+```
+
+[ภาพจริง ตารางค่าและวิธีหลบท่า](../../data/Monster/bosses/watchtower-01/README.md) · ห้องซ้อมเรียกทันที ไม่มีไอเทมดรอปและไม่เชื่อมเซฟผู้เล่นจริง
