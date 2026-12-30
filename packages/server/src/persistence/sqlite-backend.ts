@@ -1,4 +1,5 @@
-import { GuildStore } from "../guild/guild-store.ts";
+import { GuildStore, GuildLevelGiftFull } from "../guild/guild-store.ts";
+import { GUILD_LEVEL_GIFT } from "@upclass/shared/guild.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import {rollForestQuality as rollExchange} from "@upclass/shared/data/meadow-quality.ts";
 import { BoostLedger, GiftFull } from "./boost-ledger.ts";
@@ -254,7 +255,18 @@ class SqliteSaveBackend implements SaveBackend {
       throw err;
     }
     this.#db = db;
-    this.guilds = new GuildStore(db, fn => this.#transaction("guild", fn), fn => this.#withoutDiskWait(() => this.#transaction("guildHunt", fn)));
+    this.guilds = new GuildStore(
+      db, fn => this.#transaction("guild", fn), fn => this.#withoutDiskWait(() => this.#transaction("guildHunt", fn)),
+      undefined, undefined, {
+        accountOf: id => this.oak.account(id),
+        grant: id => {
+          const item = GUILD_LEVEL_GIFT;
+          const rules = (options.giftRules ?? boostRules())(item.itemTypeId);
+          if (this.#tooHeavy(id, [item], rules) ||
+              !this.#addManyToBag(id, item.itemTypeId, item.qty, rules)) throw new GuildLevelGiftFull();
+        },
+      },
+    );
     const daily = new DailyRewardLedger(db, fn => this.#transaction("dailyReward", fn), id => this.oak.account(id), (id, items) => {
       const rules = options.giftRules ?? boostRules();
       if (this.#tooHeavy(id, items, rules(items[0]!.itemTypeId))) throw new DailyRewardFull();

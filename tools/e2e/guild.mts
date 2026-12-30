@@ -1,6 +1,10 @@
 // Verify the Guild creation, membership and chat in a real browser against an isolated game server.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { randomUUID } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
+import { GUILD_LEVEL_GIFT } from "@upclass/shared/guild.ts";
 import { mkdtempSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,7 +45,19 @@ try {
       hasTouch: mobile,
       isMobile: mobile,
     });
-    page.setDefaultTimeout(25000);
+    page.setDefaultTimeout(35000);
+    const slot = name.slice(0, 16);
+    const key = randomUUID();
+    const board = NPC_BY_ID.get("quest-board")!;
+    const seed = await services.save.loadOrCreatePlayer(key, name);
+    await services.save.setLastMap(seed.playerId, "town-01", {
+      x: board.x,
+      y: board.y + 70,
+    });
+    await page.addInitScript(
+      ({ slot, key }) => localStorage.setItem("upclass.playerKey." + slot, key),
+      { slot, key },
+    );
     await page.addInitScript(() =>
       setInterval(() => {
         const naming = (window as any).__upclass?.naming?.();
@@ -49,7 +65,7 @@ try {
       }, 180),
     );
     await page.goto(
-      `http://127.0.0.1:${process.env.GUILD_VITE_PORT ?? 5395}/?port=${port}&slot=guild-${name}-${Date.now()}&name=${name}&mute=1`,
+      `http://127.0.0.1:${process.env.GUILD_VITE_PORT ?? 5395}/?port=${port}&slot=${slot}&name=${name}&mute=1`,
       { timeout: 90000 },
     );
     await page.waitForFunction(
@@ -190,12 +206,59 @@ try {
   );
   const guilds = services.save.guilds;
   const guildId = guilds.membership(playerId)!.id;
-  for (let i = 0; i < 30; i++)
-    guilds.recordKill(playerId, `e2e-hunt-${i}`, Date.now());
+  // Take the real daily and weekly cards from the town board.
+  await dialog.locator(".gd-header button").click();
+  await a.keyboard.press("e");
+  const boardPanel = a.locator(".tboard:not([hidden])");
+  await boardPanel.waitFor({ state: "visible" });
+  await boardPanel.locator('[data-side="guild"]').click();
+  for (const kind of ["hunt", "map", "species", "pack"] as const) {
+    const row = boardPanel.locator(`[data-card="${kind}"]`);
+    await row.getByRole("button", { name: "รับเควส" }).click();
+    await row
+      .getByText("กำลังทำ", { exact: true })
+      .waitFor({ state: "visible" });
+  }
+  await a.screenshot({ path: join(out, "guild-town-board.png") });
+  await a.keyboard.press("Escape");
+  const cards = guilds.quests(guildId, Date.now())!.cards;
+  const hunt = cards.find((c) => c.kind === "hunt")!;
+  const map = cards.find((c) => c.kind === "map")!;
+  const species = cards.find((c) => c.kind === "species")!;
+  for (let i = 0; i < hunt.goal; i++)
+    guilds.recordKill(
+      playerId,
+      {
+        id: "e2e-hunt-" + i,
+        typeId: species.typeId!,
+        mapId: map.mapId!,
+        level: 5,
+        hunterLevel: 5,
+        pack: true,
+      },
+      Date.now(),
+    );
+  await open(a);
   await dialog.getByRole("button", { name: "เควสกิลด์", exact: true }).click();
-  await dialog.getByText(/สำเร็จแล้ว/).waitFor({ state: "visible" });
+  await a.waitForFunction(() => document.querySelectorAll(".gqv-card.gqv-done").length === 3);
+  assert.equal(guilds.guild(guildId)?.level, 1);
+  assert.equal(guilds.guild(guildId)?.exp, 300);
+  await a.screenshot({ path: join(out, "guild-daily.png") });
+  await dialog.getByRole("button", { name: "รายสัปดาห์", exact: true }).click();
+  await dialog
+    .getByText("พิชิตฝูงมอนสเตอร์", { exact: true })
+    .waitFor({ state: "visible" });
+  await a.screenshot({ path: join(out, "guild-weekly.png") });
+  const pack = cards.find(c => c.kind === "pack")!;
+  for (let i = hunt.goal; i < pack.goal; i++)
+    guilds.recordKill(playerId, {id:"e2e-hunt-"+i,typeId:species.typeId!,mapId:map.mapId!,level:5,hunterLevel:5,pack:true},Date.now());
   assert.equal(guilds.guild(guildId)?.level, 2);
-  await a.screenshot({ path: join(out, "quest.png") });
+  await a.waitForFunction(() => document.querySelector(".gd-level")?.textContent?.includes("Lv. 2"));
+  await a.waitForFunction(() => document.querySelectorAll(".gqv-done").length === 1);
+  await dialog
+    .getByRole("button", { name: "รางวัลเลเวล", exact: true })
+    .click();
+  await a.screenshot({ path: join(out, "guild-level-rewards.png") });
   await dialog.getByRole("button", { name: "อันดับ", exact: true }).click();
   await dialog
     .locator(".gd-rank")
@@ -267,6 +330,12 @@ try {
   });
   assert.ok(await mobileList.evaluate((el) => el.scrollTop > 0));
   await b.screenshot({ path: join(out, "roster-mobile-scroll.png") });
+  const mobileDialog=b.locator("dialog.gd-window");
+  await mobileDialog.getByRole("button",{name:"เควสกิลด์",exact:true}).click();
+  await mobileDialog.getByRole("button",{name:"รายสัปดาห์",exact:true}).click();
+  await mobileDialog.getByText("พิชิตฝูงมอนสเตอร์",{exact:true}).waitFor({state:"visible"});
+  assert.ok(await mobileDialog.locator(".gqv-list").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await b.screenshot({path:join(out,"guild-weekly-mobile.png")});
   await list.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -284,8 +353,41 @@ try {
     .filter({ hasText: "GuildMira" })
     .waitFor({ state: "hidden" });
   assert.equal(guilds.members(guildId).length, 11);
+  // Seed only this isolated test save to exercise the higher-level rewards.
+  const save = new DatabaseSync(join(temp, "save.sqlite"));
+  save.prepare("UPDATE guilds SET level=5 WHERE id=?").run(guildId);
+  save.close();
+  await dialog.getByRole("button", { name: "เควสกิลด์", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "รางวัลเลเวล", exact: true })
+    .click();
+  const emblem = dialog.getByRole("button", { name: "อินทรีทอง", exact: true });
+  await emblem.click();
+  await a.waitForFunction(
+    () =>
+      document
+        .querySelector(".gqv-emblem-btn.selected")
+        ?.getAttribute("aria-label") === "อินทรีทอง",
+  );
+  assert.equal(guilds.guild(guildId)?.emblem, "eagle");
+  const countGift = async () =>
+    (await services.save.getInventory(playerId))
+      .filter((it) => it.itemTypeId === GUILD_LEVEL_GIFT.itemTypeId)
+      .reduce((total, it) => total + it.qty, 0);
+  const before = await countGift();
+  await dialog.getByRole("button", { name: "รับรางวัล", exact: true }).click();
+  await dialog
+    .getByText("✓ รับแล้ว", { exact: true })
+    .waitFor({ state: "visible" });
+  assert.equal(await countGift(), before + 1);
+  assert.equal(
+    guilds.claimLevelGift(playerId, Date.now()).reason,
+    "already-claimed",
+  );
+  assert.equal(await countGift(), before + 1);
+  await a.screenshot({ path: join(out, "guild-claimed.png") });
   console.log(
-    "PASS: create, art, invite, mobile, roles, guild chat, outsider isolation, quest, rank, 12-member scroll, kick",
+    "PASS: create, art, invite, mobile, roles, guild chat, outsider isolation, daily/weekly board, ranks, 12-member scroll, kick, emblem and bound gift",
     out,
   );
 } finally {

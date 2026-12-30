@@ -11,7 +11,7 @@ import { cardOf, finish, kill, take } from "./kills.ts";
 const DAY = 86_400_000;
 /** Thursday 31 December 2026, 17:00 in Thailand. */
 const NOW = Date.UTC(2026, 11, 31, 10);
-function fixture(t: { after(fn: () => void): void }, periods?: GuildPeriod[]) {
+function fixture(t: { after(fn: () => void): void }, periods: GuildPeriod[] = ["daily"]) {
   const db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
   t.after(() => db.close());
   migrate(db);
@@ -39,8 +39,8 @@ test("G11.88 goals and EXP per guild level are the ones in coord/guild-quest-bal
   assert.deepEqual(levels.map((l) => guildQuestGoal("map", l)), [700, 1000, 1400, 2000, 2800, 3900, 5500, 7500, 10500, 15000]);
   assert.deepEqual(levels.map((l) => guildQuestGoal("species", l)), [300, 450, 600, 850, 1200, 1600, 2300, 3100, 4400, 6500]);
   assert.deepEqual(levels.map((l) => guildQuestGoal("pack", l)), [2200, 3100, 4300, 6000, 8500, 11500, 16000, 23000, 32000, 45000]);
-  assert.deepEqual(levels.map((l) => guildRequiredExp(l) / GUILD_QUEST.exp.daily), [3, 6, 9, 12, 15, 18, 21, 24, 27, 30]);
-  assert.equal(GUILD_QUEST.weeklyOpen, false, "weekly cards wait for the owner");
+  assert.deepEqual(levels.map((l) => guildRequiredExp(l) / GUILD_QUEST.exp.daily), [4, 8, 12, 16, 20, 24, 28, 32, 36, 40]);
+  assert.equal(GUILD_QUEST.weeklyOpen, true, "weekly cards open after the owner approved the design");
 });
 
 test("G11.79 days turn at midnight in Thailand and weeks on Monday", () => {
@@ -98,19 +98,19 @@ test("G11.79 an unfinished card stays with its goal, a finished one makes room a
   assert.equal(later.guild(id)!.totalExp, 300);
 });
 
-test("G11.88 level 1 to 2 takes three cards, level 2 to 3 six more; level 10 is the end", (t) => {
+test("G11.88 level 1 to 2 takes four daily-card equivalents, level 2 to 3 eight more; level 10 is the end", (t) => {
   const { db, g, id } = fixture(t);
   const at = () => [g.guild(id)!.level, g.guild(id)!.exp];
   const seen: unknown[] = [];
-  for (let day = 0; day < 3; day++)
+  for (let day = 0; day < 4; day++)
     for (const kind of ["hunt", "map", "species"] as const) {
       finish(g, "a", kind, NOW + day * DAY);
       seen.push(at().join("/"));
     }
-  assert.deepEqual(seen, ["1/100", "1/200", "2/0", "2/100", "2/200", "2/300", "2/400", "2/500", "3/0"]);
+  assert.deepEqual(seen, ["1/100", "1/200", "1/300", "2/0", "2/100", "2/200", "2/300", "2/400", "2/500", "2/600", "2/700", "3/0"]);
   assert.equal(guildCapacity(g.guild(id)!.level), 14);
-  db.exec("UPDATE guilds SET level=9, exp=2600");
-  finish(g, "a", "species", NOW + 3 * DAY);
+  db.exec("UPDATE guilds SET level=9, exp=3500");
+  finish(g, "a", "species", NOW + 4 * DAY);
   assert.deepEqual(at(), [10, 0]);
 });
 

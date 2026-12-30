@@ -3,6 +3,7 @@ import {
   GUILD_CAP,
   GUILD_COLORS,
   GUILD_EMBLEMS,
+  GUILD_LEVEL_EMBLEMS,
   GUILD_NAME_MIN,
   GUILD_RANK_MAX,
   GUILD_TEXT_MAX,
@@ -12,7 +13,6 @@ import {
   type GuildIdentity,
   type GuildMember,
   type GuildProgress,
-  type GuildQuestCard,
   type GuildResult,
   type GuildSnapshot,
 } from "@upclass/shared/guild.ts";
@@ -20,7 +20,8 @@ import {
   PLAYER_NAME_MAX,
   PLAYER_NAME_MAX_CODE_POINTS,
 } from "@upclass/shared/rules/player-name.ts";
-import { guildCardCount, guildCardFill, guildCardText, guildNumber } from "../logic/guild-quest-text.ts";
+import { guildNumber } from "../logic/guild-quest-text.ts";
+import { GuildQuestView, type GuildQuestTab } from "./guild-quest-view.ts";
 import { nameErrorText } from "../logic/player-name.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
@@ -64,6 +65,9 @@ const ERRORS: Record<string, string> = {
   "name-not-allowed": nameErrorText("not-allowed"),
   "text-too-long": "คำอธิบายยาวเกินไป",
   "text-not-allowed": "คำอธิบายมีคำที่ใช้ไม่ได้",
+  "level-locked": "ยังไม่ถึงเลเวลที่กำหนด",
+  "already-claimed": "บัญชีนี้รับรางวัลแล้ว",
+  "bag-full": "กระเป๋าหรือน้ำหนักเต็ม ลองใหม่เมื่อมีพื้นที่",
 };
 function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -98,12 +102,19 @@ function colorPosition(color: string): string {
 }
 function symbol(host: HTMLElement, emblem: string, cls = ""): HTMLElement {
   const mark = make("i", `gd-symbol ${cls}`, host);
-  const index = Math.max(
-    0,
-    GUILD_EMBLEMS.indexOf(emblem as (typeof GUILD_EMBLEMS)[number]),
-  );
-  mark.style.backgroundPosition = `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`;
-  mark.style.backgroundImage = `url(${ART}emblems.webp)`;
+  const unlocked = GUILD_LEVEL_EMBLEMS.findIndex((e) => e.id === emblem);
+  if (unlocked >= 0) {
+    mark.style.backgroundSize = "200% 200%";
+    mark.style.backgroundPosition = `${(unlocked % 2) * 100}% ${Math.floor(unlocked / 2) * 100}%`;
+    mark.style.backgroundImage = `url(${ART}level-emblems.webp)`;
+  } else {
+    const index = Math.max(
+      0,
+      GUILD_EMBLEMS.indexOf(emblem as (typeof GUILD_EMBLEMS)[number]),
+    );
+    mark.style.backgroundPosition = `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`;
+    mark.style.backgroundImage = `url(${ART}emblems.webp)`;
+  }
   mark.setAttribute("aria-hidden", "true");
   return mark;
 }
@@ -148,6 +159,8 @@ export class GuildPanel {
   private emblem: string = GUILD_EMBLEMS[0];
   private color: string = GUILD_COLORS[0];
   private search = "";
+  private questTab: GuildQuestTab = "daily";
+  private questView?: GuildQuestView;
   private scrollPositions = new Map<string, number>();
   private inviteName = "";
   private inviteOpen = false;
@@ -239,6 +252,8 @@ export class GuildPanel {
     }
   }
   close(): void {
+    this.questView?.destroy();
+    this.questView = undefined;
     this.confirmation = undefined;
     if (this.dialog.open) this.dialog.close();
   }
@@ -259,6 +274,7 @@ export class GuildPanel {
       this.deps.notice("มีคำเชิญเข้ากิลด์ใหม่");
     if (prior?.guild?.id !== next.guild?.id) {
       this.tab = "members";
+      this.questTab = "daily";
       this.search = "";
       this.roleFilter = "all";
       const oldScroll = this.scrollElement();
@@ -275,6 +291,7 @@ export class GuildPanel {
     if (
       !next.guild ||
       prior?.guild?.id !== next.guild.id ||
+      prior?.guild?.emblem !== next.guild.emblem ||
       role(prior) !== role(next) ||
       this.tab === "ranking"
     )
@@ -306,6 +323,9 @@ export class GuildPanel {
     this.pending = false;
     this.message = e.ok ? "" : (ERRORS[e.reason ?? ""] ?? "ทำรายการไม่สำเร็จ");
     if (e.ok) {
+      if (this.pendingAction === "claimLevelGift")
+        this.message = "รับคัมภีร์ดาวรุ่งแล้ว";
+      if (this.pendingAction === "emblem") this.message = "บันทึกตรากิลด์แล้ว";
       this.confirmation = undefined;
       if (this.pendingAction === "invite") {
         this.inviteOpen = false;
@@ -328,6 +348,8 @@ export class GuildPanel {
     this.render();
   }
   private render(): void {
+    this.questView?.destroy();
+    this.questView = undefined;
     const active = document.activeElement as HTMLInputElement | null;
     const field = active?.dataset.gdField,
       start = active?.selectionStart ?? undefined;
@@ -518,7 +540,9 @@ export class GuildPanel {
         need = guildRequiredExp(now.level);
       size.textContent = `กิลด์ Lv. ${now.level} · สมาชิก ${members.length} / ${capacity}`;
       bar.style.width = `${top ? 100 : Math.min(100, (100 * now.exp) / need)}%`;
-      exp.textContent = top ? "เลเวลสูงสุด" : `${guildNumber(now.exp)} / ${guildNumber(need)} Guild EXP`;
+      exp.textContent = top
+        ? "เลเวลสูงสุด"
+        : `${guildNumber(now.exp)} / ${guildNumber(need)} Guild EXP`;
       here.textContent = `● ออนไลน์ ${members.filter((m) => m.online).length} / ${members.length}`;
     };
     this.hero();
@@ -625,51 +649,16 @@ export class GuildPanel {
         );
       }
     } else if (this.tab === "quests") {
-      const list = make("div", "", content);
-      let shown = "",
-        write: (() => void)[] = [];
-      const card = (c: GuildQuestCard) => {
-        const box = make("section", "gd-quest", list),
-          words = guildCardText(c, this.deps.mapName);
-        make("h3", "", box, words.title);
-        make("p", "", box, words.objective);
-        const bar = make("i", "", make("div", "gd-xp", box)),
-          count = make("p", "", box);
-        write.push(() => {
-          const now = this.snap?.quests?.cards.find((x) => x.id === c.id) ?? c;
-          bar.style.width = guildCardFill(now);
-          count.textContent =
-            `${guildCardCount(now)} · ` +
-            (now.state === "done" ? `สำเร็จแล้ว · ได้ ${now.exp} Guild EXP` : `รางวัลเมื่อสำเร็จ ${now.exp} Guild EXP`);
-        });
-      };
-      const unlock = make("section", "gd-quest", content);
-      make("h3", "", unlock, "รางวัลเลเวลกิลด์");
-      const next = make("p", "", unlock);
-      this.quest = () => {
-        const { quests, guild: now = g } = this.snap!,
-          cards = quests?.cards ?? [],
-          taken = cards.filter((c) => c.state !== "offered"),
-          free = cards.length - taken.length,
-          key = JSON.stringify([taken.map((c) => [c.id, c.state]), free]);
-        if (key !== shown) {
-          shown = key;
-          write = [];
-          list.replaceChildren();
-          if (free) {
-            const go = make("section", "gd-quest", list);
-            make("h3", "", go, `มีเควสใหม่ให้รับ ${free} ใบ`);
-            make("p", "", go, "ไปรับที่กระดานภารกิจกลางเมือง · สมาชิกคนใดก็รับแทนกิลด์ได้ รับแล้วถึงเริ่มนับ");
-          }
-          taken.forEach(card);
-          make("small", "", list, "ใบที่รับแล้วทำต่อได้จนเสร็จ · ใบใหม่มาทุกวันเวลา 00:00 น. (ไทย)");
-        }
-        write.forEach((fn) => fn());
-        next.textContent =
-          now.level < GUILD_CAP
-            ? `Lv. ${now.level + 1} · เพิ่มจำนวนสมาชิกเป็น ${guildCapacity(now.level + 1)} คน`
-            : `ปลดล็อกครบ · ${guildCapacity(GUILD_CAP)} คน`;
-      };
+      const view = new GuildQuestView(content, this.questTab, {
+        mapName: (id) => this.deps.mapName(id),
+        send: (action) => this.send(action),
+        emblem: (host, id) => symbol(host, id),
+        select: (tab) => {
+          this.questTab = tab;
+        },
+      });
+      this.questView = view;
+      this.quest = () => view.update(this.snap!);
       this.quest();
     } else if (this.tab === "ranking") {
       const list = make("div", "gd-list", content);
@@ -686,6 +675,27 @@ export class GuildPanel {
       });
     } else {
       if (leader) {
+        const emblemLabel = make("label", "gd-field", content);
+        make("span", "gd-field-label", emblemLabel, "ตรากิลด์");
+        const emblemSelect = make("select", "", emblemLabel);
+        const baseChoices = GUILD_EMBLEMS.map((id, i) => ({
+          id,
+          name: LABELS[i]!,
+        }));
+        const choices = [
+          ...baseChoices,
+          ...GUILD_LEVEL_EMBLEMS.filter((e) => g.level >= e.level),
+        ];
+        for (const e of choices) {
+          make("option", "", emblemSelect, e.name).value = e.id;
+        }
+        emblemSelect.value = g.emblem;
+        button(
+          content,
+          "บันทึกตรากิลด์",
+          () => this.send({ action: "emblem", emblem: emblemSelect.value }),
+          true,
+        );
         this.input(
           content,
           "ชื่อตำแหน่งรองหัวหน้า",
