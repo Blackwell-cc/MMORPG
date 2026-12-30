@@ -63,6 +63,8 @@ export interface PlayerSprite {
   setFacing(angle: number): void;
   setHp(hp: number, maxHp: number): void;
   setLabel(name: string, level: number): void;
+  /** (G11.85) ชื่อกิลด์จากเซิร์ฟเวอร์ แสดงเป็น [ชื่อกิลด์] เหนือชื่อ · "" = ไม่มี */
+  setGuild?(guild: string): void;
   /** ผู้เล่นคนนี้หลุดอยู่และรอกลับ */
   setDisconnected(disconnected: boolean): void;
   /** ท่าล้มและลุก ไม่บังคับ ตัววาดที่ยังไม่รองรับยังใช้ setHp(0) แสดงสถานะตายแบบเดิมได้ */

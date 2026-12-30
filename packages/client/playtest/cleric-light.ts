@@ -12,6 +12,7 @@ import { descending, arrow, stamp, flash, verdict } from "../src/art/world/cleri
 import { ensureStyle as frameStyle } from "../src/ui/skill-window.ts";
 import { ensureStyle as d2Style } from "../src/ui/shop-d2.ts";
 import { ClericCareer } from "../src/ui/cleric-career.ts";
+import type { ArcherResetDeps } from "../src/ui/archer-skill-board.ts";
 import { createClericBoard } from "./cleric-board.ts";
 import { d2Fit } from "../src/art/ui/v86-art.ts";
 import "./cleric-light.css";
@@ -36,6 +37,8 @@ type Scene = Phaser.Scene & {
   clericFriend?: string | undefined;
   clericMarks?: ReadonlyMap<string, number> | undefined;
   clericBoardOpen?: boolean;
+  /** (G4.47) ทางรีเซ็ตแต้มเดียวกับทุกอาชีพ */
+  skillReset: ArcherResetDeps;
 };
 const full = true;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -66,6 +69,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   const fx: { e: LightFx; at: number }[] = [];
   const marks = new Map<string, number>();
   let board: HTMLElement | undefined;
+  let tree: ReturnType<typeof createClericBoard> | undefined;
   const ranks = () => s.lastGrowth?.skillRanks ?? {};
   const slowed = new Map<string, { ids: string[]; until: number }>();
   const recipient = document.createElement("select");
@@ -142,7 +146,8 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   function paint(ctx: CanvasRenderingContext2D, front: boolean, low: boolean, players?: Views, monsters?: Views) {
     const now = performance.now(),
       state = link.state;
-    if (!state || (!fx.length && !marks.size && !slowed.size)) return;
+    // (G9.123) เพิ่งข้ามแมพ: ห้องใหม่มีสถานะแล้วแต่รายชื่อผู้เล่น/มอนยังมาไม่ถึง · วาดต่อ = พังทั้งหน้า ค้างที่ 15%
+    if (!state?.players || !state.monsters || (!fx.length && !marks.size && !slowed.size)) return;
     const who = (id: string) => {
       const p = players?.get(id);
       return p ? { x: p.wx, y: p.wy } : state.players.get(id);
@@ -289,7 +294,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     career?.close();
     career = undefined;
     board?.remove();
-    board = undefined;
+    board = tree = undefined;
     s.clericBoardOpen = false;
   }
   function fit() {
@@ -314,7 +319,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     document.body.append(board);
     s.clericBoardOpen = true;
     fit();
-    createClericBoard(stage, close, {
+    tree = createClericBoard(stage, close, {
       rank: ranks()[SOLAR.id] ?? 0,
       verdict: ranks()[VERDICT.id] ?? 0,
       job: s.lastGrowth!.jobLevel,
@@ -325,10 +330,35 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         close();
       },
       drag: (key, e) => s.hud.beginSkillDrag?.(spellId(key), e),
+      needsTicket: s.lastGrowth!.skillResetNeedsTicket === true,
+      reset: {
+        info: () => s.skillReset.info(),
+        send: () => s.skillReset.send(),
+        go: () => {
+          close();
+          s.skillReset.go();
+        },
+      },
     });
   }
   // (G5.128) ผังเปิดจากปุ่มอื่นของฉาก (มือถือ แต้มเหลือ) ทางเดียวกับปุ่ม K
-  s.events.on("cleric:skills", toggle);
+  // (G4.47) reset = ปุ่มในหน้าคุยของครูนาเดีย: เปิดผัง (ที่เปิดอยู่แล้วไม่ปิด) แล้วถามรีเซ็ตเลย
+  const show = (reset?: boolean) => {
+    if (!reset || !board) toggle();
+    if (reset) tree?.askReset();
+  };
+  s.events.on("cleric:skills", show);
+  const sync = (g = s.lastGrowth) => {
+    if (g?.jobId === "cleric")
+      tree?.sync({ plan: planOfRanks(g.skillRanks), left: g.skillPoints, job: g.jobLevel, needsTicket: g.skillResetNeedsTicket === true });
+  };
+  const offGrowth = link.on("growth", sync);
+  // ฉากบอกผลรีเซ็ตหลังใช้ค่าเติบโตใหม่แล้ว (สำเร็จ ไม่สำเร็จ หมดเวลา)
+  const resetDone = (message: string) => {
+    sync();
+    tree?.resetOutcome(message);
+  };
+  s.events.on("cleric:reset", resetDone);
   window.addEventListener(
     "keydown",
     (e) => {
@@ -351,7 +381,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
       if (e.code === "KeyK" || (board && e.code === "Escape")) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (!e.repeat) toggle();
+        if (!e.repeat && !(e.code === "Escape" && tree?.dismiss())) toggle();
         return;
       }
       if (board) {
@@ -375,7 +405,8 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   function draw() {
     const now = performance.now(),
       state = link.state;
-    if (!state) return;
+    // (G9.123) เพิ่งข้ามแมพ: รายชื่อผู้เล่นยังไม่มา · เดิมอ่านทุก 0.4 วินาที ตรงจังหวะนี้ = เกมหยุดที่ 15% (ราว 1 ใน 4 ของการข้ามแมพ)
+    if (!state?.players) return;
     recipient.hidden = recipient.length < 2 || !!board || !!s.hud.windowOpen?.();
     if (full && now > refreshAt) {
       refreshAt = now + 400;
@@ -419,7 +450,9 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   s.events.on("postupdate", draw);
   return () => {
     s.events.off("postupdate", draw);
-    s.events.off("cleric:skills", toggle);
+    s.events.off("cleric:skills", show);
+    s.events.off("cleric:reset", resetDone);
+    offGrowth();
     s.clericFriend = s.clericMarks = undefined;
     abort.abort();
     off();

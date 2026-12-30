@@ -1,0 +1,11 @@
+# (G17.61) วางที่ ~/.config/systemd/user/ ของผู้ใช้ upclass แล้ว systemctl --user enable upclass-boot
+[Unit]
+Description=UPCLASS Online: start the last released version after a reboot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/node /srv/upclass/bin/boot.mjs
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

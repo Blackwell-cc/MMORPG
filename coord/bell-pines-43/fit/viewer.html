@@ -1,0 +1,57 @@
+<!doctype html><html lang="th"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS · ห้องลองชุดผู้เฝ้าระฆังสน</title>
+<style>
+*{box-sizing:border-box}body{background:#0b2220;color:#fff3d6;font:16px/1.55 Tahoma,sans-serif;margin:0}
+main{max-width:1150px;margin:28px auto;padding:16px}
+small,h2{color:#f8c974}small{font:bold 14px Georgia;letter-spacing:2px}h1{font-size:30px;margin:6px 0 20px}h2{font-size:20px;margin:0 0 14px}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}button{cursor:pointer;line-height:1.4;background:#183e38;border:1px solid #527266;border-radius:8px;color:#fff4d7;font:bold 15px Tahoma;padding:10px 14px}
+button[aria-pressed=true],button:hover{color:#202c23;background:#ffd486;border-color:#ffde9d}button:disabled{opacity:.35;cursor:default}
+section{display:grid;grid-template-columns:1.75fr 1fr;gap:16px}
+article,aside{background:#14342f;border-radius:15px;padding:20px;border:1px solid #375c50}
+article{display:grid;grid-template-columns:1fr 1fr;align-content:center;background:radial-gradient(ellipse,#456558,#1d3b33);padding:12px}
+figure{margin:0;text-align:center}figcaption{font-weight:bold;color:#fedb98}img{width:100%;display:block}
+.row{display:grid;grid-template-columns:1fr 72px;gap:6px;margin:6px 0}.slot{text-align:left;font-size:15px;min-height:62px}.slot span{display:block;font-size:12px;font-weight:400;margin-bottom:4px;opacity:.85}
+p{font-size:14px;color:#d1dcd3}#state{color:#ffe0a6;margin:14px 0 0}#toggle{font-size:14px}
+@media(max-width:830px){section{grid-template-columns:1fr}main{margin:4px auto}button{padding:9px;font-size:14px}h1{font-size:24px}}
+</style>
+<main><small>UPCLASS ONLINE　 /　 OLD BELL PINES　 /　 LV.40</small>
+<h1>ห้องลองชุดผู้เฝ้าระฆังสน</h1><nav id="jobs"></nav>
+<section><article>
+<figure><img id="m" alt="ตัวละครชาย"><figcaption>ชาย</figcaption></figure>
+<figure><img id="f" alt="ตัวละครหญิง"><figcaption>หญิง</figcaption></figure>
+</article><aside>
+<h2>สลับอุปกรณ์ทีละชิ้น</h2>
+<nav id="sets"></nav><p>กดชื่อชิ้นเพื่อสลับกับเมเปิลชาด ปุ่มถอดจะแสดงชุดสนที่เว้นช่องนั้นไว้</p>
+<div id="pieces"></div><nav id="magic"></nav>
+<p id="state" aria-live="polite"></p>
+</aside></section>
+<p>ภาพนิ่งจากตัววาดตัวละครในเครื่อง • สลับชุดได้โดยไม่กระทบตัวละครออนไลน์</p>
+</main>
+<script>
+const {manifest,labels,all}=/*DATA*/;
+let job=0,key=31;
+const $=id=>document.getElementById(id),names=["ศีรษะ","เสื้อ","กางเกง","มือหลัก","มือรอง"];
+function button(parent,title,checked,fn){
+ const b=document.createElement("button");b.innerHTML=title;b.setAttribute("aria-pressed",checked);b.onclick=()=>{fn();draw()};parent.append(b);
+}
+function draw(){
+ const who=labels[job].toLowerCase();
+ for(const sex of ["m","f"])$(sex).src=all[who+"-"+sex.toUpperCase()][key];
+ for(const section of ["jobs","sets","pieces","magic"])$(section).replaceChildren();
+ labels.forEach((s,i)=>button($("jobs"),s,job===i,()=>{job=i;if(String(key).startsWith("magic")&&i!==1&&i!==4)key=31}));
+ [[31,"ครบเซ็ต"],[0,"เมเปิลชาด"],["free","มือเปล่า"],["none","ถอดทั้งหมด"]].forEach(([id,t])=>button($("sets"),t,key===id,()=>key=id));
+ const mask=typeof key==="number"?key:31;
+ const shared=String(key).startsWith("magic")?Number(key.slice(5)):0;
+ names.forEach((name,k)=>{
+   const r=document.createElement("div");r.className="row";$("pieces").append(r);
+   const i=shared&(1<<k)?5-job:job;
+   const item=manifest.find(x=>x.id==="bp-"+labels[i].toLowerCase()+"-"+k);
+   const off=key==="none"||key==="off"+k||key==="free"&&k>2;
+   const pine=!!(mask&(1<<k));
+   button(r,"<span>"+name+"</span>"+(off?"ว่าง":pine?item.name:k===0&&job===3?"ผ้าคาดเมเปิล":"เมเปิลชาด"),pine&&!off,()=>key=off?31:mask^(1<<k));
+   r.firstChild.className="slot";button(r,off?"คืน":"ถอด",off,()=>key=off?31:"off"+k);
+ });
+ if(job===1||job===4)for(const [n,t] of [[8,"สลับคทา"],[16,"สลับตำรา"],[24,"สลับทั้งคู่"]])button($("magic"),t,key==="magic"+n,()=>key=key==="magic"+n?31:"magic"+n);
+ $("state").textContent=labels[job]+"  ·  "+(shared?"ใช้ของร่วมกับ "+labels[5-job]:key==="none"?"ชุดเริ่มต้น":key==="free"?"มือเปล่า":typeof key==="string"?"ถอด"+names[+key.slice(3)]:("ผู้เฝ้าระฆังสน "+mask.toString(2).replaceAll("0","").length+" / 5 ชิ้น"));
+}draw();
+</script></html>

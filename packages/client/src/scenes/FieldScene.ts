@@ -93,10 +93,13 @@ import { SkillQueue } from "../logic/skill-queue.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { AwayWatch } from "../logic/away.ts";
 import { clearTarget, sightFor } from "../logic/clear-target.ts";
-import { FRAME_BROKEN, FrameGuard } from "../logic/frame-guard.ts";
+import { FRAME_BROKEN, FRAME_BROKEN_EVENT, FrameGuard } from "../logic/frame-guard.ts";
+import { clientErrors } from "../logic/client-errors.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
+import { skillBoardOf } from "../logic/skill-reset.ts";
+import type { ArcherResetDeps } from "../ui/archer-skill-board.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
 import { townMark } from "../logic/quest-box.ts";
@@ -808,6 +811,7 @@ export class FieldScene extends Phaser.Scene {
     this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line, (id) => this.mainQuest?.track(id)));
 
     this.transferScreen = new MapLoadingScreen();
+    this.game.events.on(FRAME_BROKEN_EVENT, this.frameBroken);
     this.naming = new NameControl(host, {
       link: this.link,
       newRequestId: () => this.newRequestId(),
@@ -948,7 +952,7 @@ export class FieldScene extends Phaser.Scene {
       // (G5.112) หน้าต่าง Mage ไม่ได้อยู่ใน HUD: หมดเวลารอหรือถูกปฏิเสธ ก็ต้องเลิกขึ้น "กำลังบันทึก…"
       failed: (kind, text) => {
         if (kind === "skills") this.mage541Window?.outcome(false, text);
-        else if (kind === "reset") this.mage541Window?.resetOutcome(text);
+        else if (kind === "reset") this.showResetResult(text);
       },
     });
     this.storage = new StorageControl({
@@ -1182,7 +1186,7 @@ export class FieldScene extends Phaser.Scene {
       // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
       l.on("resetSkillsResult", (e) => {
         this.growthReq.onResetResult(e);
-        this.mage541Window?.resetOutcome(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
+        this.showResetResult(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
       }),
       // (G10.65) เซิร์ฟเวอร์บอกตอนเข้าห้องว่าคุยกับครูนาเดียแล้วหรือยัง
       l.on("classPath",e=>{if(this.classPath)this.classPath.talked=e.talked===true;this.classPathPage?.update();}),
@@ -1308,6 +1312,7 @@ export class FieldScene extends Phaser.Scene {
       this.naming?.destroy();
       this.chat?.destroy();
       this.naming = undefined;
+      this.game.events.off(FRAME_BROKEN_EVENT, this.frameBroken);
       this.transferScreen?.destroy();
       this.talk = this.board = this.transferScreen = undefined;
       this.tutorial?.destroy();
@@ -1375,12 +1380,18 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G17.44) เฟรมเดียวพัง = ข้ามเฟรมนั้น เล่นต่อ · พังติดกันนาน = กล่องเดิมของการเชื่อมต่อ ให้รีเฟรช */
   private readonly frameGuard = new FrameGuard(
-    (err) => console.error("[field] a frame failed", err),
-    (on) => {
-      if (on) this.hud.setConnection("stopped", FRAME_BROKEN.text, FRAME_BROKEN.hint, FRAME_BROKEN.action);
-      else if (this.link.status === "connected") this.hud.setConnection("connected", TH.status.connected);
+    (err) => {
+      console.error("[field] a frame failed", err);
+      clientErrors.report("frame", err); // (G9.124)
     },
+    (on) => this.frameBroken(on),
   );
+  /** (G9.123) จอโหลดเปลี่ยนแมพบังกล่องข้อความอยู่: จอโหลดขึ้นปุ่มลองใหม่ (โหลดหน้าใหม่) เอง */
+  private readonly frameBroken = (on: boolean): void => {
+    if (on) this.hud.setConnection("stopped", FRAME_BROKEN.text, FRAME_BROKEN.hint, FRAME_BROKEN.action);
+    else if (this.link.status === "connected") this.hud.setConnection("connected", TH.status.connected);
+    if (on) this.transferScreen?.stuck();
+  };
 
   override update(_time: number, delta: number): void {
     this.frameGuard.run(() => this.frame(delta));
@@ -1794,6 +1805,7 @@ export class FieldScene extends Phaser.Scene {
       const opponent=this.rivalId===key ? this.social.duel?.spar.fighters.find(f=>f.sid===key) : undefined;
       r.sprite.setHp(opponent?.hp ?? p.hp, opponent?.maxHp ?? p.maxHp);
       r.sprite.setLabel(p.name, p.level);
+      r.sprite.setGuild?.(p.guild ?? "");
       r.sprite.setDisconnected(p.disconnected);
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
@@ -1944,6 +1956,7 @@ export class FieldScene extends Phaser.Scene {
     const practice=duel?.spar.fighters[duel.me];
     s.setHp(practice?.hp ?? mine.hp, practice?.maxHp ?? mine.maxHp);
     s.setLabel(mine.name, mine.level);
+    s.setGuild?.(mine.guild ?? "");
     s.setDisconnected(false);
     s.setLifePose?.(pose);
     // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับภาพจาก guardDefPct ของบัฟที่มีผลจริง
@@ -2319,10 +2332,20 @@ export class FieldScene extends Phaser.Scene {
     this.hud.notice(TH.skills.resetPoints.going, "info");
     this.classPath.goTo();
   }
+  /** (G4.47) ทางรีเซ็ตเดียวกันสำหรับผังที่อยู่นอก HUD (playtest/cleric-light.ts) */
+  readonly skillReset: ArcherResetDeps = { info: () => this.resetInfo(), send: () => this.growthReq.requestReset(), go: () => this.goReset() };
+  /** (G4.8 G4.47) ผลรีเซ็ตของผังที่ฉากเปิดเอง (Mage Cleric) · ผังใน HUD รู้จาก growthOutcome */
+  private showResetResult(text: string): void {
+    this.mage541Window?.resetOutcome(text);
+    this.events.emit("cleric:reset", text);
+  }
   /** (G4.41) ปุ่มในหน้าคุยของครูนาเดีย: เปิดผังสกิลของอาชีพนี้พร้อมกล่องถามรีเซ็ต */
   private openSkillReset(): void {
     this.hud.openSkillReset?.();
-    if (!this.isMageClass()) return;
+    const me = this.link.state?.players?.get(this.link.sessionId);
+    const board = skillBoardOf(me && equipmentClassOf(me));
+    if (board === "cleric") return void this.events.emit("cleric:skills", true);
+    if (board !== "mage") return;
     if (!this.mageWindowOpen) this.openMage541();
     this.mage541Window?.askReset();
   }
@@ -3990,6 +4013,8 @@ export class FieldScene extends Phaser.Scene {
     this.mage541Window?.setGrowth(this.knownSkillRanks,this.mageSkillPoints,this.resetNeedsTicket);
     // (G5.77 แชมป์) แถบลัดรู้อาชีพจากเซิร์ฟเวอร์: Archer/Mage ที่เปลี่ยนอาชีพจาก Novice ไม่มี ?archer=1 ใน URL
     this.potions.slots.setJob(hotbarJob(g, this.link.state?.players?.get(this.link.sessionId)));
+    // (G4.48) รีเซ็ตแต้มแล้ว: สกิลที่ไม่ได้เรียนแล้วออกจากแถบ (AUTO ใช้เฉพาะท่าที่เรียนแล้วบนแถบ)
+    if (before && this.potions.slots.forget(before, this.knownSkillRanks)) this.hotbar?.update();
     this.potions.slots.syncArcher(this.knownSkillRanks);
     // (G5.79) Mage ที่เปลี่ยนอาชีพ: สกิลที่เรียนแล้วลงช่องว่างครั้งเดียว (ตัว ?mage=1 ไม่เปลี่ยน)
     this.potions.slots.syncMage(this.knownSkillRanks);

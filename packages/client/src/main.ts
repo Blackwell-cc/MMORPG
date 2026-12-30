@@ -17,6 +17,9 @@ import { hasClassChoice, needsClassPick, pickerHref } from "./logic/class-pick.t
 import { failArrival } from "./ui/loading.ts";
 import { checkPageBuild } from "./ui/update-notice.ts";
 import { readStay, rememberStay, startGameEarly } from "./logic/boot-start.ts";
+import { clientErrors } from "./logic/client-errors.ts";
+
+clientErrors.watch(window); // (G9.124) หน้าเกมพัง → บันทึกเซิร์ฟเวอร์ · ไม่มีชื่อผู้เล่น รหัส ลิงก์ หรือแชต
 
 // (G18.61 แชมป์ ทีม G) ตัวเกม (Phaser ฉาก ภาพ ~2.7 MB) เริ่มโหลดทันทีที่ไฟล์นี้รัน ระหว่างที่ boot() ถามบัญชี/อาชีพ/รหัสเชิญ
 //   เดิมทุกอย่างอยู่ไฟล์เดียว: ต้องโหลดและอ่านครบก่อนถามเซิร์ฟเวอร์ครั้งแรก · โหลดไม่ได้ = boot() ล้ม ขึ้น "เข้าเกมไม่สำเร็จ" + ลองใหม่
@@ -130,5 +133,6 @@ async function boot(): Promise<void> {
 // (G18.57 แชมป์ ทีม G) เริ่มเกมพังก่อนฉากเกมรับจอ: ขึ้น "เข้าเกมไม่สำเร็จ" พร้อมปุ่มลองใหม่ ไม่ปล่อยจอค้างเงียบ
 boot().catch((err: unknown) => {
   console.error("[boot] เริ่มเกมไม่สำเร็จ", err);
+  clientErrors.report("boot", err);
   failArrival();
 });

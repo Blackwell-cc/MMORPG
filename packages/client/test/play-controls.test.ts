@@ -196,7 +196,9 @@ test("G5.112 the Mage window hides only for a cast from its own button, and a hi
 
 test("G5.112 G15.53 a refusal in the Mage window shows a Thai reason, never the raw code", () => {
   assert.match(sceneText, /mage541Window\?\.outcome\(e\.ok,[^\n]*\(e\.reason && TH\.skills\.reasons\[e\.reason\]\) \|\| TH\.skills\.fail\)/);
-  assert.match(sceneText, /else if \(kind === "reset"\) this\.mage541Window\?\.resetOutcome\(text\);/);
+  // (G4.47) ผลรีเซ็ตไปทุกผังที่ฉากเปิดเองทางเดียว: Mage และ Cleric
+  assert.match(sceneText, /else if \(kind === "reset"\) this\.showResetResult\(text\);/);
+  assert.match(methodText("private showResetResult("), /mage541Window\?\.resetOutcome\(text\);\s+this\.events\.emit\("cleric:reset", text\);/);
 });
 
 // ---------- G5.115 ----------

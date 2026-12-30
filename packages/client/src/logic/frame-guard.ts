@@ -8,6 +8,8 @@ export const FRAME_BROKEN = {
   hint: "รีเฟรชหน้าเพื่อเล่นต่อ ตัวละครและของยังอยู่ครบ",
   action: { label: "รีเฟรช", run: () => location.reload() },
 } as const;
+/** (G9.123) เหตุการณ์บน game.events: วาดพังติดกันนาน (true) หรือกลับมาวาดได้ (false) */
+export const FRAME_BROKEN_EVENT = "frame:broken";
 /** ชนิดข้อผิดพลาดที่ลงคอนโซลไม่เกินเท่านี้ */
 const MAX_KINDS = 40;
 
@@ -28,6 +30,15 @@ export class FrameGuard {
     }
     if (this.row >= FRAME_FAILS_TO_TELL) this.tell(false);
     this.row = 0;
+  }
+
+  /**
+   * (G9.123) ครอบทั้งก้าวของเกม (ฉาก + วาด): ภาพที่พังตอนวาดเคยหลุดไปถึง requestAnimationFrame ของ Phaser
+   * ซึ่งไม่ขอเฟรมถัดไปอีก = เกมหยุดถาวร (จอโหลดค้างที่ 15%) · เรียกใน postBoot ก่อน Phaser เริ่มลูป
+   */
+  wrapStep(game: { step(time: number, delta: number): void }): void {
+    const step = game.step.bind(game);
+    game.step = (time, delta) => this.run(() => step(time, delta));
   }
 
   private tell(on: boolean): void {

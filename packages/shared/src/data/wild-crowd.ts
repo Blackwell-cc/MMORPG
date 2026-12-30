@@ -1,4 +1,5 @@
 import { plumPopulation } from "./plum-ridge-monsters.ts";
+import {PINE_TYPES,PINE_SPECIES} from "./pine-monsters.ts";
 import { WIND_SPECIES, WIND_TYPES } from "./windward-monsters.ts";
 import { pollenTypeFor } from "./pollen-monsters.generated.ts";
 // (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) เจ้าของสั่ง 23 ธ.ค.: มอนครบทุกแมพที่เหลือ เยอะพอฟาร์มหลายสิบคน · หัวหน้าเลือกยืมมอนที่มีอยู่แล้ว
@@ -1884,7 +1885,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     habitats: WIND_HABITATS, sites: WIND_SITES,
   }),
   "bell-pines-01": packedWild("bell-pines-01", {
-    band: [11, 15], entrance: "meadow-towers", low: { x: 6114, y: 3953 },
+    band: [36, 43], entrance: "meadow-towers", low: { x: 6114, y: 3953 },
     rules: { ...FARM_BASE_RULES, edge: { top: 500, bottom: 520, side: 460 } },
     spotsPerMonster: 92,
     habitats: PINES_HABITATS, sites: PINES_SITES,
@@ -1975,14 +1976,17 @@ export function wildSiteDef(site: CrowdSite, respawnMs?: number): MonsterTypeDef
 /** จุดของแมพนี้เป็นมอนในห้อง (รหัส <typeId>-x<เลขจุด> · เลขจุดไม่ซ้ำในแมพ) เกิดใหม่ FARM_CROWD_RESPAWN_MS · แมพที่ไม่อยู่ในรายการ = [] */
 // Keep the collision-tested pack and loose positions. Match the most isolated sites
 // first, so the two southern flocks don't claim each other's nearest neighbours.
-function windPopulation(sites: readonly CrowdSite[]) {
+function fieldPopulation(sites: readonly CrowdSite[], pines:boolean) {
+  const flocks = pines ? PINE_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:PINE_TYPES.filter(t=>t.codexKey===m.key)}))
+    : WIND_SPECIES.map(m=>({x:65.28*m.xy[0],y:36.72*m.xy[1],types:WIND_TYPES.filter(t=>t.codexKey===m.key)}));
+  const size = Math.ceil(sites.length/flocks.length);
   const remaining = new Set(sites);
   const roster = new Map<CrowdSite,MonsterTypeDef>();
-  const capacity = WIND_SPECIES.map(()=>30);
+  const capacity = flocks.map(()=>size);
   while(remaining.size){
     let chosen: CrowdSite|undefined, priority=-1, flock=0;
     for(const site of remaining){
-      const options=WIND_SPECIES.map(({xy},i)=>({i,d:Math.hypot(site.x-65.28*xy[0],site.y-36.72*xy[1])}))
+      const options=flocks.map(({x,y},i)=>({i,d:Math.hypot(site.x-x,site.y-y)}))
         .filter(o=>capacity[o.i]).sort((a,b)=>a.d-b.d);
       const first=options[0];
       if(!first) throw Error("Wind Rise population exceeds profiles");
@@ -1991,9 +1995,10 @@ function windPopulation(sites: readonly CrowdSite[]) {
     }
     if(!chosen) throw Error("Invalid wind site");
     remaining.delete(chosen);
-    const ordinal=30-capacity[flock]!;
-    capacity[flock]=29-ordinal;
-    roster.set(chosen,WIND_TYPES[3*flock+ordinal%3]!);
+    const ordinal=size-capacity[flock]!;
+    capacity[flock]=size-1-ordinal;
+    const types=flocks[flock]!.types;
+    roster.set(chosen,types[ordinal%types.length]!);
   }
   return roster;
 }
@@ -2003,8 +2008,8 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   if (!map) return [];
   // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
   const loose = map.packed ? looseSitesOf(mapId) : [];
-  const localPopulation = mapId === "plum-ridge-01" ? plumPopulation([...map.sites,...loose]) : mapId==="wind-rise-01" ? windPopulation([...map.sites,...loose]) : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
-  const localDef = (site: CrowdSite) => localPopulation?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+  const cavern = mapId==="plum-ridge-01" ? plumPopulation([...map.sites,...loose]) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
+  const localDef = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {
       const base = localDef(site);

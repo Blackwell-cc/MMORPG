@@ -127,6 +127,7 @@ import { levelUpLabelBox, townTagBox, underFlag } from "../../logic/tutorial-fla
 import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
 import { shownMarkers } from "../../logic/town-markers.ts";
 import { stackPlates, type Plate, type PlateBounds } from "../../logic/nameplates.ts";
+import { GUILD_TAG, guildTagText, plateHeight } from "../../logic/guild-tag.ts";
 import { SpeechBoard } from "../../logic/chat-bubble.ts";
 import { paintSpeech, type SpeechAnchor, type SpeechBox } from "./chat-bubble.ts";
 import { levelUpPlateAlpha } from "../../logic/level-up-plate.ts";
@@ -467,7 +468,16 @@ export class ArtWorld implements WorldRenderer {
   private readonly loot: ReturnType<typeof makeLootPainters>;
   /** (G7.74) แสงของตกตามเกรด · ภาพแสงวาดไว้ครั้งเดียว */
   private readonly dropGlow = new DropGlowPainter();
-  private readonly onRender = (): void => this.render();
+  private readonly onRender = (): void => {
+    try {
+      this.render();
+    } catch (err) {
+      // (G9.123) วาดพังกลางทาง: คืนผืนผ้าใบเป็นค่าเริ่มต้น (save/clip/alpha ที่ค้าง) เฟรมหน้าวาดใหม่ได้ · ตัวกันของลูปลงคอนโซลและนับ
+      if (this.ctx.reset) this.ctx.reset();
+      else this.canvas.width = this.canvas.width;
+      throw err;
+    }
+  };
   private readonly onKey = (e: KeyboardEvent): void => {
     // ปุ่มลัดสวิตช์เสียงเกม (สวิตช์เดียวกับหน้าตั้งค่า บันทึกในเครื่อง ระดับเดิมยังอยู่) · ?mute=1 ยังเงียบเสมอ
     if (e.code === "F7" && !e.repeat) soundSettings.set({ on: !soundSettings.get().on });
@@ -931,6 +941,9 @@ export class ArtWorld implements WorldRenderer {
       setLabel: (name, level) => {
         view.name = name;
         view.level = level;
+      },
+      setGuild: (guild) => {
+        view.guild = guild;
       },
       setDisconnected: (d) => {
         view.disconnected = d;
@@ -2630,7 +2643,7 @@ export class ArtWorld implements WorldRenderer {
       // ยึดที่ขอบล่างป้ายชื่อ (-132 หน่วยป้าย ยกตามป้ายที่หนีกัน) ป้ายสูง 38 → กึ่งกลางคำอยู่เหนือขอบบน 28
       const x = p ? p.x : f.x;
       const base = p ? p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) : f.y - 96;
-      const cy = (p ? base - 38 * k - DODGE_ART.gap * k : base) - 26 * u;
+      const cy = (p ? base - plateHeight(p.guild) * k - DODGE_ART.gap * k : base) - 26 * u;
       atScreenSize(ctx, x, base, this.labelZoom, () => {
         if (art) ctx.drawImage(art, x - (DODGE_ART.w * k) / 2, cy - (DODGE_ART.h * k) / 2, DODGE_ART.w * k, DODGE_ART.h * k);
         else label(TH.r8.dodged, x, cy, "#caf9ff", 18);
@@ -2682,6 +2695,7 @@ export class ArtWorld implements WorldRenderer {
     ctx.save();
     ctx.globalAlpha = (p.disconnected ? 0.5 : 1) * alpha;
     v34Text(ctx, nameplateText(p), x, y - 160 * k, 18 * k, 5 * k, PLATE_TEXT_COLOUR);
+    if (p.guild) v34Text(ctx, guildTagText(p.guild), x, y - (160 + GUILD_TAG.rise) * k, GUILD_TAG.size * k, GUILD_TAG.stroke * k, GUILD_TAG.colour, GUILD_TAG.weight);
     ctx.translate(x, y);
     ctx.scale(k, k);
     if (p.maxHp > 0) {
@@ -2695,7 +2709,7 @@ export class ArtWorld implements WorldRenderer {
 
   /**
    * ป้ายชื่อทุกคน (13 ธ.ค. v71): ยืนใกล้กันแล้วป้ายไม่ทับ ตัวเราอยู่ที่เดิม คนหน้ากว่าได้ที่ก่อน คนหลังยกขึ้น (logic/nameplates.ts)
-   * กรอบป้าย = ข้อความ (กว้างตามจริง) + หลอด HP 103 · บนสุดที่ -170 ล่างสุดที่ -132 (หน่วยเดโม)
+   * กรอบป้าย = ข้อความ (กว้างตามจริง) + หลอด HP 103 · บนสุดที่ -170 ล่างสุดที่ -132 (หน่วยเดโม) · มีกิลด์สูงขึ้นอีก 22 (G11.85)
    */
   private drawNameplates(ctx: CanvasRenderingContext2D, view: ViewRect): void {
     const k = 1 / UNIT;
@@ -2714,10 +2728,10 @@ export class ArtWorld implements WorldRenderer {
       plates = list.map((p, i) => ({
         id: String(i),
         x: p.x,
-        top: p.y - 132 * k - 38 * k * s - rigLift(p),
+        top: p.y - 132 * k - plateHeight(p.guild) * k * s - rigLift(p),
         // (G18.92) ความกว้างข้อความเก็บไว้ต่อฟอนต์ สี ข้อความ (เหมือนป้ายมอน) · ctx.font ด้านบนคงไว้ให้สถานะ canvas หลังป้ายเหมือนเดิม
-        width: Math.max(103 * k, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR) + 10 * k) * s,
-        height: (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s,
+        width: this.plateWidth(ctx, p) * s,
+        height: (plateHeight(p.guild) + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s,
         depth: p.y,
         self: p.isSelf,
       }));
@@ -2765,8 +2779,8 @@ export class ArtWorld implements WorldRenderer {
     ctx.font = `600 ${18 * k}px ${NAME_FONT}`;
     for (const [id, p] of this.players) {
       const foot = p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0);
-      const half = Math.max(104 * k, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR) + 10 * k) * s / 2;
-      const plate = { left: p.x - half, right: p.x + half, top: foot - 38 * k * s, bottom: foot + (p.isSelf ? 8 * k * s : 0) };
+      const half = Math.max(104 * k, this.plateWidth(ctx, p)) * s / 2;
+      const plate = { left: p.x - half, right: p.x + half, top: foot - plateHeight(p.guild) * k * s, bottom: foot + (p.isSelf ? 8 * k * s : 0) };
       fixed.push(plate);
       if (this.speech.get(id)) anchors.push({ id, plate, depth: p.y, self: p.isSelf });
     }
@@ -2789,7 +2803,14 @@ export class ArtWorld implements WorldRenderer {
 
   /** ความกว้างข้อความ (หน่วยเดโม) วัดครั้งเดียวต่อฟอนต์ (น้ำหนัก ขนาด ตระกูล) สี และข้อความ · วัดใหม่หลังฟอนต์เว็บโหลดเสร็จ */
   private labelWidth(ctx: CanvasRenderingContext2D, text: string, size: number, colour = ""): number {
-    return this.labelWidths.width(ctx, `600 ${size}px ${NAME_FONT}`, text, colour);
+    return this.labelWidths.width(ctx, plateFont(size), text, colour);
+  }
+
+  /** (G11.85) ความกว้างป้ายผู้เล่น (หน่วยเดโม ก่อนย่อตามซูม): บรรทัดที่กว้างกว่าระหว่างชื่อกับกิลด์ อย่างน้อยเท่าหลอด HP */
+  private plateWidth(ctx: CanvasRenderingContext2D, p: WarriorView): number {
+    const k = 1 / UNIT;
+    const guild = p.guild ? this.labelWidths.width(ctx, plateFont(GUILD_TAG.size * k, GUILD_TAG.weight), guildTagText(p.guild), GUILD_TAG.colour) : 0;
+    return Math.max(103 * k, Math.max(guild, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR)) + 10 * k);
   }
 
   /**
@@ -2842,10 +2863,10 @@ export class ArtWorld implements WorldRenderer {
     if (displaySettings.on("playerNames")) {
       const k = 1 / UNIT;
       for (const p of this.players.values()) {
-        const w = Math.max(103 * k, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR) + 10 * k) * s;
+        const w = this.plateWidth(ctx, p) * s;
         // (G15.40 รอบ 2) รวมหลอดมานาใต้ชื่อตัวเรา (+8) เหมือน drawNameplates
-        const h = (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
-        reserved.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - 38 * k * s, w, h });
+        const h = (plateHeight(p.guild) + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
+        reserved.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - plateHeight(p.guild) * k * s, w, h });
       }
     }
     // (G15.43) ตัวผู้เล่นทุกคนก็ห้ามทับ (ป้ายชื่อปิดได้ ตัวไม่หาย)
@@ -2938,9 +2959,9 @@ export class ArtWorld implements WorldRenderer {
       const k = 1 / UNIT;
       for (const p of this.players.values()) {
         if (Math.abs(p.x - x) > reach) continue;
-        const w = Math.max(103 * k, this.labelWidth(this.ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR) + 10 * k) * s;
-        const h = (38 + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
-        out.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - 38 * k * s, w, h });
+        const w = this.plateWidth(this.ctx, p) * s;
+        const h = (plateHeight(p.guild) + (p.isSelf && overheadMpFraction(this.ownMp) !== undefined ? 8 : 0)) * k * s;
+        out.push({ x: p.x - w / 2, y: p.y - 132 * k - (this.plateLiftOf.get(p) ?? 0) - plateHeight(p.guild) * k * s, w, h });
       }
     }
     return out;
@@ -3010,9 +3031,14 @@ function nameplateText(p: WarriorView): string {
   return `Lv. ${p.level}  ${p.name}`;
 }
 
+/** ฟอนต์บนป้าย: ใช้ตัวเดียวกันทั้งตอนวาดและตอนวัดความกว้าง */
+function plateFont(size: number, weight: number = 600): string {
+  return `${weight} ${size}px ${NAME_FONT}`;
+}
+
 /** ตัวอักษรขาวขอบเข้มแบบ txt() ใน V34 */
-function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, stroke: number, color = "#fffaf0"): void {
-  ctx.font = `600 ${size}px ${NAME_FONT}`;
+function v34Text(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, stroke: number, color = "#fffaf0", weight?: number): void {
+  ctx.font = plateFont(size, weight);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";

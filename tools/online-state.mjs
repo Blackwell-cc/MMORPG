@@ -89,6 +89,13 @@ export function liveOrigins(fileEnv, sets, hostname) {
   return Object.fromEntries(wrong.map((name) => [name, link]));
 }
 
+/** (G17.61) ชื่อเว็บถาวรจากค่าตั้ง (https ที่ไม่ใช่ลิงก์ชั่วคราวหรือในเครื่อง) · ยังไม่มี = undefined */
+export function siteHost(fileEnv, sets = {}) {
+  const value = String(sets.UPCLASS_PUBLIC_ORIGIN ?? fileEnv.UPCLASS_PUBLIC_ORIGIN ?? "").trim().replace(/\/$/, "");
+  const host = /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/.exec(value)?.[1];
+  return host && !QUICK_LINK.test(value) && !/^127\./.test(host) ? host : undefined;
+}
+
 export function writeState(file, state) {
   mkdirSync(dirname(file), { recursive: true });
   const part = `${file}.part`;

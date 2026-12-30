@@ -6,13 +6,17 @@
 // ระหว่างจอขึ้น: ไม่รับปุ่ม (เดิน ตี หน้าต่าง) ยกเว้น Ctrl/Alt/⌘ F5 F12 และปุ่มลองใหม่ · ปล่อยปุ่ม (keyup) ผ่านได้ ไม่มีปุ่มค้าง
 // สถานะเชื่อมต่อหลุดถาวร (offline/stopped/moved): ซ่อนจอทันที ให้ข้อความเชื่อมต่อของเกมขึ้นแทน (เหมือนจอแรก)
 import { MAP_BADGES, mapUiArt } from "../art/ui/v71-art.ts";
-import { itemsCoverage, MapCoverGate, type ArrivalItems, type MapCoverOpen } from "../logic/map-loading.ts";
+import { itemsCoverage, MAP_COVER_RELOAD_GAP_MS, MapCoverGate, type ArrivalItems, type MapCoverOpen } from "../logic/map-loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
+import { clientErrors } from "../logic/client-errors.ts";
 import { isOptionalLoadingResource, LOADING_PICTURE, LoadingPicture } from "./loading-picture.ts";
 
 const SCENE = LOADING_PICTURE;
 /** โลโก้ไฟล์เดียวกับจอแรก (index.html) · new URL ให้ Vite ใส่ไฟล์ใน build และเทสต์ใน node อ่านได้ */
 const LOGO = new URL("../art/brand/upclass-online.webp", import.meta.url).href;
+
+/** (G9.123) เวลาที่โหลดหน้าใหม่ให้เองครั้งล่าสุด (sessionStorage ของแท็บนี้) */
+const RELOAD_KEY = "upclass.cover.reload";
 
 export const MAP_COVER_TEXT = {
   going: "กำลังเดินทาง",
@@ -64,6 +68,9 @@ export class MapLoadingScreen {
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
   private blocking = false;
   private joined = false;
+  /** (G9.123) ปุ่มลองใหม่ต้องโหลดหน้าใหม่ (ไม่มีตัวเรา หรือเกมวาดไม่ได้) */
+  private needsReload = false;
+  private broken = false;
   private helpShown = false;
   /** (G9.77) ข้อความสงบ (เน็ตช้าแต่ยังมา) แสดงอยู่ */
   private calmShown = false;
@@ -134,6 +141,7 @@ export class MapLoadingScreen {
     this.shownAt = now;
     this.leaving = false;
     this.joined = false;
+    this.broken = this.needsReload = false;
     this.helpShown = false;
     this.calmShown = false;
     this.percent = -1;
@@ -187,8 +195,37 @@ export class MapLoadingScreen {
       this.leave();
       return true;
     }
-    this.help(step.help, step.calm);
+    this.needsReload = this.broken || step.lost === true;
+    this.help(step.help || this.broken, step.calm);
+    if (step.reload) this.reloadOnce();
     return false;
+  }
+
+  /** (G9.123) เกมวาดไม่ได้ติดกันนานใต้จอนี้: ข้อความโหลดนานกับปุ่มที่โหลดหน้าใหม่ */
+  stuck(): void {
+    if (!this.isShown) return;
+    this.broken = this.needsReload = true;
+    this.help(true);
+  }
+
+  /** (G9.123) โหลดหน้าใหม่ให้เอง (กลับที่นั่งเดิมภายใน 30 วินาที ที่เดิม HP เดิม) · เพิ่งทำไปแล้ว = เหลือปุ่มให้กดเอง */
+  private reloadOnce(): void {
+    const now = Date.now();
+    try {
+      if (now - Number(sessionStorage.getItem(RELOAD_KEY) ?? 0) < MAP_COVER_RELOAD_GAP_MS) return;
+      sessionStorage.setItem(RELOAD_KEY, String(now));
+    } catch {
+      return; // จำไม่ได้ว่าทำไปแล้ว = ไม่ทำเอง กันวนไม่จบ
+    }
+    console.warn("[map-loading] joined the room but our own character never came, reloading the page");
+    this.reportStuck("reloaded by itself");
+    location.reload();
+  }
+
+  /** (G9.124) จอโหลดค้างจนต้องโหลดหน้าใหม่: เก็บไว้ให้หน้าถัดไปส่งเข้าบันทึกเซิร์ฟเวอร์ */
+  private reportStuck(how: string): void {
+    const why = this.broken ? "game cannot draw" : this.joined ? "own character missing" : "no room yet";
+    clientErrors.report("loading", `loading stuck: ${why}, ${how}`, { later: true });
   }
 
   private setDest(mapName: string, mapId?: string): void {
@@ -220,7 +257,8 @@ export class MapLoadingScreen {
   /** ปุ่มลองใหม่: เข้าห้องแล้ว = ขอภาพที่พลาดใหม่ · ยังเข้าห้องไม่ได้ = โหลดหน้าใหม่ (ตั๋วจำไว้ในแท็บ 30 วินาที) */
   private retryNow(): void {
     if (!this.gate) return;
-    if (!this.joined) {
+    if (!this.joined || this.needsReload) {
+      this.reportStuck("player pressed retry");
       location.reload();
       return;
     }

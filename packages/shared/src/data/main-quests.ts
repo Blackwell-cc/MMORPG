@@ -6182,10 +6182,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "หุบสนระฆังเก่า",
     "recommendedLevel": [
-      11,
-      12
+      36,
+      37
     ],
-    "minPlayerLevel": 10,
+    "minPlayerLevel": 35,
     "prerequisites": [
       "main-return-06"
     ],
@@ -6219,7 +6219,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-bell-pines-01-01"
     ],
-    "about": "มีนา · หุบสนระฆังเก่า · ล่าเกาลัดหนาม Lv11–12 แล้วตรวจแนวล่า",
+    "about": "มีนา · หุบสนระฆังเก่า · ล่าหอยเกราะลูกสน Lv36–37 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6229,14 +6229,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "bell-pines-01",
-          "typeId": "hollow.thorn-chestnut.11",
+          "typeId": "hollow.bp-pine-snail.36",
           "typeIds": [
-            "hollow.thorn-chestnut.11",
-            "hollow.thorn-chestnut.12"
+            "hollow.bp-pine-snail.36",
+            "hollow.bp-pine-snail.37"
           ],
-          "monsterDataKey": "thorn-chestnut",
-          "minLevel": 11,
-          "maxLevel": 12,
+          "monsterDataKey": "bp-pine-snail",
+          "minLevel": 36,
+          "maxLevel": 37,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -6300,10 +6300,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "หุบสนระฆังเก่า",
     "recommendedLevel": [
-      13,
-      14
+      39,
+      40
     ],
-    "minPlayerLevel": 12,
+    "minPlayerLevel": 38,
     "prerequisites": [
       "regional-bell-pines-01-01"
     ],
@@ -6337,7 +6337,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-bell-pines-01-02"
     ],
-    "about": "ไค · หุบสนระฆังเก่า · ล่าหนอนขอนไม้ Lv13–14 แล้วตรวจแนวล่า",
+    "about": "ไค · หุบสนระฆังเก่า · ล่าแมงมุมยางอำพัน Lv39–40 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6347,14 +6347,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "bell-pines-01",
-          "typeId": "hollow.log-grub.13",
+          "typeId": "hollow.bp-resin-spider.39",
           "typeIds": [
-            "hollow.log-grub.13",
-            "hollow.log-grub.14"
+            "hollow.bp-resin-spider.39",
+            "hollow.bp-resin-spider.40"
           ],
-          "monsterDataKey": "log-grub",
-          "minLevel": 13,
-          "maxLevel": 14,
+          "monsterDataKey": "bp-resin-spider",
+          "minLevel": 39,
+          "maxLevel": 40,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -6418,10 +6418,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "หุบสนระฆังเก่า",
     "recommendedLevel": [
-      15,
-      15
+      40,
+      42
     ],
-    "minPlayerLevel": 14,
+    "minPlayerLevel": 39,
     "prerequisites": [
       "regional-bell-pines-01-02"
     ],
@@ -6455,7 +6455,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-bell-pines-01-03"
     ],
-    "about": "ลูน่า · หุบสนระฆังเก่า · ล่าเขี้ยวเมเปิล Lv15 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · หุบสนระฆังเก่า · ล่าเต่าระฆังโบราณ Lv40–42 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6465,13 +6465,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "bell-pines-01",
-          "typeId": "hollow.maple-fang.15",
+          "typeId": "hollow.bp-bell-tortoise.40",
           "typeIds": [
-            "hollow.maple-fang.15"
+            "hollow.bp-bell-tortoise.40",
+            "hollow.bp-bell-tortoise.41",
+            "hollow.bp-bell-tortoise.42"
           ],
-          "monsterDataKey": "maple-fang",
-          "minLevel": 15,
-          "maxLevel": 15,
+          "monsterDataKey": "bp-bell-tortoise",
+          "minLevel": 40,
+          "maxLevel": 42,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -13255,7 +13257,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG52-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าเกาลัดหนาม 20 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าหอยเกราะลูกสน 20 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG52-02",
@@ -13290,7 +13292,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG53-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าหนอนขอนไม้ 25 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าแมงมุมยางอำพัน 25 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG53-02",
@@ -13325,7 +13327,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG54-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าเขี้ยวเมเปิล 30 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าเต่าระฆังโบราณ 30 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG54-02",
@@ -15233,23 +15235,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-bell-pines-01-1": {
     "id": "regional-inspect-bell-pines-01-1",
     "mapId": "bell-pines-01",
-    "x": 4980,
-    "y": 2860,
-    "label": "แนวล่าเกาลัดหนาม"
+    "x": 5640,
+    "y": 3600,
+    "label": "แนวล่าหอยเกราะลูกสน"
   },
   "regional-inspect-bell-pines-01-2": {
     "id": "regional-inspect-bell-pines-01-2",
     "mapId": "bell-pines-01",
-    "x": 4220,
-    "y": 2020,
-    "label": "แนวล่าหนอนขอนไม้"
+    "x": 5440,
+    "y": 3180,
+    "label": "แนวล่าแมงมุมยางอำพัน"
   },
   "regional-inspect-bell-pines-01-3": {
     "id": "regional-inspect-bell-pines-01-3",
     "mapId": "bell-pines-01",
-    "x": 700,
-    "y": 1180,
-    "label": "แนวล่าเขี้ยวเมเปิล"
+    "x": 2940,
+    "y": 2000,
+    "label": "แนวล่าเต่าระฆังโบราณ"
   },
   "regional-inspect-moon-mirror-01-1": {
     "id": "regional-inspect-moon-mirror-01-1",
@@ -15837,23 +15839,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-bell-pines-01-01": {
     "id": "hunt-regional-bell-pines-01-01",
     "mapId": "bell-pines-01",
-    "x": 4980,
-    "y": 2860,
-    "label": "เกาลัดหนาม Lv11–12"
+    "x": 5640,
+    "y": 3600,
+    "label": "หอยเกราะลูกสน Lv36–37"
   },
   "regional-bell-pines-01-02": {
     "id": "hunt-regional-bell-pines-01-02",
     "mapId": "bell-pines-01",
-    "x": 4220,
-    "y": 2020,
-    "label": "หนอนขอนไม้ Lv13–14"
+    "x": 5440,
+    "y": 3180,
+    "label": "แมงมุมยางอำพัน Lv39–40"
   },
   "regional-bell-pines-01-03": {
     "id": "hunt-regional-bell-pines-01-03",
     "mapId": "bell-pines-01",
-    "x": 700,
-    "y": 1180,
-    "label": "เขี้ยวเมเปิล Lv15"
+    "x": 2940,
+    "y": 2000,
+    "label": "เต่าระฆังโบราณ Lv40–42"
   },
   "regional-moon-mirror-01-01": {
     "id": "hunt-regional-moon-mirror-01-01",

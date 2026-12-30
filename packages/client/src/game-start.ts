@@ -6,6 +6,9 @@ import "./art/steady-canvas.ts"; // (G9.106) ต้องมาก่อนท�
 import {connectCleric} from "../playtest/cleric-light.ts";
 import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
+import { FRAME_BROKEN_EVENT, FrameGuard } from "./logic/frame-guard.ts";
+import { clientErrors } from "./logic/client-errors.ts";
+import { errorPlace } from "./logic/error-place.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
 import { createArtRenderer, preloadArt } from "./art/index.ts";
 import type { GameLink } from "./net/link.ts";
@@ -15,6 +18,7 @@ import { installFeedbackWindow } from "./ui/feedback-window.ts";
 export { ColyseusLink } from "./net/connection.ts";
 
 export function startGame(link: GameLink): Phaser.Game {
+  clientErrors.attach(link, () => errorPlace(link)); // (G9.124) ข้อผิดพลาดในหน้าเกมส่งทางห้องที่ต่ออยู่
   installFeedbackWindow(link); // (G17.32) ปุ่มส่งความเห็นในหน้าตั้งค่า ส่งผ่านตัวต่อเดียวกับเกม
   // ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
   const useArt = new URLSearchParams(location.search).get("art") !== "0";
@@ -30,6 +34,16 @@ export function startGame(link: GameLink): Phaser.Game {
     input: { mouse: { preventDefaultDown: true, preventDefaultWheel: false } },
     // (G16.51) เกมไม่ใช้เสียงของ Phaser (เสียงทั้งหมดอยู่ที่ logic/page-audio.ts): ไม่ให้สร้างระบบเสียงตัวที่สองของหน้า
     audio: { noAudio: true },
+    // (G9.123) พังระหว่างวาดหนึ่งเฟรมต้องไม่หยุดลูปของเกม
+    callbacks: {
+      postBoot: (g) => new FrameGuard(
+        (err) => {
+          console.error("[game] drawing a frame failed", err);
+          clientErrors.report("step", err);
+        },
+        (on) => void g.events.emit(FRAME_BROKEN_EVENT, on),
+      ).wrapStep(g),
+    },
     scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
   });
   if(useArt) connectCleric(game);

@@ -519,6 +519,8 @@ export class HotbarItems {
     }
     for (const id of layout.starter ?? []) (this.starterSeen ??= this.readStarterSeen()).add(id);
     const next = parseHotbar(JSON.stringify(layout.slots), this.archer) ?? {};
+    // (G4.48) รีเซ็ตแล้วหลุดก่อนแถบบันทึก: สกิลในผังนี้ที่เซิร์ฟเวอร์บอกว่าระดับ 0 ไม่กลับขึ้นแถบ
+    for (const [key, e] of Object.entries(next) as [HotbarKey, HotbarEntry][]) if (e.kind === "skill" && this.room.known?.[e.id] === 0) delete next[key];
     if (JSON.stringify(next) === JSON.stringify(this.entries())) return false;
     this.slots = next;
     this.save();
@@ -570,6 +572,27 @@ export class HotbarItems {
   }
 
   /**
+   * (G4.48 เจ้าของสั่ง 31 ธ.ค. 2026) รีเซ็ตแต้มแล้ว (ระดับ 1 ขึ้นไป → 0): สกิลนั้นออกจากทุกช่อง ยาอยู่ที่เดิม
+   * เซิร์ฟเวอร์ต้องบอกระดับ 0 มาตรง ๆ: ข้อมูลที่ไม่มีสกิลนั้น (เช่นยังมาไม่ครบ) ไม่ทำให้แถบหาย
+   * จำช่องเดิมไว้ในหน้านี้: เรียนกลับมาแล้วช่องยังว่าง = กลับช่องเดิมทุกหน้า · คืน true เมื่อแถบเปลี่ยน
+   */
+  forget(before: Readonly<Record<string, number>>, after: Readonly<Record<string, number>>): boolean {
+    const dropped = new Set<string>();
+    for (const key of HOTBAR_KEYS) {
+      const e = this.slots[key];
+      if (e?.kind !== "skill" || (before[e.id] ?? 0) <= 0 || after[e.id] !== 0) continue;
+      this.homes.set(e.id, [...(dropped.has(e.id) ? this.homes.get(e.id)! : []), key]);
+      dropped.add(e.id);
+      delete this.slots[key];
+    }
+    if (!dropped.size) return false;
+    this.touched = true;
+    this.save();
+    return true;
+  }
+  private readonly homes = new Map<string, readonly HotbarKey[]>();
+
+  /**
    * (G5.121 เจ้าของสั่ง 29 ธ.ค. 2026) เพิ่งเรียนสกิล (ระดับ 0 → 1 ขึ้นไป): ลงช่องว่างแรกเอง · ไม่ทับของที่วางไว้
    * แทน G5.92 (25 ธ.ค. ให้ลากเอง) · เอาออกเองแล้วอัปต่อ = ไม่กลับมา · แถบเต็ม = คืนชื่อใน full ให้ฉากบอกผู้เล่น
    */
@@ -579,12 +602,13 @@ export class HotbarItems {
     const full: string[] = [];
     for (const id of fresh) {
       if (this.keyOfSkill(id)) continue;
-      const key = HOTBAR_KEYS.find((k) => !this.slots[k]);
+      const homes = (this.homes.get(id) ?? []).filter((k) => !this.slots[k]);
+      const key = homes[0] ?? HOTBAR_KEYS.find((k) => !this.slots[k]);
       if (!key) {
         full.push(id);
         continue;
       }
-      this.slots[key] = { kind: "skill", id };
+      for (const k of [key, ...homes]) this.slots[k] = { kind: "skill", id };
       placed.push({ key, id });
     }
     if (placed.length) {

@@ -286,8 +286,8 @@ export class Atlas {
         <p class="ua-how">${TH.atlas.unseenHow}</p>${route}<h4>${TH.atlas.ways} · ${routes.length} ประตู</h4>${row}</div>`;
       return;
     }
-    if(k===wind || k===pollen || k==="e" || k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
-      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k===wind||k===pollen||k==="e"||k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se",k==="e",k===pollen,k===wind);
+    if(k===pine || k===wind || k===pollen || k==="e" || k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
+      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k===pine||k===wind||k===pollen||k==="e"||k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se",k==="e",k===pollen,k===wind,k===pine);
       return;
     }
     const picture=mapPicture(ids[k]);

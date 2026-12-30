@@ -1,3 +1,5 @@
+import {PINE_TYPES} from "@upclass/shared/data/pine-monsters.ts";
+import {pineMonsterUrl} from "../art/world/forest-view.ts";
 import { WIND_TYPES } from "@upclass/shared/data/windward-monsters.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { POLLEN_TYPES } from "@upclass/shared/data/pollen-monsters.generated.ts";
@@ -26,22 +28,22 @@ const crown = '<svg class="crown" viewBox="0 0 80 50" aria-hidden="true"><path d
 
 // Display data only. This panel never requests a roll, travel or a boss spawn.
 export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:string,
-  spots:string, links:string, count:number, forest=false, stairs=false, tower=false, camp=false, mill=false, amber=false, crystal=false,pollen=false,wind=false) {
-  const fieldTypes=wind?WIND_TYPES:pollen?POLLEN_TYPES:crystal?CRYSTAL_TYPES:amber?AMBER_TYPES:mill?MILL_TYPES:camp?CAMP_TYPES:tower?TOWER_TYPES:stairs?STAIRS_TYPES:FOREST_TYPES;
+  spots:string, links:string, count:number, forest=false, stairs=false, tower=false, camp=false, mill=false, amber=false, crystal=false,pollen=false,wind=false,pine=false) {
+  const fieldTypes=pine?PINE_TYPES:wind?WIND_TYPES:pollen?POLLEN_TYPES:crystal?CRYSTAL_TYPES:amber?AMBER_TYPES:mill?MILL_TYPES:camp?CAMP_TYPES:tower?TOWER_TYPES:stairs?STAIRS_TYPES:FOREST_TYPES;
   const monsters=forest ? fieldTypes.filter((m,j)=>fieldTypes.findIndex(x=>x.codexKey===m.codexKey)===j):meadow;
-  const atlas=wind||pollen||crystal?"":amber?new URL("../../../../data/Monster/amber-grove-v1/field-review/atlas.png",import.meta.url).href:mill?new URL("../../../../data/Monster/windmill-bluff-v1/field-review/atlas.png",import.meta.url).href:camp?new URL("../../../../data/Monster/caravan-camp-v1/field-review/atlas.png",import.meta.url).href:tower?new URL("../../../../data/Monster/watchtower-v1/field-review/atlas.png",import.meta.url).href:stairs?new URL("../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href:forest?new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href:"";
+  const atlas=pine||wind||pollen||crystal?"":amber?new URL("../../../../data/Monster/amber-grove-v1/field-review/atlas.png",import.meta.url).href:mill?new URL("../../../../data/Monster/windmill-bluff-v1/field-review/atlas.png",import.meta.url).href:camp?new URL("../../../../data/Monster/caravan-camp-v1/field-review/atlas.png",import.meta.url).href:tower?new URL("../../../../data/Monster/watchtower-v1/field-review/atlas.png",import.meta.url).href:stairs?new URL("../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href:forest?new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href:"";
   const get = (selector:string) => box.querySelector<HTMLElement>(selector)!;
   const levels = forest?fieldTypes.map(m=>m.level!):monsters.flatMap(meadowLevels);
   box.innerHTML = `<style>${fieldStyle}</style><section class="ua-field">
-    <div id="hero" style="--field:url('${mapPicture(wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
-      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${wind?"เนินรวงลม":pollen?"ทุ่งกระดิ่งเกสร":crystal?"ถ้ำผลึก":amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
+    <div id="hero" style="--field:url('${mapPicture(pine?"bell-pines-01":wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
+      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${pine?"หุบสนระฆังเก่า":wind?"เนินรวงลม":pollen?"ทุ่งกระดิ่งเกสร":crystal?"ถ้ำผลึก":amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
       <div class="ua-range">Lv. ${Math.min(...levels)}–${Math.max(...levels)} ${risk}</div>
     </div>
     <div id="pad">${route}
       <div class="line"><h3>มอนสเตอร์ประจำพื้นที่</h3><em>${monsters.length} ชนิด</em></div>
       <div id="roster">${monsters.map(m=>{
         const tile = forest?monsters.indexOf(m):tileOrder.indexOf(m.typeId);
-        const picture = wind || crystal || pollen ? `<span class="portrait" style="background-image:url(${(wind?windMonsterUrl:pollen?pollenMonsterUrl:crystalMonsterUrl)(m.codexKey!)});background-size:contain;background-repeat:no-repeat;background-position:center"></span>` : tile < 0 ? "" : `<span class="portrait" style="${forest?"background-image:url("+atlas+");":""}background-position:${(tile%3)*50}% ${tile>2?100:0}%"></span>`;
+        const picture = pine || wind || crystal || pollen ? `<span class="portrait" style="background-image:url(${(pine?pineMonsterUrl:wind?windMonsterUrl:pollen?pollenMonsterUrl:crystalMonsterUrl)(m.codexKey!)});background-size:contain;background-repeat:no-repeat;background-position:center"></span>` : tile < 0 ? "" : `<span class="portrait" style="${forest?"background-image:url("+atlas+");":""}background-position:${(tile%3)*50}% ${tile>2?100:0}%"></span>`;
         return `<button type="button">${picture}<span class="copy"><b>${m.name}</b>
           <span class="props">Lv. ${m.level}${forest&&fieldTypes.some(o=>o.codexKey===m.codexKey&&o.level!==m.level)?"–"+Math.max(...fieldTypes.filter(o=>o.codexKey===m.codexKey).map(o=>o.level!)):forest?"":"–"+Math.max(...meadowLevels(m))} ${element(m.element??"normal")}</span></span></button>`;
       }).join("")}</div>
@@ -73,8 +75,8 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     roster.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
     get("#from").textContent=m.name;
     let selected=0;
-    const region=wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01";
-    const profiles=(wind||pollen||crystal?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m]).map(o=>({...o,drops:fieldDrops(region,o)}));
+    const region=pine?"bell-pines-01":wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01";
+    const profiles=(pine||wind||pollen||crystal?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m]).map(o=>({...o,drops:fieldDrops(region,o)}));
     // มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล (ตารางเดียวกัน) เพดานอุปกรณ์ต่างกันที่ Lv 8
     const oddsLevels=forest?profiles:meadowLevels(m).map(level=>({level,drops:profiles[0]!.drops}));
     const drops=profiles.flatMap(p=>p.drops.map(d=>({...d,level:p.level}))).filter((d,i,all)=>all.findIndex(o=>o.itemTypeId===d.itemTypeId)===i);
