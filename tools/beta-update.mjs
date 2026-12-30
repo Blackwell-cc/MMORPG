@@ -258,16 +258,33 @@ function startServer(root, { title, overrides = {}, hidden = false, consoleLog }
   return pid;
 }
 
-async function waitUp(port, version, ms = 90_000) {
+/**
+ * รอจนพอร์ตตอบรุ่นที่ต้องการ · pid = โปรเซสที่เพิ่งเปิด (G17.61 บน Linux คือตัวเกมเอง): หายไปแล้ว = ไม่รอจนครบเวลา
+ * (Windows เป็นหน้าต่าง cmd ที่ค้างไว้ให้อ่านข้อความ จึงไม่เคยหาย) · หายติดกัน 3 รอบเพื่อไม่ตัดสินตอนหน่วยกำลังเปลี่ยนโปรเซส
+ */
+async function waitUp(port, version, ms = 90_000, pid = 0) {
   const until = Date.now() + ms;
   let last = null;
+  let gone = 0;
   while (Date.now() < until) {
     last = await health(port);
     if (last?.ok && last.version === version) return last;
+    gone = pid && !last && !alive(pid) ? gone + 1 : 0;
+    if (gone >= 3) throw new StepError(`เซิร์ฟเวอร์ (PID ${pid}) ปิดตัวเองก่อนพอร์ต ${port} จะตอบ ดูเหตุในบันทึกของหน่วย: journalctl --user -n 40`);
     await sleep(1000);
   }
   throw new StepError(`พอร์ต ${port} ไม่ขึ้นรุ่น ${version} ใน ${ms / 1000} วินาที (ล่าสุด ${last ? `รุ่น ${last.version}` : "ไม่ตอบ"})`);
 }
+
+/** โปรเซสยังอยู่ไหม · เป็นของผู้ใช้อื่น (EPERM) = ยังอยู่ */
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === "EPERM";
+  }
+};
 
 async function waitDown(port, ms = 20_000) {
   const until = Date.now() + ms;
@@ -433,7 +450,7 @@ async function rollback(old, port, restoreFile) {
   }
   const pid = startServer(oldRoot, { title: `UPCLASS beta ${port} rollback ${old.version}`, overrides: old.sets });
   say(`เปิดรุ่นเดิมในหน้าต่างใหม่ (cmd PID ${pid}) รอ /health…`);
-  await waitUp(port, old.version);
+  await waitUp(port, old.version, undefined, pid);
   smoke(newRoot ?? oldRoot, port);
   const after = inspect(old.saveFile);
   say(`ถอยกลับแล้ว: รุ่น ${old.version} · ผู้เล่นในเซฟ ${after.players} · PID ${portOwner(port)?.pid}`);
@@ -618,7 +635,7 @@ async function main() {
         const pid = startServer(root, { title: `UPCLASS rehearse ${tag}`, overrides, hidden: true, consoleLog: join(dir, `${tag}-console.log`) });
         say(`ซ้อม ${tag}: เปิดบนพอร์ต ${spare} (cmd PID ${pid}) รอ /health รุ่น ${cfg.version}…`);
         try {
-          const h = await waitUp(spare, cfg.version);
+          const h = await waitUp(spare, cfg.version, undefined, pid);
           say(`ซ้อม ${tag}: /health ตอบรุ่น ${h.version} ผู้เล่น ${h.players}`);
           const mismatch = switchMismatches(h, `ซ้อม ${tag}`, tag === "new" ? c.wantMaps : c.old.maps, tag === "new" ? extraSets : c.old.sets);
           need(mismatch.length === 0, `ซ้อม ${tag}: สวิตช์ไม่ตรง ${mismatch.join(" · ")}`);
@@ -678,7 +695,7 @@ async function main() {
       const hidden = values.hidden ? { hidden: true, consoleLog: join(tmpRoot, `start-${stamp}-console.log`) } : {};
       const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}`, overrides: extraSets, ...hidden });
       say(`เปิดรุ่น ${c.fresh.version} ในหน้าต่าง${values.hidden ? "ซ่อน" : "ใหม่"} (cmd PID ${cmdPid}) รอ /health…`);
-      const h = await waitUp(c.fresh.port, c.fresh.version);
+      const h = await waitUp(c.fresh.port, c.fresh.version, undefined, cmdPid);
       say(`/health รุ่น ${h.version} ผู้เล่น ${h.players}`);
       const mismatch = switchMismatches(h, "รุ่นที่เปิด", c.wantMaps);
       need(mismatch.length === 0, `สวิตช์หรือแผนที่ไม่ตรง: ${mismatch.join(" · ")}`);
@@ -730,7 +747,7 @@ async function main() {
   try {
     const cmdPid = startServer(newRoot, { title: `UPCLASS beta ${c.fresh.port} ${c.fresh.version}`, overrides: extraSets });
     say(`เปิดรุ่นใหม่ในหน้าต่างใหม่ (cmd PID ${cmdPid}) รอ /health…`);
-    const h = await waitUp(c.fresh.port, c.fresh.version);
+    const h = await waitUp(c.fresh.port, c.fresh.version, undefined, cmdPid);
     say(`/health รุ่น ${h.version} ผู้เล่น ${h.players}`);
     switchWarnings = switchMismatches(h, "รุ่นใหม่", c.wantMaps);
     smoke(newRoot, c.fresh.port);

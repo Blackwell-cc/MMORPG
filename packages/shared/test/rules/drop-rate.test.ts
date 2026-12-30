@@ -156,6 +156,8 @@ test("ราคารับซื้อ: ของทั่วไปแพงข
     // Wind Rise launched after G6.109. There was no pre-cut native pool.
     // Pin the approved expected sale value rather than inventing a prior price.
     if(key==="wr")assert.ok(Math.abs(m.now/18-15.8577333333333)<1e-9);
+    // (G6.103) หุบสนระฆังเก่าเปิดหลังลดของตกเหมือนกัน: ตรึงรายได้คาดหวังต่อตัวของที่เปิดจริงแทน
+    else if (key === "bp") assert.ok(Math.abs(m.now / 13 - 15.96192307692311) < 1e-9, `bp ${m.now / 13}`);
     else assert.ok(cut > 0.14 && cut < 0.42, `${key} รายได้ลด ${(100 * cut).toFixed(1)}%`);
     assert.ok(loot < 0.15, `${key} ของทั่วไปทำให้รายได้ลด ${(100 * loot).toFixed(1)}%`);
   }
