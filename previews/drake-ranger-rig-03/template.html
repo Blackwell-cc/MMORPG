@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drake Ranger · Archer | UPCLASS Online</title>
+<style>
+@font-face{font-family:P;src:url(FONT_SRC)}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#0e2725;color:#163e39;display:grid;place-items:center;font:16px P,sans-serif}
+main{width:min(100%,1536px,155vh);background:#fbefd3;border:1px solid #c69753}
+canvas{display:block;width:100%}nav,section{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px 10px}
+section{background:#f4e5c6;border-top:1px solid #ddc496}
+button{font:inherit;border:1px solid #c4a670;border-radius:8px;color:#513720;background:#fffaec;min-width:76px;padding:7px 13px;cursor:pointer}
+button:hover{border-color:#bd7a1a;background:#fff}
+button[aria-pressed=true]{background:#164841;color:#fff3cb;border-color:#164841}
+#swap{color:#442403;background:linear-gradient(#ffeab2,#e6af51);border-color:#aa6928}
+i{height:24px;width:1px;background:#c9ac75;margin:0 4px}
+small{font-size:14px;color:#7b5f40}
+@media(max-width:1080px){button{font-size:14px;padding:6px;min-width:48px}nav,section{gap:4px;padding:5px}small,i{display:none}}
+</style>
+<main>
+<canvas width="1920" height="984" aria-label="เทียบโครงพรานเกล็ดมังกรและนักธนู"></canvas>
+<nav aria-label="การเคลื่อนไหว">
+<button id="idle">ยืน</button><button id="walk">เดิน</button><button id="jog">วิ่ง</button><button id="turn">↔ หันกลับ</button>
+<i></i><button id="source">เทียบภาพ 02</button><button id="bones">ดูโครง</button><button id="scale">ขนาดในเกม</button>
+<button id="pause">หยุดภาพ</button><button id="play">เล่นตัวอย่าง</button>
+</nav>
+<section aria-label="สลับอุปกรณ์">
+<button id="swap">⇄ สลับทั้งชุด</button>
+<button data-piece="1">ผ้าคาดหัว</button><button data-piece="2">เสื้อและไหล่</button><button data-piece="4">กางเกงและบูต</button><button data-piece="8">ถุงมือ</button><button data-piece="16">ธนู</button>
+<button id="bare">ถอดชุด</button><button id="empty">เก็บธนู</button><button id="reset">คืนค่า</button>
+</section>
+</main>
+<script type="module">CODE_HERE</script></html>
