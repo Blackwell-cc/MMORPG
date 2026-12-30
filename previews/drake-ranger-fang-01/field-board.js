@@ -7,8 +7,8 @@ function barTop(){
  document.body.style.background='linear-gradient(#06181a99 '+(top-12)+'px, transparent '+top+'px)'
  return top
 }
-let key='',skyKey='',drag
-const usable=i=>i===0||i===2&&plan[1]===5
+let key='',skyKey='',flareKey='',drag
+const usable=i=>i===0||i===3||i===2&&plan[1]===5
 
 const send=(type,rank)=>parent.postMessage({type,rank},location.origin)
 function leave(){send('close')}
@@ -21,11 +21,12 @@ ui.career.textContent='รอยร้าวมังกร ›'
 ui.career.onclick=fracture
 mode.textContent='แรงทะลวง'
 mode.onclick=()=>select(1)
-ui.points.textContent='ทดลองได้ 3 / 12 สกิล'
+ui.points.textContent='ทดลองได้ 4 / 12 สกิล'
 ui.legend.querySelector('.learned').lastChild.textContent='ใช้งานอยู่'
 ui.legend.querySelector('.ready').lastChild.textContent='ปิดอยู่'
 ui.legend.querySelector('.locked').lastChild.textContent='ดูข้อมูล'
 ui.legend.querySelector('.skw-legend-note').textContent='ป้ายใต้สกิล · เงื่อนไขจาก Archer'
+skills[3].desc='ศรระเบิดแล้วปะทุซ้ำที่เดิมหลัง 0.45 วิ ติดตราไฟและเพิ่มรอยร้าวมังกรเพียง 1 ชั้นต่อเป้าต่อชุด'
 skills[2].desc='ชาร์จ 0.77 วิ มังกรทะลุแนวกว้าง เป้าที่มีรอยร้าวครบ 3 ชั้นจะระเบิดรับดาเมจเพิ่มแล้วล้างชั้น'
 skills[1].desc='ศรเขี้ยวมังกรแรงขึ้นทุกครั้งที่ทะลุเป้าตรง ตัวแรกได้ดาเมจปกติ โบนัสสูงสุดที่ตัวที่ 4 ไม่นับคมลมด้านข้าง'
 skills[0].desc='ชาร์จ 0.55 วิ ยิงทะลุแนวศัตรู แตกคมลมสองข้างและสร้างรอยร้าว 5 วิ เพิ่มดาเมจชั้นละ 4% สูงสุด 3 ชั้น'
@@ -66,6 +67,18 @@ function controls(){
   ui.confirm.textContent=skyKey&&usable(2)?'กลับไปยิง · '+skyKey:'กลับสู่สนาม'
   dt.ico.style.cursor=usable(2)?'grab':'default'
  }
+ if(pick===3){
+  const values=levels.querySelectorAll('.skw-value')
+  values[0].firstChild.textContent='ระเบิดแรก'
+  values[0].lastChild.textContent='235% · สูงสุด 6 ตัว'
+  values[1].firstChild.textContent='ปะทุซ้ำ · 0.45 วิ'
+  values[1].lastChild.textContent='110% · รวม 345%'
+  dt.status.textContent='ยิงใส่ฝูงมอน · ยิงซ้ำตอนมีตราไฟเพื่อจุดเชื้อใต้เถ้า'
+  dt.btnMain.textContent='ศรเพลิงปะทุ · Lv.10'
+  dt.btnCost.textContent=flareKey?'ช่อง '+flareKey:'ลากลงแถบลัด'
+  ui.confirm.textContent=flareKey?'กลับไปยิง · '+flareKey:'กลับสู่สนาม'
+  dt.ico.style.cursor='grab'
+ }
  nodes[2].btn.style.cursor=usable(2)?'grab':'pointer'
  ui.confirm.disabled=false
 }
@@ -81,6 +94,10 @@ window.addEventListener('message',e=>{
  if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='field')return
  key=e.data.key
  skyKey=e.data.skyKey
+ flareKey=e.data.flareKey
+ plan[3]=e.data.flare
+ arch[4]=5
+ arch[6]=5
  plan[2]=e.data.sky
  arch[3]=5
  plan[0]=e.data.fang
@@ -90,7 +107,7 @@ window.addEventListener('message',e=>{
  arch[1]=5
  arch[2]=e.data.wing
  fit();render()
- if(e.data.placed!=null)dt.status.textContent=e.data.placed?'วาง'+skills[pick].name+' ที่ช่อง '+(pick===2?skyKey:key)+' แล้ว':'วางไม่ได้ · ตรวจระดับสกิลอีกครั้ง'
+ if(e.data.placed!=null)dt.status.textContent=e.data.placed?'วาง'+skills[pick].name+' ที่ช่อง '+(pick===3?flareKey:pick===2?skyKey:key)+' แล้ว':'วางไม่ได้ · ตรวจระดับสกิลอีกครั้ง'
 })
 
 // Capture inside the iframe until release, even outside its scaled board.
@@ -118,7 +135,7 @@ function sourceFor(el){
  el.style.touchAction='none'
  el.ondragstart=()=>false
  el.onpointerdown=e=>{
-  const id=el===dt.ico?pick:el===nodes[2].btn?2:0
+  const id=el===dt.ico?pick:nodes.findIndex(node=>node.btn===el)
   if(e.button!==0||!e.isPrimary||ui.frame.inert||!usable(id)||!plan[id])return
   endDrag()
   if(pick!==id)select(id)
@@ -129,6 +146,8 @@ function sourceFor(el){
 }
 sourceFor(nodes[0].btn)
 sourceFor(nodes[2].btn)
+sourceFor(nodes[3].btn)
+nodes[3].btn.style.cursor='grab'
 sourceFor(dt.ico)
 nodes[0].btn.style.cursor='grab'
 document.onpointermove=e=>{
