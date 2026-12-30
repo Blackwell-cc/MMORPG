@@ -1394,7 +1394,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   function glove3(b, grip = false, mirror = false) {
     if (!grip && layers?.hand && !motion2?.drawHand) return joint(c, b.hand, () => layers.hand(c, mirror ? "left" : "right", false));
     if (k.wrists === "steel" && !grip) joint(c, b.hand, () => glove2(c));
-    else fist(c, b, k.wrists, grip, mirror);
+    else fist(c, b, layers?.pineMage ? "bark" : k.wrists, grip, mirror);
   }
   c.save();
   c.translate(x, y);

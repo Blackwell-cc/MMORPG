@@ -51,9 +51,17 @@ const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifes
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
 test("(อุปกรณ์ ขั้น B) ไอคอน 247 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 247);
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 272);
 
   for (const type of EQUIPMENT_ITEM_IDS) {
+    if(type.startsWith("bp-")){
+      const icon=pickItemIcon(type,48);
+      assert.deepEqual(icon,{kind:"art",url:"/art/pine-watch/items/"+type+".webp"});
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      const bytes=readFileSync(new URL("../public"+icon.url,import.meta.url));
+      assert.equal(bytes.toString("ascii",8,12),"WEBP");
+      continue;
+    }
     if(type.startsWith("wr-")){
       const icon=pickItemIcon(type,48);
       assert.deepEqual(icon,{kind:"art",url:"/art/wind-rise/items/"+type+".png"});

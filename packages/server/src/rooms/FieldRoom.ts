@@ -371,7 +371,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   protected readonly runtimes = new Map<string, PlayerRuntime>();
   private readonly pinchedUntil=new WeakMap<PlayerRuntime,number>();
   private pinched(rt:PlayerRuntime){return this.now<(this.pinchedUntil.get(rt)??0);}
-  private readonly grovePush = new WeakMap<PlayerRuntime,{start:number;x:number;y:number;distance:number;ram?:boolean}>();
+  private readonly grovePush = new WeakMap<PlayerRuntime,{start:number;x:number;y:number;distance:number;ram?:boolean;fin?:boolean}>();
   private readonly monsterSlow = new WeakMap<PlayerRuntime,{until:number;factor:number}>();
   private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
   protected readonly monsterBrains = new Map<string, MonsterBrain>();
@@ -2381,7 +2381,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const extra = s.shield > 0 ? rt.growth.fractions.take("break",damage,bonus?.break ?? 0) : 0;
       // (G3.10) ดาเมจแบ่งลงโล่กับเลือด: ตัวคูณโล่ของมอน (เสียหลัก > 1) เพิ่มแค่ส่วนที่ลงโล่ ไม่ล้นเป็นดาเมจเลือด · ตั้งการ์ด (< 1) ลดทั้งฮิตแบบเดิม
       const guard = s.shield > 0 ? m.shieldFactor(h.at) : 1;
-      const shieldDamage = guard < 1 ? Math.round(damage*guard) : damage;
+      const shieldDamage = m.absorbShell(guard < 1 ? Math.round(damage*guard) : damage);
       const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, shieldDamage, h.at,
         Math.max(0, guard - 1) + (h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0) + extra / Math.max(1,damage),
         m instanceof OakBrain ? 65 : this.cfg.shieldSplitPct);
@@ -3105,8 +3105,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if(dashed || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId,this.now) || this.now-gust.start>350){
         this.grovePush.delete(rt);
       }else{
-        const t=Math.min(1,(this.now-gust.start)/(gust.ram?240:180));
-        const distance=gust.ram?86.4*t*(2-t):54*t;
+        const t=Math.min(1,(this.now-gust.start)/(gust.fin?370:gust.ram?240:180));
+        const distance=gust.fin?88*t:gust.ram?86.4*t*(2-t):54*t;
         // Stop at the first obstacle, even on a long server tick.
         while(gust.distance<distance){
           const step=Math.min(3,distance-gust.distance);
@@ -3634,6 +3634,15 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
+    if(sourceKey==="bp-resin-spider")this.monsterSlow.set(rt,{until:this.now+2000,factor:.6});
+    if(sourceKey==="bp-bell-tortoise"){
+      this.pinchedUntil.set(rt,Math.max(this.pinchedUntil.get(rt)??0,this.now+760));
+      rt.buffered=null;
+    }
+    if(sourceKey==="bp-needle-fin"){
+      const a=Math.atan2(p.y-from.y,p.x-from.x);
+      this.grovePush.set(rt,{start:this.now,x:Math.cos(a),y:Math.sin(a),distance:0,fin:true});
+    }
     if(sourceKey==="wr-crab" && attack.area?.shape==="rect"){
       const a=attack.area;
       if(Math.abs((p.y-a.y)*Math.cos(a.angle)-(p.x-a.x)*Math.sin(a.angle))<=26){

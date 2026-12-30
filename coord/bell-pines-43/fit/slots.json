@@ -1,0 +1,256 @@
+[
+  {
+    "id": "bp-warrior-0",
+    "name": "หมวกเกราะหูพยัคฆ์",
+    "slot": "head",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-ram-helm",
+    "alternate": "hw-maple-helm"
+  },
+  {
+    "id": "bp-warrior-1",
+    "name": "เกราะเขี้ยวผู้พิทักษ์",
+    "slot": "body",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-jacket-warrior",
+    "alternate": "hw-scarlet-mantle"
+  },
+  {
+    "id": "bp-warrior-2",
+    "name": "กางเกงเกราะสนสำริด",
+    "slot": "legs",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-trousers-warrior",
+    "alternate": "hw-maple-legs"
+  },
+  {
+    "id": "bp-warrior-3",
+    "name": "ดาบยาวสันอำพัน",
+    "slot": "right-hand",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-needle-sword",
+    "alternate": "hw-maple-saber"
+  },
+  {
+    "id": "bp-warrior-4",
+    "name": "โล่ระฆังไพร",
+    "slot": "left-hand",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-compass-shield",
+    "alternate": "hw-maple-wall"
+  },
+  {
+    "id": "bp-mage-0",
+    "name": "หมวกเวทลูกสน",
+    "slot": "head",
+    "roles": [
+      "Mage"
+    ],
+    "socket": "wr-oat-hat",
+    "alternate": "hw-maple-hat"
+  },
+  {
+    "id": "bp-mage-1",
+    "name": "เสื้อคลุมกิ่งอำพัน",
+    "slot": "body",
+    "roles": [
+      "Mage"
+    ],
+    "socket": "wr-jacket-mage",
+    "alternate": "hw-scarlet-mantle"
+  },
+  {
+    "id": "bp-mage-2",
+    "name": "กางเกงชายปักสน",
+    "slot": "legs",
+    "roles": [
+      "Mage"
+    ],
+    "socket": "wr-trousers-mage",
+    "alternate": "hw-maple-legs"
+  },
+  {
+    "id": "bp-mage-3",
+    "name": "คทารากอำพัน",
+    "slot": "right-hand",
+    "roles": [
+      "Mage",
+      "Cleric"
+    ],
+    "socket": "wr-fin-staff",
+    "alternate": "hw-maple-staff"
+  },
+  {
+    "id": "bp-mage-4",
+    "name": "ตำราเรซินโบราณ",
+    "slot": "left-hand",
+    "roles": [
+      "Mage",
+      "Cleric"
+    ],
+    "socket": "wr-atlas",
+    "alternate": "hw-maple-book"
+  },
+  {
+    "id": "bp-archer-0",
+    "name": "ฮู้ดเข็มสน",
+    "slot": "head",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-kite-hood",
+    "alternate": "hw-maple-hood"
+  },
+  {
+    "id": "bp-archer-1",
+    "name": "เสื้อพรานคอขน",
+    "slot": "body",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-jacket-archer",
+    "alternate": "hw-scarlet-mantle"
+  },
+  {
+    "id": "bp-archer-2",
+    "name": "กางเกงพรานไพร",
+    "slot": "legs",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-trousers-archer",
+    "alternate": "hw-maple-legs"
+  },
+  {
+    "id": "bp-archer-3",
+    "name": "ธนูรากสนโค้ง",
+    "slot": "right-hand",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-horn-bow",
+    "alternate": "hw-maple-bow"
+  },
+  {
+    "id": "bp-archer-4",
+    "name": "ซองลูกธนูหงอนชาด",
+    "slot": "left-hand",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-oat-quiver",
+    "alternate": "hw-maple-quiver"
+  },
+  {
+    "id": "bp-assassin-0",
+    "name": "หน้ากากผ้าเงาชาด",
+    "slot": "head",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wr-wind-mask",
+    "alternate": "fs-maple-band"
+  },
+  {
+    "id": "bp-assassin-1",
+    "name": "เสื้อกรงเล็บเงา",
+    "slot": "body",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wr-jacket-assassin",
+    "alternate": "hw-scarlet-mantle"
+  },
+  {
+    "id": "bp-assassin-2",
+    "name": "กางเกงเงาสน",
+    "slot": "legs",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wr-trousers-assassin",
+    "alternate": "hw-maple-legs"
+  },
+  {
+    "id": "bp-assassin-3",
+    "name": "มีดเขี้ยวสน",
+    "slot": "right-hand",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wind-compass-dagger",
+    "alternate": "hw-maple-dagger"
+  },
+  {
+    "id": "bp-assassin-4",
+    "name": "มีดเขี้ยวสน (รอง)",
+    "slot": "left-hand",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wind-compass-dagger-off",
+    "alternate": "hw-maple-dagger-off"
+  },
+  {
+    "id": "bp-cleric-0",
+    "name": "หมวกพิธีรวงสน",
+    "slot": "head",
+    "roles": [
+      "Cleric"
+    ],
+    "socket": "wr-choral-cap",
+    "alternate": "hw-maple-hat"
+  },
+  {
+    "id": "bp-cleric-1",
+    "name": "เสื้อคลุมพิธีระฆัง",
+    "slot": "body",
+    "roles": [
+      "Cleric"
+    ],
+    "socket": "wr-jacket-cleric",
+    "alternate": "hw-scarlet-mantle"
+  },
+  {
+    "id": "bp-cleric-2",
+    "name": "กางเกงชายผ้าพิธี",
+    "slot": "legs",
+    "roles": [
+      "Cleric"
+    ],
+    "socket": "wr-trousers-cleric",
+    "alternate": "hw-maple-legs"
+  },
+  {
+    "id": "bp-cleric-3",
+    "name": "คทาระฆังสำริด",
+    "slot": "right-hand",
+    "roles": [
+      "Mage",
+      "Cleric"
+    ],
+    "socket": "wr-bell-scepter",
+    "alternate": "hw-maple-staff"
+  },
+  {
+    "id": "bp-cleric-4",
+    "name": "ตำราเสียงกังวาน",
+    "slot": "left-hand",
+    "roles": [
+      "Mage",
+      "Cleric"
+    ],
+    "socket": "wr-hymnal",
+    "alternate": "hw-maple-book"
+  }
+]

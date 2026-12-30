@@ -116,7 +116,8 @@ export class MageArt {
     if (customHead || look.classHead) kit.head = "none";
     const pose = studio.rig(kit,{walk:false,ms:0,distance:0});
     const {customHead:portraitHead,motion}=look.forPose(pose);
-    studio.actor(c,{...layers,...base,outfit03:look.outfit03,customHead:portraitHead},"mage",kit,guardianStaffOn(bits)?233:204,507,1,1,false,motion);
+    const wide=outfit03?.wideStaff || outfit03?.pineMage;
+    studio.actor(c,{...layers,...base,outfit03:look.outfit03,customHead:portraitHead},"mage",kit,guardianStaffOn(bits)?233:wide?208:204,507,wide ? .94 : 1,1,false,motion);
     return true;
 
   }
