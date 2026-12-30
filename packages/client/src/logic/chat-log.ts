@@ -15,7 +15,7 @@ export const CHAT_TAGS: Readonly<Record<Exclude<ChatKind, "chat">, { tag: string
   trade: { tag: "ร้านค้า", color: "#a0efc6" },
 };
 
-/** แท็บแชต A (G11.13): ทั้งหมด โลก ปาร์ตี้ กิลด์ ส่วนตัว · ระบบอยู่ในปุ่ม ••• */
+/** แท็บแชต A (G11.13) · (G11.67 เจ้าของสั่ง 30 ธ.ค. 2026) ทั้งหมด = คนคุยกันเท่านั้น · ระบบ = EXP ของที่ได้ ร้านค้า และทุกบรรทัดที่ไม่ใช่คนพิมพ์ */
 export const CHAT_TABS = [
   { id: "all", label: "ทั้งหมด" },
   { id: "world", label: "โลก" },
@@ -56,10 +56,13 @@ export function senderLabel(name: string): string {
 }
 
 export class ChatLog {
-  private readonly lines: ChatLine[] = [];
+  /** (G11.67) เก็บแยกกัน: บรรทัดระบบตอนฟาร์มไม่ดันข้อความคนคุยหายจากประวัติ */
+  private readonly talk: ChatLine[] = [];
+  private readonly system: ChatLine[] = [];
   private readonly ids = new Set<string>();
   private blocked: ReadonlySet<string> = new Set();
 
+  /** max = จำนวนบรรทัดล่าสุดที่เก็บ ของแต่ละแบบ */
   constructor(private readonly max = 100) {}
 
   /** เพิ่มบรรทัด (ระบบ: ฉากเรียกครั้งเดียวต่อเหตุการณ์ · ผู้เล่น: ตามรหัสข้อความ ได้ซ้ำไม่ขึ้นซ้ำ) */
@@ -68,15 +71,13 @@ export class ChatLog {
       const e = line.chat;
       if (!e || this.ids.has(e.id) || !e.text.trim()) return false;
       this.ids.add(e.id);
-      this.lines.push({ kind: "chat", text: e.text, chat: e });
+      this.talk.push({ kind: "chat", text: e.text, chat: e });
+      while (this.talk.length > this.max) this.ids.delete(this.talk.shift()!.chat!.id);
     } else {
       const text = line.text.trim();
       if (!text) return false;
-      this.lines.push({ kind: line.kind, text });
-    }
-    while (this.lines.length > this.max) {
-      const gone = this.lines.shift();
-      if (gone?.chat) this.ids.delete(gone.chat.id);
+      this.system.push({ kind: line.kind, text });
+      while (this.system.length > this.max) this.system.shift();
     }
     return true;
   }
@@ -88,13 +89,14 @@ export class ChatLog {
 
   /** บรรทัดล่าสุด n บรรทัดของแท็บนี้ (เก่าไปใหม่) */
   visible(tab: ChatTabId, n: number): ChatLine[] {
-    return this.lines.filter((l) => inTab(l, tab) && !(l.chat && this.blocked.has(l.chat.fromId))).slice(-n);
+    if (tab === "system") return this.system.slice(-n);
+    return this.talk.filter(({ chat }) => !!chat && (tab === "all" || chat.channel === tab) && !this.blocked.has(chat.fromId)).slice(-n);
   }
 
   /** คนที่คุยส่วนตัวด้วยล่าสุด (ไม่ใช่ตัวเรา) */
   lastWhisperPeer(selfId: string | undefined): { playerId: string; name: string } | undefined {
-    for (let i = this.lines.length - 1; i >= 0; i--) {
-      const e = this.lines[i]!.chat;
+    for (let i = this.talk.length - 1; i >= 0; i--) {
+      const e = this.talk[i]!.chat;
       if (e?.channel !== "whisper") continue;
       if (this.blocked.has(e.fromId)) continue;
       if (e.fromId !== selfId) return { playerId: e.fromId, name: e.fromName };
@@ -104,19 +106,12 @@ export class ChatLog {
   }
 
   find(messageId: string): ChatEvent | undefined {
-    return this.lines.find((l) => l.chat?.id === messageId)?.chat;
+    return this.talk.find((l) => l.chat?.id === messageId)?.chat;
   }
 
   get size(): number {
-    return this.lines.length;
+    return this.talk.length + this.system.length;
   }
-}
-
-function inTab(l: ChatLine, tab: ChatTabId): boolean {
-  if (tab === "all") return true;
-  if (tab === "system") return l.kind !== "chat";
-  if (tab === "guild") return false;
-  return l.kind === "chat" && l.chat?.channel === tab;
 }
 
 /** (G11.58) Safari บนคอมส่ง Enter ที่ยืนยันตัวอักษรหลัง compositionend · มือถือไม่ใช่: แป้น Android จบการผสมก่อน Enter จริงของผู้เล่นพอดี */
@@ -148,6 +143,8 @@ export const CHAT_TEXT = {
   typing: handWords("Enter ส่ง · Esc ออก", "พิมพ์ข้อความ"),
   guildClosed: "แชตกิลด์จะเปิดเมื่อมีระบบกิลด์",
   noPeer: "กดชื่อผู้เล่นในแชต แล้วเลือกกระซิบ",
+  /** (G11.67) แท็บทั้งหมดยังว่าง: บอกว่า EXP และของที่ได้ย้ายไปไหน */
+  noTalk: "ยังไม่มีข้อความคุยกัน · EXP และของที่ได้อยู่ในแท็บระบบ",
   more: "เพิ่มเติม",
   blockedList: "ผู้เล่นที่บล็อก",
   blockedNone: "ยังไม่ได้บล็อกใคร",

@@ -28,6 +28,8 @@ import { keepInside } from "./shop-d2.ts";
 export const CHAT_A_W = 489;
 export const CHAT_A_MIN_W = 385;
 export const CHAT_A_H = 266;
+/** (G11.67) แคบกว่านี้หกแท็บกับปุ่ม ••• ไม่พอหนึ่งแถว: ลดระยะข้างคำ */
+const CHAT_A_TIGHT_W = 445;
 
 export interface ChatTarget {
   playerId: string;
@@ -66,7 +68,8 @@ const CSS = `
 .chat-a-tab{border:0;background:none;color:#fff4d9;font:600 19px/1.4 Prompt,Tahoma,sans-serif;padding:4px 9px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .chat-a-tab.on{color:#3b2911;background:linear-gradient(#ffecac,#e9b457);box-shadow:0 2px #8d6025}
 .chat-a-tab.more{color:#ebcd87;padding:4px 4px;letter-spacing:1px}
-.chat-a-tab.more.on{color:#3b2911}
+.chat-a.tight .chat-a-tab{font-size:18px;padding:4px 5px}
+.chat-a.tight .chat-a-tab.more{padding:4px 2px}
 .chat-a-tab:focus-visible,.chat-a-chan:focus-visible,.chat-a-send:focus-visible,.chat-a-name:focus-visible{outline:3px solid #fff2ad;outline-offset:1px}
 .chat-a-peer{flex:none;display:flex;align-items:center;gap:12px;padding:5px 7px;border-bottom:1px solid #92c1a355;font-size:19px}
 .chat-a-peer strong{color:#ffdd92}.chat-a-peer small{margin-left:auto;color:#b3e3d2;font-size:17px}
@@ -147,6 +150,7 @@ export class ChatPanel {
   readonly box: HTMLDivElement;
   private readonly log = new ChatLog();
   private readonly tabs = new Map<ChatTabId, HTMLButtonElement>();
+  private readonly more: HTMLButtonElement;
   private readonly peerRow: HTMLDivElement;
   private readonly feed: HTMLDivElement;
   private readonly composer: HTMLDivElement;
@@ -182,16 +186,16 @@ export class ChatPanel {
     const tabs = el("div", "chat-a-tabs", this.box);
     tabs.setAttribute("role", "tablist");
     for (const t of CHAT_TABS) {
-      const b = button(t.id === "system" ? "chat-a-tab more" : "chat-a-tab", tabs, t.id === "system" ? "•••" : t.label);
+      const b = button("chat-a-tab", tabs, t.label);
       b.dataset.tab = t.id;
       b.setAttribute("role", "tab");
-      if (t.id === "system") {
-        b.title = CHAT_TEXT.more;
-        b.setAttribute("aria-label", CHAT_TEXT.more);
-        b.addEventListener("click", () => this.openMore(b));
-      } else b.addEventListener("click", () => this.selectTab(t.id));
+      b.addEventListener("click", () => this.selectTab(t.id));
       this.tabs.set(t.id, b);
     }
+    this.more = button("chat-a-tab more", tabs, "•••");
+    this.more.title = CHAT_TEXT.more;
+    this.more.setAttribute("aria-label", CHAT_TEXT.more);
+    this.more.addEventListener("click", () => this.openMore());
     this.peerRow = el("div", "chat-a-peer", this.box);
     this.feed = el("div", "chat-a-feed", this.box);
     this.feed.setAttribute("aria-live", "polite");
@@ -243,13 +247,15 @@ export class ChatPanel {
   setWidth(designW: number): void {
     this.width = Math.max(CHAT_A_MIN_W, Math.min(CHAT_A_W, Math.round(designW)));
     this.box.style.width = `${this.width}px`;
+    this.box.classList.toggle("tight", this.width < CHAT_A_TIGHT_W);
   }
 
   /** คืน false = ข้อความเดิมที่เคยขึ้นแล้ว */
   add(line: ChatLine): boolean {
     if (!this.log.add(line)) return false;
     if (line.chat?.channel === "whisper" && !this.peer) this.peer = this.log.lastWhisperPeer(this.hooks?.selfId());
-    this.render();
+    // (G11.67) บรรทัดระบบเข้ามาตอนเปิดช่องคุยอยู่: เก็บไว้เฉย ๆ ไม่วาดรายการใหม่
+    if (line.kind === "chat" || this.tab === "system") this.render();
     return true;
   }
 
@@ -346,9 +352,10 @@ export class ChatPanel {
       else el("small", "", this.peerRow).textContent = CHAT_TEXT.privateNote;
     }
     const rows = this.log.visible(this.tab, 100).map((l) => this.row(l, self));
-    if (!rows.length && (this.tab === "guild" || (this.tab === "whisper" && !this.peer))) {
+    const empty = this.tab === "all" ? CHAT_TEXT.noTalk : this.tab === "guild" ? CHAT_TEXT.guildClosed : this.tab === "whisper" && !this.peer ? CHAT_TEXT.noPeer : "";
+    if (!rows.length && empty) {
       const note = el("div", "chat-a-empty");
-      note.textContent = this.tab === "guild" ? CHAT_TEXT.guildClosed : CHAT_TEXT.noPeer;
+      note.textContent = empty;
       rows.push(note);
     }
     this.feed.replaceChildren(...rows);
@@ -523,11 +530,10 @@ export class ChatPanel {
     (pop.querySelector("button:not(:disabled)") as HTMLButtonElement | null)?.focus();
   }
 
-  private openMore(anchor: HTMLButtonElement): void {
+  /** ปุ่ม •••: รายชื่อที่บล็อก */
+  private openMore(): void {
     const pop = this.openPop("more", "chat-a-pop");
     Object.assign(pop.style, { right: "8px", top: "52px" });
-    const sys = button("chat-a-do", pop, "ข้อความระบบ");
-    sys.addEventListener("click", () => this.selectTab("system"));
     el("div", "chat-a-cap", pop).textContent = CHAT_TEXT.blockedList;
     if (!this.blocked.length) {
       const none = button("chat-a-do", pop, CHAT_TEXT.blockedNone);
@@ -541,8 +547,10 @@ export class ChatPanel {
         this.hooks?.block(b, false);
       });
     }
-    anchor.setAttribute("aria-expanded", "true");
-    sys.focus();
+    this.more.setAttribute("aria-expanded", "true");
+    // ไม่มีชื่อให้กด: ให้เมนูถือโฟกัสเอง Esc จะได้ปิดได้
+    pop.tabIndex = -1;
+    ((pop.querySelector("button:not(:disabled)") as HTMLButtonElement | null) ?? pop).focus();
   }
 
   private openNameMenu(anchor: HTMLElement, who: ChatTarget, e: ChatEvent): void {
@@ -611,7 +619,7 @@ export class ChatPanel {
     pop.off?.();
     pop.remove();
     this.pop = undefined;
-    this.tabs.get("system")?.setAttribute("aria-expanded", "false");
+    this.more.setAttribute("aria-expanded", "false");
   }
 
   // ---------- กล่องยืนยัน ----------

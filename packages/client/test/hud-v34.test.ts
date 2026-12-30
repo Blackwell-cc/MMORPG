@@ -93,21 +93,20 @@ test("sellInventory อ่าน InventorySnapshot.stacks · รูปแบบ�
   assert.equal(sellInventory(r(null)), undefined);
 });
 
-test("แชท: แท็บทั้งหมดและระบบเห็นบรรทัดในเครื่อง แท็บผู้เล่นไม่เห็นบรรทัดระบบ · เก็บแค่ 50 บรรทัดล่าสุด (ตั้งได้) · บรรทัดซ้ำจริงขึ้นทั้งสองครั้ง", () => {
+test("แชท: (G11.67) เฉพาะแท็บระบบเห็นบรรทัดในเครื่อง แท็บทั้งหมดและแท็บผู้เล่นไม่เห็น · เก็บแค่ 50 บรรทัดล่าสุด (ตั้งได้) · บรรทัดซ้ำจริงขึ้นทั้งสองครั้ง", () => {
   const log = new ChatLog(50);
   assert.equal(log.add({ kind: "system", text: "  " }), false);
   log.add({ kind: "loot", text: "ได้ เจลสไลม์ ×1" });
   log.add({ kind: "loot", text: "ได้ เจลสไลม์ ×1" });
-  assert.equal(log.visible("all", 4).length, 2);
   assert.equal(log.visible("system", 4).length, 2);
-  for (const t of ["world", "party", "guild", "whisper"] as const) assert.deepEqual(log.visible(t, 4), []);
+  for (const t of ["all", "world", "party", "guild", "whisper"] as const) assert.deepEqual(log.visible(t, 4), []);
   for (let i = 0; i < 60; i++) log.add({ kind: "system", text: `บรรทัด ${i}` });
   assert.equal(log.size, 50);
   assert.deepEqual(
-    log.visible("all", 2).map((l) => l.text),
+    log.visible("system", 2).map((l) => l.text),
     ["บรรทัด 58", "บรรทัด 59"],
   );
-  // แชต A (G11.13): ทั้งหมด โลก ปาร์ตี้ กิลด์ ส่วนตัว + ระบบใต้ปุ่ม •••
+  // แชต A (G11.13): ทั้งหมด โลก ปาร์ตี้ กิลด์ ส่วนตัว ระบบ (G11.67 ออกจากปุ่ม •••)
   assert.deepEqual(
     CHAT_TABS.map((t) => t.id),
     ["all", "world", "party", "guild", "whisper", "system"],
