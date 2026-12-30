@@ -138,7 +138,7 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
   const before = calc(src, from);
   const after = calc(src, plus(from, add));
   const novice = src.combat.profile === "novice";
-  const other = noviceClassOf(src.jobId) === "mage" ? "atk" : "matk";
+  const other = (noviceClassOf(src.jobId) === "mage" || src.jobId==="cleric") ? "atk" : "matk";
   const lines = KEYS.flatMap((key) => {
     const a=after[key], b=before[key];
     if (typeof a !== "number" || typeof b !== "number" || a === b) return [];

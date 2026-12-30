@@ -13,12 +13,12 @@
 import * as ITEM_DATA from "@upclass/shared/data/items.ts";
 import type { WornGear } from "./warrior-look.ts";
 
-export type JobKey = "novice" | "warrior" | "archer" | "mage" | "assassin";
+export type JobKey = "novice" | "warrior" | "archer" | "mage" | "assassin" | "cleric";
 
 /** อาชีพที่เห็นจากสถานะผู้เล่น (PlayerState: novice archerTrial mageTrial) */
-export function jobKeyOf(p: { assassinTrial?: boolean; novice?: boolean; archerTrial?: boolean; mageTrial?: boolean }): JobKey {
+export function jobKeyOf(p: { appearance?: string; assassinTrial?: boolean; novice?: boolean; archerTrial?: boolean; mageTrial?: boolean }): JobKey {
   if (p.novice) return "novice";
-  return p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
+  return p.appearance==="cleric.sun" ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
 }
 
 /** จังหวะ (วินาที) */

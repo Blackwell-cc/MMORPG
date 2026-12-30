@@ -1,3 +1,5 @@
+import {book as clericBook,limit as clericLimit} from "@upclass/shared/data/cleric-plan.ts";
+import { CLERIC_SKILLS } from "@upclass/shared/data/cleric.ts";
 import { ASSASSIN_SKILL_BOOK, TRIAL_POINTS, DAGGERS, critPoints } from "@upclass/shared/data/assassin.ts";
 import { GROWTH, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { emptyGearTotals, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
@@ -190,7 +192,7 @@ export class GrowthSeat {
   fractions = new GearFractions();
 
 
-  get mageSkills(): boolean { return this.trialRanged && !this.archerTrial; }
+  get mageSkills(): boolean { return this.trialRanged && !this.archerTrial && !this.clericTrial; }
   /** (G5.81 แชมป์ ทีม H) ตัวละครสาย Novice ที่ยังไม่เปลี่ยนอาชีพ: ใช้ผังสกิล Novice (data/novice-skills.ts) เท่านั้น */
   get noviceTree(): boolean { return this.noviceProfile && noviceClassOf(this.jobId) === "novice"; }
   /** (G5.81) ผลของสกิล Novice ตามระดับที่ลงไว้ · ไม่อยู่ผัง Novice (เปลี่ยนอาชีพแล้ว) = 0 ท่าติดตัว Novice หยุดทำงาน */
@@ -206,7 +208,7 @@ export class GrowthSeat {
     return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel, this.jobId)-this.classPoints);
   }
   /** (G5.92) แต้มตั้งต้นของผังอาชีพ (9 · G5.108) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
-  get classPoints(): number { return this.assassinTrial && !this.noviceProfile ? TRIAL_POINTS - skillPointsEarned(this.jobLevel) : classStartPoints(this.noviceTree); }
+  get classPoints(): number { if(this.clericFull && !this.noviceProfile)return clericLimit-skillPointsEarned(this.jobLevel,this.jobId); return this.assassinTrial && !this.noviceProfile ? TRIAL_POINTS - skillPointsEarned(this.jobLevel) : classStartPoints(this.noviceTree); }
   mageSkillRank(id: string): number {
     const skill=MAGE_SKILL_BOOK.get(id);
     if (!this.mageSkills || !skill) return 0;
@@ -216,7 +218,11 @@ export class GrowthSeat {
   }
 
   assassinTrial = false;
-  configureTrial(ranged: boolean, archer: boolean, assassin = false) {
+  clericTrial = false;
+  get clericFull(){return this.clericLight && (this.noviceProfile || process.env.UPCLASS_CLERIC_FULL==="1");}
+  get clericLight(){return this.clericTrial && (this.noviceProfile ? this.jobId==="cleric" : process.env.UPCLASS_ENV!=="production" && process.env.UPCLASS_CLERIC_LIGHT==="1");}
+  configureTrial(ranged: boolean, archer: boolean, assassin = false, cleric = false) {
+    this.clericTrial = cleric;
     this.assassinTrial = assassin;
     this.trialRanged = ranged;
     this.archerTrial = archer;
@@ -325,6 +331,13 @@ export class GrowthSeat {
       result.skillPoints = noviceSkillPointsLeft(this.jobLevel, this.record.skillsLearned);
     }
     result.skillTree = this.assassinTrial ? "assassin" : this.noviceTree ? "novice" : this.archerTrial ? "archer" : this.mageSkills ? "mage" : "warrior";
+    if (this.clericTrial) {
+      result.jobId = "cleric";
+      result.skillRanks = this.clericLight ? skillRanksOf(this.record.skillsLearned,(this.clericFull?clericBook:CLERIC_SKILLS).values()) : {};
+      result.skillPoints = this.clericLight ? skillPointsLeft(this.jobLevel,this.record.skillsLearned,this.classPoints,this.jobId) : 0;
+      delete result.skillTree;
+      delete result.mageSkillReset;
+    }
     if (skillResetNeedsTicket(level)) result.skillResetNeedsTicket = true;
     return result;
   }
@@ -471,6 +484,9 @@ async function decideGrowth(
   }
   const reset=raw["resetMage"]===true;
   const out=await ledger.commitSkills({playerId:ctx.playerId,requestId,decide:cur=>{
+    if (seat.clericTrial) return seat.clericLight && !reset
+      ? decideLearn(jobLevel,cur.skillsLearned,raw["ranks"],seat.clericFull?clericBook:CLERIC_SKILLS,seat.classPoints,seat.jobId)
+      : {ok:false,reason:"class-locked"};
     if (reset) {
       if (!seat.mageSkillTesting) return {ok:false,reason:"bad-request"};
       const kept=Object.fromEntries(Object.entries(cur.skillsLearned).filter(([id])=>!MAGE_SKILL_BOOK.has(id)));

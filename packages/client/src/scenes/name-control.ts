@@ -33,7 +33,9 @@ export class NameControl {
   private readonly screen: NameScreen;
 
   setClass(job: TrialJob) {
-    this.screen.creator.setClass(job);
+    const cleric=job==="mage" && import.meta.env?.DEV && import.meta.env.VITE_UPCLASS_CLERIC==="1"
+      && new URLSearchParams(location.search).get("cleric")==="1";
+    this.screen.creator.setClass(cleric?"cleric":job);
   }
   private submitted?: { requestId: string; appearance: string };
   private current = "";

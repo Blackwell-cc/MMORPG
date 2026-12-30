@@ -1,3 +1,4 @@
+import { CLERIC_PATH } from "../ui/cleric-career.ts";
 import { gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
 import { DAGGERS, KNIFE_HOLD, KNIFE_MOVES, SHADOW_REACH, stepFactor } from "@upclass/shared/data/assassin.ts";
@@ -1348,7 +1349,7 @@ export class FieldScene extends Phaser.Scene {
     this.frameTouch(now);
     if (this.naming?.open) {
       const player = this.link.state?.players?.get(this.link.sessionId);
-      if (player) this.naming.setClass(player.assassinTrial ? "assassin" : player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
+      if (player) this.naming.setClass(player.appearance==="cleric.sun" ? "cleric" : player.assassinTrial ? "assassin" : player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
     }
     if (this.arrival?.waitForName(this.link.status, this.link.entryName, !!this.naming?.open)) {
       this.keyTaps.clear();
@@ -1932,7 +1933,7 @@ export class FieldScene extends Phaser.Scene {
     this.classWatch.settle();
     this.liveClass = run.to;
     this.world.playSound?.("levelUp");
-    const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH, mage: MAGE_PATH, assassin: ASSASSIN_PATH }).find((c) => c.id === run.to);
+    const path = classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH, mage: MAGE_PATH, assassin:ASSASSIN_PATH,cleric:CLERIC_PATH }).find((c) => c.id === run.to);
     if (path) this.classTitle?.show(run.to, path.name, path.english, performance.now() / 1000);
     if (!this.town) {
       const help = run.to === "archer" ? ARCHER_HELP : run.to === "mage" ? RANGED_HELP : TH.help;
@@ -2997,7 +2998,7 @@ export class FieldScene extends Phaser.Scene {
     this.classPathPage??=new ClassPathPage(document.body,{
       player:()=>{const me=this.link.state?.players?.get(this.link.sessionId);return me?{name:me.name,level:me.level}:undefined;},
       growth:()=>this.lastGrowth,
-      paths:()=>classPaths({warrior:WARRIOR_PATH,archer:ARCHER_PATH,mage:MAGE_PATH,assassin:ASSASSIN_PATH}),
+      paths:()=>classPaths({warrior:WARRIOR_PATH,archer:ARCHER_PATH,mage:MAGE_PATH,assassin:ASSASSIN_PATH,cleric:CLERIC_PATH}),
       state:()=>{
         const level=this.link.state?.players?.get(this.link.sessionId)?.level??0;
         if(this.growthJob!=="novice")return "classed";
@@ -3688,7 +3689,7 @@ export class FieldScene extends Phaser.Scene {
     this.growthJob = g.jobId;
     this.lastGrowth = g;
     this.classPathPage?.update();
-    this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer",assassin:"Assassin"}[g.jobId] ?? "Novice") : undefined;
+    this.noviceJobLabel = g.combat?.profile === "novice" ? ({novice:"Novice",warrior:"Warrior",mage:"Mage",archer:"Archer",assassin:"Assassin",cleric:"Cleric"}[g.jobId] ?? "Novice") : undefined;
     this.ownRate = attackRate(g.combat);
     this.gate.setRate(this.ownRate);
     // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล

@@ -1,0 +1,93 @@
+.cleric-light-layer {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cleric-live-board {
+  position: fixed !important;
+  inset: 0 !important;
+  background: #04191f80;
+  z-index: 11000;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.ahud-hit.cleric-slot {
+  opacity: 1 !important;
+  overflow: visible !important;
+}
+.cleric-face {
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  border-radius: 14%;
+  background-size: 404% 404%;
+  box-shadow: inset 0 0 0 1.5px #e6bc78;
+  display: grid;
+  place-items: center;
+}
+.cleric-face b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: #fff1c6;
+  color: #442b13;
+  border-radius: 5px;
+  padding: 0px 5px;
+  font:
+    600 16px Prompt,
+    sans-serif;
+  z-index: 1;
+}
+.cleric-face span {
+  color: white;
+  font:
+    600 22px Prompt,
+    sans-serif;
+  text-shadow: 0 2px 4px #000;
+  z-index: 1;
+}
+.cleric-face:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(#0a1722c4 var(--cd, 0%), transparent 0);
+  border-radius: inherit;
+}
+.cleric-slot:hover .cleric-face {
+  filter: brightness(1.2);
+  outline: 2px solid #fff4ac;
+}
+.cleric-slot:active .cleric-face {
+  transform: scale(0.94);
+}
+
+.cleric-extra {
+  pointer-events: auto !important;
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: #162526;
+  border-radius: 14%;
+  cursor: pointer;
+}
+
+.cleric-recipient {
+  position: fixed;
+  top: 158px;
+  left: 18px;
+  padding: 5px;
+  color: #fff1c9;
+  background: #123732;
+  border: 1px solid #e4b052;
+  border-radius: 6px;
+  font:
+    500 13px Prompt,
+    sans-serif;
+  z-index: 20;
+}
+
+/* Leave the pending plan mounted while the modal owns input and focus. */
+.cleric-live-board:has(.wc-dialog[open]) { background: transparent; }
+.cleric-live-board:has(.wc-dialog[open]) > .d2-stage { opacity: 0; pointer-events: none; }

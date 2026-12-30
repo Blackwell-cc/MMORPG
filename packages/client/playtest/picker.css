@@ -42,3 +42,5 @@ i{width:10px;height:10px;border:solid currentColor;border-width:2px 2px 0 0;tran
 @media(max-width:480px){.cards button{padding:12px 2px}.cards strong{font-size:13px}.cards button>span:not(.portrait){font-size:10px}#note{font-size:12px}}
 
 .account-line{font-size:13px;color:#d6d8bf;margin:16px 0 0}.account-line button{font-size:13px;color:#f3cd82;text-decoration:underline;padding:4px 7px}
+
+@media(min-width:661px){.cards:has([data-card=cleric]:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))} main:has([data-card=cleric]:not([hidden])){max-width:1120px}}

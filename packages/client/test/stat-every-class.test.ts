@@ -14,12 +14,12 @@ import { previewInSync, previewShort, previewText, statPreview, type PreviewSour
 before(() => setNoviceMode(true));
 after(() => setNoviceMode(false));
 
-const JOBS: readonly NoviceClass[] = ["novice", "warrior", "archer", "mage", "assassin"];
+const JOBS: readonly NoviceClass[] = ["novice", "warrior", "archer", "mage", "assassin", "cleric"];
 const zero = () => Object.fromEntries(STAT_IDS.map((id) => [id, 0])) as Record<StatId, number>;
 /** สิ่งที่เซิร์ฟเวอร์ส่งให้หน้าต่างจริง (S2C.growth) */
 function windowOf(job: NoviceClass, level: number, added: Partial<Record<StatId, number>>, skillsLearned: Record<string, number> = {}): PreviewSource {
   const seat = new GrowthSeat({ jobId: job, jobLevel: 5, jobExp: 0, record: { statsAdded: { ...zero(), ...added }, skillsLearned } } as never, level);
-  seat.configureTrial(job === "mage" || job === "archer", job === "archer");
+  seat.configureTrial(job === "mage" || job === "cleric" || job === "archer", job === "archer");
   seat.bowWorn = job === "archer";
   const g = seat.snapshot(level);
   return { level, jobId: g.jobId, stats: g.stats, skillRanks: g.skillRanks, combat: g.combat! };
@@ -32,6 +32,7 @@ const RAISES: Record<NoviceClass, Record<StatId, string[]>> = {
   assassin: { str: ["atk", "carry"], agi: ["atk", "attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
   archer: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["atk", "penetrationPct"], luk: ["critPct", "critDamagePct"] },
   mage: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
+  cleric: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
 };
 
 test("G4.32 ทุกอาชีพ ทุกค่า: +1 เปลี่ยนเลขที่มีผลจริง และหน้าต่างบอกครบก่อนกด", () => {
