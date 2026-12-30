@@ -11,6 +11,9 @@
 //      ตัวรอบผู้เล่นย้ายลงใต้เท้าแทนการซ่อน (G15.43)
 //   2. ขยายเป็นป้ายเต็มเฉพาะที่ไม่ทับป้ายใดเลย: ป้ายสั้นของเพื่อนวางข้างป้ายเต็มไม่ได้ = ตัวที่ใกล้กว่าก็หด
 //   3. ป้ายที่ย้ายลงหาบรรทัดว่างตามเดิม
+// (G15.66 แชมป์ 31 ธ.ค. 2026 หัวหน้าสั่ง) ป้ายตัวที่เล็ง/ชี้เคยไล่ลงใต้เท้าผู้เล่นทุกคนได้ 8 บรรทัด และลงบรรทัดล่างสุดเมื่อไม่มีที่
+// บอสที่มีคนรุมจึงมีป้ายอยู่ขอบล่างจอทับแถบสกิล · ตอนนี้ลงได้ไม่เกิน AIM_REACH บรรทัดจากใต้เท้าตัวเอง ไม่มีที่ = ไม่วาด
+// ตัวที่เล็งได้เลือกที่ก่อนทุกตัว · กรอบ HUD ส่งมาใน reserved (ห้ามทับเหมือนตัวผู้เล่น)
 // หน่วยของกรอบเป็นอะไรก็ได้ที่ตรงกันทั้งหมด (world.ts ใช้หน่วยเดโมบนแคนวาส)
 
 /** hidden (G15.43) = ป้ายที่ย้ายลงใต้เท้าแล้วไม่มีที่ว่างใน MOVED_LINES บรรทัด (หลอดเลือดยังแสดง) */
@@ -70,6 +73,9 @@ export function boxesHit(a: LabelBox, b: LabelBox, pad: number): boolean {
 /** (G15.43) ป้ายที่ย้ายลงของตัวอื่น (ไม่ใช่ตัวที่เล็ง/เมาส์ชี้) หาที่ว่างได้กี่บรรทัดแรก · (G15.46) นับจากใต้เท้าตัวเอง */
 export const MOVED_LINES = 2;
 
+/** (G15.66) ป้ายที่ย้ายลงของตัวที่เล็ง/ชี้อยู่ห่างใต้เท้าตัวเองได้ไม่เกินกี่บรรทัด (≈ 70 px จอ = ข้ามตัวผู้เล่นที่ยืนบังได้คนเดียว) */
+export const AIM_REACH = 2.5;
+
 /**
  * (G15.43 แชมป์ 25 ธ.ค. 2026) บรรทัดของป้ายที่ย้ายลง (กลางป้าย): เริ่มใต้เท้ามอน · ถ้าทับตัวผู้เล่น (มอนยืนสูงกว่าเท้าผู้เล่นบนจอ)
  * เริ่มใต้เท้าผู้เล่นแทน เว้น gap · บรรทัดถัดไปห่าง step · w = ความกว้างที่ใช้เช็กว่าทับตัวผู้เล่นไหม
@@ -88,13 +94,17 @@ export function feetLines(x: number, feetY: number, w: number, h: number, bodies
  * (G15.46 แชมป์ 25 ธ.ค. 2026) บรรทัดของป้ายที่ย้ายลงจากใต้เท้า feetY · ตัวที่เล็ง/เมาส์ชี้ลงไปใต้เท้าผู้เล่นได้ (feetLines: วงเล็งบอกว่าเป็นตัวไหน)
  * ตัวอื่นอยู่ใต้เท้าตัวเองเท่านั้น: บรรทัดที่ทับตัวผู้เล่นใช้ไม่ได้ (place เช็กกับตัวผู้เล่นอยู่แล้ว) ไม่มีที่ = ซ่อน
  * แบบเดิม "Lv. 1" "Lv. 2" ของตัวที่ยืนหลังผู้เล่นไปยืนใต้เท้าผู้เล่น ไม่เห็นว่าเป็นของตัวไหน
+ * (G15.66) ตัวที่เล็ง/ชี้: เฉพาะบรรทัดที่ยังติดตัว (AIM_REACH) · ไม่เหลือบรรทัด = ไม่วาด
  */
 export function labelLines(c: LabelCandidate, feetY: number, bodies: readonly LabelBox[], gap: number, step: number, count: number): number[] {
-  return feetLines(c.x, feetY, c.pinned ? c.full : c.short, c.h, c.pinned ? bodies : [], gap, step, count);
+  if (!c.pinned) return feetLines(c.x, feetY, c.short, c.h, [], gap, step, count);
+  return feetLines(c.x, feetY, c.full, c.h, bodies, gap, step, count).filter((y) => y - feetY <= AIM_REACH * step + 1e-6);
 }
 
 /** down = ป้ายย้ายลงใต้เท้า · busy = ครั้งล่าสุดที่ที่บนหัวยังไม่ว่าง (นับเวลากลับขึ้น) */
-type State = { mode: LabelMode; since: number; down?: boolean; busy?: number; line?: number };
+type State = { mode: LabelMode; since: number; down?: boolean; busy?: number; line?: number; pinned?: boolean };
+/** ซ่อนอยู่และต้องรอ growS ก่อนกลับมา · ตัวที่เพิ่งเล็ง/ชี้ไม่ต้องรอ (G15.66) */
+const waiting = (c: LabelCandidate, was: State | undefined): was is State => was?.mode === "hidden" && (!c.pinned || !!was.pinned);
 
 export class MonsterLabelLayout {
   private state = new Map<string, State>();
@@ -109,6 +119,7 @@ export class MonsterLabelLayout {
    * - ป้ายบนหัว: ตัวที่เล็ง/เมาส์ชี้ได้ป้ายเต็ม · ตัวอื่นเรียงจากใกล้ผู้เล่น ได้ป้ายเต็มถ้าไม่ทับ ไม่งั้น "Lv. N" (G15.40)
    * - (G15.43) ตัวที่มี lines: ป้ายบนหัวที่ทับของที่วางแล้วแม้ขนาดเล็กสุด (ตัวที่เล็ง = ป้ายเต็ม ตัวอื่น = "Lv. N") ย้ายลงทันที
    *   ป้ายที่ย้ายลงวางหลังป้ายบนหัวทั้งหมด ไม่ทับป้ายใดหรือตัวผู้เล่นเลย · ตัวอื่นที่ไม่มีที่ใน MOVED_LINES บรรทัด = ซ่อน
+   * - (G15.66) ตัวที่เล็ง/ชี้วางก่อนทุกตัวทั้งบนหัวและใต้เท้า · ไม่มีที่ติดตัว = ซ่อนเหมือนกัน
    * - (G15.46) ตัวที่ไม่มี lines: "Lv. N" ทับป้ายที่วางแล้ว = ซ่อนทันที · กลับมาเมื่อว่างเผื่อ gap ต่อเนื่อง growS
    *   ป้ายเต็มต้องไม่ทับป้ายสั้นของตัวอื่นด้วย (ไม่ใช่แค่ตัวที่วางก่อน)
    */
@@ -128,26 +139,53 @@ export class MonsterLabelLayout {
     };
     const isDown = (c: LabelCandidate): boolean => !!c.lines && !!prev.get(c.id)?.down;
     const up = cands.filter((c) => !isDown(c)).sort(order(shown));
-    const down = cands.filter(isDown);
+    const down = cands.filter((c) => isDown(c) && !c.pinned);
     const fresh = new Set<string>();
+    // ป้ายที่ย้ายลง (G15.43): กลับขึ้น อยู่บรรทัดเดิม หาบรรทัดใหม่ หรือซ่อน
+    const placeDown = (c: LabelCandidate): void => {
+      const lines = c.lines!;
+      const w = c.pinned ? c.full : c.short;
+      const was = fresh.has(c.id) ? undefined : prev.get(c.id);
+      let busy = now;
+      if (was?.down) {
+        // กลับขึ้นเมื่อที่บนหัวว่างเผื่อ gap ต่อเนื่อง raiseS (ไม่เด้งขึ้นลง)
+        const clear = !hits(boxAt(c, c.y, w), o.gap);
+        busy = clear ? (was.busy ?? now) : now;
+        if (clear && now - busy >= o.raiseS) {
+          const mode: LabelMode = c.pinned ? "full" : "short";
+          next.set(c.id, { mode, since: now });
+          out.set(c.id, { mode, y: c.y });
+          placed.push(boxAt(c, c.y, w));
+          return;
+        }
+      }
+      const st = { ...this.moved(c, lines, was?.down ? was : undefined, placed, now, o), down: true, busy, pinned: c.pinned };
+      next.set(c.id, st);
+      const y = st.line !== undefined && st.line < lines.length ? lines[st.line]! : c.y;
+      out.set(c.id, { mode: st.mode, y });
+      if (st.mode !== "hidden") placed.push(boxAt(c, y, st.mode === "full" ? c.full : c.short));
+    };
+    // (G15.66) ตัวที่เล็ง/ชี้ที่ป้ายอยู่ใต้เท้าแล้ว จองที่ก่อนป้ายบนหัวของตัวอื่น
+    for (const c of cands.filter((c) => isDown(c) && c.pinned).sort(order(kept))) placeDown(c);
     // ขั้น 1 (G15.46): ป้ายบนหัวที่แสดง วางด้วยขนาดเล็กสุดก่อน (ตัวที่เล็ง/ชี้ = ป้ายเต็ม ตัวอื่น = "Lv. N")
     const heads: { c: LabelCandidate; was?: State; at: number }[] = [];
     for (const c of up) {
       const min = boxAt(c, c.y, c.pinned ? c.full : c.short);
       // ขนาดเล็กสุดยังทับของที่วางแล้ว (ป้ายชื่อ ตัวผู้เล่น ป้ายอื่น) = ย้ายลงทันที
       if (c.lines && hits(min, 0)) {
-        down.push(c);
         fresh.add(c.id);
+        if (c.pinned) placeDown(c);
+        else down.push(c);
         continue;
       }
       const before = prev.get(c.id);
       const was = before && !before.down ? before : undefined;
-      if (!c.pinned && !c.lines) {
-        // ย้ายลงไม่ได้: "Lv. N" ทับ = ซ่อนทันที (ตัวที่ไกลกว่า) · ซ่อนอยู่ต้องว่างเผื่อ gap ต่อเนื่อง growS ก่อนกลับมา
-        const hidden = was?.mode === "hidden";
+      if (!c.lines) {
+        // ย้ายลงไม่ได้: ป้ายเล็กสุดทับ = ซ่อนทันที (ตัวที่ไกลกว่า) · ซ่อนอยู่ต้องว่างเผื่อ gap ต่อเนื่อง growS ก่อนกลับมา
+        const hidden = waiting(c, was);
         const blocked = hits(min, hidden ? o.gap : 0);
         if (blocked || (hidden && now - was.since < o.growS)) {
-          next.set(c.id, { mode: "hidden", since: blocked ? now : was!.since });
+          next.set(c.id, { mode: "hidden", since: blocked ? now : was!.since, pinned: c.pinned });
           out.set(c.id, { mode: "hidden", y: c.y });
           continue;
         }
@@ -173,31 +211,7 @@ export class MonsterLabelLayout {
       out.set(c.id, { mode: st.mode, y: c.y });
     }
     // ขั้น 3: ป้ายที่ย้ายลง (G15.43)
-    const byOrder = order(kept);
-    down.sort(byOrder);
-    for (const c of down) {
-      const lines = c.lines!;
-      const w = c.pinned ? c.full : c.short;
-      const was = fresh.has(c.id) ? undefined : prev.get(c.id);
-      let busy = now;
-      if (was?.down) {
-        // กลับขึ้นเมื่อที่บนหัวว่างเผื่อ gap ต่อเนื่อง raiseS (ไม่เด้งขึ้นลง)
-        const clear = !hits(boxAt(c, c.y, w), o.gap);
-        busy = clear ? (was.busy ?? now) : now;
-        if (clear && now - busy >= o.raiseS) {
-          const mode: LabelMode = c.pinned ? "full" : "short";
-          next.set(c.id, { mode, since: now });
-          out.set(c.id, { mode, y: c.y });
-          placed.push(boxAt(c, c.y, w));
-          continue;
-        }
-      }
-      const st = { ...this.moved(c, lines, was?.down ? was : undefined, placed, now, o), down: true, busy };
-      next.set(c.id, st);
-      const y = st.line !== undefined && st.line < lines.length ? lines[st.line]! : c.y;
-      out.set(c.id, { mode: st.mode, y });
-      if (st.mode !== "hidden") placed.push(boxAt(c, y, st.mode === "full" ? c.full : c.short));
-    }
+    for (const c of down.sort(order(kept))) placeDown(c);
     this.state = next;
     return out;
   }
@@ -214,14 +228,11 @@ export class MonsterLabelLayout {
     let line = -1;
     if (was?.line !== undefined && was.mode !== "hidden" && was.line < usable && free(lines[was.line]!, 0)) line = was.line;
     else for (let i = 0; i < usable; i++) if (free(lines[i]!, o.gap)) { line = i; break; }
-    if (c.pinned) {
-      // ตัวที่เล็ง/เมาส์ชี้แสดงเสมอ: บรรทัดว่างแรก (ชิดได้) หรือบรรทัดล่างสุดถ้าเต็มทุกบรรทัด
-      if (line < 0) for (let i = 0; i < usable; i++) if (free(lines[i]!, 0)) { line = i; break; }
-      return { mode, since: now, line: line < 0 ? Math.max(0, usable - 1) : line };
-    }
+    // ตัวที่เล็ง/เมาส์ชี้: บรรทัดว่างแรกแบบชิดได้ · (G15.66) ไม่มีเลย = ซ่อน (แบบเดิมลงบรรทัดล่างสุดทับของที่อยู่ตรงนั้น)
+    if (c.pinned && line < 0) for (let i = 0; i < usable; i++) if (free(lines[i]!, 0)) { line = i; break; }
     if (line < 0) return { mode: "hidden", since: now, line: was?.line };
     // ซ่อนอยู่: ต้องมีที่ว่างต่อเนื่อง growS ก่อนกลับมา (ไม่กระพริบ)
-    if (was?.mode === "hidden" && now - was.since < o.growS) return { mode: "hidden", since: was.since, line: was.line };
+    if (waiting(c, was) && now - was.since < o.growS) return { mode: "hidden", since: was.since, line: was.line };
     return { mode, since: now, line };
   }
 }

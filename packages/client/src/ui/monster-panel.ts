@@ -164,6 +164,11 @@ export class MonsterPanel {
     this.syncPush();
   }
 
+  /** (G15.66) กรอบขึ้นอยู่ไหม (ถามทุกเฟรม ไม่อ่านขนาด) */
+  get visible(): boolean {
+    return !this.root.hidden;
+  }
+
   read() {
     const r = this.root.getBoundingClientRect();
     return {
