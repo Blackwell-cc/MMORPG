@@ -453,7 +453,7 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       old_name TEXT NOT NULL,
       old_look TEXT,
       new_name TEXT NOT NULL,
-      new_look TEXT NOT NULL,
+      new_look TEXT,
       created_at INTEGER NOT NULL,
       PRIMARY KEY (player_id, request_id)
     ) STRICT`);

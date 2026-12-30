@@ -1,7 +1,7 @@
 // (G1.41 เจ้าของสั่ง 30 ธ.ค. 2026) หน้าเปลี่ยนชื่อและสีผมด้วยการ์ด: หน้าสร้างตัวละครเดิม (creator-style.css) เหลือเฉพาะชื่อกับสีผม
 // ตัวละครวาดด้วยตัววาดเดียวกับหน้าเลือกตัวละคร (character-painter.ts) อาชีพและชุดจริงที่สวมอยู่
-// REMAKE_CARD_HAIRSTYLE เปิด = มีช่องทรงผม 9 ทรงของเพศเดิม · ไม่รู้ทรงเดิม (จึงไม่รู้เพศ) = ไม่ให้เลือกทรง
-import { DEFAULT_LOOK, type AvatarJob } from "@upclass/shared/avatar.ts";
+// REMAKE_CARD_HAIRSTYLE เปิด = มีช่องทรงผม 9 ทรงของเพศเดิม · ไม่รู้เพศ = ไม่ให้เลือกทรง
+import type { AvatarJob } from "@upclass/shared/avatar.ts";
 import { PLAYER_NAME_MAX } from "@upclass/shared/rules/player-name.ts";
 import village from "../../../../previews/creator-b/village-clean.webp";
 import { playerNameLength, playerNameProblem } from "../logic/player-name.ts";
@@ -61,7 +61,7 @@ export class RemakeScreen {
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-modal", "true");
     root.setAttribute("aria-labelledby", "rm-heading");
-    const hair = flow.hairstyle && flow.oldStyle !== undefined;
+    const hair = flow.hairstyle && flow.sex !== undefined;
     root.innerHTML = markup(hair);
     root.style.backgroundImage = `url("${village}")`;
     this.find(".nm-plinth").style.backgroundImage = `url("${PLINTH}")`;
@@ -78,7 +78,7 @@ export class RemakeScreen {
       this.find(".nm-swatches").append(b);
       return b;
     });
-    if (hair) this.addStyles(flow.oldStyle![0] as "F" | "M");
+    if (hair) this.addStyles(flow.sex!);
     this.find(".nm-undo").onclick = () => this.act(() => { flow.pickDye(flow.oldDye); flow.pickStyle(flow.oldStyle); });
     this.find(".rm-close").onclick = () => h.close();
     this.find(".rm-no").onclick = () => this.act(() => flow.back());
@@ -148,19 +148,14 @@ export class RemakeScreen {
 
   /** ภาพทรงในช่องเลือกใช้สีผมที่เลือกอยู่ */
   private tintFaces(): void {
-    const dye = this.flow.dye ?? 3;
+    const [, dye, skin] = this.flow.look.split(":").map(Number);
     if (!this.faces.length || dye === this.tinted) return;
     this.tinted = dye;
-    for (const face of this.faces) face.tint(dye, 0);
-  }
-
-  private get look(): string {
-    const [style, dye, skin] = DEFAULT_LOOK.split(":");
-    return `${this.flow.style ?? style}:${this.flow.dye ?? dye}:${skin}`;
+    for (const face of this.faces) face.tint(dye!, skin!);
   }
 
   private paint(): void {
-    const look = this.look;
+    const { look } = this.flow;
     if (look === this.drawn) return;
     this.drawn = look;
     const version = ++this.version;

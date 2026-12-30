@@ -12,6 +12,7 @@ import { RAW_NAME_LIMIT } from "./name-messages.ts";
 export function parseRemake(raw: unknown, hairstyle: boolean = REMAKE_CARD_HAIRSTYLE): RemakeCharacterMessage | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const { requestId, name, dye, style } = raw as Record<string, unknown>;
+  if ("skin" in raw || "sex" in raw || "appearance" in raw) return undefined; // เพศและสีผิวเปลี่ยนไม่ได้
   if (!isRequestId(requestId) || typeof name !== "string" || name.length > RAW_NAME_LIMIT) return undefined;
   if ((dye !== undefined && typeof dye !== "number") || !isAppearance(`${style ?? "M01"}:${dye ?? 0}:0`)) return undefined;
   if (style !== undefined && (!hairstyle || typeof style !== "string")) return undefined;

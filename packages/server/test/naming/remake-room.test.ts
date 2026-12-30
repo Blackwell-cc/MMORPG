@@ -172,6 +172,8 @@ test("G1.41 ทุ่ง: ล้ม เพิ่งสู้ ประลอง 
   assert.equal((await use()).reason, "transferring");
   exits.isFrozen = isFrozen;
   assert.equal((await use({ dye: 12 })).reason, "bad-request");
+  for (const bad of [{ skin: 3 }, { sex: "M" }]) assert.equal((await use(bad)).reason, "bad-request", "เพศและสีผิวเปลี่ยนไม่ได้");
+  assert.equal((await use({ style: "M05" })).reason, "bad-style");
   assert.equal((await use({ style: "F10" })).reason, "bad-request");
   assert.equal(cards(a.id), 1);
   assert.equal(rt.state.name, "Mali");

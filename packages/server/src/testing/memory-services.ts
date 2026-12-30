@@ -37,7 +37,7 @@ export function createMemoryServices(): ServerServices {
   // (แชมป์ 16 ธ.ค. G1.2) ชื่อที่ตั้งเอง: playerId → กุญแจชื่อ · คำขอที่สำเร็จ: playerId|requestId → ชื่อ
   const chosenKeys = new Map<string, string>();
   const nameRequests = new Map<string, string>();
-  const remakes = new Map<string, { name: string; appearance: string }>();
+  const remakes = new Map<string, { name: string; appearance?: string }>();
 
   const save: SaveStore = {
     async loadOrCreatePlayer(playerKey, name) {
@@ -98,10 +98,11 @@ export function createMemoryServices(): ServerServices {
       const bag = bags.get(playerId) ?? [];
       const card = bag.find((s) => s.itemTypeId === REMAKE_CARD.itemTypeId && !s.locked);
       if (!card) return fail("no-card");
-      const next = decideRemake({ name: p.name, look: p.appearance }, asked, (wanted) => nameLooksTaken(wanted, [...chosenKeys.keys()].filter((id) => id !== playerId).map((id) => players.get(id)!.name)));
+      const next = decideRemake({ name: p.name, look: p.appearance, job: "novice" }, asked, (wanted) => nameLooksTaken(wanted, [...chosenKeys.keys()].filter((id) => id !== playerId).map((id) => players.get(id)!.name)));
       if (!next.ok) return fail(next.reason);
       if (--card.qty === 0) bag.splice(bag.indexOf(card), 1);
-      const done = { name: (p.name = next.name), appearance: (p.appearance = next.look) };
+      if (next.look) p.appearance = next.look;
+      const done = { name: (p.name = next.name), ...appearanceFields(p.appearance) };
       chosenKeys.set(playerId, next.key);
       remakes.set(`${playerId}|${requestId}`, done);
       return { ok: true, ...done };

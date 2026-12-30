@@ -546,7 +546,7 @@ class SqliteSaveBackend implements SaveBackend {
     assertText(playerId, "playerId");
     return this.#transaction("remakeCharacter", () => {
       const prior = this.#db.prepare("SELECT new_name, new_look FROM remake_requests WHERE player_id=? AND request_id=?").get(playerId, requestId) as Row | undefined;
-      if (prior) return { ok: true, name: str(prior, "new_name"), appearance: str(prior, "new_look"), repeated: true };
+      if (prior) return { ok: true, name: str(prior, "new_name"), ...appearanceFields(prior.new_look), repeated: true };
       const row = this.#q.nameOf.get(playerId);
       if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const name = str(row, "name");
@@ -556,17 +556,18 @@ class SqliteSaveBackend implements SaveBackend {
       const card = this.#db.prepare("SELECT stack_id, qty FROM item_stacks WHERE player_id=? AND item_type_id=? AND locked=0 ORDER BY qty, rowid LIMIT 1")
         .get(playerId, REMAKE_CARD.itemTypeId) as Row | undefined;
       if (!card) return fail("no-card");
-      const next = decideRemake({ name, look }, input, (wanted) => nameLooksTaken(wanted,
+      const job = this.#q.jobOf.get(playerId);
+      const next = decideRemake({ name, look, job: noviceClassOf(job ? str(job, "job_id") : "novice") }, input, (wanted) => nameLooksTaken(wanted,
         this.#db.prepare("SELECT name FROM players WHERE name_chosen=1 AND name_key IS NOT NULL AND player_id<>?").all(playerId).map((r) => str(r as Row, "name"))));
       if (!next.ok) return fail(next.reason);
       const now = Date.now();
       if (int(card, "qty") === 1) this.#q.deleteStack.run(str(card, "stack_id"));
       else this.#q.takeQty.run(1, str(card, "stack_id"));
       if (next.name !== name) this.#db.prepare("UPDATE players SET name=?, name_key=?, name_chosen=1, updated_at=? WHERE player_id=?").run(next.name, next.key, now, playerId);
-      this.#db.prepare("INSERT INTO player_appearance (player_id, look) VALUES (?, ?) ON CONFLICT(player_id) DO UPDATE SET look=excluded.look").run(playerId, next.look);
+      if (next.look) this.#db.prepare("INSERT INTO player_appearance (player_id, look) VALUES (?, ?) ON CONFLICT(player_id) DO UPDATE SET look=excluded.look").run(playerId, next.look);
       this.#db.prepare("INSERT INTO remake_requests (player_id, request_id, old_name, old_look, new_name, new_look, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .run(playerId, requestId, name, look ?? null, next.name, next.look, now);
-      return { ok: true, name: next.name, appearance: next.look };
+        .run(playerId, requestId, name, look ?? null, next.name, next.look ?? null, now);
+      return { ok: true, name: next.name, ...appearanceFields(next.look) };
     });
   }
 

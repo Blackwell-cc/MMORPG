@@ -7,14 +7,14 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { pickItemIcon } from "../src/art/ui/item-art.ts";
 import { v88CategoryOf } from "../src/logic/bag-v88.ts";
 import { itemCardData } from "../src/logic/item-card.ts";
-import { remakeErrorText, RemakeFlow, type RemakeError } from "../src/logic/remake.ts";
+import { remakeErrorText, RemakeFlow, type RemakeError, type RemakeStart } from "../src/logic/remake.ts";
 import { depositCheck } from "../src/logic/storage.ts";
 import { TH } from "../src/logic/text-th.ts";
 
 const me = { name: "Aster", look: "F03:2:1" };
 let id = 0;
 const next = () => "r" + ++id;
-const open = (from: { name: string; look: string | undefined } = me, hairstyle?: boolean) => {
+const open = (from: RemakeStart = me, hairstyle?: boolean) => {
   const f = new RemakeFlow(hairstyle);
   f.start(from);
   return f;
@@ -104,6 +104,23 @@ test("G1.41 ไม่รู้สีเดิม (ช่องบอกอาช
   assert.equal(g.confirm(next)!.dye, 0);
 });
 
+test("G1.41 ภาพตัวอย่างใช้สีผิวจริง · ตัวเก่าไม่มีหน้าในเซฟเลือกทรงได้ตามเพศที่เกมแสดง · ช่องบอกอาชีพ = ไม่รู้เพศ", () => {
+  const f = open({ name: "Dark", look: "M06:0:2" });
+  assert.deepEqual([f.look, f.sex], ["M06:0:2", "M"]);
+  f.pickDye(4);
+  f.pickStyle("M02");
+  assert.equal(f.look, "M02:4:2");
+  for (const [job, look] of [["archer", "F05:3:0"], ["mage", "M08:9:0"], ["warrior", "M01:3:0"]] as const) for (const blank of ["", undefined]) {
+    const g = open({ name: "Old", look: blank, job });
+    assert.deepEqual([g.look, g.sex, g.changed], [look, look[0], false]);
+  }
+  const h = open({ name: "Old", look: "", job: "archer" });
+  h.pickStyle("F05");
+  assert.equal(h.ask(), true, "ทรงเดียวกับที่แสดงก็เลือกได้ เพราะเซฟยังไม่มีหน้า");
+  assert.equal(h.confirm(next)!.style, "F05");
+  assert.equal(open({ name: "Sun", look: "cleric.sun", job: "cleric" }).sex, undefined);
+});
+
 test("G1.41 ทรงผม: เลือกแล้วส่งไปด้วยเมื่อเปลี่ยน · ปิดค่าคงที่ = เลือกไม่ได้", () => {
   const f = open(me, false);
   f.pickStyle("F05");
@@ -120,7 +137,7 @@ test("G1.41 ทุกเหตุมีข้อความไทย", () => {
 });
 
 test("G1.41 การ์ดในกระเป๋า: ของใช้ ผูกตัวละคร น้ำหนัก 0 ภาพที่เจ้าของรับแล้วมีไฟล์จริง · ฝากไม่ได้", () => {
-  const line = { stackId: "c", itemTypeId: ITEM.renameCard, name: "การ์ดเปลี่ยนชื่อ ทรงผม และสีผม", qty: 1 };
+  const line = { stackId: "c", itemTypeId: ITEM.renameCard, name: "การ์ดเปลี่ยนชื่อและทรงผม", qty: 1 };
   assert.equal(v88CategoryOf(ITEM.renameCard), "use");
   const card = itemCardData(line, { equipped: [] } as never);
   assert.match(card.sub, /^ติดตัวละคร/);

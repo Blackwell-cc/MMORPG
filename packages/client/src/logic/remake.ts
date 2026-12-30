@@ -1,5 +1,6 @@
 // (G1.41 เจ้าของสั่ง 30 ธ.ค. 2026) การ์ดเปลี่ยนชื่อและสีผม ฝั่งเครื่องผู้เล่น · ตรรกะล้วน ไม่มี DOM
 // แก้ไข → กล่องยืนยัน → ส่งคำขอเดียว → ผลจากเซิร์ฟเวอร์ · หลุดระหว่างรอ = ส่ง requestId เดิมซ้ำ (เซิร์ฟเวอร์ตอบผลเดิม ไม่หักซ้ำ)
+import { DEFAULT_LOOK, legacyLook, type AvatarJob } from "@upclass/shared/avatar.ts";
 import type { RemakeCharacterMessage, RemakeResult } from "@upclass/shared";
 import { REMAKE_CARD_HAIRSTYLE } from "@upclass/shared/data/remake-card.ts";
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
@@ -25,6 +26,7 @@ export interface RemakeStart {
   name: string;
   /** หน้าตาในสถานะห้อง · อ่านไม่ได้ (เช่นช่องที่บอกอาชีพ Cleric) = ไม่รู้สีเดิม */
   look: string | undefined;
+  job?: AvatarJob;
 }
 
 export class RemakeFlow {
@@ -34,6 +36,10 @@ export class RemakeFlow {
   /** ทรงเดิม · undefined = ไม่รู้ */
   oldStyle: string | undefined;
   oldDye: number | undefined;
+  /** หน้าที่เกมแสดงอยู่ (ทรง สีผม สีผิว) ใช้เมื่อยังไม่เลือก */
+  shown = DEFAULT_LOOK;
+  /** เพศที่เลือกทรงได้ · undefined = ไม่รู้ (ช่องที่บอกอาชีพ Cleric) เลือกทรงไม่ได้ */
+  sex: "F" | "M" | undefined;
   /** undefined = คงสีเดิม (ไม่รู้ว่าสีอะไร) */
   dye: number | undefined;
   style: string | undefined;
@@ -49,6 +55,9 @@ export class RemakeFlow {
   start(from: RemakeStart): void {
     if (this.open) return;
     const [style, dye] = isAppearance(from.look) ? from.look.split(":") : [];
+    // ว่าง = ตัวละครเก่าที่ไม่มีหน้าในเซฟ: เลือกได้ครบ ใช้เพศที่เกมแสดงอยู่
+    this.shown = style ? from.look! : from.look ? DEFAULT_LOOK : legacyLook(from.job ?? "novice");
+    this.sex = style || !from.look ? (this.shown[0] as "F" | "M") : undefined;
     this.phase = "editing";
     this.oldName = this.text = from.name;
     this.oldStyle = this.style = style;
@@ -79,6 +88,12 @@ export class RemakeFlow {
     if (this.phase !== "editing" || !this.hairstyle) return;
     this.style = style;
     this.error = undefined;
+  }
+
+  /** หน้าตามที่เลือกอยู่ตอนนี้ (ภาพตัวอย่าง) */
+  get look(): string {
+    const [style, dye, skin] = this.shown.split(":");
+    return `${this.style ?? style}:${this.dye ?? dye}:${skin}`;
   }
 
   get newName(): string {

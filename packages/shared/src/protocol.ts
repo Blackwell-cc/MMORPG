@@ -1089,6 +1089,8 @@ export interface NameResult {
 /**
  * ใช้การ์ด 1 ใบ · name = ชื่อที่ต้องการ (ชื่อเดิม = ไม่เปลี่ยนชื่อ) · dye = สีผม 0–9 (ไม่ส่ง = สีเดิม)
  * style = ทรงผมใหม่ ใส่ได้เฉพาะเมื่อ REMAKE_CARD_HAIRSTYLE เปิด (เพศเดิม) · ปิดอยู่แล้วใส่มา = bad-request
+ * เพศและสีผิวเปลี่ยนไม่ได้: ทรงของอีกเพศ = bad-style · ใส่ skin, sex หรือ appearance มา = bad-request
+ * ตัวละครเก่าที่ไม่มีหน้าในเซฟ: เพศตาม legacyLook(อาชีพ) · ไม่ส่งทั้ง dye และ style = ยังไม่มีหน้าในเซฟเหมือนเดิม
  */
 export interface RemakeCharacterMessage {
   requestId: string;

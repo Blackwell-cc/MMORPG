@@ -1,7 +1,7 @@
 // ตัดสินการตั้งชื่อครั้งแรก (G1.2 · แชมป์ 16 ธันวาคม 2026) · ใช้ร่วมกันทั้งตัว SQLite และตัวในหน่วยความจำ ผลจึงตรงกัน
 // ลำดับ: ตั้งแล้ว (ชื่อเดิม = สำเร็จ · ชื่ออื่น = already-named) → กติกาข้อความ (rules/player-name.ts) → ชื่อซ้ำกับคนอื่น (taken) → บันทึก
 import type { NameFailReason, RemakeCharacterMessage, RemakeFailReason } from "@upclass/shared";
-import { DEFAULT_LOOK } from "@upclass/shared/avatar.ts";
+import { legacyLook, type AvatarJob } from "@upclass/shared/avatar.ts";
 import { REMAKE_CARD_HAIRSTYLE } from "@upclass/shared/data/remake-card.ts";
 import { encodeAppearance, isAppearance } from "@upclass/shared/rules/appearance.ts";
 import { normalizePlayerName, playerNameKey, playerNameLookKey } from "@upclass/shared/rules/player-name.ts";
@@ -32,12 +32,13 @@ export function decideName(now: NameNow, requested: unknown, takenByOther: (key:
 /** (G1.41) การ์ดเปลี่ยนชื่อและสีผม: ใช้ร่วมกันทั้งตัว SQLite และตัวในหน่วยความจำ */
 export interface RemakeNow {
   name: string;
-  /** หน้าตาที่บันทึกไว้ (ไม่มี = ค่าเริ่มของตัวละครเก่า) */
+  /** หน้าตาที่บันทึกไว้ (ไม่มี = ตัวละครเก่า เกมแสดงตาม legacyLook) */
   look?: string;
+  job: AvatarJob;
 }
 
 export type RemakeDecision =
-  | { ok: true; name: string; key: string; look: string }
+  | { ok: true; name: string; key: string; look?: string }
   | { ok: false; reason: RemakeFailReason };
 
 /** (G1.36) ชื่อของคนอื่นที่ซ้ำหรือมองแล้วเหมือนกัน · กติกาเดียวกับหน้าสร้างตัวละคร (auth/character-entry.ts) */
@@ -56,16 +57,18 @@ export function decideRemake(
   takenByOther: (name: string) => boolean,
   hairstyle: boolean = REMAKE_CARD_HAIRSTYLE,
 ): RemakeDecision {
-  const current = isAppearance(now.look) ? now.look : DEFAULT_LOOK;
-  const [style, dye, skin] = current.split(":") as [string, string, string];
-  const next = hairstyle ? asked.style ?? style : style;
+  const saved = isAppearance(now.look) ? now.look : undefined;
+  const [style, dye, skin] = (saved ?? legacyLook(now.job)).split(":") as [string, string, string];
+  const wanted = hairstyle ? asked.style : undefined;
+  const next = wanted ?? style;
   if (next[0] !== style[0]) return { ok: false, reason: "bad-style" };
-  const look = encodeAppearance({ style: next, dye: asked.dye ?? Number(dye), skin: Number(skin) });
+  // ตัวละครเก่าเปลี่ยนแค่ชื่อ: ไม่เขียนหน้าให้ ภาพในเกมจะได้เหมือนเดิม
+  const look = !saved && wanted === undefined && asked.dye === undefined ? undefined : encodeAppearance({ style: next, dye: asked.dye ?? Number(dye), skin: Number(skin) });
   const name = normalizePlayerName(asked.name);
   if (name !== now.name) {
     const problem = newNameProblem(asked.name);
     if (problem) return { ok: false, reason: problem };
     if (takenByOther(name)) return { ok: false, reason: "taken" };
-  } else if (look === current) return { ok: false, reason: "no-change" };
-  return { ok: true, name, key: playerNameKey(name), look };
+  } else if (look === saved) return { ok: false, reason: "no-change" };
+  return { ok: true, name, key: playerNameKey(name), ...(look && { look }) };
 }
