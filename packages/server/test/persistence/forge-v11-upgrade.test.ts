@@ -14,6 +14,7 @@ import { migrate, SCHEMA_VERSION } from "../../src/persistence/schema.ts";
 import { tempSaves } from "./temp-save.ts";
 
 // (G1.30) รุ่น 14 = จุดยืนล่าสุด (ตารางเดียว) ดู spots-v13-upgrade.test.ts
+const DOWNGRADE_15_TO_14 = "DROP TABLE guild_kill_receipts; DROP TABLE guild_invites; DROP TABLE guild_members; DROP TABLE guilds; PRAGMA user_version = 14;";
 const DOWNGRADE_14_TO_13 = "DROP TABLE player_spots; PRAGMA user_version = 13;";
 
 export const DOWNGRADE_13_TO_12 = `
@@ -70,7 +71,7 @@ function seedV11(file: string, now: number): void {
 }
 
 test("G8.10 รุ่น 12 → 13: ข้อมูลเดิมครบ · ตีบวกไม่ซ้ำเมื่อส่งซ้ำ · ระดับตามของไปทุกที่ · ถอยกลับรุ่น 12 ได้บนสำเนา", async (t) => {
-  assert.equal(SCHEMA_VERSION, 14, "รุ่น 13 ตีบวก · รุ่น 14 จุดยืนล่าสุด");
+  assert.equal(SCHEMA_VERSION, 15, "รุ่น 13 ตีบวก · รุ่น 14 จุดยืนล่าสุด");
   const now = Date.now();
   const saves = tempSaves(t);
   seedV11(saves.file, now);
@@ -166,7 +167,7 @@ test("G8.10 รุ่น 12 → 13: ข้อมูลเดิมครบ · �
     // โค้ดรุ่น 12 เปิดไฟล์รุ่น 13 ไม่ได้ (migrate ของ main โยนเมื่อไฟล์ใหม่กว่าโค้ด) จึงต้องถอยไฟล์ก่อน
     const db = new DatabaseSync(copy, { enableForeignKeyConstraints: true });
     const before = dump(db, v11Tables);
-    db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_14_TO_13); db.exec(DOWNGRADE_13_TO_12); db.exec("COMMIT");
+    db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_15_TO_14); db.exec(DOWNGRADE_14_TO_13); db.exec(DOWNGRADE_13_TO_12); db.exec("COMMIT");
     assert.equal(version(db), 12);
     healthy(db);
     assert.deepEqual(schemaOf(db), v11Schema, "โครงสร้างเหมือนไฟล์รุ่น 12 ทุกตาราง");

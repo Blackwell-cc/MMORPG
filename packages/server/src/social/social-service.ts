@@ -1,3 +1,4 @@
+import { guildProfileOf } from "../guild/guild-service.ts";
 // เพื่อน คำขอเป็นเพื่อน และโปรไฟล์ (G11.16 G11.17 G11.19 G11.21) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
 // ห้องแมพลงทะเบียนผ่าน ../party/party-room.ts (ตะขอเดียวกับปาร์ตี้ ห้องไม่ต้องแก้เพิ่ม) · บริการเห็นที่นั่งทุกห้อง จึงรู้ว่าใครออนไลน์อยู่แมพไหน
 // บันทึกถาวร: FriendLedger (getServices().friends · ฐานข้อมูลรุ่น 11) · ในหน่วยความจำ: ความสัมพันธ์ของคนที่ออนไลน์ ชื่อ/เลเวลของคนออฟไลน์ เวลาเห็นล่าสุด
@@ -492,7 +493,7 @@ export class SocialService {
     const who: { name: string; level: number; avatar?: string } = this.#who(id) ?? { name: target.name, level: 1 };
     const hidden = id !== seat.playerId && this.#blocked(id, seat.playerId);
     const anyBlock = hidden || this.#blocked(seat.playerId, id);
-    const profile: ProfileView = { playerId: id, name: who.name, level: who.level, ...lookOf(who), guild: null, relation };
+    const profile: ProfileView = { playerId: id, name: who.name, level: who.level, ...lookOf(who), guild: hidden ? null : guildProfileOf(id), relation };
     if (on) profile.jobLevel = on.jobLevel;
     if (!hidden) {
       profile.online = on !== undefined;

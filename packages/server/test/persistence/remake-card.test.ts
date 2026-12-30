@@ -63,7 +63,7 @@ test("G1.41 แจก: ตัวละครเก่า 1 ใบครั้ง
   await login("a");
   assert.equal(cards(a), 0);
   assert.equal(Number(db.prepare("PRAGMA user_version").get()!.user_version), SCHEMA_VERSION);
-  assert.equal(SCHEMA_VERSION, 14);
+  assert.equal(SCHEMA_VERSION, 15);
 });
 
 test("G1.41 แจก: กระเป๋าเต็มยังไม่ได้และไม่มีใบรับ · มีที่ว่างแล้วได้ตอนเข้าครั้งถัดไป", async (t) => {

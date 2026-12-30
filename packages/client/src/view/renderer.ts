@@ -448,7 +448,7 @@ export interface ChatLine {
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
-export type HudMenuId = "quest" | "map" | "party" | "friends" | "mage-skills";
+export type HudMenuId = "quest" | "map" | "party" | "friends" | "guild" | "mage-skills";
 
 /** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
 export interface ShopView {
@@ -587,6 +587,7 @@ export interface HudView {
   setGrowth?(g: GrowthView): void;
   /** จำนวนคำขอเป็นเพื่อนที่ได้รับจากเซิร์ฟเวอร์ */
   setFriendRequests?(count: number): void;
+  setGuildRequests?(count: number): void;
   /** (G15.32) ปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร (Novice Lv.10 ขึ้นไป) · undefined = ซ่อน */
   setClassChoice?(open: (() => void) | undefined): void;
   /** (G7.115) จอแรกปิดแล้ว (เข้าเกมเสร็จ) · HUD โหลดภาพที่ยังไม่รีบตอนว่าง */

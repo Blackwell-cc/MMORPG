@@ -63,6 +63,7 @@ export class TouchHudBar {
   private readonly menuBadge: HTMLElement;
   private points = "";
   private friendRequests = "";
+  private guildRequests = "";
   private readonly miniBtn: HTMLButtonElement;
   private readonly fold = { quests: false, mini: false };
   private open = false;
@@ -170,11 +171,12 @@ export class TouchHudBar {
     this.refreshMenuBadge();
   }
 
+  setGuildRequests(text:string):void {this.guildRequests=text;this.refreshMenuBadge();}
   private refreshMenuBadge(): void {
-    const text = this.friendRequests || this.points;
+    const text = this.guildRequests || this.friendRequests || this.points;
     this.menuBadge.textContent = text;
     this.menuBadge.hidden = text === "";
-    this.menuBtn.title = this.friendRequests ? `คำขอเป็นเพื่อน ${this.friendRequests} รายการ` : TOUCH_TH.menu;
+    this.menuBtn.title = this.guildRequests ? `คำเชิญกิลด์ ${this.guildRequests} รายการ` : this.friendRequests ? `คำขอเป็นเพื่อน ${this.friendRequests} รายการ` : TOUCH_TH.menu;
   }
 
   get menuOpen(): boolean {

@@ -28,8 +28,9 @@ export const CHAT_TABS = [
 export type ChatTabId = (typeof CHAT_TABS)[number]["id"];
 
 /** แท็กช่องในแท็บทั้งหมด (โลกไม่มีแท็ก) */
-export const CHANNEL_TAG: Readonly<Record<Exclude<ChatChannel, "guild" | "world">, { tag: string; color: string }>> = {
+export const CHANNEL_TAG: Readonly<Record<Exclude<ChatChannel, "world">, { tag: string; color: string }>> = {
   party: { tag: "ปาร์ตี้", color: "#91e8c3" },
+  guild: { tag: "กิลด์", color: "#e5c179" },
   whisper: { tag: "กระซิบ", color: "#e9b8ff" },
 };
 
@@ -109,6 +110,7 @@ export class ChatLog {
     return this.talk.find((l) => l.chat?.id === messageId)?.chat;
   }
 
+  clearGuild(): void { for(let i=this.talk.length-1;i>=0;i--){const line=this.talk[i];if(line?.chat?.channel==="guild"){this.ids.delete(line.chat.id);this.talk.splice(i,1);}} }
   get size(): number {
     return this.talk.length + this.system.length;
   }
@@ -126,13 +128,13 @@ export function isImeEnter(e: { isComposing?: boolean; keyCode?: number }, compo
 
 /** ช่องที่ช่องพิมพ์จะส่ง ตามแท็บที่เปิด · ทั้งหมด/ระบบ ใช้ช่องที่เลือกไว้ในปุ่มช่อง */
 export type ComposerTarget =
-  | { channel: "world" | "party"; label: string }
+  | { channel: "world" | "party" | "guild"; label: string }
   | { channel: "whisper"; to: string; label: string }
   | { channel: "none"; label: string; reason: string };
 
-export function composerTarget(tab: ChatTabId, chosen: "world" | "party" | "whisper", peer: { name: string } | undefined): ComposerTarget {
+export function composerTarget(tab: ChatTabId, chosen: "world" | "party" | "whisper" | "guild", peer: { name: string } | undefined, guildAvailable = false): ComposerTarget {
   const pick = tab === "world" || tab === "party" || tab === "whisper" ? tab : tab === "guild" ? "guild" : chosen;
-  if (pick === "guild") return { channel: "none", label: "กิลด์", reason: CHAT_TEXT.guildClosed };
+  if (pick === "guild") return guildAvailable ? { channel: "guild", label: "กิลด์" } : { channel: "none", label: "กิลด์", reason: CHAT_TEXT.guildClosed };
   if (pick === "whisper") return peer ? { channel: "whisper", to: peer.name, label: `ถึง ${peer.name}` } : { channel: "none", label: "ส่วนตัว", reason: CHAT_TEXT.noPeer };
   return { channel: pick, label: pick === "world" ? "โลก" : "ปาร์ตี้" };
 }
@@ -141,7 +143,7 @@ export function composerTarget(tab: ChatTabId, chosen: "world" | "party" | "whis
 export const CHAT_TEXT = {
   placeholder: handWords("กด Enter เพื่อแชต", "แตะเพื่อแชต"),
   typing: handWords("Enter ส่ง · Esc ออก", "พิมพ์ข้อความ"),
-  guildClosed: "แชตกิลด์จะเปิดเมื่อมีระบบกิลด์",
+  guildClosed: "เข้าร่วมกิลด์เพื่อใช้แชตกิลด์",
   noPeer: "กดชื่อผู้เล่นในแชต แล้วเลือกกระซิบ",
   /** (G11.67) แท็บทั้งหมดยังว่าง: บอกว่า EXP และของที่ได้ย้ายไปไหน */
   noTalk: "ยังไม่มีข้อความคุยกัน · EXP และของที่ได้อยู่ในแท็บระบบ",
@@ -180,7 +182,7 @@ export const CHAT_TEXT = {
     "too-long": "ข้อความยาวเกินไป",
     "rate-limited": "ส่งถี่เกินไป รอสักครู่",
     "no-party": "ยังไม่มีปาร์ตี้ ข้อความยังไม่ถูกส่ง",
-    "guild-closed": "แชตกิลด์จะเปิดเมื่อมีระบบกิลด์",
+    "guild-closed": "เข้าร่วมกิลด์เพื่อใช้แชตกิลด์",
     self: "กระซิบหาตัวเองไม่ได้",
     "target-unavailable": "ผู้เล่นนี้ไม่ได้ออนไลน์ หรือรับข้อความไม่ได้ตอนนี้",
     "you-blocked": "คุณบล็อกผู้เล่นนี้อยู่ ปลดบล็อกก่อนจึงกระซิบได้",

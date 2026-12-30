@@ -1,3 +1,4 @@
+import { guildKill } from "../guild/guild-service.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
@@ -2747,6 +2748,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   private onMonsterKilled(m: MonsterBrain, killerId?: string, cast?: CastProgress) {
+    if (killerId) guildKill(killerId, `${this.roomId}:${m.id}:${m.spawnSeq}`);
     if(m instanceof OakBrain){this.rewardOak(m);return;}
     if(this.oak?.defeat(this.now,this.roomId,Math.random))
       this.broadcast(S2C.oakNotice,this.oak.guardian?"รากไม้เริ่มสั่น อีก 60 วินาที อสูรโพรงไม้บรรพกาลจะตื่นที่ตอไม้ยักษ์!":"หยดน้ำบนใบโอ๊กกำลังสั่น อีก 60 วินาที ราชันจะตื่นทางฝั่งกอบลิน!");
@@ -2754,6 +2756,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const life = m.spawnSeq;
     const at = { x: m.state.x, y: m.state.y };
     m.die(this.now);
+    if (killerId) guildKill(killerId, `${this.roomId}:${m.id}:${life}`);
     for (const owner of this.runtimes.values()) if (owner.markFocus?.id === m.id) resetMark(owner);
 
     // (G7.21 · G11.3) ของตก: สิทธิ์ต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = คนทำดาเมจมากสุด

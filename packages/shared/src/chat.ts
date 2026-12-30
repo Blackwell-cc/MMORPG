@@ -14,12 +14,14 @@ export interface ChatSendMessage {
   channel: ChatChannel;
   text: string;
   to?: string;
+  guildId?: string;
 }
 
 /** ข้อความที่เซิร์ฟเวอร์ส่งต่อแล้ว (S2C.chat) · id ใช้อ้างตอนรายงาน · ชื่อเป็นชื่อจริงตอนส่ง ไม่แก้ */
 export interface ChatEvent {
   id: string;
-  channel: Exclude<ChatChannel, "guild">;
+  channel: ChatChannel;
+  guildId?: string;
   fromId: string;
   fromName: string;
   text: string;

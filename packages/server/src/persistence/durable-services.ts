@@ -80,5 +80,6 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     mainQuest: createMainQuestService(save,bagRulesOf(options.loot)),
     tutorial: createTutorialService(save, { bagRules: bagRulesOf(options.loot) }),
     friends: save,
+    guilds: save.guilds,
   };
 }

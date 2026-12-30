@@ -44,7 +44,7 @@ export interface NameMenuExtra {
 
 export interface ChatPanelHooks {
   /** ส่งข้อความ · true = ส่งออกไปแล้ว (ล้างช่องพิมพ์) */
-  send(target: { channel: "world" | "party" | "whisper"; to?: string }, text: string): boolean;
+  send(target: { channel: "world" | "party" | "whisper" | "guild"; to?: string }, text: string): boolean;
   block(target: ChatTarget, block: boolean): void;
   report(messageId: string, reason: ChatReportReason): void;
   selfId(): string | undefined;
@@ -159,7 +159,11 @@ export class ChatPanel {
   private readonly count: HTMLSpanElement;
   private readonly sendBtn: HTMLButtonElement;
   private tab: ChatTabId = "all";
-  private chosen: "world" | "party" | "whisper" = "world";
+  private chosen: "world" | "party" | "whisper" | "guild" = "world";
+  private guildAvailable = false;
+  guildId?: string;
+  setGuildAvailable(id: string | undefined): void { if(this.guildId===id)return; this.guildId=id; this.guildAvailable=!!id; this.log.clearGuild(); if(!id&&this.chosen==="guild")this.chosen="world"; this.render(); }
+  openGuildChat(): void { if(this.guildAvailable){this.selectTab("guild");this.focusInput();} }
   private peer: ChatTarget | undefined;
   /** (G11.58) ผู้เล่นเลือกผู้รับเอง หรือตอบไปแล้ว: เปลี่ยนได้เมื่อผู้เล่นเลือกใหม่เท่านั้น */
   private peerKept = false;
@@ -252,6 +256,7 @@ export class ChatPanel {
 
   /** คืน false = ข้อความเดิมที่เคยขึ้นแล้ว */
   add(line: ChatLine): boolean {
+    if(line.chat?.channel==="guild" && line.chat.guildId!==this.guildId)return false;
     if (!this.log.add(line)) return false;
     if (line.chat?.channel === "whisper" && !this.peer) this.peer = this.log.lastWhisperPeer(this.hooks?.selfId());
     // (G11.67) บรรทัดระบบเข้ามาตอนเปิดช่องคุยอยู่: เก็บไว้เฉย ๆ ไม่วาดรายการใหม่
@@ -352,7 +357,7 @@ export class ChatPanel {
       else el("small", "", this.peerRow).textContent = CHAT_TEXT.privateNote;
     }
     const rows = this.log.visible(this.tab, 100).map((l) => this.row(l, self));
-    const empty = this.tab === "all" ? CHAT_TEXT.noTalk : this.tab === "guild" ? CHAT_TEXT.guildClosed : this.tab === "whisper" && !this.peer ? CHAT_TEXT.noPeer : "";
+    const empty = this.tab === "all" ? CHAT_TEXT.noTalk : this.tab === "guild" && !this.guildAvailable ? CHAT_TEXT.guildClosed : this.tab === "whisper" && !this.peer ? CHAT_TEXT.noPeer : "";
     if (!rows.length && empty) {
       const note = el("div", "chat-a-empty");
       note.textContent = empty;
@@ -399,7 +404,7 @@ export class ChatPanel {
   // ---------- ช่องพิมพ์ ----------
 
   private target(): ComposerTarget {
-    return composerTarget(this.tab, this.chosen, this.peer);
+    return composerTarget(this.tab, this.chosen, this.peer, this.guildAvailable);
   }
 
   private inputEnabled(): boolean {
@@ -511,7 +516,7 @@ export class ChatPanel {
     if (this.tab !== "all" && this.tab !== "system") return this.selectTab("all");
     const pop = this.openPop("channels", "chat-a-pop");
     Object.assign(pop.style, { left: "5px", bottom: "68px" });
-    const pick = (c: "world" | "party" | "whisper") => {
+    const pick = (c: "world" | "party" | "whisper" | "guild") => {
       this.chosen = c;
       this.closePop();
       this.refreshComposer();
@@ -520,9 +525,9 @@ export class ChatPanel {
     button("chat-a-do", pop, "โลก").addEventListener("click", () => pick("world"));
     button("chat-a-do", pop, "ปาร์ตี้").addEventListener("click", () => pick("party"));
     const g = button("chat-a-do", pop, "กิลด์");
-    g.disabled = true;
-    g.title = CHAT_TEXT.guildClosed;
-    el("small", "", g).textContent = "ยังไม่เปิด";
+    g.disabled = !this.guildAvailable;
+    if(!this.guildAvailable)g.title = CHAT_TEXT.guildClosed;
+    g.addEventListener("click", () => pick("guild"));
     if (this.peer) button("chat-a-do", pop, `ถึง ${this.peer.name}`).addEventListener("click", () => {
       this.peerKept = true;
       pick("whisper");

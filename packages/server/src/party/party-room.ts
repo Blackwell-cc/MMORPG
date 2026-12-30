@@ -1,3 +1,4 @@
+import { GUILD_ACTION, addGuildRoom, handleGuildAction, removeGuildRoom } from "../guild/guild-service.ts";
 // ตะขอปาร์ตี้ของห้องแมพ (G11.2) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
 // ห้องเรียก attachPartyRoom(this, ...) ใน onCreate และ detach() ใน onDispose เท่านั้น
 // ตะขอนี้รับข้อความ C2S.party* (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ จึงต้องรับทุกห้อง) และอ่านที่นั่งจากสถานะห้อง
@@ -119,6 +120,8 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     social.handleProfile(link, client.sessionId, message).catch((err) => console.error("[friends] profile ไม่สำเร็จ", err));
   });
   social.addRoom(link);
+  addGuildRoom(link);
+  room.onMessage(GUILD_ACTION, (client, message) => handleGuildAction(link, client.sessionId, message));
   const interactions = new PlayerInteractions(link, { ...interactionDefaults, fighting: (playerId) => options.fightingOf?.(playerId) ?? false });
   room.onMessage(INTERACT, (client, message) => {
     interactions.handle(client.sessionId, message).catch(err => console.error("[interaction]", err));
@@ -141,6 +144,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
       service.removeRoom(link);
       interactions.dispose();
       social.removeRoom(link);
+      removeGuildRoom(link);
     },
   };
 }

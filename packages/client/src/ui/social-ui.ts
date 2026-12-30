@@ -928,7 +928,7 @@ export class ProfileWindow {
       el("b", "", row).textContent = value;
     };
     if (p) {
-      info(T.guild, T.noGuild, ICON.guild);
+      info(T.guild, p.guild ? `${p.guild.name} · Lv. ${p.guild.level}` : T.noGuild, ICON.guild);
       info(T.party, p.party === undefined ? T.unknown : p.party ? T.inParty(p.party.size, p.party.max) : T.noParty, ICON.party);
       if (p.mapId) info(T.area, this.deps.mapName(p.mapId), PIN);
     }

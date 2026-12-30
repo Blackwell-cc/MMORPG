@@ -325,7 +325,7 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
   { icon: ICON.map, name: TH.r8.menu[3], action: "map" },
   // (G11.2 แชมป์ ทีม E) ปุ่มปาร์ตี้เปิดหน้าต่างปาร์ตี้ (ฉากทำเอง)
   { icon: ICON.party, name: TH.r8.menu[4], action: "party" },
-  { icon: ICON.guild, name: TH.r8.menu[5], action: "locked" },
+  { icon: ICON.guild, name: TH.r8.menu[5], action: "guild" },
   { icon: ICON.chest, name: TH.r8.menu[6], action: "locked" },
   { icon: ICON.settings, name: TH.r8.menu[7], action: "settings" },
   { icon: ICON.party, name: TH.r8.menu[8], action: "friends" },
@@ -476,6 +476,8 @@ export class ArtHud implements HudView {
   private readonly badges: HudBadges;
   private readonly friendBadge: HTMLElement;
   private friendRequests = "";
+  private readonly guildBadge: HTMLElement;
+  private guildRequests = "";
   private points?: { statPoints?: number; skillPoints?: number };
   private readonly settingsWindow: SettingsWindow;
   /** (G4.6) ผังสกิลจากปุ่มสกิลในเมนู */
@@ -728,6 +730,9 @@ export class ArtHud implements HudView {
     this.friendBadge.style.left = `${friendCell.x + friendCell.w - 7 - V34.menu.anchor.x}px`;
     this.friendBadge.style.top = `${friendCell.y + 6 - V34.menu.anchor.y}px`;
     this.friendBadge.hidden = true;
+    const guildCell=menuCell(MENU.findIndex(m=>m.action==="guild"));
+    this.guildBadge=el("b","ahud-badge",this.menu.el); this.guildBadge.dataset.badge="guild"; this.guildBadge.setAttribute("aria-hidden","true");
+    this.guildBadge.style.left=`${guildCell.x+guildCell.w-7-V34.menu.anchor.x}px`; this.guildBadge.style.top=`${guildCell.y+6-V34.menu.anchor.y}px`; this.guildBadge.hidden=true;
     this.badges = new HudBadges({
       portraitHit: (box, label) => this.status.hit(box, label),
       statusLayer: this.status.el,
@@ -1485,6 +1490,7 @@ export class ArtHud implements HudView {
       case "map":
       case "party":
       case "friends":
+      case "guild":
         // เหมือนเดิม: ปิดกระเป๋าจากเมนู ร้านที่เปิดอยู่ไม่ปิด
         if (!this.shopD2.shopOpen) this.shopD2.close();
         this.v88.close();
@@ -1517,6 +1523,7 @@ export class ArtHud implements HudView {
     this.touchBar?.setFriendRequests(value);
   }
 
+  setGuildRequests(count:number): void { const value=count>99?"99+":count>0?String(count):""; this.guildRequests=value; this.guildBadge.textContent=value; this.guildBadge.hidden=!value; this.touchBar?.setGuildRequests(value); }
   private refreshBadges(): void {
     this.badges.set(pointBadges(this.points));
     this.touchBar?.setPoints(pointBadges(this.points).skill);
@@ -1625,6 +1632,7 @@ export class ArtHud implements HudView {
     });
     this.touchBar = bar;
     bar.setFriendRequests(this.friendRequests);
+    bar.setGuildRequests(this.guildRequests);
     // เมนูอยู่เหนือฉากมืดของเมนู · บัฟออกจากแถบลัดที่ซ่อน
     this.root.append(this.menu.el);
     bar.buffs.append(this.guardStatus, this.wingStatus, this.burstStatus, this.rootsStatus);

@@ -117,7 +117,7 @@ export type ProfileRelation = "self" | "friend" | "incoming" | "outgoing" | "non
 /**
  * โปรไฟล์ที่เปิดเผยได้ · ทุกคนเห็นชื่อ เลเวล เลเวลอาชีพ และความสัมพันธ์
  * online / party ไม่ส่งเมื่อเจ้าของโปรไฟล์บล็อกเรา · mapId เฉพาะเพื่อนที่ออนไลน์และไม่บล็อกกัน
- * guild ยังไม่มีระบบกิลด์: null
+ * guild: ข้อมูลกิลด์สาธารณะ หรือ null เมื่อยังไม่มีกิลด์
  */
 export interface ProfileView {
   playerId: string;
@@ -129,7 +129,7 @@ export interface ProfileView {
   online?: boolean;
   /** ออนไลน์อยู่ในปาร์ตี้ = จำนวนสมาชิกและสูงสุด · ไม่อยู่ = null */
   party?: { size: number; max: number } | null;
-  guild: null;
+  guild: { id: string; name: string; level: number } | null;
   relation: ProfileRelation;
   mapId?: string;
 }
