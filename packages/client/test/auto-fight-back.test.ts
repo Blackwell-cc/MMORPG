@@ -65,7 +65,7 @@ test("no walk to loot while something hits us, in both loot modes; loot under ou
 });
 
 test("never the field bosses, a monster AUTO gave up on, or a dead one", () => {
-  for (const typeId of ["guardian-hollowwood", "oakheart-slime"]) assert.equal(goal(ask({ mobs: [mob("boss", 100, { typeId })] }, ["boss"])), "wait");
+  for (const typeId of ["guardian-hollowwood", "oakheart-slime", "queen-maple"]) assert.equal(goal(ask({ mobs: [mob("boss", 100, { typeId })] }, ["boss"])), "wait");
   assert.equal(goal(ask({ mobs: [goblin("g", 100)], avoid: () => true }, ["g"])), "wait");
   assert.equal(goal(ask({ mobs: [goblin("g", 100, { hp: 0 })] }, ["g"])), "wait");
 });

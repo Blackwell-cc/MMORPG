@@ -33,7 +33,7 @@ for(const p of [...PAIRS].sort((a,b)=>a.level-b.level)){
  const set=SETS[family]
  const effects=set.tiers.map(t=>t.count+" ส่วน "+Object.entries(t.bonus).map(([id,value])=>optionText({id,value})).join(" · ")).join("<br>")
  if(!found.length)throw Error(id)
- rows.push('| <img width="58" src="../packages/client/src/art/ui/knives/'+art+'.png"> | '+level+' | '+name+' | ATK +'+right.bonus.atk+(right.stats.agi?' · AGI +'+right.stats.agi:'')+' | DEF +'+left.bonus.def+(left.stats.luk?' · LUK +'+left.stats.luk:'')+' | '+set.name+'<br>'+effects+' | '+found.join("<br>")+' |')
+ rows.push('| <img width="58" src="../packages/client/src/art/ui/knives/'+art+'.png"> | '+level+' | '+name+' | ATK +'+right.bonus.atk+(right.stats.agi?' · AGI +'+right.stats.agi:'')+(right.stats.dex?' · DEX +'+right.stats.dex:'')+' | DEF +'+left.bonus.def+(left.stats.vit?' · VIT +'+left.stats.vit:'')+(left.stats.luk?' · LUK +'+left.stats.luk:'')+' | '+set.name+'<br>'+effects+' | '+found.join("<br>")+' |')
 }
 fs.writeFileSync('coord/assassin-hunts.md',[
 '# คู่มือล่ามีด Assassin · 21 แบบ','',
@@ -41,5 +41,5 @@ fs.writeFileSync('coord/assassin-hunts.md',[
 'มือขวาและซ้ายเลือกต่างแบบได้ สองมือในเซ็ตเดียวกันนับเป็นอาวุธหนึ่งส่วน ใส่เสื้อและกางเกงเข้าชุดเพื่อรับโบนัสเพิ่มตามขั้น ระบบเปิดโบนัสเซ็ตเดียวในเวลาเดียวกัน ชุดนักเดินทาง พรานป่า ฝึกหัด หมาป่าคราม จ่าฝูงจันทรา และเหล็กในปีกใสต้องมีมีดเข้าชุดอย่างน้อยหนึ่งเล่ม','',
 'เกรดขาว 60% ไม่มีออปชัน เขียว 25% มี 1 ออปชัน ฟ้า 15% มี 2 ออปชัน สุ่มแยกทุกเล่ม คราฟต์แยกข้างได้ที่พริมสำหรับชุดราชันรากโอ๊ก ยามปีกชาด ขบวนล้อทอง ผู้พิทักษ์ช่องผา และผู้เฝ้ารากแก้ว ใช้วัตถุดิบและค่าใช้จ่ายต่อเล่มเท่ากับดาบของเซ็ตนั้น','',
 '| ภาพ | Lv. | มีด | มือขวา | มือซ้าย | โบนัสสะสม | แผนที่และมอนสเตอร์ |','|---|---|---|---|---|---|---|',...rows,'',
-'รุ่น 06c70cee · [ภาพรวมไอคอน](assassin-pairs-icons.jpg) · [ภาพสวมใส่](assassin-pairs-mirrored.jpg)',''
+'ค่าสเตตัส G7.139 รอรวมเข้าเกม · [ภาพรวมไอคอน](assassin-pairs-icons.jpg) · [ภาพสวมใส่](assassin-pairs-mirrored.jpg)',''
 ].join('\n'))

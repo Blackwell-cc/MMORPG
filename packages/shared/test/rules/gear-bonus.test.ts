@@ -25,6 +25,7 @@ test("ของเดิม: ค่าตรง G7.66 ที่เจ้าข�
     [ITEM.moonAlphaPants]: { def: 4 },
     [ITEM.trackerSword]: { atk: 7 },
     [ITEM.shadeDagger]: { atk: 7 },
+    [ITEM.shadeOffhand]: { def: 3, hp: 4 },
     [ITEM.acornBow]: { atk: 7 },
     [ITEM.leafStaff]: { matk: 6 },
     [ITEM.puffcapBook]: { mp: 12 },

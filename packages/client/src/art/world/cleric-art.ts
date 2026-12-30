@@ -1,15 +1,22 @@
+import {classLayers} from "./class-costume.ts";
 import {outfitLayers} from "./outfit-layers.ts";
 import {fittedHead,type CharacterHead} from "./character-look.ts";
 import {fieldCodes} from "../../logic/warrior-look.ts";
-import {FOREST_GEAR} from "@upclass/shared/data/field-catalog.ts";
-const windCodes=fieldCodes.filter((_,j)=>FOREST_GEAR[j]?.id.startsWith("wr-"));
+import {FOREST_GEAR} from "../../logic/warrior-look.ts";
+const fitting = import.meta.env?.MODE==="queen-fit";
+const windCodes=fieldCodes.filter((_,j)=>/^(wr-|fsq-)/.test(FOREST_GEAR[j]!.id));
+function clericGear(bits:number,head?:CharacterHead){
+  const gear=outfitLayers({},bits,head?.key);
+  return gear?.clericStaff ? {...gear,...gear.clericStaff} : gear;
+}
 // (G1.40 แชมป์ 30 ธ.ค. 2026 · เจ้าของสั่ง) ทุกชุดใช้หน้า ผม สีผม และสีผิวที่ผู้เล่นเลือก ไม่ใช่เฉพาะชุดเนินรวงลม
 // ชุดอื่นวาดตัวเดิมของ Cleric เปลี่ยนเฉพาะช่องหัว: หมวกที่สวมกับผมที่เก็บเข้าหมวกแล้ว (fittedHead เดียวกับทุกอาชีพ)
 // ไม่มีหน้าในเซฟ (ตัวละครเก่ามาก) = หน้าประจำอาชีพตามเดิม
 function dress(bits:number,head?:CharacterHead){
-  const windy=windCodes.some(c=>c.matches(bits));
+  const windy=fitting || windCodes.some(c=>c.matches(bits));
   if(!windy && !head)return art!.images;
-  const layers=outfitLayers({},bits,head?.key);
+  const gear=clericGear(bits,head);
+  const layers=fitting?classLayers(gear,bits):gear;
   const wind=windy ? layers : layers && {head:layers.head};
   // "wizard" = the training cap a staff class wears (same as Mage)
   return Object.assign({},art!.images,{wind,customHead:fittedHead(head,layers,"wizard")});
@@ -48,6 +55,10 @@ function kitFor(bits:number) {
   if(bits & (2|OUTFIT_03.legs)) { k.legs="linen";k.boots="leather"; }
   if(bits & MEADOW_HANDS.staff) k.right="staff";
   if(bits & MEADOW_HANDS.book) k.left="book";
+  if(fitting){
+    if(!(bits & MEADOW_HANDS.staff))k.right="none";
+    if(!(bits & MEADOW_HANDS.book))k.left="none";
+  }
   return k;
 }
 export function drawPortrait(c:Ctx,bits=0,head?:CharacterHead) {
@@ -128,7 +139,7 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
     ...(b.cast?{cast:{start:time-ms,aim,skill:spell?.skill}}:{})};
   const r=rig.skeleton(s,ms);
   const socket=(pose:typeof r)=>{
-    const fitted=windCodes.some(c=>c.matches(p.rigBits)) && outfitLayers({},p.rigBits)?.focus;
+    const fitted=windCodes.some(c=>c.matches(p.rigBits)) && clericGear(p.rigBits,p.look.head)?.focus;
     if(fitted)return fitted(pose as Parameters<typeof fitted>[0]);
     const tip=rig.emitter(pose);
     if(kit.right==="staff"){

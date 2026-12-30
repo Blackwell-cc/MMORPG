@@ -215,15 +215,16 @@ class SqliteSaveBackend implements SaveBackend {
         return row?JSON.parse(String(row.value)):undefined;
       };
       this.oak={
-        read:(guardian)=>{
+        read:(guardian,queen)=>{
           const row=calendarRow();
           if(!row) return undefined;
-          const {hollowwood,...meadow}=row;
+          const {hollowwood,stairs,...meadow}=row;
+          if(queen)return stairs;
           return guardian?hollowwood:meadow;
         },
-        write:(value,guardian)=>{
+        write:(value,guardian,queen)=>{
           const old=calendarRow()??{next:0,rolls:0};
-          const both=guardian?{...old,hollowwood:value}:{...value,hollowwood:old.hollowwood};
+          const both=queen?{...old,stairs:value}:guardian?{...old,hollowwood:value}:{...value,hollowwood:old.hollowwood,stairs:old.stairs};
           db.prepare("INSERT OR REPLACE INTO oakheart_world VALUES(1,?)").run(JSON.stringify(both));
         },
         account:id=>{
@@ -1254,7 +1255,7 @@ class SqliteSaveBackend implements SaveBackend {
           if (left) throw new Abort("not-enough");
         }
         const fee = gear?.fee ?? 0;
-        const quality:Quality|undefined=(itemTypeId.startsWith("guardian-") || itemTypeId.startsWith("oakheart-") || isPairedBlade(itemTypeId)) ? rollExchange(itemTypeId,randomUUID(),Math.random) : gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
+        const quality:Quality|undefined=(itemTypeId.startsWith("fsq-") || itemTypeId.startsWith("guardian-") || itemTypeId.startsWith("oakheart-") || isPairedBlade(itemTypeId)) ? rollExchange(itemTypeId,randomUUID(),Math.random) : gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
         if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules, quality?JSON.stringify(quality):null)) throw new Abort("bag-full");
         // (G7.3) ชั่งหลังหักวัตถุดิบ: ผลที่เบาลงทำได้แม้กระเป๋าหนักเกินอยู่แล้ว
         if (!bagWeightOk(weightBefore, this.#bagWeight(playerId), this.#weightLimit(playerId, bagRules))) throw new Abort("bag-full");

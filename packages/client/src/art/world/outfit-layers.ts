@@ -1,6 +1,6 @@
 import { gripAngle, heldForestItem } from "./hollowwood-hands.ts";
 import { forestCrown, forestHatBack, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
-import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
+import { FOREST_GEAR } from "../../logic/warrior-look.ts";
 import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
 import { stockOn, trainingOn, meadowHatOn, quiverOn, trainingCapOn, TRAINING_CAP, fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
@@ -212,16 +212,18 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const held = equipment({bow,staff,book});
   const bookPainter=f.book??held.book;
   const tone=Number(appearance?.slice(-1)??0);
-  const bookSleeve = worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
+  const queenCoat = worn.body?.id === "fsq-cuirass";
+  const bookSleeve = queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
   const coat = parts && worn.body ? forestJacket(worn.body,parts,tone) : undefined;
   return {
     tone,
-    grimoire:worn.grimoire?.image,
-    guardianCoat:worn.body?.id==="guardian-cuirass",
+    grimoire:worn.grimoire?.image ?? (queenCoat ? book : undefined),
+    hookedMain:worn.dagger?.id==="fsq-dagger",hookedOff:worn.offDagger?.id==="fsq-dagger-off",
+    guardianCoat:queenCoat || worn.body?.id==="guardian-cuirass",
     ...held,
     ...f,
     // (G7.120) The class costume brings its own sleeve and glove, so the book keeps its standard cuff.
-    book: shirtCoversWaist && !stockOn(bits,"body") && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve,skinPalette[tone],worn.body?.id==="guardian-cuirass"?worn.body.image:undefined) : bookPainter,
+    book: shirtCoversWaist && !stockOn(bits,"body") && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve,skinPalette[tone],queenCoat || worn.body?.id==="guardian-cuirass"?worn.body?.image:undefined) : bookPainter,
     dagger: worn.dagger?.image, offDagger: worn.offDagger?.image,
     sword, gripAngle, shield,
     headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,

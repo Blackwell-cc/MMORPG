@@ -1,3 +1,6 @@
+import {QUEEN_COMBAT,QUEEN_ID,QUEEN_HOME,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
+import {QUEEN_BOSS,QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
+import {queenAim} from "./queen.ts";
 import { randomUUID } from "node:crypto";
 import type { AreaShape } from "@upclass/shared";
 import {GUARDIAN_ID,GUARDIAN_MOVES} from "@upclass/shared/data/guardian.ts";
@@ -12,8 +15,8 @@ export const clearings = [{x:895,y:1830},{x:1120,y:2140},{x:1330,y:1640}];
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; visit?:Visit };
 export interface OakStore {
-  read(guardian?:boolean): Calendar | undefined;
-  write(value:Calendar,guardian?:boolean):void;
+  read(guardian?:boolean,queen?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean,queen?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -22,41 +25,46 @@ export interface OakStore {
 export class OakCalendar {
   data:Calendar;
   owner?:string;
-  constructor(private store?:OakStore,readonly guardian=false) {
-    this.data=store?.read(guardian) ?? {next:0,rolls:0};
+  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false) {
+    this.data=store?.read(guardian,queen) ?? {next:0,rolls:0};
   }
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
     if(d.visit || now<d.next)return false;
     d.next=(Math.floor(now/minute)+1)*minute;
-    const chance=this.guardian ? .004 : .005;
-    const success=rng()<chance*(d.rolls++<180 ? 1 : 3);
+    const early=d.rolls++<(this.queen?QUEEN_SPAWN.firstRolls:180);
+    const chance=this.queen?(early?QUEEN_SPAWN.initialChancePct:QUEEN_SPAWN.lateChancePct)/100
+      :(this.guardian ? .004 : .005)*(early?1:3);
+    const success=rng()<chance;
     if(success){
-      d.visit={id:randomUUID(),site:this.guardian?0:Math.floor(rng()*3),arrives:now+minute,ends:now+8*minute,engaged:false};
+      const arrives=now+(this.queen?QUEEN_SPAWN.warningSeconds*1000:minute);
+      const ends=arrives+(this.queen?QUEEN_SPAWN.idleSeconds*1000:7*minute);
+      d.visit={id:randomUUID(),site:this.queen||this.guardian?0:Math.floor(rng()*3),arrives,ends,engaged:false};
       this.owner=room;
     }
-    this.store?.write(d,this.guardian);
+    this.store?.write(d,this.guardian,this.queen);
     return success;
   }
   engage(now:number){
     const visit=this.data.visit;
     if(!visit || visit.engaged)return;
     visit.engaged=true;
-    visit.ends=now+480000;
-    this.store?.write(this.data,this.guardian);
+    visit.ends=now+(this.queen?QUEEN_SPAWN.combatSeconds*1000:480000);
+    this.store?.write(this.data,this.guardian,this.queen);
   }
   finish(now:number){
-    const next={next:now+60*minute,rolls:0};
-    this.store?.write(next,this.guardian);
+    const next={next:now+(this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute,rolls:0};
+    this.store?.write(next,this.guardian,this.queen);
     this.data=next;
     delete this.owner;
   }
 }
+const stairsWorlds=new WeakMap<object,OakCalendar>();
 const meadowWorlds=new WeakMap<object,OakCalendar>(), hollowWorlds=new WeakMap<object,OakCalendar>();
-export function calendarFor(services:{oak?:OakStore;save:object},guardian=false){
-  const worlds=guardian?hollowWorlds:meadowWorlds;
+export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,queen=false){
+  const worlds=queen?stairsWorlds:guardian?hollowWorlds:meadowWorlds;
   let world=worlds.get(services.save);
-  if(!world){world=new OakCalendar(services.oak,guardian);worlds.set(services.save,world);}
+  if(!world){world=new OakCalendar(services.oak,guardian,queen);worlds.set(services.save,world);}
   return world;
 }
 
@@ -70,9 +78,9 @@ export class OakBrain extends MonsterBrain {
   private actionIndex=0;
   private dash?:{from:Point;to:Point;start:number};
   constructor(private host:MonsterHost, readonly calendar:OakCalendar, readonly visit:Visit){
-    const p=calendar.guardian?{x:2940,y:2140}:clearings[visit.site]!;
-    const def=calendar.guardian?GUARDIAN_BOSS:OAK_BOSS;
-    super(calendar.guardian?GUARDIAN_ID:OAK_ID,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
+    const p=calendar.queen?QUEEN_HOME:calendar.guardian?{x:2940,y:2140}:clearings[visit.site]!;
+    const def=calendar.queen?QUEEN_BOSS:calendar.guardian?GUARDIAN_BOSS:OAK_BOSS;
+    super(calendar.queen?QUEEN_ID:calendar.guardian?GUARDIAN_ID:OAK_ID,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
   }
   override knockBack(_world:CollisionWorld){return {x:this.state.x,y:this.state.y};}
   override interrupt(){return false;}
@@ -85,6 +93,14 @@ export class OakBrain extends MonsterBrain {
   }
   override onDamaged(id:string,sid:string,amount:number){
     if(amount<=0)return;
+    if(this.calendar.queen&&!this.damageBy.size){
+      // Lock group size at the first hit, never heal on player death or departure.
+      const n=Array.from(this.host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=800).length;
+      const s=this.state, factor=1+.15*Math.max(0,n-1);
+      const hp=Math.round(QUEEN_COMBAT.maxHp*factor),shield=Math.round(QUEEN_COMBAT.shield.max*factor);
+      s.hp+=hp-s.maxHp; s.maxHp=hp;
+      s.shield+=shield-s.shieldMax; s.shieldMax=shield;
+    }
     this.calendar.engage(this.host.now);
     this.damageBy.set(id,(this.damageBy.get(id)??0)+amount);
     this.targetSession=sid;
@@ -93,10 +109,14 @@ export class OakBrain extends MonsterBrain {
     if(stage>this.stage && this.alive){
       this.stage=stage;
       s.shield=s.shieldMax;
+      if(this.calendar.queen)this.phasePending=true;
 
     }
   }
+  private phasePending=false;
   private resetArena(){
+    this.phasePending=false;
+    if(this.calendar.queen){this.state.maxHp=QUEEN_COMBAT.maxHp;this.state.shieldMax=QUEEN_COMBAT.shield.max;}
     const s=this.state;
     Object.assign(s,{x:this.home.x,y:this.home.y,hp:s.maxHp,shield:s.shieldMax,mode:"idle",stunUntil:0});
     this.attack=null;
@@ -129,6 +149,10 @@ export class OakBrain extends MonsterBrain {
     if(now<s.stunUntil)return;
     if(s.mode==="stunned")s.mode="idle";
     s.stunUntil=0;
+    if(this.calendar.queen){
+      const targets=players.filter(([sid])=>fighters.has(sid)).sort((a,b)=>distance(s,a[1])-distance(s,b[1]));
+      return this.updateQueen(host,dt,targets);
+    }
     if(this.attack){
       if(now<this.attack.resolvesAt)return;
       const attack=this.attack;
@@ -205,5 +229,55 @@ export class OakBrain extends MonsterBrain {
     s.mode="windup";
     host.broadcastAction({actionId,actorId:this.id,actorKind:"monster",moveId:move.moveId,
       startedAt:now,resolvesAt,targetId:sid,area,angle});
+  }
+  private updateQueen(host:MonsterHost,dt:number,targets:[string,Point][]){
+    const s=this.state,now=host.now,a=this.attack;
+    if(a){
+      if(now<a.resolvesAt)return;
+      const move=QUEEN_MOVES[this.actionIndex]!;
+      if(!a.landed){
+        a.landed=true;
+        this.cooldown[this.actionIndex]=now+move.cooldownMs;
+      }
+      if(move.id==="glide" && a.area?.shape==="circle" && a.area.queen){
+        const {length,angle}=a.area.queen;
+        const sweep=a.queenSweep??={from:0,to:0,hit:new Set<string>()};
+        sweep.from=sweep.to;
+        sweep.to=length*Math.min(1,(now-a.resolvesAt)/move.dashMs);
+        s.x=a.area.x+sweep.to*Math.cos(angle); s.y=a.area.y+sweep.to*Math.sin(angle);
+        host.resolveMonsterAttack(this,a);
+        if(sweep.to<length)return;
+      }else host.resolveMonsterAttack(this,a);
+      this.attack=null; s.mode="idle"; this.freeAt=now+move.recoveryMs;
+      return;
+    }
+    if(this.phasePending){
+      this.phasePending=false; this.freeAt=now+2700; s.mode="idle";return;
+    }
+    if(now<this.freeAt)return;
+    const walk=(p:Point)=>{
+      const angle=angleTo(s,p),step=Math.min(distance(s,p),dt*this.def.chaseSpeed);
+      const q=moveBody(host.collision,s.x,s.y,Math.cos(angle)*step,Math.sin(angle)*step,this.def.bodyRadius);
+      if(distance(q,this.home)>800||distance(q,s)<.001)return false;
+      s.x=q.x;s.y=q.y;s.mode="chase";s.facing=angle;return true;
+    };
+    for(const i of [4,3,1,2,0]){
+      const spec=QUEEN_MOVES[i]!;
+      if(this.stage+1<spec.phase||now<this.cooldown[i]!||(i&&this.lastSkill===i))continue;
+      if(i===4&&distance(s,this.home)>2){
+        if(walk(this.home))return;
+        this.cooldown[i]=now+1000;continue;
+      }
+      const aim=queenAim(i,s,targets,host.collision,this.home);
+      if(!aim)continue;
+      const {area,sid}=aim,angle=area.queen.angle;
+      const move=QUEEN_ATTACKS[i]!,actionId=host.newActionId(),resolvesAt=now+spec.windupMs;
+      this.actionIndex=this.lastSkill=i; this.targetSession=sid;
+      this.attack={actionId,move,startedAt:now,resolvesAt,targetSession:sid,area,angle};
+      s.mode="windup";s.facing=angle;
+      host.broadcastAction({actionId,actorId:this.id,actorKind:"monster",moveId:move.moveId,startedAt:now,resolvesAt,targetId:sid,area,angle});
+      return;
+    }
+    if(distance(s,targets[0]![1])<=90 || !walk(targets[0]![1]))s.mode="idle";
   }
 }

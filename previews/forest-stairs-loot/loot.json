@@ -357,11 +357,12 @@
       "slot": "right-hand",
       "role": "Assassin",
       "stats": {
-        "agi": 5,
-        "dex": 1
+        "agi": 9,
+        "dex": 2,
+        "luk": 1
       },
       "bonus": {
-        "atk": 13
+        "atk": 27
       },
       "exchangeCost": 5,
       "id": "fsq-dagger",
@@ -379,12 +380,11 @@
       "slot": "left-hand",
       "role": "Assassin",
       "stats": {
-        "agi": 4,
-        "dex": 1,
-        "luk": 1
+        "vit": 3,
+        "luk": 3
       },
       "bonus": {
-        "atk": 10
+        "def": 10
       },
       "exchangeCost": 5,
       "id": "fsq-dagger-off",
@@ -397,5 +397,6 @@
     "boundToAccount": true,
     "gradeRoll": "same as drop",
     "fee": 0
-  }
+  },
+  "balanceRevision": "G7.139"
 }

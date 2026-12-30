@@ -24,18 +24,32 @@ export const PAIRS = [
   {"art":"moon","id":"moon-dagger","family":"moon","level":15,"name":"มีดเสี้ยวจันทรา","description":"ใบมีดโค้งม่วงฝังแก้วจันทร์สีทอง","sell":400,"offSell":340}
 ] as const;
 
-const budgets = {
-  // Main ATK, AGI, secondary DEF, LUK. The two hands split the former class allowance.
-  1:[2,0,1,0], 5:[4,1,1,0], 10:[6,1,1,1], 15:[9,2,2,1], 20:[12,3,5,2], 25:[15,4,7,2],
-  30:[18,5,10,3], 35:[21,6,12,3], 40:[24,7,15,4]
-} as const;
+// G7.139. A main blade matches the physical weapon of its tier on its own.
+// ATK + AGI = sword ATK + STR. Offhands add guard, health and crit, never another main hit.
+type BladeBudget = readonly [atk:number,agi:number,dex:number,def:number,vit:number,luk:number];
+const budgets:Record<typeof PAIRS[number]["level"],BladeBudget> = {
+   1: [ 2,0,0, 1,0,0],
+   5: [ 7,2,0, 3,0,1],
+  10: [ 8,2,1, 3,1,1],
+  15: [12,3,1, 5,1,2],
+  20: [16,4,2, 7,2,2],
+  25: [20,6,2, 9,2,2],
+  30: [24,7,3,10,3,3],
+  35: [29,8,4,12,4,3],
+  40: [37,9,4,15,4,4],
+};
+// Meadow has its own starter tier. Oakheart is a boss drop, not a field weapon.
+const special:Partial<Record<typeof PAIRS[number]["art"],BladeBudget>> = {
+  young: [7,2,1, 3,1,1],
+  oak: [18,5,2, 8,2,3],
+};
 const zero = {str:0,agi:0,vit:0,int:0,dex:0,luk:0};
 
-export const KNIVES = PAIRS.flatMap(({id,level})=>{
-  const [atk,agi,def,luk] = budgets[level];
+export const KNIVES = PAIRS.flatMap(({id,level,art})=>{
+  const [atk,agi,dex,def,vit,luk] = special[art] ?? budgets[level];
   return [
-    {id,slot:"right-hand",kind:"dagger",level,stats:{...zero,agi},bonus:{atk}},
-    {id:id+"-off",slot:"left-hand",kind:"offDagger",level,stats:{...zero,luk},bonus:{def}}
+    {id,slot:"right-hand",kind:"dagger",level,stats:{...zero,agi,dex},bonus:{atk}},
+    {id:id+"-off",slot:"left-hand",kind:"offDagger",level,stats:{...zero,vit,luk},bonus:{def}}
   ] as const;
 });
 const bladeIds = new Set<string>(KNIVES.map(g=>g.id));

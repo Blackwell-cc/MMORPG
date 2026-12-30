@@ -113,7 +113,7 @@ export class MageArt {
     const {studio,layers} = this.art;
     const kit = this.kit(studio,bits);
     const look=mageAppearance(this.art.a,bits,outfit03,base.customHead,layers.tailor.bare);
-    if (customHead || look.classHead) kit.head = "none";
+    if (customHead || look.classHead || import.meta.env?.MODE==="queen-fit") kit.head = "none";
     const pose = studio.rig(kit,{walk:false,ms:0,distance:0});
     const {customHead:portraitHead,motion}=look.forPose(pose);
     studio.actor(c,{...layers,...base,outfit03:look.outfit03,customHead:portraitHead},"mage",kit,guardianStaffOn(bits)?233:204,507,1,1,false,motion);
@@ -238,7 +238,7 @@ export class MageArt {
     const castPose = (phase: number) => magePose(studio,motion,phase);
     const worn = classLayers(outfitLayers(img,p.rigBits,p.look.head?.key),p.rigBits);
     const look=mageAppearance(this.art.a,p.rigBits,worn,fittedHead(p.look.head,worn,"wizard"),layers.tailor.bare);
-    if(look.classHead) kit.head="none";
+    if(look.classHead || import.meta.env?.MODE==="queen-fit") kit.head="none";
     const {outfit03}=look;
     // The star staff's crystal is 111 rig units above the hand. Equipped staves use their own socket.
     const socket = outfit03?.staff ? (outfit03.focus ?? focus)
