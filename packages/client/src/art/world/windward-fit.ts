@@ -79,51 +79,33 @@ const jackets={
     pad:[1006,353,.83,"M937 381 Q974 322 990 314 Q1035 304 1062 349 L1048 368 L1038 361 L1021 383 L1003 374 L982 388 L964 375Z"]},
   assassin:{base:"#20272d",chest:[1467,414,.9,"M1429 361 L1436 339 L1467 339 L1506 336 L1524 367 L1510 384 L1515 405 L1515 424 L1541 468 L1503 453 L1485 433 L1470 425 L1456 454 L1399 477 L1424 427 L1424 388Z"],
     pad:[1397,349,.9,"M1344 365 Q1389 301 1411 322 Q1432 330 1441 358 L1426 364 L1406 357 L1353 380 L1366 359Z"]},
-  cleric:{base:"#edd5aa",chest:[1832,402,.84,"M1790 382 L1874 382 L1874 390 L1873 442 L1893 507 L1850 494 L1843 520 L1810 516 L1803 549 L1745 528 L1784 421Z"],
+  cleric:{base:"#edd5aa",chest:[1832,402,.84,"M1795 365 L1874 365 L1874 390 L1873 442 L1893 507 L1850 494 L1843 520 L1810 516 L1803 549 L1745 528 L1784 421Z"],
     pad:undefined}
 } satisfies Record<string,{base:string;chest:Cut;pad:Cut|undefined}>;
 type Role=keyof typeof jackets;
 
-// The collar, clasp and both shoulders are one continuous piece. Match
-// the widths of the two stoles and join them just above the belt.
-function clericMantle(c:Ctx,r:Rig,p:Piece){
+// Ivory back panel, below the hair, sleeves, legs and front stoles.
+export function windClericBack(c:Ctx,r:Rig){
   at(c,r.chest);
-  // Leave the original lower coat at its original scale; the artwork
-  // changes vertical scale at y=384, above the buckle and below the folds.
-  c.translate(0,(384-402)*.84*.77);
-  c.scale(.92*.84,1.02);
-  const cloth:Cut=[1832,384,1,
-    "M1724 351 Q1732 342 1741 340 Q1746 325 1761 321 Q1767 305 1796 309 L1793 294 Q1837 306 1855 303 L1873 300 L1871 311 Q1893 308 1900 323 Q1918 328 1927 348 L1903 356 L1874 353 L1873 384 L1790 384 L1796 363 C1763 362 1750 352 1724 354Z"];
-  // Fan out the near shoulder over the staff arm, keeping the gold clasp
-  // and the strip that runs into the belt on the same centre line.
-  c.save();
-  c.beginPath();c.rect(-42,-100,150,106);c.clip();
-  stamp(c,p.image,cloth);
-  c.restore();
-  c.translate(-41.5,0);c.scale(1.18,1);c.translate(41.5,0);
-  c.beginPath();c.rect(-120,-100,78.5,106);c.clip();
-  stamp(c,p.image,cloth);
+  fill(c,"M-46 -81 Q-58 -5 -96 46 Q-111 68 -101 78 Q-88 60 -64 74 Q-18 95 31 81 L79 62 Q55 27 42 -80Z","#99694e");
+  fill(c,"M-44 -86 Q-55 -8 -99 46 Q-111 63 -101 78 C-104 44 -48 82 -25 53 L-14 -68Z","#ffedcd");
+  fill(c,"M-43 -61 Q-59 21 -91 43 L-62 30 L-58 49 L-30 25Z","#dbad89","");
+  fill(c,"M-101 77 Q-106 48 -66 52 L-54 54 L-54 63 Q-94 55 -101 77Z","#efb24f","#633516",2);
+  fill(c,"M-95 56 Q-79 48 -63 54 Q-78 50 -95 60Z","#fffbca","");
   c.restore();
 }
 
 function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
+  if(role==="cleric")return; // The Cleric rig supplies its own sleeves.
   const b=r[side],near=side==="right",covered="cover" in b && b.cover;
-  const robe=role==="mage"||role==="cleric";
   const short=role==="assassin"||role==="archer";
   if(short)base.arm(c,b,near?0:1,false,false);
   c.save();c.lineCap="round";c.lineJoin="round";
   const {shoulder:s,elbow:e,hand:h}=b;
-  const colors=role==="warrior"?["#301e1a","#855039","#422722"]:role==="cleric"?["#162b39","#395667","#1a2637"]:["#132238","#287487","#153452"];
+  const colors=role==="warrior"?["#301e1a","#855039","#422722"]:["#132238","#287487","#153452"];
   if(!short){
     const line=new Path2D();
-    // Keep the round cap of the upper sleeve inside the mantle, even when
-    // the staff is raised. The elbow and the hand retain their own sockets.
-    if(role==="cleric"){
-      const angle=r.chest.a*Math.PI/180;
-      const inset=near?6:-9;
-      line.moveTo(s.x+inset*Math.cos(angle)-24*Math.sin(angle),s.y+inset*Math.sin(angle)+24*Math.cos(angle));
-    }else line.moveTo(s.x,s.y);
-    line.lineTo(e.x,e.y);
+    line.moveTo(s.x,s.y);line.lineTo(e.x,e.y);
     if(!covered)line.lineTo(h.x,h.y);
     const gradient=c.createLinearGradient(e.x-17,e.y-8,e.x+14,e.y+8);
     colors.forEach((t,i)=>gradient.addColorStop(i/2,t));
@@ -138,17 +120,12 @@ function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
   }
   if(!covered){
     c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x));
-    if(robe){
-      const long=role==="mage";
+    if(role==="mage"){
       if(!near)c.scale(1,-1);
-      fill(c,long?"M6 -23 Q36 -22 60 -17 L53 16 Q34 31 16 47 Q3 25 6 -23Z":"M9 -21 Q20 -19 28 -18 Q37 4 28 18 L11 25Z",long?"#1b4655":"#f8e1b5");
-      if(long){
-        fill(c,"M8 -20 Q17 -20 33 -16 Q50 -6 37 3 Q32 7 29 1 Q36 1 33 -5 Q29 -10 24 -4 Q17 10 36 12 Q26 19 14 36Z","#ffe4a5","#8e572e",2);
-        fill(c,"M6 -22 Q13 9 16 46 Q22 19 18 -21Z","#f9dfb2","#834220",2);
-      }else{
-        fill(c,"M26 -18 Q39 3 28 18 L35 17 Q43 -1 33 -19Z","#e6a43f","#45261e",2);
-        fill(c,"M10 -17 Q17 -12 25 -15 L28 -6 L12 -5Z","#fffbef","");
-      }
+      fill(c,"M6 -23 Q36 -22 60 -17 L53 16 Q34 31 16 47 Q3 25 6 -23Z","#1b4655");
+      fill(c,"M8 -20 Q17 -20 33 -16 Q50 -6 37 3 Q32 7 29 1 Q36 1 33 -5 Q29 -10 24 -4 Q17 10 36 12 Q26 19 14 36Z","#ffe4a5","#8e572e",2);
+      fill(c,"M6 -22 Q13 9 16 46 Q22 19 18 -21Z","#f9dfb2","#834220",2);
+
       fill(c,"M3 -19 L8 -21 L12 19 L5 21Z","#ecaf4a","#70391b",1.7);
     }else{
       const dark=role==="warrior"?"#174856":"#4a342e";
@@ -162,10 +139,6 @@ function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
     c.restore();
   }
   c.restore();
-  if(role==="cleric"){
-    if(near)clericMantle(c,r,p);
-    return;
-  }
   at(c,b.shoulder);c.rotate((r.chest.a-b.shoulder.a)*Math.PI/180);
   if(!near)c.scale(-.87,.94);
   stamp(c,p.image,jackets[role].pad);
@@ -187,8 +160,8 @@ function tails(c:Ctx,p:Piece,role:Role){
   }
   if(role==="cleric"){
     c.save();c.scale(.84,.71);
-    fill(c,"M-55 -48 L48 -46 Q50 49 108 105 Q81 138 8 132 L-28 134 Q-62 133 -99 110 Q-57 44 -55 -48Z","#f6dfb9");
-    fill(c,"M-97 109 Q-56 67 -40 -28 L-40 114 L-55 127Z","#b08769","");
+    fill(c,"M-57 -104 L47 -104 Q44 42 108 105 Q81 138 8 132 L-28 134 Q-62 133 -99 110 Q-46 36 -57 -104Z","#f6dfb9");
+    fill(c,"M-97 109 Q-57 55 -38 -72 L-40 114 L-55 127Z","#b08769","");
     fill(c,"M44 -18 Q60 72 103 104 L83 114Z","#d4a576","");c.restore();
   }
 }
@@ -200,19 +173,21 @@ export function windJacket(piece:Piece,base:Base){
       at(c,r.chest);
       if(role!=="assassin")tails(c,piece,role);
       if(role==="cleric"){
-        fill(c,"M-28 -45 L30 -45 L33 8 H-31Z",cut.base);
-        fill(c,"M-23 -127 L-25 -97 M25 -126 L26 -95","transparent","#42251c",2.4);
-      }
-      else fill(c,"M-47 -86 Q-42 -108 -19 -104 L4 -93 L26 -107 L52 -81 L42 -29 L49 9 L20 19 L-47 13 L-42 -32Z",cut.base);
-      if(role==="cleric"){
+        fill(c,"M-34 -80 L38 -80 L33 8 H-31Z",cut.base);
+        fill(c,"M-23 -127 L-25 -107 M25 -126 L26 -106","transparent","#42251c",2.4);
+
+        // Use the same cloth on both sides of the buckle. Stretch only the
+        // plain strip above it so there is no hard edge across the embroidery.
         c.save();c.scale(.92,.77);c.translate(19,0);c.scale(-1,1);
-        // Continue the far stole under the book shoulder when the arm swings out.
-        c.save();c.translate(0,6);c.scale(1,1.65);
-        stamp(c,piece.image,[1832,409,.84,"M1795 364 L1820 364 L1813 411 L1785 411Z"]);
+        stamp(c,piece.image,[1832,402,.84,"M1794 376 L1817 376 L1811 553 L1745 534 L1786 420Z"]);
         c.restore();
-        stamp(c,piece.image,[1832,402,.84,"M1785 409 L1813 409 L1811 553 L1745 534 L1786 420Z"]);
+        c.save();c.translate(0,(377-402)*.84*.77);c.scale(.84*.92,4.8);
+        c.save();c.translate(19/.84,0);c.scale(-1,1);
+        stamp(c,piece.image,[1832,377,1,"M1795 364 L1817 364 L1817 377 L1794 377Z"]);
         c.restore();
-      }
+        stamp(c,piece.image,[1832,377,1,"M1795 364 L1874 364 L1874 377 L1794 377Z"]);
+        c.restore();
+      }else fill(c,"M-47 -86 Q-42 -108 -19 -104 L4 -93 L26 -107 L52 -81 L42 -29 L49 9 L20 19 L-47 13 L-42 -32Z",cut.base);
       c.save();
       if(role==="cleric")c.scale(.92,.77);
       stamp(c,piece.image,cut.chest);

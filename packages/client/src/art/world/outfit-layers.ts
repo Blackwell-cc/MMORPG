@@ -1,4 +1,4 @@
-import {windQuiver} from "./windward-fit.ts";
+import {windQuiver,windClericBack} from "./windward-fit.ts";
 import { gripAngle, heldForestItem } from "./hollowwood-hands.ts";
 import { forestCrown, forestHatBack, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
@@ -220,6 +220,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   return {
     tone,
     grimoire:worn.grimoire?.image,
+    windClericBack:coat && worn.body?.id==="wr-jacket-cleric"?windClericBack:undefined,
     guardianCoat:worn.body?.id==="guardian-cuirass",
     ...held,
     ...f,
