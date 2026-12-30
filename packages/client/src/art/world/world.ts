@@ -889,6 +889,8 @@ export class ArtWorld implements WorldRenderer {
       : undefined));
     // Keep the previous complete look during a swap. A newer selection
     // supersedes in-flight images, including when returning to empty slots.
+    // (G7.146 แชมป์ ทีม G 30 ธ.ค. 2026) ครบ 12 วินาทีแล้วภาพยังไม่มา = เปลี่ยนชุดเลย ภาพขึ้นเองเมื่อโหลดเสร็จ
+    // เดิมทิ้งคำขอ: ตัวเราไม่ถูกเรียกซ้ำทุกเฟรมเหมือนคนอื่น จึงค้างชุดเดิมจนกว่ากระเป๋าจะเปลี่ยนอีกครั้ง
     let pending: ReturnType<typeof setTimeout> | undefined;
     let requested: number | undefined;
     const setGear = (gear: WornGear | undefined) => {
@@ -901,8 +903,8 @@ export class ArtWorld implements WorldRenderer {
       requested=bits;
       const apply=()=>{
         if (world.players.get(init.id)!==view || requested!==bits) return;
-        if (!initial && bits!==view.rigBits && world.mage.isCleric(init.id) && !world.gearReady(gear)) {
-          pending=performance.now()<deadline ? setTimeout(apply,80) : undefined;
+        if (!initial && bits!==view.rigBits && world.mage.isCleric(init.id) && !world.gearReady(gear) && performance.now()<deadline) {
+          pending=setTimeout(apply,80);
           return;
         }
         pending=undefined;

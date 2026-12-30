@@ -20,6 +20,11 @@ function loadPortraitArt() {
   })).then(entries=>Object.fromEntries(entries) as PortraitImages).catch(error=>{portraitArt=undefined;throw error;});
 }
 
+// (G7.146 แชมป์ ทีม G 30 ธ.ค. 2026) Cleric กับ Assassin รอภาพชุดได้นานเท่านี้ (เดิม 12 วินาที) · ครบแล้วยังไม่มา = throw
+// ผู้เรียกทุกหน้าไม่ลองวาดใหม่เอง: เห็นแค่เงาหรือชื่อ · worn.png 2.8 MB ใช้ 14–19 วินาทีที่ 1.6 Mbps
+// นับใหม่ตามความคืบหน้าไม่ได้: ไฟล์ใหญ่ไฟล์เดียวไม่บอกว่ามาถึงไหนแล้ว · ไม่วาดเท่าที่มี: class-portrait.ts จำภาพไว้ใช้ซ้ำ
+const OUTFIT_WAIT_MS=45_000;
+
 export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:AvatarJob;appearance:string;gear:WornGear}) {
   const [style="M01", dye="3", skin="0"] = character.appearance.split(":");
   const [atlas, art, {createFitting}] = await Promise.all([sheet(style.startsWith("F"),style),loadPortraitArt(),import("../art/world/headwear.ts"),loadNovicePreview()]);
@@ -34,7 +39,7 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
   if (character.job === "cleric") {
     const cleric = await import("../art/world/cleric-art.ts");
     await cleric.ready();
-    const deadline=performance.now()+12000;
+    const deadline=performance.now()+OUTFIT_WAIT_MS;
     while(!outfitReady(bits) || !noviceReady(bits) || (trainingCapOn(bits) && !head.hatSheet?.())) {
       if(performance.now()>=deadline) throw new Error("Cleric equipment images unavailable");
       await new Promise(resolve=>setTimeout(resolve,50));
@@ -45,7 +50,7 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
   if (character.job === "assassin") {
     const assassin = await import("../art/world/assassin-art.ts");
     await assassin.ready();
-    const deadline=performance.now()+12000;
+    const deadline=performance.now()+OUTFIT_WAIT_MS;
     while(!outfitReady(bits)){
       if(performance.now()>=deadline) throw new Error("Assassin gear unavailable");
       await new Promise<void>(resolve=>setTimeout(resolve,60));
