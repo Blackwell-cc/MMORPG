@@ -144,6 +144,11 @@ function paint(c,id,r){
     pivot(c,b.elbow,b.elbow.a-90,()=>{
       if(far)c.scale(-1,1);
       c.rotate((armor?-6:0)*RAD);
+      // The sword glove includes the wrist plate. Stop the bracer
+      // beneath its gold rim to avoid rendering the same cuff twice.
+      if(armor&&!far&&!unarmed&&kit("main")){
+        c.beginPath();c.rect(-27,-14,54,33);c.clip();
+      }
       part(armor,"fore",-27,-14,54,71);
     });
   }
@@ -154,28 +159,21 @@ function paint(c,id,r){
     });
   }
   function axe(b,far){
-    // The near hand rolls over the haft on departure. The back of that
-    // hand faces the viewer in stride, with the thumb toward the blade.
+    // Both hands use the same curled fingers whenever the axes face forward.
     const turn=far?1:-Math.cos(Math.PI*carry);
-    const over=!far&&turn>=0;
     const a=id===1?b.hand.a*Math.abs(turn):-16*turn;
     pivot(c,b.hand,a,()=>{
       c.save();
       // Keep a visible steel edge when the blade passes edge-on.
       c.scale((turn<0?-1:1)*Math.max(.12,Math.abs(turn)),1);
-      if(!armor&&!over)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
+      if(!armor)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
       if(!far)c.translate(-14*carry,0);
       c.scale(.97,.97);
       c.drawImage(sheets[0],781,851,260,316,-56,-114,102,218);
       c.drawImage(sheets[0],1036,851,215,316,43,-114,144,218);
       c.restore();
       if(armor)return;
-      if(over){
-        c.rotate(.32);
-        part(0,"hand",-26,-30,53,54);
-        return;
-      }
-      if(!far)c.scale(-1,1);
+      if(turn<0)c.scale(-1,1);
       const skin=fade(c,0,-18,0,21,["#ffe4b5","#ffbd87","#e38959","#ab5135"]);
       cloth(c,"M-21 -6 Q-26 8 -19 14 Q-10 22 7 20 Q23 17 21 2 Q20 -5 15 -4 Q11 -8 6 -6 Q1 -10 -5 -7 L-10 -8Z",skin);
       cloth(c,"M-10 -5 Q-5 6 -12 16 M1 -5 Q7 9 -2 18 M12 -3 Q17 8 9 18",null,"#a55138",1.7);
@@ -207,8 +205,12 @@ function paint(c,id,r){
         for(let x=-40;x<-3;x+=9)cloth(c,"M"+x+" -8 l5 18",null,"#371c23",2);
         swordSection(-26,-75,-35);
         swordSection(0,0,260);
-        if(armor)part(1,"hand",-28,-39,56,64);
-        else part(0,"hand",-28,-32,56,58);
+        if(!armor)part(0,"hand",-28,-32,56,58);
+      });
+      // The painted glove leans 5 degrees off vertical. Align its cuff
+      // to the arm and keep the fingers centered on the existing grip.
+      if(armor)pivot(c,b.hand,b.elbow.a-90+5,()=>{
+        part(1,"hand",-28,-43,56,64);
       });
       return;
     }
