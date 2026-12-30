@@ -1,0 +1,133 @@
+{
+  "status": "approved-design-pending-runtime",
+  "approved": [
+    "variant C from V2",
+    "300%",
+    "sundial area",
+    "combat",
+    "moves",
+    "spawn",
+    "home"
+  ],
+  "basisCommit": "ac77f849",
+  "mapId": "forest-stairs-01",
+  "name": "ราชินีเคียวเมเปิลชาด",
+  "level": 22,
+  "element": "fire",
+  "heightPctOfWarrior": 300,
+  "home": {
+    "x": 1172,
+    "y": 2920,
+    "clearRadius": 296
+  },
+  "combat": {
+    "maxHp": 280000,
+    "defense": 70,
+    "bodyRadius": 68,
+    "moveSpeed": 76,
+    "leashRadius": 800,
+    "shield": {
+      "max": 42000,
+      "refillAtHpPct": [
+        70,
+        40
+      ],
+      "splitPct": 65,
+      "stunMs": 4000,
+      "bonusPct": 40
+    },
+    "baseExp": 6500,
+    "jobExp": 3250,
+    "minContributionPct": 3,
+    "resetAloneSeconds": 20
+  },
+  "moves": [
+    {
+      "id": "hook",
+      "name": "เคียวเกี่ยว",
+      "kind": "basic",
+      "phase": 1,
+      "shape": "cone",
+      "reach": 150,
+      "angleDeg": 90,
+      "damage": 48,
+      "windupMs": 1000,
+      "recoveryMs": 900,
+      "cooldownMs": 2300
+    },
+    {
+      "id": "cross",
+      "name": "กากบาทเมเปิล",
+      "kind": "skill",
+      "phase": 1,
+      "shape": "cross",
+      "centerDistance": 210,
+      "length": 440,
+      "width": 88,
+      "anglesDeg": [
+        -45,
+        45
+      ],
+      "damage": 86,
+      "windupMs": 1350,
+      "recoveryMs": 1450,
+      "cooldownMs": 8500
+    },
+    {
+      "id": "glide",
+      "name": "โฉบตัดเงา",
+      "kind": "skill",
+      "phase": 1,
+      "shape": "dash",
+      "reach": 460,
+      "width": 120,
+      "dashMs": 450,
+      "damage": 76,
+      "windupMs": 1250,
+      "recoveryMs": 1650,
+      "cooldownMs": 10000
+    },
+    {
+      "id": "leaves",
+      "name": "เมเปิลปะทุ",
+      "kind": "skill",
+      "phase": 2,
+      "shape": "circles",
+      "maxTargets": 3,
+      "radius": 96,
+      "minSpacing": 230,
+      "damage": 78,
+      "windupMs": 1550,
+      "recoveryMs": 1300,
+      "cooldownMs": 12500
+    },
+    {
+      "id": "noon",
+      "name": "ทัณฑ์ตะวันเที่ยง",
+      "kind": "skill",
+      "phase": 3,
+      "shape": "oppositeSectors",
+      "innerRadius": 112,
+      "outerRadius": 264,
+      "sectorDeg": 110,
+      "axesDeg": [
+        0,
+        180
+      ],
+      "damage": 124,
+      "windupMs": 2200,
+      "recoveryMs": 2350,
+      "cooldownMs": 18000
+    }
+  ],
+  "spawn": {
+    "initialChancePct": 0.35,
+    "firstRolls": 180,
+    "lateChancePct": 1.05,
+    "cooldownMinutes": 60,
+    "warningSeconds": 60,
+    "idleSeconds": 420,
+    "combatSeconds": 480,
+    "maxActivePerWorld": 1
+  }
+}
