@@ -130,3 +130,5 @@ Codex ทำ codex/queen-loot-skill ใน skills/upclass-field-boss/ และ 
 รับภาพนิ่ง V1 แล้ว จองชิ้นภาพ fsq- ใน packages/client/public/art/queen-fit, เครื่องมือตัดภาพใน tools, ห้องลองใน packages/client/playtest และโครงสวมใส่ client เท่านั้น ใช้รหัสตามสมุด ไม่แตะเซิร์ฟเวอร์ เซฟ และตารางดรอปจริง
 
 [ห้องลองเคียวสุริยันชาด](../previews/forest-stairs-queen-fit/rig/) ใช้โครงเกมกับ MapArt ผ่านการตรวจสลับ 25 ช่อง รอเจ้าของตรวจภาพเคลื่อนไหวก่อนต่อข้อมูลจริง G6.131 และ G17.3 แยกจากแพตช์สเตตัส G7.139
+
+G6.135 · codex/queen-rig-fit · Codex แก้เฉพาะแกนคทา fsq-staff และจุดปล่อยเวทใน hollowwood-hands.ts, cleric-art.ts ทดสอบด้วย tools/check-queen-room.mjs และภาพใน previews/forest-stairs-queen-fit/rig/ งานต่อ G6.131 ไม่เปลี่ยนข้อมูลไอเทมหรือเซฟ

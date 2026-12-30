@@ -5,9 +5,13 @@ import {fieldCodes} from "../../logic/warrior-look.ts";
 import {FOREST_GEAR} from "../../logic/warrior-look.ts";
 const fitting = import.meta.env?.MODE==="queen-fit";
 const windCodes=fieldCodes.filter((_,j)=>/^(wr-|fsq-)/.test(FOREST_GEAR[j]!.id));
+function clericGear(bits:number,head?:CharacterHead){
+  const gear=outfitLayers({},bits,head?.key);
+  return gear?.clericStaff ? {...gear,...gear.clericStaff} : gear;
+}
 function dress(bits:number,head?:CharacterHead){
   if(!fitting && !windCodes.some(c=>c.matches(bits)))return art!.images;
-  const gear=outfitLayers({},bits,head?.key);
+  const gear=clericGear(bits,head);
   const layers=fitting?classLayers(gear,bits):gear;
   return Object.assign({},art!.images,{wind:layers,customHead:fittedHead(head,layers)});
 }
@@ -125,7 +129,7 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
     ...(b.cast?{cast:{start:time-ms,aim,skill:spell?.skill}}:{})};
   const r=rig.skeleton(s,ms);
   const socket=(pose:typeof r)=>{
-    const fitted=windCodes.some(c=>c.matches(p.rigBits)) && outfitLayers({},p.rigBits)?.focus;
+    const fitted=windCodes.some(c=>c.matches(p.rigBits)) && clericGear(p.rigBits,p.look.head)?.focus;
     if(fitted)return fitted(pose as Parameters<typeof fitted>[0]);
     const tip=rig.emitter(pose);
     if(kit.right==="staff"){

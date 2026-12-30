@@ -8,6 +8,7 @@ type Image = HTMLImageElement;
 type Point = readonly [number, number];
 type HandFit =
   | { kind:"dagger" }
+  | { kind:"sunStaff" }
   | { kind:"sword"|"staff"; worn:true }
   | { kind:"sword"; hilt:Point; angle:number; scale:number }
   | { kind:"shield"; size:number }
@@ -17,7 +18,7 @@ type HandFit =
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
   "fsq-sword":{kind:"sword",worn:true},
-  "fsq-staff":{kind:"staff",worn:true},
+  "fsq-staff":{kind:"sunStaff"},
   "fsq-bow":{kind:"bow",grip:[94,114],top:[201,43],bottom:[82,216],offset:60,clip:"M0 0H256V51L200 49L85 214L110 240V256H0Z"},
   "guardian-dagger":{kind:"dagger"},
   "guardian-sword":{kind:"sword",worn:true},
@@ -105,6 +106,7 @@ export const gripAngle=-7;
 type CastPose = Pick<Rig,"right"> & {projection?:number};
 type Painters = {
   paintedGrip?:boolean;
+  clericStaff?:Pick<Painters,"staff"|"focus">;
   guardianKnife?:(c:Ctx,near:boolean)=>void;
   sword?:(c:Ctx,r:Rig)=>void;
   shield?:(c:Ctx,r:Rig)=>void;
@@ -205,9 +207,55 @@ function guardianWeapon(kind:"sword"|"staff",image:Image):Painters{
   }
 }
 
+// The source pose already contains a sloping shaft and part of the fist.
+// Reuse just the sun, finial and separate glove. Bake a continuous handle
+// behind the fingers once so the whole staff has one wrist transform.
+function sunStaff(image:Image):Painters {
+  const sheet=document.createElement("canvas");
+  sheet.width=192; sheet.height=576;
+  const c=sheet.getContext("2d")!;
+  const axis=96, grip=292, orb=81, scale=.65;
+  c.translate(axis,0);
+  const shade=(half:number,colors:string[])=>{
+    const g=c.createLinearGradient(-half,0,half,0);
+    colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
+    return g;
+  };
+  const wood=shade(10,["#281217","#804540","#f1b689","#98584c","#623436","#442129","#28131c"]);
+  const gold=shade(13,["#71300d","#e4800f","#ffda52","#fff5b2","#ffb117","#bc5609","#63240b"]);
+  c.strokeStyle="#291114"; c.lineWidth=3;
+  c.fillStyle=wood; c.fillRect(-10,169,20,355); c.strokeRect(-10,169,20,355);
+  // In the still, the orb is at (102,81) and the diamond at (91,154).
+  // Align both to x=0 above the grip without shearing the glove.
+  c.save(); c.translate(0,orb); c.transform(1,0,11/(154-orb),1,0,0);
+  c.drawImage(image,0,0,176,169,-102,-orb,176,169); c.restore();
+  c.drawImage(image,110,518,42,49,-21,518,42,49);
+  for(const y of [174,259,382,474,515]){
+    c.beginPath(); c.roundRect(-13,y-8,26,16,4);
+    c.fillStyle=gold; c.fill(); c.stroke();
+    c.fillStyle="#fff1a2"; c.fillRect(-8,y-6,14,1.5);
+  }
+  c.drawImage(image,176,0,88,82,-39,grip-40,88,82);
+
+  // Cancel each rig's neutral wrist angle only. Its animated swing stays intact.
+  function bind(rest:number):Pick<Painters,"staff"|"focus"> {
+    const angle=-rest*rad, reach=(grip-orb)*scale;
+    const x=reach*Math.sin(angle), y=-reach*Math.cos(angle);
+    return {
+      staff(ctx){
+        ctx.save(); ctx.rotate(angle); ctx.scale(scale,scale);
+        ctx.drawImage(sheet,-axis,-grip); ctx.restore();
+      },
+      focus(r){return at(r.right.hand,x,y*(r.projection??1));},
+    };
+  }
+  return {paintedGrip:true,...bind(-9.5),clericStaff:bind(-6)};
+}
+
 function fitHand(image:Image,fit:HandFit):Painters {
   if("worn" in fit)return guardianWeapon(fit.kind,image);
   switch(fit.kind) {
+    case "sunStaff": return sunStaff(image);
     case "dagger": return {guardianKnife:(c,near)=>guardianKnife(c,near,image)};
     case "sword":
       return {sword(c,r) {
