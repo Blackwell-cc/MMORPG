@@ -69,7 +69,7 @@ function forestParts(bits:number){
       forestCache.set(i.id,img);
     }
     if(img.complete && img.naturalWidth){
-      if(i.id.startsWith("wr-") && i.kind==="spellbook")worn.grimoire={image:img,id:i.id};
+      if((i.id.startsWith("wr-")||i.id==="wtfb-book") && i.kind==="spellbook")worn.grimoire={image:img,id:i.id};
       if(i.id==="guardian-dagger") Object.assign(result,heldForestItem(i.id,img));
       else if(i.kind==="dagger" || i.kind==="offDagger") worn[i.kind]={image:img,id:i.id};
       else if(i.kind==="quiver") worn.quiver={image:img,id:i.id};
@@ -213,13 +213,15 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const bookPainter=f.book??held.book;
   const tone=Number(appearance?.slice(-1)??0);
   const queenCoat = worn.body?.id === "fsq-cuirass";
-  const bookSleeve = queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
+  const furnace=worn.body?.id==="wtfb-cuirass";
+  const bookSleeve = furnace?["#22151a","#794031","#452021"]:queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
   const coat = parts && worn.body ? forestJacket(worn.body,parts,tone) : undefined;
   return {
     tone,
     grimoire:worn.grimoire?.image ?? (queenCoat ? book : undefined),
     hookedMain:worn.dagger?.id==="fsq-dagger",hookedOff:worn.offDagger?.id==="fsq-dagger-off",
-    guardianCoat:queenCoat || worn.body?.id==="guardian-cuirass",
+    furnaceMain:worn.dagger?.id==="wtfb-dagger",furnaceOff:worn.offDagger?.id==="wtfb-dagger-off",
+    guardianCoat:furnace || queenCoat || worn.body?.id==="guardian-cuirass",
     ...held,
     ...f,
     // (G7.120) The class costume brings its own sleeve and glove, so the book keeps its standard cuff.
@@ -229,7 +231,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,
     wardenQuiver: worn.quiver?.id === "cv-warden-quiver",
-    stairsQuiver: worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver" || worn.quiver?.id === "wr-oat-quiver",
+    stairsQuiver: worn.quiver?.id==="wtfb-quiver" || worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver" || worn.quiver?.id === "wr-oat-quiver",
     headBack: !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
     head: hatArt ? (c:Ctx) => {
       if (hat === "hat.oak-guard") c.drawImage(hatArt,-127,-194,269,215);

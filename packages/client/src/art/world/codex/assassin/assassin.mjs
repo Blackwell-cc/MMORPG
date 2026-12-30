@@ -1306,7 +1306,11 @@ function hand(c, img, r, key, k) {
         const { p } = brush(c);
         p(key === "right" ? "M-19 -12 L14 16" : "M14 -15 L-9 17", null, "#362022", 9);
         const blade = near ? img.layers?.dagger : img.layers?.offDagger;
-        if (blade && (near ? img.layers.hookedMain : img.layers.hookedOff)) {
+        if (blade && (near ? img.layers.furnaceMain : img.layers.furnaceOff)) {
+          c.rotate(near ? 1.73 : -1.58);
+          c.scale(.44,.44);
+          c.drawImage(blade,near ? -62 : -195,-193,256,256);
+        } else if (blade && (near ? img.layers.hookedMain : img.layers.hookedOff)) {
           // Mirror the small recurved knives. The pommel exits the outside of the palm.
           c.scale(near ? 1 : -1,1);
           c.rotate(near ? 1.73 : 1.58);
@@ -1392,7 +1396,7 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
   else if (k.cape === "indigo") cloak(c, r);
   if (id === "assassin") {
     arm3(c, img, r, "left", k);
-    if (!layers?.guardianKnife && !layers?.hookedOff) hand(c, img, r, "left", k);
+    if (!layers?.guardianKnife && !layers?.hookedOff && !layers?.furnaceOff) hand(c, img, r, "left", k);
   }
   if (layers?.legs) layers.legs(c,r);
   else legs(c, img, r.far, k, false);
@@ -1414,7 +1418,7 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
     top.chest(c, r);
     belt(c, r, k.body === "forest");
   }
-  if (id !== "assassin" || layers?.guardianKnife || layers?.hookedOff) hand(c, img, r, "left", k);
+  if (id !== "assassin" || layers?.guardianKnife || layers?.hookedOff || layers?.furnaceOff) hand(c, img, r, "left", k);
   arm3(c, img, r, "right", k);
   if (!layers?.chest && k.body === "assassin") joint(c, r.chest, () => {
     const twist2 = r.twist ?? 0;

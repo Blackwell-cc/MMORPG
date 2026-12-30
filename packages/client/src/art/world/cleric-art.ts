@@ -4,7 +4,7 @@ import {fittedHead,type CharacterHead} from "./character-look.ts";
 import {fieldCodes} from "../../logic/warrior-look.ts";
 import {FOREST_GEAR} from "../../logic/warrior-look.ts";
 const fitting = import.meta.env?.MODE==="queen-fit";
-const windCodes=fieldCodes.filter((_,j)=>/^(wr-|fsq-)/.test(FOREST_GEAR[j]!.id));
+const windCodes=fieldCodes.filter((_,j)=>/^(wr-|fsq-|wtfb-)/.test(FOREST_GEAR[j]!.id));
 function clericGear(bits:number,head?:CharacterHead){
   const gear=outfitLayers({},bits,head?.key);
   return gear?.clericStaff ? {...gear,...gear.clericStaff} : gear;
