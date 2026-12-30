@@ -10,13 +10,13 @@ interface MageJob extends PortraitJob {
 const jobs: MageJob[] = [
   { id: "mage", tier: 1, branch: "academy", name: "นักเวท", english: "Mage", portrait: [512, 512, 256, 198, 488],
     place: "พื้นฐานเวททั้งสี่ธาตุ", story: "ฝึกใช้คทาและตำราเวท ควบคุมพลังไฟ น้ำแข็ง สายฟ้า และดิน ก่อนเลือกสายเชี่ยวชาญ" },
-  { id: "frostfire", from: "mage", tier: 2, branch: "frostfire", name: "จอมเวทเพลิงเหมันต์", english: "Frostfire Mage", portrait: [512, 512, 225, 165, 445],
+  { id: "frostfire", from: "mage", tier: 2, branch: "frostfire", name: "จอมเวทเพลิงเหมันต์", english: "Frostfire Mage", portrait: "contain",
     place: "ไฟและน้ำแข็ง", story: "ผสานพลังไฟและน้ำแข็ง เน้นคอมโบเวทและกวาดศัตรูเป็นกลุ่ม" },
-  { id: "frostfire-archmage", from: "frostfire", tier: 3, branch: "frostfire", name: "จ้าวเวทอัคคีเหมันต์", english: "Frostfire Archmage", portrait: [512, 512, 225, 166, 448],
+  { id: "frostfire-archmage", from: "frostfire", tier: 3, branch: "frostfire", name: "จ้าวเวทอัคคีเหมันต์", english: "Frostfire Archmage", portrait: "contain",
     place: "ไฟและน้ำแข็งขั้นสูง", story: "เชี่ยวชาญเพลิงและเหมันต์ขั้นสูง ต่อยอดคอมโบและพลังทำลายล้างเป็นวงกว้าง" },
-  { id: "thunderstone", from: "mage", tier: 2, branch: "thunderstone", name: "จอมเวทอัสนีพิภพ", english: "Thunderstone Mage", portrait: [512, 512, 256, 154, 450],
+  { id: "thunderstone", from: "mage", tier: 2, branch: "thunderstone", name: "จอมเวทอัสนีพิภพ", english: "Thunderstone Mage", portrait: "contain",
     place: "สายฟ้าและดิน", story: "ผสานสายฟ้าและดิน เน้นควบคุมสนามและโจมตีจุดอ่อนด้วยพลังเวท" },
-  { id: "skyshatter", from: "thunderstone", tier: 3, branch: "thunderstone", name: "จ้าวเวททลายฟ้าดิน", english: "Skyshatter Archmage", portrait: [512, 512, 246, 154, 449],
+  { id: "skyshatter", from: "thunderstone", tier: 3, branch: "thunderstone", name: "จ้าวเวททลายฟ้าดิน", english: "Skyshatter Archmage", portrait: "contain",
     place: "สายฟ้าและดินขั้นสูง", story: "เชี่ยวชาญอัสนีและพิภพขั้นสูง ต่อยอดแรงปะทะ การควบคุมพื้นที่ และการโจมตีรุนแรง" },
 ];
 

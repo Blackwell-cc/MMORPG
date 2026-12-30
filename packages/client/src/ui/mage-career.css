@@ -1,14 +1,27 @@
 [data-branch="academy"] { --ink:#175549; --edge:#789454 }
 [data-branch="frostfire"] { --ink:#90352c; --edge:#b76447 }
 [data-branch="thunderstone"] { --ink:#154884; --edge:#5883bb }
-:is([data-branch=academy],[data-branch=frostfire],[data-branch=thunderstone]) > .ac-cover {
-  --wash: #fff2dd55;
-  background-size: cover;
-  background-position: center top;
+[data-branch=academy] > .ac-cover {
+  --wash:#fff2dd55;
+  background-size:cover;
+  background-position:center top;
 }
-.wc-sheet:not(.wc-compact) .ac-card:is([data-branch=frostfire],[data-branch=thunderstone]) > .ac-label {
-  padding-inline:8px 12px;
+/* Keep each separate square scene beneath the class lock in the shared Archer layout. */
+:is([data-branch=frostfire],[data-branch=thunderstone]) > .ac-cover.ac-fit {
+  --wash:#fff2dd80;
+  background-size:100% calc(100% - var(--bar));
+  background-position:center bottom;
 }
-.wc-sheet:not(.wc-compact) .ac-card:is([data-branch=frostfire],[data-branch=thunderstone]) > .ac-cover {
-  width:43.5%;
+/* WebP extents and measured hair-to-sole heights, without the crest, staff or runes. */
+[data-career=frostfire]>.ac-fit{--w:598;--h:432;--body:405}
+[data-career=frostfire-archmage]>.ac-fit{--w:608;--h:448;--body:391}
+[data-career=thunderstone]>.ac-fit{--w:610;--h:467;--body:448}
+[data-career=skyshatter]>.ac-fit{--w:650;--h:476;--body:411}
+/* Skyshatter has the widest and tallest bounds per unit of body height. */
+:is([data-branch=frostfire],[data-branch=thunderstone]) > .ac-fit img {
+  width:calc(98% * 411 / 650 * var(--w) / var(--body));
+  height:calc((94% - var(--bar)) * 411 / 476 * var(--h) / var(--body));
 }
+/* Leave room for the full Thai and English titles next to the wider poses. */
+.wc-sheet:not(.wc-compact) .ac-card:has(>.ac-fit):is([data-branch=frostfire],[data-branch=thunderstone]) .ac-label h3{font-size:25px}
+.wc-sheet:not(.wc-compact) .ac-card:has(>.ac-fit):is([data-branch=frostfire],[data-branch=thunderstone]) .ac-label strong{font-size:18px}
