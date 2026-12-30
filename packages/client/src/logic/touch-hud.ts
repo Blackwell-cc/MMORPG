@@ -26,6 +26,12 @@ export function fullButton(): boolean {
   return !page || !!page.fullscreenEnabled;
 }
 
+/** (G15.59) จอนอนเตี้ยมาก: กรอบตัวละครลงมาถึงที่เดิมของปุ่มเต็มจอ ปุ่มจึงไปอยู่แถวล่างข้างแป้นเดิน (กลางปุ่มจากซ้ายและล่างของขอบปลอดภัย) */
+export function fullSpot(width: number, height: number, inset: Insets = NO_INSETS): { left: number; bottom: number; low: boolean } {
+  const low = width >= height && height - inset.b - inset.t < 272;
+  return low ? { left: STICK_ZONE.w + 8 + 22, bottom: 3 + 22, low } : { left: 32, bottom: STICK_ZONE.h + 26, low };
+}
+
 /** กรอบที่ปุ่มของทีม D ใช้: แป้นเดิน มุมปุ่ม ปุ่มเต็มจอ · HUD ต้องไม่ลงไปทับ */
 export function touchZones(width: number, height: number, inset: Insets = NO_INSETS, full = fullButton()): Box[] {
   const bottom = height - inset.b;
@@ -33,14 +39,21 @@ export function touchZones(width: number, height: number, inset: Insets = NO_INS
     { x: inset.l, y: bottom - STICK_ZONE.h, ...STICK_ZONE },
     { x: width - inset.r - ACTION_ZONE.w, y: bottom - ACTION_ZONE.h, ...ACTION_ZONE },
   ];
-  if (full) zones.push({ x: inset.l, y: bottom - STICK_ZONE.h - FULL.h, ...FULL });
+  if (full) {
+    const f = fullSpot(width, height, inset);
+    zones.push(f.low ? { x: inset.l + f.left - 22, y: bottom - f.bottom - 22, w: 44, h: 44 } : { x: inset.l, y: bottom - STICK_ZONE.h - FULL.h, ...FULL });
+  }
   return zones;
 }
 
 /** (G15.56) กลางจอที่ห้ามมีชิ้นของ HUD ตอนเล่นปกติ (ของที่วาดในโลกไม่นับ) */
 export function clearPlay(width: number, height: number, inset: Insets = NO_INSETS): Box {
-  if (width >= height) return { x: width * 0.3, y: height * 0.25, w: width * 0.4, h: height * 0.5 };
-  const y = height * 0.32;
+  // (G15.59) จอเตี้ยมากมีรอยบาก: แถวปุ่มล่าง 44 px และแถวบน 130 px ใต้รอยบากมาก่อน กลางจอแคบลงเท่าที่ขาด
+  if (width >= height) {
+    const top = height * 0.25;
+    return { x: width * 0.3, y: top, w: width * 0.4, h: Math.min(height * 0.5, height - inset.b - TOP - TOUCH_SMALL - top) };
+  }
+  const y = Math.max(height * 0.32, inset.t > 0 ? inset.t + 130 : 0);
   return { x: 56, y, w: width - 112, h: height - inset.b - ACTION_ZONE.h - y };
 }
 
@@ -97,7 +110,23 @@ export interface TouchHud {
   buffSize: number;
   loot: Box;
   beta: Box;
+  /** (G15.60) แถบประลอง และข้อความแจ้งตอนประลอง · จอตั้งใช้ที่ของกล่องเควส จอนอนใช้ที่ของแถบมอน (ซ่อนระหว่างประลอง) */
+  spar: Box;
+  notesSpar: Box;
+  /** ชุดบัฟและรางวัลรายวัน: ขอบขวา ขอบบน เรียงลงหรือเรียงขวา · undefined = ที่ไม่พอ ซ่อน */
+  boosts: { right: number; y: number; down: boolean } | undefined;
+  /**
+   * (G15.59) จอตั้งเตี้ยมีรอยบาก: แผนที่ย่อซ่อน (เปิดแผนที่จากเมนูได้) แถบมอนใช้แถวของปุ่มพับเควส
+   * ชิ้นที่ w = 0 หรือ h = 0 ทุกแนว = ที่ไม่พอ ซ่อนไว้ก่อน
+   */
+  short: boolean;
 }
+
+/** แถบประลอง: แถวเดียว เลือดสองฝั่ง เวลา ปุ่มยอมแพ้ (px) */
+export const TOUCH_SPAR = { h: 44, max: 300 } as const;
+/** ชุดบัฟเรียงขวา: ห้าไอคอน 33 px · สูงเท่าปุ่มรับชุดบัฟ */
+const BOOST_ROW = { w: 176, h: 38, gap: 5 } as const;
+const NONE: Box = { x: 0, y: 0, w: 0, h: 0 };
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
@@ -109,6 +138,7 @@ export function touchUnit(width: number, height: number, percent = 85): number {
 const STATUS_W = COMPACT_STATUS.w * STATUS_SCALE;
 const MINI_W = MINI.w * MINI.scale;
 const MINI_H = MINI.h * MINI.scale;
+const STATUS_H = COMPACT_STATUS.h * STATUS_SCALE;
 
 export function touchHud(width: number, height: number, percent = 85, inset: Insets = NO_INSETS, full = fullButton()): TouchHud {
   return width >= height ? wideHud(width, height, percent, inset, full) : tallHud(width, height, percent, inset, full);
@@ -132,6 +162,56 @@ const buttonRow = (size: number): number => TOUCH_BUTTON.count * size + (TOUCH_B
  * ชิดซ้าย: พับเควส แชต ป้าย BETA ปาร์ตี้ · ชิดขวา: กระเป๋า เมนู บัฟ · เหนือแป้นเดิน: ของที่เก็บได้
  */
 function tallHud(width: number, height: number, percent: number, inset: Insets, full: boolean): TouchHud {
+  const usual = tallUsual(width, height, percent, inset, full);
+  const floor = Math.floor(clearPlay(width, height, inset).y);
+  const fits = (t: TouchHud): boolean => t.buttons.y + t.buttons.h <= floor + 0.5 && Math.min(t.notes.h, t.notesFight.h) >= TOUCH_ROW.note2 * t.k;
+  if (width < 340 || fits(usual)) return usual;
+  // (G15.59) ย่อกรอบตัวละครกับแผนที่ย่อก่อน ยังไม่พอ = ซ่อนแผนที่ย่อ ปุ่มกระเป๋ากับเมนูขึ้นแถวบน
+  const u = Math.min(usual.u, (floor - inset.t - TOP - 3 - 46) / MINI_H);
+  const smaller = u >= 0.7 ? tallUsual(width, height, percent, inset, full, u) : usual;
+  return fits(smaller) ? smaller : tallShort(width, height, percent, inset, full);
+}
+
+/** (G15.59) จอตั้งเตี้ยมีรอยบาก · ซ้าย: กรอบตัวละคร เควส (สู้หรือประลอง = แถบนั้นแทน) · ขวา: ปุ่ม บัฟ ข้อความแจ้ง */
+function tallShort(width: number, height: number, percent: number, inset: Insets, full: boolean): TouchHud {
+  const left = inset.l + EDGE;
+  const right = width - inset.r - EDGE;
+  const top = inset.t + TOP;
+  const clear = clearPlay(width, height, inset);
+  const floor = Math.floor(clear.y);
+  const zoneTop = height - inset.b - ACTION_ZONE.h;
+  const u = Math.max(0.7, Math.min(touchUnit(width, height, percent), (right - left - BOOST_ROW.w - 4) / STATUS_W));
+  const { statusScale, status } = topRow(u, left, right, top);
+  const statusR = status.x + status.w;
+  const size = 46;
+  const buttons: Box = { x: right - buttonRow(size), y: top, w: buttonRow(size), h: size };
+  const y0 = status.y + status.h + 2;
+  const small = Math.min(TOUCH_SMALL, clear.x - left - 1);
+  const mid = left + small + 4;
+  const quests: Box = { x: mid, y: y0, w: statusR - mid, h: TOUCH_ROW.quest };
+  const toggle: Box = { x: left, y: y0, w: small, h: small };
+  const chat: Box = { x: left, y: y0 + small + 3, w: small, h: small };
+  const row: Box = { x: left, y: y0, w: statusR - left, h: TOUCH_ROW.strip };
+  const boosts = { right, y: buttons.y + size + BOOST_ROW.gap, down: false };
+  const noteY = boosts.y + BOOST_ROW.h + 2;
+  const notes: Box = { x: statusR + GAP, y: noteY, w: right - statusR - GAP, h: floor - noteY };
+  const partyY = chat.y + chat.h + 4;
+  const partyH = zoneTop - 4 - partyY;
+  const buffSize = 42;
+  const lootX = inset.l + (full ? FULL.w + 2 : EDGE);
+  return {
+    u, k: 1, statusScale, miniScale: 0, status, minimap: { x: right, y: top, w: 0, h: 0 }, buttons, toggle, chat, quests, questsFight: 0,
+    monster: row, notes, notesFight: notes, noticeTop: Math.round(notes.y),
+    // หัวกรอบกับบรรทัด +N ไม่พอ = ซ่อน (ปาร์ตี้ยังเปิดจากเมนูได้)
+    party: partyH >= 64 ? { x: left, y: partyY, w: TOUCH_PARTY.col, h: partyH } : NONE,
+    partyRow: false,
+    buffs: { x: right - buffSize, y: floor + 2, w: buffSize, h: Math.max(0, zoneTop - 4 - floor - 2) }, buffDown: true, buffSize,
+    loot: { x: lootX, y: height - inset.b - STICK_ZONE.h - 1 - TOUCH_LOOT.rows * TOUCH_LOOT.row, w: Math.min(TOUCH_LOOT.w, width - inset.r - ACTION_ZONE.w - 4 - lootX), h: TOUCH_LOOT.rows * TOUCH_LOOT.row },
+    beta: NONE, spar: { ...row, h: TOUCH_SPAR.h }, notesSpar: notes, boosts, short: true,
+  };
+}
+
+function tallUsual(width: number, height: number, percent: number, inset: Insets, full: boolean, size0?: number): TouchHud {
   const left = inset.l + EDGE;
   const right = width - inset.r - EDGE;
   const top = inset.t + TOP;
@@ -139,7 +219,7 @@ function tallHud(width: number, height: number, percent: number, inset: Insets, 
   const floor = Math.floor(clear.y);
   // กรอบตัวละครกับแผนที่ย่อพอดีความกว้าง และปุ่มใต้แผนที่ย่อจบเหนือกลางจอ (จอเตี้ยมีรอยบาก)
   const room = floor - top - 3;
-  const u = Math.min(touchUnit(width, height, percent), (right - left - EDGE) / (STATUS_W + MINI_W), Math.max(0.75, room / (MINI_H + TOUCH_BUTTON.size), Math.min(0.95, (room - 46) / MINI_H)));
+  const u = size0 ?? Math.min(touchUnit(width, height, percent), (right - left - EDGE) / (STATUS_W + MINI_W), Math.max(0.75, room / (MINI_H + TOUCH_BUTTON.size), Math.min(0.95, (room - 46) / MINI_H)));
   const k = clamp(u, 1, 1.3);
   const row = topRow(u, left, right, top);
   const { status, minimap } = row;
@@ -175,6 +255,9 @@ function tallHud(width: number, height: number, percent: number, inset: Insets, 
   const toggle: Box = { x: left, y: y0, w: small, h: small };
   const chat: Box = { x: left, y: y0 + small + 3, w: small, h: small };
   const beta: Box = { x: left, y: chat.y + chat.h + 3, ...BETA };
+  // ประลอง: กล่องเควสกับปุ่มพับซ่อน แถบจึงเริ่มชิดซ้ายเหนือปุ่มแชต
+  const spar: Box = { x: left, y: y0, w: Math.min(mid + midW - left, TOUCH_SPAR.max), h: TOUCH_SPAR.h };
+  const notesSpar = note(spar.y + spar.h + 2);
 
   const zoneTop = height - inset.b - ACTION_ZONE.h;
   const partyY = beta.y + beta.h + 4;
@@ -187,7 +270,8 @@ function tallHud(width: number, height: number, percent: number, inset: Insets, 
   const loot: Box = { x: lootX, y: height - inset.b - STICK_ZONE.h - 1 - TOUCH_LOOT.rows * TOUCH_LOOT.row, w: lootW, h: TOUCH_LOOT.rows * TOUCH_LOOT.row };
   return {
     u, k, ...row, buttons, toggle, chat, quests, questsFight: roomy ? quest : 0, monster, notes, notesFight, noticeTop: Math.round(notes.y),
-    party, partyRow: false, buffs, buffDown: true, buffSize, loot, beta,
+    party, partyRow: false, buffs, buffDown: true, buffSize, loot, beta, spar, notesSpar,
+    boosts: { right, y: buttons.y + buttons.h + 5, down: true }, short: false,
   };
 }
 
@@ -216,59 +300,88 @@ function wideHud(width: number, height: number, percent: number, inset: Insets, 
   const fits = secondY + small <= clear.y;
   const block = secondY + small <= cornerTop && (fits || beside >= 0.8);
   if (block && !fits) u = Math.min(u, beside);
+  // (G15.59) จอเตี้ย: ชุดบัฟใต้แผนที่ย่อจะทับมุมปุ่ม = ขึ้นแถวบนข้างปุ่มกระเป๋า · แถวบนไม่พอหรือแผนที่ย่อเองทับมุมปุ่ม = ซ่อนแผนที่ย่อ (เปิดจากเมนูได้)
+  const lower = (cornerTop - top - BOOST_ROW.gap - BOOST_ROW.h) / MINI_H;
+  const boostTop = block ? secondY + small + 2 : 0;
+  const below = lower >= Math.min(u, 0.85) && boostTop + BOOST_ROW.h <= cornerTop;
+  if (below) u = Math.min(u, lower);
+  const spare = right - left - rowW - 4 * GAP - 160 - BOOST_ROW.w;
+  const tight = below ? u : Math.min(u, spare / (STATUS_W + MINI_W));
+  const mini = below || (tight >= 0.7 && top + MINI_H * tight <= cornerTop);
+  const quest0 = TOUCH_ROW.quest + 3 + (full && !fullSpot(width, height, inset).low ? FULL.h : 0);
+  u = mini ? tight : Math.max(0.7, Math.min(want, spare / STATUS_W, (bottom - STICK_ZONE.h - 4 - quest0 - top) / STATUS_H));
   const k = clamp(u, 1, 1.3);
   const row = topRow(u, left, right, top);
+  if (!mini) Object.assign(row, { miniScale: 0, minimap: { x: right, y: top, w: 0, h: 0 } });
   const { status, minimap } = row;
-  const buttons: Box = { x: minimap.x - GAP - rowW, y: top, w: rowW, h: size };
+  // ปุ่มกระเป๋ากับเมนูไม่พอเหนือมุมปุ่ม = เลื่อนมาซ้ายของมุมปุ่ม
+  const above = top + size + 2 <= cornerTop;
+  const actionX = width - inset.r - ACTION_ZONE.w;
+  const buttons: Box = { x: (mini ? minimap.x - GAP : above ? right : actionX - GAP) - rowW, y: top, w: rowW, h: size };
 
   const y0 = status.y + status.h + 3;
   const quest = TOUCH_ROW.quest * k;
   const two = 2 * quest + TOUCH_ROW.questGap;
   const stickTop = bottom - STICK_ZONE.h - 4;
-  const fullTop = full ? stickTop - FULL.h : stickTop;
-  const chatLow: Box = { x: inset.l + STICK_ZONE.w + EDGE, y: bottom - TOP - small, w: small, h: small };
+  const fullLow = full && fullSpot(width, height, inset).low;
+  const fullTop = full && !fullLow ? stickTop - FULL.h : stickTop;
+  const chatLow: Box = { x: inset.l + STICK_ZONE.w + EDGE + (fullLow ? TOUCH_SMALL + 4 : 0), y: bottom - TOP - small, w: small, h: small };
   const second = (x: number): Box => ({ x, y: secondY, w: small, h: small });
-  const blockR = minimap.x - GAP;
+  const blockR = mini ? minimap.x - GAP : buttons.x + rowW;
   // ที่ใต้กรอบตัวละครไม่พอเหนือปุ่มเต็มจอ (จอเตี้ยมีรอยบาก) = ปุ่มพับเควสอยู่ข้างไอคอนแชตแถวล่าง
   const low = !block && y0 + small > fullTop;
-  const toggle: Box = block ? second(blockR - pair) : low ? { ...chatLow, x: chatLow.x + small + 4 } : { x: left, y: y0, w: small, h: small };
+  const spot: Box = block ? second(blockR - pair) : low ? { ...chatLow, x: chatLow.x + small + 4 } : { x: left, y: y0, w: small, h: small };
   const chat: Box = block ? second(blockR - small) : chatLow;
 
   // กล่องเควสชิดซ้ายถ้าสองกล่องพอเหนือปุ่มเต็มจอ · ไม่พอ = ขวาของปุ่มเต็มจอ ลงได้ถึงแป้นเดิน
   const inner = left + small + 4;
   const atEdge = block && fullTop - y0 >= two;
-  const qx = atEdge ? left : inner;
-  const quests: Box = { x: qx, y: y0, w: Math.min(264 * u, clear.x - 4 - qx), h: Math.max(0, Math.min((atEdge ? fullTop : stickTop) - y0, 3 * quest + 2 * TOUCH_ROW.questGap)) };
+  const qx = atEdge || (fullLow && spot.x > left) ? left : inner;
+  const room: Box = { x: qx, y: y0, w: Math.min(264 * u, clear.x - 4 - qx), h: Math.max(0, Math.min((atEdge ? fullTop : stickTop) - y0, 3 * quest + 2 * TOUCH_ROW.questGap)) };
+
+  // ที่ไม่พอหนึ่งแถว = ซ่อนกล่องเควสและปุ่มพับ (ปุ่ม "ไปต่อ" กับหน้าภารกิจยังพาไปได้)
+  const quests = room.h >= TOUCH_ROW.quest && room.w >= 100 ? room : { ...room, w: 0, h: 0 };
+  const toggle = quests.h ? spot : { ...spot, w: 0, h: 0 };
 
   // กลางแถวบน: แถบมอน แล้วข้อความแจ้งใต้แถบ จบเหนือกลางจอ
   const strip = Math.round(TOUCH_ROW.strip * k);
   const gapL = status.x + status.w + GAP;
-  const gapR = Math.min(buttons.x, block ? toggle.x : buttons.x) - GAP;
+  // แถบประลองกับข้อความสองบรรทัดต้องพอเสมอ จอเตี้ยกว่า 324 ล้ำกลางจอได้ไม่เกิน 15 px
+  const noteEnd = top + TOUCH_SPAR.h + 2 + TOUCH_ROW.note2;
+  const buttonsL = Math.min(buttons.x, block ? spot.x : buttons.x) - GAP;
+  const boostsUp = !below && above && buttonsL - BOOST_ROW.w - GAP - gapL >= 140;
+  const boosts = below ? { right, y: Math.max(minimap.y + minimap.h + BOOST_ROW.gap, boostTop), down: false } : boostsUp ? { right: buttonsL, y: top, down: false } : undefined;
+  const gapR = Math.min(boostsUp ? buttonsL - BOOST_ROW.w - GAP : buttonsL, Math.max(clear.y, noteEnd) > cornerTop ? actionX - 4 : width);
   const mw = Math.min(gapR - gapL, STRIP.max * k);
   const monster: Box = { x: gapL + (gapR - gapL - mw) / 2, y: top, w: mw, h: strip };
   const floor = Math.floor(clear.y);
   const noteL = Math.max(gapL, quests.x + quests.w + GAP);
-  const note = (y: number): Box => ({ x: noteL, y, w: gapR - noteL, h: Math.max(0, floor - y) });
+  const note = (y: number): Box => ({ x: noteL, y, w: gapR - noteL, h: Math.max(y > top ? TOUCH_ROW.note2 : 0, floor - y) });
   const notes = note(top);
   const notesFight = note(monster.y + monster.h + 2);
-  const beta: Box = { x: minimap.x + minimap.w - BETA.w, y: minimap.y + minimap.h + 2, ...BETA };
+  const sw = Math.min(gapR - gapL, TOUCH_SPAR.max);
+  const spar: Box = { x: gapL + (gapR - gapL - sw) / 2, y: top, w: sw, h: TOUCH_SPAR.h };
+  const notesSpar = note(spar.y + spar.h + 2);
+  const beta: Box = mini && minimap.y + minimap.h + 2 + BETA.h <= cornerTop ? { x: minimap.x + minimap.w - BETA.w, y: minimap.y + minimap.h + 2, ...BETA } : NONE;
 
   // แถวล่าง: ของที่เก็บได้ แล้วปาร์ตี้ · บัฟอยู่เหนือปาร์ตี้ถ้าสูงพอ ไม่พอ = นำหน้าปาร์ตี้
   const bandTop = clear.y + clear.h;
   const bandBottom = bottom - TOP;
-  const lootX = (block ? inset.l + STICK_ZONE.w : (low ? toggle : chatLow).x + small) + EDGE;
+  const lootX = (block ? inset.l + STICK_ZONE.w : (low && toggle.w ? toggle : chatLow).x + small) + EDGE;
   const lowR = width - inset.r - ACTION_ZONE.w - EDGE;
-  const loot: Box = { x: lootX, y: bandBottom - TOUCH_LOOT.rows * TOUCH_LOOT.row, w: Math.min(TOUCH_LOOT.w, (lowR - lootX) * 0.45), h: TOUCH_LOOT.rows * TOUCH_LOOT.row };
-  const lowL = loot.x + loot.w + EDGE;
+  // แถวล่างแคบ: บัฟมาก่อน แล้วปาร์ตี้ แล้วของที่เก็บได้
+  const lootH = Math.min(TOUCH_LOOT.rows, Math.floor((bandBottom - bandTop) / TOUCH_LOOT.row)) * TOUCH_LOOT.row;
+  const loot: Box = lowR - lootX >= 164 ? { x: lootX, y: bandBottom - lootH, w: Math.min(TOUCH_LOOT.w, (lowR - lootX) * 0.45), h: lootH } : NONE;
+  const lowL = loot.w ? loot.x + loot.w + EDGE : lootX;
   const over = bandBottom - TOUCH_PARTY.row - 2 - bandTop;
   const stacked = over >= 24;
   const buffSize = Math.floor(stacked ? Math.min(42, over) : Math.min(36, bandBottom - bandTop));
   const buffs: Box = { x: lowL, y: stacked ? bandBottom - TOUCH_PARTY.row - 2 - buffSize : bandBottom - buffSize, w: stacked ? lowR - lowL : buffSize, h: buffSize };
   const partyX = stacked ? lowL : buffs.x + buffs.w + 4;
-  const party: Box = { x: partyX, y: bandBottom - TOUCH_PARTY.row, w: Math.max(0, lowR - partyX), h: TOUCH_PARTY.row };
+  const party: Box = lowR - partyX >= TOUCH_PARTY.row ? { x: partyX, y: bandBottom - TOUCH_PARTY.row, w: lowR - partyX, h: TOUCH_PARTY.row } : NONE;
   return {
     u, k, ...row, buttons, toggle, chat, quests, questsFight: quests.h, monster, notes, notesFight, noticeTop: Math.round(notes.y),
-    party, partyRow: true, buffs, buffDown: false, buffSize, loot, beta,
+    party, partyRow: true, buffs, buffDown: false, buffSize, loot, beta, spar, notesSpar, boosts, short: false,
   };
 }
 

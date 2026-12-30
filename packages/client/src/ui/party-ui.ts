@@ -905,6 +905,8 @@ export class PartyFrame {
     this.fit = p.fit;
     const scale = p.width ? 1 : Math.min(p.scale, Math.max(.78, p.scale * .8));
     if (p.width) this.root.style.width = `${p.width}px`;
+    // (G15.59) จอสัมผัสเล็กมาก: ที่ไม่พอ = ซ่อนกรอบ (หน้าปาร์ตี้เปิดจากเมนูได้)
+    this.root.style.display = p.width === 0 ? "none" : "";
     this.root.style.transform = `translate(${p.x}px,${p.y}px) scale(${scale})`;
   }
 
