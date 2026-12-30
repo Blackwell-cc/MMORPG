@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drake Ranger · ท่ายิงปกติ | UPCLASS Online</title>
+<style>
+@font-face{font-family:P;src:url(FONT_SRC)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#0d2624;color:#163e39;display:grid;place-items:center;font:16px P,sans-serif}
+main{width:min(100%,1550px,155vh);background:#fbefd3;border:1px solid #c69753}
+canvas{display:block;width:100%}
+nav,section{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:10px 14px}
+section{background:#f5e7c8;border-top:1px solid #ddc496}
+button{font:inherit;border:1px solid #c4a670;border-radius:7px;color:#513720;background:#fffaec;padding:7px 14px;cursor:pointer}
+button:hover{border-color:#bd7a1a;background:#fff}
+button[aria-pressed=true]{background:#164841;color:#fff3cb;border-color:#164841}
+#shoot{background:linear-gradient(#ffeab2,#e6af51);border-color:#aa6928;min-width:116px}
+input{accent-color:#1b5147;flex:1;min-width:120px;max-width:650px}
+output{width:72px;text-align:right;font:600 15px monospace}
+@media(max-width:1050px){button{font-size:14px;padding:6px}nav,section{gap:5px;padding:6px}}
+</style>
+<main>
+<canvas width="1920" height="960" aria-label="พรานเกล็ดมังกรยิงธนูแบบปิดเอฟเฟกต์"></canvas>
+<nav>
+<button id="shoot">ยิงหนึ่งครั้ง</button><button id="pause">หยุดภาพ</button>
+<button id="prev" aria-label="ถอยหนึ่งเฟรม">‹</button>
+<input type="range" id="seek" min="0" max="800" step="1" value="0" aria-label="เวลาในท่ายิง">
+<button id="next" aria-label="เดินหน้าหนึ่งเฟรม">›</button><output id="time"></output>
+<button id="loop">วนซ้ำ</button>
+</nav>
+<section>
+<button data-rate="1">ปกติ ×1</button><button data-rate=".5">×0.5</button><button data-rate=".25">×0.25</button>
+<button id="aim">ง้างสุด</button><button id="release">ปล่อยศร</button>
+<button id="turn">↔ หันกลับ</button><button id="compare">เทียบ Archer</button><button id="swap">สลับชุด</button>
+<button id="bones">ดูโครง</button><button id="small">ขนาดในเกม</button>
+</section></main>
+<script type="module">CODE_HERE</script></html>
