@@ -21,8 +21,8 @@ test("Oakheart • actual field attack, two eligible players, one bystander, per
     room.advance(59000);assert.equal(room.monster("oakheart-slime"),undefined);
     room.advance(1100);
     const king=room.monster("oakheart-slime")!;
-    assert.equal(king.state.hp,150000);
-    assert.equal(king.state.shield,25000);
+    assert.equal(king.state.hp,165000);
+    assert.equal(king.state.shield,27000);
     const swing=async(p:typeof a,targetId?:string)=>{
       await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"basic",aimX:895,aimY:1830,targetId});
       room.advance(450);
@@ -30,7 +30,15 @@ test("Oakheart • actual field attack, two eligible players, one bystander, per
     await swing(a);
     assert.equal(king.damageBy.size,0);
     await swing(a,king.id);
-    assert.ok(king.state.hp<150000 && king.state.shield<25000);
+    assert.ok(king.state.hp<165000 && king.state.shield<27000);
+    const watcher=room.state.players.get(other.sessionId)!;
+    const before=watcher.hp;
+    const active=room.state.players.get(a.sessionId)!;
+    const activeHp=active.hp;
+    assert.equal(king.state.maxHp,165000);
+    room.advance(1550);
+    assert.equal(watcher.hp,before);
+    assert.ok(active.hp<activeHp);
     // Only the isolated test room shortens the last phase.
     king.state.hp=1;king.state.shield=0;
     await swing(b,king.id);

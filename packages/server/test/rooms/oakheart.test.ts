@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
-import { OAK_GEAR, OAK_LOOT } from "@upclass/shared/data/oakheart.ts";
+import { OAK_GEAR, OAK_LOOT, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
@@ -56,21 +56,21 @@ test("Oakheart • meadow clearings, locked attacks, shield milestones, BREAK an
   b.state.shield=0;b.shieldBroke(64200);
   step(63300);assert.equal(hits.length,0);
   step(64201);assert.equal(moves[1],"oak.tidal-roll");
-  p.y+=200;step(65401);step(65700);
+  p.y+=200;step(65451);assert.equal(hits.length,0);step(65911);
   assert.equal(hits.length,1);
   assert.equal(b.state.shield,0);
   b.state.hp=105000;b.onDamaged("me","s",35);
-  assert.equal(b.state.shield,25000);
+  assert.equal(b.state.shield,27000);
   b.state.shield=0;b.onDamaged("me","s",35);assert.equal(b.state.shield,0);
   b.state.hp=60000;b.onDamaged("me","s",35);step(68000);
-  assert.equal(b.state.shield,25000);
+  assert.equal(b.state.shield,27000);
   assert.equal(moves.at(-1),"oak.heart-wave");
   const target=b.attack!.area!.y;p.y+=50;
   assert.equal(b.attack!.area!.y,target);
-  step(69600);step(69650);assert.equal(hits.length,2);
+  step(69900);step(69950);assert.equal(hits.length,2);
   const end=b.visit.ends;
   present=false;step(70000);step(90001);
-  assert.equal(b.state.hp,150000);assert.equal(b.damageBy.size,0);assert.equal(b.visit.ends,end);
+  assert.equal(b.state.hp,165000);assert.equal(b.damageBy.size,0);assert.equal(b.visit.ends,end);
 });
 
 test("Oakheart • exclusive drops, exchange, accessory, gear options and calendar survive SQLite restart",async()=>{
@@ -143,4 +143,53 @@ test("Oakheart • the heart wave aims at fighters, never at a bigger group that
   b.state.hp=60000;b.onDamaged("me","s",35);
   Object.assign(host,{now:60200});b.update(host,.05);
   assert.deepEqual(aimed,["s"]);
+});
+
+test("Oakheart • scale only unique opening contributors, cap ten and keep BREAK and progress",()=>{
+  const world=new OakCalendar();
+  world.defeat(0,"x",()=>0);
+  const now=60000;
+  const host:MonsterHost={now,collision:compileCollision(MEADOW_01),rng:()=>.5,
+    sessionOfPlayer:id=>id,targetablePlayer:()=>undefined,targetablePlayers:()=>[],
+    newActionId:randomUUID,broadcastAction:()=>{},resolveMonsterAttack:()=>{}};
+  const b=new OakBrain(host,world,world.data.visit!);
+  b.onDamaged("one","a",1);
+  b.state.hp=132000;b.state.shield=0;
+  b.onDamaged("one","b",200);
+  assert.equal(b.state.maxHp,165000);
+  b.onDamaged("two","c",2);
+  assert.equal(b.state.maxHp,181500);assert.equal(b.state.hp,145200);
+  assert.equal(b.state.shield,0);
+  Object.assign(host,{now:now+12000});
+  b.onDamaged("late","d",1);
+  assert.equal(b.state.maxHp,181500);
+  b.update(host,.05);Object.assign(host,{now:now+32001});b.update(host,.05);
+  assert.equal(b.state.maxHp,165000);assert.equal(b.state.shield,27000);
+  for(let i=0;i<13;i++)b.onDamaged("player"+i,""+i,100);
+  assert.equal(b.state.maxHp,313500);assert.equal(b.state.shieldMax,51300);
+  assert.deepEqual(oakBudget(5),{maxHp:231000,shieldMax:37800});
+});
+
+test("Oakheart • forecast clipped lane, sweep only travelled ground and cancel on break",()=>{
+  for(const site of [0,1,2]){
+    const world=new OakCalendar();world.defeat(0,"x",()=>0);
+    world.data.visit!.site=site;
+    const p=new PlayerState(),collision=compileCollision(MEADOW_01);
+    const host:MonsterHost={now:60000,collision,rng:()=>.5,sessionOfPlayer:()=>"s",
+      targetablePlayer:()=>p,targetablePlayers:()=>[["s",p]],newActionId:randomUUID,broadcastAction:()=>{},
+      resolveMonsterAttack:(_,a)=>{assert.ok(a.area?.shape==="rect");assert.ok(a.area.length<=200);}};
+    const b=new OakBrain(host,world,world.data.visit!);
+    p.x=b.home.x+(site===0?175:205);p.y=b.home.y;
+    b.onDamaged("one","s",1);b.update(host,.05);
+    const line=b.attack?.area;
+    assert.ok(line?.shape==="rect","lane at "+site);
+    assert.equal(line.length,[180,308,316][site]);
+    Object.assign(host,{now:61250});b.update(host,.05);assert.equal(b.state.x,b.home.x);
+    Object.assign(host,{now:61480});b.update(host,.05);
+    assert.equal(b.state.x,b.home.x+line.length/2);
+    assert.ok(!isBlocked(collision,b.state.x,b.state.y,48));
+    const pos=b.state.x;b.shieldBroke(65480);
+    Object.assign(host,{now:61710});b.update(host,.05);
+    assert.equal(b.state.x,pos);assert.equal(b.attack,null);
+  }
 });

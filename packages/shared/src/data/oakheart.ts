@@ -1,11 +1,20 @@
 // G6.112 • approved meadow-01 V4
 export const OAK_ID = "oakheart-slime";
 export const OAK_NAME = "สไลม์ราชันรากโอ๊ก";
+// Lock opening contributors per encounter. A spectator never raises the budget.
+export const OAK_COMBAT = {
+  maxHp:165000, maxShield:27000, chaseSpeed:102, defense:45, openingMs:12000,
+  extraPct:10, maxFighters:10, dashMs:460, dashOverrun:112
+} as const;
+export function oakBudget(fighters:number) {
+  const scale=1+(Math.min(OAK_COMBAT.maxFighters,Math.max(1,Math.floor(fighters)))-1)*OAK_COMBAT.extraPct/100;
+  return {maxHp:Math.round(OAK_COMBAT.maxHp*scale),shieldMax:Math.round(OAK_COMBAT.maxShield*scale)};
+}
 export const OAK_MOVES = [
-  {"id":"gel-bash","name":"หมัดวุ้นกระแทก","phase":1,"shape":"cone","reach":100,"angleDeg":95,"windupMs":650,"activeMs":1,"recoveryMs":800,"cooldownMs":2400,"damage":32,"kind":"basic"},
-  {"id":"root-slam","name":"ทุบรากสะเทือน","phase":1,"shape":"circle","radius":125,"windupMs":1100,"activeMs":1,"recoveryMs":1200,"cooldownMs":7500,"damage":64,"kind":"skill"},
-  {"id":"tidal-roll","name":"คลื่นวุ้นพุ่งชน","phase":1,"shape":"rect","reach":540,"width":96,"windupMs":1200,"activeMs":1,"recoveryMs":1100,"cooldownMs":8500,"damage":54,"kind":"skill"},
-  {"id":"heart-wave","name":"คลื่นหัวใจโอ๊ก","phase":2,"shape":"circle","radius":155,"windupMs":1600,"activeMs":1,"recoveryMs":1500,"cooldownMs":12000,"damage":88,"kind":"skill"},
+  {"id":"gel-bash","name":"หมัดวุ้นกระแทก","phase":1,"shape":"cone","reach":148,"angleDeg":105,"windupMs":960,"activeMs":1,"recoveryMs":800,"cooldownMs":2400,"damage":68,"kind":"basic"},
+  {"id":"root-slam","name":"ทุบรากสะเทือน","phase":1,"shape":"circle","radius":168,"windupMs":1450,"activeMs":1,"recoveryMs":1200,"cooldownMs":7500,"damage":129,"kind":"skill"},
+  {"id":"tidal-roll","name":"คลื่นวุ้นพุ่งชน","phase":1,"shape":"rect","reach":560,"width":132,"windupMs":1250,"activeMs":1,"recoveryMs":1100,"cooldownMs":8500,"damage":107,"kind":"skill"},
+  {"id":"heart-wave","name":"คลื่นหัวใจโอ๊ก","phase":2,"shape":"circle","radius":215,"windupMs":1900,"activeMs":1,"recoveryMs":1500,"cooldownMs":12000,"damage":184,"kind":"skill"},
 ] as const;
 export const OAK_LOOT = [
   {"id":"oakheart-fragment","qty":1,"chancePct":100},

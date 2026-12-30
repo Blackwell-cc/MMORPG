@@ -79,7 +79,7 @@ export interface TurnSense {
 }
 
 export interface PendingAttack {
-  queenSweep?:{from:number;to:number;hit:Set<string>};
+  bossSweep?:{from:number;to:number;hit:Set<string>};
   actionId: string;
   landed?: boolean;
   // Wind Rise projectiles retain the original line and a per-pass contact ledger.

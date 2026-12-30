@@ -5,7 +5,7 @@ import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
 import { OakBrain, calendarFor, type OakCalendar } from "./oakheart.ts";
 import {GUARDIAN_ID,GUARDIAN_LOOT} from "@upclass/shared/data/guardian.ts";
-import { OAK_ID, OAK_LOOT } from "@upclass/shared/data/oakheart.ts";
+import { OAK_COMBAT, OAK_ID, OAK_LOOT } from "@upclass/shared/data/oakheart.ts";
 import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { DAGGERS as D, KNIFE_THROW_RANGE, POISON_POOL, WIND_BLADE, SHADOW_REACH, SHADOW_SPLASH, KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, splitCut, stepFactor, critPoints, markBonus, poisonPercent, breathMp, breathDelay } from "@upclass/shared/data/assassin.ts";
 import { DuelTarget } from "./duel-target.ts";
@@ -2354,7 +2354,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
     if (!(m instanceof DuelTarget) && (rt.growth.noviceProfile || m instanceof OakBrain) && damage > 0) {
-      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0, m instanceof OakBrain ? (m.calendar.queen?QUEEN_COMBAT.defense:m.calendar.guardian?58:45) : undefined);
+      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0, m instanceof OakBrain ? (m.calendar.queen?QUEEN_COMBAT.defense:m.calendar.guardian?58:OAK_COMBAT.defense) : undefined);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
       const over = higherMonsterDamagePct(rt.state.level, m.def.level ?? 1);
@@ -3553,8 +3553,17 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (attack.area) {
       const area = attack.area;
       for (const [sid, rt] of this.runtimes) {
+        // Meadow beginners who have never hit the king are outside this encounter.
+        if(m.def.typeId===OAK_ID){
+          if(!m.damageBy.has(rt.playerId) || !this.isHittablePlayer(rt))continue;
+          const sweep=attack.bossSweep;
+          if(sweep?.hit.has(rt.playerId) || !isInArea(area,rt.state.x,rt.state.y,PLAYER.bodyRadius))continue;
+          sweep?.hit.add(rt.playerId);
+          this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
+          continue;
+        }
         if(area.shape==="circle" && area.queen){
-          const sweep=attack.queenSweep;
+          const sweep=attack.bossSweep;
           if(!this.isHittablePlayer(rt) || sweep?.hit.has(rt.playerId) ||
             !queenContact(area as QueenArea,rt.state,sweep?.from,sweep?.to))continue;
           sweep?.hit.add(rt.playerId);
