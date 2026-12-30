@@ -1,5 +1,5 @@
 {
-  "status": "proposal",
+  "status": "approved-design",
   "basis": "94826ad6",
   "boss": "ราชินีเคียวเมเปิลชาด",
   "map": "forest-stairs-01",
@@ -54,6 +54,12 @@
       "mp": 25,
       "guard": 25,
       "crit": 25
+    },
+    "left-hand": {
+      "hp": 35,
+      "guard": 35,
+      "break": 20,
+      "mp": 10
     }
   },
   "options": {
@@ -342,25 +348,47 @@
     {
       "key": "dagger",
       "icon": "icons/dagger.png",
-      "name": "มีดคู่เงาเที่ยง",
-      "chancePct": 5,
+      "name": "มีดเงาเที่ยง (มือหลัก)",
+      "chancePct": 2.5,
       "qty": 1,
-      "sell": 1050,
-      "info": "คมคู่ตามเงาเข็ม • หนึ่งไอเทม หนึ่งโบนัส",
+      "sell": 580,
+      "info": "คมขวาตามเงาเข็มนาฬิกาแดด นับเป็นอาวุธหลักของเซ็ต",
       "level": 30,
       "slot": "right-hand",
       "role": "Assassin",
       "stats": {
-        "agi": 9,
-        "dex": 2,
+        "agi": 5,
+        "dex": 1
+      },
+      "bonus": {
+        "atk": 13
+      },
+      "exchangeCost": 5,
+      "id": "fsq-dagger",
+      "kind": "dagger"
+    },
+    {
+      "key": "dagger-off",
+      "icon": "icons/dagger-off.png",
+      "name": "มีดเงาเที่ยง (มือรอง)",
+      "chancePct": 2.5,
+      "qty": 1,
+      "sell": 470,
+      "info": "คมซ้ายเกี่ยวเงาของเหยื่อ เสริมพลังแยกจากมือหลัก ไม่นับแต้มเซ็ตซ้ำ",
+      "level": 30,
+      "slot": "left-hand",
+      "role": "Assassin",
+      "stats": {
+        "agi": 4,
+        "dex": 1,
         "luk": 1
       },
       "bonus": {
-        "atk": 23
+        "atk": 10
       },
-      "exchangeCost": 10,
-      "id": "fsq-dagger",
-      "pairedVisual": true
+      "exchangeCost": 5,
+      "id": "fsq-dagger-off",
+      "kind": "offDagger"
     }
   ],
   "gearLevel": 30,
