@@ -30,14 +30,7 @@ export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs |
 
 // The low 13 flags still feed the shared rig. Number each slot independently
 // (including empty), using a mixed radix so a new head or bow cannot alias its neighbour.
-// Only the private fitting build can equip unissued rewards. Never change live slot codes.
-const queen = [
-  {id:"fsq-crown",slot:"head",kind:null}, {id:"fsq-cuirass",slot:"body",kind:null},
-  {id:"fsq-legs",slot:"legs",kind:null}, {id:"fsq-sword",slot:"right-hand",kind:"sword"},
-  {id:"fsq-staff",slot:"right-hand",kind:"staff"}, {id:"fsq-bow",slot:"right-hand",kind:"bow"},
-  {id:"fsq-dagger",slot:"right-hand",kind:"dagger"}, {id:"fsq-dagger-off",slot:"left-hand",kind:"offDagger"},
-] as const;
-export const FOREST_GEAR = import.meta.env?.MODE==="queen-fit" ? [...liveGear,...queen] : liveGear;
+export const FOREST_GEAR = liveGear;
 const fields = ["head","body","legs","right-hand","left-hand"] as const;
 // Bits 0..12 are rig flags, 32..36 are Novice and Meadow. Split the
 // main-hand index across the remaining low bits and pages above bit 36.
@@ -129,8 +122,7 @@ export function lookBits(gear: WornGear | undefined): number {
       case "shield": bits |= TRACKER.shield;break;
       case "bow": bits |= MEADOW_HANDS.bow;break;
       case "staff": bits |= MEADOW_HANDS.staff;break;
-      case "dagger": if(item.id==="fsq-dagger")high+=stockMain;break;
-      case "offDagger": if(item.id==="fsq-dagger-off")high+=stockOff;break;
+      case "dagger": case "offDagger": break;
       case "quiver": break;
       case "spellbook": bits |= MEADOW_HANDS.book;break;
       default: bits |= OUTFIT_03[item.slot];break;

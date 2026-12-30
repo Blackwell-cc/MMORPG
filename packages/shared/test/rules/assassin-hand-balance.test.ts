@@ -14,7 +14,7 @@ function worn(itemTypeId:string, forgeLevel = 0) {
 
 test("G7.139 every registered main dagger works alone, forge increases ATK only on main",()=>{
   const hands = Object.values(EQUIPMENT).filter(e=>e.hand==="dagger"||e.hand==="offDagger");
-  assert.equal(hands.length,45);
+  assert.equal(hands.length,47);
   for(const {itemTypeId:id,hand} of hands){
     const stat=hand==="dagger"?"atk":"def";
     const base=activeGearTotals([worn(id)],"assassin");
@@ -48,6 +48,7 @@ test("G7.139 main-only attack matches same-tier physical weapons, including both
       assert.equal(gain(id,"assassin"),gain(peer,equipmentOf(peer)!.hand==="bow"?"archer":"warrior"),id);
     }
   };
+  compare("fsq-dagger","fsq-sword");
   compare("guardian-dagger","guardian-sword");
   for(const {art,id,level} of PAIRS){
     if(level>=5)compare(id,peers[art]!);

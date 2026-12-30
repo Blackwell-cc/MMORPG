@@ -1,3 +1,4 @@
+import {QUEEN_LOOT} from "../../src/data/queen.ts";
 import {GUARDIAN_LOOT} from "../../src/data/guardian.ts";
 import { BLADE_HUNTS,fieldDrops } from "../../src/rules/assassin-drops.ts";
 import { MONSTER_TYPES as HUNT_TYPES } from "../../src/data/slime.ts";
@@ -21,8 +22,8 @@ import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
 import { NPC_BY_ID } from "../../src/data/npcs.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 247 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 247); // G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
+test("อุปกรณ์ 256 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 256); // G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
 
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
@@ -76,7 +77,7 @@ test("อุปกรณ์ 247 ชิ้น: ชนิดไอเทม ซ้
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 247);
+  assert.equal(Object.keys(EQUIPMENT).length, 256);
 
 });
 
@@ -90,7 +91,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   const live = new Set(Object.values(MEADOW_DROPS).flatMap(rows => rows.map(r => r.itemTypeId)));
   const proposed = Object.values(PROPOSED_GEAR_DROPS).flatMap(rows => rows.map(r => r.itemTypeId));
   for (const id of proposed) assert.equal(live.has(id), false, `${id} ยังเป็นข้อเสนอ ไม่อยู่ในตารางจริง`);
-  const drops = new Set([...GUARDIAN_LOOT.map(i=>i.id),...OAK_LOOT.map(i=>i.id),...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES,...POLLEN_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
+  const drops = new Set([...QUEEN_LOOT.map(i=>i.id),...GUARDIAN_LOOT.map(i=>i.id),...OAK_LOOT.map(i=>i.id),...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES,...POLLEN_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
   for(const map of Object.keys(BLADE_HUNTS))for(const m of Object.values(HUNT_TYPES)){
     for(const d of fieldDrops(map,m))drops.add(d.itemTypeId);
   }
