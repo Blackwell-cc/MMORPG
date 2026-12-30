@@ -117,7 +117,7 @@ test("ฉาก: ป้าย E อยู่ในปุ่ม ไม่อย�
   assert.match(panel, /if \(step\.kind === "end"\) return false;/);
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /\(\) => this\.mainQuest\?\.follow\(\)/);
-  assert.match(scene, /this\.mainQuest\?\.receive\(e\);this\.talk\?\.refresh\(\);/);
+  assert.match(scene, /this\.questChanged\(\(\) => this\.mainQuest\?\.receive\(e\)\);this\.talk\?\.refresh\(\);/, "เควสใหม่มาแล้วป้าย E ในหน้าคุยอัปเดตทันที");
   const page = readFileSync(new URL("../src/ui/class-path-page.ts", import.meta.url), "utf8");
   assert.doesNotMatch(page, /KeyE/, "เลือกอาชีพย้อนไม่ได้ ต้องกดยืนยันเอง ไม่ผูกกับ E");
 });

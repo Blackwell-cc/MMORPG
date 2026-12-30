@@ -14,6 +14,11 @@ export class QuestNav {
     private readonly stop: () => void,
   ) {}
 
+  /** (G10.79) กำลังนำทางอยู่ ไม่ว่าของกล่องไหน */
+  get active(): boolean {
+    return this.walking();
+  }
+
   /** กำลังนำทางให้กล่องนี้อยู่ไหม */
   isWalking(owner: QuestNavOwner): boolean {
     return this.owner === owner && this.walking();

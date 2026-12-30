@@ -7,6 +7,8 @@ import { CLASS_PATH_TITLE, CLASS_TRAINER_ID, classChangeLocked, classPathQuestOp
 import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { NPC_BY_ID, atClassTrainer } from "@upclass/shared/data/npcs.ts";
 import type { QuestGuide, QuestLine } from "../view/renderer.ts";
+import { GO_ON } from "./quest-key.ts";
+import type { TalkAction } from "./quest-offer.ts";
 
 export const CLASS_PATH_LINE_ID = "class-path";
 /** (G10.68) ข้อความกรอบเควสเลือกเส้นทางอาชีพ คงเดิมทั้งเควส */
@@ -89,6 +91,10 @@ export class ClassPathControl {
   /** (G4.41) พาไปหาครู (ทุกอาชีพ ไม่เกี่ยวกับเควส) */
   goTo(): void {
     this.host.navigate(trainerPoint());
+  }
+  /** (G10.79) ปุ่ม E "ไปต่อ" = เดินไปหาครู · คุยกับครูแล้วไม่มี: การเลือกอาชีพผู้เล่นกดเอง */
+  onward(): TalkAction | undefined {
+    return this.open && !this.near ? { label: GO_ON, onPress: () => this.press() } : undefined;
   }
   /** ใกล้ครู = คุย · ไกล (หรือคนละแมพ) = นำทางไปหาครู */
   press(): void {
