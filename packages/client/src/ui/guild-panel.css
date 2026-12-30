@@ -1049,8 +1049,21 @@
   width: 68px;
 }
 .gd-roster .gd-hero h2 {
-  font-size: 24px;
-  margin-bottom: 3px;
+  font-size: 23px;
+  line-height: 1.1;
+  margin-bottom: 2px;
+}
+.gd-roster .gd-hero-text .gd-about {
+  margin: 0 0 2px;
+  font-size: 11px;
+  line-height: 1.15;
+  -webkit-line-clamp: 1;
+}
+.gd-roster .gd-hero-text small {
+  line-height: 1.2;
+}
+.gd-roster .gd-hero-text .gd-xp {
+  margin: 3px 0 2px;
 }
 .gd-roster-layout {
   display: grid;

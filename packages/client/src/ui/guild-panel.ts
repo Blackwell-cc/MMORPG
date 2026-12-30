@@ -495,7 +495,10 @@ export class GuildPanel {
     badge(hero, g.emblem, g.color, "gd-brand");
     const title = make("div", "gd-hero-text", hero);
     make("h2", "", title, g.name);
-    if (g.description) make("p", "gd-about", title, g.description);
+    if (g.description) {
+      const about = make("p", "gd-about", title, g.description);
+      about.title = g.description;
+    }
     const size = make("small", "gd-level", title),
       bar = make("i", "", make("div", "gd-xp", title)),
       exp = make("small", "", title),
