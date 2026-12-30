@@ -90,6 +90,18 @@ export function head(c,img,actor,kit,r){
  }
  if(img.customHead)img.customHead.front(c)
  else if(actor==='mage')portrait(c,r.blink,r.focus)
+ else if(img.outfit03?.guardianCoat){
+   // The stock V8 sheet includes a few pixels of its old neck under the chin.
+   // Leave the jaw intact and let the guardian collar supply the throat.
+   c.save()
+   c.clip(new Path2D('M-180 -260 H180 V32 H40 L24 11 Q-3 9 -21 -4 L-29 8 H-180Z'))
+   warrior.head(c,img)
+   c.restore()
+   c.save()
+   c.strokeStyle='#311a14';c.lineWidth=2.3;c.lineCap='round'
+   c.stroke(new Path2D('M-9 2 Q4 8 19 10'))
+   c.restore()
+ }
  else warrior.head(c,img)
  if(hat){c.restore();hood(c)}
  else if(kit.head==='band'){
