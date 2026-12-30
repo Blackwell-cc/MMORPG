@@ -493,6 +493,17 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.gd-about {
+  margin: 1px 0 3px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f3e7c4;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .gd-quest[hidden] {
   display: none;
 }
@@ -1038,8 +1049,21 @@
   width: 68px;
 }
 .gd-roster .gd-hero h2 {
-  font-size: 24px;
-  margin-bottom: 3px;
+  font-size: 23px;
+  line-height: 1.1;
+  margin-bottom: 2px;
+}
+.gd-roster .gd-hero-text .gd-about {
+  margin: 0 0 2px;
+  font-size: 11px;
+  line-height: 1.15;
+  -webkit-line-clamp: 1;
+}
+.gd-roster .gd-hero-text small {
+  line-height: 1.2;
+}
+.gd-roster .gd-hero-text .gd-xp {
+  margin: 3px 0 2px;
 }
 .gd-roster-layout {
   display: grid;
@@ -1269,73 +1293,17 @@
     width: 100%;
   }
 }
-
-/* The guild's own text. Without one the layout is untouched. */
-.gd-has-about {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.gd-has-about .gd-roster-content {
-  grid-area: 1 / 2 / 3 / 3;
-}
-.gd-about {
-  align-self: start;
-  min-height: 0;
-  max-height: 100%;
-  margin: 0;
-  padding: 8px 10px;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: #4a3b25;
-  background: linear-gradient(#fff8e0, #f4e1b2);
-  border: 1px solid #c8b07e;
-  border-radius: 10px;
-}
-@media (max-width: 600px) {
-  .gd-has-about .gd-roster-content {
-    grid-area: 2 / 2;
-  }
-  .gd-has-about .gd-tabs {
-    grid-area: 2 / 1;
-  }
-  .gd-about {
-    grid-area: 1 / 1 / 2 / 3;
-    padding: 4px 8px;
-    font-size: 12px;
-    line-height: 1.4;
-  }
-}
-/* Phones held sideways: the page scrolls, so the menu and the roster keep a usable height. */
-@media (max-height: 520px) {
-  .gd-roster .gd-header {
-    min-height: 50px;
-    padding-block: 3px;
-  }
-  .gd-roster .gd-body {
-    overflow-y: auto;
-  }
-  .gd-roster-layout {
-    flex: none;
-    height: 262px;
-  }
-}
-/* Touch: 16px text so iOS does not zoom the page while typing, and a row's menu is as tall as the row. */
+/* Phones: 16px text so iOS does not zoom the page while typing, and fingers get 44px. */
 .touch-ui .gd-window :is(input, textarea, select) {
   font-size: 16px;
 }
-.touch-ui .gd-header {
-  padding-block: 6px;
+.touch-ui .gd-window :is(.gd-button, .gd-gold, select, input) {
+  min-height: 44px;
 }
 .touch-ui .gd-header button {
   width: 44px;
   height: 44px;
 }
-.touch-ui .gd-filter select {
-  max-width: 128px;
-}
-.touch-ui .gd-roster .gd-member-menu {
-  align-self: stretch;
-  height: auto;
+.touch-ui .gd-colors button {
+  min-height: 40px;
 }

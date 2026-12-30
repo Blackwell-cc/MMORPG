@@ -25,6 +25,7 @@ function paint(){
 }
 export function showRank(value){
   selected=value
+  syncBoard()
   hits.clear();paint()
 }
 export function mount(scene){
@@ -57,17 +58,16 @@ export function mount(scene){
   #drake-rank .result span:nth-child(2){color:#b2c8c5}
   #drake-rank .aim{padding:10px 0;text-align:center;color:#f6da98}
   #drake-rank footer{text-align:center;font-size:11px;color:#c8dad4;border-top:1px solid #759b9050;margin-top:3px;padding-top:4px}
-  #drake-rank a{color:#ffdc98}
+  #drake-rank footer button{color:#ffdc98;padding:0 5px}
   @media(max-height:850px){#drake-rank{transform:scale(.89)}}
   @media(max-height:690px),(max-width:940px){#drake-rank{transform:scale(.76)}}
   </style><header><i></i><div><b>แรงทะลวง</b><small></small></div><button aria-label="ย่อหรือขยายผล">−</button></header>
   <div class="content"><nav aria-label="เลเวลพาสซีฟ"></nav>
   <div class="columns"><span>เป้า</span><span>ก่อน</span><span>จริง</span><span>โบนัส</span></div>
   <div class="results"></div>
-  <footer>รวมโล่ · ✦ คริ · <a></a></footer></div>`
-  const link=card.querySelector('a')
-  link.href=ARCHER_MODE?'http://127.0.0.1:5498/?archer=1&port=2758&slot=drakeforce':'http://127.0.0.1:5499/?archer=1&port=2759&slot=drakeline'
-  link.textContent=ARCHER_MODE?'ลองศรเขี้ยวมังกร':'ลองศรผ่าแนว'
+  <footer>รวมโล่ · ✦ คริ · <button>ผังคลาส 2 · K</button></footer></div>`
+  card.querySelector('footer button').onclick=toggleBoard
+  attachBoard(scene)
   const content=card.querySelector('.content')
   card.querySelector('header button').onclick=e=>{
     content.hidden=!content.hidden
@@ -114,4 +114,51 @@ export function draw(c,monsters,calm){
     c.fillStyle=color;c.fillText('+'+h.pct+'%',9,0)
     c.restore()
   }
+}
+
+let boardFrame, field
+function syncBoard(){
+  const ranks=field?.knownSkillRanks??{}
+  boardFrame?.contentWindow?.postMessage({type:'field',rank:selected,fang:ranks['archer.drakeFang']??0,
+    volley:ranks['archer.volley']??0,wing:ranks['archer.wing']??0},location.origin)
+}
+export function toggleBoard(){
+  if(!boardFrame)return false
+  boardFrame.hidden=!boardFrame.hidden
+  if(boardFrame.hidden){
+    window.focus()
+    field.game.canvas.focus()
+  }else{
+    syncBoard()
+    boardFrame.contentWindow.focus()
+  }
+  return true
+}
+function attachBoard(scene){
+  field=scene
+  const frame=boardFrame=document.createElement('iframe')
+  frame.title='Drake Ranger · ผังสกิลคลาส 2'
+  frame.id='drake-board'
+  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10000;pointer-events:auto'
+  frame.hidden=true
+  const receive=e=>{
+    if(e.origin!==location.origin||e.source!==frame.contentWindow)return
+    if(e.data?.type==='ready'){
+      syncBoard()
+      if(!frame.hidden)frame.contentWindow.focus()
+    }else if(!frame.hidden){
+      if(e.data?.type==='close')toggleBoard()
+      if(e.data?.type==='rank')scene.link.send('drakeRank',e.data.rank)
+    }
+  }
+  window.addEventListener('message',receive)
+  scene.events.once('shutdown',()=>{
+    window.removeEventListener('message',receive)
+    frame.remove()
+    if(boardFrame===frame)boardFrame=field=undefined
+  })
+  frame.src='/drake-board.html'
+  document.body.append(frame)
+  const query=new URLSearchParams(location.search)
+  if(query.get('skills')==='2'||query.get('slot')==='drakeforce')toggleBoard()
 }

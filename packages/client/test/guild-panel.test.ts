@@ -3,20 +3,71 @@
 import { doc, win, type FakeEl } from "./fake-page.ts";
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import type { GuildAction, GuildMember, GuildSnapshot } from "@upclass/shared/guild.ts";
+import type {
+  GuildAction,
+  GuildMember,
+  GuildSnapshot,
+} from "@upclass/shared/guild.ts";
 const { GuildPanel } = await import("../src/ui/guild-panel.ts");
 
-const member = (playerId: string, role: GuildMember["role"], over: Partial<GuildMember> = {}): GuildMember => ({ playerId, name: playerId, level: 5, role, online: true, mapId: "meadow-01", lastSeenAt: 0, ...over });
-const guild = { id: "g", name: "Leafbound", description: "มารวมทีมกัน", emblem: "leaf", color: "#23574a", level: 1, exp: 0, totalExp: 0, officerName: "รองหัวหน้า", memberName: "สมาชิก" };
-const block = (members: GuildMember[], over: Partial<GuildSnapshot> = {}): GuildSnapshot => ({ selfId: "me", guild, members, invites: [], ranking: [], quest: { day: "d", count: 3, goal: 30, exp: 100 }, capacity: 10, ...over });
-const three = () => [member("me", "leader"), member("Mira", "officer"), member("Theo", "member")];
+const member = (
+  playerId: string,
+  role: GuildMember["role"],
+  over: Partial<GuildMember> = {},
+): GuildMember => ({
+  playerId,
+  name: playerId,
+  level: 5,
+  role,
+  online: true,
+  mapId: "meadow-01",
+  lastSeenAt: 0,
+  ...over,
+});
+const guild = {
+  id: "g",
+  name: "Leafbound",
+  description: "มารวมทีมกัน",
+  emblem: "leaf",
+  color: "#23574a",
+  level: 1,
+  exp: 0,
+  totalExp: 0,
+  officerName: "รองหัวหน้า",
+  memberName: "สมาชิก",
+};
+const block = (
+  members: GuildMember[],
+  over: Partial<GuildSnapshot> = {},
+): GuildSnapshot => ({
+  selfId: "me",
+  guild,
+  members,
+  invites: [],
+  ranking: [],
+  quest: { day: "d", count: 3, goal: 30, exp: 100 },
+  capacity: 10,
+  ...over,
+});
+const three = () => [
+  member("me", "leader"),
+  member("Mira", "officer"),
+  member("Theo", "member"),
+];
 
 function open(t: TestContext, snap?: GuildSnapshot) {
   doc.body.replaceChildren();
   doc.activeElement = doc.body;
   const sent: GuildAction[] = [];
   const badges: number[] = [];
-  const panel = new GuildPanel({ send: (a) => (sent.push(a), true), chat() {}, mapName: (id) => id, notice() {}, membership() {}, badge: (n) => badges.push(n) });
+  const panel = new GuildPanel({
+    send: (a) => (sent.push(a), true),
+    chat() {},
+    mapName: (id) => id,
+    notice() {},
+    membership() {},
+    badge: (n) => badges.push(n),
+  });
   const box = panel.dialog as unknown as FakeEl;
   const keys: string[] = [];
   const hear = (e: any) => keys.push(e.key);
@@ -24,14 +75,27 @@ function open(t: TestContext, snap?: GuildSnapshot) {
   t.after(() => win.removeEventListener("keydown", hear));
   if (snap) panel.update(snap);
   panel.toggle();
-  const field = (name: string) => box.querySelectorAll("input").concat(box.querySelectorAll("textarea")).find((e) => e.dataset.gdField === name)!;
-  const press = (text: string) => box.querySelectorAll("button").find((b) => b.textContent === text)!.click();
+  const field = (name: string) =>
+    box
+      .querySelectorAll("input")
+      .concat(box.querySelectorAll("textarea"))
+      .find((e) => e.dataset.gdField === name)!;
+  const press = (text: string) =>
+    box
+      .querySelectorAll("button")
+      .find((b) => b.textContent === text)!
+      .click();
   return { panel, box, sent, badges, keys, field, press };
 }
 
 test("G11.7 letters and digits typed in the guild window never reach the game", (t) => {
   const w = open(t, { selfId: "me", members: [], invites: [], ranking: [] });
-  for (const key of ["w", "a", "s", "d", "e", "3", "Shift", "Enter"]) assert.equal(w.field("name").fire("keydown", { key }).defaultPrevented, false, `${key} is typed`);
+  for (const key of ["w", "a", "s", "d", "e", "3", "Shift", "Enter"])
+    assert.equal(
+      w.field("name").fire("keydown", { key }).defaultPrevented,
+      false,
+      `${key} is typed`,
+    );
   assert.deepEqual(w.keys, []);
   w.field("name").fire("keydown", { key: "Escape" });
   assert.equal(w.box.open, false);
@@ -44,11 +108,19 @@ test("G11.7 opening asks to be kept up to date, closing stops it, reconnecting a
   w.press("ตั้งค่า");
   w.press("บันทึกตำแหน่ง");
   w.press("บันทึกตำแหน่ง");
-  assert.equal(w.sent.filter((a) => a.action === "roles").length, 1, "a second press waits for the answer");
+  assert.equal(
+    w.sent.filter((a) => a.action === "roles").length,
+    1,
+    "a second press waits for the answer",
+  );
   w.panel.resync();
   assert.deepEqual(w.sent.at(-1), { action: "sync", watch: true });
   w.press("บันทึกตำแหน่ง");
-  assert.equal(w.sent.filter((a) => a.action === "roles").length, 2, "the answer was lost with the connection");
+  assert.equal(
+    w.sent.filter((a) => a.action === "roles").length,
+    2,
+    "the answer was lost with the connection",
+  );
   w.panel.close();
   w.box.fire("close", {}, false);
   assert.deepEqual(w.sent.at(-1), { action: "unwatch" });
@@ -63,84 +135,107 @@ test("G11.7 new numbers and members appear without rebuilding the field being ty
   invite.focus();
   invite.value = "Ne";
   invite.fire("input");
-  w.panel.progress({ level: 2, exp: 40, totalExp: 140, capacity: 12, quest: { day: "d", count: 9, goal: 40, exp: 100 } });
-  w.panel.update(block([...three(), member("Nora", "member")], { capacity: 12, guild: { ...guild, level: 2, exp: 40 } }));
+  w.panel.progress({
+    level: 2,
+    exp: 40,
+    totalExp: 140,
+    capacity: 12,
+    quest: { day: "d", count: 9, goal: 40, exp: 100 },
+  });
+  w.panel.update(
+    block([...three(), member("Nora", "member")], {
+      capacity: 12,
+      guild: { ...guild, level: 2, exp: 40 },
+    }),
+  );
   assert.equal(w.field("invite"), invite, "the same field, still focused");
   assert.equal(doc.activeElement, invite);
-  assert.match(w.box.querySelector(".gd-hero")!.textContent, /กิลด์ Lv\. 2 · สมาชิก 4 \/ 12/);
-  assert.equal(w.box.querySelector(".gd-about")!.textContent, "มารวมทีมกัน", "the text written when creating is shown");
+  assert.match(
+    w.box.querySelector(".gd-hero")!.textContent,
+    /กิลด์ Lv\. 2 · สมาชิก 4 \/ 12/,
+  );
+  assert.match(
+    w.box.querySelector(".gd-hero")!.textContent,
+    /มารวมทีมกัน/,
+    "the text written when creating is shown",
+  );
   assert.equal(w.box.querySelectorAll(".gd-member").length, 4);
 
   const menu = w.box.querySelectorAll(".gd-member-menu")[1]!;
   menu.focus();
   w.panel.update(block([...three(), member("Nora", "member", { level: 6 })]));
-  assert.equal(w.box.querySelectorAll(".gd-member-menu")[1], menu, "an open row menu stays");
+  assert.equal(
+    w.box.querySelectorAll(".gd-member-menu")[1],
+    menu,
+    "an open row menu stays",
+  );
   menu.blur();
   w.box.fire("focusout");
   await new Promise((r) => setTimeout(r, 300));
-  assert.match(w.box.querySelector(".gd-list")!.textContent, /Lv\. 6/, "then the change shows");
+  assert.match(
+    w.box.querySelector(".gd-list")!.textContent,
+    /Lv\. 6/,
+    "then the change shows",
+  );
 
   w.press("เควสกิลด์");
-  w.panel.progress({ level: 1, exp: 0, totalExp: 0, capacity: 10, quest: { day: "d", count: 12, goal: 30, exp: 100 } });
+  w.panel.progress({
+    level: 1,
+    exp: 0,
+    totalExp: 0,
+    capacity: 10,
+    quest: { day: "d", count: 12, goal: 30, exp: 100 },
+  });
   assert.match(w.box.textContent, /12 \/ 30/);
-});
-
-test("G11.22 the roster stays where it was scrolled when members, numbers or tabs change, and a search starts at the top", (t) => {
-  const many = (level: number) => [...three(), ...Array.from({ length: 9 }, (_, i) => member(`Member${i}`, "member", { level }))];
-  const w = open(t, block(many(5), { capacity: 12 }));
-  const list = () => w.box.querySelector(".gd-list")!;
-  list().scrollTop = 180;
-  const same = list();
-  w.panel.update(block(many(6), { capacity: 12 }));
-  assert.equal(list(), same, "written in place");
-  assert.match(list().textContent, /Lv\. 6/);
-  assert.equal(list().scrollTop, 180);
-  w.panel.result({ ok: false, reason: "full" });
-  assert.notEqual(list(), same, "drawn again after an answer");
-  assert.equal(list().scrollTop, 180);
-  w.press("เควสกิลด์");
-  w.press("สมาชิก");
-  assert.equal(list().scrollTop, 180);
-  const search = w.field("search");
-  search.value = "Member3";
-  search.fire("input");
-  assert.equal(w.field("search"), search, "typing does not rebuild the field");
-  assert.equal(w.box.querySelectorAll(".gd-member").length, 1);
-  assert.equal(list().scrollTop, 0);
-});
-
-test("G11.22 the invite form opens on demand, sends once however often it is pressed, and closes when it worked", (t) => {
-  const w = open(t, block(three()));
-  assert.equal(w.field("invite"), undefined);
-  w.press("+ เชิญสมาชิก");
-  const type = (name: string) => {
-    w.field("invite").value = name;
-    w.field("invite").fire("input");
-  };
-  type("ผู้กล้าแห่งทุ่งหญ้าเขียว");
-  assert.ok((w.field("invite") as any).maxLength >= 24, "long Thai names fit");
-  w.press("ส่งคำเชิญ");
-  w.press("ส่งคำเชิญ");
-  const asked = () => w.sent.filter((a) => a.action === "invite");
-  assert.deepEqual(asked(), [{ action: "invite", name: "ผู้กล้าแห่งทุ่งหญ้าเขียว" }]);
-  w.panel.result({ ok: false, reason: "not-online" });
-  assert.equal(w.field("invite").value, "ผู้กล้าแห่งทุ่งหญ้าเขียว", "kept to correct it");
-  w.press("ส่งคำเชิญ");
-  w.panel.result({ ok: true });
-  assert.equal(asked().length, 2);
-  assert.equal(w.field("invite"), undefined);
 });
 
 test("G11.7 only the leader sees row menus and only leader and officers can invite", (t) => {
   const as = (role: GuildMember["role"]) => {
-    const w = open(t, block([member("me", role), member("Mira", role === "leader" ? "officer" : "leader")]));
-    return [w.box.querySelectorAll(".gd-member-menu").length, w.box.querySelector(".gd-invite-button") !== null];
+    const w = open(
+      t,
+      block([
+        member("me", role),
+        member("Mira", role === "leader" ? "officer" : "leader"),
+      ]),
+    );
+    return [
+      w.box.querySelectorAll(".gd-member-menu").length,
+      w.box
+        .querySelectorAll("button")
+        .some((b) => b.textContent === "+ เชิญสมาชิก"),
+    ];
   };
-  assert.deepEqual([as("leader"), as("officer"), as("member")], [[1, true], [0, true], [0, false]]);
+  assert.deepEqual(
+    [as("leader"), as("officer"), as("member")],
+    [
+      [1, true],
+      [0, true],
+      [0, false],
+    ],
+  );
 });
 
 test("G11.7 every refusal of the server has its own words", (t) => {
-  for (const reason of ["name-empty", "name-too-short", "name-too-long", "name-bad-chars", "name-taken", "name-not-allowed", "text-too-long", "text-not-allowed", "rate-limited", "bad-input", "already-member", "no-permission", "full", "expired", "not-online", "no-guild", "unavailable", "server-error"]) {
+  for (const reason of [
+    "name-empty",
+    "name-too-short",
+    "name-too-long",
+    "name-bad-chars",
+    "name-taken",
+    "name-not-allowed",
+    "text-too-long",
+    "text-not-allowed",
+    "rate-limited",
+    "bad-input",
+    "already-member",
+    "no-permission",
+    "full",
+    "expired",
+    "not-online",
+    "no-guild",
+    "unavailable",
+    "server-error",
+  ]) {
     const w = open(t, block(three()));
     w.panel.result({ ok: false, reason });
     const said = w.box.querySelectorAll(".gd-status").at(-1)!.textContent;

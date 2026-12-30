@@ -15,7 +15,10 @@ import {
   type GuildResult,
   type GuildSnapshot,
 } from "@upclass/shared/guild.ts";
-import { PLAYER_NAME_MAX, PLAYER_NAME_MAX_CODE_POINTS } from "@upclass/shared/rules/player-name.ts";
+import {
+  PLAYER_NAME_MAX,
+  PLAYER_NAME_MAX_CODE_POINTS,
+} from "@upclass/shared/rules/player-name.ts";
 import { nameErrorText } from "../logic/player-name.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
@@ -150,12 +153,12 @@ export class GuildPanel {
   private confirmation?: { text: string; action: GuildAction };
   private message = "";
   private pending = false;
+  private pendingAction?: GuildAction["action"];
   /** Parts of the open page that new numbers are written into, so nothing being typed or picked is rebuilt. */
   private hero?: () => void;
   private quest?: () => void;
   private fill?: () => void;
   private late = false;
-  private pendingAction?: GuildAction["action"];
   constructor(private deps: Deps) {
     this.dialog = make("dialog", "gd-window", document.body);
     this.dialog.setAttribute("aria-label", "กิลด์");
@@ -178,9 +181,24 @@ export class GuildPanel {
       e.preventDefault();
       this.escape();
     });
-    for (const type of ["keypress", "pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick", "wheel", "touchstart", "contextmenu"])
-      this.dialog.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
-    this.dialog.addEventListener("close", () => this.deps.send({ action: "unwatch" }));
+    for (const type of [
+      "keypress",
+      "pointerdown",
+      "mousedown",
+      "pointerup",
+      "mouseup",
+      "click",
+      "dblclick",
+      "wheel",
+      "touchstart",
+      "contextmenu",
+    ])
+      this.dialog.addEventListener(type, (e) => e.stopPropagation(), {
+        passive: true,
+      });
+    this.dialog.addEventListener("close", () =>
+      this.deps.send({ action: "unwatch" }),
+    );
     // A row's menu was open when the list changed: show the change once the menu is left.
     this.dialog.addEventListener("focusout", () => {
       if (this.late) setTimeout(() => this.late && this.refill(), 250);
@@ -194,8 +212,9 @@ export class GuildPanel {
   /** Asks for everything again: after opening, reconnecting or changing maps (an answer may have been lost). */
   resync(): void {
     this.pending = false;
-    this.pendingAction = undefined;
-    this.deps.send(this.dialog.open ? { action: "sync", watch: true } : { action: "sync" });
+    this.deps.send(
+      this.dialog.open ? { action: "sync", watch: true } : { action: "sync" },
+    );
   }
   toggle(): void {
     if (this.dialog.open) this.close();
@@ -229,17 +248,23 @@ export class GuildPanel {
       this.tab = "members";
       this.search = "";
       this.roleFilter = "all";
+      const oldScroll = this.scrollElement();
+      if (oldScroll) delete oldScroll.dataset.gdScroll;
       this.inviteOpen = false;
-      this.body
-        .querySelector("[data-gd-scroll]")
-        ?.removeAttribute("data-gd-scroll");
+      this.inviteName = "";
       this.scrollPositions.clear();
       this.officerDraft = undefined;
       this.memberDraft = undefined;
     }
     if (!this.dialog.open) return;
-    const role = (s?: GuildSnapshot) => s?.members.find((m) => m.playerId === s.selfId)?.role;
-    if (!next.guild || prior?.guild?.id !== next.guild.id || role(prior) !== role(next) || this.tab === "ranking")
+    const role = (s?: GuildSnapshot) =>
+      s?.members.find((m) => m.playerId === s.selfId)?.role;
+    if (
+      !next.guild ||
+      prior?.guild?.id !== next.guild.id ||
+      role(prior) !== role(next) ||
+      this.tab === "ranking"
+    )
       return this.render();
     this.hero?.();
     this.quest?.();
@@ -249,7 +274,12 @@ export class GuildPanel {
   progress(e: GuildProgress): void {
     if (!this.snap?.guild) return;
     const { level, exp, totalExp, capacity, quest } = e;
-    this.snap = { ...this.snap, guild: { ...this.snap.guild, level, exp, totalExp }, capacity, quest };
+    this.snap = {
+      ...this.snap,
+      guild: { ...this.snap.guild, level, exp, totalExp },
+      capacity,
+      quest,
+    };
     if (!this.dialog.open) return;
     this.hero?.();
     this.quest?.();
@@ -288,16 +318,15 @@ export class GuildPanel {
     const active = document.activeElement as HTMLInputElement | null;
     const field = active?.dataset.gdField,
       start = active?.selectionStart ?? undefined;
-    const top = this.body.scrollTop;
-    this.hero = this.quest = this.fill = undefined;
-    this.late = false;
-    const previousScroll =
-      this.body.querySelector<HTMLElement>("[data-gd-scroll]");
+    const previousScroll = this.scrollElement();
     if (previousScroll?.dataset.gdScroll)
       this.scrollPositions.set(
         previousScroll.dataset.gdScroll,
         previousScroll.scrollTop,
       );
+    const top = this.body.scrollTop;
+    this.hero = this.quest = this.fill = undefined;
+    this.late = false;
     this.body.replaceChildren();
     const snap = this.snap,
       g = snap?.guild;
@@ -346,7 +375,7 @@ export class GuildPanel {
           } catch {}
       }
     }
-    const scroll = this.body.querySelector<HTMLElement>("[data-gd-scroll]");
+    const scroll = this.scrollElement();
     if (scroll?.dataset.gdScroll)
       scroll.scrollTop = this.scrollPositions.get(scroll.dataset.gdScroll) ?? 0;
   }
@@ -466,6 +495,10 @@ export class GuildPanel {
     badge(hero, g.emblem, g.color, "gd-brand");
     const title = make("div", "gd-hero-text", hero);
     make("h2", "", title, g.name);
+    if (g.description) {
+      const about = make("p", "gd-about", title, g.description);
+      about.title = g.description;
+    }
     const size = make("small", "gd-level", title),
       bar = make("i", "", make("div", "gd-xp", title)),
       exp = make("small", "", title),
@@ -497,9 +530,6 @@ export class GuildPanel {
       b.classList.toggle("gd-tab-active", id === this.tab);
       b.setAttribute("aria-pressed", String(id === this.tab));
     }
-    // Under the menu on computers, above it on phones (guild-panel.css), so the roster keeps its rows.
-    layout.classList.toggle("gd-has-about", !!g.description);
-    if (g.description) make("p", "gd-about", layout, g.description);
     const content = make("section", "gd-roster-content", layout);
     content.dataset.tab = this.tab;
     if (this.tab === "quests" || this.tab === "settings") {
@@ -654,11 +684,12 @@ export class GuildPanel {
       }
       button(content, "ออกจากกิลด์", () => {
         this.confirmation = {
-          text: (this.snap?.members.length ?? 0) <= 1
-            ? "คุณเป็นสมาชิกคนสุดท้าย ออกแล้วกิลด์จะถูกลบ ออกเลยไหม?"
-            : leader
-            ? "ออกจากกิลด์และส่งต่อหัวหน้าให้อัตโนมัติ?"
-            : "ออกจากกิลด์?",
+          text:
+            (this.snap?.members.length ?? 0) <= 1
+              ? "คุณเป็นสมาชิกคนสุดท้าย ออกแล้วกิลด์จะถูกลบ ออกเลยไหม?"
+              : leader
+                ? "ออกจากกิลด์และส่งต่อหัวหน้าให้อัตโนมัติ?"
+                : "ออกจากกิลด์?",
           action: { action: "leave" },
         };
         this.render();
@@ -687,11 +718,14 @@ export class GuildPanel {
     );
     icon(chat, ICON.mail);
   }
+  private scrollElement(): HTMLElement | null {
+    const list = this.body.querySelector<HTMLElement>(".gd-list");
+    const content = this.body.querySelector<HTMLElement>(".gd-roster-content");
+    return list ?? content;
+  }
   private resetMemberScroll(): void {
     this.scrollPositions.set("members", 0);
-    const list = this.body.querySelector<HTMLElement>(
-      '[data-gd-scroll="members"]',
-    );
+    const list = this.body.querySelector<HTMLElement>(".gd-list");
     if (list) list.scrollTop = 0;
   }
   private row(

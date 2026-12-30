@@ -18,7 +18,7 @@ const path=require('node:path')
 
     const info=()=>p.evaluate(()=>{
       const s=window.__upclassGame.scene.scenes[0],me=s.rangedPlayer()
-      return {x:me.x,mp:s.knownMp,rank:s.knownSkillRanks?.['archer.pierce'],hits:s.hitLog.slice(-6).map(h=>[h.targetId,h.damage]),marks:[...s.world.archer.fractures].map(([id,m])=>[id,m.count,m.wing]),hp:s.link.state.monsters.get('slime-1').hp}
+      return {x:me.x,mp:s.knownMp,rank:s.knownSkillRanks?.['archer.drakeFang'],hits:s.hitLog.slice(-6).map(h=>[h.targetId,h.damage]),marks:[...s.world.archer.fractures].map(([id,m])=>[id,m.count,m.wing]),hp:s.link.state.monsters.get('slime-1').hp}
     })
     p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url())})
     const pre=await info()
