@@ -7,7 +7,7 @@ import { DEATH } from "@upclass/shared/data/death.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { blockRects, hudLayout } from "../src/art/hud/v34-layout.ts";
 import { CHOICE_CARD, choiceScale, reviveCardPlace } from "../src/logic/field-revive.ts";
-import { CHOICE_TEXT, dawnDropCount, REVIVE_ANSWER_MS, ReviveChoice } from "../src/logic/revive-choice.ts";
+import { CHOICE_TEXT, dawnDropCount, ENCOURAGEMENTS, REVIVE_ANSWER_MS, ReviveChoice } from "../src/logic/revive-choice.ts";
 
 const DOWN = 1_000_000;
 const TOWN = DOWN + DEATH.autoTownMs;
@@ -27,7 +27,7 @@ const reply = (m: ReviveMessage, over: object = {}) => ({ requestId: m.requestId
 
 test("นับถอยหลังถึงเวลากลับเมืองเองจากเซิร์ฟเวอร์ · เลขปัดขึ้น แถบเท่าเวลาที่เหลือ", () => {
   const { frame } = setup();
-  assert.deepEqual(frame(0), { show: true, phase: "choose", seconds: 30, fraction: 1, owned: 2, cost: CHOICE_TEXT.cost(6), sending: undefined, problem: undefined });
+  assert.deepEqual(frame(0), { show: true, phase: "choose", seconds: 30, fraction: 1, owned: 2, cost: CHOICE_TEXT.cost(6), sending: undefined, problem: undefined, encouragement: ENCOURAGEMENTS[0], townCost: "ไม่เสีย EXP", party: false, rescueStatus: "", rescuePending: false, rescueSent: false });
   const v = frame(15_100);
   assert.ok(v?.show && v.phase === "choose");
   assert.equal(v.seconds, 15);
@@ -155,11 +155,34 @@ test("ไม่มีหยาดรุ่งอรุณ: กด \"ลุกต
   assert.equal(sent.length, 1);
 });
 
-test("ข้อความ: เลเวลต่ำกว่า 50 และเลเวลสูงสุดไม่เสียอะไร · ระหว่างนั้นบอก EXP ที่เสียจากตารางกติกา · ร้านพริม", () => {
-  assert.equal(CHOICE_TEXT.cost(49), "เลเวลต่ำกว่า 50 ล้มแล้วไม่เสียอะไรเลยค่ะ");
+test("ข้อความ: Lv.1–30 และเลเวลสูงสุดไม่เสียอะไร · ระหว่างนั้นบอก EXP ที่เสียจากตารางกติกา · ร้านพริม", () => {
+  assert.equal(CHOICE_TEXT.cost(30), "เลเวลต่ำกว่า 31 ล้มแล้วไม่เสียอะไรเลยค่ะ");
+  assert.equal(CHOICE_TEXT.townCost(31), "เสีย EXP 2%");
   assert.equal(CHOICE_TEXT.cost(50), "เลเวลสูงสุดแล้ว ล้มแล้วไม่เสียอะไรเลยค่ะ", "(G4.39) เลเวลสูงสุดไม่มี EXP ให้เสีย");
   assert.match(CHOICE_TEXT.hereNone, /ร้านพริม/);
-  assert.equal(CHOICE_TEXT.town(12), "กลับเมือง (12)");
+  assert.equal(CHOICE_TEXT.town(12), "กลับเมือง");
+});
+
+test("ข้อความฮีลใจคงเดิมระหว่างการล้มครั้งเดียวและเปลี่ยนเมื่อเริ่มล้มอีกครั้ง", () => {
+  const { frame } = setup();
+  const first = frame(0), later = frame(1000);
+  assert.ok(first?.show && first.phase === "choose" && later?.show && later.phase === "choose");
+  assert.equal(first.encouragement, later.encouragement);
+  frame(2000, { downAt: 0, upAt: DOWN + 2000, townAt: 0 });
+  const again = frame(5000, { downAt: DOWN + 5000, townAt: DOWN + 35_000 });
+  assert.ok(again?.show && again.phase === "choose");
+  assert.notEqual(again.encouragement, first.encouragement);
+});
+
+test("ช่วยชุบ: กดขอได้ครั้งเดียวต่อการล้มและรอผล ไม่ขึ้นปุ่มเมื่อเล่นเดี่ยว", () => {
+  const sent: import("@upclass/shared").RescueMessage[] = [];
+  const choice = new ReviveChoice(() => true, () => "rescue-id", msg => { sent.push(msg); return true; });
+  const frame = (party: boolean) => choice.frame({ self: { level: 35, downAt: DOWN, upAt: 0, townAt: TOWN }, serverNow: DOWN, now: 0, owned: 0, party, partyId: party ? "p" : undefined });
+  frame(false); assert.equal(choice.askRescue(0), false);
+  frame(true); assert.equal(choice.askRescue(0), true); assert.equal(choice.askRescue(1), false);
+  assert.equal(sent.length, 1);
+  choice.onRescueResult({ requestId: "rescue-id", action: "request", ok: true });
+  const v = frame(true); assert.ok(v?.show && v.phase === "choose" && v.rescueSent);
 });
 
 test("แผงมีปุ่มไม่ทับแชต เมนู และช่องลัด ทุกจอ ทุกขนาด HUD ไม่ว่าตัวเราล้มตรงไหนของจอ", () => {
@@ -168,7 +191,7 @@ test("แผงมีปุ่มไม่ทับแชต เมนู แล
     const lane = { left: chat.x + chat.w + 10, right: menu.x - 10 };
     const css = hudLayout(w, h, percent).css;
     const t = choiceScale(css, lane);
-    assert.ok(percent === 110 ? t > css * 0.88 : t === css, `${w}×${h} HUD ${percent}% สเกล ${t} จาก ${css}`);
+    assert.ok(t <= css * 0.86 && t > css * 0.7, `${w}×${h} HUD ${percent}% สเกล ${t} จาก ${css}`);
     for (const x of [40, w / 2, w - 40]) for (const y of [60, h / 2, h - 60]) {
       const at = reviveCardPlace({ x, y }, w, h, t, lane);
       const where = `${w}×${h} HUD ${percent}% ล้มที่ ${x},${y}`;

@@ -120,6 +120,8 @@ export interface LinkEvents {
   mapsSeen: (e: MapsSeenEvent) => void;
   /** (G3.7 แชมป์) ผลการเลือกตอนล้ม หรือเซิร์ฟเวอร์ส่งกลับเมืองเอง (S2C.reviveResult) */
   reviveResult: (e: import("@upclass/shared").ReviveResult) => void;
+  rescueNotice: (e: import("@upclass/shared").RescueNotice) => void;
+  rescueResult: (e: import("@upclass/shared").RescueResult) => void;
   brewPotionResult: (e: BrewPotionResult) => void;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ผลการสวม/ถอด (S2C.equipResult) */
   equipResult: (e: EquipResult) => void;
@@ -206,6 +208,7 @@ export interface GameLink {
   sendWarp?(msg: WarpMessage): boolean;
   /** (G3.7 แชมป์) เลือกตอนล้ม · ส่งเฉพาะเมื่อ townAt ของเรามากกว่า 0 · requestId เดิมได้ผลเดิม */
   sendRevive?(msg: import("@upclass/shared").ReviveMessage): boolean;
+  sendRescue?(msg: import("@upclass/shared").RescueMessage): boolean;
   sendBrewPotion?(msg: BrewPotionMessage): boolean;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวม/ถอด (เมืองและทุ่ง) · requestId เดิมได้ผลเดิม ไม่สวม/ถอดซ้ำ */
   sendEquip?(msg: EquipMessage): boolean;

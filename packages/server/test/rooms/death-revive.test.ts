@@ -22,6 +22,8 @@ import { setServices } from "../../src/services.ts";
 import { configureTownRoom, resetTownRoomConfig } from "../../src/town/config.ts";
 import type { TownRoom } from "../../src/town/TownRoom.ts";
 import { resetPresence } from "../../src/world/presence.ts";
+import { resetPartyService } from "../../src/party/party-service.ts";
+import type { PartyInvitesEvent, PartyResult, RescueNotice, RescueResult } from "@upclass/shared";
 import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { makeRoom, sendAndWait, until } from "./helpers.ts";
@@ -37,6 +39,7 @@ before(async () => {
 beforeEach(() => {
   resetTransferDesk();
   resetPresence();
+  resetPartyService();
 });
 afterEach(async () => {
   setServices(services);
@@ -160,6 +163,57 @@ const saved = async (playerKey: string) => {
   const { level, exp } = await services.save.loadOrCreatePlayer(playerKey, "Fallen");
   return { level, exp };
 };
+
+test("G3.16: party rescue requires a current request, same party and nearby living helper; once per fall", async () => {
+  const { room, a, playerId } = await field("key-party-rescue-a", 1);
+  const b = await enter(room, "key-party-rescue-b");
+  const outsider = await enter(room, "key-party-rescue-outsider");
+  const partyResults: PartyResult[] = [], invites: PartyInvitesEvent[] = [];
+  a.sdk.onMessage(S2C.partyResult, (r: PartyResult) => partyResults.push(r));
+  b.sdk.onMessage(S2C.partyResult, (r: PartyResult) => partyResults.push(r));
+  b.sdk.onMessage(S2C.partyInvites, (r: PartyInvitesEvent) => invites.push(r));
+  await sendAndWait(room, a as never, C2S.partyInvite, { requestId: "invite-r", targetId: seat(room,b).playerId });
+  await until(() => invites.some(v => v.invites.length > 0), "helper invite");
+  const inv = invites.find(v => v.invites.length > 0)!.invites[0]!;
+  await sendAndWait(room, b as never, C2S.partyAnswer, { requestId: "accept-r", inviteId: inv.inviteId, accept: true, rulesVersion: inv.rules.version });
+  await until(() => partyResults.some(r => r.requestId === "accept-r" && r.ok), "party joined");
+  const notices: RescueNotice[] = [], outsiderNotices: RescueNotice[] = [];
+  b.sdk.onMessage(S2C.rescueNotice, (r: RescueNotice) => notices.push(r));
+  outsider.sdk.onMessage(S2C.rescueNotice, (r: RescueNotice) => outsiderNotices.push(r));
+  const results: RescueResult[] = [];
+  for (const p of [a,b,outsider]) p.sdk.onMessage(S2C.rescueResult, (r: RescueResult) => results.push(r));
+  const rescue = async (p: Page, requestId: string, action: "request"|"assist", downAt: number) => {
+    await sendAndWait(room, p as never, C2S.rescue, { requestId, action, downAt, targetId: playerId });
+    await until(() => results.some(r => r.requestId === requestId), requestId);
+    return results.find(r => r.requestId === requestId)!;
+  };
+  await setLevel(room,a,playerId,31,500,10_000);
+  const down = fall(room, a);
+  const first = down.downAt;
+  seat(room,b).state.x = down.x + DEATH.partyRescueRange + 30;
+  seat(room,b).state.y = down.y;
+  assert.equal((await rescue(b,"unasked","assist",first)).ok,false);
+  assert.equal((await rescue(a,"request-one","request",first)).ok,true);
+  await until(() => notices.length === 1,"rescue notice");
+  assert.equal(outsiderNotices.length,0);
+  assert.equal((await rescue(a,"request-repeat","request",first)).ok,true);
+  assert.equal(notices.length,1,"no repeated notice");
+  assert.equal((await rescue(outsider,"outside","assist",first)).reason,"not-party");
+  assert.equal((await rescue(b,"far","assist",first)).reason,"out-of-range");
+  seat(room,b).state.x = down.x + 20;
+  assert.equal((await rescue(b,"near","assist",first)).ok,true);
+  assert.equal(down.hp,down.maxHp);
+  assert.equal(down.exp,500);
+  assert.equal(await dropsOf(playerId),1,"helper does not consume self-revive item");
+  assert.equal((await rescue(b,"again","assist",first)).ok,false);
+  room.advance(100);
+  const second = fall(room,a).downAt;
+  assert.notEqual(second,first);
+  assert.equal((await rescue(a,"request-two","request",second)).ok,true);
+  assert.equal((await rescue(b,"stale","assist",first)).ok,false);
+  room.advance(DEATH.autoTownMs);
+  assert.equal((await rescue(b,"late","assist",second)).ok,false,"cannot revive after the deadline");
+});
 
 // ---------- ลุกตรงนั้น ----------
 
@@ -329,7 +383,7 @@ test("ไม่เลือกใน 30 วินาที: กลับเม�
   assert.equal(a.revives.length, 1, "บอกผลครั้งเดียว");
 });
 
-test("EXP: ตั้งแต่เลเวล 50 กลับเมืองเสีย 2% ของเลเวลนั้นครั้งเดียว ไม่ลดเลเวล · ก่อน 50 และใช้หยาดรุ่งอรุณไม่เสีย", async () => {
+test("EXP: หลังเลเวล 30 กลับเมืองเสีย 2% ของเลเวลนั้นครั้งเดียว ไม่ลดเลเวล · ใช้หยาดรุ่งอรุณไม่เสีย", async () => {
   const { room, a, playerId } = await field("key-dawn-exp", 1);
   await setLevel(room, a, playerId, 60, 500, 10_000);
   const me = fall(room, a);
@@ -346,7 +400,7 @@ test("EXP: ตั้งแต่เลเวล 50 กลับเมือง�
   assert.deepEqual(await saved("key-dawn-exp"), { level: 60, exp: 300 }, "ออกหลังเลือกแล้วไม่หักซ้ำ");
 });
 
-test("EXP: มีน้อยกว่า 2% เหลือ 0 ในเลเวลเดิม · เลเวล 49 ไม่เสีย", async () => {
+test("EXP: มีน้อยกว่า 2% เหลือ 0 ในเลเวลเดิม · เลเวล 30 ไม่เสีย", async () => {
   const low = await field("key-dawn-exp-low");
   await setLevel(low.room, low.a, low.playerId, 50, 30, 10_000);
   const me = fall(low.room, low.a);
@@ -355,7 +409,7 @@ test("EXP: มีน้อยกว่า 2% เหลือ 0 ในเลเ�
   assert.deepEqual(await saved("key-dawn-exp-low"), { level: 50, exp: 0 });
 
   const young = await field("key-dawn-exp-young");
-  await setLevel(young.room, young.a, young.playerId, 49, 9_000, 10_000);
+  await setLevel(young.room, young.a, young.playerId, 30, 9_000, 10_000);
   const she = fall(young.room, young.a);
   assert.deepEqual([(await answer(young.room, young.a, "young", "town")).expLost, she.exp], [0, 9_000]);
 });

@@ -633,7 +633,7 @@ export interface HudView {
   /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
   setLockAvailable?(available: boolean): void;
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา (ทุ่งใบอ่อน) · view จาก reviveView หรือ ReviveChoice · anchor = จุดเท้าตัวเราบนจอ · choose = กดปุ่ม (G3.8) */
-  setRevive?(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: import("@upclass/shared").ReviveMode) => void): void;
+  setRevive?(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: import("@upclass/shared").ReviveMode) => void, ask?: () => void): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ผลคำขอร้าน/ล็อก ครั้งเดียวต่อคำขอ */
   shopOutcome?(o: ShopOutcome): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) หน้าช่องยาบนแถบลัด 1–8 (ไอคอน จำนวน จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ว่าง */

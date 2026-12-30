@@ -273,6 +273,10 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.useItem]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (G3.7) เมืองไม่มีการล้ม
     [C2S.revive]: (client: Client, msg: unknown) => client.send(S2C.reviveResult, refuseRevive(msg)),
+    [C2S.rescue]: (client: Client, msg: unknown) => {
+      const raw = msg && typeof msg === "object" ? msg as Record<string, unknown> : {};
+      client.send(S2C.rescueResult, { requestId: typeof raw.requestId === "string" ? raw.requestId.slice(0,128) : "", action: raw.action === "assist" ? "assist" : "request", ok: false, reason: "not-here" });
+    },
   };
 
   // ---------- วงจรชีวิตห้อง ----------

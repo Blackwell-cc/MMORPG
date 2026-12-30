@@ -28,6 +28,9 @@ export class DeathSeat {
   lost: number | undefined;
   /** ลุกด้วยหยาดรุ่งอรุณแล้วมอนทำอะไรไม่ได้ถึงเวลานี้ */
   safeUntil = 0;
+  /** ปาร์ตี้ที่ได้รับคำขอของการล้มครั้งนี้ */
+  rescueParty?: string;
+  rescueAskedAt = 0;
   readonly answers = new Map<string, Promise<ReviveDecision>>();
 }
 
@@ -62,6 +65,21 @@ export function fallDown(rt: DownPlayer, now: number): void {
   rt.death.toTown = false;
   rt.death.lost = undefined;
   rt.death.safeUntil = 0;
+  rt.death.rescueParty = undefined;
+  rt.death.rescueAskedAt = 0;
+}
+
+/** ชุบจากปาร์ตี้ภายในเวลารอ โดยใช้เงื่อนไขเดียวกับการลุกด้วยไอเทม */
+export function partyRescueReady<P extends DownPlayer>(host: DeathHost<P>, rt: P, downAt: number): boolean {
+  return rt.state.downAt === downAt && host.now() < rt.state.townAt && !rt.state.disconnected && !blocked(host, rt);
+}
+
+export function rescueByParty<P extends DownPlayer>(host: DeathHost<P>, rt: P, downAt: number): boolean {
+  if (!partyRescueReady(host, rt, downAt)) return false;
+  host.standUp(rt);
+  rt.death.safeUntil = host.now() + DEATH.safeMs;
+  rt.death.rescueParty = undefined;
+  return true;
 }
 
 /** ลุกด้วยหยาดรุ่งอรุณแล้วยังอยู่ในช่วงกันโดน (มอนมองไม่เห็นและตีไม่โดน) */
