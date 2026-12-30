@@ -1,6 +1,6 @@
 // บริการปาร์ตี้กลางของเซิร์ฟเวอร์ (G11.2 G11.3 G11.12) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
 // ทุกห้องแมพ (ทุ่ง เมือง) ใช้ตัวเดียวกัน ปาร์ตี้จึงอยู่รอดเมื่อย้ายแมพ · ห้องลงทะเบียนตัวเองผ่าน ./party-room.ts
-// อยู่ในหน่วยความจำของเซิร์ฟเวอร์ตัวนี้ (แบบโต๊ะตั๋วและทะเบียนที่นั่ง) ปิดเซิร์ฟเวอร์แล้วปาร์ตี้หาย ไม่เปลี่ยนไฟล์บันทึก
+// อยู่ในหน่วยความจำของเซิร์ฟเวอร์ตัวนี้ (แบบโต๊ะตั๋วและทะเบียนที่นั่ง) · (G11.34) สมาชิก หัวหน้า และกติกาเก็บในไฟล์บันทึก (./party-store.ts) ปิดเปิดเซิร์ฟเวอร์แล้วคืนให้ · คำเชิญ คำขอ และคิวแบ่งของไม่เก็บ
 // ส่วนแบ่ง EXP บันทึกผ่านรางวัลเดิมของห้อง (rewardId ต่อคนต่อมอน ไม่บวกซ้ำ) ของดรอปบันทึกตอนเก็บ (ระบบเก็บของเดิม)
 //
 // เซิร์ฟเวอร์ตรวจทุกคำขอ: ผู้ส่งอยู่ในห้องจริง สิทธิ์หัวหน้า ตัวผู้รับ ที่ว่าง และคำเชิญยังไม่หมดอายุ
@@ -20,6 +20,7 @@ import {
 } from "@upclass/shared";
 import { isPartyExpMode, isPartyLootMode, PARTY } from "@upclass/shared/data/party.ts";
 import type { KillParty, PartyOf } from "@upclass/shared/rules/party.ts";
+import type { PartyStore } from "./party-store.ts";
 
 /** ผู้เล่น 1 คนในห้องหนึ่ง ตามที่ห้องเห็นตอนนี้ (อ่านจากสถานะห้อง) */
 export interface SeatView {
@@ -62,6 +63,8 @@ interface Member {
   joinedAt: number;
   /** เห็นออนไลน์ล่าสุด (นาฬิกาบริการ) */
   lastSeenAt: number;
+  /** (G11.34) มาจากไฟล์บันทึกและยังไม่กลับเข้ามา: lastSeenAt = ตอนเปิดเซิร์ฟเวอร์ */
+  restored?: true;
   following: string;
   /** ค่าล่าสุดที่เห็นจากห้อง (ใช้ต่อตอนไม่อยู่ห้องใด) */
   last: Omit<PartyMemberView, "online" | "leader" | "following" | "joinedAt" | "playerId">;
@@ -145,6 +148,8 @@ export class PartyService {
   readonly #accounts = new Map<string, string>();
   /** (G11.63) ตัวละครที่ต่ออยู่: เริ่มเล่นรอบนี้เมื่อไร เห็นล่าสุดเมื่อไร (ย้ายแมพนับเป็นรอบเดียว) */
   readonly #playing = new Map<string, { since: number; last: number }>();
+  /** (G11.34) ไฟล์บันทึกปาร์ตี้ · ไม่มี = หายเมื่อปิดเซิร์ฟเวอร์ */
+  #store: PartyStore | undefined;
   #timer: ReturnType<typeof setInterval> | undefined;
 
   constructor(options: PartyServiceOptions = {}) {
@@ -165,11 +170,55 @@ export class PartyService {
     this.#accountOf ??= accountOf;
   }
 
+  /**
+   * (G11.34) ต่อไฟล์บันทึกตอนเปิดเซิร์ฟเวอร์ แล้วคืนปาร์ตี้ที่เก็บไว้ · สมาชิกทุกคนเริ่มแบบคนหลุด
+   * เวลาหลุดและเวลาย้ายหัวหน้านับจากตอนนี้
+   */
+  useStore(store: PartyStore | undefined): void {
+    if (this.#store === store) return;
+    this.#store = store;
+    const now = this.#now();
+    for (const { members, ...saved } of store?.load() ?? []) {
+      if (this.#parties.has(saved.id) || members.some((m) => this.#memberOf.has(m.playerId))) continue;
+      const party: Party = { ...saved, members: new Map(), lastTurn: new Map() };
+      for (const { playerId, joinedAt, ...card } of members) {
+        // เลือดและมานาไม่ได้เก็บ (-1 = ไม่รู้) ได้ค่าจริงเมื่อเจ้าตัวกลับเข้ามา
+        const last: Member["last"] = { ...card, hp: -1, maxHp: -1, mp: -1, maxMp: -1, down: false, downAt: 0 };
+        party.members.set(playerId, { playerId, name: card.name, joinedAt, lastSeenAt: now, restored: true, following: "", last });
+        this.#memberOf.set(playerId, party.id);
+      }
+      this.#parties.set(party.id, party);
+    }
+    this.#startTimer();
+  }
+
+  /** (G11.34) เทียบกับที่เก็บไว้ เขียนเฉพาะปาร์ตี้ที่เปลี่ยน */
+  #persist(): void {
+    this.#store?.save(
+      [...this.#parties.values()].map(({ id, leaderId, rules, createdAt, ...party }) => ({
+        id,
+        leaderId,
+        rules,
+        createdAt,
+        members: this.#ordered(party).map(({ playerId, joinedAt }) => ({ playerId, joinedAt })),
+      })),
+    );
+  }
+
   // ---------- ห้องลงทะเบียน ----------
 
   addRoom(room: PartyRoomLink): void {
     this.#rooms.add(room);
-    if (this.#autoPump && !this.#timer) {
+    this.#startTimer();
+  }
+
+  /** ไม่มีห้องแต่ยังมีปาร์ตี้: เดินต่อ คนที่หลุดนานจึงหมดเวลาแม้ไม่มีใครเล่นอยู่ */
+  #idle(): boolean {
+    return this.#rooms.size === 0 && this.#parties.size === 0;
+  }
+
+  #startTimer(): void {
+    if (this.#autoPump && !this.#timer && !this.#idle()) {
       this.#timer = setInterval(() => {
         try {
           this.pump();
@@ -183,10 +232,7 @@ export class PartyService {
 
   removeRoom(room: PartyRoomLink): void {
     this.#rooms.delete(room);
-    if (this.#rooms.size === 0 && this.#timer) {
-      clearInterval(this.#timer);
-      this.#timer = undefined;
-    }
+    if (this.#idle()) this.stop();
   }
 
   /** หยุดตัวจับเวลา (ปิดเซิร์ฟเวอร์/ทดสอบ) */
@@ -288,7 +334,9 @@ export class PartyService {
     }
     this.#expireInvites(now);
     for (const party of [...this.#parties.values()]) this.#housekeep(party, now);
+    this.#persist();
     this.#send(idx, now);
+    if (this.#idle()) this.stop();
   }
 
   /** ส่งค่าที่เปลี่ยนทันที (หลังคำขอสำเร็จ) */
@@ -297,6 +345,7 @@ export class PartyService {
     for (const party of this.#parties.values()) {
       for (const m of party.members.values()) this.#observe(m, idx.get(m.playerId), now);
     }
+    this.#persist();
     this.#send(idx, now);
   }
 
@@ -713,7 +762,8 @@ export class PartyService {
       const account = this.#account(member.playerId);
       const next = free.get(account);
       if (!next || account === member.playerId) continue;
-      const fresh = (this.#playing.get(next.playerId)?.since ?? 0) >= member.lastSeenAt;
+      // (G11.34) หลังเปิดเซิร์ฟเวอร์ทุกตัวเพิ่งเข้า จึงยังไม่รู้ว่าตัวไหนเล่นอยู่ก่อนปิด: ให้ตัวเดิมมีเวลากลับมาก่อน
+      const fresh = !member.restored && (this.#playing.get(next.playerId)?.since ?? 0) >= member.lastSeenAt;
       if (!fresh && now - member.lastSeenAt <= PARTY.leaderHandoffMs) continue;
       free.delete(account);
       this.#replace(party, member, next, now);
@@ -747,7 +797,10 @@ export class PartyService {
 
   #observe(m: Member, seat: Seat | undefined, now: number): void {
     if (!seat) return;
-    if (!seat.disconnected) m.lastSeenAt = now;
+    if (!seat.disconnected) {
+      m.lastSeenAt = now;
+      delete m.restored;
+    }
     const mp = seat.room.mp(seat.playerId);
     m.name = seat.name;
     m.last = {
@@ -766,7 +819,7 @@ export class PartyService {
   }
 
   #online(m: Member, now: number): boolean {
-    return now - m.lastSeenAt <= PARTY.travelGraceMs;
+    return !m.restored && now - m.lastSeenAt <= PARTY.travelGraceMs;
   }
 
   #expireInvites(now: number): void {
@@ -900,7 +953,7 @@ export class PartyService {
     return [...party.members.keys()];
   }
 
-  #ordered(party: Party): Member[] {
+  #ordered(party: Pick<Party, "members">): Member[] {
     return [...party.members.values()].sort((a, b) => a.joinedAt - b.joinedAt);
   }
 

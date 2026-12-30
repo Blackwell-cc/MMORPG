@@ -476,6 +476,7 @@ export interface WarpFee {
 
 export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, FailedPickupPruner, CharacterDeleter {
   readonly guilds: import("../guild/guild-store.ts").GuildStore;
+  readonly parties: import("../party/party-store.ts").PartyStore;
   selectMainQuestLane?(input:{playerId:string;lane:string;requestId:string}):Promise<{repeated:boolean}>;
   oak?: import("../rooms/oakheart.ts").OakStore;
   readonly boosts: import("./boost-ledger.ts").BoostLedger;
