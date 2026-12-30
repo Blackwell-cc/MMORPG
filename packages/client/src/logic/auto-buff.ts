@@ -6,6 +6,8 @@ import { bonusTier, WARRIOR_BONUS_RULES } from "@upclass/shared/data/warrior-bon
 import { noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import { DAGGERS } from "@upclass/shared/data/assassin.ts";
+import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
+import { radius as CLERIC_RADIUS } from "@upclass/shared/data/cleric-plan.ts";
 import { skillDef } from "./auto-hunt.ts";
 
 /** เหลือเวลาไม่เกินเท่านี้ = ต่ออายุได้แล้ว */
@@ -17,6 +19,13 @@ export const BUFF_ASK_MS = 1500;
 /** เวลาบัฟที่ห้องไม่ได้ส่งมาในสถานะ (FieldRoom: ธงชัยนักรบ) · auto-buff.test.ts ตรวจว่าตรงกับเซิร์ฟเวอร์ */
 export const VALOR_BUFF_MS = 10_000;
 const VALOR = "warrior.valor";
+/** (G5.128) โล่และวิหารของ Cleric (rooms/cleric-light.ts) · auto-buff.test.ts ตรวจว่าตรงกับเซิร์ฟเวอร์ */
+export const CLERIC_BUFF_MS: Readonly<Record<string, number>> = { "cleric.shield": 8000, "cleric.temple": 6000 };
+/** (G5.128) พรแห่งวารีรับเพื่อนไกลได้เท่านี้ (เซิร์ฟเวอร์ recipient) */
+export const BLESSING_REACH = 500;
+const BLESSING = "cleric.blessing";
+const TIDE = "cleric.tide";
+const TEMPLE = "cleric.temple";
 
 type Me = { hp: number; maxHp: number; guardUntil?: number | undefined; wingUntil?: number | undefined; burstUntil?: number | undefined; rootShieldUntil?: number | undefined; stepUntil?: number | undefined };
 
@@ -26,7 +35,7 @@ export class BuffClock {
   private readonly askedAt = new Map<string, number>();
   /** ท่าของเราที่เซิร์ฟเวอร์เริ่มแล้ว (กดเองหรือ AUTO ร่าย) · เวลาเซิร์ฟเวอร์ */
   acted(e: { moveId: string; resolvesAt: number }, rank = 1): void {
-    const ms = e.moveId === VALOR ? (bonusTier(rank) === 2 ? WARRIOR_BONUS_RULES.valor.seconds * 1000 : VALOR_BUFF_MS) : undefined;
+    const ms = e.moveId === VALOR ? (bonusTier(rank) === 2 ? WARRIOR_BONUS_RULES.valor.seconds * 1000 : VALOR_BUFF_MS) : CLERIC_BUFF_MS[e.moveId];
     if (ms !== undefined) this.until.set(e.moveId, e.resolvesAt + ms);
   }
   /** AUTO ส่งขอร่ายแล้ว (เวลาเครื่อง) */
@@ -59,15 +68,43 @@ export interface BuffScene {
 /** บัฟตัวแรก (ตามลำดับบนแถบ) ที่ควรร่ายตอนนี้ · ids = บัฟที่ติ๊ก เรียนแล้ว และอยู่บนแถบ (autoBuffs) */
 export function dueBuff(ids: readonly string[], s: BuffScene): string | undefined {
   return ids.find((id) => {
-    if (s.clock.waiting(id, s.now) || !s.ready(id)) return false;
-    if (s.mp === undefined || s.mp < (skillDef(id)?.mpCost ?? Number.POSITIVE_INFINITY)) return false;
+    if (id !== NOVICE_BREATH && HEAL_SKILLS.has(id)) return false; // ฮีลของ Cleric อยู่ที่ dueHeal
+    if (!castable(id, s)) return false;
     // พักหายใจลึกฟื้นเลือดทันที: ใช้เมื่อเลือดที่หายไปมากพอ ไม่ฟื้นทิ้ง (เซิร์ฟเวอร์ไม่รับตอนเลือดเต็ม)
     if (id === NOVICE_BREATH) return s.me.maxHp - s.me.hp >= (s.me.maxHp * noviceSkillEffect(id, s.rank(id))) / 100;
     if (s.foe === undefined || s.foe > BUFF_FIGHT) return false;
     // รากโอบกาย: โล่สั้น 4 วินาทีและตรึงมอนใกล้ตัว ใช้เมื่อมอนเข้ามาในระยะตรึง
     if (id === ROOTS.id && s.foe > ROOT_GUARD.radius) return false;
+    // (G5.128) วิหารอารักษ์ลดดาเมจรอบจุดที่ร่าย: ใช้เมื่อมอนถึงวงแล้ว หรือเราโดนตีแล้ว ไม่เปิดทิ้งตอนมอนยังอยู่ไกล
+    if (id === TEMPLE && s.foe > CLERIC_RADIUS.temple && s.me.hp >= s.me.maxHp) return false;
     return s.clock.left(id, s.me, s.serverNow) <= BUFF_RENEW_MS;
   });
+}
+
+/** ร่ายท่านี้ได้ตอนนี้ไหม: ไม่ได้เพิ่งขอไป คูลดาวน์หมด มานาพอ */
+function castable(id: string, s: BuffScene): boolean {
+  return !s.clock.waiting(id, s.now) && s.ready(id) && s.mp !== undefined && s.mp >= (skillDef(id)?.mpCost ?? Number.POSITIVE_INFINITY);
+}
+
+/** (G5.128) เพื่อนในปาร์ตี้ที่เห็นอยู่ · away = ระยะจากเรา · clear = ไม่มีของบัง */
+export interface Friend { id: string; hp: number; maxHp: number; away: number; clear: boolean }
+
+/**
+ * (G5.128 เจ้าของสั่ง 30 ธ.ค. 2026) ฮีลของ Cleric ตอน AUTO: เราหรือเพื่อนในระยะเลือดต่ำกว่า line % (ค่าฮีลในหน้าตั้งค่า AUTO)
+ * เจ็บในวงตั้งแต่ 2 คน = มหาธาราศักดิ์สิทธิ์ (ถ้าพร้อม) · นอกนั้นพรแห่งวารีให้คนที่เหลือเลือดน้อยสุด · พรยังไม่พร้อม = มหาธาราแทน
+ * เลือดเต็มไม่ร่ายทิ้งแม้ตั้งเส้นไว้สูง · ใช้ได้แม้ไม่ได้สู้อยู่ · ally ไม่มี = ตัวเราเอง
+ */
+export function dueHeal(ids: readonly string[], s: BuffScene, line: number, team: readonly Friend[] = []): { skill: string; ally?: string } | undefined {
+  if (!ids.includes(BLESSING) && !ids.includes(TIDE)) return undefined;
+  const hurt = (p: { hp: number; maxHp: number }) => p.hp > 0 && p.hp < p.maxHp && p.hp * 100 < p.maxHp * line;
+  const mine = { id: "", hp: s.me.hp, maxHp: s.me.maxHp, away: 0, clear: true };
+  const low = [mine, ...team].filter((p) => hurt(p) && p.clear && p.away <= BLESSING_REACH).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
+  if (!low.length) return undefined;
+  const near = low.filter((p) => p.away <= CLERIC_RADIUS.tide).length;
+  const tide = near > 0 && ids.includes(TIDE) && castable(TIDE, s);
+  if (tide && near > 1) return { skill: TIDE };
+  if (ids.includes(BLESSING) && castable(BLESSING, s)) return low[0]!.id ? { skill: BLESSING, ally: low[0]!.id } : { skill: BLESSING };
+  return tide ? { skill: TIDE } : undefined;
 }
 
 /** บัฟที่ใช้ทันที ไม่มีท่าร่าย: AUTO ตีต่อในจังหวะเดียวกันได้ (Archer ทั้งสามท่า และพักหายใจลึก) */

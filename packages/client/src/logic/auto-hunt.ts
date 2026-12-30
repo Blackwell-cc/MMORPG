@@ -6,12 +6,12 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { CONSUMABLES, type ConsumableDef } from "@upclass/shared/data/consumables.ts";
 import { CONTACT_RADIUS } from "./walk-pickup.ts";
 import { SHOT_INSIDE, STOP_INSIDE } from "./archer-reach.ts";
-import { ARCHER_RANGE, ARCHER_SKILL_BOOK, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
-import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
+import { ARCHER_RANGE, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { castableSkills, skillOf, SUPPORT_SKILLS } from "@upclass/shared/data/class-books.ts";
+import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
-import { MAGE_SKILL_BOOK, MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
-import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
-import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
+import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
+import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
 import { questCounts, type QuestHunt } from "./quest-hunt.ts";
@@ -25,18 +25,18 @@ export type AutoChoice = {
   /** (G12.27) false = เก็บทันทีที่ตก (แบบเดิม) · true = ตีมอนใกล้ตัวให้หมดก่อน แล้วค่อยเดินเก็บรวดเดียว */
   lootAfter: boolean;
 };
-/** สกิลของรหัสนี้ (Warrior / Mage / Archer / G2.12 Novice / G5.121 Assassin) · ไม่มี = undefined */
-export const skillDef = (id: string) => SKILL_BY_ID.get(id) ?? MAGE_SKILL_BOOK.get(id) ?? ARCHER_SKILL_BOOK.get(id) ?? NOVICE_SKILL_BOOK.get(id) ?? ASSASSIN_SKILL_BOOK.get(id);
+/** สกิลของรหัสนี้ทุกอาชีพ (G5.128 ตารางกลาง data/class-books.ts) · ไม่มี = undefined */
+export const skillDef = skillOf;
 /** สกิลทำดาเมจที่ AUTO ใช้ได้: กดใช้ มีในเกมแล้ว ไม่ใช่บัฟ/พาสซีฟ/คำราม และไม่ใช่เวทเสริม (โล่ เร่ง ฯลฯ) ของ Mage */
 export function isHuntSkill(id: string): boolean {
   const def = skillDef(id);
-  // (G2.12) พักหายใจลึกของ Novice ฟื้นเลือด ไม่ใช่ท่าตีมอน
-  return !!def?.inGame && def.kind === "active" && id !== "warrior.rally" && id !== NOVICE_BREATH;
+  // (G2.12 G5.128) ท่าช่วยเหลือ (พักหายใจลึก ฮีล โล่ วิหารของ Cleric) ไม่ใช่ท่าตีมอน
+  return !!def?.inGame && def.kind === "active" && id !== "warrior.rally" && !SUPPORT_SKILLS.has(id);
 }
-/** (G12.23) บัฟที่ AUTO ร่ายเองได้ทุกอาชีพ: ท่าชนิดบัฟ และพักหายใจลึกของ Novice · ร่ายเมื่อไรอยู่ที่ auto-buff.ts */
+/** (G12.23) บัฟที่ AUTO ร่ายเองได้ทุกอาชีพ: ท่าชนิดบัฟ และท่าช่วยเหลือ · ร่ายเมื่อไรอยู่ที่ auto-buff.ts */
 export function isAutoBuff(id: string): boolean {
   const def = skillDef(id);
-  return !!def?.inGame && (def.kind === "buff" || id === NOVICE_BREATH);
+  return !!def?.inGame && (def.kind === "buff" || SUPPORT_SKILLS.has(id));
 }
 /** ติ๊กให้ AUTO ใช้ได้ไหม: ท่าโจมตีและบัฟของทุกอาชีพ (Warrior รวมคำราม) · ไม่รวมสกิลติดตัว และเวทกดเองของ Mage (Slow Field, Reveal) */
 export const autoSkillOk = (id: string) => isAutoBuff(id) || (SKILL_BY_ID.has(id) ? SKILL_BY_ID.get(id)!.kind !== "passive" : isHuntSkill(id));
@@ -65,10 +65,8 @@ export function archerHuntOrder(ids: readonly string[], last?: string): string[]
 function noviceHuntSkills(): string[] {
   return NOVICE_SKILLS.filter((s) => isHuntSkill(s.id)).map((s) => s.id);
 }
-/** (G5.121) ท่าโจมตีและบัฟของ Assassin ที่ AUTO ใช้ได้ */
-function assassinAutoSkills(): string[] {
-  return [...ASSASSIN_SKILL_BOOK.keys()].filter((id) => isHuntSkill(id) || isAutoBuff(id));
-}
+/** (G5.121 G5.128) ทุกท่าของอาชีพนี้ที่ AUTO ใช้ได้ รวมบัฟและฮีล (อาชีพใหม่ติ๊กไว้ให้ทั้งหมด เจ้าของสั่ง 30 ธ.ค.) */
+const autoSkillsOf = (job: FirstClass): string[] => castableSkills(job).map((s) => s.id).filter((id) => autoSkillOk(id));
 /** ค่าเริ่มต้น: ใช้สกิลทำดาเมจทุกตัวที่เรียนแล้วและวางบนแถบลัด (huntingSkills กรองให้อีกชั้น) · ไม่รวมบัฟ/พาสซีฟ/คำราม */
 export const AUTO_DEFAULT_SKILLS = [
   ...[...SKILL_BY_ID.values()].filter(s => s.inGame && s.kind === "active" && s.id !== "warrior.rally").map(s => s.id).slice(0, 8),
@@ -77,7 +75,8 @@ export const AUTO_DEFAULT_SKILLS = [
   ...MAGE_SKILLS.filter(s => isHuntSkill(s.id)).map(s => s.id),
   // (G2.12 เจ้าของสั่ง 25 ธ.ค.) AUTO ของ Novice ใช้ฟันฉับ (และโล่ผลักเมื่อเรียนแล้ว)
   ...noviceHuntSkills(),
-  ...assassinAutoSkills(),
+  ...autoSkillsOf("assassin"),
+  ...autoSkillsOf("cleric"),
 ];
 export const AUTO_DEFAULT: AutoChoice = {
   // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว
@@ -191,7 +190,7 @@ export function huntTypes(known: Iterable<string>, sites: Iterable<string>, site
 }
 
 /** (G12.9) รุ่นของค่าที่บันทึกในเครื่อง · ค่าที่ไม่มีรุ่นบันทึกก่อน G12.9 */
-export const AUTO_SAVE_VERSION = 7;
+export const AUTO_SAVE_VERSION = 9;
 /** ค่าเริ่มต้นเดิมก่อน G12.9 (2 ชนิดแรก) ไม่มีใครเลือกเอง */
 const OLD_DEFAULT_TARGETS = ["slime.leaf", "puffcap.sleepy"];
 /** ค่าที่เขียนลงเครื่อง: ใส่รุ่นไว้ เพื่อให้ค่าที่เลือกเองหลัง G12.9 ไม่ถูกแปลงซ้ำ */
@@ -218,7 +217,9 @@ export function autoLoad(saved: unknown, allowed: readonly string[] = FIELD_MONS
   // (G2.12) รุ่นก่อน 6 ยังไม่มีสกิล Novice ใน AUTO: ติ๊กฟันฉับ โล่ผลัก ให้ครั้งเดียว (Novice เก่าที่แถบเปลี่ยนเป็นฟันฉับใช้ AUTO ต่อได้)
   if (version < 6 && config.skills.length) config.skills = [...new Set([...config.skills, ...noviceHuntSkills()])];
   // (G5.121) รุ่นก่อน 7 AUTO ไม่รู้จักสกิล Assassin เลย: ติ๊กให้ครั้งเดียว
-  if (version < 7 && config.skills.length) config.skills = [...new Set([...config.skills, ...assassinAutoSkills()])];
+  if (version < 7 && config.skills.length) config.skills = [...new Set([...config.skills, ...autoSkillsOf("assassin")])];
+  // (G5.128) รุ่นก่อน 9 AUTO ไม่รู้จักสกิล Cleric เลย: ติ๊กให้ครั้งเดียว (รุ่น 8 เป็นของงานโดนตีแล้วสู้กลับ)
+  if (version < 9 && config.skills.length) config.skills = [...new Set([...config.skills, ...autoSkillsOf("cleric")])];
   return config;
 }
 
@@ -326,8 +327,8 @@ export type HuntOrder =
   /** loot (G12.27) = เดินไปเก็บของในโหมดตีให้หมดก่อน */
   | {kind:"approach"; id:string; point:Point; gap:number; loot?: LootPhase}
   | {kind:"attack"; target:Mob; skill?:string}
-  /** (G12.23) ร่ายบัฟใส่ตัวเอง (AutoControl เลือกจาก dueBuff ไม่ได้มาจาก huntOrder) */
-  | {kind:"buff"; skill:string}
+  /** (G12.23) ร่ายบัฟใส่ตัวเอง (AutoControl เลือกจาก dueBuff ไม่ได้มาจาก huntOrder) · ally (G5.128) = ผู้รับฮีล (รหัสห้อง) */
+  | {kind:"buff"; skill:string; ally?:string}
   | {kind:"wait"; site?: string};
 export function distance(a: Point, b: Point) { return Math.hypot(a.x-b.x, a.y-b.y); }
 

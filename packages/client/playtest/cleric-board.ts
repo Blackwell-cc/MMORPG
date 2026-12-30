@@ -46,6 +46,8 @@ export function createClericBoard(
     job?: number;
     left?: number;
     learn: (rank: number, verdict: number, plan: Plan) => void;
+    /** (G5.128) กดค้างที่สกิลที่เรียนแล้ว: ลากไปวางบนแถบลัด · มือถือ = แตะแล้วเลือกช่อง */
+    drag?: (id: Id, e: PointerEvent) => void;
   },
 ) {
   const start = field?.plan ?? { ...empty(), lance: field?.rank ?? 0, verdict: field?.verdict ?? 0 };
@@ -151,6 +153,10 @@ export function createClericBoard(
     n.tag.textContent = kinds[s.kind];
     icon(n.btn, id, true);
     n.btn.onclick = () => select(id);
+    if (field?.drag && s.kind !== "passive")
+      n.btn.addEventListener("pointerdown", (e) => {
+        if (start[id] > 0) field.drag!(id, e);
+      });
 
     nodes.set(id, { ...n, x, y });
   }

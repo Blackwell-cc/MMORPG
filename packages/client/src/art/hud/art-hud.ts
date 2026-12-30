@@ -1,5 +1,9 @@
 import { flight as sunFlight } from "../world/cleric-art.ts";
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
+import { classOfSkill } from "@upclass/shared/data/class-books.ts";
+import { classSkillTip } from "../../logic/class-skill-tip.ts";
+import { iconCut } from "../../logic/skill-icon.ts";
+import { classSkillSprite } from "./skill-sprite.ts";
 import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 import { BoostStrip } from "../../ui/boost-strip.ts";
 import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts";
@@ -71,7 +75,6 @@ import { MENU_KEYS } from "../../logic/menu-shortcuts.ts";
 import { noticeFamily } from "../../logic/notice-family.ts";
 import { HudBadges } from "../../ui/hud-badges.ts";
 import { pointBadges } from "../../logic/hud-points.ts";
-import { mageSkillSprite } from "../../scenes/mage-541-picker.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { bindHover, itemTip } from "../../ui/item-hover.ts";
@@ -523,6 +526,8 @@ export class ArtHud implements HudView {
   private archerRanks:Record<string,number> = {};
   /** (G5.86) ระดับสกิลของผัง Novice (ว่างเมื่อไม่ใช่มือใหม่) · ใช้ในป้ายตอนชี้ช่อง */
   private noviceRanks:Record<string,number> = {};
+  /** (G5.128) ระดับสกิลของอาชีพตอนนี้ (ทุกอาชีพ) */
+  private skillRanks:Record<string,number> = {};
   private readonly stepStatus: HTMLElement;
   private readonly wingStatus: HTMLElement;
   private readonly rootsStatus: HTMLElement;
@@ -551,8 +556,7 @@ export class ArtHud implements HudView {
   private readonly mageSkillAtlases=new Map<string,HTMLImageElement>();
 
   private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
-    const knife=ASSASSIN_SKILL_BOOK.get(id);
-    const sprite=knife ? {src:assassinIcons,columns:5,rows:3,cell:knife.cell} : mageSkillSprite(id);
+    const sprite=classSkillSprite(id);
     if(sprite) {
       let atlas=this.mageSkillAtlases.get(sprite.src);
       if(!atlas) {
@@ -562,9 +566,9 @@ export class ArtHud implements HudView {
         this.mageSkillAtlases.set(sprite.src,atlas);
       }
       if(atlas.complete && atlas.naturalWidth) {
-        const w=atlas.naturalWidth/sprite.columns, h=atlas.naturalHeight/sprite.rows;
+        const w=atlas.naturalWidth, h=atlas.naturalHeight, cut=iconCut(sprite);
         const source=atlas;
-        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,sprite.cell%sprite.columns*w,Math.floor(sprite.cell/sprite.columns)*h,w,h,x+2,y+2,64,64));
+        P.clip(x+2,y+2,64,64,11,()=>c.drawImage(source,cut.x*w,cut.y*h,cut.w*w,cut.h*h,x+2,y+2,64,64));
         return;
       }
     }
@@ -930,6 +934,7 @@ export class ArtHud implements HudView {
     this.archerTree = archer;
     this.archerRanks = archer ? (g.skillRanks ?? {}) : {};
     this.noviceRanks = g.skillTree === "novice" ? (g.skillRanks ?? {}) : {};
+    this.skillRanks = g.skillRanks ?? {};
     if (archer && !this.volleyIcon) {
       const texture = (file:string) => {
         const img = new Image();
@@ -1433,7 +1438,8 @@ export class ArtHud implements HudView {
         this.v88.toggle();
         return;
       case "skills":
-        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") {
+        // (G5.128) Cleric ใช้ผังของตัวเอง ฉากเปิดให้ (toggleMage541)
+        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage" || this.stats?.rangedPortrait?.job === "Cleric") {
           this.settingsWindow.close();
           this.shopD2.close();
           this.v88.close();
@@ -2071,7 +2077,7 @@ export class ArtHud implements HudView {
     c.globalAlpha = base;
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
-      if (mageSkillSprite(skill.skillId)) this.drawSkillArt(c,P,skill.skillId,x,y);
+      if (classSkillSprite(skill.skillId)) this.drawSkillArt(c,P,skill.skillId,x,y);
       else if (this.stats?.rangedPortrait?.job === "Cleric") paintSun(c,x+34,y+34,62);
       else if (this.stats?.rangedPortrait?.job === "Mage") paintSpell(c,x+34,y+34,62);
       else this.drawSkillArt(c, P, skill.skillId, x, y);
@@ -2271,7 +2277,8 @@ export class ArtHud implements HudView {
     }
     // ช่องที่วางสกิลอาชีพไว้ใช้ชื่อสกิลนั้น ไม่ใช่ชื่อท่าโจมตีปกติ
     const placed = d.kind === "slot" ? this.skillOn(d)?.skillId : undefined;
-    const classSkill = !!placed && (KNIFE_MOVES.has(placed) || placed.startsWith("mage541.") || archerSkills.some((s) => s.id === placed));
+    const placedClass = classOfSkill(placed);
+    const classSkill = !!placedClass && placedClass !== "novice" && placedClass !== "warrior";
     if (this.stats?.rangedPortrait && (d.kind === "basic" || (placed && !classSkill))) {
       name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : this.stats.rangedPortrait.job === "Cleric" ? "ลูกแสงสุริยัน" : "ลูกพลังเวท";
       hint.textContent = this.archerTree && d.kind === "basic"
@@ -2303,7 +2310,8 @@ export class ArtHud implements HudView {
     }
     this.tip.replaceChildren(name, hint);
     // (G5.86) สกิลมือใหม่: ชื่อกับระดับ ท่าทำอะไร ดาเมจ มานา คูลดาวน์ แล้วค่อยบอกปุ่ม
-    const novice = d.kind === "slot" ? noviceTip(this.skillOn(d)?.skillId ?? "", this.noviceRanks[this.skillOn(d)?.skillId ?? ""] ?? 0) : undefined;
+    // (G5.128) Mage Cleric: คำอธิบาย มานา เวลาร่าย คูลดาวน์ จากตารางกลางของสกิล
+    const novice = d.kind === "slot" ? noviceTip(this.skillOn(d)?.skillId ?? "", this.noviceRanks[this.skillOn(d)?.skillId ?? ""] ?? 0) ?? classSkillTip(placed, this.skillRanks) : undefined;
     if (novice) {
       name.textContent = novice.name;
       hint.before(...novice.lines.map((text) => {

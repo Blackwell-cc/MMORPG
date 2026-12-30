@@ -124,8 +124,8 @@ test("buff times match the server's code", () => {
 
 test("wiring: AUTO casts through the same paths as the bar", () => {
   const field = src("src/scenes/FieldScene.ts"), control = src("src/scenes/auto-control.ts");
-  assert.match(field, /if \(order\.kind === "buff"\) return this\.castAutoBuff\(order\.skill, me, now\);/);
-  assert.match(field, /if \(own\) this\.auto\.acted\(e\);/);
+  assert.match(field, /if \(order\.kind === "buff"\) return this\.castAutoBuff\(order\.skill, me, now, order\.ally\);/);
+  assert.match(field, /if \(own\) this\.auto\.acted\(clericSpell \? \{ \.\.\.e, moveId: clericSpell \} : e\);/);
   assert.match(control, /if \(buff && h\.act\(\{kind:"buff",skill:buff\},now\)\) \{\s*this\.buffs\.asked\(buff, now\);/);
   assert.deepEqual(BUFFS.filter(instantBuff).sort(), ["archer.burst", "archer.roots", "archer.wing", "novice.breath"]);
 });

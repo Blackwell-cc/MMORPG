@@ -24,7 +24,7 @@ export function barPageOf(slot: string): BarPage {
 }
 
 /** อาชีพของแถบ · base = Novice และ Warrior */
-export const HOTBAR_JOBS = ["base", "archer", "mage", "assassin"] as const;
+export const HOTBAR_JOBS = ["base", "archer", "mage", "assassin", "cleric"] as const;
 export type HotbarSaveJob = (typeof HOTBAR_JOBS)[number];
 
 export interface HotbarSave {
