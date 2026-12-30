@@ -1,4 +1,5 @@
 {
+  "magePhoenixRelease": {"version":"9d51e0d9","date":"2026-12-30T12:02:39Z","previous":"8e848716","deployed":true,"onlineVerified":true,"savedPlayers":43,"mapCount":27,"loginSmoke":11,"stateRemembered":true,"onlineAuthenticatedPlayTested":false,"notes":"coord/mage-phoenix-path.md"},
   "patchNoteRelease": {"version":"8e848716","date":"2026-12-30T11:53:08.74Z","previous":"4805df1a","deployed":true,"onlineVerified":true,"savedPlayers":43,"mapCount":27,"loginSmoke":11,"patchRecords":17,"stateRemembered":true,"onlineAuthenticatedPlayTested":false,"notes":"coord/patch-note.md"},
   "archerScaleAndRescueRelease": {"version":"2f152c12","date":"2026-12-30T06:24:56.638Z","previous":"724f7a09","deployed":true,"onlineVerified":true,"savedPlayers":28,"mapCount":27,"loginSmoke":11,"stateRemembered":true,"onlineAuthenticatedPlayTested":false},
   "dawnsteamGorgeRelease": {"version":"afcdcbbd","date":"2026-12-30T04:50:43.384Z","previous":"d6775fff","deployed":true,"onlineVerified":true,"mapCount":27,"savedPlayers":23,"review":34,"stateRemembered":true,"loginSmoke":11,"assetGateVerified":true,"onlineAuthenticatedPlayTest":false,"notes":"coord/dawnsteam-gorge.md"},
