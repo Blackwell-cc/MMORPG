@@ -1784,7 +1784,7 @@
       "minLevel": 10,
       "hand": "offDagger",
       "slot": "left-hand",
-      "forgeStat": "atk",
+      "forgeStat": "def",
       "drops": []
     },
     {
@@ -1802,7 +1802,7 @@
       "minLevel": 10,
       "hand": "offDagger",
       "slot": "left-hand",
-      "forgeStat": "atk",
+      "forgeStat": "def",
       "drops": []
     },
     {
@@ -1820,7 +1820,7 @@
       "minLevel": 10,
       "hand": "offDagger",
       "slot": "left-hand",
-      "forgeStat": "atk",
+      "forgeStat": "def",
       "drops": []
     },
     {
@@ -1838,7 +1838,7 @@
       "minLevel": 10,
       "hand": "offDagger",
       "slot": "left-hand",
-      "forgeStat": "atk",
+      "forgeStat": "def",
       "drops": []
     },
     {
@@ -1856,7 +1856,7 @@
       "minLevel": 5,
       "hand": "offDagger",
       "slot": "left-hand",
-      "forgeStat": "atk",
+      "forgeStat": "def",
       "drops": []
     },
     {
@@ -1874,7 +1874,7 @@
       "minLevel": 10,
       "hand": "offDagger",
       "slot": "left-hand",
-      "forgeStat": "atk",
+      "forgeStat": "def",
       "drops": []
     },
     {
@@ -2338,7 +2338,7 @@
       "minLevel": 10,
       "hand": "offDagger",
       "slot": "left-hand",
-      "forgeStat": "atk",
+      "forgeStat": "def",
       "drops": []
     },
     {

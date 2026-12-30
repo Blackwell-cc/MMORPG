@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+const root=process.cwd();
+if(process.env.UPCLASS_ENV==='production')throw Error('Local disposable QA only');
+for(const key of ['TUTORIAL','HOLLOWWOOD','WEST_FIELDS','CARAVAN_CAMP','WINDMILL','AMBER_BRIDGE','CRYSTAL_CAVERN'])process.env['UPCLASS_'+key]='1';
+const combat=process.argv.includes('--full-stats')?'1':'0';const at=process.argv.indexOf('--port');const port=at>=0?Number(process.argv[at+1]):2749;process.env.UPCLASS_COMBAT_STATS=combat;process.env.UPCLASS_CHECKPOINT_WORKER='0';
+const [{createDurableServices},{createServer},{applyServerSwitches,serverSwitchesFromEnv},{EXP_TO_NEXT},{NPC_BY_ID},{createServer:createVite},{default:config}]=await Promise.all([
+import('../../packages/server/src/persistence/index.ts'),import('../../packages/server/src/app.ts'),import('../../packages/server/src/server-switches.ts'),import('../../packages/shared/src/data/progression.ts'),import('../../packages/shared/src/data/npcs.ts'),import('vite'),import('../../packages/client/vite.config.ts')]);
+applyServerSwitches(serverSwitchesFromEnv());
+const run=Date.now().toString(),out=path.join(root,'coord/forge-journey-qa',run);fs.mkdirSync(out,{recursive:true});
+const saveFile=path.join(out,'test.sqlite'),services=createDurableServices(saveFile),key='forge-journey-'+run;
+const p=await services.save.loadOrCreatePlayer(key,'ช่างใหม่'+run.slice(-5));
+await services.save.applyKillReward({playerId:p.playerId,rewardId:'qa-initial-level-only',expGained:EXP_TO_NEXT.slice(0,10).reduce((a,b)=>a+b,0),newLevel:10,newExp:0});
+const changed=await services.save.changeFirstClass!({playerId:p.playerId,jobId:'warrior',level:10});if(!changed.ok)throw Error('class setup');
+for(let i=0;i<3;i++)await services.world.advanceQuest({playerId:p.playerId,questId:'guild-journey',eventId:'qa-starting-completed-tutorial-'+i,goal:3});
+const db=new DatabaseSync(saveFile);
+for(const [i,type]of ['potion.hp-s','potion.mp-s'].entries())db.prepare('INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,?)').run('qa-starting-potion-'+i,p.playerId,type,10,Date.now());db.prepare('UPDATE players SET coins=100 WHERE player_id=?').run(p.playerId);db.close();
+const smith=NPC_BY_ID.get('smith')!;await services.world.setLastMap(p.playerId,'town-01',{x:smith.x,y:smith.y+65});
+const server=createServer(services);await server.listen(port,'127.0.0.1');
+const vite=process.argv.includes('--no-vite')?null:await createVite({...config,configFile:false,root:path.join(root,'packages/client'),publicDir:'D:/MMORPG/packages/client/public',cacheDir:path.join(root,'node_modules/.forge-journey-vite'),server:{host:'127.0.0.1',port:5199,strictPort:true,fs:{allow:[root,'D:/MMORPG','D:/CodexData/.codex/worktrees/visual-team-v71/MMORPG']}}});await vite?.listen();
+const meta={run,key,playerId:p.playerId,saveFile,out,combatStats:combat,url:'http://127.0.0.1:5199/?port='+port+'&play=warrior&mute=1',initial:await services.save.getInventory(p.playerId)};fs.writeFileSync('coord/forge-journey-qa/active.json',JSON.stringify(meta,null,2));console.log('FORGE_JOURNEY_READY',JSON.stringify(meta));
+async function stop(){await vite?.close();await server.gracefullyShutdown(false);services.save.close();process.exit(0)}process.on('SIGINT',stop);process.on('SIGTERM',stop);
