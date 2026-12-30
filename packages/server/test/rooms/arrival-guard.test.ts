@@ -200,7 +200,7 @@ test("G1.31 which room messages count as playing: every message of the field roo
   assert.equal(arrivalStep(C2S.input, { seq: 1, moveX: 0, moveY: -0.5 }), "here");
   assert.equal(arrivalStep(C2S.input, "junk"), undefined);
   assert.equal(arrivalStep(C2S.arrived, {}), "here");
-  const play = [C2S.attack, C2S.dash, C2S.useItem, C2S.pickup, C2S.equip, C2S.unequip, C2S.warp, C2S.revive, C2S.allocateStats, C2S.learnSkills, C2S.resetSkills, C2S.changeJob, "mainQuestAction"];
+  const play = [C2S.attack, C2S.dash, C2S.useItem, C2S.pickup, C2S.equip, C2S.unequip, C2S.warp, C2S.revive, C2S.rescue, C2S.allocateStats, C2S.learnSkills, C2S.resetSkills, C2S.changeJob, "mainQuestAction"];
   // เครื่องผู้เล่นส่งเองได้ระหว่างจอโหลด หรือเป็นของในเมือง (ทุ่งตอบปฏิเสธ)
   const quiet = [C2S.closingPage, C2S.chooseName, C2S.monsterSites, C2S.autoArea, C2S.mageCancel, C2S.buy, C2S.brewPotion, C2S.buyCart, C2S.storageDeposit, C2S.storageWithdraw, C2S.tutorialConfirm];
   for (const type of play) assert.equal(arrivalStep(type, {}), "play", type);
