@@ -3,7 +3,7 @@
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง: ผู้ส่งมาจากที่นั่งในห้อง (ไม่เชื่อชื่อจากเครื่องผู้เล่น) ผู้รับตามช่อง บล็อก และอัตราส่ง
 // ไม่บันทึกประวัติแชตลงดิสก์ (เก็บข้อความล่าสุดในหน่วยความจำไว้ให้รายงานอ้างถึงเท่านั้น) · บล็อกอยู่ในหน่วยความจำจนเซิร์ฟเวอร์เริ่มใหม่
 
-/** ช่องที่ส่งได้ · guild ยังปิด (ยังไม่มีระบบกิลด์ผู้เล่น) เซิร์ฟเวอร์ตอบ guild-closed */
+/** ช่องที่ส่งได้ · guild เฉพาะสมาชิกกิลด์ (guildId ตรงกับกิลด์ของผู้ส่ง) นอกนั้นเซิร์ฟเวอร์ตอบ guild-closed */
 export type ChatChannel = "world" | "party" | "guild" | "whisper";
 
 export const CHAT_CHANNELS: readonly ChatChannel[] = ["world", "party", "guild", "whisper"];
@@ -14,12 +14,14 @@ export interface ChatSendMessage {
   channel: ChatChannel;
   text: string;
   to?: string;
+  guildId?: string;
 }
 
 /** ข้อความที่เซิร์ฟเวอร์ส่งต่อแล้ว (S2C.chat) · id ใช้อ้างตอนรายงาน · ชื่อเป็นชื่อจริงตอนส่ง ไม่แก้ */
 export interface ChatEvent {
   id: string;
-  channel: Exclude<ChatChannel, "guild">;
+  channel: ChatChannel;
+  guildId?: string;
   fromId: string;
   fromName: string;
   text: string;

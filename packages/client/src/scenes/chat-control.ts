@@ -94,13 +94,13 @@ export class ChatControl {
 
   // ---------- ส่ง ----------
 
-  private send(target: { channel: "world" | "party" | "whisper"; to?: string }, text: string): boolean {
+  private send(target: { channel: "world" | "party" | "whisper" | "guild"; to?: string }, text: string): boolean {
     const { link, notice } = this.deps;
     if (link.status !== "connected") {
       notice(CHAT_TEXT.offline, "warn");
       return false;
     }
-    const msg: ChatSendMessage = { requestId: this.deps.newRequestId(), channel: target.channel, text, ...(target.to ? { to: target.to } : {}) };
+    const msg: ChatSendMessage = { requestId: this.deps.newRequestId(), channel: target.channel, text, ...(target.to ? { to: target.to } : {}), ...(target.channel === "guild" ? { guildId: this.deps.panel.guildId } : {}) };
     if (!link.sendChat?.(msg)) {
       notice(CHAT_TEXT.offline, "warn");
       return false;
