@@ -1,9 +1,9 @@
 import {registerHooks} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {transformSync} from 'esbuild'
-import {profile,room} from './patch.mjs'
-const hooks=new Map([['/packages/shared/src/data/archer.ts',profile],['/packages/server/src/rooms/FieldRoom.ts',room]])
-registerHooks({load(url,ctx,next){
+import {profile,room,elementProfile,archer} from './patch.mjs'
+const hooks=new Map([['/packages/shared/src/rules/elements.ts',elementProfile],['/packages/shared/src/data/archer.ts',profile],['/packages/server/src/rooms/FieldRoom.ts',room]])
+if(!archer)registerHooks({load(url,ctx,next){
   for(const [path,patch] of hooks)if(url.split('?')[0].endsWith(path)){
     const source=patch(readFileSync(new URL(url),'utf8'))
     console.log('Trial module',path)
