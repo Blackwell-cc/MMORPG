@@ -61,11 +61,14 @@ function blendGuard(from,to,t){
   return r;
 }
 let wolfPose=wolfGuard(previous),wolfStart;
+let carry=0;
 function advance(dt,direction){
   const run=!!direction;
   t+=dt;
   if(run!==moving){elapsed=0;start=previous;wolfStart=wolfPose;if(run)phase=.47}
   moving=run;
+  // A reversible wrist turn, even if the player taps a direction twice.
+  carry=Math.max(0,Math.min(1,carry+(run?1:-1)*dt/.16));
   if(run){
     face=direction;
     phase=(phase+dt*220/stride)%1;
@@ -86,10 +89,11 @@ function advance(dt,direction){
 function poseFor(id){
   const r=leanStride(id===1?wolfPose:previous,"warrior",phase,weight);
   if(id===0)return r;
-  const q=phase*TAU, step=moving?Math.min(elapsed/.095,1):0;
+  const q=phase*TAU, step=id===1?carry:(moving?Math.min(elapsed/.095,1):0);
   const drive=Math.cos(q-.14)*step,follow=Math.cos(q-.52)*step;
   function arm(j,a,b,w){
     const shoulder={...j.shoulder,a:a+r.chest.a*.65};
+    if(id===1&&j===r.right.shoulder)shoulder.y+=15*step;
     const elbow=at(shoulder,50,0,b-shoulder.a);
     const hand=at(elbow,47,0,w-b);
     return {shoulder,elbow,hand};
@@ -98,9 +102,9 @@ function poseFor(id){
   // in character space, so mirroring the entire rig preserves the grip.
   const ready=id===1?1-step:0;
   return {...r,
-    right:id===1?arm(r.right,126+10*ready+22*drive,105+23*ready+29*follow,14+4*follow):
+    right:id===1?arm(r.right,129+7*ready+8*drive,110+18*ready+12*follow,14*ready+(1-ready)*(-3+3*follow)):
       arm(r.right,126+16*drive,100+19*follow,34-12*step+5*follow),
-    left:id===1?arm(r.left,59-19*ready-19*drive,40-9*ready-23*follow,-14+4*follow):
+    left:id===1?arm(r.left,46-6*ready-11*drive,31-13*follow,-5-9*ready+2*follow):
       arm(r.left,68-10*drive,19-11*follow,-7-4*follow)};
 }
 function pivot(c,j,angle,paint){
@@ -150,15 +154,28 @@ function paint(c,id,r){
     });
   }
   function axe(b,far){
-    // Both palms support the haft. Draw the haft between palm and fingers.
-    const a=(far?-1:1)*(id===1?Math.abs(b.hand.a):16);
+    // The near hand rolls over the haft on departure. The back of that
+    // hand faces the viewer in stride, with the thumb toward the blade.
+    const turn=far?1:-Math.cos(Math.PI*carry);
+    const over=!far&&turn>=0;
+    const a=id===1?b.hand.a*Math.abs(turn):-16*turn;
     pivot(c,b.hand,a,()=>{
-      if(!far)c.scale(-1,1);
-      if(!armor)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
+      c.save();
+      // Keep a visible steel edge when the blade passes edge-on.
+      c.scale((turn<0?-1:1)*Math.max(.12,Math.abs(turn)),1);
+      if(!armor&&!over)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
+      if(!far)c.translate(-14*carry,0);
       c.scale(.97,.97);
       c.drawImage(sheets[0],781,851,260,316,-56,-114,102,218);
       c.drawImage(sheets[0],1036,851,215,316,43,-114,144,218);
+      c.restore();
       if(armor)return;
+      if(over){
+        c.rotate(.32);
+        part(0,"hand",-26,-30,53,54);
+        return;
+      }
+      if(!far)c.scale(-1,1);
       const skin=fade(c,0,-18,0,21,["#ffe4b5","#ffbd87","#e38959","#ab5135"]);
       cloth(c,"M-21 -6 Q-26 8 -19 14 Q-10 22 7 20 Q23 17 21 2 Q20 -5 15 -4 Q11 -8 6 -6 Q1 -10 -5 -7 L-10 -8Z",skin);
       cloth(c,"M-10 -5 Q-5 6 -12 16 M1 -5 Q7 9 -2 18 M12 -3 Q17 8 9 18",null,"#a55138",1.7);
@@ -176,13 +193,27 @@ function paint(c,id,r){
       // handle, then rotate the 45-degree blade to the wrist's pitch.
       const pitch=id===2?b.hand.a:29;
       const clearance=Math.asin(Math.min(1,(-b.hand.y-12)/226))/RAD;
-      pivot(c,b.hand,Math.min(pitch,clearance)-45,()=>{
-        c.scale(-1,1);
-        part(1,"sword",-166,-29,198,191);
+      pivot(c,b.hand,Math.min(pitch,clearance),()=>{
+        // Extend the wrapped grip along the blade axis. Reuse the
+        // original pommel without stretching the blade or crossguard.
+        function swordSection(x,from,to){
+          c.save();
+          c.beginPath();c.rect(from,-90,to-from,180);c.clip();
+          c.translate(x,0);c.rotate(-45*RAD);c.scale(-1,1);
+          part(1,"sword",-166,-29,198,191);
+          c.restore();
+        }
+        cloth(c,"M-47 -8 H10 V11 H-47Z",fade(c,0,-8,0,11,["#442329","#b17a57","#6c4437","#331d21"]),"#28141b",3);
+        for(let x=-40;x<-3;x+=9)cloth(c,"M"+x+" -8 l5 18",null,"#371c23",2);
+        swordSection(-26,-75,-35);
+        swordSection(0,0,260);
+        if(armor)part(1,"hand",-28,-39,56,64);
+        else part(0,"hand",-28,-32,56,58);
       });
+      return;
     }
     fist(b,far);
-    if(metal&&far)pivot(c,b.hand,b.hand.a,()=>part(1,"shield",-59,-109,161,199));
+    pivot(c,b.hand,b.hand.a,()=>part(1,"shield",-59,-109,161,199));
   }
   c.save();c.lineCap=c.lineJoin="round";
   if(armor)pivot(c,r.chest,r.chest.a-13+weight*13+trail*.54,()=>part(1,"cape",-252,-126,282,228));
