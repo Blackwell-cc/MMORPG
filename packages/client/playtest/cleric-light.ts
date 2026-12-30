@@ -31,7 +31,7 @@ type Scene = Phaser.Scene & {
   arrival?: unknown;
   rangedLock?: string;
   newRequestId(): string;
-  hud: { notice(text: string, kind: "info" | "good"): void; beginSkillDrag?(id: string, e: PointerEvent): void };
+  hud: { notice(text: string, kind: "info" | "good"): void; windowOpen?(): boolean; beginSkillDrag?(id: string, e: PointerEvent): void };
   // (G5.128) การร่ายอยู่ที่ FieldScene.castCleric (แถบลัดและ AUTO) ไฟล์นี้บอกฉากว่าเลือกเพื่อนคนไหน มอนตัวไหนติดตรา และผังเปิดอยู่
   clericFriend?: string | undefined;
   clericMarks?: ReadonlyMap<string, number> | undefined;
@@ -376,6 +376,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     const now = performance.now(),
       state = link.state;
     if (!state) return;
+    recipient.hidden = recipient.length < 2 || !!board || !!s.hud.windowOpen?.();
     if (full && now > refreshAt) {
       refreshAt = now + 400;
       const members = [new Option("ฮีล / โล่ · ตนเอง", "")];
@@ -388,8 +389,14 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         recipient.replaceChildren(...members);
         if (members.some((m) => m.value === before)) recipient.value = before;
         s.clericFriend = recipient.value || undefined;
-        recipient.hidden = members.length === 1;
         roster = signature;
+      }
+      // (G5.128) ติดกับแผงปาร์ตี้: ใต้แผง · ใต้แผงไม่พอ = เหนือแผง (แผงอยู่ล่างจอ) หรือข้างขวา · เดิมบังช่องเงินและปุ่มแชทมือถือ
+      const panel = recipient.hidden ? undefined : document.querySelector(".pty-hud")?.getBoundingClientRect();
+      if (panel?.width) {
+        const h = recipient.offsetHeight, below = panel.bottom + 4 + h < innerHeight * 0.64, above = !below && panel.top > innerHeight / 2;
+        recipient.style.left = `${Math.round(below || above ? panel.left : panel.right + 6)}px`;
+        recipient.style.top = `${Math.round(below ? panel.bottom + 4 : above ? panel.top - 4 - h : panel.top)}px`;
       }
     }
     if (overlay) {

@@ -2,14 +2,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { book, byId, cooldownMs, firstSlot, radius, spellId } from "@upclass/shared/data/cleric-plan.ts";
+import { book, byId, cooldownMs, firstSlot, keyOf, radius, spellId, supports } from "@upclass/shared/data/cleric-plan.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { cleanHotbar, type HotbarSave } from "@upclass/shared/hotbar.ts";
-import { skillCooldownMs } from "@upclass/shared/data/class-books.ts";
+import { classOfSkill, skillCooldownMs, skillOf } from "@upclass/shared/data/class-books.ts";
 import { BLESSING_REACH, BuffClock, CLERIC_BUFF_MS, dueBuff, dueHeal, type BuffScene, type Friend } from "../src/logic/auto-buff.ts";
 import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, AUTO_SAVE_VERSION, autoBuffs, autoLoad, huntingSkills, isAutoBuff, isHuntSkill } from "../src/logic/auto-hunt.ts";
 import { HotbarItems, hotbarJob } from "../src/logic/hotbar-items.ts";
+import { clearTarget } from "../src/logic/clear-target.ts";
 import { iconCut, sheetIconOf } from "../src/logic/skill-icon.ts";
+import { SkillQueue } from "../src/logic/skill-queue.ts";
+import { sceneWith } from "./scene-methods.ts";
 
 const src = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const NINE = firstSlot.map(spellId);
@@ -155,6 +158,77 @@ test("each Cleric icon cuts its own cell without touching the neighbours", () =>
   assert.equal(seen.size, book.size);
 });
 
+// ---------- ร่ายจริงจากฉาก (เมท็อดตัวจริงของ FieldScene) ----------
+const mob = (id: string, x: number) => ({ id, x, y: 0, alive: true });
+function field(o: Record<string, unknown> = {}, hidden: string[] = []) {
+  const sent: any[] = [], notices: string[] = [];
+  const s = sceneWith(["private castCleric(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
+    classOfSkill, skillOf, clericKeyOf: keyOf, clericSupports: supports, BLESSING_REACH, clearTarget, MAGE_RANGE: 500, handsAllowCast: () => true,
+    MAGE_BUSY: "busy", MAGE_CASTING: "casting", SHOT_BLOCKED: "blocked", QUIET_REJECTS: new Set(["transferring"]), rejectText: (r: string) => r,
+  });
+  let n = 0;
+  Object.assign(s, {
+    knownSkillRanks: RANKS, isMage541: () => true, selfPos: () => ({ x: 0, y: 0 }), selfPose: { kind: "alive" }, serverNow: 1000, rangedReady: 0, clericReady: new Map(), knownMp: 100,
+    rangedPlayer: () => ({}), activeGear: () => ({}), targetCandidates: () => [mob("near", 120), mob("far", 300)], shotClear: (_a: unknown, t: { id?: string }) => !hidden.includes(t.id ?? ""),
+    clickAttack: { target: undefined }, releaseRanged(this: any) { this.rangedLock = undefined; this.rangedRequest = undefined; }, newRequestId: () => "r" + ++n, stopMapWalk() {}, mageQueue: new SkillQueue(),
+    link: { status: "connected", sendAttack: (m: any) => (sent.push(m), true), state: { players: new Map([["f1", { id: "p1", name: "มะลิ", hp: 40, maxHp: 100, x: 200, y: 0 }], ["f2", { id: "p2", name: "ไกล", hp: 40, maxHp: 100, x: 900, y: 0 }]]) } },
+    hud: { notice: (t: string) => notices.push(t) }, auto: { active: false }, rangedNoticeAt: 0, clericCastUntil: 0, ...o,
+  });
+  return { s, sent, notices };
+}
+
+test("casting: all nine leave the bar with the message the server reads; attacks aim at a monster, supports do not need one", () => {
+  for (const id of NINE) {
+    const { s, sent } = field();
+    assert.equal(s.pressMage541(id), "casting", id);
+    assert.deepEqual([sent.length, sent[0].kind, sent[0].skillId, sent[0].targetId], [1, "skill", id, ATTACKS.includes(id) ? "near" : undefined]);
+    const alone = field({ targetCandidates: () => [] });
+    assert.equal(alone.s.pressMage541(id), ATTACKS.includes(id) ? "ไม่พบมอนสเตอร์ในระยะร่าย" : "casting", id);
+  }
+});
+
+test("casting: the chosen friend gets the heal and the shield only; AUTO names its own receiver", () => {
+  for (const id of NINE) {
+    const { s, sent } = field({ clericFriend: "f1" });
+    s.pressMage541(id);
+    assert.equal(sent[0].targetId, ["cleric.blessing", "cleric.shield"].includes(id) ? "f1" : ATTACKS.includes(id) ? "near" : undefined, id);
+  }
+  const far = field({ clericFriend: "f2" });
+  assert.match(far.s.pressMage541("cleric.blessing"), /ไกล อยู่ไกลเกินไป/);
+  assert.equal(far.sent.length, 0);
+  const auto = field({ clericFriend: "f1" });
+  assert.equal(auto.s.castSpell("cleric.blessing", ""), "casting");
+  assert.equal(auto.sent[0].targetId, undefined, "AUTO ฮีลตัวเอง แม้ผู้เล่นเลือกเพื่อนค้างไว้");
+});
+
+test("casting: every refusal says why and sends nothing", () => {
+  const says = (o: Record<string, unknown>, hidden: string[] = [], id = "cleric.lance") => {
+    const { s, sent } = field(o, hidden);
+    const said = s.castSpell(id);
+    assert.equal(sent.length, 0, said);
+    return said;
+  };
+  assert.equal(says({ knownSkillRanks: {} }), "ต้องเรียนสกิลนี้ก่อน");
+  assert.equal(says({ clericReady: new Map([["cleric.lance", 1500]]) }), "สกิลยังติดคูลดาวน์");
+  assert.equal(says({ knownMp: byId.lance.mp - 1 }), "มานาไม่พอ");
+  assert.equal(says({ rangedReady: 1200 }), "busy");
+  assert.equal(says({}, ["near", "far"]), "blocked");
+  assert.match(says({ town: true }), /ทุ่งล่า/);
+  assert.match(says({ social: { duel: {} } }), /ประลอง/);
+  assert.match(says({}, [], "cleric.faith"), /ติดตัว/);
+});
+
+test("casting: a second key during a cast waits its turn; a refusal from the server frees the next cast and says why", () => {
+  const { s, sent, notices } = field();
+  s.pressMage541("cleric.lance");
+  assert.notEqual(s.pressMage541("cleric.verdict"), "casting");
+  s.serverNow = s.rangedReady;
+  s.runMageQueue();
+  assert.deepEqual(sent.map((m) => m.skillId), ["cleric.lance", "cleric.verdict"]);
+  s.onRejected({ requestId: sent[1].requestId, reason: "mage-no-target" });
+  assert.deepEqual([s.rangedReady, s.clericRequest, s.clericCastUntil, notices.at(-1)], [s.serverNow + 180, undefined, 0, "blocked"]);
+});
+
 test("wiring: the bar owns the keys; the board only draws, learns, drags and picks a friend", () => {
   const light = src("playtest/cleric-light.ts"), field = src("src/scenes/FieldScene.ts");
   assert.doesNotMatch(light, /Digit|Numpad|Key\[RTY\]|sendAttack/, "ปุ่มเลขและการร่ายเป็นของแถบลัด");
@@ -163,4 +237,14 @@ test("wiring: the bar owns the keys; the board only draws, learns, drags and pic
   assert.match(field, /if \(performance\.now\(\) >= this\.clericCastUntil\) \{\s*this\.link\.cancelMage/, "ปล่อยล็อกเป้าไม่ยกเลิกเวทที่ร่ายอยู่");
   assert.match(field, /this\.potions\.slots\.jobKnown\(this\.knownSkillRanks\);[^\n]*\n\s*this\.showFilled\(\);/);
   assert.match(field, /l\.on\("hotbar", \(e\) => \{ this\.potions\.slots\.fromServer\(e\); this\.showFilled\(\); \}\)/);
+});
+
+test("phone: touch buttons draw their icons again when the icon sheet arrives, and the friend picker stays out of the way", () => {
+  // จอสัมผัสไม่วาดแถบลัด จึงต้องนับภาพที่มาถึงแยก ไม่เช่นนั้นปุ่มค้างรูปดาบ (เจอตอนลองจริง 30 ธ.ค. 2026)
+  const hud = readFileSync(new URL("../src/art/hud/art-hud.ts", import.meta.url), "utf8").replace(/\r/g, "");
+  assert.match(hud, /version: this\.hotbarDraws\.full \+ this\.skillArtLoads/);
+  assert.match(hud, /atlas\.onload=this\.skillArtArrived;/);
+  assert.match(hud, /skillArtArrived = \(\): void => \{\n\s+this\.hotbarDirty = true;\n\s+this\.skillArtLoads\+\+;/);
+  const layer = readFileSync(new URL("../playtest/cleric-light.ts", import.meta.url), "utf8").replace(/\r/g, "");
+  assert.match(layer, /recipient\.hidden = recipient\.length < 2 \|\| !!board \|\| !!s\.hud\.windowOpen\?\.\(\);/);
 });

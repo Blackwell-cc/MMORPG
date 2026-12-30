@@ -4007,7 +4007,8 @@ export class FieldScene extends Phaser.Scene {
     this.rangedReady = this.thornReady = this.rainReady = this.brandReady = this.pierceReady = this.volleyReadyAt = this.tempestReady = 0;
     // (G5.115) เซิร์ฟเวอร์เริ่มคูลดาวน์ใหม่ทุกห้อง: เวท Mage และพักหายใจลึกก็พร้อมใหม่ · คำสั่งที่ค้างจากแมพเดิมไม่ร่ายต่อ
     this.mage541Ready.clear();
-    this.breathReadyAt = this.skillBusyUntil = this.clericCastUntil = 0;
+    this.breathReadyAt = this.skillBusyUntil = 0;
+    this.clericCastUntil = 0;
     this.clericReady.clear();
     this.clericRequest = undefined;
     this.mageQueue.clear();

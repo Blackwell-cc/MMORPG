@@ -554,6 +554,12 @@ export class ArtHud implements HudView {
   /** (G18.85) นับการวาดแถบลัด: full ทั้งแถบ · partial รอบที่วาดเฉพาะช่อง · slots จำนวนช่องที่วาดเฉพาะ */
   private readonly hotbarDraws = { full: 0, partial: 0, slots: 0 };
   private readonly mageSkillAtlases=new Map<string,HTMLImageElement>();
+  /** (G5.128) ภาพไอคอนสกิลมาถึงทีหลัง: ปุ่มแตะบนมือถือต้องวาดไอคอนใหม่ด้วย (จอสัมผัสไม่วาดแถบลัด hotbarDraws.full จึงไม่เดิน ปุ่มค้างรูปดาบ) */
+  private skillArtLoads = 0;
+  private readonly skillArtArrived = (): void => {
+    this.hotbarDirty = true;
+    this.skillArtLoads++;
+  };
 
   private drawSkillArt(c: CanvasRenderingContext2D, P: Paint, id: string, x: number, y: number): void {
     const sprite=classSkillSprite(id);
@@ -561,7 +567,7 @@ export class ArtHud implements HudView {
       let atlas=this.mageSkillAtlases.get(sprite.src);
       if(!atlas) {
         atlas=new Image();
-        atlas.onload=()=>{this.hotbarDirty=true;};
+        atlas.onload=this.skillArtArrived;
         atlas.src=sprite.src;
         this.mageSkillAtlases.set(sprite.src,atlas);
       }
@@ -806,7 +812,7 @@ export class ArtHud implements HudView {
     this.skillWindow = new SkillWindow(this.host, {
       getCareerPlayer: () => this.stats,
       beginSkillDrag: (skillId, e) => this.itemDrag.beginSkillDrag(skillId, e),
-      onArtLoad: () => { this.hotbarDirty = true; },
+      onArtLoad: this.skillArtArrived,
     });
     this.settingsWindow = new SettingsWindow(
       this.host,
@@ -938,7 +944,7 @@ export class ArtHud implements HudView {
     if (archer && !this.volleyIcon) {
       const texture = (file:string) => {
         const img = new Image();
-        img.onload = () => { this.hotbarDirty = true; };
+        img.onload = this.skillArtArrived;
         img.src = (import.meta.env?.BASE_URL ?? "/") + "art/archer-skills/" + file;
         return img;
       };
@@ -2198,7 +2204,7 @@ export class ArtHud implements HudView {
 
   /** (G2.21) แถบนี้ให้ปุ่มบนจอมือถือใช้: หน้าช่องและภาพเดิม ไม่มีภาพใหม่ */
   readonly touch: HudTouch = {
-    faces: () => ({ skills: this.skillFaces, items: this.itemFaces, dash: this.dashFace, basic: this.cooldowns.basic, version: this.hotbarDraws.full }),
+    faces: () => ({ skills: this.skillFaces, items: this.itemFaces, dash: this.dashFace, basic: this.cooldowns.basic, version: this.hotbarDraws.full + this.skillArtLoads }),
     icon: (kind, px) => this.touchIcon(kind, px),
     skillIcon: (id, px) => this.skillGhost(id, px),
     tip: (key, anchor) => this.touchTip(key, anchor),
@@ -2322,9 +2328,11 @@ export class ArtHud implements HudView {
       }));
     }
     const box = d.box;
-    this.tip.style.left = `${box.x + box.w / 2 - V34.hotbar.anchor.x}px`;
-    this.tip.style.top = `${box.y - 12 - V34.hotbar.anchor.y}px`;
     this.tip.hidden = false;
+    // (G5.128) ป้ายกว้างของช่องแรก ๆ ไม่เลยขอบซ้ายของแถบ (เดิมมุดใต้กล่องแชท)
+    const middle = Math.max(box.x + box.w / 2, HOTBAR_FRAME.x + this.tip.offsetWidth / 2);
+    this.tip.style.left = `${middle - V34.hotbar.anchor.x}px`;
+    this.tip.style.top = `${box.y - 12 - V34.hotbar.anchor.y}px`;
   }
 
   /** ช่องลัด 1–8 ใต้จุดนี้บนจอ (ร้านยารอบ 2 ใช้ 3–7 · เฟส 2 ทั้ง 8 ช่อง ฉากตัดสินว่าวางได้ไหม) */
