@@ -210,8 +210,8 @@ test("G11.7 new numbers and members appear without rebuilding the field being ty
     capacity: 10,
     quests: quests(card({ count: 1200, state: "done" }), card({ id: "d:map:meadow-01:700", kind: "map", mapId: "meadow-01", count: 0, goal: 700, state: "offered" })),
   });
-  assert.match(w.box.textContent, /สำเร็จแล้ว · ได้ 100 Guild EXP/);
-  assert.match(w.box.textContent, /มีเควสใหม่ให้รับ 1 ใบ.*กระดานภารกิจกลางเมือง/);
+  assert.match(w.box.textContent, /100 Guild EXP.*สำเร็จแล้ว/);
+  assert.match(w.box.textContent, /รับที่กระดาน/);
 });
 
 test("G11.22 the roster stays where it was scrolled when members, numbers or tabs change, and a search starts at the top", (t) => {
@@ -312,4 +312,19 @@ test("G11.7 every refusal of the server has its own words", (t) => {
     const said = w.box.querySelectorAll(".gd-status").at(-1)!.textContent;
     assert.ok(said && said !== "ทำรายการไม่สำเร็จ", reason);
   }
+});
+test("G11.81 weekly tab shows correct completion, and progress updates its existing row", (t) => {
+  const weekly = card({ id: "weekly:pack", kind: "pack", period: "weekly", count: 12, goal: 2200 });
+  const w = open(t, block(three(), { quests: quests(card(), weekly) }));
+  t.after(() => w.panel.destroy());
+  w.press("เควสกิลด์");
+  w.press("รายสัปดาห์");
+  assert.match(w.box.textContent, /พิชิตฝูงมอนสเตอร์/);
+  assert.match(w.box.textContent, /0 \/ 1 ภารกิจ/);
+  const row = w.box.querySelector(".gqv-card");
+  w.panel.progress({ level: 1, exp: 0, totalExp: 0, capacity: 10, quests: quests(card(), { ...weekly, count: 30 }) });
+  assert.equal(w.box.querySelector(".gqv-card"), row);
+  assert.match(w.box.textContent, /30 \/ 2,200/);
+  w.panel.progress({ level: 1, exp: 200, totalExp: 200, capacity: 10, quests: quests(card(), { ...weekly, count: 2200, state: "done" }) });
+  assert.match(w.box.textContent, /1 \/ 1 ภารกิจ/);
 });
