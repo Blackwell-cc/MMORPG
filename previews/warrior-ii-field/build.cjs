@@ -18,8 +18,8 @@ buildSync({...opts,alias:{...opts.alias,phaser:require.resolve('phaser',{paths:[
 buildSync({entryPoints:['../../packages/client/src/art/world/bitmap-worker.ts'],bundle:true,platform:'browser',format:'esm',outfile:join(publicDir,'bitmap-worker.ts')})
 if(!process.argv.includes('--code-only'))for(const file of ['v64','v71/map/meadow-01.webp','youngleaf/concepts.png'])
  cpSync(join(assets,file),join(publicDir,'art',file),{recursive:true})
-for(const [name,file] of Object.entries({'index.html':'index.html','wolf.webp':'../warrior-ii-motion/wolf.webp',
- 'lion.webp':'../warrior-ii-motion/lion.webp','prompt.ttf':'../field-hud/prompt/Prompt-SemiBold.ttf','OFL.txt':'../field-hud/prompt/OFL.txt'}))
+for(const [name,file] of Object.entries({'index.html':'index.html','wolf.webp':'../../packages/client/src/art/world/warrior-ii/wolf.webp',
+ 'lion.webp':'../../packages/client/src/art/world/warrior-ii/lion.webp','prompt.ttf':'../field-hud/prompt/Prompt-SemiBold.ttf','OFL.txt':'../field-hud/prompt/OFL.txt'}))
  cpSync(file,join(publicDir,name))
 cpSync('Start-Warrior-II.cmd',join(dest,'Start-Warrior-II.cmd'))
 console.log('Built',dest)

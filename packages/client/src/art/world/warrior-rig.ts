@@ -1,3 +1,4 @@
+import { warriorClassPainter } from "./warrior-ii-view.ts";
 import { StrideLean, leanStride } from "./stride-lean.ts";
 import { hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
@@ -192,7 +193,12 @@ export class RigState {
     // (G18.86) ผู้เล่นนอกกล้อง: สถานะท่าเดินครบแล้ว (ข้างบน) ชั้นชุดและหัวเตรียมแล้ว (เริ่มโหลดภาพเหมือนวาดจริง) · ข้ามเฉพาะการวาด
     if (isNullCanvas(ctx)) return;
     // The shared wardrobe delegates armor, linen and both hands to the V99g painters.
+    const advanced = v.novice ? undefined : warriorClassPainter;
     const paintBody = () => {
+      if (advanced) {
+        advanced(ctx, { actor:v, attack, pose, moving, rolling, distance, dt, now, calm });
+        return;
+      }
       drawLayers(ctx, { ...parts, outfit03: layers }, "warrior", warriorKit(bits), pose, 0, 0, 1, 1);
     };
     // Anchor to the interpolated feet. Keep the orbit outside the mirrored/rolling rig.
@@ -228,6 +234,8 @@ export class RigState {
         const { root, tip } = socket(pose, bits);
         paintNoviceGleam(ctx, art, root, tip, noviceGleamAt(motionMs(attack, now) / 1000), calm);
       }
+    } else if (attack && attack.kind === "basic" && advanced) {
+      paintBody();
     } else if (attack && hasMain(bits)) {
       const fx = { action: attack, rig: pose, bits };
       const t = motionMs(attack, now) / 1000;

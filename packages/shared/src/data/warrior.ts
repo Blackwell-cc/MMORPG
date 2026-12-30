@@ -11,10 +11,11 @@
 // ตัวอย่างของ Codex เป็นภาพด้านข้าง เกมจริงมองจากมุมสูง ระยะจึงวัดเป็นวงรอบตัว และสกิลกวาดเป็นพัด
 // ค่าทุกตัวเป็น **ค่าทดลอง**
 
+import { classCombo, warriorII } from "./warrior-ii.ts";
 import type { MoveDef } from "./moves.ts";
 
 /** ตีปกติ 3 จังหวะ คลิกละ 1 จังหวะ ล็อกมอนที่ใกล้เมาส์ที่สุดในระยะ */
-export const WARRIOR_BASIC_COMBO: readonly MoveDef[] = [
+export const WARRIOR_BASIC_COMBO: readonly MoveDef[] = warriorII ? classCombo(warriorII) : [
   {
     moveId: "warrior.basic", name: "ฟันขวาง", actor: "player", targeting: "lock", telegraphed: false,
     durationMs: 225, cooldownMs: 225,
