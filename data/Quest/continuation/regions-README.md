@@ -27,9 +27,9 @@
 | แอ่งจันทร์สะท้อน | regional-moon-mirror-01-01 | 11 | hollow.longwing-hornet.12 ×20 | 900/450 | 95 |
 | แอ่งจันทร์สะท้อน | regional-moon-mirror-01-02 | 13 | hollow.log-grub.14 ×25 | 1462/731 | 120 |
 | แอ่งจันทร์สะท้อน | regional-moon-mirror-01-03 | 15 | hollow.stairs-ringtail-civet.16 ×30 | 2520/1260 | 145 |
-| เนินเหมยชายสน | regional-plum-ridge-01-01 | 11 | goblin.rookie ×20 | 900/450 | 95 |
-| เนินเหมยชายสน | regional-plum-ridge-01-02 | 13 | hollow.log-grub.14 ×25 | 1462/731 | 120 |
-| เนินเหมยชายสน | regional-plum-ridge-01-03 | 15 | hollow.stairs-hidden-pear.16 ×30 | 2520/1260 | 145 |
+| เนินเหมยชายสน | regional-plum-ridge-01-01 | 39 | hollow.pr-seed.40 ×20 | 10140/5070 | 235 |
+| เนินเหมยชายสน | regional-plum-ridge-01-02 | 43 | hollow.pr-snail.44 ×25 | 15150/7575 | 270 |
+| เนินเหมยชายสน | regional-plum-ridge-01-03 | 46 | hollow.pr-stump.47 ×30 | 20070/10035 | 300 |
 | ซากนครสุริยศิลา | regional-sun-ruins-01-01 | 13 | hollow.log-grub.14 ×20 | 1170/585 | 105 |
 | ซากนครสุริยศิลา | regional-sun-ruins-01-02 | 15 | hollow.maple-fang.16 ×25 | 2100/1050 | 130 |
 | ซากนครสุริยศิลา | regional-sun-ruins-01-03 | 17 | hollow.stairs-gale-hawk.18 ×30 | 2880/1440 | 155 |

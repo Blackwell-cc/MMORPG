@@ -1,0 +1,113 @@
+[
+  {
+    "map": "plum-ridge-01",
+    "job": "archer",
+    "level": 45,
+    "load": "normal",
+    "spot": "normal",
+    "maxAggro": 2,
+    "near": 6,
+    "spread": 1,
+    "near500": [
+      6,
+      6
+    ],
+    "at": [
+      5060,
+      2380
+    ],
+    "survived": true,
+    "lowestHp": 259,
+    "lowestPct": 49,
+    "lowestAtS": 39,
+    "kills": 47,
+    "killsPerMin": 47,
+    "expPerMin": 5201,
+    "hitsTaken": 11,
+    "dmgTaken": 616,
+    "hitsDealt": 115,
+    "lootCoinsPerMin": 622,
+    "potionCoinsPerMin": 90,
+    "netCoinsPerMin": 532,
+    "killedTypes": {
+      "hollow.pr-marten.41": 14,
+      "hollow.pr-seed.41": 12,
+      "hollow.pr-seed.40": 17,
+      "hollow.pr-seed.42": 4
+    },
+    "avgLootPerKill": 16.8,
+    "avgLootCoinsPerMin": 790,
+    "avgNetCoinsPerMin": 700,
+    "mpLine": 30,
+    "mpOutPct": 0,
+    "casts": {
+      "archer.thorns": 21,
+      "archer.brand": 18,
+      "archer.rain": 16,
+      "archer.pierce": 6,
+      "archer.volley": 8,
+      "archer.seed": 1
+    },
+    "archerMpPerMin": 664,
+    "potionsUsed": {
+      "hp-s": 5,
+      "mp-s": 10
+    },
+    "potionsLeft": {
+      "hp-s": 35,
+      "mp-s": 10,
+      "hp-m": 20,
+      "mp-m": 20
+    },
+    "kite": 0,
+    "kiteSteps": 0,
+    "retreat": "",
+    "retreats": 0,
+    "nearAttackerPx": 213,
+    "attackerWithin200Pct": 55,
+    "hpPotions": 5,
+    "mpPotions": 10,
+    "engagedMax": 4,
+    "engagedAvg": 1.4,
+    "shieldRule": "now",
+    "levelEnd": 45,
+    "expEnd": 5201,
+    "reached": {},
+    "reachedJob": {},
+    "strike": {
+      "n": 47,
+      "made": 28,
+      "landed": 21,
+      "first": 45,
+      "perKill": 0.3,
+      "pack": {
+        "n": 24,
+        "made": 42,
+        "landed": 33,
+        "first": 63,
+        "perKill": 0.5
+      },
+      "loose": {
+        "n": 23,
+        "made": 13,
+        "landed": 9,
+        "first": 26,
+        "perKill": 0.1
+      }
+    },
+    "loose": true,
+    "fight": "auto",
+    "potions": "bag",
+    "startDx": 260,
+    "turns": "map",
+    "spent": false,
+    "learned": false,
+    "deaths": 0,
+    "deathsPer5Min": 0,
+    "atk": 136,
+    "def": 67,
+    "maxHp": 532,
+    "maxMp": 231,
+    "skills": "archer.volley:10 archer.pierce:7 archer.brand:10 archer.rain:8 archer.seed:10 archer.thorns:7"
+  }
+]

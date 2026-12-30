@@ -484,6 +484,10 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       goal INTEGER NOT NULL, count INTEGER NOT NULL DEFAULT 0, exp INTEGER NOT NULL,
       taken_by TEXT NOT NULL, taken_at INTEGER NOT NULL, done_in TEXT,
       PRIMARY KEY(guild_id,kind)
+    ) STRICT;
+    -- (G11.80) Account receipt survives changing guilds or characters. Additive to schema 14.
+    CREATE TABLE IF NOT EXISTS guild_level_gifts (
+      account_key TEXT PRIMARY KEY, claimed_at INTEGER NOT NULL
     ) STRICT;`);
     // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
     ensureVisitedMaps(db);

@@ -134,7 +134,12 @@ export class GuildBoard {
         },
       ];
     if (this.message) make("p", "gq-message", this.root, this.message).setAttribute("role", "status");
-    for (const card of cards) writers.push(this.row(card, mayDrop));
+    for (const period of ["daily", "weekly"] as const) {
+      const available = cards.filter(c => c.period === period);
+      if (!available.length) continue;
+      make("h4", "gq-head", this.root, period === "daily" ? "เควสรายวัน" : "เควสรายสัปดาห์");
+      for (const card of available) writers.push(this.row(card, mayDrop));
+    }
     this.fill = () => writers.forEach((write) => write());
     this.fill();
   }

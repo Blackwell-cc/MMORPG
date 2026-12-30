@@ -40,14 +40,24 @@ export const GUILD_RANK_MAX = 15;
 export const GUILD_TEXT_MAX = 160;
 export const guildCapacity = (level: number) => 10 + (level - 1) * 2;
 
+/** Extra emblem choices unlock permanently with guild level. Atlas order is 2×2. */
+export const GUILD_LEVEL_EMBLEMS = [
+  { id: "eagle", name: "อินทรีทอง", level: 3 },
+  { id: "laurel-star", name: "ดาวแห่งชัยชนะ", level: 3 },
+  { id: "phoenix", name: "ฟีนิกซ์ทอง", level: 10 },
+  { id: "honor-crown", name: "มงกุฎเกียรติยศ", level: 10 },
+] as const;
+/** One existing bound EXP scroll per account, at guild Lv. 5. */
+export const GUILD_LEVEL_GIFT = { level: 5, itemTypeId: "use.boost-base-bound", qty: 1 } as const;
+
 // ---------- Guild quests (G11.79 G11.87 G11.88) ----------
 /**
  * Every number of the guild quests is here, so the owner can change them in one place.
  * How they were worked out, and the table for levels 1-10: coord/guild-quest-balance.md.
  */
 export const GUILD_QUEST = {
-  /** The three weekly cards work but stay off until the owner accepts the pictures (G11.78). */
-  weeklyOpen: false,
+  /** Weekly cards are enabled after the owner accepted G11.78. */
+  weeklyOpen: true,
   /** Monsters on the total-hunt card of a level 1 guild; every guild level multiplies it by `growth`. */
   firstGoal: 1200,
   growth: 1.4,
@@ -55,8 +65,8 @@ export const GUILD_QUEST = {
   share: { hunt: 1, map: 0.6, species: 0.25, pack: 1.8, high: 2, together: 1.2 },
   /** Guild EXP of one finished card. */
   exp: { daily: 100, weekly: 200 },
-  /** Finished daily cards for one guild level = level x this. */
-  cardsPerLevel: 3,
+  /** Daily-card equivalents for one guild level, with weekly quests open. */
+  cardsPerLevel: 4,
   /** One boss counts as this many monsters on the total-hunt card (1 on the others). */
   bossKills: 100,
   /** A species is only asked for when the open maps have at least this many of it. */
@@ -172,6 +182,7 @@ export interface GuildSnapshot {
   ranking: GuildIdentity[];
   quests?: GuildQuests;
   capacity?: number;
+  levelGiftClaimed?: boolean;
 }
 export interface GuildProgress {
   level: number;
@@ -196,6 +207,8 @@ export type GuildAction =
   | { action: "role"; playerId: string; role: "officer" | "member" }
   | { action: "transfer" | "kick"; playerId: string }
   | { action: "leave" }
+  | { action: "claimLevelGift" }
+  | { action: "emblem"; emblem: string }
   /** At the town's quest board. take: any member. drop: leader and officers, the count is lost. */
   | { action: "takeQuest" | "dropQuest"; id: string }
   | { action: "roles"; officerName: string; memberName: string };

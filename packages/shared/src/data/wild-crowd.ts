@@ -1,3 +1,4 @@
+import { plumPopulation } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES,PINE_SPECIES} from "./pine-monsters.ts";
 import { WIND_SPECIES, WIND_TYPES } from "./windward-monsters.ts";
 import { pollenTypeFor } from "./pollen-monsters.generated.ts";
@@ -1896,7 +1897,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     habitats: MOON_HABITATS, sites: MOON_SITES,
   }),
   "plum-ridge-01": packedWild("plum-ridge-01", {
-    band: [12, 16], entrance: "pine-trail", low: { x: 7228, y: 2098 },
+    band: [40, 49], entrance: "pine-trail", low: { x: 7228, y: 2098 },
     rules: { ...FARM_BASE_RULES, edge: { top: 480, bottom: 520, side: 460 } },
     spotsPerMonster: 97,
     habitats: PLUM_HABITATS, sites: PLUM_SITES,
@@ -2007,7 +2008,7 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   if (!map) return [];
   // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
   const loose = map.packed ? looseSitesOf(mapId) : [];
-  const cavern = mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
+  const cavern = mapId==="plum-ridge-01" ? plumPopulation([...map.sites,...loose]) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
   const localDef = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {
