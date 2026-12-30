@@ -158,6 +158,28 @@ npm run beta -- --no-build   เปิดจากหน้าเกมที่
 4. เปิดเองหลังเครื่องรีสตาร์ต: วาง `tools/server/boot.mjs` ที่ `/srv/upclass/bin/` และ `upclass-boot.service` ที่ `~/.config/systemd/user/` แล้ว `systemctl --user enable upclass-boot`
 5. มีชื่อเว็บแล้ว: `bash setup-ubuntu.sh --web` แล้วทำ `/etc/caddy/Caddyfile` ตาม `tools/server/Caddyfile.example` · ตั้ง `UPCLASS_PUBLIC_ORIGIN` และ `UPCLASS_ACCOUNT_ORIGIN` เป็นชื่อเว็บ · `beta-update` จะตรวจผ่านชื่อนั้นเอง
 
+<a id="rented-release"></a>
+### ออกรุ่นใหม่บนเครื่องเช่า (ตั้งแต่ 31 ธ.ค. 2026 02:29)
+
+**เกมจริงอยู่บนเครื่องเช่าแล้ว** พอร์ต 8097 บนคอมเจ้าของเป็นแค่ตัวส่งต่อจากลิงก์เก่า (`tools/server/moved.mjs`) **อย่าเปิดเกมจากคอมเจ้าของอีก** เซฟบนคอมเป็นชุดเก่า ถ้าเปิดจะมีสองโลก
+
+เข้าเครื่องด้วยผู้ใช้ `upclass` แล้วใช้ `/srv/upclass/bin/release.sh` (ต้นฉบับ `tools/server/release.sh`) ใช้ `beta-update` ชุดเดิมข้างใน:
+
+```bash
+release.sh status
+release.sh build <ref>
+release.sh rehearse <ref>
+release.sh announce <ref> 5
+release.sh go <ref>
+release.sh back <ref เดิม>
+```
+
+- `build` ราว 1 นาที · `go` ปิดจริงราว 10 วินาที · `back` ราว 3 วินาที (วัดบนสำเนาเซฟ 51 ตัวละคร)
+- สวิตช์แผนที่และจำนวนผู้เล่นสูงสุดอยู่ใน `/srv/upclass/account.env` ที่เดียว ไม่ต้องใส่ `--set`
+- เครื่องรีสตาร์ตแล้วเกมเปิดเอง (ลองจริง 72 วินาที)
+- ชุดเต็มและ build หนัก ๆ ไม่รันบนเครื่องเช่าตอนมีผู้เล่น ใช้คอมเจ้าของแทน
+- **ตอนนี้แชมป์เป็นคนออกรุ่น** ทีมอื่นรวมงานเข้า `main` แล้วแจ้งบนกระดาน
+
 ### ประกาศอัปเดตในเกม (G17.42)
 
 1. **ก่อน build ทุกครั้ง**: เพิ่ม 1 รายการไว้บนสุดของ `UPDATE_NEWS` ใน `packages/shared/src/update-news.ts` (`id` ใหม่ วันที่ หัวข้อ ข้อความไทยสั้น ๆ 1–8 ข้อ) แล้วรัน `update-news.test.ts` · ใช้ `id` เดิม = ผู้เล่นที่เห็นแล้วไม่เห็นอีก · ห้ามใส่ลิงก์ รหัสเชิญ หรือชื่อคน · หน้าต่าง Patch Note (G15.64) อ่านทุกแถวจากคลังนี้โดยตรง เก็บรายการเก่าทั้งหมดไว้ ผู้เล่นเลือกอ่านย้อนหลังได้โดยไม่ต้องเพิ่มข้อมูลอีกชุด

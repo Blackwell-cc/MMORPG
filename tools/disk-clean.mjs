@@ -105,12 +105,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!low.length && go) process.exit(0);
   const home = join(homedir(), ".upclass");
   // อ่านโฟลเดอร์เกมที่เปิดอยู่ไม่ได้ = ไม่ลบอะไรเลย
-  const live = JSON.parse(readFileSync(join(home, "online-state.json"), "utf8")).folder;
   const conf = JSON.parse(readFileSync(join(home, "disk-keep.json"), "utf8"));
-  if (!live || !Array.isArray(conf.keep)) throw new Error("ไม่รู้โฟลเดอร์เกมที่เปิดอยู่หรือรายการห้ามลบ จึงไม่ลบอะไร");
+  // (G17.59) liveElsewhere = เกมจริงอยู่เครื่องเช่าแล้ว เครื่องนี้ไม่มีโฟลเดอร์ที่เปิดอยู่ · ไม่บอกไว้ = ต้องอ่านได้เหมือนเดิม
+  const live = conf.liveElsewhere === true ? undefined : JSON.parse(readFileSync(join(home, "online-state.json"), "utf8")).folder;
+  if ((!live && conf.liveElsewhere !== true) || !Array.isArray(conf.keep)) throw new Error("ไม่รู้โฟลเดอร์เกมที่เปิดอยู่หรือรายการห้ามลบ จึงไม่ลบอะไร");
   const repo = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const text = runningText();
-  const all = plan({ repo, keep: [live, repo, ...conf.keep], outputs: conf.outputs ?? [], running: [] })
+  const all = plan({ repo, keep: [...(live ? [live] : []), repo, ...conf.keep], outputs: conf.outputs ?? [], running: [] })
     .filter((c) => !text.includes(norm(c.path)));
   const log = (s) => { console.log(s); if (go && conf.log) { mkdirSync(parse(conf.log).dir, { recursive: true }); appendFileSync(conf.log, `${new Date().toISOString()} ${s}\n`); } };
   for (const d of go ? low : drives) {
