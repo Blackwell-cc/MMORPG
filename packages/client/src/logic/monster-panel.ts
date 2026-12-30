@@ -2,6 +2,7 @@
 // ฟังก์ชันล้วน: อ่านสถานะห้อง ฮิตจากเซิร์ฟเวอร์ และตารางธาตุ shared เดียวกับเซิร์ฟเวอร์ ไม่คิดดาเมจเอง
 import type { HitEvent } from "@upclass/shared";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { levelGap } from "@upclass/shared/data/progression.ts";
 import { ELEMENTS, ELEMENT_EDGE_MULTIPLIER, ELEMENT_NAME, elementMultiplier, weakTo, type AttackElement, type Element } from "@upclass/shared/rules/elements.ts";
 import { V34, blockRects, hudLayout, type Box } from "../art/hud/v34-layout.ts";
 import { touchHud, touchInsets } from "./touch-hud.ts";
@@ -56,6 +57,8 @@ export interface MonsterPanelView {
   edge: "strong" | "weak" | "normal" | "none";
   /** (G15.38) สีชื่อตามเลเวลที่ห่างจากเรา */
   nameColor: string;
+  /** (G4.45) EXP และของที่จะได้เมื่อเลเวลห่าง (ตารางเดียวกับเซิร์ฟเวอร์) · ไม่มี = เต็ม */
+  gap?: { exp: number; drop: number };
 }
 
 /** (G15.37) ธาตุที่มอนแพ้ (ตีแล้ว ×strong) และต้าน (ตีแล้ว ×weak) จากตารางเดียวกับเซิร์ฟเวอร์ */
@@ -148,6 +151,7 @@ export class MonsterPanelTracker {
     const r = this.result?.id === id ? this.result : undefined;
     const sm = m.shieldMax ?? 0;
     const level = m.level ?? def?.level ?? 1;
+    const gap = myLevel === undefined ? undefined : levelGap(myLevel, level);
     return {
       id,
       name: def?.name ?? m.typeId,
@@ -161,6 +165,7 @@ export class MonsterPanelTracker {
       tip: elementTip(job, element, r),
       edge: job === "plain" ? "normal" : r?.edge ?? "none",
       nameColor: levelGapColor(level, myLevel),
+      ...(gap && (gap.exp < 100 || gap.drop < 100) ? { gap } : {}),
     };
   }
 }

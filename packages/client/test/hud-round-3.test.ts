@@ -57,13 +57,16 @@ test("G2.14 ฉาก: คลิกช่อง = กดเลขช่องน
 test("G15.39 EXP ไม่ขึ้นกลางจอ: แชตบรรทัดเดียว Base + Job · มอนเลเวลต่ำยังบอกเปอร์เซ็นต์ · เลเวลอัปยังขึ้นกลางจอ", () => {
   assert.equal(TH.r8.chatExp(26, undefined, 12), "ได้รับ 26 Base EXP · 12 Job EXP");
   assert.equal(TH.r8.chatExp(26, 70, 12), "ได้รับ 26 Base EXP · 12 Job EXP (มอนเลเวลต่ำกว่าเรา ได้ 70%)");
+  assert.equal(TH.r8.chatExp(26, 30, 12, true), "ได้รับ 26 Base EXP · 12 Job EXP (มอนเลเวลสูงกว่าเรา ได้ 30%)", "(G4.45) พาเก็บเลเวล");
   assert.equal(TH.r8.chatExp(26), "ได้รับ 26 Base EXP", "เซิร์ฟเวอร์ไม่ส่ง Job EXP");
   assert.equal(TH.r8.chatExp(26, undefined, 0), "ได้รับ 26 Base EXP", "เลเวลอาชีพเต็ม");
   const scene = read("src/scenes/FieldScene.ts");
   const reward = /private onReward\(e: RewardEvent\): void \{([\s\S]*?)\n  \}/.exec(scene)?.[1] ?? "";
   assert.doesNotMatch(reward, /TH\.expGained/, "ไม่มีข้อความ EXP กลางจอ");
   assert.match(reward, /if \(e\.leveledUp\) this\.hud\.notice\(TH\.levelUp\(e\.level\), "good"\);/);
-  assert.match(reward, /this\.hud\.addChat\?\.\(\{ kind: "combat", text: TH\.r8\.chatExp\(e\.expGained, e\.expPct, e\.jobExpGained\) \}\);/);
+  assert.match(reward, /this\.hud\.addChat\?\.\(\{ kind: "combat", text: TH\.r8\.chatExp\(e\.expGained, e\.expPct, e\.jobExpGained, e\.monsterAbove\) \}\);/);
+  // (G4.45) ได้ 0 เพราะเลเวลห่าง: บอกเหตุผลแทน "ได้รับ 0" และไม่ซ้ำทุกตัวที่ฆ่า
+  assert.match(reward, /if \(e\.expPct === 0\) \{[\s\S]*?NO_REWARD_CHAT_MS[\s\S]*?TH\.r8\.chatNoReward[\s\S]*?\} else this\.hud\.addChat/);
   assert.match(reward, /if \(e\.leveledUp\) this\.hud\.addChat\?\.\(\{ kind: "system", text: TH\.r8\.chatLevel\(e\.level\) \}\);/);
 });
 

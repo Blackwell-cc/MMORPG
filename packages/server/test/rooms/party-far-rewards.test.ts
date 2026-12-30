@@ -76,7 +76,7 @@ async function waitCount(playerId: string, questId: string, want: number, label:
 type NearPeek = { near?: { viewOf(sessionId: string): { has(o: object): boolean } | undefined } };
 
 /** A กับ B เป็นปาร์ตี้ อยู่ในบทสอนทั้งคู่ · A ไปตีสไลม์จนตาย B ยืนที่จุดเกิดไกล · คืน EXP และยอดล่าที่แต่ละคนได้ */
-async function farKill(extra: Partial<FieldRoomConfig>) {
+async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: number; monster: number; exp: number }) {
   const { room } = await makeRoom(colyseus, { slimes: [SLIME], spawn: FAR, arrivalGuardMs: 0, ...extra });
   const n = ++keySeq;
   const a = await join(colyseus, room, `key-farkill-a-${n}`, `Mali${n}`);
@@ -96,6 +96,11 @@ async function farKill(extra: Partial<FieldRoomConfig>) {
   await until(() => wa.snaps.at(-1)?.party?.members.length === 2, "A เห็นสมาชิก 2 คน");
 
   const slime = room.monster("slime-1")!;
+  if (set) {
+    room.state.players.get(a.sessionId)!.level = set.a;
+    room.state.players.get(b.sessionId)!.level = set.b;
+    Object.assign(slime, { def: { ...slime.def, level: set.monster, exp: set.exp } });
+  }
   const view = () => (room as unknown as NearPeek).near?.viewOf(b.sessionId);
   let bSaw = false;
   const look = () => {
@@ -123,6 +128,10 @@ async function farKill(extra: Partial<FieldRoomConfig>) {
     bDistance: Math.hypot(sb.x - SLIME.x, sb.y - SLIME.y),
     expA: a.rewards[0]!.expGained,
     expB: b.rewards[0]!.expGained,
+    rewardA: a.rewards[0]!,
+    rewardB: b.rewards[0]!,
+    killsA: await counter(idA, tutorialCounterId("defeats")),
+    drops: room.state.drops.size,
     killsB: await counter(idB, tutorialCounterId("defeats")),
     lootKillsB: await counter(idB, "guild-journey.loot-kills"),
     stepB: await counter(idB, TUTORIAL_QUEST_ID),
@@ -145,4 +154,21 @@ test("party far apart: B's EXP share and quest count are the same with the near 
   // กติกาเดิม (G10.2): ยอดล่าของเควสนับเฉพาะคนที่ตีเอง · B ไม่ได้ตีจึงไม่ได้ยอด ทั้งสองแบบ
   assert.equal(on.killsB, 0);
   assert.equal(on.lootKillsB, 0);
+});
+
+test("G4.44 พาเก็บเลเวล: Lv 1 ยืนเฉยกับเพื่อน Lv 42 ที่ฆ่ามอน Lv 42 ได้ EXP 10% ของส่วนแบ่ง · คนตีได้ตามอัตราล่า", async () => {
+  // กองปาร์ตี้ 2 คน = 1,000 × 1.1 หารเท่ากัน คนละ 550
+  const r = await farKill({}, { a: 42, b: 1, monster: 42, exp: 1000 });
+  assert.equal(r.expA, 412, "550 × 75%");
+  assert.equal(r.rewardA.expPct, undefined, "เลเวลพอดี ไม่มีหมายเหตุ");
+  assert.equal(r.expB, 55, "550 × 10%");
+  assert.deepEqual([r.rewardB.expPct, r.rewardB.monsterAbove], [10, true]);
+});
+
+test("G4.44 เลเวลสูงฆ่ามอนต่ำกว่า 15 ขึ้นไป: ไม่ได้ EXP แต่ยอดล่าของเควสยังนับ · เพื่อนเลเวลพอดีได้ส่วนของตัวเองเต็ม", async () => {
+  const r = await farKill({}, { a: 40, b: 1, monster: 1, exp: 100 });
+  assert.deepEqual([r.rewardA.expGained, r.rewardA.jobExpGained, r.rewardA.expPct, r.rewardA.monsterAbove], [0, undefined, 0, undefined]);
+  assert.equal(r.killsA, 1, "เควสนับการฆ่า");
+  assert.equal(r.expB, 55);
+  assert.equal(r.rewardB.expPct, undefined);
 });

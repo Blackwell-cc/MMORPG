@@ -631,6 +631,8 @@ export interface RewardEvent {
   expGained: number;
   /** (G4.27) มอนเลเวลต่ำกว่าผู้เล่นมาก จึงได้ EXP เหลือกี่เปอร์เซ็นต์ · ไม่มี = เต็ม · expGained คือค่าหลังลดแล้ว */
   expPct?: number;
+  /** (G4.44) มาคู่กับ expPct: ได้ไม่เต็มเพราะมอนเลเวลสูงกว่าเรามาก · ไม่มี = มอนต่ำกว่า */
+  monsterAbove?: true;
   level: number;
   exp: number;
   expToNext: number;

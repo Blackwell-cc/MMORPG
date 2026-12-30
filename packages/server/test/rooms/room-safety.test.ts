@@ -78,14 +78,14 @@ test("G17.43 บันทึกรางวัลไม่ได้: คนใ�
   let full = true;
   mock.method(services.save, "applyKillReward", async (input: any) => { if (full) throw diskFull(); return real(input); });
   const rt = room["runtimes"].get(a.sessionId)!;
-  room["grantKillExp"](rt, "slime-1", "r-1", 12, 0);
+  room["grantKillExp"](rt, "slime-1", "r-1", 12, 0, 1);
   await until(() => chats.length === 1, "ประกาศ");
   assert.equal(chats[0]!.text, SAVE_WARN_TEXT);
   assert.equal(a.rewards.length, 0);
   assert.equal(saveHealth().ok, false);
   assert.equal(errors().length, 1);
   full = false;
-  room["grantKillExp"](rt, "slime-1", "r-2", 12, 0);
+  room["grantKillExp"](rt, "slime-1", "r-2", 12, 0, 1);
   await until(() => a.rewards.length === 1, "รางวัล");
   await rt.saves;
   assert.deepEqual(saveHealth(), { ok: true });

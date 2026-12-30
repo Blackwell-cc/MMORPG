@@ -7,6 +7,7 @@ import type {ColyseusTestServer} from "@colyseus/testing";
 import {C2S,S2C,FIRST_MAP,type AllocateStatsResult,type ChangeJobResult,type LearnSkillsResult} from "@upclass/shared";
 import {ARCHER_SKILL_BOOK,BRAND,EMBER,PIERCE,RAIN,SEED,TEMPEST,THORNS,VOLLEY,WING} from "@upclass/shared/data/archer.ts";
 import {GROWTH} from "@upclass/shared/data/growth.ts";
+import {huntExpPct} from "@upclass/shared/data/progression.ts";
 import {skillPointsEarned} from "@upclass/shared/rules/growth.ts";
 import {noviceCombat} from "@upclass/shared/rules/novice.ts";
 import {emptyCollisionWorld} from "@upclass/shared/rules/collision.ts";
@@ -86,7 +87,9 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
   for(let i=1;i<=KILLS;i++){
     const brain=room.monster(`slime-${i}`)!;
     const need=GROWTH.job.classExpToNext[i-1]!;
-    (brain as unknown as {def:typeof brain.def}).def={...brain.def,exp:need*2,level:room.state.players.get(p.sessionId)!.level};
+    const level=room.state.players.get(p.sessionId)!.level;
+    // (G4.43) ล่าตั้งแต่ Lv 10 ได้ 75%: ตั้ง EXP ของตัวให้เหลือพอดีหนึ่งขั้น Job
+    (brain as unknown as {def:typeof brain.def}).def={...brain.def,exp:2*Math.ceil(need*100/huntExpPct(level)),level};
     brain.state.hp=1;
     clock.t+=3000;
     const before=p.rewards.length;

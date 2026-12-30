@@ -5,6 +5,7 @@ let loading: Promise<unknown> | undefined;
 const loadMotion = () => loading ??= import("./bron-motion.ts").then(m => { motion = m; }, () => undefined);
 import { forgeStat, forgeStep, FORGE_MAX, type ForgeDecision, type ForgeFailure } from "@upclass/shared/data/forge.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
+import {forgeMaterialCount,forgeMaterialIds} from "@upclass/shared/data/forge-materials.ts";
 import type { ShopView } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
 import { touchMode } from "../logic/touch-mode.ts";
@@ -122,7 +123,7 @@ export class BronForge {
       return;
     }
     const id = selected.itemTypeId, lv = selected.forgeLevel ?? 0, stat = forgeStat(id)!;
-    const step = forgeStep(lv), target = step?.target ?? lv;
+    const step = forgeStep(lv,id), target = step?.target ?? lv;
     const head = add(this.main, "div", "bf-row");
     add(head, "b", "", ITEM_TYPES[id]!.name + " +" + lv);
     add(head, "small", "bf-tag", "slot" in selected ? "กำลังสวมใส่" : "ในกระเป๋า");
@@ -166,11 +167,17 @@ export class BronForge {
     const mats = add(this.main, "div", "bf-mats");
     let enough = true;
     for (const mat of step.materials) {
-      const have = count(mat.id);
+      const have = forgeMaterialCount(mat,stacks);
       const box = add(mats, "div", have >= mat.qty ? "" : "bf-low");
-      itemIcon(mat.id, box, 42);
+      itemIcon(forgeMaterialIds(mat).find(id=>count(id)>0)??mat.id, box, 42);
       const info = add(box, "div", "");
-      add(info, "b", "", ITEM_TYPES[mat.id]!.name);
+      add(info, "b", "", mat.label??ITEM_TYPES[mat.id]!.name);
+      if(mat.alternatives?.length){
+        const details=add(info,"details","bf-material-options");
+        add(details,"summary","","ดูของที่ใช้แทนกันได้");
+        const options=add(details,"div","bf-options-list");
+        for(const material of forgeMaterialIds(mat))add(options,"small","",ITEM_TYPES[material]!.name+" · มี "+count(material));
+      }
       add(info, "small", "", "มี " + num(have) + " ชิ้น");
       add(box, "b", "", "× " + mat.qty);
       if (have < mat.qty) enough = false;

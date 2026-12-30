@@ -126,6 +126,8 @@ export type DropGrant = Omit<DropSpec, "x" | "y">;
 
 export interface KillDropInput {
   boosted?: (playerId: string) => boolean;
+  /** (G4.44) เลเวลห่าง: ผู้เล่นคนนี้ได้ของจากมอนตัวนี้กี่เปอร์เซ็นต์ (0 = ไม่ได้เลย) · ไม่ส่ง = เต็ม */
+  dropPct?: (playerId: string) => number;
   table: readonly DropChance[];
   /** เลเวลมอนตัวนี้ (G6.109 เพดานโอกาสอุปกรณ์) */
   level: number | undefined;
@@ -164,7 +166,13 @@ export function planKillDrops(input: KillDropInput): DropGrant[] {
   const party = top?.party;
   // Shared loot gets one boost at most, from the highest eligible contributor.
   const lead = top && topShare(top.shares.filter(s => !party?.eligible.length || party.eligible.includes(s.playerId)));
-  const sharedRoll = () => rollDrops(table, rng, level, table, lead ? input.boosted?.(lead) : false);
+  /** (G4.44) ผ่านด่านเลเวลห่างก่อนสุ่ม: ทุกแถวลดเท่ากัน · 100% ไม่ใช้ rng เพิ่ม */
+  const gapPass = (playerId: string | null | undefined): boolean => {
+    const pct = playerId ? input.dropPct?.(playerId) ?? 100 : 100;
+    return pct >= 100 || (pct > 0 && rng() * 100 < pct);
+  };
+  // ของที่สุ่มร่วมกันใช้เลเวลของคนที่ทำดาเมจมากสุด · ของใครของมันคิดรายคน
+  const sharedRoll = () => (gapPass(lead) ? rollDrops(table, rng, level, table, lead ? input.boosted?.(lead) : false) : []);
   const solo = (): DropGrant[] => {
     const owner = top ? topShare(top.shares) : null;
     return sharedRoll().map((d) => ({ ...d, ownerId: owner }));
@@ -176,7 +184,7 @@ export function planKillDrops(input: KillDropInput): DropGrant[] {
       const factor = byPartySize(PARTY.loot.personalChance, eligible.length);
       const scaled = table.map((r) => ({ ...r, chance: r.chance * factor }));
       return eligible.flatMap((playerId) =>
-        rollDrops(scaled, rng, level, table, input.boosted?.(playerId)).map((d): DropGrant => ({ ...d, ownerId: playerId, ownerForLife: true, personal: true, partyId: party.partyId })),
+        (gapPass(playerId) ? rollDrops(scaled, rng, level, table, input.boosted?.(playerId)) : []).map((d): DropGrant => ({ ...d, ownerId: playerId, ownerForLife: true, personal: true, partyId: party.partyId })),
       );
     }
     case "first-come": {

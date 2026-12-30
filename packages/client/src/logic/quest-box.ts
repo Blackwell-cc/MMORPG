@@ -184,11 +184,13 @@ const objectiveGoal = (o: StoryObjective): number | undefined =>
 
 /** ชนิดของเป้าหมายข้อนี้ (kill interaction-confirm inspect-confirm) · ไม่มีในข้อมูล = undefined */
 export function storyObjectiveKind(questId: string, key: string): string | undefined {
+  if(questId==="smith-first-forge")return key==="hunt"?"kill":"interaction-confirm";
   return storyData(questId)?.objectives.find((o) => o.key === key)?.kind;
 }
 
 /** ข้อความกรอบของตอนนี้ · ตอนที่ไม่มีในตาราง = ประโยคจากเป้าหมายในข้อมูลเควส */
 export function storyAbout(questId: string): string {
+  if(questId==="smith-first-forge")return "เตรียมแร่ 1 วัสดุเสริม 8 และ 50 เหรียญ ให้บรอนตีของ Lv.10–14 หรืออาวุธฝึกอาชีพเป็น +1";
   const text = STORY_TEXT[questId]?.about;
   if (text) return text;
   const q = storyData(questId);
@@ -198,6 +200,17 @@ export function storyAbout(questId: string): string {
 
 /** ส่วนของเควสหลักตามสถานะจากเซิร์ฟเวอร์ · ข้อที่ผ่านแล้ว = ถูก · ข้อปัจจุบัน = ตัวเลขจากเซิร์ฟเวอร์ · ข้อถัดไป = ยังไม่ทำ */
 export function storyParts(view: MainQuestView): QuestPart[] {
+  if(view.questId==="smith-first-forge"){
+    if(view.status==="locked"||view.status==="complete")return [];
+    if(view.status==="available")return [{label:"รับเควสกับบรอน",done:false,now:true}];
+    const p=view.forgePreparation,done=view.status==="ready",review=p?.reviewExisting;
+    return [
+      {label:"แร่ถ้ำผลึก",goal:1,progress:done||review?1:Math.min(1,p?.ore??0),done:done||!!review||(p?.ore??0)>=1},
+      {label:"วัสดุเสริมใช้ปนกันได้",goal:8,progress:done||review?8:Math.min(8,p?.common??0),done:done||!!review||(p?.common??0)>=8},
+      {label:review&&!done?"คุยบรอนทบทวนของที่ตีแล้ว":"ตีของหรืออาวุธฝึกอาชีพเป็น +1",done,...(!done?{now:true}: {})},
+      {label:"ปิดร้านแล้วส่งบรอน",done:false,...(done?{now:true}: {})},
+    ];
+  }
   const q = storyData(view.questId);
   if (!q || view.status === "locked" || view.status === "complete") return [];
   if (view.status === "available") return [{ label: `รับเควสกับ${shortName(view.npc.label)}หน้ากิลด์`, done: false, now: true }];

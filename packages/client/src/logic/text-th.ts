@@ -184,8 +184,13 @@ export const TH = {
     // แชทระบบ (บรรทัดละเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน)
     chatEntered: (mapName: string) => `เข้าสู่${mapName}`,
     // (G15.39) EXP บอกในแชตบรรทัดเดียว (ไม่ขึ้นกลางจอแล้ว) · Job EXP 0 (เลเวลอาชีพเต็ม) ไม่บอก
-    chatExp: (n: number, pct?: number, job?: number) =>
-      `ได้รับ ${n} Base EXP${job ? ` · ${job} Job EXP` : ""}${pct ? ` (มอนเลเวลต่ำกว่าเรา ได้ ${pct}%)` : ""}`,
+    chatExp: (n: number, pct?: number, job?: number, above?: boolean) =>
+      `ได้รับ ${n} Base EXP${job ? ` · ${job} Job EXP` : ""}${pct ? ` (มอนเลเวล${above ? "สูง" : "ต่ำ"}กว่าเรา ได้ ${pct}%)` : ""}`,
+    /** (G4.45) เลเวลห่างจนได้ 0: บอกเหตุผลแทนเลข EXP */
+    chatNoReward: "มอนเลเวลต่ำกว่าเรามากเกินไป ไม่ได้ EXP และของ",
+    /** (G4.45) บนแถบ HP ของกรอบมอน แสดงเฉพาะเมื่อได้ไม่เต็ม */
+    gapExp: (pct: number) => `EXP ${pct}%`,
+    gapDrop: (pct: number) => ` · ของ ${pct}%`,
     chatLevel: (level: number) => `เลเวลอัปเป็น Lv. ${level}`,
     chatPicked: (name: string, qty: number) => `${name} ×${qty}`,
     /** ท่ามอนโดนตอนช่วงหลบของ Dash (HitEvent.dodged ของทีม ก): ลอยเหนือตัวแทนเลขดาเมจ */

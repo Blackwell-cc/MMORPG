@@ -111,13 +111,14 @@ test("ฆ่ามอนได้ EXP ตามตาราง เลเวล�
 test("(G4.27) มอนที่เลเวลต่ำกว่าผู้เล่น 5/8/11 ขึ้นไปให้ EXP และ Job EXP เหลือ 70/40/10% ทั้งรางวัลและที่บันทึก", async () => {
   assert.equal(SLIME_LEAF.level ?? 1, 1);
   // สไลม์ Lv 1 ให้ EXP 12 Job EXP 6 · ปัดลง ไม่ต่ำกว่า 1
-  for (const [level, exp, jobExp, expPct] of [[5, 12, 6, undefined], [6, 8, 4, 70], [9, 4, 2, 40], [12, 1, 1, 10]] as const) {
+  for (const [level, exp, jobExp, expPct] of [[5, 12, 6, undefined], [6, 8, 4, 70], [9, 4, 2, 40], [10, 3, 1, 40], [12, 1, 1, 10], [15, 1, 1, 10], [16, 0, undefined, 0]] as const) {
     const key = `key-level-gap-${level}`;
     const { playerId } = await services.save.loadOrCreatePlayer(key, "Gap");
     await services.save.applyKillReward({ rewardId: `seed-${key}`, playerId, expGained: 1, newLevel: level, newExp: 0 });
     const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
     const a = await join(colyseus, room, key, "Gap");
     room.monster(SLIME)!.state.hp = 1;
+    room.rng = () => 0; // ทุกแถวของตารางดรอปชนะ: ไม่มีของ = เพราะเลเวลห่างเท่านั้น
     await basicHit(room, a);
     await until(() => a.rewards.length === 1, `รางวัลของ Lv ${level}`);
     const r = a.rewards[0]!;
@@ -125,6 +126,8 @@ test("(G4.27) มอนที่เลเวลต่ำกว่าผู้เ
     await room.settleSaves();
     const saved = await services.save.loadOrCreatePlayer(key, "Gap");
     assert.deepEqual([saved.level, saved.exp], [level, exp], `บันทึกของ Lv ${level}`);
+    // (G4.44) ต่ำกว่าเรา 15 ขึ้นไป ไม่มีของตก
+    assert.equal(room.state.drops.size, expPct === 0 ? 0 : 1, `ของตกของ Lv ${level}`);
     await a.sdk.leave();
   }
 });

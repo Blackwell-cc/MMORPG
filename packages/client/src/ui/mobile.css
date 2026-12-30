@@ -93,6 +93,8 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .mp-resist .mp-w{color:#ffb28a}
 .touch-ui .mp-hp{grid-area:2/1/3/3}
 .touch-ui .mp-num{font-size:calc(12px*var(--tk));line-height:calc(12px*var(--tk))}
+.touch-ui .mp-gap{font-size:calc(11px*var(--tk));line-height:calc(12px*var(--tk))}
+.touch-ui .mp-gap em{display:none}
 .touch-ui .mp-sh{grid-area:2/1/3/3;align-self:end;z-index:1;height:3px;border:0;background:none}
 /* จอแคบ: คำว่าแพ้และต้านเหลือลูกศรขึ้นลง ชื่อมอนจึงเต็ม */
 .touch-ui .mpanel{container-type:inline-size}

@@ -64,7 +64,7 @@ import { DAWNSTEAM_GORGE, CLOUDWING_RIDGE, JADECRAG_VALLEY, WHITE_CROWN_GLACIER,
 import { WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { ASSASSIN_BASIC, type MoveBeat, type MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
-import { expAfterLevelGap, expToNextLevel, levelGapPct } from "@upclass/shared/data/progression.ts";
+import { expAfterLevelGap, expToNextLevel, levelGap } from "@upclass/shared/data/progression.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import {
   SKILL_STUN_FALLBACK_MS,
@@ -2731,8 +2731,14 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const rewardId=(m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
-      this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),levelGapPct(rt.state.level,level));
-      const won=(m.calendar.guardian?GUARDIAN_LOOT:OAK_LOOT).filter(row=>row.chancePct===100 || this.rng()*100<row.chancePct);
+      // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
+      const {drop:dropPct}=levelGap(rt.state.level,level);
+      this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level);
+      const won=(m.calendar.guardian?GUARDIAN_LOOT:OAK_LOOT).filter(row=>{
+        const pct=row.chancePct*dropPct/100;
+        return pct>=100 || this.rng()*100<pct;
+      });
+      if(!won.length)continue;
       const at=layoutDrops(this.cfg.collision,m.state,won.length);
       const drops=won.map(({id,qty},i)=>{
         const quality=rollForestQuality(id,newGearId(),this.rng);
@@ -2761,7 +2767,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const meadowTrial = classTrialOn() && this.state.mapId === "meadow-01" && m.def.codexKey && MEADOW_DROPS[m.def.codexKey];
     const jobPool = meadowTrial ? openingJobExp(m.def.exp) : jobExpFromBaseExp(m.def.exp);
     const jobShare = new Map(splitKillExp(jobPool, shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
-    const rolled = planKillDrops({ boosted: id=>!!getServices().boosts?.active(id,"drop"), table: fieldDrops(this.fieldLayout.id,m.def), level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
+    const monsterLevel = m.def.level ?? 1;
+    const rolled = planKillDrops({ boosted: id=>!!getServices().boosts?.active(id,"drop"), dropPct: (id) => levelGap(this.runtimeByPlayerId(id)?.state.level ?? monsterLevel, monsterLevel).drop, table: fieldDrops(this.fieldLayout.id,m.def), level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     /**
      * (G10.27) เยลลี่ธรรมดาที่เป็นของผู้เล่นคนนี้คนเดียวในการตายครั้งนี้ (ลำดับใน rolled)
      * กองที่สมาชิกปาร์ตี้คนอื่นเก็บได้ด้วย (ใครเก็บก่อนได้ก่อน) ไม่นับ จึงไม่ถูกเปลี่ยนเป็นของบทสอนส่วนตัว (ตรงกับ Codex PR #5)
@@ -2782,9 +2789,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if (!rt) continue;
       // รหัสรางวัลรวมรหัสห้อง เพราะรหัสมอนและลำดับชีวิตเริ่มใหม่ทุกครั้งที่เปิดห้องหรือเซิร์ฟเวอร์
       const rewardId = killRewardId(this.roomId, m.id, life, row.playerId);
-      // (G4.27) มอนที่เลเวลต่ำกว่าผู้เล่นมาก ให้ EXP และ Job EXP น้อยลง คิดแยกรายคนในปาร์ตี้
-      const gap = (exp: number) => expAfterLevelGap(exp, rt.state.level, m.def.level ?? 1);
-      this.grantKillExp(rt, m.id, rewardId, gap(row.exp), gap(job), levelGapPct(rt.state.level, m.def.level ?? 1));
+      // (G4.27 G4.43 G4.44) อัตราล่าตามเลเวลและเลเวลห่างจากมอน คิดแยกรายคนในปาร์ตี้ · ได้ 0 ก็ยังนับเควสด้านล่าง
+      const gap = (exp: number) => expAfterLevelGap(exp, rt.state.level, monsterLevel);
+      this.grantKillExp(rt, m.id, rewardId, gap(row.exp), gap(job), monsterLevel);
       // (G11.3) คืนมานาจากการล่าเฉพาะคนที่ตีเอง · ส่วนแบ่งปาร์ตี้ได้ EXP อย่างเดียว (ไม่มีปาร์ตี้ = ทุกแถวตีเอง)
       if (!row.byDamage) continue;
       this.refundHuntMp(rt, row.playerId === killerId ? cast : undefined);
@@ -2847,8 +2854,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    * EXP และ Job EXP ของรางวัลเดียวกัน บันทึกในรายการเดียว (rewardId เดิมไม่บวกซ้ำ ค่าไม่ถอยหลัง)
    * Job Lv ตันที่ jobMaxLevelOf (G4.39 อาชีพ 50 · ก่อนเปลี่ยนอาชีพ 10) · ตัวละคร Lv สูงสุดแล้วยังได้ Job EXP ต่อ · Job ขึ้นได้แต้มสกิลเอง (คิดจาก Job Lv ใน S2C.growth)
    */
-  private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number, jobGained: number, expPct = 100) {
+  private grantKillExp(rt: PlayerRuntime, monsterId: string, rewardId: string, gained: number, jobGained: number, monsterLevel: number) {
     const p = rt.state;
+    const expPct = levelGap(p.level, monsterLevel).exp;
+    const above = monsterLevel > p.level;
     const boosts = getServices().boosts;
     if (boosts?.active(rt.playerId,"base")) gained = Math.floor(gained * 1.5);
     if (boosts?.active(rt.playerId,"job")) jobGained = Math.floor(jobGained * 1.5);
@@ -2873,7 +2882,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       playerId: rt.playerId,
       monsterId,
       expGained: gained,
-      ...(expPct < 100 ? { expPct } : {}),
+      ...(expPct < 100 ? { expPct, ...(above ? { monsterAbove: true as const } : {}) } : {}),
       level: r.level,
       exp: r.exp,
       expToNext: r.expToNext,
@@ -2884,6 +2893,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const jobSave = job ? { jobExpGained: jobGained, newJobLevel: job.jobLevel, newJobExp: job.jobExp, rewardJobId } : {};
     const { save } = getServices();
     const playerId = rt.playerId;
+    // (G4.44) เลเวลห่างเกินไป ไม่ได้อะไรเลย: ไม่มีอะไรต้องบันทึก บอกผู้เล่นอย่างเดียว
+    if (gained <= 0 && !job) {
+      rt.saves = rt.saves.then(() => this.sendToPlayer(playerId, S2C.reward, reward));
+      return;
+    }
     rt.saves = rt.saves
       .then(() => save.applyKillReward({ rewardId, playerId, expGained: gained, newLevel: r.level, newExp: r.exp, ...jobSave }))
       .then(() => this.sendToPlayer(playerId, S2C.reward, rewardJobId!==undefined && rewardJobId!==rt.growth.jobId

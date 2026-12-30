@@ -214,6 +214,8 @@ const SKILL_DENY_MS = 300;
 const TALK_PICTURES = talkPictureUrls();
 /** (G16.40) เสียงทำไม่ได้ดังห่างกันอย่างน้อยเท่านี้ ไม่รัวตอนกดซ้ำ */
 const DENY_GAP_MS = 600;
+/** (G4.45) บอก "ไม่ได้ EXP และของ" ซ้ำได้ทุกเท่านี้ (AUTO ฆ่าหลายตัวต่อนาที) */
+const NO_REWARD_CHAT_MS = 30_000;
 
 export interface FieldSceneDeps {
   link: GameLink;
@@ -591,6 +593,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G18.80 รอบ 5) เฟรมของการเตรียมแถบลัดวาดเฉพาะช่องใต้จอโหลด · -1 = ไม่ได้เตรียม */
   private hotbarWarm = -1;
   private monsterPanel: MonsterPanel | undefined;
+  private noRewardAt = -Infinity;
   /** (G3.12) หุ่นวัดดาเมจ: อยู่ในระยะตีไหม (คิดครั้งเดียวต่อเฟรม) และผลรอบล่าสุดจากห้อง */
   private atDummy = false;
   private dummyRound: DummyRound | undefined;
@@ -876,6 +879,7 @@ export class FieldScene extends Phaser.Scene {
       nextGoal:()=>{const lv=this.link.state?.players?.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf});},
       // ปุ่มเดียวกับรูปโปรไฟล์ซ้ายบน (กด C ได้ผลเดียวกัน)
       openCharacter:()=>document.querySelector<HTMLElement>('[data-hud="portrait"]')?.click(),
+      openShop:id=>this.requestInteract(id,performance.now(),this.link.status==="connected",true),
     });
     this.classPath = new ClassPathControl({
       jobId:()=>this.growthJob,level:()=>this.link.state?.players?.get(this.link.sessionId)?.level,mapId:()=>this.mapId,
@@ -3057,14 +3061,14 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** ขอคุย/เปิดกระดาน 1 ครั้ง (คำขอเดิมยังรอคำตอบอยู่ไม่ส่งซ้ำ) */
-  private requestInteract(npcId: string, now: number, connected: boolean): void {
+  private requestInteract(npcId: string, now: number, connected: boolean, shopOnly=false): void {
     if (!connected) {
       this.hud.notice(TH.notConnected, "warn");
       return;
     }
     // (G10.64) คลิกคนที่เควสหลักให้มาคุย (มีนา ไค ลูน่า) = เปิดบทเควสหลัก · คนอื่นคุยตามปกติ
     const mainPoint=this.mainQuest?.point;
-    if(mainPoint&&this.mainQuest?.near&&questPointNpc(mainPoint,this.npcs)===npcId){this.mainQuest.press();return;}
+    if(!shopOnly&&mainPoint&&this.mainQuest?.near&&questPointNpc(mainPoint,this.npcs)===npcId){this.mainQuest.press();return;}
     if (this.pendingInteracts.find((p) => p.npcId === npcId)) return;
     const requestId = this.newRequestId();
     if (!this.link.sendInteract({ requestId, targetId: npcId })) return;
@@ -3892,7 +3896,14 @@ export class FieldScene extends Phaser.Scene {
     if (!this.roomSeen.firstReward(e)) return;
     // (G15.39 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) EXP ไม่ขึ้นกลางจออีก: บอกในแชตบรรทัดเดียว Base + Job · เลเวลอัปยังขึ้นกลางจอ
     if (e.leveledUp) this.hud.notice(TH.levelUp(e.level), "good");
-    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct, e.jobExpGained) });
+    // (G4.45) เลเวลห่างจนได้ 0: บอกเหตุผล ไม่ซ้ำทุกตัวที่ฆ่า
+    if (e.expPct === 0) {
+      const now = performance.now();
+      if (now - this.noRewardAt > NO_REWARD_CHAT_MS) {
+        this.noRewardAt = now;
+        this.hud.addChat?.({ kind: "combat", text: TH.r8.chatNoReward });
+      }
+    } else this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct, e.jobExpGained, e.monsterAbove) });
     if (e.leveledUp) this.hud.addChat?.({ kind: "system", text: TH.r8.chatLevel(e.level) });
   }
 
