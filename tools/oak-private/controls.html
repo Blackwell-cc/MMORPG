@@ -14,6 +14,7 @@
  </style>
  <section id="panel" hidden><strong>ห้องส่วนตัว · ราชันรากโอ๊ก</strong>
  <p id="status"></p><p>คลิกซ้ายที่บอสเพื่อเปิดไฟต์ บอทจะตามเข้าตี ใช้ WASD เดิน และ Shift พุ่งหลบ<br>1–3 สกิล · 7 ฟื้น HP · 8 ฟื้น MP</p>
+ <p>สตันจากสกิลสูงสุด 0.4 วิ · เมื่อฟื้นกันสตันซ้ำ 8 วิทั้งทีม · ตีโล่แตกยังได้ BREAK 4 วิ</p>
  <label>จำนวนรวมคุณ<select id="size"><option value="1">คนเดียว</option><option value="3">3 คน</option><option selected value="5">5 คน</option><option value="10">10 คน</option></select></label>
  <label>เริ่มที่<select id="phase"><option value="1">เต็มหลอด</option><option value="2">เฟส 2 · 69%</option><option value="3">เฟส 3 · 39%</option></select></label>
  <p>เริ่มใหม่จะล้างรอบซ้อมนี้ ของและ EXP เก็บเฉพาะในห้อง</p><button id="reset">เริ่มรอบใหม่</button></section>
@@ -26,7 +27,7 @@
    if(!init){el("size").value=s.size;el("phase").value=s.phase;init=true}
    el("status").textContent="บอทพร้อม "+s.ready+" / "+(s.size-1)+" · ผู้เข้าตี "+s.engaged+" คน · HP บอส "+(s.hp??0).toLocaleString("en-US")+" / "+(s.max??0).toLocaleString("en-US");
    const timer=Math.floor(s.left/60)+":"+String(s.left%60).padStart(2,"0");
-   el("toggle").textContent="ซ้อม V3 · "+(!s.player?"เชื่อมต่อ":!s.player.hp?"เริ่มใหม่":!s.hp?"จบรอบ":!s.engaged?"บอท "+s.ready:timer)+"  ⚙";
+   el("toggle").textContent="ซ้อม V4 · "+(!s.player?"เชื่อมต่อ":!s.player.hp?"เริ่มใหม่":!s.hp?"จบรอบ":!s.engaged?"บอท "+s.ready:timer)+"  ⚙";
  }catch{}};
  for(const ev of ["mousedown","pointerdown","pointerup","mouseup","click","wheel","contextmenu"])frame.addEventListener(ev,e=>e.stopPropagation());
  el("toggle").onclick=()=>{el("panel").hidden=!el("panel").hidden};

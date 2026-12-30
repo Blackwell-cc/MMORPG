@@ -4,6 +4,7 @@ import type { WorldImages } from "./assets.ts";
 import { SlimeView } from "./slime.ts";
 import { paintBreak } from "./monster-break.ts";
 import { toDemo } from "./units.ts";
+import { OAK_BODY_HEIGHT, OAK_SCALE } from "../../logic/oak-size.ts";
 
 let sheet:HTMLImageElement|undefined;
 type Ctx=CanvasRenderingContext2D;
@@ -23,8 +24,8 @@ export class OakView extends SlimeView {
       sheet.onerror=()=>{sheet=undefined;};
     }
   }
-  override bodyHeight(){return 149;}
-  override barOffset(){return 177;}
+  override bodyHeight(){return OAK_BODY_HEIGHT;}
+  override barOffset(){return 177*OAK_SCALE;}
   override shadowScale(){return 0;} // king.webp includes its own contact shadow.
   windup(start:number,id:string|undefined,area:AreaShape){
     const index=OAK_MOVES.findIndex(m=>"oak."+m.id===id);
@@ -75,6 +76,7 @@ export class OakView extends SlimeView {
     else if(now-this.hitAt<.42){row=7;frame=(now-this.hitAt)*22;}
     c.save();
     c.translate(this.x,this.y);
+    c.scale(OAK_SCALE,OAK_SCALE);
     if(age<2.5 || this.deadAt!==null){
       const t=this.deadAt===null?age/2.5:now-this.deadAt;
       c.save();c.globalAlpha=Math.max(0,1-t);
@@ -98,6 +100,7 @@ export class OakView extends SlimeView {
   }
   private phaseBurst(c:Ctx,t:number){
     c.save();c.translate(this.x,this.y);
+    c.scale(OAK_SCALE,OAK_SCALE);
     c.globalAlpha=.9*(1-t);c.strokeStyle="#fff9ae";c.lineWidth=3;
     c.beginPath();c.ellipse(0,0,62+98*t,24+43*t,0,0,Math.PI*2);c.stroke();
     if(!this.reduced)for(let j=0;j<24;j++){

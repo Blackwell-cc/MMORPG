@@ -2,6 +2,8 @@
 //
 // ไฟล์นี้ตัดสินอย่างเดียวว่าเฟรมนี้ควร "ตี" "เดินเข้าหา" "เดินต่อ" หรือ "เลิก" · ฉากเป็นคนเดิน (ตัวเดินตามคลิกตัวเดิม) และส่งคำขอตี
 // เซิร์ฟเวอร์ยังตรวจระยะ เป้า และดาเมจเองทุกครั้ง
+import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
+import { onOakBody } from "./oak-size.ts";
 import type { Vec2 } from "./input.ts";
 
 export const CLICK_ATTACK = {
@@ -35,7 +37,8 @@ export function monsterUnder(mouse: Vec2, monsters: Iterable<{ id: string; x: nu
     if (!m.alive) continue;
     const foot = Math.hypot(m.x - mouse.x, m.y - mouse.y);
     const body = Math.hypot(m.x - mouse.x, (m.y - 33 - mouse.y) * 0.88);
-    if (body >= CLICK_ATTACK.pickPx * grow && foot > CLICK_ATTACK.footPx * grow) continue;
+    if (body >= CLICK_ATTACK.pickPx * grow && foot > CLICK_ATTACK.footPx * grow
+        && !(m.id === OAK_ID && onOakBody(m.x - mouse.x, m.y - mouse.y))) continue;
     const d = Math.min(foot, body);
     if (d < bestD || (d === bestD && best !== undefined && m.id < best)) {
       best = m.id;

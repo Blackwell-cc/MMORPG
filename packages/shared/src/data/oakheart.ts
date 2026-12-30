@@ -4,6 +4,7 @@ export const OAK_NAME = "สไลม์ราชันรากโอ๊ก";
 // Lock opening contributors per encounter. A spectator never raises the budget.
 export const OAK_COMBAT = {
   maxHp:165000, maxShield:27000, chaseSpeed:102, defense:45, openingMs:12000,
+  skillStunResistancePct:90, controlImmunityMs:8000,
   extraPct:10, maxFighters:10, dashMs:460, dashOverrun:112
 } as const;
 export function oakBudget(fighters:number) {

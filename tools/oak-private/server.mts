@@ -20,10 +20,10 @@ import {applyServerSwitches,serverSwitchesFromEnv} from "../../packages/server/s
 import {calendarFor,clearings} from "../../packages/server/src/rooms/oakheart.ts";
 
 if(process.env.UPCLASS_ENV==="production"||process.env.UPCLASS_ACCOUNTS==="1")throw Error("Local practice only");
-const host="127.0.0.1",port=Number(process.env.OAK_PORT||2693),web=port+2700;
+const host="127.0.0.1",port=Number(process.env.OAK_PORT||2694),web=port+2700;
 const addr="http://"+host+":"+web;
 const base=fileURLToPath(new URL("../../packages/client",import.meta.url));
-const home=clearings[2]!,origin={x:home.x-135,y:home.y+82};
+const home=clearings[2]!,origin={x:home.x-260,y:home.y+14};
 const jobs=["warrior","archer","mage","assassin","warrior","archer","mage","assassin","warrior"];
 const names=["ต้นกล้า","สายลม","ลูน่า","เงาไม้","ศิลา","ปลายฝน","อรุณ","ราตรี","ภูผา"];
 let size=5,phase=1,field:any,owner="",round=0,starting=false;
@@ -211,4 +211,4 @@ const app=await vite({root:base,cacheDir:base+"/../../node_modules/.vite-oak-pri
     }}]});
 await game.listen(port,host);
 await app.listen();
-console.log("Oakheart V3",addr);
+console.log("Oakheart V4",addr);

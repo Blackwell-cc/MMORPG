@@ -54,3 +54,37 @@ test("Oakheart • actual field attack, two eligible players, one bystander, per
     assert.equal(b.rewards.length,1);
   }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();}
 });
+
+test("Oakheart V4 • two Warrior shield bashes deal damage but share one stun window", async()=>{
+  const services=createMemoryServices();
+  const server=await bootFreePort(createServer(services));
+  try{
+    const {room,clock}=await makeRoom(server,{slimes:[],spawn:{x:852,y:1830}});
+    const a=await join(server,room,"oak-bash-first","One");
+    const b=await join(server,room,"oak-bash-second","Two");
+    calendarFor(services).defeat(clock.t,room.roomId,()=>0);
+    room.advance(60100);
+    const king=room.monster("oakheart-slime")!;
+    const bash=async(p:typeof a)=>{
+      (room as any).runtimes.get(p.sessionId).growth.record.skillsLearned["warrior.bash"]=2;
+      await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId:"warrior.bash",
+        aimX:895,aimY:1830,targetId:king.id});
+      room.advance(350);
+      await until(()=>p.actions.some(e=>e.moveId==="warrior.bash" && e.actorId===p.sessionId),"bash");
+      const action=p.actions.find(e=>e.moveId==="warrior.bash" && e.actorId===p.sessionId)!;
+      await until(()=>p.hits.some(h=>h.actionId===action.actionId),"bash landed");
+      const hit=p.hits.find(h=>h.actionId===action.actionId)!;
+      assert.ok(hit.damage>0);
+      assert.equal(hit.stunUntil,king.state.stunUntil);
+      return action.startedAt;
+    };
+    const start=await bash(a);
+    const untilFirst=king.state.stunUntil;
+    assert.equal(untilFirst-start,302+400);
+    await bash(b);
+    assert.equal(king.state.stunUntil,untilFirst);
+    room.advance(100);
+    assert.equal(king.state.stunUntil,0);
+    assert.notEqual(king.state.mode,"stunned");
+  }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();}
+});

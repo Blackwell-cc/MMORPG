@@ -1,6 +1,6 @@
 const {chromium}=require(process.env.UPCLASS_PLAYWRIGHT||"playwright");
 const {mkdirSync}=require("node:fs");
-const host="http://127.0.0.1:"+(Number(process.env.OAK_PORT||2693)+2700);
+const host="http://127.0.0.1:"+(Number(process.env.OAK_PORT||2694)+2700);
 const dir="node_modules/oak-qa/";
 mkdirSync(dir,{recursive:true});
 (async()=>{
@@ -18,14 +18,14 @@ try{
    const s=await read();
    if(s.player && s.ready===s.size-1 && (await p.evaluate(()=>!!window.__upclassGame)))break;
  }
- await p.waitForTimeout(8000);
+ await p.waitForTimeout(16000);
  console.log("start",await read());
  await p.screenshot({path:dir+"start.jpg"});
  for(let t=0;t<72;t++){
    const state=await read();
    if(t===16)await p.keyboard.press("7");
    if(t===25)await p.keyboard.press("2");
-   if(state.engaged===0 && t%4===0)await p.mouse.click(+(process.env.HIT_X||818),+(process.env.HIT_Y||224));
+   if(state.engaged===0 && t%4===0)await p.mouse.click(+(process.env.HIT_X||888),+(process.env.HIT_Y||269));
    if(t===12||t===34||t===70){console.log("status",JSON.stringify(state));await p.screenshot({path:dir+t+".jpg"});}
    await p.waitForTimeout(250);
  }

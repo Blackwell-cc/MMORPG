@@ -2496,9 +2496,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (b.stun) {
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกินช่วงฟรี: สตันจากท่าสั้นลงตามสัดส่วนเดียวกับดาเมจ (โล่แตกสตันเต็มเหมือนเดิม)
       const resist = rt.growth.noviceProfile ? higherMonsterDamagePct(rt.state.level, m.def.level ?? 1) : 100;
-      const until = Math.max(m.state.stunUntil, h.at + Math.round((m.def.shield?.stunMs ?? SKILL_STUN_FALLBACK_MS) * resist / 100));
-      m.stun(until);
-      hit.stunUntil = until;
+      m.skillStun(h.at, Math.round((m.def.shield?.stunMs ?? SKILL_STUN_FALLBACK_MS) * resist / 100));
+      hit.stunUntil = m.state.stunUntil;
     }
   }
 

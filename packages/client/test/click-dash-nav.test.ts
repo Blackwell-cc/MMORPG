@@ -192,3 +192,14 @@ test("G2.16 G12.25 ฉาก: Shift ไม่หยุดอะไร · นำ�
   for (const [from, to] of [["  private beginQuestWalk(", "\n  }\n"], ["  private beginJourney(", "\n  }\n"], ["    this.worldMap.onWalk = (p) => {", "\n    };"]] as const)
     assert.match(part(from, to), /this\.auto\.stop\("กลับมาควบคุมเอง"\);/, from);
 });
+
+test("Oakheart V4 • select enlarged face and sides without stealing nearer targets",()=>{
+  const oak={id:"oakheart-slime",x:400,y:500,alive:true};
+  const face={x:400,y:302};
+  assert.equal(monsterUnder(face,[oak]),oak.id);
+  assert.equal(monsterUnder({x:530,y:400},[oak]),oak.id);
+  assert.equal(monsterUnder({x:400,y:201},[oak]),undefined);
+  assert.equal(monsterUnder(face,[{...oak,alive:false}]),undefined);
+  assert.equal(monsterUnder(face,[{...oak,id:"slime-1"}]),undefined);
+  assert.equal(monsterUnder(face,[oak,{...face,id:"slime-1",alive:true}]),"slime-1");
+});

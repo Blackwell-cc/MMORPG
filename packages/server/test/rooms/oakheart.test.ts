@@ -56,6 +56,9 @@ test("Oakheart • meadow clearings, locked attacks, shield milestones, BREAK an
   b.state.shield=0;b.shieldBroke(64200);
   step(63300);assert.equal(hits.length,0);
   step(64201);assert.equal(moves[1],"oak.tidal-roll");
+  const roll=b.attack;
+  b.skillStun(64201,4000);
+  assert.ok(roll && b.attack===roll,"resisted bash must not cancel the roll after BREAK");
   p.y+=200;step(65451);assert.equal(hits.length,0);step(65911);
   assert.equal(hits.length,1);
   assert.equal(b.state.shield,0);
@@ -192,4 +195,32 @@ test("Oakheart • forecast clipped lane, sweep only travelled ground and cancel
     Object.assign(host,{now:61710});b.update(host,.05);
     assert.equal(b.state.x,pos);assert.equal(b.attack,null);
   }
+});
+
+test("Oakheart V4 • shared immunity expires on time and never suppresses BREAK",()=>{
+  const world=new OakCalendar();
+  world.defeat(0,"x",()=>0);
+  const host:MonsterHost={
+    now:60000,collision:compileCollision(MEADOW_01),rng:()=>.5,sessionOfPlayer:()=>"s",
+    targetablePlayer:()=>undefined,targetablePlayers:()=>[],newActionId:randomUUID,
+    broadcastAction:()=>{},resolveMonsterAttack:()=>{}
+  };
+  const b=new OakBrain(host,world,world.data.visit!);
+  b.skillStun(60000,4000);
+  assert.equal(b.state.stunUntil,60400);
+  assert.equal(b.shieldForHit(60001,3)?.bonusPct,0);
+  for(const at of [60000,60399,60400,66000,68399])b.skillStun(at,4000);
+  assert.equal(b.state.stunUntil,60400);
+  b.skillStun(68400,4000);
+  assert.equal(b.state.stunUntil,68800);
+  b.state.shield=0;
+  b.shieldBroke(72600);
+  b.skillStun(68600,4000);
+  assert.equal(b.shieldForHit(68601)?.bonusPct,35);
+  assert.equal(b.shieldForHit(72599,3)?.bonusPct,38);
+  b.skillStun(72599,4000);
+  b.skillStun(80599,4000);
+  assert.equal(b.state.stunUntil,72600);
+  b.skillStun(80600,2000);
+  assert.equal(b.state.stunUntil,80800);
 });

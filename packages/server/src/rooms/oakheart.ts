@@ -103,6 +103,27 @@ export class OakBrain extends MonsterBrain {
   override interrupt(){return false;}
   override root(){}
   override taunt(){}
+  // One immunity timer per encounter, shared by every attacker. A resisted
+  // hit must not interrupt a cast or spend the boss move cooldown.
+  private controlReadyAt=0;
+  override skillStun(at:number,durationMs:number){
+    if(this.def.typeId!==OAK_ID)return super.skillStun(at,durationMs);
+    if(at<this.controlReadyAt || at<this.state.stunUntil)return;
+    const ms=Math.round(durationMs*(100-OAK_COMBAT.skillStunResistancePct)/100);
+    if(ms<=0)return;
+    this.stun(at+ms);
+    this.controlReadyAt=at+ms+OAK_COMBAT.controlImmunityMs;
+  }
+  override shieldBroke(until:number){
+    super.shieldBroke(until);
+    if(this.def.typeId===OAK_ID)this.controlReadyAt=until+OAK_COMBAT.controlImmunityMs;
+  }
+  override shieldForHit(at:number,extraWindow=0){
+    const def=super.shieldForHit(at,extraWindow);
+    // Only a genuine BREAK grants the damage multiplier.
+    return this.def.typeId===OAK_ID && def && this.state.stunUntil>at && !this.inBreakWindow(at)
+      ? {...def,bonusPct:0} : def;
+  }
   override stun(until:number){
     if(this.attack)this.cooldown[this.actionIndex]=this.host.now+this.attack.move.cooldownMs;
     super.stun(until);
@@ -141,6 +162,7 @@ export class OakBrain extends MonsterBrain {
   }
   private phasePending=false;
   private resetArena(){
+    this.controlReadyAt=0;
     this.phasePending=false;
     this.openedAt=undefined;
     if(this.def.typeId===OAK_ID)Object.assign(this.state,oakBudget(1));
