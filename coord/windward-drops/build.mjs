@@ -20,10 +20,10 @@ for(const m of Object.values(MONSTER_TYPES).filter(m=>m.codexKey?.startsWith('gr
 }
 assert.equal(amber.size,6)
 const benchmark=mean([...amber.values()].map(mean))
-assert.equal(gear.length,17)
-assert.equal(new Set(gear.map(g=>g.id)).size,17)
+assert.equal(gear.length,25)
+assert.equal(new Set(gear.map(g=>g.id)).size,25)
 for(const g of gear){
- if(g.role==='Assassin'&&g.slot!=='head'){
+ if(g.roles.includes('Assassin')&&g.slot.endsWith('hand')){
   const k=KNIVES.find(k=>k.id===g.id)
   assert.equal(k.slot,g.slot)
   assert.equal(g.sell,sellPriceOf(g.id))
@@ -50,11 +50,24 @@ for(const [i,m] of monsters.entries()){
  m.total=sum([...odds.values()])
  assert.ok(m.total<1&&m.eq<1/220)
 }
+const shared=['wr-fin-staff','wr-bell-scepter','wr-atlas','wr-hymnal']
+assert.deepEqual(gear.filter(g=>g.roles.length>1).map(g=>g.id).sort(),shared.sort())
+for(const g of gear){
+ if(shared.includes(g.id))assert.deepEqual(g.roles,['Mage','Cleric'])
+ const clothing=['body','legs'].includes(g.slot)
+ assert.ok(Math.abs(sum(g.rates.map(x=>x[1]))-(clothing ? .00028 : .0008))<1e-10)
+}
+for(const slot of ['body','legs']){
+ const items=gear.filter(g=>g.slot===slot)
+ assert.equal(items.length,5)
+ assert.equal(new Set(items.map(g=>g.sources[0][0])).size,1)
+ assert.ok(Math.abs(sum(items.map(g=>g.rates[0][1]))-.0014)<1e-10)
+}
 for(const r of ['Warrior','Mage','Archer','Assassin','Cleric']){
- const worn=gear.filter(g=>[r,'ทุกอาชีพ'].includes(g.role))
- assert.equal(worn.length,5)
- assert.equal(new Set(worn.map(g=>g.slot)).size,5)
- for(const g of worn.slice(0,3))assert.ok(Math.abs(sum(g.rates.map(x=>x[1]))-.0008)<1e-10)
+ const options=gear.filter(g=>g.roles.includes(r))
+ const choices=['head','body','legs','right-hand','left-hand'].map(slot=>options.filter(g=>g.slot===slot))
+ const hands=['Mage','Cleric'].includes(r)?2:1
+ assert.deepEqual(choices.map(c=>c.length),[1,1,1,hands,hands])
 }
 const value=mean(monsters.map(m=>m.expected))
 console.log({benchmark,value,change:100*(value/benchmark-1),rates:monsters.map(m=>m.eq),loot:monsters[0].loot.map(l=>l.rate)})

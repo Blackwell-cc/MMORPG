@@ -8,12 +8,13 @@ img{width:100%;display:block;border-radius:10px}nav,.tools{display:flex;flex-wra
 section{margin-top:24px;border-top:1px solid #c9b58d;padding-top:20px}.bonus{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bonus div{background:#e6eadf;border-radius:9px;padding:12px 16px}.bonus b{display:block;color:#875011}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}.card{display:flex;flex-direction:column;overflow:hidden;background:#fffcf6;border:1px solid #e1d4bd;border-radius:11px}.desc{padding:11px 13px;display:flex;flex:1;flex-direction:column}.desc strong{font-size:17px}.desc b{font-size:14px;color:#8d5012}.stats{font:600 14px/1.7 Tahoma;color:#165851;margin:8px 0 10px}.src{font-size:14px;margin-top:auto;padding-top:8px;border-top:1px solid #eee0c9}.art{width:100%;aspect-ratio:1;background-size:300% 600%;background-repeat:no-repeat;background-image:url("gear.png")}.mat{background-size:400% 600%;background-image:url("loot.png")}.mob{background-image:url("monsters.png");background-size:300% 200%}.info{font-size:15px;line-height:1.8;margin:12px 0}.note{color:#523712;background:#f0e1c1;padding:12px 15px;border-radius:8px}.rates{display:flex;flex-wrap:wrap;gap:8px}.rates span{background:#fffaf1;border:1px solid #ddd0ba;border-radius:8px;padding:7px 12px}.links{display:flex;gap:17px;flex-wrap:wrap}
 @media(max-width:920px){.grid{grid-template-columns:repeat(3,1fr)}.bonus{grid-template-columns:1fr}.bonus b{display:inline;margin-right:10px}}
 @media(max-width:560px){.grid{grid-template-columns:repeat(2,1fr);gap:6px}.desc{padding:9px}.desc strong{font-size:15px}.desc small,.src,.stats{font-size:13px}header span{font-size:12px}header strong{font-size:13px;letter-spacing:1px}button{padding:7px 10px;font-size:14px}.top{margin-bottom:9px}h2{font-size:20px}}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,45%),1fr));gap:10px;margin-top:14px}.compare a{text-align:center;background:#fff9ef;border:1px solid #ddd2be;padding:9px;border-radius:10px;text-decoration:none}.compare a:nth-child(n+3){border-color:#ba8c47;color:#8d5012}.compare img{max-width:220px;margin:8px auto;object-fit:contain;aspect-ratio:1}.compare .mini{width:48px;height:48px;background:#1f3042;border:1px solid #b7c2c7;border-radius:6px}.art.clothes{background-size:500% 200%;background-image:url("outfits.png")}.art.caster{object-fit:contain;background:#fff8f0;border-radius:0}.switch{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.switch label{font-size:14px;font-weight:bold;display:grid;gap:4px}.switch select{font:inherit;padding:8px;border-radius:6px;color:#114941;background:white;border:1px solid #bbab89}.switch:empty{display:none}
 </style>
 <header><div><strong>UPCLASS ONLINE</strong><span>เนินรวงลม　Lv.36–42</span></div></header>
-<main><div class="top"><h1>ผู้ชี้ทางวายุ <small>เซ็ต Lv.40 · แบบเสนอ</small></h1><div class="links"><a href="#hunt">ดูของที่ดรอป</a><a href="gear.png">ภาพอุปกรณ์</a><a href="loot.png">ภาพวัตถุดิบ</a></div></div>
+<main><div class="top"><h1>ผู้ชี้ทางวายุ <small>เซ็ต Lv.40 · แบบเสนอ</small></h1><div class="links"><a href="#hunt">ดูของที่ดรอป</a><a href="#compare">เทียบคทา</a><a href="outfits.png">เสื้อและกางเกง</a><a href="loot.png">ภาพวัตถุดิบ</a></div></div>
 <a href="party.png"><img src="party.png" alt="ภาพสวมชุดเทียบห้าอาชีพ"></a>
-<section><h2>อุปกรณ์ 5 ช่องต่ออาชีพ</h2><nav id="roles"></nav><div class="grid" id="outfit"></div>
-<p class="info">เสื้อกับกางเกงใช้รหัสเดียวกันทุกอาชีพ เสนอให้ชายเสื้อ เกราะบ่า และผ้าคลุมเปลี่ยนทรงตามคนสวม แต่ละมือถอดสลับอิสระ เลขในภาพและตารางเป็นข้อเสนอก่อนนำลงเกม</p>
+<section id="compare"><h2>เทียบไอคอนคทา</h2><p>สองชิ้นแรกจากเกมเดิม เทียบกับแบบแก้ของเนินรวงลมที่ขนาด 48 พิกเซลและภาพขยาย</p><div class="compare"><a href="../../data/Monster/loot/hollowwood-01/sets/hw-slate-staff.png"><strong>เกล็ดศิลา</strong><img src="../../data/Monster/loot/hollowwood-01/sets/hw-slate-staff.png" alt=""><img class="mini" src="../../data/Monster/loot/hollowwood-01/sets/hw-slate-staff.png" alt=""></a><a href="../../data/Monster/loot/watchtower-01/icons/wt-staff.png"><strong>หอคอย</strong><img src="../../data/Monster/loot/watchtower-01/icons/wt-staff.png" alt=""><img class="mini" src="../../data/Monster/loot/watchtower-01/icons/wt-staff.png" alt=""></a><a href="fin.png"><strong>ครีบเวหา</strong><img src="fin.png" alt=""><img class="mini" src="fin.png" alt=""></a><a href="bell.png"><strong>วงดาวกังวาน</strong><img src="bell.png" alt=""><img class="mini" src="bell.png" alt=""></a></div></section><section><h2>อุปกรณ์ 5 ช่องต่ออาชีพ</h2><nav id="roles"></nav><div class="switch" id="hands"></div><div class="grid" id="outfit"></div>
+<p class="info">หมวก เสื้อ และกางเกงแยกอาชีพ คทาและตำราทั้งสองแบบใช้ร่วมกันได้ระหว่าง Mage กับ Cleric เลือกมือหลักและมือรองเพื่อเทียบการ์ดและสเตตัส ภาพสวมด้านบนเป็นภาพนิ่ง เรทเสื้อและกางเกงที่เสนอแบ่งช่องละ 0.14% เป็น 0.028% ต่ออาชีพ</p>
 <div class="bonus"><div><b>2 ส่วน · ตั้งหลัก</b>HP สูงสุด +26 และ MP สูงสุด +15</div><div><b>3 ส่วน · อ่านทางลม</b>โอกาสคริติคอล +1.5 จุดเปอร์เซ็นต์ และลดดาเมจที่ได้รับ 1%</div><div><b>เกรดเมื่อได้อุปกรณ์</b>ขาว 60% ไม่มีออปชัน · เขียว 25% สุ่ม 1 ค่า · ฟ้า 15% สุ่ม 2 ค่า</div></div>
 <p class="info">นับส่วนหัว เสื้อ กางเกง และกลุ่มอาวุธ มือที่ตรงเซ็ตอย่างน้อยหนึ่งข้างนับ 1 ส่วน สองมือรวมกันนับได้ 1 ส่วน โบนัสสะสมสูงสุดที่ 3 ส่วนตามระบบเดิม ตัวเลขบนการ์ดเป็นค่าพื้นฐานก่อนสุ่ม</p>
 <p class="note" id="extra"></p></section>
@@ -30,16 +31,36 @@ const slots={'head':'ศีรษะ','body':'เสื้อ','legs':'กาง
 const card=(img,tag,name,stat,src,price)=>'<article class="card">'+img+'<div class="desc"><b>'+tag+'</b><strong>'+name+'</strong><div class="stats">'+stat+'</div><div class="src">'+src+'</div><small>ขาย '+price.toLocaleString('en-US')+' เหรียญ</small></div></article>'
 function item(g,filter=-1){
 const sources=g.rates.filter(([i])=>filter<0||filter===i).map(([i,p])=>monsters[i].name+' '+pct(p)).join('<br>')
-return card(art(gear.indexOf(g),3,6),slots[g.slot]+' · '+g.role,g.name,(g.stats==='—'?'':g.stats+'<br>')+g.bonus,sources,g.sell)
+let icon=art(gear.indexOf(g),3,6)
+if(g.slot==='legs'||g.slot==='body')icon=art(classes.indexOf(g.roles[0])+(g.slot==='legs'?5:0),5,2,'clothes')
+if(g.id==='wr-fin-staff'||g.id==='wr-bell-scepter')icon='<img class="art caster" src="'+(g.id==='wr-fin-staff'?'fin':'bell')+'.png" alt="'+g.name+'">'
+return card(icon,slots[g.slot]+' · '+g.roles.join(' / '),g.name,(g.stats==='—'?'':g.stats+'<br>')+g.bonus,sources,g.sell)
 }
-function controls(id,labels,show){
- const buttons=labels.map((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show(i)};el(id).append(b);return b});buttons[0].click()
+function controls(id,labels,show,start=0){
+ const buttons=labels.map((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show(i)};el(id).append(b);return b});buttons[start].click()
 }
 const classes=['Warrior','Mage','Archer','Assassin','Cleric']
 controls('roles',classes,i=>{
- el('outfit').innerHTML=gear.filter(g=>g.role===classes[i]||g.role==='ทุกอาชีพ').map(g=>item(g)).join('')
- el('extra').textContent=['เขาเกลียวศิลารับกับสันหมวก โล่ใช้รูปกระดองดาวทิศและแนวเข็มชี้ทิศ','ครีบเมฆเป็นรูปทรงหัวคทา ลายลมบนชายเสื้อรับกับลายโค้งครีบ','ฮู้ดเลียนรูปว่าว ปลายคันธนูใช้เส้นโค้งของเขาศิลา ซองใช้หางลูกธนูสีรวงทอง','ใช้มีดเข็มทิศชาดสองรหัสเดิม คงค่าพลัง เสนอให้ย้ายแหล่งดรอปจากมอนชั่วคราวและเปลี่ยนกลุ่มโบนัสจากผู้พิทักษ์ช่องผาเป็นผู้ชี้ทางวายุ ต้องตรวจผลกับผู้เล่นเดิมก่อนเชื่อมจริง','คทามีกระดิ่งของวาฬและคัมภีร์สีงาช้าง ปัจจุบันกฎสวมใช้สาย Mage ร่วมกัน เสนอให้แยกสิทธิ์สำหรับของเฉพาะ Cleric สามชิ้นนี้'][i]
-})
+ const choices=gear.filter(g=>g.roles.includes(classes[i]))
+ const picked=new Map()
+ el('hands').replaceChildren()
+ const render=()=>{el('outfit').innerHTML=Array.from(picked.values(),g=>item(g)).join('')}
+ for(const slot of ['head','right-hand','left-hand','body','legs']){
+  const options=choices.filter(g=>g.slot===slot)
+  const initial=options.length>1&&classes[i]==='Cleric'?1:0
+  picked.set(slot,options[initial])
+  if(options.length<2)continue
+  const label=document.createElement('label'),select=document.createElement('select')
+  label.textContent=slots[slot]
+  for(const g of options)select.add(new Option(g.name,g.id))
+  select.selectedIndex=initial
+  select.onchange=()=>{picked.set(slot,options[select.selectedIndex]);render()}
+  label.append(select)
+  el('hands').append(label)
+ }
+ render()
+ el('extra').textContent=['เขาเกลียวศิลารับกับสันหมวก โล่ใช้รูปกระดองดาวทิศและแนวเข็มชี้ทิศ','ครีบเมฆเป็นรูปทรงหัวคทา ลายลมบนชายเสื้อรับกับลายโค้งครีบ','ฮู้ดเลียนรูปว่าว ปลายคันธนูใช้เส้นโค้งของเขาศิลา ซองใช้หางลูกธนูสีรวงทอง','ใช้มีดเข็มทิศชาดสองรหัสเดิม คงค่าพลัง เสนอให้ย้ายแหล่งดรอปจากมอนชั่วคราวและเปลี่ยนกลุ่มโบนัสจากผู้พิทักษ์ช่องผาเป็นผู้ชี้ทางวายุ ต้องตรวจผลกับผู้เล่นเดิมก่อนเชื่อมจริง','คทามีกระดิ่งของวาฬและคัมภีร์สีงาช้าง สลับคทาและตำราของ Mage ได้ทั้งสองช่อง'][i]
+},1)
 controls('hunters',monsters.map(m=>m.name),i=>{
  const m=monsters[i],rare=m.loot[0],herb=m.loot[5]
  el('spot').innerHTML='<article class="card">'+art(i,3,2,'mob')+'<div class="desc"><strong>'+m.name+'</strong>Lv.'+m.levels[0]+'–'+m.levels.at(-1)+'<small>ได้ของชนิดใดก็ได้ '+pct(m.total)+'</small></div></article>'+m.loot.slice(1,5).map((d,j)=>card(art(i*4+j,4,6,'mat'),['วัตถุดิบคราฟต์','ของขาย','ของสะสม','สมบัติ'][j],d.name,'ดรอป '+pct(d.rate),j?'':'แนวทางใช้ทำ'+['ซองลูกธนู','ฮู้ดและกางเกง','โล่และมีดคู่','คทาและคัมภีร์','หมวกเกราะและคันธนู','เสื้อและหน้ากาก'][i],d.sell)).join('')
