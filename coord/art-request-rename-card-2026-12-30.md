@@ -15,3 +15,9 @@
 - [ไอคอนการ์ด 256 × 256](../art/proposals/rename-card/rename-card.png) ภาพ PNG RGBA พื้นใส 94,002 ไบต์ · [manifest](../art/proposals/rename-card/manifest.json)
 - การ์ดหนึ่งใบ โทนกระดาษครีม ขอบทอง เขียวมะกอกและม่วงนุ่ม มีรูปใบหน้ากับสัญลักษณ์สีผม และป้ายชื่อพร้อมขนนกบนใบเดียวกัน ไม่มีข้อความบนภาพ
 - ผ่าน asset_report ขนาดและ alpha และตรวจภาพที่ 40px แล้ว · สถานะรอเจ้าของรับภาพ · เมื่อรับแล้วทีมผูก `service.rename-card` กับภาพนี้ตามขอบเขต G1.41
+
+## เจ้าของอนุมัติภาพ · 30 ธ.ค. 2026
+
+- ไอคอนจริง [rename-card.png](../packages/client/public/art/v93-extra/rename-card.png) อยู่ใน public แล้ว ไบต์ตรงกับภาพที่รับ (256 × 256 RGBA, 94,002 ไบต์)
+- สำหรับ G1.41 ให้ผูก `service.rename-card` ใน `EXTRA_ITEM_ICONS` ที่ `packages/client/src/art/ui/item-art.ts` ไปยัง `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/rename-card.png` · ทีมระบบรับผิดชอบการแจกครั้งเดียวและใช้ชื่อ/สีผมใน transaction ตามสัญญาเดิม
+- เจ้าของสั่งให้เปิดออนไลน์หลังระบบและภาพทดสอบผ่าน · ประสานไฟล์ผ่าน GitHub เพื่อป้องกันเขียนระบบซ้ำกับ `claude/remake-card`
