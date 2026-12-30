@@ -61,6 +61,8 @@ export class TouchHudBar {
   private readonly bagBtn: HTMLButtonElement;
   private readonly menuBtn: HTMLButtonElement;
   private readonly menuBadge: HTMLElement;
+  private points = "";
+  private friendRequests = "";
   private readonly miniBtn: HTMLButtonElement;
   private readonly fold = { quests: false, mini: false };
   private open = false;
@@ -159,8 +161,20 @@ export class TouchHudBar {
   }
 
   setPoints(text: string): void {
+    this.points = text;
+    this.refreshMenuBadge();
+  }
+
+  setFriendRequests(text: string): void {
+    this.friendRequests = text;
+    this.refreshMenuBadge();
+  }
+
+  private refreshMenuBadge(): void {
+    const text = this.friendRequests || this.points;
     this.menuBadge.textContent = text;
     this.menuBadge.hidden = text === "";
+    this.menuBtn.title = this.friendRequests ? `คำขอเป็นเพื่อน ${this.friendRequests} รายการ` : TOUCH_TH.menu;
   }
 
   get menuOpen(): boolean {

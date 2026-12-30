@@ -52,8 +52,8 @@ export const V34 = {
      */
     reserve: { left: 412, right: 423, w: 850 },
   },
-  /** ขวาล่าง: เมนู 4 × 2 ช่อง 81 × 79 ห่าง 90 / 89 (compact.mjs menu) */
-  menu: { anchor: { x: 1896, y: 1056 }, frame: { x: 1540, y: 884, w: 360, h: 180 }, cell: { w: 81, h: 79 }, pitchX: 90, pitchY: 89, cols: 4, rows: 2 },
+  /** ขวาล่าง: เมนู 4 ช่องบนและ 5 ช่องล่าง (G11.38) · ช่องบน 81 × 79 ห่าง 90 / 89 (compact.mjs menu) */
+  menu: { anchor: { x: 1896, y: 1056 }, frame: { x: 1540, y: 884, w: 360, h: 180 }, cell: { w: 81, h: 79 }, pitchX: 90, pitchY: 89, cols: 4, rows: 2, lowerCols: 5 },
 } as const;
 
 /** มุมซ้ายบนของช่องเมนูที่ i (เรียงซ้ายไปขวา บนลงล่าง) */
@@ -61,7 +61,13 @@ export function menuCell(i: number): Box {
   const m = V34.menu;
   const x0 = m.anchor.x - m.cols * m.cell.w - (m.cols - 1) * 9;
   const y0 = m.anchor.y - m.rows * m.cell.h - 10;
-  return { x: x0 + (i % m.cols) * m.pitchX, y: y0 + Math.floor(i / m.cols) * m.pitchY, w: m.cell.w, h: m.cell.h };
+  if (i < m.cols) return { x: x0 + i * m.pitchX, y: y0, w: m.cell.w, h: m.cell.h };
+  // Keep the group width fixed: Party, Friends, Guild, Storage, Settings.
+  // Existing menu IDs retain their indices; Friends is appended as index 8.
+  const gap = m.pitchX - m.cell.w;
+  const width = (m.anchor.x - x0 - (m.lowerCols - 1) * gap) / m.lowerCols;
+  const column = i === 8 ? 1 : i === 4 ? 0 : i - 3;
+  return { x: x0 + column * (width + gap), y: y0 + m.pitchY, w: width, h: m.cell.h };
 }
 
 /** ซ้ายสุดของมินิแมป A ในพิกัดภาพ 1920 (rail ขยายตาม css แผงอื่นตาม canvas อัตราส่วนคงที่ 100/85) */
