@@ -17,6 +17,7 @@ import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
 import { closePage } from "../rooms/page-close.ts";
+import { guildNameOf } from "../guild/guild-service.ts";
 import { logRoomError, roomUncaught, saveFailed } from "../rooms/room-safety.ts";
 import {
   C2S,
@@ -359,6 +360,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
     this.runtimes.set(rt.sessionId, rt);
+    rt.state.guild = guildNameOf(rt.playerId); // (G11.81) ก่อนสถานะแรก
     this.state.players.set(rt.sessionId, rt.state);
     // (G18.73) สวิตช์ UPCLASS_OWNER_FIELDS: ช่องส่วนตัวของตัวเองอยู่ในมุมมองก่อนสถานะแรก
     this.own.show(client, rt.state);

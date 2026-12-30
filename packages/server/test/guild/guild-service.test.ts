@@ -230,3 +230,25 @@ test("G11.7 guild chat reaches members only: not outsiders, forged ids, removed 
   assert.deepEqual((await say("Memb", { channel: "guild", guildId: id }, "memb-first")).heard, [], "the old request again");
   assert.deepEqual((await say("Lead", { channel: "guild", guildId: id })).heard, ["Lead"]);
 });
+
+test("G11.82 names over characters: every seat (reconnecting ones too), and nothing at all while guilds stay the same", async (t) => {
+  const w = await world(t, ["Lead", "Memb", "Outs"]);
+  const tags = new Map<string, string>();
+  let calls = 0;
+  w.room.tagGuild = (sessionId, guild) => { calls++; tags.set(sessionId, guild); };
+  w.act("Lead", { action: "create", name: "Leafbound", ...LOOK });
+  w.join("Lead", "Memb");
+  assert.deepEqual([...tags].sort(), [["Lead", "Leafbound"], ["Memb", "Leafbound"], ["Outs", ""]]);
+
+  const before = calls;
+  for (let i = 0; i < 20; i++) {
+    guildKill(w.ids.Lead!, `kill-${i}`);
+    w.later(3000);
+    pumpGuilds();
+  }
+  assert.equal(calls, before, "hunting never rewrites the names");
+
+  w.seats.find((s) => s.sessionId === "Memb")!.disconnected = true;
+  assert.equal(w.act("Lead", { action: "kick", playerId: w.ids.Memb })?.ok, true);
+  assert.equal(tags.get("Memb"), "", "kicked while reconnecting: the waiting character loses the name too");
+});

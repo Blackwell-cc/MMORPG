@@ -165,5 +165,5 @@ test("G15.42 world.ts ส่งจุดเลขที่ยกแล้ว ไ
   assert.match(obstacles, /y: \(place\?\.y \?\? spec\.at\) - h \/ 2/, "G15.43 ป้ายที่ย้ายลงหลบตามบรรทัดที่วาด");
   assert.match(obstacles, /m\.barOffset\(\)/);
   assert.match(obstacles, /m\.stunLook\(now\)/);
-  assert.match(obstacles, /nameplateText\(p\)/);
+  assert.match(obstacles, /this\.plateWidth\(this\.ctx, p\)/, "ป้ายชื่อและกิลด์ (G11.81)");
 });

@@ -47,6 +47,8 @@ export interface PartyRoomLink {
   send(sessionId: string, type: string, payload: unknown): void;
   /** (G11.62) บอกคนในห้องว่าคนนี้มีปาร์ตี้หรือไม่ */
   mark?(sessionId: string, inParty: boolean): void;
+  /** (G11.81) ชื่อกิลด์บนหัวของคนนี้เปลี่ยน ("" = ไม่มีกิลด์) */
+  tagGuild?(sessionId: string, guild: string): void;
 }
 
 interface Seat extends SeatView {

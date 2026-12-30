@@ -86,6 +86,8 @@ export const PlayerState = schema({
   inParty: t.boolean().default(false),
   /** (G1.40) PlayerView.clericTrial · อาชีพ Cleric · appearance เป็นหน้าที่ผู้เล่นเลือกเสมอ ห้ามใช้บอกอาชีพ */
   clericTrial: t.boolean().default(false),
+  /** (G11.81) PlayerView.guild · ชื่อกิลด์ "" = ไม่มี · guild/guild-service.ts ตั้งตอนเข้าห้องและเมื่อกิลด์เปลี่ยน · ช่องใหม่ต่อท้ายเสมอ */
+  guild: t.string().default(""),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

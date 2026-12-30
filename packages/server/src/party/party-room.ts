@@ -34,6 +34,8 @@ interface SeatState {
   y: number;
   /** (G11.62) PlayerView.inParty */
   inParty?: boolean;
+  /** (G11.81) PlayerView.guild */
+  guild?: string;
 }
 
 /** ส่วนของห้อง Colyseus ที่ตะขอใช้ (FieldRoom และ TownRoom มีครบ) */
@@ -97,6 +99,10 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     mark: (sessionId, inParty) => {
       const p = room.state.players.get(sessionId);
       if (p && p.inParty !== inParty) p.inParty = inParty;
+    },
+    tagGuild: (sessionId, guild) => {
+      const p = room.state.players.get(sessionId);
+      if (p && p.guild !== guild) p.guild = guild;
     },
   };
   for (const [type, action] of MESSAGES) {
