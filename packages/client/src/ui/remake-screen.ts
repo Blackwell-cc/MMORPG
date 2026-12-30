@@ -27,6 +27,7 @@ const markup = (hairstyle: boolean) => `<style>${css}</style><main class="nm-sta
  <p id="rm-error" role="alert"></p>
  <button type="submit" class="nm-submit">ใช้การ์ด</button></form>
  <div class="nm-hero"><div class="nm-preview"><div class="nm-plinth" aria-hidden="true"></div><canvas width="388" height="524"></canvas></div>
+ <button type="button" class="rm-hat" hidden></button>
  <small class="nm-art-status" role="status">กำลังโหลด…</small></div>
  <div class="nm-choices">${hairstyle ? HAIR : KEEP}
  <section class="nm-card nm-colors"><div class="nm-dye-head"><h2>สีผม</h2><button type="button" class="nm-undo">↺ แบบเดิม</button></div><div class="nm-swatches"></div></section></div>
@@ -48,6 +49,8 @@ export class RemakeScreen {
   private drawn = "";
   private version = 0;
   private asked = false;
+  /** ภาพตัวอย่างสวมหมวกจริงไหม · เริ่มที่ถอด: หมวกหลายใบบังผมที่กำลังเลือก (หมวกเกราะปิดทั้งหน้า) */
+  private hatOn = false;
 
   constructor(
     host: HTMLElement,
@@ -81,6 +84,9 @@ export class RemakeScreen {
     if (hair) this.addStyles(flow.sex!);
     this.find(".nm-undo").onclick = () => this.act(() => { flow.pickDye(flow.oldDye); flow.pickStyle(flow.oldStyle); });
     this.find(".rm-close").onclick = () => h.close();
+    const hat = this.find<HTMLButtonElement>(".rm-hat");
+    hat.hidden = !who.gear.head;
+    hat.onclick = () => this.act(() => { this.hatOn = !this.hatOn; });
     this.find(".rm-no").onclick = () => this.act(() => flow.back());
     this.find(".rm-yes").onclick = () => h.confirm();
     this.find("form").addEventListener("submit", (e) => {
@@ -156,8 +162,10 @@ export class RemakeScreen {
 
   private paint(): void {
     const { look } = this.flow;
-    if (look === this.drawn) return;
-    this.drawn = look;
+    const key = look + this.hatOn;
+    if (key === this.drawn) return;
+    this.drawn = key;
+    const gear = this.hatOn ? this.who.gear : { ...this.who.gear, head: undefined };
     const version = ++this.version;
     const status = this.find(".nm-art-status");
     // วาดนอกจอก่อนแล้วค่อยคัดลง: กดสีเร็ว ๆ ไม่กะพริบ และภาพเก่าไม่ทับภาพใหม่
@@ -165,7 +173,7 @@ export class RemakeScreen {
       try {
         const { paintCharacter } = await import("./character-painter.ts");
         const next = document.createElement("canvas");
-        await paintCharacter(next, { job: this.who.job, appearance: look, gear: this.who.gear });
+        await paintCharacter(next, { job: this.who.job, appearance: look, gear });
         if (version !== this.version) return;
         const view = this.find<HTMLCanvasElement>("canvas");
         view.width = next.width;
@@ -221,6 +229,7 @@ export class RemakeScreen {
     this.find("#rm-error").textContent = error ? remakeErrorText(error) : "";
     this.swatches.forEach((b, i) => b.setAttribute("aria-pressed", String(i === f.dye)));
     this.styles.forEach((b, i) => b.setAttribute("aria-pressed", String(f.style?.endsWith("0" + (i + 1)) === true)));
+    this.find(".rm-hat").textContent = this.hatOn ? "ดูตอนถอดหมวก" : "ดูตอนสวมหมวก";
     this.find<HTMLButtonElement>(".nm-undo").disabled = !f.dyeChanged && !f.styleChanged;
     this.find<HTMLButtonElement>(".nm-submit").disabled = !editing || !f.changed || !!live;
     this.find(".nm-stage").inert = !editing;
