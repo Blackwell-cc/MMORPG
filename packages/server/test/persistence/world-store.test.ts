@@ -55,6 +55,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "players",
       "quest_events",
       "quest_progress",
+      "remake_requests",
       "sell_lines",
       "sell_requests",
       "skill_ranks",

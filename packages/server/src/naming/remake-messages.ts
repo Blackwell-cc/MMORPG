@@ -5,7 +5,6 @@ import type { Client } from "colyseus";
 import { S2C, type RemakeCharacterMessage, type RemakeFailReason, type RemakeResult } from "@upclass/shared";
 import { REMAKE_CARD_HAIRSTYLE } from "@upclass/shared/data/remake-card.ts";
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
-import { CLERIC_LOOK } from "@upclass/shared/data/cleric.ts";
 import { getServices } from "../services.ts";
 import { isRequestId } from "../shop/shop-service.ts";
 import { RAW_NAME_LIMIT } from "./name-messages.ts";
@@ -49,8 +48,8 @@ export async function handleRemakeCharacter(client: Pick<Client, "send">, raw: u
     const now = hooks.state();
     if (now) {
       now.name = out.name;
-      // ช่องหน้าตาที่ห้องใช้บอกอาชีพ (CLERIC_LOOK) ไม่ใช่หน้าที่เลือก: คงไว้
-      if (now.appearance !== CLERIC_LOOK && out.appearance) now.appearance = out.appearance;
+      // ห้องที่ยังใช้ช่องหน้าตาบอกอาชีพ ("cleric.sun" ก่อนรวม G1.40) ไม่ใช่หน้าที่เลือก: คงไว้
+      if ((!now.appearance || isAppearance(now.appearance)) && out.appearance) now.appearance = out.appearance;
     }
   }
   if (out.ok) await hooks.refreshBag();
