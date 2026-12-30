@@ -128,6 +128,8 @@ test("G4.33 ตัวละครที่ตันอยู่ที่ Lv 20 (
     const me = () => room.state.players.get(p.sessionId)!;
     assert.deepEqual([me().level, me().exp, me().expToNext], [20, start, 7600], `${round} เข้าห้อง`);
     const slime = room.monster("slime-1")!;
+    // (G4.44) มอน Lv 1 ไม่ให้ EXP กับ Lv 20 แล้ว: ใช้มอนเลเวลเท่ากัน
+    Object.assign(slime, { def: { ...slime.def, level: 20 } });
     slime.state.hp = 1;
     if (slime.state.shield) slime.state.shield = 0;
     await sendAndWait(room, p, C2S.attack, { requestId: newRequestId(), kind: "basic", targetId: "slime-1", aimX: 700, aimY: 600 });

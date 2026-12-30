@@ -30,17 +30,43 @@ export const EXP_TO_NEXT: readonly number[] = [
   47400, // (G4.39) Lv 49 → 50 ต่อจากขั้นก่อนหน้า (+1,400 เท่ากันทุกขั้นตั้งแต่ Lv 45)
 ];
 
-/** (G4.27) มอนที่เลเวลต่ำกว่าผู้เล่นตั้งแต่ below ขึ้นไป ให้ EXP เหลือ pct เปอร์เซ็นต์ (เรียงจากห่างมากไปน้อย) */
-export const LOW_MONSTER_EXP: readonly { below: number; pct: number }[] = [
-  { below: 11, pct: 10 }, { below: 8, pct: 40 }, { below: 5, pct: 70 },
+/**
+ * (G4.44 เจ้าของเลือกแบบ A 30 ธ.ค. 2026 · coord/balance-proposal-v3.md) เลเวลห่างจากมอนได้ EXP และของกี่เปอร์เซ็นต์
+ * diff = เลเวลมอน − เลเวลเรา · แถวแรกที่ diff >= from · มอนต่ำกว่าเรา 15 ขึ้นไปไม่ได้อะไรเลย
+ * แถวมอนสูงกว่าปิดการพาเก็บเลเวลในปาร์ตี้ (คิดรายคน) · ของดรอปเต็มจนมอนต่ำกว่า 10 เพราะมอนสูงสุดในเกมคือ Lv 42
+ */
+export interface LevelGap { exp: number; drop: number }
+export const LEVEL_GAP: readonly (LevelGap & { from: number })[] = [
+  { from: 20, exp: 10, drop: 100 },
+  { from: 15, exp: 30, drop: 100 },
+  { from: 10, exp: 60, drop: 100 },
+  { from: -4, exp: 100, drop: 100 },
+  { from: -7, exp: 70, drop: 100 },
+  { from: -10, exp: 40, drop: 100 },
+  { from: -14, exp: 10, drop: 50 },
+  { from: -Infinity, exp: 0, drop: 0 },
 ];
+/** เปอร์เซ็นต์ EXP และของที่ผู้เล่นเลเวลนี้ได้จากมอนเลเวลนั้น */
+export function levelGap(playerLevel: number, monsterLevel: number): LevelGap {
+  const row = LEVEL_GAP.find((r) => monsterLevel - playerLevel >= r.from) ?? { exp: 100, drop: 100 };
+  return { exp: row.exp, drop: row.drop };
+}
 /** เปอร์เซ็นต์ EXP ที่ผู้เล่นเลเวลนี้ได้จากมอนเลเวลนั้น */
 export function levelGapPct(playerLevel: number, monsterLevel: number): number {
-  return LOW_MONSTER_EXP.find((row) => playerLevel - monsterLevel >= row.below)?.pct ?? 100;
+  return levelGap(playerLevel, monsterLevel).exp;
 }
-/** EXP (หรือ Job EXP) ที่ได้หลังคิดระยะห่างเลเวล · ปัดลง แต่ไม่ต่ำกว่า 1 ถ้าเดิมมี */
+/**
+ * (G4.43 เจ้าของเลือกแบบ A 30 ธ.ค. 2026) EXP และ Job EXP จากการล่าเหลือกี่เปอร์เซ็นต์ตามเลเวลผู้เล่น
+ * ลดที่ EXP ที่ได้ ไม่แก้ EXP_TO_NEXT เลเวลและหลอดของเซฟเดิมจึงไม่ถอย · เควสไม่ใช้ค่านี้
+ */
+export const HUNT_EXP = { fromLevel: 10, pct: 75 } as const;
+export function huntExpPct(playerLevel: number): number {
+  return playerLevel >= HUNT_EXP.fromLevel ? HUNT_EXP.pct : 100;
+}
+/** EXP (หรือ Job EXP) จากการล่าหลังคิดเลเวลห่างและอัตราล่า · ปัดลง แต่ไม่ต่ำกว่า 1 ถ้าเดิมมี · ห่างเกินไป = 0 */
 export function expAfterLevelGap(exp: number, playerLevel: number, monsterLevel: number): number {
-  return exp > 0 ? Math.max(1, Math.floor((exp * levelGapPct(playerLevel, monsterLevel)) / 100)) : 0;
+  const gap = levelGapPct(playerLevel, monsterLevel);
+  return exp > 0 && gap > 0 ? Math.max(1, Math.floor((exp * gap * huntExpPct(playerLevel)) / 10_000)) : 0;
 }
 
 /** EXP ที่ต้องใช้ขึ้นเลเวลถัดไป คืน 0 เมื่อถึงเลเวลสูงสุดแล้ว */
