@@ -118,6 +118,18 @@ function fade(c,x,y,x1,y1,colors){
   const g=c.createLinearGradient(x,y,x1,y1);
   colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));return g;
 }
+// The effect sampler and renderer use the same wrist and blade transforms.
+export function axeMount(id,b,far,motion){
+  const roll=motion?.roll??carry;
+  const turn=far?(motion?.offTurn??1):-Math.cos(Math.PI*roll);
+  const angle=motion?b.hand.a:(id===1?b.hand.a*Math.abs(turn):-16*turn);
+  return {angle,turn,width:(turn<0?-1:1)*Math.max(.12,Math.abs(turn)),offset:far?0:-14*roll,size:.97};
+}
+export function swordPitch(id,b,motion){
+  const pitch=motion||id===2?b.hand.a:29;
+  const clearance=Math.asin(Math.min(1,(-b.hand.y-12)/226))/RAD;
+  return Math.min(pitch,clearance);
+}
 function paint(c,id,r){
   if(!id){dress(c,base,r,0);return}
   const side=id-1,kit=k=>side ^ Number(swap[k]),armor=kit("body"),legs=kit("legs");
@@ -164,17 +176,15 @@ function paint(c,id,r){
   }
   function axe(b,far){
     // The near wrist rolls over as the blade turns forward.
-    const roll=motion?.roll??carry;
-    const turn=far?(motion?.offTurn??1):-Math.cos(Math.PI*roll);
+    const {angle:a,turn,width,offset,size}=axeMount(id,b,far,motion);
     const back=id===1&&!far&&turn>0;
-    const a=motion?b.hand.a:(id===1?b.hand.a*Math.abs(turn):-16*turn);
     pivot(c,b.hand,a,()=>{
       c.save();
       // Keep a visible steel edge when the blade passes edge-on.
-      c.scale((turn<0?-1:1)*Math.max(.12,Math.abs(turn)),1);
+      c.scale(width,1);
       if(!armor&&!back)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
-      if(!far)c.translate(-14*roll,0);
-      c.scale(.97,.97);
+      if(!far)c.translate(offset,0);
+      c.scale(size,size);
       c.drawImage(sheets[0],781,851,260,316,-56,-114,102,218);
       c.drawImage(sheets[0],1036,851,215,316,43,-114,144,218);
       c.restore();
@@ -208,9 +218,7 @@ function paint(c,id,r){
     if(!far){
       // Same downward, inward cut as Warrior. Mirror the art at the
       // handle, then rotate the 45-degree blade to the wrist's pitch.
-      const pitch=motion||id===2?b.hand.a:29;
-      const clearance=Math.asin(Math.min(1,(-b.hand.y-12)/226))/RAD;
-      pivot(c,b.hand,Math.min(pitch,clearance),()=>{
+      pivot(c,b.hand,swordPitch(id,b,motion),()=>{
         // Extend the wrapped grip along the blade axis. Reuse the
         // original pommel without stretching the blade or crossguard.
         function swordSection(x,from,to){

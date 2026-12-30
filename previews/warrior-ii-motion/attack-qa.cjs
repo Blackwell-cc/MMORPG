@@ -31,6 +31,22 @@ const path=require("node:path");
    for(const selector of ['#mirror','#actual','[data-swap="body"]','[data-swap="legs"]']){
      await p.click(selector);await changed(hit);await p.click(selector);await same(hit);
    }
+   for(const [n,col] of [[15,0],[37,0],[84,0],[29,1],[68,1],[120,1]]){
+     await p.click('[data-f="'+n+'"]');
+     const contact=(await shot())[col];
+     await p.click('#fx');const bare=(await shot())[col];
+     assert.notEqual(contact,bare);
+     await p.selectOption('#mode','miss');
+     assert.equal((await shot())[col],bare);
+     await p.click('#fx');const swing=(await shot())[col];
+     assert.notEqual(swing,contact);assert.notEqual(swing,bare);
+     await p.selectOption('#mode','hit');
+     assert.equal((await shot())[col],contact);
+   }
+   await p.click('#reduced');await p.click('#reduced');
+   await p.selectOption('#mode','cancel');await same(rest);
+   await p.click('#fx');await same(rest);await p.click('#fx');
+   await p.click('[data-f="37"]');await p.selectOption('#mode','hit');await same(hit);
    await p.click('[data-speed="0.25"]');
    await p.click('#play');await p.waitForTimeout(230);await p.click('#play');
    assert(Number(await p.inputValue("input"))>37);
@@ -64,6 +80,6 @@ const path=require("node:path");
      return issues;
    });
    assert.deepEqual(bad,[]);assert.deepEqual(errors,[]);
-   console.log("PASS three-hit combos, mirrored playback, timing, stepping, swaps, game scale, return to guard and viewport checks");
+   console.log("PASS FX on/off, miss, cancel, three-hit combos, mirrored playback, timing, stepping, swaps, game scale, return to guard and viewport checks");
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -7,11 +7,12 @@
 header{padding:0 4%;height:62px;background:linear-gradient(#215149,#0c342e);color:#fff2ce;border-bottom:2px solid #ce9342}
 header b,header small,h2,em{font:700 22px Georgia;letter-spacing:1px}header small,em{font-size:13px;letter-spacing:2px}header span{color:#ffd985}
 main{width:min(94%,1440px);margin:0 auto}h1{font-size:26px;margin:0}.bar{margin:16px 0 12px}
-button{font:inherit;cursor:pointer;color:#614421;background:#fff6e2;border:1px solid #bc9051;border-radius:7px;padding:7px 14px;touch-action:manipulation}
+select,button{font:inherit;cursor:pointer;color:#614421;background:#fff6e2;border:1px solid #bc9051;border-radius:7px;padding:7px 14px;touch-action:manipulation}
 button:hover{filter:brightness(1.06)}button[aria-pressed=true]{color:#ffedbf;background:#205348}
 section{border:1px solid #b38c50;border-radius:14px;overflow:hidden;box-shadow:0 7px 19px #59351616}
-.lanes{display:grid;grid-template-columns:1fr 1fr}article{position:relative;text-align:center;background:radial-gradient(ellipse at 50% 61%,#fffdf5 8%,transparent 79%),linear-gradient(140deg,#edba98,#fff1d8 72%);color:#912e20}
-article+article{border-left:1px solid #bc905186;background:radial-gradient(ellipse at 50% 61%,#fffef7 8%,transparent 80%),linear-gradient(220deg,#adcbd7,#fff2d9 72%);color:#1a457b}
+.lanes{display:grid;grid-template-columns:1fr 1fr}article{position:relative;text-align:center;background:radial-gradient(ellipse at 50% 57%,#ae7557,#542e2b 62%,#211723);color:#fff0ce}
+article+article{border-left:1px solid #bd995c;background:radial-gradient(ellipse at 50% 57%,#7894ab,#273c58 62%,#101728)}
+article em{color:#ffbc90}article+article em{color:#9fe0ff}article p{color:#fff4da;text-shadow:0 1px 4px #100d19}
 h2{font-size:clamp(23px,2.55vw,38px);margin:3px 0}article>div{position:absolute;top:3%;width:100%}
 canvas{display:block;width:100%;height:clamp(340px,54vh,590px)}
 article p{position:absolute;bottom:2%;width:100%;margin:0;font-size:16px}
@@ -22,13 +23,13 @@ input{width:100%;margin:0;position:absolute;top:0;left:0;accent-color:#ffd478;cu
 .track i{height:9px;position:absolute;bottom:-9px;border-left:2px solid #ffc772}
 .legend{gap:8px;margin-top:14px;flex-wrap:wrap}.legend button{font-size:13px;padding:3px 9px;border-color:#9aaf93}
 footer{padding:12px 0;color:#795633;font-size:13px;flex-wrap:wrap}footer button{font-size:13px;padding:5px 10px}.buttons,.bar,.row{flex-wrap:wrap}
-@media(max-width:840px){header small,footer span{display:none}header b{font-size:16px}.bar{margin:8px 0}h1{font-size:19px}canvas{height:40vw;min-height:210px}em{font-size:10px}h2{font-size:18px}article p{font-size:12px}nav{padding:12px}button{padding:5px 8px;font-size:13px}.buttons{gap:5px}}
+@media(max-width:840px){header small,footer span{display:none}header b{font-size:16px}.bar{margin:8px 0}h1{font-size:19px}canvas{height:40vw;min-height:210px}em{font-size:10px}h2{font-size:18px}article p{font-size:12px}nav{padding:12px}select,button{padding:5px 8px;font-size:13px}.buttons{gap:5px}}
 @media(max-width:560px){.lanes{grid-template-columns:1fr}article+article{border-left:0;border-top:1px solid #b38c50}article>div{top:3%;text-align:left;padding:0 10px}em{display:none}canvas{height:clamp(196px,29vh,300px)}article p{right:10px;text-align:right}.bar .buttons{width:100%}header{height:43px;font-size:12px}header b{font-size:14px}.legend{gap:5px}.legend button{font-size:11px}#count{font-size:12px}}
 </style>
 <body data-attack>
-<header><b><span>✦</span>　UPCLASS ONLINE</b><small>WARRIOR　 /　 CLASS II</small><div>ห้องฝึกนักรบ　<span>04</span></div></header>
+<header><b><span>✦</span>　UPCLASS ONLINE</b><small>WARRIOR　 /　 CLASS II</small><div>ห้องฝึกนักรบ　<span>05</span></div></header>
 <main>
-<div class="bar"><h1>คอมโบปกติ 3 จังหวะ · ปิดเอฟเฟกต์</h1><div class="buttons"><button id="mirror">กลับด้าน</button><button id="actual">ขนาดในเกม</button><button id="repeat">เล่นวน</button></div></div>
+<div class="bar"><h1>คอมโบปกติ 3 จังหวะ</h1><div class="buttons"><select id="mode" aria-label="ผลการโจมตี"><option value="hit">ตีโดน</option><option value="miss">ตีพลาด</option><option value="cancel">ยกเลิกก่อนฟัน</option></select><button id="fx">เอฟเฟกต์</button><button id="reduced">ลดแสงและแรงสั่น</button><button id="mirror">กลับด้าน</button><button id="actual">ขนาดในเกม</button><button id="repeat">เล่นวน</button></div></div>
 <section>
 <div class="lanes">
 <article><div><em>หมาป่า　 /　 ขวานคู่</em><h2>Berserker</h2></div><canvas></canvas><p></p></article>
