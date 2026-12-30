@@ -229,7 +229,18 @@ async function check() {
       await modal.getByRole("button", {name:"ยกเลิก"}).click();
     }
     await modal.getByRole("button", {name:"กลับไปเลือกอาชีพ"}).click();
-    assert.equal(await modal.locator(".cp-class").count(), 4);
+    const order = await p.evaluate(async () => (await import("/src/logic/class-path.ts")).PATH_ORDER);
+    const shown = () => modal.locator(".cp-class").evaluateAll(cards => cards.map(card => card.dataset.career));
+    assert.deepEqual(await shown(), order);
+    await modal.locator('.cp-class[data-career="archer"] button').click();
+    await checkArt();
+    await show("nightstalker");
+    await view("nightstalker", ["archer","eclipse"]);
+    await follow("eclipse");
+    await view("eclipse", ["nightstalker"]);
+    await p.keyboard.press("Escape");
+    await modal.getByRole("button", {name:"กลับไปเลือกอาชีพ"}).click();
+    assert.deepEqual(await shown(), order);
     await p.keyboard.press("Escape");
     assert.equal(await modal.count(), 0);
     assert.deepEqual(errors, []);
