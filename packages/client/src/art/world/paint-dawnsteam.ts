@@ -2,7 +2,9 @@
 export function paintDawnsteam(c: CanvasRenderingContext2D, file: string, w: number, h: number, ax: number, ay: number, t: number, calm: boolean): void {
   const waters = file === "props/falls.webp" ? [[.64,.76],[.79,.89]] :
     file === "props/pool.webp" ? [[.34,.42],[.71,.68]] :
-    file === "props/vent.webp" ? [[.5,.45]] : [];
+    file === "props/vent.webp" ? [[.5,.45]] :
+    file === "props/ravine.webp" ? [[.54,.70],[.44,.91]] :
+    file === "props/spring-shelf.webp" ? [[.46,.31],[.64,.88]] : [];
   if (!waters.length) return;
   c.save();
   c.translate(-ax,-ay);
