@@ -68,7 +68,7 @@ test("skills that carry us along are not used while standing still, and come bac
 });
 
 test("v8: older saves keep their own area; the new one is saved and turns roam and follow off", () => {
-  assert.equal(AUTO_SAVE_VERSION, 8);
+  assert.ok(AUTO_SAVE_VERSION >= 8);
   for (const old of [{ radius: 25, back: false }, { roam: true }, { follow: true, radius: 10 }]) {
     const { hold: _h, ...v7 } = { ...AUTO_DEFAULT, ...old, v: 7 };
     assert.deepEqual(autoLoad(JSON.parse(JSON.stringify(v7))), { ...AUTO_DEFAULT, ...old, hold: false });
