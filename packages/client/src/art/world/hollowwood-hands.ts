@@ -1,3 +1,4 @@
+import {windBow} from "./windward-fit.ts";
 // G6.39 · Use worn cuts when a grip is approved separately from its bag icon.
 // Grip coordinates are in source pixels. Rig transforms are applied AFTER fitting.
 import type { Rig } from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
@@ -222,7 +223,7 @@ function fitHand(image:Image,fit:HandFit):Painters {
         c.rotate(fit.angle*rad);
         c.drawImage(image,-fit.width/2,-fit.height/2,fit.width,fit.height);
       })};
-    case "bow": return {bow:bowFrame(image,fit)};
+    case "bow": return {bow:fit===FOREST_HAND_FITS["wr-horn-bow"]?makeBow(windBow(),true):bowFrame(image,fit)};
     case "staff": {
       const [x,y]=fit.grip, angle=fit.angle*rad;
       const dx=fit.jewel[0]-x, dy=fit.jewel[1]-y;
