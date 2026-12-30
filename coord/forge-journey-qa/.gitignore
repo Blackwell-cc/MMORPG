@@ -1,2 +1,3 @@
 /[0-9]*/
 /active*.json
+/pr-local.json
