@@ -309,7 +309,7 @@ export function handleGuildAction(
 export const pumpGuilds = pump;
 export { GUILD_ACTION };
 
-// (G11.81) The guild name over each character: set when a player joins a room (FieldRoom, TownRoom) and again here,
+// (G11.85) The guild name over each character: set when a player joins a room (FieldRoom, TownRoom) and again here,
 // in the same round as the action that changed it (create, join, leave, kick, last member out).
 /** "" = no guild. */
 export function guildNameOf(playerId: string): string {

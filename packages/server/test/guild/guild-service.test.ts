@@ -231,7 +231,7 @@ test("G11.7 guild chat reaches members only: not outsiders, forged ids, removed 
   assert.deepEqual((await say("Lead", { channel: "guild", guildId: id })).heard, ["Lead"]);
 });
 
-test("G11.82 names over characters: every seat (reconnecting ones too), and nothing at all while guilds stay the same", async (t) => {
+test("G11.86 names over characters: every seat (reconnecting ones too), and nothing at all while guilds stay the same", async (t) => {
   const w = await world(t, ["Lead", "Memb", "Outs"]);
   const tags = new Map<string, string>();
   let calls = 0;

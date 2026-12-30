@@ -35,7 +35,7 @@ export function mapArt(mapId: string): HudAsset {
   return url ? { key: `art.map.${mapId}.v71`, url } : HUD_ASSETS.meadow;
 }
 
-/** (G11.81) ตัวบาง ใช้กับบรรทัดชื่อกิลด์เหนือหัวเท่านั้น */
+/** (G11.85) ตัวบาง ใช้กับบรรทัดชื่อกิลด์เหนือหัวเท่านั้น */
 const FONT_LIGHT = `${BASE}fonts/Prompt-Light.ttf`;
 const FONT_MEDIUM = `${BASE}fonts/Prompt-Medium.ttf`;
 const FONT_SEMIBOLD = `${BASE}fonts/Prompt-SemiBold.ttf`;
@@ -55,7 +55,7 @@ let fontsPromise: Promise<void> | undefined;
 /** โหลดฟอนต์ทั้งสองน้ำหนักก่อนวาดลง canvas (canvas ไม่สั่งโหลดฟอนต์เอง) ล้มเหลวก็ใช้ฟอนต์สำรองต่อ */
 export function hudFontsReady(): Promise<void> {
   ensureHudStyle();
-  // (G11.81) ตัวบางโหลดแยก ไม่ให้จอโหลดรอ · โหลดเสร็จ ป้ายวัดและวาดใหม่เอง (loadingdone)
+  // (G11.85) ตัวบางโหลดแยก ไม่ให้จอโหลดรอ · โหลดเสร็จ ป้ายวัดและวาดใหม่เอง (loadingdone)
   if (!fontsPromise) void document.fonts.load("300 16px Prompt", "ไทย Aster 123").catch(() => undefined);
   fontsPromise ??= Promise.all([document.fonts.load("500 16px Prompt", "ไทย Aster 123"), document.fonts.load("600 16px Prompt", "ไทย Aster 123")]).then(
     () => undefined,

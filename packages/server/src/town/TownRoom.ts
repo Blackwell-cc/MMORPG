@@ -360,7 +360,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
     }
     this.runtimes.set(rt.sessionId, rt);
-    rt.state.guild = guildNameOf(rt.playerId); // (G11.81) ก่อนสถานะแรก
+    rt.state.guild = guildNameOf(rt.playerId); // (G11.85) ก่อนสถานะแรก
     this.state.players.set(rt.sessionId, rt.state);
     // (G18.73) สวิตช์ UPCLASS_OWNER_FIELDS: ช่องส่วนตัวของตัวเองอยู่ในมุมมองก่อนสถานะแรก
     this.own.show(client, rt.state);

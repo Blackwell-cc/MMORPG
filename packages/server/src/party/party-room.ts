@@ -34,7 +34,7 @@ interface SeatState {
   y: number;
   /** (G11.62) PlayerView.inParty */
   inParty?: boolean;
-  /** (G11.81) PlayerView.guild */
+  /** (G11.85) PlayerView.guild */
   guild?: string;
 }
 

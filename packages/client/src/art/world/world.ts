@@ -2709,7 +2709,7 @@ export class ArtWorld implements WorldRenderer {
 
   /**
    * ป้ายชื่อทุกคน (13 ธ.ค. v71): ยืนใกล้กันแล้วป้ายไม่ทับ ตัวเราอยู่ที่เดิม คนหน้ากว่าได้ที่ก่อน คนหลังยกขึ้น (logic/nameplates.ts)
-   * กรอบป้าย = ข้อความ (กว้างตามจริง) + หลอด HP 103 · บนสุดที่ -170 ล่างสุดที่ -132 (หน่วยเดโม) · มีกิลด์สูงขึ้นอีก 22 (G11.81)
+   * กรอบป้าย = ข้อความ (กว้างตามจริง) + หลอด HP 103 · บนสุดที่ -170 ล่างสุดที่ -132 (หน่วยเดโม) · มีกิลด์สูงขึ้นอีก 22 (G11.85)
    */
   private drawNameplates(ctx: CanvasRenderingContext2D, view: ViewRect): void {
     const k = 1 / UNIT;
@@ -2806,7 +2806,7 @@ export class ArtWorld implements WorldRenderer {
     return this.labelWidths.width(ctx, plateFont(size), text, colour);
   }
 
-  /** (G11.81) ความกว้างป้ายผู้เล่น (หน่วยเดโม ก่อนย่อตามซูม): บรรทัดที่กว้างกว่าระหว่างชื่อกับกิลด์ อย่างน้อยเท่าหลอด HP */
+  /** (G11.85) ความกว้างป้ายผู้เล่น (หน่วยเดโม ก่อนย่อตามซูม): บรรทัดที่กว้างกว่าระหว่างชื่อกับกิลด์ อย่างน้อยเท่าหลอด HP */
   private plateWidth(ctx: CanvasRenderingContext2D, p: WarriorView): number {
     const k = 1 / UNIT;
     const guild = p.guild ? this.labelWidths.width(ctx, plateFont(GUILD_TAG.size * k, GUILD_TAG.weight), guildTagText(p.guild), GUILD_TAG.colour) : 0;

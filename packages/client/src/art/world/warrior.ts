@@ -142,7 +142,7 @@ export class WarriorView {
   maxHp = 1;
   name = "";
   level = 1;
-  /** (G11.81) ชื่อกิลด์จากเซิร์ฟเวอร์ "" = ไม่มี */
+  /** (G11.85) ชื่อกิลด์จากเซิร์ฟเวอร์ "" = ไม่มี */
   guild = "";
   disconnected = false;
   starterOutfit = false;

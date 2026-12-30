@@ -119,7 +119,7 @@ test("ต่อสายใน world.ts: ป้ายผู้เล่นใช
   const plates = body("drawNameplates");
   assert.ok(plates, "หา drawNameplates ไม่เจอ");
   assert.doesNotMatch(plates, /measureText/, "ไม่วัดตรงทุกเฟรมแล้ว");
-  // (G11.81) กว้างเท่าบรรทัดที่กว้างกว่าระหว่างชื่อกับกิลด์ คิดที่เดียว (plateWidth)
+  // (G11.85) กว้างเท่าบรรทัดที่กว้างกว่าระหว่างชื่อกับกิลด์ คิดที่เดียว (plateWidth)
   assert.match(plates, /width: this\.plateWidth\(ctx, p\) \* s,/);
   assert.match(body("plateWidth"), /this\.labelWidth\(ctx, nameplateText\(p\), 18 \* k, PLATE_TEXT_COLOUR\)\) \+ 10 \* k\)/);
   // ctx.font ยังตั้งก่อนจัดป้าย: สถานะ canvas หลังป้ายเหมือนเดิมแม้ไม่ได้วัด

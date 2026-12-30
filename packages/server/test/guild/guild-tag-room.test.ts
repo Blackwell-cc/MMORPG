@@ -1,4 +1,4 @@
-// (G11.81 G11.82) The guild name other players see over a character, through real rooms (town and field) and a real save.
+// (G11.85 G11.86) The guild name other players see over a character, through real rooms (town and field) and a real save.
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
@@ -61,7 +61,7 @@ async function rooms() {
   return { field, town };
 }
 
-test("G11.82 create, join, kick, leave and the last member out change the name at once, in town and field, without moving", async () => {
+test("G11.86 create, join, kick, leave and the last member out change the name at once, in town and field, without moving", async () => {
   const { field, town } = await rooms();
   const lead = await enter(field, "Lead"), watcher = await enter(field, "Watcher");
   const memb = await enter(town, "Memb"), passer = await enter(town, "Passer");
@@ -92,7 +92,7 @@ test("G11.82 create, join, kick, leave and the last member out change the name a
   assert.equal(guildNameOf(lead.id), "");
 });
 
-test("G11.82 the first state already has the name: field, town and a page opened again · the client cannot choose it", async () => {
+test("G11.86 the first state already has the name: field, town and a page opened again · the client cannot choose it", async () => {
   const { field, town } = await rooms();
   const key = async (name: string) => (await services.save.loadOrCreatePlayer(`key-${name}`, name)).playerId;
   // The longest name allowed: 16 letters on screen, 32 code points.
@@ -113,7 +113,7 @@ test("G11.82 the first state already has the name: field, town and a page opened
   assert.equal(seen(faker, again), longest, "a newcomer sees it on those already there");
 });
 
-test("G11.82 a guild that ends outside the guild window (character deleted) is cleared by the next round", async () => {
+test("G11.86 a guild that ends outside the guild window (character deleted) is cleared by the next round", async () => {
   const { field } = await rooms();
   const id = (await services.save.loadOrCreatePlayer("key-Gone", "Gone")).playerId;
   services.save.guilds.create(id, { name: "Shortlived", ...LOOK }, Date.now());
