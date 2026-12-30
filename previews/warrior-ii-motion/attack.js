@@ -4,8 +4,8 @@ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const views=all("canvas"),range=$("input");
 let f=0,speed=1,playing=true,mirror=false,actual=false,repeat=true;
 const labels=[
- [[1,"ตั้งท่า"],[12,"บิดไหล่"],[15,"สับซ้าย"],[17,"ขวานซ้ายกระทบ"],[32,"เหวี่ยงกลับ"],[37,"สับขวา"],[40,"ขวานขวากระทบ"],[51,"ส่งแรง"],[73,"คืนท่า"]],
- [[1,"ตั้งท่า"],[29,"ง้างดาบ"],[33,"ลงน้ำหนัก"],[37,"ฟันเฉียงลง"],[41,"ดาบกระทบ"],[52,"ส่งแรง"],[82,"คืนท่า"]]
+ [[1,"ตั้งท่า"],[15,"ง้างขวานซ้าย"],[24,"Ⅰ　สับซ้าย"],[37,"เหวี่ยงขวานขวา"],[52,"Ⅱ　สับขวา"],[79,"ยกขวานคู่"],[84,"ทิ้งน้ำหนัก"],[100,"Ⅲ　สับคู่"],[128,"คืนท่า"]],
+ [[1,"ตั้งท่า"],[29,"ง้างดาบ"],[44,"Ⅰ　ฟันเฉียงลง"],[68,"ย่อเข่าเก็บแรง"],[86,"Ⅱ　กวาดย้อนขึ้น"],[114,"ยกดาบเหนือหัว"],[120,"ทิ้งน้ำหนัก"],[143,"Ⅲ　ผ่าลงเต็มแรง"],[168,"คืนท่า"]]
 ];
 function size(){
  for(const c of views){c.width=Math.round(c.clientWidth*2);c.height=Math.round(c.clientHeight*2)}
@@ -27,7 +27,7 @@ function draw(){
    const text=labels[i].find(([end])=>f<end)?.[1]??"ตั้งท่า",el=canvas.nextElementSibling;
    if(text!==el.textContent)el.textContent=text;
  });
- range.value=Math.floor(f);$("#count").textContent=String(Math.floor(f)).padStart(2,"0")+" / "+duration;
+ range.value=Math.floor(f);$("#count").textContent=String(Math.floor(f)).padStart(3,"0")+" / "+duration;
 }
 function ui(){
  $("#play").textContent=playing?"หยุดภาพ":"เล่นต่อ";

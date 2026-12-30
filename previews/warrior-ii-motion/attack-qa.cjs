@@ -20,6 +20,10 @@ const path=require("node:path");
    const changed=async orig=>{const next=await shot();assert(next.every((v,i)=>v!==orig[i]))};
    const same=async orig=>{const next=await shot();assert(next.every((v,i)=>v===orig[i]))};
    await p.click('[data-f="0"]');const rest=await shot();
+   for(const n of [15,29,68,84,120]){
+     await p.click('[data-f="'+n+'"]');assert.equal(await p.inputValue("input"),String(n));
+     await changed(rest);
+   }
    await p.click('[data-f="37"]');const hit=await shot();await changed(rest);
    await p.waitForTimeout(140);await same(hit);
    await p.keyboard.press('ArrowLeft');await changed(hit);
@@ -31,7 +35,7 @@ const path=require("node:path");
    await p.click('#play');await p.waitForTimeout(230);await p.click('#play');
    assert(Number(await p.inputValue("input"))>37);
    await p.click('[data-speed="1"]');await p.click('#repeat');
-   await p.click('#restart');await p.waitForFunction(()=>document.querySelector('input').value==='96');
+   await p.click('#restart');await p.waitForFunction(()=>document.querySelector('input').value==='180');
    await same(rest);
    for(const [width,height] of [[1440,810],[390,844],[844,390],[320,640]]){
      await p.setViewportSize({width,height});await p.waitForTimeout(120);
@@ -54,12 +58,12 @@ const path=require("node:path");
        return draw.call(this,img,...args);
      };
      for(let side=0;side<2;side++){
-       for(frame=0;frame<=96;frame+=.5)window.seekFrame(frame);
+       for(frame=0;frame<=180;frame+=.5)window.seekFrame(frame);
        document.getElementById("mirror").click();
      }
      return issues;
    });
    assert.deepEqual(bad,[]);assert.deepEqual(errors,[]);
-   console.log("PASS two strikes, mirrored playback, timing, stepping, swaps, game scale, return to guard and viewport checks");
+   console.log("PASS three-hit combos, mirrored playback, timing, stepping, swaps, game scale, return to guard and viewport checks");
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
