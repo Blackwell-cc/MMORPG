@@ -110,10 +110,10 @@ const FILL_ONCE: Readonly<Partial<Record<HotbarJob, HotbarSave["job"]>>> = { cle
  */
 export function hotbarJob(
   growth: { jobId?: string; combat?: { profile?: string } } | undefined,
-  me?: { archerTrial?: boolean; mageTrial?: boolean; appearance?: string },
+  me?: { archerTrial?: boolean; mageTrial?: boolean; clericTrial?: boolean },
 ): HotbarJob | undefined {
   // (G5.128) Cleric ในห้องเป็น mageTrial ด้วย (ใช้ท่ายิงเวทร่วมกัน) ต้องดูก่อน Mage ไม่งั้นได้แถบของ Mage
-  if (growth?.jobId === "cleric" || me?.appearance === "cleric.sun") return "cleric";
+  if (growth?.jobId === "cleric" || me?.clericTrial) return "cleric";
   if (me?.archerTrial) return "archer";
   if (me?.mageTrial) return "mage";
   const job = growth?.combat?.profile === "novice" ? growth.jobId : undefined;
