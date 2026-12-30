@@ -1460,7 +1460,9 @@ export class FieldScene extends Phaser.Scene {
     if (this.talk?.isOpen && walkedAway(this.talkFrom, this.selfPos())) this.talk.close();
     if (this.talkUnder.update(!!this.hud.windowOpen?.(), !!this.talk?.isOpen)) this.talk?.close();
     if (!this.talk?.isOpen) this.talkFrom = undefined;
-    if (duel && duel.now<duel.spar.start){
+    // (G1.39) จอโหลดแรกยังบังอยู่: กดเมาส์ค้างบนจอโหลดไม่นับเป็นการตี ไม่งั้นห้องเลิกกันโดนทั้งที่ผู้เล่นยังมองไม่เห็น (G1.31)
+    //   ตอนเปลี่ยนแมพ transferTo กันอยู่แล้ว · จอปิดแล้วยังกดค้างอยู่ = ตีได้ตามปกติ
+    if (this.arrival || (duel && duel.now<duel.spar.start)){
       this.leftClick=undefined;
       this.basicQueuedAt=Number.NEGATIVE_INFINITY;
     } else if (this.town && !duel) {

@@ -1,12 +1,14 @@
 {
-  "requests": 127,
+  "revision": "V3",
+  "requests": 133,
   "boss": true,
   "cleft": true,
-  "ripples": 29352,
-  "steam": 55038,
+  "roundtripCleft": true,
+  "ripples": 85224,
+  "steam": 162948,
   "cloudwingRoundtrip": true,
   "wildwoodRoundtrip": true,
-  "return": [
+  "gateArrival": [
     4312,
     5703
   ]

@@ -23,5 +23,5 @@ wm.version=11;wm.source="world.webp";wm.file="packages/client/public/art/atlas/w
 wm.regions.push({zone:"n-01",name:"หุบผาธารอรุณ",mapId:id,reference:"packages/client/public/art/v71/map/"+id+".webp",anchor:zone.anchor,boundary:zone.d});
 save(root+"world-manifest.json",wm);
 const m=read(root+"manifest.json"),props=read(root+"prop-sources.json");
-const records=[...Object.entries(props).map(([file,source])=>({file,source})),...m.tiles.map(t=>({file:t.file,source:"floor.png"})),{file:"floor.webp",source:"floor.png"},{file:"map.webp",source:"layout.json"},{file:"world.webp",source:"atlas-source.png"}];
-save(root+"sources.json",{license:"UPCLASS Online original project artwork",source:"Approved Dawnsteam Gorge V2; original Image Gen thermal props and reused alpine materials",files:records.map(r=>({...r,license:"UPCLASS Online original project artwork"}))});
+const records=[...Object.entries(props).map(([file,source])=>({file,source})),...m.tiles.map(t=>({file:t.file,source:"floor-v3.png + floor.png"})),{file:"floor.webp",source:"floor-v3.png + floor.png"},{file:"map.webp",source:"layout.json"},{file:"world.webp",source:"atlas-source.png"}];
+save(root+"sources.json",{license:"UPCLASS Online original project artwork",source:"Dawnsteam Gorge V3 refinement based on approved V2 concept; original Image Gen thermal props, rocky forests and floor details with reused alpine materials",files:records.map(r=>({...r,license:"UPCLASS Online original project artwork"}))});
