@@ -17,3 +17,10 @@
 - [PR #34](https://github.com/Blackwell-cc/MMORPG/pull/34) รอหัวหน้า Claude ตรวจรวม
 
 งานต่อ G9.118/G9.65/G9.104/G17.23 ตรวจรวมและออนไลน์ · G6.79/G6.80 มอนและบอสเมื่อรับแบบ
+
+## เปิดออนไลน์ 30 ธ.ค. 2026 เวลา 11:50 น.
+
+- รุ่น afcdcbbd เปิด 27 แมป · [PR #34](https://github.com/Blackwell-cc/MMORPG/pull/34) รอรวม main
+- ซ้อมเปิดและ rollback ด้วยสำเนาเซฟผ่าน · ประกาศก่อน 3 นาที · สำรองเซฟจริงครบ 23 ราย โหลดครบ 23 ราย รุ่นข้อมูล 14 · rollback d6775fff
+- ตรวจหน้าใส่รหัส 11/11 · public health ผ่านและมี N-01 · ตรวจ SHA-256 ของไฟล์ dist ทั้ง 7 ตรงต้นฉบับ · ทดสอบด่านไฟล์ภาพตอบ 401 เมื่อยังไม่ล็อกอิน
+- [หลักฐานออนไลน์](../previews/dawnsteam-gorge/online-verification.json) · [ภาพเดินช่องเขาลับ](../previews/dawnsteam-gorge/secret-cleft.jpg) · ยังไม่ได้ใช้บัญชีผู้เล่นจริงผ่านลิงก์ออนไลน์
