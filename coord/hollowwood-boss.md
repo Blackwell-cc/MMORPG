@@ -15,7 +15,7 @@ $env:UPCLASS_HOLLOWWOOD='1'
 node --import tsx --test packages/client/test/guardian-look.test.ts packages/server/test/rooms/guardian.test.ts packages/server/test/equipment/assassin-maple.test.ts
 ```
 
-G17.3 เหลือตรวจหลายบัญชีและเสียงก่อนปล่อยรวม บันไดป่า V1 ไม่ผ่านทั้งสามแบบ · [V2 รอเลือกภาพเท่านั้น](../previews/forest-stairs-boss/)
+G17.3 เหลือตรวจหลายบัญชีและเสียงก่อนปล่อยรวม บันไดป่า V1 ไม่ผ่านทั้งสามแบบ · [รับ C จาก V2](../previews/forest-stairs-boss/) · G6.4 Codex ส่ง[ภาพเทียบ Warrior สามขนาดที่นาฬิกาแดด](../previews/forest-stairs-boss/compare.png) รอเลือกขนาดและสคริปต์เรนเดอร์ใน previews/forest-stairs-boss/ บน codex/guardian-runtime ไม่แตะรหัสเกมหรือข้อมูลผู้เล่น
 
 ## G6.4 · คอและปกเสื้อผู้พิทักษ์วงปี รอบ 4
 
