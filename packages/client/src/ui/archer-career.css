@@ -6,9 +6,9 @@
 .ac-map,.ac-page,.wc-profile{--paper:#fff4dd}
 .ac-cover{--wash:#fff0d5c9;position:relative;flex:none;aspect-ratio:3/4;overflow:hidden;background-color:var(--paper);background-size:201% 201%;background-position:.25% .25%;background-repeat:no-repeat;isolation:isolate}
 [data-career=archer]>.ac-cover{--wash:#f6f0cfc9;background-size:cover;background-position:center}
-[data-career=dragonbane]>.ac-cover{--wash:#e7f2ffb0;background-position:99.75% .25%}
-[data-career=nightstalker]>.ac-cover{--wash:#ffdfd6b6;background-position:.25% 99.75%}
-[data-career=eclipse]>.ac-cover{--wash:#ffd9c294;background-position:99.75% 99.75%}
+[data-career=dragonbane]>.ac-cover{--wash:#e7f2ff92;background-position:99.75% .25%}
+[data-career=nightstalker]>.ac-cover{--wash:#f3e5f1a5;background-position:.25% 99.75%}
+[data-career=eclipse]>.ac-cover{--wash:#ffdfcca6;background-position:99.75% 99.75%}
 /* Tint only the scenery. Leave the portrait at full contrast over a soft ground shadow. */
 .ac-cover::before,.ac-cover::after{content:"";position:absolute;pointer-events:none}
 .ac-cover::before{z-index:-2;inset:0;background:radial-gradient(ellipse 51% 57% at 49% 7%,transparent 40%,#fff3db4a 76%,var(--paper)),linear-gradient(var(--wash) 15%,#fff2dcde 49%,var(--paper) 90%)}
@@ -104,4 +104,23 @@
   .wc-compact.wc-choosing:has(.ac-map) footer button{padding-inline:8px}
   .wc-compact:has(.ac-page,.ac-map) footer>span{display:none}
   .wc-compact:has(.ac-page,.ac-map) h2{font-size:17px}
+}
+
+/* Wide Archer silhouettes share the Warrior card footprint. Keep the skyline clear of the lock. */
+.ac-cover.ac-fit{--bar:0px;background-size:201% calc(201% - 2 * var(--bar))}
+.ac-cover.ac-fit:has(>.wc-lock){--bar:30px}
+[data-branch=dragon]>.ac-fit{background-position-y:calc(.25% + var(--bar))}
+.ac-fit img{width:98%;height:min(78%,calc(95% - var(--bar)));left:1%;bottom:5%;object-fit:contain;object-position:center bottom}
+.ac-map .ac-card>.ac-fit{width:54%;aspect-ratio:auto}
+.ac-card:has(>.ac-fit) .ac-label{padding-inline:9px}
+.ac-card:has(>.ac-fit) strong{overflow-wrap:anywhere}
+.ac-page>.ac-fit{width:min(48vw,720px);aspect-ratio:1.15}
+.wc-compact .ac-fit:has(>.wc-lock){--bar:21px}
+@media(min-width:701px){
+  .wc-compact .ac-map .ac-card>.ac-fit{width:47%;height:100%;--bar:0px}
+  .wc-compact .ac-card:has(>.ac-fit) .ac-label{padding:4px}
+}
+@media(max-width:700px){
+  .wc-compact .ac-map .ac-card>.ac-fit{width:100%;aspect-ratio:1}
+  .wc-compact .ac-card:has(>.ac-fit) .ac-label{padding-inline:2px}
 }
