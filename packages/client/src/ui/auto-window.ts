@@ -1,4 +1,3 @@
-import { portrait as sunPortrait } from "../art/world/cleric-art.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { forestIcon } from "../art/world/forest-view.ts";
@@ -38,6 +37,7 @@ const MONEY_ROW = 64;
 const ACTION_ROW = 53;
 
 export interface AutoWindowContext {
+  clericPortrait?: string | undefined;
   config: AutoChoice;
   slots: HotbarLayout;
   ranks: Record<string, number>;
@@ -225,9 +225,9 @@ export class AutoWindow {
     const ranges = [...d.querySelectorAll<HTMLButtonElement>(".au-range-open")];
     for (const b of ranges) b.onclick = () => ctx.range(!more.hidden);
     find("header span").textContent = ctx.area;
-    const cleric=ctx.mage && import.meta.env?.DEV && import.meta.env.VITE_UPCLASS_CLERIC==="1" && new URLSearchParams(location.search).get("cleric")==="1" ? sunPortrait() : undefined;
+    const cleric=ctx.clericPortrait;
     find(".au-basic").textContent = cleric ? "ยิงแสงสุริยัน" : ctx.archer ? "ยิงธนูโจมตีธรรมดา" : ctx.mage ? "ใช้เวทโจมตีธรรมดา" : "ใช้การโจมตีธรรมดา";
-    find<HTMLImageElement>(".au-scene img").src = cleric ? cleric.url : ctx.archer ? archerArt : ctx.mage ? mageArt : HUD_ASSETS.hero.url;
+    find<HTMLImageElement>(".au-scene img").src = cleric ? cleric : ctx.archer ? archerArt : ctx.mage ? mageArt : HUD_ASSETS.hero.url;
     find(".au-party").textContent = ctx.following ? "กำลังติดตามสมาชิก" : ctx.inParty ? "อยู่ในปาร์ตี้" : "ยังไม่มีปาร์ตี้";
     const targets = find(".au-targets");
     const bar = find(".au-bar");

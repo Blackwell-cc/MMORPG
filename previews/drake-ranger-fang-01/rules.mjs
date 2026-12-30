@@ -1,0 +1,62 @@
+// Trial only. One direct ray with two lateral gusts per direct contact.
+export function stats(level) {
+  const n=Math.min(10,Math.max(1,level))-1
+  return {main:180+15*n, side:30+5*n, limit:5+Math.round(2*n/9), mp:13+Math.round(6*n/9)}
+}
+const marks=new WeakMap()
+export function stacks(owner,m,now){
+  const mark=marks.get(owner)?.get(m)
+  return mark && mark.spawn===m.spawnSeq && mark.until>now ? mark.count : 0
+}
+export function mark(owner,m,now){
+  const count=Math.min(3,stacks(owner,m,now)+1)
+  if(!marks.has(owner)) marks.set(owner,new WeakMap())
+  const value={spawn:m.spawnSeq,count,until:now+5000}
+  marks.get(owner).set(m,value)
+  return {...value,owner:owner.sessionId}
+}
+export function fan(flight,direct,mobs,level,visible,hit){
+  const {dx,dy,x,y,length}=flight.ray
+  const {limit,side,main}=stats(level)
+  const seen=flight.pierced
+  function strike(m,wing){
+    if(seen.has(m.id)||!m.alive||seen.size>=limit)return
+    seen.add(m.id)
+    hit(m,seen.size-1,wing?side:main,wing)
+  }
+  for(const {m} of direct)strike(m,false)
+  // Keep the main corridor free for subsequent ticks. A side hit cannot fork again.
+  for(const {m:origin} of direct){
+    if(seen.size>=limit)break
+    const wings=[]
+    for(const m of mobs){
+      if(!m.alive||seen.has(m.id)||m.shieldedFrom(flight.ray))continue
+      const a=m.state.x-x,b=m.state.y-y,along=a*dx+b*dy
+      if(along<0||along>length||Math.abs(a*dy-b*dx)<=48+m.def.bodyRadius)continue
+      const u=m.state.x-origin.state.x,v=m.state.y-origin.state.y
+      const d=((u*dx+v*dy)/82)**2+((u*dy-v*dx)/158)**2
+      if(d<=1&&visible(origin.state,m.state)&&visible(flight.ray,m.state))wings.push({m,d,sign:Math.sign(u*dy-v*dx)})
+    }
+    wings.sort((a,b)=>a.d-b.d||a.m.id.localeCompare(b.m.id))
+    const spent=new Set()
+    for(const {m,sign} of wings){
+      if(spent.has(sign))continue
+      spent.add(sign)
+      strike(m,true)
+    }
+  }
+}
+
+
+// Count only distinct targets in the shaft's path. The count lives on
+// the flight, so subsequent server ticks retain it but the next shot cannot.
+export function penetration(flight,rank){
+  const order=flight.order=(flight.order??0)+1
+  return {rank,order,pct:Math.min(3,order-1)*rank*2}
+}
+export function adjusted(damage,pct){
+  return Math.round(damage*(100+pct)/100)
+}
+export function trialRank(rank){
+  return Number.isInteger(rank)&&rank>=0&&rank<=5
+}
