@@ -120,3 +120,7 @@ Codex ทำ codex/queen-loot-skill ใน skills/upclass-field-boss/ และ 
 ### G6.131 · codex/queen-assassin-hands
 
 เจ้าของรับ [รางวัล 13 ชิ้น](../previews/forest-stairs-loot/) แยกมีดราชินี fsq-dagger มือหลัก และ fsq-dagger-off มือรอง สุ่มอิสระข้างละ 2.5% แลกข้างละ 5 เศษ นับมือหลักเป็นหนึ่งแต้มเซ็ต ตรวจสเตตัสรวมและสมุด 390/1300 แล้ว G6.131 เหลือต่อระบบเกมและเซฟแยกชิ้น ยังไม่เปลี่ยนเกมออนไลน์
+
+### G6.131 · codex/queen-solar-fit
+
+จอง previews/forest-stairs-queen-fit/ สำหรับ [ภาพนิ่งเคียวสุริยันชาด 5 อาชีพ](../previews/forest-stairs-queen-fit/) เจ้าของรับสมดุลมีด G7.139 แล้ว ภาพนี้รอตรวจ ไม่เปลี่ยนเกม ข้อมูลผู้เล่น หรือคิวออนไลน์
