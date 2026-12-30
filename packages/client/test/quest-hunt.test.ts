@@ -12,8 +12,8 @@ const view = (o: Partial<MainQuestView> = {}): MainQuestView => ({
 });
 
 test("an active hunt goal that is not done names its monster type and counted levels", () => {
-  assert.deepEqual(questHunt(view(), "meadow-01"), { typeId: "goblin.rookie", minLevel: 9, maxLevel: 9 });
-  assert.deepEqual(questHunt(view({ questId: "main-return-02" }), "meadow-01"), { typeId: "puffcap.sleepy", minLevel: 2, maxLevel: 3 });
+  assert.deepEqual(questHunt(view(), "meadow-01"), { typeId: "goblin.rookie", questId: "main-return-06", minLevel: 9, maxLevel: 9 });
+  assert.deepEqual(questHunt(view({ questId: "main-return-02" }), "meadow-01"), { typeId: "puffcap.sleepy", questId: "main-return-02", minLevel: 2, maxLevel: 3 });
 });
 
 test("no goal when the quest is not active, the hunt is full, the step is not a hunt, or we are on another map", () => {

@@ -156,6 +156,10 @@ export interface LinkEvents {
   nameRequired: (e: NameRequiredEvent) => void;
   /** (แชมป์ G1.2) ผลการตั้งชื่อ (S2C.nameResult) */
   nameResult: (e: NameResult) => void;
+  /** (G1.41) ผลใช้การ์ดเปลี่ยนชื่อและสีผม (S2C.remakeResult) */
+  remakeResult: (e: import("@upclass/shared").RemakeResult) => void;
+  /** (G1.41) การ์ดที่แจกยังรออยู่ กระเป๋าเต็ม (S2C.remakeCardWaiting) */
+  remakeCardWaiting: () => void;
   /** (แชมป์ G10.19) ขั้นบทสอนของเรา (S2C.tutorial) ตอนเข้าห้อง ต่อใหม่ และเมื่อเปลี่ยน · ไม่มาเลย = เซิร์ฟเวอร์นี้ไม่มีบทสอน */
   tutorial: (e: TutorialEvent) => void;
   /** (แชมป์ G10.19) ผลยืนยันกับเจ้าหน้าที่กิลด์ (S2C.tutorialResult) */
@@ -250,6 +254,8 @@ export interface GameLink {
    * ห้องที่ไม่มีตัวรับตัดการเชื่อมต่อ: ฉากส่งเฉพาะหลังได้ S2C.nameRequired (เซิร์ฟเวอร์รองรับ)
    */
   sendChooseName?(msg: ChooseNameMessage): boolean;
+  /** (G1.41) ใช้การ์ดเปลี่ยนชื่อและสีผม (C2S.remakeCharacter) · requestId เดิมได้ผลเดิม · ส่งเฉพาะเมื่อมีการ์ดในกระเป๋า */
+  sendRemake?(msg: import("@upclass/shared").RemakeCharacterMessage): boolean;
   /**
    * (แชมป์ G10.19) ยืนยันสมัครกิลด์ / ส่งเควสกับเจ้าหน้าที่กิลด์ · requestId เดิมได้ผลเดิม ไม่ให้ของซ้ำ
    * ฉากส่งเฉพาะเมื่อเคยได้ S2C.tutorial แล้ว (เซิร์ฟเวอร์รองรับ) เพราะห้องที่ไม่มีตัวรับจะตัดการเชื่อมต่อ

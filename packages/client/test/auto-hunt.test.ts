@@ -110,7 +110,7 @@ test("G12.14 AUTO save v5: old saves tick the new Archer attacks once; an Archer
 });
 
 test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · เซฟเก่าติ๊กฟันฉับ โล่ผลักให้ครั้งเดียว · ว่าง = ว่าง · พักหายใจลึกไม่ใช่ท่าล่า",()=>{
-  assert.equal(AUTO_SAVE_VERSION,7);
+  assert.equal(AUTO_SAVE_VERSION,9);
   assert.ok(AUTO_DEFAULT.skills.includes("novice.slash") && AUTO_DEFAULT.skills.includes("novice.push"));
   assert.ok(!AUTO_DEFAULT.skills.includes("novice.breath"));
   assert.ok(AUTO_DEFAULT.skills.length<=80,"autoChoice keeps at most 80");
@@ -120,7 +120,7 @@ test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · �
   assert.ok(old.includes("warrior.skill1") && old.includes("novice.slash") && old.includes("novice.push"),"Novice เก่าที่แถบเปลี่ยนเป็นฟันฉับใช้ AUTO ต่อได้");
   assert.deepEqual(autoLoad({skills:[],v:5}).skills,[],"ว่าง = ผู้เล่นเลือกเอง");
   assert.ok(!autoLoad({skills:["warrior.skill1"],v:6}).skills.includes("novice.slash"),"v6 = เลือกเองแล้ว ไม่เติม Novice");
-  assert.deepEqual(autoLoad({skills:["warrior.skill1"],v:7}).skills,["warrior.skill1"],"v7 = เลือกเองแล้ว ไม่เติม");
+  assert.deepEqual(autoLoad({skills:["warrior.skill1"],v:AUTO_SAVE_VERSION}).skills,["warrior.skill1"],"รุ่นล่าสุด = เลือกเองแล้ว ไม่เติม");
   assert.ok(autoChoice({skills:["novice.slash","novice.vigor"]}).skills.includes("novice.slash"),"อ่านกลับได้ · ติดตัวทิ้ง");
   assert.ok(!autoChoice({skills:["novice.vigor"]}).skills.includes("novice.vigor"));
   const c=autoChoice(null);

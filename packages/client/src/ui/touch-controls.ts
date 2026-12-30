@@ -28,6 +28,8 @@ export interface TouchView extends TouchFaces {
   auto: boolean;
   /** ป้ายปุ่มคุย/ตรวจ · undefined = ไม่มีใครให้คุย */
   talk: string | undefined;
+  /** (G10.79) ป้ายปุ่มไปต่อ (นำทางไปขั้นถัดไปของเควส) · undefined = ไม่มีที่ต้องไป */
+  go: string | undefined;
   /** มานาไม่พอใช้สกิลนี้ */
   noMana(skillId: string): boolean;
 }
@@ -95,8 +97,9 @@ html[data-touch] :is(.ahud-hotbar>:is(canvas,.ahud-hit,.ahud-tip),.ahud-help,.to
 .tctl-num{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;font-weight:700;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
 .tctl-count{position:absolute;right:-4px;bottom:-4px;min-width:20px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#102b2d;border:1px solid #dfb463;font-size:12px;line-height:15px;text-align:center;pointer-events:none}
 .tctl-text{position:relative;font-size:12px;line-height:1.1;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none}
-.tctl-btn[data-touch=talk]{border-color:#fff2c4;background:linear-gradient(#ffe7a6,#d99a3c)}
-.tctl-btn[data-touch=talk] .tctl-text{font-size:16px;font-weight:700;color:#3a2413;text-shadow:none}
+.tctl-btn:is([data-touch=talk],[data-touch=go]){border-color:#fff2c4;background:linear-gradient(#ffe7a6,#d99a3c)}
+.tctl-btn:is([data-touch=talk],[data-touch=go]) .tctl-text{font-size:16px;font-weight:700;color:#3a2413;text-shadow:none}
+.tctl-btn[data-touch=go] .tctl-text{font-size:13px}
 .tctl-full{left:calc(var(--sl) + 32px);bottom:calc(var(--sb) + ${STICK_ZONE.height + 26}px);width:44px;height:44px;transform:translate(-50%,50%)}
 .tctl-full.down{transform:translate(-50%,50%) scale(.93)}
 .tctl-full svg{width:22px;height:22px;fill:none;stroke:#fff1ce;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -161,7 +164,7 @@ export class TouchControls {
     this.base = this.div("tctl-base", this.zone);
     this.knob = this.div("tctl-knob", this.zone);
     this.listenStick();
-    for (const id of ["attack", ...SKILL_BUTTONS, "dash", "swap", ...POTION_BUTTONS, "auto", "talk"] as const) this.makeButton(id);
+    for (const id of ["attack", ...SKILL_BUTTONS, "dash", "swap", ...POTION_BUTTONS, "auto", "talk", "go"] as const) this.makeButton(id);
     this.full = this.makeFullscreen();
     this.listenScene();
     const lost = () => this.cancel();
@@ -214,12 +217,14 @@ export class TouchControls {
     const swap = this.at("swap");
     swap.el.hidden = page.pages < 2 || !!v.talk;
     this.setFace(swap, `swap|${this.page % page.pages}|${page.pages}`, () => this.text(`${(this.page % page.pages) + 1}/${page.pages}`));
-    const talk = this.at("talk");
-    if (talk.el.hidden !== !v.talk) {
-      talk.el.hidden = !v.talk;
-      this.lift(talk);
+    for (const id of ["talk", "go"] as const) {
+      const b = this.at(id), label = v[id];
+      if (b.el.hidden !== !label) {
+        b.el.hidden = !label;
+        this.lift(b);
+      }
+      if (label) this.setFace(b, `${id}|${label}`, () => this.text(label));
     }
-    if (v.talk) this.setFace(talk, `talk|${v.talk}`, () => this.text(v.talk!));
     for (const b of this.buttons.values()) this.holdTip(b, now);
   }
 
@@ -350,12 +355,15 @@ export class TouchControls {
       if (tapped) this.pressUp(id);
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) el.addEventListener(type, up);
+    // (G10.79) ปุ่มที่หายไปใต้นิ้ว (ไปต่อ คุย): เบราว์เซอร์ส่งเมาส์จำลองตามหลังการแตะลงฉากแทน = ตีลมแล้วการนำทางหยุดทันที
+    el.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   }
 
   /** ตี สกิล ยา พุ่ง คุย ทำทันทีที่แตะ (สกิลธนูกดค้างยิงซ้ำได้เหมือนกดเลขค้าง) */
   private pressDown(id: TouchButtonId, b: Button): void {
     if (id === "attack") return this.host.attack();
-    const key = id === "dash" || id === "talk" ? id : b.key;
+    // ไปต่อ = ปุ่มเดียวกับคุย (E): ฉากตัดสินลำดับเดียวกัน
+    const key = id === "dash" || id === "talk" ? id : id === "go" ? "talk" : b.key;
     if (!key) return;
     b.pressed = key;
     this.host.press(key);

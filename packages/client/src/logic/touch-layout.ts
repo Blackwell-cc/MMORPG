@@ -1,6 +1,6 @@
 // (G2.21) ตำแหน่งปุ่มมือถือ: ระยะจากขวาและล่างถึงกลางปุ่ม (px) · ไม่มี DOM · เจ้าของไฟล์: แชมป์
 // (G2.24 เจ้าของสั่ง 29 ธ.ค. 2026) ปุ่มเล็กลงและชิดมุมขวาล่าง แนวตั้งกับแนวนอนวางเหมือนกัน
-export type TouchButtonId = "attack" | "skill1" | "skill2" | "skill3" | "skill4" | "dash" | "swap" | "potion1" | "potion2" | "auto" | "talk";
+export type TouchButtonId = "attack" | "skill1" | "skill2" | "skill3" | "skill4" | "dash" | "swap" | "potion1" | "potion2" | "auto" | "talk" | "go";
 export interface TouchSpot { right: number; bottom: number; size: number }
 
 /** นิ้วแตะได้ไม่พลาด */
@@ -37,6 +37,8 @@ const LAYOUT: Record<TouchButtonId, TouchSpot> = {
   // ที่เดียวกัน: ใกล้ NPC หรือจุดเควส ปุ่มสลับชุดหลบให้ปุ่มคุย
   swap: onArc(133, 135, 44),
   talk: onArc(133, 135, 52),
+  // (G10.79) ไปต่อ (แทน E ตอนเควสอยู่ที่อื่น): ช่องของตัวเอง ขึ้นในทุ่งได้โดยไม่บังปุ่มสลับชุดสกิล
+  go: onArc(128, 186, 44),
   potion2: onArc(108, 135, 44),
   auto: onArc(84, 138, 44),
 };

@@ -37,6 +37,9 @@ import {
   type PickupResult,
   type PlayerProgress,
   type QuestRecord,
+  type RemakeFailReason,
+  type RemakeResult,
+  type SaveStore,
   type SavedSpot,
   type SavedVitals,
   type SpotToSave,
@@ -45,7 +48,7 @@ import {
   type StoredStack,
 } from "@upclass/shared";
 import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
-import { noviceClassOf, noviceStats } from "@upclass/shared/rules/novice.ts";
+import { noviceClassOf, novicePlanCost, noviceStats } from "@upclass/shared/rules/novice.ts";
 import { bagCapacity, bagWeight, bagWeightOk, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
@@ -64,7 +67,7 @@ export const CLASS_KIT_REWARD = "starter-kit:class-kit:v1";
 export const CLASS_SKILLS_REWARD = "class-skills:from-zero:v1";
 /** (G7.120) ชิ้นของชุดอาชีพ: ช่อง ชนิด และแถวที่สวมช่องนั้นอยู่ · bag = ช่องกระเป๋าที่ต้องว่าง (ของเดิมที่ถอด) */
 type ClassKitPlan = { pieces: { slot: EquipSlot; id: string; worn: Row | undefined }[]; hat: string | undefined; bag: number };
-import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS, isCharacterBound } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { FREE_RANKS_BEFORE_G592, SKILL_BY_ID, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
@@ -75,7 +78,8 @@ import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/grow
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { applyJobExpGain, effectiveStats } from "@upclass/shared/rules/growth.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
-import { decideName } from "./name-choice.ts";
+import { decideName, decideRemake, nameLooksTaken } from "./name-choice.ts";
+import { REMAKE_CARD, REMAKE_CARD_CREATED_BEFORE } from "@upclass/shared/data/remake-card.ts";
 import { migrate } from "./schema.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { shmReader, type CommitTiming } from "./commit-timing.ts";
@@ -339,6 +343,7 @@ class SqliteSaveBackend implements SaveBackend {
         this.#starterPotions(playerId,now);
         if(job)this.#lateClassKit(playerId,str(job,"job_id"),now);
       }
+      if(found)this.#giftRenameCard(playerId,now);
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
   }
@@ -393,6 +398,20 @@ class SqliteSaveBackend implements SaveBackend {
     if(int(this.#q.countStacks.get(playerId)!,"n")+slots>BAG_MAX_STACKS)return;
     if(!Number(this.#q.insertReward.run(playerId,STARTER_POTIONS_REWARD,0,now).changes))return;
     for(const p of plan)if(!this.#addToBag(playerId,p.id,p.qty,p.rules))throw new Error("Starter potions do not fit");
+  }
+
+  /** (G1.41) ตัวละครที่ยังรอการ์ดเปลี่ยนชื่อ: ตั้งชื่อแล้ว สร้างก่อนเวลาตัด และยังไม่มีใบรับ */
+  #renameCardDue(playerId:string):boolean{
+    return !!this.#db.prepare(`SELECT 1 FROM players WHERE player_id=? AND name_chosen=1 AND created_at<?
+      AND NOT EXISTS(SELECT 1 FROM applied_rewards r WHERE r.player_id=players.player_id AND r.reward_id=?)`)
+      .get(playerId,REMAKE_CARD_CREATED_BEFORE,REMAKE_CARD.receipt);
+  }
+
+  /** (G1.41 เจ้าของสั่ง 30 ธ.ค. 2026) การ์ด 1 ใบต่อตัวละคร ครั้งเดียว · กระเป๋าเต็ม = ไม่จดใบรับ ลองใหม่ตอนเข้าแมพครั้งหน้า */
+  #giftRenameCard(playerId:string,now:number):void{
+    if(!this.#renameCardDue(playerId)||int(this.#q.countStacks.get(playerId)!,"n")>=BAG_MAX_STACKS)return;
+    this.#q.insertReward.run(playerId,REMAKE_CARD.receipt,0,now);
+    this.#q.insertStack.run(randomUUID(),playerId,REMAKE_CARD.itemTypeId,1,now,null);
   }
 
   // (G7.106 แชมป์ 24 ธ.ค. 2026) A new Archer or Mage gets one bow or staff. Runs inside the class change (or login)
@@ -509,6 +528,46 @@ class SqliteSaveBackend implements SaveBackend {
       }
       this.#q.insertNameRequest.run(playerId, requestId, decision.name, now);
       return { ok: true, name: decision.name, ...saved() };
+    });
+  }
+
+  // ---------- (G1.41) การ์ดเปลี่ยนชื่อและสีผม ----------
+
+  async remakeCardWaiting(playerId: string): Promise<boolean> {
+    this.#assertOpen();
+    assertText(playerId, "playerId");
+    return this.#renameCardDue(playerId);
+  }
+
+  /** หักการ์ด เปลี่ยนชื่อ เปลี่ยนสีผม และจดคำขอในรายการเดียว · ไม่ผ่านข้อไหน = ไม่เขียนอะไร */
+  async remakeCharacter(input: Parameters<NonNullable<SaveStore["remakeCharacter"]>>[0]): Promise<Omit<RemakeResult, "requestId">> {
+    const { requestId, playerId } = input;
+    assertText(requestId, "requestId");
+    assertText(playerId, "playerId");
+    return this.#transaction("remakeCharacter", () => {
+      const prior = this.#db.prepare("SELECT new_name, new_look FROM remake_requests WHERE player_id=? AND request_id=?").get(playerId, requestId) as Row | undefined;
+      if (prior) return { ok: true, name: str(prior, "new_name"), ...appearanceFields(prior.new_look), repeated: true };
+      const row = this.#q.nameOf.get(playerId);
+      if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const name = str(row, "name");
+      const look = appearanceFields(this.#q.appearanceOf.get(playerId)?.look).appearance;
+      const fail = (reason: RemakeFailReason) => ({ ok: false, reason, name, ...appearanceFields(look) });
+      if (input.blocked) return fail(input.blocked);
+      const card = this.#db.prepare("SELECT stack_id, qty FROM item_stacks WHERE player_id=? AND item_type_id=? AND locked=0 ORDER BY qty, rowid LIMIT 1")
+        .get(playerId, REMAKE_CARD.itemTypeId) as Row | undefined;
+      if (!card) return fail("no-card");
+      const job = this.#q.jobOf.get(playerId);
+      const next = decideRemake({ name, look, job: noviceClassOf(job ? str(job, "job_id") : "novice") }, input, (wanted) => nameLooksTaken(wanted,
+        this.#db.prepare("SELECT name FROM players WHERE name_chosen=1 AND name_key IS NOT NULL AND player_id<>?").all(playerId).map((r) => str(r as Row, "name"))));
+      if (!next.ok) return fail(next.reason);
+      const now = Date.now();
+      if (int(card, "qty") === 1) this.#q.deleteStack.run(str(card, "stack_id"));
+      else this.#q.takeQty.run(1, str(card, "stack_id"));
+      if (next.name !== name) this.#db.prepare("UPDATE players SET name=?, name_key=?, name_chosen=1, updated_at=? WHERE player_id=?").run(next.name, next.key, now, playerId);
+      if (next.look) this.#db.prepare("INSERT INTO player_appearance (player_id, look) VALUES (?, ?) ON CONFLICT(player_id) DO UPDATE SET look=excluded.look").run(playerId, next.look);
+      this.#db.prepare("INSERT INTO remake_requests (player_id, request_id, old_name, old_look, new_name, new_look, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .run(playerId, requestId, name, look ?? null, next.name, next.look ?? null, now);
+      return { ok: true, name: next.name, ...appearanceFields(next.look) };
     });
   }
 
@@ -1400,6 +1459,7 @@ class SqliteSaveBackend implements SaveBackend {
       const have = int(row, "qty");
       if (qty > have) return { reason: "not-enough" };
       const itemTypeId = str(row, "item_type_id");
+      if (isCharacterBound(itemTypeId)) return { reason: "bound" };
       const plan = planDeposit(this.#q.storageOf.all(playerId).map(toStored), itemTypeId, qty, stackCap(itemTypeId), maxSlots);
       if (!plan) return { reason: "storage-full" };
       const now = Date.now();
@@ -1498,7 +1558,14 @@ class SqliteSaveBackend implements SaveBackend {
       this.#q.insertReward.run(input.playerId,CLASS_SKILLS_REWARD,0,now);
       if(kit)this.#giveClassKit(input.playerId,kit,now);
       else this.#classArm(input.playerId,input.jobId,now);
-      return{ok:true,repeated:false,growth:load()};
+      // (G4.42 เจ้าของสั่ง 30 ธ.ค. 2026) แต้มสเตตัสที่ลงตอนเป็น Novice คืนทั้งหมดในรายการนี้ ให้ลงใหม่ตรงกับอาชีพ · ค่าฐาน 5 และโบนัสอาชีพไม่ได้อยู่ในแถวนี้
+      // มาถึงบรรทัดนี้ได้ครั้งเดียวต่อตัวละคร (compare-and-set ข้างบน) จึงไม่คืนซ้ำ · จดไว้ในตารางคำขอเดิม ไม่เพิ่มรุ่นฐานข้อมูล
+      const statsRefunded=novicePlanCost(before.record.statsAdded);
+      if(statsRefunded){
+        this.#q.setStatsAdded.run(0,0,0,0,0,0,now,input.playerId);
+        this.#q.insertGrowthRequest.run(input.playerId,"stats",`stat-refund:first-class:${input.jobId}:${now}`,"{}",statsRefunded,now);
+      }
+      return{ok:true,repeated:false,statsRefunded,growth:load()};
     });
   }
 

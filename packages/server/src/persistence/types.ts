@@ -239,6 +239,8 @@ export interface FirstClassOutcome {
   bagNeed?: number;
   bagFree?: number;
   repeated?: boolean;
+  /** (G4.42) สำเร็จครั้งแรก: แต้มสเตตัสที่คืนให้ในรายการเดียวกับการเปลี่ยนอาชีพ (0 = ยังไม่เคยลงแต้ม) · ส่งซ้ำไม่มีค่านี้ */
+  statsRefunded?: number;
   growth: GrowthLoad;
 }
 
@@ -480,4 +482,6 @@ export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedg
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;
   chooseName: NonNullable<SaveStore["chooseName"]>;
+  remakeCharacter: NonNullable<SaveStore["remakeCharacter"]>;
+  remakeCardWaiting: NonNullable<SaveStore["remakeCardWaiting"]>;
 }

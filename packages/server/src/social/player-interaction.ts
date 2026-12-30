@@ -73,6 +73,10 @@ export class PlayerInteractions {
     const s=this.bySeat.get(sid);
     return s?.duel?.[s.players[0].sessionId===sid?0:1];
   }
+  busyWith(sid: string): InteractionKind | undefined {
+    const s = this.bySeat.get(sid);
+    return s && s.phase !== "invite" ? s.kind : undefined;
+  }
   private emit(p: Player, e: InteractionEvent) {
     this.link.send(p.sessionId, INTERACTION_STATE, e);
   }

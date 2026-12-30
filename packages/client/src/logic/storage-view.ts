@@ -84,8 +84,9 @@ export function bulkPreview(kind: BulkKind, bag: readonly BagLike[], storage: St
   }
   const items = bag.filter((l) => (l.itemTypeId ?? "") !== ITEM.coin);
   const shown = bagGridLines(items, f);
-  const locked = shown.filter((l) => depositCheck({ stackId: l.stackId, itemTypeId: l.itemTypeId ?? "", locked: l.locked }) === "locked").length;
-  return { kind, move: shown.length - locked, locked, hidden: items.length - shown.length };
+  const checks = shown.map((l) => depositCheck({ stackId: l.stackId, itemTypeId: l.itemTypeId ?? "", locked: l.locked }));
+  const locked = checks.filter((c) => c === "locked").length;
+  return { kind, move: checks.filter((c) => c === "ok").length, locked, hidden: items.length - shown.length };
 }
 
 /** ตัวกรองสำหรับคิวฝาก/ถอนทั้งหมด (planBulkStep) · คิดชื่อจากรหัสของ เพื่อให้ตรงกับที่หน้าต่างแสดง */

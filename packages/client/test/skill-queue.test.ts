@@ -34,7 +34,7 @@ test("G2.18 ฉากต่อสายครบ: กดเองเข้าค
   assert.match(scene, /const skillPressed = this\.heldSwordSkill\(this\.readHotbarKeys\(\), now\);\n    if \(esc\) this\.mageQueue\.clear\(\);\n    this\.runMageQueue\(\);/);
   // ดาบ: ถามประตูท่าเดียวกับตอนส่งจริง จึงร่ายก่อนตีปกติครั้งถัดไปเสมอ
   assert.match(scene, /const free = \(id: string\) => this\.gate\.plan\("skill", this\.serverNow \+ this\.link\.rttMs\(\) \/ 2, id\) !== null;/);
-  assert.equal(scene.split("this.castMage541(skill) === MAGE_CASTING").length - 1, 1, "AUTO เรียกตรง ไม่ผ่านคิว");
+  assert.equal(scene.split("this.castSpell(skill) === MAGE_CASTING").length - 1, 1, "AUTO เรียกตรง ไม่ผ่านคิว");
   assert.match(scene, /this\.mageResume=this\.clickAttack\.target;\n    this\.releaseRanged\(\);/);
   assert.match(scene, /if \(!this\.rangedLock && this\.clickAttack\.target === this\.mageResume\) this\.rangedLock = this\.mageResume;/);
 });

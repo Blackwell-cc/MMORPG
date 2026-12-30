@@ -579,6 +579,10 @@ export class ColyseusLink implements GameLink {
   sendChooseName(msg: ChooseNameMessage): boolean {
     return this.send(CHOOSE_NAME_MESSAGE, msg);
   }
+  /** (G1.41) ใช้การ์ดเปลี่ยนชื่อและสีผม */
+  sendRemake(msg: import("@upclass/shared").RemakeCharacterMessage): boolean {
+    return this.send(C2S.remakeCharacter, msg);
+  }
   /** (แชมป์ G10.19) ยืนยันขั้นบทสอนกับเจ้าหน้าที่กิลด์ */
   sendMainQuestAction(msg: MainQuestAction): boolean { return this.send(MAIN_QUEST_ACTION, msg); }
 
@@ -828,6 +832,8 @@ export class ColyseusLink implements GameLink {
       this.emitter.emit("nameRequired", e);
     });
     room.onMessage(NAME_RESULT_MESSAGE, (e: NameResult) => this.emitter.emit("nameResult", e));
+    room.onMessage(S2C.remakeResult, (e: import("@upclass/shared").RemakeResult) => this.emitter.emit("remakeResult", e)); // (G1.41)
+    room.onMessage(S2C.remakeCardWaiting, () => this.emitter.emit("remakeCardWaiting"));
     // (แชมป์ G11.4 / G11.5) แชต
     room.onMessage(S2C.chat, (e: ChatEvent) => this.emitter.emit("chat", e));
     room.onMessage(S2C.chatResult, (e: ChatResult) => this.emitter.emit("chatResult", e));

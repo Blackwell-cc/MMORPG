@@ -77,6 +77,31 @@ export class SaveSoon<T> {
   }
 }
 
+/** (G12.29) จำมอนที่ตีเราไว้นานเท่านี้หลังโดน (หรือถูกง้างใส่) ครั้งสุดท้าย */
+export const THREAT_MS = 5000;
+/**
+ * (G12.29) มอนตัวไหนกำลังตีเรา: จากเหตุการณ์ง้างท่าและโดนตีที่ห้องส่งมาอยู่แล้ว (ActionEvent.targetId, HitEvent) ไม่มีข้อความเครือข่ายใหม่
+ * AUTO กำลังตีตัวนั้นอยู่ = จำต่อ (hold) จะได้ตีให้จบแม้มันสตันหรือตีพลาดอยู่
+ */
+export class ThreatWatch {
+  private readonly until = new Map<string, number>();
+  /** (G12.31) โดนตีจริงครั้งล่าสุดเมื่อไร (ไม่นับแค่ถูกง้างใส่) */
+  private hurtAt = Number.NEGATIVE_INFINITY;
+  hurt(id: string, now: number): void {
+    this.struck(id, now);
+    this.hurtAt = now;
+  }
+  /** (G12.31) เพิ่งโดนมอนตีภายในเวลานี้ไหม */
+  hurtWithin(ms: number, now: number): boolean { return now - this.hurtAt <= ms; }
+  struck(id: string, now: number): void { this.until.set(id, now + THREAT_MS); }
+  has(id: string, now: number): boolean { return now < (this.until.get(id) ?? Number.NEGATIVE_INFINITY); }
+  hold(id: string, now: number): void { if (this.has(id, now)) this.struck(id, now); }
+  /** ลืมตัวที่หมดเวลา และตัวที่ตายหรือหายไป (มอนเกิดใหม่ใช้รหัสเดิม) */
+  keep(alive: (id: string) => boolean, now: number): void {
+    for (const id of this.until.keys()) if (!this.has(id, now) || !alive(id)) this.until.delete(id);
+  }
+}
+
 /** (G12.16) ตีเป้าเดิมนานเท่านี้ (นับเฉพาะเวลาที่ตีจริง) โดยมันถูกคืนเลือดซ้ำ ๆ หรือเลือดเต็มอยู่ตลอด = ตีไม่เข้า (เช่นยิงข้ามลำธาร) */
 export const AUTO_STALL_MS = 8000;
 /** (G12.16) เลือดไม่ลดต่ำกว่าเดิมเลยนานเท่านี้ แม้ไม่เต็ม = ฟื้นเร็วเท่าที่เราตี ก็ข้าม */

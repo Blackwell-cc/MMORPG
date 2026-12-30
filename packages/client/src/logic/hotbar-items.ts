@@ -1,4 +1,4 @@
-import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
+import { KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { playerSlot } from "./player-slot.ts";
 // ร้านยารอบ 2: ช่องลัด 3–7 ใส่ยาที่ผู้เล่นลากมาเอง · เพิ่มโดยหัวหน้า 14 ธันวาคม 2026 (เจ้าของเลือก)
 // ตรรกะล้วน (ไม่แตะ DOM) ทดสอบได้ใน node: ช่องไหนรับอะไร หน้าช่อง (จำนวน จาง คูลดาวน์) และจำไว้ในเครื่องนี้ (localStorage)
@@ -13,10 +13,10 @@ import { playerSlot } from "./player-slot.ts";
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { NOVICE_PUSH, NOVICE_SLASH } from "@upclass/shared/rules/novice-skills.ts";
-import { ARCHER_SKILL_BOOK, VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, BURST, SEED, THORNS, ROOTS } from "@upclass/shared/data/archer.ts";
+import { VOLLEY, PIERCE, WING, TEMPEST, BRAND, RAIN, BURST, SEED, THORNS, ROOTS } from "@upclass/shared/data/archer.ts";
+import { castableSkills, CLASS_SKILLS, classOfSkill, skillOf, type SkillRanks } from "@upclass/shared/data/class-books.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
-import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { WARRIOR_BASH, WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { cooldownFace, type CooldownFace } from "../art/hud/hud-math.ts";
 import { BAR_KEYS, type BarKey, barKeyOf, barPageOf, barSlot, cleanHotbar, HOTBAR_SLOTS, type BarPage, type HotbarEvent, type HotbarSave, type HotbarSlotKey } from "@upclass/shared/hotbar.ts";
@@ -85,9 +85,8 @@ export function canAssign(key: string, itemTypeId: string | undefined): key is I
  */
 export function isPlaceableSkill(skillId: string | undefined, ranks?: Readonly<Record<string, number>>, archer = false): boolean {
   // (G5.82) สกิล Novice (novice.*) วางได้ทุกตัวละคร · ดูว่าเรียนแล้วจาก ranks เหมือนอาชีพอื่น
-  const def = typeof skillId === "string"
-    ? (archer ? ARCHER_SKILL_BOOK : SKILL_BY_ID).get(skillId) ?? ASSASSIN_SKILL_BOOK.get(skillId) ?? MAGE_SKILL_BOOK.get(skillId) ?? NOVICE_SKILL_BOOK.get(skillId)
-    : undefined;
+  // (G5.128) ทุกอาชีพจากตารางกลาง data/class-books.ts · แถบ Archer ไม่รับสกิล Warrior แถบอื่นไม่รับสกิล Archer (แบบเดิม)
+  const def = classOfSkill(skillId) === (archer ? "warrior" : "archer") ? undefined : skillOf(skillId);
   if (!def || !def.inGame || def.kind === "passive") return false;
   return ranks === undefined || (ranks[def.id] ?? 0) > 0;
 }
@@ -97,7 +96,13 @@ export type ItemSlots = Partial<Record<ItemSlotKey, string>>;
 /** (เฟส 2) ของในช่องหนึ่ง: ยา (รหัสของ) หรือสกิล (รหัสสกิล = รหัสท่า) */
 export type HotbarEntry = { kind: "item"; id: string } | { kind: "skill"; id: string };
 /** (G5.77) อาชีพที่แถบลัดต้องรู้จากเซิร์ฟเวอร์ (Archer และ Mage ที่ได้จากการเปลี่ยนอาชีพ Novice) */
-export type HotbarJob = "archer" | "mage" | "assassin";
+export type HotbarJob = Exclude<HotbarSave["job"], "base">;
+
+/**
+ * (G5.128 เจ้าของสั่ง 30 ธ.ค. 2026) อาชีพที่เคยเปิดให้เล่นโดยแถบยังไม่รู้จัก → ชื่ออาชีพที่แถบเคยถูกจำไว้แทน
+ * สกิลที่เรียนไปแล้วลงช่องว่างให้ครั้งเดียวตอนเข้าเกม · เซิร์ฟเวอร์จำแถบเป็นอาชีพนี้แล้ว = ไม่ทำอีก สกิลที่ผู้เล่นเอาออกเองจึงไม่กลับมา
+ */
+const FILL_ONCE: Readonly<Partial<Record<HotbarJob, HotbarSave["job"]>>> = { cleric: "mage" };
 
 /**
  * (G5.77 แชมป์) อาชีพของแถบลัดจากสถานะและค่าเติบโตของเซิร์ฟเวอร์ ไม่ใช่ URL
@@ -105,8 +110,10 @@ export type HotbarJob = "archer" | "mage" | "assassin";
  */
 export function hotbarJob(
   growth: { jobId?: string; combat?: { profile?: string } } | undefined,
-  me?: { archerTrial?: boolean; mageTrial?: boolean },
+  me?: { archerTrial?: boolean; mageTrial?: boolean; clericTrial?: boolean },
 ): HotbarJob | undefined {
+  // (G5.128) Cleric ในห้องเป็น mageTrial ด้วย (ใช้ท่ายิงเวทร่วมกัน) ต้องดูก่อน Mage ไม่งั้นได้แถบของ Mage
+  if (growth?.jobId === "cleric" || me?.clericTrial) return "cleric";
   if (me?.archerTrial) return "archer";
   if (me?.mageTrial) return "mage";
   const job = growth?.combat?.profile === "novice" ? growth.jobId : undefined;
@@ -188,10 +195,10 @@ export class HotbarItems {
       raw = undefined;
     }
     if (parseObject(raw)) {
-      this.slots = job === "assassin" ? this.readAssassin(raw) : job === "archer" ? this.readArcher(raw) : this.readMage(raw);
+      this.slots = this.readJob(raw, job);
       return true;
     }
-    const book = job === "assassin" ? ASSASSIN_SKILL_BOOK : job === "archer" ? ARCHER_SKILL_BOOK : MAGE_SKILL_BOOK;
+    const { book } = CLASS_SKILLS[job];
     const next: HotbarLayout = {};
     for (const k of HOTBAR_KEYS) {
       const e = carried[k];
@@ -434,7 +441,7 @@ export class HotbarItems {
 
   /** ผู้เล่นจัดแถบเองในหน้านี้แล้ว (ไม่ใช่ที่เกมเติมให้) */
   private touched = false;
-  private room: { event?: HotbarEvent; ranks: boolean; synced: boolean; send?: (layout: HotbarSave) => void } = { ranks: false, synced: false };
+  private room: { event?: HotbarEvent; ranks: boolean; synced: boolean; known?: SkillRanks; send?: (layout: HotbarSave) => void } = { ranks: false, synced: false };
 
   /** (G2.27) หน้าที่เปิดอยู่: เลขบนแป้นพิมพ์ใช้ช่องของหน้านี้ */
   private open: BarPage = 0;
@@ -480,8 +487,9 @@ export class HotbarItems {
     return this.settle();
   }
 
-  /** S2C.growth มาแล้ว (รู้อาชีพ เรียก setJob แล้ว) */
-  jobKnown(): boolean {
+  /** S2C.growth มาแล้ว (รู้อาชีพ เรียก setJob แล้ว) · ranks = ระดับสกิลตอนนี้ */
+  jobKnown(ranks?: SkillRanks): boolean {
+    if (ranks) this.room.known = ranks;
     if (this.room.ranks) return false;
     this.room.ranks = true;
     return this.settle();
@@ -493,6 +501,7 @@ export class HotbarItems {
     delete this.room.event;
     const layout = synced ? undefined : cleanHotbar(event.layout);
     this.room.synced = true;
+    if (!synced && this.fillOnce(layout)) return true;
     // เคยจำของอาชีพนี้ และยังไม่ได้จัดเองในหน้านี้ = ใช้ของเซิร์ฟเวอร์ · นอกนั้นส่งแถบตอนนี้ไปเก็บ
     if (!layout || layout.job !== this.saveJob || this.touched) {
       // (G2.27) ตัวละครที่เซิร์ฟเวอร์ยังไม่เคยจำแถบเริ่มหน้า 1: เลขหน้าในเบราว์เซอร์อาจเป็นของตัวละครอื่น จะเจอหน้า 2 ว่าง
@@ -512,6 +521,41 @@ export class HotbarItems {
     const next = parseHotbar(JSON.stringify(layout.slots), this.archer) ?? {};
     if (JSON.stringify(next) === JSON.stringify(this.entries())) return false;
     this.slots = next;
+    this.save();
+    return true;
+  }
+
+  /** (G5.128) สกิลที่เพิ่งลงแถบให้ย้อนหลัง · ฉากอ่านครั้งเดียวเพื่อบอกผู้เล่น */
+  private filled: string[] = [];
+  takeFilled(): string[] {
+    const ids = this.filled;
+    this.filled = [];
+    return ids;
+  }
+
+  /**
+   * (G5.128) เข้าเกมครั้งแรกหลังแถบรู้จักอาชีพนี้ (FILL_ONCE): ของบนแถบที่เซิร์ฟเวอร์เคยจำไว้ในชื่ออาชีพเก่า (ยา) อยู่ช่องเดิม
+   * แล้วสกิลที่เรียนแล้วทุกท่าลงช่องว่างตามลำดับของอาชีพ · ไม่ทับของเดิม · ส่งแถบกลับในชื่ออาชีพนี้ ครั้งหน้าจึงใช้แถบที่จำไว้ตามปกติ
+   */
+  private fillOnce(layout: HotbarSave | undefined): boolean {
+    const job = this.job;
+    const was = job && FILL_ONCE[job];
+    if (!job || !was || layout?.job === job) return false;
+    if (layout?.job === was && !this.touched) {
+      const own: HotbarLayout = {};
+      for (const [key, e] of Object.entries(parseHotbar(JSON.stringify(layout.slots)) ?? {}) as [HotbarKey, HotbarEntry][]) {
+        if (e.kind === "item" || CLASS_SKILLS[job].book.has(e.id)) own[key] = e;
+      }
+      this.slots = own;
+      for (const id of layout.starter ?? []) (this.starterSeen ??= this.readStarterSeen()).add(id);
+    }
+    for (const { id } of castableSkills(job)) {
+      if (!isPlaceableSkill(id, this.room.known ?? {}) || this.keyOfSkill(id)) continue;
+      const key = HOTBAR_KEYS.find((k) => !this.slots[k]);
+      if (!key) break;
+      this.slots[key] = { kind: "skill", id };
+      this.filled.push(id);
+    }
     this.save();
     return true;
   }
@@ -696,7 +740,7 @@ export class HotbarItems {
     return HOTBAR_KEYS.flatMap((key) => {
       const e = this.slots[key];
       if (e?.kind !== "skill") return [];
-      const name = (this.archer ? ARCHER_SKILL_BOOK : SKILL_BY_ID).get(e.id)?.name ?? ASSASSIN_SKILL_BOOK.get(e.id)?.name ?? MAGE_SKILL_BOOK.get(e.id)?.name ?? NOVICE_SKILL_BOOK.get(e.id)?.name ?? e.id;
+      const name = skillOf(e.id)?.name ?? e.id;
       return [{ key, skillId: e.id, name, dim: ranks !== undefined && (ranks[e.id] ?? 0) <= 0, cooldown: cooldownOf(e.id) }];
     });
   }
@@ -716,20 +760,10 @@ export class HotbarItems {
     }
   }
 
-  private readAssassin(raw: string | null | undefined): HotbarLayout {
-    this.readIntroduced(raw, ASSASSIN_SKILL_BOOK);
-    return parseHotbar(raw) ?? {};
-  }
-
-  private readArcher(raw: string | null | undefined): HotbarLayout {
-    this.readIntroduced(raw, ARCHER_SKILL_BOOK);
-    return parseHotbar(raw,true) ?? {};
-  }
-
-  /** (G5.79) แถบ Mage ที่บันทึกไว้ · แถบเก่าก่อน G5.79 ไม่มี introduced ยังอ่านได้ */
-  private readMage(raw: string | null | undefined): HotbarLayout {
-    this.readIntroduced(raw, MAGE_SKILL_BOOK);
-    return parseHotbar(raw) ?? {};
+  /** (G5.79 G5.128) แถบของอาชีพที่บันทึกไว้ในเครื่องนี้ · แถบเก่าก่อน G5.79 ไม่มี introduced ยังอ่านได้ */
+  private readJob(raw: string | null | undefined, job: HotbarJob): HotbarLayout {
+    this.readIntroduced(raw, CLASS_SKILLS[job].book);
+    return parseHotbar(raw, job === "archer") ?? {};
   }
 
   private load(): HotbarLayout {
@@ -738,10 +772,10 @@ export class HotbarItems {
     try {
       raw = this.storage?.getItem(this.layoutKey);
       if (this.slot.startsWith("assassin.")) {
-        this.readIntroduced(raw, ASSASSIN_SKILL_BOOK);
+        this.readIntroduced(raw, CLASS_SKILLS.assassin.book);
         return parseHotbar(raw) ?? defaultHotbar(undefined);
       }
-      if (this.archer) return this.readArcher(raw);
+      if (this.archer) return this.readJob(raw, "archer");
       if (this.rangedSlot) return parseHotbar(raw) ?? {};
       if (raw === null || raw === undefined) old = this.storage?.getItem(HOTBAR_ITEMS_KEY);
     } catch {

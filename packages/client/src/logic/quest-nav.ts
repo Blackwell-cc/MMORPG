@@ -5,14 +5,39 @@
 
 export type QuestNavOwner = "tutorial" | "main" | "class";
 
+/** (G10.79) เดินถึงแล้วยังไม่ได้คุยกับจุดหมาย: E พาไปหาต่อได้ในเวลานี้ */
+export const QUEST_ARRIVE_MS = 8000;
+
 export class QuestNav {
   owner?: QuestNavOwner;
+  private arrivedAt?: number | undefined;
 
   /** walking = ตัวเดินของเควสตัวใดตัวหนึ่งกำลังทำงาน · stop = หยุดตัวเดินทั้งหมดของเควส */
   constructor(
     private readonly walking: () => boolean,
     private readonly stop: () => void,
+    /** การเดินที่เพิ่งจบ จบเพราะถึงที่ (ไม่ใช่ผู้เล่นเดินเอง) */
+    private readonly arrived: () => boolean = () => false,
+    private readonly clock: () => number = () => performance.now(),
   ) {}
+
+  /**
+   * (G10.79) เพิ่งเดินถึงจุดหมาย แต่ยังไม่ได้คุยหรือทำขั้นนั้น · เน็ตช้าเซิร์ฟเวอร์ดึงตัวกลับได้เกือบร้อย px
+   * คนอื่นจึงอยู่ใกล้กว่าคนของเควส: E ต้องเดินไปหาคนของเควสต่อ ไม่เปิดคุยกับคนข้าง ๆ
+   */
+  get unfinished(): boolean {
+    return this.arrivedAt !== undefined && !this.walking() && this.clock() - this.arrivedAt < QUEST_ARRIVE_MS;
+  }
+
+  /** เปิดหน้าคุยหรือหน้าร้านได้แล้ว */
+  settle(): void {
+    this.arrivedAt = undefined;
+  }
+
+  /** (G10.79) กำลังนำทางอยู่ ไม่ว่าของกล่องไหน */
+  get active(): boolean {
+    return this.walking();
+  }
 
   /** กำลังนำทางให้กล่องนี้อยู่ไหม */
   isWalking(owner: QuestNavOwner): boolean {
@@ -23,10 +48,13 @@ export class QuestNav {
   take(owner: QuestNavOwner): void {
     if (this.owner !== owner && this.walking()) this.stop();
     this.owner = owner;
+    this.arrivedAt = undefined;
   }
 
   /** ทุกเฟรม: เดินจบหรือถูกหยุดแล้ว ไม่มีเจ้าของ */
   tick(): void {
-    if (this.owner && !this.walking()) this.owner = undefined;
+    if (!this.owner || this.walking()) return;
+    this.owner = undefined;
+    this.arrivedAt = this.arrived() ? this.clock() : undefined;
   }
 }

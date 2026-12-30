@@ -1,5 +1,5 @@
 import { POTION_SHOP_INTRO_TITLE } from "@upclass/shared/data/tutorial.ts";
-import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint, type MainQuestView } from "@upclass/shared/data/main-quests.ts";
 import { mainQuestReward } from "@upclass/shared/data/quest-pace.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
@@ -61,6 +61,17 @@ export const FIRST_HUNT: QuestOffer = {
 /** Complete counts are presentation of the server report-guild step only. */
 export function firstHuntOffer(ready: boolean): QuestOffer {
   return ready ? { ...FIRST_HUNT, goals: FIRST_HUNT.goals.map(goal => ({ ...goal, count: goal.count.replace(/^(\d+)/, "$1 / $1") })) } : FIRST_HUNT;
+}
+
+/** (G10.79) ขั้นถัดไปของเควสหลักในประโยคเดียว (หน้า "ไปต่อ" หลังรับเควสหรือยืนยันการตรวจ) */
+export function storyNext(v: MainQuestView): string {
+  const npc = v.npc.label.split(" · ")[0]!;
+  if (v.canAccept) return `รับเควส "${v.title}" กับ${npc}`;
+  if (v.canSubmit) return "กลับไปส่งเควสกับ" + npc;
+  const at = MAIN_QUEST_DATA.find(q => q.id === v.questId)?.objectives.findIndex(o => o.key === v.objective?.key) ?? -1;
+  const goal = storyOffer(v.questId)?.goals[at];
+  if (!goal) return v.objective?.label ?? v.title;
+  return typeof goal.icon === "object" ? `${goal.title} ${goal.count}` : goal.title;
 }
 
 export function storyOffer(id: string): QuestOffer | undefined {

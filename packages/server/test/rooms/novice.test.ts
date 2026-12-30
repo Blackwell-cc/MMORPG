@@ -101,10 +101,10 @@ test("a normal monster kill raises Novice level with the same HP MP and point ru
 });
 
 for(const row of [
- {job:"warrior" as const,add:{str:11,vit:6,dex:4},hp:200,mp:71},
- {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:160,mp:118},
- {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:170,mp:76},
-])test(`Lv10 changes into ${row.job}, preserves allocation and never stacks bonuses`,async()=>{
+ {job:"warrior" as const,add:{str:11,vit:6,dex:4},hp:176,mp:71},
+ {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:144,mp:96},
+ {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:154,mp:76},
+])test(`Lv10 changes into ${row.job}, hands every stat point back and never stacks bonuses (G4.42)`,async()=>{
  const{room,p}=await setup(),answers:ChangeJobResult[]=[];
  p.sdk.onMessage(S2C.changeJobResult,m=>answers.push(m));
  p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:row.job});
@@ -114,17 +114,18 @@ for(const row of [
  const allocations:AllocateStatsResult[]=[];p.sdk.onMessage(S2C.allocateStatsResult,m=>allocations.push(m));
  p.sdk.send(C2S.allocateStats,{requestId:newRequestId(),add:row.add});
  await until(()=>allocations.length===1);assert.equal(allocations[0]!.ok,true);
+ const full=room.state.players.get(p.sessionId)!;assert.equal(full.hp,full.maxHp);
  await metTrainer(room,p);const id=newRequestId();p.sdk.send(C2S.changeJob,{requestId:id,jobId:row.job});
  await until(()=>answers.length===2);const chosen=answers[1]!.growth;
- assert.equal(chosen.jobId,row.job);assert.equal(chosen.statPoints,0);assert.equal(chosen.jobLevel,1);
+ assert.equal(chosen.jobId,row.job);assert.equal(chosen.statPoints,28);assert.equal(answers[1]!.statsRefunded,28-allocations[0]!.growth.statPoints);assert.equal(chosen.jobLevel,1);
  assert.equal(chosen.combat!.maxHp,row.hp);assert.equal(chosen.maxMp,row.mp);
- assert.equal(Object.values(chosen.stats).reduce((a,b)=>a+b),59);
- assert.deepEqual(chosen.statsAdded,allocations[0]!.growth.statsAdded);
- const state=room.state.players.get(p.sessionId)!;assert.equal(state.mageTrial,row.job==="mage");assert.equal(state.archerTrial,row.job==="archer");
+ assert.equal(Object.values(chosen.stats).reduce((a,b)=>a+b),38,"base 5 each and the class bonus stay");
+ assert.deepEqual(chosen.statsAdded,{str:0,agi:0,vit:0,int:0,dex:0,luk:0});
+ const state=room.state.players.get(p.sessionId)!;assert.equal(state.maxHp,row.hp);assert.ok(state.hp<=row.hp&&chosen.mp<=row.mp,"HP and MP stay inside the new caps");assert.equal(state.mageTrial,row.job==="mage");assert.equal(state.archerTrial,row.job==="archer");
  assert.equal(state.novice,false);assert.equal(state.starterOutfit,true,"changing jobs keeps the starter clothes");
  state.hp=1;
  p.sdk.send(C2S.changeJob,{requestId:id,jobId:row.job});
- await until(()=>answers.length===3);assert.equal(answers[2]!.repeated,true);
+ await until(()=>answers.length===3);assert.equal(answers[2]!.repeated,true);assert.equal(answers[2]!.statsRefunded,undefined);
  assert.deepEqual(answers[2]!.growth.stats,chosen.stats);assert.equal(answers[2]!.growth.maxMp,row.mp);
  assert.equal(state.hp,1,"replaying a class request cannot heal the player");
  p.sdk.send(C2S.changeJob,{requestId:newRequestId(),jobId:row.job==="mage"?"warrior":"mage"});

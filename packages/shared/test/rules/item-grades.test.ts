@@ -45,12 +45,12 @@ test("อุปกรณ์ทุกชิ้น ยา และเหรีย
   for (const id of Object.keys(CONSUMABLES)) assert.equal(itemGrade(id), "common", id);
 });
 
-test("จำนวนทะเบียนล่าสุด: เขียว 54 ฟ้า 60 ม่วง 1 ที่เหลือธรรมดา", () => {
+test("จำนวนทะเบียนล่าสุด: เขียว 60 ฟ้า 61 ม่วง 1 ที่เหลือธรรมดา", () => {
   const count = new Map<ItemGrade, number>();
   for (const id of Object.keys(ITEM_TYPES)) count.set(itemGrade(id), (count.get(itemGrade(id)) ?? 0) + 1);
-  assert.equal(count.get("uncommon"), 54); // G6.47 ของสะสมทุ่งกระดิ่งเกสร 6 ชิ้น
-  assert.equal(count.get("rare"), 60); // G6.47 สมบัติ 6 และแรร์ประจำแมพ 1
+  assert.equal(count.get("uncommon"), 60); // G6.47 ของสะสมทุ่งกระดิ่งเกสร 6 ชิ้น · G6.48 สมบัติเนินรวงลม 6 ชิ้น
+  assert.equal(count.get("rare"), 61); // G6.47 สมบัติ 6 และแรร์ประจำแมพ 1 · G6.48 แรร์ประจำแมพ 1
   assert.equal(count.get("epic"), 1);
   assert.equal(itemGrade(ITEM.amberRing), "epic");
-  assert.equal(count.get("common"), Object.keys(ITEM_TYPES).length - 115);
+  assert.equal(count.get("common"), Object.keys(ITEM_TYPES).length - 122);
 });

@@ -1,4 +1,3 @@
-import { ASSASSIN_SKILL_BOOK } from "../data/assassin.ts";
 // กติกามานา (ใช้สกิล ฟื้น ฟื้นหลังล้ม คืนเมื่อกำจัดมอน) · เจ้าของไฟล์: ลูกทีม ก (14 ธ.ค. 2026 ขั้น 2 ของ coord/growth-contract.md)
 // ตัวเลขทั้งหมดอยู่ใน data/growth.ts (ค่าชั่วคราว รอเจ้าของ) · เซิร์ฟเวอร์ตัดสินด้วยฟังก์ชันเหล่านี้
 // เครื่องผู้เล่นใช้ทายว่าเซิร์ฟเวอร์จะตอบ "no-mp" (ไม่เล่นท่าที่จะถูกปฏิเสธ) โหมดจำลองใช้ชุดเดียวกัน
@@ -10,15 +9,15 @@ import { ASSASSIN_SKILL_BOOK } from "../data/assassin.ts";
 // ถ้าจะเพิ่ม ให้มาคุยกับทีม ก: เติมที่ rt.growth.mp (ไม่เกิน maxMp แล้ว markDirty) ไม่ใช่ state.hp
 // คูลดาวน์แยกกลุ่ม "mp" · ปฏิเสธเมื่อมานาเต็ม · มานาไม่ save จึงไม่ต้องแก้รุ่นไฟล์บันทึก
 
-import { ARCHER_SKILL_BOOK } from "../data/archer.ts";
-import { GROWTH, SKILL_BY_ID } from "../data/growth.ts";
+import { skillOf } from "../data/class-books.ts";
+import { GROWTH } from "../data/growth.ts";
 
 /** เหตุผลที่เซิร์ฟเวอร์ตอบเมื่อมานาไม่พอใช้สกิล */
 export const REJECT_NO_MP = "no-mp";
 
 /** มานาที่สกิลนี้ใช้ต่อครั้ง (รหัสสกิล = moveId) */
 export function skillMpCost(moveId: string): number {
-  const cost = (SKILL_BY_ID.get(moveId) ?? ARCHER_SKILL_BOOK.get(moveId) ?? ASSASSIN_SKILL_BOOK.get(moveId))?.mpCost ?? 0;
+  const cost = skillOf(moveId)?.mpCost ?? 0;
   return Number.isFinite(cost) && cost > 0 ? Math.floor(cost) : 0;
 }
 

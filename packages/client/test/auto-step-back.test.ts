@@ -144,7 +144,7 @@ test("G6.85 wiring: potions first, client-only walk, Archer and Mage only, skill
   assert.match(control, /if \(!h\.act\(order,now\)\) \{ delete r\.stepGoal; delete r\.stepAt; \}/, "walks through the normal act() path");
   assert.match(field, /castBusy: \(\) => performance\.now\(\) < this\.skillBusyUntil,/);
   assert.match(field, /if \(skill\) this\.skillBusyUntil = performance\.now\(\) \+ 1300;/, "a skill (not a basic shot) is in flight once sent");
-  assert.match(field, /this\.skillBusyUntil = e\.moveId === ARCHER_BASIC\.moveId \|\| e\.moveId === MAGE_BASIC\.moveId \? 0 : this\.selfAttackUntil;/);
+  assert.match(field, /this\.skillBusyUntil = !clericSpell && \(e\.moveId === ARCHER_BASIC\.moveId \|\| e\.moveId === MAGE_BASIC\.moveId\) \? 0 : this\.selfAttackUntil;/);
   const stepSrc = read("../src/logic/auto-step-back.ts");
   assert.doesNotMatch(stepSrc, /link|send|C2S/, "no message to the server");
 });

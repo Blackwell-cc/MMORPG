@@ -84,6 +84,8 @@ export const PlayerState = schema({
   assassinTrial: t.boolean().default(false),
   /** (G11.62) PlayerView.inParty · บริการปาร์ตี้ตั้งผ่าน party/party-room.ts */
   inParty: t.boolean().default(false),
+  /** (G1.40) PlayerView.clericTrial · อาชีพ Cleric · appearance เป็นหน้าที่ผู้เล่นเลือกเสมอ ห้ามใช้บอกอาชีพ */
+  clericTrial: t.boolean().default(false),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

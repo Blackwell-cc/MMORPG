@@ -14,10 +14,10 @@ async function check() {
     });
     await p.addInitScript(()=>localStorage.setItem("upclass.playerKey","cleric-check-1230"));
     await p.goto("http://127.0.0.1:5489/?port=2709&play=warrior", { waitUntil: "domcontentloaded" });
-    await p.waitForFunction(()=>document.querySelector(".nm-root input") || document.querySelector(".cleric-face"),null,{timeout:60000});
+    await p.waitForFunction(()=>document.querySelector(".nm-root input") || document.querySelector(".cleric-recipient"),null,{timeout:60000});
     if(await p.locator(".nm-root input").isVisible()){await p.locator(".nm-root input").fill("Sunbeam"); await p.keyboard.press("Enter");}
     await p.locator("#arrival").waitFor({ state: "detached", timeout: 65000 });
-    await p.waitForFunction(() => document.querySelectorAll(".cleric-face").length === 9);
+    await p.waitForFunction(() => document.querySelector(".cleric-recipient")); // (G5.128) the skills now live on the ordinary bar
     if(process.env.QA_SHOT) await p.screenshot({path:"../cleric-in-game.jpg"});
     const board = p.locator(".cleric-board");
     const nav = board.getByRole("button", { name: /เส้นทางอาชีพ/ });

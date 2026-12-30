@@ -16,7 +16,7 @@ const method = (scene: string, head: string): string => {
 
 test("the Mage window opens for a Mage in town and in the field", () => {
   const scene = src("scenes/FieldScene.ts");
-  const open = method(scene, "toggleMage541()");
+  const open = method(scene, "openMage541()");
   assert.match(open, /if \(!this\.isMageClass\(\)\) return;/);
   assert.doesNotMatch(open, /isMage541\(\)/, "isMage541 เป็นเท็จในเมืองเสมอ ห้ามใช้ตัดสินการเปิดหน้าต่าง");
   assert.doesNotMatch(scene, /เปิดได้ในทุ่งล่า/);
@@ -26,7 +26,7 @@ test("the Mage window opens for a Mage in town and in the field", () => {
 
 test("learning and dragging to the bar work in town, casting stays in the field and at the town dummy", () => {
   const scene = src("scenes/FieldScene.ts");
-  const open = method(scene, "toggleMage541()");
+  const open = method(scene, "openMage541()");
   assert.match(open, /learn:ranks=>this\.growthReq\.requestLearn\(ranks\)/);
   assert.match(open, /beginSkillDrag:\(id,event\)=>this\.hud\.beginSkillDrag\?\.\(id,event\)/);
   assert.match(open, /canCast:!this\.peaceful/);

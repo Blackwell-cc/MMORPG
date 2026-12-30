@@ -12,7 +12,7 @@ import type { ChatLine } from "../src/view/renderer.ts";
 import { renderScaleOf, TOUCH_PIXELS } from "../src/logic/render-scale.ts";
 import { tapWords, tapWordsOf } from "../src/logic/touch-text.ts";
 import { TH } from "../src/logic/text-th.ts";
-import { CLASS_READY_NOTICE, classPointsReady } from "../src/logic/novice-choice.ts";
+import { CLASS_READY_NOTICE, classPointsReady, classStatsReady } from "../src/logic/novice-choice.ts";
 import { flowRows } from "../src/ui/touch-flow.ts";
 import { STICK_BASE, STICK_ZONE, stickWidth, TOUCH_MIN, TOUCH_SPACE, touchLayout } from "../src/logic/touch-layout.ts";
 import { hudLayout, overlaps, type Box } from "../src/art/hud/v34-layout.ts";
@@ -174,6 +174,7 @@ test("คำแนะนำของจอสัมผัส: ไม่พูด
     tapWordsOf("กด E คุยกับครูบรอน"),
     tapWordsOf(CLASS_READY_NOTICE),
     tapWordsOf(classPointsReady(9)),
+    tapWordsOf(classStatsReady("warrior", 20, 28)),
     tapWordsOf(TH.hotbar.skillCleared("2")),
   ];
   assert.deepEqual(said, [
@@ -183,6 +184,7 @@ test("คำแนะนำของจอสัมผัส: ไม่พูด
     "แตะครูเพื่อคุย: บรอน",
     "ถึง Lv.10 แล้ว · ไปคุยกับครูนาเดียที่ลานฝึกในเมือง แล้วเลือกอาชีพแรก",
     "ได้คืน 9 แต้มสกิลแล้ว · แตะ เมนู แล้วเปิดหน้าสกิลเพื่อลงแต้ม",
+    "คืนแต้มสเตตัส 20 แต้มแล้ว · Warrior อัป STR เพิ่มพลังโจมตี · แตะ เมนู แล้วเปิดหน้าตัวละครเพื่ออัปแต้ม",
     "เอาสกิลออกจากช่อง 2 · เปิดหน้าสกิลแล้วแตะวางกลับได้",
   ]);
   // (G15.53) ผังสกิล Archer หน้าต่างสู้อัตโนมัติ กล่องความเห็น

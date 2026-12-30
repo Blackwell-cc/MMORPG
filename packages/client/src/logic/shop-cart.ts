@@ -18,7 +18,7 @@ export const CATEGORIES: readonly ItemCategory[] = ["use", "weapon", "gear", "ma
 export function categoryOf(itemTypeId: string): ItemCategory {
   const prefix = itemTypeId.split(".")[0] ?? "";
   // (G7.119) ตั๋ว (ticket.skill-reset ตั๋วคืนวิชา) ใช้ได้ = ของใช้ ไม่ใช่วัตถุดิบ
-  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive" || prefix === "ticket") return "use";
+  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive" || prefix === "ticket" || prefix === "service") return "use";
   // (G8.41) ของสวมใส่จากแมพฟาร์มใช้รหัส hw- fs- wt- … ไม่มีคำนำหน้าหมวด เดิมจึงนับเป็นวัตถุดิบ ปนกันในหน้าขาย
   // และ "เลือกอัตโนมัติ" หมวดวัตถุดิบหยิบไปขายด้วย · ถามตารางอุปกรณ์จริงก่อนดูคำนำหน้า
   const worn = equipmentOf(itemTypeId);

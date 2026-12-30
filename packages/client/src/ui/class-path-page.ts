@@ -2,7 +2,7 @@
 // Novice ซ้าย → Warrior / Archer / Mage ขวา · กดอาชีพ = ดูสายคลาส 2 → คลาส 3 ก่อนตัดสินใจ · "เลือกอาชีพนี้" ต้องกดยืนยันอีกครั้ง
 // (G5.88) ทุกอาชีพใช้ผังเดียวกับหน้าสกิล มีปุ่มเลือกเฉพาะเมื่อเปิดผ่านหน้าเปลี่ยนอาชีพ
 // ส่ง C2S.changeJob ตัวเดิม (changeFirstClass) เซิร์ฟเวอร์ตัดสินผล · กรอบ ปุ่ม ฟอนต์ของหน้าเส้นทางอาชีพเดิม (CareerDialog · .wc-sheet)
-import type { ChangeJobResult, StatBlock } from "@upclass/shared";
+import type { ChangeJobResult } from "@upclass/shared";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { ClericCareer } from "./cleric-career.ts";
 import { MAGE_CAREER_PICTURES, MageCareer } from "./mage-career.ts";
@@ -277,7 +277,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
 
   private preview(job: FirstClass): string {
     const p = this.deps.player();
-    return p ? choicePreview(job, p.level, this.deps.growth()?.statsAdded as Partial<StatBlock> | undefined) : "";
+    return p ? choicePreview(job, p.level) : "";
   }
 
   /** วาดปุ่มเลือกของหน้าที่เปิดอยู่ใหม่ */
