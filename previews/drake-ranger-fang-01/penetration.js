@@ -2,20 +2,22 @@
 let root, list, buttons, note, action, selected=5
 const hits=new Map()
 const fangId='archer.drakeFang'
-function fangKey(){
+const skyId='archer.drakeSky'
+export function rank(){return selected}
+function fangKey(id=fangId){
   const slots=field?.potions?.slots
-  return slots?.keyOfSkill(fangId,slots.page)?.slice(-1)??''
+  return slots?.keyOfSkill(id,slots.page)?.slice(-1)??''
 }
 function paint(){
   if(!root)return
   for(const b of buttons)b.setAttribute('aria-pressed',String(Number(b.value)===selected))
   const rows=[...hits.values()].sort((a,b)=>a.order-b.order)
   list.replaceChildren()
-  note.textContent=rows.length ? 'ศรล่าสุด · Lv.'+rows[0].rank+' · '+rows.length+' เป้า'
+  note.textContent=rows.length ? rows[0].sky?'มังกร · '+rows.length+' เป้า · แตก '+rows.filter(r=>r.burst).length+' ตัว':'ศรล่าสุด · Lv.'+rows[0].rank+' · '+rows.length+' เป้า'
     : selected?'เพิ่ม '+selected*2+'% ต่อเป้า · สูงสุด '+selected*6+'%':'ปิดโบนัสแรงทะลวง'
   if(!rows.length){
     const key=fangKey()
-    list.innerHTML='<div class="aim">'+(key?'กด '+key+' ยิงตามแนวสไลม์':'กด K ลากศรลงช่องลัด')+'</div>'
+    list.innerHTML='<div class="aim">'+(key?fangKey(skyId)&&selected===5?'กด '+key+' สามครั้ง → กด '+fangKey(skyId):'กด '+key+' ยิงตามแนวสไลม์':'กด K ลากศรลงช่องลัด')+'</div>'
     return
   }
   for(const row of rows){
@@ -23,9 +25,10 @@ function paint(){
     el.className='result'
     el.dataset.order=row.order
     el.dataset.rate=row.pct
+    if(row.sky)el.dataset.burst=row.burst
     el.dataset.base=row.without
     el.dataset.damage=row.damage
-    el.innerHTML='<span>'+row.order+(row.critical?' ✦':'')+'</span><span>'+row.without+'</span><strong>'+row.damage+'</strong><span>'+(row.pct?'+'+row.pct+'%':'—')+'</span>'
+    el.innerHTML='<span>'+row.order+(row.burst?' 💥':'')+(row.critical?' ✦':'')+'</span><span>'+row.without+'</span><strong>'+row.damage+'</strong><span>'+(row.pct?'+'+row.pct+'%':'—')+'</span>'
     list.append(el)
   }
 }
@@ -97,7 +100,7 @@ export function mount(scene){
 }
 export function record(e){
   if(e.actionId!==action){hits.clear();action=e.actionId}
-  hits.set(e.targetId,{...e.drakePierce,critical:e.critical,damage:e.damage,at:performance.now()})
+  hits.set(e.targetId,{...e.drakePierce,sky:!!e.drakeSky,burst:e.drakeSky?.burst??0,critical:e.critical,damage:e.damage,at:performance.now()})
   paint()
 }
 export function draw(c,monsters,calm){
@@ -126,7 +129,7 @@ let boardFrame, field
 function syncBoard(placed){
   if(!hits.size)paint()
   const ranks=field?.knownSkillRanks??{}
-  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),placed,rank:selected,fang:ranks['archer.drakeFang']??0,
+  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),sky:ranks[skyId]??0,placed,rank:selected,fang:ranks['archer.drakeFang']??0,
     volley:ranks['archer.volley']??0,wing:ranks['archer.wing']??0},location.origin)
 }
 export function toggleBoard(){
@@ -159,7 +162,8 @@ function attachBoard(scene){
         const key=e.data.key
         const current=scene.potions.slots.page===1?'b':''
         if(typeof key==='string'&&key.length===current.length+1&&key.startsWith(current)&&/\d$/.test(key)){
-          syncBoard(scene.hotbar.place(key,fangId))
+          const id=e.data.index===0?fangId:e.data.index===2&&selected===5?skyId:null
+          syncBoard(!!id&&scene.hotbar.place(key,id))
           frame.contentWindow.focus()
         }
       }
