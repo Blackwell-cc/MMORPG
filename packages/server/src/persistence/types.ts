@@ -5,7 +5,7 @@
 import type { FriendLedger } from "../social/friend-ledger.ts";
 import type { ExchangeLine } from "../social/exchange.ts";
 import type { RewardPruner } from "./reward-sweeper.ts";
-import type { FailedPickupPruner } from "./pickup-sweeper.ts";
+import type { PickupPruner } from "./pickup-sweeper.ts";
 import type { CharacterDeleter } from "./deleted-character.ts";
 import type { ForgeLedger } from "@upclass/shared/data/forge.ts";
 import type {
@@ -474,7 +474,7 @@ export interface WarpFee {
   refundCoins?(playerId: string, refundId: string, coins: number): Promise<boolean>;
 }
 
-export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, FailedPickupPruner, CharacterDeleter {
+export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, PickupPruner, CharacterDeleter {
   readonly guilds: import("../guild/guild-store.ts").GuildStore;
   readonly parties: import("../party/party-store.ts").PartyStore;
   selectMainQuestLane?(input:{playerId:string;lane:string;requestId:string}):Promise<{repeated:boolean}>;
