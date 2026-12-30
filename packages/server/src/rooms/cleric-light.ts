@@ -312,7 +312,10 @@ return class ClericField extends Base {
   private restore(rt: PlayerRuntime, t: PlayerRuntime, key: Id, raw: number, bonus = "") {
     if (!this.present(t)) return;
     const amount = Math.max(0, Math.min(t.state.maxHp - t.state.hp, Math.round(raw)));
-    if (amount > 0) t.state.hp += amount;
+    if (amount > 0) {
+      t.state.hp += amount;
+      this.countBossHeal(rt, t, amount);
+    }
     this.aid(rt, t, key, amount, 0, bonus);
   }
   private mercy(rt: PlayerRuntime, t: PlayerRuntime, actual: number) {

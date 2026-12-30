@@ -2717,6 +2717,21 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.broadcast(S2C.oakNotice,world.queen?"ราชินีเคียวเมเปิลชาดปรากฏที่นาฬิกาแดด! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.guardian?"อสูรโพรงไม้บรรพกาลตื่นแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":"สไลม์ราชันรากโอ๊กปรากฏตัวแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้");
   }
 
+  /**
+   * (G6.152 หัวหน้าตัดสิน 31 ธ.ค. 2026) เลือดที่ฟื้นให้เพื่อนจริง (ไม่นับส่วนล้น) นับเป็นส่วนร่วมกับบอส:
+   * ปาร์ตี้เดียวกัน เพื่อนกำลังสู้บอสตัวนั้น และทั้งคู่อยู่ในลานบอส · รักษาตัวเองและตอนประลองไม่นับ
+   */
+  protected countBossHeal(rt:PlayerRuntime,t:PlayerRuntime,amount:number){
+    const world=this.oak;
+    if(!world || rt===t || amount<=0)return;
+    const m=this.monsterBrains.get(world.queen?QUEEN_ID:world.guardian?GUARDIAN_ID:OAK_ID);
+    if(!(m instanceof OakBrain) || this.now>=m.visit.ends)return;
+    const party=this.party?.partyIdOf(rt.playerId);
+    if(!party || party!==this.party?.partyIdOf(t.playerId))return;
+    if(distance(rt.state,m.home)>800 || distance(t.state,m.home)>800 || this.duelOf(rt.sessionId) || this.duelOf(t.sessionId))return;
+    m.onHealed(rt.playerId,t.playerId,amount);
+  }
+
   private rewardOak(m:OakBrain){
     if(m.calendar.data.visit!==m.visit)return;
     m.calendar.finish(this.now);
@@ -2725,7 +2740,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const services=getServices();
     const total=[...m.damageBy.values()].reduce((a,b)=>a+b,0);
     const winners=new Map<string,{rt:PlayerRuntime;dealt:number}>();
-    for(const [pid,damage] of m.damageBy){
+    // (G6.152) ตัวหารเป็นดาเมจรวมเท่าเดิม: มีคนรักษาแล้วคนตีไม่เสียสิทธิ์
+    for(const pid of m.fighterIds()){
+      const damage=m.contribution(pid);
       const rt=this.runtimeByPlayerId(pid);
       if(!rt || rt.state.disconnected || distance(rt.state,m.home)>800 || damage*100<total*3)continue;
       const account=services.oak?.account(pid)??pid;
@@ -3592,7 +3609,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       for (const [sid, rt] of this.runtimes) {
         // Only active fighters can be hit in the two village field encounters.
         if(m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
-          if(!m.damageBy.has(rt.playerId) || !this.isHittablePlayer(rt))continue;
+          // (G6.152) คนที่รักษาเพื่อนที่สู้อยู่ก็เป็นผู้ร่วมสู้
+          if(!(m instanceof OakBrain ? m.isFighter(rt.playerId) : m.damageBy.has(rt.playerId)) || !this.isHittablePlayer(rt))continue;
           const sweep=attack.bossSweep;
           if(sweep?.hit.has(rt.playerId) || !isInArea(area,rt.state.x,rt.state.y,PLAYER.bodyRadius))continue;
           sweep?.hit.add(rt.playerId);

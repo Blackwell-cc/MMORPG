@@ -107,6 +107,18 @@ export class OakBrain extends MonsterBrain {
     if(this.attack)this.cooldown[this.actionIndex]=this.host.now+this.attack.move.cooldownMs;
     super.stun(until);
   }
+  /** (G6.152) HP each healer really restored to fighters. Kept apart from damageBy, so damage totals stay the same. */
+  readonly healedBy=new Map<string,number>();
+  isFighter(id:string){return this.damageBy.has(id) || this.healedBy.has(id);}
+  /** Everyone in the fight: people who hit the boss, then people who only healed them. */
+  fighterIds(){return new Set([...this.damageBy.keys(),...this.healedBy.keys()]);}
+  contribution(id:string){return (this.damageBy.get(id)??0)+(this.healedBy.get(id)??0);}
+  /** The room has checked the party, the arena and the overheal. The first heal joins the fight like a first hit. */
+  onHealed(id:string,healedId:string,amount:number){
+    if(amount<=0 || !this.alive || id===healedId || !this.isFighter(healedId))return;
+    this.join(id);
+    this.healedBy.set(id,(this.healedBy.get(id)??0)+amount);
+  }
   override onDamaged(id:string,sid:string,amount:number){
     if(amount<=0)return;
     if(this.calendar.queen&&!this.damageBy.size){
@@ -117,17 +129,7 @@ export class OakBrain extends MonsterBrain {
       s.hp+=hp-s.maxHp; s.maxHp=hp;
       s.shield+=shield-s.shieldMax; s.shieldMax=shield;
     }
-    if(!this.calendar.queen && !this.damageBy.has(id) && this.alive){
-      this.openedAt??=this.host.now;
-      const config=this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
-      if(this.host.now-this.openedAt<config.openingMs){
-        // Preserve percentage progress, including a fully broken shield.
-        const s=this.state, next=(this.calendar.guardian?guardianBudget:oakBudget)(this.damageBy.size+1);
-        s.hp=Math.max(1,Math.floor(s.hp*next.maxHp/s.maxHp));
-        s.shield=Math.floor(s.shield*next.shieldMax/s.shieldMax);
-        Object.assign(s,next);
-      }
-    }
+    this.join(id);
     this.calendar.engage(this.host.now);
     this.damageBy.set(id,(this.damageBy.get(id)??0)+amount);
     this.targetSession=sid;
@@ -138,6 +140,19 @@ export class OakBrain extends MonsterBrain {
       s.shield=s.shieldMax;
       if(this.calendar.queen)this.phasePending=true;
 
+    }
+  }
+  private join(id:string){
+    if(!this.calendar.queen && !this.isFighter(id) && this.alive){
+      this.openedAt??=this.host.now;
+      const config=this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
+      if(this.host.now-this.openedAt<config.openingMs){
+        // Preserve percentage progress, including a fully broken shield.
+        const s=this.state, next=(this.calendar.guardian?guardianBudget:oakBudget)(this.fighterIds().size+1);
+        s.hp=Math.max(1,Math.floor(s.hp*next.maxHp/s.maxHp));
+        s.shield=Math.floor(s.shield*next.shieldMax/s.shieldMax);
+        Object.assign(s,next);
+      }
     }
   }
   private phasePending=false;
@@ -153,6 +168,7 @@ export class OakBrain extends MonsterBrain {
     this.attack=null;
     this.targetSession=null;
     this.damageBy.clear();
+    this.healedBy.clear();
     this.cooldown.fill(0);
     this.freeAt=this.stage=0;
 
@@ -164,7 +180,7 @@ export class OakBrain extends MonsterBrain {
     if(!this.alive || !this.damageBy.size)return;
     const {now}=host,s=this.state;
     const players=Array.from(host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=800);
-    const fighters=new Set(Array.from(this.damageBy.keys(),id=>host.sessionOfPlayer(id)));
+    const fighters=new Set(Array.from(this.fighterIds(),id=>host.sessionOfPlayer(id)));
     if(!players.some(([sid])=>fighters.has(sid))){
       if(this.aloneSince===undefined){
         this.attack=null;
