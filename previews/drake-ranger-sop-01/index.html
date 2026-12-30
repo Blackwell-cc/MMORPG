@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPCLASS Online · พรานเกล็ดมังกร 01</title>
+<style>
+@font-face{font-family:Prompt;src:url(../../packages/client/public/art/v62/fonts/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;font-weight:700;src:url(../../packages/client/public/art/v62/fonts/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#132f30;color:#143b3b;font:16px Prompt}
+main{width:1260px;margin:auto;background:#fff3db}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+header{height:78px;background:linear-gradient(#21544d,#113834);border-bottom:3px solid #d9a157;color:#fff0d3}
+header strong{font:700 23px Georgia;letter-spacing:1px}
+h1{font-size:26px;margin:0}
+header span,footer b{color:#ffcf87}
+label{cursor:pointer;font-size:15px}
+input{accent-color:#af732a;width:17px;height:17px;vertical-align:-3px;margin-right:8px}
+section{position:relative;height:539px;background:radial-gradient(ellipse at center,#fffdf5 15%,#fff5dd 70%,#f1dfba)}
+.guide{position:absolute;left:80px;right:25px;border-top:1px dashed #af88555e}
+.guide span{color:#88633b;position:absolute;right:calc(100% + 12px);white-space:nowrap;transform:translateY(-50%);font-size:14px}
+main:has(input:not(:checked)) .guide:not(.floor){display:none}
+.floor{border-top:1px solid #bc8e52}
+.actor{position:absolute;width:0;height:0}
+.actor img{position:absolute;max-width:none}
+.actor:before{content:"";position:absolute;width:calc(1.12 * var(--eye));height:calc(.14 * var(--eye));transform:translate(-50%,-44%);background:radial-gradient(closest-side,#38231170,#55311a26 61%,transparent)}
+.name{position:absolute;text-align:center;bottom:14px;width:340px;transform:translateX(-50%);color:#644934}
+.name b{display:block;font-size:23px;color:#1b423f}
+.name i{font:700 18px Georgia}
+.name:last-child b{color:#244390}
+aside{height:185px;position:relative;border-top:2px solid #bf9056;border-bottom:2px solid #bf9056;background:linear-gradient(#103d365e,transparent 60%,#14352b30),url(../../packages/client/public/art/v64/ground/3-2.webp) center 54%/1545.6px auto}
+aside b{position:absolute;left:24px;top:13px;color:#fff5db;text-shadow:0 1px 5px #142b22}
+footer{height:52px;color:#fff4da;background:#143e38;font-size:15px}
+a{color:#ffdb99;text-underline-offset:4px}
+</style>
+<main>
+<header><strong><span>✦</span> UPCLASS ONLINE</strong><h1>พรานเกล็ดมังกร <span> · </span> ท่ายืนพัก 02</h1><label><input type="checkbox" checked>เส้นเทียบสัดส่วน</label></header>
+<section></section>
+<aside><b>กล้อง 100%</b></aside>
+<footer><span><b>ARCHER　/　CLASS II</b>　　 ภาพนิ่งก่อนแยกชิ้นชุดและขึ้นโครง</span><a href="idle-02.png">ดูภาพต้นฉบับ ↗</a></footer>
+</main>
+<script>
+// Reference image units, measured from the shared floor. Scale both axes together.
+const base=299*.228*1.23*.805;
+const stage=document.querySelector('section');
+const field=document.querySelector('aside');
+const rows=[['ตา',299],['คอ',258],['ไหล่',226],['เอว',174],['พื้น',0]];
+for(const [name,y] of rows){
+  const guide=document.createElement('div');
+  guide.className=y?'guide':'guide floor';
+  guide.style.top=(454-y*base*4/299)+'px';
+  guide.innerHTML='<span>'+name+'</span>';
+  stage.append(guide);
+}
+const actors=[
+  [256,'นักรบ','Warrior','../archer-career-03/warrior.png',500,520,252,193,492],
+  [638,'นักธนู','Archer','../../packages/client/public/art/archer-career/archer.webp',500,520,252,193,492],
+  [1034,'พรานเกล็ดมังกร','Drake Ranger','idle-02.png',1229,1280,638,463,1208]
+];
+for(const [x,th,en,src,w,h,c,eye,sole] of actors){
+  for(const [host,y,zoom] of [[stage,454,4],[field,150,1]]){
+    const k=base*zoom/(sole-eye);
+    const fig=document.createElement('div');
+    fig.className='actor';
+    fig.style.cssText='left:'+x+'px;top:'+y+'px;--eye:'+base*zoom+'px';
+    const img=new Image();
+    img.src=src; img.alt=th;
+    img.style.cssText='width:'+w*k+'px;left:'+-c*k+'px;top:'+-sole*k+'px';
+    fig.append(img);host.append(fig);
+  }
+  const desc=document.createElement('div');
+  desc.className='name';desc.style.left=x+'px';
+  desc.innerHTML='<b>'+th+'</b><i>'+en+'</i>';stage.append(desc);
+}
+</script>
+</html>
