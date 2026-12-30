@@ -44,7 +44,7 @@ test("G4.50 ไม่มีจุดไหนในหน้าจอเที�
 
 test("G4.52 มือถือจอแคบ: ช่อง MP พอสำหรับข้อความกว้างสุดของทุกแบบ ทุกสกิล ทุกระดับ", () => {
   const css = readFileSync(new URL("../src/ui/mobile.css", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  assert.match(css, /@media \(max-width:410px\),\(max-width:880px\) and \(orientation:landscape\)\{\n[^@]*\.skw-info-icon\{grid-row:1;[^@]*\.skw-info-value\{grid-column:1\/-1\}/);
+  assert.match(css, /@media \(max-width:410px\),\(max-width:900px\) and \(orientation:landscape\)\{\n[^@]*\.skw-info-icon\{grid-row:1;[^@]*\.skw-info-value\{grid-column:1\/-1\}/);
   assert.match(css, /@media \(max-width:340px\),\(max-width:720px\) and \(orientation:landscape\)\{\n[^@]*\.skw-info-value\{font-size:13px\}/);
   const before = MANA_BY_RANK.plan;
   const texts = new Set<string>();
@@ -60,5 +60,5 @@ test("G4.52 มือถือจอแคบ: ช่อง MP พอสำห�
   const box = (panel: number) => ((panel - 32 - 66) / 12) * 4 + 18 - 14;
   assert.ok(widest(14) > box(360) - 26, "ผังเดิมล้นจริงที่ 360 (เทสต์จับปัญหาเดิมได้)");
   for (let w = 320; w <= 480; w++) assert.ok(widest(w <= 340 ? 13 : 14) + 1 <= box(w) + (w <= 340 ? 6 : 0) - (w <= 410 ? 0 : 26), `จอตั้งกว้าง ${w}`);
-  for (let w = 568; w <= 960; w++) assert.ok(widest(w <= 720 ? 13 : 14) + 1 <= box(Math.max(300, w * 0.46)) + (w <= 720 ? 6 : 0) - (w <= 880 ? 0 : 26), `จอนอนกว้าง ${w}`);
+  for (let w = 568; w <= 960; w++) assert.ok(widest(w <= 720 ? 13 : 14) + 1 <= box(Math.max(300, w * 0.46)) + (w <= 720 ? 6 : 0) - (w <= 900 ? 0 : 26), `จอนอนกว้าง ${w}`);
 });
