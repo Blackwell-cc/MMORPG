@@ -3,11 +3,16 @@ export function sub(s,a,b){
   if(s.split(a).length!==2)throw Error('Review trial adapter: '+a)
   return s.replace(a,()=>b)
 }
+export const archer=process.argv.includes('--archer')
+export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind"')
 export function profile(s){
+  s=sub(s,'id: "archer.pierce"','id: "archer.drakeFang"')
+  // Disposable trial build: pre-learn the prerequisites from G5.135.
+  s=sub(s,'startRank:0, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}', 'startRank:5, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}')
   for(const [a,b] of [
     ['startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'],
     ['name: "ศรผ่าแนว"', 'name: "ศรเขี้ยวมังกร"'],
-    ['startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: SKILL_STEP_RANK}, mpCost: 10','startRank: 1, maxRank: 10, needs: {skillId: VOLLEY.id, rank: SKILL_STEP_RANK}, mpCost: 13'],
+    ['startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id, rank: SKILL_STEP_RANK}, mpCost: 10','startRank: 5, maxRank: 10, needs: {skillId: VOLLEY.id, rank: SKILL_STEP_RANK}, mpCost: 13'],
     // Tempest inherits the Archer timing. Only the trial Fang gets a longer draw.
     ['export const ARCHER_PIERCE = {','const BASE_WIND_SHOT = {'],
     ['...ARCHER_PIERCE, moveId:TEMPEST.id','...BASE_WIND_SHOT, moveId:TEMPEST.id'],
@@ -22,13 +27,40 @@ export function profile(s){
   return s
 }
 export function room(s){
+  s=sub(s,'override messages = guardArrivalMessages({',`override messages = guardArrivalMessages({
+    drakeRank:(client:Client,value:unknown)=>{
+      const rt=this.runtimes.get(client.sessionId)
+      if(!rt?.state.archerTrial || !Fang.trialRank(value))return
+      if(this.skillRank(rt,WING.id)<5 || this.skillRank(rt,PIERCE.id)<5)return
+      rt.drakeRank=value
+      client.send("drakeRank",value)
+    },`)
+  s=sub(s,'{ baseDamage: pierceDamage(rank) }',
+    '{ fangLevel:rank, drakeRank:this.skillRank(rt,WING.id)>=5 && rank>=5 ? rt.drakeRank??5 : 0, baseDamage:pierceDamage(rank) }')
+  s=sub(s,'const shieldDef = immune ? undefined :',`
+    const through=h.through && !immune && !(m instanceof DuelTarget) ? h.through : undefined
+    // Both figures use this hit's exact roll, armour, element and fractures.
+    const ordinary=damage
+    let without=Math.min(ordinary,s.hp)
+    if(through)damage=Fang.adjusted(ordinary,through.pct)
+    const shieldDef = immune ? undefined :`)
+  s=sub(s,'const shieldDamage = guard < 1 ? Math.round(damage*guard) : damage;',`
+      if(through){
+        const baseline=applyShieldHit({hp:s.hp,shield:s.shield,stunUntil:s.stunUntil},shieldDef,
+          guard<1?Math.round(ordinary*guard):ordinary,h.at,Math.max(0,guard-1)+extra/Math.max(1,ordinary),
+          m instanceof OakBrain ? 65 : this.cfg.shieldSplitPct)
+        without=baseline.absorbed+baseline.dealt
+      }
+      const shieldDamage = guard < 1 ? Math.round(damage*guard) : damage;`)
+  s=sub(s,'if (emberPct && hit.damage>0)',`if(through && hit.damage>0)hit.drakePierce={...through,owner:rt.sessionId,without}
+    if (emberPct && hit.damage>0)`)
   const a=s.indexOf('for (const {m} of pierceContacts(flight')
   const b=s.indexOf('this.finishArrowBeat(rt,h);',a)
   if(a<0||b<0||b-a>500)throw Error('Review pierce sweep')
   s=s.slice(0,a)+`const targets=this.targets(rt), level=h.fangLevel
       const direct=pierceContacts(flight,this.now,targets.values(),this.cfg.sight)
       Fang.fan(flight,direct,[...targets.values()],level,(a,b)=>lineOfSight(this.cfg.sight,a,b),
-        (m,hitIndex,pct,wing)=>this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,wing,baseDamage:ARCHER_BASIC.beats[0].damage*pct/100}))
+        (m,hitIndex,pct,wing)=>this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,wing,through:wing?undefined:Fang.penetration(flight,h.drakeRank),baseDamage:ARCHER_BASIC.beats[0].damage*pct/100}))
       `+s.slice(b)
   for(const [from,to] of [
     ['this.runtimes.set(rt.sessionId, rt);',`if(!this.runtimes.size && rt.state.archerTrial){
@@ -39,7 +71,6 @@ export function room(s){
     }
     this.runtimes.set(rt.sessionId, rt);`],
     ['SLIME_LEAF, home, this, giveUp, stream','i<7 ? {...SLIME_LEAF,maxHp:1250,chaseSpeed:25,idleMaxMs:3600000,idleMinMs:3600000} : SLIME_LEAF, home, this, giveUp, stream'],
-    ['{ baseDamage: pierceDamage(rank) }','{ fangLevel:rank, baseDamage: pierceDamage(rank) }'],
     ['flight.pierced.size < PIERCE_PATH.targets','flight.pierced.size < Fang.stats(level).limit'],
     ['return novice ? novice.mpCost : skillMpCost(moveId);','if(rt.state.archerTrial && moveId===PIERCE.id)return Fang.stats(this.skillRank(rt,moveId)).mp; return novice ? novice.mpCost : skillMpCost(moveId);'],
     ['Math.round(basePower * factor *','Math.round(basePower * (1+.04*Fang.stacks(rt,m,this.now)) * factor *'],

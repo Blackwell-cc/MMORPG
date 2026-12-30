@@ -1,12 +1,15 @@
 import {drakePlugin} from '../drake-ranger-fx-05/trial-plugin.mjs'
 import {readFileSync} from 'node:fs'
-import {sub,profile} from './patch.mjs'
+import {sub,profile,elementProfile} from './patch.mjs'
+import {fieldBoard} from './board.mjs'
 const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
 const atlas=readFileSync(new URL('../drake-ranger-board-01/icons.png',import.meta.url))
 export function trialPlugin(){
   const base=drakePlugin()
   return {...base,
+    resolveId(id){return id==='virtual:penetration'?'\0'+id:base.resolveId(id)},
     load(id){
+      if(id==='\0virtual:penetration')return read('./penetration.js')
       if(id==='\0virtual:drake05'){
         const body=sub(base.load(id),'moving,weight,now,calm,shadow){','moving,weight,now,calm,shadow,charge){')
         const rig=sub(body,'if(t>=194&&t<free)chargeFX(c,r,t,calm)',
@@ -15,6 +18,12 @@ export function trialPlugin(){
       }
     },
     configureServer(server){
+      const html=fieldBoard()
+      server.middlewares.use('/drake-board.html',(req,res)=>{
+        res.setHeader('Content-Type','text/html; charset=utf-8')
+        res.setHeader('Cache-Control','no-store')
+        res.end(html)
+      })
       server.middlewares.use('/fang-icons.png',(req,res)=>{
         res.setHeader('Content-Type','image/png')
         res.end(atlas)
@@ -22,9 +31,20 @@ export function trialPlugin(){
     },
     transform(src,id){
       if(id.endsWith('/shared/src/data/archer.ts'))return profile(src)
-      let s=base.transform(src,id)??src
+      if(id.endsWith('/shared/src/rules/elements.ts'))return elementProfile(src)
+      let s=(base.transform(src,id)??src)
       if(id.endsWith('/art/world/archer-art.ts'))s=s.replaceAll('\r\n','\n')
       const edit=(a,b)=>{s=sub(s,a,b)}
+      if(id.endsWith('/net/connection.ts')){
+        edit('this.room = room;', 'this.room = room; room.onMessage("drakeRank",DrakePanel.showRank);')
+      }else if(id.endsWith('/art/world/world.ts')){
+        edit('this.archer.front(ctx, now, rigCalm, this.monsters);',`this.archer.front(ctx, now, rigCalm, this.monsters);
+        ctx.save(); ctx.scale(1/UNIT,1/UNIT); DrakePanel.draw(ctx,this.monsters,rigCalm); ctx.restore();`)
+      }else if(id.endsWith('/scenes/FieldScene.ts')){
+        edit('this.arrival = undefined;', 'this.arrival = undefined; if(this.rangedPlayer()?.archerTrial) DrakePanel.mount(this);')
+        edit('if (e.huntMark &&','if(e.drakePierce && e.drakePierce.owner===this.link.sessionId)DrakePanel.record(e); if (e.huntMark &&')
+      }
+      if(s.includes('DrakePanel.'))s='import * as DrakePanel from "virtual:penetration";\n'+s
       if(id.endsWith('/scenes/FieldScene.ts')){
         edit('if (e.huntMark &&',`if(e.drakeFang?.owner===this.link.sessionId && e.drakeFang){
           const start=performance.now(), end=start+Math.min(5000,Math.max(0,e.drakeFang.until-this.serverNow))
@@ -33,15 +53,12 @@ export function trialPlugin(){
         if(e.killed)this.world.archer.fractures.delete(e.targetId)
         if (e.huntMark &&`)
         edit('this.knownSkillRanks = { ...g.skillRanks };','this.knownSkillRanks = { ...g.skillRanks }; PIERCE.mpCost=13+Math.round(6*(Math.max(1,g.skillRanks[PIERCE.id]??1)-1)/9);')
-      }else if(id.endsWith('/ui/archer-skill-board.ts')){
-        edit('if (id === "tempest") {','if(id==="pierce"){Object.assign(art.style,{backgroundImage:"url(/fang-icons.png)",backgroundSize:"300% 400%",backgroundPosition:"0 0"});return} if (id === "tempest") {')
-        edit('id === "pierce" || id === "tempest"', 'id === "pierce" ? "ชาร์จ 0.55 วิ" : id === "tempest"')
-        edit('TH.skills.manaValue(skill.cost)','TH.skills.manaValue(id==="pierce"?13+Math.round(6*(Math.max(1,rank)-1)/9):skill.cost)')
       }else if(id.endsWith('/logic/archer-skills.ts')){
         s=s.replace(/effect: .ยิงศรลมกว้าง.+/, 'effect: "ศรทะลุแนว แตกคมลมสองข้าง รอยร้าว 5 วิ เพิ่มดาเมจผู้ยิง 4% ต่อชั้น สูงสุด 3 ชั้น",')
           .replace(/value: r => .ดาเมจ .\{piercePercent.+/, 'value: r => piercePercent(r)+"% · คมลม "+(25+r*5)+"% · "+(5+Math.round((r-1)*2/9))+" ตัว" },')
       }else if(id.endsWith('/art/hud/art-hud.ts')){
-        s='const fangTile=new Image();fangTile.src="/fang-icons.png";\n'+s
+        edit('this.skillWindow.toggle(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");','if(!DrakePanel.toggleBoard())this.skillWindow.toggle(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");')
+        s='import * as DrakePanel from "virtual:penetration";\nconst fangTile=new Image();fangTile.src="/fang-icons.png";\n'+s
         edit('P.txt(this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15,','P.txt(this.stats?.rangedPortrait?.job==="Archer"?"Drake Ranger":this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 13,')
         edit('const def = skill.codexId;',`if(id===PIERCE.id && fangTile.naturalWidth){
           P.clip(x+3,y+3,62,62,10,()=>c.drawImage(fangTile,0,0,fangTile.naturalWidth/3,fangTile.naturalHeight/4,x+3,y+3,62,62));return

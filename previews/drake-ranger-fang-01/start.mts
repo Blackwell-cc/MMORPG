@@ -8,16 +8,17 @@ import {resolvePlaytestSaveFile,setPlaytest,withPlaytestStart} from '../../packa
 import {applyServerSwitches,serverSwitchesFromEnv} from '../../packages/server/src/server-switches.ts'
 import {CLASS_KITS} from '@upclass/shared/data/items.ts'
 import {configureFieldRoom} from '../../packages/server/src/rooms/config.ts'
+import {archer} from './patch.mjs'
 import {trialPlugin} from './client.mjs'
 if(process.env.UPCLASS_ENV==='production')throw Error('Local test only')
 const path=(file:string)=>fileURLToPath(new URL('../../'+file,import.meta.url))
-const host='127.0.0.1',port=2758
+const host='127.0.0.1',port=archer?2759:2758
 Object.assign(process.env,{UPCLASS_PLAYTEST:'1',UPCLASS_PLAYTEST_PORT:String(port),VITE_UPCLASS_CLASSES:'1'})
 setPlaytest(true)
 const switches=serverSwitchesFromEnv()
 if(switches.accounts||switches.noviceEntry)throw Error('Test accounts only')
 applyServerSwitches(switches)
-const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path('packages/server/data/drake-fang-01.sqlite')},DEFAULT_SAVE_FILE)
+const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path(archer?'packages/server/data/archer-restored-01.sqlite':'packages/server/data/drake-board-02.sqlite')},DEFAULT_SAVE_FILE)
 const services=withPlaytestStart(createDurableServices(file))
 // Trial characters don't pass through the Novice class grant. Equip real
 // Archer items once in this disposable save, so the normal server hand check applies.
@@ -42,10 +43,10 @@ const save=new Proxy(trial,{
     return typeof v==='function'?v.bind(target):v
   }
 })
-configureFieldRoom({questLevelBands:false,reconnectWindowSeconds:1,playerSpawn:{x:4000,y:2160},playerSpawnJitter:0,slimeSpawns:[{x:3810,y:2160},{x:3680,y:2160},{x:3550,y:2160},{x:3420,y:2160},{x:3675,y:2025},{x:3680,y:2295},{x:3550,y:2025},{x:4410,y:2180},{x:4225,y:1860},{x:3740,y:2470},{x:3370,y:1960},{x:3070,y:2050}]})
+configureFieldRoom(archer?{questLevelBands:false,reconnectWindowSeconds:1}:{questLevelBands:false,monsterPack:null,reconnectWindowSeconds:1,playerSpawn:{x:4000,y:2160},playerSpawnJitter:0,slimeSpawns:[{x:3820,y:2160},{x:3710,y:2160},{x:3600,y:2160},{x:3490,y:2160},{x:3380,y:2160},{x:3490,y:2295},{x:3490,y:2025},{x:4410,y:2180},{x:4225,y:1860},{x:3740,y:2470},{x:3370,y:1960},{x:3070,y:2050}]})
 const game=createServer({...services,save})
-const client=await vite({root:path('packages/client'),plugins:[trialPlugin()],server:{host,port:5498,strictPort:true}})
+const client=await vite({root:path('packages/client'),plugins:archer?[]:[trialPlugin()],server:{host,port:archer?5499:5498,strictPort:true}})
 game.onShutdown(async()=>{await client.close();await services.save.close()})
 await game.listen(port,host)
 await client.listen()
-console.log('http://127.0.0.1:5498/?archer=1&port=2758&slot=drakefang')
+console.log(archer?'http://127.0.0.1:5499/?archer=1&port=2759&slot=drakeline':'http://127.0.0.1:5498/?archer=1&port=2758&slot=drakeboard&skills=2')

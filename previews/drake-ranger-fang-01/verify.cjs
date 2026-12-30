@@ -18,7 +18,7 @@ const path=require('node:path')
 
     const info=()=>p.evaluate(()=>{
       const s=window.__upclassGame.scene.scenes[0],me=s.rangedPlayer()
-      return {x:me.x,mp:s.knownMp,rank:s.knownSkillRanks?.['archer.pierce'],hits:s.hitLog.slice(-6).map(h=>[h.targetId,h.damage]),marks:[...s.world.archer.fractures].map(([id,m])=>[id,m.count,m.wing]),hp:s.link.state.monsters.get('slime-1').hp}
+      return {x:me.x,mp:s.knownMp,rank:s.knownSkillRanks?.['archer.drakeFang'],hits:s.hitLog.slice(-6).map(h=>[h.targetId,h.damage]),marks:[...s.world.archer.fractures].map(([id,m])=>[id,m.count,m.wing]),hp:s.link.state.monsters.get('slime-1').hp}
     })
     p.on('response',r=>{if(r.status()>=400)console.log(r.status(),r.url())})
     const pre=await info()
@@ -66,7 +66,7 @@ const path=require('node:path')
     assert.ok(shots.every(x=>x.held&&x.flight>=510&&x.flight<845))
     assert.deepEqual(errors,[])
     assert.ok(seen[0].hp<pre.hp && seen[0].mp<pre.mp)
-    assert.ok(seen[0].marks.length===5 && seen[0].marks.some(m=>m[2]))
+    assert.ok(seen[0].marks.length===6 && seen[0].marks.some(m=>m[2]))
     assert.deepEqual(seen.map(s=>Math.max(...s.marks.map(m=>m[1]))),[1,2,3])
     assert.ok(!post.marks.length&&post.x>4000)
   }finally{await b.close()}
