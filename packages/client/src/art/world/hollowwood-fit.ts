@@ -123,6 +123,10 @@ const fittedCaps:Record<string,{x:number;y:number;w:number;h:number;rim?:string;
   "cv-warden-hat":{x:-159,y:-254,w:330,h:237,rim:"M0 0H256V159L235 150 Q212 135 174 155 Q60 219 17 205 H0Z"},
   "cv-warden-hood":{x:-147,y:-188,w:307,h:271,opening:"M91 176 Q116 141 127 114 Q145 92 182 83 Q208 95 206 116 L201 144 L212 184 Q210 196 168 204 L146 219 Q122 206 103 202Z"},
   "cv-explorer-helm":{x:137,y:-200,w:-267,h:219,opening:"M39 139 Q61 116 86 136 Q116 113 144 129 L145 158 L126 178 L118 256 H55 L63 174 L51 156 L50 139Z"},
+  "wr-ram-helm":{x:141,y:-195,w:-285,h:221,opening:"M59 118 Q88 108 128 147 Q143 121 167 121 L170 176 L158 193 L160 242 H85 L88 192 L66 183Z"},
+  "wr-oat-hat":{x:-164,y:-255,w:332,h:246,rim:"M0 0H256V256H172L135 191 Q88 143 16 189 H0Z"},
+  "wr-kite-hood":{x:158,y:-192,w:-300,h:264,opening:"M44 100 Q72 84 101 79 Q154 112 170 146 L113 205 Q83 195 49 164Z"},
+  "wr-choral-cap":{x:-92,y:-229,w:201,h:190,rim:"M0 0H256V195 Q141 151 0 192Z"},
   "pb-sunbell-helm":{x:128,y:-204,w:-263,h:223,opening:"M41 135 Q52 130 79 153 Q129 118 154 133 Q161 168 125 181 L106 250 H60 L60 184 L50 171 L50 144Z"},
   "cv-prism-witch-hat":{x:-162,y:-246,w:326,h:231,rim:"M0 0H256V181L235 169 C212 150 164 183 132 203 Q80 233 23 203 L0 212Z"},
   "pb-pollen-witch-hat":{x:-146,y:-250,w:314,h:226,rim:"M0 0H256V232H151 Q112 201 69 185 Q36 173 21 191 H0Z"},
@@ -213,6 +217,10 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string],back
   c.drawImage(tex,-180,-250,320,300);
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
+  if(crown.id==="wr-wind-mask"){
+    c.save();c.translate(107,-71);c.scale(-.54,.43);
+    c.drawImage(crown.image,0,0);c.restore();return;
+  }
   if(crown.id==="guardian-crown"){
     c.save();
     c.translate(6,3);
@@ -354,7 +362,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
   if(tone)base={...source,arm:(c,b,j,on,wrap)=>source.arm(c,b,j,on,wrap,tone)};
   if(top.id==="guardian-cuirass")return guardianCoat(top.image,base,tone);
   if(top.id==="top.training-shirt")return withNeck(trainingCoat(top.image,base,tone),tone);
-  if(top.id==="oakheart-cuirass" || top.id==="cv-warden-coat" || top.id==="cv-explorer-jacket" || top.id==="pb-meadow-coat")return withNeck(fieldCoat(top,base,tone),tone);
+  if(top.id==="oakheart-cuirass" || top.id==="cv-warden-coat" || top.id==="cv-explorer-jacket" || top.id.startsWith("wr-jacket-") || top.id==="pb-meadow-coat")return withNeck(fieldCoat(top,base,tone),tone);
   if(top.id==="hw-slate-body")return withNeck(cliffCoat(top.image,base,tone),tone);
   if(top.id==="ag-coat")return withNeck(rootwatchCoat(top.image,base,tone),tone);
   if(top.id==="wb-coat")return withNeck(wardenCoat(top.image,base,tone),tone);
@@ -410,7 +418,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
 
 export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
   if(legs.id==="guardian-legs")return fieldLegs(legs,base,top);
-  if(legs.id==="oakheart-breeches" || legs.id==="cv-warden-legs" || legs.id==="cv-explorer-trousers" || legs.id==="pb-meadow-trousers")return fieldLegs(legs,base,top);
+  if(legs.id==="oakheart-breeches" || legs.id==="cv-warden-legs" || legs.id==="cv-explorer-trousers" || legs.id.startsWith("wr-trousers-") || legs.id==="pb-meadow-trousers")return fieldLegs(legs,base,top);
   if(legs.id==="bottom.training-pants")return trainingLegs(legs.image,base,top);
   if(legs.id==="hw-maple-legs"||legs.id==="hw-slate-legs")return hollowLegs(legs,base,top);
   if(legs.id==="ag-legs"||legs.id==="wb-legs"||legs.id==="cc-legs"||legs.id.startsWith("fs-")||legs.id==="wt-legs")return stairsLegs(legs,base,top);
@@ -692,10 +700,17 @@ function guardianCoat(image:HTMLImageElement,base:Base,tone:number){
 function fieldCoat(piece:Sprite,base:Base,tone:number){
   const pollen=piece.id==="pb-meadow-coat";
   const warden=piece.id==="cv-warden-coat";
-  const panel=new Path2D(warden ? "M66 58 L99 48 V17 H165 V47 L196 58 L183 97 L175 148 L209 207 L159 240 H98 L51 210 L83 150Z" : pollen
+  const wind=piece.id.startsWith("wr-jacket-");
+  const uniform:Record<string,[string,string,string]>={
+    warrior:["#102935","#277078","#123639"],mage:["#172837","#29677b","#1d374a"],
+    archer:["#183925","#698035","#24432f"],assassin:["#251f21","#423a37","#222126"],
+    cleric:["#6e492f","#fff1cf","#b28358"]
+  };
+  const palette=uniform[piece.id.slice(10)];
+  const panel=new Path2D(wind ? "M53 53 L72 42 L64 6 H191 L183 43 L203 53 L178 95 L169 140 L210 218 L167 246 H85 L47 220 L85 145 L79 102Z" : warden ? "M66 58 L99 48 V17 H165 V47 L196 58 L183 97 L175 148 L209 207 L159 240 H98 L51 210 L83 150Z" : pollen
     ? "M56 53 L77 44 L76 10 H176 L179 43 L198 54 L184 80 L176 113 L167 147 L174 174 L213 218 L154 248 L82 247 L32 217 L79 165 L70 124 L62 75Z"
     : "M68 53 L95 44 V9 H174 L166 49 L193 60 L170 100 L163 158 L205 219 L132 246 L44 218 L86 159 L77 104Z");
-  const padShape=new Path2D(warden ? "M30 79 L62 41 H94 L116 63 L83 96 L56 97Z" : pollen
+  const padShape=new Path2D(wind ? "M12 75 L40 30 L87 25 L110 55 L81 92 L19 93Z" : warden ? "M30 79 L62 41 H94 L116 63 L83 96 L56 97Z" : pollen
     ? "M47 53 L83 43 L90 82 L72 91 L57 86Z"
     : "M35 97 L58 54 L101 42 L112 71 L74 110 L43 102Z");
   function pad(c:Ctx,r:Rig,far:boolean){
@@ -707,17 +722,18 @@ function fieldCoat(piece:Sprite,base:Base,tone:number){
   return {
     chest(c:Ctx,r:Rig){
       pad(c,r,true);pivot(c,r.chest);
-      const baseColor=warden?"#332649":pollen?"#4d4a2b":"#173c42";
+      const baseColor=palette?.[0] ?? (warden?"#332649":pollen?"#4d4a2b":"#173c42");
       const trim=warden?"#ded5e3":pollen?"#eeb465":"#c78e4d";
       fill(c,"M-59 -78 Q-55 -106 -24 -108 H27 Q52 -107 57 -78 L38 -47 L36 -14 L57 24 L29 34 L0 27 L-29 34 L-56 23 L-36 -14 L-40 -49Z",baseColor);
       c.save();c.scale(warden?.76:pollen?.81:.87,warden?.74:pollen?.70:.76);c.translate(warden?-122:pollen?-119:-122,warden?-182:pollen?-182:-193);
       c.clip(panel);c.drawImage(piece.image,0,0);c.restore();
       insetNeck(c,tone,"M-23 -134 H26 L24 -105 L10 -93 L-19 -102Z",-23,26,-122,3);
-      standingCollar(c,warden?"#362952":pollen?"#464223":"#244951",trim);
+      standingCollar(c,piece.id==="wr-jacket-assassin"?"#9d271b":palette?palette[2]:warden?"#362952":pollen?"#464223":"#244951",trim);
       c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      if(warden)coatSleeve(c,r,side,base,["#241937","#59457b","#291e43"],"#c9c0d4",false,.86);
+      if(palette)coatSleeve(c,r,side,base,palette,"#d99c40",false,.89);
+      else if(warden)coatSleeve(c,r,side,base,["#241937","#59457b","#291e43"],"#c9c0d4",false,.86);
       else if(pollen)coatSleeve(c,r,side,base,["#955b38","#ffebc4","#c49062"],"#78472d",false,.88);
       else coatSleeve(c,r,side,base,["#163d47","#3f7578","#254d58"],"#bb8849",false,.87);
       if(side==="right")pad(c,r,false);
@@ -729,7 +745,7 @@ function fieldLegs(piece:Sprite,base:Base,top:boolean){
   const pollen=piece.id==="pb-meadow-trousers";
   const warden=piece.id==="cv-warden-legs";
   const cloth=warden?"#433342":"#664633";
-  const width=warden?106:pollen?86:101;
+  const width=piece.id.startsWith("wr-trousers-")?92:warden?106:pollen?86:101;
   return (c:Ctx,r:Rig)=>{
     for(const j of [1,0] as const){
       const leg=j?r.far:r.near;

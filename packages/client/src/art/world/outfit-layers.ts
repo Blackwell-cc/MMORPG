@@ -225,7 +225,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     headId: hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,
     wardenQuiver: worn.quiver?.id === "cv-warden-quiver",
-    stairsQuiver: worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver",
+    stairsQuiver: worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver" || worn.quiver?.id === "wr-oat-quiver",
     headBack: !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
     head: hatArt ? (c:Ctx) => {
       if (hat === "hat.oak-guard") c.drawImage(hatArt,-127,-194,269,215);

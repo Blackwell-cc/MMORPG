@@ -109,12 +109,12 @@ export function itemSources(itemTypeId: string): ItemSource[] {
   const oak=OAK_LOOT.find(i=>i.id===itemTypeId);
   if(oak)out.push({monsterTypeId:OAK_ID,monsterName:OAK_NAME,mapIds:["meadow-01"],chance:oak.chancePct/100,min:oak.qty,max:oak.qty});
   for (const m of Object.values(MONSTER_TYPES)) {
-    const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.pb-")?"pollen-bells-01":m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
+    const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.wr-")?"wind-rise-01":m.typeId.startsWith("hollow.pb-")?"pollen-bells-01":m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
     const wind=itemTypeId==="wind-compass-dagger"||itemTypeId==="wind-compass-dagger-off";
     const map=wind?"wind-rise-01":mapIds[0]??"meadow-01";
     const drops=fieldDrops(map,m);
     if(!drops.some(d=>d.itemTypeId===itemTypeId))continue;
-    if(!m.typeId.startsWith("hollow.pb-") && m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
+    if(!m.typeId.startsWith("hollow.wr-") && !m.typeId.startsWith("hollow.pb-") && m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
     out.push({monsterTypeId:m.typeId,monsterName:m.name,mapIds:wind?[map]:mapIds,
       chance:dropOdds(drops,m.level).get(itemTypeId)??0,min:1,max:1});
   }
