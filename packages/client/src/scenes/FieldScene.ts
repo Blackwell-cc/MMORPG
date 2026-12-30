@@ -214,6 +214,8 @@ const SKILL_DENY_MS = 300;
 const TALK_PICTURES = talkPictureUrls();
 /** (G16.40) เสียงทำไม่ได้ดังห่างกันอย่างน้อยเท่านี้ ไม่รัวตอนกดซ้ำ */
 const DENY_GAP_MS = 600;
+/** (G4.45) บอก "ไม่ได้ EXP และของ" ซ้ำได้ทุกเท่านี้ (AUTO ฆ่าหลายตัวต่อนาที) */
+const NO_REWARD_CHAT_MS = 30_000;
 
 export interface FieldSceneDeps {
   link: GameLink;
@@ -591,6 +593,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G18.80 รอบ 5) เฟรมของการเตรียมแถบลัดวาดเฉพาะช่องใต้จอโหลด · -1 = ไม่ได้เตรียม */
   private hotbarWarm = -1;
   private monsterPanel: MonsterPanel | undefined;
+  private noRewardAt = -Infinity;
   /** (G3.12) หุ่นวัดดาเมจ: อยู่ในระยะตีไหม (คิดครั้งเดียวต่อเฟรม) และผลรอบล่าสุดจากห้อง */
   private atDummy = false;
   private dummyRound: DummyRound | undefined;
@@ -3889,7 +3892,14 @@ export class FieldScene extends Phaser.Scene {
     if (!this.roomSeen.firstReward(e)) return;
     // (G15.39 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) EXP ไม่ขึ้นกลางจออีก: บอกในแชตบรรทัดเดียว Base + Job · เลเวลอัปยังขึ้นกลางจอ
     if (e.leveledUp) this.hud.notice(TH.levelUp(e.level), "good");
-    this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct, e.jobExpGained) });
+    // (G4.45) เลเวลห่างจนได้ 0: บอกเหตุผล ไม่ซ้ำทุกตัวที่ฆ่า
+    if (e.expPct === 0) {
+      const now = performance.now();
+      if (now - this.noRewardAt > NO_REWARD_CHAT_MS) {
+        this.noRewardAt = now;
+        this.hud.addChat?.({ kind: "combat", text: TH.r8.chatNoReward });
+      }
+    } else this.hud.addChat?.({ kind: "combat", text: TH.r8.chatExp(e.expGained, e.expPct, e.jobExpGained, e.monsterAbove) });
     if (e.leveledUp) this.hud.addChat?.({ kind: "system", text: TH.r8.chatLevel(e.level) });
   }
 

@@ -16,6 +16,7 @@ import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { GROWTH, SKILLS } from "@upclass/shared/data/growth.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { FIRST_CLASSES, type FirstClass } from "@upclass/shared/data/novice.ts";
+import { huntExpPct } from "@upclass/shared/data/progression.ts";
 import { createServer } from "../../src/app.ts";
 import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -65,11 +66,12 @@ async function enter(key: string) {
   await until(() => p.growths.length > 0, "growth แรก");
   return {
     room, p,
-    /** ล่าสไลม์จริงหนึ่งตัวผ่านทางรางวัลของเกม · exp = EXP ของตัวนั้น เลเวลเท่าผู้เล่น */
+    /** ล่าสไลม์จริงหนึ่งตัวผ่านทางรางวัลของเกม · exp = EXP ที่ผู้เล่นได้จริงหลังอัตราล่า (G4.43) เลเวลเท่าผู้เล่น */
     kill: async (exp: number) => {
       const slime = room.monster("slime-1")!, n = p.rewards.length;
       await until(() => { if (!slime.alive) room.advance(500); return slime.alive; }, "สไลม์เกิด", 5000);
-      (slime as unknown as { def: typeof slime.def }).def = { ...slime.def, exp, level: room.state.players.get(p.sessionId)!.level };
+      const level = room.state.players.get(p.sessionId)!.level;
+      (slime as unknown as { def: typeof slime.def }).def = { ...slime.def, exp: 2 * Math.ceil((exp * 50) / huntExpPct(level)), level };
       slime.state.hp = 1;
       if (slime.state.shield) slime.state.shield = 0;
       for (let i = 0; i < 4 && p.rewards.length === n; i++) {
