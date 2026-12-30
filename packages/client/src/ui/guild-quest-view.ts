@@ -95,7 +95,8 @@ export class GuildQuestView {
     }
     const header = element(host, "div", "gqv-header");
     this.resetText = element(header, "span", "");
-    this.resetText.title = "ใบใหม่เข้ากระดานเมื่อถึงเวลา ใบที่รับแล้วทำต่อได้จนสำเร็จ";
+    this.resetText.title =
+      "ใบใหม่เข้ากระดานเมื่อถึงเวลา ใบที่รับแล้วทำต่อได้จนสำเร็จ";
     this.remainingText = element(header, "span", "gqv-remaining");
     this.list = element(host, "div", "gqv-list");
     this.list.tabIndex = 0;

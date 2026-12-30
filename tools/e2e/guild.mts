@@ -240,7 +240,9 @@ try {
     );
   await open(a);
   await dialog.getByRole("button", { name: "เควสกิลด์", exact: true }).click();
-  await a.waitForFunction(() => document.querySelectorAll(".gqv-card.gqv-done").length === 3);
+  await a.waitForFunction(
+    () => document.querySelectorAll(".gqv-card.gqv-done").length === 3,
+  );
   assert.equal(guilds.guild(guildId)?.level, 1);
   assert.equal(guilds.guild(guildId)?.exp, 300);
   await a.screenshot({ path: join(out, "guild-daily.png") });
@@ -249,12 +251,27 @@ try {
     .getByText("พิชิตฝูงมอนสเตอร์", { exact: true })
     .waitFor({ state: "visible" });
   await a.screenshot({ path: join(out, "guild-weekly.png") });
-  const pack = cards.find(c => c.kind === "pack")!;
+  const pack = cards.find((c) => c.kind === "pack")!;
   for (let i = hunt.goal; i < pack.goal; i++)
-    guilds.recordKill(playerId, {id:"e2e-hunt-"+i,typeId:species.typeId!,mapId:map.mapId!,level:5,hunterLevel:5,pack:true},Date.now());
+    guilds.recordKill(
+      playerId,
+      {
+        id: "e2e-hunt-" + i,
+        typeId: species.typeId!,
+        mapId: map.mapId!,
+        level: 5,
+        hunterLevel: 5,
+        pack: true,
+      },
+      Date.now(),
+    );
   assert.equal(guilds.guild(guildId)?.level, 2);
-  await a.waitForFunction(() => document.querySelector(".gd-level")?.textContent?.includes("Lv. 2"));
-  await a.waitForFunction(() => document.querySelectorAll(".gqv-done").length === 1);
+  await a.waitForFunction(() =>
+    document.querySelector(".gd-level")?.textContent?.includes("Lv. 2"),
+  );
+  await a.waitForFunction(
+    () => document.querySelectorAll(".gqv-done").length === 1,
+  );
   await dialog
     .getByRole("button", { name: "รางวัลเลเวล", exact: true })
     .click();
@@ -330,12 +347,22 @@ try {
   });
   assert.ok(await mobileList.evaluate((el) => el.scrollTop > 0));
   await b.screenshot({ path: join(out, "roster-mobile-scroll.png") });
-  const mobileDialog=b.locator("dialog.gd-window");
-  await mobileDialog.getByRole("button",{name:"เควสกิลด์",exact:true}).click();
-  await mobileDialog.getByRole("button",{name:"รายสัปดาห์",exact:true}).click();
-  await mobileDialog.getByText("พิชิตฝูงมอนสเตอร์",{exact:true}).waitFor({state:"visible"});
-  assert.ok(await mobileDialog.locator(".gqv-list").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-  await b.screenshot({path:join(out,"guild-weekly-mobile.png")});
+  const mobileDialog = b.locator("dialog.gd-window");
+  await mobileDialog
+    .getByRole("button", { name: "เควสกิลด์", exact: true })
+    .click();
+  await mobileDialog
+    .getByRole("button", { name: "รายสัปดาห์", exact: true })
+    .click();
+  await mobileDialog
+    .getByText("พิชิตฝูงมอนสเตอร์", { exact: true })
+    .waitFor({ state: "visible" });
+  assert.ok(
+    await mobileDialog
+      .locator(".gqv-list")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+  );
+  await b.screenshot({ path: join(out, "guild-weekly-mobile.png") });
   await list.evaluate((el) => {
     el.scrollTop = 0;
   });

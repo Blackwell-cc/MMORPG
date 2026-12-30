@@ -653,14 +653,19 @@ export class GuildPanel {
         );
       }
     } else if (this.tab === "quests") {
-      const view = new GuildQuestView(content, this.questTab, {
-        mapName: (id) => this.deps.mapName(id),
-        send: (action) => this.send(action),
-        emblem: (host, id) => symbol(host, id),
-        select: (tab) => {
-          this.questTab = tab;
+      const view = new GuildQuestView(
+        content,
+        this.questTab,
+        {
+          mapName: (id) => this.deps.mapName(id),
+          send: (action) => this.send(action),
+          emblem: (host, id) => symbol(host, id),
+          select: (tab) => {
+            this.questTab = tab;
+          },
         },
-      }, this.questScroll);
+        this.questScroll,
+      );
       this.questView = view;
       this.quest = () => view.update(this.snap!);
       this.quest();
