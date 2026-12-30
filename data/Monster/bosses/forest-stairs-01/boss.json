@@ -1,9 +1,13 @@
 {
-  "status": "proposed",
+  "status": "approved-design-pending-runtime",
   "approved": [
     "variant C from V2",
     "300%",
-    "sundial area"
+    "sundial area",
+    "combat",
+    "moves",
+    "spawn",
+    "home"
   ],
   "basisCommit": "ac77f849",
   "mapId": "forest-stairs-01",
