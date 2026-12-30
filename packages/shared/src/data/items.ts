@@ -177,7 +177,7 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.amberRing]: { itemTypeId: ITEM.amberRing, name: "แหวนอำพัน", maxStack: 1, grade: "epic" },
   // (G4.8) ใช้ครั้งละ 1 ใบ · กองละ 99 แบบของใช้ทั่วไป · ค่าทดลอง
   [ITEM.skillResetTicket]: { itemTypeId: ITEM.skillResetTicket, name: "ตั๋วคืนวิชา", maxStack: 99 },
-  [ITEM.renameCard]: { itemTypeId: ITEM.renameCard, name: "การ์ดเปลี่ยนชื่อและสีผม", maxStack: 99 },
+  [ITEM.renameCard]: { itemTypeId: ITEM.renameCard, name: "การ์ดเปลี่ยนชื่อ ทรงผม และสีผม", maxStack: 99 },
   // (G7.117) กองละ 99 = ค่าทดลอง
   [ITEM.dawnDrop]: { itemTypeId: ITEM.dawnDrop, name: "หยาดรุ่งอรุณ", maxStack: 99 },
 };

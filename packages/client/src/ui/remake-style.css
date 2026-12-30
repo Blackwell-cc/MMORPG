@@ -25,6 +25,7 @@
 .rm-box dd b{color:#ffe08a}
 .rm-box i{display:inline-block;width:16px;height:16px;margin-right:5px;border-radius:4px;border:1px solid #fff8;vertical-align:-3px}
 .rm-box p{margin:12px 0;color:#ffcfa8}
+.rm-box .rm-same{margin-bottom:0;color:#d7e6cf;font-size:14px}
 .rm-row{display:flex;gap:10px}
 .nm-root .rm-row button{flex:1;min-height:46px;border:2px solid #9b844b;border-radius:9px;background:#0f2419}
 .nm-root .rm-row .rm-yes{border-color:#e6b854;background:linear-gradient(#2f6341,#153a2b)}

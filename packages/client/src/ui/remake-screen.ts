@@ -1,6 +1,6 @@
 // (G1.41 เจ้าของสั่ง 30 ธ.ค. 2026) หน้าเปลี่ยนชื่อและสีผมด้วยการ์ด: หน้าสร้างตัวละครเดิม (creator-style.css) เหลือเฉพาะชื่อกับสีผม
 // ตัวละครวาดด้วยตัววาดเดียวกับหน้าเลือกตัวละคร (character-painter.ts) อาชีพและชุดจริงที่สวมอยู่
-// REMAKE_CARD_HAIRSTYLE เปิด = มีช่องทรงผม 9 ทรงของเพศเดิมเพิ่ม
+// REMAKE_CARD_HAIRSTYLE เปิด = มีช่องทรงผม 9 ทรงของเพศเดิม · ไม่รู้ทรงเดิม (จึงไม่รู้เพศ) = ไม่ให้เลือกทรง
 import { DEFAULT_LOOK, type AvatarJob } from "@upclass/shared/avatar.ts";
 import { PLAYER_NAME_MAX } from "@upclass/shared/rules/player-name.ts";
 import village from "../../../../previews/creator-b/village-clean.webp";
@@ -21,7 +21,7 @@ const KEEP = `<section class="nm-card nm-hair rm-keep"><h2>การ์ดใช
  <p>เปลี่ยนแค่ชื่อ แค่สีผม หรือทั้งสองอย่างก็ได้</p><p>เลเวล ค่าสถานะ สกิล ของ เงิน และเควสเท่าเดิม</p></section>`;
 
 const markup = (hairstyle: boolean) => `<style>${css}</style><main class="nm-stage">
- <form class="nm-form" novalidate><h1 id="rm-heading">${hairstyle ? "เปลี่ยนชื่อและทรงผม" : "เปลี่ยนชื่อและสีผม"}</h1>
+ <form class="nm-form" novalidate><h1 id="rm-heading">${hairstyle ? "เปลี่ยนชื่อ ทรงผม และสีผม" : "เปลี่ยนชื่อและสีผม"}</h1>
  <div class="nm-name"><label for="rm-input">ชื่อตัวละคร</label>
  <div class="nm-row"><input id="rm-input" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="rm-count rm-error"><small id="rm-count"></small></div></div>
  <p id="rm-error" role="alert"></p>
@@ -29,10 +29,10 @@ const markup = (hairstyle: boolean) => `<style>${css}</style><main class="nm-sta
  <div class="nm-hero"><div class="nm-preview"><div class="nm-plinth" aria-hidden="true"></div><canvas width="388" height="524"></canvas></div>
  <small class="nm-art-status" role="status">กำลังโหลด…</small></div>
  <div class="nm-choices">${hairstyle ? HAIR : KEEP}
- <section class="nm-card nm-colors"><div class="nm-dye-head"><h2>สีผม</h2><button type="button" class="nm-undo">↺ สีเดิม</button></div><div class="nm-swatches"></div></section></div>
+ <section class="nm-card nm-colors"><div class="nm-dye-head"><h2>สีผม</h2><button type="button" class="nm-undo">↺ แบบเดิม</button></div><div class="nm-swatches"></div></section></div>
  <button type="button" class="rm-close">ปิด</button></main>
  <div class="rm-ask" role="alertdialog" aria-modal="true" aria-labelledby="rm-ask-title" hidden><div class="rm-box">
- <h2 id="rm-ask-title">ยืนยันใช้การ์ด?</h2><dl></dl><p>ใช้ได้ครั้งเดียว ยืนยันแล้วย้อนกลับไม่ได้</p>
+ <h2 id="rm-ask-title">ยืนยันใช้การ์ด?</h2><dl></dl><p class="rm-same">เลเวล ค่าสถานะ สกิล ของ และเงินเท่าเดิม</p><p>ใช้ได้ครั้งเดียว ยืนยันแล้วย้อนกลับไม่ได้</p>
  <div class="rm-row"><button type="button" class="rm-no">ยังก่อน</button><button type="button" class="rm-yes">ยืนยันใช้การ์ด</button></div></div></div>`;
 
 const POINTER = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "wheel", "contextmenu", "touchstart"] as const;
@@ -42,6 +42,8 @@ export class RemakeScreen {
   private readonly input: HTMLInputElement;
   private readonly swatches: HTMLButtonElement[];
   private readonly styles: HTMLButtonElement[] = [];
+  private faces: Portrait[] = [];
+  private tinted: number | undefined;
   private composing = false;
   private drawn = "";
   private version = 0;
@@ -59,7 +61,8 @@ export class RemakeScreen {
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-modal", "true");
     root.setAttribute("aria-labelledby", "rm-heading");
-    root.innerHTML = markup(flow.hairstyle);
+    const hair = flow.hairstyle && flow.oldStyle !== undefined;
+    root.innerHTML = markup(hair);
     root.style.backgroundImage = `url("${village}")`;
     this.find(".nm-plinth").style.backgroundImage = `url("${PLINTH}")`;
     this.input = this.find<HTMLInputElement>("#rm-input");
@@ -75,7 +78,7 @@ export class RemakeScreen {
       this.find(".nm-swatches").append(b);
       return b;
     });
-    if (flow.hairstyle) this.addStyles();
+    if (hair) this.addStyles(flow.oldStyle![0] as "F" | "M");
     this.find(".nm-undo").onclick = () => this.act(() => { flow.pickDye(flow.oldDye); flow.pickStyle(flow.oldStyle); });
     this.find(".rm-close").onclick = () => h.close();
     this.find(".rm-no").onclick = () => this.act(() => flow.back());
@@ -123,22 +126,32 @@ export class RemakeScreen {
     this.render();
   }
 
-  private addStyles(): void {
-    const sex = this.flow.oldStyle?.[0] ?? DEFAULT_LOOK[0]!;
+  private addStyles(sex: "F" | "M"): void {
     for (let i = 1; i <= 9; i++) {
       const b = document.createElement("button");
       b.type = "button";
-      b.title = HAIR_NAMES[sex as "F" | "M"][i - 1]!;
+      b.title = HAIR_NAMES[sex][i - 1]!;
       b.setAttribute("aria-label", b.title);
       b.onclick = () => this.act(() => this.flow.pickStyle(sex + "0" + i));
       this.find(".nm-grid").append(b);
       this.styles.push(b);
     }
-    void sheet(sex === "F").then((img) => this.styles.forEach((b, i) => {
-      const face = new Portrait(sex + "0" + (i + 1), img);
-      face.tint(this.flow.oldDye ?? 3, 0);
-      b.replaceChildren(face.tile.canvas);
-    }), () => undefined);
+    void sheet(sex === "F").then((img) => {
+      this.faces = this.styles.map((b, i) => {
+        const face = new Portrait(sex + "0" + (i + 1), img);
+        b.replaceChildren(face.tile.canvas);
+        return face;
+      });
+      this.tintFaces();
+    }, () => undefined);
+  }
+
+  /** ภาพทรงในช่องเลือกใช้สีผมที่เลือกอยู่ */
+  private tintFaces(): void {
+    const dye = this.flow.dye ?? 3;
+    if (!this.faces.length || dye === this.tinted) return;
+    this.tinted = dye;
+    for (const face of this.faces) face.tint(dye, 0);
   }
 
   private get look(): string {
@@ -212,7 +225,7 @@ export class RemakeScreen {
     const error = f.error ?? live;
     this.find("#rm-error").textContent = error ? remakeErrorText(error) : "";
     this.swatches.forEach((b, i) => b.setAttribute("aria-pressed", String(i === f.dye)));
-    this.styles.forEach((b, i) => b.setAttribute("aria-pressed", String(b.title !== "" && f.style?.endsWith("0" + (i + 1)) === true)));
+    this.styles.forEach((b, i) => b.setAttribute("aria-pressed", String(f.style?.endsWith("0" + (i + 1)) === true)));
     this.find<HTMLButtonElement>(".nm-undo").disabled = !f.dyeChanged && !f.styleChanged;
     this.find<HTMLButtonElement>(".nm-submit").disabled = !editing || !f.changed || !!live;
     this.find(".nm-stage").inert = !editing;
@@ -231,6 +244,7 @@ export class RemakeScreen {
       // ปุ่มใช้การ์ดกดไม่ได้อยู่ = โฟกัสไม่ติด ให้ปุ่มปิดแทน คีย์จะได้ไม่ไปถึงเกม
       if (!this.el.contains(document.activeElement)) this.find(".rm-close").focus({ preventScroll: true });
     }
+    this.tintFaces();
     this.paint();
   }
 

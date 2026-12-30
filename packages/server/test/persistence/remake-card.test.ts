@@ -37,11 +37,11 @@ async function setup(t: TestContext) {
   return { db, cards, login, old, save: () => s.save, storage: () => s.storage, restart: async () => { await s.save.close(); s = fixture.open(); } };
 }
 
-test("G1.41 ไอเทม: ผูกตัวละคร น้ำหนัก 0 ขายไม่ได้ แลกไม่ได้ · ค่าเริ่มเปลี่ยนทรงผมไม่ได้", () => {
+test("G1.41 ไอเทม: ผูกตัวละคร น้ำหนัก 0 ขายไม่ได้ แลกไม่ได้ · เปลี่ยนทรงผมได้ตามที่เจ้าของเพิ่ม", () => {
   assert.equal(CARD, "service.rename-card");
-  assert.equal(ITEM_TYPES[CARD]!.name, "การ์ดเปลี่ยนชื่อและสีผม");
+  assert.equal(ITEM_TYPES[CARD]!.name, "การ์ดเปลี่ยนชื่อ ทรงผม และสีผม");
   assert.deepEqual([itemWeightOf(CARD), sellPriceOf(CARD), tradable(CARD)], [0, undefined, false]);
-  assert.equal(REMAKE_CARD_HAIRSTYLE, false);
+  assert.equal(REMAKE_CARD_HAIRSTYLE, true);
   assert.ok(Number.isSafeInteger(REMAKE_CARD_CREATED_BEFORE));
 });
 
@@ -131,13 +131,14 @@ test("G1.41 ใช้ไม่ได้: ทุกเหตุไม่หัก
   assert.deepEqual(await ask("x".repeat(17)), { ...kept, reason: "too-long" });
   assert.deepEqual(await ask("a<b>"), { ...kept, reason: "bad-chars" });
   assert.deepEqual(await ask("Admin"), { ...kept, reason: "not-allowed" });
+  assert.deepEqual(await ask("Nova", 4, { style: "M05" }), { ...kept, reason: "bad-style" });
   assert.deepEqual(await ask("Nova", 4, { blocked: "trading" }), { ...kept, reason: "trading" });
   db.prepare("UPDATE item_stacks SET locked=1 WHERE player_id=? AND item_type_id=?").run(a, CARD);
   assert.deepEqual(await ask("Nova", 4), { ...kept, reason: "no-card" });
   db.prepare("UPDATE item_stacks SET locked=0 WHERE player_id=? AND item_type_id=?").run(a, CARD);
   assert.equal(cards(a), 1);
-  assert.deepEqual(await ask("Aster", 4), { ok: true, name: "Aster", appearance: "F03:4:1" }, "เปลี่ยนสีอย่างเดียว");
-  assert.deepEqual(await save().remakeCharacter({ requestId: "next", playerId: a, name: "Nova", dye: 4 }), { ok: false, name: "Aster", appearance: "F03:4:1", reason: "no-card" });
+  assert.deepEqual(await ask("Aster", 4, { style: "F05" }), { ok: true, name: "Aster", appearance: "F05:4:1" }, "เปลี่ยนทรงและสี ชื่อเดิม");
+  assert.deepEqual(await save().remakeCharacter({ requestId: "next", playerId: a, name: "Nova", dye: 4 }), { ok: false, name: "Aster", appearance: "F05:4:1", reason: "no-card" });
 });
 
 test("G1.41 เซฟเก่าที่ไม่มีหน้าตา และชื่อเก่าที่ผิดกติกาใหม่ ยังเปลี่ยนสีได้", async (t) => {
@@ -170,6 +171,6 @@ test("G1.41 ทรงผม: ปิดอยู่ใส่ทรงมา = ร
   assert.deepEqual(parseRemake({ ...raw, style: "F05" }, true), { ...raw, style: "F05" });
   for (const bad of [{ dye: 10 }, { dye: -1 }, { dye: 1.5 }, { dye: "3" }, { dye: null }, { style: "F10" }, { style: 5 }, { name: 5 }, { requestId: "" }]) assert.equal(parseRemake({ ...raw, ...bad }, true), undefined, JSON.stringify(bad));
   const now = { name: "Aster", look: "F03:2:1" };
-  const look = (style: string, on: boolean) => { const d = decideRemake(now, { name: "Nova", dye: 6, style }, () => false, on); return d.ok && d.look; };
-  assert.deepEqual([look("F05", false), look("F05", true), look("M05", true)], ["F03:6:1", "F05:6:1", "F03:6:1"]);
+  const look = (style: string, on: boolean) => { const d = decideRemake(now, { name: "Nova", dye: 6, style }, () => false, on); return d.ok ? d.look : d.reason; };
+  assert.deepEqual([look("F05", false), look("F05", true), look("M05", true)], ["F03:6:1", "F05:6:1", "bad-style"]);
 });

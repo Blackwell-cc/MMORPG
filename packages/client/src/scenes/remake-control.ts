@@ -55,11 +55,11 @@ export class RemakeControl {
   }
 
   onResult(r: RemakeResult): void {
-    const { nameChanged } = this.flow;
+    const { nameChanged, styleChanged } = this.flow;
     if (!this.flow.result(r)) return;
     if (!r.ok) return this.screen?.render();
     this.finish();
-    this.host.done(nameChanged ? `เปลี่ยนชื่อเป็น ${r.name} แล้ว` : "เปลี่ยนสีผมแล้ว");
+    this.host.done(nameChanged ? `เปลี่ยนชื่อเป็น ${r.name} แล้ว` : styleChanged ? "เปลี่ยนทรงผมแล้ว" : "เปลี่ยนสีผมแล้ว");
   }
 
   onRejected(e: RejectedEvent): boolean {
