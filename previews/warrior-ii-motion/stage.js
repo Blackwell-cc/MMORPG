@@ -159,20 +159,34 @@ function paint(c,id,r){
     });
   }
   function axe(b,far){
-    // Both hands use the same curled fingers whenever the axes face forward.
+    // The near wrist rolls over as the blade turns forward.
     const turn=far?1:-Math.cos(Math.PI*carry);
+    const back=id===1&&!far&&turn>0;
     const a=id===1?b.hand.a*Math.abs(turn):-16*turn;
     pivot(c,b.hand,a,()=>{
       c.save();
       // Keep a visible steel edge when the blade passes edge-on.
       c.scale((turn<0?-1:1)*Math.max(.12,Math.abs(turn)),1);
-      if(!armor)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
+      if(!armor&&!back)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");
       if(!far)c.translate(-14*carry,0);
       c.scale(.97,.97);
       c.drawImage(sheets[0],781,851,260,316,-56,-114,102,218);
       c.drawImage(sheets[0],1036,851,215,316,43,-114,144,218);
       c.restore();
       if(armor)return;
+      if(back){
+        // Keep the grip centered on the shaft. The thumb folds behind it
+        // and only the knuckles wrap over the visible edge.
+        // Let the wrist follow the forearm without moving the grip.
+        const tilt=Math.min(.43,Math.max(0,Math.sin((b.elbow.a-90-a)*RAD)*.6));
+        c.transform(1,0,-tilt,1,0,0);
+        const tone=fade(c,-4,-21,2,20,["#ffe2b4","#ffbd84","#ec915d","#ae5438"]);
+        cloth(c,"M-14 -17 Q-3 -25 13 -18 L20 -7 Q24 1 20 9 Q17 16 11 15 Q7 21 0 18 Q-6 22 -12 17 Q-20 18 -22 9 Q-24 1 -19 -8Z",tone,"#421f1c",3);
+        cloth(c,"M-18 -4 Q-13 -16 -6 -17 L8 -16 Q10 -12 4 -9 L-9 -6Z","#ffd2a0",null,0);
+        cloth(c,"M-12 16 Q-15 11 -12 6 M0 17 Q-3 11 -1 5 M11 14 Q9 9 11 4",null,"#8d412c",1.8);
+        cloth(c,"M-19 6 Q-18 4 -16 5 M-10 4 Q-9 2 -6 3 M1 3 Q3 1 5 2 M12 1 Q14 0 15 1",null,"#f8b87f",1.9);
+        return;
+      }
       if(turn<0)c.scale(-1,1);
       const skin=fade(c,0,-18,0,21,["#ffe4b5","#ffbd87","#e38959","#ab5135"]);
       cloth(c,"M-21 -6 Q-26 8 -19 14 Q-10 22 7 20 Q23 17 21 2 Q20 -5 15 -4 Q11 -8 6 -6 Q1 -10 -5 -7 L-10 -8Z",skin);
