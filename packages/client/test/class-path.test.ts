@@ -5,9 +5,9 @@ import { CHOOSE_NOTE, IN_DEVELOPMENT, classBranches, classPaths, firstClassNote,
 
 const warrior: PathJob[] = [
   { id: "warrior", name: "นักรบ", english: "Warrior", tier: 1, text: "ดาบ" },
-  { id: "blade", name: "อัศวินคมดาบ", english: "Blade Knight", tier: 2, from: "warrior" },
-  { id: "master", name: "จ้าวคมดาบ", english: "Swordmaster", tier: 3, from: "blade" },
-  { id: "paladin", name: "พาลาดิน", english: "Paladin", tier: 2, from: "warrior" },
+  { id: "berserker", name: "นักรบคลั่ง", english: "Berserker", tier: 2, from: "warrior" },
+  { id: "fenrir", name: "ราชันเฟนริร์", english: "Fenrir King", tier: 3, from: "berserker" },
+  { id: "lionKnight", name: "อัศวินราชสีห์", english: "Lion Knight", tier: 2, from: "warrior" },
 ];
 
 test("G5.84 the three first classes come Warrior, Archer, Mage; a class without path data has no branches (shown as กำลังพัฒนา)", () => {
@@ -22,7 +22,7 @@ test("G5.84 the three first classes come Warrior, Archer, Mage; a class without 
 
 test("G5.84 next branches: every class 2 from class 1, each with its class 3 when there is one", () => {
   const b = classBranches(warrior);
-  assert.deepEqual(b.map((x) => [x.second.id, x.third?.id]), [["blade", "master"], ["paladin", undefined]]);
+  assert.deepEqual(b.map((x) => [x.second.id, x.third?.id]), [["berserker", "fenrir"], ["lionKnight", undefined]]);
   assert.deepEqual(classBranches([]), []);
 });
 

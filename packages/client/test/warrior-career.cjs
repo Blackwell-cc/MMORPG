@@ -31,7 +31,7 @@ async function check() {
       await import("/@vite/env");
       const { SkillWindow } = await import("/src/ui/skill-window.ts");
       window.skills = new SkillWindow(document.body, { getCareerPlayer: () => ({name:"Aster",level:12}) });
-      window.skills.setGrowth({ jobLevel:4, skillRanks: {"warrior.skill1":2, "warrior.thrust":1}, skillPoints: 9 });
+      window.skills.setGrowth({ jobLevel:4, skillRanks: {"warrior.skill1":2, "warrior.thrust":5}, skillPoints: 9 });
       window.skills.open();
     });
     const capture = async suffix => {
@@ -65,9 +65,11 @@ async function check() {
         return bg.decode();
       }));
     });
-    assert.match(await p.locator('.wc-card[data-career="blade"] .wc-face').evaluate(el => getComputedStyle(el, "::before").filter), /portrait.svg#teal/);
+    assert.deepEqual(await p.locator(".wc-card strong").allTextContents(), ["Warrior", "Berserker", "Fenrir King", "Lion Knight", "Lionheart Marshal"]);
+    assert.equal(await p.locator(".wc-card .wc-hero").count(), 4);
+    await p.locator(".wc-card .wc-hero").evaluateAll(images => Promise.all(images.map(img => img.decode())));
     await capture("map");
-    for (const [job, count] of Object.entries({blade:8, master:6, paladin:8, royal:6, warrior:16})) {
+    for (const [job, count] of Object.entries({berserker:8, fenrir:6, lionKnight:8, marshal:6, warrior:16})) {
       const cover = await p.locator('.wc-card[data-career="'+job+'"] .ac-cover').boundingBox();
       await p.mouse.click(cover.x + cover.width / 2, cover.y + cover.height / 2);
       assert.equal(await p.locator(".wc-profile").getAttribute("data-career"), job);
@@ -75,7 +77,7 @@ async function check() {
       const src = await p.locator(".wc-icon").first().evaluate(el => getComputedStyle(el).backgroundImage);
       assert.match(src, /^url/);
       await p.evaluate(async url => { const i = new Image(); i.src = url.slice(5,-2); await i.decode(); }, src);
-      if (job === "blade") await capture("book");
+      if (job === "berserker") await capture("book");
       await click(".wc-filters button:last-child");
       assert.ok(await p.locator('.wc-ability[data-kind=passive]:visible').count());
       assert.equal(await p.locator('.wc-ability[data-kind=active]:visible').count(), 0);
@@ -89,8 +91,8 @@ async function check() {
       await p.waitForTimeout(100);
       assert.ok(await p.locator("dialog[open]").evaluate(fits), "Warrior layout at " + width);
       await capture("map-"+width);
-      await click('[data-career="royal"] button');
-      await capture("royal-"+width);
+      await click('[data-career="marshal"] button');
+      await capture("marshal-"+width);
       assert.ok(await p.evaluate(() => document.querySelector(".wc-dialog").scrollWidth <= document.querySelector(".wc-dialog").clientWidth + 1));
       await click(".wc-sheet footer button");
     }
@@ -191,7 +193,7 @@ async function check() {
     });
     await modal.locator('.cp-class[data-career="warrior"] button').click();
     assert.match(await modal.locator('[data-career="warrior"] small').innerText(), /เปลี่ยนได้ที่ Lv/);
-    await modal.locator('[data-career="blade"] button').click();
+    await modal.locator('[data-career="berserker"] button').click();
     assert.equal(await modal.locator(".wc-icon").count(), 8);
     await p.keyboard.press("Escape");
     for (const width of [1366, 390, 320]) {
@@ -210,7 +212,7 @@ async function check() {
       await modal.getByRole("button", {name:"ยกเลิก"}).click();
     }
     await modal.getByRole("button", {name:"กลับไปเลือกอาชีพ"}).click();
-    assert.equal(await modal.locator(".cp-class").count(), 3);
+    assert.equal(await modal.locator(".cp-class").count(), 4);
     await p.keyboard.press("Escape");
     assert.equal(await modal.count(), 0);
     assert.deepEqual(errors, []);
