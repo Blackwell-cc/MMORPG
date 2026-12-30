@@ -3,7 +3,7 @@ import { doc, type FakeEl } from "./fake-page.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ChatEvent } from "@upclass/shared";
-import { enterAfterComposition } from "../src/logic/chat-log.ts";
+import { CHAT_TEXT, enterAfterComposition } from "../src/logic/chat-log.ts";
 const { ChatPanel } = await import("../src/ui/chat-panel.ts");
 
 const MAC_SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
@@ -121,4 +121,54 @@ test("G11.58 the first Enter sends on a phone; Safari on a computer still ignore
   } finally {
     Object.defineProperty(globalThis, "navigator", old);
   }
+});
+
+test("G11.67 the system tab is a tab of its own: EXP and loot never show among people talking", () => {
+  const c = open();
+  const labels = () => c.box.querySelectorAll(".chat-a-tab").map((b) => b.textContent);
+  assert.deepEqual(labels(), ["ทั้งหมด", "โลก", "ปาร์ตี้", "กิลด์", "ส่วนตัว", "ระบบ", "•••"]);
+  assert.equal(c.panel.read().tab, "all");
+  c.panel.add({ kind: "combat", text: "EXP +12" });
+  c.panel.add({ kind: "loot", text: "ยา ×1" });
+  assert.deepEqual(c.panel.read().lines, []);
+  assert.equal(c.box.querySelector(".chat-a-empty")!.textContent, CHAT_TEXT.noTalk);
+  c.hear({ id: "w1", channel: "world", fromId: "a", fromName: "เอ", text: "หวัดดี", at: 0 });
+  assert.equal(c.panel.read().lines.length, 1);
+  c.tab("system");
+  assert.deepEqual(c.panel.read().lines, ["[ต่อสู้]EXP +12", "[ได้รับ]ยา ×1"]);
+  c.panel.add({ kind: "trade", text: "ขายแล้ว" });
+  assert.equal(c.panel.read().lines.length, 3, "บรรทัดใหม่ขึ้นทันทีเมื่อเปิดแท็บระบบอยู่");
+  c.hear({ id: "w2", channel: "world", fromId: "a", fromName: "เอ", text: "อยู่ไหม", at: 0 });
+  assert.equal(c.panel.read().lines.length, 3);
+});
+
+test("G11.67 typing in the system tab still sends to the chosen channel", () => {
+  const c = open();
+  c.tab("system");
+  c.say("สวัสดีชาวโลก");
+  assert.deepEqual(c.sent, [{ channel: "world", text: "สวัสดีชาวโลก" }]);
+  c.panel.whisperTo({ playerId: "a", name: "เอ" });
+  c.tab("system");
+  c.say("ลับ ๆ");
+  assert.deepEqual(c.sent[1], { channel: "whisper", to: "เอ", text: "ลับ ๆ" });
+});
+
+test("G11.67 a system line arriving while people talk does not rebuild the list under the player's finger", () => {
+  const c = open();
+  c.hear({ id: "k1", channel: "world", fromId: "a", fromName: "เอ", text: "หวัดดี", at: 0 });
+  const row = c.box.querySelector(".chat-a-row");
+  c.panel.add({ kind: "combat", text: "EXP +1" });
+  assert.equal(c.box.querySelector(".chat-a-row"), row);
+});
+
+test("G11.67 the ••• menu keeps only the blocked list", () => {
+  const c = open();
+  const more = c.box.querySelectorAll(".chat-a-tab").at(-1)!;
+  more.click();
+  assert.deepEqual(c.box.querySelectorAll(".chat-a-do").map((b) => b.textContent), [CHAT_TEXT.blockedNone]);
+  c.panel.setBlocked([{ playerId: "p3", name: "Taro" }]);
+  more.click();
+  const items = c.box.querySelectorAll(".chat-a-do");
+  assert.equal(items.length, 1);
+  assert.match(items[0]!.textContent ?? "", /Taro/);
 });
