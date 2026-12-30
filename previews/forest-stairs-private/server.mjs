@@ -13,6 +13,8 @@ if(!art.includes('function hud('))throw Error("Missing Queen art");
 const resources=new Map([
  ['', ['text/html; charset=utf-8',read('index.html').toString().replace('/*spec*/',JSON.stringify(kit))]],
  ['play.js',['text/javascript; charset=utf-8',art.split('function hud(')[0]+read('effects.js')+read('play.js')]],
+ ['painters.js',['text/javascript; charset=utf-8',read('../../packages/client/src/art/world/codex/painters.js')]],
+ ...['hit-spark','blunt-hit'].map(id=>[id+'.png',['image/png',read('../../packages/client/public/art/v62/fx/'+id+'.png')]]),
  ['field.jpg',['image/jpeg',read('field.jpg')]],
  ['warrior.png',['image/png',read('warrior.png')]],
  ['queen.png',['image/png',read('../forest-stairs-boss/queen.png')]]
@@ -55,7 +57,7 @@ http.on('upgrade',(req,stream,head)=>{
 let last=performance.now(),remain=0;
 setInterval(()=>{
  const now=performance.now(),dt=now-last;last=now;
- if(!socket||paused||room.status==='ready'||(room.status==='victory'&&room.t>=room.scene.end)||['lost','timeout'].includes(room.status))return;
+ if(!socket||paused||room.status==='ready'||(room.status==='victory'&&room.t>=room.scene.end)||(room.status==='lost'&&room.t>=room.endFx)||room.status==='timeout')return;
  remain+=Math.min(dt,200);
  if(remain>=tick){
   while(remain>=tick){room.step();remain-=tick}

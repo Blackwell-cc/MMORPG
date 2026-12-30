@@ -120,7 +120,7 @@ export class Arena{
    p.swing=null;
   }
  }
- pop(obj,text,kind){this.events.push({t:this.t,x:obj.x,y:obj.y,text,kind})}
+ pop(obj,text,kind,extra){this.events.push({t:this.t,x:obj.x,y:obj.y,text,kind,...extra})}
  damage(p=this.p){
   const {t,b}=this,s=p.swing,beat=s.move.beats[0];
   s.done=true;
@@ -130,7 +130,9 @@ export class Arena{
   const roll=rollPlayerDamage({baseDamage:s.row===5?beat.damage:basicPower('warrior',s.move.moveId,beat.damage),
    level:22,rng:Math.random,criticalChance:stats.critPct/100,criticalMultiplier:stats.critDamagePct/100,attackFactor:stats.atk/10});
   const hit=applyShieldHit(b,cfg.shield,Math.round(armor*roll.damage)*(p===this.p?this.power:1),t,0,cfg.shield.splitPct);
-  if(p===this.p)this.pop(b,(b.hp+b.shield-hit.hpAfter-hit.shieldAfter).toLocaleString('en-US'),roll.critical?'crit':'hit');
+  if(hit.credit>0)this.pop(b,p.id?'':hit.credit.toLocaleString('en-US'),roll.critical?'crit':'hit',{
+   from:p.id,angle:dir(p,b),sweep:s.row===5,broke:hit.broke,exposed:hit.bonusPct>0
+  });
   Object.assign(b,{hp:hit.hpAfter,shield:hit.shieldAfter,stunUntil:hit.stunUntil});
   this.engaged=true;
   if(hit.killed){this.effect(9,4950);this.status='victory';return}
@@ -233,8 +235,8 @@ export class Arena{
      else{
       const amount=Math.round(m.damage*noviceDefenseFactor(stats.def));
       target.hp=max(0,target.hp-amount);target.lastHit=t;
-      this.pop(target,'−'+amount,'hurt');
-      if(!target.hp&&target===p)this.status='lost';
+      this.pop(target,'−'+amount,'hurt',{target:target.id,amount,angle:c.id===2?c.a:dir(b,target)});
+      if(!target.hp&&target===p){this.status='lost';this.endFx=t+860}
      }
     }
     if(c.id!==2||c.traveled===c.length)c.resolved=true;
@@ -262,7 +264,11 @@ export class Arena{
   else if(gap>1)this.walkTo(offset(p,dir(p,b)+.55,106));
  }
  step(){
-  if(this.status==='victory'&&this.t<this.scene.end){this.t+=tick;return}
+  if(this.status==='victory'||this.status==='lost'){
+   if(this.t<(this.status==='lost'?this.endFx:this.scene.end))this.t+=tick;
+   this.events=this.events.filter(e=>this.t-e.t<850);
+   return;
+  }
   if(this.status!=='playing')return;
   this.t+=tick;
   this.events=this.events.filter(e=>this.t-e.t<850);

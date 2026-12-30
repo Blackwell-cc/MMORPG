@@ -106,3 +106,8 @@ Codex ทำ [ห้องซ้อมส่วนตัว Warrior ดวลร
 Codex ทำ codex/queen-pressure-v2 เฉพาะ previews/forest-stairs-private/ และฟังก์ชันวาดใน previews/forest-stairs-animation/motion.js ปรับก้าว ระยะ สีพื้นที่เตือน ดาเมจและแรงกดดันเมื่อรุม ไม่มีการเปลี่ยนกฎออนไลน์หรือประกาศเป็นมาตรฐานกลาง
 
 [วิธีลองและผลตรวจ V2](../previews/forest-stairs-private/README.md) G6.125–129 ใช้ Warrior AI ทดสอบแรงรุมแล้ว ยังต้องตรวจฮีลกับผู้เล่นจริงก่อนเผยแพร่ รอเจ้าของรับก่อนบันทึกสกิลใช้กับบอสตัวอื่น
+
+### ห้องซ้อม V3
+Codex ทำ codex/queen-impact-v3 เฉพาะ previews/forest-stairs-private/ เพื่อใช้เอฟเฟกต์โจมตีของเกม แสดงแนวชาร์จและขอบนุ่ม ไม่แตะโค้ดเกมออนไลน์หรือเซฟ
+
+[วิธีลอง V3](../previews/forest-stairs-private/README.md) G6.130 แสดงฮิตสุดท้ายก่อนกลับเมนู คงบาลานซ์และระยะเวลาของ V2 รอเจ้าของลองก่อนบันทึกเป็นสกิลกลาง
