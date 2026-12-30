@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { C2S } from "@upclass/shared";
 import { FOREST_STAIRS } from "@upclass/shared/data/maps.ts";
-import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_STAIRS } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
@@ -49,7 +49,7 @@ test("three bosses keep their own calendars while all are out at once", async ()
   }
 });
 
-test("a kill pays once: restart mid-fight, reconnect before the kill, restart after it", { skip: !WEST_OPEN }, async () => {
+test("a kill pays once: restart mid-fight, reconnect before the kill, restart after it", { skip: !QUEEN_OPEN }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "fsq-restart-")), file = join(dir, "room.sqlite");
   const clock = { t: 1_000_000 };
   let services = open(file);

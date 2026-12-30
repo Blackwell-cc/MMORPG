@@ -8,7 +8,7 @@ import { join as path } from "node:path";
 import { C2S } from "@upclass/shared";
 import { FOREST_STAIRS } from "@upclass/shared/data/maps.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
-import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_STAIRS } from "@upclass/shared/data/world.ts";
 import { expAfterLevelGap } from "@upclass/shared/data/progression.ts";
 import { QUEEN_COMBAT } from "@upclass/shared/data/queen.ts";
@@ -85,7 +85,7 @@ async function minute(bashers: number) {
   return out;
 }
 
-test("60 seconds of Shield Bash from one or two Warriors never locks the Queen", { skip: !WEST_OPEN }, async (t) => {
+test("60 seconds of Shield Bash from one or two Warriors never locks the Queen", { skip: !QUEEN_OPEN }, async (t) => {
   const [none, one, two] = [await minute(0), await minute(1), await minute(2)];
   t.diagnostic(`stun ms / attacks / bashes: none ${Object.values(none)} · one ${Object.values(one)} · two ${Object.values(two)}`);
   assert.equal(none.stunnedMs, 0);
@@ -144,7 +144,7 @@ test("the other two bosses keep their old skill stun", () => {
   }
 });
 
-test("Queen rewards follow the level gap: full to Lv 32, half drops at 33-36, nothing from 37", { skip: !WEST_OPEN }, async () => {
+test("Queen rewards follow the level gap: full to Lv 32, half drops at 33-36, nothing from 37", { skip: !QUEEN_OPEN }, async () => {
   // ทอยได้ 45: ผ่านแถว 50% แต่ไม่ผ่านแถวต่ำกว่า · ทอยได้ 55: เหลือเฉพาะแถว 100%
   for (const [roll, half] of [[0.45, 1], [0.55, 0]] as const) {
     let rng = 0.5;

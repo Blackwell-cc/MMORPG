@@ -1,6 +1,6 @@
 import { DEFAULT_LOOK } from "@upclass/shared/avatar.ts";
 import {QueenView} from "./queen-view.ts";
-import { GuardianView,guardianCircles } from "./guardian-view.ts";
+import { GuardianView } from "./guardian-view.ts";
 import * as cleric from "./cleric-art.ts";
 import { OakView } from "./oak-view.ts";
 import { paintAreaWarning } from "./warn-area.ts";
@@ -2446,15 +2446,14 @@ export class ArtWorld implements WorldRenderer {
       const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
       if (actor && !actor.alive) continue; // มอนตายระหว่างเตือน ท่าถูกยกเลิก
       const area = w.area;
-      if(actor instanceof QueenView || (area.shape==="circle"&&area.queen))continue;
-      if(actor instanceof GuardianView && actor.mode==="stunned")continue;
-      if(actor instanceof GuardianView && area.shape==="circle"){guardianCircles(ctx,area,w.progress);continue;}
+      if(actor instanceof OakView || actor instanceof QueenView || (area.shape==="circle"&&area.queen))continue;
+      if(actor instanceof GuardianView)continue;
       if (area.shape === "circle" && w.hostile) {
         const scene = { start: 0, land: 1, landing: { x: toDemo(area.x), y: toDemo(area.y) }, radius: toDemo(area.radius) };
         paintSlamWarning(ctx, Math.min(0.999, w.progress), scene, CALM);
       } else {
         // วงชนิดอื่นยังไม่มีแบบของ Codex: เส้นประบาง ๆ (บอสมีพื้นแดง)
-        paintAreaWarning(ctx, area, { hostile: w.hostile, progress: w.progress, strong: actor instanceof GuardianView || actor instanceof OakView });
+        paintAreaWarning(ctx, area, { hostile: w.hostile, progress: w.progress });
       }
     }
   }
@@ -2462,7 +2461,7 @@ export class ArtWorld implements WorldRenderer {
   private drawImpact(ctx: CanvasRenderingContext2D, w: WarningView, now: number): void {
     if (w.landedAt === null || w.area.shape !== "circle" || !w.hostile) return;
     const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
-    if (actor instanceof QueenView || w.area.queen || actor instanceof GuardianView || (actor && actor.deadAt !== null && actor.deadAt < w.landedAt)) return;
+    if (actor instanceof OakView || actor instanceof QueenView || w.area.queen || actor instanceof GuardianView || (actor && actor.deadAt !== null && actor.deadAt < w.landedAt)) return;
     const scene = { land: w.landedAt, landing: { x: toDemo(w.area.x), y: toDemo(w.area.y) }, radius: toDemo(w.area.radius) };
     paintSlamImpact(ctx, now, scene, CALM);
   }

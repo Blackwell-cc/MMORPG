@@ -10,6 +10,9 @@ export const WILDWOOD_OPEN = SUN_OPEN && process.env.UPCLASS_WILDWOOD === "1";
 
 // G9.35 requires both ends of the woodland pass. Build client and server together.
 export const WEST_OPEN = HOLLOWWOOD_OPEN && process.env.UPCLASS_WEST_FIELDS === "1";
+// (G6.153) ราชินีเคียวเมเปิลชาดในบันไดป่า ปิดไว้จนกว่าเจ้าของเลือกเลเวล (G6.142)
+// ปิด = ไม่เกิด ไม่ดรอป ไม่มีสูตรแลก และไม่ขึ้นในที่มาของไอเทม
+export const QUEEN_OPEN = WEST_OPEN && process.env.UPCLASS_FOREST_QUEEN === "1";
 export const THUNDER_OPEN = WEST_OPEN && process.env.UPCLASS_THUNDER_PLATEAU === "1";
 export const EMBER_OPEN = THUNDER_OPEN && process.env.UPCLASS_EMBERCLIFF_FLATS === "1";
 export const POLLEN_OPEN = WEST_OPEN && process.env.UPCLASS_POLLEN_BELLS === "1";

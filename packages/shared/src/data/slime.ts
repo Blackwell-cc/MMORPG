@@ -1,8 +1,9 @@
 import {PINE_TYPES} from "./pine-monsters.ts";
+import { QUEEN_OPEN } from "./west-access.ts";
 import {QUEEN_ID,QUEEN_MOVES,QUEEN_NAME,QUEEN_COMBAT} from "./queen.ts";
 import { WIND_TYPES } from "./windward-monsters.ts";
-import {GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_MOVES} from "./guardian.ts";
-import { OAK_ID, OAK_NAME, OAK_MOVES } from "./oakheart.ts";
+import {GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_COMBAT, GUARDIAN_MOVES} from "./guardian.ts";
+import { OAK_ID, OAK_NAME, OAK_MOVES, OAK_COMBAT } from "./oakheart.ts";
 import { POLLEN_TYPES } from "./pollen-monsters.generated.ts";
 import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "./forest-monsters.ts";
 import { CRYSTAL_TYPES } from "./crystal-monsters.generated.ts";
@@ -179,13 +180,13 @@ export const SLIME_LEAF: MonsterTypeDef = {
 
 export const OAK_ATTACKS = OAK_MOVES.map((m): MoveDef => ({
   moveId: "oak."+m.id, actor:"monster", name:m.name, targeting:m.shape, telegraphed:true,
-  durationMs:m.windupMs+m.recoveryMs, cooldownMs:m.cooldownMs,
+  durationMs:m.windupMs+m.recoveryMs+(m.id==="tidal-roll"?OAK_COMBAT.dashMs:0), cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs, damage:m.damage, reach:"reach" in m?m.reach:m.radius, push:0, hitStopMs:65, lunge:0}],
 }));
 export const OAK_BOSS: MonsterTypeDef = {
   ...SLIME_LEAF, typeId:OAK_ID, codexKey:OAK_ID, name:OAK_NAME, boss:true, level:12,
-  maxHp:150000, bodyRadius:48, exp:2400, chaseSpeed:65, leashRadius:800,
-  shield:{max:25000,stunMs:4000,bonusPct:35}, attackCycle:[], drops:[],
+  maxHp:OAK_COMBAT.maxHp, bodyRadius:48, exp:2400, chaseSpeed:OAK_COMBAT.chaseSpeed, leashRadius:800,
+  shield:{max:OAK_COMBAT.maxShield,stunMs:4000,bonusPct:35}, attackCycle:[], drops:[],
 };
 export const GUARDIAN_ATTACKS = GUARDIAN_MOVES.map((m):MoveDef=>({
   moveId:"guardian."+m.id, actor:"monster", name:m.name,
@@ -195,7 +196,7 @@ export const GUARDIAN_ATTACKS = GUARDIAN_MOVES.map((m):MoveDef=>({
 }));
 export const GUARDIAN_BOSS:MonsterTypeDef={
   ...OAK_BOSS, typeId:GUARDIAN_ID, codexKey:GUARDIAN_ID, name:GUARDIAN_NAME, element:"plant",level:17,
-  maxHp:210000,bodyRadius:60,exp:4200,chaseSpeed:58,shield:{max:32000,stunMs:4000,bonusPct:40}
+  maxHp:GUARDIAN_COMBAT.maxHp,bodyRadius:60,exp:4200,chaseSpeed:GUARDIAN_COMBAT.chaseSpeed,shield:{max:GUARDIAN_COMBAT.maxShield,stunMs:4000,bonusPct:40}
 };
 export const QUEEN_ATTACKS = QUEEN_MOVES.map((m):MoveDef=>({
   moveId:"queen."+m.id,actor:"monster",name:m.name,telegraphed:true,
@@ -209,7 +210,7 @@ export const QUEEN_BOSS:MonsterTypeDef={
   chaseSpeed:QUEEN_COMBAT.moveSpeed,shield:QUEEN_COMBAT.shield,
 };
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
-  [QUEEN_ID]: QUEEN_BOSS,
+  ...(QUEEN_OPEN ? { [QUEEN_ID]: QUEEN_BOSS } : {}),
   [OAK_ID]: OAK_BOSS,
   [GUARDIAN_ID]: GUARDIAN_BOSS,
   [SLIME_LEAF.typeId]: SLIME_LEAF,

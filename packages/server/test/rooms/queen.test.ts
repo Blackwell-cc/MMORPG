@@ -13,7 +13,7 @@ import { OakBrain, OakCalendar, calendarFor } from "../../src/rooms/oakheart.ts"
 import { createDurableServices } from "../../src/persistence/index.ts";
 
 import {C2S} from "@upclass/shared";
-import {WEST_OPEN} from "@upclass/shared/data/west-access.ts";
+import {QUEEN_OPEN} from "@upclass/shared/data/west-access.ts";
 import {ROOM_STAIRS} from "@upclass/shared/data/world.ts";
 import {activeEquipment} from "@upclass/shared/data/equipment.ts";
 import {gearSets} from "@upclass/shared/rules/gear-sets.ts";
@@ -85,7 +85,7 @@ test("Queen • V3 collision, clipped charge, fixed marks, noon safe zone",()=>{
  }
 });
 
-test("Queen • two fighters share the kill, each collects only their own drops, a watcher gets nothing", { skip: !WEST_OPEN }, async () => {
+test("Queen • two fighters share the kill, each collects only their own drops, a watcher gets nothing", { skip: !QUEEN_OPEN }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "fsq-two-"));
   const services = createDurableServices(join(dir, "room.sqlite"), { sqlite: { checkpointWorker: false } });
   const keys = ["fsq-two-1", "fsq-two-2", "fsq-two-3"];
