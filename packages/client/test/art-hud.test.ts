@@ -198,7 +198,7 @@ test("minimap + and − walk every step between 1 and 4 from the start zoom and 
 // (G18.59 · แชมป์ 22 ธ.ค.) ปุ่มของระบบที่ยังไม่เปิด (ปุ่มลัดบน 6 + เมนูกิลด์ คลัง) กดแล้ว art-hud locked() ขึ้นข้อความ TH.r8.locked(ชื่อปุ่ม)
 // e2e town.mjs 1l ตรวจว่าข้อความมีทั้ง "ยังไม่เปิด" และชื่อปุ่ม · เคยตกเพราะคลิกโดนจอโหลด #arrival ไม่ใช่เพราะข้อความหาย
 test("locked system buttons get a short notice with their own name and \"not open yet\" (G18.59)", () => {
-  const locked = [...TH.r8.shortcuts, TH.r8.menu[5], TH.r8.menu[6]];
+  const locked = [...TH.r8.shortcuts.slice(0, 6), TH.r8.menu[5], TH.r8.menu[6]];
   assert.equal(locked.length, 8);
   assert.equal(new Set(locked).size, 8, "every locked button has its own name");
   for (const name of locked) {

@@ -2,6 +2,7 @@ import { flight as sunFlight } from "../world/cleric-art.ts";
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
 import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 import { BoostStrip } from "../../ui/boost-strip.ts";
+import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts";
 import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
 import type { DailyRewardAction } from "@upclass/shared/boosts.ts";
 // HUD ภาพจริงตามแบบ V34 ของ Codex · เจ้าของไฟล์: ลูกทีม ค
@@ -395,6 +396,7 @@ export class ArtHud implements HudView {
   private readonly status: CanvasPanel;
   private readonly boosts: BoostStrip;
   private dailyRewards?: DailyRewardWindow;
+  private readonly patchNotes: PatchNoteWindow;
   private dailySend?: (action: DailyRewardAction) => boolean;
   setBoosts(state:import("@upclass/shared/boosts.ts").BoostState,claim:()=>void,refresh:()=>void,dailySend?:(action:DailyRewardAction)=>boolean){
     if (state.daily && dailySend) {
@@ -472,7 +474,7 @@ export class ArtHud implements HudView {
   private readonly skillWindow: SkillWindow;
   /** ขนาด HUD: ?hud= ในลิงก์ (ทดสอบ) > ค่าที่บันทึกในเครื่อง > 85 */
   private percent: number;
-  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource } = {};
+  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource; patchNote?: CanvasImageSource } = {};
   /** ภาพแผนที่ทั้งแมพ ตามรหัสแมพ (โหลดครั้งแรกที่เห็นแมพนั้น) */
   private readonly mapImages = new Map<string, MapImage | "loading">();
   private readonly notices: Notice[] = [];
@@ -605,6 +607,7 @@ export class ArtHud implements HudView {
     if (this.restoreHostPosition) this.host.style.position = "relative";
 
     this.root = el("div", "ahud", this.host);
+    this.patchNotes = new PatchNoteWindow(this.host);
 
     const touch = touchMode();
     const S = COMPACT_STATUS;
@@ -616,9 +619,10 @@ export class ArtHud implements HudView {
     TH.r8.shortcuts.forEach((name, i) => {
       const x = shortcutCenter(i);
       const b = this.shortcuts.hit({ x: x - 28, y: V34.shortcuts.box.top - 2, w: 56, h: V34.shortcuts.labelY + 12 - V34.shortcuts.box.top }, name);
-      b.dataset.locked = name;
+      if (i !== SHORTCUT_ICONS.length) b.dataset.locked = name;
       b.addEventListener("click", () => {
-        if (i === 0 && !b.dataset.locked) {
+        if (i === SHORTCUT_ICONS.length) this.patchNotes.open();
+        else if (i === 0 && !b.dataset.locked) {
           if (this.dailyRewards) this.dailyRewards.open();
           else this.boosts.gift();
         } else this.locked(name);
@@ -811,6 +815,7 @@ export class ArtHud implements HudView {
     );
 
     this.images.icons = hudImage(scene, HUD_ASSETS.icons, (img) => this.imageArrived("icons", img));
+    this.images.patchNote = hudImage(scene, { key: "art.patch-note", url: PATCH_NOTE_ICON }, (img) => this.imageArrived("patchNote", img));
     this.images.hero = hudImage(scene, HUD_ASSETS.hero, (img) => this.imageArrived("hero", img));
     this.images.slotEmpty = hudImage(scene, V95_ART.slotEmpty, (img) => this.imageArrived("slotEmpty", img));
     this.images.slotDisabled = hudImage(scene, V95_ART.slotDisabled, (img) => this.imageArrived("slotDisabled", img));
@@ -1379,6 +1384,7 @@ export class ArtHud implements HudView {
     this.itemDrag.cancel();
     this.shopD2.destroy();
     this.dailyRewards?.destroy();
+    this.patchNotes.destroy();
     this.boosts.destroy();
     this.v88.destroy();
     this.skillWindow.destroy();
@@ -1568,6 +1574,7 @@ export class ArtHud implements HudView {
     const bar = new TouchHudBar(this.root, {
       bag: () => this.pressShortcut("bag"),
       character: () => this.pressShortcut("character"),
+      patchNotes: () => this.patchNotes.open(),
       auto: (settings) => this.autoHandler?.(settings),
       showMenu: (open) => {
         this.menu.el.hidden = !open;
@@ -1804,11 +1811,14 @@ export class ArtHud implements HudView {
       const c = this.shortcuts.begin();
       const P = makePaint(c, icons);
       const sc = V34.shortcuts;
-      SHORTCUT_ICONS.forEach((id, i) => {
+      TH.r8.shortcuts.forEach((name, i) => {
         const x = shortcutCenter(i);
         P.shell(x - sc.box.w / 2, sc.box.top, sc.box.w, sc.box.h, P.grad(sc.box.top, sc.box.h, "#fff1c6", "#e4c48a"), 16);
-        P.icon(id, x, sc.box.top + 25, 37);
-        P.txt(TH.r8.shortcuts[i]!, x, sc.labelY, 15, WHITE, "center", 4);
+        const id = SHORTCUT_ICONS[i];
+        if (id !== undefined) P.icon(id, x, sc.box.top + 25, 37);
+        else if (this.images.patchNote) c.drawImage(this.images.patchNote, x - 21, sc.box.top + 4, 42, 42);
+        else P.icon(ICON.huntBook, x, sc.box.top + 25, 37);
+        P.txt(name, x, sc.labelY, i === SHORTCUT_ICONS.length ? 12 : 15, WHITE, "center", 4);
       });
       // (G15.16) กุญแจ V95 เฉพาะปุ่มที่ยังไม่เปิด (อ่านจากปุ่มจริง data-locked) · วาดบน canvas จึงไม่บังการกด
       this.shortcuts.el.querySelectorAll<HTMLElement>(".ahud-hit").forEach((b, i) => {

@@ -29,13 +29,35 @@ export function writeNotice(file, minutes, now = Date.now(), next = undefined) {
   return notice;
 }
 
-/** (G17.55) รายการอัปเดตบนสุดของรุ่นในโฟลเดอร์นี้ · รูปแบบผิด = โยนเหตุผล */
+const newsPath = folder => join(folder, "packages/shared/src/update-news.ts");
+
+/** G15.64 · ตรวจทั้งคลัง เพราะผู้เล่นเปิดอ่านย้อนหลังได้ทุกแถว */
+async function readArchive(folder) {
+  const m = await import(pathToFileURL(newsPath(folder)).href);
+  const problems = m.newsProblems(m.UPDATE_NEWS);
+  if (!m.UPDATE_NEWS.length) problems.push("ยังไม่มีรายการอัปเดต");
+  if (problems.length) throw new Error(`รายการอัปเดตใช้ไม่ได้: ${problems.join(" · ")}`);
+  return m.UPDATE_NEWS;
+}
+
+/** (G17.55) รายการอัปเดตบนสุดของรุ่นในโฟลเดอร์นี้ */
 export async function nextNews(folder) {
-  const m = await import(pathToFileURL(join(folder, "packages/shared/src/update-news.ts")).href);
-  const problems = m.newsProblems(m.UPDATE_NEWS.slice(0, 1));
-  if (problems.length > 0) throw new Error(`รายการอัปเดตใช้ไม่ได้: ${problems.join(" · ")}`);
-  const { id, date, title, items } = m.UPDATE_NEWS[0];
+  const [{ id, date, title, items }] = await readArchive(folder);
   return { id, date, title, items: [...items] };
+}
+
+/** ตรวจว่ารุ่นใหม่มี id ใหม่อยู่บนสุดและยังเก็บรายการเก่าครบ */
+export async function releaseNews(folder, previousFolder) {
+  const archive = await readArchive(folder);
+  if (previousFolder && existsSync(newsPath(previousFolder))) {
+    const previous = await readArchive(previousFolder);
+    const oldIds = new Set(previous.map(entry => entry.id));
+    if (oldIds.has(archive[0].id)) throw new Error("เพิ่ม Patch Note ของรุ่นใหม่ไว้บนสุดของ UPDATE_NEWS ก่อนเปิดรุ่น");
+    const newIds = new Set(archive.map(entry => entry.id));
+    const missing = previous.filter(entry => !newIds.has(entry.id));
+    if (missing.length) throw new Error(`Patch Note ย้อนหลังหาย: ${missing.map(entry => entry.id).join(", ")}`);
+  }
+  return archive[0].id;
 }
 
 /** ประกาศครบเวลาแล้วไม่เกินเท่านี้ = ยังเป็นการปิดรอบเดียวกับที่บอกผู้เล่น */
