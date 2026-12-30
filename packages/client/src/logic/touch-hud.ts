@@ -397,6 +397,14 @@ export function touchInsets(): Insets | undefined {
   return insets;
 }
 
+/** (G15.68) จอตั้ง: ข้อความแจ้งจบก่อนชุดบัฟที่ขอบขวา · stripW = ความกว้างจริงของชุดบัฟ (0 = ไม่มี) · แคบลงแล้วสูงพอสามบรรทัด = ให้สามบรรทัด */
+export function noteBeside(T: TouchHud, box: Box, stripW: number): { w: number; lines: 2 | 3 } {
+  const at = T.boosts;
+  const room = at?.down && stripW > 0 && box.y + box.h > at.y ? at.right - stripW - GAP - box.x : box.w;
+  if (room >= box.w) return { w: box.w, lines: 2 };
+  return { w: Math.max(0, room), lines: box.h >= 46 * T.k ? 3 : 2 };
+}
+
 /** ปุ่มเพิ่มใต้เมนู (ตัวละคร ตั้งค่า AUTO แผนที่ย่อ บันทึกอัปเดต) */
 const EXTRA = { count: 4, min: 118, h: 46, gap: 6, side: 242 } as const;
 /** เมนูที่กางใต้แถวปุ่ม กว้าง×สูงก่อนย่อ w×h · จอนอนที่ปุ่มเพิ่มไม่พออยู่ใต้เมนู ให้ปุ่มเพิ่มไปอยู่ซ้ายของเมนู (G15.59) */

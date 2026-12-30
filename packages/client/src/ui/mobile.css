@@ -78,8 +78,8 @@ html.touch-ui #game>canvas{touch-action:none}
 /* (G15.56) ข้อความแจ้ง: ใต้กล่องเควสหรือแถบมอน จบเหนือกลางจอ · ใหม่สุดบนสุด แถวเก่าที่สูงไม่พอตกไปคอลัมน์ที่ถูกซ่อน */
 .touch-ui .ahud-notices{left:var(--nx);top:var(--ny);width:var(--nw);height:var(--nh);max-width:none;transform:none;translate:none;transition:none;display:flex;flex-flow:column wrap;align-content:flex-start;align-items:center;gap:calc(2px*var(--tk));overflow:hidden}
 .touch-ui .ahud-notices::before{content:"";order:-999999;width:100%;height:0;margin-bottom:calc(-2px*var(--tk));flex:none}
-.touch-ui :is(.mpanel,.dpanel):not([hidden])~.ahud .ahud-notices{left:var(--nfx);top:var(--nfy);width:var(--nfw);height:var(--nfh)}
-.touch-ui .ahud-notice{box-sizing:border-box;flex:none;max-width:100%;padding:calc(1px*var(--tk)) 9px;border:0;border-radius:8px;background:#102b2dd9;box-shadow:inset 0 0 0 1px #efc77799;font-size:calc(12.5px*var(--tk));line-height:calc(15px*var(--tk));overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.touch-ui :is(.mpanel,.dpanel):not([hidden])~.ahud .ahud-notices{left:var(--nfx);top:var(--nfy);width:var(--nfw);height:var(--nfh);--nl:var(--nfl)}
+.touch-ui .ahud-notice{box-sizing:border-box;flex:none;max-width:100%;padding:calc(1px*var(--tk)*(3 - var(--nl,2))) 9px;border:0;border-radius:8px;background:#102b2dd9;box-shadow:inset 0 0 0 1px #efc77799;font-size:calc(12.5px*var(--tk));line-height:calc(15px*var(--tk));overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--nl,2);line-clamp:var(--nl,2)}
 .touch-ui .ahud-notice.warn{box-shadow:inset 0 0 0 1px #ffab58}
 .touch-ui .ahud-notice .keep{white-space:nowrap}
 
@@ -784,6 +784,25 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .frevive-buttons{padding:8px;gap:8px}
 .touch-ui .frevive-btn{height:56px;font-size:16px}
 .touch-ui .frevive-btn small{font-size:13px}
+/* (G15.67) จอนอนเตี้ย: ข้อความซ้าย ปุ่มขวา หัวหน้าต่างและปุ่มอยู่ในจอครบ · ยาวผิดปกติเลื่อนในหน้าต่างได้ · ข้อความแจ้งอยู่ใต้หน้าต่าง */
+.touch-ui .frevive{max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 16px);overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y}
+@media (orientation:landscape) and (max-height:420px){
+.touch-ui .frevive-pick{display:grid;grid-template:auto minmax(0,auto)/76px minmax(0,1fr) minmax(0,1.15fr);align-content:start;bottom:calc(8px + var(--safe-b));width:min(620px,calc(100vw - var(--safe-l) - var(--safe-r) - 16px))!important}
+.touch-ui .frevive-heading{grid-column:1/-1;font-size:17px;line-height:26px}
+.touch-ui .frevive-heading span{font-size:15px}
+.touch-ui .frevive-pick .frevive-portrait{width:76px;height:auto;min-height:0;align-self:stretch}
+.touch-ui .frevive-pick .frevive-portrait img{width:86px;left:-5px}
+.touch-ui .frevive.frevive-pick .frevive-message{padding:6px 4px 6px 6px}
+.touch-ui .frevive-pick .frevive-encouragement{padding:3px 6px;font-size:13px}
+.touch-ui .frevive-pick .frevive-title{font-size:15px}
+.touch-ui .frevive-pick .frevive-title strong{font-size:20px}
+.touch-ui .frevive-pick .frevive-bar{height:11px;margin-top:4px}
+.touch-ui .frevive-pick .frevive-buttons{grid-template-columns:minmax(0,1fr);align-content:center;gap:6px;padding:6px 8px 8px 4px}
+.touch-ui .frevive-pick .frevive-btn{height:auto;min-height:48px;padding:2px 8px;font-size:15px}
+.touch-ui .frevive-pick .frevive-btn img{width:34px;height:34px}
+.touch-ui .frevive-pick .frevive-btn small{font-size:12px;line-height:1.2}
+.touch-ui:has(.frevive-pick:not([hidden])) .ahud.ahud-top{z-index:1}
+}
 
 /* เลือกอาชีพ */
 .touch-ui .ccw-stage{inset:0;width:auto;height:auto;transform:none!important;padding:calc(6px + var(--safe-t)) 8px calc(6px + var(--safe-b));box-sizing:border-box}
@@ -860,7 +879,7 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 @container (min-width:250px){.touch-ui .spar-face{display:block;width:19px;height:19px;box-shadow:0 0 0 1px #efbf69}}
 .touch-ui:has(.spar-ring) :is(.mpanel,.dpanel){display:none}
 .tp-portrait.touch-ui:has(.spar-ring) .ahud :is(.tch-quest,.tch-quests){display:none!important}
-.touch-ui:has(.spar-ring) :is(.ahud,.mpanel~.ahud,.dpanel~.ahud) .ahud-notices{left:var(--nsx);top:var(--nsy);width:var(--nsw);height:var(--nsh)}
+.touch-ui:has(.spar-ring) :is(.ahud,.mpanel~.ahud,.dpanel~.ahud) .ahud-notices{left:var(--nsx);top:var(--nsy);width:var(--nsw);height:var(--nsh);--nl:var(--nsl)}
 
 /* รอบดูบนจอจริง 28 ธ.ค.: ร้านพริมและบรอนตั้งตำแหน่งด้วย !important เฉพาะแผ่น จึงทับด้วย :not(#x) */
 .touch-ui .d2-shop>:is(.d2-catalog,.d2-detail,.d2-auto,.d2-gear,.d2-field,.d2-select):not(#x){left:auto!important;top:auto!important}
