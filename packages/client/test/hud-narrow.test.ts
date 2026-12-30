@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blockRects, hudLayout, overlaps } from "../src/art/hud/v34-layout.ts";
+import { blockRects, BOTTOM_GAP, hudLayout, overlaps } from "../src/art/hud/v34-layout.ts";
 import { partyFramePlace } from "../src/logic/party.ts";
 
 test("G15.21 วางปุ่มเควสใต้แผนที่ จอแคบและแนวนอน 50–110% ไม่มีแผงล้นหรือชนกัน", () => {
@@ -24,7 +24,12 @@ test("G15.21 วางปุ่มเควสใต้แผนที่ จอ
       }
       if (w >= 1366) {
         assert.equal(layout.stacked, false);
-        assert.equal(layout.canvas, percent / 100);
+        if (w === 1366 && percent === 110) {
+          // (G15.65) แถวไอคอน 7 ปุ่ม + กรอบตัวละคร + มินิแมป ที่ 110% กว้างเกินจอ 1366: ย่อเท่าที่จำเป็น เหลือช่องว่าง 12 พอดี ไม่ใช่ชนกัน
+          const gap = r.shortcuts.x - (r.status.x + r.status.w);
+          assert.ok(Math.abs(gap - BOTTOM_GAP) < 0.01, label + " gap " + gap);
+          assert.ok(layout.canvas > 1.05 && layout.canvas < 1.1, label + " " + layout.canvas);
+        } else assert.equal(layout.canvas, percent / 100, label);
         assert.equal(layout.topY, layout.margin);
         assert.equal(layout.dockY, h - layout.margin);
       }
