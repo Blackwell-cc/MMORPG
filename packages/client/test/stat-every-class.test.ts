@@ -6,6 +6,7 @@ import type { StatId } from "@upclass/shared";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { NOVICE, type NoviceClass } from "@upclass/shared/data/novice.ts";
 import { bagCapacity } from "@upclass/shared/rules/bag-weight.ts";
+import { wardCapPct } from "@upclass/shared/rules/cleric-stats.ts";
 import { noviceCombat, noviceStats } from "@upclass/shared/rules/novice.ts";
 import { GrowthSeat } from "../../server/src/growth/room-growth.ts";
 import { setNoviceMode } from "../../server/src/growth/novice-mode.ts";
@@ -32,7 +33,7 @@ const RAISES: Record<NoviceClass, Record<StatId, string[]>> = {
   assassin: { str: ["atk", "carry"], agi: ["atk", "attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
   archer: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["atk", "penetrationPct"], luk: ["critPct", "critDamagePct"] },
   mage: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
-  cleric: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
+  cleric: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen", "wardCap"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
 };
 
 test("G4.32 ทุกอาชีพ ทุกค่า: +1 เปลี่ยนเลขที่มีผลจริง และหน้าต่างบอกครบก่อนกด", () => {
@@ -45,7 +46,8 @@ test("G4.32 ทุกอาชีพ ทุกค่า: +1 เปลี่ย�
     // ตัวเลขก่อนกด = ตัวเลขที่เซิร์ฟเวอร์ให้หลังกด
     const next = windowOf(job, 12, { str: 2, dex: 3, [id]: (id === "str" ? 2 : id === "dex" ? 3 : 0) + 1 });
     for (const l of lines) {
-      const now = l.key === "carry" ? bagCapacity(src.stats.str) : src.combat[l.key]!, then = l.key === "carry" ? bagCapacity(next.stats.str) : next.combat[l.key]!;
+      const read = (s: PreviewSource) => l.key === "carry" ? bagCapacity(s.stats.str) : l.key === "wardCap" ? wardCapPct(s.stats.vit) : s.combat[l.key]!;
+      const now = read(src), then = read(next);
       assert.ok(Math.abs(then - now - l.delta) < 1e-6, `${job} ${id} ${l.key}: ${now} → ${then} แต่บอก +${l.delta}`);
     }
     assert.ok(previewText(id, lines).length > 0 && previewShort(lines).length > 0, `${job} ${id}`);

@@ -40,7 +40,9 @@ import {
   supports,
   type Id,
 } from "@upclass/shared/data/cleric-plan.ts";
-import { seatCombatStats } from "../growth/combat-stats.ts";
+import { seatCombatStats, seatWardCap } from "../growth/combat-stats.ts";
+import { castTimeFactor } from "@upclass/shared/rules/attack-speed.ts";
+import { CLERIC_STATS } from "@upclass/shared/rules/cleric-stats.ts";
 
 type Beat = BaseFieldRoom["pendingHits"][number];
 type Spell = {
@@ -232,7 +234,9 @@ return class ClericField extends Base {
     const ally = support ? this.recipient(rt, msg, key) : undefined;
     if (!rank || rt.growth.mp < cost || (support && !ally)) return;
     const before = this["pendingHits"].length;
-    const ms = castMs(key, rankOf(rt, "haste"));
+    // (G5.129) DEX of a Novice-line Cleric shortens the prayer and the cooldown, the same rule as Mage spells. The follow-through stays.
+    const quick = castTimeFactor(seatCombatStats(rt.growth, rt.state.level));
+    const ms = Math.round(castMs(key, rankOf(rt, "haste")) * quick);
     this.casts.set(rt, { request: msg.requestId, ms, duration: ms + recoveryMs(key) });
     try {
       const aim = ally?.state;
@@ -249,7 +253,7 @@ return class ClericField extends Base {
     const spell: Spell = { id, key, rank, mult, ally };
     rt.growth.mp -= cost;
     rt.growth.markDirty();
-    const cd = cooldownMs(key, rankOf(rt, "bell"));
+    const cd = Math.round(cooldownMs(key, rankOf(rt, "bell")) * quick);
     rt.skillReadyAt.set(id, this.now + cd);
     this.fx({
       kind: "cast",
@@ -356,7 +360,7 @@ return class ClericField extends Base {
     const hp = Math.max(
       1,
       Math.min(
-        Math.floor(t.state.maxHp * 0.2),
+        Math.floor((t.state.maxHp * seatWardCap(rt.growth)) / 100),
         Math.round(((power(rt) * between(s.rank, 100, 220)) / 100) * s.mult * (1 + 0.05 * rank)),
       ),
     );
@@ -628,7 +632,7 @@ return class ClericField extends Base {
     this["hitMonster"](
       rt,
       m,
-      { ...h, at: this.now, targetId: m.id, baseDamage: Math.round((42 * pct) / 100) },
+      { ...h, at: this.now, targetId: m.id, baseDamage: Math.round((CLERIC_STATS.spellPower * pct) / 100) },
       factor,
     );
     if (before <= m.state.hp + m.state.shield) return false;
