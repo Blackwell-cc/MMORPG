@@ -18,6 +18,8 @@ import {
 import { PLAYER_NAME_MAX, PLAYER_NAME_MAX_CODE_POINTS } from "@upclass/shared/rules/player-name.ts";
 import { nameErrorText } from "../logic/player-name.ts";
 import { portraitInto } from "./class-portrait.ts";
+import { HUD_ASSETS } from "../art/hud/assets.ts";
+import { ICON } from "../art/hud/paint.ts";
 import "./guild-panel.css";
 
 const LABELS = [
@@ -81,6 +83,25 @@ function button(
   b.onclick = fn;
   return b;
 }
+const ART = `${import.meta.env.BASE_URL}art/guild/`;
+function colorPosition(color: string): string {
+  const index = Math.max(
+    0,
+    GUILD_COLORS.indexOf(color as (typeof GUILD_COLORS)[number]),
+  );
+  return `${((index % 4) * 100) / 3}% ${Math.floor(index / 4) * 50}%`;
+}
+function symbol(host: HTMLElement, emblem: string, cls = ""): HTMLElement {
+  const mark = make("i", `gd-symbol ${cls}`, host);
+  const index = Math.max(
+    0,
+    GUILD_EMBLEMS.indexOf(emblem as (typeof GUILD_EMBLEMS)[number]),
+  );
+  mark.style.backgroundPosition = `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`;
+  mark.style.backgroundImage = `url(${ART}emblems.webp)`;
+  mark.setAttribute("aria-hidden", "true");
+  return mark;
+}
 function badge(
   host: HTMLElement,
   emblem: string,
@@ -88,18 +109,18 @@ function badge(
   cls = "",
 ): HTMLElement {
   const shield = make("span", `gd-crest ${cls}`, host);
-  shield.style.setProperty(
-    "--crest",
-    GUILD_COLORS.includes(color as (typeof GUILD_COLORS)[number])
-      ? color
-      : GUILD_COLORS[0],
-  );
-  const i = GUILD_EMBLEMS.indexOf(emblem as (typeof GUILD_EMBLEMS)[number]);
-  const symbol = make("i", "gd-symbol", shield);
-  const index = Math.max(0, i);
-  symbol.style.backgroundPosition = `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`;
-  symbol.style.backgroundImage = `url(${import.meta.env.BASE_URL}art/guild/emblems.webp)`;
+  shield.style.backgroundPosition = colorPosition(color);
+  shield.style.backgroundImage = `url(${ART}crests.webp)`;
+  symbol(shield, emblem);
   return shield;
+}
+function icon(host: HTMLElement, index: number): void {
+  const mark = document.createElement("i");
+  mark.className = "gd-icon";
+  mark.style.backgroundImage = `url(${HUD_ASSETS.icons.url})`;
+  mark.style.backgroundPosition = `${(index % 5) * 25}% ${Math.floor(index / 5) * 25}%`;
+  mark.setAttribute("aria-hidden", "true");
+  host.prepend(mark);
 }
 interface Deps {
   send(action: GuildAction): boolean;
@@ -120,7 +141,9 @@ export class GuildPanel {
   private emblem: string = GUILD_EMBLEMS[0];
   private color: string = GUILD_COLORS[0];
   private search = "";
+  private scrollPositions = new Map<string, number>();
   private inviteName = "";
+  private inviteOpen = false;
   private roleFilter = "all";
   private officerDraft?: string;
   private memberDraft?: string;
@@ -132,11 +155,14 @@ export class GuildPanel {
   private quest?: () => void;
   private fill?: () => void;
   private late = false;
+  private pendingAction?: GuildAction["action"];
   constructor(private deps: Deps) {
     this.dialog = make("dialog", "gd-window", document.body);
     this.dialog.setAttribute("aria-label", "กิลด์");
     const head = make("header", "gd-header", this.dialog);
-    this.title = make("h2", "", head, "กิลด์");
+    const heading = make("div", "gd-header-title", head);
+    icon(heading, ICON.guild);
+    this.title = make("h2", "", heading, "กิลด์");
     const close = button(head, "×", () => this.close());
     close.setAttribute("aria-label", "ปิดกิลด์");
     this.body = make("div", "gd-body", this.dialog);
@@ -168,6 +194,7 @@ export class GuildPanel {
   /** Asks for everything again: after opening, reconnecting or changing maps (an answer may have been lost). */
   resync(): void {
     this.pending = false;
+    this.pendingAction = undefined;
     this.deps.send(this.dialog.open ? { action: "sync", watch: true } : { action: "sync" });
   }
   toggle(): void {
@@ -201,6 +228,12 @@ export class GuildPanel {
     if (prior?.guild?.id !== next.guild?.id) {
       this.tab = "members";
       this.search = "";
+      this.roleFilter = "all";
+      this.inviteOpen = false;
+      this.body
+        .querySelector("[data-gd-scroll]")
+        ?.removeAttribute("data-gd-scroll");
+      this.scrollPositions.clear();
       this.officerDraft = undefined;
       this.memberDraft = undefined;
     }
@@ -228,18 +261,25 @@ export class GuildPanel {
   }
   result(e: GuildResult): void {
     this.pending = false;
-    this.message = e.ok
-      ? "สำเร็จ"
-      : (ERRORS[e.reason ?? ""] ?? "ทำรายการไม่สำเร็จ");
-    if (e.ok) this.confirmation = undefined;
+    this.message = e.ok ? "" : (ERRORS[e.reason ?? ""] ?? "ทำรายการไม่สำเร็จ");
+    if (e.ok) {
+      this.confirmation = undefined;
+      if (this.pendingAction === "invite") {
+        this.inviteOpen = false;
+        this.inviteName = "";
+      }
+    }
+    this.pendingAction = undefined;
     if (this.dialog.open) this.render();
   }
   private send(action: GuildAction): void {
     if (this.pending) return;
     this.pending = true;
+    this.pendingAction = action.action;
     this.message = "";
     if (!this.deps.send(action)) {
       this.pending = false;
+      this.pendingAction = undefined;
       this.message = "ยังไม่ได้เชื่อมต่อ";
     }
     this.render();
@@ -248,14 +288,28 @@ export class GuildPanel {
     const active = document.activeElement as HTMLInputElement | null;
     const field = active?.dataset.gdField,
       start = active?.selectionStart ?? undefined;
-    const top = this.body.scrollTop,
-      listTop = this.body.querySelector(".gd-list")?.scrollTop ?? 0;
+    const top = this.body.scrollTop;
     this.hero = this.quest = this.fill = undefined;
     this.late = false;
+    const previousScroll =
+      this.body.querySelector<HTMLElement>("[data-gd-scroll]");
+    if (previousScroll?.dataset.gdScroll)
+      this.scrollPositions.set(
+        previousScroll.dataset.gdScroll,
+        previousScroll.scrollTop,
+      );
     this.body.replaceChildren();
     const snap = this.snap,
       g = snap?.guild;
-    this.title.textContent = g ? "กิลด์ · " + g.name : "สร้างกิลด์";
+    this.title.textContent = g
+      ? {
+          members: "สมาชิกกิลด์",
+          quests: "เควสกิลด์",
+          ranking: "อันดับกิลด์",
+          settings: "ตั้งค่ากิลด์",
+        }[this.tab]
+      : "สร้างกิลด์";
+    this.dialog.classList.toggle("gd-roster", !!g);
     this.dialog.classList.toggle("gd-create", !g);
     if (!snap) {
       make("p", "gd-status", this.body, "กำลังโหลดข้อมูลกิลด์…");
@@ -280,20 +334,21 @@ export class GuildPanel {
         this.pending ? "กำลังบันทึก…" : this.message,
       );
     this.body.scrollTop = top;
-    const list = this.body.querySelector(".gd-list");
-    if (list) list.scrollTop = listTop;
     if (field) {
       const next = this.body.querySelector<HTMLInputElement>(
         `[data-gd-field="${field}"]`,
       );
       if (next) {
-        next.focus();
+        next.focus({ preventScroll: true });
         if (start !== undefined)
           try {
             next.setSelectionRange(start, start);
           } catch {}
       }
     }
+    const scroll = this.body.querySelector<HTMLElement>("[data-gd-scroll]");
+    if (scroll?.dataset.gdScroll)
+      scroll.scrollTop = this.scrollPositions.get(scroll.dataset.gdScroll) ?? 0;
   }
   private input(
     host: HTMLElement,
@@ -304,7 +359,7 @@ export class GuildPanel {
     change: (v: string) => void,
   ): HTMLInputElement {
     const wrap = make("label", "gd-field", host);
-    make("span", "", wrap, label);
+    make("span", "gd-field-label", wrap, label);
     const i = make("input", "", wrap);
     i.value = value;
     i.maxLength = max;
@@ -335,10 +390,12 @@ export class GuildPanel {
     const columns = make("div", "gd-create-options", this.body),
       flag = make("div", "gd-flag", columns);
     const pennant = make("div", "gd-pennant", flag);
+    pennant.style.backgroundImage = `url(${ART}pennants.webp)`;
+    pennant.style.backgroundPosition = colorPosition(this.color);
+    pennant.setAttribute("aria-label", "ตัวอย่างตรากิลด์");
     badge(pennant, this.emblem, this.color, "gd-large");
-    make("small", "", flag, "ตรากิลด์ของคุณ");
     const opts = make("section", "gd-emblem-options", columns);
-    make("strong", "", opts, "เลือกสัญลักษณ์");
+    make("strong", "gd-leaf-label", opts, "เลือกตรากิลด์");
     const grid = make("div", "gd-symbols", opts);
     GUILD_EMBLEMS.forEach((emblem, i) => {
       const b = button(grid, "", () => {
@@ -348,9 +405,10 @@ export class GuildPanel {
       b.title = LABELS[i]!;
       b.setAttribute("aria-label", LABELS[i]!);
       b.classList.toggle("gd-selected", emblem === this.emblem);
-      badge(b, emblem, this.color);
+      b.setAttribute("aria-pressed", String(emblem === this.emblem));
+      symbol(b, emblem, "gd-symbol-swatch");
     });
-    make("strong", "", opts, "เลือกสีพื้นตรา");
+    make("strong", "gd-leaf-label", opts, "เลือกสีพื้นตรา");
     const colors = make("div", "gd-colors", opts);
     GUILD_COLORS.forEach((color, i) => {
       const b = button(colors, "", () => {
@@ -360,7 +418,9 @@ export class GuildPanel {
       b.style.background = color;
       b.classList.toggle("gd-selected", color === this.color);
       b.setAttribute("aria-label", `สีตรา ${i + 1}`);
+      b.setAttribute("aria-pressed", String(color === this.color));
     });
+    make("div", "gd-divider", this.body).setAttribute("aria-hidden", "true");
     this.input(
       this.body,
       `ชื่อกิลด์ (ไม่เกิน ${PLAYER_NAME_MAX} ตัว)`,
@@ -370,16 +430,19 @@ export class GuildPanel {
       (v) => (this.name = v),
     );
     const label = make("label", "gd-field", this.body);
-    make("span", "", label, "คำอธิบายกิลด์ (ไม่บังคับ)");
+    make("span", "gd-field-label", label, "คำอธิบายกิลด์ (ไม่บังคับ)");
     const area = make("textarea", "", label);
     area.value = this.description;
     area.maxLength = GUILD_TEXT_MAX;
     area.dataset.gdField = "description";
     area.oninput = () => (this.description = area.value);
-    make("div", "gd-fee", this.body, "ค่าธรรมเนียม · ฟรีช่วงเบต้า");
+    const fee = make("div", "gd-fee", this.body);
+    make("strong", "gd-leaf-label", fee, "ค่าธรรมเนียม");
+    icon(fee, ICON.coin);
+    make("span", "", fee, "ฟรีช่วงเบต้า");
     const foot = make("footer", "gd-actions", this.body);
     button(foot, "ยกเลิก", () => this.close());
-    button(
+    const createButton = button(
       foot,
       "สร้างกิลด์",
       () =>
@@ -392,6 +455,7 @@ export class GuildPanel {
         }),
       true,
     );
+    icon(createButton, ICON.guild);
   }
   private roster(g: GuildIdentity, s: GuildSnapshot): void {
     const leader =
@@ -402,8 +466,7 @@ export class GuildPanel {
     badge(hero, g.emblem, g.color, "gd-brand");
     const title = make("div", "gd-hero-text", hero);
     make("h2", "", title, g.name);
-    if (g.description) make("p", "gd-about", title, g.description);
-    const size = make("small", "", title),
+    const size = make("small", "gd-level", title),
       bar = make("i", "", make("div", "gd-xp", title)),
       exp = make("small", "", title),
       here = make("span", "gd-online", hero);
@@ -417,21 +480,35 @@ export class GuildPanel {
       here.textContent = `● ออนไลน์ ${members.filter((m) => m.online).length} / ${members.length}`;
     };
     this.hero();
-    const tabs = make("nav", "gd-tabs", this.body);
-    for (const [id, text] of [
-      ["members", "สมาชิก"],
-      ["quests", "เควสกิลด์"],
-      ["ranking", "อันดับ"],
-      ["settings", "ตั้งค่า"],
+    const layout = make("div", "gd-roster-layout", this.body);
+    const tabs = make("nav", "gd-tabs", layout);
+    tabs.setAttribute("aria-label", "เมนูกิลด์");
+    for (const [id, text, mark] of [
+      ["members", "สมาชิก", ICON.party],
+      ["quests", "เควสกิลด์", ICON.scroll],
+      ["ranking", "อันดับ", ICON.trophy],
+      ["settings", "ตั้งค่า", ICON.settings],
     ] as const) {
       const b = button(tabs, text, () => {
         this.tab = id;
         this.render();
       });
+      icon(b, mark);
       b.classList.toggle("gd-tab-active", id === this.tab);
+      b.setAttribute("aria-pressed", String(id === this.tab));
+    }
+    // Under the menu on computers, above it on phones (guild-panel.css), so the roster keeps its rows.
+    layout.classList.toggle("gd-has-about", !!g.description);
+    if (g.description) make("p", "gd-about", layout, g.description);
+    const content = make("section", "gd-roster-content", layout);
+    content.dataset.tab = this.tab;
+    if (this.tab === "quests" || this.tab === "settings") {
+      content.dataset.gdScroll = this.tab;
+      content.tabIndex = 0;
+      content.setAttribute("aria-label", this.title.textContent ?? "กิลด์");
     }
     if (this.tab === "members") {
-      const filter = make("div", "gd-filter", this.body);
+      const filter = make("div", "gd-filter", content);
       const search = this.input(
         filter,
         "ค้นหาสมาชิก",
@@ -440,10 +517,11 @@ export class GuildPanel {
         "search",
         (v) => {
           this.search = v;
+          this.resetMemberScroll();
           this.fill?.();
         },
       );
-      search.placeholder = "ค้นหาชื่อ";
+      search.placeholder = "ค้นหาชื่อสมาชิก";
       const select = make("select", "", filter);
       for (const [val, text] of [
         ["all", "ทุกตำแหน่ง"],
@@ -457,9 +535,14 @@ export class GuildPanel {
       select.value = this.roleFilter;
       select.onchange = () => {
         this.roleFilter = select.value;
+        this.resetMemberScroll();
         this.fill?.();
       };
-      const list = make("div", "gd-list", this.body);
+      const list = make("div", "gd-list", content);
+      list.dataset.gdScroll = this.tab;
+      list.tabIndex = 0;
+      list.setAttribute("role", "region");
+      list.setAttribute("aria-label", this.title.textContent ?? "กิลด์");
       let shown = "";
       this.fill = () => {
         const { guild: now = g, members } = this.snap!;
@@ -482,8 +565,8 @@ export class GuildPanel {
         list.scrollTop = top;
       };
       this.fill();
-      if (canInvite) {
-        const invite = make("div", "gd-invite-form", this.body);
+      if (canInvite && this.inviteOpen) {
+        const invite = make("div", "gd-invite-form", content);
         this.input(
           invite,
           "เชิญสมาชิกออนไลน์",
@@ -494,19 +577,19 @@ export class GuildPanel {
         );
         button(
           invite,
-          "+ เชิญสมาชิก",
+          "ส่งคำเชิญ",
           () => this.send({ action: "invite", name: this.inviteName }),
           true,
         );
       }
     } else if (this.tab === "quests") {
-      const box = make("section", "gd-quest", this.body);
+      const box = make("section", "gd-quest", content);
       make("h3", "", box, "ร่วมแรงออกล่า");
       const count = make("p", "", box),
         bar = make("i", "", make("div", "gd-xp", box)),
         prize = make("p", "", box);
       make("small", "", box, "รีเซ็ตทุกวันเวลา 00:00 น. (ไทย)");
-      const unlock = make("section", "gd-quest", this.body);
+      const unlock = make("section", "gd-quest", content);
       make("h3", "", unlock, "รางวัลเลเวลกิลด์");
       const next = make("p", "", unlock);
       this.quest = () => {
@@ -527,7 +610,11 @@ export class GuildPanel {
       };
       this.quest();
     } else if (this.tab === "ranking") {
-      const list = make("div", "gd-list", this.body);
+      const list = make("div", "gd-list", content);
+      list.dataset.gdScroll = this.tab;
+      list.tabIndex = 0;
+      list.setAttribute("role", "region");
+      list.setAttribute("aria-label", this.title.textContent ?? "กิลด์");
       s.ranking.forEach((entry, i) => {
         const row = make("div", "gd-rank", list);
         make("strong", "", row, String(i + 1));
@@ -538,7 +625,7 @@ export class GuildPanel {
     } else {
       if (leader) {
         this.input(
-          this.body,
+          content,
           "ชื่อตำแหน่งรองหัวหน้า",
           this.officerDraft ?? g.officerName,
           GUILD_RANK_MAX * 2,
@@ -546,7 +633,7 @@ export class GuildPanel {
           (v) => (this.officerDraft = v),
         );
         this.input(
-          this.body,
+          content,
           "ชื่อตำแหน่งสมาชิก",
           this.memberDraft ?? g.memberName,
           GUILD_RANK_MAX * 2,
@@ -554,7 +641,7 @@ export class GuildPanel {
           (v) => (this.memberDraft = v),
         );
         button(
-          this.body,
+          content,
           "บันทึกตำแหน่ง",
           () =>
             this.send({
@@ -565,7 +652,7 @@ export class GuildPanel {
           true,
         );
       }
-      button(this.body, "ออกจากกิลด์", () => {
+      button(content, "ออกจากกิลด์", () => {
         this.confirmation = {
           text: (this.snap?.members.length ?? 0) <= 1
             ? "คุณเป็นสมาชิกคนสุดท้าย ออกแล้วกิลด์จะถูกลบ ออกเลยไหม?"
@@ -578,7 +665,18 @@ export class GuildPanel {
       });
     }
     const foot = make("footer", "gd-actions", this.body);
-    button(
+    if (canInvite && this.tab === "members") {
+      const invite = button(foot, "+ เชิญสมาชิก", () => {
+        this.inviteOpen = !this.inviteOpen;
+        this.render();
+        if (this.inviteOpen)
+          this.body
+            .querySelector<HTMLInputElement>('[data-gd-field="invite"]')
+            ?.focus();
+      });
+      invite.classList.add("gd-invite-button");
+    }
+    const chat = button(
       foot,
       "แชทกิลด์",
       () => {
@@ -587,6 +685,14 @@ export class GuildPanel {
       },
       true,
     );
+    icon(chat, ICON.mail);
+  }
+  private resetMemberScroll(): void {
+    this.scrollPositions.set("members", 0);
+    const list = this.body.querySelector<HTMLElement>(
+      '[data-gd-scroll="members"]',
+    );
+    if (list) list.scrollTop = 0;
   }
   private row(
     list: HTMLElement,
@@ -596,6 +702,8 @@ export class GuildPanel {
     leader: boolean,
   ): void {
     const row = make("article", "gd-member", list);
+    row.classList.toggle("gd-own-member", m.playerId === self);
+    row.dataset.role = m.role;
     row.classList.toggle("gd-offline", !m.online);
     const pic = make("div", "gd-avatar", row);
     portraitInto(pic, m.avatar);
@@ -614,7 +722,7 @@ export class GuildPanel {
     );
     const status = make("div", "gd-presence", row);
     make("strong", "", status, m.online ? "● ออนไลน์" : "○ ออฟไลน์");
-    make(
+    const detail = make(
       "small",
       "",
       status,
@@ -627,6 +735,8 @@ export class GuildPanel {
             })
           : "-",
     );
+    detail.title = detail.textContent ?? "";
+    who.title = m.name;
     if (leader && m.playerId !== self) {
       const menu = make("select", "gd-member-menu", row);
       const blank = make("option", "", menu, "···");

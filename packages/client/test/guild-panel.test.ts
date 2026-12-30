@@ -58,6 +58,7 @@ test("G11.7 opening asks to be kept up to date, closing stops it, reconnecting a
 
 test("G11.7 new numbers and members appear without rebuilding the field being typed or the menu being used", async (t) => {
   const w = open(t, block(three()));
+  w.press("+ เชิญสมาชิก");
   const invite = w.field("invite");
   invite.focus();
   invite.value = "Ne";
@@ -67,7 +68,7 @@ test("G11.7 new numbers and members appear without rebuilding the field being ty
   assert.equal(w.field("invite"), invite, "the same field, still focused");
   assert.equal(doc.activeElement, invite);
   assert.match(w.box.querySelector(".gd-hero")!.textContent, /กิลด์ Lv\. 2 · สมาชิก 4 \/ 12/);
-  assert.match(w.box.querySelector(".gd-hero")!.textContent, /มารวมทีมกัน/, "the text written when creating is shown");
+  assert.equal(w.box.querySelector(".gd-about")!.textContent, "มารวมทีมกัน", "the text written when creating is shown");
   assert.equal(w.box.querySelectorAll(".gd-member").length, 4);
 
   const menu = w.box.querySelectorAll(".gd-member-menu")[1]!;
@@ -84,10 +85,56 @@ test("G11.7 new numbers and members appear without rebuilding the field being ty
   assert.match(w.box.textContent, /12 \/ 30/);
 });
 
+test("G11.22 the roster stays where it was scrolled when members, numbers or tabs change, and a search starts at the top", (t) => {
+  const many = (level: number) => [...three(), ...Array.from({ length: 9 }, (_, i) => member(`Member${i}`, "member", { level }))];
+  const w = open(t, block(many(5), { capacity: 12 }));
+  const list = () => w.box.querySelector(".gd-list")!;
+  list().scrollTop = 180;
+  const same = list();
+  w.panel.update(block(many(6), { capacity: 12 }));
+  assert.equal(list(), same, "written in place");
+  assert.match(list().textContent, /Lv\. 6/);
+  assert.equal(list().scrollTop, 180);
+  w.panel.result({ ok: false, reason: "full" });
+  assert.notEqual(list(), same, "drawn again after an answer");
+  assert.equal(list().scrollTop, 180);
+  w.press("เควสกิลด์");
+  w.press("สมาชิก");
+  assert.equal(list().scrollTop, 180);
+  const search = w.field("search");
+  search.value = "Member3";
+  search.fire("input");
+  assert.equal(w.field("search"), search, "typing does not rebuild the field");
+  assert.equal(w.box.querySelectorAll(".gd-member").length, 1);
+  assert.equal(list().scrollTop, 0);
+});
+
+test("G11.22 the invite form opens on demand, sends once however often it is pressed, and closes when it worked", (t) => {
+  const w = open(t, block(three()));
+  assert.equal(w.field("invite"), undefined);
+  w.press("+ เชิญสมาชิก");
+  const type = (name: string) => {
+    w.field("invite").value = name;
+    w.field("invite").fire("input");
+  };
+  type("ผู้กล้าแห่งทุ่งหญ้าเขียว");
+  assert.ok((w.field("invite") as any).maxLength >= 24, "long Thai names fit");
+  w.press("ส่งคำเชิญ");
+  w.press("ส่งคำเชิญ");
+  const asked = () => w.sent.filter((a) => a.action === "invite");
+  assert.deepEqual(asked(), [{ action: "invite", name: "ผู้กล้าแห่งทุ่งหญ้าเขียว" }]);
+  w.panel.result({ ok: false, reason: "not-online" });
+  assert.equal(w.field("invite").value, "ผู้กล้าแห่งทุ่งหญ้าเขียว", "kept to correct it");
+  w.press("ส่งคำเชิญ");
+  w.panel.result({ ok: true });
+  assert.equal(asked().length, 2);
+  assert.equal(w.field("invite"), undefined);
+});
+
 test("G11.7 only the leader sees row menus and only leader and officers can invite", (t) => {
   const as = (role: GuildMember["role"]) => {
     const w = open(t, block([member("me", role), member("Mira", role === "leader" ? "officer" : "leader")]));
-    return [w.box.querySelectorAll(".gd-member-menu").length, w.field("invite") !== undefined];
+    return [w.box.querySelectorAll(".gd-member-menu").length, w.box.querySelector(".gd-invite-button") !== null];
   };
   assert.deepEqual([as("leader"), as("officer"), as("member")], [[1, true], [0, true], [0, false]]);
 });
