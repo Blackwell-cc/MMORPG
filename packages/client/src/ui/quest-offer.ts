@@ -127,7 +127,7 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
   }
   close.onclick = dismiss;
   modal.oncancel = e => { e.preventDefault(); dismiss(); };
-  modal.onkeydown = e => {
+  const onKey = (e: KeyboardEvent) => {
     if (journal && e.code === "KeyJ") {
       e.preventDefault();
       e.stopPropagation();
@@ -142,6 +142,13 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     else if (typeof action === "function") action();
     else if(journal?.entry.onTrack){journal.entry.onTrack();dismiss();}
   };
+  modal.onkeydown = onKey;
+  // (G10.79) คลิกที่ว่างในการ์ดแล้วโฟกัสหลุดไปที่หน้าเว็บ: ปุ่มยังมาถึงการ์ดนี้ และไม่หลุดไปถึงตัวเกม
+  const outside = (e: KeyboardEvent) => {
+    if (!modal.isConnected || !modal.open) window.removeEventListener("keydown", outside, true);
+    else if (!modal.contains(e.target as Node | null)) onKey(e);
+  };
+  window.addEventListener("keydown", outside, true);
   for (const event of ["pointerdown", "mousedown", "click", "wheel", "contextmenu"]) {
     modal.addEventListener(event, e => e.stopPropagation());
   }

@@ -11,7 +11,8 @@ function dress(bits:number,head?:CharacterHead){
   if(!windy && !head)return art!.images;
   const layers=outfitLayers({},bits,head?.key);
   const wind=windy ? layers : layers && {head:layers.head};
-  return Object.assign({},art!.images,{wind,customHead:fittedHead(head,layers)});
+  // "wizard" = the training cap a staff class wears (same as Mage)
+  return Object.assign({},art!.images,{wind,customHead:fittedHead(head,layers,"wizard")});
 }
 import { byId, keyOf, recoveryMs, type Id } from "@upclass/shared/data/cleric-plan.ts";
 import type { LightFx } from "@upclass/shared/data/cleric.ts";
@@ -51,10 +52,12 @@ function kitFor(bits:number) {
 }
 export function drawPortrait(c:Ctx,bits=0,head?:CharacterHead) {
   if (!art) return false;
-  const {rig,images}=art, {width:w,height:h}=c.canvas,kit=kitFor(bits);
+  const {rig}=art, {width:w,height:h}=c.canvas,kit=kitFor(bits),dressed=dress(bits,head);
+  const hat="wind" in dressed && !!(dressed.wind as {head?:unknown}|undefined)?.head;
   c.clearRect(0,0,w,h);
   const r=rig.skeleton({kit,time:0,moving:false,lean:0,walked:0,moveStart:0},0);
-  rig.actor(c,dress(bits,head),"priest",kit,r,w*(windCodes.some(code=>code.matches(bits))?.553:.5),h*.958,Math.min(w/365,h/500),1);
+  // (G1.40) a worn hat needs head room: tall tips were cut off at the top of the picture
+  rig.actor(c,dressed,"priest",kit,r,w*(windCodes.some(code=>code.matches(bits))?.553:.5),h*.958,Math.min(w/365,h/(hat?552:500)),1);
   return true;
 }
 let idle:{canvas:HTMLCanvasElement;url:string}|undefined;

@@ -33,6 +33,7 @@ import { warriorCombatStats, type CombatStatsView, type GearStats } from "@upcla
 import { effectiveStats, skillRanksOf } from "@upclass/shared/rules/growth.ts";
 import type { GrowthSeat } from "./room-growth.ts";
 import { noviceClassOf, noviceCombat, noviceHpRegen, noviceMpRegen, noviceStats } from "@upclass/shared/rules/novice.ts";
+import { wardCapPct } from "@upclass/shared/rules/cleric-stats.ts";
 import { NOVICE_BODY, NOVICE_CALM } from "@upclass/shared/rules/novice-skills.ts";
 
 let on = false;
@@ -68,6 +69,11 @@ export function seatHpRegen(seat: GrowthSeat, level: number, peaceful: boolean):
   if (!seat.noviceProfile) return undefined;
   const vit = noviceStats(seat.record.statsAdded, noviceClassOf(seat.jobId)).vit + seat.worn.stats.vit;
   return noviceHpRegen(level, vit, peaceful);
+}
+
+/** (G5.129) เพดานโล่ที่ Cleric คนนี้สร้าง (% ของ HP สูงสุดของผู้รับ) ตาม VIT รวมของผู้ร่าย · ตัวทดลองแบบเดิม = ค่าฐาน */
+export function seatWardCap(seat: GrowthSeat): number {
+  return wardCapPct(seat.noviceProfile ? noviceStats(seat.record.statsAdded, noviceClassOf(seat.jobId)).vit + seat.worn.stats.vit : 0);
 }
 
 /**

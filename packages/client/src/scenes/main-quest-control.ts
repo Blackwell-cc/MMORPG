@@ -1,8 +1,12 @@
-import { storyOffer, type TalkAction } from "../logic/quest-offer.ts";
+import { storyNext, storyOffer, type TalkAction } from "../logic/quest-offer.ts";
+import { GO_ON, QUEST_WAIT_MS } from "../logic/quest-key.ts";
 import type { NextGoal } from "../logic/next-goal.ts";
 import { storyAbout, storyObjectiveKind, storyParts } from "../logic/quest-box.ts";
 import type { QuestGuide, QuestLine } from "../view/renderer.ts";
 import type { MainQuestAction, MainQuestPoint, MainQuestResult, MainQuestView } from "@upclass/shared/data/main-quests.ts";
+/** (G10.79) หน้าสั้นหลังเซิร์ฟเวอร์รับขั้นที่กดแล้ว และขั้นต่อไปอยู่ที่อื่น: ปุ่มเดียว "ไปต่อ" */
+export const MAIN_QUEST_NEXT_PAGE="main-quest-next";
+const PASSED:Readonly<Partial<Record<MainQuestAction["action"],string>>>={accept:"รับเควสแล้ว",interact:"เรียบร้อย",submit:"ส่งเควสแล้ว"};
 export interface MainQuestHost {
  connected():boolean;
  position():{x:number;y:number}|undefined;
@@ -33,12 +37,19 @@ export class MainQuestControl {
  private stale=false;
  /** (G10.70) เซิร์ฟเวอร์รับขั้นที่กดแล้ว: ขั้นถัดไปทำได้ตรงนี้เลยก็เปิดต่อ (เช่นยืนยันการตรวจกับมีนา แล้วส่งเควสกับมีนา) */
  private goOn=false;
+ private passed?:MainQuestAction["action"];
  constructor(private host:MainQuestHost){}
  receive(view:MainQuestView):void {
   const p=this.pending;
   if(p&&((p.action==="track"&&view.lane===this.pendingLane)||view.questId!==p.questId||(p.action==="accept"&&view.status!=="available")||(p.action==="submit"&&view.status==="complete")||(p.action==="interact"&&(view.objective?.key!==this.pendingObjective||view.status==="ready"))))this.pending=undefined;
   this.view=view;this.stale=false;
-  if(this.goOn){this.goOn=false;if(this.ready)this.press();}
+  if(this.goOn){this.goOn=false;if(this.ready)this.press();else this.showNext();}
+ }
+ /** (G10.79) ขั้นต่อไปอยู่ที่อื่น: บอกว่าต้องทำอะไร กด E (หรือปุ่ม) = นำทางไปทันที */
+ private showNext():void {
+  const v=this.view,go=this.onward(),passed=this.passed&&PASSED[this.passed];
+  if(!v||!go||!passed||v.status==="complete")return;
+  this.host.talk(MAIN_QUEST_NEXT_PAGE,v.title,[passed+" · ต่อไป: "+storyNext(v)],go);
  }
  result(result:MainQuestResult):void {
   if(result.requestId!==this.pending?.requestId)return;
@@ -47,6 +58,7 @@ export class MainQuestControl {
   if(action.action==="track"){this.stale=false;this.goOn=false;this.host.notice(result.ok?"เปลี่ยนเส้นทางติดตามแล้ว ใช้ปุ่มนำทางเพื่อไปต่อได้เลย":"ยังเลือกเส้นทางนี้ไม่ได้ ตรวจเลเวลและเควสก่อนหน้าอีกครั้ง");return;}
   // ส่งเควสแล้วมีคำขอบคุณ: หน้านั้นพาไปเควสถัดไปเอง (follow)
   this.stale=result.ok;
+  this.passed=action.action;
   this.goOn=result.ok&&!(action.action==="submit"&&result.completedDialogue?.length);
   if(result.ok&&action.action==="submit"&&result.completedDialogue?.length){
    this.host.talk("main-quest-completed",this.pendingTitle??"ภารกิจสำเร็จ",result.completedDialogue.map(l=>l.speaker+" — "+l.text));
@@ -84,8 +96,13 @@ export class MainQuestControl {
   if(!this.ready)return;
   return {label:this.view!.canAccept?"เควสต่อไป":"คุยเรื่องเควส",onPress:()=>this.press()};
  }
+ /** (G10.79) ปุ่ม E "ไปต่อ" = นำทางไปจุดของขั้นถัดไป · ยืนตรงจุดแล้วหรือยังรอคำตอบ = ไม่มี */
+ onward():TalkAction|undefined {
+  if(this.waiting||!this.point||this.near)return;
+  return {label:GO_ON,onPress:()=>this.press()};
+ }
  /** รอคำตอบและเควสชุดใหม่ของขั้นที่เพิ่งกด: กด E ซ้ำระหว่างนี้ไม่เปิดหน้าเดิมอีก (เกิน 3 วินาทีเปิดดูได้) */
- private get waiting():boolean { return (!!this.pending||this.stale)&&Date.now()-this.pendingAt<3000; }
+ get waiting():boolean { return (!!this.pending||this.stale)&&Date.now()-this.pendingAt<QUEST_WAIT_MS; }
  /** (G10.62) จบตอนสุดท้ายแล้ว (ไม่มีเควสหลักถัดไปให้รับ) = เป้าถัดไปตามเลเวลและอาชีพ */
  private get next():NextGoal|undefined { return this.view?.status==="complete"&&(!this.view.category||this.view.category==="main")?this.host.nextGoal?.():undefined; }
  get line(){

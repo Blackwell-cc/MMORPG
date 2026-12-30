@@ -9,6 +9,7 @@ import { QUEST_ART } from "../art/ui/v71-art.ts";
 import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { autoGoLabel } from "../logic/auto-live.ts";
 import { coinLines, type CoinView } from "../logic/auto-coins.ts";
+import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { autoChoice, autoSkillOk, autoSkillRank, isAutoBuff, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { BAR_KEYS, barKeyOf, barSlot } from "@upclass/shared/hotbar.ts";
 import { slotText, type HotbarLayout } from "../logic/hotbar-items.ts";
@@ -29,6 +30,8 @@ function shortName(id: string, name: string): string {
   return name.slice(0, 7);
 }
 
+/** (G12.30) คำอธิบายสั้นของ "ยืนอยู่กับที่" */
+const HOLD_NOTE = "ยืนอยู่กับที่ · ตีเฉพาะตัวที่ถึงจากที่ยืน ไม่เดินเก็บของ ไม่ใช้ท่าพุ่ง";
 /** (G4.26) แถบเงินแบบกว้าง: สูง 58 + ระยะห่างล่าง 6 (ตรงกับ auto-window.css) */
 const MONEY_ROW = 64;
 /** (G15.34) แถวปุ่มเริ่ม/กลับบนพื้นครีม เหนือแถบเขียวล่าง (ปุ่มสูง 42 + ช่องบนล่าง) */
@@ -68,7 +71,7 @@ const panel = `
     <section>
       <h2><i data-icon="18"></i>เป้าหมาย <small class="au-count"></small></h2>
       <div class="au-targets"></div>
-      <div class="au-mode"><button>รอบจุดที่ยืน</button><button>ทั่วทั้งพื้นที่</button><button type="button" class="au-range-open" title="พับหน้านี้ แล้วปรับวงระยะบนจอเกม"></button></div>
+      <div class="au-mode"><button>รอบจุดที่ยืน</button><button>ทั่วทั้งพื้นที่</button><button type="button" class="au-hold">ยืนอยู่กับที่</button><button type="button" class="au-range-open" title="พับหน้านี้ แล้วปรับวงระยะบนจอเกม"></button></div>
       <label class="au-fair"><input type="checkbox" name="fair">ข้ามมอนสเตอร์ที่ผู้เล่นอื่นกำลังโจมตี</label>
       <h3>สกิลอัตโนมัติจากแถบลัด <small class="au-picked"></small></h3>
       <div class="au-bar"></div>
@@ -210,7 +213,7 @@ export class AutoWindow {
     };
     // (G12.15) ทุกการเปลี่ยนส่งไปใช้ทันที · ค่าที่ล่าไม่ได้บอกเหตุผลในหน้าต่าง (ถ้ากำลังล่า AUTO พักรอ)
     // ข้อความปกติของหน้านี้ (ไม่มีปัญหา)
-    const idle = () => !more.hidden ? "กำหนดระยะล่าและการติดตามเพื่อน · มีผลทันที"
+    const idle = () => draft.hold ? HOLD_NOTE : !more.hidden ? "กำหนดระยะล่าและการติดตามเพื่อน · มีผลทันที"
       : running ? "กำลังล่า · ค่าที่เปลี่ยนมีผลทันที" : "ติ๊กเฉพาะสกิลที่ต้องการให้ AUTO ใช้ · มีผลทันที";
     const apply = (said = "") => {
       const problem = ctx.change(structuredClone(draft));
@@ -293,8 +296,9 @@ export class AutoWindow {
         }
         // (G12.23) บัฟติ๊กได้เหมือนท่าโจมตี · ป้ายเล็กบอกว่าเป็นบัฟ AUTO ร่ายเองเมื่อหมด
         const buff = isAutoBuff(skill.id);
-        if (buff) el("em", "au-buff", slot).textContent = skill.kind === "buff" ? "บัฟ" : "ฟื้น";
-        slot.title = skill.name + (buff ? skill.kind === "buff" ? " · AUTO ร่ายใหม่เมื่อบัฟหมด" : " · AUTO ใช้เมื่อเลือดลด" : "");
+        const heals = HEAL_SKILLS.has(skill.id);
+        if (buff) el("em", "au-buff", slot).textContent = heals ? "ฟื้น" : "บัฟ";
+        slot.title = skill.name + (buff ? heals ? " · AUTO ใช้เมื่อเลือดลด" : " · AUTO ร่ายใหม่เมื่อบัฟหมด" : "");
         const toggle = el("input", "", slot);
         toggle.type = "checkbox";
         toggle.setAttribute("aria-label", `ช่อง ${slotText(key)} ${skill.name}`);
@@ -303,7 +307,7 @@ export class AutoWindow {
           draft.skills = draft.skills.filter(s => s !== skill.id);
           if (toggle.checked) draft.skills.push(skill.id);
           picked();
-          apply(`${toggle.checked ? "ใช้" : "ไม่ใช้"} ${skill.name}${buff && toggle.checked ? skill.kind === "buff" ? " · ร่ายใหม่เองเมื่อบัฟหมด" : " · ใช้เองเมื่อเลือดลด" : ""}`);
+          apply(`${toggle.checked ? "ใช้" : "ไม่ใช้"} ${skill.name}${buff && toggle.checked ? heals ? " · ใช้เองเมื่อเลือดลด" : " · ร่ายใหม่เองเมื่อบัฟหมด" : ""}`);
         };
       } else {
         if (entry?.kind === "item") itemIcon(entry.id, face, 46);
@@ -315,7 +319,7 @@ export class AutoWindow {
     picked();
 
     const input = (key: keyof AutoChoice) => find<HTMLInputElement>(`input[name="${key}"]`);
-    const [local, roam] = d.querySelectorAll<HTMLButtonElement>(".au-mode:not(.au-when) button");
+    const [local, roam, hold] = d.querySelectorAll<HTMLButtonElement>(".au-mode:not(.au-when) button");
     // (G12.27) เก็บของเมื่อไร
     const [atOnce, after] = d.querySelectorAll<HTMLButtonElement>(".au-when button");
     atOnce!.title = "ของตกแล้วเดินไปเก็บเลย";
@@ -324,21 +328,24 @@ export class AutoWindow {
       atOnce!.setAttribute("aria-pressed", String(!draft.lootAfter));
       after!.setAttribute("aria-pressed", String(draft.lootAfter));
       atOnce!.disabled = after!.disabled = !draft.loot && !draft.gear;
-      local!.setAttribute("aria-pressed", String(!draft.roam));
+      local!.setAttribute("aria-pressed", String(!draft.roam && !draft.hold));
       roam!.setAttribute("aria-pressed", String(draft.roam));
+      hold!.setAttribute("aria-pressed", String(draft.hold));
       local!.textContent = draft.follow ? "รอบเพื่อนที่ติดตาม" : "รอบจุดที่ยืน";
-      const mode = draft.roam ? "ทั่วทั้งพื้นที่" : `รัศมี ${draft.radius} ม.`;
+      const mode = draft.hold ? "ยืนอยู่กับที่" : draft.roam ? "ทั่วทั้งพื้นที่" : `รัศมี ${draft.radius} ม.`;
       extra.querySelector("small")!.textContent = mode + (ctx.inParty ? " · ปาร์ตี้" : "");
-      find(".au-scene span").textContent = draft.roam ? mode : local!.textContent;
-      input("back").disabled = draft.roam;
-      const metres = draft.roam ? "ทั่วแมพ" : `${draft.radius} ม.`;
-      for (const b of ranges) b.disabled = draft.roam;
-      ranges[0]!.textContent = draft.roam ? metres : `ระยะ ${metres} ›`;
+      // (G12.30) สองแบบนี้ไม่ใช้รัศมี กลับจุดเริ่ม และล่าตามเพื่อน
+      const free = draft.roam || draft.hold;
+      find(".au-scene span").textContent = free ? mode : local!.textContent;
+      input("back").disabled = free;
+      const metres = draft.hold ? "ไม่ใช้" : draft.roam ? "ทั่วแมพ" : `${draft.radius} ม.`;
+      for (const b of ranges) b.disabled = free;
+      ranges[0]!.textContent = draft.hold ? "ไม่ใช้ระยะ" : draft.roam ? metres : `ระยะ ${metres} ›`;
       ranges[1]!.querySelector("small")!.textContent = metres;
-      input("follow").disabled = draft.roam || !ctx.inParty || !ctx.following;
-      find(".au-tip").textContent = draft.roam ? "เลือกพื้นที่ล่ารอบจุดที่ยืนก่อนเพื่อตั้งรัศมีและติดตามเพื่อน" :
+      input("follow").disabled = free || !ctx.inParty || !ctx.following;
+      find(".au-tip").textContent = draft.hold ? "ยืนอยู่กับที่ไม่เดินเลย จึงไม่ใช้รัศมี กลับจุดเริ่ม และล่าตามเพื่อน" : draft.roam ? "เลือกพื้นที่ล่ารอบจุดที่ยืนก่อนเพื่อตั้งรัศมีและติดตามเพื่อน" :
         ctx.following ? "เมื่อเปิด รัศมีล่าจะเคลื่อนตามเพื่อนที่ติดตาม" : "เลือกติดตามเพื่อนจากเมนูปาร์ตี้ก่อน จึงจะล่ารอบเพื่อนได้";
-      find(".au-ring").style.width = draft.roam ? "128%" : (22 + 1.5*draft.radius) + "%";
+      find(".au-ring").style.width = draft.hold ? "12%" : draft.roam ? "128%" : (22 + 1.5*draft.radius) + "%";
       for (const key of ["hp","mp"] as const) {
         const r = input(key);
         r.value = String(draft[key]);
@@ -355,8 +362,10 @@ export class AutoWindow {
     };
     atOnce!.onclick = () => { draft.lootAfter = false; update(); apply("เก็บของทันทีที่ตก"); };
     after!.onclick = () => { draft.lootAfter = true; update(); apply("ตีมอนใกล้ตัวให้หมดก่อน แล้วค่อยเก็บของ"); };
-    local!.onclick = () => { draft.roam = false; update(); apply(""); };
-    roam!.onclick = () => { draft.roam = true; draft.follow = false; update(); apply(""); };
+    local!.onclick = () => { draft.roam = draft.hold = false; update(); apply(""); };
+    roam!.onclick = () => { draft.roam = true; draft.hold = draft.follow = false; update(); apply(""); };
+    hold!.title = "ไม่เดินไปไหน " + HOLD_NOTE.split(" · ")[1];
+    hold!.onclick = () => { draft.hold = true; draft.roam = draft.follow = false; update(); apply(""); };
 
     const show = (advanced:boolean) => {
       home.hidden = advanced;

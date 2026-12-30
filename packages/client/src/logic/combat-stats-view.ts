@@ -85,12 +85,12 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, 
     hint: !combat ? "" : novice ? ({
       "stat-atk":mage ? "อาชีพนี้ตีด้วยพลังโจมตีเวท ค่านี้จึงไม่มีผล" : atkHint(jobId),
       "stat-def":"คะแนนลดดาเมจตามสัดส่วน · VIT +1 → DEF +1",
-      "stat-matk":mage || !jobId ? "INT +1 → MATK +1 และ MP สูงสุด +2" : "อาชีพนี้ตีด้วยพลังโจมตี ค่านี้จึงไม่มีผล · INT เพิ่ม MP สูงสุด +2",
+      "stat-matk":jobId === "cleric" ? "INT +1 → MATK +1 และ MP สูงสุด +2 · เพิ่มทั้งดาเมจแสง ฮีล และโล่" : mage || !jobId ? "INT +1 → MATK +1 และ MP สูงสุด +2" : "อาชีพนี้ตีด้วยพลังโจมตี ค่านี้จึงไม่มีผล · INT เพิ่ม MP สูงสุด +2",
       "stat-hit":`DEX +1 → +${NOVICE.penetrationPerDex}% (สูงสุด ${NOVICE.penetrationCap}%) · ไม่นับเกราะมอนส่วนนี้ ตีแรงขึ้น`,
       // (G4.29) ค่าใหม่ของ G4.28: บอกแต้มที่เพิ่ม และค่าที่เซิร์ฟเวอร์ยังไม่ใช้ (logic/novice-live.ts)
       "stat-crit":`LUK +1 → +${NOVICE.critPerLuk}% (สูงสุด ${NOVICE.critCap}%)${notYet("critPct")} · ตีแรง ${noviceLive("critDamagePct") ? `${combat.critDamagePct ?? 150}% (LUK +1 → +${NOVICE.critDamagePerLuk}%)` : "×1.5"}`,
       "stat-aspd":`AGI +1 → +${NOVICE.attackSpeedPerAgi}% (สูงสุด +${NOVICE.attackSpeedCap}%) · ${noviceLive("attackSpeedPct") ? "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น" : "ยังไม่มีผลในเกม"}`,
-      "stat-maxhp":`VIT +1 → HP สูงสุด +${NOVICE.hpPerVit} · เลเวลขึ้น HP +${NOVICE.hpPerLevel}${combat.hpRegen === undefined ? "" : ` · ฟื้นเลือด ${hpRegenText(combat.hpRegen)}`}`,
+      "stat-maxhp":`VIT +1 → HP สูงสุด +${NOVICE.hpPerVit} · เลเวลขึ้น HP +${NOVICE.hpPerLevel}${jobId === "cleric" ? " · เพดานโล่สูงขึ้น" : ""}${combat.hpRegen === undefined ? "" : ` · ฟื้นเลือด ${hpRegenText(combat.hpRegen)}`}`,
     })[id] : combat.progression && id === "stat-atk" ? "STR หรือ DEX 1 แต้ม เพิ่มพลังโจมตี 1" : combat.progression && id === "stat-def" ? "VIT และ AGI เพิ่มพลังป้องกัน คำนวณหลังปัดเศษ" : combat.progression && id === "stat-crit" ? "LUK 1 แต้ม เพิ่มโอกาสคริติคอล 0.1 จุดเปอร์เซ็นต์" : combat.live || id === "stat-hit" || id === "stat-aspd" || id === "stat-crit" ? LIVE_HINT[id] : COMBAT_OFF_HINT,
 
   }));

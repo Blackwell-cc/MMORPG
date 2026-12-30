@@ -3,9 +3,8 @@
 // แต้มที่นับในผัง Novice = แต้มที่ลงในสกิล Novice เท่านั้น: แต้ม Warrior ที่ตัว Novice เคยลงก่อน G5.81 จึงได้คืนครบ (ไม่ต้องเขียนเซฟ)
 // เปลี่ยนอาชีพ: ล้างแต้มที่ลงไว้ทั้งหมดในรายการเดียวกับการเปลี่ยนอาชีพ (persistence changeFirstClass) อาชีพใหม่เริ่มเหมือนวันนี้พอดี
 
-import { ARCHER_SKILL_BOOK } from "../data/archer.ts";
-import { GROWTH, SKILL_BY_ID } from "../data/growth.ts";
-import { MAGE_SKILL_BOOK } from "../data/mage-skills.ts";
+import { classOfSkill } from "../data/class-books.ts";
+import { GROWTH } from "../data/growth.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS, SKILL_RESET, noviceSkillEffect, type NoviceSkill } from "../data/novice-skills.ts";
 import { jobMaxLevelOf, skillRankOf, sumLearned } from "./growth.ts";
 
@@ -41,9 +40,10 @@ export function noviceSkillForMove(moveId: string): NoviceSkill | undefined {
   return BY_MOVE.get(moveId);
 }
 
-/** สกิลของอาชีพ Warrior Archer Mage (Novice ใช้ไม่ได้จนกว่าจะเปลี่ยนอาชีพ) */
+/** สกิลของอาชีพแรกทุกอาชีพ (Novice ใช้ไม่ได้จนกว่าจะเปลี่ยนอาชีพ) · (G5.128) อ่านจากตารางกลาง จึงรวม Assassin และ Cleric */
 export function isClassSkill(id: string): boolean {
-  return !NOVICE_SKILL_BOOK.has(id) && (SKILL_BY_ID.has(id) || ARCHER_SKILL_BOOK.has(id) || MAGE_SKILL_BOOK.has(id));
+  const owner = classOfSkill(id);
+  return owner !== undefined && owner !== "novice";
 }
 
 /** แต้มสกิลที่ใช้ได้ในผัง Novice (Job Lv เดียวกับวันนี้: Job 1 = 0 · ขึ้น Job ละ 1) */

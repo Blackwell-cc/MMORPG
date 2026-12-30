@@ -114,8 +114,8 @@ test("G5.113 sight is the server's: streams do not block in the meadow, trees an
 
 const mageScene = (mobs: ReturnType<typeof at>[], hidden: string[]) => {
   const sent: any[] = [], notices: string[] = [];
-  const s = sceneWith(["private castMage541(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
-    MAGE_SKILL_BOOK: new Map([["fire", { startRank: 1 }], ["ice", { startRank: 1 }]]),
+  const s = sceneWith(["private castMage541(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
+    MAGE_SKILL_BOOK: new Map([["fire", { startRank: 1 }], ["ice", { startRank: 1 }]]), classOfSkill: () => "mage",
     trialMageAttack: () => ({ mp: 5, move: { targeting: "enemy" } }),
     trialMageCooldownId: (id: string) => id, handsAllowCast: () => true, MAGE_RANGE: 500, clearTarget,
     MAGE_BUSY: "busy", MAGE_CASTING: "casting", SHOT_BLOCKED: "blocked", QUIET_REJECTS: new Set(["transferring"]), rejectText: (r: string) => r,
@@ -172,7 +172,7 @@ test("G5.112 the Mage window hides only for a cast from its own button, and a hi
   const from = sceneText.indexOf("if(e.requestId===this.mage541Request) {");
   const branch = sceneText.slice(from, sceneText.indexOf("\n          }\n", from) + 12);
   const doc = { documentElement: { classList: { contains: () => false } }, querySelector: () => null, activeElement: null };
-  const s = sceneWith(["private touchBlocked(", "private get mageWindowOpen(", "private pressMage541("], { document: doc, MAGE_BUSY: "busy", MAGE_CASTING: "casting" },
+  const s = sceneWith(["private touchBlocked(", "private get mageWindowOpen(", "private pressMage541(", "private castSpell("], { document: doc, classOfSkill: () => "mage", MAGE_BUSY: "busy", MAGE_CASTING: "casting" },
     `confirm(e) { ${branch} }`);
   Object.assign(s, {
     cameraZoomBlocked: () => false, hud: {}, social: {}, party: {}, auto: {}, selfPose: { kind: "alive" }, mageQueue: new SkillQueue(), serverNow: 0, rangedReady: 0,
@@ -190,7 +190,7 @@ test("G5.112 the Mage window hides only for a cast from its own button, and a hi
   assert.equal(s.mage541Window.panel.hidden, true);
   assert.equal(s.touchBlocked(), false, "phone buttons are back");
   assert.match(readFileSync(new URL("../src/scenes/mage-541-picker.ts", import.meta.url), "utf8"), /hide\(\)\{career\?\.close\(\);panel\.hidden=true;\}/, "(G5.88) hiding also closes the career page");
-  assert.match(methodText("private toggleMage541("), /cast:id=>this\.pressMage541\(id,true\)/);
+  assert.match(methodText("private openMage541("), /cast:id=>this\.pressMage541\(id,true\)/);
   assert.doesNotMatch(sceneText, /windowOpen\?\.\(\) \|\| this\.mage541Window\b/);
 });
 

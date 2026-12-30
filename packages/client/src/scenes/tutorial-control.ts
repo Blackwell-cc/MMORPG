@@ -4,12 +4,14 @@ import { POTION_SHOP_INTRO_ABOUT, POTION_SHOP_INTRO_TITLE } from "@upclass/share
 // ส่งซ้ำหลังต่อใหม่ด้วย requestId เดิม เซิร์ฟเวอร์ตอบผลเดิม ไม่ให้ของซ้ำ
 // G10-c6 (coord/quest-flow-v110.md): ใช้ส่วนเดิมของเกม (ตัวติดตาม ประกาศ กล่องสนทนา) ไม่มีหน้าจอ V109
 import { firstHuntOffer, type TalkAction } from "../logic/quest-offer.ts";
+import { GO_ON, QUEST_WAIT_MS } from "../logic/quest-key.ts";
 import { clerkDialogue } from "../logic/quest-dialogue.ts";
-import { TUTORIAL_ABOUT, TutorialTally, tutorialHint, tutorialParts, tutorialWalkTarget } from "../logic/quest-box.ts";
+import { TUTORIAL_ABOUT, TutorialTally, tutorialHint, tutorialParts, tutorialShownStep, tutorialWalkTarget } from "../logic/quest-box.ts";
 import {
   CONFIRM_LABEL,
   isTutorialEvent,
   questMark,
+  TUTORIAL_TEXT,
   TUTORIAL_UNIT,
   tutorialQuestLine,
   TutorialFlow,
@@ -47,6 +49,10 @@ export interface TutorialControlDeps {
   walking?: () => boolean;
   /** (G10.67) ก่อนเริ่มนำทางของบทสอน: ฉากหยุดการนำทางของกล่องอื่นและจำว่าการเดินนี้เป็นของบทสอน */
   onNavigate?: () => void;
+  /** (G10.79) รับเควสแล้วและขั้นต่อไปอยู่ที่อื่น: หน้าสั้นปุ่มเดียว "ไปต่อ" */
+  nextPage?: (title: string, lines: string[], go: TalkAction) => void;
+  /** (G10.79) มีมอนชนิดนี้อยู่ใกล้ตัวแล้ว = ถึงจุดล่า E ไม่พาเดินซ้ำ */
+  huntNear?: (typeId: string) => boolean;
 }
 
 /** ปุ่มนำทางใต้ตัวติดตามภารกิจ */
@@ -72,6 +78,9 @@ export class TutorialControl {
   readonly flag: TutorialFlagView;
   readonly log: Array<{ at: number; kind: LogKind; step?: string; requestId?: string; ok?: boolean; reason?: string; text?: string }> = [];
   private pending?: { requestId: string; step: "join-guild" | "report-guild" };
+  private pendingAt = 0;
+  /** (G10.79) เซิร์ฟเวอร์รับขั้นนี้แล้ว รอขั้นใหม่ */
+  private passed?: "join-guild" | "report-guild" | undefined;
   private epoch = 0;
   private resentEpoch = -1;
   private bagWasOpen = false;
@@ -127,6 +136,19 @@ export class TutorialControl {
     return (this.deps.walking?.() ?? walk.autoWalking) ? this.guideStop : this.guideGo;
   }
 
+  /** (G10.79) ส่งคำขอยืนยันไปแล้ว ยังไม่ได้ขั้นใหม่: E ไม่ส่งซ้ำและไม่ข้ามขั้น (เกิน 3 วินาทีกดใหม่ได้) */
+  get waiting(): boolean {
+    return (!!this.pending || !!this.passed) && Date.now() - this.pendingAt < QUEST_WAIT_MS;
+  }
+
+  /** (G10.79) ปุ่ม E "ไปต่อ" = นำทางไปงานถัดไปของบทสอน (หรือร้านยาในเควสเลือกทำ) */
+  onward(): TalkAction | undefined {
+    if (this.waiting || this.guide !== this.guideGo) return undefined;
+    const e = this.flow.event, target = e && tutorialWalkTarget(e, this.tally);
+    if (target?.kind === "monster" && this.deps.huntNear?.(target.typeId)) return undefined;
+    return { label: GO_ON, onPress: () => this.navigate() };
+  }
+
   onTutorial(e: TutorialEvent): void {
     if (!isTutorialEvent(e)) return;
     this.log.push({ at: performance.now(), kind: "event", step: e.step });
@@ -135,6 +157,14 @@ export class TutorialControl {
     const priorIntro = this.flow.event?.potionShopIntro;
     this.tally.see(e);
     this.apply(this.flow.update(e));
+    // (G10.79) ขั้นใหม่มาแล้ว: รับเควสสำเร็จและงานต่อไปอยู่ที่อื่น = หน้าสั้นปุ่ม "ไปต่อ" (ส่งเควสแล้ว E เปิดเควสหลักของมีนาต่อเอง)
+    const accepted = this.passed === "join-guild" && this.waiting && e.step !== "join-guild";
+    if (this.passed && e.step !== this.passed) this.passed = undefined;
+    const go = accepted ? this.onward() : undefined;
+    if (go && e.step !== "done") {
+      const next = TUTORIAL_TEXT[tutorialShownStep(e.step, this.tally)];
+      this.deps.nextPage?.(tutorialQuestLine(e)?.title ?? next.title, [`รับเควสแล้ว · ต่อไป: ${next.title} · ${next.place}`], go);
+    }
     if (e.potionShopIntro !== priorIntro) {
       if (e.potionShopIntro === "active") this.deps.notice("เควสใหม่: " + POTION_SHOP_INTRO_TITLE + " · แวะคุยและเปิดร้านที่ตลาดกลาง", "info");
       if (e.potionShopIntro === "complete") this.deps.notice("รู้จักร้านยาของพริมแล้ว · ยาเลือดฟื้น HP ยามานาฟื้น MP ดูราคาและจำนวนก่อนซื้อได้เลย", "info");
@@ -146,6 +176,7 @@ export class TutorialControl {
     this.log.push({ at: performance.now(), kind: "result", requestId: r.requestId, ok: r.ok, reason: r.reason });
     const step = this.pending.step;
     this.pending = undefined;
+    if (r.ok) this.passed = step;
     this.deps.sound?.(!r.ok ? "deny" : step === "join-guild" ? "questAccept" : "quest");
     if (!r.ok) this.deps.notice((r.reason && REASON_TEXT[r.reason]) || REASON_TEXT.unavailable, "warn");
   }
@@ -186,6 +217,7 @@ export class TutorialControl {
     if (this.flow.confirmStep() !== step) return false;
     // กดซ้ำระหว่างรอผล = ส่ง requestId เดิม (เซิร์ฟเวอร์ตอบผลเดิม)
     if (this.pending?.step !== step) this.pending = { requestId: this.deps.newRequestId(), step };
+    this.pendingAt = Date.now();
     const sent = this.deps.link.sendTutorialConfirm?.({ ...this.pending }) ?? false;
     this.log.push({ at: performance.now(), kind: "send", step, requestId: this.pending.requestId, ok: sent });
     return sent;
