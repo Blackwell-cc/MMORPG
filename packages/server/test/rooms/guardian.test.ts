@@ -31,7 +31,7 @@ test("Guardian V2 • four slots, one weapon per role, Cleric shares Mage equipm
     assert.equal(gearSets(worn).counts.guardian,4);
     assert.equal(gearSets(worn.filter(x=>x.slot!=="right-hand")).counts.guardian,3);
   }
-  assert.equal(equipmentClassOf({clericTrial:true}),"mage");
+  assert.equal(equipmentClassOf({clericTrial:true}),"cleric");
   const pair=new Map([["right-hand","guardian-staff"],["left-hand","hw-mossring-book"]]);
   assert.ok(handsAllowCast({mageTrial:true},pair));
   assert.ok(handsAllowCast({clericTrial:true},pair));

@@ -446,6 +446,17 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       layout TEXT NOT NULL CHECK(length(layout) <= 2000),
       saved_at INTEGER NOT NULL
     ) STRICT`);
+    // (G1.41 30 ธ.ค. 2026) คำขอใช้การ์ดเปลี่ยนชื่อที่สำเร็จแล้ว (ส่งซ้ำ = ผลเดิม) · ตารางเพิ่มเติมนอกเลขรุ่นแบบเดียวกัน
+    db.exec(`CREATE TABLE IF NOT EXISTS remake_requests (
+      player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,
+      old_name TEXT NOT NULL,
+      old_look TEXT,
+      new_name TEXT NOT NULL,
+      new_look TEXT,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (player_id, request_id)
+    ) STRICT`);
     // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
     ensureVisitedMaps(db);
   }

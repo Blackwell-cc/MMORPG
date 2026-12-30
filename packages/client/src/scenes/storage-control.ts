@@ -98,7 +98,7 @@ export class StorageControl {
       const q = Math.min(Math.max(1, Math.floor(qty)), line.qty);
       const verdict = depositVerdict(snap, line, q);
       if (verdict !== "ok") {
-        this.tell(verdict === "wallet" ? TH.storage.wallet : TH.storage.reasons[verdict === "locked" ? "locked" : "storage-full"]!, "warn", "deposit");
+        this.tell(verdict === "wallet" ? TH.storage.wallet : TH.storage.reasons[verdict]!, "warn", "deposit");
         return false;
       }
       qty = q;

@@ -83,6 +83,8 @@ export const ITEM = {
   amberRing: "ring.amber",
   /** (G4.8 แชมป์ ทีม H 25 ธ.ค. 2026 เจ้าของสั่ง) ตั๋วคืนวิชา: รีเซ็ตแต้มสกิลทั้งหมดเมื่อเลเวลเกิน 30 (data/novice-skills.ts SKILL_RESET) · ทางได้ตั๋วรอ G7.117 */
   skillResetTicket: "ticket.skill-reset",
+  /** (G1.41) การ์ดเปลี่ยนชื่อและสีผม · ใช้ 1 ครั้ง ดู remake-card.ts */
+  renameCard: "service.rename-card",
   /** (G7.117 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) หยาดรุ่งอรุณ: ล้มแล้วใช้ลุกตรงนั้น (C2S.revive "here" · data/death.ts) · ไม่ใช่ยา กดดื่มไม่ได้ AUTO ไม่ใช้ · ขายที่ร้านพริม */
   dawnDrop: "revive.dawn-drop",
 } as const;
@@ -175,9 +177,14 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.amberRing]: { itemTypeId: ITEM.amberRing, name: "แหวนอำพัน", maxStack: 1, grade: "epic" },
   // (G4.8) ใช้ครั้งละ 1 ใบ · กองละ 99 แบบของใช้ทั่วไป · ค่าทดลอง
   [ITEM.skillResetTicket]: { itemTypeId: ITEM.skillResetTicket, name: "ตั๋วคืนวิชา", maxStack: 99 },
+  [ITEM.renameCard]: { itemTypeId: ITEM.renameCard, name: "การ์ดเปลี่ยนชื่อและทรงผม", maxStack: 99 },
   // (G7.117) กองละ 99 = ค่าทดลอง
   [ITEM.dawnDrop]: { itemTypeId: ITEM.dawnDrop, name: "หยาดรุ่งอรุณ", maxStack: 99 },
 };
+
+/** (G1.41) ของผูกตัวละคร: ขาย แลก และฝากคลังไม่ได้ (คลังใช้ร่วมกันได้ในอนาคต) */
+const CHARACTER_BOUND: ReadonlySet<string> = new Set([ITEM.renameCard]);
+export const isCharacterBound = (itemTypeId: string): boolean => CHARACTER_BOUND.has(itemTypeId);
 
 /** (G7.21) รายการของดรอปทุ่งใบอ่อน 26 ชิ้น เรียงตามตารางของ Codex */
 export const MEADOW_LOOT_ITEM_IDS: readonly string[] = [

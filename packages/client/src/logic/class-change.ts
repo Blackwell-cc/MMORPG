@@ -15,10 +15,10 @@ import type { WornGear } from "./warrior-look.ts";
 
 export type JobKey = "novice" | "warrior" | "archer" | "mage" | "assassin" | "cleric";
 
-/** อาชีพที่เห็นจากสถานะผู้เล่น (PlayerState: novice archerTrial mageTrial) */
-export function jobKeyOf(p: { appearance?: string; assassinTrial?: boolean; novice?: boolean; archerTrial?: boolean; mageTrial?: boolean }): JobKey {
+/** อาชีพที่เห็นจากสถานะผู้เล่น (PlayerState: novice clericTrial assassinTrial archerTrial mageTrial) */
+export function jobKeyOf(p: { clericTrial?: boolean; assassinTrial?: boolean; novice?: boolean; archerTrial?: boolean; mageTrial?: boolean }): JobKey {
   if (p.novice) return "novice";
-  return p.appearance==="cleric.sun" ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
+  return p.clericTrial ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
 }
 
 /** จังหวะ (วินาที) */

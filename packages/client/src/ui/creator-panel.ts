@@ -7,7 +7,7 @@ import logo from "../art/brand/upclass-online.webp";
 import css from "./creator-style.css?raw";
 
 /** (G9.80 ต่อ 3 · หัวหน้าสั่ง) แท่นหินใต้ตัวละคร 187 kB: เดิมเป็น CSS ซึ่งซ่อนจอแล้วยังโหลดต่อจนจบ · ตอนนี้ยกเลิกได้ตอนยืนยันชื่อ */
-const PLINTH = `${import.meta.env?.BASE_URL ?? "/"}art/loading/novice-stone-plinth-v2.webp`;
+export const PLINTH = `${import.meta.env?.BASE_URL ?? "/"}art/loading/novice-stone-plinth-v2.webp`;
 
 const looks = [
   [
@@ -60,6 +60,9 @@ const colors = [
   ],
   ["Black", "Espresso", "Chocolate", "Chestnut", "Light brown", "Auburn", "Copper", "Gold", "Ash blond", "Silver"],
 ];
+/** (G1.41) ชื่อไทยของสีและทรง ใช้ในหน้าเปลี่ยนสีผมด้วยการ์ด */
+export const DYE_NAMES: readonly string[] = colors[0]!;
+export const HAIR_NAMES: Readonly<Record<"F" | "M", readonly string[]>> = { F: looks[0]!, M: looks[1]! };
 /**
  * (G15.54) จอสัมผัส: ชิ้นเดิมทุกชิ้น จัดลำดับใหม่ · เพศอยู่ข้างตัวละคร ทรงผมกับสีผมอยู่ในช่องเลื่อนเดียว (.nm-choices)
  * ปุ่มคืนสีผมอยู่ข้างหัวข้อสีผม · ปุ่มย้อนกลับและสร้างตัวละครมีแถบของตัวเองด้านล่าง (ui/touch-entry.css)

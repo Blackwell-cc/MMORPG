@@ -37,7 +37,7 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   state.novice=false;
   seat.clericTrial=seat.jobId==="cleric";
   state.mageTrial=seat.jobId==="mage"||seat.clericTrial;
-  if(seat.clericTrial)state.appearance="cleric.sun";state.archerTrial=seat.jobId==="archer";
+  state.clericTrial=seat.clericTrial;state.archerTrial=seat.jobId==="archer";
   state.assassinTrial=seat.jobId==="assassin";
   seat.trialRanged=state.mageTrial||state.archerTrial;seat.archerTrial=state.archerTrial;
   seat.assassinTrial=state.assassinTrial;

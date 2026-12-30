@@ -3,7 +3,7 @@
 // ลูกทีม ก เรียกใช้ผ่าน interface นี้เท่านั้น จึงทำงานแยกกันได้
 // เจ้าของไฟล์: หัวหน้า ลูกทีมเพิ่มช่องใหม่ได้เท่านั้น ห้ามลบหรือเปลี่ยนชื่อ และต้องเขียนบอกในรายงาน
 
-import type { NameResult, PickupResult } from "./protocol.ts";
+import type { NameResult, PickupResult, RemakeCharacterMessage, RemakeFailReason, RemakeResult } from "./protocol.ts";
 
 /** ของ 1 กองในกระเป๋า ทุกกองมีรหัสไม่ซ้ำ */
 export interface ItemStack {
@@ -100,6 +100,13 @@ export interface SaveStore {
    * requestId ที่สำเร็จแล้วเรียกซ้ำ = ผลเดิม · ตั้งแล้วตั้งชื่อเดิม = สำเร็จ · ชื่ออื่น = already-named · ไม่สำเร็จไม่บันทึกอะไร
    */
   chooseName?(input: { requestId: string; playerId: string; name: string; appearance?: string }): Promise<Omit<NameResult, "requestId">>;
+  /**
+   * (G1.41) ใช้การ์ดเปลี่ยนชื่อและสีผม: หักการ์ด เปลี่ยนชื่อ และเปลี่ยนสีผมในรายการเดียว
+   * blocked = เหตุที่ห้องไม่ให้ใช้ตอนนี้ ตรวจหลังคำขอเดิม (requestId ที่สำเร็จแล้ว = ผลเดิมเสมอ)
+   */
+  remakeCharacter?(input: RemakeCharacterMessage & { playerId: string; blocked?: RemakeFailReason }): Promise<Omit<RemakeResult, "requestId">>;
+  /** (G1.41) การ์ดที่แจกยังไม่ได้ลงกระเป๋าเพราะกระเป๋าเต็ม */
+  remakeCardWaiting?(playerId: string): Promise<boolean>;
   /**
    * บันทึก EXP และเลเวลหลังฆ่ามอน
    * rewardId ไม่ซ้ำต่อมอนหนึ่งตัวต่อผู้เล่นหนึ่งคน เรียกซ้ำด้วยรหัสเดิมแล้วไม่บวกซ้ำ

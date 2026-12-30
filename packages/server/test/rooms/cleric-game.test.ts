@@ -56,8 +56,10 @@ test("Cleric casts white light in the shared meadow with all four other classes"
   const bolts:MageBoltEvent[]=[];
   for(const p of players)p.sdk.onMessage(S2C.mageBolt,(e:MageBoltEvent)=>bolts.push(e));
   const actor=room.state.players.get(cleric.sessionId)!;
-  assert.equal(actor.appearance,"cleric.sun");
-  assert.notEqual(room.state.players.get(others[0]!.sessionId)?.appearance,actor.appearance);
+  // (G1.40) the class has its own flag; appearance only ever holds the chosen face
+  assert.equal(actor.clericTrial,true);
+  assert.equal(actor.appearance,"");
+  for(const other of others)assert.equal(room.state.players.get(other.sessionId)!.clericTrial,false);
   await attack();
   room.advance(330);
   assert.equal(bolts.length,0);
