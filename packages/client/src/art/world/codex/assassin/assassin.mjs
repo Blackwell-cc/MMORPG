@@ -1386,7 +1386,7 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
   else if (k.cape === "indigo") cloak(c, r);
   if (id === "assassin") {
     arm3(c, img, r, "left", k);
-    if (!layers?.guardianKnife) hand(c, img, r, "left", k);
+    if (!layers?.guardianKnife && !layers?.windOffhand) hand(c, img, r, "left", k);
   }
   if (layers?.legs) layers.legs(c,r);
   else legs(c, img, r.far, k, false);
@@ -1408,7 +1408,7 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
     top.chest(c, r);
     belt(c, r, k.body === "forest");
   }
-  if (id !== "assassin" || layers?.guardianKnife) hand(c, img, r, "left", k);
+  if (id !== "assassin" || layers?.guardianKnife || layers?.windOffhand) hand(c, img, r, "left", k);
   arm3(c, img, r, "right", k);
   if (!layers?.chest && k.body === "assassin") joint(c, r.chest, () => {
     const twist2 = r.twist ?? 0;
