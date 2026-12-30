@@ -1,3 +1,4 @@
+import { PLUM_ITEMS } from "./plum-ridge-monsters.ts";
 import { WIND_ITEMS,WIND_SETS,WIND_GEAR,WIND_SET_BY_ID } from "./windward-gear.ts";
 import {GUARDIAN_ITEMS,GUARDIAN_GEAR,GUARDIAN_SET} from "./guardian.ts";
 import { KNIVES, KNIFE_ITEMS, PAIRS } from "./assassin-pairs.ts";
@@ -38,4 +39,4 @@ import {STAIRS_GEAR, STAIRS_ITEMS} from "./stairs.generated.ts";
 export const FIELD_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR,...WIND_GEAR] as const;
 // Only worn pieces with a visible sprite occupy appearance digits.
 export const FOREST_GEAR = FIELD_GEAR.filter(i=>i.slot!=="accessory-1");
-export const FOREST_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...CAMP_ITEMS,...MILL_ITEMS,...AMBER_ITEMS,...CRYSTAL_ITEMS,...POLLEN_ITEMS,...WARDEN_ITEMS,...OAK_ITEMS,...KNIFE_ITEMS,...GUARDIAN_ITEMS,...WIND_ITEMS] as const;
+export const FOREST_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...CAMP_ITEMS,...MILL_ITEMS,...AMBER_ITEMS,...CRYSTAL_ITEMS,...POLLEN_ITEMS,...WARDEN_ITEMS,...OAK_ITEMS,...KNIFE_ITEMS,...GUARDIAN_ITEMS,...WIND_ITEMS,...PLUM_ITEMS] as const;

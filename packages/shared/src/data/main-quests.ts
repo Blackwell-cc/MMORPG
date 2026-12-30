@@ -6887,10 +6887,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "เนินเหมยชายสน",
     "recommendedLevel": [
-      12,
-      12
+      40,
+      42
     ],
-    "minPlayerLevel": 11,
+    "minPlayerLevel": 39,
     "prerequisites": [
       "main-return-06"
     ],
@@ -6924,7 +6924,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-plum-ridge-01-01"
     ],
-    "about": "มีนา · เนินเหมยชายสน · ล่ากอบลินฝึกหัด Lv12 แล้วตรวจแนวล่า",
+    "about": "มีนา · เนินเหมยชายสน · ล่าเมล็ดเหมยจอมงับ Lv40–42 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6934,13 +6934,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "plum-ridge-01",
-          "typeId": "goblin.rookie",
+          "typeId": "hollow.pr-seed.40",
           "typeIds": [
-            "goblin.rookie"
+            "hollow.pr-seed.40",
+            "hollow.pr-seed.41",
+            "hollow.pr-seed.42"
           ],
-          "monsterDataKey": "rookie-goblin",
-          "minLevel": 12,
-          "maxLevel": 12,
+          "monsterDataKey": "pr-seed",
+          "minLevel": 40,
+          "maxLevel": 42,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -6974,16 +6976,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 900,
-      "jobExperience": 450,
-      "coins": 95,
+      "experience": 10140,
+      "jobExperience": 5070,
+      "coins": 235,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 2
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 1
         }
       ],
@@ -7004,10 +7006,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "เนินเหมยชายสน",
     "recommendedLevel": [
-      14,
-      14
+      44,
+      46
     ],
-    "minPlayerLevel": 13,
+    "minPlayerLevel": 43,
     "prerequisites": [
       "regional-plum-ridge-01-01"
     ],
@@ -7041,7 +7043,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-plum-ridge-01-02"
     ],
-    "about": "ไค · เนินเหมยชายสน · ล่าหนอนขอนไม้ Lv14 แล้วตรวจแนวล่า",
+    "about": "ไค · เนินเหมยชายสน · ล่าหอยทากเปลือกสน Lv44–46 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -7051,13 +7053,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "plum-ridge-01",
-          "typeId": "hollow.log-grub.14",
+          "typeId": "hollow.pr-snail.44",
           "typeIds": [
-            "hollow.log-grub.14"
+            "hollow.pr-snail.44",
+            "hollow.pr-snail.45",
+            "hollow.pr-snail.46"
           ],
-          "monsterDataKey": "log-grub",
-          "minLevel": 14,
-          "maxLevel": 14,
+          "monsterDataKey": "pr-snail",
+          "minLevel": 44,
+          "maxLevel": 46,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -7091,16 +7095,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 1462,
-      "jobExperience": 731,
-      "coins": 120,
+      "experience": 15150,
+      "jobExperience": 7575,
+      "coins": 270,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 3
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 2
         }
       ],
@@ -7121,10 +7125,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "เนินเหมยชายสน",
     "recommendedLevel": [
-      16,
-      16
+      47,
+      49
     ],
-    "minPlayerLevel": 15,
+    "minPlayerLevel": 46,
     "prerequisites": [
       "regional-plum-ridge-01-02"
     ],
@@ -7158,7 +7162,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-plum-ridge-01-03"
     ],
-    "about": "ลูน่า · เนินเหมยชายสน · ล่าแพร์เขี้ยวซ่อน Lv16 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · เนินเหมยชายสน · ล่าตอเหมยศิลา Lv47–49 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -7168,13 +7172,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "plum-ridge-01",
-          "typeId": "hollow.stairs-hidden-pear.16",
+          "typeId": "hollow.pr-stump.47",
           "typeIds": [
-            "hollow.stairs-hidden-pear.16"
+            "hollow.pr-stump.47",
+            "hollow.pr-stump.48",
+            "hollow.pr-stump.49"
           ],
-          "monsterDataKey": "stairs-hidden-pear",
-          "minLevel": 16,
-          "maxLevel": 16,
+          "monsterDataKey": "pr-stump",
+          "minLevel": 47,
+          "maxLevel": 49,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -7208,16 +7214,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 2520,
-      "jobExperience": 1260,
-      "coins": 145,
+      "experience": 20070,
+      "jobExperience": 10035,
+      "coins": 300,
       "items": [
         {
-          "itemTypeId": "potion.hp-m",
+          "itemTypeId": "potion.hp-l",
           "qty": 4
         },
         {
-          "itemTypeId": "potion.mp-m",
+          "itemTypeId": "potion.mp-l",
           "qty": 3
         }
       ],
@@ -13459,7 +13465,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG58-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่ากอบลินฝึกหัด 20 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าเมล็ดเหมยจอมงับ 20 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG58-02",
@@ -13494,7 +13500,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG59-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าหนอนขอนไม้ 25 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าหอยทากเปลือกสน 25 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG59-02",
@@ -13529,7 +13535,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG60-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าแพร์เขี้ยวซ่อน 30 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าตอเหมยศิลา 30 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG60-02",
@@ -15269,23 +15275,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-plum-ridge-01-1": {
     "id": "regional-inspect-plum-ridge-01-1",
     "mapId": "plum-ridge-01",
-    "x": 5220,
-    "y": 1000,
-    "label": "แนวล่ากอบลินฝึกหัด"
+    "x": 5420,
+    "y": 3120,
+    "label": "แนวล่าเมล็ดเหมยจอมงับ"
   },
   "regional-inspect-plum-ridge-01-2": {
     "id": "regional-inspect-plum-ridge-01-2",
     "mapId": "plum-ridge-01",
-    "x": 4100,
-    "y": 1080,
-    "label": "แนวล่าหนอนขอนไม้"
+    "x": 3780,
+    "y": 2200,
+    "label": "แนวล่าหอยทากเปลือกสน"
   },
   "regional-inspect-plum-ridge-01-3": {
     "id": "regional-inspect-plum-ridge-01-3",
     "mapId": "plum-ridge-01",
-    "x": 1340,
-    "y": 640,
-    "label": "แนวล่าแพร์เขี้ยวซ่อน"
+    "x": 2460,
+    "y": 960,
+    "label": "แนวล่าตอเหมยศิลา"
   },
   "regional-inspect-sun-ruins-01-1": {
     "id": "regional-inspect-sun-ruins-01-1",
@@ -15873,23 +15879,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-plum-ridge-01-01": {
     "id": "hunt-regional-plum-ridge-01-01",
     "mapId": "plum-ridge-01",
-    "x": 5220,
-    "y": 1000,
-    "label": "กอบลินฝึกหัด Lv12"
+    "x": 5420,
+    "y": 3120,
+    "label": "เมล็ดเหมยจอมงับ Lv40–42"
   },
   "regional-plum-ridge-01-02": {
     "id": "hunt-regional-plum-ridge-01-02",
     "mapId": "plum-ridge-01",
-    "x": 4100,
-    "y": 1080,
-    "label": "หนอนขอนไม้ Lv14"
+    "x": 3780,
+    "y": 2200,
+    "label": "หอยทากเปลือกสน Lv44–46"
   },
   "regional-plum-ridge-01-03": {
     "id": "hunt-regional-plum-ridge-01-03",
     "mapId": "plum-ridge-01",
-    "x": 1340,
-    "y": 640,
-    "label": "แพร์เขี้ยวซ่อน Lv16"
+    "x": 2460,
+    "y": 960,
+    "label": "ตอเหมยศิลา Lv47–49"
   },
   "regional-sun-ruins-01-01": {
     "id": "hunt-regional-sun-ruins-01-01",

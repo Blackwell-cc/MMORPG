@@ -1,3 +1,4 @@
+import { PLUM_ITEMS } from "@upclass/shared/data/plum-ridge-monsters.ts";
 import { WIND_ITEMS } from "@upclass/shared/data/windward-gear.ts";
 import {GUARDIAN_ITEMS} from "@upclass/shared/data/guardian.ts";
 import {OAK_ITEMS} from "@upclass/shared/data/oakheart.ts";
@@ -17,6 +18,7 @@ export const forestIcons: Readonly<Record<string,string>> = {
   ...Object.fromEntries(OAK_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/oakheart/"+i.id+".png"])),
   ...stairsIcons,...towerIcons,...campIcons,...millIcons,...amberIcons,
   ...Object.fromEntries([...CRYSTAL_ITEMS,...WARDEN_ITEMS].map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/crystal-cavern/items/${i.id}.png`])),
+  ...Object.fromEntries(PLUM_ITEMS.map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/plum-ridge/items/${i.id}.png`])),
   ...Object.fromEntries(WIND_ITEMS.map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/wind-rise/items/${i.id}.png`])),
   ...Object.fromEntries(POLLEN_ITEMS.map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/pollen-bells/items/${i.id}.png`])),
   "hw-thorn-chestnut-material": new URL("../../../../../data/Monster/loot/hollowwood-01/review-v2/../art/icons/materials-01.png", import.meta.url).href,
