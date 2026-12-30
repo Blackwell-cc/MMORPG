@@ -18,7 +18,7 @@ setPlaytest(true)
 const switches=serverSwitchesFromEnv()
 if(switches.accounts||switches.noviceEntry)throw Error('Test accounts only')
 applyServerSwitches(switches)
-const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path(archer?'packages/server/data/drake-line-01.sqlite':'packages/server/data/drake-force-01.sqlite')},DEFAULT_SAVE_FILE)
+const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path(archer?'packages/server/data/archer-restored-01.sqlite':'packages/server/data/drake-board-02.sqlite')},DEFAULT_SAVE_FILE)
 const services=withPlaytestStart(createDurableServices(file))
 // Trial characters don't pass through the Novice class grant. Equip real
 // Archer items once in this disposable save, so the normal server hand check applies.
@@ -43,10 +43,10 @@ const save=new Proxy(trial,{
     return typeof v==='function'?v.bind(target):v
   }
 })
-configureFieldRoom({questLevelBands:false,reconnectWindowSeconds:1,playerSpawn:{x:4000,y:2160},playerSpawnJitter:0,slimeSpawns:[{x:3820,y:2160},{x:3710,y:2160},{x:3600,y:2160},{x:3490,y:2160},{x:3380,y:2160},{x:3490,y:2295},{x:3490,y:2025},{x:4410,y:2180},{x:4225,y:1860},{x:3740,y:2470},{x:3370,y:1960},{x:3070,y:2050}]})
+configureFieldRoom(archer?{questLevelBands:false,reconnectWindowSeconds:1}:{questLevelBands:false,monsterPack:null,reconnectWindowSeconds:1,playerSpawn:{x:4000,y:2160},playerSpawnJitter:0,slimeSpawns:[{x:3820,y:2160},{x:3710,y:2160},{x:3600,y:2160},{x:3490,y:2160},{x:3380,y:2160},{x:3490,y:2295},{x:3490,y:2025},{x:4410,y:2180},{x:4225,y:1860},{x:3740,y:2470},{x:3370,y:1960},{x:3070,y:2050}]})
 const game=createServer({...services,save})
-const client=await vite({root:path('packages/client'),plugins:[trialPlugin()],server:{host,port:archer?5499:5498,strictPort:true}})
+const client=await vite({root:path('packages/client'),plugins:archer?[]:[trialPlugin()],server:{host,port:archer?5499:5498,strictPort:true}})
 game.onShutdown(async()=>{await client.close();await services.save.close()})
 await game.listen(port,host)
 await client.listen()
-console.log(archer?'http://127.0.0.1:5499/?archer=1&port=2759&slot=drakeline':'http://127.0.0.1:5498/?archer=1&port=2758&slot=drakeforce')
+console.log(archer?'http://127.0.0.1:5499/?archer=1&port=2759&slot=drakeline':'http://127.0.0.1:5498/?archer=1&port=2758&slot=drakeboard&skills=2')

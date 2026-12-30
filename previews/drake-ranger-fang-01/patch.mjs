@@ -4,11 +4,11 @@ export function sub(s,a,b){
   return s.replace(a,()=>b)
 }
 export const archer=process.argv.includes('--archer')
+export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind"')
 export function profile(s){
+  s=sub(s,'id: "archer.pierce"','id: "archer.drakeFang"')
   // Disposable trial build: pre-learn the prerequisites from G5.135.
   s=sub(s,'startRank:0, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}', 'startRank:5, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}')
-  if(archer)return sub(sub(s,'startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'),
-    'startRank: 0, maxRank: 10, needs: {skillId: VOLLEY.id','startRank: 5, maxRank: 10, needs: {skillId: VOLLEY.id')
   for(const [a,b] of [
     ['startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'],
     ['name: "ศรผ่าแนว"', 'name: "ศรเขี้ยวมังกร"'],
@@ -57,10 +57,7 @@ export function room(s){
   const a=s.indexOf('for (const {m} of pierceContacts(flight')
   const b=s.indexOf('this.finishArrowBeat(rt,h);',a)
   if(a<0||b<0||b-a>500)throw Error('Review pierce sweep')
-  if(archer){
-    s=sub(s,'this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id});',
-      'this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,through:Fang.penetration(flight,h.drakeRank)});')
-  }else s=s.slice(0,a)+`const targets=this.targets(rt), level=h.fangLevel
+  s=s.slice(0,a)+`const targets=this.targets(rt), level=h.fangLevel
       const direct=pierceContacts(flight,this.now,targets.values(),this.cfg.sight)
       Fang.fan(flight,direct,[...targets.values()],level,(a,b)=>lineOfSight(this.cfg.sight,a,b),
         (m,hitIndex,pct,wing)=>this.hitMonster(rt,m,{...h,hitIndex,targetId:m.id,wing,through:wing?undefined:Fang.penetration(flight,h.drakeRank),baseDamage:ARCHER_BASIC.beats[0].damage*pct/100}))
@@ -74,7 +71,6 @@ export function room(s){
     }
     this.runtimes.set(rt.sessionId, rt);`],
     ['SLIME_LEAF, home, this, giveUp, stream','i<7 ? {...SLIME_LEAF,maxHp:1250,chaseSpeed:25,idleMaxMs:3600000,idleMinMs:3600000} : SLIME_LEAF, home, this, giveUp, stream'],
-    ...(archer?[]:[
     ['flight.pierced.size < PIERCE_PATH.targets','flight.pierced.size < Fang.stats(level).limit'],
     ['return novice ? novice.mpCost : skillMpCost(moveId);','if(rt.state.archerTrial && moveId===PIERCE.id)return Fang.stats(this.skillRank(rt,moveId)).mp; return novice ? novice.mpCost : skillMpCost(moveId);'],
     ['Math.round(basePower * factor *','Math.round(basePower * (1+.04*Fang.stacks(rt,m,this.now)) * factor *'],
@@ -82,7 +78,6 @@ export function room(s){
       hit.drakeFang={...Fang.mark(rt,m,this.now),wing:h.wing,level:h.fangLevel}
     }
     if (emberPct && hit.damage>0)`]
-    ])
   ])s=sub(s,from,to)
   return 'import * as Fang from '+JSON.stringify(new URL('./rules.mjs',import.meta.url).href)+';\n'+s
 }
