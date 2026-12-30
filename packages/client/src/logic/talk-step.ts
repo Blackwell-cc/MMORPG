@@ -1,6 +1,7 @@
 // (G10.70 แชมป์ ทีม E 26 ธ.ค. 2026 · เจ้าของสั่ง) ปุ่ม E ในหน้าคุย = "ทำเควสต่อ" ทุกขั้น
 // อ่านข้อความถัดไป → รับ / ส่ง / ยืนยัน → เควสต่อไปจากคนเดียวกัน · กดหนึ่งครั้งไปหนึ่งขั้น
 // ไม่มีอะไรให้ทำต่อแล้ว = E ไม่ทำอะไร (ปิดด้วย Esc ปุ่มปิด หรือเดินออกไป) E จึงไม่เคยอยู่ที่ "ปิด"
+// (G10.79) หน้าคุยของเควสที่ขั้นต่อไปอยู่ที่อื่น: ปุ่มสุดท้าย = "ไปต่อ" (นำทางไปจุดหมาย) · คุยกับพ่อค้าหรือคนทั่วไปไม่มีปุ่มนี้
 import type { TalkAction } from "./quest-offer.ts";
 
 export type TalkStep =
@@ -12,12 +13,12 @@ export type TalkStep =
   | { kind: "end" };
 
 /**
- * E ทำอะไรในหน้านี้ · ปุ่มของหน้านี้มาก่อนเควสที่ทำต่อได้
- * follow อ่านใหม่ทุกครั้ง: หน้าขอบคุณหลังส่งเควสเปิดก่อนเซิร์ฟเวอร์ส่งเควสถัดไปมา
+ * E ทำอะไรในหน้านี้ · ปุ่มของหน้านี้มาก่อนเควสที่ทำต่อได้ตรงนี้ (follow) แล้วจึงไปต่อที่อื่น (onward)
+ * follow และ onward อ่านใหม่ทุกครั้ง: หน้าขอบคุณหลังส่งเควสเปิดก่อนเซิร์ฟเวอร์ส่งเควสถัดไปมา
  */
-export function talkStep(index: number, count: number, action: TalkAction | undefined, follow?: () => TalkAction | undefined): TalkStep {
+export function talkStep(index: number, count: number, action: TalkAction | undefined, follow?: () => TalkAction | undefined, onward?: () => TalkAction | undefined): TalkStep {
   if (index + 1 < count) return { kind: "next" };
-  const act = action ?? follow?.();
+  const act = action ?? follow?.() ?? onward?.();
   return act ? { kind: "act", action: act } : { kind: "end" };
 }
 

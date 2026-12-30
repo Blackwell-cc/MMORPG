@@ -6,11 +6,11 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { autoStopWeight, bagCapacity, bagFitCount, bagWeight, bagWeightOk, itemWeight, itemWeightOf } from "@upclass/shared/rules/bag-weight.ts";
 
-test("every item in the game has a whole weight; only coins weigh nothing", () => {
+test("every item in the game has a whole weight; only coins and the free gift card weigh nothing", () => {
   for (const id of Object.keys(ITEM_TYPES)) {
     const w = itemWeightOf(id);
     assert.ok(Number.isSafeInteger(w), id);
-    if (id === ITEM.coin) assert.equal(w, 0);
+    if (id === ITEM.coin || id === ITEM.renameCard) assert.equal(w, 0);
     else if (id === "oakheart-sovereign-ring" || id === "guardian-pendant") assert.equal(w, 3);
     else if (EQUIPMENT_ITEM_IDS.includes(id)) assert.ok(w! >= 20 && w! <= 270, `${id} ${w}`);
     else assert.ok(w! >= 1 && w! <= 9, `${id} ${w}`);

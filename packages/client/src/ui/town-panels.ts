@@ -87,6 +87,8 @@ export class TalkDialog {
   /** (G4.41) ปุ่มเสริมข้างปุ่มปิด (รีเซ็ตแต้มสกิลที่ครูนาเดีย) · E ไม่กดปุ่มนี้ ต้องคลิกเอง */
   private readonly extraBtn: HTMLButtonElement;
   private extra?: TalkAction;
+  /** (G10.79) หน้าคุยของเควส: ข้อความหมดและขั้นต่อไปอยู่ที่อื่น = "ไปต่อ" · ไม่ใช่หน้าคุยของเควส = ไม่มี */
+  private onward?: (() => TalkAction | undefined) | undefined;
   private offer?: HTMLDialogElement;
   private readonly portrait: HTMLCanvasElement;
   private readonly portraitCtx: CanvasRenderingContext2D | null;
@@ -155,9 +157,10 @@ export class TalkDialog {
     return !this.root.hidden;
   }
 
-  open(npcId: string, name: string, lines: readonly string[], action?: TalkAction, extra?: TalkAction): void {
+  open(npcId: string, name: string, lines: readonly string[], action?: TalkAction, extra?: TalkAction, onward?: () => TalkAction | undefined): void {
     if (this.offer) return;
     this.action = action;
+    this.onward = onward;
     this.extra = extra;
     this.extraBtn.hidden = !extra;
     this.extraBtn.textContent = extra?.label ?? "";
@@ -215,7 +218,7 @@ export class TalkDialog {
   }
 
   private get step(): TalkStep {
-    return talkStep(this.index, this.lines.length, this.action, this.follow);
+    return talkStep(this.index, this.lines.length, this.action, this.follow, this.onward);
   }
 
   /** E ทำอะไรได้ในหน้านี้ไหม (false = ข้อความหมดและไม่มีเรื่องให้ทำ) */
@@ -258,6 +261,7 @@ export class TalkDialog {
     this.npcId = "";
     this.action = undefined;
     this.extra = undefined;
+    this.onward = undefined;
   }
 
   read(): { open: boolean; npcId: string; name: string; line: string; index: number; count: number; speaker: string; portraitPaints: number; portraitInk: number; action: string } {
