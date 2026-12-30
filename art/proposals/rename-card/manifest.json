@@ -2,7 +2,7 @@
   "project": "UPCLASS Online",
   "task": "G1.41",
   "itemTypeId": "service.rename-card",
-  "status": "proposed-pending-owner-approval",
+  "status": "owner-approved",
   "assets": [
     {
       "file": "rename-card.png",
@@ -20,7 +20,9 @@
       "license": "AI-generated original project asset; no third-party artwork used",
       "normalization": "Crop alpha bounds; proportional Lanczos resize to 236px max edge; center on transparent 256px canvas",
       "technical_checks_passed": true,
-      "sha256": "085b498f909156fcdec6d19311ca920e999cb82c52b9e0ddaa1e8aaad51df048"
+      "sha256": "085b498f909156fcdec6d19311ca920e999cb82c52b9e0ddaa1e8aaad51df048",
+      "runtimeFile": "packages/client/public/art/v93-extra/rename-card.png"
     }
-  ]
+  ],
+  "approvedOn": "2026-12-30"
 }
