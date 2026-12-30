@@ -65,7 +65,7 @@
 
 - G6.48/G6.80/G6.103 → [จัดระดับวงสองและถ้ำผลึก](coord/ring-two-balance/README.md) เจ้าของรับผัง 35–75 และถ้ำผลึก 10–17 และรับ [อุปกรณ์ถ้ำ Lv.15](coord/crystal-15-art/README.md) แล้ว [เชื่อมเกม](coord/crystal-warden-live/README.md) G7.15/G7.86 แยกชิ้น ออปชันและโบนัส G6.111 จุดเกิด G9.113 ป้าย ตรวจเซฟจำลองและเพดาน G6.109 แล้ว เบต้า cacb3c74 รอหัวหน้าตรวจรวมและ G17.3 เล่นข้ามเครื่อง วงนอกที่เหลือยังรอ G4.33/G6.107
 
-- G6.48 → [เนินรวงลม](coord/wind-rise-review/README.md) ต่อ G6.103 · รอเจ้าของตรวจภาพ แล้วค่อยผูก G6.80/G7.15/G7.86 จุดเกิดจริง ภาพ ดรอป การ์ด สลับชิ้น และทดสอบ G17.3
+- G6.48 → [เนินรวงลม Lv.36–42 รอบล่าสุด](https://github.com/Blackwell-cc/MMORPG/tree/e5c5dbf1/coord/wind-rise-40/field) รับภาพมอนสเตอร์ 6 ชนิดแล้ว รอตรวจพาสซีฟในสนามซ้อมก่อนผูกเกมจริง · G6.80/G6.103 ใช้ [แนวทางของดรอป](coord/visual-handoff-equipment-path.md#monster-drops) กับงานใหม่ ตรวจไอคอนและภาพสวมตาม G7.15/G7.86 แล้วตรวจเล่นข้ามเครื่อง G17.3
 
 - S25 → เจ้าของรับ [โปสเตอร์ ImageGen R2 แก้เลข 50](art/proposals/marketing-closed-beta-registration-r2/README.md) แล้ว · S26 เปิดระบบสมัครจริงผ่าน Discord และ Google Forms ส่วนตัว [ขั้นตอนคัดเลือก](docs/marketing/discord-closed-beta-registration.md) · G18.8/G18.5/G17.3/G17.32 ตรวจรุ่น ขอบเขต ความจุ กำหนดการและรายงานจริงก่อนเริ่มแจกสิทธิ์ · รางวัลแจ้งชื่อ/เงื่อนไขเมื่อเจ้าของกำหนด · ยังไม่เผยแพร่ Facebook · S26 ไอคอน V2 รอรับ [QC 32/48px](art/proposals/discord-closed-beta/server-icon-v2-scale-qa.png) · S27 [ชุดแคมเปญ 28 ธ.ค.–10 ม.ค.](docs/marketing/facebook-beta-campaign.md) พร้อมภาพ/ข้อความ/คิวกลุ่ม รอเจ้าของลงโพสต์และตรวจเงื่อนไข G18.8 · S28 [โปสเตอร์แอ็กชัน Mythic](art/proposals/marketing-mythic-action/README.md) เป็นตัวเลือกภาพโพสต์คลาสลับเมื่อรับ
 
@@ -3458,3 +3458,4 @@ D22 (เสียงต่อสู้) ตัดสินแล้ว 16 ธ.�
 | 30 ธ.ค. 2026 | Codex | G9.119 เดินช่องลับและประตู 2 คู่จริง ตรวจเทสต์เดิมของค่าย G6.114 ซ้ำบนฐาน d6775fff · PR #34 รอตรวจรวม |
 
 | 30 ธ.ค. 2026 | Codex | G9.119 เปิดเบต้า afcdcbbd เวลา 11:50 น. 27 แมป สำรองและโหลดเซฟ 23 ราย ตรวจ public health และด่านไฟล์ภาพผ่าน PR #34 รอตรวจรวม |
+| 30 ธ.ค. 2026 | Codex | G6.48 G6.80 S15 · codex/drop-art-direction เก็บเรฟเมเปิลชาดใน art/references/equipment-path และแนวทางไอเทมดรอปใน coord/visual-handoff-equipment-path · รอบนี้ไม่มีการเปลี่ยนรหัส ไคลเอนต์ เซิร์ฟเวอร์ หรือเซฟ |
