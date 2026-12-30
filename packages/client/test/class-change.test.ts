@@ -11,6 +11,7 @@ test("อาชีพจากสถานะผู้เล่น: novice ก�
   assert.equal(jobKeyOf({ novice: true, archerTrial: true }), "novice");
   assert.equal(jobKeyOf({ archerTrial: true }), "archer");
   assert.equal(jobKeyOf({ mageTrial: true }), "mage");
+  assert.equal(jobKeyOf({ mageTrial: true, clericTrial: true }), "cleric");
   assert.equal(jobKeyOf({}), "warrior");
 });
 

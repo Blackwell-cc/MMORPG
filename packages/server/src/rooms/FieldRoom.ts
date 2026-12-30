@@ -1,6 +1,6 @@
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
-import { CLERIC_LOOK, CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
+import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
 import { OakBrain, calendarFor, type OakCalendar } from "./oakheart.ts";
 import {GUARDIAN_ID,GUARDIAN_LOOT} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_LOOT } from "@upclass/shared/data/oakheart.ts";
@@ -760,8 +760,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.assassinTrial = progress.assassinTrial;
+    st.clericTrial = progress.clericTrial;
     st.jobLevel = progress.growth.jobLevel;
-    st.appearance = progress.clericTrial ? CLERIC_LOOK : progress.appearance ?? "";
+    st.appearance = progress.appearance ?? "";
     syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
     st.name = progress.name;
@@ -829,6 +830,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.assassinTrial = o.assassinTrial;
+    st.clericTrial = o.clericTrial;
     st.sightRank = old.growth.sightRank;
     st.facing = o.facing;
     st.hp = o.hp;
@@ -907,7 +909,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         const now = this.runtimeByPlayerId(playerId);
         if (now) {
           now.state.name = name;
-          if (!now.growth.clericTrial) now.state.appearance = appearance ?? "";
+          now.state.appearance = appearance ?? "";
         }
       },
     }, "FieldRoom");

@@ -3,10 +3,15 @@ import {fittedHead,type CharacterHead} from "./character-look.ts";
 import {fieldCodes} from "../../logic/warrior-look.ts";
 import {FOREST_GEAR} from "@upclass/shared/data/field-catalog.ts";
 const windCodes=fieldCodes.filter((_,j)=>FOREST_GEAR[j]?.id.startsWith("wr-"));
+// (G1.40 แชมป์ 30 ธ.ค. 2026 · เจ้าของสั่ง) ทุกชุดใช้หน้า ผม สีผม และสีผิวที่ผู้เล่นเลือก ไม่ใช่เฉพาะชุดเนินรวงลม
+// ชุดอื่นวาดตัวเดิมของ Cleric เปลี่ยนเฉพาะช่องหัว: หมวกที่สวมกับผมที่เก็บเข้าหมวกแล้ว (fittedHead เดียวกับทุกอาชีพ)
+// ไม่มีหน้าในเซฟ (ตัวละครเก่ามาก) = หน้าประจำอาชีพตามเดิม
 function dress(bits:number,head?:CharacterHead){
-  if(!windCodes.some(c=>c.matches(bits)))return art!.images;
+  const windy=windCodes.some(c=>c.matches(bits));
+  if(!windy && !head)return art!.images;
   const layers=outfitLayers({},bits,head?.key);
-  return Object.assign({},art!.images,{wind:layers,customHead:fittedHead(head,layers)});
+  const wind=windy ? layers : layers && {head:layers.head};
+  return Object.assign({},art!.images,{wind,customHead:fittedHead(head,layers)});
 }
 import { byId, keyOf, recoveryMs, type Id } from "@upclass/shared/data/cleric-plan.ts";
 import type { LightFx } from "@upclass/shared/data/cleric.ts";
@@ -31,6 +36,8 @@ async function prepare() {
 }
 let art:Awaited<ReturnType<typeof prepare>>|undefined;
 let loading:Promise<void>|undefined;
+/** (G1.40) ภาพของ Cleric มาครบแล้ว (เปลี่ยนอาชีพสดรอค่านี้ก่อนสลับตัว เหมือนอาชีพอื่น) */
+export function loaded() { return !!art; }
 export function ready() {
   return loading ??= prepare().then(result=>{art=result;}).catch(e=>{loading=undefined;throw e;});
 }

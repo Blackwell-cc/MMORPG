@@ -21,6 +21,9 @@ test("สถานะในห้อง → อาชีพปัจจุบั
   assert.equal(jobNameOf(avatarOfPlayer({ archerTrial: true })), "Archer");
   assert.equal(jobNameOf(avatarOfPlayer({ mageTrial: true })), "Mage");
   assert.equal(jobNameOf(avatarOfPlayer({ assassinTrial: true })), "Assassin");
+  // (G1.40) Cleric ใช้คทาชุดเดียวกับ Mage แต่มีช่องของตัวเอง และหน้าที่เลือกยังอยู่ครบ
+  const cleric = readAvatar(avatarOfPlayer({ mageTrial: true, clericTrial: true, appearance: "F02:6:1" }))!;
+  assert.deepEqual([cleric.job, cleric.look], ["cleric", "F02:6:1"]);
   assert.equal(jobNameOf(avatarOfPlayer({})), "Warrior");
   assert.equal(readAvatar(avatarOfPlayer({ gear }))!.gear.body, "item.x");
   assert.notEqual(avatarOfPlayer({ gear }), avatarOfPlayer({}));

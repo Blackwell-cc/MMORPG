@@ -18,6 +18,7 @@ interface SeatState {
   appearance?: string;
   novice?: boolean;
   assassinTrial?: boolean;
+  clericTrial?: boolean;
   archerTrial?: boolean;
   mageTrial?: boolean;
   gear?: { get(slot: string): string | undefined };
