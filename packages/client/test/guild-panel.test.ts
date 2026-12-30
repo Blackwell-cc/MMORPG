@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import type {
   GuildAction,
   GuildMember,
+  GuildQuestCard,
+  GuildQuests,
   GuildSnapshot,
 } from "@upclass/shared/guild.ts";
 const { GuildPanel } = await import("../src/ui/guild-panel.ts");
@@ -36,6 +38,11 @@ const guild = {
   officerName: "รองหัวหน้า",
   memberName: "สมาชิก",
 };
+const card = (over: Partial<GuildQuestCard> = {}): GuildQuestCard => ({
+  id: "d:hunt:any:1200", period: "daily", kind: "hunt", count: 3, goal: 1200, exp: 100, state: "active", takenBy: "Mira",
+  ...over,
+});
+const quests = (...cards: GuildQuestCard[]): GuildQuests => ({ cards, dailyEndsAt: 0 });
 const block = (
   members: GuildMember[],
   over: Partial<GuildSnapshot> = {},
@@ -45,7 +52,7 @@ const block = (
   members,
   invites: [],
   ranking: [],
-  quest: { day: "d", count: 3, goal: 30, exp: 100 },
+  quests: quests(card()),
   capacity: 10,
   ...over,
 });
@@ -55,7 +62,7 @@ const three = () => [
   member("Theo", "member"),
 ];
 
-function open(t: TestContext, snap?: GuildSnapshot) {
+function open(t: TestContext, snap?: GuildSnapshot, boardOpen = false) {
   doc.body.replaceChildren();
   doc.activeElement = doc.body;
   const sent: GuildAction[] = [];
@@ -67,6 +74,7 @@ function open(t: TestContext, snap?: GuildSnapshot) {
     notice() {},
     membership() {},
     badge: (n) => badges.push(n),
+    boardOpen: () => boardOpen,
   });
   const box = panel.dialog as unknown as FakeEl;
   const keys: string[] = [];
@@ -126,6 +134,12 @@ test("G11.7 opening asks to be kept up to date, closing stops it, reconnecting a
   assert.deepEqual(w.sent.at(-1), { action: "unwatch" });
   w.panel.resync();
   assert.deepEqual(w.sent.at(-1), { action: "sync" });
+
+  const b = open(t, block(three()), true);
+  b.panel.close();
+  b.box.fire("close", {}, false);
+  b.panel.resync();
+  assert.deepEqual(b.sent, [{ action: "sync", watch: true }, { action: "sync", watch: true }], "the quest board still shows the numbers");
 });
 
 test("G11.7 new numbers and members appear without rebuilding the field being typed or the menu being used", async (t) => {
@@ -140,7 +154,7 @@ test("G11.7 new numbers and members appear without rebuilding the field being ty
     exp: 40,
     totalExp: 140,
     capacity: 12,
-    quest: { day: "d", count: 9, goal: 40, exp: 100 },
+    quests: quests(card({ count: 9 })),
   });
   w.panel.update(
     block([...three(), member("Nora", "member")], {
@@ -184,9 +198,20 @@ test("G11.7 new numbers and members appear without rebuilding the field being ty
     exp: 0,
     totalExp: 0,
     capacity: 10,
-    quest: { day: "d", count: 12, goal: 30, exp: 100 },
+    quests: quests(card({ count: 1012 })),
   });
-  assert.match(w.box.textContent, /12 \/ 30/);
+  assert.match(w.box.textContent, /ร่วมแรงออกล่า/);
+  assert.match(w.box.textContent, /1,012 \/ 1,200/);
+  assert.doesNotMatch(w.box.textContent, /เควสใหม่ให้รับ/);
+  w.panel.progress({
+    level: 1,
+    exp: 100,
+    totalExp: 100,
+    capacity: 10,
+    quests: quests(card({ count: 1200, state: "done" }), card({ id: "d:map:meadow-01:700", kind: "map", mapId: "meadow-01", count: 0, goal: 700, state: "offered" })),
+  });
+  assert.match(w.box.textContent, /สำเร็จแล้ว · ได้ 100 Guild EXP/);
+  assert.match(w.box.textContent, /มีเควสใหม่ให้รับ 1 ใบ.*กระดานภารกิจกลางเมือง/);
 });
 
 test("G11.22 the roster stays where it was scrolled when members, numbers or tabs change, and a search starts at the top", (t) => {

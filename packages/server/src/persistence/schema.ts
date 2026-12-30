@@ -476,7 +476,15 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE, player_id TEXT NOT NULL REFERENCES players(player_id),
       from_id TEXT NOT NULL REFERENCES players(player_id), expires_at INTEGER NOT NULL, PRIMARY KEY(guild_id,player_id)
     ) STRICT;
-    CREATE INDEX IF NOT EXISTS guild_invites_of ON guild_invites(player_id);`);
+    CREATE INDEX IF NOT EXISTS guild_invites_of ON guild_invites(player_id);
+    -- (G11.79) taken guild quest cards, one per kind; unknown to older servers, deleted with the guild
+    CREATE TABLE IF NOT EXISTS guild_cards (
+      guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE, kind TEXT NOT NULL,
+      card_id TEXT NOT NULL, map_id TEXT, type_id TEXT,
+      goal INTEGER NOT NULL, count INTEGER NOT NULL DEFAULT 0, exp INTEGER NOT NULL,
+      taken_by TEXT NOT NULL, taken_at INTEGER NOT NULL, done_in TEXT,
+      PRIMARY KEY(guild_id,kind)
+    ) STRICT;`);
     // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
     ensureVisitedMaps(db);
   }

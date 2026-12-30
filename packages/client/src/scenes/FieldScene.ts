@@ -1,4 +1,5 @@
 import { GuildPanel } from "../ui/guild-panel.ts";
+import { guildNoticeText } from "../logic/guild-quest-text.ts";
 import { CLERIC_PATH } from "../ui/cleric-career.ts";
 import { gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
@@ -807,7 +808,13 @@ export class FieldScene extends Phaser.Scene {
     }, () => this.mainQuest?.follow());
     // (G16.48) เสียงปุ่ม หน้าต่าง แท็บ ทั้งเกม (ปุ่มในกล่องคุยก็ใช้ตัวนี้)
     this.uiSounds = new UiSounds((k) => this.uiSound(k));
-    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line, (id) => this.mainQuest?.track(id)));
+    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line, (id) => this.mainQuest?.track(id)), {
+      state: () => this.guild?.state,
+      send: (msg) => this.link.sendGuild?.(msg) ?? false,
+      mapName: mapNameOf,
+      openGuild: () => this.onHudMenu("guild"),
+      windowOpen: () => this.guild?.isOpen === true,
+    });
 
     this.transferScreen = new MapLoadingScreen();
     this.game.events.on(FRAME_BROKEN_EVENT, this.frameBroken);
@@ -911,7 +918,7 @@ export class FieldScene extends Phaser.Scene {
         nameMenuExtras: (t) => this.social?.chatMenu(t) ?? [],
       });
     }
-    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count)});
+    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count), boardOpen: () => this.board?.guild?.open === true});
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.potions = new PotionControl({
@@ -1253,10 +1260,11 @@ export class FieldScene extends Phaser.Scene {
       l.on("reconnected", () => this.party.resend()),
       l.on("roomChanged", () => this.party.resend()),
       l.on("friends", (e) => { this.social.onFriends(e); this.hud.setFriendRequests?.(e.incoming.length); }),
-      l.on("guildState", e => this.guild?.update(e)),
-      l.on("guildProgress", e => this.guild?.progress(e)),
-      l.on("guildResult", e => this.guild?.result(e)),
-      l.on("reconnected", () => this.guild?.resync()),
+      l.on("guildState", e => { this.guild?.update(e); this.board?.guild?.update(); }),
+      l.on("guildProgress", e => { this.guild?.progress(e); this.board?.guild?.update(); }),
+      l.on("guildResult", e => { this.guild?.result(e); this.board?.guild?.result(e); }),
+      l.on("guildNotice", e => this.hud.chat?.guildNotice(e.id, guildNoticeText(e, mapNameOf), e.at)),
+      l.on("reconnected", () => { this.guild?.resync(); this.board?.guild?.reconnected(); }),
       l.on("roomChanged", () => this.guild?.resync()),
       l.on("friendResult", (e) => this.social.onFriendResult(e)),
       l.on("friendEvent", (e) => this.social.onFriendEvent(e)),

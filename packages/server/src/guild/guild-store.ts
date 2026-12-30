@@ -8,19 +8,28 @@ import {
   guildNameProblem,
   guildRankProblem,
 } from "./guild-names.ts";
+import { guildTarget, guildTargetOpen, speciesOf, type GuildTarget, type HuntingGround } from "./guild-offers.ts";
+import { levelGapPct } from "@upclass/shared/data/progression.ts";
 import {
   GUILD_CAP,
+  GUILD_CARDS,
   GUILD_COLORS,
   GUILD_EMBLEMS,
   GUILD_INVITE_MS,
+  GUILD_QUEST,
   guildCapacity,
-  guildDay,
-  guildQuestExp,
+  guildPeriodEnd,
+  guildPeriodOf,
+  guildPeriodStart,
   guildQuestGoal,
   guildRequiredExp,
   type GuildIdentity,
   type GuildInvite,
   type GuildMember,
+  type GuildPeriod,
+  type GuildQuestCard,
+  type GuildQuestKind,
+  type GuildQuests,
   type GuildResult,
   type GuildRole,
 } from "@upclass/shared/guild.ts";
@@ -47,37 +56,69 @@ interface Membership {
   id: string;
   role: GuildRole;
 }
-/** Today's hunt of one guild, kept in memory between writes. */
-interface Hunt {
-  day: string;
-  count: number;
+/** One dead monster, as the guild cards look at it. */
+export interface GuildKill {
+  /** Counted once per guild. */
+  id: string;
+  typeId: string;
+  mapId: string;
+  level: number;
+  hunterLevel: number;
+  boss?: boolean;
+  /** It belonged to a pack (not a single one or a pair). */
+  pack?: boolean;
+  /** The hunter shares a party and the map with someone of the same guild. Asked only when a card needs it. */
+  together?(): boolean;
+}
+/** A card the guild has taken. One per kind; it keeps its place until it is done and its period is over. */
+interface Taken extends GuildTarget {
+  id: string;
+  kind: GuildQuestKind;
   goal: number;
-  unsaved: number;
-  /** Kills already counted today (never more than the goal). */
+  count: number;
+  exp: number;
+  takenBy: string;
+  /** The period it was finished in. Set once the reward is in the file. */
+  doneIn?: string;
+  unsaved: boolean;
+}
+/** The quests of one guild, kept in memory between writes. */
+interface Board {
+  taken: Map<GuildQuestKind, Taken>;
+  /** What today's (this week's) free cards ask for. */
+  offers: Map<GuildQuestKind, { period: string; target?: GuildTarget }>;
+  /** The latest kills counted, so none counts twice. */
   kills: Set<string>;
 }
+const KILLS_REMEMBERED = 500;
+const WEEK_MS = 7 * 86_400_000;
+/** quest_day, quest_count and quest_goal belong to the single daily hunt of older servers, which still read them. */
+const OLD_DAILY_GOAL = 30;
 /** Characters remembered at a time (guildless ones too). */
 const REMEMBERED = 5000;
 
 /**
  * Players' guilds in the save file. One server owns the file, so what each kill and each chat line asks
- * (who is in which guild, how far today's hunt is) is answered from memory:
+ * (who is in which guild, how far its cards are) is answered from memory:
  * - `version` changes when a guild, its members or its invitations change
  * - a kill only counts in memory; `flush` writes at most once per guild per round (guild-service.ts), at once when
- *   the hunt is finished, and before the file closes. A crash loses a few seconds of the count, never the reward.
+ *   a card is finished, and before the file closes. A crash loses a few seconds of the count, never the reward.
  */
 export class GuildStore {
   #version = 0;
   readonly #statements = new Map<string, StatementSync>();
   readonly #memberships = new Map<string, Membership | null>();
-  readonly #hunts = new Map<string, Hunt>();
+  readonly #boards = new Map<string, Board>();
   private readonly tx: <T>(fn: () => T) => T;
   private readonly lazyTx: <T>(fn: () => T) => T;
-  /** `lazyTx`: a transaction that does not wait for the disk (hunt counts only). */
+  /** `lazyTx`: a transaction that does not wait for the disk (quest counts only). */
   constructor(
     private db: DatabaseSync,
     tx: <T>(fn: () => T) => T,
     lazyTx: <T>(fn: () => T) => T = tx,
+    private readonly periods: readonly GuildPeriod[] = GUILD_QUEST.weeklyOpen ? ["daily", "weekly"] : ["daily"],
+    /** Tests: other maps and monsters. */
+    private readonly ground?: HuntingGround,
   ) {
     this.tx = (fn) => {
       try {
@@ -158,21 +199,110 @@ export class GuildStore {
         expiresAt: num(r, "expires_at"),
       }));
   }
-  quest(id: string, now: number) {
-    const r = this.sql(
-        "SELECT level,quest_day,quest_count,quest_goal FROM guilds WHERE id=?",
-      )
-      .get(id);
-    if (!r) return undefined;
-    const day = guildDay(now),
-      same = day === r.quest_day,
-      hunt = this.#hunts.get(id);
+  /** What the board shows: taken cards with their count, and the free ones that can be taken. */
+  quests(id: string, now: number): GuildQuests | undefined {
+    const guild = this.guild(id);
+    if (!guild) return undefined;
+    const board = this.board(id),
+      cards: GuildQuestCard[] = [];
+    for (const period of this.periods)
+      for (const kind of GUILD_CARDS[period]) {
+        const start = guildPeriodStart(period, now),
+          card = board.taken.get(kind);
+        if (card && (!card.doneIn || card.doneIn === start)) {
+          const { id, count, goal, exp, takenBy, mapId, typeId } = card;
+          cards.push({
+            id, period, kind, count, goal, exp, takenBy,
+            state: count >= goal ? "done" : "active",
+            ...(mapId && { mapId }),
+            ...(typeId && { typeId }),
+          });
+          continue;
+        }
+        let offer = board.offers.get(kind);
+        if (offer?.period !== start) {
+          offer = { period: start, target: guildTarget(kind, start, id, this.middleLevel(id, now), this.ground) };
+          board.offers.set(kind, offer);
+        }
+        if (!offer.target) continue;
+        const goal = guildQuestGoal(kind, guild.level);
+        cards.push({
+          id: [start, kind, offer.target.typeId ?? offer.target.mapId ?? "any", goal].join(":"),
+          period, kind, count: 0, goal, exp: GUILD_QUEST.exp[period],
+          state: "offered",
+          ...offer.target,
+        });
+      }
     return {
-      day,
-      count: hunt?.day === day ? hunt.count : same ? num(r, "quest_count") : 0,
-      goal: same ? num(r, "quest_goal") : guildQuestGoal(num(r, "level")),
-      exp: guildQuestExp,
+      cards,
+      dailyEndsAt: guildPeriodEnd("daily", now),
+      ...(this.periods.includes("weekly") && { weeklyEndsAt: guildPeriodEnd("weekly", now) }),
     };
+  }
+  /** Middle level of the members seen in the last week (of all of them when nobody was). */
+  private middleLevel(id: string, now: number): number {
+    const members = this.members(id),
+      seen = members.filter((m) => now - m.lastSeenAt < WEEK_MS),
+      levels = (seen.length ? seen : members).map((m) => m.level).sort((a, b) => a - b);
+    return levels[levels.length >> 1] ?? 1;
+  }
+  private board(id: string): Board {
+    let board = this.#boards.get(id);
+    if (board) return board;
+    board = { taken: new Map(), offers: new Map(), kills: new Set() };
+    for (const r of this.sql("SELECT * FROM guild_cards WHERE guild_id=?").all(id)) {
+      const kind = str(r, "kind") as GuildQuestKind,
+        card: Taken = {
+          id: str(r, "card_id"),
+          kind,
+          ...(r.map_id !== null && { mapId: str(r, "map_id") }),
+          ...(r.type_id !== null && { typeId: str(r, "type_id") }),
+          goal: num(r, "goal"),
+          count: num(r, "count"),
+          exp: num(r, "exp"),
+          takenBy: str(r, "taken_by"),
+          ...(r.done_in !== null && { doneIn: str(r, "done_in") }),
+          unsaved: false,
+        };
+      if (this.periods.includes(guildPeriodOf(kind)) && (card.doneIn || guildTargetOpen(kind, card, this.ground))) board.taken.set(kind, card);
+    }
+    this.#boards.set(id, board);
+    return board;
+  }
+  /** Any member takes a card for the whole guild; from then on everyone's kills count. */
+  takeCard(playerId: string, cardId: unknown, now: number): GuildResult & { card?: GuildQuestCard } {
+    const m = this.membership(playerId);
+    if (!m) return fail("no-guild");
+    const card = this.quests(m.id, now)?.cards.find((c) => c.id === cardId);
+    if (!card) return fail("card-gone");
+    if (card.state !== "offered") return fail("card-taken");
+    const by = this.members(m.id).find((x) => x.playerId === playerId)?.name ?? "";
+    this.tx(() =>
+      this.sql(
+        `INSERT INTO guild_cards(guild_id,kind,card_id,map_id,type_id,goal,exp,taken_by,taken_at) VALUES(?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(guild_id,kind) DO UPDATE SET card_id=excluded.card_id,map_id=excluded.map_id,type_id=excluded.type_id,
+           goal=excluded.goal,exp=excluded.exp,taken_by=excluded.taken_by,taken_at=excluded.taken_at,count=0,done_in=NULL`,
+      ).run(m.id, card.kind, card.id, card.mapId ?? null, card.typeId ?? null, card.goal, card.exp, by, now),
+    );
+    const { id, kind, mapId, typeId, goal, exp } = card;
+    this.board(m.id).taken.set(kind, {
+      id, kind, goal, exp, count: 0, takenBy: by, unsaved: false,
+      ...(mapId && { mapId }),
+      ...(typeId && { typeId }),
+    });
+    return { ok: true, card: { ...card, state: "active", takenBy: by } };
+  }
+  /** Leader and officers give up an unfinished card; its count is lost and its place is free again. */
+  dropCard(playerId: string, cardId: unknown): GuildResult {
+    const m = this.membership(playerId);
+    if (!m) return fail("no-guild");
+    if (m.role === "member") return fail("no-permission");
+    const taken = this.board(m.id).taken,
+      card = [...taken.values()].find((c) => c.id === cardId);
+    if (!card || card.count >= card.goal) return fail("card-gone");
+    this.tx(() => this.sql("DELETE FROM guild_cards WHERE guild_id=? AND kind=?").run(m.id, card.kind));
+    taken.delete(card.kind);
+    return ok();
   }
   create(
     playerId: string,
@@ -210,8 +340,8 @@ export class GuildStore {
           guildDescription(String(input.description)),
           String(input.emblem),
           String(input.color),
-          guildDay(now),
-          guildQuestGoal(1),
+          guildPeriodStart("daily", now),
+          OLD_DAILY_GOAL,
         );
       this.sql("INSERT INTO guild_members VALUES(?,?,?,?)")
         .run(playerId, id, "leader", now);
@@ -342,54 +472,82 @@ export class GuildStore {
         .run(str(next, "player_id"));
     else this.sql("DELETE FROM guilds WHERE id=?").run(m.id);
   }
-  /** One monster killed by this player, counted once per `killId`. False = no guild, counted before, or hunt done. */
-  recordKill(playerId: string, killId: string, now: number): boolean {
+  /** Adds one monster to every taken card it fits. False = no guild, no fitting card, counted before, or worth no EXP. */
+  recordKill(playerId: string, kill: GuildKill, now: number): boolean {
     const m = this.membership(playerId);
-    if (!m) return false;
-    const day = guildDay(now);
-    let hunt = this.#hunts.get(m.id);
-    if (hunt?.day !== day) {
-      if (hunt?.unsaved) this.saveHunt(m.id, hunt);
-      const q = this.quest(m.id, now);
-      if (!q) return false;
-      hunt = { day, count: q.count, goal: q.goal, unsaved: 0, kills: new Set() };
-      this.#hunts.set(m.id, hunt);
+    if (!m || levelGapPct(kill.hunterLevel, kill.level) <= 0) return false;
+    const board = this.board(m.id);
+    if (board.kills.has(kill.id)) return false;
+    let counted = false,
+      finished = false;
+    for (const card of board.taken.values()) {
+      if (card.count >= card.goal) continue;
+      const n = worth(card, kill);
+      if (!n) continue;
+      card.count = Math.min(card.goal, card.count + n);
+      card.unsaved = counted = true;
+      finished ||= card.count >= card.goal;
     }
-    if (hunt.count >= hunt.goal || hunt.kills.has(killId)) return false;
-    hunt.kills.add(killId);
-    hunt.count++;
-    hunt.unsaved++;
-    if (hunt.count >= hunt.goal) this.saveHunt(m.id, hunt);
+    if (!counted) return false;
+    board.kills.add(kill.id);
+    if (board.kills.size > KILLS_REMEMBERED) board.kills.delete(board.kills.values().next().value!);
+    if (finished) this.save(m.id, board, now);
     return true;
   }
-  /** Writes the kills counted since the last call. */
-  flush(): void {
-    for (const [id, hunt] of this.#hunts) if (hunt.unsaved) this.saveHunt(id, hunt);
+  /** Writes what was counted since the last call, all guilds together. */
+  flush(now = Date.now()): void {
+    const waiting = [...this.#boards].filter(([, b]) => [...b.taken.values()].some((c) => c.unsaved)),
+      over = ([, b]: [string, Board]) => [...b.taken.values()].some((c) => c.unsaved && c.count >= c.goal);
+    // Only a reward that could not be written when its card was finished is still waiting here.
+    for (const [id, board] of waiting.filter(over)) this.save(id, board, now);
+    const counts = waiting.filter((w) => !over(w));
+    if (counts.length) this.lazyTx(() => counts.forEach(([id, board]) => this.write(id, board, now)));
+    for (const [, board] of counts) for (const card of board.taken.values()) card.unsaved = false;
   }
-  /** Rewards from what the file says, so saving the same hunt again never pays twice. */
-  private saveHunt(id: string, hunt: Hunt): void {
-    const done = hunt.count >= hunt.goal;
-    const found = (done ? this.tx : this.lazyTx)(() => {
-      const row = this.sql("SELECT quest_day,quest_count FROM guilds WHERE id=?").get(id),
-        g = this.guild(id);
-      if (!row || !g) return false;
-      const paid = row.quest_day === hunt.day && num(row, "quest_count") >= hunt.goal;
-      let { level, exp, totalExp } = g;
-      if (done && !paid) {
-        totalExp += guildQuestExp;
-        exp += guildQuestExp;
-        while (level < GUILD_CAP && exp >= guildRequiredExp(level)) {
-          exp -= guildRequiredExp(level);
-          level++;
-        }
-        if (level >= GUILD_CAP) exp = 0;
-      }
-      this.sql(
-        "UPDATE guilds SET quest_day=?,quest_count=?,quest_goal=?,level=?,exp=?,total_exp=? WHERE id=?",
-      ).run(hunt.day, hunt.count, hunt.goal, level, exp, totalExp, id);
-      return true;
-    });
-    hunt.unsaved = 0;
-    if (!found) this.#hunts.delete(id);
+  /** A finished card and its reward, at once and in one piece. */
+  private save(id: string, board: Board, now: number): void {
+    this.tx(() => this.write(id, board, now));
+    for (const card of board.taken.values()) {
+      card.unsaved = false;
+      if (card.count >= card.goal) card.doneIn ??= guildPeriodStart(guildPeriodOf(card.kind), now);
+    }
+  }
+  /** Inside a transaction. A card is paid only while the file says it is unfinished, so never twice. */
+  private write(id: string, board: Board, now: number): void {
+    let won = 0;
+    for (const card of board.taken.values()) {
+      if (!card.unsaved) continue;
+      const over = card.count >= card.goal,
+        done = this.sql("UPDATE guild_cards SET count=?,done_in=? WHERE guild_id=? AND card_id=? AND done_in IS NULL")
+          .run(card.count, over ? guildPeriodStart(guildPeriodOf(card.kind), now) : null, id, card.id);
+      if (over && done.changes) won += card.exp;
+    }
+    const g = won ? this.guild(id) : undefined;
+    if (!g) return;
+    let { level, exp } = g;
+    exp += won;
+    while (level < GUILD_CAP && exp >= guildRequiredExp(level)) {
+      exp -= guildRequiredExp(level);
+      level++;
+    }
+    if (level >= GUILD_CAP) exp = 0;
+    this.sql("UPDATE guilds SET level=?,exp=?,total_exp=? WHERE id=?").run(level, exp, g.totalExp + won, id);
+  }
+}
+/** How much this monster adds to the card. */
+function worth(card: Taken, kill: GuildKill): number {
+  switch (card.kind) {
+    case "hunt":
+      return kill.boss ? GUILD_QUEST.bossKills : 1;
+    case "map":
+      return Number(kill.mapId === card.mapId);
+    case "species":
+      return Number(speciesOf(kill.typeId) === speciesOf(card.typeId ?? ""));
+    case "pack":
+      return Number(!!kill.pack);
+    case "high":
+      return Number(kill.level >= Math.min(kill.hunterLevel - GUILD_QUEST.highBelow, GUILD_QUEST.highAlways));
+    case "together":
+      return Number(!!kill.together?.());
   }
 }
