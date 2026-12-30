@@ -26,11 +26,12 @@ export function avatarOfPlayer(p: {
   appearance?: unknown;
   novice?: boolean;
   assassinTrial?: boolean;
+  clericTrial?: boolean;
   archerTrial?: boolean;
   mageTrial?: boolean;
   gear?: { get(slot: string): string | undefined } | undefined;
 }): string {
-  const job: AvatarJob = p.novice ? "novice" : p.appearance==="cleric.sun" ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
+  const job: AvatarJob = p.novice ? "novice" : p.clericTrial ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
   return avatarText(job, p.appearance, (slot) => p.gear?.get(slot));
 }
 

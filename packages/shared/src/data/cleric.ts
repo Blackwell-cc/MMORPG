@@ -1,9 +1,8 @@
 import type { SkillDef } from "./growth.ts";
 import { MAGE_BASIC, AIM_HEIGHT } from "./mage.ts";
 
-// G5.122 · Dedicated local class and appearance. Reuse the existing staff
+// G5.122 · Dedicated class (PlayerView.clericTrial). Reuse the existing staff
 // transport so all players receive casts over the regular ranged channel.
-export const CLERIC_LOOK = "cleric.sun";
 export const CLERIC_BASIC = {
   ...MAGE_BASIC,
   name: "ลูกแสงสุริยัน",

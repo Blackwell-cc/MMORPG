@@ -1349,7 +1349,7 @@ export class FieldScene extends Phaser.Scene {
     this.frameTouch(now);
     if (this.naming?.open) {
       const player = this.link.state?.players?.get(this.link.sessionId);
-      if (player) this.naming.setClass(player.appearance==="cleric.sun" ? "cleric" : player.assassinTrial ? "assassin" : player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
+      if (player) this.naming.setClass(player.clericTrial ? "cleric" : player.assassinTrial ? "assassin" : player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
     }
     if (this.arrival?.waitForName(this.link.status, this.link.entryName, !!this.naming?.open)) {
       this.keyTaps.clear();
@@ -1738,7 +1738,7 @@ export class FieldScene extends Phaser.Scene {
       const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, (job, l) => this.world.jobArtReady?.(job, l.gear) ?? true);
       r.sprite.setAppearance?.(look.appearance);
       r.sprite.setAssassinTrial?.(look.assassinTrial,(p.stepUntil??0)>this.serverNow);
-      r.sprite.setMageTrial?.(look.mageTrial);
+      r.sprite.setMageTrial?.(look.mageTrial, look.clericTrial);
       r.sprite.setStarterOutfit?.(look.starterOutfit);
       r.sprite.setNovice?.(look.novice);
       r.sprite.setRootShield?.((p.rootShieldUntil ?? 0)-this.serverNow,p.rootShield ?? 0);
@@ -1864,7 +1864,7 @@ export class FieldScene extends Phaser.Scene {
     this.gate.setAssassin(!!mine.assassinTrial);
     if(mine.assassinTrial)this.gate.setRate(this.ownRate*stepFactor(mine,this.serverNow));
     s.setAssassinTrial?.(look.assassinTrial,(mine.stepUntil??0)>this.serverNow);
-    s.setMageTrial?.(look.mageTrial);
+    s.setMageTrial?.(look.mageTrial, look.clericTrial);
     s.setStarterOutfit?.(look.starterOutfit);
     s.setNovice?.(look.novice);
     s.setRootShield?.((mine.rootShieldUntil ?? 0)-this.serverNow,mine.rootShield ?? 0);
@@ -5411,6 +5411,7 @@ export class FieldScene extends Phaser.Scene {
 interface ClassLook {
   appearance: Parameters<NonNullable<PlayerSprite["setAppearance"]>>[0];
   mageTrial: boolean;
+  clericTrial: boolean;
   starterOutfit: boolean;
   novice: boolean;
   assassinTrial: boolean;
@@ -5418,10 +5419,11 @@ interface ClassLook {
   gear: Parameters<NonNullable<PlayerSprite["setGear"]>>[0];
   forge: number;
 }
-function lookOf(p: { appearance?: unknown; assassinTrial?: boolean; mageTrial?: boolean; starterOutfit?: boolean; novice?: boolean; archerTrial?: boolean; forgeLevels?: { get(slot: string): number | undefined } }, gear: ClassLook["gear"]): ClassLook {
+function lookOf(p: { appearance?: unknown; assassinTrial?: boolean; clericTrial?: boolean; mageTrial?: boolean; starterOutfit?: boolean; novice?: boolean; archerTrial?: boolean; forgeLevels?: { get(slot: string): number | undefined } }, gear: ClassLook["gear"]): ClassLook {
   return {
     appearance: p.appearance as ClassLook["appearance"],
     mageTrial: !!p.mageTrial,
+    clericTrial: !!p.clericTrial,
     starterOutfit: !!p.starterOutfit,
     novice: !!p.novice,
     assassinTrial: !!p.assassinTrial,
