@@ -87,10 +87,11 @@ test("Pollen Bells opens only with both western approaches", () => {
   for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("pollen-bells-01"),k);
 });
 
-test("Wind Rise requires all routes, independently of Wildwood",()=>{
-  const all = {UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_POLLEN_BELLS:"1",
-    UPCLASS_BELL_PINES:"1",UPCLASS_PLUM_RIDGE:"1",UPCLASS_SUN_RUINS:"1",UPCLASS_WIND_RISE:"1"};
-  assert.ok(openMaps(all).maps.includes("wind-rise-01"));
+test("Wind Rise opens through Pollen Bells even when Sun Ruins is locked",()=>{
+  const all = {UPCLASS_HOLLOWWOOD:"1",UPCLASS_WEST_FIELDS:"1",UPCLASS_POLLEN_BELLS:"1",UPCLASS_WIND_RISE:"1"};
+  const opened=openMaps(all).maps;
+  assert.ok(opened.includes("wind-rise-01"));
+  assert.ok(!opened.includes("sun-ruins-01"));
   for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("wind-rise-01"),k);
 });
 
