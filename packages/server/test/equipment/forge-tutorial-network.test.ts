@@ -12,7 +12,7 @@ test("G10.80 real TownRoom/SDK: class unlock, NPC range, actual shop forge, refr
  const saves=tempSaves(t),services=saves.open();raw=new DatabaseSync(saves.file);
  const key="forge-network",id=(await services.save.loadOrCreatePlayer(key,"ForgeTester")).playerId;
  await services.save.applyKillReward({playerId:id,rewardId:"class-level",expGained:EXP_TO_NEXT.slice(0,10).reduce((a,b)=>a+b,0),newLevel:10,newExp:0});
- assert.equal((await services.save.changeFirstClass({playerId:id,requestId:"class",jobId:"warrior",level:10})).ok,true);
+ assert.equal((await services.save.changeFirstClass!({playerId:id,jobId:"warrior",level:10})).ok,true);
  raw.prepare("UPDATE players SET coins=100 WHERE player_id=?").run(id);
  const give=raw.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,1)");
  for(const[stack,item,qty]of [["network-sword","weapon.training-sword",1],["network-ore","cv-moss-scarab-material",1],["network-a","hw-thorn-chestnut-material",3],["network-b","hw-longwing-hornet-material",5]] as const)give.run(stack,id,item,qty);

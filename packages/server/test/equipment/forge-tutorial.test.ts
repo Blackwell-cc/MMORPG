@@ -19,7 +19,7 @@ const put=(db:DatabaseSync,id:string,stack:string,type:string,qty:number,locked=
 async function seed(s:any,db:DatabaseSync,key:string,job:keyof typeof jobs){
  const id=(await s.save.loadOrCreatePlayer(key,key)).playerId;
  await s.save.applyKillReward({playerId:id,rewardId:key+"-level",expGained:EXP_TO_NEXT.slice(0,10).reduce((a,b)=>a+b,0),newLevel:10,newExp:0});
- const changed=await s.save.changeFirstClass({playerId:id,requestId:key+"-class",jobId:job,level:10});assert.equal(changed.ok,true);
+ const changed=await s.save.changeFirstClass({playerId:id,jobId:job,level:10});assert.equal(changed.ok,true);
  db.prepare("UPDATE players SET coins=1000 WHERE player_id=?").run(id);
  put(db,id,key+"-gear",jobs[job],1);return id;
 }
