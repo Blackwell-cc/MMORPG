@@ -39,14 +39,14 @@ const bar=(id,labelId,current,total,pre='')=>{
 };
 function ui(){
  const {b,p,phase,status,t,paused,scene,cast,timer,power,breaks}=state;
- const lobby=status==='ready',won=status==='victory',finished=won?t>=scene.end:status==='lost'||status==='timeout';
+ const lobby=status==='ready',won=status==='victory',finished=won?t>=scene.end:status==='lost'?t>=state.endFx:status==='timeout';
  const menu=lobby||paused||finished;
  show('brand',lobby);show('top',live());show('hud',!lobby);show('hero',!lobby);
  $('shade').className=menu?'':'live';
  show('panel',menu);show('picker',menu);show('start',menu);show('resume',paused);
  if(menu){
   txt('title',lobby?kit.name:paused?'พักการต่อสู้':won?'โค่นราชินีสำเร็จ':status==='timeout'?'หมดเวลา':'Warrior ล้มลง');
-  txt('tag',lobby?'ราชินี V2　 /　 บอส Lv.22':'ลานนาฬิกาแดด　 /　 เฟส '+phase);
+  txt('tag',lobby?'ราชินี V3　 /　 บอส Lv.22':'ลานนาฬิกาแดด　 /　 เฟส '+phase);
   txt('start',lobby?'เข้าสู้':'เริ่มรอบใหม่');
   txt('hint',lobby?'Warrior Lv.22 · เริ่มจับเวลาเมื่อตีโดนครั้งแรก ระวังท่าไม้ตายถึงตาย หลบเข้าวงสีฟ้าหรือออกด้านข้าง':
    'บอสเหลือ '+fmt(b.hp)+' HP　·　โล่แตก '+breaks+' ครั้ง　·　ใช้เวลา '+Math.floor((480000-timer)/1000)+' วิ');
@@ -54,7 +54,7 @@ function ui(){
  const sec=Math.ceil(timer/1000);
  txt('time',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
  txt('name',kit.name+'　·　เฟส '+phase+' / 3');
- txt('mode','V2　·　ทีม '+(1+state.team.filter(q=>q.hp>0).length)+'/'+state.size+'　·　โจมตี ×'+power);
+ txt('mode','V3　·　ทีม '+(1+state.team.filter(q=>q.hp>0).length)+'/'+state.size+'　·　โจมตี ×'+power);
  bar('life','hp',p.hp,p.max);bar('red','health',b.hp,state.maxHp);
  bar('shell','shield',b.shield,state.maxShield,'โล่ ');
  for(const id of ['q','e','dash'])txt(id,p[id]>t?((p[id]-t)/1000).toFixed(1):'');
@@ -64,6 +64,10 @@ function ui(){
  else if(!state.engaged&&!lobby)message='คลิกซ้ายหรือกด Space เพื่อเริ่มโจมตี';
  else if(live()&&Math.hypot(b.x-p.x,b.y-p.y)>233)message='เข้าใกล้เพื่อฟัน　·　Q ดาบกวาด';
  if(cast&&cast.id===4&&cast.at>t)message='☀ '+message+'　·　เข้าวงฟ้าหรือหลบข้าง';
+ if(cast?.id===2&&t<cast.at){
+  const progress=clamp((t-cast.start)/(cast.at-cast.start));
+  message='โฉบตัดเงา　·　ชาร์จ '+Math.floor(progress*100)+'%　·　'+cast.length+' หน่วย';
+ }
  txt('call',message);
 }
 function fighter(p,now){
@@ -74,7 +78,7 @@ function fighter(p,now){
  shadow(p.x,p.y,52,13);
  circle(p.x,p.y,45,p.id?'#99dab7':rolling?'#fff':'#83fedd',3,13);
  scope(()=>{
-  c.translate(p.x,p.y);c.scale(p.face,1);
+  c.translate(p.x,p.y);recoil(p,now);c.scale(p.face,1);
   if(rolling){
    const u=1-(p.roll-now)/180;
    c.translate(0,-55-sin(u*PI)*24);c.rotate(u*T);c.translate(0,55);
@@ -125,21 +129,26 @@ function drawFight(now){
    if(!cast)c.translate(b.x,b.y);
    else{
     c.translate(cast.x,cast.y);c.rotate(cast.a-PI);
-    if(i===3)c.scale(cast.length/moves[3].reach,1);
    }
    fn()
   });
  };
  alpha(i===9?1-s(d,.08,1):1,()=>shadow(b.x,b.y,182,39));
  if(i!==3)atBoss(()=>behind(i,local,d,0));
- if(cast)targeted(()=>traceV2(i,age,d,false));
+ if(cast)targeted(()=>traceV3(i,age,d,cast));
+ if(i===3)chargeAura(cast,b,age,d);
  const gait=stridePose(b,t);
  atBoss(()=>{
-  if(cast&&cos(cast.a)>0)c.scale(-1,1);
-  queen(i,local,d,0,0,gait);
+  const mirror=cast&&cos(cast.a)>0?-1:1;
+  c.scale(mirror,1);
+  const kick=queenRecoil(t);
+  const pull=i===3&&d<0?s(age,0,1.15)*(1-s(d,-.15,0)):0;
+  const drawX=kick.x-(pull?cos(cast.a)*20*pull:0);
+  const drawY=kick.y+(pull?12-20*sin(cast.a):0)*pull;
+  queen(i,local,d,drawX*mirror,drawY,gait);
  });
- if(cast||scene)targeted(()=>impactV2(i,local,d));
- if(cast&&d<0)targeted(()=>traceV2(i,age,d,true));
+ if(cast||scene)targeted(()=>impactV3(i,local,d));
+
  for(const ally of state.team){
   if(!ally.hp)continue;
   alpha(.78,()=>fighter(ally,t));
@@ -147,8 +156,10 @@ function drawFight(now){
   box(ally.x-35,ally.y-143,70*ally.hp/ally.max,7,3,'#82d6a8');
   label('AI '+ally.id,ally.x,ally.y-152,15,'#cdffdd','center');
  }
- if(!lobby)fighter(p,t);
+ if(!lobby)alpha(status==='lost'?1-s(t,state.endFx-590,state.endFx):1,()=>fighter(p,t));
+ drawHits(t);
  for(const [j,e] of state.events.entries()){
+  if(!e.text||e.kind==='hurt')continue;
   const u=(t-e.t)/850;
   const color={crit:'#ffdd64',hit:'#fff5cc',hurt:'#ff9184',heal:'#95ffad',miss:'#c3f7ff'}[e.kind];
   alpha(1-s(u,.52,1),()=>{
@@ -164,7 +175,8 @@ function fail(message){
  txt('title','ห้องส่วนตัว');txt('hint',message);
 }
 (async()=>{
- await Promise.all(['field','warrior','queen'].map(async id=>{
+ painters=await import('./painters.js');
+ await Promise.all(['field','warrior','queen','hit-spark','blunt-hit'].map(async id=>{
   const img=art[id]=new Image();img.src=id+(id==='field'?'.jpg':'.png');await img.decode();
  }));
  rig();ready=true;
