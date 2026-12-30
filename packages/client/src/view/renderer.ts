@@ -252,6 +252,8 @@ export interface WorldRenderer {
   setBannerBox?(read: () => ScreenRect | undefined): void;
   /** (G15.44) กรอบ HUD บนจอที่เลขดาเมจห้ามเริ่ม (กรอบมอน แถบบน แผนที่ย่อกับเควส แชต ฮอตบาร์ เมนู) */
   setNumberKeepOut?(read: () => readonly ScreenRect[]): void;
+  /** (G15.66) กรอบ HUD บนจอที่ป้ายชื่อมอนและป้ายชื่อคนอื่นห้ามทับ */
+  setLabelKeepOut?(read: () => readonly ScreenRect[]): void;
   /** (G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px จากมุมซ้ายบนของแคนวาส) ให้ธงหลบ */
   levelUpSlot?(): ScreenRect | undefined;
   createPlayer(init: { id: string; isSelf: boolean }): PlayerSprite;

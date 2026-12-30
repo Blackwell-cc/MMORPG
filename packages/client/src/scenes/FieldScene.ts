@@ -161,7 +161,7 @@ import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { TutorialControl } from "./tutorial-control.ts";
 
 import type { FieldStateLike, GameLink } from "../net/link.ts";
-import { MonsterPanelTracker, numberKeepOut } from "../logic/monster-panel.ts";
+import { MonsterPanelTracker, labelKeepOut, numberKeepOut } from "../logic/monster-panel.ts";
 import { hotbarWarmCooldown, panelWarmTypes, panelWarmView } from "../logic/window-warm.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { DummyPanel } from "../ui/dummy-panel.ts";
@@ -764,6 +764,8 @@ export class FieldScene extends Phaser.Scene {
     this.classTitle = new ClassChangeTitle(this.game.canvas?.parentElement ?? document.body);
     // (G15.44 แชมป์) เลขดาเมจไม่เริ่มใต้กรอบ HUD: ฉากส่งกรอบเป็นพิกัดจอ ตัววาดโลกไม่ต้องรู้จัก HUD
     this.world.setNumberKeepOut?.(() => numberKeepOut(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85));
+    // (G15.66) ป้ายชื่อมอนและคนอื่นไม่ทับแถบสกิล ปุ่ม แชต แผนที่ย่อ และกรอบมอนตอนที่ขึ้นอยู่
+    this.world.setLabelKeepOut?.(() => labelKeepOut(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85, !!this.monsterPanel?.visible));
     this.firstUse = r.warm;
     // (G18.82 รอบ 2 แชมป์) แผนที่และปาร์ตี้เปิดครั้งแรกใต้จอโหลดแรก (ทางเดียวกับปุ่ม M/P) · เปิดแล้วไม่ส่งอะไร ไม่เดินบทสอน
     //   ปาร์ตี้: เฉพาะเมื่อห้องส่งข้อความปาร์ตี้ได้ (ไม่ได้ = toggleWindow ขึ้นป้าย "ต้องมีเซิร์ฟเวอร์" ค้างหลังจอโหลด)
