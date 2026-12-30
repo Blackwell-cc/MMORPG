@@ -7,11 +7,13 @@ const [{ITEM_TYPES},{equipmentOf},{forgeStep,forgeStat},{FORGE_L10_ORES,FORGE_L1
  import("../packages/shared/src/data/slime.ts"),import("../packages/shared/src/data/maps.ts"),import("../packages/shared/src/data/farm-crowd.ts"),import("../packages/shared/src/data/wild-crowd.ts"),
  import("../packages/shared/src/rules/combat.ts"),import("../packages/shared/src/data/shop.ts")]);
 const round=(n:number)=>Math.round(n*100)/100;
+const {levelGap}=await import("../packages/shared/src/data/progression.ts");
+assert.equal(levelGap(10,10).drop,100,"starting lesson uses the live level-gap drop rule");
 const sources:any[]=[];const seen=new Set<string>();
 for(const map of Object.values(MAP_LAYOUTS))for(const plan of [...farmCrowdPlans(map.id),...wildCrowdPlans(map.id)]){
  const m=plan.def,key=map.id+":"+m.typeId+":"+m.level;if(seen.has(key))continue;seen.add(key);
  for(const [id,p]of dropOdds(m.drops,m.level))if([...FORGE_L10_ORES,...FORGE_L10_COMMON].includes(id as any))
-  sources.push({id,name:ITEM_TYPES[id]!.name,monster:m.name,typeId:m.typeId,level:m.level,mapId:map.id,chance:p,tableChance:m.drops.find(d=>d.itemTypeId===id)?.chance,sell:sellPriceAt("town-buyer",id)??0});
+  sources.push({id,name:ITEM_TYPES[id]!.name,monster:m.name,typeId:m.typeId,level:m.level,mapId:map.id,chance:p*levelGap(10,m.level??1).drop/100,playerLevel:10,levelGapDropPct:levelGap(10,m.level??1).drop,tableChance:m.drops.find(d=>d.itemTypeId===id)?.chance,sell:sellPriceAt("town-buyer",id)??0});
 }
 for(const id of [...FORGE_L10_ORES,...FORGE_L10_COMMON])assert.ok(sources.some(s=>s.id===id&&s.level>=8&&s.level<=14),"live source "+id);
 const gear=Object.values(ITEM_TYPES).filter(i=>{const e=equipmentOf(i.itemTypeId);return e&&(e.minLevel>=10&&e.minLevel<15||classTrainingBlade(i.itemTypeId))&&forgeStat(i.itemTypeId);}).map(i=>{
@@ -32,7 +34,7 @@ const rolls=(qty:number,p:number)=>{let n=0;for(let i=0;i<qty;i++)n+=Math.floor(
 const kills=Array.from({length:20000},()=>rolls(steps[0]!.materials[0]!.qty,ore.chance)+rolls(steps[0]!.materials[1]!.qty,common.chance)).sort((a,b)=>a-b);
 const quantiles={p50:kills[Math.floor(kills.length*.5)]!,p90:kills[Math.floor(kills.length*.9)]!,p99:kills[Math.floor(kills.length*.99)]!};
 const scenarios=[6,8,10].map(secondsPerKill=>({secondsPerKill,travelReadPickupMinutes:2,p50Minutes:round(quantiles.p50*secondsPerKill/60+2),p90Minutes:round(quantiles.p90*secondsPerKill/60+2),p99Minutes:round(quantiles.p99*secondsPerKill/60+2)}));
-const report={kind:"deterministic data audit; simulated independent drops, not measured player time",scope:"equipment minLevel10–14 plus Assassin class-training pair (original equip Lv5 unchanged); other equipment retains legacy material recipe",targetGatherMinutes:[5,10],oreSource:ore,commonSource:common,quantiles,scenarios,steps:costs,eligibleGear:gear,sources};
+const report={kind:"deterministic data audit; simulated independent solo drops at playerLevel10, without buffs; not measured player time",scope:"equipment minLevel10–14 plus Assassin class-training pair (original equip Lv5 unchanged); other equipment retains legacy material recipe",targetGatherMinutes:[5,10],oreSource:ore,commonSource:common,quantiles,scenarios,steps:costs,eligibleGear:gear,sources};
 const md=["# G8.44 / G10.80 · สูตรและเควสตีบวกLv10","","เจ้าของเลือกเวลาหาวัตถุดิบครั้งแรกประมาณ5–10นาที ตัวเลขข้างล่างเป็นแบบจำลองจากdropOddsจริงรวมตัวลด43% ไม่ใช่เวลาจับจากผู้เล่น ไม่เปลี่ยนเรทดรอปหรือราคา","",
  "สูตรใหม่ใช้เฉพาะอุปกรณ์ที่กำหนดLv10–14ทุกคลาส และมีดฝึกอาชีพAssassinสองมือ (เกณฑ์สวมเดิมLv5คงเดิม แต่เปลี่ยนคลาสที่Lv10) เลเวลอื่นคงสูตรเดิม ช่วงที่สูงกว่านี้รอเก็บข้อมูลแยก ไม่บังคับผู้เล่นใหม่หาของระดับสูง","",
  "ขึ้น+1ใช้แร่ถ้ำผลึก1ชิ้น + วัสดุเสริม8ชิ้น +50เหรียญ สำเร็จ100% ของในแต่ละกลุ่มใช้ปนกันได้ ไม่นับกองล็อก ตรวจทั้งหมดก่อนหัก และบันทึกพร้อมระดับ/ใบเสร็จ/เครดิตเควสในธุรกรรมเดียว","",
