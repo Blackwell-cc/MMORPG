@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {transformSync} from 'esbuild'
 import {room,skills,growth} from './patch.mjs'
 if(process.env.UPCLASS_ENV==='production')throw Error('Local game trial only')
-Object.assign(process.env,{UPCLASS_PLAYTEST:'1',UPCLASS_WARRIOR_II:'berserker',UPCLASS_PLAYTEST_PORT:'2789'})
+Object.assign(process.env,{UPCLASS_PLAYTEST:'1',UPCLASS_WARRIOR_II:'berserker',UPCLASS_PLAYTEST_PORT:process.env.UPCLASS_WOLF_LEAP==='1'?'2790':'2789'})
 const adapters=[['/packages/shared/src/data/warrior.ts',skills],['/packages/shared/src/data/growth.ts',growth],['/packages/server/src/rooms/FieldRoom.ts',room]]
 registerHooks({load(url,ctx,next){
  for(const [end,patch] of adapters)if(url.split('?')[0].endsWith(end)){

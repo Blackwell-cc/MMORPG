@@ -32,7 +32,7 @@ export function credit(rt,h,hit,now){
  if(!(hit.damage>0)||hit.dodged)return
  let g=casts.get(h.cast)
  if(!g){g={credited:false};casts.set(h.cast,g)}
- const gain=(hit.killed?8:0)+(g.credited?0:h.move.moveId===id?10:h.move.moveId==='warrior.basic'?5:0)
+ const gain=(hit.killed?8:0)+(g.credited?0:(h.move.moveId===id||h.wolfLeap)?10:h.move.moveId==='warrior.basic'?5:0)
  g.credited=true
  const n=Math.min(100,fury(rt,now).n+gain)
  gauges.set(rt,{n,time:now})

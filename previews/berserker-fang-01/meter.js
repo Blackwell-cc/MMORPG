@@ -8,6 +8,11 @@ export async function boot(){
  const ctx=icon.getContext('2d');ctx.imageSmoothingQuality='high'
  ctx.drawImage(img,2,2,img.naturalWidth/4-4,img.naturalHeight/4-4,0,0,128,128)
  window.fangIcon=icon.toDataURL()
+ if(hasLeap){
+  ctx.clearRect(0,0,128,128)
+  ctx.drawImage(img,img.naturalWidth/4+2,2,img.naturalWidth/4-4,img.naturalHeight/4-4,0,0,128,128)
+  window.wolfIcon=icon.toDataURL()
+ }
  const css=document.createElement('style')
  css.textContent=`
  #fang-meter{position:fixed;pointer-events:none;left:2%;top:36%;width:clamp(174px,16vw,240px);color:#ffefc2;font:600 13px/1.4 Prompt,system-ui;display:none;gap:8px;align-items:center;background:linear-gradient(115deg,#291913f7,#491a12ef);border:1px solid #d79949;border-radius:11px;padding:6px 9px;box-shadow:0 2px 5px #0006}
@@ -22,6 +27,14 @@ export async function boot(){
  meter.innerHTML='<img alt=""><div><span></span><b>โทสะหมาป่า</b><i><em></em></i><small></small></div>'
  meter.querySelector('img').src=window.fangIcon
  fill=meter.querySelector('em');text=meter.querySelector('span')
+ if(hasLeap){
+  const hint=document.createElement('div')
+  hint.style.cssText='grid-column:1/-1;color:#9cfff1;border-top:1px solid #ffffff38;padding-top:4px;font-weight:700'
+  hint.innerHTML='<img style="width:25px;height:25px;vertical-align:middle;margin-right:7px"> 2 หมาป่าทะยาน'
+  hint.firstChild.src=window.wolfIcon
+  meter.append(hint)
+  css.textContent+='#fang-meter.on{display:grid;grid-template-columns:38px 1fr}#fang-meter.wolf{box-shadow:0 0 12px #5beae7;border-color:#abffef}'
+ }
  document.body.append(meter)
  setInterval(()=>{
   const n=receipt?valueAt(receipt.n,performance.now()-receipt.at):0
@@ -31,12 +44,20 @@ export async function boot(){
   meter.querySelector('small').textContent=n>=50?'เขี้ยวขย้ำ · ระยะ +30%':'1  เขี้ยวขย้ำ · ไฟ'
  },75)
 }
+let timer
+export function rebate(){
+ const hint=meter.lastChild
+ hint.lastChild.textContent=' ลดเวลารอ 50%'
+ meter.classList.add('wolf')
+ clearTimeout(timer)
+ timer=setTimeout(()=>{hint.lastChild.textContent=' 2 หมาป่าทะยาน';meter.classList.remove('wolf')},1350)
+}
 export function begin(e,session){
  if(e.actorId===session&&e.actorKind==='player')meter.classList.add('on')
- if(e.moveId!==id)return
+ if(e.moveId!==id&&(!hasLeap||e.moveId!==leapId))return
  owner=session
  if(attacks.size>64)attacks.clear()
- attacks.set(e.actorId,{id:e.actionId,reach:e.fangReach??210,totals:[]})
+ attacks.set(e.actorId,{id:e.actionId,wolf:e.moveId===leapId,path:e.path,reach:e.fangReach??210,totals:[]})
 }
 export function contact(e,session,serverNow){
  const g=e.fangMeter
@@ -69,8 +90,8 @@ export function readout(c,actor){
   if(age>800)continue
   c.globalAlpha=Math.min(1,(800-age)/246)
   const y=34*i-Math.min(age,565)*.055
-  const text=h.n>1?'รวม '+h.damage+'  ·  '+h.n+' ตัว':String(h.damage)
-  c.font='bold 21px Prompt,system-ui';c.fillStyle=i?'#ffac42':'#fff6bd'
+  const text=shot.wolf?(i?'กวาด ':'พุ่ง ')+h.damage+' · '+h.n+' ตัว':h.n>1?'รวม '+h.damage+'  ·  '+h.n+' ตัว':String(h.damage)
+  c.font='bold 21px Prompt,system-ui';c.fillStyle=shot.wolf?(i?'#6fffe9':'#edfff9'):i?'#ffac42':'#fff6bd'
   c.strokeText(text,0,y);c.fillText(text,0,y)
   if(h.breaks){
    c.font='bold 15px Prompt,system-ui';c.fillStyle='#ffc15d'

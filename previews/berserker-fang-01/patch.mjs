@@ -1,10 +1,18 @@
 import {move} from './rules.mjs'
+import {leapMove} from './leap.mjs'
+export const leap=process.env.UPCLASS_WOLF_LEAP==='1'
 // Trial-only adapters. Fail closed when the team changes a hook.
 export function sub(s,a,b){
  if(s.split(a).length!==2)throw Error('Check Fang trial adapter '+a)
  return s.replace(a,()=>b)
 }
 export function skills(s){
+ if(leap){
+  const old=s.match(/export const WARRIOR_THRUST: MoveDef = \{[\s\S]+?\n\};/)?.[0]
+  if(!old)throw Error('Missing thrust adapter')
+  s=sub(s,old,'export const WARRIOR_THRUST: MoveDef = '+JSON.stringify(leapMove)+';')
+  s=sub(s,'"warrior.thrust": { basePct: 135, stepPct: 11 }','"warrior.thrust": { basePct: 180, stepPct: 25 }')
+ }
  const a=s.indexOf('export const WARRIOR_SKILL1: MoveDef = {')
  const b=s.indexOf('\n};',a)
  if(a<0||b<0)throw Error('Unknown Warrior skill data')
@@ -14,6 +22,10 @@ export function skills(s){
 export function growth(s){
  s=sub(s,'name: "ดาบกวาด", kind: "active", startRank: 0','name: "เขี้ยวขย้ำ", kind: "active", startRank: 1')
  s=sub(s,'name: "แทงเปิดทาง", kind: "active", startRank: 0','name: "แทงเปิดทาง", kind: "active", startRank: 5')
+ if(leap){
+  s=sub(s,'name: "แทงเปิดทาง", kind: "active", startRank: 5, maxRank: 10, needs: null, mpCost: 12','name: "หมาป่าทะยาน", kind: "active", startRank: 1, maxRank: 5, needs: null, mpCost: 22')
+  return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: null, mpCost: 16')
+ }
  return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 16')
 }
 export function room(s){
@@ -46,5 +58,30 @@ export function room(s){
  edit('const attackElement = attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId, burst: !!h.burstRank });',
       'const attackElement = h.move.moveId===Fang.id?"fire":attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId, burst: !!h.burstRank });')
  edit('hit.killed = killed;','hit.killed = killed; if(!immune)Fang.credit(rt,h,hit,this.now);')
+ if(leap){
+  edit('maxHp:1250,chaseSpeed:32','maxHp:i===0?70:1250,chaseSpeed:32')
+  edit('m?.def.maxHp===1250','m&&(m.def.maxHp===1250||m.def.maxHp===70)')
+  edit('!msg.skillId||msg.skillId===Fang.id','!msg.skillId||msg.skillId===Fang.id||msg.skillId===Wolf.leapId')
+  edit('starter||fang ? 0 : bonusTier(rank)','starter||fang||base.moveId===Wolf.leapId ? 0 : bonusTier(rank)')
+  edit('fang ? Fang.prepare(rt,cast,startAt) : starter','fang ? Fang.prepare(rt,cast,startAt) : base.moveId===Wolf.leapId ? base : starter')
+  edit('rt.thrust = { cast, from, angle, limit, fromAt, toAt, actionId, move, baseDamage, swept: 0 };',`if(move.moveId===Wolf.leapId){
+    const id=Wolf.planLeap(cast,from,angle,limit,this.targets(rt).values(),m=>!m.shieldedFrom(p)&&lineOfSight(this.cfg.sight,p,m.state))
+    if(id)event.targetId=id
+  }
+  rt.thrust = { cast, from, angle, limit, fromAt, toAt, actionId, move, baseDamage, swept: 0 };`)
+  edit('for (const c of crossed) if (c.m.alive) this.hitMonster(rt, c.m, h);',`if(t.move.moveId===Wolf.leapId){
+    for(const {m} of crossed)if(m.alive&&!m.shieldedFrom(p)&&Wolf.firstCross(t.cast,m))this.hitMonster(rt,m,h)
+    if(u>=1){
+      const sweep={...h,hitIndex:1}
+      for(const m of this.targets(rt).values()){
+        if(m.alive&&distance(p,m.state)<=Wolf.sweepRadius&&!m.shieldedFrom(p)&&
+          lineOfSight(this.cfg.sight,p,m.state)&&Wolf.firstCross(t.cast,m))this.hitMonster(rt,m,sweep)
+      }
+    }
+  }else for (const c of crossed) if (c.m.alive) this.hitMonster(rt, c.m, h);`)
+  edit('h.move.moveId===Fang.id?"fire":attackElementOf','h.move.moveId===Fang.id?"fire":h.move.moveId===Wolf.leapId?"wind":attackElementOf')
+  edit('if(!immune)Fang.credit(rt,h,hit,this.now);','if(!immune){h.wolfLeap=h.move.moveId===Wolf.leapId;Fang.credit(rt,h,hit,this.now);if(h.wolfLeap)Wolf.rewardLeap(rt,h.cast,m,hit,this.now)}')
+  s='import * as Wolf from "'+new URL('./leap.mjs',import.meta.url).href+'";\n'+s
+ }
  return 'import * as Fang from "'+new URL('./rules.mjs',import.meta.url).href+'";\n'+s
 }
