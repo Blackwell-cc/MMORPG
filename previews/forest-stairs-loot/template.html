@@ -17,7 +17,7 @@
 <div class="grid" id="arms"></div>
 <section><h2>โบนัสเซ็ตสะสม</h2><p>รัดเกล้า + เกราะ + กางเกง + อาวุธมือหลัก　 ·　 แหวนแยกจากเซ็ต</p></section>
 <div class="trio" id="tiers"></div>
-<p class="note">ใส่ครบเซ็ต (Assassin ถือมีดทั้งสองมือ) ได้ ATK หรือ MATK เพิ่ม 36 จากค่าสเตตัสและอาวุธเท่ากันทั้ง 5 อาชีพ ก่อนโบนัสเปอร์เซ็นต์ ออปชันสุ่ม และตีบวก</p>
+<p class="note">อาวุธหลักเพิ่ม ATK หรือ MATK 36 (ธนู 35) เมื่อสวมครบชุด Assassin ได้ ATK +40 จากอาวุธและ AGI อาชีพอื่นได้ +36 ก่อนออปชันและตีบวก</p>
 <section><h2>วัตถุดิบและของขาย</h2><p>ราคาเป็นเหรียญต่อชิ้น　 ·　 ตัวเลขหลัง × คือจำนวนที่ได้รับ</p></section>
 <div class="grid mat" id="mats"></div>
 <section><h2>โอกาสได้อย่างน้อยหนึ่งครั้ง</h2><div id="count"></div></section>
@@ -57,7 +57,7 @@ function render(g){
  q('hint').textContent='ตัวอย่างเกรด'+grades[g]+'　 ·　 '+(g?'สุ่ม '+g+' ออปชันต่อชิ้น':'ไม่มีออปชันสุ่ม')+'　 ·　 ดาบ คทา หรือธนูเกรดนี้ ชนิดละ '+(5*d.gradePct[g]/100)+'%　 ·　 มีดข้างละ '+(knifePct*d.gradePct[g]/100)+'%';
  q('armor').innerHTML=d.items.slice(4,8).map(i=>card(i,g)).join('');
  q('arms').innerHTML=d.items.slice(8,11).map(i=>card(i,g)).join('')+
- '<div class="tier"><b>Assassin　 ·　 มีดเงาเที่ยง</b><p>สุ่มแยกสองมือ มีโอกาสได้ทั้งคู่ในครั้งเดียว<br>ขาดข้างไหน เลือกแลกข้างนั้นได้ด้วยเศษปีก 5 ชิ้น</p></div>'+
+ '<div class="tier"><b>Assassin　 ·　 มีดเงาเที่ยง</b><p>มือหลักให้พลังโจมตีเต็ม มือรองเสริมป้องกันและคริติคอล<br>ขาดข้างไหน เลือกแลกข้างนั้นได้ด้วยเศษปีก 5 ชิ้น</p></div>'+
  d.items.slice(11).map(i=>card(i,g)).join('');
 }
 grades.forEach((s,i)=>{const b=document.createElement('button');b.id='grade'+i;b.style.setProperty('--g',colors[i]);b.textContent=s+' '+d.gradePct[i]+'%';b.onclick=()=>render(i);q('grades').append(b)});

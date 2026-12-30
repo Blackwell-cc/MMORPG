@@ -35,7 +35,8 @@ assert.deepEqual(blades.map(i=>[i.id,i.slot,i.kind,i.chancePct,i.exchangeCost]),
  ['fsq-dagger','right-hand','dagger',2.5,5],['fsq-dagger-off','left-hand','offDagger',2.5,5]
 ]);
 assert(d.personal.independent);
-assert.deepEqual(total(blades),{stats:{agi:9,dex:2,luk:1},atk:23});
+assert.deepEqual(total([blades[0]]),{stats:{agi:9,dex:2,luk:1},atk:27});
+assert.deepEqual(total([blades[1]]),{stats:{vit:3,luk:3},def:10});
 assert.equal(blades[0].sell+blades[1].sell,1050);
 assert.notEqual(blades[0].image,blades[1].image);
 assert(blades.every(i=>d.pools[i.slot]));
@@ -56,7 +57,9 @@ for(const job of ['warrior','mage','cleric','archer','assassin']){
  const old=GUARDIAN_GEAR.filter(i=>['head','body','legs'].includes(i.slot)||i.kind===w.key);
  const gain=calc(equipped);
  console.log(job,stat,'guardian',calc(old),'queen',gain);
- assert.equal(gain,36);
+ assert.equal(calc([w]),job==='archer'?35:36);
+ assert.equal(gain,job==='assassin'?40:36);
+ if(job==='assassin')assert.equal(calc([w]),calc(hands));
 }
 console.log('any gear',chance(gear),'wearable set piece',chance([...set.slice(0,3),weapon[0]]),'in ten kills weapon',chance([weapon[0]],10),'blue weapon',chance([{chancePct:.75}],10),'ring',chance([items[7]],10));
 console.log('gross sell all',items.reduce((n,i)=>n+i.sell*i.qty*i.chancePct/100,0));
