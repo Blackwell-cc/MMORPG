@@ -1,0 +1,112 @@
+[
+  {
+    "map": "plum-ridge-01",
+    "job": "assassin",
+    "level": 49,
+    "load": "normal",
+    "spot": "high",
+    "maxAggro": 2,
+    "near": 3,
+    "spread": 1,
+    "near500": [
+      3,
+      3
+    ],
+    "at": [
+      1240,
+      640
+    ],
+    "survived": true,
+    "lowestHp": 229,
+    "lowestPct": 43,
+    "lowestAtS": 16,
+    "kills": 26,
+    "killsPerMin": 26,
+    "expPerMin": 4046,
+    "hitsTaken": 10,
+    "dmgTaken": 794,
+    "hitsDealt": 179,
+    "lootCoinsPerMin": 670,
+    "potionCoinsPerMin": 123,
+    "netCoinsPerMin": 547,
+    "killedTypes": {
+      "hollow.pr-stump.49": 8,
+      "hollow.pr-stump.48": 18
+    },
+    "avgLootPerKill": 20.19,
+    "avgLootCoinsPerMin": 525,
+    "avgNetCoinsPerMin": 402,
+    "mpLine": 30,
+    "mpOutPct": 0,
+    "casts": {
+      "assassin.gust": 20,
+      "assassin.venom": 16,
+      "assassin.mist": 13,
+      "assassin.lunge": 14,
+      "assassin.spin": 14,
+      "assassin.cross": 3,
+      "assassin.basic": 1
+    },
+    "potionsUsed": {
+      "hp-s": 3,
+      "hp-m": 3,
+      "mp-s": 9
+    },
+    "potionsLeft": {
+      "hp-s": 37,
+      "mp-s": 11,
+      "hp-m": 17,
+      "mp-m": 20
+    },
+    "kite": 0,
+    "kiteSteps": 0,
+    "retreat": "",
+    "retreats": 0,
+    "nearAttackerPx": 89,
+    "attackerWithin200Pct": 96,
+    "hpPotions": 6,
+    "mpPotions": 9,
+    "engagedMax": 3,
+    "engagedAvg": 1.6,
+    "shieldRule": "now",
+    "levelEnd": 49,
+    "expEnd": 4046,
+    "reached": {},
+    "reachedJob": {},
+    "strike": {
+      "n": 26,
+      "made": 54,
+      "landed": 38,
+      "first": 73,
+      "perKill": 0.6,
+      "pack": {
+        "n": 17,
+        "made": 71,
+        "landed": 47,
+        "first": 82,
+        "perKill": 0.8
+      },
+      "loose": {
+        "n": 9,
+        "made": 22,
+        "landed": 22,
+        "first": 56,
+        "perKill": 0.2
+      }
+    },
+    "loose": true,
+    "fight": "auto",
+    "potions": "bag",
+    "startDx": 260,
+    "turns": "map",
+    "spent": false,
+    "learned": false,
+    "deaths": 0,
+    "deathsPer5Min": 0,
+    "atk": 118,
+    "def": 63,
+    "maxHp": 538,
+    "maxMp": 247,
+    "skills": "assassin.gust:10 assassin.spin:8 assassin.venom:10 assassin.mist:8 assassin.lunge:10 assassin.cross:8"
+  }
+]

@@ -1,0 +1,109 @@
+[
+  {
+    "map": "plum-ridge-01",
+    "job": "warrior",
+    "level": 49,
+    "load": "normal",
+    "spot": "high",
+    "maxAggro": 2,
+    "near": 3,
+    "spread": 1,
+    "near500": [
+      3,
+      3
+    ],
+    "at": [
+      1240,
+      640
+    ],
+    "survived": true,
+    "lowestHp": 422,
+    "lowestPct": 75,
+    "lowestAtS": 1,
+    "kills": 30,
+    "killsPerMin": 30,
+    "expPerMin": 4660,
+    "hitsTaken": 3,
+    "dmgTaken": 205,
+    "hitsDealt": 97,
+    "lootCoinsPerMin": 638,
+    "potionCoinsPerMin": 35,
+    "netCoinsPerMin": 603,
+    "killedTypes": {
+      "hollow.pr-stump.49": 7,
+      "hollow.pr-stump.48": 21,
+      "hollow.pr-stump.47": 2
+    },
+    "avgLootPerKill": 20.19,
+    "avgLootCoinsPerMin": 606,
+    "avgNetCoinsPerMin": 571,
+    "mpLine": 30,
+    "mpOutPct": 0,
+    "casts": {
+      "warrior.skill1": 27,
+      "warrior.thrust": 10,
+      "warrior.cleave": 8,
+      "warrior.bash": 7,
+      "warrior.basic": 11
+    },
+    "potionsUsed": {
+      "mp-s": 7
+    },
+    "potionsLeft": {
+      "hp-s": 40,
+      "mp-s": 13,
+      "hp-m": 20,
+      "mp-m": 20
+    },
+    "kite": 0,
+    "kiteSteps": 0,
+    "retreat": "",
+    "retreats": 0,
+    "nearAttackerPx": 166,
+    "attackerWithin200Pct": 68,
+    "hpPotions": 0,
+    "mpPotions": 7,
+    "engagedMax": 8,
+    "engagedAvg": 2,
+    "shieldRule": "now",
+    "levelEnd": 49,
+    "expEnd": 4660,
+    "reached": {},
+    "reachedJob": {},
+    "strike": {
+      "n": 30,
+      "made": 30,
+      "landed": 10,
+      "first": 70,
+      "perKill": 0.3,
+      "pack": {
+        "n": 21,
+        "made": 38,
+        "landed": 10,
+        "first": 76,
+        "perKill": 0.4
+      },
+      "loose": {
+        "n": 9,
+        "made": 11,
+        "landed": 11,
+        "first": 56,
+        "perKill": 0.1
+      }
+    },
+    "loose": true,
+    "fight": "auto",
+    "potions": "bag",
+    "startDx": 260,
+    "turns": "map",
+    "spent": false,
+    "learned": false,
+    "deaths": 0,
+    "deathsPer5Min": 0,
+    "atk": 148,
+    "def": 90,
+    "maxHp": 560,
+    "maxMp": 242,
+    "skills": "warrior.skill1:7 warrior.thrust:10 warrior.bash:10 warrior.cleave:3"
+  }
+]

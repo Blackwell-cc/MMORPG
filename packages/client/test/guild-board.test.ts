@@ -164,4 +164,3 @@ test("G11.87 taking a card is a line in the guild tab of the chat, without a pla
   box.querySelectorAll(".chat-a-tab").find((b) => b.dataset.tab === "world")!.click();
   assert.equal(box.querySelectorAll(".chat-a-row").length, 0);
 });
-

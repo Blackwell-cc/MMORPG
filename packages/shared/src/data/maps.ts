@@ -122,11 +122,14 @@ export const SUN_RUINS: MapLayout = /* @__PURE__ */ (() => ({
     return g;
   }),
 }))();
-export const PLUM_RIDGE: MapLayout = /* @__PURE__ */ (() => SUN_OPEN ? {
-  ...PLUM_BASE, links:PLUM_BASE.links!.map(g=>g.id==="ruins" ? {...g,to:SUN_BASE.id,label:"ซากนครสุริยศิลา"} : g),
-} : PLUM_OPEN ? PLUM_BASE : {
-  ...PLUM_BASE, links:PLUM_BASE.links!.map(g=>({...g,to:null})),
-})();
+export const PLUM_RIDGE: MapLayout = /* @__PURE__ */ (() => ({
+  ...PLUM_BASE, links:PLUM_BASE.links!.map(g=>{
+    if(!PLUM_OPEN) return {...g,to:null};
+    if(g.id==="pine-trail"&&!PINES_OPEN) return {...g,to:null};
+    if(g.id==="ruins"&&SUN_OPEN) return {...g,to:SUN_BASE.id,label:"ซากนครสุริยศิลา"};
+    return g;
+  }),
+}))();
 export const BELL_PINES: MapLayout = /* @__PURE__ */ (() => ({
   ...PINES_BASE, links: PINES_BASE.links!.map(g => {
     if (!PINES_OPEN) return { ...g, to: null };

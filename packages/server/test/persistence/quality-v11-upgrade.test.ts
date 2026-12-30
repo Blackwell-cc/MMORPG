@@ -232,4 +232,3 @@ test("G7.87 รุ่น 11 → 12: ข้อมูลเดิมครบ NULL
   for (const tb of QUALITY_TABLES) assert.equal(Number(one(again, `SELECT COUNT(*) AS n FROM ${tb} WHERE quality_json IS NOT NULL`)!.n), 0, tb);
   again.close();
 });
-
