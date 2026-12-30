@@ -68,6 +68,10 @@ export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,
   return world;
 }
 
+// (G6.139 แชมป์ 31 ธ.ค. 2026) สตันจากสกิลใส่ราชินี: สั้นลง 90% แล้วกันซ้ำ 8 วินาทีร่วมกันทุกคน
+// กฎและตัวเลขเดียวกับราชันรากโอ๊กใน G6.138 (codex/oakheart-v3) · ตอนรวมสาขานั้นให้เหลือกฎชุดเดียว
+const QUEEN_CONTROL={skillStunResistancePct:90,controlImmunityMs:8000} as const;
+
 export class OakBrain extends MonsterBrain {
   private stage=0;
   private lastSkill=-1;
@@ -86,6 +90,26 @@ export class OakBrain extends MonsterBrain {
   override interrupt(){return false;}
   override root(){}
   override taunt(){}
+  // ฮิตที่กันได้ต้องไม่ขัดท่าที่ง้างอยู่และไม่กินคูลดาวน์ท่าของบอส
+  private controlReadyAt=0;
+  override skillStun(at:number,durationMs:number){
+    if(!this.calendar.queen)return super.skillStun(at,durationMs);
+    if(at<this.controlReadyAt || at<this.state.stunUntil)return;
+    const ms=Math.round(durationMs*(100-QUEEN_CONTROL.skillStunResistancePct)/100);
+    if(ms<=0)return;
+    this.stun(at+ms);
+    this.controlReadyAt=at+ms+QUEEN_CONTROL.controlImmunityMs;
+  }
+  override shieldBroke(until:number){
+    super.shieldBroke(until);
+    if(this.calendar.queen)this.controlReadyAt=until+QUEEN_CONTROL.controlImmunityMs;
+  }
+  // โบนัสดาเมจเป็นของ BREAK เท่านั้น สตันสั้นจากสกิลไม่เปิดโบนัส
+  override shieldForHit(at:number,extraWindow=0){
+    const def=super.shieldForHit(at,extraWindow);
+    return this.calendar.queen && def && this.state.stunUntil>at && !this.inBreakWindow(at)
+      ? {...def,bonusPct:0} : def;
+  }
   override stun(until:number){
     if(this.attack)this.cooldown[this.actionIndex]=this.host.now+this.attack.move.cooldownMs;
     delete this.dash;
@@ -115,6 +139,7 @@ export class OakBrain extends MonsterBrain {
   }
   private phasePending=false;
   private resetArena(){
+    this.controlReadyAt=0;
     this.phasePending=false;
     if(this.calendar.queen){this.state.maxHp=QUEEN_COMBAT.maxHp;this.state.shieldMax=QUEEN_COMBAT.shield.max;}
     const s=this.state;
