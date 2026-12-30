@@ -1,0 +1,113 @@
+[
+  {
+    "map": "plum-ridge-01",
+    "job": "cleric",
+    "level": 49,
+    "load": "normal",
+    "spot": "high",
+    "maxAggro": 2,
+    "near": 3,
+    "spread": 1,
+    "near500": [
+      3,
+      3
+    ],
+    "at": [
+      1240,
+      640
+    ],
+    "survived": true,
+    "lowestHp": 388,
+    "lowestPct": 72,
+    "lowestAtS": 1,
+    "kills": 30,
+    "killsPerMin": 30,
+    "expPerMin": 4662,
+    "hitsTaken": 7,
+    "dmgTaken": 522,
+    "hitsDealt": 78,
+    "lootCoinsPerMin": 635,
+    "potionCoinsPerMin": 0,
+    "netCoinsPerMin": 635,
+    "killedTypes": {
+      "hollow.pr-stump.49": 6,
+      "hollow.pr-stump.48": 24
+    },
+    "avgLootPerKill": 20.19,
+    "avgLootCoinsPerMin": 606,
+    "avgNetCoinsPerMin": 606,
+    "mpLine": 30,
+    "mpOutPct": 0,
+    "aids": {},
+    "healed": {
+      "stream": 367,
+      "seal": 16
+    },
+    "lightCasts": {
+      "cleric.sun": 5,
+      "cleric.lance": 21,
+      "cleric.stream": 7,
+      "cleric.verdict": 14
+    },
+    "casts": {
+      "mage.basic": 47
+    },
+    "potionsUsed": {},
+    "potionsLeft": {
+      "hp-s": 40,
+      "mp-s": 20,
+      "hp-m": 20,
+      "mp-m": 20
+    },
+    "kite": 0,
+    "kiteSteps": 0,
+    "retreat": "",
+    "retreats": 0,
+    "nearAttackerPx": 193,
+    "attackerWithin200Pct": 62,
+    "hpPotions": 0,
+    "mpPotions": 0,
+    "engagedMax": 3,
+    "engagedAvg": 1.1,
+    "shieldRule": "now",
+    "levelEnd": 49,
+    "expEnd": 4662,
+    "reached": {},
+    "reachedJob": {},
+    "strike": {
+      "n": 30,
+      "made": 27,
+      "landed": 23,
+      "first": 50,
+      "perKill": 0.3,
+      "pack": {
+        "n": 18,
+        "made": 28,
+        "landed": 22,
+        "first": 50,
+        "perKill": 0.3
+      },
+      "loose": {
+        "n": 12,
+        "made": 25,
+        "landed": 25,
+        "first": 50,
+        "perKill": 0.3
+      }
+    },
+    "loose": true,
+    "fight": "auto",
+    "potions": "bag",
+    "startDx": 260,
+    "turns": "map",
+    "spent": false,
+    "learned": false,
+    "deaths": 0,
+    "deathsPer5Min": 0,
+    "atk": 168,
+    "def": 72,
+    "maxHp": 540,
+    "maxMp": 411,
+    "skills": "cleric.lance:10 cleric.verdict:10 cleric.seal:5 cleric.sun:3 cleric.stream:5 cleric.blessing:5 cleric.spring:5 cleric.faith:5"
+  }
+]

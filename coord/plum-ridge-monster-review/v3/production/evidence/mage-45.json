@@ -1,0 +1,113 @@
+[
+  {
+    "map": "plum-ridge-01",
+    "job": "mage",
+    "level": 45,
+    "load": "normal",
+    "spot": "normal",
+    "maxAggro": 2,
+    "near": 6,
+    "spread": 1,
+    "near500": [
+      6,
+      6
+    ],
+    "at": [
+      5060,
+      2380
+    ],
+    "survived": true,
+    "lowestHp": 223,
+    "lowestPct": 45,
+    "lowestAtS": 35,
+    "kills": 38,
+    "killsPerMin": 38,
+    "expPerMin": 4896,
+    "hitsTaken": 16,
+    "dmgTaken": 943,
+    "hitsDealt": 60,
+    "lootCoinsPerMin": 668,
+    "potionCoinsPerMin": 147,
+    "netCoinsPerMin": 521,
+    "killedTypes": {
+      "hollow.pr-marten.41": 9,
+      "hollow.pr-seed.41": 12,
+      "hollow.pr-seed.42": 5,
+      "hollow.pr-moth.45": 6,
+      "hollow.pr-moth.44": 6
+    },
+    "avgLootPerKill": 17.21,
+    "avgLootCoinsPerMin": 654,
+    "avgNetCoinsPerMin": 507,
+    "mpLine": 30,
+    "mpOutPct": 0,
+    "casts": {
+      "mage541.fire.1": 15,
+      "mage541.ice.1": 14,
+      "mage541.ice.2": 6,
+      "mage541.fire.2": 11,
+      "mage541.lightning.1": 3
+    },
+    "potionsUsed": {
+      "hp-s": 5,
+      "hp-m": 4,
+      "mp-s": 7
+    },
+    "potionsLeft": {
+      "hp-s": 35,
+      "mp-s": 13,
+      "hp-m": 16,
+      "mp-m": 20
+    },
+    "kite": 0,
+    "kiteSteps": 0,
+    "retreat": "",
+    "retreats": 0,
+    "nearAttackerPx": 210,
+    "attackerWithin200Pct": 51,
+    "hpPotions": 9,
+    "mpPotions": 7,
+    "engagedMax": 5,
+    "engagedAvg": 1.4,
+    "shieldRule": "now",
+    "levelEnd": 45,
+    "expEnd": 4896,
+    "reached": {},
+    "reachedJob": {},
+    "strike": {
+      "n": 38,
+      "made": 45,
+      "landed": 37,
+      "first": 58,
+      "perKill": 0.5,
+      "pack": {
+        "n": 22,
+        "made": 59,
+        "landed": 45,
+        "first": 73,
+        "perKill": 0.6
+      },
+      "loose": {
+        "n": 16,
+        "made": 25,
+        "landed": 25,
+        "first": 38,
+        "perKill": 0.3
+      }
+    },
+    "loose": true,
+    "fight": "auto",
+    "potions": "bag",
+    "startDx": 260,
+    "turns": "map",
+    "spent": false,
+    "learned": false,
+    "deaths": 0,
+    "deathsPer5Min": 0,
+    "atk": 160,
+    "def": 68,
+    "maxHp": 500,
+    "maxMp": 387,
+    "skills": "fire.1:10 fire.2:5 ice.1:10 ice.2:5 lightning.1:10 lightning.2:5 earth.1:10 earth.2:5"
+  }
+]
