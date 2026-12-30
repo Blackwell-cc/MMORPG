@@ -62,7 +62,10 @@ const { skillReach } = await import(P("shared/src/rules/combat.ts"));
 const { archerRange, ARCHER_SKILL_BOOK, ARCHER_VOLLEY } = await import(P("shared/src/data/archer.ts"));
 const { MAGE_SKILL_BOOK } = await import(P("shared/src/data/mage-skills.ts"));
 const { trialMageAttack, trialMageCooldownId } = await import(P("shared/src/data/mage-541.ts"));
-const { canPayMp } = await import(P("shared/src/rules/mana.ts"));
+const { skillMpCost } = await import(P("shared/src/rules/mana.ts"));
+const { MANA_BY_RANK } = await import(P("shared/src/data/mana-ranks.ts"));
+/** (G4.49) --mana flat|light|medium: มานาตามระดับสกิลแบบไหน แทนค่าของเกม */
+if (opt("mana", "")) MANA_BY_RANK.plan = opt("mana", "") as "flat" | "light" | "medium";
 const { lineOfSight } = await import(P("shared/src/rules/skill-area.ts"));
 const { nearestFree } = await import(P("shared/src/rules/collision.ts"));
 const { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, ARCHER_HUNT_SKILLS, huntOrder, huntSupplies, isHuntSkill, archerHuntOrder, autoSkillOk } = await import(P("client/src/logic/auto-hunt.ts"));
@@ -499,6 +502,9 @@ async function runOne(spec: Spec, index: number) {
   if (process.env.FAIR_DEBUG) for (const id of packOf) { const b = room.monster(id); console.error("pack", id, b.def.typeId, "Lv", b.def.level, "hp", b.state.maxHp, "sh", b.state.shieldMax, "atk", JSON.stringify(b.def.attackCycle?.map((s: any) => [s.move.moveId, s.triggerRange, s.move.cooldownMs, s.move.beats?.[0]?.atMs, s.move.beats?.[0]?.damage ?? s.move.damage])).slice(0, 300), "chase", b.def.chaseSpeed, "aggro", b.def.aggroRadius); }
   if (PACK_OPT) { const q = nearestFree(world, spot.x + 300, spot.y, PLAYER.bodyRadius); me.x = q.x; me.y = q.y; }
   me.hp = me.maxHp; rt.growth.mp = rt.growth.maxMp;
+  // (G4.49) มานาที่จ่ายและได้คืนจริง (ฟื้น คืนจากสกิล และยา) อ่านจากค่าของเซิร์ฟเวอร์ทุกครั้งที่เปลี่ยน
+  const mana = { spent: 0, gained: 0, now: rt.growth.mp as number };
+  Object.defineProperty(rt.growth, "mp", { configurable: true, enumerable: true, get: () => mana.now, set: (v: number) => { if (v < mana.now) mana.spent += mana.now - v; else mana.gained += v - mana.now; mana.now = v; } });
   const stats = { atk: 0, def: 0, maxHp: me.maxHp, maxMp: rt.growth.maxMp };
   {
     const { seatCombatStats } = await import(P("server/src/growth/combat-stats.ts"));
@@ -632,14 +638,14 @@ async function runOne(spec: Spec, index: number) {
         backoff.set("potion:" + supplies.use, now + 300);
       }
       const learned = (id: string) => (ranks[id] ?? 0) > 0;
+      const costOf = (id: string) => skillMpCost(id, ranks[id] ?? 1);
       let skills = list.filter(learned);
       const payable = (id: string) => {
-        if (job === "archer") { const s = ARCHER_SKILL_BOOK.get(id); return !!s && mp >= s.mpCost; }
-        if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return !!s && !s.support && mp >= s.mp; }
-        if (job === "novice") { const s = NOVICE_SKILL_BOOK.get(id); return !!s && s.kind === "active" && mp >= s.mpCost; }
-        if (job === "assassin") { const s = ASSASSIN_SKILL_BOOK.get(id); return !!s && mp >= s.mpCost; }
-        if (job === "cleric") return mp >= CLERIC_BOOK.get(id)!.mpCost;
-        return canPayMp(mp, id);
+        if (job === "archer") return ARCHER_SKILL_BOOK.has(id) && mp >= costOf(id);
+        if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return !!s && !s.support && mp >= costOf(id); }
+        if (job === "novice") { const s = NOVICE_SKILL_BOOK.get(id); return !!s && s.kind === "active" && mp >= costOf(id); }
+        if (job === "assassin") return ASSASSIN_SKILL_BOOK.has(id) && mp >= costOf(id);
+        return mp >= costOf(id);
       };
       autoTicks++;
       if (skills.length > 0 && !skills.some(payable)) mpOutTicks++;
@@ -648,16 +654,16 @@ async function runOne(spec: Spec, index: number) {
         if (now < (backoff.get(id) ?? 0)) return [];
         const cd = rt.skillReadyAt.get(job === "novice" ? (NOVICE_SKILL_BOOK.get(id)?.move ?? id) : trialMageCooldownId(id)) ?? 0;
         if (now < cd - 100) return [];
-        if (job === "archer") { const s = ARCHER_SKILL_BOOK.get(id); return s && mp >= s.mpCost ? [{ id, reach: Infinity }] : []; }
-        if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return s && !s.support && mp >= s.mp ? [{ id, reach: Infinity }] : []; }
-        if (job === "assassin") { const s = ASSASSIN_SKILL_BOOK.get(id), mv = getMove(id); return s && mv && mp >= s.mpCost ? [{ id, reach: skillReach(mv) }] : []; }
-        if (job === "cleric") return mp >= CLERIC_BOOK.get(id)!.mpCost ? [{ id, reach: Infinity }] : [];
+        if (job === "archer") { const s = ARCHER_SKILL_BOOK.get(id); return s && mp >= costOf(id) ? [{ id, reach: Infinity }] : []; }
+        if (job === "mage") { const s = trialMageAttack(id, ranks[id] ?? MAGE_SKILL_BOOK.get(id)?.startRank ?? 0); return s && !s.support && mp >= costOf(id) ? [{ id, reach: Infinity }] : []; }
+        if (job === "assassin") { const s = ASSASSIN_SKILL_BOOK.get(id), mv = getMove(id); return s && mv && mp >= costOf(id) ? [{ id, reach: skillReach(mv) }] : []; }
+        if (job === "cleric") return mp >= costOf(id) ? [{ id, reach: Infinity }] : [];
         if (job === "novice") {
           const s = NOVICE_SKILL_BOOK.get(id), mv = s?.move ? getMove(s.move) : undefined;
-          return s && s.kind === "active" && mv && mp >= s.mpCost ? [{ id, reach: skillReach(mv) }] : [];
+          return s && s.kind === "active" && mv && mp >= costOf(id) ? [{ id, reach: skillReach(mv) }] : [];
         }
         const move = getMove(id);
-        return move && canPayMp(mp, id) ? [{ id, reach: skillReach(move) }] : [];
+        return move && mp >= costOf(id) ? [{ id, reach: skillReach(move) }] : [];
       });
       const mobs: any[] = [];
       room.state.monsters.forEach((m: any) => {
@@ -739,7 +745,7 @@ async function runOne(spec: Spec, index: number) {
       }
       // (G5.129) Cleric ดูแลตัวเองก่อนตี: ฮีลเมื่อเลือดต่ำกว่า --heal-at · โล่เมื่อมีมอนตีอยู่ · ท่ากำลังร่ายไม่แทรก
       if (job === "cleric" && now >= rt.actionEndsAt) {
-        const can = (key: string) => (ranks["cleric." + key] ?? 0) > 0 && mp >= CLERIC[key].mp && now >= (rt.skillReadyAt.get("cleric." + key) ?? 0) && now >= (backoff.get("cleric." + key) ?? 0);
+        const can = (key: string) => (ranks["cleric." + key] ?? 0) > 0 && mp >= costOf("cleric." + key) && now >= (rt.skillReadyAt.get("cleric." + key) ?? 0) && now >= (backoff.get("cleric." + key) ?? 0);
         const aid = me.hp * 100 < me.maxHp * HEAL_AT && can("blessing") ? "blessing" : engaged > 0 && can("shield") ? "shield" : engaged > 1 && can("temple") ? "temple" : undefined;
         if (aid) {
           sdk.send(C2S.attack, { requestId: rid("aid"), kind: "skill", skillId: "cleric." + aid, targetId: sid, aimX: me.x + 50, aimY: me.y });
@@ -804,7 +810,6 @@ async function runOne(spec: Spec, index: number) {
   // (G5.109) จำนวนครั้งต่อท่า และมานาที่ Archer จ่ายต่อนาที
   const casts: Record<string, number> = {};
   for (const a of p.actions.slice(actionsAt) as any[]) if (a.actorId === sid) casts[a.moveId] = (casts[a.moveId] ?? 0) + 1;
-  const mpSpent = Object.entries(casts).reduce((sum, [id, n]) => sum + n * (ARCHER_SKILL_BOOK.get(id)?.mpCost ?? 0), 0);
   const exp = rewards.reduce((s: number, r: any) => s + r.expGained, 0);
   await tick(4);
   const bag1 = counts();
@@ -833,7 +838,7 @@ async function runOne(spec: Spec, index: number) {
     mpLine: config.mp, seed: SEED === undefined ? undefined : SEED + index, mpOutPct: autoTicks ? Math.round(1000 * mpOutTicks / autoTicks) / 10 : null,
     ...(SKILL_BUILD ? { build: Object.fromEntries(Object.entries(ranks).filter(([, n]) => n > 0)), buffsCast, pointsLeft: p.growths.at(-1)!.skillPoints, jobLevel: rt.growth.jobLevel } : {}),
     aids: job === "cleric" ? aids : undefined, healed: job === "cleric" ? healed : undefined, lightCasts: job === "cleric" ? lightCasts : undefined,
-    casts, archerMpPerMin: spec.job === "archer" ? Math.round(mpSpent / minutes) : undefined,
+    casts, mpSpentPerMin: Math.round(mana.spent / minutes), mpGainPerMin: Math.round(mana.gained / minutes), mana: MANA_BY_RANK.plan,
     potionsUsed: Object.fromEntries([...usedBy].map(([id, n]) => [id.slice(7), n])), potionsLeft,
     kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,
     nearAttackerPx: nearTicks ? Math.round(nearSum / nearTicks) : null, attackerWithin200Pct: nearTicks ? Math.round(100 * nearInside / nearTicks) : null, hpPotions: used.hp, mpPotions: used.mp, engagedMax, engagedAvg: Math.round(10 * engagedSum / Math.max(1, engagedTicks)) / 10,

@@ -2,6 +2,7 @@
 // อาชีพใหม่ที่ใส่ detail ใน data/class-books.ts ได้ป้ายนี้เอง · Novice Warrior Archer Assassin มีป้ายของตัวเองอยู่แล้ว
 import { castMs, keyOf } from "@upclass/shared/data/cleric-plan.ts";
 import { classOfSkill, skillCooldownMs, skillDetail, skillOf, type SkillRanks } from "@upclass/shared/data/class-books.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 
 const seconds = (ms: number) => Number((ms / 1000).toFixed(2));
 
@@ -13,7 +14,7 @@ export function classSkillTip(id: string | undefined, ranks: SkillRanks): { name
   const cooldown = skillCooldownMs(id, ranks);
   const cast = classOfSkill(id) === "cleric" ? castMs(keyOf(id), ranks["cleric.haste"] ?? 0) : undefined;
   const numbers = [
-    `${def.mpCost} MP`,
+    `${skillMpCost(id, rank)} MP`,
     ...(cast === undefined ? [] : [cast ? `ร่าย ${seconds(cast)} วิ` : "ใช้ทันที"]),
     ...(cooldown ? [`คูลดาวน์ ${seconds(cooldown)} วิ`] : []),
   ];

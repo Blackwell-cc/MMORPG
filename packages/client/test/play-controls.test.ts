@@ -114,8 +114,8 @@ test("G5.113 sight is the server's: streams do not block in the meadow, trees an
 
 const mageScene = (mobs: ReturnType<typeof at>[], hidden: string[]) => {
   const sent: any[] = [], notices: string[] = [];
-  const s = sceneWith(["private castMage541(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
-    MAGE_SKILL_BOOK: new Map([["fire", { startRank: 1 }], ["ice", { startRank: 1 }]]), classOfSkill: () => "mage",
+  const s = sceneWith(["private mpFor(", "private castMage541(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
+    MAGE_SKILL_BOOK: new Map([["fire", { startRank: 1 }], ["ice", { startRank: 1 }]]), classOfSkill: () => "mage", skillMpOf: () => 5,
     trialMageAttack: () => ({ mp: 5, move: { targeting: "enemy" } }),
     trialMageCooldownId: (id: string) => id, handsAllowCast: () => true, MAGE_RANGE: 500, clearTarget,
     MAGE_BUSY: "busy", MAGE_CASTING: "casting", SHOT_BLOCKED: "blocked", QUIET_REJECTS: new Set(["transferring"]), rejectText: (r: string) => r,

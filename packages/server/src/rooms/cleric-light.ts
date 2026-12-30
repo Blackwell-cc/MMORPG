@@ -19,6 +19,7 @@ import {
   type LightFx,
 } from "@upclass/shared/data/cleric.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { distance } from "@upclass/shared/rules/geometry.ts";
 
@@ -187,7 +188,7 @@ return class ClericField extends Base {
       if ((rt.skillReadyAt.get(id) ?? 0) - now > 180) return this["reject"](client, msg.requestId, "cooldown");
       if (waiting || rt.actionEndsAt - now > 1200) return this["reject"](client, msg.requestId, "busy");
       if (!rankOf(rt, key)) return this["reject"](client, msg.requestId, "not-learned");
-      if (rt.growth.mp < def.mpCost) return this["reject"](client, msg.requestId, "no-mp");
+      if (rt.growth.mp < skillMpCost(id, rankOf(rt, key))) return this["reject"](client, msg.requestId, "no-mp");
       rt.buffered = null;
       this.queue.set(rt, { msg, spawn: m?.spawnSeq, expires: now + 1250 });
       this.tryCast(rt, client, now);
@@ -230,7 +231,7 @@ return class ClericField extends Base {
     if (now < Math.max(rt.actionEndsAt, rt.skillReadyAt.get(id) ?? 0)) return;
     this.queue.delete(rt);
     const rank = rankOf(rt, key),
-      cost = def.mp;
+      cost = skillMpCost(id, rank);
     const ally = support ? this.recipient(rt, msg, key) : undefined;
     if (!rank || rt.growth.mp < cost || (support && !ally)) return;
     const before = this["pendingHits"].length;

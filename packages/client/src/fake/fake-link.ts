@@ -462,7 +462,7 @@ class FakeServer {
       return;
     }
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ตอบก่อนคูลดาวน์ เหมือนห้องจริง
-    if (kind === "skill" && !canPayMp(this.mp, GAME_RULES.skillMoveId)) {
+    if (kind === "skill" && !canPayMp(this.mp, GAME_RULES.skillMoveId, this.rankOf(GAME_RULES.skillMoveId))) {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: REJECT_NO_MP }));
       return;
     }
@@ -513,7 +513,7 @@ class FakeServer {
       };
       this.send(() => this.emit.emit("action", action));
       // (ลูกทีม ก) หักมานาตอนท่าเริ่ม ส่ง growth หลังท่า เหมือนห้องจริง (requestId ซ้ำถูกกรองไปแล้วด้านบน)
-      this.setMp(this.mp - skillMpCost(GAME_RULES.skillMoveId));
+      this.setMp(this.mp - skillMpCost(GAME_RULES.skillMoveId, this.rankOf(GAME_RULES.skillMoveId)));
       for (const hitIndex of [0, 1]) {
         this.later(action.resolvesAt + hitIndex * 160, () => {
           for (const m of this.monsters.values()) {
@@ -522,6 +522,11 @@ class FakeServer {
         });
       }
     }
+  }
+
+  /** (G4.50) ระดับสกิลของตัวละครจำลอง (มานาขึ้นตามระดับเหมือนห้องจริง) */
+  private rankOf(skillId: string): number {
+    return skillRanksOf(this.growth.skillsLearned)[skillId] ?? 1;
   }
 
   /** (V108 · ทีม A) ผู้เล่นโดนตี: บัฟตั้งโล่ลดดาเมจ (guardedDamage) · ล้มแล้วล้างบัฟ */
@@ -542,7 +547,7 @@ class FakeServer {
    */
   private newSkill(msg: AttackMessage, me: PlayerView, skillId: string, now: number): void {
     const move = getMove(skillId)!;
-    if (!canPayMp(this.mp, skillId)) {
+    if (!canPayMp(this.mp, skillId, this.rankOf(skillId))) {
       this.send(() => this.emit.emit("rejected", { requestId: msg.requestId, reason: REJECT_NO_MP }));
       return;
     }
@@ -582,7 +587,7 @@ class FakeServer {
       });
     }
     this.send(() => this.emit.emit("action", action));
-    this.setMp(this.mp - skillMpCost(skillId));
+    this.setMp(this.mp - skillMpCost(skillId, this.rankOf(skillId)));
     if (skillId === WARRIOR_GUARD.moveId) {
       // (V108 · ทีม A) บัฟ DEF ตามระดับ (warriorGuardBuff) เปิดที่จังหวะท่า · ไม่สะสม (กดซ้ำติดคูลดาวน์)
       const buff = warriorGuardBuff(Math.max(1, skillRanksOf(this.growth.skillsLearned)[WARRIOR_GUARD.moveId] ?? 1));

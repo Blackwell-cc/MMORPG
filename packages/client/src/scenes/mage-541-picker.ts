@@ -10,6 +10,7 @@ import { ensureStyle as ensureD2Style, place } from "../ui/shop-d2.ts";
 import { el } from "../ui/town-panels.ts";
 import { SkillResetButton } from "../ui/skill-reset.ts";
 import type { ResetState } from "../logic/skill-reset.ts";
+import { skillManaText } from "../logic/skill-mana.ts";
 import { TH } from "../logic/text-th.ts";
 import "./mage-skill-board.css";
 
@@ -197,7 +198,7 @@ export function mage541Picker(options:{
     dt.lv.textContent=`Lv. ${r} / ${s.maxRank}`;
     dt.pips.replaceChildren(...Array.from({length:s.maxRank},(_,i)=>el("i",i<r?"on":"")));
     dt.effect.textContent=s.detail.split(" · ")[0] ?? s.detail;
-    dt.mana.textContent=spell ? `${spell.mp} MP` : "ไม่ใช้ MP";
+    dt.mana.textContent=skillManaText(s.id,r) || "ไม่ใช้ MP";
     dt.cooldown.textContent=spell ? `${spell.move.cooldownMs/1000} วินาที` : "ไม่มี";
     castLabel.textContent=spell?"เวลาร่าย":"การทำงาน";
     dt.cast.textContent=spell ? `${spell.move.beats[0]!.atMs/1000} วินาที` : "อัตโนมัติ";

@@ -510,7 +510,7 @@ export class AutoControl {
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
       const moveId = skillMoveOf(id);
       const move = moveForClass(getMove(moveId), !!me.novice);
-      return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id) ? [{id:moveId,reach:skillReach(move)}] : [];
+      return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id, ranks) ? [{id:moveId,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก

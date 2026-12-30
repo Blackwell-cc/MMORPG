@@ -129,12 +129,12 @@ test("Archer MP • board follows server costs, passives and normal arrows stay 
   assert.deepEqual([1,2,3,4,5].map(ARCHER_SKILLS.quiver.value),[1,2,3,4,5].map(r=>"คืน "+pulseMp(r)+" MP ทุก "+pulseInterval(r)+" ชุดที่เข้าเงื่อนไข"));
   for(const skill of ARCHER_SKILL_BOOK.values()){
     const id=skill.codexId as ArcherId;
-    assert.equal(ARCHER_SKILLS[id].cost, skillMpCost(skill.id));
+    assert.equal(ARCHER_SKILLS[id].cost, skillMpCost(skill.id, 1));
   }
   for(const skill of Object.values(ARCHER_SKILLS)){
     assert.equal(skill.cost===0,skill.kind==="ติดตัว");
   }
-  assert.equal(skillMpCost("archer.basic"),0);
+  assert.equal(skillMpCost("archer.basic", 1),0);
   assert.equal(ARCHER_SKILLS.brand.cooldown,ARCHER_BRAND.cooldownMs/1000);
   // (G5.109) shown as "2 วินาที" · Seed still has none
   assert.equal(ARCHER_SKILLS.volley.cooldown,2);
@@ -144,7 +144,7 @@ test("Archer MP • board follows server costs, passives and normal arrows stay 
 test("Archer MP • sustained shooting outpaces regeneration from a full starting pool",()=>{
   // (G5.109) One Volley every 2 seconds: the pool lasts far longer than the 14 seconds of non-stop casting before.
   for(const [id,period,min,max] of [[BRAND.id,ARCHER_BRAND.cooldownMs,30000,60000],[VOLLEY.id,ARCHER_VOLLEY.cooldownMs,50000,200000]] as const){
-    const cost=skillMpCost(id);
+    const cost=skillMpCost(id, 1);
     let pool={mp:Number(GROWTH.mp.max),carry:0}, casts=0;
     while(pool.mp>=cost && casts<100){
       pool=regenMp(pool.mp-cost,GROWTH.mp.max,pool.carry,period);

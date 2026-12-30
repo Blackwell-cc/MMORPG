@@ -32,7 +32,7 @@ const SPAWN = { x: 1000, y: 800 };
 /** เปิดบัฟที่ 432 ms หลังกด (V108) · คูลดาวน์ 12 วินาทีนับจากกด */
 const OPEN_MS = 432;
 const GUARD_ID = "warrior.guard";
-const GUARD_MP = skillMpCost(GUARD_ID);
+const GUARD_MP = skillMpCost(GUARD_ID, 1);
 
 const rtOf = (room: FieldRoom, p: TestPlayer) => (room as any).runtimes.get(p.sessionId);
 const mpOf = (room: FieldRoom, p: TestPlayer): number => rtOf(room, p).growth.mp;

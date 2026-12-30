@@ -11,6 +11,7 @@ import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, AUTO_SAVE_VERSION, autoBuffs, autoLo
 import { HotbarItems, hotbarJob } from "../src/logic/hotbar-items.ts";
 import { clearTarget } from "../src/logic/clear-target.ts";
 import { iconCut, sheetIconOf } from "../src/logic/skill-icon.ts";
+import { skillMpOf } from "../src/logic/novice-tree.ts";
 import { SkillQueue } from "../src/logic/skill-queue.ts";
 import { sceneWith } from "./scene-methods.ts";
 
@@ -166,8 +167,8 @@ test("each Cleric icon cuts its own cell without touching the neighbours", () =>
 const mob = (id: string, x: number) => ({ id, x, y: 0, alive: true });
 function field(o: Record<string, unknown> = {}, hidden: string[] = []) {
   const sent: any[] = [], notices: string[] = [];
-  const s = sceneWith(["private castCleric(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
-    classOfSkill, skillOf, clericKeyOf: keyOf, clericSupports: supports, BLESSING_REACH, clearTarget, MAGE_RANGE: 500, handsAllowCast: () => true,
+  const s = sceneWith(["private mpFor(", "private castCleric(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
+    classOfSkill, skillMpOf, skillOf, clericKeyOf: keyOf, clericSupports: supports, BLESSING_REACH, clearTarget, MAGE_RANGE: 500, handsAllowCast: () => true,
     MAGE_BUSY: "busy", MAGE_CASTING: "casting", SHOT_BLOCKED: "blocked", QUIET_REJECTS: new Set(["transferring"]), rejectText: (r: string) => r,
   });
   let n = 0;

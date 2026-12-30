@@ -25,6 +25,7 @@ import { bootFreePort } from "./boot-free-port.ts";
 import { makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts";
 
 import { createDurableServices } from "../../src/persistence/index.ts";
+import { MANA_BY_RANK } from "@upclass/shared/data/mana-ranks.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 const services = createDurableServices(":memory:");
 let server: ColyseusTestServer;
@@ -312,6 +313,26 @@ test("Rank 10 haste synchronizes the animation and hit, cooldown takes 18% off, 
   rt.growth.mp = byId.blessing.mp;
   await cast("blessing", undefined, 0);
   assert.equal(rt.growth.mp, 0);
+});
+test("G4.50 Cleric spells cost mana by rank: one short is refused and keeps the mana, exact is enough", async () => {
+  const { learn, cast, rt, events, cleric } = await complete();
+  await learn({ ...readyPlan, blessing: 10 });
+  const plan = MANA_BY_RANK.plan;
+  MANA_BY_RANK.plan = "medium";
+  try {
+    const refused = cleric.rejected.length;
+    rt.growth.mp = 24;
+    await cast("blessing", undefined, 0);
+    await until(() => cleric.rejected.length === refused + 1);
+    assert.equal(cleric.rejected.at(-1)!.reason, "no-mp");
+    assert.equal(rt.growth.mp, 24);
+    rt.growth.mp = 25;
+    await cast("blessing", undefined, 0);
+    await until(() => events("blessing", "cast").length === 1);
+    assert.equal(rt.growth.mp, 0);
+  } finally {
+    MANA_BY_RANK.plan = plan;
+  }
 });
 test("Tide without enemy contacts still heals but draws no return streams", async () => {
   const { room, cast, events } = await complete();

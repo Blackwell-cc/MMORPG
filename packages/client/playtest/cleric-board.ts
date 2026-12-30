@@ -1,3 +1,4 @@
+import { skillManaText } from "../src/logic/skill-mana.ts";
 import { SKILL_LINES, SKILL_NODES } from "../src/logic/skill-tree.ts";
 import { place } from "../src/ui/shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "../src/ui/skill-frame.ts";
@@ -294,7 +295,7 @@ export function createClericBoard(
     dt.pips.replaceChildren();
     for (let i = 0; i < s.max; i++) make("i", i < rank ? "on" : "", dt.pips);
     dt.effect.textContent = s.effect;
-    dt.mana.textContent = s.mp ? s.mp + " MP" : "ไม่ใช้";
+    dt.mana.textContent = skillManaText(`cleric.${current}`, rank) || "ไม่ใช้";
     dt.cooldown.textContent = s.cd ? cooldownMs(current, plan.bell) / 1000 + " วินาที" : "—";
     dt.cast.textContent = s.target;
     if (s.cd) {
