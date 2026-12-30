@@ -79,7 +79,7 @@ test("G5.90 the map pictures load quietly once the class quest can open, after t
   assert.match(warm, /if \(warm\) return;/);
   assert.match(warm, /\[PORTRAIT\.warrior!, \.\.\.covers, \.\.\.ARCHER_CAREER_PICTURES, \.\.\.MAGE_CAREER_PICTURES, \.\.\.ASSASSIN_CAREER_PICTURES, \.\.\.icons, advanced\]/);
   assert.match(warm, /afterCover\(\(\) => \{/);
-  assert.match(src("ui/warrior-career-style.ts"), /WARRIOR_CAREER_PICTURES = \{ covers: \[root \+ "v109-jobs\.png", rampart, standards\], advanced: tiles \}/);
+  assert.match(src("ui/warrior-career-style.ts"), /WARRIOR_CAREER_PICTURES = \{ covers: \[\.\.\.Object\.values\(warriorPortraits\), rampart, standards\], advanced: tiles \}/);
   assert.match(src("ui/archer-career.ts"), /ARCHER_CAREER_PICTURES = \[scenery\(1\), scenery\(2\), \.\.\.jobs\.map/);
 });
 

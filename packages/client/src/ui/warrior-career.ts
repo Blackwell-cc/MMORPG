@@ -4,7 +4,7 @@ import { el } from "./town-panels.ts";
 // G5.24 · V52 แบบ A และสมุด V53 แยกการดูข้อมูลออกจากการเปลี่ยนอาชีพและการใช้แต้ม
 import { SKILLS, type SkillKind } from "@upclass/shared/data/growth.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
-import { PORTRAIT_KEY } from "./warrior-career-style.ts";
+import { warriorPortraits } from "./warrior-career-style.ts";
 import { rankOf } from "../logic/skill-tree.ts";
 import { advancedSkills } from "./warrior-career-data.ts";
 import { NOT_OPEN_MAP, firstClassNote, type PathJob } from "../logic/class-path.ts";
@@ -21,10 +21,10 @@ interface Career {
 }
 const jobs: Career[] = [
   { id: "warrior", name: "นักรบ", english: "Warrior", tier: 1, role: "ดาบและโล่", summary: "กวาดดาบใส่ศัตรูเป็นกลุ่ม สลับใช้โล่ขัดจังหวะและเปิดทางให้ตัวเอง" },
-  { id: "blade", name: "อัศวินคมดาบ", english: "Blade Knight", tier: 2, from: "warrior", role: "โจมตีต่อเนื่อง", summary: "พุ่งตัดแนวศัตรูแล้วหมุนดาบกวาดฝูง ต่อคอมโบได้ขณะเคลื่อนที่" },
-  { id: "master", name: "จ้าวคมดาบ", english: "Swordmaster", tier: 3, from: "blade", role: "ปิดฉากรวดเร็ว", summary: "ใช้คมคู่ฟันรัวทั่วแนวหน้า แล้วปิดฉากศัตรูเลือดหนาด้วยการโจมตีหนัก" },
-  { id: "paladin", name: "พาลาดิน", english: "Paladin", tier: 2, from: "warrior", role: "แนวหน้าป้องกัน", summary: "ดึงศัตรูเข้าหาตัว ยกโล่รับแรงปะทะ แล้วกวาดทั้งฝูงด้วยคมแสง" },
-  { id: "royal", name: "พาลาดินหลวง", english: "Royal Paladin", tier: 3, from: "paladin", role: "พิทักษ์ปาร์ตี้", summary: "ยืนรับแรงโจมตีแทนเพื่อน รวบศัตรูไว้ในวงแล้วปล่อยแสงกวาดล้าง" },
+  { id: "berserker", name: "นักรบคลั่ง", english: "Berserker", tier: 2, from: "warrior", role: "ขวานคู่โจมตีต่อเนื่อง", summary: "พุ่งเข้ากลางฝูง สลับฟันด้วยขวานคู่เพื่อสะสมแรง ก่อนกวาดศัตรูรอบตัว" },
+  { id: "fenrir", name: "ราชันเฟนริร์", english: "Fenrir King", tier: 3, from: "berserker", role: "ไล่ล่าทำลายแนว", summary: "ขวานเพลิงคู่ทิ้งสะเก็ดไฟใส่ศัตรูที่อยู่ชิดกัน เมื่อโค่นเป้าหมายได้ก็ไล่ล่าตัวถัดไปทันที" },
+  { id: "lionKnight", name: "อัศวินราชสีห์", english: "Lion Knight", tier: 2, from: "warrior", role: "ดาบใหญ่และโล่", summary: "ยกโล่ราชสีห์รับแรงปะทะ กระแทกเปิดช่องแล้วกวาดดาบใหญ่ใส่ศัตรูตรงหน้า" },
+  { id: "marshal", name: "จอมทัพราชสีห์", english: "Lionheart Marshal", tier: 3, from: "lionKnight", role: "บัญชาการแนวหน้า", summary: "ตั้งโล่คุ้มกันเพื่อนร่วมทีม รวมศัตรูไว้ตรงหน้าแล้วสวนกลับด้วยดาบใหญ่" },
 ];
 /** (G5.84) ข้อมูลสายนักรบให้หน้าเส้นทางอาชีพของ Novice (ui/class-path-page.ts) */
 export const WARRIOR_PATH: readonly PathJob[] = jobs.map((j) => ({ id: j.id, name: j.name, english: j.english, tier: j.tier, ...(j.from ? { from: j.from } : {}), text: j.summary }));
@@ -37,21 +37,17 @@ interface CareerDeps extends CareerContext {
   select?(id: string): void;
 }
 
-let keyed = false;
-/** โหลดตัวกรองพื้นเขียว (667 ไบต์) ไว้ก่อนเปิดหน้า: เบราว์เซอร์เก็บไว้ตราบที่ยังมีชิ้นในหน้าใช้อยู่ (ชิ้นขนาด 0 มองไม่เห็น) */
-function warmKey() {
-  if (keyed) return;
-  keyed = true;
-  const probe = el("i", "", document.body);
-  probe.setAttribute("aria-hidden", "true");
-  probe.style.cssText = "position:absolute;width:0;height:0;pointer-events:none;filter:" + PORTRAIT_KEY;
-}
-
 function cover(parent: HTMLElement, job: Career) {
   parent.dataset.career = job.id;
   const scene = el("div", "ac-cover", parent);
   scene.setAttribute("aria-hidden", "true");
-  el("div", "wc-face", scene);
+  if (job.id === "warrior") {
+    el("div", "wc-face", scene);
+  } else {
+    const image = el("img", "wc-hero", scene);
+    image.alt = "";
+    image.src = warriorPortraits[job.id];
+  }
   lockSign(scene, job.tier);
 }
 
@@ -67,7 +63,6 @@ function profile(parent: HTMLElement, job: Career) {
 export class WarriorCareer extends CareerDialog<Career> {
   constructor(host: HTMLElement, private readonly deps: CareerDeps) {
     super(host, deps, "เส้นทางอาชีพนักรบ");
-    warmKey();
   }
 
   private level(tier: 1 | 2 | 3) {
@@ -104,8 +99,8 @@ export class WarriorCareer extends CareerDialog<Career> {
       card.dataset.tier = String(job.tier);
       cover(card, job);
       const body = el("div", "ac-label", card);
-      const blade = job.id === "blade" || job.id === "master";
-      el("small", "", body).textContent = job.tier === 1 ? this.level(1) : blade ? "สายคมดาบ" : "สายพิทักษ์";
+      const wolf = job.id === "berserker" || job.id === "fenrir";
+      el("small", "", body).textContent = job.tier === 1 ? this.level(1) : wolf ? "สายหมาป่า" : "สายราชสีห์";
       el("h3", "", body).textContent = job.name;
       el("strong", "", body).textContent = job.english;
       const tag = el("span", "wc-mobile-tier", body);
