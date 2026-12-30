@@ -33,7 +33,7 @@ import { compactState } from "../../packages/server/src/rooms/state.ts";
 import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
 import { serverStats } from "../../packages/server/src/beta/instrument.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
-import { startPickupSweeper, type FailedPickupPruner } from "../../packages/server/src/persistence/pickup-sweeper.ts";
+import { startPickupSweeper, type PickupPruner } from "../../packages/server/src/persistence/pickup-sweeper.ts";
 import { CommitTiming, activeCommitTiming } from "../../packages/server/src/persistence/commit-timing.ts";
 import { botIndex, botStartMap, mapSlot } from "./start-maps.mts";
 
@@ -173,14 +173,14 @@ function failedRows(): { n: number; ms: number } {
 }
 type SweepPass = { at: number; before: number; countMs: number; deleted: number; batches: number; batchMsTotal: number; batchMsMax: number };
 let pass: SweepPass | undefined;
-const watchedPruner: FailedPickupPruner = {
-  pruneFailedPickups(after, limit, before) {
+const watchedPruner: PickupPruner = {
+  prunePickups(after, limit, before, claimedBefore, claimedLimit) {
     if (after === 0) {
       const c = failedRows();
       pass = { at: Date.now(), before: c.n, countMs: c.ms, deleted: 0, batches: 0, batchMsTotal: 0, batchMsMax: 0 };
     }
     const t = performance.now();
-    const r = durable.save.pruneFailedPickups(after, limit, before);
+    const r = durable.save.prunePickups(after, limit, before, claimedBefore, claimedLimit);
     const ms = performance.now() - t;
     if (pass) {
       pass.deleted += r.deleted;

@@ -86,7 +86,7 @@ import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { decideName, decideRemake, nameLooksTaken } from "./name-choice.ts";
 import { REMAKE_CARD, REMAKE_CARD_CREATED_BEFORE } from "@upclass/shared/data/remake-card.ts";
 import { migrate } from "./schema.ts";
-import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
+import { isRandomDropId, MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { shmReader, type CommitTiming } from "./commit-timing.ts";
 import { CheckpointWorker, SQLITE_DEFAULT_AUTOCHECKPOINT, type CheckpointWorkerOptions } from "./checkpoint-worker.ts";
 import { blockListSql, commitFriendSql, findPlayerByNameSql, playerCardsSql, prepareFriendStatements, readFriendGraph, setBlockSql, type FriendStatements } from "./friend-sql.ts";
@@ -714,26 +714,45 @@ class SqliteSaveBackend implements SaveBackend {
   }
 
   /**
-   * (G18.76 แชมป์ ทีม H) ชุดเดียวของตัวกวาดผลเก็บของที่ล้ม (pickup-sweeper.ts): อ่านไม่เกิน limit แถวต่อจาก rowid after
-   * แล้วลบเฉพาะ ok = 0 ที่ created_at < before · คำสั่งลบตรวจ ok = 0 ซ้ำ ผลสำเร็จ (claimed_drop_id) จึงไม่ถูกลบแน่นอน
+   * (G18.76 แชมป์ ทีม H) ชุดเดียวของตัวกวาดผลเก็บของ (pickup-sweeper.ts): อ่านไม่เกิน limit แถวต่อจาก rowid after
+   * แล้วลบผลล้มที่ created_at < failedBefore และ (G18.116) ผลสำเร็จที่ created_at < claimedBefore เฉพาะของที่รหัสสุ่มต่อชิ้น
+   * รหัสถาวร (เยลลี่บทสอน ชุดทดลองเล่น) ไม่ถูกลบไม่ว่าเก่าแค่ไหน · คำสั่งลบตรวจ ok และ claimed_drop_id ซ้ำ
+   * ผลสำเร็จครบ claimedLimit แถว = จบชุดตรงนั้น ชุดหน้าอ่านต่อจากแถวนั้น
    * ไม่รอดิสก์: ไฟดับ = แถวที่ยังไม่ลบแค่อยู่ต่อ · ไฟล์ปิดแล้ว = จบ
    */
-  pruneFailedPickups(after: number, limit: number, before: number): RewardPruneBatch {
+  prunePickups(after: number, limit: number, failedBefore: number, claimedBefore: number, claimedLimit = limit): RewardPruneBatch {
     if (this.#closed) return { next: null, scanned: 0, deleted: 0 };
     assertInt(after, "after", 0);
     assertInt(limit, "limit", 1);
-    if (!Number.isSafeInteger(before)) throw new TypeError("before ต้องเป็นจำนวนเต็ม");
+    assertInt(claimedLimit, "claimedLimit", 1);
+    if (!Number.isSafeInteger(failedBefore) || !Number.isSafeInteger(claimedBefore)) throw new TypeError("เวลาตัดต้องเป็นจำนวนเต็ม");
     const rows = this.#q.pickupPage.all(after, limit);
-    const drop = rows.filter((row) => int(row, "ok") === 0 && int(row, "created_at") < before).map((row) => int(row, "rid"));
-    if (drop.length > 0) {
+    const failed: number[] = [];
+    const claimed: { rid: number; dropId: string }[] = [];
+    let last = after;
+    let scanned = 0;
+    for (const row of rows) {
+      if (claimed.length === claimedLimit) break;
+      last = int(row, "rid");
+      scanned++;
+      const at = int(row, "created_at");
+      if (int(row, "ok") === 0) {
+        if (at < failedBefore) failed.push(last);
+      } else if (at < claimedBefore) {
+        const dropId = str(row, "claimed_drop_id");
+        if (isRandomDropId(dropId)) claimed.push({ rid: last, dropId });
+      }
+    }
+    const deleted = failed.length + claimed.length;
+    if (deleted > 0) {
       this.#withoutDiskWait(() =>
-        this.#transaction("pruneFailedPickups", () => {
-          for (const rid of drop) this.#q.deleteFailedPickup.run(rid);
+        this.#transaction("prunePickups", () => {
+          for (const rid of failed) this.#q.deleteFailedPickup.run(rid);
+          for (const { rid, dropId } of claimed) this.#q.deleteClaimedPickup.run(rid, dropId);
         }),
       );
     }
-    const last = rows[rows.length - 1];
-    return { next: rows.length < limit || !last ? null : int(last, "rid"), scanned: rows.length, deleted: drop.length };
+    return { next: rows.length < limit && scanned === rows.length ? null : last, scanned, deleted };
   }
 
   /**
@@ -2102,9 +2121,10 @@ interface Statements {
   /** (G18.25) ใบรับรางวัลทีละหน้าตาม rowid ให้ตัวกวาด */
   rewardPage: Query;
   deleteRewardRow: StatementSync;
-  /** (G18.76) หน้าของตัวกวาดผลเก็บของที่ล้ม */
+  /** (G18.76 G18.116) หน้าของตัวกวาดผลเก็บของ */
   pickupPage: Query;
   deleteFailedPickup: StatementSync;
+  deleteClaimedPickup: StatementSync;
   tombstonePlayer: StatementSync;
   dropFriendLinksOf: StatementSync;
   dropFriendRequestsOf: StatementSync;
@@ -2213,8 +2233,9 @@ function prepareStatements(db: DatabaseSync): Statements {
     ),
     rewardPage: q("SELECT rowid AS rid, player_id, reward_id FROM applied_rewards WHERE rowid > ? ORDER BY rowid LIMIT ?"),
     deleteRewardRow: db.prepare("DELETE FROM applied_rewards WHERE rowid = ?"),
-    pickupPage: q("SELECT rowid AS rid, ok, created_at FROM pickup_requests WHERE rowid > ? ORDER BY rowid LIMIT ?"),
+    pickupPage: q("SELECT rowid AS rid, ok, claimed_drop_id, created_at FROM pickup_requests WHERE rowid > ? ORDER BY rowid LIMIT ?"),
     deleteFailedPickup: db.prepare("DELETE FROM pickup_requests WHERE rowid = ? AND ok = 0"),
+    deleteClaimedPickup: db.prepare("DELETE FROM pickup_requests WHERE rowid = ? AND ok = 1 AND claimed_drop_id = ?"),
     tombstonePlayer: db.prepare("UPDATE players SET player_key = ?, name_key = NULL, updated_at = ? WHERE player_id = ? AND player_key = ?"),
     dropFriendLinksOf: db.prepare("DELETE FROM friend_links WHERE player_id = ? OR friend_id = ?"),
     dropFriendRequestsOf: db.prepare("DELETE FROM friend_requests WHERE from_id = ? OR to_id = ?"),
