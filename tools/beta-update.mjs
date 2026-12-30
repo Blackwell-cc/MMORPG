@@ -37,7 +37,7 @@ import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, stamp
 import { standDown } from "./beta-keep.mjs";
 import { portOwner, wmiStart } from "./beta-win.mjs";
 import { stillSafeToClose } from "./beta-close-check.mjs";
-import { clearNotice, MINUTES_MAX, nextNews, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
+import { clearNotice, MINUTES_MAX, nextNews, releaseNews, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
 import { defaultStateFile, liveOrigins, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
@@ -534,6 +534,7 @@ async function main() {
       need(co.status === 0, `git checkout ${values.ref} ไม่ผ่าน: ${co.stderr.trim()}`);
       say(`ย้าย ${newRoot} ไปรุ่น ${git(newRoot, "rev-parse", "--short", "HEAD").stdout.trim()} (${values.ref})`);
     }
+    say(`Patch Note: ${await releaseNews(newRoot)}`);
     // ติดตั้งแล้วจาก package-lock เดียวกัน (npm ci เขียน node_modules/.package-lock.json) = ไม่ติดตั้งซ้ำ
     const lock = join(newRoot, "package-lock.json");
     const installed = join(newRoot, "node_modules/.package-lock.json");
@@ -594,6 +595,7 @@ async function main() {
     need(Number.isInteger(spare) && ![2567, 5173, 8080, 8090, c.fresh.port].includes(spare), `พอร์ตซ้อม ${spare} ใช้ไม่ได้`);
     need(!portOwner(spare), `พอร์ตซ้อม ${spare} มีโปรเซสใช้อยู่`);
     need(c.old, "ซ้อมต้องมี --old");
+    if (c.fresh.version !== c.old.version) say(`Patch Note: ${await releaseNews(newRoot, oldRoot)}`);
     const dir = join(tmpRoot, `beta-update-rehearse-${Date.now()}`);
     mkdirSync(dir, { recursive: true });
     try {
@@ -640,6 +642,9 @@ async function main() {
   if (mode === "start") {
     // (G17.25) เปิดเบต้าตอนพอร์ตว่าง: ไม่มีของเดิมให้ถอยกลับ ตรวจไม่ผ่าน = ปิดตัวที่เพิ่งเปิดแล้วบอกสภาพ
     need(!c.live && !c.owner, `พอร์ต ${c.fresh.port} มีเซิร์ฟเวอร์อยู่แล้ว (PID ${c.owner?.pid ?? "?"}) ใช้ go แทน`);
+    const remembered = readState(stateFile).state;
+    const previous = remembered?.version !== c.fresh.version ? remembered?.folder : undefined;
+    say(`Patch Note: ${await releaseNews(newRoot, previous)}`);
     cancelRestart(c.fresh.saveFile);
     // สำเนาไฟล์เซฟดิบ (รวม -wal -shm) ก่อน: ไม่มีโปรเซสเปิดเซฟ คัดลอกตรงได้ครบ (กันพลาดก่อนเซิร์ฟเวอร์รวม WAL)
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
@@ -696,6 +701,7 @@ async function main() {
   need(Number.isInteger(pid) && pid > 0, "go ต้องใส่ --pid <PID ของเซิร์ฟเวอร์เดิม> (ดูจาก check)");
   need(c.old, "go ต้องมี --old สำหรับถอยกลับ");
   need(c.live, "เซิร์ฟเวอร์เดิมไม่ตอบ /health");
+  if (c.fresh.version !== c.live.version) say(`Patch Note: ${await releaseNews(newRoot, oldRoot)}`);
   // --announced: เจ้าของให้ปิดตอนยังมีคนเล่นได้ แต่ต้องประกาศในเกมจนครบเวลาก่อน
   const late = values.announced ? notDue(noticeFile(c.fresh.saveFile)) : "";
   need(c.live.players === 0 || late === undefined, `ยังมีผู้เล่น ${c.live.players} คน ไม่อัปเดต${late ? ` (${late})` : ""}`);

@@ -4,6 +4,7 @@
 // - ปุ่มพับกล่องเควส จำไว้ในเครื่อง
 // ไม่ตัดสินผลใดเอง: ทุกปุ่มเรียกคำสั่งเดิมของ HUD
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
+import { PATCH_NOTE_ICON } from "./patch-note-window.ts";
 import { ICON } from "../art/hud/paint.ts";
 import type { Box } from "../art/hud/v34-layout.ts";
 import type { TouchHud } from "../logic/touch-hud.ts";
@@ -24,6 +25,7 @@ export const TOUCH_TH = {
 export interface TouchBarDeps {
   bag(): void;
   character(): void;
+  patchNotes(): void;
   auto(settings: boolean): void;
   /** เปิดหรือปิดเมนู 4 × 2 เดิม */
   showMenu(open: boolean): void;
@@ -116,6 +118,15 @@ export class TouchHudBar {
       deps.auto(true);
     });
     this.miniBtn = extra("", () => this.setFold("mini", !this.fold.mini));
+    const patch = extra("บันทึกอัปเดต", () => {
+      this.setOpen(false);
+      deps.patchNotes();
+    });
+    const patchIcon = document.createElement("img");
+    patchIcon.src = PATCH_NOTE_ICON;
+    patchIcon.alt = "";
+    patchIcon.className = "pn-menu-icon";
+    patch.prepend(patchIcon);
 
     this.questToggle = el("button", "tch-quest", root);
     this.questToggle.type = "button";
