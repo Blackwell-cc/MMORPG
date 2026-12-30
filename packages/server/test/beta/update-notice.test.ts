@@ -276,3 +276,30 @@ test("(G17.55) ประกาศพร้อมรายละเอียด�
   rmSync(file, { force: true });
   await hub.check();
 });
+
+// G15.64: a new deployment must retain the archived ids and add a new latest id.
+test("Patch Note release guard rejects missing, repeated and invalid archived entries", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "upclass-patch-guard-"));
+  const fixture = (name: string, entries: readonly unknown[]) => {
+    const path = join(folder, name, "packages", "shared", "src");
+    mkdirSync(path, { recursive: true });
+    // Real validator, with a unique fixture archive per candidate.
+    const source = readFileSync(join(root, "packages/shared/src/update-news.ts"), "utf8");
+    const start = source.indexOf("export const UPDATE_NEWS: readonly UpdateNews[] = [");
+    const end = source.indexOf("\n];", start) + 3;
+    writeFileSync(join(path, "update-news.ts"), source.slice(0, start) + `export const UPDATE_NEWS: readonly UpdateNews[] = ${JSON.stringify(entries)};` + source.slice(end));
+    return join(folder, name);
+  };
+  try {
+    const old = UPDATE_NEWS.slice(1);
+    const previous = fixture("previous", old);
+    assert.equal(await tool.releaseNews(fixture("good", UPDATE_NEWS), previous), UPDATE_NEWS[0]!.id);
+    await assert.rejects(tool.releaseNews(fixture("same", old), previous), /Patch Note ของรุ่นใหม่/);
+    await assert.rejects(tool.releaseNews(fixture("missing", UPDATE_NEWS.slice(0, -1)), previous), /ย้อนหลังหาย/);
+    await assert.rejects(tool.releaseNews(fixture("empty", [])), /ยังไม่มีรายการ/);
+    const invalid = [...UPDATE_NEWS.slice(0, -1), { ...UPDATE_NEWS.at(-1), items: ["https://example.com"] }];
+    await assert.rejects(tool.releaseNews(fixture("invalid", invalid), previous), /รายการอัปเดตใช้ไม่ได้/);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
