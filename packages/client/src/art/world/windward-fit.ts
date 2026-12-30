@@ -79,10 +79,32 @@ const jackets={
     pad:[1006,353,.83,"M937 381 Q974 322 990 314 Q1035 304 1062 349 L1048 368 L1038 361 L1021 383 L1003 374 L982 388 L964 375Z"]},
   assassin:{base:"#20272d",chest:[1467,414,.9,"M1429 361 L1436 339 L1467 339 L1506 336 L1524 367 L1510 384 L1515 405 L1515 424 L1541 468 L1503 453 L1485 433 L1470 425 L1456 454 L1399 477 L1424 427 L1424 388Z"],
     pad:[1397,349,.9,"M1344 365 Q1389 301 1411 322 Q1432 330 1441 358 L1426 364 L1406 357 L1353 380 L1366 359Z"]},
-  cleric:{base:"#edd5aa",chest:[1832,402,.84,"M1768 346 L1797 353 L1854 354 L1875 358 L1874 390 L1873 442 L1893 507 L1850 494 L1843 520 L1810 516 L1803 549 L1745 528 L1784 421Z"],
+  cleric:{base:"#edd5aa",chest:[1832,402,.84,"M1790 382 L1874 382 L1874 390 L1873 442 L1893 507 L1850 494 L1843 520 L1810 516 L1803 549 L1745 528 L1784 421Z"],
     pad:undefined}
 } satisfies Record<string,{base:string;chest:Cut;pad:Cut|undefined}>;
 type Role=keyof typeof jackets;
+
+// The collar, clasp and both shoulders are one continuous piece. Match
+// the widths of the two stoles and join them just above the belt.
+function clericMantle(c:Ctx,r:Rig,p:Piece){
+  at(c,r.chest);
+  // Leave the original lower coat at its original scale; the artwork
+  // changes vertical scale at y=384, above the buckle and below the folds.
+  c.translate(0,(384-402)*.84*.77);
+  c.scale(.92*.84,1.02);
+  const cloth:Cut=[1832,384,1,
+    "M1724 351 Q1732 342 1741 340 Q1746 325 1761 321 Q1767 305 1796 309 L1793 294 Q1837 306 1855 303 L1873 300 L1871 311 Q1893 308 1900 323 Q1918 328 1927 348 L1903 356 L1874 353 L1873 384 L1790 384 L1796 363 C1763 362 1750 352 1724 354Z"];
+  // Fan out the near shoulder over the staff arm, keeping the gold clasp
+  // and the strip that runs into the belt on the same centre line.
+  c.save();
+  c.beginPath();c.rect(-42,-100,150,106);c.clip();
+  stamp(c,p.image,cloth);
+  c.restore();
+  c.translate(-41.5,0);c.scale(1.18,1);c.translate(41.5,0);
+  c.beginPath();c.rect(-120,-100,78.5,106);c.clip();
+  stamp(c,p.image,cloth);
+  c.restore();
+}
 
 function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
   const b=r[side],near=side==="right",covered="cover" in b && b.cover;
@@ -93,7 +115,15 @@ function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
   const {shoulder:s,elbow:e,hand:h}=b;
   const colors=role==="warrior"?["#301e1a","#855039","#422722"]:role==="cleric"?["#162b39","#395667","#1a2637"]:["#132238","#287487","#153452"];
   if(!short){
-    const line=new Path2D();line.moveTo(s.x,s.y);line.lineTo(e.x,e.y);
+    const line=new Path2D();
+    // Keep the round cap of the upper sleeve inside the mantle, even when
+    // the staff is raised. The elbow and the hand retain their own sockets.
+    if(role==="cleric"){
+      const angle=r.chest.a*Math.PI/180;
+      const inset=near?6:-9;
+      line.moveTo(s.x+inset*Math.cos(angle)-24*Math.sin(angle),s.y+inset*Math.sin(angle)+24*Math.cos(angle));
+    }else line.moveTo(s.x,s.y);
+    line.lineTo(e.x,e.y);
     if(!covered)line.lineTo(h.x,h.y);
     const gradient=c.createLinearGradient(e.x-17,e.y-8,e.x+14,e.y+8);
     colors.forEach((t,i)=>gradient.addColorStop(i/2,t));
@@ -133,13 +163,7 @@ function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
   }
   c.restore();
   if(role==="cleric"){
-    // The mantle belongs over both sleeves and under the chin.
-    if(near){
-      at(c,r.chest);
-      fill(c,"M-96 -61 Q-82 -112 -53 -100 L-26 -92 L28 -95 Q57 -105 79 -57 L40 -53 L14 -66 L-54 -50Z","#fce7c4");
-      stamp(c,p.image,[1833,407,.90,"M1728 347 Q1754 295 1801 310 L1795 292 Q1831 309 1874 303 L1867 323 Q1908 318 1927 349 L1893 361 L1863 354 L1854 359 L1841 351 Q1774 377 1728 347Z"]);
-      c.restore();
-    }
+    if(near)clericMantle(c,r,p);
     return;
   }
   at(c,b.shoulder);c.rotate((r.chest.a-b.shoulder.a)*Math.PI/180);
@@ -175,10 +199,18 @@ export function windJacket(piece:Piece,base:Base){
     chest(c:Ctx,r:Rig){
       at(c,r.chest);
       if(role!=="assassin")tails(c,piece,role);
-      fill(c,"M-47 -86 Q-42 -108 -19 -104 L4 -93 L26 -107 L52 -81 L42 -29 L49 9 L20 19 L-47 13 L-42 -32Z",cut.base);
+      if(role==="cleric"){
+        fill(c,"M-28 -45 L30 -45 L33 8 H-31Z",cut.base);
+        fill(c,"M-23 -127 L-25 -97 M25 -126 L26 -95","transparent","#42251c",2.4);
+      }
+      else fill(c,"M-47 -86 Q-42 -108 -19 -104 L4 -93 L26 -107 L52 -81 L42 -29 L49 9 L20 19 L-47 13 L-42 -32Z",cut.base);
       if(role==="cleric"){
         c.save();c.scale(.92,.77);c.translate(19,0);c.scale(-1,1);
-        stamp(c,piece.image,[1832,402,.84,"M1801 349 L1829 351 L1811 553 L1745 534 L1786 420Z"]);
+        // Continue the far stole under the book shoulder when the arm swings out.
+        c.save();c.translate(0,6);c.scale(1,1.65);
+        stamp(c,piece.image,[1832,409,.84,"M1795 364 L1820 364 L1813 411 L1785 411Z"]);
+        c.restore();
+        stamp(c,piece.image,[1832,402,.84,"M1785 409 L1813 409 L1811 553 L1745 534 L1786 420Z"]);
         c.restore();
       }
       c.save();
