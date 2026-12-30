@@ -337,6 +337,13 @@ type PlanInput = {
   /** (G12.29) มอนตัวนี้กำลังตีเราอยู่ไหม (ThreatWatch) · ไม่ส่งมา = ไม่มีตัวไหน */
   threat?: ((id: string) => boolean) | undefined;
 };
+/**
+ * (G12.31) ค่าที่ใช้จริงในรอบที่เปิดเองเมื่อนำทางเควสถึงจุดล่า: ล่ามอนของเควสด้วยแม้ไม่ได้ติ๊ก และไม่ตามเพื่อน (นำทางเควส = เลิกติดตามแล้ว)
+ * ใช้เฉพาะรอบนั้น ไม่เขียนทับค่าที่ผู้เล่นบันทึกไว้
+ */
+export function questChoice(config: AutoChoice, hunt: Pick<QuestHunt, "typeId" | "typeIds"> | undefined): AutoChoice {
+  return hunt ? { ...config, follow: false, targets: [...new Set([...config.targets, ...(hunt.typeIds ?? [hunt.typeId])])] } : config;
+}
 export type HuntOrder =
   | {kind:"pickup"; id:string}
   /** loot (G12.27) = เดินไปเก็บของในโหมดตีให้หมดก่อน */

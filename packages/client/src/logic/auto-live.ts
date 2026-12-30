@@ -85,6 +85,14 @@ export const THREAT_MS = 5000;
  */
 export class ThreatWatch {
   private readonly until = new Map<string, number>();
+  /** (G12.31) โดนตีจริงครั้งล่าสุดเมื่อไร (ไม่นับแค่ถูกง้างใส่) */
+  private hurtAt = Number.NEGATIVE_INFINITY;
+  hurt(id: string, now: number): void {
+    this.struck(id, now);
+    this.hurtAt = now;
+  }
+  /** (G12.31) เพิ่งโดนมอนตีภายในเวลานี้ไหม */
+  hurtWithin(ms: number, now: number): boolean { return now - this.hurtAt <= ms; }
   struck(id: string, now: number): void { this.until.set(id, now + THREAT_MS); }
   has(id: string, now: number): boolean { return now < (this.until.get(id) ?? Number.NEGATIVE_INFINITY); }
   hold(id: string, now: number): void { if (this.has(id, now)) this.struck(id, now); }

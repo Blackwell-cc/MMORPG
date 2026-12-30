@@ -13,7 +13,7 @@ import { KNIFE_HOLD } from "@upclass/shared/data/assassin.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
-  autoJump, huntTypes, autoBuffs, autoSkillRank, AUTO_RADIUS,
+  autoJump, huntTypes, autoBuffs, autoSkillRank, questChoice, AUTO_RADIUS,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
@@ -26,6 +26,7 @@ import { huntRing, ringOnView, type HuntRing } from "../logic/hunt-ring.ts";
 import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
 import { loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
 import { playerSlot } from "../logic/player-slot.ts";
+import { handWords } from "../logic/touch-mode.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
 import type { FieldStateLike } from "../net/link.ts";
 import { AutoRangeBar } from "../ui/auto-range-bar.ts";
@@ -76,6 +77,8 @@ interface Host {
   castBusy?():boolean;
   /** (G12.20) เป้าล่าของเควสหลักที่ตามอยู่ (ยังไม่ครบ) · ไม่มี = เลือกตัวใกล้สุดเหมือนเดิม */
   questHunt?():QuestHunt|undefined;
+  /** (G12.31) แมพนี้ไม่มีเป้าล่าของเควสนี้แล้ว: ไปส่งได้ หรือมีขั้นต่อไป · undefined = ไม่ใช่เควสที่ตามอยู่ หรือยังไม่รู้ */
+  afterHunt?(questId:string):"submit"|"next"|undefined;
   cancel():void;
   act(order:HuntOrder,now:number):boolean;
 }
@@ -92,7 +95,13 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
   /** (G12.22) ขอเก็บของครั้งต่อไปได้เมื่อไร */
   lootAt?:number;
   /** (G12.27) โหมดตีให้หมดก่อน: กำลังเดินเก็บอยู่ · ตีปิดตัวที่ค้างระหว่างเก็บแล้วเก็บต่อ */
-  loot?:LootPhase | undefined };
+  loot?:LootPhase | undefined;
+  /** (G12.31) รอบนี้เปิดเองเมื่อนำทางเควสถึงจุดล่า: ล่าชนิดนี้ด้วยแม้ไม่ได้ติ๊ก (questChoice) */
+  hunt?:QuestHunt;
+  /** (G12.31) เควสที่กำลังล่าให้ในรอบนี้ · ครบแล้วบอกครั้งเดียวและล่าต่อ */
+  questId?:string };
+/** (G12.31) โดนมอนตีภายในเท่านี้ก่อนหน้า = กำลังโดนตีอยู่ */
+const HURT_MS = 1000;
 
 /** ผู้ช่วยส่งคำสั่งผ่านเส้นทางเดียวกับผู้เล่น ไม่มี timer ทำงานหลังปิดฉาก */
 export class AutoControl {
@@ -179,7 +188,14 @@ export class AutoControl {
   /** (G12.29) มอนที่กำลังตีเรา · จำไว้แม้ยังไม่เปิด AUTO (เปิดกลางวงแล้วสู้ตัวนั้นก่อนเลย) */
   private readonly threats = new ThreatWatch();
   /** (G12.29) มอนตัวนี้ง้างท่าใส่เรา หรือตีโดนเรา (ฉากส่งต่อจากเหตุการณ์ของห้อง) */
-  struck(monsterId:string) { this.threats.struck(monsterId, performance.now()); }
+  struck(monsterId:string, hit = false) {
+    if (hit) this.threats.hurt(monsterId, performance.now());
+    else this.threats.struck(monsterId, performance.now());
+  }
+  /** (G12.31) เพิ่งโดนมอนตี (ฉากใช้ตอนนำทางเควสใกล้ถึงจุดล่า) */
+  get hurtNow() { return this.threats.hurtWithin(HURT_MS, performance.now()); }
+  /** ค่าตั้งที่รอบนี้ใช้จริง */
+  private get live():AutoChoice { return questChoice(this.config, this.run?.hunt); }
   /** (G12.23) บัฟที่ยังมีผลและที่เพิ่งขอ */
   private readonly buffs = new BuffClock();
   private buffSession: string | undefined;
@@ -215,7 +231,7 @@ export class AutoControl {
    */
   ring(mapId:string, me:Point|undefined, view:{x:number;y:number;width:number;height:number}):HuntRing|undefined {
     if (this.range.isOpen && this.configMap !== mapId) this.range.close();
-    const ring = huntRing({config:this.config,setting:this.range.isOpen,origin:this.run?.origin,me,friend:this.config.follow ? this.host.party.followPos() : undefined});
+    const ring = huntRing({config:this.live,setting:this.range.isOpen,origin:this.run?.origin,me,friend:this.live.follow ? this.host.party.followPos() : undefined});
     if (ring?.strong) this.range.setWide(ringOnView(ring, view) === "within");
     return ring;
   }
@@ -242,34 +258,17 @@ export class AutoControl {
     const mapId = s.state.mapId;
     const types = this.typesOf(mapId, s.state);
     if (this.configMap !== mapId || !this.run) this.load(mapId, types, true);
-    const start = ():string|undefined => {
-      const cur = h.read();
-      const { me } = cur;
-      if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
-        return "ตัวละครยังไม่พร้อม";
-      if (cur.state.mapId !== mapId) return "ย้ายแมพแล้ว เปิดหน้าตั้งค่าใหม่";
-      if (!types.length) return "ไม่มีมอนสเตอร์ให้ล่าในแมพนี้";
-      const error = this.problem(this.config, cur);
-      if (error) return error;
-      // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (handsAllowCast)
-      if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return me.archerTrial ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา";
-      h.cancel();
-      this.run = {mapId,origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0};
-      this.avoid.clear();
-      this.stalled.clear();
-      this.stall.clear();
-      this.coins.start(performance.now());
-      h.hud.setAuto?.(true);
-      h.hud.notice("AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
-      return undefined;
-    };
+    const start = () => this.begin(mapId, types);
     // (G12.15) ทุกการเปลี่ยนในหน้าต่างมีผลทันที: ล่าอยู่ใช้ค่าใหม่ตั้งแต่การตัดสินใจครั้งถัดไป · จุดเริ่ม (origin) ไม่เปลี่ยน
     const change = (draft:AutoChoice):string|undefined => {
       if (this.configMap !== mapId) return "ย้ายแมพแล้ว เปิดหน้าตั้งค่าใหม่";
+      const was = this.config;
       const config = autoLiveChoice(draft, types);
       this.config = config;
       this.saver.push({mapId, config});
-      return this.problem(config, h.read());
+      // (G12.31) ผู้เล่นเปลี่ยนมอนที่ล่าหรือล่าตามเพื่อนเองระหว่างรอบของเควส: ใช้ตามที่เลือกตั้งแต่ตอนนี้
+      if (this.run?.hunt && (config.follow !== was.follow || config.targets.join() !== was.targets.join())) delete this.run.hunt;
+      return this.problem(this.live, h.read());
     };
     const go = ():string|undefined => {
       if (!this.run) return start();
@@ -284,8 +283,62 @@ export class AutoControl {
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
       ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
-      following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.config, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); },
+      following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.live, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); },
       advanced,range:page=>this.adjustRange(mapId,page)});
+  }
+
+  /** เริ่มล่า ทางเดียวของปุ่ม AUTO ปุ่มเริ่มล่าในหน้าตั้งค่า และ (G12.31) เปิดเองที่จุดล่าของเควส (hunt) · คืนเหตุผลถ้าเริ่มไม่ได้ */
+  private begin(mapId:string, types:readonly string[], hunt?:QuestHunt):string|undefined {
+    const h = this.host;
+    const cur = h.read();
+    const { me } = cur;
+    if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
+      return "ตัวละครยังไม่พร้อม";
+    if (cur.state.mapId !== mapId) return "ย้ายแมพแล้ว เปิดหน้าตั้งค่าใหม่";
+    if (!types.length && !hunt) return "ไม่มีมอนสเตอร์ให้ล่าในแมพนี้";
+    const error = this.problem(questChoice(this.config, hunt), cur);
+    if (error) return error;
+    // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (handsAllowCast)
+    if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return me.archerTrial ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา";
+    h.cancel();
+    this.run = {mapId,origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0,...(hunt && {hunt})};
+    this.avoid.clear();
+    this.stalled.clear();
+    this.stall.clear();
+    this.coins.start(performance.now());
+    h.hud.setAuto?.(true);
+    h.hud.notice(hunt ? "ถึงจุดล่าแล้ว เปิด AUTO ให้" + (this.config.hold ? " · ยืนอยู่กับที่ตามที่ตั้งไว้" : "") : "AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
+    return undefined;
+  }
+
+  private nearGate(mapId:string, me:Point) {
+    return !!layoutFor(mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75);
+  }
+
+  /** (G12.31) รอปิดหน้าต่างอยู่ล่าสุดเมื่อไร (บอกครั้งเดียวต่อการรอหนึ่งครั้ง) */
+  private questWaitAt = Number.NEGATIVE_INFINITY;
+  /**
+   * (G12.31 เจ้าของสั่ง 30 ธ.ค. 2026) นำทางเควสถึงจุดล่าแล้ว เปิด AUTO ให้เลย (เดิมยืนเฉย ๆ โดนมอนตีจนล้ม)
+   * เงื่อนไขเดียวกับกดปุ่ม AUTO · คืน false = ยังไม่พร้อม (หน้าต่างอื่นเปิดค้าง สัญญาณหลุดชั่วครู่) ให้ฉากลองใหม่เฟรมหน้า
+   */
+  startForQuest(hunt:QuestHunt):boolean {
+    if (this.run) return true;
+    const h = this.host, s = h.read();
+    if (!s.state?.mapId || !s.me || !s.connected) return false;
+    if (s.me.hp <= 0) return true;
+    if (s.blocked || this.open) {
+      const now = performance.now();
+      if (now - this.questWaitAt > 2000) h.hud.notice("ถึงจุดล่าแล้ว · ปิดหน้าต่าง แล้ว AUTO จะเริ่มให้", "info");
+      this.questWaitAt = now;
+      return false;
+    }
+    const mapId = s.state.mapId;
+    const types = this.typesOf(mapId, s.state);
+    this.load(mapId, types, true);
+    // สองข้อนี้ปุ่ม AUTO เริ่มแล้วหยุดเองทันทีใน tick: ที่นี่บอกเหตุผลแทนข้อความว่าเปิดให้แล้ว
+    const error = huntSupplies(this.config, s.me, s.mp, s.maxMp, s.bag).stop ?? (this.nearGate(mapId, s.me) ? "อยู่ใกล้ประตูย้ายแผนที่" : this.begin(mapId, types, hunt));
+    if (error) h.hud.notice("ถึงจุดล่าแล้ว แต่เปิด AUTO ไม่ได้ · " + error, "warn");
+    return true;
   }
 
   /** (G5.121 เจ้าของสั่ง 29 ธ.ค.) สกิลที่เพิ่งเรียน: ติ๊กให้ AUTO ใช้เลย · ติดตัวหรือกดเองเท่านั้น = ข้าม */
@@ -371,7 +424,7 @@ export class AutoControl {
       if (this.area.on) this.syncArea(undefined, now);
       return;
     }
-    const h = this.host, c = this.config;
+    const h = this.host, c = this.live;
     const cur = h.read();
     const {state,me,connected,bag,ranks,serverNow,mp,maxMp} = cur;
     // (G12.15) ห้องหรือตัวเราหายจากสถานะ หรือหลุดชั่วครู่: รอได้ AUTO_BLIP_MS แล้วค่อยหยุด · ย้ายแมพจริงหยุดทันที
@@ -387,7 +440,7 @@ export class AutoControl {
       this.buffs.clear();
       return this.stop("ตัวละครล้ม");
     }
-    if (layoutFor(state.mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75))
+    if (this.nearGate(state.mapId, me))
       return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
     if (c.leave && r.party && r.party !== h.party.partyId()) return this.stop("ออกจากปาร์ตี้");
     if (r.following !== h.party.followingId()) return this.stop("เปลี่ยนการติดตาม");
@@ -460,6 +513,17 @@ export class AutoControl {
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
     releaseStalled(this.stalled, this.avoid, id => mobs.some(m => m.id === id));
+    // (G12.31) เควสล่าครบแล้ว: ล่าต่อ แค่บอกครั้งเดียวว่าไปส่งได้
+    const quest = h.questHunt?.();
+    if (quest?.questId) r.questId = quest.questId;
+    else if (r.questId) {
+      const after = h.afterHunt?.(r.questId);
+      if (after) {
+        delete r.questId;
+        const why = after === "submit" ? "ไปส่งเควส" : "ไปทำขั้นต่อไป";
+        h.hud.notice("ล่าครบแล้ว · " + handWords("กดนำทางหรือ E ", "แตะนำทาง") + why, "good");
+      }
+    }
     this.threats.keep(id => mobs.some(m => m.id === id), now);
     const drops = this.dropList(cur);
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
@@ -476,7 +540,7 @@ export class AutoControl {
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
     const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest:h.questHunt?.(),stepBack,collecting:r.loot});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest,stepBack,collecting:r.loot});
     r.loot = keepPhase(r.loot, order, r.focus);
     // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
     if (order.kind === "pickup") {

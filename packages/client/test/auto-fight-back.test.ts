@@ -90,5 +90,5 @@ test("who hit us is remembered for 5 s after the last blow, longer only while we
 test("wiring: both the wind-up aimed at us and the blow itself reach AUTO", () => {
   const field = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(field, /if \(e\.actorKind === "monster" && e\.targetId === this\.link\.sessionId\) this\.auto\.struck\(e\.actorId\);/);
-  assert.match(field, /if \(striker !== undefined && this\.monsters\.has\(striker\)\) this\.auto\.struck\(striker\);/);
+  assert.match(field, /if \(striker !== undefined && this\.monsters\.has\(striker\)\) this\.auto\.struck\(striker, !e\.dodged\);/);
 });
