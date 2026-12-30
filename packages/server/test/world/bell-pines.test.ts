@@ -11,7 +11,7 @@ test("Bell Pines · independent switch, west trail follows Plum Ridge, fallback 
   assert.equal(PINES_OPEN,process.env.UPCLASS_BELL_PINES==="1");
   assert.equal(roomForMap(pines.id),PINES_OPEN?ROOM_PINES:undefined);
   assert.equal(entryMapFor(pines.id),PINES_OPEN?pines.id:TOWN_01.id);
-  assert.deepEqual(pines.links!.filter(g=>g.to).map(g=>g.id),[...(PINES_OPEN?["meadow-towers"]:[]),...(CLOUDWING_OPEN?["ridge"]:[]),...(PLUM_OPEN?["trail"]:[]),...(JADECRAG_OPEN?["beacons"]:[])]);
+  assert.deepEqual(pines.links!.filter(g=>g.to).map(g=>g.id),[...(PINES_OPEN?["meadow-towers"]:[]),...(CLOUDWING_OPEN?["ridge"]:[]),...(PLUM_OPEN&&PINES_OPEN?["trail"]:[]),...(JADECRAG_OPEN?["beacons"]:[])]);
   for(const g of pines.links!){
     assert.equal(checkLinks(g.arrive,pines),null);
     if(!g.to)assert.equal(checkLinks(g,pines),null);

@@ -7,11 +7,11 @@ import { entryMapFor } from "../../src/world/entry.ts";
 import { arrivalPoint, checkLinks, LinkWatcher } from "../../src/world/links.ts";
 import { TransferDesk } from "../../src/world/transfer-desk.ts";
 
-test("Plum Ridge · both neighbours required, west requires Sun Ruins",()=>{
-  assert.equal(PLUM_OPEN,PINES_OPEN && HOLLOWWOOD_OPEN && process.env.UPCLASS_PLUM_RIDGE==="1");
+test("Plum Ridge · Hollowwood required, other two gates follow their destination",()=>{
+  assert.equal(PLUM_OPEN,HOLLOWWOOD_OPEN && process.env.UPCLASS_PLUM_RIDGE==="1");
   assert.equal(roomForMap(ridge.id),PLUM_OPEN?ROOM_PLUM:undefined);
   assert.equal(entryMapFor(ridge.id),PLUM_OPEN?ridge.id:TOWN_01.id);
-  assert.deepEqual(ridge.links!.filter(g=>g.to).map(g=>g.id),SUN_OPEN?["pine-trail","root-arch","ruins"]:PLUM_OPEN?["pine-trail","root-arch"]:[]);
+  assert.deepEqual(ridge.links!.filter(g=>g.to).map(g=>g.id),PLUM_OPEN?[...(PINES_OPEN?["pine-trail"]:[]),"root-arch",...(SUN_OPEN?["ruins"]:[])]:[]);
   for(const g of ridge.links!){
     assert.equal(checkLinks(g.arrive,ridge),null);
     if(!g.to)assert.equal(checkLinks(g,ridge),null);
@@ -21,7 +21,7 @@ test("Plum Ridge · both neighbours required, west requires Sun Ruins",()=>{
 });
 
 for (const [a,keyA,b,keyB,open] of [
-  [ridge,"pine-trail",pines,"trail",PLUM_OPEN],
+  [ridge,"pine-trail",pines,"trail",PLUM_OPEN&&PINES_OPEN],
   [ridge,"root-arch",grove,"plum-pass",PLUM_OPEN],
 ] as const) {
   test("both directions, correct landing, no repeat ticket: "+keyA,()=>{

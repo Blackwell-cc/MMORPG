@@ -1,4 +1,15 @@
-document.body.style.background='rgba(6,24,26,.61)'
+// The frame spans the viewport. Keep the real game slots visible below the skill board.
+function slots(){
+ return [...parent.document.querySelectorAll('.ahud-hit[data-key]')].filter(b=>b.offsetWidth&&b.offsetHeight)
+}
+function barTop(){
+ const top=Math.min(innerHeight,...slots().map(b=>b.getBoundingClientRect().top))
+ document.body.style.background='linear-gradient(#06181a99 '+(top-12)+'px, transparent '+top+'px)'
+ return top
+}
+let key='',skyKey='',drag
+const usable=i=>i===0||i===2&&plan[1]===5
+
 const send=(type,rank)=>parent.postMessage({type,rank},location.origin)
 function leave(){send('close')}
 place(mode,642,12,154,40)
@@ -10,11 +21,12 @@ ui.career.textContent='รอยร้าวมังกร ›'
 ui.career.onclick=fracture
 mode.textContent='แรงทะลวง'
 mode.onclick=()=>select(1)
-ui.points.textContent='ทดลองได้ 2 / 12 สกิล'
+ui.points.textContent='ทดลองได้ 3 / 12 สกิล'
 ui.legend.querySelector('.learned').lastChild.textContent='ใช้งานอยู่'
 ui.legend.querySelector('.ready').lastChild.textContent='ปิดอยู่'
 ui.legend.querySelector('.locked').lastChild.textContent='ดูข้อมูล'
 ui.legend.querySelector('.skw-legend-note').textContent='ป้ายใต้สกิล · เงื่อนไขจาก Archer'
+skills[2].desc='ชาร์จ 0.77 วิ มังกรทะลุแนวกว้าง เป้าที่มีรอยร้าวครบ 3 ชั้นจะระเบิดรับดาเมจเพิ่มแล้วล้างชั้น'
 skills[1].desc='ศรเขี้ยวมังกรแรงขึ้นทุกครั้งที่ทะลุเป้าตรง ตัวแรกได้ดาเมจปกติ โบนัสสูงสุดที่ตัวที่ 4 ไม่นับคมลมด้านข้าง'
 skills[0].desc='ชาร์จ 0.55 วิ ยิงทะลุแนวศัตรู แตกคมลมสองข้างและสร้างรอยร้าว 5 วิ เพิ่มดาเมจชั้นละ 4% สูงสุด 3 ชั้น'
 function openBase(i){
@@ -34,13 +46,27 @@ function controls(){
    values[0].lastChild.textContent='ไม่มีโบนัส'
    values[1].firstChild.textContent='ปัจจุบัน · Lv. 5'
  }
- dt.status.textContent=passive?'ปรับแรงทะลวงได้ทันที · ลดถึง 0 เพื่อปิดโบนัส':pick===0?'ล็อกไว้ที่ Lv.5 · เล็งตามแนวมอนสเตอร์แล้วกด 2':'ดูรายละเอียดได้ · ยังไม่เปิดใช้ในสนามรอบนี้'
+ dt.status.textContent=passive?'ติดตัวอัตโนมัติ · ลากศรเขี้ยวมังกรลงแถบลัดได้':pick===0?'ลากไอคอนศรลงแถบลัด หรือคลิกช่องที่ต้องการ':'ดูรายละเอียดได้ · ยังไม่เปิดใช้ในสนามรอบนี้'
  ui.minus.disabled=!passive||!rank
  dt.btn.disabled=!passive||rank>=5
  dt.btnMain.textContent=passive?(rank===5?'แรงทะลวงเต็มระดับ':'เพิ่มเป็น Lv. '+(rank+1)):pick===0?'ศรเขี้ยวมังกร · Lv.5':'ยังไม่เปิดให้ทดลอง'
- dt.btnCost.textContent=passive?'ไม่เสียแต้ม':pick===0?'ช่อง 2':''
+ dt.btnCost.textContent=passive?'ไม่เสียแต้ม':pick===0?(key?'ช่อง '+key:'ยังไม่วาง'):''
  ui.reset.textContent=passive?(rank?'ปิดโบนัส':'เปิด Lv.5'):'แรงทะลวง'
- ui.confirm.textContent='กลับไปยิง · 2'
+ ui.confirm.textContent=key?'กลับไปยิง · '+key:'กลับสู่สนาม'
+ dt.ico.style.cursor=pick===0?'grab':'default'
+ if(pick===2){
+  const values=levels.querySelectorAll('.skw-value')
+  values[0].firstChild.textContent='ท่าใหญ่ · ทะลุ 10 ตัว'
+  values[0].lastChild.textContent='620%'
+  values[1].firstChild.textContent='รอยร้าว 3 ชั้น'
+  values[1].lastChild.textContent='620% + 150%'
+  dt.status.textContent=usable(2)?'ยิงศรเขี้ยวมังกร 3 ครั้ง แล้วปล่อยศรมังกรผ่าเวหา':'เปิดแรงทะลวง Lv.5 เพื่อใช้ท่านี้'
+  dt.btnMain.textContent='ศรมังกรผ่าเวหา · Lv.5'
+  dt.btnCost.textContent=skyKey?'ช่อง '+skyKey:'ลากลงแถบลัด'
+  ui.confirm.textContent=skyKey&&usable(2)?'กลับไปยิง · '+skyKey:'กลับสู่สนาม'
+  dt.ico.style.cursor=usable(2)?'grab':'default'
+ }
+ nodes[2].btn.style.cursor=usable(2)?'grab':'pointer'
  ui.confirm.disabled=false
 }
 ui.reset.onclick=()=>pick===1?send('rank',plan[1]?0:5):select(1)
@@ -48,10 +74,15 @@ ui.confirm.onclick=leave
 dt.btn.onclick=()=>send('rank',plan[1]+1)
 ui.minus.onclick=()=>send('rank',plan[1]-1)
 document.onkeydown=e=>{
+ if(drag&&e.key==='Escape'){endDrag();return}
  if(!e.repeat&&!ui.frame.inert&&(e.key==='Escape'||e.code==='KeyK')){e.preventDefault();leave()}
 }
 window.addEventListener('message',e=>{
  if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='field')return
+ key=e.data.key
+ skyKey=e.data.skyKey
+ plan[2]=e.data.sky
+ arch[3]=5
  plan[0]=e.data.fang
  plan[1]=e.data.rank
  saved=plan.slice()
@@ -59,6 +90,73 @@ window.addEventListener('message',e=>{
  arch[1]=5
  arch[2]=e.data.wing
  fit();render()
+ if(e.data.placed!=null)dt.status.textContent=e.data.placed?'วาง'+skills[pick].name+' ที่ช่อง '+(pick===2?skyKey:key)+' แล้ว':'วางไม่ได้ · ตรวจระดับสกิลอีกครั้ง'
+})
+
+// Capture inside the iframe until release, even outside its scaled board.
+const glow=el('div','drop-target',document.body)
+glow.style.cssText='position:fixed;pointer-events:none;border:2px solid #fff9aa;box-shadow:0 0 12px #ffbc43;border-radius:7px;background:#ffd15b38'
+glow.hidden=true
+function slotAt(e){
+ return slots().find(b=>{
+  const r=b.getBoundingClientRect()
+  return e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom
+ })
+}
+function placeShot(b){
+ if(b&&usable(pick))parent.postMessage({type:'place',index:pick,key:b.dataset.key},location.origin)
+}
+function endDrag(){
+ if(!drag)return
+ const {source,id,ghost}=drag
+ drag=undefined
+ ghost?.remove()
+ glow.hidden=true
+ if(source.hasPointerCapture(id))source.releasePointerCapture(id)
+}
+function sourceFor(el){
+ el.style.touchAction='none'
+ el.ondragstart=()=>false
+ el.onpointerdown=e=>{
+  const id=el===dt.ico?pick:el===nodes[2].btn?2:0
+  if(e.button!==0||!e.isPrimary||ui.frame.inert||!usable(id)||!plan[id])return
+  endDrag()
+  if(pick!==id)select(id)
+  drag={source:el,id:e.pointerId,x:e.clientX,y:e.clientY}
+  el.setPointerCapture(e.pointerId)
+ }
+ el.onlostpointercapture=endDrag
+}
+sourceFor(nodes[0].btn)
+sourceFor(nodes[2].btn)
+sourceFor(dt.ico)
+nodes[0].btn.style.cursor='grab'
+document.onpointermove=e=>{
+ if(!drag||e.pointerId!==drag.id)return
+ if(!drag.ghost){
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return
+  drag.ghost=art(document.body,pick,'drag-icon')
+  drag.ghost.style.cssText='position:fixed;width:48px;height:48px;pointer-events:none;border-radius:8px;border:2px solid #ffda78;box-shadow:0 4px 12px #0009'
+ }
+ drag.ghost.style.left=e.clientX-24+'px'
+ drag.ghost.style.top=e.clientY-50+'px'
+ const b=slotAt(e)
+ glow.hidden=!b
+ if(b){
+  const r=b.getBoundingClientRect()
+  place(glow,r.left,r.top,r.width,r.height)
+ }
+}
+document.onpointerup=e=>{
+ if(!drag||e.pointerId!==drag.id)return
+ const target=drag.ghost&&slotAt(e)
+ endDrag()
+ placeShot(target)
+}
+document.onpointercancel=endDrag
+window.addEventListener('blur',endDrag)
+document.addEventListener('click',e=>{
+ if(e.target===document.body&&!ui.frame.inert)placeShot(slotAt(e))
 })
 send('ready')
 document.fonts.ready.then(()=>{fit();render()})

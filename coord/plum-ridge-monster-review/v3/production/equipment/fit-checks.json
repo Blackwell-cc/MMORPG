@@ -1,0 +1,65 @@
+{
+  "report": [
+    {
+      "key": "warrior-M",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "mage-M",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "archer-M",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "assassin-M",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "cleric-M",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "warrior-F",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "mage-F",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "archer-F",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "assassin-F",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    },
+    {
+      "key": "cleric-F",
+      "looks": 38,
+      "codes": 38,
+      "cases": 38
+    }
+  ],
+  "errors": []
+}

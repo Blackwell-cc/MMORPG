@@ -3,6 +3,7 @@ import type { JournalEntry } from "../logic/quest-journal.ts";
 import { offerButtonLabel, type TalkAction } from "../logic/quest-offer.ts";
 import { talkStep, type TalkStep } from "../logic/talk-step.ts";
 import { openQuestOffer } from "./quest-offer.ts";
+import { GuildBoard, type GuildBoardDeps } from "./guild-board.ts";
 // กล่องบทพูด และแผงกระดานภารกิจ · เจ้าของไฟล์: ลูกทีม ค
 // (G9.77 แชมป์ ทีม G) การ์ดย้ายพื้นที่เดิม (TransferScreen) แทนด้วยจอโหลดเปลี่ยนแมพ ui/map-loading.ts
 // v71 (13 ธ.ค. 2026): ใช้ชุดภาพที่เจ้าของอนุมัติ quest-ui-v71 (มะลิ) และ map-ui-v71 (ธาร) ตาม coord/quest-ui-v71.md,
@@ -385,7 +386,11 @@ export class QuestBoard {
 
   private selected: string | undefined;
   private detail: HTMLDialogElement | undefined;
-  constructor(host: HTMLElement, private entries: () => JournalEntry[] = () => []) {
+  /** (G11.87) เควสกิลด์ของกระดานในเมือง · เปิดจากตัวติดตามไม่มีแท็บนี้ (ต้องมารับที่กระดาน) */
+  readonly guild: GuildBoard | undefined;
+  private readonly tabs: HTMLElement;
+  private lines: readonly TrackerLine[] = [];
+  constructor(host: HTMLElement, private entries: () => JournalEntry[] = () => [], guild?: GuildBoardDeps) {
     ensureHudStyle();
     ensurePanelStyle();
     this.root = el("div", "tboard", host);
@@ -403,8 +408,19 @@ export class QuestBoard {
     el("span", "tboard-title", head).textContent = TH.town.boardTitle;
     closeButton(head, TH.town.close, () => this.close());
     this.body = el("div", "tboard-body", this.frame);
+    this.tabs = el("div", "tboard-tabs", this.body);
+    this.tabs.setAttribute("role", "tablist");
+    for (const [side, label] of [["mine", TH.town.boardMine], ["guild", TH.town.boardGuild]] as const) {
+      const tab = el("button", "", this.tabs);
+      tab.type = "button";
+      tab.dataset.side = side;
+      tab.setAttribute("role", "tab");
+      tab.textContent = label;
+      tab.onclick = () => this.show(side);
+    }
     el("h3", "", this.body).textContent = TH.town.guildName;
     this.list = el("div", "tboard-list", this.body);
+    if (guild) this.guild = new GuildBoard(this.body, guild);
     this.hall = img("", "tboard-hall", this.body);
     const foot = el("div", "tboard-note", this.frame);
     this.note = el("span", "", foot);
@@ -422,11 +438,34 @@ export class QuestBoard {
     // ลายน้ำอาคาร: โหลดเมื่อเปิดครั้งแรก (ในเมืองภาพนี้อยู่ในแคชแล้วจากฉาก)
     if (!this.hall.getAttribute("src")) this.hall.src = GUILD_HALL;
     this.root.hidden = false;
+    this.tabs.hidden = !this.guild || source !== "board";
+    this.lines = lines;
+    this.show("mine");
+  }
+
+  /** (G11.87) สลับภารกิจของเรากับเควสกิลด์ในกรอบเดียวกัน */
+  private show(side: "mine" | "guild"): void {
+    for (const tab of this.tabs.children) tab.setAttribute("aria-selected", String((tab as HTMLElement).dataset.side === side));
+    if (side === "guild") this.guild?.show();
+    else this.guild?.hide();
     this.key = "";
-    this.update(lines);
+    this.update(this.lines);
   }
 
   update(lines: readonly TrackerLine[]): void {
+    this.lines = lines;
+    const guild = this.guild?.open === true;
+    this.list.hidden = this.body.querySelector("h3")!.hidden = guild;
+    if (guild) {
+      this.hideEntry();
+      this.hall.hidden = true;
+      this.frame.classList.add("journal");
+      this.frame.classList.remove("v71-skin");
+      this.frame.querySelector(".tboard-title")!.textContent = TH.town.boardTitle;
+      this.frame.setAttribute("aria-label", TH.town.boardTitle);
+      this.note.textContent = TH.town.boardGuildNote;
+      return;
+    }
     const entries = this.entries();
     const key = JSON.stringify([lines, entries]);
     if (key === this.key) return;
@@ -440,6 +479,7 @@ export class QuestBoard {
     this.frame.setAttribute("aria-label", title);
     this.body.querySelector("h3")!.textContent = journal ? "รายการเควส · " + entries.length : TH.town.guildName;
     this.hall.hidden = journal || lines.length > 1;
+    if (!journal) this.note.textContent = this.source === "tracker" ? TH.town.boardNoteTracker : TH.town.boardNote;
     if (journal) {
       this.note.textContent = "เลือกเควสเพื่อดูเป้าหมายและรางวัล";
       const focused = this.list.querySelector<HTMLElement>(":focus")?.dataset.quest;
@@ -511,6 +551,7 @@ export class QuestBoard {
   }
   close(): void {
     this.hideEntry();
+    this.guild?.hide();
     this.root.hidden = true;
   }
 

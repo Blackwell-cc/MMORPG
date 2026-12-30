@@ -1,4 +1,4 @@
-import { guildKill, guildNameOf } from "../guild/guild-service.ts";
+import { guildKill, guildNameOf, guildmateBeside } from "../guild/guild-service.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
@@ -2750,8 +2750,28 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.syncDrops();
   }
 
+  /** (G11.79) One dead monster for the killer's guild cards. Counted in memory; nothing is written or sent here. */
+  private countForGuild(m: MonsterBrain, killerId: string) {
+    const level = m.def.level ?? 1;
+    guildKill(killerId, {
+      id: `${this.roomId}:${m.id}:${m.spawnSeq}`,
+      typeId: m.def.typeId,
+      mapId: this.fieldLayout.id,
+      level,
+      hunterLevel: this.runtimeByPlayerId(killerId)?.state.level ?? level,
+      boss: m instanceof OakBrain,
+      pack: (m.packMates?.length ?? 0) > 2,
+      together: () => {
+        const party = this.party;
+        if (!party) return false;
+        const here = [...this.state.players.values()].filter((p) => !p.disconnected).map((p) => p.id);
+        return guildmateBeside(killerId, here, (id) => party.partyIdOf(id));
+      },
+    });
+  }
+
   private onMonsterKilled(m: MonsterBrain, killerId?: string, cast?: CastProgress) {
-    if (killerId) guildKill(killerId, `${this.roomId}:${m.id}:${m.spawnSeq}`);
+    if (killerId) this.countForGuild(m, killerId);
     if(m instanceof OakBrain){this.rewardOak(m);return;}
     if(this.oak?.defeat(this.now,this.roomId,Math.random))
       this.broadcast(S2C.oakNotice,this.oak.guardian?"รากไม้เริ่มสั่น อีก 60 วินาที อสูรโพรงไม้บรรพกาลจะตื่นที่ตอไม้ยักษ์!":"หยดน้ำบนใบโอ๊กกำลังสั่น อีก 60 วินาที ราชันจะตื่นทางฝั่งกอบลิน!");

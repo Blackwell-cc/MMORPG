@@ -15,6 +15,26 @@ export function mark(owner,m,now){
   marks.get(owner).set(m,value)
   return {...value,owner:owner.sessionId}
 }
+// The final wind shot is a single sweep. All damage, including the burst,
+// passes through the same defence/crit/shield calculation once per target.
+export function skyStats(level){
+  const n=Math.min(5,Math.max(1,level))-1
+  return {main:420+50*n,burst:90+15*n,targets:8+Math.round(n/2),mp:30+2*n}
+}
+export function shatter(owner,m,now){
+  return stacks(owner,m,now)===3 && marks.get(owner).delete(m)
+}
+export function sweep(owner,flight,contacts,level,rank,now,hit){
+  const {main,burst,targets}=skyStats(level)
+  for(const {m} of contacts){
+    if(flight.pierced.size>=targets)break
+    if(!m.alive||flight.pierced.has(m.id))continue
+    const bonus=stacks(owner,m,now)===3?burst:0
+    const index=flight.pierced.size
+    flight.pierced.add(m.id)
+    hit(m,index,main+bonus,bonus,penetration(flight,rank))
+  }
+}
 export function fan(flight,direct,mobs,level,visible,hit){
   const {dx,dy,x,y,length}=flight.ray
   const {limit,side,main}=stats(level)

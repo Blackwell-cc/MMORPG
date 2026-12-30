@@ -20,15 +20,15 @@ export function fieldBoard(){
   const script=[
     part('const W=SKILL_WINDOW','const open='),
     "const ui=createSkillFrame(stage,'ผังสกิลคลาส 2','Drake Ranger',leave)",
-    part('ui.frame.classList.add','let pick='),
-    "let pick=1,overview=false,arch=first.map(()=>0),plan=empty(),saved=empty()",
+    part('ui.frame.classList.add','let pick=').replace("const fit=()=>{stage.style.transform","const fit=()=>{const top=barTop();stage.style.top=top/2+'px';stage.style.transform").replace('(innerHeight-20)','(top-16)'),
+    "let pick=2,overview=false,arch=first.map(()=>0),plan=empty(),saved=empty()",
     part('const mode=','ui.summary.onclick='),
     part('function art(',' const used=sum(plan)'),
-    "const playing=pick<2;overview=!playing;stage.dataset.mode='plan'",
+    "const playing=pick<3;overview=!playing;stage.dataset.mode='plan'",
     part(' heads.forEach',' const s=skills[pick]').replace("overview?'':plan","plan")
       .replaceAll('overview||','').replace("overview?'':String","String")
-      .replace("overview?'เต็ม '+s.max:plan[i]?'Lv. '+plan[i]:ok?'เรียนได้':'ล็อก'","i>1?'ดูข้อมูล':plan[i]?'Lv. '+plan[i]:'ปิดอยู่'")
-      .replace("plan[i]?'learned':ok?'ready':'locked'","i>1?'locked':plan[i]?'learned':'ready'"),
+      .replace("overview?'เต็ม '+s.max:plan[i]?'Lv. '+plan[i]:ok?'เรียนได้':'ล็อก'","i>2?'ดูข้อมูล':i===2&&plan[1]<5?'ล็อก':plan[i]?'Lv. '+plan[i]:'ปิดอยู่'")
+      .replace("plan[i]?'learned':ok?'ready':'locked'","i>2||i===2&&plan[1]<5?'locked':plan[i]?'learned':'ready'"),
     part(' const s=skills[pick]',' const ok=valid(arch,plan,pick)').replace('s.mana(to)','s.mana(shown)')
       .replace("'ใช้ 1 แต้มต่อระดับ'","playing?'ใช้ในสนาม':'ตัวอย่างสกิล'"),
     "controls();}",

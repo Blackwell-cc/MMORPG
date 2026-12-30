@@ -3,6 +3,7 @@ import {
   GUILD_CAP,
   GUILD_COLORS,
   GUILD_EMBLEMS,
+  GUILD_LEVEL_EMBLEMS,
   GUILD_NAME_MIN,
   GUILD_RANK_MAX,
   GUILD_TEXT_MAX,
@@ -19,6 +20,8 @@ import {
   PLAYER_NAME_MAX,
   PLAYER_NAME_MAX_CODE_POINTS,
 } from "@upclass/shared/rules/player-name.ts";
+import { guildNumber } from "../logic/guild-quest-text.ts";
+import { GuildQuestView, type GuildQuestTab } from "./guild-quest-view.ts";
 import { nameErrorText } from "../logic/player-name.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
@@ -62,6 +65,9 @@ const ERRORS: Record<string, string> = {
   "name-not-allowed": nameErrorText("not-allowed"),
   "text-too-long": "คำอธิบายยาวเกินไป",
   "text-not-allowed": "คำอธิบายมีคำที่ใช้ไม่ได้",
+  "level-locked": "ยังไม่ถึงเลเวลที่กำหนด",
+  "already-claimed": "บัญชีนี้รับรางวัลแล้ว",
+  "bag-full": "กระเป๋าหรือน้ำหนักเต็ม ลองใหม่เมื่อมีพื้นที่",
 };
 function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -96,12 +102,19 @@ function colorPosition(color: string): string {
 }
 function symbol(host: HTMLElement, emblem: string, cls = ""): HTMLElement {
   const mark = make("i", `gd-symbol ${cls}`, host);
-  const index = Math.max(
-    0,
-    GUILD_EMBLEMS.indexOf(emblem as (typeof GUILD_EMBLEMS)[number]),
-  );
-  mark.style.backgroundPosition = `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`;
-  mark.style.backgroundImage = `url(${ART}emblems.webp)`;
+  const unlocked = GUILD_LEVEL_EMBLEMS.findIndex((e) => e.id === emblem);
+  if (unlocked >= 0) {
+    mark.style.backgroundSize = "200% 200%";
+    mark.style.backgroundPosition = `${(unlocked % 2) * 100}% ${Math.floor(unlocked / 2) * 100}%`;
+    mark.style.backgroundImage = `url(${ART}level-emblems.webp)`;
+  } else {
+    const index = Math.max(
+      0,
+      GUILD_EMBLEMS.indexOf(emblem as (typeof GUILD_EMBLEMS)[number]),
+    );
+    mark.style.backgroundPosition = `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`;
+    mark.style.backgroundImage = `url(${ART}emblems.webp)`;
+  }
   mark.setAttribute("aria-hidden", "true");
   return mark;
 }
@@ -132,6 +145,8 @@ interface Deps {
   notice(text: string): void;
   membership(id: string | undefined): void;
   badge(count: number): void;
+  /** The town's quest board shows the same block: closing this window must not stop its updates. */
+  boardOpen?(): boolean;
 }
 export class GuildPanel {
   readonly dialog: HTMLDialogElement;
@@ -144,6 +159,9 @@ export class GuildPanel {
   private emblem: string = GUILD_EMBLEMS[0];
   private color: string = GUILD_COLORS[0];
   private search = "";
+  private questTab: GuildQuestTab = "daily";
+  private readonly questScroll = new Map<GuildQuestTab, number>();
+  private questView?: GuildQuestView;
   private scrollPositions = new Map<string, number>();
   private inviteName = "";
   private inviteOpen = false;
@@ -159,6 +177,13 @@ export class GuildPanel {
   private quest?: () => void;
   private fill?: () => void;
   private late = false;
+  /** The latest block with the latest numbers, also while the window is closed. */
+  get state(): GuildSnapshot | undefined {
+    return this.snap;
+  }
+  get isOpen(): boolean {
+    return this.dialog.open;
+  }
   constructor(private deps: Deps) {
     this.dialog = make("dialog", "gd-window", document.body);
     this.dialog.setAttribute("aria-label", "กิลด์");
@@ -196,9 +221,9 @@ export class GuildPanel {
       this.dialog.addEventListener(type, (e) => e.stopPropagation(), {
         passive: true,
       });
-    this.dialog.addEventListener("close", () =>
-      this.deps.send({ action: "unwatch" }),
-    );
+    this.dialog.addEventListener("close", () => {
+      if (!this.deps.boardOpen?.()) this.deps.send({ action: "unwatch" });
+    });
     // A row's menu was open when the list changed: show the change once the menu is left.
     this.dialog.addEventListener("focusout", () => {
       if (this.late) setTimeout(() => this.late && this.refill(), 250);
@@ -213,7 +238,9 @@ export class GuildPanel {
   resync(): void {
     this.pending = false;
     this.deps.send(
-      this.dialog.open ? { action: "sync", watch: true } : { action: "sync" },
+      this.dialog.open || this.deps.boardOpen?.()
+        ? { action: "sync", watch: true }
+        : { action: "sync" },
     );
   }
   toggle(): void {
@@ -226,6 +253,8 @@ export class GuildPanel {
     }
   }
   close(): void {
+    this.questView?.destroy();
+    this.questView = undefined;
     this.confirmation = undefined;
     if (this.dialog.open) this.dialog.close();
   }
@@ -246,6 +275,10 @@ export class GuildPanel {
       this.deps.notice("มีคำเชิญเข้ากิลด์ใหม่");
     if (prior?.guild?.id !== next.guild?.id) {
       this.tab = "members";
+      this.questView?.destroy();
+      this.questView = undefined;
+      this.questScroll.clear();
+      this.questTab = "daily";
       this.search = "";
       this.roleFilter = "all";
       const oldScroll = this.scrollElement();
@@ -262,6 +295,7 @@ export class GuildPanel {
     if (
       !next.guild ||
       prior?.guild?.id !== next.guild.id ||
+      prior?.guild?.emblem !== next.guild.emblem ||
       role(prior) !== role(next) ||
       this.tab === "ranking"
     )
@@ -270,15 +304,15 @@ export class GuildPanel {
     this.quest?.();
     this.refill();
   }
-  /** Hunt count and guild EXP while the window is open. */
+  /** Quest counts and guild EXP while the window or the quest board is open. */
   progress(e: GuildProgress): void {
     if (!this.snap?.guild) return;
-    const { level, exp, totalExp, capacity, quest } = e;
+    const { level, exp, totalExp, capacity, quests } = e;
     this.snap = {
       ...this.snap,
       guild: { ...this.snap.guild, level, exp, totalExp },
       capacity,
-      quest,
+      quests,
     };
     if (!this.dialog.open) return;
     this.hero?.();
@@ -293,6 +327,9 @@ export class GuildPanel {
     this.pending = false;
     this.message = e.ok ? "" : (ERRORS[e.reason ?? ""] ?? "ทำรายการไม่สำเร็จ");
     if (e.ok) {
+      if (this.pendingAction === "claimLevelGift")
+        this.message = "รับคัมภีร์ดาวรุ่งแล้ว";
+      if (this.pendingAction === "emblem") this.message = "บันทึกตรากิลด์แล้ว";
       this.confirmation = undefined;
       if (this.pendingAction === "invite") {
         this.inviteOpen = false;
@@ -315,6 +352,8 @@ export class GuildPanel {
     this.render();
   }
   private render(): void {
+    this.questView?.destroy();
+    this.questView = undefined;
     const active = document.activeElement as HTMLInputElement | null;
     const field = active?.dataset.gdField,
       start = active?.selectionStart ?? undefined;
@@ -495,10 +534,6 @@ export class GuildPanel {
     badge(hero, g.emblem, g.color, "gd-brand");
     const title = make("div", "gd-hero-text", hero);
     make("h2", "", title, g.name);
-    if (g.description) {
-      const about = make("p", "gd-about", title, g.description);
-      about.title = g.description;
-    }
     const size = make("small", "gd-level", title),
       bar = make("i", "", make("div", "gd-xp", title)),
       exp = make("small", "", title),
@@ -509,7 +544,9 @@ export class GuildPanel {
         need = guildRequiredExp(now.level);
       size.textContent = `กิลด์ Lv. ${now.level} · สมาชิก ${members.length} / ${capacity}`;
       bar.style.width = `${top ? 100 : Math.min(100, (100 * now.exp) / need)}%`;
-      exp.textContent = top ? "เลเวลสูงสุด" : `${now.exp} / ${need} Guild EXP`;
+      exp.textContent = top
+        ? "เลเวลสูงสุด"
+        : `${guildNumber(now.exp)} / ${guildNumber(need)} Guild EXP`;
       here.textContent = `● ออนไลน์ ${members.filter((m) => m.online).length} / ${members.length}`;
     };
     this.hero();
@@ -530,6 +567,9 @@ export class GuildPanel {
       b.classList.toggle("gd-tab-active", id === this.tab);
       b.setAttribute("aria-pressed", String(id === this.tab));
     }
+    // Under the menu on computers, above it on phones (guild-panel.css): readable in full, and no roster row is lost.
+    layout.classList.toggle("gd-has-about", !!g.description);
+    if (g.description) make("p", "gd-about", layout, g.description);
     const content = make("section", "gd-roster-content", layout);
     content.dataset.tab = this.tab;
     if (this.tab === "quests" || this.tab === "settings") {
@@ -613,31 +653,21 @@ export class GuildPanel {
         );
       }
     } else if (this.tab === "quests") {
-      const box = make("section", "gd-quest", content);
-      make("h3", "", box, "ร่วมแรงออกล่า");
-      const count = make("p", "", box),
-        bar = make("i", "", make("div", "gd-xp", box)),
-        prize = make("p", "", box);
-      make("small", "", box, "รีเซ็ตทุกวันเวลา 00:00 น. (ไทย)");
-      const unlock = make("section", "gd-quest", content);
-      make("h3", "", unlock, "รางวัลเลเวลกิลด์");
-      const next = make("p", "", unlock);
-      this.quest = () => {
-        const { quest: q, guild: now = g } = this.snap!;
-        box.hidden = !q;
-        if (q) {
-          count.textContent = `กำจัดมอนสเตอร์ร่วมกัน ${q.count} / ${q.goal} ตัว`;
-          bar.style.width = `${Math.min(100, (100 * q.count) / q.goal)}%`;
-          prize.textContent =
-            q.count >= q.goal
-              ? `สำเร็จแล้ว · ได้ ${q.exp} Guild EXP`
-              : `รางวัลเมื่อสำเร็จ ${q.exp} Guild EXP`;
-        }
-        next.textContent =
-          now.level < GUILD_CAP
-            ? `Lv. ${now.level + 1} · เพิ่มจำนวนสมาชิกเป็น ${guildCapacity(now.level + 1)} คน`
-            : `ปลดล็อกครบ · ${guildCapacity(GUILD_CAP)} คน`;
-      };
+      const view = new GuildQuestView(
+        content,
+        this.questTab,
+        {
+          mapName: (id) => this.deps.mapName(id),
+          send: (action) => this.send(action),
+          emblem: (host, id) => symbol(host, id),
+          select: (tab) => {
+            this.questTab = tab;
+          },
+        },
+        this.questScroll,
+      );
+      this.questView = view;
+      this.quest = () => view.update(this.snap!);
       this.quest();
     } else if (this.tab === "ranking") {
       const list = make("div", "gd-list", content);
@@ -654,6 +684,27 @@ export class GuildPanel {
       });
     } else {
       if (leader) {
+        const emblemLabel = make("label", "gd-field", content);
+        make("span", "gd-field-label", emblemLabel, "ตรากิลด์");
+        const emblemSelect = make("select", "", emblemLabel);
+        const baseChoices = GUILD_EMBLEMS.map((id, i) => ({
+          id,
+          name: LABELS[i]!,
+        }));
+        const choices = [
+          ...baseChoices,
+          ...GUILD_LEVEL_EMBLEMS.filter((e) => g.level >= e.level),
+        ];
+        for (const e of choices) {
+          make("option", "", emblemSelect, e.name).value = e.id;
+        }
+        emblemSelect.value = g.emblem;
+        button(
+          content,
+          "บันทึกตรากิลด์",
+          () => this.send({ action: "emblem", emblem: emblemSelect.value }),
+          true,
+        );
         this.input(
           content,
           "ชื่อตำแหน่งรองหัวหน้า",
