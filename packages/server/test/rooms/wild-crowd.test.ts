@@ -91,10 +91,11 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       const s = map.sites[i]!;
       assert.equal(p.def.respawnMs, FARM_CROWD_RESPAWN_MS, p.id);
       assert.deepEqual(p.home, xy(s), p.id);
-      if (layout.id === "crystal-cavern-01") {
-        // The packed coordinates still use the original seed table. Levels now come from the six cave species.
+      const herd = { "crystal-cavern-01": "cave-", "wind-rise-01": "wr-" }[layout.id];
+      if (herd) {
+        // The packed coordinates still use the original seed table. Levels now come from the map's own species (G6.48 for Wind Rise).
         const cave = MONSTER_TYPES[p.def.typeId]!;
-        assert.ok(cave.codexKey?.startsWith("cave-"));
+        assert.ok(cave.codexKey?.startsWith(herd), `${p.id} ${cave.codexKey}`);
         assert.ok(cave.level! >= lo && cave.level! <= hi);
         assert.deepEqual(p.def, packedDef(cave), p.id);
         continue;
