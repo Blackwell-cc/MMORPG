@@ -327,7 +327,7 @@ export interface PlayerStats {
   jobLabel?: string;
   equipmentClass?: import("@upclass/shared/data/equipment.ts").EquipmentClass;
   outfitPortrait?: { url: string; canvas: HTMLCanvasElement };
-  rangedPortrait?: { job: "Archer" | "Mage"; url: string; canvas: HTMLCanvasElement };
+  rangedPortrait?: { job: "Archer" | "Mage" | "Cleric"; url: string; canvas: HTMLCanvasElement };
   name: string;
   level: number;
   exp: number;

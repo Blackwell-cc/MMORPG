@@ -3,6 +3,7 @@
 // (เน็ตช้า CPU ช้า 6 เท่า: หน้าแรกนิ่ง ~23 วินาทีก่อนฉากเกมขึ้น เพราะต้องโหลดและอ่านสคริปต์ทั้งหมด ~3.2 MB ก่อนเริ่มถามเซิร์ฟเวอร์)
 // ค่า Phaser.Game เหมือนเดิมทุกตัว (ย้ายมาจาก main.ts ไม่แก้)
 import "./art/steady-canvas.ts"; // (G9.106) ต้องมาก่อนทุกไฟล์ที่สร้างผืนผ้าใบ
+import {connectCleric} from "../playtest/cleric-light.ts";
 import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
@@ -18,7 +19,7 @@ export function startGame(link: GameLink): Phaser.Game {
   // ภาพจริงที่เจ้าของอนุมัติอยู่ใน src/art/ · ?art=0 กลับไปใช้รูปทรงชั่วคราว (เทียบภาพ หรือเครื่องที่โหลดภาพใหญ่ไม่ไหว)
   const useArt = new URLSearchParams(location.search).get("art") !== "0";
   const createRenderer = useArt ? createArtRenderer : createPlaceholderRenderer;
-  return new Phaser.Game({
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game",
     // ภาพจริง: โลกวาดบนผืนผ้าใบชั้นล่าง Phaser โปร่งใสวางทับ (ของที่ Phaser วาด เช่น HUD ชั่วคราว อยู่บนสุด)
@@ -31,4 +32,6 @@ export function startGame(link: GameLink): Phaser.Game {
     audio: { noAudio: true },
     scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
   });
+  if(useArt) connectCleric(game);
+  return game;
 }

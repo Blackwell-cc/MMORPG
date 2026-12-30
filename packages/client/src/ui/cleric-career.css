@@ -1,0 +1,27 @@
+[data-branch="cleric"] { --ink:#16574f; --edge:#ba954b; --tint:#fff2d193 }
+[data-branch="dawn"] { --ink:#174e88; --edge:#759abf; --tint:#eaf6ff80 }
+[data-branch="fallen"] { --ink:#822c42; --edge:#b56468; --tint:#ffe9d9a1 }
+[data-career="seraph-saint"] { --tint:#fff4cf6b }
+[data-career="dread-pontiff"] { --tint:#fff1deab }
+:is([data-branch="cleric"],[data-branch="dawn"],[data-branch="fallen"]) > .ac-cover {
+  --wash:var(--tint);
+  background-size:100% auto;
+  background-position:center top;
+}
+[data-career="cleric"] > .ac-cover::after { display:none } /* rig includes its own shadow */
+
+/* Show the skyline below the lock strip. The compact landscape view
+   moves that label into the text column. */
+.ac-card:is([data-branch="dawn"],[data-branch="fallen"]) > .ac-cover {
+  background-position: center 29px;
+}
+@media (max-width:700px) {
+  .wc-compact .ac-card:is([data-branch="dawn"],[data-branch="fallen"]) > .ac-cover {
+    background-position: center 20px;
+  }
+}
+@media (min-width:701px) {
+  .wc-compact .ac-card:is([data-branch="dawn"],[data-branch="fallen"]) > .ac-cover {
+    background-position: center top;
+  }
+}

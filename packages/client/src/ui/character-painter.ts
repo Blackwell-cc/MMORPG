@@ -30,6 +30,12 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
   if(archer)archerArt.set("picker",true);else if(mage)mageArt.set("picker",true);
   canvas.width=388;canvas.height=524;
   const c=canvas.getContext("2d")!;
+  if (character.job === "cleric") {
+    const cleric = await import("../art/world/cleric-art.ts");
+    await cleric.ready();
+    cleric.drawPortrait(c,bits);
+    return;
+  }
   if (character.job === "assassin") {
     const assassin = await import("../art/world/assassin-art.ts");
     await assassin.ready();

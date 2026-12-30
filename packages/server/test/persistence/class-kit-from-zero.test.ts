@@ -53,7 +53,7 @@ test("G7.120 ชุดอาชีพ: ทุกชิ้นมีจริง �
   }
 });
 
-for (const job of ["warrior", "archer", "mage", "assassin"] as const) {
+for (const job of ["warrior", "archer", "mage", "assassin", "cleric"] as const) {
   test(`G7.120 + G5.92 ${job}: สวมชุดทันที ของเดิมเข้ากระเป๋า สกิลเริ่ม 0 ส่งซ้ำและเปิดเซฟใหม่ไม่ได้ของซ้ำ`, async (t) => {
     setNoviceMode(true);
     const saves = tempSaves(t);
@@ -93,6 +93,7 @@ for (const job of ["warrior", "archer", "mage", "assassin"] as const) {
     const seat = new GrowthSeat(await s.save.loadGrowth(playerId), 10);
     if (job === "archer") seat.configureTrial(true, true);
     if (job === "mage") seat.configureTrial(true, false);
+    if (job === "cleric") seat.configureTrial(true,false,false,true);
     if (job === "assassin") seat.configureTrial(false, false, true);
     const g = seat.snapshot(10);
     assert.equal(g.skillPoints, GROWTH.skillPoints.classStart);
@@ -123,7 +124,7 @@ test("G7.120 กระเป๋าไม่พอ: bag-full บอกช่อ�
 });
 
 // ตัวที่เปลี่ยนอาชีพก่อนรุ่นนี้ (job อาชีพแรก ไม่มีใบรับ class-skills:from-zero:v1) · ranks เดิม = startRank เดิม + learned
-const OLD: Record<Exclude<FirstClass, "assassin">, { jobLevel: number; learned: Record<string, number> }> = {
+const OLD: Record<Exclude<FirstClass, "assassin"|"cleric">, { jobLevel: number; learned: Record<string, number> }> = {
   // ดาบกวาด 2+1 = 3 · ผ่าหนักต้องดาบกวาด 3 (ลงไว้ 1)
   warrior: { jobLevel: 4, learned: { "warrior.skill1": 1, "warrior.cleave": 1 } },
   // ศรตีตรา 1+1 = 2 · ฝนศรต้องศรตีตรา 2

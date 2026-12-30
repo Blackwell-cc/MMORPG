@@ -16,7 +16,7 @@ const label = {warrior:"Warrior", mage:"Mage", archer:"Archer"};
 /** ชื่ออาชีพบนหัวกล่อง · Novice ใช้ท่าดาบของ Warrior (role) แต่ยังไม่ใช่ Warrior */
 export function detailTitle(source: Pick<PreviewSource, "jobId" | "level" | "combat">, role: OpeningClass): string {
   const job = source.combat.profile === "novice" ? noviceClassOf(source.jobId) : role;
-  return (job === "novice" ? "Novice" : job === "assassin" ? "Assassin" : label[role]) + "  ·  Lv." + source.level;
+  return (job === "novice" ? "Novice" : job === "assassin" ? "Assassin" : job === "cleric" ? "Cleric" : label[role]) + "  ·  Lv." + source.level;
 }
 /** [ชื่อ, ค่า, ค่าหลังจัดแต้ม?, คำอธิบายบรรทัดเดียว?] · ค่า "" = หัวข้อ */
 export type DetailRow = [string, string, string?, string?];

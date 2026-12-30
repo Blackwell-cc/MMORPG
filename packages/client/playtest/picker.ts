@@ -17,15 +17,23 @@ const sharedServer = pickerUsesSharedServer(location.search, online, /^(1|true)$
 initTouchPage();
 if (online) watchUpdates(() => fetchBetaInfo(defaultEndpoint()));
 
-type Job = "warrior" | "mage" | "archer" | "assassin";
+type Job = "warrior" | "mage" | "archer" | "assassin" | "cleric";
 if (import.meta.env.DEV && import.meta.env.VITE_UPCLASS_ASSASSIN === "1") {
   const button = document.querySelector<HTMLButtonElement>('[data-card="assassin"]')!;
   button.hidden = false;
   document.querySelector<HTMLButtonElement>('[data-job="assassin"]')!.hidden = false;
   document.querySelector<HTMLImageElement>("#assassin")!.src = new URL("../../../previews/assassin-concept/02-A-intermediate.png", import.meta.url).href;
 }
+const clericMode = import.meta.env.DEV && import.meta.env.VITE_UPCLASS_CLERIC === "1";
+if (clericMode) {
+  for (const node of document.querySelectorAll<HTMLElement>('[data-card="cleric"],[data-job="cleric"]')) node.hidden=false;
+  void import("../src/art/world/cleric-art.ts").then(async art => {
+    await art.ready();
+    document.querySelector<HTMLImageElement>("#cleric")!.src=art.portrait()!.url;
+  });
+}
 type Card = Job | "extra";
-const jobs = { warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin" };
+const jobs = { warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin", cleric: "Cleric" };
 const cards = document.querySelectorAll<HTMLButtonElement>("[data-card]");
 const options = document.querySelectorAll<HTMLButtonElement>("[data-job]");
 const choice = document.querySelector<HTMLElement>("#choice")!;
@@ -52,7 +60,7 @@ function select(next: Card) {
   note.className = "";
   note.textContent = card === "extra"
     ? "มีช่องสำรองอาชีพละ 1 ช่อง · ตั้งชื่อเมื่อเข้าเกมครั้งแรก"
-    : card === "assassin" ? "คลิกมอนเพื่อเข้าประชิดและฟันมีดคู่ · เซฟแยกในเครื่อง" : card === "archer" ? "คลิกมอนเพื่อล็อกเป้า · เดินและยิงต่อเนื่องได้ด้วย WASD" : card === "mage" ? "เล่นร่วมกับ Warrior ในแผนที่เดียวกัน · แยกเซฟตามตัวละคร" : "ใช้เซฟ Warrior เดิมบนเบราว์เซอร์นี้";
+    : card === "cleric" ? "คลิกมอนเพื่อล็อกเป้าแล้วเดินยิงแสงขาวทองด้วย WASD" : card === "assassin" ? "คลิกมอนเพื่อเข้าประชิดและฟันมีดคู่ · เซฟแยกในเครื่อง" : card === "archer" ? "คลิกมอนเพื่อล็อกเป้า · เดินและยิงต่อเนื่องได้ด้วย WASD" : card === "mage" ? "เล่นร่วมกับ Warrior ในแผนที่เดียวกัน · แยกเซฟตามตัวละคร" : "ใช้เซฟ Warrior เดิมบนเบราว์เซอร์นี้";
   if (online && job !== "warrior") note.textContent += " · อาชีพทดลอง ตัวละครอาจถูกรีเซ็ตเมื่อเปิดอาชีพจริง";
 }
 
@@ -70,7 +78,7 @@ async function launch(target: Job | "lab") {
     const reply = await fetch("/__playtest/" + target, { cache: "no-store" });
     if (id !== revision) return;
     if (reply.status !== 204) throw Error();
-    const url = new URL(target === "assassin" ? "/?assassin=1" : target === "archer" ? "/?archer=1" : target === "mage" ? "/?mage=1"
+    const url = new URL(target === "cleric" ? "/?cleric=1" : target === "assassin" ? "/?assassin=1" : target === "archer" ? "/?archer=1" : target === "mage" ? "/?mage=1"
       : target === "lab" ? "/?port=28914" : "/?play=warrior", location.href);
     const port = reply.headers.get("X-Playtest-Port");
     if (port && target !== "lab") url.searchParams.set("port",port);
@@ -91,7 +99,7 @@ for (const button of options) button.onclick = () => { extra = button.dataset.jo
 enter.onclick = () => launch(card === "extra" ? extra : card);
 lab.onclick = () => launch("lab");
 window.addEventListener("pageshow", () => select(card));
-select("warrior");
+select(clericMode ? "cleric" : "warrior");
 const oldPicker=document.querySelector<HTMLElement>("main")!;
 oldPicker.hidden=true;
 // (G18.67) ภาพการ์ด Mage/Archer ของหน้าเลือกแบบเดิม โหลดเมื่อแสดงหน้านั้น (หน้าเลือกตัวละครแบบใหม่ไม่ใช้ ~350 kB)

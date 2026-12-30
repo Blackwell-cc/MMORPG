@@ -1,7 +1,7 @@
 import type { StatBlock, StatId } from "../services.ts";
 
 /** G4.24 v3, accepted by the owner. Opt-in progression; legacy saves keep their rules. */
-export type NoviceClass = "novice" | "warrior" | "mage" | "archer" | "assassin";
+export type NoviceClass = "novice" | "warrior" | "mage" | "archer" | "assassin" | "cleric";
 export type FirstClass = Exclude<NoviceClass, "novice">;
 export const NOVICE = {
   base: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 } satisfies StatBlock,
@@ -30,7 +30,7 @@ export const NOVICE = {
   assassinAtkPerStr: .5,
   penetrationPerDex: .5, penetrationCap: 50, castSpeedPerDex: .5, castSpeedCap: 40,
 } as const;
-export const FIRST_CLASSES: readonly FirstClass[] = ["warrior", "mage", "archer", "assassin"];
+export const FIRST_CLASSES: readonly FirstClass[] = ["warrior", "mage", "archer", "assassin", "cleric"];
 export interface ClassProfile {
   name: string; bonus: Partial<StatBlock>; hp: number; mp: number;
   /** (G4.26) Percent of max MP per second while fighting; three times that at peace. */
@@ -45,6 +45,7 @@ export interface ClassProfile {
 export const CLASS_PROFILES: Readonly<Record<NoviceClass, ClassProfile>> = {
   novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegenPct: 1, attackSpeed: 75, main: "str" },
   warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegenPct: 1, attackSpeed: 100, main: "str" },
+  cleric: { name: "Cleric", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1, attackSpeed: 100, main: "int" },
   mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1, attackSpeed: 100, main: "int" },
   assassin: { name: "Assassin", bonus: { agi: 5, luk: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 105, main: "agi", crit: 10, dodge: 8, dodgeCap: 30 },
   archer: { name: "Archer", bonus: { dex: 5, agi: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 100, main: "dex" },
