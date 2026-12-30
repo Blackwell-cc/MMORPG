@@ -1,0 +1,121 @@
+{
+  "pool": {
+    "file": "props/pool.webp",
+    "cell": [
+      484,
+      238
+    ]
+  },
+  "vent": {
+    "file": "props/vent.webp",
+    "cell": [
+      368,
+      188
+    ]
+  },
+  "shelter": {
+    "file": "props/shelter.webp",
+    "cell": [
+      422,
+      273
+    ]
+  },
+  "cliff": {
+    "file": "props/cliff.webp",
+    "cell": [
+      593,
+      317
+    ]
+  },
+  "spire": {
+    "file": "props/spire.webp",
+    "cell": [
+      402,
+      389
+    ]
+  },
+  "crag": {
+    "file": "props/crag.webp",
+    "cell": [
+      464,
+      191
+    ]
+  },
+  "falls": {
+    "file": "props/falls.webp",
+    "cell": [
+      1414,
+      1064
+    ]
+  },
+  "fir": {
+    "file": "props/fir.webp",
+    "cell": [
+      183,
+      332
+    ]
+  },
+  "pine": {
+    "file": "props/pine.webp",
+    "cell": [
+      294,
+      363
+    ]
+  },
+  "rock": {
+    "file": "props/rock.webp",
+    "cell": [
+      333,
+      225
+    ]
+  },
+  "grass": {
+    "file": "props/grass.webp",
+    "cell": [
+      357,
+      250
+    ]
+  },
+  "flowers": {
+    "file": "props/flowers.webp",
+    "cell": [
+      361,
+      249
+    ]
+  },
+  "brazier": {
+    "file": "props/brazier.webp",
+    "cell": [
+      203,
+      330
+    ]
+  },
+  "bush": {
+    "file": "props/bush.webp",
+    "cell": [
+      378,
+      271
+    ]
+  },
+  "snow-ridge": {
+    "file": "props/snow-ridge.webp",
+    "cell": [
+      459,
+      321
+    ]
+  },
+  "crystal": {
+    "file": "props/crystal.webp",
+    "cell": [
+      302,
+      453
+    ]
+  },
+  "oats": {
+    "file": "props/oats.webp",
+    "cell": [
+      533,
+      424
+    ]
+  }
+}

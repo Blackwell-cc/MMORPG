@@ -2,13 +2,17 @@
 import { worldArtUrl } from "../art/world/assets.ts";
 
 const root = (import.meta.env?.BASE_URL ?? "/") + "art/";
-const standards = root + "warrior-career/standards.webp";
+const standards = root + "warrior-career/wolf-lion-scenes.webp";
+export const warriorPortraits = {
+  berserker: root + "warrior-career/berserker.webp",
+  fenrir: root + "warrior-career/fenrir-king.webp",
+  lionKnight: root + "warrior-career/lion-knight.webp",
+  marshal: root + "warrior-career/lionheart-marshal.webp",
+};
 const rampart = root + "warrior-career/rampart.webp";
 const tiles = new URL("../../../../previews/skills/live/advanced53.png", import.meta.url).href;
 /** (G5.90) ภาพของหน้านี้ โหลดล่วงหน้าตอนเควสเลือกอาชีพเปิด (ภาพตัวฐานมีอยู่แล้ว · ไอคอนในสมุดมาทีหลังสุด) */
-export const WARRIOR_CAREER_PICTURES = { covers: [root + "v109-jobs.png", rampart, standards], advanced: tiles };
-/** ตัวกรองที่ตัดพื้นเขียวของภาพคลาส 2–3 ออก ถ้ายังมาไม่ถึง จะเห็นกล่องเขียวหลังตัวละคร */
-export const PORTRAIT_KEY = `url("${root}warrior-career/portrait.svg#teal")`;
+export const WARRIOR_CAREER_PICTURES = { covers: [...Object.values(warriorPortraits), rampart, standards], advanced: tiles };
 export const careerStyle = `
 .wc-dialog{pointer-events:auto;max-width:98vw;max-height:98vh;padding:0;border:2px solid #d7ac61;border-radius:16px 7px;outline:4px solid #15211d;background:#f6eacf;color:#223837;font:inherit;box-shadow:0 12px 38px #0008;overscroll-behavior:contain}
 .wc-dialog::backdrop{background:#081b20a3}
@@ -53,25 +57,43 @@ export const careerStyle = `
 .wc-compact .wc-profile .wc-lock-line{margin:7px auto;align-self:start}
 @media(min-width:620px) and (max-height:600px){.wc-compact .wc-profile .wc-lock-line{margin:4px 0}}
 .wc-card,.wc-profile{--ink:#175549;--edge:#789454}
-:is(.wc-card,.wc-profile):is([data-career=blade],[data-career=master]){--ink:#90352c;--edge:#b76447}
-:is(.wc-card,.wc-profile):is([data-career=paladin],[data-career=royal]){--ink:#154884;--edge:#5883bb}
+:is(.wc-card,.wc-profile):is([data-career=berserker],[data-career=fenrir]){--ink:#90352c;--edge:#b76447}
+:is(.wc-card,.wc-profile):is([data-career=lionKnight],[data-career=marshal]){--ink:#154884;--edge:#5883bb}
 :is(.wc-card,.wc-profile)>.ac-cover{background-image:url("${standards}");--wash:#fff0d591}
 [data-career=warrior]>.ac-cover{background-image:url("${rampart}");background-size:cover;background-position:center top;--wash:#ffefdca1}
-[data-career=master]>.ac-cover{background-position:99.75% .25%;--wash:#ffe3cab2}
-[data-career=paladin]>.ac-cover{background-position:.25% 99.75%;--wash:#e9f2ff80}
-[data-career=royal]>.ac-cover{background-position:99.75% 99.75%;--wash:#fff2d886}
-/* The 1254px atlas has four 627px cells. The royal halo starts 19px above the second row. */
-.wc-face{position:absolute;height:81%;aspect-ratio:1;left:50%;bottom:2%;transform:translateX(-50%);clip-path:inset(-3.5% 0 4%);filter:drop-shadow(0 1px 2px #75452e35)}
-.wc-face::before{content:"";position:absolute;left:0;top:0;width:200%;height:200%;background:center/contain no-repeat url("${root}v109-jobs.png");filter:${PORTRAIT_KEY}}
-:is([data-career=master],[data-career=royal]) .wc-face::before{left:-100%}
-:is([data-career=paladin],[data-career=royal]) .wc-face::before{top:-100%}
-[data-career=warrior] .wc-face{height:87.5%;bottom:-2.8%;background:center/contain no-repeat url("${worldArtUrl("idle")}");clip-path:none}
-[data-career=warrior] .wc-face::before{content:none}
+[data-career=fenrir]>.ac-cover{background-position:99.75% .25%;--wash:#ffe3ca89}
+[data-career=lionKnight]>.ac-cover{background-position:.25% 99.75%;--wash:#e9f2ff80}
+[data-career=marshal]>.ac-cover{background-position:99.75% 99.75%;--wash:#fff2d868}
+[data-career=warrior] .wc-face{position:absolute;height:87.5%;aspect-ratio:1;left:50%;bottom:-2.8%;transform:translateX(-50%);background:center/contain no-repeat url("${worldArtUrl("idle")}")}
+.ac-cover .wc-hero{width:98%;height:78%;left:1%;bottom:5%;object-fit:contain;object-position:center bottom}
+[data-career=marshal] .wc-hero{bottom:1%}
+.wc-map .wc-card:not([data-tier="1"])>.ac-cover{width:54%;aspect-ratio:auto}
+.wc-card:not([data-tier="1"]) .ac-label{padding-inline:9px}
+.wc-card .ac-label strong{overflow-wrap:anywhere}
+/* Keep each scene inside its atlas cell and start the skyline below the lock bar. */
+:is(.wc-card,.wc-profile):not([data-career=warrior])>.ac-cover{
+  --lock-space:30px;
+  background-size:201% calc(201% - 2 * var(--lock-space));
+  background-position-y:calc(.25% + var(--lock-space));
+}
+:is(.wc-card,.wc-profile):is([data-career=lionKnight],[data-career=marshal])>.ac-cover{background-position-y:99.75%}
+.wc-compact :is(.wc-card,.wc-profile):not([data-career=warrior])>.ac-cover{--lock-space:21px}
+@media(min-width:701px){.wc-compact .wc-map .wc-card:not([data-tier="1"])>.ac-cover{--lock-space:0px}}
+.wc-profile:not([data-career=warrior])>.ac-cover{width:100%;aspect-ratio:1.2}
+@media(min-width:701px){
+  .wc-compact .wc-map .wc-card:not([data-tier="1"])>.ac-cover{width:47%;height:100%}
+  .wc-compact .wc-card:not([data-tier="1"]) .ac-label{padding:4px}
+  .wc-compact .wc-profile:not([data-career=warrior])>.ac-cover{width:158px}
+}
+@media(max-width:700px){
+  .wc-compact .wc-map .wc-card:not([data-tier="1"])>.ac-cover{width:100%;aspect-ratio:1}
+  .wc-compact .wc-card:not([data-tier="1"]) .ac-label{padding:6px 2px}
+}
 .wc-sheet h3{font-size:32px;line-height:1.35;margin:3px 0}
 .wc-bio small{font:bold 14px Georgia;letter-spacing:2px;color:#984b22}
-.wc-profile:is([data-career=paladin],[data-career=royal]) small{color:#17628c}
+.wc-profile:is([data-career=lionKnight],[data-career=marshal]) small{color:#17628c}
 .wc-role,.wc-kind{display:inline-block;font-size:15px;background:#653424;color:#ffedd1;border-radius:24px;padding:3px 14px;margin:6px 0 9px}
-:is([data-career=paladin],[data-career=royal]) .wc-role,[data-kind=active] .wc-kind{background:#155679;color:#e1f7ff}
+:is([data-career=lionKnight],[data-career=marshal]) .wc-role,[data-kind=active] .wc-kind{background:#155679;color:#e1f7ff}
 [data-career=warrior] .wc-role,[data-kind=buff] .wc-kind{background:#286251}
 .wc-sheet p{line-height:1.6}
 .wc-filters [aria-pressed=true]{color:#312616;border:1px solid #ba8841;background:linear-gradient(#ffe7a5,#daaa54)}

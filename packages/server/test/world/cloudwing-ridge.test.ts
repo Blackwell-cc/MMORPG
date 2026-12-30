@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {CLOUDWING_RIDGE as field,BELL_PINES as pines,WHITE_CROWN_GLACIER as glacier,TOWN_01} from '@upclass/shared/data/maps.ts';
-import {CLOUDWING_OPEN,PINES_OPEN,WHITE_CROWN_OPEN} from '@upclass/shared/data/west-access.ts';
+import {DAWNSTEAM_OPEN,CLOUDWING_OPEN,PINES_OPEN,WHITE_CROWN_OPEN} from '@upclass/shared/data/west-access.ts';
 import {ROOM_CLOUDWING,roomForMap} from '@upclass/shared/data/world.ts';
 import {compileCollision,isBlocked} from '@upclass/shared/rules/collision.ts';
 import {PLAYER} from '@upclass/shared/data/player.ts';
@@ -14,7 +14,7 @@ test('Cloudwing Ridge requires both neighbours and two reciprocal gate pairs',()
  assert.equal(roomForMap(field.id),CLOUDWING_OPEN?ROOM_CLOUDWING:undefined);
  assert.equal(entryMapFor(field.id),CLOUDWING_OPEN?field.id:TOWN_01.id);
  assert.equal(field.links!.length,3);
- const reserve=field.links!.find(g=>g.id==='west-trail')!;assert.equal(reserve.to,null);assert.equal(checkLinks(reserve,field),null);
+ const reserve=field.links!.find(g=>g.id==='west-trail')!;assert.equal(reserve.to,DAWNSTEAM_OPEN?"dawnsteam-gorge-01":null);if(!DAWNSTEAM_OPEN)assert.equal(checkLinks(reserve,field),null);
  const south=field.links!.find(g=>g.id==='pines-south')!,north=pines.links!.find(g=>g.id==='ridge')!;
  const east=field.links!.find(g=>g.id==='glacier-east')!,west=glacier.links!.find(g=>g.id==='west-trail')!;
  if(!CLOUDWING_OPEN){for(const g of [south,north,east,west])assert.equal(g.to,null);return;}

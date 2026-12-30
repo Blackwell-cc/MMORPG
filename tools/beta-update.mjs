@@ -36,6 +36,7 @@ import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, stampPages, switchDiff } from "./beta-client-build.mjs";
 import { standDown } from "./beta-keep.mjs";
 import { portOwner, wmiStart } from "./beta-win.mjs";
+import { stillSafeToClose } from "./beta-close-check.mjs";
 import { clearNotice, MINUTES_MAX, nextNews, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
 import { defaultStateFile, liveOrigins, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
 
@@ -701,8 +702,9 @@ async function main() {
   need(c.owner?.pid === pid, `PID ${pid} ไม่ใช่ตัวที่ฟังพอร์ต ${c.fresh.port} (ตัวจริง ${c.owner?.pid})`);
   const b = backupNow(newRoot);
   need(b.players >= c.save.players, "ชุดสำรองมีผู้เล่นน้อยกว่าเซฟ");
-  const again = await health(c.fresh.port);
-  need(again && (again.players === 0 || late === undefined), `มีผู้เล่นเข้ามาระหว่างสำรอง (${again?.players}) ไม่อัปเดต`);
+  // (G17.56) การสำรองทำให้เครื่องช้าชั่วครู่: รอผลได้ 8 วินาที ถามซ้ำได้หนึ่งครั้ง แล้วค่อยบอกตามจริงว่าติดตรงไหน
+  const { live: again, problem } = await stillSafeToClose(() => health(c.fresh.port, 8000), { version: c.live.version, playersOk: late === undefined });
+  need(!problem, problem);
   if (again.players > 0) say(`ประกาศครบเวลาแล้ว ปิดทั้งที่มีผู้เล่น ${again.players} คน (เงิน ของ EXP บันทึกแล้วทุกครั้ง · จุดยืนย้อนได้ราว 20 วิ)`);
   await stopServer(c.fresh.port, pid);
   cancelRestart(c.fresh.saveFile);

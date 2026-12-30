@@ -1,0 +1,52 @@
+{
+  "version": "afcdcbbd",
+  "previous": "d6775fff",
+  "mapCount": 27,
+  "newMap": "dawnsteam-gorge-01",
+  "savedPlayers": 23,
+  "schema": 14,
+  "announcementMinutes": 3,
+  "rollbackRehearsed": true,
+  "publicHealthVerified": true,
+  "loginSmoke": 11,
+  "publicAssetGateVerified": true,
+  "onlineAuthenticatedPlayTest": false,
+  "distFiles": [
+    {
+      "publicUnauthenticatedStatus": 401,
+      "sha256": "f660d779045ed58cb35d4dc709d64bc8e4c3db1ca309b14e50927347a00dbde7",
+      "file": "art/atlas/world-v11.webp"
+    },
+    {
+      "publicUnauthenticatedStatus": 401,
+      "sha256": "83e65c9f50a4aa71490306a64398d1f833c4bc88875f833304aac2be7847239d",
+      "file": "art/v71/map/dawnsteam-gorge-01.webp"
+    },
+    {
+      "publicUnauthenticatedStatus": 401,
+      "sha256": "711f479f6fe9d8f018fa835ae891b611974ba265cac676b9f96c3e3fa4692c3d",
+      "file": "art/dawnsteam-gorge-01/manifest.json"
+    },
+    {
+      "publicUnauthenticatedStatus": 401,
+      "sha256": "e027641f0498476ab33d46a0b8355091916be1db63b9b0d822c130544e3e8c45",
+      "file": "art/dawnsteam-gorge-01/ground/5-4.webp"
+    },
+    {
+      "publicUnauthenticatedStatus": 401,
+      "sha256": "8ed6f6398adaadf3d1df6e0c7439a49a5b7475c5e9a5c86758cb862dfbb7d343",
+      "file": "art/dawnsteam-gorge-01/props/falls.webp"
+    },
+    {
+      "publicUnauthenticatedStatus": 401,
+      "sha256": "bbcb512059969fa9ca68e3858870f7c7d86547bd36c9d24544e60a434494d156",
+      "file": "art/dawnsteam-gorge-01/props/spire.webp"
+    },
+    {
+      "publicUnauthenticatedStatus": 401,
+      "sha256": "b778c7c87315dfa251315945a57ffa25d391b1667b9b6e24c4e777d28c05fd30",
+      "file": "art/dawnsteam-gorge-01/props/pool.webp"
+    }
+  ],
+  "recordedAt": "2026-12-30T04:51:38.2472153Z"
+}
