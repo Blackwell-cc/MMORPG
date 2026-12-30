@@ -115,4 +115,8 @@ Codex ทำ codex/queen-impact-v3 เฉพาะ previews/forest-stairs-privat
 ### G6.4 ราชินี V3 ผ่านแล้ว
 Codex ทำ codex/queen-loot-skill ใน skills/upclass-field-boss/ และ previews/forest-stairs-loot/ จัดทำสกิลกลางและข้อเสนอไอเทม prefix fsq- ไม่มีการจองช่องไอเทมจริงหรือเปลี่ยนเซฟ
 
-30 ธ.ค. 2026 เจ้าของให้ใช้ [UPCLASS Field Boss](../skills/upclass-field-boss/SKILL.md) เป็นสกิลกลางอิงห้องซ้อม V3 commit 94826ad6 · [สมุดของดรอปราชินี](../previews/forest-stairs-loot/) เป็นข้อเสนอแยก G6.131 รอรับ ยังไม่แก้เกมออนไลน์
+30 ธ.ค. 2026 เจ้าของให้ใช้ [UPCLASS Field Boss](../skills/upclass-field-boss/SKILL.md) เป็นสกิลกลางอิงห้องซ้อม V3 commit 94826ad6 · [สมุดของดรอปราชินี](../previews/forest-stairs-loot/) G6.131 รับแล้วตามรายละเอียดด้านล่าง ยังไม่แก้เกมออนไลน์
+
+### G6.131 · codex/queen-assassin-hands
+
+เจ้าของรับ [รางวัล 13 ชิ้น](../previews/forest-stairs-loot/) แยกมีดราชินี fsq-dagger มือหลัก และ fsq-dagger-off มือรอง สุ่มอิสระข้างละ 2.5% แลกข้างละ 5 เศษ นับมือหลักเป็นหนึ่งแต้มเซ็ต ตรวจสเตตัสรวมและสมุด 390/1300 แล้ว G6.131 เหลือต่อระบบเกมและเซฟแยกชิ้น ยังไม่เปลี่ยนเกมออนไลน์
