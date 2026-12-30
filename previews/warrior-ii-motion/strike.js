@@ -90,8 +90,10 @@ function sample(keys,f){
  }
  return a.map((v,j)=>v+(b[j]-v)*u*u*(3-2*u)+span*u*(1-u)*((1-u)*tangent(i,j)-u*tangent(i+1,j)));
 }
+// A walking character must still strike from the approved planted stance.
+const guard=[poseFor(1),poseFor(2)];
 export function strike(id,f){
- const w=id===1,rest=poseFor(id);
+ const w=id===1,rest=guard[id-1];
  if(f<=0||f>=(w?128:168))return rest;
  const [,x,drop,lean,gaze,stride,turn,upper,fore,blade,other,bend,off,trail,roll]=sample(w?wolf:lion,f);
  const step=w?Math.min(26,stride):stride;

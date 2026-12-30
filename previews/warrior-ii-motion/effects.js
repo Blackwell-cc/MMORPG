@@ -203,6 +203,15 @@ function rubble(c,x,dt,p,seed,twin,reduced){
  }
 }
 
+// Repaint the decal at the original world position after movement interrupts recovery.
+export function lingering(c,id,age,reduced){
+ for(const [,hit,,far] of cues[id-1]){
+   if(hit!==(id===1?84:120))continue;
+   const at=sample(id,hit*8,far).tip,seed=hit*13+Number(far);
+   fracture(c,at,age,palettes[id-1],id===1,seed,reduced);
+   if(age<29)rubble(c,at.x,age,palettes[id-1],seed,id===1,reduced);
+ }
+}
 // The simulator only controls presentation. Misses retain the blade trail.
 export function effects(c,id,f,mode,reduced,front){
  const p=palettes[id-1];
@@ -211,7 +220,7 @@ export function effects(c,id,f,mode,reduced,front){
    const dt=f-hit,heavy=hit===(id===1?84:120),seed=hit*13+Number(far);
    if(f<=start||dt>(heavy?40:13))continue;
    const at=sample(id,hit*8,far).tip;
-   const impact=mode==="hit"&&dt>=0;
+   const impact=dt>=0&&(mode==="hit"||mode[hit]===true);
    if(!front){
      if(impact&&heavy)fracture(c,at,dt,p,id===1,seed,reduced);
      if(f<=end+5)ribbon(c,id,f,start,hit,end,far,p,heavy);

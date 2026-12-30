@@ -1,0 +1,25 @@
+const {buildSync}=require('esbuild')
+const {resolve,join,delimiter}=require('node:path')
+const {mkdirSync,cpSync}=require('node:fs')
+process.chdir(__dirname)
+const dest=resolve(process.argv[2]||'dist'),publicDir=join(dest,'play')
+const assets=resolve('../../packages/client/public/art')
+const opts={bundle:true,nodePaths:(process.env.NODE_PATH||'').split(delimiter),
+ alias:{'@upclass/shared':resolve('../../packages/shared/src'),colyseus:'@colyseus/shared-types'},
+ define:{'import.meta.env':JSON.stringify({BASE_URL:'/'}),'process.env.WS_NO_BUFFER_UTIL':'"1"','process.env.WS_NO_UTF_8_VALIDATE':'"1"'}}
+mkdirSync(publicDir,{recursive:true})
+for(const [name,file] of Object.entries({'hunt':'server.mjs','check':'check.mjs'})){
+ buildSync({...opts,entryPoints:[file],outfile:join(dest,name+'.cjs'),platform:'node',target:'node24',format:'cjs',
+ banner:{js:"const moduleURL=require('node:url').pathToFileURL(__filename).href;"},
+ define:{...opts.define,'import.meta.url':'moduleURL'}})
+}
+buildSync({...opts,alias:{...opts.alias,phaser:require.resolve('phaser',{paths:[resolve('../../packages/client'),...opts.nodePaths]})},
+ define:{...opts.define,'process.env':'{}'},format:'esm',entryPoints:['scene.mjs','field.css'],outdir:publicDir,platform:'browser',target:'es2022',minify:true,external:['/prompt.ttf']})
+buildSync({entryPoints:['../../packages/client/src/art/world/bitmap-worker.ts'],bundle:true,platform:'browser',format:'esm',outfile:join(publicDir,'bitmap-worker.ts')})
+if(!process.argv.includes('--code-only'))for(const file of ['v64','v71/map/meadow-01.webp','youngleaf/concepts.png'])
+ cpSync(join(assets,file),join(publicDir,'art',file),{recursive:true})
+for(const [name,file] of Object.entries({'index.html':'index.html','wolf.webp':'../warrior-ii-motion/wolf.webp',
+ 'lion.webp':'../warrior-ii-motion/lion.webp','prompt.ttf':'../field-hud/prompt/Prompt-SemiBold.ttf','OFL.txt':'../field-hud/prompt/OFL.txt'}))
+ cpSync(file,join(publicDir,name))
+cpSync('Start-Warrior-II.cmd',join(dest,'Start-Warrior-II.cmd'))
+console.log('Built',dest)

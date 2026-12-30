@@ -62,7 +62,7 @@ function blendGuard(from,to,t){
 }
 let wolfPose=wolfGuard(previous),wolfStart;
 let carry=0;
-function advance(dt,direction){
+function advance(dt,direction,distance=dt*220){
   const run=!!direction;
   t+=dt;
   if(run!==moving){elapsed=0;start=previous;wolfStart=wolfPose;if(run)phase=.47}
@@ -71,8 +71,8 @@ function advance(dt,direction){
   carry=Math.max(0,Math.min(1,carry+(run?1:-1)*dt/.16));
   if(run){
     face=direction;
-    phase=(phase+dt*220/stride)%1;
-    travel+=face*dt*220;
+    phase=(phase+distance/stride)%1;
+    travel+=face*distance;
     previous=locomotion("jog",phase*stride);
     wolfPose=elapsed<.12?blendGuard(wolfStart,previous,elapsed/.12):previous;
     if(elapsed<.092)previous=takeoff(start,previous,elapsed/.092);
@@ -296,7 +296,7 @@ function paint(c,id,r){
   weapon(r.right,false);
   c.restore();
 }
-export { poseFor, paint, swap, scale };
+export { advance, poseFor, paint, swap, scale };
 if(!document.body.hasAttribute("data-attack")){
 const canvases=[...document.querySelectorAll("canvas")];
 let showRig=false,actual=false,paused=false,slow=false,mode=location.hash==="#capture"?"demo":"idle",demoTime=0,mirror=1;

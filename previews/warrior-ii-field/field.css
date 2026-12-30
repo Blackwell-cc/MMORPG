@@ -1,0 +1,21 @@
+@import '../archer-field/field.css';
+#styles{position:fixed;top:122px;left:28px;display:flex;gap:5px;padding:5px;border-radius:13px}
+#styles button{font:bold 15px Georgia;color:#ffeac0;min-height:32px;border:1px solid transparent;background:transparent;padding:5px 9px}
+#styles button[aria-pressed=true]{border-color:#ffdb8f;background:linear-gradient(#b4502d,#76251e);color:white}
+#styles #pickLion[aria-pressed=true]{background:linear-gradient(#38669b,#1c3767)}
+#styles kbd{font:13px Prompt;color:#ffe0a4;background:#0004;border:0;border-radius:5px;padding:0 5px}
+#fill{background:linear-gradient(#fff3d0,#ffbf68 46%,#bd492e)}
+#portrait{background:radial-gradient(#cc805a,#57343b)}
+.stats{width:192px}
+#touch #attack{border-radius:50%;width:68px;height:68px;background:linear-gradient(#bd6046,#7b2824);color:#fff3cb}
+@media(max-width:600px),(max-height:510px){#styles kbd{display:none} #toggle{font-size:11px;padding:5px} #region{display:none}}
+@media(max-width:600px) and (min-height:511px){header{left:8px}}
+
+#heroName{font-size:19px;line-height:27px;white-space:nowrap}
+#status{font-size:12px;white-space:nowrap}
+.stats .line:first-child{gap:6px}
+@media(max-width:993px){#styles{top:95px;left:18px;transform:scale(.8);transform-origin:top left}}
+@media(max-width:780px){#styles{left:14px;top:79px;transform:scale(.72)}#target{top:122px}}
+@media(max-width:600px){#heroName{font-size:17px}.stats{width:184px}}
+@media(max-width:360px){#toggle{font-size:10px;padding:4px}aside{top:50px;right:6px}header{transform:scale(.63)}#styles{top:74px}}
+@media(max-height:510px) and (min-width:620px){#target{top:8px;left:55%}}
