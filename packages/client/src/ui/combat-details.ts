@@ -3,6 +3,7 @@ import { progressionCombat } from "@upclass/shared/rules/derived-stats.ts";
 import { WARRIOR_COMBAT } from "@upclass/shared/data/warrior.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { CLASS_PROFILES, NOVICE } from "@upclass/shared/data/novice.ts";
+import { CLERIC_STATS, wardCapPct } from "@upclass/shared/rules/cleric-stats.ts";
 import { ASSASSIN_BASIC } from "@upclass/shared/data/moves.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { currentCapacity as bagCapacity } from "../logic/bag-room.ts";
@@ -35,6 +36,8 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
   const knife = novice && noviceClassOf(source.jobId) === "assassin";
   const cycle = knife ? { moves: [ASSASSIN_BASIC], period: ASSASSIN_BASIC.durationMs, perSecond: ASSASSIN_BASIC.beats.length * 1000 / ASSASSIN_BASIC.durationMs } : basicCycle(role);
   const mage = role === "mage";
+  // (G5.129) Cleric ใช้ไม้เท้าท่าเดียวกับ Mage แต่ INT เพิ่มฮีลด้วย VIT เพิ่มโล่ และ DEX เร่งสกิลของ Cleric
+  const cleric = novice && noviceClassOf(source.jobId) === "cleric";
   const first = cycle.moves[0]!.beats[0]!;
   const rows: DetailRow[] = [];
   const line = (key: string, a: number, b = a, unit = "", note?: string) => {
@@ -71,14 +74,14 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     const note = (how: string, key: string, what: string) => `${how} · ${noviceLive(key) ? what : NOT_YET}`;
     rows.push(["การโจมตีปกติ", ""]);
     line(mage ? "พลังโจมตีเวท" : "พลังโจมตี", mage ? c.matk : c.atk, mage ? next.matk : next.atk, "",
-      mage ? "INT +1 → +1" : atkHint(source.jobId));
+      cleric ? "INT +1 → +1 · เพิ่มดาเมจแสงและฮีลเท่ากัน" : mage ? "INT +1 → +1" : atkHint(source.jobId));
     // ความเร็วโจมตีเป็นครั้งต่อวินาที: รอบท่าตีธรรมดา × ตีไว (สวิตช์ปิด = รอบท่าเดิม)
     const rate = (v: typeof c) => noviceLive("attackSpeedPct") ? (v.attackSpeedPct ?? 100) / 100 : 1;
     const perSecond = (v: typeof c) => (cycle.perSecond * rate(v)).toFixed(2);
     rows.push(["ความเร็วโจมตี", perSecond(c) + " ครั้ง/วิ", perSecond(next) !== perSecond(c) ? perSecond(next) + " ครั้ง/วิ" : undefined]);
     pct("ตีไว", c.attackSpeedPct, next.attackSpeedPct, note(by("AGI", NOVICE.attackSpeedPerAgi, `+${NOVICE.attackSpeedCap}%`), "attackSpeedPct", "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น"));
-    // ร่ายเวทไวมีผลกับสกิลเมจเท่านั้น จึงแสดงเฉพาะ Mage
-    if (mage) pct("ร่ายเวทไว", c.castSpeedPct, next.castSpeedPct, note(by("DEX", NOVICE.castSpeedPerDex, `${100 + NOVICE.castSpeedCap}%`), "castSpeedPct", "ร่ายสกิลเมจเร็วขึ้น คูลดาวน์สั้นลง"));
+    // ร่ายเวทไวมีผลกับสกิลของ Mage และ Cleric จึงแสดงเฉพาะสองอาชีพนี้
+    if (mage) pct("ร่ายเวทไว", c.castSpeedPct, next.castSpeedPct, note(by("DEX", NOVICE.castSpeedPerDex, `${100 + NOVICE.castSpeedCap}%`), "castSpeedPct", cleric ? "ร่ายสกิลและฮีลเร็วขึ้น คูลดาวน์สั้นลง" : "ร่ายสกิลเมจเร็วขึ้น คูลดาวน์สั้นลง"));
     rows.push([mage ? "เวลาร่ายก่อนปล่อย" : role==="archer" ? "เวลาง้างธนู" : "เวลาถึงจังหวะฟัน", Math.round(first.atMs)+" มิลลิวินาที"]);
     line("ระยะโจมตีแรก", first.reach, first.reach, " px");
     pct("โอกาสคริติคอล", c.critPct, next.critPct, note(by("LUK", NOVICE.critPerLuk, `${NOVICE.critCap}%`), "critPct", "ทุกการโจมตีที่คริติคอลได้"));
@@ -97,6 +100,7 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     const mpGain = (next.maxMp ?? 0) - (c.maxMp ?? 0);
     line("MP สูงสุด", maxMp, maxMp + mpGain, "", `INT +1 → +${NOVICE.mpPerInt}`);
     line("พลังป้องกัน", c.def, next.def, "", "ลดดาเมจที่โดน · VIT +1 → +1");
+    if (cleric) line("เพดานโล่ที่สร้าง", wardCapPct(source.stats.vit), wardCapPct(stats.vit), "%", `% ของ HP สูงสุดผู้รับ · VIT +1 → +${CLERIC_STATS.wardCapPerVit}% (สูงสุด ${CLERIC_STATS.wardCapMax}%)`);
     line("พลังป้องกันเวท", c.mdef, next.mdef, "", note("INT +1 → +1", "mdef", "ลดดาเมจเวทที่โดน").replace(NOT_YET, "ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล"));
     pct("โอกาสหลบ", c.dodgePct, next.dodgePct, note(by("AGI", NOVICE.dodgePerAgi, `${CLASS_PROFILES[noviceClassOf(source.jobId)].dodgeCap ?? NOVICE.dodgeCap}%`), "dodgePct", "โอกาสที่มอนตีพลาด"));
     rows.push(["พุ่งหลบ", tapWords("Shift")]);
