@@ -2,6 +2,8 @@
 
 สถานะ: **ข้อเสนอภาพรอเจ้าของตรวจรับ** · G6.104 · N-04 / `plum-ridge-01`
 
+[แบบ V3 ล่าสุดสำหรับ Lv.40–49](v3/README.md) รอเจ้าของตรวจรับภาพ
+
 เจ้าของขอภาพทั้งหกชนิดเพื่อเลือกแนวภาพก่อนสร้างจริง ปรับช่วงเลเวลตามผังวงสองที่เจ้าของรับวันที่ 29 ธ.ค. 2026 ให้เนินเหมยชายสนอยู่ที่ Lv.40–49 และเป้าหมายอุปกรณ์ Lv.45 ([ผังวงสอง](../ring-two-balance/README.md)) ภาพออกแบบด้วย Image Gen โดยอ้าง [แมปจริง](../../art/final/plum-ridge/selected.png), [มอนถ้ำผลึก](../crystal-cavern-review/v3/monsters.png), [มอนบันไดป่า](../../data/Monster/forest-stairs-v1/lineup.png) และ [แนวเดิม V1](../monster-map-concepts/plum-ridge-01.png)
 
 ![ภาพต้นแบบ 6 ชนิด](review.jpg)
