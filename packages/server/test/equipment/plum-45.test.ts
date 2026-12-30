@@ -4,32 +4,48 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PLUM_GEAR, PLUM_DROP_GEAR, PLUM_ROLES } from "@upclass/shared/data/plum-gear.ts";
+import { PLUM_GEAR, PLUM_GEAR_ITEMS, PLUM_DROP_GEAR, PLUM_ROLES } from "@upclass/shared/data/plum-gear.ts";
 import { PINE_GEAR } from "@upclass/shared/data/pine-gear.ts";
 import { PLUM_TYPES } from "@upclass/shared/data/plum-ridge-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
-import { dropOdds } from "@upclass/shared/rules/combat.ts";
+import { dropOdds, rollDrops } from "@upclass/shared/rules/combat.ts";
+import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 
 const roles = ["warrior", "mage", "archer", "assassin", "cleric"] as const;
 
-test("Lv.45 register and drop exclusively from the six native monsters", () => {
+test("All Lv.45 equipment stays registered; native Plum Ridge drops Warrior gear only", () => {
   assert.equal(PLUM_GEAR.length,25);
-  assert.equal(new Set(Object.values(PLUM_DROP_GEAR).flat()).size,25);
+  const warriorItems = PLUM_GEAR.filter(item=>item.id.startsWith("pr-warrior-"));
+  const warriorIds = new Set(warriorItems.map(item=>item.id));
+  assert.equal(warriorIds.size,5);
+  assert.deepEqual(new Set(Object.values(PLUM_DROP_GEAR).flat()),warriorIds);
   for (const [i,item] of PLUM_GEAR.entries()) {
     assert.ok(ITEM_TYPES[item.id]);
     assert.equal(equipmentOf(item.id)?.minLevel,45);
     assert.equal(Object.values(item.stats).reduce((a,b)=>a+b,0),Object.values(PINE_GEAR[i]!.stats).reduce<number>((a,b)=>a+b,0)+1);
+    const catalogItem=PLUM_GEAR_ITEMS.find(entry=>entry.id===item.id)!;
+    assert.equal(catalogItem.sources.length>0,warriorIds.has(item.id));
   }
   for (const monster of PLUM_TYPES) {
-    const rows=monster.drops.filter(row=>row.pool==="equipment");
-    assert.equal(rows.length,5);
-    assert.ok(rows.every(row=>PLUM_GEAR.some(item=>item.id===row.itemTypeId)));
-    const odds=dropOdds(monster.drops,monster.level);
-    for (const row of rows) assert.ok(Math.abs(odds.get(row.itemTypeId)!-.00048)<1e-10);
+    const drops=fieldDrops("plum-ridge-01",monster);
+    const rows=drops.filter(row=>row.pool==="equipment");
+    assert.equal(rows.length,2);
+    assert.ok(rows.every(row=>warriorIds.has(row.itemTypeId)));
+    const odds=dropOdds(drops,monster.level);
+    assert.ok(Math.abs(rows.reduce((sum,row)=>sum+odds.get(row.itemTypeId)!,0)-.0024)<1e-10);
+    for (const row of rows) assert.ok(Math.abs(odds.get(row.itemTypeId)!-.0012)<1e-10);
+    let cumulative=0;
+    for (const row of drops) {
+      if (row.pool==="equipment") {
+        const draws=[cumulative+row.chance/2,0];
+        assert.deepEqual(rollDrops(drops,()=>draws.shift()!,monster.level),[{itemTypeId:row.itemTypeId,qty:1}]);
+      }
+      cumulative+=row.chance;
+    }
   }
 });
 

@@ -54,19 +54,20 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 306 ชิ้น: �
   assert.equal(EQUIPMENT_ITEM_IDS.length, 306);
 
   for (const type of EQUIPMENT_ITEM_IDS) {
-    if(type.startsWith("pr-")){
-      const icon=pickItemIcon(type,48);
-      assert.deepEqual(icon,{kind:"art",url:"/art/plum-ridge/items/"+type+".png"});
-      assert.equal(itemWorldArt(type)?.url,icon.url);
-      assert.equal(readFileSync(new URL("../public"+icon.url,import.meta.url)).toString("ascii",1,4),"PNG");
-      continue;
-    }
     if(type.startsWith("bp-")){
       const icon=pickItemIcon(type,48);
       assert.deepEqual(icon,{kind:"art",url:"/art/pine-watch/items/"+type+".webp"});
       assert.equal(itemWorldArt(type)?.url,icon.url);
       const bytes=readFileSync(new URL("../public"+icon.url,import.meta.url));
       assert.equal(bytes.toString("ascii",8,12),"WEBP");
+      continue;
+    }
+    if(type.startsWith("pr-")){
+      const icon=pickItemIcon(type,48);
+      assert.deepEqual(icon,{kind:"art",url:"/art/plum-ridge/items/"+type+".png"});
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      const bytes=readFileSync(new URL("../public"+icon.url,import.meta.url));
+      assert.equal(bytes.toString("ascii",1,4),"PNG");
       continue;
     }
     if(type.startsWith("wr-")){

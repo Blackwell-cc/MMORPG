@@ -78,7 +78,10 @@ test("โค้ดจริง: เนินเหมยต้องเปิด
 test("Wildwood requires the complete upstream gate chain", () => {
   const all = { UPCLASS_HOLLOWWOOD:"1", UPCLASS_BELL_PINES:"1", UPCLASS_PLUM_RIDGE:"1", UPCLASS_SUN_RUINS:"1", UPCLASS_WILDWOOD:"1" };
   assert.ok(openMaps(all).maps.includes("wildwood-01"));
-  for (const k of Object.keys(all)) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("wildwood-01"),k);
+  // (G17.64) เนินเหมยเข้าจากป่าโพรงไม้ตรง ๆ ตั้งแต่ ad9580601 หุบสนจึงไม่อยู่ในทางไปป่าดงดิบแล้ว
+  const upstream = Object.keys(all).filter((k) => k !== "UPCLASS_BELL_PINES");
+  for (const k of upstream) assert.ok(!openMaps({...all,[k]:"0"}).maps.includes("wildwood-01"),k);
+  assert.ok(openMaps({...all,UPCLASS_BELL_PINES:"0"}).maps.includes("wildwood-01"));
 });
 
 test("Pollen Bells opens only with both western approaches", () => {

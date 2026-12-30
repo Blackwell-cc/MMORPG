@@ -23,7 +23,7 @@ import { NPC_BY_ID } from "../../src/data/npcs.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
 test("อุปกรณ์ 306 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 306); // G6.131 +9 ราชินีเคียวตะวัน · G6.103 +25 ผู้เฝ้าระฆังสน · G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 306); // G6.131 +9 ราชินีเคียวตะวัน · G6.104 +25 ผู้พิทักษ์ชายสน · G6.103 +25 ผู้เฝ้าระฆังสน · G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
 
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
@@ -98,7 +98,9 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
     const starter=id===ITEM.shadeDagger||id===ITEM.shadeOffhand||id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
-    assert.equal(drops.has(id), !training&&!starter, id);
+    // (G6.104) เจ้าของให้เนินเหมยชายสนดรอปเฉพาะ Warrior: ชุด Lv.45 ของสายอื่นสวมได้แต่ยังไม่มีแหล่งดรอป
+    const parked=/^pr-(mage|archer|assassin|cleric)-/.test(id);
+    assert.equal(drops.has(id), !training&&!starter&&!parked, id);
     assert.equal(buyPriceOf("smith", id) !== undefined, training, id);
   }
   for (const s of SHOP_STOCK.smith!) {
