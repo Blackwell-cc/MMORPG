@@ -1088,10 +1088,10 @@
       ],
       "faces": "none",
       "keys": {},
-      "status": "approved",
-      "source": "G9.119 · art/final/dawnsteam-gorge/layout.json",
+      "status": "review",
+      "source": "G9.119 V3 · art/final/dawnsteam-gorge/layout.json",
       "sourceId": "dawnsteam-gorge-01",
-      "bytes": 1393222,
+      "bytes": 1364418,
       "quality": 94
     }
   }

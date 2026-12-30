@@ -117,5 +117,47 @@
       533,
       424
     ]
+  },
+  "moss-ridge": {
+    "file": "props/moss-ridge.webp",
+    "cell": [
+      585,
+      385
+    ]
+  },
+  "ravine": {
+    "file": "props/ravine.webp",
+    "cell": [
+      488,
+      364
+    ]
+  },
+  "snow-wall": {
+    "file": "props/snow-wall.webp",
+    "cell": [
+      519,
+      357
+    ]
+  },
+  "brush-rock": {
+    "file": "props/brush-rock.webp",
+    "cell": [
+      468,
+      326
+    ]
+  },
+  "grove": {
+    "file": "props/grove.webp",
+    "cell": [
+      491,
+      363
+    ]
+  },
+  "spring-shelf": {
+    "file": "props/spring-shelf.webp",
+    "cell": [
+      498,
+      363
+    ]
   }
 }

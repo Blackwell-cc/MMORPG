@@ -1,7 +1,7 @@
 {
   "tiles": 108,
-  "props": 17,
+  "props": 23,
   "runtimeCopiesMatch": true,
   "sizeAndAlphaVerified": true,
-  "groundBytes": 31855294
+  "groundBytes": 25609456
 }

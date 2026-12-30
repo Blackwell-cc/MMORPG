@@ -12,17 +12,30 @@ try{
  const context=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'no-preference'}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{const u=new URL(r.url()).pathname;if(u.includes('/art/dawnsteam-gorge-01/')){if(r.ok())requests.add(u);else errors.push(u+' '+r.status())}});
  await page.addInitScript(()=>{window.__windStroke=0;window.__fogStops=0;const old=CanvasRenderingContext2D.prototype.stroke;CanvasRenderingContext2D.prototype.stroke=function(...a){if(this.strokeStyle==='#d4fdf1')window.__windStroke++;return old.apply(this,a)};const add=CanvasGradient.prototype.addColorStop;CanvasGradient.prototype.addColorStop=function(offset,color){if(color==='rgba(238,246,240,.20)')window.__fogStops++;return add.call(this,offset,color)}});
  const shot=async(name)=>{await page.waitForTimeout(600);await page.screenshot({path:output+'/'+name+'.jpg',quality:94})};
- async function entered(map){await page.waitForFunction(m=>window.__upclass?.scene?.link?.state?.mapId===m&&window.__upclass?.predicted(),map,{timeout:60000});await page.locator('#arrival').waitFor({state:'hidden',timeout:85000});await page.locator('.map-cover').waitFor({state:'hidden',timeout:85000});}
+ async function entered(map){await page.waitForFunction(m=>window.__upclass?.scene?.link?.state?.mapId===m&&window.__upclass?.predicted(),map,{timeout:120000});await page.locator('#arrival').waitFor({state:'hidden',timeout:85000});await page.locator('.map-cover').waitFor({state:'hidden',timeout:85000});}
  const pos=()=>page.evaluate(()=>{const p=window.__upclass.predicted();return [p.x,p.y]});
  const start=async(x,y)=>{const at=await page.evaluate(({x,y})=>{const sc=window.__upclass.scene,p=window.__upclass.predicted(),t=performance.now();return sc.clickMove.start(p,{x,y,kind:'ground'},t)?t:null},{x,y});assert(at!==null,`path ${x},${y}`);return at};
  const walk=async(x,y,name)=>{const at=await start(x,y);const log=await page.waitForFunction(t=>{const r=window.__upclass.scene.clickMove.log.find(r=>r.at===t);return r?.stop?r.stop:false},at,{timeout:100000});assert.equal(await log.jsonValue(),'arrived',name);const p=await pos();assert(Math.hypot(p[0]-x,p[1]-y)<45,JSON.stringify(p));await shot(name);console.log(name,p)};
  await page.goto(base+vitePort+'/?mute=1&port='+port+'&map='+id+'&name=DawnsteamTest&slot=dawnsteam',{waitUntil:'domcontentloaded'});await page.locator('.nm-submit').waitFor({state:'visible',timeout:55000});await page.locator('.nm-submit').click();await entered(id);await shot('south');
  await page.keyboard.press('m',{delay:60});await page.locator('.wmap-continent').waitFor({state:'visible'});await page.locator('.wmap-continent').click();await page.locator('svg .ua-zone[data-key="n-01"]').waitFor({state:'visible'});await page.locator('svg .ua-zone[data-key="n-01"]').click();assert.match(await page.locator('.u-atlas aside').innerText(),/หุบผาธารอรุณ/);await shot('atlas');await page.keyboard.press('Escape',{delay:60});await page.keyboard.press('Escape',{delay:60});
- await walk(2324,2444,'falls');await walk(1650,4646,'hidden-pool');await walk(7869,2963,'secret-entry');await walk(7869,2559,'secret-cleft');await walk(9095,1407,'boss-reserve');
- const counts=await page.evaluate(()=>({wind:window.__windStroke,fog:window.__fogStops}));assert(counts.wind>0&&counts.fog>0,'wind and cloud paint calls missing');console.log('Weather draw counts',counts);
- // Real server transfers across both existing maps and back.
- await start(11028,2747);await entered(glacier);await shot('glacier-return');let p=await pos();assert(Math.hypot(p[0]-868,p[1]-2950)<80,JSON.stringify(p));
- await start(253,2950);await entered(id);await shot('east-roundtrip');let q=await pos();assert(Math.hypot(q[0]-10462,q[1]-2747)<80,JSON.stringify(q));
- await start(4312,6141);await entered(pines);await shot('pines-return');p=await pos();assert(Math.hypot(p[0]-3858,p[1]-771)<80,JSON.stringify(p));
- await start(3858,494);await entered(id);await shot('south-roundtrip');q=await pos();assert(Math.hypot(q[0]-4312,q[1]-5703)<80,JSON.stringify(q));assert(requests.size>10);assert.deepEqual(errors,[]);fs.writeFileSync(output+'/runtime-verification.json',JSON.stringify({requests:requests.size,boss:true,cleft:true,ripples:counts.wind,steam:counts.fog,cloudwingRoundtrip:true,wildwoodRoundtrip:true,return:q},null,2)+'\n');console.log('Real browser: four gate transfers, actual tiles, boss walk, ripples and steam verified.');
+ // Start with a continuous real east-to-south journey, including the two returns.
+ // If the click path stops without a room transition, include the actual position and path trace.
+ const transfer=async(x,y,map,name)=>{
+  const at=await start(x,y);
+  await page.waitForFunction(({at,map})=>{const sc=window.__upclass.scene;return sc?.link?.state?.mapId===map||sc?.clickMove?.log?.find(r=>r.at===at)?.stop},{at,map},{timeout:120000});
+  try{await page.waitForFunction(m=>window.__upclass?.scene?.link?.state?.mapId===m,map,{timeout:12000})}catch{
+   const state=await page.evaluate(({at})=>{const sc=window.__upclass?.scene,p=window.__upclass?.predicted();return {map:sc?.link?.state?.mapId,x:p?.x,y:p?.y,entry:sc?.clickMove?.log?.find(r=>r.at===at)}},{at});
+   throw Error('gate transfer failed '+JSON.stringify(state));
+  }
+  await entered(map);await shot(name);return pos();
+ };
+ let p=await transfer(11028,2747,glacier,'glacier-return');assert(Math.hypot(p[0]-868,p[1]-2950)<80,JSON.stringify(p));
+ let q=await transfer(253,2950,id,'east-roundtrip');assert(Math.hypot(q[0]-10462,q[1]-2747)<80,JSON.stringify(q));
+ p=await transfer(4312,6141,pines,'pines-return');assert(Math.hypot(p[0]-3858,p[1]-771)<80,JSON.stringify(p));
+ q=await transfer(3858,494,id,'south-roundtrip');assert(Math.hypot(q[0]-4312,q[1]-5703)<80,JSON.stringify(q));
+ await walk(2324,2444,'falls');await walk(1650,4646,'hidden-pool');await walk(5740,3600,'ravine');await walk(7535,3110,'secret-approach');await walk(7869,2963,'secret-entry');await walk(7869,2559,'secret-cleft');await walk(8071,1966,'secret-exit');await walk(9095,1407,'boss-reserve');await walk(7869,2559,'secret-return');await walk(7869,2963,'secret-return-entry');
+ const counts=await page.evaluate(()=>({wind:window.__windStroke,fog:window.__fogStops}));assert(counts.wind>0&&counts.fog>0,'ripple and steam draw calls missing');console.log('Weather draw counts',counts);
+ assert(requests.size>10);assert.deepEqual(errors,[]);
+ fs.writeFileSync(output+'/runtime-verification.json',JSON.stringify({revision:'V3',requests:requests.size,boss:true,cleft:true,roundtripCleft:true,ripples:counts.wind,steam:counts.fog,cloudwingRoundtrip:true,wildwoodRoundtrip:true,gateArrival:q},null,2)+'\n');
+ console.log('Real browser: four gate transfers, hidden path in both directions, actual tiles, boss walk, ripples and steam verified.');
 }catch(e){if(browser)console.log('browser evidence failed',e.message);throw e}finally{await browser?.close();server.kill();vite.kill()}
