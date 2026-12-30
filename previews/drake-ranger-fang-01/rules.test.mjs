@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fan,stacks,mark,stats} from './rules.mjs'
+import {fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
 const mob=(id,x,y)=>({id,spawnSeq:1,state:{x,y},def:{bodyRadius:16},alive:true,shieldedFrom:()=>false})
 const flight=()=>({pierced:new Set(),ray:{x:0,y:0,length:760,dx:1,dy:0}})
 test('board rank endpoints and curve',()=>{
@@ -35,4 +35,26 @@ test('fractures refresh, saturate, expire, and never cross spawns or owners',()=
   assert.equal(mark(a,m,15000).count,1)
   m.spawnSeq++
   assert.equal(stacks(a,m,15001),0)
+})
+
+test('penetration scales by rank, resets each shot and caps after three passes',()=>{
+  for(let rank=0;rank<=5;rank++){
+    assert.ok(trialRank(rank))
+    const ray=flight()
+    for(let i=0;i<7;i++){
+      const hit=penetration(ray,rank)
+      assert.equal(hit.order,i+1)
+      assert.equal(adjusted(100,hit.pct),100+rank*2*Math.min(3,i))
+    }
+    assert.equal(penetration(flight(),rank).pct,0)
+  }
+  for(const bad of [null,undefined,5.5,'5',-1,6,{},NaN])assert.equal(trialRank(bad),false)
+})
+test('a wing cannot advance the shaft or receive a penetration bonus',()=>{
+  const f=flight(),a=mob('a',100,0),b=mob('b',230,0),c=mob('c',100,100)
+  const result=[]
+  for(const m of [a,b])fan(f,[{m}],[a,b,c],5,()=>true,(victim,index,pct,wing)=>{
+    result.push([victim.id,wing?null:penetration(f,5).pct])
+  })
+  assert.deepEqual(result,[['a',0],['c',null],['b',10]])
 })

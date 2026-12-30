@@ -46,3 +46,17 @@ export function fan(flight,direct,mobs,level,visible,hit){
     }
   }
 }
+
+
+// Count only distinct targets in the shaft's path. The count lives on
+// the flight, so subsequent server ticks retain it but the next shot cannot.
+export function penetration(flight,rank){
+  const order=flight.order=(flight.order??0)+1
+  return {rank,order,pct:Math.min(3,order-1)*rank*2}
+}
+export function adjusted(damage,pct){
+  return Math.round(damage*(100+pct)/100)
+}
+export function trialRank(rank){
+  return Number.isInteger(rank)&&rank>=0&&rank<=5
+}

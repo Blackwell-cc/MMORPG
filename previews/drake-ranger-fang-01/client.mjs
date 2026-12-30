@@ -1,12 +1,14 @@
 import {drakePlugin} from '../drake-ranger-fx-05/trial-plugin.mjs'
 import {readFileSync} from 'node:fs'
-import {sub,profile} from './patch.mjs'
+import {sub,profile,archer} from './patch.mjs'
 const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
 const atlas=readFileSync(new URL('../drake-ranger-board-01/icons.png',import.meta.url))
 export function trialPlugin(){
   const base=drakePlugin()
   return {...base,
+    resolveId(id){return id==='virtual:penetration'?'\0'+id:base.resolveId(id)},
     load(id){
+      if(id==='\0virtual:penetration')return 'const ARCHER_MODE='+archer+';\n'+read('./penetration.js')
       if(id==='\0virtual:drake05'){
         const body=sub(base.load(id),'moving,weight,now,calm,shadow){','moving,weight,now,calm,shadow,charge){')
         const rig=sub(body,'if(t>=194&&t<free)chargeFX(c,r,t,calm)',
@@ -22,9 +24,20 @@ export function trialPlugin(){
     },
     transform(src,id){
       if(id.endsWith('/shared/src/data/archer.ts'))return profile(src)
-      let s=base.transform(src,id)??src
+      let s=archer?src:(base.transform(src,id)??src)
       if(id.endsWith('/art/world/archer-art.ts'))s=s.replaceAll('\r\n','\n')
       const edit=(a,b)=>{s=sub(s,a,b)}
+      if(id.endsWith('/net/connection.ts')){
+        edit('this.room = room;', 'this.room = room; room.onMessage("drakeRank",DrakePanel.showRank);')
+      }else if(id.endsWith('/art/world/world.ts')){
+        edit('this.archer.front(ctx, now, rigCalm, this.monsters);',`this.archer.front(ctx, now, rigCalm, this.monsters);
+        ctx.save(); ctx.scale(1/UNIT,1/UNIT); DrakePanel.draw(ctx,this.monsters,rigCalm); ctx.restore();`)
+      }else if(id.endsWith('/scenes/FieldScene.ts')){
+        edit('this.arrival = undefined;', 'this.arrival = undefined; if(this.rangedPlayer()?.archerTrial) DrakePanel.mount(this);')
+        edit('if (e.huntMark &&','if(e.drakePierce && e.drakePierce.owner===this.link.sessionId)DrakePanel.record(e); if (e.huntMark &&')
+      }
+      if(s.includes('DrakePanel.'))s='import * as DrakePanel from "virtual:penetration";\n'+s
+      if(archer)return s===src?undefined:s
       if(id.endsWith('/scenes/FieldScene.ts')){
         edit('if (e.huntMark &&',`if(e.drakeFang?.owner===this.link.sessionId && e.drakeFang){
           const start=performance.now(), end=start+Math.min(5000,Math.max(0,e.drakeFang.until-this.serverNow))

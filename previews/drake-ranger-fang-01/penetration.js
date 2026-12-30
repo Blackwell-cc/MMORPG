@@ -1,0 +1,117 @@
+// Local comparison lens. Numbers come from a single authoritative hit.
+let root, list, buttons, note, action, selected=5
+const hits=new Map()
+function paint(){
+  if(!root)return
+  for(const b of buttons)b.setAttribute('aria-pressed',String(Number(b.value)===selected))
+  const rows=[...hits.values()].sort((a,b)=>a.order-b.order)
+  list.replaceChildren()
+  note.textContent=rows.length ? 'ศรล่าสุด · Lv.'+rows[0].rank+' · '+rows.length+' เป้า'
+    : selected?'เพิ่ม '+selected*2+'% ต่อเป้า · สูงสุด '+selected*6+'%':'ปิดโบนัสแรงทะลวง'
+  if(!rows.length){
+    list.innerHTML='<div class="aim">กด 2 ยิงตามแนวสไลม์</div>'
+    return
+  }
+  for(const row of rows){
+    const el=document.createElement('div')
+    el.className='result'
+    el.dataset.order=row.order
+    el.dataset.rate=row.pct
+    el.dataset.base=row.without
+    el.dataset.damage=row.damage
+    el.innerHTML='<span>'+row.order+(row.critical?' ✦':'')+'</span><span>'+row.without+'</span><strong>'+row.damage+'</strong><span>'+(row.pct?'+'+row.pct+'%':'—')+'</span>'
+    list.append(el)
+  }
+}
+export function showRank(value){
+  selected=value
+  hits.clear();paint()
+}
+export function mount(scene){
+  root?.remove()
+  action=null;hits.clear();selected=5
+  const card=root=document.createElement('section')
+  card.id='drake-rank'
+  card.setAttribute('aria-label','ทดลองแรงทะลวง')
+  card.innerHTML=`<style>
+  #drake-rank{position:fixed;bottom:20vh;right:1.4vw;width:218px;z-index:8;pointer-events:auto;
+  padding:9px 10px 8px;box-sizing:border-box;border-radius:12px;border:1px solid #e4b351;
+  background:linear-gradient(145deg,#1b4b41fa,#10272af7 56%);box-shadow:0 3px 10px #071d2399,inset 0 0 0 2px #112927;
+  color:#fff3d7;font:600 13px/1.32 Tahoma,sans-serif;font-variant-numeric:tabular-nums;
+  user-select:none;transform-origin:bottom right}
+  #drake-rank *{box-sizing:border-box}
+  #drake-rank header{display:flex;align-items:center;gap:7px}
+  #drake-rank i{width:31px;height:31px;display:block;background:url('/fang-icons.png') 50% 0 / 300% 400%;border:1px solid #fdce72;border-radius:7px}
+  #drake-rank b{font-size:16px;color:#ffdb87}
+  #drake-rank small{font-size:11px;font-weight:normal;color:#bee6df;display:block}
+  #drake-rank button{cursor:pointer;font:inherit;background:#183537;color:#ffeec8;border:1px solid #917d51;min-height:24px;border-radius:5px}
+  #drake-rank header button{margin-left:auto;width:25px}
+  #drake-rank nav{display:flex;gap:4px;margin:7px 0}
+  #drake-rank nav button{flex:1;padding:0}
+  #drake-rank button:is(:hover,[aria-pressed=true]){color:#291a08;background:linear-gradient(#fff0ba,#e0af50);border-color:#f8d789}
+  #drake-rank .columns,#drake-rank .result{display:grid;grid-template-columns:21% 26% 26% 27%;text-align:center;align-items:center}
+  #drake-rank .columns{color:#9dbfbb;font-weight:normal;font-size:11px;border-bottom:1px solid #759b9066;padding-bottom:2px}
+  #drake-rank .result{line-height:19px}
+  #drake-rank .result strong{color:#ffdf87}
+  #drake-rank .result span:last-child{color:#77f4f6}
+  #drake-rank .result span:nth-child(2){color:#b2c8c5}
+  #drake-rank .aim{padding:10px 0;text-align:center;color:#f6da98}
+  #drake-rank footer{text-align:center;font-size:11px;color:#c8dad4;border-top:1px solid #759b9050;margin-top:3px;padding-top:4px}
+  #drake-rank a{color:#ffdc98}
+  @media(max-height:850px){#drake-rank{transform:scale(.89)}}
+  @media(max-height:690px),(max-width:940px){#drake-rank{transform:scale(.76)}}
+  </style><header><i></i><div><b>แรงทะลวง</b><small></small></div><button aria-label="ย่อหรือขยายผล">−</button></header>
+  <div class="content"><nav aria-label="เลเวลพาสซีฟ"></nav>
+  <div class="columns"><span>เป้า</span><span>ก่อน</span><span>จริง</span><span>โบนัส</span></div>
+  <div class="results"></div>
+  <footer>รวมโล่ · ✦ คริ · <a></a></footer></div>`
+  const link=card.querySelector('a')
+  link.href=ARCHER_MODE?'http://127.0.0.1:5498/?archer=1&port=2758&slot=drakeforce':'http://127.0.0.1:5499/?archer=1&port=2759&slot=drakeline'
+  link.textContent=ARCHER_MODE?'ลองศรเขี้ยวมังกร':'ลองศรผ่าแนว'
+  const content=card.querySelector('.content')
+  card.querySelector('header button').onclick=e=>{
+    content.hidden=!content.hidden
+    e.currentTarget.textContent=content.hidden?'+':'−'
+    e.currentTarget.blur()
+  }
+  list=card.querySelector('.results')
+  note=card.querySelector('small')
+  buttons=[]
+  for(let r=0;r<=5;r++){
+    const b=document.createElement('button')
+    b.value=r;b.textContent=r||'ปิด'
+    b.title=r?'Lv.'+r+' · เพิ่ม '+(2*r)+'% ต่อเป้า':'เทียบก่อนเรียนแรงทะลวง'
+    b.onclick=()=>{scene.link.send('drakeRank',r);b.blur()}
+    buttons.push(b);card.querySelector('nav').append(b)
+  }
+  for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','contextmenu'])card.addEventListener(type,e=>e.stopPropagation())
+  document.body.append(card)
+  scene.events.once('shutdown',()=>card.remove())
+  paint()
+}
+export function record(e){
+  if(e.actionId!==action){hits.clear();action=e.actionId}
+  hits.set(e.targetId,{...e.drakePierce,critical:e.critical,damage:e.damage,at:performance.now()})
+  paint()
+}
+export function draw(c,monsters,calm){
+  const now=performance.now()
+  const used=[]
+  for(const [id,h] of hits){
+    const u=(now-h.at)/1150,m=monsters.get(id)
+    if(u>1||!m||!m.hp||!h.pct)continue
+    const x=m.wx
+    let y=m.wy+27-(calm?0:Math.min(1,u*4)*8)
+    while(used.some(p=>Math.abs(p.x-x)<86&&Math.abs(p.y-y)<28))y+=29
+    used.push({x,y})
+    c.save();c.translate(x,y);c.globalAlpha*=Math.min(1,(1-u)*4)
+    const color=h.order>=4?'#ffe18a':'#8dfaff'
+    const k=calm?1:1+.17*Math.sin(Math.min(1,u*5)*Math.PI)
+    c.scale(k,k);c.fillStyle='#102033eb';c.strokeStyle=color;c.lineWidth=1.6
+    c.beginPath();c.roundRect(-38,-13,76,26,9);c.fill();c.stroke()
+    c.font='bold 16px Tahoma,sans-serif';c.fillStyle='#fff9e9';c.textAlign='center';c.textBaseline='middle'
+    c.fillText(h.order,-24,0)
+    c.fillStyle=color;c.fillText('+'+h.pct+'%',9,0)
+    c.restore()
+  }
+}

@@ -66,7 +66,7 @@ const path=require('node:path')
     assert.ok(shots.every(x=>x.held&&x.flight>=510&&x.flight<845))
     assert.deepEqual(errors,[])
     assert.ok(seen[0].hp<pre.hp && seen[0].mp<pre.mp)
-    assert.ok(seen[0].marks.length===5 && seen[0].marks.some(m=>m[2]))
+    assert.ok(seen[0].marks.length===6 && seen[0].marks.some(m=>m[2]))
     assert.deepEqual(seen.map(s=>Math.max(...s.marks.map(m=>m[1]))),[1,2,3])
     assert.ok(!post.marks.length&&post.x>4000)
   }finally{await b.close()}
