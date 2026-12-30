@@ -1,0 +1,1305 @@
+{
+ "task": "G18.99",
+ "date": "2026-12-31",
+ "base": "969c593e1",
+ "machine": "คอมเจ้าของ (12 เธรด เซฟบน SSD C:) ไม่ใช่เครื่องเช่า",
+ "save": "สำเนาชุดสำรอง 36.7 MB",
+ "tool": "tools/load/spikes.mts + spike-probe.mts · 6 แมพ · churn 6 (บอทออกเข้าใหม่ให้ห้องเปิดปิด)",
+ "notes": [
+  "รอบที่เปิด profiler ช้ากว่าจริงเล็กน้อย",
+  "COMMIT 157.8 และ 160.7 ms = SSD ของคอมนี้ค้างเอง เกิดทั้งก่อนและหลังแก้"
+ ],
+ "roomOpenMs": {
+  "how": "เปิดห้องเดียวกันซ้ำ ไม่มีบอท",
+  "before": {
+   "plum-ridge": "15-25",
+   "bell-pines": "15-25",
+   "wind-rise": "11-20",
+   "others": "2-5",
+   "firstRoomAfterStart": "86-95"
+  },
+  "after": {
+   "plum-ridge": "3.8-6.9",
+   "bell-pines": "3.5-6.0",
+   "wind-rise": "3.2-4.1",
+   "others": "2-6",
+   "firstRoomAfterStart": "18.6",
+   "oncePerStartBeforeListening": "63"
+  }
+ },
+ "scheduledBackupMs": {
+  "how": "สำรองเซฟ 36.7 MB 3 รอบ เธรดเกมบันทึกทุก 25 ms",
+  "gameThreadStoppedBefore": [
+   529,
+   625,
+   601
+  ],
+  "gameThreadStoppedAfter": [
+   16,
+   16,
+   80
+  ],
+  "note": "80 = รอบที่ดิสก์ค้างเอง (รอบเดิมก่อนหน้านั้นมี COMMIT 138.7 ms เช่นกัน)"
+ },
+ "commitMs": {
+  "how": "บันทึกห่าง 700 ms ค่ากลาง 2 รอบต่อแบบ",
+  "fullAfterWalRestart": [
+   2.71,
+   1.24
+  ],
+  "fullAppend": [
+   1.2,
+   0.89
+  ],
+  "normalAfterWalRestart": [
+   1,
+   0.68
+  ],
+  "normalAppend": [
+   0.2,
+   0.18
+  ],
+  "walRestartsIn60s": {
+   "before": [
+    30,
+    27
+   ],
+   "after": [
+    0,
+    0
+   ]
+  }
+ },
+ "fullGc": {
+  "how": "10 บอท 235 วินาที --trace-gc",
+  "everySeconds": "29-90",
+  "pauseMs": "2.4-3.7",
+  "markingStepsMs": "5.7-11.9 กระจายใน 14-18 ms",
+  "with30bots": "มีหยุดยาว 18-29 ms ราว 1 ครั้งต่อ 2-3 นาที",
+  "youngHeap32to64MB": "รวม 145 → 68 ms ต่อ 115 วินาที นานสุด 18.4/27.9 → 15.3/19.1 ms (2 รอบต่อแบบ) ยังไม่ได้ตั้งใช้"
+ },
+ "runs": [
+  {
+   "label": "before-10",
+   "bots": 10,
+   "seconds": 175,
+   "profiler": true,
+   "heapMB": 109,
+   "commits": 65,
+   "topSqlMs": [
+    {
+     "what": "COMMIT (player_spots)",
+     "maxMs": 157.8,
+     "n": 9,
+     "avgMs": 18.406
+    },
+    {
+     "what": "INSERT OR REPLACE INTO oakheart_world VALUES(1,?)",
+     "maxMs": 2.7,
+     "n": 2,
+     "avgMs": 1.955
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots)",
+     "maxMs": 2,
+     "n": 20,
+     "avgMs": 0.613
+    },
+    {
+     "what": "COMMIT (applied_rewards players)",
+     "maxMs": 1.3,
+     "n": 3,
+     "avgMs": 0.833
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots player_vitals)",
+     "maxMs": 0.9,
+     "n": 10,
+     "avgMs": 0.438
+    },
+    {
+     "what": "COMMIT (player_spots player_vitals)",
+     "maxMs": 0.7,
+     "n": 2,
+     "avgMs": 0.355
+    },
+    {
+     "what": "SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_",
+     "maxMs": 0.6,
+     "n": 21,
+     "avgMs": 0.115
+    },
+    {
+     "what": "COMMIT (item_stacks pickup_requests)",
+     "maxMs": 0.6,
+     "n": 1,
+     "avgMs": 0.623
+    },
+    {
+     "what": "INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at, quality_json) VALUES (?, ?, ?, ?,",
+     "maxMs": 0.4,
+     "n": 1,
+     "avgMs": 0.448
+    },
+    {
+     "what": "INSERT INTO pickup_requests (player_id, request_id, drop_id, claimed_drop_id, ok, result_json, created_at) VAL",
+     "maxMs": 0.4,
+     "n": 1,
+     "avgMs": 0.431
+    }
+   ],
+   "gc": {
+    "major": 6,
+    "majorMaxMs": 3.9,
+    "minor": 155,
+    "minorMaxMs": 4.3,
+    "totalMs": 143.3,
+    "top": [
+     "minor 4.3",
+     "minor 4.1",
+     "major 3.9",
+     "major 3.2",
+     "minor 3.2",
+     "major 3.1",
+     "minor 2.9",
+     "minor 2.7"
+    ]
+   },
+   "busyPeriodsOver15ms": 11,
+   "longest": [
+    {
+     "ms": 170.4,
+     "sqlMs": 157.8,
+     "gcMs": 0,
+     "self": [
+      "158.6 exec",
+      "5.8 #parseMap node:internal/source_map/source_map:257",
+      "2.6 next node:internal/source_map/source_map:101"
+     ],
+     "server": [
+      "170.4 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "168.6 DatabaseSync.exec tools/load/spike-probe.mts:1",
+      "168.6 (anonymous) packages/server/src/persistence/sqlite-backend.ts:21",
+      "168.6 time packages/server/src/persistence/commit-timing.ts:1"
+     ]
+    },
+    {
+     "ms": 49.2,
+     "sqlMs": 0,
+     "gcMs": 1.3,
+     "self": [
+      "3.7 ChangeTree node_modules/@colyseus/schema/build/index.mjs:3047",
+      "3.2 add node_modules/@colyseus/schema/build/index.mjs:8712",
+      "3.1 __name packages/shared/src/rules/collision.ts:1"
+     ],
+     "server": [
+      "24.1 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "24.1 r.onCreate packages/server/src/beta/instrument.ts:1",
+      "11.4 step packages/server/src/rooms/FieldRoom.ts:1",
+      "11.4 (anonymous) packages/server/src/rooms/FieldRoom.ts:1"
+     ]
+    },
+    {
+     "ms": 41.9,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "4.9 applyDefaults node_modules/@colyseus/schema/build/index.mjs:7972",
+      "3.1 DatabaseSync.prepare tools/load/spike-probe.mts:1",
+      "3.1 step packages/server/src/rooms/FieldRoom.ts:1"
+     ],
+     "server": [
+      "18.8 r.onCreate packages/server/src/beta/instrument.ts:1",
+      "17.4 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "12.6 MonsterBrain packages/server/src/rooms/monsters.ts:1",
+      "5.0 step packages/server/src/rooms/FieldRoom.ts:1"
+     ]
+    },
+    {
+     "ms": 39.9,
+     "sqlMs": 0,
+     "gcMs": 9.7,
+     "self": [
+      "31.6 (garbage collector)",
+      "3.7 update packages/server/src/rooms/monsters.ts:1",
+      "1.7 (anonymous) node:internal/perf/observe:366"
+     ],
+     "server": [
+      "5.0 update packages/server/src/rooms/monsters.ts:1",
+      "5.0 step packages/server/src/rooms/FieldRoom.ts:1",
+      "5.0 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "5.0 (anonymous) packages/server/src/beta/instrument.ts:1"
+     ]
+    },
+    {
+     "ms": 35.5,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "6.9 applyDefaults node_modules/@colyseus/schema/build/index.mjs:7972",
+      "1.9 query packages/shared/src/rules/collision.ts:1",
+      "1.8 BaseFieldRoom packages/server/src/rooms/FieldRoom.ts:1"
+     ],
+     "server": [
+      "20.4 r.onCreate packages/server/src/beta/instrument.ts:1",
+      "18.5 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "10.1 MonsterBrain packages/server/src/rooms/monsters.ts:1",
+      "3.6 update packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 22.4,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "5.6 (program)",
+      "2.7 writev",
+      "1.9 all"
+     ],
+     "server": [
+      "6.7 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "6.7 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "4.9 step packages/server/src/rooms/FieldRoom.ts:1",
+      "3.7 StatementSync.<computed> tools/load/spike-probe.mts:1"
+     ]
+    },
+    {
+     "ms": 20.5,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "4.5 add node_modules/@colyseus/schema/build/index.mjs:8712",
+      "1.7 reset packages/server/src/rooms/monsters.ts:1",
+      "1.7 raw node_modules/@colyseus/core/build/Protocol.mjs:115"
+     ],
+     "server": [
+      "7.8 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "7.8 r.onCreate packages/server/src/beta/instrument.ts:1",
+      "4.8 MonsterBrain packages/server/src/rooms/monsters.ts:1",
+      "3.2 update packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 19.6,
+     "sqlMs": 0,
+     "gcMs": 3.6,
+     "self": [
+      "14.8 (garbage collector)",
+      "1.6 pushFromRect packages/shared/src/rules/collision.ts:1",
+      "1.6 (anonymous) node_modules/@colyseus/schema/build/index.mjs:8233"
+     ],
+     "server": [
+      "3.2 update packages/server/src/rooms/monsters.ts:1",
+      "3.2 step packages/server/src/rooms/FieldRoom.ts:1",
+      "3.2 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "3.2 (anonymous) packages/server/src/beta/instrument.ts:1"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "after-10",
+   "bots": 10,
+   "seconds": 175,
+   "profiler": true,
+   "heapMB": 103,
+   "commits": 65,
+   "topSqlMs": [
+    {
+     "what": "COMMIT (players player_maps player_spots)",
+     "maxMs": 2.1,
+     "n": 20,
+     "avgMs": 0.218
+    },
+    {
+     "what": "COMMIT (applied_rewards players)",
+     "maxMs": 1,
+     "n": 4,
+     "avgMs": 0.757
+    },
+    {
+     "what": "COMMIT (item_stacks pickup_requests)",
+     "maxMs": 1,
+     "n": 1,
+     "avgMs": 0.982
+    },
+    {
+     "what": "INSERT OR REPLACE INTO oakheart_world VALUES(1,?)",
+     "maxMs": 0.9,
+     "n": 2,
+     "avgMs": 0.706
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots player_vitals)",
+     "maxMs": 0.6,
+     "n": 10,
+     "avgMs": 0.121
+    },
+    {
+     "what": "SELECT player_id, name, level, exp, look FROM players LEFT JOIN player_appearance USING(player_id) WHERE playe",
+     "maxMs": 0.5,
+     "n": 53,
+     "avgMs": 0.078
+    },
+    {
+     "what": "SELECT g.id,g.name,g.emblem,g.color,p.name AS from_name,i.expires_at FROM guild_invites i JOIN guilds g ON g.i",
+     "maxMs": 0.4,
+     "n": 16,
+     "avgMs": 0.199
+    },
+    {
+     "what": "SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid",
+     "maxMs": 0.3,
+     "n": 94,
+     "avgMs": 0.043
+    },
+    {
+     "what": "SELECT remaining,claimed FROM player_boosts WHERE player_id=?",
+     "maxMs": 0.3,
+     "n": 20,
+     "avgMs": 0.035
+    },
+    {
+     "what": "SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_",
+     "maxMs": 0.2,
+     "n": 21,
+     "avgMs": 0.09
+    }
+   ],
+   "gc": {
+    "major": 5,
+    "majorMaxMs": 3.8,
+    "minor": 53,
+    "minorMaxMs": 3.8,
+    "totalMs": 74.1,
+    "top": [
+     "major 3.8",
+     "minor 3.8",
+     "major 3.4",
+     "major 3.3",
+     "minor 3.1",
+     "major 3.0",
+     "major 2.5",
+     "minor 2.3"
+    ]
+   },
+   "busyPeriodsOver15ms": 10,
+   "longest": [
+    {
+     "ms": 45.9,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "5.4 applyDefaults node_modules/@colyseus/schema/build/index.mjs:7972",
+      "5.3 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "5.0 (anonymous) node:internal/streams/writable:918"
+     ],
+     "server": [
+      "28.4 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "28.4 r.onCreate packages/server/src/beta/instrument.ts:1",
+      "16.7 MonsterBrain packages/server/src/rooms/monsters.ts:1",
+      "5.6 defaults packages/server/src/rooms/config.ts:1"
+     ]
+    },
+    {
+     "ms": 44.2,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "5.5 add node_modules/@colyseus/schema/build/index.mjs:8712",
+      "4.5 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "3.4 query packages/shared/src/rules/collision.ts:1"
+     ],
+     "server": [
+      "18.3 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "18.3 r.onCreate packages/server/src/beta/instrument.ts:1",
+      "8.8 MonsterBrain packages/server/src/rooms/monsters.ts:1",
+      "5.2 wander packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 32.3,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "4.2 add node_modules/@colyseus/schema/build/index.mjs:8712",
+      "3.7 (anonymous) node_modules/@colyseus/schema/build/index.mjs:7605",
+      "3.2 (anonymous) packages/shared/src/data/meadow-crowd.ts:1"
+     ],
+     "server": [
+      "22.2 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "22.2 r.onCreate packages/server/src/beta/instrument.ts:1",
+      "10.2 MonsterBrain packages/server/src/rooms/monsters.ts:1",
+      "5.1 (anonymous) packages/server/src/beta/instrument.ts:1"
+     ]
+    },
+    {
+     "ms": 29.6,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "3.2 klass node_modules/@colyseus/schema/build/index.mjs:8001",
+      "3.0 initialize node_modules/@colyseus/schema/build/index.mjs:8111",
+      "2.0 messageLimitFromEnv packages/server/src/rooms/message-limit.ts:1"
+     ],
+     "server": [
+      "24.7 r.onCreate packages/server/src/beta/instrument.ts:1",
+      "23.3 onCreate packages/server/src/rooms/FieldRoom.ts:1",
+      "11.4 MonsterBrain packages/server/src/rooms/monsters.ts:1",
+      "3.5 defaults packages/server/src/rooms/config.ts:1"
+     ]
+    },
+    {
+     "ms": 20.6,
+     "sqlMs": 0,
+     "gcMs": 1.4,
+     "self": [
+      "17.5 (garbage collector)",
+      "1.7 pickTarget packages/server/src/rooms/monsters.ts:1",
+      "1.5 get node_modules/@colyseus/schema/build/index.mjs:5981"
+     ],
+     "server": [
+      "3.2 step packages/server/src/rooms/FieldRoom.ts:1",
+      "3.2 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "3.2 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "1.7 pickTarget packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 19.5,
+     "sqlMs": 0,
+     "gcMs": 3.9,
+     "self": [
+      "16.5 (garbage collector)",
+      "1.5 get node_modules/@colyseus/schema/build/index.mjs:5981",
+      "1.5 (program)"
+     ],
+     "server": [
+      "1.5 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "1.5 nearList packages/server/src/rooms/FieldRoom.ts:1",
+      "1.5 step packages/server/src/rooms/FieldRoom.ts:1",
+      "1.5 (anonymous) packages/server/src/beta/instrument.ts:1"
+     ]
+    },
+    {
+     "ms": 18.9,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "1.9 loadOrCreatePlayer packages/server/src/persistence/sqlite-backend.ts:1",
+      "1.8 skillRanksOf packages/shared/src/rules/growth.ts:1",
+      "1.8 loadGrowth packages/server/src/persistence/sqlite-backend.ts:21"
+     ],
+     "server": [
+      "3.5 wander packages/server/src/rooms/monsters.ts:1",
+      "3.5 update packages/server/src/rooms/monsters.ts:1",
+      "3.5 step packages/server/src/rooms/FieldRoom.ts:1",
+      "3.5 (anonymous) packages/server/src/rooms/FieldRoom.ts:1"
+     ]
+    },
+    {
+     "ms": 16.6,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "1.9 tick packages/server/src/rooms/near-monsters.ts:1",
+      "1.9 syncGearBonus packages/server/src/rooms/gear.ts:1",
+      "1.6 all"
+     ],
+     "server": [
+      "6.5 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "4.6 step packages/server/src/rooms/FieldRoom.ts:1",
+      "4.6 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "3.3 syncGearBonus packages/server/src/rooms/gear.ts:1"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "before-30",
+   "bots": 30,
+   "seconds": 175,
+   "profiler": true,
+   "heapMB": 115,
+   "commits": 223,
+   "topSqlMs": [
+    {
+     "what": "COMMIT (applied_rewards players)",
+     "maxMs": 8.8,
+     "n": 33,
+     "avgMs": 1.548
+    },
+    {
+     "what": "COMMIT (item_stacks pickup_requests)",
+     "maxMs": 2.4,
+     "n": 10,
+     "avgMs": 1.173
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots)",
+     "maxMs": 1.8,
+     "n": 46,
+     "avgMs": 0.46
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots player_vitals)",
+     "maxMs": 1.5,
+     "n": 39,
+     "avgMs": 0.633
+    },
+    {
+     "what": "INSERT OR REPLACE INTO oakheart_world VALUES(1,?)",
+     "maxMs": 1.5,
+     "n": 3,
+     "avgMs": 1.188
+    },
+    {
+     "what": "COMMIT (player_spots)",
+     "maxMs": 1,
+     "n": 9,
+     "avgMs": 0.62
+    },
+    {
+     "what": "SELECT friend_id, favorite, created_at FROM friend_links WHERE player_id = ? ORDER BY created_at, friend_id",
+     "maxMs": 0.9,
+     "n": 13,
+     "avgMs": 0.188
+    },
+    {
+     "what": "SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid",
+     "maxMs": 0.6,
+     "n": 367,
+     "avgMs": 0.067
+    },
+    {
+     "what": "SELECT g.id,g.name,g.emblem,g.color,p.name AS from_name,i.expires_at FROM guild_invites i JOIN guilds g ON g.i",
+     "maxMs": 0.6,
+     "n": 51,
+     "avgMs": 0.195
+    },
+    {
+     "what": "SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_",
+     "maxMs": 0.5,
+     "n": 72,
+     "avgMs": 0.129
+    }
+   ],
+   "gc": {
+    "major": 10,
+    "majorMaxMs": 17.8,
+    "minor": 261,
+    "minorMaxMs": 2.3,
+    "totalMs": 269.8,
+    "top": [
+     "major 17.8",
+     "major 4.2",
+     "major 3.8",
+     "major 3.6",
+     "major 3.4",
+     "major 3.1",
+     "major 2.7",
+     "major 2.7"
+    ]
+   },
+   "busyPeriodsOver15ms": 23,
+   "longest": [
+    {
+     "ms": 43.5,
+     "sqlMs": 0,
+     "gcMs": 6.5,
+     "self": [
+      "31.8 (garbage collector)",
+      "1.9 stopWandering packages/server/src/rooms/monsters.ts:1",
+      "1.8 (anonymous) node_modules/@colyseus/schema/build/index.mjs:7605"
+     ],
+     "server": [
+      "6.8 step packages/server/src/rooms/FieldRoom.ts:1",
+      "6.8 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "6.8 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "5.0 update packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 41.6,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "3.8 get",
+      "3.1 (program)",
+      "3.1 emit node:events:489"
+     ],
+     "server": [
+      "10.1 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "10.1 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "8.4 update packages/server/src/rooms/monsters.ts:1",
+      "8.4 step packages/server/src/rooms/FieldRoom.ts:1"
+     ]
+    },
+    {
+     "ms": 38.4,
+     "sqlMs": 0,
+     "gcMs": 6.3,
+     "self": [
+      "22.7 (garbage collector)",
+      "3.1 pickTarget packages/server/src/rooms/monsters.ts:1",
+      "1.9 passGrid packages/shared/src/rules/collision.ts:1"
+     ],
+     "server": [
+      "12.6 step packages/server/src/rooms/FieldRoom.ts:1",
+      "12.6 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "12.6 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "9.6 update packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 33.9,
+     "sqlMs": 3.4,
+     "gcMs": 0,
+     "self": [
+      "4.8 exec",
+      "4.5 #parseMap node:internal/source_map/source_map:257",
+      "3.5 sourceMapFromDataUrl node:internal/source_map/source_map_cache:313"
+     ],
+     "server": [
+      "32.3 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "22.8 DatabaseSync.exec tools/load/spike-probe.mts:1",
+      "22.8 #transaction packages/server/src/persistence/sqlite-backend.ts:21",
+      "22.8 applyKillReward packages/server/src/persistence/sqlite-backend.ts:5"
+     ]
+    },
+    {
+     "ms": 30.5,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "3.2 update packages/server/src/rooms/monsters.ts:1",
+      "1.9 query packages/shared/src/rules/collision.ts:1",
+      "1.9 wander packages/server/src/rooms/monsters.ts:1"
+     ],
+     "server": [
+      "10.5 update packages/server/src/rooms/monsters.ts:1",
+      "10.5 step packages/server/src/rooms/FieldRoom.ts:1",
+      "10.5 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "10.5 (anonymous) packages/server/src/beta/instrument.ts:1"
+     ]
+    },
+    {
+     "ms": 28.6,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "5.0 writev",
+      "3.3 get",
+      "2.0 moveToward packages/server/src/rooms/monsters.ts:1"
+     ],
+     "server": [
+      "6.8 limited packages/server/src/rooms/message-limit.ts:1",
+      "5.2 StatementSync.<computed> tools/load/spike-probe.mts:1",
+      "5.1 step packages/server/src/rooms/FieldRoom.ts:1",
+      "5.1 (anonymous) packages/server/src/rooms/FieldRoom.ts:1"
+     ]
+    },
+    {
+     "ms": 28,
+     "sqlMs": 0,
+     "gcMs": 17,
+     "self": [
+      "26.4 (garbage collector)",
+      "1.6 _encodeChannel node_modules/@colyseus/schema/build/index.mjs:10322"
+     ],
+     "server": []
+    },
+    {
+     "ms": 23.9,
+     "sqlMs": 0,
+     "gcMs": 4.2,
+     "self": [
+      "17.1 (garbage collector)",
+      "3.2 (program)",
+      "2.1 update packages/server/src/rooms/monsters.ts:1"
+     ],
+     "server": [
+      "2.1 update packages/server/src/rooms/monsters.ts:1",
+      "2.1 step packages/server/src/rooms/FieldRoom.ts:1",
+      "2.1 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "2.1 (anonymous) packages/server/src/beta/instrument.ts:1"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "after-30",
+   "bots": 30,
+   "seconds": 175,
+   "profiler": true,
+   "heapMB": 90,
+   "commits": 237,
+   "topSqlMs": [
+    {
+     "what": "COMMIT (item_stacks pickup_requests)",
+     "maxMs": 3.3,
+     "n": 13,
+     "avgMs": 1.486
+    },
+    {
+     "what": "COMMIT (applied_rewards players)",
+     "maxMs": 2.1,
+     "n": 27,
+     "avgMs": 1.135
+    },
+    {
+     "what": "INSERT OR REPLACE INTO oakheart_world VALUES(1,?)",
+     "maxMs": 1.5,
+     "n": 3,
+     "avgMs": 1.292
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots)",
+     "maxMs": 1.2,
+     "n": 54,
+     "avgMs": 0.126
+    },
+    {
+     "what": "SELECT map_id FROM player_maps WHERE player_id = ? ORDER BY first_at, map_id",
+     "maxMs": 0.7,
+     "n": 69,
+     "avgMs": 0.103
+    },
+    {
+     "what": "SELECT last_map_id FROM players WHERE player_id = ?",
+     "maxMs": 0.5,
+     "n": 56,
+     "avgMs": 0.051
+    },
+    {
+     "what": "SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_",
+     "maxMs": 0.5,
+     "n": 82,
+     "avgMs": 0.155
+    },
+    {
+     "what": "SELECT g.id,g.name,g.emblem,g.color,p.name AS from_name,i.expires_at FROM guild_invites i JOIN guilds g ON g.i",
+     "maxMs": 0.4,
+     "n": 60,
+     "avgMs": 0.152
+    },
+    {
+     "what": "SELECT player_id, name, level, exp, look FROM players LEFT JOIN player_appearance USING(player_id) WHERE playe",
+     "maxMs": 0.4,
+     "n": 246,
+     "avgMs": 0.115
+    },
+    {
+     "what": "SELECT v.map_id AS map_id, v.hp AS hp, v.mp AS mp FROM player_vitals v JOIN player_spots s ON s.player_id = v.",
+     "maxMs": 0.4,
+     "n": 42,
+     "avgMs": 0.115
+    }
+   ],
+   "gc": {
+    "major": 10,
+    "majorMaxMs": 28.7,
+    "minor": 257,
+    "minorMaxMs": 2.8,
+    "totalMs": 291.3,
+    "top": [
+     "major 28.7",
+     "major 3.7",
+     "major 3.3",
+     "major 3.2",
+     "major 3.2",
+     "major 3.1",
+     "major 2.9",
+     "minor 2.8"
+    ]
+   },
+   "busyPeriodsOver15ms": 22,
+   "longest": [
+    {
+     "ms": 49.6,
+     "sqlMs": 0,
+     "gcMs": 29.6,
+     "self": [
+      "42.9 (garbage collector)",
+      "1.7 query packages/shared/src/rules/collision.ts:1",
+      "1.7 update packages/server/src/rooms/monsters.ts:1"
+     ],
+     "server": [
+      "5.1 update packages/server/src/rooms/monsters.ts:1",
+      "5.1 step packages/server/src/rooms/FieldRoom.ts:1",
+      "5.1 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "5.1 (anonymous) packages/server/src/beta/instrument.ts:1"
+     ]
+    },
+    {
+     "ms": 36.5,
+     "sqlMs": 0,
+     "gcMs": 4.4,
+     "self": [
+      "26.7 (garbage collector)",
+      "1.8 encodeChangeCb node_modules/@colyseus/schema/build/index.mjs:10224",
+      "1.7 concatBytes node_modules/@colyseus/schema/build/index.mjs:10255"
+     ],
+     "server": [
+      "2.9 passGrid packages/shared/src/rules/collision.ts:1",
+      "2.9 pushOut packages/shared/src/rules/collision.ts:1",
+      "2.9 moveBody packages/shared/src/rules/collision.ts:1",
+      "2.9 tryMove packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 35.3,
+     "sqlMs": 0,
+     "gcMs": 4.6,
+     "self": [
+      "25.5 (garbage collector)",
+      "1.8 concatBytes node_modules/@colyseus/schema/build/index.mjs:10255",
+      "1.7 moveBody packages/shared/src/rules/collision.ts:1"
+     ],
+     "server": [
+      "6.7 step packages/server/src/rooms/FieldRoom.ts:1",
+      "6.7 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "6.7 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "3.4 tryMove packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 32.8,
+     "sqlMs": 0,
+     "gcMs": 6,
+     "self": [
+      "21.2 (garbage collector)",
+      "1.9 moveToward packages/server/src/rooms/monsters.ts:1",
+      "1.8 pass packages/server/src/rooms/near-monsters.ts:1"
+     ],
+     "server": [
+      "6.8 step packages/server/src/rooms/FieldRoom.ts:1",
+      "6.8 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "6.8 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "3.7 update packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 31.5,
+     "sqlMs": 0,
+     "gcMs": 3.5,
+     "self": [
+      "26.8 (garbage collector)",
+      "1.7 get node_modules/@colyseus/schema/build/index.mjs:7753",
+      "1.7 get node_modules/@colyseus/schema/build/index.mjs:5981"
+     ],
+     "server": [
+      "3.4 step packages/server/src/rooms/FieldRoom.ts:1",
+      "3.4 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "3.4 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "1.7 update packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 26.4,
+     "sqlMs": 0,
+     "gcMs": 0.7,
+     "self": [
+      "2.6 __name packages/shared/src/rules/collision.ts:1",
+      "2.0 (garbage collector)",
+      "2.0 float32$1 node_modules/@colyseus/schema/build/index.mjs:295"
+     ],
+     "server": [
+      "15.2 step packages/server/src/rooms/FieldRoom.ts:1",
+      "15.2 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "15.2 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "13.4 update packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 26.2,
+     "sqlMs": 0,
+     "gcMs": 0,
+     "self": [
+      "5.6 pickTarget packages/server/src/rooms/monsters.ts:1",
+      "3.7 emit node:events:489",
+      "1.9 forEachLiveWithCtx node_modules/@colyseus/schema/build/index.mjs:2152"
+     ],
+     "server": [
+      "7.4 step packages/server/src/rooms/FieldRoom.ts:1",
+      "7.4 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "7.4 (anonymous) packages/server/src/beta/instrument.ts:1",
+      "5.6 pickTarget packages/server/src/rooms/monsters.ts:1"
+     ]
+    },
+    {
+     "ms": 25.2,
+     "sqlMs": 0,
+     "gcMs": 5.2,
+     "self": [
+      "17.7 (garbage collector)",
+      "1.7 (program)",
+      "1.6 toBuffer node_modules/ws/lib/buffer-util.js:132"
+     ],
+     "server": [
+      "2.7 update packages/server/src/rooms/monsters.ts:1",
+      "2.7 step packages/server/src/rooms/FieldRoom.ts:1",
+      "2.7 (anonymous) packages/server/src/rooms/FieldRoom.ts:1",
+      "2.7 (anonymous) packages/server/src/beta/instrument.ts:1"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "gc-default",
+   "bots": 30,
+   "seconds": 115,
+   "profiler": false,
+   "heapMB": 90,
+   "commits": 166,
+   "topSqlMs": [
+    {
+     "what": "INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at, quality_json) VALUES (?, ?, ?, ?,",
+     "maxMs": 2,
+     "n": 6,
+     "avgMs": 0.564
+    },
+    {
+     "what": "COMMIT (item_stacks pickup_requests)",
+     "maxMs": 1.7,
+     "n": 9,
+     "avgMs": 0.877
+    },
+    {
+     "what": "COMMIT (applied_rewards players)",
+     "maxMs": 1.7,
+     "n": 22,
+     "avgMs": 0.913
+    },
+    {
+     "what": "SELECT 1 AS hit FROM pickup_requests WHERE claimed_drop_id = ?",
+     "maxMs": 0.9,
+     "n": 108,
+     "avgMs": 0.043
+    },
+    {
+     "what": "INSERT INTO pickup_requests (player_id, request_id, drop_id, claimed_drop_id, ok, result_json, created_at) VAL",
+     "maxMs": 0.7,
+     "n": 9,
+     "avgMs": 0.469
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots player_vitals)",
+     "maxMs": 0.7,
+     "n": 29,
+     "avgMs": 0.08
+    },
+    {
+     "what": "SELECT g.id,g.name,g.emblem,g.color,p.name AS from_name,i.expires_at FROM guild_invites i JOIN guilds g ON g.i",
+     "maxMs": 0.4,
+     "n": 36,
+     "avgMs": 0.138
+    },
+    {
+     "what": "SELECT result_json FROM pickup_requests WHERE player_id = ? AND request_id = ?",
+     "maxMs": 0.4,
+     "n": 18,
+     "avgMs": 0.054
+    },
+    {
+     "what": "SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_",
+     "maxMs": 0.3,
+     "n": 57,
+     "avgMs": 0.08
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots)",
+     "maxMs": 0.3,
+     "n": 38,
+     "avgMs": 0.061
+    }
+   ],
+   "gc": {
+    "major": 5,
+    "majorMaxMs": 18.4,
+    "minor": 187,
+    "minorMaxMs": 1.9,
+    "totalMs": 139.8,
+    "top": [
+     "major 18.4",
+     "major 4.1",
+     "major 2.9",
+     "major 2.7",
+     "major 2.4",
+     "minor 1.9",
+     "minor 1.5",
+     "minor 1.5"
+    ]
+   },
+   "busyPeriodsOver15ms": 0,
+   "longest": []
+  },
+  {
+   "label": "gc-default2",
+   "bots": 30,
+   "seconds": 115,
+   "profiler": false,
+   "heapMB": 94,
+   "commits": 137,
+   "topSqlMs": [
+    {
+     "what": "BEGIN IMMEDIATE",
+     "maxMs": 2.7,
+     "n": 137,
+     "avgMs": 0.046
+    },
+    {
+     "what": "COMMIT (applied_rewards players)",
+     "maxMs": 1.3,
+     "n": 16,
+     "avgMs": 0.806
+    },
+    {
+     "what": "COMMIT (item_stacks pickup_requests)",
+     "maxMs": 1.1,
+     "n": 6,
+     "avgMs": 0.916
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots)",
+     "maxMs": 1.1,
+     "n": 30,
+     "avgMs": 0.082
+    },
+    {
+     "what": "INSERT OR REPLACE INTO oakheart_world VALUES(1,?)",
+     "maxMs": 1,
+     "n": 2,
+     "avgMs": 0.733
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots player_vitals)",
+     "maxMs": 0.4,
+     "n": 25,
+     "avgMs": 0.071
+    },
+    {
+     "what": "SELECT player_id, name, level, exp, look FROM players LEFT JOIN player_appearance USING(player_id) WHERE playe",
+     "maxMs": 0.4,
+     "n": 143,
+     "avgMs": 0.066
+    },
+    {
+     "what": "SELECT g.id,g.name,g.emblem,g.color,p.name AS from_name,i.expires_at FROM guild_invites i JOIN guilds g ON g.i",
+     "maxMs": 0.2,
+     "n": 31,
+     "avgMs": 0.126
+    },
+    {
+     "what": "SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_",
+     "maxMs": 0.2,
+     "n": 46,
+     "avgMs": 0.074
+    },
+    {
+     "what": "SELECT friend_id, favorite, created_at FROM friend_links WHERE player_id = ? ORDER BY created_at, friend_id",
+     "maxMs": 0.1,
+     "n": 6,
+     "avgMs": 0.108
+    }
+   ],
+   "gc": {
+    "major": 5,
+    "majorMaxMs": 27.9,
+    "minor": 190,
+    "minorMaxMs": 1.7,
+    "totalMs": 148.7,
+    "top": [
+     "major 27.9",
+     "major 4.8",
+     "major 3.8",
+     "major 3.6",
+     "major 3.2",
+     "minor 1.7",
+     "minor 1.5",
+     "minor 1.2"
+    ]
+   },
+   "busyPeriodsOver15ms": 0,
+   "longest": []
+  },
+  {
+   "label": "gc-young32",
+   "bots": 30,
+   "seconds": 115,
+   "profiler": false,
+   "heapMB": 117,
+   "commits": 136,
+   "topSqlMs": [
+    {
+     "what": "COMMIT (item_stacks pickup_requests)",
+     "maxMs": 176.5,
+     "n": 6,
+     "avgMs": 58.038
+    },
+    {
+     "what": "COMMIT (applied_rewards players)",
+     "maxMs": 3.7,
+     "n": 15,
+     "avgMs": 1.053
+    },
+    {
+     "what": "INSERT OR REPLACE INTO oakheart_world VALUES(1,?)",
+     "maxMs": 0.7,
+     "n": 2,
+     "avgMs": 0.624
+    },
+    {
+     "what": "BEGIN IMMEDIATE",
+     "maxMs": 0.5,
+     "n": 136,
+     "avgMs": 0.03
+    },
+    {
+     "what": "INSERT OR IGNORE INTO player_maps (player_id, map_id, first_at) VALUES (?, ?, ?)",
+     "maxMs": 0.5,
+     "n": 55,
+     "avgMs": 0.017
+    },
+    {
+     "what": "SELECT g.id,g.name,g.emblem,g.color,p.name AS from_name,i.expires_at FROM guild_invites i JOIN guilds g ON g.i",
+     "maxMs": 0.4,
+     "n": 32,
+     "avgMs": 0.131
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots)",
+     "maxMs": 0.2,
+     "n": 30,
+     "avgMs": 0.066
+    },
+    {
+     "what": "SELECT player_id, name, level, exp, look FROM players LEFT JOIN player_appearance USING(player_id) WHERE playe",
+     "maxMs": 0.2,
+     "n": 138,
+     "avgMs": 0.062
+    },
+    {
+     "what": "SELECT map_id FROM player_maps WHERE player_id = ? ORDER BY first_at, map_id",
+     "maxMs": 0.2,
+     "n": 40,
+     "avgMs": 0.052
+    },
+    {
+     "what": "SELECT stack_id, item_type_id, qty, locked, quality_json, (SELECT level FROM forge_levels WHERE stack_id=item_",
+     "maxMs": 0.2,
+     "n": 46,
+     "avgMs": 0.072
+    }
+   ],
+   "gc": {
+    "major": 4,
+    "majorMaxMs": 15.3,
+    "minor": 44,
+    "minorMaxMs": 2.9,
+    "totalMs": 65.3,
+    "top": [
+     "major 15.3",
+     "major 4.6",
+     "major 3.8",
+     "minor 2.9",
+     "major 2.5",
+     "minor 1.9",
+     "minor 1.4",
+     "minor 1.2"
+    ]
+   },
+   "busyPeriodsOver15ms": 0,
+   "longest": []
+  },
+  {
+   "label": "gc-young32b",
+   "bots": 30,
+   "seconds": 115,
+   "profiler": false,
+   "heapMB": 98,
+   "commits": 146,
+   "topSqlMs": [
+    {
+     "what": "COMMIT (item_stacks pickup_requests)",
+     "maxMs": 228.3,
+     "n": 7,
+     "avgMs": 52.557
+    },
+    {
+     "what": "COMMIT (applied_rewards players)",
+     "maxMs": 178.1,
+     "n": 19,
+     "avgMs": 34.715
+    },
+    {
+     "what": "INSERT OR REPLACE INTO oakheart_world VALUES(1,?)",
+     "maxMs": 1.5,
+     "n": 2,
+     "avgMs": 1.213
+    },
+    {
+     "what": "SELECT friend_id, favorite, created_at FROM friend_links WHERE player_id = ? ORDER BY created_at, friend_id",
+     "maxMs": 0.3,
+     "n": 9,
+     "avgMs": 0.125
+    },
+    {
+     "what": "COMMIT (players player_maps player_spots)",
+     "maxMs": 0.3,
+     "n": 32,
+     "avgMs": 0.07
+    },
+    {
+     "what": "SELECT quest_id, progress, goal FROM quest_progress WHERE player_id = ? ORDER BY rowid",
+     "maxMs": 0.3,
+     "n": 239,
+     "avgMs": 0.035
+    },
+    {
+     "what": "SELECT player_id, name, level, exp, look FROM players LEFT JOIN player_appearance USING(player_id) WHERE playe",
+     "maxMs": 0.3,
+     "n": 158,
+     "avgMs": 0.065
+    },
+    {
+     "what": "SELECT g.id,g.name,g.emblem,g.color,p.name AS from_name,i.expires_at FROM guild_invites i JOIN guilds g ON g.i",
+     "maxMs": 0.3,
+     "n": 34,
+     "avgMs": 0.119
+    },
+    {
+     "what": "SELECT from_id AS other, created_at FROM friend_requests WHERE to_id = ? ORDER BY created_at, from_id",
+     "maxMs": 0.2,
+     "n": 9,
+     "avgMs": 0.051
+    },
+    {
+     "what": "SELECT to_id AS other, created_at FROM friend_requests WHERE from_id = ? ORDER BY created_at, to_id",
+     "maxMs": 0.1,
+     "n": 9,
+     "avgMs": 0.04
+    }
+   ],
+   "gc": {
+    "major": 4,
+    "majorMaxMs": 19.1,
+    "minor": 43,
+    "minorMaxMs": 2.6,
+    "totalMs": 70.5,
+    "top": [
+     "major 19.1",
+     "major 5.3",
+     "major 3.5",
+     "major 2.9",
+     "minor 2.6",
+     "minor 1.3",
+     "minor 1.2",
+     "minor 1.2"
+    ]
+   },
+   "busyPeriodsOver15ms": 0,
+   "longest": []
+  }
+ ]
+}

@@ -5,10 +5,12 @@
 //   เปิดปิดเซิร์ฟเวอร์ถี่ ๆ ในวันเดียว (หรือวนล่ม) จึงไม่ดันชุดดีของวันก่อน ๆ ทิ้ง
 // - กู้คืนต้องปิดเซิร์ฟเวอร์ก่อนเสมอ (G17.12 แชมป์ 17 ธ.ค.): วางสำเนาไว้ข้าง ๆ แล้วตรวจก่อน ค่อยเปลี่ยนชื่อทับชื่อเซฟในขั้นเดียว
 //   เครื่องดับหรือถูกปิดกลางทางเมื่อไร ชื่อเซฟก็ยังเป็นเซฟที่ใช้ได้ (เดิมหรือที่กู้) · เซฟหายแต่มีไฟล์ค้าง = ไม่ยอมเปิดเซิร์ฟเวอร์
+// - (G18.99 แชมป์ 31 ธ.ค.) เซิร์ฟเวอร์สำรองตามรอบในเธรดแยก: คัดลอกและตรวจทั้งไฟล์ไม่หยุดเธรดเกม (backupSaveOffThread)
 // ไม่เปลี่ยนรุ่นฐานข้อมูล (schema) · ไฟล์สำรองเป็นไฟล์ SQLite ธรรมดา เปิดด้วยเซิร์ฟเวอร์ได้ทันที
 import { DatabaseSync } from "node:sqlite";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { Worker } from "node:worker_threads";
 
 /** ชื่อไฟล์สำรอง: <ชื่อเซฟ>-YYYYMMDD-HHMMSS[-n].sqlite (เวลา UTC) */
 const STAMP = /^(.+)-(\d{8})-(\d{6})(?:-(\d+))?\.sqlite$/;
@@ -61,12 +63,15 @@ export interface BackupResult {
   players: number;
 }
 
-/** ตรวจว่าไฟล์เป็นฐานข้อมูลที่สมบูรณ์ คืนรุ่นข้อมูล (user_version) และจำนวนผู้เล่น */
-export function inspectSave(file: string): { ok: boolean; problem?: string; schemaVersion: number; players: number } {
+/**
+ * ตรวจว่าไฟล์เป็นฐานข้อมูลที่สมบูรณ์ คืนรุ่นข้อมูล (user_version) และจำนวนผู้เล่น
+ * integrity = ผล PRAGMA integrity_check ของไฟล์นี้ที่ตรวจมาแล้ว (เธรดแยก) ไม่ต้องอ่านทั้งไฟล์ซ้ำ
+ */
+export function inspectSave(file: string, integrity?: string): { ok: boolean; problem?: string; schemaVersion: number; players: number } {
   if (!existsSync(file)) return { ok: false, problem: "ไม่มีไฟล์", schemaVersion: 0, players: 0 };
   const db = new DatabaseSync(file, { readOnly: true });
   try {
-    const check = db.prepare("PRAGMA integrity_check").get() as { integrity_check?: string } | undefined;
+    const check = integrity ?? (db.prepare("PRAGMA integrity_check").get() as { integrity_check?: string } | undefined)?.integrity_check;
     const version = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
     let players = 0;
     try {
@@ -74,17 +79,17 @@ export function inspectSave(file: string): { ok: boolean; problem?: string; sche
     } catch {
       return { ok: false, problem: "ไม่มีตาราง players (ไม่ใช่ไฟล์เซฟของเกม)", schemaVersion: version, players: 0 };
     }
-    const ok = check?.integrity_check === "ok";
-    return { ok, problem: ok ? undefined : `integrity_check: ${check?.integrity_check}`, schemaVersion: version, players };
+    const ok = check === "ok";
+    return { ok, problem: ok ? undefined : `integrity_check: ${check}`, schemaVersion: version, players };
   } finally {
     db.close();
   }
 }
 
 /** ตรวจแบบไม่โยนข้อผิดพลาด (ไฟล์ไม่ใช่ SQLite เลยก็คืน ok:false) */
-function inspectSafely(file: string): ReturnType<typeof inspectSave> {
+function inspectSafely(file: string, integrity?: string): ReturnType<typeof inspectSave> {
   try {
-    return inspectSave(file);
+    return inspectSave(file, integrity);
   } catch (err) {
     return { ok: false, problem: err instanceof Error ? err.message : String(err), schemaVersion: 0, players: 0 };
   }
@@ -133,11 +138,18 @@ function removeStaleParts(dir: string, name: string, nowMs: number): void {
   }
 }
 
-/**
- * สำรองหนึ่งครั้ง ตรวจชุดใหม่ แล้วค่อยลบชุดเก่าตามรอบวัน (ดู pickBackupsToRemove)
- * ชุดใหม่ตรวจไม่ผ่าน: เปลี่ยนชื่อเป็น .bad (เก็บไว้ชุดเดียว) ไม่ลบชุดเก่า แล้วโยนข้อผิดพลาด
- */
-export function backupSave(saveFile: string, dir: string, keep: number, now = new Date()): BackupResult {
+interface BackupJob {
+  src: string;
+  dir: string;
+  name: string;
+  target: string;
+  /** ปลายทางของสำเนา ยังไม่นับเป็นชุดสำรองจนตรวจผ่าน */
+  tmp: string;
+  t0: number;
+}
+
+/** ขั้นที่ 1: ตั้งชื่อชุดใหม่และเก็บกวาด .part ที่ค้าง */
+function startBackup(saveFile: string, dir: string, now: Date): BackupJob {
   const src = resolve(saveFile);
   if (!existsSync(src)) throw new Error(`ไม่พบไฟล์เซฟ ${src}`);
   mkdirSync(dir, { recursive: true });
@@ -148,18 +160,26 @@ export function backupSave(saveFile: string, dir: string, keep: number, now = ne
   for (let i = 2; existsSync(target); i++) target = join(dir, `${name}-${stamp(now)}-${i}.sqlite`);
   const tmp = `${target}.part`;
   rmSync(tmp, { force: true });
+  return { src, dir, name, target, tmp, t0 };
+}
+
+/** ขั้นที่ 2 (อ่านทั้งไฟล์): คัดลอกภาพนิ่งไปที่ tmp ในเธรดนี้ */
+function copySave(job: BackupJob): void {
   // เปิดอีกการเชื่อมต่อ (เซิร์ฟเวอร์เปิดไฟล์ค้างไว้ได้) · รอล็อกได้ถึง 10 วินาทีถ้ากำลังเขียนอยู่
-  const db = new DatabaseSync(src, { timeout: 10_000 });
+  const db = new DatabaseSync(job.src, { timeout: 10_000 });
   try {
-    db.prepare("VACUUM INTO ?").run(tmp);
+    db.prepare("VACUUM INTO ?").run(job.tmp);
   } catch (err) {
-    quietly(() => rmSync(tmp, { force: true }));
+    quietly(() => rmSync(job.tmp, { force: true }));
     throw err;
   } finally {
     db.close();
   }
-  // ตรวจก่อนนับเป็นชุดสำรอง: ชุดเสียห้ามดันชุดดีทิ้ง และห้ามเป็น "latest" ของ beta:restore
-  const info = inspectSafely(tmp);
+}
+
+/** ขั้นที่ 3: รับชุดที่ตรวจแล้ว แล้วค่อยลบชุดเก่า · ชุดเสียห้ามดันชุดดีทิ้ง และห้ามเป็น "latest" ของ beta:restore */
+function finishBackup(job: BackupJob, info: ReturnType<typeof inspectSave>, keep: number): BackupResult {
+  const { src, dir, name, target, tmp, t0 } = job;
   if (!info.ok) {
     const bad = `${target}.bad`;
     renameSync(tmp, bad);
@@ -176,6 +196,85 @@ export function backupSave(saveFile: string, dir: string, keep: number, now = ne
     removed.push(old);
   }
   return { file: target, bytes: statSync(target).size, ms: Date.now() - t0, removed, schemaVersion: info.schemaVersion, players: info.players };
+}
+
+/**
+ * สำรองหนึ่งครั้ง ตรวจชุดใหม่ แล้วค่อยลบชุดเก่าตามรอบวัน (ดู pickBackupsToRemove)
+ * ชุดใหม่ตรวจไม่ผ่าน: เปลี่ยนชื่อเป็น .bad (เก็บไว้ชุดเดียว) ไม่ลบชุดเก่า แล้วโยนข้อผิดพลาด
+ * หยุดเธรดที่เรียกจนเสร็จ: ใช้กับคำสั่ง beta:backup · เซิร์ฟเวอร์ใช้ backupSaveOffThread
+ */
+export function backupSave(saveFile: string, dir: string, keep: number, now = new Date()): BackupResult {
+  const job = startBackup(saveFile, dir, now);
+  copySave(job);
+  return finishBackup(job, inspectSafely(job.tmp), keep);
+}
+
+// โค้ดของเธรดสำรอง (JavaScript ล้วน รันแบบ eval เหมือน checkpoint-worker.ts จึงไม่ต้องพึ่งตัวแปลง TypeScript ในเธรดใหม่)
+// ทำเฉพาะสองงานที่อ่านทั้งไฟล์: VACUUM INTO และ integrity_check · ชื่อไฟล์ การเปลี่ยนชื่อ และการลบชุดเก่าอยู่ที่เธรดเดิม
+const COPY_SOURCE = `
+const { parentPort, workerData } = require("node:worker_threads");
+const { DatabaseSync } = require("node:sqlite");
+const text = (err) => String(err && err.message || err);
+let failed;
+try {
+  const db = new DatabaseSync(workerData.src, { timeout: 10000 });
+  try {
+    db.prepare("VACUUM INTO ?").run(workerData.tmp);
+  } finally {
+    db.close();
+  }
+} catch (err) {
+  failed = text(err);
+}
+if (failed !== undefined) {
+  parentPort.postMessage({ failed });
+} else {
+  let integrity;
+  try {
+    const db = new DatabaseSync(workerData.tmp, { readOnly: true });
+    try {
+      integrity = String(db.prepare("PRAGMA integrity_check").get().integrity_check);
+    } finally {
+      db.close();
+    }
+  } catch (err) {
+    integrity = text(err);
+  }
+  parentPort.postMessage({ integrity });
+}
+`;
+
+/** คัดลอกและตรวจในเธรดแยก คืนผล integrity_check · undefined = เธรดแยกใช้ไม่ได้ (เปิดไม่ขึ้นหรือตายกลางทาง) */
+function copyInWorker(job: BackupJob, source: string): Promise<string | undefined> {
+  return new Promise((ok, no) => {
+    let worker: Worker;
+    try {
+      worker = new Worker(source, { eval: true, workerData: { src: job.src, tmp: job.tmp }, execArgv: [] });
+    } catch {
+      return ok(undefined);
+    }
+    worker.once("message", (m: { failed?: string; integrity?: string }) => {
+      if (m.failed === undefined) return ok(m.integrity);
+      quietly(() => rmSync(job.tmp, { force: true }));
+      no(new Error(m.failed));
+    });
+    worker.once("error", () => ok(undefined));
+    worker.once("exit", () => ok(undefined));
+  });
+}
+
+/**
+ * (G18.99) สำรองแบบเดียวกับ backupSave แต่งานที่อ่านทั้งไฟล์อยู่ในเธรดแยก เกมเดินต่อระหว่างนั้น
+ * VACUUM INTO อ่านแบบ WAL: ไม่ขวางการบันทึกของเกม และได้ภาพนิ่ง ณ จุดเดียวเหมือนเดิม
+ * เธรดแยกใช้ไม่ได้ = ทำในเธรดนี้แบบเดิม (สะดุดแต่ยังมีชุดสำรอง)
+ */
+export async function backupSaveOffThread(saveFile: string, dir: string, keep: number, now = new Date(), source = COPY_SOURCE): Promise<BackupResult> {
+  const job = startBackup(saveFile, dir, now);
+  const integrity = await copyInWorker(job, source);
+  if (integrity !== undefined) return finishBackup(job, inspectSafely(job.tmp, integrity), keep);
+  rmSync(job.tmp, { force: true });
+  copySave(job);
+  return finishBackup(job, inspectSafely(job.tmp), keep);
 }
 
 /**
@@ -303,23 +402,23 @@ export function firstBackupDelayMs(saveFile: string, opts: { dir: string; everyH
 }
 
 /**
- * ตั้งเวลาสำรองในเซิร์ฟเวอร์ทุก everyHours ชั่วโมง (ครั้งแรกดู firstBackupDelayMs) · คืนฟังก์ชันหยุด
+ * ตั้งเวลาสำรองในเซิร์ฟเวอร์ทุก everyHours ชั่วโมง (ครั้งแรกดู firstBackupDelayMs) · คืนฟังก์ชันหยุด (รอชุดที่กำลังทำให้จบ)
  * ล้มเหลวแล้วเกมยังเล่นต่อได้ แค่บันทึกเหตุไว้ (onResult)
- * หมายเหตุ: VACUUM INTO ทำบนเธรดเดียวกับเกม เซฟเบต้าเล็ก (KB–MB) จึงใช้เวลาเป็นมิลลิวินาที ดู ms ใน log "backup"
+ * (G18.99) ทำในเธรดแยก: ms ใน log "backup" คือเวลาของงาน ไม่ใช่เวลาที่เกมหยุด
  */
 export function scheduleBackups(
   saveFile: string,
   opts: { dir: string; everyHours: number; keep: number },
   onResult: (r: { ok: true; result: BackupResult } | { ok: false; error: unknown }) => void,
-): () => void {
-  if (opts.everyHours <= 0) return () => {};
+): () => Promise<void> {
+  if (opts.everyHours <= 0) return async () => {};
   const period = Math.min(opts.everyHours * 3_600_000, MAX_TIMER_MS);
+  let running: Promise<void> | undefined;
   const run = () => {
-    try {
-      onResult({ ok: true, result: backupSave(saveFile, opts.dir, opts.keep) });
-    } catch (error) {
-      onResult({ ok: false, error });
-    }
+    // ชุดก่อนยังไม่เสร็จ: ข้ามรอบนี้ (สองชุดพร้อมกันไม่ได้อะไรเพิ่ม)
+    running ??= backupSaveOffThread(saveFile, opts.dir, opts.keep)
+      .then((result) => onResult({ ok: true, result }), (error: unknown) => onResult({ ok: false, error }))
+      .finally(() => (running = undefined));
   };
   let every: ReturnType<typeof setInterval> | undefined;
   const first = setTimeout(() => {
@@ -328,8 +427,9 @@ export function scheduleBackups(
     every.unref();
   }, firstBackupDelayMs(saveFile, opts));
   first.unref();
-  return () => {
+  return async () => {
     clearTimeout(first);
     if (every !== undefined) clearInterval(every);
+    await running;
   };
 }

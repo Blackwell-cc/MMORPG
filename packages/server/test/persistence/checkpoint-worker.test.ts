@@ -2,7 +2,7 @@
 // สำรอง (VACUUM INTO) ระหว่าง worker ทำงานได้ชุดที่ครบ และกู้คืน (settleSave) ใช้ได้ · ตาข่ายกันพลาดและ worker ตาย
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CommitTiming, shmReader } from "../../src/persistence/commit-timing.ts";
@@ -84,7 +84,7 @@ test("เธรดเกมไม่ checkpoint เลยแม้ WAL โต (�
 
 test("worker ทำตามเวลาเอง · ปิดแล้วไม่เหลือ -wal/-shm · เปิดใหม่ข้อมูลครบ", async (t) => {
   const file = join(tempDir(t), "s.sqlite");
-  const s1 = { save: open(t, file, { sqlite: { checkpointWorker: { intervalMs: 20 } } }) };
+  const s1 = { save: open(t, file, { sqlite: { checkpointWorker: { intervalMs: 20, minPages: 1 } } }) };
   const p = await s1.save.loadOrCreatePlayer("k", "บี");
   for (let round = 0; round < 5; round++) {
     await kills(s1.save, p.playerId, round * 20, 20);
@@ -102,7 +102,7 @@ test("worker ทำตามเวลาเอง · ปิดแล้วไม
 test("สำรองระหว่าง worker ทำงานได้ชุดครบ · ปิดเซิร์ฟเวอร์แล้วกู้คืน (settleSave) ได้", async (t) => {
   const dir = tempDir(t);
   const file = join(dir, "beta.sqlite");
-  const live = { save: open(t, file, { sqlite: { checkpointWorker: { intervalMs: 10 } } }) };
+  const live = { save: open(t, file, { sqlite: { checkpointWorker: { intervalMs: 10, minPages: 1 } } }) };
   const a = await live.save.loadOrCreatePlayer("ka", "เอ");
   await live.save.loadOrCreatePlayer("kb", "บี");
   await kills(live.save, a.playerId, 0, 40);
@@ -116,6 +116,74 @@ test("สำรองระหว่าง worker ทำงานได้ชุ
   assert.equal(r.players, 2);
   const back = open(t, file);
   assert.equal((await back.loadOrCreatePlayer("ka", "เอ")).exp, 40, "กลับไปค่าตอนสำรอง");
+});
+
+/** รอจนเงื่อนไขจริง (ไม่เกิน 5 วินาที) */
+async function until(ok: () => boolean): Promise<boolean> {
+  const end = performance.now() + 5000;
+  while (!ok() && performance.now() < end) await new Promise((r) => setTimeout(r, 5));
+  return ok();
+}
+
+test("(G18.99) ค้างน้อยยังไม่ checkpoint · ค้างครบ minPages หรือค้างนาน maxAgeMs จึงทำ", async (t) => {
+  const dir = tempDir(t);
+  const file = join(dir, "pages.sqlite");
+  const save = open(t, file, { sqlite: { checkpointWorker: { intervalMs: 5, minPages: 60, maxAgeMs: 600_000 } } });
+  const p = await save.loadOrCreatePlayer("k", "อี");
+  await probe(save).checkpointNowForTest();
+  await new Promise((r) => setTimeout(r, 60)); // ให้รอบที่เห็นหน้าของการสร้างฐานข้อมูลจบก่อนเริ่มนับ
+  const runs = () => probe(save).checkpointWorkerStats()!.runs;
+  const start = runs();
+  await kills(save, p.playerId, 0, 3);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(runs(), start, "ค้างไม่กี่หน้า ยังไม่ทำ");
+  assert.ok(pendingPages(file) > 0);
+  for (let i = 3; pendingPages(file) < 60; i++) await kills(save, p.playerId, i, 1);
+  assert.ok(await until(() => runs() > start && pendingPages(file) === 0), "ครบ 60 หน้าแล้วทำเอง");
+
+  const old = join(dir, "age.sqlite");
+  const aged = open(t, old, { sqlite: { checkpointWorker: { intervalMs: 5, minPages: 1_000_000, maxAgeMs: 100 } } });
+  const q = await aged.loadOrCreatePlayer("k", "เอฟ");
+  await kills(aged, q.playerId, 0, 3);
+  assert.ok(await until(() => probe(aged).checkpointWorkerStats()!.runs > 0 && pendingPages(old) === 0), "ค้างนานพอแล้วทำเอง");
+});
+
+test("(G18.99) บันทึกห่าง ๆ ไม่ทำให้ WAL เริ่มใหม่ทุกครั้ง (เริ่มใหม่ = รอดิสก์เพิ่ม 1 ครั้ง)", async (t) => {
+  const dir = tempDir(t);
+  const restarts = async (name: string, minPages?: number) => {
+    const file = join(dir, name);
+    const save = open(t, file, { sqlite: { checkpointWorker: { intervalMs: 5, ...(minPages !== undefined && { minPages }) } } });
+    const p = await save.loadOrCreatePlayer("k", "จี");
+    const wal = shmReader(file)!;
+    let n = 0;
+    for (let i = 0; i < 20; i++) {
+      const before = wal.read()!.mxFrame;
+      await kills(save, p.playerId, i, 1);
+      if (wal.read()!.mxFrame <= before) n++; // ต่อท้ายไฟล์เดิม = เลขเฟรมเพิ่มเสมอ
+      // แบบเดิม: รอจน worker ย้ายครบจริงก่อนบันทึกครั้งถัดไป (คนน้อย บันทึกห่างกว่ารอบของ worker)
+      if (minPages === 1) assert.ok(await until(() => pendingPages(file) === 0));
+      else await new Promise((r) => setTimeout(r, 25));
+    }
+    wal.close();
+    return n;
+  };
+  assert.ok((await restarts("before.sqlite", 1)) >= 19, "แบบเดิม: เริ่มใหม่ทุกครั้งหลัง worker ย้ายครบ");
+  assert.equal(await restarts("now.sqlite"), 0, "ค่าเริ่มต้น: ต่อท้ายไฟล์เดิม");
+});
+
+test("(G18.99) เครื่องดับก่อน checkpoint: เปิดไฟล์เซฟกับ -wal ที่เหลืออยู่ ได้ EXP ครบ", async (t) => {
+  const dir = tempDir(t);
+  const file = join(dir, "live.sqlite");
+  const save = open(t, file);
+  const p = await save.loadOrCreatePlayer("k", "เอช");
+  await kills(save, p.playerId, 0, 25);
+  assert.equal(probe(save).checkpointWorkerStats()!.runs, 0, "ยังไม่เคยย้ายเข้าไฟล์หลัก");
+  // ภาพของดิสก์ตอนเครื่องดับ: ไม่ได้ปิดไฟล์ ไม่มี -shm (สร้างใหม่จาก -wal ตอนเปิด)
+  const after = join(dir, "after-crash.sqlite");
+  copyFileSync(file, after);
+  copyFileSync(`${file}-wal`, `${after}-wal`);
+  const back = open(t, after);
+  assert.equal((await back.loadOrCreatePlayer("k", "เอช")).exp, 25);
 });
 
 test("ตาข่ายกันพลาด: worker ไม่ทัน WAL ค้างเกินเกณฑ์ = checkpoint ในเธรดเกมแทนและเตือน", async (t) => {
