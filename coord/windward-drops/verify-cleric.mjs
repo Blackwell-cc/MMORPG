@@ -100,6 +100,11 @@ try{
    ctx.fillText("UPCLASS    /    CLERIC                                     WARDROBE     •     0"+(i+1)+"    /    03",30,43);
    sheets.push(ctx);
   }
+  const review=canvas(1536,930);
+  review.fillStyle="#102b28";review.fillRect(0,0,1536,930);
+  review.fillStyle="#ffda90";review.font="bold 25px Georgia";
+  review.fillText("UPCLASS    /    CLERIC",30,45);
+  review.font="bold 16px Arial";review.fillText("EQUIPMENT FIT     /     06  –  09",1260,43);
   const heads=[];
   for(const [j,style] of ["M01","F01"].entries()){
    const portrait=new Portrait(style,await sheet(j===1,style));portrait.tint(3,0);
@@ -111,6 +116,19 @@ try{
     const c=document.createElement("canvas");
     try{await paintCharacter(c,{job:"cleric",appearance,gear});}
     catch(e){throw Error(label+" "+e.message)}
+    // Keep identical scale on both sides, including the two accepted controls.
+    const slot=[2,5,6,7,8,11].indexOf(i);
+    if(slot>=0){
+     const x=18+slot%3*504,y=72+Math.floor(slot/3)*422;
+     if(!j){
+      review.fillStyle="#284641";review.fillRect(x,y,492,409);
+      review.fillStyle="#f6dda4";review.font="bold 20px Georgia";review.textAlign="center";
+      review.fillText(String(i+1).padStart(2,"0")+"    "+label,x+246,y+382);
+     }
+     const person=canvas(274,370);
+     cleric.drawPortrait(person,lookBits(gear),head);
+     review.drawImage(person.canvas,x-10+j*238,y-6);
+    }
     const image=c.getContext("2d");
     if(image.getImageData(0,0,388,1).data.some((v,k)=>k%4===3&&v>120))throw Error("top clipped "+label);
     if(image.getImageData(0,0,1,524).data.some((v,k)=>k%4===3&&v>120))throw Error("left clipped "+label);
@@ -188,25 +206,28 @@ try{
    }
    console.log("pairs",pairs);
   }
-  const actions=canvas(1360,758);
-  actions.fillStyle="#102b28";actions.fillRect(0,0,1360,758);
-  actions.fillStyle="#ffdc99";actions.font="bold 21px Georgia";
-  actions.fillText("UPCLASS    /    CLERIC                  WALK    •    CAST    •    RECOVERY",24,38);
-  for(const [index,id] of [11,32,35].entries()){
-   const {label,gear}=cases[id];
-   for(const [j,t] of [0,160,275,360,520,730].entries()){
-    const frame=canvas(540,540);
-    frame.translate(270,500);frame.scale(3.35,3.35);
-    const view={id:"action",look:{head:heads[index%2]},rigBits:lookBits(gear),wx:0,wy:0};
-    const motion=t?{cast:{id:"test",launched:true},walked:0}:{walked:84,moveStart:0};
-    cleric.paint(frame,view,motion,1,t,!t,j===0?-1:1,0,true);
-    const x=j*224+8,y=index*232+54;
-    actions.fillStyle="#294944";actions.fillRect(x,y,220,226);
-    actions.imageSmoothingQuality="high";actions.drawImage(frame.canvas,x,y,220,220);
-    actions.font="bold 12px Arial";actions.fillStyle="#f8dda5";actions.fillText(t?t+" ms":label,x+9,y+18);
-   }
+  function motionSheet(ids){
+    const actions=canvas(1360,758);
+    actions.fillStyle="#102b28";actions.fillRect(0,0,1360,758);
+    actions.fillStyle="#ffdc99";actions.font="bold 21px Georgia";
+    actions.fillText("UPCLASS    /    CLERIC                  WALK    •    CAST    •    RECOVERY",24,38);
+    for(const [index,id] of ids.entries()){
+     const {label,gear}=cases[id];
+     for(const [j,t] of [0,160,275,360,520,730].entries()){
+      const frame=canvas(540,540);
+      frame.translate(270,500);frame.scale(3.35,3.35);
+      const view={id:"action",look:{head:heads[index%2]},rigBits:lookBits(gear),wx:0,wy:0};
+      const motion=t?{cast:{id:"test",launched:true},walked:0}:{walked:84,moveStart:0};
+      cleric.paint(frame,view,motion,1,t,!t,j===0?-1:1,0,true);
+      const x=j*224+8,y=index*232+54;
+      actions.fillStyle="#294944";actions.fillRect(x,y,220,226);
+      actions.imageSmoothingQuality="high";actions.drawImage(frame.canvas,x,y,220,220);
+      actions.font="bold 12px Arial";actions.fillStyle="#f8dda5";actions.fillText(t?t+" ms":label,x+9,y+18);
+     }
+    }
+    return actions;
   }
-  sheets.push(actions);
+  sheets.push(motionSheet([11,32,35]),review,motionSheet([5,7,8]));
   return sheets.map(s=>s.canvas.toDataURL());
  },{cases,items});
  for(const [i,url] of data.entries())writeFileSync(new URL("cleric-fit-"+(i+1)+".png",import.meta.url),Buffer.from(url.split(",")[1],"base64"));

@@ -216,6 +216,25 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string],back
   }
   c.drawImage(tex,-180,-250,320,300);
 }
+// Oakheart is an open circlet. Only the engraved brow belongs in front
+// of the fringe. Tuck the two open ends behind the head at the temples.
+const oakProfile:typeof profiles[string]=[121,39,-209,1.29,.435,.76,.055,
+  "M0 0H256V184L226 178Q219 144 155 151L121 168L94 150Q44 146 26 177L0 187Z"];
+export function clericOakCrown(c:Ctx,image:HTMLImageElement,back=false){
+  project(c,image,oakProfile,back);
+}
+
+// The 480px mushroom gills face down, behind the hair. Follow the curved
+// lip with the front pass, keeping the entire underside in the rear pass.
+let mushroomBrim:Path2D|undefined;
+export function clericSporeHat(c:Ctx,image:HTMLImageElement,back=false){
+  c.save();
+  c.translate(-157,-248);
+  c.scale(318/480,211/480);
+  if(!back)c.clip(mushroomBrim??=new Path2D("M0 0H480V334L448 323C423 246 343 316 280 347Q171 443 45 419L0 432Z"));
+  c.drawImage(image,0,0);
+  c.restore();
+}
 export function forestCrown(c:Ctx, crown:Sprite) {
   if(crown.id.startsWith("wr-") && crown.id!=="wr-ram-helm")return windHead(c,crown);
   if(crown.id==="guardian-crown"){
@@ -696,13 +715,17 @@ function guardianCoat(image:HTMLImageElement,base:Base,tone:number){
     }
   };
 }
-function fieldCoat(piece:Sprite,base:Base,tone:number){
+export function clericOakCoat(piece:Sprite,base:Base,tone:number){
+  return withNeck(fieldCoat(piece,base,tone,true),tone);
+}
+function fieldCoat(piece:Sprite,base:Base,tone:number,oakSleeve=false){
   const pollen=piece.id==="pb-meadow-coat";
   const warden=piece.id==="cv-warden-coat";
   const panel=new Path2D(warden ? "M66 58 L99 48 V17 H165 V47 L196 58 L183 97 L175 148 L209 207 L159 240 H98 L51 210 L83 150Z" : pollen
     ? "M56 53 L77 44 L76 10 H176 L179 43 L198 54 L184 80 L176 113 L167 147 L174 174 L213 218 L154 248 L82 247 L32 217 L79 165 L70 124 L62 75Z"
     : "M68 53 L95 44 V9 H174 L166 49 L193 60 L170 100 L163 158 L205 219 L132 246 L44 218 L86 159 L77 104Z");
-  const padShape=new Path2D(warden ? "M30 79 L62 41 H94 L116 63 L83 96 L56 97Z" : pollen
+  const padShape=new Path2D(oakSleeve
+    ? "M36 66Q46 42 75 38L95 39Q97 65 105 76L83 101L70 112Q58 80 36 70Z" : warden ? "M30 79 L62 41 H94 L116 63 L83 96 L56 97Z" : pollen
     ? "M47 53 L83 43 L90 82 L72 91 L57 86Z"
     : "M35 97 L58 54 L101 42 L112 71 L74 110 L43 102Z");
   function pad(c:Ctx,r:Rig,far:boolean){
@@ -724,7 +747,22 @@ function fieldCoat(piece:Sprite,base:Base,tone:number){
       c.restore();
     },
     arm(c:Ctx,r:Rig,side:"left"|"right"){
-      if(warden)coatSleeve(c,r,side,base,["#241937","#59457b","#291e43"],"#c9c0d4",false,.86);
+      if(oakSleeve){
+        coatSleeve(c,r,side,base,["#102932","#388285","#14343b"],"#c8944e",true);
+        const {hand,elbow,shoulder}=r[side];
+        c.save();
+        c.translate(hand.x,hand.y);
+        c.rotate(Math.atan2(elbow.y-hand.y,elbow.x-hand.x));
+        // Attach the fold to the forearm and the piping to the upper sleeve.
+        fill(c,"M35 -10 Q46 1 42 13 L49 12 Q48 -3 35 -10Z","#12262b8c",false);
+        fill(c,"M43 -14 Q53 -5 51 9 Q57 -5 47 -14Z","#62a5a1",false);
+        c.restore();
+        pivot(c,shoulder);
+        fill(c,"M32 -14 Q29 0 32 14 L37 14 Q34 0 37 -14Z","#c7914c");
+        fill(c,"M33 -10 Q31 0 33 8 L35 8 Q33 0 35 -10Z","#ffe29a",false);
+        c.restore();
+      }
+      else if(warden)coatSleeve(c,r,side,base,["#241937","#59457b","#291e43"],"#c9c0d4",false,.86);
       else if(pollen)coatSleeve(c,r,side,base,["#955b38","#ffebc4","#c49062"],"#78472d",false,.88);
       else coatSleeve(c,r,side,base,["#163d47","#3f7578","#254d58"],"#bb8849",false,.87);
       if(side==="right")pad(c,r,false);

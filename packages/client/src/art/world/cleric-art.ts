@@ -29,12 +29,12 @@ export function ready() {
   return loading ??= prepare().then(result=>{art=result;}).catch(e=>{loading=undefined;throw e;});
 }
 function dress(bits:number,head?:CharacterHead){
-  const layers=classLayers(outfitLayers({},bits,head?.key),bits);
+  const layers=classLayers(outfitLayers({},bits,head?.key,"cleric"),bits);
   return Object.assign({},art!.images,{wind:layers,customHead:fittedHead(head,layers,"wizard")});
 }
 function kitFor(bits:number) {
   const k=art!.rig.outfit("priest");
-  if(bits & (1|OUTFIT_03.body)) { k.body="armor";k.gloves="steel"; }
+  if(bits & (1|OUTFIT_03.body)) { k.body="armor";k.gloves="steel";k.cape="none"; }
   if(bits & (2|OUTFIT_03.legs)) { k.legs="linen";k.boots="leather"; }
   if(bits & MEADOW_HANDS.staff) k.right="staff";
   if(bits & MEADOW_HANDS.book) k.left="book";

@@ -1,6 +1,6 @@
 import {windQuiver,windClericBack} from "./windward-fit.ts";
 import { gripAngle, heldForestItem } from "./hollowwood-hands.ts";
-import { forestCrown, forestHatBack, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
+import { clericOakCrown, clericSporeHat, clericOakCoat, forestCrown, forestHatBack, forestFitUrl, forestJacket, forestTrousers } from "./hollowwood-fit.ts";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
@@ -187,7 +187,7 @@ function trackerShield(image: HTMLImageElement) {
 
 /** Images the caller still supplies (the shield is shared with other gear and preloaded). */
 export type OutfitImages = Pick<WorldImages, "travelerShield">;
-export function outfitLayers(images: Partial<OutfitImages>, bits: number, appearance?: string) {
+export function outfitLayers(images: Partial<OutfitImages>, bits: number, appearance?: string, fit?: "cleric") {
   const {parts:f,worn,selected,ready}=forestParts(bits);
   const head = !!(bits & OUTFIT_03.head);
   const top = !!(bits & OUTFIT_03.body);
@@ -216,7 +216,16 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const bookPainter=f.book??held.book;
   const tone=Number(appearance?.slice(-1)??0);
   const bookSleeve = worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
-  const coat = parts && worn.body ? forestJacket(worn.body,parts,tone) : undefined;
+  const coat = parts && worn.body
+    ? fit==="cleric" && worn.body.id==="oakheart-cuirass"
+      ? clericOakCoat(worn.body,parts,tone)
+      : forestJacket(worn.body,parts,tone)
+    : undefined;
+  const clericHat = fit==="cleric" && hat==="hat.spore-sage" && hatArt
+    ? (c:Ctx,back=false)=>clericSporeHat(c,hatArt,back)
+    : fit==="cleric" && worn.head?.id==="oakheart-crown"
+      ? (c:Ctx,back=false)=>clericOakCrown(c,worn.head!.image,back)
+      : undefined;
   return {
     tone,
     grimoire:worn.grimoire?.image ?? book,
@@ -234,12 +243,12 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     windOffhand:worn.offDagger?.id==="wind-compass-dagger-off",
     wardenQuiver: worn.quiver?.id === "cv-warden-quiver",
     stairsQuiver: worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver",
-    headBack: !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
-    head: hatArt ? (c:Ctx) => {
+    headBack: clericHat ? (c:Ctx)=>clericHat(c,true) : !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
+    head: clericHat ?? (hatArt ? (c:Ctx) => {
       if (hat === "hat.oak-guard") c.drawImage(hatArt,-127,-194,269,215);
       else if (hat === "hat.ranger-leaf") c.drawImage(hatArt,-142,-242,301,212);
       else c.drawImage(hatArt,-154,-242,326,202);
-    } : worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined,
+    } : worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined),
     legs: worn.legs && parts ? forestTrousers(worn.legs,parts,shirtCoversWaist) :
       pants && lower && pelvis ? (c:Ctx,r:Rig) => {
         lower(c,r.far,1,true);
