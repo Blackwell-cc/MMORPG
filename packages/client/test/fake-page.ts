@@ -84,6 +84,8 @@ export class FakeEl extends Target {
   get firstElementChild(): any { return this.children[0] ?? null; }
   get lastElementChild(): any { return this.children.at(-1) ?? null; }
   get parentNode() { return this.parentElement; }
+  get previousElementSibling(): any { const all = this.parentElement?.children ?? []; return all[all.indexOf(this) - 1] ?? null; }
+  get nextElementSibling(): any { const all = this.parentElement?.children ?? []; return all.includes(this) ? all[all.indexOf(this) + 1] ?? null : null; }
   get isConnected(): boolean { return this === doc.documentElement || (this.parentElement?.isConnected ?? false); }
   get textContent(): string { return this.childNodes.map((n) => (n instanceof FakeEl ? n.textContent : String(n))).join(""); }
   set textContent(v: string) { this.replaceChildren(...(v === "" || v == null ? [] : [String(v)])); }
@@ -107,6 +109,8 @@ export class FakeEl extends Target {
     }
   }
   appendChild(n: any) { this.append(n); return n; }
+  /** <select>.add(new Option()) */
+  add(n: any) { this.append(n); }
   prepend(...nodes: any[]) { const old = this.childNodes; this.childNodes = []; this.append(...nodes); this.childNodes.push(...old); }
   insertBefore(n: any, ref: any) {
     this.append(n);
@@ -230,6 +234,7 @@ set("document", doc);
 set("addEventListener", win.addEventListener.bind(win));
 set("removeEventListener", win.removeEventListener.bind(win));
 for (const k of ["HTMLElement", "Element", "Node", "HTMLButtonElement", "HTMLInputElement", "HTMLImageElement", "SVGElement", "HTMLDialogElement"]) set(k, FakeEl);
+set("Option", class extends FakeEl { constructor(text = "", value = text) { super("option"); this.textContent = text; this.value = value; } });
 set("Image", class extends FakeEl { constructor() { super("img"); } });
 set("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 set("MutationObserver", class { observe() {} disconnect() {} });

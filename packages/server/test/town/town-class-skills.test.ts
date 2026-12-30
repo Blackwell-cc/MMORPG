@@ -11,6 +11,9 @@ import type {ColyseusTestServer} from "@colyseus/testing";
 import {C2S,S2C,type AllocateStatsResult,type ChangeJobResult,type GrowthSnapshot,type InventorySnapshot,type LearnSkillsResult,type RejectedEvent,type ResetSkillsResult} from "@upclass/shared";
 import {ROOM_TOWN,TOWN_MAP_ID} from "@upclass/shared/data/world.ts";
 import {CLASS_KIT_HATS,CLASS_KITS,ITEM} from "@upclass/shared/data/items.ts";
+import {CLASS_SKILLS,castableSkills} from "@upclass/shared/data/class-books.ts";
+import {FIRST_CLASSES,type NoviceClass} from "@upclass/shared/data/novice.ts";
+import {NOVICE_SKILLS} from "@upclass/shared/data/novice-skills.ts";
 import {CLASS_TRAINER_ID} from "@upclass/shared/data/class-path-quest.ts";
 import {NPC_BY_ID,TALK_RANGE} from "@upclass/shared/data/npcs.ts";
 import {configureEntry,resetEntry} from "../../src/world/entry.ts";
@@ -123,6 +126,41 @@ test("G4.41 skills are reset only beside Nadia, a resend after walking away give
  assert.deepEqual([paid.ok,paid.refunded,paid.ticketUsed],[true,2,true]);
  assert.equal((await p.ask(C2S.resetSkills,{})).reason,"nothing-to-reset");
 });
+
+// (G4.48 เจ้าของสั่ง 31 ธ.ค. 2026) ทุกอาชีพที่เปิดเล่นรีเซ็ตได้เหมือนกัน · อาชีพใหม่ใน FIRST_CLASSES เข้าลูปนี้เอง
+for(const job of ["novice",...FIRST_CLASSES] as NoviceClass[])
+ test(`G4.48 ${job}: reset at Nadia gives every point back, a resend changes nothing, Lv 31 pays one ticket, and skills can be learned again`,async()=>{
+  const p=await enter(await town(),`town-reset-${job}-`+newRequestId());
+  if(job==="novice"){p.sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});await until(()=>p.rt().state.level===10,"Lv 10");}
+  else await p.become(job);
+  const book=job==="novice"?NOVICE_SKILLS:[...CLASS_SKILLS[job].book.values()];
+  const start=(id:string)=>job==="novice"?NOVICE_SKILLS.find(s=>s.id===id)!.startRank:0;
+  const id=job==="novice"?NOVICE_SKILLS.find(s=>s.startRank===0&&s.kind!=="passive")!.id:castableSkills(job).find(s=>!s.needs)!.id;
+  const snapshot=()=>p.rt().growth.snapshot(p.rt().state.level) as GrowthSnapshot,all=snapshot().skillPoints;
+  beside(p);
+  assert.equal((await p.ask(C2S.resetSkills,{})).reason,"nothing-to-reset");
+  const got=await p.learn({[id]:2});
+  assert.equal(got.ok,true,JSON.stringify(got));assert.equal(got.growth!.skillPoints,all-2);
+  beside(p,TALK_RANGE+30);
+  assert.equal((await p.ask(C2S.resetSkills,{})).reason,"not-at-trainer");
+  assert.equal(snapshot().skillRanks[id],2,"อยู่ไกล: ไม่มีอะไรเปลี่ยน");
+  beside(p);
+  const requestId=newRequestId(),done=await p.ask(C2S.resetSkills,{requestId});
+  assert.deepEqual([done.ok,done.refunded,done.growth!.skillPoints],[true,2,all]);
+  // แถบลัดและ AUTO เอาสกิลออกเมื่อเซิร์ฟเวอร์บอกระดับ 0 มาตรง ๆ (HotbarItems.forget): ทุกสกิลต้องมีเลขมา
+  for(const s of book)assert.equal(done.growth!.skillRanks[s.id],start(s.id),s.id);
+  assert.equal((await p.learn({[id]:1})).ok,true,"เรียนใหม่ได้ทันที");
+  const again=await p.ask(C2S.resetSkills,{requestId});
+  assert.deepEqual([again.ok,again.refunded],[true,2],"คำขอเดิมส่งซ้ำ: คำตอบเดิม");
+  assert.deepEqual([snapshot().skillRanks[id],snapshot().skillPoints],[1,all-1],"ไม่คืนแต้มซ้ำ");
+  p.rt().state.level=31;
+  assert.equal(snapshot().skillResetNeedsTicket,true);
+  assert.equal((await p.ask(C2S.resetSkills,{})).reason,"no-ticket");
+  giveTicket(p.rt().playerId);
+  const paid=await p.ask(C2S.resetSkills,{}) as Answer&{ticketUsed?:boolean};
+  assert.deepEqual([paid.ok,paid.refunded,paid.ticketUsed],[true,1,true]);
+  assert.equal(snapshot().skillRanks[id],0);
+ });
 
 test("G5.92 point reset and stat points work for a Mage in town",async()=>{
  const p=await enter(await town(),"town-mage-reset-"+newRequestId());

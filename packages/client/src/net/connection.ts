@@ -546,6 +546,11 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.chatSync, {});
   }
 
+  /** (G9.124) ข้อผิดพลาดในหน้าเกม · คนเรียก (logic/client-errors.ts) ส่งเฉพาะเมื่อเซิร์ฟเวอร์บอกว่ารับได้ */
+  sendClientError(msg: import("@upclass/shared/client-error.ts").ClientErrorMessage): boolean {
+    return this.send(C2S.clientError, msg);
+  }
+
   /** (G2.26) ให้เซิร์ฟเวอร์จำแถบลัดของตัวละครนี้ */
   sendHotbar(msg: import("@upclass/shared/hotbar.ts").HotbarSave): boolean {
     return this.send(C2S.hotbarSave, msg);

@@ -142,6 +142,8 @@ export class WarriorView {
   maxHp = 1;
   name = "";
   level = 1;
+  /** (G11.85) ชื่อกิลด์จากเซิร์ฟเวอร์ "" = ไม่มี */
+  guild = "";
   disconnected = false;
   starterOutfit = false;
   /** (G5.85) ยังเป็นมือใหม่ (PlayerView.novice): แสงสกิลใช้ชุดของมือใหม่ */

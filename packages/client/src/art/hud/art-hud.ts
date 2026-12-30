@@ -3,6 +3,7 @@ import { flight as sunFlight } from "../world/cleric-art.ts";
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
 import { classOfSkill } from "@upclass/shared/data/class-books.ts";
 import { classSkillTip } from "../../logic/class-skill-tip.ts";
+import { skillBoardOf } from "../../logic/skill-reset.ts";
 import { iconCut } from "../../logic/skill-icon.ts";
 import { classSkillSprite } from "./skill-sprite.ts";
 import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
@@ -1257,12 +1258,18 @@ export class ArtHud implements HudView {
     this.skillWindow.growthOutcome(o);
   }
 
+  /** (G5.128 G4.47) Mage และ Cleric มีผังของตัวเอง ฉากเปิดให้ ทั้งจากเมนูและจากครูนาเดีย */
+  private get sceneBoard(): boolean {
+    const face = this.stats?.rangedPortrait?.job;
+    return skillBoardOf(this.stats?.equipmentClass) !== "hud" || face === "Mage" || face === "Cleric";
+  }
+
   /** (G4.41) */
   openSkillReset(): void {
     this.settingsWindow.close();
     this.shopD2.close();
     this.v88.close();
-    if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage") return;
+    if (this.sceneBoard) return;
     this.skillWindow.openReset(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");
   }
 
@@ -1464,7 +1471,7 @@ export class ArtHud implements HudView {
         return;
       case "skills":
         // (G5.128) Cleric ใช้ผังของตัวเอง ฉากเปิดให้ (toggleMage541)
-        if (this.stats?.equipmentClass === "mage" || this.stats?.rangedPortrait?.job === "Mage" || this.stats?.rangedPortrait?.job === "Cleric") {
+        if (this.sceneBoard) {
           this.settingsWindow.close();
           this.shopD2.close();
           this.v88.close();

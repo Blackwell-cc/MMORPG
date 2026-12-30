@@ -12,6 +12,7 @@ import { seatPlayerId } from "../auth/seat-gate.ts";
 import { getPresence } from "../world/presence.ts";
 import { getTransferDesk } from "../world/transfer-desk.ts";
 import { inviteGate } from "./invite.ts";
+import { attachClientErrors, type ErrorHostRoom } from "./client-errors.ts";
 import { betaLog, maskIp } from "./log.ts";
 import { updateNotice } from "./update-notice.ts";
 import { activeCommitTiming, type CommitOpStats, type CommitTimingSnapshot } from "../persistence/commit-timing.ts";
@@ -417,6 +418,7 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
   r.onCreate = function (this: Room, ...args: unknown[]) {
     live.add(this);
     betaLog("room-create", { room: roomName, roomId: this.roomId });
+    if (own("onMessage")) attachClientErrors(this as unknown as ErrorHostRoom); // (G9.124) คู่กับ errors: true ใน update-notice.ts
     return onCreate?.apply(this, args);
   };
 

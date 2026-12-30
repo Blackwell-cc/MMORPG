@@ -136,6 +136,9 @@ test("หน้าต่างสกิลทุกอาชีพใช้ป�
   const knife = fs.readFileSync(path.join(root, "src/ui/assassin-skill-board.ts"), "utf8");
   assert.match(knife, /live && new SkillResetButton\(ui\.summary/, "(G4.41) ผังนักฆ่าในเกมจริงใช้ปุ่มเดียวกัน");
   assert.match(knife, /if\(resetPoints\) resetPoints\.render\(\);\s*else ui\.summary\.textContent=`ดูแผน/, "ดูแผนเหลือเฉพาะหน้าทดลองของ Codex");
+  const light = fs.readFileSync(path.join(root, "playtest/cleric-board.ts"), "utf8");
+  assert.match(light, /reset &&\s*new SkillResetButton\(ui\.summary/, "(G4.47) ผัง Cleric ในเกมจริงใช้ปุ่มเดียวกัน");
+  assert.match(light, /if \(resetPoints\) resetPoints\.render\(\);\s*else ui\.summary\.textContent = `ดูแผน/, "ดูแผนเหลือเฉพาะหน้าทดลอง");
   const mage = fs.readFileSync(path.join(root, "src/scenes/mage-541-picker.ts"), "utf8");
   assert.doesNotMatch(mage, /textContent="รีแต้ม"/);
   const scene = fs.readFileSync(path.join(root, "src/scenes/FieldScene.ts"), "utf8");

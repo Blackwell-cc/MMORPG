@@ -142,6 +142,7 @@ function pump(): void {
   const db = store();
   if (!db) return;
   db.flush();
+  tagPlayers(db);
   const round = new Round(db, online(), Date.now()),
     active = new Set<string>();
   for (const s of round.all.values()) {
@@ -307,3 +308,28 @@ export function handleGuildAction(
 /** Tests: one round now. */
 export const pumpGuilds = pump;
 export { GUILD_ACTION };
+
+// (G11.85) The guild name over each character: set when a player joins a room (FieldRoom, TownRoom) and again here,
+// in the same round as the action that changed it (create, join, leave, kick, last member out).
+/** "" = no guild. */
+export function guildNameOf(playerId: string): string {
+  try {
+    return guildProfileOf(playerId)?.name ?? "";
+  } catch (err) {
+    console.error("[guild] name", err);
+    return "";
+  }
+}
+let tagged: { store: GuildStore; version: number } | undefined;
+/** Every seat of every room, players waiting to reconnect too. Nothing changed since last time = no work. */
+function tagPlayers(db: GuildStore): void {
+  if (tagged?.store === db && tagged.version === db.version) return;
+  const names = new Map<string, string>();
+  for (const room of rooms)
+    for (const s of room.seats()) {
+      const id = db.membership(s.playerId)?.id;
+      if (id && !names.has(id)) names.set(id, db.guild(id)?.name ?? "");
+      room.tagGuild?.(s.sessionId, id ? names.get(id)! : "");
+    }
+  tagged = { store: db, version: db.version };
+}

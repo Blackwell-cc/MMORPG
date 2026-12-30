@@ -380,6 +380,7 @@ export class SkillWindow {
 
   growthOutcome(o: GrowthOutcome): void {
     if (o.kind === "reset") {
+      if (o.ok && !this.pending) this.plan = {}; // (G4.48) รีเซ็ตแต้มแล้ว: ล้างแผนที่วางค้างไว้เหมือนทุกอาชีพ
       this.archer?.resetOutcome();
       this.assassin?.resetOutcome();
       if (this.opened) this.render();
