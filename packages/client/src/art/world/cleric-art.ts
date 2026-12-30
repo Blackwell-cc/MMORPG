@@ -1,19 +1,6 @@
 import {outfitLayers} from "./outfit-layers.ts";
 import {fittedHead,type CharacterHead} from "./character-look.ts";
-import {fieldCodes} from "../../logic/warrior-look.ts";
-import {FOREST_GEAR} from "@upclass/shared/data/field-catalog.ts";
-const windCodes=fieldCodes.filter((_,j)=>FOREST_GEAR[j]?.id.startsWith("wr-"));
-// (G1.40 แชมป์ 30 ธ.ค. 2026 · เจ้าของสั่ง) ทุกชุดใช้หน้า ผม สีผม และสีผิวที่ผู้เล่นเลือก ไม่ใช่เฉพาะชุดเนินรวงลม
-// ชุดอื่นวาดตัวเดิมของ Cleric เปลี่ยนเฉพาะช่องหัว: หมวกที่สวมกับผมที่เก็บเข้าหมวกแล้ว (fittedHead เดียวกับทุกอาชีพ)
-// ไม่มีหน้าในเซฟ (ตัวละครเก่ามาก) = หน้าประจำอาชีพตามเดิม
-function dress(bits:number,head?:CharacterHead){
-  const windy=windCodes.some(c=>c.matches(bits));
-  if(!windy && !head)return art!.images;
-  const layers=outfitLayers({},bits,head?.key);
-  const wind=windy ? layers : layers && {head:layers.head};
-  // "wizard" = the training cap a staff class wears (same as Mage)
-  return Object.assign({},art!.images,{wind,customHead:fittedHead(head,layers,"wizard")});
-}
+import {classLayers} from "./class-costume.ts";
 import { byId, keyOf, recoveryMs, type Id } from "@upclass/shared/data/cleric-plan.ts";
 import type { LightFx } from "@upclass/shared/data/cleric.ts";
 import { clamp, flare, glow, palette, ring, star, tau } from "./cleric-runes.ts";
@@ -26,7 +13,7 @@ import parts from "../../../../../art/raw/warrior-v2/rig.png?url";
 import hunter from "../../../../../previews/archer-a-rig/hunter.png?url";
 import jacket from "../../../../../previews/archer-a-rig/atlas-jacket.png?url";
 import focus from "../../../../../previews/archer-a-rig/atlas-focus.png?url";
-import { OUTFIT_03, MEADOW_HANDS } from "../../logic/warrior-look.ts";
+import { hasMain, hasOff, OUTFIT_03, MEADOW_HANDS } from "../../logic/warrior-look.ts";
 
 type Point = { x:number; y:number };
 type Ctx = CanvasRenderingContext2D;
@@ -37,38 +24,45 @@ async function prepare() {
 }
 let art:Awaited<ReturnType<typeof prepare>>|undefined;
 let loading:Promise<void>|undefined;
-/** (G1.40) ภาพของ Cleric มาครบแล้ว (เปลี่ยนอาชีพสดรอค่านี้ก่อนสลับตัว เหมือนอาชีพอื่น) */
 export function loaded() { return !!art; }
 export function ready() {
   return loading ??= prepare().then(result=>{art=result;}).catch(e=>{loading=undefined;throw e;});
 }
+function dress(bits:number,head?:CharacterHead){
+  const layers=classLayers(outfitLayers({},bits,head?.key,"cleric"),bits);
+  return Object.assign({},art!.images,{wind:layers,customHead:fittedHead(head,layers,"wizard")});
+}
 function kitFor(bits:number) {
   const k=art!.rig.outfit("priest");
-  if(bits & (1|OUTFIT_03.body)) { k.body="armor";k.gloves="steel"; }
+  if(bits & (1|OUTFIT_03.body)) { k.body="armor";k.gloves="steel";k.cape="none"; }
   if(bits & (2|OUTFIT_03.legs)) { k.legs="linen";k.boots="leather"; }
   if(bits & MEADOW_HANDS.staff) k.right="staff";
   if(bits & MEADOW_HANDS.book) k.left="book";
+  if(!hasMain(bits)) k.right="none";
+  if(!hasOff(bits)) k.left="none";
   return k;
 }
 export function drawPortrait(c:Ctx,bits=0,head?:CharacterHead) {
   if (!art) return false;
-  const {rig}=art, {width:w,height:h}=c.canvas,kit=kitFor(bits),dressed=dress(bits,head);
-  const hat="wind" in dressed && !!(dressed.wind as {head?:unknown}|undefined)?.head;
+  const {rig}=art, {width:w,height:h}=c.canvas,kit=kitFor(bits);
   c.clearRect(0,0,w,h);
   const r=rig.skeleton({kit,time:0,moving:false,lean:0,walked:0,moveStart:0},0);
-  // (G1.40) a worn hat needs head room: tall tips were cut off at the top of the picture
-  rig.actor(c,dressed,"priest",kit,r,w*(windCodes.some(code=>code.matches(bits))?.553:.5),h*.958,Math.min(w/365,h/(hat?552:500)),1);
+  const dressed=dress(bits,head);
+  // Leave room for tall brims and the outside edge of wide staff heads.
+  const scale = Math.min(w/365, h/552);
+  rig.actor(c,dressed,"priest",kit,r,w*(hasMain(bits) ? .575 : .5),h*.958,scale,1);
   return true;
 }
-let idle:{canvas:HTMLCanvasElement;url:string}|undefined;
+// Static class illustration for the developer picker only. Player portraits
+// always go through drawPortrait with their current gear and appearance.
 export function portrait() {
-  if(!idle && art){
-    const canvas=document.createElement("canvas");
-    canvas.width=388;canvas.height=524;
-    drawPortrait(canvas.getContext("2d")!);
-    idle={canvas,url:canvas.toDataURL()};
-  }
-  return idle;
+  if (!art) return;
+  const canvas=document.createElement("canvas");
+  canvas.width=388;canvas.height=524;
+  const {rig,images}=art,kit=rig.outfit("priest");
+  const pose=rig.skeleton({kit,time:0,moving:false,lean:0,walked:0,moveStart:0},0);
+  rig.actor(canvas.getContext("2d")!,images,"priest",kit,pose,194,502,1,1);
+  return {canvas,url:canvas.toDataURL()};
 }
 // The room sends a staff action and the matching skill cue. Match both
 // IDs so a cancel, another player, or a following basic never inherits a pose.
@@ -105,7 +99,7 @@ function focusLight(c:Ctx,skill:Id,tip:Point,phase:number,calm:boolean) {
 type Motion={walked:number;carry?:number;moveStart?:number;tip?:Point;cast?:{id:string;start:number;launched?:boolean}};
 export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:boolean,side:number,aim:number,calm:boolean) {
   if(!art) return;
-  const {rig,images}=art;
+  const {rig}=art;
   const kit=kitFor(p.rigBits);
   const dressed=dress(p.rigBits,p.look.head);
   const time=now*1000;
@@ -128,7 +122,7 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
     ...(b.cast?{cast:{start:time-ms,aim,skill:spell?.skill}}:{})};
   const r=rig.skeleton(s,ms);
   const socket=(pose:typeof r)=>{
-    const fitted=windCodes.some(c=>c.matches(p.rigBits)) && outfitLayers({},p.rigBits)?.focus;
+    const fitted=dressed.wind.focus;
     if(fitted)return fitted(pose as Parameters<typeof fitted>[0]);
     const tip=rig.emitter(pose);
     if(kit.right==="staff"){
