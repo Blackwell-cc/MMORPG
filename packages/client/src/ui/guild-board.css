@@ -8,7 +8,8 @@
 .tboard-frame:has(.gq-list:not([hidden])) .tboard-note { white-space:normal }
 .gq-list { text-align:left }
 .gq-head { margin:0; font-weight:600; color:#705231; text-align:center }
-.gq-message { margin:0; padding:7px 12px; border-radius:8px; background:#ffe3b0; color:#6b3410; font-size:15px }
+/* (G11.93) Stays in sight: the button that caused it can be far down the list. */
+.gq-message { position:sticky; top:0; z-index:1; margin:0; padding:7px 12px; border-radius:8px; background:#ffe3b0; color:#6b3410; font-size:15px }
 .gq-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border:1px solid #cea364; border-radius:10px; background:#fffaeb; color:#173c36; font:500 15px/1.45 Prompt,Tahoma,sans-serif }
 .gq-row.done { background:#e9f0d9; border-color:#adc194 }
 .gq-text { flex:1; min-width:0; display:grid }

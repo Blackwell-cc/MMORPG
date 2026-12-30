@@ -13,7 +13,7 @@ import { getMove } from "@upclass/shared/data/moves.ts";
 import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
-import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
+import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import type { HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
 import { questCounts, type QuestHunt } from "./quest-hunt.ts";
@@ -47,9 +47,10 @@ export function isAutoBuff(id: string): boolean {
 export const movesCaster = (id: string) => id === DAGGERS.lunge.id || !!getMove(skillMoveOf(id))?.travel;
 /** ติ๊กให้ AUTO ใช้ได้ไหม: ท่าโจมตีและบัฟของทุกอาชีพ (Warrior รวมคำราม) · ไม่รวมสกิลติดตัว และเวทกดเองของ Mage (Slow Field, Reveal) */
 export const autoSkillOk = (id: string) => isAutoBuff(id) || (SKILL_BY_ID.has(id) ? SKILL_BY_ID.get(id)!.kind !== "passive" : isHuntSkill(id));
-/** ระดับที่ใช้ตัดสินว่าเรียนแล้ว: เซิร์ฟเวอร์ยังไม่ส่ง Warrior = ยังไม่เรียน · Mage Archer = ระดับเริ่มของท่า */
+/** ระดับที่ใช้ตัดสินว่าเรียนแล้ว: เซิร์ฟเวอร์ยังไม่ส่ง Warrior = ยังไม่เรียน · Mage Archer = ระดับเริ่มของท่า
+ * (G12.32) รู้ระดับแล้วแต่ไม่มีสกิล Novice ในนั้น = เปลี่ยนอาชีพแล้ว ใช้ไม่ได้ (ฟันฉับที่ค้างบนแถบถูกปฏิเสธทุกครั้ง AUTO จึงยืนให้ตี) */
 export const autoSkillRank = (id: string, ranks: Readonly<Record<string, number>> | undefined) =>
-  ranks?.[id] ?? (SKILL_BY_ID.has(id) ? 0 : skillDef(id)?.startRank ?? 0);
+  ranks?.[id] ?? (SKILL_BY_ID.has(id) || (ranks && NOVICE_SKILL_BOOK.has(id)) ? 0 : skillDef(id)?.startRank ?? 0);
 /**
  * (G12.14 แชมป์) ท่าโจมตีของ Archer ที่ AUTO ใช้ เรียงตามลำดับที่ใช้ก่อน: ท่าที่มีคูลดาวน์ก่อน
  * (ศรพายุเวหา หนามบานสะพรั่ง ศรตีตรา ฝนศรสีชาด ศรผ่าแนว สามศรไล่เงา G5.109) แล้วท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด)

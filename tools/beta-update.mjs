@@ -40,6 +40,7 @@ import { portOwner } from "./beta-os.mjs";
 import { wmiStart } from "./beta-win.mjs";
 import { stillSafeToClose } from "./beta-close-check.mjs";
 import { clearNotice, MINUTES_MAX, nextNews, releaseNews, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
+import { builtReleases, fillCheckout, GIT_CTIME, modulesProblem, shareModules, sharingOn } from "./release-share.mjs";
 import { defaultStateFile, liveOrigins, readState, rollbackSets, siteHost, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
@@ -537,13 +538,20 @@ async function main() {
   if (mode === "announce") return announce();
   if (mode === "build") {
     need(newRoot, "ใส่ --new <โฟลเดอร์>");
-    const git = (cwd, ...a) => spawnSync("git", ["-C", cwd, ...a], { encoding: "utf8" });
+    // (G17.65) เครื่องเช่า: ไฟล์ที่เหมือนรุ่นก่อนใช้ไฟล์เดิม (hard link) เขียนดิสก์น้อยลง เกมที่เปิดอยู่ไม่สะดุด · Windows ทำแบบเดิม
+    const share = sharingOn();
+    const git = (cwd, ...a) => spawnSync("git", [...(share ? GIT_CTIME : []), "-C", cwd, ...a], { encoding: "utf8" });
     if (!existsSync(newRoot)) {
       const ref = values.ref ?? "origin/main";
       git(here, "fetch", "-q", "origin");
       say(`สร้างโฟลเดอร์ ${newRoot} จาก ${ref} (git worktree --detach)`);
-      const g = spawnSync("git", ["-C", here, "worktree", "add", "--detach", newRoot, ref], { stdio: "inherit" });
+      const g = spawnSync("git", ["-C", here, "worktree", "add", ...(share ? ["--no-checkout"] : []), "--detach", newRoot, ref], { stdio: "inherit" });
       need(g.status === 0, "git worktree add ไม่ผ่าน");
+      if (share) {
+        const src = builtReleases(newRoot)[0];
+        const r = fillCheckout(src, newRoot);
+        say(r.problem ? `เขียนไฟล์ทั้งหมดใหม่ (${r.problem})` : `ใช้ภาพร่วมกับ ${src} ${r.shared} ไฟล์`);
+      }
     } else if (values.ref) {
       // ย้ายโฟลเดอร์ที่มีอยู่ไปรุ่นที่สั่ง · ห้ามย้ายโฟลเดอร์ที่เบต้ากำลังเปิดอยู่ (หน้าเกมจะเปลี่ยนใต้เซิร์ฟเวอร์ที่เปิดอยู่)
       const dirty = git(newRoot, "status", "--porcelain", "--untracked-files=no").stdout.trim();
@@ -566,8 +574,25 @@ async function main() {
     // ติดตั้งแล้วจาก package-lock เดียวกัน (npm ci เขียน node_modules/.package-lock.json) = ไม่ติดตั้งซ้ำ
     const lock = join(newRoot, "package-lock.json");
     const installed = join(newRoot, "node_modules/.package-lock.json");
-    const fresh = existsSync(installed) && statSync(installed).mtimeMs >= statSync(lock).mtimeMs;
+    let fresh = existsSync(installed) && statSync(installed).mtimeMs >= statSync(lock).mtimeMs;
     if (fresh) say("ข้าม npm ci (ติดตั้งแล้วจาก package-lock เดียวกัน)");
+    else if (share) {
+      for (const src of builtReleases(newRoot)) {
+        const problem = modulesProblem(src, newRoot);
+        if (problem) {
+          say(`ไม่ใช้ node_modules ของ ${src}: ${problem}`);
+          continue;
+        }
+        try {
+          const n = shareModules(src, newRoot);
+          say(`ข้าม npm ci: ใช้ node_modules ร่วมกับ ${src} ${n.files} ไฟล์`);
+          fresh = true;
+        } catch (err) {
+          say(`ใช้ node_modules ร่วมกับ ${src} ไม่ได้: ${err instanceof Error ? err.message : err}`);
+        }
+        break;
+      }
+    }
     // หน้าเกมฝังสวิตช์แผนที่ตอน build: ให้ค่าเดียวกับเซิร์ฟเวอร์ (ไฟล์ค่าตั้ง + --set)
     const buildVars = serverVars(envFile ? parseEnv(readFileSync(envFile, "utf8")) : {}, extraSets);
     for (const step of [...(fresh ? [] : ["npm ci --no-audit --no-fund"]), "npm run build -w @upclass/client"]) {

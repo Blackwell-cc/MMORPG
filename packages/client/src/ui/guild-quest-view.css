@@ -289,7 +289,7 @@
   }
   .gqv-header,
   .gqv-summary {
-    font-size: 10px;
+    font-size: 11px;
     padding: 5px;
     gap: 4px;
   }
@@ -316,7 +316,10 @@
     font-size: 12px;
   }
   .gqv-objective {
-    font-size: 10px;
+    font-size: 11px;
+  }
+  .gqv-track span {
+    font-size: 11px;
   }
   .gqv-reward {
     grid-column: 2;
@@ -326,11 +329,9 @@
     width: 20px;
     height: 20px;
   }
-  .gqv-reward strong {
-    font-size: 10px;
-  }
+  .gqv-reward strong,
   .gqv-reward small {
-    font-size: 9px;
+    font-size: 11px;
   }
   .gqv-reward > div {
     display: flex;
@@ -339,7 +340,7 @@
     flex-wrap: wrap;
   }
   .gqv-level {
-    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-columns: 42px minmax(0, 1fr) auto;
     gap: 5px;
     padding: 6px;
   }
@@ -348,10 +349,11 @@
     height: 32px;
     font-size: 11px;
   }
-  .gqv-extra,
+  .gqv-extra {
+    grid-area: 2 / 2 / 3 / 4;
+  }
   .gqv-level-state {
-    grid-column: 2;
-    text-align: left;
+    grid-area: 1 / 3;
   }
   .gqv-capacity,
   .gqv-extra small,
@@ -362,5 +364,31 @@
   .gqv-gift {
     width: 44px;
     height: 44px;
+  }
+}
+/* (G11.92) Phones held sideways: one scroll for the whole window (guild-panel.css), so a card is never cut in half
+   by a list inside it. The three tabs stay in sight. */
+@media (max-height: 520px) {
+  .gd-roster .gd-roster-layout:has([data-tab="quests"]) {
+    height: auto;
+  }
+  .gd-roster .gd-roster-content[data-tab="quests"],
+  .gqv-list {
+    overflow: visible;
+  }
+  .gd-roster .gd-body:has([data-tab="quests"]) .gd-hero {
+    min-height: 0;
+    padding-block: 5px;
+  }
+  .gd-roster .gd-body:has([data-tab="quests"]) .gd-brand {
+    width: 52px;
+  }
+  .gqv-tabs {
+    position: sticky;
+    top: -12px; /* the padding of .gd-body */
+    z-index: 1;
+  }
+  .gqv-tabs button {
+    min-height: 40px;
   }
 }

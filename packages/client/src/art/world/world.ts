@@ -36,7 +36,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { DropGlowPainter, dropGlowTier, type DropTier } from "./drop-glow.ts";
 import { dropFade } from "./drop-fade.ts";
 import { drawElement, monsterCaption, monsterLevelCaption, monsterNameColor } from "./monster-mark.ts";
-import { LABEL_LAYOUT, MonsterLabelLayout, labelLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
+import { LABEL_LAYOUT, MonsterLabelLayout, boxesHit, labelLines, type LabelBox, type LabelCandidate, type LabelMode, type LabelPlace } from "../../logic/monster-labels.ts";
 import { NUMBER_MAX_LIFT, NUMBER_RISE, liveNumberBox, numberKeepOutBoxes, numberSides, placeNumber, type NumberBox } from "../../logic/number-lift.ts";
 import { MoonRipples } from "./paint-moon.ts";
 import { paintWind } from "./paint-wind.ts";
@@ -451,6 +451,9 @@ export class ArtWorld implements WorldRenderer {
   /** (G10.50) กรอบธงบนจอระหว่างแสดง · ป้ายเมืองที่หลบในเฟรมล่าสุด (ให้ e2e อ่าน) */
   private bannerBox: () => ScreenRect | undefined = () => undefined;
   private numberKeepOut: () => readonly ScreenRect[] = () => [];
+  private labelKeepOut: () => readonly ScreenRect[] = () => [];
+  /** (G15.66) ป้ายชื่อคนอื่นที่หลบ HUD อยู่ (ต้องพ้นเผื่อช่องว่างก่อนกลับมา ไม่กระพริบที่ขอบ) */
+  private platesUnderHud = new Set<string>();
   private bannerHidden: string[] = [];
   readonly bannerHiddenLog = () => this.bannerHidden;
   private shakeAt = -20;
@@ -547,6 +550,11 @@ export class ArtWorld implements WorldRenderer {
   /** (G15.44) กรอบ HUD บนจอ (CSS px จากมุมซ้ายบนของแคนวาส) ที่เลขดาเมจห้ามเริ่มหรือลอยเข้าไป · ฉากส่งมา ตัววาดโลกไม่รู้จัก HUD */
   setNumberKeepOut(read: () => readonly ScreenRect[]): void {
     this.numberKeepOut = read;
+  }
+
+  /** (G15.66) กรอบ HUD ที่ป้ายชื่อมอนและคนอื่นห้ามทับ */
+  setLabelKeepOut(read: () => readonly ScreenRect[]): void {
+    this.labelKeepOut = read;
   }
 
   /** (แชมป์ G10.50) กล่อง LEVEL UP เหนือหัวเรา (CSS px จากมุมซ้ายบนของแคนวาส) จากเท้าบนจอและซูมกล้อง */
@@ -2741,6 +2749,9 @@ export class ArtWorld implements WorldRenderer {
     // (G15.16) สวิตช์ "แสดงชื่อผู้เล่น": ปิด = ไม่วาดป้าย แต่ยังคิดตำแหน่งไว้ให้คำว่าหลบลอยที่เดิม
     const show = displaySettings.on("playerNames");
     this.plateLiftOf = new Map();
+    const hud = list.length > 1 ? this.labelHud() : [];
+    const covered = this.platesUnderHud;
+    this.platesUnderHud = new Set();
     list.forEach((p, i) => {
       // ป้ายที่ยกหนีกัน + ยกหนีท่าสกิล (G5.19) ทั้งจุดยึดและตัวป้าย
       const lift = (lifts?.get(String(i)) ?? 0) + rigLift(p);
@@ -2752,6 +2763,15 @@ export class ArtWorld implements WorldRenderer {
       if (box && !p.isSelf && this.cullPlayers && boxOutside({ ...box, top: box.top - lift }, PLATE_PAD * k * s, view)) {
         this.playerPaint.platesSkipped++;
         return;
+      }
+      // (G15.66) ป้ายคนอื่นที่ทับแถบสกิล ปุ่ม แชต แผนที่ย่อ หรือกรอบมอน: ไม่วาด
+      if (box && !p.isSelf) {
+        const at = { x: box.x - box.width / 2, y: box.top - lift, w: box.width, h: box.height };
+        const pad = covered.has(p.id) ? LABEL_LAYOUT.gapPx * k * s : 0;
+        if (hud.some((r) => boxesHit(at, r, pad))) {
+          this.platesUnderHud.add(p.id);
+          return;
+        }
       }
       if (show && alpha > 0) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.plateZoom, () => this.drawNameplate(ctx, p, lift, alpha));
     });
@@ -2856,7 +2876,7 @@ export class ArtWorld implements WorldRenderer {
       const drawn = this.labelPlaces.get(id);
       const onLabel = on(spec.at) || (drawn !== undefined && drawn.mode !== "hidden" && on(drawn.y));
       if ((onLabel || body < toDemo(44)) && body < hoverD) { hover = id; hoverD = body; }
-      cands.push({ id, x: m.x, y: spec.at, full, short, h, rank: local ? Math.hypot(m.x - local.x, m.y - local.y) : 0, pinned: m.targeted });
+      cands.push({ id, x: m.x, y: spec.at, full, short, h, rank: m.targeted ? AIM_RANK : local ? Math.hypot(m.x - local.x, m.y - local.y) : 0, pinned: m.targeted });
     }
     if (hover) for (const c of cands) if (c.id === hover) c.pinned = true;
     // ป้ายชื่อผู้เล่น (สูตรเดียวกับ drawNameplates: ขอบล่างที่ -132 สูง 38 กว้างอย่างน้อย 103 · ใช้ระยะยกของเฟรมก่อน)
@@ -2881,7 +2901,7 @@ export class ArtWorld implements WorldRenderer {
       // (G15.46) ตัวที่เล็ง/ชี้ลงใต้เท้าผู้เล่นได้ · ตัวอื่นอยู่ใต้เท้าตัวเองเท่านั้น (ไม่งั้นยืนใต้เท้าผู้เล่นแบบไม่มีเจ้าของ)
       if (low !== undefined) c.lines = labelLines(c, low, bodies, gap, step, FEET_LINES);
     }
-    return this.labelLayout.place(cands, reserved.concat(bodies), now, {
+    return this.labelLayout.place(cands, reserved.concat(bodies, this.labelHud()), now, {
       gap: LABEL_LAYOUT.gapPx * px,
       keep: LABEL_LAYOUT.keepPx * px,
       keepBonus: toDemo(LABEL_LAYOUT.keepBonusPx),
@@ -2889,6 +2909,12 @@ export class ArtWorld implements WorldRenderer {
       growS: LABEL_LAYOUT.growS,
       raiseS: LABEL_LAYOUT.raiseS,
     });
+  }
+
+  /** (G15.66) กรอบ HUD ที่ป้ายห้ามทับ เป็นหน่วยเดโมตามกล้องตอนนี้ (ไม่นับขอบจอ 4 กรอบแรก: ป้ายของตัวที่เดินเข้าจอไม่หาย) */
+  private labelHud(): LabelBox[] {
+    const cam = this.scene.cameras.main;
+    return numberKeepOutBoxes(cam.worldView, cam.zoom, UNIT, this.labelKeepOut()).slice(4);
   }
 
   /** (G15.44) นอกจอ + กรอบ HUD จากฉาก เป็นหน่วยเดโมตามกล้องตอนนี้ */
@@ -2998,6 +3024,8 @@ const NO_MOBS: never[] = [];
  * หัวอยู่ใต้ป้ายชื่อ (ขอบล่าง −107) · กว้าง ~54 px จอรวมดาบ · เงาใต้เท้า ~6
  */
 const PLAYER_BODY = { halfW: 30, top: 102, bottom: 6 } as const;
+/** (G15.66) ตัวที่เล็งได้ที่ก่อนตัวที่เมาส์ชี้เสมอ */
+const AIM_RANK = -1e6;
 /** ป้ายที่ย้ายลงของตัวที่เล็ง/เมาส์ชี้หาบรรทัดว่างได้กี่บรรทัด (ตัวอื่นใช้ MOVED_LINES ใน monster-labels.ts) */
 const FEET_LINES = 8;
 /**
