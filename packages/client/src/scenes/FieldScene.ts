@@ -1,4 +1,5 @@
 import { GuildPanel } from "../ui/guild-panel.ts";
+import { guildNoticeText } from "../logic/guild-quest-text.ts";
 import { CLERIC_PATH } from "../ui/cleric-career.ts";
 import { gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
@@ -94,6 +95,7 @@ import { waterBetween } from "../logic/auto-water.ts";
 import { AwayWatch } from "../logic/away.ts";
 import { clearTarget, sightFor } from "../logic/clear-target.ts";
 import { FRAME_BROKEN, FRAME_BROKEN_EVENT, FrameGuard } from "../logic/frame-guard.ts";
+import { clientErrors } from "../logic/client-errors.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
@@ -807,7 +809,13 @@ export class FieldScene extends Phaser.Scene {
     }, () => this.mainQuest?.follow());
     // (G16.48) เสียงปุ่ม หน้าต่าง แท็บ ทั้งเกม (ปุ่มในกล่องคุยก็ใช้ตัวนี้)
     this.uiSounds = new UiSounds((k) => this.uiSound(k));
-    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line, (id) => this.mainQuest?.track(id)));
+    this.board = new QuestBoard(host, () => journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line, (id) => this.mainQuest?.track(id)), {
+      state: () => this.guild?.state,
+      send: (msg) => this.link.sendGuild?.(msg) ?? false,
+      mapName: mapNameOf,
+      openGuild: () => this.onHudMenu("guild"),
+      windowOpen: () => this.guild?.isOpen === true,
+    });
 
     this.transferScreen = new MapLoadingScreen();
     this.game.events.on(FRAME_BROKEN_EVENT, this.frameBroken);
@@ -911,7 +919,7 @@ export class FieldScene extends Phaser.Scene {
         nameMenuExtras: (t) => this.social?.chatMenu(t) ?? [],
       });
     }
-    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count)});
+    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count), boardOpen: () => this.board?.guild?.open === true});
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.potions = new PotionControl({
@@ -1253,10 +1261,11 @@ export class FieldScene extends Phaser.Scene {
       l.on("reconnected", () => this.party.resend()),
       l.on("roomChanged", () => this.party.resend()),
       l.on("friends", (e) => { this.social.onFriends(e); this.hud.setFriendRequests?.(e.incoming.length); }),
-      l.on("guildState", e => this.guild?.update(e)),
-      l.on("guildProgress", e => this.guild?.progress(e)),
-      l.on("guildResult", e => this.guild?.result(e)),
-      l.on("reconnected", () => this.guild?.resync()),
+      l.on("guildState", e => { this.guild?.update(e); this.board?.guild?.update(); }),
+      l.on("guildProgress", e => { this.guild?.progress(e); this.board?.guild?.update(); }),
+      l.on("guildResult", e => { this.guild?.result(e); this.board?.guild?.result(e); }),
+      l.on("guildNotice", e => this.hud.chat?.guildNotice(e.id, guildNoticeText(e, mapNameOf), e.at)),
+      l.on("reconnected", () => { this.guild?.resync(); this.board?.guild?.reconnected(); }),
       l.on("roomChanged", () => this.guild?.resync()),
       l.on("friendResult", (e) => this.social.onFriendResult(e)),
       l.on("friendEvent", (e) => this.social.onFriendEvent(e)),
@@ -1379,7 +1388,10 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G17.44) เฟรมเดียวพัง = ข้ามเฟรมนั้น เล่นต่อ · พังติดกันนาน = กล่องเดิมของการเชื่อมต่อ ให้รีเฟรช */
   private readonly frameGuard = new FrameGuard(
-    (err) => console.error("[field] a frame failed", err),
+    (err) => {
+      console.error("[field] a frame failed", err);
+      clientErrors.report("frame", err); // (G9.124)
+    },
     (on) => this.frameBroken(on),
   );
   /** (G9.123) จอโหลดเปลี่ยนแมพบังกล่องข้อความอยู่: จอโหลดขึ้นปุ่มลองใหม่ (โหลดหน้าใหม่) เอง */
@@ -1801,6 +1813,7 @@ export class FieldScene extends Phaser.Scene {
       const opponent=this.rivalId===key ? this.social.duel?.spar.fighters.find(f=>f.sid===key) : undefined;
       r.sprite.setHp(opponent?.hp ?? p.hp, opponent?.maxHp ?? p.maxHp);
       r.sprite.setLabel(p.name, p.level);
+      r.sprite.setGuild?.(p.guild ?? "");
       r.sprite.setDisconnected(p.disconnected);
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
@@ -1951,6 +1964,7 @@ export class FieldScene extends Phaser.Scene {
     const practice=duel?.spar.fighters[duel.me];
     s.setHp(practice?.hp ?? mine.hp, practice?.maxHp ?? mine.maxHp);
     s.setLabel(mine.name, mine.level);
+    s.setGuild?.(mine.guild ?? "");
     s.setDisconnected(false);
     s.setLifePose?.(pose);
     // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับภาพจาก guardDefPct ของบัฟที่มีผลจริง

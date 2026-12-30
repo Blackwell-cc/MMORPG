@@ -21,6 +21,7 @@ import {
   type ChatTabId,
   type ComposerTarget,
 } from "../logic/chat-log.ts";
+import { TH } from "../logic/text-th.ts";
 import { tapWords } from "../logic/touch-text.ts";
 import type { ChatLine, NoticeTone } from "../view/renderer.ts";
 import { keepInside } from "./shop-d2.ts";
@@ -122,6 +123,8 @@ const CSS = `
 .chat-a-btn:focus-visible{outline:3px solid #fff2ad;outline-offset:2px}
 `;
 
+/** ผู้ส่งที่เป็นกระดานภารกิจ ไม่ใช่ผู้เล่น */
+const BOARD_SENDER = "quest-board";
 let cssAdded = false;
 function addCss(): void {
   if (cssAdded || typeof document === "undefined") return;
@@ -254,6 +257,10 @@ export class ChatPanel {
     this.box.classList.toggle("tight", this.width < CHAT_A_TIGHT_W);
   }
 
+  /** (G11.87) ประกาศจากกระดานภารกิจในช่องกิลด์ (ไม่ใช่ข้อความของผู้เล่น จึงไม่มีเมนูชื่อ) */
+  guildNotice(id: string, text: string, at: number): boolean {
+    return this.add({ kind: "chat", text, chat: { id, channel: "guild", ...(this.guildId && { guildId: this.guildId }), fromId: BOARD_SENDER, fromName: TH.town.boardTitle, text, at } });
+  }
   /** คืน false = ข้อความเดิมที่เคยขึ้นแล้ว */
   add(line: ChatLine): boolean {
     if(line.chat?.channel==="guild" && line.chat.guildId!==this.guildId)return false;
@@ -390,7 +397,7 @@ export class ChatPanel {
     const mine = self !== undefined && e.fromId === self;
     const name = button(mine ? "chat-a-name self" : "chat-a-name", msg, senderLabel(e.fromName));
     name.style.color = senderColor(e.fromId, self);
-    if (!mine) {
+    if (!mine && e.fromId !== BOARD_SENDER) {
       name.title = e.fromName;
       // ผูกเมนูกับผู้ส่งและข้อความนี้ตอนกด (ข้อความใหม่เข้าแทรกระหว่างเปิดเมนูก็ไม่เปลี่ยนเป้า)
       name.addEventListener("click", () => this.openNameMenu(name, { playerId: e.fromId, name: e.fromName }, e));

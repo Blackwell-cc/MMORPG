@@ -88,7 +88,7 @@ test("ประทับรุ่นลงหน้า .html ทุกหน้�
 test("เข้าเมืองและทุ่ง: หน้าที่บอก pageBuild ได้รุ่นกับรายการล่าสุด · หน้ารุ่นเก่าได้บรรทัดแชตครั้งเดียว ไม่ได้ข้อความที่ไม่รู้จัก", async (t) => {
   for (const name of [ROOM_TOWN, ROOM_FIELD]) {
     const a = await enter(t, name, { pageBuild: "build111" });
-    assert.deepEqual(a.notices, [{ version: "ver222", build: "build222", news: UPDATE_NEWS[0] }]);
+    assert.deepEqual(a.notices, [{ version: "ver222", build: "build222", news: UPDATE_NEWS[0], errors: true }]);
     assert.equal(a.chats.length, 0);
     await a.room.leave();
   }
@@ -199,7 +199,7 @@ test("เน็ตหลุดแล้วต่อใหม่: ได้รุ
   const args = [room, client] as unknown as Parameters<UpdateNotice["back"]>;
   hub.joined(...args, { pageBuild: "a" }, "เอ");
   hub.back(...args);
-  assert.deepEqual(sent, Array(2).fill([S2C.updateNotice, { version: "v", build: "b", news: UPDATE_NEWS[0] }]));
+  assert.deepEqual(sent, Array(2).fill([S2C.updateNotice, { version: "v", build: "b", news: UPDATE_NEWS[0], errors: true }]));
   hub.left(...args);
   hub.back(...args);
   assert.equal(sent.length, 2);

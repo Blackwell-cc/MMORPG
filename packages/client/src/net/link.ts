@@ -1,4 +1,4 @@
-import type { GuildAction, GuildProgress, GuildSnapshot, GuildResult } from "@upclass/shared/guild.ts";
+import type { GuildAction, GuildNotice, GuildProgress, GuildSnapshot, GuildResult } from "@upclass/shared/guild.ts";
 import type { InteractionEvent as PlayerInteractionEvent, InteractionRequest } from "@upclass/shared/player-interaction.ts";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import type { MapsSeenEvent } from "@upclass/shared";
@@ -73,6 +73,7 @@ export interface LinkEvents {
   guildState: (e: GuildSnapshot) => void;
   guildProgress: (e: GuildProgress) => void;
   guildResult: (e: GuildResult) => void;
+  guildNotice: (e: GuildNotice) => void;
   boostState: (e:import("@upclass/shared/boosts.ts").BoostState)=>void;
   playerInteraction: (e: PlayerInteractionEvent) => void;
   fieldPatch: () => void;
@@ -277,6 +278,8 @@ export interface GameLink {
   sendChatSync?(): boolean;
   /** (G17.32) ส่งความเห็นถึงทีม · requestId เดิมนับครั้งเดียว · คำตอบ feedbackResult · เมืองและทุ่ง */
   sendFeedback?(msg: FeedbackSendMessage): boolean;
+  /** (G9.124) ข้อผิดพลาดในหน้าเกม ลงบันทึกเซิร์ฟเวอร์ · เรียกจาก logic/client-errors.ts เท่านั้น (ส่งเมื่อเซิร์ฟเวอร์บอกว่ารับได้) */
+  sendClientError?(msg: import("@upclass/shared/client-error.ts").ClientErrorMessage): boolean;
   /** (G2.26) ให้เซิร์ฟเวอร์จำแถบลัดของตัวละครนี้ · ไม่มีคำตอบ */
   sendHotbar?(msg: import("@upclass/shared/hotbar.ts").HotbarSave): boolean;
   /**
