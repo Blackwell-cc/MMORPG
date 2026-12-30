@@ -6,6 +6,7 @@ import "./art/steady-canvas.ts"; // (G9.106) ต้องมาก่อนท�
 import {connectCleric} from "../playtest/cleric-light.ts";
 import Phaser from "phaser";
 import { FieldScene } from "./scenes/FieldScene.ts";
+import { FRAME_BROKEN_EVENT, FrameGuard } from "./logic/frame-guard.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
 import { createArtRenderer, preloadArt } from "./art/index.ts";
 import type { GameLink } from "./net/link.ts";
@@ -30,6 +31,13 @@ export function startGame(link: GameLink): Phaser.Game {
     input: { mouse: { preventDefaultDown: true, preventDefaultWheel: false } },
     // (G16.51) เกมไม่ใช้เสียงของ Phaser (เสียงทั้งหมดอยู่ที่ logic/page-audio.ts): ไม่ให้สร้างระบบเสียงตัวที่สองของหน้า
     audio: { noAudio: true },
+    // (G9.123) พังระหว่างวาดหนึ่งเฟรมต้องไม่หยุดลูปของเกม
+    callbacks: {
+      postBoot: (g) => new FrameGuard(
+        (err) => console.error("[game] drawing a frame failed", err),
+        (on) => void g.events.emit(FRAME_BROKEN_EVENT, on),
+      ).wrapStep(g),
+    },
     scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
   });
   if(useArt) connectCleric(game);

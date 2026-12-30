@@ -1,0 +1,6 @@
+if(j)c.scale(-1,1);
+      if(steel)stamp(c,gear,[597,139,.83,"M562 138 L595 106 L631 137 L594 178Z"]);
+      if(role==="archer")stamp(c,gear,[604,655,.96,"M585 654 L604 630 L623 655 L606 680Z"]);
+      if(role==="assassin")stamp(c,gear,[596,895,.96,"M577 896 L598 870 L616 896 L594 922Z"]);
+      if(role==="mage")stamp(c,gear,[601,455,.64,"M596 326 L628 329 L607 488 L545 461Z"]);
+      if(role==="cleric")stamp(c,gear,[588,1163,.64,"M587 1042 L614 1041 L597 1177 L543 1157Z"]);

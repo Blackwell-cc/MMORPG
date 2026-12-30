@@ -658,10 +658,12 @@ async function main(): Promise<void> {
   for (const drive of new Set(plan.map((p) => p.drive))) {
     const dir = path.resolve(opt(`dir-${drive}`, ""));
     if (!opt(`dir-${drive}`, "")) throw new Error(`ต้องบอก --dir-${drive} (โฟลเดอร์ทิ้งได้บนไดรฟ์ ${drive})`);
-    if (dir[0]!.toUpperCase() !== drive) throw new Error(`--dir-${drive} ต้องอยู่บนไดรฟ์ ${drive}: ${dir}`);
+    // (G17.60) Linux ไม่มีตัวอักษรไดรฟ์: --drive เป็นแค่ชื่อรอบ ที่ว่างนับจากดิสก์ของเครื่อง
+    const win = process.platform === "win32";
+    if (win && dir[0]!.toUpperCase() !== drive) throw new Error(`--dir-${drive} ต้องอยู่บนไดรฟ์ ${drive}: ${dir}`);
     const low = dir.replace(/\\/g, "/").toLowerCase();
     if (FORBIDDEN_DIRS.some((f) => low.startsWith(f))) throw new Error(`โฟลเดอร์ของเกมจริง ห้ามใช้: ${dir}`);
-    const free = freeGB(`${drive}:/`);
+    const free = freeGB(win ? `${drive}:/` : path.parse(dir).root);
     if (free < minFree) throw new Error(`ไดรฟ์ ${drive}: ว่าง ${free} GB น้อยกว่า ${minFree} GB: ไม่รัน`);
     if (dry) console.log(`[dry] ไดรฟ์ ${drive}: ว่าง ${free} GB · ไฟล์บันทึกทิ้งได้ใน ${dir} (ลบหลังแต่ละรอบ)`);
     else mkdirSync(dir, { recursive: true });

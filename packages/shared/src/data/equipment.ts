@@ -1,3 +1,4 @@
+import {PINE_ROLES} from "./pine-gear.ts";
 import { WIND_ROLES } from "./windward-gear.ts";
 import { FIELD_GEAR } from "./field-catalog.ts";
 import { TRAINING } from "./training.ts";
@@ -52,7 +53,7 @@ export function classHatRole(id?: string) {
 }
 
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass | "cleric"): boolean {
-  const special=def.itemTypeId && WIND_ROLES[def.itemTypeId];
+  const special=def.itemTypeId && (PINE_ROLES[def.itemTypeId] ?? WIND_ROLES[def.itemTypeId]);
   if (special && !special.includes(role)) return false;
   if (role === "cleric") role = "mage";
   if (def.itemTypeId === "guardian-sword" || def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
@@ -67,7 +68,7 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
 
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
 export function activeEquipment(slot: string, id: string, role: EquipmentClass | "cleric"): boolean {
-  if (!WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
+  if (!PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
   return !!def && def.slot === slot && allowsEquipment(def, role);
 }

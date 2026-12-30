@@ -146,7 +146,8 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   function paint(ctx: CanvasRenderingContext2D, front: boolean, low: boolean, players?: Views, monsters?: Views) {
     const now = performance.now(),
       state = link.state;
-    if (!state || (!fx.length && !marks.size && !slowed.size)) return;
+    // (G9.123) เพิ่งข้ามแมพ: ห้องใหม่มีสถานะแล้วแต่รายชื่อผู้เล่น/มอนยังมาไม่ถึง · วาดต่อ = พังทั้งหน้า ค้างที่ 15%
+    if (!state?.players || !state.monsters || (!fx.length && !marks.size && !slowed.size)) return;
     const who = (id: string) => {
       const p = players?.get(id);
       return p ? { x: p.wx, y: p.wy } : state.players.get(id);
@@ -404,7 +405,8 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   function draw() {
     const now = performance.now(),
       state = link.state;
-    if (!state) return;
+    // (G9.123) เพิ่งข้ามแมพ: รายชื่อผู้เล่นยังไม่มา · เดิมอ่านทุก 0.4 วินาที ตรงจังหวะนี้ = เกมหยุดที่ 15% (ราว 1 ใน 4 ของการข้ามแมพ)
+    if (!state?.players) return;
     recipient.hidden = recipient.length < 2 || !!board || !!s.hud.windowOpen?.();
     if (full && now > refreshAt) {
       refreshAt = now + 400;

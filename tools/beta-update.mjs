@@ -35,10 +35,12 @@ import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
 import { clientSwitchNames, clientSwitches, mapDiff, sameMaps, serverVars, stampPages, switchDiff } from "./beta-client-build.mjs";
 import { standDown } from "./beta-keep.mjs";
-import { portOwner, wmiStart } from "./beta-win.mjs";
+import { startUnit } from "./beta-linux.mjs";
+import { portOwner } from "./beta-os.mjs";
+import { wmiStart } from "./beta-win.mjs";
 import { stillSafeToClose } from "./beta-close-check.mjs";
 import { clearNotice, MINUTES_MAX, nextNews, releaseNews, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
-import { defaultStateFile, liveOrigins, readState, rollbackSets, stateFrom, writeState } from "./online-state.mjs";
+import { defaultStateFile, liveOrigins, readState, rollbackSets, siteHost, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
 const MODES = ["check", "build", "rehearse", "go", "rollback", "start", "remember", "announce"];
@@ -172,6 +174,9 @@ function inspect(file) {
 
 /** ชื่อลิงก์ชั่วคราวที่เปิดอยู่ (อ่านจากตัวเลขของ cloudflared ในเครื่อง) · ไม่มี = null */
 async function tunnelHost() {
+  // (G17.61) มีชื่อเว็บถาวรในค่าตั้ง (เครื่องเช่า) = ตรวจผ่านชื่อนั้น ไม่ต้องถาม cloudflared
+  const site = siteHost(envFile && existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : {}, extraSets);
+  if (site) return site;
   try {
     const r = await fetch(`http://${metrics}/quicktunnel`, { signal: AbortSignal.timeout(1500) });
     return (await r.json()).hostname || null;
@@ -235,9 +240,15 @@ function backupNow(root, extraEnv = {}) {
  * hidden = ซ้อม (ไม่โชว์หน้าต่าง ส่งข้อความลงไฟล์ consoleLog)
  */
 function startServer(root, { title, overrides = {}, hidden = false, consoleLog }) {
-  need(process.platform === "win32", "เปิดแบบแยกหน้าต่างทำได้บน Windows เท่านั้น");
   mkdirSync(tmpRoot, { recursive: true });
   const sets = { UPCLASS_ENV_FILE: envFile, TMP: tmpRoot, TEMP: tmpRoot, ...overrides };
+  if (process.platform !== "win32") {
+    // (G17.61) Linux: หน่วยของ systemd ฝั่งผู้ใช้ · ตัดการเชื่อมต่อแล้วยังเปิดอยู่ · ดูข้อความด้วย journalctl --user -u <หน่วย>
+    const { ok, unit, pid, err } = startUnit({ title, dir: root, env: sets, args: [process.execPath, "tools/beta-start.mjs", "--no-build"], consoleLog });
+    need(ok, `เปิดเซิร์ฟเวอร์ผ่าน systemd ไม่ได้: ${err}`);
+    say(`หน่วย systemd: ${unit}`);
+    return pid;
+  }
   for (const v of Object.values(sets)) need(!/["&|<>^%]/.test(String(v)), `ค่าที่ส่งให้หน้าต่างใหม่มีอักษรพิเศษ: ${v}`);
   const setPart = Object.entries(sets).map(([k, v]) => `set "${k}=${v}"`).join(" & ");
   const run = `"${process.execPath}" tools\\beta-start.mjs --no-build${consoleLog ? ` > "${consoleLog}" 2>&1` : ""}`;
