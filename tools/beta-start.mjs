@@ -11,6 +11,7 @@
 // ไม่ deploy ไม่เปิดเน็ตเอง: เปิดให้คนนอกเข้าได้หรือไม่ ขึ้นกับเครื่องและเครือข่ายที่เจ้าของเลือก (docs/beta-deploy.md)
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
+import { constants, setPriority } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { stampPages } from "./beta-client-build.mjs";
@@ -28,6 +29,8 @@ process.env.UPCLASS_ENV = "production";
 const { register } = await import("tsx/esm/api");
 register();
 if (serve) {
+  // (G17.58) เกมจริงได้คิวหน่วยประมวลผลก่อนงานอื่นในเครื่อง · ตั้งไม่ได้ (Linux ที่ไม่ใช่ root) ก็เปิดเกมต่อ
+  try { setPriority(constants.priority.PRIORITY_HIGH); } catch { /* ใช้ลำดับปกติ */ }
   await import(pathToFileURL(join(root, "packages/server/src/index.ts")).href);
   await new Promise(() => {}); // เซิร์ฟเวอร์จบโปรเซสเองตอนปิด
 }
