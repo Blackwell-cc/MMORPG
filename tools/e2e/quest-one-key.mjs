@@ -82,7 +82,7 @@ const STATE = `(() => { const s = __upclass.scene, t = s.tutorial, m = s.mainQue
 /** กดแล้วมีผลไหม */
 const useful = (a) => a === "card" || a === "next" || a === "quest" || a === "talk" || a === "go" || String(a).startsWith("act:");
 /** จอสัมผัส: ปุ่มที่ใช้แทน E ตอนนี้ */
-const touchTarget = async () => (await box("dialog.quest-offer[open] .qo-accept")) ?? (await box(".tdlg-act:not([hidden])")) ?? (await box(".tdlg-next:not([hidden]):has(kbd:not([hidden]))"))
+const touchTarget = async (act) => (await box("dialog.quest-offer[open] .qo-accept")) ?? (await box(".tdlg-act:not([hidden])")) ?? (act === "next" ? await box(".tdlg-next:not([hidden])") : null)
   ?? (await box("[data-touch=talk]:not([hidden])")) ?? (await box("[data-touch=go]:not([hidden])"));
 
 const trail = [], marks = {};
@@ -121,7 +121,7 @@ try {
     if (TOUCH && s.shop && s.step !== "sell-loot") { const x = await box(".d2-close"); if (x) { others.push("แตะปิดร้าน"); await page.tap(x.x, x.y); await sleep(500); continue; } }
     if (MASH || useful(s.act)) {
       if (!useful(s.act)) wasted++;
-      if (TOUCH) { const b = await touchTarget(); if (b) { presses++; await page.tap(b.x, b.y); } }
+      if (TOUCH) { const b = await touchTarget(s.act); if (b) { presses++; await page.tap(b.x, b.y); } }
       else { presses++; await page.key("KeyE", "e", 69); }
       await sleep(MASH ? 110 : 260);
     } else await sleep(120);
