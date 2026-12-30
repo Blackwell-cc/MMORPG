@@ -724,6 +724,29 @@ test("G9.80 cont. 2 maps with monsters: the first screen is gone before the room
   assert.ok(ARRIVAL_MAX_MS + 2000 + ARRIVAL_READY_MS + 280 + 420 + 100 < ARRIVAL_GUARD_MS);
 });
 
+test("G1.39 a press held on the first loading screen never attacks: the room keeps its arrival shield until the player sees the map", async () => {
+  const { ArrivalGuard, arrivalStep } = await import("../../server/src/rooms/arrival-guard.ts");
+  const { C2S } = await import("@upclass/shared");
+  // ห้องนับการตีเป็นการลงมือเล่น จึงเลิกกันโดนทันที: เครื่องผู้เล่นต้องไม่ส่งตอนจอยังบัง
+  const guard = new ArrivalGuard();
+  const player = { move: { x: 0, y: 0 }, buffered: null };
+  guard.start(player, 0);
+  assert.equal(arrivalStep(C2S.attack, { kind: "basic" }), "play");
+  guard.end(player);
+  assert.equal(guard.active(player, 1), false);
+  // Phaser ฟังเมาส์ที่ window ด้วย จึงเห็นปุ่มค้างแม้กดบนจอโหลด · ฉากข้ามการตี สกิล และ AUTO ทั้งหมดจนจอแรกหาย
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const from = scene.indexOf("if (this.arrival || (duel && duel.now<duel.spar.start)){");
+  assert.ok(from > 0);
+  const branch = scene.slice(from, from + 420);
+  assert.match(branch, /this\.leftClick=undefined;\n\s*this\.basicQueuedAt=Number\.NEGATIVE_INFINITY;\n\s*\} else if \(this\.town && !duel\)/);
+  // ทุกทางที่เรียกการตีด้วยเมาส์อยู่ในกิ่งหลังจากนี้
+  for (const call of ["this.handleTownInput(now, connected, esc);", "this.handleDummyInput(now, connected, esc, skillPressed);", "if (!this.castDuringAuto(now, connected, skillPressed)) this.auto.tick(now);", "else if (!this.auto.open) this.handleCombatInput(now, connected, skillPressed);"]) {
+    assert.equal(scene.split(call).length, 2, call);
+    assert.ok(scene.indexOf(call) > from, call);
+  }
+});
+
 test("G9.80 cont. 2 the first screen counts the player's own character next to the map pieces", () => {
   assert.equal(arrivalShare({ done: 30, total: 40 }, { done: 0, total: 4 }), 30 / 44, "ตัวเรายังไม่มา = ยังไม่ครบ");
   assert.equal(arrivalShare({ done: 40, total: 40 }, { done: 3, total: 4 }), 43 / 44, "แผนที่ครบแต่ตัวเรายังขาด = ยังไม่เปิด");

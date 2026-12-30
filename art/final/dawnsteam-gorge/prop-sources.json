@@ -15,5 +15,11 @@
   "props/bush.webp": "six-fields\\props\\bush.png",
   "props/snow-ridge.webp": "winterstorm-pass\\props\\snow-ridge.webp",
   "props/crystal.webp": "winterstorm-pass\\props\\crystal.webp",
-  "props/oats.webp": "wind-rise\\props\\oats.webp"
+  "props/oats.webp": "wind-rise\\props\\oats.webp",
+  "props/moss-ridge.webp": "props-v3-source.png",
+  "props/ravine.webp": "props-v3-source.png",
+  "props/snow-wall.webp": "props-v3-source.png",
+  "props/brush-rock.webp": "props-v3-source.png",
+  "props/grove.webp": "props-v3-source.png",
+  "props/spring-shelf.webp": "props-v3-source.png"
 }

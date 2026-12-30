@@ -1,5 +1,7 @@
 # G9.119 · หุบผาธารอรุณ N-01 V2
 
+> เอกสารนี้บันทึก V2 ตาม [ต้นฉบับก่อนแก้](https://github.com/Blackwell-cc/MMORPG/tree/f8f102d9/previews/dawnsteam-gorge) · เจ้าของให้ปรับฉากจริงอีกครั้งตาม [G9.120 V3](dawnsteam-gorge-v3.md) ซึ่งรอตรวจรับ
+
 เจ้าของรับแบบปรับเลย์เอาต์ให้มีช่องทางแคบซ่อนอยู่และเดินทะลุไปถึงแอ่งบอส
 
 - ขนาด 11,264 × 6,336 หน่วย ตาม World Map ประมาณ 2.15 เท่าพื้นที่ทุ่งใบอ่อน · [ภาพที่รับ](../art/final/dawnsteam-gorge/selected.png) · [ภาพผังจริง](../previews/dawnsteam-gorge/overview.jpg)

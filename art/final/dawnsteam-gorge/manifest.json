@@ -1819,8 +1819,8 @@
       "layer": "deck",
       "shadow": null
     },
-    "basin-top-cliff-117": {
-      "id": "basin-top-cliff-117",
+    "basin-north-0-cliff-82": {
+      "id": "basin-north-0-cliff-82",
       "file": "props/cliff.webp",
       "cell": [
         593,
@@ -1830,31 +1830,14 @@
         297,
         311
       ],
-      "worldHeight": 788,
-      "worldWidth": 1474,
+      "worldHeight": 552,
+      "worldWidth": 1033,
       "layer": "depth",
       "shadow": null,
       "canopyAlpha": 0.4
     },
-    "basin-right-spire-114": {
-      "id": "basin-right-spire-114",
-      "file": "props/spire.webp",
-      "cell": [
-        402,
-        389
-      ],
-      "anchor": [
-        201,
-        381
-      ],
-      "worldHeight": 768,
-      "worldWidth": 794,
-      "layer": "depth",
-      "shadow": null,
-      "canopyAlpha": 0.38
-    },
-    "basin-bottom-cliff-117": {
-      "id": "basin-bottom-cliff-117",
+    "basin-north-1-cliff-95": {
+      "id": "basin-north-1-cliff-95",
       "file": "props/cliff.webp",
       "cell": [
         593,
@@ -1864,14 +1847,82 @@
         297,
         311
       ],
-      "worldHeight": 788,
-      "worldWidth": 1474,
+      "worldHeight": 640,
+      "worldWidth": 1197,
       "layer": "depth",
       "shadow": null,
-      "canopyAlpha": 0.32
+      "canopyAlpha": 0.4
     },
-    "basin-left-spire-114": {
-      "id": "basin-left-spire-114",
+    "basin-north-2-moss-ridge-93": {
+      "id": "basin-north-2-moss-ridge-93",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 626,
+      "worldWidth": 951,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.4
+    },
+    "basin-north-3-cliff-102": {
+      "id": "basin-north-3-cliff-102",
+      "file": "props/cliff.webp",
+      "cell": [
+        593,
+        317
+      ],
+      "anchor": [
+        297,
+        311
+      ],
+      "worldHeight": 687,
+      "worldWidth": 1285,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.4
+    },
+    "basin-north-4-cliff-90": {
+      "id": "basin-north-4-cliff-90",
+      "file": "props/cliff.webp",
+      "cell": [
+        593,
+        317
+      ],
+      "anchor": [
+        297,
+        311
+      ],
+      "worldHeight": 606,
+      "worldWidth": 1134,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.4
+    },
+    "basin-right-0-snow-wall-106": {
+      "id": "basin-right-0-snow-wall-106",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 714,
+      "worldWidth": 1038,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.38
+    },
+    "basin-right-1-spire-91": {
+      "id": "basin-right-1-spire-91",
       "file": "props/spire.webp",
       "cell": [
         402,
@@ -1881,45 +1932,1620 @@
         201,
         381
       ],
-      "worldHeight": 768,
-      "worldWidth": 794,
+      "worldHeight": 613,
+      "worldWidth": 633,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.38
+    },
+    "basin-right-2-snow-wall-99": {
+      "id": "basin-right-2-snow-wall-99",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 667,
+      "worldWidth": 970,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.38
+    },
+    "basin-south-0-cliff-82": {
+      "id": "basin-south-0-cliff-82",
+      "file": "props/cliff.webp",
+      "cell": [
+        593,
+        317
+      ],
+      "anchor": [
+        297,
+        311
+      ],
+      "worldHeight": 552,
+      "worldWidth": 1033,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.32
+    },
+    "basin-south-1-moss-ridge-72": {
+      "id": "basin-south-1-moss-ridge-72",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 485,
+      "worldWidth": 737,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.32
+    },
+    "basin-south-2-cliff-86": {
+      "id": "basin-south-2-cliff-86",
+      "file": "props/cliff.webp",
+      "cell": [
+        593,
+        317
+      ],
+      "anchor": [
+        297,
+        311
+      ],
+      "worldHeight": 579,
+      "worldWidth": 1083,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.32
+    },
+    "basin-south-3-snow-wall-85": {
+      "id": "basin-south-3-snow-wall-85",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 572,
+      "worldWidth": 832,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.32
+    },
+    "basin-left-0-spire-100": {
+      "id": "basin-left-0-spire-100",
+      "file": "props/spire.webp",
+      "cell": [
+        402,
+        389
+      ],
+      "anchor": [
+        201,
+        381
+      ],
+      "worldHeight": 673,
+      "worldWidth": 695,
       "layer": "depth",
       "shadow": null,
       "canopyAlpha": 0.35
     },
-    "secret-left-spire-177": {
-      "id": "secret-left-spire-177",
+    "basin-left-1-spire-86": {
+      "id": "basin-left-1-spire-86",
       "file": "props/spire.webp",
       "cell": [
         402,
         389
       ],
       "anchor": [
-        289,
+        201,
         381
       ],
-      "worldHeight": 1192,
-      "worldWidth": 1232,
+      "worldHeight": 579,
+      "worldWidth": 598,
       "layer": "depth",
       "shadow": null,
-      "canopyAlpha": 0.3
+      "canopyAlpha": 0.35
     },
-    "secret-right-spire-170": {
-      "id": "secret-right-spire-170",
+    "secret-left-0-moss-ridge-65": {
+      "id": "secret-left-0-moss-ridge-65",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 438,
+      "worldWidth": 666,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.36
+    },
+    "secret-left-1-brush-rock-59": {
+      "id": "secret-left-1-brush-rock-59",
+      "file": "props/brush-rock.webp",
+      "cell": [
+        468,
+        326
+      ],
+      "anchor": [
+        234,
+        319
+      ],
+      "worldHeight": 397,
+      "worldWidth": 570,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.36
+    },
+    "secret-left-2-moss-ridge-63": {
+      "id": "secret-left-2-moss-ridge-63",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 424,
+      "worldWidth": 644,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.36
+    },
+    "secret-right-0-moss-ridge-62": {
+      "id": "secret-right-0-moss-ridge-62",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 417,
+      "worldWidth": 634,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.36
+    },
+    "secret-right-1-brush-rock-64": {
+      "id": "secret-right-1-brush-rock-64",
+      "file": "props/brush-rock.webp",
+      "cell": [
+        468,
+        326
+      ],
+      "anchor": [
+        234,
+        319
+      ],
+      "worldHeight": 431,
+      "worldWidth": 619,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.36
+    },
+    "secret-right-2-moss-ridge-54": {
+      "id": "secret-right-2-moss-ridge-54",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 364,
+      "worldWidth": 553,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.36
+    },
+    "secret-foliage-0-fir-63": {
+      "id": "secret-foliage-0-fir-63",
+      "file": "props/fir.webp",
+      "cell": [
+        183,
+        332
+      ],
+      "anchor": [
+        92,
+        312
+      ],
+      "worldHeight": 424,
+      "worldWidth": 234,
+      "layer": "depth",
+      "shadow": [
+        91,
+        18
+      ],
+      "canopyAlpha": 0.25
+    },
+    "secret-foliage-1-brush-rock-31": {
+      "id": "secret-foliage-1-brush-rock-31",
+      "file": "props/brush-rock.webp",
+      "cell": [
+        468,
+        326
+      ],
+      "anchor": [
+        234,
+        306
+      ],
+      "worldHeight": 209,
+      "worldWidth": 300,
+      "layer": "depth",
+      "shadow": [
+        117,
+        23
+      ],
+      "canopyAlpha": 0.25
+    },
+    "secret-foliage-2-grove-27": {
+      "id": "secret-foliage-2-grove-27",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        341
+      ],
+      "worldHeight": 182,
+      "worldWidth": 246,
+      "layer": "depth",
+      "shadow": [
+        96,
+        18
+      ],
+      "canopyAlpha": 0.25
+    },
+    "secret-foliage-3-pine-54": {
+      "id": "secret-foliage-3-pine-54",
+      "file": "props/pine.webp",
+      "cell": [
+        294,
+        363
+      ],
+      "anchor": [
+        147,
+        341
+      ],
+      "worldHeight": 364,
+      "worldWidth": 295,
+      "layer": "depth",
+      "shadow": [
+        115,
+        22
+      ],
+      "canopyAlpha": 0.25
+    },
+    "secret-foliage-4-grove-26": {
+      "id": "secret-foliage-4-grove-26",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        341
+      ],
+      "worldHeight": 175,
+      "worldWidth": 237,
+      "layer": "depth",
+      "shadow": [
+        92,
+        18
+      ],
+      "canopyAlpha": 0.25
+    },
+    "secret-foliage-5-brush-rock-28": {
+      "id": "secret-foliage-5-brush-rock-28",
+      "file": "props/brush-rock.webp",
+      "cell": [
+        468,
+        326
+      ],
+      "anchor": [
+        234,
+        306
+      ],
+      "worldHeight": 189,
+      "worldWidth": 271,
+      "layer": "depth",
+      "shadow": [
+        106,
+        20
+      ],
+      "canopyAlpha": 0.25
+    },
+    "secret-foliage-6-pine-48": {
+      "id": "secret-foliage-6-pine-48",
+      "file": "props/pine.webp",
+      "cell": [
+        294,
+        363
+      ],
+      "anchor": [
+        147,
+        341
+      ],
+      "worldHeight": 323,
+      "worldWidth": 262,
+      "layer": "depth",
+      "shadow": [
+        102,
+        20
+      ],
+      "canopyAlpha": 0.25
+    },
+    "secret-foliage-7-fir-49": {
+      "id": "secret-foliage-7-fir-49",
+      "file": "props/fir.webp",
+      "cell": [
+        183,
+        332
+      ],
+      "anchor": [
+        92,
+        312
+      ],
+      "worldHeight": 330,
+      "worldWidth": 182,
+      "layer": "depth",
+      "shadow": [
+        71,
+        14
+      ],
+      "canopyAlpha": 0.25
+    },
+    "terrain-ridge-0-moss-ridge-150": {
+      "id": "terrain-ridge-0-moss-ridge-150",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 1010,
+      "worldWidth": 1535,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-1-moss-ridge-147": {
+      "id": "terrain-ridge-1-moss-ridge-147",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 990,
+      "worldWidth": 1504,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-2-spire-109": {
+      "id": "terrain-ridge-2-spire-109",
       "file": "props/spire.webp",
       "cell": [
         402,
         389
       ],
       "anchor": [
-        289,
+        201,
         381
       ],
-      "worldHeight": 1145,
-      "worldWidth": 1183,
+      "worldHeight": 734,
+      "worldWidth": 759,
       "layer": "depth",
       "shadow": null,
-      "canopyAlpha": 0.3
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-3-moss-ridge-125": {
+      "id": "terrain-ridge-3-moss-ridge-125",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 842,
+      "worldWidth": 1279,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-4-moss-ridge-123": {
+      "id": "terrain-ridge-4-moss-ridge-123",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 828,
+      "worldWidth": 1258,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-5-snow-wall-124": {
+      "id": "terrain-ridge-5-snow-wall-124",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 835,
+      "worldWidth": 1214,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-6-snow-wall-143": {
+      "id": "terrain-ridge-6-snow-wall-143",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 963,
+      "worldWidth": 1400,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-7-snow-wall-137": {
+      "id": "terrain-ridge-7-snow-wall-137",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 922,
+      "worldWidth": 1340,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-8-moss-ridge-128": {
+      "id": "terrain-ridge-8-moss-ridge-128",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 862,
+      "worldWidth": 1310,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-9-moss-ridge-119": {
+      "id": "terrain-ridge-9-moss-ridge-119",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 801,
+      "worldWidth": 1217,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-10-spire-106": {
+      "id": "terrain-ridge-10-spire-106",
+      "file": "props/spire.webp",
+      "cell": [
+        402,
+        389
+      ],
+      "anchor": [
+        201,
+        381
+      ],
+      "worldHeight": 714,
+      "worldWidth": 738,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-11-moss-ridge-90": {
+      "id": "terrain-ridge-11-moss-ridge-90",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 606,
+      "worldWidth": 921,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-12-moss-ridge-103": {
+      "id": "terrain-ridge-12-moss-ridge-103",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 694,
+      "worldWidth": 1055,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-13-moss-ridge-115": {
+      "id": "terrain-ridge-13-moss-ridge-115",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 774,
+      "worldWidth": 1176,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-14-snow-wall-101": {
+      "id": "terrain-ridge-14-snow-wall-101",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 680,
+      "worldWidth": 989,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-15-snow-wall-106": {
+      "id": "terrain-ridge-15-snow-wall-106",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 714,
+      "worldWidth": 1038,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-16-snow-wall-81": {
+      "id": "terrain-ridge-16-snow-wall-81",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 545,
+      "worldWidth": 792,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-17-moss-ridge-100": {
+      "id": "terrain-ridge-17-moss-ridge-100",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 673,
+      "worldWidth": 1023,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-18-moss-ridge-96": {
+      "id": "terrain-ridge-18-moss-ridge-96",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 646,
+      "worldWidth": 982,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-19-moss-ridge-76": {
+      "id": "terrain-ridge-19-moss-ridge-76",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 512,
+      "worldWidth": 778,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-20-moss-ridge-74": {
+      "id": "terrain-ridge-20-moss-ridge-74",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 498,
+      "worldWidth": 757,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-21-moss-ridge-71": {
+      "id": "terrain-ridge-21-moss-ridge-71",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 478,
+      "worldWidth": 726,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-22-moss-ridge-83": {
+      "id": "terrain-ridge-22-moss-ridge-83",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 559,
+      "worldWidth": 849,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-23-ravine-130": {
+      "id": "terrain-ridge-23-ravine-130",
+      "file": "props/ravine.webp",
+      "cell": [
+        488,
+        364
+      ],
+      "anchor": [
+        244,
+        357
+      ],
+      "worldHeight": 875,
+      "worldWidth": 1173,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-24-moss-ridge-101": {
+      "id": "terrain-ridge-24-moss-ridge-101",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 680,
+      "worldWidth": 1033,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-25-moss-ridge-73": {
+      "id": "terrain-ridge-25-moss-ridge-73",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 492,
+      "worldWidth": 748,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-26-ravine-122": {
+      "id": "terrain-ridge-26-ravine-122",
+      "file": "props/ravine.webp",
+      "cell": [
+        488,
+        364
+      ],
+      "anchor": [
+        244,
+        357
+      ],
+      "worldHeight": 821,
+      "worldWidth": 1101,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-27-spring-shelf-79": {
+      "id": "terrain-ridge-27-spring-shelf-79",
+      "file": "props/spring-shelf.webp",
+      "cell": [
+        498,
+        363
+      ],
+      "anchor": [
+        249,
+        356
+      ],
+      "worldHeight": 532,
+      "worldWidth": 730,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-28-moss-ridge-75": {
+      "id": "terrain-ridge-28-moss-ridge-75",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 505,
+      "worldWidth": 767,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-29-moss-ridge-92": {
+      "id": "terrain-ridge-29-moss-ridge-92",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 619,
+      "worldWidth": 941,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-30-moss-ridge-81": {
+      "id": "terrain-ridge-30-moss-ridge-81",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 545,
+      "worldWidth": 828,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-31-moss-ridge-80": {
+      "id": "terrain-ridge-31-moss-ridge-80",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 539,
+      "worldWidth": 819,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-32-cliff-82": {
+      "id": "terrain-ridge-32-cliff-82",
+      "file": "props/cliff.webp",
+      "cell": [
+        593,
+        317
+      ],
+      "anchor": [
+        297,
+        311
+      ],
+      "worldHeight": 552,
+      "worldWidth": 1033,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-33-moss-ridge-78": {
+      "id": "terrain-ridge-33-moss-ridge-78",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 525,
+      "worldWidth": 798,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-34-moss-ridge-77": {
+      "id": "terrain-ridge-34-moss-ridge-77",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 518,
+      "worldWidth": 787,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-35-moss-ridge-69": {
+      "id": "terrain-ridge-35-moss-ridge-69",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 465,
+      "worldWidth": 707,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-36-moss-ridge-82": {
+      "id": "terrain-ridge-36-moss-ridge-82",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 552,
+      "worldWidth": 839,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-37-snow-wall-80": {
+      "id": "terrain-ridge-37-snow-wall-80",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 539,
+      "worldWidth": 784,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-38-snow-wall-91": {
+      "id": "terrain-ridge-38-snow-wall-91",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 613,
+      "worldWidth": 891,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-39-snow-wall-80": {
+      "id": "terrain-ridge-39-snow-wall-80",
+      "file": "props/snow-wall.webp",
+      "cell": [
+        519,
+        357
+      ],
+      "anchor": [
+        260,
+        350
+      ],
+      "worldHeight": 539,
+      "worldWidth": 784,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-40-moss-ridge-83": {
+      "id": "terrain-ridge-40-moss-ridge-83",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 559,
+      "worldWidth": 849,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-41-brush-rock-53": {
+      "id": "terrain-ridge-41-brush-rock-53",
+      "file": "props/brush-rock.webp",
+      "cell": [
+        468,
+        326
+      ],
+      "anchor": [
+        234,
+        319
+      ],
+      "worldHeight": 357,
+      "worldWidth": 513,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-42-brush-rock-63": {
+      "id": "terrain-ridge-42-brush-rock-63",
+      "file": "props/brush-rock.webp",
+      "cell": [
+        468,
+        326
+      ],
+      "anchor": [
+        234,
+        319
+      ],
+      "worldHeight": 424,
+      "worldWidth": 609,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "terrain-ridge-43-moss-ridge-62": {
+      "id": "terrain-ridge-43-moss-ridge-62",
+      "file": "props/moss-ridge.webp",
+      "cell": [
+        585,
+        385
+      ],
+      "anchor": [
+        293,
+        377
+      ],
+      "worldHeight": 417,
+      "worldWidth": 634,
+      "layer": "depth",
+      "shadow": null,
+      "canopyAlpha": 0.29
+    },
+    "grove-0-grove-68": {
+      "id": "grove-0-grove-68",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 458,
+      "worldWidth": 619,
+      "layer": "depth",
+      "shadow": [
+        241,
+        46
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-1-grove-70": {
+      "id": "grove-1-grove-70",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 471,
+      "worldWidth": 637,
+      "layer": "depth",
+      "shadow": [
+        248,
+        48
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-2-grove-64": {
+      "id": "grove-2-grove-64",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 431,
+      "worldWidth": 583,
+      "layer": "depth",
+      "shadow": [
+        227,
+        44
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-3-grove-75": {
+      "id": "grove-3-grove-75",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 505,
+      "worldWidth": 683,
+      "layer": "depth",
+      "shadow": [
+        266,
+        51
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-4-grove-72": {
+      "id": "grove-4-grove-72",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 485,
+      "worldWidth": 656,
+      "layer": "depth",
+      "shadow": [
+        256,
+        49
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-5-grove-78": {
+      "id": "grove-5-grove-78",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 525,
+      "worldWidth": 710,
+      "layer": "depth",
+      "shadow": [
+        277,
+        53
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-6-grove-79": {
+      "id": "grove-6-grove-79",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 532,
+      "worldWidth": 720,
+      "layer": "depth",
+      "shadow": [
+        281,
+        54
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-7-grove-65": {
+      "id": "grove-7-grove-65",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 438,
+      "worldWidth": 592,
+      "layer": "depth",
+      "shadow": [
+        231,
+        44
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-8-grove-70": {
+      "id": "grove-8-grove-70",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 471,
+      "worldWidth": 637,
+      "layer": "depth",
+      "shadow": [
+        248,
+        48
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-9-grove-72": {
+      "id": "grove-9-grove-72",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 485,
+      "worldWidth": 656,
+      "layer": "depth",
+      "shadow": [
+        256,
+        49
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-10-grove-72": {
+      "id": "grove-10-grove-72",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 485,
+      "worldWidth": 656,
+      "layer": "depth",
+      "shadow": [
+        256,
+        49
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-11-grove-61": {
+      "id": "grove-11-grove-61",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 411,
+      "worldWidth": 556,
+      "layer": "depth",
+      "shadow": [
+        217,
+        42
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-12-grove-52": {
+      "id": "grove-12-grove-52",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 350,
+      "worldWidth": 473,
+      "layer": "depth",
+      "shadow": [
+        184,
+        35
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-13-grove-53": {
+      "id": "grove-13-grove-53",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 357,
+      "worldWidth": 483,
+      "layer": "depth",
+      "shadow": [
+        188,
+        36
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-14-grove-53": {
+      "id": "grove-14-grove-53",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 357,
+      "worldWidth": 483,
+      "layer": "depth",
+      "shadow": [
+        188,
+        36
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-15-grove-47": {
+      "id": "grove-15-grove-47",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 316,
+      "worldWidth": 427,
+      "layer": "depth",
+      "shadow": [
+        167,
+        32
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-16-grove-52": {
+      "id": "grove-16-grove-52",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 350,
+      "worldWidth": 473,
+      "layer": "depth",
+      "shadow": [
+        184,
+        35
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-17-grove-62": {
+      "id": "grove-17-grove-62",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 417,
+      "worldWidth": 564,
+      "layer": "depth",
+      "shadow": [
+        220,
+        42
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-18-grove-66": {
+      "id": "grove-18-grove-66",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 444,
+      "worldWidth": 601,
+      "layer": "depth",
+      "shadow": [
+        234,
+        45
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-19-grove-53": {
+      "id": "grove-19-grove-53",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 357,
+      "worldWidth": 483,
+      "layer": "depth",
+      "shadow": [
+        188,
+        36
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-20-grove-48": {
+      "id": "grove-20-grove-48",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 323,
+      "worldWidth": 437,
+      "layer": "depth",
+      "shadow": [
+        170,
+        33
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-21-grove-49": {
+      "id": "grove-21-grove-49",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 330,
+      "worldWidth": 446,
+      "layer": "depth",
+      "shadow": [
+        174,
+        33
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-22-grove-47": {
+      "id": "grove-22-grove-47",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 316,
+      "worldWidth": 427,
+      "layer": "depth",
+      "shadow": [
+        167,
+        32
+      ],
+      "canopyAlpha": 0.25
+    },
+    "grove-23-grove-55": {
+      "id": "grove-23-grove-55",
+      "file": "props/grove.webp",
+      "cell": [
+        491,
+        363
+      ],
+      "anchor": [
+        246,
+        348
+      ],
+      "worldHeight": 370,
+      "worldWidth": 500,
+      "layer": "depth",
+      "shadow": [
+        195,
+        38
+      ],
+      "canopyAlpha": 0.25
     },
     "spire-90": {
       "id": "spire-90",
@@ -2206,19 +3832,38 @@
         11
       ]
     },
-    "scatter-spire-45": {
-      "id": "scatter-spire-45",
-      "file": "props/spire.webp",
+    "brazier-30": {
+      "id": "brazier-30",
+      "file": "props/brazier.webp",
       "cell": [
-        402,
-        389
+        203,
+        330
       ],
       "anchor": [
-        201,
-        381
+        102,
+        297
       ],
-      "worldHeight": 303,
-      "worldWidth": 313,
+      "worldHeight": 202,
+      "worldWidth": 124,
+      "layer": "depth",
+      "shadow": [
+        48,
+        9
+      ]
+    },
+    "scatter-rock-34": {
+      "id": "scatter-rock-34",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 229,
+      "worldWidth": 339,
       "layer": "depth",
       "shadow": null
     },
@@ -2238,8 +3883,24 @@
       "layer": "deck",
       "shadow": null
     },
-    "scatter-rock-55": {
-      "id": "scatter-rock-55",
+    "scatter-crag-34": {
+      "id": "scatter-crag-34",
+      "file": "props/crag.webp",
+      "cell": [
+        464,
+        191
+      ],
+      "anchor": [
+        232,
+        187
+      ],
+      "worldHeight": 229,
+      "worldWidth": 556,
+      "layer": "deck",
+      "shadow": null
+    },
+    "scatter-rock-25": {
+      "id": "scatter-rock-25",
       "file": "props/rock.webp",
       "cell": [
         333,
@@ -2249,8 +3910,8 @@
         167,
         221
       ],
-      "worldHeight": 370,
-      "worldWidth": 548,
+      "worldHeight": 168,
+      "worldWidth": 249,
       "layer": "depth",
       "shadow": null
     },
@@ -2270,70 +3931,6 @@
       "layer": "depth",
       "shadow": null
     },
-    "scatter-rock-45": {
-      "id": "scatter-rock-45",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 303,
-      "worldWidth": 448,
-      "layer": "depth",
-      "shadow": null
-    },
-    "scatter-rock-25": {
-      "id": "scatter-rock-25",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 168,
-      "worldWidth": 249,
-      "layer": "depth",
-      "shadow": null
-    },
-    "scatter-spire-34": {
-      "id": "scatter-spire-34",
-      "file": "props/spire.webp",
-      "cell": [
-        402,
-        389
-      ],
-      "anchor": [
-        201,
-        381
-      ],
-      "worldHeight": 229,
-      "worldWidth": 237,
-      "layer": "depth",
-      "shadow": null
-    },
-    "scatter-spire-18": {
-      "id": "scatter-spire-18",
-      "file": "props/spire.webp",
-      "cell": [
-        402,
-        389
-      ],
-      "anchor": [
-        201,
-        381
-      ],
-      "worldHeight": 121,
-      "worldWidth": 125,
-      "layer": "depth",
-      "shadow": null
-    },
     "scatter-crag-18": {
       "id": "scatter-crag-18",
       "file": "props/crag.webp",
@@ -2347,118 +3944,6 @@
       ],
       "worldHeight": 121,
       "worldWidth": 294,
-      "layer": "deck",
-      "shadow": null
-    },
-    "scatter-rock-34": {
-      "id": "scatter-rock-34",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 229,
-      "worldWidth": 339,
-      "layer": "depth",
-      "shadow": null
-    },
-    "scatter-crag-55": {
-      "id": "scatter-crag-55",
-      "file": "props/crag.webp",
-      "cell": [
-        464,
-        191
-      ],
-      "anchor": [
-        232,
-        187
-      ],
-      "worldHeight": 370,
-      "worldWidth": 899,
-      "layer": "deck",
-      "shadow": null
-    },
-    "scatter-crag-34": {
-      "id": "scatter-crag-34",
-      "file": "props/crag.webp",
-      "cell": [
-        464,
-        191
-      ],
-      "anchor": [
-        232,
-        187
-      ],
-      "worldHeight": 229,
-      "worldWidth": 556,
-      "layer": "deck",
-      "shadow": null
-    },
-    "scatter-crystal-34": {
-      "id": "scatter-crystal-34",
-      "file": "props/crystal.webp",
-      "cell": [
-        302,
-        453
-      ],
-      "anchor": [
-        151,
-        444
-      ],
-      "worldHeight": 229,
-      "worldWidth": 153,
-      "layer": "depth",
-      "shadow": null
-    },
-    "scatter-crystal-45": {
-      "id": "scatter-crystal-45",
-      "file": "props/crystal.webp",
-      "cell": [
-        302,
-        453
-      ],
-      "anchor": [
-        151,
-        444
-      ],
-      "worldHeight": 303,
-      "worldWidth": 202,
-      "layer": "depth",
-      "shadow": null
-    },
-    "scatter-crystal-25": {
-      "id": "scatter-crystal-25",
-      "file": "props/crystal.webp",
-      "cell": [
-        302,
-        453
-      ],
-      "anchor": [
-        151,
-        444
-      ],
-      "worldHeight": 168,
-      "worldWidth": 112,
-      "layer": "depth",
-      "shadow": null
-    },
-    "scatter-snow-ridge-18": {
-      "id": "scatter-snow-ridge-18",
-      "file": "props/snow-ridge.webp",
-      "cell": [
-        459,
-        321
-      ],
-      "anchor": [
-        230,
-        315
-      ],
-      "worldHeight": 121,
-      "worldWidth": 173,
       "layer": "deck",
       "shadow": null
     },
@@ -2478,8 +3963,24 @@
       "layer": "deck",
       "shadow": null
     },
-    "scatter-snow-ridge-34": {
-      "id": "scatter-snow-ridge-34",
+    "scatter-crystal-45": {
+      "id": "scatter-crystal-45",
+      "file": "props/crystal.webp",
+      "cell": [
+        302,
+        453
+      ],
+      "anchor": [
+        151,
+        444
+      ],
+      "worldHeight": 303,
+      "worldWidth": 202,
+      "layer": "depth",
+      "shadow": null
+    },
+    "scatter-snow-ridge-45": {
+      "id": "scatter-snow-ridge-45",
       "file": "props/snow-ridge.webp",
       "cell": [
         459,
@@ -2489,9 +3990,89 @@
         230,
         315
       ],
-      "worldHeight": 229,
-      "worldWidth": 327,
+      "worldHeight": 303,
+      "worldWidth": 433,
       "layer": "deck",
+      "shadow": null
+    },
+    "scatter-crystal-25": {
+      "id": "scatter-crystal-25",
+      "file": "props/crystal.webp",
+      "cell": [
+        302,
+        453
+      ],
+      "anchor": [
+        151,
+        444
+      ],
+      "worldHeight": 168,
+      "worldWidth": 112,
+      "layer": "depth",
+      "shadow": null
+    },
+    "scatter-crystal-55": {
+      "id": "scatter-crystal-55",
+      "file": "props/crystal.webp",
+      "cell": [
+        302,
+        453
+      ],
+      "anchor": [
+        151,
+        444
+      ],
+      "worldHeight": 370,
+      "worldWidth": 247,
+      "layer": "depth",
+      "shadow": null
+    },
+    "scatter-crystal-18": {
+      "id": "scatter-crystal-18",
+      "file": "props/crystal.webp",
+      "cell": [
+        302,
+        453
+      ],
+      "anchor": [
+        151,
+        444
+      ],
+      "worldHeight": 121,
+      "worldWidth": 81,
+      "layer": "depth",
+      "shadow": null
+    },
+    "scatter-rock-55": {
+      "id": "scatter-rock-55",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 370,
+      "worldWidth": 548,
+      "layer": "depth",
+      "shadow": null
+    },
+    "scatter-rock-45": {
+      "id": "scatter-rock-45",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 303,
+      "worldWidth": 448,
+      "layer": "depth",
       "shadow": null
     },
     "scatter-spire-55": {
@@ -2507,6 +4088,22 @@
       ],
       "worldHeight": 370,
       "worldWidth": 382,
+      "layer": "depth",
+      "shadow": null
+    },
+    "scatter-spire-18": {
+      "id": "scatter-spire-18",
+      "file": "props/spire.webp",
+      "cell": [
+        402,
+        389
+      ],
+      "anchor": [
+        201,
+        381
+      ],
+      "worldHeight": 121,
+      "worldWidth": 125,
       "layer": "depth",
       "shadow": null
     },
@@ -2526,6 +4123,70 @@
       "layer": "depth",
       "shadow": null
     },
+    "scatter-spire-34": {
+      "id": "scatter-spire-34",
+      "file": "props/spire.webp",
+      "cell": [
+        402,
+        389
+      ],
+      "anchor": [
+        201,
+        381
+      ],
+      "worldHeight": 229,
+      "worldWidth": 237,
+      "layer": "depth",
+      "shadow": null
+    },
+    "scatter-spire-45": {
+      "id": "scatter-spire-45",
+      "file": "props/spire.webp",
+      "cell": [
+        402,
+        389
+      ],
+      "anchor": [
+        201,
+        381
+      ],
+      "worldHeight": 303,
+      "worldWidth": 313,
+      "layer": "depth",
+      "shadow": null
+    },
+    "scatter-crag-55": {
+      "id": "scatter-crag-55",
+      "file": "props/crag.webp",
+      "cell": [
+        464,
+        191
+      ],
+      "anchor": [
+        232,
+        187
+      ],
+      "worldHeight": 370,
+      "worldWidth": 899,
+      "layer": "deck",
+      "shadow": null
+    },
+    "scatter-snow-ridge-34": {
+      "id": "scatter-snow-ridge-34",
+      "file": "props/snow-ridge.webp",
+      "cell": [
+        459,
+        321
+      ],
+      "anchor": [
+        230,
+        315
+      ],
+      "worldHeight": 229,
+      "worldWidth": 327,
+      "layer": "deck",
+      "shadow": null
+    },
     "scatter-pine-55": {
       "id": "scatter-pine-55",
       "file": "props/pine.webp",
@@ -2543,26 +4204,6 @@
       "shadow": [
         117,
         23
-      ],
-      "canopyAlpha": 0.3
-    },
-    "scatter-fir-43": {
-      "id": "scatter-fir-43",
-      "file": "props/fir.webp",
-      "cell": [
-        183,
-        332
-      ],
-      "anchor": [
-        92,
-        312
-      ],
-      "worldHeight": 290,
-      "worldWidth": 160,
-      "layer": "depth",
-      "shadow": [
-        62,
-        12
       ],
       "canopyAlpha": 0.3
     },
@@ -2606,6 +4247,26 @@
       ],
       "canopyAlpha": 0.3
     },
+    "scatter-fir-43": {
+      "id": "scatter-fir-43",
+      "file": "props/fir.webp",
+      "cell": [
+        183,
+        332
+      ],
+      "anchor": [
+        92,
+        312
+      ],
+      "worldHeight": 290,
+      "worldWidth": 160,
+      "layer": "depth",
+      "shadow": [
+        62,
+        12
+      ],
+      "canopyAlpha": 0.3
+    },
     "scatter-pine-43": {
       "id": "scatter-pine-43",
       "file": "props/pine.webp",
@@ -2626,23 +4287,23 @@
       ],
       "canopyAlpha": 0.3
     },
-    "scatter-bush-43": {
-      "id": "scatter-bush-43",
-      "file": "props/bush.webp",
+    "scatter-fir-55": {
+      "id": "scatter-fir-55",
+      "file": "props/fir.webp",
       "cell": [
-        378,
-        271
+        183,
+        332
       ],
       "anchor": [
-        189,
-        255
+        92,
+        312
       ],
-      "worldHeight": 290,
-      "worldWidth": 405,
+      "worldHeight": 370,
+      "worldWidth": 204,
       "layer": "depth",
       "shadow": [
-        158,
-        30
+        80,
+        15
       ],
       "canopyAlpha": 0.3
     },
@@ -2663,26 +4324,6 @@
       "shadow": [
         201,
         39
-      ],
-      "canopyAlpha": 0.3
-    },
-    "scatter-fir-67": {
-      "id": "scatter-fir-67",
-      "file": "props/fir.webp",
-      "cell": [
-        183,
-        332
-      ],
-      "anchor": [
-        92,
-        312
-      ],
-      "worldHeight": 451,
-      "worldWidth": 249,
-      "layer": "depth",
-      "shadow": [
-        97,
-        19
       ],
       "canopyAlpha": 0.3
     },
@@ -2726,6 +4367,58 @@
       ],
       "canopyAlpha": 0.3
     },
+    "scatter-fir-67": {
+      "id": "scatter-fir-67",
+      "file": "props/fir.webp",
+      "cell": [
+        183,
+        332
+      ],
+      "anchor": [
+        92,
+        312
+      ],
+      "worldHeight": 451,
+      "worldWidth": 249,
+      "layer": "depth",
+      "shadow": [
+        97,
+        19
+      ],
+      "canopyAlpha": 0.3
+    },
+    "rim0-crag-35": {
+      "id": "rim0-crag-35",
+      "file": "props/crag.webp",
+      "cell": [
+        464,
+        191
+      ],
+      "anchor": [
+        232,
+        187
+      ],
+      "worldHeight": 236,
+      "worldWidth": 573,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim0-crag-72": {
+      "id": "rim0-crag-72",
+      "file": "props/crag.webp",
+      "cell": [
+        464,
+        191
+      ],
+      "anchor": [
+        232,
+        187
+      ],
+      "worldHeight": 485,
+      "worldWidth": 1178,
+      "layer": "deck",
+      "shadow": null
+    },
     "rim0-crag-47": {
       "id": "rim0-crag-47",
       "file": "props/crag.webp",
@@ -2742,8 +4435,8 @@
       "layer": "deck",
       "shadow": null
     },
-    "rim0-spire-60": {
-      "id": "rim0-spire-60",
+    "rim0-spire-72": {
+      "id": "rim0-spire-72",
       "file": "props/spire.webp",
       "cell": [
         402,
@@ -2753,24 +4446,8 @@
         201,
         381
       ],
-      "worldHeight": 404,
-      "worldWidth": 418,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim0-spire-47": {
-      "id": "rim0-spire-47",
-      "file": "props/spire.webp",
-      "cell": [
-        402,
-        389
-      ],
-      "anchor": [
-        201,
-        381
-      ],
-      "worldHeight": 316,
-      "worldWidth": 327,
+      "worldHeight": 485,
+      "worldWidth": 501,
       "layer": "depth",
       "shadow": null
     },
@@ -2787,6 +4464,54 @@
       ],
       "worldHeight": 236,
       "worldWidth": 244,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim0-rock-35": {
+      "id": "rim0-rock-35",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 236,
+      "worldWidth": 349,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim0-rock-47": {
+      "id": "rim0-rock-47",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 316,
+      "worldWidth": 468,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim0-spire-47": {
+      "id": "rim0-spire-47",
+      "file": "props/spire.webp",
+      "cell": [
+        402,
+        389
+      ],
+      "anchor": [
+        201,
+        381
+      ],
+      "worldHeight": 316,
+      "worldWidth": 327,
       "layer": "depth",
       "shadow": null
     },
@@ -2822,70 +4547,6 @@
       "layer": "depth",
       "shadow": null
     },
-    "rim0-spire-72": {
-      "id": "rim0-spire-72",
-      "file": "props/spire.webp",
-      "cell": [
-        402,
-        389
-      ],
-      "anchor": [
-        201,
-        381
-      ],
-      "worldHeight": 485,
-      "worldWidth": 501,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim0-rock-35": {
-      "id": "rim0-rock-35",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 236,
-      "worldWidth": 349,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim0-crag-35": {
-      "id": "rim0-crag-35",
-      "file": "props/crag.webp",
-      "cell": [
-        464,
-        191
-      ],
-      "anchor": [
-        232,
-        187
-      ],
-      "worldHeight": 236,
-      "worldWidth": 573,
-      "layer": "deck",
-      "shadow": null
-    },
-    "rim0-crag-72": {
-      "id": "rim0-crag-72",
-      "file": "props/crag.webp",
-      "cell": [
-        464,
-        191
-      ],
-      "anchor": [
-        232,
-        187
-      ],
-      "worldHeight": 485,
-      "worldWidth": 1178,
-      "layer": "deck",
-      "shadow": null
-    },
     "rim0-rock-60": {
       "id": "rim0-rock-60",
       "file": "props/rock.webp",
@@ -2902,36 +4563,20 @@
       "layer": "depth",
       "shadow": null
     },
-    "rim0-rock-47": {
-      "id": "rim0-rock-47",
-      "file": "props/rock.webp",
+    "rim0-spire-60": {
+      "id": "rim0-spire-60",
+      "file": "props/spire.webp",
       "cell": [
-        333,
-        225
+        402,
+        389
       ],
       "anchor": [
-        167,
-        221
+        201,
+        381
       ],
-      "worldHeight": 316,
-      "worldWidth": 468,
+      "worldHeight": 404,
+      "worldWidth": 418,
       "layer": "depth",
-      "shadow": null
-    },
-    "rim0-snow-ridge-35": {
-      "id": "rim0-snow-ridge-35",
-      "file": "props/snow-ridge.webp",
-      "cell": [
-        459,
-        321
-      ],
-      "anchor": [
-        230,
-        315
-      ],
-      "worldHeight": 236,
-      "worldWidth": 337,
-      "layer": "deck",
       "shadow": null
     },
     "rim0-snow-ridge-72": {
@@ -2950,8 +4595,8 @@
       "layer": "deck",
       "shadow": null
     },
-    "rim0-snow-ridge-60": {
-      "id": "rim0-snow-ridge-60",
+    "rim0-snow-ridge-47": {
+      "id": "rim0-snow-ridge-47",
       "file": "props/snow-ridge.webp",
       "cell": [
         459,
@@ -2961,136 +4606,8 @@
         230,
         315
       ],
-      "worldHeight": 404,
-      "worldWidth": 578,
-      "layer": "deck",
-      "shadow": null
-    },
-    "rim1-bush-47": {
-      "id": "rim1-bush-47",
-      "file": "props/bush.webp",
-      "cell": [
-        378,
-        271
-      ],
-      "anchor": [
-        189,
-        266
-      ],
       "worldHeight": 316,
-      "worldWidth": 441,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-bush-35": {
-      "id": "rim1-bush-35",
-      "file": "props/bush.webp",
-      "cell": [
-        378,
-        271
-      ],
-      "anchor": [
-        189,
-        266
-      ],
-      "worldHeight": 236,
-      "worldWidth": 329,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-pine-35": {
-      "id": "rim1-pine-35",
-      "file": "props/pine.webp",
-      "cell": [
-        294,
-        363
-      ],
-      "anchor": [
-        147,
-        356
-      ],
-      "worldHeight": 236,
-      "worldWidth": 191,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-bush-72": {
-      "id": "rim1-bush-72",
-      "file": "props/bush.webp",
-      "cell": [
-        378,
-        271
-      ],
-      "anchor": [
-        189,
-        266
-      ],
-      "worldHeight": 485,
-      "worldWidth": 676,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-pine-60": {
-      "id": "rim1-pine-60",
-      "file": "props/pine.webp",
-      "cell": [
-        294,
-        363
-      ],
-      "anchor": [
-        147,
-        356
-      ],
-      "worldHeight": 404,
-      "worldWidth": 327,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-bush-60": {
-      "id": "rim1-bush-60",
-      "file": "props/bush.webp",
-      "cell": [
-        378,
-        271
-      ],
-      "anchor": [
-        189,
-        266
-      ],
-      "worldHeight": 404,
-      "worldWidth": 564,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-pine-47": {
-      "id": "rim1-pine-47",
-      "file": "props/pine.webp",
-      "cell": [
-        294,
-        363
-      ],
-      "anchor": [
-        147,
-        356
-      ],
-      "worldHeight": 316,
-      "worldWidth": 256,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-crag-72": {
-      "id": "rim1-crag-72",
-      "file": "props/crag.webp",
-      "cell": [
-        464,
-        191
-      ],
-      "anchor": [
-        232,
-        187
-      ],
-      "worldHeight": 485,
-      "worldWidth": 1178,
+      "worldWidth": 452,
       "layer": "deck",
       "shadow": null
     },
@@ -3110,20 +4627,132 @@
       "layer": "deck",
       "shadow": null
     },
-    "rim1-crag-60": {
-      "id": "rim1-crag-60",
-      "file": "props/crag.webp",
+    "rim1-bush-60": {
+      "id": "rim1-bush-60",
+      "file": "props/bush.webp",
       "cell": [
-        464,
-        191
+        378,
+        271
       ],
       "anchor": [
-        232,
-        187
+        189,
+        266
       ],
       "worldHeight": 404,
-      "worldWidth": 981,
-      "layer": "deck",
+      "worldWidth": 564,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-bush-47": {
+      "id": "rim1-bush-47",
+      "file": "props/bush.webp",
+      "cell": [
+        378,
+        271
+      ],
+      "anchor": [
+        189,
+        266
+      ],
+      "worldHeight": 316,
+      "worldWidth": 441,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-pine-60": {
+      "id": "rim1-pine-60",
+      "file": "props/pine.webp",
+      "cell": [
+        294,
+        363
+      ],
+      "anchor": [
+        147,
+        356
+      ],
+      "worldHeight": 404,
+      "worldWidth": 327,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-fir-47": {
+      "id": "rim1-fir-47",
+      "file": "props/fir.webp",
+      "cell": [
+        183,
+        332
+      ],
+      "anchor": [
+        92,
+        325
+      ],
+      "worldHeight": 316,
+      "worldWidth": 174,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-pine-47": {
+      "id": "rim1-pine-47",
+      "file": "props/pine.webp",
+      "cell": [
+        294,
+        363
+      ],
+      "anchor": [
+        147,
+        356
+      ],
+      "worldHeight": 316,
+      "worldWidth": 256,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-fir-35": {
+      "id": "rim1-fir-35",
+      "file": "props/fir.webp",
+      "cell": [
+        183,
+        332
+      ],
+      "anchor": [
+        92,
+        325
+      ],
+      "worldHeight": 236,
+      "worldWidth": 130,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-pine-35": {
+      "id": "rim1-pine-35",
+      "file": "props/pine.webp",
+      "cell": [
+        294,
+        363
+      ],
+      "anchor": [
+        147,
+        356
+      ],
+      "worldHeight": 236,
+      "worldWidth": 191,
+      "layer": "depth",
+      "shadow": null
+    },
+    "rim1-bush-35": {
+      "id": "rim1-bush-35",
+      "file": "props/bush.webp",
+      "cell": [
+        378,
+        271
+      ],
+      "anchor": [
+        189,
+        266
+      ],
+      "worldHeight": 236,
+      "worldWidth": 329,
+      "layer": "depth",
       "shadow": null
     },
     "rim1-fir-72": {
@@ -3158,72 +4787,56 @@
       "layer": "deck",
       "shadow": null
     },
-    "rim1-fir-60": {
-      "id": "rim1-fir-60",
-      "file": "props/fir.webp",
+    "rim1-bush-72": {
+      "id": "rim1-bush-72",
+      "file": "props/bush.webp",
       "cell": [
-        183,
-        332
+        378,
+        271
       ],
       "anchor": [
-        92,
-        325
-      ],
-      "worldHeight": 404,
-      "worldWidth": 223,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-fir-47": {
-      "id": "rim1-fir-47",
-      "file": "props/fir.webp",
-      "cell": [
-        183,
-        332
-      ],
-      "anchor": [
-        92,
-        325
-      ],
-      "worldHeight": 316,
-      "worldWidth": 174,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim1-pine-72": {
-      "id": "rim1-pine-72",
-      "file": "props/pine.webp",
-      "cell": [
-        294,
-        363
-      ],
-      "anchor": [
-        147,
-        356
+        189,
+        266
       ],
       "worldHeight": 485,
-      "worldWidth": 393,
+      "worldWidth": 676,
       "layer": "depth",
       "shadow": null
     },
-    "rim1-fir-35": {
-      "id": "rim1-fir-35",
-      "file": "props/fir.webp",
+    "rim1-crag-72": {
+      "id": "rim1-crag-72",
+      "file": "props/crag.webp",
       "cell": [
-        183,
-        332
+        464,
+        191
       ],
       "anchor": [
-        92,
-        325
+        232,
+        187
       ],
-      "worldHeight": 236,
-      "worldWidth": 130,
-      "layer": "depth",
+      "worldHeight": 485,
+      "worldWidth": 1178,
+      "layer": "deck",
       "shadow": null
     },
-    "rim1-spire-60": {
-      "id": "rim1-spire-60",
+    "rim1-crag-60": {
+      "id": "rim1-crag-60",
+      "file": "props/crag.webp",
+      "cell": [
+        464,
+        191
+      ],
+      "anchor": [
+        232,
+        187
+      ],
+      "worldHeight": 404,
+      "worldWidth": 981,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim1-spire-35": {
+      "id": "rim1-spire-35",
       "file": "props/spire.webp",
       "cell": [
         402,
@@ -3233,9 +4846,25 @@
         201,
         381
       ],
-      "worldHeight": 404,
-      "worldWidth": 418,
+      "worldHeight": 236,
+      "worldWidth": 244,
       "layer": "depth",
+      "shadow": null
+    },
+    "rim1-snow-ridge-35": {
+      "id": "rim1-snow-ridge-35",
+      "file": "props/snow-ridge.webp",
+      "cell": [
+        459,
+        321
+      ],
+      "anchor": [
+        230,
+        315
+      ],
+      "worldHeight": 236,
+      "worldWidth": 337,
+      "layer": "deck",
       "shadow": null
     },
     "rim1-spire-47": {
@@ -3254,68 +4883,20 @@
       "layer": "depth",
       "shadow": null
     },
-    "rim1-snow-ridge-72": {
-      "id": "rim1-snow-ridge-72",
-      "file": "props/snow-ridge.webp",
+    "rim2-crag-47": {
+      "id": "rim2-crag-47",
+      "file": "props/crag.webp",
       "cell": [
-        459,
-        321
+        464,
+        191
       ],
       "anchor": [
-        230,
-        315
-      ],
-      "worldHeight": 485,
-      "worldWidth": 694,
-      "layer": "deck",
-      "shadow": null
-    },
-    "rim1-spire-72": {
-      "id": "rim1-spire-72",
-      "file": "props/spire.webp",
-      "cell": [
-        402,
-        389
-      ],
-      "anchor": [
-        201,
-        381
-      ],
-      "worldHeight": 485,
-      "worldWidth": 501,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim2-rock-60": {
-      "id": "rim2-rock-60",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 404,
-      "worldWidth": 598,
-      "layer": "depth",
-      "shadow": null
-    },
-    "rim2-rock-47": {
-      "id": "rim2-rock-47",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
+        232,
+        187
       ],
       "worldHeight": 316,
-      "worldWidth": 468,
-      "layer": "depth",
+      "worldWidth": 768,
+      "layer": "deck",
       "shadow": null
     },
     "rim2-crag-60": {
@@ -3350,51 +4931,35 @@
       "layer": "depth",
       "shadow": null
     },
-    "rim2-crag-35": {
-      "id": "rim2-crag-35",
-      "file": "props/crag.webp",
+    "rim2-spire-35": {
+      "id": "rim2-spire-35",
+      "file": "props/spire.webp",
       "cell": [
-        464,
-        191
+        402,
+        389
       ],
       "anchor": [
-        232,
-        187
+        201,
+        381
       ],
       "worldHeight": 236,
-      "worldWidth": 573,
-      "layer": "deck",
+      "worldWidth": 244,
+      "layer": "depth",
       "shadow": null
     },
-    "rim2-crag-47": {
-      "id": "rim2-crag-47",
-      "file": "props/crag.webp",
+    "rim2-spire-60": {
+      "id": "rim2-spire-60",
+      "file": "props/spire.webp",
       "cell": [
-        464,
-        191
+        402,
+        389
       ],
       "anchor": [
-        232,
-        187
+        201,
+        381
       ],
-      "worldHeight": 316,
-      "worldWidth": 768,
-      "layer": "deck",
-      "shadow": null
-    },
-    "rim2-rock-35": {
-      "id": "rim2-rock-35",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 236,
-      "worldWidth": 349,
+      "worldHeight": 404,
+      "worldWidth": 418,
       "layer": "depth",
       "shadow": null
     },
@@ -3414,20 +4979,20 @@
       "layer": "deck",
       "shadow": null
     },
-    "rim2-spire-60": {
-      "id": "rim2-spire-60",
-      "file": "props/spire.webp",
+    "rim2-crag-35": {
+      "id": "rim2-crag-35",
+      "file": "props/crag.webp",
       "cell": [
-        402,
-        389
+        464,
+        191
       ],
       "anchor": [
-        201,
-        381
+        232,
+        187
       ],
-      "worldHeight": 404,
-      "worldWidth": 418,
-      "layer": "depth",
+      "worldHeight": 236,
+      "worldWidth": 573,
+      "layer": "deck",
       "shadow": null
     },
     "rim2-rock-72": {
@@ -3446,19 +5011,19 @@
       "layer": "depth",
       "shadow": null
     },
-    "rim2-spire-35": {
-      "id": "rim2-spire-35",
-      "file": "props/spire.webp",
+    "rim2-rock-60": {
+      "id": "rim2-rock-60",
+      "file": "props/rock.webp",
       "cell": [
-        402,
-        389
+        333,
+        225
       ],
       "anchor": [
-        201,
-        381
+        167,
+        221
       ],
-      "worldHeight": 236,
-      "worldWidth": 244,
+      "worldHeight": 404,
+      "worldWidth": 598,
       "layer": "depth",
       "shadow": null
     },
@@ -3478,70 +5043,6 @@
       "layer": "depth",
       "shadow": null
     },
-    "rim3-snow-ridge-72": {
-      "id": "rim3-snow-ridge-72",
-      "file": "props/snow-ridge.webp",
-      "cell": [
-        459,
-        321
-      ],
-      "anchor": [
-        230,
-        315
-      ],
-      "worldHeight": 485,
-      "worldWidth": 694,
-      "layer": "deck",
-      "shadow": null
-    },
-    "rim3-snow-ridge-35": {
-      "id": "rim3-snow-ridge-35",
-      "file": "props/snow-ridge.webp",
-      "cell": [
-        459,
-        321
-      ],
-      "anchor": [
-        230,
-        315
-      ],
-      "worldHeight": 236,
-      "worldWidth": 337,
-      "layer": "deck",
-      "shadow": null
-    },
-    "rim3-crag-47": {
-      "id": "rim3-crag-47",
-      "file": "props/crag.webp",
-      "cell": [
-        464,
-        191
-      ],
-      "anchor": [
-        232,
-        187
-      ],
-      "worldHeight": 316,
-      "worldWidth": 768,
-      "layer": "deck",
-      "shadow": null
-    },
-    "rim3-snow-ridge-47": {
-      "id": "rim3-snow-ridge-47",
-      "file": "props/snow-ridge.webp",
-      "cell": [
-        459,
-        321
-      ],
-      "anchor": [
-        230,
-        315
-      ],
-      "worldHeight": 316,
-      "worldWidth": 452,
-      "layer": "deck",
-      "shadow": null
-    },
     "rim3-spire-47": {
       "id": "rim3-spire-47",
       "file": "props/spire.webp",
@@ -3558,20 +5059,20 @@
       "layer": "depth",
       "shadow": null
     },
-    "rim3-crag-35": {
-      "id": "rim3-crag-35",
-      "file": "props/crag.webp",
+    "rim3-spire-60": {
+      "id": "rim3-spire-60",
+      "file": "props/spire.webp",
       "cell": [
-        464,
-        191
+        402,
+        389
       ],
       "anchor": [
-        232,
-        187
+        201,
+        381
       ],
-      "worldHeight": 236,
-      "worldWidth": 573,
-      "layer": "deck",
+      "worldHeight": 404,
+      "worldWidth": 418,
+      "layer": "depth",
       "shadow": null
     },
     "rim3-snow-ridge-60": {
@@ -3606,20 +5107,84 @@
       "layer": "depth",
       "shadow": null
     },
-    "rim3-spire-35": {
-      "id": "rim3-spire-35",
-      "file": "props/spire.webp",
+    "rim3-snow-ridge-35": {
+      "id": "rim3-snow-ridge-35",
+      "file": "props/snow-ridge.webp",
       "cell": [
-        402,
-        389
+        459,
+        321
       ],
       "anchor": [
-        201,
-        381
+        230,
+        315
       ],
       "worldHeight": 236,
-      "worldWidth": 244,
-      "layer": "depth",
+      "worldWidth": 337,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim3-crag-47": {
+      "id": "rim3-crag-47",
+      "file": "props/crag.webp",
+      "cell": [
+        464,
+        191
+      ],
+      "anchor": [
+        232,
+        187
+      ],
+      "worldHeight": 316,
+      "worldWidth": 768,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim3-crag-60": {
+      "id": "rim3-crag-60",
+      "file": "props/crag.webp",
+      "cell": [
+        464,
+        191
+      ],
+      "anchor": [
+        232,
+        187
+      ],
+      "worldHeight": 404,
+      "worldWidth": 981,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim3-snow-ridge-47": {
+      "id": "rim3-snow-ridge-47",
+      "file": "props/snow-ridge.webp",
+      "cell": [
+        459,
+        321
+      ],
+      "anchor": [
+        230,
+        315
+      ],
+      "worldHeight": 316,
+      "worldWidth": 452,
+      "layer": "deck",
+      "shadow": null
+    },
+    "rim3-crag-35": {
+      "id": "rim3-crag-35",
+      "file": "props/crag.webp",
+      "cell": [
+        464,
+        191
+      ],
+      "anchor": [
+        232,
+        187
+      ],
+      "worldHeight": 236,
+      "worldWidth": 573,
+      "layer": "deck",
       "shadow": null
     },
     "rim3-crag-72": {
@@ -3638,195 +5203,35 @@
       "layer": "deck",
       "shadow": null
     },
-    "detail-grass-8": {
-      "id": "detail-grass-8",
-      "file": "props/grass.webp",
+    "rim3-spire-35": {
+      "id": "rim3-spire-35",
+      "file": "props/spire.webp",
       "cell": [
-        357,
-        250
+        402,
+        389
       ],
       "anchor": [
-        179,
-        245
+        201,
+        381
       ],
-      "worldHeight": 54,
-      "worldWidth": 77,
-      "layer": "deck",
+      "worldHeight": 236,
+      "worldWidth": 244,
+      "layer": "depth",
       "shadow": null
     },
-    "detail-flowers-10": {
-      "id": "detail-flowers-10",
-      "file": "props/flowers.webp",
+    "rim3-snow-ridge-72": {
+      "id": "rim3-snow-ridge-72",
+      "file": "props/snow-ridge.webp",
       "cell": [
-        361,
-        249
+        459,
+        321
       ],
       "anchor": [
-        181,
-        244
+        230,
+        315
       ],
-      "worldHeight": 67,
-      "worldWidth": 97,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-flowers-4": {
-      "id": "detail-flowers-4",
-      "file": "props/flowers.webp",
-      "cell": [
-        361,
-        249
-      ],
-      "anchor": [
-        181,
-        244
-      ],
-      "worldHeight": 27,
-      "worldWidth": 39,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-rock-10": {
-      "id": "detail-rock-10",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 67,
-      "worldWidth": 99,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-rock-8": {
-      "id": "detail-rock-8",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 54,
-      "worldWidth": 80,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-rock-4": {
-      "id": "detail-rock-4",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 27,
-      "worldWidth": 40,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-grass-10": {
-      "id": "detail-grass-10",
-      "file": "props/grass.webp",
-      "cell": [
-        357,
-        250
-      ],
-      "anchor": [
-        179,
-        245
-      ],
-      "worldHeight": 67,
-      "worldWidth": 96,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-crystal-8": {
-      "id": "detail-crystal-8",
-      "file": "props/crystal.webp",
-      "cell": [
-        302,
-        453
-      ],
-      "anchor": [
-        151,
-        444
-      ],
-      "worldHeight": 54,
-      "worldWidth": 36,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-flowers-8": {
-      "id": "detail-flowers-8",
-      "file": "props/flowers.webp",
-      "cell": [
-        361,
-        249
-      ],
-      "anchor": [
-        181,
-        244
-      ],
-      "worldHeight": 54,
-      "worldWidth": 78,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-oats-8": {
-      "id": "detail-oats-8",
-      "file": "props/oats.webp",
-      "cell": [
-        533,
-        424
-      ],
-      "anchor": [
-        267,
-        416
-      ],
-      "worldHeight": 54,
-      "worldWidth": 68,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-rock-6": {
-      "id": "detail-rock-6",
-      "file": "props/rock.webp",
-      "cell": [
-        333,
-        225
-      ],
-      "anchor": [
-        167,
-        221
-      ],
-      "worldHeight": 40,
-      "worldWidth": 59,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-flowers-6": {
-      "id": "detail-flowers-6",
-      "file": "props/flowers.webp",
-      "cell": [
-        361,
-        249
-      ],
-      "anchor": [
-        181,
-        244
-      ],
-      "worldHeight": 40,
-      "worldWidth": 58,
+      "worldHeight": 485,
+      "worldWidth": 694,
       "layer": "deck",
       "shadow": null
     },
@@ -3846,6 +5251,86 @@
       "layer": "deck",
       "shadow": null
     },
+    "detail-rock-4": {
+      "id": "detail-rock-4",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 27,
+      "worldWidth": 40,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-crystal-6": {
+      "id": "detail-crystal-6",
+      "file": "props/crystal.webp",
+      "cell": [
+        302,
+        453
+      ],
+      "anchor": [
+        151,
+        444
+      ],
+      "worldHeight": 40,
+      "worldWidth": 27,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-rock-6": {
+      "id": "detail-rock-6",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 40,
+      "worldWidth": 59,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-oats-6": {
+      "id": "detail-oats-6",
+      "file": "props/oats.webp",
+      "cell": [
+        533,
+        424
+      ],
+      "anchor": [
+        267,
+        416
+      ],
+      "worldHeight": 40,
+      "worldWidth": 50,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-oats-4": {
+      "id": "detail-oats-4",
+      "file": "props/oats.webp",
+      "cell": [
+        533,
+        424
+      ],
+      "anchor": [
+        267,
+        416
+      ],
+      "worldHeight": 27,
+      "worldWidth": 34,
+      "layer": "deck",
+      "shadow": null
+    },
     "detail-crystal-10": {
       "id": "detail-crystal-10",
       "file": "props/crystal.webp",
@@ -3859,6 +5344,38 @@
       ],
       "worldHeight": 67,
       "worldWidth": 45,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-rock-10": {
+      "id": "detail-rock-10",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 67,
+      "worldWidth": 99,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-grass-8": {
+      "id": "detail-grass-8",
+      "file": "props/grass.webp",
+      "cell": [
+        357,
+        250
+      ],
+      "anchor": [
+        179,
+        245
+      ],
+      "worldHeight": 54,
+      "worldWidth": 77,
       "layer": "deck",
       "shadow": null
     },
@@ -3878,8 +5395,24 @@
       "layer": "deck",
       "shadow": null
     },
-    "detail-oats-6": {
-      "id": "detail-oats-6",
+    "detail-grass-10": {
+      "id": "detail-grass-10",
+      "file": "props/grass.webp",
+      "cell": [
+        357,
+        250
+      ],
+      "anchor": [
+        179,
+        245
+      ],
+      "worldHeight": 67,
+      "worldWidth": 96,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-oats-8": {
+      "id": "detail-oats-8",
       "file": "props/oats.webp",
       "cell": [
         533,
@@ -3889,8 +5422,88 @@
         267,
         416
       ],
+      "worldHeight": 54,
+      "worldWidth": 68,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-flowers-6": {
+      "id": "detail-flowers-6",
+      "file": "props/flowers.webp",
+      "cell": [
+        361,
+        249
+      ],
+      "anchor": [
+        181,
+        244
+      ],
       "worldHeight": 40,
-      "worldWidth": 50,
+      "worldWidth": 58,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-rock-8": {
+      "id": "detail-rock-8",
+      "file": "props/rock.webp",
+      "cell": [
+        333,
+        225
+      ],
+      "anchor": [
+        167,
+        221
+      ],
+      "worldHeight": 54,
+      "worldWidth": 80,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-flowers-8": {
+      "id": "detail-flowers-8",
+      "file": "props/flowers.webp",
+      "cell": [
+        361,
+        249
+      ],
+      "anchor": [
+        181,
+        244
+      ],
+      "worldHeight": 54,
+      "worldWidth": 78,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-flowers-4": {
+      "id": "detail-flowers-4",
+      "file": "props/flowers.webp",
+      "cell": [
+        361,
+        249
+      ],
+      "anchor": [
+        181,
+        244
+      ],
+      "worldHeight": 27,
+      "worldWidth": 39,
+      "layer": "deck",
+      "shadow": null
+    },
+    "detail-flowers-10": {
+      "id": "detail-flowers-10",
+      "file": "props/flowers.webp",
+      "cell": [
+        361,
+        249
+      ],
+      "anchor": [
+        181,
+        244
+      ],
+      "worldHeight": 67,
+      "worldWidth": 97,
       "layer": "deck",
       "shadow": null
     },
@@ -3926,8 +5539,8 @@
       "layer": "deck",
       "shadow": null
     },
-    "detail-crystal-6": {
-      "id": "detail-crystal-6",
+    "detail-crystal-8": {
+      "id": "detail-crystal-8",
       "file": "props/crystal.webp",
       "cell": [
         302,
@@ -3937,24 +5550,8 @@
         151,
         444
       ],
-      "worldHeight": 40,
-      "worldWidth": 27,
-      "layer": "deck",
-      "shadow": null
-    },
-    "detail-oats-4": {
-      "id": "detail-oats-4",
-      "file": "props/oats.webp",
-      "cell": [
-        533,
-        424
-      ],
-      "anchor": [
-        267,
-        416
-      ],
-      "worldHeight": 27,
-      "worldWidth": 34,
+      "worldHeight": 54,
+      "worldWidth": 36,
       "layer": "deck",
       "shadow": null
     }
