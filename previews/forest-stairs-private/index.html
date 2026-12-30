@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ลานนาฬิกาแดด • UPCLASS Online</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{background:#081715;color:#fff0ca;font:15px Tahoma,system-ui,sans-serif;margin:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+main{position:relative;width:100vw;height:100dvh;isolation:isolate;background:#132722}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#031912b5,transparent 64%),linear-gradient(0deg,#061412aa,transparent 24%,transparent 76%,#06141299)}
+#shade.live{background:linear-gradient(0deg,#071913a8,transparent 18%,transparent 80%,#071913ad)}
+header,footer,#top{position:absolute;display:flex;align-items:center;gap:12px}
+header{top:4%;left:4%;font:bold 13px Georgia;color:#ffda8b;letter-spacing:2px}
+small{font:13px Tahoma,system-ui;color:#bbd7c8;letter-spacing:0}
+button,select{font:bold 15px Tahoma,system-ui;cursor:pointer;color:#ffeec7;background:#163b33;border:1px solid #a5905c;border-radius:8px;padding:9px 15px}
+button:hover,select:hover{background:#285543}button:focus-visible,select:focus-visible{outline:3px solid #9dffe3}
+button.gold{background:linear-gradient(#ffe29c,#eeb75d);color:#3e2616;border:1px solid #ffe5ac;box-shadow:inset 0 0 0 2px #ab722862}
+button.gold:hover{filter:brightness(1.1)}
+#panel{position:absolute;width:min(398px,43vw);top:48%;left:5%;transform:translateY(-50%);padding:28px;background:linear-gradient(140deg,#153e33f7,#081f1afa);border:1px solid #caab65;border-radius:18px;box-shadow:0 16px 50px #00121080,inset 0 0 0 5px #0d211e,inset 0 0 0 6px #e5c48150}
+h1{font-size:clamp(20px,2.25vw,30px);margin:9px 0 3px;line-height:1.35}
+h2{color:#ffcc7f;font:700 13px system-ui;letter-spacing:1px;margin:0}
+p{line-height:1.6;color:#c3dfcb;font-size:14px;margin:8px 0 18px}
+#picker{display:grid;gap:10px;margin:12px 0}
+label{display:flex;justify-content:space-between;align-items:center}select{width:65%;font-size:14px}
+#actions{display:flex;gap:8px}#actions button{flex:1}#panel small{display:block;margin-top:14px;text-align:center}
+#top{top:18px;right:2%}#top button{font-size:13px}
+footer{bottom:2%;left:50%;transform:translateX(-50%);justify-content:center;white-space:nowrap;padding:10px 18px;border-radius:11px;background:#081f1bee;border:1px solid #b59754;font-size:14px}
+kbd{font:bold 13px system-ui;color:#ffcf76}footer span{margin-left:4px;color:#9ce7de}
+#hud{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:min(42vw,580px);text-align:center;pointer-events:none}
+#name{font-size:18px;text-shadow:0 2px 3px black;font-weight:bold}#hero{position:absolute;left:2%;top:20px;width:21%;max-width:260px;pointer-events:none}
+#hud,#hero{background:linear-gradient(#102e28f5,#071e1af2);padding:10px 16px;border:1px solid #c6ac70;border-radius:12px}
+.bar{position:relative;height:17px;border-radius:5px;overflow:hidden;background:#352427;box-shadow:0 0 0 1px #010d0b;margin:6px 0}
+.bar i{display:block;height:100%;background:linear-gradient(#ff9271,#ce3b28 70%)}.bar b{position:absolute;inset:0;text-align:center;font:bold 12px/17px system-ui;color:white;text-shadow:0 1px 3px #000}
+.bar #shell{background:linear-gradient(#e6ecec,#728995)}
+#call{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#371810ed;color:#ffe7a2;padding:6px 18px;border-radius:20px;white-space:nowrap;font-weight:bold}
+#call:empty,[hidden]{display:none!important}
+#time{color:#ffe6a7;float:right;font:bold 15px system-ui}
+@media(max-height:650px),(max-width:950px){#panel{padding:16px;top:48%}header{display:none}#hud,#hero{top:6px;padding:5px 8px;font-size:12px}#name{font-size:14px}footer{font-size:12px;gap:7px;padding:7px}#top{gap:4px;top:7px}#top button{padding:7px}p{margin:6px 0}#time{font-size:12px}}
+</style></head>
+<body><main><canvas id="canvas"></canvas><div id="shade"></div>
+<header id="brand">UPCLASS ONLINE <small>บันไดป่า　/　ลานนาฬิกาแดด</small></header>
+<div id="hero" hidden><b>Warrior · Lv.22</b><span id="time"></span><div class="bar"><i id="life"></i><b id="hp"></b></div><small id="mode"></small></div>
+<div id="hud" hidden><div id="name"></div><div class="bar"><i id="red"></i><b id="health"></b></div><div class="bar"><i id="shell"></i><b id="shield"></b></div><div id="call"></div></div>
+<div id="top" hidden><button id="pause">พักเกม · Esc</button><button id="reset">เริ่มใหม่</button></div>
+<section id="panel"><h2 id="tag">ห้องส่วนตัว　 /　 บอส Lv.22</h2>
+<h1 id="title">ราชินีเคียวเมเปิลชาด</h1>
+<p id="hint">กำลังเตรียมสนาม…</p>
+<div id="picker" hidden>
+<label>เริ่มที่<select id="phase"><option value="1">เฟส 1　·　HP 100%</option><option value="2">เฟส 2　·　HP 70%</option><option value="3">เฟส 3　·　HP 40%</option></select></label>
+<label>พลังโจมตี<select id="power"><option value="1">×1　ปกติ</option><option value="3">×3　ซ้อมคนเดียว</option><option value="10">×10　ลองทุกเฟสเร็ว</option></select></label></div>
+<div id="actions"><button class="gold" id="start" hidden>เข้าสู้</button><button id="resume" hidden>เล่นต่อ</button></div>
+<small>เฉพาะเครื่องนี้ · ไม่มีดรอป · ไม่บันทึกลงตัวละครจริง</small></section>
+<footer><div><kbd>WASD / คลิกขวา</kbd> เดิน</div><div><kbd>คลิกซ้าย / Space</kbd> กดค้างฟัน</div><div><kbd>Q</kbd> กวาด<span id="q"></span></div><div><kbd>Shift</kbd> พุ่ง<span id="dash"></span></div><div><kbd>E</kbd> ยาซ้อม<span id="e"></span></div></footer>
+</main><script id="spec" type="application/json">/*spec*/</script><script src="play.js"></script></body></html>
