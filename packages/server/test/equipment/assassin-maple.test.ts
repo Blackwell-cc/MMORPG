@@ -91,7 +91,7 @@ test("G7.138 All existing set families and sword tiers have matching Assassin ha
  assert.ok(guardian && guardian.kind==="dagger" && guardian.slot==="right-hand");
  assert.equal(SET_BY_ID[guardian.id],"guardian");
  const nativeHands=FOREST_GEAR.filter(g=>g.kind==="dagger" && g.id!==guardian.id && FOREST_GEAR.some(off=>off.kind==="offDagger" && off.level===g.level && SET_BY_ID[off.id]===SET_BY_ID[g.id]));
- const families=new Set(nativeHands.map(g=>SET_BY_ID[g.id]).filter(Boolean));
+ const families=new Set(nativeHands.flatMap(g=>SET_BY_ID[g.id] ? [SET_BY_ID[g.id]!] : []));
  const supported=new Set<string>([...families,"guardian"]);
  assert.deepEqual(supported,new Set(Object.keys(SETS)));
  for(const gear of FOREST_GEAR){
