@@ -101,7 +101,8 @@ test("กฎเดียวทุกประตู: กลางวง ระ�
     }
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= layout.width && box.y + box.h <= layout.height, `${name} ล้นแมพ`);
   }
-  assert.deepEqual(under.sort(), ["embercliff-flats-01/north-trail", "forest-stairs-01/moss-pass", "jadecrag-valley-01/north-trail", "shadowveil-pavilion-01/north-trail", "winterstorm-pass-01/north-trail"]);
+  assert.deepEqual(under.sort(), ["embercliff-flats-01/north-trail", "forest-stairs-01/moss-pass", "frostglass-basin-01/shadow-north", "jadecrag-valley-01/north-trail", "moon-mirror-01/pollen-lanterns", "pollen-bells-01/wind-pennants",
+    "shadowveil-pavilion-01/north-trail", "thunder-plateau-01/tower-pass", "wind-rise-01/sun-banners", "winterstorm-pass-01/north-trail"]);
 });
 
 test("ยืนที่วง: ป้ายอยู่ในจอทั้งใบ ไม่อยู่ใต้กรอบ HUD ทุกประตู ทุกขนาดจอ", () => {
