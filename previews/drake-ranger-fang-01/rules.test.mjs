@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
+import {ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
 const mob=(id,x,y)=>({id,spawnSeq:1,state:{x,y},def:{bodyRadius:16},alive:true,shieldedFrom:()=>false})
 const flight=()=>({pierced:new Set(),ray:{x:0,y:0,length:760,dx:1,dy:0}})
 test('board rank endpoints and curve',()=>{
@@ -86,4 +86,40 @@ test('only the shooter can detonate a live triple mark and only once on a confir
   assert.equal(shatter(b,m,5000),false)
   m.spawnSeq++
   assert.equal(shatter(b,m,300),false)
+})
+
+test('flare endpoints and single cast target budget',()=>{
+  assert.deepEqual(flareStats(1),{first:145,second:65,targets:5,mp:15,radius:164,delay:450})
+  assert.deepEqual(flareStats(10),{first:235,second:110,targets:6,mp:21,radius:164,delay:450})
+  const group=Array.from({length:8},(_,i)=>mob('m'+i,i*12,0))
+  const f=ignite(group[3],10,50),hits=[]
+  const strike=(m,i,dmg)=>hits.push([m.id,i,dmg])
+  eruption(f,1,group,()=>true,strike)
+  assert.equal(hits.length,6)
+  assert.deepEqual(hits[0],['m3',0,235])
+  group[3].alive=false
+  eruption(f,2,group,()=>true,strike)
+  eruption(f,2,group,()=>true,strike)
+  assert.equal(hits.length,11)
+  assert.equal(new Set(hits.map(h=>h[0])).size,6)
+  assert.equal(new Set(hits.map(h=>h[1])).size,11)
+  assert.ok(hits.slice(6).every(h=>h[2]===110))
+})
+test('flare stays on ground, rechecks range, cover, death, respawn and newcomers',()=>{
+  const lock=mob('a',10,0),moving=mob('b',12,0),stay=mob('c',20,0)
+  const revive=mob('d',58,0),late=mob('e',175,0),wall=mob('f',33,0)
+  const mobs=[wall,revive,late,lock,stay,moving],f=ignite(lock,1,0),owner={},hits=[]
+  function strike(m,i,dmg){
+    hits.push([m.id,dmg,flareFracture(f,owner,m,i<5?0:450)?.count])
+  }
+  eruption(f,1,mobs,m=>m!==wall,strike)
+  assert.equal(hits.length,4)
+  lock.alive=false; lock.state.x=999
+  moving.state.x=175; revive.spawnSeq++; late.state.x=174
+  eruption(f,2,mobs,m=>m!==wall,strike)
+  assert.deepEqual(hits.slice(4),[['c',65,undefined],['e',65,1]])
+  assert.equal(stacks(owner,stay,451),1)
+  assert.equal(stacks(owner,revive,451),0)
+  assert.equal(stacks(owner,stay,5000),0)
+  assert.equal(stacks(owner,late,5000),1)
 })

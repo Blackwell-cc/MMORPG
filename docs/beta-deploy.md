@@ -236,7 +236,7 @@ release.sh back <ref เดิม>
 - ทำเองตอนไหนก็ได้ (เปิดเซิร์ฟเวอร์ค้างไว้ได้): `npm run beta:backup` · ดูรายการ: `npm run beta:backup -- --list` · เลือกที่เก็บ: `--dir <โฟลเดอร์>`
 - ชุดสำรองถ่ายแบบสม่ำเสมอ (SQLite `VACUUM INTO`) ไม่ได้ก๊อปไฟล์ดิบระหว่างเขียน
 - ชื่อชุดสำรองมีวันเวลาแบบสากล (UTC) ช้ากว่าเวลาไทย 7 ชั่วโมง เช่น `beta-20261217-182856.sqlite` = 18 ธ.ค. 01:28 เวลาไทย
-- ควรก๊อปโฟลเดอร์สำรองไปเก็บอีกที่ด้วย (ดิสก์อื่นหรือคลาวด์ที่แชมป์ใช้อยู่)
+- เก็บอีกที่นอกเครื่องเช่า: ดู [ดึงชุดสำรองมาเก็บที่คอม](#pull-backup)
 
 **กู้คืน** (เช่นเซฟเสียหรืออยากย้อนเวลา):
 
@@ -253,6 +253,69 @@ release.sh back <ref เดิม>
 ไฟล์ `…before-restore-<เวลา>` ไม่ถูกลบเอง (พร้อม `-wal` `-shm` ชื่อเดียวกันถ้ามี) · เปิดเกมแล้วเห็นตัวละครครบ ค่อยลบเองได้
 ไฟล์ `.bad` ในโฟลเดอร์สำรอง (ชุดที่ตรวจไม่ผ่าน) เก็บไว้แค่ไฟล์ล่าสุด · ดูสาเหตุแล้วลบเองได้
 ทดสอบแล้ว: สำรองระหว่างเซิร์ฟเวอร์เปิด → กู้คืน → เซิร์ฟเวอร์อ่านตัวละครเดิมได้ (`packages/server/test/beta/backup.test.ts`)
+
+<a id="pull-backup"></a>
+### ดึงชุดสำรองมาเก็บที่คอม (G17.62)
+
+เครื่องเช่าสำรองเองวันละครั้ง แต่ชุดสำรองอยู่ในเครื่องเดียวกับเกม ตัวนี้ดึงชุดล่าสุดมาไว้ที่คอมอีกที่ เกมเปิดอยู่ก็ดึงได้
+
+**1. ตั้งค่าครั้งเดียว** สร้าง `%USERPROFILE%\.upclass\server.json` (ค่าจริงอยู่ในไฟล์นี้ที่เดียว **ห้ามใส่ในคลัง**)
+
+```json
+{ "host": "<ที่อยู่เครื่อง>", "user": "<ผู้ใช้>", "key": "C:/<พาธกุญแจ>", "to": "D:/<โฟลเดอร์เก็บ>" }
+```
+
+- ไม่ใส่ `to` = เก็บที่ `%USERPROFILE%\.upclass\backups` · ใส่เพิ่มได้: `port` (22) `backups` (`/srv/upclass/backups`)
+- ใช้โฟลเดอร์แยกสำหรับงานนี้ และต้องเคยต่อเครื่องเช่าด้วย ssh จากคอมนี้แล้ว (ตัวดึงไม่ยอมต่อเครื่องที่ยังไม่รู้จัก)
+
+**2. ดึง**
+
+```powershell
+node tools/server/pull-backup.mjs
+```
+
+- ตรวจทุกครั้ง: ไฟล์ตรงกับต้นทาง เปิดได้ และนับตัวละครกับกิลด์ · ไม่ผ่าน = ไม่นับเป็นชุดสำรอง ชุดเดิมอยู่ครบ
+- เก็บทุกชุดของ 14 วันล่าสุดที่มีชุดสำรอง และชุดแรกของทุกสัปดาห์ · ลบเฉพาะไฟล์ชื่อ `game-YYYYMMDD-HHMMSS.sqlite` ในโฟลเดอร์นี้
+- ขึ้น **"ต้องดู"** = ชุดบนเครื่องเช่าเก่าเกิน 30 ชั่วโมง หรือตัวละครหายเกินครึ่ง (กรณีหลังจะไม่ลบชุดเก่า)
+- ผลรอบล่าสุดอยู่ใน `last-pull.txt` ในโฟลเดอร์เก็บ
+
+**3. ซ้อมกู้คืน** เปิดสำเนาของชุดล่าสุดเป็นเกมบนคอมนี้ (127.0.0.1 พอร์ตว่าง) เทียบจำนวนแถวทุกตารางกับต้นฉบับ แล้วปิดเอง · ใส่พาธไฟล์ต่อท้ายได้ถ้าจะซ้อมชุดอื่น
+
+```powershell
+node tools/server/pull-backup.mjs rehearse
+```
+
+**4. ให้ Windows ดึงเองทุก 3 ชั่วโมง** (เจ้าของกดเองครั้งเดียว) รันจากโฟลเดอร์คลัง: คัดลอกตัวดึงไปไว้นอกโฟลเดอร์งานก่อน แล้วตั้งเวลา
+
+```powershell
+Copy-Item tools\server\pull-backup.mjs "$env:USERPROFILE\.upclass\pull-backup.mjs"
+```
+
+```powershell
+Register-ScheduledTask -TaskName "UPCLASS pull backup" `
+  -Action (New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless `"$((Get-Command node).Source)`" `"$env:USERPROFILE\.upclass\pull-backup.mjs`"") `
+  -Trigger (New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Hours 3)) `
+  -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30))
+```
+
+- ไม่มีหน้าต่างเด้ง · ทำงานตอนเปิดคอมและเข้าสู่ระบบ Windows อยู่ · ปิดคอมเลยเวลาไป = ทำทันทีที่เปิด
+- ดูว่าทำงานจริงที่ `last-pull.txt` เท่านั้น ช่องผลลัพธ์ของ Windows จะขึ้นว่าสำเร็จเสมอ
+- แก้ตัวดึงในคลังแล้ว ต้องคัดลอกใหม่ · เลิกใช้: `Unregister-ScheduledTask -TaskName "UPCLASS pull backup"`
+
+**5. กู้คืนกลับขึ้นเครื่องเช่า** (ผู้เล่นที่เล่นหลังเวลาในชื่อชุดสำรองจะเสียส่วนนั้น ให้เจ้าของตัดสินก่อน) · **ขั้นนี้ยังไม่ได้ลองบนเครื่องเช่าจริง**
+
+1. ซ้อมชุดที่จะใช้ด้วยข้อ 3 ให้ผ่านก่อน แล้วส่งไฟล์ขึ้นเครื่องเช่าด้วย `scp` ไปไว้ที่ `/srv/upclass/tmp/`
+2. เข้าเครื่องเช่าด้วยผู้ใช้ `upclass` แล้ว `cd` ไปโฟลเดอร์รุ่นที่เปิดอยู่ (ดูจาก `release.sh status`)
+3. ปิดเกม ดูก่อนว่าจะกู้ชุดไหน กู้จริง แล้วเปิดเกม:
+
+```bash
+systemctl --user stop 'upclass-beta-*'
+UPCLASS_ENV_FILE=/srv/upclass/account.env node tools/beta-restore.mjs /srv/upclass/tmp/<ไฟล์>
+UPCLASS_ENV_FILE=/srv/upclass/account.env node tools/beta-restore.mjs /srv/upclass/tmp/<ไฟล์> --yes
+node /srv/upclass/bin/boot.mjs
+```
+
+เครื่องเช่าหายทั้งเครื่อง: ตั้งเครื่องใหม่ตาม [ตั้งเครื่องเช่า Linux](#ตั้งเครื่องเช่า-linux-g1759-g1761) ก่อน แล้วทำข้อ 3 · **ตัวดึงเก็บแค่เซฟ** ไฟล์ค่าตั้ง `account.env` (รหัสเชิญ สวิตช์แผนที่) และความเห็นผู้เล่นไม่ได้มาด้วย
 
 ## สุขภาพเซิร์ฟเวอร์และบันทึก
 
