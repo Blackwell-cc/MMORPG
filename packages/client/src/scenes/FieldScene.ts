@@ -94,6 +94,7 @@ import { waterBetween } from "../logic/auto-water.ts";
 import { AwayWatch } from "../logic/away.ts";
 import { clearTarget, sightFor } from "../logic/clear-target.ts";
 import { FRAME_BROKEN, FRAME_BROKEN_EVENT, FrameGuard } from "../logic/frame-guard.ts";
+import { clientErrors } from "../logic/client-errors.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
@@ -1379,7 +1380,10 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G17.44) เฟรมเดียวพัง = ข้ามเฟรมนั้น เล่นต่อ · พังติดกันนาน = กล่องเดิมของการเชื่อมต่อ ให้รีเฟรช */
   private readonly frameGuard = new FrameGuard(
-    (err) => console.error("[field] a frame failed", err),
+    (err) => {
+      console.error("[field] a frame failed", err);
+      clientErrors.report("frame", err); // (G9.124)
+    },
     (on) => this.frameBroken(on),
   );
   /** (G9.123) จอโหลดเปลี่ยนแมพบังกล่องข้อความอยู่: จอโหลดขึ้นปุ่มลองใหม่ (โหลดหน้าใหม่) เอง */
