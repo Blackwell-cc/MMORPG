@@ -11,7 +11,7 @@
 | ป่าและผลึก | เนินรวงลม | [01–06](wind-rise-01.png) |
 | ป่าและผลึก | หุบสนระฆังเก่า | [01–06](bell-pines-01.png) |
 | ป่าและผลึก | แอ่งจันทร์สะท้อน | [01–06](moon-mirror-01.png) |
-| [ภูเขาและซากนคร](../monster-map-proposals-mid.md) | เนินเหมยชายสน | [01–06](plum-ridge-01.png) |
+| [ภูเขาและซากนคร](../monster-map-proposals-mid.md) | เนินเหมยชายสน | [V2 Lv.11–15 รอตรวจ](../plum-ridge-monster-review/README.md) · [V1](plum-ridge-01.png) |
 | ภูเขาและซากนคร | ซากนครสุริยศิลา | [01–06](sun-ruins-01.png) |
 | ภูเขาและซากนคร | ป่าพฤกษาบรรพกาล | [01–06](wildwood-01.png) |
 | ภูเขาและซากนคร | ที่ราบอัสนีบาต | [01–06](thunder-plateau-01.png) |
