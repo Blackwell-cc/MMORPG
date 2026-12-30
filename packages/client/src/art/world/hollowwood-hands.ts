@@ -17,6 +17,13 @@ type HandFit =
   | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  "bp-warrior-3":{kind:"sword",hilt:[60,197],angle:45,scale:.74},
+  "bp-warrior-4":{kind:"shield",size:183},
+  "bp-mage-4":{kind:"spellbook",angle:-7,width:103,height:111},
+  "bp-cleric-4":{kind:"spellbook",angle:-6,width:103,height:111},
+  "bp-mage-3":{kind:"staff",grip:[108,140],jewel:[207,29],angle:-40,width:.94,length:1.17},
+  "bp-cleric-3":{kind:"staff",grip:[109,144],jewel:[183,59],angle:-44,width:.93,length:1.16},
+  "bp-archer-3":{kind:"bow",grip:[155,151],top:[213,29],bottom:[41,222],offset:60,clip:"M0 0H256V256H0Z"},
   "guardian-dagger":{kind:"dagger"},
   "guardian-sword":{kind:"sword",worn:true},
   "guardian-staff":{kind:"staff",worn:true},

@@ -81,6 +81,8 @@ export interface TurnSense {
 export interface PendingAttack {
   actionId: string;
   landed?: boolean;
+  // Locked direction and distance. Never follow a moving player mid-flight.
+  flight?: { angle:number; total:number; start:number; moved:number };
   // Wind Rise projectiles retain the original line and a per-pass contact ledger.
   sweep?: { distance:number; pass:number; hit:Set<string>; turn:number; blocked?:boolean };
   move: MoveDef;
@@ -147,6 +149,12 @@ export class MonsterBrain {
   private recoverUntil = 0;
   private flareCount = 0;
   private offBalanceUntil = 0;
+  private shellUsed=false;
+  absorbShell(hit:number) {
+    if(hit<=0 || this.def.codexKey!=="bp-pine-snail" || this.shellUsed)return hit;
+    this.shellUsed=true;
+    return Math.max(1,Math.round(hit/2));
+  }
   shieldFactor(now:number) {
     if(this.def.codexKey==="grove-amber-cleft" || this.def.codexKey==="mill-shale-gecko")return now<this.offBalanceUntil ? 1.25 : 1;
     if(this.def.codexKey==="camp-coal-pot")return now<this.offBalanceUntil ? 1.30 : 1;
@@ -529,6 +537,7 @@ export class MonsterBrain {
         }
         this.home = spot;
         this.spawnSeq += 1;
+        this.shellUsed=false;
         this.mageChillUntil = this.lanceChillUntil = 0;
         this.reset(host);
       }
@@ -556,7 +565,18 @@ export class MonsterBrain {
     }
 
     if (this.attack) {
+      const flight=this.attack.flight;
+      if(flight && now>=flight.start && !rooted){
+        const progress=Math.min(1,(now-flight.start)/(this.attack.resolvesAt-flight.start));
+        const delta=progress*flight.total-flight.moved;
+        this.moveBy(host,delta*Math.cos(flight.angle),delta*Math.sin(flight.angle));
+        flight.moved+=delta;
+      }
       if (now >= this.attack.resolvesAt) {
+        if(flight || this.def.codexKey==="bp-bell-tortoise"){
+          const contact=attackArea(this.attack.move,this.state,flight?.angle??this.state.facing);
+          if(contact)this.attack.area=contact;
+        }
         const attack = this.attack;
         if(attack.sweep && this.windSweep(host,attack,now,rooted)) return;
         this.attack = null;
@@ -564,6 +584,13 @@ export class MonsterBrain {
         if (!rooted && attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
         if(!attack.sweep) host.resolveMonsterAttack(this, attack);
         const key=this.def.codexKey;
+        if(flight && !rooted){
+          if(key==="bp-crest-pecker")this.startCharge({kind:"charge",distance:145,ms:760},flight.angle+Math.PI,now);
+          if(key==="bp-needle-fin"){
+            const back=Math.min(390,distance(this.state,this.home));
+            if(back>0)this.startCharge({kind:"charge",distance:back,ms:550},Math.atan2(this.home.y-this.state.y,this.home.x-this.state.x),now);
+          }
+        }
         const first=attack.move!==this.def.followup?.move;
         if(key==="stairs-ringtail-civet" && attack.landed)
           this.startCharge({kind:"charge",distance:55,ms:280},this.state.facing+Math.PI,now);
@@ -596,7 +623,7 @@ export class MonsterBrain {
         this.returnDive=false;
         this.startCharge({kind:"charge",distance:65,ms:320},angle+Math.PI,now);
       }
-      if(this.charge && this.def.codexKey==="tower-pennant-bat")return;
+      if(this.charge && (this.def.codexKey==="tower-pennant-bat" || this.def.codexKey?.startsWith("bp-")))return;
     }
 
     if (this.shieldUntil > 0 && (now >= this.shieldUntil || distance(this.home, this.state) <= this.def.wanderRadius)) {
@@ -764,6 +791,16 @@ export class MonsterBrain {
     const area = attackArea(move, this.state, this.state.facing);
     const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession };
     if (area) attack.area = area;
+    const species=this.def.codexKey;
+    if(species==="bp-root-lynx" || species==="bp-crest-pecker" || species==="bp-needle-fin"){
+      const target=host.targetablePlayer(targetSession);
+      if(target){
+        const lynx=species==="bp-root-lynx";
+        const total=Math.max(0,Math.min(step.triggerRange,distance(this.state,target))-(lynx?0:48));
+        attack.flight={angle:Math.atan2(target.y-this.state.y,target.x-this.state.x),total,
+          start:now+(lynx?600:120),moved:0};
+      }
+    }
     if(this.def.codexKey==="wr-whale" || this.def.codexKey==="wr-wyrm"){
       const target=host.targetablePlayer(targetSession);
       attack.sweep={distance:0,pass:0,hit:new Set(),turn:182+(target?Math.hypot(target.x-this.state.x,target.y-this.state.y):0)};
