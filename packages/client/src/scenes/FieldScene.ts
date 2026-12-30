@@ -664,6 +664,7 @@ export class FieldScene extends Phaser.Scene {
       this.cancelMainNavigation();
       this.autoWalk.stopAutoWalk();
     },
+    () => this.clickMove.log?.at(-1)?.stop === "arrived",
   );
   /** (แชมป์ G10.60) ! / ? ของเควสหลักเหนือป้ายชื่อ NPC ที่เป็นจุดหมาย (เฉพาะในเมือง) */
   private mainQuestMark: MainQuestMarker["mark"];
@@ -848,7 +849,7 @@ export class FieldScene extends Phaser.Scene {
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
       // (G10.79) หน้าคุยของเควส: ข้อความหมดแล้วขั้นต่อไปอยู่ที่อื่น = ปุ่ม E "ไปต่อ"
-      talk:(id,title,lines,action)=>{if(!id.startsWith("main-quest-"))this.uiSound("talk");this.talk?.open(id===MAIN_QUEST_NEXT_PAGE?this.questFace(id):id,title,lines,action,undefined,()=>this.questGoOn());this.talkFrom=this.selfPos();},
+      talk:(id,title,lines,action)=>{this.questNav.settle();if(!id.startsWith("main-quest-"))this.uiSound("talk");this.talk?.open(id===MAIN_QUEST_NEXT_PAGE?this.questFace(id):id,title,lines,action,undefined,()=>this.questGoOn());this.talkFrom=this.selfPos();},
       sound:k=>this.uiSound(k),
       // (G10.62) จบเควสหลักตอนสุดท้ายแล้ว: กล่องเควสบอกเป้าถัดไป · เลเวลจากห้อง อาชีพจาก growth (ยังไม่มา = ยังไม่บอก)
       nextGoal:()=>{const lv=this.link.state?.players?.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf});},
@@ -2808,7 +2809,7 @@ export class FieldScene extends Phaser.Scene {
    */
   private handleTownInput(now: number, connected: boolean, esc: boolean): void {
     const me = this.selfPos();
-    const near = nearestInteractable(this.npcs, me);
+    const near = this.questNpcHere(me) ?? nearestInteractable(this.npcs, me);
     if (near?.id !== this.npcInRange) {
       if (this.npcInRange) this.npcSprites.get(this.npcInRange)?.setInRange(false);
       if (near) this.npcSprites.get(near.id)?.setInRange(true);
@@ -2956,6 +2957,7 @@ export class FieldScene extends Phaser.Scene {
   private onInteraction(e: InteractionEvent): void {
     // คำตอบของคำขอที่ไม่รอแล้ว (ตอบซ้ำหลังส่งซ้ำ หรือหมดเวลารอ) ไม่เปิดแผงซ้ำ
     if (!this.pendingInteracts.take(e.requestId)) return;
+    this.questNav.settle();
     this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
     // (คลัง N10) คุยกับเจ้าหน้าที่คลัง: เซิร์ฟเวอร์ส่งของในคลังมาด้วย → เปิดหน้าต่างคลัง
     if (this.storage.onInteraction(e)) return this.openStorage();
@@ -2986,6 +2988,15 @@ export class FieldScene extends Phaser.Scene {
 
   /** NPC ที่เควสเพิ่งเสร็จธุระด้วยและยังยืนอยู่ตรงนี้: E ไปต่อ ไม่เปิดคุยคนเดิมซ้ำ */
   private questNpcDone: string | undefined;
+
+  /** คนของเควสที่อยู่ในระยะคุยมาก่อนคนที่ใกล้กว่า (มีนา ไค ลูน่า ยืนติดกัน) · เสร็จธุระแล้วยังเป็นคนเดิมจนเดินออก */
+  private questNpcHere(me: Vec2 | undefined): NpcDef | undefined {
+    for (const id of [this.townMark?.mark.npcId, this.questNpcDone]) {
+      const n = id === undefined ? undefined : this.npcs.find((x) => x.id === id);
+      if (n && withinTalkRange(n, me)) return n;
+    }
+    return undefined;
+  }
 
   /** หน้า "ไปต่อ" มีหน้าของคนที่เพิ่งคุยด้วย · ในทุ่งไม่มีคน = ใช้ชื่อหน้าเอง */
   private questFace(page: string): string {
@@ -3036,6 +3047,7 @@ export class FieldScene extends Phaser.Scene {
       walking: this.questNav.active || !!this.journey,
       atQuest: !!this.mainQuest?.ready,
       npc, npcDone: this.questNpcDone, npcOpen: npc !== undefined && npc === open,
+      unfinished: this.questNav.unfinished,
       autoHunting: this.autoHuntsQuest,
       canGo: this.link.status === "connected" && this.transferTo === undefined && this.selfPose.kind === "alive" && !this.rivalId && !covered,
       go: !!this.questGoOn(),

@@ -6,7 +6,7 @@ import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint, type MainQuestAction
 import { GO_ON, questGo, questKey, type QuestKeyInput } from "../src/logic/quest-key.ts";
 import { storyNext, type TalkAction } from "../src/logic/quest-offer.ts";
 import { talkStep } from "../src/logic/talk-step.ts";
-import { QuestNav } from "../src/logic/quest-nav.ts";
+import { QUEST_ARRIVE_MS, QuestNav } from "../src/logic/quest-nav.ts";
 import { MainQuestControl, MAIN_QUEST_NEXT_PAGE } from "../src/scenes/main-quest-control.ts";
 
 const idle: QuestKeyInput = { waiting: false, walking: false, atQuest: false, npcOpen: false, autoHunting: false, canGo: true, go: true };
@@ -36,6 +36,24 @@ test("คนที่เควสเสร็จธุระแล้ว: E ไ�
   assert.equal(key({ npc: "toby", npcDone: "toby", go: false }), "talk");
   assert.equal(key({ npc: "toby", npcOpen: true }), "none", "ร้านเปิดอยู่ กดรัวไม่เปิดซ้ำ");
   assert.equal(key({ canGo: false }), "none", "ล้ม ย้ายแมพ หรือหน้าต่างเปิดทับ = ไม่เดิน");
+});
+
+test("เน็ตช้า: เดินถึงแล้วเซิร์ฟเวอร์ดึงตัวกลับไปใกล้คนอื่น E เดินไปหาคนของเควสต่อ · ได้คุยแล้ว เดินเอง หรือเกิน 8 วินาที = คุยคนใกล้ตามเดิม", () => {
+  let walking = false, arrived = true, now = 1000;
+  const nav = new QuestNav(() => walking, () => { walking = false; }, () => arrived, () => now);
+  const walk = (reach: boolean) => { nav.take("tutorial"); walking = true; nav.tick(); assert.equal(nav.unfinished, false); walking = false; arrived = reach; nav.tick(); };
+  const nearLuna = () => questKey({ ...idle, npc: "luna", go: true, unfinished: nav.unfinished });
+  assert.equal(nearLuna(), "talk", "ยังไม่เคยนำทาง");
+  walk(true);
+  assert.equal(nearLuna(), "go");
+  assert.equal(questKey({ ...idle, npc: "luna", go: false, unfinished: true }), "talk", "ไม่มีที่ต้องไป");
+  nav.settle();
+  assert.equal(nearLuna(), "talk", "คุยกับคนของเควสแล้ว");
+  walk(false);
+  assert.equal(nearLuna(), "talk", "ผู้เล่นเดินเอง");
+  walk(true);
+  now += QUEST_ARRIVE_MS;
+  assert.equal(nearLuna(), "talk", "นานแล้ว");
 });
 
 test("ไปต่อกล่องไหน: บทสอน → เควสครบรอส่ง → เลือกอาชีพ → เควสที่ติดตาม → ร้านยา → จุดล่าตามเลเวล", () => {

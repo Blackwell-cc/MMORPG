@@ -355,6 +355,8 @@ export class TouchControls {
       if (tapped) this.pressUp(id);
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"] as const) el.addEventListener(type, up);
+    // (G10.79) ปุ่มที่หายไปใต้นิ้ว (ไปต่อ คุย): เบราว์เซอร์ส่งเมาส์จำลองตามหลังการแตะลงฉากแทน = ตีลมแล้วการนำทางหยุดทันที
+    el.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   }
 
   /** ตี สกิล ยา พุ่ง คุย ทำทันทีที่แตะ (สกิลธนูกดค้างยิงซ้ำได้เหมือนกดเลขค้าง) */

@@ -20,6 +20,8 @@ export interface QuestKeyInput {
   npc?: string | undefined;
   /** เควสเพิ่งเสร็จธุระกับ NPC คนนี้ และยังยืนอยู่ตรงนี้ */
   npcDone?: string | undefined;
+  /** เพิ่งเดินมาหาคนของเควส แต่ถูกดึงกลับจนคนนี้อยู่ใกล้กว่า (QuestNav.unfinished) */
+  unfinished?: boolean | undefined;
   /** ร้านหรือคลังของ NPC คนนี้เปิดอยู่แล้ว */
   npcOpen: boolean;
   /** AUTO กำลังล่าให้เควสที่ยังไม่ครบ */
@@ -38,7 +40,7 @@ export function questKey(s: QuestKeyInput): QuestKeyAct {
   // กดรัว: รอเซิร์ฟเวอร์อยู่ไม่ส่งซ้ำ · กำลังพาเดินอยู่ไม่หยุดเดินและไม่คุยกับคนที่เดินผ่าน
   if (s.waiting || s.walking) return "none";
   if (s.atQuest) return "quest";
-  const done = s.npc !== undefined && s.npc === s.npcDone;
+  const done = s.npc !== undefined && (s.npc === s.npcDone || (!!s.unfinished && s.go));
   if (s.npc !== undefined && !done) return s.npcOpen ? "none" : "talk";
   if (s.autoHunting) return "none";
   if (s.go) return s.canGo ? "go" : "none";

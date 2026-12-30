@@ -2,11 +2,15 @@
 import "./fake-page.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { tutorialObjective, tutorialStepIndex, TUTORIAL_TARGETS, type TutorialState } from "@upclass/shared/data/tutorial.ts";
 import { doc, FakeEl, win } from "./fake-page.ts";
 import { GO_ON } from "../src/logic/quest-key.ts";
 import { firstHuntOffer, type TalkAction } from "../src/logic/quest-offer.ts";
+import { TOUCH_MIN, touchLayout, type TouchButtonId } from "../src/logic/touch-layout.ts";
 import type { TutorialControlDeps } from "../src/scenes/tutorial-control.ts";
+
+const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 
 (FakeEl.prototype as unknown as { getContext(): null }).getContext = () => null;
 const { TalkDialog } = await import("../src/ui/town-panels.ts");
@@ -46,6 +50,20 @@ test("เควสใหม่มาระหว่างเปิดหน้�
   talk.close();
 });
 
+test("มือถือ: ปุ่มไปต่อหายไปใต้นิ้วแล้ว การแตะต้องไม่ลงฉากเป็นเมาส์จำลอง (ตีลม = การนำทางหยุด) · ปุ่มไม่ทับปุ่มสลับชุดและเท้าตัวละคร", () => {
+  assert.match(read("../src/ui/touch-controls.ts"), /el\.addEventListener\("touchend", \(e\) => \{ if \(e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\);/);
+  const spots = touchLayout(393, 676), at = (id: TouchButtonId) => ({ x: 393 - spots[id].right, y: 676 - spots[id].bottom, r: spots[id].size / 2 });
+  const go = at("go");
+  assert.ok(go.r * 2 >= TOUCH_MIN);
+  for (const id of Object.keys(spots) as TouchButtonId[]) {
+    if (id === "go" || id === "talk") continue; // คุยกับไปต่อไม่ขึ้นพร้อมกัน
+    const b = at(id);
+    assert.ok(Math.hypot(b.x - go.x, b.y - go.y) >= b.r + go.r + 4, id);
+  }
+  // เท้าตัวละครบนจอ 393x676 อยู่ราว (197, 472)
+  assert.ok(Math.hypot(go.x - 197, go.y - 472) >= go.r + 12);
+});
+
 test("การ์ดเควส: คลิกที่ว่างจนโฟกัสหลุดแล้ว E ยังรับเควส · กดค้างนับครั้งเดียว · ปุ่มไม่หลุดถึงเกม · ปิดการ์ดแล้วเกมได้ปุ่มคืน", () => {
   const root = host(), talk = new TalkDialog(root as unknown as HTMLElement);
   let accepted = 0, game = 0;
@@ -75,8 +93,8 @@ test("บทสอน: กดรัวส่งคำขอครั้งเด
   let slimeNear = false;
   const c = new TutorialControl({} as HTMLElement, {
     link: { sendTutorialConfirm: (m: unknown) => (sent.push(m), true) }, newRequestId: () => "q" + sent.length, bagOpen: () => false, openBag() {}, notice() {},
-    autoWalk: { startAutoWalk: (target) => (walks.push(target.kind), true), stopAutoWalk() {}, autoWalking: false },
-    nextPage: (_title, lines, go) => pages.push({ lines, go }), huntNear: () => slimeNear,
+    autoWalk: { startAutoWalk: (target: { kind: string }) => (walks.push(target.kind), true), stopAutoWalk() {}, autoWalking: false },
+    nextPage: (_title: string, lines: string[], go: TalkAction) => pages.push({ lines, go }), huntNear: () => slimeNear,
   } as unknown as TutorialControlDeps);
   const tell = (change: Partial<TutorialState>) => {
     const o = tutorialObjective(Object.assign(s, change))!;

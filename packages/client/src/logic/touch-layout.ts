@@ -38,7 +38,7 @@ const LAYOUT: Record<TouchButtonId, TouchSpot> = {
   swap: onArc(133, 135, 44),
   talk: onArc(133, 135, 52),
   // (G10.79) ไปต่อ (แทน E ตอนเควสอยู่ที่อื่น): ช่องของตัวเอง ขึ้นในทุ่งได้โดยไม่บังปุ่มสลับชุดสกิล
-  go: onArc(134, 198, 48),
+  go: onArc(128, 186, 44),
   potion2: onArc(108, 135, 44),
   auto: onArc(84, 138, 44),
 };

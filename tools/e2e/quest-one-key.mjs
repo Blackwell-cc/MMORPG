@@ -2,7 +2,7 @@
 //
 //   UPCLASS_TUTORIAL=1 node --import tsx tools/e2e/test-server.mts --port 2801 --save <ไฟล์ทิ้งได้.sqlite>
 //   (packages/client) node ../../node_modules/vite/bin/vite.js --port 5301 --strictPort --host 127.0.0.1
-//   node tools/e2e/quest-one-key.mjs --client http://127.0.0.1:5301 --port 2801 --out <โฟลเดอร์> [--mash] [--touch] [--until tutorial|main-return-02]
+//   node tools/e2e/quest-one-key.mjs --client http://127.0.0.1:5301 --port 2801 --out <โฟลเดอร์> [--mash] [--touch] [--wait] [--until tutorial|main-return-02]
 // ไม่ใส่ --mash = กด E เฉพาะตอนที่กดแล้วมีผล (นับจำนวนที่ต้องกดจริง) · --mash = กดรัวทุก 160 ms ไม่ดูอะไรเลย (หาการกดเกิน)
 // --touch = จอมือถือ 393x676 แตะปุ่มที่ใช้แทน E แทนคีย์บอร์ด
 // สิ่งที่ไม่ใช่ E: ตั้งชื่อครั้งแรก · ปุ่ม Z เปิด AUTO ตอนถึงจุดล่า (ทีม D ทำให้เปิดเองใน G12.31) · ขายเยลลี่ 1 ชิ้นในร้านโทบี้
@@ -26,7 +26,12 @@ const T0 = Date.now(), log = (...m) => console.log(`[${((Date.now() - T0) / 1000
 const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
 
 fs.mkdirSync(OUT, { recursive: true });
-try { fs.mkdirSync(LOCK); } catch { console.log("ทีมอื่นใช้เบราว์เซอร์อยู่:", LOCK); process.exit(8); }
+const grab = () => { try { fs.mkdirSync(LOCK); return true; } catch { return false; } };
+if (!grab()) {
+  console.log("ทีมอื่นใช้เบราว์เซอร์อยู่:", LOCK);
+  if (!args.includes("--wait")) process.exit(8);
+  while (!grab()) await sleep(300);
+}
 fs.writeFileSync(path.join(LOCK, "who"), `team E quest-one-key ${new Date().toISOString()}`);
 
 let proc, page, errors = [];
@@ -112,6 +117,8 @@ try {
     if (hunting && !s.auto && s.map !== "town-01" && s.act !== "go" && Date.now() - autoAt > 4000) { autoAt = Date.now(); await page.key("KeyZ", "z", 90); others.push(`Z ${s.step === "done" ? s.quest : s.step}`); await sleep(300); continue; }
     if (hunting && !s.auto && s.step !== "done" && s.map !== "town-01" && Date.now() - autoAt > 4000) { autoAt = Date.now(); await page.key("KeyZ", "z", 90); others.push(`Z ${s.step}`); await sleep(300); continue; }
     if (s.step === "sell-loot" && s.shop === "town-buyer" && !others.includes("ขายเยลลี่")) { others.push("ขายเยลลี่"); await sleep(500); await page.shot("06-shop"); await page.eval(`__upclass.town.sell("mat.slime-jelly", 1, "ok-${run}")`); await sleep(400); continue; }
+    // มือถือ: หน้าร้านเต็มจอไม่มีปุ่มเล่น ผู้เล่นปิดร้านเองก่อน
+    if (TOUCH && s.shop && s.step !== "sell-loot") { const x = await box(".d2-close"); if (x) { others.push("แตะปิดร้าน"); await page.tap(x.x, x.y); await sleep(500); continue; } }
     if (MASH || useful(s.act)) {
       if (!useful(s.act)) wasted++;
       if (TOUCH) { const b = await touchTarget(); if (b) { presses++; await page.tap(b.x, b.y); } }
@@ -131,5 +138,8 @@ finally {
   if (proc && proc.exitCode === null) proc.kill();
   fs.rmSync(LOCK, { recursive: true, force: true });
 }
+// กด E แล้วการนำทางต้องเดินจนถึง ไม่มีใครมายกเลิกกลางทาง
+const cut = (JSON.parse(fs.readFileSync(path.join(OUT, "result.json"), "utf8")).audit?.walks ?? []).filter((w) => w.end !== "arrived");
+if (cut.length && !failed) failed = new Error(`การนำทางหยุดก่อนถึง ${cut.length} ครั้ง ${JSON.stringify(cut[0])}`);
 log(failed ? `ไม่ผ่าน · ${failed.message}` : "ผ่าน", "· กด E", presses, "ครั้ง (ไม่มีผล", wasted + ")", JSON.stringify(marks), "· อย่างอื่น:", others.join(", "), "· error หน้าเว็บ", errors.length, errors.slice(0, 3));
 process.exit(failed || errors.length ? 1 : 0);
