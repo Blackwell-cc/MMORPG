@@ -2,10 +2,14 @@ import type { RescueNotice } from "@upclass/shared";
 
 export type RescueRow = RescueNotice & { seconds: number; enabled: boolean; hint: string };
 
+const titleOf = (row: RescueRow): string => `${row.name} ขอให้ช่วยชุบ · ${row.seconds} วิ`;
+
 /** Compact companion notification, kept clear of the map and action bar. */
 export class PartyRescuePanel {
   private readonly root: HTMLDivElement;
   private stamp = "";
+  /** (G3.17) one title per card: the countdown changes only this text, so a press is never lost to a rebuilt button */
+  private titles: HTMLElement[] = [];
   constructor(host: HTMLElement, private readonly assist: (notice: RescueNotice) => void) {
     this.root = document.createElement("div");
     this.root.className = "party-rescue-panel";
@@ -18,16 +22,24 @@ export class PartyRescuePanel {
     host.append(this.root);
   }
   update(rows: readonly RescueRow[]): void {
-    const stamp = JSON.stringify(rows);
-    if (stamp === this.stamp) return;
+    const stamp = JSON.stringify(rows.map(({ seconds: _seconds, ...row }) => row));
+    if (stamp === this.stamp) {
+      rows.forEach((row, i) => {
+        const text = titleOf(row);
+        if (this.titles[i]!.textContent !== text) this.titles[i]!.textContent = text;
+      });
+      return;
+    }
     this.stamp = stamp;
+    this.titles = [];
     this.root.replaceChildren();
     for (const row of rows) {
       const card = document.createElement("div");
       card.style.cssText = "background:#163c32;color:#fff0d1;border:2px solid #d7aa55;border-radius:10px;padding:8px 10px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;box-shadow:0 3px 9px #0008;font:600 13px Prompt,Tahoma,sans-serif;pointer-events:auto";
       const text = document.createElement("div");
       const title = document.createElement("strong");
-      title.textContent = `${row.name} ขอให้ช่วยชุบ · ${row.seconds} วิ`;
+      title.textContent = titleOf(row);
+      this.titles.push(title);
       const hint = document.createElement("small");
       hint.textContent = row.hint;
       hint.style.cssText = "display:block;color:#e6d6a8;font-size:11px;font-weight:400";
