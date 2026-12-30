@@ -204,6 +204,20 @@
 .gd-hero-text small {
   display: block;
 }
+.gd-about {
+  margin: 1px 0 3px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f3e7c4;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.gd-quest[hidden] {
+  display: none;
+}
 .gd-xp {
   height: 9px;
   background: #212d24;
@@ -554,4 +568,18 @@
   .gd-role {
     white-space: normal;
   }
+}
+/* Phones: 16px text so iOS does not zoom the page while typing, and fingers get 44px. */
+.touch-ui .gd-window :is(input, textarea, select) {
+  font-size: 16px;
+}
+.touch-ui .gd-window :is(.gd-button, .gd-gold, select, input) {
+  min-height: 44px;
+}
+.touch-ui .gd-header button {
+  width: 44px;
+  height: 44px;
+}
+.touch-ui .gd-colors button {
+  min-height: 40px;
 }
