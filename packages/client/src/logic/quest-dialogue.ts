@@ -20,7 +20,7 @@ export function clerkDialogue(step: TutorialEvent["step"] | undefined): readonly
 // V81 role stand-ins until the story cast has its own art. Never use a
 // speaker id to move the interaction point, which may be a sign or a report.
 const portraits = {
-  มีนา: "guild-clerk", พริม: "potion-seller", โทบี้: "merchant", เคน: "gate-guard",
+  มีนา: "guild-clerk", พริม: "potion-seller", โทบี้: "merchant", บรอน: "smith", เคน: "gate-guard",
   นาเดีย: "hunter", ไค: "traveler", ลูน่า: "healer", เซน: "hunter",
   ผู้เล่น: "player", ระบบ: "crest",
 } as const;

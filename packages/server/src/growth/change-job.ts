@@ -2,6 +2,7 @@ import {FIRST_CLASSES,NOVICE,type FirstClass} from "@upclass/shared/data/novice.
 import {S2C,type ChangeJobResult} from "@upclass/shared";
 import type {PlayerState} from "../rooms/state.ts";
 import {isRequestId} from "../shop/shop-service.ts";
+import {sendMainQuest} from "../main-quest/room-main-quest.ts";
 import {growthLedger,type GrowthSeat} from "./room-growth.ts";
 import {seatCombatStats} from "./combat-stats.ts";
 import {classPathTalked} from "../world/world-services.ts";
@@ -51,5 +52,7 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   // (G7.107) Re-read the worn items under the new class: moved starter arms and gear the class cannot use leave state.gear.
   await ctx.refreshGear?.();
   answer({ok:true,repeated:out.repeated,...(out.repeated?{}:{statsRefunded:out.statsRefunded??0})});
+  // (G10.80) The forge lesson opens with the first class: show it now, not after the next room change.
+  await sendMainQuest(client,ctx.playerId).catch(err=>console.error("[changeJob] quest refresh failed",err));
  }catch(err){console.error("[changeJob] save failed",err);answer({ok:false,reason:"save-error"});}
 }

@@ -17,6 +17,7 @@ import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { getServices } from "../services.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import { isRequestId } from "../shop/shop-service.ts";
+import {sendForgeCount} from "../main-quest/room-main-quest.ts";
 
 interface Sender {
   send(type: string, payload: unknown): void;
@@ -35,6 +36,7 @@ export async function tutorialFact(client: Sender, playerId: string, fact: Tutor
   if (!tutorial) return;
   try {
     const r = await tutorial.apply(playerId, fact, mapId);
+    if(fact.kind==="pickup")await sendForgeCount(client,playerId);
     if (r.kind !== "counted" && r.kind !== "advanced") return;
     if (r.kind === "advanced" && r.granted) client.send(S2C.inventory, await inventorySnapshot(services, playerId));
     client.send(S2C.tutorial, r.kind === "advanced" ? tutorialEvent(r.view, r.passed, r.completedNow) : r.view);

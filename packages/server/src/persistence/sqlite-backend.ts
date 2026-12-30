@@ -7,6 +7,8 @@ import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
 import { randomInt } from "node:crypto";
 import { forgeStat, forgeStep, type ForgeMessage, type ForgeDecision, type ForgeFailure } from "@upclass/shared/data/forge.ts";
+import {forgeMaterialIds} from "@upclass/shared/data/forge-materials.ts";
+import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
 // การบันทึกถาวรด้วย SQLite ที่มากับ Node (node:sqlite) เจ้าของไฟล์: ลูกทีม ข
 // node:sqlite ทำงานแบบ synchronous ทุกรายการจึงจบในจังหวะเดียว ไม่มีคำขออื่นแทรกกลางรายการ
 // ไฟล์เดียวใช้ได้กับเซิร์ฟเวอร์ตัวเดียวเท่านั้น หลายเครื่องพร้อมกันต้องรอตัว PostgreSQL (ราววง 4)
@@ -873,17 +875,20 @@ class SqliteSaveBackend implements SaveBackend {
       if (!row || !forgeStat(String(row.item_type_id))) return fail("invalid");
       if (row.locked) return fail("locked");
       if (level !== this.#forgeLevel(stackId)) return fail("changed");
-      const step = forgeStep(level);
+      const step = forgeStep(level,String(row.item_type_id));
       if (!step) return fail("max");
       if (this.#coinsOf(playerId) < step.coins) return fail("coins");
       const spend: { id: string; take: number; have: number }[] = [];
       for (const mat of step.materials) {
         let left = mat.qty;
-        for (const s of this.#q.unlockedOfType.all(playerId, mat.id)) {
+        for (const materialId of forgeMaterialIds(mat)) {
+         for (const s of this.#q.unlockedOfType.all(playerId, materialId)) {
           const have = int(s, "qty"), take = Math.min(have, left);
           spend.push({ id: str(s, "stack_id"), take, have });
           left -= take;
           if (!left) break;
+         }
+         if (!left) break;
         }
         if (left) return fail("materials");
       }
@@ -897,7 +902,31 @@ class SqliteSaveBackend implements SaveBackend {
       this.#setForgeLevel(stackId, after);
       const result: ForgeDecision = { requestId, stackId, ok: true, success, itemTypeId: String(row.item_type_id), before: level, after };
       this.#db.prepare("INSERT INTO forge_requests(player_id,request_id,result_json) VALUES (?,?,?)").run(playerId, requestId, JSON.stringify(result));
+      // The paid operation and teaching credit commit together. A retry reads the receipt above.
+      const job=this.#q.jobOf.get(playerId),player=this.#q.playerById.get(playerId);
+      if(success&&level===0&&after===1&&int(this.#q.questOf.get(playerId,FORGE_TUTORIAL_ID)??{progress:0},"progress")===1
+        &&job&&player&&forgeTutorialEligible(int(player,"level"),str(job,"job_id"))&&forgeTutorialGear(String(row.item_type_id),str(job,"job_id"))){
+        const now=Date.now();this.#q.startQuest.run(playerId,FORGE_TUTORIAL_CREDIT,1,now);
+        const counted=this.#q.insertQuestEvent.run(playerId,FORGE_TUTORIAL_CREDIT,"forge:"+requestId,now);
+        if(Number(counted.changes)===1)this.#q.stepQuest.run(now,now,playerId,FORGE_TUTORIAL_CREDIT);
+      }
       return result;
+    });
+  }
+
+  async reviewForgeTutorial(playerId:string):Promise<boolean>{
+    return this.#transaction("reviewForgeTutorial",()=>{
+      const job=this.#q.jobOf.get(playerId),player=this.#q.playerById.get(playerId);
+      if(!job||!player||!forgeTutorialEligible(int(player,"level"),str(job,"job_id"))
+        ||int(this.#q.questOf.get(playerId,FORGE_TUTORIAL_ID)??{progress:0},"progress")!==1)return false;
+      const owned=this.#db.prepare(`SELECT i.item_type_id FROM item_stacks i JOIN forge_levels f ON f.stack_id=i.stack_id
+        WHERE i.player_id=? AND f.level>=1 UNION ALL SELECT e.item_type_id FROM equipped_items e
+        JOIN forge_levels f ON f.stack_id=e.stack_id WHERE e.player_id=? AND f.level>=1`).all(playerId,playerId);
+      if(!owned.some(row=>forgeTutorialGear(str(row,"item_type_id"),str(job,"job_id"))))return false;
+      const now=Date.now();this.#q.startQuest.run(playerId,FORGE_TUTORIAL_CREDIT,1,now);
+      if(Number(this.#q.insertQuestEvent.run(playerId,FORGE_TUTORIAL_CREDIT,"review-existing-forge",now).changes)===1)
+        this.#q.stepQuest.run(now,now,playerId,FORGE_TUTORIAL_CREDIT);
+      return true;
     });
   }
 

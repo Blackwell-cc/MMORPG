@@ -1,4 +1,5 @@
-import { MAIN_QUEST_DATA, type MainQuestView } from "@upclass/shared/data/main-quests.ts";
+import { type MainQuestView } from "@upclass/shared/data/main-quests.ts";
+import {QUEST_CATALOGUE as MAIN_QUEST_DATA} from "@upclass/shared/data/quest-catalogue.ts";
 import { POTION_SHOP_INTRO_ID, TUTORIAL_GOALS, TUTORIAL_QUEST_ID } from "@upclass/shared/data/tutorial.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
@@ -103,7 +104,7 @@ function questRows(tutorial?: TutorialEvent, story?: MainQuestView, tally?: Tuto
     rows.unshift({
       id, offer,
       status: active ? "กำลังทำ" : story.canSubmit ? "พร้อมส่ง" : "รับได้",
-      action: active ? goal?.title ?? o?.label ?? "ตรวจเป้าหมาย" : (story.canSubmit ? "ส่งเควสกับ" : "รับเควสจาก") + story.npc.label,
+      action: active ? (id==="smith-first-forge"?o?.label:goal?.title) ?? o?.label ?? "ตรวจเป้าหมาย" : (story.canSubmit ? "ส่งเควสกับ" : "รับเควสจาก") + story.npc.label,
       ...(active && o ? { progress: o.progress + " / " + o.goal } : {}),
     });
   }
