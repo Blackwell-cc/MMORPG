@@ -1,4 +1,4 @@
-import kit from "../../data/Monster/bosses/forest-stairs-01/boss.json" with {type:"json"};
+import {kit,budget} from "./tuning.mjs";
 import {FOREST_STAIRS} from "../../packages/shared/src/data/maps.ts";
 import {PLAYER} from "../../packages/shared/src/data/player.ts";
 import {DASH} from "../../packages/shared/src/data/dash.ts";
@@ -20,6 +20,7 @@ const dist=(p,q)=>hypot(p.x-q.x,p.y-q.y), dir=(p,q)=>atan2(q.y-p.y,q.x-p.x);
 const offset=(p,a,l)=>({x:p.x+l*cos(a),y:p.y+l*sin(a)});
 const open=(p,r)=>dist(p,home)<=cfg.leashRadius&&!isBlocked(world,p.x,p.y,r);
 const body=PLAYER.bodyRadius;
+const formation=id=>PI+[0,2,-2,1,-1][id]*PI/3;
 const artIndex=[1,2,3,5,7];
 export const tick=20;
 function travel(p,a,l,r){
@@ -36,7 +37,7 @@ export function touches(c,p,from=0,to=c.length){
  const m=moves[c.id],dx=p.x-c.x,dy=p.y-c.y;
  const x=dx*cos(c.a)+dy*sin(c.a),y=dy*cos(c.a)-dx*sin(c.a);
  const r=hypot(x,y);
- if(c.id===3)return dist(p,c.mark)<=m.radius+body;
+ if(c.id===3)return c.marks.some(mark=>dist(p,mark)<=m.radius+body);
  if(c.id===2)return x>=from-body&&x<=to+body&&abs(y)<=m.width/2+body;
  if(c.id===1)return m.anglesDeg.some(angle=>{
   const a=angle*PI/180,u=x-m.centerDistance;
@@ -46,30 +47,53 @@ export function touches(c,p,from=0,to=c.length){
  return r<=(m.reach??m.outerRadius)+body&&r>=(m.innerRadius??0)-body&&
    (r<=body||atan2(abs(y),axis)<=half+Math.asin(body/r));
 }
-function aim(id,b,p){
- const m=moves[id],a=dir(b,p);
- const c={id,a,x:b.x,y:b.y,mark:{x:p.x,y:p.y},length:0};
- if(id===2){
-  for(let l=4;l<=m.reach&&open(offset(b,a,l),cfg.bodyRadius);l+=4)c.length=l;
-  if(c.length<40)return;
- }
- if(id!==4&&!touches(c,p))return;
- const limit=PLAYER.walkSpeed*(m.windupMs-500)/1000;
- for(let i=0;i<16;i++){
-  for(let l=10;l<=limit;l+=10){
-   const q=offset(p,i*PI/8,l);
-   if(!open(q,body))break;
-   if(!touches(c,q))return c;
+// Each circle is fixed, spaced and shared by all targets. Place the owner's first.
+export function aim(id,b,players){
+ const m=moves[id],far=[...players].sort((p,q)=>dist(b,q)-dist(b,p));
+ const possible=id===2?far:players;
+ for(const p of possible){
+  const a=dir(b,p);
+  const c={id,a,x:b.x,y:b.y,length:0,hits:[]};
+  if(id===3){
+   c.marks=[];
+   for(const q of [players[0],...far]){
+    if(c.marks.length===m.maxTargets)break;
+    if(c.marks.every(mark=>dist(q,mark)>=m.minSpacing))c.marks.push({x:q.x,y:q.y});
+   }
   }
+  if(id===2){
+   const end=min(m.reach,dist(p,b)+108);
+   for(let l=4;l<=end&&open(offset(b,a,l),cfg.bodyRadius);l+=4)c.length=l;
+   if(c.length<40)continue;
+  }
+  if(id!==4&&!touches(c,p))continue;
+  // Require at least one exit with 500ms to react, without spending dash.
+  if(players.every(q=>escape(c,q)))return c;
  }
 }
+export function escape(c,p){
+ if(!touches(c,p))return {x:p.x,y:p.y};
+ const limit=PLAYER.walkSpeed*(moves[c.id].windupMs-500)/1000;
+ let best,shortest=limit+1;
+ for(let i=0;i<24;i++){
+  const a=c.a+PI/2+i*PI/12;
+  for(let l=6;l<shortest;l+=6){
+   const q=offset(p,a,l);
+   if(!open(q,body))break;
+   if(!touches(c,q)){best=q;shortest=l;break}
+  }
+ }
+ return best;
+}
 export class Arena{
- constructor(phase=1,power=1){
+ constructor(phase=1,power=1,size=1){
+  this.size=size;Object.assign(this,budget(size));
   this.startPhase=phase;this.power=power;this.phase=phase;
   this.t=0;this.timer=kit.spawn.combatSeconds*1000;
   this.status='ready';this.events=[];this.cd=moves.map(()=>0);
-  this.p={x:home.x-185,y:home.y,hp:stats.maxHp,max:stats.maxHp,face:1,q:0,e:0,dash:0,lastHit:0};
-  this.b={x:home.x,y:home.y,hp:cfg.maxHp*[0,1,.7,.4][phase],shield:cfg.shield.max,stunUntil:0};
+  this.p={id:0,x:home.x-185,y:home.y,hp:stats.maxHp,max:stats.maxHp,face:1,q:0,e:0,dash:0,lastHit:0};
+  this.team=Array.from({length:size-1},(_,i)=>({...this.p,id:i+1,combo:i%3,...offset(home,formation(i+1),185)}));
+  this.b={x:home.x,y:home.y,hp:Math.round(this.maxHp*[0,1,.7,.4][phase]),shield:this.maxShield,stunUntil:0,stride:0,stepAt:-1000,dx:0,dy:0};
   this.input={};this.last=-1;this.combo=0;this.until=0;this.breaks=0;
  }
  start(){this.status='playing';this.effect(this.phase===1?0:this.phase===2?4:6,this.phase===1?3500:2600)}
@@ -97,16 +121,16 @@ export class Arena{
   }
  }
  pop(obj,text,kind){this.events.push({t:this.t,x:obj.x,y:obj.y,text,kind})}
- damage(){
-  const {t,b,p}=this,s=p.swing,beat=s.move.beats[0];
+ damage(p=this.p){
+  const {t,b}=this,s=p.swing,beat=s.move.beats[0];
   s.done=true;
   if(dist(p,b)>beat.reach+cfg.bodyRadius||this.scene?.i===0){
    this.pop(p,this.scene?.i===0?'กำลังก่อตัว':'ไกลเกินไป','miss');return;
   }
   const roll=rollPlayerDamage({baseDamage:s.row===5?beat.damage:basicPower('warrior',s.move.moveId,beat.damage),
    level:22,rng:Math.random,criticalChance:stats.critPct/100,criticalMultiplier:stats.critDamagePct/100,attackFactor:stats.atk/10});
-  const hit=applyShieldHit(b,cfg.shield,Math.round(armor*roll.damage)*this.power,t,0,cfg.shield.splitPct);
-  this.pop(b,(b.hp+b.shield-hit.hpAfter-hit.shieldAfter).toLocaleString('en-US'),roll.critical?'crit':'hit');
+  const hit=applyShieldHit(b,cfg.shield,Math.round(armor*roll.damage)*(p===this.p?this.power:1),t,0,cfg.shield.splitPct);
+  if(p===this.p)this.pop(b,(b.hp+b.shield-hit.hpAfter-hit.shieldAfter).toLocaleString('en-US'),roll.critical?'crit':'hit');
   Object.assign(b,{hp:hit.hpAfter,shield:hit.shieldAfter,stunUntil:hit.stunUntil});
   this.engaged=true;
   if(hit.killed){this.effect(9,4950);this.status='victory';return}
@@ -114,8 +138,8 @@ export class Arena{
    if(this.cast&&!this.cast.released)this.cd[this.cast.id]=t+moves[this.cast.id].cooldownMs;
    this.effect(8,cfg.shield.stunMs);this.breaks++;
   }
-  if(this.phase<3&&b.hp<=cfg.maxHp*cfg.shield.refillAtHpPct[this.phase-1]/100){
-   this.phase++;b.shield=cfg.shield.max;this.transition=this.phase===2?4:6;
+  if(this.phase<3&&b.hp<=this.maxHp*cfg.shield.refillAtHpPct[this.phase-1]/100){
+   this.phase++;b.shield=this.maxShield;this.transition=this.phase===2?4:6;
   }
  }
  hero(){
@@ -145,6 +169,47 @@ export class Arena{
    if(!p.swing.done&&t>=p.swing.at)this.damage();
   }
  }
+ // Practice companions use the Warrior's unboosted combo, range and armor.
+ allies(){
+  const {t,b,cast}=this;
+  for(const ally of this.team){
+   if(!ally.hp||!this.engaged||this.status!=='playing')continue;
+   if(ally.hp<ally.max*.62&&ally.e<=t){
+    ally.hp=min(ally.max,ally.hp+Math.ceil(.45*ally.max));ally.e=t+10000;
+   }
+   if(t>=ally.lastHit+PLAYER.regenDelayMs&&t%1000===0)ally.hp=min(ally.max,ally.hp+Math.ceil(ally.max*PLAYER.regenPerSecond));
+   const threatened=cast&&!cast.resolved&&t-cast.start>=300+ally.id*65;
+   let goal=offset(b,formation(ally.id),185);
+   if(threatened){
+    if(touches(cast,ally)){
+     const exit=escape(cast,ally);
+     if(exit)goal=offset(exit,dir(ally,exit),10);
+    }else goal=ally;
+   }
+   if(ally.swing&&t>=ally.swing.end)ally.swing=null;
+   ally.walk=dist(ally,goal)>6;
+   if(ally.walk)travel(ally,dir(ally,goal),PLAYER.walkSpeed*tick/1000*(ally.swing?PLAYER.attackMoveFactor:1),body);
+   ally.face=b.x>=ally.x?1:-1;
+   if(!ally.swing&&(!threatened||!touches(cast,ally))&&dist(ally,b)<=230){
+    const move=WARRIOR_BASIC_COMBO[ally.combo],speed=attackRate(stats);
+    ally.swing={start:t,at:t+move.beats[0].atMs/speed,end:t+move.durationMs/speed,move,row:2+ally.combo};
+    ally.combo=(ally.combo+1)%3;
+   }
+   if(ally.swing&&!ally.swing.done&&t>=ally.swing.at)this.damage(ally);
+  }
+ }
+ walkTo(goal){
+  const {b,t}=this;
+  const before={x:b.x,y:b.y},a=dir(b,goal);
+  travel(b,a,min(dist(goal,b),cfg.moveSpeed*tick/1000),cfg.bodyRadius);
+  const step=dist(before,b);
+  if(step>.01){
+   b.stride+=step;
+   b.stepAt=t;
+   b.dx=(b.x-before.x)/step;b.dy=(b.y-before.y)/step;
+  }
+  return step;
+ }
  bot(){
   const {p,b,t,cast:c}=this;
   if(this.scene){
@@ -161,13 +226,15 @@ export class Arena{
     Object.assign(b,offset(c,c.a,c.traveled));
    }
    if(!c.resolved){
-    if(touches(c,p,from,c.traveled)){
-     c.resolved=true;
-     if(t<p.safe)this.pop(p,'หลบ','miss');
+    for(const target of [p,...this.team]){
+     if(!target.hp||c.hits.includes(target.id)||!touches(c,target,from,c.traveled))continue;
+     c.hits.push(target.id);
+     if(t<target.safe)this.pop(target,'หลบ','miss');
      else{
       const amount=Math.round(m.damage*noviceDefenseFactor(stats.def));
-      p.hp=max(0,p.hp-amount);p.lastHit=t;this.pop(p,'−'+amount,'hurt');
-      if(!p.hp){this.status='lost';this.cast=null;return}
+      target.hp=max(0,target.hp-amount);target.lastHit=t;
+      this.pop(target,'−'+amount,'hurt');
+      if(!target.hp&&target===p)this.status='lost';
      }
     }
     if(c.id!==2||c.traveled===c.length)c.resolved=true;
@@ -182,15 +249,17 @@ export class Arena{
    if(this.phase<m.phase||t<this.cd[id]||(id&&this.last===id))continue;
    if(id===4&&dist(b,home)>2){
     const before=dist(b,home);
-    travel(b,dir(b,home),cfg.moveSpeed*tick/1000,cfg.bodyRadius);
+    this.walkTo(home);
     if(dist(b,home)<before)return;
     this.cd[id]=t+m.cooldownMs;continue;
    }
-   const aimAt=aim(id,b,p);if(!aimAt)continue;
+   const aimAt=aim(id,b,[p,...this.team.filter(q=>q.hp>0)]);if(!aimAt)continue;
    this.cast={...aimAt,i:artIndex[id],start:t,at:t+m.windupMs,end:t+m.windupMs+(m.dashMs||0)+m.recoveryMs};
    return;
   }
-  if(dist(p,b)>cfg.bodyRadius+body)travel(b,dir(b,p),cfg.moveSpeed*tick/1000,cfg.bodyRadius);
+  const gap=dist(p,b);
+  if(gap>cfg.bodyRadius+body)this.walkTo(p);
+  else if(gap>1)this.walkTo(offset(p,dir(p,b)+.55,106));
  }
  step(){
   if(this.status==='victory'&&this.t<this.scene.end){this.t+=tick;return}
@@ -198,6 +267,6 @@ export class Arena{
   this.t+=tick;
   this.events=this.events.filter(e=>this.t-e.t<850);
   if(this.engaged&&(this.timer-=tick)<=0){this.status='timeout';this.cast=null;return}
-  this.hero();if(this.status==='playing')this.bot();
+  this.hero();this.allies();if(this.status==='playing')this.bot();
  }
 }

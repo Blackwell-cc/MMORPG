@@ -9,7 +9,7 @@ const live=()=>state?.status==='playing'&&!state.paused;
 const controls=()=>send('move',{x:+keys.has('KeyD')-keys.has('KeyA'),y:+keys.has('KeyS')-keys.has('KeyW'),fire:mouse||keys.has('Space')});
 const clearInput=()=>{keys.clear();mouse=false;controls()};
 function pause(value){if(state?.status==='playing'){clearInput();send('pause',{value})}}
-function start(){clearInput();send('start',{phase:+$('phase').value,power:+$('power').value})}
+function start(){clearInput();send('start',{phase:+$('phase').value,power:+$('power').value,size:+$('size').value})}
 $('start').onclick=start;
 $('resume').onclick=()=>pause(false);
 $('reset').onclick=()=>pause(true);
@@ -19,7 +19,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'){pause(!state?.paused);return}
  if(!live()||e.repeat)return;
  if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code)){
-  e.preventDefault();keys.add(e.code);controls();
+  e.preventDefault();if(e.code==='Space')send('hit');keys.add(e.code);controls();
  }
  if(e.code==='KeyQ')send('q');
  if(e.code.startsWith('Shift'))send('dash');
@@ -46,23 +46,24 @@ function ui(){
  show('panel',menu);show('picker',menu);show('start',menu);show('resume',paused);
  if(menu){
   txt('title',lobby?kit.name:paused?'พักการต่อสู้':won?'โค่นราชินีสำเร็จ':status==='timeout'?'หมดเวลา':'Warrior ล้มลง');
-  txt('tag',lobby?'ห้องส่วนตัว　 /　 บอส Lv.22':'ลานนาฬิกาแดด　 /　 เฟส '+phase);
+  txt('tag',lobby?'ราชินี V2　 /　 บอส Lv.22':'ลานนาฬิกาแดด　 /　 เฟส '+phase);
   txt('start',lobby?'เข้าสู้':'เริ่มรอบใหม่');
-  txt('hint',lobby?'เล่นเป็น Warrior Lv.22 เริ่มจับเวลา 8 นาทีเมื่อตีโดนครั้งแรก หลบแนวสีแดงแล้วสวนตอนโล่แตก':
+  txt('hint',lobby?'Warrior Lv.22 · เริ่มจับเวลาเมื่อตีโดนครั้งแรก ระวังท่าไม้ตายถึงตาย หลบเข้าวงสีฟ้าหรือออกด้านข้าง':
    'บอสเหลือ '+fmt(b.hp)+' HP　·　โล่แตก '+breaks+' ครั้ง　·　ใช้เวลา '+Math.floor((480000-timer)/1000)+' วิ');
  }
  const sec=Math.ceil(timer/1000);
  txt('time',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
  txt('name',kit.name+'　·　เฟส '+phase+' / 3');
- txt('mode','ห้องส่วนตัว　·　โจมตี ×'+power);
- bar('life','hp',p.hp,p.max);bar('red','health',b.hp,kit.combat.maxHp);
- bar('shell','shield',b.shield,kit.combat.shield.max,'โล่ ');
+ txt('mode','V2　·　ทีม '+(1+state.team.filter(q=>q.hp>0).length)+'/'+state.size+'　·　โจมตี ×'+power);
+ bar('life','hp',p.hp,p.max);bar('red','health',b.hp,state.maxHp);
+ bar('shell','shield',b.shield,state.maxShield,'โล่ ');
  for(const id of ['q','e','dash'])txt(id,p[id]>t?((p[id]-t)/1000).toFixed(1):'');
  let message='';
  if(scene&&scene.i!==9)message=scene.i===8?'BREAK　×1.4　'+((scene.end-t)/1000).toFixed(1)+' วิ':names[scene.i];
  else if(cast&&cast.at>t)message=names[cast.i]+'　'+((cast.at-t)/1000).toFixed(1)+' วิ';
  else if(!state.engaged&&!lobby)message='คลิกซ้ายหรือกด Space เพื่อเริ่มโจมตี';
  else if(live()&&Math.hypot(b.x-p.x,b.y-p.y)>233)message='เข้าใกล้เพื่อฟัน　·　Q ดาบกวาด';
+ if(cast&&cast.id===4&&cast.at>t)message='☀ '+message+'　·　เข้าวงฟ้าหรือหลบข้าง';
  txt('call',message);
 }
 function fighter(p,now){
@@ -71,7 +72,7 @@ function fighter(p,now){
  const frame=swing?min(15,Math.floor(16*(now-swing.start)/(swing.end-swing.start))):Math.floor(now/(row?45:110))%16;
  if(p.goal)circle(p.goal.x,p.goal.y,14,'#ffe79f',3,7);
  shadow(p.x,p.y,52,13);
- circle(p.x,p.y,45,rolling?'#fff':'#83fedd',3,13);
+ circle(p.x,p.y,45,p.id?'#99dab7':rolling?'#fff':'#83fedd',3,13);
  scope(()=>{
   c.translate(p.x,p.y);c.scale(p.face,1);
   if(rolling){
@@ -81,7 +82,7 @@ function fighter(p,now){
   c.drawImage(art.warrior,384*frame,420*row,384,420,-96,-165,192,210);
  });
  if(p.e-now>9400)ring(p.x,p.y,(now+10000-p.e)/1000,70,'#91ffbb');
- if(swing)alpha(1-s(now-swing.at,5,170),()=>{
+ if(swing&&!p.id)alpha(1-s(now-swing.at,5,170),()=>{
   const a=Math.atan2(state.b.y-p.y,state.b.x-p.x);
   if(now>swing.at-40)arc(p.x,p.y-48,row===5?245:117,a-1.2,a+1.2,row===5?16:9);
  });
@@ -100,9 +101,9 @@ function drawFight(now){
  if(cv.width!==Math.round(w*dpi)||cv.height!==Math.round(h*dpi)){
   cv.width=Math.round(w*dpi);cv.height=Math.round(h*dpi);
  }
- const z=lobby?min(w/1100,h/670):min(w/max(1080,abs(b.x-p.x)+540),h/max(870,abs(b.y-p.y)+720));
+ const z=lobby?min(w/1100,h/670):min(w/max(1210,abs(b.x-p.x)+725),h/max(995,abs(b.y-p.y)+785));
  const zoom=max(z,w/2400,h/1600);
- const cx=lobby?b.x-w*.17/zoom:(b.x+p.x)/2,cy=lobby?b.y-105:(max(p.y,b.y)+min(b.y-380,p.y-140))/2+55;
+ const cx=lobby?b.x-w*.17/zoom:(b.x+p.x)/2,cy=lobby?b.y-105:(max(p.y,b.y)+min(b.y-380,p.y-140))/2+130;
  const delta=lastFrame?min(1,(now-lastFrame)/126):1;
  lastFrame=now;
  let x=max(w-2400*zoom,min(0,w*.5-cx*zoom)),y=max(h-3492*zoom,min(-1892*zoom,h*.5-cy*zoom));
@@ -117,25 +118,35 @@ function drawFight(now){
   alpha(.72,()=>maple(b.x+(j*179+u*74)%1400-700,b.y+(j*311+u*96)%940-600,3+6*rnd(j),u*2,palette[j%5]))
  }
  const atBoss=fn=>scope(()=>{c.translate(b.x,b.y);fn()});
- const targeted=fn=>scope(()=>{
-  if(!cast)c.translate(b.x,b.y);
-  else if(i===5)c.translate(cast.mark.x+230,cast.mark.y-60);
-  else{
-   c.translate(cast.x,cast.y);c.rotate(cast.a-PI);
-   if(i===3)c.scale(cast.length/moves[3].reach,1);
-  }
-  fn()
- });
+ const targeted=fn=>{
+  if(i===5){
+   for(const mark of cast.marks)scope(()=>{c.translate(mark.x+230,mark.y-60);fn()});
+  }else scope(()=>{
+   if(!cast)c.translate(b.x,b.y);
+   else{
+    c.translate(cast.x,cast.y);c.rotate(cast.a-PI);
+    if(i===3)c.scale(cast.length/moves[3].reach,1);
+   }
+   fn()
+  });
+ };
  alpha(i===9?1-s(d,.08,1):1,()=>shadow(b.x,b.y,182,39));
  if(i!==3)atBoss(()=>behind(i,local,d,0));
- if(cast)targeted(()=>warning(i,age,d));
+ if(cast)targeted(()=>traceV2(i,age,d,false));
+ const gait=stridePose(b,t);
  atBoss(()=>{
-  if((cast?.a!==undefined?cos(cast.a):p.x-b.x)>0)c.scale(-1,1);
-  queen(i,local,d,0,0);
+  if(cast&&cos(cast.a)>0)c.scale(-1,1);
+  queen(i,local,d,0,0,gait);
  });
- if(cast||scene)targeted(()=>contact(i,local,d,0));
- // Keep the danger area and player visible even behind the large wings.
- if(cast&&d<0)alpha(.45,()=>targeted(()=>warning(i,age,d)));
+ if(cast||scene)targeted(()=>impactV2(i,local,d));
+ if(cast&&d<0)targeted(()=>traceV2(i,age,d,true));
+ for(const ally of state.team){
+  if(!ally.hp)continue;
+  alpha(.78,()=>fighter(ally,t));
+  box(ally.x-36,ally.y-144,72,9,4,'#183030');
+  box(ally.x-35,ally.y-143,70*ally.hp/ally.max,7,3,'#82d6a8');
+  label('AI '+ally.id,ally.x,ally.y-152,15,'#cdffdd','center');
+ }
  if(!lobby)fighter(p,t);
  for(const [j,e] of state.events.entries()){
   const u=(t-e.t)/850;
@@ -158,7 +169,7 @@ function fail(message){
  }));
  rig();ready=true;
  ws=new WebSocket('ws://'+location.host+location.pathname+'fight');
- ws.onmessage=e=>{const initial=!state;state=JSON.parse(e.data);if(initial){$('phase').value=state.startPhase;$('power').value=state.power}ui()};
+ ws.onmessage=e=>{const initial=!state;state=JSON.parse(e.data);if(initial){$('phase').value=state.startPhase;$('power').value=state.power;$('size').value=state.size}ui()};
  ws.onclose=e=>fail(e.code===4001?'ห้องนี้เปิดอยู่แล้ว กรุณากลับไปแท็บเดิม':'ขาดการเชื่อมต่อ รีเฟรชเพื่อกลับเข้าห้อง');
  requestAnimationFrame(loop);
 })().catch(e=>{console.error(e);fail('โหลดภาพไม่สำเร็จ ลองรีเฟรชอีกครั้ง')});

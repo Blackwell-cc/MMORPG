@@ -1,3 +1,4 @@
+import {kit} from "./tuning.mjs";
 import {spawn} from 'node:child_process';
 import {readFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
@@ -10,8 +11,8 @@ const base='/'+randomBytes(24).toString('hex')+'/';
 const art=read('../forest-stairs-animation/motion.js').toString();
 if(!art.includes('function hud('))throw Error("Missing Queen art");
 const resources=new Map([
- ['', ['text/html; charset=utf-8',read('index.html').toString().replace('/*spec*/',read('../../data/Monster/bosses/forest-stairs-01/boss.json').toString())]],
- ['play.js',['text/javascript; charset=utf-8',art.split('function hud(')[0]+read('play.js')]],
+ ['', ['text/html; charset=utf-8',read('index.html').toString().replace('/*spec*/',JSON.stringify(kit))]],
+ ['play.js',['text/javascript; charset=utf-8',art.split('function hud(')[0]+read('effects.js')+read('play.js')]],
  ['field.jpg',['image/jpeg',read('field.jpg')]],
  ['warrior.png',['image/png',read('warrior.png')]],
  ['queen.png',['image/png',read('../forest-stairs-boss/queen.png')]]
@@ -41,7 +42,7 @@ http.on('upgrade',(req,stream,head)=>{
    try{msg=JSON.parse(data)}catch{return}
    if(!msg||typeof msg.key!=='string')return;
    if(msg.key==='start'){
-    room=new Arena([1,2,3].includes(msg.phase)?msg.phase:1,[1,3,10].includes(msg.power)?msg.power:1);
+    room=new Arena([1,2,3].includes(msg.phase)?msg.phase:1,[1,3,10].includes(msg.power)?msg.power:1,[1,3,5].includes(msg.size)?msg.size:1);
     room.start();paused=false;
    }else if(msg.key==='pause'&&room.status==='playing'){
     paused=!!msg.value;room.input={};room.p.goal=null;room.until=0;
