@@ -1,0 +1,3021 @@
+{
+  "kind": "deterministic data audit; simulated independent drops, not measured player time",
+  "scope": "equipment minLevel10–14 plus Assassin class-training pair (original equip Lv5 unchanged); other equipment retains legacy material recipe",
+  "targetGatherMinutes": [
+    5,
+    10
+  ],
+  "oreSource": {
+    "id": "cv-moss-scarab-material",
+    "name": "เกล็ดมอสแร่",
+    "monster": "ด้วงมอสแร่",
+    "typeId": "hollow.cave-moss-scarab.10",
+    "level": 10,
+    "mapId": "crystal-cavern-01",
+    "chance": 0.18421314325928487,
+    "tableChance": 0.428402658742523,
+    "sell": 16
+  },
+  "commonSource": {
+    "id": "hw-thorn-chestnut-material",
+    "name": "เปลือกเกาลัดหนาม",
+    "monster": "เกาลัดหนาม",
+    "typeId": "hollow.thorn-chestnut.10",
+    "level": 10,
+    "mapId": "hollowwood-01",
+    "chance": 0.17874006814229307,
+    "tableChance": 0.7300000000000002,
+    "sell": 16
+  },
+  "quantiles": {
+    "p50": 49,
+    "p90": 70,
+    "p99": 92
+  },
+  "scenarios": [
+    {
+      "secondsPerKill": 6,
+      "travelReadPickupMinutes": 2,
+      "p50Minutes": 6.9,
+      "p90Minutes": 9,
+      "p99Minutes": 11.2
+    },
+    {
+      "secondsPerKill": 8,
+      "travelReadPickupMinutes": 2,
+      "p50Minutes": 8.53,
+      "p90Minutes": 11.33,
+      "p99Minutes": 14.27
+    },
+    {
+      "secondsPerKill": 10,
+      "travelReadPickupMinutes": 2,
+      "p50Minutes": 10.17,
+      "p90Minutes": 13.67,
+      "p99Minutes": 17.33
+    }
+  ],
+  "steps": [
+    {
+      "target": 1,
+      "chance": 100,
+      "failure": 0,
+      "coins": 50,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 1,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 8,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 1,
+      "expectedCoinsFromZero": 50,
+      "expectedOreFromZero": 1,
+      "expectedCommonFromZero": 8
+    },
+    {
+      "target": 2,
+      "chance": 100,
+      "failure": 1,
+      "coins": 80,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 1,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 12,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 2,
+      "expectedCoinsFromZero": 130,
+      "expectedOreFromZero": 2,
+      "expectedCommonFromZero": 20
+    },
+    {
+      "target": 3,
+      "chance": 95,
+      "failure": 2,
+      "coins": 120,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 2,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 18,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 3.05,
+      "expectedCoinsFromZero": 256.32,
+      "expectedOreFromZero": 4.11,
+      "expectedCommonFromZero": 38.95
+    },
+    {
+      "target": 4,
+      "chance": 90,
+      "failure": 3,
+      "coins": 200,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 3,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 24,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 4.16,
+      "expectedCoinsFromZero": 478.54,
+      "expectedOreFromZero": 7.44,
+      "expectedCommonFromZero": 65.61
+    },
+    {
+      "target": 5,
+      "chance": 85,
+      "failure": 4,
+      "coins": 350,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 4,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 32,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 5.34,
+      "expectedCoinsFromZero": 890.3,
+      "expectedOreFromZero": 12.14,
+      "expectedCommonFromZero": 103.26
+    },
+    {
+      "target": 6,
+      "chance": 45,
+      "failure": 5,
+      "coins": 550,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 6,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 44,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 7.56,
+      "expectedCoinsFromZero": 2112.52,
+      "expectedOreFromZero": 25.48,
+      "expectedCommonFromZero": 201.04
+    },
+    {
+      "target": 7,
+      "chance": 40,
+      "failure": 5,
+      "coins": 900,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 8,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 60,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 13.4,
+      "expectedCoinsFromZero": 6195.86,
+      "expectedOreFromZero": 65.48,
+      "expectedCommonFromZero": 497.71
+    },
+    {
+      "target": 8,
+      "chance": 35,
+      "failure": 6,
+      "coins": 1500,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 10,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 80,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 27.09,
+      "expectedCoinsFromZero": 18064.91,
+      "expectedOreFromZero": 168.33,
+      "expectedCommonFromZero": 1277.23
+    },
+    {
+      "target": 9,
+      "chance": 30,
+      "failure": 7,
+      "coins": 2400,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 12,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 104,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 62.36,
+      "expectedCoinsFromZero": 53759.35,
+      "expectedOreFromZero": 448.33,
+      "expectedCommonFromZero": 3442.78
+    },
+    {
+      "target": 10,
+      "chance": 15,
+      "failure": 8,
+      "coins": 4000,
+      "materials": [
+        {
+          "label": "แร่ถ้ำผลึก (ใช้ปนกันได้)",
+          "qty": 15,
+          "ids": [
+            "cv-moss-scarab-material",
+            "cv-geode-crab-material"
+          ]
+        },
+        {
+          "label": "วัสดุเสริมช่วง Lv.10 (ใช้ปนกันได้)",
+          "qty": 140,
+          "ids": [
+            "hw-thorn-chestnut-material",
+            "hw-longwing-hornet-material",
+            "hw-bank-finskip-material",
+            "cv-prism-bloom-material",
+            "cv-lantern-mimic-material",
+            "pb-spiral-pod-material",
+            "pb-goldwind-material",
+            "pb-pollen-gulper-material"
+          ]
+        }
+      ],
+      "expectedAttemptsFromZero": 268.94,
+      "expectedCoinsFromZero": 282694.54,
+      "expectedOreFromZero": 2135,
+      "expectedCommonFromZero": 16647.6
+    }
+  ],
+  "eligibleGear": [
+    {
+      "id": "hw-burr-knees",
+      "name": "กางเกงสนับหนาม",
+      "minLevel": 10,
+      "slot": "legs",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "เกาลัดหนาม",
+          "typeId": "hollow.thorn-chestnut.10",
+          "level": 10,
+          "chance": 0.003945454545454545
+        },
+        {
+          "monster": "เกาลัดหนาม",
+          "typeId": "hollow.thorn-chestnut.11",
+          "level": 11,
+          "chance": 0.003945454545454545
+        },
+        {
+          "monster": "เกาลัดหนาม",
+          "typeId": "hollow.thorn-chestnut.12",
+          "level": 12,
+          "chance": 0.003945454545454545
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.15",
+          "level": 15,
+          "chance": 0.001124134828427789
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.16",
+          "level": 16,
+          "chance": 0.001124134828427789
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.17",
+          "level": 17,
+          "chance": 0.001124134828427789
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.10",
+          "level": 10,
+          "chance": 0.0014292747267518546
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.11",
+          "level": 11,
+          "chance": 0.0014292747267518546
+        }
+      ]
+    },
+    {
+      "id": "hw-moss-crown",
+      "name": "มงกุฎตอไม้ตื่น",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "เกาลัดหนาม",
+          "typeId": "hollow.thorn-chestnut.10",
+          "level": 10,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เกาลัดหนาม",
+          "typeId": "hollow.thorn-chestnut.11",
+          "level": 11,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เกาลัดหนาม",
+          "typeId": "hollow.thorn-chestnut.12",
+          "level": 12,
+          "chance": 0.0005
+        },
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.11",
+          "level": 11,
+          "chance": 0.0005
+        },
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.12",
+          "level": 12,
+          "chance": 0.0005
+        },
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.13",
+          "level": 13,
+          "chance": 0.0005
+        },
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.12",
+          "level": 12,
+          "chance": 0.0005
+        },
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.13",
+          "level": 13,
+          "chance": 0.0005
+        },
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.14",
+          "level": 14,
+          "chance": 0.0005
+        },
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.13",
+          "level": 13,
+          "chance": 0.0005
+        },
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.14",
+          "level": 14,
+          "chance": 0.0005
+        },
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.15",
+          "level": 15,
+          "chance": 0.0005
+        },
+        {
+          "monster": "ตัวนิ่มเกล็ดหิน",
+          "typeId": "hollow.slate-pangolin.14",
+          "level": 14,
+          "chance": 0.0005
+        },
+        {
+          "monster": "ตัวนิ่มเกล็ดหิน",
+          "typeId": "hollow.slate-pangolin.15",
+          "level": 15,
+          "chance": 0.0005
+        },
+        {
+          "monster": "ตัวนิ่มเกล็ดหิน",
+          "typeId": "hollow.slate-pangolin.16",
+          "level": 16,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เขี้ยวเมเปิล",
+          "typeId": "hollow.maple-fang.15",
+          "level": 15,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เขี้ยวเมเปิล",
+          "typeId": "hollow.maple-fang.16",
+          "level": 16,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เขี้ยวเมเปิล",
+          "typeId": "hollow.maple-fang.17",
+          "level": 17,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.15",
+          "level": 15,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.16",
+          "level": 16,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.17",
+          "level": 17,
+          "chance": 0.0005
+        },
+        {
+          "monster": "ปลาครีบบัวกระดิ่ง",
+          "typeId": "hollow.pb-pondfin.12",
+          "level": 12,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.10",
+          "level": 10,
+          "chance": 0.0005
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.11",
+          "level": 11,
+          "chance": 0.0005
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.11",
+          "level": 11,
+          "chance": 0.0005
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.12",
+          "level": 12,
+          "chance": 0.0005
+        }
+      ]
+    },
+    {
+      "id": "hw-wasp-foil",
+      "name": "ดาบเหล็กในปีกยาว",
+      "minLevel": 10,
+      "hand": "sword",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": [
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.11",
+          "level": 11,
+          "chance": 0.0019250000000000003
+        },
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.12",
+          "level": 12,
+          "chance": 0.0019250000000000003
+        },
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.13",
+          "level": 13,
+          "chance": 0.0019250000000000003
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.11",
+          "level": 11,
+          "chance": 0.0005462157534246577
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.12",
+          "level": 12,
+          "chance": 0.0005462157534246577
+        }
+      ]
+    },
+    {
+      "id": "hw-fin-collar",
+      "name": "เสื้อครีบธารา",
+      "minLevel": 10,
+      "slot": "body",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.12",
+          "level": 12,
+          "chance": 0.0028561523651027703
+        },
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.13",
+          "level": 13,
+          "chance": 0.0028561523651027703
+        },
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.14",
+          "level": 14,
+          "chance": 0.0028561523651027703
+        },
+        {
+          "monster": "ปลาครีบบัวกระดิ่ง",
+          "typeId": "hollow.pb-pondfin.12",
+          "level": 12,
+          "chance": 0.0013476259636599278
+        }
+      ]
+    },
+    {
+      "id": "hw-log-buckler",
+      "name": "โล่วงปีตอยักษ์",
+      "minLevel": 10,
+      "hand": "shield",
+      "slot": "left-hand",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.13",
+          "level": 13,
+          "chance": 0.0005838565022421526
+        },
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.14",
+          "level": 14,
+          "chance": 0.0005838565022421526
+        },
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.15",
+          "level": 15,
+          "chance": 0.0005838565022421526
+        }
+      ]
+    },
+    {
+      "id": "hw-amberwing-bow",
+      "name": "ธนูปีกอำพัน",
+      "minLevel": 10,
+      "hand": "bow",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": [
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.11",
+          "level": 11,
+          "chance": 0.0019250000000000003
+        },
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.12",
+          "level": 12,
+          "chance": 0.0019250000000000003
+        },
+        {
+          "monster": "แตนปีกยาว",
+          "typeId": "hollow.longwing-hornet.13",
+          "level": 13,
+          "chance": 0.0019250000000000003
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.11",
+          "level": 11,
+          "chance": 0.0005462157534246577
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.12",
+          "level": 12,
+          "chance": 0.0005462157534246577
+        }
+      ]
+    },
+    {
+      "id": "hw-mossring-book",
+      "name": "ตำราวงปีมอส",
+      "minLevel": 10,
+      "hand": "spellbook",
+      "slot": "left-hand",
+      "forgeStat": "matk",
+      "drops": [
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.13",
+          "level": 13,
+          "chance": 0.0005838565022421526
+        },
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.14",
+          "level": 14,
+          "chance": 0.0005838565022421526
+        },
+        {
+          "monster": "หนอนขอนไม้",
+          "typeId": "hollow.log-grub.15",
+          "level": 15,
+          "chance": 0.0005838565022421526
+        }
+      ]
+    },
+    {
+      "id": "hw-fin-staff",
+      "name": "คทาหยดครีบธาร",
+      "minLevel": 10,
+      "hand": "staff",
+      "slot": "right-hand",
+      "forgeStat": "matk",
+      "drops": [
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.12",
+          "level": 12,
+          "chance": 0.001089302180351775
+        },
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.13",
+          "level": 13,
+          "chance": 0.001089302180351775
+        },
+        {
+          "monster": "ปลาครีบค้ำ",
+          "typeId": "hollow.bank-finskip.14",
+          "level": 14,
+          "chance": 0.001089302180351775
+        },
+        {
+          "monster": "ปลาครีบบัวกระดิ่ง",
+          "typeId": "hollow.pb-pondfin.12",
+          "level": 12,
+          "chance": 0.0005139683437233576
+        }
+      ]
+    },
+    {
+      "id": "cv-explorer-helm",
+      "name": "หมวกเกราะนักสำรวจผลึก",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.0004644011348815632
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.0004644011348815632
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.0004644011348815632
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.0004817265248584647
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.0004817265248584647
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.00025461273879582615
+        }
+      ]
+    },
+    {
+      "id": "cv-crystal-longsword",
+      "name": "ดาบยาวคมผลึก",
+      "minLevel": 10,
+      "hand": "sword",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": [
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.000580501418601954
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.000580501418601954
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.000580501418601954
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.000602158156073081
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.000602158156073081
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.0003182659234947827
+        }
+      ]
+    },
+    {
+      "id": "cv-geode-shield",
+      "name": "โล่ผลึกจีโอด",
+      "minLevel": 10,
+      "hand": "shield",
+      "slot": "left-hand",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.0006579016077488813
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.0006579016077488813
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.0006579016077488813
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.0006824459102161585
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.0006824459102161585
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.0003607013799607538
+        }
+      ]
+    },
+    {
+      "id": "cv-prism-witch-hat",
+      "name": "หมวกเวทปริซึม",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.0004901945822293902
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.0004901945822293902
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.0004901945822293902
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.15",
+          "level": 15,
+          "chance": 0.00036901690416474525
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.16",
+          "level": 16,
+          "chance": 0.00036901690416474525
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.17",
+          "level": 17,
+          "chance": 0.00036901690416474525
+        }
+      ]
+    },
+    {
+      "id": "cv-prism-staff",
+      "name": "คทาแกนปริซึม",
+      "minLevel": 10,
+      "hand": "staff",
+      "slot": "right-hand",
+      "forgeStat": "matk",
+      "drops": [
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.0006127432277867378
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.0006127432277867378
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.0006127432277867378
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.15",
+          "level": 15,
+          "chance": 0.00046127113020593167
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.16",
+          "level": 16,
+          "chance": 0.00046127113020593167
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.17",
+          "level": 17,
+          "chance": 0.00046127113020593167
+        }
+      ]
+    },
+    {
+      "id": "cv-crystal-tome",
+      "name": "ตำราประกายผลึก",
+      "minLevel": 10,
+      "hand": "spellbook",
+      "slot": "left-hand",
+      "forgeStat": "matk",
+      "drops": [
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.0006944423248249695
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.0006944423248249695
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.0006944423248249695
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.15",
+          "level": 15,
+          "chance": 0.0005227739475667225
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.16",
+          "level": 16,
+          "chance": 0.0005227739475667225
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.17",
+          "level": 17,
+          "chance": 0.0005227739475667225
+        }
+      ]
+    },
+    {
+      "id": "cv-cave-ranger-hood",
+      "name": "ฮู้ดพรานถ้ำผลึก",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0005625582955057003
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0005625582955057003
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0005625582955057003
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.0005195422265690647
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00028121472773734294
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00028121472773734294
+        }
+      ]
+    },
+    {
+      "id": "cv-crystal-bow",
+      "name": "คันธนูสายผลึก",
+      "minLevel": 10,
+      "hand": "bow",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": [
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0007031978693821256
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0007031978693821256
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0007031978693821256
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.000649427783211331
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00035151840967167873
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00035151840967167873
+        }
+      ]
+    },
+    {
+      "id": "cv-orewing-quiver",
+      "name": "ซองลูกธนูปีกแร่",
+      "minLevel": 10,
+      "hand": "quiver",
+      "slot": "left-hand",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0007969575852997423
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0007969575852997423
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0007969575852997423
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.0007360181543061752
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.0003983875309612359
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.0003983875309612359
+        }
+      ]
+    },
+    {
+      "id": "cv-explorer-jacket",
+      "name": "เสื้อนักสำรวจผลึก",
+      "minLevel": 10,
+      "slot": "body",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0003441576873960138
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0003441576873960138
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0003441576873960138
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.00038093825007905663
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.00038093825007905663
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.00038093825007905663
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.0003225007881121967
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.0003225007881121967
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.0003225007881121967
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.0003345323089294894
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.0003345323089294894
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.00017681440194154596
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.00031784163993147155
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00017203943330492213
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00017203943330492213
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.15",
+          "level": 15,
+          "chance": 0.0002867690888846401
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.16",
+          "level": 16,
+          "chance": 0.0002867690888846401
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.17",
+          "level": 17,
+          "chance": 0.0002867690888846401
+        }
+      ]
+    },
+    {
+      "id": "cv-explorer-trousers",
+      "name": "กางเกงนักสำรวจผลึก",
+      "minLevel": 10,
+      "slot": "legs",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0003441576873960138
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0003441576873960138
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0003441576873960138
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.00038093825007905663
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.00038093825007905663
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.00038093825007905663
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.0003225007881121967
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.0003225007881121967
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.0003225007881121967
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.0003345323089294894
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.0003345323089294894
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.00017681440194154596
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.00031784163993147155
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00017203943330492213
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00017203943330492213
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.15",
+          "level": 15,
+          "chance": 0.0002867690888846401
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.16",
+          "level": 16,
+          "chance": 0.0002867690888846401
+        },
+        {
+          "monster": "เมล็ดอำพันตื่น",
+          "typeId": "hollow.cave-amber-seed.17",
+          "level": 17,
+          "chance": 0.0002867690888846401
+        }
+      ]
+    },
+    {
+      "id": "pb-sunbell-helm",
+      "name": "หมวกเกราะระฆังอรุณ",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "หอยระฆังบุปผา",
+          "typeId": "hollow.pb-bell-snail.8",
+          "level": 8,
+          "chance": 0.0005200444377890291
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.00047002039311506625
+        }
+      ]
+    },
+    {
+      "id": "pb-petal-longsword",
+      "name": "ดาบยาวกลีบอรุณ",
+      "minLevel": 10,
+      "hand": "sword",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": [
+        {
+          "monster": "จิ้งจอกกลีบส้ม",
+          "typeId": "hollow.pb-petal-fox.9",
+          "level": 9,
+          "chance": 0.0007522808689232877
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.0007616071184734871
+        }
+      ]
+    },
+    {
+      "id": "pb-sunbell-shield",
+      "name": "โล่ระฆังอรุณ",
+      "minLevel": 10,
+      "hand": "shield",
+      "slot": "left-hand",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "หอยระฆังบุปผา",
+          "typeId": "hollow.pb-bell-snail.8",
+          "level": 8,
+          "chance": 0.0007583981384423341
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.10",
+          "level": 10,
+          "chance": 0.0007510984533440867
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.11",
+          "level": 11,
+          "chance": 0.0007510984533440867
+        }
+      ]
+    },
+    {
+      "id": "pb-pollen-witch-hat",
+      "name": "หมวกเวทบุปผา",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "ปลาครีบบัวกระดิ่ง",
+          "typeId": "hollow.pb-pondfin.12",
+          "level": 12,
+          "chance": 0.00040040040651049776
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.10",
+          "level": 10,
+          "chance": 0.0004506590720064521
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.11",
+          "level": 11,
+          "chance": 0.0004506590720064521
+        }
+      ]
+    },
+    {
+      "id": "pb-bloom-staff",
+      "name": "คทาดวงเกสร",
+      "minLevel": 10,
+      "hand": "staff",
+      "slot": "right-hand",
+      "forgeStat": "matk",
+      "drops": [
+        {
+          "monster": "ปลาครีบบัวกระดิ่ง",
+          "typeId": "hollow.pb-pondfin.12",
+          "level": 12,
+          "chance": 0.0005005005081381223
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.10",
+          "level": 10,
+          "chance": 0.0005633238400080651
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.11",
+          "level": 11,
+          "chance": 0.0005633238400080651
+        }
+      ]
+    },
+    {
+      "id": "pb-bloom-tome",
+      "name": "สมุดเวทระฆังบุปผา",
+      "minLevel": 10,
+      "hand": "spellbook",
+      "slot": "left-hand",
+      "forgeStat": "matk",
+      "drops": [
+        {
+          "monster": "ปลาครีบบัวกระดิ่ง",
+          "typeId": "hollow.pb-pondfin.12",
+          "level": 12,
+          "chance": 0.0005533989358275172
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.0005684189713485049
+        }
+      ]
+    },
+    {
+      "id": "pb-pollen-hood",
+      "name": "ฮู้ดพรานเกสร",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "จิ้งจอกกลีบส้ม",
+          "typeId": "hollow.pb-petal-fox.9",
+          "level": 9,
+          "chance": 0.0005803309560265361
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.11",
+          "level": 11,
+          "chance": 0.0006262733499377335
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.12",
+          "level": 12,
+          "chance": 0.0006262733499377335
+        }
+      ]
+    },
+    {
+      "id": "pb-goldwind-bow",
+      "name": "ธนูปีกลมทอง",
+      "minLevel": 10,
+      "hand": "bow",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": [
+        {
+          "monster": "หอยระฆังบุปผา",
+          "typeId": "hollow.pb-bell-snail.8",
+          "level": 8,
+          "chance": 0.0006319984487019451
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.11",
+          "level": 11,
+          "chance": 0.0006088768679950188
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.12",
+          "level": 12,
+          "chance": 0.0006088768679950188
+        }
+      ]
+    },
+    {
+      "id": "pb-goldwind-quiver",
+      "name": "ซองลูกธนูปีกทอง",
+      "minLevel": 10,
+      "hand": "quiver",
+      "slot": "left-hand",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "จิ้งจอกกลีบส้ม",
+          "typeId": "hollow.pb-petal-fox.9",
+          "level": 9,
+          "chance": 0.0008221355210375929
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.11",
+          "level": 11,
+          "chance": 0.0008872205790784558
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.12",
+          "level": 12,
+          "chance": 0.0008872205790784558
+        }
+      ]
+    },
+    {
+      "id": "pb-meadow-coat",
+      "name": "เสื้อผู้เฝ้าทุ่งเกสร",
+      "minLevel": 10,
+      "slot": "body",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "หอยระฆังบุปผา",
+          "typeId": "hollow.pb-bell-snail.8",
+          "level": 8,
+          "chance": 0.0007154699419267303
+        },
+        {
+          "monster": "ปลาครีบบัวกระดิ่ง",
+          "typeId": "hollow.pb-pondfin.12",
+          "level": 12,
+          "chance": 0.0006295603875951224
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.0006466475534208853
+        }
+      ]
+    },
+    {
+      "id": "pb-meadow-trousers",
+      "name": "กางเกงผู้เฝ้าทุ่งเกสร",
+      "minLevel": 10,
+      "slot": "legs",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "จิ้งจอกกลีบส้ม",
+          "typeId": "hollow.pb-petal-fox.9",
+          "level": 9,
+          "chance": 0.0006770527820309589
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.10",
+          "level": 10,
+          "chance": 0.0007510984533440868
+        },
+        {
+          "monster": "เมล็ดเกสรเกลียว",
+          "typeId": "hollow.pb-spiral-pod.11",
+          "level": 11,
+          "chance": 0.0007510984533440868
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.11",
+          "level": 11,
+          "chance": 0.0007306522415940226
+        },
+        {
+          "monster": "แมลงปอละอองทอง",
+          "typeId": "hollow.pb-goldwind.12",
+          "level": 12,
+          "chance": 0.0007306522415940226
+        }
+      ]
+    },
+    {
+      "id": "yl-oak-dagger",
+      "name": "มีดหน่อโอ๊ก",
+      "minLevel": 10,
+      "hand": "dagger",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "yl-oak-dagger-off",
+      "name": "มีดหน่อโอ๊ก (รอง)",
+      "minLevel": 10,
+      "hand": "offDagger",
+      "slot": "left-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "hw-wasp-dagger",
+      "name": "มีดเหล็กในปีกใส",
+      "minLevel": 10,
+      "hand": "dagger",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "hw-wasp-dagger-off",
+      "name": "มีดเหล็กในปีกใส (รอง)",
+      "minLevel": 10,
+      "hand": "offDagger",
+      "slot": "left-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "cv-explorer-dagger",
+      "name": "มีดเหลี่ยมธารผลึก",
+      "minLevel": 10,
+      "hand": "dagger",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "cv-explorer-dagger-off",
+      "name": "มีดเหลี่ยมธารผลึก (รอง)",
+      "minLevel": 10,
+      "hand": "offDagger",
+      "slot": "left-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "pb-dagger",
+      "name": "มีดกระดิ่งกล้า",
+      "minLevel": 10,
+      "hand": "dagger",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "pb-dagger-off",
+      "name": "มีดกระดิ่งกล้า (รอง)",
+      "minLevel": 10,
+      "hand": "offDagger",
+      "slot": "left-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "training-dagger",
+      "name": "มีดเหล็กฝึกหัด",
+      "minLevel": 5,
+      "hand": "dagger",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "training-dagger-off",
+      "name": "มีดเหล็กฝึกหัด (รอง)",
+      "minLevel": 5,
+      "hand": "offDagger",
+      "slot": "left-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "wolf-dagger",
+      "name": "มีดเขี้ยวคราม",
+      "minLevel": 10,
+      "hand": "dagger",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "wolf-dagger-off",
+      "name": "มีดเขี้ยวคราม (รอง)",
+      "minLevel": 10,
+      "hand": "offDagger",
+      "slot": "left-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "weapon.training-sword",
+      "name": "ดาบเหล็กฝึกหัด",
+      "minLevel": 10,
+      "hand": "sword",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "weapon.training-staff",
+      "name": "คทาไม้ฝึกหัด",
+      "minLevel": 10,
+      "hand": "staff",
+      "slot": "right-hand",
+      "forgeStat": "matk",
+      "drops": []
+    },
+    {
+      "id": "weapon.training-bow",
+      "name": "ธนูไม้ฝึกหัด",
+      "minLevel": 10,
+      "hand": "bow",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "weapon.leaf-staff",
+      "name": "คทาหยดใบอ่อน",
+      "minLevel": 10,
+      "hand": "staff",
+      "slot": "right-hand",
+      "forgeStat": "matk",
+      "drops": [
+        {
+          "monster": "สไลม์ใบไม้",
+          "typeId": "slime.leaf",
+          "level": 1,
+          "chance": 0.0004837924735682783
+        },
+        {
+          "monster": "เห็ดปุ๊กปิ๊ก",
+          "typeId": "puffcap.sleepy",
+          "level": 2,
+          "chance": 0.0004688809199933711
+        },
+        {
+          "monster": "กระต่ายใบอ่อน",
+          "typeId": "bun.sprout",
+          "level": 3,
+          "chance": 0.0006852344873270257
+        },
+        {
+          "monster": "ปูหินลำธาร",
+          "typeId": "crab.pebble",
+          "level": 4,
+          "chance": 0.0008279817476724086
+        },
+        {
+          "monster": "ด้วงลูกโอ๊ก",
+          "typeId": "beetle.acorn",
+          "level": 6,
+          "chance": 0.0009268576747084462
+        },
+        {
+          "monster": "กอบลินฝึกหัด",
+          "typeId": "goblin.rookie",
+          "level": 8,
+          "chance": 0.00065037882674848
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0002551881550983246
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0002551881550983246
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0002551881550983246
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.0002824604325406233
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.0002824604325406233
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.0002824604325406233
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.00021835357209793984
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.00021835357209793984
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.00021835357209793984
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.00030191434143390006
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.00030191434143390006
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.00015957443359966296
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.0002868510659172446
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00015526503964035583
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00015526503964035583
+        },
+        {
+          "monster": "หอยระฆังบุปผา",
+          "typeId": "hollow.pb-bell-snail.8",
+          "level": 8,
+          "chance": 0.0002729814116892723
+        },
+        {
+          "monster": "จิ้งจอกกลีบส้ม",
+          "typeId": "hollow.pb-petal-fox.9",
+          "level": 9,
+          "chance": 0.00024370157949829094
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.0003002976674571039
+        }
+      ]
+    },
+    {
+      "id": "offhand.oakwing-quiver",
+      "name": "ซองลูกธนูปีกโอ๊ก",
+      "minLevel": 10,
+      "hand": "quiver",
+      "slot": "left-hand",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "เห็ดปุ๊กปิ๊ก",
+          "typeId": "puffcap.sleepy",
+          "level": 2,
+          "chance": 0.0015361736791417004
+        },
+        {
+          "monster": "ปูหินลำธาร",
+          "typeId": "crab.pebble",
+          "level": 4,
+          "chance": 0.0019497960301053698
+        },
+        {
+          "monster": "ด้วงลูกโอ๊ก",
+          "typeId": "beetle.acorn",
+          "level": 6,
+          "chance": 0.0012456268749999999
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0003429536517266589
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0003429536517266589
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0003429536517266589
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.0003796055376111551
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.0003796055376111551
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.0003796055376111551
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.000514196030567978
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.000514196030567978
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.000514196030567978
+        },
+        {
+          "monster": "หอยระฆังบุปผา",
+          "typeId": "hollow.pb-bell-snail.8",
+          "level": 8,
+          "chance": 0.00036686644784222997
+        },
+        {
+          "monster": "จิ้งจอกกลีบส้ม",
+          "typeId": "hollow.pb-petal-fox.9",
+          "level": 9,
+          "chance": 0.00032751655964709887
+        }
+      ]
+    },
+    {
+      "id": "hat.oak-guard",
+      "name": "หมวกเกราะอัศวินโอ๊ก",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "กอบลินฝึกหัด",
+          "typeId": "goblin.rookie",
+          "level": 8,
+          "chance": 0.0008647726884030354
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.00040143877071538734
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.00040143877071538734
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.00021217728232985513
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.00038140996791776583
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00020644731996590656
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00020644731996590656
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.0003992891689084301
+        }
+      ]
+    },
+    {
+      "id": "hat.spore-sage",
+      "name": "หมวกเวทสปอร์คราม",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "กอบลินฝึกหัด",
+          "typeId": "goblin.rookie",
+          "level": 8,
+          "chance": 0.0008647726884030354
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.00040143877071538734
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.00040143877071538734
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.00021217728232985513
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.00038140996791776583
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00020644731996590656
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00020644731996590656
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.0003992891689084301
+        }
+      ]
+    },
+    {
+      "id": "hat.ranger-leaf",
+      "name": "หมวกพรานปีกใบ",
+      "minLevel": 10,
+      "slot": "head",
+      "forgeStat": "def",
+      "drops": [
+        {
+          "monster": "กอบลินฝึกหัด",
+          "typeId": "goblin.rookie",
+          "level": 8,
+          "chance": 0.0008647726884030354
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.00040143877071538734
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.00040143877071538734
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.00021217728232985513
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.00038140996791776583
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00020644731996590656
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00020644731996590656
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.0003992891689084301
+        }
+      ]
+    },
+    {
+      "id": "weapon.shade-dagger",
+      "name": "มีดเงาจันทร์",
+      "minLevel": 10,
+      "hand": "dagger",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "offhand.shade-dagger-red",
+      "name": "มีดเงาจันทร์พู่แดง",
+      "minLevel": 10,
+      "hand": "offDagger",
+      "slot": "left-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "weapon.acorn-bow",
+      "name": "ธนูปีกด้วงลูกโอ๊ก",
+      "minLevel": 10,
+      "hand": "bow",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": [
+        {
+          "monster": "สไลม์ใบไม้",
+          "typeId": "slime.leaf",
+          "level": 1,
+          "chance": 0.0004837924735682783
+        },
+        {
+          "monster": "เห็ดปุ๊กปิ๊ก",
+          "typeId": "puffcap.sleepy",
+          "level": 2,
+          "chance": 0.0004688809199933711
+        },
+        {
+          "monster": "กระต่ายใบอ่อน",
+          "typeId": "bun.sprout",
+          "level": 3,
+          "chance": 0.0006852344873270257
+        },
+        {
+          "monster": "ปูหินลำธาร",
+          "typeId": "crab.pebble",
+          "level": 4,
+          "chance": 0.0008279817476724086
+        },
+        {
+          "monster": "ด้วงลูกโอ๊ก",
+          "typeId": "beetle.acorn",
+          "level": 6,
+          "chance": 0.0009268576747084462
+        },
+        {
+          "monster": "กอบลินฝึกหัด",
+          "typeId": "goblin.rookie",
+          "level": 8,
+          "chance": 0.00065037882674848
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0002551881550983246
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0002551881550983246
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0002551881550983246
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.0002824604325406232
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.0002824604325406232
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.0002824604325406232
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.00021835357209793986
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.00021835357209793986
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.00021835357209793986
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.13",
+          "level": 13,
+          "chance": 0.00030191434143390006
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.14",
+          "level": 14,
+          "chance": 0.00030191434143390006
+        },
+        {
+          "monster": "ภูตโคมเหมือง",
+          "typeId": "hollow.cave-lantern-mimic.15",
+          "level": 15,
+          "chance": 0.00015957443359966296
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.14",
+          "level": 14,
+          "chance": 0.0002868510659172446
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.15",
+          "level": 15,
+          "chance": 0.00015526503964035583
+        },
+        {
+          "monster": "ตุ่นหน้าผลึก",
+          "typeId": "hollow.cave-quartz-mole.16",
+          "level": 16,
+          "chance": 0.00015526503964035583
+        },
+        {
+          "monster": "หอยระฆังบุปผา",
+          "typeId": "hollow.pb-bell-snail.8",
+          "level": 8,
+          "chance": 0.0002729814116892723
+        },
+        {
+          "monster": "จิ้งจอกกลีบส้ม",
+          "typeId": "hollow.pb-petal-fox.9",
+          "level": 9,
+          "chance": 0.00024370157949829094
+        },
+        {
+          "monster": "อสูรแตรเกสร",
+          "typeId": "hollow.pb-pollen-gulper.12",
+          "level": 12,
+          "chance": 0.0003002976674571039
+        }
+      ]
+    },
+    {
+      "id": "offhand.puffcap-book",
+      "name": "ตำราสปอร์ปุ๊กปิ๊ก",
+      "minLevel": 10,
+      "hand": "spellbook",
+      "slot": "left-hand",
+      "forgeStat": "matk",
+      "drops": [
+        {
+          "monster": "เห็ดปุ๊กปิ๊ก",
+          "typeId": "puffcap.sleepy",
+          "level": 2,
+          "chance": 0.0015361736791417004
+        },
+        {
+          "monster": "ปูหินลำธาร",
+          "typeId": "crab.pebble",
+          "level": 4,
+          "chance": 0.0019497960301053693
+        },
+        {
+          "monster": "ด้วงลูกโอ๊ก",
+          "typeId": "beetle.acorn",
+          "level": 6,
+          "chance": 0.0012456268749999999
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.10",
+          "level": 10,
+          "chance": 0.0003429536517266589
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.11",
+          "level": 11,
+          "chance": 0.0003429536517266589
+        },
+        {
+          "monster": "ด้วงมอสแร่",
+          "typeId": "hollow.cave-moss-scarab.12",
+          "level": 12,
+          "chance": 0.0003429536517266589
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.11",
+          "level": 11,
+          "chance": 0.0003796055376111551
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.12",
+          "level": 12,
+          "chance": 0.0003796055376111551
+        },
+        {
+          "monster": "ดอกปริซึมกลิ้ง",
+          "typeId": "hollow.cave-prism-bloom.13",
+          "level": 13,
+          "chance": 0.0003796055376111551
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.12",
+          "level": 12,
+          "chance": 0.000514196030567978
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.13",
+          "level": 13,
+          "chance": 0.000514196030567978
+        },
+        {
+          "monster": "ปูกระดองจีโอด",
+          "typeId": "hollow.cave-geode-crab.14",
+          "level": 14,
+          "chance": 0.000514196030567978
+        },
+        {
+          "monster": "หอยระฆังบุปผา",
+          "typeId": "hollow.pb-bell-snail.8",
+          "level": 8,
+          "chance": 0.00036686644784222997
+        },
+        {
+          "monster": "จิ้งจอกกลีบส้ม",
+          "typeId": "hollow.pb-petal-fox.9",
+          "level": 9,
+          "chance": 0.00032751655964709887
+        }
+      ]
+    },
+    {
+      "id": "weapon.azure-wolf-sword",
+      "name": "ดาบหมาป่าคราม",
+      "minLevel": 10,
+      "hand": "sword",
+      "slot": "right-hand",
+      "forgeStat": "atk",
+      "drops": []
+    },
+    {
+      "id": "offhand.azure-wolf-shield",
+      "name": "โล่หมาป่าคราม",
+      "minLevel": 10,
+      "hand": "shield",
+      "slot": "left-hand",
+      "forgeStat": "def",
+      "drops": []
+    },
+    {
+      "id": "top.azure-wolf-outfit",
+      "name": "เสื้อหมาป่าคราม",
+      "minLevel": 10,
+      "slot": "body",
+      "forgeStat": "def",
+      "drops": []
+    },
+    {
+      "id": "bottom.azure-wolf-pants",
+      "name": "กางเกงหมาป่าคราม",
+      "minLevel": 10,
+      "slot": "legs",
+      "forgeStat": "def",
+      "drops": []
+    }
+  ],
+  "sources": [
+    {
+      "id": "hw-bank-finskip-material",
+      "name": "เอ็นครีบค้ำ",
+      "monster": "ปลาครีบค้ำ",
+      "typeId": "hollow.bank-finskip.14",
+      "level": 14,
+      "mapId": "hollowwood-01",
+      "chance": 0.18383159949479194,
+      "tableChance": 0.8000000000000002,
+      "sell": 18
+    },
+    {
+      "id": "hw-bank-finskip-material",
+      "name": "เอ็นครีบค้ำ",
+      "monster": "ปลาครีบค้ำ",
+      "typeId": "hollow.bank-finskip.13",
+      "level": 13,
+      "mapId": "hollowwood-01",
+      "chance": 0.18383159949479194,
+      "tableChance": 0.8000000000000002,
+      "sell": 18
+    },
+    {
+      "id": "hw-longwing-hornet-material",
+      "name": "เส้นใยปีกแตน",
+      "monster": "แตนปีกยาว",
+      "typeId": "hollow.longwing-hornet.11",
+      "level": 11,
+      "mapId": "hollowwood-01",
+      "chance": 0.18353718999834687,
+      "tableChance": 0.7700000000000004,
+      "sell": 16
+    },
+    {
+      "id": "hw-bank-finskip-material",
+      "name": "เอ็นครีบค้ำ",
+      "monster": "ปลาครีบค้ำ",
+      "typeId": "hollow.bank-finskip.12",
+      "level": 12,
+      "mapId": "hollowwood-01",
+      "chance": 0.18383159949479194,
+      "tableChance": 0.8000000000000002,
+      "sell": 18
+    },
+    {
+      "id": "hw-longwing-hornet-material",
+      "name": "เส้นใยปีกแตน",
+      "monster": "แตนปีกยาว",
+      "typeId": "hollow.longwing-hornet.12",
+      "level": 12,
+      "mapId": "hollowwood-01",
+      "chance": 0.18353718999834687,
+      "tableChance": 0.7700000000000004,
+      "sell": 16
+    },
+    {
+      "id": "hw-longwing-hornet-material",
+      "name": "เส้นใยปีกแตน",
+      "monster": "แตนปีกยาว",
+      "typeId": "hollow.longwing-hornet.13",
+      "level": 13,
+      "mapId": "hollowwood-01",
+      "chance": 0.18353718999834687,
+      "tableChance": 0.7700000000000004,
+      "sell": 16
+    },
+    {
+      "id": "hw-thorn-chestnut-material",
+      "name": "เปลือกเกาลัดหนาม",
+      "monster": "เกาลัดหนาม",
+      "typeId": "hollow.thorn-chestnut.10",
+      "level": 10,
+      "mapId": "hollowwood-01",
+      "chance": 0.17874006814229307,
+      "tableChance": 0.7300000000000002,
+      "sell": 16
+    },
+    {
+      "id": "hw-thorn-chestnut-material",
+      "name": "เปลือกเกาลัดหนาม",
+      "monster": "เกาลัดหนาม",
+      "typeId": "hollow.thorn-chestnut.12",
+      "level": 12,
+      "mapId": "hollowwood-01",
+      "chance": 0.17874006814229307,
+      "tableChance": 0.7300000000000002,
+      "sell": 16
+    },
+    {
+      "id": "hw-thorn-chestnut-material",
+      "name": "เปลือกเกาลัดหนาม",
+      "monster": "เกาลัดหนาม",
+      "typeId": "hollow.thorn-chestnut.11",
+      "level": 11,
+      "mapId": "hollowwood-01",
+      "chance": 0.17874006814229307,
+      "tableChance": 0.7300000000000002,
+      "sell": 16
+    },
+    {
+      "id": "hw-bank-finskip-material",
+      "name": "เอ็นครีบค้ำ",
+      "monster": "ปลาครีบค้ำ",
+      "typeId": "hollow.bank-finskip.14",
+      "level": 14,
+      "mapId": "moon-mirror-01",
+      "chance": 0.18383159949479194,
+      "tableChance": 0.8000000000000002,
+      "sell": 18
+    },
+    {
+      "id": "hw-longwing-hornet-material",
+      "name": "เส้นใยปีกแตน",
+      "monster": "แตนปีกยาว",
+      "typeId": "hollow.longwing-hornet.12",
+      "level": 12,
+      "mapId": "moon-mirror-01",
+      "chance": 0.18353718999834687,
+      "tableChance": 0.7700000000000004,
+      "sell": 16
+    },
+    {
+      "id": "hw-longwing-hornet-material",
+      "name": "เส้นใยปีกแตน",
+      "monster": "แตนปีกยาว",
+      "typeId": "hollow.longwing-hornet.13",
+      "level": 13,
+      "mapId": "moon-mirror-01",
+      "chance": 0.18353718999834687,
+      "tableChance": 0.7700000000000004,
+      "sell": 16
+    },
+    {
+      "id": "hw-bank-finskip-material",
+      "name": "เอ็นครีบค้ำ",
+      "monster": "ปลาครีบค้ำ",
+      "typeId": "hollow.bank-finskip.13",
+      "level": 13,
+      "mapId": "moon-mirror-01",
+      "chance": 0.18383159949479194,
+      "tableChance": 0.8000000000000002,
+      "sell": 18
+    },
+    {
+      "id": "pb-goldwind-material",
+      "name": "ใยปีกแสง",
+      "monster": "แมลงปอละอองทอง",
+      "typeId": "hollow.pb-goldwind.12",
+      "level": 12,
+      "mapId": "pollen-bells-01",
+      "chance": 0.18353718999834684,
+      "tableChance": 0.4268306744147601,
+      "sell": 16
+    },
+    {
+      "id": "pb-pollen-gulper-material",
+      "name": "กลีบกรามระฆัง",
+      "monster": "อสูรแตรเกสร",
+      "typeId": "hollow.pb-pollen-gulper.12",
+      "level": 12,
+      "mapId": "pollen-bells-01",
+      "chance": 0.17998243123506563,
+      "tableChance": 0.4185637935699201,
+      "sell": 14
+    },
+    {
+      "id": "pb-goldwind-material",
+      "name": "ใยปีกแสง",
+      "monster": "แมลงปอละอองทอง",
+      "typeId": "hollow.pb-goldwind.11",
+      "level": 11,
+      "mapId": "pollen-bells-01",
+      "chance": 0.18353718999834684,
+      "tableChance": 0.4268306744147601,
+      "sell": 16
+    },
+    {
+      "id": "pb-spiral-pod-material",
+      "name": "เปลือกเกสรวง",
+      "monster": "เมล็ดเกสรเกลียว",
+      "typeId": "hollow.pb-spiral-pod.10",
+      "level": 10,
+      "mapId": "pollen-bells-01",
+      "chance": 0.178740068142293,
+      "tableChance": 0.4156745770751,
+      "sell": 16
+    },
+    {
+      "id": "pb-spiral-pod-material",
+      "name": "เปลือกเกสรวง",
+      "monster": "เมล็ดเกสรเกลียว",
+      "typeId": "hollow.pb-spiral-pod.11",
+      "level": 11,
+      "mapId": "pollen-bells-01",
+      "chance": 0.178740068142293,
+      "tableChance": 0.4156745770751,
+      "sell": 16
+    },
+    {
+      "id": "hw-thorn-chestnut-material",
+      "name": "เปลือกเกาลัดหนาม",
+      "monster": "เกาลัดหนาม",
+      "typeId": "hollow.thorn-chestnut.12",
+      "level": 12,
+      "mapId": "plum-ridge-01",
+      "chance": 0.17874006814229307,
+      "tableChance": 0.7300000000000002,
+      "sell": 16
+    },
+    {
+      "id": "hw-longwing-hornet-material",
+      "name": "เส้นใยปีกแตน",
+      "monster": "แตนปีกยาว",
+      "typeId": "hollow.longwing-hornet.13",
+      "level": 13,
+      "mapId": "plum-ridge-01",
+      "chance": 0.18353718999834687,
+      "tableChance": 0.7700000000000004,
+      "sell": 16
+    },
+    {
+      "id": "hw-bank-finskip-material",
+      "name": "เอ็นครีบค้ำ",
+      "monster": "ปลาครีบค้ำ",
+      "typeId": "hollow.bank-finskip.14",
+      "level": 14,
+      "mapId": "bell-pines-01",
+      "chance": 0.18383159949479194,
+      "tableChance": 0.8000000000000002,
+      "sell": 18
+    },
+    {
+      "id": "hw-thorn-chestnut-material",
+      "name": "เปลือกเกาลัดหนาม",
+      "monster": "เกาลัดหนาม",
+      "typeId": "hollow.thorn-chestnut.12",
+      "level": 12,
+      "mapId": "bell-pines-01",
+      "chance": 0.17874006814229307,
+      "tableChance": 0.7300000000000002,
+      "sell": 16
+    },
+    {
+      "id": "hw-thorn-chestnut-material",
+      "name": "เปลือกเกาลัดหนาม",
+      "monster": "เกาลัดหนาม",
+      "typeId": "hollow.thorn-chestnut.11",
+      "level": 11,
+      "mapId": "bell-pines-01",
+      "chance": 0.17874006814229307,
+      "tableChance": 0.7300000000000002,
+      "sell": 16
+    },
+    {
+      "id": "hw-bank-finskip-material",
+      "name": "เอ็นครีบค้ำ",
+      "monster": "ปลาครีบค้ำ",
+      "typeId": "hollow.bank-finskip.13",
+      "level": 13,
+      "mapId": "bell-pines-01",
+      "chance": 0.18383159949479194,
+      "tableChance": 0.8000000000000002,
+      "sell": 18
+    },
+    {
+      "id": "cv-moss-scarab-material",
+      "name": "เกล็ดมอสแร่",
+      "monster": "ด้วงมอสแร่",
+      "typeId": "hollow.cave-moss-scarab.12",
+      "level": 12,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.18421314325928487,
+      "tableChance": 0.428402658742523,
+      "sell": 16
+    },
+    {
+      "id": "cv-moss-scarab-material",
+      "name": "เกล็ดมอสแร่",
+      "monster": "ด้วงมอสแร่",
+      "typeId": "hollow.cave-moss-scarab.11",
+      "level": 11,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.18421314325928487,
+      "tableChance": 0.428402658742523,
+      "sell": 16
+    },
+    {
+      "id": "cv-lantern-mimic-material",
+      "name": "แผ่นทองเหลืองโคม",
+      "monster": "ภูตโคมเหมือง",
+      "typeId": "hollow.cave-lantern-mimic.15",
+      "level": 15,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.17998243123506555,
+      "tableChance": 0.4185637935699199,
+      "sell": 21
+    },
+    {
+      "id": "cv-moss-scarab-material",
+      "name": "เกล็ดมอสแร่",
+      "monster": "ด้วงมอสแร่",
+      "typeId": "hollow.cave-moss-scarab.10",
+      "level": 10,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.18421314325928487,
+      "tableChance": 0.428402658742523,
+      "sell": 16
+    },
+    {
+      "id": "cv-geode-crab-material",
+      "name": "เศษกระดองจีโอด",
+      "monster": "ปูกระดองจีโอด",
+      "typeId": "hollow.cave-geode-crab.14",
+      "level": 14,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.1864491366789386,
+      "tableChance": 0.4336026434393921,
+      "sell": 18
+    },
+    {
+      "id": "cv-geode-crab-material",
+      "name": "เศษกระดองจีโอด",
+      "monster": "ปูกระดองจีโอด",
+      "typeId": "hollow.cave-geode-crab.13",
+      "level": 13,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.1864491366789386,
+      "tableChance": 0.4336026434393921,
+      "sell": 18
+    },
+    {
+      "id": "cv-lantern-mimic-material",
+      "name": "แผ่นทองเหลืองโคม",
+      "monster": "ภูตโคมเหมือง",
+      "typeId": "hollow.cave-lantern-mimic.13",
+      "level": 13,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.17998243123506555,
+      "tableChance": 0.4185637935699199,
+      "sell": 21
+    },
+    {
+      "id": "cv-lantern-mimic-material",
+      "name": "แผ่นทองเหลืองโคม",
+      "monster": "ภูตโคมเหมือง",
+      "typeId": "hollow.cave-lantern-mimic.14",
+      "level": 14,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.17998243123506555,
+      "tableChance": 0.4185637935699199,
+      "sell": 21
+    },
+    {
+      "id": "cv-geode-crab-material",
+      "name": "เศษกระดองจีโอด",
+      "monster": "ปูกระดองจีโอด",
+      "typeId": "hollow.cave-geode-crab.12",
+      "level": 12,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.1864491366789386,
+      "tableChance": 0.4336026434393921,
+      "sell": 18
+    },
+    {
+      "id": "cv-prism-bloom-material",
+      "name": "กลีบผลึกปริซึม",
+      "monster": "ดอกปริซึมกลิ้ง",
+      "typeId": "hollow.cave-prism-bloom.12",
+      "level": 12,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.18421314325928487,
+      "tableChance": 0.428402658742523,
+      "sell": 16
+    },
+    {
+      "id": "cv-prism-bloom-material",
+      "name": "กลีบผลึกปริซึม",
+      "monster": "ดอกปริซึมกลิ้ง",
+      "typeId": "hollow.cave-prism-bloom.13",
+      "level": 13,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.18421314325928487,
+      "tableChance": 0.428402658742523,
+      "sell": 16
+    },
+    {
+      "id": "cv-prism-bloom-material",
+      "name": "กลีบผลึกปริซึม",
+      "monster": "ดอกปริซึมกลิ้ง",
+      "typeId": "hollow.cave-prism-bloom.11",
+      "level": 11,
+      "mapId": "crystal-cavern-01",
+      "chance": 0.18421314325928487,
+      "tableChance": 0.428402658742523,
+      "sell": 16
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { forgeStep, forgeStat } from "@upclass/shared/data/forge.ts";
+import {FORGE_L10_ORES,FORGE_L10_COMMON} from "@upclass/shared/data/forge-materials.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { migrate } from "../../src/persistence/schema.ts";
 import { syncGear, syncGearBonus } from "../../src/rooms/gear.ts";
@@ -46,7 +47,9 @@ test("G8.10 v11 upgrade, ownership, materials, durable replay, wear, storage and
     const put = db.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,1)");
     put.run(stackId, playerId, sword, 1);
     put.run("bron-two", playerId, sword, 1);
-    put.run("rock", playerId, ITEM.shellShard, 18);
+    put.run("rock", playerId, FORGE_L10_ORES[0], 18);
+    put.run("common",playerId,FORGE_L10_COMMON[0],99);
+    put.run("common-more",playerId,FORGE_L10_COMMON[0],99);
     const msg = { requestId: "first", npcId: "smith", stackId, level: 0 } as const;
     const attempt = (requestId: string, level: number, id = playerId) => s.save.commitForge(id, { ...msg, requestId, level });
     const bag = () => s.save.getInventory(playerId);
@@ -107,7 +110,7 @@ test("G8.10 v11 upgrade, ownership, materials, durable replay, wear, storage and
     db.prepare("INSERT INTO forge_levels VALUES('bron-two',10)").run();
     assert.deepEqual(await s.save.commitForge(playerId, { ...msg, stackId: "bron-two",level:10,requestId:"cap" }), { ok:false,reason:"max",requestId:"cap" });
     // A real high-tier roll must debit exactly once even on replay, regardless of outcome.
-    const top = forgeStep(9)!;
+    const top = forgeStep(9,sword)!;
     put.run("bron-nine", playerId, sword, 1);
     db.prepare("INSERT INTO forge_levels VALUES('bron-nine',9)").run();
     put.run("spores", playerId, ITEM.spores, 3);

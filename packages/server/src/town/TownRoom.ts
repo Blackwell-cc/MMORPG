@@ -916,6 +916,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       reply(client, decision, inventory, buyback);
       if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
       if (decision.ok && facts) for (const fact of facts(decision, requestId)) await tutorialFact(this.holderOf(rt.playerId, client), rt.playerId, fact, "TownRoom", TOWN_MAP_ID);
+      if(decision.ok)await sendMainQuest(this.holderOf(rt.playerId,client),rt.playerId);
     } catch (err) {
       console.error(`[TownRoom] ${label}ไม่สำเร็จ (ระบบบันทึก)`, err);
       this.reject(client, requestId, "save-error");

@@ -50,3 +50,12 @@
 .bf-stage:has(canvas){border:0}
 .bf-motion{display:block;width:100%;height:100%}
 .bf-feedback{font-size:15px;color:#6e421b}
+.bf-material-options{position:relative;font-size:13px}
+.bf-material-options summary{cursor:pointer;text-decoration:underline;color:#245b4a}
+.bf-options-list{position:absolute;bottom:100%;left:0;z-index:5;width:260px;max-width:65vw;max-height:180px;overflow:auto;padding:9px;background:#fff7df;border:1px solid #ab8545;border-radius:7px;box-shadow:0 6px 18px #34251366}
+.bf-options-list small{font-size:13px;white-space:normal}
+.bf-mats>div:last-child .bf-options-list{left:auto;right:0}
+.touch-ui .bf-mats:has(.bf-material-options){flex-direction:column}
+.touch-ui .bf-mats:has(.bf-material-options)>div{width:100%;box-sizing:border-box}
+.touch-ui .bf-mats:has(.bf-material-options)>div>div{min-width:0;flex:1}
+.touch-ui .bf-options-list{position:static;width:100%;max-width:none;margin-top:6px;box-sizing:border-box}

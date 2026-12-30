@@ -1,7 +1,11 @@
 import {
- MAIN_QUEST_DATA,MAIN_QUEST_GOALS,MAIN_QUEST_CUES,MAIN_QUEST_SITES,MAIN_QUEST_REACH,
+ MAIN_QUEST_GOALS,MAIN_QUEST_SITES,MAIN_QUEST_REACH,
  MAIN_QUEST_REGIONAL_TARGETS,mainQuestPoint,type MainQuestAction,type MainQuestView,type MainQuestResult,type MainQuestPoint,type MainQuestRoute
 } from "@upclass/shared/data/main-quests.ts";
+import {QUEST_CATALOGUE as MAIN_QUEST_DATA,QUEST_CUES as MAIN_QUEST_CUES} from "@upclass/shared/data/quest-catalogue.ts";
+import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
+import {forgeMaterialCount} from "@upclass/shared/data/forge-materials.ts";
+import {forgeStep} from "@upclass/shared/data/forge.ts";
 import {mainQuestReward} from "@upclass/shared/data/quest-pace.ts";
 import {MEADOW_QUEST_SITE_AT} from "@upclass/shared/data/meadow-packs.ts";
 import {roomForMap} from "@upclass/shared/data/world.ts";
@@ -26,13 +30,14 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   const hunt=q.objectives.find((o:any)=>o.kind==="kill");
   return hunt?.target.mapId??(q.episode>6?mainQuestPoint(q.objectives[0].target).mapId:"meadow-01");
  }
- function enabled(rows:Rows,q:any,level:number){
+ function enabled(rows:Rows,q:any,level:number,job=""){
+  if(q.id===FORGE_TUTORIAL_ID)return forgeTutorialEligible(level,job)&&mapOpen("crystal-cavern-01")&&mapOpen("hollowwood-01");
   return value(rows,"guild-journey")>=3&&(q.episode<=6||(
    (q.prerequisites??[]).every((id:string)=>value(rows,id)>=2)&&level>=(q.minPlayerLevel??1)&&mapOpen(mapOf(q))));
  }
- function describe(rows:Rows,q:any,level:number):MainQuestView{
+ function describe(rows:Rows,q:any,level:number,job=""):MainQuestView{
   const progress=value(rows,q.id),o=objective(rows,q);
-  const status:MainQuestView["status"]=progress>=2?"complete":progress===0?(!enabled(rows,q,level)?"locked":"available"):o?"active":"ready";
+  const status:MainQuestView["status"]=progress>=2?"complete":progress===0?(!enabled(rows,q,level,job)?"locked":"available"):o?"active":"ready";
   let target:MainQuestPoint=mainQuestPoint(q.acceptor);
   if(o?.kind==="kill"){
    const regional=MAIN_QUEST_REGIONAL_TARGETS[q.id];
@@ -50,29 +55,43 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
    ...(o&&status==="active"?{objective:{key:o.key,label:target.label,progress:value(rows,q.id+"."+o.key),goal:goal(o),target}}:{})};
  }
  async function snapshot(playerId:string){
-  const [rows,progress]=await Promise.all([store.getQuests(playerId),store.tutorialProgress(playerId)]);
+  const [rows,progress,growth]=await Promise.all([store.getQuests(playerId),store.tutorialProgress(playerId),store.loadGrowth(playerId)]);
+  const job=growth.jobId;
   // (G10.75) A finished side route hands the guide back to the main story instead of showing a done quest with nothing to press.
-  const picked=selection(rows),lane=value(rows,current(rows,picked).id)>=2?"main":picked;let q=current(rows,lane),view=describe(rows,q,progress.level);
+  const picked=selection(rows),lane=value(rows,current(rows,picked).id)>=2?"main":picked;let q=current(rows,lane),view=describe(rows,q,progress.level,job);
+  const forge=data.find(q=>q.id===FORGE_TUTORIAL_ID)!,forgeOpen=enabled(rows,forge,progress.level,job);
+  if(view.status==="locked"&&forgeOpen&&value(rows,FORGE_TUTORIAL_ID)<2){q=forge;view=describe(rows,q,progress.level,job);}
   // Keep the established post-episode-six guidance when the next field is not enabled.
   if(lane==="main"&&view.status==="locked"&&value(rows,"main-return-06")>=2&&!mapOpen(mapOf(q))){
    const completed=inLane("main").filter(q=>value(rows,q.id)>=2).at(-1);
-   if(completed){q=completed;view=describe(rows,q,progress.level);}
+   if(completed){q=completed;view=describe(rows,q,progress.level,job);}
   }
-  if(value(rows,"main-return-06")>=2){
+  if(value(rows,"main-return-06")>=2||forgeOpen){
    view.routes=lanes.map(id=>{
-    const next=current(rows,id),v=describe(rows,next,progress.level);
+    const next=current(rows,id),v=describe(rows,next,progress.level,job);
     return {lane:id,questId:next.id,title:next.title,mapName:next.mapName??"เส้นทางหลัก",category:next.category??"main",status:v.status,minLevel:next.recommendedLevel[0],maxLevel:next.recommendedLevel[1],trackable:v.status!=="locked"} satisfies MainQuestRoute;
    }).filter(r=>r.trackable);
   }
   view.completedQuestIds=data.filter(q=>value(rows,q.id)>=2).map(q=>q.id);
-  return {rows,q,objective:objective(rows,q),view,level:progress.level};
+  if(q.id===FORGE_TUTORIAL_ID&&view.status!=="locked"){
+   const [bag,equipped]=await Promise.all([store.getInventory(playerId),store.getEquipped(playerId)]);
+   const owned=[...bag,...equipped].filter(s=>forgeTutorialGear(s.itemTypeId,job)),recipe=forgeStep(0,"weapon.training-sword")!;
+   const reviewExisting=owned.some(s=>(s.forgeLevel??0)>=1);
+   view.forgePreparation={ore:forgeMaterialCount(recipe.materials[0]!,bag),common:forgeMaterialCount(recipe.materials[1]!,bag),coins:bag.find(s=>s.itemTypeId==="currency.coin")?.qty??0,gear:owned.some(s=>!s.locked&&(s.forgeLevel??0)===0),reviewExisting};
+   if(view.status==="active"){
+    const p=view.forgePreparation;
+    const target=reviewExisting||!p.gear||p.ore>=1&&p.common>=8?mainQuestPoint("smith"):p.ore<1?MAIN_QUEST_REGIONAL_TARGETS["regional-crystal-cavern-01-01"]!:MAIN_QUEST_REGIONAL_TARGETS["main-return-07"]!;
+    view.objective={key:target.mapId==="town-01"?"forge-first":"hunt",label:reviewExisting?"คุยบรอนเพื่อทบทวนของที่ตีแล้ว":!p.gear?"เตรียมอุปกรณ์ Lv.10–14 ที่อาชีพเราใช้ได้":p.ore<1?"หาแร่จากด้วงมอสแร่หรือปูจีโอด":p.common<8?"หาวัสดุเสริมช่วง Lv.10 รวม 8 ชิ้น":"เปิดร้านบรอนแล้วเลือกแท็บตีบวก",progress:0,goal:1,target};
+   }
+  }
+  return {rows,q,objective:objective(rows,q),view,level:progress.level,job};
  }
  async function run(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}):Promise<Omit<MainQuestResult,"requestId">&{repeated?:boolean}>{
   const s=await snapshot(playerId),q=data.find(q=>q.id===msg.questId);
   if(!q)return {ok:false,reason:"unknown-quest"};
   if(msg.action==="track"){
    const lane=laneOf(q),next=current(s.rows,lane);
-   if(next.id!==q.id||describe(s.rows,next,s.level).status==="locked")return {ok:false,reason:"locked"};
+   if(next.id!==q.id||describe(s.rows,next,s.level,s.job).status==="locked")return {ok:false,reason:"locked"};
    if(!store.selectMainQuestLane)return {ok:false,reason:"unavailable"};
    return {ok:true,...await store.selectMainQuestLane({playerId,lane,requestId:msg.requestId})};
   }
@@ -90,6 +109,10 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
    return {ok:r!=="bag-full"};
   }
   if(msg.action==="interact"){
+   if(q.id===FORGE_TUTORIAL_ID){
+    if(!s.view.forgePreparation?.reviewExisting)return {ok:false,reason:"use-forge"};
+    return {ok:await store.reviewForgeTutorial?.(playerId)??false};
+   }
    if(s.view.status!=="active"||!s.objective||s.objective.kind==="kill")return {ok:false,reason:"wrong-step"};
    await store.advanceQuest({playerId,questId:q.id+"."+s.objective.key,eventId:"inspect",goal:1});return {ok:true};
   }

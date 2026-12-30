@@ -1,0 +1,68 @@
+{
+  "kind": "Actual D2Shop/BronForge/quest offer components; fixture inventory, not online gameplay",
+  "checks": [
+    {
+      "name": "desktop mixed materials and request only",
+      "state": {
+        "sent": [
+          {
+            "stackId": "sword",
+            "level": 0
+          }
+        ],
+        "qty": 3
+      }
+    },
+    {
+      "name": "accept-desktop",
+      "box": {
+        "x": 338,
+        "y": 46.28125,
+        "width": 690,
+        "height": 675.4375
+      }
+    },
+    {
+      "name": "submit-desktop",
+      "box": {
+        "x": 338,
+        "y": 46.28125,
+        "width": 690,
+        "height": 675.4375
+      }
+    },
+    {
+      "name": "mobile mixed materials and request only",
+      "state": {
+        "sent": [
+          {
+            "stackId": "sword",
+            "level": 0
+          }
+        ],
+        "qty": 3
+      }
+    },
+    {
+      "name": "accept-mobile",
+      "box": {
+        "x": 4,
+        "y": 56.75,
+        "width": 382,
+        "height": 730.5
+      }
+    },
+    {
+      "name": "submit-mobile",
+      "box": {
+        "x": 4,
+        "y": 56.75,
+        "width": 382,
+        "height": 730.5
+      }
+    }
+  ],
+  "pageErrors": [],
+  "httpErrors": [],
+  "ok": true
+}
