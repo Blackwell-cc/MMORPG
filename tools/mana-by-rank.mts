@@ -10,19 +10,27 @@ import { growth, manaSkills } from "../packages/shared/test/rules/mana-value.ts"
 const E = 1e-9;
 type Rule = { share: number; cap: number; strict: boolean };
 const RULES: Record<"light" | "medium", Rule> = { light: { share: 0.5, cap: 1.5, strict: true }, medium: { share: 0.7, cap: 1.6, strict: false } };
+/** กลางเท่านั้น: ท่าล่ามอนของ Mage และ Cleric เริ่มขึ้นช้ากว่า (ท่า 10 ระดับเริ่มที่ระดับ 6 · ท่า 5 ระดับเริ่มที่ระดับ 3)
+ *  เพราะที่ Lv 10 สองอาชีพนี้จ่ายค่ายามานาราว 1 ใน 3 ของเหรียญอยู่แล้ว (จำลอง 3 รอบ) */
+const LATE = ["mage541.fire.1", "mage541.ice.1", "mage541.lightning.1", "mage541.earth.1", "mage541.fire.2", "mage541.ice.2", "mage541.lightning.2", "mage541.earth.2", "cleric.lance", "cleric.verdict", "cleric.stream", "cleric.rupture"];
 function costs(id: string, base: number, max: number, rule: Rule): number[] {
+  const from = rule.strict || !LATE.includes(id) ? 2 : max === 10 ? 6 : 3;
   const out = [base];
   let paidAt = 1;
   for (let r = 2; r <= max; r++) {
     const now = out[r - 2]!, next = now + 1;
     const limit = base * Math.min(rule.cap, 1 + rule.share * (growth(id, 1, r) - 1));
-    const up = next <= limit + E && next / now <= growth(id, rule.strict ? r - 1 : paidAt, r) + E;
+    const up = r >= from && next <= limit + E && next / now <= growth(id, rule.strict ? r - 1 : paidAt, r) + E;
     if (up) paidAt = r;
     out.push(up ? next : now);
   }
   return out;
 }
-const list = manaSkills().map((s) => ({ ...s, light: costs(s.id, s.base, s.max, RULES.light), medium: costs(s.id, s.base, s.max, RULES.medium) }));
+const list = manaSkills().map((s) => {
+  const light = costs(s.id, s.base, s.max, RULES.light);
+  // กลางไม่ถูกกว่าเบาที่ระดับไหนเลย
+  return { ...s, light, medium: costs(s.id, s.base, s.max, RULES.medium).map((n, i) => Math.max(n, light[i]!)) };
+});
 /** แรงต่อมานาเทียบระดับ 1 = 100 */
 const worth = (id: string, c: number[]) => c.map((n, i) => Math.round(100 * growth(id, 1, i + 1) * c[0]! / n));
 const mode = process.argv[2];
@@ -35,8 +43,8 @@ if (mode === "--data") {
 } else if (mode === "--md") {
   let job = "";
   for (const s of list) {
-    if (s.job !== job) { job = s.job; console.log(`\n### ${job[0]!.toUpperCase()}${job.slice(1)}\n\n| สกิล | สูงสุด | ตอนนี้ | เบา: ทุกระดับ | กลาง: ทุกระดับ | แรงขึ้น (เท่า) | แรงต่อมานา ตอนนี้ | แรงต่อมานา กลาง ทุกระดับ |\n| --- | ---: | ---: | --- | --- | ---: | ---: | --- |`); }
-    console.log(`| ${s.name} | ${s.max} | ${s.base} | ${s.light.join(" ")} | ${s.medium.join(" ")} | ${growth(s.id, 1, s.max).toFixed(2)} | ${Math.round(100 * growth(s.id, 1, s.max))} | ${worth(s.id, s.medium).join(" ")} |`);
+    if (s.job !== job) { job = s.job; console.log(`\n### ${job[0]!.toUpperCase()}${job.slice(1)}\n\n| สกิล | สูงสุด | ตอนนี้ | เบา: ทุกระดับ | กลาง: ทุกระดับ | แรงขึ้น (เท่า) | แรงต่อมานา เบา ทุกระดับ | แรงต่อมานา กลาง ทุกระดับ |\n| --- | ---: | ---: | --- | --- | ---: | --- | --- |`); }
+    console.log(`| ${s.name} | ${s.max} | ${s.base} | ${s.light.join(" ")} | ${s.medium.join(" ")} | ${growth(s.id, 1, s.max).toFixed(2)} | ${worth(s.id, s.light).join(" ")} | ${worth(s.id, s.medium).join(" ")} |`);
   }
 } else for (const s of list) {
   const dips = (c: number[]) => c.flatMap((n, i) => { if (!i) return []; const d = growth(s.id, i, i + 1) * c[i - 1]! / n; return d < 1 - E ? [Math.round(1000 * (1 - d)) / 10] : []; });

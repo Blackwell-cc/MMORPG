@@ -19,7 +19,7 @@ after(async () => { await server.shutdown(); });
 
 const CASES = [
   { job: "warrior", id: "warrior.cleave", rank: 10, costs: [22, 25] },
-  { job: "mage", id: "mage541.fire.2", rank: 5, costs: [22, 23] },
+  { job: "mage", id: "mage541.fire.2", rank: 5, costs: [22, 22] },
   { job: "archer", id: "archer.pierce", rank: 10, costs: [10, 14] },
   { job: "assassin", id: "assassin.spin", rank: 10, costs: [10, 13] },
 ] as const;
