@@ -115,6 +115,8 @@ export const C2S = {
   storageWithdraw: "storageWithdraw",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตั้งชื่อตัวละครครั้งแรก (ปุ่ม "เริ่มผจญภัย") · คำตอบ S2C.nameResult · ดู ChooseNameMessage · เมืองและทุ่ง */
   chooseName: "chooseName",
+  /** (G1.41) ใช้การ์ดเปลี่ยนชื่อและสีผม 1 ใบ · คำตอบ S2C.remakeResult · ดู RemakeCharacterMessage */
+  remakeCharacter: "remakeCharacter",
   /** (G10.2 แชมป์ 16 ธ.ค.) บทสอน: ยืนยันสมัครหรือส่งเควสที่เจ้าหน้าที่กิลด์ · คำตอบ S2C.tutorialResult · ดู TutorialConfirmMessage · เมืองเท่านั้น */
   tutorialConfirm: "tutorialConfirm",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G11.4) ส่งข้อความแชต · คำตอบ S2C.chatResult · ดู ChatSendMessage ใน chat.ts · เมืองและทุ่ง */
@@ -444,6 +446,10 @@ export const S2C = {
   nameChecked: "nameChecked",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) คำตอบของ C2S.chooseName · ดู NameResult */
   nameResult: "nameResult",
+  /** (G1.41) คำตอบของ C2S.remakeCharacter · ดู RemakeResult */
+  remakeResult: "remakeResult",
+  /** (G1.41) กระเป๋าเต็ม การ์ดที่แจกยังรออยู่ (ส่งตอนเข้าแมพ ไม่มีข้อมูล) */
+  remakeCardWaiting: "remakeCardWaiting",
   /** (G10.2 แชมป์ 16 ธ.ค.) สถานะบทสอนของผู้เล่นคนนี้ ส่งตอนเข้าห้อง ต่อใหม่ และทุกครั้งที่ขั้นหรือตัวนับเปลี่ยน · ดู TutorialEvent */
   tutorial: "tutorial",
   /** (G10.2 แชมป์ 16 ธ.ค.) คำตอบของ C2S.tutorialConfirm · ดู TutorialResult */
@@ -1022,8 +1028,9 @@ export interface EquipResult {
  * not-found: ไม่มีกองนี้ในกระเป๋า (รวมรหัสผิดรูป ของที่สวม เงิน ของคนอื่น) หรือช่องคลังนี้ว่าง (รวมเลขช่องผิดรูป) · locked: กองนี้ล็อกอยู่ (ปลดล็อกก่อนฝาก)
  * bad-qty: จำนวนไม่ใช่จำนวนเต็มตั้งแต่ 1 · not-enough: จำนวนเกินที่มีในกอง/ช่อง
  * storage-full: คลังไม่มีช่องพอ · bag-full: กระเป๋าไม่มีที่ให้ของที่ถอน
+ * bound: (G1.41) ของผูกตัวละคร ฝากไม่ได้
  */
-export type StorageFailReason = "too-far" | "not-storage" | "not-found" | "locked" | "bad-qty" | "not-enough" | "storage-full" | "bag-full";
+export type StorageFailReason = "too-far" | "not-storage" | "not-found" | "locked" | "bad-qty" | "not-enough" | "storage-full" | "bag-full" | "bound";
 
 /**
  * (will เพิ่ม 14 ธ.ค. คลัง N10) ผลการฝาก/ถอน · kind = ชนิดของคำขอเดิม (requestId ซ้ำข้ามชนิด = ผลของคำขอแรก)
@@ -1075,6 +1082,36 @@ export interface NameResult {
   ok: boolean;
   reason?: NameFailReason;
   name: string;
+}
+
+// ---------- (G1.41 เจ้าของสั่ง 30 ธ.ค. 2026) การ์ดเปลี่ยนชื่อและสีผม (data/remake-card.ts) ----------
+
+/**
+ * ใช้การ์ด 1 ใบ · name = ชื่อที่ต้องการ (ชื่อเดิม = ไม่เปลี่ยนชื่อ) · dye = สีผม 0–9 (ไม่ส่ง = สีเดิม)
+ * style = ทรงผมใหม่ ใส่ได้เฉพาะเมื่อ REMAKE_CARD_HAIRSTYLE เปิด (เพศเดิม) · ปิดอยู่แล้วใส่มา = bad-request
+ */
+export interface RemakeCharacterMessage {
+  requestId: string;
+  name: string;
+  dye?: number;
+  style?: string;
+}
+
+/**
+ * เหตุของชื่อเหมือนตั้งชื่อครั้งแรก · no-card = ไม่มีการ์ดที่ไม่ล็อก · no-change = ชื่อและสีเหมือนเดิม
+ * dead = ล้มอยู่ · fighting = เพิ่งสู้ · duel = ประลองอยู่ · trading = แลกของอยู่ · transferring = กำลังย้ายแมพ · save-error = บันทึกไม่ได้
+ * ทุกเหตุ: ไม่หักการ์ด ไม่มีอะไรเปลี่ยน
+ */
+export type RemakeFailReason = Exclude<NameFailReason, "already-named"> | "no-card" | "no-change" | "dead" | "fighting" | "duel" | "trading" | "transferring" | "save-error";
+
+/** name / appearance = ค่าที่บันทึกอยู่จริงหลังคำขอนี้ · requestId ที่สำเร็จแล้วส่งซ้ำ = ผลเดิม repeated ไม่หักซ้ำ */
+export interface RemakeResult {
+  requestId: string;
+  ok: boolean;
+  reason?: RemakeFailReason;
+  name: string;
+  appearance?: string;
+  repeated?: boolean;
 }
 
 // ---------- (ลูกทีม ข เพิ่ม 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล · สัญญาเต็มอยู่ coord/growth-contract.md ----------

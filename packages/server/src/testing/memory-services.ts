@@ -18,7 +18,8 @@ import type { ServerServices } from "../services.ts";
 import { createMemoryGrowthLedger } from "../growth/memory-growth.ts";
 import { createStorageService } from "../items/storage-service.ts";
 import { createMemoryStorageLedger } from "./memory-storage.ts";
-import { decideName } from "../persistence/name-choice.ts";
+import { REMAKE_CARD } from "@upclass/shared/data/remake-card.ts";
+import { decideName, decideRemake, nameLooksTaken } from "../persistence/name-choice.ts";
 import { createMemoryFriendLedger } from "./memory-friends.ts";
 
 export function createMemoryServices(): ServerServices {
@@ -36,6 +37,7 @@ export function createMemoryServices(): ServerServices {
   // (แชมป์ 16 ธ.ค. G1.2) ชื่อที่ตั้งเอง: playerId → กุญแจชื่อ · คำขอที่สำเร็จ: playerId|requestId → ชื่อ
   const chosenKeys = new Map<string, string>();
   const nameRequests = new Map<string, string>();
+  const remakes = new Map<string, { name: string; appearance: string }>();
 
   const save: SaveStore = {
     async loadOrCreatePlayer(playerKey, name) {
@@ -84,6 +86,25 @@ export function createMemoryServices(): ServerServices {
       }
       nameRequests.set(`${playerId}|${requestId}`, d.name);
       return { ok: true, name: d.name, ...appearanceFields(p.appearance) };
+    },
+    // (G1.41) กติกาเดียวกับ SQLite · ตัวจำลองไม่มีการแจกการ์ด (ใส่ในกระเป๋าเองตอนทดสอบ)
+    async remakeCharacter({ requestId, playerId, blocked, ...asked }) {
+      const p = players.get(playerId);
+      if (!p) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const prior = remakes.get(`${playerId}|${requestId}`);
+      if (prior) return { ok: true, ...prior, repeated: true };
+      const fail = (reason: NonNullable<typeof blocked>) => ({ ok: false, reason, name: p.name, ...appearanceFields(p.appearance) });
+      if (blocked) return fail(blocked);
+      const bag = bags.get(playerId) ?? [];
+      const card = bag.find((s) => s.itemTypeId === REMAKE_CARD.itemTypeId && !s.locked);
+      if (!card) return fail("no-card");
+      const next = decideRemake({ name: p.name, look: p.appearance }, asked, (wanted) => nameLooksTaken(wanted, [...chosenKeys.keys()].filter((id) => id !== playerId).map((id) => players.get(id)!.name)));
+      if (!next.ok) return fail(next.reason);
+      if (--card.qty === 0) bag.splice(bag.indexOf(card), 1);
+      const done = { name: (p.name = next.name), appearance: (p.appearance = next.look) };
+      chosenKeys.set(playerId, next.key);
+      remakes.set(`${playerId}|${requestId}`, done);
+      return { ok: true, ...done };
     },
     async close() {},
   };

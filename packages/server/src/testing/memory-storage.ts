@@ -3,7 +3,7 @@
 // ทำงานบนสำเนากระเป๋าและคลัง แล้วแทนที่ของจริงตอนจบครั้งเดียว: พังกลางทาง = ไม่มีอะไรเปลี่ยน (แทนรายการฐานข้อมูล)
 import { randomUUID } from "node:crypto";
 import type { ItemStack, StoredStack } from "@upclass/shared";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { ITEM, isCharacterBound } from "@upclass/shared/data/items.ts";
 import { BAG_WEIGHT, bagWeight, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import type { BagRules, StorageFail, StorageLedger, StorageRecord } from "../persistence/types.ts";
@@ -47,6 +47,7 @@ export function createMemoryStorageLedger(bags: Map<string, ItemStack[]>, hasPla
       if (at < 0) return { reason: "not-found" };
       const stack = bag[at]!;
       if (stack.locked) return { reason: "locked" };
+      if (isCharacterBound(stack.itemTypeId)) return { reason: "bound" };
       if (qty > stack.qty) return { reason: "not-enough" };
       const store = storeCopy(playerId);
       const plan = planDeposit(store, stack.itemTypeId, qty, stackCap(stack.itemTypeId), maxSlots);

@@ -1,3 +1,4 @@
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { boostOf } from "@upclass/shared/boosts.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { touchMode } from "../logic/touch-mode.ts";
@@ -1122,12 +1123,18 @@ export class V88Windows {
     pu.lockNote.textContent = pending ? TH.v88.lockPending : !this.lockAvailable ? TH.v88.lockTownOnly : line.locked ? TH.v88.lockedTag : "";
     // (อุปกรณ์ขั้น B) ของที่สวมอยู่ล็อกไม่ได้ · ปุ่มสวมใส่/ถอดเฉพาะอุปกรณ์
     const boost = boostOf(line.itemTypeId);
-    const showEquip = !!boost || worn !== undefined || eq.kind !== "none";
+    const remake = line.itemTypeId === ITEM.renameCard; // (G1.41)
+    const showEquip = remake || !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
     pu.equipNote.hidden = !showEquip;
-    if (boost) {
+    if (remake) {
+      pu.equipBtn.textContent = "ใช้การ์ด";
+      pu.equipBtn.disabled = !!line.locked || !this.actions?.openRemake;
+      pu.equipBtn.title = "";
+      pu.equipNote.textContent = "ติดตัวละคร · ขาย แลก หรือฝากไม่ได้";
+    } else if (boost) {
       pu.equipBtn.textContent = "ใช้งาน";
       pu.equipBtn.disabled = !!line.locked || !this.actions?.useBoost;
       pu.equipBtn.title = boost.effect;
@@ -1216,6 +1223,10 @@ export class V88Windows {
   private quickEquip(stackId: string): void {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
+    if (line.itemTypeId === ITEM.renameCard) {
+      if (!line.locked && this.actions?.openRemake?.()) this.closeDetail();
+      return;
+    }
     if (boostOf(line.itemTypeId)) {
       if (!line.locked && this.actions?.useBoost?.(stackId)) this.closeDetail();
       return;
@@ -1237,7 +1248,8 @@ export class V88Windows {
   private pressEquipButton(): void {
     const d = this.detail;
     if (!d || !this.actions) return;
-    if (!d.equippedSlot && boostOf(this.bag.find(l=>l.stackId===d.stackId)?.itemTypeId)) return this.quickEquip(d.stackId);
+    const used = d.equippedSlot ? undefined : this.bag.find((l) => l.stackId === d.stackId)?.itemTypeId;
+    if (used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);
     const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId);
     if (sent) this.closeDetail();
   }
