@@ -14,8 +14,8 @@ const pairs = [
   ["bells-path",POLLEN,"wind-pennants","x","width"],
 ] as const;
 
-test("Wind Rise requires all adjacent maps and has a safe login fallback",()=>{
-  assert.equal(WIND_OPEN,SUN_OPEN && POLLEN_OPEN && process.env.UPCLASS_WIND_RISE==="1");
+test("Wind Rise requires the Pollen Bells route and has a safe login fallback",()=>{
+  assert.equal(WIND_OPEN,POLLEN_OPEN && process.env.UPCLASS_WIND_RISE==="1");
   assert.equal(roomForMap(field.id),WIND_OPEN?ROOM_WIND:undefined);
   assert.equal(entryMapFor(field.id),WIND_OPEN?field.id:TOWN_01.id);
   assert.equal(field.links!.length,3);
@@ -24,7 +24,7 @@ for(const [key,other,back,axis,size] of pairs){
   test("Wind Rise paired gate · "+key,()=>{
     const gate=field.links!.find(g=>g.id===key)!;
     const reverse=other.links!.find(g=>g.to===field.id);
-    if(!WIND_OPEN){
+    if(!WIND_OPEN || (key==="sun-banners" && !SUN_OPEN)){
       assert.equal(gate.to,null);
       assert.equal(checkLinks(gate,field),null);
       assert.equal(reverse,undefined);

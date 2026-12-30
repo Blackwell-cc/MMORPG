@@ -93,9 +93,12 @@ const plateauBase: MapLayout = /* @__PURE__ */ (() => THUNDER_OPEN ? THUNDER_BAS
 export const MOON_MIRROR: MapLayout = /* @__PURE__ */ (() => MOON_OPEN ? MOON_BASE : {
   ...MOON_BASE, links: MOON_BASE.links!.map(g => ({ ...g, to: null })),
 })();
-export const WIND_RISE: MapLayout = /* @__PURE__ */ (() => WIND_OPEN ? WIND_BASE : {
-  ...WIND_BASE, links: WIND_BASE.links!.map(g => ({ ...g, to: null })),
-})();
+export const WIND_RISE: MapLayout = /* @__PURE__ */ (() => ({
+  ...WIND_BASE, links: WIND_BASE.links!.map(g => {
+    if (!WIND_OPEN || (g.id === "sun-banners" && !SUN_OPEN)) return { ...g, to: null };
+    return g;
+  }),
+}))();
 export const POLLEN: MapLayout = /* @__PURE__ */ (() => ({
   ...POLLEN_BASE, links: POLLEN_BASE.links!.map(g => {
     if (!POLLEN_OPEN) return {...g,to:null};
