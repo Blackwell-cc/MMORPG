@@ -48,7 +48,7 @@ import {
   type StoredStack,
 } from "@upclass/shared";
 import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
-import { noviceClassOf, noviceStats } from "@upclass/shared/rules/novice.ts";
+import { noviceClassOf, novicePlanCost, noviceStats } from "@upclass/shared/rules/novice.ts";
 import { bagCapacity, bagWeight, bagWeightOk, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
@@ -1558,7 +1558,14 @@ class SqliteSaveBackend implements SaveBackend {
       this.#q.insertReward.run(input.playerId,CLASS_SKILLS_REWARD,0,now);
       if(kit)this.#giveClassKit(input.playerId,kit,now);
       else this.#classArm(input.playerId,input.jobId,now);
-      return{ok:true,repeated:false,growth:load()};
+      // (G4.42 เจ้าของสั่ง 30 ธ.ค. 2026) แต้มสเตตัสที่ลงตอนเป็น Novice คืนทั้งหมดในรายการนี้ ให้ลงใหม่ตรงกับอาชีพ · ค่าฐาน 5 และโบนัสอาชีพไม่ได้อยู่ในแถวนี้
+      // มาถึงบรรทัดนี้ได้ครั้งเดียวต่อตัวละคร (compare-and-set ข้างบน) จึงไม่คืนซ้ำ · จดไว้ในตารางคำขอเดิม ไม่เพิ่มรุ่นฐานข้อมูล
+      const statsRefunded=novicePlanCost(before.record.statsAdded);
+      if(statsRefunded){
+        this.#q.setStatsAdded.run(0,0,0,0,0,0,now,input.playerId);
+        this.#q.insertGrowthRequest.run(input.playerId,"stats",`stat-refund:first-class:${input.jobId}:${now}`,"{}",statsRefunded,now);
+      }
+      return{ok:true,repeated:false,statsRefunded,growth:load()};
     });
   }
 

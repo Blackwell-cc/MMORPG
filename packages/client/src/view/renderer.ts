@@ -50,7 +50,8 @@ export type LifePose = { kind: "alive" } | { kind: "down"; elapsedMs: number } |
 
 export interface PlayerSprite {
   setAppearance?(appearance: string | undefined): void;
-  setMageTrial?(enabled: boolean): void;
+  /** (G1.40) cleric: ตัววาดของ Cleric (ใช้คทาชุดเดียวกับ Mage) · หน้าและผมมาจาก setAppearance เสมอ */
+  setMageTrial?(enabled: boolean, cleric?: boolean): void;
   setRootShield?(remainingMs:number, shield:number): void;
   setAssassinTrial?(enabled: boolean,step?:boolean): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;

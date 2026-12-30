@@ -7,7 +7,11 @@ import {seatCombatStats} from "./combat-stats.ts";
 import {classPathTalked} from "../world/world-services.ts";
 import {classChangeLocked} from "@upclass/shared/data/class-path-quest.ts";
 
-/** First-class change is durable; bonuses are derived from the saved job, never added to spent points. */
+/**
+ * First-class change is durable; bonuses are derived from the saved job, never added to spent points.
+ * (G4.42) The ledger hands every spent stat point back in the same transaction. Lower VIT, INT or STR then only lowers the caps:
+ * HP and MP are cut to the new maximum, and a bag over the new weight keeps every item (the usual overweight rule).
+ */
 export async function changeFirstClass(client:{send(type:string,payload:unknown):void},seat:GrowthSeat,state:PlayerState,raw:unknown,ctx:{playerId:string;frozen:boolean;busy:boolean;refreshGear?:()=>Promise<void>}):Promise<void>{
  const msg=raw as {requestId?:unknown;jobId?:unknown}|null;
  if(!msg||!isRequestId(msg.requestId)){client.send(S2C.rejected,{reason:"bad-request"});return;}
@@ -33,7 +37,7 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   state.novice=false;
   seat.clericTrial=seat.jobId==="cleric";
   state.mageTrial=seat.jobId==="mage"||seat.clericTrial;
-  if(seat.clericTrial)state.appearance="cleric.sun";state.archerTrial=seat.jobId==="archer";
+  state.clericTrial=seat.clericTrial;state.archerTrial=seat.jobId==="archer";
   state.assassinTrial=seat.jobId==="assassin";
   seat.trialRanged=state.mageTrial||state.archerTrial;seat.archerTrial=state.archerTrial;
   seat.assassinTrial=state.assassinTrial;
@@ -46,6 +50,6 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   seat.markDirty();
   // (G7.107) Re-read the worn items under the new class: moved starter arms and gear the class cannot use leave state.gear.
   await ctx.refreshGear?.();
-  answer({ok:true,repeated:out.repeated});
+  answer({ok:true,repeated:out.repeated,...(out.repeated?{}:{statsRefunded:out.statsRefunded??0})});
  }catch(err){console.error("[changeJob] save failed",err);answer({ok:false,reason:"save-error"});}
 }

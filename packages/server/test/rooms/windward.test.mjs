@@ -36,7 +36,7 @@ test('Wind Rise • native 6 x 3 x 10 and one winning drop',()=>{
   }
 });
 test('Windward • class locks, interchangeable hands, instances and cumulative tiers',()=>{
-  assert.equal(equipmentClassOf({mageTrial:true,appearance:'cleric.sun'}),'cleric');
+  assert.equal(equipmentClassOf({mageTrial:true,clericTrial:true}),'cleric');
   assert.equal(WIND_GEAR.length,23);
   for(const role of ['Warrior','Cleric','Mage','Assassin','Archer']){
     const allowed=plan.gear.filter(g=>g.roles.includes(role));

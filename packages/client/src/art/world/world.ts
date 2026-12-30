@@ -1,5 +1,4 @@
 import { GuardianView,guardianCircles } from "./guardian-view.ts";
-import { CLERIC_LOOK } from "@upclass/shared/data/cleric.ts";
 import * as cleric from "./cleric-art.ts";
 import { OakView } from "./oak-view.ts";
 import { paintAreaWarning } from "./warn-area.ts";
@@ -347,6 +346,7 @@ export class ArtWorld implements WorldRenderer {
   jobArtReady(job: JobKey, gear?: WornGear): boolean {
     const worn = this.gearReady(gear);
     if (job === "assassin") { void assassin.ready(); return assassin.loaded() && worn; }
+    if (job === "cleric") { void cleric.ready().catch(() => undefined); return cleric.loaded() && worn; }
     if (job === "archer") { this.archer.preload(); return this.archer.ready() && worn; }
     if (job === "mage") { this.mage.preload(); return this.mage.ready() && worn; }
     return worn;
@@ -891,7 +891,7 @@ export class ArtWorld implements WorldRenderer {
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
       setNovice: (novice) => { view.novice=novice; },
       setAppearance: (value) => { appearance = value; syncLook(); },
-      setMageTrial: (enabled) => { this.mage.set(init.id, enabled, appearance===CLERIC_LOOK); syncLook(); },
+      setMageTrial: (enabled, isCleric = false) => { this.mage.set(init.id, enabled, isCleric); syncLook(); },
       setRootShield: (ms,amount) => this.roots.setShield(view,ms,amount,nowS()),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),

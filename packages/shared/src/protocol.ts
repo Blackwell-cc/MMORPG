@@ -1228,6 +1228,8 @@ export interface ChangeJobResult {
   bagNeed?: number;
   bagFree?: number;
   repeated?: boolean;
+  /** (G4.42) สำเร็จครั้งแรก: แต้มสเตตัสที่เคยลงและได้คืนทั้งหมด (0 = ยังไม่เคยลง) · growth.statPoints คือแต้มว่างทั้งหมดหลังคืน */
+  statsRefunded?: number;
   growth: GrowthSnapshot;
 }
 
