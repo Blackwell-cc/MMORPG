@@ -10,6 +10,7 @@ import { DEFAULT_SAVE_FILE } from "./persistence/durable-services.ts";
 import { acquireSaveLock, SaveLockedError } from "./persistence/save-lock.ts";
 import { playtestFromEnv, resolvePlaytestSaveFile, setPlaytest, withPlaytestStart } from "./playtest.ts";
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "./world/entry.ts";
+import { huntingGround } from "./guild/guild-offers.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
 import { FileGate, setFileGate } from "./beta/file-gate.ts";
@@ -82,6 +83,12 @@ server.onShutdown(async () => {
   await services.save.close();
   saveLock.release();
 });
+// (G18.99) คิดผังมอนของทุกแมพที่เปิดก่อนรับคน (ราว 60 ms ครั้งเดียว): เดิมทำตอนคนแรกเปิดห้อง · พลาด = ทำตอนนั้นเหมือนเดิม
+try {
+  huntingGround();
+} catch (err) {
+  console.error("[guild] hunting maps", err);
+}
 const port = beta.production ? beta.port : GAME_PORT;
 await server.listen(port, beta.host);
 if (beta.production) armCrashGuard();

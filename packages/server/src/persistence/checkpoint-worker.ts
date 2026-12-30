@@ -3,18 +3,26 @@
 // - เธรดเกม: PRAGMA wal_autocheckpoint = 0 (COMMIT ไม่ checkpoint เอง) · ความทนทานของแต่ละ COMMIT ไม่เปลี่ยน
 // - เธรดแยก (worker): การเชื่อมต่อของตัวเอง สั่ง PRAGMA wal_checkpoint(PASSIVE) ทุก intervalMs
 //   PASSIVE ไม่รอใครและไม่ขวางคนเขียน (เกมเขียนต่อได้ระหว่างนั้น) · หน้าที่ยังมีคนอ่านอยู่ค่อยคัดลอกรอบหน้า
+// - (G18.99 แชมป์ 31 ธ.ค. 2026) ไม่ทำถี่เกินจำเป็น: รอจน WAL ค้างครบ minPages หรือค้างนาน maxAgeMs
+//   ทุกครั้งที่ย้าย WAL ครบ COMMIT ถัดไปของเกมต้องเริ่ม WAL ใหม่ = รอดิสก์เพิ่มอีก 1 ครั้ง แม้เป็นรายการ NORMAL
+//   (SQLite เขียนหัวไฟล์ใหม่แล้ว fsync ก่อน) · เดิมทำทุก 2 วินาที คนน้อย ๆ จึงเจอแทบทุกการบันทึก
+//   ความทนทานเท่าเดิม: รายการ FULL อยู่ใน WAL ที่ fsync แล้ว ไฟดับแล้วเปิดใหม่ SQLite อ่านกลับเอง
 // - ตาข่ายกันพลาด (เธรดเกม ทุก intervalMs อ่านหัว -shm 104 ไบต์):
 //   WAL ค้างเกิน maxPendingPages = เตือน แล้ว checkpoint ในเธรดเกมเองครั้งหนึ่ง (แบบเดิม สะดุดแต่ไม่โต)
 //   worker ตาย = เตือน แล้วคืน wal_autocheckpoint เป็นค่าเดิมของ SQLite (1000) เหมือนก่อนมีไฟล์นี้
 // - ปิด: worker checkpoint รอบสุดท้ายแล้วปิดการเชื่อมต่อของตัวเองก่อน ฐานของเกมปิดทีหลังเป็นตัวสุดท้าย
 //   SQLite จึง checkpoint ทั้งหมดและลบ -wal ตอนปิดตามปกติ (กู้คืน settleSave และสำรอง VACUUM INTO ใช้ได้เหมือนเดิม)
-// - ช่องบอกสถานะร่วม (SharedArrayBuffer): [กำลัง checkpoint, จำนวนรอบที่จบ] ให้ตัววัด G18.24 แยกได้ว่า
+// - ช่องบอกสถานะร่วม (SharedArrayBuffer): [กำลัง checkpoint, จำนวนรอบที่จบ, หน้า WAL ที่ค้าง] ให้ตัววัด G18.24 แยกได้ว่า
 //   checkpoint ที่เห็นระหว่าง COMMIT เป็นของ worker ไม่ใช่ของเธรดเกม
 import { Worker } from "node:worker_threads";
 
 export interface CheckpointWorkerOptions {
-  /** ทุกกี่มิลลิวินาที (ค่าเริ่มต้น 2000) */
+  /** ดูว่าถึงเวลาหรือยังทุกกี่มิลลิวินาที (ค่าเริ่มต้น 2000) */
   intervalMs?: number;
+  /** (G18.99) checkpoint เมื่อ WAL ค้างครบกี่หน้า (ค่าเริ่มต้น 1000 ≈ 4 MB เท่าค่าเดิมของ SQLite) */
+  minPages?: number;
+  /** (G18.99) ค้างไม่ถึง minPages ก็ทำเมื่อค้างนานเท่านี้ (ค่าเริ่มต้น 60000) */
+  maxAgeMs?: number;
   /** หน้า WAL ที่ยังไม่ได้คัดลอกเกินเท่านี้ = checkpoint ในเธรดเกมเอง (ค่าเริ่มต้น 8000 ≈ 32 MB ที่หน้า 4 KB) */
   maxPendingPages?: number;
   /** ตาข่ายกันพลาดตรวจทุกกี่มิลลิวินาที (ค่าเริ่มต้น = intervalMs) */
@@ -23,7 +31,7 @@ export interface CheckpointWorkerOptions {
   onWarn?: (message: string) => void;
 }
 
-export const CHECKPOINT_DEFAULTS = { intervalMs: 2000, maxPendingPages: 8000 } as const;
+export const CHECKPOINT_DEFAULTS = { intervalMs: 2000, minPages: 1000, maxAgeMs: 60_000, maxPendingPages: 8000 } as const;
 /** ค่า wal_autocheckpoint ของ SQLite เมื่อไม่ได้ตั้ง (คืนค่านี้ตอน worker ตาย) */
 export const SQLITE_DEFAULT_AUTOCHECKPOINT = 1000;
 
@@ -80,9 +88,23 @@ function run() {
   } finally {
     Atomics.add(flag, 1, 1);
     Atomics.store(flag, 0, 0);
+    // เพิ่งทำไป: ไม่ทำซ้ำด้วยเลขเก่า เธรดเกมเขียนเลขจริงให้รอบหน้า (-1 = อ่านไม่ได้ คงไว้)
+    if (Atomics.load(flag, 2) > 0) Atomics.store(flag, 2, 0);
   }
 }
-const timer = setInterval(run, workerData.intervalMs);
+let since;
+function due() {
+  // หน้าที่ยังไม่ได้คัดลอก เธรดเกมอ่านให้ (ไม่เปิด -shm ซ้ำในเธรดนี้: บน Linux การปิดไฟล์นั้นปล่อยล็อกของ SQLite ทั้งโปรเซส)
+  const pages = Atomics.load(flag, 2);
+  if (pages < 0) return run();
+  if (pages === 0) return void (since = undefined);
+  const now = performance.now();
+  if (since === undefined) since = now;
+  if (pages < workerData.minPages && now - since < workerData.maxAgeMs) return;
+  since = undefined;
+  run();
+}
+const timer = setInterval(due, workerData.intervalMs);
 parentPort.on("message", (m) => {
   if (m && m.type === "now") {
     run();
@@ -117,9 +139,12 @@ export class CheckpointWorker {
     this.#maxPending = options.maxPendingPages ?? CHECKPOINT_DEFAULTS.maxPendingPages;
     this.#warn = options.onWarn ?? ((m) => console.warn(`[save] ${m}`));
     this.#hooks = hooks;
-    const shared = new SharedArrayBuffer(8);
+    const minPages = options.minPages ?? CHECKPOINT_DEFAULTS.minPages;
+    const maxAgeMs = options.maxAgeMs ?? CHECKPOINT_DEFAULTS.maxAgeMs;
+    const shared = new SharedArrayBuffer(12);
     this.#flag = new Int32Array(shared);
-    this.#worker = new Worker(WORKER_SOURCE, { eval: true, workerData: { file, intervalMs, shared } });
+    this.#sharePending();
+    this.#worker = new Worker(WORKER_SOURCE, { eval: true, workerData: { file, intervalMs, minPages, maxAgeMs, shared } });
     this.#worker.unref();
     this.#worker.on("message", (m: { type: string; ms?: number; busy?: number; message?: string; id?: number }) => {
       const s = this.#stats;
@@ -213,11 +238,17 @@ export class CheckpointWorker {
     return this.#stopping;
   }
 
-  #checkPending(): void {
+  /** บอก worker ว่า WAL ค้างกี่หน้า · -1 = อ่านไม่ได้ (worker ทำทุกรอบแบบเดิม) */
+  #sharePending(): number {
     const wal = this.#hooks.readWalIndex();
-    if (!wal) return;
-    const pending = Math.max(0, wal.mxFrame - wal.nBackfill);
-    this.#stats.pendingPages = pending;
+    const pending = wal ? Math.max(0, wal.mxFrame - wal.nBackfill) : -1;
+    if (wal) this.#stats.pendingPages = pending;
+    Atomics.store(this.#flag, 2, pending);
+    return pending;
+  }
+
+  #checkPending(): void {
+    const pending = this.#sharePending();
     if (pending <= this.#maxPending) return;
     this.#stats.fallbacks++;
     this.#warn(`WAL ค้าง ${pending} หน้า (เกิน ${this.#maxPending}) · checkpoint ในเธรดเกมแทน 1 ครั้ง`);

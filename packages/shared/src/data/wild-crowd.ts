@@ -2003,12 +2003,22 @@ function fieldPopulation(sites: readonly CrowdSite[], pines:boolean) {
   return roster;
 }
 
+/**
+ * (G18.99 แชมป์ 31 ธ.ค. 2026) จุดไหนเป็นมอนชนิดไหน คิดครั้งเดียวต่อแมพ: จุดเป็นค่าคงที่ ผลจึงเหมือนเดิมทุกครั้ง
+ * เดิมคิดใหม่ทุกครั้งที่เปิดห้อง = เซิร์ฟเวอร์หยุดทุกห้อง 15–25 ms (เนินเหมยชายสน หุบสนระฆัง เนินรวงลม)
+ */
+const rosters = new WeakMap<WildCrowdMap, ReturnType<typeof rosterOf>>();
+function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  return mapId==="plum-ridge-01" ? plumPopulation([...map.sites,...loose]) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
+}
+
 export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef; home: Point }[] {
   const map = WILD_CROWD[mapId];
   if (!map) return [];
   // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
   const loose = map.packed ? looseSitesOf(mapId) : [];
-  const cavern = mapId==="plum-ridge-01" ? plumPopulation([...map.sites,...loose]) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
+  if (!rosters.has(map)) rosters.set(map, rosterOf(mapId, map, loose));
+  const cavern = rosters.get(map);
   const localDef = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {
