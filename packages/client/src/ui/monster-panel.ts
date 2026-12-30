@@ -4,6 +4,7 @@
 // ใช้คุณสมบัติ translate ซึ่งแยกจาก transform ที่ HUD ตั้งเอง จึงไม่ต้องแก้ art-hud.ts · เลื่อนแบบนุ่ม ข้อความที่โชว์อยู่ไม่กระโดด
 import { elementArt } from "../art/world/monster-mark.ts";
 import { MONSTER_PANEL_SIZE, NOTICE_ROWS_MAX, monsterPanelPlace, timesText, type ElementRow, type MonsterPanelView } from "../logic/monster-panel.ts";
+import { TH } from "../logic/text-th.ts";
 import type { Element } from "@upclass/shared/rules/elements.ts";
 import { ELEMENT_NAME } from "@upclass/shared/rules/elements.ts";
 
@@ -32,6 +33,10 @@ export class MonsterPanel {
   private readonly lv: HTMLElement;
   private readonly hpFill: HTMLElement;
   private readonly hpNum: HTMLElement;
+  /** (G4.45) EXP และของเมื่อเลเวลห่าง ท้ายแถบ HP */
+  private readonly gap: HTMLElement;
+  private readonly gapExp: HTMLElement;
+  private readonly gapDrop: HTMLElement;
   private readonly shieldBar: HTMLElement;
   private readonly shieldFill: HTMLElement;
   /** (G15.37) แถวสัญลักษณ์ธาตุ · ชี้เมาส์ = คำอธิบาย (title) */
@@ -60,6 +65,10 @@ export class MonsterPanel {
     const hp = el("div", "mp-bar mp-hp", this.root);
     this.hpFill = el("i", "", hp);
     this.hpNum = el("span", "mp-num", hp);
+    this.gap = el("span", "mp-gap", hp);
+    this.gapExp = el("b", "", this.gap);
+    this.gapDrop = el("em", "", this.gap);
+    this.gap.hidden = true;
     this.shieldBar = el("div", "mp-bar mp-sh", this.root);
     this.shieldFill = el("i", "", this.shieldBar);
     this.row = el("div", "mp-row", this.root);
@@ -142,6 +151,12 @@ export class MonsterPanel {
     this.text(this.lv, `Lv ${v.level}`);
     this.hpFill.style.width = `${(v.hpPct * 100).toFixed(1)}%`;
     this.text(this.hpNum, `${v.hp.toLocaleString("th-TH")} / ${v.maxHp.toLocaleString("th-TH")}`);
+    this.gap.hidden = !v.gap;
+    this.root.toggleAttribute("data-gap", !!v.gap);
+    if (v.gap) {
+      this.text(this.gapExp, TH.r8.gapExp(v.gap.exp));
+      this.text(this.gapDrop, v.gap.drop < 100 ? TH.r8.gapDrop(v.gap.drop) : "");
+    }
     this.shieldBar.hidden = !v.shield;
     if (v.shield) this.shieldFill.style.width = `${(v.shield.pct * 100).toFixed(1)}%`;
     this.root.dataset.edge = v.edge;
@@ -157,6 +172,7 @@ export class MonsterPanel {
       name: this.name.textContent ?? "",
       level: this.lv.textContent ?? "",
       hp: this.hpNum.textContent ?? "",
+      gap: this.gap.hidden ? "" : this.gap.textContent ?? "",
       shield: !this.shieldBar.hidden,
       line: this.row.textContent ?? "",
       tip: this.row.title,
@@ -194,6 +210,11 @@ ${Array.from({ length: NOTICE_ROWS_MAX - 1 }, (_, i) => `[data-mp-rows="${i + 1}
 .mp-bar>i{position:absolute;inset:0 auto 0 0;display:block}
 .mp-hp>i{background:linear-gradient(#f06a55,#b8322a)}
 .mp-num{position:absolute;inset:0;text-align:center;font-size:11px;line-height:12px;font-weight:600;text-shadow:0 1px 2px #000}
+.mpanel[data-gap] .mp-num{text-align:left;padding-left:6px}
+.mp-gap{position:absolute;right:5px;top:0;font-size:10px;line-height:12px;color:#ffe08a;text-shadow:0 1px 2px #000,0 0 2px #000}
+.mp-gap[hidden]{display:none}
+.mp-gap b{font-weight:600}
+.mp-gap em{font-style:normal;font-weight:600}
 .mp-sh{height:4px;border-radius:2px}
 .mp-sh[hidden]{display:none}
 .mp-sh>i{background:linear-gradient(#cfe9ff,#6fa6d6)}

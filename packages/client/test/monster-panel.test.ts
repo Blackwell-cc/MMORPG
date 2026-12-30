@@ -10,6 +10,7 @@ import { LEVEL_GAP_BASE, LEVEL_GAP_STEPS, levelGapColor } from "../src/logic/lev
 import { monsterNameColor, setMonsterLabelLevel } from "../src/art/world/monster-mark.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { textWidth } from "./font-width.ts";
+import { TH } from "../src/logic/text-th.ts";
 import { blockRects, overlaps } from "../src/art/hud/v34-layout.ts";
 import { HUD_PERCENT } from "../src/art/hud/hud-math.ts";
 
@@ -221,6 +222,28 @@ test("G15.37 กรอบเล็กลง ~60% ของ 420×96 · ชื่�
   // ตัววัดอ่านฟอนต์ได้จริง: ตัวอักษรมีความกว้าง สระบนไม่เพิ่มความกว้าง
   assert.ok(textWidth("ก", 13) > 5);
   assert.equal(textWidth("กิ", 13), textWidth("ก", 13));
+});
+
+test("G4.45 เลเวลห่างจนได้ไม่เต็ม: กรอบมอนบอก EXP และของ ตรงกับตารางเซิร์ฟเวอร์ · ได้เต็มไม่ขึ้น · ไม่ทับเลข HP", () => {
+  const at = (mine: number | undefined, level: number) => {
+    const t = new MonsterPanelTracker();
+    t.hit({ targetId: "slime-1", targetKind: "monster" }, 0, true);
+    return t.view(10, world({ ...SLIME, level }), ME, "novice", mine)?.gap;
+  };
+  assert.equal(at(10, 10), undefined);
+  assert.equal(at(10, 6), undefined, "ต่ำกว่า 4 ยังเต็ม");
+  assert.equal(at(undefined, 1), undefined, "ยังไม่รู้เลเวลเรา ไม่เดา");
+  assert.deepEqual(at(20, 12), { exp: 40, drop: 100 });
+  assert.deepEqual(at(30, 18), { exp: 10, drop: 50 });
+  assert.deepEqual(at(30, 15), { exp: 0, drop: 0 });
+  assert.deepEqual(at(5, 25), { exp: 10, drop: 100 });
+  // แถบ HP กว้าง 300 − ขอบ 20 − เส้นกรอบ 4 − เส้นแถบ 2 · เลข HP ชิดซ้าย 6 เมื่อมีข้อความนี้ ข้อความชิดขวา 5
+  const bar = MONSTER_PANEL_SIZE.w - 26;
+  const wide = textWidth(TH.r8.gapExp(10) + TH.r8.gapDrop(50), 10, "Prompt-SemiBold.ttf");
+  for (const hp of [138, 9_999, 210_000]) {
+    const num = `${hp.toLocaleString("th-TH")} / ${hp.toLocaleString("th-TH")}`;
+    assert.ok(bar - 6 - textWidth(num, 11, "Prompt-SemiBold.ttf") - 5 - wide >= 6, `${num} เหลือที่ไม่พอ`);
+  }
 });
 
 /** ความต่างแสงแบบ WCAG ระหว่างสองสี #rrggbb */
