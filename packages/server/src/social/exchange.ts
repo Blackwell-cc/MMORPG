@@ -29,7 +29,7 @@ export function validCoins(value: unknown): value is number {
 }
 
 export function tradable(itemTypeId: string): boolean {
-  if(itemTypeId==="guardian-core"||itemTypeId==="oakheart-fragment")return false;
+  if(itemTypeId==="fsq-shard"||itemTypeId==="guardian-core"||itemTypeId==="oakheart-fragment")return false;
   return boostOf(itemTypeId)?.bound === false || tradeGear(itemTypeId) || (allowed.has(itemTypeId) && (ITEM_TYPES[itemTypeId]?.maxStack ?? 0) > 1);
 }
 

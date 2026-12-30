@@ -1,3 +1,4 @@
+import {QUEEN_ID,QUEEN_NAME,QUEEN_LOOT} from "@upclass/shared/data/queen.ts";
 import { GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_LOOT } from "@upclass/shared/data/guardian.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { OAK_ID, OAK_LOOT, OAK_NAME } from "@upclass/shared/data/oakheart.ts";
@@ -104,6 +105,8 @@ export interface ItemSource {
 
 export function itemSources(itemTypeId: string): ItemSource[] {
   const out: ItemSource[] = [];
+  const q=QUEEN_LOOT.find(i=>i.id===itemTypeId);
+  if(q)out.push({monsterTypeId:QUEEN_ID,monsterName:QUEEN_NAME,mapIds:["forest-stairs-01"],chance:q.chancePct/100,min:q.qty,max:q.qty});
   const g=GUARDIAN_LOOT.find(i=>i.id===itemTypeId);
   if(g)out.push({monsterTypeId:GUARDIAN_ID,monsterName:GUARDIAN_NAME,mapIds:["hollowwood-01"],chance:g.chancePct/100,min:g.qty,max:g.qty});
   const oak=OAK_LOOT.find(i=>i.id===itemTypeId);

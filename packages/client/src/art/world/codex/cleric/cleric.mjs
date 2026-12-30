@@ -1697,6 +1697,7 @@ function hold(c, img, r, k, key, cut2) {
       const foot = 224;
       cut2(1021, 5, 242, 993, -60, -192, 120, 192 + foot);
     }
+    if (near && custom && img.wind?.paintedGrip) return;
     if (!custom && item === "scripture") cut2(650, 332, 222, 288, -36, -76, 67, 88);
     if (item === "none" && img.wind?.hand) return img.wind.hand(c,key,false);
     if (k.gloves === "honey") {

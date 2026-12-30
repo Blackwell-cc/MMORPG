@@ -389,7 +389,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
   const skillFor = (m: Mob) => ready.find(s => range(m) <= (input.archer || mage ? Math.min(s.reach,limitOf(m)) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
   const inReach = (m: Mob) => ((config.basic && range(m) <= limitOf(m)) || !!skillFor(m)) && clear(m);
-  const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && m.typeId !== "guardian-hollowwood" && m.typeId !== "oakheart-slime" &&
+  const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && m.typeId !== "queen-maple" && m.typeId !== "guardian-hollowwood" && m.typeId !== "oakheart-slime" &&
     (threat(m) || ((inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
   const hitting = candidates.filter(threat).sort(nearest);
   // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)

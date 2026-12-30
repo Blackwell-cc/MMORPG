@@ -79,6 +79,7 @@ export interface TurnSense {
 }
 
 export interface PendingAttack {
+  queenSweep?:{from:number;to:number;hit:Set<string>};
   actionId: string;
   landed?: boolean;
   // Locked direction and distance. Never follow a moving player mid-flight.
@@ -260,6 +261,10 @@ export class MonsterBrain {
    * (G6.10) โล่แตก: สตันถึง until · ยกเลิกท่าที่ค้าง (ชนหรือทุบไม่โดนใคร) หยุดเดิน ล้างแรงดัน ไม่โจมตีจนถึง until
    * ฟื้นแล้วเริ่มง้างใหม่ได้ทันทีถ้าเป้ายังอยู่ในระยะ (ตาม rules.mjs: windup ใหม่ที่เวลาสิ้นสุดสตัน)
    */
+  skillStun(at: number, durationMs: number) {
+    this.stun(Math.max(this.state.stunUntil, at + durationMs));
+  }
+
   stun(until: number) {
     this.offBalanceUntil = 0;
     this.attack = null;
@@ -282,6 +287,18 @@ export class MonsterBrain {
    * (G3.10) โล่แตก: สตันถึง until แล้วนับเวลาให้โล่กลับมาเต็มหลังสตันนั้นหาย SHIELD_FLOW.refillAfterStunMs
    * สตันจากท่าอื่นทีหลังไม่เลื่อนเวลาฟื้น · ถึงเวลาแล้วยังสตันอยู่ โล่ฟื้นตอนสตันหาย
    */
+  protected inBreakWindow(at: number) {
+    return this.shieldRefillAt - SHIELD_FLOW.refillAfterStunMs > at;
+  }
+
+  // The ring follows the original break window, never a separate crowd-control stun.
+  shieldForHit(at:number,extraWindow=0) {
+    const def=this.shieldDef;
+    return def && extraWindow && this.state.shield===0 && this.state.stunUntil>at &&
+      this.inBreakWindow(at)
+      ? {...def,bonusPct:def.bonusPct+extraWindow} : def;
+  }
+
   shieldBroke(until: number) {
     this.stun(until);
     this.shieldRefillAt = until + SHIELD_FLOW.refillAfterStunMs;

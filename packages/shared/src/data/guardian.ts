@@ -37,7 +37,7 @@ export const GUARDIAN_GEAR = [{"id":"guardian-crown","slot":"head","kind":null,"
   {"id":"guardian-sword","slot":"right-hand","kind":"sword","level":25,"stats":{"str":7,"agi":1,"vit":0,"int":0,"dex":2,"luk":0},"bonus":{"atk":23}},
   {"id":"guardian-staff","slot":"right-hand","kind":"staff","level":25,"stats":{"str":0,"agi":0,"vit":0,"int":8,"dex":2,"luk":0},"bonus":{"matk":22,"mp":12}},
   {"id":"guardian-bow","slot":"right-hand","kind":"bow","level":25,"stats":{"str":0,"agi":4,"vit":3,"int":0,"dex":8,"luk":0},"bonus":{"atk":21}},
-  {"id":"guardian-dagger","slot":"right-hand","kind":"dagger","level":25,"stats":{"str":0,"agi":7,"vit":0,"int":0,"dex":2,"luk":1},"bonus":{"atk":20}}] as const;
+  {"id":"guardian-dagger","slot":"right-hand","kind":"dagger","level":25,"stats":{"str":0,"agi":7,"vit":0,"int":0,"dex":2,"luk":1},"bonus":{"atk":23}}] as const;
 export const GUARDIAN_SET = {"name":"ผู้พิทักษ์วงปี","legacy":[],"tiers":[{"count":2,"bonus":{"guard":125}},
   {"count":3,"bonus":{"damage":125}},
   {"count":4,"bonus":{"break":200}}]} as const;

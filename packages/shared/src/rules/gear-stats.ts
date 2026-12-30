@@ -26,6 +26,7 @@ export interface GearStatLine {
 
 /** ผลรวมจากของที่สวมทั้งชุด */
 export interface GearTotals {
+  breakWindowPct?:number;
   bonus?: Partial<Record<keyof typeof CAPS,number>>;
   stats: StatBlock;
   atk: number;
@@ -104,6 +105,7 @@ export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass,
     const b = forgeBonusOf(w.itemTypeId, w.forgeLevel);
     if (b) for (const k of ["atk", "matk", "def", "hp"] as const) out[k] += b[k] ?? 0;
   }
+  if (active.some(w=>w.itemTypeId==="fsq-ring")) out.breakWindowPct=5;
   if (active.some(w=>w.itemTypeId==="guardian-pendant")) out.bonus = combineSetOptions(out.bonus ?? {}, {crit:150});
   if (active.some(w=>w.itemTypeId==="oakheart-sovereign-ring")) out.bonus = combineSetOptions(out.bonus ?? {}, {break:300});
   const set = gearSets(active);
