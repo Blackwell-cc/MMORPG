@@ -14,7 +14,8 @@ live=$(node -p "try{JSON.parse(require('fs').readFileSync('$STATE','utf8')).fold
 pid=$(ss -H -ltnp "sport = :$port" | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2 || true)
 dir=$B/releases/${2:-}
 need(){ [ -n "${2:-}" ] || { echo "ใส่รุ่น: release.sh $1 <ref>"; exit 2; }; }
-up(){ local root=$1; shift; cd "$root"; nice -n 10 node tools/beta-update.mjs "$@" --env $ENV --tmp $T; }
+# สร้างและซ้อมบนแกนเดียว ความสำคัญต่ำสุด: เดิมเกมที่มีผู้เล่นสะดุดได้ถึง 0.16 วินาทีระหว่าง build (31 ธ.ค. 2026)
+up(){ local root=$1; shift; cd "$root"; taskset -c 1 ionice -c 3 nice -n 19 node tools/beta-update.mjs "$@" --env $ENV --tmp $T; }
 case "${1:-}" in
   build) need "$@"; cd $B/repo; git -c maintenance.auto=false fetch -q origin; git checkout -q -f --detach origin/main; up $B/repo build --new "$dir" --ref "$2" ;;
   rehearse) need "$@"; up "$dir" rehearse --new "$dir" --old "$live" --spare-port 2905 ;;
