@@ -1,0 +1,28 @@
+{
+  "project": "UPCLASS Online",
+  "task": "G1.41",
+  "itemTypeId": "service.rename-card",
+  "status": "owner-approved",
+  "assets": [
+    {
+      "file": "rename-card.png",
+      "width": 256,
+      "height": 256,
+      "format": "PNG",
+      "alpha": true,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "nativePreviewSize": 40,
+      "source": "OpenAI ImageGen original illustration, 2026-12-30",
+      "sourceFile": "exec-30460b9a-f319-4076-bdb0-d136eed2ccf2.png",
+      "license": "AI-generated original project asset; no third-party artwork used",
+      "normalization": "Crop alpha bounds; proportional Lanczos resize to 236px max edge; center on transparent 256px canvas",
+      "technical_checks_passed": true,
+      "sha256": "085b498f909156fcdec6d19311ca920e999cb82c52b9e0ddaa1e8aaad51df048",
+      "runtimeFile": "packages/client/public/art/v93-extra/rename-card.png"
+    }
+  ],
+  "approvedOn": "2026-12-30"
+}

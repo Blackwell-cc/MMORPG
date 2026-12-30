@@ -120,7 +120,9 @@ html.touch-ui #game>canvas{touch-action:none}
 .tch-chat-close{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:#1d5447;color:#fff4ce;font:600 20px/1 Prompt,Tahoma,sans-serif}
 .touch-ui .chat-a:not(.tch-mini-chat){position:fixed;left:calc(var(--safe-l) + 6px);right:calc(var(--safe-r) + 6px);max-width:620px;margin:0 auto;bottom:calc(var(--kb) + max(6px,var(--safe-b)));height:min(calc(var(--vh) - var(--safe-t) - 12px),460px);padding:2px 10px 8px;z-index:2}
 .touch-ui .chat-a:not(.tch-mini-chat) .chat-a-tabs{height:48px;gap:2px}
-.touch-ui .chat-a-tab{font-size:15px;min-height:44px;min-width:40px;padding:0 7px}
+/* (G11.67) หกแท็บกับปุ่ม ••• และ ✕ อยู่แถวเดียว: กว้างตามคำแล้วแบ่งที่เหลือเท่ากัน ไม่ตัดคำ */
+.touch-ui .chat-a-tab{flex:1 1 auto;font-size:15px;min-height:44px;min-width:max-content;padding:0 3px}
+.touch-ui .chat-a-tab.more{padding:0 3px}
 .touch-ui .chat-a:not(.tch-mini-chat) .chat-a-row{gap:8px;min-height:32px}
 .touch-ui .chat-a:not(.tch-mini-chat) .chat-a-name{font-size:15px;min-height:30px}
 .touch-ui .chat-a-row time{font-size:12.5px}
@@ -904,7 +906,7 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .tp-portrait.tp-narrow .d2-card-price strong{font-size:12px;letter-spacing:-.3px;white-space:nowrap}
 .tp-portrait.tp-narrow .d2-card-price{gap:2px;font-size:13px}
 .touch-ui .ahud.touch .ahud-mini-title{font-size:30px}
-.tp-narrow .chat-a-tab{padding:0 5px}
+@media (max-width:389px){.touch-ui .chat-a-tab{font-size:14px;padding:0 1px}.touch-ui .chat-a:not(.tch-mini-chat) .chat-a-tabs{gap:1px}}
 /* แท็บเล็ตแนวตั้ง: แผนที่โลกเหลือที่ให้รายละเอียดเขต */
 .tp-portrait:not(.tp-narrow) .ua-window:not(.ua-fit){aspect-ratio:1.55}
 .tp-portrait:not(.tp-narrow) .ua-window:not(.ua-fit)>.ua-land{width:170%!important}

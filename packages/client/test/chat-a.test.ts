@@ -25,14 +25,14 @@ test("บันทึกแชต: แยกแท็บตามช่อง ·
   log.add({ kind: "chat", text: "", chat: ev("m2", "party", "p3", "Taro", "ไปบอสกัน") });
   log.add({ kind: "chat", text: "", chat: ev("m3", "whisper", "p1", "ฉัน", "ลับ ๆ", { toId: "p2", toName: "Rin" }) });
   log.add({ kind: "system", text: "เข้าสู่ ลานหญ้า" });
-  assert.equal(log.visible("all", 10).length, 4);
+  assert.deepEqual(log.visible("all", 10).map((l) => l.chat?.id), ["m1", "m2", "m3"], "(G11.67) ทั้งหมด = คนคุยกันเท่านั้น");
   assert.deepEqual(log.visible("world", 10).map((l) => l.chat?.id), ["m1"]);
   assert.deepEqual(log.visible("party", 10).map((l) => l.chat?.id), ["m2"]);
   assert.deepEqual(log.visible("whisper", 10).map((l) => l.chat?.id), ["m3"]);
   assert.deepEqual(log.visible("system", 10).map((l) => l.text), ["เข้าสู่ ลานหญ้า"]);
   assert.deepEqual(log.visible("guild", 10), [], "กิลด์ยังไม่มี");
   log.setBlocked(["p3"]);
-  assert.deepEqual(log.visible("all", 10).map((l) => l.chat?.id ?? l.kind), ["m1", "m3", "system"]);
+  assert.deepEqual(log.visible("all", 10).map((l) => l.chat?.id ?? l.kind), ["m1", "m3"]);
   log.setBlocked([]);
   assert.equal(log.visible("party", 10).length, 1);
   assert.deepEqual(log.lastWhisperPeer("p1"), { playerId: "p2", name: "Rin" }, "คนที่เรากระซิบไปหาล่าสุด");
@@ -45,6 +45,24 @@ test("บันทึกแชต: เก็บ 100 บรรทัดล่า�
   assert.equal(log.size, 100);
   assert.equal(log.visible("all", 1)[0]?.text, "ข้อ 119");
   assert.equal(log.find("m0"), undefined);
+});
+
+test("(G11.67) ฟาร์มจนบรรทัดระบบเป็นร้อย: ข้อความคนคุยและคนที่กระซิบมายังอยู่ครบ · แท็บระบบมีทุกแบบที่ไม่ใช่คนพิมพ์", () => {
+  const log = new ChatLog();
+  log.add({ kind: "chat", text: "", chat: ev("m1", "world", "p2", "Rin", "สวัสดี") });
+  log.add({ kind: "chat", text: "", chat: ev("m2", "whisper", "p2", "Rin", "มาไหม") });
+  for (let i = 0; i < 300; i++) log.add({ kind: "combat", text: `EXP +${i}` });
+  for (const kind of ["system", "loot", "trade"] as const) log.add({ kind, text: kind });
+  assert.deepEqual(log.visible("all", 100).map((l) => l.chat?.id), ["m1", "m2"]);
+  assert.deepEqual(log.lastWhisperPeer("p1"), { playerId: "p2", name: "Rin" });
+  const system = log.visible("system", 1000);
+  assert.equal(system.length, 100, "เก็บ 100 บรรทัดล่าสุด");
+  assert.deepEqual(system.slice(-4).map((l) => l.kind), ["combat", "system", "loot", "trade"]);
+  // กลับกัน: คุยกันยาวก็ไม่ดันบรรทัดระบบหาย
+  for (let i = 0; i < 150; i++) log.add({ kind: "chat", text: "", chat: ev(`w${i}`, "world", "p3", "Taro", `ข้อ ${i}`) });
+  assert.equal(log.visible("system", 1000).length, 100);
+  assert.equal(log.add({ kind: "chat", text: "", chat: ev("m1", "world", "p2", "Rin", "สวัสดี") }), true, "รหัสที่หลุดจากประวัติแล้วรับใหม่ได้");
+  assert.equal(log.add({ kind: "chat", text: "", chat: ev("w149", "world", "p3", "Taro", "ข้อ 149") }), false);
 });
 
 test("ชื่อผู้ส่ง: แสดง `ชื่อ:` โดยไม่แตะชื่อจริง · เราเป็นสีฟ้า คนเดิมได้สีเดิม", () => {
