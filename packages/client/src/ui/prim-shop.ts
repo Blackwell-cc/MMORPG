@@ -1,3 +1,4 @@
+import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import {WORKSHOP,craftable,recipeKey,type WorkshopRecipe} from "@upclass/shared/data/workshop.ts";
 import {AMBER_TYPES,MILL_TYPES,CAMP_TYPES,TOWER_TYPES} from "@upclass/shared/data/forest-monsters.ts";
 const campMobs=CAMP_TYPES.filter((m,i)=>CAMP_TYPES.findIndex(t=>t.codexKey===m.codexKey)===i);
@@ -173,7 +174,7 @@ export class PrimBrew {
     text(title, amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":"ทุ่งใบอ่อน", "", "b");
     text(title, "โอกาสดรอป", "", "small");
     (amber?amberMobs:mill?millMobs:camp?campMobs:tower?towerMobs:monsters).forEach((mon, index) => {
-      const odds = dropOdds(mon.drops, mon.level).get(id);
+      const odds = dropOdds(fieldDrops(amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":"meadow-01",mon), mon.level).get(id);
       if (odds === undefined) return;
       const row = el("div", "prim-row prim-tile", dialog);
       const icon = el("div", "prim-mon", row);

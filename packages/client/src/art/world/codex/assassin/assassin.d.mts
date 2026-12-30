@@ -11,4 +11,4 @@ export function throwPose(ms:number,idle:object,beats:number[],end:number):objec
 export function whirl(ms:number,idle:object,times:number[],duration:number):object;
 export function trails(idle:object):object;
 export function draw(c:CanvasRenderingContext2D,img:object,kit:Record<string,string>,x:number,y:number,scale:number,face:number,r:object):void;
-export function drawSlashes(c:CanvasRenderingContext2D,paths:object,ms:number,r:object,x:number,y:number,scale:number,face:number,wind?:boolean):void;
+export function drawSlashes(c:CanvasRenderingContext2D,paths:object,ms:number,r:object,x:number,y:number,scale:number,face:number,wind?:boolean,kit?:Record<string,string>):void;

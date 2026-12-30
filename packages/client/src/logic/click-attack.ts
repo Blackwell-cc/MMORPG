@@ -20,17 +20,22 @@ export const CLICK_ATTACK = {
   pickPx: 54,
   /** คลิกที่เท้ามอนก็นับ */
   footPx: 40,
+  /** (G2.28) นิ้ว: วงแตะบนจออย่างน้อยเท่านี้ (px CSS) แม้ซูมออก */
+  fingerPx: 30,
 } as const;
 
+/** (G2.28) มือถือซูมออกแล้วมอนตัวเล็กลง: ขยายวงแตะให้นิ้วกดโดนง่าย · scale = สเกลกล้องตอนนี้ */
+export const fingerGrow = (scale: number): number => Math.max(1, CLICK_ATTACK.fingerPx / (CLICK_ATTACK.pickPx * scale));
+
 /** มอนที่อยู่ใต้เมาส์ (ใกล้ที่สุด) · ไม่มี = คลิกพื้นว่าง */
-export function monsterUnder(mouse: Vec2, monsters: Iterable<{ id: string; x: number; y: number; alive: boolean }>): string | undefined {
+export function monsterUnder(mouse: Vec2, monsters: Iterable<{ id: string; x: number; y: number; alive: boolean }>, grow = 1): string | undefined {
   let best: string | undefined;
   let bestD = Infinity;
   for (const m of monsters) {
     if (!m.alive) continue;
     const foot = Math.hypot(m.x - mouse.x, m.y - mouse.y);
     const body = Math.hypot(m.x - mouse.x, (m.y - 33 - mouse.y) * 0.88);
-    if (body >= CLICK_ATTACK.pickPx && foot > CLICK_ATTACK.footPx) continue;
+    if (body >= CLICK_ATTACK.pickPx * grow && foot > CLICK_ATTACK.footPx * grow) continue;
     const d = Math.min(foot, body);
     if (d < bestD || (d === bestD && best !== undefined && m.id < best)) {
       best = m.id;

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { allowsEquipment, equipmentOf, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
-import { SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
+import { SETS, SET_BY_ID, ASSASSIN_SET_BY_ID, KNIFE_SETS } from "@upclass/shared/data/field-catalog.ts";
 import { gearBonusOf } from "@upclass/shared/data/training.ts";
 import { FORGE_MAX, forgeBonusOf } from "@upclass/shared/data/forge.ts";
 import { MEADOW_GRADES, optionText } from "@upclass/shared/data/meadow-quality.ts";
@@ -59,8 +59,13 @@ test("G7.126 ออปชั่นเสริม: เขียนชื่อ�
 });
 
 test("G7.126 เซต: ข้อความโบนัสมาจาก SETS ทุกเซต · จำนวนที่สวมและโบนัสที่ได้ตรงกับที่เซิร์ฟเวอร์นับ", () => {
-  for (const role of ["warrior", "mage", "archer"] as EquipmentClass[]) for (const [family, set] of Object.entries(SETS)) {
-    const mine = Object.keys(SET_BY_ID).filter((i) => SET_BY_ID[i] === family && allowsEquipment(equipmentOf(i)!, role));
+  for (const role of ["warrior", "mage", "archer", "assassin"] as EquipmentClass[]) for (const [family, set] of Object.entries(SETS)) {
+    const catalog=role==="assassin"?ASSASSIN_SET_BY_ID:SET_BY_ID;
+    if(role!=="assassin"&&Object.hasOwn(KNIFE_SETS,family)){
+      assert.ok(!Object.entries(catalog).some(([id,key])=>key===family&&allowsEquipment(equipmentOf(id)!,role)));
+      continue;
+    }
+    const mine = Object.keys(catalog).filter((i) => catalog[i] === family && allowsEquipment(equipmentOf(i)!, role));
     assert.ok(mine.length > 0, `${family} ${role}`);
     // ใส่ทีละช่องจนครบ
     const equipped: { slot: string; itemTypeId: string }[] = [];

@@ -39,10 +39,8 @@ const LAYOUT = { slimes: [{ x: 1060, y: 800 }], spawn: { x: 1000, y: 800 } };
 const KEY_A = "coin-room-key-a";
 const KEY_B = "coin-room-key-b";
 
-/** ของที่สไลม์ดรอปแน่นอนด้วยตัวสุ่ม 0.1 (เยลลี่โอกาส 0.8 จำนวน 1–2 ได้ 1) */
-// (G6.46 แชมป์ 19 ธ.ค. แก้ตั้งใจ) มอนดรอป 1 ชิ้น: ตัวสุ่ม 0.1 ได้ 3 แถว (เยลลี่ 0.8 กลีบชบา 0.22 เมล็ดใส 0.15) เก็บเมล็ดใสที่หายากสุด
-//   ชื่อ "เยลลี่" ในข้อความเทสต์ข้างล่างหมายถึงของชิ้นนี้ (กองละ 99 แบบเดียวกัน)
-const ITEM_UNDER_TEST = ITEM.clearSeed;
+// G7.138 The same deterministic 0.1 now selects jelly from the exclusive rewards table.
+const ITEM_UNDER_TEST = ITEM.slimeJelly;
 const coins = (snap: InventorySnapshot | undefined) =>
   (snap?.stacks ?? []).filter((s) => s.itemTypeId === ITEM_UNDER_TEST).reduce((sum, s) => sum + s.qty, 0);
 

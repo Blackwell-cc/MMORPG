@@ -95,7 +95,7 @@ export const gripAngle=-7;
 type CastPose = Pick<Rig,"right"> & {projection?:number};
 type Painters = {
   paintedGrip?:boolean;
-  dagger?:(c:Ctx,near:boolean)=>void;
+  guardianKnife?:(c:Ctx,near:boolean)=>void;
   sword?:(c:Ctx,r:Rig)=>void;
   shield?:(c:Ctx,r:Rig)=>void;
   staff?:(c:Ctx)=>void;
@@ -198,7 +198,7 @@ function guardianWeapon(kind:"sword"|"staff",image:Image):Painters{
 function fitHand(image:Image,fit:HandFit):Painters {
   if("worn" in fit)return guardianWeapon(fit.kind,image);
   switch(fit.kind) {
-    case "dagger": return {dagger:(c,near)=>guardianKnife(c,near,image)};
+    case "dagger": return {guardianKnife:(c,near)=>guardianKnife(c,near,image)};
     case "sword":
       return {sword(c,r) {
         const h=r.right.hand;

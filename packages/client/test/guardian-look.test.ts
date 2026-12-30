@@ -4,7 +4,7 @@ import {heldForestItem} from "../src/art/world/hollowwood-hands.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {FOREST_GEAR} from "@upclass/shared/data/field-catalog.ts";
-import {fieldCodes,guardianStaffOn,lookBits} from "../src/logic/warrior-look.ts";
+import {fieldCodes,guardianDaggerOn,guardianStaffOn,lookBits} from "../src/logic/warrior-look.ts";
 
 test("Guardian V2: each piece changes only its own rig slot, including both caster books",()=>{
   for(const weapon of ["sword","staff","bow","dagger"]){
@@ -35,7 +35,7 @@ test("Guardian V3: separate wearable cuts, one grip and a projected casting orig
     if(part==="crown"||part==="cuirass")continue;
     const painter=heldForestItem(id,{} as HTMLImageElement);
     if(part==="dagger"){
-      assert.equal(typeof painter.dagger,"function");
+      assert.equal(typeof painter.guardianKnife,"function");
       assert.ok(!painter.paintedGrip);
     }else assert.ok(painter.paintedGrip);
     if(part==="staff"){
@@ -44,6 +44,18 @@ test("Guardian V3: separate wearable cuts, one grip and a projected casting orig
       const gem=painter.focus!(pose);
       assert.ok(gem.y < -125 && gem.y > -150);
       assert.equal(painter.focus!({...pose,projection:0.5}).y,gem.y/2);
+    }
+  }
+});
+
+test("Guardian V4: all main and secondary indices stay independent across Novice flags",()=>{
+  for(const main of FOREST_GEAR.filter(g=>g.slot==="right-hand")){
+    for(const off of FOREST_GEAR.filter(g=>g.slot==="left-hand")){
+      const bits=lookBits({"right-hand":main.id,"left-hand":off.id,head:"guardian-crown",body:"guardian-cuirass",legs:"guardian-legs"});
+      assert.ok(Number.isSafeInteger(bits));
+      assert.equal(guardianDaggerOn(bits),main.id==="guardian-dagger");
+      assert.deepEqual(FOREST_GEAR.filter((_,i)=>fieldCodes[i]!.matches(bits)).map(g=>g.id).sort(),
+        ["guardian-crown","guardian-cuirass","guardian-legs",main.id,off.id].sort());
     }
   }
 });

@@ -38,7 +38,7 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
       if(performance.now()>=deadline) throw new Error("Assassin gear unavailable");
       await new Promise<void>(resolve=>setTimeout(resolve,60));
     }
-    if (!assassin.portrait(c,bits,true)) throw new Error("Assassin portrait unavailable");
+    if (!assassin.portrait(c,bits,true,head)) throw new Error("Assassin portrait unavailable");
     return;
   }
   // Use the same equipment, hair fitting and class painters as the live HUD.

@@ -65,7 +65,7 @@ export function rollMeadowQuality(itemTypeId: string, instanceId: string, rng: (
 export function rollForestQuality(itemTypeId:string, instanceId:string, rng:()=>number):Quality|undefined {
   const def=forest.get(itemTypeId);
   if(!def)return;
-  return rollQuality(itemTypeId,instanceId,rng,def.kind==="bow"||def.kind==="staff"||def.kind==="sword",true);
+  return rollQuality(itemTypeId,instanceId,rng,def.kind==="bow"||def.kind==="staff"||def.kind==="sword"||def.kind==="dagger",true);
 }
 
 function rollQuality(itemTypeId:string,instanceId:string,rng:()=>number,main:boolean,woods:boolean):Quality {

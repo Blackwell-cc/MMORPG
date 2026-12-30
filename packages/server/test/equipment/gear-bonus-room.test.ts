@@ -1,4 +1,4 @@
-import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
+import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { emptyCollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { setGearEffects } from "../../src/growth/combat-stats.ts";
@@ -146,7 +146,7 @@ async function give(playerId: string, itemTypeId: string): Promise<string> {
   assert.equal(got.ok, true);
   return (await services.save.getInventory(playerId)).find((s) => !before.has(s.stackId))!.stackId;
 }
-
+
 const FIRST_SLIME_HP = 120; // slime.leaf maxHp (data/slime.ts)
 
 test("ทุ่ง สวิตช์เปิด: Warrior สวมดาบพรานป่า ATK +7 (S2C.growth และค่าที่ห้องใช้ตี) ถอดแล้วกลับ · ส่งซ้ำ สวมวน ไม่ซ้อน", async () => {
@@ -326,9 +326,10 @@ test("G7.83 Lv.10 class weapons increase real first-hit damage in the meadow", a
 });
 
 
-test("G7.83 actual slime kill resolves a grade after the winning item, then pickup preserves it", async () => {
+for(const target of [ITEM.leafStaff,"traveler-dagger","traveler-dagger-off"])
+test(target+" G7.83 actual slime kill resolves a grade after the winning item, then pickup preserves it", async () => {
   const {room} = await makeRoom(colyseus,{slimes:[{x:1050,y:800}],spawn:{x:1000,y:800},monsterBreak:false});
-  const playerKey = "quality-slime";
+  const playerKey = "quality-"+target;
   const {playerId} = await services.save.loadOrCreatePlayer(playtestIdentity(playerKey,{}).playerKey,"User");
   await services.world.setLastMap(playerId,FIRST_MAP.id);
   const sdk = await colyseus.sdk.joinById(room.roomId,{playerKey,name:"User"}) as SdkRoom;
@@ -337,19 +338,23 @@ test("G7.83 actual slime kill resolves a grade after the winning item, then pick
   const slime = room.monster("slime-1")!;
   slime.state.hp = 1;
   // Force a drop only in this test. First call resolves the noncritical hit; the last one passes the G6.109 gear rate.
-  const draws = [.5,...MEADOW_DROPS["leaf-slime"]!.map(row => row.itemTypeId===ITEM.leafStaff ? 0 : .99999),0];
+  const rows=fieldDrops("meadow-01",slime.def);
+  const index=rows.findIndex(r=>r.itemTypeId===target);
+  assert.ok(index>=0);
+  const roll=rows.slice(0,index).reduce((sum,r)=>sum+r.chance,0)+rows[index]!.chance/2;
+  const draws=[.5,roll,0];
   room.rng = () => draws.shift() ?? .99;
   await sendAndWait(room,p,C2S.attack,{requestId:"slime-hit",kind:"basic",aimX:1050,aimY:800,targetId:"slime-1"});
   room.advance(800);
   // The tutorial resolves private jelly rights before publishing the drop batch.
   await until(() => room.state.drops.size > 0, "graded drop after tutorial ledger");
   const [ground] = [...room.state.drops.values()];
-  assert.equal(ground?.itemTypeId,ITEM.leafStaff);
+  assert.equal(ground?.itemTypeId,target);
   assert.equal(ground?.grade,"rare");
   await sendAndWait(room,p,C2S.pickup,{requestId:"slime-pick",dropId:ground!.id});
   const bag = await services.save.getInventory(playerId);
-  const staff = bag.find(b=>b.itemTypeId===ITEM.leafStaff);
-  assert.equal(staff?.quality?.grade,"rare");
-  assert.equal(staff.quality.options.length,2);
+  const picked = bag.find(b=>b.itemTypeId===target);
+  assert.equal(picked?.quality?.grade,"rare");
+  assert.equal(picked.quality.options.length,2);
   await sdk.leave();
 });

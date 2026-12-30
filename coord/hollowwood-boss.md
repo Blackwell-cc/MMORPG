@@ -1,10 +1,27 @@
 # G6.4 · อสูรโพรงไม้บรรพกาล
 
+## สถานะส่งตรวจรวมเกม · G6.4 / G6.114 / G6.115
+
+เจ้าของอนุมัติคอ V4 ที่ 1842560d แล้ว ขอให้หัวหน้าตรวจและรวม codex/guardian-runtime เข้า main พร้อมกันทั้งเซิร์ฟเวอร์และไคลเอนต์ รอบนี้รับ main 87729d27 และผสาน G7.138 แล้ว ยังไม่สลับเซิร์ฟเวอร์จริง
+
+- ตรวจภาพ V4 บนโครง Warrior, Mage, Archer, Assassin หลังรวม ทั้งภาพนิ่งและการวาดขณะเคลื่อนไหว มีด Guardian ดรอปหนึ่งชิ้นและแสดงคู่ตามที่รับไว้ ถ้ามีมีดรอง G7.138 ให้แสดงภาพมีดรองนั้น ไม่สร้างสเตตัสซ้ำ
+- รหัสภาพมือหลักแบ่งหน้าเพื่อเว้นบิต Novice และอุปกรณ์ทุ่ง ตรวจคู่มือหลักและมือรอง 65 × 52 แบบพร้อมชุดครบ ไม่เปลี่ยนข้อมูลในเซฟหรือโปรโตคอล
+- Cleric ใช้กติกา Mage แล้ว แต่ตัวคลาส G5.122 ยังอยู่นอก main ตรวจ git apply --check ของ [แพตช์โครง](guardian-cleric.patch) กับสาขาทดลองแยกแล้ว
+- ตรวจในเครื่องผ่าน 441 กรณี ไม่มีข้าม รวมทดสอบห้องป่าโพรงไม้และการโหลด SQLite หลังปิดเปิดใหม่ รวมทั้ง npm run typecheck, npm run build และ node coord/check-task-board.mjs
+- ตรวจซ้ำส่วนหลักด้วย PowerShell จากรากคลัง
+
+```powershell
+$env:UPCLASS_HOLLOWWOOD='1'
+node --import tsx --test packages/client/test/guardian-look.test.ts packages/server/test/rooms/guardian.test.ts packages/server/test/equipment/assassin-maple.test.ts
+```
+
+G17.3 เหลือตรวจหลายบัญชีและเสียงก่อนปล่อยรวม บอสถัดไปเป็น[ข้อเสนอภาพเท่านั้น](../previews/forest-stairs-boss/)
+
 ## G6.4 · คอและปกเสื้อผู้พิทักษ์วงปี รอบ 4
 
 Codex รับต่อใน codex/guardian-runtime แก้เฉพาะส่วนคอของ guardian-cuirass ใน hollowwood-fit.ts พร้อมหลักฐานภาพและการตรวจทุกคลาส อ้างอิงงาน Novice G18.42 ไม่แก้ชุดอื่น อาวุธ ไอเทม หรือข้อมูลผู้เล่น
 
-[เทียบ V3 และ V4](guardian-neck-v4.png) · [V4 เต็มตัว](guardian-v4.png) · [ผลตรวจ](guardian-neck-check.json) · รอเจ้าของตรวจ V4
+[เทียบ V3 และ V4](guardian-neck-v4.png) · [V4 เต็มตัว](guardian-v4.png) · [ผลตรวจ](guardian-neck-check.json) · เจ้าของรับ V4 ทั้งห้าอาชีพแล้ว
 
 - ใช้[รอยต่อ Novice ที่ผ่าน](novice-neck-proof/neck-reference.png) และ insetNeck ของชุด 03 เป็นแนวทาง ยกขอบผ้าพันคอขึ้นรอบคอ ใช้จุดคอและอกคนละส่วน ซ่อนช่องด้านหลังและเพิ่มเงาใต้คาง เฉพาะหัว Warrior V8 ที่ใส่เสื้อนี้ตัดขอบสีจากคอเก่าออกใน previews/mage-folio/head.mjs แล้วประกอบใหม่ด้วย node tools/mage-art.mjs
 - เทียบกับ a3810f46 ที่ขนาดภาพตัวละคร 388 × 524 ทั้งห้าตัว ต่างเฉพาะกรอบคอกับปกเสื้อ ตรวจ alpha ระหว่างหัน เดินและโจมตีด้วยภาพจาก canvas ในเครื่อง 36 ภาพต่ออาชีพ รวมภาพนิ่ง คลาส Cleric ใช้โครง 4349a5f9 กับแพตช์เดิมของสาขานี้
@@ -73,4 +90,4 @@ Codex · สาขา `codex/hollow-boss-size-a` · เฉพาะภาพน�
 เจ้าของรับ [240% ในภาพ 03](../data/Monster/bosses/hollowwood-01/scene-240.png) และ [สเตตัส สกิล และการสุ่มเกิด](../data/Monster/bosses/hollowwood-01/README.md) แล้ว [บอร์ด 8 ช่วง](../previews/hollowwood-boss/README.md) ใช้จุดสู้ทางขวาของภาพ 160 หน่วยเพื่อให้มีพื้นที่หลบ เจ้าของรับภาพเคลื่อนไหวแล้ว รับ[รางวัล Lv.25](../previews/hollowwood-loot/README.md) แล้ว [ภาพสวมใส่ V2 แก้โล่ มีดคู่ และเพิ่ม Cleric รวม 5 อาชีพ](../previews/hollowwood-guardian-fit/README.md) ผ่านแล้ว การเชื่อมเกมอยู่ในสาขา codex/guardian-runtime
 
 ## G6.4 · รับ V4 และต่อบันไดป่า
-Codex จอง codex/guardian-runtime รวมชุด V4 ที่เจ้าของรับแล้วกับ G7.138 เฉพาะทางเชื่อมอุปกรณ์เดิมของ Guardian ใน packages และทดสอบ ไม่มีเลขฐานข้อมูล ข้อความหรือรหัสใหม่ ส่วนบันไดป่าใช้ previews/forest-stairs-boss เฉพาะภาพให้เลือก
+Codex ใช้ codex/guardian-runtime รวมชุด V4 ที่เจ้าของรับแล้วกับ G7.138 เฉพาะทางเชื่อมอุปกรณ์เดิมของ Guardian ใน packages และทดสอบ ไม่มีเลขฐานข้อมูล ข้อความหรือรหัสใหม่ ส่วนบันไดป่าใช้ previews/forest-stairs-boss เฉพาะภาพให้เลือก

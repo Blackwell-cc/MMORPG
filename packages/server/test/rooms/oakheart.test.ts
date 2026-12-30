@@ -84,7 +84,8 @@ test("Oakheart • exclusive drops, exchange, accessory, gear options and calend
     const world=new OakCalendar(s.oak);
     world.defeat(0,"r",()=>0);
     world.finish(300);
-    assert.equal(OAK_LOOT.length,12);
+    assert.equal(OAK_LOOT.length,14);
+    assert.equal(OAK_LOOT.filter(d=>d.id.startsWith("oakheart-dagger")).length,2);
     assert.equal(OAK_LOOT.at(-1)!.chancePct,.05);
     const take=async(id:string,qty:number)=>{
       const quality=rollForestQuality(id,randomUUID(),()=>.95);

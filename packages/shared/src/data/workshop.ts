@@ -7,7 +7,17 @@ import { TOWER_RECIPES } from "./tower.generated.ts";
 import { CAMP_RECIPES } from "./camp.generated.ts";
 import { AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
 
-export const GEAR_RECIPES = [...OAK_RECIPES,...GUARDIAN_RECIPES, ...(WEST_OPEN ? TOWER_RECIPES : []), ...(CAMP_OPEN ? CAMP_RECIPES : []), ...(MILL_OPEN ? MILL_RECIPES : []), ...(AMBER_OPEN ? AMBER_RECIPES : [])];
+const mapRecipes = [...OAK_RECIPES,...GUARDIAN_RECIPES, ...(WEST_OPEN ? TOWER_RECIPES : []), ...(CAMP_OPEN ? CAMP_RECIPES : []), ...(MILL_OPEN ? MILL_RECIPES : []), ...(AMBER_OPEN ? AMBER_RECIPES : [])];
+
+// G7.138: inherit the existing unlock, material quantities and fee per hand.
+const knivesBySword:Readonly<Record<string,string>> = {
+  "oakheart-sword":"oakheart-dagger","wt-saber":"wt-dagger","cc-saber":"cc-dagger",
+  "wb-saber":"wb-dagger","ag-saber":"ag-dagger",
+};
+export const GEAR_RECIPES = [...mapRecipes,...mapRecipes.flatMap(recipe=>{
+  const id=knivesBySword[recipe.output];
+  return id?[{...recipe,output:id},{...recipe,output:id+"-off"}]:[];
+})];
 
 // Use the existing inventory transaction and replay key. Fees never come from clients.
 export type WorkshopRecipe = PotionRecipe & { readonly key?:string; readonly fee?:number };

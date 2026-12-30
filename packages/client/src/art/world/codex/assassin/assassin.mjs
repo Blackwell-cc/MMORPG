@@ -1261,7 +1261,7 @@ function bracer(c, img, b) {
   }, -90);
 }
 function arm3(c, img, r, key, k) {
-  if (k.layers?.arm) return k.layers.arm(c, r, key);
+  if (img.layers?.arm) return img.layers.arm(c, r, key);
   const b = r[key], top = img.tailor[k.body];
   if (k.gloves === "assassin") bracer(c, img, b);
   if (k.body === "assassin") {
@@ -1301,16 +1301,28 @@ function hand(c, img, r, key, k) {
     if (armed) {
       c.save();
       c.rotate(turn * RAD);
-      if (k.layers?.dagger) k.layers.dagger(c, near);
+      if (img.layers?.guardianKnife && (near || !img.layers.offDagger)) img.layers.guardianKnife(c, near);
       else {
         const { p } = brush(c);
         p(key === "right" ? "M-19 -12 L14 16" : "M14 -15 L-9 17", null, "#362022", 9);
-        const pivot2 = key === "right" ? 306 : 842;
-        detail(c, img, key + "Pommel", pivot2, 976, 0.326);
-        detail(c, img, key + "Blade", pivot2, 976, 0.326);
+        const blade = near ? img.layers?.dagger : img.layers?.offDagger;
+        if (blade) {
+          // Both hands use the same straight blade (grip 85,171; tip 219 px
+          // along -45 degrees). Follow the stock grip and slash tip on each side.
+          const {x,y} = bladeOffset[key];
+          const scale = Math.hypot(x,y) / 219;
+          c.rotate(Math.PI/4 + Math.atan2(y,x));
+          c.scale(scale,scale);
+          c.drawImage(blade,-85,-171,256,256);
+        } else {
+          const pivot2 = near ? 306 : 842;
+          detail(c, img, key + "Pommel", pivot2, 976, 0.326);
+          detail(c, img, key + "Blade", pivot2, 976, 0.326);
+        }
       }
       c.restore();
     }
+    if (img.layers?.hand) return img.layers.hand(c,key,armed);
     if (k.gloves === "assassin") {
       const { p, g } = brush(c);
       p(
@@ -1326,7 +1338,7 @@ function hand(c, img, r, key, k) {
       } else detail(c, img, "farHand", 842, 976, 0.326);
     }
   });
-  if (k.gloves !== "assassin") {
+  if (!img.layers?.hand && k.gloves !== "assassin") {
     if (near && armed) {
       const grip = { ...b, hand: { ...b.hand, a: b.hand.a + wristRoll } };
       fist(c, grip, k.gloves, false);
@@ -1367,19 +1379,21 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
     c.rotate((-r.cape - r.chest.a * 0.7) * RAD);
     c.drawImage(img.partsAtlas, 465, 44, 325, 370, -147, -19, 186, 208);
   });
-  if (k.cape === "wine" && !r.back) mantle2();
+  const layers = img.layers;
+  if (img.customHead && !r.back) joint(c,r.neck,()=>img.customHead.back(c));
+  if (!layers?.chest && k.cape === "wine" && !r.back) mantle2();
   else if (k.cape === "moss") cape(c, r);
   else if (k.cape === "indigo") cloak(c, r);
   if (id === "assassin") {
     arm3(c, img, r, "left", k);
-    if (!k.layers?.dagger) hand(c, img, r, "left", k);
+    if (!layers?.guardianKnife) hand(c, img, r, "left", k);
   }
-  if (k.layers?.legs) k.layers.legs(c, r);
+  if (layers?.legs) layers.legs(c,r);
   else legs(c, img, r.far, k, false);
   if (id !== "assassin") arm3(c, img, r, "left", k);
-  if (!k.layers?.legs) legs(c, img, r.near, k, true);
+  if (!layers?.legs) legs(c, img, r.near, k, true);
   joint(c, r.neck, () => brush(c).p("M-21 -14 Q-3 -20 19 -11 L22 20 Q2 31 -22 16Z", "#d8a18a", "#35222a", 2.5));
-  if (k.layers?.chest) k.layers.chest(c, r);
+  if (layers?.chest) layers.chest(c,r);
   else if (k.body === "assassin") joint(c, r.chest, () => {
     brush(c).p("M-39 -93 L37 -90 L43 -32 L-37 -22Z", "#39272a", "#2c1924", 2);
     detail(c, img, "coat", 566, 918, 0.347, 0.326);
@@ -1394,15 +1408,15 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
     top.chest(c, r);
     belt(c, r, k.body === "forest");
   }
-  if (id !== "assassin" || k.layers?.dagger) hand(c, img, r, "left", k);
+  if (id !== "assassin" || layers?.guardianKnife) hand(c, img, r, "left", k);
   arm3(c, img, r, "right", k);
-  if (!k.layers?.chest && k.body === "assassin") joint(c, r.chest, () => {
+  if (!layers?.chest && k.body === "assassin") joint(c, r.chest, () => {
     const twist2 = r.twist ?? 0;
     c.translate(0.46 * twist2, 0);
     c.scale(1 - Math.max(0, twist2) * 2e-3, 1);
     detail(c, img, "scarf", 566, 918, 0.335, 0.325);
   });
-  if (r.back && k.cape === "wine") {
+  if (!layers?.chest && r.back && k.cape === "wine") {
     joint(c, r.chest, () => {
       c.translate(4, -95);
       c.rotate(0.23);
@@ -1411,9 +1425,10 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
   }
   mantle(c, img, r, k.cape);
   joint(c, r.neck, () => {
-    if (k.head === "atlas") cap(c, img, () => head2(c, img, r, id));
+    if (img.customHead && !r.back) img.customHead.front(c);
+    else if (k.head === "atlas") cap(c, img, () => head2(c, img, r, id));
     else head2(c, img, r, id);
-    k.layers?.head?.(c);
+    if (!r.back) layers?.head?.(c);
   });
   hand(c, img, r, "right", k);
   if (showRig) guide(c, r);
@@ -1634,8 +1649,13 @@ var cuts2 = [
   { key: "left", start: second - 64, end: second + 32, side: 1, width: 22 },
   { key: "right", start: third - 44, end: third + 51, side: 1, width: 43 }
 ];
+const bladeOffset = {
+  right: {x: 172 * 0.326, y: 204 * 0.326},
+  left: {x: -102 * 0.326, y: 197 * 0.326}
+};
 function tip(r, key) {
-  return key === "right" ? at(r.right.hand, 172 * 0.326, 204 * 0.326) : at(r.left.hand, -102 * 0.326, 197 * 0.326);
+  const {x,y} = bladeOffset[key];
+  return at(r[key].hand,x,y);
 }
 function trails(idle) {
   return cuts2.map((cut2) => {
@@ -1734,11 +1754,14 @@ function sweep(c, cut2, ms, r, wind) {
   }
   c.restore();
 }
-function drawSlashes(c, paths, ms, r, x, y, size, face2, wind = false) {
+function drawSlashes(c, paths, ms, r, x, y, size, face2, wind = false, kit) {
   c.save();
   c.translate(x, y);
   c.scale(size * face2, size);
-  for (const cut2 of paths) if (!wind || cut2.start < second) sweep(c, cut2, ms, r, wind);
+  for (const cut2 of paths) {
+    if (kit?.[cut2.key] === "none") continue;
+    if (!wind || cut2.start < second) sweep(c, cut2, ms, r, wind);
+  }
   c.restore();
 }
 export {
