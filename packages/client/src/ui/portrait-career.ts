@@ -13,7 +13,7 @@ export interface PortraitJob {
   place: string;
   story: string;
   // Align the eye line and soles, independent of hair, headgear and weapon bounds.
-  portrait: readonly [width: number, height: number, center: number, eye: number, floor: number];
+  portrait: "contain" | readonly [width: number, height: number, center: number, eye: number, floor: number];
 }
 
 interface Path<J extends PortraitJob> {
@@ -35,11 +35,16 @@ export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
     const scene = el("div", "ac-cover", parent);
     scene.setAttribute("aria-hidden", "true");
     scene.style.backgroundImage = 'url("' + this.path.scenery(job) + '")';
-    const [width, height, center, eye, floor] = job.portrait;
     const hero = el("img", "", scene);
     hero.alt = "";
     hero.draggable = false;
     hero.src = this.path.portrait(job);
+    // Wide, tightly packed poses use both bounds to keep weapon tips in frame.
+    if (job.portrait === "contain") {
+      scene.classList.add("ac-fit");
+      return scene;
+    }
+    const [width, height, center, eye, floor] = job.portrait;
     const scale = 51 / (floor - eye);
     hero.style.height = height * scale + "%";
     hero.style.bottom = (6.5 - (height - floor) * scale) + "%";
