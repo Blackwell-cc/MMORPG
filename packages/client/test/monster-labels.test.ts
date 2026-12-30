@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { AIM_REACH, LABEL_LAYOUT, MOVED_LINES, MonsterLabelLayout, boxesHit, feetLines, labelLines, type LabelBox, type LabelCandidate, type LabelLayoutOptions, type LabelPlace } from "../src/logic/monster-labels.ts";
 import { textWidth } from "./font-width.ts";
-import { labelKeepOut, monsterPanelPlace, numberKeepOut } from "../src/logic/monster-panel.ts";
+import { labelKeepOut, monsterPanelPlace } from "../src/logic/monster-panel.ts";
 import { blockRects } from "../src/art/hud/v34-layout.ts";
 import { setTouchHud, touchZones } from "../src/logic/touch-hud.ts";
 import { MEADOW_PACKS } from "@upclass/shared/data/meadow-packs.ts";
@@ -640,8 +640,9 @@ test("G15.66 กรอบที่ป้ายห้ามทับ: คอม =
   const b = blockRects(1366, 768, 85);
   const boxes = labelKeepOut(1366, 768, 85, false);
   for (const want of [b.hotbar, b.menu, b.chat, b.shortcuts, b.status]) assert.ok(boxes.some((r) => r.x === want.x && r.y === want.y && r.w === want.w && r.h === want.h));
-  assert.equal(boxes.length, 6);
-  assert.deepEqual(labelKeepOut(1366, 768, 85, true), numberKeepOut(1366, 768, 85));
+  assert.equal(boxes.length, 8);
+  // ในเกมจริงที่ 1366×768: ปุ่มพุ่ง/โจมตี (395–528, 652–683) · ปุ่มชุดบัฟ (28–149, 217–255) · ท้ายกล่องเควสที่สอง (1048–1342, ถึง 460)
+  for (const [x, y] of [[396, 654], [527, 682], [30, 220], [148, 253], [1050, 458], [1340, 458]] as const) assert.ok(boxes.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h), `${x},${y}`);
   assert.deepEqual(labelKeepOut(1366, 768, 85, true)[0], monsterPanelPlace(1366, 768, 85).box);
   try {
     const inset = { t: 0, r: 0, b: 0, l: 0 };
@@ -650,6 +651,8 @@ test("G15.66 กรอบที่ป้ายห้ามทับ: คอม =
       const touch = labelKeepOut(w, h, 85, false);
       for (const z of touchZones(w, h, inset)) assert.ok(touch.some((r) => r.x === z.x && r.y === z.y && r.w === z.w && r.h === z.h), `${w}×${h}`);
       assert.equal(labelKeepOut(w, h, 85, true).length, touch.length + 1);
+      // ในเกมจริง: ปุ่มรับชุดบัฟและกล่องของขวัญ
+      for (const [x, y] of w < h ? [[279, 163], [383, 199], [280, 241], [318, 241]] : [[695, 111], [799, 147], [835, 142]]) assert.ok(touch.some((r) => x! >= r.x && x! <= r.x + r.w && y! >= r.y && y! <= r.y + r.h), `${w}×${h} ${x},${y}`);
       assert.ok(!touch.some((r) => r.x < w / 2 && r.x + r.w > w / 2 && r.y < h / 2 && r.y + r.h > h / 2), "ตัวเรากลางจอไม่โดน");
     }
   } finally {

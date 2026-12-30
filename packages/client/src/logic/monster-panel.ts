@@ -7,6 +7,7 @@ import { ELEMENTS, ELEMENT_EDGE_MULTIPLIER, ELEMENT_NAME, elementMultiplier, wea
 import { V34, blockRects, hudLayout, type Box } from "../art/hud/v34-layout.ts";
 import { touchHud, touchInsets, touchZones } from "./touch-hud.ts";
 import { levelGapColor } from "./level-color.ts";
+import { PARTY_GIFT_BOTTOM } from "./party.ts";
 
 /** หายไปเมื่อไม่ได้สู้นานเท่านี้ */
 export const MONSTER_PANEL_IDLE_MS = 5000;
@@ -219,6 +220,17 @@ export function numberKeepOut(width: number, height: number, percent: number): B
   const rail = { ...b.minimap, h: b.minimap.h + QUEST_RAIL_PX * L.css };
   return [monsterPanelPlace(width, height, percent).box, b.status, b.shortcuts, rail, b.chat, b.hotbar, b.menu];
 }
+/** (G15.66) ส่วนที่กล่องเควสสองกล่องยาวเกิน QUEST_RAIL_PX · ปุ่มพุ่ง/โจมตี (ACTION_BOX ใน art-hud) · ปุ่มรับชุดบัฟ (หน่วยกรอบตัวละคร) */
+const LABEL_RAIL_PX = 60;
+const ACTION_ROW = { w: 242, h: 54 } as const;
+const GIFT_W = 180;
+/** ปุ่มรับชุดบัฟ (106 × 38) กับกล่องของขวัญรายวันบนจอสัมผัส: จอตั้ง = ใต้ปุ่มกระเป๋าเรียงลง · จอนอน = ใต้แผนที่ย่อเรียงขวา */
+function touchGifts(T: ReturnType<typeof touchHud>): Box[] {
+  const right = T.minimap.x + T.minimap.w;
+  if (T.partyRow) return [{ x: right - 143, y: T.minimap.y + T.minimap.h, w: 143, h: 46 }];
+  const y = T.buttons.y + T.buttons.h;
+  return [{ x: right - 108, y, w: 108, h: 45 }, { x: right - 108, y: y + 45, w: 44, h: 44 }];
+}
 /**
  * (G15.66 แชมป์ 31 ธ.ค. 2026) กรอบ HUD ที่ป้ายชื่อเหนือหัวห้ามทับ: แบบเดียวกับเลขดาเมจ แต่นับช่องกรอบมอนเฉพาะตอนกรอบขึ้น
  * จอสัมผัสเพิ่มแป้นเดินและปุ่มตี/สกิล · ไม่นับช่องข้อความแจ้ง (ว่างเกือบตลอด)
@@ -227,9 +239,20 @@ export function labelKeepOut(width: number, height: number, percent: number, pan
   const inset = touchInsets();
   if (inset) {
     const T = touchHud(width, height, percent, inset);
-    return [...(panel ? [T.monster] : []), T.status, T.minimap, T.buttons, T.quests, T.toggle, T.chat, ...touchZones(width, height, inset)];
+    return [...(panel ? [T.monster] : []), T.status, T.minimap, T.buttons, T.quests, T.toggle, T.chat, ...touchGifts(T), ...touchZones(width, height, inset)];
   }
-  return numberKeepOut(width, height, percent).slice(panel ? 0 : 1);
+  const L = hudLayout(width, height, percent);
+  const b = blockRects(width, height, percent);
+  const [mob, status, shortcuts, rail, ...rest] = numberKeepOut(width, height, percent) as [Box, Box, Box, Box, ...Box[]];
+  return [
+    ...(panel ? [mob] : []), status, shortcuts,
+    // กล่องเควสสามบรรทัดสองกล่องยาวกว่าที่เผื่อให้เลขดาเมจ
+    { ...rail, h: rail.h + LABEL_RAIL_PX * L.css },
+    ...rest,
+    // ปุ่มพุ่งกับโจมตีเหนือซ้ายของช่องลัด และปุ่มรับชุดบัฟใต้กรอบตัวละคร
+    { x: b.hotbar.x, y: b.hotbar.y - ACTION_ROW.h * L.combat, w: ACTION_ROW.w * L.combat, h: ACTION_ROW.h * L.combat },
+    { x: b.status.x, y: b.status.y + b.status.h, w: GIFT_W * L.canvas, h: PARTY_GIFT_BOTTOM * L.canvas - b.status.h },
+  ];
 }
 /** ความสูงใต้แผนที่ย่อที่กรอบเควสใช้ได้มากสุด (สองเควส + ปุ่มนำทาง) px ก่อนย่อ */
 export const QUEST_RAIL_PX = 13 + 105 + 13 + 32;
