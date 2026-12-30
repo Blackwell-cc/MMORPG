@@ -110,9 +110,19 @@
 .ac-cover.ac-fit{--bar:0px;background-size:201% calc(201% - 2 * var(--bar))}
 .ac-cover.ac-fit:has(>.wc-lock){--bar:30px}
 [data-branch=dragon]>.ac-fit{background-position-y:calc(.25% + var(--bar))}
-.ac-fit img{width:98%;height:min(78%,calc(95% - var(--bar)));left:1%;bottom:5%;object-fit:contain;object-position:center bottom}
-.ac-map .ac-card>.ac-fit{width:54%;aspect-ratio:auto}
-.ac-card:has(>.ac-fit) .ac-label{padding-inline:9px}
+/* Pixel measurements in the four WebPs, from hair/hood to sole, excluding weapon tips.
+   Eclipse sets the widest frame per unit of body height, Dragonbane the tallest. */
+[data-career=drake]>.ac-fit{--w:639;--h:480;--body:441}
+[data-career=dragonbane]>.ac-fit{--w:600;--h:490;--body:405}
+[data-career=nightstalker]>.ac-fit{--w:548;--h:490;--body:478}
+[data-career=eclipse]>.ac-fit{--w:716;--h:490;--body:475}
+.ac-fit img{
+  width:calc(98% * 475 / 716 * var(--w) / var(--body));
+  height:calc((94% - var(--bar)) * 405 / 490 * var(--h) / var(--body));
+  left:50%;transform:translateX(-50%);bottom:4.5%;object-fit:contain;object-position:center bottom
+}
+.ac-map .ac-card>.ac-fit{width:55.5%;aspect-ratio:auto}
+.ac-card:has(>.ac-fit) .ac-label{padding-inline:4px}
 .ac-card:has(>.ac-fit) strong{overflow-wrap:anywhere}
 .ac-page>.ac-fit{width:min(48vw,720px);aspect-ratio:1.15}
 .wc-compact .ac-fit:has(>.wc-lock){--bar:21px}

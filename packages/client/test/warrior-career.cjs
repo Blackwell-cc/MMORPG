@@ -129,6 +129,18 @@ async function check() {
         });
       }), "Archer weapons fit below the lock and within the frame");
     };
+    // Measure the actual painted body, excluding the bow, crossbows and transparent margins.
+    const bodyHeights = async selector => modal.locator(selector).evaluateAll(photos => {
+      const pixels = {drake:441, dragonbane:405, nightstalker:478, eclipse:475};
+      return photos.map(img => {
+        const box = img.getBoundingClientRect();
+        const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+        return scale * pixels[img.closest("[data-career]").dataset.career];
+      });
+    });
+    const sameScale = heights => {
+      assert.ok(Math.max(...heights) - Math.min(...heights) < 2, "Archer crown to sole: " + heights);
+    };
     const view = async (id, adjacent) => {
       await checkArt();
       assert.equal(await modal.locator('.ac-page').getAttribute('data-career'), id);
@@ -164,12 +176,25 @@ async function check() {
       await p.setViewportSize({width,height});
       await p.waitForFunction(()=>document.querySelector("dialog[open] .wc-sheet").classList.contains("wc-compact")===(Math.min((innerWidth-32)/1500,(innerHeight-32)/876)<.67));
       await checkArt();
+      const heights = await bodyHeights(".ac-card .ac-fit img");
+      assert.equal(heights.length, 4);
+      sameScale(heights);
+      console.log("Archer body heights at", width, heights.map(v => v.toFixed(1)));
       await capture("archer-map-"+width);
       // The branching line extends beyond the starting card. Check the actual art, labels and scrollport.
       assert.ok(await modal.evaluate(fits), "Archer layout at " + width);
       await show("eclipse");await view("eclipse",["nightstalker"]);
+      const [third] = await bodyHeights(".ac-page > .ac-fit img");
       await capture("archer-eclipse-"+width);
       await follow("nightstalker");await view("nightstalker",["archer","eclipse"]);
+      const [second] = await bodyHeights(".ac-page > .ac-fit img");
+      sameScale([second, third]);
+      await modal.locator("footer button").click();
+      await show("drake");await view("drake",["archer","dragonbane"]);
+      const [ranger] = await bodyHeights(".ac-page > .ac-fit img");
+      await follow("dragonbane");await view("dragonbane",["drake"]);
+      const [bane] = await bodyHeights(".ac-page > .ac-fit img");
+      sameScale([ranger, bane]);
       await modal.locator("footer button").click();
     }
     await p.keyboard.press("Escape");
@@ -177,6 +202,7 @@ async function check() {
     assert.ok(await career.evaluate(btn=>btn===document.activeElement));
     await p.setViewportSize({width:1366,height:820});
     await career.click();
+    sameScale(await bodyHeights(".ac-card .ac-fit img"));
     await capture("archer-map-1366");
     await show("dragonbane");
     await modal.locator("header button").click();
@@ -229,7 +255,18 @@ async function check() {
       await modal.getByRole("button", {name:"ยกเลิก"}).click();
     }
     await modal.getByRole("button", {name:"กลับไปเลือกอาชีพ"}).click();
-    assert.equal(await modal.locator(".cp-class").count(), 4);
+    const order = await p.evaluate(async () => (await import("/src/logic/class-path.ts")).PATH_ORDER);
+    const shown = () => modal.locator(".cp-class").evaluateAll(cards => cards.map(card => card.dataset.career));
+    assert.deepEqual(await shown(), order);
+    await modal.locator('.cp-class[data-career="archer"] button').click();
+    await checkArt();
+    await show("nightstalker");
+    await view("nightstalker", ["archer","eclipse"]);
+    await follow("eclipse");
+    await view("eclipse", ["nightstalker"]);
+    await p.keyboard.press("Escape");
+    await modal.getByRole("button", {name:"กลับไปเลือกอาชีพ"}).click();
+    assert.deepEqual(await shown(), order);
     await p.keyboard.press("Escape");
     assert.equal(await modal.count(), 0);
     assert.deepEqual(errors, []);
