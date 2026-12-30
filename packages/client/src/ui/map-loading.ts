@@ -8,6 +8,7 @@
 import { MAP_BADGES, mapUiArt } from "../art/ui/v71-art.ts";
 import { itemsCoverage, MAP_COVER_RELOAD_GAP_MS, MapCoverGate, type ArrivalItems, type MapCoverOpen } from "../logic/map-loading.ts";
 import type { LinkStatus } from "../logic/text-th.ts";
+import { clientErrors } from "../logic/client-errors.ts";
 import { isOptionalLoadingResource, LOADING_PICTURE, LoadingPicture } from "./loading-picture.ts";
 
 const SCENE = LOADING_PICTURE;
@@ -217,7 +218,14 @@ export class MapLoadingScreen {
       return; // จำไม่ได้ว่าทำไปแล้ว = ไม่ทำเอง กันวนไม่จบ
     }
     console.warn("[map-loading] joined the room but our own character never came, reloading the page");
+    this.reportStuck("reloaded by itself");
     location.reload();
+  }
+
+  /** (G9.124) จอโหลดค้างจนต้องโหลดหน้าใหม่: เก็บไว้ให้หน้าถัดไปส่งเข้าบันทึกเซิร์ฟเวอร์ */
+  private reportStuck(how: string): void {
+    const why = this.broken ? "game cannot draw" : this.joined ? "own character missing" : "no room yet";
+    clientErrors.report("loading", `loading stuck: ${why}, ${how}`, { later: true });
   }
 
   private setDest(mapName: string, mapId?: string): void {
@@ -250,6 +258,7 @@ export class MapLoadingScreen {
   private retryNow(): void {
     if (!this.gate) return;
     if (!this.joined || this.needsReload) {
+      this.reportStuck("player pressed retry");
       location.reload();
       return;
     }

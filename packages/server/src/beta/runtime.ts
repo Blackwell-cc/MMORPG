@@ -1,6 +1,7 @@
 // (G17.7 G17.8 แชมป์ ทีม F 16 ธ.ค. 2026) งานรอบตัวของโหมดจริง: อ่านค่าตั้ง บันทึกตอนเปิด ตั้งเวลาสำรองเซฟ
 import { BetaConfigError, readBetaConfig, type BetaConfig } from "./config.ts";
 import { saveLeftoverProblem, scheduleBackups } from "./backup.ts";
+import { flushClientErrors } from "./client-errors.ts";
 import { betaLog, setBetaLogFile } from "./log.ts";
 import { BetaLogFile, removeOldBetaLogs } from "./log-file.ts";
 import { watchSaveDrive } from "./save-watch.ts";
@@ -61,6 +62,7 @@ export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => Promi
     stopBackups();
     stopDrive();
     updateNotice()?.stop();
+    flushClientErrors(); // (G9.124)
     betaLog("stop", {});
     await logFile.close();
     setBetaLogFile(null);
