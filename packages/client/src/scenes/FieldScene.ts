@@ -67,6 +67,9 @@ import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { countNear } from "@upclass/shared/rules/near-box.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
+import { classOfSkill, skillCooldownMs, skillOf } from "@upclass/shared/data/class-books.ts";
+import { keyOf as clericKeyOf, supports as clericSupports } from "@upclass/shared/data/cleric-plan.ts";
+import { BLESSING_REACH } from "../logic/auto-buff.ts";
 import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
 import { mage541Picker } from "./mage-541-picker.ts";
 import { ArcherSightMeter } from "../ui/archer-sight.ts";
@@ -1149,7 +1152,7 @@ export class FieldScene extends Phaser.Scene {
       // (ลูกทีม ก 14 ธ.ค.) เก็บแค่มานาไว้ทาย "no-mp" ก่อนส่งสกิล
       l.on("growth", (g) => this.onGrowth(g)),
       l.on("allocateStatsResult", (e) => this.growthReq.onResult(e)),
-      l.on("hotbar", (e) => { this.potions.slots.fromServer(e); }), // (G2.26)
+      l.on("hotbar", (e) => { this.potions.slots.fromServer(e); this.showFilled(); }), // (G2.26)
       l.on("learnSkillsResult", (e) => {
         this.growthReq.onLearnResult(e);
         this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : (e.reason && TH.skills.reasons[e.reason]) || TH.skills.fail);
@@ -2098,7 +2101,8 @@ export class FieldScene extends Phaser.Scene {
         continue;
       }
       const mageSlot=this.isMage541() ? this.hotbar.skillAt(tap) : undefined;
-      if (mageSlot && MAGE_SKILL_BOOK.has(mageSlot) && this.isMage541() && !this.naming?.open && !this.hud.windowOpen?.()
+      const spellClass=classOfSkill(mageSlot);
+      if (mageSlot && (spellClass==="mage" || spellClass==="cleric") && !this.naming?.open && !this.hud.windowOpen?.()
         && !document.activeElement?.closest("input,textarea,select,[contenteditable]") && !document.querySelector("dialog[open]")) {
         this.hud.notice(this.pressMage541(mageSlot),"info");
         continue;
@@ -2141,6 +2145,8 @@ export class FieldScene extends Phaser.Scene {
   private skillCooldownFace(skillId: string): CooldownFace {
     const mageMove=trialMageAttack(skillId)?.move;
     if(mageMove) return cooldownFace((this.mage541Ready.get(trialMageCooldownId(skillId)) ?? 0)-this.serverNow,mageMove.cooldownMs);
+    // (G5.128) เวท Cleric: คูลดาวน์นับจากท่าที่เซิร์ฟเวอร์ยืนยัน ลดตามระดับระฆังศักดิ์สิทธิ์
+    if (classOfSkill(skillId) === "cleric") return cooldownFace((this.clericReady.get(skillId) ?? 0) - this.serverNow, skillCooldownMs(skillId, this.knownSkillRanks));
     if (skillId===ROOTS.id) return cooldownFace(Math.min(ROOT_GUARD.cooldownMs,(this.rangedPlayer()?.rootsReadyAt ?? 0)-this.serverNow),ROOT_GUARD.cooldownMs);
     if (skillId===BURST.id) return cooldownFace(Math.min(FIRE_BURST.cooldownMs,(this.rangedPlayer()?.burstReadyAt ?? 0)-this.serverNow),FIRE_BURST.cooldownMs);
     if (skillId===WING.id) return cooldownFace(Math.min(WING_TIME.cooldownMs,(this.rangedPlayer()?.wingReadyAt ?? 0)-this.serverNow),WING_TIME.cooldownMs);
@@ -2243,8 +2249,11 @@ export class FieldScene extends Phaser.Scene {
 
   private releaseRanged(): void {
     if (this.rangedLock) {
-      this.link.cancelMage?.();
-      if (this.self) this.world.cancelRanged?.(this.self.key);
+      // (G5.128) เวท Cleric ที่ร่ายอยู่ไม่ผูกกับเป้าที่ล็อก: ปล่อยล็อก (AUTO เปลี่ยนเป้า เดินเก็บของ) ไม่ยกเลิกฮีล โล่ หรือเวทที่จ่ายมานาแล้ว
+      if (performance.now() >= this.clericCastUntil) {
+        this.link.cancelMage?.();
+        if (this.self) this.world.cancelRanged?.(this.self.key);
+      }
       this.monsters.get(this.rangedLock)?.sprite.setTargeted(false);
       this.targetedId = undefined;
     }
@@ -2286,7 +2295,7 @@ export class FieldScene extends Phaser.Scene {
   private openSkillReset(): void {
     this.hud.openSkillReset?.();
     if (!this.isMageClass()) return;
-    if (!this.mageWindowOpen) this.toggleMage541();
+    if (!this.mageWindowOpen) this.openMage541();
     this.mage541Window?.askReset();
   }
   private mage541Window?: ReturnType<typeof mage541Picker>;
@@ -2319,6 +2328,12 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private toggleMage541(): void {
+    // (G5.128) Cleric มีผังสกิลของตัวเอง (playtest/cleric-light.ts เปิดให้)
+    if (this.lastGrowth?.jobId === "cleric") return void this.events.emit("cleric:skills");
+    this.openMage541();
+  }
+
+  private openMage541(): void {
     if (this.mage541Window?.panel.hidden) {this.mage541Window.panel.hidden=false;return;}
     if (this.mage541Window) return this.closeMage541();
     // (G5.92) ในเมืองเปิดลงแต้มและจัดแถบลัดได้ · การร่ายยังเฉพาะในทุ่ง (canCast) · (G3.12) และใกล้หุ่นวัดดาเมจ
@@ -2349,7 +2364,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G2.18) ผู้เล่นกดสกิล Mage เอง: ท่าเดิมยังไม่จบ = จำไว้ แล้วร่ายต่อให้ทันที (เดิมปุ่มที่กดระหว่างตีปกติหายไป) */
   private pressMage541(id:string, fromWindow=false): string {
-    const said=this.castMage541(id);
+    const said=this.castSpell(id);
     this.mageWindowCast=fromWindow && (said===MAGE_CASTING || said===MAGE_BUSY);
     if (said!==MAGE_BUSY) {
       this.mageQueue.clear();
@@ -2363,7 +2378,72 @@ export class FieldScene extends Phaser.Scene {
   private runMageQueue(): void {
     if (this.selfPose.kind!=="alive" || !this.isMage541()) return this.mageQueue.clear();
     const id=this.mageQueue.take(performance.now(),()=>this.mageFree());
-    if (id) this.hud.notice(this.castMage541(id),"info");
+    if (id) this.hud.notice(this.castSpell(id),"info");
+  }
+
+  /** (G5.128) ร่ายเวทของสกิลนี้ตามอาชีพเจ้าของ · ally = ผู้รับฮีลหรือโล่ (รหัสห้อง) "" = ตัวเอง ไม่ใส่ = ที่ผู้เล่นเลือกไว้ */
+  private castSpell(id: string, ally?: string): string {
+    return classOfSkill(id) === "cleric" ? this.castCleric(id, ally) : this.castMage541(id);
+  }
+
+  /** (G5.128) เวท Cleric ที่ส่งไปแล้ว รอเซิร์ฟเวอร์ยืนยัน */
+  private clericRequest: { requestId: string; skillId: string } | undefined;
+  private readonly clericReady = new Map<string, number>();
+  /** กำลังร่ายถึงเวลานี้ (เวลาเครื่อง) */
+  private clericCastUntil = 0;
+  /** เพื่อนที่เลือกรับฮีลและโล่ มอนที่ติดตราแสง และผังสกิลเปิดอยู่ไหม (playtest/cleric-light.ts ตั้งให้) */
+  clericFriend: string | undefined;
+  clericMarks: ReadonlyMap<string, number> | undefined;
+  clericBoardOpen = false;
+
+  /**
+   * (G5.128 เจ้าของสั่ง 30 ธ.ค. 2026) เวท Cleric จากแถบลัดและ AUTO · ตอบ MAGE_CASTING เมื่อส่งแล้ว นอกนั้น = เหตุผลที่ใช้ไม่ได้
+   * ท่าโจมตีต้องมีมอนในระยะ · พรแห่งวารีและโล่ใส่เพื่อนในปาร์ตี้ได้ · มหาธาราและวิหารอยู่รอบตัวเรา · เซิร์ฟเวอร์ตัดสินทุกอย่างซ้ำ
+   */
+  private castCleric(id: string, ally: string | undefined = this.clericFriend): string {
+    const def = skillOf(id);
+    if (!def || def.kind === "passive") return "สกิลติดตัวทำงานอัตโนมัติ";
+    if (this.social?.duel) return "เวทของ Cleric ยังใช้ในการประลองไม่ได้";
+    if (this.town) return "เวทของ Cleric ใช้ได้ในทุ่งล่าเท่านั้น";
+    if (!this.knownSkillRanks?.[id]) return "ต้องเรียนสกิลนี้ก่อน";
+    const me = this.selfPos();
+    if (!me || !this.isMage541() || this.selfPose.kind !== "alive" || this.link.status !== "connected" || this.transferTo) return "ยังร่ายเวทไม่ได้ในตอนนี้";
+    if (this.serverNow < (this.clericReady.get(id) ?? 0)) return "สกิลยังติดคูลดาวน์";
+    if (this.knownMp !== undefined && this.knownMp < def.mpCost) return "มานาไม่พอ";
+    if (!this.mageFree()) return MAGE_BUSY;
+    const gear: Partial<Record<string, string>> = this.activeGear();
+    if (!handsAllowCast(this.rangedPlayer() ?? {}, { get: (slot) => gear[slot] })) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
+    const key = clericKeyOf(id);
+    let targetId: string | undefined;
+    let aim: Vec2 = me;
+    if (clericSupports.includes(key)) {
+      const friend = ally && (key === "blessing" || key === "shield") ? this.link.state?.players?.get(ally) : undefined;
+      if (friend && friend.hp > 0) {
+        if (Math.hypot(friend.x - me.x, friend.y - me.y) > BLESSING_REACH || !this.shotClear(me, friend)) return `${friend.name} อยู่ไกลเกินไปหรือมีสิ่งกีดขวาง`;
+        targetId = ally;
+        aim = friend;
+      }
+    } else {
+      const candidates = [...this.targetCandidates()].filter((t) => t.alive && Math.hypot(t.x - me.x, t.y - me.y) <= MAGE_RANGE);
+      const marked = key === "verdict" || key === "sun" ? candidates.find((t) => this.clericMarks?.has(t.id))?.id : undefined;
+      const { target, nearest } = clearTarget(me, candidates, (t) => this.shotClear(me, t), this.rangedLock ?? this.clickAttack.target ?? marked);
+      if (!nearest) return "ไม่พบมอนสเตอร์ในระยะร่าย";
+      if (!target) return SHOT_BLOCKED;
+      targetId = target.id;
+      aim = target;
+    }
+    if (targetId) this.selfFacing = Math.atan2(aim.y - me.y, aim.x - me.x);
+    // ร่ายจบแล้วกลับไปตีมอนที่คลิกไว้ต่อ แบบเดียวกับ Mage (G2.18)
+    this.mageResume = this.clickAttack.target;
+    this.releaseRanged();
+    const requestId = this.newRequestId();
+    if (!this.link.sendAttack({ kind: "skill", skillId: id, requestId, aimX: Math.round(aim.x), aimY: Math.round(aim.y), ...(targetId ? { targetId } : {}) })) return "ส่งคำสั่งไม่สำเร็จ";
+    this.clericRequest = { requestId, skillId: id };
+    this.rangedRequest = requestId;
+    this.rangedReady = this.serverNow + 1300;
+    this.skillBusyUntil = this.clericCastUntil = performance.now() + 1300;
+    this.stopMapWalk(performance.now());
+    return MAGE_CASTING;
   }
 
   private castMage541(id:string): string {
@@ -2428,6 +2508,7 @@ export class FieldScene extends Phaser.Scene {
       const buffer = id === PIERCE.id ? Math.max(0, GAME_RULES.inputBufferMs - TUNING.sendSafetyMs) : GAME_RULES.inputBufferMs;
       return this.serverNow + buffer >= readyAt;
     }
+    if (classOfSkill(id) === "cleric") return (this.knownSkillRanks?.[id] ?? 0) > 0 && mp >= skillOf(id)!.mpCost && this.serverNow >= (this.clericReady.get(id) ?? 0);
     const def = MAGE_SKILL_BOOK.get(id);
     const spell = def ? trialMageAttack(id, this.knownSkillRanks?.[id] ?? def.startRank) : undefined;
     return !!spell && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= spell.mp &&
@@ -2625,7 +2706,7 @@ export class FieldScene extends Phaser.Scene {
   private huntInput(order:HuntOrder, now:number):boolean {
     const me = this.selfPos();
     if (!me || this.selfPose.kind !== "alive") return false;
-    if (order.kind === "buff") return this.castAutoBuff(order.skill, me, now);
+    if (order.kind === "buff") return this.castAutoBuff(order.skill, me, now, order.ally);
     // (G12.22) เก็บของไม่หยุดเดินและไม่ปล่อยเป้า เหมือนเดินเก็บเอง
     if (order.kind === "pickup") {
       this.tryPickup(now, order.id);
@@ -2655,8 +2736,8 @@ export class FieldScene extends Phaser.Scene {
         }
         const skill = order.skill;
         if (skill && this.isMage541()) {
-          // Mage: ร่ายสกิลตรง ๆ (castMage541 ใช้เป้าที่ล็อกไว้) · ร่ายไม่ได้ในจังหวะนี้ = ยิงธรรมดาตามเดิม
-          if (this.castMage541(skill) === MAGE_CASTING) return true;
+          // Mage Cleric: ร่ายสกิลตรง ๆ (ใช้เป้าที่ล็อกไว้) · ร่ายไม่ได้ในจังหวะนี้ = ยิงธรรมดาตามเดิม
+          if (this.castSpell(skill) === MAGE_CASTING) return true;
         } else if (skill) {
           // (G12.14 แชมป์) Archer: ต่อคิวทุกท่าผ่าน queueArcher ทางเดียวกับกดปุ่มบนแถบลัด
           this.queueArcher(skill);
@@ -2671,9 +2752,9 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** (G12.23) AUTO ร่ายบัฟทางเดียวกับกดบนแถบลัด · false = จังหวะนี้ยังร่ายไม่ได้ */
-  private castAutoBuff(id: string, me: Vec2, now: number): boolean {
+  private castAutoBuff(id: string, me: Vec2, now: number, ally = ""): boolean {
     if (id === NOVICE_BREATH) this.castBreath();
-    else if (this.isMage541()) return this.castMage541(id) === MAGE_CASTING;
+    else if (this.isMage541()) return this.castSpell(id, ally) === MAGE_CASTING;
     // (G12.26) ส่งขอจริงเท่านั้นจึงนับว่าร่าย · หน้าต่างเปิดหรือพับแท็บอยู่ AUTO ยังล่า บัฟจึงต้องต่อได้ด้วย
     else if (this.isRanged()) return this.queueArcher(id, true);
     else return this.tryAttack("skill", me, undefined, now, true, false, id);
@@ -3448,7 +3529,9 @@ export class FieldScene extends Phaser.Scene {
     this.actionMoves.set(e.actionId, e.moveId);
     if (this.actionMoves.size > ACTION_ACTORS_MAX) this.actionMoves.delete(this.actionMoves.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
-    if (own) this.auto.acted(e);
+    // (G5.128) เวท Cleric มาเป็นท่ายิงไม้เท้าปกติ รู้ว่าเป็นท่าไหนจากรหัสคำขอของเรา
+    const clericSpell = own && e.requestId !== undefined && this.clericRequest?.requestId === e.requestId ? this.clericRequest.skillId : undefined;
+    if (own) this.auto.acted(clericSpell ? { ...e, moveId: clericSpell } : e);
     // (G12.29) มอนง้างท่าใส่เรา: AUTO สู้กลับ
     if (e.actorKind === "monster" && e.targetId === this.link.sessionId) this.auto.struck(e.actorId);
     // (G8.42) ในเมืองมีแต่หุ่นซ้อม ไม่นับว่าสู้
@@ -3484,6 +3567,11 @@ export class FieldScene extends Phaser.Scene {
           }
         }
         if (e.moveId === THORNS.id) this.thornReady = e.startedAt + ARCHER_THORNS.cooldownMs;
+        if (clericSpell) {
+          this.clericRequest = undefined;
+          this.clericReady.set(clericSpell, e.startedAt + skillCooldownMs(clericSpell, this.knownSkillRanks));
+          this.clericCastUntil = this.toLocal(e.resolvesAt, performance.now()) + SERVER_TICK_MS;
+        }
         if (e.moveId === RAIN.id) this.rainReady = e.startedAt + ARCHER_RAIN.cooldownMs;
         if (e.moveId === BRAND.id) this.brandReady = e.startedAt + ARCHER_BRAND.cooldownMs;
         if (e.moveId === TEMPEST.id) this.tempestReady = e.startedAt + ARCHER_TEMPEST.cooldownMs;
@@ -3497,7 +3585,7 @@ export class FieldScene extends Phaser.Scene {
         this.selfAttackUntil = this.toLocal(e.startedAt+duration,local);
         this.facingLockedUntil = this.selfAttackUntil;
         // (G6.85) ท่าสกิล (ไม่ใช่ยิงธรรมดา) กำลังเล่น: AUTO ยังไม่ถอยจนจบท่า · ยิงธรรมดายืนยันแล้ว = ไม่ค้าง
-        this.skillBusyUntil = e.moveId === ARCHER_BASIC.moveId || e.moveId === MAGE_BASIC.moveId ? 0 : this.selfAttackUntil;
+        this.skillBusyUntil = !clericSpell && (e.moveId === ARCHER_BASIC.moveId || e.moveId === MAGE_BASIC.moveId) ? 0 : this.selfAttackUntil;
       }
       if (!document.hidden && (!own || trial || this.rangedLock === e.targetId)) this.world.rangedCast?.(e,Math.max(0,this.serverNow-e.startedAt));
       this.noteSwing({at:performance.now(),own,moveId:e.moveId,actorId:e.actorId,actionId:e.actionId,angle:e.angle ?? 0,targetId:e.targetId});
@@ -3786,7 +3874,8 @@ export class FieldScene extends Phaser.Scene {
     // (G2.12) ผัง Novice ใช้สกิล Novice บนแถบ (ดาบกวาดที่ค้างในช่อง → ฟันฉับ) · ผัง Warrior กลับกัน
     this.skillTree = g.skillTree;
     this.potions.slots.syncTree(g.skillTree, this.knownSkillRanks);
-    this.potions.slots.jobKnown(); // (G2.26)
+    this.potions.slots.jobKnown(this.knownSkillRanks); // (G2.26)
+    this.showFilled();
     if (before) this.placeLearned(before, this.knownSkillRanks);
     this.hud.setGrowth?.(g);
     if (setBagStrength(g.stats.str)) this.refreshBag(); // (G7.3) STR เปลี่ยน = ความจุกระเป๋าเปลี่ยน
@@ -3803,6 +3892,15 @@ export class FieldScene extends Phaser.Scene {
     const text = full.length ? TH.hotbar.barFull(full.map(skillNameOf).join(" "))
       : placed.length ? TH.hotbar.autoPlaced(placed.map((p) => `${skillNameOf(p.id)} ช่อง ${slotText(p.key)}`).join(" · ")) : undefined;
     if (text) this.hud.notice(text, full.length ? "warn" : "good");
+  }
+
+  /** (G5.128) แถบเพิ่งรู้จักอาชีพนี้: สกิลที่เรียนไว้ก่อนแล้วลงช่องว่างให้ครั้งเดียว ติ๊ก AUTO ด้วย แล้วบอกผู้เล่น */
+  private showFilled(): void {
+    const ids = this.potions.slots.takeFilled();
+    if (!ids.length) return;
+    this.auto.learned(ids);
+    this.hotbar?.update();
+    this.hud.notice(TH.hotbar.classFilled(ids.length), "good");
   }
 
   /** (G16.40) เสียงคำตอบร้านค้าและยา: สำเร็จ = เสียงของเรื่องนั้น · ไม่สำเร็จ = เสียงทำไม่ได้ */
@@ -3828,6 +3926,20 @@ export class FieldScene extends Phaser.Scene {
   private denySoundAt = 0;
 
   private onRejected(e: RejectedEvent): void {
+    // (G5.128) เวท Cleric ไม่ได้ร่าย: ปลดล็อกแล้วบอกเหตุผล (ระหว่าง AUTO ไม่บอก AUTO ลองใหม่เอง)
+    if (e.requestId && this.clericRequest?.requestId === e.requestId) {
+      this.clericRequest = undefined;
+      this.skillBusyUntil = this.clericCastUntil = 0;
+      if (this.rangedRequest === e.requestId) {
+        this.rangedRequest = undefined;
+        this.rangedReady = this.serverNow + 180;
+      }
+      if (!this.auto.active && !QUIET_REJECTS.has(e.reason) && performance.now() >= this.rangedNoticeAt) {
+        this.hud.notice(e.reason === "mage-no-target" ? SHOT_BLOCKED : rejectText(e.reason), "info");
+        this.rangedNoticeAt = performance.now() + 1800;
+      }
+      return;
+    }
     if (e.requestId && this.mage541Request===e.requestId) {
       this.mage541Request=undefined;
       this.skillBusyUntil=0;
@@ -3971,6 +4083,9 @@ export class FieldScene extends Phaser.Scene {
     // (G5.115) เซิร์ฟเวอร์เริ่มคูลดาวน์ใหม่ทุกห้อง: เวท Mage และพักหายใจลึกก็พร้อมใหม่ · คำสั่งที่ค้างจากแมพเดิมไม่ร่ายต่อ
     this.mage541Ready.clear();
     this.breathReadyAt = this.skillBusyUntil = 0;
+    this.clericCastUntil = 0;
+    this.clericReady.clear();
+    this.clericRequest = undefined;
     this.mageQueue.clear();
     this.swordQueue.clear();
     this.mageResume = this.mage541Request = undefined;
@@ -4198,7 +4313,7 @@ export class FieldScene extends Phaser.Scene {
         combat: !this.peaceful,
         auto: this.auto.active,
         talk: this.touchTalk(),
-        noMana: (id) => this.knownMp !== undefined && this.knownMp < (ARCHER_SKILL_BOOK.get(id)?.mpCost ?? MAGE_SKILL_BOOK.get(id)?.mpCost ?? skillMpOf(skillMoveOf(id), this.skillTree === "novice")),
+        noMana: (id) => this.knownMp !== undefined && this.knownMp < skillMpOf(skillMoveOf(id), this.skillTree === "novice"),
       }),
       press: (key) => {
         if (key === "dash" || key === "talk") return this.keyTaps.push(key === "dash" ? "SHIFT" : "E");
@@ -4226,7 +4341,7 @@ export class FieldScene extends Phaser.Scene {
       icon: hud.skillIcon,
       name: (s) => "skillId" in s ? skillNameOf(s.skillId) : itemName(s.itemTypeId),
       drop: hud.drop,
-      open: () => !!(this.hud.windowOpen?.() || this.mageWindowOpen),
+      open: () => !!(this.hud.windowOpen?.() || this.mageWindowOpen || this.clericBoardOpen),
     });
     hud.onPick((source) => this.touchSlots?.pick(source));
   }
@@ -4241,7 +4356,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** หน้าต่าง กล่องคุย จอโหลด ล้มอยู่ หรือกำลังพิมพ์: ซ่อนปุ่มบนจอ */
   private touchBlocked(): boolean {
-    return !!(this.arrival || this.cameraZoomBlocked() || this.transferScreen?.isShown || this.hud.windowOpen?.() || this.mageWindowOpen || this.shop
+    return !!(this.arrival || this.cameraZoomBlocked() || this.transferScreen?.isShown || this.hud.windowOpen?.() || this.mageWindowOpen || this.clericBoardOpen || this.shop
       || this.storageWin?.isOpen || this.social.anyOpen || this.party.windowOpen || this.naming?.open || this.auto.open || this.selfPose.kind !== "alive"
       || document.documentElement.classList.contains("win-open") // หน้าต่างบนจอเล็ก (G15.51)
       || document.querySelector("dialog[open]") || document.activeElement?.closest("input,textarea,select,[contenteditable]"));

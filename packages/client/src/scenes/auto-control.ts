@@ -16,7 +16,8 @@ import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, hu
   autoJump, huntTypes, autoBuffs, autoSkillRank, questChoice, AUTO_RADIUS,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
-import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
+import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
+import { BuffClock, dueBuff, dueHeal, instantBuff, type Friend } from "../logic/auto-buff.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
@@ -542,6 +543,19 @@ export class AutoControl {
     const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest,stepBack,collecting:r.loot});
     r.loot = keepPhase(r.loot, order, r.focus);
+    // (G5.128) Cleric: ฮีลตัวเองหรือเพื่อนก่อนเรื่องอื่น (เดินเก็บของ ถอย หรือไม่มีมอนก็ฮีล)
+    this.buffRoom();
+    const buffs = autoBuffs(c,h.potions.slots.entries(),ranks);
+    const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id),clock:this.buffs};
+    const team: Friend[] = [];
+    if (buffs.some(id => HEAL_SKILLS.has(id))) state.players?.forEach((q,sid) => {
+      if (q.id !== me.id && q.hp > 0 && h.party.isMember(q.id)) team.push({id:sid,hp:q.hp,maxHp:q.maxHp,away:distance(me,q),clear:lineOfSight(sight,me,q)});
+    });
+    const heal = dueHeal(buffs, {...care,foe:undefined}, c.hp, team);
+    if (heal && h.act({kind:"buff",...heal},now)) {
+      this.buffs.asked(heal.skill, now);
+      return;
+    }
     // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
     if (order.kind === "pickup") {
       r.next = Math.max(now, r.lootAt ?? 0);
@@ -554,10 +568,8 @@ export class AutoControl {
       return;
     }
     // (G12.23) บัฟที่ติ๊กไว้: หมดหรือใกล้หมดและกำลังสู้ = ร่ายก่อนตี · ร่ายไม่ได้ในจังหวะนี้ (ท่าเดิมยังไม่จบ) = ตีต่อ ลองใหม่รอบหน้า
-    this.buffRoom();
     const foe = order.kind === "attack" ? order.target : order.kind === "approach" ? mobs.find(m => m.id === order.id) : undefined;
-    const buff = dueBuff(autoBuffs(c,h.potions.slots.entries(),ranks), {now,serverNow,me,mp,rank:id=>autoSkillRank(id,ranks),
-      ready:id=>h.offCooldown(id),foe:foe && distance(me,foe),clock:this.buffs});
+    const buff = dueBuff(buffs, {...care,foe:foe && distance(me,foe)});
     if (buff && h.act({kind:"buff",skill:buff},now)) {
       this.buffs.asked(buff, now);
       if (!instantBuff(buff)) return;

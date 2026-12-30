@@ -798,6 +798,8 @@ export const TH = {
     page: (n: number) => `แถบสกิลหน้า ${n}`,
     skillCleared: (n: string) => `เอาสกิลออกจากช่อง ${n} · กด K ลากกลับมาได้`,
     skillSet: (name: string, n: string) => `วาง${name}ที่ช่อง ${n}`,
+    /** (G5.128) แถบเพิ่งรู้จักอาชีพนี้: สกิลที่เรียนไว้ก่อนแล้วลงแถบให้ครั้งเดียว */
+    classFilled: (count: number) => `สกิลที่เรียนไว้ ${count} ท่า ลงแถบและ AUTO ให้แล้ว`,
     /** (G5.121) อัปสกิลแล้วลงแถบเอง */
     autoPlaced: (list: string) => `ลงแถบและ AUTO แล้ว · ${list}`,
     barFull: (names: string) => handWords(`แถบเต็ม · ลาก${names}ไปทับช่องที่ต้องการ`, `แถบเต็ม · แตะ${names} แล้วแตะช่องที่ต้องการ`),

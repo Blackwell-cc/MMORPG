@@ -7,29 +7,15 @@ import {
   type LightFx,
   type LightPoint,
 } from "@upclass/shared/data/cleric.ts";
-import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import type { GameLink } from "../src/net/link.ts";
 import { descending, arrow, stamp, flash, verdict } from "../src/art/world/cleric-solar.ts";
-import { clearTarget } from "../src/logic/clear-target.ts";
 import { ensureStyle as frameStyle } from "../src/ui/skill-window.ts";
 import { ensureStyle as d2Style } from "../src/ui/shop-d2.ts";
 import { ClericCareer } from "../src/ui/cleric-career.ts";
 import { createClericBoard } from "./cleric-board.ts";
-import atlas from "../../../previews/cleric-skill-board/icons.png?url";
+import { d2Fit } from "../src/art/ui/v86-art.ts";
 import "./cleric-light.css";
-import {
-  cooldownMs,
-  castMs,
-  book,
-  byId,
-  firstSlot,
-  planOfRanks,
-  ranksOfPlan,
-
-  spellId,
-  supports,
-  type Plan,
-} from "@upclass/shared/data/cleric-plan.ts";
+import { planOfRanks, ranksOfPlan, spellId, type Plan } from "@upclass/shared/data/cleric-plan.ts";
 import { UNIT } from "../src/art/world/units.ts";
 import { seal } from "../src/art/world/cleric-runes.ts";
 import { cueSpell, clearCues } from "../src/art/world/cleric-art.ts";
@@ -44,14 +30,14 @@ type Scene = Phaser.Scene & {
   lastGrowth?: GrowthSnapshot;
   arrival?: unknown;
   rangedLock?: string;
-  clickAttack?: { target?: string };
   newRequestId(): string;
-  shotClear(p: LightPoint, t: LightPoint): boolean;
-  hud: { notice(text: string, kind: "info" | "good"): void };
+  hud: { notice(text: string, kind: "info" | "good"): void; windowOpen?(): boolean; beginSkillDrag?(id: string, e: PointerEvent): void };
+  // (G5.128) การร่ายอยู่ที่ FieldScene.castCleric (แถบลัดและ AUTO) ไฟล์นี้บอกฉากว่าเลือกเพื่อนคนไหน มอนตัวไหนติดตรา และผังเปิดอยู่
+  clericFriend?: string | undefined;
+  clericMarks?: ReadonlyMap<string, number> | undefined;
+  clericBoardOpen?: boolean;
 };
 const full = true;
-const actions = (full ? firstSlot : firstSlot.slice(0, 2)).map((key) => ({ ...book.get(spellId(key))!, key }));
-type Spell = (typeof actions)[number];
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 export function connectCleric(game: Phaser.Game) {
   let attached: Link["room"], dispose: (() => void) | undefined, owner = false, previous:Scene|undefined;
@@ -78,15 +64,9 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     link = s.link;
   const notify = (text: string) => s.hud.notice(text, "info");
   const fx: { e: LightFx; at: number }[] = [];
-  const cd = new Map<string, { until: number; total: number }>();
   const marks = new Map<string, number>();
-  let held: Spell | undefined,
-    nextTry = 0,
-    waiting = "",
-    waitUntil = 0,
-    board: HTMLElement | undefined;
+  let board: HTMLElement | undefined;
   const ranks = () => s.lastGrowth?.skillRanks ?? {};
-  const slots = new Map<Spell, HTMLElement>();
   const slowed = new Map<string, { ids: string[]; until: number }>();
   const recipient = document.createElement("select");
   recipient.className = "cleric-recipient";
@@ -95,7 +75,10 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   let roster = "",
     refreshAt = 0;
   if (owner) document.body.append(recipient);
-  recipient.onchange = () => recipient.blur();
+  recipient.onchange = () => {
+    s.clericFriend = recipient.value || undefined;
+    recipient.blur();
+  };
   // FieldScene suppresses a basic animation when its target differs from
   // the player's attack lock. A skill can pick its own target without changing
   // that lock, so pair the server action with its cast cue in either order.
@@ -134,8 +117,6 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
       if (e.kind === "cast") {
         confirmed = e.action;
         showOwnCast();
-        cd.set(e.id, { until: at + e.cd, total: e.cd });
-        if (waiting === e.id) waiting = "";
       }
       if (e.kind === "strike") {
         if (e.mark && e.id === SOLAR.id) marks.set(e.target, at + SOLAR_PATH.markMs);
@@ -285,6 +266,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     ctx.restore();
   }
   if (passes) s.events.on("cleric:paint", paint);
+  if (owner) s.clericMarks = marks;
   if (!owner) return () => { s.events.off("cleric:paint",paint); removeFx(); offAction(); clearCues(); };
   const learn = (lance: number, v: number, plan?: Plan) =>
     link.sendLearnSkills?.({
@@ -308,23 +290,16 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     career = undefined;
     board?.remove();
     board = undefined;
+    s.clericBoardOpen = false;
   }
   function fit() {
     if (!board) return;
     career?.layout();
-    const scale = Math.min(innerWidth / 1320, innerHeight / 748);
-    const stage = board.firstElementChild as HTMLElement;
-    stage.style.transform =
-      "translate(" +
-      (innerWidth - 1440 * scale) / 2 +
-      "px," +
-      (innerHeight - 706 * scale) / 2 +
-      "px) scale(" +
-      scale +
-      ")";
+    // (G5.128) ขนาดและตำแหน่งเดียวกับผังสกิลอาชีพอื่น: แถบลัดด้านล่างไม่ถูกบัง ลากสกิลลงช่องได้
+    const { scale, x, y } = d2Fit(innerWidth, innerHeight);
+    (board.firstElementChild as HTMLElement).style.transform = `translate(${x}px,${y}px) scale(${scale})`;
   }
   function toggle() {
-    held = undefined;
     if (board) {
       close();
       return;
@@ -337,6 +312,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     stage.className = "d2-stage";
     board.append(stage);
     document.body.append(board);
+    s.clericBoardOpen = true;
     fit();
     createClericBoard(stage, close, {
       rank: ranks()[SOLAR.id] ?? 0,
@@ -348,97 +324,11 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         learn(a, b, plan);
         close();
       },
+      drag: (key, e) => s.hud.beginSkillDrag?.(spellId(key), e),
     });
   }
-  function cast(def: Spell, repeat = false) {
-    const now = performance.now(),
-      state = link.state,
-      me = state?.players.get(link.sessionId);
-    if (
-      board ||
-      s.arrival ||
-      !state ||
-      !me ||
-      me.hp <= 0 ||
-      now < (cd.get(def.id)?.until ?? 0) - 70 ||
-      (waiting === def.id && now < waitUntil)
-    )
-      return;
-    if (!ranks()[def.id]) {
-      if (!repeat) toggle();
-      return;
-    }
-    if (s.lastGrowth!.mp < def.mpCost) {
-      if (!repeat) notify("มานาไม่พอ");
-      return;
-    }
-    if (supports.includes(def.key)) {
-      const friend = (def.key === "shield" || def.key === "blessing") && recipient.value
-        ? state.players.get(recipient.value) : undefined;
-      if (
-        link.sendAttack({
-          kind: "skill",
-          requestId: s.newRequestId(),
-          skillId: def.id,
-          ...((def.key === "shield" || def.key === "blessing") && recipient.value
-            ? { targetId: recipient.value }
-            : {}),
-          aimX: friend?.x ?? me.x,
-          aimY: friend?.y ?? me.y,
-        })
-      ) {
-        waiting = def.id;
-        waitUntil = now + 1150;
-      }
-      return;
-    }
-    const list: (LightPoint & { id: string })[] = [];
-    state.monsters.forEach((m, id) => {
-      if (m.hp > 0 && Math.hypot(m.x - me.x, m.y - me.y) <= MAGE_RANGE) list.push({ id, x: m.x, y: m.y });
-    });
-    const view = s.cameras.main.worldView;
-    const visible = list.filter(
-      (t) =>
-        t.x > view.left + 60 &&
-        t.x < view.right - 60 &&
-        t.y > view.top + Math.min(190, view.height * 0.3) &&
-        t.y < view.bottom - 75,
-    );
-    const clear = (p: LightPoint) => s.shotClear(me, p);
-    const focus =
-      s.rangedLock ??
-      s.clickAttack?.target ??
-      (def.key === "verdict" || def.key === "sun"
-        ? [...marks.keys()].find((id) => list.some((t) => t.id === id))
-        : undefined);
-    const target =
-      (focus ? list.find((t) => t.id === focus && clear(t)) : undefined) ??
-      clearTarget(me, visible, clear).target ??
-      clearTarget(me, list, clear).target;
-    if (!target) {
-      if (!repeat) notify("ขยับเข้าใกล้มอนสเตอร์ในแนวยิง");
-      return;
-    }
-    if (
-      link.sendAttack({
-        kind: "skill",
-        requestId: s.newRequestId(),
-        skillId: def.id,
-        targetId: target.id,
-        aimX: target.x,
-        aimY: target.y,
-      })
-    ) {
-      waiting = def.id;
-      waitUntil = now + 1150;
-    }
-  }
-  const code = (k: string) =>
-    /^(Digit|Numpad)[1-6]$/.test(k)
-      ? actions[Number(k.at(-1)) - 1]
-      : /^Key[RTY]$/.test(k)
-        ? actions[6 + "RTY".indexOf(k.at(-1)!)]
-        : undefined;
+  // (G5.128) ผังเปิดจากปุ่มอื่นของฉาก (มือถือ แต้มเหลือ) ทางเดียวกับปุ่ม K
+  s.events.on("cleric:skills", toggle);
   window.addEventListener(
     "keydown",
     (e) => {
@@ -468,29 +358,6 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         e.stopImmediatePropagation();
         return;
       }
-      const def = code(e.code);
-      if (!def) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!e.repeat) {
-        held = def;
-        nextTry = performance.now() + 220;
-        cast(def);
-      }
-    },
-    opts,
-  );
-  window.addEventListener(
-    "keyup",
-    (e) => {
-      if (code(e.code) === held) held = undefined;
-    },
-    opts,
-  );
-  window.addEventListener(
-    "blur",
-    () => {
-      held = undefined;
     },
     opts,
   );
@@ -505,63 +372,11 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     },
     opts,
   );
-  function setSlot(d: Spell, i: number) {
-    const anchor = document.querySelector<HTMLElement>(
-      '.ahud-hit[data-slot="slot"][data-key="' + (i >= 6 ? i - 2 : i + 1) + '"]',
-    );
-    if (!anchor) return;
-    let b = anchor;
-    if (i >= 6) {
-      const extra = document.createElement("button");
-      extra.type = "button";
-      extra.className = "ahud-hit cleric-extra";
-      extra.style.cssText = anchor.style.cssText;
-      extra.style.top = parseFloat(anchor.style.top) - parseFloat(anchor.style.height) - 8 + "px";
-      anchor.parentElement!.append(extra);
-      b = extra;
-    }
-    b.classList.add("cleric-slot");
-    b.setAttribute("aria-label", d.name);
-    const face = document.createElement("span");
-    face.className = "cleric-face";
-    face.style.backgroundImage = "url(" + atlas + ")";
-    const j = byId[d.key].index;
-    face.style.backgroundPosition =
-      ((j % 4) * 101 + 0.5) / 3.04 + "% " + (Math.floor(j / 4) * 101 + 0.5) / 3.04 + "%";
-    const key = document.createElement("b"),
-      clock = document.createElement("span");
-    key.textContent = i >= 6 ? "RTY"[i - 6]! : String(i + 1);
-    face.append(key, clock);
-    b.append(face);
-
-    slots.set(d, face);
-    for (const type of [
-      "pointerdown",
-      "pointerup",
-      "click",
-      "pointerenter",
-      "mouseenter",
-      "focus",
-      "contextmenu",
-    ]) {
-      b.addEventListener(
-        type,
-        (e) => {
-          e.stopImmediatePropagation();
-
-          if (type === "click") {
-            e.preventDefault();
-            cast(d);
-          }
-        },
-        opts,
-      );
-    }
-  }
   function draw() {
     const now = performance.now(),
       state = link.state;
     if (!state) return;
+    recipient.hidden = recipient.length < 2 || !!board || !!s.hud.windowOpen?.();
     if (full && now > refreshAt) {
       refreshAt = now + 400;
       const members = [new Option("ฮีล / โล่ · ตนเอง", "")];
@@ -573,43 +388,17 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         const before = recipient.value;
         recipient.replaceChildren(...members);
         if (members.some((m) => m.value === before)) recipient.value = before;
-        recipient.hidden = members.length === 1;
+        s.clericFriend = recipient.value || undefined;
         roster = signature;
       }
+      // (G5.128) ติดกับแผงปาร์ตี้: ใต้แผง · ใต้แผงไม่พอ = เหนือแผง (แผงอยู่ล่างจอ) หรือข้างขวา · เดิมบังช่องเงินและปุ่มแชทมือถือ
+      const panel = recipient.hidden ? undefined : document.querySelector(".pty-hud")?.getBoundingClientRect();
+      if (panel?.width) {
+        const h = recipient.offsetHeight, below = panel.bottom + 4 + h < innerHeight * 0.64, above = !below && panel.top > innerHeight / 2;
+        recipient.style.left = `${Math.round(below || above ? panel.left : panel.right + 6)}px`;
+        recipient.style.top = `${Math.round(below ? panel.bottom + 4 : above ? panel.top - 4 - h : panel.top)}px`;
+      }
     }
-    if (held && now >= nextTry) {
-      cast(held, true);
-      nextTry = now + 150;
-    }
-    actions.forEach((d, i) => {
-      if (!slots.get(d)?.isConnected) setSlot(d, i);
-      const face = slots.get(d);
-      if (!face) return;
-      const t = cd.get(d.id),
-        left = t ? Math.max(0, t.until - now) : 0;
-      const rank = ranks()[d.id] ?? 0;
-      const bell = ranks()["cleric.bell"] ?? 0,
-        haste = ranks()["cleric.haste"] ?? 0;
-      const key = [rank, bell, haste, Math.ceil(left / 50)].join("-");
-      if (face.dataset.tick === key) return;
-      face.dataset.tick = key;
-      face.style.filter = rank ? "" : "grayscale(1)";
-      const cast = castMs(d.key, haste);
-      face.parentElement!.title =
-        d.name +
-        " · Lv. " +
-        rank +
-        " · " +
-        d.mpCost +
-        " MP · " +
-        (cast ? "ร่าย " + cast / 1000 + " วิ" : "ใช้ทันที") +
-        " · คูลดาวน์ " +
-        cooldownMs(d.key, bell) / 1000 +
-        " วิ";
-      face.style.setProperty("--cd", (left * 100) / (t?.total ?? 1) + "%");
-      face.lastElementChild!.textContent = left ? (Math.ceil(left / 100) / 10).toFixed(1) : "";
-    });
-
     if (overlay) {
       const game = s.game.canvas,
         ctx = overlay.getContext("2d")!;
@@ -630,6 +419,8 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   s.events.on("postupdate", draw);
   return () => {
     s.events.off("postupdate", draw);
+    s.events.off("cleric:skills", toggle);
+    s.clericFriend = s.clericMarks = undefined;
     abort.abort();
     off();
     removeFx?.();
@@ -639,10 +430,5 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     s.events.off("cleric:paint", paint);
     overlay?.remove();
     recipient.remove();
-    for (const f of slots.values()) {
-      if (f.parentElement?.classList.contains("cleric-extra")) f.parentElement.remove();
-      f.parentElement?.classList.remove("cleric-slot");
-      f.remove();
-    }
   };
 }

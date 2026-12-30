@@ -9,6 +9,7 @@ import { QUEST_ART } from "../art/ui/v71-art.ts";
 import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { autoGoLabel } from "../logic/auto-live.ts";
 import { coinLines, type CoinView } from "../logic/auto-coins.ts";
+import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { autoChoice, autoSkillOk, autoSkillRank, isAutoBuff, skillDef, type AutoChoice } from "../logic/auto-hunt.ts";
 import { BAR_KEYS, barKeyOf, barSlot } from "@upclass/shared/hotbar.ts";
 import { slotText, type HotbarLayout } from "../logic/hotbar-items.ts";
@@ -295,8 +296,9 @@ export class AutoWindow {
         }
         // (G12.23) บัฟติ๊กได้เหมือนท่าโจมตี · ป้ายเล็กบอกว่าเป็นบัฟ AUTO ร่ายเองเมื่อหมด
         const buff = isAutoBuff(skill.id);
-        if (buff) el("em", "au-buff", slot).textContent = skill.kind === "buff" ? "บัฟ" : "ฟื้น";
-        slot.title = skill.name + (buff ? skill.kind === "buff" ? " · AUTO ร่ายใหม่เมื่อบัฟหมด" : " · AUTO ใช้เมื่อเลือดลด" : "");
+        const heals = HEAL_SKILLS.has(skill.id);
+        if (buff) el("em", "au-buff", slot).textContent = heals ? "ฟื้น" : "บัฟ";
+        slot.title = skill.name + (buff ? heals ? " · AUTO ใช้เมื่อเลือดลด" : " · AUTO ร่ายใหม่เมื่อบัฟหมด" : "");
         const toggle = el("input", "", slot);
         toggle.type = "checkbox";
         toggle.setAttribute("aria-label", `ช่อง ${slotText(key)} ${skill.name}`);
@@ -305,7 +307,7 @@ export class AutoWindow {
           draft.skills = draft.skills.filter(s => s !== skill.id);
           if (toggle.checked) draft.skills.push(skill.id);
           picked();
-          apply(`${toggle.checked ? "ใช้" : "ไม่ใช้"} ${skill.name}${buff && toggle.checked ? skill.kind === "buff" ? " · ร่ายใหม่เองเมื่อบัฟหมด" : " · ใช้เองเมื่อเลือดลด" : ""}`);
+          apply(`${toggle.checked ? "ใช้" : "ไม่ใช้"} ${skill.name}${buff && toggle.checked ? heals ? " · ใช้เองเมื่อเลือดลด" : " · ร่ายใหม่เองเมื่อบัฟหมด" : ""}`);
         };
       } else {
         if (entry?.kind === "item") itemIcon(entry.id, face, 46);
