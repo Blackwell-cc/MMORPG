@@ -1,6 +1,6 @@
 import { equipmentOf } from "./equipment.ts";
 import { ITEM } from "./items.ts";
-import { BONUS_KEYS, gearBonusTotals, trainingOf, type Bonus, type BonusTotals } from "./training.ts";
+import { BONUS_KEYS, gearBonusTotals, gearBonusOf, type Bonus, type BonusTotals } from "./training.ts";
 
 // G8.10 Trial tuning: index is the CURRENT level. The server alone rolls and spends.
 // [success %, fee, shell shards, spores] · see tools/bron-forge-balance.mts
@@ -25,9 +25,9 @@ export function forgeStat(id: string) {
   const def = equipmentOf(id);
   if (!def) return;
   const stat = def.hand === "staff" || def.hand === "spellbook" ? "matk"
-    : def.hand === "bow" || def.hand === "sword" ? "atk" : "def";
+    : def.hand === "bow" || def.hand === "sword" || def.hand === "dagger" ? "atk" : "def";
   const label = { atk: "พลังโจมตีกายภาพ", matk: "พลังโจมตีเวท", def: "พลังป้องกัน" }[stat];
-  return { stat, label, base: trainingOf(id)?.[stat] ?? 0, weapon: stat !== "def" } as const;
+  return { stat, label, base: gearBonusOf(id)?.[stat] ?? 0, weapon: stat !== "def" } as const;
 }
 
 /** (G8.35) ตีบวกเพิ่มค่าต่อขั้นนี้ในสถิติของชิ้น (forgeStat) · โบนัสพิเศษ +10 ยังเป็นข้อเสนอ ไม่อยู่ที่นี่ */

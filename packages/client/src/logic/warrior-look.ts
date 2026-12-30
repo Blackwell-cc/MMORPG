@@ -1,4 +1,4 @@
-import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
+import { FOREST_GEAR as liveGear } from "@upclass/shared/data/field-catalog.ts";
 // ชุดบนตัว Warrior V99g (แชมป์ · G16.8 · 15 ธ.ค. 2026) · ฟังก์ชันล้วน ภาพอย่างเดียว ไม่ตัดสินอะไรในเกม
 // ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
 //   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
@@ -30,6 +30,7 @@ export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs |
 
 // The low 13 flags still feed the shared rig. Number each slot independently
 // (including empty), using a mixed radix so a new head or bow cannot alias its neighbour.
+export const FOREST_GEAR = liveGear;
 const fields = ["head","body","legs","right-hand","left-hand"] as const;
 // Bits 0..12 are rig flags, 32..36 are Novice and Meadow. Split the
 // main-hand index across the remaining low bits and pages above bit 36.
@@ -121,8 +122,7 @@ export function lookBits(gear: WornGear | undefined): number {
       case "shield": bits |= TRACKER.shield;break;
       case "bow": bits |= MEADOW_HANDS.bow;break;
       case "staff": bits |= MEADOW_HANDS.staff;break;
-      case "dagger":
-      case "offDagger":
+      case "dagger": case "offDagger": break;
       case "quiver": break;
       case "spellbook": bits |= MEADOW_HANDS.book;break;
       default: bits |= OUTFIT_03[item.slot];break;

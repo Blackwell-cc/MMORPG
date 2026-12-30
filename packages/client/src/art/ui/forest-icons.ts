@@ -1,3 +1,4 @@
+import {QUEEN_ITEMS} from "@upclass/shared/data/queen.ts";
 import { WIND_ITEMS } from "@upclass/shared/data/windward-gear.ts";
 import {GUARDIAN_ITEMS} from "@upclass/shared/data/guardian.ts";
 import {OAK_ITEMS} from "@upclass/shared/data/oakheart.ts";
@@ -12,6 +13,7 @@ import {stairsIcons} from "./stairs-icons.ts";
 import {CRYSTAL_ITEMS} from "@upclass/shared/data/crystal-gear.generated.ts";
 import {knifeIcons} from "./knife-icons.ts";
 export const forestIcons: Readonly<Record<string,string>> = {
+  ...Object.fromEntries(QUEEN_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/queen-loot/"+i.id+".png"])),
   ...Object.fromEntries(GUARDIAN_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/guardian/"+i.id+".png"])),
   ...knifeIcons,
   ...Object.fromEntries(OAK_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/oakheart/"+i.id+".png"])),

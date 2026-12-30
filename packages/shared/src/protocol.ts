@@ -476,7 +476,7 @@ export const S2C = {
 
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
 export type AreaShape =
-  | { shape: "circle"; x: number; y: number; radius: number; innerRadius?: number; second?: {x:number;y:number} }
+  | { shape: "circle"; x: number; y: number; radius: number; innerRadius?: number; second?: {x:number;y:number}; queen?: {index:number; angle:number; length:number; marks:{x:number;y:number}[]} }
   | { shape: "cone"; x: number; y: number; radius: number; angle: number; spread: number }
   | { shape: "rect"; x: number; y: number; angle: number; length: number; width: number }
   /** (G5.15 แชมป์) วงรีรอบ (x, y): แนวนอน radius แนวตั้ง radius × yScale (ผ่าหนัก คำรามท้ารบ) */

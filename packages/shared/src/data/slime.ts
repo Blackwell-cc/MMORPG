@@ -1,3 +1,4 @@
+import {QUEEN_ID,QUEEN_MOVES,QUEEN_NAME,QUEEN_COMBAT} from "./queen.ts";
 import { WIND_TYPES } from "./windward-monsters.ts";
 import {GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_MOVES} from "./guardian.ts";
 import { OAK_ID, OAK_NAME, OAK_MOVES } from "./oakheart.ts";
@@ -195,7 +196,19 @@ export const GUARDIAN_BOSS:MonsterTypeDef={
   ...OAK_BOSS, typeId:GUARDIAN_ID, codexKey:GUARDIAN_ID, name:GUARDIAN_NAME, element:"plant",level:17,
   maxHp:210000,bodyRadius:60,exp:4200,chaseSpeed:58,shield:{max:32000,stunMs:4000,bonusPct:40}
 };
+export const QUEEN_ATTACKS = QUEEN_MOVES.map((m):MoveDef=>({
+  moveId:"queen."+m.id,actor:"monster",name:m.name,telegraphed:true,
+  targeting:m.shape==="cone"?"cone":m.shape==="dash"?"rect":"circle",
+  durationMs:m.windupMs+m.recoveryMs+("dashMs" in m?m.dashMs:0),cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:"reach" in m?m.reach:"length" in m?m.length:"outerRadius" in m?m.outerRadius:m.radius,push:0,hitStopMs:65,lunge:0}],
+}));
+export const QUEEN_BOSS:MonsterTypeDef={
+  ...OAK_BOSS,typeId:QUEEN_ID,codexKey:QUEEN_ID,name:QUEEN_NAME,element:"fire",level:22,
+  maxHp:QUEEN_COMBAT.maxHp,bodyRadius:QUEEN_COMBAT.bodyRadius,exp:QUEEN_COMBAT.baseExp,
+  chaseSpeed:QUEEN_COMBAT.moveSpeed,shield:QUEEN_COMBAT.shield,
+};
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
+  [QUEEN_ID]: QUEEN_BOSS,
   [OAK_ID]: OAK_BOSS,
   [GUARDIAN_ID]: GUARDIAN_BOSS,
   [SLIME_LEAF.typeId]: SLIME_LEAF,

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เคียวสุริยันชาด · ห้องลองอุปกรณ์</title><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Prompt;src:url(/art/v62/fonts/Prompt-SemiBold.ttf)}
+*{box-sizing:border-box}body{margin:auto;max-width:1536px;background:radial-gradient(ellipse at 0 0,#24423a,#0b201f 65%);min-height:100vh;color:#fff1d1;padding:clamp(10px,2.5vw,35px);font:15px Prompt,Tahoma,sans-serif}
+header,nav,footer,section{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header,footer{justify-content:space-between}header{margin-bottom:16px}
+small{letter-spacing:2px;color:#edb574;font-size:11px}h1{margin:0;font-size:clamp(20px,2.4vw,32px)}h1 span{font-size:60%;color:#ffd385}
+#stage{position:relative;border:1px solid #ab8e53;overflow:hidden;background:#142a23;border-radius:16px;box-shadow:0 8px 28px #0004}
+canvas{width:100%;display:block;cursor:crosshair;touch-action:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0a2425df}
+#loading:empty{display:none}button{font:inherit;color:inherit;cursor:pointer;border-radius:9px;border:1px solid #456459;background:#193831;padding:7px 13px}
+button:hover{border-color:#edbd6d}button[aria-pressed=true]{background:#ffda90;color:#402310;border-color:#ffdc9b}
+section{margin:16px 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+section button{display:flex;align-items:center;gap:9px;text-align:left;line-height:1.55;padding:10px;min-height:80px}
+section button[aria-pressed=true]{background:#29463b;border-color:#c39758;color:#fff1d1}
+img{width:52px;height:52px;background:radial-gradient(#895932,#291c25);border:1px solid #cf9d52;border-radius:9px}
+button[aria-pressed=false] img{opacity:.35;filter:grayscale(1)}em{display:block;font-style:normal;font-size:12px;color:#ffd27f}
+footer{padding-top:12px;border-top:1px solid #345146;color:#c0d7c8;font-size:13px}
+@media(max-width:990px){section{grid-template-columns:repeat(3,1fr)}button{font-size:13px;padding:6px 9px}img{width:42px;height:42px}}
+@media(max-width:620px){section{grid-template-columns:repeat(2,1fr);margin:9px 0}section button{min-height:65px;padding:6px}nav{gap:5px}}
+</style>
+<header><div><small>UPCLASS ONLINE　 /　 บันไดป่า</small><h1>เคียวสุริยันชาด <span>Lv.30</span></h1></div><nav id="roles"></nav></header>
+<div id="stage"><canvas id="view" width="2400" height="870"></canvas><div id="loading">กำลังเตรียมบันไดป่าและอุปกรณ์…</div></div>
+<header style="margin:14px 0 0"><nav id="moves"></nav><nav id="actions"></nav></header>
+<section id="slots"></section>
+<footer><span>WASD หรือแตะพื้นเพื่อเดิน　·　Space โจมตี　·　คลิกอุปกรณ์เพื่อสวมและถอด</span><span>ห้องลองส่วนตัว　·　ไม่บันทึกลงตัวละครจริง</span></footer>
+<script type="module" src="./queen-fit.js"></script></html>

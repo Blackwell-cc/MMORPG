@@ -79,6 +79,7 @@ export interface TurnSense {
 }
 
 export interface PendingAttack {
+  queenSweep?:{from:number;to:number;hit:Set<string>};
   actionId: string;
   landed?: boolean;
   // Wind Rise projectiles retain the original line and a per-pass contact ledger.
@@ -274,6 +275,14 @@ export class MonsterBrain {
    * (G3.10) โล่แตก: สตันถึง until แล้วนับเวลาให้โล่กลับมาเต็มหลังสตันนั้นหาย SHIELD_FLOW.refillAfterStunMs
    * สตันจากท่าอื่นทีหลังไม่เลื่อนเวลาฟื้น · ถึงเวลาแล้วยังสตันอยู่ โล่ฟื้นตอนสตันหาย
    */
+  // The ring follows the original break window, never a separate crowd-control stun.
+  shieldForHit(at:number,extraWindow=0) {
+    const def=this.shieldDef;
+    return def && extraWindow && this.state.shield===0 && this.state.stunUntil>at &&
+      this.shieldRefillAt-SHIELD_FLOW.refillAfterStunMs>at
+      ? {...def,bonusPct:def.bonusPct+extraWindow} : def;
+  }
+
   shieldBroke(until: number) {
     this.stun(until);
     this.shieldRefillAt = until + SHIELD_FLOW.refillAfterStunMs;

@@ -1,3 +1,4 @@
+import {QueenView} from "./queen-view.ts";
 import { GuardianView,guardianCircles } from "./guardian-view.ts";
 import * as cleric from "./cleric-art.ts";
 import { OakView } from "./oak-view.ts";
@@ -947,7 +948,7 @@ export class ArtWorld implements WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
     // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
     const key = youngleafKey(init.typeId);
-    const view = init.typeId==="guardian-hollowwood" ? new GuardianView(init.id,init.typeId) : init.typeId === "oakheart-slime" ? new OakView(init.id,init.typeId) : init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
+    const view = init.typeId==="queen-maple" ? new QueenView(init.id,init.typeId) : init.typeId==="guardian-hollowwood" ? new GuardianView(init.id,init.typeId) : init.typeId === "oakheart-slime" ? new OakView(init.id,init.typeId) : init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
@@ -1027,7 +1028,7 @@ export class ArtWorld implements WorldRenderer {
         const now = nowS();
         if (!started) {
           started = true;
-          if (slime instanceof GuardianView || slime instanceof OakView) slime.windup(now - p * warnS, opts.moveId, area);
+          if (slime instanceof QueenView || slime instanceof GuardianView || slime instanceof OakView) slime.windup(now - p * warnS, opts.moveId, area);
           else if (slime instanceof YoungleafView || slime instanceof ForestView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
           if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "", { wx: area.x, wy: area.y });
@@ -2403,6 +2404,7 @@ export class ArtWorld implements WorldRenderer {
       const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
       if (actor && !actor.alive) continue; // มอนตายระหว่างเตือน ท่าถูกยกเลิก
       const area = w.area;
+      if(actor instanceof QueenView || (area.shape==="circle"&&area.queen))continue;
       if(actor instanceof GuardianView && actor.mode==="stunned")continue;
       if(actor instanceof GuardianView && area.shape==="circle"){guardianCircles(ctx,area,w.progress);continue;}
       if (area.shape === "circle" && w.hostile) {
@@ -2418,7 +2420,7 @@ export class ArtWorld implements WorldRenderer {
   private drawImpact(ctx: CanvasRenderingContext2D, w: WarningView, now: number): void {
     if (w.landedAt === null || w.area.shape !== "circle" || !w.hostile) return;
     const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
-    if (actor instanceof GuardianView || (actor && actor.deadAt !== null && actor.deadAt < w.landedAt)) return;
+    if (actor instanceof QueenView || w.area.queen || actor instanceof GuardianView || (actor && actor.deadAt !== null && actor.deadAt < w.landedAt)) return;
     const scene = { land: w.landedAt, landing: { x: toDemo(w.area.x), y: toDemo(w.area.y) }, radius: toDemo(w.area.radius) };
     paintSlamImpact(ctx, now, scene, CALM);
   }
