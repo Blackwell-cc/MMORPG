@@ -44,14 +44,14 @@ export function room(s){
     let without=Math.min(ordinary,s.hp)
     if(through)damage=Fang.adjusted(ordinary,through.pct)
     const shieldDef = immune ? undefined :`)
-  s=sub(s,'const shieldDamage = guard < 1 ? Math.round(damage*guard) : damage;',`
+  s=sub(s,'const shieldDamage = m.absorbShell(',`
       if(through){
         const baseline=applyShieldHit({hp:s.hp,shield:s.shield,stunUntil:s.stunUntil},shieldDef,
-          guard<1?Math.round(ordinary*guard):ordinary,h.at,Math.max(0,guard-1)+extra/Math.max(1,ordinary),
+          Object.create(m).absorbShell(guard<1?Math.round(ordinary*guard):ordinary),h.at,Math.max(0,guard-1)+extra/Math.max(1,ordinary),
           m instanceof OakBrain ? 65 : this.cfg.shieldSplitPct)
         without=baseline.absorbed+baseline.dealt
       }
-      const shieldDamage = guard < 1 ? Math.round(damage*guard) : damage;`)
+      const shieldDamage = m.absorbShell(`)
   s=sub(s,'if (emberPct && hit.damage>0)',`if(through && hit.damage>0)hit.drakePierce={...through,owner:rt.sessionId,without}
     if (emberPct && hit.damage>0)`)
   const a=s.indexOf('for (const {m} of pierceContacts(flight')

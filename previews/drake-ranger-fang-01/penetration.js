@@ -1,6 +1,11 @@
 // Local comparison lens. Numbers come from a single authoritative hit.
 let root, list, buttons, note, action, selected=5
 const hits=new Map()
+const fangId='archer.drakeFang'
+function fangKey(){
+  const slots=field?.potions?.slots
+  return slots?.keyOfSkill(fangId,slots.page)?.slice(-1)??''
+}
 function paint(){
   if(!root)return
   for(const b of buttons)b.setAttribute('aria-pressed',String(Number(b.value)===selected))
@@ -9,7 +14,8 @@ function paint(){
   note.textContent=rows.length ? 'ศรล่าสุด · Lv.'+rows[0].rank+' · '+rows.length+' เป้า'
     : selected?'เพิ่ม '+selected*2+'% ต่อเป้า · สูงสุด '+selected*6+'%':'ปิดโบนัสแรงทะลวง'
   if(!rows.length){
-    list.innerHTML='<div class="aim">กด 2 ยิงตามแนวสไลม์</div>'
+    const key=fangKey()
+    list.innerHTML='<div class="aim">'+(key?'กด '+key+' ยิงตามแนวสไลม์':'กด K ลากศรลงช่องลัด')+'</div>'
     return
   }
   for(const row of rows){
@@ -67,7 +73,6 @@ export function mount(scene){
   <div class="results"></div>
   <footer>รวมโล่ · ✦ คริ · <button>ผังคลาส 2 · K</button></footer></div>`
   card.querySelector('footer button').onclick=toggleBoard
-  attachBoard(scene)
   const content=card.querySelector('.content')
   card.querySelector('header button').onclick=e=>{
     content.hidden=!content.hidden
@@ -86,6 +91,7 @@ export function mount(scene){
   }
   for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','contextmenu'])card.addEventListener(type,e=>e.stopPropagation())
   document.body.append(card)
+  attachBoard(scene)
   scene.events.once('shutdown',()=>card.remove())
   paint()
 }
@@ -117,9 +123,10 @@ export function draw(c,monsters,calm){
 }
 
 let boardFrame, field
-function syncBoard(){
+function syncBoard(placed){
+  if(!hits.size)paint()
   const ranks=field?.knownSkillRanks??{}
-  boardFrame?.contentWindow?.postMessage({type:'field',rank:selected,fang:ranks['archer.drakeFang']??0,
+  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),placed,rank:selected,fang:ranks['archer.drakeFang']??0,
     volley:ranks['archer.volley']??0,wing:ranks['archer.wing']??0},location.origin)
 }
 export function toggleBoard(){
@@ -147,6 +154,15 @@ function attachBoard(scene){
       syncBoard()
       if(!frame.hidden)frame.contentWindow.focus()
     }else if(!frame.hidden){
+      if(e.data?.type==='place'){
+        // Use the same rank check, slot rules, HUD update and save path as a normal skill drop.
+        const key=e.data.key
+        const current=scene.potions.slots.page===1?'b':''
+        if(typeof key==='string'&&key.length===current.length+1&&key.startsWith(current)&&/\d$/.test(key)){
+          syncBoard(scene.hotbar.place(key,fangId))
+          frame.contentWindow.focus()
+        }
+      }
       if(e.data?.type==='close')toggleBoard()
       if(e.data?.type==='rank')scene.link.send('drakeRank',e.data.rank)
     }

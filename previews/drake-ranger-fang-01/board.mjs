@@ -20,7 +20,7 @@ export function fieldBoard(){
   const script=[
     part('const W=SKILL_WINDOW','const open='),
     "const ui=createSkillFrame(stage,'ผังสกิลคลาส 2','Drake Ranger',leave)",
-    part('ui.frame.classList.add','let pick='),
+    part('ui.frame.classList.add','let pick=').replace("const fit=()=>{stage.style.transform","const fit=()=>{const top=barTop();stage.style.top=top/2+'px';stage.style.transform").replace('(innerHeight-20)','(top-16)'),
     "let pick=1,overview=false,arch=first.map(()=>0),plan=empty(),saved=empty()",
     part('const mode=','ui.summary.onclick='),
     part('function art(',' const used=sum(plan)'),
