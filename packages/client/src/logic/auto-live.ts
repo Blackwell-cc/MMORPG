@@ -102,6 +102,20 @@ export class ThreatWatch {
   }
 }
 
+/** (G12.33) ตัวสุดท้ายที่ตีเราจบแล้ว รอเท่านี้ก่อนหยุด: ฝูงเดียวกันที่กำลังวิ่งมาถึงช้ากว่าไม่ได้ตีตัวที่ยืนเฉย */
+export const END_CALM_MS = 2500;
+/** (G12.33) AUTO กำลังจะหยุด · foeAt = เห็นตัวที่ต้องสู้ล่าสุดเมื่อไร */
+export type AutoEnding = { why: string; since: number; foeAt?: number; told?: boolean };
+/**
+ * (G12.33) หยุดได้หรือยัง · fighting = ยังมีตัวที่ต้องสู้ · chased = มีมอนใกล้ตัวกำลังไล่
+ * ไม่มีใครตีและไม่มีใครไล่ตั้งแต่แรก = หยุดทันทีเหมือนเดิม
+ */
+export function endingStep(e: AutoEnding, fighting: boolean, chased: boolean, now: number): boolean {
+  if (fighting) { e.foeAt = now; return false; }
+  const from = e.foeAt ?? (chased ? e.since : Number.NEGATIVE_INFINITY);
+  return now - from >= END_CALM_MS;
+}
+
 /** (G12.16) ตีเป้าเดิมนานเท่านี้ (นับเฉพาะเวลาที่ตีจริง) โดยมันถูกคืนเลือดซ้ำ ๆ หรือเลือดเต็มอยู่ตลอด = ตีไม่เข้า (เช่นยิงข้ามลำธาร) */
 export const AUTO_STALL_MS = 8000;
 /** (G12.16) เลือดไม่ลดต่ำกว่าเดิมเลยนานเท่านี้ แม้ไม่เต็ม = ฟื้นเร็วเท่าที่เราตี ก็ข้าม */
