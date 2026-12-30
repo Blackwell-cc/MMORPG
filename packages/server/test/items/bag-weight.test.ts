@@ -11,7 +11,7 @@ test("every item in the game has a whole weight; only coins and the free gift ca
     const w = itemWeightOf(id);
     assert.ok(Number.isSafeInteger(w), id);
     if (id === ITEM.coin || id === ITEM.renameCard) assert.equal(w, 0);
-    else if (id === "oakheart-sovereign-ring" || id === "guardian-pendant") assert.equal(w, 3);
+    else if (id === "oakheart-sovereign-ring" || id === "guardian-pendant" || id === "fsq-ring") assert.equal(w, 3);
     else if (EQUIPMENT_ITEM_IDS.includes(id)) assert.ok(w! >= 20 && w! <= 270, `${id} ${w}`);
     else assert.ok(w! >= 1 && w! <= 9, `${id} ${w}`);
   }
