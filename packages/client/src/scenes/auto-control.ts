@@ -50,6 +50,7 @@ interface Situation {
   serverNow: number;
 }
 interface Host {
+  clericPortrait?(): string | undefined;
   hud: HudView;
   party: PartyControl;
   potions: PotionControl;
@@ -283,7 +284,7 @@ export class AutoControl {
       h.hud.notice(note,"warn");
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
-      ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
+      clericPortrait:h.clericPortrait?.(), ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
       following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.live, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); },
       advanced,range:page=>this.adjustRange(mapId,page)});
   }
