@@ -1,3 +1,4 @@
+import { clericLook } from "@upclass/shared/rules/cleric-look.ts";
 import {FIRST_CLASSES,NOVICE,type FirstClass} from "@upclass/shared/data/novice.ts";
 import {S2C,type ChangeJobResult} from "@upclass/shared";
 import type {PlayerState} from "../rooms/state.ts";
@@ -33,7 +34,8 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   state.novice=false;
   seat.clericTrial=seat.jobId==="cleric";
   state.mageTrial=seat.jobId==="mage"||seat.clericTrial;
-  if(seat.clericTrial)state.appearance="cleric.sun";state.archerTrial=seat.jobId==="archer";
+  if(seat.clericTrial)state.appearance=clericLook(state.appearance);
+  state.archerTrial=seat.jobId==="archer";
   state.assassinTrial=seat.jobId==="assassin";
   seat.trialRanged=state.mageTrial||state.archerTrial;seat.archerTrial=state.archerTrial;
   seat.assassinTrial=state.assassinTrial;

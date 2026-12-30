@@ -1,4 +1,4 @@
-import { CLERIC_LOOK } from "@upclass/shared/data/cleric.ts";
+import { clericLook } from "@upclass/shared/rules/cleric-look.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
 import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 // ห้องเมือง "town-01" (ลานกิลด์ ฉากทดสอบ 1 จอ) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
@@ -346,7 +346,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, firstVisit, spot);
       rt.state.mageTrial = mageTrial;
-      if (clericTrial) rt.state.appearance = CLERIC_LOOK;
+      if (clericTrial) rt.state.appearance = clericLook(progress.appearance);
       rt.state.starterOutfit = noviceModeOn();
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
@@ -592,7 +592,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
         const now = this.runtimeByPlayerId(playerId);
         if (now) {
           now.state.name = name;
-          if (!now.growth.clericTrial) now.state.appearance = appearance ?? "";
+          now.state.appearance = now.growth.clericTrial ? clericLook(appearance) : appearance ?? "";
         }
       },
     }, "TownRoom");

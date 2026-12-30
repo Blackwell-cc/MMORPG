@@ -3,7 +3,7 @@ import { MAGE_BASIC, AIM_HEIGHT } from "./mage.ts";
 
 // G5.122 · Dedicated local class and appearance. Reuse the existing staff
 // transport so all players receive casts over the regular ranged channel.
-export const CLERIC_LOOK = "cleric.sun";
+export { CLERIC_LOOK } from "../rules/cleric-look.ts";
 export const CLERIC_BASIC = {
   ...MAGE_BASIC,
   name: "ลูกแสงสุริยัน",

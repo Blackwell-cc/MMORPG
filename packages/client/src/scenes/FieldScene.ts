@@ -1,3 +1,4 @@
+import { isClericLook } from "@upclass/shared/rules/cleric-look.ts";
 import { CLERIC_PATH } from "../ui/cleric-career.ts";
 import { gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
@@ -991,6 +992,10 @@ export class FieldScene extends Phaser.Scene {
       });
     }
     this.auto = new AutoControl(host, {
+      clericPortrait: () => {
+        const state = this.link.state;
+        return state && isClericLook(this.myView(state)?.appearance) ? this.world.outfitPortrait?.()?.url : undefined;
+      },
       hud: this.hud, party: this.party, potions: this.potions,
       read: () => {
         const state = this.link.state;
@@ -1349,7 +1354,7 @@ export class FieldScene extends Phaser.Scene {
     this.frameTouch(now);
     if (this.naming?.open) {
       const player = this.link.state?.players?.get(this.link.sessionId);
-      if (player) this.naming.setClass(player.appearance==="cleric.sun" ? "cleric" : player.assassinTrial ? "assassin" : player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
+      if (player) this.naming.setClass(isClericLook(player.appearance) ? "cleric" : player.assassinTrial ? "assassin" : player.archerTrial ? "archer" : player.mageTrial ? "mage" : "warrior");
     }
     if (this.arrival?.waitForName(this.link.status, this.link.entryName, !!this.naming?.open)) {
       this.keyTaps.clear();

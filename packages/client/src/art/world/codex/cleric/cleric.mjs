@@ -1687,6 +1687,7 @@ function hold(c, img, r, k, key, cut2) {
       cut2(1021, 5, 242, 993, -60, -192, 120, 192 + foot);
     }
     if (!custom && item === "scripture") cut2(650, 332, 222, 288, -36, -76, 67, 88);
+    if (item === "none" && img.wind?.hand) return img.wind.hand(c,key,false);
     if (k.gloves === "honey") {
       if (book2) cut2(1296, 263, 169, 123, -20, -13, 54, 39);
       else if (item === "none") glove(c);

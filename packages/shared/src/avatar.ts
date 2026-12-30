@@ -1,3 +1,4 @@
+import { isClericLook, characterLook } from "./rules/cleric-look.ts";
 // (G11.61 · แชมป์ 30 ธ.ค. 2026 · เจ้าของสั่ง) หน้าตาของผู้เล่นคนหนึ่งในข้อความเดียว: อาชีพ ทรง สีผิว และของที่เห็นบนตัว
 // ใช้กับหน้าเพื่อน คำขอ โปรไฟล์ ปาร์ตี้ คำเชิญ แลกของ และประลอง · เซิร์ฟเวอร์เป็นผู้บอก เครื่องผู้เล่นไม่เดาอาชีพ
 // รูป: "อาชีพ|ทรง:สีผม:สีผิว|หมวก|เสื้อ|กางเกง|มือขวา|มือซ้าย" · ข้อความเดียวกัน = ภาพเดียวกัน จึงใช้เป็นกุญแจเก็บภาพได้
@@ -30,8 +31,8 @@ export function avatarOfPlayer(p: {
   mageTrial?: boolean;
   gear?: { get(slot: string): string | undefined } | undefined;
 }): string {
-  const job: AvatarJob = p.novice ? "novice" : p.appearance==="cleric.sun" ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
-  return avatarText(job, p.appearance, (slot) => p.gear?.get(slot));
+  const job: AvatarJob = p.novice ? "novice" : isClericLook(p.appearance) ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
+  return avatarText(job, characterLook(typeof p.appearance==="string" ? p.appearance : undefined), (slot) => p.gear?.get(slot));
 }
 
 /** ข้อความที่อ่านไม่ได้ (เซิร์ฟเวอร์รุ่นเก่าไม่ส่ง) = undefined: หน้าจอไม่บอกอาชีพและไม่เดาภาพ */

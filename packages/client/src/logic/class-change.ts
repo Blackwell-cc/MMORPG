@@ -1,3 +1,4 @@
+import { isClericLook } from "@upclass/shared/rules/cleric-look.ts";
 /**
  * (G5.91 แชมป์ 25 ธ.ค. 2026 · เจ้าของสั่งหลังลองเล่นรอบ 4) เปลี่ยนอาชีพสดในฉากเดิม ไม่โหลดหน้าใหม่
  * ตรรกะล้วน (ไม่มี DOM ไม่มี Phaser): จับการเปลี่ยนอาชีพจากสถานะผู้เล่น (novice → archerTrial / mageTrial / นักดาบ)
@@ -18,7 +19,7 @@ export type JobKey = "novice" | "warrior" | "archer" | "mage" | "assassin" | "cl
 /** อาชีพที่เห็นจากสถานะผู้เล่น (PlayerState: novice archerTrial mageTrial) */
 export function jobKeyOf(p: { appearance?: string; assassinTrial?: boolean; novice?: boolean; archerTrial?: boolean; mageTrial?: boolean }): JobKey {
   if (p.novice) return "novice";
-  return p.appearance==="cleric.sun" ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
+  return isClericLook(p.appearance) ? "cleric" : p.assassinTrial ? "assassin" : p.archerTrial ? "archer" : p.mageTrial ? "mage" : "warrior";
 }
 
 /** จังหวะ (วินาที) */

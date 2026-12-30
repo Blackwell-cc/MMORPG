@@ -1,3 +1,4 @@
+import { isClericLook } from "../rules/cleric-look.ts";
 import { WIND_ROLES } from "./windward-gear.ts";
 import { FIELD_GEAR } from "./field-catalog.ts";
 import { TRAINING } from "./training.ts";
@@ -29,7 +30,7 @@ export const HAND_RULES = {
 // G18.29: the current playable roles are Warrior by default, Mage and Archer.
 // All three share a provisional growth jobId. G5.1 must supply the actual role once enabled.
 export function equipmentClassOf(player: { appearance?:string; novice?: boolean; clericTrial?: boolean; assassinTrial?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
-  return player.novice ? "novice" : player.assassinTrial ? "assassin" : (player.clericTrial || player.appearance==="cleric.sun") ? "cleric" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
+  return player.novice ? "novice" : player.assassinTrial ? "assassin" : (player.clericTrial || isClericLook(player.appearance)) ? "cleric" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
 const MEADOW_HATS = {
