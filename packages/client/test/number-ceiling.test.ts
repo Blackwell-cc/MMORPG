@@ -157,7 +157,15 @@ test("G15.44 มอนชิดขอบบนจอ (ใต้กรอบม�
   const spot = placeNumber(m.x + 18, m.y - 96, 48, 31, mobBoxes(m), { maxLift: NUMBER_MAX_LIFT, side: numberSides(48), hud, rise: NUMBER_RISE });
   const flight = { x: spot.x - 24, y: spot.y - 31 - NUMBER_RISE, w: 48, h: 31 + NUMBER_RISE };
   for (const b of hud) assert.ok(!hit(b, flight), "พ้น HUD ตลอดทางที่ลอย");
-  assert.ok(Math.abs(spot.y - (m.y - 96)) + Math.abs(spot.x - (m.x + 18)) < 130, "ใกล้ตัวมอน");
+  // (G15.65) เดิม < 130 ตอนแถวไอคอนมี 6 ปุ่ม · ปุ่มที่ 7 ยื่นซ้ายอีก 62 px ช่องว่างข้างแถวจึงไกลขึ้นเท่ากัน
+  // ไล่ทุกจุด (ทีละ 1 หน่วย): ไม่มีที่พ้น HUD ที่ใกล้กว่า 130 เหลือเลย ไม่ว่าขึ้น ลง หรือข้าง → ยอมถึง 155 ไม่ใช่ปล่อยให้ทับ HUD
+  let nearest = Infinity;
+  for (let dx = -155; dx <= 155; dx++) for (let dy = -155 + Math.abs(dx); dy <= 155 - Math.abs(dx); dy++) {
+    const at = { x: m.x + 18 + dx - 24, y: m.y - 96 + dy - 31 - NUMBER_RISE, w: 48, h: 31 + NUMBER_RISE };
+    if (Math.abs(dx) + Math.abs(dy) < nearest && !hud.some((b) => hit(b, at))) nearest = Math.abs(dx) + Math.abs(dy);
+  }
+  assert.ok(nearest >= 130, `มีที่ว่างใกล้กว่า ${nearest}: กลับไปใช้เกณฑ์ 130`);
+  assert.ok(Math.abs(spot.y - (m.y - 96)) + Math.abs(spot.x - (m.x + 18)) < 155, "ใกล้ตัวมอน");
   // ทั้งแถบบนจอ: ทุกจุดที่ตัวมอนไม่อยู่ใต้ HUD · เทียบกับการค้นทุกจุด (ทีละ 4 หน่วย) ด้วยราคาเดียวกัน
   let worst = 0, n = 0;
   for (let sx = 40; sx <= W - 40; sx += 30) {

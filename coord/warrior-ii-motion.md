@@ -1,4 +1,6 @@
-# G5.134 โครง Warrior คลาส 2
+# G5.135 โครง Warrior คลาส 2
+
+รับขั้น 6 แล้ว · ขั้น 7 บน codex/warrior-ii-motion ใช้รหัส G5.135 แยกจาก Drake Ranger ที่ใช้ 134 บน main จอง previews/warrior-ii-* และข้อมูลท่ากับตัววาด Warrior ของเกม ห้ามใช้เซฟจริงในการทดลอง
 
 ขั้น 6 · Codex จอง codex/warrior-ii-motion สำหรับ previews/warrior-ii-field และจุดเชื่อมใน previews/warrior-ii-motion หลังรับขั้น 5 แล้ว ใช้ห้องทดลองแยก ไม่มีข้อมูลถาวร ขยับเลขเดิมในสาขาจาก G5.133 เพื่อเว้นให้ Drake Ranger ที่ใช้เลขนั้นบน main แล้ว
 
