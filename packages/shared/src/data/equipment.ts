@@ -1,3 +1,4 @@
+import { WIND_ROLES } from "./windward-gear.ts";
 import { FIELD_GEAR } from "./field-catalog.ts";
 import { TRAINING } from "./training.ts";
 // อุปกรณ์ที่สวมได้ · ขั้น B ของระบบอุปกรณ์ (วง 1) · 14 ธันวาคม 2026
@@ -11,7 +12,7 @@ import { ITEM } from "./items.ts";
 export { EQUIP_SLOTS, type EquipSlot } from "../protocol.ts";
 
 // G7.91 · Shared clothing, explicit class hats, and primary/secondary equipment slots.
-export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer" | "assassin";
+export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer" | "assassin" | "cleric";
 export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow" | "quiver" | "dagger" | "offDagger";
 
 export const HAND_RULES = {
@@ -27,8 +28,8 @@ export const HAND_RULES = {
 
 // G18.29: the current playable roles are Warrior by default, Mage and Archer.
 // All three share a provisional growth jobId. G5.1 must supply the actual role once enabled.
-export function equipmentClassOf(player: { novice?: boolean; clericTrial?: boolean; assassinTrial?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
-  return player.novice ? "novice" : player.assassinTrial ? "assassin" : (player.mageTrial || player.clericTrial) ? "mage" : player.archerTrial ? "archer" : "warrior";
+export function equipmentClassOf(player: { appearance?:string; novice?: boolean; clericTrial?: boolean; assassinTrial?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
+  return player.novice ? "novice" : player.assassinTrial ? "assassin" : (player.clericTrial || player.appearance==="cleric.sun") ? "cleric" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
 const MEADOW_HATS = {
@@ -51,6 +52,8 @@ export function classHatRole(id?: string) {
 }
 
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass | "cleric"): boolean {
+  const special=def.itemTypeId && WIND_ROLES[def.itemTypeId];
+  if (special && !special.includes(role)) return false;
   if (role === "cleric") role = "mage";
   if (def.itemTypeId === "guardian-sword" || def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
   const hatRole = classHatRole(def.itemTypeId);
@@ -64,8 +67,7 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
 
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
 export function activeEquipment(slot: string, id: string, role: EquipmentClass | "cleric"): boolean {
-  if (role === "cleric") role = "mage";
-  if (slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
+  if (!WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
   return !!def && def.slot === slot && allowsEquipment(def, role);
 }

@@ -1,3 +1,5 @@
+import { WIND_ROLES } from "@upclass/shared/data/windward-gear.ts";
+import type { EquipmentClass } from "@upclass/shared/data/equipment.ts";
 // อุปกรณ์ขั้น B ฝั่งเครื่องผู้เล่น (ตรรกะล้วน ไม่มี DOM/Phaser) · Session B 14 ธันวาคม 2026
 // ตารางสวมได้ · หมวดของอุปกรณ์ในกระเป๋า V88 · ข้อความไทยครบทุกเหตุ · ตัวส่ง/รับคำขอสวม/ถอด (ส่งครั้งละ 1 คำขอ ผลซ้ำไม่แจ้งซ้ำ ส่งซ้ำด้วยรหัสเดิม)
 // เลเวลต่ำสุดเป็นค่าทดลอง ยังไม่อนุมัติ เทสต์อ่านจากตาราง
@@ -21,7 +23,7 @@ test("equipStateOf: ไม่ใช่อุปกรณ์ = none · ไม่�
   assert.equal(equipStateOf(ITEM.trackerSword, def.minLevel).kind, "ok");
   for (const id of EQUIPMENT_ITEM_IDS) {
     const d = EQUIPMENT[id]!;
-    const role = classHatRole(id) ?? (d.hand === "quiver" || d.hand === "bow" ? "archer" : d.hand === "staff" || d.hand === "spellbook" ? "mage" : d.hand === "dagger" || d.hand === "offDagger" ? "assassin" : "warrior");
+    const role = (WIND_ROLES[id]?.[0] as EquipmentClass|undefined) ?? classHatRole(id) ?? (d.hand === "quiver" || d.hand === "bow" ? "archer" : d.hand === "staff" || d.hand === "spellbook" ? "mage" : d.hand === "dagger" || d.hand === "offDagger" ? "assassin" : "warrior");
     // เลเวลผู้เล่นเริ่มที่ 1: ชิ้นเลเวล 1 สวมได้ทันที ชิ้นอื่นต่ำกว่าขั้น 1 เลเวล = low
     assert.equal(equipStateOf(id, Math.max(1, d.minLevel - 1), role).kind, d.minLevel > 1 ? "low" : "ok", id);
     assert.equal(equipStateOf(id, d.minLevel, role).kind, "ok", id);

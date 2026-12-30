@@ -23,7 +23,6 @@ export const BLADE_HUNTS: Record<string,Record<string,readonly Blade[]>> = {
   "caravan-camp-01":{"camp-coal-pot":["camp"],"camp-red-bluff-bison":["camp"]},
   "windmill-bluff-01":{"mill-samara-scorpion":["mill"],"mill-mill-fist":["mill"]},
   "amber-root-01":{"grove-timber-sawyer":["amber"],"grove-heartroot-wraith":["amber"]},
-  "wind-rise-01":{"longwing-hornet":["wind"],"slate-pangolin":["wind"]},
 };
 const byArt=new Map(PAIRS.map(p=>[p.art,p.id]));
 const cached=new WeakMap<readonly DropChance[], Map<string,readonly DropChance[]>>();
@@ -44,7 +43,7 @@ export function fieldDrops(map:string,monster:Source):readonly DropChance[]{
   let budget=0;
   for(const d of drops){
     const p=weights.get(d)??0;
-    const share=d.pool==="equipment"?p*(map==="wind-rise-01" ? .025 : .20):0;
+    const share=d.pool==="equipment"?p*.20:0;
     budget+=share;
     rows.push({...d,selection:"exclusive",chance:p-share,winnerChance:p-share});
   }

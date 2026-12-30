@@ -1,3 +1,4 @@
+import { WIND_SPECIES, WIND_TYPES } from "./windward-monsters.ts";
 import { pollenTypeFor } from "./pollen-monsters.generated.ts";
 // (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) เจ้าของสั่ง 23 ธ.ค.: มอนครบทุกแมพที่เหลือ เยอะพอฟาร์มหลายสิบคน · หัวหน้าเลือกยืมมอนที่มีอยู่แล้ว
 // (เจ้าของยังไม่ตอบข้อเสนอ ใช้เป็นค่าตั้งต้น อยู่บนสาขาจนกว่าเจ้าของรับ) · แมพที่ยังไม่มีมอนเลย (ห้อง EmptyHuntingField)
@@ -1876,7 +1877,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     habitats: POLLEN_HABITATS, sites: POLLEN_SITES,
   }),
   "wind-rise-01": packedWild("wind-rise-01", {
-    band: [10, 14], entrance: "bells-path", low: { x: 3143, y: 3403 },
+    band: [36, 42], entrance: "bells-path", low: { x: 3143, y: 3403 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 330, side: 380 } },
     spotsPerMonster: 79,
     habitats: WIND_HABITATS, sites: WIND_SITES,
@@ -1971,12 +1972,37 @@ export function wildSiteDef(site: CrowdSite, respawnMs?: number): MonsterTypeDef
 }
 
 /** จุดของแมพนี้เป็นมอนในห้อง (รหัส <typeId>-x<เลขจุด> · เลขจุดไม่ซ้ำในแมพ) เกิดใหม่ FARM_CROWD_RESPAWN_MS · แมพที่ไม่อยู่ในรายการ = [] */
+// Keep the collision-tested pack and loose positions. Match the most isolated sites
+// first, so the two southern flocks don't claim each other's nearest neighbours.
+function windPopulation(sites: readonly CrowdSite[]) {
+  const remaining = new Set(sites);
+  const roster = new Map<CrowdSite,MonsterTypeDef>();
+  const capacity = WIND_SPECIES.map(()=>30);
+  while(remaining.size){
+    let chosen: CrowdSite|undefined, priority=-1, flock=0;
+    for(const site of remaining){
+      const options=WIND_SPECIES.map(({xy},i)=>({i,d:Math.hypot(site.x-65.28*xy[0],site.y-36.72*xy[1])}))
+        .filter(o=>capacity[o.i]).sort((a,b)=>a.d-b.d);
+      const first=options[0];
+      if(!first) throw Error("Wind Rise population exceeds profiles");
+      const gap=(options[1]?.d??10000)-first.d;
+      if(gap>priority){chosen=site;priority=gap;flock=first.i;}
+    }
+    if(!chosen) throw Error("Invalid wind site");
+    remaining.delete(chosen);
+    const ordinal=30-capacity[flock]!;
+    capacity[flock]=29-ordinal;
+    roster.set(chosen,WIND_TYPES[3*flock+ordinal%3]!);
+  }
+  return roster;
+}
+
 export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef; home: Point }[] {
   const map = WILD_CROWD[mapId];
   if (!map) return [];
   // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)
   const loose = map.packed ? looseSitesOf(mapId) : [];
-  const cavern = mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
+  const cavern = mapId==="wind-rise-01" ? windPopulation([...map.sites,...loose]) : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
   const localDef = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {

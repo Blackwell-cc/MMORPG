@@ -20,7 +20,8 @@ const clips:Record<string,string>={
 };
 export const crystalMonsterUrl=(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/crystal-cavern/monsters/${key}.png`;
 export const pollenMonsterUrl=(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/pollen-bells/monsters/${key}.png`;
-const atlasUrlOf=(typeId:string)=>typeId.startsWith("hollow.pb-")?pollenMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.cave-")?crystalMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.grove-")?groveUrl:typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
+export const windMonsterUrl=(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/wind-rise/monsters/${key}.png`;
+const atlasUrlOf=(typeId:string)=>typeId.startsWith("hollow.wr-")?windMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.pb-")?pollenMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.cave-")?crystalMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.grove-")?groveUrl:typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
 /** (G9.77) แผ่นภาพมอนป่าที่โหลดพลาด: ขอใหม่ (ต่อท้ายเลขรอบ ไม่ใช้แคชของครั้งที่พลาด) · คืนจำนวนที่ขอใหม่ */
 let sheetRetries=0;
 export function retryForestSheets():number{
@@ -69,8 +70,8 @@ export class ForestView extends SlimeView {
     }
   }
   // Approved camp heights use the 152-world-pixel crested Warrior, including plume.
-  override bodyHeight(){return ((this.art.key.startsWith("pb-")||this.art.key.startsWith("cave-"))?125.333/UNIT:this.art.key.startsWith("grove-")?136/UNIT:this.art.key.startsWith("mill-")?125/UNIT:this.art.key.startsWith("camp-")?152/UNIT:WARRIOR_HEIGHT_DEMO)*this.art.ratio;}
-  override barOffset(){return this.bodyHeight()+24+("lift" in this.art?this.art.lift/(this.art.key.startsWith("grove-")||this.art.key.startsWith("camp-")||this.art.key.startsWith("mill-")||this.art.key.startsWith("cave-")||this.art.key.startsWith("pb-")?UNIT:1):this.art.key==="stairs-gale-hawk"?34:0);}
+  override bodyHeight(){return ((this.art.key.startsWith("wr-")||this.art.key.startsWith("pb-")||this.art.key.startsWith("cave-"))?125.333/UNIT:this.art.key.startsWith("grove-")?136/UNIT:this.art.key.startsWith("mill-")?125/UNIT:this.art.key.startsWith("camp-")?152/UNIT:WARRIOR_HEIGHT_DEMO)*this.art.ratio;}
+  override barOffset(){return this.bodyHeight()+24+("lift" in this.art?this.art.lift/(this.art.key.startsWith("grove-")||this.art.key.startsWith("camp-")||this.art.key.startsWith("mill-")||this.art.key.startsWith("cave-")||this.art.key.startsWith("wr-")||this.art.key.startsWith("pb-")?UNIT:1):this.art.key==="stairs-gale-hawk"?34:0);}
   override tick(now:number){
     const result=super.tick(now);
     if(this.deadAt!==null && now-this.deadAt>.48)this.hidden=true;
@@ -82,7 +83,9 @@ export class ForestView extends SlimeView {
   override artProgress(){return sheetFraction(this.atlas);}
   override shadowScale(){return this.bodyHeight()/60;}
   protected override respawn(){super.respawn();this.burst=true;}
+  private soundAt=-Infinity;
   startStrike(now:number,elapsed:number,wind:number,id=""){
+    if(this.art.key==="wr-whale")this.soundAt=now-elapsed+wind;
     this.clock.onAction(id,(now-elapsed)*1000,(now-elapsed+wind)*1000);
   }
   override draw(c:CanvasRenderingContext2D,_img:WorldImages,now:number){
@@ -97,8 +100,18 @@ export class ForestView extends SlimeView {
     const step=this.moving&&!calm?Math.sin(now*15):0;
     const flight=a.key==="longwing-hornet";
     const jump=pose==="attack"&&!calm&&!stun?Math.sin(Math.PI*u):0;
-    const lift=(a.key.startsWith("grove-")||a.key.startsWith("camp-")||a.key.startsWith("mill-")||a.key.startsWith("cave-")||a.key.startsWith("pb-"))&&"lift" in a&&a.lift?a.lift/UNIT+(calm?0:Math.sin(now*5)*2):"lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
+    const lift=(a.key.startsWith("grove-")||a.key.startsWith("camp-")||a.key.startsWith("mill-")||a.key.startsWith("cave-")||a.key.startsWith("wr-")||a.key.startsWith("pb-"))&&"lift" in a&&a.lift?a.lift/UNIT+(calm?0:Math.sin(now*5)*2):"lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
     c.save();
+    if(a.key==="wr-whale" && !calm && !stun && !dying){
+      c.save();c.translate(this.x,this.y-h*.45);c.rotate(this.facingAngle);
+      for(const delay of [0,.55]){
+        const t=(now-this.soundAt-delay)*670/495;
+        if(t<0||t>1)continue;
+        c.globalAlpha=.45*(1-t);c.strokeStyle="#f6f5df";c.lineWidth=2;
+        c.beginPath();c.ellipse(t*495/UNIT,0,16/UNIT,(28+t*46)/UNIT,0,-1.4,1.4);c.stroke();
+      }
+      c.restore();
+    }
     c.translate(this.x+Math.cos(this.facingAngle)*jump*16,this.y+Math.sin(this.facingAngle)*jump*16);
     if(stun)paintBreak(c,0,0,h,stun,"back");
     c.save();

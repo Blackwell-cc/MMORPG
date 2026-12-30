@@ -1,3 +1,4 @@
+import { WIND_TYPES } from "./windward-monsters.ts";
 import {GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_MOVES} from "./guardian.ts";
 import { OAK_ID, OAK_NAME, OAK_MOVES } from "./oakheart.ts";
 import { POLLEN_TYPES } from "./pollen-monsters.generated.ts";
@@ -199,7 +200,7 @@ export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
   [GUARDIAN_ID]: GUARDIAN_BOSS,
   [SLIME_LEAF.typeId]: SLIME_LEAF,
   // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด · data/youngleaf.ts
-  ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES,...CRYSTAL_TYPES,...POLLEN_TYPES].map((t) => [t.typeId, t])),
+  ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES,...CRYSTAL_TYPES,...POLLEN_TYPES,...WIND_TYPES].map((t) => [t.typeId, t])),
 };
 
 /** (G6.3) ชนิดมอนที่ห้องทุ่ง (meadow-01) วาง: สไลม์ FIELD_SLIME_COUNT ตัว + มอนทุ่งใบอ่อนชนิดละ 3 (YOUNGLEAF_SITES) */

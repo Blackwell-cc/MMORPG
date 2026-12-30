@@ -81,6 +81,8 @@ export interface TurnSense {
 export interface PendingAttack {
   actionId: string;
   landed?: boolean;
+  // Wind Rise projectiles retain the original line and a per-pass contact ledger.
+  sweep?: { distance:number; pass:number; hit:Set<string>; turn:number; blocked?:boolean };
   move: MoveDef;
   startedAt: number;
   resolvesAt: number;
@@ -556,10 +558,11 @@ export class MonsterBrain {
     if (this.attack) {
       if (now >= this.attack.resolvesAt) {
         const attack = this.attack;
+        if(attack.sweep && this.windSweep(host,attack,now,rooted)) return;
         this.attack = null;
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
         if (!rooted && attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
-        host.resolveMonsterAttack(this, attack);
+        if(!attack.sweep) host.resolveMonsterAttack(this, attack);
         const key=this.def.codexKey;
         const first=attack.move!==this.def.followup?.move;
         if(key==="stairs-ringtail-civet" && attack.landed)
@@ -761,6 +764,10 @@ export class MonsterBrain {
     const area = attackArea(move, this.state, this.state.facing);
     const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession };
     if (area) attack.area = area;
+    if(this.def.codexKey==="wr-whale" || this.def.codexKey==="wr-wyrm"){
+      const target=host.targetablePlayer(targetSession);
+      attack.sweep={distance:0,pass:0,hit:new Set(),turn:182+(target?Math.hypot(target.x-this.state.x,target.y-this.state.y):0)};
+    }
     if (step.motion) {
       attack.motion = step.motion;
       attack.origin = { x: this.state.x, y: this.state.y };
@@ -791,6 +798,53 @@ export class MonsterBrain {
    * (G6.3) กระต่ายระหว่างง้าง: ครึ่งแรกถอยหลังตามทิศที่ล็อก (ห่างเป้า) ค้างไว้ แล้วช่วง 30% สุดท้ายกระโดดกลับถึงจุดเริ่ม
    * ชนของแล้วหยุดที่ขอบ (ไม่ทะลุ) · ฮิตตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้าง ไม่ใช่ตำแหน่งระหว่างถอย
    */
+  // Advance the two wave fronts or the actual dragon. Sweep the interval between
+  // server ticks, so stepping out of the original line always avoids the return.
+  private windSweep(host:MonsterHost,a:PendingAttack,now:number,rooted:boolean){
+    const sweep=a.sweep!, line=a.area;
+    if(line?.shape!=="rect")return false;
+    const ms=now-a.resolvesAt, dx=Math.cos(line.angle),dy=Math.sin(line.angle);
+    const contact=(from:number,to:number,index:number,width:number,pad:number)=>{
+      const beat=a.move.beats[index]!;
+      const strike:PendingAttack={...a,move:{...a.move,beats:[beat]},area:{
+        ...line,x:line.x+dx*(from-pad),y:line.y+dy*(from-pad),length:to-from+2*pad,width
+      }};
+      sweep.pass=index;
+      host.resolveMonsterAttack(this,strike);
+      if(strike.landed)a.landed=true;
+    };
+    if(this.def.codexKey==="wr-whale"){
+      const distance=ms*.67;
+      for(const index of [0,1]){
+        const delay=index*550*.67;
+        if(distance>=delay && sweep.distance-delay<495)
+          contact(Math.max(0,sweep.distance-delay),Math.min(495,distance-delay),index,148,16);
+      }
+      sweep.distance=distance;
+      return distance<495+550*.67;
+    }
+    if(rooted)return false;
+    const speed=.56, turn=sweep.turn;
+    const travel=Math.min(ms*speed,2*turn);
+    const advance=(to:number,index:number)=>{
+      const from=sweep.distance;
+      while(Math.abs(to-sweep.distance)>.001){
+        const step=clamp(to-sweep.distance,-5,5);
+        const x=this.state.x,y=this.state.y;
+        this.moveBy(host,dx*step,dy*step);
+        if(Math.hypot(this.state.x-x-step*dx,this.state.y-y-step*dy)>.2){
+          sweep.blocked=true;break;
+        }
+        sweep.distance+=step;
+      }
+      this.state.facing=line.angle+(index?Math.PI:0);
+      contact(Math.min(from,sweep.distance),Math.max(from,sweep.distance),index,108,20);
+    };
+    if(!sweep.pass)advance(Math.min(turn,travel),0);
+    if(!sweep.blocked && travel>turn)advance(2*turn-travel,1);
+    return !sweep.blocked && travel<2*turn;
+  }
+
   private hopBack(host: MonsterHost, attack: PendingAttack, now: number) {
     if (!attack.origin || attack.angle === undefined || attack.motion?.kind !== "hop-back") return;
     const span = Math.max(1, attack.resolvesAt - attack.startedAt);

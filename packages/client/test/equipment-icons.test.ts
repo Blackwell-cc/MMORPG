@@ -50,10 +50,18 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 224 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 224);
+test("(อุปกรณ์ ขั้น B) ไอคอน 247 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 247);
 
   for (const type of EQUIPMENT_ITEM_IDS) {
+    if(type.startsWith("wr-")){
+      const icon=pickItemIcon(type,48);
+      assert.deepEqual(icon,{kind:"art",url:"/art/wind-rise/items/"+type+".png"});
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      const bytes=readFileSync(new URL("../public"+icon.url,import.meta.url));
+      assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[256,256]);
+      continue;
+    }
     // (G7.138) มีดคู่ 21 แบบ: ภาพ PNG 256 ของ Codex ใช้ภาพเดียวกันทั้งสองมือ ไม่อยู่ใน manifest ชุด v93
     if(isPairedBlade(type)){
       const icon=pickItemIcon(type,48);

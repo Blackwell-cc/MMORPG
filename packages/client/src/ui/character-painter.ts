@@ -33,7 +33,9 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
   if (character.job === "cleric") {
     const cleric = await import("../art/world/cleric-art.ts");
     await cleric.ready();
-    cleric.drawPortrait(c,bits);
+    const deadline=performance.now()+12000;
+    while(!outfitReady(bits) && performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+    cleric.drawPortrait(c,bits,head);
     return;
   }
   if (character.job === "assassin") {
