@@ -15,7 +15,7 @@ $env:UPCLASS_HOLLOWWOOD='1'
 node --import tsx --test packages/client/test/guardian-look.test.ts packages/server/test/rooms/guardian.test.ts packages/server/test/equipment/assassin-maple.test.ts
 ```
 
-G17.3 เหลือตรวจหลายบัญชีและเสียงก่อนปล่อยรวม บันไดป่า V1 ไม่ผ่านทั้งสามแบบ · [รับ C จาก V2](../previews/forest-stairs-boss/) · G6.4 Codex ส่ง[ภาพเทียบ Warrior สามขนาดที่นาฬิกาแดด](../previews/forest-stairs-boss/compare.png) รอเลือกขนาดและสคริปต์เรนเดอร์ใน previews/forest-stairs-boss/ บน codex/guardian-runtime ไม่แตะรหัสเกมหรือข้อมูลผู้เล่น
+G17.3 เหลือตรวจหลายบัญชีและเสียงก่อนปล่อยรวม บันไดป่า V1 ไม่ผ่านทั้งสามแบบ · [รับ C จาก V2](../previews/forest-stairs-boss/) · G6.4 Codex ส่ง[ภาพเทียบ Warrior สามขนาดที่นาฬิกาแดด](../previews/forest-stairs-boss/compare.png) รับ 02 ขนาด 300% แล้ว พร้อมสคริปต์เรนเดอร์ใน previews/forest-stairs-boss/ บน codex/guardian-runtime ไม่แตะรหัสเกมหรือข้อมูลผู้เล่น
 
 ## G6.4 · คอและปกเสื้อผู้พิทักษ์วงปี รอบ 4
 
@@ -91,3 +91,5 @@ Codex · สาขา `codex/hollow-boss-size-a` · เฉพาะภาพน�
 
 ## G6.4 · รับ V4 และต่อบันไดป่า
 Codex ใช้ codex/guardian-runtime รวมชุด V4 ที่เจ้าของรับแล้วกับ G7.138 เฉพาะทางเชื่อมอุปกรณ์เดิมของ Guardian ใน packages และทดสอบ ไม่มีเลขฐานข้อมูล ข้อความหรือรหัสใหม่ ส่วนบันไดป่าใช้ previews/forest-stairs-boss เฉพาะภาพให้เลือก
+
+G6.4 · Codex รับต่อบน codex/guardian-runtime ส่ง[ข้อเสนอราชินีและวิธีคำนวณ](../data/Monster/bosses/forest-stairs-01/) สำหรับคำนวณบอสใหม่กับ previews/forest-stairs-boss/README.md และกระดาน เจ้าของรับ C สูง 300% แล้ว ตัวเลขและท่ารอพิจารณา ไม่มีการจองไอดีเกม โปรโตคอลหรือฐานข้อมูลใหม่
