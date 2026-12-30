@@ -1,11 +1,14 @@
+import {classLayers} from "./class-costume.ts";
 import {outfitLayers} from "./outfit-layers.ts";
 import {fittedHead,type CharacterHead} from "./character-look.ts";
 import {fieldCodes} from "../../logic/warrior-look.ts";
-import {FOREST_GEAR} from "@upclass/shared/data/field-catalog.ts";
-const windCodes=fieldCodes.filter((_,j)=>FOREST_GEAR[j]?.id.startsWith("wr-"));
+import {FOREST_GEAR} from "../../logic/warrior-look.ts";
+const fitting = import.meta.env?.MODE==="queen-fit";
+const windCodes=fieldCodes.filter((_,j)=>/^(wr-|fsq-)/.test(FOREST_GEAR[j]!.id));
 function dress(bits:number,head?:CharacterHead){
-  if(!windCodes.some(c=>c.matches(bits)))return art!.images;
-  const layers=outfitLayers({},bits,head?.key);
+  if(!fitting && !windCodes.some(c=>c.matches(bits)))return art!.images;
+  const gear=outfitLayers({},bits,head?.key);
+  const layers=fitting?classLayers(gear,bits):gear;
   return Object.assign({},art!.images,{wind:layers,customHead:fittedHead(head,layers)});
 }
 import { byId, keyOf, recoveryMs, type Id } from "@upclass/shared/data/cleric-plan.ts";
@@ -40,6 +43,10 @@ function kitFor(bits:number) {
   if(bits & (2|OUTFIT_03.legs)) { k.legs="linen";k.boots="leather"; }
   if(bits & MEADOW_HANDS.staff) k.right="staff";
   if(bits & MEADOW_HANDS.book) k.left="book";
+  if(fitting){
+    if(!(bits & MEADOW_HANDS.staff))k.right="none";
+    if(!(bits & MEADOW_HANDS.book))k.left="none";
+  }
   return k;
 }
 export function drawPortrait(c:Ctx,bits=0,head?:CharacterHead) {

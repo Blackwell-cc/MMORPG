@@ -16,6 +16,9 @@ type HandFit =
   | { kind:"bow"; grip:Point; top:Point; bottom:Point; clip:string; offset?:number };
 
 export const FOREST_HAND_FITS: Record<string,HandFit> = {
+  "fsq-sword":{kind:"sword",worn:true},
+  "fsq-staff":{kind:"staff",worn:true},
+  "fsq-bow":{kind:"bow",grip:[94,114],top:[201,43],bottom:[82,216],offset:60,clip:"M0 0H256V51L200 49L85 214L110 240V256H0Z"},
   "guardian-dagger":{kind:"dagger"},
   "guardian-sword":{kind:"sword",worn:true},
   "guardian-staff":{kind:"staff",worn:true},
@@ -181,7 +184,7 @@ function guardianWeapon(kind:"sword"|"staff",image:Image):Painters{
     sword(c,r){
       const h=r.right.hand;
       c.save();c.translate(h.x,h.y);c.rotate((h.a-34)*rad);
-      c.drawImage(image,-35,-29,204,117);
+      c.drawImage(image,-35,-29,204,image.naturalHeight===202?125:117);
       c.restore();
     }
   };
