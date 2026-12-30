@@ -160,6 +160,7 @@ export class GuildPanel {
   private color: string = GUILD_COLORS[0];
   private search = "";
   private questTab: GuildQuestTab = "daily";
+  private readonly questScroll = new Map<GuildQuestTab, number>();
   private questView?: GuildQuestView;
   private scrollPositions = new Map<string, number>();
   private inviteName = "";
@@ -274,6 +275,9 @@ export class GuildPanel {
       this.deps.notice("มีคำเชิญเข้ากิลด์ใหม่");
     if (prior?.guild?.id !== next.guild?.id) {
       this.tab = "members";
+      this.questView?.destroy();
+      this.questView = undefined;
+      this.questScroll.clear();
       this.questTab = "daily";
       this.search = "";
       this.roleFilter = "all";
@@ -656,7 +660,7 @@ export class GuildPanel {
         select: (tab) => {
           this.questTab = tab;
         },
-      });
+      }, this.questScroll);
       this.questView = view;
       this.quest = () => view.update(this.snap!);
       this.quest();

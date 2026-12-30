@@ -69,7 +69,6 @@ export class GuildQuestView {
   private readonly summaryFill: HTMLElement;
   private readonly summaryCount: HTMLElement;
   private readonly tabs: HTMLButtonElement[] = [];
-  private readonly scroll = new Map<GuildQuestTab, number>();
   private snapshot?: GuildSnapshot;
   private key = "";
   private refreshRows: (() => void)[] = [];
@@ -79,6 +78,7 @@ export class GuildQuestView {
     host: HTMLElement,
     private tab: GuildQuestTab,
     private readonly deps: Deps,
+    private readonly scroll: Map<GuildQuestTab, number>,
   ) {
     const nav = element(host, "nav", "gqv-tabs");
     nav.setAttribute("aria-label", "ประเภทภารกิจกิลด์");
@@ -109,6 +109,7 @@ export class GuildQuestView {
     (this.timer as unknown as { unref?: () => void }).unref?.();
   }
   destroy(): void {
+    this.scroll.set(this.tab, this.list.scrollTop);
     clearInterval(this.timer);
     if (this.tab === "rewards") itemTip().hide();
   }

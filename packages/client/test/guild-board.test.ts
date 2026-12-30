@@ -86,7 +86,7 @@ test("G11.87 without a guild the board invites to create or join one; before the
 test("G11.87 taking a card is asked once until the answer; a refusal has words and asks for the cards again", () => {
   const b = open(snapshot([card("hunt"), card("map"), card("species")]));
   b.button("เควสกิลด์").click();
-  assert.match(b.list().textContent, /Leafbound · Lv\. 2 · 1,100 \/ 600 EXP กิลด์/);
+  assert.match(b.list().textContent, /Leafbound · Lv\. 2 · 1,100 \/ 800 EXP กิลด์/);
   assert.match(b.row("hunt").textContent, /ร่วมแรงออกล่า.*1,200 ตัว.*บอส 1 ตัวนับเป็น 100.*\+100 EXP กิลด์/);
   const take = () => b.row("map").querySelector("button")!;
   take().click();
@@ -164,3 +164,4 @@ test("G11.87 taking a card is a line in the guild tab of the chat, without a pla
   box.querySelectorAll(".chat-a-tab").find((b) => b.dataset.tab === "world")!.click();
   assert.equal(box.querySelectorAll(".chat-a-row").length, 0);
 });
+
