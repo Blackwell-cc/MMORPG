@@ -14,6 +14,8 @@ import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { ChatRate } from "@upclass/shared/rules/chat.ts";
 import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { getServices } from "../services.ts";
+import { S2C } from "@upclass/shared";
+import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import type { PartyRoomLink, SeatView } from "../party/party-service.ts";
 import { getChatService } from "../chat/chat-service.ts";
 import { huntingGround } from "./guild-offers.ts";
@@ -91,6 +93,7 @@ class Round {
     return {
       selfId: s.playerId,
       ...(m ? this.#guild(m.id) : { members: [] }),
+      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId) } : {}),
       invites: this.db.invites(s.playerId, this.now),
       ranking: ranking ? (this.#ranking ??= this.db.ranking()) : [],
     };
@@ -130,7 +133,7 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
   };
 /** The block without what guildProgress carries. */
 const blockKey = (v: GuildSnapshot) =>
-  JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking]);
+  JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking, v.levelGiftClaimed]);
 /** All a player with the window closed needs: guild chat on or off, and the invitation count. */
 const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.invites]);
 
@@ -325,6 +328,16 @@ export function handleGuildAction(
         break;
       case "roles":
         result = db.roles(id, msg.officerName, msg.memberName);
+        break;
+      case "emblem":
+        result = db.emblem(id, msg.emblem);
+        break;
+      case "claimLevelGift":
+        result = db.claimLevelGift(id, now);
+        if (result.ok)
+          void inventorySnapshot(getServices(), id)
+            .then(inventory => room.send(sessionId, S2C.inventory, inventory))
+            .catch(err => console.error("[guild] gift inventory", err));
         break;
       case "takeQuest":
       case "dropQuest": {

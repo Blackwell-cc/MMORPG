@@ -1,0 +1,72 @@
+[
+  {
+    "id": "f1",
+    "title": "เข้าแมพ plum-ridge-01 จอโหลดหาย",
+    "ok": true,
+    "detail": {
+      "map": "plum-ridge-01"
+    }
+  },
+  {
+    "id": "g1",
+    "title": "ยืนกลางฝูงที่แน่นที่สุด: เฟรมเรต · ภาพ g1-densest",
+    "ok": true,
+    "detail": {
+      "crowd": {
+        "x": 5529,
+        "y": 2654,
+        "n": 14
+      },
+      "stand": {
+        "x": 5529,
+        "y": 2654
+      },
+      "stop": "arrived",
+      "fps": 109,
+      "hp": {
+        "hp": 206,
+        "maxHp": 676,
+        "level": 49
+      }
+    }
+  },
+  {
+    "id": "g2",
+    "title": "AUTO ที่จุดแน่นสุด 25 วินาที: ฆ่าได้ ไม่มีมอนเติมเลือด ไม่มีมอนค้าง AUTO ไม่ปิดเอง ตัวละครไม่ล้ม",
+    "ok": true,
+    "detail": {
+      "config": {
+        "radius": 15,
+        "targets": 18
+      },
+      "avoid": [],
+      "levelInGame": 49,
+      "kills": 3,
+      "expGained": 187,
+      "refills": [],
+      "stuck": [],
+      "respawns": [
+        {
+          "id": "hollow.pr-seed.41-l71",
+          "ms": 7311,
+          "fromPlayer": 131
+        }
+      ],
+      "autoOffAt": [],
+      "minPlayerHp": 112,
+      "playerDown": false
+    }
+  },
+  {
+    "id": "f9",
+    "title": "ไม่มี error ในหน้าเว็บ",
+    "ok": true,
+    "detail": "ไม่มี"
+  },
+  {
+    "id": "f9h",
+    "title": "ไม่มีไฟล์หาย",
+    "ok": true,
+    "detail": "ไม่มี"
+  }
+]
