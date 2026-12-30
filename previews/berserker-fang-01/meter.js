@@ -17,6 +17,11 @@ export async function boot(){
   ctx.clearRect(0,0,128,128)
   ctx.drawImage(img,img.naturalWidth/2+2,2,img.naturalWidth/4-4,img.naturalHeight/4-4,0,0,128,128)
   window.wheelIcon=icon.toDataURL()
+  if(typeof mountHowl==='function'){
+   ctx.clearRect(0,0,128,128)
+   ctx.drawImage(img,img.naturalWidth*.75+2,2,img.naturalWidth/4-4,img.naturalHeight/4-4,0,0,128,128)
+   window.howlIcon=icon.toDataURL()
+  }
  }
  const css=document.createElement('style')
  css.textContent=`
@@ -44,6 +49,7 @@ export async function boot(){
    line.lastChild.textContent=' 3 กงจักรคลั่ง'
    line.style.color='#ffdf8c'
    meter.append(line)
+   if(window.howlIcon)mountHowl()
   }
   css.textContent+='#fang-meter.on{display:grid;grid-template-columns:38px 1fr}#fang-meter.wolf{box-shadow:0 0 12px #5beae7;border-color:#abffef}'
  }

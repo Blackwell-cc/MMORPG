@@ -1,3 +1,5 @@
+import {howlMove} from './howl.mjs'
+export const howl=process.env.UPCLASS_BERSERKER_HOWL==='1'
 import {wheelMove,wheelSpeed,wheelPack} from './wheel.mjs'
 export const wheel=process.env.UPCLASS_BERSERKER_WHEEL==='1'
 import {move} from './rules.mjs'
@@ -9,6 +11,12 @@ export function sub(s,a,b){
  return s.replace(a,()=>b)
 }
 export function skills(s){
+ if(howl){
+  const old=s.match(/export const WARRIOR_VALOR: MoveDef = \{[\s\S]*?\n\};/)?.[0]
+  if(!old)throw Error('Check howl move')
+  s=sub(s,old,'export const WARRIOR_VALOR: MoveDef = '+JSON.stringify(howlMove)+';')
+  s=sub(s,'valor: ["เพิ่มพลังโจมตี", 6, 1, "%"]','valor: ["พลังและความเร็วโจมตี", 7, 2, "%"]')
+ }
  if(wheel){
   const old=s.match(/export const WARRIOR_STORM: MoveDef = \{[\s\S]*?\n\};/)?.[0]
   if(!old)throw Error('Check wheel move')
@@ -37,6 +45,10 @@ export function growth(s){
  }
  if(leap){
   s=sub(s,'name: "แทงเปิดทาง", kind: "active", startRank: 5, maxRank: 10, needs: null, mpCost: 12','name: "หมาป่าทะยาน", kind: "active", startRank: 1, maxRank: 5, needs: null, mpCost: 22')
+  if(howl){
+   s=sub(s,'name: "หมาป่าทะยาน", kind: "active", startRank: 1','name: "หมาป่าทะยาน", kind: "active", startRank: 3')
+   s=sub(s,'name: "ธงชัยนักรบ", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.hunt", rank: SKILL_STEP_RANK }, mpCost: 20','name: "หอนปลุกคลั่ง", kind: "buff", startRank: 1, maxRank: 5, needs: { skillId: "warrior.thrust", rank: 3 }, mpCost: 32')
+  }
   return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: null, mpCost: 16')
  }
  return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 16')
@@ -106,6 +118,21 @@ export function room(s){
   edit('h.move.moveId===Wolf.leapId?"wind"','(h.move.moveId===Wolf.leapId||h.move.moveId==="warrior.storm")?"wind"')
   edit('h.wolfLeap=h.move.moveId===Wolf.leapId;Fang.credit(rt,h,hit,this.now);if(h.wolfLeap)','Fang.credit(rt,h,hit,this.now,h.move.moveId===Wolf.leapId||h.move.moveId==="warrior.storm");if(h.move.moveId===Wolf.leapId)')
   edit('m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state)','m.alive && (h.move.moveId!=="warrior.storm"||!m.shieldedFrom(p)) && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state)')
+ }
+ if(howl){
+  // Use the existing non-damaging buff slot only in the isolated trial.
+  const banner=s.match(/if \(h.move.moveId === WARRIOR_VALOR.moveId\) \{[\s\S]*?\n    \}/)?.[0]
+  if(!banner)throw Error('Check banner adapter')
+  edit(banner,'if(h.move.moveId===Howl.howlId)return;')
+  edit('const starter = rt.growth.noviceTree;',`const starter = rt.growth.noviceTree;
+      if(!starter && base.moveId===Howl.howlId)event.howl=rt.howl=Howl.startHowl(rank,startAt);`)
+  edit('base.moveId==="warrior.storm") ? base','base.moveId==="warrior.storm"||base.moveId===Howl.howlId) ? base')
+  edit('Fang.fury(rt,this.now).atk','Fang.fury(rt,this.now).atk * Howl.howlPower(rt.howl,this.now)')
+  edit('Fang.fury(rt,this.now).speed','Fang.fury(rt,this.now).speed * Howl.howlPower(rt.howl,this.now)')
+  edit('PLAYER.walkSpeed * (duel','PLAYER.walkSpeed * Howl.howlWalk(rt.howl,this.now) * (duel')
+  edit('private defend(rt:PlayerRuntime,damage:number,health:number){','private defend(rt:PlayerRuntime,damage:number,health:number){damage=Howl.howlDamage(rt.howl,this.now,damage);')
+  edit('rt.banners.clear();','rt.banners.clear();rt.howl=undefined;')
+  s='import * as Howl from "'+new URL('./howl.mjs',import.meta.url).href+'";\n'+s
  }
  return 'import * as Fang from "'+new URL('./rules.mjs',import.meta.url).href+'";\n'+s
 }

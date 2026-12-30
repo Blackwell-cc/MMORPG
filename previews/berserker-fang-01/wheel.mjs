@@ -4,7 +4,7 @@ export const wheelPct=level=>60+5*(Math.max(1,Math.min(10,level))-1)
 export const wheelSpeed=.7
 export const wheelMove={
  moveId:wheelId,name:'กงจักรคลั่ง',actor:'player',targeting:'ellipse',telegraphed:false,
- durationMs:1880,cooldownMs:3500,radius:218,yScale:.72,
+ durationMs:1880,cooldownMs:7000,radius:218,yScale:.72,
  beats:[345,730,1115,1500].map((atMs,i)=>({
   atMs,swingAtMs:atMs-121,swingEndMs:atMs+95,damage:30,reach:218,
   push:i===3?26:0,hitStopMs:0,lunge:0

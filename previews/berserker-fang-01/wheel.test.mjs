@@ -21,7 +21,7 @@ test('both hosts use the same four hits, cost, ranks and cooldown',()=>{
  assert.match(def,/กงจักรคลั่ง.*startRank: 1, maxRank: 10.*warrior.skill1.*rank: 3.*mpCost: 28/)
  assert.match(def,/เขี้ยวขย้ำ.*startRank: 3/)
  assert.deepEqual(data.WARRIOR_STORM,wheelMove)
- assert.equal(wheelMove.cooldownMs,3500)
+ assert.equal(wheelMove.cooldownMs,7000)
  assert.deepEqual(wheelMove.beats.map(b=>b.atMs),[345,730,1115,1500])
  for(let rank=1;rank<=10;rank++){
   const base=data.WARRIOR_SKILL_DAMAGE_BASE
