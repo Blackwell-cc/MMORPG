@@ -76,6 +76,9 @@ import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mag
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
 import { ReviveChoice, dawnDropCount } from "../logic/revive-choice.ts";
+import { PartyRescuePanel, type RescueRow } from "../ui/party-rescue-panel.ts";
+import type { RescueNotice, RescueResult } from "@upclass/shared";
+import { DEATH } from "@upclass/shared/data/death.ts";
 import { mapArt } from "../art/hud/assets.ts";
 import { FpsBox } from "../debug/fps-box.ts";
 import { ActionGate, type ActionPlan } from "../logic/action-gate.ts";
@@ -517,8 +520,12 @@ export class FieldScene extends Phaser.Scene {
   private lastMinimapAt = 0;
   private readonly newRequestId = createRequestIdFactory();
   /** (G3.8) ล้มแล้วเลือก: ลุกตรงนี้ หรือกลับเมือง */
-  private readonly reviveChoice = new ReviveChoice((msg) => this.link.sendRevive?.(msg) ?? false, () => this.newRequestId());
+  private readonly reviveChoice = new ReviveChoice((msg) => this.link.sendRevive?.(msg) ?? false, () => this.newRequestId(), msg => this.link.sendRescue?.(msg) ?? false);
   private readonly chooseRevive = (mode: "here" | "town") => void this.reviveChoice.choose(mode, performance.now());
+  private readonly askRescue = () => void this.reviveChoice.askRescue(performance.now());
+  private readonly rescueNotices = new Map<string, RescueNotice>();
+  private readonly rescuePending = new Map<string, number>();
+  private rescuePanel?: PartyRescuePanel;
   private readonly bag = new Map<string, ItemStack>();
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน bag) */
   private forging?: ForgeMessage;
@@ -922,6 +929,7 @@ export class FieldScene extends Phaser.Scene {
       onClosed: () => this.storage.cancelBulk(),
     });
     this.storage.onChange((v) => this.storageWin?.update(v));
+    this.rescuePanel = new PartyRescuePanel(host, notice => this.assistRescue(notice));
     this.party = new PartyControl({
       link: this.link,
       hud: this.hud,
@@ -1171,6 +1179,11 @@ export class FieldScene extends Phaser.Scene {
         if (lost) { this.hud.notice(lost, "warn"); this.hud.addChat?.({ kind: "system", text: lost }); }
         if (e.inventory) this.onInventory(e.inventory);
       }),
+      l.on("rescueNotice", e => {
+        this.rescueNotices.set(e.playerId, e);
+        this.hud.addChat?.({ kind: "system", text: `[ปาร์ตี้] ${e.name} ขอให้เพื่อนช่วยชุบ` });
+      }),
+      l.on("rescueResult", e => this.onRescueResult(e)),
       l.on("forgeResult", e => {
         if (this.forging?.requestId !== e.requestId) return;
         this.forging = undefined;
@@ -1235,6 +1248,7 @@ export class FieldScene extends Phaser.Scene {
       this.storageWin?.destroy();
       this.storageWin = undefined;
       this.party.destroy();
+      this.rescuePanel?.destroy();
       this.social.destroy();
       this.naming?.destroy();
       this.chat?.destroy();
@@ -1623,7 +1637,8 @@ export class FieldScene extends Phaser.Scene {
   private updateRevive(state: FieldStateLike | undefined): void {
     const sid = this.link.sessionId;
     const mine = sid ? state?.players?.get(sid) : undefined;
-    const view = this.reviveChoice.frame({ self: mine, serverNow: this.serverNow, now: performance.now(), owned: dawnDropCount(this.bag.values()) })
+    this.updateRescue(state, mine);
+    const view = this.reviveChoice.frame({ self: mine, serverNow: this.serverNow, now: performance.now(), owned: dawnDropCount(this.bag.values()), party: (this.party?.brief()?.size ?? 0) > 1, partyId: this.party?.partyId() })
       ?? reviveView({ mapId: this.mapId, self: mine, serverNow: this.serverNow });
     // (G10.63) ยาขวดสุดท้ายหมด หรือล้มตอนไม่มียา: บอกให้ขายของแล้วซื้อยา หลังหน้าฟื้นปิดแล้วเท่านั้น
     if (mine) {
@@ -1635,7 +1650,44 @@ export class FieldScene extends Phaser.Scene {
     if (!view.show) return this.hud.setRevive(view, undefined);
     const cam = this.cameras.main;
     const p = this.selfPos() ?? (mine ? { x: mine.x, y: mine.y } : undefined);
-    this.hud.setRevive(view, p ? { x: (p.x - cam.worldView.x) * cam.zoom, y: (p.y - cam.worldView.y) * cam.zoom } : undefined, this.chooseRevive);
+    this.hud.setRevive(view, p ? { x: (p.x - cam.worldView.x) * cam.zoom, y: (p.y - cam.worldView.y) * cam.zoom } : undefined, this.chooseRevive, this.askRescue);
+  }
+
+  private updateRescue(state: FieldStateLike | undefined, mine: PlayerView | undefined): void {
+    const rows: RescueRow[] = [];
+    for (const [id, notice] of this.rescueNotices) {
+      if (this.serverNow >= notice.expiresAt || this.party?.partyId() !== notice.partyId || !this.party.isMember(id)) {
+        this.rescueNotices.delete(id);
+        this.rescuePending.delete(id);
+        continue;
+      }
+      let target: PlayerView | undefined;
+      state?.players?.forEach(p => { if (p.id === id) target = p; });
+      if (target && target.upAt >= notice.downAt && target.hp > 0) { this.rescueNotices.delete(id); continue; }
+      if (!mine || mine.hp <= 0) continue;
+      const near = !!target && !target.disconnected && target.hp <= 0 && Math.hypot(mine.x - target.x, mine.y - target.y) <= DEATH.partyRescueRange;
+      const pending = (this.rescuePending.get(id) ?? 0) > performance.now();
+      rows.push({ ...notice, seconds: Math.ceil((notice.expiresAt - this.serverNow) / 1000), enabled: near && !pending,
+        hint: pending ? "กำลังชุบชีวิต…" : near ? "พร้อมช่วยชุบ" : this.mapId !== notice.mapId ? `อยู่ที่ ${mapNameOf(notice.mapId)}` : "เข้าไปใกล้เพื่อนเพื่อชุบ" });
+    }
+    this.rescuePanel?.update(rows);
+  }
+
+  private assistRescue(notice: RescueNotice): void {
+    if ((this.rescuePending.get(notice.playerId) ?? 0) > performance.now()) return;
+    if (this.link.sendRescue?.({ requestId: this.newRequestId(), action: "assist", targetId: notice.playerId, downAt: notice.downAt })) {
+      this.rescuePending.set(notice.playerId, performance.now() + 2500);
+    }
+  }
+
+  private onRescueResult(result: RescueResult): void {
+    this.reviveChoice.onRescueResult(result);
+    if (result.action !== "assist") return;
+    if (result.targetId) this.rescuePending.delete(result.targetId);
+    if (result.ok) {
+      if (result.targetId) this.rescueNotices.delete(result.targetId);
+      this.hud.notice("ชุบชีวิตสำเร็จแล้ว", "good");
+    } else this.hud.notice(result.reason === "out-of-range" ? "เข้าไปใกล้เพื่อนเพื่อชุบ" : "ยังชุบชีวิตไม่ได้", "warn");
   }
 
   /** ท่าล้ม/ลุกของผู้เล่นคนนี้ตอนนี้ จาก downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ */

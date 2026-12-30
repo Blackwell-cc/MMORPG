@@ -1354,7 +1354,7 @@ export class ArtHud implements HudView {
   }
 
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา สเกลเดียวกับ HUD (--t ขนาด HUD 75–110%) */
-  setRevive(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: ReviveMode) => void): void {
+  setRevive(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: ReviveMode) => void, ask?: () => void): void {
     if (this.destroyed || (!view.show && !this.reviveCard)) return;
     // (G3.8) อยู่เหนือหน้าต่างที่เปิดค้าง (กระเป๋า ร้าน): มีเวลาเลือก 30 วินาที ต้องเห็นปุ่ม
     this.reviveCard ??= new ReviveCard(this.host);
@@ -1363,7 +1363,7 @@ export class ArtHud implements HudView {
       const { chat, menu } = blockRects(this.lastW, this.lastH, this.percent);
       lane = this.touchBar ? { left: 8, right: this.lastW - 8 } : { left: chat.x + chat.w + 10, right: menu.x - 10 };
     }
-    this.reviveCard.update(view, anchor, this.lastW, this.lastH, this.layoutNow?.css ?? 1, lane, choose);
+    this.reviveCard.update(view, anchor, this.lastW, this.lastH, this.layoutNow?.css ?? 1, lane, choose, ask);
   }
 
   destroy(): void {

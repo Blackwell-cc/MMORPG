@@ -127,7 +127,10 @@ import { loadLastSpot, loadLastVitals, SpotKeeper, standAt, type SpotPlayer } fr
 import { ATTACK_TURNS_BY_MAP, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { packSenseFor, turnSenseFor } from "./monster-pack.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
-import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDown, refuseRevive, waitDown, type DeathHost, type ReviveDecision } from "./death.ts";
+import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDown, partyRescueReady, rescueByParty, refuseRevive, waitDown, type DeathHost, type ReviveDecision } from "./death.ts";
+import { DEATH } from "@upclass/shared/data/death.ts";
+import { getPartyService } from "../party/party-service.ts";
+import type { RescueResult } from "@upclass/shared";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
 import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
@@ -425,6 +428,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     },
     [C2S.useItem]: (client: Client, msg: unknown) => this.handleUseItem(client, msg),
     [C2S.revive]: (client: Client, msg: unknown) => this.handleRevive(client, msg),
+    [C2S.rescue]: (client: Client, msg: unknown) => this.handleRescue(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดในทุ่งได้ · ล้มอยู่ = dead
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
@@ -3305,6 +3309,39 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       ? await this.inventoryOf(rt.playerId).catch((err) => void console.error("[FieldRoom] อ่านกระเป๋าไม่สำเร็จ", err)) : undefined;
     client.send(S2C.reviveResult, { ...result, ...(inventory ? { inventory } : {}) } satisfies ReviveResult);
     if (result.ok && inventory) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
+  }
+
+  /** A rescue is tied to a particular fall and current party, never to a client-supplied position. */
+  private handleRescue(client: Client, raw: unknown): void {
+    const msg = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+    const action = msg.action === "assist" ? "assist" : "request";
+    const requestId = isRequestId(msg.requestId) ? msg.requestId as string : "";
+    const targetId = typeof msg.targetId === "string" ? msg.targetId : undefined;
+    const reply = (ok: boolean, reason?: RescueResult["reason"]) => client.send(S2C.rescueResult, { requestId, action, ok, reason, targetId } satisfies RescueResult);
+    if (!requestId || (msg.action !== "request" && msg.action !== "assist") || typeof msg.downAt !== "number" || !Number.isSafeInteger(msg.downAt)) return reply(false, "bad-request");
+    const rt = this.runtimes.get(client.sessionId);
+    if (!rt || rt.state.disconnected) return reply(false, "busy");
+    this.now = this.readClock();
+    const service = getPartyService();
+    const partyId = service.partyIdOf(rt.playerId);
+    if (!partyId) return reply(false, "not-party");
+    if (action === "request") {
+      if (!partyRescueReady(this.deathHost, rt, msg.downAt)) return reply(false, "not-down");
+      if (rt.death.rescueParty === partyId && this.now - rt.death.rescueAskedAt < DEATH.partyRescueRetryMs) return reply(true);
+      const sent = service.notifyRescue({ partyId, playerId: rt.playerId, name: rt.state.name, mapId: this.state.mapId, downAt: rt.state.downAt, expiresAt: rt.state.townAt });
+      if (!sent) return reply(false, "no-helper");
+      rt.death.rescueParty = partyId;
+      rt.death.rescueAskedAt = this.now;
+      return reply(true);
+    }
+    if (rt.state.hp <= 0 || this.exits.isFrozen(rt.playerId, this.now)) return reply(false, "busy");
+    if (!targetId || targetId === rt.playerId || service.partyIdOf(targetId) !== partyId) return reply(false, "not-party");
+    const target = this.runtimeByPlayerId(targetId);
+    if (!target || target.death.rescueParty !== partyId || !partyRescueReady(this.deathHost, target, msg.downAt)) return reply(false, "not-down");
+    if (Math.hypot(rt.state.x - target.state.x, rt.state.y - target.state.y) > DEATH.partyRescueRange) return reply(false, "out-of-range");
+    if (!rescueByParty(this.deathHost, target, msg.downAt)) return reply(false, "busy");
+    this.sendToPlayer(target.playerId, S2C.rescueResult, { requestId, action: "assist", ok: true, targetId } satisfies RescueResult);
+    reply(true);
   }
 
   /** ลุกตรงที่ล้ม HP และมานาเต็ม · แมพล่าสุดกลับมาเป็นแมพนี้ */

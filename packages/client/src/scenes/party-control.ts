@@ -231,6 +231,10 @@ export class PartyControl {
     return this.view?.members.some((m) => m.playerId === playerId) ?? false;
   }
 
+  member(playerId: string) {
+    return this.view?.members.find((m) => m.playerId === playerId);
+  }
+
   /** รหัสปาร์ตี้ของเราตอนนี้ (ไม่มี = undefined) */
   partyId(): string | undefined {
     return this.view?.partyId || undefined;

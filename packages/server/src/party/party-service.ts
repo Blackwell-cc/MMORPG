@@ -204,6 +204,20 @@ export class PartyService {
     return party ? this.#view(party, this.#index(), this.#now()) : null;
   }
 
+  notifyRescue(notice: import("@upclass/shared").RescueNotice): number {
+    const party = this.#partyOf(notice.playerId);
+    if (!party || party.id !== notice.partyId) return 0;
+    const seats = this.#index();
+    let sent = 0;
+    for (const id of party.members.keys()) {
+      const seat = seats.get(id);
+      if (id === notice.playerId || !seat || seat.disconnected) continue;
+      seat.room.send(seat.sessionId, S2C.rescueNotice, notice);
+      sent++;
+    }
+    return sent;
+  }
+
   invitesFor(playerId: string): PartyInviteView[] {
     return this.#inviteViews(playerId, this.#index());
   }

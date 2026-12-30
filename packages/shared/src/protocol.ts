@@ -93,6 +93,7 @@ export const C2S = {
    * ส่งเฉพาะเมื่อ PlayerView.townAt ของเรามากกว่า 0 (เซิร์ฟเวอร์รุ่นเก่าไม่มีช่องนี้และไม่รู้จักข้อความนี้ จะตัดการเชื่อมต่อ)
    */
   revive: "revive",
+  rescue: "rescue",
   brewPotion: "brewPotion",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมของ 1 ชิ้นจากกระเป๋า · เซิร์ฟเวอร์หาช่องจากชนิดเอง · คำตอบ S2C.equipResult · ดู EquipMessage */
   equip: "equip",
@@ -420,6 +421,8 @@ export const S2C = {
   mapsSeen: "mapsSeen",
   /** (G3.7 แชมป์ 25 ธ.ค.) คำตอบของ C2S.revive และแจ้งเมื่อเซิร์ฟเวอร์ส่งกลับเมืองเอง · ดู ReviveResult */
   reviveResult: "reviveResult",
+  rescueNotice: "rescueNotice",
+  rescueResult: "rescueResult",
   brewPotionResult: "brewPotionResult",
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) คำตอบของ C2S.equip และ C2S.unequip · ดู EquipResult */
   equipResult: "equipResult",
@@ -948,6 +951,24 @@ export interface UseItemResult {
 
 /** here = ใช้หยาดรุ่งอรุณ 1 ชิ้นลุกตรงที่ล้ม · town = กลับไปเกิดที่เมือง */
 export type ReviveMode = "here" | "town";
+export type RescueMessage = { requestId: string; action: "request"; downAt: number }
+  | { requestId: string; action: "assist"; targetId: string; downAt: number };
+export interface RescueNotice {
+  partyId: string;
+  playerId: string;
+  name: string;
+  mapId: string;
+  downAt: number;
+  expiresAt: number;
+}
+export type RescueFailReason = "bad-request" | "not-down" | "not-party" | "no-helper" | "out-of-range" | "busy" | "not-here";
+export interface RescueResult {
+  requestId: string;
+  action: RescueMessage["action"];
+  ok: boolean;
+  reason?: RescueFailReason;
+  targetId?: string;
+}
 
 /** ส่งซ้ำหรือต่อใหม่แล้วส่งซ้ำด้วย requestId เดิม = ผลเดิม (repeated) ไม่หักของซ้ำ ไม่เสีย EXP ซ้ำ */
 export interface ReviveMessage {
