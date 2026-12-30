@@ -384,6 +384,27 @@ const MIGRATIONS: readonly string[] = [
     saved_at  INTEGER NOT NULL
   ) STRICT;
   `,
+  // Version 15 (G11.7): durable player guilds and the daily guild hunt.
+  `
+  CREATE TABLE IF NOT EXISTS guilds (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
+    description TEXT NOT NULL, emblem TEXT NOT NULL, color TEXT NOT NULL,
+    level INTEGER NOT NULL DEFAULT 1, exp INTEGER NOT NULL DEFAULT 0, total_exp INTEGER NOT NULL DEFAULT 0,
+    officer_name TEXT NOT NULL DEFAULT 'รองหัวหน้า', member_name TEXT NOT NULL DEFAULT 'สมาชิก',
+    quest_day TEXT NOT NULL, quest_count INTEGER NOT NULL DEFAULT 0, quest_goal INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS guild_members (
+    player_id TEXT PRIMARY KEY REFERENCES players(player_id), guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK(role IN ('leader','officer','member')), joined_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX IF NOT EXISTS guild_member_list ON guild_members(guild_id);
+  CREATE UNIQUE INDEX IF NOT EXISTS guild_one_leader ON guild_members(guild_id) WHERE role='leader';
+  CREATE TABLE IF NOT EXISTS guild_invites (
+    guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE, player_id TEXT NOT NULL REFERENCES players(player_id),
+    from_id TEXT NOT NULL REFERENCES players(player_id), expires_at INTEGER NOT NULL, PRIMARY KEY(guild_id,player_id)
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS guild_kill_receipts (guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE, kill_id TEXT NOT NULL, PRIMARY KEY(guild_id,kill_id)) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

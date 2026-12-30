@@ -1,3 +1,4 @@
+import type { GuildAction, GuildSnapshot, GuildResult } from "@upclass/shared/guild.ts";
 import type { InteractionEvent as PlayerInteractionEvent, InteractionRequest } from "@upclass/shared/player-interaction.ts";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import type { MapsSeenEvent } from "@upclass/shared";
@@ -69,6 +70,8 @@ export interface FieldStateLike {
 }
 
 export interface LinkEvents {
+  guildState: (e: GuildSnapshot) => void;
+  guildResult: (e: GuildResult) => void;
   boostState: (e:import("@upclass/shared/boosts.ts").BoostState)=>void;
   playerInteraction: (e: PlayerInteractionEvent) => void;
   fieldPatch: () => void;
@@ -246,6 +249,7 @@ export interface GameLink {
   sendBoost?(msg:import("@upclass/shared/boosts.ts").BoostAction):boolean;
   sendInteraction?(msg: InteractionRequest): boolean;
   sendFriend?(msg: FriendMessage): boolean;
+  sendGuild?(msg: GuildAction): boolean;
   /** (G11.16) ดูโปรไฟล์ (C2S.profile) */
   sendProfile?(msg: ProfileMessage): boolean;
 

@@ -20,7 +20,7 @@ const dump = (db: DatabaseSync, names: string[]) =>
   Object.fromEntries(names.map((n) => [n, db.prepare(`SELECT rowid AS _r, * FROM "${n}" ORDER BY rowid`).all().map((r) => JSON.stringify(r))]));
 
 test("G1.30 รุ่น 13 → 14: ทุกตารางเดิมเหมือนเดิมทุกช่อง ผู้เล่นเก่ายังไม่มีจุดยืน · ถอยเป็นรุ่น 13 ได้โดยเสียแค่จุดยืน แล้วขึ้นใหม่ได้", async (t) => {
-  assert.equal(SCHEMA_VERSION, 14);
+  assert.equal(SCHEMA_VERSION, 15);
   const saves = tempSaves(t);
   mkdirSync(dirname(saves.file), { recursive: true });
   const old = new DatabaseSync(saves.file, { enableForeignKeyConstraints: true });
@@ -37,7 +37,7 @@ test("G1.30 รุ่น 13 → 14: ทุกตารางเดิมเห�
   const s = saves.open();
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
-    assert.equal(version(raw), 14);
+    assert.equal(version(raw), 15);
     assert.deepEqual(dump(raw, names), rows, "ข้อมูลเดิมทุกแถวทุกช่อง (รวม updated_at)");
     assert.deepEqual(schemaOf(raw, names), schema, "โครงสร้างตารางเดิมไม่เปลี่ยน");
     assert.equal((raw.prepare("PRAGMA integrity_check").get() as { integrity_check: string }).integrity_check, "ok");
@@ -64,7 +64,7 @@ test("G1.30 รุ่น 13 → 14: ทุกตารางเดิมเห�
     assert.deepEqual(dump(back, names), rows, "ถอยแล้วข้อมูลอื่นครบ");
     assert.deepEqual(schemaOf(back, names), schema);
     migrate(back);
-    assert.equal(version(back), 14);
+    assert.equal(version(back), 15);
     assert.deepEqual(back.prepare("SELECT * FROM player_spots").all(), []);
     // ถอยแบบตั้งเลขรุ่นอย่างเดียว (ลืมลบตาราง) ก็ขึ้นใหม่ได้ และจุดเก่าไม่กลับมา
     back.exec("INSERT INTO player_spots VALUES ('vet', 'hollowwood-01', 1, 2, 3); PRAGMA user_version = 13;");

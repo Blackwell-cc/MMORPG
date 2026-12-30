@@ -22,7 +22,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
   // เปิดอ่านอย่างเดียว ต้องปิดก่อนตัวช่วยลบโฟลเดอร์ (Windows ลบไฟล์ที่เปิดอยู่ไม่ได้)
   const raw = new DatabaseSync(saves.file, { readOnly: true });
   try {
-    assert.equal(SCHEMA_VERSION, 14); // รุ่น 5 growth (main) · 6 ยา · 7 ตะกร้า · 8 สวมและถอด (อุปกรณ์ขั้น B 14 ธ.ค.) · 9 คลัง (N10 14 ธ.ค.) · 10 ตั้งชื่อ (G1.2 16 ธ.ค.) · 11 เพื่อน (G11.17 16 ธ.ค.)
+    assert.equal(SCHEMA_VERSION, 15); // รุ่น 5 growth (main) · 6 ยา · 7 ตะกร้า · 8 สวมและถอด (อุปกรณ์ขั้น B 14 ธ.ค.) · 9 คลัง (N10 14 ธ.ค.) · 10 ตั้งชื่อ (G1.2 16 ธ.ค.) · 11 เพื่อน (G11.17 16 ธ.ค.)
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
     const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     assert.deepEqual(tables.sort(), [
@@ -41,6 +41,10 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "friend_requests",
       "friend_results",
       "growth_requests",
+      "guild_invites",
+      "guild_kill_receipts",
+      "guild_members",
+      "guilds",
       "item_stacks",
       "item_use_requests",
       "name_requests",
@@ -132,7 +136,7 @@ test("G9.107 ตัวละครที่เล่นมาก่อนมี�
   // เปิดซ้ำไม่เติมซ้ำ (ลบแถวแล้วเปิดใหม่ แถวไม่กลับมา)
   const again = new DatabaseSync(saves.file);
   again.exec("DELETE FROM player_maps");
-  assert.equal((again.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 14);
+  assert.equal((again.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 15);
   again.close();
   s = saves.open();
   assert.deepEqual(await s.world.visitedMaps(a), []);
