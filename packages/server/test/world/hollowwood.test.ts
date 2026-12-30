@@ -24,7 +24,8 @@ test("G9.32 • forest access requires the server flag, south pass requires addi
   assert.ok(east.x > forest.width * .9 && west.x < field.width * .1);
   assert.equal(south.to, WEST_OPEN ? "forest-stairs-01" : null);
   assert.equal(checkLinks(south, forest)?.to ?? null, south.to);
-  assert.equal(forest.links!.length, WIND_OPEN ? 4 : PLUM_OPEN ? 3 : 2);
+  // (G6.104) ประตูฐาน 2 + ซุ้มรากไม้ของเนินเหมย 1 + ทางไปเนินรวงลม 1 · สองสวิตช์นี้แยกกันแล้ว (รุ่นที่เปิดอยู่มีเนินรวงลมแต่ไม่มีเนินเหมย = 3)
+  assert.equal(forest.links!.length, 2 + Number(PLUM_OPEN) + Number(WIND_OPEN));
   assert.equal(field.links!.find(l => l.id === "cave")!.to, null);
 });
 test("G9.32 • body and full rings fit, no re-entry or duplicate tickets", () => {

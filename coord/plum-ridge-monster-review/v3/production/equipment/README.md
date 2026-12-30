@@ -9,4 +9,4 @@
 - สร้างซ้ำ `py coord/plum-ridge-monster-review/v3/production/equipment/pack-gear.py` จาก root
 - ตรวจภาพ `node coord/plum-ridge-monster-review/v3/production/equipment/verify.cjs` โดยตั้ง UPCLASS_PLAYWRIGHT เป็นตำแหน่ง Playwright ในเครื่อง
 - ตรวจเซิร์ฟเวอร์ `node --import tsx --test packages/server/test/equipment/plum-45.test.ts packages/server/test/rooms/plum-monsters.test.mjs`
-- โอกาสดรอปรวม 0.24% ต่อมอนในเนินเหมยชายสน แจกเกรดจากกติกาเดิม ไม่มี schema หรือ protocol ใหม่ ชุดสวมใช้ UID เดิมของระบบ
+- เจ้าของปรับ 31 ธ.ค. ให้ดรอป Warrior เท่านั้น โอกาสดรอปรวม 0.24% ต่อมอนในเนินเหมยชายสน (2 ชิ้นต่อชนิด ชิ้นละ 0.12%) แจกเกรดจากกติกาเดิม ไม่มี schema หรือ protocol ใหม่ ชุดสวมใช้ UID เดิมของระบบ

@@ -29,7 +29,7 @@ const gearOdds = (table: readonly DropChance[], level: number | undefined) => [.
 const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (equipmentOf(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 175); // G6.103 หุบสนระฆังเก่า 13 แถว
+  assert.equal(types.length, 193); // G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
     assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
@@ -149,7 +149,7 @@ test("ราคารับซื้อ: ของทั่วไปแพงข
     }
     maps.set(key, m);
   }
-  assert.equal(maps.size, 11);
+  assert.equal(maps.size, 12); // G6.104 เพิ่มเนินเหมยชายสน (pr)
   for (const [key, m] of maps) {
     const cut = 1 - m.now / m.was;
     const loot = cut - m.gear / m.was;
@@ -158,6 +158,8 @@ test("ราคารับซื้อ: ของทั่วไปแพงข
     if(key==="wr")assert.ok(Math.abs(m.now/18-15.8577333333333)<1e-9);
     // (G6.103) หุบสนระฆังเก่าเปิดหลังลดของตกเหมือนกัน: ตรึงรายได้คาดหวังต่อตัวของที่เปิดจริงแทน
     else if (key === "bp") assert.ok(Math.abs(m.now / 13 - 15.96192307692311) < 1e-9, `bp ${m.now / 13}`);
+    // G6.104: Plum Ridge was released after the rate cut and now drops Warrior gear only.
+    else if (key === "pr") assert.ok(Math.abs(m.now / 18 - 18.528766666666666) < 1e-9, `pr ${m.now / 18}`);
     else assert.ok(cut > 0.14 && cut < 0.42, `${key} รายได้ลด ${(100 * cut).toFixed(1)}%`);
     assert.ok(loot < 0.15, `${key} ของทั่วไปทำให้รายได้ลด ${(100 * loot).toFixed(1)}%`);
   }
