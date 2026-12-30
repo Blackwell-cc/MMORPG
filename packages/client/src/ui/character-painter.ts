@@ -1,3 +1,4 @@
+import { noviceReady } from "../art/world/novice-outfit.mjs";
 // (G11.61 · แชมป์ 30 ธ.ค. 2026) ตัววาดตัวละครเต็มตัวตามอาชีพ ทรง และชุดจริง (388×524)
 // ย้ายมาจากหน้าเลือกตัวละคร (playtest/character-stages.ts G18.67 G18.78) โดยไม่เปลี่ยนวิธีวาด
 // ใช้ร่วมกัน: หน้าเลือกตัวละคร และภาพคนในหน้าเพื่อน โปรไฟล์ ปาร์ตี้ คำเชิญ แลกของ ประลอง (class-portrait.ts)
@@ -7,7 +8,7 @@ import { PORTRAIT_ART, worldArtUrl, type PortraitImages } from "../art/world/ass
 import { MageArt } from "../art/world/mage-art.ts";
 import { ArcherArt } from "../art/world/archer-art.ts";
 import { outfitReady } from "../art/world/outfit-layers.ts";
-import { lookBits, type WornGear } from "../logic/warrior-look.ts";
+import { lookBits, trainingCapOn, type WornGear } from "../logic/warrior-look.ts";
 
 // (G18.67) โหลดเฉพาะภาพที่ภาพตัวละครอ่าน (PORTRAIT_ART 1.7 MB) ไม่ใช่ทั้ง WORLD_ART (10.9 MB)
 let portraitArt:Promise<PortraitImages>|undefined;
@@ -34,7 +35,10 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
     const cleric = await import("../art/world/cleric-art.ts");
     await cleric.ready();
     const deadline=performance.now()+12000;
-    while(!outfitReady(bits) && performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,50));
+    while(!outfitReady(bits) || !noviceReady(bits) || (trainingCapOn(bits) && !head.hatSheet?.())) {
+      if(performance.now()>=deadline) throw new Error("Cleric equipment images unavailable");
+      await new Promise(resolve=>setTimeout(resolve,50));
+    }
     cleric.drawPortrait(c,bits,head);
     return;
   }

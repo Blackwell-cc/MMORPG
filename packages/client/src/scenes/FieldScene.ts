@@ -1023,6 +1023,10 @@ export class FieldScene extends Phaser.Scene {
       });
     }
     this.auto = new AutoControl(host, {
+      clericPortrait: () => {
+        const state = this.link.state;
+        return state && this.myView(state)?.clericTrial ? this.world.outfitPortrait?.()?.url : undefined;
+      },
       hud: this.hud, party: this.party, potions: this.potions,
       read: () => {
         const state = this.link.state;

@@ -36,7 +36,7 @@ export function makeBow(img, fitted=false){
   return function bow(c,r){
       const depth=Math.max(35,-(r.string?.x??-35))
       const flex=Math.min(1,(depth-35)/113)
-      const tipX=-34.7-33.33*flex*(96/144)**2
+      const tipX=(img.nockX??-34.7)-33.33*flex*(96/144)**2
       const vy=1-.12*flex
       const age=r.shot-444
       const vibrate=age>=0?6*Math.sin(age*.119)*Math.exp(-age/26):0

@@ -1,3 +1,4 @@
+import { DEFAULT_LOOK } from "@upclass/shared/avatar.ts";
 import { GuardianView,guardianCircles } from "./guardian-view.ts";
 import * as cleric from "./cleric-art.ts";
 import { OakView } from "./oak-view.ts";
@@ -694,7 +695,8 @@ export class ArtWorld implements WorldRenderer {
   selfLookItems(): { done: number; total: number } {
     const p = this.selfView();
     if (!p) return { done: 0, total: 0 };
-    return lookItems(p.look, trainingCapOn(p.rigBits), outfitReady(p.rigBits), noviceReady(p.rigBits));
+    const parts=lookItems(p.look, trainingCapOn(p.rigBits), outfitReady(p.rigBits), noviceReady(p.rigBits));
+    return this.mage.isCleric(p.id) ? {done:parts.done+Number(cleric.loaded()),total:parts.total+1} : parts;
   }
 
   /**
@@ -786,7 +788,7 @@ export class ArtWorld implements WorldRenderer {
   rangedPortrait(archer: boolean) {
     const self=this.selfView();
     if(self && this.mage.isCleric(self.id)){
-      const face=cleric.portrait();
+      const face=this.outfitPortrait();
       return face ? {...face, job:"Cleric" as const} : undefined;
     }
     const face = archer ? this.archer.portrait() : this.mage.portrait();
@@ -880,11 +882,35 @@ export class ArtWorld implements WorldRenderer {
     this.players.set(init.id, view);
     const world = this;
     let appearance: string | undefined;
-    // Legacy characters have no saved hair. Use a visual default only while
-    // wearing a closed cap, without writing it back to their character.
-    const syncLook = () => view.look.set(appearance || (trainingCapOn(view.rigBits)
+    // Legacy Clerics without saved hair use the same fallback as avatarOfPlayer
+    // so the hat can be fitted in the field too. No change to the save.
+    const syncLook = () => view.look.set(appearance || (this.mage.isCleric(init.id) ? DEFAULT_LOOK : trainingCapOn(view.rigBits)
       ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
       : undefined));
+    // Keep the previous complete look during a swap. A newer selection
+    // supersedes in-flight images, including when returning to empty slots.
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    let requested: number | undefined;
+    const setGear = (gear: WornGear | undefined) => {
+      const bits=lookBits(gear);
+      if (requested===bits && (pending || bits===view.rigBits)) return;
+      clearTimeout(pending);
+      pending=undefined;
+      const initial=requested===undefined;
+      const deadline=performance.now()+12000;
+      requested=bits;
+      const apply=()=>{
+        if (world.players.get(init.id)!==view || requested!==bits) return;
+        if (!initial && bits!==view.rigBits && world.mage.isCleric(init.id) && !world.gearReady(gear)) {
+          pending=performance.now()<deadline ? setTimeout(apply,80) : undefined;
+          return;
+        }
+        pending=undefined;
+        view.setGear(bits);
+        syncLook();
+      };
+      apply();
+    };
     return {
       setAssassinTrial: (enabled,step) => assassin.set(view,enabled,step),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
@@ -923,7 +949,7 @@ export class ArtWorld implements WorldRenderer {
       },
       // (G16.8) ของที่สวม → ชุดบนโครง V99g
       setForgeGlow: (level: number) => { view.forgeLevel = level; },
-      setGear: (gear: WornGear | undefined) => { view.setGear(lookBits(gear)); syncLook(); },
+      setGear,
       // (G5.19) ตั้งโล่ตามเซิร์ฟเวอร์
       setWard: (leftMs: number, rank: number) => view.rig.setWard(leftMs / 1000, rank, nowS()),
       // (G5.91) แสงเปลี่ยนอาชีพ · undefined = ไม่มี
@@ -933,6 +959,7 @@ export class ArtWorld implements WorldRenderer {
         else world.classFx.delete(init.id);
       },
       destroy: () => {
+        clearTimeout(pending);
         if (world.players.get(init.id) === view) {
           world.classFx.delete(init.id);
           world.mage.set(init.id, false);
