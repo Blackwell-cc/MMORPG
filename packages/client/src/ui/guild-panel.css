@@ -1293,17 +1293,35 @@
     width: 100%;
   }
 }
-/* Phones: 16px text so iOS does not zoom the page while typing, and fingers get 44px. */
+/* Phones held sideways: the page scrolls, so the menu and the roster keep a usable height. */
+@media (max-height: 520px) {
+  .gd-roster .gd-header {
+    min-height: 50px;
+    padding-block: 3px;
+  }
+  .gd-roster .gd-body {
+    overflow-y: auto;
+  }
+  .gd-roster-layout {
+    flex: none;
+    height: 262px;
+  }
+}
+/* Touch: 16px text so iOS does not zoom the page while typing, and a row's menu is as tall as the row. */
 .touch-ui .gd-window :is(input, textarea, select) {
   font-size: 16px;
 }
-.touch-ui .gd-window :is(.gd-button, .gd-gold, select, input) {
-  min-height: 44px;
+.touch-ui .gd-header {
+  padding-block: 6px;
 }
 .touch-ui .gd-header button {
   width: 44px;
   height: 44px;
 }
-.touch-ui .gd-colors button {
-  min-height: 40px;
+.touch-ui .gd-filter select {
+  max-width: 128px;
+}
+.touch-ui .gd-roster .gd-member-menu {
+  align-self: stretch;
+  height: auto;
 }
