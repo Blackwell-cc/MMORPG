@@ -2762,7 +2762,6 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const life = m.spawnSeq;
     const at = { x: m.state.x, y: m.state.y };
     m.die(this.now);
-    if (killerId) guildKill(killerId, `${this.roomId}:${m.id}:${life}`);
     for (const owner of this.runtimes.values()) if (owner.markFocus?.id === m.id) resetMark(owner);
 
     // (G7.21 · G11.3) ของตก: สิทธิ์ต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = คนทำดาเมจมากสุด

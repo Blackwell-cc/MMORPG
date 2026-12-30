@@ -1,6 +1,7 @@
 import { equipmentOf } from "./equipment.ts";
 import { ITEM } from "./items.ts";
-import { BONUS_KEYS, gearBonusTotals, trainingOf, type Bonus, type BonusTotals } from "./training.ts";
+import { BONUS_KEYS, gearBonusTotals, gearBonusOf, type Bonus, type BonusTotals } from "./training.ts";
+import {classTrainingBlade,level10ForgeMaterials,type ForgeMaterialNeed} from "./forge-materials.ts";
 
 // G8.10 Trial tuning: index is the CURRENT level. The server alone rolls and spends.
 // [success %, fee, shell shards, spores] · see tools/bron-forge-balance.mts
@@ -11,13 +12,14 @@ const steps = [
 ] as const;
 export const FORGE_MAX = steps.length;
 
-export function forgeStep(level: number) {
+export function forgeStep(level: number,itemTypeId?:string) {
   const step = steps[level];
   if (!Number.isInteger(level) || !step) return;
   const [chance, coins, rock, dust] = step;
   return {
     chance, coins, target: level + 1, failure: level >= 6 ? level - 1 : level,
-    materials: [{ id: ITEM.shellShard, qty: rock }, { id: ITEM.spores, qty: dust }].filter(m => m.qty > 0),
+    materials: level10ForgeMaterials(itemTypeId?(classTrainingBlade(itemTypeId)?10:equipmentOf(itemTypeId)?.minLevel):undefined,level,rock)
+      ?? ([{ id: ITEM.shellShard, qty: rock }, { id: ITEM.spores, qty: dust }].filter(m => m.qty > 0) as ForgeMaterialNeed[]),
   };
 }
 
@@ -25,9 +27,9 @@ export function forgeStat(id: string) {
   const def = equipmentOf(id);
   if (!def) return;
   const stat = def.hand === "staff" || def.hand === "spellbook" ? "matk"
-    : def.hand === "bow" || def.hand === "sword" ? "atk" : "def";
+    : def.hand === "bow" || def.hand === "sword" || def.hand === "dagger" ? "atk" : "def"; // มีดมือรองเพิ่ม DEF ตามค่าฐานของมัน (G7.140)
   const label = { atk: "พลังโจมตีกายภาพ", matk: "พลังโจมตีเวท", def: "พลังป้องกัน" }[stat];
-  return { stat, label, base: trainingOf(id)?.[stat] ?? 0, weapon: stat !== "def" } as const;
+  return { stat, label, base: gearBonusOf(id)?.[stat] ?? 0, weapon: stat !== "def" } as const;
 }
 
 /** (G8.35) ตีบวกเพิ่มค่าต่อขั้นนี้ในสถิติของชิ้น (forgeStat) · โบนัสพิเศษ +10 ยังเป็นข้อเสนอ ไม่อยู่ที่นี่ */
@@ -74,4 +76,5 @@ export type ForgeDecision = { requestId: string } & (
 export type ForgeResult = ForgeDecision & { inventory: import("../protocol.ts").InventorySnapshot };
 export interface ForgeLedger {
   commitForge(playerId: string, msg: ForgeMessage): Promise<ForgeDecision>;
+  reviewForgeTutorial?(playerId:string):Promise<boolean>;
 }

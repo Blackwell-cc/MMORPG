@@ -8,6 +8,7 @@ export const MAIN_QUEST_REACH = 140;
 export interface MainQuestPoint { id:string;mapId:string;x:number;y:number;label:string }
 export interface MainQuestRoute { lane:string;questId:string;title:string;mapName:string;category:string;status:"locked"|"available"|"active"|"ready"|"complete";minLevel:number;maxLevel:number;trackable:boolean }
 export interface MainQuestView {
+ forgePreparation?:{ore:number;common:number;coins:number;gear:boolean;reviewExisting:boolean};
  lane?:string;category?:string;routes?:MainQuestRoute[];completedQuestIds?:string[];
  questId:string;episode:number;title:string;status:"locked"|"available"|"active"|"ready"|"complete";
  objective?:{key:string;label:string;progress:number;goal:number;target:MainQuestPoint};
@@ -16123,6 +16124,7 @@ const luna=NPC_BY_ID.get("luna")!,kai=NPC_BY_ID.get("kai")!;
 const OLD_SIGN={x:4041,y:3476+40};
 export const MAIN_QUEST_POINTS:Record<string,MainQuestPoint>={
  ...MAIN_QUEST_REGIONAL_POINTS,
+ smith:{id:"smith",mapId:NPC_BY_ID.get("smith")!.mapId,x:NPC_BY_ID.get("smith")!.x,y:NPC_BY_ID.get("smith")!.y,label:NPC_BY_ID.get("smith")!.name},
  mina:{id:"mina",mapId:"town-01",x:clerk.x,y:clerk.y,label:"มีนา · เจ้าหน้าที่กิลด์"},
  luna:{id:"luna",mapId:luna.mapId,x:luna.x,y:luna.y,label:luna.name},
  "kai-return":{id:"kai-return",mapId:kai.mapId,x:kai.x,y:kai.y,label:kai.name},

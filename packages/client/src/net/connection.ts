@@ -1,4 +1,4 @@
-import { GUILD_ACTION, GUILD_RESULT, GUILD_STATE, type GuildAction, type GuildSnapshot, type GuildResult } from "@upclass/shared/guild.ts";
+import { GUILD_ACTION, GUILD_PROGRESS, GUILD_RESULT, GUILD_STATE, type GuildAction, type GuildProgress, type GuildSnapshot, type GuildResult } from "@upclass/shared/guild.ts";
 import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import type { MapsSeenEvent } from "@upclass/shared";
@@ -862,6 +862,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.friends, (e) => this.emitter.emit("friends", e));
     room.onMessage(S2C.friendResult, (e) => this.emitter.emit("friendResult", e));
     room.onMessage(GUILD_STATE, (e: GuildSnapshot) => this.emitter.emit("guildState", e));
+    room.onMessage(GUILD_PROGRESS, (e: GuildProgress) => this.emitter.emit("guildProgress", e));
     room.onMessage(GUILD_RESULT, (e: GuildResult) => this.emitter.emit("guildResult", e));
     room.onMessage(S2C.friendEvent, (e) => this.emitter.emit("friendEvent", e));
     room.onMessage(S2C.profileResult, (e) => this.emitter.emit("profileResult", e));

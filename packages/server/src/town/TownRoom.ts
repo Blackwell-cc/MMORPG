@@ -1,4 +1,4 @@
-import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
+import { handleMainQuest, sendForgeCount, sendMainQuest } from "../main-quest/room-main-quest.ts";
 import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 // ห้องเมือง "town-01" (ลานกิลด์ ฉากทดสอบ 1 จอ) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
 // ไม่มีมอน ไม่มีการต่อสู้ เดินด้วยกติกาเดียวกับทุ่ง (moveBody / nearestFree) เซิร์ฟเวอร์ตัดสินทุกอย่าง
@@ -916,6 +916,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       reply(client, decision, inventory, buyback);
       if (decision.ok) this.holderOf(rt.playerId, client).send(S2C.inventory, inventory);
       if (decision.ok && facts) for (const fact of facts(decision, requestId)) await tutorialFact(this.holderOf(rt.playerId, client), rt.playerId, fact, "TownRoom", TOWN_MAP_ID);
+      if(decision.ok)await sendForgeCount(this.holderOf(rt.playerId,client),rt.playerId);
     } catch (err) {
       console.error(`[TownRoom] ${label}ไม่สำเร็จ (ระบบบันทึก)`, err);
       this.reject(client, requestId, "save-error");

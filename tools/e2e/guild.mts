@@ -79,7 +79,12 @@ try {
   }
   await open(a);
   const dialog = a.locator("dialog.gd-window");
-  await dialog.locator('[data-gd-field="name"]').fill("Leafbound");
+  // Real key presses: the game itself listens for W A S D E O and the digits.
+  const place = () => a.evaluate(() => { const me = (window as any).__upclass.view().players.find((p: any) => p.self); return [me.x, me.y]; });
+  const stood = await place();
+  await dialog.locator('[data-gd-field="name"]').pressSequentially("Leafbound", { delay: 60 });
+  assert.equal(await dialog.locator('[data-gd-field="name"]').inputValue(), "Leafbound");
+  assert.deepEqual(await place(), stood, "typing a name does not walk the character");
   await dialog
     .locator('[data-gd-field="description"]')
     .fill("Friends who adventure together");

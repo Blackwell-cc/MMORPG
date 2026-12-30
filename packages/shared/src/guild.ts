@@ -34,6 +34,10 @@ export const GUILD_COLORS = [
 export type GuildRole = "leader" | "officer" | "member";
 export const GUILD_CAP = 10;
 export const GUILD_INVITE_MS = 5 * 60_000;
+/** Guild names use the character name rules (rules/player-name.ts), with at least this many visible letters. */
+export const GUILD_NAME_MIN = 2;
+export const GUILD_RANK_MAX = 15;
+export const GUILD_TEXT_MAX = 160;
 export const guildCapacity = (level: number) => 10 + (level - 1) * 2;
 export const guildQuestGoal = (level: number) => 30 + (level - 1) * 10;
 export const guildQuestExp = 100;
@@ -43,6 +47,8 @@ export const guildDay = (now: number) =>
 export const GUILD_ACTION = "guildAction";
 export const GUILD_STATE = "guildState";
 export const GUILD_RESULT = "guildResult";
+/** Hunt count and guild EXP only, for players who have the guild window open. */
+export const GUILD_PROGRESS = "guildProgress";
 export interface GuildIdentity {
   id: string;
   name: string;
@@ -82,8 +88,17 @@ export interface GuildSnapshot {
   quest?: { day: string; count: number; goal: number; exp: number };
   capacity?: number;
 }
+export interface GuildProgress {
+  level: number;
+  exp: number;
+  totalExp: number;
+  capacity: number;
+  quest?: GuildSnapshot["quest"];
+}
 export type GuildAction =
-  | { action: "sync" }
+  /** The whole block again · watch: the guild window is open, keep it up to date until "unwatch". */
+  | { action: "sync"; watch?: boolean }
+  | { action: "unwatch" }
   | {
       action: "create";
       name: string;

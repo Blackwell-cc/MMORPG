@@ -881,6 +881,7 @@ export class FieldScene extends Phaser.Scene {
       nextGoal:()=>{const lv=this.link.state?.players?.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf});},
       // ปุ่มเดียวกับรูปโปรไฟล์ซ้ายบน (กด C ได้ผลเดียวกัน)
       openCharacter:()=>document.querySelector<HTMLElement>('[data-hud="portrait"]')?.click(),
+      openShop:id=>this.requestInteract(id,performance.now(),this.link.status==="connected",true),
     });
     this.classPath = new ClassPathControl({
       jobId:()=>this.growthJob,level:()=>this.link.state?.players?.get(this.link.sessionId)?.level,mapId:()=>this.mapId,
@@ -1246,9 +1247,10 @@ export class FieldScene extends Phaser.Scene {
       l.on("roomChanged", () => this.party.resend()),
       l.on("friends", (e) => { this.social.onFriends(e); this.hud.setFriendRequests?.(e.incoming.length); }),
       l.on("guildState", e => this.guild?.update(e)),
+      l.on("guildProgress", e => this.guild?.progress(e)),
       l.on("guildResult", e => this.guild?.result(e)),
-      l.on("reconnected", () => this.link.sendGuild?.({action:"sync"})),
-      l.on("roomChanged", () => this.link.sendGuild?.({action:"sync"})),
+      l.on("reconnected", () => this.guild?.resync()),
+      l.on("roomChanged", () => this.guild?.resync()),
       l.on("friendResult", (e) => this.social.onFriendResult(e)),
       l.on("friendEvent", (e) => this.social.onFriendEvent(e)),
       l.on("profileResult", (e) => this.social.onProfileResult(e)),
@@ -3064,14 +3066,14 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** ขอคุย/เปิดกระดาน 1 ครั้ง (คำขอเดิมยังรอคำตอบอยู่ไม่ส่งซ้ำ) */
-  private requestInteract(npcId: string, now: number, connected: boolean): void {
+  private requestInteract(npcId: string, now: number, connected: boolean, shopOnly=false): void {
     if (!connected) {
       this.hud.notice(TH.notConnected, "warn");
       return;
     }
     // (G10.64) คลิกคนที่เควสหลักให้มาคุย (มีนา ไค ลูน่า) = เปิดบทเควสหลัก · คนอื่นคุยตามปกติ
     const mainPoint=this.mainQuest?.point;
-    if(mainPoint&&this.mainQuest?.near&&questPointNpc(mainPoint,this.npcs)===npcId){this.mainQuest.press();return;}
+    if(!shopOnly&&mainPoint&&this.mainQuest?.near&&questPointNpc(mainPoint,this.npcs)===npcId){this.mainQuest.press();return;}
     if (this.pendingInteracts.find((p) => p.npcId === npcId)) return;
     const requestId = this.newRequestId();
     if (!this.link.sendInteract({ requestId, targetId: npcId })) return;

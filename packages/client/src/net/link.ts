@@ -1,4 +1,4 @@
-import type { GuildAction, GuildSnapshot, GuildResult } from "@upclass/shared/guild.ts";
+import type { GuildAction, GuildProgress, GuildSnapshot, GuildResult } from "@upclass/shared/guild.ts";
 import type { InteractionEvent as PlayerInteractionEvent, InteractionRequest } from "@upclass/shared/player-interaction.ts";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import type { MapsSeenEvent } from "@upclass/shared";
@@ -71,6 +71,7 @@ export interface FieldStateLike {
 
 export interface LinkEvents {
   guildState: (e: GuildSnapshot) => void;
+  guildProgress: (e: GuildProgress) => void;
   guildResult: (e: GuildResult) => void;
   boostState: (e:import("@upclass/shared/boosts.ts").BoostState)=>void;
   playerInteraction: (e: PlayerInteractionEvent) => void;
