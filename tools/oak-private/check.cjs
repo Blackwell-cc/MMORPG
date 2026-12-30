@@ -1,7 +1,8 @@
 const {chromium}=require(process.env.UPCLASS_PLAYWRIGHT||"playwright");
 const {mkdirSync}=require("node:fs");
-const host="http://127.0.0.1:"+(Number(process.env.OAK_PORT||2694)+2700);
-const dir="node_modules/oak-qa/";
+const guardian=process.env.PRACTICE_BOSS==="guardian";
+const host="http://127.0.0.1:"+(Number(process.env.OAK_PORT||(guardian?2695:2694))+2700);
+const dir=guardian?"node_modules/guardian-qa/":"node_modules/oak-qa/";
 mkdirSync(dir,{recursive:true});
 (async()=>{
 const b=await chromium.launch({channel:"chrome",args:["--disable-background-timer-throttling"]});
@@ -25,7 +26,7 @@ try{
    const state=await read();
    if(t===16)await p.keyboard.press("7");
    if(t===25)await p.keyboard.press("2");
-   if(state.engaged===0 && t%4===0)await p.mouse.click(+(process.env.HIT_X||888),+(process.env.HIT_Y||269));
+   if(state.engaged===0 && t%4===0)await p.mouse.click(+(process.env.HIT_X||(guardian?910:888)),+(process.env.HIT_Y||(guardian?323:269)));
    if(t===12||t===34||t===70){console.log("status",JSON.stringify(state));await p.screenshot({path:dir+t+".jpg"});}
    await p.waitForTimeout(250);
  }

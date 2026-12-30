@@ -1,6 +1,6 @@
 import {QUEEN_ID,QUEEN_MOVES,QUEEN_NAME,QUEEN_COMBAT} from "./queen.ts";
 import { WIND_TYPES } from "./windward-monsters.ts";
-import {GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_MOVES} from "./guardian.ts";
+import {GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_COMBAT, GUARDIAN_MOVES} from "./guardian.ts";
 import { OAK_ID, OAK_NAME, OAK_MOVES, OAK_COMBAT } from "./oakheart.ts";
 import { POLLEN_TYPES } from "./pollen-monsters.generated.ts";
 import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "./forest-monsters.ts";
@@ -194,7 +194,7 @@ export const GUARDIAN_ATTACKS = GUARDIAN_MOVES.map((m):MoveDef=>({
 }));
 export const GUARDIAN_BOSS:MonsterTypeDef={
   ...OAK_BOSS, typeId:GUARDIAN_ID, codexKey:GUARDIAN_ID, name:GUARDIAN_NAME, element:"plant",level:17,
-  maxHp:210000,bodyRadius:60,exp:4200,chaseSpeed:58,shield:{max:32000,stunMs:4000,bonusPct:40}
+  maxHp:GUARDIAN_COMBAT.maxHp,bodyRadius:60,exp:4200,chaseSpeed:GUARDIAN_COMBAT.chaseSpeed,shield:{max:GUARDIAN_COMBAT.maxShield,stunMs:4000,bonusPct:40}
 };
 export const QUEEN_ATTACKS = QUEEN_MOVES.map((m):MoveDef=>({
   moveId:"queen."+m.id,actor:"monster",name:m.name,telegraphed:true,

@@ -193,6 +193,13 @@ test("G2.16 G12.25 ฉาก: Shift ไม่หยุดอะไร · นำ�
     assert.match(part(from, to), /this\.auto\.stop\("กลับมาควบคุมเอง"\);/, from);
 });
 
+test("Guardian V4 • face and hands are selectable, empty space is not",()=>{
+  const guardian={id:"guardian-hollowwood",x:400,y:500,alive:true};
+  assert.equal(monsterUnder({x:400,y:290},[guardian]),guardian.id);
+  assert.equal(monsterUnder({x:520,y:399},[guardian]),guardian.id);
+  assert.equal(monsterUnder({x:602,y:310},[guardian]),undefined);
+});
+
 test("Oakheart V4 • select enlarged face and sides without stealing nearer targets",()=>{
   const oak={id:"oakheart-slime",x:400,y:500,alive:true};
   const face={x:400,y:302};

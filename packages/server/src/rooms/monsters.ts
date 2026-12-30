@@ -1,3 +1,4 @@
+import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
 // สมองของมอน: เดินเล่น ไล่ผู้เล่น โจมตีตามวงท่า (ชน หรือทุบมีวงเตือน) ตาย และเกิดใหม่ · เจ้าของไฟล์: ลูกทีม ก
 // เซิร์ฟเวอร์เป็นผู้ตัดสินทั้งหมด ตัวเลขอยู่ใน @upclass/shared/data/slime.ts (ค่าทดลอง)
 
@@ -159,6 +160,12 @@ export class MonsterBrain {
   private attackReadyAt = 0;
   /** (G3.10) โล่แตกแล้ว: โล่กลับมาเต็มเวลานี้ (หลังสตันจากโล่แตกหาย SHIELD_FLOW.refillAfterStunMs) · 0 = ไม่รอ */
   private shieldRefillAt = 0;
+  private controlReadyAt = 0;
+
+  protected resetControl() {
+    this.controlReadyAt = 0;
+    this.shieldRefillAt = 0;
+  }
   private respawnAt = 0;
   /** (G6.106) ตายครั้งล่าสุดเมื่อไร */
   diedAt = 0;
@@ -254,6 +261,16 @@ export class MonsterBrain {
    * ฟื้นแล้วเริ่มง้างใหม่ได้ทันทีถ้าเป้ายังอยู่ในระยะ (ตาม rules.mjs: windup ใหม่ที่เวลาสิ้นสุดสตัน)
    */
   skillStun(at: number, durationMs: number) {
+    if (this.def.boss) {
+      // Shared across the raid. A blocked hit must never cancel a windup or spend its cooldown.
+      if (at < this.controlReadyAt || at < this.state.stunUntil) return;
+      const ms = Math.min(BOSS_CONTROL.maxSkillStunMs,
+        Math.round(durationMs * (100 - BOSS_CONTROL.skillStunResistancePct) / 100));
+      if (ms <= 0) return;
+      this.stun(at + ms);
+      this.controlReadyAt = at + ms + BOSS_CONTROL.immunityAfterStunMs;
+      return;
+    }
     this.stun(Math.max(this.state.stunUntil, at + durationMs));
   }
 
@@ -286,6 +303,7 @@ export class MonsterBrain {
   // The ring follows the original break window, never a separate crowd-control stun.
   shieldForHit(at:number,extraWindow=0) {
     const def=this.shieldDef;
+    if (this.def.boss && def && this.state.stunUntil > at && !this.inBreakWindow(at)) return {...def,bonusPct:0};
     return def && extraWindow && this.state.shield===0 && this.state.stunUntil>at &&
       this.inBreakWindow(at)
       ? {...def,bonusPct:def.bonusPct+extraWindow} : def;
@@ -293,6 +311,7 @@ export class MonsterBrain {
 
   shieldBroke(until: number) {
     this.stun(until);
+    if (this.def.boss) this.controlReadyAt = until + BOSS_CONTROL.immunityAfterStunMs;
     this.shieldRefillAt = until + SHIELD_FLOW.refillAfterStunMs;
   }
 
@@ -518,7 +537,7 @@ export class MonsterBrain {
     this.state.shield = max;
     this.state.shieldMax = max;
     this.state.stunUntil = 0;
-    this.shieldRefillAt = 0;
+    this.resetControl();
   }
 
   /** ผู้เล่นหลุดหรือตาย เลิกไล่คนนั้น */

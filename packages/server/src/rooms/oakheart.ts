@@ -3,7 +3,7 @@ import {QUEEN_BOSS,QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
 import {queenAim} from "./queen.ts";
 import { randomUUID } from "node:crypto";
 import type { AreaShape } from "@upclass/shared";
-import {GUARDIAN_ID,GUARDIAN_MOVES} from "@upclass/shared/data/guardian.ts";
+import {GUARDIAN_ID,GUARDIAN_MOVES,GUARDIAN_HOME,GUARDIAN_COMBAT,guardianBudget} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_MOVES, OAK_COMBAT, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { GUARDIAN_ATTACKS, GUARDIAN_BOSS, OAK_ATTACKS, OAK_BOSS } from "@upclass/shared/data/slime.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -95,7 +95,7 @@ export class OakBrain extends MonsterBrain {
   private actionIndex=0;
   private openedAt?:number;
   constructor(private host:MonsterHost, readonly calendar:OakCalendar, readonly visit:Visit){
-    const p=calendar.queen?QUEEN_HOME:calendar.guardian?{x:2940,y:2140}:clearings[visit.site]!;
+    const p=calendar.queen?QUEEN_HOME:calendar.guardian?GUARDIAN_HOME:clearings[visit.site]!;
     const def=calendar.queen?QUEEN_BOSS:calendar.guardian?GUARDIAN_BOSS:OAK_BOSS;
     super(calendar.queen?QUEEN_ID:calendar.guardian?GUARDIAN_ID:OAK_ID,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
   }
@@ -103,27 +103,6 @@ export class OakBrain extends MonsterBrain {
   override interrupt(){return false;}
   override root(){}
   override taunt(){}
-  // One immunity timer per encounter, shared by every attacker. A resisted
-  // hit must not interrupt a cast or spend the boss move cooldown.
-  private controlReadyAt=0;
-  override skillStun(at:number,durationMs:number){
-    if(this.def.typeId!==OAK_ID)return super.skillStun(at,durationMs);
-    if(at<this.controlReadyAt || at<this.state.stunUntil)return;
-    const ms=Math.round(durationMs*(100-OAK_COMBAT.skillStunResistancePct)/100);
-    if(ms<=0)return;
-    this.stun(at+ms);
-    this.controlReadyAt=at+ms+OAK_COMBAT.controlImmunityMs;
-  }
-  override shieldBroke(until:number){
-    super.shieldBroke(until);
-    if(this.def.typeId===OAK_ID)this.controlReadyAt=until+OAK_COMBAT.controlImmunityMs;
-  }
-  override shieldForHit(at:number,extraWindow=0){
-    const def=super.shieldForHit(at,extraWindow);
-    // Only a genuine BREAK grants the damage multiplier.
-    return this.def.typeId===OAK_ID && def && this.state.stunUntil>at && !this.inBreakWindow(at)
-      ? {...def,bonusPct:0} : def;
-  }
   override stun(until:number){
     if(this.attack)this.cooldown[this.actionIndex]=this.host.now+this.attack.move.cooldownMs;
     super.stun(until);
@@ -138,11 +117,12 @@ export class OakBrain extends MonsterBrain {
       s.hp+=hp-s.maxHp; s.maxHp=hp;
       s.shield+=shield-s.shieldMax; s.shieldMax=shield;
     }
-    if(this.def.typeId===OAK_ID && !this.damageBy.has(id) && this.alive){
+    if(!this.calendar.queen && !this.damageBy.has(id) && this.alive){
       this.openedAt??=this.host.now;
-      if(this.host.now-this.openedAt<OAK_COMBAT.openingMs){
+      const config=this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
+      if(this.host.now-this.openedAt<config.openingMs){
         // Preserve percentage progress, including a fully broken shield.
-        const s=this.state, next=oakBudget(this.damageBy.size+1);
+        const s=this.state, next=(this.calendar.guardian?guardianBudget:oakBudget)(this.damageBy.size+1);
         s.hp=Math.max(1,Math.floor(s.hp*next.maxHp/s.maxHp));
         s.shield=Math.floor(s.shield*next.shieldMax/s.shieldMax);
         Object.assign(s,next);
@@ -162,9 +142,10 @@ export class OakBrain extends MonsterBrain {
   }
   private phasePending=false;
   private resetArena(){
-    this.controlReadyAt=0;
+    this.resetControl();
     this.phasePending=false;
     this.openedAt=undefined;
+    if(this.calendar.guardian)Object.assign(this.state,guardianBudget(1));
     if(this.def.typeId===OAK_ID)Object.assign(this.state,oakBudget(1));
     if(this.calendar.queen){this.state.maxHp=QUEEN_COMBAT.maxHp;this.state.shieldMax=QUEEN_COMBAT.shield.max;}
     const s=this.state;
@@ -245,11 +226,27 @@ export class OakBrain extends MonsterBrain {
     const ready=(i:number)=>now>=this.cooldown[i]! && (i===0 || this.lastSkill!==i);
     let i=-1;
     if(this.calendar.guardian){
-      if(this.stage===2 && d<=215 && ready(4))i=4;
+      const [fist,fault,rings,,uproot]=GUARDIAN_MOVES;
+      if(this.stage===2 && d<=uproot.radius && ready(4))i=4;
       else if(this.stage>=1 && ready(3))i=3;
-      else if(targets.some(([,v])=>distance(s,v)>=158 && distance(s,v)<=260) && ready(2))i=2;
-      else if(d<=138 && ready(0))i=0;
-      else if(d<=560 && ready(1)){[sid,p]=targets.filter(([,v])=>distance(s,v)<=560).at(-1)!;i=1;}
+      else if(ready(2) && targets.some(([,v])=>distance(s,v)>=rings.innerRadius && distance(s,v)<=rings.outerRadius))i=2;
+      else if(ready(1)){
+        // The roots stop at the first solid obstacle. Publish that same length to all clients.
+        const target=[...targets].reverse().find(([,v])=>{
+          const dist=distance(s,v);
+          if(dist>fault.reach)return false;
+          const a=angleTo(s,v);
+          length=0;
+          for(let t=4;t<=fault.reach;t+=4){
+            const x=s.x+t*Math.cos(a),y=s.y+t*Math.sin(a);
+            if(distance({x,y},this.home)>this.def.leashRadius || isBlocked(host.collision,x,y,4))break;
+            length=t;
+          }
+          return length>=Math.max(40,dist);
+        });
+        if(target){[sid,p]=target;i=1;}
+      }
+      if(i<0 && d<=fist.reach && ready(0))i=0;
     }else if(this.stage+1>=OAK_MOVES[3].phase && ready(3)){
       // Aim at the biggest group of fighters. People hunting nearby who never hit the boss are not chosen.
       const count=(v:Point)=>targets.filter(([,other])=>distance(v,other)<=OAK_MOVES[3].radius).length;
@@ -272,7 +269,7 @@ export class OakBrain extends MonsterBrain {
     }
     const def=(this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES)[i]!;
     const move=(this.calendar.guardian?GUARDIAN_ATTACKS:OAK_ATTACKS)[i]!,pos={x:s.x,y:s.y};
-    const area:AreaShape=def.shape==="rect"?{...pos,shape:"rect",angle,length:this.calendar.guardian?def.reach:length,width:def.width}:
+    const area:AreaShape=def.shape==="rect"?{...pos,shape:"rect",angle,length,width:def.width}:
       def.shape==="cone"?{...pos,shape:"cone",angle,radius:def.reach,spread:def.angleDeg*Math.PI/180}:
       {shape:"circle",x:i===3?p.x:s.x,y:i===3?p.y:s.y,radius:"outerRadius" in def?def.outerRadius:def.radius};
     // Freeze both marks at windup. A shared action deals only one hit in their overlap.
@@ -280,7 +277,7 @@ export class OakBrain extends MonsterBrain {
     if(area.shape==="circle" && def.shape==="circles" && targets.length>1){
       const second=targets.at(-1)![1];area.second={x:second.x,y:second.y};
     }
-    if(this.def.typeId===OAK_ID && targets.some(([,v])=>!canEscapeOak(host.collision,area,v,def.windupMs))){
+    if(targets.some(([,v])=>!canEscapeOak(host.collision,area,v,def.windupMs))){
       // Retry shortly rather than casting an unavoidable pattern against terrain.
       this.cooldown[i]=now+750;
       return;

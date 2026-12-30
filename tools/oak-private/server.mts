@@ -5,6 +5,8 @@ import {fileURLToPath} from "node:url";
 import {createServer as vite} from "vite";
 import {Client} from "@colyseus/sdk";
 import {C2S,ROOM_FIELD} from "@upclass/shared";
+import {ROOM_HOLLOWWOOD} from "@upclass/shared/data/world.ts";
+import {GUARDIAN_ID,GUARDIAN_HOME} from "@upclass/shared/data/guardian.ts";
 import {OAK_ID} from "@upclass/shared/data/oakheart.ts";
 import {ITEM} from "@upclass/shared/data/items.ts";
 import {novicePlanCost,novicePointsEarned} from "@upclass/shared/rules/novice.ts";
@@ -20,33 +22,36 @@ import {applyServerSwitches,serverSwitchesFromEnv} from "../../packages/server/s
 import {calendarFor,clearings} from "../../packages/server/src/rooms/oakheart.ts";
 
 if(process.env.UPCLASS_ENV==="production"||process.env.UPCLASS_ACCOUNTS==="1")throw Error("Local practice only");
-const host="127.0.0.1",port=Number(process.env.OAK_PORT||2694),web=port+2700;
+const guardian=process.env.PRACTICE_BOSS==="guardian";
+if(guardian && process.env.UPCLASS_HOLLOWWOOD!=="1")throw Error("Enable UPCLASS_HOLLOWWOOD=1 for practice");
+const bossId=guardian?GUARDIAN_ID:OAK_ID, level=guardian?17:12;
+const host="127.0.0.1",port=Number(process.env.OAK_PORT||(guardian?2695:2694)),web=port+2700;
 const addr="http://"+host+":"+web;
 const base=fileURLToPath(new URL("../../packages/client",import.meta.url));
-const home=clearings[2]!,origin={x:home.x-260,y:home.y+14};
+const home=guardian?GUARDIAN_HOME:clearings[2]!,origin={x:home.x-(guardian?284:260),y:home.y+(guardian?-54:14)};
 const jobs=["warrior","archer","mage","assassin","warrior","archer","mage","assassin","warrior"];
 const names=["ต้นกล้า","สายลม","ลูน่า","เงาไม้","ศิลา","ปลายฝน","อรุณ","ราตรี","ภูผา"];
 let size=5,phase=1,field:any,owner="",round=0,starting=false;
 const bots=new Map<string,{i:number,key:string}>();
 const {mainQuest,tutorial,...saveWorld}=createDurableServices(":memory:",{sqlite:{checkpointWorker:false}});
 const save=saveWorld.save,growth=saveWorld.growth;
-const calendar=calendarFor(saveWorld);
+const calendar=calendarFor(saveWorld,guardian);
 const create=save.loadOrCreatePlayer.bind(save);
 const setup=new Map<string,Promise<void>>();
 save.loadOrCreatePlayer=async(key,name)=>{
   const p=await create(key,name),playerId=p.playerId;
   if(!setup.has(playerId))setup.set(playerId,(async()=>{
     const bot=bots.get(key),job=bot?jobs[bot.i]!:"warrior";
-    await saveWorld.world.setLastMap(playerId,"meadow-01");
-    await save.applyKillReward({rewardId:randomUUID(),playerId,expGained:0,newLevel:12,newExp:0});
-    const promoted=await growth.changeFirstClass!({playerId,jobId:job,level:12,requestId:randomUUID()});
+    await saveWorld.world.setLastMap(playerId,guardian?"hollowwood-01":"meadow-01");
+    await save.applyKillReward({rewardId:randomUUID(),playerId,expGained:0,newLevel:level,newExp:0});
+    const promoted=await growth.changeFirstClass!({playerId,jobId:job,level,requestId:randomUUID()});
     if(!promoted.ok)throw Error("Practice class: "+promoted.reason);
-    await save.applyKillReward({rewardId:randomUUID(),playerId,expGained:0,newLevel:12,newExp:0,jobExpGained:0,newJobLevel:12,newJobExp:0});
+    await save.applyKillReward({rewardId:randomUUID(),playerId,expGained:0,newLevel:level,newExp:0,jobExpGained:0,newJobLevel:level,newJobExp:0});
     // Complete the normal one-time skill-tree migration before assigning the practice build.
-    await loadEntryGrowth(playerId,12,"OakPractice");
-    const statsAdded={str:0,vit:5,dex:0,int:0,agi:0,luk:0,[job==="mage"?"int":job==="archer"?"dex":job==="assassin"?"agi":"str"]:18};
+    await loadEntryGrowth(playerId,level,"OakPractice");
+    const statsAdded={str:0,vit:guardian?9:5,dex:0,int:0,agi:0,luk:0,[job==="mage"?"int":job==="archer"?"dex":job==="assassin"?"agi":"str"]:guardian?25:18};
     const main=job==="mage"?"int":job==="archer"?"dex":job==="assassin"?"agi":"str";
-    while(novicePlanCost(statsAdded)>novicePointsEarned(12))statsAdded[main]--;
+    while(novicePlanCost(statsAdded)>novicePointsEarned(level))statsAdded[main]--;
     await growth.commitStats({playerId,requestId:randomUUID(),decide:()=>({ok:true,statsAdded,added:statsAdded,spent:novicePlanCost(statsAdded)})});
     if(job==="warrior"){
       const skillsLearned={"warrior.thrust":5,"warrior.skill1":1,"warrior.bash":2};
@@ -74,11 +79,15 @@ configureFieldRoom({playerSpawn:origin,playerSpawnJitter:0,slimeSpawns:[],youngl
 function spawn(){
   const now=Date.now();
   calendar.owner=field.roomId;
-  calendar.data={next:0,rolls:0,visit:{id:randomUUID(),site:2,arrives:now,ends:now+420000,engaged:false}};
+  calendar.data={next:0,rolls:0,visit:{id:randomUUID(),site:guardian?0:2,arrives:now,ends:now+420000,engaged:false}};
 }
 const game=createServer(saveWorld,{wrapRoom(Base,roomName){
-  if(roomName!==ROOM_FIELD)return Base;
+  if(roomName!==(guardian?ROOM_HOLLOWWOOD:ROOM_FIELD))return Base;
   return class extends Base{
+    fieldConfig(){
+      const cfg=super.fieldConfig();
+      return guardian?{...cfg,farmCrowd:false,playerSpawn:nearestFree(cfg.collision,origin.x,origin.y,PLAYER.bodyRadius),youngleafSites:[]}:cfg;
+    }
     async onCreate(options:any){
       await Base.prototype.onCreate.call(this,options);
       field=this;spawn();
@@ -163,19 +172,19 @@ function step(bot:any,b:any,now:number){
   const vx=evading?(run?bot.escape.x:0):Math.cos(angle)*speed,vy=evading?(run?bot.escape.y:0):Math.sin(angle)*speed;
   send(C2S.input,{seq:++bot.seq,moveX:vx,moveY:vy});
   if(!evading && d<(ranged?355:162) && now>=bot.attack){
-    send(C2S.attack,{requestId:randomUUID(),kind:"basic",aimX:Math.round(m.x),aimY:Math.round(m.y),targetId:OAK_ID});
+    send(C2S.attack,{requestId:randomUUID(),kind:"basic",aimX:Math.round(m.x),aimY:Math.round(m.y),targetId:bossId});
     bot.attack=now+200;
   }
 }
 function status(){
-  const b=field?.monster(OAK_ID),p=field?.state.players.get(owner);
+  const b=field?.monster(bossId),p=field?.state.players.get(owner);
   return {size,phase,ready:team.length,hp:b?.state.hp,max:b?.state.maxHp,shield:b?.state.shield,shieldMax:b?.state.shieldMax,
     engaged:b?.damageBy.size??0,left:Math.ceil(((calendar.data.visit?.ends??Date.now())-Date.now())/1000),
     player:p&&{hp:p.hp,max:p.maxHp,x:p.x,y:p.y},actors:field?[...field.state.players.values()].map((v:any)=>[v.name,v.hp,Math.round(v.x),Math.round(v.y),b?.damageBy.get(v.id)||0]):[]};
 }
 setInterval(()=>{
  if(!field||!owner)return;
- const b=field.monster(OAK_ID),p=field.state.players.get(owner);
+ const b=field.monster(bossId),p=field.state.players.get(owner);
  if(!b?.alive||!p||p.disconnected)return;
  const now=Date.now();
  if(!b.damageBy.size){
@@ -186,7 +195,7 @@ setInterval(()=>{
  }
  for(const bot of team)step(bot,b,now);
 },100);
-const html=readFileSync(new URL("./controls.html",import.meta.url),"utf8");
+const html=readFileSync(new URL("./controls.html",import.meta.url),"utf8").replace("ราชันรากโอ๊ก",guardian?"อสูรโพรงไม้บรรพกาล":"ราชันรากโอ๊ก");
 const app=await vite({root:base,cacheDir:base+"/../../node_modules/.vite-oak-private-"+port,
   server:{host,port:web,strictPort:true,hmr:false,watch:null,open:false},
   plugins:[{name:"oak-practice",transformIndexHtml(){return [{tag:"script",children:html,injectTo:"body"}]},
@@ -195,7 +204,7 @@ const app=await vite({root:base,cacheDir:base+"/../../node_modules/.vite-oak-pri
         if(req.headers.host!==host+":"+web){res.writeHead(403).end();return}
         const url=new URL(req.url!,addr);
         if(url.pathname==="/"&&!url.searchParams.has("play")){
-          res.writeHead(302,{Location:"/?play=1&name=ผู้กล้า&port=".replace("ผู้กล้า",encodeURIComponent("ผู้กล้า"))+port+"&slot=oak"+randomUUID().slice(0,8)}).end();return;
+          res.writeHead(302,{Location:"/?play=1&name=ผู้กล้า&port=".replace("ผู้กล้า",encodeURIComponent("ผู้กล้า"))+port+(guardian?"&map=hollowwood-01":"")+"&slot=oak"+randomUUID().slice(0,8)}).end();return;
         }
         if(url.pathname==="/oak-state"){res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify(status()));return}
         if(url.pathname==="/oak-reset"&&req.method==="POST"&&req.headers.origin===addr&&req.headers["x-practice"]==="oak"){
@@ -211,4 +220,4 @@ const app=await vite({root:base,cacheDir:base+"/../../node_modules/.vite-oak-pri
     }}]});
 await game.listen(port,host);
 await app.listen();
-console.log("Oakheart V4",addr);
+console.log(bossId,"V4",addr);
