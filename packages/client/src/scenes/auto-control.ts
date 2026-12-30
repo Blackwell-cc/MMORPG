@@ -205,7 +205,7 @@ export class AutoControl {
     const error = canHunt(config, skills);
     if (error) return error;
     if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
-    if (h.party.followingId() && !config.follow) return "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
+    if (h.party.followingId() && !config.follow) return config.hold ? "เลิกติดตามสมาชิกก่อน จึงยืนอยู่กับที่ได้" : "เปิดล่าตามสมาชิก หรือเลิกติดตามก่อน";
     return undefined;
   }
 
