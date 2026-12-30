@@ -42,6 +42,20 @@ test("G7.138 all 42 hand drops are reachable, symmetric, inside equipment budget
       }
     }
   }
+  // Native Wind Rise tables split main and off across different mobs. Compare
+  // their aggregate probabilities with the equal population of each species.
+  const wind=[0,0];
+  for(const {def} of wildCrowdPlans("wind-rise-01")){
+    const rows=fieldDrops("wind-rise-01",def);
+    assert.equal(rows,def.drops);
+    const odds=dropOdds(rows,def.level);
+    for(const [i,id] of ["wind-compass-dagger","wind-compass-dagger-off"].entries()){
+      const p=odds.get(id)??0;
+      if(p>0)available.add(id);
+      wind[i]=wind[i]!+p;
+    }
+  }
+  assert.ok(Math.abs(wind[0]!-wind[1]!)<1e-10);
   assert.equal(new Set(KNIVES.map(k=>k.id)).size,42);
   for(const k of KNIVES){
     assert.ok(available.has(k.id),k.id);

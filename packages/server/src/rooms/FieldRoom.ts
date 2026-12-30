@@ -368,7 +368,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return this.cfg.collision;
   }
   protected readonly runtimes = new Map<string, PlayerRuntime>();
-  private readonly grovePush = new WeakMap<PlayerRuntime,{start:number;x:number;y:number;distance:number}>();
+  private readonly pinchedUntil=new WeakMap<PlayerRuntime,number>();
+  private pinched(rt:PlayerRuntime){return this.now<(this.pinchedUntil.get(rt)??0);}
+  private readonly grovePush = new WeakMap<PlayerRuntime,{start:number;x:number;y:number;distance:number;ram?:boolean}>();
   private readonly monsterSlow = new WeakMap<PlayerRuntime,{until:number;factor:number}>();
   private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
   protected readonly monsterBrains = new Map<string, MonsterBrain>();
@@ -759,10 +761,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.archerTrial = progress.archerTrial;
     st.assassinTrial = progress.assassinTrial;
     st.jobLevel = progress.growth.jobLevel;
+    st.appearance = progress.clericTrial ? CLERIC_LOOK : progress.appearance ?? "";
     syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
     st.name = progress.name;
-    st.appearance = progress.clericTrial ? CLERIC_LOOK : progress.appearance ?? "";
     st.level = progress.level;
     st.exp = progress.exp;
     st.expToNext = expToNextLevel(progress.level);
@@ -1005,7 +1007,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (!rt) return;
     this.now = this.readClock();
     const duel = this.syncDuel(rt);
-    if (duel && (!duel.ready(this.now) || duel.stunUntil>this.now))
+    if (this.pinched(rt) || duel && (!duel.ready(this.now) || duel.stunUntil>this.now))
       return this.reject(client,requestIdOf(raw),"busy");
     let msg = parseAttack(raw);
     if (!msg) return this.reject(client, requestIdOf(raw), "bad-request");
@@ -1095,7 +1097,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.now = this.readClock();
     const p = rt.state;
     const duel=this.syncDuel(rt);
-    const busy = !!(duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now) || p.hp <= 0 || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId, this.now);
+    const busy = this.pinched(rt) || !!(duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now) || p.hp <= 0 || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId, this.now);
     const outcome = rt.dash.request(p, parseDash(raw), this.now, busy);
     if (outcome === "started") {
       // Dash ตัดท่าตีของตัวเอง: จังหวะที่ยังไม่โดนถูกยกเลิก ไม่อย่างนั้นท่าตีจะไปโดนจากจุดที่พุ่งไปถึง (ระยะตีเพิ่มได้ถึง 180) · รอเจ้าของยืนยัน
@@ -1298,7 +1300,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   protected flushBuffered(rt: PlayerRuntime) {
     const duel=this.syncDuel(rt);
-    if(duel && (!duel.ready(this.now) || duel.stunUntil>this.now)){rt.buffered=null;return;}
+    if(this.pinched(rt) || duel && (!duel.ready(this.now) || duel.stunUntil>this.now)){rt.buffered=null;return;}
     const msg = rt.buffered;
     if (!msg) return;
     if (rt.state.hp <= 0 || rt.state.disconnected) {
@@ -1322,7 +1324,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const p=rt.state, world=this.cfg.collision, radius=PLAYER.bodyRadius;
     const duel=this.duels.get(rt);
     if (p.disconnected || this.exits.isFrozen(rt.playerId,this.now)
-      || (duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now)) return;
+      || this.pinched(rt) || (duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now)) return;
     const targets=[...this.targets(rt).values()].filter(m=>m.alive && (!targetId || targetId===m.id)
       && distance(p,m.state)<=SHADOW_REACH && !m.shieldedFrom(p) && lineOfSight(world,p,m.state))
       .sort((a,b)=>distance(p,a.state)-distance(p,b.state));
@@ -3056,7 +3058,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (ลูกทีม ก) กำลัง Dash: พุ่งแทนการเดินรอบนี้ (ทิศเดินที่กดค้างยังจำไว้ พุ่งจบแล้วเดินต่อ)
     // (G5.13) แทงเปิดทาง: เซิร์ฟเวอร์ขยับตัวเองแทนการเดินรอบนี้
     const duel=this.duels.get(rt);
-    const held=duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now;
+    const held=this.pinched(rt) || duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now;
     const beforeX=p.x, beforeY=p.y;
     if(held){
       rt.thrust=null;
@@ -3068,7 +3070,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if(dashed || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId,this.now) || this.now-gust.start>350){
         this.grovePush.delete(rt);
       }else{
-        const distance=54*Math.min(1,(this.now-gust.start)/180);
+        const t=Math.min(1,(this.now-gust.start)/(gust.ram?240:180));
+        const distance=gust.ram?86.4*t*(2-t):54*t;
         // Stop at the first obstacle, even on a long server tick.
         while(gust.distance<distance){
           const step=Math.min(3,distance-gust.distance);
@@ -3076,7 +3079,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           if(isBlocked(this.cfg.collision,x,y,PLAYER.bodyRadius)){this.grovePush.delete(rt);break;}
           p.x=x; p.y=y; gust.distance+=step;
         }
-        if(distance>=54)this.grovePush.delete(rt);
+        if(t>=1)this.grovePush.delete(rt);
       }
     }
     if (!dashed && len > 0 && !this.isGettingUp(p) && !this.exits.isFrozen(rt.playerId, this.now)) {
@@ -3526,6 +3529,18 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (attack.area) {
       const area = attack.area;
       for (const [sid, rt] of this.runtimes) {
+        if(m.def.codexKey?.startsWith("wr-") && area.shape==="rect"){
+          const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
+          const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
+          const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
+          if(forward<0 || forward>area.length || side>area.width/2 || (!attack.sweep && Math.hypot(dx,dy)>area.length))continue;
+          if(!this.isHittablePlayer(rt)||!lineOfSight(this.cfg.sight,m.state,rt.state))continue;
+          const token=attack.sweep?.pass+":"+sid;
+          if(attack.sweep?.hit.has(token))continue;
+          attack.sweep?.hit.add(token);
+          this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
+          continue;
+        }
         if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius) && (!m.def.typeId.startsWith("hollow.") || lineOfSight(this.cfg.sight,m.state,rt.state))) this.hitPlayer(sid, rt, attack, beat.damage, m.state, m.def.codexKey, m);
       }
       return;
@@ -3578,17 +3593,28 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
     // (G4.28) สาย Novice หลบตามค่าหลบ (สุ่มเฉพาะตัวที่มีโอกาส) · คลาสทดลองเดิมและตัวเดิมเหมือนเดิมทุกอย่าง
     if(this.evades(rt,damage)){
-      const miss: HitEvent = { actionId: attack.actionId, hitIndex: 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
+      const miss: HitEvent = { actionId: attack.actionId, hitIndex: attack.sweep?.pass ?? 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
       this.sendPlayerHit(sid, rt, from, by, miss);
       return;
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
+    if(sourceKey==="wr-crab" && attack.area?.shape==="rect"){
+      const a=attack.area;
+      if(Math.abs((p.y-a.y)*Math.cos(a.angle)-(p.x-a.x)*Math.sin(a.angle))<=26){
+        this.pinchedUntil.set(rt,this.now+650);
+        rt.buffered=null;
+      }
+    }
+    if(sourceKey==="wr-ram" && attack.area?.shape==="rect"){
+      const a=attack.area.angle;
+      this.grovePush.set(rt,{start:this.now,x:Math.cos(a),y:Math.sin(a),distance:0,ram:true});
+    }
     if(sourceKey==="grove-birch-whistler"){
       const angle=Math.atan2(p.y-from.y,p.x-from.x);
       this.grovePush.set(rt,{start:this.now,x:Math.cos(angle),y:Math.sin(angle),distance:0});
     }
-    if(sourceKey==="grove-goldfish-bell" || sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
+    if(sourceKey==="wr-silk" || sourceKey==="grove-goldfish-bell" || sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
     if(sourceKey==="camp-pollen-maw" || sourceKey==="mill-samara-scorpion")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
     const {guarded,amount,absorbed}=this.defend(rt,damage,p.hp);
     const dealt = Math.min(amount - absorbed, p.hp);
@@ -3598,7 +3624,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const killed = p.hp <= 0;
     const hit: HitEvent = {
       actionId: attack.actionId,
-      hitIndex: 0,
+      hitIndex: attack.sweep?.pass ?? 0,
       targetId: sid,
       targetKind: "player",
       damage: dealt,

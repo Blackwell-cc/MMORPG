@@ -26,5 +26,5 @@ export const WIND_ART = WIND_SPECIES.flatMap(m=>m.profiles.map(p=>{
     attackCycle:[{move,triggerRange:m.range}],respawnMs:7000,shield:{max:p.shield,stunMs:m.stun,bonusPct:m.bonus},
     drops:m.drops.map(d=>({...d,selection:"exclusive",min:1,max:1,winnerChance:d.chance}))
   });
-  return {typeId,key:m.key,xywh:m.xywh,ratio:m.ratio,area:"rect",lift:m.lift,right:true} as const;
+  return {typeId,key:m.key,xywh:m.xywh,ratio:m.ratio,area:"rect",lift:m.lift,right:false} as const;
 }));

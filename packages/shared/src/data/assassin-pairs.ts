@@ -16,7 +16,7 @@ export const PAIRS = [
   {art: "mill", id: "wb-dagger", family: "windmill", level: 35, name: "มีดตัดช่องผา", description: "คมเหล็กหน้ากว้างปลายสกัด การ์ดทองแดงทรงใบกังหัน", sell: 1020, offSell: 840},
   {art: "amber", id: "ag-dagger", family: "amber", level: 40, name: "มีดกิ่งอำพัน", description: "โคนเขากวางโอบหยดอำพัน คมสีงาช้างคดตามลายรากแก้ว", sell: 1140, offSell: 940},
   {"art":"ring","id":"hw-ring-dagger","family":"oakheart","level":25,"name":"มีดเขี้ยวโพรงดำ","description":"คมเหล็กดำผ่าแนววงปีและลูกโอ๊กชาด","sell":690,"offSell":575},
-  {"art":"wind","id":"wind-compass-dagger","family":"windmill","level":40,"name":"มีดเข็มทิศชาด","description":"เข็มชาดกลางคมเงิน ดุมเข็มทิศทองประดับพลอยทะเล","sell":1140,"offSell":940},
+  {"art":"wind","id":"wind-compass-dagger","family":"windward","level":40,"name":"มีดเข็มทิศชาด","description":"เข็มชาดกลางคมเงิน ดุมเข็มทิศทองประดับพลอยทะเล","sell":1140,"offSell":940},
   {"art":"traveler","id":"traveler-dagger","family":"traveler","level":1,"name":"มีดทางไกล","description":"คมตรงขนาดสั้น ด้ามหนังกับการ์ดทองของนักเดินทาง","sell":18,"offSell":14},
   {"art":"tracker","id":"tracker-dagger","family":"tracker","level":5,"name":"มีดรอยใบไม้","description":"สันเหล็กบากฟันเลื่อย ประดับใบไม้และอัญมณีเขียว","sell":45,"offSell":35},
   {"art":"training","id":"training-dagger","family":"training","level":5,"name":"มีดเหล็กฝึกหัด","description":"ใบมีดเหล็กสั้น ด้ามหนังพันแน่น ฝึกกลับคม","sell":30,"offSell":25},

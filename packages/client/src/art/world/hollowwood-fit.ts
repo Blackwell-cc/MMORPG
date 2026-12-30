@@ -123,10 +123,10 @@ const fittedCaps:Record<string,{x:number;y:number;w:number;h:number;rim?:string;
   "cv-warden-hat":{x:-159,y:-254,w:330,h:237,rim:"M0 0H256V159L235 150 Q212 135 174 155 Q60 219 17 205 H0Z"},
   "cv-warden-hood":{x:-147,y:-188,w:307,h:271,opening:"M91 176 Q116 141 127 114 Q145 92 182 83 Q208 95 206 116 L201 144 L212 184 Q210 196 168 204 L146 219 Q122 206 103 202Z"},
   "cv-explorer-helm":{x:137,y:-200,w:-267,h:219,opening:"M39 139 Q61 116 86 136 Q116 113 144 129 L145 158 L126 178 L118 256 H55 L63 174 L51 156 L50 139Z"},
-  "wr-ram-helm":{x:141,y:-195,w:-285,h:221,opening:"M59 118 Q88 108 128 147 Q143 121 167 121 L170 176 L158 193 L160 242 H85 L88 192 L66 183Z"},
-  "wr-oat-hat":{x:-164,y:-255,w:332,h:246,rim:"M0 0H256V256H172L135 191 Q88 143 16 189 H0Z"},
-  "wr-kite-hood":{x:158,y:-192,w:-300,h:264,opening:"M44 100 Q72 84 101 79 Q154 112 170 146 L113 205 Q83 195 49 164Z"},
-  "wr-choral-cap":{x:-92,y:-229,w:201,h:190,rim:"M0 0H256V195 Q141 151 0 192Z"},
+  "wr-ram-helm":{x:143,y:-192,w:-285,h:218,opening:"M59 125 Q80 127 94 155 Q114 124 162 128 Q159 159 135 173 L119 250 H73 L71 174 Q60 165 59 125Z"},
+  "wr-oat-hat":{x:-164,y:-264,w:325,h:247,rim:"M0 0H256V256H172L135 191 Q88 143 16 189 H0Z"},
+  "wr-kite-hood":{x:153,y:-206,w:-296,h:252,opening:"M44 127 Q51 104 78 80 L92 102 L113 79 Q146 103 181 146 Q128 167 109 214 Q101 174 72 151Z"},
+  "wr-choral-cap":{x:-96,y:-212,w:212,h:167,rim:"M0 0H256V195 Q141 151 0 192Z"},
   "pb-sunbell-helm":{x:128,y:-204,w:-263,h:223,opening:"M41 135 Q52 130 79 153 Q129 118 154 133 Q161 168 125 181 L106 250 H60 L60 184 L50 171 L50 144Z"},
   "cv-prism-witch-hat":{x:-162,y:-246,w:326,h:231,rim:"M0 0H256V181L235 169 C212 150 164 183 132 203 Q80 233 23 203 L0 212Z"},
   "pb-pollen-witch-hat":{x:-146,y:-250,w:314,h:226,rim:"M0 0H256V232H151 Q112 201 69 185 Q36 173 21 191 H0Z"},
@@ -218,7 +218,7 @@ function project(c:Ctx, image:HTMLImageElement, fit:typeof profiles[string],back
 }
 export function forestCrown(c:Ctx, crown:Sprite) {
   if(crown.id==="wr-wind-mask"){
-    c.save();c.translate(107,-71);c.scale(-.54,.43);
+    c.save();c.translate(85,-35);c.scale(-.52,.30);
     c.drawImage(crown.image,0,0);c.restore();return;
   }
   if(crown.id==="guardian-crown"){

@@ -1649,18 +1649,24 @@ function tunic(c, cut2, back) {
 function hold(c, img, r, k, key, cut2) {
   const item = k[key], b = r[key], near = key === "right";
   if (item === "dagger") return hand(c, img, r, key, { ...k, gloves: k.gloves === "honey" ? "steel" : k.gloves });
-  if (item === "staff") staff(c, img, b);
-  if (item === "book") book(c, img, b);
+  const custom=near?img.wind?.staff:img.wind?.grimoire;
+  if (!custom && item === "staff") staff(c, img, b);
+  if (!custom && item === "book") book(c, img, b);
   if (item === "bow") bow(c, r);
   const book2 = item === "book" || item === "scripture";
   joint(c, b.hand, () => {
     if (item === "blade") sword(c, false);
     if (item === "shield") shield(c, img, false);
-    if (item === "sun") {
+    if(custom){
+      c.save();
+      if(near)custom(c);
+      else c.drawImage(custom,-45,-81,84,92);
+      c.restore();
+    } else if (item === "sun") {
       const foot = 224;
       cut2(1021, 5, 242, 993, -60, -192, 120, 192 + foot);
     }
-    if (item === "scripture") cut2(650, 332, 222, 288, -36, -76, 67, 88);
+    if (!custom && item === "scripture") cut2(650, 332, 222, 288, -36, -76, 67, 88);
     if (k.gloves === "honey") {
       if (book2) cut2(1296, 263, 169, 123, -20, -13, 54, 39);
       else if (item === "none") glove(c);
@@ -1684,6 +1690,10 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   c.imageSmoothingQuality = "high";
   c.lineCap = c.lineJoin = "round";
   c.drawImage(img.shadow, -171, -34, 355, 69);
+  const gear=img.wind;
+  if(gear?.chest)k={...k,body:"fitted",cape:"none"};
+  if(img.customHead)joint(c,r.neck,()=>img.customHead.back(c));
+  else if(gear?.headBack)joint(c,r.neck,()=>gear.headBack(c));
   if (k.cape === "sun") mantle2(c, r, cut2, true);
   if (k.body === "dawn") joint(c, r.chest, () => tunic(c, cut2, true));
   if (k.cape === "wine") joint(c, r.chest, () => {
@@ -1693,10 +1703,12 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   });
   if (k.cape === "moss") cape(c, r);
   if (k.cape === "indigo") cloak(c, r);
-  drawArm(c, img, r, k, "left", cut2);
+  if(gear?.arm)gear.arm(c,r,"left");else drawArm(c, img, r, k, "left", cut2);
   if (id === "assassin") hold(c, img, r, k, "left", cut2);
+  if(gear?.legs)gear.legs(c,r);else {
   leg3(c, img, r.far, k, false, cut2);
   leg3(c, img, r.near, k, true, cut2);
+  }
   joint(c, r.neck, () => brush(c).p("M-20 -12 H19 L24 36 H-21Z", "#e8ae87", "#44231d", 3));
   joint(c, r.chest, () => {
     if (k.body === "dawn") tunic(c, cut2, false);
@@ -1709,19 +1721,22 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
     top.chest(c, r);
     belt(c, r, k.body === "forest");
   }
-  drawArm(c, img, r, k, "right", cut2, r.cast ? "upper" : "both");
+  gear?.chest?.(c,r);
+  if(gear?.arm)gear.arm(c,r,"right");else drawArm(c, img, r, k, "right", cut2, r.cast ? "upper" : "both");
   if (k.cape === "sun") mantle2(c, r, cut2, false);
   else if (k.cape === "wine") joint(c, r.chest, () => detail(c, img, "scarf", 566, 918, 0.335, 0.325));
   else mantle(c, img, r, k.cape);
-  neck(c, r, k);
+  if(!gear?.chest)neck(c, r, k);
   joint(c, r.neck, () => {
+    if(img.customHead){img.customHead.front(c);gear?.head?.(c);return;}
     if (id === "priest") c.translate(0, 5);
     const draw = () => id === "priest" ? priestHead(c, cut2, r) : head2(c, img, r, id);
     if (k.head === "atlas") cap(c, img, draw);
     else draw();
+    gear?.head?.(c);
   });
   if (id !== "assassin") hold(c, img, r, k, "left", cut2);
-  if (r.cast) drawArm(c, img, r, k, "right", cut2, "forearm");
+  if (r.cast && !gear?.arm) drawArm(c, img, r, k, "right", cut2, "forearm");
   hold(c, img, r, k, "right", cut2);
   if (guide2) guide(c, r);
   c.restore();

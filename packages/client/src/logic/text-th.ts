@@ -384,7 +384,7 @@ export const TH = {
     forged: (n: number) => `ตีบวก +${n}`,
     level: (n: number) => `Lv. ${n} ขึ้นไป`,
     anyClass: "ทุกอาชีพ",
-    classes: { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin" },
+    classes: { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin", cleric: "Cleric" },
     hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง", dagger: "มีด · มือหลัก", offDagger: "มีด · มือรอง" },
     parts: { hand: "มือ", head: "หมวก", body: "เสื้อ", legs: "กางเกง" },
     weight: (each: string) => `น้ำหนัก ${each} WT`,

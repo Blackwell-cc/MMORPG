@@ -69,6 +69,7 @@ function forestParts(bits:number){
       forestCache.set(i.id,img);
     }
     if(img.complete && img.naturalWidth){
+      if(i.id.startsWith("wr-") && i.kind==="spellbook")worn.grimoire={image:img,id:i.id};
       if(i.id==="guardian-dagger") Object.assign(result,heldForestItem(i.id,img));
       else if(i.kind==="dagger" || i.kind==="offDagger") worn[i.kind]={image:img,id:i.id};
       else if(i.kind==="quiver") worn.quiver={image:img,id:i.id};
@@ -215,6 +216,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const coat = parts && worn.body ? forestJacket(worn.body,parts,tone) : undefined;
   return {
     tone,
+    grimoire:worn.grimoire?.image,
     guardianCoat:worn.body?.id==="guardian-cuirass",
     ...held,
     ...f,

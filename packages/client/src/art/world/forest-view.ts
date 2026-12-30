@@ -83,7 +83,9 @@ export class ForestView extends SlimeView {
   override artProgress(){return sheetFraction(this.atlas);}
   override shadowScale(){return this.bodyHeight()/60;}
   protected override respawn(){super.respawn();this.burst=true;}
+  private soundAt=-Infinity;
   startStrike(now:number,elapsed:number,wind:number,id=""){
+    if(this.art.key==="wr-whale")this.soundAt=now-elapsed+wind;
     this.clock.onAction(id,(now-elapsed)*1000,(now-elapsed+wind)*1000);
   }
   override draw(c:CanvasRenderingContext2D,_img:WorldImages,now:number){
@@ -100,6 +102,16 @@ export class ForestView extends SlimeView {
     const jump=pose==="attack"&&!calm&&!stun?Math.sin(Math.PI*u):0;
     const lift=(a.key.startsWith("grove-")||a.key.startsWith("camp-")||a.key.startsWith("mill-")||a.key.startsWith("cave-")||a.key.startsWith("wr-")||a.key.startsWith("pb-"))&&"lift" in a&&a.lift?a.lift/UNIT+(calm?0:Math.sin(now*5)*2):"lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
     c.save();
+    if(a.key==="wr-whale" && !calm && !stun && !dying){
+      c.save();c.translate(this.x,this.y-h*.45);c.rotate(this.facingAngle);
+      for(const delay of [0,.55]){
+        const t=(now-this.soundAt-delay)*670/495;
+        if(t<0||t>1)continue;
+        c.globalAlpha=.45*(1-t);c.strokeStyle="#f6f5df";c.lineWidth=2;
+        c.beginPath();c.ellipse(t*495/UNIT,0,16/UNIT,(28+t*46)/UNIT,0,-1.4,1.4);c.stroke();
+      }
+      c.restore();
+    }
     c.translate(this.x+Math.cos(this.facingAngle)*jump*16,this.y+Math.sin(this.facingAngle)*jump*16);
     if(stun)paintBreak(c,0,0,h,stun,"back");
     c.save();

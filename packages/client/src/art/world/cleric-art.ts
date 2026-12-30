@@ -1,3 +1,13 @@
+import {outfitLayers} from "./outfit-layers.ts";
+import {fittedHead,type CharacterHead} from "./character-look.ts";
+import {fieldCodes} from "../../logic/warrior-look.ts";
+import {FOREST_GEAR} from "@upclass/shared/data/field-catalog.ts";
+const windCodes=fieldCodes.filter((_,j)=>FOREST_GEAR[j]?.id.startsWith("wr-"));
+function dress(bits:number,head?:CharacterHead){
+  if(!windCodes.some(c=>c.matches(bits)))return art!.images;
+  const layers=outfitLayers({},bits,head?.key);
+  return Object.assign({},art!.images,{wind:layers,customHead:fittedHead(head,layers)});
+}
 import { byId, keyOf, recoveryMs, type Id } from "@upclass/shared/data/cleric-plan.ts";
 import type { LightFx } from "@upclass/shared/data/cleric.ts";
 import { clamp, flare, glow, palette, ring, star, tau } from "./cleric-runes.ts";
@@ -32,12 +42,12 @@ function kitFor(bits:number) {
   if(bits & MEADOW_HANDS.book) k.left="book";
   return k;
 }
-export function drawPortrait(c:Ctx,bits=0) {
+export function drawPortrait(c:Ctx,bits=0,head?:CharacterHead) {
   if (!art) return false;
   const {rig,images}=art, {width:w,height:h}=c.canvas,kit=kitFor(bits);
   c.clearRect(0,0,w,h);
   const r=rig.skeleton({kit,time:0,moving:false,lean:0,walked:0,moveStart:0},0);
-  rig.actor(c,images,"priest",kit,r,w/2,h*.958,Math.min(w/345,h/480),1);
+  rig.actor(c,dress(bits,head),"priest",kit,r,w*(windCodes.some(code=>code.matches(bits))?.553:.5),h*.958,Math.min(w/365,h/500),1);
   return true;
 }
 let idle:{canvas:HTMLCanvasElement;url:string}|undefined;
@@ -87,6 +97,7 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
   if(!art) return;
   const {rig,images}=art;
   const kit=kitFor(p.rigBits);
+  const dressed=dress(p.rigBits,p.look.head);
   const time=now*1000;
   if(!moving) b.moveStart=undefined;
   else b.moveStart??=time;
@@ -107,6 +118,8 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
     ...(b.cast?{cast:{start:time-ms,aim,skill:spell?.skill}}:{})};
   const r=rig.skeleton(s,ms);
   const socket=(pose:typeof r)=>{
+    const fitted=windCodes.some(c=>c.matches(p.rigBits)) && outfitLayers({},p.rigBits)?.focus;
+    if(fitted)return fitted(pose as Parameters<typeof fitted>[0]);
     const tip=rig.emitter(pose);
     if(kit.right==="staff"){
       const hand=pose.right.hand;
@@ -119,7 +132,7 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
     b.tip={x:p.wx+side*tip.x*rig.scale,y:p.wy+tip.y*rig.scale};
   }
   if(isNullCanvas(c))return;
-  rig.actor(c,images,"priest",kit,r,0,0,rig.scale/UNIT,side);
+  rig.actor(c,dressed,"priest",kit,r,0,0,rig.scale/UNIT,side);
   if(spell) {
     c.save();c.scale(side*rig.scale/UNIT,rig.scale/UNIT);
     focusLight(c,spell.skill,socket(r),ms/rig.launch,calm);
