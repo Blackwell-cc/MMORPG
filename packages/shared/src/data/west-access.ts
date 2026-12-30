@@ -15,8 +15,9 @@ export const EMBER_OPEN = THUNDER_OPEN && process.env.UPCLASS_EMBERCLIFF_FLATS =
 export const POLLEN_OPEN = WEST_OPEN && process.env.UPCLASS_POLLEN_BELLS === "1";
 // Pollen Bells already requires the western fields, including Watchtower.
 export const MOON_OPEN = POLLEN_OPEN && process.env.UPCLASS_MOON_MIRROR === "1";
-// All three neighbours share one switch for both directions.
-export const WIND_OPEN = SUN_OPEN && POLLEN_OPEN && process.env.UPCLASS_WIND_RISE === "1";
+// Wind Rise has routes from Hollowwood and Pollen Bells. Sun Ruins is optional so
+// an unfinished northern field cannot lock this finished hunting map.
+export const WIND_OPEN = POLLEN_OPEN && process.env.UPCLASS_WIND_RISE === "1";
 export const CAMP_OPEN = WEST_OPEN && process.env.UPCLASS_CARAVAN_CAMP === "1";
 export const IRON_OPEN = CAMP_OPEN && THUNDER_OPEN && process.env.UPCLASS_IRONWHORL_QUARRY === "1";
 export const MILL_OPEN = CAMP_OPEN && process.env.UPCLASS_WINDMILL === "1";
