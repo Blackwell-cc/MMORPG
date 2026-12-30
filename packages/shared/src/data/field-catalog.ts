@@ -1,3 +1,4 @@
+import { WIND_ITEMS,WIND_SETS,WIND_GEAR,WIND_SET_BY_ID } from "./windward-gear.ts";
 import {GUARDIAN_ITEMS,GUARDIAN_GEAR,GUARDIAN_SET} from "./guardian.ts";
 import { KNIVES, KNIFE_ITEMS, PAIRS } from "./assassin-pairs.ts";
 import {OAK_GEAR,OAK_ITEMS,OAK_SET} from "./oakheart.ts";
@@ -21,11 +22,11 @@ export const KNIFE_SETS = {
   moon:knifeSet("จ่าฝูงจันทรา",["top.moon-alpha-outfit","bottom.moon-alpha-pants"],10,75),
   wasp:knifeSet("เหล็กในปีกใส",["hw-fin-collar","hw-burr-knees"],8,55),
 };
-export const SETS={...KNIFE_SETS,...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,guardian:GUARDIAN_SET,oakheart:OAK_SET,warden:WARDEN_SET};
+export const SETS={...KNIFE_SETS,...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,...WIND_SETS,guardian:GUARDIAN_SET,oakheart:OAK_SET,warden:WARDEN_SET};
 export const SET_BY_ID:Readonly<Record<string,keyof typeof SETS>>={...stairs.SET_BY_ID,
   ...Object.fromEntries(PAIRS.flatMap(({id,family})=>[[id,family],[id+"-off",family]] as const)),
   ...Object.fromEntries(hollow.HOLLOW_SET_ADDITIONS.map(id=>[id,id.startsWith("hw-maple-")?"maple" as const:"slate" as const])),
-  ...TOWER_SET_BY_ID,...CAMP_SET_BY_ID,...MILL_SET_BY_ID,...AMBER_SET_BY_ID,...CRYSTAL_SET_BY_ID,...POLLEN_SET_BY_ID,
+  ...TOWER_SET_BY_ID,...CAMP_SET_BY_ID,...MILL_SET_BY_ID,...AMBER_SET_BY_ID,...CRYSTAL_SET_BY_ID,...POLLEN_SET_BY_ID,...WIND_SET_BY_ID,
   ...Object.fromEntries(GUARDIAN_GEAR.filter(i=>i.slot!=="accessory-1").map(i=>[i.id,"guardian" as const])),
   ...Object.fromEntries(OAK_GEAR.filter(g=>g.slot!=="accessory-1").map(g=>[g.id,"oakheart" as const])),
   ...Object.fromEntries(WARDEN_GEAR.map(g=>[g.id,"warden" as const]))};
@@ -34,7 +35,7 @@ export const ASSASSIN_SET_BY_ID:typeof SET_BY_ID={...SET_BY_ID,
 };
 import * as hollow from "./forest-loot.generated.ts";
 import {STAIRS_GEAR, STAIRS_ITEMS} from "./stairs.generated.ts";
-export const FIELD_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR] as const;
+export const FIELD_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR,...WIND_GEAR] as const;
 // Only worn pieces with a visible sprite occupy appearance digits.
 export const FOREST_GEAR = FIELD_GEAR.filter(i=>i.slot!=="accessory-1");
-export const FOREST_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...CAMP_ITEMS,...MILL_ITEMS,...AMBER_ITEMS,...CRYSTAL_ITEMS,...POLLEN_ITEMS,...WARDEN_ITEMS,...OAK_ITEMS,...KNIFE_ITEMS,...GUARDIAN_ITEMS] as const;
+export const FOREST_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...CAMP_ITEMS,...MILL_ITEMS,...AMBER_ITEMS,...CRYSTAL_ITEMS,...POLLEN_ITEMS,...WARDEN_ITEMS,...OAK_ITEMS,...KNIFE_ITEMS,...GUARDIAN_ITEMS,...WIND_ITEMS] as const;
