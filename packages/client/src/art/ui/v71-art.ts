@@ -6,7 +6,7 @@
 
 // import.meta.env มีเฉพาะตอนรันผ่าน Vite (เทสต์ node ไม่มี) ใช้ "/" แทน
 import { versionedArt } from "../world/art-version.ts";
-import { AMBER_OPEN, CAMP_OPEN, CLOUDWING_OPEN, JADECRAG_OPEN, WHITE_CROWN_OPEN, WINTERSTORM_OPEN, SHADOW_OPEN, EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { AMBER_OPEN, CAMP_OPEN, DAWNSTEAM_OPEN, CLOUDWING_OPEN, JADECRAG_OPEN, WHITE_CROWN_OPEN, WINTERSTORM_OPEN, SHADOW_OPEN, EMBER_OPEN, FROST_OPEN, SPIRIT_OPEN, IRON_OPEN, THUNDER_OPEN, MOON_OPEN, WIND_OPEN, POLLEN_OPEN, WILDWOOD_OPEN, SUN_OPEN, PLUM_OPEN, PINES_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN, MILL_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 
 const ROOT = `${import.meta.env?.BASE_URL ?? "/"}art/v71/`;
 export const QUEST_ART = `${ROOT}quest/`;
@@ -86,6 +86,7 @@ export const MAP_PICTURES: Readonly<Record<string, string>> = {
   ...(EMBER_OPEN ? { "embercliff-flats-01": "embercliff-flats-01.webp" } : {}),
   ...(SHADOW_OPEN ? { "shadowveil-pavilion-01": "shadowveil-pavilion-01.webp" } : {}),
   ...(WINTERSTORM_OPEN ? { "winterstorm-pass-01": "winterstorm-pass-01.webp" } : {}),
+  ...(DAWNSTEAM_OPEN ? { "dawnsteam-gorge-01": "dawnsteam-gorge-01.webp" } : {}),
   ...(CLOUDWING_OPEN ? { "cloudwing-ridge-01": "cloudwing-ridge-01.webp" } : {}),
   ...(JADECRAG_OPEN ? { "jadecrag-valley-01": "jadecrag-valley-01.webp" } : {}),
   ...(WHITE_CROWN_OPEN ? { "whitecrown-glacier-01": "whitecrown-glacier-01.webp" } : {}),
@@ -113,6 +114,7 @@ export const MAP_BADGES: Readonly<Record<string, string>> = {
   "embercliff-flats-01": MAP_UI.meadowBadge.file,
   "shadowveil-pavilion-01": MAP_UI.meadowBadge.file,
   "winterstorm-pass-01": MAP_UI.meadowBadge.file,
+  "dawnsteam-gorge-01": MAP_UI.meadowBadge.file,
   "cloudwing-ridge-01": MAP_UI.meadowBadge.file,
   "jadecrag-valley-01": MAP_UI.meadowBadge.file,
   "whitecrown-glacier-01": MAP_UI.meadowBadge.file,

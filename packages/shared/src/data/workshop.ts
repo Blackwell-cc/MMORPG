@@ -1,3 +1,4 @@
+import { GUARDIAN_RECIPES } from "./guardian.ts";
 import { OAK_RECIPES } from "./oakheart.ts";
 import { AMBER_RECIPES } from "./amber.generated.ts";
 import { MILL_RECIPES } from "./windmill.generated.ts";
@@ -6,7 +7,7 @@ import { TOWER_RECIPES } from "./tower.generated.ts";
 import { CAMP_RECIPES } from "./camp.generated.ts";
 import { AMBER_OPEN, MILL_OPEN, CAMP_OPEN, WEST_OPEN } from "./west-access.ts";
 
-const mapRecipes = [...OAK_RECIPES, ...(WEST_OPEN ? TOWER_RECIPES : []), ...(CAMP_OPEN ? CAMP_RECIPES : []), ...(MILL_OPEN ? MILL_RECIPES : []), ...(AMBER_OPEN ? AMBER_RECIPES : [])];
+const mapRecipes = [...OAK_RECIPES,...GUARDIAN_RECIPES, ...(WEST_OPEN ? TOWER_RECIPES : []), ...(CAMP_OPEN ? CAMP_RECIPES : []), ...(MILL_OPEN ? MILL_RECIPES : []), ...(AMBER_OPEN ? AMBER_RECIPES : [])];
 
 // G7.138: inherit the existing unlock, material quantities and fee per hand.
 const knivesBySword:Readonly<Record<string,string>> = {
@@ -22,6 +23,8 @@ export const GEAR_RECIPES = [...mapRecipes,...mapRecipes.flatMap(recipe=>{
 export type WorkshopRecipe = PotionRecipe & { readonly key?:string; readonly fee?:number };
 export const WORKSHOP:readonly WorkshopRecipe[] = [
   ...POTION_RECIPES,
+  {key:"guardian-hp",itemTypeId:"potion.hp-m",ingredients:[{itemTypeId:"guardian-fungus",qty:1}]},
+  {key:"guardian-mp",itemTypeId:"potion.mp-m",ingredients:[{itemTypeId:"guardian-dew",qty:1}]},
   {key:"oakheart-hp",itemTypeId:"potion.hp-m",ingredients:[{itemTypeId:"oakheart-berry",qty:1}]},
   {key:"oakheart-mp",itemTypeId:"potion.mp-m",ingredients:[{itemTypeId:"oakheart-bell",qty:1}]},
   ...GEAR_RECIPES.map(r=>({

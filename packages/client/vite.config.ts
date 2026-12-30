@@ -222,6 +222,7 @@ const art = artVersions();
 export default defineConfig({
   plugins: [characterPicker(), gameFiles(art), art, process.env.UPCLASS_LINK_PUBLIC === "1" && linkedPublic()],
   define: {
+    "process.env.UPCLASS_DAWNSTEAM_GORGE": JSON.stringify(process.env.UPCLASS_DAWNSTEAM_GORGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_CLOUDWING_RIDGE": JSON.stringify(process.env.UPCLASS_CLOUDWING_RIDGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_JADECRAG_VALLEY": JSON.stringify(process.env.UPCLASS_JADECRAG_VALLEY === "1" ? "1" : "0"),
     "process.env.UPCLASS_WHITECROWN_GLACIER": JSON.stringify(process.env.UPCLASS_WHITECROWN_GLACIER === "1" ? "1" : "0"),

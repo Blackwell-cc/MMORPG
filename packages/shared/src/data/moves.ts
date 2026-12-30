@@ -5,7 +5,7 @@ import { FOREST_MOVES } from "./forest-monsters.ts";
 // เวลาเป็นมิลลิวินาทีนับจากเริ่มท่า ระยะเป็นพิกเซลในโลก มุมเป็นเรเดียน
 
 import { WARRIOR_STORM, WARRIOR_QUAKE, WARRIOR_VALOR, WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_CLEAVE, WARRIOR_GUARD, WARRIOR_RALLY, WARRIOR_SKILL1, WARRIOR_THRUST } from "./warrior.ts";
-import { OAK_ATTACKS, SLIME_BUMP, SLIME_SLAM } from "./slime.ts";
+import { GUARDIAN_ATTACKS, OAK_ATTACKS, SLIME_BUMP, SLIME_SLAM } from "./slime.ts";
 import { YOUNGLEAF_MOVES } from "./youngleaf.ts";
 
 /** จังหวะโดน 1 ครั้งในท่า */
@@ -108,7 +108,7 @@ export const MOVES: Readonly<Record<string, readonly MoveDef[]>> = {
   "slime.bump": [SLIME_BUMP],
   "slime.slam": [SLIME_SLAM],
   // ---- (G6.3 แชมป์ 15 ธ.ค. 2026) ท่ามอนทุ่งใบอ่อน 5 ชนิด data/youngleaf.ts · ทีม ก เพิ่มท่า Warrior นอกบล็อกนี้ ----
-  ...Object.fromEntries([...OAK_ATTACKS,...YOUNGLEAF_MOVES,...FOREST_MOVES].map((m) => [m.moveId, [m]])),
+  ...Object.fromEntries([...GUARDIAN_ATTACKS,...OAK_ATTACKS,...YOUNGLEAF_MOVES,...FOREST_MOVES].map((m) => [m.moveId, [m]])),
   // ---- จบบล็อกมอนทุ่งใบอ่อน ----
 };
 

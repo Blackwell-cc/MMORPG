@@ -1,0 +1,85 @@
+diff --git a/packages/client/src/art/world/cleric-art.ts b/packages/client/src/art/world/cleric-art.ts
+index 1649f5fe..30fc8e94 100644
+--- a/packages/client/src/art/world/cleric-art.ts
++++ b/packages/client/src/art/world/cleric-art.ts
+@@ -2,4 +2,6 @@ import { byId, keyOf, recoveryMs, type Id } from "@upclass/shared/data/cleric-pl
+ import type { LightFx } from "@upclass/shared/data/cleric.ts";
+ import { clamp, flare, glow, palette, ring, star, tau } from "./cleric-runes.ts";
++import { outfitLayers } from "./outfit-layers.ts";
++import { hug } from "./meadow-hands.mjs";
+ import { UNIT } from "./units.ts";
+ import { isNullCanvas } from "./null-canvas.ts";
+@@ -11,5 +13,5 @@ import hunter from "../../../../../previews/archer-a-rig/hunter.png?url";
+ import jacket from "../../../../../previews/archer-a-rig/atlas-jacket.png?url";
+ import focus from "../../../../../previews/archer-a-rig/atlas-focus.png?url";
+-import { OUTFIT_03, MEADOW_HANDS } from "../../logic/warrior-look.ts";
++import { guardianStaffOn, OUTFIT_03, MEADOW_HANDS } from "../../logic/warrior-look.ts";
+
+ type Point = { x:number; y:number };
+@@ -31,5 +33,9 @@ function kitFor(bits:number) {
+   if(bits & MEADOW_HANDS.staff) k.right="staff";
+   if(bits & MEADOW_HANDS.book) k.left="book";
+-  return k;
++  const layers=outfitLayers({},bits);
++  if(layers?.chest) { k.body="custom"; k.cape="none"; }
++  if(layers?.staff) k.right="staff";
++  if(layers?.book) k.left="book";
++  return Object.assign(k,{layers});
+ }
+ export function drawPortrait(c:Ctx,bits=0) {
+@@ -38,5 +44,6 @@ export function drawPortrait(c:Ctx,bits=0) {
+   c.clearRect(0,0,w,h);
+   const r=rig.skeleton({kit,time:0,moving:false,lean:0,walked:0,moveStart:0},0);
+-  rig.actor(c,images,"priest",kit,r,w/2,h*.958,Math.min(w/345,h/480),1);
++  if(kit.layers?.book) hug(r as unknown as Parameters<typeof hug>[0]);
++  rig.actor(c,images,"priest",kit,r,w*(guardianStaffOn(bits) ? .59 : .5),h*.958,Math.min(w/345,h/480),1);
+   return true;
+ }
+@@ -108,4 +115,5 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
+   const r=rig.skeleton(s,ms);
+   const socket=(pose:typeof r)=>{
++    if(kit.layers?.focus) return kit.layers.focus(pose as unknown as Parameters<typeof kit.layers.focus>[0]);
+     const tip=rig.emitter(pose);
+     if(kit.right==="staff"){
+@@ -120,4 +128,5 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
+   }
+   if(isNullCanvas(c))return;
++  if(kit.layers?.book) hug(r as unknown as Parameters<typeof hug>[0]);
+   rig.actor(c,images,"priest",kit,r,0,0,rig.scale/UNIT,side);
+   if(spell) {
+diff --git a/previews/priest-a-rig/priest.mjs b/previews/priest-a-rig/priest.mjs
+index 25968a46..1ba5997c 100644
+--- a/previews/priest-a-rig/priest.mjs
++++ b/previews/priest-a-rig/priest.mjs
+@@ -47,4 +47,5 @@ function priestHead(c,cut,r){
+ }
+ function drawArm(c,img,r,k,key,cut,layer='both'){
++ if(k.layers?.arm){if(layer!=='forearm')k.layers.arm(c,r,key);return}
+  const b=r[key],near=key==='right'
+  if(layer==='both'&&k.body!=='dawn'&&k.gloves!=='honey')return base.arm(c,img,r,key,k)
+@@ -183,4 +184,9 @@ function hold(c,img,r,k,key,cut){
+  const item=k[key],b=r[key],near=key==='right'
+  if(item==='dagger')return base.hand(c,img,r,key,{...k,gloves:k.gloves==='honey'?'steel':k.gloves})
++ if(near&&k.layers?.staff){
++  joint(c,b.hand,()=>{k.layers.staff(c);if(!k.layers.paintedGrip)cut(1310,105,124,139,-24,-27,48,54)})
++  return
++ }
++ if(!near&&k.layers?.book){k.layers.book(c,b);return}
+  if(item==='staff')fit.staff(c,img,b)
+  if(item==='book')fit.book(c,img,b)
+@@ -222,6 +228,8 @@ export function actor(c,img,id,k,r,x,y,scale,dir,guide=false){
+  drawArm(c,img,r,k,'left',cut)
+  if(id==='assassin')hold(c,img,r,k,'left',cut)
+- leg(c,img,r.far,k,false,cut);leg(c,img,r.near,k,true,cut)
++ if(k.layers?.legs)k.layers.legs(c,r)
++ else {leg(c,img,r.far,k,false,cut);leg(c,img,r.near,k,true,cut)}
+  joint(c,r.neck,()=>brush(c).p('M-20 -12 H19 L24 36 H-21Z','#e8ae87','#44231d',3))
++ k.layers?.chest?.(c,r)
+  joint(c,r.chest,()=>{
+   if(k.body==='dawn')tunic(c,cut,false)
+@@ -240,4 +248,5 @@ export function actor(c,img,id,k,r,x,y,scale,dir,guide=false){
+   const draw=()=>id==='priest'?priestHead(c,cut,r):base.head(c,img,r,id)
+   if(k.head==='atlas')fit.cap(c,img,draw);else draw()
++  k.layers?.head?.(c)
+  })
+  if(id!=='assassin')hold(c,img,r,k,'left',cut)

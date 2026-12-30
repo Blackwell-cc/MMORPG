@@ -31,19 +31,21 @@ export const OUTFIT_03_MASK = OUTFIT_03.head | OUTFIT_03.body | OUTFIT_03.legs |
 // The low 13 flags still feed the shared rig. Number each slot independently
 // (including empty), using a mixed radix so a new head or bow cannot alias its neighbour.
 const fields = ["head","body","legs","right-hand","left-hand"] as const;
-// Slot flags 0..12, four field digits 13..31, Novice and Meadow 32..36.
-// The independent secondary slot lives above them. Never OR its value into a JS int32.
-const secondaryUnit = 2 ** 37;
+// Bits 0..12 are rig flags, 32..36 are Novice and Meadow. Split the
+// main-hand index across the remaining low bits and pages above bit 36.
+// Never pass page, off-hand or wardrobe values through a bitwise operator.
+const pageUnit = 2 ** 37;
+let pageSize = 0;
 let stride = 2 ** 13;
 const slotCodes = new Map<string,{stride:number;radix:number}>();
 for(const slot of fields){
-  if(slot==="left-hand"){
-    if(stride>2**32) throw Error("Field appearance digits overlap Novice");
-    stride=secondaryUnit;
-  }
   const radix=(slot === "head" ? 2 : 1)+FOREST_GEAR.filter(i=>i.slot===slot).length;
   slotCodes.set(slot,{stride,radix});
-  stride*=radix;
+  if(slot==="right-hand"){
+    pageSize=Math.floor(2**32 / stride);
+    if(!pageSize) throw Error("Field clothing digits overlap Novice");
+    stride=pageUnit*Math.ceil(radix/pageSize);
+  }else stride*=radix;
 }
 // Two extra wardrobe digits above the entire hand range, never sent over the wire.
 const trainingUnit=stride;
@@ -74,8 +76,21 @@ export const trainingCapOn = (bits: number) =>
 export const fieldCodes = FOREST_GEAR.map((i,j)=>{
   const {stride,radix}=slotCodes.get(i.slot)!;
   const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
-  return {value:index*stride, matches:(bits:number)=>Math.floor((stride===secondaryUnit ? bits : bits >>> 0)/stride)%radix===index};
+  if(i.slot==="right-hand"){
+    const page=Math.floor(index/pageSize), low=index%pageSize;
+    const pages=Math.ceil(radix/pageSize);
+    return {value:low*stride,high:page*pageUnit, matches:(bits:number)=>
+      Math.floor((bits>>>0)/stride)===low && Math.floor(bits/pageUnit)%pages===page};
+  }
+  const off=i.slot==="left-hand";
+  return {value:off?0:index*stride,high:off?index*stride:0, matches:(bits:number)=>
+    Math.floor((off ? bits : bits >>> 0)/stride)%radix===index};
 });
+
+const guardianDagger = fieldCodes[FOREST_GEAR.findIndex(i=>i.id==="guardian-dagger")]!;
+export const guardianDaggerOn = (bits:number)=>guardianDagger.matches(bits);
+const guardianStaff = fieldCodes[FOREST_GEAR.findIndex(i=>i.id==="guardian-staff")]!;
+export const guardianStaffOn = (bits:number)=>guardianStaff.matches(bits);
 
 /** ของที่สวม → บิตชุด V99g · ไอเทมที่ไม่ใช่อุปกรณ์ของช่องนั้นไม่นับ */
 export function lookBits(gear: WornGear | undefined): number {
@@ -96,11 +111,11 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
-  let secondary=0;
+  let high=0;
   FOREST_GEAR.forEach((item,index)=>{
     if (gear[item.slot] !== item.id) return;
-    if(item.slot==="left-hand") secondary = fieldCodes[index]!.value;
-    else bits += fieldCodes[index]!.value;
+    high += fieldCodes[index]!.high;
+    bits += fieldCodes[index]!.value;
     switch(item.kind){
       case "sword": bits |= TRACKER.sword;break;
       case "shield": bits |= TRACKER.shield;break;
@@ -132,7 +147,7 @@ export function lookBits(gear: WornGear | undefined): number {
     const drawn = bits & (LOOK_BIT[slot]|OUTFIT_03[slot]) || hasNovicePiece(bits,slot);
     if(!drawn && equipmentOf(gear[slot] ?? "")?.slot===slot) extra+=unit;
   }
-  return bits + secondary + extra;
+  return bits + high + extra;
 }
 
 /** ของที่สวมของเรา (equipped จาก InventorySnapshot) → ช่อง → รหัส */

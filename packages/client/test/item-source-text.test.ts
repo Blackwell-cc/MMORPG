@@ -1,3 +1,4 @@
+import {GUARDIAN_LOOT,GUARDIAN_NAME} from "@upclass/shared/data/guardian.ts";
 import { BLADE_HUNTS,fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { OAK_LOOT, OAK_NAME } from "@upclass/shared/data/oakheart.ts";
 // (G7.30 แชมป์ 22 ธ.ค. 2026) แผงไอเทม "ได้จาก" ต้องตรงกับทางที่เซิร์ฟเวอร์ให้ของจริงทุกชิ้น
@@ -39,6 +40,7 @@ function expected(id: string): string[] {
   if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
   if (quests.length > 1) lines.push(T.mainQuests(quests.length));
   const monsters = Object.values(MONSTER_TYPES).filter((m) => Object.keys(BLADE_HUNTS).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
+  if(GUARDIAN_LOOT.some(row=>row.id===id)) monsters.unshift(GUARDIAN_NAME);
   if(OAK_LOOT.some(row=>row.id===id)) monsters.unshift(OAK_NAME);
   return [...lines, ...new Set(monsters)];
 }

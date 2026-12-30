@@ -204,12 +204,24 @@ class SqliteSaveBackend implements SaveBackend {
       }
       migrate(db);
       // Separate world calendar. No changes to player rows or save format.
+      // Keep the existing meadow record readable by prior versions. Read the sibling
+      // calendar at write time so alternating room ticks never lose another map's visit.
+      const calendarRow=()=>{
+        const row=db.prepare("SELECT value FROM oakheart_world WHERE id=1").get();
+        return row?JSON.parse(String(row.value)):undefined;
+      };
       this.oak={
-        read:()=>{
-          const row=db.prepare("SELECT value FROM oakheart_world WHERE id=1").get();
-          return row ? JSON.parse(String(row.value)) : undefined;
+        read:(guardian)=>{
+          const row=calendarRow();
+          if(!row) return undefined;
+          const {hollowwood,...meadow}=row;
+          return guardian?hollowwood:meadow;
         },
-        write:value=>{db.prepare("INSERT OR REPLACE INTO oakheart_world VALUES(1,?)").run(JSON.stringify(value));},
+        write:(value,guardian)=>{
+          const old=calendarRow()??{next:0,rolls:0};
+          const both=guardian?{...old,hollowwood:value}:{...value,hollowwood:old.hollowwood};
+          db.prepare("INSERT OR REPLACE INTO oakheart_world VALUES(1,?)").run(JSON.stringify(both));
+        },
         account:id=>{
           const key=db.prepare("SELECT player_key FROM players WHERE player_id=?").get(id)?.player_key;
           if(typeof key!=="string")return id;
@@ -1183,7 +1195,7 @@ class SqliteSaveBackend implements SaveBackend {
           if (left) throw new Abort("not-enough");
         }
         const fee = gear?.fee ?? 0;
-        const quality:Quality|undefined=(itemTypeId.startsWith("oakheart-") || isPairedBlade(itemTypeId)) ? rollExchange(itemTypeId,randomUUID(),Math.random) : gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
+        const quality:Quality|undefined=(itemTypeId.startsWith("guardian-") || itemTypeId.startsWith("oakheart-") || isPairedBlade(itemTypeId)) ? rollExchange(itemTypeId,randomUUID(),Math.random) : gear?{version:1,instanceId:randomUUID(),grade:"common",options:[]}:undefined;
         if (!this.#addManyToBag(playerId, itemTypeId, qty, bagRules, quality?JSON.stringify(quality):null)) throw new Abort("bag-full");
         // (G7.3) ชั่งหลังหักวัตถุดิบ: ผลที่เบาลงทำได้แม้กระเป๋าหนักเกินอยู่แล้ว
         if (!bagWeightOk(weightBefore, this.#bagWeight(playerId), this.#weightLimit(playerId, bagRules))) throw new Abort("bag-full");

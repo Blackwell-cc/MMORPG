@@ -32,7 +32,8 @@ export function isInArea(area: AreaShape, x: number, y: number, bodyRadius = 0):
   const dy = y - area.y;
   switch (area.shape) {
     case "circle":
-      return Math.hypot(dx, dy) <= area.radius + bodyRadius;
+      return (Math.hypot(dx,dy) <= area.radius + bodyRadius && Math.hypot(dx,dy)+bodyRadius >= (area.innerRadius??0)) ||
+        (!!area.second && Math.hypot(x-area.second.x,y-area.second.y)<=area.radius+bodyRadius);
     case "cone": {
       const d = Math.hypot(dx, dy);
       if (d > area.radius + bodyRadius) return false;

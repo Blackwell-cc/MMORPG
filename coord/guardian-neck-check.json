@@ -1,0 +1,82 @@
+{
+  "base": "a3810f46",
+  "clericRig": "4349a5f9",
+  "portraitSize": [
+    388,
+    524
+  ],
+  "perChannelDifferenceThreshold": 4,
+  "check": "One portrait and 35 movement and attack frames per rig. Sample 9 by 10 points (step 3) in chest space, x -15 to 9, y -124 to -97. Flag alpha below 230.",
+  "checks": [
+    {
+      "role": "Warrior",
+      "comparedPoses": 36,
+      "points": 3240,
+      "minAlpha": 255,
+      "transparentPoints": 0,
+      "portraitChangedArea": [
+        164,
+        224,
+        241,
+        247
+      ],
+      "changedPixels": 952
+    },
+    {
+      "role": "Mage",
+      "comparedPoses": 36,
+      "points": 3240,
+      "minAlpha": 255,
+      "transparentPoints": 0,
+      "portraitChangedArea": [
+        193,
+        233,
+        270,
+        256
+      ],
+      "changedPixels": 1023
+    },
+    {
+      "role": "Archer",
+      "comparedPoses": 36,
+      "points": 3240,
+      "minAlpha": 253,
+      "transparentPoints": 0,
+      "portraitChangedArea": [
+        154,
+        225,
+        231,
+        247
+      ],
+      "changedPixels": 911
+    },
+    {
+      "role": "Assassin",
+      "comparedPoses": 36,
+      "points": 3240,
+      "minAlpha": 255,
+      "transparentPoints": 0,
+      "portraitChangedArea": [
+        151,
+        209,
+        233,
+        233
+      ],
+      "changedPixels": 1175
+    },
+    {
+      "role": "Cleric",
+      "comparedPoses": 36,
+      "points": 3240,
+      "minAlpha": 255,
+      "transparentPoints": 0,
+      "portraitChangedArea": [
+        185,
+        202,
+        269,
+        228
+      ],
+      "changedPixels": 1217
+    }
+  ]
+}

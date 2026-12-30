@@ -1,0 +1,29 @@
+{
+  "id": "dawnsteam-hidden-basin",
+  "x": 9095,
+  "y": 1407,
+  "radiusX": 909,
+  "radiusY": 451,
+  "status": "reserved",
+  "access": {
+    "entry": {
+      "x": 7869,
+      "y": 2963
+    },
+    "choke": {
+      "x": 7869,
+      "y": 2559
+    },
+    "exit": {
+      "x": 8071,
+      "y": 1966
+    },
+    "clearWidth": 175,
+    "blockedTest": {
+      "x": 7869,
+      "y": 2559,
+      "width": 296,
+      "height": 202
+    }
+  }
+}
