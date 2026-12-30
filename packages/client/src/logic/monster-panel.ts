@@ -5,7 +5,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { levelGap } from "@upclass/shared/data/progression.ts";
 import { ELEMENTS, ELEMENT_EDGE_MULTIPLIER, ELEMENT_NAME, elementMultiplier, weakTo, type AttackElement, type Element } from "@upclass/shared/rules/elements.ts";
 import { V34, blockRects, hudLayout, type Box } from "../art/hud/v34-layout.ts";
-import { touchHud, touchInsets } from "./touch-hud.ts";
+import { touchHud, touchInsets, touchZones } from "./touch-hud.ts";
 import { levelGapColor } from "./level-color.ts";
 
 /** หายไปเมื่อไม่ได้สู้นานเท่านี้ */
@@ -218,6 +218,18 @@ export function numberKeepOut(width: number, height: number, percent: number): B
   // แผนที่ย่อ + ช่องว่าง 13 + กรอบสองเควส 105 + ช่องว่าง 13 + ปุ่มนำทาง 32 (ขนาดตาม G15.41 ก่อนย่อ)
   const rail = { ...b.minimap, h: b.minimap.h + QUEST_RAIL_PX * L.css };
   return [monsterPanelPlace(width, height, percent).box, b.status, b.shortcuts, rail, b.chat, b.hotbar, b.menu];
+}
+/**
+ * (G15.66 แชมป์ 31 ธ.ค. 2026) กรอบ HUD ที่ป้ายชื่อเหนือหัวห้ามทับ: แบบเดียวกับเลขดาเมจ แต่นับช่องกรอบมอนเฉพาะตอนกรอบขึ้น
+ * จอสัมผัสเพิ่มแป้นเดินและปุ่มตี/สกิล · ไม่นับช่องข้อความแจ้ง (ว่างเกือบตลอด)
+ */
+export function labelKeepOut(width: number, height: number, percent: number, panel: boolean): Box[] {
+  const inset = touchInsets();
+  if (inset) {
+    const T = touchHud(width, height, percent, inset);
+    return [...(panel ? [T.monster] : []), T.status, T.minimap, T.buttons, T.quests, T.toggle, T.chat, ...touchZones(width, height, inset)];
+  }
+  return numberKeepOut(width, height, percent).slice(panel ? 0 : 1);
 }
 /** ความสูงใต้แผนที่ย่อที่กรอบเควสใช้ได้มากสุด (สองเควส + ปุ่มนำทาง) px ก่อนย่อ */
 export const QUEST_RAIL_PX = 13 + 105 + 13 + 32;
