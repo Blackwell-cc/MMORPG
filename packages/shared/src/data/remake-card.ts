@@ -1,4 +1,4 @@
-// (G1.41 เจ้าของสั่ง 30 ธ.ค. 2026) การ์ดเปลี่ยนชื่อและสีผม: เปลี่ยนได้เฉพาะชื่อและสีผม ใช้ได้ 1 ครั้ง
+// (G1.41 เจ้าของสั่ง 30 ธ.ค. 2026) การ์ดเปลี่ยนชื่อ ทรงผม และสีผม: ใช้ได้ 1 ครั้ง (เจ้าของเพิ่มทรงผมวันเดียวกัน)
 // เลเวล ค่าสถานะ สกิล ของ เงิน และเควสไม่เปลี่ยน · เซิร์ฟเวอร์ตัดสินที่ save.remakeCharacter
 import { ITEM } from "./items.ts";
 
@@ -8,8 +8,8 @@ import { ITEM } from "./items.ts";
  */
 export const REMAKE_CARD_CREATED_BEFORE = Date.parse("2026-12-30T19:00:00+07:00");
 
-/** true = การ์ดเปลี่ยนทรงผมได้ด้วย (เพศเดิม) ทั้งหน้าจอและเซิร์ฟเวอร์ · ค่าเริ่ม = ปิด */
-export const REMAKE_CARD_HAIRSTYLE: boolean = false;
+/** true = การ์ดเปลี่ยนทรงผมได้ด้วย (เพศเดิม) ทั้งหน้าจอและเซิร์ฟเวอร์ · false = เฉพาะชื่อและสีผม */
+export const REMAKE_CARD_HAIRSTYLE: boolean = true;
 
 export const REMAKE_CARD = {
   itemTypeId: ITEM.renameCard,

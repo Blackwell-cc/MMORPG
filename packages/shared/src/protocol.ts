@@ -1099,10 +1099,10 @@ export interface RemakeCharacterMessage {
 
 /**
  * เหตุของชื่อเหมือนตั้งชื่อครั้งแรก · no-card = ไม่มีการ์ดที่ไม่ล็อก · no-change = ชื่อและสีเหมือนเดิม
- * dead = ล้มอยู่ · fighting = เพิ่งสู้ · duel = ประลองอยู่ · trading = แลกของอยู่ · transferring = กำลังย้ายแมพ · save-error = บันทึกไม่ได้
+ * bad-style = ทรงผมของอีกเพศ · dead = ล้มอยู่ · fighting = เพิ่งสู้ · duel = ประลองอยู่ · trading = แลกของอยู่ · transferring = กำลังย้ายแมพ · save-error = บันทึกไม่ได้
  * ทุกเหตุ: ไม่หักการ์ด ไม่มีอะไรเปลี่ยน
  */
-export type RemakeFailReason = Exclude<NameFailReason, "already-named"> | "no-card" | "no-change" | "dead" | "fighting" | "duel" | "trading" | "transferring" | "save-error";
+export type RemakeFailReason = Exclude<NameFailReason, "already-named"> | "no-card" | "no-change" | "bad-style" | "dead" | "fighting" | "duel" | "trading" | "transferring" | "save-error";
 
 /** name / appearance = ค่าที่บันทึกอยู่จริงหลังคำขอนี้ · requestId ที่สำเร็จแล้วส่งซ้ำ = ผลเดิม repeated ไม่หักซ้ำ */
 export interface RemakeResult {

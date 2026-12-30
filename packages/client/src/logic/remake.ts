@@ -9,8 +9,9 @@ export type RemakeError = NonNullable<RemakeResult["reason"]> | "bad-request" | 
 export type RemakePhase = "closed" | "editing" | "confirm" | "sending";
 
 const REASONS: Partial<Record<RemakeError, string>> = {
-  "no-change": "ยังไม่ได้เปลี่ยนชื่อหรือสีผม",
+  "no-change": "ยังไม่ได้เปลี่ยนอะไร",
   "no-card": "ไม่มีการ์ดที่ใช้ได้ ถ้าล็อกไว้ให้ปลดล็อกก่อน",
+  "bad-style": "ทรงนี้ใช้กับตัวละครนี้ไม่ได้",
   dead: "ล้มอยู่ ลุกก่อนแล้วลองใหม่",
   fighting: "เพิ่งสู้มา ยืนพัก 5 วินาทีแล้วลองใหม่",
   duel: "ประลองอยู่ จบก่อนแล้วลองใหม่",

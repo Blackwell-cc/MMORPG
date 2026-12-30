@@ -173,15 +173,15 @@ test("G1.41 ทุ่ง: ล้ม เพิ่งสู้ ประลอง 
   assert.equal((await use()).reason, "transferring");
   exits.isFrozen = isFrozen;
   assert.equal((await use({ dye: 12 })).reason, "bad-request");
-  assert.equal((await use({ style: "F05" })).reason, "bad-request");
+  assert.equal((await use({ style: "F10" })).reason, "bad-request");
   assert.equal(cards(a.id), 1);
   assert.equal(rt.state.name, "Mali");
 
   // ช่องที่ห้องใช้บอกอาชีพ Cleric ไม่ถูกเขียนทับ · เซฟเปลี่ยนตามจริง
   rt.state.appearance = CLERIC_LOOK;
-  assert.deepEqual(await use(), { requestId: "u" + n, ok: true, name: "Meadow", appearance: "F03:4:1" });
+  assert.deepEqual(await use({ style: "F05" }), { requestId: "u" + n, ok: true, name: "Meadow", appearance: "F05:4:1" });
   assert.deepEqual([rt.state.name, rt.state.appearance, cards(a.id)], ["Meadow", CLERIC_LOOK, 0]);
-  assert.equal((await services.save.loadOrCreatePlayer("remake-field", "x")).appearance, "F03:4:1");
+  assert.equal((await services.save.loadOrCreatePlayer("remake-field", "x")).appearance, "F05:4:1");
 });
 
 test("G1.41 กระเป๋าเต็ม: เข้าแมพแล้วได้ข้อความว่าการ์ดยังรออยู่ · ได้การ์ดแล้วไม่เตือน", async () => {

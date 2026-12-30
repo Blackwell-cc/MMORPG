@@ -58,7 +58,8 @@ export function decideRemake(
 ): RemakeDecision {
   const current = isAppearance(now.look) ? now.look : DEFAULT_LOOK;
   const [style, dye, skin] = current.split(":") as [string, string, string];
-  const next = hairstyle && asked.style?.[0] === style[0] ? asked.style! : style;
+  const next = hairstyle ? asked.style ?? style : style;
+  if (next[0] !== style[0]) return { ok: false, reason: "bad-style" };
   const look = encodeAppearance({ style: next, dye: asked.dye ?? Number(dye), skin: Number(skin) });
   const name = normalizePlayerName(asked.name);
   if (name !== now.name) {

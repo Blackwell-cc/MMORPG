@@ -104,23 +104,23 @@ test("G1.41 ไม่รู้สีเดิม (ช่องบอกอาช
   assert.equal(g.confirm(next)!.dye, 0);
 });
 
-test("G1.41 ทรงผมปิดอยู่ = เลือกไม่ได้ · เปิดแล้วส่งไปด้วยเมื่อเปลี่ยน", () => {
-  const f = open();
+test("G1.41 ทรงผม: เลือกแล้วส่งไปด้วยเมื่อเปลี่ยน · ปิดค่าคงที่ = เลือกไม่ได้", () => {
+  const f = open(me, false);
   f.pickStyle("F05");
   assert.equal(f.changed, false);
-  const g = open(me, true);
+  const g = open();
   g.pickStyle("F05");
   g.ask();
   assert.equal(g.confirm(next)!.style, "F05");
 });
 
 test("G1.41 ทุกเหตุมีข้อความไทย", () => {
-  const all: RemakeError[] = ["empty", "too-long", "bad-chars", "taken", "not-allowed", "no-card", "no-change", "dead", "fighting", "duel", "trading", "transferring", "save-error", "bad-request", "name-unavailable", "offline"];
+  const all: RemakeError[] = ["empty", "too-long", "bad-chars", "taken", "not-allowed", "no-card", "no-change", "bad-style", "dead", "fighting", "duel", "trading", "transferring", "save-error", "bad-request", "name-unavailable", "offline"];
   for (const e of all) assert.match(remakeErrorText(e) ?? "", /[ก-๙]/, e);
 });
 
-test("G1.41 การ์ดในกระเป๋า: ของใช้ ผูกตัวละคร น้ำหนัก 0 ภาพตั๋วเดิมมีไฟล์จริง · ฝากไม่ได้", () => {
-  const line = { stackId: "c", itemTypeId: ITEM.renameCard, name: "การ์ดเปลี่ยนชื่อและสีผม", qty: 1 };
+test("G1.41 การ์ดในกระเป๋า: ของใช้ ผูกตัวละคร น้ำหนัก 0 ภาพที่เจ้าของรับแล้วมีไฟล์จริง · ฝากไม่ได้", () => {
+  const line = { stackId: "c", itemTypeId: ITEM.renameCard, name: "การ์ดเปลี่ยนชื่อ ทรงผม และสีผม", qty: 1 };
   assert.equal(v88CategoryOf(ITEM.renameCard), "use");
   const card = itemCardData(line, { equipped: [] } as never);
   assert.match(card.sub, /^ติดตัวละคร/);
