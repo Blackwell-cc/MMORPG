@@ -109,6 +109,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
  * วัดด้วย contentHeight ของ tools/sync-visual-youngleaf.mjs (test/youngleaf-icons.test.ts ตรวจซ้ำกับไฟล์จริง)
  */
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
+  "dawn-drop": 0.578, // WebP 128 x 128 วัดจากไฟล์จริง
   "oak-guard": 0.927, "spore-sage": 0.854, "ranger-leaf": 0.729, "oakwing-quiver": 0.935,
   "novice-b-shirt":0.688,"novice-b-pants":0.824,
   "starter-sword":0.844,"starter-shield":0.844,
@@ -134,7 +135,7 @@ export function itemWorldArt(itemTypeId: string): { url: string; content: number
   if (art) return { url: ITEM_ART + art.world, content: art.content };
   const extra = Object.hasOwn(EXTRA_ITEM_ICONS, itemTypeId) ? EXTRA_ITEM_ICONS[itemTypeId] : undefined;
   if (extra) {
-    const file = extra.slice(extra.lastIndexOf("/") + 1, -".png".length);
+    const file = extra.slice(extra.lastIndexOf("/") + 1).replace(/\.\w+(\?.*)?$/, "");
     return { url: extra, content: EXTRA_ITEM_CONTENT[file] ?? 0.8 };
   }
   const leaf = youngleafArt(itemTypeId);
