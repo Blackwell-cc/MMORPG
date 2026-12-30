@@ -19,7 +19,7 @@ import { AutoCoins } from "../logic/auto-coins.ts";
 import { BuffClock, dueBuff, instantBuff } from "../logic/auto-buff.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
-import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
+import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { huntRing, ringOnView, type HuntRing } from "../logic/hunt-ring.ts";
@@ -176,6 +176,10 @@ export class AutoControl {
   picked(requestId:string, itemTypeId:string, qty:number) {
     if (this.run) this.coins.picked(requestId, itemTypeId, qty, performance.now());
   }
+  /** (G12.29) มอนที่กำลังตีเรา · จำไว้แม้ยังไม่เปิด AUTO (เปิดกลางวงแล้วสู้ตัวนั้นก่อนเลย) */
+  private readonly threats = new ThreatWatch();
+  /** (G12.29) มอนตัวนี้ง้างท่าใส่เรา หรือตีโดนเรา (ฉากส่งต่อจากเหตุการณ์ของห้อง) */
+  struck(monsterId:string) { this.threats.struck(monsterId, performance.now()); }
   /** (G12.23) บัฟที่ยังมีผลและที่เพิ่งขอ */
   private readonly buffs = new BuffClock();
   private buffSession: string | undefined;
@@ -456,6 +460,7 @@ export class AutoControl {
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
     releaseStalled(this.stalled, this.avoid, id => mobs.some(m => m.id === id));
+    this.threats.keep(id => mobs.some(m => m.id === id), now);
     const drops = this.dropList(cur);
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
     const others: (Point & {id:string})[] = [];
@@ -471,7 +476,7 @@ export class AutoControl {
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
     const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,quest:h.questHunt?.(),stepBack,collecting:r.loot});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest:h.questHunt?.(),stepBack,collecting:r.loot});
     r.loot = keepPhase(r.loot, order, r.focus);
     // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
     if (order.kind === "pickup") {
@@ -514,6 +519,7 @@ export class AutoControl {
         return;
       }
       r.focus = order.target.id;
+      this.threats.hold(r.focus, now);
     }
     else if (r.focus && !mobs.some(m=>m.id===r.focus)) {
       // เป้าตายหรือหายไป: มอนเกิดใหม่ใช้รหัสเดิม (เช่น band-m17) ล้างค่าต่ำสุดของชีวิตก่อน ไม่งั้นตัวใหม่ถูกข้ามทั้งที่เลือดลดอยู่ (G12.16 พบ 23 ธ.ค.)

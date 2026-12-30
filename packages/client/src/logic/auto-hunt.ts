@@ -94,6 +94,12 @@ export const FIELD_UNITS_PER_METRE = 64;
  * (ข้ามน้ำกลับ = เซิร์ฟเวอร์คืนเลือดมอนเต็ม ไม่มีวันฆ่าได้) · ไกลกว่านี้ทิ้งเป้าแล้วกลับวงตามเดิม
  */
 export const AUTO_FINISH_MARGIN = 5 * FIELD_UNITS_PER_METRE;
+/**
+ * (G12.29 เจ้าของสั่ง 30 ธ.ค. 2026) สู้กลับมอนที่กำลังตีเรา แม้ไม่ติ๊กชนิดนั้นหรือเปิด "ไม่แย่งมอน"
+ * ออกนอกวงล่าได้ไม่เกิน THREAT_MARGIN (5 เมตร) และห่างตัวเราไม่เกิน THREAT_REACH: มันเลิกตีแล้วเดินหนี ไม่ไล่ตามไปไกล
+ */
+export const THREAT_MARGIN = 5 * FIELD_UNITS_PER_METRE;
+export const THREAT_REACH = 600;
 
 /** (G18.69) จุดเกิดมอนจากห้อง (S2C.monsterSitesResult) · id = "site:<ลำดับ>" คงที่ตลอดห้อง */
 export type AutoSite = Point & { id: string; typeId: string };
@@ -320,6 +326,8 @@ type PlanInput = {
   quest?: QuestHunt | undefined;
   /** (G12.27) รอบก่อนกำลังเดินเก็บอยู่แบบไหน (HuntOrder.loot) · เริ่มเก็บแล้วเก็บต่อจนหมดแถวนั้น */
   collecting?: LootPhase | undefined;
+  /** (G12.29) มอนตัวนี้กำลังตีเราอยู่ไหม (ThreatWatch) · ไม่ส่งมา = ไม่มีตัวไหน */
+  threat?: ((id: string) => boolean) | undefined;
 };
 export type HuntOrder =
   | {kind:"pickup"; id:string}
@@ -354,13 +362,21 @@ export function huntOrder(input: PlanInput): HuntOrder {
     const goal = input.stepBack.goal ?? stepBackPoint(me, input.mobs, area, input.stepBack);
     if (goal) return {kind:"approach", id:STEP_BACK_ID, point:goal, gap:STEP_BACK.gap};
   }
-  const candidates = input.mobs.filter(m => m.hp > 0 && (inside(m) || finishing(m)) && !avoid(m.id) &&
-    m.typeId !== "guardian-hollowwood" && m.typeId !== "oakheart-slime" && config.targets.includes(m.typeId) && (!config.fair || m.id === focus ||
-    (m.hp === m.maxHp && (m.shield ?? 0) >= (m.shieldMax ?? 0)) || !(input.contested?.(m) ?? true)));
-  // (G12.20) ตัวที่สู้อยู่ตีต่อจนจบ · ไม่มีแล้วเลือกมอนที่นับให้เควสก่อน (เฉพาะในวงและชนิดที่ติ๊ก) · ไม่มีเลยตีตัวใกล้สุดเหมือนเดิม
-  const mob = candidates.find(m => m.id === focus) ?? candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
+  const wounded = (m: Mob) => m.hp < m.maxHp || (m.shield ?? 0) < (m.shieldMax ?? 0);
+  // (G12.29) ตัวที่กำลังตีเรา: ไม่ดูชนิดที่ติ๊กและ "ไม่แย่งมอน" · ไม่รวมบอสทุ่ง
+  const threat = (m: Mob) => !!input.threat?.(m.id) && distance(me,m) <= THREAT_REACH && (config.roam || distance(anchor,m) <= radius + THREAT_MARGIN);
+  const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && m.typeId !== "guardian-hollowwood" && m.typeId !== "oakheart-slime" &&
+    (threat(m) || ((inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
+  const hitting = candidates.filter(threat).sort(nearest);
+  // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)
+  // → ตัวที่เล็งไว้เดิม → (G12.20) มอนที่นับให้เควส (ในวงและชนิดที่ติ๊ก) → ตัวใกล้สุดเหมือนเดิม
+  const held = candidates.find(m => m.id === focus);
+  const mob = (held && (wounded(held) || threat(held)) ? held : hitting[0]) ?? held ??
+    candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
   // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
-  if (config.lootAfter) {
+  // (G12.29) มีตัวตีเราอยู่: ไม่เดินไปเก็บของเช่นกัน
+  const calm = !hitting.length;
+  if (calm && config.lootAfter) {
     // (G12.27) ตีมอนที่ AUTO ตีได้และอยู่ใกล้ให้หมดก่อน แล้วเดินเก็บรวดเดียว · ตัวที่กำลังตีอยู่ตีให้จบเสมอ
     const wanted = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot) && distance(me,d) < LOOT_AFTER.reach);
     const fight = candidates.some(m => distance(me,m) <= LOOT_AFTER.near);
@@ -372,7 +388,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
       return {kind:"approach",id:next.id,point:next,gap:CONTACT_RADIUS * .6,loot:phase};
     }
   }
-  else if (drop && (!mob || mob.id !== focus) && distance(me,drop) < (input.archer ? Math.max(500,full) : 500) && !lootHeld(me, input.mobs, input.stepBack))
+  else if (calm && drop && (!mob || mob.id !== focus) && distance(me,drop) < (input.archer ? Math.max(500,full) : 500) && !lootHeld(me, input.mobs, input.stepBack))
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
     // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น

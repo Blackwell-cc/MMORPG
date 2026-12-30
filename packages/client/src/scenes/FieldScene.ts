@@ -3379,6 +3379,8 @@ export class FieldScene extends Phaser.Scene {
     if (this.actionMoves.size > ACTION_ACTORS_MAX) this.actionMoves.delete(this.actionMoves.keys().next().value!);
     const own = e.actorId === this.link.sessionId;
     if (own) this.auto.acted(e);
+    // (G12.29) มอนง้างท่าใส่เรา: AUTO สู้กลับ
+    if (e.actorKind === "monster" && e.targetId === this.link.sessionId) this.auto.struck(e.actorId);
     // (G8.42) ในเมืองมีแต่หุ่นซ้อม ไม่นับว่าสู้
     if (own && !this.town) this.warpCalm.acted(e.moveId, performance.now());
     // (G9.95) เราออกท่า หรือมอนออกท่าใส่เรา = กำลังสู้: โหลดแมพข้างเคียงล่วงหน้าพัก (พักหายใจลึกไม่นับ)
@@ -3537,6 +3539,9 @@ export class FieldScene extends Phaser.Scene {
       this.duplicateHitsIgnored++;
       return;
     }
+    // (G12.29) โดนมอนตีจริง (รวมที่ท่าเดียวโดนหลายคน): AUTO สู้กลับตัวนั้น
+    const striker = e.targetId === this.link.sessionId ? this.actionActors.get(e.actionId) : undefined;
+    if (striker !== undefined && this.monsters.has(striker)) this.auto.struck(striker);
     // (G3.12) ในเมืองมีแต่หุ่นวัดดาเมจ ซึ่งมีกรอบของตัวเอง
     if (!this.town) this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId);
     // (G8.42) มอนตีเรา (รวมหลบได้) หรือลูกและไฟไหม้ของเราเพิ่งโดนมอน = ยังสู้อยู่
