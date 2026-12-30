@@ -1069,6 +1069,30 @@
       "sourceId": "cloudwing-ridge-01",
       "bytes": 1346978,
       "quality": 94
+    },
+    "dawnsteam-gorge-01": {
+      "file": "dawnsteam-gorge-01.webp",
+      "cell": [
+        1920,
+        1080
+      ],
+      "anchor": [
+        0,
+        0
+      ],
+      "worldWidth": 11264,
+      "worldHeight": 6336,
+      "frames": 1,
+      "frameMs": [
+        0
+      ],
+      "faces": "none",
+      "keys": {},
+      "status": "approved",
+      "source": "G9.119 · art/final/dawnsteam-gorge/layout.json",
+      "sourceId": "dawnsteam-gorge-01",
+      "bytes": 1393664,
+      "quality": 94
     }
   }
 }
