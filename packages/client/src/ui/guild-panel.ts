@@ -495,10 +495,6 @@ export class GuildPanel {
     badge(hero, g.emblem, g.color, "gd-brand");
     const title = make("div", "gd-hero-text", hero);
     make("h2", "", title, g.name);
-    if (g.description) {
-      const about = make("p", "gd-about", title, g.description);
-      about.title = g.description;
-    }
     const size = make("small", "gd-level", title),
       bar = make("i", "", make("div", "gd-xp", title)),
       exp = make("small", "", title),
@@ -530,6 +526,9 @@ export class GuildPanel {
       b.classList.toggle("gd-tab-active", id === this.tab);
       b.setAttribute("aria-pressed", String(id === this.tab));
     }
+    // Under the menu on computers, above it on phones (guild-panel.css): readable in full, and no roster row is lost.
+    layout.classList.toggle("gd-has-about", !!g.description);
+    if (g.description) make("p", "gd-about", layout, g.description);
     const content = make("section", "gd-roster-content", layout);
     content.dataset.tab = this.tab;
     if (this.tab === "quests" || this.tab === "settings") {
