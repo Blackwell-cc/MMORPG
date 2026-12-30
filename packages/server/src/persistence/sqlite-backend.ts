@@ -254,7 +254,7 @@ class SqliteSaveBackend implements SaveBackend {
       throw err;
     }
     this.#db = db;
-    this.guilds = new GuildStore(db, fn => this.#transaction("guild", fn));
+    this.guilds = new GuildStore(db, fn => this.#transaction("guild", fn), fn => this.#withoutDiskWait(() => this.#transaction("guildHunt", fn)));
     const daily = new DailyRewardLedger(db, fn => this.#transaction("dailyReward", fn), id => this.oak.account(id), (id, items) => {
       const rules = options.giftRules ?? boostRules();
       if (this.#tooHeavy(id, items, rules(items[0]!.itemTypeId))) throw new DailyRewardFull();
@@ -1914,6 +1914,11 @@ class SqliteSaveBackend implements SaveBackend {
 
   async close(): Promise<void> {
     if (this.#closed) return;
+    try {
+      this.guilds.flush();
+    } catch (err) {
+      console.error("[guild] hunt count not saved while closing", err);
+    }
     this.boosts.close();
     this.#closed = true;
     // (G18.28) worker checkpoint รอบสุดท้ายและปิดการเชื่อมต่อของตัวเองก่อน ฐานของเกมจึงปิดเป็นตัวสุดท้าย (SQLite checkpoint ทั้งหมดและลบ -wal)

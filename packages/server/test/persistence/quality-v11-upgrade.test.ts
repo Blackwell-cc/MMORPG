@@ -17,7 +17,6 @@ import { tempSaves } from "./temp-save.ts";
 
 // เหมือน DOWNGRADE_13_TO_12 ใน forge-v11-upgrade.test.ts (คัดลอกไว้ เพราะ import ไฟล์เทสต์จะรันเทสต์นั้นซ้ำ)
 // (G1.30) รุ่น 14 = จุดยืนล่าสุด (ตารางเดียว) ดู spots-v13-upgrade.test.ts
-const DOWNGRADE_15_TO_14 = "DROP TABLE guild_kill_receipts; DROP TABLE guild_invites; DROP TABLE guild_members; DROP TABLE guilds; PRAGMA user_version = 14;";
 const DOWNGRADE_14_TO_13 = "DROP TABLE player_spots; PRAGMA user_version = 13;";
 
 const DOWNGRADE_13_TO_12 = `
@@ -46,8 +45,8 @@ const one = (db: Db, sql: string, ...a: (string | number)[]) => db.prepare(sql).
 const version = (db: Db) => Number(one(db, "PRAGMA user_version")!.user_version);
 // ตารางเสริมที่สร้างนอกเลขรุ่นทุกครั้งที่เปิดถึงรุ่นล่าสุด (G1.12 รูปลักษณ์ · ล้างสกิล) ถอยตามเลขรุ่นแล้วยังอยู่ โค้ดรุ่นเก่าไม่อ่าน (แบบ forge-v11-upgrade)
 // (G7.98) novice_outfit_archive is created outside the version list, like the other side tables.
-const SIDE_TABLES = ["daily_reward_progress", "novice_outfit_archive", "oakheart_world", "player_appearance", "player_hotbars", "player_maps", "player_vitals", "remake_requests", "skill_reset_requests"];
-const schemaOf = (db: Db) => (db.prepare(`SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT IN (${SIDE_TABLES.map((n) => `'${n}'`).join(",")}) ORDER BY name`).all() as { sql: string }[])
+const SIDE_TABLES = ["daily_reward_progress", "guild_invites", "guild_members", "guilds", "novice_outfit_archive", "oakheart_world", "player_appearance", "player_hotbars", "player_maps", "player_vitals", "remake_requests", "skill_reset_requests"];
+const schemaOf = (db: Db) => (db.prepare(`SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND tbl_name NOT IN (${SIDE_TABLES.map((n) => `'${n}'`).join(",")}) ORDER BY name`).all() as { sql: string }[])
   .map((r) => JSON.stringify({ ...r, sql: r.sql?.replace(/\s+/g, " ") }));
 const tables = (db: Db) => (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map((r) => r.name);
 const dump = (db: Db, names: string[]) => Object.fromEntries(names.map((n) => {
@@ -101,7 +100,7 @@ async function exactlyOnce(s: DurableServices, q: Quality, at: "bag" | "worn" | 
 }
 
 test("G7.87 รุ่น 11 → 12: ข้อมูลเดิมครบ NULL ใช้กติกาเดิม · ของมีเกรดย้ายทุกทางได้ชิ้นเดียวแม้ส่งซ้ำ · ถอยกลับบนสำเนา", async (t) => {
-  assert.equal(SCHEMA_VERSION, 15, "รุ่น 12 เกรดรายชิ้น · รุ่น 13 ตีบวก · รุ่น 14 จุดยืนล่าสุด");
+  assert.equal(SCHEMA_VERSION, 14, "รุ่น 12 เกรดรายชิ้น · รุ่น 13 ตีบวก · รุ่น 14 จุดยืนล่าสุด");
   const now = Date.now();
   const saves = tempSaves(t);
   seedV11(saves.file, now);
@@ -213,7 +212,7 @@ test("G7.87 รุ่น 11 → 12: ข้อมูลเดิมครบ NULL
     const db = new DatabaseSync(copy, { enableForeignKeyConstraints: true });
     const before = dump(db, v11Tables);
     assert.equal(Number(one(db, "SELECT COUNT(*) AS n FROM buyback_entries WHERE quality_json IS NOT NULL")!.n), 1);
-    db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_15_TO_14); db.exec(DOWNGRADE_14_TO_13); db.exec(DOWNGRADE_13_TO_12); db.exec("COMMIT");
+    db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_14_TO_13); db.exec(DOWNGRADE_13_TO_12); db.exec("COMMIT");
     assert.equal(version(db), 12);
     db.exec("BEGIN IMMEDIATE"); db.exec(DOWNGRADE_12_TO_11); db.exec("COMMIT");
     assert.equal(version(db), 11);
