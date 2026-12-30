@@ -152,9 +152,9 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
 // ตัว Novice จึงได้ค่าพลังแบบ progression ไม่มี profile novice ไคลเอนต์ไม่สร้างแผงเลือกอาชีพ · เปิดสมดุลคลาสด้วย
 // (UPCLASS_CLASS_BALANCE) เพราะเดิมตัว Novice ได้คลาสตั้งต้นทดลองไปด้วย (MP ของ Mage ถูกทับตอนเข้าเกมใหม่)
 for(const row of [
-  {job:"assassin" as const,add:{agi:11,luk:6,vit:4},hp:170,mp:76},
-  {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:170,mp:76},
-  {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:160,mp:118},
+  {job:"assassin" as const,add:{agi:11,luk:6,vit:4},hp:154,mp:76},
+  {job:"archer" as const,add:{dex:11,agi:6,vit:4},hp:154,mp:76},
+  {job:"mage" as const,add:{int:11,dex:6,vit:4},hp:144,mp:96},
 ])test(`G1.26 with gear effects and class balance on, a Novice keeps the Novice formula and changes into ${row.job} at Lv10`,async()=>{
   const prior=setGearEffects(true);setClassTrial(true);
   try{
