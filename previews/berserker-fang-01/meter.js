@@ -53,6 +53,7 @@ export async function boot(){
   }
   css.textContent+='#fang-meter.on{display:grid;grid-template-columns:38px 1fr}#fang-meter.wolf{box-shadow:0 0 12px #5beae7;border-color:#abffef}'
  }
+ if(typeof mountBolt==='function')mountBolt(meter,img,icon,ctx)
  document.body.append(meter)
  setInterval(()=>{
   const n=receipt?valueAt(receipt.n,performance.now()-receipt.at):0

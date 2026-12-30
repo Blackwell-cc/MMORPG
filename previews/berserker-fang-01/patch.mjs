@@ -1,3 +1,5 @@
+import * as boltTrial from './bolt-patch.mjs'
+export const bolt=process.env.UPCLASS_BERSERKER_BOLT==='1'
 import {howlMove} from './howl.mjs'
 export const howl=process.env.UPCLASS_BERSERKER_HOWL==='1'
 import {wheelMove,wheelSpeed,wheelPack} from './wheel.mjs'
@@ -11,6 +13,7 @@ export function sub(s,a,b){
  return s.replace(a,()=>b)
 }
 export function skills(s){
+ if(bolt)s=boltTrial.skills(s,sub)
  if(howl){
   const old=s.match(/export const WARRIOR_VALOR: MoveDef = \{[\s\S]*?\n\};/)?.[0]
   if(!old)throw Error('Check howl move')
@@ -37,6 +40,7 @@ export function skills(s){
   '"warrior.skill1": { basePct: 120, stepPct: 6 }','"warrior.skill1": { basePct: 91, stepPct: 6 }')
 }
 export function growth(s){
+ if(bolt)s=boltTrial.growth(s,sub)
  s=sub(s,'name: "ดาบกวาด", kind: "active", startRank: 0','name: "เขี้ยวขย้ำ", kind: "active", startRank: 1')
  s=sub(s,'name: "แทงเปิดทาง", kind: "active", startRank: 0','name: "แทงเปิดทาง", kind: "active", startRank: 5')
  if(wheel){
@@ -134,5 +138,6 @@ export function room(s){
   edit('rt.banners.clear();','rt.banners.clear();rt.howl=undefined;')
   s='import * as Howl from "'+new URL('./howl.mjs',import.meta.url).href+'";\n'+s
  }
+ if(bolt)s=boltTrial.room(s,sub)
  return 'import * as Fang from "'+new URL('./rules.mjs',import.meta.url).href+'";\n'+s
 }
