@@ -295,11 +295,12 @@ export function huntSupplies(
   potions: Readonly<Record<string, ConsumableDef>> = CONSUMABLES,
 ): {stop?:string; use?:string} {
   const stacks = [...bag].filter(i => i.itemTypeId !== ITEM.coin && i.qty > 0);
-  if (bagWeight(stacks) >= autoStopWeight(bagLimit())) return {stop:"กระเป๋าใกล้เต็ม"};
+  // (G12.33) กระเป๋าใกล้เต็มก็ยังบอกยาที่ควรใช้: AUTO สู้ตัวที่ตีเราให้จบก่อนหยุด
+  const stop = bagWeight(stacks) >= autoStopWeight(bagLimit()) ? {stop:"กระเป๋าใกล้เต็ม"} : {};
   const hpSizes: string[] = [ITEM.hpPotionS, ITEM.hpPotionM, ITEM.hpPotionL];
   // (G12.28) HP ต่ำแต่ยา HP หมด = ดูมานาต่อ (เดิมไม่กินมานาอีกเลย)
   const hp = me.hp * 100 < me.maxHp * config.hp && stacks.some(i => hpSizes.includes(i.itemTypeId));
-  if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return {};
+  if (!hp && !(mp !== undefined && mp * 100 < maxMp * config.mp)) return stop;
   const items = hp ? hpSizes : [ITEM.mpPotionS, ITEM.mpPotionM, ITEM.mpPotionL];
   const amount = (id: string) => (hp ? potions[id]?.heal : potions[id]?.mp) ?? 0;
   // ที่มีในกระเป๋า เรียงจากฟื้นน้อยไปมาก (เท่ากัน = เล็ก กลาง ใหญ่ ตามเดิม)
@@ -308,7 +309,7 @@ export function huntSupplies(
   const use = owned.find(id => (now + amount(id)) * 100 >= max * line) ?? owned[owned.length - 1];
   // (G12.10) ยามานาหมดไม่หยุด: ตีธรรมดาต่อ หรือรอมานาถ้าปิดตีธรรมดา
   // (เจ้าของสั่ง 21 ธ.ค.) ยา HP หมดก็ไม่หยุด: ล่าต่อจนกว่าตัวละครจะล้ม (tick หยุดเองเมื่อ hp <= 0)
-  return use ? {use} : {};
+  return use ? {...stop, use} : stop;
 }
 
 type Mob = Point & { id: string; typeId: string; level?: number | undefined; hp: number; maxHp: number; shield?: number; shieldMax?: number; mode?: string };
@@ -339,7 +340,13 @@ type PlanInput = {
   collecting?: LootPhase | undefined;
   /** (G12.29) มอนตัวนี้กำลังตีเราอยู่ไหม (ThreatWatch) · ไม่ส่งมา = ไม่มีตัวไหน */
   threat?: ((id: string) => boolean) | undefined;
+  /** (G12.33) สู้เฉพาะตัวที่ตีเรา (และตัวที่ตีค้างอยู่) ไม่หาเป้าใหม่ ไม่เก็บของ ไม่เดินกลับจุดเริ่ม · ไม่มีใครตีแล้ว = wait */
+  defend?: boolean | undefined;
 };
+/** (G12.33) ค่าที่ใช้ตอนสู้ตัวที่ตีเราอย่างเดียว: ตีธรรมดาได้เสมอ · still = ไม่เดิน (ใกล้ประตูย้ายแผนที่) */
+export function defendChoice(config: AutoChoice, still = false): AutoChoice {
+  return { ...config, basic: true, follow: false, hold: config.hold || still };
+}
 /**
  * (G12.31) ค่าที่ใช้จริงในรอบที่เปิดเองเมื่อนำทางเควสถึงจุดล่า: ล่ามอนของเควสด้วยแม้ไม่ได้ติ๊ก และไม่ตามเพื่อน (นำทางเควส = เลิกติดตามแล้ว)
  * ใช้เฉพาะรอบนั้น ไม่เขียนทับค่าที่ผู้เล่นบันทึกไว้
@@ -391,7 +398,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const skillFor = (m: Mob) => ready.find(s => range(m) <= (input.archer || mage ? Math.min(s.reach,limitOf(m)) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
   const inReach = (m: Mob) => ((config.basic && range(m) <= limitOf(m)) || !!skillFor(m)) && clear(m);
   const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && m.typeId !== "queen-maple" && m.typeId !== "guardian-hollowwood" && m.typeId !== "oakheart-slime" &&
-    (threat(m) || ((inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
+    (threat(m) || (input.defend ? m.id === focus && wounded(m) && distance(me,m) <= THREAT_REACH : (inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
   const hitting = candidates.filter(threat).sort(nearest);
   // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)
   // → ตัวที่เล็งไว้เดิม → (G12.20) มอนที่นับให้เควส (ในวงและชนิดที่ติ๊ก) → ตัวใกล้สุดเหมือนเดิม
@@ -416,7 +423,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   else if (calm && drop && (!mob || mob.id !== focus) && distance(me,drop) < (input.archer ? Math.max(500,full) : 500) && !lootHeld(me, input.mobs, input.stepBack))
     return {kind:"approach",id:drop.id, point:drop,gap:CONTACT_RADIUS * .6};
   if (!mob) {
-    if (config.hold) return {kind:"wait"};
+    if (config.hold || input.defend) return {kind:"wait"};
     // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น
     // แบบรัศมีไม่ออกนอกวง (ห้องส่งมอนทั้งวงให้อยู่แล้ว) · ติดตามสมาชิกอยู่กับสมาชิกก่อน · จุดที่เดินไปไม่ได้ = avoid
     if (config.roam && !config.follow && input.sites?.length) {

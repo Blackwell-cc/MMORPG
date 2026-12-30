@@ -212,7 +212,7 @@ export function numberKeepOut(width: number, height: number, percent: number): B
   const inset = touchInsets();
   if (inset) {
     const T = touchHud(width, height, percent, inset);
-    return [T.monster, T.status, T.minimap, T.buttons, T.quests, T.toggle, T.chat, T.notes];
+    return [T.monster, T.status, T.minimap, T.buttons, T.quests, T.toggle, T.chat, T.notes].filter((b) => b.w > 0);
   }
   const b = blockRects(width, height, percent);
   const L = hudLayout(width, height, percent);
@@ -226,20 +226,22 @@ const ACTION_ROW = { w: 242, h: 54 } as const;
 const GIFT_W = 180;
 /** ปุ่มรับชุดบัฟ (106 × 38) กับกล่องของขวัญรายวันบนจอสัมผัส: จอตั้ง = ใต้ปุ่มกระเป๋าเรียงลง · จอนอน = ใต้แผนที่ย่อเรียงขวา */
 function touchGifts(T: ReturnType<typeof touchHud>): Box[] {
-  const right = T.minimap.x + T.minimap.w;
-  if (T.partyRow) return [{ x: right - 143, y: T.minimap.y + T.minimap.h, w: 143, h: 46 }];
-  const y = T.buttons.y + T.buttons.h;
+  if (!T.boosts) return [];
+  const { right, down } = T.boosts;
+  const y = T.boosts.y - 5;
+  if (!down) return [{ x: right - 143, y, w: 143, h: 46 }];
   return [{ x: right - 108, y, w: 108, h: 45 }, { x: right - 108, y: y + 45, w: 44, h: 44 }];
 }
 /**
  * (G15.66 แชมป์ 31 ธ.ค. 2026) กรอบ HUD ที่ป้ายชื่อเหนือหัวห้ามทับ: แบบเดียวกับเลขดาเมจ แต่นับช่องกรอบมอนเฉพาะตอนกรอบขึ้น
  * จอสัมผัสเพิ่มแป้นเดินและปุ่มตี/สกิล · ไม่นับช่องข้อความแจ้ง (ว่างเกือบตลอด)
  */
-export function labelKeepOut(width: number, height: number, percent: number, panel: boolean): Box[] {
+export function labelKeepOut(width: number, height: number, percent: number, panel: boolean, duel = false): Box[] {
   const inset = touchInsets();
   if (inset) {
     const T = touchHud(width, height, percent, inset);
-    return [...(panel ? [T.monster] : []), T.status, T.minimap, T.buttons, T.quests, T.toggle, T.chat, ...touchGifts(T), ...touchZones(width, height, inset)];
+    // (G15.60) ระหว่างประลอง แถบประลองอยู่แทนแถบมอน
+    return [...(duel ? [T.spar] : panel ? [T.monster] : []), T.status, T.minimap, T.buttons, T.quests, T.toggle, T.chat, ...touchGifts(T), ...touchZones(width, height, inset)].filter((b) => b.w > 0);
   }
   const L = hudLayout(width, height, percent);
   const b = blockRects(width, height, percent);

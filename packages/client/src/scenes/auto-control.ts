@@ -13,14 +13,14 @@ import { KNIFE_HOLD } from "@upclass/shared/data/assassin.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
-  autoJump, huntTypes, autoBuffs, autoSkillRank, questChoice, AUTO_RADIUS,
+  autoJump, defendChoice, isHuntSkill, THREAT_REACH, huntTypes, autoBuffs, autoSkillRank, questChoice, AUTO_RADIUS,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { BuffClock, dueBuff, dueHeal, instantBuff, type Friend } from "../logic/auto-buff.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
-import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, releaseStalled, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
+import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, endingStep, releaseStalled, type AutoEnding, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { huntRing, ringOnView, type HuntRing } from "../logic/hunt-ring.ts";
@@ -98,6 +98,8 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
   lootAt?:number;
   /** (G12.27) โหมดตีให้หมดก่อน: กำลังเดินเก็บอยู่ · ตีปิดตัวที่ค้างระหว่างเก็บแล้วเก็บต่อ */
   loot?:LootPhase | undefined;
+  /** (G12.33) กำลังจะหยุดด้วยเหตุนี้ สู้ตัวที่ตีเราให้จบก่อน */
+  ending?:AutoEnding;
   /** (G12.31) รอบนี้เปิดเองเมื่อนำทางเควสถึงจุดล่า: ล่าชนิดนี้ด้วยแม้ไม่ได้ติ๊ก (questChoice) */
   hunt?:QuestHunt;
   /** (G12.31) เควสที่กำลังล่าให้ในรอบนี้ · ครบแล้วบอกครั้งเดียวและล่าต่อ */
@@ -353,8 +355,16 @@ export class AutoControl {
 
   pickupFailed(id:string, full:boolean) {
     if (!this.run) return;
-    if (full) return this.stop("กระเป๋าเต็ม");
+    if (full) return this.finish("กระเป๋าเต็ม", performance.now());
     this.avoid.set(id,performance.now()+3000);
+  }
+
+  /**
+   * (G12.33) เหตุหยุดที่ตัวละครยังสู้ได้ (กระเป๋าเต็ม ใกล้ประตู เรื่องปาร์ตี้ ค่าตั้งที่ล่าไม่ได้): เลิกหาเป้าและเลิกเก็บของ
+   * แต่สู้ตัวที่ตีเราให้จบก่อน แล้ว tick หยุดพร้อมเหตุผลนี้ · ผู้เล่นปิดเอง ล้ม เปลี่ยนแมพ หลุด = stop ทันที
+   */
+  private finish(why:string, now:number) {
+    if (this.run) this.run.ending ??= {why, since:now};
   }
 
   stop(reason:string) {
@@ -442,10 +452,10 @@ export class AutoControl {
       this.buffs.clear();
       return this.stop("ตัวละครล้ม");
     }
-    if (this.nearGate(state.mapId, me))
-      return this.stop("อยู่ใกล้ประตูย้ายแผนที่");
-    if (c.leave && r.party && r.party !== h.party.partyId()) return this.stop("ออกจากปาร์ตี้");
-    if (r.following !== h.party.followingId()) return this.stop("เปลี่ยนการติดตาม");
+    const gate = this.nearGate(state.mapId, me);
+    if (gate) this.finish("อยู่ใกล้ประตูย้ายแผนที่", now);
+    if (c.leave && r.party && r.party !== h.party.partyId()) this.finish("ออกจากปาร์ตี้", now);
+    if (r.following !== h.party.followingId()) this.finish("เปลี่ยนการติดตาม", now);
     // (G4.26) หน้าต่างเปิดระหว่างล่า: แถบเงินตามทุกครึ่งวินาที
     if (this.win.isOpen && now >= this.moneyAt) {
       this.moneyAt = now + 500;
@@ -453,7 +463,7 @@ export class AutoControl {
     }
     // (G12.22) ทุกเฟรม: ขอทุกชิ้นที่เท้าแตะโดยไม่หยุดเดิน แล้วเลือกที่ไปต่อทันที (ไม่รอรอบตัดสินใจ)
     const feet = h.feet() ?? me;
-    if (!r.paused && now >= (r.lootAt ?? 0)) {
+    if (!r.paused && !r.ending && now >= (r.lootAt ?? 0)) {
       const touched = touchedDrops(feet, me, this.dropList(cur, LOOT_ROOM_REACH));
       for (const id of touched) h.act({kind:"pickup",id},now);
       if (touched.length) {
@@ -474,32 +484,32 @@ export class AutoControl {
     r.lastAt = { x: me.x, y: me.y };
     r.origin = jump.origin;
     if (jump.moved && near) this.area.invalidate();
-    const anchor = c.follow ? h.party.followPos() : r.origin;
-    if (!anchor) return this.stop("ไม่พบสมาชิกที่ติดตาม");
+    const friend = c.follow ? h.party.followPos() : undefined;
+    if (c.follow && !friend) this.finish("ไม่พบสมาชิกที่ติดตาม", now);
+    const anchor = friend ?? r.origin;
     this.syncArea(autoArea(c, anchor), now, near);
     if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return this.stop(me.archerTrial ? "ต้องใช้ธนู" : "ต้องใช้คทา");
     const supplies = huntSupplies(c,me,mp,maxMp,bag);
-    if (supplies.stop) return this.stop(supplies.stop);
+    if (supplies.stop) this.finish(supplies.stop, now);
     if (supplies.use) h.potions.autoUse(supplies.use);
     const ranged = rangedTrial(me);
     // (G12.15) ค่าตั้งที่ล่าไม่ได้ (เช่นไม่เหลือท่าโจมตี): หน้าต่างเปิดอยู่ = พักรอให้แก้ บอกเหตุผลในหน้าต่าง · ปิดแล้ว = หยุดพร้อมเหตุผล
-    const problem = this.problem(c, cur);
+    // (G12.33) กำลังจะหยุดอยู่แล้วไม่ดูซ้ำ · พักหรือหยุดก็ยังสู้ตัวที่ตีเรา (pause ใช้หลังเลือกเป้าด้านล่าง)
+    const problem = r.ending ? undefined : this.problem(c, cur);
     const step = autoProblemStep(problem, this.win.isOpen || this.range.isOpen);
-    if (step === "stop") return this.stop(problem!);
-    if (step === "pause") {
-      const why = problem!;
-      if (r.paused !== why) {
-        r.paused = why;
-        h.cancel();
-        this.win.setRunning(true, "AUTO พักอยู่ · " + why);
-      }
-      return;
+    if (step === "stop") this.finish(problem!, now);
+    const pause = step === "pause" ? problem! : undefined;
+    if (pause && r.paused !== pause) {
+      r.paused = pause;
+      h.cancel();
+      this.win.setRunning(true, "AUTO พักอยู่ · " + pause);
     }
-    if (r.paused) {
+    if (r.paused && !pause) {
       delete r.paused;
       this.win.setRunning(true);
     }
-    const skills = huntingSkills(c,h.potions.slots.entries(),ranks,!!me.archerTrial,h.lastArcherSkill?.());
+    const only = !!r.ending || !!pause;
+    const skills = huntingSkills(only ? defendChoice(c, gate) : c,h.potions.slots.entries(),ranks,!!me.archerTrial,h.lastArcherSkill?.());
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
     // (G3.12) หุ่นวัดดาเมจในเมืองไม่ใช่เป้าของ AUTO
@@ -541,8 +551,24 @@ export class AutoControl {
     const sight = this.sightOf(r.mapId);
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
-    const order = huntOrder({me,feet,anchor,config:c,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
+    const plan = (defend:boolean) => huntOrder({me,feet,anchor:defend ? me : anchor,config:defend ? defendChoice(c, gate) : c,defend,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops:defend ? [] : drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest,stepBack,collecting:r.loot});
+    // (G12.33) ปิดตีธรรมดาไว้และมานาไม่พอทุกท่า: ตัวที่ตีเราอยู่ตีธรรมดาใส่ ไม่ยืนรอมานาให้ตี
+    const attacks = skills.filter(isHuntSkill);
+    const starved = !c.basic && mp !== undefined && attacks.length > 0 && attacks.every(id => mp < skillMpOf(id));
+    let order = plan(only || starved);
+    if (starved && !only && order.kind === "wait") order = plan(false);
+    if (r.ending) {
+      const chased = mobs.some(m => m.mode === "chase" && distance(me,m) <= THREAT_REACH);
+      if (endingStep(r.ending, order.kind !== "wait", chased, now)) return this.stop(r.ending.why);
+      if (!r.ending.told) {
+        r.ending.told = true;
+        this.win.setRunning(true, "สู้ตัวที่ตีเราให้จบก่อนหยุด · " + r.ending.why);
+      }
+    } else if (pause && order.kind === "wait") {
+      if (r.focus) { h.act(order, now); delete r.focus; }
+      return;
+    }
     r.loot = keepPhase(r.loot, order, r.focus);
     // (G5.128) Cleric: ฮีลตัวเองหรือเพื่อนก่อนเรื่องอื่น (เดินเก็บของ ถอย หรือไม่มีมอนก็ฮีล)
     this.buffRoom();

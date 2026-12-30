@@ -5,6 +5,7 @@
 import type { CooldownFace } from "../art/hud/hud-math.ts";
 import type { ItemSlotFace, SkillSlotFace } from "../logic/hotbar-items.ts";
 import { TH } from "../logic/text-th.ts";
+import { fullSpot, touchInsets } from "../logic/touch-hud.ts";
 import { STICK_BASE, STICK_ZONE, stickWidth, touchLayout, type TouchButtonId } from "../logic/touch-layout.ts";
 import { touchPage } from "../logic/touch-slots.ts";
 import { STICK, TouchStick } from "../logic/touch-stick.ts";
@@ -73,7 +74,6 @@ html[data-touch],html[data-touch] body{overscroll-behavior:none;-webkit-text-siz
 html[data-touch] body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 :where(html[data-touch] body, html[data-touch] body *){touch-action:pan-x pan-y}
 html[data-touch] #game>canvas{touch-action:none;-webkit-user-select:none;user-select:none}
-html[data-touch] .spar-foot button{min-height:44px;padding-inline:16px}
 html[data-touch] :is(.ahud-hotbar>:is(canvas,.ahud-hit,.ahud-tip),.ahud-help,.touch>:is(.set-menu-keys,.set-keyhint)){display:none}
 .ahud-tip.touch{position:fixed;transform:none;font-size:14px;padding:8px 12px;box-sizing:border-box;z-index:5}
 .tctl{position:absolute;inset:0;z-index:2;pointer-events:none;font:600 13px Prompt,"Leelawadee UI",Tahoma,sans-serif;color:#fff1ce;user-select:none;-webkit-user-select:none;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -100,7 +100,7 @@ html[data-touch] :is(.ahud-hotbar>:is(canvas,.ahud-hit,.ahud-tip),.ahud-help,.to
 .tctl-btn:is([data-touch=talk],[data-touch=go]){border-color:#fff2c4;background:linear-gradient(#ffe7a6,#d99a3c)}
 .tctl-btn:is([data-touch=talk],[data-touch=go]) .tctl-text{font-size:16px;font-weight:700;color:#3a2413;text-shadow:none}
 .tctl-btn[data-touch=go] .tctl-text{font-size:13px}
-.tctl-full{left:calc(var(--sl) + 32px);bottom:calc(var(--sb) + ${STICK_ZONE.height + 26}px);width:44px;height:44px;transform:translate(-50%,50%)}
+.tctl-full{width:44px;height:44px;transform:translate(-50%,50%)}
 .tctl-full.down{transform:translate(-50%,50%) scale(.93)}
 .tctl-full svg{width:22px;height:22px;fill:none;stroke:#fff1ce;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:no-preference){.tctl-btn{transition:transform .06s}}
@@ -467,11 +467,15 @@ export class TouchControls {
   }
 
   private layout(width: number, height: number): void {
-    const size = `${width}x${height}`;
+    const spot = fullSpot(width, height, touchInsets());
+    const size = `${width}x${height}${spot.low ? " low" : ""}`;
     if (size === this.size) return;
     // หมุนจอหรือเปลี่ยนขนาดกลางทาง: ปล่อยนิ้วก่อน ตำแหน่งเดิมไม่ตรงแล้ว
     if (this.size) this.cancel();
     this.size = size;
+    // (G15.59) จอนอนเตี้ยมาก: ปุ่มเต็มจอลงไปแถวล่างข้างแป้นเดิน
+    this.full.style.left = `calc(var(--sl) + ${spot.left}px)`;
+    this.full.style.bottom = `calc(var(--sb) + ${spot.bottom}px)`;
     const zone = stickWidth(width);
     this.zone.style.width = `${zone}px`;
     this.zone.style.height = `${STICK_ZONE.height}px`;

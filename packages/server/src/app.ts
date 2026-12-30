@@ -9,6 +9,7 @@ import { TownRoom } from "./town/TownRoom.ts";
 import { setSeatGate, type SeatGate } from "./auth/seat-gate.ts";
 import { setServices, type ServerServices } from "./services.ts";
 import { createMemoryServices } from "./testing/memory-services.ts";
+import { getPartyService } from "./party/party-service.ts";
 
 /**
  * (G17.7 แชมป์ ทีม F 16 ธ.ค.) ตัวเลือกเสริมของโหมดจริง (beta/setup.ts) · ไม่ส่ง = เหมือนเดิมทุกอย่าง (dev เทสต์ playtest)
@@ -23,6 +24,7 @@ export interface CreateServerOptions {
 
 export function createServer(services: ServerServices = createMemoryServices(), options: CreateServerOptions = {}) {
   setServices(services);
+  getPartyService().useStore(services.parties); // (G11.34) ก่อนรับผู้เล่น: เวลาหลุดนับจากตรงนี้
   setSeatGate(options.seatGate);
   const room: NonNullable<CreateServerOptions["wrapRoom"]> = options.wrapRoom ?? ((klass) => klass);
   return defineServer({

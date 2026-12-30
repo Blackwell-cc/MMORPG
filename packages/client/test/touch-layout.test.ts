@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { touchWanted } from "../src/logic/touch-mode.ts";
-import { ACTION_ZONE, NO_INSETS, STICK_ZONE as STICK_CORNER, TOUCH_BUTTON, TOUCH_LOOT, TOUCH_ROW, clearPlay, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
+import { ACTION_ZONE, fullSpot, menuPlace, NO_INSETS, STICK_ZONE as STICK_CORNER, TOUCH_BUTTON, TOUCH_LOOT, TOUCH_ROW, clearPlay, setTouchHud, touchHud, touchInsets, touchZones, type Insets } from "../src/logic/touch-hud.ts";
 import { monsterPanelPlace } from "../src/logic/monster-panel.ts";
 import { partyFramePlace } from "../src/logic/party.ts";
 import { countsUnread, unreadText } from "../src/logic/chat-unread.ts";
@@ -69,6 +69,8 @@ test("G15.56 HUD จอสัมผัส: ไม่มีกลุ่มใด�
       const box = boxes as Record<string, Box>;
       for (const n of names) {
         const b = box[n]!;
+        // (G15.59) จอนอนเตี้ย: แผนที่ย่อและป้าย BETA หลบให้ปุ่มได้
+        if (w > h && h <= 330 && (n === "minimap" || n === "beta") && !b.w) continue;
         assert.ok(b.w > 0 && b.h > 0, `${n} ไม่มีที่ ${at} ${when} ${JSON.stringify(b)}`);
         assert.ok(b.x >= inset.l && b.y >= inset.t && b.x + b.w <= w - inset.r + 0.5 && b.y + b.h <= h - inset.b + 0.5, `${n} ล้นจอหรือทับรอยบาก ${at} ${JSON.stringify(b)}`);
         for (const z of zones) assert.ok(!overlaps(b, z), `${n} ทับปุ่มเล่น ${at} ${JSON.stringify([b, z])}`);
@@ -79,6 +81,89 @@ test("G15.56 HUD จอสัมผัส: ไม่มีกลุ่มใด�
           assert.ok(!overlaps(box[names[i]!]!, box[names[j]!]!), `${names[i]} ทับ ${names[j]} ${at} ${when} ${JSON.stringify([box[names[i]!], box[names[j]!]])}`);
     }
   });
+});
+
+/** (G15.59) จอเตี้ยมีรอยบาก และจอเตี้ยเพราะแถบเบราว์เซอร์ */
+function eachSmall(run: (t: ReturnType<typeof touchHud>, at: string, w: number, h: number, inset: Insets, full: boolean) => void): void {
+  const tall = [360, 375, 393, 430].flatMap((w) => [480, 500, 520, 540, 553, 568, 580, 600, 620, 640].map((h) => [w, h] as const));
+  const wide = [264, 272, 280, 290, 300, 310, 320, 331, 340, 350, 360, 375, 390].flatMap((h) => [640, 667, 740, 812, 844, 932].map((w) => [w, h] as const));
+  for (const [w, h] of [...tall, ...wide])
+    for (const inset of [NO_INSETS, w < h ? NOTCH_TOP : NOTCH_SIDE]) {
+      // มือถือที่มีรอยบากกว้าง 812 ขึ้นไปในแนวนอน
+      if (inset.l && w < 812) continue;
+      for (const p of [50, 85, 110]) for (const full of [true, false]) run(touchHud(w, h, p, inset, full), `${w}x${h}${inset === NO_INSETS ? "" : " มีรอยบาก"} ${p}%${full ? "" : " ไม่มีปุ่มเต็มจอ"}`, w, h, inset, full);
+    }
+}
+/** ชิ้นที่เห็นพร้อมกันในแต่ละช่วง (ชิ้นที่ซ่อนไม่นับ) */
+function shown(t: ReturnType<typeof touchHud>, when: "ปกติ" | "สู้" | "ประลอง"): Record<string, Box> {
+  const b: Record<string, Box> = { status: t.status, minimap: t.minimap, buttons: t.buttons, chat: t.chat, party: t.party, buffs: t.buffs, loot: t.loot, beta: t.beta };
+  // จอตั้ง: ชุดบัฟเรียงลงขอบขวาเป็นของเดิม (G15.62) · เรียงขวา = ห้าไอคอน
+  if (t.boosts && !t.boosts.down) b.boosts = { x: t.boosts.right - 173, y: t.boosts.y, w: 173, h: 38 };
+  if (when === "ปกติ") Object.assign(b, { quests: t.quests, toggle: t.toggle, notes: t.notes });
+  if (when === "สู้") Object.assign(b, { monster: t.monster, notes: t.notesFight, quests: { ...t.quests, h: t.questsFight } }, t.short ? {} : { toggle: t.toggle });
+  if (when === "ประลอง") Object.assign(b, { spar: t.spar, notes: t.notesSpar }, t.partyRow ? { quests: t.quests, toggle: t.toggle } : {});
+  return Object.fromEntries(Object.entries(b).filter(([, x]) => x.w > 0 && x.h > 0));
+}
+
+test("G15.59 จอเล็กมาก: ปุ่มเดิน ตี สกิล ยา AUTO กระเป๋า เมนู แชต ไม่มีชิ้นใดทับ ทั้งปกติ สู้ และประลอง · ชิ้นรองซ่อนเมื่อที่ไม่พอ", () => {
+  eachSmall((t, at, w, h, inset, full) => {
+    const zones = touchZones(w, h, inset, full);
+    for (const when of ["ปกติ", "สู้", "ประลอง"] as const) {
+      const box = shown(t, when);
+      const names = Object.keys(box);
+      for (const must of ["status", "buttons", "chat", "notes"]) assert.ok(box[must], `${must} หาย ${at} ${when}`);
+      for (const [i, n] of names.entries()) {
+        const b = box[n]!;
+        assert.ok(b.x >= inset.l - 0.5 && b.y >= inset.t && b.x + b.w <= w - inset.r + 0.5 && b.y + b.h <= h - inset.b + 0.5, `${n} ล้นจอหรือทับรอยบาก ${at} ${JSON.stringify(b)}`);
+        for (const z of zones) assert.ok(!overlaps(b, z), `${n} ทับปุ่มเล่น ${at} ${when} ${JSON.stringify([b, z])}`);
+        for (const other of names.slice(i + 1)) {
+          // ป้าย BETA (ไม่ใช่ปุ่ม) อยู่ชิดขอบบนของชุดบัฟมาแต่เดิม
+          if (n === "beta" && other === "boosts") continue;
+          assert.ok(!overlaps(b, box[other]!), `${n} ทับ ${other} ${at} ${when} ${JSON.stringify([b, box[other]])}`);
+        }
+      }
+      // กลางจอโล่ง · ข้อความสองบรรทัดใต้แถบบนจอนอนเตี้ยล้ำได้ไม่เกิน 15 px
+      const clear = clearPlay(w, h, inset);
+      for (const n of names) if (n !== "notes") assert.ok(!overlaps(box[n]!, clear), `${n} ลงกลางจอ ${at} ${when} ${JSON.stringify([box[n], clear])}`);
+      assert.ok(box.notes!.y + box.notes!.h <= clear.y + 15.5 || !overlaps(box.notes!, clear), `ข้อความลงกลางจอ ${at} ${when}`);
+      assert.ok(box.notes!.h >= TOUCH_ROW.note2 && box.notes!.w >= 110, `ข้อความสองบรรทัดไม่พอ ${at} ${when} ${JSON.stringify(box.notes)}`);
+    }
+    const size = (t.buttons.w - TOUCH_BUTTON.gap) / TOUCH_BUTTON.count;
+    assert.ok(size >= 46 && t.chat.w >= 44 && t.chat.h >= 44, `ปุ่มเล็กกว่าเกณฑ์ ${at}`);
+    assert.ok(!t.toggle.w || t.toggle.w >= 44, `ปุ่มพับเควสเล็กไป ${at}`);
+    assert.ok(t.monster.w >= 140, `แถบมอนแคบไป ${at} ${t.monster.w}`);
+  });
+});
+
+test("G15.60 แถบประลองกับข้อความแจ้งไม่ทับกัน ปุ่มยอมแพ้ 44 px · จอของเจ้าของที่เหลือเท่าเดิม", () => {
+  const tall = touchHud(393, 676, 85), wide = touchHud(844, 390, 85);
+  for (const t of [tall, wide]) {
+    assert.equal(t.spar.h, 44);
+    assert.ok(t.spar.w >= 200 && !overlaps(t.spar, t.notesSpar) && t.notesSpar.h >= TOUCH_ROW.note2, JSON.stringify([t.spar, t.notesSpar]));
+    assert.equal(t.short, false);
+  }
+  eachHud((t, at) => assert.ok(t.spar.w >= 159 && t.spar.h === 44 && t.notesSpar.h >= TOUCH_ROW.note2 && !overlaps(t.spar, t.notesSpar), `${at} ${JSON.stringify([t.spar, t.notesSpar])}`));
+  // ค่าก่อน G15.59: มือถือเจ้าของไม่ขยับ
+  assert.deepEqual([tall.minimap, tall.buttons, tall.notes].map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), [[255, 3, 130, 103], [283, 109, 102, 48], [56, 169, 329, 47]]);
+  assert.deepEqual([wide.minimap, wide.buttons, wide.notes].map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), [[707, 3, 129, 102], [603, 3, 98, 46], [255, 3, 341, 94]]);
+});
+
+test("G15.59 เมนูที่กาง: เมนูและปุ่มเพิ่มสี่ปุ่มอยู่ในจอครบ ไม่ทับกัน ทุกจอเล็ก", () => {
+  eachSmall((t, at, w, h, inset) => {
+    const { menu, extras } = menuPlace(w, h, inset, t, 351, 168);
+    const rows = Math.ceil(4 / Math.min(4, Math.max(1, Math.floor((extras.w + 6) / 124))));
+    const more: Box = { ...extras, h: rows * 52 - 6 };
+    for (const b of [menu, more]) assert.ok(b.x >= inset.l - 0.5 && b.x + b.w <= w - inset.r + 0.5 && b.y + b.h <= h - inset.b + 0.5, `${at} ${JSON.stringify([menu, more])}`);
+    assert.ok(!overlaps(menu, more), `${at} ${JSON.stringify([menu, more])}`);
+  });
+  const wide = touchHud(844, 390, 85), m = menuPlace(844, 390, NO_INSETS, wide, 351, 168);
+  assert.ok(m.extras.y > m.menu.y + m.menu.h, "จอของเจ้าของ ปุ่มเพิ่มยังอยู่ใต้เมนู");
+});
+
+test("G15.59 ปุ่มเต็มจอ: ที่เดิมทุกจอ ยกเว้นจอนอนเตี้ยกว่า 272 ที่ลงไปแถวล่างข้างแป้นเดิน", () => {
+  assert.deepEqual(fullSpot(844, 390), { left: 32, bottom: 186, low: false });
+  assert.deepEqual(fullSpot(393, 480, NOTCH_TOP), { left: 32, bottom: 186, low: false });
+  assert.deepEqual(fullSpot(844, 280, NOTCH_SIDE), { left: 180, bottom: 25, low: true });
 });
 
 test("G15.56 มุมที่เว้นตามข้อตกลง: ปุ่ม 212 × 212 แป้นเดิน 150 × 160 และกลางจอโล่ง", () => {

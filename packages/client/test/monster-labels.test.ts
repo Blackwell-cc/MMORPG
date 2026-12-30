@@ -665,5 +665,5 @@ test("G15.66 world.ts / FieldScene: ส่งกรอบ HUD ให้ป้า
   const world = read("../src/art/world/world.ts");
   assert.match(world, /if \(box && !p\.isSelf\) \{\n[\s\S]{0,260}?hud\.some\(\(r\) => boxesHit\(at, r, pad\)\)/);
   assert.match(world, /rank: m\.targeted \? AIM_RANK :/);
-  assert.match(read("../src/scenes/FieldScene.ts"), /setLabelKeepOut\?\.\(\(\) => labelKeepOut\(.*!!this\.monsterPanel\?\.visible\)\);/);
+  assert.match(read("../src/scenes/FieldScene.ts"), /setLabelKeepOut\?\.\(\(\) => labelKeepOut\(.*!!this\.monsterPanel\?\.visible, !!this\.social\?\.duel\)\);/);
 });

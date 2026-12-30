@@ -6,7 +6,6 @@
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { PATCH_NOTE_ICON } from "./patch-note-window.ts";
 import { ICON } from "../art/hud/paint.ts";
-import type { Box } from "../art/hud/v34-layout.ts";
 import type { TouchHud } from "../logic/touch-hud.ts";
 
 const FOLD_KEY = "upclass.touch.fold";
@@ -141,7 +140,7 @@ export class TouchHudBar {
     this.applyFold();
   }
 
-  place(T: TouchHud, menu: Box): void {
+  place(T: TouchHud, extras: { x: number; y: number; w: number }): void {
     const put = (n: HTMLElement, x: number, y: number) => {
       n.style.left = `${Math.round(x)}px`;
       n.style.top = `${Math.round(y)}px`;
@@ -153,8 +152,9 @@ export class TouchHudBar {
     put(this.buffs, T.buffs.x, T.buffs.y);
     // (G15.56) บัฟเรียงลงชิดขวา (จอตั้ง) หรือเรียงขวาแถวล่าง (จอนอน)
     this.buffs.classList.toggle("down", T.buffDown);
+    this.buffs.style.display = T.buffs.w > 0 ? "" : "none";
     this.buffs.style.setProperty("--tb", `${T.buffSize}px`);
-    Object.assign(this.extras.style, { left: `${Math.round(menu.x)}px`, top: `${Math.round(menu.y + menu.h + 6)}px`, width: `${Math.round(menu.w)}px` });
+    Object.assign(this.extras.style, { left: `${Math.round(extras.x)}px`, top: `${Math.round(extras.y)}px`, width: `${Math.round(extras.w)}px` });
   }
 
   setBag(tone: "ok" | "near" | "over"): void {
