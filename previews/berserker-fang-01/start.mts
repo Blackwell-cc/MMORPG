@@ -1,3 +1,4 @@
+import {wheelPack} from './wheel.mjs'
 // node --import tsx previews/berserker-fang-01/run.mjs
 import {fangTrial} from './client.mjs'
 import { fileURLToPath } from 'node:url'
@@ -15,13 +16,14 @@ if(!warriorII||!style||process.env.UPCLASS_PLAYTEST!=='1')throw Error('Missing w
 if(process.env.UPCLASS_ENV==='production')throw Error('Local test only')
 const path=(file:string)=>fileURLToPath(new URL('../../'+file,import.meta.url))
 const host='127.0.0.1',port=Number(process.env.UPCLASS_PLAYTEST_PORT),web=port+2730
+const wheel=process.env.UPCLASS_BERSERKER_WHEEL==='1'
 const leap=process.env.UPCLASS_WOLF_LEAP==='1'
-const here='http://'+host+':'+web+'/?play=warrior&port='+port+'&slot='+(leap?'wolf02':'fang01')
+const here='http://'+host+':'+web+'/?play=warrior&port='+port+'&slot='+(wheel?'wheel03':leap?'wolf02':'fang01')
 setPlaytest(true)
 const switches=serverSwitchesFromEnv()
 if(switches.accounts||switches.noviceEntry)throw Error('Test accounts only')
 applyServerSwitches(switches)
-const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path(leap?'packages/server/data/berserker-leap-02.sqlite':'packages/server/data/berserker-fang-01.sqlite')},DEFAULT_SAVE_FILE)
+const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path(wheel?'packages/server/data/berserker-wheel-03.sqlite':leap?'packages/server/data/berserker-leap-02.sqlite':'packages/server/data/berserker-fang-01.sqlite')},DEFAULT_SAVE_FILE)
 const services=withPlaytestStart(createDurableServices(file))
 // Trial characters don't pass through the Novice class grant. Equip real
 // Warrior items once in this disposable save, so the normal server hand check applies.
@@ -53,10 +55,10 @@ const save=new Proxy(trial,{
   }
 })
 configureFieldRoom({questLevelBands:false,reconnectWindowSeconds:1,playerSpawn:{x:3840,y:2160},playerSpawnJitter:0,
- slimeSpawns:leap?[{x:3960,y:2160},{x:4040,y:2120},{x:4118,y:2203},{x:4215,y:2050},{x:4270,y:2262},{x:4367,y:2160},{x:4056,y:2337},{x:3580,y:2160},{x:3550,y:2085}]:[{x:3960,y:2160},{x:3998,y:2082},{x:4000,y:2238},{x:3914,y:2062},{x:3920,y:2250},{x:4020,y:2160},{x:4092,y:2160},{x:3580,y:2160},{x:3550,y:2085}]})
+ slimeSpawns:wheel?wheelPack:leap?[{x:3960,y:2160},{x:4040,y:2120},{x:4118,y:2203},{x:4215,y:2050},{x:4270,y:2262},{x:4367,y:2160},{x:4056,y:2337},{x:3580,y:2160},{x:3550,y:2085}]:[{x:3960,y:2160},{x:3998,y:2082},{x:4000,y:2238},{x:3914,y:2062},{x:3920,y:2250},{x:4020,y:2160},{x:4092,y:2160},{x:3580,y:2160},{x:3550,y:2085}]})
 const game=createServer({...services,save})
 const client=await vite({
- root:path('packages/client'),cacheDir:path(leap?'node_modules/.vite-wolf02':'node_modules/.vite-fang-wolf'),
+ root:path('packages/client'),cacheDir:path(wheel?'node_modules/.vite-wheel03':leap?'node_modules/.vite-wolf02':'node_modules/.vite-fang-wolf'),
  define:{__WARRIOR_II_REALM__:JSON.stringify(style)},plugins:[fangTrial()],
  server:{host,port:web,strictPort:true}
 })

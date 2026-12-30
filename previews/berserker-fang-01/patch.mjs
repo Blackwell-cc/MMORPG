@@ -1,3 +1,5 @@
+import {wheelMove,wheelSpeed,wheelPack} from './wheel.mjs'
+export const wheel=process.env.UPCLASS_BERSERKER_WHEEL==='1'
 import {move} from './rules.mjs'
 import {leapMove} from './leap.mjs'
 export const leap=process.env.UPCLASS_WOLF_LEAP==='1'
@@ -7,6 +9,13 @@ export function sub(s,a,b){
  return s.replace(a,()=>b)
 }
 export function skills(s){
+ if(wheel){
+  const old=s.match(/export const WARRIOR_STORM: MoveDef = \{[\s\S]*?\n\};/)?.[0]
+  if(!old)throw Error('Check wheel move')
+  s=sub(s,old,'export const WARRIOR_STORM: MoveDef = '+JSON.stringify(wheelMove)+';')
+  s=sub(s,'"warrior.storm": { basePct: 79, stepPct: 7 }','"warrior.storm": { basePct: 60, stepPct: 5 }')
+  s=sub(s,'return id === "warrior.guard" || id === "warrior.bash"','if(id==="warrior.storm")return '+wheelSpeed+';return id === "warrior.guard" || id === "warrior.bash"')
+ }
  if(leap){
   const old=s.match(/export const WARRIOR_THRUST: MoveDef = \{[\s\S]+?\n\};/)?.[0]
   if(!old)throw Error('Missing thrust adapter')
@@ -22,6 +31,10 @@ export function skills(s){
 export function growth(s){
  s=sub(s,'name: "ดาบกวาด", kind: "active", startRank: 0','name: "เขี้ยวขย้ำ", kind: "active", startRank: 1')
  s=sub(s,'name: "แทงเปิดทาง", kind: "active", startRank: 0','name: "แทงเปิดทาง", kind: "active", startRank: 5')
+ if(wheel){
+  s=sub(s,'name: "เขี้ยวขย้ำ", kind: "active", startRank: 1','name: "เขี้ยวขย้ำ", kind: "active", startRank: 3')
+  s=sub(s,'name: "พายุคมดาบ", kind: "active", startRank: 0, maxRank: 10, needs: { skillId: "warrior.cleave", rank: SKILL_STEP_RANK }, mpCost: 20','name: "กงจักรคลั่ง", kind: "active", startRank: 1, maxRank: 10, needs: { skillId: "warrior.skill1", rank: 3 }, mpCost: 28')
+ }
  if(leap){
   s=sub(s,'name: "แทงเปิดทาง", kind: "active", startRank: 5, maxRank: 10, needs: null, mpCost: 12','name: "หมาป่าทะยาน", kind: "active", startRank: 1, maxRank: 5, needs: null, mpCost: 22')
   return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: null, mpCost: 16')
@@ -82,6 +95,17 @@ export function room(s){
   edit('h.move.moveId===Fang.id?"fire":attackElementOf','h.move.moveId===Fang.id?"fire":h.move.moveId===Wolf.leapId?"wind":attackElementOf')
   edit('if(!immune)Fang.credit(rt,h,hit,this.now);','if(!immune){h.wolfLeap=h.move.moveId===Wolf.leapId;Fang.credit(rt,h,hit,this.now);if(h.wolfLeap)Wolf.rewardLeap(rt,h.cast,m,hit,this.now)}')
   s='import * as Wolf from "'+new URL('./leap.mjs',import.meta.url).href+'";\n'+s
+ }
+ if(wheel){
+  edit('i<7 ? {...SLIME_LEAF,maxHp:i===0?70:1250','i<'+wheelPack.length+' ? {...SLIME_LEAF,maxHp:1250')
+  edit('for(let i=1;i<=7;i++)','for(let i=1;i<='+wheelPack.length+';i++)')
+  edit('||msg.skillId===Wolf.leapId','||msg.skillId===Wolf.leapId||msg.skillId==="warrior.storm"')
+  // Suppress the old sword radius/rank bonuses. The data already has four beats.
+  edit('||base.moveId===Wolf.leapId ? 0','||base.moveId===Wolf.leapId||base.moveId==="warrior.storm" ? 0')
+  edit('base.moveId===Wolf.leapId ? base','(base.moveId===Wolf.leapId||base.moveId==="warrior.storm") ? base')
+  edit('h.move.moveId===Wolf.leapId?"wind"','(h.move.moveId===Wolf.leapId||h.move.moveId==="warrior.storm")?"wind"')
+  edit('h.wolfLeap=h.move.moveId===Wolf.leapId;Fang.credit(rt,h,hit,this.now);if(h.wolfLeap)','Fang.credit(rt,h,hit,this.now,h.move.moveId===Wolf.leapId||h.move.moveId==="warrior.storm");if(h.move.moveId===Wolf.leapId)')
+  edit('m.alive && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state)','m.alive && (h.move.moveId!=="warrior.storm"||!m.shieldedFrom(p)) && isInArea(area, m.state.x, m.state.y, m.def.bodyRadius) && lineOfSight(this.cfg.sight, p, m.state)')
  }
  return 'import * as Fang from "'+new URL('./rules.mjs',import.meta.url).href+'";\n'+s
 }

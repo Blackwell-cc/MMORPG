@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs'
-import {sub,growth,skills,leap} from './patch.mjs'
+import {sub,growth,skills,leap,wheel} from './patch.mjs'
 const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
 const sheet=readFileSync(new URL('../warrior-ii-board/icons.png',import.meta.url))
 export function fangTrial(){
@@ -8,7 +8,7 @@ export function fangTrial(){
    s.middlewares.use('/fang-atlas.png',(_,res)=>{res.setHeader('Content-Type','image/png');res.end(sheet)})
   },
   resolveId(id){if(id==='virtual:fang')return '\0'+id},
-  load(id){if(id==='\0virtual:fang')return read('./rules.mjs')+'\n'+read('./leap.mjs')+'\nexport const hasLeap='+leap+';\n'+read('./meter.js')},
+  load(id){if(id==='\0virtual:fang')return read('./rules.mjs')+'\n'+read('./leap.mjs')+'\n'+read('./wheel.mjs')+'\nexport const hasWheel='+wheel+';'+'\nexport const hasLeap='+leap+';\n'+read('./meter.js')},
   transformIndexHtml:{order:'pre',handler(html){
    return sub(html,'<script type="module" src="/src/main.ts"></script>',`<script type="module">
     import {boot} from 'virtual:fang'
@@ -24,6 +24,7 @@ export function fangTrial(){
    if(id.endsWith('/shared/src/data/warrior.ts'))return skills(s)
    if(id.endsWith('/shared/src/data/growth.ts'))return growth(s)
    if(id.endsWith('/shared/src/data/warrior-bonuses.ts')){
+    if(wheel)s=s.replace(/^  storm: \[.*$/m,'  storm: ["80% × 4 ครั้ง", "105% × 4 ครั้ง"],')
     if(leap)s=s.replace(/^  thrust: \[.*$/m,'  thrust: ["พุ่งและกวาด 280% ATK"],')
     s=s.replace(/^  sweep: \[.*$/m,'  sweep: ["ฟันคู่ 115% × 2", "ฟันคู่ 145% × 2"],')
    }else if(id.endsWith('/scenes/FieldScene.ts')){
@@ -39,22 +40,33 @@ export function fangTrial(){
       if(!this.fangPlaced && this.knownSkillRanks["warrior.skill1"]){
        Fang.show();this.fangPlaced=this.potions.slots.placeSkill("1","warrior.skill1",this.knownSkillRanks)
        if(Fang.hasLeap)this.potions.slots.placeSkill("2",Fang.leapId,this.knownSkillRanks)
+       if(Fang.hasWheel)this.potions.slots.placeSkill("3",Fang.wheelId,this.knownSkillRanks)
        this.hotbar?.update()
       }`)
    }else if(id.endsWith('/art/ui/v109-art.ts')){
+    if(wheel)edit('const novice = NOVICE_ICONS[id];','if(id==="warrior.storm")return window.wheelIcon;const novice = NOVICE_ICONS[id];')
     if(leap)edit('const novice = NOVICE_ICONS[id];','if(id==="warrior.thrust")return window.wolfIcon;const novice = NOVICE_ICONS[id];')
     edit('const novice = NOVICE_ICONS[id];','if(id==="warrior.skill1")return window.fangIcon;const novice = NOVICE_ICONS[id];')
    }else if(id.endsWith('/art/hud/art-hud.ts')){
     edit('P.txt(this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15,','P.txt("Berserker", 145, 79, 14,')
    }else if(id.endsWith('/logic/skill-details.ts')){
     s='import * as Fang from "virtual:fang";\n'+s
-    edit('const label = trait ?', 'const label = id===Fang.id?"พลังโจมตีธาตุไฟ":Fang.hasLeap&&id===Fang.leapId?"พลังโจมตีธาตุลม":trait ?')
-    edit('return String(damage(level));','return id===Fang.id?Fang.percent(level)+"% × 2":Fang.hasLeap&&id===Fang.leapId?Fang.leapPct(level)+"%":String(damage(level));')
-    edit('label, columns, delta, bonuses:', 'label, columns, delta:planned&&next&&id===Fang.id?"+6% ต่อครั้ง":planned&&next&&Fang.hasLeap&&id===Fang.leapId?"+25%":delta, bonuses:')
+    edit('const label = trait ?', 'const label = id===Fang.id?"พลังโจมตีธาตุไฟ":Fang.hasWheel&&id===Fang.wheelId?"พลังโจมตีธาตุลม":Fang.hasLeap&&id===Fang.leapId?"พลังโจมตีธาตุลม":trait ?')
+    edit('return String(damage(level));','return id===Fang.id?Fang.percent(level)+"% × 2":Fang.hasWheel&&id===Fang.wheelId?Fang.wheelPct(level)+"% × 4":Fang.hasLeap&&id===Fang.leapId?Fang.leapPct(level)+"%":String(damage(level));')
+    edit('label, columns, delta, bonuses:', 'label, columns, delta:planned&&next&&id===Fang.id?"+6% ต่อครั้ง":planned&&next&&Fang.hasWheel&&id===Fang.wheelId?"+5% ต่อครั้ง":planned&&next&&Fang.hasLeap&&id===Fang.leapId?"+25%":delta, bonuses:')
+   }else if(wheel&&id.endsWith('/logic/skill-tree.ts')){
+    // Place the unlocked spin directly after Fang, clear of the old sword node.
+    edit('"warrior.storm": { line: "blade", x: 665, y: 35 }','"warrior.storm": { line: "blade", x: 473, y: 35 }')
+    edit('"warrior.cleave": { line: "blade", x: 473, y: 35 }','"warrior.cleave": { line: "blade", x: 665, y: 125 }')
    }else if(id.endsWith('/ui/skill-window.ts')){
     if(leap){
      edit('พุ่งตรงผ่านศัตรู โจมตีทุกตัวในเส้นทาง','พุ่งฟันแล้วกวาดปลายทาง ฆ่าเป้าหลักลดเวลารอที่เหลือครึ่งหนึ่ง')
      edit('private selected = "warrior.skill1";','private selected = "warrior.thrust";')
+    }
+    if(wheel){
+     s=s.replace(/^      case "warrior.storm": return .*$/m,'      case "warrior.storm": return "หมุนฟัน 4 ครั้ง รอบละ 8 ตัว เดินได้ 70% ระหว่างหมุน";')
+     edit("หมุนกวาดรอบตัว 3 ครั้ง เคลื่อนที่ได้ระหว่างใช้","หมุนฟัน 4 ครั้ง รอบละ 8 ตัว เดินได้ 70% ระหว่างหมุน")
+     edit('private selected = "warrior.thrust";','private selected = "warrior.storm";')
     }
     edit('TH.skills.noviceSub : TH.skills.sub;', 'TH.skills.noviceSub : "Berserker · ทดลองคลาส 2";')
     edit('TH.skills.noviceTitle : TH.skills.title;', 'TH.skills.noviceTitle : "ผังสกิลนักรบ";')
@@ -63,11 +75,18 @@ export function fangTrial(){
     edit('function strike(id,f){','function strike(id,f,custom){')
     edit('sample(w?wolf:lion,f)','sample(custom??(w?wolf:lion),f)')
     edit('if(w&&f>=34){','if(custom){r.attack={trail,turn,offTurn:1,roll,raised:upper>193||upper<30};return r}\n if(w&&f>=34){')
+   }else if(wheel&&id.endsWith('/art/world/warrior-ii/rig.mjs')){
+    edit('  leg(r.far,true); leg(r.near,false);','  if(motion?.paintSpin){motion.paintSpin(part,leg);c.restore();return}\n  leg(r.far,true); leg(r.near,false);')
    }else if(id.endsWith('/art/world/warrior-ii/live.mjs')){
     s='import {axeMount} from "./rig.mjs";import * as Fang from "virtual:fang";\n'+s+'\n'+read('./fire.js')
     if(leap){
      s+='\n'+read('./wolf.js')
      edit('   const ready=rig.hands.main&&rig.hands.off','   const ready=rig.hands.main&&rig.hands.off;if(ready&&attack?.move.moveId===Fang.leapId)return paintLeap(ctx,rig,attack,actor,now,calm)')
+    }
+    if(wheel){
+     s+='\n'+read('./whirl.js')
+     edit('const running=moving&&!attack&&!rolling','const running=moving&&(!attack||attack.move.moveId===Fang.wheelId)&&!rolling')
+     edit('const ready=rig.hands.main&&rig.hands.off;', 'const ready=rig.hands.main&&rig.hands.off;if(ready&&attack?.move.moveId===Fang.wheelId)return paintWheel(ctx,rig,attack,actor,now,calm);')
     }
     edit('const f=basic?frameAt(basic,now):0',`if(attack?.move.moveId===Fang.id && ready){
       return paintFang(ctx,rig,attack,actor,now,calm)
@@ -75,10 +94,15 @@ export function fangTrial(){
     const f=basic?frameAt(basic,now):0`)
    }else if(leap&&id.endsWith('/art/world/warrior-strikes.ts')){
     edit('return moveId === undefined ? undefined :','if(moveId==="warrior.thrust")return undefined;return moveId === undefined ? undefined :')
+    if(wheel)edit('if(moveId==="warrior.thrust")','if(moveId==="warrior.thrust"||moveId==="warrior.storm")')
    }else if(id.endsWith('/art/world/warrior-rig.ts')){
     edit('attack && attack.kind === "basic" && advanced','attack && (attack.kind === "basic" || attack.move.moveId==="warrior.skill1") && advanced')
     if(leap)edit('this.cast = a.kind === "skill" && !strikeOf(a.move.moveId)','this.cast = a.kind === "skill" && a.move.moveId!=="warrior.thrust" && !strikeOf(a.move.moveId)')
     if(leap)edit('attack.move.moveId==="warrior.skill1"','attack.move.moveId==="warrior.skill1"||attack.move.moveId==="warrior.thrust"')
+    if(wheel){
+     edit('a.move.moveId!=="warrior.thrust"', 'a.move.moveId!=="warrior.thrust"&&a.move.moveId!=="warrior.storm"')
+     edit('attack.move.moveId==="warrior.thrust"', 'attack.move.moveId==="warrior.thrust"||attack.move.moveId==="warrior.storm"')
+    }
    }else if(id.endsWith('/art/world/world.ts')){
     s='import * as Fang from "virtual:fang";\n'+s
     edit('const showMain = part.hp > 0 || part.shield === 0;', 'const showMain = !groupFang && (part.hp > 0 || part.shield === 0);')
@@ -110,6 +134,25 @@ export function fangTrial(){
        continue
      }
      if(a.move.moveId==="warrior.skill1"){`)
+    }
+    if(wheel){
+     edit('spec.moveId===Fang.id||spec.moveId===Fang.leapId','spec.moveId===Fang.id||spec.moveId===Fang.leapId||spec.moveId===Fang.wheelId')
+     edit('const inCut=m=>local?.action?.move.moveId===Fang.leapId','const inCut=m=>local?.action?.move.moveId===Fang.wheelId?Math.hypot(m.x-local.x,m.y-local.y)<382:local?.action?.move.moveId===Fang.leapId')
+     edit('Fang.readout(ctx,local);','Fang.readout(ctx,local,this.monsters,rigCalm);')
+     edit('this.shakeStrength = spec.moveId===Fang.leapId?', 'this.shakeStrength = spec.moveId===Fang.wheelId?(Fang.cast(attacker)?.totals[3]?12:3):spec.moveId===Fang.leapId?')
+     edit('if(a.move.moveId===Fang.leapId){',`if(a.move.moveId===Fang.wheelId){
+       const ms=(now-a.startAt)*1000
+       const beat=a.move.beats.filter(b=>ms>=b.swingAtMs).length
+       if(beat>(a.wheelSounds??0)){
+        a.wheelSounds=beat;a.swung=true;a.contacted=true
+        if(this.hears(p)){
+         this.cue("basic",beat===4?2:beat%2,false,"",p)
+         if(beat===4)this.sweepCue(p,"sweep")
+        }
+       }
+       continue
+     }
+     if(a.move.moveId===Fang.leapId){`)
     }
    }else return
    return s

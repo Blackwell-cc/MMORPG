@@ -13,6 +13,11 @@ export async function boot(){
   ctx.drawImage(img,img.naturalWidth/4+2,2,img.naturalWidth/4-4,img.naturalHeight/4-4,0,0,128,128)
   window.wolfIcon=icon.toDataURL()
  }
+ if(hasWheel){
+  ctx.clearRect(0,0,128,128)
+  ctx.drawImage(img,img.naturalWidth/2+2,2,img.naturalWidth/4-4,img.naturalHeight/4-4,0,0,128,128)
+  window.wheelIcon=icon.toDataURL()
+ }
  const css=document.createElement('style')
  css.textContent=`
  #fang-meter{position:fixed;pointer-events:none;left:2%;top:36%;width:clamp(174px,16vw,240px);color:#ffefc2;font:600 13px/1.4 Prompt,system-ui;display:none;gap:8px;align-items:center;background:linear-gradient(115deg,#291913f7,#491a12ef);border:1px solid #d79949;border-radius:11px;padding:6px 9px;box-shadow:0 2px 5px #0006}
@@ -33,6 +38,13 @@ export async function boot(){
   hint.innerHTML='<img style="width:25px;height:25px;vertical-align:middle;margin-right:7px"> 2 หมาป่าทะยาน'
   hint.firstChild.src=window.wolfIcon
   meter.append(hint)
+  if(hasWheel){
+   const line=hint.cloneNode(true)
+   line.firstChild.src=window.wheelIcon
+   line.lastChild.textContent=' 3 กงจักรคลั่ง'
+   line.style.color='#ffdf8c'
+   meter.append(line)
+  }
   css.textContent+='#fang-meter.on{display:grid;grid-template-columns:38px 1fr}#fang-meter.wolf{box-shadow:0 0 12px #5beae7;border-color:#abffef}'
  }
  document.body.append(meter)
@@ -46,7 +58,7 @@ export async function boot(){
 }
 let timer
 export function rebate(){
- const hint=meter.lastChild
+ const hint=meter.children[2]
  hint.lastChild.textContent=' ลดเวลารอ 50%'
  meter.classList.add('wolf')
  clearTimeout(timer)
@@ -54,10 +66,10 @@ export function rebate(){
 }
 export function begin(e,session){
  if(e.actorId===session&&e.actorKind==='player')meter.classList.add('on')
- if(e.moveId!==id&&(!hasLeap||e.moveId!==leapId))return
+ if(!(hasWheel&&e.moveId===wheelId)&&e.moveId!==id&&(!hasLeap||e.moveId!==leapId))return
  owner=session
  if(attacks.size>64)attacks.clear()
- attacks.set(e.actorId,{id:e.actionId,wolf:e.moveId===leapId,path:e.path,reach:e.fangReach??210,totals:[]})
+ attacks.set(e.actorId,{id:e.actionId,wheel:e.moveId===wheelId,wolf:e.moveId===leapId,path:e.path,reach:e.fangReach??210,totals:[]})
 }
 export function contact(e,session,serverNow){
  const g=e.fangMeter
@@ -66,6 +78,7 @@ export function contact(e,session,serverNow){
  const shot=attacks.get(g.owner)
  if(shot&&shot.id===e.actionId && e.targetKind==="monster"){
   const total=shot.totals[e.hitIndex]??={n:0,damage:0,at:performance.now(),breaks:0}
+  if(shot.wheel)(total.targets??=[]).push(e.targetId)
   total.damage+=e.damage
   total.n++
   if(e.broke)total.breaks++
@@ -75,10 +88,11 @@ export function cast(actor){return attacks.get(actor.isSelf?owner:actor.id)}
 
 // Two compact, server-confirmed totals instead of up to 36 overlapping
 // shield, damage and bonus popups during a single double strike.
-export function readout(c,actor){
+export function readout(c,actor,monsters,calm){
  if(!actor)return
  const shot=attacks.get(owner)
  if(!shot)return
+ if(shot.wheel)return wheelTotals(c,actor,shot,monsters,calm)
  const now=performance.now()
  c.save()
  c.translate(actor.x+actor.facing*226,actor.y-117)
@@ -98,6 +112,37 @@ export function readout(c,actor){
    const label='BREAK × '+h.breaks
    c.strokeText(label,0,y+(i?22:-23));c.fillText(label,0,y+(i?22:-23))
   }
+ }
+ c.restore()
+}
+
+function wheelTotals(c,actor,shot,monsters,calm){
+ const index=shot.totals.length-1,h=shot.totals[index]
+ if(!h)return
+ const age=performance.now()-h.at
+ if(age>640)return
+ const finish=index===3
+ c.save()
+ c.globalAlpha*=Math.min(1,(640-age)/230)
+ c.textAlign='center';c.lineJoin='round';c.lineWidth=4
+ c.strokeStyle='#201128';c.fillStyle=finish?'#ffe48f':'#b6fff7'
+ c.font='bold 20px Prompt,system-ui'
+ const text=(index+1)+'/4  ·  '+h.damage+'  ·  '+h.n+' ตัว'
+ const y=actor.y-164-Math.min(age,320)*.026
+ c.strokeText(text,actor.x,y);c.fillText(text,actor.x,y)
+ if(age<225)for(const id of h.targets){
+  const m=monsters.get(id)
+  if(!m)continue
+  c.save()
+  c.translate(m.x,m.y-23);c.rotate(index%2?.64:-.64)
+  c.globalAlpha*=1-age/225
+  const length=(finish?41:29)*(calm?.54:1)
+  for(let i=0;i<2;i++){
+   c.fillStyle=i?'#fffdef':finish?'#ff9308':'#37fdd6'
+   c.beginPath();c.moveTo(-length,0);c.lineTo(0,-7);c.lineTo(length,0);c.lineTo(0,7);c.fill()
+   c.scale(.9,.47);c.rotate(.12)
+  }
+  c.restore()
  }
  c.restore()
 }
