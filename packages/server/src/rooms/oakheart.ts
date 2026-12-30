@@ -68,7 +68,7 @@ export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,
   return world;
 }
 
-// (G6.139 แชมป์ 31 ธ.ค. 2026) สตันจากสกิลใส่ราชินี: สั้นลง 90% แล้วกันซ้ำ 8 วินาทีร่วมกันทุกคน
+// (G6.139 แชมป์ 30 ธ.ค. 2026) สตันจากสกิลใส่ราชินี: สั้นลง 90% แล้วกันซ้ำ 8 วินาทีร่วมกันทุกคน
 // กฎและตัวเลขเดียวกับราชันรากโอ๊กใน G6.138 (codex/oakheart-v3) · ตอนรวมสาขานั้นให้เหลือกฎชุดเดียว
 const QUEEN_CONTROL={skillStunResistancePct:90,controlImmunityMs:8000} as const;
 

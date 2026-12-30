@@ -14,6 +14,7 @@ export interface MainQuestHost {
  navigate(point:MainQuestPoint):void;
  walking?():boolean;
  stopNavigation?():void;
+ openShop?(npcId:string):void;
  send(action:MainQuestAction):boolean;
  requestId():string;
  talk(id:string,title:string,lines:string[],action?:TalkAction):void;
@@ -38,8 +39,12 @@ export class MainQuestControl {
  /** (G10.70) เซิร์ฟเวอร์รับขั้นที่กดแล้ว: ขั้นถัดไปทำได้ตรงนี้เลยก็เปิดต่อ (เช่นยืนยันการตรวจกับมีนา แล้วส่งเควสกับมีนา) */
  private goOn=false;
  private passed?:MainQuestAction["action"];
+ private forgeNotified=false;
  constructor(private host:MainQuestHost){}
  receive(view:MainQuestView):void {
+  if(!this.forgeNotified&&view.routes?.some(r=>r.questId==="smith-first-forge"&&r.status==="available")){
+   this.forgeNotified=true;this.host.notice("เควสใหม่: ตีบวกครั้งแรกกับบรอน · เปิดสมุดภารกิจเพื่อเลือกติดตาม");
+  }
   const p=this.pending;
   if(p&&((p.action==="track"&&view.lane===this.pendingLane)||view.questId!==p.questId||(p.action==="accept"&&view.status!=="available")||(p.action==="submit"&&view.status==="complete")||(p.action==="interact"&&(view.objective?.key!==this.pendingObjective||view.status==="ready"))))this.pending=undefined;
   this.view=view;this.stale=false;
@@ -122,6 +127,7 @@ export class MainQuestControl {
  private get nearLabel():string|undefined{
   const v=this.view;if(!v)return;
   if(v.canAccept||v.canSubmit)return "คุย";
+  if(v.questId==="smith-first-forge"&&v.objective?.key==="forge-first"&&!v.forgePreparation?.reviewExisting)return "เปิดร้าน";
   const kind=v.objective&&storyObjectiveKind(v.questId,v.objective.key);
   return kind==="interaction-confirm"?"คุย":kind==="inspect-confirm"?"ตรวจ":undefined;
  }
@@ -139,6 +145,9 @@ export class MainQuestControl {
   const v=this.view,p=this.point;if(!v||!p||!this.host.connected())return;
   if(!this.near){this.host.navigate(p);return;}
   if(v.status==="complete"||this.waiting)return;
+  if(v.questId==="smith-first-forge"&&v.status==="active"&&v.objective?.key==="forge-first"&&!v.forgePreparation?.reviewExisting){
+   this.host.openShop?.("smith");return;
+  }
   const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.key!=="hunt"?"interact":undefined;
   const text=v.dialogue.map(l=>l.speaker+" — "+l.text);
   let button: TalkAction | undefined;

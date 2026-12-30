@@ -1,4 +1,4 @@
-// (G6.139 แชมป์ 31 ธ.ค. 2026) ราชินีต้องได้โจมตีแม้มี Warrior ผลัดกันกระแทกโล่ และรางวัลราชินีตามกฎเลเวลห่าง (G4.44)
+// (G6.139 แชมป์ 30 ธ.ค. 2026) ราชินีต้องได้โจมตีแม้มี Warrior ผลัดกันกระแทกโล่ และรางวัลราชินีตามกฎเลเวลห่าง (G4.44)
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
