@@ -17,10 +17,12 @@ export function playtestIdentity(key: string, options: unknown) {
     "archerTrial" in options && options.archerTrial === true;
   const assassinTrial = playtestOn() && !enabled && !archerTrial && typeof options === "object" && options !== null &&
     "assassinTrial" in options && options.assassinTrial === true;
+  const clericTrial = playtestOn() && !enabled && !archerTrial && !assassinTrial && typeof options === "object" && options !== null &&
+    "clericTrial" in options && options.clericTrial === true;
   // Internal identities exceed the valid raw join key length. Keep both older namespaces intact.
-  const prefix = enabled ? "mage:" : archerTrial ? "archer:" : assassinTrial ? "assassin:" : "";
+  const prefix = enabled ? "mage:" : archerTrial ? "archer:" : assassinTrial ? "assassin:" : clericTrial ? "cleric:" : "";
   const playerKey = prefix ? prefix + createHash("sha256").update(key).digest("hex") : key;
-  return { playerKey, mageTrial: enabled, archerTrial, ...(assassinTrial ? { assassinTrial } : {}) };
+  return { playerKey, mageTrial: enabled || clericTrial, archerTrial, ...(clericTrial ? { clericTrial } : {}), ...(assassinTrial ? { assassinTrial } : {}) };
 }
 
 export function mageTrial(options: unknown): boolean {

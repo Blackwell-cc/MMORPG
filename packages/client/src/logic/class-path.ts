@@ -51,7 +51,7 @@ export function classBranches(jobs: readonly PathJob[]): PathBranch[] {
 }
 
 /** ลำดับบนหน้า (หัวหน้าสั่ง 25 ธ.ค.): Warrior → Archer → Mage → Assassin */
-export const PATH_ORDER: readonly FirstClass[] = ["warrior", "archer", "mage", "assassin"];
+export const PATH_ORDER: readonly FirstClass[] = ["warrior", "archer", "mage", "assassin", "cleric"];
 
 /** อาชีพแรกทั้งสี่ตามลำดับบนหน้า · ไม่มีข้อมูลสาย = ชื่อจาก CLASS_PROFILES และไม่มีสายถัดไป */
 export function classPaths(source: Partial<Record<FirstClass, readonly PathJob[]>>): PathClass[] {

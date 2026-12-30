@@ -78,8 +78,12 @@ test("ยาและอุปกรณ์มีภาพบนพื้น (เ
     assert.deepEqual(pickItemIcon(id, 48), { kind: "art", url }, id);
   }
   for (const [id, url] of Object.entries(EXTRA_ITEM_ICONS)) {
-    const file = url.slice(url.lastIndexOf("/") + 1, -4);
-    const measured = contentHeight(readFileSync(pub(url.slice(1))));
+    const [path, version] = url.split("?");
+    const file = path!.slice(path!.lastIndexOf("/") + 1).replace(/\.\w+$/, "");
+    const bytes = readFileSync(pub(path!.slice(1)));
+    // เครื่องมือวัดอ่านได้เฉพาะ PNG · ไฟล์ WebP ตรวจว่ามีจริงและมีค่าที่วัดไว้ในตาราง
+    const measured = path!.endsWith(".webp") ? EXTRA_ITEM_CONTENT[file] : contentHeight(bytes);
+    if (path!.endsWith(".webp")) assert.ok(version && bytes.toString("latin1", 8, 12) === "WEBP" && measured! > 0.4, file);
     assert.equal(EXTRA_ITEM_CONTENT[file], measured, file);
     assert.deepEqual(itemWorldArt(id), { url, content: measured }, id);
   }

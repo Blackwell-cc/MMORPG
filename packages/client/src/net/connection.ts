@@ -265,7 +265,7 @@ export class ColyseusLink implements GameLink {
   private readonly client: JoinClient;
   private readonly emitter = new LinkEmitter();
   private readonly tokens: TokenStore;
-  private readonly joinOptions: BetaJoinOptions & {accountTicket?:string;accountSlot?:string};
+  private readonly joinOptions: BetaJoinOptions & {clericTrial?:boolean;accountTicket?:string;accountSlot?:string};
   private rtt: number = TUNING.rttFallbackMs;
   /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด (performance.now) · 0 = ยังไม่เคยได้ (rtt ยังเป็นค่าตั้งต้น) */
   private rttAt = 0;
@@ -329,6 +329,8 @@ export class ColyseusLink implements GameLink {
       this.joinOptions.archerTrial = true;
     } else if (typeof location !== "undefined" && new URLSearchParams(location.search).get("assassin") === "1") {
       this.joinOptions.assassinTrial = true;
+    } else if (import.meta.env?.DEV && import.meta.env.VITE_UPCLASS_CLERIC === "1" && typeof location !== "undefined" && new URLSearchParams(location.search).get("cleric") === "1") {
+      this.joinOptions.clericTrial = true;
     }
     const remembered = this.rooms.load();
     const devMap = typeof location !== "undefined" ? testMapRoom() : undefined;
@@ -476,6 +478,7 @@ export class ColyseusLink implements GameLink {
 
   /** (G3.7 แชมป์) ล้มแล้วเลือกลุกตรงนั้นหรือกลับเมือง */
   sendRevive(msg: ReviveMessage): boolean { return this.send(C2S.revive, msg); }
+  sendRescue(msg: import("@upclass/shared").RescueMessage): boolean { return this.send(C2S.rescue, msg); }
 
   sendBrewPotion(msg: BrewPotionMessage): boolean {
     return this.send(BREW_POTION_MESSAGE, msg);
@@ -855,6 +858,8 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.warpResult, (e: WarpResult) => this.emitter.emit("warpResult", e));
     room.onMessage(S2C.mapsSeen, (e: MapsSeenEvent) => this.emitter.emit("mapsSeen", e));
     room.onMessage(S2C.reviveResult, (e: ReviveResult) => this.emitter.emit("reviveResult", e));
+    room.onMessage(S2C.rescueNotice, (e: import("@upclass/shared").RescueNotice) => this.emitter.emit("rescueNotice", e));
+    room.onMessage(S2C.rescueResult, (e: import("@upclass/shared").RescueResult) => this.emitter.emit("rescueResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
     room.onMessage(S2C.dummyMeter, (e) => this.emitter.emit("dummyMeter", e));
     room.onMessage(S2C.updateNotice, (e: UpdateNoticeEvent) => this.emitter.emit("updateNotice", e));

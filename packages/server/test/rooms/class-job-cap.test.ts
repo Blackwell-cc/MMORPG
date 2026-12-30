@@ -1,3 +1,4 @@
+import { book as clericBook } from "@upclass/shared/data/cleric-plan.ts";
 // (G4.34 แชมป์ ทีม H 27 ธ.ค. 2026 · เจ้าของตัดสิน) Job ของ Warrior Mage Archer สูงสุดเท่าเลเวลตัวละคร · (G4.39 29 ธ.ค.) สูงสุด 50 ทั้งคู่ (เดิม 49)
 // ไฟล์บันทึก SQLite จริง · ห้องทุ่งจริง · ไม่มีเสียง ไม่มีเบราว์เซอร์
 // - เซฟเดิมที่ Job 10 EXP 0 ไปต่อได้ทันที ไม่ต้องแก้ฐานข้อมูล · แต้มที่มีอยู่ไม่ลด
@@ -93,7 +94,7 @@ const stored = async (playerId: string) => { const g = await services.growth.loa
 
 test("G4.34 เซฟเดิม Job 10 EXP 0 ของทุกอาชีพไปต่อเป็น Job 11 จากการล่าจริง และได้แต้มเพิ่ม 1", async () => {
   // Mage ได้แต้มจาก Job สองเท่าถึง Job 10 (G5.103) จึงมี 27 (แต้มตอนเปลี่ยนอาชีพ 9 · G5.108) แล้วหลังจากนั้นขึ้นทีละ 1 เท่าอาชีพอื่น
-  const before: Record<FirstClass, number> = { warrior: 18, archer: 18, assassin: 18, mage: 27 };
+  const before: Record<FirstClass, number> = { warrior: 18, archer: 18, cleric: 18, assassin: 18, mage: 27 };
   for (const job of FIRST_CLASSES) {
     const key = `job10-${job}`, playerId = await saved(key, job, 20, 10);
     const a = await enter(key), g = a.p.growths[0]!;
@@ -148,9 +149,9 @@ test("G4.34 ตัวละคร Lv 50 ยังได้ Job EXP จนถึ�
 
 test("G4.34 แต้มที่ Job 50 ใช้เรียนได้จริง ไม่เกินที่ได้ และไม่พอเรียนครบทุกสกิล", async () => {
   const books: Record<FirstClass, ReadonlyMap<string, { id: string; maxRank: number }>> = {
-    warrior: new Map(SKILLS.map((s) => [s.id, s])), mage: MAGE_SKILL_BOOK, archer: ARCHER_SKILL_BOOK, assassin: ASSASSIN_SKILL_BOOK,
+    warrior: new Map(SKILLS.map((s) => [s.id, s])), mage: MAGE_SKILL_BOOK, archer: ARCHER_SKILL_BOOK, cleric: clericBook, assassin: ASSASSIN_SKILL_BOOK,
   };
-  const points: Record<FirstClass, number> = { warrior: 58, archer: 58, assassin: 58, mage: 67 };
+  const points: Record<FirstClass, number> = { warrior: 58, archer: 58, cleric: 58, assassin: 58, mage: 67 };
   for (const job of FIRST_CLASSES) {
     const key = `job50-${job}`;
     await saved(key, job, 50, 50);
@@ -191,4 +192,25 @@ test("G4.34 Novice ที่ยังไม่เปลี่ยนอาชี�
   assert.equal((await a.kill(40)).jobExpGained, undefined);
   assert.deepEqual(await stored(playerId), [10, 0]);
   await a.leave();
+});
+
+test("G5.124 saved Cleric learns, casts and reconnects without trial flags or bonus points", async () => {
+  const key="cleric-saved-01";
+  await saved(key,"cleric",10,1);
+  const a=await enter(key);
+  assert.equal(a.p.growths[0]!.skillPoints,9);
+  assert.equal(a.p.growths[0]!.skillRanks["cleric.lance"],0);
+  assert.equal((await a.learn({"cleric.lance":10})).ok,false);
+  assert.equal((await a.learn({"cleric.lance":5,"cleric.verdict":1})).ok,true);
+  await until(()=>a.p.growths.at(-1)!.skillPoints===3,"learn Cleric ranks");
+  const fx:string[]=[];
+  a.p.sdk.onMessage("cleric.light",(e:{kind:string})=>fx.push(e.kind));
+  await sendAndWait(a.room,a.p,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId:"cleric.lance",targetId:"slime-1",aimX:700,aimY:600});
+  for(let i=0;i<12;i++)a.room.advance(80);
+  await until(()=>fx.includes("cast")&&fx.includes("strike"),"saved cleric strike");
+  await a.leave();
+  const b=await enter(key);
+  assert.equal(b.p.growths[0]!.skillRanks["cleric.verdict"],1);
+  assert.equal(b.p.growths[0]!.skillPoints,3);
+  await b.leave();
 });

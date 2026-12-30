@@ -1,0 +1,139 @@
+.cleric-board .as-art {
+  background-repeat: no-repeat;
+  border-radius: 6px;
+}
+.cleric-board .as-element[data-element="light"] {
+  background: linear-gradient(#ffb502, #bd6607);
+  color: #ffffff;
+}
+.cleric-board .as-element[data-element="earth"] {
+  background: linear-gradient(#b46836, #773317);
+  color: #fff0ff;
+}
+.cleric-board .as-element[data-element="water"] {
+  background: linear-gradient(#29b0ff, #1045ac);
+  color: #f0fff8;
+}
+.cleric-board .skw-tag.ultimate {
+  background: #a26b23;
+}
+.cleric-board .skw-detail-name {
+  font-size: 25px;
+}
+.cleric-board .skw-detail-line {
+  width: 80px !important;
+}
+.cleric-board .skw-tag.d2-abs {
+  left: 174px !important;
+}
+.cleric-board .skw-node-row .skw-tag {
+  padding: 0 7px;
+}
+.cleric-board .skw-chain-item {
+  min-width: 0;
+  padding: 4px 6px;
+  white-space: normal;
+}
+.cleric-board .as-rule b {
+  font-size: 12px;
+  line-height: 16px;
+}
+.cleric-board .skw-detail .skw-status:not(.skw-tip) {
+  top: 76px !important;
+  height: 50px !important;
+  font-size: 14px;
+  line-height: 19px;
+}
+.cleric-board .skw-info {
+  margin-top: 22px !important;
+}
+.cleric-board .skw-bonus {
+  font-size: 12.8px;
+}
+.cleric-board .skw-level-head small {
+  font-size: 11px;
+}
+.cleric-board .skw-detail .skw-status.skw-tip {
+  font-size: 12px;
+}
+.cleric-board .skw-levels {
+  grid-template-rows: 25px 68px 28px 1fr !important;
+}
+.cleric-board .skw-bonus span {
+  white-space: normal;
+  line-height: 1.25;
+}
+.cleric-board .skw-value b {
+  font-size: 13px !important;
+}
+.cleric-board .skw-chain {
+  height: 61px !important;
+}
+.cleric-board .skw-chain-item .as-art {
+  width: 24px;
+  height: 24px;
+}
+.cleric-board .as-choices .as-art {
+  width: 18px;
+  height: 18px;
+}
+.cleric-board .as-choices {
+  gap: 4px;
+}
+
+.cleric-board .skw-node-name,
+.cleric-board .skw-node-row {
+  cursor: pointer;
+}
+.cleric-board .skw-tag.heal {
+  background: #078574;
+}
+.cleric-board .skw-node-name {
+  font-size: 14px;
+}
+.cleric-board .skw-node:hover {
+  filter: brightness(1.13);
+}
+.cleric-board .cl-focus {
+  width: 20px;
+  height: 20px;
+  grid-row: 1/3;
+  align-self: center;
+  border-radius: 50%;
+  background-size: 400% 400%;
+  background-position: right bottom;
+}
+.cleric-board .cl-select {
+  color: #ffe3a0;
+  border: 1px solid #b39557;
+  background: #133230;
+  border-radius: 7px;
+  font:
+    600 14px Prompt,
+    Tahoma,
+    sans-serif;
+  padding: 0 8px;
+  cursor: pointer;
+}
+.cleric-board .skw-info-value {
+  white-space: nowrap;
+  font-size: 14px;
+}
+.cleric-board .as-choices button {
+  color: #ffdaa1;
+}
+.cleric-board .skw-levels {
+  margin-top: 17px !important;
+}
+.cleric-board .skw-chain-item:not(:has(button)) {
+  cursor: default;
+}
+.cleric-board .skw-node[data-skill="tide"] + .skw-node-name {
+  font-size: 13px;
+}
+.cleric-board .skw-detail-ico .as-element {
+  top: -1px;
+}
+.cleric-board .skw-detail-line {
+  white-space: nowrap;
+}

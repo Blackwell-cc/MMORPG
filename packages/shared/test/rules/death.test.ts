@@ -9,14 +9,15 @@ import { EXP_TO_NEXT, MAX_LEVEL, expToNextLevel } from "../../src/data/progressi
 import { SKILL_RESET } from "../../src/data/novice-skills.ts";
 import { buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("ก่อนเลเวล 50 ไม่เสีย EXP เลย ไม่ว่ามี EXP เท่าไร", () => {
-  for (let level = 1; level < 50; level++) for (const exp of [0, 1, 999_999]) assert.equal(deathExpLoss(level, exp, 1_000_000), 0, `Lv ${level}`);
+test("Lv.1–30 ไม่เสีย EXP เลย ไม่ว่ามี EXP เท่าไร", () => {
+  for (let level = 1; level <= 30; level++) for (const exp of [0, 1, 999_999]) assert.equal(deathExpLoss(level, exp, 1_000_000), 0, `Lv ${level}`);
   // ทุกเลเวลที่เล่นได้วันนี้ (ใช้ตารางจริง)
-  for (let level = 1; level <= MAX_LEVEL; level++) assert.equal(deathExpLoss(level, expToNextLevel(level)), 0, `Lv ${level}`);
+  for (let level = 1; level <= MAX_LEVEL; level++) assert.equal(deathExpLoss(level, expToNextLevel(level)), level >= 31 && level < MAX_LEVEL ? Math.floor(expToNextLevel(level) * 0.02) : 0, `Lv ${level}`);
   assert.equal(EXP_TO_NEXT.length, MAX_LEVEL - 1);
 });
 
-test("ตั้งแต่เลเวล 50 เสีย 2% ของ EXP ที่เลเวลนั้นต้องใช้ ปัดลง", () => {
+test("ตั้งแต่เลเวล 31 เสีย 2% ของ EXP ที่เลเวลนั้นต้องใช้ ปัดลง", () => {
+  assert.equal(deathExpLoss(31, 80_000, 100_000), 2_000);
   assert.equal(deathExpLoss(50, 80_000, 100_000), 2_000);
   assert.equal(deathExpLoss(50, 80_000, 100_049), 2_000);
   assert.equal(deathExpLoss(99, 5_000, 200_000), 4_000);

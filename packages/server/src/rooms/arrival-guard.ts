@@ -26,7 +26,7 @@ export const ARRIVAL_GRACE_MS = 5000;
 
 /** ข้อความที่เป็นการลงมือเล่น: จบช่วงกันโดนทันที · เดิน (C2S.input) ดูที่ arrivalStep */
 const PLAY: ReadonlySet<string> = new Set([
-  C2S.attack, C2S.dash, C2S.useItem, C2S.pickup, C2S.equip, C2S.unequip, C2S.warp, C2S.revive,
+  C2S.attack, C2S.dash, C2S.useItem, C2S.pickup, C2S.equip, C2S.unequip, C2S.warp, C2S.revive, C2S.rescue,
   C2S.allocateStats, C2S.learnSkills, C2S.resetSkills, C2S.changeJob, "mainQuestAction",
 ]);
 

@@ -1,0 +1,351 @@
+import { mageBonus } from "./mage-541.ts";
+import type { SkillDef } from "./growth.ts";
+// Shared Cleric I ranks, descriptions, gates and local playtest loadout.
+import { SOLAR, SOLAR_MOVE, solarPercent, VERDICT, VERDICT_PATH, verdictPercent } from "./cleric.ts";
+import { GROWTH, SKILL_STEP_RANK as gate } from "./growth.ts";
+
+type Kind = "active" | "buff" | "passive" | "ultimate" | "heal";
+export const paths = [
+  { label: "พิพากษา", tone: "#ae5a0b", ids: ["lance", "verdict", "seal", "sun"] },
+  { label: "พรชีวิต", tone: "#126baf", ids: ["stream", "blessing", "spring", "tide"] },
+  { label: "อารักษ์", tone: "#8c4424", ids: ["rupture", "shield", "heart", "temple"] },
+] as const;
+export const shared = ["faith", "mercy", "bell", "haste"] as const;
+export type Id = (typeof paths)[number]["ids"][number] | (typeof shared)[number];
+export type Plan = Record<Id, number>;
+const ids = [...paths.flatMap((p) => p.ids), ...shared];
+const elements = ["light", "water", "earth", "shared"] as const;
+export type Element = (typeof elements)[number];
+function skill(
+  id: Id,
+  name: string,
+  kind: Kind,
+  cd: number,
+  mp: number,
+  target: string,
+  effect: string,
+  value: (r: number) => string,
+) {
+  const index = ids.indexOf(id);
+  return {
+    id,
+    name,
+    kind,
+    element: elements[Math.floor(index / 4)]!,
+    index,
+    max: (index < 12 && index % 4 < 2) || id === "bell" || id === "haste" ? 10 : 5,
+    cd,
+    mp,
+    target,
+    effect,
+    value,
+  };
+}
+export const between = (r: number, min: number, max: number, cap = 10) =>
+  Math.round(min + ((max - min) * (r - 1)) / (cap - 1));
+export const skills = [
+  skill(
+    "lance",
+    SOLAR.name,
+    "active",
+    SOLAR_MOVE.cooldownMs / 1000,
+    SOLAR.mpCost,
+    "แนวตรง",
+    "ยิงหอกแสงทะลุศัตรูได้ 3 ตัว ประทับตราแสง 4 วินาที เดินยิงได้",
+    (r) => "โจมตี " + solarPercent(r) + "% MATK",
+  ),
+  skill(
+    "verdict",
+    VERDICT.name,
+    "active",
+    VERDICT_PATH.cooldownMs / 1000,
+    VERDICT.mpCost,
+    "5 เป้าหมาย",
+    "เรียกเสาแสงใส่ศัตรูสูงสุด 5 ตัว ระเบิดตราแสงบนแต่ละตัวเพื่อทำดาเมจเพิ่ม 40% MATK",
+    (r) => "โจมตี " + verdictPercent(r) + "% MATK",
+  ),
+  skill(
+    "seal",
+    "ตราลงทัณฑ์",
+    "passive",
+    0,
+    0,
+    "ตนเอง",
+    "โจมตีศัตรูที่ติดตราด้วยแสงแรงขึ้น ระเบิดตราแล้วฟื้น HP ตามเลือดสูงสุด 1 ครั้งต่อการร่าย",
+    (r) => "แสง +" + r * 3 + "% · ฟื้น " + (r + 1) / 2 + "%",
+  ),
+  skill(
+    "sun",
+    "สุริยาวินาศ",
+    "ultimate",
+    12,
+    28,
+    "8 เป้าหมาย",
+    "เรียกดวงอาทิตย์ถล่มศัตรูสูงสุด 8 ตัว 3 ระลอก ระลอกสุดท้ายระเบิดตราแสงทั้งหมดในพื้นที่",
+    (r) => 85 + 15 * r + "% MATK × 3",
+  ),
+  skill(
+    "stream",
+    "ธาราชำระ",
+    "active",
+    1.2,
+    8,
+    "3 เป้าหมาย",
+    "น้ำกระจายโดนศัตรู 3 ตัว แล้วย้อนฮีลตนเองหรือเพื่อนใกล้ตัวที่มีสัดส่วน HP ต่ำสุด 1 คน",
+    (r) => "โจมตี " + between(r, 100, 175) + "% · ฮีล " + between(r, 20, 45) + "%",
+  ),
+  skill(
+    "blessing",
+    "พรแห่งวารี",
+    "heal",
+    3,
+    16,
+    "1 คน",
+    "ร่ายพรฮีลเพื่อนที่เลือก หากไม่ได้เลือกเพื่อนจะฮีลตนเอง Lv.5 ล้างพิษ และ Lv.10 ล้างเผาไหม้ด้วย",
+    (r) => "ฮีล " + between(r, 120, 250) + "% MATK",
+  ),
+  skill(
+    "spring",
+    "น้ำพุแห่งชีวิต",
+    "passive",
+    0,
+    0,
+    "ผู้รับฮีล",
+    "เพิ่มพลังฮีลทุกครั้ง และฮีลแรงขึ้นอีกเมื่อผู้รับเหลือ HP ต่ำกว่า 35%",
+    (r) => "ฮีล +" + 4 * r + "% · เพิ่มอีก " + 5 * r + "%",
+  ),
+  skill(
+    "tide",
+    "มหาธาราศักดิ์สิทธิ์",
+    "heal",
+    15,
+    32,
+    "รอบตัว",
+    "ฮีลตนเองและเพื่อนร่วมปาร์ตี้ในพื้นที่และโจมตีศัตรูสูงสุด 6 ตัว ทุกวินาที นาน 5 วินาที",
+    (r) => "ฮีล " + between(r, 35, 65, 5) + "% · โจมตี " + (25 + 5 * r) + "%",
+  ),
+  skill(
+    "rupture",
+    "ศิลาสะเทือน",
+    "active",
+    1.5,
+    8,
+    "4 เป้าหมาย",
+    "กระแทกคทาให้ศิลาพุ่งขึ้นใต้ศัตรู 4 ตัว ลดความเร็วเดิน 20% นาน 1.5 วินาที",
+    (r) => "โจมตี " + between(r, 115, 195) + "% MATK",
+  ),
+  skill(
+    "shield",
+    "เกราะปฐพี",
+    "buff",
+    10,
+    16,
+    "1 คน",
+    "สร้างโล่ให้ตนเองหรือเพื่อน 8 วินาที รับได้ไม่เกิน 20% ของ HP สูงสุด แทนโล่เดิมเมื่อแข็งแกร่งกว่า",
+    (r) => "โล่ " + between(r, 100, 220) + "% MATK",
+  ),
+  skill(
+    "heart",
+    "ศิลาค้ำจุน",
+    "passive",
+    0,
+    0,
+    "ผู้มีโล่",
+    "เพิ่มความทนทานโล่ภายใต้เพดานเดิม เมื่อแตกจะกระแทกศัตรู 4 ตัวรอบผู้สวมตาม MATK",
+    (r) => "โล่ +" + 5 * r + "% · แตก " + (40 + 20 * r) + "%",
+  ),
+  skill(
+    "temple",
+    "วิหารอารักษ์",
+    "buff",
+    18,
+    30,
+    "ในพื้นที่",
+    "ลดดาเมจที่ทีมได้รับ 6 วินาที ศัตรูเดินช้าลง 30% โจมตี 6 ตัวตอนเปิดวิหาร ผลลดดาเมจไม่ซ้อนกัน",
+    (r) => "ลด " + between(r, 10, 20, 5) + "% · โจมตี " + (125 + 25 * r) + "%",
+  ),
+  skill(
+    "faith",
+    "ปณิธานแห่งศรัทธา",
+    "passive",
+    0,
+    0,
+    "ตนเอง",
+    "เพิ่มพลังโจมตีเวท ส่งผลต่อดาเมจ การฟื้น HP และความทนทานของโล่ที่สร้าง",
+    (r) => "MATK +" + 2 * r + "%",
+  ),
+  skill(
+    "mercy",
+    "ปีกแห่งเมตตา",
+    "passive",
+    0,
+    0,
+    "ตนเอง",
+    "เมื่อฮีลหรือสร้างโล่ให้เพื่อนสำเร็จ ฟื้น HP ให้ตนเองตามปริมาณฮีลหรือโล่ที่เกิดขึ้นจริง",
+    (r) => "ฟื้น HP " + 4 * r + "% ของผลจริง",
+  ),
+  skill(
+    "bell",
+    "เสียงกังวานสวรรค์",
+    "passive",
+    0,
+    0,
+    "ทุกสกิล",
+    "ลดคูลดาวน์สกิลกดใช้ทั้งสามสายทันทีที่เรียน",
+    (r) => "คูลดาวน์ −" + cooldownPct(r) + "%",
+  ),
+  skill(
+    "haste",
+    "บทสวดฉับพลัน",
+    "passive",
+    0,
+    0,
+    "เวทร่าย",
+    "ลดเวลาเตรียมและร่ายของทั้ง 9 สกิล รวมฮีลและเกราะ โดยไม่เปลี่ยนระยะเวลาของผลสกิล",
+    (r) => "เวลาร่าย −" + hastePct(r) + "%",
+  ),
+];
+export const byId = Object.fromEntries(skills.map((s) => [s.id, s])) as Record<Id, (typeof skills)[number]>;
+export const empty = (): Plan => Object.fromEntries(ids.map((id) => [id, 0])) as Plan;
+export const budgetAt = (lv: number) =>
+  GROWTH.skillPoints.classStart + GROWTH.skillPoints.start + (lv - 1) * GROWTH.skillPoints.perJobLevel;
+export const example: Plan = {
+  lance: 6,
+  verdict: 5,
+  seal: 5,
+  sun: 1,
+  stream: 5,
+  blessing: 5,
+  spring: 5,
+  tide: 1,
+  rupture: 5,
+  shield: 5,
+  heart: 5,
+  temple: 1,
+  faith: 5,
+  mercy: 1,
+  bell: 1,
+  haste: 1,
+};
+export function gates(id: Id, p: Plan) {
+  const one = (ids: Id[], label: string, text: string) => ({
+    ids,
+    label: label + "Lv." + gate,
+    text: text + " Lv." + gate,
+    met: ids.some((k) => p[k] >= gate),
+  });
+  const need = (k: Id) => one([k], "", byId[k].name);
+  for (const {
+    ids: [base, a, b, end],
+  } of paths) {
+    if (id === a || id === b) return [need(base)];
+    if (id === end) return [need(a), need(b)];
+  }
+  if (id === "faith")
+    return [
+      one(
+        paths.map((b) => b.ids[0]),
+        "ท่าแรก ",
+        "ท่าแรกของสายใดก็ได้",
+      ),
+    ];
+  if (id === "mercy")
+    return [
+      one(["faith"], "ศรัทธา ", "ปณิธานแห่งศรัทธา"),
+      one(["blessing", "shield"], "ฮีล/โล่ ", "พรแห่งวารี หรือ เกราะปฐพี"),
+    ];
+  if (id === "haste") return [one(["faith"], "ศรัทธา ", "ปณิธานแห่งศรัทธา")];
+  if (id === "bell")
+    return [
+      one(
+        paths.map((b) => b.ids[1]),
+        "ช่อง 2 ",
+        "สกิลที่ 2 สายใดก็ได้",
+      ),
+      one(
+        paths.map((b) => b.ids[2]),
+        "ช่อง 3 ",
+        "สกิลที่ 3 สายใดก็ได้",
+      ),
+    ];
+  return [];
+}
+export const sum = (p: Plan) => ids.reduce((n, id) => n + p[id], 0);
+export const allowed = (id: Id, p: Plan) => gates(id, p).every((g) => g.met);
+export const valid = (p: Plan, budget: number) =>
+  sum(p) <= budget &&
+  ids.every((id) => Number.isInteger(p[id]) && p[id] >= 0 && p[id] <= byId[id].max && (!p[id] || allowed(id, p)));
+
+export const spellId = (key: Id) => "cleric." + key;
+export const ranksOfPlan = (plan: Plan) => Object.fromEntries(skills.map((s) => [spellId(s.id), plan[s.id]]));
+export const planOfRanks = (ranks: Record<string, number>): Plan =>
+  Object.fromEntries(skills.map((s) => [s.id, ranks[spellId(s.id)] ?? 0])) as Plan;
+export const limit = skills.reduce((a, b) => a + b.max, 0);
+export const readyPlan: Plan = { ...example, lance: 5 };
+export const book = new Map<string, SkillDef>();
+for (const s of skills) {
+  const [first, second] = gates(s.id, empty());
+  const need = (key: Id) => ({ skillId: spellId(key), rank: gate });
+  const group = (ids: Id[]) => ({ skillIds: ids.map(spellId), rank: gate });
+  const def: SkillDef = {
+    id: spellId(s.id),
+    codexId: s.id,
+    name: s.name,
+    startRank: 0,
+    maxRank: s.max,
+    mpCost: s.mp,
+    inGame: true,
+    kind: s.kind === "passive" ? "passive" : s.kind === "buff" ? "buff" : "active",
+    needs: first?.ids.length === 1 ? need(first.ids[0]!) : null,
+  };
+  if (first && first.ids.length > 1) def.needsAny = group(first.ids);
+  if (second) {
+    if (second.ids.length === 1) def.alsoNeeds = need(second.ids[0]!);
+    else if (!def.needsAny) def.needsAny = group(second.ids);
+    else def.mastery = { skillIds: second.ids.map(spellId), paths: [{ count: 1, rank: gate }] };
+  }
+  book.set(def.id, def);
+}
+export const supports: Id[] = ["blessing", "shield", "tide", "temple"];
+export const firstSlot: Id[] = [
+  "lance",
+  "verdict",
+  "stream",
+  "blessing",
+  "rupture",
+  "shield",
+  "sun",
+  "tide",
+  "temple",
+];
+export const keyOf = (id: string) => id.slice("cleric.".length) as Id;
+export const radius = { sun: 240, tide: 230, temple: 245, heart: 175, stream: 190, rupture: 200 };
+// Keep cleric.bell as the save key for existing characters. Both passives
+// follow the same rank curves as Mage and never speed up ticks or basic attacks.
+export function cooldownPct(rank: number) {
+  return mageBonus("mage541.cooldown", rank);
+}
+export function hastePct(rank: number) {
+  return mageBonus("mage541.haste", rank);
+}
+export function castFactor(rank: number) {
+  return 1 - hastePct(rank) / 100;
+}
+export function cooldownMs(key: Id, rank: number) {
+  return Math.round(byId[key].cd * 1000 * (1 - cooldownPct(rank) / 100));
+}
+// Milliseconds to release, then follow-through. Haste affects preparation only.
+const cadence: Partial<Record<Id, readonly [number, number]>> = {
+  lance: [320, 430],
+  verdict: [620, 370],
+  sun: [950, 440],
+  stream: [380, 410],
+  blessing: [300, 350],
+  tide: [850, 420],
+  rupture: [470, 420],
+  shield: [220, 340],
+  temple: [900, 440],
+};
+export const castMs = (id: Id, rank: number) =>
+  Math.round((cadence[id]?.[0] ?? 0) * castFactor(rank));
+export const recoveryMs = (id: Id) => cadence[id]?.[1] ?? 0;

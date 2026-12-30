@@ -1,3 +1,4 @@
+import { flight as sunFlight } from "../world/cleric-art.ts";
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
 import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 import { BoostStrip } from "../../ui/boost-strip.ts";
@@ -370,6 +371,14 @@ function savedPercent(): number | undefined {
   }
 }
 
+
+function paintSun(c:CanvasRenderingContext2D,x:number,y:number,size:number) {
+  c.save();
+  c.translate(x,y);
+  c.scale(size/54,size/54);
+  sunFlight(c,{x:6,y:-6,angle:-.76,d:28},{x:-14,y:14},130,true);
+  c.restore();
+}
 
 function paintSpell(c: CanvasRenderingContext2D, x: number, y: number, size: number) {
   c.save();
@@ -1345,7 +1354,7 @@ export class ArtHud implements HudView {
   }
 
   /** (G3.6 แชมป์) แผงฟื้นอัตโนมัติแบบ C ใต้ตัวเรา สเกลเดียวกับ HUD (--t ขนาด HUD 75–110%) */
-  setRevive(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: ReviveMode) => void): void {
+  setRevive(view: ReviveView, anchor: Vec2 | undefined, choose?: (mode: ReviveMode) => void, ask?: () => void): void {
     if (this.destroyed || (!view.show && !this.reviveCard)) return;
     // (G3.8) อยู่เหนือหน้าต่างที่เปิดค้าง (กระเป๋า ร้าน): มีเวลาเลือก 30 วินาที ต้องเห็นปุ่ม
     this.reviveCard ??= new ReviveCard(this.host);
@@ -1354,7 +1363,7 @@ export class ArtHud implements HudView {
       const { chat, menu } = blockRects(this.lastW, this.lastH, this.percent);
       lane = this.touchBar ? { left: 8, right: this.lastW - 8 } : { left: chat.x + chat.w + 10, right: menu.x - 10 };
     }
-    this.reviveCard.update(view, anchor, this.lastW, this.lastH, this.layoutNow?.css ?? 1, lane, choose);
+    this.reviveCard.update(view, anchor, this.lastW, this.lastH, this.layoutNow?.css ?? 1, lane, choose, ask);
   }
 
   destroy(): void {
@@ -2053,6 +2062,7 @@ export class ArtHud implements HudView {
     if (skill) {
       c.globalAlpha = skill.dim ? base * 0.4 : base;
       if (mageSkillSprite(skill.skillId)) this.drawSkillArt(c,P,skill.skillId,x,y);
+      else if (this.stats?.rangedPortrait?.job === "Cleric") paintSun(c,x+34,y+34,62);
       else if (this.stats?.rangedPortrait?.job === "Mage") paintSpell(c,x+34,y+34,62);
       else this.drawSkillArt(c, P, skill.skillId, x, y);
       c.globalAlpha = base;
@@ -2091,7 +2101,7 @@ export class ArtHud implements HudView {
     if (disabled) c.drawImage(disabled, icon.x, icon.y, s, s);
     c.globalAlpha = off ? OFF_ALPHA : 1;
     if (!disabled) P.box(icon.x, icon.y, s, s, 10, P.grad(icon.y, s, d.tint, "#201e27"), "#a68e69", 1.4);
-    if (this.stats?.rangedPortrait && d.kind === "basic") (this.stats.rangedPortrait.job === "Archer" ? paintArrow : paintSpell)(c,x+s/2,icon.y+s/2,s);
+    if (this.stats?.rangedPortrait && d.kind === "basic") (this.stats.rangedPortrait.job === "Archer" ? paintArrow : this.stats.rangedPortrait.job === "Cleric" ? paintSun : paintSpell)(c,x+s/2,icon.y+s/2,s);
     else if (d.icon !== undefined) P.icon(d.icon, x + s / 2, icon.y + s / 2, 36);
     this.drawCooldown(c, P, icon, off ? undefined : this.faceFor(d), 9, 22);
     const tx = x + s + 6;
@@ -2189,7 +2199,7 @@ export class ArtHud implements HudView {
     const k = cv.width / 68;
     c.setTransform(k, 0, 0, k, 0, 0);
     const job = kind === "basic" ? this.stats?.rangedPortrait?.job : undefined;
-    if (job) (job === "Archer" ? paintArrow : paintSpell)(c, 34, 34, 58);
+    if (job) (job === "Archer" ? paintArrow : job === "Cleric" ? paintSun : paintSpell)(c, 34, 34, 58);
     else makePaint(c, icons).icon(kind === "basic" ? ICON.crossedSwords : ICON.boot, 34, 34, 46);
     return cv;
   }
@@ -2253,7 +2263,7 @@ export class ArtHud implements HudView {
     const placed = d.kind === "slot" ? this.skillOn(d)?.skillId : undefined;
     const classSkill = !!placed && (KNIFE_MOVES.has(placed) || placed.startsWith("mage541.") || archerSkills.some((s) => s.id === placed));
     if (this.stats?.rangedPortrait && (d.kind === "basic" || (placed && !classSkill))) {
-      name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : "ลูกพลังเวท";
+      name.textContent = this.stats.rangedPortrait.job === "Archer" ? "ลูกศรแสงขาว" : this.stats.rangedPortrait.job === "Cleric" ? "ลูกแสงสุริยัน" : "ลูกพลังเวท";
       hint.textContent = this.archerTree && d.kind === "basic"
         ? `ระยะยิงก่อนบัฟ ${archerRange({sightRank:this.archerRanks[SIGHT.id] ?? 0},0)} · คลิกล็อกเป้า · Esc เลิกล็อก`
         : "คลิกมอนสเตอร์เพื่อล็อกยิง · Esc เลิกล็อก";
