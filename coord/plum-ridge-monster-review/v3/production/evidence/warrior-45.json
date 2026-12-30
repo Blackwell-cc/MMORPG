@@ -1,0 +1,114 @@
+[
+  {
+    "map": "plum-ridge-01",
+    "job": "warrior",
+    "level": 45,
+    "load": "normal",
+    "spot": "normal",
+    "maxAggro": 2,
+    "near": 6,
+    "spread": 1,
+    "near500": [
+      6,
+      6
+    ],
+    "at": [
+      5060,
+      2380
+    ],
+    "survived": true,
+    "lowestHp": 248,
+    "lowestPct": 47,
+    "lowestAtS": 54,
+    "kills": 44,
+    "killsPerMin": 44,
+    "expPerMin": 4714,
+    "hitsTaken": 8,
+    "dmgTaken": 436,
+    "hitsDealt": 113,
+    "lootCoinsPerMin": 633,
+    "potionCoinsPerMin": 56,
+    "netCoinsPerMin": 577,
+    "killedTypes": {
+      "hollow.pr-marten.41": 3,
+      "hollow.pr-seed.41": 10,
+      "hollow.pr-seed.40": 22,
+      "hollow.pr-snail.44": 4,
+      "hollow.pr-seed.42": 1,
+      "hollow.pr-moth.44": 2,
+      "hollow.pr-moth.45": 2
+    },
+    "avgLootPerKill": 17.07,
+    "avgLootCoinsPerMin": 751,
+    "avgNetCoinsPerMin": 695,
+    "mpLine": 30,
+    "mpOutPct": 0,
+    "casts": {
+      "warrior.skill1": 29,
+      "warrior.thrust": 10,
+      "warrior.cleave": 7,
+      "warrior.bash": 7,
+      "warrior.basic": 17
+    },
+    "potionsUsed": {
+      "mp-s": 8,
+      "hp-s": 2
+    },
+    "potionsLeft": {
+      "hp-s": 38,
+      "mp-s": 12,
+      "hp-m": 20,
+      "mp-m": 20
+    },
+    "kite": 0,
+    "kiteSteps": 0,
+    "retreat": "",
+    "retreats": 0,
+    "nearAttackerPx": 154,
+    "attackerWithin200Pct": 73,
+    "hpPotions": 2,
+    "mpPotions": 8,
+    "engagedMax": 5,
+    "engagedAvg": 1.9,
+    "shieldRule": "now",
+    "levelEnd": 45,
+    "expEnd": 4714,
+    "reached": {},
+    "reachedJob": {},
+    "strike": {
+      "n": 44,
+      "made": 20,
+      "landed": 18,
+      "first": 82,
+      "perKill": 0.2,
+      "pack": {
+        "n": 24,
+        "made": 33,
+        "landed": 33,
+        "first": 88,
+        "perKill": 0.4
+      },
+      "loose": {
+        "n": 20,
+        "made": 5,
+        "landed": 0,
+        "first": 75,
+        "perKill": 0.1
+      }
+    },
+    "loose": true,
+    "fight": "auto",
+    "potions": "bag",
+    "startDx": 260,
+    "turns": "map",
+    "spent": false,
+    "learned": false,
+    "deaths": 0,
+    "deathsPer5Min": 0,
+    "atk": 140,
+    "def": 89,
+    "maxHp": 532,
+    "maxMp": 226,
+    "skills": "warrior.skill1:7 warrior.thrust:10 warrior.bash:10 warrior.cleave:3"
+  }
+]

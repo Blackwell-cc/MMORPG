@@ -1313,7 +1313,8 @@ function hand(c, img, r, key, k) {
           const scale = Math.hypot(x,y) / 219;
           c.rotate(Math.PI/4 + Math.atan2(y,x));
           c.scale(scale,scale);
-          if(near ? img.layers?.pineMain : img.layers?.pineOff)c.drawImage(blade,-53,-203,256,256);
+          if(near ? img.layers?.plumMain : img.layers?.plumOff)c.drawImage(blade,-65,-183,256,256);
+          else if(near ? img.layers?.pineMain : img.layers?.pineOff)c.drawImage(blade,-53,-203,256,256);
           else c.drawImage(blade,-85,-171,256,256);
         } else {
           const pivot2 = near ? 306 : 842;

@@ -8,7 +8,7 @@
     {"map":"wind-rise-01","name":"เนินรวงลม","keys":["thorn-chestnut","longwing-hornet","slate-pangolin"]},
     {"map":"bell-pines-01","name":"หุบสนระฆังเก่า","keys":["thorn-chestnut","log-grub","maple-fang"]},
     {"map":"moon-mirror-01","name":"แอ่งจันทร์สะท้อน","keys":["longwing-hornet","log-grub","stairs-ringtail-civet"]},
-    {"map":"plum-ridge-01","name":"เนินเหมยชายสน","keys":["rookie-goblin","log-grub","stairs-hidden-pear"]},
+    {"map":"plum-ridge-01","name":"เนินเหมยชายสน","keys":["pr-seed","pr-snail","pr-stump"]},
     {"map":"sun-ruins-01","name":"ซากนครสุริยศิลา","keys":["log-grub","maple-fang","stairs-gale-hawk"]},
     {"map":"wildwood-01","name":"ป่าพฤกษาบรรพกาล","keys":["maple-fang","stairs-gale-hawk","stairs-sunhorn-ram"]},
     {"map":"thunder-plateau-01","name":"ที่ราบอัสนีบาต","keys":["camp-provision-rat","camp-gale-wheel","mill-shale-gecko"]},
