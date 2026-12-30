@@ -1,11 +1,11 @@
-import {Arena,touches} from "./arena.mjs";
+import {Arena,touches,escape} from "./arena.mjs";
 import assert from "node:assert/strict";
 // Deterministic crit and damage rolls in this test process only.
 Math.random=()=>.5;
-const cast={x:0,y:0,a:0,mark:{x:40,y:20},length:460};
+const cast={x:0,y:0,a:0,marks:[{x:40,y:20}],length:600};
 for(const [id,x,y,hit] of [
- [0,120,0,true],[0,-75,0,false],[1,210,0,true],[1,210,125,false],
- [2,330,0,true],[2,330,100,false],[3,40,30,true],[3,200,0,false],
+ [0,120,0,true],[0,-75,0,false],[1,210,0,true],[1,250,135,false],
+ [2,330,0,true],[2,330,100,false],[3,40,30,true],[3,220,0,false],
  [4,80,0,false],[4,220,0,true],[4,-220,0,true],[4,0,200,false]
 ])assert.equal(touches({...cast,id},{x,y}),hit);
 assert(!touches({...cast,id:2},{x:300,y:0},100,200));
@@ -36,8 +36,9 @@ const win=new Arena(1,10),seen=new Set(),phases=new Set();
 win.start();
 for(let n=0;n<24000&&win.status==='playing';n++){
  const {p,b,cast:c}=win;
- const chasing=Math.hypot(p.x-b.x,p.y-b.y)>190;
- win.message({key:'move',x:chasing?b.x-p.x:0,y:chasing?b.y-p.y:0,fire:true});
+ const evading=c&&!c.resolved,goal=evading?escape(c,p):b;
+ const moving=goal&&Math.hypot(p.x-goal.x,p.y-goal.y)>(evading?0:175);
+ win.message({key:'move',x:moving?goal.x-p.x:0,y:moving?goal.y-p.y:0,fire:!evading});
  if(p.hp<p.max*.7)win.message({key:'heal'});
  if(c)seen.add(c.id);
  phases.add(win.phase);

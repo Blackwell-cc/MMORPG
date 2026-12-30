@@ -1,4 +1,5 @@
 {
+  "archerScaleAndRescueRelease": {"version":"2f152c12","date":"2026-12-30T06:24:56.638Z","previous":"724f7a09","deployed":true,"onlineVerified":true,"savedPlayers":28,"mapCount":27,"loginSmoke":11,"stateRemembered":true,"onlineAuthenticatedPlayTested":false},
   "dawnsteamGorgeRelease": {"version":"afcdcbbd","date":"2026-12-30T04:50:43.384Z","previous":"d6775fff","deployed":true,"onlineVerified":true,"mapCount":27,"savedPlayers":23,"review":34,"stateRemembered":true,"loginSmoke":11,"assetGateVerified":true,"onlineAuthenticatedPlayTest":false,"notes":"coord/dawnsteam-gorge.md"},
   "assassinPairsRelease": {"version":"06c70cee","date":"2026-12-29T21:27:31Z","previous":"7353ba6e","deployed":true,"onlineVerified":true,"mapCount":26,"savedPlayers":17,"loginSmoke":11,"localLoadouts":484,"onlineEquipTest":false,"notes":"coord/assassin-pairs.md"},
   "boostHudRelease": {"version":"9ececb52","date":"2026-12-29T14:17:01Z","previous":"7fc5a57b","deployed":true,"onlineVerified":true,"mapCount":26,"savedPlayers":5,"review":24,"assetChecks":8,"localUseAndRejoin":true,"onlineClaimTest":false,"notes":"coord/boost-items.md"},

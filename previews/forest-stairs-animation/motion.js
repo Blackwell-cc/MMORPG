@@ -82,8 +82,14 @@ function pose(i,t,d){
  const raise=(ultimate?1.02:glide?.4:.68)*w+(i===4?.36:1.03)*bloom+.75*brace;
  return {a,drop,lean,wings,broken,dying,raise,air,lift,h,w,bloom,prep,brace};
 }
-function queen(i,t,d,x,y){
- const {a,drop,lean,wings,broken,dying,raise,air,lift,h,w,bloom,prep,brace}=pose(i,t,d);
+function queen(i,t,d,x,y,gait){
+ let {a,drop,lean,wings,broken,dying,raise,air,lift,h,w,bloom,prep,brace}=pose(i,t,d);
+ if(gait){
+  drop+=gait.bob*24;
+  lean+=gait.roll*.057+gait.lean*.08;
+  wings-=gait.bob*.105;
+  a+=gait.roll*.55;
+ }
  const unit=125*kit.heightPctOfWarrior/100/1214;
  const opacity=i===0?s(t,.5,1.65):i===9?1-s(d,-.06,.86):1;
  const rise=i===0?240*(1-s(t,.45,1.98)):0;
@@ -94,6 +100,10 @@ function queen(i,t,d,x,y){
  // Each pair of feet stays planted while the knee folds to compensate for body height.
  for(const k of [-1,1])for(const near of [false,true]){
    const hip=[bodyX+k*62,700+drop],foot=[640+k*(near?490:300)+air*240,1228-(near?0:45)-rise-lift*76-air*(near?180:120)];
+   if(gait){
+    const delta=gait.feet[(k>0)===near?0:1];
+    foot[0]+=delta.x;foot[1]+=delta.y;
+   }
    const L=near?268:196,M=near?535:420;
    const dx=foot[0]-hip[0],dy=foot[1]-hip[1],r=Math.hypot(dx,dy);
    const reach=(r*r+L*L-M*M)/(2*r),bend=sqrt(max(0,L*L-reach*reach));
@@ -125,7 +135,7 @@ function queen(i,t,d,x,y){
    c.translate(640,0);c.scale(-k,1);c.translate(-640,0);
    const lead=i===1&&k>0?.16:1;
    const swing=(i===2?1.1:i===1?.95:.40)*h*lead;
-   const up=raise*lead-(i===2?.63*w:i===8?.53*brace:0)-swing-.6*broken-.84*dying-.38*prep;
+   const up=raise*lead+(gait?k*gait.roll*.24:0)-(i===2?.63*w:i===8?.53*brace:0)-swing-.6*broken-.84*dying-.38*prep;
    pivot(550,390,up*.96-air*1.3,()=>{
      plate(546,390,436,515,52);
      pivot(436,515,a*.07+.65*raise-(i===2?.30*w:i===8?.25*brace:0)-.15*swing+.6*air,()=>{

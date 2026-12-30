@@ -22,3 +22,5 @@ Codex · codex/archer-scale-match · packages/client/src/ui/archer-career.css �
 - [ผัง 1366](screens-archer-career/dragon-eclipse.png) · [ผัง 390](screens-archer-career/dragon-eclipse-mobile.png)
 - Chrome ผ่านทั้งเข้าจากผังสกิลและหน้า Novice ทดสอบด้วย node packages/client/test/warrior-career.cjs ตรวจทั้งการ์ดและภาพเต็มแต่ละคู่ ต่างกันน้อยกว่า 2 พิกเซลในแต่ละขนาด ตัวอย่างจอ 1280 × 720 ทั้งสี่ตัวสูง 148.6 พิกเซล จอ 390 × 844 สูง 104.9 พิกเซล
 - ต่อจาก G5-c88 ให้รวมการแก้ขนาดนี้ก่อนเปิดเบต้า รุ่นนี้ไม่แก้กติกาหรือเซฟ
+
+เปิด [รุ่น 2f152c12](online-version.md) ตาม G5-c90 แล้ว 30 ธ.ค. 13:24 น. ครบทั้งสเกลนักธนูและงานทีม ทดสอบ 53 ข้อและ Chrome บนชุดเปิดจริงก่อนอัปเดต ไม่ใช้บัญชีผู้เล่นตรวจผังออนไลน์
