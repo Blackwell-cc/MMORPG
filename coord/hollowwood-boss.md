@@ -71,3 +71,6 @@ Codex · สาขา `codex/hollow-boss-size-a` · เฉพาะภาพน�
 ### บาลานซ์และบอร์ดท่าที่รับแล้ว
 
 เจ้าของรับ [240% ในภาพ 03](../data/Monster/bosses/hollowwood-01/scene-240.png) และ [สเตตัส สกิล และการสุ่มเกิด](../data/Monster/bosses/hollowwood-01/README.md) แล้ว [บอร์ด 8 ช่วง](../previews/hollowwood-boss/README.md) ใช้จุดสู้ทางขวาของภาพ 160 หน่วยเพื่อให้มีพื้นที่หลบ เจ้าของรับภาพเคลื่อนไหวแล้ว รับ[รางวัล Lv.25](../previews/hollowwood-loot/README.md) แล้ว [ภาพสวมใส่ V2 แก้โล่ มีดคู่ และเพิ่ม Cleric รวม 5 อาชีพ](../previews/hollowwood-guardian-fit/README.md) ผ่านแล้ว การเชื่อมเกมอยู่ในสาขา codex/guardian-runtime
+
+## G6.4 · รับ V4 และต่อบันไดป่า
+Codex จอง codex/guardian-runtime รวมชุด V4 ที่เจ้าของรับแล้วกับ G7.138 เฉพาะทางเชื่อมอุปกรณ์เดิมของ Guardian ใน packages และทดสอบ ไม่มีเลขฐานข้อมูล ข้อความหรือรหัสใหม่ ส่วนบันไดป่าใช้ previews/forest-stairs-boss เฉพาะภาพให้เลือก
