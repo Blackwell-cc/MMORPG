@@ -467,7 +467,16 @@ export class ArtWorld implements WorldRenderer {
   private readonly loot: ReturnType<typeof makeLootPainters>;
   /** (G7.74) แสงของตกตามเกรด · ภาพแสงวาดไว้ครั้งเดียว */
   private readonly dropGlow = new DropGlowPainter();
-  private readonly onRender = (): void => this.render();
+  private readonly onRender = (): void => {
+    try {
+      this.render();
+    } catch (err) {
+      // (G9.123) วาดพังกลางทาง: คืนผืนผ้าใบเป็นค่าเริ่มต้น (save/clip/alpha ที่ค้าง) เฟรมหน้าวาดใหม่ได้ · ตัวกันของลูปลงคอนโซลและนับ
+      if (this.ctx.reset) this.ctx.reset();
+      else this.canvas.width = this.canvas.width;
+      throw err;
+    }
+  };
   private readonly onKey = (e: KeyboardEvent): void => {
     // ปุ่มลัดสวิตช์เสียงเกม (สวิตช์เดียวกับหน้าตั้งค่า บันทึกในเครื่อง ระดับเดิมยังอยู่) · ?mute=1 ยังเงียบเสมอ
     if (e.code === "F7" && !e.repeat) soundSettings.set({ on: !soundSettings.get().on });

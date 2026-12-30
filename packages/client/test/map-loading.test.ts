@@ -665,3 +665,52 @@ test("G9.82 screen and scene: the cover opens at the limit with the room's join 
   const body = scene.slice(scene.indexOf("private checkArrival("), scene.indexOf("private *targetCandidates("));
   assert.doesNotMatch(body, /cancel(Art|Pictures)|stopArt|abort/);
 });
+
+test("G9.123 joined but our own character never comes: button after 8 s, page reload after 20 s; a dropped link or a character that comes resets it", () => {
+  const g = new MapCoverGate(0);
+  const none = { joined: true, coverage: undefined, failures: 0 };
+  g.step(0, { ...none, joined: false });
+  assert.deepEqual([g.step(1000, none).lost, g.step(8999, none).help], [undefined, false]);
+  const at8 = g.step(9000, none);
+  assert.deepEqual([at8.lost, at8.help, at8.reload, at8.open], [true, true, undefined, undefined]);
+  // หลุดกลางทาง: ตัวต่อเซิร์ฟเวอร์ต่อใหม่เอง นับใหม่หลังต่อได้
+  assert.equal(g.step(15_000, { ...none, joined: false }).lost, undefined);
+  assert.equal(g.step(16_000, none).lost, undefined);
+  assert.equal(g.step(35_999, none).reload, undefined);
+  assert.equal(g.step(36_000, none).reload, true);
+  // ตัวเรามาแล้ว: ไม่โหลดหน้าใหม่ แม้ภาพยังช้า
+  const slow = g.step(60_000, { ...none, coverage: 0.4 });
+  assert.deepEqual([slow.lost, slow.reload], [undefined, undefined]);
+});
+
+test("G9.123 screen: the retry button reloads the page when our character is missing or drawing is broken; the automatic reload happens once", () => {
+  const { screen, button } = screenPage();
+  const saved = new Map<string, string>();
+  Object.assign(globalThis, { sessionStorage: { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v) } });
+  try {
+    screen.show("ทุ่ง", "meadow-01");
+    const run = (from: number, to: number, frame: object) => { for (let t = from; t <= to; t += 500) { clock = 10_000 + t; screen.tick("connected", frame as never, () => 0); } };
+    run(0, 8500, { joined: true });
+    assert.equal(button.hidden, false, "ปุ่มขึ้นเอง");
+    button.listeners.get("click")![0]!({});
+    assert.equal(reloads.length, 1, "กดแล้วโหลดหน้าใหม่ ไม่ใช่ขอภาพ");
+    run(9000, 30_000, { joined: true });
+    assert.equal(reloads.length, 2, "โหลดเองครั้งเดียว");
+    // หน้าใหม่แล้วยังค้างอีก: เหลือปุ่ม ไม่วนโหลดเอง
+    screen.show("ทุ่ง", "meadow-01");
+    run(31_000, 60_000, { joined: true });
+    assert.equal(reloads.length, 2);
+    // วาดพัง: ปุ่มขึ้นทันทีและโหลดหน้าใหม่ แม้ตัวเรามาแล้ว
+    screen.show("ทุ่ง", "meadow-01");
+    const here = { joined: true, mapId: "meadow-01", items: items(1, 4) };
+    run(61_000, 61_500, here);
+    assert.equal(button.hidden, true);
+    screen.stuck();
+    run(62_000, 62_500, here);
+    assert.equal(button.hidden, false);
+    button.listeners.get("click")![0]!({});
+    assert.equal(reloads.length, 3);
+  } finally {
+    Reflect.deleteProperty(globalThis, "sessionStorage");
+  }
+});
