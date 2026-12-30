@@ -3,7 +3,7 @@ import {
  MAIN_QUEST_REGIONAL_TARGETS,mainQuestPoint,type MainQuestAction,type MainQuestView,type MainQuestResult,type MainQuestPoint,type MainQuestRoute
 } from "@upclass/shared/data/main-quests.ts";
 import {QUEST_CATALOGUE as MAIN_QUEST_DATA,QUEST_CUES as MAIN_QUEST_CUES} from "@upclass/shared/data/quest-catalogue.ts";
-import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
+import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,FORGE_TUTORIAL_COMMON_TARGET,FORGE_TUTORIAL_ORE_TARGET,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
 import {forgeMaterialCount} from "@upclass/shared/data/forge-materials.ts";
 import {forgeStep} from "@upclass/shared/data/forge.ts";
 import {mainQuestReward} from "@upclass/shared/data/quest-pace.ts";
@@ -80,7 +80,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
    view.forgePreparation={ore:forgeMaterialCount(recipe.materials[0]!,bag),common:forgeMaterialCount(recipe.materials[1]!,bag),coins:bag.find(s=>s.itemTypeId==="currency.coin")?.qty??0,gear:owned.some(s=>!s.locked&&(s.forgeLevel??0)===0),reviewExisting};
    if(view.status==="active"){
     const p=view.forgePreparation;
-    const target=reviewExisting||!p.gear||p.ore>=1&&p.common>=8?mainQuestPoint("smith"):p.ore<1?MAIN_QUEST_REGIONAL_TARGETS["regional-crystal-cavern-01-01"]!:MAIN_QUEST_REGIONAL_TARGETS["main-return-07"]!;
+    const target=reviewExisting||!p.gear||p.ore>=1&&p.common>=8?mainQuestPoint("smith"):p.ore<1?FORGE_TUTORIAL_ORE_TARGET:FORGE_TUTORIAL_COMMON_TARGET;
     view.objective={key:target.mapId==="town-01"?"forge-first":"hunt",label:reviewExisting?"คุยบรอนเพื่อทบทวนของที่ตีแล้ว":!p.gear?"เตรียมอุปกรณ์ Lv.10–14 ที่อาชีพเราใช้ได้":p.ore<1?"หาแร่จากด้วงมอสแร่หรือปูจีโอด":p.common<8?"หาวัสดุเสริมช่วง Lv.10 รวม 8 ชิ้น":"เปิดร้านบรอนแล้วเลือกแท็บตีบวก",progress:0,goal:1,target};
    }
   }

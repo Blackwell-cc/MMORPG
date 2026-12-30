@@ -1,0 +1,48 @@
+{
+  "rewardDelta": {
+    "currency.coin": 60,
+    "potion.hp-s": 2,
+    "potion.mp-s": 1
+  },
+  "beforeHero": {
+    "key": "-UzaqFbmC",
+    "id": "77d69928-5446-4ccb-a246-90bcb472ca97",
+    "name": "ช่างใหม่32684",
+    "appearance": "M01:3:0",
+    "level": 10,
+    "exp": 999,
+    "hp": 228,
+    "maxHp": 228,
+    "x": 1451.2845458984375,
+    "y": 1741.7154541015625,
+    "facing": 2.356194496154785,
+    "downAt": 0,
+    "upAt": 0,
+    "self": true,
+    "drawn": {
+      "x": 1469.1596528020468,
+      "y": 1724.2970953303457
+    },
+    "screen": {
+      "x": 673.8286457160004,
+      "y": 392.83487310296897
+    }
+  },
+  "beforeJob": {
+    "level": 3,
+    "exp": 13
+  },
+  "after": {
+    "level": 10,
+    "exp": 1299,
+    "job_level": 3,
+    "job_exp": 163,
+    "coins": 110
+  },
+  "forgeLevels": [
+    {
+      "level": 1
+    }
+  ],
+  "noDeath": true
+}

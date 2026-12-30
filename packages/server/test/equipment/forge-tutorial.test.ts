@@ -1,10 +1,12 @@
+import {wildCrowdPlans} from "@upclass/shared/data/wild-crowd.ts";
+import {farmCrowdPlans} from "@upclass/shared/data/farm-crowd.ts";
 import {test,type TestContext} from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {randomUUID} from "node:crypto";
 import {forgeStep,forgeStat,wornBonusTotals} from "@upclass/shared/data/forge.ts";
 import {FORGE_L10_ORES,FORGE_L10_COMMON,forgeMaterialCount,forgeMaterialIds} from "@upclass/shared/data/forge-materials.ts";
-import {FORGE_TUTORIAL_ID as Q,FORGE_TUTORIAL_CREDIT as CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
+import {FORGE_TUTORIAL_COMMON_TARGET,FORGE_TUTORIAL_ORE_TARGET,FORGE_TUTORIAL_ID as Q,FORGE_TUTORIAL_CREDIT as CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
 import {ITEM,ITEM_TYPES} from "@upclass/shared/data/items.ts";
 import {EXP_TO_NEXT} from "@upclass/shared/data/progression.ts";
 import {gearBonusOf} from "@upclass/shared/data/training.ts";
@@ -88,4 +90,21 @@ test("G10.80 existing upgraded gear can be reviewed at Bron; removed or incompat
  put(db,id,"wrong-sword",jobs.warrior,1);db.prepare("INSERT INTO forge_levels VALUES('wrong-sword',3)").run();assert.equal(await s.save.reviewForgeTutorial?.(id),false);
  put(db,id,"review-staff",jobs.mage,1);db.prepare("INSERT INTO forge_levels VALUES('review-staff',2)").run();const before=await s.save.getInventory(id);
  assert.equal((await quest.act(id,message("interact"),"town-01",smith)).ok,true);assert.deepEqual(await s.save.getInventory(id),before);assert.equal((await quest.view(id)).status,"ready");
+});
+
+test("G10.81 forge lesson guides to an existing solo Lv10 spawn without changing the main hunt",async t=>{
+ const {s,db}=fixture(t),id=await seed(s,db,"solo-guide","warrior"),quest=service(s.save);
+ put(db,id,"solo-guide-ore",FORGE_L10_ORES[0],1);await accept(quest,id);
+ assert.deepEqual((await quest.view(id)).objective?.target,FORGE_TUTORIAL_COMMON_TARGET);
+ const sites=farmCrowdPlans(FORGE_TUTORIAL_COMMON_TARGET.mapId),site=sites.find(p=>p.id==="hollow.thorn-chestnut.10-l122");
+ assert.ok(site);assert.deepEqual(site.home,{x:FORGE_TUTORIAL_COMMON_TARGET.x,y:FORGE_TUTORIAL_COMMON_TARGET.y});
+ assert.ok(sites.filter(p=>p.id!==site.id).every(p=>Math.hypot(p.home.x-site.home.x,p.home.y-site.home.y)>300),"no neighbouring pack within 300px");
+ await s.save.close();
+});
+
+test("G10.82 ore guide names a real Lv10 solo source away from the cave entrance",async t=>{
+ const {s,db}=fixture(t),id=await seed(s,db,"ore-guide","warrior"),quest=service(s.save);await accept(quest,id);
+ assert.deepEqual((await quest.view(id)).objective?.target,FORGE_TUTORIAL_ORE_TARGET);
+ const site=wildCrowdPlans(FORGE_TUTORIAL_ORE_TARGET.mapId).find(p=>p.id==="hollow.cave-moss-scarab.10-l12");assert.ok(site);
+ assert.deepEqual(site.home,{x:FORGE_TUTORIAL_ORE_TARGET.x,y:FORGE_TUTORIAL_ORE_TARGET.y});assert.ok(Math.hypot(site.home.x-591,site.home.y-1581)>600);await s.save.close();
 });

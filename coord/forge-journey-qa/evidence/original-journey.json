@@ -1,0 +1,1965 @@
+{
+  "startedAt": 1798650343291,
+  "phase": "complete",
+  "trace": [
+    {
+      "t": 3,
+      "type": "accept-click"
+    },
+    {
+      "t": 509,
+      "type": "state",
+      "status": "active",
+      "map": "town-01",
+      "target": {
+        "id": "hunt-regional-crystal-cavern-01-01",
+        "mapId": "crystal-cavern-01",
+        "x": 420,
+        "y": 1080,
+        "label": "ด้วงมอสแร่ Lv10–12"
+      },
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 509,
+      "type": "navigate",
+      "target": "crystal-cavern-01"
+    },
+    {
+      "t": 43517,
+      "type": "auto-start",
+      "map": "crystal-cavern-01"
+    },
+    {
+      "t": 51512,
+      "type": "state",
+      "status": "active",
+      "map": "crystal-cavern-01",
+      "target": {
+        "id": "hunt-main-return-07",
+        "mapId": "hollowwood-01",
+        "x": 6944,
+        "y": 1120,
+        "label": "เกาลัดหนาม Lv10–12"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 51512,
+      "type": "navigate",
+      "target": "hollowwood-01"
+    },
+    {
+      "t": 146514,
+      "type": "auto-start",
+      "map": "hollowwood-01"
+    },
+    {
+      "t": 156020,
+      "type": "state",
+      "status": "active",
+      "map": "hollowwood-01",
+      "target": {
+        "id": "hunt-main-return-07",
+        "mapId": "hollowwood-01",
+        "x": 6944,
+        "y": 1120,
+        "label": "เกาลัดหนาม Lv10–12"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 1,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 169017,
+      "type": "state",
+      "status": "active",
+      "map": "hollowwood-01",
+      "target": {
+        "id": "hunt-main-return-07",
+        "mapId": "hollowwood-01",
+        "x": 6944,
+        "y": 1120,
+        "label": "เกาลัดหนาม Lv10–12"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 2,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 182515,
+      "type": "state",
+      "status": "active",
+      "map": "hollowwood-01",
+      "target": {
+        "id": "hunt-main-return-07",
+        "mapId": "hollowwood-01",
+        "x": 6944,
+        "y": 1120,
+        "label": "เกาลัดหนาม Lv10–12"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 3,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 189398,
+      "type": "driver-resumed-clock-preserved"
+    },
+    {
+      "t": 190920,
+      "type": "state",
+      "status": "active",
+      "map": "hollowwood-01",
+      "target": {
+        "id": "hunt-main-return-07",
+        "mapId": "hollowwood-01",
+        "x": 6944,
+        "y": 1120,
+        "label": "เกาลัดหนาม Lv10–12"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 4,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 205418,
+      "type": "state",
+      "status": "active",
+      "map": "hollowwood-01",
+      "target": {
+        "id": "hunt-main-return-07",
+        "mapId": "hollowwood-01",
+        "x": 6944,
+        "y": 1120,
+        "label": "เกาลัดหนาม Lv10–12"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 5,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 205919,
+      "type": "state",
+      "status": "active",
+      "map": "hollowwood-01",
+      "target": {
+        "id": "hunt-main-return-07",
+        "mapId": "hollowwood-01",
+        "x": 6944,
+        "y": 1120,
+        "label": "เกาลัดหนาม Lv10–12"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 6,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 214427,
+      "type": "state",
+      "status": "active",
+      "map": "hollowwood-01",
+      "target": {
+        "id": "hunt-main-return-07",
+        "mapId": "hollowwood-01",
+        "x": 6944,
+        "y": 1120,
+        "label": "เกาลัดหนาม Lv10–12"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 219430,
+      "type": "failed-death"
+    },
+    {
+      "t": 246410,
+      "type": "recovery-continue-with-normal-potion-purchase"
+    },
+    {
+      "t": 307033,
+      "type": "bought-6-hp-for-48-coins"
+    },
+    {
+      "t": 307039,
+      "type": "driver-resumed-clock-preserved"
+    },
+    {
+      "t": 307545,
+      "type": "navigate",
+      "target": "hollowwood-01"
+    },
+    {
+      "t": 400042,
+      "type": "auto-start",
+      "map": "hollowwood-01"
+    },
+    {
+      "t": 410040,
+      "type": "state",
+      "status": "active",
+      "map": "hollowwood-01",
+      "target": {
+        "id": "smith",
+        "mapId": "town-01",
+        "x": 1390,
+        "y": 1720,
+        "label": "บรอน · ช่างตีเหล็ก"
+      },
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      }
+    },
+    {
+      "t": 410040,
+      "type": "return"
+    },
+    {
+      "t": 467062,
+      "type": "forge-click"
+    },
+    {
+      "t": 467545,
+      "type": "state",
+      "status": "ready",
+      "map": "town-01",
+      "target": {
+        "id": "smith",
+        "mapId": "town-01",
+        "x": 1390,
+        "y": 1720,
+        "label": "บรอน · ช่างตีเหล็ก"
+      },
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 2,
+        "gear": true,
+        "reviewExisting": true
+      }
+    },
+    {
+      "t": 467545,
+      "type": "ready"
+    },
+    {
+      "t": 468050,
+      "type": "submit-click"
+    },
+    {
+      "t": 468557,
+      "type": "state",
+      "status": "available",
+      "map": "town-01",
+      "target": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      }
+    }
+  ],
+  "samples": [
+    {
+      "t": 509,
+      "map": "town-01",
+      "x": 1390,
+      "y": 1785,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 6005,
+      "map": "town-01",
+      "x": 2411.222285855589,
+      "y": 1346.6977745741624,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 11006,
+      "map": "town-01",
+      "x": 3448.850224631733,
+      "y": 1193.8597482576838,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 16508,
+      "map": "town-01",
+      "x": 4655.134949100837,
+      "y": 1186.0805538199083,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 22004,
+      "map": "town-01",
+      "x": 5731.594478167827,
+      "y": 858.9553297210394,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 27025,
+      "map": "meadow-01",
+      "x": 5774.665512290152,
+      "y": 3608.8485029291,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 32519,
+      "map": "meadow-01",
+      "x": 6646.122179783646,
+      "y": 2854.5180743966316,
+      "hp": 203,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 38019,
+      "map": "crystal-cavern-01",
+      "x": 914,
+      "y": 1581,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 43513,
+      "map": "crystal-cavern-01",
+      "x": 480.1930109048597,
+      "y": 1147.1929938893568,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 48515,
+      "map": "crystal-cavern-01",
+      "x": 637.632018725428,
+      "y": 1154.4291708341007,
+      "hp": 176,
+      "auto": true,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 0
+    },
+    {
+      "t": 54032,
+      "map": "meadow-01",
+      "x": 7160,
+      "y": 2100,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 59532,
+      "map": "meadow-01",
+      "x": 6201.055326075279,
+      "y": 2100,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 64542,
+      "map": "meadow-01",
+      "x": 5143.158789885398,
+      "y": 2207.787947247618,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 70019,
+      "map": "meadow-01",
+      "x": 3949.262309161847,
+      "y": 2247.785400380538,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 75516,
+      "map": "meadow-01",
+      "x": 2756.252628719133,
+      "y": 2224.45079348884,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 80525,
+      "map": "meadow-01",
+      "x": 1682.4431047103494,
+      "y": 2162.225341815326,
+      "hp": 218,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 85526,
+      "map": "meadow-01",
+      "x": 583.8040944233454,
+      "y": 2154.447265625095,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 91023,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 96025,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 101532,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 107022,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 112054,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 117537,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 123029,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 128530,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 133542,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 139013,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 144028,
+      "map": "hollowwood-01",
+      "x": 7131.109208625365,
+      "y": 1690.7677260408543,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 149037,
+      "map": "hollowwood-01",
+      "x": 7117.610397775191,
+      "y": 1109.257838045468,
+      "hp": 228,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 154524,
+      "map": "hollowwood-01",
+      "x": 6929.641274004997,
+      "y": 1084.7286710364328,
+      "hp": 193,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 0,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 1
+    },
+    {
+      "t": 160037,
+      "map": "hollowwood-01",
+      "x": 7099.324835604466,
+      "y": 1753.6573056757613,
+      "hp": 147,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 1,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 2
+    },
+    {
+      "t": 165526,
+      "map": "hollowwood-01",
+      "x": 7290.988376213044,
+      "y": 1717.5685035256736,
+      "hp": 157,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 1,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 2
+    },
+    {
+      "t": 171031,
+      "map": "hollowwood-01",
+      "x": 6994.457479557325,
+      "y": 1169.960177183386,
+      "hp": 146,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 2,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 4
+    },
+    {
+      "t": 176515,
+      "map": "hollowwood-01",
+      "x": 6859.302203751946,
+      "y": 1026.1843426979801,
+      "hp": 89,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 2,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 4
+    },
+    {
+      "t": 181526,
+      "map": "hollowwood-01",
+      "x": 7140.494120503754,
+      "y": 1198.1951051577992,
+      "hp": 118,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 2,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 4
+    },
+    {
+      "t": 187023,
+      "map": "hollowwood-01",
+      "x": 7221.0375308187095,
+      "y": 1762.4435853081188,
+      "hp": 158,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 3,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 5
+    },
+    {
+      "t": 192416,
+      "map": "hollowwood-01",
+      "x": 7038.773581307941,
+      "y": 1397.470891765789,
+      "hp": 154,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 4,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 7
+    },
+    {
+      "t": 197913,
+      "map": "hollowwood-01",
+      "x": 6997.092865361823,
+      "y": 1099.9196375654553,
+      "hp": 58,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 4,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 8
+    },
+    {
+      "t": 202920,
+      "map": "hollowwood-01",
+      "x": 7131.996359131192,
+      "y": 1025.2233890125249,
+      "hp": 6,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 4,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 8
+    },
+    {
+      "t": 208416,
+      "map": "hollowwood-01",
+      "x": 7112.009239895042,
+      "y": 1492.254982368012,
+      "hp": 31,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 6,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 11
+    },
+    {
+      "t": 213918,
+      "map": "hollowwood-01",
+      "x": 7263.159893891452,
+      "y": 1748.6554540343222,
+      "hp": 45,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 6,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 11
+    },
+    {
+      "t": 219430,
+      "map": "hollowwood-01",
+      "x": 7053.980005889043,
+      "y": 1323.8996519560105,
+      "hp": 0,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 100,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 307545,
+      "map": "town-01",
+      "x": 6430.3327065000285,
+      "y": 1594.3055877369866,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 313047,
+      "map": "town-01",
+      "x": 6055.003566009197,
+      "y": 601.5476290587708,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 318549,
+      "map": "meadow-01",
+      "x": 4548.267394436316,
+      "y": 3615.744834533665,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 324048,
+      "map": "meadow-01",
+      "x": 3484.4489142401458,
+      "y": 3255.7536656769066,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 329545,
+      "map": "meadow-01",
+      "x": 2345.050784991515,
+      "y": 3084.629496914183,
+      "hp": 200,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 335046,
+      "map": "meadow-01",
+      "x": 1206.4973332892725,
+      "y": 2923.163432601282,
+      "hp": 219,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 340546,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 345547,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 350550,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 356049,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 361547,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 367042,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 372050,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 377548,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 382557,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 388047,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 393553,
+      "map": "hollowwood-01",
+      "x": 7170,
+      "y": 2160,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 399066,
+      "map": "hollowwood-01",
+      "x": 6989.4724613784765,
+      "y": 1458.0454189520378,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 404541,
+      "map": "hollowwood-01",
+      "x": 7092.090524179975,
+      "y": 1044.1345023787323,
+      "hp": 176,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 7,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 12
+    },
+    {
+      "t": 410040,
+      "map": "hollowwood-01",
+      "x": 7036.890900343229,
+      "y": 1106.116679477098,
+      "hp": 142,
+      "auto": true,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 415055,
+      "map": "hollowwood-01",
+      "x": 7336.579468442111,
+      "y": 2065.760203301147,
+      "hp": 164,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 420540,
+      "map": "meadow-01",
+      "x": 1205.5658026992328,
+      "y": 2479.123709986381,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 425551,
+      "map": "meadow-01",
+      "x": 1996.211594334519,
+      "y": 3235.2115877319065,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 430558,
+      "map": "meadow-01",
+      "x": 2993.540147314727,
+      "y": 3469.9550781218454,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 435559,
+      "map": "meadow-01",
+      "x": 4056.872488144477,
+      "y": 3552.076558088323,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 441065,
+      "map": "meadow-01",
+      "x": 5183.093241523129,
+      "y": 3763.111696356036,
+      "hp": 221,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 446540,
+      "map": "town-01",
+      "x": 5534.179273606754,
+      "y": 839.4472360310656,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 451556,
+      "map": "town-01",
+      "x": 4609.313734587477,
+      "y": 1274.9911207791065,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 457041,
+      "map": "town-01",
+      "x": 3415.2722440167854,
+      "y": 1306.1376953098763,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 462548,
+      "map": "town-01",
+      "x": 2251.2589641447676,
+      "y": 1424.167736189073,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 1,
+        "common": 8,
+        "coins": 52,
+        "gear": true,
+        "reviewExisting": false
+      },
+      "picked": 13
+    },
+    {
+      "t": 468050,
+      "map": "town-01",
+      "x": 1482.5222853067244,
+      "y": 1709.4916447970286,
+      "hp": 228,
+      "auto": false,
+      "prep": {
+        "ore": 0,
+        "common": 0,
+        "coins": 2,
+        "gear": true,
+        "reviewExisting": true
+      },
+      "picked": 13
+    },
+    {
+      "t": 473563,
+      "map": "town-01",
+      "x": 1482.5222853067244,
+      "y": 1709.4916447970286,
+      "hp": 228,
+      "auto": false,
+      "picked": 13
+    },
+    {
+      "t": 479039,
+      "map": "town-01",
+      "x": 1482.5222853067244,
+      "y": 1709.4916447970286,
+      "hp": 228,
+      "auto": false,
+      "picked": 13
+    },
+    {
+      "t": 484539,
+      "map": "town-01",
+      "x": 1482.5222853067244,
+      "y": 1709.4916447970286,
+      "hp": 228,
+      "auto": false,
+      "picked": 13
+    },
+    {
+      "t": 489540,
+      "map": "town-01",
+      "x": 1482.5222853067244,
+      "y": 1709.4916447970286,
+      "hp": 228,
+      "auto": false,
+      "picked": 13
+    },
+    {
+      "t": 494546,
+      "map": "town-01",
+      "x": 1482.5222853067244,
+      "y": 1709.4916447970286,
+      "hp": 228,
+      "auto": false,
+      "picked": 13
+    },
+    {
+      "t": 500051,
+      "map": "town-01",
+      "x": 1482.5222853067244,
+      "y": 1709.4916447970286,
+      "hp": 228,
+      "auto": false,
+      "picked": 13
+    }
+  ],
+  "results": [
+    {
+      "t": 13,
+      "requestId": "fb9315624b61-5",
+      "ok": true
+    },
+    {
+      "t": 468053,
+      "requestId": "fb9315624b61-5g",
+      "ok": true,
+      "repeated": false,
+      "completedDialogue": [
+        {
+          "id": "FT-06",
+          "speaker": "บรอน",
+          "text": "เก่งมาก ครั้งต่อไปดูโอกาสสำเร็จกับผลเมื่อพลาดทุกครั้งนะ ของไม่แตก แต่บางขั้นอาจลดระดับได้ ไม่ต้องรีบตีต่อถ้ายังไม่พร้อม"
+        },
+        {
+          "id": "FT-07",
+          "speaker": "ผู้เล่น",
+          "text": "เข้าใจแล้วครับ ผมจะเช็กของที่ใช้กับค่าตีก่อนทุกครั้ง"
+        }
+      ]
+    },
+    {
+      "t": 504000,
+      "requestId": "fb9315624b61-5g",
+      "ok": true,
+      "repeated": true,
+      "completedDialogue": [
+        {
+          "id": "FT-06",
+          "speaker": "บรอน",
+          "text": "เก่งมาก ครั้งต่อไปดูโอกาสสำเร็จกับผลเมื่อพลาดทุกครั้งนะ ของไม่แตก แต่บางขั้นอาจลดระดับได้ ไม่ต้องรีบตีต่อถ้ายังไม่พร้อม"
+        },
+        {
+          "id": "FT-07",
+          "speaker": "ผู้เล่น",
+          "text": "เข้าใจแล้วครับ ผมจะเช็กของที่ใช้กับค่าตีก่อนทุกครั้ง"
+        }
+      ]
+    },
+    {
+      "t": 504014,
+      "requestId": "qa-repeat-new-id",
+      "ok": true,
+      "repeated": true
+    }
+  ],
+  "lastKey": "available:town-01::",
+  "lastNav": 1798650753334,
+  "start": {
+    "growth": {
+      "jobId": "warrior",
+      "jobLevel": 1,
+      "jobMaxLevel": 50,
+      "jobExp": 0,
+      "jobExpToNext": 175,
+      "mp": 120,
+      "maxMp": 120,
+      "stats": {
+        "str": 28,
+        "agi": 11,
+        "vit": 19,
+        "int": 3,
+        "dex": 14,
+        "luk": 5
+      },
+      "statsAdded": {
+        "str": 10,
+        "agi": 0,
+        "vit": 5,
+        "int": 0,
+        "dex": 5,
+        "luk": 0
+      },
+      "statPoints": 12,
+      "skillRanks": {
+        "warrior.skill1": 0,
+        "warrior.thrust": 1,
+        "warrior.bash": 1,
+        "warrior.cleave": 0,
+        "warrior.guard": 0,
+        "warrior.rally": 0,
+        "warrior.steadfast": 0,
+        "warrior.riposte": 0,
+        "warrior.breather": 0,
+        "warrior.pace": 0,
+        "warrior.hunt": 0,
+        "warrior.edge": 0,
+        "warrior.storm": 0,
+        "warrior.quake": 0,
+        "warrior.heart": 0,
+        "warrior.valor": 0
+      },
+      "skillPoints": 7,
+      "combat": {
+        "atk": 81,
+        "def": 16,
+        "matk": 19,
+        "mdef": 19,
+        "maxHp": 228,
+        "critPct": 5,
+        "live": false
+      },
+      "skillTree": "warrior"
+    },
+    "bag": [
+      {
+        "stackId": "wallet",
+        "itemTypeId": "currency.coin",
+        "qty": 100
+      },
+      {
+        "stackId": "2fd96072-e278-448e-8029-f04a14f7bd69",
+        "itemTypeId": "hat.oak-guard",
+        "qty": 1
+      },
+      {
+        "stackId": "qa-starting-potion-0",
+        "itemTypeId": "potion.hp-s",
+        "qty": 10
+      },
+      {
+        "stackId": "qa-starting-potion-1",
+        "itemTypeId": "potion.mp-s",
+        "qty": 10
+      }
+    ],
+    "equipped": [
+      {
+        "slot": "right-hand",
+        "stackId": "104dd62e-c619-407e-916f-3bf199ce84b5",
+        "itemTypeId": "weapon.training-sword"
+      },
+      {
+        "slot": "left-hand",
+        "stackId": "568025d3-2b2c-4f7f-a253-de7bb0797e16",
+        "itemTypeId": "offhand.traveler-shield"
+      },
+      {
+        "slot": "body",
+        "stackId": "345d2f25-c83e-42df-8bf1-0cb771750369",
+        "itemTypeId": "top.tracker-outfit"
+      },
+      {
+        "slot": "legs",
+        "stackId": "ecb3d564-2b99-4ab7-88dd-958c18a2695f",
+        "itemTypeId": "bottom.tracker-pants"
+      }
+    ]
+  },
+  "timer": 40445,
+  "lastSample": 1798650843342,
+  "target": "hollowwood-01",
+  "firstDeathAt": 1798650562721,
+  "beforeForge": [
+    {
+      "stackId": "wallet",
+      "itemTypeId": "currency.coin",
+      "qty": 52
+    },
+    {
+      "stackId": "2fd96072-e278-448e-8029-f04a14f7bd69",
+      "itemTypeId": "hat.oak-guard",
+      "qty": 1
+    },
+    {
+      "stackId": "qa-starting-potion-1",
+      "itemTypeId": "potion.mp-s",
+      "qty": 8
+    },
+    {
+      "stackId": "a935d068-a794-4fa0-bce9-10b3026e2d0a",
+      "itemTypeId": "cv-moss-scarab-material",
+      "qty": 1
+    },
+    {
+      "stackId": "d5a57df5-6276-47c9-b70f-b0d4d2a1d741",
+      "itemTypeId": "hw-thorn-chestnut-material",
+      "qty": 8
+    },
+    {
+      "stackId": "12c353c3-9915-4962-a999-260b66319c79",
+      "itemTypeId": "hw-starbloom",
+      "qty": 3
+    },
+    {
+      "stackId": "aa2a81d8-24a5-49c5-bba4-0c23fda341b5",
+      "itemTypeId": "hw-thorn-chestnut-trade",
+      "qty": 1
+    },
+    {
+      "stackId": "db193b1f-3fb1-449a-a3a5-b328968aa0e4",
+      "itemTypeId": "potion.hp-s",
+      "qty": 6
+    }
+  ],
+  "forgeSent": true,
+  "beforeReward": [
+    {
+      "stackId": "wallet",
+      "itemTypeId": "currency.coin",
+      "qty": 2
+    },
+    {
+      "stackId": "2fd96072-e278-448e-8029-f04a14f7bd69",
+      "itemTypeId": "hat.oak-guard",
+      "qty": 1
+    },
+    {
+      "stackId": "qa-starting-potion-1",
+      "itemTypeId": "potion.mp-s",
+      "qty": 8
+    },
+    {
+      "stackId": "12c353c3-9915-4962-a999-260b66319c79",
+      "itemTypeId": "hw-starbloom",
+      "qty": 3
+    },
+    {
+      "stackId": "aa2a81d8-24a5-49c5-bba4-0c23fda341b5",
+      "itemTypeId": "hw-thorn-chestnut-trade",
+      "qty": 1
+    },
+    {
+      "stackId": "db193b1f-3fb1-449a-a3a5-b328968aa0e4",
+      "itemTypeId": "potion.hp-s",
+      "qty": 6
+    }
+  ],
+  "finishedAt": 1798650811344,
+  "finalBag": [
+    {
+      "stackId": "wallet",
+      "itemTypeId": "currency.coin",
+      "qty": 62
+    },
+    {
+      "stackId": "2fd96072-e278-448e-8029-f04a14f7bd69",
+      "itemTypeId": "hat.oak-guard",
+      "qty": 1
+    },
+    {
+      "stackId": "qa-starting-potion-1",
+      "itemTypeId": "potion.mp-s",
+      "qty": 9
+    },
+    {
+      "stackId": "12c353c3-9915-4962-a999-260b66319c79",
+      "itemTypeId": "hw-starbloom",
+      "qty": 3
+    },
+    {
+      "stackId": "aa2a81d8-24a5-49c5-bba4-0c23fda341b5",
+      "itemTypeId": "hw-thorn-chestnut-trade",
+      "qty": 1
+    },
+    {
+      "stackId": "db193b1f-3fb1-449a-a3a5-b328968aa0e4",
+      "itemTypeId": "potion.hp-s",
+      "qty": 8
+    }
+  ],
+  "finalGrowth": {
+    "jobId": "warrior",
+    "jobLevel": 3,
+    "jobMaxLevel": 50,
+    "jobExp": 132,
+    "jobExpToNext": 485,
+    "mp": 120,
+    "maxMp": 120,
+    "stats": {
+      "str": 28,
+      "agi": 11,
+      "vit": 19,
+      "int": 3,
+      "dex": 14,
+      "luk": 5
+    },
+    "statsAdded": {
+      "str": 10,
+      "agi": 0,
+      "vit": 5,
+      "int": 0,
+      "dex": 5,
+      "luk": 0
+    },
+    "statPoints": 12,
+    "skillRanks": {
+      "warrior.skill1": 0,
+      "warrior.thrust": 1,
+      "warrior.bash": 1,
+      "warrior.cleave": 0,
+      "warrior.guard": 0,
+      "warrior.rally": 0,
+      "warrior.steadfast": 0,
+      "warrior.riposte": 0,
+      "warrior.breather": 0,
+      "warrior.pace": 0,
+      "warrior.hunt": 0,
+      "warrior.edge": 0,
+      "warrior.storm": 0,
+      "warrior.quake": 0,
+      "warrior.heart": 0,
+      "warrior.valor": 0
+    },
+    "skillPoints": 9,
+    "combat": {
+      "atk": 82,
+      "def": 16,
+      "matk": 19,
+      "mdef": 19,
+      "maxHp": 228,
+      "critPct": 5,
+      "live": false
+    },
+    "skillTree": "warrior"
+  },
+  "duplicateBefore": {
+    "bag": [
+      {
+        "stackId": "wallet",
+        "itemTypeId": "currency.coin",
+        "qty": 62
+      },
+      {
+        "stackId": "2fd96072-e278-448e-8029-f04a14f7bd69",
+        "itemTypeId": "hat.oak-guard",
+        "qty": 1
+      },
+      {
+        "stackId": "qa-starting-potion-1",
+        "itemTypeId": "potion.mp-s",
+        "qty": 9
+      },
+      {
+        "stackId": "12c353c3-9915-4962-a999-260b66319c79",
+        "itemTypeId": "hw-starbloom",
+        "qty": 3
+      },
+      {
+        "stackId": "aa2a81d8-24a5-49c5-bba4-0c23fda341b5",
+        "itemTypeId": "hw-thorn-chestnut-trade",
+        "qty": 1
+      },
+      {
+        "stackId": "db193b1f-3fb1-449a-a3a5-b328968aa0e4",
+        "itemTypeId": "potion.hp-s",
+        "qty": 8
+      }
+    ],
+    "growth": {
+      "jobId": "warrior",
+      "jobLevel": 3,
+      "jobMaxLevel": 50,
+      "jobExp": 132,
+      "jobExpToNext": 485,
+      "mp": 120,
+      "maxMp": 120,
+      "stats": {
+        "str": 28,
+        "agi": 11,
+        "vit": 19,
+        "int": 3,
+        "dex": 14,
+        "luk": 5
+      },
+      "statsAdded": {
+        "str": 10,
+        "agi": 0,
+        "vit": 5,
+        "int": 0,
+        "dex": 5,
+        "luk": 0
+      },
+      "statPoints": 12,
+      "skillRanks": {
+        "warrior.skill1": 0,
+        "warrior.thrust": 1,
+        "warrior.bash": 1,
+        "warrior.cleave": 0,
+        "warrior.guard": 0,
+        "warrior.rally": 0,
+        "warrior.steadfast": 0,
+        "warrior.riposte": 0,
+        "warrior.breather": 0,
+        "warrior.pace": 0,
+        "warrior.hunt": 0,
+        "warrior.edge": 0,
+        "warrior.storm": 0,
+        "warrior.quake": 0,
+        "warrior.heart": 0,
+        "warrior.valor": 0
+      },
+      "skillPoints": 9,
+      "combat": {
+        "atk": 82,
+        "def": 16,
+        "matk": 19,
+        "mdef": 19,
+        "maxHp": 228,
+        "critPct": 5,
+        "live": false
+      },
+      "skillTree": "warrior"
+    },
+    "hero": {
+      "key": "k98b-Hmvq",
+      "id": "785955ba-5e15-43eb-b18d-b0a051f0c653",
+      "name": "ช่างใหม่90840",
+      "appearance": "M01:3:0",
+      "level": 10,
+      "exp": 1234,
+      "hp": 228,
+      "maxHp": 228,
+      "x": 1482.397216796875,
+      "y": 1710.602783203125,
+      "facing": 2.356194496154785,
+      "downAt": 0,
+      "upAt": 0,
+      "self": true,
+      "drawn": {
+        "x": 1482.5222853067244,
+        "y": 1709.4916447970286
+      },
+      "screen": {
+        "x": 682.9999999999998,
+        "y": 384.00000000000045
+      }
+    }
+  }
+}
