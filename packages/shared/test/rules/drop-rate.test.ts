@@ -29,7 +29,7 @@ const gearOdds = (table: readonly DropChance[], level: number | undefined) => [.
 const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (equipmentOf(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 144);
+  assert.equal(types.length, 162);
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
     assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
@@ -149,11 +149,14 @@ test("ราคารับซื้อ: ของทั่วไปแพงข
     }
     maps.set(key, m);
   }
-  assert.equal(maps.size, 9);
+  assert.equal(maps.size, 10);
   for (const [key, m] of maps) {
     const cut = 1 - m.now / m.was;
     const loot = cut - m.gear / m.was;
-    assert.ok(cut > 0.14 && cut < 0.42, `${key} รายได้ลด ${(100 * cut).toFixed(1)}%`);
+    // Wind Rise launched after G6.109. There was no pre-cut native pool.
+    // Pin the approved expected sale value rather than inventing a prior price.
+    if(key==="wr")assert.ok(Math.abs(m.now/18-15.8577333333333)<1e-9);
+    else assert.ok(cut > 0.14 && cut < 0.42, `${key} รายได้ลด ${(100 * cut).toFixed(1)}%`);
     assert.ok(loot < 0.15, `${key} ของทั่วไปทำให้รายได้ลด ${(100 * loot).toFixed(1)}%`);
   }
 });
