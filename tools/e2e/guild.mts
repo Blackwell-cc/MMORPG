@@ -82,15 +82,39 @@ try {
   await dialog
     .locator('[data-gd-field="description"]')
     .fill("Friends who adventure together");
+  await dialog
+    .locator(".gd-symbol-swatch")
+    .first()
+    .waitFor({ state: "visible" });
+  assert.equal(await dialog.locator(".gd-symbol-swatch").count(), 16);
+  assert.ok(
+    await dialog
+      .locator(".gd-symbol-swatch")
+      .evaluateAll((nodes) =>
+        nodes.every(
+          (n) =>
+            n.getBoundingClientRect().height >= 20 &&
+            getComputedStyle(n).backgroundImage !== "none",
+        ),
+      ),
+  );
+  await a.screenshot({ path: join(out, "create-default.png") });
   await dialog.getByRole("button", { name: "หมาป่า", exact: true }).click();
   await dialog.getByRole("button", { name: "สีตรา 3", exact: true }).click();
   await a.screenshot({ path: join(out, "create.png") });
+  assert.equal(
+    await dialog
+      .getByRole("button", { name: "สร้างกิลด์", exact: true })
+      .isVisible(),
+    true,
+  );
   await dialog.getByRole("button", { name: "สร้างกิลด์", exact: true }).click();
   await dialog.locator(".gd-hero").waitFor({ state: "visible" });
-  await dialog.locator('[data-gd-field="invite"]').fill("GuildMira");
   await dialog
     .getByRole("button", { name: "+ เชิญสมาชิก", exact: true })
     .click();
+  await dialog.locator('[data-gd-field="invite"]').fill("GuildMira");
+  await dialog.getByRole("button", { name: "ส่งคำเชิญ", exact: true }).click();
   await b.waitForFunction(
     () => document.querySelector(".tch-menu .tch-badge")?.textContent === "1",
   );
