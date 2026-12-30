@@ -1406,6 +1406,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   if (!layers?.chest && k.shoulders === "indigo") cloak(c, r);
   if (k.back === "arrows" && layers?.quiver) {
     joint(c, r.chest, () => {
+      if(layers.windQuiver)return layers.windQuiver(c);
       c.save();
       if (layers.wardenQuiver) c.translate(-104, -90);
       else c.translate(layers.stairsQuiver ? -92 : -79, layers.stairsQuiver ? -78 : -74);

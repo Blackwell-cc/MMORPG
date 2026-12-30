@@ -19,7 +19,7 @@ export interface CharacterHead {
 export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string; headBack?: (c: Context) => void }, training: Hat = "steel") {
   const id = outfit?.headId;
   const cover = id === TRAINING_CAP ? training :
-    id==="wr-ram-helm" || id==="wr-choral-cap" || id==="pb-sunbell-helm" || id==="cv-warden-helm" || id==="cv-explorer-helm" ? "hat.field-helm" :
+    id==="wr-ram-helm" || id==="pb-sunbell-helm" || id==="cv-warden-helm" || id==="cv-explorer-helm" ? "hat.field-helm" :
     id==="hw-slate-helm" || id==="hw-maple-helm" || id==="fs-ember-helm" || id==="fs-solar-helm" || id==="wt-guard-helm" || id==="cc-guard-helm" ? "hat.hw-helm" :
     id==="cv-warden-hood" || id==="cv-cave-ranger-hood" || id==="wr-kite-hood" || id==="pb-pollen-hood" ? "hat.lined-hood" :
     id==="hw-slate-hood" || id==="hw-maple-hood" || id==="fs-ember-hood" || id==="fs-solar-hood" || id==="wt-guard-hood" || id==="cc-guard-hood" ? "hat.hw-hood" :
