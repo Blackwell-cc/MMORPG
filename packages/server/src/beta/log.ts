@@ -20,6 +20,7 @@ export type BetaEvent =
   | "backup-error"
   | "disk-low" // (G17.43) ไดรฟ์ที่เก็บเซฟเหลือไม่ถึง 1 GB
   | "chat-report"
+  | "client-error" // (G9.124) หน้าเกมของผู้เล่นพัง (ไม่มีชื่อผู้เล่น) · beta/client-errors.ts
   | "update-notice"; // (G17.42) ประกาศก่อนปิดอัปเดตที่อ่านจากไฟล์ (เปลี่ยนหรือยกเลิก)
 
 type Writer = (line: string) => void;

@@ -35,6 +35,8 @@ export function mapArt(mapId: string): HudAsset {
   return url ? { key: `art.map.${mapId}.v71`, url } : HUD_ASSETS.meadow;
 }
 
+/** (G11.85) ตัวบาง ใช้กับบรรทัดชื่อกิลด์เหนือหัวเท่านั้น */
+const FONT_LIGHT = `${BASE}fonts/Prompt-Light.ttf`;
 const FONT_MEDIUM = `${BASE}fonts/Prompt-Medium.ttf`;
 const FONT_SEMIBOLD = `${BASE}fonts/Prompt-SemiBold.ttf`;
 const STYLE_ID = "art-hud-style";
@@ -53,6 +55,8 @@ let fontsPromise: Promise<void> | undefined;
 /** โหลดฟอนต์ทั้งสองน้ำหนักก่อนวาดลง canvas (canvas ไม่สั่งโหลดฟอนต์เอง) ล้มเหลวก็ใช้ฟอนต์สำรองต่อ */
 export function hudFontsReady(): Promise<void> {
   ensureHudStyle();
+  // (G11.85) ตัวบางโหลดแยก ไม่ให้จอโหลดรอ · โหลดเสร็จ ป้ายวัดและวาดใหม่เอง (loadingdone)
+  if (!fontsPromise) void document.fonts.load("300 16px Prompt", "ไทย Aster 123").catch(() => undefined);
   fontsPromise ??= Promise.all([document.fonts.load("500 16px Prompt", "ไทย Aster 123"), document.fonts.load("600 16px Prompt", "ไทย Aster 123")]).then(
     () => undefined,
     () => undefined,
@@ -97,6 +101,7 @@ export function iconBackground(i: number): string {
 // ขนาดในสไตล์นี้คือขนาดตอน HUD 85% บนจอ 1920×1080 ตัวคูณ --t ปรับตามขนาด HUD และจอ
 function hudCss(): string {
   return `
+@font-face{font-family:Prompt;font-weight:300;font-display:swap;src:url(${FONT_LIGHT}) format("truetype")}
 @font-face{font-family:Prompt;font-weight:500;font-display:swap;src:url(${FONT_MEDIUM}) format("truetype")}
 @font-face{font-family:Prompt;font-weight:600;font-display:swap;src:url(${FONT_SEMIBOLD}) format("truetype")}
 .ahud{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;--t:1;font:500 16px Prompt,Tahoma,sans-serif;color:#fff1ce;user-select:none;-webkit-user-select:none}

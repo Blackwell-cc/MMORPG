@@ -1,4 +1,4 @@
-import { guildKill, guildmateBeside } from "../guild/guild-service.ts";
+import { guildKill, guildNameOf, guildmateBeside } from "../guild/guild-service.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
@@ -609,6 +609,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       this.placeByTicket(rt.state, progress.transferTicket);
     }
     this.runtimes.set(rt.sessionId, rt);
+    rt.state.guild = guildNameOf(rt.playerId); // (G11.85) ก่อนสถานะแรก
     this.state.players.set(rt.sessionId, rt.state);
     // (G18.69) มุมมองของคนนี้พร้อมมอนใกล้ตัว ก่อนห้องส่งสถานะแรก (ส่งหลัง onJoin จบ)
     if (this.near) client.view = this.near.join(nearPlayerOf(rt), this.nearList());

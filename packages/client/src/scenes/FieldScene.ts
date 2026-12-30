@@ -95,6 +95,7 @@ import { waterBetween } from "../logic/auto-water.ts";
 import { AwayWatch } from "../logic/away.ts";
 import { clearTarget, sightFor } from "../logic/clear-target.ts";
 import { FRAME_BROKEN, FRAME_BROKEN_EVENT, FrameGuard } from "../logic/frame-guard.ts";
+import { clientErrors } from "../logic/client-errors.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
 import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
@@ -1387,7 +1388,10 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G17.44) เฟรมเดียวพัง = ข้ามเฟรมนั้น เล่นต่อ · พังติดกันนาน = กล่องเดิมของการเชื่อมต่อ ให้รีเฟรช */
   private readonly frameGuard = new FrameGuard(
-    (err) => console.error("[field] a frame failed", err),
+    (err) => {
+      console.error("[field] a frame failed", err);
+      clientErrors.report("frame", err); // (G9.124)
+    },
     (on) => this.frameBroken(on),
   );
   /** (G9.123) จอโหลดเปลี่ยนแมพบังกล่องข้อความอยู่: จอโหลดขึ้นปุ่มลองใหม่ (โหลดหน้าใหม่) เอง */
@@ -1809,6 +1813,7 @@ export class FieldScene extends Phaser.Scene {
       const opponent=this.rivalId===key ? this.social.duel?.spar.fighters.find(f=>f.sid===key) : undefined;
       r.sprite.setHp(opponent?.hp ?? p.hp, opponent?.maxHp ?? p.maxHp);
       r.sprite.setLabel(p.name, p.level);
+      r.sprite.setGuild?.(p.guild ?? "");
       r.sprite.setDisconnected(p.disconnected);
       r.sprite.setLifePose?.(this.poseOf(key, p));
       // (G16.8) ชุดบนตัวคนอื่นจาก PlayerState.gear (ทีม B · G7.16) · ยังไม่มีฟิลด์ = ชุดเริ่มต้น
@@ -1959,6 +1964,7 @@ export class FieldScene extends Phaser.Scene {
     const practice=duel?.spar.fighters[duel.me];
     s.setHp(practice?.hp ?? mine.hp, practice?.maxHp ?? mine.maxHp);
     s.setLabel(mine.name, mine.level);
+    s.setGuild?.(mine.guild ?? "");
     s.setDisconnected(false);
     s.setLifePose?.(pose);
     // (G5.19 · V108) บัฟตั้งโล่ตามเซิร์ฟเวอร์ (ภาพอย่างเดียว) · ระดับภาพจาก guardDefPct ของบัฟที่มีผลจริง
