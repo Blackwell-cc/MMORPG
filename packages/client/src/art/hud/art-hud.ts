@@ -314,7 +314,9 @@ const SKILL_TINT = "#9c4129";
 /** ปุ่มลัดบน (V34: icon, ชื่อ) ทุกปุ่มยังไม่มีระบบ */
 const SHORTCUT_ICONS = [ICON.gift, ICON.calendar, ICON.trophy, ICON.huntBook, ICON.market, ICON.mail] as const;
 
-/** เมนู 4 × 2 (compact.mjs menus) · open = มีของจริงให้เปิด */
+const FRIENDS_ICON = `${import.meta.env?.BASE_URL ?? "/"}art/v71/ui/friends.webp`;
+
+/** เมนู 4 ช่องบน 5 ช่องล่าง (G11.38) */
 const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills" | "settings" | HudMenuId | "locked" }> = [
   { icon: ICON.bag, name: TH.r8.menu[0], action: "bag" },
   // (G4.6 · แชมป์ 15 ธ.ค.) ปุ่มสกิลเปิดผังสกิล V47 แบบ B
@@ -326,6 +328,7 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
   { icon: ICON.guild, name: TH.r8.menu[5], action: "locked" },
   { icon: ICON.chest, name: TH.r8.menu[6], action: "locked" },
   { icon: ICON.settings, name: TH.r8.menu[7], action: "settings" },
+  { icon: ICON.party, name: TH.r8.menu[8], action: "friends" },
 ];
 
 const MAX_NOTICES = 5;
@@ -471,13 +474,15 @@ export class ArtHud implements HudView {
   private readonly v88: V88Windows;
   /** (G15.25 G15.26 ทีม G) รูปโปรไฟล์กดเปิดหน้าตัวละคร + ป้ายแต้มสเตตัส (รูป) และแต้มสกิล (ปุ่มสกิล) */
   private readonly badges: HudBadges;
+  private readonly friendBadge: HTMLElement;
+  private friendRequests = "";
   private points?: { statPoints?: number; skillPoints?: number };
   private readonly settingsWindow: SettingsWindow;
   /** (G4.6) ผังสกิลจากปุ่มสกิลในเมนู */
   private readonly skillWindow: SkillWindow;
   /** ขนาด HUD: ?hud= ในลิงก์ (ทดสอบ) > ค่าที่บันทึกในเครื่อง > 85 */
   private percent: number;
-  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource; patchNote?: CanvasImageSource } = {};
+  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource; patchNote?: CanvasImageSource; friends?: CanvasImageSource } = {};
   /** ภาพแผนที่ทั้งแมพ ตามรหัสแมพ (โหลดครั้งแรกที่เห็นแมพนั้น) */
   private readonly mapImages = new Map<string, MapImage | "loading">();
   private readonly notices: Notice[] = [];
@@ -708,7 +713,7 @@ export class ArtHud implements HudView {
     MENU.forEach((m, i) => {
       const b = this.menu.hit(menuCell(i), m.name);
       b.dataset.menu = m.action;
-      const key = menuKeyHint(m.action);
+      const key = m.action === "friends" ? "O" : menuKeyHint(m.action);
       if (key) {
         b.setAttribute("aria-keyshortcuts", key);
         b.title = `${m.name} (${key})`;
@@ -716,6 +721,13 @@ export class ArtHud implements HudView {
       if (m.action === "locked") b.dataset.locked = m.name;
       b.addEventListener("click", () => this.pressMenu(i));
     });
+    const friendCell = menuCell(MENU.findIndex(m => m.action === "friends"));
+    this.friendBadge = el("b", "ahud-badge", this.menu.el);
+    this.friendBadge.dataset.badge = "friends";
+    this.friendBadge.setAttribute("aria-hidden", "true");
+    this.friendBadge.style.left = `${friendCell.x + friendCell.w - 7 - V34.menu.anchor.x}px`;
+    this.friendBadge.style.top = `${friendCell.y + 6 - V34.menu.anchor.y}px`;
+    this.friendBadge.hidden = true;
     this.badges = new HudBadges({
       portraitHit: (box, label) => this.status.hit(box, label),
       statusLayer: this.status.el,
@@ -826,6 +838,7 @@ export class ArtHud implements HudView {
 
     this.images.icons = hudImage(scene, HUD_ASSETS.icons, (img) => this.imageArrived("icons", img));
     this.images.patchNote = hudImage(scene, { key: "art.patch-note", url: PATCH_NOTE_ICON }, (img) => this.imageArrived("patchNote", img));
+    this.images.friends = hudImage(scene, { key: "art.friends-hud", url: FRIENDS_ICON }, (img) => this.imageArrived("friends", img));
     this.images.hero = hudImage(scene, HUD_ASSETS.hero, (img) => this.imageArrived("hero", img));
     this.images.slotEmpty = hudImage(scene, V95_ART.slotEmpty, (img) => this.imageArrived("slotEmpty", img));
     this.images.slotDisabled = hudImage(scene, V95_ART.slotDisabled, (img) => this.imageArrived("slotDisabled", img));
@@ -1471,6 +1484,7 @@ export class ArtHud implements HudView {
       case "quest":
       case "map":
       case "party":
+      case "friends":
         // เหมือนเดิม: ปิดกระเป๋าจากเมนู ร้านที่เปิดอยู่ไม่ปิด
         if (!this.shopD2.shopOpen) this.shopD2.close();
         this.v88.close();
@@ -1493,6 +1507,16 @@ export class ArtHud implements HudView {
   }
 
   /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · ทุกอาชีพมีผังสกิลแล้ว ป้ายแต้มสกิลจึงขึ้นทุกอาชีพ (G5.92) */
+  setFriendRequests(count: number): void {
+    const value = count > 99 ? "99+" : count > 0 ? String(count) : "";
+    this.friendRequests = value;
+    this.friendBadge.textContent = value;
+    this.friendBadge.hidden = value === "";
+    const button = this.menu.el.querySelector<HTMLButtonElement>('[data-menu="friends"]');
+    button?.setAttribute("aria-label", value ? `เพื่อน · คำขอ ${value} รายการ` : "เพื่อน");
+    this.touchBar?.setFriendRequests(value);
+  }
+
   private refreshBadges(): void {
     this.badges.set(pointBadges(this.points));
     this.touchBar?.setPoints(pointBadges(this.points).skill);
@@ -1600,6 +1624,7 @@ export class ArtHud implements HudView {
       },
     });
     this.touchBar = bar;
+    bar.setFriendRequests(this.friendRequests);
     // เมนูอยู่เหนือฉากมืดของเมนู · บัฟออกจากแถบลัดที่ซ่อน
     this.root.append(this.menu.el);
     bar.buffs.append(this.guardStatus, this.wingStatus, this.burstStatus, this.rootsStatus);
@@ -1846,11 +1871,12 @@ export class ArtHud implements HudView {
         P.box(x, y + 4, w, h, 13, "#102321a8");
         P.box(x, y, w, h, 13, "#153237", "#132426", 2);
         P.box(x + 3, y + 3, w - 6, h - 6, 10, P.grad(y, h, "#fff7db", "#ebce94"), "#e8b45c", 1.5);
-        P.icon(m.icon, x + w / 2, y + 28, 42);
-        P.txt(m.name, x + w / 2, y + 60, 17, INK);
-        const key = this.touchBar ? "" : menuKeyHint(m.action);
+        if (m.action === "friends" && this.images.friends) c.drawImage(this.images.friends, x + w / 2 - 21, y + 7, 42, 42);
+        else P.icon(m.icon, x + w / 2, y + 28, 42);
+        P.txt(m.name, x + w / 2, y + 60, w < 81 ? 15 : 17, INK);
+        const key = this.touchBar ? "" : m.action === "friends" ? "O" : menuKeyHint(m.action);
         if (key) P.num(key, x + 14, y + 15, 15, "#493320");
-        if (m.action === "locked") this.drawLock(c, x + 74, y + 7);
+        if (m.action === "locked") this.drawLock(c, x + w - 7, y + 7);
       });
     }
   }

@@ -58,6 +58,16 @@ test("ตำแหน่งตามแบบ V34: ช่องลัด 10 ช�
   assert.ok(Math.abs(RAIL_LEFT - (shortcutCenter(6) + V34.shortcuts.box.w / 2) - 39) < 1e-9);
 });
 
+test("G11.38: Friends fits between Party and Guild without enlarging the menu", () => {
+  const row = [4, 8, 5, 6, 7].map(menuCell);
+  assert.equal(row[0]!.x, menuCell(0).x);
+  assert.ok(Math.abs(row[4]!.x + row[4]!.w - V34.menu.anchor.x) < 1e-9);
+  for (let i = 1; i < row.length; i++) {
+    assert.equal(row[i]!.y, row[0]!.y);
+    assert.ok(row[i - 1]!.x + row[i - 1]!.w < row[i]!.x);
+  }
+});
+
 test("readShop อ่านราคาจาก e.shop.offers เท่านั้น ข้ามค่าที่อ่านไม่ได้ · npcId จาก e.shop.npcId · ไม่ใช่ร้าน = undefined", () => {
   const base = { requestId: "r1", targetId: "town-buyer" };
   const talk = { ...base, kind: "talk" } as InteractionEvent;
@@ -117,7 +127,7 @@ test("ข้อความ r8: ปุ่มที่ยังไม่มีร
   assert.equal(TH.r8.locked("รางวัล"), "รางวัล ยังไม่เปิด");
   for (const r of ["too-far", "not-shop", "not-sellable", "not-enough", "bad-qty"]) assert.ok(TH.r8.sellReasons[r], r);
   assert.equal(TH.r8.shortcuts.length, 7);
-  assert.equal(TH.r8.menu.length, 8);
+  assert.equal(TH.r8.menu.length, 9);
 });
 
 test("(G15.16) HUD 50%: ทุกกลุ่มย่อเข้าหาจุดยึดของตัวเอง ขนาดครึ่งหนึ่งของ 100% และยังชิดขอบเดิม", () => {

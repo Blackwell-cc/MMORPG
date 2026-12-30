@@ -1238,7 +1238,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("partyEvent", (e) => this.party.onEvent(e)),
       l.on("reconnected", () => this.party.resend()),
       l.on("roomChanged", () => this.party.resend()),
-      l.on("friends", (e) => this.social.onFriends(e)),
+      l.on("friends", (e) => { this.social.onFriends(e); this.hud.setFriendRequests?.(e.incoming.length); }),
       l.on("friendResult", (e) => this.social.onFriendResult(e)),
       l.on("friendEvent", (e) => this.social.onFriendEvent(e)),
       l.on("profileResult", (e) => this.social.onProfileResult(e)),
@@ -5227,6 +5227,10 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
+    if (id === "friends") {
+      if (!this.naming?.open && !document.querySelector("dialog[open]")) this.social.toggle();
+      return;
+    }
     if (id === "mage-skills") return this.toggleMage541();
     if (id === "map") {
       if (this.naming?.open || this.auto.open || this.storageWin?.isOpen ||
