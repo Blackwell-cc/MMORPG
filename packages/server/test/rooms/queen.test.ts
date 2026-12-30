@@ -186,7 +186,7 @@ test("Queen • two fighters share the kill, each collects only their own drops,
   }
 });
 
-test("Queen • exclusive drops, exchange, accessory, gear options and calendar survive SQLite restart",async()=>{
+test("Queen • exclusive drops, exchange, accessory, gear options and calendar survive SQLite restart",{ skip: !QUEEN_OPEN },async()=>{
   const dir=mkdtempSync(join(tmpdir(),"oak-"));
   const open=()=>createDurableServices(join(dir,"test.sqlite"),{sqlite:{checkpointWorker:false}});
   let s=open();
