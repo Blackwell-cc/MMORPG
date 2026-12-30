@@ -765,7 +765,7 @@ export class FieldScene extends Phaser.Scene {
     // (G15.44 แชมป์) เลขดาเมจไม่เริ่มใต้กรอบ HUD: ฉากส่งกรอบเป็นพิกัดจอ ตัววาดโลกไม่ต้องรู้จัก HUD
     this.world.setNumberKeepOut?.(() => numberKeepOut(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85));
     // (G15.66) ป้ายชื่อมอนและคนอื่นไม่ทับแถบสกิล ปุ่ม แชต แผนที่ย่อ และกรอบมอนตอนที่ขึ้นอยู่
-    this.world.setLabelKeepOut?.(() => labelKeepOut(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85, !!this.monsterPanel?.visible));
+    this.world.setLabelKeepOut?.(() => labelKeepOut(this.scale.width, this.scale.height, this.hud.hudPercent?.() ?? 85, !!this.monsterPanel?.visible, !!this.social?.duel));
     this.firstUse = r.warm;
     // (G18.82 รอบ 2 แชมป์) แผนที่และปาร์ตี้เปิดครั้งแรกใต้จอโหลดแรก (ทางเดียวกับปุ่ม M/P) · เปิดแล้วไม่ส่งอะไร ไม่เดินบทสอน
     //   ปาร์ตี้: เฉพาะเมื่อห้องส่งข้อความปาร์ตี้ได้ (ไม่ได้ = toggleWindow ขึ้นป้าย "ต้องมีเซิร์ฟเวอร์" ค้างหลังจอโหลด)

@@ -41,7 +41,7 @@ import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
 import { touchMode } from "../../logic/touch-mode.ts";
-import { COMPACT_STATUS, NO_INSETS, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
+import { COMPACT_STATUS, menuPlace, NO_INSETS, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
 import { TouchHudBar } from "../../ui/touch-hud-bar.ts";
 import { TouchChat } from "../../ui/touch-chat.ts";
 import { countsUnread } from "../../logic/chat-unread.ts";
@@ -1661,18 +1661,21 @@ export class ArtHud implements HudView {
     const right = T.minimap.x + T.minimap.w;
     this.rail.style.transform = `translate(${Math.round(right - this.lastW)}px,${Math.round(T.minimap.y)}px) scale(${T.miniScale})`;
     const miniPx = T.miniScale * dpr;
-    if (Math.abs(miniPx - this.miniPx) > 1e-6) {
+    if (miniPx > 0 && Math.abs(miniPx - this.miniPx) > 1e-6) {
       this.miniPx = miniPx;
       this.miniCanvas.width = Math.ceil(MINI_PORT.width * miniPx);
       this.miniCanvas.height = Math.ceil(MINI_PORT.height * miniPx);
       this.miniDirty = true;
     }
+    // (G15.59) จอเล็กมาก: ชิ้นรองที่ที่ไม่พอซ่อนไว้ก่อน
+    this.root.classList.toggle("no-mini", T.minimap.w === 0);
+    this.root.classList.toggle("no-quests", T.quests.h === 0);
+    this.root.classList.toggle("hud-short", T.short);
     // เมนู 4 × 2 เดิม ขยายเท่าที่จอพอ ชิดขวาใต้แถวปุ่ม
     const w = V34.menu.anchor.x - menuCell(0).x, h = V34.menu.anchor.y - menuCell(0).y;
-    const top = T.buttons.y + T.buttons.h + 8;
-    const scale = Math.min(1.15 * T.u, (right - T.status.x) / w, (this.lastH - top - 118) / h);
-    if (this.menu.place(right, top + h * scale, scale, dpr)) this.staticDirty = true;
-    this.touchBar?.place(T, { x: right - w * scale, y: top, w: w * scale, h: h * scale });
+    const { scale, menu, extras } = menuPlace(this.lastW, this.lastH, touchInsets() ?? NO_INSETS, T, w, h);
+    if (this.menu.place(right, menu.y + menu.h, scale, dpr)) this.staticDirty = true;
+    this.touchBar?.place(T, extras);
     this.touchChat?.place(T.chat);
     this.boosts.touch(T);
     this.shareTouch(T);
@@ -1695,8 +1698,10 @@ export class ArtHud implements HudView {
     set(this.host, {
       "--tk": T.k.toFixed(3), "--mpw": px(T.monster.w), "--mph": px(T.monster.h), "--qh": px(T.quests.h + 0.5), "--qf": px(T.questsFight + 0.5),
       "--nfx": px(T.notesFight.x), "--nfy": px(T.notesFight.y), "--nfw": px(T.notesFight.w), "--nfh": px(T.notesFight.h),
+      "--spx": px(T.spar.x), "--spy": px(T.spar.y), "--spw": px(T.spar.w), "--sph": px(T.spar.h),
+      "--nsx": px(T.notesSpar.x), "--nsy": px(T.notesSpar.y), "--nsw": px(T.notesSpar.w), "--nsh": px(T.notesSpar.h),
     });
-    set(document.documentElement, { "--beta-x": px(T.beta.x), "--beta-y": px(T.beta.y) });
+    set(document.documentElement, { "--beta-x": T.beta.w ? px(T.beta.x) : "-99px", "--beta-y": px(T.beta.y) });
     document.documentElement.dataset.touchHud = "";
   }
 
@@ -1705,7 +1710,7 @@ export class ArtHud implements HudView {
     if (!this.touchBar || !this.lastW) return;
     const T = this.touchLayout();
     let y = T.notes.y;
-    if (!T.partyRow) {
+    if (!T.partyRow && !T.short) {
       const shown = this.questList.hidden || this.touchBar.questsFolded ? 0 : Math.min(this.questList.childElementCount * (44 * T.k + 3), T.quests.h + 3);
       y = Math.min(y, Math.max(T.quests.y + shown, T.buttons.y + T.buttons.h + 2));
     }

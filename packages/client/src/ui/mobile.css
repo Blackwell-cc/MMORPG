@@ -33,6 +33,9 @@ html.touch-ui #game>canvas{touch-action:none}
 .fold-quests .tch-quest{opacity:.85}
 .fold-quests .tch-quests{display:none!important}
 .ahud:has(.tch-quests[hidden]) .tch-quest{display:none}
+/* (G15.59) จอเล็กมาก: ที่ไม่พอ ซ่อนแผนที่ย่อหรือกล่องเควส ปุ่มเล่นจึงไม่ถูกทับ · จอตั้งเตี้ย แถบมอนใช้แถวของปุ่มพับเควส */
+.touch-ui .ahud.touch.no-mini .ahud-rail,.no-quests :is(.tch-quests,.tch-quest){display:none!important}
+.touch-ui :is(.mpanel,.dpanel):not([hidden])~.ahud.hud-short :is(.tch-quest,.tch-quests){display:none}
 /* (G15.56) ขนาดและที่วางทั้งหมดมาจาก logic/touch-hud.ts ผ่านตัวแปร: --tk ตัวคูณตัวหนังสือ --qh/--qf กล่องเควสปกติ/ตอนสู้ --mpw/--mph แถบมอน --n* ข้อความแจ้ง */
 .tch-quests{position:absolute;align-content:start;gap:3px!important;max-height:var(--qh);overflow-y:auto;overflow-x:hidden;pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
 .tch-quests::-webkit-scrollbar{display:none}
@@ -836,11 +839,28 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .wmap-pan{min-width:0}
 .touch-ui .sta-amount{flex:1;min-height:44px;border-radius:9px;border:2px solid #865a31;background:#fff6df;color:#4a3017;font:600 14px Prompt,Tahoma,sans-serif}
 .touch-ui .sta-amount[aria-pressed=true]{background:linear-gradient(#2a6555,#113d36);color:#fff3cd}
-/* ประลองกลางทุ่ง: แถบเลือดสองฝั่งอยู่ใต้แถวบนของ HUD ไม่ทับปุ่มกระเป๋าและเมนู */
-.touch-ui .spar-ring{top:calc(62px + var(--safe-t));width:min(430px,calc(100vw - 16px))}
-.tp-portrait .spar-ring{top:calc(128px + var(--safe-t))}
-.touch-ui .spar-name span{font-size:12.5px}
-.touch-ui .spar-foot button{min-height:44px;min-width:64px;font-size:13px}
+/* (G15.60) ประลอง: แถวเดียว เลือดสองฝั่ง เวลา ปุ่มยอมแพ้ · ที่วางมาจาก logic/touch-hud.ts ข้อความแจ้งมีที่ของตัวเองใต้แถบ
+   จอตั้งแทนที่กล่องเควส จอนอนแทนที่แถบมอน */
+.touch-ui .spar-ring{left:var(--spx);top:var(--spy);width:var(--spw);height:var(--sph);transform:none;box-sizing:border-box;display:grid;grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) auto 50px;column-gap:5px;padding:2px 0 2px 7px;border:1.5px solid #efbf69;border-radius:10px;background:linear-gradient(#254a3ef5,#0e241ff5);container-type:size;font-size:12px;line-height:14px}
+.touch-ui :is(.spar-strip,.spar-foot){display:contents}
+.touch-ui .spar-side{grid-area:1/1;flex-direction:row;gap:5px}
+.touch-ui .spar-rival{grid-area:2/1}
+.touch-ui .spar-name{display:flex}
+.touch-ui .spar-name b{flex:1;min-width:0}
+.touch-ui .spar-name span{font-size:12px}
+.touch-ui .spar-track{height:5px;margin-top:0}
+.touch-ui .spar-rival .spar-track div{margin-left:0}
+.touch-ui :is(.spar-job,.spar-foot>span,.spar-face){display:none}
+.touch-ui .spar-clock{grid-area:1/2/3/3;align-self:center;font-size:15px}
+.touch-ui .spar-foot button{grid-area:1/3/3/4;align-self:center;min-height:44px;min-width:50px;margin:-4px 0;padding:0 2px;font-size:12.5px;touch-action:manipulation}
+.touch-ui .spar-count{grid-area:1/1/3/3;z-index:1;margin:0 0 0 -4px;width:auto;justify-content:center;padding:0 4px;border:0;border-radius:8px;box-shadow:none;background:#17352d;font-size:16px;white-space:nowrap}
+.touch-ui .spar-count:empty{display:none}
+/* แถบแคบ: ให้ชื่ออ่านออก เลือดดูจากแถบ */
+@container (max-width:205px){.touch-ui .spar-name span{display:none}}
+@container (min-width:250px){.touch-ui .spar-face{display:block;width:19px;height:19px;box-shadow:0 0 0 1px #efbf69}}
+.touch-ui:has(.spar-ring) :is(.mpanel,.dpanel){display:none}
+.tp-portrait.touch-ui:has(.spar-ring) .ahud :is(.tch-quest,.tch-quests){display:none!important}
+.touch-ui:has(.spar-ring) :is(.ahud,.mpanel~.ahud,.dpanel~.ahud) .ahud-notices{left:var(--nsx);top:var(--nsy);width:var(--nsw);height:var(--nsh)}
 
 /* รอบดูบนจอจริง 28 ธ.ค.: ร้านพริมและบรอนตั้งตำแหน่งด้วย !important เฉพาะแผ่น จึงทับด้วย :not(#x) */
 .touch-ui .d2-shop>:is(.d2-catalog,.d2-detail,.d2-auto,.d2-gear,.d2-field,.d2-select):not(#x){left:auto!important;top:auto!important}
@@ -900,9 +920,6 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .tp-portrait .auto-range{top:calc(172px + var(--safe-t))}
 /* จอนอน: อยู่ระหว่างกรอบตัวละครกับปุ่มเมนู ไม่บังหัวตัวละคร */
 @media (min-width:840px){.tp-landscape.tp-short .auto-range:not([hidden]){top:calc(3px + var(--safe-t));width:min(372px,calc(100vw - 470px - var(--safe-l) - var(--safe-r)))}}
-/* แถบประลอง: ไม่ทับกรอบเควสและปุ่มเมนู */
-.tp-landscape.tp-short .spar-ring{width:min(372px,calc(100vw - 470px))}
-.tp-portrait .spar-ring{top:calc(172px + var(--safe-t))}
 /* จอแคบ 360: ราคายาอยู่บรรทัดเดียว ชื่อแมพไม่เล็กกว่า 12 */
 .tp-narrow .d2-card-price{white-space:nowrap}
 .tp-portrait.tp-narrow .d2-card-price strong{font-size:12px;letter-spacing:-.3px;white-space:nowrap}

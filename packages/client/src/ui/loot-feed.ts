@@ -47,7 +47,7 @@ export class LootFeed {
 
   place(p: LootPlace, screenH: number): void {
     this.max = p.max;
-    Object.assign(this.box.style, { left: `${p.left}px`, bottom: `${screenH - p.bottom}px`, width: `${p.width}px` });
+    Object.assign(this.box.style, { left: `${p.left}px`, bottom: `${screenH - p.bottom}px`, width: `${p.width}px`, display: p.width > 0 ? "" : "none" });
   }
 
   add(p: LootPick, now: number): void {

@@ -32,12 +32,14 @@ export class BoostStrip {
     (bar?.parent ?? parent).append(this.row);
   }
   touch(layout: TouchHud) {
-    const { minimap, buttons, buffDown } = layout;
-    const bottom = buffDown ? buttons : minimap;
+    const at = layout.boosts;
     this.row.classList.add("boost-touch");
-    this.row.classList.toggle("vertical", buffDown);
-    this.row.style.top = Math.round(bottom.y + bottom.h + 5) + "px";
-    this.row.style.left = Math.round(minimap.x + minimap.w) + "px";
+    // (G15.59) จอนอนเตี้ยมาก: แถวบนไม่พอ = ซ่อนไว้ก่อน
+    this.row.style.display = at ? "" : "none";
+    if (!at) return;
+    this.row.classList.toggle("vertical", at.down);
+    this.row.style.top = Math.round(at.y) + "px";
+    this.row.style.left = Math.round(at.right) + "px";
   }
   gift() {
     this.claim?.();
