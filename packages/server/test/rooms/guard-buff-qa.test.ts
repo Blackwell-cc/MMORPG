@@ -32,7 +32,7 @@ const SPAWN = { x: 1000, y: 800 };
 /** เปิดบัฟที่ 432 ms หลังกด (V108) · คูลดาวน์ 12 วินาทีนับจากกด */
 const OPEN_MS = 432;
 const GUARD_ID = "warrior.guard";
-const GUARD_MP = skillMpCost(GUARD_ID, 1);
+const guardMp = (rank: number) => skillMpCost(GUARD_ID, rank);
 
 const rtOf = (room: FieldRoom, p: TestPlayer) => (room as any).runtimes.get(p.sessionId);
 const mpOf = (room: FieldRoom, p: TestPlayer): number => rtOf(room, p).growth.mp;
@@ -87,7 +87,7 @@ test("G5.20 ผู้สังเกตต่อใหม่กลางบั�
   const mp0 = mpOf(room, a);
   const { guardUntil } = await guardUp(room, a, 5);
   await until(() => guardActions(b) === 1, "B เห็นท่าตั้งโล่ 1 ครั้ง");
-  assert.equal(mpOf(room, a), mp0 - GUARD_MP, "หัก MP ครั้งเดียว");
+  assert.equal(mpOf(room, a), mp0 - guardMp(5), "หัก MP ครั้งเดียว");
 
   const token = await drop(room, b);
   room.advance(3000);
@@ -146,7 +146,7 @@ test("G5.20 ผู้ร่ายต่อใหม่กลางบัฟ: บ
   room.advance(50);
   const mp2 = mpOf(room, a);
   const second = await guardUp(room, back, 1);
-  assert.ok(mpOf(room, a) <= mp2 - GUARD_MP + 1, "ครั้งใหม่หัก MP ตามปกติ");
+  assert.ok(mpOf(room, a) <= mp2 - guardMp(1) + 1, "ครั้งใหม่หัก MP ตามปกติ");
 
   // หลุดแล้วเลยเวลาบัฟ: เซิร์ฟเวอร์ล้างบัฟเองระหว่างหลุด กลับมาเห็น 0
   const token2 = await drop(room, back);
@@ -208,7 +208,7 @@ test("G5.20 ระหว่างบัฟ: เดิน ตีปกติ Q �
   room.advance(OPEN_MS + 18);
   const guardUntil = castAt + OPEN_MS + 10000;
   assert.deepEqual(buffOf(room, a), [guardUntil, 30]);
-  assert.equal(mpOf(room, a), mp0 - GUARD_MP, "คำขอเดิมซ้ำ หัก MP ครั้งเดียว");
+  assert.equal(mpOf(room, a), mp0 - guardMp(5), "คำขอเดิมซ้ำ หัก MP ครั้งเดียว");
 
   // โดนจากด้านหน้า (หันหาสไลม์) ก็ลด
   advanceUntil(room, () => playerOf(room, a).hp < 100, "สไลม์ชนจากด้านหน้า");

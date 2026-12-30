@@ -21,6 +21,7 @@ import { setPlaytest } from "../../src/playtest.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 
 import { CLERIC_CLOCK, CLERIC_BASIC, LIGHT_EVENT, SOLAR, VERDICT, type LightFx } from "@upclass/shared/data/cleric.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts";
 
@@ -292,7 +293,7 @@ test("Rank 10 haste synchronizes the animation and hit, cooldown takes 18% off, 
   assert.equal(msg.ms, 484);
   assert.equal(msg.cd, 2050);
   assert.equal(msg.ms, castMs("verdict", 10));
-  assert.equal(rt.growth.mp, before - byId.verdict.mp);
+  assert.equal(rt.growth.mp, before - skillMpCost(spellId("verdict"), readyPlan.verdict));
   const act = cleric.actions.find((a) => a.actionId === msg.action)!;
   assert.equal(act.resolvesAt - act.startedAt, 484);
   assert.equal(rt.actionEndsAt - act.startedAt, 854);
@@ -310,7 +311,7 @@ test("Rank 10 haste synchronizes the animation and hit, cooldown takes 18% off, 
   await cast("stream", "slime-1");
   await cast("shield");
   await cast("rupture", "slime-1");
-  rt.growth.mp = byId.blessing.mp;
+  rt.growth.mp = skillMpCost(spellId("blessing"), readyPlan.blessing);
   await cast("blessing", undefined, 0);
   assert.equal(rt.growth.mp, 0);
 });

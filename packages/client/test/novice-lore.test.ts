@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { getMove } from "@upclass/shared/data/moves.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { moveForClass, NOVICE_SKILLS, noviceSkillDamage, noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
 import { noviceFacts, noviceLevelText, noviceLore, noviceTip } from "../src/logic/novice-lore.ts";
 import { skillDetails } from "../src/logic/skill-details.ts";
@@ -47,7 +48,7 @@ test("ป้ายตอนชี้แถบลัด: ชื่อ ระด�
       const tip = noviceTip(s.id, rank)!;
       assert.equal(tip.name, `${s.name} · Lv. ${rank}`);
       const all = numbers(tip.lines.join(" "));
-      for (const n of [noviceSkillDamage(s.id, rank) ?? noviceSkillEffect(s.id, rank), s.mpCost, s.cooldownMs / 1000]) assert.ok(all.includes(n), `${s.id} ${rank}: ${n}`);
+      for (const n of [noviceSkillDamage(s.id, rank) ?? noviceSkillEffect(s.id, rank), skillMpCost(s.id, rank), s.cooldownMs / 1000]) assert.ok(all.includes(n), `${s.id} ${rank}: ${n}`);
     }
   }
   assert.equal(noviceTip("novice.push", 0)!.name, "โล่ผลัก · ยังไม่เรียน");
