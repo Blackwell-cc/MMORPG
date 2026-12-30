@@ -467,6 +467,16 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .skw-detail>.skw-facts{order:3;white-space:normal}
 .touch-ui .skw-detail>.skw-info{order:4;grid-column:span 4;height:46px!important;padding:0 6px}
 .touch-ui .skw-detail>.skw-info .skw-info-value{font-size:14px}
+/* (G4.52) จอแคบ: "35 → 36 MP" กว้างกว่าช่องข้างไอคอน · ไอคอนอยู่แถวชื่อ เลขใช้ทั้งความกว้างช่อง */
+@media (max-width:410px),(max-width:880px) and (orientation:landscape){
+.touch-ui .skw-detail>.skw-info{grid-template-columns:16px minmax(0,1fr);column-gap:4px}
+.touch-ui .skw-detail>.skw-info .skw-info-icon{grid-row:1;width:16px;height:16px}
+.touch-ui .skw-detail>.skw-info .skw-info-value{grid-column:1/-1}
+}
+@media (max-width:340px),(max-width:720px) and (orientation:landscape){
+.touch-ui .skw-detail>.skw-info{padding:0 3px}
+.touch-ui .skw-detail>.skw-info .skw-info-value{font-size:13px}
+}
 /* ผัง Novice บนจอใหญ่วางช่องด้วย top ตายตัว · จอสัมผัสเรียงต่อกันเหมือนทุกอาชีพ */
 .touch-ui .skw[data-tree=novice] .skw-detail>:is(.skw-status:not(.skw-tip),.skw-info,.skw-levels){top:auto!important}
 .touch-ui .skw[data-tree=novice] .skw-detail>.skw-status:not(.skw-tip){height:auto!important}
