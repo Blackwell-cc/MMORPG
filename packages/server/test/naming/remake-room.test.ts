@@ -10,7 +10,6 @@ import type { ColyseusTestServer } from "@colyseus/testing";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, FIRST_MAP, S2C } from "@upclass/shared";
 import { ChatRate } from "@upclass/shared/rules/chat.ts";
-import { CLERIC_LOOK } from "@upclass/shared/data/cleric.ts";
 import { REMAKE_CARD } from "@upclass/shared/data/remake-card.ts";
 import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../src/app.ts";
@@ -178,9 +177,9 @@ test("G1.41 ทุ่ง: ล้ม เพิ่งสู้ ประลอง 
   assert.equal(rt.state.name, "Mali");
 
   // ช่องที่ห้องใช้บอกอาชีพ Cleric ไม่ถูกเขียนทับ · เซฟเปลี่ยนตามจริง
-  rt.state.appearance = CLERIC_LOOK;
+  rt.state.appearance = "cleric.sun";
   assert.deepEqual(await use({ style: "F05" }), { requestId: "u" + n, ok: true, name: "Meadow", appearance: "F05:4:1" });
-  assert.deepEqual([rt.state.name, rt.state.appearance, cards(a.id)], ["Meadow", CLERIC_LOOK, 0]);
+  assert.deepEqual([rt.state.name, rt.state.appearance, cards(a.id)], ["Meadow", "cleric.sun", 0]);
   assert.equal((await services.save.loadOrCreatePlayer("remake-field", "x")).appearance, "F05:4:1");
 });
 

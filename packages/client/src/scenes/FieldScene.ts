@@ -699,6 +699,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G17.42) รายการอัปเดตและนับถอยหลังก่อนปิดอัปเดต */
   private readonly updates = new UpdateControl((text) => this.hud.addChat?.({ kind: "system", text }));
   private arrival: ReturnType<typeof startArrival>;
+  private cardWaiting = false;
   /** (G9.80 ต่อ) เริ่มโหลดเสียงจริงแล้ว (ครั้งแรกที่ภาพแผนที่ทั้งแมพเริ่มได้หลังจอแรกเปิด) */
   private soundsStarted = false;
   /** (G16.51) เข้าเกมแล้วเงียบ: บอกเหตุหนึ่งครั้ง (ปิดเสียงไว้ หรือเบราว์เซอร์ยังไม่ให้เสียงดัง) · F7 บอกทุกครั้งที่สลับ · ?mute=1 ไม่บอก */
@@ -1220,7 +1221,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("roomChanged", () => this.naming?.onReconnected()),
       l.on("nameResult", (e) => this.naming?.onResult(e)),
       l.on("remakeResult", (e) => this.naming?.remake.onResult(e)), // (G1.41)
-      l.on("remakeCardWaiting", () => { this.hud.notice(TH.remake.waiting, "warn"); this.hud.addChat?.({ kind: "system", text: TH.remake.waiting }); }),
+      l.on("remakeCardWaiting", () => { this.cardWaiting = true; this.hud.addChat?.({ kind: "system", text: TH.remake.waiting }); }),
       l.on("updateNotice", (e) => this.updates.on(e)), // (G17.42)
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -1432,6 +1433,8 @@ export class FieldScene extends Phaser.Scene {
     // (G9.87 เจ้าของสั่ง) จอโหลดขึ้นอยู่และของในจอครบแล้ว: ภาพของทุกหน้าต่างและมินิแมปโหลดใต้จอ ไม่รอจอเปิด
     const coverUp = !!this.arrival || !!this.transferScreen?.isShown;
     if (!coverUp) this.restOpen = false;
+    // (G1.41) ป้ายการ์ดที่รอแจกขึ้นหลังจอโหลดปิด ไม่งั้นหมดเวลาใต้จอโหลด
+    if (!coverUp && this.cardWaiting) { this.cardWaiting = false; this.hud.notice(TH.remake.waiting, "warn"); }
     setCoverRush(this.restOpen);
     holdMapPictures(!picturesFree && !this.restOpen);
     // (G9.80 ต่อ) กรอบกระดาน quest-board.png (กระดานภารกิจ AUTO คลัง ร้าน กระเป๋า) รอแบบเดียวกัน · เปิดหน้าต่างก่อนนั้น = โหลดทันที มีกรอบสำรอง
