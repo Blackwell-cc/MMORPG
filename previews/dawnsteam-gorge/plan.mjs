@@ -23,8 +23,8 @@ export function plan(){
  for(const y of [174,260,351])add('spire',1568,y,114,[rect(0,-45,78,108)],{prefix:'basin-right-',noShadow:true,canopyAlpha:.38,label:'ผาแอ่งบอส',flip:y===260});
  for(const x of [1338,1510])add('cliff',x,363,117,[rect(0,-29,210,58)],{prefix:'basin-bottom-',noShadow:true,canopyAlpha:.32,label:'ผาแอ่งบอส'});
  for(const y of [180,275])add('spire',1138,y,114,[rect(0,-48,86,110)],{prefix:'basin-left-',noShadow:true,canopyAlpha:.35,label:'ผาแอ่งบอส'});
- add('spire',1106,440,177,[rect(0,-89,97,174)],{prefix:'secret-left-',noShadow:true,canopyAlpha:.30,label:'ผาช่องเขาลับ'});
- add('spire',1227,454,170,[rect(0,-77,92,154)],{prefix:'secret-right-',noShadow:true,canopyAlpha:.30,label:'ผาช่องเขาลับ',flip:true});
+ add('spire',1106,440,177,[rect(0,-89,97,174)],{prefix:'secret-left-',ax:.72,noShadow:true,canopyAlpha:.30,label:'ผาช่องเขาลับ'});
+ add('spire',1227,454,170,[rect(0,-77,92,154)],{prefix:'secret-right-',ax:.72,noShadow:true,canopyAlpha:.30,label:'ผาช่องเขาลับ',flip:true});
  // Natural obstacles frame the tucked-away spring and several open hunting glades.
  for(const [x,y,h] of [[150,600,90],[268,610,67],[560,705,74],[772,640,77],[971,484,64],[715,391,72],[426,363,55],[146,380,68],[1394,560,67],[1425,823,57],[1032,802,65]])add('spire',x,y,h,[rect(0,-h*.32,h*.69,h*.41)],{noShadow:true,canopyAlpha:.33,label:'สันหินแยกทาง'});
  for(const [x,y,h] of [[626,776,47],[448,555,42],[365,745,35],[967,323,48],[769,289,39],[1497,599,48],[1192,786,36]])add('crag',x,y,h,[rect(0,-h*.22,h*1.5,h*.38)],{flat:true,noShadow:true,label:'หินแร่กร่อน'});
@@ -53,3 +53,4 @@ export function plan(){
  for(let i=0;i<1040;i++){const x=18+rnd()*1636,y=18+rnd()*905;if(boss(x,y,12)||Math.hypot(x-1168,y-380)<70)continue;const k=x>1400?pick(['rock','crystal']):pick(['oats','grass','flowers','rock']);add(k,x,y,pick([4,6,8,10]),[],{prefix:'detail-',flat:true,flip:rnd()<.5})}
  return {layout,sprites};
 }
+
