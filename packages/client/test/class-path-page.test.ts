@@ -25,7 +25,7 @@ test("G15.49 the Novice picture sits in a face box the size of the Warrior and A
   assert.match(page, /\.cp-novice \.cp-face\{width:190px;height:210px;align-self:center\}/);
   assert.match(page, /\.cp-face img\{position:absolute;inset:0;width:100%;height:100%;object-fit:contain\}/);
   const portraits = /const PORTRAIT[^=]*= \{([^}]*)\}/.exec(page)?.[1] ?? "";
-  assert.deepEqual([...portraits.matchAll(/(\w+):/g)].map((m) => m[1]), ["warrior", "archer", "mage", "assassin"]);
+  assert.deepEqual([...portraits.matchAll(/(\w+):/g)].map((m) => m[1]), ["warrior", "archer", "mage", "cleric", "assassin"]);
 });
 
 test("G5.90 Every class opens the picture map shared with its skill page", () => {

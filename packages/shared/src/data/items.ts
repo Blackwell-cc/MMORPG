@@ -210,7 +210,7 @@ export const STARTER_POTIONS = [[ITEM.hpPotionS, 20], [ITEM.mpPotionS, 20]] as c
  * (G7.106 แชมป์ 24 ธ.ค. 2026) อาวุธ 1 ชิ้นที่ได้ฟรีตอนเปลี่ยนจาก Novice: ของที่มีภาพในมือแล้วและใช้ได้ที่ Lv.10
  * Warrior ใช้ดาบและโล่เริ่มต้นต่อ จึงไม่มีแถว · เซิร์ฟเวอร์ (sqlite-backend #classArm) และแผงที่มาของไอเทมอ่านตารางนี้ที่เดียว
  */
-export const CLASS_ARMS: Readonly<Record<string, string>> = { archer: ITEM.acornBow, mage: ITEM.leafStaff };
+export const CLASS_ARMS: Readonly<Record<string, string>> = { archer: ITEM.acornBow, cleric: ITEM.leafStaff, mage: ITEM.leafStaff };
 
 /**
  * (G7.120 เจ้าของสั่ง 25 ธ.ค. 2026) ชุดที่ได้และสวมให้ทันทีตอนเปลี่ยนอาชีพ ครั้งเดียวต่อตัวละคร: อาวุธ มือรอง เสื้อ กางเกง
@@ -224,6 +224,7 @@ export const CLASS_KITS: Readonly<Record<string, readonly (readonly [EquipSlot, 
   warrior: [["right-hand", "weapon.training-sword"], ["left-hand", ITEM.travelerShield], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
   assassin: [["right-hand", ITEM.shadeDagger], ["left-hand", ITEM.shadeOffhand], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
   archer: [["right-hand", ITEM.acornBow], ["left-hand", ITEM.oakQuiver], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
+  cleric: [["right-hand", ITEM.leafStaff], ["left-hand", ITEM.puffcapBook], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
   mage: [["right-hand", ITEM.leafStaff], ["left-hand", ITEM.puffcapBook], ["body", ITEM.trackerOutfit], ["legs", ITEM.trackerPants]],
 };
 
@@ -231,4 +232,4 @@ export const CLASS_KITS: Readonly<Record<string, readonly (readonly [EquipSlot, 
  * (G7.120) หมวกของชุดอาชีพ ได้พร้อมชุดแต่ลงกระเป๋า ไม่สวมให้: ภาพคลาส 1 ของ Warrior และ Archer ไม่สวมหมวก
  * หมวกเกราะปิดหน้าทั้งหมด หมวกพรานบังผมที่ผู้เล่นเลือก และหมวกสปอร์สีเขียวไม่เข้ากับเสื้อคลุมน้ำเงินของ Mage
  */
-export const CLASS_KIT_HATS: Readonly<Record<string, string>> = { assassin: ITEM.leatherCap, warrior: ITEM.oakGuard, archer: ITEM.rangerLeaf, mage: ITEM.sporeSage };
+export const CLASS_KIT_HATS: Readonly<Record<string, string>> = { assassin: ITEM.leatherCap, warrior: ITEM.oakGuard, archer: ITEM.rangerLeaf, cleric: ITEM.sporeSage, mage: ITEM.sporeSage };

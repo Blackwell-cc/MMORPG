@@ -230,7 +230,7 @@ export class Creator {
     this.job = job;
     // The approved dual-dagger rig has its own head, independent of the hair presets.
     for (const el of this.root.querySelectorAll<HTMLElement>(".nm-hair, .nm-colors, .nm-undo, .nm-note")) {
-      el.style.visibility = job === "assassin" ? "hidden" : "";
+      el.style.visibility = job === "assassin" || job === "cleric" ? "hidden" : "";
     }
     this.ranged = undefined;
     if (this.started) void this.load();

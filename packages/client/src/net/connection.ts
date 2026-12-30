@@ -265,7 +265,7 @@ export class ColyseusLink implements GameLink {
   private readonly client: JoinClient;
   private readonly emitter = new LinkEmitter();
   private readonly tokens: TokenStore;
-  private readonly joinOptions: BetaJoinOptions & {accountTicket?:string;accountSlot?:string};
+  private readonly joinOptions: BetaJoinOptions & {clericTrial?:boolean;accountTicket?:string;accountSlot?:string};
   private rtt: number = TUNING.rttFallbackMs;
   /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด (performance.now) · 0 = ยังไม่เคยได้ (rtt ยังเป็นค่าตั้งต้น) */
   private rttAt = 0;
@@ -329,6 +329,8 @@ export class ColyseusLink implements GameLink {
       this.joinOptions.archerTrial = true;
     } else if (typeof location !== "undefined" && new URLSearchParams(location.search).get("assassin") === "1") {
       this.joinOptions.assassinTrial = true;
+    } else if (import.meta.env?.DEV && import.meta.env.VITE_UPCLASS_CLERIC === "1" && typeof location !== "undefined" && new URLSearchParams(location.search).get("cleric") === "1") {
+      this.joinOptions.clericTrial = true;
     }
     const remembered = this.rooms.load();
     const devMap = typeof location !== "undefined" ? testMapRoom() : undefined;

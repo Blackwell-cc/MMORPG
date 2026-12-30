@@ -1,0 +1,661 @@
+import { handleGrowthRequest } from "../growth/room-growth.ts";
+import { elementMultiplier } from "@upclass/shared/rules/elements.ts";
+// Shared field spells for the meadow and each hunting map.
+// The normal action handler owns validation, the pose, release time and cancellation.
+// Its one queued bolt is replaced by a spell when that same beat is due.
+import type { Client } from "colyseus";
+import { C2S, type AttackMessage } from "@upclass/shared";
+import {
+  CLERIC_SKILLS,
+  LIGHT_EVENT,
+  CLERIC_BASIC,
+  CLERIC_CLOCK,
+  SOLAR_PATH,
+  type LightPoint,
+  VERDICT_PATH,
+  clericTip,
+  solarPercent,
+  verdictPercent,
+  type LightFx,
+} from "@upclass/shared/data/cleric.ts";
+import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
+import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
+import { distance } from "@upclass/shared/rules/geometry.ts";
+
+import type { BaseFieldRoom, PlayerRuntime } from "./FieldRoom.ts";
+import { parseAttack } from "./validate.ts";
+import { canCast, canShootAir } from "./mage.ts";
+import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
+import type { MonsterBrain } from "./monsters.ts";
+import {
+  book,
+  between,
+  spellId,
+  keyOf,
+  byId,
+  radius,
+  castMs,
+  cooldownMs,
+  recoveryMs,
+  supports,
+  type Id,
+} from "@upclass/shared/data/cleric-plan.ts";
+import { seatCombatStats } from "../growth/combat-stats.ts";
+
+type Beat = BaseFieldRoom["pendingHits"][number];
+type Spell = {
+  id: string;
+  key: Id;
+  rank: number;
+  mult: number;
+
+  flight?: PierceFlight;
+  healed?: boolean;
+
+  ally?: PlayerRuntime;
+};
+type Request = { msg: AttackMessage; spawn?: number; expires: number };
+type Stamp = { spawn: number; end: number };
+type Area = {
+  marked?: string;
+  refresh?: number;
+  caster: PlayerRuntime;
+  h: Beat;
+  spell: Spell;
+  center: LightPoint;
+  start: number;
+  index: number;
+};
+type Ward = { owner: PlayerRuntime; end: number; hp: number; h: Beat; rank: number; mult: number };
+const pt = (p: LightPoint) => ({ x: p.x, y: p.y });
+const point = (m: MonsterBrain) => ({ x: m.state.x, y: m.state.y - (AIM_HEIGHT[m.def.codexKey ?? ""] ?? 30) });
+const rankOf = (rt: PlayerRuntime, k: Id) => rt.growth.record.skillsLearned[spellId(k)] ?? 0;
+const full = (rt: PlayerRuntime) => rt.growth.clericFull;
+const living = (rt: PlayerRuntime) => rt.state.hp > 0 && !rt.state.disconnected;
+const targetsAlly = (key: Id) => key === "blessing" || key === "shield";
+const power = (rt: PlayerRuntime) => Math.max(1, seatCombatStats(rt.growth, rt.state.level).matk);
+export function clericField(Base: typeof BaseFieldRoom) {
+return class ClericField extends Base {
+  private readonly spells = new WeakMap<Beat, Spell>();
+  private readonly marks = new WeakMap<PlayerRuntime, Map<string, Stamp>>();
+  private readonly queue = new WeakMap<PlayerRuntime, Request>();
+  private readonly casts = new WeakMap<PlayerRuntime, { request: string; ms: number; duration: number }>();
+  private readonly wards = new Map<PlayerRuntime, Ward>();
+  private readonly fields = new Set<Area>();
+  private readonly ailments = new Map<PlayerRuntime, Map<"poison" | "burn", number>>();
+  private readonly slows = new Map<
+    MonsterBrain,
+    { spawn: number; end: number; original: (now: number) => number }
+  >();
+  private readonly normal = this.messages[C2S.attack];
+  constructor() {
+    super();
+    // Scope the defensive hook to this local subclass. Keep the game's ordinary
+    // defence, dodge, damage, aggro and death pipelines for every attack.
+    // Spells already snapshot Faith on cast. Apply it here only to ordinary staff bolts.
+    // Retiming is scoped to the staff action for the validated request.
+    // Keep the animation, actual release and busy period on one clock.
+    const send = this["sendPlayerAction"].bind(this);
+    this["sendPlayerAction"] = (rt, event) => {
+      const cast = this.casts.get(rt);
+      if (cast && cast.request === event.requestId) {
+        const h = this["pendingHits"].at(-1);
+        if (h?.actionId === event.actionId && h.sessionId === rt.sessionId) {
+          h.at = event.resolvesAt = event.startedAt + cast.ms;
+          rt.actionEndsAt = event.startedAt + cast.duration;
+          // The basic staff transport encodes the entire clip in rate. Its
+          // internal release frame is retimed separately by the skill rig.
+          event.rate = CLERIC_CLOCK * CLERIC_BASIC.durationMs / cast.duration;
+        }
+      }
+      send(rt, event);
+    };
+    const hit = this["hitMonster"].bind(this);
+    this["hitMonster"] = (rt, m, h, factor = 1, group = false) => {
+      const faith =
+        full(rt) && h.move.moveId === CLERIC_BASIC.moveId && h.baseDamage === undefined ? rankOf(rt, "faith") : 0;
+      return hit(rt, m, h, factor * (1 + 0.02 * faith), group);
+    };
+    const defend = this["defend"].bind(this);
+    this["defend"] = (rt, damage, hp) => {
+      const cut = this.reduction(rt);
+      const result = defend(
+        rt,
+        cut ? Math.max(damage > 0 ? 1 : 0, Math.round((damage * (100 - cut)) / 100)) : damage,
+        hp,
+      );
+      const ward = this.wards.get(rt);
+      if (ward && this.present(ward.owner) && ward.end > this.now && living(rt) && !this.duelOf(rt.sessionId)) {
+        const amount = Math.min(result.amount - result.absorbed, ward.hp);
+        result.absorbed += amount;
+        ward.hp -= amount;
+        if (!ward.hp) {
+          this.wards.delete(rt);
+          this.aid(ward.owner, rt, "heart", 0, 0, "break");
+          if (ward.rank && this.present(ward.owner)) {
+            const spell: Spell = { key: "heart", id: spellId("heart"), rank: ward.rank, mult: ward.mult };
+            this.pulse(ward.owner, spell, ward.h, rt.state, radius.heart, 0);
+            for (const m of this.nearbyFoes(rt.state, radius.heart, 4))
+              this.strike(ward.owner, m, { ...ward.h, hitIndex: 1 }, spell, 40 + 20 * ward.rank);
+          }
+        }
+      }
+      return result;
+    };
+    const learn = this.messages[C2S.learnSkills];
+    this.messages[C2S.learnSkills] = async (client, raw) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt?.growth.clericLight) return learn(client, raw);
+      await handleGrowthRequest("skills", client, rt.growth, raw, {
+        playerId: rt.playerId,
+        level: rt.state.level,
+        room: "FieldRoom",
+        frozen: this.exits.isFrozen(rt.playerId, this["readClock"]()),
+      });
+    };
+    const cancel = this.messages[C2S.mageCancel];
+    this.messages[C2S.mageCancel] = (client) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (rt) this.queue.delete(rt);
+      cancel(client);
+    };
+    this.messages[C2S.attack] = (client, raw) => {
+      const rt = this.runtimes.get(client.sessionId),
+        msg = parseAttack(raw);
+      if (!rt?.growth.clericLight || !msg) return this.normal(client, raw);
+      const id = msg.skillId,
+        def = id && (full(rt) ? book : CLERIC_SKILLS).get(id);
+      if (msg.kind !== "skill" || !id || !def || def.kind === "passive") {
+        if (msg.kind === "basic" && this.queue.has(rt)) return this["reject"](client, msg.requestId, "busy");
+        return this.normal(client, raw);
+      }
+      const now = this["readClock"](),
+        key = keyOf(id),
+        support = supports.includes(key),
+        m = support ? undefined : this.monsterBrains.get(msg.targetId ?? "");
+      if (
+        this.duelOf(rt.sessionId) ||
+        !(support
+          ? canShootAir(rt.state, now) && this.recipient(rt, msg, key)
+          : canCast(rt.state, m, this.cfg.sight, now))
+      )
+        return this["reject"](client, msg.requestId, "mage-no-target");
+      const waiting = this.queue.get(rt);
+      if (waiting?.msg.requestId === msg.requestId) return;
+      if ((rt.skillReadyAt.get(id) ?? 0) - now > 180) return this["reject"](client, msg.requestId, "cooldown");
+      if (waiting || rt.actionEndsAt - now > 1200) return this["reject"](client, msg.requestId, "busy");
+      if (!rankOf(rt, key)) return this["reject"](client, msg.requestId, "not-learned");
+      if (rt.growth.mp < def.mpCost) return this["reject"](client, msg.requestId, "no-mp");
+      rt.buffered = null;
+      this.queue.set(rt, { msg, spawn: m?.spawnSeq, expires: now + 1250 });
+      this.tryCast(rt, client, now);
+    };
+  }
+  private present(rt: PlayerRuntime) {
+    return this.runtimes.get(rt.sessionId) === rt && living(rt) && !this.duelOf(rt.sessionId);
+  }
+  private friends(rt: PlayerRuntime, center: LightPoint, reach: number) {
+    const eligible = this["party"]?.killPartyOf()(rt.playerId)?.eligible ?? [];
+    return [...this.runtimes.values()].filter(
+      (t) =>
+        this.present(t) &&
+        (t === rt || eligible.includes(t.playerId)) &&
+        distance(center, t.state) <= reach &&
+        lineOfSight(this.cfg.sight, center, t.state),
+    );
+  }
+  private recipient(rt: PlayerRuntime, msg: AttackMessage, key: Id) {
+    if (!targetsAlly(key) || !msg.targetId || msg.targetId === rt.sessionId) return rt;
+    return this.friends(rt, rt.state, 500).find((t) => t.sessionId === msg.targetId);
+  }
+  protected override flushBuffered(rt: PlayerRuntime) {
+    if (this.queue.has(rt)) this.tryCast(rt, this.clients.getById(rt.sessionId), this.now);
+    super.flushBuffered(rt);
+  }
+  private tryCast(rt: PlayerRuntime, client: Client | undefined, now: number) {
+    const q = this.queue.get(rt);
+    if (!q) return;
+    const msg = q.msg,
+      id = msg.skillId!,
+      key = keyOf(id),
+      support = supports.includes(key),
+      def = byId[key];
+    const m = support ? undefined : this.monsterBrains.get(msg.targetId!);
+    if (!client || q.expires < now || !this.present(rt) || (!support && (!m || m.spawnSeq !== q.spawn))) {
+      this.queue.delete(rt);
+      return;
+    }
+    if (now < Math.max(rt.actionEndsAt, rt.skillReadyAt.get(id) ?? 0)) return;
+    this.queue.delete(rt);
+    const rank = rankOf(rt, key),
+      cost = def.mp;
+    const ally = support ? this.recipient(rt, msg, key) : undefined;
+    if (!rank || rt.growth.mp < cost || (support && !ally)) return;
+    const before = this["pendingHits"].length;
+    const ms = castMs(key, rankOf(rt, "haste"));
+    this.casts.set(rt, { request: msg.requestId, ms, duration: ms + recoveryMs(key) });
+    try {
+      const aim = ally?.state;
+      this.normal(client, {
+        ...msg, kind: "basic", skillId: undefined, targetId: m?.id,
+        ...(aim ? { aimX: aim.x, aimY: aim.y } : {}),
+      });
+    } finally {
+      this.casts.delete(rt);
+    }
+    const h = this["pendingHits"][before];
+    if (!h || h.sessionId !== rt.sessionId || !(support ? h.air : h.mage && h.targetId === m?.id)) return;
+    const mult = 1 + rankOf(rt, "faith") * 0.02;
+    const spell: Spell = { id, key, rank, mult, ally };
+    rt.growth.mp -= cost;
+    rt.growth.markDirty();
+    const cd = cooldownMs(key, rankOf(rt, "bell"));
+    rt.skillReadyAt.set(id, this.now + cd);
+    this.fx({
+      kind: "cast",
+      actor: rt.sessionId,
+      action: h.actionId,
+      id,
+      ms,
+      cd,
+      focus: key === "verdict" && m ? this.area(rt, m).map((t) => t.id) : [],
+    });
+    this.spells.set(h, spell);
+  }
+  private fx(e: LightFx) {
+    this.broadcast(LIGHT_EVENT, e);
+  }
+  // Transmit only confirmed contacts, even when the monster dies on this hit.
+  private returnFlow(owner: PlayerRuntime, recipient: PlayerRuntime, s: Spell, h: Beat, sources: LightPoint[]) {
+    if (!sources.length) return;
+    this.fx({
+      kind: "drain",
+      actor: owner.sessionId,
+      id: s.id,
+      action: h.actionId,
+      point: pt(recipient.state),
+      target: recipient.sessionId,
+      sources,
+    });
+  }
+  private markSlowed(field: Area, targets: string[], ms: number) {
+    const signature = targets.join("|");
+    if (signature === field.marked && (!targets.length || this.now < (field.refresh ?? 0))) return;
+    field.marked = signature;
+    field.refresh = this.now + 500;
+    this.fx({
+      kind: "slow",
+      actor: field.caster.sessionId,
+      action: field.h.actionId,
+      id: field.spell.id,
+      targets,
+      ms: Math.min(650, ms),
+    });
+  }
+  private aid(owner: PlayerRuntime, t: PlayerRuntime, key: Id, value: number, seconds = 0, bonus = "") {
+    this.fx({
+      kind: "aid",
+      actor: owner.sessionId,
+      target: t.sessionId,
+      id: spellId(key),
+      action: this.newActionId(),
+      point: pt(t.state),
+      value,
+      seconds,
+      bonus,
+    });
+  }
+  private restore(rt: PlayerRuntime, t: PlayerRuntime, key: Id, raw: number, bonus = "") {
+    if (!this.present(t)) return;
+    const amount = Math.max(0, Math.min(t.state.maxHp - t.state.hp, Math.round(raw)));
+    if (amount > 0) t.state.hp += amount;
+    this.aid(rt, t, key, amount, 0, bonus);
+  }
+  private mercy(rt: PlayerRuntime, t: PlayerRuntime, actual: number) {
+    const rank = rankOf(rt, "mercy");
+    if (rt !== t && rank && actual > 0 && rt.state.hp < rt.state.maxHp)
+      this.restore(rt, rt, "mercy", actual * 0.04 * rank);
+  }
+  private heal(rt: PlayerRuntime, t: PlayerRuntime, s: Spell, pct: number, removed = "") {
+    const spring = rankOf(rt, "spring"),
+      low = t.state.hp < t.state.maxHp * 0.35;
+    const value = ((power(rt) * pct) / 100) * s.mult * (1 + spring * (low ? 0.09 : 0.04)),
+      hp = t.state.hp;
+    this.restore(
+      rt,
+      t,
+      s.key,
+      value,
+      [removed, spring && low ? "น้ำพุแห่งชีวิต" : ""].filter(Boolean).join(" · "),
+    );
+    this.mercy(rt, t, t.state.hp - hp);
+  }
+  // Player ailments are server-owned. No extra debuffs are placed on meadow monsters.
+  applyAilment(sid: string, key: "poison" | "burn", ms: number) {
+    const rt = this.runtimes.get(sid);
+    if (!rt || !this.present(rt)) return;
+    const a = this.ailments.get(rt) ?? new Map();
+    a.set(key, this.now + ms);
+    this.ailments.set(rt, a);
+  }
+  private cleanse(t: PlayerRuntime, r: number) {
+    const a = this.ailments.get(t),
+      text: string[] = [];
+    if (a && r >= 5 && (a.get("poison") ?? 0) > this.now) {
+      a.delete("poison");
+      text.push("ล้างพิษ");
+    }
+    if (a && r >= 10 && (a.get("burn") ?? 0) > this.now) {
+      a.delete("burn");
+      text.push("ดับไฟ");
+    }
+    return text.join(" · ");
+  }
+  private giveWard(rt: PlayerRuntime, t: PlayerRuntime, h: Beat, s: Spell) {
+    const rank = rankOf(rt, "heart");
+    const hp = Math.max(
+      1,
+      Math.min(
+        Math.floor(t.state.maxHp * 0.2),
+        Math.round(((power(rt) * between(s.rank, 100, 220)) / 100) * s.mult * (1 + 0.05 * rank)),
+      ),
+    );
+    const old = this.wards.get(t);
+    if (old && old.end > this.now && old.hp >= hp) {
+      this.aid(rt, t, "shield", 0, 0, "โล่เดิมแข็งแกร่งกว่า");
+      return;
+    }
+    const added = old && old.end > this.now ? hp - old.hp : hp;
+    this.wards.set(t, { owner: rt, hp, rank, mult: s.mult, h, end: this.now + 8000 });
+    this.aid(rt, t, "shield", hp, 8);
+    this.mercy(rt, t, added);
+  }
+  private nearbyFoes(center: LightPoint, r: number, n: number, preferred?: MonsterBrain, owner?: PlayerRuntime) {
+    const pool = [...this.monsterBrains.values()].filter(
+      (m) =>
+        m.alive &&
+        !m.shieldedFrom(center) &&
+        distance(center, m.state) <= r &&
+        lineOfSight(this.cfg.sight, center, m.state) &&
+        (!owner || lineOfSight(this.cfg.sight, owner.state, m.state)),
+    );
+    const priority = (m: MonsterBrain) => (m === preferred ? 2 : owner && this.active(owner, m) ? 1 : 0);
+    return pool
+      .sort(
+        (a, b) =>
+          priority(b) - priority(a) ||
+          distance(a.state, center) - distance(b.state, center) ||
+          a.id.localeCompare(b.id),
+      )
+      .slice(0, n);
+  }
+  private slow(m: MonsterBrain) {
+    const prior = this.slows.get(m);
+    if (prior && prior.spawn === m.spawnSeq) {
+      prior.end = this.now + 1500;
+      return;
+    }
+    const data = { spawn: m.spawnSeq, end: this.now + 1500, original: prior?.original ?? m["frostSpeed"] };
+    this.slows.set(m, data);
+    Reflect.set(m, "frostSpeed", (now: number) =>
+      Math.min(data.original.call(m, now), data.spawn === m.spawnSeq && data.end > now ? 0.8 : 1),
+    );
+  }
+  private pulse(rt: PlayerRuntime, s: Spell, h: Beat, center: LightPoint, size: number, index: number) {
+    this.fx({ kind: "pulse", id: s.id, actor: rt.sessionId, action: h.actionId, point: pt(center), size, index });
+  }
+  private reduction(rt: PlayerRuntime) {
+    let cut = 0;
+    for (const { caster, spell, center, start } of this.fields) {
+      if (
+        spell.key === "temple" &&
+        this.present(caster) &&
+        this.now < start + 6000 &&
+        this.friends(caster, center, radius.temple).includes(rt)
+      )
+        cut = Math.max(cut, between(spell.rank, 10, 20, 5));
+    }
+    return cut;
+  }
+  private tickFields() {
+    for (const [m, d] of this.slows)
+      if (this.now >= d.end || !m.alive || m.spawnSeq !== d.spawn) {
+        Reflect.deleteProperty(m, "frostSpeed");
+        this.slows.delete(m);
+      }
+    for (const [t, ward] of this.wards)
+      if (this.now >= ward.end || !this.present(t) || !this.present(ward.owner)) {
+        this.wards.delete(t);
+        this.aid(ward.owner, t, "shield", 0, 0, "end");
+      }
+    for (const [t, a] of this.ailments) {
+      for (const [k, end] of a) if (end <= this.now) a.delete(k);
+      if (!a.size || !this.present(t)) this.ailments.delete(t);
+    }
+    for (const field of this.fields) {
+      const { caster: rt, h, spell: s, center, start } = field;
+      if (!this.present(rt)) {
+        if (s.key === "temple") this.markSlowed(field, [], 0);
+        this.fields.delete(field);
+        continue;
+      }
+      const age = this.now - start,
+        r = s.rank;
+      if (s.key === "temple") {
+        if (age >= 6000) {
+          this.markSlowed(field, [], 0);
+          this.fields.delete(field);
+          continue;
+        }
+        const affected = this.nearbyFoes(center, radius.temple, Infinity);
+        for (const m of affected) m.lanceChill(Math.min(start + 6000, this.now + 120));
+        this.markSlowed(
+          field,
+          affected.map((m) => m.id),
+          6000 - age,
+        );
+        if (field.index) continue;
+        this.pulse(rt, s, h, center, radius.temple, field.index++);
+        for (const m of affected.slice(0, 6)) this.strike(rt, m, h, s, 125 + 25 * r);
+        continue;
+      }
+      const sun = s.key === "sun",
+        count = sun ? 3 : 5,
+        size = sun ? radius.sun : radius.tide;
+      while (field.index < count && age >= (sun ? field.index * 450 : (field.index + 1) * 1000)) {
+        const i = field.index++,
+          beat = { ...h, hitIndex: i };
+        this.pulse(rt, s, beat, center, size, i);
+        const contacts: LightPoint[] = [];
+        for (const t of this.nearbyFoes(center, size, sun ? 8 : 6, undefined, sun ? rt : undefined)) {
+          const origin = point(t);
+          if (this.strike(rt, t, beat, s, sun ? 85 + 15 * r : 25 + 5 * r) && !sun) contacts.push(origin);
+        }
+        if (!sun) {
+          const recipients = this.friends(rt, center, size);
+          // One flow per monster, never multiply streams by party size.
+          const receiver = recipients.includes(rt) ? rt : recipients[0];
+          if (receiver) this.returnFlow(rt, receiver, s, beat, contacts);
+          for (const friend of recipients) this.heal(rt, friend, s, between(r, 35, 65, 5));
+        }
+      }
+      if (field.index >= count) this.fields.delete(field);
+    }
+  }
+  protected override resolveDueHits() {
+    const due: Beat[] = [];
+    if (this["pendingHits"].some((h) => this.spells.has(h) && h.at <= this.now)) {
+      this["pendingHits"] = this["pendingHits"].filter((h) => {
+        if (h.at > this.now || !this.spells.has(h)) return true;
+        due.push(h);
+        return false;
+      });
+    }
+    super.resolveDueHits();
+    for (const h of due) {
+      const rt = this.runtimes.get(h.sessionId),
+        s = this.spells.get(h)!;
+      if (!rt || !this.present(rt)) continue;
+      const m = this.monsterBrains.get(h.targetId!),
+        p = rt.state,
+        common = { actor: rt.sessionId, action: h.actionId, id: s.id };
+      if (!s.flight) {
+        if (targetsAlly(s.key)) {
+          // Re-evaluate the original recipient on release. Never transfer a
+          // cancelled, out-of-range or departed ally's blessing to the caster.
+          const ally = s.ally;
+          if (!ally || !canShootAir(p, this.now) ||
+              (ally !== rt && !this.friends(rt, p, 500).includes(ally))) continue;
+          if (s.key === "blessing") {
+            const removed = this.cleanse(ally, s.rank);
+            this.heal(rt, ally, s, between(s.rank, 120, 250), removed);
+          } else this.giveWard(rt, ally, h, s);
+          continue;
+        }
+        if (s.key === "temple" || s.key === "tide") {
+          if (!canShootAir(p, this.now)) continue;
+
+          this.fields.add({ caster: rt, h, spell: s, center: pt(p), start: this.now, index: 0 });
+          if (s.key === "tide") this.pulse(rt, s, h, p, radius.tide, -1);
+          continue;
+        }
+        if (!canCast(p, m, this.cfg.sight, this.now) || m.spawnSeq !== h.mage?.spawn) continue;
+
+        if (s.key === "sun") {
+          this.fields.add({ caster: rt, h, spell: s, center: pt(m.state), start: this.now, index: 0 });
+          continue;
+        }
+        if (s.key === "verdict") {
+          for (const t of this.area(rt, m)) this.strike(rt, t, h, s, verdictPercent(s.rank));
+          continue;
+        }
+        if (s.key === "stream" || s.key === "rupture") {
+          const water = s.key === "stream",
+            size = radius[s.key];
+          this.pulse(rt, s, h, m.state, size, 0);
+          const contacts: LightPoint[] = [];
+          for (const target of this.nearbyFoes(m.state, size, water ? 3 : 4, m, rt)) {
+            const origin = point(target);
+            if (this.strike(rt, target, h, s, water ? between(s.rank, 100, 175) : between(s.rank, 115, 195))) {
+              if (water) contacts.push(origin);
+              if (!water && target.alive) this.slow(target);
+            }
+          }
+          if (water && contacts.length) {
+            const friends = this.friends(rt, p, 360).sort(
+              (a, b) => a.state.hp / a.state.maxHp - b.state.hp / b.state.maxHp,
+            );
+            if (friends[0]) {
+              this.returnFlow(rt, friends[0], s, h, contacts);
+              this.heal(rt, friends[0], s, between(s.rank, 20, 45));
+            }
+          }
+          continue;
+        }
+        s.flight = firePierce(p, m.state, this.cfg.sight, h.at, 1, SOLAR_PATH);
+        const { dx, dy, length } = s.flight.ray;
+        this.fx({
+          ...common,
+          kind: "ray",
+          origin: clericTip(p, m.state, m.def.codexKey, !!p.gear.get("right-hand")),
+          dx,
+          dy,
+          length,
+        });
+      }
+      const f = s.flight;
+      for (const { m: contact } of pierceContacts(
+        f,
+        this.now,
+        this.monsterBrains.values(),
+        this.cfg.sight,
+        SOLAR_PATH,
+      )) {
+        f.pierced.add(contact.id);
+        this.strike(rt, contact, h, s, solarPercent(s.rank));
+      }
+      if (f.traveled < f.ray.length && f.pierced.size < SOLAR_PATH.targets) {
+        h.at = this.now;
+        // A released shaft survives cancelling the lock, just like the native bolt.
+        h.mage!.shot = {
+          x: f.ray.x + f.ray.dx * f.traveled,
+          y: f.ray.y + f.ray.dy * f.traveled,
+          lastAt: this.now,
+          traveled: f.traveled,
+        };
+        this["pendingHits"].push(h);
+      } else this.fx({ ...common, kind: "end" });
+    }
+    this.tickFields();
+  }
+  private area(rt: PlayerRuntime, m: MonsterBrain) {
+    const p = rt.state;
+    const around = [...this.monsterBrains.values()].filter(
+      (t) =>
+        t !== m &&
+        t.alive &&
+        !t.shieldedFrom(p) &&
+        distance(t.state, m.state) <= VERDICT_PATH.radius &&
+        lineOfSight(this.cfg.sight, p, t.state) &&
+        lineOfSight(this.cfg.sight, m.state, t.state),
+    );
+    around.sort(
+      (a, b) =>
+        Number(this.active(rt, b)) - Number(this.active(rt, a)) ||
+        distance(a.state, m.state) - distance(b.state, m.state) ||
+        a.id.localeCompare(b.id),
+    );
+
+    return [m, ...around.slice(0, VERDICT_PATH.targets - 1)];
+  }
+  private active(rt: PlayerRuntime, m: MonsterBrain) {
+    const stamp = this.marks.get(rt)?.get(m.id);
+    return !!stamp && stamp.spawn === m.spawnSeq && stamp.end > this.now;
+  }
+  private strike(rt: PlayerRuntime, m: MonsterBrain, h: Beat, s: Spell, base: number) {
+    if (!m.alive || m.shieldedFrom(rt.state)) return false;
+    const solar = s.key === "lance",
+      light = solar || s.key === "verdict" || s.key === "sun";
+    const prior = light && this.active(rt, m),
+      combo = prior && (s.key === "verdict" || (s.key === "sun" && h.hitIndex === 2));
+    const seal = rankOf(rt, "seal");
+    const pct = (base + (combo ? VERDICT_PATH.combo : 0)) * s.mult * (prior ? 1 + 0.03 * seal : 1);
+    const before = m.state.hp + m.state.shield,
+      at = point(m);
+    // FieldRoom sees the neutral staff move. Use the existing table once for water / earth.
+    const element = byId[s.key].element;
+    const factor = element === "water" || element === "earth" ? elementMultiplier(element, m.def.element) : 1;
+    this["hitMonster"](
+      rt,
+      m,
+      { ...h, at: this.now, targetId: m.id, baseDamage: Math.round((42 * pct) / 100) },
+      factor,
+    );
+    if (before <= m.state.hp + m.state.shield) return false;
+    let stamps = this.marks.get(rt);
+    if (!stamps) {
+      stamps = new Map();
+      this.marks.set(rt, stamps);
+    }
+    for (const [id, v] of stamps) if (v.end <= this.now) stamps.delete(id);
+    const mark = (solar || (prior && !combo)) && m.alive;
+    if (solar && m.alive) stamps.set(m.id, { spawn: m.spawnSeq, end: this.now + SOLAR_PATH.markMs });
+    if (combo || !m.alive) stamps.delete(m.id);
+    if (combo && seal && !s.healed) {
+      s.healed = true;
+      this.restore(rt, rt, "seal", (rt.state.maxHp * (seal + 1)) / 200, "ตราลงทัณฑ์");
+    }
+    this.fx({
+      kind: "strike",
+      actor: rt.sessionId,
+      id: s.id,
+      action: h.actionId,
+      target: m.id,
+      combo,
+      mark,
+      point: at,
+    });
+    return true;
+  }
+}
+}

@@ -65,7 +65,7 @@ export function atkHint(jobId?: string): string {
  * ไม่มี combat (ยังไม่ได้ S2C.growth หรือเซิร์ฟเวอร์รุ่นเก่า) = "—" ยกเว้น HP สูงสุด
  */
 export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, jobId?: string): CombatRow[] {
-  const novice = combat?.profile === "novice", mage = jobId === "mage";
+  const novice = combat?.profile === "novice", mage = jobId === "mage" || jobId === "cleric";
   const hp = maxHp ?? combat?.maxHp;
   const values: Record<CombatRowId, string> = {
     "stat-atk": combat ? power(combat.atk) : "—",
@@ -83,7 +83,7 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, 
     label: novice && id === "stat-hit" ? PENETRATION_LABEL : COMBAT_ROW_LABELS[id],
     value: values[id],
     hint: !combat ? "" : novice ? ({
-      "stat-atk":mage ? "Mage ตีด้วยพลังโจมตีเวท ค่านี้จึงไม่มีผล" : atkHint(jobId),
+      "stat-atk":mage ? "อาชีพนี้ตีด้วยพลังโจมตีเวท ค่านี้จึงไม่มีผล" : atkHint(jobId),
       "stat-def":"คะแนนลดดาเมจตามสัดส่วน · VIT +1 → DEF +1",
       "stat-matk":mage || !jobId ? "INT +1 → MATK +1 และ MP สูงสุด +2" : "อาชีพนี้ตีด้วยพลังโจมตี ค่านี้จึงไม่มีผล · INT เพิ่ม MP สูงสุด +2",
       "stat-hit":`DEX +1 → +${NOVICE.penetrationPerDex}% (สูงสุด ${NOVICE.penetrationCap}%) · ไม่นับเกราะมอนส่วนนี้ ตีแรงขึ้น`,

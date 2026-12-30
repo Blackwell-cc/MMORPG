@@ -1,4 +1,6 @@
 import { GuardianView,guardianCircles } from "./guardian-view.ts";
+import { CLERIC_LOOK } from "@upclass/shared/data/cleric.ts";
+import * as cleric from "./cleric-art.ts";
 import { OakView } from "./oak-view.ts";
 import { paintAreaWarning } from "./warn-area.ts";
 import { KnifeFlights } from "./assassin-flights.ts";
@@ -761,7 +763,7 @@ export class ArtWorld implements WorldRenderer {
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
     // (G9.80 ต่อ 2) หมวกฝึกมาจากแผ่นหมวกที่โหลดทีหลังหัว: แผ่นมาแล้ววาดใหม่ (ไม่สวมหมวกฝึก = ไม่แตะแผ่น)
     const hat = trainingCapOn(p.rigBits) && !!p.look.head?.hatSheet?.();
-    const key = [assassin.has(p),p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
+    const key = [this.mage.isCleric(p.id),assassin.has(p),p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
 
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
@@ -770,7 +772,9 @@ export class ArtWorld implements WorldRenderer {
     canvas.width = 388;
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
-    if (assassin.has(p)) {
+    if (this.mage.isCleric(p.id)) {
+      if (!cleric.drawPortrait(c,p.rigBits)) return;
+    } else if (assassin.has(p)) {
       if (!assassin.portrait(c,p.rigBits,p.starterOutfit,p.look.head)) return;
     } else if (archer) {
       if (!this.archer.drawPortrait(c, img, p.rigBits, p.look.head,p.starterOutfit)) return;
@@ -780,6 +784,11 @@ export class ArtWorld implements WorldRenderer {
   }
 
   rangedPortrait(archer: boolean) {
+    const self=this.selfView();
+    if(self && this.mage.isCleric(self.id)){
+      const face=cleric.portrait();
+      return face ? {...face, job:"Cleric" as const} : undefined;
+    }
     const face = archer ? this.archer.portrait() : this.mage.portrait();
     return face ? { ...face, job: archer ? "Archer" as const : "Mage" as const } : undefined;
   }
@@ -882,7 +891,7 @@ export class ArtWorld implements WorldRenderer {
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
       setNovice: (novice) => { view.novice=novice; },
       setAppearance: (value) => { appearance = value; syncLook(); },
-      setMageTrial: (enabled) => { this.mage.set(init.id, enabled); syncLook(); },
+      setMageTrial: (enabled) => { this.mage.set(init.id, enabled, appearance===CLERIC_LOOK); syncLook(); },
       setRootShield: (ms,amount) => this.roots.setShield(view,ms,amount,nowS()),
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
       setFacing: (angle) => view.setFacingAngle(angle),
@@ -1699,6 +1708,7 @@ export class ArtWorld implements WorldRenderer {
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
     this.flights.paint(ctx,now,true,rigCalm,this.monsters);
+    this.scene.events.emit("cleric:paint",ctx,false,rigCalm,this.players,this.monsters);
     this.archer.stormGround(ctx,now,rigCalm);
     this.burst.ground(ctx,now,rigCalm);
     this.dew.draw(ctx,now,rigCalm,this.players,true);
@@ -1796,6 +1806,7 @@ export class ArtWorld implements WorldRenderer {
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
     this.flights.paint(ctx,now,false,rigCalm,this.monsters);
+    this.scene.events.emit("cleric:paint",ctx,true,rigCalm,this.players,this.monsters);
     for(let i=this.shatters.length-1;i>=0;i--){
       const fx=this.shatters[i]!,age=now-fx.at;
       if(age>=.56)this.shatters.splice(i,1);
