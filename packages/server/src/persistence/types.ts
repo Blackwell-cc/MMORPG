@@ -239,6 +239,8 @@ export interface FirstClassOutcome {
   bagNeed?: number;
   bagFree?: number;
   repeated?: boolean;
+  /** (G4.42) สำเร็จครั้งแรก: แต้มสเตตัสที่คืนให้ในรายการเดียวกับการเปลี่ยนอาชีพ (0 = ยังไม่เคยลงแต้ม) · ส่งซ้ำไม่มีค่านี้ */
+  statsRefunded?: number;
   growth: GrowthLoad;
 }
 

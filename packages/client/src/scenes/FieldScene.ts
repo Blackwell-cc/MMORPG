@@ -61,6 +61,7 @@ import { attackRate, eventRate, spellTimeOf } from "@upclass/shared/rules/attack
 import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
 import { REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
+import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { moveForClass, NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { countNear } from "@upclass/shared/rules/near-box.ts";
@@ -140,7 +141,7 @@ import { ClassChangeWatch, classGear, classKitGears, jobKeyOf, type ClassRun, ty
 import { StandStill } from "../logic/quiet-warm.ts";
 import { ClassChangeTitle } from "../art/world/class-change-title.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
-import { CLASS_CHOICE_LEVEL, classPointsReady } from "../logic/novice-choice.ts";
+import { CLASS_CHOICE_LEVEL, classPointsReady, classStatsReady } from "../logic/novice-choice.ts";
 import { WARRIOR_PATH } from "../ui/warrior-career.ts";
 import { MAGE_PATH } from "../ui/mage-career.ts";
 import { ASSASSIN_PATH } from "../ui/assassin-career.ts";
@@ -1150,6 +1151,9 @@ export class FieldScene extends Phaser.Scene {
         if(!e.ok||e.repeated)this.classWatch.settle();
         // (G5.108) แต้มสกิลที่ได้คืนพร้อมลงแล้ว · อยู่ในแชตด้วย ข้อความเด้งหายเร็วกว่าแสงเปลี่ยนอาชีพ
         else{const text=classPointsReady(e.growth.skillPoints);this.hud.notice(text,"good");this.hud.addChat?.({kind:"system",text});}
+        // (G4.42) แต้มสเตตัสที่คืนให้ และค่าหลักของอาชีพใหม่
+        const job=noviceClassOf(e.growth.jobId);
+        if(e.ok&&!e.repeated&&job!=="novice"){const said=classStatsReady(job,e.statsRefunded??0,e.growth.statPoints);this.hud.notice(said,"good");this.hud.addChat?.({kind:"system",text:said});}
       }),
       l.on("pickupResult", (e) => this.onPickupResult(e)),
       l.on("inventory", (e) => this.onInventory(e)),

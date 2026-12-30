@@ -1,7 +1,7 @@
 // (G15.32 · แชมป์ 23 ธ.ค.) เจ้าของไม่เอาแถบเขียว Novice ซ้ายจอ: เลือกอาชีพย้ายไปปุ่ม "เลือกอาชีพ" ในหน้าตัวละคร
 // ตรรกะล้วน (ไม่มี DOM) ให้ ui/class-choice.ts และหน้าตัวละครใช้ตัวเดียวกัน · กติกาจริงอยู่ที่เซิร์ฟเวอร์ (C2S.changeJob) ที่นี่แค่ซ่อน/แสดงปุ่ม
 // ข้อความผลเปลี่ยนอาชีพย้ายมาจาก ui/novice-panel.ts คำต่อคำ
-import type { ChangeJobResult, StatBlock } from "@upclass/shared";
+import type { ChangeJobResult } from "@upclass/shared";
 import { CLASS_PROFILES, NOVICE, type FirstClass } from "@upclass/shared/data/novice.ts";
 import { noviceCombat } from "@upclass/shared/rules/novice.ts";
 import { CLASS_KIT_HATS, CLASS_KITS, ITEM_TYPES } from "@upclass/shared/data/items.ts";
@@ -33,18 +33,30 @@ export function classPointsReady(points: number): string {
   return `ได้คืน ${points} แต้มสกิลแล้ว · กด K เปิดหน้าต่างสกิลเพื่อลงแต้ม`;
 }
 
-/** โบนัสถาวรของอาชีพ และ HP MP ที่เพิ่ม (รวมผลสเตตัสที่ลงไว้) · ข้อความเดียวกับแผงเดิม */
-export function choicePreview(job: FirstClass, level: number, added: Partial<StatBlock> | undefined): string {
+/** (G4.42) ค่าหลักของอาชีพช่วยอะไร · อาชีพสายเวทตีด้วยพลังโจมตีเวท (Cleric ฮีลด้วยค่าเดียวกัน) */
+const MAIN_GIVES: Partial<Record<FirstClass, string>> = { mage: "พลังโจมตีเวท", cleric: "พลังโจมตีเวทและฮีล" };
+/**
+ * (G4.42 เจ้าของสั่ง 30 ธ.ค. 2026) หลังเปลี่ยนอาชีพ: คืนแต้มสเตตัสกี่แต้ม และอาชีพนี้ควรอัปค่าไหน (CLASS_PROFILES.main)
+ * refunded = แต้มที่เคยลงและได้คืน (0 = ยังไม่เคยลง บอกแต้มว่าง free แทน) · คำ "กด C เปิดหน้าตัวละคร" มีคู่สำหรับจอสัมผัสใน touch-text.ts
+ */
+export function classStatsReady(job: FirstClass, refunded: number, free: number): string {
+  const p = CLASS_PROFILES[job], main = p.main.toUpperCase();
+  const points = refunded > 0 ? `คืนแต้มสเตตัส ${refunded} แต้มแล้ว` : `มีแต้มสเตตัส ${free} แต้ม`;
+  return `${points} · ${p.name} อัป ${main} เพิ่ม${MAIN_GIVES[job] ?? "พลังโจมตี"} · กด C เปิดหน้าตัวละครเพื่ออัปแต้ม`;
+}
+
+/** โบนัสถาวรของอาชีพ และ HP MP ที่เพิ่ม (รวมผลสเตตัสของโบนัส) · (G4.42) แต้มที่ลงไว้คืนหมดตอนเปลี่ยน จึงเทียบแบบยังไม่ลงแต้ม */
+export function choicePreview(job: FirstClass, level: number): string {
   const p = CLASS_PROFILES[job];
-  const before = noviceCombat(level, "novice", added ?? {});
-  const after = noviceCombat(level, job, added ?? {});
+  const before = noviceCombat(level, "novice", {});
+  const after = noviceCombat(level, job, {});
   const bonus = Object.entries(p.bonus).map(([id, n]) => id.toUpperCase() + " +" + n).join(" · ");
   // (G7.120) ชุดที่ได้และสวมให้ทันทีตอนเปลี่ยนอาชีพ อ่านจากตารางเดียวกับเซิร์ฟเวอร์ · (G5.108) เรื่องแต้มสกิลอยู่ใน SKILL_RESET_NOTICE
   const name = (id: string) => ITEM_TYPES[id]?.name ?? id;
   const kit = (CLASS_KITS[job] ?? []).map(([, id]) => name(id)).join(" · ");
   const hat = CLASS_KIT_HATS[job];
   const gear = kit ? `ได้ฟรีและสวมให้ทันที: ${kit} (${hat ? name(hat) + "และ" : ""}ของที่สวมอยู่เข้ากระเป๋า)` : "ใช้ของที่สวมอยู่ต่อได้เลย";
-  return `${bonus}\nHP +${after.maxHp - before.maxHp} · MP +${after.maxMp - before.maxMp} (รวมผลสเตตัส)\n${gear}\nแต้มสเตตัสที่ลงไว้อยู่เหมือนเดิม`;
+  return `${bonus}\nHP +${after.maxHp - before.maxHp} · MP +${after.maxMp - before.maxMp} (รวมผลสเตตัส)\n${gear}\nแต้มสเตตัสที่ลงไว้ได้คืนทั้งหมด · ค่าหลักของอาชีพนี้คือ ${p.main.toUpperCase()}`;
 }
 
 const REASON: Record<NonNullable<ChangeJobResult["reason"]>, string> = {
