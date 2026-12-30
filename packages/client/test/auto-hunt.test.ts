@@ -128,6 +128,9 @@ test("(G2.12) AUTO save v6: Novice ล่าด้วยฟันฉับ · �
   assert.deepEqual(huntingSkills(c,bar,{"novice.slash":1,"novice.breath":1}),["novice.slash"],"โล่ผลักยังไม่เรียน · พักหายใจลึกไม่ใช่ท่าล่า");
   assert.deepEqual(huntingSkills(c,bar,undefined),["novice.slash"],"ยังไม่รู้ระดับ: ฟันฉับเริ่มที่ระดับ 1");
   assert.equal(canHunt({...c,basic:false},["novice.slash"]),undefined,"ปิดตีธรรมดา ฟันฉับพอให้ล่า");
+  // (G12.32) เปลี่ยนเป็น Warrior แล้วฟันฉับค้างบนแถบ: เซิร์ฟเวอร์ปฏิเสธทุกครั้ง AUTO ต้องไม่ส่ง ใช้ตีธรรมดาหรือสกิล Warrior ที่เรียน
+  assert.deepEqual(huntingSkills(c,bar,{"warrior.skill1":0,"warrior.thrust":0}),[],"Warrior: ฟันฉับที่ค้างบนแถบไม่นับว่าเรียนแล้ว");
+  assert.deepEqual(huntingSkills(c,{...bar,"4":{kind:"skill",id:"warrior.skill1"}},{"warrior.skill1":3}),["warrior.skill1"]);
 });
 
 test("(G5.121) AUTO knows every Assassin attack and the step buff; a save from before gets them once",()=>{
