@@ -26,6 +26,7 @@ after(async () => { await server.cleanup(); await server.shutdown(); await servi
 
 test("in the town room both fighters get every Cleric effect, with numbers in duel HP", async () => {
   const room = (await server.createRoom(ROOM_TOWN, {})) as any;
+  room.rng = () => 0.5; // ไม่หลบ ไม่คริติคอล
   const enter = async (job: string, name: string) => {
     const sdk = await server.sdk.joinById(room.roomId, { playerKey: `duel-${job}-${newRequestId()}`, name });
     const fx: LightFx[] = [], rejected: string[] = [], answers: any[] = [], hits: any[] = [];
