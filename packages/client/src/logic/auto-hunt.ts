@@ -14,7 +14,7 @@ import type { FirstClass } from "@upclass/shared/data/novice.ts";
 import { MAGE_RANGE } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
-import type { HotbarLayout } from "./hotbar-items.ts";
+import { HOTBAR_KEYS, type HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
 import { questCounts, type QuestHunt } from "./quest-hunt.ts";
 import { skillMoveOf } from "./novice-tree.ts";
@@ -52,23 +52,14 @@ export const autoSkillOk = (id: string) => isAutoBuff(id) || (SKILL_BY_ID.has(id
 export const autoSkillRank = (id: string, ranks: Readonly<Record<string, number>> | undefined) =>
   ranks?.[id] ?? (SKILL_BY_ID.has(id) || (ranks && NOVICE_SKILL_BOOK.has(id)) ? 0 : skillDef(id)?.startRank ?? 0);
 /**
- * (G12.14 แชมป์) ท่าโจมตีของ Archer ที่ AUTO ใช้ เรียงตามลำดับที่ใช้ก่อน: ท่าที่มีคูลดาวน์ก่อน
+ * (G12.14 แชมป์) ท่าโจมตีของ Archer ที่ AUTO ใช้ (ติ๊กไว้ให้) · (G12.36) ลำดับในรายการไม่ใช่ลำดับที่ใช้แล้ว ดู skill-turns.ts
  * (ศรพายุเวหา หนามบานสะพรั่ง ศรตีตรา ฝนศรสีชาด ศรผ่าแนว สามศรไล่เงา G5.109) แล้วท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด)
  * บัฟ (ปีกหนุนศร เพลิงส่งท้าย รากโอบกาย) แยกไปที่ autoBuffs (G12.23)
  */
 export const ARCHER_HUNT_SKILLS: readonly string[] = [TEMPEST.id, THORNS.id, BRAND.id, RAIN.id, PIERCE.id, VOLLEY.id, SEED.id];
-/** ท่าไม่มีคูลดาวน์ของ Archer: ผลัดกันยิง (ท่าที่ยิงไปล่าสุดไปไว้ท้าย) ไม่งั้นท่าแรกพร้อมตลอดและอีกท่าไม่ถูกใช้ */
-const ARCHER_FILLERS: readonly string[] = [SEED.id];
 /** ท่าที่หน้าต่าง AUTO รุ่นก่อน 5 ให้ Archer ติ๊กได้ (ปุ่ม 1 2 ตายตัว) */
 const ARCHER_V4_SKILLS: readonly string[] = [PIERCE.id, VOLLEY.id];
 
-/** (G12.14) เรียงสกิล Archer ตาม ARCHER_HUNT_SKILLS · ท่าไม่มีคูลดาวน์ผลัดกัน: last = ท่าที่ยิงไปล่าสุด */
-export function archerHuntOrder(ids: readonly string[], last?: string): string[] {
-  const at = (id: string) => { const i = ARCHER_HUNT_SKILLS.indexOf(id); return i < 0 ? ARCHER_HUNT_SKILLS.length : i; };
-  const filler = (id: string) => ARCHER_FILLERS.includes(id) ? 1 : 0;
-  const spent = (id: string) => filler(id) && id === last ? 1 : 0;
-  return [...ids].sort((a, b) => filler(a) - filler(b) || spent(a) - spent(b) || at(a) - at(b));
-}
 /** (G2.12) ท่าตีมอนของ Novice ที่ AUTO ใช้ได้: ฟันฉับ โล่ผลัก */
 function noviceHuntSkills(): string[] {
   return NOVICE_SKILLS.filter((s) => isHuntSkill(s.id)).map((s) => s.id);
@@ -263,19 +254,20 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
 }
 
 /**
- * สกิลที่ AUTO ใช้ได้ตามลำดับความสำคัญ · ทุกอาชีพ = สกิลบนแถบลัดที่ติ๊กไว้และเรียนแล้ว · Warrior และ Mage เรียงตามช่อง · (G12.14) Archer เรียงตาม archerHuntOrder (last = ท่าที่ยิงไปล่าสุด)
+ * สกิลที่ AUTO ใช้ได้ตามลำดับความสำคัญ · ทุกอาชีพ = สกิลบนแถบลัดที่ติ๊กไว้และเรียนแล้ว · เรียงตามช่อง (หน้า 1 แล้วหน้า 2)
+ * ท่าไหนออกก่อนตัดสินที่ skill-turns.ts (G12.36 ท่าที่ไม่ได้ใช้นานสุดก่อน)
  * ระดับที่เซิร์ฟเวอร์ยังไม่ส่ง: Warrior นับเป็นยังไม่เรียน · Mage Archer ใช้ระดับเริ่มของสกิลนั้น
  */
-export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined, archer = false, last?: string) {
-  const usable = tickedSkills(config, slots, ranks).filter(id => !isAutoBuff(id) && !(config.hold && movesCaster(id)));
-  return archer ? archerHuntOrder(usable, last) : usable;
+export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
+  return tickedSkills(config, slots, ranks).filter(id => !isAutoBuff(id) && !(config.hold && movesCaster(id)));
 }
 /** (G12.23) บัฟที่ติ๊กไว้ เรียนแล้ว และอยู่บนแถบลัด เรียงตามช่อง · ไม่นับเป็นท่าตีมอน */
 export function autoBuffs(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
   return tickedSkills(config, slots, ranks).filter(isAutoBuff);
 }
 function tickedSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
-  const ids = Object.values(slots).flatMap(e => e?.kind === "skill" ? [e.id] : []);
+  // (G12.36) ตามช่องจริง หน้า 1 (1–9 แล้ว 0) แล้วหน้า 2 · Object.values เอาช่อง 0 ขึ้นก่อน
+  const ids = HOTBAR_KEYS.flatMap(k => { const e = slots[k]; return e?.kind === "skill" ? [e.id] : []; });
   return [...new Set(ids)].filter(id => config.skills.includes(id) && autoSkillOk(id) && autoSkillRank(id, ranks) > 0);
 }
 

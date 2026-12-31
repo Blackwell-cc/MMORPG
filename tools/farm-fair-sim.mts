@@ -65,7 +65,7 @@ const { trialMageAttack, trialMageCooldownId } = await import(P("shared/src/data
 const { canPayMp } = await import(P("shared/src/rules/mana.ts"));
 const { lineOfSight } = await import(P("shared/src/rules/skill-area.ts"));
 const { nearestFree } = await import(P("shared/src/rules/collision.ts"));
-const { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, ARCHER_HUNT_SKILLS, huntOrder, huntSupplies, isHuntSkill, archerHuntOrder, autoSkillOk } = await import(P("client/src/logic/auto-hunt.ts"));
+const { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, ARCHER_HUNT_SKILLS, huntOrder, huntSupplies, isHuntSkill, autoSkillOk } = await import(P("client/src/logic/auto-hunt.ts"));
 const { RouteGrid, findRoute, RouteFollower } = await import(P("client/src/logic/route.ts"));
 const { collisionFor } = await import(P("client/src/logic/map-collision.ts"));
 const { waterBetween } = await import(P("client/src/logic/auto-water.ts"));
@@ -216,6 +216,16 @@ const BEFORE_G310 = args.includes("--before-g310");
 const SHIELD_SPLIT = opt("shield-split", "") === "" ? undefined : Number(opt("shield-split", ""));
 const { SHIELD_FLOW } = await import(P("shared/src/data/group-combat.ts"));
 if (BEFORE_G310) (SHIELD_FLOW as any).refillAfterStunMs = 1e12;
+/**
+ * (G12.36 แชมป์ 31 ธ.ค. 2026) --all-skills N: ทุกสกิลของอาชีพ (รวมติดตัว) ระดับ N (ไม่เกินสูงสุด) ใส่ในห้องตรง ๆ ไม่ผ่านแต้ม · ร่ายบัฟและฮีลด้วยกติกา AUTO จริง
+ * --order slot = ลำดับสกิลก่อน G12.36 (ท่าแรกที่พร้อมตามช่อง · Archer ตามรายการเดิม) ไว้เทียบ · ค่าเริ่ม turns = ผลัดกันตามท่าที่ไม่ได้ใช้นานสุดและเก็บมานา
+ * ผล castBySkill = จำนวนครั้งที่เซิร์ฟเวอร์ยืนยันต่อสกิล
+ */
+const ALL_SKILLS = Number(opt("all-skills", "0"));
+const ORDER = opt("order", "turns");
+const { SkillTurns, skillsInTurn, buffsInTurn, saveForAid } = await import(P("client/src/logic/skill-turns.ts"));
+const { dueHeal } = await import(P("client/src/logic/auto-buff.ts"));
+const { CLASS_SKILLS, castableSkills, skillOf } = await import(P("shared/src/data/class-books.ts"));
 const { BuffClock, dueBuff, instantBuff } = await import(P("client/src/logic/auto-buff.ts"));
 const { isAutoBuff } = await import(P("client/src/logic/auto-hunt.ts"));
 const { NOVICE_SKILL_BOOK } = await import(P("shared/src/data/novice-skills.ts"));
@@ -446,6 +456,13 @@ async function runOne(spec: Spec, index: number) {
     if (!results.equip!.at(-1).ok) throw new Error(`สวม ${g} ไม่ได้ ${JSON.stringify(results.equip!.at(-1))}`);
     await until(() => !p.inventories.at(-1)!.stacks.some((s: any) => s.stackId === stack.stackId), "กระเป๋าหลังสวม", 5000).catch(() => {});
   }
+  if (ALL_SKILLS > 0) {
+    const all = [...CLASS_SKILLS[spec.job].book.values()].map((s: any) => [s.id, Math.min(ALL_SKILLS, s.maxRank)]);
+    Object.assign(rt.growth.record.skillsLearned, Object.fromEntries(all));
+    ranks = { ...ranks, ...Object.fromEntries(all) };
+    list.length = 0;
+    list.push(...castableSkills(spec.job).map((s: any) => s.id).filter((id: string) => autoSkillOk(id) && !isAutoBuff(id)));
+  }
   await tick(4);
   if (NO_LOOSE) for (const id of room.state.monsters.keys()) { const b = room.monster(id); if (b.def.loose) b.die(1e15); }
   // เริ่มที่จุด (เลือดและมานาเต็มเหมือนเดินมาถึง)
@@ -516,7 +533,7 @@ async function runOne(spec: Spec, index: number) {
   const config = { ...AUTO_DEFAULT, ...(MP_LINE !== undefined ? { mp: MP_LINE } : {}), targets: [...types] };
   const job = spec.job;
   const buffClock = new BuffClock(), buffsCast: Record<string, number> = {};
-  const buffIds = SKILL_BUILD ? Object.keys(ranks).filter((id) => ranks[id]! > 0 && isAutoBuff(id)) : [];
+  const allBuffs = SKILL_BUILD || ALL_SKILLS > 0 ? Object.keys(ranks).filter((id) => ranks[id]! > 0 && isAutoBuff(id)) : [];
   const backoff = new Map<string, number>();
   let focus: string | undefined;
   let follower: InstanceType<typeof RouteFollower> | undefined;
@@ -524,7 +541,9 @@ async function runOne(spec: Spec, index: number) {
   let goalGap = 0;
   let input = { x: 0, y: 0 };
   let inputSeq = 0;
-  let lastArcher: string | undefined;
+  const turns = new SkillTurns(), asked = new Map<string, string>(), castBySkill: Record<string, number> = {};
+  let actionsSeen = p.actions.length; let rejectsSeen = p.rejected.length;
+  const refusals: Record<string, number> = {};
   const sendInput = (x: number, y: number) => {
     if (x === input.x && y === input.y) return;
     input = { x, y };
@@ -643,8 +662,21 @@ async function runOne(spec: Spec, index: number) {
       };
       autoTicks++;
       if (skills.length > 0 && !skills.some(payable)) mpOutTicks++;
-      if (job === "archer") skills = archerHuntOrder(skills, lastArcher);
-      const ready = skills.flatMap((id) => {
+      for (; actionsSeen < p.actions.length; actionsSeen++) {
+        const a = p.actions[actionsSeen], id = asked.get(a.requestId);
+        if (id) { turns.acted(id); castBySkill[id] = (castBySkill[id] ?? 0) + 1; }
+      }
+      // ท่าที่ห้องปฏิเสธ: พักเหมือนเกมจริง (onRejected → AutoControl.refused)
+      for (; rejectsSeen < p.rejected.length; rejectsSeen++) {
+        const r = p.rejected[rejectsSeen], id = asked.get(r.requestId);
+        if (id) { turns.refused(id, now, r.reason); const why = `${id} ${r.reason}`; refusals[why] = (refusals[why] ?? 0) + 1; }
+      }
+      const turnScene = { turns, now, mp, maxMp, basic: config.basic, cost: (id: string) => skillOf(id)?.mpCost ?? 0,
+        cooled: (id: string) => now >= (backoff.get(id) ?? 0) && now >= (rt.skillReadyAt.get(job === "novice" ? (NOVICE_SKILL_BOOK.get(id)?.move ?? id) : trialMageCooldownId(id)) ?? 0) - 100 };
+      const buffIds = ORDER === "turns" ? buffsInTurn(allBuffs, skills, turnScene) : allBuffs;
+      if (ORDER === "turns") skills = skillsInTurn(skills, turnScene);
+      else if (job === "archer") skills = [...skills].sort((a, b) => ARCHER_HUNT_SKILLS.indexOf(a) - ARCHER_HUNT_SKILLS.indexOf(b));
+      let ready = skills.flatMap((id) => {
         if (now < (backoff.get(id) ?? 0)) return [];
         const cd = rt.skillReadyAt.get(job === "novice" ? (NOVICE_SKILL_BOOK.get(id)?.move ?? id) : trialMageCooldownId(id)) ?? 0;
         if (now < cd - 100) return [];
@@ -674,7 +706,7 @@ async function runOne(spec: Spec, index: number) {
       if (stepGoal && stepBackDone(stepGoal, stepAt, me, now)) stepGoal = undefined;
       const stepBack = STEP && job !== "warrior" ? { ranged: true, hp: me.hp, maxHp: me.maxHp, now, until: stepUntil, busy: false, goal: stepGoal,
         reachable: (a: Point, b: Point) => stepReachable(sight, water, gates, a, b) } : undefined;
-      let order: any = FIGHT !== "auto" ? (() => {
+      const plan = (): any => FIGHT !== "auto" ? (() => {
         // (G6.96) คนกดเอง: ตัวที่ไล่เราก่อน ไม่มีก็ตัวในฝูงที่ใกล้สุด · ฟันฉับเมื่อพร้อม (--fight slash) ไม่งั้นตีปกติ (ระยะ 132 เท่า AUTO)
         const near = (m: any) => Math.hypot(m.x - me.x, m.y - me.y);
         const onMe = mobs.filter((m) => room.monster(m.id)?.targetSession === sid);
@@ -690,6 +722,24 @@ async function runOne(spec: Spec, index: number) {
         mobs, drops, ready, focus, avoid: (id: string) => now < (backoff.get("avoid:" + id) ?? 0),
         clear: (q: Point) => lineOfSight(sight, me, q), water, stepBack,
       });
+      let order: any = plan();
+      const care = { now, serverNow: now, me, mp, rank: (id: string) => ranks[id] ?? 0, foe: undefined as number | undefined, clock: buffClock,
+        ready: (id: string) => now >= (rt.skillReadyAt.get(id) ?? 0) && now >= (id === "archer.burst" ? me.burstReadyAt : id === "archer.roots" ? me.rootsReadyAt : id === "archer.wing" ? me.wingReadyAt : 0) };
+      if (ORDER === "turns" && order.kind === "attack" && order.skill && buffIds.length) {
+        const rich = { ...care, mp: Infinity, foe: Math.hypot(order.target.x - me.x, order.target.y - me.y) };
+        const heal = dueHeal(buffIds, rich, config.hp)?.skill;
+        if (saveForAid(heal ?? dueBuff(buffIds, rich), order.skill, !!heal, turnScene)) { ready = []; order = plan(); }
+      }
+      if (ALL_SKILLS > 0) {
+        const heal = dueHeal(buffIds, care, config.hp)?.skill;
+        if (heal) {
+          const requestId = rid("heal");
+          asked.set(requestId, heal);
+          sdk.send(C2S.attack, { requestId, kind: "skill", skillId: heal, targetId: sid, aimX: me.x + 50, aimY: me.y });
+          buffClock.asked(heal, now);
+          sendInput(0, 0); goal = undefined; follower = undefined; await tick(1); continue;
+        }
+      }
       if (order.kind === "approach" && order.id === STEP_BACK_ID && !stepGoal) { stepGoal = order.point; stepAt = now; stepUntil = now + STEP_BACK.pauseMs; retreats++; }
       if (KITE > 0 && job !== "warrior" && order.kind !== "pickup") {
         // มอนที่กำลังไล่หรือง้างท่า (เครื่องผู้เล่นเห็น mode) และอยู่ใกล้กว่า KITE · ตัวที่ยืนเฉยไม่นับ
@@ -727,10 +777,11 @@ async function runOne(spec: Spec, index: number) {
       }
       if (buffIds.length) {
         const foe = order.kind === "attack" ? order.target : order.kind === "approach" ? mobs.find((m: any) => m.id === order.id) : undefined;
-        const buff = dueBuff(buffIds, { now, serverNow: now, me, mp, rank: (id: string) => ranks[id] ?? 0, foe: foe && Math.hypot(foe.x - me.x, foe.y - me.y), clock: buffClock,
-          ready: (id: string) => now >= (rt.skillReadyAt.get(id) ?? 0) && now >= (id === "archer.burst" ? me.burstReadyAt : id === "archer.roots" ? me.rootsReadyAt : id === "archer.wing" ? me.wingReadyAt : 0) });
+        const buff = dueBuff(buffIds, { ...care, foe: foe && Math.hypot(foe.x - me.x, foe.y - me.y) });
         if (buff) {
-          sdk.send(C2S.attack, { requestId: rid("buff"), kind: "skill", skillId: buff, aimX: foe?.x ?? me.x + 50, aimY: foe?.y ?? me.y });
+          const requestId = rid("buff");
+          asked.set(requestId, buff);
+          sdk.send(C2S.attack, { requestId, kind: "skill", skillId: buff, aimX: foe?.x ?? me.x + 50, aimY: foe?.y ?? me.y });
           buffClock.asked(buff, now);
           buffClock.acted({ moveId: buff, resolvesAt: now }, ranks[buff]);
           buffsCast[buff] = (buffsCast[buff] ?? 0) + 1;
@@ -738,7 +789,7 @@ async function runOne(spec: Spec, index: number) {
         }
       }
       // (G5.129) Cleric ดูแลตัวเองก่อนตี: ฮีลเมื่อเลือดต่ำกว่า --heal-at · โล่เมื่อมีมอนตีอยู่ · ท่ากำลังร่ายไม่แทรก
-      if (job === "cleric" && now >= rt.actionEndsAt) {
+      if (job === "cleric" && !ALL_SKILLS && now >= rt.actionEndsAt) {
         const can = (key: string) => (ranks["cleric." + key] ?? 0) > 0 && mp >= CLERIC[key].mp && now >= (rt.skillReadyAt.get("cleric." + key) ?? 0) && now >= (backoff.get("cleric." + key) ?? 0);
         const aid = me.hp * 100 < me.maxHp * HEAL_AT && can("blessing") ? "blessing" : engaged > 0 && can("shield") ? "shield" : engaged > 1 && can("temple") ? "temple" : undefined;
         if (aid) {
@@ -752,8 +803,10 @@ async function runOne(spec: Spec, index: number) {
         focus = order.target.id;
         goal = undefined; follower = undefined; sendInput(0, 0);
         const skillId = order.skill;
-        sdk.send(C2S.attack, { requestId: rid("atk"), kind: skillId ? "skill" : "basic", ...(skillId ? { skillId } : {}), aimX: order.target.x, aimY: order.target.y, targetId: order.target.id });
-        if (skillId) { backoff.set(skillId, now + 250); if (job === "archer") lastArcher = skillId; }
+        const requestId = rid("atk");
+        if (skillId) asked.set(requestId, skillId);
+        sdk.send(C2S.attack, { requestId, kind: skillId ? "skill" : "basic", ...(skillId ? { skillId } : {}), aimX: order.target.x, aimY: order.target.y, targetId: order.target.id });
+        if (skillId) { backoff.set(skillId, now + 250); }
       } else {
         if (focus && !mobs.some((m) => m.id === focus)) focus = undefined;
         if (order.kind === "pickup") {
@@ -827,12 +880,14 @@ async function runOne(spec: Spec, index: number) {
     survived: diedAt === undefined, diedAtS: diedAt === undefined ? undefined : Math.round(diedAt / 100) / 10,
     lowestHp: lowest, lowestPct: Math.round(100 * lowest / stats.maxHp), lowestAtS: Math.round(lowestAt / 1000),
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
+    dmgPerMin: Math.round(dealt.reduce((s: number, h: any) => s + h.damage + (h.absorbed ?? 0), 0) / minutes),
     hitsTaken: taken.filter((h: any) => h.damage > 0).length, dmgTaken: taken.reduce((s: number, h: any) => s + h.damage, 0), hitsDealt: dealt.length,
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes), netCoinsPerMin: Math.round((lootValue - potionCost) / minutes),
     killedTypes, avgLootPerKill: rewards.length ? Math.round(100 * avgLoot / rewards.length) / 100 : null, avgLootCoinsPerMin: Math.round(avgLoot / minutes), avgNetCoinsPerMin: Math.round((avgLoot - potionCost) / minutes),
     mpLine: config.mp, seed: SEED === undefined ? undefined : SEED + index, mpOutPct: autoTicks ? Math.round(1000 * mpOutTicks / autoTicks) / 10 : null,
     ...(SKILL_BUILD ? { build: Object.fromEntries(Object.entries(ranks).filter(([, n]) => n > 0)), buffsCast, pointsLeft: p.growths.at(-1)!.skillPoints, jobLevel: rt.growth.jobLevel } : {}),
     aids: job === "cleric" ? aids : undefined, healed: job === "cleric" ? healed : undefined, lightCasts: job === "cleric" ? lightCasts : undefined,
+    castBySkill, refusals, order: ORDER, allSkills: ALL_SKILLS || undefined,
     casts, archerMpPerMin: spec.job === "archer" ? Math.round(mpSpent / minutes) : undefined,
     potionsUsed: Object.fromEntries([...usedBy].map(([id, n]) => [id.slice(7), n])), potionsLeft,
     kite: KITE, kiteSteps: kites, retreat: STEP ? "auto" : RETREAT?.join(",") ?? "", retreats,

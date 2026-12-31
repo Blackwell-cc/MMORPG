@@ -18,6 +18,7 @@ import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, hu
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { BuffClock, dueBuff, dueHeal, instantBuff, type Friend } from "../logic/auto-buff.ts";
+import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../logic/skill-turns.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, endingStep, releaseStalled, type AutoEnding, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
@@ -75,8 +76,6 @@ interface Host {
   feet(): Point | undefined;
   /** (G12.22) ขอเก็บชิ้นนี้ไปแล้ว (รอคำตอบ หรือได้แล้วและกำลังหายจากพื้น) */
   requested(dropId:string):boolean;
-  /** (G12.14) Archer: สกิลที่ยิงไปล่าสุด (ท่าไม่มีคูลดาวน์ผลัดกัน) */
-  lastArcherSkill?():string|undefined;
   /** (G6.85) Archer และ Mage: ส่งหรือร่ายสกิล (ไม่ใช่ยิงธรรมดา) ค้างอยู่ · ไม่ส่งมา = ไม่ค้าง */
   castBusy?():boolean;
   /** (G12.20) เป้าล่าของเควสหลักที่ตามอยู่ (ยังไม่ครบ) · ไม่มี = เลือกตัวใกล้สุดเหมือนเดิม */
@@ -208,7 +207,19 @@ export class AutoControl {
   /** (G12.23) ท่าของเราที่เซิร์ฟเวอร์ยืนยัน (กดเองหรือ AUTO): จำเวลาบัฟที่ห้องไม่ได้ส่งมา · ห้องใหม่ = บัฟเดิมหมด */
   acted(e:{moveId:string; resolvesAt:number}) {
     this.buffRoom();
+    this.turnsOwner();
+    this.turns.acted(e.moveId);
     this.buffs.acted(e, this.host.read().ranks?.[e.moveId]);
+  }
+  /** (G12.36) ท่าไหนไม่ได้ใช้นานสุด (กดเองหรือ AUTO) · ห้องใหม่หรือเปลี่ยนอาชีพ = เริ่มนับใหม่ */
+  private readonly turns = new SkillTurns();
+  private turnsOwner() {
+    const me = this.host.read().me;
+    this.turns.own([this.host.sessionId?.(), me?.novice, me?.mageTrial, me?.clericTrial, me?.archerTrial, me?.assassinTrial].map(v => v || "").join("|"));
+  }
+  /** (G12.35) ห้องปฏิเสธท่านี้ (เช่น ไม่มีที่ว่างหลังเป้า) */
+  refused(skillId:string | undefined, reason:string) {
+    if (this.run && skillId) this.turns.refused(skillId, performance.now(), reason);
   }
   private buffRoom() {
     const session = this.host.sessionId?.();
@@ -223,7 +234,7 @@ export class AutoControl {
   /** ค่าตั้งที่ล่าไม่ได้ (ใช้ตอนเริ่ม ตอนติ๊กในหน้าต่าง และระหว่างล่า) · ไม่มีปัญหา = undefined */
   private problem(config:AutoChoice, cur:Situation):string|undefined {
     const h = this.host;
-    const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks,!!cur.me?.archerTrial,h.lastArcherSkill?.());
+    const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks);
     const error = canHunt(config, skills);
     if (error) return error;
     if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
@@ -513,12 +524,16 @@ export class AutoControl {
       this.win.setRunning(true);
     }
     const only = !!r.ending || !!pause;
-    const skills = huntingSkills(only ? defendChoice(c, gate) : c,h.potions.slots.entries(),ranks,!!me.archerTrial,h.lastArcherSkill?.());
+    const skills = huntingSkills(only ? defendChoice(c, gate) : c,h.potions.slots.entries(),ranks);
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
     // (G3.12) หุ่นวัดดาเมจในเมืองไม่ใช่เป้าของ AUTO
     state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0 && !isTownDummy(m)) mobs.push(m); });
-    const ready = skills.flatMap(id => {
+    // (G12.36) เรียงตามท่าที่ไม่ได้ใช้นานสุด และเก็บมานาให้ท่าที่ถึงคิว (skill-turns.ts)
+    this.turnsOwner();
+    const turnScene = {turns:this.turns,now,mp,maxMp,basic:c.basic,cost:(id:string)=>skillMpOf(id),
+      cooled:(id:string)=>ranged ? h.rangedSkillReady(id) || h.offCooldown(id) : h.available(skillMoveOf(id))};
+    let ready = skillsInTurn(skills, turnScene).flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
@@ -573,11 +588,20 @@ export class AutoControl {
       if (r.focus) { h.act(order, now); delete r.focus; }
       return;
     }
+    // (G12.36) ฮีลหรือบัฟที่ถึงเวลาแต่มานาไม่พอ: ไม่ให้ท่าโจมตีกินมานาก่อน ตีธรรมดาระหว่างรอ
+    this.buffRoom();
+    const buffs = buffsInTurn(autoBuffs(c,h.potions.slots.entries(),ranks), skills, turnScene);
+    const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id),clock:this.buffs};
+    if (order.kind === "attack" && order.skill) {
+      const rich = {...care,mp:Number.POSITIVE_INFINITY,foe:distance(me,order.target)};
+      const heal = dueHeal(buffs, rich, c.hp)?.skill;
+      if (saveForAid(heal ?? dueBuff(buffs, rich), order.skill, !!heal, turnScene)) {
+        ready = [];
+        order = plan(only || starved);
+      }
+    }
     r.loot = keepPhase(r.loot, order, r.focus);
     // (G5.128) Cleric: ฮีลตัวเองหรือเพื่อนก่อนเรื่องอื่น (เดินเก็บของ ถอย หรือไม่มีมอนก็ฮีล)
-    this.buffRoom();
-    const buffs = autoBuffs(c,h.potions.slots.entries(),ranks);
-    const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id),clock:this.buffs};
     const team: Friend[] = [];
     if (buffs.some(id => HEAL_SKILLS.has(id))) state.players?.forEach((q,sid) => {
       if (q.id !== me.id && q.hp > 0 && h.party.isMember(q.id)) team.push({id:sid,hp:q.hp,maxHp:q.maxHp,away:distance(me,q),clear:lineOfSight(sight,me,q)});

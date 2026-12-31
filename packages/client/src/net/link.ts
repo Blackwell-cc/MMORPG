@@ -201,6 +201,8 @@ export interface GameLink {
   /** คืน false เมื่อยังไม่ได้เชื่อมต่อ (ไม่ได้ส่ง) */
   sendInput(msg: InputMessage): boolean;
   sendAttack(msg: AttackMessage): boolean;
+  /** (G12.35) คำขอนี้ใช้สกิลไหน · undefined = ตีธรรมดาหรือนานแล้ว */
+  skillOfRequest?(requestId: string): string | undefined;
   cancelMage?(): void;
   sendPickup(msg: PickupMessage): boolean;
   /** คุยกับ NPC หรือเปิดกระดาน เซิร์ฟเวอร์ตรวจระยะเอง ส่งซ้ำด้วย requestId เดิมได้คำตอบเดิม */
