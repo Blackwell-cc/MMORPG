@@ -58,5 +58,5 @@ test("wiring: reasons the character can still fight through finish first; the pl
   assert.match(src, /if \(supplies\.stop\) this\.finish\(supplies\.stop, now\);/);
   for (const why of ["หยุดล่าแล้ว", "ตัวละครล้ม", "ออกจากพื้นที่ล่า"]) assert.match(src, new RegExp(`this\\.stop\\("${why}"\\)`), why);
   assert.match(src, /if \(endingStep\(r\.ending, [^\n]+\) return this\.stop\(r\.ending\.why\);/);
-  assert.match(src, /const starved = !c\.basic && [^\n]+mp < skillMpOf\(id\)\);/);
+  assert.match(src, /const starved = !c\.basic && [^\n]+mp < skillMpOf\(id, ranks\)\);/);
 });
