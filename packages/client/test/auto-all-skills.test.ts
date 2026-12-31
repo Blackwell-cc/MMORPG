@@ -16,6 +16,7 @@ import { HOTBAR_SLOTS } from "@upclass/shared/hotbar.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { noviceCombat, noviceMpRegen } from "@upclass/shared/rules/novice.ts";
 import { AUTO_DEFAULT, autoBuffs, autoSkillOk, huntingSkills, huntOrder, huntSupplies, movesCaster, type AutoChoice } from "../src/logic/auto-hunt.ts";
+import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import { BuffClock, dueBuff, dueHeal, instantBuff } from "../src/logic/auto-buff.ts";
 import type { HotbarLayout } from "../src/logic/hotbar-items.ts";
 import { skillMoveOf, skillMpOf } from "../src/logic/novice-tree.ts";
@@ -52,7 +53,8 @@ function fight(job: NoviceClass, plan: Plan) {
     readyAt.set(keyOf(id), now + skillCooldownMs(id, ranks));
     if (!instantBuff(id)) busy = now + durationOf(id, ranks[id]!);
     casts[id]! += 1;
-    turns.acted(skillMoveOf(id));
+    // บัฟทันทีของ Archer ห้องส่งเป็นสถานะ ไม่มีข้อความท่า (FieldRoom): คิวไม่รู้ว่าใช้ไปแล้ว
+    if (!instantBuff(id) || id === NOVICE_BREATH) turns.acted(skillMoveOf(id));
     clock.acted({ moveId: id, resolvesAt: now }, ranks[id]);
   };
   for (let now = 1000; now < 1000 + (plan.time ?? TIME); now += STEP) {
