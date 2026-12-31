@@ -1013,12 +1013,14 @@ export class FieldScene extends Phaser.Scene {
       selfName: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.name : undefined) ?? "",
       // (G11.61) อาชีพ ทรง และชุดจริงของคนในแมพนี้
       inRoom: (match) => {
-        let found: { avatar: string; level: number; inParty: boolean } | undefined;
+        let found: { avatar: string; level: number; inParty: boolean; guildName: string } | undefined;
         this.link.state?.players?.forEach((p) => {
-          if (!found && match({ playerId: p.id, name: p.name })) found = { avatar: avatarOfPlayer(p), level: p.level, inParty: p.inParty === true };
+          if (!found && match({ playerId: p.id, name: p.name })) found = { avatar: avatarOfPlayer(p), level: p.level, inParty: p.inParty === true, guildName: p.guild ?? "" };
         });
         return found;
       },
+      canGuildInvite: () => this.guild?.canInvite === true,
+      guildInvite: (name) => this.guild?.invitePlayer(name),
       serverNow: () => this.serverNow,
       mapName: (id) => mapNameOf(id),
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
