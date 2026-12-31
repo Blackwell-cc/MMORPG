@@ -21,14 +21,14 @@ import { wardCapPct } from "@upclass/shared/rules/cleric-stats.ts";
 export const TH_PENDING = "(ยังไม่มีผล)";
 
 type CombatKey = "atk" | "def" | "matk" | "mdef" | "maxHp" | "critPct" | "maxMp"
-  | "attackSpeedPct" | "dodgePct" | "critDamagePct" | "penetrationPct" | "castSpeedPct" | "hpRegen";
+  | "attackSpeedPct" | "dodgePct" | "critDamagePct" | "penetrationPct" | "magicPenetrationPct" | "castSpeedPct" | "hpRegen";
 /** (G4.32) carry = น้ำหนักที่แบกได้ (rules/bag-weight.ts) ไม่อยู่ในค่าพลังต่อสู้ คิดจาก STR รวมอุปกรณ์ */
 /** (G5.129) wardCap = เพดานโล่ที่ Cleric สร้าง (rules/cleric-stats.ts) คิดจาก VIT รวมอุปกรณ์ เฉพาะ Cleric */
 export type PreviewKey = CombatKey | "carry" | "wardCap";
 // (G4.29 · แชมป์ ทีม G 23 ธ.ค.) ค่าใหม่ของ G4.28 (ทาง Novice เท่านั้น ตัวละครแบบเดิมไม่มีค่าเหล่านี้ จึงไม่มีบรรทัดเพิ่ม)
-const KEYS: readonly CombatKey[] = ["atk", "def", "matk", "mdef", "maxHp", "hpRegen", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"];
+const KEYS: readonly CombatKey[] = ["atk", "def", "matk", "mdef", "maxHp", "hpRegen", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "magicPenetrationPct", "castSpeedPct"];
 /** ค่าที่เป็นร้อยละ: ทาง Novice แสดง % ต่อท้าย (ตัวละครแบบเดิมคงข้อความเดิม) */
-const PCT = new Set<PreviewKey>(["critPct", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"]);
+const PCT = new Set<PreviewKey>(["critPct", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "magicPenetrationPct", "castSpeedPct"]);
 
 
 /** แถวในหน้าต่าง (MDEF ยังไม่มีแถว แสดงในคำแนะนำของปุ่ม + เท่านั้น) */
@@ -44,6 +44,8 @@ export const PREVIEW_ROW: Readonly<Record<PreviewKey, CombatRowId | undefined>> 
   dodgePct: undefined,
   critDamagePct: undefined,
   penetrationPct: "stat-hit",
+  // (G4.53) ช่องเดียวกัน: แสดงค่าที่อาชีพนี้ใช้ อีกค่าเป็น unused
+  magicPenetrationPct: "stat-hit",
   castSpeedPct: undefined,
   hpRegen: undefined,
   carry: undefined,
@@ -62,6 +64,7 @@ const LABEL: Record<PreviewKey, string> = {
   dodgePct: "โอกาสหลบ",
   critDamagePct: "ความแรงคริติคอล",
   penetrationPct: "เจาะเกราะ",
+  magicPenetrationPct: "เจาะเกราะเวท",
   castSpeedPct: "ร่ายเวทไว",
   hpRegen: "ฟื้นเลือด",
   carry: "น้ำหนักที่แบกได้",
@@ -142,7 +145,8 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
   const before = calc(src, from);
   const after = calc(src, plus(from, add));
   const novice = src.combat.profile === "novice";
-  const other = (noviceClassOf(src.jobId) === "mage" || src.jobId==="cleric") ? "atk" : "matk";
+  // (G4.53) อาชีพเวทไม่ใช้พลังโจมตีกับเจาะเกราะ อาชีพอื่นไม่ใช้พลังโจมตีเวทกับเจาะเกราะเวท
+  const other: readonly PreviewKey[] = noviceClassOf(src.jobId) === "mage" || src.jobId === "cleric" ? ["atk", "penetrationPct"] : ["matk", "magicPenetrationPct"];
   const lines = KEYS.flatMap((key) => {
     const a=after[key], b=before[key];
     if (typeof a !== "number" || typeof b !== "number" || a === b) return [];
@@ -150,7 +154,7 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
     if (novice && PCT.has(key)) line.unit = "%";
     if (key === "hpRegen") line.unit = "/วิ";
     if (novice && !noviceLive(key)) line.pending = true;
-    if (novice && key === other) line.unused = true;
+    if (novice && other.includes(key)) line.unused = true;
     return [line];
   });
   const carry = novice ? bagCapacity(from.str + Math.max(0, Math.floor(add.str ?? 0))) - bagCapacity(from.str) : 0;
@@ -165,7 +169,7 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
 /** (G4.29) ชื่อสั้นสำหรับบรรทัดคำแนะนำใต้แถวค่าเมื่อข้อความเต็มยาวเกินบรรทัด (ข้อความเต็มยังอยู่ในคำแนะนำของปุ่ม) */
 const SHORT: Record<PreviewKey, string> = {
   atk: "โจมตี", def: "ป้องกัน", matk: "โจมตีเวท", mdef: "ป้องกันเวท", maxHp: "HP", maxMp: "MP", critPct: "คริ",
-  critDamagePct: "แรงคริ", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว", hpRegen: "ฟื้น", carry: "แบก", wardCap: "โล่",
+  critDamagePct: "แรงคริ", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", magicPenetrationPct: "เจาะเวท", castSpeedPct: "ร่ายไว", hpRegen: "ฟื้น", carry: "แบก", wardCap: "โล่",
 };
 /** แบบสั้น เช่น "โจมตี +1 · HP +4" · ค่าที่ยังไม่มีผลไม่ใส่ (บอกในข้อความเต็ม) · (G4.36) ฟื้นเลือดขึ้นทีละ 0.04 บอกในข้อความเต็มและหน้ารายละเอียด */
 export function previewShort(lines: readonly PreviewLine[]): string {

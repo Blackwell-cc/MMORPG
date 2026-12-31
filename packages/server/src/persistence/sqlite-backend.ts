@@ -5,6 +5,7 @@ import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import {rollForestQuality as rollExchange} from "@upclass/shared/data/meadow-quality.ts";
 import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
+import { MailboxLedger, MailBagFull } from "./mailbox-ledger.ts";
 import { BOOST_KINDS, boostId, withPack } from "@upclass/shared/boosts.ts";
 import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
@@ -186,6 +187,7 @@ class SqliteSaveBackend implements SaveBackend {
   readonly parties: SqlitePartyStore;
   readonly #db: DatabaseSync;
   readonly boosts: BoostLedger;
+  readonly mailbox: MailboxLedger;
   readonly #q: Statements;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
   readonly #friends: FriendStatements;
@@ -292,6 +294,14 @@ class SqliteSaveBackend implements SaveBackend {
       if(this.#tooHeavy(id,gift,rules(gift[0]!.itemTypeId)))throw new GiftFull();
       for(const {itemTypeId} of gift)if(!this.#addManyToBag(id,itemTypeId,1,rules(itemTypeId)))throw new GiftFull();
     }, Date.now, daily);
+    this.mailbox = new MailboxLedger(db, fn => this.#transaction("mailbox", fn), (id, items, coins) => {
+      const rules = options.giftRules ?? boostRules();
+      if (items.length && this.#tooHeavy(id, items, rules(items[0]!.itemTypeId))) throw new MailBagFull();
+      for (const item of items) {
+        if (!this.#addManyToBag(id, item.itemTypeId, item.qty, rules(item.itemTypeId))) throw new MailBagFull();
+      }
+      if (coins) this.#addCoins(id, coins);
+    });
     this.#timing = options.commitTiming;
     if (this.#timing) {
       // ไฟล์ -shm มีแล้วหลังเปิดแบบ WAL และ migrate · อ่านไม่ได้ = วัดแต่เวลา

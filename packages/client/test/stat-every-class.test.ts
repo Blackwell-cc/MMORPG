@@ -32,8 +32,8 @@ const RAISES: Record<NoviceClass, Record<StatId, string[]>> = {
   warrior: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
   assassin: { str: ["atk", "carry"], agi: ["atk", "attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["penetrationPct"], luk: ["critPct", "critDamagePct"] },
   archer: { str: ["atk", "carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["maxMp"], dex: ["atk", "penetrationPct"], luk: ["critPct", "critDamagePct"] },
-  mage: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
-  cleric: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen", "wardCap"], int: ["matk", "maxMp"], dex: ["penetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
+  mage: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen"], int: ["matk", "maxMp", "magicPenetrationPct"], dex: ["magicPenetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
+  cleric: { str: ["carry"], agi: ["attackSpeedPct", "dodgePct"], vit: ["def", "maxHp", "hpRegen", "wardCap"], int: ["matk", "maxMp", "magicPenetrationPct"], dex: ["magicPenetrationPct", "castSpeedPct"], luk: ["critPct", "critDamagePct"] },
 };
 
 test("G4.32 ทุกอาชีพ ทุกค่า: +1 เปลี่ยนเลขที่มีผลจริง และหน้าต่างบอกครบก่อนกด", () => {

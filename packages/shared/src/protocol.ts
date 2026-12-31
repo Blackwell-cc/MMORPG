@@ -1212,6 +1212,8 @@ export interface CombatStatsView {
   dodgePct?: number;
   critDamagePct?: number;
   penetrationPct?: number;
+  /** (G4.53) เจาะเกราะเวท: ใช้แทน penetrationPct เมื่อตีด้วย matk (Mage และ Cleric) */
+  magicPenetrationPct?: number;
   castSpeedPct?: number;
   /** (G4.36) สาย Novice เท่านั้น: เลือดที่ฟื้นต่อวินาทีระหว่างสู้ (ตอนพัก × NOVICE.hpRegenRest) */
   hpRegen?: number;

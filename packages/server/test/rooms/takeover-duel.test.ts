@@ -9,6 +9,7 @@ import { INTERACT, INTERACTION_STATE, type InteractionEvent } from "@upclass/sha
 import { createServer } from "../../src/app.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+import { SPAR } from "@upclass/shared/sparring.ts";
 import { createSpar, DuelSeat } from "../../src/social/sparring.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { bootFreePort } from "./boot-free-port.ts";
@@ -46,16 +47,17 @@ test("G11.57 น้ำค้างระหว่างประลองคื�
   s.archerTrial = true;
   s.hp = 50;
   const view = { sessionId: p.sessionId, playerId: rt.playerId, maxHp: s.maxHp, x: s.x, y: s.y } as any;
-  const duel = new DuelSeat(createSpar(room["now"], view, { ...view, sessionId: "rival" }), 0);
+  const duel = new DuelSeat(createSpar(room["now"] - SPAR.countdown, view, { ...view, sessionId: "rival" }), 0);
   duel.self.hp = 30;
   room["duels"].set(rt, duel);
   const heal = Math.ceil(s.maxHp * DEW_RESTORE.hpPct / 100);
   const drop = () => { const hit = {} as HitEvent; room["applyDew"](rt, { dewEvery: 1 } as any, hit); return hit.dew; };
-  assert.equal(drop()!.hp, heal);
-  assert.deepEqual([duel.self.hp, s.hp], [30 + heal, 50]);
+  const scaled = Math.max(1, Math.round(heal * SPAR.pvpMultiplier)); // (G11.98) ลดตามสัดส่วนดาเมจประลอง
+  assert.equal(drop()!.hp, scaled);
+  assert.deepEqual([duel.self.hp, s.hp], [30 + scaled, 50]);
   room["duels"].delete(rt);
   assert.equal(drop()!.hp, heal);
-  assert.deepEqual([duel.self.hp, s.hp], [30 + heal, 50 + heal]);
+  assert.deepEqual([duel.self.hp, s.hp], [30 + scaled, 50 + heal]);
 });
 
 test("G11.57 เพิ่งตีหรือโดนมอนตีใน 5 วินาที: ชวนและตอบรับประลองไม่ได้ · ตีลมไม่นับ", async () => {

@@ -24,6 +24,10 @@ export const COMBAT_ROW_LABELS: Record<CombatRowId, string> = {
 
 /** (G4.32) ทาง Novice: ช่องที่เคยว่าง ("ความแม่นยำ —") แสดงเจาะเกราะ ค่าที่ DEX เพิ่มจริง */
 const PENETRATION_LABEL = "เจาะเกราะ";
+/** (G4.53) Mage และ Cleric ตีด้วยเวท: ช่องเดียวกันแสดงเจาะเกราะเวท */
+const MAGIC_PENETRATION_LABEL = "เจาะเกราะเวท";
+/** (G4.53) แต้มไหนเพิ่มเจาะเกราะเวท */
+export const MAGIC_PENETRATION_BY = `DEX +1 → +${NOVICE.penetrationPerDex}% · INT +1 → +${NOVICE.magicPenetrationPerInt}% (สูงสุด ${NOVICE.penetrationCap}%)`;
 /** (G4.32) พลังโจมตีของ Archer มีครึ่งแต้มได้ (STR 1 แต้ม = 0.5) · เต็มจำนวนไม่มีทศนิยม */
 const power = (n: number): string => Number.isInteger(n) ? formatCount(n) : `${formatCount(n)}.${Math.round((n - Math.floor(n)) * 10)}`;
 
@@ -67,11 +71,12 @@ export function atkHint(jobId?: string): string {
 export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, jobId?: string): CombatRow[] {
   const novice = combat?.profile === "novice", mage = jobId === "mage" || jobId === "cleric";
   const hp = maxHp ?? combat?.maxHp;
+  const pen = mage ? combat?.magicPenetrationPct : combat?.penetrationPct;
   const values: Record<CombatRowId, string> = {
     "stat-atk": combat ? power(combat.atk) : "—",
     "stat-def": combat ? formatCount(combat.def) : "—",
     "stat-matk": combat ? formatCount(combat.matk) : "—",
-    "stat-hit": novice && combat.penetrationPct !== undefined ? `${combat.penetrationPct}%` : "—",
+    "stat-hit": novice && pen !== undefined ? `${pen}%` : "—",
     "stat-crit": combat ? `${combat.critPct}%` : "—",
     // (G4.29) ทาง Novice: ความเร็วโจมตีจากเซิร์ฟเวอร์ (100% = ปกติ · AGI เพิ่ม) · แบบเดิมยังไม่มีระบบนี้
     "stat-aspd": combat?.profile === "novice" && combat.attackSpeedPct !== undefined ? `${combat.attackSpeedPct}%` : "—",
@@ -80,13 +85,13 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, 
   const notYet = (key: string) => noviceLive(key) ? "" : " · ยังไม่มีผลในเกม";
   return COMBAT_ROW_IDS.map((id) => ({
     id,
-    label: novice && id === "stat-hit" ? PENETRATION_LABEL : COMBAT_ROW_LABELS[id],
+    label: novice && id === "stat-hit" ? mage ? MAGIC_PENETRATION_LABEL : PENETRATION_LABEL : COMBAT_ROW_LABELS[id],
     value: values[id],
     hint: !combat ? "" : novice ? ({
       "stat-atk":mage ? "อาชีพนี้ตีด้วยพลังโจมตีเวท ค่านี้จึงไม่มีผล" : atkHint(jobId),
       "stat-def":"คะแนนลดดาเมจตามสัดส่วน · VIT +1 → DEF +1",
       "stat-matk":jobId === "cleric" ? "INT +1 → MATK +1 และ MP สูงสุด +2 · เพิ่มทั้งดาเมจแสง ฮีล และโล่" : mage || !jobId ? "INT +1 → MATK +1 และ MP สูงสุด +2" : "อาชีพนี้ตีด้วยพลังโจมตี ค่านี้จึงไม่มีผล · INT เพิ่ม MP สูงสุด +2",
-      "stat-hit":`DEX +1 → +${NOVICE.penetrationPerDex}% (สูงสุด ${NOVICE.penetrationCap}%) · ไม่นับเกราะมอนส่วนนี้ ตีแรงขึ้น`,
+      "stat-hit":mage ? `${MAGIC_PENETRATION_BY} · ไม่นับเกราะเวทมอนส่วนนี้ ตีแรงขึ้น` : `DEX +1 → +${NOVICE.penetrationPerDex}% (สูงสุด ${NOVICE.penetrationCap}%) · ไม่นับเกราะมอนส่วนนี้ ตีแรงขึ้น`,
       // (G4.29) ค่าใหม่ของ G4.28: บอกแต้มที่เพิ่ม และค่าที่เซิร์ฟเวอร์ยังไม่ใช้ (logic/novice-live.ts)
       "stat-crit":`LUK +1 → +${NOVICE.critPerLuk}% (สูงสุด ${NOVICE.critCap}%)${notYet("critPct")} · ตีแรง ${noviceLive("critDamagePct") ? `${combat.critDamagePct ?? 150}% (LUK +1 → +${NOVICE.critDamagePerLuk}%)` : "×1.5"}`,
       "stat-aspd":`AGI +1 → +${NOVICE.attackSpeedPerAgi}% (สูงสุด +${NOVICE.attackSpeedCap}%) · ${noviceLive("attackSpeedPct") ? "ตีธรรมดาและสกิลที่ไม่มีคูลดาวน์เร็วขึ้น" : "ยังไม่มีผลในเกม"}`,

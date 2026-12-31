@@ -1380,7 +1380,7 @@ export class V88Windows {
     if (!st.sheet.hidden && preview) {
       const add = {...this.plan};
       if (hover) add[hover]++;
-      renderDetails(st.body,preview,add,role,this.growth?.maxMp ?? 0);
+      renderDetails(st.body,preview,add,role,this.growth?.maxMp ?? 0,gear.stats);
     }
     const GEAR_ROW: Partial<Record<CombatRowId, number>> = { "stat-atk": gear.atk, "stat-def": gear.def, "stat-matk": gear.matk, "stat-maxhp": gear.hp, "stat-crit": (gear.bonus?.crit ?? 0) / 100 };
     for (const r of combatRows(this.growth?.combat, this.stats?.maxHp, this.growth?.jobId)) {
@@ -1391,7 +1391,7 @@ export class V88Windows {
       // (G4.29) ทาง Novice แสดงความเร็วโจมตีเป็น % จากเซิร์ฟเวอร์ (AGI เพิ่ม) · แบบเดิมแสดงครั้งต่อวินาทีเหมือนเดิม
       const noviceRow = this.growth?.combat?.profile === "novice";
       b.textContent = r.id === "stat-aspd" && preview && !noviceRow ? basicCycle(role).perSecond.toFixed(2)+" /วิ" : r.value;
-      const line = lines.find((l) => PREVIEW_ROW[l.key] === r.id);
+      const at = lines.filter((l) => PREVIEW_ROW[l.key] === r.id), line = at.find((l) => !l.unused) ?? (r.id === "stat-hit" ? undefined : at[0]);
       st.combatGain[r.id].textContent = line ? ` ${signed(line.delta)}${line.unit ?? ""}` : "";
       st.combatGain[r.id].classList.toggle("preview", !!line && !!hover);
       const fromGear = GEAR_ROW[r.id] ?? 0;

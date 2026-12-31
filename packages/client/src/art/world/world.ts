@@ -1299,6 +1299,8 @@ export class ArtWorld implements WorldRenderer {
         if (this.shieldNumbers.length > 24) this.shieldNumbers.shift();
         if (!spec.amount) return;
       }
+      // (G11.49) ประลองคิดเพดานดาเมจรวมทั้งท่า จังหวะหลังจึงมาเป็น 0 (หรือโล่รับไว้หมด): ไม่ขึ้นเลข 0 และไม่ลบเลขของจังหวะก่อนที่ยังลอยอยู่
+      if (spec.amount <= 0) return;
       // (G15.42) เลข "−N" ของ Codex (paintWarriorHurt) วาดที่ y − 93 ขนาด 42 px ทับป้ายชื่อตัวเอง: ส่ง y ที่ยกพ้นป้ายชื่อและป้ายมอนข้าง ๆ
       // (G15.44) ยกไม่เกินเพดานและไม่เริ่มใต้ HUD เหมือนเลขของมอน
       const hurt = placeNumber(readout, p.y - 93, 80, 32, this.numberObstacles(now, readout, 200), { maxLift: NUMBER_MAX_LIFT, side: numberSides(80), hud: this.numberHud(), rise: 37 });

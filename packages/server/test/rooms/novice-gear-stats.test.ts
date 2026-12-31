@@ -274,7 +274,7 @@ test("G7.108 MDEF จากอุปกรณ์ (วันนี้ยังไ
   assert.equal(worn.stats!.int, bare.stats!.int + 3);
   const src: PreviewSource = { level: 10, jobId: worn.jobId!, stats: worn.stats!, skillRanks: {}, combat: worn.combat!, gear: gearCombat(gear) };
   assert.equal(previewInSync(src), true, "window = server with gear MDEF");
-  assert.deepEqual(statPreview(src, { int: 1 }).map((l) => [l.key, l.delta]), [["matk", 1], ["mdef", 1], ["maxMp", NOVICE.mpPerInt]]);
+  assert.deepEqual(statPreview(src, { int: 1 }).map((l) => [l.key, l.delta]), [["matk", 1], ["mdef", 1], ["maxMp", NOVICE.mpPerInt], ["magicPenetrationPct", NOVICE.magicPenetrationPerInt]]);
   seat.setGear(emptyGearTotals());
   assert.deepEqual(shown(seat.snapshot(10)), shown(bare), "off = before");
 });

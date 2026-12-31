@@ -15,7 +15,8 @@ import type { PartyRoomLink, SeatView } from "../party/party-service.ts";
 import { getServices } from "../services.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { exchange, tradable, tradeGear, validCoins } from "./exchange.ts";
-import { createSpar, advanceSpar, DuelSeat } from "./sparring.ts";
+import { SPAR } from "@upclass/shared/sparring.ts";
+import { createSpar, advanceSpar, finishSpar, DuelSeat } from "./sparring.ts";
 import { LIVE_CHAT_BLOCKS } from "./social-service.ts";
 import { logRoomError } from "../rooms/room-safety.ts";
 
@@ -40,6 +41,7 @@ const stepFailed = (err: unknown) => logRoomError("interaction.tick", err);
 const snapshot = (id: string) => inventorySnapshot(getServices(), id);
 /** (G11.55) ผู้รับปฏิเสธหรือไม่ตอบ: คนเดิมชวนคนเดิมซ้ำได้หลังเท่านี้ */
 export const ASK_AGAIN_MS = 30_000;
+const GONE = "ยุติรายการแล้ว • ผู้เล่นไม่อยู่ใกล้กันหรือไม่พร้อม";
 const FIGHTING = "เพิ่งสู้กับมอนสเตอร์ • รอ 5 วินาทีแล้วลองใหม่";
 interface Deps {
   snapshot: typeof snapshot;
@@ -116,7 +118,14 @@ export class PlayerInteractions {
   private askLater(s: Session) {
     this.cooldown.set(pairKey(...s.players), this.deps.now() + ASK_AGAIN_MS);
   }
+  /** (G11.99) จบประลองโดยยังไม่ได้ตัดสินด้วยเลือด: ประกาศผลเหมือนกันทุกแบบ */
+  private concede(s: Session, loser: 0 | 1, by: "surrender" | "left") {
+    finishSpar(s.spar!, loser === 0 ? 1 : 0, by, this.deps.now());
+    this.advance(s);
+  }
   private valid(s: Session, seats: Player[]) {
+    // ช่วงประกาศผล: ผลออกแล้ว อีกฝ่ายจะหลุดหรือออกไปก็ปล่อยให้ประกาศจนครบเวลา
+    if (s.spar?.done !== undefined) return true;
     if (this.deps.now() >= s.end) {
       if (s.phase === "invite") this.askLater(s);
       this.close(s, "หมดเวลาแล้ว");
@@ -127,12 +136,22 @@ export class PlayerInteractions {
       !a ||
       !b ||
       !usable(a) ||
-      !usable(b) ||
+      !usable(b)
+    ) {
+      const ready = [a, b].map((p) => !!p && usable(p));
+      if (s.phase === "duel" && ready[0] !== ready[1]) {
+        this.concede(s, ready[0] ? 1 : 0, "left");
+        return false;
+      }
+      this.close(s, GONE);
+      return false;
+    }
+    if (
       (!s.duel && !near(a, b)) ||
       this.deps.blocked(a.playerId, b.playerId) ||
       this.deps.blocked(b.playerId, a.playerId)
     ) {
-      this.close(s, "ยุติรายการแล้ว • ผู้เล่นไม่อยู่ใกล้กันหรือไม่พร้อม");
+      this.close(s, GONE);
       return false;
     }
     s.players = [a,b];
@@ -144,10 +163,16 @@ export class PlayerInteractions {
   }
   private advance(s: Session) {
     if (!s.spar) return;
-    advanceSpar(s.spar, this.deps.now());
-    const winner = s.spar.winner;
-    if (winner !== null) this.close(s, winner === "draw" ? "ประลองเสมอกัน" : s.players[winner].name + " ชนะการประลอง");
-    else this.publish(s);
+    const now = this.deps.now();
+    advanceSpar(s.spar, now);
+    const { winner, done, by } = s.spar;
+    if (winner === null || done === undefined) return this.publish(s);
+    // ได้ผลแล้ว: ล้างผลควบคุม เดินในวงได้ แต่ตีและเสียเลือดไม่ได้ (DuelSeat.ready)
+    for (const seat of s.duel ?? []) seat.stunUntil = seat.rootUntil = seat.slowUntil = 0;
+    if (now < done + SPAR.result) return this.publish(s);
+    if (winner === "draw") return this.close(s, "ประลองเสมอกัน");
+    const name = s.players[winner].name, loser = s.players[winner === 0 ? 1 : 0].name;
+    this.close(s, by === "surrender" ? loser + " ยอมแพ้ • " + name + " ชนะ" : by === "left" ? loser + " ออกจากการประลอง • " + name + " ชนะ" : name + " ชนะการประลอง");
   }
   tick(failed?: (err: unknown) => void) {
     const seats = [...this.link.seats()];
@@ -235,15 +260,15 @@ export class PlayerInteractions {
     if (!s || m.id !== s.id || s.phase === "committing" || !this.valid(s, seats)) return;
     const me = s.players[0].sessionId === sid ? 0 : 1;
     if (m.action === "cancel") {
+      if (s.phase === "duel") {
+        if (s.spar?.done === undefined) this.concede(s, me, "surrender");
+        return;
+      }
       if (s.phase === "invite" && me === 1) this.askLater(s);
       return this.close(
         s,
         p.name +
-          (s.phase === "duel"
-            ? " ยอมแพ้ • " + s.players[1 - me]!.name + " ชนะ"
-            : s.phase === "invite" && me === 1
-              ? " ปฏิเสธคำเชิญ"
-              : " ยกเลิกรายการแล้ว"),
+          (s.phase === "invite" && me === 1 ? " ปฏิเสธคำเชิญ" : " ยกเลิกรายการแล้ว"),
       );
     }
     if (m.action === "accept" && me === 1 && s.phase === "invite") {
