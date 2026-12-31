@@ -41,7 +41,7 @@ import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
 import { touchMode } from "../../logic/touch-mode.ts";
-import { COMPACT_STATUS, menuPlace, NO_INSETS, noteBeside, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
+import { COMPACT_STATUS, menuPlace, NO_INSETS, noteBeside, sparResult, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
 import { TouchHudBar } from "../../ui/touch-hud-bar.ts";
 import { TouchChat } from "../../ui/touch-chat.ts";
 import { countsUnread } from "../../logic/chat-unread.ts";
@@ -1707,6 +1707,8 @@ export class ArtHud implements HudView {
       "--spx": px(T.spar.x), "--spy": px(T.spar.y), "--spw": px(T.spar.w), "--sph": px(T.spar.h),
       "--nsx": px(T.notesSpar.x), "--nsy": px(T.notesSpar.y), "--nsw": px(T.notesSpar.w), "--nsh": px(T.notesSpar.h),
     });
+    const R = sparResult(T, this.lastW, this.lastH, touchInsets()!);
+    set(this.host, { "--srx": px(R.x), "--sry": px(R.y), "--srw": px(R.w), "--srh": px(R.h) });
     set(document.documentElement, { "--beta-x": T.beta.w ? px(T.beta.x) : "-99px", "--beta-y": px(T.beta.y) });
     document.documentElement.dataset.touchHud = "";
   }

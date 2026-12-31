@@ -405,6 +405,25 @@ export function noteBeside(T: TouchHud, box: Box, stripW: number): { w: number; 
   return { w: Math.max(0, room), lines: box.h >= 46 * T.k ? 3 : 2 };
 }
 
+/**
+ * (G11.99) ที่ของป้ายผลประลอง: ใต้แถบประลอง ระหว่างแป้นเดินกับปุ่มสกิล (จอนอน) หรือเหนือทั้งสอง (จอตั้ง)
+ * ทับข้อความแจ้งและกล่องเควสได้สามวินาที แต่ไม่ทับแถบเลือดและปุ่มเล่น
+ */
+export function sparResult(T: TouchHud, width: number, height: number, inset: Insets): Box {
+  const under = T.spar.y + T.spar.h + 6;
+  if (T.partyRow) {
+    const x = inset.l + STICK_ZONE.w + 4, r = width - inset.r - ACTION_ZONE.w - 4;
+    const w = Math.min(r - x, 340);
+    return { x: x + (r - x - w) / 2, y: under, w, h: Math.min(T.party.h ? T.party.y : height, T.buffs.h ? T.buffs.y : height, height - inset.b) - 4 - under };
+  }
+  const end = height - inset.b - ACTION_ZONE.h - 6;
+  // ใต้ข้อความแจ้งและชุดบัฟ · จอเตี้ย = ชิดแถบประลองเท่าที่ป้ายยังพอ
+  const gifts = T.boosts?.down ? T.boosts.y + 84 : 0;
+  const y = Math.max(under, Math.min(Math.max(T.notesSpar.y + T.notesSpar.h + 4, gifts), end - 176));
+  const w = Math.min(width - inset.l - inset.r - 2 * EDGE, 320);
+  return { x: inset.l + (width - inset.l - inset.r - w) / 2, y, w, h: end - y };
+}
+
 /** ปุ่มเพิ่มใต้เมนู (ตัวละคร ตั้งค่า AUTO แผนที่ย่อ บันทึกอัปเดต) */
 const EXTRA = { count: 4, min: 118, h: 46, gap: 6, side: 242 } as const;
 /** เมนูที่กางใต้แถวปุ่ม กว้าง×สูงก่อนย่อ w×h · จอนอนที่ปุ่มเพิ่มไม่พออยู่ใต้เมนู ให้ปุ่มเพิ่มไปอยู่ซ้ายของเมนู (G15.59) */

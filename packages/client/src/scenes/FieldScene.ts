@@ -5,6 +5,7 @@ import { gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
 import { DAGGERS, KNIFE_HOLD, KNIFE_MOVES, SHADOW_REACH, stepFactor } from "@upclass/shared/data/assassin.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
+import { sparHeld } from "../logic/spar-result.ts";
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import { WARP_CALM_MS, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // ฉากทุ่งล่า · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
@@ -255,6 +256,7 @@ const Q_SLOT_KEY = "1";
 const ARCHER_HELP = "WASD เดิน · คลิกมอนล็อกยิง · 1–0 ใช้สกิลหรือยา · Z AUTO · K ลากจัดสกิล · Esc เลิกล็อก";
 /** (G5.113) เวทหรือธนูยิงไม่ถึงเพราะมีของบัง */
 const SHOT_BLOCKED = "ขยับให้พ้นสิ่งกีดขวางหรือเข้าใกล้เป้าหมาย";
+const RIVAL_FAR = "คู่ประลองอยู่ไกลเกินไป เข้าใกล้อีกนิด";
 /** (G15.53) ปุ่ม F7 ไม่มีบนมือถือ */
 const soundWords = (text: string) => handWords(text, text.replace("กด F7 เพื่อเปิด", "เปิดได้ที่ เมนู › ตั้งค่า › เสียง"));
 const RANGED_HELP = "WASD/คลิกขวา เดิน · คลิกมอนล็อกยิง · 1–0 เวทและยา · Z AUTO · Esc เลิกล็อก · Shift พุ่ง · เดินทับเก็บของ";
@@ -608,6 +610,12 @@ export class FieldScene extends Phaser.Scene {
   private get rivalId(){
     const duel=this.social?.duel;
     return duel?.spar.fighters[duel.me===0?1:0].sid;
+  }
+  /** (G11.99) เหตุผลที่ยังใช้ท่าในประลองไม่ได้: นับถอยหลังก่อนเริ่ม หรือประกาศผลอยู่ · undefined = สู้ได้ (หรือไม่ได้ประลอง) */
+  private get duelHeld(): string | undefined {
+    const duel=this.social?.duel;
+    const held=duel && sparHeld(duel.spar,duel.now);
+    return held==="over" ? "การประลองจบแล้ว" : held==="wait" ? "รอสัญญาณเริ่มประลองก่อน" : undefined;
   }
   private combatTarget(id:string){
     return this.rivalId===id ? this.others.get(id) : this.monsters.get(id);
@@ -1004,6 +1012,7 @@ export class FieldScene extends Phaser.Scene {
     });
     this.social = new SocialControl({
       onDuel: () => this.auto.stop("เริ่มประลองฝึกฝน"),
+      onDuelResult: (won) => { if (won) this.uiSound("quest"); },
       link: this.link,
       hud: this.hud,
       host,
@@ -1538,9 +1547,11 @@ export class FieldScene extends Phaser.Scene {
     // (ลูกทีม ง เฟส 2) เลข 1–8 ใช้ของในช่องนั้น: ยา = ทางเดิมของร้านยา · สกิล = ทางเดียวกับ Q · Q = สกิลช่อง 1
     // (G12.10) Read the bar during AUTO too: potions and skills pressed by hand do not stop it.
     const duel=this.social.duel;
-    if(this.previousDuel!==duel?.id){
-      this.previousDuel=duel?.id;
-      this.hud.setHelp(duel ? "คลิกคู่ประลองเพื่อโจมตี · ใช้สกิลจากแถบเดิม · Shift พุ่ง" :
+    // (G11.99) เริ่ม ได้ผล และจบ: ล้างเป้าและท่าที่รอคิวทุกครั้ง
+    const duelStage=duel && duel.id+(duel.spar.winner===null ? "" : ":over");
+    if(this.previousDuel!==duelStage){
+      this.previousDuel=duelStage;
+      this.hud.setHelp(duel && duel.spar.winner!==null ? this.duelHeld ?? "" : duel ? "คลิกคู่ประลองเพื่อโจมตี · ใช้สกิลจากแถบเดิม · Shift พุ่ง" :
         this.town ? TH.helpTown : this.rangedPlayer()?.archerTrial ? ARCHER_HELP : this.isRanged() ? RANGED_HELP : TH.help);
       this.stopChase();
       this.releaseRanged();
@@ -1560,7 +1571,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.talk?.isOpen) this.talkFrom = undefined;
     // (G1.39) จอโหลดแรกยังบังอยู่: กดเมาส์ค้างบนจอโหลดไม่นับเป็นการตี ไม่งั้นห้องเลิกกันโดนทั้งที่ผู้เล่นยังมองไม่เห็น (G1.31)
     //   ตอนเปลี่ยนแมพ transferTo กันอยู่แล้ว · จอปิดแล้วยังกดค้างอยู่ = ตีได้ตามปกติ
-    if (this.arrival || (duel && duel.now<duel.spar.start)){
+    if (this.arrival || this.duelHeld){
       this.leftClick=undefined;
       this.basicQueuedAt=Number.NEGATIVE_INFINITY;
     } else if (this.town && !duel) {
@@ -2138,6 +2149,8 @@ export class FieldScene extends Phaser.Scene {
    */
   private readHotbarKeys(): string | undefined {
     let skill: string | undefined;
+    // (G11.99) ก่อนเริ่มและหลังได้ผลประลอง: กดสกิลแล้วไม่ส่ง บอกเหตุผลแทน · ยายังใช้ทางเดิม
+    const held = this.duelHeld;
     const press = (key: string) => {
       const e = this.potions.slots.entry(key);
       if (e?.kind === "item") this.potions.useSlot(key);
@@ -2145,6 +2158,10 @@ export class FieldScene extends Phaser.Scene {
     };
     for (const pressed of this.keyTaps.takeAll(HOTBAR_TAPS)) {
       const tap = pressed.startsWith(SLOT_TAP) ? pressed.slice(SLOT_TAP.length) : this.potions.slots.slotOfKey(pressed as BarKey);
+      if (held && this.potions.slots.entry(tap)?.kind === "skill") {
+        this.hud.notice(held, "info");
+        continue;
+      }
       if (this.rangedPlayer()?.archerTrial) {
         const id = this.hotbar.usableSkillAt(tap);
         if (id) this.queueArcher(id);
@@ -2184,7 +2201,7 @@ export class FieldScene extends Phaser.Scene {
    */
   private castBreath(): void {
     const me = this.selfPos();
-    if (this.peaceful || !me) return;
+    if (this.peaceful || this.duelHeld || !me) return;
     if (this.link.status !== "connected" || this.transferTo !== undefined) return void this.hud.notice(TH.notConnected, "warn");
     if (this.selfPose.kind !== "alive") return void (this.selfPose.kind === "down" && this.hud.notice(rejectText("dead"), "warn"));
     if (this.breathReadyAt - this.serverNow > SKILL_DENY_MS) return void this.uiSound("deny");
@@ -2241,7 +2258,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** auto = AUTO ร่ายบัฟ (ใช้ได้แม้หน้าต่างเปิด) · คืน true เมื่อส่งบัฟหรือต่อคิวท่ายิงแล้ว */
   private queueArcher(id:string, auto = false): boolean {
-    if (this.peaceful || (!auto && (this.hud.windowOpen?.() || document.hidden))) return false;
+    if (this.peaceful || this.duelHeld || (!auto && (this.hud.windowOpen?.() || document.hidden))) return false;
     const skill = ARCHER_SKILL_BOOK.get(id);
     if (!skill || skill.kind === "passive" || !this.knownSkillRanks?.[id]) return false;
     if (id === WING.id || id === BURST.id || id === ROOTS.id) {
@@ -2437,13 +2454,14 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G2.18) ทุกเฟรมก่อนตีปกติ: ร่ายสกิลที่จำไว้เมื่อท่าเดิมจบ */
   private runMageQueue(): void {
-    if (this.selfPose.kind!=="alive" || !this.isMage541()) return this.mageQueue.clear();
+    if (this.duelHeld || this.selfPose.kind!=="alive" || !this.isMage541()) return this.mageQueue.clear();
     const id=this.mageQueue.take(performance.now(),()=>this.mageFree());
     if (id) this.hud.notice(this.castSpell(id),"info");
   }
 
   /** (G5.128) ร่ายเวทของสกิลนี้ตามอาชีพเจ้าของ · ally = ผู้รับฮีลหรือโล่ (รหัสห้อง) "" = ตัวเอง ไม่ใส่ = ที่ผู้เล่นเลือกไว้ */
   private castSpell(id: string, ally?: string): string {
+    if (this.duelHeld) return this.duelHeld;
     return classOfSkill(id) === "cleric" ? this.castCleric(id, ally) : this.castMage541(id);
   }
 
@@ -2464,8 +2482,9 @@ export class FieldScene extends Phaser.Scene {
   private castCleric(id: string, ally: string | undefined = this.clericFriend): string {
     const def = skillOf(id);
     if (!def || def.kind === "passive") return "สกิลติดตัวทำงานอัตโนมัติ";
-    if (this.social?.duel) return "เวทของ Cleric ยังใช้ในการประลองไม่ได้";
-    if (this.town) return "เวทของ Cleric ใช้ได้ในทุ่งล่าเท่านั้น";
+    // (G11.97) ในประลองใช้ได้ทุกท่า ทั้งในทุ่งและในเมือง · รักษาและโล่ลงตัวเองเท่านั้น
+    const duel = !!this.rivalId;
+    if (this.town && !duel) return "เวทของ Cleric ใช้ได้ในทุ่งล่าเท่านั้น";
     if (!this.knownSkillRanks?.[id]) return "ต้องเรียนสกิลนี้ก่อน";
     const me = this.selfPos();
     if (!me || !this.isMage541() || this.selfPose.kind !== "alive" || this.link.status !== "connected" || this.transferTo) return "ยังร่ายเวทไม่ได้ในตอนนี้";
@@ -2478,7 +2497,7 @@ export class FieldScene extends Phaser.Scene {
     let targetId: string | undefined;
     let aim: Vec2 = me;
     if (clericSupports.includes(key)) {
-      const friend = ally && (key === "blessing" || key === "shield") ? this.link.state?.players?.get(ally) : undefined;
+      const friend = ally && !duel && (key === "blessing" || key === "shield") ? this.link.state?.players?.get(ally) : undefined;
       if (friend && friend.hp > 0) {
         if (Math.hypot(friend.x - me.x, friend.y - me.y) > BLESSING_REACH || !this.shotClear(me, friend)) return `${friend.name} อยู่ไกลเกินไปหรือมีสิ่งกีดขวาง`;
         targetId = ally;
@@ -2488,7 +2507,7 @@ export class FieldScene extends Phaser.Scene {
       const candidates = [...this.targetCandidates()].filter((t) => t.alive && Math.hypot(t.x - me.x, t.y - me.y) <= MAGE_RANGE);
       const marked = key === "verdict" || key === "sun" ? candidates.find((t) => this.clericMarks?.has(t.id))?.id : undefined;
       const { target, nearest } = clearTarget(me, candidates, (t) => this.shotClear(me, t), this.rangedLock ?? this.clickAttack.target ?? marked);
-      if (!nearest) return "ไม่พบมอนสเตอร์ในระยะร่าย";
+      if (!nearest) return duel ? RIVAL_FAR : "ไม่พบมอนสเตอร์ในระยะร่าย";
       if (!target) return SHOT_BLOCKED;
       targetId = target.id;
       aim = target;
@@ -2529,7 +2548,7 @@ export class FieldScene extends Phaser.Scene {
       const candidates=[...this.targetCandidates()].filter(t=>t.alive && Math.hypot(t.x-me.x,t.y-me.y)<=MAGE_RANGE);
       // (G5.113) ตัวที่ล็อกหรือคลิกไว้ก่อน แล้วใกล้สุดที่ไม่มีของบัง · ถูกบังทุกตัว = บอกทันที ไม่ส่ง ไม่ล็อกการตี
       const {target,nearest}=clearTarget(me,candidates,t=>this.shotClear(me,t),this.rangedLock ?? this.clickAttack.target);
-      if (!nearest) return "ไม่พบมอนสเตอร์ในระยะร่าย";
+      if (!nearest) return this.rivalId ? RIVAL_FAR : "ไม่พบมอนสเตอร์ในระยะร่าย";
       if (!target) return SHOT_BLOCKED;
       targetId=target.id;
       aim=target;
@@ -2830,6 +2849,10 @@ export class FieldScene extends Phaser.Scene {
    * มานาไม่พอ หรือคูลดาวน์นานกว่าท่าที่เล่นอยู่ = ไม่จำ ให้ทางเดิมบอกหรือเล่นเสียงทำไม่ได้ทันที
    */
   private heldSwordSkill(pressed: string | undefined, now: number): string | undefined {
+    if (this.duelHeld) {
+      this.swordQueue.clear();
+      return undefined;
+    }
     if (this.selfPose.kind !== "alive" || this.peaceful || this.isRanged()) {
       this.swordQueue.clear();
       return pressed;

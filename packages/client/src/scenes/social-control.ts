@@ -30,6 +30,8 @@ export interface SocialHost {
   readonly host: HTMLElement;
   readonly party: PartyControl;
   onDuel?(): void;
+  /** (G11.99) ผลประลองเพิ่งออก */
+  onDuelResult?(won: boolean): void;
   newRequestId(): string;
   selfId(): string | undefined;
   selfName(): string;
@@ -89,7 +91,7 @@ export class SocialControl {
       seen: (t) => this.seen(t),
       peek: (t) => this.peek(t),
     };
-    this.interaction = new InteractionPanel(host.host, host.link, text => host.hud.notice(text,"info"), () => host.onDuel?.());
+    this.interaction = new InteractionPanel(host.host, host.link, text => host.hud.notice(text,"info"), () => host.onDuel?.(), won => host.onDuelResult?.(won));
     this.menu = new FriendMenu(host.host);
     this.dialogs = new SocialDialogs(host.host, deps);
     this.panel = new FriendsPanel(host.host, deps, this.menu, this.dialogs);

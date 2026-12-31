@@ -877,6 +877,28 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 /* แถบแคบ: ให้ชื่ออ่านออก เลือดดูจากแถบ */
 @container (max-width:205px){.touch-ui .spar-name span{display:none}}
 @container (min-width:250px){.touch-ui .spar-face{display:block;width:19px;height:19px;box-shadow:0 0 0 1px #efbf69}}
+/* (G11.99) ป้ายผลประลอง: ที่วางมาจาก logic/touch-hud.ts sparResult · ที่เตี้ย = ผลอยู่ซ้าย ผู้ชนะอยู่ขวา */
+.touch-ui .spar-result{left:var(--srx);top:var(--sry);width:var(--srw);height:var(--srh);transform:none;container-type:size}
+.touch-ui .spar-card{gap:4px;padding:6px 12px 8px}
+.touch-ui .spar-title{font-size:38px}
+.touch-ui .spar-result .spar-face{display:block;width:56px;height:56px}
+.touch-ui .spar-guard{font-size:11px}
+.touch-ui .spar-gain{font-size:12px}
+@container (max-height:172px){
+.touch-ui .spar-card{grid-template:minmax(0,1fr) auto/auto minmax(0,1fr);align-items:center;column-gap:10px;row-gap:0;padding:4px 10px 5px}
+.touch-ui .spar-title{font-size:32px;white-space:nowrap}
+.touch-ui .spar-who{justify-self:start;gap:8px}
+.touch-ui .spar-one{gap:7px}
+.touch-ui .spar-result .spar-face{width:44px;height:44px}
+.touch-ui .spar-text{line-height:1.25}
+.touch-ui .spar-text b{font-size:14.5px}
+.touch-ui .spar-text small{font-size:12px}
+.touch-ui .spar-back{grid-column:1/-1;font-size:13px}
+.touch-ui .spar-back b{font-size:19px}
+.touch-ui .spar-result[data-tone=draw] .spar-face{width:30px;height:30px}
+.touch-ui .spar-result[data-tone=draw] .spar-text small{display:none}
+.touch-ui .spar-result[data-tone=draw] .spar-text b{font-size:12.5px}
+}
 .touch-ui:has(.spar-ring) :is(.mpanel,.dpanel){display:none}
 .tp-portrait.touch-ui:has(.spar-ring) .ahud :is(.tch-quest,.tch-quests){display:none!important}
 .touch-ui:has(.spar-ring) :is(.ahud,.mpanel~.ahud,.dpanel~.ahud) .ahud-notices{left:var(--nsx);top:var(--nsy);width:var(--nsw);height:var(--nsh);--nl:var(--nsl)}
