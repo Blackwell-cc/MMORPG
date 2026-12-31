@@ -134,8 +134,8 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
 /** The block without what guildProgress carries. */
 const blockKey = (v: GuildSnapshot) =>
   JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking, v.levelGiftClaimed]);
-/** All a player with the window closed needs: guild chat on or off, and the invitation count. */
-const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.invites]);
+/** All a player with the window closed needs: guild chat on or off, the invitation count, and (G11.100) their own rank, which decides whether the menu on a player offers a guild invitation. */
+const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.members.find((m) => m.playerId === v.selfId)?.role, v.invites]);
 
 function sendBlock(s: Online, round: Round, watching: boolean, value = round.snapshot(s, watching)): void {
   told.set(seatKey(s), {

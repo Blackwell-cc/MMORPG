@@ -51,6 +51,8 @@ export interface Seen {
   level?: number;
   /** (G11.62) มีปาร์ตี้อยู่ · ไม่รู้ = ไม่มีค่า */
   inParty?: boolean;
+  /** (G11.100) ชื่อกิลด์ · "" = ไม่มีกิลด์ · ไม่รู้ = ไม่มีค่า */
+  guildName?: string;
 }
 
 export interface PartyBrief {
@@ -596,7 +598,7 @@ export class FriendMenu {
       b.type = "button";
       b.setAttribute("role", "menuitem");
       b.dataset.id = item.id;
-      const glyph = {profile:ICON.scroll,add:ICON.mail,invite:ICON.party,join:ICON.party,trade:ICON.market,duel:ICON.crossedSwords};
+      const glyph = {profile:ICON.scroll,add:ICON.mail,invite:ICON.party,join:ICON.party,guild:ICON.guild,trade:ICON.market,duel:ICON.crossedSwords};
       icon(glyph[item.id], "frd-pop-icon", b);
       el("span", "", b).textContent = item.label;
       b.addEventListener("click", () => {
