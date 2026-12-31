@@ -1,4 +1,3 @@
-import { setText } from "./set-text.ts";
 import { AssassinCareer } from "./assassin-career.ts";
 import { createAssassinBoard } from "./assassin-skill-board.ts";
 import { smoothPanels } from "./panel-surface.ts";
@@ -515,7 +514,7 @@ export class SkillWindow {
     const g = this.growth;
     const { ranks, spent, left: points } = previewPlan(g, this.plan);
     this.renderPlan(spent);
-    setText(this.points, typeof points === "number" ? TH.skills.points(points) : TH.skills.pointsUnknown);
+    this.points.textContent = typeof points === "number" ? TH.skills.points(points) : TH.skills.pointsUnknown;
     const nodes = this.shownTree === "novice" ? NOVICE_NODES : SKILL_NODES;
     for (const [line, node] of this.lineCounts) {
       const c = lineCount(line, ranks, nodes);
@@ -534,7 +533,7 @@ export class SkillWindow {
       n.btn.classList.toggle("selected", n.id === this.selected);
       n.btn.setAttribute("aria-pressed", String(n.id === this.selected));
       n.btn.setAttribute("aria-label", `${skillDef(n.id)?.name ?? n.id} ${TH.skills.lv(rank)}`);
-      setText(n.lv, added ? `Lv. ${rank} (+${added})` : state === "ready" ? TH.skills.learnable : rank > 0 ? TH.skills.lv(rank) : "");
+      n.lv.textContent = added ? `Lv. ${rank} (+${added})` : state === "ready" ? TH.skills.learnable : rank > 0 ? TH.skills.lv(rank) : "";
     }
     this.renderDetail(ranks, points);
   }
@@ -764,7 +763,8 @@ export function ensureStyle(): void {
   style.id = STYLE_ID;
   const font = `${T.font},Tahoma,sans-serif`;
   style.textContent = `
-.skw .skw-frame{background:#112b2c;border:2px solid #bd9855;border-radius:16px;box-sizing:border-box}
+/* (G4.55) this frame has no board picture, so its shadow is a plain box-shadow */
+.skw .skw-frame{background:#112b2c;border:2px solid #bd9855;border-radius:16px;box-sizing:border-box;box-shadow:0 6px 8px #1e120a66}
 .skw .skw-frame::before{display:none}
 .skw-head{background:linear-gradient(#26534a,#173938);border-bottom:2px solid #a88546;border-radius:14px 14px 0 0;color:#fff2cd;max-width:100%}
 .skw .skw-board{background:#f6e9c9;border-radius:10px;border:1px solid #a98750;isolation:isolate}

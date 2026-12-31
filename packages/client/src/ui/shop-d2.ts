@@ -1770,8 +1770,10 @@ export function ensureStyle(): void {
 .d2 *{box-sizing:border-box}
 .d2-stage{position:absolute;left:0;top:0;width:1440px;height:810px;transform-origin:0 0}
 .d2-abs{position:absolute}
-.d2-panel{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 8px #1e120a66)}
-.d2-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-board)}
+/* (G4.55) The shadow belongs to the painted board, never to the whole window: when only a part of a window with a filter is
+   painted again (pointing at a + button), Chrome left out the texts beside it. test/window-shadow.test.ts */
+.d2-panel{position:absolute;pointer-events:auto;isolation:isolate}
+.d2-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-board);filter:drop-shadow(0 6px 8px #1e120a66)}
 .d2-stage [data-smooth="1"]::before{border:none!important;background:var(--panel-surface) center/100% 100% no-repeat}
 [data-grade]>.gear-frame{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:9px;box-shadow:inset 0 0 0 2px var(--quality),0 2px 4px #02142150}
 [data-grade].d2-card>.gear-frame{inset:5px auto auto 37.5px;width:50px;height:50px}

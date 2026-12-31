@@ -192,6 +192,8 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .d2-stage{transform:none!important;width:100%!important;height:100%!important}
 .touch-ui .tf-panel{position:absolute!important;left:var(--safe-l)!important;right:var(--safe-r)!important;top:var(--safe-t)!important;bottom:var(--safe-b)!important;width:auto!important;height:auto!important;translate:none!important;transform:none!important;margin:0 auto;max-width:1000px;display:flex;flex-direction:column;box-sizing:border-box;padding:4px 10px 12px;filter:none;zoom:1}
 .touch-ui .tf-panel[hidden]{display:none!important}
+.touch-ui .d2-panel::before{filter:none}
+.touch-ui :is(.sta-panel,.ccw-panel)::before{display:none}
 .touch-ui .tf-head{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:48px!important;flex:none;display:flex;align-items:center;gap:8px;cursor:default;padding:0 2px 0 6px}
 .touch-ui .tf-head>*{position:relative!important;left:auto!important;top:auto!important;flex:none}
 .touch-ui .tf-head>:is(img,.d2-ico,i){width:32px;height:32px}

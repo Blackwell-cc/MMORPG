@@ -37,7 +37,7 @@ test("a box that hides its ::before gets no surface: the skill frame (.skw .skw-
   // ผิววาดที่ชิ้นหลังเท่านั้น และกรอบหน้าสกิลซ่อนชิ้นหลัง (พื้นสีเรียบ)
   assert.match(read("src/ui/shop-d2.ts"), /\.d2-stage \[data-smooth="1"\]::before\{border:none!important;background:var\(--panel-surface\)/);
   const skw = read("src/ui/skill-window.ts");
-  assert.match(skw, /\.skw \.skw-frame\{background:#112b2c;border:2px solid #bd9855;border-radius:16px;box-sizing:border-box\}/);
+  assert.match(skw, /\.skw \.skw-frame\{background:#112b2c;border:2px solid #bd9855;border-radius:16px;box-sizing:border-box;[^}]*\}/);
   assert.match(skw, /\.skw \.skw-frame::before\{display:none\}/);
   assert.match(read("src/ui/skill-frame.ts"), /el\("section", "d2-panel skw-frame", stage\)/);
 });
