@@ -4,7 +4,7 @@ export function sub(s,a,b){
   return s.replace(a,()=>b)
 }
 export const archer=process.argv.includes('--archer')
-export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire", "archer.drakeCataclysm": "fire", "archer.drakeVine": "plant"')
+export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire", "archer.drakeCataclysm": "fire", "archer.drakeVine": "plant", "archer.drakeRoots": "plant"')
 // Local server only. Movement uses the strongest live slow, reset on respawn.
 export function vineMonster(s){
   s=sub(s,'private frostSpeed(now:number) {',`private vineUntil=0;
@@ -23,6 +23,11 @@ export function profile(s){
   for(const [a,b] of [
     ['startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'],
     ['startRank:0, maxRank:5, needs:{skillId:SEED.id,rank:SKILL_STEP_RANK}, mpCost:0','startRank:5, maxRank:5, needs:{skillId:SEED.id,rank:SKILL_STEP_RANK}, mpCost:0'],
+    ['id:"archer.roots", codexId:"roots", name:"รากโอบกาย"','id:"archer.drakeRoots", codexId:"roots", name:"พันธนาการมังกรบรรพกาล"'],
+    ['startRank:0, maxRank:5, needs:{skillId:THORNS.id','startRank:5, maxRank:5, needs:{skillId:THORNS.id'],
+    ['mpCost:8, inGame:true,\n} as const satisfies SkillDef;\nexport const ROOT_GUARD','mpCost:40, inGame:true,\n} as const satisfies SkillDef;\nexport const ROOT_GUARD'],
+    ['radius:220, targets:4, holdMs:1500, shieldMs:4000, cooldownMs:10000','radius:370, targets:10, holdMs:2500, shieldMs:5000, cooldownMs:15000'],
+    ['rank>0 ? 2+2*Math.min(rank,ROOTS.maxRank)','rank>0 ? 6+2*Math.min(rank,ROOTS.maxRank)'],
     ['id:"archer.thorns", codexId:"thorns", name:"หนามบานสะพรั่ง"','id:"archer.drakeVine", codexId:"thorns", name:"ศรเถาวัลย์ล่าเหยื่อ"'],
     ['startRank:0, maxRank:10, needs:{skillId:SEED.id,rank:SKILL_STEP_RANK}, mpCost:10','startRank:10, maxRank:10, needs:null, mpCost:20'],
     ['name:THORNS.name, cooldownMs:1200','name:THORNS.name, cooldownMs:3000, durationMs:845, beats:[{...ARCHER_BASIC.beats[0],atMs:540}]'],
@@ -54,6 +59,7 @@ export function profile(s){
   return s
 }
 export function room(s){
+  s=rootRoom(s)
   // Archer I Dew is the trial prerequisite only. Do not count its separate proc.
   s=sub(s,'if (seed || thorns) cast.dewEvery = dewInterval(this.skillRank(rt,DEW.id));',
     'if (thorns) cast.scaleRank=Fang.scaleRank(this.skillRank(rt,THORNS.id),this.skillRank(rt,DEW.id),rt.drakeScales);')
@@ -168,7 +174,7 @@ export function room(s){
     '{ fangLevel:rank, drakeRank:this.skillRank(rt,WING.id)>=5 && rank>=5 ? rt.drakeRank??5 : 0, baseDamage:pierceDamage(rank) }')
   // The trial equips Archer directly without a job change on the saved character.
   s=sub(s,'attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId',
-    'attackElementOf({ jobId: rt.state.archerTrial && (h.fireRank || h.thornRank) ? "archer" : rt.growth.jobId, moveId: h.move.moveId')
+    'attackElementOf({ jobId: rt.state.archerTrial && (h.fireRank || h.thornRank || h.roots) ? "archer" : rt.growth.jobId, moveId: h.move.moveId')
   s=sub(s,'const shieldDef = immune ? undefined :',`
     const through=h.through && !immune && !(m instanceof DuelTarget) ? h.through : undefined
     const bloodEligible=rt.state.archerTrial && attackElement==="fire" && !group && !immune &&
@@ -219,7 +225,7 @@ export function room(s){
     this.runtimes.set(rt.sessionId, rt);`],
     ['SLIME_LEAF, home, this, giveUp, stream','i<7 ? {...SLIME_LEAF,maxHp:1250,chaseSpeed:25,idleMaxMs:3600000,idleMinMs:3600000} : SLIME_LEAF, home, this, giveUp, stream'],
     ['flight.pierced.size < PIERCE_PATH.targets','flight.pierced.size < (skyPath?.targets??Fang.stats(level).limit)'],
-    ['return novice ? novice.mpCost : skillMpCost(moveId);','if(rt.state.archerTrial && moveId===THORNS.id)return Fang.vineStats(this.skillRank(rt,moveId)).mp; if(rt.state.archerTrial && moveId===PIERCE.id)return Fang.stats(this.skillRank(rt,moveId)).mp; return novice ? novice.mpCost : skillMpCost(moveId);'],
+    ['return novice ? novice.mpCost : skillMpCost(moveId);','if(rt.state.archerTrial && moveId===ROOTS.id)return Fang.rootStats(this.skillRank(rt,moveId)).mp; if(rt.state.archerTrial && moveId===THORNS.id)return Fang.vineStats(this.skillRank(rt,moveId)).mp; if(rt.state.archerTrial && moveId===PIERCE.id)return Fang.stats(this.skillRank(rt,moveId)).mp; return novice ? novice.mpCost : skillMpCost(moveId);'],
     ['Math.round(basePower * factor *','Math.round(basePower * (1+.04*Fang.stacks(rt,m,this.now)) * factor *'],
     ['if (emberPct && hit.damage>0)',`if (h.fangLevel && hit.damage>0 && !group && !killed && !immune && !hit.dodged) {
       hit.drakeFang={...Fang.mark(rt,m,this.now),wing:h.wing,level:h.fangLevel}
@@ -227,4 +233,68 @@ export function room(s){
     if (emberPct && hit.damage>0)`]
   ])s=sub(s,from,to)
   return 'import * as Fang from '+JSON.stringify(new URL('./rules.mjs',import.meta.url).href)+';\n'+s
+}
+
+// The isolated room reuses the existing shield and cooldown replication.
+export function rootRoom(s){
+  s=sub(s,'const roots = msg.skillId === ROOTS.id;',`const roots = msg.skillId === ROOTS.id;
+      let grove
+      if(roots){
+        if(Fang.scaleRank(this.skillRank(rt,THORNS.id),this.skillRank(rt,DEW.id),rt.drakeScales)<5)
+          return this.reject(client,msg.requestId,"not-learned")
+        if(this.duels.get(rt))return this.reject(client,msg.requestId,"busy")
+        grove=Fang.rootGroup(this.targets(rt).values(),p,msg.targetId,
+          ARCHER_BASIC.beats[0].reach*archerRangeFactor(p,this.now),ROOT_GUARD.radius,
+          Fang.rootStats(rank).targets,(a,b)=>lineOfSight(this.cfg.sight,a,b))
+        if(!grove)return this.reject(client,msg.requestId,"mage-no-target")
+      }`)
+  s=sub(s,'this.castRoots(rt,rank);','this.castRoots(rt,rank,grove);')
+  const begin=s.indexOf('  private castRoots('),end=s.indexOf('  private applyDew(',begin)
+  if(begin<0||end-begin>1500||end<begin)throw Error('Review castRoots')
+  s=sub(s,s.slice(begin,end),`  private castRoots(rt,rank,grove){
+    const p=rt.state,stats=Fang.rootStats(rank)
+    p.rootShield=Math.ceil(p.maxHp*stats.shield/100)
+    p.rootShieldUntil=this.now+ROOT_GUARD.shieldMs
+    p.rootsReadyAt=this.now+ROOT_GUARD.cooldownMs
+    const actionId=this.newActionId(),cast=new CastProgress(0)
+    const move={...ARCHER_BASIC,moveId:ROOTS.id,name:ROOTS.name}
+    const roots={...grove,stats,started:this.now,shield:p.rootShield}
+    for(let hitIndex=0;hitIndex<4;hitIndex++){
+      this.pendingHits.push({sessionId:rt.sessionId,actionId,cast,move,beat:move.beats[0],
+        angle:p.facing,roots,hitIndex,at:this.now+hitIndex*650})
+    }
+  }
+
+  private resolveRoots(rt,h){
+    const {origin,stats,targets}=h.roots
+    const pool=this.targets(rt)
+    for(const {id,spawn} of targets){
+      const m=pool.get(id)
+      const pulse=Fang.rootBeat(rt,m,spawn,this.now,h.hitIndex,stats)
+      if(!pulse||distance(origin,m.state)>ROOT_GUARD.radius||!lineOfSight(this.cfg.sight,origin,m.state))continue
+      this.hitMonster(rt,m,{...h,targetId:id,pulse,baseDamage:h.beat.damage*pulse.pct/100})
+    }
+  }
+
+`)
+  s=sub(s,'if (h.mage541) return this.resolveMage541(rt,h,h.mage541);',`if(h.roots){
+      if(duel||!p.archerTrial||p.disconnected||this.exits.isFrozen(rt.playerId,this.now))return
+      return this.resolveRoots(rt,h)
+    }
+    if (h.mage541) return this.resolveMage541(rt,h,h.mage541);`)
+  s=sub(s,'if (hit.damage > 0 && !group && h.cast.dewEvery',`if(h.roots){
+      const {origin,stats,shield,started}=h.roots
+      const landed=hit.damage>0&&!immune&&!hit.dodged
+      if(landed&&!killed&&!m.def.boss&&h.hitIndex===0)m.root(this.now+stats.hold)
+      const broken=landed&&h.pulse.burst&&Fang.shatter(rt,m,this.now)
+      hit.drakeRoots={owner:rt.sessionId,...origin,started,at:this.now,wave:h.hitIndex+1,shield,
+        tx:s.x,ty:s.y,hold:landed&&!m.def.boss&&!killed?stats.hold:0,burst:broken?h.pulse.burst:0}
+      if(landed){
+        const gain=Fang.collectScales(rt,h.cast,m.id,origin,this.now,5,
+          (player,amount)=>this.restoreMp(player,amount))
+        if(gain)hit.drakeScales=gain
+      }
+    }
+    if (hit.damage > 0 && !group && h.cast.dewEvery`)
+  return s
 }

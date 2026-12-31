@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {scaleRank,collectScales,vineStats,bindVine,cataclysmStats,cataclysmBeat,bloodPercent,bloodRank,ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
+import {rootGroup,rootBeat,rootStats,scaleRank,collectScales,vineStats,bindVine,cataclysmStats,cataclysmBeat,bloodPercent,bloodRank,ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
 const mob=(id,x,y)=>({id,spawnSeq:1,state:{x,y},def:{bodyRadius:16},alive:true,shieldedFrom:()=>false})
 const flight=()=>({pierced:new Set(),ray:{x:0,y:0,length:760,dx:1,dy:0}})
 test('board rank endpoints and curve',()=>{
@@ -217,4 +217,36 @@ test('Scales pays the chosen rank, clamps to each cap and cannot revive',()=>{
     for(const id of [1,2,3])hit(cast,id)
     assert.deepEqual([rt.state.hp,rt.growth.mp],expected)
   }
+})
+
+test('Grove holds the locked centre, checks sight, picks nearest neighbours and caps count',()=>{
+  const source={x:0,y:0}
+  const pool=Array.from({length:14},(_,i)=>({id:String(i),alive:true,spawnSeq:i,state:{x:i*10,y:0},shieldedFrom:()=>false}))
+  pool[4].alive=false
+  pool[7].shieldedFrom=()=>true
+  const seen=(a,b)=>b.x!==60
+  const group=rootGroup(pool,source,'5',100,370,10,seen)
+  assert.deepEqual(group.origin,{x:50,y:0})
+  assert.equal(group.targets.length,10)
+  assert.deepEqual(group.targets[0],{id:'5',spawn:5})
+  assert.ok(group.targets.every(t=>!['4','6','7'].includes(t.id)))
+  assert.equal(rootGroup(pool,source,'13',100,15,10,seen).targets.length,2)
+  assert.equal(rootGroup(pool,source,'5',100,370,10,()=>false),undefined)
+})
+test('Roots scale by rank, never hit a replacement, and only wave four gets a full fracture bonus',()=>{
+  assert.deepEqual(rootStats(1),{pct:95,burst:90,hold:1500,shield:8,targets:8,mp:32})
+  const stats=rootStats(5)
+  assert.deepEqual(stats,{pct:135,burst:150,hold:2500,shield:16,targets:10,mp:40})
+  const owner={sessionId:'A',state:{}},m={alive:true,spawnSeq:8,shieldedFrom:()=>false}
+  for(let i=0;i<3;i++)mark(owner,m,100)
+  const beat=i=>rootBeat(owner,m,8,200+i*650,i,stats)
+  assert.deepEqual([0,1,2,3].map(i=>beat(i).pct),[135,135,135,285])
+  assert.equal(rootBeat({},m,8,200,3,stats).burst,0)
+  assert.equal(rootBeat(owner,m,8,5200,3,stats).burst,0)
+  assert.equal(shatter(owner,m,2150),true)
+  assert.equal(beat(3).burst,0)
+  m.alive=false
+  assert.equal(beat(3),undefined)
+  m.alive=true;m.spawnSeq++
+  assert.equal(beat(3),undefined)
 })
