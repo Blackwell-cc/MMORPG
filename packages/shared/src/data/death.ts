@@ -17,6 +17,8 @@ export const DEATH = {
   /** เพื่อนต้องอยู่ใกล้ผู้เล่นที่ล้มและอยู่ห้องเดียวกัน */
   partyRescueRange: 160,
   partyRescueRetryMs: 5_000,
+  /** (G3.18) เพื่อนต้องยืนดึงนานเท่านี้ คนล้มจึงลุก */
+  partyRescuePullMs: 5_000,
 } as const;
 
 /**

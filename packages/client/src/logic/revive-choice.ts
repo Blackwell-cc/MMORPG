@@ -63,6 +63,8 @@ export interface ChoiceInput {
   owned: number;
   party?: boolean;
   partyId?: string;
+  /** (G3.18) เพื่อนกำลังดึงเราขึ้น: เซิร์ฟเวอร์รอผลก่อน ยังไม่พากลับเมืองแม้ครบเวลา */
+  helper?: { name: string; seconds: number; fraction: number };
 }
 
 export class ReviveChoice {
@@ -104,7 +106,7 @@ export class ReviveChoice {
     if (!down) return undefined;
     if (this.done) return { show: true, phase: "leaving", mode: this.done };
     if (!((p.townAt ?? 0) > 0)) return undefined;
-    if (!(left > 0)) return { show: true, phase: "leaving", mode: "town" };
+    if (!(left > 0) && !input.helper) return { show: true, phase: "leaving", mode: "town" };
     if (this.sent?.waiting && input.now - this.sent.at >= REVIVE_ANSWER_MS) {
       this.sent.waiting = false;
       this.problem = CHOICE_TEXT.slow;
@@ -135,6 +137,7 @@ export class ReviveChoice {
       rescueStatus: this.rescueStatus,
       rescuePending: !!this.rescue && !this.rescue.sent,
       rescueSent: !!this.rescue?.sent,
+      ...(input.helper ? { helper: input.helper.name, seconds: input.helper.seconds, fraction: input.helper.fraction } : {}),
     };
   }
 

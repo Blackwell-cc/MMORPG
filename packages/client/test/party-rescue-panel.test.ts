@@ -24,7 +24,8 @@ test("G3.17 • ตัวนับถอยหลังไม่สร้าง�
   try {
     const { PartyRescuePanel } = await import("../src/ui/party-rescue-panel.ts");
     const host = new El("host"), asked: string[] = [];
-    const panel = new PartyRescuePanel(host as unknown as HTMLElement, (n) => asked.push(n.playerId));
+    const panel = new PartyRescuePanel(host as unknown as HTMLElement, (n) => asked.push(n.playerId), () => cancelled++);
+    let cancelled = 0;
     const row = { partyId: "p", playerId: "a", name: "เพื่อน", mapId: "meadow", downAt: 1, expiresAt: 30_000, hint: "พร้อมช่วยชุบ" };
     panel.update([{ ...row, seconds: 20, enabled: true }]);
     const button = host.find("button")!;
@@ -36,6 +37,18 @@ test("G3.17 • ตัวนับถอยหลังไม่สร้าง�
     assert.deepEqual(asked, ["a"]);
     panel.update([{ ...row, seconds: 18, enabled: false, hint: "เข้าไปใกล้เพื่อน" }]);
     assert.equal(host.find("button")!.disabled, true);
+    // (G3.18) กำลังดึง: ปุ่มเดียวกลายเป็นยกเลิก แถบเดินโดยไม่สร้างปุ่มใหม่
+    const pulling = { ...row, enabled: true, hint: "ยืนนิ่งไว้" };
+    panel.update([{ ...pulling, seconds: 5, pull: { mine: true, fraction: 0 } }]);
+    const stop = host.find("button")!;
+    assert.deepEqual([stop.textContent, host.find("strong")!.textContent, host.find("i")!.style.width], ["ยกเลิก", "กำลังช่วย เพื่อน · 5 วิ", "0.0%"]);
+    panel.update([{ ...pulling, seconds: 3, pull: { mine: true, fraction: 0.5 } }]);
+    assert.equal(host.find("button"), stop);
+    assert.equal(host.find("i")!.style.width, "50.0%");
+    stop.handlers["click"]!({});
+    assert.deepEqual([asked, cancelled], [["a"], 1]);
+    panel.update([{ ...pulling, enabled: false, seconds: 3, pull: { mine: false, fraction: 0.5 } }]);
+    assert.deepEqual([host.find("button")!.disabled, host.find("strong")!.textContent], [true, "เพื่อน มีคนช่วยอยู่ · 3 วิ"]);
     panel.update([]);
     assert.equal(host.find("button"), undefined);
   } finally {

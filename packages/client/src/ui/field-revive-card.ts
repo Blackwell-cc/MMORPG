@@ -75,7 +75,12 @@ export class ReviveCard {
     const text = JSON.stringify({ ...view, fraction: 0 });
     if (text !== this.shownText) {
       this.shownText = text;
-      if (view.phase === "counting" || view.phase === "choose") {
+      if (view.phase === "choose" && view.helper) {
+        // (G3.18) บรรทัดเดิมบอกว่าใครกำลังช่วย · ชื่อผู้เล่นใส่เป็นข้อความเท่านั้น
+        const n = document.createElement("strong");
+        n.textContent = String(view.seconds);
+        this.title.replaceChildren(`${view.helper} กำลังช่วยคุณ `, n, " วิ");
+      } else if (view.phase === "counting" || view.phase === "choose") {
         const c = pick ? CHOICE_TEXT.title(view.seconds) : REVIVE_TEXT.counting(view.seconds);
         this.title.innerHTML = `${c.before} <strong>${c.number}</strong> ${c.after}`;
       } else {

@@ -132,10 +132,11 @@ import { loadLastSpot, loadLastVitals, SpotKeeper, standAt, type SpotPlayer } fr
 import { ATTACK_TURNS_BY_MAP, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { packSenseFor, turnSenseFor } from "./monster-pack.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
-import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDown, partyRescueReady, rescueByParty, refuseRevive, waitDown, type DeathHost, type ReviveDecision } from "./death.ts";
+import { answerRevive, backWhileDown, DeathSeat, fallDown, isSafe, leaveWhileDown, partyRescueReady, refuseRevive, waitDown, type DeathHost, type ReviveDecision } from "./death.ts";
 import { DEATH } from "@upclass/shared/data/death.ts";
 import { getPartyService } from "../party/party-service.ts";
 import type { RescueResult } from "@upclass/shared";
+import { RescuePulls } from "./rescue-pull.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
 import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
@@ -897,6 +898,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.downAt = o.downAt;
     st.townAt = o.townAt;
     st.upAt = o.upAt;
+    st.rescueBy = o.rescueBy;
+    st.rescueUntil = o.rescueUntil;
     // (ลูกทีม ก) เปิดหน้าใหม่แล้วคูลดาวน์ Dash ไม่เริ่มนับใหม่
     st.dashUntil = o.dashUntil;
     st.dashReadyAt = o.dashReadyAt;
@@ -1096,6 +1099,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (this.isGettingUp(rt.state)) return this.reject(client, msg.requestId, "getting-up");
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
+    this.pulls.stop(rt.playerId, "acted"); // (G3.18) ตีหรือใช้สกิล = เลิกดึงเพื่อน
     // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
     // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
     if (rt.growth.noviceTree && msg.kind === "skill") {
@@ -3110,6 +3114,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.now = this.readClock();
     this.state.serverTime = this.now;
     const dt = dtMs / 1000;
+    try { this.pulls.tick(); } catch (err) { this.stepFailed("rescue", err); }
     for (const rt of this.runtimes.values()) {
       try { this.flushBuffered(rt); this.updatePlayer(rt, dt); } catch (err) { this.stepFailed("player", err); }
     }
@@ -3428,6 +3433,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     },
   };
 
+  /** (G3.18) ดึงเพื่อนที่ล้มขึ้น 5 วินาที */
+  private readonly pulls = new RescuePulls<PlayerRuntime>({
+    death: this.deathHost,
+    partyOf: (playerId) => getPartyService().partyIdOf(playerId),
+    tell: (playerId, result) => this.sendToPlayer(playerId, S2C.rescueResult, result),
+  });
+
   /** C2S.revive · งานจดใน pickupWork: ย้ายแมพแล้วห้องถัดไปรอให้หักของเสร็จก่อนโหลดกระเป๋า */
   private async handleRevive(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
@@ -3462,6 +3474,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const requestId = isRequestId(msg.requestId) ? msg.requestId as string : "";
     const targetId = typeof msg.targetId === "string" ? msg.targetId : undefined;
     const reply = (ok: boolean, reason?: RescueResult["reason"]) => client.send(S2C.rescueResult, { requestId, action, ok, reason, targetId } satisfies RescueResult);
+    if (requestId && msg.action === "cancel") {
+      const helper = this.runtimes.get(client.sessionId);
+      if (helper) this.pulls.stop(helper.playerId, "cancelled");
+      return;
+    }
     if (!requestId || (msg.action !== "request" && msg.action !== "assist") || typeof msg.downAt !== "number" || !Number.isSafeInteger(msg.downAt)) return reply(false, "bad-request");
     const rt = this.runtimes.get(client.sessionId);
     if (!rt || rt.state.disconnected) return reply(false, "busy");
@@ -3478,14 +3495,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       rt.death.rescueAskedAt = this.now;
       return reply(true);
     }
-    if (rt.state.hp <= 0 || this.exits.isFrozen(rt.playerId, this.now)) return reply(false, "busy");
-    if (!targetId || targetId === rt.playerId || service.partyIdOf(targetId) !== partyId) return reply(false, "not-party");
-    const target = this.runtimeByPlayerId(targetId);
-    if (!target || target.death.rescueParty !== partyId || !partyRescueReady(this.deathHost, target, msg.downAt)) return reply(false, "not-down");
-    if (Math.hypot(rt.state.x - target.state.x, rt.state.y - target.state.y) > DEATH.partyRescueRange) return reply(false, "out-of-range");
-    if (!rescueByParty(this.deathHost, target, msg.downAt)) return reply(false, "busy");
-    this.sendToPlayer(target.playerId, S2C.rescueResult, { requestId, action: "assist", ok: true, targetId } satisfies RescueResult);
-    reply(true);
+    client.send(S2C.rescueResult, this.pulls.start(rt, { requestId, targetId, downAt: msg.downAt }));
   }
 
   /** ลุกตรงที่ล้ม HP และมานาเต็ม · แมพล่าสุดกลับมาเป็นแมพนี้ */
