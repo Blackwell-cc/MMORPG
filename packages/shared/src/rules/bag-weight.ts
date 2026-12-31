@@ -1,9 +1,11 @@
 // (G7.3 แชมป์ 26 ธ.ค. 2026 เจ้าของสั่ง) กระเป๋านับน้ำหนักหน่วย WT แทนจำนวนช่อง · ฟังก์ชันล้วน เซิร์ฟเวอร์ตัดสิน หน้าต่างใช้ตัวเดียวกันแสดงผล
 // WT เป็นจำนวนเต็ม ไม่แปลงเป็นกิโลกรัม (docs/design/05-plan.md หัวข้อ "กระเป๋านับน้ำหนัก") · นับเฉพาะของในกระเป๋า ไม่นับของที่สวมและเงิน
-// แนวน้ำหนักของ Codex (previews/inventory/README.md): ของดรอป 1–3 · ยาและของใช้ 4–9 · เครื่องประดับ 2–3 · อุปกรณ์อื่น 20–270
+// (G7.157 เจ้าของสั่ง 31 ธ.ค. 2026) ของดรอปหนักตามเนื้อและขนาดมอน (material-weight.ts) · ยาขวดเล็ก 2 กลาง 4 ใหญ่ 6 หยาดรุ่งอรุณ 8 · การ์ดและคัมภีร์ 1 · อุปกรณ์ตามขนาดชนิด
 // เกินความจุ: เก็บ ซื้อ และถอนจากคลังเพิ่มไม่ได้ · ของที่มีอยู่ไม่หาย รางวัลเควส ชุดอาชีพ และของแจกได้เสมอ
 import { equipmentOf } from "../data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "../data/items.ts";
+import { MONSTER_TYPES } from "../data/slime.ts";
+import { materialWeight } from "./material-weight.ts";
 
 /**
  * ความจุ = ฐาน + 50 × STR รวมอุปกรณ์
@@ -23,31 +25,26 @@ export function autoStopWeight(capacity: number): number {
 
 const FIXED: Readonly<Record<string, number>> = {
   [ITEM.coin]: 0, [ITEM.renameCard]: 0,
-  [ITEM.hpPotionS]: 4, [ITEM.mpPotionS]: 4,
-  [ITEM.hpPotionM]: 6, [ITEM.mpPotionM]: 6,
-  [ITEM.hpPotionL]: 9, [ITEM.mpPotionL]: 9,
-  [ITEM.skillResetTicket]: 4, [ITEM.statResetCard]: 4, [ITEM.dawnDrop]: 5,
+  [ITEM.hpPotionS]: 2, [ITEM.mpPotionS]: 2,
+  [ITEM.hpPotionM]: 4, [ITEM.mpPotionM]: 4,
+  [ITEM.hpPotionL]: 6, [ITEM.mpPotionL]: 6,
+  [ITEM.dawnDrop]: 8,
+  [ITEM.skillResetTicket]: 1, [ITEM.statResetCard]: 1,
   [ITEM.amberRing]: 2,
 };
 
-/** ของดรอปเนื้อหิน โลหะ หรือไม้แน่น 3 WT · ของแข็งขนาดเล็ก 2 WT · นอกนั้น (ใบ ขน กลีบ ไหม) 1 WT */
-const DROP_3: ReadonlySet<string> = new Set([
-  "hw-log-grub-treasure", "hw-slate-pangolin-material", "hw-slate-pangolin-treasure",
-  "fs-gale-hawk-treasure", "fs-sunhorn-ram-material", "fs-sunhorn-ram-treasure", "fs-noon-core",
-  "wt-cistern-toad-material", "wt-roof-mole-material", "wt-roof-mole-trade", "wt-roof-mole-collectible", "wt-roof-mole-treasure", "wt-bell",
-  "cc-coal-pot-material", "cc-coal-pot-trade", "cc-coal-pot-collectible", "cc-gale-wheel-treasure", "cc-red-bluff-bison-material", "cc-red-bluff-bison-collectible", "cc-wagon",
-  "wb-shale-gecko-material", "wb-mill-fist-material", "wb-mill-fist-collectible", "wb-mill-fist-treasure", "wb-mill",
-  "ag-amber-cleft-material", "ag-amber-cleft-trade", "ag-amber-cleft-treasure", "ag-timber-sawyer-material", "ag-timber-sawyer-collectible", "ag-cinder-stag-material",
-]);
-const DROP_2: ReadonlySet<string> = new Set([
-  ITEM.shellShard, ITEM.wavePebble, ITEM.copperButton, ITEM.campPin, ITEM.silverBadge, ITEM.goldAcorn, ITEM.rainbowShell,
-  "hw-thorn-chestnut-treasure", "hw-longwing-hornet-treasure", "hw-bank-finskip-collectible", "hw-slate-pangolin-collectible", "hw-slate-pangolin-trade", "hw-maple-fang-material", "hw-maple-fang-treasure",
-  "fs-ember-squirrel-treasure", "fs-sunhorn-ram-collectible", "fs-hidden-pear-treasure", "fs-wavefin-viper-treasure",
-  "wt-hearth-boar-material", "wt-hearth-boar-treasure", "wt-pennant-bat-treasure",
-  "cc-undertow-trade", "cc-undertow-treasure", "cc-coal-pot-treasure", "cc-gale-wheel-material", "cc-gale-wheel-trade", "cc-red-bluff-bison-treasure",
-  "wb-shale-gecko-treasure", "wb-samara-scorpion-material", "wb-samara-scorpion-trade", "wb-samara-scorpion-treasure", "wb-wind-kite-treasure", "wb-dew-lynx-treasure", "wb-mill-fist-trade",
-  "ag-amber-cleft-collectible", "ag-timber-sawyer-trade", "ag-timber-sawyer-treasure", "ag-birch-whistler-treasure", "ag-cinder-stag-trade", "ag-cinder-stag-treasure", "ag-heartroot-wraith-treasure", "ag-leaf",
-]);
+/** น้ำหนักวัตถุดิบที่คิดแล้ว (คิดครั้งเดียวต่อชนิด) */
+const materials = new Map<string, number>();
+let sources: ReadonlyMap<string, number> | undefined;
+/** เลเวลต่ำสุดของมอนที่ดรอปชิ้นนี้ (0 = ไม่มีมอนดรอป เช่น รางวัลบอส) · อ่านตอนใช้ครั้งแรก มอนใหม่ในทะเบียนนับเอง */
+function sourceLevel(itemTypeId: string): number {
+  if (!sources) {
+    const low = new Map<string, number>();
+    for (const m of Object.values(MONSTER_TYPES)) for (const d of m.drops) low.set(d.itemTypeId, Math.min(low.get(d.itemTypeId) ?? Infinity, m.level ?? 1));
+    sources = low;
+  }
+  return sources.get(itemTypeId) ?? 0;
+}
 
 /** อุปกรณ์: ฐานตามขนาดของชนิด + ส่วนเพิ่มต่อเลเวลที่ต้องใช้ */
 const GEAR: Readonly<Record<string, readonly [base: number, perLevel: number]>> = {
@@ -65,7 +62,12 @@ export function itemWeightOf(itemTypeId: string): number | undefined {
     const row = GEAR[def.hand ?? def.slot];
     return row && row[0] + row[1] * def.minLevel;
   }
-  return DROP_3.has(itemTypeId) ? 3 : DROP_2.has(itemTypeId) ? 2 : 1;
+  if (itemTypeId.startsWith("use.")) return 1;
+  const known = materials.get(itemTypeId);
+  if (known !== undefined) return known;
+  const w = materialWeight(ITEM_TYPES[itemTypeId]!.name, sourceLevel(itemTypeId));
+  materials.set(itemTypeId, w);
+  return w;
 }
 
 /** น้ำหนักต่อชิ้น · ชนิดที่ถูกถอนจากเกมแต่ยังอยู่ในเซฟเก่านับ 1 */

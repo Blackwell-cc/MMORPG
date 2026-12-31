@@ -3,6 +3,7 @@
 //   node --import tsx tools/bag-weight-minutes.mts [--base 2100]
 import { FOREST_TYPES, STAIRS_TYPES } from "../packages/shared/src/data/forest-monsters.ts";
 import { ITEM } from "../packages/shared/src/data/items.ts";
+import { MONSTER_TYPES } from "../packages/shared/src/data/slime.ts";
 import { YOUNGLEAF_TYPES } from "../packages/shared/src/data/youngleaf.ts";
 import { autoStopWeight, bagCapacity, bagWeight, itemWeight, BAG_WEIGHT } from "../packages/shared/src/rules/bag-weight.ts";
 import { dropOdds } from "../packages/shared/src/rules/combat.ts";
@@ -16,6 +17,10 @@ const ROWS: [string, number, object, number, number][] = [
   ["Mage Lv 15 ป่าโพรงไม้", 15, FOREST_TYPES, 5, 55],
   ["Warrior Lv 20 บันไดป่า", 20, STAIRS_TYPES, 30, 48.3],
   ["Mage Lv 20 บันไดป่า", 20, STAIRS_TYPES, 5, 50],
+  // (G7.157) ช่วงสูง: ตัวต่อนาทีเป็นค่าประมาณ ยังไม่ได้วัดจากห้องจริง
+  ["Mage Lv 30", 30, MONSTER_TYPES, 5, 45],
+  ["Warrior Lv 40", 40, MONSTER_TYPES, 50, 45],
+  ["Mage Lv 47", 47, MONSTER_TYPES, 5, 45],
 ];
 const potions = bagWeight([{ itemTypeId: ITEM.hpPotionS, qty: 20 }, { itemTypeId: ITEM.mpPotionS, qty: 120 }]);
 console.log(`ฐาน ${base} WT · พกยา 20 + 20 + มานา 100 = ${potions} WT`);

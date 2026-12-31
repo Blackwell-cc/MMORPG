@@ -1,4 +1,4 @@
-import { bagWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { bagWeight, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BOOST_KINDS, BOOST_MS, boostId } from "@upclass/shared/boosts.ts";
@@ -91,7 +91,10 @@ test("pack grants exactly 20%, pauses offline, survives restart, expires safely 
       { requestId: key, playerId: id, dropId: key, itemTypeId: ITEM.slimeJelly, qty: n },
       bagRulesOf()(ITEM.slimeJelly),
     );
-  const qty = 6300 - bagWeight(await save.getInventory(id)) - 1;
+  // เยลลี่หนัก 2 WT จึงอาจเหลือเศษ 1 WT ที่ใส่เยลลี่ไม่ได้
+  const room = 6300 - bagWeight(await save.getInventory(id));
+  const each = itemWeight(ITEM.slimeJelly);
+  const qty = Math.floor(room / each) - 1;
   assert.equal(
     typeof (await save.commitBuy({
       requestId: "fill",
@@ -109,7 +112,7 @@ test("pack grants exactly 20%, pauses offline, survives restart, expires safely 
   t.mock.timers.tick(BOOST_MS);
   assert.equal(save.boosts.active(id, "pack"), false);
   assert.equal((await pick(1, "expired")).ok, false);
-  assert.equal(bagWeight(await save.getInventory(id)), 6300);
+  assert.equal(bagWeight(await save.getInventory(id)), 6300 - (room % each));
 });
 test("clover multiplies final slime odds, at most one item per roll", () => {
   const table = SLIME_LEAF.drops,
