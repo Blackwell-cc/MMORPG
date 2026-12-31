@@ -3247,12 +3247,15 @@ export class FieldScene extends Phaser.Scene {
     });
   }
 
-  /** AUTO กำลังล่าให้เควส (หรือเป้าเลเวล) ที่ยังไม่ครบในแมพนี้ · E ต้องไม่หยุด AUTO */
+  /**
+   * (G12.37 เจ้าของสั่ง 31 ธ.ค. 2026 "กดออโต้แล้วหยุดเอง") AUTO ล่าอยู่ = E ไม่พาไปไหน ไม่ว่าล่าให้เควสไหนหรือล่าเอง
+   * (เดิมกันเฉพาะตอนล่าให้เควสที่ติดตาม เผลอกด E แล้วเริ่มนำทางและ AUTO หยุด) · ปุ่มนำทางในกล่องเควสยังใช้ได้
+   * ไปต่อได้เมื่อรอบนี้ล่าให้เควสหรือบทสอนครบแล้วเท่านั้น
+   */
   private get autoHuntsQuest(): boolean {
     if (!this.auto.active) return false;
-    const step = this.tutorial?.flow.event?.step, main = this.mainQuest;
-    return !!questHunt(main?.view, this.mapId) || step === "hunt-slime" || step === "collect-loot"
-      || (main?.view?.status === "complete" && main.point?.mapId === this.mapId);
+    const step = this.tutorial?.active ? this.tutorial.flow.event?.step : undefined;
+    return step === "hunt-slime" || step === "collect-loot" || !this.auto.questDone;
   }
 
   /** E (หรือปุ่มแตะบนมือถือ) ทำอะไรตอนนี้ เมื่อไม่มีหน้าคุยเปิดอยู่ */
@@ -3285,6 +3288,7 @@ export class FieldScene extends Phaser.Scene {
       this.closeShop();
       go?.onPress();
     } else if (act === "nobody" && this.town) this.hud.notice(TH.town.nothingNear, "info");
+    else if (act === "none" && this.autoHuntsQuest && !this.questNav.active && this.questGoOn()) this.hud.notice(TH.r8.autoKeepsE, "info");
   }
 
   /** ความคืบหน้าภารกิจจากเซิร์ฟเวอร์ (ส่งตอนเข้าห้องและเมื่อเปลี่ยน) ตัวติดตามและกระดานแสดงตามนี้อย่างเดียว */

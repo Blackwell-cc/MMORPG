@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { AUTO_STALL_MS, AUTO_STALL_SKIP_MS, AUTO_STALL_SLOW_MS, StallWatch, releaseStalled } from "../src/logic/auto-live.ts";
+import { RECONNECT_WINDOW_SECONDS } from "@upclass/shared";
 import { AUTO_BLIP_MS, AUTO_SAVE_DELAY_MS, SaveSoon, autoBlip, autoGoLabel, autoLiveChoice, autoPress, autoProblemStep } from "../src/logic/auto-live.ts";
 import { AUTO_DEFAULT, AUTO_SAVE_VERSION, autoLoad, autoSaved, canHunt } from "../src/logic/auto-hunt.ts";
 import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
@@ -48,15 +49,16 @@ test("G12.15 an empty target list saved now or by any older version loads as eve
   }
 });
 
-test("G12.13 a state or link blip shorter than about 2 s does not end the hunt", () => {
-  assert.equal(AUTO_BLIP_MS, 2000);
+test("G12.13 a state or link blip shorter than 20 s does not end the hunt (G12.37)", () => {
+  assert.equal(AUTO_BLIP_MS, 20_000);
+  assert.ok(AUTO_BLIP_MS < RECONNECT_WINDOW_SECONDS * 1000, "gives up before the room gives the seat away");
   let r = autoBlip(undefined, false, 1000);
   assert.deepEqual(r, { lostAt: 1000, stop: false }, "first missing frame only starts the clock");
-  r = autoBlip(r.lostAt, false, 2999);
-  assert.deepEqual(r, { lostAt: 1000, stop: false }, "1.999 s later: still waiting");
+  r = autoBlip(r.lostAt, false, 20_999);
+  assert.deepEqual(r, { lostAt: 1000, stop: false }, "19.999 s later: still waiting");
   assert.deepEqual(autoBlip(1000, true, 2500), { stop: false }, "back in time: the clock resets");
   assert.deepEqual(autoBlip(undefined, false, 2600), { lostAt: 2600, stop: false }, "a new blip starts a new clock");
-  assert.deepEqual(autoBlip(1000, false, 3000), { lostAt: 1000, stop: true }, "2 s without the room or the link: stop");
+  assert.deepEqual(autoBlip(1000, false, 21_000), { lostAt: 1000, stop: true }, "20 s without the room or the link: stop");
 });
 
 test("G12.15 settings write to the browser once the player stops changing them for about 200 ms", () => {
