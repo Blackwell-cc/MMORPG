@@ -59,7 +59,7 @@ test("G11.7 a full save from before guilds keeps every row, gets the guild table
   for (const [key, name] of [["key-a", "Aster"], ["key-b", "Mira"], ["key-c", "Theo"]] as const) ids.push((await s.save.loadOrCreatePlayer(key, name)).playerId);
   await s.save.close();
   const old = new DatabaseSync(saves.file, { enableForeignKeyConstraints: true });
-  old.exec("DROP TABLE guild_level_gifts; DROP TABLE guild_cards; DROP TABLE guild_invites; DROP TABLE guild_members; DROP TABLE guilds");
+  old.exec("DROP TABLE guild_help; DROP TABLE guild_level_gifts; DROP TABLE guild_cards; DROP TABLE guild_invites; DROP TABLE guild_members; DROP TABLE guilds");
   fillEveryTable(old, ids);
   const rows = dump(old), shape = structure(old);
   old.close();
@@ -71,7 +71,7 @@ test("G11.7 a full save from before guilds keeps every row, gets the guild table
   const id = g.membership(ids[0]!)!.id;
   assert.equal(g.invite(ids[0]!, ids[1]!, NOW).ok, true);
   assert.equal(g.answer(ids[1]!, id, true, NOW).ok, true);
-  take(g, ids[1]!, "hunt", NOW);
+  take(g, ids[0]!, "hunt", NOW);
   assert.equal(g.recordKill(ids[1]!, kill("k1"), NOW), true);
   await s.save.close();
   look(saves.file, (db) => {
@@ -86,6 +86,7 @@ test("G11.7 a full save from before guilds keeps every row, gets the guild table
 
   s = saves.open();
   assert.deepEqual(s.save.guilds.members(id).map((m) => [m.name, m.role]), [["Aster", "leader"], ["Mira", "member"]]);
+  assert.deepEqual(s.save.guilds.help(id, NOW), { [ids[1]!]: [1, 1] });
   assert.equal(cardOf(s.save.guilds, id, "hunt", NOW).count, 1, "a count that was only in memory is written when the server closes");
   await s.save.close();
 
@@ -166,7 +167,7 @@ test("G11.89 a guild from the single daily hunt keeps its level and EXP, only th
   await s.save.close();
   // As the server before this one left it: level 3 with 250 of 300 EXP, 17 of today's 50 monsters.
   const old = new DatabaseSync(saves.file, { enableForeignKeyConstraints: true });
-  old.exec("DROP TABLE guild_cards; UPDATE guilds SET level=3, exp=250, total_exp=550, quest_day='2026-12-30', quest_count=17, quest_goal=50");
+  old.exec("DROP TABLE guild_help; DROP TABLE guild_cards; UPDATE guilds SET level=3, exp=250, total_exp=550, quest_day='2026-12-30', quest_count=17, quest_goal=50");
   old.close();
 
   s = saves.open();

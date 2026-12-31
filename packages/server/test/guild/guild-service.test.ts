@@ -169,6 +169,8 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   hunt(5);
   pumpGuilds();
   assert.equal(w.sent.length, 0, "nobody has the window open");
+  w.act("Memb", { action: "sync" });
+  assert.equal(w.state("Memb")?.help, undefined, "(G11.106) points only go to an open window");
 
   w.act("Lead", { action: "sync", watch: true });
   assert.equal(count(w.state("Lead")), 5);
@@ -180,6 +182,7 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   pumpGuilds();
   assert.deepEqual(w.sent.map((e) => [e.to, e.type]), [["Lead", GUILD_PROGRESS]]);
   assert.equal(count(w.sent[0]!.payload as GuildProgress), 405);
+  assert.deepEqual((w.sent[0]!.payload as GuildProgress).help, { [w.ids.Memb!]: [405, 405] }, "(G11.106) the points come the same way");
   assert.ok(JSON.stringify(w.sent[0]!.payload).length < 1800, "small: six cards and no members or ranking");
 
   w.sent.length = 0;
@@ -199,7 +202,7 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   assert.equal(w.sent.length, 0, "closed again");
 });
 
-test("G11.87 a card is taken at the town board only, by any member, once; the whole guild hears who took it", async (t) => {
+test("G11.87 G11.107 a card is taken at the town board only, by leader or officer, once; the whole guild hears who took it", async (t) => {
   const w = await world(t, ["Lead", "Memb", "Outs"]);
   w.act("Lead", { action: "create", name: "Leafbound", ...LOOK });
   w.join("Lead", "Memb");
@@ -216,8 +219,11 @@ test("G11.87 a card is taken at the town board only, by any member, once; the wh
   for (const s of w.seats) Object.assign(s, { x: board.x + 100, y: board.y });
   assert.equal(w.act("Outs", { action: "takeQuest", id })?.reason, "no-guild");
   for (const junk of [undefined, 5, {}, "x".repeat(101)]) assert.equal(w.act("Memb", { action: "takeQuest", id: junk })?.reason, "bad-input");
-  assert.equal(w.act("Memb", { action: "takeQuest", id: id.replace("1200", "1") })?.reason, "card-gone", "a goal of one's own");
+  assert.equal(w.act("Memb", { action: "takeQuest", id })?.reason, "no-permission", "a plain member");
+  assert.equal(now().state, "offered");
   w.later();
+  assert.equal(w.act("Lead", { action: "role", playerId: w.ids.Memb, role: "officer" })?.ok, true);
+  assert.equal(w.act("Memb", { action: "takeQuest", id: id.replace("1200", "1") })?.reason, "card-gone", "a goal of one's own");
   w.sent.length = 0;
   assert.equal(w.act("Memb", { action: "takeQuest", id })?.ok, true);
   assert.deepEqual(w.sent.filter((e) => e.type === GUILD_NOTICE).map((e) => [e.to, e.payload.by, e.payload.card.kind]).sort(), [["Lead", "Memb", "hunt"], ["Memb", "Memb", "hunt"]]);
@@ -229,6 +235,7 @@ test("G11.87 a card is taken at the town board only, by any member, once; the wh
   guildKill(w.ids.Outs!, kill("two"));
   assert.deepEqual([now().state, now().takenBy, now().count], ["active", "Memb", 1]);
 
+  w.act("Lead", { action: "role", playerId: w.ids.Memb, role: "member" });
   assert.equal(w.act("Memb", { action: "dropQuest", id })?.reason, "no-permission");
   Object.assign(seat, { x: 0, y: 0 });
   w.act("Lead", { action: "role", playerId: w.ids.Memb, role: "officer" });

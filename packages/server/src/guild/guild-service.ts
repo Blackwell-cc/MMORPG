@@ -82,6 +82,7 @@ function online(): Map<string, Online> {
 /** One round: guild blocks and the ranking are read once, however many members look at them. */
 class Round {
   readonly #guilds = new Map<string, Pick<GuildSnapshot, "guild" | "members" | "quests" | "capacity">>();
+  readonly #help = new Map<string, GuildSnapshot["help"]>();
   #ranking?: GuildSnapshot["ranking"];
   constructor(
     readonly db: GuildStore,
@@ -93,10 +94,15 @@ class Round {
     return {
       selfId: s.playerId,
       ...(m ? this.#guild(m.id) : { members: [] }),
-      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId) } : {}),
+      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId), help: this.#helpOf(m.id) } : {}),
       invites: this.db.invites(s.playerId, this.now),
       ranking: ranking ? (this.#ranking ??= this.db.ranking()) : [],
     };
+  }
+  /** (G11.106) Only for those looking: the points change with every kill. */
+  #helpOf(id: string) {
+    if (!this.#help.has(id)) this.#help.set(id, this.db.help(id, this.now));
+    return this.#help.get(id);
   }
   #guild(id: string) {
     let block = this.#guilds.get(id);
@@ -130,8 +136,9 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
     totalExp: v.guild.totalExp,
     capacity: v.capacity ?? guildCapacity(v.guild.level),
     quests: v.quests,
+    help: v.help,
   };
-/** The block without what guildProgress carries. */
+/** The block without what guildProgress carries (quests, points and the numbers of our own guild). */
 const blockKey = (v: GuildSnapshot) =>
   JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking, v.levelGiftClaimed]);
 /** All a player with the window closed needs: guild chat on or off, the invitation count, and (G11.100) their own rank, which decides whether the menu on a player offers a guild invitation. */
@@ -221,6 +228,15 @@ export function guildKill(playerId: string, kill: GuildKill): void {
   } catch (err) {
     console.error("[guild] kill", err);
   }
+}
+/** (G11.106) The hunter's party members who share the EXP of a kill: `here` = connected players of the map. */
+export function* partySharers<T extends { id: string }>(
+  hunterId: string,
+  here: Iterable<T>,
+  partyIdOf: (playerId: string) => string | undefined,
+): Generator<T> {
+  const party = partyIdOf(hunterId);
+  if (party) for (const p of here) if (partyIdOf(p.id) === party) yield p;
 }
 /** Someone of the hunter's guild is in the hunter's party, and one of `here` (the players of the map). */
 export function guildmateBeside(

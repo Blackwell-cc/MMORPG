@@ -499,7 +499,15 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
     -- (G11.80) Account receipt survives changing guilds or characters. Additive to schema 14.
     CREATE TABLE IF NOT EXISTS guild_level_gifts (
       account_key TEXT PRIMARY KEY, claimed_at INTEGER NOT NULL
-    ) STRICT;`);
+    ) STRICT;
+    -- (G11.106) How much each member helped. joined_at names the membership: a row of an earlier one (left on an older
+    -- server, which does not know this table) counts for nothing.
+    CREATE TABLE IF NOT EXISTS guild_help (
+      player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
+      guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE, joined_at INTEGER NOT NULL,
+      total INTEGER NOT NULL, week TEXT NOT NULL, week_count INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS guild_help_of ON guild_help(guild_id);`);
     // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
     ensureVisitedMaps(db);
   }

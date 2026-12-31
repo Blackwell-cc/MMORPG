@@ -1,6 +1,6 @@
 // (G11.79 G11.87) Words of the guild quest cards, shared by the town board, the guild window and guild chat.
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { GUILD_QUEST, type GuildNotice, type GuildQuestCard } from "@upclass/shared/guild.ts";
+import { GUILD_QUEST, guildActiveCards, type GuildIdentity, type GuildNotice, type GuildQuestCard } from "@upclass/shared/guild.ts";
 
 export const guildNumber = (n: number): string => n.toLocaleString("en-US");
 
@@ -34,9 +34,17 @@ export const guildCardFill = (card: Pick<GuildQuestCard, "count" | "goal">): str
 /** Guild chat line when a member takes a card: "Aster รับเควสกิลด์ ล่ากอบลินฝึกหัด 300 ตัว". */
 export const guildNoticeText = (e: Pick<GuildNotice, "by" | "card">, mapName: (id: string) => string): string =>
   `${e.by} รับเควสกิลด์ ${guildCardText(e.card, mapName).title} ${guildNumber(e.card.goal)} ตัว`;
+/** (G11.107) How many cards, where, and who takes them. Said to everyone, in the guild window and at the town board. */
+export const GUILD_TAKE_RULE = `เลือกรับได้พร้อมกัน ${GUILD_QUEST.activeMax} ภารกิจ ที่กระดานภารกิจกลางเมือง`;
+export const guildTakers = (guild: Pick<GuildIdentity, "officerName"> | undefined): string =>
+  `หัวหน้ากิลด์หรือ${guild?.officerName || "รองหัวหน้า"}`;
+export const guildTaken = (cards: readonly GuildQuestCard[]): string =>
+  `รับแล้ว ${guildActiveCards(cards)}/${GUILD_QUEST.activeMax}`;
+export const guildCardsFull = (cards: readonly GuildQuestCard[]): boolean => guildActiveCards(cards) >= GUILD_QUEST.activeMax;
 /** Refusals of taking or dropping a card. */
 export const GUILD_CARD_ERRORS: Readonly<Record<string, string>> = {
   "card-taken": "เพื่อนในกิลด์รับใบนี้ไปแล้ว",
   "card-gone": "ใบนี้เปลี่ยนแล้ว ลองเลือกใหม่อีกครั้ง",
   "too-far": "เข้าใกล้กระดานภารกิจก่อน",
+  "quest-limit": `กิลด์รับครบ ${GUILD_QUEST.activeMax} ภารกิจแล้ว ทำให้สำเร็จก่อนจึงรับใบใหม่ได้`,
 };

@@ -80,33 +80,52 @@ test("G11.80 five presses down the wire, and a page closed right after pressing:
   assert.equal(await scrolls(idB), 1);
 });
 
-test("G11.79 two guild mates in one party kill the same monster: every card it fits goes up by one", async () => {
+/** A guild of two in one party with three cards taken, beside one slime. */
+async function duo(tag: string, names: [string, string]) {
   const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
-  const a = await join(colyseus, room, "guild-duo-a", "Mina"), b = await join(colyseus, room, "guild-duo-b", "Tian");
+  const a = await join(colyseus, room, `guild-${tag}-a`, names[0]), b = await join(colyseus, room, `guild-${tag}-b`, names[1]);
   const g = services.save.guilds, idA = idOf(room, a), idB = idOf(room, b);
-  assert.equal(g.create(idA, { name: "Duo", ...LOOK }, Date.now()).ok, true);
+  assert.equal(g.create(idA, { name: `Guild ${tag}`, ...LOOK }, Date.now()).ok, true);
   const guild = g.membership(idA)!.id;
   g.invite(idA, idB, Date.now());
   assert.equal(g.answer(idB, guild, true, Date.now()).ok, true);
-  const kinds: GuildQuestKind[] = ["hunt", "pack", "high", "together"];
+  const kinds: GuildQuestKind[] = ["hunt", "high", "together"];
   for (const kind of kinds) assert.equal(g.takeCard(idA, cardOf(g, guild, kind, Date.now()).id, Date.now()).ok, true, kind);
 
   const invites: PartyInvitesEvent[] = [];
   b.sdk.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => invites.push(m));
-  a.sdk.send(C2S.partyInvite, { requestId: newRequestId("party"), targetName: "Tian" });
+  a.sdk.send(C2S.partyInvite, { requestId: newRequestId("party"), targetName: names[1] });
   await until(() => (invites.at(-1)?.invites.length ?? 0) === 1, "invitation");
   const inv = invites.at(-1)!.invites[0]!;
   b.sdk.send(C2S.partyAnswer, { requestId: newRequestId("party"), inviteId: inv.inviteId, accept: true, rulesVersion: inv.rules.version });
   await until(() => !!getPartyService().partyIdOf(idB) && getPartyService().partyIdOf(idA) === getPartyService().partyIdOf(idB), "party");
 
   const slime = () => room.monster("slime-1")!.state;
-  for (let i = 0; i < 20 && slime().hp > 0; i++) {
-    await sendAndWait(room, i % 2 ? b : a, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: slime().x, aimY: slime().y });
-    room.advance(450);
-  }
-  assert.equal(slime().hp, 0);
-  await until(() => a.rewards.length === 1 && b.rewards.length === 1, "both were rewarded for it");
-  assert.deepEqual(kinds.map((k) => cardOf(g, guild, k, Date.now()).count), [1, 0, 1, 1], "a single slime is no pack");
-  assert.equal(g.guild(guild)!.totalExp, 0);
-  await room.settleSaves();
+  /** Hits until it is dead; both get the reward. */
+  const hunt = async (hitter: (i: number) => TestPlayer) => {
+    for (let i = 0; i < 40 && slime().hp > 0; i++) {
+      await sendAndWait(room, hitter(i), C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: slime().x, aimY: slime().y });
+      room.advance(450);
+    }
+    assert.equal(slime().hp, 0);
+    await until(() => a.rewards.length === 1 && b.rewards.length === 1, "both were rewarded for it");
+  };
+  return { room, a, b, g, idA, idB, guild, hunt, counts: () => kinds.map((k) => cardOf(g, guild, k, Date.now()).count) };
+}
+
+test("G11.79 two guild mates in one party kill the same monster: every card it fits goes up by one", async () => {
+  const w = await duo("duo", ["Mina", "Tian"]);
+  await w.hunt((i) => (i % 2 ? w.b : w.a));
+  assert.deepEqual(w.counts(), [1, 1, 1]);
+  assert.equal(w.g.guild(w.guild)!.totalExp, 0);
+  assert.deepEqual(w.g.help(w.guild, Date.now()), { [w.idA]: [3, 3], [w.idB]: [3, 3] });
+  await w.room.settleSaves();
+});
+
+test("G11.106 a guild mate in the party who never hits (a healer) gets the same points as the hunter", async () => {
+  const w = await duo("heal", ["Nara", "Sora"]);
+  await w.hunt(() => w.a);
+  assert.deepEqual(w.counts(), [1, 1, 1], "still one monster on each card");
+  assert.deepEqual(w.g.help(w.guild, Date.now()), { [w.idA]: [3, 3], [w.idB]: [3, 3] });
+  await w.room.settleSaves();
 });
