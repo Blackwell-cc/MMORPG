@@ -28,7 +28,7 @@ let services = createDurableServices(file);
 const people: { key: string; id: string; name: string }[] = [];
 for (const name of ["LeadPerson", "OtherLead", "FullLead", "Guest1", "Guest2", "Guest3", "Guest4", ...Array.from({ length: 9 }, (_, i) => `Mate${i + 1}`)]) {
   const key = randomUUID(), id = (await services.save.loadOrCreatePlayer(key, name)).playerId;
-  await services.save.setLastMap(id, "meadow-01");
+  await services.save.setLastMap(id, "town-01", { x: 1500, y: 900 });
   people.push({ key, id, name });
 }
 const [lead, other, full] = people as [typeof people[0], typeof people[0], typeof people[0]];
@@ -90,7 +90,7 @@ async function enter(who: typeof people[0], width: number, height: number, touch
   return { page, dialog, close: () => context.close() };
 }
 try {
-  const { room } = await makeRoom(testServer, { slimes: [], arrivalGuardMs: 0 });
+  const { room } = await makeRoom(testServer, { slimes: [], spawn: { x: 1500, y: 900 }, arrivalGuardMs: 0 });
   room.autoDispose = false;
   tick = setInterval(() => room.advance(50), 50);
   let turn = 3;
