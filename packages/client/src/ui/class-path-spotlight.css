@@ -28,6 +28,9 @@
 .cp-class-name strong{font-size:25px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
 .cp-stage{position:relative;overflow:hidden;min-height:0;border:2px solid #ae8952;border-radius:14px;background:#15382f center/100% 100% no-repeat;box-shadow:inset 0 0 0 2px #e8c37c45,0 4px 12px #0004}
 .cp-stage>.cp-face{position:absolute;inset:5% 5% 27%;width:90%;height:68%;background:none;overflow:visible;display:block}
+/* The original idle Warrior sheet has extra transparent space below the soles. */
+.cp-stage[data-career=warrior]>.cp-face{top:10%;bottom:22%}
+.cp-stage[data-career=archer]>.cp-face{top:7%;bottom:25%}
 .cp-stage>.cp-face img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 7px 5px #21180e80)}
 .cp-current{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:95%;padding:4px 13px 4px 5px;z-index:2;background:#103b31e8;border:1px solid #d8b16c;border-radius:22px;color:#fff2cf;box-shadow:0 2px 5px #0006;white-space:nowrap;font-size:15px}
 .cp-current .cp-face{width:36px;height:36px;border-radius:50%;background:#1a5144;overflow:hidden}

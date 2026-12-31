@@ -35,8 +35,9 @@
 - ภาพในเกมจริง 1366×768: [Warrior](../previews/class-path-redesign/runtime/warrior.jpg), [Archer](../previews/class-path-redesign/runtime/archer.jpg), [Mage](../previews/class-path-redesign/runtime/mage.jpg), [Assassin](../previews/class-path-redesign/runtime/assassin.jpg), [Cleric](../previews/class-path-redesign/runtime/cleric.jpg)
 - ทดสอบแยกตัวคอมโพเนนต์จริงใน Chrome 1600×900 และ 393×780: [มือถือด้านเลือก](../previews/class-path-redesign/runtime/mobile-select.jpg), [มือถือเลื่อนถึงปุ่ม](../previews/class-path-redesign/runtime/mobile-actions.jpg) สลับครบห้าอาชีพ เปิดผังเดิมและกลับได้ กดยืนยันจำลองส่ง Mage ครั้งเดียว ไม่มี page error
 - `tools/e2e/class-change-live.mjs --client http://localhost:5348 --port 2818 --only mage --showcase` ผ่าน 16/16 ในเซฟทดสอบบนเบราว์เซอร์สองจอ สลับครบ 5 อาชีพ ปุ่มอยู่ในกรอบ เปิดผังเดิมได้ทุกคลาส เปิดหน้าเดียวกันจากหน้าตัวละคร เปลี่ยน Mage จริง ได้ชุดและแต้ม 9 แต้ม ไม่มีรีโหลด คนอีกจอเห็นแสงตรงกัน และส่งซ้ำไม่เปลี่ยนซ้ำ ไม่มี browser errors
+- รอบสุดท้ายปรับจุดยืน Warrior และ Archer ให้เท้าวางพอดีกับแท่นตามขอบภาพจริง แล้วรัน `--only warrior --showcase` ผ่าน 17/17 (ครบห้าอาชีพและสองทางเข้าอีกครั้ง เปลี่ยน Warrior จริง ออกเข้าเกมแล้วยังคงอาชีพเดิม) ภาพในเกมห้าไฟล์ด้านบนมาจากรอบนี้
 - เทสต์หน่วย/เซิร์ฟเวอร์ 38/38 ผ่าน (class-path, class-wait, bag-hover, class-path-quest) และ typecheck/build ผ่านหลังเตรียมไฟล์ worktree ครบ การทดสอบรอบแรกติดไฟล์ภาพ/ข้อมูลที่ sparse checkout ไว้และรอบก่อนจบติดหน้าคุย NPC ในสคริปต์ทดสอบ แก้สภาพแวดล้อมและสคริปต์แล้วรอบล่าสุดผ่าน
-- ยังรอตรวจรวม main ตามกติกาทีมและปล่อยออนไลน์ ไม่เปลี่ยนระบบหรือเซฟผู้เล่นจริง
+- [PR #45](https://github.com/Blackwell-cc/MMORPG/pull/45) รอตรวจรวม main ตามกติกาทีมและปล่อยออนไลน์ ไม่เปลี่ยนระบบหรือเซฟผู้เล่นจริง
 
 ## งานต่อหลังเลือก
 
