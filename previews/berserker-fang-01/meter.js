@@ -56,9 +56,11 @@ export async function boot(){
  if(typeof mountBolt==='function')mountBolt(meter,img,icon,ctx)
  if(typeof mountBlood==='function')mountBlood(meter,img,icon,ctx)
  if(typeof mountInstinct==='function')mountInstinct(meter,img,icon,ctx)
+ if(typeof mountWrath==='function')mountWrath(meter,img,icon,ctx)
  document.body.append(meter)
  setInterval(()=>{
   const n=receipt?valueAt(receipt.n,performance.now()-receipt.at):0
+  if(typeof wrathStatus==='function')wrathStatus(n)
   if(n===lastValue)return
   lastValue=n;meter.classList.toggle('hot',n>=50)
   text.textContent=n+' / 100';fill.style.width=n+'%'
@@ -101,6 +103,7 @@ export function readout(c,actor,monsters,calm){
  if(!actor)return
  const shot=attacks.get(owner)
  if(!shot)return
+ if(shot.wrath)return wrathTotals(c,actor,shot)
  if(shot.wheel)return wheelTotals(c,actor,shot,monsters,calm)
  const now=performance.now()
  c.save()

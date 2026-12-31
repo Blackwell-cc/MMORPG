@@ -1,8 +1,9 @@
+import {client as wrathView} from './wrath-patch.mjs'
 import {client as instinctView} from './instinct-patch.mjs'
 import {client as bloodView} from './blood-patch.mjs'
 import {client as boltView} from './bolt-patch.mjs'
 import {readFileSync} from 'node:fs'
-import {sub,growth,skills,leap,wheel,howl,bolt,blood,instinct} from './patch.mjs'
+import {sub,growth,skills,leap,wheel,howl,bolt,blood,instinct,wrath} from './patch.mjs'
 const read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
 const sheet=readFileSync(new URL('../warrior-ii-board/icons.png',import.meta.url))
 export function fangTrial(){
@@ -11,7 +12,7 @@ export function fangTrial(){
    s.middlewares.use('/fang-atlas.png',(_,res)=>{res.setHeader('Content-Type','image/png');res.end(sheet)})
   },
   resolveId(id){if(id==='virtual:fang')return '\0'+id},
-  load(id){if(id==='\0virtual:fang')return read('./rules.mjs')+'\n'+read('./leap.mjs')+'\n'+read('./wheel.mjs')+'\nexport const hasWheel='+wheel+';'+'\nexport const hasLeap='+leap+';\n'+read('./meter.js')+(howl?'\n'+read('./howl.mjs')+'\n'+read('./howl-hud.js'):'')+(bolt?'\n'+read('./bolt-fx.js'):'')+(blood?'\n'+read('./blood.mjs')+'\n'+read('./blood-fx.js'):'')+(instinct?'\n'+read('./instinct.mjs')+'\n'+read('./instinct-fx.js'):'')},
+  load(id){if(id==='\0virtual:fang')return read('./rules.mjs')+'\n'+read('./leap.mjs')+'\n'+read('./wheel.mjs')+'\nexport const hasWheel='+wheel+';'+'\nexport const hasLeap='+leap+';\n'+read('./meter.js')+(howl?'\n'+read('./howl.mjs')+'\n'+read('./howl-hud.js'):'')+(bolt?'\n'+read('./bolt-fx.js'):'')+(blood?'\n'+read('./blood.mjs')+'\n'+read('./blood-fx.js'):'')+(instinct?'\n'+read('./instinct.mjs')+'\n'+read('./instinct-fx.js'):'')+(wrath?'\n'+read('./wrath.mjs')+'\n'+read('./wrath-fx.js'):'')},
   transformIndexHtml:{order:'pre',handler(html){
    return sub(html,'<script type="module" src="/src/main.ts"></script>',`<script type="module">
     import {boot} from 'virtual:fang'
@@ -204,7 +205,8 @@ export function fangTrial(){
    }else return
    if(bolt)s=boltView(s,id,sub)
    if(blood)s=bloodView(s,id,sub)
-   return instinct?instinctView(s,id,sub):s
+   if(instinct)s=instinctView(s,id,sub)
+   return wrath?wrathView(s,id,sub,read):s
   }
  }
 }

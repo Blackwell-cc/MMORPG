@@ -13,6 +13,14 @@ export function fury(rt,now){
  const g=gauges.get(rt),n=g?valueAt(g.n,now-g.time):0,tier=Math.floor(n/25)
  return {n,atk:1+tier*.03,speed:1+[0,0,.05,.08,.12][tier],reach:n>=50?273:210}
 }
+// Only the ultimate sandbox grants a primed gauge (no idle decay until first combat).
+export function primeFury(rt){gauges.set(rt,{n:100,time:Infinity})}
+export function spendFury(rt,now,cost){
+ const {n}=fury(rt,now)
+ if(n<cost)throw Error('Insufficient fury at cast')
+ gauges.set(rt,{n:n-cost,time:now})
+ return {owner:rt.sessionId,n:n-cost,time:now}
+}
 export function prepare(rt,cast,now){
  const snap=fury(rt,now)
  casts.set(cast,{victims:new Set(),credited:false})

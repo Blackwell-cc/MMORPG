@@ -1,3 +1,5 @@
+import * as wrathTrial from './wrath-patch.mjs'
+export const wrath=process.env.UPCLASS_BERSERKER_WRATH==='1'
 import * as instinctTrial from './instinct-patch.mjs'
 export const instinct=process.env.UPCLASS_BERSERKER_INSTINCT==='1'
 import * as bloodTrial from './blood-patch.mjs'
@@ -17,6 +19,7 @@ export function sub(s,a,b){
  return s.replace(a,()=>b)
 }
 export function skills(s){
+ if(wrath)s=wrathTrial.skills(s,sub)
  if(bolt)s=boltTrial.skills(s,sub)
  if(howl){
   const old=s.match(/export const WARRIOR_VALOR: MoveDef = \{[\s\S]*?\n\};/)?.[0]
@@ -59,6 +62,7 @@ export function growth(s){
   }
   if(blood)s=bloodTrial.growth(s,sub)
   if(instinct)s=instinctTrial.growth(s,sub)
+  if(wrath)s=wrathTrial.growth(s,sub)
   return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: null, mpCost: 16')
  }
  return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 16')
@@ -147,5 +151,6 @@ export function room(s){
  if(bolt)s=boltTrial.room(s,sub)
  if(blood)s=bloodTrial.room(s,sub)
  if(instinct)s=instinctTrial.room(s,sub)
+ if(wrath)s=wrathTrial.room(s,sub)
  return 'import * as Fang from "'+new URL('./rules.mjs',import.meta.url).href+'";\n'+s
 }
