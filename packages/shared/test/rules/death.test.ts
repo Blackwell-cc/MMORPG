@@ -45,13 +45,12 @@ test("หยาดรุ่งอรุณ: มีชื่อ ซื้อท�
   assert.deepEqual(itemOrigins(ITEM.dawnDrop), [{ kind: "shop", npcId: "potion-seller" }]);
 });
 
-test("(G7.155) การ์ดคืนแต้มทั้งสองขายที่พริม ราคา 150,000 เหรียญ และคงราคารับซื้อตั๋วเดิม", () => {
+test("(G7.155) การ์ดคืนแต้มทั้งสองขายที่พริม ราคา 150,000 เหรียญ · (G10.84) แจกฟรีที่ Lv 30 จึงไม่มีร้านไหนรับซื้อ", () => {
   assert.ok(MAX_LEVEL > SKILL_RESET.freeUntilLevel);
   assert.equal(SKILL_RESET.ticket, ITEM.skillResetTicket);
   assert.equal(buyPriceOf("potion-seller", ITEM.skillResetTicket), 150_000);
   assert.equal(buyPriceOf("potion-seller", ITEM.statResetCard), 150_000);
-  assert.equal(sellPriceAt("potion-seller", ITEM.statResetCard), 75_000);
+  for (const shop of ["potion-seller", "town-buyer", "smith"]) for (const id of [ITEM.statResetCard, ITEM.skillResetTicket]) assert.equal(sellPriceAt(shop, id), undefined, `${shop} ${id}`);
   assert.deepEqual(itemOrigins(ITEM.statResetCard), [{ kind: "shop", npcId: "potion-seller" }]);
-  assert.equal(sellPriceAt("potion-seller", ITEM.skillResetTicket), 750);
   assert.deepEqual(itemOrigins(ITEM.skillResetTicket), [{ kind: "shop", npcId: "potion-seller" }]);
 });

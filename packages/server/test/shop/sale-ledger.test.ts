@@ -49,9 +49,9 @@ test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 
     Object.fromEntries(Object.entries(SELL_PRICES).filter(([id]) => !EQUIPMENT_ITEM_IDS.includes(id) && !MEADOW_LOOT_ITEM_IDS.includes(id))),
     // (G6.109) ของทั่วไปของแมพนอกทุ่งรับซื้อแพงขึ้นตาม lootPrice
     // (รวมราคาของป่า G6.39) (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 2/9/21 ยา HP 4/9/21 (G4.26 ครึ่งราคาซื้อปัดลง)
-    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, lootPrice(i.id, i.pool, i.sell)])), [JELLY]: 2, [ITEM.hpPotionS]: 4, [ITEM.hpPotionM]: 9, [ITEM.hpPotionL]: 21, [ITEM.mpPotionS]: 2, [ITEM.mpPotionM]: 9, [ITEM.mpPotionL]: 21, [ITEM.dawnDrop]: 50, [ITEM.skillResetTicket]: 750, [ITEM.statResetCard]: 75_000 }, // (G7.117) หยาดรุ่งอรุณ (G7.125) ตั๋วคืนวิชา ครึ่งราคาซื้อ
+    { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, lootPrice(i.id, i.pool, i.sell)])), [JELLY]: 2, [ITEM.hpPotionS]: 4, [ITEM.hpPotionM]: 9, [ITEM.hpPotionL]: 21, [ITEM.mpPotionS]: 2, [ITEM.mpPotionM]: 9, [ITEM.mpPotionL]: 21, [ITEM.dawnDrop]: 50 }, // (G7.117) หยาดรุ่งอรุณ · (G10.84) การ์ดคืนแต้มสองชนิดไม่รับซื้อ
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 10 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.shadeDagger&&id!==ITEM.shadeOffhand&&id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
+  assert.equal(Object.keys(SELL_PRICES).length, 8 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.shadeDagger&&id!==ITEM.shadeOffhand&&id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
 
   assert.equal(SELL_PRICES[ITEM.noviceShirt],undefined);
   assert.equal(SELL_PRICES[ITEM.novicePants],undefined);
