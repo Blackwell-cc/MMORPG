@@ -7,7 +7,6 @@ import {
   GUILD_NAME_MIN,
   GUILD_RANK_MAX,
   GUILD_TEXT_MAX,
-  guildCapacity,
   guildRequiredExp,
   type GuildAction,
   type GuildIdentity,
