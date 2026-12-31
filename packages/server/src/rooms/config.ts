@@ -36,6 +36,8 @@ export interface ManualClock {
 }
 
 export interface FieldRoomConfig {
+  /** Only installed by the isolated Watchtower trial, never a client option. */
+  watchtowerCalendar?: import("./oakheart.ts").OakCalendar;
   questLevelBands?: boolean;
   /**
    * (G18.69 แชมป์ E 23 ธ.ค.) ส่งให้ผู้เล่นแต่ละคนเฉพาะมอนใกล้ตัว (rooms/near-monsters.ts) · ค่าเริ่ม = ปิด

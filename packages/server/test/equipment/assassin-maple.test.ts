@@ -40,7 +40,7 @@ test("G7.138 Assassin swaps each blade independently, shares clothing, keeps rol
   const pair=await worn();
   assert.ok(pair.every(w=>w.quality?.options.length===2));
   const hands=activeGearTotals(pair,"assassin");
-  assert.deepEqual([hands.atk,hands.def,hands.stats.agi,hands.stats.luk],[9,2,2,1]);
+  assert.deepEqual([hands.atk,hands.def,hands.stats.agi,hands.stats.luk],[12,5,3,2]);
   assert.equal(gearSets(pair).counts.maple,1);
   assert.equal(gearSets(pair).active,null);
   for(const id of clothes)assert.ok(await equip(id));
@@ -90,7 +90,8 @@ test("G7.138 All existing set families and sword tiers have matching Assassin ha
  const guardian=FOREST_GEAR.find(g=>g.id==="guardian-dagger");
  assert.ok(guardian && guardian.kind==="dagger" && guardian.slot==="right-hand");
  assert.equal(SET_BY_ID[guardian.id],"guardian");
- const nativeHands=FOREST_GEAR.filter(g=>g.kind==="dagger" && g.id!==guardian.id && FOREST_GEAR.some(off=>off.kind==="offDagger" && off.level===g.level && SET_BY_ID[off.id]===SET_BY_ID[g.id]));
+ // (G7.153) มีดรองราชินีไม่นับเข้าเซ็ต จึงนับจากมีดหลัก
+ const nativeHands=FOREST_GEAR.filter(g=>g.kind==="dagger" && g.id!==guardian.id && (g.id==="fsq-dagger" || g.id==="wtfb-dagger" || FOREST_GEAR.some(off=>off.kind==="offDagger" && off.level===g.level && SET_BY_ID[off.id]===SET_BY_ID[g.id])));
  const families=new Set(nativeHands.map(g=>SET_BY_ID[g.id]).filter(id=>id!==undefined));
  const supported=new Set<string>([...families,"guardian"]);
  assert.deepEqual(supported,new Set(Object.keys(SETS)));

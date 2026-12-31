@@ -124,3 +124,13 @@ Codex ทำ codex/queen-loot-skill ใน skills/upclass-field-boss/ และ 
 ### G6.131 · codex/queen-solar-fit
 
 จอง previews/forest-stairs-queen-fit/ สำหรับ [ภาพนิ่งเคียวสุริยันชาด 5 อาชีพ](../previews/forest-stairs-queen-fit/) เจ้าของรับสมดุลมีด G7.139 แล้ว ภาพนี้รอตรวจ ไม่เปลี่ยนเกม ข้อมูลผู้เล่น หรือคิวออนไลน์
+
+### G6.131 · codex/queen-rig-fit
+
+รับภาพนิ่ง V1 แล้ว จองชิ้นภาพ fsq- ใน packages/client/public/art/queen-fit, เครื่องมือตัดภาพใน tools, ห้องลองใน packages/client/playtest และโครงสวมใส่ client เท่านั้น ใช้รหัสตามสมุด ไม่แตะเซิร์ฟเวอร์ เซฟ และตารางดรอปจริง
+
+[ห้องลองเคียวสุริยันชาด](../previews/forest-stairs-queen-fit/rig/) ใช้โครงเกมกับ MapArt ผ่านการตรวจสลับ 25 ช่อง รอเจ้าของตรวจภาพเคลื่อนไหวก่อนต่อข้อมูลจริง G6.131 และ G17.3 แยกจากแพตช์สเตตัส G7.139
+
+G6.135 · codex/queen-rig-fit · Codex แก้เฉพาะแกนคทา fsq-staff และจุดปล่อยเวทใน hollowwood-hands.ts, cleric-art.ts ทดสอบด้วย tools/check-queen-room.mjs และภาพใน previews/forest-stairs-queen-fit/rig/ งานต่อ G6.131 ไม่เปลี่ยนข้อมูลไอเทมหรือเซฟ
+
+G6.131 เจ้าของรับคทา V2 แล้ว Codex จอง codex/queen-rig-fit · บอส forest-stairs-01, fsq-* 13 ชิ้น, shared/กลไกสกิลและสวม, server/FieldRoom, oakheart, ปฏิทิน SQLite, client/ภาพสวมและบอส, ทดสอบและตรวจสถานะปล่อย ไม่เปลี่ยนเซฟผู้เล่นจริงเพื่อทดสอบ

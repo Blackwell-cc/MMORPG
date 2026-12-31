@@ -345,7 +345,10 @@ return class ClericField extends Base {
     const duel = this["duels"].get(t);
     if (duel) return this.aid(rt, t, key, duel.heal(raw, this.now), 0, bonus);
     const amount = Math.max(0, Math.min(t.state.maxHp - t.state.hp, Math.round(raw)));
-    if (amount > 0) t.state.hp += amount;
+    if (amount > 0) {
+      t.state.hp += amount;
+      this.countBossHeal(rt, t, amount);
+    }
     this.aid(rt, t, key, amount, 0, bonus);
   }
   private mercy(rt: PlayerRuntime, t: PlayerRuntime, actual: number) {

@@ -100,9 +100,9 @@ test("G12.15 AUTO control: settings keep the hunt, changes are live, the start p
   const toggle = control.slice(control.indexOf("  private toggle("), control.indexOf("  pickupFailed("));
   assert.match(toggle, /const press = autoPress\(!!this\.run, settings\);\s*if \(press === "stop"\) return this\.stop\("หยุดล่าแล้ว"\);/);
   assert.match(toggle, /if \(!this\.run\) h\.cancel\(\);/, "opening the settings while hunting does not cancel the walk");
-  assert.match(toggle, /const config = autoLiveChoice\(draft, types\);\s*this\.config = config;\s*this\.saver\.push\(\{mapId, config\}\);/, "every change is used at once and saved soon");
+  assert.match(toggle, /const config = autoLiveChoice\(draft, types\);\s*this\.config = config;\s*this\.saver\.push\(\{mapId, config, types:this\.allTypes\(\)\}\);/, "every change is used at once and saved soon");
   assert.equal(control.match(/origin:\{x:me\.x,y:me\.y\}/g)?.length, 1, "the start point is set only when the hunt starts");
-  assert.match(control, /saveAuto\(localStorage, playerSlot\(\), mapId, config\)/);
+  assert.match(control, /saveAuto\(localStorage, playerSlot\(\), mapId, config, types\)/);
   assert.match(control, /private load\(mapId:string, types:readonly string\[\], keep = false\) \{\s*this\.saver\.flush\(\);/, "a pending write lands before reloading");
   assert.match(control, /destroy\(\) \{\s*this\.saver\.flush\(\);/);
   const tick = control.slice(control.indexOf("  tick(now:number)"));
@@ -218,7 +218,7 @@ test("G12.16 a skipped monster that dies or respawns can be targeted again; expi
 
 test("G12.16 AUTO skips a stalled target through the avoid list for 20 s, without stopping or a notice", () => {
   const src = readFileSync(new URL("../src/scenes/auto-control.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  const at = src.indexOf("this.stall.attack(order.target, now)");
+  const at = src.indexOf("this.stall.attack(order.target, now, isFieldBoss(order.target.typeId))");
   assert.ok(at > 0, "every attack decision goes through the stall check");
   const block = src.slice(at, at + 280);
   assert.match(block, /this\.avoid\.set\(order\.target\.id, now \+ AUTO_STALL_SKIP_MS\);\s*this\.stalled\.add\(order\.target\.id\);\s*delete r\.focus;\s*return;/);

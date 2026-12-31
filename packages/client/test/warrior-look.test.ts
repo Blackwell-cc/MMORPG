@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { hasNovicePiece } from "../src/art/world/novice-equipment-flags.mjs";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { stockBody, stockLegs, stockMain, stockOff, hasMain, hasOff, gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, trainingOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
+import { stockOn, stockBody, stockLegs, stockMain, stockOff, hasMain, hasOff, gearOfEquipped, gearOfRemote, lookBits, fieldCodes, trainingCapOn, trainingOn, TRAINING_CAP, TRACKER, LOOK_BIT } from "../src/logic/warrior-look.ts";
 
 test("ไม่ได้สวม / ไม่รู้ = ชุดเริ่มต้นทุกช่อง", () => {
   assert.equal(lookBits(undefined), 0);
@@ -175,4 +175,13 @@ test("G7.138 Every independent pair of Assassin hands survives mixed wardrobe en
     digits.add(bits);
   }
   assert.equal(digits.size,PAIRS.length**2);
+});
+
+test("มีดราชินีทั้งสองมือไม่เปลี่ยนบิตของเกราะและกางเกง Assassin", () => {
+  const pair = { "right-hand": "fsq-dagger", "left-hand": "fsq-dagger-off" };
+  for (const clothes of [{}, { body: "fsq-cuirass", legs: "fsq-legs" }]) {
+    const bits = lookBits({ ...clothes, ...pair });
+    assert.ok(hasMain(bits) && hasOff(bits));
+    for (const slot of ["body", "legs"] as const) assert.equal(stockOn(bits,slot),stockOn(lookBits(clothes),slot));
+  }
 });

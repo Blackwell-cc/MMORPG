@@ -16,6 +16,7 @@ import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
+import { BOSS_IN_ID, BOSS_STAND, backInside, isFieldBoss } from "./auto-boss.ts";
 import { questCounts, type QuestHunt } from "./quest-hunt.ts";
 import { skillMoveOf } from "./novice-tree.ts";
 import { LOOT_AFTER, lootPhase, type LootPhase } from "./auto-loot-after.ts";
@@ -334,6 +335,12 @@ type PlanInput = {
   threat?: ((id: string) => boolean) | undefined;
   /** (G12.33) สู้เฉพาะตัวที่ตีเรา (และตัวที่ตีค้างอยู่) ไม่หาเป้าใหม่ ไม่เก็บของ ไม่เดินกลับจุดเริ่ม · ไม่มีใครตีแล้ว = wait */
   defend?: boolean | undefined;
+  /** (G12.35) กำลังจะหยุด: ไม่ตีบอสแม้ติ๊กไว้ (เดินออกจากลานก่อน logic/auto-boss.ts) */
+  skipBoss?: boolean | undefined;
+  /** (G12.35) กลางลานของบอสตัวนี้: สู้จากในลานเท่านั้น (BOSS_STAND) */
+  arena?: ((m: Mob) => Point) | undefined;
+  /** (G12.35) ลานบอสที่กำลังเลี่ยง: ไม่เลือกมอน ของ หรือจุดเกิดในนั้น · ตัวที่ตีเราและเอื้อมถึงจากที่ยืนยังตีได้ */
+  off?: ((p: Point) => boolean) | undefined;
 };
 /**
  * (G12.37 เจ้าของสั่ง 31 ธ.ค. 2026) AUTO ไม่หยุดเพราะใกล้ประตูย้ายแมพแล้ว (เดิมเฉียดครั้งเดียวก็หยุดถาวร และกดเริ่มที่ประตูแล้วดับทันที)
@@ -387,7 +394,8 @@ export function huntOrder(input: PlanInput): HuntOrder {
     (m.hp < m.maxHp || (m.shield ?? 0) < (m.shieldMax ?? 0)) &&
     distance(anchor,m) <= radius + AUTO_FINISH_MARGIN && input.water(anchor,m);
   const feet = input.feet ?? me;
-  const drop = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort((a,b) => distance(feet,a)-distance(feet,b))[0];
+  const off = (p: Point) => !!input.off?.(p);
+  const drop = input.drops.filter(d => !off(d) && inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot)).sort((a,b) => distance(feet,a)-distance(feet,b))[0];
   if (drop && distance(feet, drop) <= CONTACT_RADIUS) return { kind:"pickup", id:drop.id };
   // (G6.85) ถอยก่อนเลือกเป้า: ถอยค้างอยู่ = เดินต่อ · ไม่งั้นดูว่าควรเริ่มถอยไหม (ในวงล่า หรือใกล้สมาชิกที่ติดตาม)
   if (input.stepBack && !config.hold) {
@@ -396,28 +404,34 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (goal) return {kind:"approach", id:STEP_BACK_ID, point:goal, gap:STEP_BACK.gap};
   }
   const wounded = (m: Mob) => m.hp < m.maxHp || (m.shield ?? 0) < (m.shieldMax ?? 0);
-  // (G12.29) ตัวที่กำลังตีเรา: ไม่ดูชนิดที่ติ๊กและ "ไม่แย่งมอน" · ไม่รวมบอสทุ่ง
+  // (G12.29) ตัวที่กำลังตีเรา: ไม่ดูชนิดที่ติ๊กและ "ไม่แย่งมอน" · บอสทุ่งดู bossOk ด้านล่าง
   const threat = (m: Mob) => !!input.threat?.(m.id) && distance(me,m) <= THREAT_REACH && (config.roam || config.hold || distance(anchor,m) <= radius + THREAT_MARGIN);
   // (G12.26) Archer วัดจากตัวบนจอ: ตำแหน่งที่ห้องส่งมาช้ากว่า ทำให้เดินเลยเข้าไปใกล้เกินระยะบัฟ (ลูกแรกรอห้องตามมาถึงที่ฉาก rangedInput)
   const range = (m: Mob) => distance(input.archer ? feet : me,m);
   const limitOf = (m: Mob) => input.archer && m.id === focus ? full : reach;
   // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
-  const skillFor = (m: Mob) => ready.find(s => range(m) <= (input.archer || mage ? Math.min(s.reach,limitOf(m)) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
+  // (G12.35) บอสอยู่ชิดขอบลาน: ท่าพุ่งพาไปโผล่นอกลาน ตีไม่เข้า จึงใช้ท่าอื่น
+  const atEdge = (m: Mob) => { const home = isFieldBoss(m.typeId) ? input.arena?.(m) : undefined; return !!home && distance(m,home) > BOSS_STAND.dash; };
+  const skillFor = (m: Mob) => (atEdge(m) ? ready.filter(s => !movesCaster(s.id)) : ready).find(s => range(m) <= (input.archer || mage ? Math.min(s.reach,limitOf(m)) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
   const inReach = (m: Mob) => ((config.basic && range(m) <= limitOf(m)) || !!skillFor(m)) && clear(m);
-  const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && m.typeId !== "guardian-hollowwood" && m.typeId !== "oakheart-slime" &&
-    (threat(m) || (input.defend ? m.id === focus && wounded(m) && distance(me,m) <= THREAT_REACH : (inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
+  // (G12.35) บอสทุ่ง: ตีเมื่อติ๊กไว้ แม้มีคนอื่นสู้อยู่ (บอสเป็นของทุกคน "ไม่แย่งมอน" ไม่นับ) · ไม่ติ๊ก = เดินออกจากลาน เว้นแต่ยืนอยู่กับที่ซึ่งเดินไม่ได้ จึงตีกลับ
+  const boss = (m: Mob) => isFieldBoss(m.typeId);
+  const bossOk = (m: Mob) => !boss(m) || (!input.skipBoss && (config.targets.includes(m.typeId) || (config.hold && threat(m))));
+  const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && (!off(m) || (threat(m) && inReach(m))) && bossOk(m) &&
+    (threat(m) || (input.defend ? m.id === focus && wounded(m) && distance(me,m) <= THREAT_REACH : (inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || boss(m) || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
   const hitting = candidates.filter(threat).sort(nearest);
-  // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)
+  // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → (G12.35) บอสที่ติ๊กไว้ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)
+  // (บอสมาไม่กี่นาที มอนทั่วไปรุมเรื่อย ๆ: รอให้หมดก่อน = 5 นาทีได้ตีบอสครึ่งเดียว)
   // → ตัวที่เล็งไว้เดิม → (G12.20) มอนที่นับให้เควส (ในวงและชนิดที่ติ๊ก) → ตัวใกล้สุดเหมือนเดิม
   const held = candidates.find(m => m.id === focus);
-  const mob = (held && (wounded(held) || threat(held)) ? held : hitting[0]) ?? held ??
+  const mob = (held && (wounded(held) || threat(held)) ? held : candidates.filter(boss).sort(nearest)[0] ?? hitting[0]) ?? held ??
     candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
   // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
   // (G12.29) มีตัวตีเราอยู่: ไม่เดินไปเก็บของเช่นกัน · (G12.30) ยืนอยู่กับที่ก็ไม่เดินเก็บ
   const calm = !hitting.length && !config.hold;
   if (calm && config.lootAfter) {
     // (G12.27) ตีมอนที่ AUTO ตีได้และอยู่ใกล้ให้หมดก่อน แล้วเดินเก็บรวดเดียว · ตัวที่กำลังตีอยู่ตีให้จบเสมอ
-    const wanted = input.drops.filter(d => inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot) && distance(me,d) < LOOT_AFTER.reach);
+    const wanted = input.drops.filter(d => !off(d) && inside(d) && !avoid(d.id) && (d.gear ? config.gear : config.loot) && distance(me,d) < LOOT_AFTER.reach);
     const fight = candidates.some(m => distance(me,m) <= LOOT_AFTER.near);
     const phase = !mob || mob.id !== focus ? lootPhase(input.collecting, fight, wanted) : undefined;
     if (phase && !lootHeld(me, input.mobs, input.stepBack)) {
@@ -434,7 +448,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
     // (G18.69) เดินอิสระ (ไม่ได้ติดตามสมาชิก) แล้วไม่เห็นเป้า: ไปจุดเกิดของชนิดที่ติ๊กไว้ที่ใกล้สุด แล้วยืนรอที่นั่น
     // แบบรัศมีไม่ออกนอกวง (ห้องส่งมอนทั้งวงให้อยู่แล้ว) · ติดตามสมาชิกอยู่กับสมาชิกก่อน · จุดที่เดินไปไม่ได้ = avoid
     if (config.roam && !config.follow && input.sites?.length) {
-      const ok = (s: AutoSite) => config.targets.includes(s.typeId) && !avoid(s.id);
+      const ok = (s: AutoSite) => config.targets.includes(s.typeId) && !avoid(s.id) && !off(s);
       // (G18.73) จุดที่ว่าง (ไม่มีใครใกล้กว่าเรา) และอยู่นอกกล่องของเรามาก่อน: จุดในกล่องที่มีมอนว่างเราเห็นอยู่แล้ว
       const free = (s: AutoSite) => ok(s) && !input.taken?.(s);
       const unseen = (s: AutoSite) => !input.seen?.(s);
@@ -446,6 +460,8 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};
   }
+  const inward = boss(mob) && !config.hold && input.arena && !avoid(BOSS_IN_ID) ? backInside(me, input.arena(mob)) : undefined;
+  if (inward) return {kind:"approach",id:BOSS_IN_ID,point:inward,gap:20};
   const open = clear(mob);
   if (open) {
     const skill = skillFor(mob);

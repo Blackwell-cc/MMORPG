@@ -1,5 +1,5 @@
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
+import { FOREST_GEAR } from "../../logic/warrior-look.ts";
 import { fieldCodes, meadowHatOn, MEADOW_HANDS, stockOn } from "../../logic/warrior-look.ts";
 import { hug } from "./meadow-hands.mjs";
 import type { CharacterHead } from "./character-look.ts";
@@ -29,7 +29,7 @@ export function mageAppearance(a:Pieces, bits:number, base:Outfit, head:Characte
   const slots=mageSlots(bits);
   // The hug painter owns the armored sleeve. Changing the staff alone must never swap the book.
   if(base.guardianCoat && base.book) slots.book=false;
-  const classHead=slots.hat || (!head && !base.head && !base.headId);
+  const classHead=slots.hat || (import.meta.env?.MODE!=="queen-fit" && !head && !base.head && !base.headId);
   const outfit03={...base};
   if(slots.robe) {outfit03.chest=a.chest;outfit03.arm=a.arm}
   if(classHead) outfit03.head=undefined;

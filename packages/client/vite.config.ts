@@ -222,6 +222,7 @@ const art = artVersions();
 export default defineConfig({
   plugins: [characterPicker(), gameFiles(art), art, process.env.UPCLASS_LINK_PUBLIC === "1" && linkedPublic()],
   define: {
+    // (G12.35) AUTO เมื่อบอสตีเรา: fight หรือ leave · ไม่ตั้ง = แบบเดิม (logic/auto-boss.ts)
     "process.env.UPCLASS_DAWNSTEAM_GORGE": JSON.stringify(process.env.UPCLASS_DAWNSTEAM_GORGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_CLOUDWING_RIDGE": JSON.stringify(process.env.UPCLASS_CLOUDWING_RIDGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_JADECRAG_VALLEY": JSON.stringify(process.env.UPCLASS_JADECRAG_VALLEY === "1" ? "1" : "0"),
@@ -241,6 +242,7 @@ export default defineConfig({
     "process.env.UPCLASS_PLUM_RIDGE": JSON.stringify(process.env.UPCLASS_PLUM_RIDGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_BELL_PINES": JSON.stringify(process.env.UPCLASS_BELL_PINES === "1" ? "1" : "0"),
     "process.env.UPCLASS_CRYSTAL_CAVERN": JSON.stringify(process.env.UPCLASS_CRYSTAL_CAVERN === "1" ? "1" : "0"),
+    "process.env.UPCLASS_FOREST_QUEEN": JSON.stringify(process.env.UPCLASS_FOREST_QUEEN === "1" ? "1" : "0"),
     "process.env.UPCLASS_WEST_FIELDS": JSON.stringify(process.env.UPCLASS_WEST_FIELDS === "1" ? "1" : "0"),
     "process.env.UPCLASS_CARAVAN_CAMP": JSON.stringify(process.env.UPCLASS_CARAVAN_CAMP === "1" ? "1" : "0"),
     "process.env.UPCLASS_WINDMILL": JSON.stringify(process.env.UPCLASS_WINDMILL === "1" ? "1" : "0"),

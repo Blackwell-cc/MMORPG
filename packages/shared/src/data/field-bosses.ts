@@ -1,0 +1,54 @@
+// (G12.35 แชมป์ 31 ธ.ค. 2026) ทะเบียนบอสทุ่งที่เดียวของทั้งเกม: อยู่แมพไหน ลานตรงไหน ตัวใหญ่แค่ไหนบนจอ ให้ของอะไร
+// ห้องบนเซิร์ฟเวอร์ (rooms/oakheart.ts) AUTO การคลิก หลอดเลือด และหน้าที่มาของไอเทม อ่านจากที่นี่
+// เพิ่มบอสใหม่: ใส่ boss:true ใน MONSTER_TYPES (slime.ts) แล้วเพิ่ม 1 แถวที่นี่ · ลืมแถว = เทสต์ client/test/auto-boss.test.ts แดง
+import { FURNACE_LOOT } from "./furnace-gear.ts";
+import { BOAR_COMBAT, BOAR_HOME } from "./furnace-boar.ts";
+import { GUARDIAN_COMBAT, GUARDIAN_HOME, GUARDIAN_LOOT } from "./guardian.ts";
+import { OAK_COMBAT, OAK_LOOT } from "./oakheart.ts";
+import { QUEEN_COMBAT, QUEEN_HOME, QUEEN_LOOT } from "./queen.ts";
+import { BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
+import { QUEEN_OPEN } from "./west-access.ts";
+
+type Spot = { readonly x: number; readonly y: number };
+export interface FieldBossDef {
+  type: MonsterTypeDef;
+  mapId: string;
+  /** กลางลานที่บอสเกิดได้ · บอสเล็งคนที่ห่างจุดนี้ไม่เกิน BOSS_ARENA */
+  homes: readonly Spot[];
+  defense: number;
+  loot: readonly { readonly id: string; readonly qty: number; readonly chancePct: number }[];
+  /** ตัวบอสบนจอ เป็นวงรีสำหรับคลิก (หน่วยโลก): ครึ่งกว้าง ครึ่งสูง และกลางตัวสูงจากเท้า */
+  body: { readonly rx: number; readonly ry: number; readonly up: number };
+  /** ท่าล้มนานเท่านี้ก่อนตัวหายจากจอ (ms) */
+  fallMs: number;
+  open: boolean;
+}
+
+/** บอสเล็งคน และให้รางวัลคน ที่ห่างกลางลานไม่เกินนี้ */
+export const BOSS_ARENA = 800;
+
+export const OAK_FIELD: FieldBossDef = {
+  type: OAK_BOSS, mapId: "meadow-01", homes: [{ x: 895, y: 1830 }, { x: 1120, y: 2140 }, { x: 1330, y: 1640 }],
+  defense: OAK_COMBAT.defense, loot: OAK_LOOT, body: { rx: 165, ry: 129, up: 121 }, fallMs: 1100, open: true,
+};
+export const GUARDIAN_FIELD: FieldBossDef = {
+  type: GUARDIAN_BOSS, mapId: "hollowwood-01", homes: [GUARDIAN_HOME],
+  defense: GUARDIAN_COMBAT.defense, loot: GUARDIAN_LOOT, body: { rx: 177, ry: 173, up: 156 }, fallMs: 1100, open: true,
+};
+export const QUEEN_FIELD: FieldBossDef = {
+  type: QUEEN_BOSS, mapId: "forest-stairs-01", homes: [QUEEN_HOME],
+  defense: QUEEN_COMBAT.defense, loot: QUEEN_LOOT, body: { rx: 120, ry: 190, up: 185 }, fallMs: 3050, open: QUEEN_OPEN,
+};
+export const BOAR_FIELD: FieldBossDef = {
+  type: BOAR_BOSS, mapId: "watchtower-01", homes: [BOAR_HOME],
+  defense: BOAR_COMBAT.defense, loot: FURNACE_LOOT, body: { rx: 186, ry: 171, up: 155 }, fallMs: 1100, open: true,
+};
+
+/** บอสทุ่งทุกตัว รวมตัวที่ยังไม่เปิด (open) */
+export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD];
+const BY_ID = new Map(FIELD_BOSSES.map((b) => [b.type.typeId, b]));
+export const fieldBoss = (typeId: string): FieldBossDef | undefined => BY_ID.get(typeId);
+/** ธงบอสในข้อมูลมอนนับด้วย: บอสที่เพิ่งเพิ่มและยังไม่มีแถวในทะเบียน AUTO ก็รู้ว่าเป็นบอส */
+export const isFieldBoss = (typeId: string): boolean => BY_ID.has(typeId) || !!MONSTER_TYPES[typeId]?.boss;
+/** รหัสบอสที่เปิดแล้วของแมพนี้ (บอสเกิดนาน ๆ ครั้ง หน้าตั้งค่า AUTO ต้องมีให้ติ๊กแม้ตอนนี้ไม่อยู่) */
+export const bossTypesOf = (mapId: string): string[] => FIELD_BOSSES.filter((b) => b.open && b.mapId === mapId).map((b) => b.type.typeId);

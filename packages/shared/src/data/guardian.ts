@@ -1,11 +1,21 @@
 // G6.4 Guardian of the Rings · V2. Single weapon roll for both casters.
 export const GUARDIAN_ID = "guardian-hollowwood" as const;
 export const GUARDIAN_NAME = "อสูรโพรงไม้บรรพกาล" as const;
-export const GUARDIAN_MOVES = [{"id":"fist","name":"หมัดแก่นไม้","kind":"basic","phase":1,"shape":"cone","reach":138,"angleDeg":90,"damage":40,"windupMs":800,"recoveryMs":900,"cooldownMs":2500},
-  {"id":"fault","name":"รากแยกปฐพี","kind":"skill","phase":1,"shape":"rect","reach":560,"width":128,"damage":72,"windupMs":1300,"recoveryMs":1350,"cooldownMs":8500},
-  {"id":"rings","name":"วงปีพิฆาต","kind":"skill","phase":1,"shape":"annulus","innerRadius":158,"outerRadius":260,"damage":84,"windupMs":1650,"recoveryMs":1600,"cooldownMs":11000},
-  {"id":"spores","name":"เห็ดระเบิดโพรงไม้","kind":"skill","phase":2,"shape":"circles","maxTargets":2,"radius":100,"damage":64,"windupMs":1450,"recoveryMs":1250,"cooldownMs":12500},
-  {"id":"uproot","name":"ถอนรากล้างป่า","kind":"skill","phase":3,"shape":"circle","radius":215,"damage":108,"windupMs":2000,"recoveryMs":2000,"cooldownMs":16000}] as const;
+export const GUARDIAN_HOME={x:2940,y:2140} as const;
+export const GUARDIAN_COMBAT={
+  maxHp:210000,maxShield:32000,defense:58,chaseSpeed:116,
+  openingMs:12000,extraPct:12,maxFighters:10,
+} as const;
+export function guardianBudget(fighters:number){
+  const c=GUARDIAN_COMBAT;
+  const scale=1+(Math.max(1,Math.min(c.maxFighters,Math.floor(fighters)))-1)*c.extraPct/100;
+  return {maxHp:Math.round(c.maxHp*scale),shieldMax:Math.round(c.maxShield*scale)};
+}
+export const GUARDIAN_MOVES = [{"id":"fist","name":"หมัดแก่นไม้","kind":"basic","phase":1,"shape":"cone","reach":184,"angleDeg":104,"damage":108,"windupMs":1100,"recoveryMs":800,"cooldownMs":2200},
+  {"id":"fault","name":"รากแยกปฐพี","kind":"skill","phase":1,"shape":"rect","reach":584,"width":144,"damage":176,"windupMs":1350,"recoveryMs":1100,"cooldownMs":7600},
+  {"id":"rings","name":"วงปีพิฆาต","kind":"skill","phase":1,"shape":"annulus","innerRadius":144,"outerRadius":312,"damage":202,"windupMs":1600,"recoveryMs":1250,"cooldownMs":9400},
+  {"id":"spores","name":"เห็ดระเบิดโพรงไม้","kind":"skill","phase":2,"shape":"circles","maxTargets":2,"radius":124,"damage":185,"windupMs":1500,"recoveryMs":1100,"cooldownMs":10800},
+  {"id":"uproot","name":"ถอนรากล้างป่า","kind":"skill","phase":3,"shape":"circle","radius":268,"damage":274,"windupMs":2100,"recoveryMs":1800,"cooldownMs":15000}] as const;
 export const GUARDIAN_LOOT = [{"id":"guardian-core","qty":1,"chancePct":100},
   {"id":"guardian-fungus","qty":2,"chancePct":55},
   {"id":"guardian-dew","qty":2,"chancePct":45},
@@ -37,7 +47,7 @@ export const GUARDIAN_GEAR = [{"id":"guardian-crown","slot":"head","kind":null,"
   {"id":"guardian-sword","slot":"right-hand","kind":"sword","level":25,"stats":{"str":7,"agi":1,"vit":0,"int":0,"dex":2,"luk":0},"bonus":{"atk":23}},
   {"id":"guardian-staff","slot":"right-hand","kind":"staff","level":25,"stats":{"str":0,"agi":0,"vit":0,"int":8,"dex":2,"luk":0},"bonus":{"matk":22,"mp":12}},
   {"id":"guardian-bow","slot":"right-hand","kind":"bow","level":25,"stats":{"str":0,"agi":4,"vit":3,"int":0,"dex":8,"luk":0},"bonus":{"atk":21}},
-  {"id":"guardian-dagger","slot":"right-hand","kind":"dagger","level":25,"stats":{"str":0,"agi":7,"vit":0,"int":0,"dex":2,"luk":1},"bonus":{"atk":20}}] as const;
+  {"id":"guardian-dagger","slot":"right-hand","kind":"dagger","level":25,"stats":{"str":0,"agi":7,"vit":0,"int":0,"dex":2,"luk":1},"bonus":{"atk":23}}] as const;
 export const GUARDIAN_SET = {"name":"ผู้พิทักษ์วงปี","legacy":[],"tiers":[{"count":2,"bonus":{"guard":125}},
   {"count":3,"bonus":{"damage":125}},
   {"count":4,"bonus":{"break":200}}]} as const;

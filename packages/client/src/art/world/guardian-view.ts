@@ -1,3 +1,4 @@
+import {bossWarning} from "./boss-warning.ts";
 import type {AreaShape} from "@upclass/shared";
 import {GUARDIAN_MOVES} from "@upclass/shared/data/guardian.ts";
 import type {WorldImages} from "./assets.ts";
@@ -25,23 +26,59 @@ function actionPose(i:number,d:number){
  return d< -1.64?4:d< -1.26?5:d<-.92?6:7;
 }
 
-export function guardianCircles(c:Ctx,a:Circle,progress:number,impact=false){
-  for(const point of a.second?[a,a.second]:[a]){
-    c.save();c.translate(toDemo(point.x),toDemo(point.y));
-    const outer=toDemo(a.radius),inner=toDemo(a.innerRadius??0);
-    const ring=(radius:number)=>{
-      c.beginPath();c.arc(0,0,radius,0,2*Math.PI);
-      if(inner){c.moveTo(inner,0);c.arc(0,0,inner,0,2*Math.PI,true)}
-    };
-    ring(outer);
-    c.lineWidth=3;c.strokeStyle=impact?"#ffed93":"#ff9b73";
-    c.fillStyle=impact?"#ffb52c6e":"#d8444452";c.fill("evenodd");c.stroke();
-    ring(inner+(outer-inner)*Math.min(1,progress));
-    c.fillStyle="#ff634636";c.fill("evenodd");c.restore();
+const tau=2*Math.PI;
+const reduced=typeof matchMedia==="function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function bloom(c:Ctx,a:Circle,u:number,ultimate:boolean){
+  for(const p of a.second?[a,a.second]:[a]){
+    c.save();c.translate(toDemo(p.x),toDemo(p.y));
+    const r=toDemo(a.radius),inner=toDemo(a.innerRadius??0);
+    const n=ultimate?24:12;
+    c.lineWidth=4;c.strokeStyle="#ffefa8";c.shadowColor="#ffa430";c.shadowBlur=8;
+    for(let j=0;j<3;j++){
+      const t=Math.max(0,Math.min(1,1.55*u-j*.24));
+      if(t>0){c.beginPath();c.arc(0,0,inner+(r-inner)*Math.sqrt(t),0,tau);c.stroke();}
+    }
+    if(!reduced)for(let j=0;j<n;j++){
+      const angle=j*tau/n,d=inner+(r-inner)*(.56+.36*Math.sin(j*17)**2);
+      const x=d*Math.cos(angle),y=d*Math.sin(angle),h=(ultimate?125:58)*Math.sin(Math.PI*u)*(.65+.35*Math.sin(j)**2);
+      c.save();c.translate(x,y);c.shadowBlur=0;
+      c.strokeStyle="#63311b";c.lineWidth=3;c.fillStyle=j%2?"#e29a45":"#b56a35";
+      c.beginPath();c.moveTo(-10,0);c.quadraticCurveTo(4,-h*.5,-13,-h);
+      c.quadraticCurveTo(12,-h*.63,10,0);c.closePath();c.fill();c.stroke();
+      c.fillStyle=j%2?"#ffec89":"#d3e767";c.beginPath();c.ellipse(8,-h-14*u,4,9,j+u*5,0,tau);c.fill();
+      c.restore();
+    }
+    c.restore();
   }
+}
+
+// Split the raised-fist pose at the two root joints. The hip remains attached
+// while each planted foot counters horizontal travel, then lifts on the return.
+function stride(c:Ctx,img:HTMLImageElement,cycle:number,travelX:number,travelY:number){
+  const [sx,sy,w,h,px,py]=cells[1];
+  const draw=()=>c.drawImage(img,sx,sy,w,h,sx-px,sy-py,w,h);
+  const sway=Math.sin(cycle*tau),rise=6*sway*sway;
+  for(const side of [-1,1]){
+    const t=(cycle+(side===1?.5:0))%1;
+    const lift=t<.5?0:Math.sin((t-.5)*tau)**2*20;
+    const shift=t<.5?.25-t:-.25*Math.cos((t-.5)*tau);
+    c.save();
+    const pivot=-68;
+    c.translate(0,pivot);
+    c.transform(1,0,shift*travelX/68,1+(shift*travelY-lift)/68,0,0);
+    c.translate(0,-pivot);
+    c.beginPath();c.rect(side<0?-180:0,pivot,180,90);c.clip();draw();c.restore();
+  }
+  c.save();c.translate(5*sway,-rise);c.rotate(.035*sway);
+  c.beginPath();c.rect(-200,-320,400,266);c.clip();draw();c.restore();
 }
 export class GuardianView extends SlimeView{
   private born?:number;
+  private last?:{x:number;y:number};
+  private cycle=0;
+  private phase=1;
+  private flare=-Infinity;
   private motion?:{start:number;index:number;area:AreaShape};
   constructor(id:string,type:string){
     super(id,type);
@@ -62,7 +99,26 @@ export class GuardianView extends SlimeView{
     if(!sheet?.naturalWidth)return;
     this.born??=now;
     const age=now-this.born,stun=this.stunLook(now);
-    let pose=this.moving?Math.floor(now*5)%2:0;
+    let pose=0;
+    const phase=this.hp<=this.maxHp*.4?3:this.hp<=this.maxHp*.7?2:1;
+    if(phase>this.phase && this.hp>0)this.flare=now;
+    this.phase=phase;
+    const dx=this.x-(this.last?.x??this.x),dy=this.y-(this.last?.y??this.y);
+    const dist=Math.hypot(dx,dy);
+    this.last={x:this.x,y:this.y};
+    const walk=this.mode==="chase" && !this.motion && !stun && this.deadAt===null && !reduced;
+    if(walk && dist<60)this.cycle=(this.cycle+dist/94)%1;
+    const flare=now-this.flare;
+    if(flare<.88 && this.hp>0){
+      c.save();c.translate(this.x,this.y);c.globalAlpha=1-flare/.88;
+      c.strokeStyle="#ffdf81";c.lineWidth=4;
+      c.beginPath();c.ellipse(0,0,100+145*flare,34+58*flare,0,0,tau);c.stroke();
+      if(!reduced)for(let j=0;j<20;j++){
+        c.fillStyle=j%2?"#e4e963":"#ffc045";c.beginPath();
+        c.ellipse(Math.cos(j*2.4)*(100+80*flare),-flare*(220+j*6),5,12,j+6*flare,0,tau);c.fill();
+      }
+      c.restore();
+    }
     const death=this.deadAt===null?-1:now-this.deadAt;
     if(death>=0){pose=death<.26?9:death<.58?10:death<.84?8:11;delete this.motion;}
     else if(stun||this.mode==="stunned"){
@@ -74,9 +130,10 @@ export class GuardianView extends SlimeView{
       if(hit>=move.recoveryMs/1000)delete this.motion;
       else{
         pose=actionPose(index+1,hit);
+        if(hit<0)bossWarning(c,area,1+hit*1000/move.windupMs);
         if(hit>=0&&hit<.52){
           c.save();c.globalAlpha=1-hit/.52;
-          if(area.shape==="circle")guardianCircles(c,area,hit/.52,true);
+          if(area.shape==="circle")bloom(c,area,hit/.52,index===4);
           else{
             c.translate(toDemo(area.x),toDemo(area.y));c.rotate("angle" in area?area.angle:0);
             c.fillStyle="#ffd86c";c.strokeStyle="#723d1d";c.lineWidth=5;
@@ -106,9 +163,10 @@ export class GuardianView extends SlimeView{
     const k=.94*scale;
     c.scale(this.faceRight?-k:k,k);
     if(age<.6){c.beginPath();c.rect(-250,-440,500,480);c.clip();c.translate(0,300*(1-age/.6)**3)}
-    c.translate(0,this.moving?4*Math.sin(now*15):2*Math.sin(now*3));
+    if(!walk&&!reduced)c.translate(0,2*Math.sin(now*3));
     if(now-this.hitAt<.06)c.filter="brightness(1.55)";
-    c.drawImage(sheet,sx,sy,w,h,sx-px,sy-py,w,h);
+    if(walk)stride(c,sheet,this.cycle,-Math.abs(Math.cos(this.facingAngle))*94/k,Math.sin(this.facingAngle)*94/k);
+    else c.drawImage(sheet,sx,sy,w,h,sx-px,sy-py,w,h);
     c.restore();
     if(stun)paintBreak(c,this.x,this.y,this.bodyHeight(),stun,"front");
   }

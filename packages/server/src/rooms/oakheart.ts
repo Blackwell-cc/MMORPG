@@ -1,19 +1,26 @@
+import {BOAR_COMBAT,BOAR_MOVES,boarBudget} from "@upclass/shared/data/furnace-boar.ts";
+import {BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
+import {QUEEN_COMBAT,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
+import {QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
+import {queenAim} from "./queen.ts";
 import { randomUUID } from "node:crypto";
 import type { AreaShape } from "@upclass/shared";
-import {GUARDIAN_ID,GUARDIAN_MOVES} from "@upclass/shared/data/guardian.ts";
-import { OAK_ID, OAK_MOVES } from "@upclass/shared/data/oakheart.ts";
-import { GUARDIAN_ATTACKS, GUARDIAN_BOSS, OAK_ATTACKS, OAK_BOSS } from "@upclass/shared/data/slime.ts";
-import { angleTo, distance, type Point } from "@upclass/shared/rules/geometry.ts";
-import { moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import {GUARDIAN_MOVES,GUARDIAN_COMBAT,guardianBudget} from "@upclass/shared/data/guardian.ts";
+import { OAK_ID, OAK_MOVES, OAK_COMBAT, oakBudget } from "@upclass/shared/data/oakheart.ts";
+import { GUARDIAN_ATTACKS, OAK_ATTACKS } from "@upclass/shared/data/slime.ts";
+import { BOAR_FIELD, BOSS_ARENA, GUARDIAN_FIELD, OAK_FIELD, QUEEN_FIELD, type FieldBossDef } from "@upclass/shared/data/field-bosses.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { angleTo, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
+import { isBlocked, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { MonsterBrain, type MonsterHost } from "./monsters.ts";
 
 const minute = 60000;
-export const clearings = [{x:895,y:1830},{x:1120,y:2140},{x:1330,y:1640}];
+export const clearings = OAK_FIELD.homes;
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; visit?:Visit };
 export interface OakStore {
-  read(guardian?:boolean): Calendar | undefined;
-  write(value:Calendar,guardian?:boolean):void;
+  read(guardian?:boolean,queen?:boolean,boar?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -22,42 +29,67 @@ export interface OakStore {
 export class OakCalendar {
   data:Calendar;
   owner?:string;
-  constructor(private store?:OakStore,readonly guardian=false) {
-    this.data=store?.read(guardian) ?? {next:0,rolls:0};
+  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false) {
+    if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
+    this.data=store?.read(guardian,queen,boar) ?? {next:0,rolls:0};
   }
+  /** (G12.35) แถวของบอสตัวนี้ในทะเบียนกลาง data/field-bosses.ts */
+  get boss():FieldBossDef{return this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
     if(d.visit || now<d.next)return false;
     d.next=(Math.floor(now/minute)+1)*minute;
-    const chance=this.guardian ? .004 : .005;
-    const success=rng()<chance*(d.rolls++<180 ? 1 : 3);
+    const early=d.rolls++<(this.queen?QUEEN_SPAWN.firstRolls:180);
+    const chance=this.boar?(early?BOAR_COMBAT.initialChancePct:BOAR_COMBAT.lateChancePct)/100:this.queen?(early?QUEEN_SPAWN.initialChancePct:QUEEN_SPAWN.lateChancePct)/100
+      :(this.guardian ? .004 : .005)*(early?1:3);
+    const success=rng()<chance;
     if(success){
-      d.visit={id:randomUUID(),site:this.guardian?0:Math.floor(rng()*3),arrives:now+minute,ends:now+8*minute,engaged:false};
+      const arrives=now+(this.queen?QUEEN_SPAWN.warningSeconds*1000:minute);
+      const ends=arrives+(this.queen?QUEEN_SPAWN.idleSeconds*1000:7*minute);
+      d.visit={id:randomUUID(),site:this.boss.homes.length>1?Math.floor(rng()*this.boss.homes.length):0,arrives,ends,engaged:false};
       this.owner=room;
     }
-    this.store?.write(d,this.guardian);
+    this.store?.write(d,this.guardian,this.queen,this.boar);
     return success;
   }
   engage(now:number){
     const visit=this.data.visit;
     if(!visit || visit.engaged)return;
     visit.engaged=true;
-    visit.ends=now+480000;
-    this.store?.write(this.data,this.guardian);
+    visit.ends=now+(this.queen?QUEEN_SPAWN.combatSeconds*1000:480000);
+    this.store?.write(this.data,this.guardian,this.queen,this.boar);
   }
   finish(now:number){
-    const next={next:now+60*minute,rolls:0};
-    this.store?.write(next,this.guardian);
+    const next={next:now+(this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute,rolls:0};
+    this.store?.write(next,this.guardian,this.queen,this.boar);
     this.data=next;
     delete this.owner;
   }
 }
+const towerWorlds=new WeakMap<object,OakCalendar>();
+const stairsWorlds=new WeakMap<object,OakCalendar>();
 const meadowWorlds=new WeakMap<object,OakCalendar>(), hollowWorlds=new WeakMap<object,OakCalendar>();
-export function calendarFor(services:{oak?:OakStore;save:object},guardian=false){
-  const worlds=guardian?hollowWorlds:meadowWorlds;
+export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,queen=false,boar=false){
+  const worlds=boar?towerWorlds:queen?stairsWorlds:guardian?hollowWorlds:meadowWorlds;
   let world=worlds.get(services.save);
-  if(!world){world=new OakCalendar(services.oak,guardian);worlds.set(services.save,world);}
+  if(!world){world=new OakCalendar(services.oak,guardian,queen,boar);worlds.set(services.save,world);}
   return world;
+}
+
+// Include a half-second for reaction and require a continuous walkable route.
+export function canEscapeOak(world:CollisionWorld,area:AreaShape,p:Point,windupMs:number){
+  const r=PLAYER.bodyRadius;
+  if(!isInArea(area,p.x,p.y,r))return true;
+  const max=(windupMs-500)*PLAYER.walkSpeed/1000;
+  for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,dx=Math.cos(a),dy=Math.sin(a);
+    for(let l=5;l<=max;l+=5){
+      const x=p.x+l*dx,y=p.y+l*dy;
+      if(isBlocked(world,x,y,r))break;
+      if(!isInArea(area,x,y,r))return true;
+    }
+  }
+  return false;
 }
 
 export class OakBrain extends MonsterBrain {
@@ -68,11 +100,11 @@ export class OakBrain extends MonsterBrain {
   private aloneSince:number|undefined;
 
   private actionIndex=0;
-  private dash?:{from:Point;to:Point;start:number};
+  private openedAt?:number;
   constructor(private host:MonsterHost, readonly calendar:OakCalendar, readonly visit:Visit){
-    const p=calendar.guardian?{x:2940,y:2140}:clearings[visit.site]!;
-    const def=calendar.guardian?GUARDIAN_BOSS:OAK_BOSS;
-    super(calendar.guardian?GUARDIAN_ID:OAK_ID,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
+    const p=calendar.boss.homes[visit.site]!;
+    const def=calendar.boss.type;
+    super(def.typeId,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
   }
   override knockBack(_world:CollisionWorld){return {x:this.state.x,y:this.state.y};}
   override interrupt(){return false;}
@@ -80,11 +112,31 @@ export class OakBrain extends MonsterBrain {
   override taunt(){}
   override stun(until:number){
     if(this.attack)this.cooldown[this.actionIndex]=this.host.now+this.attack.move.cooldownMs;
-    delete this.dash;
     super.stun(until);
+  }
+  /** (G6.152) HP each healer really restored to fighters. Kept apart from damageBy, so damage totals stay the same. */
+  readonly healedBy=new Map<string,number>();
+  isFighter(id:string){return this.damageBy.has(id) || this.healedBy.has(id);}
+  /** Everyone in the fight: people who hit the boss, then people who only healed them. */
+  fighterIds(){return new Set([...this.damageBy.keys(),...this.healedBy.keys()]);}
+  contribution(id:string){return (this.damageBy.get(id)??0)+(this.healedBy.get(id)??0);}
+  /** The room has checked the party, the arena and the overheal. The first heal joins the fight like a first hit. */
+  onHealed(id:string,healedId:string,amount:number){
+    if(amount<=0 || !this.alive || id===healedId || !this.isFighter(healedId))return;
+    this.join(id);
+    this.healedBy.set(id,(this.healedBy.get(id)??0)+amount);
   }
   override onDamaged(id:string,sid:string,amount:number){
     if(amount<=0)return;
+    if(this.calendar.queen&&!this.damageBy.size){
+      // Lock group size at the first hit, never heal on player death or departure.
+      const n=Array.from(this.host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=BOSS_ARENA).length;
+      const s=this.state, factor=1+.15*Math.max(0,n-1);
+      const hp=Math.round(QUEEN_COMBAT.maxHp*factor),shield=Math.round(QUEEN_COMBAT.shield.max*factor);
+      s.hp+=hp-s.maxHp; s.maxHp=hp;
+      s.shield+=shield-s.shieldMax; s.shieldMax=shield;
+    }
+    this.join(id);
     this.calendar.engage(this.host.now);
     this.damageBy.set(id,(this.damageBy.get(id)??0)+amount);
     this.targetSession=sid;
@@ -93,16 +145,38 @@ export class OakBrain extends MonsterBrain {
     if(stage>this.stage && this.alive){
       this.stage=stage;
       s.shield=s.shieldMax;
+      if(this.calendar.queen)this.phasePending=true;
 
     }
   }
+  private join(id:string){
+    if(!this.calendar.queen && !this.isFighter(id) && this.alive){
+      this.openedAt??=this.host.now;
+      const config=this.calendar.boar?BOAR_COMBAT:this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
+      if(this.host.now-this.openedAt<config.openingMs){
+        // Preserve percentage progress, including a fully broken shield.
+        const s=this.state, next=(this.calendar.boar?boarBudget:this.calendar.guardian?guardianBudget:oakBudget)(this.fighterIds().size+1);
+        s.hp=Math.max(1,Math.floor(s.hp*next.maxHp/s.maxHp));
+        s.shield=Math.floor(s.shield*next.shieldMax/s.shieldMax);
+        Object.assign(s,next);
+      }
+    }
+  }
+  private phasePending=false;
   private resetArena(){
+    this.resetControl();
+    this.phasePending=false;
+    this.openedAt=undefined;
+    if(this.calendar.boar)Object.assign(this.state,boarBudget(1));
+    if(this.calendar.guardian)Object.assign(this.state,guardianBudget(1));
+    if(this.def.typeId===OAK_ID)Object.assign(this.state,oakBudget(1));
+    if(this.calendar.queen){this.state.maxHp=QUEEN_COMBAT.maxHp;this.state.shieldMax=QUEEN_COMBAT.shield.max;}
     const s=this.state;
     Object.assign(s,{x:this.home.x,y:this.home.y,hp:s.maxHp,shield:s.shieldMax,mode:"idle",stunUntil:0});
     this.attack=null;
     this.targetSession=null;
     this.damageBy.clear();
-    delete this.dash;
+    this.healedBy.clear();
     this.cooldown.fill(0);
     this.freeAt=this.stage=0;
 
@@ -113,12 +187,11 @@ export class OakBrain extends MonsterBrain {
   override update(host:MonsterHost,dt:number){
     if(!this.alive || !this.damageBy.size)return;
     const {now}=host,s=this.state;
-    const players=Array.from(host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=800);
-    const fighters=new Set(Array.from(this.damageBy.keys(),id=>host.sessionOfPlayer(id)));
+    const players=Array.from(host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=BOSS_ARENA);
+    const fighters=new Set(Array.from(this.fighterIds(),id=>host.sessionOfPlayer(id)));
     if(!players.some(([sid])=>fighters.has(sid))){
       if(this.aloneSince===undefined){
         this.attack=null;
-        delete this.dash;
         s.mode=now<s.stunUntil?"stunned":"idle";
         this.aloneSince=now;
       }
@@ -129,53 +202,100 @@ export class OakBrain extends MonsterBrain {
     if(now<s.stunUntil)return;
     if(s.mode==="stunned")s.mode="idle";
     s.stunUntil=0;
+    if(this.calendar.queen){
+      const targets=players.filter(([sid])=>fighters.has(sid)).sort((a,b)=>distance(s,a[1])-distance(s,b[1]));
+      return this.updateQueen(host,dt,targets);
+    }
+    const boar=this.calendar.boar;
+    const moves=boar?BOAR_MOVES:this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES;
+    const dash=boar?BOAR_COMBAT:OAK_COMBAT;
     if(this.attack){
       if(now<this.attack.resolvesAt)return;
       const attack=this.attack;
+      if(!this.calendar.guardian && attack.area?.shape==="rect"){
+        const line=attack.area;
+        const sweep=attack.bossSweep??={from:0,to:0,hit:new Set<string>()};
+        sweep.from=sweep.to;
+        sweep.to=line.length*Math.min(1,(now-attack.resolvesAt)/dash.dashMs);
+        const dx=Math.cos(line.angle),dy=Math.sin(line.angle);
+        s.x=line.x+sweep.to*dx;s.y=line.y+sweep.to*dy;
+        if(sweep.to>sweep.from)host.resolveMonsterAttack(this,{...attack,area:{
+          ...line,x:line.x+sweep.from*dx,y:line.y+sweep.from*dy,length:sweep.to-sweep.from
+        }});
+        if(sweep.to<line.length)return;
+        if(boar){
+          // One delayed pulse on the locked lane. Stun or BREAK clears this.attack before ignition.
+          if(now<attack.resolvesAt+dash.dashMs+BOAR_COMBAT.afterburnMs)return;
+          host.resolveMonsterAttack(this,{...attack,bossSweep:undefined,
+            sweep:{pass:1,distance:line.length,turn:0,hit:new Set<string>()}});
+        }
+      }else host.resolveMonsterAttack(this,attack);
       this.attack=null;
       this.cooldown[this.actionIndex]=now+attack.move.cooldownMs;
-      this.freeAt=now+(this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES)[this.actionIndex]!.recoveryMs;
+      this.freeAt=now+moves[this.actionIndex]!.recoveryMs;
       s.mode="idle";
-      host.resolveMonsterAttack(this,attack);
-      if(!this.calendar.guardian && attack.area?.shape==="rect"){
-        const {angle,length}=attack.area;
-        let to={x:s.x,y:s.y};
-        for(let t=0;t<length;t+=9){
-          const next=moveBody(host.collision,to.x,to.y,9*Math.cos(angle),9*Math.sin(angle),48);
-          if(distance(next,this.home)>760 || distance(next,to)<8.9)break;
-          to=next;
-        }
-        this.dash={from:{x:s.x,y:s.y},to,start:now};
-      }
-      return;
-    }
-    if(this.dash){
-      const {from,to,start}=this.dash,q=Math.min(1,(now-start)/240);
-      s.x=from.x+q*(to.x-from.x);s.y=from.y+q*(to.y-from.y);
-      if(q>=1)delete this.dash;
       return;
     }
     if(now<this.freeAt)return;
     const targets=players.filter(([sid])=>fighters.has(sid)).sort((a,b)=>distance(s,a[1])-distance(s,b[1]));
     let [sid,p]=targets[0]!;
     const d=distance(s,p);
-    const far=targets.filter(([,v])=>distance(s,v)<=540).at(-1);
+    // Resolve obstacle and leash limits before publishing the charge lane.
+    const roll=boar?BOAR_MOVES[2]:OAK_MOVES[2];
+    let length=0;
+    const far=!this.calendar.guardian && now>=this.cooldown[2]! && this.lastSkill!==2 &&
+      [...targets].reverse().find(([,v])=>{
+        const dist=distance(s,v);
+        if(dist>roll.reach)return false;
+        const a=angleTo(s,v),end=Math.min(roll.reach,dist+dash.dashOverrun);
+        length=0;
+        for(let t=4;t<=end;t+=4){
+          const x=s.x+t*Math.cos(a),y=s.y+t*Math.sin(a);
+          if(distance({x,y},this.home)>this.def.leashRadius || isBlocked(host.collision,x,y,this.def.bodyRadius))break;
+          length=t;
+        }
+        return length>=Math.max(40,dist-12);
+      });
     const ready=(i:number)=>now>=this.cooldown[i]! && (i===0 || this.lastSkill!==i);
     let i=-1;
     if(this.calendar.guardian){
-      if(this.stage===2 && d<=215 && ready(4))i=4;
+      const [fist,fault,rings,,uproot]=GUARDIAN_MOVES;
+      if(this.stage===2 && d<=uproot.radius && ready(4))i=4;
       else if(this.stage>=1 && ready(3))i=3;
-      else if(targets.some(([,v])=>distance(s,v)>=158 && distance(s,v)<=260) && ready(2))i=2;
-      else if(d<=138 && ready(0))i=0;
-      else if(d<=560 && ready(1)){[sid,p]=targets.filter(([,v])=>distance(s,v)<=560).at(-1)!;i=1;}
-    }else if(this.stage===2 && ready(3)){
+      else if(ready(2) && targets.some(([,v])=>distance(s,v)>=rings.innerRadius && distance(s,v)<=rings.outerRadius))i=2;
+      else if(ready(1)){
+        // The roots stop at the first solid obstacle. Publish that same length to all clients.
+        const target=[...targets].reverse().find(([,v])=>{
+          const dist=distance(s,v);
+          if(dist>fault.reach)return false;
+          const a=angleTo(s,v);
+          length=0;
+          for(let t=4;t<=fault.reach;t+=4){
+            const x=s.x+t*Math.cos(a),y=s.y+t*Math.sin(a);
+            if(distance({x,y},this.home)>this.def.leashRadius || isBlocked(host.collision,x,y,4))break;
+            length=t;
+          }
+          return length>=Math.max(40,dist);
+        });
+        if(target){[sid,p]=target;i=1;}
+      }
+      if(i<0 && d<=fist.reach && ready(0))i=0;
+    }else if(boar){
+      const [tusks,stomp,,marks,ring]=BOAR_MOVES;
+      if(this.stage+1>=ring.phase && ready(4) && targets.some(([,v])=>distance(s,v)<=ring.outerRadius))i=4;
+      else if(this.stage+1>=marks.phase && ready(3))i=3;
+      else if(far && distance(s,far[1])>tusks.reach){[sid,p]=far;i=2;}
+      else if(d<=tusks.reach && ready(0))i=0;
+      else if(d<=stomp.radius && ready(1))i=1;
+      else if(far){[sid,p]=far;i=2;}
+    }else if(this.stage+1>=OAK_MOVES[3].phase && ready(3)){
       // Aim at the biggest group of fighters. People hunting nearby who never hit the boss are not chosen.
-      const count=(v:Point)=>targets.filter(([,other])=>distance(v,other)<=155).length;
+      const count=(v:Point)=>targets.filter(([,other])=>distance(v,other)<=OAK_MOVES[3].radius).length;
       [sid,p]=[...targets].sort((a,b)=>count(b[1])-count(a[1]))[0]!;
       i=3;
-    }else if(d<=125 && ready(1))i=1;
+    }else if(d<=OAK_MOVES[1].radius && ready(1))i=1;
     else if(far && ready(2)){[sid,p]=far;i=2;}
-    else if(d<=100 && ready(0))i=0;
+    else if(d<=OAK_MOVES[0].reach && ready(0))i=0;
     const angle=angleTo(s,p);
     s.facing=angle;
     this.targetSession=sid;
@@ -188,15 +308,20 @@ export class OakBrain extends MonsterBrain {
       }
       return;
     }
-    const def=(this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES)[i]!;
-    const move=(this.calendar.guardian?GUARDIAN_ATTACKS:OAK_ATTACKS)[i]!,pos={x:s.x,y:s.y};
-    const area:AreaShape=def.shape==="rect"?{...pos,shape:"rect",angle,length:def.reach,width:def.width}:
+    const def=moves[i]!;
+    const move=(boar?BOAR_ATTACKS:this.calendar.guardian?GUARDIAN_ATTACKS:OAK_ATTACKS)[i]!,pos={x:s.x,y:s.y};
+    const area:AreaShape=def.shape==="rect"?{...pos,shape:"rect",angle,length,width:def.width}:
       def.shape==="cone"?{...pos,shape:"cone",angle,radius:def.reach,spread:def.angleDeg*Math.PI/180}:
       {shape:"circle",x:i===3?p.x:s.x,y:i===3?p.y:s.y,radius:"outerRadius" in def?def.outerRadius:def.radius};
     // Freeze both marks at windup. A shared action deals only one hit in their overlap.
     if(area.shape==="circle" && def.shape==="annulus")area.innerRadius=def.innerRadius;
     if(area.shape==="circle" && def.shape==="circles" && targets.length>1){
       const second=targets.at(-1)![1];area.second={x:second.x,y:second.y};
+    }
+    if(targets.some(([,v])=>!canEscapeOak(host.collision,area,v,def.windupMs))){
+      // Retry shortly rather than casting an unavoidable pattern against terrain.
+      this.cooldown[i]=now+750;
+      return;
     }
     if(i>0)this.lastSkill=i;
     this.actionIndex=i;
@@ -205,5 +330,55 @@ export class OakBrain extends MonsterBrain {
     s.mode="windup";
     host.broadcastAction({actionId,actorId:this.id,actorKind:"monster",moveId:move.moveId,
       startedAt:now,resolvesAt,targetId:sid,area,angle});
+  }
+  private updateQueen(host:MonsterHost,dt:number,targets:[string,Point][]){
+    const s=this.state,now=host.now,a=this.attack;
+    if(a){
+      if(now<a.resolvesAt)return;
+      const move=QUEEN_MOVES[this.actionIndex]!;
+      if(!a.landed){
+        a.landed=true;
+        this.cooldown[this.actionIndex]=now+move.cooldownMs;
+      }
+      if(move.id==="glide" && a.area?.shape==="circle" && a.area.queen){
+        const {length,angle}=a.area.queen;
+        const sweep=a.bossSweep??={from:0,to:0,hit:new Set<string>()};
+        sweep.from=sweep.to;
+        sweep.to=length*Math.min(1,(now-a.resolvesAt)/move.dashMs);
+        s.x=a.area.x+sweep.to*Math.cos(angle); s.y=a.area.y+sweep.to*Math.sin(angle);
+        host.resolveMonsterAttack(this,a);
+        if(sweep.to<length)return;
+      }else host.resolveMonsterAttack(this,a);
+      this.attack=null; s.mode="idle"; this.freeAt=now+move.recoveryMs;
+      return;
+    }
+    if(this.phasePending){
+      this.phasePending=false; this.freeAt=now+2700; s.mode="idle";return;
+    }
+    if(now<this.freeAt)return;
+    const walk=(p:Point)=>{
+      const angle=angleTo(s,p),step=Math.min(distance(s,p),dt*this.def.chaseSpeed);
+      const q=moveBody(host.collision,s.x,s.y,Math.cos(angle)*step,Math.sin(angle)*step,this.def.bodyRadius);
+      if(distance(q,this.home)>800||distance(q,s)<.001)return false;
+      s.x=q.x;s.y=q.y;s.mode="chase";s.facing=angle;return true;
+    };
+    for(const i of [4,3,1,2,0]){
+      const spec=QUEEN_MOVES[i]!;
+      if(this.stage+1<spec.phase||now<this.cooldown[i]!||(i&&this.lastSkill===i))continue;
+      if(i===4&&distance(s,this.home)>2){
+        if(walk(this.home))return;
+        this.cooldown[i]=now+1000;continue;
+      }
+      const aim=queenAim(i,s,targets,host.collision,this.home);
+      if(!aim)continue;
+      const {area,sid}=aim,angle=area.queen.angle;
+      const move=QUEEN_ATTACKS[i]!,actionId=host.newActionId(),resolvesAt=now+spec.windupMs;
+      this.actionIndex=this.lastSkill=i; this.targetSession=sid;
+      this.attack={actionId,move,startedAt:now,resolvesAt,targetSession:sid,area,angle};
+      s.mode="windup";s.facing=angle;
+      host.broadcastAction({actionId,actorId:this.id,actorKind:"monster",moveId:move.moveId,startedAt:now,resolvesAt,targetId:sid,area,angle});
+      return;
+    }
+    if(distance(s,targets[0]![1])<=90 || !walk(targets[0]![1]))s.mode="idle";
   }
 }

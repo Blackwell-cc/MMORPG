@@ -1,6 +1,7 @@
 import {PLUM_GEAR_ITEMS} from "@upclass/shared/data/plum-gear.ts";
 import { PLUM_ITEMS } from "@upclass/shared/data/plum-ridge-monsters.ts";
 import {PINE_ITEMS} from "@upclass/shared/data/pine-gear.ts";
+import {QUEEN_ITEMS} from "@upclass/shared/data/queen.ts";
 import { WIND_ITEMS } from "@upclass/shared/data/windward-gear.ts";
 import {GUARDIAN_ITEMS} from "@upclass/shared/data/guardian.ts";
 import {OAK_ITEMS} from "@upclass/shared/data/oakheart.ts";
@@ -15,6 +16,23 @@ import {stairsIcons} from "./stairs-icons.ts";
 import {CRYSTAL_ITEMS} from "@upclass/shared/data/crystal-gear.generated.ts";
 import {knifeIcons} from "./knife-icons.ts";
 export const forestIcons: Readonly<Record<string,string>> = {
+  "wtfb-shard": new URL("../../../../../previews/watchtower-loot/icons/shard.png", import.meta.url).href,
+  "wtfb-leaf": new URL("../../../../../previews/watchtower-loot/icons/leaf.png", import.meta.url).href,
+  "wtfb-dew": new URL("../../../../../previews/watchtower-loot/icons/dew.png", import.meta.url).href,
+  "wtfb-tusk": new URL("../../../../../previews/watchtower-loot/icons/tusk.png", import.meta.url).href,
+  "wtfb-crown": new URL("../../../../../previews/watchtower-loot/icons/crown.png", import.meta.url).href,
+  "wtfb-cuirass": new URL("../../../../../previews/watchtower-loot/icons/cuirass.png", import.meta.url).href,
+  "wtfb-legs": new URL("../../../../../previews/watchtower-loot/icons/legs.png", import.meta.url).href,
+  "wtfb-ring": new URL("../../../../../previews/watchtower-loot/icons/ring.png", import.meta.url).href,
+  "wtfb-sword": new URL("../../../../../previews/watchtower-loot/icons/sword.png", import.meta.url).href,
+  "wtfb-shield": new URL("../../../../../previews/watchtower-loot/icons/shield.png", import.meta.url).href,
+  "wtfb-staff": new URL("../../../../../previews/watchtower-loot/icons/staff.png", import.meta.url).href,
+  "wtfb-book": new URL("../../../../../previews/watchtower-loot/icons/book.png", import.meta.url).href,
+  "wtfb-bow": new URL("../../../../../previews/watchtower-loot/icons/bow.png", import.meta.url).href,
+  "wtfb-quiver": new URL("../../../../../previews/watchtower-loot/icons/quiver.png", import.meta.url).href,
+  "wtfb-dagger": new URL("../../../../../previews/watchtower-loot/icons/dagger.png", import.meta.url).href,
+  "wtfb-dagger-off": new URL("../../../../../previews/watchtower-loot/icons/dagger-off.png", import.meta.url).href,
+  ...Object.fromEntries(QUEEN_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/queen-loot/"+i.id+".png"])),
   ...Object.fromEntries(GUARDIAN_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/guardian/"+i.id+".png"])),
   ...knifeIcons,
   ...Object.fromEntries(OAK_ITEMS.map(i=>[i.id,(import.meta.env?.BASE_URL ?? "/")+"art/oakheart/"+i.id+".png"])),

@@ -1,7 +1,8 @@
 import { touchMode } from "../logic/touch-mode.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { forestIcon } from "../art/world/forest-view.ts";
-import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { isFieldBoss } from "@upclass/shared/data/field-bosses.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { skillArt } from "../art/ui/v109-art.ts";
 import { QUEST_ART } from "../art/ui/v71-art.ts";
@@ -245,11 +246,18 @@ export class AutoWindow {
     const count = () => find(".au-count").textContent = `เลือก ${groups.filter(on).length} / ${groups.length}`;
     count();
     targets.classList.toggle("au-chips", !ctx.isField);
-    for (const [i, g] of groups.entries()) {
+    for (const g of groups) {
       const b = el("button", "", targets);
       const first = g.ids[0]!;
-      const name = MONSTER_TYPES[first]?.name ?? first;
-      if (!ctx.isField) {
+      const boss = isFieldBoss(first);
+      const name = (boss ? "บอส " : "") + (MONSTER_TYPES[first]?.name ?? first);
+      // ทุ่งใบอ่อนใช้แผ่นภาพรวมตามลำดับเดิม · บอสและชนิดที่ไม่มีในแผ่นเป็นชื่อ
+      const tile = ctx.isField ? FIELD_MONSTER_TYPE_IDS.indexOf(first) : -1;
+      if (boss) {
+        b.classList.add("au-boss");
+        el("em", "", b).textContent = "บอส";
+        el("span", "", b).textContent = MONSTER_TYPES[first]?.name ?? first;
+      } else if (tile < 0) {
         const icon = forestIcon(first, 76);
         if (icon) {
           b.classList.add("au-pic");
@@ -259,7 +267,7 @@ export class AutoWindow {
       b.title = name;
       b.setAttribute("aria-label", name);
       b.setAttribute("aria-pressed", String(on(g)));
-      if (ctx.isField) b.style.backgroundPosition = `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`;
+      if (tile >= 0) b.style.backgroundPosition = `${(tile % 3) * 50}% ${Math.floor(tile / 3) * 100}%`;
       b.onclick = () => {
         // (G12.9) ติ๊กได้ทุกชนิด ไม่จำกัดจำนวน
         const turnOn = !on(g);
