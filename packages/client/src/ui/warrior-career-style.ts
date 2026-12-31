@@ -10,6 +10,7 @@ export const warriorPortraits = {
   marshal: root + "warrior-career/lionheart-marshal.webp",
 };
 const rampart = root + "warrior-career/rampart.webp";
+const warriorIIIcons = new URL("../../../../previews/warrior-ii-board/icons.png", import.meta.url).href;
 const tiles = new URL("../../../../previews/skills/live/advanced53.png", import.meta.url).href;
 /** (G5.90) ภาพของหน้านี้ โหลดล่วงหน้าตอนเควสเลือกอาชีพเปิด (ภาพตัวฐานมีอยู่แล้ว · ไอคอนในสมุดมาทีหลังสุด) */
 export const WARRIOR_CAREER_PICTURES = { covers: [...Object.values(warriorPortraits), rampart, standards], advanced: tiles };
@@ -110,6 +111,10 @@ export const careerStyle = `
 .wc-kind{padding:1px 11px;margin:0;vertical-align:2px;background:#624681}
 .wc-ability p{color:#45504a;margin-top:4px}
 .wc-icon{flex:none;width:56px;height:56px;border-radius:6px;box-shadow:0 0 0 2px #322821,0 0 0 4px #c79e58,0 4px 7px #38241155;margin:4px;background:center/cover no-repeat}
+.wc-warrior-ii{background-image:url("${warriorIIIcons}");background-size:400% 400%}
+.wc-requirement{display:block;font-size:16px;color:#594326;font-weight:600;margin-top:6px}
+.wc-compact .wc-requirement{font-size:13px;margin-top:2px}
+.wc-sheet .wc-continuous{font-size:15px;color:#674b2f}
 .wc-advanced{background-image:url("${tiles}");background-size:600% 500%}
 .wc-compact{width:94vw;height:94vh;height:94dvh;grid-template-rows:auto minmax(0,1fr) auto}
 .wc-compact .wc-body{overflow:auto}
