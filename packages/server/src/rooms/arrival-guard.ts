@@ -72,6 +72,11 @@ export class ArrivalGuard {
     return false;
   }
 
+  /** (G7.161) จอโหลดยังไม่ปิด */
+  loading(rt: object, now: number): boolean {
+    return this.active(rt, now) && !this.here.has(rt);
+  }
+
   /** จอโหลดปิดหรือเริ่มเดิน: เหลือช่วงตั้งตัว ครั้งเดียวต่อการมาถึง · ไม่มีช่วงกันโดนอยู่ = ไม่ทำอะไร */
   arrived(rt: object, now: number): void {
     if (!this.active(rt, now) || this.here.has(rt)) return;

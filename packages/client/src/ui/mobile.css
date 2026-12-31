@@ -219,12 +219,13 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .tf-sticky{position:sticky;bottom:0;z-index:3;padding:6px 0 2px;background:linear-gradient(#f6e6c300,#f6e6c3 8px)}
 
 /* กระเป๋าและตัวละคร V88 */
-.touch-ui .v88-capacity{text-align:right;line-height:24px}
+.touch-ui .v88-capacity{text-align:right;line-height:24px;white-space:nowrap;font-size:15px}
 .touch-ui .v88-cat{flex-direction:column;justify-content:center;gap:0;padding:3px 0;font-size:12.5px;min-height:52px}
 .touch-ui .v88-cat .v88-cat-img{width:26px;height:26px}
 .touch-ui .v88-slots{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));grid-auto-rows:auto;gap:6px;padding:2px 0;touch-action:pan-y}
 .touch-ui .v88-slot{width:auto;height:auto;aspect-ratio:1}
-.touch-ui .v88-group,.touch-ui .v88-bag .d2-lock{font-size:14px}
+.touch-ui .v88-arrange,.touch-ui .v88-bag .d2-lock{font-size:15px}
+.touch-ui .v88-hint{line-height:24px;font-size:13px}
 .touch-ui .v88-pop{position:fixed!important;left:0!important;right:0!important;top:calc(var(--safe-t) + 6px)!important;bottom:calc(var(--safe-b) + 6px)!important;margin:auto!important;width:min(360px,calc(100vw - 16px))!important;height:fit-content!important;max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 12px);display:flex;flex-direction:column;z-index:6}
 .touch-ui .v88-pop[hidden]{display:none!important}
 .touch-ui .v88-pop .v88-arrow{display:none}

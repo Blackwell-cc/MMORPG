@@ -168,6 +168,7 @@ import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
+import { attachBagRoom } from "../bag/bag-room.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
 import { attachMessageLimit } from "./message-limit.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, parseRevive, RequestMemory } from "./validate.ts";
@@ -496,6 +497,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.chat = attachChatRoom(this);
     attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
     attachHotbarRoom(this); // (G2.26) จำแถบลัด
+    attachBagRoom(this, { // (G7.159 G7.161) จัดช่องและทิ้งของ
+      room: this.fieldLayout.id,
+      busy: (sid) => this.party?.busyWith(sid),
+      frozen: (id) => this.exits.isFrozen(id, this.readClock()),
+      loading: (sid) => { const rt = this.runtimes.get(sid); return !!rt && this.arrival.loading(rt, this.readClock()); },
+      inventory: (id) => this.inventoryOf(id),
+    });
     this.cfg = this.fieldConfig();
     attachMessageLimit(this, { limit: this.cfg.messageLimit, mapId: this.fieldLayout.id }); // (G18.74) ก่อนมีคนเข้า
     // (G18.69) สวิตช์เปิด: สถานะช่องเดียวกันแต่ monsters ส่งตามมุมมองของแต่ละคน · ต้องตั้งก่อนเขียนอะไรลงสถานะ

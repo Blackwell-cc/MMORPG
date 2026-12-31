@@ -9,6 +9,10 @@ import { TAP } from "../logic/touch-tap.ts";
 
 const DRAG_START_PX = 6;
 const GHOST_PX = 52;
+/** (G7.159 เจ้าของสั่ง 31 ธ.ค.) นิ้วค้างที่ของในกระเป๋านานเท่านี้ = หยิบ · ปัดก่อนถึง = เลื่อนรายการตามปกติ */
+export const HOLD_MS = 300;
+/** ภาพที่ลากด้วยนิ้วอยู่เหนือนิ้ว ไม่โดนบัง */
+const TOUCH_LIFT_PX = 38;
 const NATIVE_DRAG = ["dragstart", "selectstart", "contextmenu"] as const;
 
 /**
@@ -16,7 +20,8 @@ const NATIVE_DRAG = ["dragstart", "selectstart", "contextmenu"] as const;
  * (เฟส 2) "skill" = หน้าต่างสกิล · "skillSlot" = ช่องลัดที่มีสกิลอยู่
  */
 export type DragSource =
-  | { from: "bag"; itemTypeId: string }
+  /** (G7.159) stackId = กองที่หยิบ ย้ายช่องหรือลากออกไปทิ้งได้ (host.bag) */
+  | { from: "bag"; itemTypeId: string; stackId?: string }
   | { from: "slot"; key: string; itemTypeId: string }
   | { from: "skill"; skillId: string }
   | { from: "skillSlot"; key: string; skillId: string };
@@ -37,7 +42,11 @@ export interface HotbarDragHost {
   ghostFor?(source: DragSource, px: number): HTMLElement | undefined;
   /** (G2.21) จอสัมผัส: แตะแทนการลาก (เลือกช่องต่อใน ui/touch-slots.ts) */
   tapped?(source: DragSource): void;
+  /** (G7.159 G7.161) ลากกองในกระเป๋า: กำลังผ่านจุดนี้ · จบ · ปล่อยนอกแถบลัด · นิ้วกดค้างแล้วปล่อยที่เดิม (ดูรายละเอียด) */
+  bag?: { over(x: number, y: number): void; end(): void; drop(stackId: string, x: number, y: number): void; held(stackId: string): void };
 }
+
+const stackOf = (s: DragSource): string | undefined => (s.from === "bag" ? s.stackId : undefined);
 
 /** D2 owns pointer capture and the single item ghost. Share hit testing and the drop callback with V88. */
 export interface ShopHotbar {
@@ -46,7 +55,9 @@ export interface ShopHotbar {
 }
 
 export class HotbarDrag {
-  private live: { source: DragSource; pointerId: number; x0: number; y0: number; ghost?: HTMLElement } | undefined;
+  private live: { source: DragSource; pointerId: number; x0: number; y0: number; ghost?: HTMLElement; held?: boolean; moved?: boolean } | undefined;
+  /** นิ้วที่กำลังรอครบ HOLD_MS */
+  private stopHold: (() => void) | undefined;
 
   constructor(
     private readonly parent: HTMLElement,
@@ -94,7 +105,40 @@ export class HotbarDrag {
     // (G2.20) นิ้วที่สองไม่แทรกลากของนิ้วแรก · กดหลักใหม่ = ลากเก่าจบแล้วแน่ (ปล่อยนอกหน้าต่างหรือ pointerup หาย) ทิ้งแล้วเริ่มใหม่
     if (e.button !== 0 || (this.live && e.isPrimary === false)) return;
     this.cancel();
-    if (e.pointerType === "touch" && this.host.tapped && touchMode()) return this.watchTap(e, source);
+    if (e.pointerType === "touch" && this.host.tapped && touchMode()) {
+      if (this.host.bag && stackOf(source)) this.watchHold(e, source);
+      return this.watchTap(e, source);
+    }
+    this.start(e, source);
+  }
+
+  /** (G7.159) นิ้วค้างนิ่งครบเวลา = เริ่มลาก · ขยับ ปล่อย หรือเบราว์เซอร์เริ่มเลื่อน (pointercancel) ก่อน = ไม่หยิบ */
+  private watchHold(e: PointerEvent, source: DragSource): void {
+    const stop = () => {
+      clearTimeout(timer);
+      document.removeEventListener("pointermove", early, true);
+      document.removeEventListener("pointerup", early, true);
+      document.removeEventListener("pointercancel", early, true);
+      this.stopHold = undefined;
+    };
+    const early = (m: PointerEvent) => {
+      if (m.pointerId === e.pointerId && (m.type !== "pointermove" || Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) > TAP.slop)) stop();
+    };
+    const timer = setTimeout(() => {
+      stop();
+      this.start(e, source);
+      const d = this.live!;
+      d.held = true;
+      d.ghost = this.makeGhost(source);
+      this.moveGhost(e.clientX, e.clientY);
+    }, HOLD_MS);
+    document.addEventListener("pointermove", early, true);
+    document.addEventListener("pointerup", early, true);
+    document.addEventListener("pointercancel", early, true);
+    this.stopHold = stop;
+  }
+
+  private start(e: PointerEvent, source: DragSource): void {
     this.live = { source, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY };
     document.addEventListener("mousemove", this.hideMoveFromGame, true);
     document.addEventListener("pointermove", this.onMove, true);
@@ -123,7 +167,9 @@ export class HotbarDrag {
   cancel(): void {
     const d = this.live;
     this.live = undefined;
+    this.stopHold?.();
     d?.ghost?.remove();
+    if (d && stackOf(d.source)) this.host.bag?.end();
     document.removeEventListener("mousemove", this.hideMoveFromGame, true);
     document.removeEventListener("pointermove", this.onMove, true);
     document.removeEventListener("pointerup", this.onUp, true);
@@ -159,10 +205,17 @@ export class HotbarDrag {
       d.ghost = this.makeGhost(d.source);
     }
     e.preventDefault();
-    d.ghost.style.transform = `translate(${e.clientX - GHOST_PX / 2}px,${e.clientY - GHOST_PX / 2}px)`;
+    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) >= DRAG_START_PX) d.moved = true;
+    this.moveGhost(e.clientX, e.clientY);
     this.host.over?.(e.clientX, e.clientY);
+    if (stackOf(d.source)) this.host.bag?.over(e.clientX, e.clientY);
     d.ghost.dataset.over = this.host.slotAt(e.clientX, e.clientY) ? "1" : "";
   };
+
+  private moveGhost(x: number, y: number): void {
+    const { ghost, held } = this.live ?? {};
+    if (ghost) ghost.style.transform = `translate(${x - GHOST_PX / 2}px,${y - GHOST_PX / 2 - (held ? TOUCH_LIFT_PX : 0)}px)`;
+  }
 
   private readonly onUp = (e: PointerEvent): void => {
     const d = this.live;
@@ -172,8 +225,12 @@ export class HotbarDrag {
     if (!dragged || e.type !== "pointerup") return;
     // ลากแล้วปล่อย: คลิกที่ตามมา (ถ้ามี) ไม่ต้องเปิดรายละเอียดของหรือคำอธิบายช่อง
     swallowNextClick();
+    const stackId = this.host.bag && stackOf(d.source);
+    if (stackId && d.held && !d.moved) return this.host.bag!.held(stackId);
     if (this.host.over?.(e.clientX, e.clientY)) return;
-    this.host.drop(d.source, this.host.slotAt(e.clientX, e.clientY));
+    const to = this.host.slotAt(e.clientX, e.clientY);
+    if (stackId && to === undefined) return this.host.bag!.drop(stackId, e.clientX, e.clientY);
+    this.host.drop(d.source, to);
   };
 
   private makeGhost(source: DragSource): HTMLElement {

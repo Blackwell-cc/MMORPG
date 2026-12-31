@@ -19,7 +19,7 @@ const STYLE_ID = "qb-wait-style";
  * กล่องที่วาดกรอบนี้ (ทุกที่ที่ตั้ง border-image เป็น quest-board.png) · เทสต์ตรวจว่า CSS ของแต่ละหน้าต่างยังใช้ชื่อเหล่านี้
  * ::before = กรอบอยู่ที่ชิ้นหลังของกล่อง · [data-smooth="1"] = panel-surface วาดผิวจากภาพจริงแล้ว (มีภาพแล้ว ไม่ต้องใช้สำรอง)
  */
-export const BOARD_FRAMES = [".d2-panel", ".v88-pop", ".au-sheet", ".tboard-frame"] as const;
+export const BOARD_FRAMES = [".d2-panel", ".v88-pop", ".v88-discard-card", ".au-sheet", ".tboard-frame"] as const;
 /** กล่องที่ตั้ง border-image บนตัวเอง (คลัง หน้าต่างเปลี่ยนอาชีพ) */
 export const BOARD_OWN_FRAMES = [".sta-panel", ".ccw-panel"] as const;
 

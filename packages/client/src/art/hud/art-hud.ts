@@ -845,17 +845,23 @@ export class ArtHud implements HudView {
     // (ร้านยารอบ 2) ลากยาจากกระเป๋า V88 ไปวางช่อง 1–8 (G2.12) · ของอื่นลากไม่ได้ (คลิกยังเปิดรายละเอียด)
     // (ลูกทีม ง เฟส 2) ตัวลากเดียวกันลากสกิลด้วย: ยาไปทางเดิม (onItemSlotDrop) สกิลไป onSkillSlotDrop
     this.itemDrag = new HotbarDrag(this.root, {
-      slotAt: (x, y) => this.itemSlotAt(x, y),
-      over: (x, y) => this.dragOverPage(x, y),
+      // (G7.159) หน้าต่างกระเป๋าทับแถบอยู่ (จอมือถือ) = ปล่อยลงกระเป๋า ไม่ใช่ช่องลัดที่มองไม่เห็น
+      slotAt: (x, y) => (this.v88.covers(x, y) ? undefined : this.itemSlotAt(x, y)),
+      over: (x, y) => !this.v88.covers(x, y) && this.dragOverPage(x, y),
       drop: (src, to) => this.dropOnHotbar(src, to),
-      tapped: (src) => this.touchPick?.(src),
+      tapped: (src) => { if (src.from !== "bag" || canAssign("3", src.itemTypeId)) this.touchPick?.(src); },
+      bag: {
+        over: (x, y) => this.v88.dragOver(x, y),
+        end: () => this.v88.dragEnd(),
+        drop: (stackId, x, y) => { if (this.v88.covers(x, y) || !this.nearHotbar(x, y)) this.v88.dropStack(stackId, x, y); },
+        held: (stackId) => this.v88.openHeld(stackId),
+      },
       ghostFor: (src, px) => (isItemSource(src) ? undefined : this.skillGhost(src.skillId, px)),
     });
     this.v88 = new V88Windows(this.host, {
       notice: (text, tone) => this.notice(text, tone),
-      onItemPointerDown: (e, itemTypeId) => {
-        if (canAssign("3", itemTypeId)) this.itemDrag.begin(e, { from: "bag", itemTypeId });
-      },
+      onItemPointerDown: (e, itemTypeId, stackId) => this.itemDrag.begin(e, { from: "bag", itemTypeId, stackId }),
+      dragging: () => this.itemDrag.dragging,
       // (G15.27) หน้าต่างอยู่เหนือกลุ่มแถบลัด (รวมกล่อง Shift / คลิก)
       hotbarTop: () => (this.layoutNow ? this.hotbar.screen({ x: 0, y: HOTBAR_FRAME.y, w: 0, h: 0 }).y : undefined),
     });
@@ -2439,6 +2445,12 @@ export class ArtHud implements HudView {
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return b.dataset.key;
     }
     return undefined;
+  }
+
+  /** (G7.161) ปล่อยพลาดช่องลัดไปนิดเดียว = ยกเลิก ไม่ถามว่าจะทิ้งของ */
+  private nearHotbar(x: number, y: number): boolean {
+    const r = this.hotbar.canvas.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   }
 
   /** (G2.27) ลากของค้างบนปุ่มหน้า = เปิดหน้านั้น แล้วลากต่อไปวางได้ · ใช้พิกัด: หน้าต่างที่เปิดอยู่อาจบังปุ่ม */

@@ -571,6 +571,14 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.hotbarSave, msg);
   }
 
+  /** (G7.159 G7.161) จัดช่องและทิ้งของ */
+  sendBagArrange(msg: import("@upclass/shared/bag-layout.ts").BagArrangeMessage): boolean {
+    return this.send(C2S.bagArrange, msg);
+  }
+  sendDiscard(msg: import("@upclass/shared/bag-layout.ts").DiscardMessage): boolean {
+    return this.send(C2S.discardItem, msg);
+  }
+
   sendFeedback(msg: FeedbackSendMessage): boolean {
     return this.send(C2S.feedbackSend, msg);
   }
@@ -866,6 +874,8 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.chatReportResult, (e: ChatReportResult) => this.emitter.emit("chatReportResult", e));
     room.onMessage(S2C.feedbackResult, (e: FeedbackResult) => this.emitter.emit("feedbackResult", e));
     room.onMessage(S2C.hotbar, (e) => this.emitter.emit("hotbar", e)); // (G2.26)
+    room.onMessage(S2C.bagCells, (e) => this.emitter.emit("bagCells", e)); // (G7.159)
+    room.onMessage(S2C.discardResult, (e) => this.emitter.emit("discardResult", e)); // (G7.161)
     // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต
     room.onMessage(S2C.growth, (e) => this.emitter.emit("growth", e));
     room.onMessage(S2C.allocateStatsResult, (e) => this.emitter.emit("allocateStatsResult", e));

@@ -1,5 +1,6 @@
 import { ITEM, isCharacterBound, isSkillResetCard, isStatResetCard } from "@upclass/shared/data/items.ts";
 import { boostOf } from "@upclass/shared/boosts.ts";
+import { canDiscardType } from "@upclass/shared/bag-layout.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 import { touchFlow } from "./touch-flow.ts";
@@ -14,7 +15,7 @@ import { bindHover, itemTip, setGearComparer, setItemCardContext } from "./item-
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
 // ข้อมูลจริงเท่านั้น: ของ เงิน และสถานะล็อกมาจากเซิร์ฟเวอร์ · ชื่อ ราคา ที่มา มาจาก packages/shared (logic/bag-v88.ts)
-// ซ่อนสิ่งที่ยังไม่มีระบบ: UP Coin จัดอัตโนมัติ ความหายาก สูตรพลังต่อสู้ G4.5 โบนัสเซ็ต จำนวนช่องอุปกรณ์
+// ซ่อนสิ่งที่ยังไม่มีระบบ: UP Coin ความหายาก สูตรพลังต่อสู้ G4.5 โบนัสเซ็ต จำนวนช่องอุปกรณ์
 // ในร้านยังใช้กระเป๋า D2 (shop-d2.ts) · คลิก ลาก ล้อ คลิกขวาในหน้าต่างไม่ส่งต่อให้เกม (keepInside)
 // (V97 · 14 ธ.ค.) ภาพของ Codex: ฉากหลังตัวละคร glade · พื้นช่องอุปกรณ์ว่างตามรหัสช่อง · ไอคอนหมวด 7 ชิ้น · ช่องเหรียญยืดได้
 // (G4.4 · แชมป์ 15 ธ.ค.) ครึ่งขวาค่าสเตตัส +/− คืนแต้ม ยืนยันการปรับ (ส่ง C2S.allocateStats ครั้งเดียว) · MP และ Job Lv ฝั่งซ้าย
@@ -42,17 +43,16 @@ import {
   V88_GRID,
   V88_PANELS,
   V88_POPUP,
-  V88_SORTS,
   V88_STAT,
   v88BagKey,
   v88Fit,
   v88UsedSlots,
-  v88View,
+  v88Filtering,
+  v88Grid,
   type PopupPlace,
   type V88Fit,
   type Rect,
   type V88Category,
-  type V88Sort,
 } from "../logic/bag-v88.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { StatId } from "@upclass/shared";
@@ -67,6 +67,8 @@ import { bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
+import { BagGridDrag, topAt } from "./bag-drag.ts";
+import { DiscardBox } from "./discard-box.ts";
 import { upgradeMark } from "./upgrade-mark.ts";
 import { boxOf, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, setWallet, skin, sprite, tabButton, walletPill } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
@@ -76,12 +78,14 @@ type PanelKey = "character" | "bag";
 const PANEL_KEYS: readonly PanelKey[] = ["character", "bag"];
 
 /** สิ่งในภาพ V88 ที่ยังไม่มีระบบ จึงไม่แสดง (รายงานเจ้าของ · read().hidden) */
-export const V88_HIDDEN = ["up-coin", "auto-arrange", "rarity-filter", "equip-button", "compare", "combat-power", "set-bonus", "equip-count"] as const;
+export const V88_HIDDEN = ["up-coin", "rarity-filter", "equip-button", "compare", "combat-power", "set-bonus", "equip-count"] as const;
 
 export interface V88Deps {
   notice(text: string, tone: NoticeTone): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) กดค้างที่ช่องที่มีของ: เริ่มลากไปแถบลัดได้ (ui/hotbar-drag.ts) */
-  onItemPointerDown?(e: PointerEvent, itemTypeId: string): void;
+  onItemPointerDown?(e: PointerEvent, itemTypeId: string, stackId: string): void;
+  /** (G7.159) กำลังลากของอยู่ (มีภาพตามเมาส์หรือนิ้ว) */
+  dragging?(): boolean;
   /** (G15.27) ขอบบนของกลุ่มแถบลัดบนจอ (พิกเซลเทียบ host) · หน้าต่างย่อให้ขอบล่างอยู่เหนือค่านี้ */
   hotbarTop?(): number | undefined;
 }
@@ -91,8 +95,9 @@ interface BagUi {
   walletText: HTMLSpanElement;
   capacity: HTMLSpanElement;
   search: HTMLInputElement;
-  sort: HTMLSelectElement;
-  groupBtn: HTMLButtonElement;
+  /** (G7.159) บรรทัดสั้น: ลากย้ายช่องได้ หรือกรองอยู่ลากไม่ได้ */
+  hint: HTMLElement;
+  arrangeBtn: HTMLButtonElement;
   lockBtn: HTMLButtonElement;
   cats: Record<V88Category, HTMLButtonElement>;
   grid: HTMLDivElement;
@@ -112,6 +117,8 @@ interface PopUi {
   /** (อุปกรณ์ขั้น B) ปุ่มสวมใส่ / ถอด และข้อความข้างปุ่ม · ซ่อนเมื่อของชิ้นนี้ไม่ใช่อุปกรณ์ */
   equipBtn: HTMLButtonElement;
   equipNote: HTMLElement;
+  /** (G7.161) */
+  discardBtn: HTMLButtonElement;
 }
 
 /** โหลดภาพไว้ก่อน (ถือ Image ไว้ ภาพอยู่ในหน่วยความจำ ช่องที่ใช้ url เดียวกันวาดได้ทันที) */
@@ -193,7 +200,6 @@ export class V88Windows {
   private hintStat: StatId | undefined;
   private category: V88Category = "all";
   private query = "";
-  private sort: V88Sort = "bag";
   private lockMode = false;
   private lockAvailable = false;
   private actions: ShopActions | undefined;
@@ -212,6 +218,8 @@ export class V88Windows {
   private readonly offset: Record<PanelKey, { x: number; y: number }> = { character: { x: 0, y: 0 }, bag: { x: 0, y: 0 } };
   private readonly ui: BagUi;
   private readonly pu: PopUi;
+  private readonly gridDrag: BagGridDrag;
+  private readonly discardBox: DiscardBox;
   private readonly cu: CharUi;
   /** ข้อความคำแนะนำใต้ช่องอุปกรณ์ (ทดสอบ) */
   private cuTip!: HTMLElement;
@@ -244,6 +252,8 @@ export class V88Windows {
     this.cu = this.buildCharacter(this.panels.character);
     this.ui = this.buildBag(this.panels.bag);
     this.pu = this.buildPopup();
+    this.gridDrag = new BagGridDrag(this.ui.grid);
+    this.discardBox = new DiscardBox(this.root, (stackId, qty, sure) => this.actions?.discard?.(stackId, qty, sure) ?? false);
     if (touchMode()) this.touchLayout();
     // (G7.113) กล่องลอยในร้านและคลังนับชิ้นเซ็ตจากของที่สวมอยู่จริงเหมือนกล่องในกระเป๋า
     setItemCardContext(() => ({ equipped: this.equipped, equipmentClass: this.stats?.equipmentClass, level: this.stats?.level }));
@@ -342,6 +352,7 @@ export class V88Windows {
     const d = this.detail;
     if (d && (key === "character") === (d.equippedSlot !== undefined)) this.closeDetail();
     if (key === "bag") {
+      this.discardBox.close();
       this.lockMode = false;
       this.hideCompare();
     }
@@ -357,6 +368,7 @@ export class V88Windows {
     if (!this.opened) return;
     this.closeDetail();
     this.closeSheet();
+    this.discardBox.close();
     this.opened = false;
     this.lockMode = false;
     // (G4.22) ปิดตอนเมาส์ยังชี้ + อยู่ ไม่มี pointerleave: ล้างที่ชี้ไว้ เปิดใหม่ไม่ค้างผลดูก่อนกด
@@ -425,6 +437,7 @@ export class V88Windows {
     for (const l of this.bag) if (this.lockPending.get(l.stackId) === (l.locked === true)) this.lockPending.delete(l.stackId);
     for (const id of [...this.lockPending.keys()]) if (!this.bag.some((l) => l.stackId === id)) this.lockPending.delete(id);
     if (this.detail && !this.detail.equippedSlot && !this.bag.some((l) => l.stackId === this.detail?.stackId)) this.closeDetail();
+    this.discardBox.setBag(this.bag);
     if (this.opened) this.render();
   }
 
@@ -870,6 +883,8 @@ export class V88Windows {
     place(this.closeButton(head, TH.d2.close, () => this.hide("bag")), 538, 30);
     this.mover(head, "bag");
 
+    const hint = el("span", "v88-hint d2-abs", p);
+    place(hint, 27, 101, 270, 30);
     const capacity = el("span", "v88-capacity d2-abs", p);
     place(capacity, 300, 101, 266, 30);
 
@@ -887,28 +902,15 @@ export class V88Windows {
       this.renderBag();
     });
 
-    const sortBox = el("label", "d2-field d2-select d2-abs", p);
-    skin(sortBox, "sort");
-    place(sortBox, 25.5, 196, 200, 41);
-    const sort = el("select", "d2-input", sortBox);
-    sort.setAttribute("aria-label", TH.v88.sortLabel);
-    for (const k of V88_SORTS) {
-      const o = el("option", "", sort);
-      o.value = k;
-      o.textContent = TH.v88.sort[k] ?? k;
-    }
-    const setOrder = (order: V88Sort) => {
-      this.sort = order;
+    // (G7.160 เจ้าของสั่ง 31 ธ.ค.) กดครั้งเดียวจัดทั้งใบ กลายเป็นตำแหน่งปัจจุบันเลย
+    const arrangeBtn = tabButton(p, "d2-abs v88-arrange", TH.v88.arrange);
+    arrangeBtn.title = TH.v88.arrangeTip;
+    place(arrangeBtn, 25.5, 196, 371, 41);
+    arrangeBtn.addEventListener("click", () => {
       this.closeDetail();
       this.ui.grid.scrollTop = 0;
-      this.renderBag();
-    };
-    sort.addEventListener("change", () => setOrder(sort.value as V88Sort));
-
-    // G7.26 เรียงเฉพาะมุมมอง ไม่เปลี่ยนกองจริง การล็อก หรือคำค้น
-    const groupBtn = tabButton(p, "d2-abs v88-group", "");
-    place(groupBtn, 237.5, 196, 159, 41);
-    groupBtn.addEventListener("click", () => setOrder(this.sort === "category" ? "bag" : "category"));
+      this.actions?.arrangeBag?.();
+    });
 
     const lockBtn = tabButton(p, "d2-abs d2-lock", "");
     place(lockBtn, 408.5, 196, 157, 41);
@@ -945,7 +947,9 @@ export class V88Windows {
       },
       { passive: true },
     );
-    return { wallet: pill, walletText, capacity, search, sort, groupBtn, lockBtn, cats, grid };
+    // (G7.159) หยิบของด้วยนิ้วอยู่: หน้าต่างไม่เลื่อนตาม · ต้องฟังไว้ก่อนนิ้วแตะ (Safari)
+    grid.addEventListener("touchmove", (e) => { if (this.deps.dragging?.()) e.preventDefault(); }, { passive: false });
+    return { wallet: pill, walletText, capacity, hint, search, arrangeBtn, lockBtn, cats, grid };
   }
 
   // ---------- กล่องรายละเอียด (ชี้ที่ช่อง) ----------
@@ -977,9 +981,14 @@ export class V88Windows {
     const equipBtn = tabButton(acts, "v88-pop-equip", "");
     equipBtn.hidden = true;
     equipBtn.addEventListener("click", () => this.pressEquipButton());
+    // (G7.161) ทิ้งของ: เปิดกล่องยืนยันเสมอ
+    const discardBtn = tabButton(acts, "v88-pop-discard", TH.discard.go);
+    discardBtn.addEventListener("click", () => {
+      if (this.detail) this.askDiscard(this.detail.stackId);
+    });
     const equipNote = el("span", "v88-pop-note", body);
     const lockNote = el("span", "v88-pop-note", body);
-    return { pop, arrow, ico, name, sub, body, card, lockBtn, lockNote, equipBtn, equipNote };
+    return { pop, arrow, ico, name, sub, body, card, lockBtn, lockNote, equipBtn, equipNote, discardBtn };
   }
 
   private slotOf(stackId: string): HTMLElement | undefined {
@@ -1094,7 +1103,7 @@ export class V88Windows {
     const card = itemCardData(line, { equipped: this.equipped, equipmentClass: this.stats?.equipmentClass, level: this.stats?.level });
     const pu = this.pu;
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
-    const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}|${d.confirmStatReset ? 1 : 0}`;
+    const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}|${d.confirmStatReset ? 1 : 0}|${this.actions?.canDiscard?.() ? 1 : 0}`;
     const shown = touchMode() ? `${key}|${this.comparerKey}` : key;
     if (pu.pop.dataset.key === shown) return;
     pu.pop.dataset.key = shown;
@@ -1128,6 +1137,9 @@ export class V88Windows {
     const skillReset = isSkillResetCard(line.itemTypeId);
     const showEquip = statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
+    pu.discardBtn.hidden = !!worn || !this.actions?.canDiscard?.() || !canDiscardType(line.itemTypeId ?? "");
+    pu.discardBtn.disabled = !!line.locked;
+    pu.discardBtn.title = line.locked ? TH.discard.lockedFirst : "";
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
     pu.equipNote.hidden = !showEquip;
@@ -1158,6 +1170,48 @@ export class V88Windows {
         : blocked;
     }
     if (d.h) this.fitDetail();
+  }
+
+  // ---------- จัดช่องและทิ้งของ (G7.159–G7.161) ----------
+
+  /** หน้าต่างกระเป๋าหรือตัวละครอยู่บนสุดตรงจุดนี้ */
+  covers(x: number, y: number): boolean {
+    return this.opened && this.root.contains(topAt(x, y));
+  }
+
+  dragOver(x: number, y: number): void {
+    this.closeDetail();
+    this.gridDrag.over(x, y, !v88Filtering(this.category, this.query));
+  }
+
+  dragEnd(): void {
+    this.gridDrag.end();
+  }
+
+  /** นิ้วกดค้างแล้วปล่อยที่เดิม = ดูรายละเอียด */
+  openHeld(stackId: string): void {
+    this.openDetail(stackId);
+  }
+
+  /** ปล่อยกองที่ลาก: ลงช่อง = ย้ายหรือสลับ · ลงโลกเกม = ถามทิ้ง · ลงหน้าต่างหรือปุ่มอื่น = ไม่มีอะไรเปลี่ยน */
+  dropStack(stackId: string, x: number, y: number): void {
+    const cell = this.gridDrag.cellAt(x, y);
+    if (cell !== undefined) {
+      if (v88Filtering(this.category, this.query)) this.deps.notice(TH.v88.dragOff, "info");
+      else this.actions?.moveStack?.(stackId, cell);
+      return;
+    }
+    const top = topAt(x, y);
+    if (top instanceof HTMLCanvasElement && !top.closest(".ahud")) this.askDiscard(stackId);
+  }
+
+  private askDiscard(stackId: string): void {
+    const line = this.bag.find((l) => l.stackId === stackId);
+    if (!line || !this.actions?.canDiscard?.()) return;
+    const no = !canDiscardType(line.itemTypeId ?? "") ? TH.discard.reasons["quest-item"] : line.locked ? TH.discard.reasons.locked : undefined;
+    if (no) return this.deps.notice(no, "warn");
+    this.closeDetail();
+    this.discardBox.open(line);
   }
 
   // ---------- คำสั่งของผู้เล่น ----------
@@ -1191,6 +1245,7 @@ export class V88Windows {
    * มีกล่องปักหมุดของชิ้นอื่นอยู่: แทนที่ด้วยกล่องของชิ้นนี้ (หลังค้าง 350 ms ดู bindHover) · ชิ้นเดียวกัน = คงไว้
    */
   private peekSlot(slot: HTMLElement): void {
+    if (this.deps.dragging?.()) return;
     const id = slot.dataset.stack;
     if (!id || !this.isShown("bag") || this.lockMode) return;
     if (this.detail?.stackId === id && !this.detail.equippedSlot) return;
@@ -1305,6 +1360,7 @@ export class V88Windows {
   private readonly onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !this.opened) return;
     e.stopPropagation();
+    if (this.discardBox.isOpen) return this.discardBox.close();
     if (!this.cu.stat.sheet.hidden) return this.closeSheet(true);
     if (this.detail) return this.closeDetail();
     if (this.lockMode) {
@@ -1503,11 +1559,8 @@ export class V88Windows {
       b.style.setProperty("--d2-skin", d2BorderImage(on ? "tab-active" : "tab"));
       b.setAttribute("aria-pressed", String(on));
     }
-    ui.sort.value = this.sort;
-    const grouped = this.sort === "category";
-    ui.groupBtn.textContent = grouped ? "คืนลำดับเดิม" : "จัดกลุ่ม";
-    ui.groupBtn.title = grouped ? "กลับไปดูลำดับเดิมในกระเป๋า" : "เรียงตามหมวดและชื่อ โดยไม่ย้ายของ";
-    ui.groupBtn.style.setProperty("--d2-skin", d2BorderImage(grouped ? "tab-active" : "tab"));
+    const filtering = v88Filtering(this.category, this.query);
+    ui.hint.textContent = filtering ? TH.v88.dragOff : touchMode() ? TH.v88.dragHintTouch : TH.v88.dragHint;
     const lb = ui.lockBtn;
     lb.replaceChildren();
     img(d2Art("badge-locked"), "d2-lock-ico", lb);
@@ -1518,12 +1571,13 @@ export class V88Windows {
     lb.title = this.lockAvailable ? "" : TH.v88.lockTownOnly;
     lb.setAttribute("aria-pressed", String(this.lockMode));
 
-    const shown = v88View(this.bag, this.category, this.query, this.sort);
+    const shown = v88Grid(this.bag, this.category, this.query);
     const grid = ui.grid;
-    const count = bagSlotCount(used, V88_GRID.cols);
+    // (G7.159) เว้นช่องว่างได้: ต้องเห็นถึงช่องไกลสุดที่มีของ และเหลือแถวว่างให้วาง
+    const count = bagSlotCount(Math.max(used, ...[...shown.keys()].map((cell) => cell + 1)), V88_GRID.cols);
     while (grid.childElementCount < count) this.makeSlot(grid);
     while (grid.childElementCount > count) grid.lastElementChild?.remove();
-    [...grid.children].forEach((node, i) => this.fillSlot(node as HTMLElement, shown[i]));
+    [...grid.children].forEach((node, i) => this.fillSlot(node as HTMLElement, shown.get(i)));
     // (G7.129) ของในช่องที่กล่องเทียบชี้อยู่เปลี่ยนแล้ว (สวม ขาย เรียงใหม่): ปิดกล่อง
     if (this.compared && this.compared.slot.dataset.stack !== this.compared.stackId) this.hideCompare();
     grid.classList.toggle("lock-mode", this.lockMode);
@@ -1539,13 +1593,13 @@ export class V88Windows {
     bindHover(slot, () => this.peekSlot(slot), () => this.unpeek(), () => hoverDelay(this.pinned));
     // (ร้านยารอบ 2) ลากยาไปแถบลัด: ขยับเกินระยะสั้น ๆ ก่อนถึงนับเป็นลาก คลิกเฉย ๆ ยังเปิดรายละเอียด
     slot.addEventListener("pointerdown", (e) => {
-      const item = slot.dataset.item;
-      if (item && !this.lockMode) this.deps.onItemPointerDown?.(e, item);
+      const { item, stack } = slot.dataset;
+      if (item && stack && !this.lockMode) this.deps.onItemPointerDown?.(e, item, stack);
     });
     // คลิกขวา = ดูรายละเอียดเหมือนคลิกซ้าย (ไม่เปิดเมนูของเบราว์เซอร์ ไม่ส่งให้เกม)
     slot.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      this.pressSlot(slot);
+      if (!this.deps.dragging?.()) this.pressSlot(slot);
     });
   }
 
@@ -1624,7 +1678,6 @@ export class V88Windows {
       panels: { character: this.isShown("character") ? boxOf(this.panels.character) : null, bag: this.isShown("bag") ? boxOf(this.panels.bag) : null },
       hidden: [...V88_HIDDEN],
       category: this.category,
-      sort: this.sort,
       query: this.query,
       lockMode: this.lockMode,
       lockAvailable: this.lockAvailable,
@@ -1643,8 +1696,9 @@ export class V88Windows {
         };
       }),
       search: boxOf(this.ui.search.parentElement),
-      sortBox: boxOf(this.ui.sort.parentElement),
-      groupBox: boxOf(this.ui.groupBtn),
+      arrangeBox: boxOf(this.ui.arrangeBtn),
+      hint: this.ui.hint.textContent ?? "",
+      discard: this.discardBox.read(),
       grid: { box: gridBox, scrollTop: grid.scrollTop, scrollHeight: grid.scrollHeight, clientHeight: grid.clientHeight, slots: slots.length },
       slots: filled,
       popup: {
@@ -1747,13 +1801,16 @@ export function ensureStyle(): void {
 .v88 .d2-panel[hidden]{display:none}
 .v88-capacity{font:${T.emphasis} ${T.qty}px/30px ${font};color:${C.sub};text-align:right}
 .v88-coins span{font-variant-numeric:tabular-nums}
-.v88-group{font-size:16px}
+.v88-hint{font:${T.regular} 14.5px/30px ${font};color:${C.sub};white-space:nowrap}
+.v88-arrange{font-size:17px}
 .v88-cat{justify-content:flex-start;padding:0 12px;gap:10px;font-size:17px}
 .v88-cat.on{color:${C.text}}
 .v88-cat-img{width:30px;height:30px;flex:none;pointer-events:none}
 .v88-slots{display:grid;grid-template-columns:repeat(${V88_GRID.cols},${V88_GRID.slot}px);grid-auto-rows:${V88_GRID.slot}px;gap:${V88_GRID.gap}px;padding:4px;align-content:start;scrollbar-gutter:stable;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:${C.thin} transparent;overscroll-behavior:contain}
 .v88-slot{position:relative;width:${V88_GRID.slot}px;height:${V88_GRID.slot}px;display:grid;place-items:center;cursor:pointer}
 .v88-slot.empty{cursor:default}
+.v88-slot{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.v88-slot.drop-to{outline:3px solid ${C.focus};outline-offset:-4px;border-radius:10px}
 .v88-slot.locked .v88-ico{filter:saturate(.55) brightness(.9)}
 .v88-slot.pending{opacity:.65}
 .v88-slots.lock-mode .v88-slot[data-stack]{cursor:pointer;outline:2px dashed ${C.thin};outline-offset:-6px}
@@ -1773,6 +1830,9 @@ export function ensureStyle(): void {
 .v88-pop-acts .d2-btn{flex:1 1 0;width:auto;height:34px}
 .v88-pop-lock{font-size:15px}
 .v88-pop-equip{font-size:15px}
+.v88-pop-discard{font-size:15px;color:#9b2f1c}
+.v88-pop-discard:disabled{opacity:.55;cursor:not-allowed}
+.v88-pop-discard[hidden]{display:none}
 .v88-pop-equip:disabled{opacity:.55;cursor:not-allowed}
 .v88-pop-equip[hidden],.v88-pop-note[hidden]{display:none}
 .v88-equip[data-stack]{cursor:pointer}
