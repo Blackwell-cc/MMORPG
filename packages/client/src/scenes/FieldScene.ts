@@ -4083,6 +4083,8 @@ export class FieldScene extends Phaser.Scene {
   private denySoundAt = 0;
 
   private onRejected(e: RejectedEvent): void {
+    // (G12.35) AUTO พักท่าที่ห้องปฏิเสธซ้ำ ๆ ไม่กดท่าเดิมค้างจนไม่ได้ใช้ท่าอื่น
+    this.auto.refused(e.requestId && this.link.skillOfRequest?.(e.requestId));
     // (G5.128) เวท Cleric ไม่ได้ร่าย: ปลดล็อกแล้วบอกเหตุผล (ระหว่าง AUTO ไม่บอก AUTO ลองใหม่เอง)
     if (e.requestId && this.clericRequest?.requestId === e.requestId) {
       this.clericRequest = undefined;

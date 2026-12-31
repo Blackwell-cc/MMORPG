@@ -409,11 +409,11 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && (!off(m) || (threat(m) && inReach(m))) && bossOk(m) &&
     (threat(m) || (input.defend ? m.id === focus && wounded(m) && distance(me,m) <= THREAT_REACH : (inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || boss(m) || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
   const hitting = candidates.filter(threat).sort(nearest);
-  // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)
-  // → ตัวที่เล็งไว้เดิม → (G12.35) บอสที่ติ๊กไว้ (มาไม่กี่นาที มอนทั่วไปเกิดใหม่เรื่อย ๆ ถ้ารอให้ใกล้สุดจะไม่ได้ตี) → (G12.20) มอนที่นับให้เควส (ในวงและชนิดที่ติ๊ก) → ตัวใกล้สุดเหมือนเดิม
+  // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → (G12.35) บอสที่ติ๊กไว้ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)
+  // (บอสมาไม่กี่นาที มอนทั่วไปรุมเรื่อย ๆ: รอให้หมดก่อน = 5 นาทีได้ตีบอสครึ่งเดียว)
+  // → ตัวที่เล็งไว้เดิม → (G12.20) มอนที่นับให้เควส (ในวงและชนิดที่ติ๊ก) → ตัวใกล้สุดเหมือนเดิม
   const held = candidates.find(m => m.id === focus);
-  const mob = (held && (wounded(held) || threat(held)) ? held : hitting[0]) ?? held ??
-    candidates.filter(boss).sort(nearest)[0] ??
+  const mob = (held && (wounded(held) || threat(held)) ? held : candidates.filter(boss).sort(nearest)[0] ?? hitting[0]) ?? held ??
     candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
   // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
   // (G12.29) มีตัวตีเราอยู่: ไม่เดินไปเก็บของเช่นกัน · (G12.30) ยืนอยู่กับที่ก็ไม่เดินเก็บ

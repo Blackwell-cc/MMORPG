@@ -7,10 +7,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join as path } from "node:path";
 import { C2S, ROOM_FIELD } from "@upclass/shared";
-import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, WATCHTOWER } from "@upclass/shared/data/maps.ts";
+import { BOAR_FIELD, FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
 import { HOLLOWWOOD_OPEN, QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_HOLLOWWOOD, ROOM_STAIRS } from "@upclass/shared/data/world.ts";
+import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
 import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
 import { GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { expAfterLevelGap } from "@upclass/shared/data/progression.ts";
@@ -30,6 +31,7 @@ const BOSSES = {
   oak: { id: "oakheart-slime", room: ROOM_FIELD, map: MEADOW_01, open: true },
   guardian: { id: "guardian-hollowwood", room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01, open: HOLLOWWOOD_OPEN },
   queen: { id: "queen-maple", room: ROOM_STAIRS, map: FOREST_STAIRS, open: QUEEN_OPEN },
+  boar: { id: "furnace-boar", room: ROOM_WATCHTOWER, map: WATCHTOWER, open: BOAR_FIELD.open },
 } as const;
 type Kind = keyof typeof BOSSES;
 
@@ -63,7 +65,7 @@ async function setup(kind: Kind, levels: number[], random: () => number) {
     rt.state.level = rt.growth.record.level = level;
     people.push({ playerId, client, rt, p: room.state.players.get(client.sessionId)! });
   }
-  assert.ok(calendarFor(services, kind === "guardian", kind === "queen").defeat(clock.t, room.roomId, () => 0));
+  assert.ok(calendarFor(services, kind === "guardian", kind === "queen", kind === "boar").defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(place.id)! as OakBrain;
   const stand = () => { for (const { p } of people) { p.hp = 99_999; p.x = boss.state.x + boss.def.bodyRadius + 22; p.y = boss.state.y; } };
@@ -96,7 +98,7 @@ async function minute(kind: Kind, bashers: number) {
   return out;
 }
 
-for (const kind of ["oak", "guardian", "queen"] as const)
+for (const kind of Object.keys(BOSSES) as Kind[])
 test(`60 seconds of Shield Bash from one or two Warriors never locks the ${kind}`, { skip: !BOSSES[kind].open }, async (t) => {
   const [none, one, two] = [await minute(kind, 0), await minute(kind, 1), await minute(kind, 2)];
   t.diagnostic(`${kind} stun ms / attacks / bashes: none ${Object.values(none)} · one ${Object.values(one)} · two ${Object.values(two)}`);
@@ -110,7 +112,7 @@ test(`60 seconds of Shield Bash from one or two Warriors never locks the ${kind}
 
 /** บอสตัวเดียวนอกห้อง สำหรับเทียบกฎของบอสแต่ละตัว */
 function brain(kind: Kind) {
-  const calendar = new OakCalendar(undefined, kind === "guardian", kind === "queen");
+  const calendar = new OakCalendar(undefined, kind === "guardian", kind === "queen", kind === "boar");
   calendar.defeat(0, "x", () => 0);
   return new OakBrain(host(), calendar, calendar.data.visit!);
 }
@@ -147,9 +149,10 @@ test("a resisted bash keeps the Queen's cast; BREAK keeps its full stun and bonu
   assert.equal(q.state.stunUntil, broke + 12_400);
 });
 
-test("one rule for all three bosses, and only for them", () => {
+test("one rule for every field boss in the registry, and only for them", () => {
   assert.deepEqual(BOSS_CONTROL, { skillStunResistancePct: 90, maxSkillStunMs: 400, immunityAfterStunMs: 8_000 });
-  for (const kind of ["oak", "guardian", "queen"] as const) {
+  assert.deepEqual(Object.values(BOSSES).map((b) => b.id).sort(), FIELD_BOSSES.map((b) => b.type.typeId).sort(), "บอสใหม่ในทะเบียนต้องเพิ่มที่ BOSSES ด้านบน");
+  for (const kind of Object.keys(BOSSES) as Kind[]) {
     const b = brain(kind);
     b.skillStun(60_000, 9_000); // ยาวแค่ไหนก็ไม่เกินเพดาน
     assert.equal(b.state.stunUntil, 60_400, kind);
@@ -158,9 +161,11 @@ test("one rule for all three bosses, and only for them", () => {
     b.skillStun(68_400, 9_000);
     assert.equal(b.state.stunUntil, 68_800, kind);
   }
-  assert.ok([OAK_BOSS, GUARDIAN_BOSS, QUEEN_BOSS].every((d) => d.boss));
+  assert.ok(FIELD_BOSSES.every((b) => b.type.boss));
   const flagged = Object.values(MONSTER_TYPES).filter((d) => d.boss).map((d) => d.typeId).sort();
-  assert.deepEqual(flagged, ["guardian-hollowwood", "oakheart-slime", ...(QUEEN_OPEN ? ["queen-maple"] : [])]);
+  const inPlay = FIELD_BOSSES.map((b) => b.type.typeId).filter((id) => MONSTER_TYPES[id]).sort();
+  assert.deepEqual(flagged, inPlay);
+  assert.ok(FIELD_BOSSES.every((b) => !b.open || MONSTER_TYPES[b.type.typeId]));
 });
 
 test("a normal monster keeps the old skill stun: full length, extended by the next hit, full bonus, cast cancelled", () => {

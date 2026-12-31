@@ -1,6 +1,6 @@
 // (G12.35 แชมป์ 31 ธ.ค. 2026) ทะเบียนบอสทุ่งที่เดียวของทั้งเกม: อยู่แมพไหน ลานตรงไหน ตัวใหญ่แค่ไหนบนจอ ให้ของอะไร
 // ห้องบนเซิร์ฟเวอร์ (rooms/oakheart.ts) AUTO การคลิก หลอดเลือด และหน้าที่มาของไอเทม อ่านจากที่นี่
-// เพิ่มบอสใหม่: ใส่ boss:true ใน MONSTER_TYPES (slime.ts) แล้วเพิ่ม 1 แถวที่นี่ · ลืมแถว = เทสต์ field-bosses.test.ts แดง
+// เพิ่มบอสใหม่: ใส่ boss:true ใน MONSTER_TYPES (slime.ts) แล้วเพิ่ม 1 แถวที่นี่ · ลืมแถว = เทสต์ client/test/auto-boss.test.ts แดง
 import { FURNACE_LOOT } from "./furnace-gear.ts";
 import { BOAR_COMBAT, BOAR_HOME } from "./furnace-boar.ts";
 import { GUARDIAN_COMBAT, GUARDIAN_HOME, GUARDIAN_LOOT } from "./guardian.ts";

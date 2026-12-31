@@ -15,13 +15,14 @@ import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
-  autoJump, defendChoice, isHuntSkill, THREAT_REACH, huntTypes, autoBuffs, autoSkillRank, questChoice, AUTO_RADIUS,
+  autoJump, defendChoice, isHuntSkill, THREAT_REACH, huntTypes, autoBuffs, isAutoBuff, autoSkillRank, questChoice, AUTO_RADIUS,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { BuffClock, dueBuff, dueHeal, instantBuff, type Friend } from "../logic/auto-buff.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
+import { SkillTurns } from "../logic/skill-turns.ts";
 import { BOSS_AWAY_ID, BossAway, isFieldBoss } from "../logic/auto-boss.ts";
 import { bossTypesOf } from "@upclass/shared/data/field-bosses.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, endingStep, releaseStalled, type AutoEnding, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
@@ -215,10 +216,17 @@ export class AutoControl {
   /** (G12.35) ลานบอสที่กำลังเลี่ยง */
   private readonly away = new BossAway();
   private buffSession: string | undefined;
+  /** (G12.35) ทุกท่าที่ติ๊กไว้ได้คิวใช้ */
+  private readonly turns = new SkillTurns();
   /** (G12.23) ท่าของเราที่เซิร์ฟเวอร์ยืนยัน (กดเองหรือ AUTO): จำเวลาบัฟที่ห้องไม่ได้ส่งมา · ห้องใหม่ = บัฟเดิมหมด */
   acted(e:{moveId:string; resolvesAt:number}) {
     this.buffRoom();
     this.buffs.acted(e, this.host.read().ranks?.[e.moveId]);
+    if (this.run) this.turns.acted(e.moveId, !isAutoBuff(e.moveId));
+  }
+  /** (G12.35) ห้องปฏิเสธท่านี้ (เช่น ไม่มีที่ว่างหลังเป้า) */
+  refused(skillId:string | undefined) {
+    if (this.run && skillId) this.turns.refused(skillId, performance.now());
   }
   private buffRoom() {
     const session = this.host.sessionId?.();
@@ -322,6 +330,7 @@ export class AutoControl {
     this.avoid.clear();
     this.stalled.clear();
     this.stall.clear();
+    this.turns.clear();
     this.coins.start(performance.now());
     h.hud.setAuto?.(true);
     h.hud.notice(hunt ? "ถึงจุดล่าแล้ว เปิด AUTO ให้" + (this.config.hold ? " · ยืนอยู่กับที่ตามที่ตั้งไว้" : "") : "AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
@@ -528,14 +537,14 @@ export class AutoControl {
     const mobs: MonsterView[] = [];
     // (G3.12) หุ่นวัดดาเมจในเมืองไม่ใช่เป้าของ AUTO
     state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0 && !isTownDummy(m)) mobs.push(m); });
-    const ready = skills.flatMap(id => {
+    const ready = this.turns.order(skills.flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
       const moveId = skillMoveOf(id);
       const move = moveForClass(getMove(moveId), !!me.novice);
       return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id) ? [{id:moveId,reach:skillReach(move)}] : [];
-    });
+    }), now);
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
     releaseStalled(this.stalled, this.avoid, id => mobs.some(m => m.id === id));

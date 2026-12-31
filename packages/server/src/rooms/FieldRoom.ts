@@ -1351,6 +1351,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (rank>0) return trialMageAttack(msg.skillId,rank);
   }
 
+  /** (G12.35) ระยะจากเป้าถึงจุดที่ท่าพุ่งเงาไปโผล่: ชิดหลังตัวเป้า (ตัวใหญ่ = ไกลขึ้นตามขนาดตัว) */
+  private shadowGap(m: MonsterBrain) { return Math.max(52,m.def.bodyRadius+PLAYER.bodyRadius+3); }
+
   private shadowLanding(rt: PlayerRuntime, targetId?: string) {
     const p=rt.state, world=this.cfg.collision, radius=PLAYER.bodyRadius;
     const duel=this.duels.get(rt);
@@ -1362,8 +1365,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     for (const m of targets) {
       const t=m.state;
       // Stay in the rear hemisphere, even when the central landing is obstructed.
-      const gap=Math.max(52,m.def.bodyRadius+radius+3);
-      if(gap>SHADOW_SPLASH)continue;
+      // (G12.35) เดิมตัวใหญ่กว่า SHADOW_SPLASH ถูกข้าม: ใช้กับราชินีและหมูป่าไม่ได้เลย
+      const gap=this.shadowGap(m);
       for(const offset of [0,.42,-.42,.84,-.84,1.2,-1.2]){
         const angle=t.facing+offset;
         const x=t.x-gap*Math.cos(angle), y=t.y-gap*Math.sin(angle);
@@ -2206,7 +2209,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const lunge=move.moveId===D.lunge.id;
     const primary=k.primary ? pool.get(k.primary) : undefined;
     const visible=(m:MonsterBrain)=>m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.collision,p,m.state);
-    if (lunge && (!primary || primary.spawnSeq!==k.spawn || !visible(primary) || distance(p,primary.state)>SHADOW_SPLASH)) return;
+    if (lunge && (!primary || primary.spawnSeq!==k.spawn || !visible(primary) || distance(p,primary.state)>SHADOW_SPLASH+this.shadowGap(primary)-52)) return;
     const area:AreaShape=move.spread
       ? {shape:"cone",x:p.x,y:p.y,angle:h.angle,radius:h.beat.reach,spread:move.spread}
       : {shape:"circle",x:p.x,y:p.y,radius:h.beat.reach};

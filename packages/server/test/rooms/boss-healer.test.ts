@@ -5,11 +5,13 @@ import { C2S, S2C, type PartyInvitesEvent, type PartyResult } from "@upclass/sha
 import { cooldownMs, readyPlan, ranksOfPlan, spellId } from "@upclass/shared/data/cleric-plan.ts";
 import { LIGHT_EVENT } from "@upclass/shared/data/cleric.ts";
 import { GUARDIAN_ID, guardianBudget } from "@upclass/shared/data/guardian.ts";
-import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { BOAR_FIELD } from "@upclass/shared/data/field-bosses.ts";
+import { boarBudget } from "@upclass/shared/data/furnace-boar.ts";
+import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, WATCHTOWER } from "@upclass/shared/data/maps.ts";
 import { OAK_ID, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { QUEEN_ID } from "@upclass/shared/data/queen.ts";
 import { HOLLOWWOOD_OPEN, QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_HOLLOWWOOD, ROOM_STAIRS, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_WATCHTOWER, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ROOM_FIELD } from "@upclass/shared";
 import { distance } from "@upclass/shared/rules/geometry.ts";
 import { createServer } from "../../src/app.ts";
@@ -32,6 +34,7 @@ const BOSS = {
   oak: { id: OAK_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: true, budget: oakBudget },
   guardian: { id: GUARDIAN_ID, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01.id, open: HOLLOWWOOD_OPEN, budget: guardianBudget },
   queen: { id: QUEEN_ID, room: ROOM_STAIRS, map: FOREST_STAIRS.id, open: QUEEN_OPEN, budget: undefined },
+  boar: { id: BOAR_FIELD.type.typeId, room: ROOM_WATCHTOWER, map: WATCHTOWER.id, open: BOAR_FIELD.open, budget: boarBudget },
 } as const;
 type Kind = keyof typeof BOSS;
 
@@ -72,7 +75,7 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   await sendAndWait(room, healer, C2S.learnSkills, { requestId: newRequestId(), ranks: ranksOfPlan(readyPlan) });
   assert.ok((await learned).ok);
 
-  const calendar = calendarFor(services, kind === "guardian", kind === "queen");
+  const calendar = calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
   assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(b.id) as OakBrain;
@@ -152,7 +155,7 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   return { room, clock, server, services, boss, calendar, healer, fighter, join, rt, id, place, strong, swing, bless, party, kill, budget: b.budget };
 }
 
-for (const kind of ["oak", "guardian", "queen"] as const) {
+for (const kind of Object.keys(BOSS) as Kind[]) {
   test(`${kind}: healing a fighting party member counts, joins the fight and pays once`, { skip: !BOSS[kind].open }, async () => {
     await arena(kind, async ({ room, boss, healer, fighter, id, place, swing, bless, party, kill, budget }) => {
       await party();
