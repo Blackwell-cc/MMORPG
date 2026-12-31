@@ -170,9 +170,12 @@ export class FileMailer implements Mailer {
         this.#stamp = stamp;
         if (!this.#settings) console.error("[mail] ไฟล์ค่าผู้ส่งผิดรูป ระบบเมลปิดอยู่");
       }
-    } catch {
+    } catch (e) {
+      const code = String((e as NodeJS.ErrnoException).code);
+      // ไม่มีไฟล์ = ยังไม่ได้ตั้งผู้ส่ง (ปกติ) · มีแต่อ่านไม่ได้ = บอกใน log ครั้งเดียว
+      if (code !== "ENOENT" && this.#stamp !== code) console.error(`[mail] อ่านไฟล์ค่าผู้ส่งไม่ได้ (${code}) ระบบเมลปิดอยู่`);
       this.#settings = undefined;
-      this.#stamp = "";
+      this.#stamp = code;
     }
     return this.#settings;
   }

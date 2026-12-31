@@ -17,7 +17,7 @@ interface Tries {
 }
 
 /** ที่อยู่ของบ้านเดียวกัน: IPv6 เปลี่ยนท้ายได้เอง จึงใช้ 4 กลุ่มแรก */
-const placeOf = (who: string) => (who.includes(":") && !who.startsWith("::") ? who.split(":").slice(0, 4).join(":") : who);
+export const placeOf = (who: string) => (who.includes(":") && !who.startsWith("::") ? who.split(":").slice(0, 4).join(":") : who);
 
 export class LoginGuard {
   readonly #own = new Map<string, Tries>();

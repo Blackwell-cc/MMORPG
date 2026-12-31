@@ -54,6 +54,9 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     if(recovery&&path==="/account-api/forgot"){
      const {who}=await body(req);
      if(!recovery.view().mail)throw new AccountError(503,MAIL_OFF);
+     // คนที่เข้าสู่ระบบบัญชีนี้อยู่ (จำรหัสเดิมไม่ได้ ในเกม) ได้คำตอบตามจริง
+     const mine=accounts.session(cookie(req));
+     if(mine&&typeof who==="string"&&who.trim().toLowerCase()===mine.username)return send(res,200,await recovery.sendReset(mine,ip));
      // ตอบก่อนแล้วค่อยหาบัญชี: เวลาที่ใช้ไม่บอกว่ามีบัญชีหรือผูกเมลไว้ไหม
      send(res,200,{ok:true,wait:60});
      setImmediate(()=>{try{recovery.forgot(who,ip)}catch(e){console.error("[mail] ขอรหัสลืมรหัสผ่านไม่สำเร็จ",(e as Error).message)}});
@@ -68,14 +71,16 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     const token=cookie(req);const session=accounts.session(token);if(!token||!session)throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
     accounts.recognise(session.username,ip);
     // (G1.42 G1.44) ผูกอีเมลและเปลี่ยนรหัสผ่านในเกม
-    if(recovery&&path==="/account-api/email-code"){const input=await body(req);return send(res,200,await recovery.sendBind(session,input.email,input.password,turn))}
-    if(recovery&&path==="/account-api/email-verify")return send(res,200,recovery.verifyBind(session,(await body(req)).code));
+    // รอรับข้อมูลคำขอเสร็จแล้วตรวจเซสชันอีกครั้ง: คำขอที่เปิดค้างไว้ก่อนถูกตัดออก ผูกอีเมลต่อไม่ได้
+    const alive=()=>{if(!accounts.session(token))throw new AccountError(401,"กรุณาเข้าสู่ระบบ")};
+    if(recovery&&path==="/account-api/email-code"){const input=await body(req);alive();return send(res,200,await recovery.sendBind(session,input.email,input.password,turn))}
+    if(recovery&&path==="/account-api/email-verify"){const {code}=await body(req);alive();return send(res,200,recovery.verifyBind(session,code))}
     if(recovery&&path==="/account-api/change-password"){
      const input=await body(req);checkNewPassword(input.password);
      await accounts.checkPassword(session,input.current,turn);
      const encoded=await accounts.encode(input.password,turn);
      // ระหว่างรอ บัญชีอาจถูกตั้งรหัสใหม่จากเมลไปแล้ว: เซสชันที่ถูกตัดเปลี่ยนรหัสทับไม่ได้
-     if(!accounts.session(token))throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+     alive();
      accounts.replacePassword(session,encoded,token);recovery.passwordChanged(session);
      return send(res,200,{ok:true});
     }

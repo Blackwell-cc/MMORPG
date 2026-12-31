@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { test } from "node:test";
 import { AccountError, Accounts } from "../../src/auth/accounts.ts";
 import type { Mail } from "../../src/auth/mailer.ts";
-import { AccountRecovery, issueStaffCode, maskEmail, RECOVERY, WRONG_CODE } from "../../src/auth/recovery.ts";
+import { AccountRecovery, inboxOf, issueStaffCode, maskEmail, RECOVERY, TOO_MANY_WRONG, WRONG_CODE } from "../../src/auth/recovery.ts";
 import { accountSetup } from "../../src/auth/setup.ts";
 
 const PASS = "first password";
@@ -123,13 +123,27 @@ test("ขอรหัสกับบัญชีที่ไม่มี ไม�
   for (const who of ["nobody", "no_mail", "hunter"]) await assert.rejects(w.recovery.reset(who, "999999", "second password"), refused(400, WRONG_CODE));
 });
 
-test("เดารหัสได้ 5 ครั้ง แล้วรหัสถูกก็ใช้ไม่ได้ · หมดอายุใน 10 นาที", async () => {
+test("ใส่รหัสผิด 5 ครั้งจากที่อยู่เดียว: ที่นั้นรอ 10 นาที แต่รหัสของเจ้าของยังใช้ได้ · ชื่อที่ไม่มีจริงตอบเหมือนกัน", async () => {
+  const w = await world();
+  const a = await w.join("hunter");
+  await w.bind(a, "hunter@mail.test");
+  w.recovery.forgot("hunter", "home");
+  const code = codeOf(w.mail.at(-1)!);
+  for (const who of ["hunter", "nobody"]) {
+    const all = await Promise.allSettled(Array.from({ length: 8 }, (_, i) => w.recovery.reset(who, "00000" + i, "second password", { who: "attacker" })));
+    assert.deepEqual(all.map((r) => (r as PromiseRejectedResult).reason.status), [400, 400, 400, 400, 400, 429, 429, 429], who);
+  }
+  await assert.rejects(w.recovery.reset("hunter", code, "second password", { who: "attacker" }), refused(429, TOO_MANY_WRONG));
+  await w.recovery.reset("hunter", code, "second password", { who: "home" });
+});
+
+test("รหัสหนึ่งชุดผิดรวมทุกที่ได้ 15 ครั้ง · หมดอายุใน 10 นาที", async () => {
   const w = await world();
   const a = await w.join("hunter");
   await w.bind(a, "hunter@mail.test");
   w.recovery.forgot("hunter");
   const code = codeOf(w.mail.at(-1)!);
-  for (let i = 0; i < RECOVERY.tries; i++) await assert.rejects(w.recovery.reset("hunter", "00000" + i, "second password"), refused(400));
+  for (let i = 0; i < RECOVERY.resetTries; i++) await assert.rejects(w.recovery.reset("hunter", "000000", "second password", { who: "ip" + i }), refused(400));
   await assert.rejects(w.recovery.reset("hunter", code, "second password"), refused(400, WRONG_CODE));
   w.clock.now += RECOVERY.waitMs;
   w.recovery.forgot("hunter");
@@ -137,6 +151,11 @@ test("เดารหัสได้ 5 ครั้ง แล้วรหัส�
   w.clock.now += RECOVERY.codeMs;
   await assert.rejects(w.recovery.reset("hunter", late, "second password"), refused(400, WRONG_CODE));
   await w.accounts.login("hunter", PASS);
+  // รหัสผูกเมล: ผิดได้ 5 ครั้ง
+  const b = await w.join("other");
+  await w.recovery.sendBind(b, "other@mail.test", undefined);
+  for (let i = 0; i < RECOVERY.bindTries; i++) assert.throws(() => w.recovery.verifyBind(b, "000000"), refused(400));
+  assert.throws(() => w.recovery.verifyBind(b, codeOf(w.mail.at(-1)!)), refused(400));
 });
 
 test("รหัสผูกเมลใช้ตั้งรหัสผ่านไม่ได้ และรหัสของบัญชีอื่นใช้ไม่ได้", async () => {
@@ -161,10 +180,10 @@ test("ใช้รหัสเดียวกันพร้อมกันส�
   assert.deepEqual(all.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
 });
 
-test("จำนวนเมล: ต่อบัญชี ต่ออีเมล ต่อที่อยู่ และทั้งเซิร์ฟเวอร์ใน 24 ชั่วโมง", async () => {
+test("จำนวนเมลผูกอีเมลใน 24 ชั่วโมง: ต่อบัญชี ต่อกล่องเมล ต่อที่อยู่ และทั้งเกม", async () => {
   const w = await world();
   const a = await w.join("hunter");
-  for (let i = 0; i < RECOVERY.perAccount; i++) {
+  for (let i = 0; i < RECOVERY.bindPerAccount; i++) {
     await w.recovery.sendBind(a, `p${i}@mail.test`, undefined);
     w.clock.now += RECOVERY.waitMs;
   }
@@ -172,19 +191,99 @@ test("จำนวนเมล: ต่อบัญชี ต่ออีเม�
   w.clock.now += 86_400_000;
   await w.recovery.sendBind(a, "more@mail.test", undefined);
 
+  // กล่องเดียวกันเขียนได้หลายแบบ นับรวมกัน
   const v = await world();
-  for (let i = 0; i < RECOVERY.perEmail; i++) await v.recovery.sendBind(await v.join("user" + i), "victim@mail.test", undefined, { who: "ip" + i });
-  await assert.rejects(v.recovery.sendBind(await v.join("user_last"), "victim@mail.test", undefined, { who: "ip9" }), refused(429));
+  assert.equal(inboxOf("vic.tim+game@googlemail.com"), "victim@gmail.com");
+  assert.equal(inboxOf("vic.tim+game@mail.test"), "vic.tim@mail.test");
+  for (let i = 0; i < RECOVERY.bindPerInbox; i++) await v.recovery.sendBind(await v.join("user" + i), `victim+${i}@gmail.com`, undefined, { who: "ip" + i });
+  await assert.rejects(v.recovery.sendBind(await v.join("user_last"), "v.ictim@gmail.com", undefined, { who: "ip9" }), refused(429));
 
   const p = await world();
-  for (let i = 0; i < RECOVERY.perPlace; i++) await p.recovery.sendBind(await p.join("user" + i), `u${i}@mail.test`, undefined, { who: "one place" });
-  await assert.rejects(p.recovery.sendBind(await p.join("user_last"), "z@mail.test", undefined, { who: "one place" }), refused(429));
-  await p.recovery.sendBind(p.accounts.session((await p.accounts.login("user_last", PASS)).token)!, "z@mail.test", undefined, { who: "other place" });
+  for (let i = 0; i < RECOVERY.perPlace; i++) await p.recovery.sendBind(await p.join("user" + i), `u${i}@mail.test`, undefined, { who: `2001:db8:1:2::${i + 1}` });
+  const last = await p.join("user_last");
+  await assert.rejects(p.recovery.sendBind(last, "z@mail.test", undefined, { who: "2001:db8:1:2::ffff" }), refused(429));
+  await p.recovery.sendBind(last, "z@mail.test", undefined, { who: "2001:db8:9:9::1" });
 
   const cap = await world(true, 2);
   await cap.recovery.sendBind(await cap.join("user1"), "a@mail.test", undefined);
   await cap.recovery.sendBind(await cap.join("user2"), "b@mail.test", undefined);
   await assert.rejects(cap.recovery.sendBind(await cap.join("user3"), "c@mail.test", undefined), refused(429));
+});
+
+test("คนอื่นใช้โควตาแทนเจ้าของไม่ได้: ขอรหัสถี่ ผูกเมลเดียวกัน หรือเดารหัสกู้", async () => {
+  const w = await world();
+  const a = await w.join("hunter");
+  await w.bind(a, "hunter@mail.test");
+  for (let i = 0; i < 10; i++) {
+    w.clock.now += RECOVERY.waitMs;
+    w.recovery.forgot("hunter", "attacker");
+  }
+  assert.equal(w.mail.length, 1 + RECOVERY.resetPerPlace);
+  for (let i = 0; i < 5; i++) await w.recovery.sendBind(await w.join("user" + i), "hunter@mail.test", undefined, { who: "attacker" });
+  w.clock.now += RECOVERY.waitMs;
+  const before = w.mail.length;
+  w.recovery.forgot("hunter", "home");
+  assert.equal(w.mail.length, before + 1, "เจ้าของยังขอเองได้");
+  // รหัสกู้: ใครก็ทำให้ใช้ไม่ได้ไม่ได้
+  const staff = issueStaffCode(w.accounts.db, a.id, w.clock.now);
+  for (let i = 0; i < 60; i++) await assert.rejects(w.recovery.reset("hunter", "AAAABBBBCCCC", "second password", { who: "ip" + (i % 20) }));
+  await w.recovery.reset("hunter", staff, "second password", { who: "home" });
+});
+
+test("เปลี่ยนรหัสผ่านวน ๆ ใช้เมลของทั้งเกมหมดไม่ได้", async () => {
+  const w = await world(true, 20);
+  const a = await w.join("hunter");
+  await w.bind(a, "hunter@mail.test");
+  for (let i = 0; i < 50; i++) w.recovery.passwordChanged(a);
+  assert.equal(w.mail.length, 1 + RECOVERY.noticePerInbox);
+  for (let i = 0; i < 9; i++) await w.recovery.sendBind(await w.join("user" + i), `u${i}@mail.test`, undefined, { who: "ip" + i });
+  const b = await w.join("other");
+  await w.bind(b, "other@mail.test");
+  const before = w.mail.length;
+  w.recovery.passwordChanged(b);
+  assert.equal(w.mail.length, before, "แจ้งเตือนหยุดที่ครึ่งหนึ่ง เหลือที่ให้รหัส");
+});
+
+test("คนที่ยึดบัญชีอยู่ต่อไม่ได้หลังเจ้าของตั้งรหัสใหม่", async () => {
+  // เข้าสู่ระบบด้วยรหัสเดิมที่ค้างอยู่ในคิวตอนเปลี่ยนรหัส
+  const w = await world();
+  const a = await w.join("hunter");
+  const slow = w.accounts.login("hunter", PASS);
+  w.accounts.replacePassword(a, "0:" + "0".repeat(128));
+  await assert.rejects(slow, refused(401));
+  // คนอื่นผูกเมลตัวเองไว้ในเครื่องที่เข้าค้างอยู่ แล้วเจ้าของกู้ด้วยรหัสจากทีมงาน
+  await w.bind(a, "thief@mail.test");
+  await w.recovery.reset("hunter", issueStaffCode(w.accounts.db, a.id, w.clock.now), "second password");
+  assert.equal(w.recovery.view(a.id).email, undefined);
+  assert.match(w.mail.at(-1)!.subject, /ถูกถอดออก/);
+  const before = w.mail.length;
+  w.clock.now += RECOVERY.waitMs;
+  w.recovery.forgot("thief@mail.test");
+  w.recovery.forgot("hunter");
+  assert.equal(w.mail.length, before);
+  // รหัสผูกเมลที่ขอไว้ก่อนเปลี่ยนรหัสผ่านใช้ต่อไม่ได้
+  await w.recovery.sendBind(a, "thief@mail.test", undefined);
+  const code = codeOf(w.mail.at(-1)!);
+  w.recovery.passwordChanged(a);
+  assert.throws(() => w.recovery.verifyBind(a, code), refused(400));
+});
+
+test("เมลล้มเหลวตอนฐานข้อมูลปิดไปแล้ว ไม่มีข้อผิดพลาดหลุดออกมาล้มเกม", async () => {
+  const w = await world();
+  const a = await w.join("hunter");
+  await w.bind(a, "hunter@mail.test");
+  const loose: unknown[] = [];
+  const catchIt = (e: unknown) => loose.push(e);
+  process.on("unhandledRejection", catchIt);
+  try {
+    w.box.send = async () => { await new Promise((r) => setTimeout(r, 5)); throw new Error("mail: timeout"); };
+    w.recovery.forgot("hunter");
+    w.accounts.close();
+    await new Promise((r) => setTimeout(r, 40));
+    assert.deepEqual(loose, []);
+  } finally {
+    process.off("unhandledRejection", catchIt);
+  }
 });
 
 test("เมลส่งไม่ได้: บอกตามจริง ขอใหม่ได้ทันที · ยังไม่ตั้งผู้ส่ง = 503", async () => {
@@ -194,6 +293,7 @@ test("เมลส่งไม่ได้: บอกตามจริง ข�
   await assert.rejects(w.recovery.sendBind(a, "a@mail.test", undefined), refused(502));
   w.box.fail = false;
   await w.recovery.sendBind(a, "a@mail.test", undefined);
+  assert.equal(w.accounts.db.prepare("SELECT count(*) n FROM login_mail_log").get()!.n, 1, "ส่งไม่สำเร็จไม่นับโควตา");
   await assert.rejects(w.recovery.sendBind(a, "not an email", undefined), refused(400));
   const off = await world(false);
   const b = await off.join("hunter");
@@ -258,6 +358,25 @@ test("HTTP: ลืมรหัสผ่านและเปลี่ยนร�
     assert.equal((await post("change-password", { current: PASS, password: "second password" }, pc)).status, 200);
     assert.equal((await status(pc)).authenticated, true);
     assert.equal((await status(phone)).authenticated, false);
+    // ในเกม "จำรหัสเดิมไม่ได้": คนที่เข้าสู่ระบบบัญชีนี้อยู่ได้คำตอบตามจริง
+    const none2 = (await post("register", { username: "no_mail", password: PASS })).cookie.split(";")[0]!;
+    assert.equal((await post("forgot", { who: "no_mail" }, none2)).status, 400);
+    assert.equal((await post("forgot", { who: "no_mail" })).status, 200);
+    // คำขอที่เปิดค้างไว้ก่อนถูกตัดออก ผูกอีเมลต่อไม่ได้
+    const late = async (path: string, body: object, cut: () => void) => {
+      const text = JSON.stringify(body);
+      const { request } = await import("node:http");
+      return new Promise<number>((resolve, reject) => {
+        const req = request(url + path, { method: "POST", headers: { Origin: origin, "Content-Type": "application/json", Cookie: none2, "Content-Length": Buffer.byteLength(text) } }, (res) => { res.resume(); resolve(res.statusCode!); });
+        req.on("error", reject);
+        req.write(text.slice(0, 5));
+        setTimeout(() => { cut(); req.end(text.slice(5)); }, 60);
+      });
+    };
+    assert.equal((await post("email-code", { email: "late@mail.test" }, none2)).status, 200);
+    const lateCode = codeOf(w.mail.at(-1)!);
+    assert.equal(await late("email-verify", { code: lateCode }, () => w.accounts.db.exec("DELETE FROM login_sessions WHERE account_id=(SELECT id FROM login_accounts WHERE username='no_mail')")), 401);
+    assert.equal(await late("email-code", { email: "late2@mail.test" }, () => {}), 401);
     // ลืมรหัสผ่าน: บัญชีจริงกับบัญชีที่ไม่มีได้คำตอบเดียวกันทุกตัวอักษร
     const real = await post("forgot", { who: "hunter" });
     const none = await post("forgot", { who: "nobody_here" });

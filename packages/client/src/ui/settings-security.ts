@@ -28,6 +28,8 @@ export const SECURITY_TEXT = {
   bound: (email: string) => `ผูกอีเมล ${email} แล้ว`,
   forgotOld: "จำรหัสเดิมไม่ได้",
   needEmail: "ผูกอีเมลก่อน แล้วใช้รหัสจากเมลตั้งรหัสผ่านใหม่ได้",
+  have: "มีรหัสแล้ว",
+  haveNote: "ใส่รหัส 6 หลักจากอีเมลฉบับล่าสุด",
   changed: "เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นที่เปิดบัญชีนี้อยู่จะหลุดออก",
   current: "รหัสผ่านเดิม",
   next: "รหัสผ่านใหม่ (8 ตัวขึ้นไป)",
@@ -184,20 +186,26 @@ export class SecurityPanel {
       send: async (v) => {
         const body = { email: v.email!.trim(), password: v.password };
         await accountPost("email-code", body);
-        this.form({
-          title: SECURITY_TEXT.confirmEmail,
-          note: SECURITY_TEXT.sent(body.email),
-          fields: [CODE],
-          submit: SECURITY_TEXT.confirm,
-          send: async (c) => {
-            const { email } = await accountPost<{ email: string }>("email-verify", { code: c.code });
-            this.status = { ...this.status!, recovery: { mail: true, email } };
-            this.changed(this.status);
-            this.menu(SECURITY_TEXT.bound(email));
-          },
-          resend: async () => { await accountPost("email-code", body); },
-        });
+        this.confirmEmail(SECURITY_TEXT.sent(body.email), async () => { await accountPost("email-code", body); });
       },
+      // มือถืออาจโหลดหน้าเกมใหม่ระหว่างไปเปิดเมล: กลับมาใส่รหัสเดิมได้ ไม่ต้องขอใหม่
+      link: { text: SECURITY_TEXT.have, run: () => this.confirmEmail(SECURITY_TEXT.haveNote) },
+    });
+  }
+
+  private confirmEmail(note: string, resend?: () => Promise<void>): void {
+    this.form({
+      title: SECURITY_TEXT.confirmEmail,
+      note,
+      fields: [CODE],
+      submit: SECURITY_TEXT.confirm,
+      send: async (c) => {
+        const { email } = await accountPost<{ email: string }>("email-verify", { code: c.code });
+        this.status = { ...this.status!, recovery: { mail: true, email } };
+        this.changed(this.status);
+        this.menu(SECURITY_TEXT.bound(email));
+      },
+      resend,
     });
   }
 
@@ -232,6 +240,7 @@ export class SecurityPanel {
         if (problem) throw new Error(problem);
         await accountPost("reset", { who, code: v.code, password: v.next });
         this.menu(SECURITY_TEXT.changed);
+        void this.reload();
       },
       resend: async () => { await accountPost("forgot", { who }); },
     });
@@ -254,7 +263,7 @@ export class SecurityPanel {
       input.setAttribute("autocomplete", f.fill);
       input.autocapitalize = "off";
       input.spellcheck = false;
-      input.maxLength = f.kind === "code" ? 12 : f.kind === "email" ? 254 : 128;
+      input.maxLength = f.kind === "code" ? 20 : f.kind === "email" ? 254 : 128;
       return input;
     });
     const error = add("p", "set-leave-error", form);

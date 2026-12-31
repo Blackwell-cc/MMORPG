@@ -2,7 +2,8 @@
 //   node --import tsx tools/server/mail-setup.mts [--file /srv/upclass/mail.json] [--host smtp.gmail.com]
 // Gmail: ใช้ "รหัสผ่านสำหรับแอป" 16 ตัว ไม่ใช่รหัสผ่านของ Gmail · เปลี่ยนไปใช้ผู้ให้บริการอื่นทีหลัง = รันใหม่ด้วย --host --user
 // ส่งเมลทดสอบก่อนบันทึก: ส่งไม่ผ่าน = ไฟล์เดิมไม่ถูกแตะ · เกมอ่านไฟล์ใหม่เองใน 5 วินาที ไม่ต้องปิดเกม
-import { chmodSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, chownSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { cleanEmail, readMailSettings, sendSmtp } from "../../packages/server/src/auth/mailer.ts";
@@ -81,6 +82,11 @@ try {
 }
 writeFileSync(values.file + ".new", text, { mode: 0o600 });
 chmodSync(values.file + ".new", 0o600);
+// รันเป็น root = ยกไฟล์ให้เจ้าของโฟลเดอร์ (ผู้ใช้ที่เปิดเกม) ไม่อย่างนั้นเกมอ่านไม่ได้
+if (process.getuid?.() === 0) {
+  const home = statSync(dirname(values.file));
+  chownSync(values.file + ".new", home.uid, home.gid);
+}
 renameSync(values.file + ".new", values.file);
 console.log("ส่งเมลทดสอบแล้วและบันทึกแล้ว เปิดกล่องเมลดูได้เลย (ถ้าไม่เจอให้ดูถังขยะหรือสแปม)");
 process.exit(0);

@@ -127,6 +127,8 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
   try{actual=await this.password(password,salt,turn)}catch(e){tries.undo();throw e}
   const expected=row?.password??salt+":"+"0".repeat(128);
   if(!timingSafeEqual(Buffer.from(actual),Buffer.from(expected))||!row)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
+  // (G1.43) ระหว่างรอคิว เจ้าของอาจตั้งรหัสผ่านใหม่ไปแล้ว: รหัสเดิมเปิดเซสชันไม่ได้
+  if((this.db.prepare("SELECT password FROM login_accounts WHERE id=?").get(row.id) as {password:string}|undefined)?.password!==row.password)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
   tries.right();
   return this.open(row.id,row.username);
  }
