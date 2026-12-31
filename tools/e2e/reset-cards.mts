@@ -31,6 +31,7 @@ try {
   const seller = NPC_BY_ID.get("potion-seller")!;
   const seed = await services.save.loadOrCreatePlayer(key, name);
   await services.save.setLastMap(seed.playerId, "town-01", { x: seller.x, y: seller.y + 55 });
+  await services.growth.commitStats({ playerId: seed.playerId, requestId: "fixture-stat", decide: (cur) => ({ ok: true, statsAdded: { ...cur.statsAdded, str: 1 }, added: { str: 1 }, spent: 1 }) });
   const [drop] = services.loot.spawnDrops({ monsterId: "fixture", x: 0, y: 0, topDamagePlayerId: seed.playerId, now: 0, drops: [{ itemTypeId: ITEM.coin, qty: 300_000 }] });
   assert.equal((await services.loot.pickup({ requestId: "coins", playerId: seed.playerId, playerX: 0, playerY: 0, dropId: drop!.dropId, now: 1 })).ok, true);
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -59,12 +60,26 @@ try {
   await skill.click();
   await page.locator(".prim-add").click();
   await page.screenshot({path:join(out,"shop-reset-cards.png")});
-  await page.locator(".d2-confirm").click();
+  await page.getByRole("button", {name:/ยืนยันซื้อ/}).click();
   await page.waitForTimeout(900);
   const bag = await services.save.getInventory(seed.playerId);
   assert.equal(bag.find(s=>s.itemTypeId===ITEM.statResetCard)?.qty,1);
   assert.equal(bag.find(s=>s.itemTypeId===ITEM.skillResetTicket)?.qty,1);
-  console.log("PASS: shop UI shows both approved icons and 150,000 prices; click purchase grants both cards",out);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("i");
+  const slot = page.locator('.v88-slot[data-item="ticket.stat-reset"]');
+  await slot.waitFor({state:"visible"});
+  await slot.click();
+  const use = page.locator('.v88-pop:not([hidden]) .v88-pop-equip');
+  await use.click();
+  assert.match(await use.innerText(), /ยืนยันคืนแต้ม/);
+  await page.screenshot({path:join(out,"stat-reset-confirm.png")});
+  await use.click();
+  await page.waitForTimeout(950);
+  assert.equal((await services.growth.loadGrowth(seed.playerId)).record.statsAdded.str,0);
+  assert.equal((await services.save.getInventory(seed.playerId)).find(s=>s.itemTypeId===ITEM.statResetCard),undefined);
+  assert.equal((await services.save.getInventory(seed.playerId)).find(s=>s.itemTypeId===ITEM.skillResetTicket)?.qty,1);
+  console.log("PASS: approved icons, 150,000 prices, buy both, confirm stat reset, consume only stat card",out);
 } finally {
   clearInterval(tick);
   await browser.close();
