@@ -11,6 +11,7 @@ import { createStorageService, type StorageService } from "../items/storage-serv
 import { createLootService, type LootOptions } from "../loot/loot-service.ts";
 import type { ServerServices } from "../services.ts";
 import { bagRulesOf, createShopService, type ShopOptions, type ShopService } from "../shop/shop-service.ts";
+import { createLevel30Gift } from "../world/level30-gift.ts";
 import { createMainQuestService } from "../main-quest/main-quest-service.ts";
 import { createTutorialService, type TutorialService } from "../tutorial/tutorial-service.ts";
 import { openSqliteBackend, type SqliteBackendOptions } from "./sqlite-backend.ts";
@@ -80,6 +81,7 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     growth: save,
     storage: createStorageService(save, { bag: options.loot }),
     mainQuest: createMainQuestService(save,bagRulesOf(options.loot)),
+    level30Gift: createLevel30Gift(save, bagRules),
     tutorial: createTutorialService(save, { bagRules: bagRulesOf(options.loot) }),
     friends: save,
     guilds: save.guilds,

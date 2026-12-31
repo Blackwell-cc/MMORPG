@@ -176,7 +176,7 @@ function field(o: Record<string, unknown> = {}, hidden: string[] = []) {
     rangedPlayer: () => ({}), activeGear: () => ({}), targetCandidates: () => [mob("near", 120), mob("far", 300)], shotClear: (_a: unknown, t: { id?: string }) => !hidden.includes(t.id ?? ""),
     clickAttack: { target: undefined }, releaseRanged(this: any) { this.rangedLock = undefined; this.rangedRequest = undefined; }, newRequestId: () => "r" + ++n, stopMapWalk() {}, mageQueue: new SkillQueue(),
     link: { status: "connected", sendAttack: (m: any) => (sent.push(m), true), state: { players: new Map([["f1", { id: "p1", name: "มะลิ", hp: 40, maxHp: 100, x: 200, y: 0 }], ["f2", { id: "p2", name: "ไกล", hp: 40, maxHp: 100, x: 900, y: 0 }]]) } },
-    hud: { notice: (t: string) => notices.push(t) }, auto: { active: false }, rangedNoticeAt: 0, clericCastUntil: 0, ...o,
+    hud: { notice: (t: string) => notices.push(t) }, auto: { active: false, refused() {} }, rangedNoticeAt: 0, clericCastUntil: 0, ...o,
   });
   return { s, sent, notices };
 }

@@ -3,6 +3,7 @@
 import { S2C, type MapsSeenEvent, type QuestEvent, type SpotToSave, type WorldStore } from "@upclass/shared";
 import { FIRST_STEPS_QUEST, QUESTS } from "@upclass/shared/data/quests.ts";
 import { CLASS_PATH_MESSAGE, CLASS_PATH_QUEST_ID, CLASS_PATH_TALK_EVENT, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
+import { LEVEL30_GIFT_MESSAGE, type Level30GiftView } from "@upclass/shared/data/level30-gift.ts";
 import { getServices } from "../services.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createMemoryWorldStore } from "./memory-world-store.ts";
@@ -82,6 +83,9 @@ export async function sendQuestSnapshot(
     if(getServices().mainQuest)client.send("mainQuest",await getServices().mainQuest!.view(playerId));
     // (G10.65) คุยกับครูนาเดียแล้วหรือยัง: ตัวเก่าที่ถึง Lv 10 แล้วเห็นเควสทันทีเมื่อเข้าเกม
     client.send(CLASS_PATH_MESSAGE, { talked: await classPathTalked(playerId) } satisfies ClassPathView);
+    // (G10.84) รับของขวัญ Lv 30 แล้วหรือยัง: ส่งทุกเลเวล ถึง 30 เมื่อไรเควสขึ้นทันที
+    const gift = getServices().level30Gift;
+    if (gift) client.send(LEVEL30_GIFT_MESSAGE, { claimed: await gift.claimed(playerId) } satisfies Level30GiftView);
     // (G10.2 แชมป์) บทสอนส่งพร้อมภารกิจตอนเข้าห้องและต่อใหม่ · ไม่มีบริการ = ไม่ส่ง (เครื่องผู้เล่นไม่แสดงตัวติดตาม)
     const tutorial = getServices().tutorial;
     if (tutorial && mapId) client.send(S2C.tutorial, await tutorial.view(playerId, mapId));

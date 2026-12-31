@@ -25,6 +25,7 @@ test("กติกา: รอทั้งฝูงตาย แล้วนั�
   const a = { site, def, alive: false, diedAt: 1000 }, b = { site, def, alive: true, diedAt: 0 };
   assert.equal(packMayReturn(a, [a, b], 1000 + 7000), false, "เพื่อนยังอยู่");
   assert.equal(packMayReturn(a, [a, b], 1000 + PACK_RETURN.capMs), true, "รอครบเพดาน");
+  assert.equal(packMayReturn(a, [a, { ...b, targetSession: "s" }], 1000 + PACK_RETURN.capMs * 5), false, "(G6.156) ยังมีคนสู้กับฝูงนี้อยู่ ไม่โผล่มาแทรก");
   const dead = { ...b, alive: false, diedAt: 5000 };
   assert.equal(packMayReturn(a, [a, dead], 5000 + 6999), false);
   assert.equal(packMayReturn(a, [a, dead], 5000 + 7000), true);
@@ -41,7 +42,7 @@ test("แบ่งฝูงจากจุดเกิดตรงกับฝ�
   }
 });
 
-test("ห้องทุ่งใบอ่อน: ตีฝูงไม่หมดยังไม่กลับ · หมดแล้ว 7 วินาทีกลับพร้อมกัน · ตัวเดี่ยวกลับเองตามเวลาเดิม", async (t) => {
+test("ห้องทุ่งใบอ่อน: ตีฝูงไม่หมดยังไม่กลับ · หมดแล้ว 20 วินาทีกลับพร้อมกัน · ตัวเดี่ยวกลับเองตามเวลาเดิม", async (t) => {
   const room = await fieldRoom(t);
   const pack = [...MEADOW_PACKS].filter((p) => p.members.length >= 4)[0]!;
   const mates = pack.members.map((m) => room.monster(`band-${m.id}`));

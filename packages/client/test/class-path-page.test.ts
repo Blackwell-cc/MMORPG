@@ -14,15 +14,12 @@ test("G15.49 the Novice column shows the player's Novice picture from the charac
   assert.match(field, /outfitPortrait: this\.world\.outfitPortrait\?\.\(\)/);
 });
 
-test("G15.49 the Novice picture sits in a face box the size of the Warrior and Archer pictures; all classes have portraits", () => {
+test("G5.147 the current Novice and all five class portraits use the approved game pictures in the showcase", () => {
   const page = src("ui/class-path-page.ts");
   const map = page.slice(page.indexOf("protected map("), page.indexOf("private detail("));
   assert.match(map, /const me = this\.deps\.portrait\?\.\(\);\s*if \(me\) face\(novice, "novice", "Novice", me\);/);
-  assert.match(map, /face\(card, job\.id, job\.english\);/, "การ์ดขวาใช้ภาพเดิม");
-  // กล่องภาพ Novice กว้างเท่ากล่องภาพในการ์ด (190) · ภาพเต็มกล่องแบบ contain เหมือนกัน
-  const faceW = Number(/\.cp-face\{[^}]*width:(\d+)px/.exec(page)?.[1]);
-  assert.equal(faceW, 190);
-  assert.match(page, /\.cp-novice \.cp-face\{width:190px;height:210px;align-self:center\}/);
+  assert.match(map, /face\(choose, path\.id, path\.english\);/, "การ์ดซ้ายใช้ภาพเดิม");
+  assert.match(map, /face\(stage, job\.id, job\.english\);/, "ตัวละครเต็มตัวใช้ภาพเดิม");
   assert.match(page, /\.cp-face img\{position:absolute;inset:0;width:100%;height:100%;object-fit:contain\}/);
   const portraits = /const PORTRAIT[^=]*= \{([^}]*)\}/.exec(page)?.[1] ?? "";
   assert.deepEqual([...portraits.matchAll(/(\w+):/g)].map((m) => m[1]), ["warrior", "archer", "mage", "cleric", "assassin"]);
@@ -30,14 +27,14 @@ test("G15.49 the Novice picture sits in a face box the size of the Warrior and A
 
 test("G5.90 Every class opens the picture map shared with its skill page", () => {
   const page = src("ui/class-path-page.ts");
-  assert.match(page, /button\(card, "ดูสายถัดไป  ›", \(\) => this\.pick\(job\)\)/);
+  assert.match(page, /button\(actions, "ดูรายละเอียดอาชีพ ›", \(\) => this\.pick\(job\)\)/);
   assert.match(page, /new MageCareer\(this\.host, \{ player, growth, choosing \}\)/);
   assert.match(src("scenes/mage-541-picker.ts"), /new MageCareer\(panel, options.career\)/);
   assert.match(src("scenes/FieldScene.ts"), /mage:\s*MAGE_PATH/);
   assert.match(page, /new WarriorCareer\(this\.host, \{ player, growth, choosing, effect: effectAtRank \}\)/);
   assert.match(page, /new ArcherCareer\(this\.host, \{ player, growth, choosing \}\)/);
-  // ทั้งการ์ดกดได้ รวมภาพ
-  assert.match(page, /\.cp-class button::after\{content:"";position:absolute;inset:0/);
+  assert.match(page, /choose\.setAttribute\("aria-pressed", String\(path\.id === job\.id\)\)/);
+  assert.match(src("scenes/FieldScene.ts"), /setClassChoice:open=>\{this\.classChoiceOpen=open&&\(\(\)=>this\.classPath\?\.locked\?this\.goToTrainer\(\):this\.openClassPath\(\)\)/);
   // หน้าสกิลเดิมไม่มีปุ่มเลือกอาชีพ
   assert.doesNotMatch(src("ui/skill-window.ts"), /choosing/);
 });
@@ -99,7 +96,7 @@ test("G5.108 before the change both windows say skill points reset and come back
   const small = src("ui/class-choice.ts");
   assert.ok(small.indexOf('"ccw-reset", body).textContent = SKILL_RESET_NOTICE') < small.indexOf('el("button", "ccw-gold", body)'), "อยู่ก่อนปุ่มยืนยัน");
   const page = src("ui/class-path-page.ts");
-  assert.match(page, /if \(!this\.error\) slot\.note\(SKILL_RESET_NOTICE\);\s*button\(actions, "เลือกอาชีพนี้"/);
+  assert.match(page, /if \(!this\.error\) slot\.note\(SKILL_RESET_NOTICE\);\s*button\(actions, spotlight \? "ยืนยันเปลี่ยนอาชีพ" : "เลือกอาชีพนี้"/);
   assert.match(page, /slot\.note\(confirmClassText\(job\.name\)\);\s*button\(actions, "ยืนยัน"/);
   assert.match(src("scenes/FieldScene.ts"), /if\(!e\.ok\|\|e\.repeated\)this\.classWatch\.settle\(\);[^{]*else\{const text=classPointsReady\(e\.growth\.skillPoints\);/);
 });

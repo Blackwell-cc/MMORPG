@@ -1,4 +1,4 @@
-// (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 7 วินาที
+// (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 20 วินาที
 // ไม่โผล่ทับผู้เล่นหรือของบนพื้น · จุดวางได้ทั้งตอนไม่เปิดสวิตช์ ชุดของลิงก์ออนไลน์ และเปิดทุกแมพ · ทุกจุดอยู่ในป้ายเลเวลของแมพ
 // ทางเข้าออกจริงในห้อง (ได้ตั๋ว ย้ายห้อง ยืนที่จุดลง เดินกลับ) ทดสอบเมื่อสวิตช์แมพเปิด: npm run test:live-maps หรือเปิดทุกสวิตช์เอง
 import assert from "node:assert/strict";
@@ -67,7 +67,7 @@ function centers(map: WildCrowdMap): Map<string, { x: number; y: number }> {
   }));
 }
 
-test("แมพว่าง: ชนิดที่มีอยู่ ค่ามอนเท่าเดิม เปลี่ยนแค่เกิดใหม่ 7 วินาที · 90–110 ตัว · 5–6 ชนิดต่อแมพ · ในป้ายเลเวล", () => {
+test("แมพว่าง: ชนิดที่มีอยู่ ค่ามอนเท่าเดิม เปลี่ยนแค่เกิดใหม่ 20 วินาที · 90–110 ตัว · 5–6 ชนิดต่อแมพ · ในป้ายเลเวล", () => {
   assert.deepEqual(Object.keys(WILD_CROWD).sort(), MAPS.map((m) => m.layout.id).sort());
   for (const id of Object.keys(WILD_CROWD)) assert.equal(FARM_CROWD[id], undefined, `${id} อยู่ทั้งสองรายการ`);
   const mixes = new Map<string, string>();
@@ -97,7 +97,7 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
         const cave = MONSTER_TYPES[p.def.typeId]!;
         assert.ok(cave.codexKey?.startsWith(herd), `${p.id} ${cave.codexKey}`);
         assert.ok(cave.level! >= lo && cave.level! <= hi);
-        assert.deepEqual(p.def, packedDef(cave), p.id);
+        assert.deepEqual(p.def, { ...packedDef(cave), respawnMs: FARM_CROWD_RESPAWN_MS }, p.id);
         continue;
       } else if (p.def.typeId.startsWith("hollow.pb-")) {
         // (G6.103 G6.47) ทุ่งกระดิ่งเกสรมีมอนของตัวเอง: ชื่อ ภาพ และของดรอปใหม่ · เลือด EXP ดาเมจ และจังหวะโจมตีเท่ามอนเดิมของจุดนั้น
@@ -191,7 +191,7 @@ test("แมพว่าง: ไม่เปิดสวิตช์ ชุด�
 });
 
 for (const { layout, room: klass } of MAPS) {
-  test(`ห้อง ${layout.id}: มอนครบทุกจุด ตำแหน่งและเลเวลตามรายการ เกิดใหม่ 7 วินาที ไม่ทับของบนพื้น · farmCrowd false = ห้องว่างแบบเดิม`, async (t) => {
+  test(`ห้อง ${layout.id}: มอนครบทุกจุด ตำแหน่งและเลเวลตามรายการ เกิดใหม่ 20 วินาที ไม่ทับของบนพื้น · farmCrowd false = ห้องว่างแบบเดิม`, async (t) => {
     const app = createServer(memorySaves(t));
     app.define("wild-test", klass);
     const server = await bootFreePort(app);
@@ -218,7 +218,7 @@ for (const { layout, room: klass } of MAPS) {
       assert.deepEqual(m.def, p.def, p.id);
       assert.equal(typeof m.spawnClear, "function", `${p.id} ไม่มีตัวกันเกิดทับ`);
     }
-    // เกิดใหม่ 7 วินาที · ของตกทับจุดเกิด = เกิดข้าง ๆ · ไม่มีของ = จุดเดิม
+    // เกิดใหม่ 20 วินาที · ของตกทับจุดเกิด = เกิดข้าง ๆ · ไม่มีของ = จุดเดิม
     const m = room.monster(plans[0]!.id);
     const drop = new DropState();
     drop.id = "test-drop";

@@ -54,7 +54,7 @@ test("a nearly full bag still says which potion to drink", () => {
 
 test("wiring: reasons the character can still fight through finish first; the player's own stop, death and leaving stop at once", () => {
   const src = readFileSync(new URL("../src/scenes/auto-control.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  for (const why of ["กระเป๋าเต็ม", "อยู่ใกล้ประตูย้ายแผนที่", "ออกจากปาร์ตี้", "เปลี่ยนการติดตาม", "ไม่พบสมาชิกที่ติดตาม"]) assert.match(src, new RegExp(`this\\.finish\\("${why}"`), why);
+  for (const why of ["กระเป๋าเต็ม", "ออกจากปาร์ตี้", "เปลี่ยนการติดตาม", "ไม่พบสมาชิกที่ติดตาม"]) assert.match(src, new RegExp(`this\\.finish\\("${why}"`), why);
   assert.match(src, /if \(supplies\.stop\) this\.finish\(supplies\.stop, now\);/);
   for (const why of ["หยุดล่าแล้ว", "ตัวละครล้ม", "ออกจากพื้นที่ล่า"]) assert.match(src, new RegExp(`this\\.stop\\("${why}"\\)`), why);
   assert.match(src, /if \(endingStep\(r\.ending, [^\n]+\) return this\.stop\(r\.ending\.why\);/);

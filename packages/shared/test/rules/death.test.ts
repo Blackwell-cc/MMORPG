@@ -47,7 +47,7 @@ test("หยาดรุ่งอรุณ: มีชื่อ ซื้อท�
 
 test("(G7.155) การ์ดคืนแต้มทั้งสองขายที่พริม ราคา 150,000 เหรียญ และคงราคารับซื้อตั๋วเดิม", () => {
   assert.ok(MAX_LEVEL > SKILL_RESET.freeUntilLevel);
-  assert.equal(SKILL_RESET.ticket, ITEM.skillResetTicket);
+  assert.deepEqual(SKILL_RESET.tickets, [ITEM.skillResetTicketBound, ITEM.skillResetTicket]); // (G7.158) ใบติดตัวก่อน
   assert.equal(buyPriceOf("potion-seller", ITEM.skillResetTicket), 150_000);
   assert.equal(buyPriceOf("potion-seller", ITEM.statResetCard), 150_000);
   assert.equal(sellPriceAt("potion-seller", ITEM.statResetCard), 75_000);

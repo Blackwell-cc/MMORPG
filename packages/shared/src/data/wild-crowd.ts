@@ -2019,7 +2019,9 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   const loose = map.packed ? looseSitesOf(mapId) : [];
   if (!rosters.has(map)) rosters.set(map, rosterOf(mapId, map, loose));
   const cavern = rosters.get(map);
-  const localDef = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+  // (G6.156) ทุกชนิดเกิดใหม่เท่ากันทุกแมพ รวมมอนชุดใหม่ที่ตารางตัวเองตั้งเวลาไว้
+  const localDef = (site: CrowdSite): MonsterTypeDef => ({ ...typeAt(site), respawnMs: FARM_CROWD_RESPAWN_MS });
+  const typeAt = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {
       const base = localDef(site);

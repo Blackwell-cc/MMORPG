@@ -7,7 +7,7 @@ import { TRAINING } from "./training.ts";
 // เซิร์ฟเวอร์เป็นคนคิดเงินจากตารางนี้เสมอ เครื่องผู้เล่นส่งแค่ "ขายอะไร กี่ชิ้น"
 
 import { EQUIPMENT_ITEM_IDS } from "./equipment.ts";
-import { ITEM } from "./items.ts";
+import { ITEM, isCharacterBound } from "./items.ts";
 
 /**
  * (อุปกรณ์ ขั้น B · 14 ธ.ค.) ราคาซื้ออุปกรณ์ที่ช่างตีเหล็ก (เหรียญ) · **ค่าทดลอง ยังไม่อนุมัติ** (Claude ตั้งเอง เจ้าของให้ตั้งชื่อ ราคา เลเวลเอง)
@@ -177,7 +177,7 @@ export function sellOffersAt(npcId: string): { itemTypeId: string; price: number
   });
 }
 
-/** ราคาขายต่อชิ้น ไม่รับซื้อ = undefined (ไม่ดูร้าน · ร้านจริงใช้ sellPriceAt) */
+/** ราคาขายต่อชิ้น ไม่รับซื้อ = undefined (ไม่ดูร้าน · ร้านจริงใช้ sellPriceAt) · (G7.158) ของติดตัวละครไม่มีร้านไหนรับซื้อ */
 export function sellPriceOf(itemTypeId: string): number | undefined {
-  return Object.hasOwn(SELL_PRICES, itemTypeId) ? SELL_PRICES[itemTypeId] : undefined;
+  return !isCharacterBound(itemTypeId) && Object.hasOwn(SELL_PRICES, itemTypeId) ? SELL_PRICES[itemTypeId] : undefined;
 }

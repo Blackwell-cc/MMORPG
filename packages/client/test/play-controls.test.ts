@@ -127,7 +127,7 @@ const mageScene = (mobs: ReturnType<typeof at>[], hidden: string[]) => {
     targetCandidates: () => mobs, shotClear: (_a: unknown, t: { id: string }) => !hidden.includes(t.id), clickAttack: { target: undefined },
     releaseRanged(this: any) { this.rangedLock = undefined; this.rangedRequest = undefined; }, newRequestId: () => "r" + ++n, stopMapWalk() {}, mageQueue: new SkillQueue(),
     link: { status: "connected", sendAttack: (m: any) => (sent.push(m), true) }, hud: { notice: (t: string) => notices.push(t) },
-    auto: { active: false }, rangedNoticeAt: 0,
+    auto: { active: false, refused() {} }, rangedNoticeAt: 0,
   });
   return { s, sent, notices };
 };
