@@ -219,6 +219,7 @@ export type SkillResetDecision =
 export interface SkillResetCommit {
   playerId: string;
   requestId: string;
+  statStackId?: string;
   decide: (current: GrowthRecord) => SkillResetDecision;
 }
 export type SkillResetOutcome =

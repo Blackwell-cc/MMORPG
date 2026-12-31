@@ -326,3 +326,20 @@ test("G11.86 names over characters: every seat (reconnecting ones too), and noth
   assert.equal(w.act("Lead", { action: "kick", playerId: w.ids.Memb })?.ok, true);
   assert.equal(tags.get("Memb"), "", "kicked while reconnecting: the waiting character loses the name too");
 });
+
+test("G11.100 being made officer, or no longer being one, reaches a closed window: the menu on a player offers a guild invitation by it", async (t) => {
+  const w = await world(t, ["Lead", "Memb", "Else"]);
+  assert.equal(w.act("Lead", { action: "create", name: "Leafbound", ...LOOK })?.ok, true);
+  w.join("Lead", "Memb");
+  w.join("Lead", "Else");
+  const own = (who: string) => w.state(who)?.members.find((m) => m.playerId === w.ids[who])?.role;
+  assert.equal(own("Memb"), "member");
+  const told = (who: string) => w.sent.filter((e) => e.to === who && e.type === GUILD_STATE).length;
+  const others = told("Else");
+  w.later();
+  for (const role of ["officer", "member"] as const) {
+    assert.equal(w.act("Lead", { action: "role", playerId: w.ids.Memb, role })?.ok, true);
+    assert.equal(own("Memb"), role);
+  }
+  assert.equal(told("Else"), others, "nobody else hears it");
+});

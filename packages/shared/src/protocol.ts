@@ -1303,6 +1303,8 @@ export type LearnSkillsFailReason =
  */
 export interface ResetSkillsMessage {
   requestId: string;
+  /** G7.155: ใช้การ์ดคืนแต้มสเตตัสจากกองนี้ แทนการคืนแต้มสกิล */
+  statStackId?: string;
 }
 
 /**
@@ -1314,6 +1316,7 @@ export type ResetSkillsFailReason = "bad-request" | "not-at-trainer" | "no-ticke
 
 export interface ResetSkillsResult {
   requestId: string;
+  statReset?: true;
   ok: boolean;
   reason?: ResetSkillsFailReason;
   /** สำเร็จ: แต้มที่ได้คืน */

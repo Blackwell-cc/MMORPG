@@ -26,6 +26,7 @@ export const FRIENDS_TH = {
   menu: { profile: "ดูโปรไฟล์", star: "เพิ่มในคนโปรด", unstar: "เอาออกจากคนโปรด", remove: "ลบเพื่อน", block: "บล็อกแชต", unblock: "ปลดบล็อก" },
   whisper: "กระซิบ",
   invite: "เชิญเข้าปาร์ตี้",
+  guildInvite: "เชิญเข้ากิลด์",
   more: "เพิ่มเติม",
   close: "ปิด",
   cancel: "ยกเลิก",
@@ -173,13 +174,13 @@ export function friendMenu(f: FriendView, blocked: boolean | undefined): FriendM
   return items;
 }
 
-export type ChatNameMenuId = "profile" | "add" | "invite" | "join";
+export type ChatNameMenuId = "profile" | "add" | "invite" | "join" | "guild";
 
 /**
  * (G11.39 G11.31) คำสั่งของรายชื่อเพื่อนในเมนูชื่อแชตตามภาพ G11.15: ดูโปรไฟล์ · เพิ่มเพื่อน · เชิญเข้าปาร์ตี้ (ก่อนบล็อกและรายงานของแชต)
  * ชื่อตัวเอง = ไม่มี · เป็นเพื่อนแล้วหรือส่งคำขอค้างอยู่ = ไม่มีเพิ่มเพื่อน · อยู่ปาร์ตี้เดียวกันแล้ว = ไม่มีเชิญ (เซิร์ฟเวอร์ตรวจทีมเต็ม/มีทีมอื่นเอง)
  */
-export function chatNameMenu(snap: FriendsSnapshot | null, playerId: string, selfId: string | undefined, inMyParty: boolean, inParty = false): ChatNameMenuId[] {
+export function chatNameMenu(snap: FriendsSnapshot | null, playerId: string, selfId: string | undefined, inMyParty: boolean, inParty = false, guild = false): ChatNameMenuId[] {
   if (!playerId || playerId === selfId) return [];
   const items: ChatNameMenuId[] = ["profile"];
   const friend = snap?.friends.some((f) => f.playerId === playerId);
@@ -187,6 +188,8 @@ export function chatNameMenu(snap: FriendsSnapshot | null, playerId: string, sel
   if (!friend && !sent) items.push("add");
   // (G11.62) มีปาร์ตี้อยู่แล้ว = ขอเข้าร่วม แทนเชิญ
   if (!inMyParty) items.push(inParty ? "join" : "invite");
+  // (G11.100 เจ้าของสั่ง 31 ธ.ค. 2026) เชิญเข้ากิลด์: เฉพาะเมื่อเรามีสิทธิ์เชิญและเขายังไม่มีกิลด์ (คนเรียกเป็นผู้ตัดสิน)
+  if (guild) items.push("guild");
   return items;
 }
 

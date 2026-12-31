@@ -172,6 +172,8 @@ export class GuildPanel {
   private message = "";
   private pending = false;
   private pendingAction?: GuildAction["action"];
+  /** (G11.100) Whom the invitation being sent from the menu on a player is for. */
+  private invited?: string;
   /** Parts of the open page that new numbers are written into, so nothing being typed or picked is rebuilt. */
   private hero?: () => void;
   private quest?: () => void;
@@ -183,6 +185,18 @@ export class GuildPanel {
   }
   get isOpen(): boolean {
     return this.dialog.open;
+  }
+  /** (G11.100) The leader and officers may invite. Only decides what is offered: the server checks again. */
+  get canInvite(): boolean {
+    const role = this.snap?.guild && this.snap.members.find((m) => m.playerId === this.snap?.selfId)?.role;
+    return role === "leader" || role === "officer";
+  }
+  /** (G11.100) An invitation from the menu on a player: this window stays closed and the answer comes as a notice. */
+  invitePlayer(name: string): void {
+    if (this.pending) return this.deps.notice("รอผลรายการกิลด์ก่อนหน้าสักครู่");
+    this.send({ action: "invite", name });
+    if (this.pending) this.invited = name;
+    else this.deps.notice(this.message);
   }
   constructor(private deps: Deps) {
     this.dialog = make("dialog", "gd-window", document.body);
@@ -237,6 +251,7 @@ export class GuildPanel {
   /** Asks for everything again: after opening, reconnecting or changing maps (an answer may have been lost). */
   resync(): void {
     this.pending = false;
+    this.invited = undefined;
     this.deps.send(
       this.dialog.open || this.deps.boardOpen?.()
         ? { action: "sync", watch: true }
@@ -267,12 +282,11 @@ export class GuildPanel {
     this.snap = next;
     this.deps.membership(next.guild?.id);
     this.deps.badge(next.invites.length);
-    if (
-      next.invites.some(
-        (i) => !prior?.invites.some((p) => p.guildId === i.guildId),
-      )
-    )
-      this.deps.notice("มีคำเชิญเข้ากิลด์ใหม่");
+    const invite = next.invites.find(
+      (i) => !prior?.invites.some((p) => p.guildId === i.guildId),
+    );
+    if (invite)
+      this.deps.notice(`${invite.fromName} ชวนเข้ากิลด์ ${invite.name} · ตอบได้ในหน้ากิลด์`);
     if (prior?.guild?.id !== next.guild?.id) {
       this.tab = "members";
       this.questView?.destroy();
@@ -326,6 +340,8 @@ export class GuildPanel {
   result(e: GuildResult): void {
     this.pending = false;
     this.message = e.ok ? "" : (ERRORS[e.reason ?? ""] ?? "ทำรายการไม่สำเร็จ");
+    if (this.invited !== undefined) this.deps.notice(e.ok ? `ส่งคำเชิญเข้ากิลด์ให้ ${this.invited} แล้ว` : this.message);
+    this.invited = undefined;
     if (e.ok) {
       if (this.pendingAction === "claimLevelGift")
         this.message = "รับคัมภีร์ดาวรุ่งแล้ว";
@@ -349,7 +365,7 @@ export class GuildPanel {
       this.pendingAction = undefined;
       this.message = "ยังไม่ได้เชื่อมต่อ";
     }
-    this.render();
+    if (this.dialog.open) this.render();
   }
   private render(): void {
     this.questView?.destroy();
