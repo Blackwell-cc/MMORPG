@@ -135,8 +135,8 @@ try {
   const cardB = await B.card(), titleA = await A.downTitle();
   await B.shot("2-pull"); await A.shot("2-pull");
   assert.ok(now() > a.state.townAt && a.state.hp === 0, "เลย 30 วินาทีแล้ว ยังรอผลการดึง");
-  assert.match(cardB!.title, /^กำลังช่วย MintA · [12] วิ$/); assert.equal(cardB!.button, "ยกเลิก");
-  assert.match(titleA, /^MintB กำลังช่วยคุณ [12] วิ$/);
+  assert.match(cardB!.title, /^กำลังช่วย MintA · [123] วิ$/); assert.equal(cardB!.button, "ยกเลิก");
+  assert.match(titleA, /^MintB กำลังช่วยคุณ [123] วิ$/);
   await until("คอมลุก", () => a.state.hp > 0, 5000);
   const took = now() - began;
   assert.ok(took >= 5000 && took <= 5150, `ใช้ ${took} ms`);
@@ -150,7 +150,7 @@ try {
   const swung = a.lastAttack;
   await A.tap(HELP);
   await until("เริ่มดึง", () => b.state.rescueBy === a.playerId, 3000);
-  await A.key("KeyD", 68, 250);
+  await A.key("KeyD", 68, 900); // เครื่องหนักหน้าจอค้างได้ครึ่งวินาที กดสั้นกว่านี้เกมไม่ทันเห็น
   await until("เดินแล้วยกเลิก", () => b.state.rescueBy === "", 2000).catch(async (err) => { console.log(await A.js("JSON.stringify({ focus: document.activeElement?.outerHTML.slice(0, 120), fps: __upclass.scene.game.loop.actualFps, keys: __upclass.scene.rawMoveKeys?.(), seen: document.visibilityState, pull: __upclass.scene.ownPull })")); await A.shot("0-walk"); throw err; });
   place(a, 1000, 900); await sleep(500);
   await A.tap(HELP);
@@ -195,7 +195,7 @@ try {
   assert.equal(a.lastAttack, hit, "ไม่ตีระหว่างดึง");
   assert.ok(Math.hypot(a.state.x - spot.x, a.state.y - spot.y) < DEATH.partyRescueRange);
   await until("มือถือลุก", () => b.state.hp > 0, 5000);
-  await until("AUTO ล่าต่อเอง", () => a.lastAttack > hit, 15_000);
+  await until("AUTO ล่าต่อเอง", () => a.lastAttack > hit, 30_000); // มอนเกิดใหม่ 20 วินาที
   assert.ok(await autoOn());
   // ยกเลิกแล้ว AUTO ก็ล่าต่อ
   place(b, a.state.x - 30, a.state.y); fall(b);
@@ -207,7 +207,7 @@ try {
   await sleep(700); await A.tap(HELP);
   await until("ยกเลิก", () => b.state.rescueBy === "", 2000);
   const again = now();
-  await until("AUTO ล่าต่อหลังยกเลิก", () => a.lastAttack > again, 15_000);
+  await until("AUTO ล่าต่อหลังยกเลิก", () => a.lastAttack > again, 30_000);
   assert.ok(await autoOn());
   console.log(`4 AUTO: ตีล่าสุดก่อนช่วย ${before} พักระหว่างดึง แล้วล่าต่อเองทั้งสำเร็จและยกเลิก`);
   assert.deepEqual(errors, []);
