@@ -8,6 +8,7 @@ import { draw as drawForest } from "./codex/youngleaf/meadow-motion-v2/forest.mj
 import { draw as drawShell } from "./codex/youngleaf/meadow-motion-v2/shell.mjs";
 import { drawStun } from "./codex/youngleaf/youngleaf-break/stun.mjs";
 import type { WorldImages } from "./assets.ts";
+import { clipLayers, type LocalBox } from "./filter-plate.ts";
 import { calmNow, paintBreak } from "./monster-break.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./slime.ts";
 import { loadSheetImage, sheetFraction } from "./sheet-fetch.ts";
@@ -127,6 +128,9 @@ function bakePose(look: YoungleafLook, frame: HTMLCanvasElement, state: "idle" |
   return out;
 }
 
+/** (G18.118) กรอบของแสงขาวตอนโดน ในพิกัดช่องภาพ 512: เผื่อครึ่งช่องทุกด้าน (ท่ากระโดด หู ก้าม ชิ้นที่กระเด็น) */
+export const FLASH_BOX: LocalBox = { left: -256, top: -256, right: 768, bottom: 768 };
+
 export class YoungleafView extends SlimeView {
   private readonly k: number;
 
@@ -217,7 +221,10 @@ export class YoungleafView extends SlimeView {
     ctx.scale(lookFlip(look, angle) ? -k : k, k);
     ctx.translate(-look.anchor[0], -look.anchor[1]);
     const age = now - this.hitAt;
-    if (age >= 0 && age < 0.047) ctx.filter = "brightness(0) invert(1)";
+    if (age >= 0 && age < 0.047) {
+      clipLayers(ctx, FLASH_BOX);
+      ctx.filter = "brightness(0) invert(1)";
+    }
     const rig = RIGS[look.family];
     const cached = !stun && (state === "idle" || state === "move") ? bakePose(look, frame, state, Math.floor(u * BAKE_PHASES) % BAKE_PHASES, k) : undefined;
     if (stun) drawStun(ctx, frame, look.key, stun.u, rig, calm);

@@ -61,6 +61,27 @@ export function deviceRect(m: Matrix, box: LocalBox | undefined, width: number, 
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/** (G18.118) ?layerclip=0 = ไม่ตัดกรอบ (ทางเดิม ไว้วัดเทียบ: tools/e2e/phone-memory.mjs --query layerclip=0) */
+export const layerClip = { on: typeof location === "undefined" || new URLSearchParams(location.search).get("layerclip") !== "0" };
+
+/**
+ * (G18.118) ตัดกรอบวาดให้พอดีตัวก่อนตั้ง ctx.filter · ต้องอยู่ใน save/restore ของผู้เรียก
+ * filter มีผลทีละชิ้น และ Chrome เปิดชั้นขนาดเท่ากรอบที่วาดได้ให้ทุกชิ้น: ไม่ตัดกรอบ = ชั้นละเต็มแคนวาส (จอมือถือ 4 MB)
+ *   วัด 31 ธ.ค. 2026 จอ 393×676: นักรบสะดุ้งใต้จอโหลด +1.6 GB · มอนโดนพร้อมกัน 5 ตัว +1 GB ชั่วครู่
+ * กรอบลงพิกเซลเต็มเสมอ (ไม่เกลี่ยขอบ) และต้องครอบภาพทั้งหมด
+ * เทียบภาพคู่ (tools/e2e/filter-plate-twins.mjs): ผู้เล่นสี่แบบต่างไม่เกิน 6/255 จากการปัดสี · มอนทุ่ง 6 ชนิดตรงกัน
+ */
+export function clipLayers(ctx: Ctx, box: LocalBox): void {
+  if (!layerClip.on || isNullCanvas(ctx)) return;
+  const m = ctx.getTransform();
+  const r = deviceRect(m, box, ctx.canvas.width, ctx.canvas.height) ?? { x: 0, y: 0, w: 0, h: 0 };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.beginPath();
+  ctx.rect(r.x, r.y, r.w, r.h);
+  ctx.clip();
+  ctx.setTransform(m);
+}
+
 /** คำสั่งที่วาดลงพิกเซล: ไปแผ่น (source-over) หรือโลกตรง (โหมดอื่น) */
 const DRAWS = new Set(["fill", "stroke", "fillRect", "strokeRect", "fillText", "strokeText", "drawImage", "putImageData", "clearRect"]);
 /** คำสั่งที่ส่งค่ากลับหรือไม่เปลี่ยนสถานะ: ถามแผ่นอย่างเดียว */
@@ -124,6 +145,8 @@ export function drawFiltered(ctx: Ctx, filter: string | undefined, box: LocalBox
   }
   if (!plateMode.on || !canGroupFilter(filter)) {
     ctx.save();
+    // ?plate=0 = ทางเดิมล้วน (ไว้เทียบภาพคู่) จึงไม่ตัดกรอบ
+    if (plateMode.on && box) clipLayers(ctx, box);
     ctx.filter = filter;
     draw(ctx);
     ctx.restore();

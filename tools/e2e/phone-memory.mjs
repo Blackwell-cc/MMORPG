@@ -107,7 +107,7 @@ async function until(what, fn, ms = 90_000, every = 200) { for (const end = Date
 
 const ENTERED = "globalThis.__upclass?.view()?.status === 'connected' && !__upclass.scene.arrival && !document.querySelector('#arrival') && !document.querySelector('.nm-root .nm-submit')?.offsetParent";
 /** ระหว่างเข้าเกม: กำลังทำอะไรอยู่ (ไว้เทียบเวลากับหน่วยความจำ) */
-const PHASE = `(() => { const p = globalThis.__pm?.(), w = globalThis.__upclassFirstUse, s = globalThis.__upclass?.scene; return { c: p?.canvasMB, b: p?.bitmapMB, bn: p?.bitmaps, t: p?.textureMB, joined: globalThis.__upclass?.view?.()?.status === "connected", warm: w ? w.runs.length : undefined, last: w?.runs.at(-1)?.name, skill: globalThis.__upclassSkillWarm?.steps, cover: !!document.querySelector("#arrival"), map: s?.mapId }; })()`;
+const PHASE = `(() => { const p = globalThis.__pm?.(), w = globalThis.__upclassFirstUse, s = globalThis.__upclass?.scene; return { c: p?.canvasMB, b: p?.bitmapMB, bn: p?.bitmaps, t: p?.textureMB, joined: globalThis.__upclass?.view?.()?.status === "connected", warm: w ? w.runs.length : undefined, last: w?.runs.at(-1)?.key, skill: globalThis.__upclassSkillWarm?.steps, cover: !!document.querySelector("#arrival"), map: s?.mapId }; })()`;
 const phases = [];
 async function enter(from) {
   await until("เข้าเกม", async () => {

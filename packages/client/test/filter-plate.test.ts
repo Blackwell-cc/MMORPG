@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { NULL_CTX } from "../src/art/world/null-canvas.ts";
-import { deviceRect, drawFiltered, plateMode, plateStats, resetPlate } from "../src/art/world/filter-plate.ts";
+import { clipLayers, deviceRect, drawFiltered, layerClip, plateMode, plateStats, resetPlate } from "../src/art/world/filter-plate.ts";
 
 type M = { a: number; b: number; c: number; d: number; e: number; f: number };
 const I: M = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
@@ -43,7 +43,7 @@ class FakeCtx {
   scale(x: number, y: number) { this.m = mul(this.m, { ...I, a: x, d: y }); }
   rotate(r: number) { this.m = mul(this.m, { a: Math.cos(r), b: Math.sin(r), c: -Math.sin(r), d: Math.cos(r), e: 0, f: 0 }); }
   beginPath() {}
-  rect() {}
+  rect(x: number, y: number, w: number, h: number) { this.log.push(`${this.name}.rect(${x},${y},${w},${h}) e=${this.m.e}`); }
   clip() { this.log.push(`${this.name}.clip`); }
   clearRect() { this.log.push(`${this.name}.clear`); }
   fillRect(x: number) { this.log.push(`${this.name}.fillRect(${x}) op=${this.globalCompositeOperation} filter=${this.filter} a=${this.globalAlpha} e=${this.m.e}`); }
@@ -180,6 +180,43 @@ test("?plate=0: ทางเดิม (filter บนโลก วาดตรง
   assert.deepEqual(s.log, ["main.fillRect(7) op=source-over filter=grayscale(1) a=1 e=0"]);
   assert.equal(s.made(), 0);
   assert.equal(s.main.filter, "none");
+});
+
+test("(G18.118) filter ที่วาดทีละชิ้น: ตัดกรอบลงพิกเซลเต็มพอดีตัวก่อนตั้ง filter · ไม่มีกรอบ ?plate=0 ?layerclip=0 = ไม่ตัด", () => {
+  const s = setup();
+  const ctx = s.main as unknown as CanvasRenderingContext2D;
+  s.main.translate(200.3, 100.6);
+  const box = { left: -50, right: 50, top: -100, bottom: 20 };
+  const hurt = (b: typeof box | undefined) => { s.log.length = 0; drawFiltered(ctx, "brightness(1.56)", b, (c) => c.fillRect(1, 0, 1, 1), s.make); return [...s.log]; };
+  const r = deviceRect(s.main.m, box, 800, 600)!;
+  assert.deepEqual([r.x, r.y, r.w, r.h].map(Number.isInteger), [true, true, true, true], "พิกเซลเต็ม: ขอบไม่ถูกเกลี่ย");
+  assert.deepEqual(hurt(box), [
+    `main.rect(${r.x},${r.y},${r.w},${r.h}) e=0`,
+    "main.clip",
+    "main.fillRect(1) op=source-over filter=brightness(1.56) a=1 e=200.3",
+  ]);
+  assert.equal(s.main.filter, "none");
+  assert.equal(s.main.m.e, 200.3, "คืน transform");
+  assert.equal(hurt(undefined).length, 1);
+  plateMode.on = false;
+  try { assert.equal(hurt(box).length, 1); } finally { plateMode.on = true; }
+  layerClip.on = false;
+  try { assert.equal(hurt(box).length, 1); } finally { layerClip.on = true; }
+  assert.equal(s.made(), 0, "ไม่เปิดแผ่น");
+  clipLayers(NULL_CTX, box);
+});
+
+test("(G18.118) มอนทุ่ง: แสงขาวตอนโดนตัดกรอบก่อนตั้ง filter · กรอบครอบช่องภาพ 512 เผื่อครึ่งช่อง", () => {
+  const src = readFileSync(new URL("../src/art/world/youngleaf-view.ts", import.meta.url), "utf8");
+  assert.match(src, /clipLayers\(ctx, FLASH_BOX\);\s*ctx\.filter = "brightness\(0\) invert\(1\)";/);
+  assert.equal((src.match(/ctx\.filter\s*=/g) ?? []).length, 1);
+  assert.match(src, /FLASH_BOX: LocalBox = \{ left: -256, top: -256, right: 768, bottom: 768 \}/);
+});
+
+test("(G18.118) ตัวเตรียมวาดตัวสะดุ้งผ่านทางเดียวกับเกม ไม่ตั้ง ctx.filter ครอบทั้งตัวเอง", () => {
+  const src = readFileSync(new URL("../src/art/skill-warmup.ts", import.meta.url), "utf8");
+  assert.match(src, /drawFiltered\(ctx, filter, BODY_BOX,/);
+  assert.doesNotMatch(src, /ctx\.filter = filter/);
 });
 
 test("world.ts: ล้ม เลือดหมด สะดุ้ง ผ่านแผ่นรอง · ไม่ตั้ง ctx.filter ครอบตัวแล้ว · CALM ไม่มี filter สะดุ้ง · กรอบจาก BODY_REACH", () => {
