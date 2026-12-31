@@ -644,6 +644,13 @@
 .gd-rank {
   display: flex;
 }
+.gd-rank.gd-own-rank {
+  border-color: #d49b35;
+  background: linear-gradient(120deg, #fff9dd, #f6e0a6);
+  box-shadow:
+    0 0 0 1px #d49b35,
+    inset 0 0 0 1px #fbe8b6;
+}
 .gd-rank strong:nth-of-type(2) {
   flex: 1;
   overflow: hidden;
@@ -1140,6 +1147,37 @@
 .gd-roster .gd-own-member {
   padding: 3px 7px;
 }
+/* (G11.106) Ranking of the members: the rows of the roster with a place and points. */
+.gd-roster .gd-rank-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gd-roster .gd-help-bar {
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #294437;
+}
+.gd-roster .gd-help {
+  grid-template-columns: 28px 34px minmax(0, 1fr) 100px minmax(64px, auto);
+}
+.gd-place {
+  text-align: center;
+  font-size: 16px;
+}
+.gd-points {
+  text-align: right;
+  line-height: 1.2;
+}
+.gd-points strong {
+  display: block;
+  font-size: 16px;
+  color: #8a5a12;
+}
+.gd-points small {
+  font-size: 12px;
+}
 .gd-roster .gd-avatar {
   height: 32px;
   width: 32px;
@@ -1236,6 +1274,19 @@
   }
   .gd-roster .gd-own-member {
     padding: 3px 2px;
+  }
+  .gd-roster .gd-help {
+    grid-template-columns: 17px 25px minmax(40px, 1fr) 52px minmax(44px, auto);
+  }
+  .gd-roster .gd-help-bar {
+    font-size: 11px;
+  }
+  .gd-place,
+  .gd-points strong {
+    font-size: 13px;
+  }
+  .gd-points small {
+    font-size: 11px;
   }
   .gd-roster .gd-avatar {
     height: 24px;

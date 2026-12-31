@@ -18,7 +18,7 @@ const card = (kind: GuildQuestCard["kind"], over: Partial<GuildQuestCard> = {}):
   ...over,
 });
 const active = (kind: GuildQuestCard["kind"], count: number): GuildQuestCard => card(kind, { state: "active", count, takenBy: "มีนา" });
-const snapshot = (cards: GuildQuestCard[], role: "leader" | "officer" | "member" = "member"): GuildSnapshot => ({
+const snapshot = (cards: GuildQuestCard[], role: "leader" | "officer" | "member" = "leader"): GuildSnapshot => ({
   selfId: "me",
   guild: { id: "g", name: "Leafbound", description: "", emblem: "leaf", color: "#23574a", level: 2, exp: 1100, totalExp: 1400, officerName: "", memberName: "" },
   members: [{ playerId: "me", name: "me", level: 5, role, online: true, lastSeenAt: 0 }],
@@ -108,7 +108,7 @@ test("G11.87 taking a card is asked once until the answer; a refusal has words a
   b.w.connected = false;
   take().click();
   assert.match(b.list().textContent, /ยังไม่ได้เชื่อมต่อ/);
-  for (const reason of ["card-taken", "card-gone", "too-far", "no-guild", "no-permission", "rate-limited"]) {
+  for (const reason of ["card-taken", "card-gone", "too-far", "quest-limit", "no-guild", "no-permission", "rate-limited"]) {
     b.w.connected = true;
     take().click();
     b.board.guild!.result({ ok: false, reason });
@@ -117,15 +117,15 @@ test("G11.87 taking a card is asked once until the answer; a refusal has words a
 });
 
 test("G11.87 new numbers are written into the same row; only leader and officers can drop, after a second press", () => {
-  const b = open(snapshot([active("hunt", 5), card("map"), card("species", { state: "done", count: 300, takenBy: "มีนา" })]));
+  const b = open(snapshot([active("hunt", 5), card("map"), card("species", { state: "done", count: 300, takenBy: "มีนา" })], "member"));
   b.button("เควสกิลด์").click();
-  const hunt = b.row("hunt"), take = b.row("map").querySelector("button");
+  const hunt = b.row("hunt"), take = b.row("map").querySelector(".gq-wait");
   assert.match(hunt.textContent, /5 \/ 1,200 · รับโดย มีนา/);
   assert.match(b.row("species").textContent, /สำเร็จแล้ว/);
-  b.w.snap = snapshot([active("hunt", 1050), card("map"), card("species", { state: "done", count: 300, takenBy: "มีนา" })]);
+  b.w.snap = snapshot([active("hunt", 1050), card("map"), card("species", { state: "done", count: 300, takenBy: "มีนา" })], "member");
   b.board.guild!.update();
   assert.equal(b.row("hunt"), hunt, "not rebuilt under the finger");
-  assert.equal(b.row("map").querySelector("button"), take);
+  assert.equal(b.row("map").querySelector(".gq-wait"), take);
   assert.match(hunt.textContent, /1,050 \/ 1,200/);
   assert.equal(b.button("ทิ้งเควส"), undefined, "members have no such button");
 
@@ -136,6 +136,28 @@ test("G11.87 new numbers are written into the same row; only leader and officers
   assert.match(b.list().textContent, /ความคืบหน้าของใบนี้จะหายไป/);
   b.button("ยืนยันทิ้ง").click();
   assert.deepEqual(b.sent.at(-1), { action: "dropQuest", id: "d:hunt" });
+});
+
+test("G11.107 the board: members see who takes cards instead of the button; with three taken the button waits", () => {
+  const cards = [active("hunt", 5), card("map"), active("species", 1)];
+  const snap = snapshot(cards, "member");
+  snap.guild!.officerName = "นายกอง";
+  const b = open(snap);
+  b.button("เควสกิลด์").click();
+  const rule = () => b.root.querySelector(".gq-rule")!.textContent;
+  assert.equal(rule(), "เลือกรับได้พร้อมกัน 3 ภารกิจ ที่กระดานภารกิจกลางเมือง · รับแล้ว 2/3 · คนรับ: หัวหน้ากิลด์หรือนายกอง");
+  assert.equal(b.row("map").querySelector("button"), null);
+  assert.match(b.row("map").textContent, /ให้หัวหน้ากิลด์หรือนายกองรับ/);
+
+  // Made an officer while looking at the board: the button is there at once.
+  b.w.snap = snapshot(cards, "officer");
+  b.board.guild!.update();
+  assert.equal(b.button("รับเควส").disabled, false);
+  b.w.snap = snapshot([...cards, active("pack", 0)], "officer");
+  b.board.guild!.update();
+  assert.match(rule(), /รับแล้ว 3\/3/);
+  assert.equal(b.button("รับครบแล้ว").disabled, true);
+  assert.equal(b.button("รับเควส"), undefined);
 });
 
 test("G11.79 every kind of card has its own words, also the weekly ones that are still off", () => {

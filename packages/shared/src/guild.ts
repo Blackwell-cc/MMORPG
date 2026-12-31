@@ -58,6 +58,8 @@ export const GUILD_LEVEL_GIFT = { level: 5, itemTypeId: "use.boost-base-bound", 
 export const GUILD_QUEST = {
   /** Weekly cards are enabled after the owner accepted G11.78. */
   weeklyOpen: true,
+  /** (G11.107) Unfinished cards a guild may hold at a time, daily and weekly together. A finished one frees its place. */
+  activeMax: 3,
   /** Monsters on the total-hunt card of a level 1 guild; every guild level multiplies it by `growth`. */
   firstGoal: 1200,
   growth: 1.4,
@@ -82,6 +84,11 @@ export const GUILD_CARDS: Readonly<Record<GuildPeriod, readonly GuildQuestKind[]
   daily: ["hunt", "map", "species"],
   weekly: ["pack", "high", "together"],
 };
+/** (G11.107) Unfinished cards the guild holds now. */
+export const guildActiveCards = (cards: readonly { state: GuildQuestCard["state"] }[]) =>
+  cards.filter((c) => c.state === "active").length;
+/** (G11.107) Who takes and gives up cards. The server decides with it; the game only words its page with it. */
+export const guildMayTake = (role: GuildRole | undefined) => role === "leader" || role === "officer";
 export const guildPeriodOf = (kind: GuildQuestKind): GuildPeriod =>
   GUILD_CARDS.daily.includes(kind) ? "daily" : "weekly";
 /** Goals are round numbers: to 50 below 1,000, to 100 below 5,000, to 500 below 20,000, then to 1,000. */
@@ -165,7 +172,14 @@ export interface GuildMember {
   online: boolean;
   mapId?: string;
   lastSeenAt: number;
+  /** (G11.106) When they joined this guild: the earlier one is ahead at equal points. */
+  joinedAt?: number;
 }
+/**
+ * (G11.106) How much a member helped: what was really added to the guild's cards by monsters they killed or shared
+ * the EXP of. By player id, [since they joined, this week (from Monday 00:00 in Thailand)]; nobody with 0 is listed.
+ */
+export type GuildHelp = Record<string, [total: number, week: number]>;
 export interface GuildInvite {
   guildId: string;
   name: string;
@@ -183,6 +197,8 @@ export interface GuildSnapshot {
   quests?: GuildQuests;
   capacity?: number;
   levelGiftClaimed?: boolean;
+  /** Only while the guild window or board is open. */
+  help?: GuildHelp;
 }
 export interface GuildProgress {
   level: number;
@@ -190,6 +206,7 @@ export interface GuildProgress {
   totalExp: number;
   capacity: number;
   quests?: GuildQuests;
+  help?: GuildHelp;
 }
 export type GuildAction =
   /** The whole block again · watch: the guild window or board is open, keep it up to date until "unwatch". */
@@ -209,7 +226,7 @@ export type GuildAction =
   | { action: "leave" }
   | { action: "claimLevelGift" }
   | { action: "emblem"; emblem: string }
-  /** At the town's quest board. take: any member. drop: leader and officers, the count is lost. */
+  /** At the town's quest board, leader and officers only. take: up to GUILD_QUEST.activeMax at a time. drop: the count is lost. */
   | { action: "takeQuest" | "dropQuest"; id: string }
   | { action: "roles"; officerName: string; memberName: string };
 export interface GuildResult {

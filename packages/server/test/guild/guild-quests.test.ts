@@ -57,7 +57,7 @@ test("G11.79 three daily cards count side by side; one monster once per card; bo
   assert.deepEqual(g.quests(id, NOW)!.cards.map((c) => [c.kind, c.state, c.goal]), [["hunt", "offered", 1200], ["map", "offered", 700], ["species", "offered", 300]]);
   assert.equal(g.recordKill("a", kill("early"), NOW), false, "nothing taken");
   take(g, "a", "hunt", NOW);
-  const map = take(g, "b", "map", NOW), species = take(g, "b", "species", NOW);
+  const map = take(g, "a", "map", NOW), species = take(g, "a", "species", NOW);
   const counts = () => g.quests(id, NOW)!.cards.map((c) => c.count);
   const fits = { mapId: map.mapId!, typeId: species.typeId! };
   assert.equal(g.recordKill("a", kill("1", fits), NOW), true);
@@ -91,7 +91,7 @@ test("G11.79 an unfinished card stays with its goal, a finished one makes room a
   assert.equal(cards[1]!.id, kept.id);
   assert.notEqual(cards[0]!.id, before[0]!.id);
   assert.equal(later.takeCard("a", before[2]!.id, next).reason, "card-gone", "yesterday's free card");
-  finish(later, "b", "species", next);
+  finish(later, "a", "species", next);
   for (let i = 1; i < 700; i++) later.recordKill("b", kill(`m${i}`, { mapId: kept.mapId! }), next);
   assert.equal(cardOf(later, id, "map", next).state, "done", "finished a day late");
   assert.equal(cardOf(later, id, "map", next + DAY).state, "offered");

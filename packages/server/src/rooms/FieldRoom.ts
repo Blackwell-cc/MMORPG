@@ -1,4 +1,4 @@
-import { guildKill, guildNameOf, guildmateBeside } from "../guild/guild-service.ts";
+import { guildKill, guildNameOf, guildmateBeside, partySharers } from "../guild/guild-service.ts";
 import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
 import {BOAR_ID,BOAR_COMBAT} from "@upclass/shared/data/furnace-boar.ts";
 import {queenContact,type QueenArea} from "./queen.ts";
@@ -2860,6 +2860,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         const here = [...this.state.players.values()].filter((p) => !p.disconnected).map((p) => p.id);
         return guildmateBeside(killerId, here, (id) => party.partyIdOf(id));
       },
+      sharers: () => this.party ? partySharers(killerId, [...this.state.players.values()].filter((p) => !p.disconnected), (id) => this.party!.partyIdOf(id)) : [],
     });
   }
 

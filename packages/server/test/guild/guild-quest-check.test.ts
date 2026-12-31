@@ -232,7 +232,7 @@ test("G11.79 all six cards: a kill counts once, a card pays once, across Thai mi
   const total = (g = w.g) => g.guild(id)!.totalExp;
   const midnight = Date.UTC(2026, 11, 31, 17), monday = Date.UTC(2027, 0, 3, 17);
   const goal = take(w.g, a, "hunt", midnight - 1).goal;
-  const map = take(w.g, b, "map", midnight - 1), pack = take(w.g, a, "pack", midnight - 1);
+  const map = take(w.g, a, "map", midnight - 1), pack = take(w.g, a, "pack", midnight - 1);
   // Both guild mates report the same monster: one count on each card.
   for (let i = 0; i < goal - 1; i++) {
     assert.equal(w.g.recordKill(a, kill(`d${i}`, { mapId: map.mapId! }), midnight - 1), true);
