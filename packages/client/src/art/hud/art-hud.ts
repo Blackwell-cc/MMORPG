@@ -10,6 +10,8 @@ import { BoostStrip } from "../../ui/boost-strip.ts";
 import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts";
 import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
 import { MailboxWindow } from "../../ui/mailbox-window.ts";
+import { MarketWindow } from "../../ui/market-window.ts";
+import type { MarketAction, MarketState } from "@upclass/shared/market.ts";
 import type { MailboxAction, MailboxState } from "@upclass/shared/mailbox.ts";
 import type { DailyRewardAction } from "@upclass/shared/boosts.ts";
 // HUD ภาพจริงตามแบบ V34 ของ Codex · เจ้าของไฟล์: ลูกทีม ค
@@ -407,6 +409,18 @@ export class ArtHud implements HudView {
   private dailyRewards?: DailyRewardWindow;
   private readonly patchNotes: PatchNoteWindow;
   private mailbox?: MailboxWindow;
+  private market?: MarketWindow;
+  private marketSend?: (action: MarketAction) => boolean;
+  setMarket(state: MarketState, send: (action: MarketAction) => boolean): void {
+    this.marketSend = send;
+    this.market ??= new MarketWindow(this.host, action => this.marketSend?.(action) ?? false, () => this.mailbox?.open(), (text,good)=>this.notice(text,good?"good":"warn"));
+    this.market.setMailPending(this.mailPending);
+    this.market.update(state);
+    const hit = this.shortcuts.el.querySelector<HTMLElement>("[data-market]");
+    if (hit?.dataset.locked) { delete hit.dataset.locked; this.staticDirty = true; }
+    if (hit) { hit.title = "ตลาดโลก"; hit.setAttribute("aria-label", hit.title); }
+    this.touchBar?.setMarketAvailable(true);
+  }
   private mailboxSend?: (action: MailboxAction) => boolean;
   private mailboxTimer?: ReturnType<typeof setInterval>;
   private lastMail?: number;
@@ -417,6 +431,7 @@ export class ArtHud implements HudView {
     if ((this.lastMail === undefined || state.latest > this.lastMail) && state.unread > 0) this.notice("มีจดหมายใหม่ · เปิดจดหมายเพื่อดูรายละเอียด", "info");
     this.lastMail = state.latest;
     this.mailPending = state.pending;
+    this.market?.setMailPending(state.pending);
     this.touchBar?.setMailPending(state.pending);
     this.mailbox.update(state);
     const hit = this.shortcuts.el.querySelector<HTMLElement>("[data-mailbox]");
@@ -669,9 +684,11 @@ export class ArtHud implements HudView {
         b.dataset.mailbox = "true";
         const badge = document.createElement("span"); badge.className = "ahud-mail-badge"; badge.hidden = true; b.append(badge);
       }
+      if (i === 4) b.dataset.market = "true";
       b.addEventListener("click", () => {
         if (i === SHORTCUT_ICONS.length) this.patchNotes.open();
         else if (i === 5 && !b.dataset.locked) this.mailbox?.open();
+        else if (i === 4 && !b.dataset.locked) this.market?.open();
         else if (i === 0 && !b.dataset.locked) {
           if (this.dailyRewards) this.dailyRewards.open();
           else this.boosts.gift();
@@ -1310,7 +1327,7 @@ export class ArtHud implements HudView {
   }
 
   windowOpen(): boolean {
-    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen || this.skillWindow.isOpen || !!this.mailbox?.isOpen;
+    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen || this.skillWindow.isOpen || !!this.mailbox?.isOpen || !!this.market?.isOpen;
   }
 
   setPerf(p: PerfStats): void {
@@ -1455,6 +1472,7 @@ export class ArtHud implements HudView {
     this.dailyRewards?.destroy();
     this.patchNotes.destroy();
     this.mailbox?.destroy();
+    this.market?.destroy();
     clearInterval(this.mailboxTimer);
     this.boosts.destroy();
     this.v88.destroy();
@@ -1662,6 +1680,7 @@ export class ArtHud implements HudView {
       character: () => this.pressShortcut("character"),
       patchNotes: () => this.patchNotes.open(),
       mailbox: () => this.mailbox?.open(),
+      market: () => this.market?.open(),
       auto: (settings) => this.autoHandler?.(settings),
       showMenu: (open) => {
         this.menu.el.hidden = !open;
@@ -1681,6 +1700,7 @@ export class ArtHud implements HudView {
     bar.setFriendRequests(this.friendRequests);
     bar.setGuildRequests(this.guildRequests);
     if (this.mailbox) bar.setMailPending(this.mailPending);
+    bar.setMarketAvailable(!!this.market);
     // เมนูอยู่เหนือฉากมืดของเมนู · บัฟออกจากแถบลัดที่ซ่อน
     this.root.append(this.menu.el);
     bar.buffs.append(this.guardStatus, this.wingStatus, this.burstStatus, this.rootsStatus);

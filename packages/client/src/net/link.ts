@@ -76,6 +76,7 @@ export interface LinkEvents {
   guildNotice: (e: GuildNotice) => void;
   boostState: (e:import("@upclass/shared/boosts.ts").BoostState)=>void;
   mailboxState: (e: import("@upclass/shared/mailbox.ts").MailboxState) => void;
+  marketState: (e: import("@upclass/shared/market.ts").MarketState) => void;
   playerInteraction: (e: PlayerInteractionEvent) => void;
   fieldPatch: () => void;
   mainQuest: (view: MainQuestView) => void;
@@ -255,6 +256,7 @@ export interface GameLink {
   /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน (C2S.friend) · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ · ไม่มี = โหมดจำลอง (ปิดปุ่มเพื่อน) */
   sendBoost?(msg:import("@upclass/shared/boosts.ts").BoostAction):boolean;
   sendMailbox?(msg: import("@upclass/shared/mailbox.ts").MailboxAction): boolean;
+  sendMarket?(msg: import("@upclass/shared/market.ts").MarketAction): boolean;
   sendInteraction?(msg: InteractionRequest): boolean;
   sendFriend?(msg: FriendMessage): boolean;
   sendGuild?(msg: GuildAction): boolean;

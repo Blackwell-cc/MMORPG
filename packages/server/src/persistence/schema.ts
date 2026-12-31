@@ -3,6 +3,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { ensureVisitedMaps } from "./visited-maps-seed.ts";
 import { ensureMailboxSchema } from "./mailbox-ledger.ts";
+import { ensureMarketSchema } from "./market-ledger.ts";
 
 const MIGRATIONS: readonly string[] = [
   // รุ่น 1 (วง 1): ผู้เล่น รางวัลที่ให้แล้ว กองของในกระเป๋า และคำขอเก็บของพร้อมผลที่ตอบไป
@@ -413,6 +414,7 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
   }
   if (upTo === SCHEMA_VERSION) {
     ensureMailboxSchema(db);
+    ensureMarketSchema(db);
     // G7.98 additive archive. Keep the original stack identity and slot for rollback.
     db.exec(`CREATE TABLE IF NOT EXISTS novice_outfit_archive (
       stack_id TEXT PRIMARY KEY,

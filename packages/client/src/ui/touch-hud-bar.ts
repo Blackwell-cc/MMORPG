@@ -26,6 +26,7 @@ export interface TouchBarDeps {
   character(): void;
   patchNotes(): void;
   mailbox?(): void;
+  market?(): void;
   auto(settings: boolean): void;
   /** เปิดหรือปิดเมนู 4 × 2 เดิม */
   showMenu(open: boolean): void;
@@ -66,6 +67,7 @@ export class TouchHudBar {
   private guildRequests = "";
   private mailPending = "";
   private readonly mailBtn: HTMLButtonElement;
+  private readonly marketBtn: HTMLButtonElement;
   private readonly mailCount: HTMLElement;
   private readonly miniBtn: HTMLButtonElement;
   private readonly fold = { quests: false, mini: false };
@@ -134,6 +136,8 @@ export class TouchHudBar {
     patchIcon.className = "pn-menu-icon";
     patch.prepend(patchIcon);
     this.mailBtn = extra("จดหมาย", () => { this.setOpen(false); deps.mailbox?.(); });
+    this.marketBtn = extra("ตลาดโลก", () => { this.setOpen(false); deps.market?.(); });
+    this.marketBtn.hidden = true;
     this.mailBtn.classList.add("tch-mail");
     this.mailBtn.hidden = true;
     const mailIcon = icon(ICON.mail, this.mailBtn);
@@ -191,6 +195,7 @@ export class TouchHudBar {
     this.mailBtn.setAttribute("aria-label", this.mailPending ? `จดหมาย ${this.mailPending} รายการ` : "จดหมาย");
     this.refreshMenuBadge();
   }
+  setMarketAvailable(available: boolean): void { this.marketBtn.hidden = !available; }
   private refreshMenuBadge(): void {
     const text = this.guildRequests || this.friendRequests || this.mailPending || this.points;
     this.menuBadge.textContent = text;

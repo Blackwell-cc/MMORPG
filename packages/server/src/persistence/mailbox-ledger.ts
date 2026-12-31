@@ -71,9 +71,14 @@ export function insertMail(db: DatabaseSync, delivery: MailDelivery, now = Date.
 }
 
 /** Market integration point: call within the transaction that settles/removes a sold listing. Proceeds are held in the mail until claimed; do not also credit the wallet. */
-export function insertMarketSaleMail(db: DatabaseSync, sale: { saleId: string; sellerId: string; itemTypeId: string; qty: number; proceeds: number }, now = Date.now()): boolean {
+export function insertMarketSaleMail(db: DatabaseSync, sale: { saleId: string; sellerId: string; itemTypeId: string; qty: number; proceeds: number; gross?: number; tax?: number }, now = Date.now()): boolean {
   if (!positive(sale.qty) || !Object.hasOwn(ITEM_TYPES, sale.itemTypeId) || !positive(sale.proceeds)) throw new Error("Invalid market settlement");
-  return insertMail(db, { playerId: sale.sellerId, deliveryId: sale.saleId, kind: "market", title: "ขายไอเทมสำเร็จ", body: `ขาย ${ITEM_TYPES[sale.itemTypeId]!.name} ×${sale.qty} สำเร็จแล้ว รับเงินสุทธิจากการขายได้ที่จดหมายนี้`, items: [], coins: sale.proceeds }, now);
+  let body = `ขาย ${ITEM_TYPES[sale.itemTypeId]!.name} ×${sale.qty} สำเร็จแล้ว รับเงินสุทธิจากการขายได้ที่จดหมายนี้`;
+  if (sale.gross !== undefined || sale.tax !== undefined) {
+    if (!positive(sale.gross) || !Number.isSafeInteger(sale.tax) || sale.tax! < 0 || sale.gross - sale.tax! !== sale.proceeds) throw new Error("Invalid market tax");
+    body += `\nยอดขาย ${sale.gross.toLocaleString("en-US")} เหรียญ · ภาษี ${sale.tax!.toLocaleString("en-US")} เหรียญ · เงินสุทธิ ${sale.proceeds.toLocaleString("en-US")} เหรียญ`;
+  }
+  return insertMail(db, { playerId: sale.sellerId, deliveryId: sale.saleId, kind: "market", title: "ขายไอเทมสำเร็จ", body, items: [], coins: sale.proceeds }, now);
 }
 
 function message(row: Record<string, unknown>): MailMessage {

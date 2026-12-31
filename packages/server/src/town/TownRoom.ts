@@ -260,6 +260,20 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     // (ร้านยา) ใช้ยาได้ในทุ่งก่อน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
+    marketAction: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt || rt.state.disconnected) return;
+      try {
+        const state = getServices().market?.act(rt.playerId, msg, rt.state.hp > 0 && !this.exits.isFrozen(rt.playerId, this.readClock()));
+        if (state) {
+          client.send("marketState", state);
+          if (state.result) void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId);
+        }
+      } catch (error) {
+        console.error("marketAction", error);
+        this.reject(client, requestIdOf(msg), "save-error");
+      }
+    },
     mailboxAction: (client: Client, msg: unknown) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || rt.state.disconnected) return;
@@ -390,6 +404,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     const mailbox = getServices().mailbox;
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
+    if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     await this.sendInventory(client, rt.playerId);
     await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
@@ -440,6 +455,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     const mailbox = getServices().mailbox;
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
+    if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     await this.sendInventory(client, rt.playerId);
     await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
