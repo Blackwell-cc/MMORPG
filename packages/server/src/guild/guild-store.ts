@@ -36,9 +36,9 @@ import {
   type GuildQuestCard,
   type GuildQuestKind,
   type GuildQuests,
-  type GuildRank,
   type GuildResult,
   type GuildRole,
+  type GuildSummary,
 } from "@upclass/shared/guild.ts";
 
 const ok = (): GuildResult => ({ ok: true });
@@ -57,6 +57,16 @@ const identity = (r: Row): GuildIdentity => ({
   totalExp: num(r, "total_exp"),
   officerName: str(r, "officer_name"),
   memberName: str(r, "member_name"),
+});
+
+/** (G11.111) Everything a page shows of a guild. Add WHERE or ORDER BY; `summaryOf` reads the row. */
+const SUMMARY = `SELECT g.*,COALESCE(p.points,0) AS all_points,(SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id) AS members
+  FROM guilds g LEFT JOIN guild_points p ON p.guild_id=g.id`;
+const summaryOf = (r: Row): GuildSummary => ({
+  ...identity(r),
+  points: num(r, "all_points"),
+  members: num(r, "members"),
+  capacity: guildCapacity(num(r, "level")),
 });
 
 export class GuildLevelGiftFull extends Error {}
@@ -199,14 +209,15 @@ export class GuildStore {
     return r && identity(r);
   }
   /** (G11.108 G11.111) Guild level first, then points, then who had that many first, then the name. The window keeps this order. */
-  ranking(): GuildRank[] {
-    return this.sql(
-        `SELECT g.*,COALESCE(p.points,0) AS all_points,(SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id) AS members
-         FROM guilds g LEFT JOIN guild_points p ON p.guild_id=g.id
-         ORDER BY g.level DESC,all_points DESC,COALESCE(p.reached_at,0),g.name_key LIMIT 20`,
-      )
+  ranking(): GuildSummary[] {
+    return this.sql(`${SUMMARY} ORDER BY g.level DESC,all_points DESC,COALESCE(p.reached_at,0),g.name_key LIMIT 20`)
       .all()
-      .map((r) => ({ ...identity(r), points: num(r, "all_points"), members: num(r, "members") }));
+      .map(summaryOf);
+  }
+  /** One guild the way the ranking shows it. Points are as of the last write, a few seconds at most. */
+  summary(id: string): GuildSummary | undefined {
+    const r = this.sql(`${SUMMARY} WHERE g.id=?`).get(id);
+    return r && summaryOf(r);
   }
   members(id: string): GuildMember[] {
     return this.sql(

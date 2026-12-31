@@ -20,7 +20,7 @@ import {
   PLAYER_NAME_MAX,
   PLAYER_NAME_MAX_CODE_POINTS,
 } from "@upclass/shared/rules/player-name.ts";
-import { guildNumber } from "../logic/guild-quest-text.ts";
+import { guildNumber, guildSizeText } from "../logic/guild-quest-text.ts";
 import { guildHelpRows, type GuildHelpSpan } from "../logic/guild-help.ts";
 import { GuildQuestView, type GuildQuestTab } from "./guild-quest-view.ts";
 import { nameErrorText } from "../logic/player-name.ts";
@@ -877,7 +877,7 @@ export class GuildPanel {
       badge(row, entry.emblem, entry.color);
       const who = make("div", "gd-who", row);
       make("strong", "", who, entry.name);
-      make("small", "", who, `Lv. ${entry.level} · สมาชิก ${entry.members}/${guildCapacity(entry.level)}`);
+      make("small", "", who, guildSizeText(entry));
       const score = make("div", "gd-points", row),
         number = make("strong", "", score, guildNumber(entry.points));
       make("small", "", score, "แต้มผลงาน");

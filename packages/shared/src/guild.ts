@@ -180,11 +180,12 @@ export interface GuildIdentity {
   officerName: string;
   memberName: string;
 }
-/** (G11.111) One guild of the ranking, in the server's order: level, then points, then who had that many first. */
-export interface GuildRank extends GuildIdentity {
+/** (G11.111) What any page shows of a guild, ours or another: the ranking today, other lists later. Filled in by the server. */
+export interface GuildSummary extends GuildIdentity {
   /** What was really added to the guild's cards, ever. Its own total: nobody leaving takes any of it away. */
   points: number;
   members: number;
+  capacity: number;
 }
 export interface GuildMember {
   playerId: string;
@@ -216,7 +217,8 @@ export interface GuildSnapshot {
   guild?: GuildIdentity;
   members: GuildMember[];
   invites: GuildInvite[];
-  ranking: GuildRank[];
+  /** In the server's order: level, then points, then who had that many first. */
+  ranking: GuildSummary[];
   quests?: GuildQuests;
   capacity?: number;
   levelGiftClaimed?: boolean;

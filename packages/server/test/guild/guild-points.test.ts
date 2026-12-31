@@ -42,7 +42,7 @@ function fixture(t: TestContext) {
 const party = (...ids: string[]): Partial<GuildKill> => ({ sharers: () => ids.map((id) => ({ id, level: 5 })) });
 
 test("G11.111 guild points are what the cards really got, once per monster, and nobody leaving takes any away", (t) => {
-  const { db, g, open, points } = fixture(t);
+  const { db, g, id, open, points } = fixture(t);
   assert.equal(points(), 0);
   g.recordKill("b", kill("nothing taken"), NOW);
   assert.equal(points(), 0);
@@ -54,6 +54,8 @@ test("G11.111 guild points are what the cards really got, once per monster, and 
   assert.equal(points(), 3);
   const again = open();
   assert.equal(points(again), 3, "after a restart");
+  assert.deepEqual(again.summary(id), again.ranking().find((x) => x.id === id), "one guild alone reads the same as in the ranking");
+  assert.deepEqual([again.summary(id)!.members, again.summary(id)!.capacity, again.summary("nobody")], [3, 10, undefined]);
   assert.equal(again.manage("a", "b", "kick").ok, true);
   assert.equal(again.leave("c").ok, true);
   assert.equal(points(again), 3);

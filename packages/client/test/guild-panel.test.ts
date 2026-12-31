@@ -97,9 +97,9 @@ function open(t: TestContext, snap?: GuildSnapshot, boardOpen = false) {
 }
 
 test("G11.108 G11.111 the guild ranking keeps the server's order, shows level, members and points but no EXP, and marks our guild", (t) => {
-  const other = { ...guild, id: "x", name: "Rivals", level: 2, exp: 40, totalExp: 10, points: 1234567, members: 9 };
-  const top = { ...guild, id: "y", name: "Oldest", level: 10, exp: 0, totalExp: 1, points: 80, members: 28 };
-  const w = open(t, block(three(), { ranking: [top, other, { ...guild, exp: 300, totalExp: 9999, points: 0, members: 3 }] }));
+  const other = { ...guild, id: "x", name: "Rivals", level: 2, exp: 40, totalExp: 10, points: 1234567, members: 9, capacity: 12 };
+  const top = { ...guild, id: "y", name: "Oldest", level: 10, exp: 0, totalExp: 1, points: 80, members: 28, capacity: 28 };
+  const w = open(t, block(three(), { ranking: [top, other, { ...guild, exp: 300, totalExp: 9999, points: 0, members: 3, capacity: 10 }] }));
   w.press("อันดับ");
   w.press("อันดับกิลด์");
   const rows = w.box.querySelectorAll(".gd-rank");
