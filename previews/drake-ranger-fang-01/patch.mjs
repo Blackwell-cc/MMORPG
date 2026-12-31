@@ -4,7 +4,17 @@ export function sub(s,a,b){
   return s.replace(a,()=>b)
 }
 export const archer=process.argv.includes('--archer')
-export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire", "archer.drakeCataclysm": "fire"')
+export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire", "archer.drakeCataclysm": "fire", "archer.drakeVine": "plant"')
+// Local server only. Movement uses the strongest live slow, reset on respawn.
+export function vineMonster(s){
+  s=sub(s,'private frostSpeed(now:number) {',`private vineUntil=0;
+  private vinePct=0;
+  vineSlow(until:number,pct:number){this.vineUntil=until;this.vinePct=pct}
+  private frostSpeed(now:number) {`)
+  s=sub(s,'return now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1;',
+    'return Math.min(now<this.vineUntil ? 1-this.vinePct/100 : 1,now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1);')
+  return sub(s,'this.mageChillUntil = this.lanceChillUntil = 0;', 'this.vineUntil = this.mageChillUntil = this.lanceChillUntil = 0;')
+}
 export function profile(s){
   s=s.replaceAll('\r\n','\n')
   s=sub(s,'id: "archer.pierce"','id: "archer.drakeFang"')
@@ -12,6 +22,11 @@ export function profile(s){
   s=sub(s,'startRank:0, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}', 'startRank:5, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}')
   for(const [a,b] of [
     ['startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'],
+    ['startRank:0, maxRank:5, needs:{skillId:SEED.id,rank:SKILL_STEP_RANK}, mpCost:0','startRank:5, maxRank:5, needs:{skillId:SEED.id,rank:SKILL_STEP_RANK}, mpCost:0'],
+    ['id:"archer.thorns", codexId:"thorns", name:"หนามบานสะพรั่ง"','id:"archer.drakeVine", codexId:"thorns", name:"ศรเถาวัลย์ล่าเหยื่อ"'],
+    ['startRank:0, maxRank:10, needs:{skillId:SEED.id,rank:SKILL_STEP_RANK}, mpCost:10','startRank:10, maxRank:10, needs:null, mpCost:20'],
+    ['name:THORNS.name, cooldownMs:1200','name:THORNS.name, cooldownMs:3000, durationMs:845, beats:[{...ARCHER_BASIC.beats[0],atMs:540}]'],
+    ['THORN_BLOOM = {radius:190, targets:4}', 'THORN_BLOOM = {radius:310, targets:6}'],
     ['id:"archer.rain", codexId:"rain", name:"ฝนศรสีชาด"','id:"archer.drakeCataclysm", codexId:"rain", name:"มังกรถล่มพิภพ"'],
     ['startRank:0, maxRank:10, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:10','startRank:5, maxRank:5, needs:{skillId:BRAND.id,rank:5}, mpCost:43'],
     ['name:RAIN.name, cooldownMs:1200','name:RAIN.name, durationMs:1100, cooldownMs:14000, beats:[{...ARCHER_BASIC.beats[0],atMs:780}]'],
@@ -39,8 +54,42 @@ export function profile(s){
   return s
 }
 export function room(s){
+  // Archer I Dew is the trial prerequisite only. Do not count its separate proc.
+  s=sub(s,'if (seed || thorns) cast.dewEvery = dewInterval(this.skillRank(rt,DEW.id));',
+    'if (thorns) cast.scaleRank=Fang.scaleRank(this.skillRank(rt,THORNS.id),this.skillRank(rt,DEW.id),rt.drakeScales);')
+
+  s=sub(s,'h.thornRank ? THORN_BLOOM :','h.thornRank ? {...THORN_BLOOM,targets:Fang.vineStats(h.thornRank).targets} :')
+  s=sub(s,'thornPercent(h.thornRank,h.thornOrigin.combo)','Fang.vineStats(h.thornRank).damage')
+  s=sub(s,'const pod = h.thornRank ? rt.seeds.get(lock.id) : undefined;', '')
+  s=sub(s,'const combo = !!pod && pod.spawn === lock.spawnSeq && pod.until > this.now;', 'const combo = false;')
+  s=sub(s,'if (h.hitIndex===0 && h.thornOrigin.combo) rt.seeds.delete(m.id);','')
+  s=sub(s,'if (h.thornOrigin && hit.damage>0) {',`if (h.thornOrigin && hit.damage>0 && !group && !immune && !hit.dodged && hit.targetKind!=="player") {
+      const bind=killed ? {tx:s.x,ty:s.y,toX:s.x,toY:s.y,pulled:0,slow:0} :
+        Fang.bindVine(m,h.thornOrigin,this.cfg.collision,this.now,h.thornRank)
+      if(!this.duels.get(rt)){
+        const gain=Fang.collectScales(rt,h.cast,m.id,h.thornOrigin,this.now,h.cast.scaleRank,
+          (player,amount)=>this.restoreMp(player,amount))
+        if(gain)hit.drakeScales=gain
+      }
+      if(!killed)hit.drakeFang=Fang.mark(rt,m,this.now)
+      hit.drakeVine={...h.thornOrigin,...bind,owner:rt.sessionId,at:this.now}
+      if(bind.pulled)hit.knockback={toX:bind.toX,toY:bind.toY,endsAt:this.now+335}`)
+  s=sub(s,'hit.thorns={...h.thornOrigin,tx:s.x,ty:s.y,casterId:rt.sessionId};','hit.thorns={...h.thornOrigin,tx:s.x,ty:s.y,casterId:rt.sessionId,vine:true};')
+
   s=sub(s,'ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH','ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, SHAFT')
   s=sub(s,'override messages = guardArrivalMessages({',`override messages = guardArrivalMessages({
+    drakeScales:(client:Client,value:unknown)=>{
+      const rt=this.runtimes.get(client.sessionId)
+      if(!rt?.state.archerTrial || !Fang.trialRank(value))return
+      rt.drakeScales=Fang.scaleRank(this.skillRank(rt,THORNS.id),this.skillRank(rt,DEW.id),value)
+      client.send("drakeScales",rt.drakeScales)
+    },
+    drakePracticeHp:(client:Client)=>{
+      const rt=this.runtimes.get(client.sessionId)
+      if(!rt?.state.archerTrial || !rt.state.hp || this.duels.get(rt))return
+      // Explicit local test control, never heals, revives or writes another player.
+      rt.state.hp=Math.min(rt.state.hp,Math.ceil(.7*rt.state.maxHp))
+    },
     drakeBlood:(client:Client,value:unknown)=>{
       const rt=this.runtimes.get(client.sessionId)
       if(!rt?.state.archerTrial || !Fang.trialRank(value))return
@@ -119,7 +168,7 @@ export function room(s){
     '{ fangLevel:rank, drakeRank:this.skillRank(rt,WING.id)>=5 && rank>=5 ? rt.drakeRank??5 : 0, baseDamage:pierceDamage(rank) }')
   // The trial equips Archer directly without a job change on the saved character.
   s=sub(s,'attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId',
-    'attackElementOf({ jobId: rt.state.archerTrial && h.fireRank ? "archer" : rt.growth.jobId, moveId: h.move.moveId')
+    'attackElementOf({ jobId: rt.state.archerTrial && (h.fireRank || h.thornRank) ? "archer" : rt.growth.jobId, moveId: h.move.moveId')
   s=sub(s,'const shieldDef = immune ? undefined :',`
     const through=h.through && !immune && !(m instanceof DuelTarget) ? h.through : undefined
     const bloodEligible=rt.state.archerTrial && attackElement==="fire" && !group && !immune &&
@@ -170,7 +219,7 @@ export function room(s){
     this.runtimes.set(rt.sessionId, rt);`],
     ['SLIME_LEAF, home, this, giveUp, stream','i<7 ? {...SLIME_LEAF,maxHp:1250,chaseSpeed:25,idleMaxMs:3600000,idleMinMs:3600000} : SLIME_LEAF, home, this, giveUp, stream'],
     ['flight.pierced.size < PIERCE_PATH.targets','flight.pierced.size < (skyPath?.targets??Fang.stats(level).limit)'],
-    ['return novice ? novice.mpCost : skillMpCost(moveId);','if(rt.state.archerTrial && moveId===PIERCE.id)return Fang.stats(this.skillRank(rt,moveId)).mp; return novice ? novice.mpCost : skillMpCost(moveId);'],
+    ['return novice ? novice.mpCost : skillMpCost(moveId);','if(rt.state.archerTrial && moveId===THORNS.id)return Fang.vineStats(this.skillRank(rt,moveId)).mp; if(rt.state.archerTrial && moveId===PIERCE.id)return Fang.stats(this.skillRank(rt,moveId)).mp; return novice ? novice.mpCost : skillMpCost(moveId);'],
     ['Math.round(basePower * factor *','Math.round(basePower * (1+.04*Fang.stacks(rt,m,this.now)) * factor *'],
     ['if (emberPct && hit.damage>0)',`if (h.fangLevel && hit.damage>0 && !group && !killed && !immune && !hit.dodged) {
       hit.drakeFang={...Fang.mark(rt,m,this.now),wing:h.wing,level:h.fangLevel}
