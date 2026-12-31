@@ -3,6 +3,15 @@ export function stats(level) {
   const n=Math.min(10,Math.max(1,level))-1
   return {main:180+15*n, side:30+5*n, limit:5+Math.round(2*n/9), mp:13+Math.round(6*n/9)}
 }
+// Check the shooter's own live brand before the hit applies or refreshes it.
+export function bloodPercent(rank,element,brand,spawn,now){
+  if(element!=='fire'||!trialRank(rank)||!brand)return 0
+  if(brand.spawn!==spawn||brand.until<=now)return 0
+  return 4*rank
+}
+export function bloodRank(shot,ember,chosen=5){
+  return shot>=5 && ember>=5 && trialRank(chosen) ? chosen : 0
+}
 export function flareStats(level){
   const n=Math.max(1,Math.min(10,level))-1
   return {first:145+10*n,second:65+5*n,targets:5+Math.round(n/9),mp:15+Math.round(6*n/9),radius:164,delay:450}
