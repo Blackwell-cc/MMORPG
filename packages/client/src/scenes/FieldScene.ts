@@ -168,6 +168,7 @@ import { TutorialControl } from "./tutorial-control.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { MonsterPanelTracker, labelKeepOut, numberKeepOut } from "../logic/monster-panel.ts";
 import { hotbarWarmCooldown, panelWarmTypes, panelWarmView } from "../logic/window-warm.ts";
+import { isFieldBoss } from "@upclass/shared/data/field-bosses.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { DummyPanel } from "../ui/dummy-panel.ts";
 import { WarpCalm } from "../logic/warp-calm.ts";
@@ -3917,7 +3918,7 @@ export class FieldScene extends Phaser.Scene {
     const striker = e.targetId === this.link.sessionId ? this.actionActors.get(e.actionId) : undefined;
     if (striker !== undefined && this.monsters.has(striker)) this.auto.struck(striker, !e.dodged);
     // (G3.12) ในเมืองมีแต่หุ่นวัดดาเมจ ซึ่งมีกรอบของตัวเอง
-    if (!this.town) this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId);
+    if (!this.town) this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId, isFieldBoss((this.link.state as FieldStateLike | undefined)?.monsters?.get(e.targetId)?.typeId ?? ""));
     // (G8.42) มอนตีเรา (รวมหลบได้) หรือลูกและไฟไหม้ของเราเพิ่งโดนมอน = ยังสู้อยู่
     if (!this.town && (e.targetId === this.link.sessionId || (e.targetKind === "monster" && this.actionActors.get(e.actionId) === this.link.sessionId))) this.warpCalm.fought(performance.now());
     if(e.knife && this.actionActors.get(e.actionId)===this.link.sessionId)this.world.knifeContact?.(e.targetId,e.knife);

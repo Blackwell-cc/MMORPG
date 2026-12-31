@@ -27,6 +27,9 @@ function icon(e: Element, parent: HTMLElement): HTMLImageElement {
   return img;
 }
 
+/** (G12.35) ชื่อยาวแบบบอส: มือถือย่อคำว่าแพ้และต้านเป็นลูกศร ชื่อจึงไม่ถูกตัด (mobile.css) · ไม่นับสระและวรรณยุกต์ที่ไม่กินที่ */
+export const longName = (name: string): boolean => name.replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/g, "").length > 12;
+
 export class MonsterPanel {
   readonly root: HTMLElement;
   private readonly name: HTMLElement;
@@ -147,6 +150,7 @@ export class MonsterPanel {
       this.colorKey = v.nameColor;
       this.root.style.setProperty("--mp-name", v.nameColor);
     }
+    if (this.texts.get(this.name) !== v.name) this.root.toggleAttribute("data-long", longName(v.name));
     this.text(this.name, v.name);
     this.text(this.lv, `Lv ${v.level}`);
     this.hpFill.style.width = `${(v.hpPct * 100).toFixed(1)}%`;

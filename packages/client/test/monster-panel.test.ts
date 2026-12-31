@@ -5,11 +5,13 @@ import { readFileSync } from "node:fs";
 import { hudLayout } from "../src/art/hud/v34-layout.ts";
 import { ARCHER_SKILL_ELEMENT, ELEMENTS, ELEMENT_EDGE_MULTIPLIER, elementMultiplier } from "@upclass/shared/rules/elements.ts";
 import { ARCHER_PATHS, archerElement } from "../src/logic/archer-skills.ts";
-import { HERO_TOP_PX, NOTICE_ROWS_MAX, noticeRow, MONSTER_PANEL_IDLE_MS, MONSTER_PANEL_SIZE, MonsterPanelTracker, elementRow, elementTip, monsterPanelPlace, noticeTop, resistOf, type PanelMonster } from "../src/logic/monster-panel.ts";
+import { BOSS_PANEL_HOLD_MS, HERO_TOP_PX, NOTICE_ROWS_MAX, noticeRow, MONSTER_PANEL_IDLE_MS, MONSTER_PANEL_SIZE, MonsterPanelTracker, elementRow, elementTip, monsterPanelPlace, noticeTop, resistOf, type PanelMonster } from "../src/logic/monster-panel.ts";
 import { LEVEL_GAP_BASE, LEVEL_GAP_STEPS, levelGapColor } from "../src/logic/level-color.ts";
 import { monsterNameColor, setMonsterLabelLevel } from "../src/art/world/monster-mark.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { textWidth } from "./font-width.ts";
+import { longName } from "../src/ui/monster-panel.ts";
+import { FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { TH } from "../src/logic/text-th.ts";
 import { blockRects, overlaps } from "../src/art/hud/v34-layout.ts";
 import { HUD_PERCENT } from "../src/art/hud/hud-math.ts";
@@ -110,6 +112,33 @@ test("สลับเป้า: กรอบเปลี่ยนเป็นต
   assert.deepEqual(v.shield, { now: 30, max: 60, pct: 0.5 });
 });
 
+test("G12.35 สู้บอสอยู่ มอนเล็กที่โดนลูกหลงไม่แย่งกรอบ · เลิกตีบอสหรือบอสล้มแล้วสลับได้ตามเดิม", () => {
+  const boss: PanelMonster = { ...SLIME, id: "boss-1", typeId: FIELD_BOSSES[0]!.type.typeId, hp: 900, maxHp: 1000 };
+  const t = new MonsterPanelTracker();
+  t.hit({ targetId: "boss-1", targetKind: "monster" }, 0, true, true);
+  t.hit({ targetId: "g-1", targetKind: "monster" }, 1, true);
+  assert.equal(t.view(2, world(boss, GOBLIN), ME, "cleric")!.id, "boss-1");
+  // ไม่ได้ตีบอสครบเวลา = กำลังสู้ตัวเล็กจริง
+  t.hit({ targetId: "g-1", targetKind: "monster" }, BOSS_PANEL_HOLD_MS, true);
+  assert.equal(t.view(BOSS_PANEL_HOLD_MS + 1, world(boss, GOBLIN), ME, "cleric")!.id, "g-1");
+  // ตีบอสอีกครั้ง กรอบกลับมาที่บอสทันที
+  t.hit({ targetId: "boss-1", targetKind: "monster" }, 5000, true, true);
+  assert.equal(t.view(5001, world(boss, GOBLIN), ME, "cleric")!.id, "boss-1");
+  // บอสล้ม: ตัวถัดไปขึ้นได้เลย
+  assert.equal(t.view(5002, world({ ...boss, hp: 0, mode: "dead" }, GOBLIN), ME, "cleric"), undefined);
+  t.hit({ targetId: "g-1", targetKind: "monster" }, 5003, true);
+  assert.equal(t.view(5004, world(GOBLIN), ME, "cleric")!.id, "g-1");
+});
+
+test("G12.35 มือถือ: ตัวเลขเลือดบอสอยู่เหนือเส้นโล่ · ชื่อบอสทุกตัวใช้แถวลูกศร ชื่อจึงไม่ถูกตัด", () => {
+  const css = readFileSync(new URL("../src/ui/mobile.css", import.meta.url), "utf8");
+  const z = (cls: string) => Number(new RegExp(`\\.touch-ui \\.${cls}\\{[^}]*z-index:(\\d+)`).exec(css)?.[1] ?? 0);
+  assert.ok(z("mp-num") > z("mp-sh"), `${z("mp-num")} > ${z("mp-sh")}`);
+  for (const b of FIELD_BOSSES) assert.ok(longName(b.type.name), b.type.name);
+  assert.ok(!longName("กอบลินฝึกหัด"));
+  assert.match(css, /\.mpanel\[data-long\] \.mp-w\{font-size:0\}/);
+});
+
 test("G15.37 แถวธาตุเป็นสัญลักษณ์: มอนแพ้/ต้านธาตุอะไร ตัวคูณจริงจาก ELEMENT_EDGE_MULTIPLIER · Novice/Warrior ก็เห็น", () => {
   for (const m of ELEMENTS) {
     const r = elementRow(m);
@@ -164,7 +193,7 @@ test("ตราธาตุเดิมของ Codex มีครบทุก�
   const mark = readFileSync(new URL("../src/art/world/monster-mark.ts", import.meta.url), "utf8");
   for (const e of ELEMENTS) assert.match(mark, new RegExp(`\\b${e}: new URL`), e);
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
-  assert.match(scene, /this\.monsterTrack\.hit\(e, performance\.now\(\), this\.actionActors\.get\(e\.actionId\) === this\.link\.sessionId\)/);
+  assert.match(scene, /this\.monsterTrack\.hit\(e, performance\.now\(\), this\.actionActors\.get\(e\.actionId\) === this\.link\.sessionId, isFieldBoss\(/);
   assert.match(scene, /this\.updateMonsterPanel\(now, state\)/);
   assert.match(scene, /this\.monsterPanel\?\.destroy\(\)/);
   const ui = readFileSync(new URL("../src/ui/monster-panel.ts", import.meta.url), "utf8");

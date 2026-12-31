@@ -840,6 +840,7 @@ const REJECT_REASONS: Record<string, string> = {
   "too-far": "เป้าอยู่ไกลเกินไป",
   "out-of-range": "เป้าอยู่ไกลเกินไป",
   "no-target": "ไม่มีเป้าให้ตี",
+  "mage-no-target": "ไม่มีเป้าในระยะ หรือมีสิ่งกีดขวาง",
   "invalid-target": "เป้านี้ตีไม่ได้",
   dead: "ตัวละครหมดแรงอยู่",
   "getting-up": "กำลังลุกขึ้น",
