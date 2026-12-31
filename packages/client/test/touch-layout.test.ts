@@ -319,6 +319,7 @@ test("สไตล์มือถือทุกกฎอยู่ใต้ค�
     const ok = /^(html)?\.(touch-ui|tp-portrait|tp-landscape|tp-short|tp-narrow|win-open|fold-quests)\b|\.(touch|tch)-|^\.tf-|^\.wmap-pan|^@|^(from|to|\d+%)/;
     const loose: string[] = [];
     for (const m of css.matchAll(/(?:^|[{};])\s*([^{};]+)\{/g)) {
+      if (m[1]!.trim().startsWith("@")) continue; // เงื่อนไขขนาดจอมีลูกน้ำได้ กฎข้างในตรวจเองทีละข้อ
       const parts: string[] = [];
       let depth = 0, cur = "";
       for (const c of m[1]!.trim()) {
