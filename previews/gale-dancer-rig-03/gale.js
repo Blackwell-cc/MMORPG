@@ -11,7 +11,7 @@ const pieces={
  head:'M86 3H980V646H736L704 655L640 649L585 631L525 634L479 656L401 619L311 683H86Z',
  mask:'M391 186Q454 271 555 250L572 256Q556 207 604 184Q587 257 626 287Q688 340 686 407L699 466L664 446Q572 450 516 421L493 413L460 407L416 384Q460 411 457 397L415 379Q397 365 389 342L423 355Q388 340 374 294Q391 313 420 311Q394 287 390 255Z',
  cord:'M477 406L500 420L473 455Q443 496 323 529L316 559L286 582L300 675L183 671L178 623L106 613L114 503L237 498L277 492Q317 417 431 383L449 401Q349 411 317 481Q392 485 477 406Z',
- silk:'M36 678L250 678Q360 720 440 687L481 711L409 804L367 864L337 980L310 1035L212 1105L207 1130L33 1004Z',
+ silk:'M36 678L250 678Q360 720 440 687L481 711L391 793L360 848L323 936L287 994L222 1080L240 1112L33 1004Z',
  tunic:'M519 637L583 629L701 648L746 666L732 784L714 824L761 942L762 974L725 945L702 1014L664 1011Q587 1104 483 1171L503 1094L356 1188L411 1097L465 1019L528 921L515 897L548 870L537 830L544 786L522 731Z',
  hem:'M526 898L650 920Q658 983 628 1052L488 1169L502 1093L351 1188L378 1109L466 1006Z',
  collar:'M421 639Q468 679 542 660Q606 662 600 719L568 744L524 725L474 749L499 717Q408 719 421 639Z',
@@ -105,11 +105,12 @@ function lowerG(c,b,near,k,r){
   p('M-23 40Q-12 36 22 38',null,'#2e1d23',3)
  },-90)
  joint(c,b.ankle,()=>{
-  if(near&&!r.moving)stamp(c,'foot',429,1404,.328)
+  if(near&&!r.moving&&!(r.blade&&b.ankle.a>4))stamp(c,'foot',429,1404,.328)
   else stamp(c,'toeR',694,1389,.318,0,r.moving?.295:.34)
  })
  joint(c,b.knee,()=>{
-  c.rotate(Math.min(.37,Math.max(-.37,(b.ankle.a-b.knee.a+90)*.008)))
+  const hinge=(b.ankle.a-b.knee.a+90)*RAD
+  c.rotate(Math.min(.37,Math.max(-.37,Math.atan2(Math.sin(hinge),Math.cos(hinge))*.458)))
   if(!near)c.scale(-1,1)
   const {p,g}=brush(c)
   p('M-25 -7Q1 -4 25 -8L27 14L16 20L-7 24L-28 13Z',g(-24,0,28,0,'#251524','#513845','#281820'),'#21151c',3)
@@ -120,12 +121,18 @@ function upperG(c,r,key,k){
  const b=r[key],near=key==='right'
  if(k.gloves==='none')under(c,b,'lower')
  else if(k.gloves==='assassin')bracer(c,art,b)
- else joint(c,b.elbow,()=>{
+ else if(near||!r.crossArm)foreG(c,b,near)
+ armSleeveG(c,b,near,k)
+}
+function foreG(c,b,near){
+ joint(c,b.elbow,()=>{
   const {p,g}=brush(c)
   p('M-16 -7Q0 -19 17 -7L16 44Q5 51 -15 46L-19 23Z',g(-17,7,18,8,'#281725','#503437','#241722'),'#21131b',3)
   if(!near)c.scale(-1,1)
   stamp(c,'cuff',433,857,.31,-24)
  },-90)
+}
+function armSleeveG(c,b,near,k){
  if(k.body==='none')under(c,b,'upper')
  else if(k.body!=='gale'){
    joint(c,b.shoulder,()=>{
@@ -141,16 +148,37 @@ function upperG(c,r,key,k){
    p('M-17 -4Q-9 -14 6 -8L-4 0L2 -1L-14 8Z','#127180',null)
  },-90)
 }
+// Absolute direction of the unrotated blade, measured from the handle.
+function bAngle(key,feather){
+ return feather?(key==='right'?128:52):(key==='right'?50:117)
+}
 function graspG(c,r,key,k){
  const near=key==='right',weapon=k[key],feather=weapon==='feather'
  const held=weapon!=='none'
- const turn=feather?(near?27:99)*r.grip:(near?105:37)*r.grip
+ const turn=r.blade ? r.blade[key]-bAngle(key,feather)-r[key].hand.a : feather?(near?27:99)*r.grip:(near?105:37)*r.grip
  joint(c,r[key].hand,()=>{
   if(held){
     c.save();c.rotate(turn*RAD)
     if(feather){
       if(!near)c.scale(-1,1)
-      stamp(c,'feather',374,994,.318)
+      if(!near&&r.ready){
+       // The ring turns into view at the butt of the grip as the thumb rolls over it.
+       c.save()
+       c.rotate(128*RAD)
+       c.beginPath();c.rect(3+25*r.ready,-48,156,96);c.clip()
+       c.rotate(-128*RAD)
+       stamp(c,'feather',374,994,.318)
+       c.restore()
+      }else stamp(c,'feather',374,994,.318)
+      if(!near&&r.ready){
+       c.scale(-1,1);c.rotate(52*RAD)
+       c.globalAlpha*=r.ready
+       const {p,g}=brush(c)
+       p('M-39 0L36 0',null,'#25151a',12)
+       p('M-39 0L36 0',null,'#c79857',6)
+       p('M-37 -13A13 13 0 1 0 -37 13A13 13 0 1 0 -37 -13Z',g(-30,-12,-30,12,'#ffdb89','#a45b27','#ffe3a3'),'#382024',2.5)
+       p('M-37 -7A7 7 0 1 0 -37 7A7 7 0 1 0 -37 -7Z','#25151a','#fbe39d',1.5)
+      }
     }else{
       const cx=near?306:842
       brush(c).p(near?'M-19 -12 L14 16':'M14 -15 L-9 17',null,'#362022',9)
@@ -176,10 +204,19 @@ function graspG(c,r,key,k){
 function torsoG(c,r,k){
  joint(c,r.chest,()=>{
   const {p,g}=brush(c)
+  if(r.blade&&k.body==='gale'){
+   // Continuous lining where the off-side sleeve opens as the shoulders turn.
+   p('M18 -97Q38 -105 53 -82L41 -57L25 -58Z',g(30,-94,35,-61,'#ffedd0','#d4a982','#683933'),'#40222a',3)
+   p('M32 -91L48 -81L43 -72L40 -79L39 -74Z','#0a6a78',null)
+  }
   if(k.body==='none'){p('M-51 -93Q-25 -117 0 -102Q29 -115 51 -94L45 -33L49 5L-1 17L-50 6L-44 -28Z',g(-35,-80,38,-31,'#986347','#f7d6a0','#b08559'),'#422923',3)}
   else if(k.body==='gale'){
    p('M-51 -93Q-25 -108 -16 -106L36 -98Q60 -91 50 -76L38 -42L34 -13L-34 -12L-38 -42L-49 -65Z',g(-30,-72,39,-22,'#8c634d','#ffe9ca','#bd8b6b'),'#291927',3)
    p('M-32 -35L29 -34L61 40L24 25L6 20L-61 42Z',g(-38,-5,39,24,'#09505a','#142135','#03404f'),'#241822',3)
+   if(r.blade){
+    p('M-48 -85Q-38 -95 -28 -95L-21 -40L-38 -37Z',g(-50,-78,-25,-47,'#4e3532','#b68559','#ffecce'),'#341c1d',2)
+    p('M-45 -79L-28 -88L-22 -76L-40 -48L-41 -66L-34 -75Z','#13656b',null)
+   }
    stamp(c,'tunic',613,994,.344,0,.324)
    c.save();c.translate(23,-25);c.rotate(-r.fold*.013)
    stamp(c,'knot',680,919,.341,0,.324);c.restore()
@@ -191,7 +228,7 @@ function torsoG(c,r,k){
 }
 function renderG(c,who,k,r,x,y,size,facing,joints=false){
  c.save();c.translate(x,y);c.scale(size*facing,size);c.imageSmoothingQuality='high'
- c.drawImage(art.shadow,-171,-34,355,69)
+ c.drawImage(art.shadow,(r.shadowX||0)-171,-34,355,69)
  if(k.cape!=='none')joint(c,r.chest,()=>{
    c.translate(-34,-88)
    c.rotate((-r.cape-r.chest.a*.7)*RAD)
@@ -199,12 +236,17 @@ function renderG(c,who,k,r,x,y,size,facing,joints=false){
    else c.drawImage(art.partsAtlas,465,44,325,370,-134,-19,186,208)
  })
  upperG(c,r,'left',k)
- graspG(c,r,'left',k)
+ if(!r.leadLeft)graspG(c,r,'left',k)
  joint(c,r.root,()=>brush(c).p('M-47 -9Q-3 -23 44 -11L43 13L13 37L-9 36L-47 21Z','#31202b','#20141c',3))
  lowerG(c,r.far,false,k,r)
  lowerG(c,r.near,true,k,r)
  joint(c,r.neck,()=>brush(c).p('M-21 -14 Q-3 -20 19 -11 L22 20 Q2 31 -22 16Z','#d8a18a','#35222a',2.5))
  torsoG(c,r,k)
+ if(r.leadLeft){
+  if(r.crossArm)foreG(c,r.left,false)
+  // Forward wrist clears the torso while the upper arm stays on the far side.
+  graspG(c,r,'left',k)
+ }
  upperG(c,r,'right',k)
  joint(c,r.chest,()=>{
    if(k.body==='gale')stamp(c,'collar',613,994,.348,0,.324)
