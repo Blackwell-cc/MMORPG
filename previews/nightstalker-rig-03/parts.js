@@ -192,7 +192,18 @@ function legs(c,r){
       p('M-23 -9L20 -9L24 54L-23 55Z',g(-26,4,23,8,'#231b29','#54404d','#231924'))
       p('M-27 -14Q0 -7 26 -14L27 0Q0 8 -27 0Z',g(-28,0,27,2,'#59413f','#bd9684','#f4dbca','#74534c'),'#25151d',2.6)
     },-90)
-    joint(c,leg.ankle,()=>{
+    // In motion both toes point along positive rig X. The actor handles facing.
+    // Keep the original front-view boot at rest, and keep the existing far ankle.
+    if(leg===r.near && state.gait!=='idle'){
+      const ankle=leg.ankle
+      // Limit toe drop by the clearance above the planted sole (22 rig units).
+      const clearance=Math.max(0,-ankle.y-22)
+      const pitch=Math.min(ankle.a,32,Math.asin(Math.min(1,clearance/60))/rad)
+      joint(c,{...ankle,a:pitch},()=>{
+        c.scale(.94,1)
+        farFoot(c,732,1154)
+      })
+    }else joint(c,leg.ankle,()=>{
       if(leg===r.near)nearFoot(c,464,1154)
       else farFoot(c,732,1149)
     })
