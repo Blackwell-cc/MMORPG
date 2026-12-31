@@ -234,8 +234,9 @@ test("G4.45 เลเวลห่างจนได้ไม่เต็ม: ก
   assert.equal(at(10, 6), undefined, "ต่ำกว่า 4 ยังเต็ม");
   assert.equal(at(undefined, 1), undefined, "ยังไม่รู้เลเวลเรา ไม่เดา");
   assert.deepEqual(at(20, 12), { exp: 40, drop: 100 });
-  assert.deepEqual(at(30, 18), { exp: 10, drop: 50 });
-  assert.deepEqual(at(30, 15), { exp: 0, drop: 0 });
+  assert.deepEqual(at(30, 18), { exp: 10, drop: 80 });
+  assert.deepEqual(at(30, 15), { exp: 0, drop: 65 });
+  assert.deepEqual(at(50, 1), { exp: 0, drop: 40 });
   assert.deepEqual(at(5, 25), { exp: 10, drop: 100 });
   // แถบ HP กว้าง 300 − ขอบ 20 − เส้นกรอบ 4 − เส้นแถบ 2 · เลข HP ชิดซ้าย 6 เมื่อมีข้อความนี้ ข้อความชิดขวา 5
   const bar = MONSTER_PANEL_SIZE.w - 26;

@@ -118,7 +118,7 @@ test("(G4.27) มอนที่เลเวลต่ำกว่าผู้เ
     const { room } = await makeRoom(colyseus, { slimes: [{ x: 1100, y: 800 }], spawn: { x: 1000, y: 800 } });
     const a = await join(colyseus, room, key, "Gap");
     room.monster(SLIME)!.state.hp = 1;
-    room.rng = () => 0; // ทุกแถวของตารางดรอปชนะ: ไม่มีของ = เพราะเลเวลห่างเท่านั้น
+    room.rng = () => 0; // ทุกการสุ่มชนะ: ของต้องตกทุกเลเวล
     await basicHit(room, a);
     await until(() => a.rewards.length === 1, `รางวัลของ Lv ${level}`);
     const r = a.rewards[0]!;
@@ -126,8 +126,8 @@ test("(G4.27) มอนที่เลเวลต่ำกว่าผู้เ
     await room.settleSaves();
     const saved = await services.save.loadOrCreatePlayer(key, "Gap");
     assert.deepEqual([saved.level, saved.exp], [level, exp], `บันทึกของ Lv ${level}`);
-    // (G4.44) ต่ำกว่าเรา 15 ขึ้นไป ไม่มีของตก
-    assert.equal(room.state.drops.size, expPct === 0 ? 0 : 1, `ของตกของ Lv ${level}`);
+    // (G4.54) ต่ำกว่าเรา 15 ขึ้นไป ไม่ได้ EXP แต่ของยังตกได้
+    assert.equal(room.state.drops.size, 1, `ของตกของ Lv ${level}`);
     await a.sdk.leave();
   }
 });

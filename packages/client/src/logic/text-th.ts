@@ -190,7 +190,7 @@ export const TH = {
     chatExp: (n: number, pct?: number, job?: number, above?: boolean) =>
       `ได้รับ ${n} Base EXP${job ? ` · ${job} Job EXP` : ""}${pct ? ` (มอนเลเวล${above ? "สูง" : "ต่ำ"}กว่าเรา ได้ ${pct}%)` : ""}`,
     /** (G4.45) เลเวลห่างจนได้ 0: บอกเหตุผลแทนเลข EXP */
-    chatNoReward: "มอนเลเวลต่ำกว่าเรามากเกินไป ไม่ได้ EXP และของ",
+    chatNoReward: "มอนเลเวลต่ำกว่าเรามาก ไม่ได้ EXP · ของยังดรอปได้แต่ยากขึ้น",
     /** (G4.45) บนแถบ HP ของกรอบมอน แสดงเฉพาะเมื่อได้ไม่เต็ม */
     gapExp: (pct: number) => `EXP ${pct}%`,
     gapDrop: (pct: number) => ` · ของ ${pct}%`,

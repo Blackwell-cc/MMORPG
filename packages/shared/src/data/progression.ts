@@ -32,8 +32,10 @@ export const EXP_TO_NEXT: readonly number[] = [
 
 /**
  * (G4.44 เจ้าของเลือกแบบ A 30 ธ.ค. 2026 · coord/balance-proposal-v3.md) เลเวลห่างจากมอนได้ EXP และของกี่เปอร์เซ็นต์
- * diff = เลเวลมอน − เลเวลเรา · แถวแรกที่ diff >= from · มอนต่ำกว่าเรา 15 ขึ้นไปไม่ได้อะไรเลย
+ * diff = เลเวลมอน − เลเวลเรา · แถวแรกที่ diff >= from · มอนต่ำกว่าเรา 15 ขึ้นไปไม่ได้ EXP
  * แถวมอนสูงกว่าปิดการพาเก็บเลเวลในปาร์ตี้ (คิดรายคน) · ของดรอปเต็มจนมอนต่ำกว่า 10 เพราะมอนสูงสุดในเกมคือ Lv 42
+ * (G4.54 เจ้าของสั่ง 31 ธ.ค. 2026) ของดรอปยากขึ้นตามระยะห่าง แต่ไม่เป็น 0: คนเลเวลสูงต้องกลับไปหาของแมพต้นได้
+ * ขั้นต่ำ 40% เพราะคนเลเวลสูงฆ่ามอนแมพต้นเร็วกว่าราว 2 เท่า จึงได้ของต่อนาทีใกล้คนเลเวลพอดี
  */
 export interface LevelGap { exp: number; drop: number }
 export const LEVEL_GAP: readonly (LevelGap & { from: number })[] = [
@@ -43,8 +45,10 @@ export const LEVEL_GAP: readonly (LevelGap & { from: number })[] = [
   { from: -4, exp: 100, drop: 100 },
   { from: -7, exp: 70, drop: 100 },
   { from: -10, exp: 40, drop: 100 },
-  { from: -14, exp: 10, drop: 50 },
-  { from: -Infinity, exp: 0, drop: 0 },
+  { from: -14, exp: 10, drop: 80 },
+  { from: -19, exp: 0, drop: 65 },
+  { from: -29, exp: 0, drop: 50 },
+  { from: -Infinity, exp: 0, drop: 40 },
 ];
 /** เปอร์เซ็นต์ EXP และของที่ผู้เล่นเลเวลนี้ได้จากมอนเลเวลนั้น */
 export function levelGap(playerLevel: number, monsterLevel: number): LevelGap {
