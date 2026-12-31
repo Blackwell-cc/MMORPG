@@ -4,6 +4,7 @@
 // ?name=... ตั้งชื่อบนหัว
 // ?art=0   ใช้รูปทรงชั่วคราวแทนภาพจริง
 import "./art/steady-canvas.ts"; // (G9.106) ต้องมาก่อนทุกไฟล์ที่สร้างผืนผ้าใบ
+import "./ui/archer-ii.css";
 import { initTouchUi } from "./ui/touch-ui.ts";
 initTouchUi(); // (G15.51) จอสัมผัส: คลาสและตัวแปรของสไตล์มือถือ ก่อนวาดหน้าใด ๆ
 import { requireAccount, accountStatus, accountPost, playingSlot, settingsPost } from "./logic/account.ts";

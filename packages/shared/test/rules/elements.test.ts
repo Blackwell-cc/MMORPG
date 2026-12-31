@@ -57,7 +57,9 @@ test("Archer: ธาตุตามสายสกิล · ลูกธนู�
   assert.equal(attackElementOf({ jobId: "archer", moveId: "archer.rain" }), "fire");
   assert.equal(attackElementOf({ jobId: "archer", moveId: "archer.thorns" }), "plant");
   assert.equal(attackElementOf({ jobId: "archer", moveId: "archer.basic", burst: true }), "fire");
-  assert.equal(Object.keys(ARCHER_SKILL_ELEMENT).length, 12);
+  // (G5.205) คลาส 1 สิบสองท่า · ท่ากดใช้ของคลาส 2 (ยังล็อก) อีกสิบสอง
+  assert.equal(Object.keys(ARCHER_SKILL_ELEMENT).filter((id) => !/^archer\.(?:drake|night)/.test(id)).length, 12);
+  assert.equal(Object.keys(ARCHER_SKILL_ELEMENT).length, 24);
 });
 
 test("Mage: ธาตุจากรหัสสกิล · ตีปกติ = ธรรมดา", () => {

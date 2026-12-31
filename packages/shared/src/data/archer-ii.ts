@@ -1,0 +1,43 @@
+// Separate IDs and loadouts. Never reinterpret a saved Archer rank as an advanced skill.
+// G5.200: read-only on every realm. No unlock from save, URL or a client message.
+// G5.11 must replace this with authoritative progression and saved ranks before opening.
+export const archerIIPlayable = false;
+export type ArcherPath = "drake" | "night";
+export interface AdvancedShot {
+  id:string; name:string; type:string; cost:number; cd:number; desc:string; value:string; rank:number; ms:number; index:number; requirement:string;
+}
+export const paths: Record<ArcherPath, readonly AdvancedShot[]> = {
+  drake: [
+    {"id":"archer.drakeFang","name":"ศรเขี้ยวมังกร","requirement":"Archer · ศรผ่าแนว Lv. 5","type":"active","cost":19,"cd":1500,"desc":"ยิงทะลุแนวศัตรู เกิดคมลมแยกออกสองข้าง แต่ละตัวโดนคมลมได้ครั้งเดียวและรับ 1 รอยร้าว","value":"315% · คมลม 75% · 7 ตัว","rank":10,"ms":820,"index":0},
+    {"id":"archer.drakePierce","name":"แรงทะลวง","requirement":"Archer · ปีกหนุนศร Lv. 5\nศรเขี้ยวมังกร Lv. 5","type":"passive","cost":0,"cd":0,"desc":"ยิ่งทะลุหลายตัว ศรยิ่งแรงขึ้น มีผลกับศรผ่าแนว ศรเขี้ยวมังกร และศรมังกรผ่าเวหา","value":"+10% ต่อตัว · สูงสุด 30%","rank":5,"ms":0,"index":1},
+    {"id":"archer.drakeSky","name":"ศรมังกรผ่าเวหา","requirement":"Archer · ศรพายุเวหา Lv. 5\nศรเขี้ยวมังกร Lv. 5\nแรงทะลวง Lv. 5","type":"ultimate","cost":38,"cd":10000,"desc":"น้าวสุดสาย ปล่อยเงามังกรฟ้ากวาดเป็นแนวกว้าง ระเบิดรอยร้าวที่ครบ 3 ชั้นเพื่อสร้างดาเมจเพิ่ม","value":"620% · แตก +150% · 10 ตัว","rank":5,"ms":1020,"index":2},
+    {"id":"archer.drakeFlare","name":"ศรเพลิงปะทุ","requirement":"Archer · ศรตีตรา Lv. 5","type":"active","cost":21,"cd":2000,"desc":"ระเบิดเมื่อกระทบแล้วปะทุซ้ำหลัง 0.45 วิ ทำงานร่วมกับศรตีตราและเชื้อใต้เถ้า เพิ่ม 1 รอยร้าวต่อชุด","value":"235% + 110% · 6 ตัว","rank":10,"ms":700,"index":3},
+    {"id":"archer.drakeBlood","name":"เลือดมังกรเดือด","requirement":"Archer · เชื้อใต้เถ้า Lv. 5\nศรเพลิงปะทุ Lv. 5","type":"passive","cost":0,"cd":0,"desc":"โจมตีด้วยไฟแรงขึ้นเมื่อศัตรูติดตราไฟของตัวเอง ตราสว่างขึ้นพร้อมประกายเกล็ดมังกร","value":"ดาเมจไฟ +20%","rank":5,"ms":0,"index":4},
+    {"id":"archer.drakeCataclysm","name":"มังกรถล่มพิภพ","requirement":"Archer · เพลิงส่งท้าย Lv. 5\nศรเพลิงปะทุ Lv. 5\nเลือดมังกรเดือด Lv. 5","type":"ultimate","cost":43,"cd":14000,"desc":"ศรเพลิงตก 3 ระลอกแล้วระเบิดปิดท้าย ระเบิดรอยร้าวครบ 3 ชั้นในจังหวะสุดท้าย","value":"150% × 3 + 280% · 10 ตัว|รอยร้าว +150%","rank":5,"ms":1100,"index":5},
+    {"id":"archer.drakeVine","name":"ศรเถาวัลย์ล่าเหยื่อ","requirement":"Archer · หนามบานสะพรั่ง Lv. 5","type":"active","cost":20,"cd":3000,"desc":"ดึงศัตรูเข้าหาจุดกระทบ ลดความเร็ว 2 วิ และสร้าง 1 รอยร้าว บอสต้านการดึงแต่ยังรับดาเมจ","value":"230% · ช้าลง 40% · 6 ตัว","rank":10,"ms":845,"index":6},
+    {"id":"archer.drakeScales","name":"เกล็ดคืนชีพ","requirement":"Archer · น้ำค้างเลี้ยงชีพ Lv. 5\nศรเถาวัลย์ล่าเหยื่อ Lv. 5","type":"passive","cost":0,"cd":5000,"desc":"สกิลพืชโดน 3 ตัวขึ้นไปในชุดเดียว ฟื้น HP และ MP หนึ่งครั้ง เกล็ดแสงจะลอยกลับมาหาผู้ยิง","value":"ฟื้น HP 3% · MP +5","rank":5,"ms":0,"index":7},
+    {"id":"archer.drakeRoots","name":"พันธนาการมังกรบรรพกาล","requirement":"Archer · รากโอบกาย Lv. 5\nศรเถาวัลย์ล่าเหยื่อ Lv. 5\nเกล็ดคืนชีพ Lv. 5","type":"ultimate","cost":40,"cd":15000,"desc":"รากไม้ตรึงและบีบรัดศัตรู 4 ครั้ง ระเบิดรอยร้าวครบ 3 ชั้น พร้อมสร้างโล่ให้ตัวเอง 5 วิ","value":"135% × 4 · แตก +150% · 10 ตัว|ตรึง 2.5 วิ · โล่ 16% HP","rank":5,"ms":710,"index":8},
+    {"id":"archer.drakeEye","name":"เนตรมังกร","requirement":"Archer · เนตรเวหา Lv. 5\nศรเขี้ยวมังกร Lv. 5 หรือ ศรเพลิงปะทุ Lv. 5 หรือ ศรเถาวัลย์ล่าเหยื่อ Lv. 5","type":"passive","cost":0,"cd":0,"desc":"เพิ่มโอกาสคริติคอลและความแม่นยำ เมื่อศัตรูมีรอยร้าวครบ 3 ชั้น จะเพิ่มดาเมจคริติคอลด้วย","value":"คริ +5% · แม่นยำ +10%|ดาเมจคริ +15%","rank":5,"ms":0,"index":9},
+    {"id":"archer.drakeBreak","name":"ทะลวงเกล็ด","requirement":"Archer · หมายหัว Lv. 5\nเนตรมังกร Lv. 5","type":"passive","cost":0,"cd":0,"desc":"เมื่อหมายหัวทำงานครบ 4 ชุด เพิ่ม 1 รอยร้าวและเจาะเกราะให้ผู้ยิง 4 วิ หลายดอกนับเป็นชุดเดียว","value":"เจาะเกราะ 15% · 4 วิ","rank":5,"ms":0,"index":10},
+    {"id":"archer.drakeSeal","name":"ปลดผนึกมังกร","requirement":"Archer · ชีพจรนักล่า Lv. 5\nแรงทะลวง Lv. 5 หรือ เลือดมังกรเดือด Lv. 5 หรือ เกล็ดคืนชีพ Lv. 5","type":"buff","cost":35,"cd":30000,"desc":"เพิ่มพลังและความเร็วโจมตี ระหว่างบัฟยิงปกติโดนครบทุก 3 นัด จะสร้าง 1 รอยร้าว","value":"โจมตี +20% · เร็ว +15%|นาน 12 วิ","rank":5,"ms":0,"index":11}
+  ],
+  night: [
+    {"id":"archer.nightVolley","name":"ศรจันทร์ไล่วิญญาณ","requirement":"Archer · สามศรไล่เงา Lv. 5","type":"active","cost":19,"cd":1500,"desc":"ยิงหน้าไม้ 3 ดอกใส่เป้าหมายหลัก แต่ละดอกแยกเงาไล่ล่าศัตรูใกล้เคียง รวมสูงสุด 5 ตัว","value":"120% × 3 · เงา 75%","rank":10,"ms":700,"index":0},
+    {"id":"archer.nightEcho","name":"เงาตามศร","requirement":"Archer · ปีกหนุนศร Lv. 5\nศรจันทร์ไล่วิญญาณ Lv. 5","type":"passive","cost":0,"cd":600,"desc":"เมื่อโจมตีติดคริติคอล มีโอกาสยิงลูกดอกเงาซ้ำอีกครั้ง ลูกดอกเงาเรียกตัวเองซ้ำไม่ได้","value":"โอกาส 35% · ยิงซ้ำ 140%","rank":5,"ms":0,"index":1},
+    {"id":"archer.nightExecution","name":"จันทราพิฆาต","requirement":"Archer · ศรพายุเวหา Lv. 5\nศรจันทร์ไล่วิญญาณ Lv. 5\nเงาตามศร Lv. 5","type":"ultimate","cost":40,"cd":11000,"desc":"สร้างเงา 2 ร่าง ยิงประสาน 5 ครั้งใส่ศัตรูสูงสุด 8 ตัว ปิดท้ายด้วยคมจันทร์ระเบิดตราที่ครบ 3 ชั้น","value":"105% × 5 · ปิดท้าย 220%","rank":5,"ms":820,"index":2},
+    {"id":"archer.nightFlame","name":"ศรเพลิงทมิฬ","requirement":"Archer · ศรตีตรา Lv. 5","type":"active","cost":22,"cd":2200,"desc":"ฝังลูกดอกเพลิงดำ ระเบิดใน 0.5 วิ หรือทันทีเมื่อเป้าตาย โดนสูงสุด 5 ตัว เผาไหม้ต่ออีก 3 วิ","value":"220% + 140%|เผา 35% × 3","rank":10,"ms":600,"index":3},
+    {"id":"archer.nightSpark","name":"เชื้อเพลิงมรณะ","requirement":"Archer · เชื้อใต้เถ้า Lv. 5\nศรเพลิงทมิฬ Lv. 5","type":"passive","cost":0,"cd":1000,"desc":"เมื่อศัตรูที่เราจุดไฟตาย สะเก็ดไฟจะพุ่งไปเผาเป้าหมายใกล้เคียง ไม่ระเบิดต่อเป็นลูกโซ่","value":"สะเก็ด 130% · 4 ตัว","rank":5,"ms":0,"index":4},
+    {"id":"archer.nightEclipse","name":"รัตติกาลผลาญ","requirement":"Archer · เพลิงส่งท้าย Lv. 5\nศรเพลิงทมิฬ Lv. 5\nเชื้อเพลิงมรณะ Lv. 5","type":"ultimate","cost":44,"cd":14000,"desc":"ยิงขึ้นฟ้าเรียกจันทร์สีเลือด ฝนลูกดอกเพลิงดำตก 3 ระลอก ระเบิดปิดท้ายใส่ศัตรูสูงสุด 10 ตัว","value":"145% × 3 · ระเบิด 285%","rank":5,"ms":780,"index":5},
+    {"id":"archer.nightTrap","name":"ศรหนามรัตติกาล","requirement":"Archer · หนามบานสะพรั่ง Lv. 5","type":"active","cost":21,"cd":3000,"desc":"ฝังกับดักหนาม 3 วิ โจมตี 4 ระลอกและลดความเร็วสูงสุด 6 ตัวต่อระลอก วางได้ครั้งละ 1 จุด","value":"170% + 60% × 4|ช้าลง 45%","rank":10,"ms":640,"index":6},
+    {"id":"archer.nightDrain","name":"รากสูบชีพ","requirement":"Archer · น้ำค้างเลี้ยงชีพ Lv. 5\nศรหนามรัตติกาล Lv. 5","type":"passive","cost":0,"cd":4000,"desc":"โจมตีศัตรูในกับดักหนามหรือสวนสังหารเพื่อฟื้น HP และ MP หนึ่งครั้งต่อรอบ แม้โดนหลายตัว","value":"ฟื้น HP 3% · MP +4","rank":5,"ms":0,"index":7},
+    {"id":"archer.nightGarden","name":"สวนสังหาร","requirement":"Archer · รากโอบกาย Lv. 5\nศรหนามรัตติกาล Lv. 5\nรากสูบชีพ Lv. 5","type":"ultimate","cost":42,"cd":15000,"desc":"รากไม้ตรึงและบีบรัดสูงสุด 10 ตัว ก่อนดอกหนามระเบิด บอสต้านการตรึงแต่ยังรับดาเมจและสูบชีพได้","value":"120% × 4 + 220%|ตรึง 2.5 วิ","rank":5,"ms":800,"index":8},
+    {"id":"archer.nightSight","name":"เนตรรัตติกาล","requirement":"Archer · เนตรเวหา Lv. 5\nศรจันทร์ไล่วิญญาณ Lv. 5 หรือ ศรเพลิงทมิฬ Lv. 5 หรือ ศรหนามรัตติกาล Lv. 5","type":"passive","cost":0,"cd":0,"desc":"อ่านจุดตายของเหยื่อ เพิ่มโอกาสคริติคอลและความเสียหายคริติคอลให้ทุกสายธาตุ","value":"คริ +10% · ดาเมจคริ +20%","rank":5,"ms":0,"index":9},
+    {"id":"archer.nightKill","name":"ลมหายใจสังหาร","requirement":"Archer · หมายหัว Lv. 5\nเนตรรัตติกาล Lv. 5","type":"passive","cost":0,"cd":0,"desc":"เมื่อหมายหัวครบ 4 ชุด การโจมตีหลักครั้งถัดไปภายใน 5 วิ ติดคริติคอลแน่นอนและสร้างดาเมจเพิ่ม","value":"คริ 100% · เพิ่ม 100% ATK","rank":5,"ms":0,"index":10},
+    {"id":"archer.nightVeil","name":"คืนไร้จันทร์","requirement":"Archer · ชีพจรนักล่า Lv. 5\nเงาตามศร Lv. 5 หรือ เชื้อเพลิงมรณะ Lv. 5 หรือ รากสูบชีพ Lv. 5","type":"buff","cost":35,"cd":30000,"desc":"เร่งความเร็วโจมตีและเพิ่มดาเมจคริติคอล ระหว่างบัฟ ยิงปกติโดนครบทุก 3 นัด เพิ่มตราอีก 1 ชั้น","value":"เร็ว +25% · คริแรง +30%|นาน 12 วิ","rank":5,"ms":0,"index":11}
+  ]
+};
+export function isPath(path:unknown): path is ArcherPath { return path==="drake" || path==="night" }
+export function pathSkill(path:unknown,id:unknown) {
+  if(archerIIPlayable && isPath(path)) return paths[path].find(s=>s.id===id && s.type!=="passive");
+}
+export const activeSlots = [0,2,3,5,6,8,11] as const;

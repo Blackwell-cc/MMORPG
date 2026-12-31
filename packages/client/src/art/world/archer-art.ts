@@ -1,3 +1,6 @@
+import * as PathUI from "../../ui/archer-ii.mjs";
+import * as PathFX from "./archer-ii-fx.mjs";
+const trialNight=import.meta.env?.VITE_UPCLASS_ARCHER_PATH==="nightstalker";
 import { StrideLean, leanStride } from "./stride-lean.ts";
 import { hasMain } from "../../logic/warrior-look.ts";
 import { forgeGlow } from "./forge-glow.ts";
@@ -30,9 +33,9 @@ import idle from "../../../playtest/archer.png?url";
 
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
-type Mark = Point & { nightShot?: boolean; at: number; angle: number; pierce?: boolean };
+type Mark = Point & { drakeShot?:boolean; nightShot?: boolean; at: number; angle: number; pierce?: boolean };
 type Body = { nightShot?: boolean; stride: StrideLean; burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; air?: number; start: number; rate: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
-type Shot = MageBoltEvent & { nightShot?: boolean; origin: Point; d: number; angle: number; last: number; started: number };
+type Shot = MageBoltEvent & { drakeShot?:boolean; nightShot?: boolean; origin: Point; d: number; angle: number; last: number; started: number };
 // Rooms without an Archer should not pay to load the animation bundle.
 type Rig = typeof import("./codex/archer/archer.mjs");
 let rig: Rig | undefined;
@@ -45,8 +48,8 @@ type NightRig = typeof import("./codex/nightstalker/nightstalker.mjs");
 let night: NightRig | undefined;
 let nightLoading: Promise<void> | undefined;
 let pendingPath = false;
-function loadPath() {
-  if (!nightLoading && import.meta.env?.VITE_UPCLASS_ARCHER_PATH === "nightstalker") {
+function loadPath(path="") {
+  if (!nightLoading && (path==="night"||import.meta.env?.VITE_UPCLASS_ARCHER_PATH === "nightstalker")) {
     pendingPath = true;
     nightLoading = import("./codex/nightstalker/nightstalker.mjs")
       .then(module => { night = module; })
@@ -210,7 +213,9 @@ export class ArcherArt {
     const outfit03 = classLayers(outfitLayers(img,bits,customHead?.key),bits);
     const images = { ...art, customHead:fittedHead(customHead, outfit03, "hood"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     const pose = rig.skeleton({kit, hero:{x:0,y:0,side:1}, targets:[], moving:false, time:0, gait:"jog", walked:0},0);
-    if (night && hasMain(bits)) {
+    const path=PathUI.mine(),drake=path==="drake"?PathFX.dragon():undefined;
+    if(drake&&hasMain(bits)){c.save();c.translate(194,498);drake.body(c,pose,1,1,0,false,false,0,0,true,null);c.restore()}
+    else if (night && (path==="night"||trialNight) && hasMain(bits)) {
       c.save();
       c.translate(194,498);
       night.body(c,pose,images,1,1,0,false,false,0,0,true,0);
@@ -237,7 +242,7 @@ export class ArcherArt {
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
     // (G2.17) ไม่มีเป้า = ยิงลม เล็งตาม e.angle
-    if (b) b.nightShot = !!night && e.moveId === ARCHER_BASIC.moveId;
+    if (b) b.nightShot = !!night && (trialNight||PathUI.pathOf(e.actorId)==="night") && (e.moveId===ARCHER_BASIC.moveId||e.moveId.startsWith("archer.night"));
     if (b && (e.targetId || (e.moveId===ARCHER_BASIC.moveId && e.angle !== undefined))) b.cast = { start, rate:eventRate(e), target:e.targetId ?? "", ...(e.targetId ? {} : { air:e.angle }), id:e.actionId, plant:e.moveId===SEED.id || e.moveId===THORNS.id, thorns:e.moveId===THORNS.id, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
@@ -259,11 +264,14 @@ export class ArcherArt {
     if (!t && !e.air) return;
     const a = e.air ?? aim(t!), angle = Math.atan2(a.y-e.y, a.x-e.x);
     const reach = Math.min(SHAFT,Math.hypot(a.x-e.x,a.y-e.y));
-    const nightShot = !!night && !e.fireArrow && !e.seedArrow && !e.thornArrow && e.arrowIndex === undefined;
+    const path=PathUI.pathOf(e.actorId);
+    const drakeShot=path==="drake"&&!e.fireArrow&&!e.seedArrow&&!e.thornArrow&&e.arrowIndex===undefined;
+    const nightShot = !!night && (trialNight||path==="night") && !e.fireArrow && !e.seedArrow && !e.thornArrow && e.arrowIndex === undefined;
     // Keep the shared launch hook in the same scope as the projectile for Drake Ranger.
     if (!e.fireArrow && !e.seedArrow && !e.thornArrow && !e.arrowIndex) this.flashes.push({ x:e.x,y:e.y,at:start,angle });
+    if(drakeShot)this.flashes[this.flashes.length-1]!.drakeShot=true;
     if (nightShot) this.flashes[this.flashes.length-1]!.nightShot = true;
-    this.shots.set(shotKey(e.actionId, e.arrowIndex ?? 0), { ...e, nightShot, origin:{x:e.x, y:e.y}, x:e.x+reach*Math.cos(angle), y:e.y+reach*Math.sin(angle),
+    this.shots.set(shotKey(e.actionId, e.arrowIndex ?? 0), { ...e, nightShot, drakeShot, origin:{x:e.x, y:e.y}, x:e.x+reach*Math.cos(angle), y:e.y+reach*Math.sin(angle),
       d:0, last:start, started:start, angle });
   }
   contact(action: string, now: number, monsters: Map<string,SlimeView>, hitIndex: number, targetId?: string, fire?:FireContact, seed?:SeedContact, thorns?:ThornContact, ownThorns=false) {
@@ -315,7 +323,8 @@ export class ArcherArt {
       const dx = end.x - b.origin.x, dy = end.y - b.origin.y;
       this.forks.push({...b.origin, length:Math.hypot(dx,dy), angle:Math.atan2(dy,dx), at:now});
     }
-    if (b.nightShot) this.impacts.push({ ...end, angle:b.angle, at:now, nightShot:true });
+    if(b.drakeShot)this.impacts.push({...end,angle:b.angle,at:now,drakeShot:true});
+    else if (b.nightShot) this.impacts.push({ ...end, angle:b.angle, at:now, nightShot:true });
     else this.impacts.push({ ...end, angle:b.angle, at:now });
     this.shots.delete(id);
   }
@@ -408,13 +417,20 @@ export class ArcherArt {
     // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า รวมตอนร่าย (H วัดทุกท่ารวมร่ายแล้วอยู่ในกรอบ: บันทึก G18.92 19:05)
     const box = { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
     drawFiltered(c, flash, box, (c) => {
-    if (night && hasMain(p.rigBits) && (!b.cast || b.nightShot)) {
+    const path=PathUI.pathOf(p.id);
+    const drake=path==="drake"?PathFX.dragon():undefined;
+    if(path==="night")loadPath(path);
+    if(drake&&hasMain(p.rigBits)){
       if (b.cast && ms>=free) b.cast.angle=pose.elevation;
+      drake.body(c,pose,k,side,ms,!!b.cast,moving,weight,now,calm,img.shadow);
+    }else if (night && (trialNight||path==="night") && hasMain(p.rigBits) && (!b.cast || b.nightShot)) {
+      if (b.cast && ms>=free) b.cast.angle=pose.elevation;
+      PathFX.twins(c,p.id,side,UNIT,()=>{night!.body(c,pose,images,k,side,ms,!!b.cast,moving,weight,now,calm,b.walked);});
       night.body(c,pose,images,k,side,ms,!!b.cast,moving,weight,now,calm,b.walked);
     } else if (b.cast && hasMain(p.rigBits)) {
       if (ms>=free) b.cast.angle=pose.elevation;
       // Existing class I skills keep their bow and timing under the new costume.
-      if (night) night.body(c,pose,images,k,side,ms,true,moving,weight,now,calm,b.walked,15);
+      if (night && (trialNight||path==="night")) night.body(c,pose,images,k,side,ms,true,moving,weight,now,calm,b.walked,15);
       else player(c,images,{pose,gear:kit,k,side});
       if ((b.cast.pierce || b.cast.plant || b.cast.fire) && pose.serving && ms<free) {
         const grip=pose.serving;
@@ -474,6 +490,7 @@ export class ArcherArt {
     for (const f of this.flashes) {
       local(f,f.pierce ? 1 : scale);
       if (f.pierce) windBurst(c,(now-f.at)/.25,true,calm);
+      else if(f.drakeShot)PathFX.dragon()?.muzzle(c,(now-f.at)/.235,calm);
       else if (night && f.nightShot) night.muzzle(c,(now-f.at)*1000,calm);
       else release(c,(now-f.at)*1000,calm,zero);
       c.restore();
@@ -505,6 +522,7 @@ export class ArcherArt {
         local(b,1); c.scale(.78,.5); fireFlight(c,b.d,now-b.started,calm); c.restore();
       }
       local(b);
+      if(b.drakeShot){PathFX.dragon()?.flightFX(c,b.d/scale,now-b.started,calm);c.restore();continue}
       if (night && b.nightShot) {
         night.flight(c,b.d/scale,calm);
         c.restore();
@@ -536,6 +554,7 @@ export class ArcherArt {
     for (const f of this.impacts) {
       local(f,f.pierce ? 1 : scale);
       if (f.pierce) windBurst(c,(now-f.at)/(calm ? .112 : .31),false,calm);
+      else if(f.drakeShot)PathFX.dragon()?.impactFX(c,(now-f.at)/.46,calm);
       else if (night && f.nightShot) night.impact(c,(now-f.at)*1000,calm);
       else strike(c,{age:(now-f.at)*1000},calm,zero);
       c.restore();
