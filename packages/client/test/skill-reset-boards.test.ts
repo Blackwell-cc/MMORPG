@@ -183,7 +183,7 @@ for (const job of JOBS) {
     assert.equal(boxes().length, 0, "ไม่มีตั๋ว: บอกเหตุผล ไม่ถาม");
     r.info.tickets = 2;
     buttons(R.label)[0]!.click();
-    assert.match(boxes()[0]!.textContent, /ใช้ตั๋วคืนวิชา 1 ใบ \(เหลือ 1 ใบ\)/);
+    assert.match(boxes()[0]!.textContent, /ใช้การ์ดคืนแต้มสกิล 1 ใบ \(เหลือ 1 ใบ\)/);
   }));
 
   test(`G4.48 ${job}: after a reset the bar and AUTO drop the skills, potions stay, and learning again brings them back`, () => {

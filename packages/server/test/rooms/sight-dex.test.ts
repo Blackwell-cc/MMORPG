@@ -46,7 +46,7 @@ import { makeRoom, watch, until, newRequestId,metTrainer } from "./helpers.ts";
 interface PreviewSource { level: number; jobId: string; stats: StatBlock; skillRanks: Readonly<Record<string, number>>; combat: CombatStatsView; gear?: GearStats }
 interface ClientPreview {
   previewInSync(src: PreviewSource): boolean;
-  statPreview(src: PreviewSource, add: Partial<Record<StatId, number>>): { key: string; delta: number }[];
+  statPreview(src: PreviewSource, add: Partial<Record<StatId, number>>): { key: string; delta: number; unused?: string }[];
 }
 interface ClientPlan {
   capStats(shown: StatBlock, sight?: number, worn?: Partial<StatBlock>): StatBlock;
@@ -143,11 +143,11 @@ async function spendDex(p: Seen, label: string, rank: number) {
   // The allocation reloads the saved record, which has no Sight (this test sets the rank in memory only): set it again.
   p.rt().growth.record.skillsLearned[SIGHT.id] = rank;
   const after = await resend(p);
-  for (const k of ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "castSpeedPct"] as const) {
+  for (const k of ["atk", "def", "matk", "mdef", "maxHp", "critPct", "maxMp", "attackSpeedPct", "dodgePct", "critDamagePct", "penetrationPct", "magicPenetrationPct", "castSpeedPct"] as const) {
     const delta = lines.find((l) => l.key === k)?.delta ?? 0;
     assert.equal(Math.round(((after.combat![k] ?? 0) - (before.combat![k] ?? 0)) * 10) / 10, delta, `${label}: DEX +1 → ${k} preview ${delta}`);
   }
-  assert.deepEqual(lines.map((l) => [l.key, l.delta]), after.combat!.profile === "novice" ? [["atk", 1], ["penetrationPct", 0.5]] : [["atk", 1]], `${label}: DEX +1 shows ATK +1 (Novice line: and penetration +0.5%)`);
+  assert.deepEqual(lines.filter((l) => !l.unused).map((l) => [l.key, l.delta]), after.combat!.profile === "novice" ? [["atk", 1], ["penetrationPct", 0.5]] : [["atk", 1]], `${label}: DEX +1 shows ATK +1 (Novice line: and penetration +0.5%)`);
   assert.equal(client.previewInSync(windowOf(p, after).src), true, `${label}: still in sync after spending`);
 }
 
@@ -208,7 +208,7 @@ for (const path of ["novice", "normal"] as const) {
             assert.equal(g.sightDex, sight, `${label}: S2C.growth.sightDex`);
             assert.equal(seat().sightDex, sight);
             // What the skill text promises reaches the formula: ATK +1 per rank while a bow is held, and (G4.28) the armor penetration every point of DEX gives. Nothing else moves.
-            assert.deepEqual({ ...g.combat! }, { ...zero.combat!, atk: zero.combat!.atk + sight, penetrationPct: Math.round((zero.combat!.penetrationPct! + sight * NOVICE.penetrationPerDex) * 10) / 10 }, `${label}: Sight DEX gives ATK +${sight}`);
+            assert.deepEqual({ ...g.combat! }, { ...zero.combat!, atk: zero.combat!.atk + sight, penetrationPct: Math.round((zero.combat!.penetrationPct! + sight * NOVICE.penetrationPerDex) * 10) / 10, magicPenetrationPct: Math.round((zero.combat!.magicPenetrationPct! + sight * NOVICE.penetrationPerDex) * 10) / 10 }, `${label}: Sight DEX gives ATK +${sight}`);
             assert.deepEqual(
               { ...g.combat! },
               { ...noviceCombat(me().level, "archer", { ...added, dex: added.dex + sight }, { ...seat().noviceGear() }) },

@@ -29,6 +29,11 @@ export const NOVICE = {
    */
   assassinAtkPerStr: .5,
   penetrationPerDex: .5, penetrationCap: 50, castSpeedPerDex: .5, castSpeedCap: 40,
+  /**
+   * (G4.53 owner 31 Dec) Magic penetration, for hits made with MATK (Mage, Cleric): DEX gives the same half percent as physical penetration, and
+   * INT above 5 adds a fifth of a percent, so a caster's own stat and INT gear help too. Same cap.
+   */
+  magicPenetrationPerInt: .2,
 } as const;
 export const FIRST_CLASSES: readonly FirstClass[] = ["warrior", "mage", "archer", "assassin", "cleric"];
 export interface ClassProfile {

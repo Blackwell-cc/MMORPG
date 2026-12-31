@@ -17,7 +17,7 @@ import { GearComparer, MAX_CHANGES, compareKey, judge, type CompareContext, type
 import { NOVICE_OPTION_LIVE } from "../src/logic/novice-live.ts";
 import { TH } from "../src/logic/text-th.ts";
 
-type Job = "novice" | "warrior" | "mage" | "archer";
+type Job = "novice" | "warrior" | "mage" | "archer" | "cleric";
 const T = TH.compare;
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 let serial = 0;
@@ -43,7 +43,9 @@ const SLOTS = ["right-hand", "left-hand", "head", "body", "legs"];
 
 test("G7.129 ผลเทียบตรงกับค่าที่เซิร์ฟเวอร์คิดหลังสวมจริง ทุกคู่ชิ้น ทุกช่อง ทุกอาชีพ", () => {
   let pairs = 0;
-  for (const job of ["novice", "warrior", "mage", "archer"] as const) for (const slot of SLOTS) {
+  for (const job of ["novice", "warrior", "mage", "archer", "cleric"] as const) for (const slot of SLOTS) {
+    // (G7.156) Cleric ตีด้วยเวทเหมือน Mage: เทียบพลังโจมตีเวทและเจาะเกราะเวท
+    const caster = job === "mage" || job === "cleric";
     const ids = gearFor(job, slot);
     for (const from of ids) {
       const worn = wear(from, FIELD_ATTRIBUTES[from] ? { quality: quality({ id: "hp", value: 6 }) } : { forgeLevel: 2 });
@@ -54,7 +56,7 @@ test("G7.129 ผลเทียบตรงกับค่าที่เซิ�
         const got = comparer.compare(line);
         assert.ok(got?.verdict, `${job} ${from} → ${to}`);
         const a = ctx.source!.combat as NoviceCombat, b = serverCombat(60, job, { str: 3, vit: 4, int: 2, dex: 5 }, [{ slot, ...line }]);
-        const keys = [job === "mage" ? "matk" : "atk", "maxHp", "def", "maxMp", "critPct", "critDamagePct", "attackSpeedPct", "dodgePct", "penetrationPct", "castSpeedPct"] as const;
+        const keys = [caster ? "matk" : "atk", "maxHp", "def", "maxMp", "critPct", "critDamagePct", "attackSpeedPct", "dodgePct", caster ? "magicPenetrationPct" : "penetrationPct", "castSpeedPct"] as const;
         const diff = keys.map((k) => Math.round((b[k] - a[k]) * 100));
         const up = diff.some((d) => d > 0), down = diff.some((d) => d < 0);
         const kind = got.verdict.kind;

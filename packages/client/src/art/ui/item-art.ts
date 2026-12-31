@@ -114,6 +114,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "dawn-drop": 0.578, // WebP 128 x 128 วัดจากไฟล์จริง
   "rename-card": 0.922, // (G1.41)
+  "skill-reset-card": 0.934, "stat-reset-card": 0.934, // (G7.155)
   "oak-guard": 0.927, "spore-sage": 0.854, "ranger-leaf": 0.729, "oakwing-quiver": 0.935,
   "novice-b-shirt":0.688,"novice-b-pants":0.824,
   "starter-sword":0.844,"starter-shield":0.844,

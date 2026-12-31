@@ -160,6 +160,7 @@ export class DummyBout extends FieldRoom {
   /** ตีหุ่น (กติกาของ C2S.attack ในทุ่งทั้งหมด) */
   protected override duelOf(sid:string){return this.ground.duelOf?.(sid)}
   protected override duelist(sid:string){return this.ground.opponent?.(sid)?.rt}
+  protected override keeperOf(sid:string){return this.ground.opponent?.(sid) ?? this}
 
   attack(client: Client, msg: unknown): void {
     this.messages[C2S.attack](client, msg);

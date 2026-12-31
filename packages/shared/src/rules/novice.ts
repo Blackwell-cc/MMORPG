@@ -71,10 +71,16 @@ export interface NoviceGear {
   bonus?: { crit?: number };
 }
 export interface NoviceCombat extends CombatStatsView {
-  maxMp: number; attackSpeedPct: number; dodgePct: number; critDamagePct: number; penetrationPct: number; castSpeedPct: number; hpRegen: number;
+  maxMp: number; attackSpeedPct: number; dodgePct: number; critDamagePct: number; penetrationPct: number; magicPenetrationPct: number; castSpeedPct: number; hpRegen: number;
 }
 const tenth = (n: number): number => Math.round(n * 10) / 10;
 const above = (stat: number): number => Math.max(0, stat - 5);
+/** (G4.53) Percent of a monster's DEF a hit ignores: `physical` for ATK hits, `magic` for MATK hits. Whole stats: base, class, points and gear. */
+export function novicePenetration(stats: Pick<StatBlock, "dex" | "int">): { physical: number; magic: number } {
+  const dex = above(stats.dex) * NOVICE.penetrationPerDex;
+  const cap = (n: number): number => tenth(Math.min(NOVICE.penetrationCap, n));
+  return { physical: cap(dex), magic: cap(dex + above(stats.int) * NOVICE.magicPenetrationPerInt) };
+}
 /**
  * Baselines already include five in each stat; allocated points, job, gear each enter once.
  * `profile` (G4.40) = numbers of a later class on the same line, such as data/assassin-line.ts. None = class 1.
@@ -86,6 +92,7 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
   // (G4.40) Physical ATK: the class's own stat counts whole. Archer and Assassin get half from STR too. A Mage hits with MATK below.
   const power = job === "archer" ? stats.dex + above(stats.str) * NOVICE.archerAtkPerStr
     : job === "assassin" ? stats.agi + above(stats.str) * NOVICE.assassinAtkPerStr : stats.str;
+  const pen = novicePenetration(stats);
   return {
     profile: "novice",
     atk: tenth(NOVICE.power + L + power - 5 + whole(gear.atk)),
@@ -98,7 +105,7 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
     critDamagePct: NOVICE.critDamage + above(stats.luk) * NOVICE.critDamagePerLuk,
     attackSpeedPct: tenth(profile.attackSpeed + Math.min(NOVICE.attackSpeedCap, above(stats.agi) * NOVICE.attackSpeedPerAgi)),
     dodgePct: tenth(Math.min(profile.dodgeCap ?? NOVICE.dodgeCap, (profile.dodge ?? 0) + stats.agi * NOVICE.dodgePerAgi)),
-    penetrationPct: tenth(Math.min(NOVICE.penetrationCap, above(stats.dex) * NOVICE.penetrationPerDex)),
+    penetrationPct: pen.physical, magicPenetrationPct: pen.magic,
     castSpeedPct: tenth(100 + ((job === "mage" || job === "cleric") ? Math.min(NOVICE.castSpeedCap, above(stats.dex) * NOVICE.castSpeedPerDex) : 0)),
     hpRegen: Math.round(noviceHpRegen(level, stats.vit, false) * 100) / 100,
     live: true,
