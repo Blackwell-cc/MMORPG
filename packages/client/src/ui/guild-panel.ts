@@ -327,13 +327,16 @@ export class GuildPanel {
   /** Quest counts and guild EXP while the window or the quest board is open. */
   progress(e: GuildProgress): void {
     if (!this.snap?.guild) return;
-    const { level, exp, totalExp, capacity, quests, help } = e;
+    const { level, exp, totalExp, capacity, quests, help, rankPoints } = e,
+      { ranking } = this.snap;
     this.snap = {
       ...this.snap,
       guild: { ...this.snap.guild, level, exp, totalExp },
       capacity,
       quests,
       help,
+      // (G11.111) In the order of the last block, which comes again when the order changes.
+      ranking: rankPoints?.length === ranking.length ? ranking.map((r, i) => ({ ...r, points: rankPoints[i]! })) : ranking,
     };
     if (!this.dialog.open) return;
     this.hero?.();
@@ -857,28 +860,34 @@ export class GuildPanel {
     };
     this.fill();
   }
+  /** (G11.108 G11.111) The server's order. New points are written in while the page is open. */
   private guilds(content: HTMLElement, g: GuildIdentity, s: GuildSnapshot): void {
+    const bar = make("div", "gd-filter gd-help-bar gd-rank-note", content);
+    make("span", "", bar, "เรียงตามเลเวล แล้วแต้มผลงาน");
+    make("span", "", bar, "แต้ม = มอนที่นับเข้าเควสกิลด์");
     const list = make("div", "gd-list", content);
     list.dataset.gdScroll = "ranking-guilds";
     list.tabIndex = 0;
     list.setAttribute("role", "region");
     list.setAttribute("aria-label", "อันดับกิลด์");
-    s.ranking.forEach((entry, i) => {
+    const points = s.ranking.map((entry, i) => {
       const row = make("div", "gd-rank", list);
       row.classList.toggle("gd-own-rank", entry.id === g.id);
-      make("strong", "", row, String(i + 1));
+      make("strong", "gd-place", row, String(i + 1));
       badge(row, entry.emblem, entry.color);
-      make("strong", "", row, entry.name);
-      // (G11.108) What the server ordered by: the level, then the EXP of that level.
-      make(
-        "span",
-        "",
-        row,
-        entry.level >= GUILD_CAP
-          ? `Lv. ${entry.level} · เลเวลสูงสุด`
-          : `Lv. ${entry.level} · ${guildNumber(entry.exp)} / ${guildNumber(guildRequiredExp(entry.level))} EXP`,
-      );
+      const who = make("div", "gd-who", row);
+      make("strong", "", who, entry.name);
+      make("small", "", who, `Lv. ${entry.level} · สมาชิก ${entry.members}/${guildCapacity(entry.level)}`);
+      const score = make("div", "gd-points", row),
+        number = make("strong", "", score, guildNumber(entry.points));
+      make("small", "", score, "แต้มผลงาน");
+      return number;
     });
+    this.fill = () =>
+      this.snap!.ranking.forEach((entry, i) => {
+        const text = guildNumber(entry.points);
+        if (points[i] && points[i].textContent !== text) points[i].textContent = text;
+      });
   }
   private scrollElement(): HTMLElement | null {
     const list = this.body.querySelector<HTMLElement>(".gd-list");

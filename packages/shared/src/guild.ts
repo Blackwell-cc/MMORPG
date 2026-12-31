@@ -63,10 +63,20 @@ export const GUILD_QUEST = {
   /** Monsters on the total-hunt card of a level 1 guild; every guild level multiplies it by `growth`. */
   firstGoal: 1200,
   growth: 1.4,
-  /** Goal of each kind compared with the total-hunt card of the same level. */
-  share: { hunt: 1, map: 0.6, species: 0.25, pack: 1.8, high: 2, together: 1.2 },
-  /** Guild EXP of one finished card. */
-  exp: { daily: 100, weekly: 200 },
+  /** Goal of each daily kind compared with the total-hunt card of the same level. */
+  share: { hunt: 1, map: 0.6, species: 0.25 },
+  /** Guild EXP of one finished daily card. */
+  exp: { daily: 100 },
+  /**
+   * (G11.112) Weekly cards have numbers of their own: days of hunting for a guild, not one evening.
+   * goal: level 1; every guild level multiplies it by `growth`. exp: `first` at level 1, `perLevel` more each level.
+   * A card already taken keeps the goal and the EXP it was taken with.
+   */
+  weekly: {
+    goal: { pack: 22_000, high: 24_000, together: 22_000 },
+    growth: 1.2,
+    exp: { first: 300, perLevel: 100 },
+  },
   /** Daily-card equivalents for one guild level, with weekly quests open. */
   cardsPerLevel: 4,
   /** One boss counts as this many monsters on the total-hunt card (1 on the others). */
@@ -96,10 +106,17 @@ const roundGoal = (n: number) => {
   const step = n < 1000 ? 50 : n < 5000 ? 100 : n < 20_000 ? 500 : 1000;
   return Math.max(step, Math.round(n / step) * step);
 };
-export const guildQuestGoal = (kind: GuildQuestKind, level: number) =>
-  roundGoal(
-    roundGoal(GUILD_QUEST.firstGoal * GUILD_QUEST.growth ** (level - 1)) * GUILD_QUEST.share[kind],
-  );
+export const guildQuestGoal = (kind: GuildQuestKind, level: number): number => {
+  const { firstGoal, growth, share, weekly } = GUILD_QUEST;
+  return kind === "hunt" || kind === "map" || kind === "species"
+    ? roundGoal(roundGoal(firstGoal * growth ** (level - 1)) * share[kind])
+    : roundGoal(weekly.goal[kind] * weekly.growth ** (level - 1));
+};
+/** Guild EXP of one finished card, taken at this guild level. */
+export const guildQuestExp = (kind: GuildQuestKind, level: number): number =>
+  guildPeriodOf(kind) === "daily"
+    ? GUILD_QUEST.exp.daily
+    : GUILD_QUEST.weekly.exp.first + GUILD_QUEST.weekly.exp.perLevel * (level - 1);
 export const guildRequiredExp = (level: number) =>
   level * GUILD_QUEST.cardsPerLevel * GUILD_QUEST.exp.daily;
 const DAY_MS = 86_400_000,
@@ -163,6 +180,12 @@ export interface GuildIdentity {
   officerName: string;
   memberName: string;
 }
+/** (G11.111) One guild of the ranking, in the server's order: level, then points, then who had that many first. */
+export interface GuildRank extends GuildIdentity {
+  /** What was really added to the guild's cards, ever. Its own total: nobody leaving takes any of it away. */
+  points: number;
+  members: number;
+}
 export interface GuildMember {
   playerId: string;
   name: string;
@@ -193,7 +216,7 @@ export interface GuildSnapshot {
   guild?: GuildIdentity;
   members: GuildMember[];
   invites: GuildInvite[];
-  ranking: GuildIdentity[];
+  ranking: GuildRank[];
   quests?: GuildQuests;
   capacity?: number;
   levelGiftClaimed?: boolean;
@@ -207,6 +230,8 @@ export interface GuildProgress {
   capacity: number;
   quests?: GuildQuests;
   help?: GuildHelp;
+  /** (G11.111) Points of the guilds of the last block's `ranking`, in the same order. */
+  rankPoints?: number[];
 }
 export type GuildAction =
   /** The whole block again · watch: the guild window or board is open, keep it up to date until "unwatch". */

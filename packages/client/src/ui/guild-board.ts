@@ -160,7 +160,7 @@ export class GuildBoard {
     make("b", "", text, words.title);
     make("span", "", text, words.objective);
     const side = make("div", "gq-side", row);
-    make("strong", "", side, `+${card.exp} EXP กิลด์`);
+    make("strong", "", side, `+${guildNumber(card.exp)} EXP กิลด์`);
     if (card.state === "offered") {
       if (!mayManage) {
         make("em", "gq-wait", side, `ให้${guildTakers(this.deps.state()?.guild)}รับ`);

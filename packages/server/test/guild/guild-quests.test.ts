@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { GUILD_QUEST, guildCapacity, guildPeriodEnd, guildPeriodStart, guildQuestGoal, guildRequiredExp, type GuildPeriod } from "@upclass/shared/guild.ts";
+import { GUILD_CARDS, GUILD_QUEST, guildCapacity, guildPeriodEnd, guildPeriodStart, guildQuestExp, guildQuestGoal, guildRequiredExp, type GuildPeriod } from "@upclass/shared/guild.ts";
 import { guildTarget, guildTargetOpen, huntingGround, type HuntingGround } from "../../src/guild/guild-offers.ts";
 import { GuildStore } from "../../src/guild/guild-store.ts";
 import { migrate } from "../../src/persistence/schema.ts";
@@ -38,7 +38,12 @@ test("G11.88 goals and EXP per guild level are the ones in coord/guild-quest-bal
   assert.deepEqual(levels.map((l) => guildQuestGoal("hunt", l)), [1200, 1700, 2400, 3300, 4600, 6500, 9000, 12500, 17500, 25000]);
   assert.deepEqual(levels.map((l) => guildQuestGoal("map", l)), [700, 1000, 1400, 2000, 2800, 3900, 5500, 7500, 10500, 15000]);
   assert.deepEqual(levels.map((l) => guildQuestGoal("species", l)), [300, 450, 600, 850, 1200, 1600, 2300, 3100, 4400, 6500]);
-  assert.deepEqual(levels.map((l) => guildQuestGoal("pack", l)), [2200, 3100, 4300, 6000, 8500, 11500, 16000, 23000, 32000, 45000]);
+  assert.deepEqual(levels.map((l) => guildQuestGoal("high", l)), [24000, 29000, 35000, 41000, 50000, 60000, 72000, 86000, 103000, 124000]);
+  for (const kind of ["pack", "together"] as const)
+    assert.deepEqual(levels.map((l) => guildQuestGoal(kind, l)), [22000, 26000, 32000, 38000, 46000, 55000, 66000, 79000, 95000, 114000]);
+  for (const kind of GUILD_CARDS.weekly) assert.deepEqual(levels.map((l) => guildQuestExp(kind, l)), [300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200]);
+  for (const kind of GUILD_CARDS.daily) assert.ok(levels.every((l) => guildQuestExp(kind, l) === 100));
+  assert.ok(levels.every((l) => guildQuestExp("high", l) < guildRequiredExp(l)), "one card is never a whole level");
   assert.deepEqual(levels.map((l) => guildRequiredExp(l) / GUILD_QUEST.exp.daily), [4, 8, 12, 16, 20, 24, 28, 32, 36, 40]);
   assert.equal(GUILD_QUEST.weeklyOpen, true, "weekly cards open after the owner approved the design");
 });
@@ -119,7 +124,7 @@ test("G11.79 weekly cards are ready behind the switch: packs, high level, togeth
   assert.equal(off.g.quests(off.id, NOW)!.weeklyEndsAt, undefined);
   const { g, id, open } = fixture(t, ["daily", "weekly"]);
   const week = (now: number, from = g) => from.quests(id, now)!.cards.filter((c) => c.period === "weekly");
-  assert.deepEqual(week(NOW).map((c) => [c.kind, c.goal, c.exp]), [["pack", 2200, 200], ["high", 2400, 200], ["together", 1400, 200]]);
+  assert.deepEqual(week(NOW).map((c) => [c.kind, c.goal, c.exp]), [["pack", 22000, 300], ["high", 24000, 300], ["together", 22000, 300]]);
   assert.equal(g.quests(id, NOW)!.weeklyEndsAt, Date.UTC(2027, 0, 3, 17));
   for (const kind of ["pack", "high", "together"] as const) take(g, "a", kind, NOW);
   const counts = () => week(NOW).map((c) => c.count);
@@ -133,8 +138,8 @@ test("G11.79 weekly cards are ready behind the switch: packs, high level, togeth
 
   const again = open(), monday = Date.UTC(2027, 0, 3, 17);
   assert.deepEqual(week(monday, again).map((c) => [c.state, c.count]), [["active", 1], ["active", 2], ["active", 1]], "kept like daily ones");
-  for (let i = 0; i < 2199; i++) again.recordKill("a", kill(`w${i}`, { pack: true, hunterLevel: 8 }), monday - 1);
-  assert.deepEqual([week(monday - 1, again)[0]!.state, again.guild(id)!.totalExp], ["done", 200]);
+  for (let i = 0; i < 21_999; i++) again.recordKill("a", kill(`w${i}`, { pack: true, hunterLevel: 8 }), monday - 1);
+  assert.deepEqual([week(monday - 1, again)[0]!.state, again.guild(id)!.totalExp], ["done", 300]);
   assert.equal(week(monday, again)[0]!.state, "offered", "a new one on Monday");
 });
 

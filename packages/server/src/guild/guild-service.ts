@@ -137,10 +137,14 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
     capacity: v.capacity ?? guildCapacity(v.guild.level),
     quests: v.quests,
     help: v.help,
+    rankPoints: v.ranking.map((g) => g.points),
   };
-/** The block without what guildProgress carries (quests, points and the numbers of our own guild). */
+/**
+ * The block without what guildProgress carries (quests, points and the numbers of our own guild).
+ * (G11.111) The ranking counts without its points, but in its order: one guild passing another sends the block again.
+ */
 const blockKey = (v: GuildSnapshot) =>
-  JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking, v.levelGiftClaimed]);
+  JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking.map((g) => ({ ...g, points: 0 })), v.levelGiftClaimed]);
 /** All a player with the window closed needs: guild chat on or off, the invitation count, and (G11.100) their own rank, which decides whether the menu on a player offers a guild invitation. */
 const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.members.find((m) => m.playerId === v.selfId)?.role, v.invites]);
 

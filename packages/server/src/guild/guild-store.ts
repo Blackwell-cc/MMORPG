@@ -25,6 +25,7 @@ import {
   guildPeriodEnd,
   guildPeriodOf,
   guildPeriodStart,
+  guildQuestExp,
   guildQuestGoal,
   guildRequiredExp,
   type GuildHelp,
@@ -35,6 +36,7 @@ import {
   type GuildQuestCard,
   type GuildQuestKind,
   type GuildQuests,
+  type GuildRank,
   type GuildResult,
   type GuildRole,
 } from "@upclass/shared/guild.ts";
@@ -112,6 +114,8 @@ interface Taken extends GuildTarget {
 /** The quests of one guild, kept in memory between writes. */
 interface Board {
   taken: Map<GuildQuestKind, Taken>;
+  /** (G11.111) All that was ever added to its cards, and when the last of it was. */
+  points: { total: number; reachedAt: number; unsaved: boolean };
   /** What today's (this week's) free cards ask for. */
   offers: Map<GuildQuestKind, { period: string; target?: GuildTarget }>;
   /** By player id. */
@@ -194,13 +198,15 @@ export class GuildStore {
     const r = this.sql("SELECT * FROM guilds WHERE id=?").get(id);
     return r && identity(r);
   }
-  /** (G11.108) Guild level first, then EXP of that level, then all EXP ever, then the name. The window keeps this order. */
-  ranking(): GuildIdentity[] {
+  /** (G11.108 G11.111) Guild level first, then points, then who had that many first, then the name. The window keeps this order. */
+  ranking(): GuildRank[] {
     return this.sql(
-        "SELECT * FROM guilds ORDER BY level DESC,exp DESC,total_exp DESC,name_key ASC LIMIT 20",
+        `SELECT g.*,COALESCE(p.points,0) AS all_points,(SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id) AS members
+         FROM guilds g LEFT JOIN guild_points p ON p.guild_id=g.id
+         ORDER BY g.level DESC,all_points DESC,COALESCE(p.reached_at,0),g.name_key LIMIT 20`,
       )
       .all()
-      .map(identity);
+      .map((r) => ({ ...identity(r), points: num(r, "all_points"), members: num(r, "members") }));
   }
   members(id: string): GuildMember[] {
     return this.sql(
@@ -260,7 +266,7 @@ export class GuildStore {
         const goal = guildQuestGoal(kind, guild.level);
         cards.push({
           id: [start, kind, offer.target.typeId ?? offer.target.mapId ?? "any", goal].join(":"),
-          period, kind, count: 0, goal, exp: GUILD_QUEST.exp[period],
+          period, kind, count: 0, goal, exp: guildQuestExp(kind, guild.level),
           state: "offered",
           ...offer.target,
         });
@@ -306,7 +312,14 @@ export class GuildStore {
   private board(id: string): Board {
     let board = this.#boards.get(id);
     if (board) return board;
-    board = { taken: new Map(), offers: new Map(), help: new Map(), kills: new Set() };
+    const had = this.sql("SELECT points,reached_at FROM guild_points WHERE guild_id=?").get(id);
+    board = {
+      taken: new Map(),
+      points: { total: had ? num(had, "points") : 0, reachedAt: had ? num(had, "reached_at") : 0, unsaved: false },
+      offers: new Map(),
+      help: new Map(),
+      kills: new Set(),
+    };
     for (const r of this.sql("SELECT * FROM guild_cards WHERE guild_id=?").all(id)) {
       const kind = str(r, "kind") as GuildQuestKind,
         card: Taken = {
@@ -417,6 +430,7 @@ export class GuildStore {
           guildPeriodStart("daily", now),
           OLD_DAILY_GOAL,
         );
+      this.sql("INSERT INTO guild_points(guild_id,points,reached_at) VALUES(?,0,?)").run(id, now);
       this.sql("INSERT INTO guild_members VALUES(?,?,?,?)")
         .run(playerId, id, "leader", now);
       this.sql("DELETE FROM guild_invites WHERE player_id=?")
@@ -607,6 +621,7 @@ export class GuildStore {
     if (!counted) return false;
     board.kills.add(kill.id);
     if (board.kills.size > KILLS_REMEMBERED) board.kills.delete(board.kills.values().next().value!);
+    board.points = { total: board.points.total + counted, reachedAt: now, unsaved: true };
     // Too far in level from the monster = no EXP, so no points, the same as for the hunter.
     const helpers = new Set([playerId]);
     for (const p of kill.sharers?.() ?? []) if (levelGapPct(p.level, kill.level) > 0) helpers.add(p.id);
@@ -617,18 +632,19 @@ export class GuildStore {
   }
   /** Writes what was counted since the last call, all guilds together. */
   flush(now = Date.now()): void {
-    const waiting = [...this.#boards].filter(([, b]) => [...b.taken.values(), ...b.help.values()].some((x) => x.unsaved)),
+    const parts = (b: Board) => [...b.taken.values(), ...b.help.values(), b.points],
+      waiting = [...this.#boards].filter(([, b]) => parts(b).some((x) => x.unsaved)),
       over = ([, b]: [string, Board]) => [...b.taken.values()].some((c) => c.unsaved && c.count >= c.goal);
     // Only a reward that could not be written when its card was finished is still waiting here.
     for (const [id, board] of waiting.filter(over)) this.save(id, board, now);
     const counts = waiting.filter((w) => !over(w));
     if (counts.length) this.lazyTx(() => counts.forEach(([id, board]) => this.write(id, board, now)));
-    for (const [, board] of counts) for (const x of [...board.taken.values(), ...board.help.values()]) x.unsaved = false;
+    for (const [, board] of counts) for (const x of parts(board)) x.unsaved = false;
   }
   /** A finished card and its reward, at once and in one piece. */
   private save(id: string, board: Board, now: number): void {
     this.tx(() => this.write(id, board, now));
-    for (const h of board.help.values()) h.unsaved = false;
+    for (const x of [...board.help.values(), board.points]) x.unsaved = false;
     for (const card of board.taken.values()) {
       card.unsaved = false;
       if (card.count >= card.goal) card.doneIn ??= guildPeriodStart(guildPeriodOf(card.kind), now);
@@ -646,6 +662,9 @@ export class GuildStore {
            total=excluded.total,week=excluded.week,week_count=excluded.week_count`,
       ).run(h.total, h.week, h.weekCount, playerId, id, h.joinedAt);
     }
+    // The whole total, in the same piece as the counts it came from: written twice or after a crash it is still right.
+    if (board.points.unsaved)
+      this.sql("UPDATE guild_points SET points=?,reached_at=? WHERE guild_id=?").run(board.points.total, board.points.reachedAt, id);
     let won = 0;
     for (const card of board.taken.values()) {
       if (!card.unsaved) continue;
