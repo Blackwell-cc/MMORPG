@@ -64,10 +64,10 @@ test("G7.3 stop at 90% of the bag weight, exclude wallet and handle both potion 
   const coins={itemTypeId:ITEM.coin,qty:30000}, hp={itemTypeId:ITEM.hpPotionS,qty:1}, mp={itemTypeId:ITEM.mpPotionM,qty:1};
   assert.equal(bagLimit(),5250);
   const jelly=(qty:number)=>({itemTypeId:ITEM.slimeJelly,qty});
-  assert.ok(huntSupplies(AUTO_DEFAULT,p,10,100,[hp,jelly(4721)]).stop);
-  assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[coins,hp,jelly(4720)]).use,hp.itemTypeId);
+  assert.ok(huntSupplies(AUTO_DEFAULT,p,10,100,[hp,jelly(2362)]).stop);
+  assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[coins,hp,jelly(2361)]).use,hp.itemTypeId);
   assert.equal(setBagStrength(25),true);
-  assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[hp,jelly(4721)]).stop,undefined,"more STR, more room");
+  assert.equal(huntSupplies(AUTO_DEFAULT,p,10,100,[hp,jelly(2362)]).stop,undefined,"more STR, more room");
   assert.equal(setBagStrength(5),true);
   assert.equal(setBagStrength(5),false);
   assert.equal(huntSupplies(AUTO_DEFAULT,{...p,hp:55},29,100,[mp]).use,mp.itemTypeId);

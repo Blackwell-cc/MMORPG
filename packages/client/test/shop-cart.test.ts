@@ -172,9 +172,9 @@ test("N5 G7.3: every line is limited by what the bag can still carry, stackables
   assert.equal(buyLineMax(1, 20_000, 9999), 9999, "never above what the server accepts per line");
   assert.equal(buyLineMax(9999, 3, 9999), 3, "potions too");
   assert.equal(buyLineMax(99, 1000, 50), 50);
-  // ยาเล็ก 4 WT · ว่าง 100 WT = 25 ขวด · ของอื่นในตะกร้ากินที่ไปก่อน ของชนิดเดียวกันไม่นับซ้ำ
-  assert.equal(buyFits(5150, 5250, new Map(), ITEM.hpPotionS), 25);
-  assert.equal(buyFits(5150, 5250, new Map([[ITEM.mpPotionS, 10], [ITEM.hpPotionS, 9]]), ITEM.hpPotionS), 15);
+  // ยาเล็ก 2 WT · ว่าง 100 WT = 50 ขวด · ของอื่นในตะกร้ากินที่ไปก่อน ของชนิดเดียวกันไม่นับซ้ำ
+  assert.equal(buyFits(5150, 5250, new Map(), ITEM.hpPotionS), 50);
+  assert.equal(buyFits(5150, 5250, new Map([[ITEM.mpPotionS, 10], [ITEM.hpPotionS, 9]]), ITEM.hpPotionS), 40);
   const src = buySources([{ itemTypeId: ITEM.travelerSword, price: 100 }], () => "sword", (id) => buyLineMax(id === ITEM.travelerSword ? 1 : 99, 5, 9999))[0]!;
   assert.equal(src.max, 5);
   const cart = setQty(new Map(), src, 3);

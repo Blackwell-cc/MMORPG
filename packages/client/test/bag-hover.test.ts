@@ -214,7 +214,7 @@ test("G7.113 ข้อมูลกล่องชุดเดียว: ชื�
   const inBag = itemCardData({ itemTypeId: id, name, qty: 3 }, { equipped: [] });
   assert.equal(inBag.name, name);
   assert.match(inBag.sub, new RegExp(` · ${TH.v88.qty("3")}$`));
-  assert.equal(inBag.weight, TH.itemCard.weightAll("4", "12"), "น้ำหนักอยู่ในรายละเอียด (G7.126)");
+  assert.equal(inBag.weight, TH.itemCard.weightAll("2", "6"), "น้ำหนักอยู่ในรายละเอียด (G7.126)");
   assert.ok(inBag.lore.length > 0);
   const shop = itemCardData({ itemTypeId: id, name }, { equipped: [] });
   assert.doesNotMatch(shop.sub, /ชิ้น/);
