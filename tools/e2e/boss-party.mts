@@ -25,6 +25,7 @@ import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import type { NoviceClass } from "@upclass/shared/data/novice.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
+import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { SKILL_TREE_REFUND, growthLedger } from "../../packages/server/src/growth/room-growth.ts";
 import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
@@ -81,7 +82,10 @@ async function seed(i: number, job = PARTY[i]!.job) {
   for (const [item, qty] of BAG) db.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,?)").run(randomUUID(), playerId, item, qty, now);
   for (const r of ["starter-kit:class-kit:v1", "class-skills:from-zero:v1"]) db.prepare("INSERT OR IGNORE INTO applied_rewards(player_id,reward_id,exp_gained,applied_at) VALUES(?,?,0,?)").run(playerId, r, now);
   for (let s = 0; s < 3; s++) await services.save.commitQuestStep({ playerId, questId: "guild-journey", goal: 3, expectProgress: s, eventId: "seed" + s, bagRules: bagRulesOf() });
-  if (has("look")) db.prepare("INSERT OR REPLACE INTO player_appearance(player_id,look) VALUES(?,?)").run(playerId, LOOKS[i % LOOKS.length]!);
+  if (has("look")) {
+    db.prepare("UPDATE players SET name_chosen=1, name_key=? WHERE player_id=?").run(playerNameKey(name), playerId);
+    db.prepare("INSERT OR REPLACE INTO player_appearance(player_id,look) VALUES(?,?)").run(playerId, LOOKS[i % LOOKS.length]!);
+  }
   await services.save.setLastMap(playerId, BOSS.mapId, has("still") ? spot(120, i) : spot(330, Math.PI / 2 + i * 0.7));
   return { key, name, playerId, job, gear: b.gear };
 }
