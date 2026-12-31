@@ -1,3 +1,5 @@
+import * as instinctTrial from './instinct-patch.mjs'
+export const instinct=process.env.UPCLASS_BERSERKER_INSTINCT==='1'
 import * as bloodTrial from './blood-patch.mjs'
 export const blood=process.env.UPCLASS_BERSERKER_BLOOD==='1'
 import * as boltTrial from './bolt-patch.mjs'
@@ -56,6 +58,7 @@ export function growth(s){
    s=sub(s,'name: "ธงชัยนักรบ", kind: "buff", startRank: 0, maxRank: 10, needs: { skillId: "warrior.hunt", rank: SKILL_STEP_RANK }, mpCost: 20','name: "หอนปลุกคลั่ง", kind: "buff", startRank: 1, maxRank: 5, needs: { skillId: "warrior.thrust", rank: 3 }, mpCost: 32')
   }
   if(blood)s=bloodTrial.growth(s,sub)
+  if(instinct)s=instinctTrial.growth(s,sub)
   return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: null, mpCost: 16')
  }
  return sub(s,'needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 8','needs: { skillId: "warrior.thrust", rank: SKILL_STEP_RANK }, mpCost: 16')
@@ -143,5 +146,6 @@ export function room(s){
  }
  if(bolt)s=boltTrial.room(s,sub)
  if(blood)s=bloodTrial.room(s,sub)
+ if(instinct)s=instinctTrial.room(s,sub)
  return 'import * as Fang from "'+new URL('./rules.mjs',import.meta.url).href+'";\n'+s
 }

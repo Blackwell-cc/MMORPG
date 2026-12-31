@@ -55,6 +55,7 @@ export async function boot(){
  }
  if(typeof mountBolt==='function')mountBolt(meter,img,icon,ctx)
  if(typeof mountBlood==='function')mountBlood(meter,img,icon,ctx)
+ if(typeof mountInstinct==='function')mountInstinct(meter,img,icon,ctx)
  document.body.append(meter)
  setInterval(()=>{
   const n=receipt?valueAt(receipt.n,performance.now()-receipt.at):0
