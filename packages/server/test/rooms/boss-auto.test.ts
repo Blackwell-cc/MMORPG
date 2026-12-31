@@ -100,7 +100,7 @@ for (const boss of open) {
       await a.run(20_000);
       // เพื่อนเลือดต่ำ ไม่มียา: คนรักษาต้องร่ายให้เอง
       a.keepOn = false;
-      for (let i = 0; i < 40 && !(a.boss()!.healedBy.get(healer.playerId)! > 0); i++) {
+      for (let i = 0; i < 40 && !(healer.log.healsOnFriend && a.boss()!.healedBy.get(healer.playerId)! > 0); i++) {
         fighter.setBag([]);
         const s = fighter.rt().state;
         if (s.hp > 0) s.hp = Math.round(s.maxHp * 0.4);
@@ -115,12 +115,15 @@ for (const boss of open) {
     }
   });
 
-  test(`${id}: กระเป๋าเต็มระหว่างสู้ AUTO พาเดินออกจากลานก่อนแล้วหยุด`, async () => {
+  for (const job of ["warrior", "archer"] as const)
+  test(`${id}: กระเป๋าเต็มระหว่างสู้ AUTO ของ ${job} พาเดินออกจากลานก่อนแล้วหยุด`, async () => {
     const a = await bossArena(boss);
     try {
-      const p = await a.add(buildFor("warrior", level), "AutoBag");
+      const p = await a.add(buildFor(job, level), "AutoBag");
       p.start();
-      await a.run(15_000);
+      // เลือดเต็มตลอด: เทสต์นี้ดูการเดินออก ไม่ใช่การรอด
+      for (let i = 0; i < 15; i++) { p.rt().state.hp = p.rt().state.maxHp; await a.run(1_000); }
+      assert.ok(p.auto.active, JSON.stringify(p.log));
       assert.ok(p.log.damage > 0);
       a.keepOn = false;
       const far = () => Math.hypot(p.rt().state.x - a.boss()!.home.x, p.rt().state.y - a.boss()!.home.y);
@@ -130,7 +133,7 @@ for (const boss of open) {
         await a.run(1_000);
       }
       assert.equal(p.auto.active, false, "หยุดเอง");
-      assert.ok(far() > BOSS_ARENA, `หยุดห่างกลางลาน ${Math.round(far())}`);
+      assert.ok(far() > BOSS_ARENA, `หยุดห่างกลางลาน ${Math.round(far())} ` + JSON.stringify([[...p.log.notes], p.log.downs, a.clock.t - a.t0, p.rt().state.hp]));
     } finally {
       await a.close();
     }

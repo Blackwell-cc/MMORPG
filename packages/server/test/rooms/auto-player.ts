@@ -287,6 +287,7 @@ export async function bossArena(bossDef: FieldBossDef, opt: { seed?: number; oth
   const random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
   configureFieldRoom({ manualClock: clock, random, monsterBreak: true, arrivalGuardMs: 0, questLevelBands: true });
   const room = (await server.createRoom(roomForMap(bossDef.mapId)!, {})) as unknown as FieldRoom;
+  (room as any).autoDispose = false; // เครื่องช้า: ห้องไม่ปิดเองก่อนคนแรกเข้า
   const realNow = performance.now.bind(performance);
   performance.now = () => clock.t;
   if (opt.others === false) { (room as any).monsterBrains.clear(); (room as any).state.monsters.clear(); }
