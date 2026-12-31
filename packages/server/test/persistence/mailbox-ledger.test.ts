@@ -89,3 +89,25 @@ test("operator CLI previews without sending, exact recipient commit and repeated
   assert.equal(run(true).newMessages,1);assert.equal(run(true).alreadySent,1);
   assert.equal(s.mailbox.summary(a.playerId).unread,1);assert.equal(s.mailbox.summary(b.playerId).unread,0);
 });
+
+test("launch distribution sends exactly fifty medium HP and MP potions per live character, not tombstones, once",async t=>{
+  const fixture=tempSaves(t);const s=fixture.open();
+  const a=await s.save.loadOrCreatePlayer("all-a","Aster");
+  const b=await s.save.loadOrCreatePlayer("all-b","Mira");
+  const deleted=await s.save.loadOrCreatePlayer("all-deleted","Old");
+  assert.equal(await s.save.deleteCharacter({playerId:deleted.playerId,playerKey:"all-deleted",now:Date.now()}),true);
+  const args=["--import","tsx","tools/mail-send.mts","--save",fixture.file,"--id","mailbox-launch-2026-12-31","--all","--title","ของขวัญเปิดระบบจดหมาย","--item",`${ITEM.hpPotionM}:50`,"--item",`${ITEM.mpPotionM}:50`];
+  const run=(commit=false)=>JSON.parse(execFileSync(process.execPath,[...args,...(commit?["--commit"]:[])],{cwd:new URL("../../../../",import.meta.url),encoding:"utf8"}));
+  const preview=run();assert.deepEqual([preview.recipients,preview.newMessages,preview.alreadySent],[2,2,0]);
+  assert.equal(s.mailbox.summary(a.playerId).unread,0);
+  assert.equal(run(true).newMessages,2);
+  assert.equal(run(true).alreadySent,2);
+  const mail=s.mailbox.act(a.playerId,{action:"list"})!.page!.messages[0]!;
+  assert.deepEqual(mail.items,[{itemTypeId:ITEM.hpPotionM,qty:50},{itemTypeId:ITEM.mpPotionM,qty:50}]);
+  assert.equal(s.mailbox.act(a.playerId,{action:"claim",id:mail.id})!.result!.status,"claimed");
+  const bag=await s.save.getInventory(a.playerId);
+  assert.equal(bag.find(item=>item.itemTypeId===ITEM.hpPotionM)?.qty,50);
+  assert.equal(bag.find(item=>item.itemTypeId===ITEM.mpPotionM)?.qty,50);
+  assert.equal(s.mailbox.summary(b.playerId).pending,1);
+  assert.equal(s.mailbox.summary(deleted.playerId).pending,0);
+});
