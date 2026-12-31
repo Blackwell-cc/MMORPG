@@ -56,12 +56,15 @@ export function lionTrial(){
     edit('sample(w?wolf:lion,f)','sample(custom??(w?wolf:lion),f)')
    }else if(id.endsWith('/art/world/warrior-ii/live.mjs')){
     lion()
-    s='import {swordPitch} from "./rig.mjs";\n'+s+'\n'+read('sun.js')
+    s='import {swordPitch} from "./rig.mjs";\n'+s+'\n'+read('sun.js')+'\n'+read('crest.js')
     edit('const f=basic?frameAt(basic,now):0','if(attack?.move.moveId===Lion.id && rig.hands.main)return paintLion(ctx,rig,attack,actor,now,calm);const f=basic?frameAt(basic,now):0')
    }else if(id.endsWith('/art/world/warrior-rig.ts')){
     edit('attack && attack.kind === "basic" && advanced','attack && (attack.kind === "basic" || attack.move.moveId==="warrior.skill1") && advanced')
    }else if(id.endsWith('/art/world/world.ts')){
     lion()
+    // The spectral mane extends outside the body-sized hurt flash and camera bounds.
+    s=s.replace(/const reach = (reachOf\(\{ self: [^\n]+?strike: p\.rig\.strikeLive\(now\) \}\));/g,
+      'const reach = Lion.paintBounds(p.action,$1);')
     // Preserve monster health and shields even when the nearby captions collapse.
     edit('m?.serverHit(now, {','const lionGroup=attacker?.isSelf && spec.moveId===Lion.id; m?.serverHit(now, {')
     edit('const showMain = part.hp > 0 || part.shield === 0;', 'const showMain = !lionGroup && (part.hp > 0 || part.shield === 0);')

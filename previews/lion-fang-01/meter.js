@@ -83,7 +83,7 @@ export function total(c,actor){
  const t=performance.now()-sweep.at
  if(t>870)return
  c.save()
- c.translate(actor.x-sweep.side*212,actor.y-116-Math.min(36,t*.064))
+ c.translate(actor.x-sweep.side*166,actor.y+32-Math.min(27,t*.045))
  c.globalAlpha*=Math.min(1,(870-t)/225)
  c.strokeStyle='#2c1621';c.lineJoin='round';c.lineWidth=5;c.textAlign='center'
  const line=(s,y,size,color)=>{
@@ -93,4 +93,10 @@ export function total(c,actor){
  line(sweep.damage.toLocaleString('en-US')+' · '+sweep.n+' ตัว',0,23,'#ffefa4')
  if(sweep.breaks)line('BREAK × '+sweep.breaks,22,16,'#ffe7c4')
  c.restore()
+}
+
+// Mane and motes reach behind the knight. The light sweep can aim down as well.
+export function paintBounds(action,base){
+ if(!base||action?.move.moveId!==id)return base
+ return {side:Math.max(432,base.side),up:Math.max(416,base.up),down:Math.max(368,base.down)}
 }

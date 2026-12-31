@@ -2,17 +2,18 @@
 // then drive shoulder, elbow and wrist through one weighty lateral cut.
 const sunKeys=[
  [0,0,0,0,0,0,0,126,100,34,68,19,-7,0,0],
- [9,-9,11,-5,-3,6,-8,146,121,8,52,6,-12,-6,0],
- [18,-22,19,-13,-6,19,-18,181,184,-65,28,-15,-23,-14,0],
- [23,-20,19,-12,-6,32,-20,191,211,-100,24,-20,-23,-16,0],
- [28,-6,21,-4,-2,50,-10,224,255,-112,42,-6,-13,-10,0],
- [33,22,26,10,4,56,29,316,328,-58,68,0,6,11,0],
- [36.5,43,31,18,7,56,57,374,359,-4,81,-4,18,28,0],
- [41,43,31,18,7,56,57,374,359,-4,81,-4,18,28,0],
- [49,49,40,25,10,56,39,418,396,31,83,4,19,40,0],
- [57,41,34,20,7,55,22,439,401,38,72,5,13,39,0],
- [72,17,19,6,2,31,12,465,424,19,65,11,1,17,0],
- [85,3,5,2,0,5,3,482,452,28,65,18,-5,2,0],
+ [7,-8,14,-3,-2,0,-5,144,122,13,42,-6,-13,-7,0],
+ [15,-18,24,-9,-4,10,-15,182,175,-54,19,-22,-19,-16,0],
+ [21,-23,16,-14,-6,28,-19,211,225,-118,15,-24,-24,-22,0],
+ [25,-21,12,-15,-6,42,-19,221,242,-139,18,-27,-24,-24,0],
+ [29,-3,12,-7,-2,54,-7,243,271,-119,44,-14,-14,-10,0],
+ [33,26,25,10,4,56,34,326,332,-51,72,-10,8,14,0],
+ [36.5,52,39,24,9,56,62,380,361,1,81,-5,22,35,0],
+ [42,52,39,24,9,56,62,380,361,1,81,-5,22,35,0],
+ [49,52,47,28,12,56,43,418,394,31,80,4,19,46,0],
+ [59,37,36,18,7,55,19,448,407,35,65,5,10,36,0],
+ [72,14,20,5,1,29,7,471,428,13,49,9,0,13,0],
+ [86,1,11,1,0,4,3,484,454,30,65,18,-5,2,0],
  [92.5,0,0,0,0,0,0,486,460,34,68,19,-7,0,0]
 ]
 function paintLion(c,rig,a,actor,now,calm){
@@ -26,7 +27,9 @@ function paintLion(c,rig,a,actor,now,calm){
   c.translate(-20*kick,8*kick)
  }
  sunWake(c,axis,age,charged,calm)
+ royalSpirit(c,age,charged,calm)
  rig.paint(c,2,pose)
+ if(rig.hands.off)shieldCrown(c,pose.left.hand,age,charged,calm)
  swordFire(c,pose,t,beat,charged,calm)
  sunCut(c,axis,age,charged,calm,a.hitStopped)
 }
@@ -115,64 +118,42 @@ function sunCut(c,axis,t,hot,calm,hit){
  c.rotate(axis)
  c.save()
  c.globalAlpha*=clamp01(u*4)*clamp01((392-t)/240)*(calm?.7:1)
- const w=(hot?67:51)*(1-.39*release)
- const grad=c.createRadialGradient(0,0,rad-w*1.4,0,0,rad+4)
- grad.addColorStop(0,hot?'#124fd100':'#ff930000')
- grad.addColorStop(.5,hot?'#144cd4cf':'#f46a04bd')
- grad.addColorStop(.84,'#ffbe2a');grad.addColorStop(1,'#ffffbd')
- ribbon(c,start,end,rad,w*1.38,grad,4)
- ribbon(c,start,end,rad-3,w*.31,'#fffed5',4)
- ribbon(c,start,end,rad-13,4,'#fff38a',-6)
- ribbon(c,start,end,rad-38,6,hot?'#9bfcff':'#ffbf43',18)
- ribbon(c,start,end,rad-61,2.4,'#fff8ba',38)
- ribbon(c,start,end,rad+6,2.6,'#fff2a0',-4)
+ // The outer cut describes the hit area. Three gilded fangs thrust out on the same beat.
+ ribbon(c,start,end,rad,22,hot?'#137adbaf':'#e67204c0')
+ ribbon(c,start,end,rad,5,'#fffdd5')
+ ribbon(c,start,end,rad-23,2,hot?'#95f5ff':'#ffd351',37)
  for(let j=-1;j<=1;j++){
-  const a=j*.48
-  if(a>end||a<start)continue
-  c.save();c.rotate(a)
-  const long=j?51:81
-  c.beginPath();c.moveTo(rad-8,-15);c.quadraticCurveTo(rad-30,0,rad-long,10)
-  c.quadraticCurveTo(rad-26,9,rad-8,6);c.closePath()
-  c.fillStyle='#fff6a0';c.fill()
-  c.restore()
- }
- if(hot){
-  ribbon(c,start,end,rad-80,14,'#4bcbff',-17)
-  ribbon(c,start,end,rad-81,5,'#e9ffff',-17)
- }
- if(!calm){
-  c.globalCompositeOperation='lighter'
-  for(let i=0;i<11;i++){
-   const a=start+(end-start)*i/10
-   gleam(c,(rad-6)*Math.cos(a),(rad-6)*Math.sin(a),hot?32:26,'141,69,8')
+  const a=j*.69
+  const open=clamp01((t+91-8*(j+1))/83)
+  if(!open)continue
+  c.save()
+  c.rotate(a)
+  const power=1-(1-open)**3
+  c.scale((.16+.84*power)*(1-.04*Math.abs(j)),(.44+.56*power)*(1-.43*release))
+  c.translate(release*17,0)
+  const steel=goldRamp(c,-47,29,hot?'#142d93':'#bc4c03',hot?'#1ecaff':'#ffb313','#fffbd4','#ffc43e','#f0780d')
+  const tail=c.createLinearGradient(42,0,244,0)
+  tail.addColorStop(0,'rgba(32,60,160,0)')
+  tail.addColorStop(.58,hot?'#0953c5bb':'#a43409a0')
+  tail.addColorStop(1,'#ffd545')
+  gild(c,'M42-26 Q142-86 247 8 Q148-15 45 24 Q74 8 134-18 Q82-30 42-26Z',tail)
+  gild(c,'M59-52 Q178-58 248 9 Q175-15 122 19 L148-10 Q95-5 54 15 Q91-13 132-22 Q98-42 59-52Z',steel,'#ffda6b',1.5)
+  gild(c,'M67-50 Q174-50 246 8 Q202-13 156-19 Q132-41 67-50Z','#fffbe2')
+  gild(c,'M65 11 Q118-23 217-2 Q159-12 136 9 L149-12Z',hot?'#80ffff':'#fff3a0')
+  gild(c,'M60-58 Q163-72 228-12 M84 23 L127 7 L112 22',null,hot?'#96ffff':'#ffef88',2)
+  if(hot){
+   gild(c,'M90-69 Q166-86 206-37 L161-57 L176-43Z','#47eaff','#eaffff')
+   gild(c,'M86 32 Q141 11 198 8 Q165 15 125 42 L138 26Z','#2585ff','#86faff')
   }
+  if(!calm){
+   c.globalCompositeOperation='lighter'
+   gleam(c,226,0,39,hot?'49,146,255':'241,109,8')
+   flare(c,238,4,18+Math.sin(t*.022)*4)
+  }
+  c.restore()
  }
  c.restore()
  if(hit&&t>=0&&!calm){
-  // Three jagged light trails rush out from the blade toward the impact.
-  const pulse=clamp01(t/228)
-  if(pulse<1){
-   c.save()
-   c.globalAlpha*=(1-pulse*pulse)*.96
-   c.globalCompositeOperation='lighter'
-   for(let i=-1;i<=1;i++){
-    const from=62+pulse*73,to=rad-10-i*i*9
-    c.save();c.rotate(.32*i)
-    const line=c.createLinearGradient(from,0,to,0)
-    line.addColorStop(0,'rgba(255,164,23,0)')
-    line.addColorStop(.5,hot?'#399bff':'#de7908')
-    line.addColorStop(1,'#fffcad')
-    c.fillStyle=line
-    c.beginPath();c.moveTo(from,0)
-    c.quadraticCurveTo(to-40,-4+i*21,to,-11)
-    c.lineTo(to+6,2);c.lineTo(to-33,3)
-    c.lineTo(to-17,6);c.quadraticCurveTo(to-50,6+i*13,from,0);c.fill()
-    gleam(c,to,0,i?28:45,hot?'57,115,194':'214,100,8')
-    flare(c,to,0,i?16:29)
-    c.restore()
-   }
-   c.restore()
-  }
   // A short shock pulse followed by ballistic fragments, only on confirmed contact.
   c.globalAlpha*=clamp01((505-t)/238)
   if(t<120){

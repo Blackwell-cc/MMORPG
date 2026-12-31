@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -77,9 +78,51 @@ test('playtest adapters use real files, the same move on both sides, and the unc
   const path='client/src/'+f,s=source(path),out=plugin.transform(s,'/'+path)
   transformSync(out,{loader:'ts'})
   if(f==='art/world/world.ts'){
+   assert.equal(out.split('Lion.paintBounds(p.action,reachOf(').length-1,2)
    const bars=s.slice(s.indexOf('const lowered = new Set<SlimeView>();'),s.indexOf('this.drawDropForeground(ctx, now);'))
    assert.ok(bars.includes('m.drawBar(ctx, now)')&&out.includes(bars))
   }
  }
  transformSync(plugin.load('\0virtual:lion'),{loader:'js'})
+})
+
+test('lion crest, shield and fangs keep transforms finite and restore the canvas across the cast',()=>{
+ const src=['sun.js','crest.js'].map(f=>readFileSync(new URL(f,import.meta.url),'utf8')).join('\n')
+ const hand={x:50,y:70,a:12}
+ const paint=runInNewContext(src+'\npaintLion',{
+  Lion:{move,boosted:actor=>actor.hot},scale:.28,Path2D:class{},
+  strike:()=>({right:{hand},left:{hand},attack:{}}),swordPitch:()=>-15
+ })
+ const frames=[0,47,121,246,314,364,365,386,439,545,638,791,888,925]
+ for(const hot of [false,true])for(const calm of [false,true])for(const hitStopped of [false,true]){
+  for(const t of frames){
+   let depth=0,actors=0,paths=0
+   const ctx=new Proxy({
+    globalAlpha:1,save(){depth++},restore(){assert.ok(--depth>=0)},
+    fill(shape){if(shape)paths++}
+   },{get(obj,key){
+    return obj[key]??((...args)=>{
+     for(const n of args)if(typeof n==='number')assert.ok(Number.isFinite(n),key)
+     if(key.endsWith('Gradient'))return {addColorStop(){}}
+    })
+   }})
+   paint(ctx,{hands:{off:true},paint(){actors++}},{move,startAt:0,angle:-1.2,hitStopped},{hot},t/1000,calm)
+   assert.equal(actors,1)
+   assert.equal(depth,0)
+   if(t===365)assert.ok(paths>=12)
+   if(!t||t===925)assert.equal(paths,0)
+  }
+ }
+})
+
+test('hurt flash includes the whole mane and downward cut without shrinking level-up art',async()=>{
+ const src=lionTrial().load('\0virtual:lion')
+ const {paintBounds}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))
+ const base={side:160,up:260,down:60}
+ assert.equal(paintBounds({move},undefined),undefined)
+ assert.equal(paintBounds(undefined,base),base)
+ assert.equal(paintBounds({move:{moveId:'warrior.basic'}},base),base)
+ const box=paintBounds({move},base)
+ assert.ok(box.side>=400&&box.down>=350&&box.up>=380)
+ assert.equal(paintBounds({move},{...base,up:720}).up,720)
 })
