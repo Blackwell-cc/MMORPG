@@ -30,7 +30,7 @@ import { UNIT } from "./world/units.ts";
 import { YOUNGLEAF_LOOKS, youngleafKey } from "./world/youngleaf-look.ts";
 import { YoungleafView } from "./world/youngleaf-view.ts";
 import { flushWarmCanvas, skillWarmSteps } from "./skill-warmup.ts";
-import { archerJobs, bodyJob, mageJobs } from "./class-warm.ts";
+import { archerJobs, assassinJobs, bodyJob, clericJobs, mageJobs } from "./class-warm.ts";
 import { QuietWarm } from "../logic/quiet-warm.ts";
 import { lookBits } from "../logic/warrior-look.ts";
 
@@ -272,6 +272,8 @@ function classJobs(img: WorldImages | undefined, cls: WarmClass | undefined, cal
   const target = () => warmMonsterView(`warm:target:${targetType}`, targetType);
   if (cls === "archer") return archerJobs(img ?? ({} as WorldImages), calm, target);
   if (cls === "mage") return mageJobs(img ?? ({} as WorldImages), calm, target);
+  if (cls === "assassin") return assassinJobs(img ?? ({} as WorldImages), calm, target);
+  if (cls === "cleric") return clericJobs(img ?? ({} as WorldImages), calm, target);
   if (cls !== "warrior" && cls !== "novice") return [];
   // ขั้นเดียวกับ skill-warmup.ts (ตัววาดของเกม) วาดรอบจุด (0, 0) · ชื่องานไม่มีอาชีพ: Novice → Warrior เพิ่มเฉพาะท่าใหม่
   return skillWarmSteps(img, 0, 0, calm)
@@ -688,7 +690,7 @@ export function createFirstUseWarm(scene: Phaser.Scene, hud?: Pick<HudView, "pre
     },
     bodyReady(jobId, look) {
       const cls = warmClassOf(jobId);
-      if (off || !cls || cls === "novice" || cls === "assassin") return true; // Assassin preloads its own rig in jobArtReady.
+      if (off || !cls || cls === "novice" || cls === "assassin" || cls === "cleric") return true; // Assassin and Cleric preload their own rig in jobArtReady.
       try {
         return quiet.bodyReady(cls, () => {
           img ??= worldImages(scene);

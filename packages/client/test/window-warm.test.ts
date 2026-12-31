@@ -66,7 +66,7 @@ test("Warrior: เปิดกระเป๋า ค้างไว้ไม่�
 });
 
 test("Mage หรือยังไม่รู้อาชีพ: เฉพาะกระเป๋า (หน้าต่างสกิล Mage อยู่นอก HUD ตรวจว่าเปิดไม่ได้)", () => {
-  for (const cls of ["mage", undefined]) {
+  for (const cls of ["mage", "cleric", undefined]) {
     const h = fakeHud();
     const w = new WindowWarm(h.deps);
     w.plan(cls);

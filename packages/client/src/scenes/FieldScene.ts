@@ -105,6 +105,7 @@ import { skillBoardOf } from "../logic/skill-reset.ts";
 import type { ArcherResetDeps } from "../ui/archer-skill-board.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
+import { FirstPaintPieces } from "../ui/first-paint-pieces.ts";
 import { townMark } from "../logic/quest-box.ts";
 import { GO_ON, questGo, questKey, type QuestKeyAct } from "../logic/quest-key.ts";
 import type { TalkAction } from "../logic/quest-offer.ts";
@@ -785,6 +786,7 @@ export class FieldScene extends Phaser.Scene {
     this.firstUse = r.warm;
     // (G18.82 รอบ 2 แชมป์) แผนที่และปาร์ตี้เปิดครั้งแรกใต้จอโหลดแรก (ทางเดียวกับปุ่ม M/P) · เปิดแล้วไม่ส่งอะไร ไม่เดินบทสอน
     //   ปาร์ตี้: เฉพาะเมื่อห้องส่งข้อความปาร์ตี้ได้ (ไม่ได้ = toggleWindow ขึ้นป้าย "ต้องมีเซิร์ฟเวอร์" ค้างหลังจอโหลด)
+    const pieces = new FirstPaintPieces(this.game.canvas?.parentElement ?? document.body);
     this.firstUse?.setWindows?.({
       map: { open: () => this.onHudMenu("map"), close: () => this.worldMap?.close(), isOpen: () => !!this.worldMap?.isOpen },
       party: {
@@ -799,11 +801,12 @@ export class FieldScene extends Phaser.Scene {
         isOpen: () => this.panelWarm >= 0 && !!this.monsterPanel?.read().shown,
       },
       // (G18.80 รอบ 5) แถบลัดวาดเฉพาะช่อง (G18.85): วงคูลดาวน์ปลอมสลับทุกเฟรม · ปิดแล้วค่าจริงกลับมาในเฟรมถัดไป (พุ่ง: บังคับส่งใหม่)
-      hotbar: {
+      // (G18.119 G18.120) พร้อมกันนั้น ชิ้นตัวอย่างของวงคูลดาวน์และหน้ารายละเอียดเควส: เห็นครั้งแรกตอนเล่นค้าง 0.15–0.35 วินาที
+      hotbar: pieces.alongside({
         open: () => { this.hotbarWarm = 0; },
         close: () => { this.hotbarWarm = -1; this.dashHudReadyAt = Number.NaN; },
         isOpen: () => this.hotbarWarm >= 0,
-      },
+      }),
     });
     if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
       this.sightMeter = new ArcherSightMeter();
@@ -3577,7 +3580,8 @@ export class FieldScene extends Phaser.Scene {
     // (G18.12) ภาพที่จ่ายแค่ครั้งแรก: สกิลของอาชีพเรา ภาพโดน สตัน ตายของมอนชนิดในแมพ เลขดาเมจ เลเวลอัป แสงของตก
     // ตัวลองอาชีพ (?archer=1 / ?mage=1) มีรหัสอาชีพเดิม (hunter-trainee) แต่เล่นด้วยท่าของอาชีพที่ลอง
     const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
-    const jobId = me?.archerTrial ? "archer" : me?.mageTrial ? "mage" : this.growthJob;
+    // (G18.119) Cleric มี mageTrial ด้วย (ร่ายทางเดียวกับ Mage): ถาม clericTrial ก่อน ไม่งั้นเตรียมเวทของ Mage แทน
+    const jobId = me?.archerTrial ? "archer" : me?.assassinTrial ? "assassin" : me?.clericTrial ? "cleric" : me?.mageTrial ? "mage" : this.growthJob;
     this.firstUse?.plan({ jobId, monsterTypes: this.mapMonsterTypes() });
     return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.hatSheetItems?.(), this.world.mapRestItems?.(), this.firstUse?.items());
   }

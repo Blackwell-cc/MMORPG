@@ -5,7 +5,7 @@
 //   (Vite ของเราเอง) npx vite --port 5301 --strictPort   (ใน packages/client)
 //   node tools/e2e/first-use.mjs --client http://localhost:5301 --port 2902 --out <โฟลเดอร์> [--runs 2] [--query firstwarm=0]
 // --query firstwarm=0 = ปิดการเตรียมใต้จอโหลด (วัดเทียบ A/B) · ผลเป็น JSON ที่ <out>/first-use.json · ลบโปรไฟล์ Chrome ทุกรอบ
-// --class warrior|archer|mage|novice (ค่าเริ่ม warrior): archer/mage ใช้ ?archer=1 / ?mage=1 (เซิร์ฟเวอร์ต้องเปิด UPCLASS_TRIAL_CLASSES=1)
+// --class warrior|archer|mage|assassin|cleric|novice (ค่าเริ่ม warrior): archer/mage/assassin/cleric ใช้ ?archer=1 / ?mage=1 … (เซิร์ฟเวอร์ต้องเปิด UPCLASS_TRIAL_CLASSES=1)
 //   novice ใช้เซิร์ฟเวอร์ --novice-lab · archer/mage วางสกิลที่ลงแต้มบนช่อง 1–6 แล้วกดเลข · --no-windows ข้ามการเปิดหน้าต่าง
 // ก่อนลงแต้ม: กดเมาส์ซ้ายค้างที่มอนใกล้สุด 3 วินาทีทันทีหลังจอโหลดหาย (เจ้าของ: "เข้าวาร์ปแล้วค้าง ตีไม่ได้ ตีได้ทีละครั้ง")
 // ทำอะไร (ราว 1 นาทีต่อรอบ):
@@ -71,11 +71,16 @@ const LEARN = {
   warrior: [{ "warrior.thrust": 5, "warrior.bash": 5, "warrior.skill1": 1, "warrior.guard": 5 }, { "warrior.rally": 1 }],
   archer: [{ "archer.volley": 5, "archer.brand": 5, "archer.seed": 5 }, { "archer.pierce": 1, "archer.rain": 1, "archer.thorns": 1 }],
   mage: [{ "mage541.fire.1": 1, "mage541.ice.1": 1, "mage541.lightning.1": 1, "mage541.earth.1": 1, "mage541.spirit.1": 1 }],
+  // (G18.119) สองท่าแรกของสายก็พอดูวงคูลดาวน์และเอฟเฟกต์แรก
+  assassin: [{ "assassin.gust": 5 }, { "assassin.spin": 1, "assassin.mist": 1 }],
+  cleric: [{ "cleric.lance": 5 }, { "cleric.verdict": 1 }],
   novice: [{ "warrior.thrust": 5, "warrior.skill1": 1 }],
 }[CLASS] ?? [];
 const SLOT_SKILLS = {
   archer: ["archer.volley", "archer.pierce", "archer.brand", "archer.rain", "archer.seed", "archer.thorns"],
   mage: ["mage541.fire.1", "mage541.ice.1", "mage541.lightning.1", "mage541.earth.1", "mage541.spirit.1"],
+  assassin: ["assassin.gust", "assassin.spin", "assassin.mist"],
+  cleric: ["cleric.lance", "cleric.verdict"],
 }[CLASS];
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-first-use-${Date.now()}`)));
 const GL = opt("gl", process.platform === "win32" ? "d3d11" : "swiftshader");
@@ -111,6 +116,13 @@ const WINDOW_KEYS = [
   ["P", "KeyP", 80, "ปาร์ตี้"],
   ["C", "KeyC", 67, "ตัวละคร"],
 ];
+// (G18.120) --more auto,quest: หน้าต่างที่ไม่มีปุ่มลัด เปิดต่อจากชุดบน · auto = ตั้งค่า AUTO (กรอบกระดาน) · quest = หน้ารายละเอียดเควส (แตะแถวแรกในสมุด J)
+//   [คำสั่งเตรียมก่อนจับเวลา, คำสั่งเปิด, ชื่อ]
+const MORE = {
+  auto: ["", "__upclass.scene.auto.openSettings()", "ตั้งค่า AUTO"],
+  quest: ["__upclass.scene.openQuestList()", "document.querySelector('.journal-row')?.click()", "รายละเอียดเควส"],
+};
+for (const key of opt("more", "").split(",").map((k) => k.trim()).filter((k) => MORE[k])) WINDOW_KEYS.push([key, MORE[key]]);
 /** ช่วงที่ดูหลังเหตุการณ์ (ms): G18.12 เฟรมค้างมาที่ 0.4–0.9 วินาทีหลังกด */
 const SKILL_WINDOW_MS = 1800;
 const EVENT_WINDOW_MS = 1200;
@@ -308,8 +320,7 @@ async function waitFor(what, fn, timeoutMs = 30_000, every = 120) {
 const SLOT = String(Date.now()).slice(-6);
 function gameUrl(run) {
   const q = new URLSearchParams({ mute: "1", map: "meadow-01", slot: `fu${run}${SLOT}`, name: `fu${SLOT.slice(-4)}${run}`, port: String(GAME_PORT) });
-  if (CLASS === "archer") q.set("archer", "1");
-  if (CLASS === "mage") q.set("mage", "1");
+  if (["archer", "mage", "assassin", "cleric"].includes(CLASS)) q.set(CLASS, "1");
   if (PHONE) q.set("touch", "1");
   for (const pair of QUERY.split("&").filter(Boolean)) {
     const [k, v = ""] = pair.split("=");
@@ -451,8 +462,8 @@ async function oneRun(run) {
     if (loadTrace) writeTrace(path.join(OUT, `trace-load-r${run}.json`), await stopTrace(loadTrace));
     const gpu = await a.eval(GPU_NAME).catch((e) => ({ error: String(e).slice(0, 120) }));
     log(`รอบ ${run}: การ์ดจอ ${gpu.renderer ?? JSON.stringify(gpu)}${gpu.emulated ? " (ตัวจำลอง: ตัวเลขฝั่งการ์ดจอใช้แทนเครื่องผู้เล่นไม่ได้)" : ""}`);
-    const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat, runs: __upclassFirstUse.runs ?? null } : null");
-    log(`รอบ ${run}: จอโหลด ${(loadMs / 1000).toFixed(1)} วินาที · เตรียม ${warm ? (warm.off ? "ปิด" : `${warm.stat.done} ชิ้น ${r1(warm.stat.mainMs)} ms นานสุด ${warm.stat.worstKey} ${r1(warm.stat.worstMs)} ms · พัง ${warm.stat.errors}`) : "ไม่มีข้อมูล (ไม่ใช่ Vite dev?)"}`);
+    const warm = await a.eval("globalThis.__upclassFirstUse ? { off: __upclassFirstUse.off, items: __upclassFirstUse.items(), stat: __upclassFirstUse.stat, runs: __upclassFirstUse.runs ?? null, windows: (__upclassFirstUse.win?.log ?? []).map((l) => l.action + (l.opened ? '' : '(ไม่ขึ้น)')), stopped: __upclassFirstUse.win?.stopped ?? '' } : null");
+    log(`รอบ ${run}: จอโหลด ${(loadMs / 1000).toFixed(1)} วินาที · เตรียม ${warm ? (warm.off ? "ปิด" : `${warm.stat.done} ชิ้น ${r1(warm.stat.mainMs)} ms นานสุด ${warm.stat.worstKey} ${r1(warm.stat.worstMs)} ms · พัง ${warm.stat.errors} · หน้าต่าง ${warm.windows.join(" ") || "ไม่ได้เตรียม"}${warm.stopped ? ` (หยุด: ${warm.stopped})` : ""}`) : "ไม่มีข้อมูล (ไม่ใช่ Vite dev?)"}`);
     await a.eval(RECORDER);
     let profileFrom;
     if (PROFILE) {
@@ -522,23 +533,28 @@ async function oneRun(run) {
     const before = { surfaces: await a.eval(SURFACES), self: await a.read(SELF_HP), sinceLoadMs: Date.now() - navAt - loadMs };
     const windows = [];
     for (const pass of WINDOWS ? [1, 2] : []) {
-      for (const [key, code, vk, name] of WINDOW_KEYS) {
+      for (const [key, code, vk, keyName] of WINDOW_KEYS) {
+        const more = Array.isArray(code) ? code : undefined;
+        const name = more ? more[2] : keyName;
+        if (more?.[0]) { await a.eval(`void ${more[0]}`); await sleep(900); }
         // (G18.79) --trace I,K: trace ตอนเปิดหน้าต่างครั้งแรก (ครั้งที่สองไม่ trace)
         const trace = pass === 1 ? await beginTrace(br, key) : undefined;
         const at = await a.eval("performance.now()");
-        await a.press(code, vk);
+        if (more) await a.eval(`void ${more[1]}`);
+        else await a.press(code, vk);
         await sleep(OPEN_WINDOW_MS);
         const to = await a.eval("performance.now()");
         const stats = await windowStats(a, at, to);
         const tr = await endTrace(trace, `${key}-w${pass}-r${run}`, at, stats);
         windows.push({ key, name, pass, ...stats, ...(tr ? { trace: tr } : {}) });
-        if (pass === 1 && SHOTS.includes(key)) {
+        if (pass === 1 && SHOTS.includes(key.toUpperCase())) {
           await sleep(600);
           const { data } = await a.send("Page.captureScreenshot", { format: "png" });
           fs.writeFileSync(path.join(OUT, `shot-${key}-r${run}.png`), Buffer.from(data, "base64"));
         }
         await a.press("Escape", 27);
         await sleep(450);
+        if (more) { await a.press("Escape", 27); await sleep(450); }
       }
     }
     // (G18.80) --inject: ทุกชนิดที่หน้าเคยวาด พร้อมเวลา (ms ของ performance.now) ไว้เทียบกับช่วงจอโหลด

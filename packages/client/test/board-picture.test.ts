@@ -857,6 +857,8 @@ test("G15.47 board seams: the paper's colours are the picture's own along both s
   const img = boardPng();
   const stops = [...m.BOARD_PAPER.matchAll(/#([0-9a-f]{6})(?: (\d+)%)?/g)].map((s, i, all) => ({ hex: s[1]!, at: s[2] ? Number(s[2]) : i === 0 ? 0 : i === all.length - 1 ? 100 : NaN }));
   assert.ok(stops.length >= 6 && stops.every((s) => Number.isFinite(s.at)));
+  // (G18.120) เกิน 8 จุดสี = Chrome ใช้ shader อีกตัว เปิดหน้าต่างครั้งแรกค้าง 0.2–0.6 วินาที
+  assert.ok(stops.length <= 8, `${stops.length} จุดสี`);
   for (const s of stops) {
     // ช่วงกลางที่ยืด = y 120…524 ของภาพ · เฉลี่ยแถบรอบเส้นตัดซ้าย (x 88–104) และขวา (x 1016–1032)
     const y = Math.round(120 + (s.at / 100) * 404);
