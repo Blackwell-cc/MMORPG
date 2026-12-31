@@ -116,14 +116,18 @@ function text(str,x,y,size=16,col='#fff5dd',align='center'){
 }
 function bar(x,y,w,h,f,col){box(x-2,y-2,w+4,h+4,h/2+2,'#081e20');box(x,y,w,h,h/2,'#403936');if(f>0)box(x,y,w*f,h,h/2,col)}
 function ellipse(x,y,rx,ry,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()}
-function coronet(){
- c.save();c.translate(7,-98);c.rotate(-.11);
- c.lineJoin='round';c.beginPath();c.moveTo(-41,-15);c.lineTo(-21,-5);c.lineTo(-14,-22);c.lineTo(0,-10);c.lineTo(15,-23);c.lineTo(24,-6);c.lineTo(41,-15);c.lineTo(33,5);c.quadraticCurveTo(0,-3,-33,5);c.closePath();
- let g=c.createLinearGradient(0,-20,0,6);g.addColorStop(0,'#fff480');g.addColorStop(.55,'#83bd42');g.addColorStop(1,'#276433');
- c.strokeStyle='#37270f';c.lineWidth=5;c.stroke();c.fillStyle=g;c.fill();
- c.beginPath();c.moveTo(-34,4);c.quadraticCurveTo(0,-4,34,4);c.lineWidth=4;c.strokeStyle='#ffc751';c.stroke();
- ellipse(0,-2,10,12,'#4c3316');ellipse(0,-2,8,10,'#ffd65d');ellipse(0,-2,5,7,'#18c7db');ellipse(-1,-5,2,3,'white');c.restore();
+const prince=art('previews/meadow-miniboss/prince-v2.png');
+// x, y, width, height in the original 2172 × 724 selection sheet. Feet share one anchor.
+const cells=[[44,22,588,655],[651,44,761,634],[1451,116,670,562]];
+let look=0;
+function selectLook(n){
+ look=n;
+ for(const button of document.querySelectorAll('[data-look]')){
+  button.setAttribute('aria-pressed',String(Number(button.dataset.look)===n));
+  button.onclick=()=>selectLook(Number(button.dataset.look));
+ }
 }
+selectLook(0);
 function paint(now){
  if(bg.naturalWidth)c.drawImage(bg,597,437,609,330,0,0,900,487);
  else box(0,0,900,487,0,'#355f44');
@@ -160,8 +164,8 @@ function paint(now){
   let k=broken>0?-.21:cast?-.10:Math.sin(now*3)*.022+jump*.05;
   c.scale(1-k*.65,1+k);
   if(B.flash>0)c.filter='brightness(1.65)';
-  if(slime.naturalWidth)c.drawImage(slime,-114,-173,208,192);
-  coronet();
+  const [sx,sy,w,h]=cells[look],width=146,height=width*h/w;
+  if(prince.naturalWidth)c.drawImage(prince,sx,sy,w,h,-width/2,2-height,width,height);
   for(let i=0;i<7;i++){
    let a=now*1.35+i*5;let x=Math.cos(a)*96,y=-61+Math.sin(a)*37+8*Math.sin(now*3+i);
    ellipse(x,y,3,4,'#c4ffffcb');ellipse(x-1,y-2,1,1,'#ffffff');
@@ -172,7 +176,7 @@ function paint(now){
  if(P.y>B.y){drawBoss();drawHero()}else{drawHero();drawBoss()}
  if(state==='ready'){
   text('Warrior  •  Lv.10',P.x,P.y-143,16);
-  text('สไลม์ใบไม้  ×2',B.x,B.y-161,15,'#fff295');
+  text('แบบ '+('ABC'[look])+'  •  ×2',B.x,B.y-174,15,'#fff295');
   if(slime.naturalWidth)c.drawImage(slime,707,314,104,96);
   text('×1',756,418,14);
  }

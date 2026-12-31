@@ -1,10 +1,14 @@
 # G6.163 · เจ้าชายสไลม์หยดน้ำค้าง
 
+V2 · ภาพจาก Image Gen สามแบบ รอตรวจในห้องทดลอง • [ไฟล์ต้นฉบับ](../previews/meadow-miniboss/prince-v2.png)
+
 31 ธ.ค. 2026 · Codex · codex/meadow-miniboss · [ดูภาพและไฟล์ทดลอง](../previews/meadow-miniboss/) · [ข้อมูลตัวเลข](../previews/meadow-miniboss/design.js)
 
 เจ้าของขอบอสรองประจำแมพ เริ่มทุ่งหญ้าใบอ่อน ตัวประมาณ 200% เลือดหลักหมื่น มีสองแพทเทิร์น ฟาร์มได้ทุกชั่วโมง ใช้ไอเทมเดิมและเพิ่มโอกาสได้อาวุธหรือเครื่องประดับ ค่าด้านล่างเป็นข้อเสนอ รอตรวจชื่อ ภาพและจังหวะเล่นก่อนรวมเกม
 
-![ภาพต้นแบบ](../previews/meadow-miniboss/review.jpg)
+![สามแบบ](../previews/meadow-miniboss/prince-v2.png)
+
+เรียงจากซ้าย A มงกุฎหยดน้ำ · B หมัดเกลียวคลื่น · C อัศวินใบบัว เลือกในห้องได้ตลอดการสู้ เปิดที่ A เพื่อเทียบภาพเท่านั้น ไม่มีการยืนยันแบบหลัก ภาพเดิม [V1](../previews/meadow-miniboss/review.jpg)
 
 ## กติกาที่ใช้ซ้ำได้ทุกแมพ
 
@@ -51,4 +55,4 @@ node --experimental-strip-types previews/meadow-miniboss/check.mjs
 node previews/meadow-miniboss/serve.mjs
 ```
 
-เปิด [ห้องทดลองเฉพาะเครื่อง](http://127.0.0.1:19657/) กดดูบอทสู้หรือลองสู้เอง เปลี่ยนกลับด้วยเริ่มใหม่ สุ่มดูรางวัลได้ทันที ไม่มีการเขียนเซฟ ใช้ภาพเดิมจาก art/final/meadow-gates-live และ packages/client/public/art/v62 พร้อมวาดมงกุฎและเอฟเฟกต์ใน Canvas
+เปิด [ไฟล์ห้องทดลอง](../previews/meadow-miniboss/index.html) โดยตรง หรือหลังเริ่ม serve.mjs เปิด [ห้องทดลองเฉพาะเครื่อง](http://127.0.0.1:19657/) กดดูบอทสู้หรือลองสู้เอง เปลี่ยนกลับด้วยเริ่มใหม่ สุ่มดูรางวัลได้ทันที ไม่มีการเขียนเซฟ ใช้ภาพเดิมจาก art/final/meadow-gates-live และ packages/client/public/art/v62 สำหรับแมพ ผู้เล่นและสไลม์ปกติ ส่วนบอสใช้แผ่นภาพ Image Gen ส่วนเอฟเฟกต์ใช้ Canvas
