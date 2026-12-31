@@ -1,3 +1,4 @@
+import { PACK_RETURN } from "../../src/rooms/pack-return.ts";
 import {rollForestQuality,meadowLevel} from "@upclass/shared/data/meadow-quality.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -93,7 +94,7 @@ test("real room: kill, break, collect, equip and respawn in camp",{skip:!CAMP_OP
    assert.ok(hat.quality);
    await sendAndWait(room,a,C2S.equip,{requestId:newRequestId(),stackId:hat.stackId});
    assert.ok((await services.equipment.getEquipped(playerId)).some(w=>w.itemTypeId===hat.itemTypeId));
-   for(let n=0;n<520;n++)room.advance(25);
+   for(let n=0;n<PACK_RETURN.capMs/25+20;n++)room.advance(25); // (G6.156) เพื่อนในฝูงยังอยู่ ตัวที่ตายรอไม่เกินนี้
    assert.ok(m.alive && m.state.shield===m.def.shield?.max);
  }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();await services.save.close();rmSync(dir,{recursive:true,force:true});}
 });
@@ -205,7 +206,7 @@ test("G7.95 real room: new helmet kill, collect, equip and respawn",{skip:!CAMP_
    assert.ok(hat.quality);
    await sendAndWait(room,a,C2S.equip,{requestId:newRequestId(),stackId:hat.stackId});
    assert.ok((await services.equipment.getEquipped(playerId)).some(w=>w.itemTypeId===hat.itemTypeId));
-   for(let n=0;n<520;n++)room.advance(25);
+   for(let n=0;n<PACK_RETURN.capMs/25+20;n++)room.advance(25); // (G6.156) เพื่อนในฝูงยังอยู่ ตัวที่ตายรอไม่เกินนี้
    assert.ok(m.alive && m.state.shield===m.def.shield?.max);
  }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();await services.save.close();rmSync(dir,{recursive:true,force:true});}
 });

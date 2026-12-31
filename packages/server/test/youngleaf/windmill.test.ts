@@ -1,3 +1,4 @@
+import { PACK_RETURN } from "../../src/rooms/pack-return.ts";
 import { RouteGrid,findRoute } from "../../../client/src/logic/route.ts";
 import { setGearEffects,setClassTrial } from "../../src/growth/combat-stats.ts";
 import {rollForestQuality,meadowLevel} from "@upclass/shared/data/meadow-quality.ts";
@@ -107,7 +108,8 @@ test("real room: kill, break, collect, equip and respawn at windmill",{skip:!MIL
    assert.equal((await services.save.loadOrCreatePlayer(key,"Hunter")).level,levelAfterKill(36,37));
    await sendAndWait(room,a,C2S.equip,{requestId:newRequestId(),stackId:hat.stackId});
    assert.ok((await services.equipment.getEquipped(playerId)).some(w=>w.itemTypeId===hat.itemTypeId));
-   for(let n=0;n<520;n++)room.advance(25);
+   p.x=60;p.y=60; // (G6.156) ยังมีคนสู้กับฝูงนี้ ตัวที่ตายไม่กลับมา: เดินออกก่อน
+   for(let n=0;n<PACK_RETURN.capMs/25+20;n++)room.advance(25); // (G6.156) เพื่อนในฝูงยังอยู่ ตัวที่ตายรอไม่เกินนี้
    assert.ok(m.alive && m.state.shield===m.def.shield?.max);
  }finally{setGearEffects(prior);setClassTrial(false);resetFieldRoomConfig();await server.cleanup();await server.shutdown();await services.save.close();rmSync(dir,{recursive:true,force:true});}
 });
