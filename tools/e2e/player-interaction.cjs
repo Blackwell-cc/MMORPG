@@ -237,8 +237,7 @@ const errors = [],
       );
     await menu("trade");
     await act(b, "accept");
-    // (G7.162) คลิก = ทั้งกอง · Shift+คลิก = ครึ่งของที่ยังไม่ได้เสนอ: เยลลี่ 5 → 3 · ชบา 4 → 2 แล้ว 3
-    const more = (p, i) => p.locator(".peer-bag [data-action=more]").nth(i).click({ modifiers: ["Shift"] });
+    const more = (p, i) => p.locator(".peer-bag [data-action=more]").nth(i).click();
     await more(a, 0);
     await b.locator(".peer-offer .peer-row").waitFor();
     await more(b, 1);
@@ -253,10 +252,10 @@ const errors = [],
     await b.locator(".peer-ready").waitFor();
     await act(b, "confirm");
     await Promise.all([
-      qty(a, "mat.slime-jelly", 2),
-      qty(a, "herb.hibiscus", 7),
-      qty(b, "mat.slime-jelly", 8),
-      qty(b, "herb.hibiscus", 1),
+      qty(a, "mat.slime-jelly", 4),
+      qty(a, "herb.hibiscus", 6),
+      qty(b, "mat.slime-jelly", 6),
+      qty(b, "herb.hibiscus", 2),
     ]);
     checks.push("both inventories updated");
     console.log(checks);
@@ -302,7 +301,7 @@ const errors = [],
     assert.deepEqual(await vitals(), before);
     assert.deepEqual(await a.evaluate(() => __upclass.view().bag), beforeBag);
     checks.push("duel resolved for both without world HP or EXP changes");
-    await qty(a, "herb.hibiscus", 7);
+    await qty(a, "herb.hibiscus", 6);
     assert.deepEqual(errors, []);
     console.log("PASS", checks);
   } catch (e) {

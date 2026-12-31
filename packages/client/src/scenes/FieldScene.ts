@@ -169,7 +169,6 @@ import { TutorialControl } from "./tutorial-control.ts";
 import type { FieldStateLike, GameLink } from "../net/link.ts";
 import { MonsterPanelTracker, labelKeepOut, numberKeepOut } from "../logic/monster-panel.ts";
 import { hotbarWarmCooldown, panelWarmTypes, panelWarmView } from "../logic/window-warm.ts";
-import { isFieldBoss } from "@upclass/shared/data/field-bosses.ts";
 import { MonsterPanel } from "../ui/monster-panel.ts";
 import { DummyPanel } from "../ui/dummy-panel.ts";
 import { WarpCalm } from "../logic/warp-calm.ts";
