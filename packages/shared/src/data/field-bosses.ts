@@ -48,6 +48,11 @@ export const BOAR_FIELD: FieldBossDef = {
 export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD];
 const BY_ID = new Map(FIELD_BOSSES.map((b) => [b.type.typeId, b]));
 export const fieldBoss = (typeId: string): FieldBossDef | undefined => BY_ID.get(typeId);
+/** (G12.35 G6.155) จุดนี้อยู่บนตัวบอสไหม · dx dy = เท้าบอส − จุดที่คลิกหรือเล็ง (จอและเซิร์ฟเวอร์ใช้ตัวเดียวกัน) */
+export function onBossBody(id: string, dx: number, dy: number): boolean {
+  const body = fieldBoss(id)?.body;
+  return !!body && Math.hypot(dx / body.rx, (dy - body.up) / body.ry) < 1;
+}
 /** ธงบอสในข้อมูลมอนนับด้วย: บอสที่เพิ่งเพิ่มและยังไม่มีแถวในทะเบียน AUTO ก็รู้ว่าเป็นบอส */
 export const isFieldBoss = (typeId: string): boolean => BY_ID.has(typeId) || !!MONSTER_TYPES[typeId]?.boss;
 /** รหัสบอสที่เปิดแล้วของแมพนี้ (บอสเกิดนาน ๆ ครั้ง หน้าตั้งค่า AUTO ต้องมีให้ติ๊กแม้ตอนนี้ไม่อยู่) */

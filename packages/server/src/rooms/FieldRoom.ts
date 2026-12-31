@@ -6,7 +6,8 @@ import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
 import { OakBrain, calendarFor, type OakCalendar } from "./oakheart.ts";
-import { BOSS_ARENA, fieldBoss } from "@upclass/shared/data/field-bosses.ts";
+import { BOSS_ARENA } from "@upclass/shared/data/field-bosses.ts";
+import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
 import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
@@ -612,7 +613,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   /** (G6.106) ห้องนี้ใช้กติกาฝูงกลับมาพร้อมกัน */
   private oak?:OakCalendar;
-  private oakIntent=new Map<string,number>();
+  private readonly bossAim=new BossAim();
+  private get bossHere(){
+    const m=this.oak && this.monsterBrains.get(this.oak.boss.type.typeId);
+    return m instanceof OakBrain ? m : undefined;
+  }
   private packsReturnTogether = false;
 
   /** ตรวจตัวเลือกและโหลดตัวละครก่อนให้ที่นั่ง ผลเก็บใน client.auth */
@@ -1067,7 +1072,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   private targets(rt:PlayerRuntime) {
     const d=this.duels.get(rt);
-    if(!d) return this.monsterBrains;
+    if(!d) return this.bossAim.foes(this.monsterBrains,this.bossHere,rt.playerId);
     const foe=this.duelist(d.rival.sid);
     const other=this.duelOf(d.rival.sid);
     if(!foe || foe.state.disconnected || rt.state.disconnected || !other || other.state!==d.state ||
@@ -1427,6 +1432,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
+    const actionId = this.newActionId();
+    this.bossAim.start(actionId,rt.playerId,rt.state,msg,this.bossHere,this.now);
     const experimental = this.mage541Attack(rt, msg);
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
     const pierce = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === PIERCE.id;
@@ -1480,8 +1487,6 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
-    const actionId = this.newActionId();
-    if(msg.targetId && fieldBoss(msg.targetId))this.oakIntent.set(actionId,this.now+5000);
     const event: ActionEvent = {
       actionId,
       actorId: rt.sessionId,
@@ -2323,7 +2328,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    */
   private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, factor = 1, group = false) {
     if(m instanceof OakBrain && (!m.alive || this.now>=m.visit.ends || distance(rt.state,m.home)>BOSS_ARENA ||
-      (!m.damageBy.size && !this.oakIntent.has(h.actionId))))return;
+      !this.bossAim.counts(m,rt.playerId,h.actionId)))return;
     if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
     rt.fightAt = this.now;
     if (!(m instanceof DuelTarget)) rt.monsterAt = this.now;
@@ -2754,8 +2759,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
   private tickOak(world:OakCalendar){
-    for(const [key,t] of this.oakIntent)if(t<=this.now)this.oakIntent.delete(key);
-    const bossId=world.boss.type.typeId;
+    const bossId=world.boss.type.typeId, here=this.bossHere;
+    this.bossAim.tick(this.now,here,id=>{
+      const rt=this.runtimeByPlayerId(id);
+      return !!rt && distance(rt.state,here!.home)<=BOSS_ARENA;
+    });
     const current=this.monsterBrains.get(bossId);
     if(current && !current.alive && this.now-current.diedAt>=(world.queen?3200:1600)){
       this.monsterBrains.delete(bossId);
