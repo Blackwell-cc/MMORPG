@@ -95,7 +95,7 @@ test("ป้ายชื่อ: หุ่นวัดดาเมจ ไม่�
 test("AUTO มองไม่เห็นหุ่น ทั้งรายการชนิดและเป้า และยังเปิดในเมืองไม่ได้", () => {
   const auto = src("scenes/auto-control.ts");
   assert.match(auto, /state\?\.monsters\?\.forEach\(m => \{ if \(!isTownDummy\(m\)\) known\.add\(m\.typeId\); \}\)/);
-  assert.match(auto, /m\.mode !== "dead" && m\.hp > 0 && !isTownDummy\(m\)\) mobs\.push\(m\)/);
+  assert.match(auto, /m\.mode !== "dead" && m\.hp > 0 && !isTownDummy\(m\) && !behindGate\(gates, me, m, arm\)\) mobs\.push\(m\)/);
   assert.equal((auto.match(/monsters\??\.forEach\(/g) ?? []).length, 2, "ที่อ่านมอนใหม่ต้องกันหุ่นด้วย");
   assert.match(src("scenes/FieldScene.ts"), /inField: \(\) => !this\.town,/);
 });
