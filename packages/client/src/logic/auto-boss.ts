@@ -13,10 +13,31 @@ export const BOSS_CLEAR = BOSS_ARENA + 90;
 /** มองไม่เห็นบอสแล้ว เลี่ยงลานต่ออีกเท่านี้ */
 export const BOSS_AWAY_MS = 60_000;
 export const BOSS_AWAY_ID = "boss-away";
+/**
+ * สู้บอสต้องยืนในลาน: ห้องไม่นับดาเมจจากนอกลาน และไม่มีคนสู้อยู่ในลาน 20 วินาที = บอสกลับกลางลานเลือดเต็ม
+ * (บอสพุ่งไปได้ถึงขอบลาน ท่าที่ไปโผล่หลังบอสจึงพาออกนอกลาน) · edge = เกินนี้เดินกลับเข้า · back = กลับเข้าถึงนี้ · dash = บอสไกลกว่านี้ไม่ใช้ท่าพุ่ง
+ */
+export const BOSS_STAND = { edge: BOSS_ARENA - 40, back: BOSS_ARENA - 120, dash: BOSS_ARENA - 150 } as const;
+export const BOSS_IN_ID = "boss-in";
 
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 /** ลานของบอสตัวนี้: จุดที่ใกล้ตัวบอสที่สุด */
 export const bossHome = (b: Point & { typeId: string }): Point => [...(fieldBoss(b.typeId)?.homes ?? [])].sort((p, q) => dist(p, b) - dist(q, b))[0] ?? { x: b.x, y: b.y };
+
+/** กลางลานของบอสที่เห็นอยู่: จำจุดที่บอสยืนตอนยังสงบ (บอสที่มีหลายลานพุ่งไปใกล้ลานอื่นได้) · ไม่เคยเห็นตอนสงบ = ลานในทะเบียนที่ใกล้สุดตอนเห็นครั้งแรก */
+export class BossHomes {
+  private readonly at = new Map<string, Point>();
+  note(bosses: readonly Seen[]): void {
+    for (const b of bosses) if (!this.at.has(b.id) || (b.mode === "idle" && b.hp >= b.maxHp)) this.at.set(b.id, bossHome(b));
+  }
+  of(b: Point & { id: string; typeId: string }): Point { return this.at.get(b.id) ?? bossHome(b); }
+  clear(): void { this.at.clear(); }
+}
+/** จุดในลานที่ต้องเดินกลับเข้าไปก่อนตีบอส · undefined = อยู่ในลานแล้ว */
+export function backInside(me: Point, home: Point): Point | undefined {
+  const d = dist(me, home);
+  return d <= BOSS_STAND.edge ? undefined : { x: home.x + (me.x - home.x) * BOSS_STAND.back / d, y: home.y + (me.y - home.y) * BOSS_STAND.back / d };
+}
 
 /** ลานที่ต้องเลี่ยง: เริ่มเมื่อบอสตีเรา จบเมื่อบอสตาย กลับมาเลือดเต็มและสงบ หรือไม่เห็นนานพอ */
 export class BossAway {
@@ -26,10 +47,10 @@ export class BossAway {
   private seenAt = 0;
   private failed: Point[] = [];
   clear(): void { this.home = this.goal = undefined; this.failed = []; }
-  update(bosses: readonly Seen[], hitsUs: (id: string) => boolean, now: number): void {
+  update(bosses: readonly Seen[], hitsUs: (id: string) => boolean, now: number, homeOf: (b: Seen) => Point = bossHome): void {
     const foe = bosses.find((b) => b.hp > 0 && b.mode !== "dead" && hitsUs(b.id));
     if (foe) {
-      if (!this.home || this.id !== foe.id) { this.clear(); this.home = bossHome(foe); this.id = foe.id; }
+      if (!this.home || this.id !== foe.id) { this.clear(); this.home = homeOf(foe); this.id = foe.id; }
       this.seenAt = now;
       return;
     }

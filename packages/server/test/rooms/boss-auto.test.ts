@@ -9,6 +9,7 @@ import { BOSS_ARENA, FIELD_BOSSES, bossTypesOf, isFieldBoss } from "@upclass/sha
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { isTownDummy } from "@upclass/shared/data/town-dummy.ts";
+import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { TOWN_MAP_ID, roomForMap } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
@@ -87,6 +88,32 @@ for (const boss of open) {
       }
     });
   }
+
+  // บอสพุ่งไปได้ถึงขอบลาน ห้องไม่นับดาเมจจากนอกลาน และบอสคืนเลือดเต็มเมื่อไม่มีใครสู้อยู่ในลาน 20 วินาที
+  test(`${id}: บอสอยู่ชิดขอบลานและเราอยู่นอกลาน AUTO ของทุกอาชีพกลับเข้าลานแล้วตีเข้า`, async () => {
+    for (const job of SKILL_CLASSES) {
+      const a = await bossArena(boss, { others: false });
+      try {
+        const { home } = a.boss()!, world = (a.room as any).cfg.collision;
+        const free = (p: { x: number; y: number }) => p.x > 60 && p.y > 60 && p.x < world.width - 60 && p.y < world.height - 60 && !isBlocked(world, p.x, p.y, 40);
+        const at = (r: number, k: number) => ({ x: home.x + r * Math.cos(k * Math.PI / 24), y: home.y + r * Math.sin(k * Math.PI / 24) });
+        const k = Array.from({ length: 48 }, (_, i) => i).find((i) => [680, 720, 760, 800, 860].every((r) => free(at(r, i))));
+        assert.ok(k !== undefined, "ไม่มีที่ว่างที่ขอบลาน");
+        const p = await a.add(buildFor(job, level), "AutoEdge", at(300, k));
+        p.start();
+        for (let i = 0; i < 40 && !p.log.damage; i++) await a.run(500);
+        assert.ok(p.log.damage > 0, `${job}: เปิดบอส`);
+        const before = p.log.damage, me = p.rt().state, b = a.boss()!.state;
+        Object.assign(b, { ...at(770, k) });
+        Object.assign(me, { ...at(860, k), hp: me.maxHp });
+        for (let i = 0; i < 24; i++) { me.hp = me.maxHp; await a.run(500); }
+        assert.ok(Math.hypot(me.x - home.x, me.y - home.y) <= BOSS_ARENA, `${job}: ยังอยู่นอกลาน`);
+        assert.ok(p.log.damage > before, `${job}: ตีไม่เข้า`);
+      } finally {
+        await a.close();
+      }
+    }
+  });
 
   test(`${id}: Cleric รักษาเพื่อนในปาร์ตี้ระหว่าง AUTO และได้นับเป็นส่วนร่วม`, async () => {
     const a = await bossArena(boss);

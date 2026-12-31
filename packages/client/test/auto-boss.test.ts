@@ -7,8 +7,8 @@ import { BOSS_ARENA, FIELD_BOSSES, bossTypesOf, fieldBoss, isFieldBoss } from "@
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { isBlocked } from "@upclass/shared/rules/collision.ts";
-import { AUTO_DEFAULT, huntOrder } from "../src/logic/auto-hunt.ts";
-import { BOSS_AWAY_MS, BOSS_CLEAR, BossAway, bossHome } from "../src/logic/auto-boss.ts";
+import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, huntOrder, isHuntSkill, movesCaster } from "../src/logic/auto-hunt.ts";
+import { BOSS_AWAY_MS, BOSS_CLEAR, BOSS_IN_ID, BOSS_STAND, BossAway, BossHomes, bossHome } from "../src/logic/auto-boss.ts";
 import { StallWatch } from "../src/logic/auto-live.ts";
 import { autoKey, autoOldKey, loadAuto, saveAuto, type AutoStore } from "../src/logic/auto-save.ts";
 import { itemSources } from "../src/logic/bag-v88.ts";
@@ -116,6 +116,30 @@ test("unticked: walks out of the arena, hunts nothing inside, and ends when the 
   assert.deepEqual(bossHome({ typeId: "not.listed", x: 5, y: 6 }), { x: 5, y: 6 }, "a boss without a row: around where it stands");
 });
 
+test("a ticked boss is fought from inside its arena only: walk back in first, and no dash while it stands at the edge", () => {
+  const dash = AUTO_DEFAULT_SKILLS.filter((s) => isHuntSkill(s) && movesCaster(s)), still = AUTO_DEFAULT_SKILLS.find((s) => isHuntSkill(s) && !movesCaster(s))!;
+  assert.ok(dash.length && still);
+  for (const b of FIELD_BOSSES) {
+    const id = b.type.typeId, home = { x: 0, y: 0 }, config = { ...AUTO_DEFAULT, targets: [id], roam: true };
+    const fight = (x: number, bossX: number, o: object = {}) => huntOrder({ me: { x, y: 0 }, anchor: home, config, mage: false, mobs: [{ ...mob("b", id, 0), x: bossX, y: 0 }], drops: [], ready: [...dash, still].map((s) => ({ id: s, reach: 400 })), avoid: () => false, clear: () => true, arena: () => home, ...o });
+    const out = fight(BOSS_ARENA + 7, BOSS_ARENA - 20);
+    assert.ok(out.kind === "approach" && out.id === BOSS_IN_ID && out.point.x === BOSS_STAND.back, id);
+    const edge = fight(BOSS_STAND.back, BOSS_ARENA - 20);
+    assert.ok(edge.kind === "attack" && edge.skill === still, `${id}: dash at the edge`);
+    const mid = fight(100, 0);
+    assert.ok(mid.kind === "attack" && mid.skill === dash[0], `${id}: dash is fine in the middle`);
+    assert.equal(fight(BOSS_ARENA + 7, BOSS_ARENA - 20, { avoid: (x: string) => x === BOSS_IN_ID }).kind, "attack", "the way back is blocked: do not stand still");
+  }
+  // บอสที่มีหลายลาน: จำลานที่เห็นตอนสงบ แม้พุ่งไปใกล้ลานอื่น
+  const many = FIELD_BOSSES.find((b) => b.homes.length > 1)!, homes = new BossHomes(), id = many.type.typeId, [one, two] = many.homes;
+  const seen = (p: object, hp: number) => ({ id, typeId: id, maxHp: 100, hp, mode: "idle", ...p }) as never;
+  homes.note([seen({ x: one!.x, y: one!.y }, 100)]);
+  homes.note([seen({ x: two!.x, y: two!.y }, 60)]);
+  assert.deepEqual(homes.of(seen({ x: two!.x, y: two!.y }, 60)), one);
+  homes.note([seen({ x: two!.x, y: two!.y }, 100)]);
+  assert.deepEqual(homes.of(seen({ x: one!.x, y: one!.y }, 60)), two);
+});
+
 test("saved settings: bosses are ticked for players from before, and what a player unticks stays unticked", () => {
   const boss = bossTypesOf(FIRST_MAP.id)[0]!, types = [...FIELD_MONSTER_TYPE_IDS, boss], [a, b] = FIELD_MONSTER_TYPE_IDS as [string, string];
   const targets = (s: AutoStore, t: readonly string[] = types) => loadAuto(s, "p", FIRST_MAP.id, t, FIRST_MAP.id).config.targets;
@@ -159,7 +183,7 @@ test("no page of the game names a boss by hand: everything is read from the regi
 test("wiring: the scene code follows the ticks, and a stop in the middle of a boss fight leaves the arena first", () => {
   const src = read("../src/scenes/auto-control.ts");
   assert.match(src, /const shun = r\.ending \? bosses : bosses\.filter\(m => !c\.targets\.includes\(m\.typeId\)\);/);
-  assert.match(src, /skipBoss:!!r\.ending,/);
+  assert.match(src, /skipBoss:!!r\.ending,arena:m=>this\.homes\.of\(m\),/);
   assert.match(src, /known = new Set<string>\(\[\.\.\.first, \.\.\.bossTypesOf\(mapId\)\]\)/);
   assert.match(src, /this\.stall\.attack\(order\.target, now, isFieldBoss\(order\.target\.typeId\)\)/);
   assert.doesNotMatch(src + read("../vite.config.ts"), /AUTO_BOSS/);

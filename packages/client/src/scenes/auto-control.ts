@@ -24,7 +24,7 @@ import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../logic/skil
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
-import { BOSS_AWAY_ID, BossAway, isFieldBoss } from "../logic/auto-boss.ts";
+import { BOSS_AWAY_ID, BossAway, BossHomes, isFieldBoss } from "../logic/auto-boss.ts";
 import { bossTypesOf } from "@upclass/shared/data/field-bosses.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, endingStep, releaseStalled, type AutoEnding, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -222,6 +222,8 @@ export class AutoControl {
   private readonly buffs = new BuffClock();
   /** (G12.35) ลานบอสที่กำลังเลี่ยง */
   private readonly away = new BossAway();
+  /** (G12.35) กลางลานของบอสที่เห็น */
+  private readonly homes = new BossHomes();
   private buffSession: string | undefined;
   /** (G12.23) ท่าของเราที่เซิร์ฟเวอร์ยืนยัน (กดเองหรือ AUTO): จำเวลาบัฟที่ห้องไม่ได้ส่งมา · ห้องใหม่ = บัฟเดิมหมด */
   acted(e:{moveId:string; resolvesAt:number}) {
@@ -242,7 +244,7 @@ export class AutoControl {
   }
   private buffRoom() {
     const session = this.host.sessionId?.();
-    if (session !== this.buffSession) this.buffs.clear();
+    if (session !== this.buffSession) { this.buffs.clear(); this.homes.clear(); }
     this.buffSession = session;
   }
   /** เซิร์ฟเวอร์ตอบผลใช้ยา (ใช้เองหรือ AUTO ใช้) · นับเฉพาะที่ใช้ได้จริง */
@@ -586,10 +588,11 @@ export class AutoControl {
     // (G12.35) บอสนับทุกตัว รวมตัวที่ยืนในวงประตู (ไม่อยู่ใน mobs ตาม G12.37) ไม่งั้นไม่เดินหนีบอสที่ตีเรา
     const bosses: MonsterView[] = [];
     state.monsters.forEach((m) => { if (isFieldBoss(m.typeId) && m.mode !== "dead" && m.hp > 0) bosses.push(m); });
+    this.homes.note(bosses);
     this.threats.keep(id => mobs.some(m => m.id === id) || bosses.some(m => m.id === id), now);
     // (G12.35) บอสที่ไม่ได้ติ๊กตีเรา หรือกำลังจะหยุดกลางบอส: ออกจากลานก่อน · ติ๊กบอสที่เห็นอยู่ = เลิกเลี่ยง
     const shun = r.ending ? bosses : bosses.filter(m => !c.targets.includes(m.typeId));
-    if (shun.length || !bosses.length) this.away.update(shun, id => this.threats.has(id, now), now);
+    if (shun.length || !bosses.length) this.away.update(shun, id => this.threats.has(id, now), now, b => this.homes.of(b));
     else this.away.clear();
     const drops = this.dropList(cur);
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
@@ -607,7 +610,7 @@ export class AutoControl {
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
     const plan = (defend:boolean) => huntOrder({me,feet,anchor:defend ? me : anchor,config:defend ? defendChoice(c, gate) : c,defend,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops:defend ? [] : drops,ready,focus:r.focus,sites:this.siteList().filter(s => !byGate(gates, s, GATE_KEEP.stand)),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest,
-      skipBoss:!!r.ending,off:this.away.home ? p => this.away.inside(p) : undefined,stepBack,collecting:r.loot});
+      skipBoss:!!r.ending,arena:m=>this.homes.of(m),off:this.away.home ? p => this.away.inside(p) : undefined,stepBack,collecting:r.loot});
     // (G12.33) ปิดตีธรรมดาไว้และมานาไม่พอทุกท่า: ตัวที่ตีเราอยู่ตีธรรมดาใส่ ไม่ยืนรอมานาให้ตี
     const attacks = skills.filter(isHuntSkill);
     const starved = !c.basic && mp !== undefined && attacks.length > 0 && attacks.every(id => mp < skillMpOf(id));

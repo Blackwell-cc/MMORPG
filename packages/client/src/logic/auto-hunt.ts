@@ -16,7 +16,7 @@ import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
 import { HOTBAR_KEYS, type HotbarLayout } from "./hotbar-items.ts";
 import { STEP_BACK, STEP_BACK_ID, lootHeld, stepBackPoint, type StepBack } from "./auto-step-back.ts";
-import { isFieldBoss } from "./auto-boss.ts";
+import { BOSS_IN_ID, BOSS_STAND, backInside, isFieldBoss } from "./auto-boss.ts";
 import { questCounts, type QuestHunt } from "./quest-hunt.ts";
 import { skillMoveOf } from "./novice-tree.ts";
 import { LOOT_AFTER, lootPhase, type LootPhase } from "./auto-loot-after.ts";
@@ -337,6 +337,8 @@ type PlanInput = {
   defend?: boolean | undefined;
   /** (G12.35) กำลังจะหยุด: ไม่ตีบอสแม้ติ๊กไว้ (เดินออกจากลานก่อน logic/auto-boss.ts) */
   skipBoss?: boolean | undefined;
+  /** (G12.35) กลางลานของบอสตัวนี้: สู้จากในลานเท่านั้น (BOSS_STAND) */
+  arena?: ((m: Mob) => Point) | undefined;
   /** (G12.35) ลานบอสที่กำลังเลี่ยง: ไม่เลือกมอน ของ หรือจุดเกิดในนั้น · ตัวที่ตีเราและเอื้อมถึงจากที่ยืนยังตีได้ */
   off?: ((p: Point) => boolean) | undefined;
 };
@@ -408,7 +410,9 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const range = (m: Mob) => distance(input.archer ? feet : me,m);
   const limitOf = (m: Mob) => input.archer && m.id === focus ? full : reach;
   // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
-  const skillFor = (m: Mob) => ready.find(s => range(m) <= (input.archer || mage ? Math.min(s.reach,limitOf(m)) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
+  // (G12.35) บอสอยู่ชิดขอบลาน: ท่าพุ่งพาไปโผล่นอกลาน ตีไม่เข้า จึงใช้ท่าอื่น
+  const atEdge = (m: Mob) => { const home = isFieldBoss(m.typeId) ? input.arena?.(m) : undefined; return !!home && distance(m,home) > BOSS_STAND.dash; };
+  const skillFor = (m: Mob) => (atEdge(m) ? ready.filter(s => !movesCaster(s.id)) : ready).find(s => range(m) <= (input.archer || mage ? Math.min(s.reach,limitOf(m)) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
   const inReach = (m: Mob) => ((config.basic && range(m) <= limitOf(m)) || !!skillFor(m)) && clear(m);
   // (G12.35) บอสทุ่ง: ตีเมื่อติ๊กไว้ แม้มีคนอื่นสู้อยู่ (บอสเป็นของทุกคน "ไม่แย่งมอน" ไม่นับ) · ไม่ติ๊ก = เดินออกจากลาน เว้นแต่ยืนอยู่กับที่ซึ่งเดินไม่ได้ จึงตีกลับ
   const boss = (m: Mob) => isFieldBoss(m.typeId);
@@ -456,6 +460,8 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};
   }
+  const inward = boss(mob) && !config.hold && input.arena && !avoid(BOSS_IN_ID) ? backInside(me, input.arena(mob)) : undefined;
+  if (inward) return {kind:"approach",id:BOSS_IN_ID,point:inward,gap:20};
   const open = clear(mob);
   if (open) {
     const skill = skillFor(mob);
