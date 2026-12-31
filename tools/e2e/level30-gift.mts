@@ -10,7 +10,10 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { Client } from "@colyseus/sdk";
+import { CLASS_TRAINER_ID } from "@upclass/shared/data/class-path-quest.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { INTERACT } from "@upclass/shared/player-interaction.ts";
 import { LEVEL30_GIFT, LEVEL30_GIFT_TEXT } from "@upclass/shared/data/level30-gift.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
@@ -43,7 +46,7 @@ const server = createServer(services, { wrapRoom: ((Base: any) => class extends 
 const port = await freePort();
 await server.listen(port);
 const sql = (q: string, ...v: (string | number)[]) => { const db = new DatabaseSync(file); try { return db.prepare(q).run(...v); } finally { db.close(); } };
-const PRIM = NPC_BY_ID.get(LEVEL30_GIFT.npcId)!, CARDS = [ITEM.statResetCard, ITEM.skillResetTicket];
+const PRIM = NPC_BY_ID.get(LEVEL30_GIFT.npcId)!, CARDS = [ITEM.statResetCardBound, ITEM.skillResetTicketBound], BOUGHT = [ITEM.statResetCard, ITEM.skillResetTicket];
 async function seed(name: string, level: number, at: { x: number; y: number }, fill = false) {
   const key = randomUUID(), { playerId } = await services.save.loadOrCreatePlayer(key, name);
   sql("UPDATE players SET level=?, job_id='warrior', job_level=20 WHERE player_id=?", level, playerId);
@@ -53,7 +56,7 @@ async function seed(name: string, level: number, at: { x: number; y: number }, f
   return { key, name, playerId };
 }
 type Who = Awaited<ReturnType<typeof seed>>;
-const cards = async (p: Who) => { const bag = await services.save.getInventory(p.playerId); return CARDS.map((id) => bag.filter((s) => s.itemTypeId === id).reduce((n, s) => n + s.qty, 0)); };
+const cards = async (p: Who, ids: readonly string[] = CARDS) => { const bag = await services.save.getInventory(p.playerId); return ids.map((id) => bag.filter((s) => s.itemTypeId === id).reduce((n, s) => n + s.qty, 0)); };
 const runtime = (p: Who) => rooms.flatMap((r) => [...(r.runtimes?.values() ?? [])]).filter((r: any) => r.playerId === p.playerId).at(-1);
 
 const errors: string[] = [];
@@ -82,9 +85,9 @@ const shot = async (name: string) => { const { data } = await send("Page.capture
 /** ปุ่มที่มองเห็นและไม่มีอะไรบัง */
 const box = (find: string) => js(`(() => { for (const e of ${find}) { const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y); if (r.width && r.height && top && (e.contains(top) || top.contains(e))) return { x, y }; } })()`);
 const all = (sel: string) => `document.querySelectorAll(${JSON.stringify(sel)})`;
-async function press(at: { x: number; y: number }) {
+async function press(at: { x: number; y: number }, button: "left" | "right" = "left") {
   if (TOUCH) { await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] }); await sleep(50); await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); return; }
-  for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, ...at, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 });
+  for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, ...at, button: type === "mouseMoved" ? "none" : button, clickCount: type === "mouseMoved" ? 0 : 1 });
 }
 const key = async (code: string, k: string, vk: number) => { const p = { code, key: k, windowsVirtualKeyCode: vk }; await send("Input.dispatchKeyEvent", { type: "keyDown", ...p }); await sleep(40); await send("Input.dispatchKeyEvent", { type: "keyUp", ...p }); };
 const useE = async () => (TOUCH ? press(await until("ปุ่มคุย", () => box(all("[data-touch=talk]:not([hidden]),.tdlg-act:not([hidden]),.tdlg-next:not([hidden])")), 10_000)) : key("KeyE", "e", 69));
@@ -94,11 +97,9 @@ const dialog = () => js(`(() => { const d = document.querySelector(".tdlg:not([h
 const shopOpen = () => js("__upclass.scene.shop?.npcId") as Promise<string | undefined>;
 async function open(p: Who) {
   await send("Page.navigate", { url: "about:blank" }); await sleep(300);
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: `if(location.origin!=="null")localStorage.setItem(${JSON.stringify("upclass.playerKey." + p.name)},${JSON.stringify(p.key)})` });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `if(location.origin!=="null")localStorage.setItem(${JSON.stringify("upclass.playerKey." + p.name)},${JSON.stringify(p.key)});setInterval(()=>{const n=globalThis.__upclass?.naming?.();if(n?.flow.phase==="editing")n.submit();},180)` }); // หน้าตั้งชื่อ: ใช้ชื่อเดิม
   await send("Page.navigate", { url: `${CLIENT}/?${new URLSearchParams({ mute: "1", slot: p.name, name: p.name, port: String(port), ...(TOUCH ? { touch: "1" } : {}) })}` });
-  await until("เข้าเกม", () => js("globalThis.__upclass?.view()?.status === 'connected' && !!__upclass.scene.selfPos()"), 420_000);
-  const named = await until("หน้าตั้งชื่อ", () => box(all(".nm-submit")), 6000).catch(() => undefined);
-  if (named) await press(named);
+  await until("เข้าเกม", () => js("globalThis.__upclass?.view()?.status === 'connected' && !!__upclass.scene.selfPos() && !__upclass.naming?.()?.open"), 150_000);
   await until("หน้าโหลดปิด", () => js("!__upclass.scene.arrival"), 120_000);
   await sleep(1200);
   for (let i = 0; i < 4; i++) { const b = await box(all(".un-window .un-go")); if (!b) break; await press(b); await sleep(500); }
@@ -152,6 +153,65 @@ try {
   // 6. แตะกล่องเปิดสมุดเควส
   await js("__upclass.scene.closeShop()"); await sleep(500);
   await press(await until("กล่อง", () => box(giftBox), 5000)); await sleep(900); await shot("6-journal");
+  // 7. (G7.158) การ์ดติดตัว: ขายไม่ได้ · ใช้ใบติดตัวก่อนใบที่ซื้อ · ไม่อยู่ในหน้าต่างแลกของ
+  const use = await seed(`Use${W}`, 31, { x: PRIM.x, y: PRIM.y + 70 });
+  BOUGHT.forEach((id, i) => sql("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, 1, 1)", `bought-${i}-${use.playerId}`, use.playerId, id));
+  sql("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, 5, 1)", "jelly-" + use.playerId, use.playerId, ITEM.slimeJelly);
+  sql("INSERT INTO skill_ranks (player_id, skill_id, learned, updated_at) VALUES (?, 'warrior.thrust', 2, 1)", use.playerId);
+  await services.growth.commitStats({ playerId: use.playerId, requestId: "seed-stat", decide: (cur) => ({ ok: true, statsAdded: { ...cur.statsAdded, str: 3 }, added: { str: 3 }, spent: 3 }) });
+  const str = async () => (await services.growth.loadGrowth(use.playerId)).record.statsAdded.str;
+  await open(use);
+  await useE(); await until("ได้การ์ดติดตัว", async () => (await cards(use)).join() === "1,1", 8000);
+  await until("หน้าคุย", dialog, 5000); await useE(); await until("ปิดหน้าคุย", async () => !(await dialog()), 5000); await sleep(400);
+  await useE(); await until("ร้านเปิด", shopOpen, 8000); await sleep(700);
+  await press(await until("แท็บขาย", () => box(all('.d2-tab[data-tab="sell"]')), 5000)); await sleep(500);
+  for (const id of CARDS) {
+    await press(await until("ช่อง " + id, () => box(all(`.d2-slot[data-item="${id}"]`)), 5000), "right"); await sleep(400);
+    const said = await js("document.body.innerText.includes('ร้านนี้ไม่รับซื้อ')");
+    console.log("7 กดขาย", id, "ร้านบอกว่าไม่รับซื้อ:", said);
+    assert.ok(said);
+  }
+  await shot("7-sell-refused");
+  assert.deepEqual(await cards(use), [1, 1]);
+  await js("__upclass.scene.closeShop()"); await sleep(500);
+  // ใช้การ์ดรีสเตตัส: กดใบที่ซื้อมา ระบบหักใบติดตัวก่อน
+  await js("__upclass.scene.hud.openBag()"); await sleep(700);
+  await press(await until("การ์ดติดตัวในกระเป๋า", () => box(all(`.v88-slot[data-item="${CARDS[0]}"]`)), 5000)); await sleep(500);
+  console.log("8 กล่องไอเทม:", String(await js("document.querySelector('.v88-pop:not([hidden])').innerText")).replace(/\n+/g, " | ")); await shot("8-bound-card");
+  await press(await until("การ์ดที่ซื้อในกระเป๋า", () => box(all(`.v88-slot[data-item="${BOUGHT[0]}"]`)), 5000)); await sleep(500);
+  const useButton = () => box(all(".v88-pop:not([hidden]) .v88-pop-equip"));
+  await press(await until("ปุ่มใช้การ์ด", useButton, 5000)); await sleep(300); await press(await until("ปุ่มยืนยัน", useButton, 5000));
+  await until("แต้มสเตตัสคืน", async () => (await str()) === 0, 5000);
+  assert.deepEqual([await cards(use), await cards(use, BOUGHT)], [[0, 1], [1, 1]]);
+  await sleep(700); await shot("9-stat-reset");
+  console.log("9 รีสเตตัสแล้ว หักใบติดตัว ใบที่ซื้อยังอยู่");
+  await js("__upclass.scene.hud.closeWindows?.()"); await sleep(400);
+  // แลกของกับผู้เล่นอีกคนในห้องเดียวกัน
+  const mate = await seed(`Mate${W}`, 40, { x: PRIM.x + 60, y: PRIM.y + 70 });
+  const seat = rooms.find((r) => [...(r.runtimes?.values() ?? [])].some((x: any) => x.playerId === use.playerId));
+  const other = await new Client(`ws://127.0.0.1:${port}`).joinById(seat.roomId, { playerKey: mate.key, name: mate.name });
+  other.onMessage("*", () => {});
+  await sleep(6000); // พ้นช่วงคุ้มกันตอนเข้า
+  other.send(INTERACT, { action: "invite", targetId: await js("__upclass.scene.link.sessionId"), kind: "trade" });
+  await press(await until("ปุ่มตอบรับ", () => box(all('[data-action="accept"]')), 8000));
+  await until("หน้าต่างแลก", () => js(`document.querySelectorAll('.tr-slot[data-item="${ITEM.slimeJelly}"]').length`), 8000); await sleep(700);
+  assert.equal(await js(`document.querySelectorAll('.tr-slot[data-item^="ticket."]').length`), 0, "การ์ดต้องไม่อยู่ในรายการแลก");
+  await shot("10-trade");
+  console.log("10 หน้าต่างแลก: มีเยลลี่ ไม่มีการ์ด");
+  await other.leave(true);
+  // 11. การ์ดรีแต้มสกิลที่ครูนาเดีย
+  await send("Page.navigate", { url: "about:blank" }); await until("ออกจากห้อง", () => !runtime(use), 40_000);
+  const nadia = NPC_BY_ID.get(CLASS_TRAINER_ID)!;
+  await services.save.setLastMap(use.playerId, TOWN_MAP_ID, { x: nadia.x, y: nadia.y + 70 });
+  await open(use);
+  await js("__upclass.scene.hud.openBag()"); await sleep(700);
+  await press(await until("การ์ดสกิลติดตัว", () => box(all(`.v88-slot[data-item="${CARDS[1]}"]`)), 5000)); await sleep(400);
+  await press(await until("ปุ่มใช้การ์ด", useButton, 5000)); await sleep(800); await shot("11-skill-ask");
+  await press(await until("ตกลงรีเซ็ต", () => box(all(".skr-shade:not([hidden]) .skw-confirm")), 5000));
+  await until("แต้มสกิลคืน", async () => Object.keys((await services.growth.loadGrowth(use.playerId)).record.skillsLearned).length === 0, 5000);
+  assert.deepEqual([await cards(use), await cards(use, BOUGHT)], [[0, 0], [1, 1]]);
+  await sleep(700); await shot("12-skill-reset");
+  console.log("11 รีแต้มสกิลแล้ว หักใบติดตัว ใบที่ซื้อยังอยู่");
   assert.deepEqual(errors, []);
   console.log("ผ่านทุกข้อ", `${W}x${H}`, OUT);
 } catch (e) { failed = e; console.error("ไม่ผ่าน", e, errors); await shot("99-failed").catch(() => {}); }

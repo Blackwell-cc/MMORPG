@@ -69,7 +69,7 @@ import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { moveForClass, NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { countNear } from "@upclass/shared/rules/near-box.ts";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { ITEM, isSkillResetCard } from "@upclass/shared/data/items.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { classOfSkill, skillCooldownMs, skillOf } from "@upclass/shared/data/class-books.ts";
 import { keyOf as clericKeyOf, supports as clericSupports } from "@upclass/shared/data/cleric-plan.ts";
@@ -2364,7 +2364,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G4.8) ตั๋วคืนวิชาในกระเป๋า */
   private resetTickets(): number {
     let n = 0;
-    for (const s of this.bag.values()) if (s.itemTypeId === ITEM.skillResetTicket) n += s.qty;
+    for (const s of this.bag.values()) if (isSkillResetCard(s.itemTypeId)) n += s.qty;
     return n;
   }
   /** (G4.8 G4.41) สิ่งที่ปุ่มรีเซ็ตแต้มต้องรู้ก่อนกด */

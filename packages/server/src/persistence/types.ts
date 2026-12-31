@@ -214,7 +214,8 @@ export interface GrowthLedger {
 }
 
 export type SkillResetDecision =
-  | { ok: true; refunded: number; ticket?: string }
+  /** (G7.158) tickets = ชนิดการ์ดที่ใช้แทนกันได้ เรียงตามลำดับที่หัก (ใบติดตัวก่อน) · หัก 1 ใบ */
+  | { ok: true; refunded: number; tickets?: readonly string[] }
   | { ok: false; reason: "nothing-to-reset" | "no-ticket" | "not-at-trainer" };
 export interface SkillResetCommit {
   playerId: string;

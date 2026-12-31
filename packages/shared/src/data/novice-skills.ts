@@ -8,7 +8,7 @@
 // เซิร์ฟเวอร์ตัดสินทุกอย่าง (growth/novice-skills.ts) หน้าจออ่านตารางนี้อย่างเดียว
 
 import type { SkillDef } from "./growth.ts";
-import { ITEM } from "./items.ts";
+import { SKILL_RESET_CARDS } from "./items.ts";
 import type { MoveDef } from "./moves.ts";
 import { WARRIOR_SKILL1, WARRIOR_SKILLS, warriorSkillDamage } from "./warrior.ts";
 
@@ -92,4 +92,4 @@ export function noviceSkillDamage(id: string, rank: number): number | undefined 
  * (G4.8 เจ้าของสั่ง 25 ธ.ค.) รีเซ็ตแต้มสกิลทั้งหมดของผังปัจจุบัน (C2S.resetSkills)
  * เลเวลตัวละครไม่เกิน freeUntilLevel = ฟรี · สูงกว่า = หักตั๋วคืนวิชา 1 ใบในรายการเดียวกับการคืนแต้ม
  */
-export const SKILL_RESET = { freeUntilLevel: 30, ticket: ITEM.skillResetTicket } as const;
+export const SKILL_RESET = { freeUntilLevel: 30, tickets: SKILL_RESET_CARDS } as const;
