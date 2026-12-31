@@ -11,7 +11,9 @@ const STYLE_ID = "upclass-move-box-style";
 const CSS = `
 .mvbox.v88-discard{z-index:60}
 .mvbox .v88-discard-card{width:min(390px,calc(100vw - 16px))}
-.mvbox .v88-discard-qty{flex-wrap:wrap}
+.mvbox .v88-discard-qty{gap:4px}
+.mvbox .v88-discard-qty input{flex:0 1 84px;min-width:48px}
+@media(max-width:350px){.mvbox .v88-discard-qty{flex-wrap:wrap}}
 .mvbox .v88-discard-warn.info{color:inherit}
 .mvbox .v88-discard-acts .go{color:#15584b}
 `;
