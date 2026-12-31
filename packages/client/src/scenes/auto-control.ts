@@ -296,7 +296,7 @@ export class AutoControl {
     const s = h.read();
     if (!s.state?.mapId) return h.hud.notice("รอเข้าแมพก่อน", "info");
     // (G12.15) เปิดหน้าตั้งค่าระหว่างล่าไม่หยุดล่า ไม่ยกเลิกทางที่เดินอยู่ · หน้าต่างอื่นเปิดค้าง = ไม่เปิดซ้อน (ล่าต่อ)
-    if (!s.connected || !s.me || s.me.hp <= 0 || s.blocked) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
+    if (!s.connected || !s.me || s.me.hp <= 0 || (settings && s.blocked)) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
     if (!settings && !this.run && h.dueling?.()) return h.hud.notice("กำลังประลองอยู่ ใช้ AUTO ไม่ได้", "info");
     if (settings) this.range.close();
     if (!this.run) h.cancel();
@@ -325,6 +325,8 @@ export class AutoControl {
       note = start();
       if (!note) return;
       h.hud.notice(note,"warn");
+      // (G12.38) หน้าต่างอื่นเปิดอยู่: บอกเหตุผลพอ ไม่เปิดหน้าตั้งค่าซ้อน
+      if (s.blocked) return;
     }
     this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
       clericPortrait:h.clericPortrait?.(), ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
@@ -337,7 +339,7 @@ export class AutoControl {
     const h = this.host;
     const cur = h.read();
     const { me } = cur;
-    if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
+    if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0)
       return "ตัวละครยังไม่พร้อม";
     if (h.dueling?.()) return "กำลังประลองอยู่ ใช้ AUTO ไม่ได้";
     if (cur.state.mapId !== mapId) return "ย้ายแมพแล้ว เปิดหน้าตั้งค่าใหม่";
@@ -362,23 +364,16 @@ export class AutoControl {
     return !!layoutFor(mapId)?.links?.some(link=>link.to && distance(me,link) < link.radius+75);
   }
 
-  /** (G12.31) รอปิดหน้าต่างอยู่ล่าสุดเมื่อไร (บอกครั้งเดียวต่อการรอหนึ่งครั้ง) */
-  private questWaitAt = Number.NEGATIVE_INFINITY;
   /**
    * (G12.31 เจ้าของสั่ง 30 ธ.ค. 2026) นำทางเควสถึงจุดล่าแล้ว เปิด AUTO ให้เลย (เดิมยืนเฉย ๆ โดนมอนตีจนล้ม)
-   * เงื่อนไขเดียวกับกดปุ่ม AUTO · คืน false = ยังไม่พร้อม (หน้าต่างอื่นเปิดค้าง สัญญาณหลุดชั่วครู่) ให้ฉากลองใหม่เฟรมหน้า
+   * เงื่อนไขเดียวกับกดปุ่ม AUTO · คืน false = ยังไม่พร้อม (สัญญาณหลุดชั่วครู่) ให้ฉากลองใหม่เฟรมหน้า
    */
   startForQuest(hunt:QuestHunt):boolean {
     if (this.run) return true;
     const h = this.host, s = h.read();
     if (!s.state?.mapId || !s.me || !s.connected) return false;
     if (s.me.hp <= 0) return true;
-    if (s.blocked || this.open) {
-      const now = performance.now();
-      if (now - this.questWaitAt > 2000) h.hud.notice("ถึงจุดล่าแล้ว · ปิดหน้าต่าง แล้ว AUTO จะเริ่มให้", "info");
-      this.questWaitAt = now;
-      return false;
-    }
+    // (G12.38 เจ้าของสั่ง 31 ธ.ค. 2026) เปิดหน้าต่างตัวละคร กระเป๋า แผนที่ หรืออะไรค้างไว้ก็เริ่มเลย ไม่รอให้ปิด
     const mapId = s.state.mapId;
     const types = this.typesOf(mapId, s.state);
     this.load(mapId, types, true);

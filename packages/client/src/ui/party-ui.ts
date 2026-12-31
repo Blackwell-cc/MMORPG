@@ -1102,10 +1102,11 @@ function css(): string {
 .pty-invite-card footer{display:flex;flex-wrap:wrap;align-items:center;gap:7px;justify-content:flex-end;padding:10px 12px}
 .pty-invite-card footer button{height:32px;padding:0 13px!important;font-size:14px!important;border-radius:7px!important}
 .pty-invite-timer{margin-right:auto;color:#f4e3bd;font-size:12px}.pty-invite-more{color:#ffe08a;font-weight:600}
-.pty-follow{position:absolute;z-index:30;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 12px 8px 16px;border-radius:14px;border:2px solid #2f2617;box-shadow:inset 0 0 0 2px #e2b55f,0 4px 10px #0006;background:linear-gradient(#24584a,#163d35);color:#fff3d4}
+.pty-follow{position:absolute;z-index:4;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 12px 8px 16px;border-radius:14px;border:2px solid #2f2617;box-shadow:inset 0 0 0 2px #e2b55f,0 4px 10px #0006;background:linear-gradient(#24584a,#163d35);color:#fff3d4}
 .pty-follow .pty-icon{width:36px;height:36px}.pty-follow b{display:block;font-size:19px}.pty-follow small{font-size:14px;color:#f4e3bd}
 .pty-follow .pty-cream{height:40px;font-size:16px!important}
-.pty-hud{position:absolute;left:0;top:0;z-index:12;width:${HUD.width}px;transform-origin:0 0;padding:2px 2px 3px;border:2px solid #2b231b;border-radius:17px;box-shadow:inset 0 0 0 2px #d8ac63,0 3px 0 #352817a6,0 6px 12px #15190840;background:linear-gradient(#255849,#133b35 12%);color:#fff9e2}
+/* (G11.105) main-screen layer: above the HUD and the touch buttons (1-2), below every window the player opens (6 and up) */
+.pty-hud{position:absolute;left:0;top:0;z-index:3;width:${HUD.width}px;transform-origin:0 0;padding:2px 2px 3px;border:2px solid #2b231b;border-radius:17px;box-shadow:inset 0 0 0 2px #d8ac63,0 3px 0 #352817a6,0 6px 12px #15190840;background:linear-gradient(#255849,#133b35 12%);color:#fff9e2}
 .pty-hud-title{display:flex;align-items:center;gap:9px;height:${HUD.title}px;padding:0 13px;font-size:20px;color:#ffe7ae;font-weight:600}
 .pty-hud-title .pty-icon{width:34px;height:34px}.pty-hud-title b{font-size:16px;color:#faffeb}
 .pty-hud-title button{margin-left:auto;width:26px;height:26px;line-height:22px;text-align:center;background:#112e2c!important;color:#ffe2a3!important;border:1px solid #a68956!important;border-radius:7px}

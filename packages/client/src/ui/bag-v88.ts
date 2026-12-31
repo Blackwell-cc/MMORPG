@@ -1,6 +1,7 @@
 import { ITEM, isCharacterBound, isSkillResetCard, isStatResetCard } from "@upclass/shared/data/items.ts";
 import { boostOf } from "@upclass/shared/boosts.ts";
 import { canDiscardType } from "@upclass/shared/bag-layout.ts";
+import { setText } from "./set-text.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 import { touchFlow } from "./touch-flow.ts";
@@ -1444,15 +1445,15 @@ export class V88Windows {
       const b = st.combat[r.id];
       // (G4.32) ชื่อแถวตามค่าที่แสดง: ทาง Novice ช่อง "ความแม่นยำ" (ยังไม่มีระบบ) เป็นเจาะเกราะ
       const name = b.previousElementSibling;
-      if (name && name.textContent !== r.label) name.textContent = r.label;
+      if (name && name.textContent !== r.label) setText(name, r.label);
       // (G4.29) ทาง Novice แสดงความเร็วโจมตีเป็น % จากเซิร์ฟเวอร์ (AGI เพิ่ม) · แบบเดิมแสดงครั้งต่อวินาทีเหมือนเดิม
       const noviceRow = this.growth?.combat?.profile === "novice";
-      b.textContent = r.id === "stat-aspd" && preview && !noviceRow ? basicCycle(role).perSecond.toFixed(2)+" /วิ" : r.value;
+      setText(b, r.id === "stat-aspd" && preview && !noviceRow ? basicCycle(role).perSecond.toFixed(2)+" /วิ" : r.value);
       const at = lines.filter((l) => PREVIEW_ROW[l.key] === r.id), line = at.find((l) => !l.unused) ?? (r.id === "stat-hit" ? undefined : at[0]);
-      st.combatGain[r.id].textContent = line ? ` ${signed(line.delta)}${line.unit ?? ""}` : "";
+      setText(st.combatGain[r.id], line ? ` ${signed(line.delta)}${line.unit ?? ""}` : "");
       st.combatGain[r.id].classList.toggle("preview", !!line && !!hover);
       const fromGear = GEAR_ROW[r.id] ?? 0;
-      st.combatGear[r.id].textContent = fromGear ? `(${signed(fromGear)})` : "";
+      setText(st.combatGear[r.id], fromGear ? `(${signed(fromGear)})` : "");
       const hint = [r.id === "stat-aspd" && !noviceRow ? "จำนวนครั้งต่อวินาทีเมื่อโจมตีต่อเนื่อง" : r.hint, fromGear ? fromGearText(signed(fromGear)) : ""].filter(Boolean).join(" · ");
       if (hint) b.parentElement!.title = hint;
       else b.parentElement!.removeAttribute("title");
@@ -1464,15 +1465,15 @@ export class V88Windows {
     // (G4.29) ทาง Novice: หัวบอกแต้มที่เหลือหลังแผนและแต้มที่แผนใช้ · แบบเดิมคงข้อความเดิม
     const rising = !!src?.added;
     const use = rising ? planCost(src, this.plan) : 0;
-    st.left.textContent = !src ? "" : use > 0 ? TH.v88.statLeftPlan(planLeft(src, this.plan), use) : TH.v88.statLeft(planLeft(src, this.plan));
+    setText(st.left, !src ? "" : use > 0 ? TH.v88.statLeftPlan(planLeft(src, this.plan), use) : TH.v88.statLeft(planLeft(src, this.plan)));
     const views = {} as Record<StatId, PlusView>;
     for (const r of st.rows) {
       const n = this.plan[r.id] + (hover === r.id ? 1 : 0);
-      r.value.textContent = src ? String(this.growth?.stats?.[r.id] ?? src.stats[r.id]) : "—";
-      r.gain.textContent = n > 0 ? ` +${n}` : "";
+      setText(r.value, src ? String(this.growth?.stats?.[r.id] ?? src.stats[r.id]) : "—");
+      setText(r.gain, n > 0 ? ` +${n}` : "");
       r.gain.classList.toggle("preview", hover === r.id);
       const fromGear = gear.stats[r.id];
-      r.gear.textContent = fromGear ? ` (${signed(fromGear)})` : "";
+      setText(r.gear, fromGear ? ` (${signed(fromGear)})` : "");
       const sight = r.id === "dex" && sightDexOf(this.growth);
       if (sight) r.value.parentElement!.title = `DEX ${src?.stats.dex} + ${sight} จากเนตรเวหา`
         + (fromGear ? " · " + fromGearText(signed(fromGear)) : "");
@@ -1496,21 +1497,21 @@ export class V88Windows {
       r.plus.setAttribute("aria-label", v.aria);
       if (v.title) r.plus.title = v.title;
       else r.plus.removeAttribute("title");
-      r.cost.textContent = busy ? "" : v.badge;
+      setText(r.cost, busy ? "" : v.badge);
       r.cost.dataset.tone = v.tone;
     }
     // (G4.29) บรรทัดเดียวไม่ล้น: ข้อความเต็มยาวเกิน = ใช้แบบสั้นลง (ข้อความเต็มอยู่ในคำแนะนำของปุ่ม) · หน้าต่างย่อด้วย scale จึงพอดีทุกขนาด
     const listed = !rising ? [] : this.hintStat ? views[this.hintStat].hints : [TH.v88.statCostRule];
     const hints = listed.length ? listed : [""];
     for (const [i, text] of hints.entries()) {
-      st.hint.textContent = text;
+      setText(st.hint, text);
       if (i === hints.length - 1 || st.hint.scrollWidth <= st.hint.clientWidth + 1) break;
     }
     const none = planTotal(this.plan) === 0;
     st.reset.disabled = busy || none;
     st.confirm.disabled = busy || none || !this.actions?.allocateStats;
     st.confirm.classList.toggle("busy", this.statPending);
-    st.confirmText.textContent = this.statPending ? TH.v88.statSending : TH.v88.statConfirm;
+    setText(st.confirmText, this.statPending ? TH.v88.statSending : TH.v88.statConfirm);
   }
 
   /** (อุปกรณ์ขั้น B) ช่องอุปกรณ์: ไอคอนของที่สวมอยู่ (EXTRA_ITEM_ICONS) · ไม่มี = ช่องว่างเหมือนเดิม */
@@ -1867,7 +1868,8 @@ export function ensureStyle(): void {
 .v88-stat-value:has(.v88-gear:not(:empty)):has(.v88-gain:not(:empty)){font-size:15px}
 .v88-stat-value{font:${T.emphasis} 17px/34px ${font};color:${C.ink};text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .v88-gain{color:#2f8a3e}
-.v88-gain.preview{opacity:.62}
+/* (G4.55) see-through colour, not opacity: opacity is a paint layer too, and Chrome then drops the number beside it */
+.v88-gain.preview{color:rgb(47 138 62/.62)}
 .v88-gear{color:#3f6f9a;font-size:.86em}
 .v88-combat-row .v88-gain:empty,.v88-combat-row .v88-gear:empty{display:none}
 .v88-combat-row .v88-gain{margin-left:-5px;font-weight:600}
@@ -1883,7 +1885,8 @@ export function ensureStyle(): void {
 .v88-stat-reset{background-image:url("${v109Art("btn-secondary")}")}
 .v88-stat-confirm{background-image:url("${v109Art("btn-primary")}");color:#fff1be}
 :is(.v88-stat-reset,.v88-stat-confirm):disabled{cursor:default;filter:saturate(.6);opacity:.72}
-:is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:not([aria-disabled=true]):hover{filter:brightness(1.1)}
+/* (G4.55) no filter here: a new paint layer on hover made Chrome drop the numbers painted before the button */
+:is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:not([aria-disabled=true]):hover::after{content:"";position:absolute;inset:3px;border-radius:8px;background:rgba(255,250,225,.2);pointer-events:none}
 :is(.v88-stat-btn,.v88-stat-reset,.v88-stat-confirm):enabled:not([aria-disabled=true]):active{transform:translateY(1px)}
 .v88-more,.v88-sheet button{cursor:pointer;pointer-events:auto}
 .v88-more{float:right;background:#245747;color:#fff2c1;border:1px solid #b88743;border-radius:8px;font:inherit;font-size:15px;line-height:28px;padding:0 13px}

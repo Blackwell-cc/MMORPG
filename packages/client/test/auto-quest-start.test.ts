@@ -78,5 +78,14 @@ test("wiring: arrived only, the same start as the AUTO button, and nothing saved
   assert.match(control, /const start = \(\) => this\.begin\(mapId, types\);/);
   assert.match(control, /this\.begin\(mapId, types, hunt\)/);
   assert.doesNotMatch(control, /save\w*\([^)]*questChoice/);
-  assert.match(control, /if \(s\.blocked \|\| this\.open\) \{/, "another window open: wait, do not give up");
+});
+
+test("G12.38 an open window (character, bag, map, AUTO settings) does not hold AUTO back at the quest spot", () => {
+  const control = src("scenes/auto-control.ts");
+  const part = (from: string, to: string) => control.slice(control.indexOf(from), control.indexOf(to, control.indexOf(from)));
+  const quest = part("startForQuest(hunt:QuestHunt):boolean {", "\n  }\n"), begin = part("private begin(", "\n  }\n"), press = part("private toggle(", "const start =");
+  assert.ok(quest.length > 100 && begin.length > 100 && press.length > 100);
+  assert.doesNotMatch(quest, /blocked|this\.open|isOpen/);
+  assert.doesNotMatch(begin, /blocked|isOpen/);
+  assert.match(press, /\(settings && s\.blocked\)/, "only the settings page waits for the other windows");
 });

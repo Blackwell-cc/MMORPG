@@ -1,3 +1,4 @@
+import { setText } from "./set-text.ts";
 import { AssassinCareer } from "./assassin-career.ts";
 import { createAssassinBoard } from "./assassin-skill-board.ts";
 import { smoothPanels } from "./panel-surface.ts";
@@ -514,7 +515,7 @@ export class SkillWindow {
     const g = this.growth;
     const { ranks, spent, left: points } = previewPlan(g, this.plan);
     this.renderPlan(spent);
-    this.points.textContent = typeof points === "number" ? TH.skills.points(points) : TH.skills.pointsUnknown;
+    setText(this.points, typeof points === "number" ? TH.skills.points(points) : TH.skills.pointsUnknown);
     const nodes = this.shownTree === "novice" ? NOVICE_NODES : SKILL_NODES;
     for (const [line, node] of this.lineCounts) {
       const c = lineCount(line, ranks, nodes);
@@ -533,7 +534,7 @@ export class SkillWindow {
       n.btn.classList.toggle("selected", n.id === this.selected);
       n.btn.setAttribute("aria-pressed", String(n.id === this.selected));
       n.btn.setAttribute("aria-label", `${skillDef(n.id)?.name ?? n.id} ${TH.skills.lv(rank)}`);
-      n.lv.textContent = added ? `Lv. ${rank} (+${added})` : state === "ready" ? TH.skills.learnable : rank > 0 ? TH.skills.lv(rank) : "";
+      setText(n.lv, added ? `Lv. ${rank} (+${added})` : state === "ready" ? TH.skills.learnable : rank > 0 ? TH.skills.lv(rank) : "");
     }
     this.renderDetail(ranks, points);
   }
