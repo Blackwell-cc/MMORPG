@@ -664,7 +664,7 @@ async function runOne(spec: Spec, index: number) {
       if (skills.length > 0 && !skills.some(payable)) mpOutTicks++;
       for (; actionsSeen < p.actions.length; actionsSeen++) {
         const a = p.actions[actionsSeen], id = asked.get(a.requestId);
-        if (id) { turns.acted(id); castBySkill[id] = (castBySkill[id] ?? 0) + 1; }
+        if (id) { turns.acted(id); buffClock.acted({ moveId: id, resolvesAt: now }, ranks[id]); castBySkill[id] = (castBySkill[id] ?? 0) + 1; }
       }
       // ท่าที่ห้องปฏิเสธ: พักเหมือนเกมจริง (onRejected → AutoControl.refused)
       for (; rejectsSeen < p.rejected.length; rejectsSeen++) {
@@ -783,7 +783,6 @@ async function runOne(spec: Spec, index: number) {
           asked.set(requestId, buff);
           sdk.send(C2S.attack, { requestId, kind: "skill", skillId: buff, aimX: foe?.x ?? me.x + 50, aimY: foe?.y ?? me.y });
           buffClock.asked(buff, now);
-          buffClock.acted({ moveId: buff, resolvesAt: now }, ranks[buff]);
           buffsCast[buff] = (buffsCast[buff] ?? 0) + 1;
           if (!instantBuff(buff)) { sendInput(0, 0); goal = undefined; follower = undefined; await tick(1); continue; }
         }
