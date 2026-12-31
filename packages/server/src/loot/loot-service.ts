@@ -111,6 +111,7 @@ export function createLootService(ledger: PickupLedger, options: LootOptions = {
         const owner = spec.ownerId !== undefined ? spec.ownerId : topDamagePlayerId;
         const expiresAt = now + dropLifetimeMs(spec.itemTypeId, spec.quality?.grade);
         const record: DropRecord = {
+          // (G18.116) persistentId ต้องไม่เป็นรูปแบบ randomUUID: ผลเก็บของรหัสสุ่มถูกลบเมื่อเก่า รหัสถาวรไม่ถูกลบ (rules.ts isRandomDropId)
           dropId: spec.persistentId ?? randomUUID(),
           ...(spec.quality && { quality: spec.quality }),
           itemTypeId: spec.itemTypeId,

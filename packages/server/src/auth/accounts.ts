@@ -43,7 +43,8 @@ export class Accounts {
   this.derive=options.derive??derive;
   this.rules={...PASSWORD_QUEUE,...options.queue};
   this.db=new DatabaseSync(file);
-  this.db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
+  // (G18.99) ไม่ checkpoint เองในเธรดเกม: ไฟล์เดียวกับเซฟ ฐานของเกม (checkpoint-worker.ts) ดูแล WAL ทั้งไฟล์อยู่แล้ว
+  this.db.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;
 CREATE TABLE IF NOT EXISTS login_accounts(id TEXT PRIMARY KEY, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created_at INTEGER NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS login_sessions(token TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES login_accounts(id), expires INTEGER NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS login_tickets(token TEXT PRIMARY KEY, session_token TEXT NOT NULL REFERENCES login_sessions(token), expires INTEGER NOT NULL) STRICT;

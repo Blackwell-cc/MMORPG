@@ -41,7 +41,7 @@ import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
 import { touchMode } from "../../logic/touch-mode.ts";
-import { COMPACT_STATUS, menuPlace, NO_INSETS, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
+import { COMPACT_STATUS, menuPlace, NO_INSETS, noteBeside, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
 import { TouchHudBar } from "../../ui/touch-hud-bar.ts";
 import { TouchChat } from "../../ui/touch-chat.ts";
 import { countsUnread } from "../../logic/chat-unread.ts";
@@ -431,6 +431,7 @@ export class ArtHud implements HudView {
   /** (G15.36) แถวเก็บของเหนือแชต · ตามความสูงแชตจริง (ย่อหรือซ่อนแล้วแถวเลื่อนลงตาม) */
   private readonly lootFeed: LootFeed;
   private readonly chatSize: ResizeObserver;
+  private boostSize?: ResizeObserver;
   private chatH: number = CHAT_A.h;
   private readonly guardStatus: HTMLDivElement;
   private readonly guardIcon: HTMLImageElement;
@@ -1314,6 +1315,7 @@ export class ArtHud implements HudView {
     }
     // (G15.56) มือถือ: กล่องเควสบนจอบอกเรื่องเดียวกันอยู่แล้ว ไม่ต้องบอกซ้ำ
     if (this.touchBar && this.questSpeaks(text)) return;
+    if (this.touchBar) this.placeNotices();
     const node = el("div", `ahud-notice ${tone}`, this.noticeBox);
     node.textContent = text;
     this.keepNames(node, text);
@@ -1426,6 +1428,7 @@ export class ArtHud implements HudView {
     this.skillWindow.destroy();
     this.settingsWindow.destroy();
     this.chatSize.disconnect();
+    this.boostSize?.disconnect();
     this.lootFeed.destroy();
     this.chat.destroy();
     this.root.remove();
@@ -1638,6 +1641,9 @@ export class ArtHud implements HudView {
       },
     });
     this.touchBar = bar;
+    // (G15.68) ชุดบัฟเปลี่ยนความกว้าง (รับแล้ว ใช้บัฟ หมดเวลา): ข้อความแจ้งขยับตาม
+    this.boostSize = new ResizeObserver(() => this.placeNotices());
+    this.boostSize.observe(this.boosts.row);
     bar.setFriendRequests(this.friendRequests);
     bar.setGuildRequests(this.guildRequests);
     // เมนูอยู่เหนือฉากมืดของเมนู · บัฟออกจากแถบลัดที่ซ่อน
@@ -1718,8 +1724,16 @@ export class ArtHud implements HudView {
     const s = this.noticeBox.style;
     s.setProperty("--nx", `${Math.floor(T.notes.x)}px`);
     s.setProperty("--ny", `${y}px`);
-    s.setProperty("--nw", `${Math.floor(T.notes.w)}px`);
     s.setProperty("--nh", `${Math.floor(T.notes.y + T.notes.h - y)}px`);
+    // (G15.68) ไม่พาดปุ่มรับชุดบัฟหรือไอคอนบัฟ ทั้งตอนปกติ สู้ และประลอง
+    const strip = this.boosts.row.getBoundingClientRect();
+    const right = this.root.getBoundingClientRect().left + (T.boosts?.right ?? 0);
+    const taken = strip.width > 0 ? right - strip.left : 0;
+    for (const [name, box] of [["n", { ...T.notes, y, h: T.notes.y + T.notes.h - y }], ["nf", T.notesFight], ["ns", T.notesSpar]] as const) {
+      const { w, lines } = noteBeside(T, box, taken);
+      s.setProperty(`--${name}w`, `${Math.floor(w)}px`);
+      s.setProperty(`--${name}l`, String(lines));
+    }
   }
 
   private questSpeaks(text: string): boolean {

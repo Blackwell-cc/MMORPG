@@ -59,7 +59,7 @@ export function startBetaRuntime(cfg: BetaConfig, saveFile: string): () => Promi
   });
   updateNotice()?.start(); // (G17.42) อ่านไฟล์ประกาศก่อนปิดอัปเดตข้างไฟล์เซฟ
   return async () => {
-    stopBackups();
+    await stopBackups(); // (G18.99) ชุดที่กำลังคัดลอกในเธรดแยกทำให้จบก่อนปิดไฟล์เซฟ
     stopDrive();
     updateNotice()?.stop();
     flushClientErrors(); // (G9.124)

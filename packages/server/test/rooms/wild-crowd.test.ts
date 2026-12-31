@@ -344,3 +344,15 @@ for (const { layout } of MAPS) {
     }
   });
 }
+
+test("(G18.99) เปิดห้องซ้ำได้ผังมอนเดิมทุกตัว และห้องหนึ่งแก้ค่าของตัวเองไม่กระทบห้องอื่น", () => {
+  for (const id of Object.keys(WILD_CROWD)) {
+    const first = wildCrowdPlans(id);
+    const want = structuredClone(first);
+    for (const p of first) {
+      p.home.x += 5000;
+      p.id = "changed";
+    }
+    assert.deepEqual(wildCrowdPlans(id), want, id);
+  }
+});

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { createDurableServices, SCHEMA_VERSION } from "../../src/persistence/index.ts";
 import {
   backupSave,
+  backupSaveOffThread,
   inspectSave,
   listBackups,
   pickBackupsToRemove,
@@ -121,6 +122,12 @@ async function makeSave(name: string, label: string): Promise<{ save: string; ba
 
 const at = (day: number, h = 0, m = 0) => new Date(Date.UTC(2026, 11, day, h, m));
 const names = (files: string[]) => files.map((f) => basename(f));
+/** (G18.99) สำรองตามรอบทำในเธรดแยก: รอจนได้ผลครบ n ครั้ง (setImmediate ไม่ถูกจำลองเวลา) */
+async function untilResults(results: unknown[], n: number): Promise<void> {
+  const end = performance.now() + 20_000;
+  while (results.length < n && performance.now() < end) await new Promise((ok) => setImmediate(ok));
+  assert.equal(results.length, n);
+}
 
 test("เปิดเซิร์ฟเวอร์ใหม่ขณะชุดล่าสุดยังใหม่: ไม่สำรองตอนเปิด รอจนครบรอบนับจากชุดล่าสุด", async (t) => {
   const { save, backups } = await makeSave("restart", "เปิดปิดถี่");
@@ -134,13 +141,13 @@ test("เปิดเซิร์ฟเวอร์ใหม่ขณะชุ�
     t.mock.timers.tick(22 * 3_600_000);
     assert.equal(results.length, 0, "ยังไม่ครบ 24 ชม. นับจากชุด 08:00");
     t.mock.timers.tick(59 * 60_000);
-    assert.equal(results.length, 1, "ครบ 24 ชม. พอดีแล้วสำรอง");
+    await untilResults(results, 1); // ครบ 24 ชม. พอดีแล้วสำรอง
     assert.equal(results[0]!.ok, true);
     assert.equal(basename(results[0]!.result!.file), "beta-20261218-080000.sqlite");
     t.mock.timers.tick(24 * 3_600_000);
-    assert.equal(results.length, 2, "แล้วทุก 24 ชม.");
+    await untilResults(results, 2); // แล้วทุก 24 ชม.
   } finally {
-    stop();
+    await stop();
   }
 });
 
@@ -151,10 +158,77 @@ test("เปิดเซิร์ฟเวอร์ครั้งแรกห�
   const stop = scheduleBackups(save, { dir: backups, everyHours: 24, keep: 7 }, (r) => results.push(r));
   try {
     t.mock.timers.tick(60_000);
-    assert.equal(results.length, 1);
+    await new Promise((ok) => setImmediate(ok));
+    assert.equal(results.length, 0, "(G18.99) ถึงเวลาแล้วลูปเกมเดินต่อก่อนชุดเสร็จ = ไม่ได้ทำในเธรดเกม");
+    await untilResults(results, 1);
   } finally {
-    stop();
+    await stop();
   }
+});
+
+test("(G18.99) สำรองตามรอบไม่หยุดเธรดเกม: บันทึกต่อได้ระหว่างนั้น และชุดที่ได้ครบเหมือนแบบเดิม", async () => {
+  const { save, backups } = await makeSave("offthread", "นอกเธรด");
+  const services = createDurableServices(save);
+  try {
+    // เซฟใหญ่พอให้การคัดลอกกินเวลาเห็นได้
+    const fat = new DatabaseSync(save, { timeout: 5000 });
+    fat.exec("CREATE TABLE ballast(x BLOB) STRICT; WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<6000) INSERT INTO ballast SELECT randomblob(4000) FROM n;");
+    fat.close();
+    let done = false;
+    const running = backupSaveOffThread(save, backups, 7, at(18)).finally(() => (done = true));
+    let turns = 0;
+    let saved = 0;
+    while (!done) {
+      await new Promise((ok) => setImmediate(ok));
+      if (++turns % 50 === 1) {
+        const p = await services.save.loadOrCreatePlayer(`offthread-player-${saved}-0000000000`, `คน${saved}`);
+        assert.ok(p.playerId);
+        saved++;
+      }
+    }
+    const r = await running;
+    assert.ok(turns > 20 && saved > 0, `เธรดเกมเดินต่อ ${turns} รอบ บันทึก ${saved} ครั้ง`);
+    const same = backupSave(save, backups, 7, at(18, 1));
+    assert.ok(same.ms > 0);
+    assert.equal(inspectSave(r.file).ok, true);
+    assert.equal(r.schemaVersion, SCHEMA_VERSION);
+    assert.ok(r.players >= 2 && r.players <= same.players, "ภาพนิ่ง ณ จุดที่เริ่มคัดลอก");
+    assert.deepEqual(readdirSync(backups).filter((f) => f.endsWith(".part")), []);
+  } finally {
+    await services.save.close();
+  }
+  assert.equal(existsSync(save + "-wal"), false, "ปิดเกมแล้วไม่เหลือ -wal");
+});
+
+test("(G18.99) เธรดสำรองใช้ไม่ได้: ยังได้ชุดสำรองแบบเดิม · ไฟล์เซฟเสีย: โยนเหตุ ไม่เหลือ .part และไม่แตะชุดเก่า", async () => {
+  const { save, backups } = await makeSave("noworker", "ไม่มีเธรด");
+  const died = await backupSaveOffThread(save, backups, 7, at(18), "process.exit(3)");
+  assert.equal(inspectSave(died.file).ok, true);
+  const threw = await backupSaveOffThread(save, backups, 7, at(18, 1), "throw new Error('เปิดไม่ขึ้น')");
+  assert.equal(inspectSave(threw.file).ok, true);
+  const broken = join(dir, "noworker", "broken.sqlite");
+  writeFileSync(broken, "ไม่ใช่ฐานข้อมูล".repeat(400));
+  await assert.rejects(backupSaveOffThread(broken, backups, 7, at(18, 2)), /not a database/);
+  assert.deepEqual(readdirSync(backups).filter((f) => f.endsWith(".part")), []);
+  assert.equal(listBackups(save, backups).length, 2);
+});
+
+test("(G18.99) เธรดสำรองบอกว่าสำเนาเสีย: เป็น .bad ไม่ลบชุดเก่า · หยุดกลางการสำรอง: รอจนชุดนั้นเสร็จ", async (t) => {
+  const { save, backups } = await makeSave("badcopy", "สำเนาเสีย");
+  const good = backupSave(save, backups, 7, at(16));
+  const bad = `const { workerData: w, parentPort } = require("node:worker_threads"); require("node:fs").copyFileSync(w.src, w.tmp); parentPort.postMessage({ integrity: "row 3 missing" });`;
+  await assert.rejects(backupSaveOffThread(save, backups, 1, at(18), bad), /ตรวจไม่ผ่าน.*row 3 missing.*ไม่ลบชุดเก่า/);
+  assert.ok(existsSync(good.file));
+  assert.equal(readdirSync(backups).filter((f) => f.endsWith(".bad")).length, 1);
+
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: at(19).getTime() });
+  const results: { ok: boolean }[] = [];
+  const stop = scheduleBackups(save, { dir: backups, everyHours: 24, keep: 7 }, (r) => results.push(r));
+  t.mock.timers.tick(60_000);
+  assert.equal(results.length, 0, "ยังทำอยู่ในเธรดแยก");
+  await stop();
+  assert.deepEqual(results.map((r) => r.ok), [true]);
+  assert.equal(listBackups(save, backups).length, 2);
 });
 
 test("หมุนเวียนตามวัน: ชุดดีของ 10 ธ.ค. ไม่ถูกดันทิ้งโดยการสำรอง 7 ครั้งห่าง 5 นาทีในวันเดียว", async () => {
