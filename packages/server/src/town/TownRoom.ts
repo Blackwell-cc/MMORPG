@@ -84,6 +84,7 @@ import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/
 import { questSnapshot, recordClassPathTalk, sendQuestSnapshot, sendVisitedMaps, worldStore } from "../world/world-services.ts";
 import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
 import { CLASS_TRAINER_ID, TRAINER_LINES, trainerStage } from "@upclass/shared/data/class-path-quest.ts";
+import { LEVEL30_GIFT, LEVEL30_GIFT_TEXT } from "@upclass/shared/data/level30-gift.ts";
 import { TOWN_DUMMY, dummyFits, nearDummy } from "@upclass/shared/data/town-dummy.ts";
 import { farFrom } from "../rooms/area-events.ts";
 import { DummyBout, dummyState } from "./dummy-bout.ts";
@@ -730,6 +731,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const outcome = await rt.answers.get(msg.requestId)!;
     client.send(outcome.answer.type, outcome.answer.payload);
     if (first && outcome.quests) client.send(S2C.quest, outcome.quests);
+    if (first && outcome.answer.type === S2C.interaction && (outcome.answer.payload as InteractionEvent).level30Gift === "given") await this.sendInventory(client, rt.playerId);
     // Only an actual, range-checked successful shop interaction can finish the introduction.
     if (first && outcome.answer.type === S2C.interaction && (outcome.answer.payload as InteractionEvent).shop?.npcId === "potion-seller") {
       rt.saves = rt.saves.catch(err => console.error("[TownRoom] previous save", err)).then(() =>
@@ -750,6 +752,20 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (distance(rt.state, npc) > TALK_RANGE) return refuse("too-far");
 
     const event: InteractionEvent = { requestId: msg.requestId, targetId: npc.id, kind: npc.role, lines: [...npc.lines] };
+    if (npc.id === LEVEL30_GIFT.npcId) {
+      // (G10.84 เจ้าของสั่ง 31 ธ.ค.) เควสของขวัญ Lv 30: คุยครั้งนี้รับการ์ด คุยครั้งต่อไปเปิดร้านตามเดิม
+      try {
+        const gift = (await getServices().level30Gift?.claim(rt.playerId, rt.state.level)) ?? "none";
+        if (gift !== "none") {
+          event.level30Gift = gift;
+          event.lines = [gift === "given" ? LEVEL30_GIFT_TEXT.given : LEVEL30_GIFT_TEXT.full];
+        }
+        if (gift === "given") return { answer: { type: S2C.interaction, payload: event }, quests: null };
+      } catch (err) {
+        console.error("[TownRoom] ให้ของขวัญ Lv 30 ไม่สำเร็จ", err);
+        return refuse("save-error");
+      }
+    }
     if (npc.shop) {
       event.kind = "shop";
       // (รอบ 10) สินค้า (ว่างจนเจ้าของกำหนด) และรายการซื้อคืนของผู้เล่นตอนเปิดร้าน

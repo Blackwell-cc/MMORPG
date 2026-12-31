@@ -31,6 +31,7 @@ import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
 // - หมดเวลาติดกัน JOIN_TIMEOUTS_BEFORE_GIVING_UP ครั้ง: หยุด (สถานะ stopped ส่ง canRetry) ฉากขึ้นปุ่ม "ลองอีกครั้ง" → retryNow()
 // - ครั้งที่หมดเวลาไปแล้วแต่ได้ห้องทีหลัง: ออกจากห้องนั้นทันที ไม่ใช้ (กันเข้าซ้อน) · การตาม 4310 ทำงานเหมือนเดิม
 import { Client, CloseCode, type Room } from "@colyseus/sdk";
+import { LEVEL30_GIFT_MESSAGE, type Level30GiftView } from "@upclass/shared/data/level30-gift.ts";
 import { CLASS_PATH_MESSAGE, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
@@ -813,6 +814,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(MAIN_QUEST_STATE, (e: MainQuestView) => this.emitter.emit("mainQuest", e));
     // (G10.65) คุยกับครูนาเดียแล้วหรือยัง (เควสเลือกเส้นทางอาชีพ)
     room.onMessage(CLASS_PATH_MESSAGE, (e: ClassPathView) => this.emitter.emit("classPath", e));
+    room.onMessage(LEVEL30_GIFT_MESSAGE, (e: Level30GiftView) => this.emitter.emit("level30Gift", e));
     room.onMessage(MAIN_QUEST_RESULT, (e: MainQuestResult) => this.emitter.emit("mainQuestResult", e));
     room.onMessage(S2C.oakNotice, (text: string) => this.emitter.emit("oakNotice", text));
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
