@@ -222,6 +222,8 @@ const art = artVersions();
 export default defineConfig({
   plugins: [characterPicker(), gameFiles(art), art, process.env.UPCLASS_LINK_PUBLIC === "1" && linkedPublic()],
   define: {
+    // (G12.35) AUTO เมื่อบอสตีเรา: fight หรือ leave · ไม่ตั้ง = แบบเดิม (logic/auto-boss.ts)
+    "process.env.UPCLASS_AUTO_BOSS": JSON.stringify(process.env.UPCLASS_AUTO_BOSS ?? ""),
     "process.env.UPCLASS_DAWNSTEAM_GORGE": JSON.stringify(process.env.UPCLASS_DAWNSTEAM_GORGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_CLOUDWING_RIDGE": JSON.stringify(process.env.UPCLASS_CLOUDWING_RIDGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_JADECRAG_VALLEY": JSON.stringify(process.env.UPCLASS_JADECRAG_VALLEY === "1" ? "1" : "0"),

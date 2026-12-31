@@ -10,6 +10,8 @@ import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
 import { rangedTrial } from "@upclass/shared/data/archer.ts";
 import { shotRange } from "../logic/archer-reach.ts";
 import { KNIFE_HOLD } from "@upclass/shared/data/assassin.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
+import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
@@ -20,6 +22,7 @@ import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { BuffClock, dueBuff, dueHeal, instantBuff, type Friend } from "../logic/auto-buff.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
+import { AUTO_BOSS, BOSS_AWAY_ID, BossAway, isFieldBoss } from "../logic/auto-boss.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, endingStep, releaseStalled, type AutoEnding, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
@@ -202,6 +205,8 @@ export class AutoControl {
   private get live():AutoChoice { return questChoice(this.config, this.run?.hunt); }
   /** (G12.23) บัฟที่ยังมีผลและที่เพิ่งขอ */
   private readonly buffs = new BuffClock();
+  /** (G12.35) ลานบอสที่กำลังเลี่ยง */
+  private readonly away = new BossAway();
   private buffSession: string | undefined;
   /** (G12.23) ท่าของเราที่เซิร์ฟเวอร์ยืนยัน (กดเองหรือ AUTO): จำเวลาบัฟที่ห้องไม่ได้ส่งมา · ห้องใหม่ = บัฟเดิมหมด */
   acted(e:{moveId:string; resolvesAt:number}) {
@@ -305,6 +310,7 @@ export class AutoControl {
     // (G7.64) ถืออาวุธของอาชีพตัวเองได้ · กฎเดียวกับเซิร์ฟเวอร์ (handsAllowCast)
     if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return me.archerTrial ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา";
     h.cancel();
+    this.away.clear();
     this.run = {mapId,origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0,...(hunt && {hunt})};
     this.avoid.clear();
     this.stalled.clear();
@@ -486,7 +492,8 @@ export class AutoControl {
     if (jump.moved && near) this.area.invalidate();
     const friend = c.follow ? h.party.followPos() : undefined;
     if (c.follow && !friend) this.finish("ไม่พบสมาชิกที่ติดตาม", now);
-    const anchor = friend ?? r.origin;
+    // (G12.35) กำลังเลี่ยงลานบอส: ล่ารอบจุดที่เดินออกมา จนบอสสงบ
+    const anchor = (this.away.home && this.away.goal) || (friend ?? r.origin);
     this.syncArea(autoArea(c, anchor), now, near);
     if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return this.stop(me.archerTrial ? "ต้องใช้ธนู" : "ต้องใช้คทา");
     const supplies = huntSupplies(c,me,mp,maxMp,bag);
@@ -537,6 +544,9 @@ export class AutoControl {
       }
     }
     this.threats.keep(id => mobs.some(m => m.id === id), now);
+    // (G12.35) บอสตีเรา: leave = ออกจากลาน · fight = สู้ แต่ถ้ากำลังจะหยุดก็ออกจากลานก่อน
+    if (AUTO_BOSS === "leave" || (AUTO_BOSS === "fight" && r.ending)) this.away.update(mobs.filter(m => isFieldBoss(m.typeId)), id => this.threats.has(id, now), now);
+    else this.away.clear();
     const drops = this.dropList(cur);
     // ข้ามมอนที่ถูกตีแล้ว "เฉพาะ" ตัวที่มีผู้เล่นอื่นอยู่ใกล้ (ผู้เล่นอื่นกำลังสู้อยู่) · มอนที่เราเองตีทิ้งไว้หรือที่สกิลกวาดโดนเพิ่ม ต้องไม่ถูกทิ้งให้ยืนนิ่ง
     const others: (Point & {id:string})[] = [];
@@ -552,12 +562,17 @@ export class AutoControl {
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
     const plan = (defend:boolean) => huntOrder({me,feet,anchor:defend ? me : anchor,config:defend ? defendChoice(c, gate) : c,defend,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops:defend ? [] : drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
-      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest,stepBack,collecting:r.loot});
+      avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest,
+      fightBoss:AUTO_BOSS === "fight" && !r.ending,off:this.away.home ? p => this.away.inside(p) : undefined,stepBack,collecting:r.loot});
     // (G12.33) ปิดตีธรรมดาไว้และมานาไม่พอทุกท่า: ตัวที่ตีเราอยู่ตีธรรมดาใส่ ไม่ยืนรอมานาให้ตี
     const attacks = skills.filter(isHuntSkill);
     const starved = !c.basic && mp !== undefined && attacks.length > 0 && attacks.every(id => mp < skillMpOf(id));
     let order = plan(only || starved);
     if (starved && !only && order.kind === "wait") order = plan(false);
+    // (G12.35) ยังอยู่ในลานบอสที่ตีเรา: เดินออกก่อนเรื่องอื่น (ฮีลด้านล่างยังทำได้) · ยืนอยู่กับที่ = ไม่เดินตามที่ตั้งไว้
+    const gates = this.gatesOf(r.mapId);
+    const exit = pause || c.hold ? undefined : this.away.step(me, p => stepReachable(sight, undefined, gates, p, p) && !isBlocked(sight, p.x, p.y, PLAYER.bodyRadius) && !this.nearGate(r.mapId, p), p => stepReachable(sight, waterBetween(r.mapId), gates, me, p));
+    if (exit) order = {kind:"approach", id:BOSS_AWAY_ID, point:exit, gap:20};
     if (r.ending) {
       const chased = mobs.some(m => m.mode === "chase" && distance(me,m) <= THREAT_REACH);
       if (endingStep(r.ending, order.kind !== "wait", chased, now)) return this.stop(r.ending.why);
@@ -581,6 +596,10 @@ export class AutoControl {
     const heal = dueHeal(buffs, {...care,foe:undefined}, c.hp, team);
     if (heal && h.act({kind:"buff",...heal},now)) {
       this.buffs.asked(heal.skill, now);
+      return;
+    }
+    if (exit) {
+      if (!h.act(order, now)) this.away.fail();
       return;
     }
     // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
