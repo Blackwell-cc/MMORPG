@@ -219,8 +219,8 @@ html:not(.touch-ui) .set-account:has(.set-codes-open:not([hidden])) .set-btn{hei
 html:not(.touch-ui) .set-account .set-codes-open.set-btn:not([hidden]){font-size:16px}
 html:not(.touch-ui) .set-account:has(.set-codes-open:not([hidden])) .set-face{width:50px;height:50px}
 .touch-ui .set-account .set-btn>span{line-height:1.15}
-.touch-ui.tp-portrait .hwin-settings .set-forest.set-account:not(.set-account-empty):has(.set-codes-open:not([hidden])){flex-wrap:wrap}
-.touch-ui.tp-portrait .set-account:has(.set-codes-open:not([hidden])) .set-btn{flex:1 1 calc(50% - 9px)}
+.touch-ui.tp-portrait .hwin-settings .set-forest.set-account:not(.set-account-empty){flex-wrap:wrap}
+.touch-ui.tp-portrait .set-account .set-btn{flex:1 1 calc(50% - 9px)}
 .tp-portrait .set-codes-parts{grid-template-columns:minmax(0,1fr);gap:14px}
 .touch-ui.tp-portrait .set-codes-part+.set-codes-part{padding:12px 0 0;border-left:0;border-top:1px solid #d9bd86}
 .tp-landscape .set-codes .set-codes-part{display:block;font-size:15px}
