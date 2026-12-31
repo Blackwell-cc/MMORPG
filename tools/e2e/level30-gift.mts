@@ -40,7 +40,8 @@ fs.writeFileSync(path.join(LOCK, "who"), `team A level30-gift ${new Date().toISO
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "level30-gift-e2e-")), file = path.join(temp, "save.sqlite");
 setNoviceMode(true);
-const services = createDurableServices(file);
+const SLOTS = 400; // เกมจริงแทบไม่จำกัดช่อง จำกัดที่นี่เพื่อดูข้อความตอนช่องเต็ม
+const services = createDurableServices(file, { loot: { maxBagStacks: SLOTS } });
 const rooms: any[] = [];
 const server = createServer(services, { wrapRoom: ((Base: any) => class extends Base { async onCreate(o: unknown) { await super.onCreate(o); rooms.push(this); } }) as any });
 const port = await freePort();
@@ -51,7 +52,7 @@ async function seed(name: string, level: number, at: { x: number; y: number }, f
   const key = randomUUID(), { playerId } = await services.save.loadOrCreatePlayer(key, name);
   sql("UPDATE players SET level=?, job_id='warrior', job_level=20 WHERE player_id=?", level, playerId);
   for (let i = 0; i < 3; i++) await services.save.commitQuestStep({ playerId, questId: "guild-journey", goal: 3, expectProgress: i, eventId: "seed" + i, bagRules: bagRulesOf() });
-  if (fill) for (let i = 0; i < 400; i++) sql("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, 1, 1)", `fill-${i}-${playerId}`, playerId, ITEM.youngLeaf);
+  if (fill) for (let i = 0; i < SLOTS; i++) sql("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, 1, 1)", `fill-${i}-${playerId}`, playerId, ITEM.youngLeaf);
   await services.save.setLastMap(playerId, TOWN_MAP_ID, at);
   return { key, name, playerId };
 }
@@ -94,6 +95,8 @@ const useE = async () => (TOUCH ? press(await until("ปุ่มคุย", () 
 const giftBox = `[...document.querySelectorAll(".ahud-tracker")].filter((e) => e.textContent.includes(${JSON.stringify(LEVEL30_GIFT_TEXT.title)}))`;
 const goButton = `[...document.querySelectorAll(".ahud-quest-go")].filter((e) => { let p = e; while (p && !p.querySelector(".ahud-tracker")) p = p.parentElement; return p?.textContent.includes(${JSON.stringify(LEVEL30_GIFT_TEXT.title)}) && p.querySelectorAll(".ahud-tracker").length === 1; })`;
 const dialog = () => js(`(() => { const d = document.querySelector(".tdlg:not([hidden])"); return d ? d.querySelector(".tdlg-text").textContent : ""; })()`) as Promise<string>;
+/** ปิดหน้าคุยแบบผู้เล่น (E ไม่ปิดหน้าต่าง ตามที่เจ้าของสั่ง): คอมกด Esc · มือถือแตะปุ่มปิด */
+const closeTalk = async () => { if (TOUCH) await press(await until("ปุ่มปิด", () => box(all(".tdlg:not([hidden]) .tdlg-next:not([hidden])")), 5000)); else await key("Escape", "Escape", 27); await until("ปิดหน้าคุย", async () => !(await dialog()), 5000); await sleep(400); };
 const shopOpen = () => js("__upclass.scene.shop?.npcId") as Promise<string | undefined>;
 async function open(p: Who) {
   await send("Page.navigate", { url: "about:blank" }); await sleep(300);
@@ -127,7 +130,7 @@ try {
   await until("กล่องหาย", async () => (await js(`${giftBox}.length`)) === 0, 5000);
   console.log("2 นำทางถึงและได้การ์ด 1+1 กล่องหาย");
   // 3. คุยครั้งต่อไปเปิดร้าน การ์ดไม่อยู่ในรายการที่ร้านรับซื้อ
-  await useE(); await until("ปิดหน้าคุย", async () => !(await dialog()), 5000); await sleep(400);
+  await closeTalk();
   await useE(); await until("ร้านเปิด", shopOpen, 8000);
   assert.deepEqual(await js(`__upclass.scene.shop.offers.map((o) => o.itemTypeId).filter((id) => ${JSON.stringify(CARDS)}.includes(id))`), []);
   assert.deepEqual(await cards(p), [1, 1]);
@@ -157,12 +160,11 @@ try {
   const use = await seed(`Use${W}`, 31, { x: PRIM.x, y: PRIM.y + 70 });
   BOUGHT.forEach((id, i) => sql("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, 1, 1)", `bought-${i}-${use.playerId}`, use.playerId, id));
   sql("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, 5, 1)", "jelly-" + use.playerId, use.playerId, ITEM.slimeJelly);
-  sql("INSERT INTO skill_ranks (player_id, skill_id, learned, updated_at) VALUES (?, 'warrior.thrust', 2, 1)", use.playerId);
   await services.growth.commitStats({ playerId: use.playerId, requestId: "seed-stat", decide: (cur) => ({ ok: true, statsAdded: { ...cur.statsAdded, str: 3 }, added: { str: 3 }, spent: 3 }) });
   const str = async () => (await services.growth.loadGrowth(use.playerId)).record.statsAdded.str;
   await open(use);
   await useE(); await until("ได้การ์ดติดตัว", async () => (await cards(use)).join() === "1,1", 8000);
-  await until("หน้าคุย", dialog, 5000); await useE(); await until("ปิดหน้าคุย", async () => !(await dialog()), 5000); await sleep(400);
+  await until("หน้าคุย", dialog, 5000); await closeTalk();
   await useE(); await until("ร้านเปิด", shopOpen, 8000); await sleep(700);
   await press(await until("แท็บขาย", () => box(all('.d2-tab[data-tab="sell"]')), 5000)); await sleep(500);
   for (const id of CARDS) {
@@ -185,14 +187,14 @@ try {
   assert.deepEqual([await cards(use), await cards(use, BOUGHT)], [[0, 1], [1, 1]]);
   await sleep(700); await shot("9-stat-reset");
   console.log("9 รีสเตตัสแล้ว หักใบติดตัว ใบที่ซื้อยังอยู่");
-  await js("__upclass.scene.hud.closeWindows?.()"); await sleep(400);
+  await js("__upclass.scene.hud.v88.close()"); await sleep(400);
   // แลกของกับผู้เล่นอีกคนในห้องเดียวกัน
   const mate = await seed(`Mate${W}`, 40, { x: PRIM.x + 60, y: PRIM.y + 70 });
   const seat = rooms.find((r) => [...(r.runtimes?.values() ?? [])].some((x: any) => x.playerId === use.playerId));
   const other = await new Client(`ws://127.0.0.1:${port}`).joinById(seat.roomId, { playerKey: mate.key, name: mate.name });
   other.onMessage("*", () => {});
   await sleep(6000); // พ้นช่วงคุ้มกันตอนเข้า
-  other.send(INTERACT, { action: "invite", targetId: await js("__upclass.scene.link.sessionId"), kind: "trade" });
+  other.send(INTERACT, { action: "invite", targetId: use.playerId, kind: "trade" });
   await press(await until("ปุ่มตอบรับ", () => box(all('[data-action="accept"]')), 8000));
   await until("หน้าต่างแลก", () => js(`document.querySelectorAll('.tr-slot[data-item="${ITEM.slimeJelly}"]').length`), 8000); await sleep(700);
   assert.equal(await js(`document.querySelectorAll('.tr-slot[data-item^="ticket."]').length`), 0, "การ์ดต้องไม่อยู่ในรายการแลก");
@@ -201,6 +203,8 @@ try {
   await other.leave(true);
   // 11. การ์ดรีแต้มสกิลที่ครูนาเดีย
   await send("Page.navigate", { url: "about:blank" }); await until("ออกจากห้อง", () => !runtime(use), 40_000);
+  // ลงแต้มหลังรอบแรก: เข้าเกมครั้งแรกระบบคืนแต้มของผังเก่าให้
+  sql("INSERT OR REPLACE INTO skill_ranks (player_id, skill_id, learned, updated_at) VALUES (?, 'warrior.thrust', 2, 1)", use.playerId);
   const nadia = NPC_BY_ID.get(CLASS_TRAINER_ID)!;
   await services.save.setLastMap(use.playerId, TOWN_MAP_ID, { x: nadia.x, y: nadia.y + 70 });
   await open(use);
@@ -216,11 +220,13 @@ try {
   console.log("ผ่านทุกข้อ", `${W}x${H}`, OUT);
 } catch (e) { failed = e; console.error("ไม่ผ่าน", e, errors); await shot("99-failed").catch(() => {}); }
 finally {
-  await send?.("Browser.close").catch(() => {});
+  // ปิดทุกอย่างโดยไม่รอเกินเวลา ล็อกเบราว์เซอร์ต้องคืนเสมอ
+  const soon = (p: Promise<unknown> | undefined) => Promise.race([Promise.resolve(p).catch(() => {}), sleep(8000)]);
+  await soon(send?.("Browser.close"));
   await sleep(1000); if (proc && proc.exitCode === null) proc.kill();
   fs.rmSync(LOCK, { recursive: true, force: true });
-  await server.gracefullyShutdown(false).catch(() => {});
-  await services.save.close();
-  fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  await soon(server.gracefullyShutdown(false));
+  await soon(services.save.close());
+  try { fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.error("ลบเซฟทิ้งไม่ได้", temp, e); }
 }
 process.exit(failed ? 1 : 0);

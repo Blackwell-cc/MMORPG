@@ -27,7 +27,7 @@ export interface Level30GiftView {
 const names = [ITEM.statResetCard, ITEM.skillResetTicket].map((id) => ITEM_TYPES[id]!.name);
 const full = LEVEL30_GIFT.items.map((i) => ITEM_TYPES[i.itemTypeId]!.name);
 export const LEVEL30_GIFT_TEXT = {
-  title: "ของขวัญ Lv.30 จากพริม",
+  title: "ของขวัญ Lv.30",
   about: `ไปหาพริมที่ร้านน้ำยาในเมือง รับ${names.join("และ")}ฟรี`,
   /** พริมพูดหลังให้การ์ดแล้ว */
   given: `เลเวล 30 แล้วเหรอ เก่งจังเลยจ้ะ รับ${names.join("กับ")}ไปอย่างละ 1 ใบนะ การ์ดติดตัว ขายหรือแลกไม่ได้จ้ะ`,
