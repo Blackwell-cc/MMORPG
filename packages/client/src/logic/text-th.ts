@@ -185,6 +185,8 @@ export const TH = {
     dashHint: "กด Shift",
     emptySlot: (n: string) => `ช่อง ${n}`,
     // แชทระบบ (บรรทัดละเหตุการณ์ที่เซิร์ฟเวอร์ยืนยัน)
+    /** (G12.37) กด E ตอน AUTO ล่าอยู่: ไม่หยุด AUTO */
+    autoKeepsE: "AUTO กำลังล่าอยู่ · จะไปทำเควสให้กดนำทางในกล่องเควส",
     chatEntered: (mapName: string) => `เข้าสู่${mapName}`,
     // (G15.39) EXP บอกในแชตบรรทัดเดียว (ไม่ขึ้นกลางจอแล้ว) · Job EXP 0 (เลเวลอาชีพเต็ม) ไม่บอก
     chatExp: (n: number, pct?: number, job?: number, above?: boolean) =>

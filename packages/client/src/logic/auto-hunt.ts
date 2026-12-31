@@ -335,6 +335,21 @@ type PlanInput = {
   /** (G12.33) สู้เฉพาะตัวที่ตีเรา (และตัวที่ตีค้างอยู่) ไม่หาเป้าใหม่ ไม่เก็บของ ไม่เดินกลับจุดเริ่ม · ไม่มีใครตีแล้ว = wait */
   defend?: boolean | undefined;
 };
+/**
+ * (G12.37 เจ้าของสั่ง 31 ธ.ค. 2026) AUTO ไม่หยุดเพราะใกล้ประตูย้ายแมพแล้ว (เดิมเฉียดครั้งเดียวก็หยุดถาวร และกดเริ่มที่ประตูแล้วดับทันที)
+ * แทนด้วยสองข้อ: ไม่เดินไปหาอะไรที่อยู่ในวงประตู (ทางเดินเลี่ยงวงอยู่แล้วใน click-move.ts) และใกล้ประตูไม่ใช้ท่าที่พุ่ง
+ * stand ต้องไม่น้อยกว่าขอบเผื่อของ click-move (รัศมีตัว + ringMargin) ไม่งั้นทางเดินถือว่าวงประตูเป็นที่หมาย · dash = ระยะพุ่งไกลสุดเผื่อแล้ว
+ */
+export const GATE_KEEP = { stand: 40, dash: 260 } as const;
+export type Gate = Point & { radius: number };
+export const byGate = (gates: readonly Gate[], p: Point, pad: number): boolean => gates.some(g => distance(g,p) < g.radius + pad);
+/** ต้องเดินเข้าวงประตูจึงจะถึง: ข้าม · reach = ตีถึงจากที่ยืนอยู่ ไม่ต้องเดิน */
+export const behindGate = (gates: readonly Gate[], me: Point, p: Point, reach = 0): boolean => byGate(gates, p, GATE_KEEP.stand) && distance(me,p) > reach;
+/** ท่าที่ใช้ได้ใกล้ประตู: ตัดท่าที่พุ่ง · เหลือตีไม่ได้เลย (ปิดตีธรรมดาและติ๊กแต่ท่าพุ่ง) = ใช้ตามที่ติ๊ก ไม่ยืนนิ่ง */
+export function gateSkills(skills: string[], basic: boolean): string[] {
+  const still = skills.filter(id => !movesCaster(id));
+  return basic || still.some(isHuntSkill) ? still : skills;
+}
 /** (G12.33) ค่าที่ใช้ตอนสู้ตัวที่ตีเราอย่างเดียว: ตีธรรมดาได้เสมอ · still = ไม่เดิน (ใกล้ประตูย้ายแผนที่) */
 export function defendChoice(config: AutoChoice, still = false): AutoChoice {
   return { ...config, basic: true, follow: false, hold: config.hold || still };
