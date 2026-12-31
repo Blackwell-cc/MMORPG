@@ -6,7 +6,7 @@ import type { ItemStack } from "./services.ts";
 export const MARKET_LIMIT = 5;
 export const MARKET_TAX = 5;
 export const MARKET_MAX_PRICE = 1_000_000_000;
-export const MARKET_PAGE_SIZE = 8;
+export const MARKET_PAGE_SIZE = 20;
 export const MARKET_CATEGORIES = ["all", "weapon", "gear", "use", "material", "special"] as const;
 export type MarketCategory = typeof MARKET_CATEGORIES[number];
 export const MARKET_TIERS = ["common", "uncommon", "rare", "epic"] as const;
