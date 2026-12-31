@@ -152,6 +152,7 @@ export class FakeEl extends Target {
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
   getClientRects() { return []; }
   focus() { if (doc.activeElement === this || this.disabled) return; (doc.activeElement as FakeEl).blur?.(); doc.activeElement = this; this.fire("focus", {}, false); }
+  select() {}
   blur() { if (doc.activeElement !== this || this === doc.body) return; doc.activeElement = doc.body; this.fire("blur", {}, false); }
   scrollIntoView() {}
   scrollTo() {}

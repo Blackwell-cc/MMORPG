@@ -8,7 +8,7 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { STORAGE_NPC_ID, STORAGE_SLOTS } from "@upclass/shared/data/storage.ts";
 import { FakeLink } from "../src/fake/fake-link.ts";
 import { FakeStorage } from "../src/fake/fake-storage.ts";
-import { depositCheck, depositFits, depositVerdict, moveQty, storageCells, usedStorageSlots, withdrawFits } from "../src/logic/storage.ts";
+import { depositCheck, depositFits, depositLimit, depositVerdict, moveModeOf, moveQty, storageCells, typedQty, usedStorageSlots, withdrawFits, withdrawLimit } from "../src/logic/storage.ts";
 import { TH } from "../src/logic/text-th.ts";
 import { StorageControl } from "../src/scenes/storage-control.ts";
 import type { StorageResult } from "../src/net/shop-protocol.ts";
@@ -34,17 +34,47 @@ test("ช่องคลังมาจากเซิร์ฟเวอร์: 
   assert.equal(storageCells({ maxSlots: STORAGE_SLOTS, stacks: [] }).length, STORAGE_SLOTS);
 });
 
-test("จำนวนที่ย้าย: ช่องว่าง = ทั้งกอง · Shift = 1 · ตัวเลข = ปัดลง ไม่เกินที่มี ไม่ต่ำกว่า 1 · ไม่ใช่เลข = ทั้งกอง", () => {
-  assert.equal(moveQty(30, "", false), 30);
-  assert.equal(moveQty(30, undefined, false), 30);
-  assert.equal(moveQty(30, "", true), 1);
-  assert.equal(moveQty(30, "5", true), 1);
-  assert.equal(moveQty(30, "7.9", false), 7);
-  assert.equal(moveQty(30, "999", false), 30);
-  assert.equal(moveQty(30, "0", false), 1);
-  assert.equal(moveQty(30, "-4", false), 1);
-  assert.equal(moveQty(30, "abc", false), 30);
-  assert.equal(moveQty(30, 12, false), 12);
+test("G7.162 how much a click moves: the whole stack, or half with odd stacks rounded up", () => {
+  assert.deepEqual([1, 2, 3, 30, 99, 100].map((n) => moveQty(n)), [1, 2, 3, 30, 99, 100]);
+  assert.deepEqual([1, 2, 3, 30, 99, 100].map((n) => moveQty(n, "half")), [1, 1, 2, 15, 50, 50]);
+  // ครึ่งซ้ำ ๆ จนหมดกอง ไม่ค้างเศษและไม่เกิน
+  let left = 9999, moved = 0;
+  while (left > 0) { const n = moveQty(left, "half"); moved += n; left -= n; }
+  assert.deepEqual([left, moved], [0, 9999]);
+});
+
+test("G7.162 keys win over the chosen button: Shift = half, Ctrl = type an amount", () => {
+  assert.deepEqual([{}, { shiftKey: true }, { ctrlKey: true }, { ctrlKey: true, shiftKey: true }].map((e) => moveModeOf(e)), ["all", "half", "ask", "ask"]);
+  assert.equal(moveModeOf({}, "half"), "half");
+  assert.equal(moveModeOf({ shiftKey: true }, "ask"), "half");
+});
+
+test("G7.162 the most that can move and why: what the stack has, room in the storage, weight the bag can take", () => {
+  assert.deepEqual(depositLimit(snap([]), { itemTypeId: JELLY, qty: 40 }), { max: 40, why: "have" });
+  const tight = snap([0, 1, 2].map((slot) => ({ slot, itemTypeId: SWORD, qty: 1 })).concat([{ slot: 3, itemTypeId: JELLY, qty: 90 }] as never[]));
+  assert.deepEqual(depositLimit(tight, { itemTypeId: JELLY, qty: 40 }), { max: 9, why: "storage" });
+  assert.deepEqual(depositLimit(tight, { itemTypeId: JELLY, qty: 9 }), { max: 9, why: "have" }, "พอดีที่ว่าง = ไม่ถูกบีบ");
+  assert.deepEqual(depositLimit(tight, { itemTypeId: SWORD, qty: 1 }), { max: 0, why: "storage" });
+  // ตรงกับกติกาวางของจริงทุกจำนวน (เซิร์ฟเวอร์ใช้ planDeposit ตัวเดียวกัน)
+  for (const s of [snap([]), tight, snap([{ slot: 0, itemTypeId: JELLY, qty: 98 }, { slot: 2, itemTypeId: JELLY, qty: 99 }])])
+    for (const qty of [1, 9, 10, 99, 100, 250, 400]) {
+      const { max } = depositLimit(s, { itemTypeId: JELLY, qty });
+      assert.ok(max === 0 || depositFits(s, JELLY, max), `${max} ลงได้`);
+      if (max < qty) assert.equal(depositFits(s, JELLY, max + 1), false, `${max + 1} ลงไม่ได้`);
+    }
+  const bag = [{ stackId: "a", itemTypeId: JELLY, qty: 10 }], each = itemWeight(JELLY);
+  assert.deepEqual(withdrawLimit(bag, each * 15, { itemTypeId: JELLY, qty: 50 }), { max: 5, why: "bag" });
+  assert.deepEqual(withdrawLimit(bag, each * 60, { itemTypeId: JELLY, qty: 50 }), { max: 50, why: "have" });
+  assert.deepEqual(withdrawLimit(bag, each * 5, { itemTypeId: JELLY, qty: 50 }), { max: 0, why: "bag" }, "หนักเกินอยู่แล้ว");
+});
+
+test("G7.162 typed amounts: digits only, Thai digits too, too many is cut down at once", () => {
+  assert.deepEqual(typedQty("37", 100), { text: "37", over: false });
+  assert.deepEqual(typedQty("๓๗", 100), { text: "37", over: false });
+  assert.deepEqual(typedQty("a3-7.", 100), { text: "37", over: false });
+  assert.deepEqual(typedQty("100", 100), { text: "100", over: false });
+  assert.deepEqual(typedQty("101", 100), { text: "100", over: true });
+  assert.deepEqual(typedQty("", 100), { text: "", over: false }, "ลบหมดเพื่อพิมพ์ใหม่ได้");
 });
 
 test("คลังเต็ม: ฝากไม่ได้เมื่อไม่มีช่องว่างและรวมช่องเดิมไม่ได้ · รวมช่องเดิมได้ยังฝากได้ · ซ้อนไม่ได้ต้องการช่องละชิ้น", () => {

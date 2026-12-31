@@ -5,6 +5,7 @@ import { bagFitCount, bagWeight } from "@upclass/shared/rules/bag-weight.ts";
 import type { ItemStack, StorageFailReason, StorageSnapshot, StoredStack } from "@upclass/shared";
 import { ITEM, ITEM_TYPES, isCharacterBound } from "@upclass/shared/data/items.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
+import { qtyDigits } from "./qty-text.ts";
 
 /** กองสูงสุดของชนิดนี้ (ตารางของกลาง · ชนิดที่ไม่รู้จักใช้ 9,999 เท่าเซิร์ฟเวอร์) */
 export function stackCapOf(itemTypeId: string): number {
@@ -36,17 +37,43 @@ export function freeStorageSlots(s: StorageSnapshot): number {
   return Math.max(0, s.maxSlots - s.stacks.length);
 }
 
-/**
- * จำนวนที่จะย้าย: ช่องจำนวนว่าง/ไม่ใช่เลข = ทั้งกอง · shift = 1 ชิ้น · ไม่งั้นตามช่องจำนวน (ปัดลง ไม่เกินที่มี ไม่ต่ำกว่า 1)
- * ตั้งใจให้ผลเป็นจำนวนเต็ม 1..have เสมอ (เซิร์ฟเวอร์ตรวจซ้ำ)
- */
-export function moveQty(have: number, box: string | number | undefined, shift: boolean): number {
+/** (G7.162 เจ้าของสั่ง 31 ธ.ค. 2026) คลิกของแล้วย้ายเท่าไร: ทั้งกอง · ครึ่งกอง · เปิดกล่องใส่จำนวน */
+export type MoveMode = "all" | "half" | "ask";
+export const MOVE_MODES: readonly MoveMode[] = ["all", "half", "ask"];
+
+/** คีย์ลัดชนะปุ่มที่เลือกไว้: Ctrl+คลิก = ใส่จำนวน · Shift+คลิก = ครึ่งกอง · คลิกเปล่า = ตามปุ่ม (คลิกขวา = ใส่จำนวน อยู่ที่หน้าต่าง) */
+export function moveModeOf(e: { shiftKey?: boolean; ctrlKey?: boolean }, picked: MoveMode = "all"): MoveMode {
+  return e.ctrlKey ? "ask" : e.shiftKey ? "half" : picked;
+}
+
+/** จำนวนที่จะย้ายจากกองที่มี have ชิ้น · ครึ่งกองเลขคี่ปัดขึ้น · ได้ 1 ถึง have เสมอ (เซิร์ฟเวอร์ตรวจซ้ำ) */
+export function moveQty(have: number, how: Exclude<MoveMode, "ask"> = "all"): number {
   const max = Math.max(1, Math.floor(have));
-  if (shift) return 1;
-  if (box === undefined || box === "") return max;
-  const n = typeof box === "number" ? box : Number(box);
-  if (!Number.isFinite(n)) return max;
-  return Math.min(max, Math.max(1, Math.floor(n)));
+  return how === "half" ? Math.ceil(max / 2) : max;
+}
+
+/** ย้ายได้มากสุดกี่ชิ้น และติดที่อะไร: ของมีแค่นั้น · ช่องคลังเหลือแค่นั้น · กระเป๋ารับน้ำหนักได้แค่นั้น */
+export interface MoveLimit {
+  max: number;
+  why: "have" | "storage" | "bag";
+}
+
+export function depositLimit(s: StorageSnapshot, line: Pick<ItemStack, "itemTypeId" | "qty">): MoveLimit {
+  const cap = stackCapOf(line.itemTypeId);
+  // ที่ว่างแบบเดียวกับ planDeposit: เติมช่องชนิดเดียวกันที่ยังไม่เต็ม แล้วเปิดช่องใหม่
+  const room = s.stacks.reduce((n, st) => n + (st.itemTypeId === line.itemTypeId ? Math.max(0, cap - st.qty) : 0), freeStorageSlots(s) * cap);
+  return room < line.qty ? { max: room, why: "storage" } : { max: line.qty, why: "have" };
+}
+
+export function withdrawLimit(bag: readonly Pick<ItemStack, "stackId" | "itemTypeId" | "qty" | "locked">[], capacity: number, stack: Pick<StoredStack, "itemTypeId" | "qty">): MoveLimit {
+  const fits = bagFitCount(bagWeight(bag), capacity, stack.itemTypeId);
+  return fits < stack.qty ? { max: fits, why: "bag" } : { max: stack.qty, why: "have" };
+}
+
+/** ตัวเลขที่พิมพ์: เหลือเฉพาะตัวเลข เกินที่ย้ายได้ = บีบลงทันที (over) · ว่างได้ระหว่างพิมพ์ */
+export function typedQty(raw: string, max: number): { text: string; over: boolean } {
+  const text = qtyDigits(raw);
+  return Number(text) > max ? { text: String(max), over: true } : { text, over: false };
 }
 
 /** ฝากแล้วคลังมีที่ไหม (วางครบหรือไม่ได้เลย แบบเดียวกับเซิร์ฟเวอร์) */
