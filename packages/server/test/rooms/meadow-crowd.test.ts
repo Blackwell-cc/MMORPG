@@ -235,7 +235,7 @@ async function fieldRoom(t: import("node:test").TestContext, extra: Record<strin
   return (await server.createRoom(ROOM_FIELD, {})) as any;
 }
 
-test("ห้องทุ่งใบอ่อน: ค่าเริ่ม 32 + จุดเพิ่ม เกิดใหม่ 7 วินาที · meadowCrowd false = 32 จุดเดิม 8 วินาที", async (t) => {
+test("ห้องทุ่งใบอ่อน: ค่าเริ่ม 32 + จุดเพิ่ม เกิดใหม่ 20 วินาที · meadowCrowd false = 32 จุดเดิม 8 วินาที", async (t) => {
   const room = await fieldRoom(t);
   assert.equal(room.state.monsters.size, ALL.length + MEADOW_LOOSE_SITES.length);
   for (const s of MEADOW_LOOSE_SITES) assert.equal(room.state.monsters.get(`band-${s.id}`)?.level, s.level, s.id);
