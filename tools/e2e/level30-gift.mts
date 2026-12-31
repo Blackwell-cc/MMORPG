@@ -91,7 +91,7 @@ async function press(at: { x: number; y: number }, button: "left" | "right" = "l
   for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, ...at, button: type === "mouseMoved" ? "none" : button, clickCount: type === "mouseMoved" ? 0 : 1 });
 }
 const key = async (code: string, k: string, vk: number) => { const p = { code, key: k, windowsVirtualKeyCode: vk }; await send("Input.dispatchKeyEvent", { type: "keyDown", ...p }); await sleep(40); await send("Input.dispatchKeyEvent", { type: "keyUp", ...p }); };
-const useE = async () => (TOUCH ? press(await until("ปุ่มคุย", () => box(all("[data-touch=talk]:not([hidden]),.tdlg-act:not([hidden]),.tdlg-next:not([hidden])")), 10_000)) : key("KeyE", "e", 69));
+const useE = async () => (TOUCH ? press(await until("ปุ่มคุย", () => box(`[...${all(".tdlg:not([hidden]) .tdlg-act:not([hidden])")}, ...${all("[data-touch=talk]:not([hidden])")}]`), 10_000)) : key("KeyE", "e", 69));
 const giftBox = `[...document.querySelectorAll(".ahud-tracker")].filter((e) => e.textContent.includes(${JSON.stringify(LEVEL30_GIFT_TEXT.title)}))`;
 const goButton = `[...document.querySelectorAll(".ahud-quest-go")].filter((e) => { let p = e; while (p && !p.querySelector(".ahud-tracker")) p = p.parentElement; return p?.textContent.includes(${JSON.stringify(LEVEL30_GIFT_TEXT.title)}) && p.querySelectorAll(".ahud-tracker").length === 1; })`;
 const dialog = () => js(`(() => { const d = document.querySelector(".tdlg:not([hidden])"); return d ? d.querySelector(".tdlg-text").textContent : ""; })()`) as Promise<string>;
@@ -167,7 +167,11 @@ try {
   await until("หน้าคุย", dialog, 5000); await closeTalk();
   await useE(); await until("ร้านเปิด", shopOpen, 8000); await sleep(700);
   await press(await until("แท็บขาย", () => box(all('.d2-tab[data-tab="sell"]')), 5000)); await sleep(500);
-  for (const id of CARDS) {
+  // รายการขายมีใบที่ซื้อ ไม่มีใบติดตัว (มือถือไม่มีช่องกระเป๋าข้างร้าน เห็นแค่รายการนี้)
+  const listed = (id: string) => js(`document.querySelectorAll('.d2-card[data-item="${id}"]').length`);
+  assert.deepEqual([await Promise.all(CARDS.map(listed)), await Promise.all(BOUGHT.map(listed))], [[0, 0], [1, 1]]);
+  if (TOUCH) console.log("7 รายการขายไม่มีการ์ดติดตัว มีเฉพาะใบที่ซื้อ");
+  else for (const id of CARDS) {
     await press(await until("ช่อง " + id, () => box(all(`.d2-slot[data-item="${id}"]`)), 5000), "right"); await sleep(400);
     const said = await js("document.body.innerText.includes('ร้านนี้ไม่รับซื้อ')");
     console.log("7 กดขาย", id, "ร้านบอกว่าไม่รับซื้อ:", said);
@@ -180,7 +184,8 @@ try {
   await js("__upclass.scene.hud.openBag()"); await sleep(700);
   await press(await until("การ์ดติดตัวในกระเป๋า", () => box(all(`.v88-slot[data-item="${CARDS[0]}"]`)), 5000)); await sleep(500);
   console.log("8 กล่องไอเทม:", String(await js("document.querySelector('.v88-pop:not([hidden])').innerText")).replace(/\n+/g, " | ")); await shot("8-bound-card");
-  await press(await until("การ์ดที่ซื้อในกระเป๋า", () => box(all(`.v88-slot[data-item="${BOUGHT[0]}"]`)), 5000)); await sleep(500);
+  // มือถือกล่องไอเทมบังช่องอื่น จึงใช้ใบที่เปิดอยู่
+  if (!TOUCH) await press(await until("การ์ดที่ซื้อในกระเป๋า", () => box(all(`.v88-slot[data-item="${BOUGHT[0]}"]`)), 5000)); await sleep(500);
   const useButton = () => box(all(".v88-pop:not([hidden]) .v88-pop-equip"));
   await press(await until("ปุ่มใช้การ์ด", useButton, 5000)); await sleep(300); await press(await until("ปุ่มยืนยัน", useButton, 5000));
   await until("แต้มสเตตัสคืน", async () => (await str()) === 0, 5000);
