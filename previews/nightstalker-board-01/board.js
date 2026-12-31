@@ -43,12 +43,7 @@ const nodes=skills.map((s,i)=>{
    const j=col===3?9+row:row*3+col
    select(j);nodes[j].btn.focus()
  }
- const gate=el('button','gate d2-abs',board)
- place(gate,x-86,y+71,172,28)
- old(gate,s.base);el('span','',gate,first[s.base][1]+' Lv.5')
- gate.onclick=()=>openBase(s.base)
- gate.title='ดูเงื่อนไข Archer คลาส 1 · '+s.name
- return {...n,x,y,gate,elementName:element[k].label}
+ return {...n,x,y,elementName:element[k].label}
 })
 function select(i){pick=i;render()}
 function render(){
@@ -57,7 +52,7 @@ function render(){
  mode.textContent=overview?'ลองจัดแต้ม':'ดูทุกสกิล'
  ui.sub.textContent='Nightstalker · คลาส 2'
  stage.dataset.mode=overview?'all':'plan'
- ui.legend.querySelector('.skw-legend-note').textContent=overview?'ป้ายใต้สกิลแสดงเงื่อนไขจาก Archer คลาส 1':'ป้ายใต้สกิล · Archer คลาส 1'
+ ui.legend.querySelector('.skw-legend-note').textContent='เลือกสกิลเพื่อดูเงื่อนไขการเรียน'
  heads.forEach((h,i)=>h.textContent=overview?'':plan.slice(i*3,i*3+3).filter(Boolean).length+'/3')
  links.replaceChildren()
  skills.forEach((s,i)=>{
@@ -69,7 +64,6 @@ function render(){
   n.lv.textContent=overview?'เต็ม '+s.max:plan[i]?'Lv. '+plan[i]:ok?'เรียนได้':'ล็อก'
   n.btn.title=s.name+' · '+n.elementName+' · '+kinds[s.kind]+' · '+n.lv.textContent
   n.btn.setAttribute('aria-label',n.btn.title)
-  n.gate.dataset.ok=overview?'':String(arch[s.base]>=5)
   if(i<9&&i%3){
    drawSkillLink(links,nodes[i-1],n,tones[s.group],String(i),'Lv. 5',overview||plan[i-1]>=5)
   }else if(i>=9){
