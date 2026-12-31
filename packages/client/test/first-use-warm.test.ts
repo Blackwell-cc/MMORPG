@@ -13,6 +13,7 @@ import { ForestView } from "../src/art/world/forest-view.ts";
 import { SlimeView } from "../src/art/world/slime.ts";
 import { YoungleafView } from "../src/art/world/youngleaf-view.ts";
 import { NOVICE_PARTS, setNoviceParts } from "../src/art/world/novice-outfit.mjs";
+import { book } from "@upclass/shared/data/cleric-plan.ts";
 import { MONSTER_TYPES, FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
 import { forestArt } from "@upclass/shared/data/forest-monsters.ts";
 
@@ -256,6 +257,7 @@ test("Mage: ตัวร่าย ทุกเวทในสมุด (ไม�
   const mage = firstUseJobs({ img: fakeImages(), cls: "mage", monsterTypes: ["slime.leaf"], calm: false });
   const k = keys(mage);
   assert.ok(k.includes("mage:basic") && k.includes("mage:status"));
+  assert.ok(k.includes("mage:bolts"), "(G18.119) ลูกพลังหลายทิศ");
   assert.ok(MAGE_WARM_SPELLS.length === 12, `เวท ${MAGE_WARM_SPELLS.length} บท`);
   for (const id of ["mage541.fire.1", "mage541.ice.2", "mage541.lightning.advanced", "mage541.earth.2"]) {
     assert.ok(k.includes(`mage:${id}`), id);
@@ -265,6 +267,20 @@ test("Mage: ตัวร่าย ทุกเวทในสมุด (ไม�
   assert.equal(mage.find((j) => j.key === "mage:mage541.fire.1")!.ready?.(), true);
   assert.equal(mage.find((j) => j.key === "mage:basic")!.ready?.(), false, "ภาพชั้นของ Mage ยังไม่โหลด");
   assert.ok(k.indexOf("mage:basic") < k.indexOf("fx:sparks"));
+});
+
+test("G18.119 Cleric: เตรียมท่าของตัวเองครบเก้าท่า ไม่ใช่เวทของ Mage", () => {
+  assert.equal(warmClassOf("cleric"), "cleric");
+  const jobs = firstUseJobs({ img: fakeImages(), cls: "cleric", monsterTypes: ["slime.leaf"], calm: false });
+  const k = keys(jobs);
+  const active = [...book.values()].filter((s) => s.kind !== "passive").map((s) => s.codexId);
+  assert.equal(active.length, 9);
+  for (const id of ["basic", ...active]) assert.ok(k.includes(`cleric:${id}`), id);
+  assert.ok(!k.some((x) => /^(mage|skill|archer):/.test(x)), "ไม่เตรียมของอาชีพอื่น");
+  assert.ok(k.indexOf("cleric:basic") < k.indexOf("fx:sparks"), "สกิลของเราก่อน");
+  assert.equal(jobs.find((j) => j.key === "cleric:basic")!.ready?.(), false, "Node ไม่มีภาพ: ตัวละครยังไม่พร้อม คิวไม่นับ");
+  // Cleric มี mageTrial ด้วย: ฉากต้องถาม clericTrial ก่อน
+  assert.match(src("scenes/FieldScene.ts"), /me\?\.clericTrial \? "cleric" : me\?\.mageTrial \? "mage"/);
 });
 
 /** แสงของตกสร้างภาพเล็กด้วย document.createElement("canvas"): Node ไม่มี document ใช้ตัวปลอมชั่วคราว */
@@ -285,7 +301,7 @@ test("ทุกงานวาดได้ไม่พัง (ภาพปกต
   setNoviceParts(Object.fromEntries(NOVICE_PARTS.map((name) => [name, images[name as keyof WorldImages]])));
   withFakeDocument([], () => {
     for (const calm of [false, true]) {
-      const all = ["warrior", "archer", "mage"].flatMap((cls) => firstUseJobs({ img: images, cls: cls as "warrior", monsterTypes: FIELD_MONSTER_TYPE_IDS, calm }));
+      const all = ["warrior", "archer", "mage", "cleric"].flatMap((cls) => firstUseJobs({ img: images, cls: cls as "warrior", monsterTypes: FIELD_MONSTER_TYPE_IDS, calm }));
       for (const j of all) {
         const st = stage();
         j.run(st);
@@ -353,7 +369,7 @@ test("ต่อเข้าเกม: ตัวเตรียมสร้าง
   assert.ok(index.indexOf("createArtHud(scene)") < index.indexOf("createFirstUseWarm(scene, hud)"), "(G18.82) HUD สร้างก่อน");
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /this\.firstUse = r\.warm;/);
-  assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?const jobId = me\?\.archerTrial \? "archer" : me\?\.mageTrial \? "mage" : this\.growthJob;\s*this\.firstUse\?\.plan\(\{ jobId, monsterTypes: this\.mapMonsterTypes\(\) \}\);\s*return restShare\([^;]*this\.world\.mapRestItems\?\.\(\), this\.firstUse\?\.items\(\)\);/);
+  assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?const jobId = me\?\.archerTrial \? "archer" : me\?\.clericTrial \? "cleric" : me\?\.mageTrial \? "mage" : this\.growthJob;\s*this\.firstUse\?\.plan\(\{ jobId, monsterTypes: this\.mapMonsterTypes\(\) \}\);\s*return restShare\([^;]*this\.world\.mapRestItems\?\.\(\), this\.firstUse\?\.items\(\)\);/);
   assert.match(scene, /if \(!coverUp\) this\.restOpen = false;(?:(?!this\.restOpen = )[\s\S]){0,1400}this\.firstUse\?\.setActive\(this\.restOpen\);/, "จอเปิด = หยุดในเฟรมนั้น");
   assert.match(scene, /this\.firstUse\?\.destroy\?\.\(\);/);
   const warm = src("art/first-use-warm.ts");

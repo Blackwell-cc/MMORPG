@@ -700,6 +700,6 @@ export interface FirstUseWarmer {
   /** (G5.91) หลังเปลี่ยนอาชีพสด: เตรียมภาพสกิลของอาชีพใหม่ทีละชิ้นบนแคนวาสที่ไม่แสดง · on = ตอนนี้ว่าง (ไม่สู้ ไม่มีจอโหลด) */
   quietSkills?(jobId: string | undefined, on: boolean): void;
   /** (G18.82 รอบ 2) หน้าต่างของฉากที่เปิดใต้จอโหลดแรกได้ (แผนที่ ปาร์ตี้) · ไม่ส่ง = ไม่เตรียม */
-  setWindows?(windows: Partial<Record<"map" | "party" | "panel" | "hotbar", { open(): void; close(): void; isOpen(): boolean }>>): void;
+  setWindows?(windows: Partial<Record<"map" | "party" | "pieces" | "panel" | "hotbar", { open(): void; close(): void; isOpen(): boolean }>>): void;
   destroy?(): void;
 }
