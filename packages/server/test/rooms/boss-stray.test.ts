@@ -126,7 +126,7 @@ for (const def of open) for (const job of SKILL_CLASSES) {
   });
 }
 
-test("ท่าที่ไม่มีเป้า: เล็งบนตัวบอส = ตั้งใจตี · ท่ารอบตัวหรือเล็งที่อื่น = ลูกหลง", async () => {
+test("ท่าที่ไม่มีเป้า: สกิลเล็งบนตัวบอส = ตั้งใจตี · ท่ารอบตัว เล็งที่อื่น หรือตีปกติ = ลูกหลง", async () => {
   const seen: string[] = [];
   for (const job of SKILL_CLASSES) await using(open[0]!, async ({ a, boss, spot, cast, attacks, selfCasts }) => {
     const p = await add(a, job, "Ground" + job);
@@ -142,7 +142,8 @@ test("ท่าที่ไม่มีเป้า: เล็งบนตัว
     }
   });
   if (process.env.STRAY_LIST) console.log("GROUND", seen.join(" "));
-  for (const want of ["warrior:basic", "warrior:warrior.thrust", "archer:basic", "mage:basic", "cleric:basic"]) assert.ok(seen.includes(want), `${want} · ${seen}`);
+  for (const want of ["warrior:warrior.thrust", "warrior:warrior.cleave", "assassin:assassin.mist"]) assert.ok(seen.includes(want), `${want} · ${seen}`);
+  assert.deepEqual(seen.filter((s) => s.endsWith(":basic")), []);
 });
 
 test("ลูกหลงไม่กินลูกธนู: บอสขวางหน้ามอนที่ล็อกไว้ ธนูผ่านไปโดนมอน", async () => {

@@ -1,5 +1,5 @@
 // (G6.155 แชมป์ 31 ธ.ค. 2026) ลูกหลงไม่ลากคนล่ามอนทั่วไปเข้าศึกบอส
-// ตั้งใจตี = เป้าของท่าคือบอส (คลิก ล็อก หรือ AUTO) หรือท่าที่ไม่มีเป้าและเล็งลงบนตัวบอส
+// ตั้งใจตี = เป้าของท่าคือบอส (คลิก ล็อก หรือ AUTO) หรือสกิลที่ไม่มีเป้าและเล็งลงบนตัวบอส (ตีปกติต้องมีเป้าเสมอ)
 // ตีบอสเข้าโดยตั้งใจแล้ว ท่าวงกว้างหลังจากนั้นนับตามปกติ จนบอสรีเซ็ตหรือเดินออกจากลาน (OakBrain.meant)
 // ลูกหลง: บอสไม่อยู่ในรายชื่อตัวที่ท่าเลือกโดน จึงไม่กินโควตา ไม่บังลูกธนู ไม่มีตัวเลข และไม่ปลุกบอส
 import type { AttackMessage } from "@upclass/shared";
@@ -22,7 +22,7 @@ export class BossAim {
     if (!boss?.alive) return;
     const aim = { x: msg.aimX, y: msg.aimY };
     const meant = msg.targetId ? msg.targetId === boss.id
-      : distance(aim, me) > 2 * PLAYER.bodyRadius && onBossBody(boss.def.typeId, boss.state.x - aim.x, boss.state.y - aim.y);
+      : msg.kind === "skill" && distance(aim, me) > 2 * PLAYER.bodyRadius && onBossBody(boss.def.typeId, boss.state.x - aim.x, boss.state.y - aim.y);
     if (meant) this.aims.set(actionId, { playerId, until: now + AIM_MS });
   }
 
