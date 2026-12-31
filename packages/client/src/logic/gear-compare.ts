@@ -79,13 +79,17 @@ type ValueKey = keyof typeof T.values;
 type Values = Partial<Record<ValueKey, number>>;
 /** ค่าที่ขึ้นก่อนเสมอ แล้วจึงเป็นค่าที่เปลี่ยนมากที่สุดที่เหลือ */
 const MAIN: readonly ValueKey[] = ["atk", "matk", "maxHp", "def"];
-const COMBAT: readonly ValueKey[] = ["atk", "matk", "maxHp", "def", "mdef", "maxMp", "critPct", "critDamagePct", "attackSpeedPct", "dodgePct", "penetrationPct", "castSpeedPct"];
+const COMBAT: readonly ValueKey[] = ["atk", "matk", "maxHp", "def", "mdef", "maxMp", "critPct", "critDamagePct", "attackSpeedPct", "dodgePct", "penetrationPct", "magicPenetrationPct", "castSpeedPct"];
 const BONUS = ["damage", "guard", "break"] as const;
-const PCT = new Set<ValueKey>(["critPct", "critDamagePct", "attackSpeedPct", "dodgePct", "penetrationPct", "castSpeedPct", ...BONUS]);
+const PCT = new Set<ValueKey>(["critPct", "critDamagePct", "attackSpeedPct", "dodgePct", "penetrationPct", "magicPenetrationPct", "castSpeedPct", ...BONUS]);
 const round = (n: number): number => Math.round(n * 100) / 100;
 
-const isMage = (ctx: CompareContext): boolean =>
-  ctx.source?.combat.profile === "novice" ? noviceClassOf(ctx.source.jobId) === "mage" : ctx.equipmentClass === "mage";
+/** ตีด้วยพลังโจมตีเวท: Mage และ Cleric (G7.156 เดิม Cleric ถูกเทียบด้วยพลังโจมตี ไม้เท้าที่แรงกว่าจึงไม่บอกว่าดีกว่า) */
+const isMage = (ctx: CompareContext): boolean => {
+  if (ctx.source?.combat.profile !== "novice") return ctx.equipmentClass === "mage";
+  const job = noviceClassOf(ctx.source.jobId);
+  return job === "mage" || job === "cleric";
+};
 
 /** ค่าของตัวละครที่มีผลในเกมจริงกับอาชีพนี้ */
 function liveValues(combat: CombatStatsView, gear: GearTotals, mage: boolean): Values {
@@ -93,7 +97,7 @@ function liveValues(combat: CombatStatsView, gear: GearTotals, mage: boolean): V
   const out: Values = {};
   for (const k of COMBAT) {
     const v = combat[k as keyof CombatStatsView];
-    if (typeof v !== "number" || k === (mage ? "atk" : "matk") || (novice ? !noviceLive(k) : k === "mdef")) continue;
+    if (typeof v !== "number" || k === (mage ? "atk" : "matk") || k === (mage ? "penetrationPct" : "magicPenetrationPct") || (novice ? !noviceLive(k) : k === "mdef")) continue;
     out[k] = v;
   }
   for (const k of BONUS) if (!novice || noviceOptionLive(k)) out[k] = (gear.bonus?.[k] ?? 0) / 100;
@@ -104,7 +108,7 @@ function liveValues(combat: CombatStatsView, gear: GearTotals, mage: boolean): V
 function offence(v: Values, level: number): number {
   const crit = 1 + ((v.critPct ?? 0) / 100) * (((v.critDamagePct ?? 150) - 100) / 100);
   const speed = v.castSpeedPct && v.matk !== undefined ? ((v.attackSpeedPct ?? 100) + v.castSpeedPct) / 200 : (v.attackSpeedPct ?? 100) / 100;
-  return (v.atk ?? v.matk ?? 0) * crit * speed * monsterArmorFactor(level, v.penetrationPct ?? 0) * (1 + (v.damage ?? 0) / 100);
+  return (v.atk ?? v.matk ?? 0) * crit * speed * monsterArmorFactor(level, v.penetrationPct ?? v.magicPenetrationPct ?? 0) * (1 + (v.damage ?? 0) / 100);
 }
 
 /** ความทน: HP × (100 + DEF) ÷ 100 แล้วหารส่วนที่หลบและลดดาเมจ */

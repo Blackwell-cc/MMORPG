@@ -9,7 +9,7 @@ import { zeroStats } from "../../src/rules/growth.ts";
 
 test("new Novice has five in all stats, HP80 MP30 power10 defenses5 and no unearned points", () => {
   assert.deepEqual(noviceStats({}, "novice"), {str:5,agi:5,vit:5,int:5,dex:5,luk:5});
-  assert.deepEqual(noviceCombat(1, "novice", {}), {profile:"novice",atk:10,matk:10,def:5,mdef:5,maxHp:80,maxMp:30,critPct:5,critDamagePct:150,attackSpeedPct:75,dodgePct:1.5,penetrationPct:0,castSpeedPct:100,hpRegen:.43,live:true});
+  assert.deepEqual(noviceCombat(1, "novice", {}), {profile:"novice",atk:10,matk:10,def:5,mdef:5,maxHp:80,maxMp:30,critPct:5,critDamagePct:150,attackSpeedPct:75,dodgePct:1.5,penetrationPct:0,magicPenetrationPct:0,castSpeedPct:100,hpRegen:.43,live:true});
   assert.equal(novicePointsLeft(1, {}), 0);
   assert.equal(novicePointsLeft(2, {}), 3);
   assert.equal(novicePointsLeft(10, {}), 28);
@@ -115,6 +115,22 @@ test("G4.36 HP comes back every second by level and VIT, three times faster at r
   for (const [level,vit] of [[5,3],[10,6],[20,11],[30,16],[40,21],[49,25]] as const) {
     const c=noviceCombat(level,"warrior",{vit}),secs=c.maxHp/(c.hpRegen*3);
     assert.ok(secs>45&&secs<75,"Lv "+level+": "+secs.toFixed(0)+" s");
+  }
+});
+test("G4.53 magic penetration: DEX as before, INT adds a fifth of a percent, one cap, gear counts, physical unchanged", () => {
+  const pen=(job:"novice"|"warrior"|"mage"|"cleric"|"archer",added:object,gear?:object)=>{const c=noviceCombat(20,job,added,gear);return [c.penetrationPct,c.magicPenetrationPct];};
+  assert.deepEqual(pen("novice",{}),[0,0]);
+  assert.deepEqual(pen("novice",{dex:10}),[5,5]);
+  assert.deepEqual(pen("novice",{int:10}),[0,2]);
+  // Mage: +5 INT and +3 DEX from the class = 1 + 1.5
+  assert.deepEqual(pen("mage",{}),[1.5,2.5]);
+  assert.deepEqual(pen("cleric",{}),[0,1]);
+  assert.deepEqual(pen("mage",{int:20,dex:10}),[6.5,11.5]);
+  assert.deepEqual(pen("mage",{int:20,dex:10},{stats:{int:6,dex:4}}),[8.5,14.7]);
+  assert.deepEqual(pen("mage",{int:89,dex:90}),[46.5,50],"one cap for both sources together");
+  // nobody loses: a caster's magic penetration is never below what the same DEX gave before
+  for (const job of ["mage","cleric"] as const) for (let int=0;int<=80;int+=8) for (let dex=0;dex<=80;dex+=8) {
+    const [p,m]=pen(job,{int,dex}); assert.ok(m!>=p! && m!<=50, `${job} ${int} ${dex}`);
   }
 });
 test("G4.28 AGI, DEX and LUK percentages follow the table and stop at their caps", () => {

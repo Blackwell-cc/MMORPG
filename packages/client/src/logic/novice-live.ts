@@ -7,12 +7,13 @@
 // เปิดครบห้าค่าแล้วตอนรวมเซิร์ฟเวอร์ของทีม H (23 ธ.ค.) · เหลือ mdef รอมอนที่โจมตีด้วยเวท · เปลี่ยน
 // ที่นี่ที่เดียว (แถวพลังต่อสู้ กล่องรายละเอียด และคำแนะนำปุ่ม + ตามกันหมด)
 
-export const NOVICE_LIVE: Readonly<Record<"critPct" | "critDamagePct" | "attackSpeedPct" | "dodgePct" | "penetrationPct" | "castSpeedPct" | "mdef", boolean>> = {
+export const NOVICE_LIVE: Readonly<Record<"critPct" | "critDamagePct" | "attackSpeedPct" | "dodgePct" | "penetrationPct" | "magicPenetrationPct" | "castSpeedPct" | "mdef", boolean>> = {
   critPct: true,
   critDamagePct: true,
   attackSpeedPct: true,
   dodgePct: true,
   penetrationPct: true,
+  magicPenetrationPct: true,
   castSpeedPct: true,
   mdef: false,
 };
