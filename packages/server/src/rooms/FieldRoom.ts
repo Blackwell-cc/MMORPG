@@ -421,6 +421,20 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     },
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
+    marketAction: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt || rt.state.disconnected) return;
+      try {
+        const state = getServices().market?.act(rt.playerId, msg, rt.state.hp > 0 && !this.exits.isFrozen(rt.playerId, this.readClock()));
+        if (state) {
+          client.send("marketState", state);
+          if (state.result) void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId);
+        }
+      } catch (error) {
+        console.error("marketAction", error);
+        this.reject(client, requestIdOf(msg), "save-error");
+      }
+    },
     mailboxAction: (client: Client, msg: unknown) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || rt.state.disconnected) return;
@@ -655,6 +669,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     const mailbox = getServices().mailbox;
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
+    if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -704,6 +719,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
     const mailbox = getServices().mailbox;
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
+    if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)

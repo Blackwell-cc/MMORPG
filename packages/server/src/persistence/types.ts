@@ -484,6 +484,7 @@ export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedg
   readonly boosts: import("./boost-ledger.ts").BoostLedger;
   readonly mailbox: import("./mailbox-ledger.ts").MailboxLedger;
   readonly bag: import("../bag/bag-ledger.ts").BagLedger;
+  readonly market: import("./market-ledger.ts").MarketLedger;
   commitExchange(a: string, b: string, left: readonly ExchangeLine[], right: readonly ExchangeLine[], requestId: string, rules: (id: string) => BagRules, coins?: [number, number]): Promise<boolean>;
   /** (แชมป์ 16 ธ.ค. G1.2) ตัว SQLite ตั้งชื่อได้เสมอ */
   nameChoice: NonNullable<SaveStore["nameChoice"]>;

@@ -6,6 +6,7 @@ import {rollForestQuality as rollExchange} from "@upclass/shared/data/meadow-qua
 import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
 import { MailboxLedger, MailBagFull } from "./mailbox-ledger.ts";
+import { MarketLedger } from "./market-ledger.ts";
 import { BOOST_KINDS, boostId, withPack } from "@upclass/shared/boosts.ts";
 import { BagLedger } from "../bag/bag-ledger.ts";
 import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
@@ -97,7 +98,7 @@ import type { FriendStep } from "@upclass/shared/rules/friends.ts";
 import { killRewardRoom } from "./room-rewards.ts";
 import type { RewardPruneBatch } from "./reward-sweeper.ts";
 import { liveSql, tombstoneKey, type DeleteCharacterInput } from "./deleted-character.ts";
-import { validCoins, validOffer, type ExchangeLine } from "../social/exchange.ts";
+import { tradeGear, tradable, validCoins, validOffer, type ExchangeLine } from "../social/exchange.ts";
 import { TRADE_MIN_LEVEL } from "@upclass/shared/player-interaction.ts";
 import type {
   BagRules,
@@ -190,6 +191,7 @@ class SqliteSaveBackend implements SaveBackend {
   readonly boosts: BoostLedger;
   readonly mailbox: MailboxLedger;
   readonly bag: BagLedger;
+  readonly market: MarketLedger;
   readonly #q: Statements;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
   readonly #friends: FriendStatements;
@@ -305,6 +307,46 @@ class SqliteSaveBackend implements SaveBackend {
       if (coins) this.#addCoins(id, coins);
     });
     this.bag = new BagLedger(db, fn => this.#transaction("discard", fn), fn => this.#withoutDiskWait(() => this.#transaction("bagLayout", fn)));
+    this.market = new MarketLedger(db, fn => this.#transaction("market", fn), {
+      accountOf: id => this.oak.account(id),
+      avatarOf: id => playerCardsSql(this.#friends, [id])[0]?.avatar,
+      bag: id => this.#q.stacksOf.all(id).map(toStack),
+      coins: id => this.#coinsOf(id),
+      remove: (id, stackId, qty) => {
+        const row = this.#q.bagStackOf.get(stackId, id);
+        if (!row || row.locked || Number(row.qty) < qty || !tradable(String(row.item_type_id))) return undefined;
+        const itemTypeId = String(row.item_type_id), forgeLevel = this.#forgeLevel(stackId);
+        const gear = tradeGear(itemTypeId);
+        if (gear ? qty !== 1 || Number(row.qty) !== 1 : !!savedQuality(row) || forgeLevel !== 0) return undefined;
+        const item = { itemTypeId, qty, ...qualityOf(row), ...(forgeLevel ? { forgeLevel } : {}), ...(gear ? { sourceStackId: stackId, createdAt: Number(row.created_at) } : {}) };
+        if (qty === Number(row.qty)) { this.#q.deleteStack.run(stackId); if (gear) this.#setForgeLevel(stackId, 0); }
+        else this.#q.takeQty.run(qty, stackId);
+        return item;
+      },
+      add: (id, item, checkWeight) => {
+        const rules = (options.giftRules ?? boostRules())(item.itemTypeId);
+        if (checkWeight && this.#tooHeavy(id, [item], rules)) return false;
+        if (item.sourceStackId) {
+          if (item.qty !== 1 || int(this.#q.countStacks.get(id)!, "n") >= rules.maxBagStacks) return false;
+          this.#q.restoreStack.run(item.sourceStackId, id, item.itemTypeId, item.createdAt ?? Date.now(), 0, item.quality ? JSON.stringify(item.quality) : null);
+          if (item.forgeLevel) this.#setForgeLevel(item.sourceStackId, item.forgeLevel);
+          return true;
+        }
+        let left = item.qty;
+        if (rules.stackable) {
+          for (const stack of this.#q.stacksOf.all(id)) {
+            if (stack.item_type_id !== item.itemTypeId || stack.locked || stack.quality_json !== null || stack.forge_level) continue;
+            const add = Math.min(left, rules.maxStackQty - Number(stack.qty));
+            if (add <= 0) continue;
+            this.#q.addQty.run(add, String(stack.stack_id));
+            left -= add;
+            if (!left) return true;
+          }
+        }
+        return this.#addManyToBag(id, item.itemTypeId, left, rules);
+      },
+      debit: (id, amount) => Number(this.#q.chargeCoins.run(amount, Date.now(), id, amount).changes) === 1,
+    });
     this.#timing = options.commitTiming;
     if (this.#timing) {
       // ไฟล์ -shm มีแล้วหลังเปิดแบบ WAL และ migrate · อ่านไม่ได้ = วัดแต่เวลา
