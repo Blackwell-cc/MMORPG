@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
+import {bloodPercent,bloodRank,ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
 const mob=(id,x,y)=>({id,spawnSeq:1,state:{x,y},def:{bodyRadius:16},alive:true,shieldedFrom:()=>false})
 const flight=()=>({pierced:new Set(),ray:{x:0,y:0,length:760,dx:1,dy:0}})
 test('board rank endpoints and curve',()=>{
@@ -122,4 +122,22 @@ test('flare stays on ground, rechecks range, cover, death, respawn and newcomers
   assert.equal(stacks(owner,revive,451),0)
   assert.equal(stacks(owner,stay,5000),0)
   assert.equal(stacks(owner,late,5000),1)
+})
+
+test('Blood requires both prerequisites and checks caster brand before each fire hit',()=>{
+  assert.equal(bloodRank(4,5),0)
+  assert.equal(bloodRank(10,4),0)
+  assert.equal(bloodRank(5,5),5)
+  assert.equal(bloodRank(5,5,0),0)
+  const brand={spawn:2,until:3000}
+  for(const rank of [0,1,2,3,4,5]){
+    assert.equal(bloodPercent(rank,'fire',undefined,2,0),0)
+    assert.equal(bloodPercent(rank,'fire',brand,2,450),rank*4)
+    assert.equal(bloodPercent(rank,'fire',brand,2,3000),0)
+    assert.equal(bloodPercent(rank,'fire',brand,3,2500),0)
+    assert.equal(bloodPercent(rank,'wind',brand,2,500),0)
+  }
+  for(const rank of [6,-1,2.2,'5',NaN]){
+    assert.equal(bloodPercent(rank,'fire',brand,2,100),0)
+  }
 })
