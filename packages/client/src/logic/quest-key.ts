@@ -58,19 +58,23 @@ export interface QuestGoInput {
   /** เควสเลือกเส้นทางอาชีพเปิดอยู่ (ยังไม่ได้คุยกับครู) */
   classOpen: boolean;
   classGo?: TalkAction | undefined;
+  /** (G10.84) เควสของขวัญ Lv 30 เปิดอยู่ (ยังไม่ได้รับการ์ดจากพริม) */
+  giftOpen?: boolean | undefined;
+  giftGo?: TalkAction | undefined;
   /** เควสหลักหรือเควสภูมิภาคที่ติดตาม · complete = เหลือแค่เป้าถัดไป (จุดล่าตามเลเวล) */
   main?: "available" | "active" | "ready" | "complete" | undefined;
   mainGo?: TalkAction | undefined;
 }
 
 /**
- * "ไปต่อ" พาไปไหน: เควสครบแล้วรอส่ง → บทสอน → เลือกอาชีพ (ไปหาครู) → เควสหลักหรือภูมิภาคที่ติดตาม → ร้านยา → จุดล่าตามเลเวล
+ * "ไปต่อ" พาไปไหน: เควสครบแล้วรอส่ง → บทสอน → เลือกอาชีพ (ไปหาครู) → ของขวัญ Lv 30 (ไปหาพริม) → เควสหลักหรือภูมิภาคที่ติดตาม → ร้านยา → จุดล่าตามเลเวล
  * เควสที่ยืนอยู่ตรงจุดล่าแล้ว (Go ว่าง) = ไม่พาไปเควสอื่นแทน
  */
 export function questGo(s: QuestGoInput): TalkAction | undefined {
   if (s.tutorial) return s.tutorialGo;
   if (s.main === "ready") return s.mainGo;
   if (s.classOpen) return s.classGo;
+  if (s.giftOpen) return s.giftGo;
   if (s.main === "available" || s.main === "active") return s.mainGo;
   if (s.intro) return s.introGo;
   return s.mainGo;

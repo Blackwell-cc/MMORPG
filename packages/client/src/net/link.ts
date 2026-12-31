@@ -81,6 +81,8 @@ export interface LinkEvents {
   mainQuest: (view: MainQuestView) => void;
   /** (G10.65) เซิร์ฟเวอร์บอกว่าคุยกับครูนาเดียแล้วหรือยัง */
   classPath: (view: import("@upclass/shared/data/class-path-quest.ts").ClassPathView) => void;
+  /** (G10.84) รับของขวัญ Lv 30 แล้วหรือยัง */
+  level30Gift: (view: import("@upclass/shared/data/level30-gift.ts").Level30GiftView) => void;
   mainQuestResult: (result: MainQuestResult) => void;
   oakNotice: (e: string) => void;
   action: (e: ActionEvent) => void;
