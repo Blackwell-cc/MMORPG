@@ -510,7 +510,8 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .wc-compact .wc-body{overscroll-behavior:contain;touch-action:pan-y}
 
 /* ตั้งค่า: หมวดเป็นแถวบน เนื้อเลื่อนลง ปุ่มเสร็จค้างล่าง */
-.touch-ui .hwin-settings{padding:0;align-items:stretch}
+/* (G15.71) ช่องของกรอบกว้างเท่าจอเสมอ เดิมยืดตามปุ่มและแท็บที่ห้ามตัดบรรทัด จอ 390 จึงได้กรอบ 468 */
+.touch-ui .hwin-settings{padding:0;align-items:stretch;grid-template-columns:minmax(0,1fr)}
 .touch-ui .hwin-settings .tboard-frame{width:100%;max-width:1000px;height:100%;max-height:none;margin:0 auto;transform:none;box-sizing:border-box;border:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);display:flex;flex-direction:column;background:#f6e6c3;border-image:none;border-radius:0}
 .touch-ui .hwin-settings .tboard-frame::before{display:none}
 .touch-ui .hwin-settings .tboard-head{position:relative;inset:auto;flex:none;height:48px;font-size:20px;justify-content:flex-start;padding:0 54px 0 10px;background:linear-gradient(#1d4d40,#123730);border-bottom:2px solid #c69647;box-sizing:border-box}
