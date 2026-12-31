@@ -57,3 +57,10 @@ test("G11.99 ป้ายผลบนมือถือไม่ทับแถ�
         for (const z of touchZones(w, h, inset)) if (z.h > 60) assert.ok(!hits(box, z), `ทับปุ่มเล่น ${at} ${JSON.stringify(z)}`);
       }
 });
+
+test("G11.49 a beat past the damage cap (0 damage on a player) draws no number and keeps the earlier one", () => {
+  const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8").replace(/\r/g, "");
+  const player = world.slice(world.indexOf("const readout = p.isSelf && this.isRanged(p.id)"));
+  const stop = player.indexOf("if (spec.amount <= 0) return;");
+  assert.ok(stop > 0 && stop < player.indexOf("p.hurt = {"));
+});
