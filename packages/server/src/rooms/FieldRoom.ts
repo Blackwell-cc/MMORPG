@@ -200,6 +200,8 @@ function maxWarriorHp(level: number, seat: GrowthSeat) {
 }
 
 interface KnifeStatus { spawn:number; until:number; rank:number }
+import { pathSkill, archerIIPlayable } from "@upclass/shared/data/archer-ii.ts";
+import * as Path from "./archer-ii.mjs";
 export interface PlayerRuntime {
   venom?: Map<string, KnifeStatus>;
   shadows?: Map<string, KnifeStatus>;
@@ -294,6 +296,8 @@ interface ThrustRun {
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
+  pathTask?:()=>void;
+  executeNight?:number;
   knife?: { victims:Map<string, number>; primary?:string; spawn?:number; bonus?:number; aim:Point };
   flight?: {
     origin:Point; to:Point; at:number; duration:number;
@@ -407,6 +411,14 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   // (G9.77) ข้อความเล่นเกมจบช่วงกันโดนตอนมาถึง + ตัวรับ C2S.arrived (./arrival-guard.ts)
   override messages = guardArrivalMessages({
+    archerPath:(client:Client,choice:unknown)=>{
+      if (!archerIIPlayable) return;
+      const rt=this.runtimes.get(client.sessionId);
+      this.now=this.readClock();
+      if(!rt?.state.archerTrial||this.duels.get(rt)||this.exits.isFrozen(rt.playerId,this.now)||this.pinched(rt))return;
+      const ok=Path.choose(rt,choice,this.now);
+      client.send("archerFx",{kind:"choice",ok,path:rt.state.archerPath});
+    },
     // (G18.30) ปิดหน้าเกม: ซ่อนตัวแล้วตัดแบบหลุด ดู page-close.ts
     [C2S.closingPage]: (client: Client) => closePage(this, client.sessionId, this.runtimes.get(client.sessionId)?.state),
     [C2S.input]: (client: Client, msg: unknown) => this.handleInput(client, msg),
@@ -1029,7 +1041,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   private cancelWindup(rt: PlayerRuntime) {
     const cancelled = new Set<CastProgress>();
     this.pendingHits = this.pendingHits.filter(h => {
-      if (h.sessionId !== rt.sessionId || h.toxin || h.flight || h.mage?.shot || h.air?.flight || h.mage541?.pillar?.center || h.mage541?.line?.origin || h.mage541?.jumped) return true;
+      if (h.pathTask || h.sessionId !== rt.sessionId || h.toxin || h.flight || h.mage?.shot || h.air?.flight || h.mage541?.pillar?.center || h.mage541?.line?.origin || h.mage541?.jumped) return true;
       if (h.cast.hunt) cancelled.add(h.cast);
       return false;
     });
@@ -1098,6 +1110,18 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
     // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
+    const nextPath = msg.kind==="skill" && rt.state.archerTrial ? pathSkill(rt.state.archerPath,msg.skillId) : undefined;
+    if (Path.advanced(msg.skillId) && (!nextPath || duel || !handsAllowCast(rt.state,rt.state.gear)))
+      return this.reject(client,msg.requestId,"not-learned");
+    if(nextPath?.type==="buff"){
+      if(!canShootAir(rt.state,this.now))return this.reject(client,msg.requestId,"busy");
+      if((rt.skillReadyAt.get(nextPath.id)??0)>this.now)return this.reject(client,msg.requestId,"cooldown");
+      if(!this.spendMp(rt,nextPath.id))return this.reject(client,msg.requestId,REJECT_NO_MP);
+      rt.skillReadyAt.set(nextPath.id,this.now+nextPath.cd);
+      rt.death.safeUntil=0;
+      Path.buff(this,rt,nextPath);
+      return;
+    }
     if (rt.growth.noviceTree && msg.kind === "skill") {
       // รหัสท่าเดิมที่สกิล Novice ใช้ (warrior.skill1 → ฟันฉับ · warrior.bash → โล่ผลัก) นับเป็นสกิล Novice: ช่องลัดและ AUTO รุ่นเก่ายังใช้ได้
       const id = msg.skillId ?? NOVICE_SLASH;
@@ -1139,7 +1163,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (rt.state.mageTrial && msg.kind === "skill" && msg.skillId && MAGE_SKILL_BOOK.has(msg.skillId) && !experimental)
       return this.reject(client,msg.requestId,"not-learned");
     if (rangedTrial(rt.state)) {
-      if (msg.kind !== "basic" && !experimental && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.get(msg.skillId)?.kind === "active")) return this.reject(client, msg.requestId, "unknown-skill");
+      if (msg.kind !== "basic" && !experimental && !nextPath && !(rt.state.archerTrial && msg.skillId && ARCHER_SKILL_BOOK.get(msg.skillId)?.kind === "active")) return this.reject(client, msg.requestId, "unknown-skill");
       // (G2.17 แชมป์ 26 ธ.ค. 2026) คลิกพื้นว่าง: ยิงปกติแบบไม่มีเป้า = ยิงลมไปทางเมาส์ ไม่มีดาเมจ · มีเป้าแต่ยิงไม่ได้ = ปฏิเสธเหมือนเดิม
       if (!(airShot(msg) || experimental?.move.targeting==="self" ? canShootAir(rt.state, this.now) : canCast(rt.state, this.targets(rt).get(msg.targetId!), this.cfg.sight, this.now)))
         return this.reject(client, msg.requestId, "mage-no-target");
@@ -1149,7 +1173,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (msg.kind === "skill") {
       const skillId = msg.skillId ?? WARRIOR_SKILL1.moveId;
       // (G5.13–G5.16 แชมป์) ต้องเรียนระดับ 1 ขึ้นไป (สกิลที่เริ่มระดับ 0 ต้องลงแต้มก่อน)
-      if (!experimental && this.skillRank(rt, skillId) < 1) return this.reject(client, msg.requestId, "not-learned");
+      if (!experimental && !nextPath && this.skillRank(rt, skillId) < 1) return this.reject(client, msg.requestId, "not-learned");
 
     }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาไม่พอ: ไม่รับเข้าคิว (ตรวจก่อนคูลดาวน์และ busy) · หักจริงตอนท่าเริ่มใน startAttack
@@ -1427,6 +1451,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   private startAttack(rt: PlayerRuntime, msg: AttackMessage, startAt: number) {
+    const shot=msg.kind==="skill"&&rt.state.archerTrial?pathSkill(rt.state.archerPath,msg.skillId):undefined;
+    if(Path.advanced(msg.skillId)&&(!shot||!msg.targetId||this.duels.get(rt)||!handsAllowCast(rt.state,rt.state.gear)))return;
     const experimental = this.mage541Attack(rt, msg);
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
     const pierce = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === PIERCE.id;
@@ -1473,7 +1499,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const p = rt.state;
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
     const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
-    const speed = attackRate(speedStats) * stepFactor(p,this.now);
+    const speed = attackRate(speedStats) * stepFactor(p,this.now) * (archerIIPlayable&&p.archerPath&&!this.duels.get(rt)?Path.speed(rt,this.now):1);
     if (experimental) {
       rt.growth.mp -= experimental.mp;
       rt.growth.markDirty();
@@ -1535,6 +1561,18 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         return;
       }
       const m = target!;
+      if(shot){
+        const cast=new CastProgress(0);
+        aimMark(rt,cast,m.id,m.spawnSeq,VOLLEY.id,5);
+        p.facing=angleTo(p,m.state);
+        rt.skillReadyAt.set(shot.id,startAt+shot.cd);
+        rt.actionEndsAt=startAt+shot.ms;
+        rt.lastAttack=startAt;
+        const move={...ARCHER_BASIC,moveId:shot.id,name:shot.name,durationMs:shot.ms,cooldownMs:shot.cd};
+        this.sendPlayerAction(rt,{...event,moveId:shot.id,targetId:m.id,angle:p.facing,resolvesAt:startAt+shot.ms*.6});
+        Path.launch(this,rt,{move,beat:ARCHER_BASIC.beats[0],actionId,cast,angle:p.facing},m,shot);
+        return;
+      }
       const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : MAGE_BASIC);
       const factor=experimental ? castTimeFactor(speedStats) : 1;
       const haste=experimental ? factor*(1-this.mageBoost(rt,"haste")/100) : 1;
@@ -2015,12 +2053,25 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     else this.splashAround(rt, m, h, impact, () => GROUP_HITS.ranged.sidePct / 100);
   }
 
+  pathFx(rt:PlayerRuntime,data:object){
+    this.sendFight("archerFx",data,()=>({at:[rt.state],always:sid=>sid===rt.sessionId}));
+  }
+  pathEmber(rt:PlayerRuntime){return emberPercent(this.skillRank(rt,EMBER.id))}
+  nightSight(a:Point,b:Point){return lineOfSight(this.cfg.sight,a,b)}
+  pathLater(rt:PlayerRuntime,delay:number,task:()=>void){
+    this.pendingHits.push({sessionId:rt.sessionId,at:this.now+delay,hitIndex:0,angle:0,actionId:"",
+      move:ARCHER_BASIC,beat:ARCHER_BASIC.beats[0],cast:new CastProgress(0),pathTask:task});
+  }
   private resolveHit(h: PendingHit) {
     const rt = this.runtimes.get(h.sessionId);
     if (!rt || rt.state.hp <= 0) return;
     const p = rt.state;
     const duel=this.duels.get(rt);
     if(duel && !duel.ready(this.now)) return;
+    if(h.pathTask){
+      if(!duel&&!p.disconnected&&!this.exits.isFrozen(rt.playerId,this.now))h.pathTask();
+      return;
+    }
     if (h.mage541) return this.resolveMage541(rt,h,h.mage541);
     if (h.air) {
       if (p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
@@ -2351,19 +2402,21 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       : role ? openingFactor(role,rt.state.level,stats) : rt.growth.combatLive ? attackFactor(stats.atk)
       : effects ? meadowAttackFactor(rt.state.level,rt.state.mageTrial,{atk:stats.atk-baseline.atk,matk:stats.matk-baseline.matk})
       : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk;
+    const pathRoll=archerIIPlayable&&rt.state.archerPath&&!(m instanceof DuelTarget)?Path.roll(rt,h,this.now,m):undefined;
     const roll = rollPlayerDamage({
-      baseDamage: Math.round(basePower * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
+      baseDamage: Math.round(basePower * (pathRoll?.power??1) * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
       level: rt.state.level,
       rng: this.rng,
       // (G4.28) สาย Novice: โอกาสและดาเมจคริติคอลจากค่าพลังเสมอ แม้สวิตช์ผลอุปกรณ์ปิด · ทางอื่นเหมือนเดิม
-      criticalChance: (rt.growth.noviceProfile || effects ? stats.critPct / 100 : WARRIOR_COMBAT.criticalChance)
+      criticalChance: (pathRoll?.extra??0)+(rt.growth.noviceProfile || effects ? stats.critPct / 100 : WARRIOR_COMBAT.criticalChance)
         + (rt.state.assassinTrial ? critPoints(this.skillRank(rt,D.critical.id))/100 : 0),
-      criticalMultiplier: rt.growth.noviceProfile ? (stats.critDamagePct ?? WARRIOR_COMBAT.criticalMultiplier * 100) / 100 : WARRIOR_COMBAT.criticalMultiplier,
+      criticalMultiplier: (pathRoll?.mult??0)+(rt.growth.noviceProfile ? (stats.critDamagePct ?? WARRIOR_COMBAT.criticalMultiplier * 100) / 100 : WARRIOR_COMBAT.criticalMultiplier),
       attackFactor: power,
     });
     // Rain uses the same roll as the shooter's basic attack, then takes one share.
     let damage = h.move.moveId === RAIN.id && h.fireRank
       ? rainDamage(h.fireRank, h.hitIndex, roll.damage) : roll.damage;
+    if(h.executeNight&&pathRoll)damage+=Math.round(ARCHER_BASIC.beats[0].damage*power*h.executeNight/100);
     if (h.thornRank && h.thornOrigin) {
       damage=Math.round(roll.damage * thornPercent(h.thornRank,h.thornOrigin.combo) / 100);
     }
@@ -2413,7 +2466,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (!(m instanceof DuelTarget) && (rt.growth.noviceProfile || m instanceof OakBrain) && damage > 0) {
       // (G4.53) ตีด้วย MATK (Mage และ Cleric) ใช้เจาะเกราะเวท · อาชีพอื่นใช้เจาะเกราะ
       const pen = (rt.state.mageTrial ? stats.magicPenetrationPct : stats.penetrationPct) ?? 0;
-      const armor = monsterArmorFactor(m.def.level ?? 1, pen, m instanceof OakBrain ? m.calendar.boss.defense : undefined);
+      const armor = monsterArmorFactor(m.def.level ?? 1, pen+(pathRoll?.pen??0), m instanceof OakBrain ? m.calendar.boss.defense : undefined);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
       const over = higherMonsterDamagePct(rt.state.level, m.def.level ?? 1);
@@ -2526,7 +2579,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if (hit.damage>0 && !group && h.mage541 && !h.mage541.dot) this.applyMageStatus(m,h,h.mage541,hit);
     }
     if (m instanceof DuelTarget) this.sendPlayerHit(m.id,m.defender,rt.state,undefined,hit);
-    else this.sendMonsterHit(rt, m, hit);
+    else {
+      this.sendMonsterHit(rt,m,hit);
+      if(pathRoll)Path.contact(this,rt,m,h,hit,killed);
+    }
     if (hit.damage && h.move.moveId === "warrior.thrust" && h.cast.tier === 2 && ++h.cast.contacts === B.thrust.contacts) this.restoreMp(rt, B.thrust.mp);
     if (killed) this.onMonsterKilled(m, rt.playerId, h.cast);
     const edge = basic && hit.damage ? this.skillRank(rt, "warrior.edge") : 0;
@@ -2650,6 +2706,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   /** (G5.81) มานาของสกิล · ผัง Novice: ท่าดาบกวาด/กระแทกโล่ใช้มานาของฟันฉับ/โล่ผลัก */
   private skillCost(rt: PlayerRuntime, moveId: string): number {
+    const shot=pathSkill(rt.state.archerPath,moveId);
+    if(shot)return shot.cost;
     const novice = rt.growth.noviceTree ? NOVICE_SKILL_BOOK.get(moveId) ?? noviceSkillForMove(moveId) : undefined;
     return novice ? novice.mpCost : skillMpCost(moveId);
   }

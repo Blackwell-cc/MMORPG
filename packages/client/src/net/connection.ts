@@ -1,3 +1,4 @@
+import * as PathFX from "../art/world/archer-ii-fx.mjs";
 import { GUILD_ACTION, GUILD_NOTICE, GUILD_PROGRESS, GUILD_RESULT, GUILD_STATE, type GuildAction, type GuildNotice, type GuildProgress, type GuildSnapshot, type GuildResult } from "@upclass/shared/guild.ts";
 import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
@@ -814,6 +815,7 @@ export class ColyseusLink implements GameLink {
   private attach(room: Room): void {
     const isReplacement = this.everJoined;
     this.room = room;
+    room.onMessage("archerFx",PathFX.receive);
     this.everJoined = true;
     this.joinedFrom = this.attemptAt;
     // เข้าห้องแล้ว ตั๋วถูกใช้ไปแล้ว (หรือเซิร์ฟเวอร์ไม่รับ) ไม่ใส่ซ้ำตอนเข้าใหม่ครั้งหน้า

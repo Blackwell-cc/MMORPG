@@ -47,6 +47,7 @@ export function weakTo(defender: string | undefined): Element[] {
 
 /** สาย Archer 3 สาย ตามกระดานสกิล (archer-skills.ts) · สกิลร่วม (sight mark quiver) และลูกธนูปกติ = ธรรมดา */
 export const ARCHER_SKILL_ELEMENT: Readonly<Record<string, Element>> = {
+  "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.nightVolley": "wind", "archer.nightExecution": "wind", "archer.drakeFlare": "fire", "archer.drakeCataclysm": "fire", "archer.nightFlame": "fire", "archer.nightEclipse": "fire", "archer.drakeVine": "plant", "archer.drakeRoots": "plant", "archer.nightTrap": "plant", "archer.nightGarden": "plant",
   "archer.volley": "wind", "archer.pierce": "wind", "archer.wing": "wind", "archer.tempest": "wind",
   "archer.brand": "fire", "archer.rain": "fire", "archer.ember": "fire", "archer.burst": "fire",
   "archer.seed": "plant", "archer.thorns": "plant", "archer.dew": "plant", "archer.roots": "plant",

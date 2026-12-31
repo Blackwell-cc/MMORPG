@@ -64,6 +64,7 @@ export const PlayerState = schema({
   novice: t.boolean().default(false),
   starterOutfit: t.boolean().default(false),
   archerTrial: t.boolean().default(false),
+    archerPath: t.string().default(""),
   appearance: t.string().default(""),
   stepUntil: t.number().default(0),
   stepRank: t.number().default(0),
