@@ -1,9 +1,8 @@
 import { GuildPanel } from "../ui/guild-panel.ts";
 import { guildNoticeText } from "../logic/guild-quest-text.ts";
 import { CLERIC_PATH } from "../ui/cleric-career.ts";
-import { gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
-import { DAGGERS, KNIFE_HOLD, KNIFE_MOVES, SHADOW_REACH, stepFactor } from "@upclass/shared/data/assassin.ts";
+import { DAGGERS, KNIFE_HOLD, KNIFE_MOVES, stepFactor } from "@upclass/shared/data/assassin.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
 import { sparHeld } from "../logic/spar-result.ts";
 import { SparWards } from "../logic/spar-ward.ts";
@@ -60,9 +59,9 @@ import { PotionHint, hasSellableDrops, hpPotionCount } from "../logic/potion-hin
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { DASH } from "@upclass/shared/data/dash.ts";
 import { getMove, type MoveDef } from "@upclass/shared/data/moves.ts";
-import { pickNearestInReach, skillReach } from "@upclass/shared/rules/combat.ts";
+import { skillReach } from "@upclass/shared/rules/combat.ts";
 import { attackRate, eventRate, spellTimeOf } from "@upclass/shared/rules/attack-speed.ts";
-import { WARRIOR_THRUST, WARRIOR_BASH, SHIELD_ADVANCE } from "@upclass/shared/data/warrior.ts";
+import { WARRIOR_THRUST } from "@upclass/shared/data/warrior.ts";
 import { REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
@@ -95,7 +94,9 @@ import { ClickAttack, fingerGrow, monsterUnder, type ChaseStep } from "../logic/
 import { SkillQueue } from "../logic/skill-queue.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { AwayWatch } from "../logic/away.ts";
-import { clearTarget, sightFor } from "../logic/clear-target.ts";
+import { sightFor } from "../logic/clear-target.ts";
+import { isFieldBoss } from "@upclass/shared/data/field-bosses.ts";
+import { BossFight, nearestFirst, shotTarget, swordTarget, type BossView } from "../logic/soft-target.ts";
 import { FRAME_BROKEN, FRAME_BROKEN_EVENT, FrameGuard } from "../logic/frame-guard.ts";
 import { clientErrors } from "../logic/client-errors.ts";
 import { AutoWalk, type AutoWalkHost } from "./auto-walk.ts";
@@ -111,7 +112,7 @@ import { GO_ON, questGo, questKey, type QuestKeyAct } from "../logic/quest-key.t
 import type { TalkAction } from "../logic/quest-offer.ts";
 import { QuestNav, type QuestNavOwner } from "../logic/quest-nav.ts";
 import { KeyTaps } from "../logic/key-taps.ts";
-import { facesNearest, isSkillMove, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
+import { isSkillMove, thrustPoint, wardRankOf, type ThrustPath } from "../logic/warrior-skills.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { DEFAULT_DASH_OPTIONS, DashControl, dashDirection, type DashBlock } from "../logic/dash.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
@@ -1737,6 +1738,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** (G15.35) มอนที่ตีล่าสุดหรือเล็งอยู่ · อ่านสถานะห้องอย่างเดียว */
   private updateMonsterPanel(now: number, state: FieldStateLike | undefined): void {
+    this.bossFight.update(this.selfPos(), this.bossView);
     const panel = this.monsterPanel;
     if (!panel) return;
     if (this.panelWarm >= 0) return this.warmPanelFrame(state);
@@ -2526,7 +2528,7 @@ export class FieldScene extends Phaser.Scene {
     } else {
       const candidates = [...this.targetCandidates()].filter((t) => t.alive && Math.hypot(t.x - me.x, t.y - me.y) <= MAGE_RANGE);
       const marked = key === "verdict" || key === "sun" ? candidates.find((t) => this.clericMarks?.has(t.id))?.id : undefined;
-      const { target, nearest } = clearTarget(me, candidates, (t) => this.shotClear(me, t), this.rangedLock ?? this.clickAttack.target ?? marked);
+      const { target, nearest } = shotTarget(me, candidates, MAGE_RANGE, (t) => this.shotClear(me, t), this.bossApart, this.rangedLock ?? this.clickAttack.target ?? marked);
       if (!nearest) return duel ? RIVAL_FAR : "ไม่พบมอนสเตอร์ในระยะร่าย";
       if (!target) return SHOT_BLOCKED;
       targetId = target.id;
@@ -2565,9 +2567,8 @@ export class FieldScene extends Phaser.Scene {
     const gear: Partial<Record<string,string>>=this.activeGear();
     if (!handsAllowCast(meView ?? {},{get:slot=>gear[slot]})) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
     if (skill.move.targeting!=="self") {
-      const candidates=[...this.targetCandidates()].filter(t=>t.alive && Math.hypot(t.x-me.x,t.y-me.y)<=MAGE_RANGE);
       // (G5.113) ตัวที่ล็อกหรือคลิกไว้ก่อน แล้วใกล้สุดที่ไม่มีของบัง · ถูกบังทุกตัว = บอกทันที ไม่ส่ง ไม่ล็อกการตี
-      const {target,nearest}=clearTarget(me,candidates,t=>this.shotClear(me,t),this.rangedLock ?? this.clickAttack.target);
+      const {target,nearest}=shotTarget(me,this.targetCandidates(),MAGE_RANGE,t=>this.shotClear(me,t),this.bossApart,this.rangedLock ?? this.clickAttack.target);
       if (!nearest) return this.rivalId ? RIVAL_FAR : "ไม่พบมอนสเตอร์ในระยะร่าย";
       if (!target) return SHOT_BLOCKED;
       targetId=target.id;
@@ -2653,15 +2654,12 @@ export class FieldScene extends Phaser.Scene {
     } else if (this.rangedNearest) {
       this.rangedNearest = false;
       let closest = Infinity;
-      const inReach: TargetCandidate[] = [];
       for (const t of this.targetCandidates()) {
         if (!t.alive) continue;
-        const d = Math.hypot(t.x-me.x,t.y-me.y);
-        closest = Math.min(closest, d);
-        if (d < reach + .01) inReach.push(t);
+        closest = Math.min(closest, Math.hypot(t.x-me.x,t.y-me.y));
       }
       // (G5.113) ใกล้สุดที่ไม่มีของบังก่อน · ถูกบังทุกตัว = ใกล้สุดตามเดิม (เซิร์ฟเวอร์ปฏิเสธแล้วบอกให้ขยับ)
-      const pick = clearTarget(me, inReach, (t) => this.shotClear(me, t));
+      const pick = shotTarget(me, this.targetCandidates(), reach + .01, (t) => this.shotClear(me, t), this.bossApart);
       const selected = (pick.target ?? pick.nearest)?.id;
       if (this.rangedLock && selected !== this.rangedLock) this.releaseRanged();
       this.rangedLock = selected;
@@ -2905,7 +2903,7 @@ export class FieldScene extends Phaser.Scene {
   /** aimed = เมาส์นับเป็นการตีไหม · ในเมืองนับเฉพาะที่หุ่นวัดดาเมจ (handleDummyInput) */
   private handleCombatInput(now: number, connected: boolean, skillPressed: string | undefined, aimed = true): void {
     const pointer = this.input.activePointer;
-    const mouse = this.aimPoint();
+    const mouse = this.aimPoint(skillPressed);
     const me = this.selfPos();
 
     // ตีปกติล็อกตัวที่ใกล้เมาส์ · สกิล (Q) ล็อกตัวที่ใกล้ตัวละครที่สุดในระยะสกิล (เจ้าของสั่ง 14 ธ.ค.)
@@ -2962,40 +2960,25 @@ export class FieldScene extends Phaser.Scene {
    * (G5.19) เฉพาะท่าที่หันหาตัวใกล้สุด (ดาบกวาด กระแทกโล่ ผ่าหนัก) ในระยะของท่านั้น · แทง ตั้งโล่ คำราม ไปทางเมาส์เสมอ
    */
   private skillTargetFrom(me: Vec2, skillId: string = GAME_RULES.skillMoveId): string | undefined {
-    const move = moveForClass(getMove(skillId), this.isNovice(this.self?.key));
-    if(skillId===DAGGERS.mist.id || skillId===DAGGERS.maze.id){
-      const mouse=this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-      const lock=this.clickAttack.target;
-      const pointed=monsterUnder(mouse,this.targetCandidates());
-      const selected=pointed ?? (lock && this.isAliveMonster(lock) ? lock : undefined);
-      if(skillId===DAGGERS.mist.id) return selected;
-      const sight=collisionFor(this.mapId,FIRST_MAP);
-      const options=[...this.targetCandidates()].filter(t=>t.alive && lineOfSight(sight,me,t)).map(t=>({...t,hp:1}));
-      return pickNearestInReach(me,options,skillReach(move!),selected)?.id;
-    }
-    if(skillId===DAGGERS.lunge.id){
-      const mouse=this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-      const lock=this.clickAttack.target;
-      if(lock && this.isAliveMonster(lock))return lock;
-      const wanted=monsterUnder(mouse,this.targetCandidates());
-      const sight=collisionFor(this.mapId,FIRST_MAP);
-      const options=[...this.targetCandidates()].filter(t=>t.alive && lineOfSight(sight,me,t))
-        .map(t=>({...t,hp:1}));
-      return pickNearestInReach(me,options,SHADOW_REACH,wanted)?.id;
-    }
-    if (!move || !facesNearest(move)) return undefined;
-    const bash = skillId === WARRIOR_BASH.moveId;
-    const reach = skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0);
-    const list = [...this.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, hp: c.alive ? 1 : 0 }));
-    const current = this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined;
-    const knife=KNIFE_MOVES.get(skillId);
-    if(knife?.spread){
-      const sight=collisionFor(this.mapId,FIRST_MAP);
-      const visible=list.filter(t=>t.hp && Math.hypot(t.x-me.x,t.y-me.y)<=reach && lineOfSight(sight,me,t));
-      return gustTarget(me,visible,reach,knife.spread,knife.cap,skillId===DAGGERS.gust.id)?.id;
-    }
-    return pickNearestInReach(me, list, reach, bash ? current : undefined)?.id;
+    const mouse = this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+    const clicked = this.clickAttack.target;
+    const lock = clicked && this.isAliveMonster(clicked) ? clicked : undefined;
+    const sight = collisionFor(this.mapId, FIRST_MAP);
+    return swordTarget({
+      me, skillId, novice: !!this.isNovice(this.self?.key), all: [...this.targetCandidates()], lock,
+      pointed: monsterUnder(mouse, this.targetCandidates()),
+      current: this.meleeTarget && this.meleeTarget.until > performance.now() ? this.meleeTarget.id : undefined,
+      sight: (t) => lineOfSight(sight, me, t), apart: this.bossApart,
+      lockedBoss: lock && !this.auto.active && isFieldBoss(this.bossView(lock)?.typeId ?? "") ? lock : undefined,
+    });
   }
+
+  /** (G6.165) บอสที่เรากำลังสู้ */
+  private readonly bossFight = new BossFight();
+  private readonly bossView = (id: string): BossView | undefined => this.link.state?.monsters?.get(id);
+  /** (G6.165) เล่นเอง: บอสที่ไม่ได้คลิก ไม่ได้ล็อก และไม่ได้สู้อยู่ หน้าจอไม่เลือกให้ถ้ามีมอนอื่นในระยะ · AUTO เลือกแบบเดิม */
+  private readonly bossApart = (id: string): boolean => !this.auto.active && id !== this.clickAttack.target && id !== this.rangedLock
+    && !this.bossFight.has(id) && isFieldBoss(this.bossView(id)?.typeId ?? "");
 
   /** (G5.110) ผู้เล่นคนนี้เป็น Novice ไหม (สถานะที่เซิร์ฟเวอร์ส่งให้ทุกคน) */
   private isNovice(id: string | undefined): boolean {
@@ -3920,6 +3903,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.town) this.monsterTrack.hit(e, performance.now(), this.actionActors.get(e.actionId) === this.link.sessionId);
     // (G8.42) มอนตีเรา (รวมหลบได้) หรือลูกและไฟไหม้ของเราเพิ่งโดนมอน = ยังสู้อยู่
     if (!this.town && (e.targetId === this.link.sessionId || (e.targetKind === "monster" && this.actionActors.get(e.actionId) === this.link.sessionId))) this.warpCalm.fought(performance.now());
+    if (e.targetKind === "monster" && this.actionActors.get(e.actionId) === this.link.sessionId) this.bossFight.hit(e.targetId, this.bossView(e.targetId));
     if(e.knife && this.actionActors.get(e.actionId)===this.link.sessionId)this.world.knifeContact?.(e.targetId,e.knife);
     if (e.huntMark && e.huntMark.casterId === this.link.sessionId && !document.hidden) {
       this.world.confirmMark?.(e.targetId,e.huntMark);
@@ -4608,24 +4592,19 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** จุดที่เล็ง: เมาส์ · เล่นด้วยนิ้ว = มอนที่ใกล้ตัว ไม่มี = ทางที่หัน */
-  private aimPoint(): Vec2 {
+  private aimPoint(skillId?: string): Vec2 {
     const me = this.selfPos();
     if (!this.touch?.usingFinger || !me) return this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-    return this.nearestMonster(me, this.touchSeek) ?? { x: me.x + Math.cos(this.selfFacing) * 60, y: me.y + Math.sin(this.selfFacing) * 60 };
+    const move = skillId ? getMove(skillId) : undefined;
+    return this.nearestMonster(me, this.touchSeek, move && skillReach(move)) ?? { x: me.x + Math.cos(this.selfFacing) * 60, y: me.y + Math.sin(this.selfFacing) * 60 };
   }
 
   /** ประลอง: คู่อยู่ตรงไหนในวงก็ไปหาได้ */
   private get touchSeek(): number { return this.rivalId ? SPAR.radius * 2 : TOUCH_SEEK_PX; }
 
-  /** มอนที่ใกล้สุด · กำลังประลอง = คู่ประลองคนเดียว */
-  private nearestMonster(me: Vec2, within: number): Vec2 | undefined {
-    let best: TargetCandidate | undefined;
-    let bestD = within;
-    for (const c of this.targetCandidates()) {
-      const d = Math.hypot(c.x - me.x, c.y - me.y);
-      if (c.alive && d <= bestD) { best = c; bestD = d; }
-    }
-    return best;
+  /** มอนที่ใกล้สุด มอนทั่วไปก่อนบอส (G6.165) · กำลังประลอง = คู่ประลองคนเดียว */
+  private nearestMonster(me: Vec2, within: number, reach?: number): Vec2 | undefined {
+    return nearestFirst(me, this.targetCandidates(), within, this.bossApart, reach);
   }
 
   /** ปุ่มตี: คลิกมอนตัวที่ใกล้สุดให้ (วิ่งไปตีจนตาย) · กำลังลากแป้นเดิน = ตีเฉพาะตัวที่ถึง ไม่แย่งทิศ */
