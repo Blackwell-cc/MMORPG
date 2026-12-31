@@ -1,3 +1,6 @@
+import * as PathFX from "../art/world/archer-ii-fx.mjs";
+import * as PathUI from "../ui/archer-ii.mjs";
+import {pathSkill} from "@upclass/shared/data/archer-ii.ts";
 import { GuildPanel } from "../ui/guild-panel.ts";
 import { guildNoticeText } from "../logic/guild-quest-text.ts";
 import { CLERIC_PATH } from "../ui/cleric-career.ts";
@@ -1516,6 +1519,7 @@ export class FieldScene extends Phaser.Scene {
       const rest = this.coverRest(coverage !== undefined && coverage >= 1);
       if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs, rest, map || undefined)) {
         this.arrival = undefined;
+        PathUI.mount(this);PathFX.reset(this);
         // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
         this.link.sendArrived?.();
         // (G7.115) ภาพหน้าต่างที่ยังไม่รีบ (พื้นหลังหน้าตัวละคร) โหลดตอนว่างหลังจอแรกปิด
@@ -1622,6 +1626,7 @@ export class FieldScene extends Phaser.Scene {
     }
     this.potions.updateSlots();
     this.hotbar.update();
+    PathUI.tick();
     this.updateSpeaker();
     this.expirePending(now);
     // (G9.77) จอโหลดเปลี่ยนแมพขึ้นอยู่ = กำลังเข้าแมพถัดไป ไม่ใช่ติดประตู (เน็ตช้าโหลดแมพนานได้)
@@ -2374,6 +2379,7 @@ export class FieldScene extends Phaser.Scene {
   private isRanged(): boolean { return rangedTrial(this.rangedPlayer()); }
 
   private releaseRanged(): void {
+    PathUI.stop();
     if (this.rangedLock) {
       // (G5.128) เวท Cleric ที่ร่ายอยู่ไม่ผูกกับเป้าที่ล็อก: ปล่อยล็อก (AUTO เปลี่ยนเป้า เดินเก็บของ) ไม่ยกเลิกฮีล โล่ หรือเวทที่จ่ายมานาแล้ว
       if (performance.now() >= this.clericCastUntil) {
@@ -2746,6 +2752,7 @@ export class FieldScene extends Phaser.Scene {
       ? RAIN : wantsBrand ? BRAND : undefined;
     const untilFire = (fire === RAIN ? this.rainReady : this.brandReady)-this.serverNow;
     const thornsReady = wantsThorns && this.serverNow + buffer >= this.thornReady;
+    const advanced = manual ? PathUI.take() : undefined;
     const requested = thornsReady && now < this.thornQueuedUntil ? THORNS
       : wantsSeed && now < this.seedQueuedUntil ? SEED : wantsTempest ? TEMPEST
       : wantsPierce && this.serverNow + buffer >= this.pierceReady ? PIERCE
@@ -2754,7 +2761,7 @@ export class FieldScene extends Phaser.Scene {
     if (wantsThorns && !requested && this.thornReady-this.serverNow < shotMs+buffer && (this.knownMp ?? 0)>= this.mpFor(THORNS.id)) return;
     if (fire && !requested && untilFire < shotMs+buffer && (this.knownMp ?? 0) >= this.mpFor(fire.id)) return;
     const requestId = this.newRequestId();
-    const skill = requested && (this.knownMp ?? 0) >= this.mpFor(requested.id) ? requested : undefined;
+    const skill = advanced ? advanced : requested && (this.knownMp ?? 0) >= this.mpFor(requested.id) ? requested : undefined;
     if (requested && !skill) hint("มานาไม่พอ · ยิงปกติระหว่างรอฟื้น");
     if (this.link.sendAttack({kind:skill ? "skill" : "basic", ...(skill ? {skillId:skill.id} : {}),
       requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
@@ -3807,9 +3814,11 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     const trial = trialMageAttack(e.moveId);
-    if ((trial || e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id || e.moveId === TEMPEST.id || e.moveId === THORNS.id || e.moveId === SEED.id || e.moveId === BRAND.id || e.moveId === RAIN.id) && e.actorKind === "player") {
+    const pathAction=pathSkill(PathUI.pathOf(e.actorId),e.moveId);
+    if ((pathAction || trial || e.moveId === MAGE_BASIC.moveId || e.moveId === ARCHER_BASIC.moveId || e.moveId === VOLLEY.id || e.moveId === PIERCE.id || e.moveId === TEMPEST.id || e.moveId === THORNS.id || e.moveId === SEED.id || e.moveId === BRAND.id || e.moveId === RAIN.id) && e.actorKind === "player") {
       // (G4.28) ตีไว: ยิงปกติ ศรสามดอก ศรฝังเมล็ด ร่ายปกติ สั้นลงตาม ActionEvent.rate (ท่าอื่นไม่มี rate)
-      const duration = (trial ? trial.move.durationMs : e.moveId === THORNS.id ? ARCHER_THORNS.durationMs : e.moveId === SEED.id ? ARCHER_SEED.durationMs : e.moveId === RAIN.id ? ARCHER_RAIN.durationMs : e.moveId === BRAND.id ? ARCHER_BRAND.durationMs : e.moveId === TEMPEST.id ? ARCHER_TEMPEST.durationMs : e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
+      if(own&&pathAction)PathUI.ack(e);
+      const duration = (pathAction ? pathAction.ms : trial ? trial.move.durationMs : e.moveId === THORNS.id ? ARCHER_THORNS.durationMs : e.moveId === SEED.id ? ARCHER_SEED.durationMs : e.moveId === RAIN.id ? ARCHER_RAIN.durationMs : e.moveId === BRAND.id ? ARCHER_BRAND.durationMs : e.moveId === TEMPEST.id ? ARCHER_TEMPEST.durationMs : e.moveId === PIERCE.id ? ARCHER_PIERCE.durationMs : e.moveId === VOLLEY.id ? ARCHER_VOLLEY.durationMs :
         e.moveId === ARCHER_BASIC.moveId ? ARCHER_BASIC.durationMs : MAGE_PERIOD_MS) / eventRate(e);
       if (own) {
         if (trial) {

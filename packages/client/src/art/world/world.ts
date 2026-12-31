@@ -1,3 +1,4 @@
+import * as PathFX from "./archer-ii-fx.mjs";
 import { DEFAULT_LOOK } from "@upclass/shared/avatar.ts";
 import {BoarView} from "./boar-view.ts";
 import {QueenView} from "./queen-view.ts";
@@ -1935,6 +1936,7 @@ export class ArtWorld implements WorldRenderer {
     }
     ctx.restore();
     this.archer.front(ctx, now, rigCalm, this.monsters);
+    ctx.save();ctx.scale(1/UNIT,1/UNIT);PathFX.drawFX(ctx,this.monsters,this.players,rigCalm);ctx.restore();
     this.ember.draw(ctx, now, rigCalm);
     this.mark.impact(ctx,this.monsters,now,rigCalm);
     this.burst.draw(ctx,now,rigCalm);
@@ -2017,6 +2019,7 @@ export class ArtWorld implements WorldRenderer {
       if(fx.mark!==undefined)statusGlyph(ctx,target.x,target.y-56,true,now-fx.mark,4+fx.mark-now);
       if(!fx.mark&&!fx.poison)this.knifeMarks.delete(id);
     }
+    PathFX.labels(ctx,this.monsters,now,rigCalm,lowered);
     this.drawTownTags(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
@@ -2049,6 +2052,7 @@ export class ArtWorld implements WorldRenderer {
       this.drawShieldNumbers(ctx, now);
     }
     if (local && this.archer.has(local.id) && local.life.kind === "alive") {
+      PathFX.echoCaption(ctx,local,rigCalm);
       this.mark.label(ctx,this.monsters,now,rigCalm,this.labelZoom,NAME_FONT,local,displaySettings.on("damageNumbers"));
       const numbers = displaySettings.on("damageNumbers");
       const fire = this.ember.caption(ctx, now, rigCalm, local, NAME_FONT, numbers);

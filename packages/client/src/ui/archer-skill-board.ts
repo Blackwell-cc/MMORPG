@@ -1,3 +1,4 @@
+import {show as showPath} from "./archer-ii.mjs";
 // G5.34 · only server-backed skills may be learned.
 // (G5.104 เจ้าของสั่ง 27 ธ.ค.) ไม่มีโหมดลองผังแล้ว: ผังนี้ใช้แต้มจริงของตัวละครอย่างเดียว
 import { GROWTH } from "@upclass/shared/data/growth.ts";
@@ -210,6 +211,11 @@ export class ArcherSkillBoard {
     heading("สกิลร่วม", "#855a21", 589, SKILL_LINES[0]!.y);
 
     ui.note.hidden = true;
+    const path = el("button","arc-path-entry",ui.legend);
+    path.textContent = "ดูสกิลคลาส 2  ›";
+    path.onclick = () => showPath();
+    const note=ui.legend.querySelector<HTMLElement>(".skw-legend-note");
+    if(note)note.hidden=true;
     ui.career.setAttribute("aria-haspopup", "dialog");
     ui.career.onclick = () => {
       ui.planPanel.hidden = true;
