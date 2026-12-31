@@ -1,4 +1,5 @@
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { EQUIPMENT } from "@upclass/shared/data/equipment.ts";
 import { MARKET_CATEGORIES, MARKET_DEFAULT_FILTER, MARKET_LIMIT, MARKET_MAX_PRICE, MARKET_TAX, MARKET_TIERS, marketCategory, marketLevel, marketTax, marketTier, type MarketAction, type MarketCategory, type MarketFilter, type MarketItem, type MarketListing, type MarketResult, type MarketState } from "@upclass/shared/market.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
@@ -14,6 +15,12 @@ type Mutation = Exclude<MarketAction, { action: "list" }>;
 const tabs: [Tab, string][] = [["buy", "ซื้อไอเทม"], ["sell", "ลงขาย"], ["own", "รายการของฉัน"], ["history", "ประวัติ"]];
 const categories: Record<MarketCategory, [string, string]> = { all: ["ทั้งหมด", ""], weapon: ["อาวุธ", ITEM.travelerSword], gear: ["อุปกรณ์", "pb-meadow-coat"], use: ["ยา/ของใช้", ITEM.hpPotionM], material: ["วัตถุดิบ", ITEM.hibiscus], special: ["ไอเทมพิเศษ", ITEM.statResetCard] };
 const tiers = { all: "ทุก Tier", common: "ธรรมดา", uncommon: "ดี", rare: "หายาก", epic: "มหากาพย์" };
+const equipmentLevels = Object.values(EQUIPMENT).map(item => item.minLevel);
+const lastLevel = Math.ceil(Math.max(50, ...equipmentLevels) / 5) * 5;
+const levelChoices: [string, string][] = [...new Set([1, ...equipmentLevels, ...Array.from({length: lastLevel / 5}, (_, i) => (i + 1) * 5)])]
+  .filter(level => level > 0)
+  .sort((a, b) => a - b)
+  .map(level => [String(level), `Lv. ${level}`]);
 const results: Record<MarketResult,string> = { listed: "ลงขายสำเร็จ", bought: "ซื้อไอเทมสำเร็จ", cancelled: "ยกเลิกและรับของคืนแล้ว", limit: "ครบ 5 รายการในบัญชีแล้ว", unavailable: "ยังทำรายการไม่ได้ในตอนนี้", "invalid-item": "ไอเทมนี้ลงขายไม่ได้หรือจำนวนของเปลี่ยนแล้ว", "invalid-price": "กรุณาตรวจสอบจำนวนและราคา", "not-found": "รายการนี้ไม่พร้อมขายแล้ว", "insufficient-coins": "เงินไม่พอ", "bag-full": "พื้นที่หรือน้ำหนักกระเป๋าไม่พอ", "own-listing": "ซื้อของจากบัญชีตัวเองไม่ได้", stale: "รายการเปลี่ยนแล้ว กรุณาตรวจสอบอีกครั้ง" };
 const fmt = (n: number) => n.toLocaleString("en-US");
 const name = (i: MarketItem) => itemName(i.itemTypeId) + (i.forgeLevel ? ` +${i.forgeLevel}` : "");
@@ -53,6 +60,7 @@ export class MarketWindow {
   private retry = false;
   private notice = "";
   private bagScroll = 0;
+  private buyScroll = 0;
   private mailPending = 0;
   constructor(private readonly host: HTMLElement, private readonly send: (msg: MarketAction) => boolean, private readonly mail: () => void, private readonly notify: (text: string,good: boolean) => void) {}
   get isOpen() { return this.dialog?.open ?? false; }
@@ -75,7 +83,23 @@ export class MarketWindow {
   }
   destroy() { clearTimeout(this.timer); this.dialog?.close(); this.dialog?.remove(); this.dialog = undefined; }
   private refresh() { if (!this.send({action:"list",filter:this.filter})) this.notice = "ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์"; }
-  private changeFilter(part: Partial<MarketFilter>) { this.filter = {...this.filter,page:1,...part}; this.buying = undefined; this.refresh(); }
+  private changeFilter(part: Partial<MarketFilter>) {
+    this.filter = {...this.filter,page:1,...part};
+    this.buying = undefined;
+    this.buyScroll = 0;
+    const list = this.dialog?.querySelector(".wm-list");
+    if (list) list.scrollTop = 0;
+    this.refresh();
+  }
+  private changeLevel(key: "minLevel" | "maxLevel", value: string) {
+    const level = Number(value);
+    const range = { minLevel: this.filter.minLevel, maxLevel: this.filter.maxLevel, [key]: level };
+    if (range.maxLevel && range.minLevel > range.maxLevel) {
+      if (key === "minLevel") range.maxLevel = level;
+      else range.minLevel = level;
+    }
+    this.changeFilter(range);
+  }
   private transact(action: Mutation) {
     if (this.pending) return;
     this.pending = action; this.retry = false; this.notice = "กำลังดำเนินการ…"; this.sendPending(); this.render();
@@ -90,6 +114,8 @@ export class MarketWindow {
   private render() {
     const d = this.dialog; if (!d) return;
     this.bagScroll = d.querySelector(".wm-bag-grid")?.scrollTop ?? this.bagScroll;
+    this.buyScroll = d.querySelector(".wm-list")?.scrollTop ?? this.buyScroll;
+    d.dataset.tab = this.tab;
     itemTip().hide(); d.replaceChildren();
     const head = el("header","wm-head",d); icon(head,ICON.market); text(head,"wm-title","ตลาดโลก");
     const wallet = el("div","wm-wallet",head); money(wallet,this.state?.wallet ?? 0);
@@ -107,6 +133,8 @@ export class MarketWindow {
     button(mail,"wm-gold","เปิดจดหมาย",()=>{d.close();this.mail();});
     const status = text(footer,"wm-status",this.notice); status.setAttribute("role","status");
     if (this.pending && this.retry) button(footer,"wm-gold","ลองอีกครั้ง",()=>{this.sendPending();this.render();});
+    const purchaseList = d.querySelector(".wm-list");
+    if (purchaseList) purchaseList.scrollTop = this.buyScroll;
   }
   private categoryButtons(parent: HTMLElement, active: MarketCategory, change:(cat:MarketCategory)=>void) {
     for (const category of MARKET_CATEGORIES) {
@@ -122,10 +150,13 @@ export class MarketWindow {
     search.onsubmit = e=>{e.preventDefault();this.changeFilter({query:q.value});}; find.onclick = null;
     select(filters,"เรียงราคา",[["price","ราคาต่ำสุด"],["price-desc","ราคาสูงสุด"],["new","ล่าสุด"]],this.filter.sort,v=>this.changeFilter({sort:v as MarketFilter["sort"]}));
     select(filters,"Tier",[["all","ทุก Tier"],...MARKET_TIERS.map(t=>[t,tiers[t]] as [string,string])],this.filter.tier,v=>this.changeFilter({tier:v as MarketFilter["tier"]}));
-    const levels = el("div","wm-levels",filters); text(levels,"","Lv.");
+    const levels = el("div","wm-levels",filters); text(levels,"wm-level-title","Lv.");
     for (const [key,label] of [["minLevel","เลเวลต่ำสุด"],["maxLevel","เลเวลสูงสุด"]] as const) {
-      const field = input(levels,label,this.filter[key] ? String(this.filter[key]) : "","number"); field.min="0";field.max="999";field.placeholder=key==="minLevel"?"ต่ำสุด":"สูงสุด";
-      field.onchange=()=>this.changeFilter({[key]:Number(field.value)||0});
+      if (key === "maxLevel") text(levels,"wm-level-separator","–");
+      const options: [string, string][] = [["0", key === "minLevel" ? "ต่ำสุด" : "สูงสุด"], ...levelChoices];
+      const field = select(levels,label,options,String(this.filter[key]),value => this.changeLevel(key,value));
+      field.classList.add("wm-level-select");
+      field.title = label;
     }
     const body = el("div","wm-buy",main), cats = el("aside","wm-categories",body); this.categoryButtons(cats,this.filter.category,category=>this.changeFilter({category}));
     const panel = el("div","wm-results",body), header = el("div","wm-list-head wm-list-row",panel);

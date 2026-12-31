@@ -16,3 +16,90 @@
   .wm-list-row .wm-slot{width:40px;height:40px}.wm-list-row .wm-slot .ui-item{width:36px!important;height:36px!important}
 }
 @media(min-width:850px){.wm-head{position:relative}.wm-head::after{content:"";position:absolute;left:265px;top:-2px;width:140px;height:48px;background:url("/art/guild/branch.webp") center/contain no-repeat;opacity:.9;pointer-events:none}.wm-head::before{content:"";position:absolute;right:200px;top:-4px;width:130px;height:49px;background:url("/art/guild/branch.webp") center/contain no-repeat;transform:scaleX(-1);opacity:.9;pointer-events:none}.wm-paper{position:relative}.wm-paper::after{content:"";position:absolute;bottom:1px;right:1px;width:39px;height:39px;background:url("/art/guild/corner.webp") bottom left/contain no-repeat;transform:scaleX(-1);opacity:.65;pointer-events:none}}
+
+/* G14.13: the purchase tab has a stable, tall viewport. Only the listings scroll. */
+.world-market[data-tab="buy"] .wm-filters select {
+  appearance:none;
+  padding:7px 29px 7px 11px;
+  border:1px solid #b89556;
+  border-radius:8px;
+  background:
+    linear-gradient(45deg,transparent 50%,#76552c 50%) calc(100% - 17px) 50%/6px 6px no-repeat,
+    linear-gradient(135deg,#76552c 50%,transparent 50%) calc(100% - 11px) 50%/6px 6px no-repeat,
+    linear-gradient(#fff9e8,#f2e1b9);
+  box-shadow:inset 0 0 0 1px #fff8e7,0 1px 1px #8d6b3533;
+  font-weight:600;
+  cursor:pointer;
+}
+.world-market[data-tab="buy"] .wm-filters select:hover { border-color:#c59236; }
+.world-market[data-tab="buy"] .wm-filters select option { color:#47331e; background:#fff4d8; }
+.wm-levels .wm-level-select { width:88px; }
+.wm-level-title { font-weight:700; color:#6e522b; }
+.wm-level-separator { color:#a1834e; padding:0 1px; }
+
+@media (min-width:621px) and (min-height:550px) {
+  .world-market[data-tab="buy"][open] {
+    width:min(1080px,calc(100vw - 28px));
+    height:min(88.5dvh,940px);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .world-market[data-tab="buy"] .wm-head,
+  .world-market[data-tab="buy"] .wm-tabs,
+  .world-market[data-tab="buy"] .wm-filters,
+  .world-market[data-tab="buy"] .wm-footer,
+  .world-market[data-tab="buy"] .wm-list-head,
+  .world-market[data-tab="buy"] .wm-pages,
+  .world-market[data-tab="buy"] .wm-purchase { flex:none; }
+  .world-market[data-tab="buy"] .wm-paper {
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+  }
+  .world-market[data-tab="buy"] .wm-main,
+  .world-market[data-tab="buy"] .wm-buy,
+  .world-market[data-tab="buy"] .wm-results {
+    flex:1;
+    min-height:0;
+  }
+  .world-market[data-tab="buy"] .wm-buy { grid-template-columns:140px minmax(0,1fr); }
+  .world-market[data-tab="buy"] .wm-categories { overflow-y:auto; }
+  .world-market[data-tab="buy"] .wm-list {
+    flex:1;
+    min-height:0;
+    max-height:none;
+    overflow-y:auto;
+    scrollbar-gutter:stable;
+    overscroll-behavior:contain;
+  }
+  .world-market[data-tab="buy"] .wm-list::-webkit-scrollbar { width:10px; }
+  .world-market[data-tab="buy"] .wm-list::-webkit-scrollbar-track { background:#e8d9b3; border-radius:6px; }
+  .world-market[data-tab="buy"] .wm-list::-webkit-scrollbar-thumb { background:linear-gradient(#d6b36a,#ab8240); border:1px solid #94703a; border-radius:6px; }
+  .world-market[data-tab="buy"] .wm-list article {
+    flex:none;
+    min-height:57px;
+    padding:5px 8px;
+  }
+  .world-market[data-tab="buy"] .wm-list-head { padding-right:18px; }
+  .world-market[data-tab="buy"] .wm-list .wm-slot { width:46px; height:46px; }
+  .world-market[data-tab="buy"] .wm-list .wm-slot .ui-item { width:40px!important; height:40px!important; }
+}
+@media (min-width:850px) and (min-height:550px) {
+  .world-market[data-tab="buy"] .wm-list-row {
+    grid-template-columns:minmax(190px,2.1fr) minmax(105px,1fr) 52px minmax(96px,.85fr) 68px;
+  }
+}
+@media (min-width:621px) and (max-width:849px) and (min-height:550px) {
+  .world-market[data-tab="buy"] .wm-buy { grid-template-columns:115px minmax(0,1fr); }
+  .world-market[data-tab="buy"] .wm-list-row {
+    grid-template-columns:minmax(115px,1.5fr) minmax(65px,.75fr) 36px minmax(62px,.7fr) 52px;
+  }
+  .world-market[data-tab="buy"] .wm-seller .wm-face { display:none; }
+  .world-market[data-tab="buy"] .wm-list-row>button { padding:4px 6px; }
+}
+@media (max-width:620px) {
+  .world-market[data-tab="buy"] .wm-list { max-height:46dvh; }
+  .world-market[data-tab="buy"] .wm-levels .wm-level-select { width:95px; }
+}
