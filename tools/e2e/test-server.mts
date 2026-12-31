@@ -51,6 +51,7 @@ import { Accounts } from "../../packages/server/src/auth/accounts.ts";
 import { accountSetup } from "../../packages/server/src/auth/setup.ts";
 import { appendFileSync } from "node:fs";
 import { AccountRecovery } from "../../packages/server/src/auth/recovery.ts";
+import { startRedeemCodes } from "../../packages/server/src/auth/redeem-start.ts";
 import { CharacterEntry } from "../../packages/server/src/auth/character-entry.ts";
 import { tutorialFromEnv, tutorialServices } from "../../packages/server/src/tutorial/tutorial-switch.ts";
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "../../packages/server/src/world/entry.ts";
@@ -302,7 +303,7 @@ if (noviceLab) {
 }
 const server = createServer(
   tutorialServices(playtest ? withPlaytestStart(services) : services, tutorial),
-  { ...(accounts ? accountSetup({}, accounts, accountOrigin!, false, characterEntry, recovery) : {}), ...(noviceLab ? { wrapRoom: wrapNoviceLab } : {}) },
+  { ...(accounts ? accountSetup({}, accounts, accountOrigin!, false, characterEntry, recovery, startRedeemCodes(accounts)) : {}), ...(noviceLab ? { wrapRoom: wrapNoviceLab } : {}) },
 );
 server.onShutdown(() => {
   for (const close of closeOnShutdown) close();

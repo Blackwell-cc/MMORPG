@@ -7,6 +7,7 @@ import {growthLedger,type GrowthSeat} from "./room-growth.ts";
 import {seatCombatStats} from "./combat-stats.ts";
 import {classPathTalked} from "../world/world-services.ts";
 import {classChangeLocked} from "@upclass/shared/data/class-path-quest.ts";
+import {firstClassChanged} from "./class-change-hook.ts";
 
 /**
  * First-class change is durable; bonuses are derived from the saved job, never added to spent points.
@@ -33,6 +34,7 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   if(!ledger.changeFirstClass)throw Error("Class persistence unavailable");
   const out=await ledger.changeFirstClass({playerId:ctx.playerId,jobId:msg.jobId as FirstClass,level:state.level});
   if(!out.ok){answer({ok:false,reason:out.reason,...(out.bagNeed!==undefined?{bagNeed:out.bagNeed,bagFree:out.bagFree??0}:{})});return;}
+  firstClassChanged(ctx.playerId); // (G11.104) รางวัลชวนเพื่อน
   seat.jobId=out.growth.jobId;seat.jobLevel=out.growth.jobLevel;seat.jobExp=out.growth.jobExp;seat.record=out.growth.record;
   state.jobLevel=seat.jobLevel;
   state.novice=false;
