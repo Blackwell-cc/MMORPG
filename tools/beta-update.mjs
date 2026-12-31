@@ -643,6 +643,9 @@ async function main() {
   }
 
   if (mode === "rehearse") {
+    // (G17.68) a player must not wait for dozens of script files; older versions have no such tool
+    const counter = join(newRoot, "tools/start-files.mjs");
+    if (existsSync(counter)) need(spawnSync(process.execPath, [counter], { cwd: newRoot, stdio: "inherit", windowsHide: true }).status === 0, "ไฟล์ตอนเข้าเกมมากเกินไป");
     // ซ้อมทุกขั้นบนพอร์ตสำรองและสำเนาเซฟ: สำรอง (ลงโฟลเดอร์ซ้อม) เปิดรุ่นใหม่ ตรวจ หยุด แล้วซ้อมถอยกลับด้วยรุ่นเดิม
     const spare = Number(values["spare-port"] ?? 2903);
     need(Number.isInteger(spare) && ![2567, 5173, 8080, 8090, c.fresh.port].includes(spare), `พอร์ตซ้อม ${spare} ใช้ไม่ได้`);
