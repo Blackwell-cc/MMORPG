@@ -200,7 +200,7 @@ export class V88Windows {
   /** กองที่ขอล็อก/ปลดล็อกแล้วรอผล → ค่าที่ขอ */
   private readonly lockPending = new Map<string, boolean>();
   /** กล่องรายละเอียดที่เปิดอยู่ (ชี้ช่องไหน) */
-  private detail: { stackId: string; rect: Rect; bounds: { x: number; w: number }; at: PopupPlace; scrollTop: number; equippedSlot?: string; h: number; peek?: boolean } | undefined;
+  private detail: { stackId: string; rect: Rect; bounds: { x: number; w: number }; at: PopupPlace; scrollTop: number; equippedSlot?: string; h: number; peek?: boolean; confirmStatReset?: boolean } | undefined;
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ตามที่เซิร์ฟเวอร์ยืนยัน */
   private equipped: EquippedLine[] = [];
   /** (G7.129) ตัวเทียบของชุดที่ใส่อยู่ · สร้างใหม่เฉพาะเมื่อ comparerKey เปลี่ยน */
@@ -1094,7 +1094,7 @@ export class V88Windows {
     const card = itemCardData(line, { equipped: this.equipped, equipmentClass: this.stats?.equipmentClass, level: this.stats?.level });
     const pu = this.pu;
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
-    const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}`;
+    const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}|${d.confirmStatReset ? 1 : 0}`;
     const shown = touchMode() ? `${key}|${this.comparerKey}` : key;
     if (pu.pop.dataset.key === shown) return;
     pu.pop.dataset.key = shown;
@@ -1124,7 +1124,9 @@ export class V88Windows {
     // (อุปกรณ์ขั้น B) ของที่สวมอยู่ล็อกไม่ได้ · ปุ่มสวมใส่/ถอดเฉพาะอุปกรณ์
     const boost = boostOf(line.itemTypeId);
     const remake = line.itemTypeId === ITEM.renameCard; // (G1.41)
-    const showEquip = remake || !!boost || worn !== undefined || eq.kind !== "none";
+    const statReset = line.itemTypeId === ITEM.statResetCard;
+    const skillReset = line.itemTypeId === ITEM.skillResetTicket;
+    const showEquip = statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
@@ -1134,6 +1136,11 @@ export class V88Windows {
       pu.equipBtn.disabled = !!line.locked || !this.actions?.openRemake;
       pu.equipBtn.title = "";
       pu.equipNote.textContent = "ติดตัวละคร · ขาย แลก หรือฝากไม่ได้";
+    } else if (statReset || skillReset) {
+      pu.equipBtn.textContent = statReset && d.confirmStatReset ? "ยืนยันคืนแต้มทั้งหมด" : "ใช้การ์ด";
+      pu.equipBtn.disabled = !!line.locked || !(statReset ? this.actions?.useStatResetCard : this.actions?.openSkillResetCard);
+      pu.equipBtn.title = "";
+      pu.equipNote.textContent = statReset ? (d.confirmStatReset ? "ใช้ 1 ใบ · กดอีกครั้งเพื่อยืนยัน" : "คืนแต้มสเตตัสทั้งหมด · ใช้ 1 ใบ") : "คืนแต้มสกิลที่ครูนาเดีย";
     } else if (boost) {
       pu.equipBtn.textContent = "ใช้งาน";
       pu.equipBtn.disabled = !!line.locked || !this.actions?.useBoost;
@@ -1223,6 +1230,14 @@ export class V88Windows {
   private quickEquip(stackId: string): void {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
+    if (line.itemTypeId === ITEM.statResetCard) {
+      this.openDetail(stackId);
+      return;
+    }
+    if (line.itemTypeId === ITEM.skillResetTicket) {
+      if (!line.locked && this.actions?.openSkillResetCard?.()) this.closeDetail();
+      return;
+    }
     if (line.itemTypeId === ITEM.renameCard) {
       if (!line.locked && this.actions?.openRemake?.()) this.closeDetail();
       return;
@@ -1249,7 +1264,17 @@ export class V88Windows {
     const d = this.detail;
     if (!d || !this.actions) return;
     const used = d.equippedSlot ? undefined : this.bag.find((l) => l.stackId === d.stackId)?.itemTypeId;
-    if (used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);
+    if (used === ITEM.statResetCard) {
+      if (this.bag.find((line) => line.stackId === d.stackId)?.locked) return;
+      if (!d.confirmStatReset) {
+        d.confirmStatReset = true;
+        this.renderDetail();
+        return;
+      }
+      if (this.actions.useStatResetCard?.(d.stackId)) this.closeDetail();
+      return;
+    }
+    if (used === ITEM.skillResetTicket || used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);
     const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId);
     if (sent) this.closeDetail();
   }

@@ -1195,7 +1195,7 @@ export class FieldScene extends Phaser.Scene {
       // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
       l.on("resetSkillsResult", (e) => {
         this.growthReq.onResetResult(e);
-        this.showResetResult(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
+        if (!e.statReset) this.showResetResult(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
       }),
       // (G10.65) เซิร์ฟเวอร์บอกตอนเข้าห้องว่าคุยกับครูนาเดียแล้วหรือยัง
       l.on("classPath",e=>{if(this.classPath)this.classPath.talked=e.talked===true;this.classPathPage?.update();}),
@@ -5506,6 +5506,8 @@ export class FieldScene extends Phaser.Scene {
       buy: (lines) => !this.potions.brew.pending && this.potions.buyLines(lines),
       brew: (itemTypeId, qty) => !this.potions.buyPending && !this.shopReq.cartPending && this.potions.brew.request(itemTypeId, qty),
       useBoost: (stackId) => !!this.link.sendBoost?.({action:"use",stackId, requestId:this.newRequestId()}),
+      useStatResetCard: (stackId) => this.growthReq.requestReset(undefined, stackId),
+      openSkillResetCard: () => { this.openSkillReset(); return true; },
       openRemake: () => {
         if (this.link.status !== "connected" || this.selfPose.kind !== "alive" || !this.naming?.remake.start()) return false;
         this.auto.stop(TH.remake.name); // ล่าอยู่ = เพิ่งสู้เสมอ ใช้การ์ดไม่ได้

@@ -35,7 +35,7 @@ export class GrowthControl {
   /** (G14.5) คำตอบที่มาหลังหมดเวลารอยังนับ · กดยืนยันแต้มชุดเดิมซ้ำใช้รหัสเดิม จึงไม่ลงแต้มสองครั้ง */
   private readonly pending = new PendingRequests<StatData>(LATE_ANSWER_MS);
   private readonly learning = new PendingRequests<SkillData>();
-  private readonly resetting = new PendingRequests<true>();
+  private readonly resetting = new PendingRequests<{ statStackId?: string }>(LATE_ANSWER_MS);
   private readonly done = new SeenOnce(256);
   /** ทดสอบ (window.__upclass.growth) */
   readonly log: LogLine[] = [];
@@ -44,7 +44,7 @@ export class GrowthControl {
 
   /** มีคำขอลงแต้มรอผลอยู่ (ไม่ส่งซ้อน) */
   get busy(): boolean {
-    return this.pending.find(() => true) !== undefined;
+    return this.pending.find(() => true) !== undefined || this.resetting.find((d) => d.statStackId !== undefined) !== undefined;
   }
 
   /** ส่งยืนยันแต้มสเตตัส · false = ไม่ได้ส่ง */
@@ -110,7 +110,7 @@ export class GrowthControl {
   }
 
   /** ส่งรีเซ็ตแต้มสกิลของผังปัจจุบัน · เซิร์ฟเวอร์ตัดสินว่าฟรีหรือหักตั๋ว · false = ไม่ได้ส่ง */
-  requestReset(requestId?: string): boolean {
+  requestReset(requestId?: string, statStackId?: string): boolean {
     const { link, hud } = this.host;
     if (!link.sendResetSkills) return false;
     if (link.status !== "connected") {
@@ -118,10 +118,11 @@ export class GrowthControl {
       return false;
     }
     const repeat = requestId !== undefined && this.resetting.has(requestId);
-    if (!repeat && this.learnBusy) return false;
-    const id = requestId ?? this.host.newRequestId();
-    if (!link.sendResetSkills({ requestId: id })) return false;
-    if (!repeat) this.resetting.add(id, true, performance.now());
+    if (!repeat && (this.learnBusy || (statStackId !== undefined && this.busy))) return false;
+    const data = statStackId === undefined ? {} : { statStackId };
+    const id = requestId ?? this.resetting.lateId((d) => d.statStackId === statStackId) ?? this.host.newRequestId();
+    if (!link.sendResetSkills({ requestId: id, ...data })) return false;
+    if (!repeat) this.resetting.add(id, data, performance.now());
     return true;
   }
 
@@ -140,8 +141,12 @@ export class GrowthControl {
     if (r.growth && typeof r.growth === "object") this.host.applyGrowth(r.growth);
     if (!pending) return;
     const { hud } = this.host;
-    hud.growthOutcome?.({ kind: "reset", ok: r.ok });
+    hud.growthOutcome?.({ kind: r.statReset ? "stats" : "reset", ok: r.ok });
     if (!fresh) return;
+    if (r.statReset) {
+      hud.notice(r.ok ? `คืนแต้มสเตตัสแล้ว ${r.refunded} แต้ม · ใช้การ์ด 1 ใบ` : r.reason === "no-ticket" ? "ไม่พบการ์ดคืนแต้มสเตตัสที่ใช้ได้" : (r.reason && TH.skills.resetPoints.reasons[r.reason]) || TH.skills.resetPoints.fail, r.ok ? "good" : "warn");
+      return;
+    }
     if (!r.ok) {
       hud.notice((r.reason && TH.skills.resetPoints.reasons[r.reason]) || TH.skills.resetPoints.fail, "warn");
       return;
@@ -234,7 +239,7 @@ export class GrowthControl {
     const now = performance.now();
     for (const { requestId, data } of this.pending.resendAll(now)) link.sendAllocateStats?.({ requestId, add: data.add });
     for (const { requestId, data } of this.learning.resendAll(now)) link.sendLearnSkills?.({requestId,...data});
-    for (const { requestId } of this.resetting.resendAll(now)) link.sendResetSkills?.({ requestId });
+    for (const { requestId, data } of this.resetting.resendAll(now)) link.sendResetSkills?.({ requestId, ...data });
   }
 
   private push(line: LogLine): void {

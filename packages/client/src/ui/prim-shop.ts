@@ -15,6 +15,7 @@ import type { BagLine } from "../view/renderer.ts";
 import { chanceText } from "../logic/bag-v88.ts";
 import type { CartSource } from "../logic/shop-cart.ts";
 import { itemIcon } from "./item-icon.ts";
+import { formatCount } from "../art/hud/hud-math.ts";
 import { el } from "./town-panels.ts";
 import { keepTyping, qtyInput } from "./qty-input.ts";
 import { TouchShopBar } from "./touch-shop-bar.ts";
@@ -31,7 +32,8 @@ const notes: Record<string, string> = {
   [ITEM.mpPotionM]: "เหมาะกับการใช้สกิลต่อเนื่อง ฟื้นได้ไม่เกิน MP สูงสุด",
   [ITEM.mpPotionL]: "ใช้เมื่อมานาใกล้หมดและต้องร่ายสกิลต่อ ฟื้นได้ไม่เกิน MP สูงสุด",
   [ITEM.dawnDrop]: "พกติดกระเป๋าไว้ ล้มเมื่อไรใช้ลุกขึ้นตรงนั้นได้ทันที เลือดและมานาเต็ม",
-  [ITEM.skillResetTicket]: "ใช้ตอนรีเซ็ตแต้มสกิลหลังเลเวล 30 ครั้งละ 1 ใบ ก่อนหน้านั้นรีเซ็ตฟรี",
+  [ITEM.skillResetTicket]: "คืนแต้มสกิลที่ครูนาเดีย ใช้ 1 ใบหลังเลเวล 30",
+  [ITEM.statResetCard]: "คืนแต้มสเตตัสทั้งหมด ใช้ 1 ใบจากกระเป๋า",
 };
 
 function text(parent: HTMLElement, label: string, cls = "", tag: "b" | "small" | "span" | "strong" = "span") {
@@ -86,13 +88,13 @@ export function buyDetails(parent: HTMLElement, s: CartSource, qty: number, max:
   text(price, consumableOf(s.itemTypeId) ? "ราคาต่อขวด" : "ราคาต่อชิ้น", "", "small");
   const cost = el("div", "prim-row", price);
   itemIcon(ITEM.coin, cost, 20);
-  text(cost, String(s.price), "", "b");
+  text(cost, formatCount(s.price ?? 0), "", "b");
   text(el("div", "prim-desc", parent), notes[s.itemTypeId] ?? "");
   const row = el("div", "prim-actions", parent);
   stepper(row, "buy-" + s.key, qty, max, update);
   const action = button(row, "เพิ่มลงตะกร้า", "prim-btn gold prim-add", add, qty > max);
   itemIcon(ITEM.coin, action, 21);
-  text(action, String((s.price ?? 0) * qty));
+  text(action, formatCount((s.price ?? 0) * qty));
 }
 
 export class PrimBrew {
