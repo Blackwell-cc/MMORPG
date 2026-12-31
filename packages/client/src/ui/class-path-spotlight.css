@@ -21,8 +21,14 @@
 .cp-crest{width:56px;height:56px;display:grid;place-items:center;flex:none;background-image:url("/art/guild/crests.webp");background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 2px 2px #55391477)}
 .cp-crest .ui-item{filter:drop-shadow(0 1px 2px #1e140f);transform:rotate(-8deg)}
 .cp-showcase .cp-class .cp-face{width:106px;height:100%;background:none;overflow:hidden;flex:none}
-.cp-showcase .cp-class .cp-face img{width:165%;height:auto;left:-32.5%;top:0;object-fit:contain;object-position:center top;filter:drop-shadow(0 3px 1px #4c302b50)}
-.cp-showcase .cp-class[data-career=assassin] .cp-face img{width:148%;left:-24%}
+/* Align the visible head rather than the full sprite: the source sheets have
+   different transparent margins, gear widths, and head positions. */
+.cp-showcase .cp-class .cp-face img{width:var(--bust-width);height:auto;left:var(--bust-left);top:var(--bust-top);object-fit:contain;object-position:center top;filter:drop-shadow(0 3px 1px #4c302b50)}
+.cp-showcase .cp-class[data-career=warrior]{--bust-width:138%;--bust-left:-7%;--bust-top:3%}
+.cp-showcase .cp-class[data-career=archer]{--bust-width:190%;--bust-left:-40%;--bust-top:-7%}
+.cp-showcase .cp-class[data-career=mage]{--bust-width:173%;--bust-left:-36%;--bust-top:-3%}
+.cp-showcase .cp-class[data-career=assassin]{--bust-width:140%;--bust-left:-20%;--bust-top:3%}
+.cp-showcase .cp-class[data-career=cleric]{--bust-width:160%;--bust-left:-26%;--bust-top:3%}
 .cp-class-name{min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left}
 .cp-class-name small{font-size:16px;letter-spacing:0;color:#81552b}
 .cp-class-name strong{font-size:25px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}

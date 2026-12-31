@@ -39,6 +39,13 @@
 - เทสต์หน่วย/เซิร์ฟเวอร์ 38/38 ผ่าน (class-path, class-wait, bag-hover, class-path-quest) และ typecheck/build ผ่านหลังเตรียมไฟล์ worktree ครบ การทดสอบรอบแรกติดไฟล์ภาพ/ข้อมูลที่ sparse checkout ไว้และรอบก่อนจบติดหน้าคุย NPC ในสคริปต์ทดสอบ แก้สภาพแวดล้อมและสคริปต์แล้วรอบล่าสุดผ่าน
 - [PR #45](https://github.com/Blackwell-cc/MMORPG/pull/45) รอตรวจรวม main ตามกติกาทีมและปล่อยออนไลน์ ไม่เปลี่ยนระบบหรือเซฟผู้เล่นจริง
 
+## G5.151 ปรับสเกลภาพย่อฝั่งซ้าย
+
+31 ธ.ค. เจ้าของรับหน้าต่างจริงแล้ว ขอปรับเฉพาะภาพย่อทั้งห้าอาชีพ ใช้สัดส่วน Assassin เป็นหลัก ให้ช่วงศีรษะของ Warrior และ Cleric อยู่ในกรอบด้วย ปรับขนาดและจุดยึดรายภาพจากขอบเขตหัวที่เห็นจริงใน `class-path-spotlight.css` เพราะภาพเต็มตัวมีพื้นที่ว่างและอุปกรณ์ต่างกัน
+
+- [ภาพการ์ดใหม่บนจอ 1366×768](../previews/class-path-redesign/portrait-scale/cards-1366.png) · [ทั้งหน้าต่าง](../previews/class-path-redesign/portrait-scale/full-1366.jpg) · [การ์ดมือถือ](../previews/class-path-redesign/portrait-scale/cards-393.png)
+- ทดสอบคอมโพเนนต์จริงใน Chrome ที่ 1366×768, 1600×900 และ 393×780 ขอบหัวทั้ง 15 ภาพอยู่ในพื้นที่ภาพย่อ ที่ 1366×768 ความสูงหัวประมาณ 65–67 px เทียบ Assassin 66 px ไม่มี page error ไม่มีการเปลี่ยนภาพเต็มตัวหรือระบบเปลี่ยนอาชีพ · รวมส่งตรวจใน PR #45 เดิม
+
 ## งานต่อหลังเลือก
 
 - ใช้ข้อมูลอาชีพและเงื่อนไขจากเกมจริงทั้ง Warrior, Archer, Mage, Assassin, Cleric เปิดหน้าเดียวกันได้จากหน้าตัวละครและทางเข้าเส้นทางอาชีพเดิม (`ui/class-choice.ts`, `ui/class-path-page.ts`, `logic/class-path-control.ts`, `logic/novice-choice.ts`) ประสานเจ้าของไฟล์ก่อนแก้
