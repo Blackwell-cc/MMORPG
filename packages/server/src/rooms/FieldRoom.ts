@@ -172,7 +172,8 @@ import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
-import { attachBagRoom } from "../bag/bag-room.ts";
+import { attachBagRoom, type BagRoomHooks } from "../bag/bag-room.ts";
+import { attachMarketRoom } from "../market/market-gate.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
 import { attachMessageLimit } from "./message-limit.ts";
 import { checkJoinOptions, dashSeqOf, parseAttack, parseDash, parseInput, parsePickup, parseRevive, RequestMemory } from "./validate.ts";
@@ -421,20 +422,6 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     },
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
-    marketAction: (client: Client, msg: unknown) => {
-      const rt = this.runtimes.get(client.sessionId);
-      if (!rt || rt.state.disconnected) return;
-      try {
-        const state = getServices().market?.act(rt.playerId, msg, rt.state.hp > 0 && !this.exits.isFrozen(rt.playerId, this.readClock()));
-        if (state) {
-          client.send("marketState", state);
-          if (state.result) void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId);
-        }
-      } catch (error) {
-        console.error("marketAction", error);
-        this.reject(client, requestIdOf(msg), "save-error");
-      }
-    },
     mailboxAction: (client: Client, msg: unknown) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || rt.state.disconnected) return;
@@ -515,12 +502,16 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.chat = attachChatRoom(this);
     attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
     attachHotbarRoom(this); // (G2.26) จำแถบลัด
-    attachBagRoom(this, { // (G7.159 G7.161) จัดช่องและทิ้งของ
-      room: this.fieldLayout.id,
+    const hands: Pick<BagRoomHooks, "busy" | "frozen" | "loading"> = {
       busy: (sid) => this.party?.busyWith(sid),
       frozen: (id) => this.exits.isFrozen(id, this.readClock()),
       loading: (sid) => { const rt = this.runtimes.get(sid); return !!rt && this.arrival.loading(rt, this.readClock()); },
-      inventory: (id) => this.inventoryOf(id),
+    };
+    attachBagRoom(this, { ...hands, room: this.fieldLayout.id, inventory: (id) => this.inventoryOf(id) }); // (G7.159 G7.161) จัดช่องและทิ้งของ
+    attachMarketRoom(this, { // (G14.10) ตลาดโลก: ความถี่ เลเวลลงขาย ดวล แลก จอโหลด
+      ...hands,
+      refreshBag: (client, id) => void this.sendInventory(this.holderOf(id, client as Client), id),
+      reject: (client, requestId, reason) => this.reject(client as Client, requestId, reason),
     });
     this.cfg = this.fieldConfig();
     attachMessageLimit(this, { limit: this.cfg.messageLimit, mapId: this.fieldLayout.id }); // (G18.74) ก่อนมีคนเข้า

@@ -360,17 +360,10 @@ test("6b. old cancelled listings and old answers are cleared from the save", { t
   assert.ok(rows < 300, `ยังค้าง ${rows} แถวจากของชิ้นเดียว`);
 });
 
-// ---------- 7) กติกาที่รอเจ้าของเลือก ----------
+// ---------- 7) กติกา ----------
+// เลเวลลงขาย (Lv 30 เจ้าของเลือก 31 ธ.ค. ซื้อได้ทุกเลเวล) ตรวจที่ห้อง: market-abuse-room.test.ts ข้อ 2e
 
-test("7a. new characters cannot use the market to hand money to another account", { todo: "รอเจ้าของเลือก: แลกตรงต้อง Lv 30 แต่ตลาดไม่มีขั้นต่ำ · เสนอ ลงขาย Lv 30 ซื้อ Lv 10" }, async (t) => {
-  const L = lab(t), alt = await L.player("account.alt.main", "บัญชีสำรอง", 1000), main = await L.player("account.main.main", "ตัวหลัก");
-  const junk = L.act(main, { action: "sell", requestId: "s", stackId: L.put(main, ITEM.slimeJelly, 1), qty: 1, unitPrice: 1000 });
-  const id = junk.own[0]?.id;
-  const bought = id && L.act(alt, { action: "buy", requestId: "b", id, qty: 1, unitPrice: 1000 }).result!.status;
-  assert.notEqual(bought, "bought", "Lv 1 ส่ง 1,000 เหรียญให้อีกบัญชีด้วยเมือกชิ้นเดียว ผู้รับได้ 950");
-});
-
-test("7b. buying one piece at a time pays the same tax as buying the whole stack", { todo: "ภาษีปัดลงต่อครั้ง: ราคาไม่เกิน 19 ซื้อทีละชิ้นเสียภาษี 0 · เสนอคิดจากยอดสะสมของรายการนั้น" }, async (t) => {
+test("7. buying one piece at a time pays the same tax as buying the whole stack", { todo: "ภาษีปัดลงต่อครั้ง: ราคาไม่เกิน 19 ซื้อทีละชิ้นเสียภาษี 0 · เสนอคิดจากยอดสะสมของรายการนั้น" }, async (t) => {
   const L = lab(t), a = await L.player("solo-a"), b = await L.player("solo-b", "b", 5000);
   const id = L.act(a, { action: "sell", requestId: "s", stackId: L.put(a, ITEM.slimeJelly, 60), qty: 60, unitPrice: 19 }).own[0]!.id;
   for (let i = 0; i < 60; i++) assert.equal(L.act(b, { action: "buy", requestId: `b${i}`, id, qty: 1, unitPrice: 19 }).result!.status, "bought");

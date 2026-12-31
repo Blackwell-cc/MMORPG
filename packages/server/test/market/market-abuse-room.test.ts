@@ -8,6 +8,7 @@ import { ROOM_TOWN, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { MARKET_DEFAULT_FILTER, type MarketResult, type MarketState } from "@upclass/shared/market.ts";
 import { INTERACT, INTERACTION_STATE, type InteractionEvent, type Line } from "@upclass/shared/player-interaction.ts";
 import { createServer } from "../../src/app.ts";
+import { MARKET_WHY, resetMarketQuotas } from "../../src/market/market-gate.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { setServices } from "../../src/services.ts";
@@ -19,7 +20,7 @@ import { lab, same, type Lab } from "./market-lab.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Seat { sdk: SdkRoom; id: string; states: MarketState[]; talks: InteractionEvent[]; rejected: { requestId?: string; reason: string }[] }
-interface World { L: Lab; server: ColyseusTestServer; room: FieldRoom; field(key: string, coins?: number): Promise<Seat>; town(key: string, coins?: number): Promise<Seat> }
+interface World { L: Lab; server: ColyseusTestServer; room: FieldRoom; field(key: string, coins?: number, level?: number): Promise<Seat>; town(key: string, coins?: number, level?: number): Promise<Seat> }
 
 function listen(sdk: SdkRoom, id: string, p: TestPlayer = watch(sdk)): Seat {
   const seat: Seat = { sdk, id, states: [], talks: [], rejected: p.rejected as Seat["rejected"] };
@@ -42,19 +43,19 @@ async function world(t: TestContext, run: (w: World) => Promise<void>): Promise<
   const server = await bootFreePort(createServer(L.s));
   try {
     const { room } = await makeRoom(server, { slimes: [], spawn: { x: 1000, y: 800 } });
-    const ready = async (name: string, coins: number) => {
+    const ready = async (name: string, coins: number, level: number) => {
       const id = await L.player(keyOf(name), name, coins);
-      L.db.prepare("UPDATE players SET level=30 WHERE player_id=?").run(id);
+      L.db.prepare("UPDATE players SET level=? WHERE player_id=?").run(level, id);
       return id;
     };
     await run({
       L, server, room,
-      async field(key, coins = 1000) {
-        const id = await ready(key, coins), p = await join(server, room, keyOf(key), key);
+      async field(key, coins = 1000, level = 30) {
+        const id = await ready(key, coins, level), p = await join(server, room, keyOf(key), key);
         return listen(p.sdk, id, p);
       },
-      async town(key, coins = 1000) {
-        const id = await ready(key, coins);
+      async town(key, coins = 1000, level = 30) {
+        const id = await ready(key, coins, level);
         await L.s.save.setLastMap(id, TOWN_MAP_ID);
         return listen(await server.sdk.joinOrCreate(ROOM_TOWN, { playerKey: keyOf(key), name: key }), id);
       },
@@ -80,13 +81,17 @@ const answer = async (p: Seat, requestId: string, nth = 1): Promise<MarketState>
   await until(() => mine().length >= nth, `คำตอบ ${requestId}`);
   return mine()[nth - 1]!;
 };
+/** ทีละคำขอ เริ่มโควตาใหม่ทุกครั้ง (ข้อที่ลองความถี่ใช้ send ตรง ๆ) */
 const ask = async (p: Seat, raw: Record<string, unknown>): Promise<MarketState> => {
+  resetMarketQuotas();
   const id = String(raw.requestId ?? `room-${++seq}`), had = p.states.filter((s) => s.result?.requestId === id).length;
   send(p, { ...raw, requestId: id });
   return answer(p, id, had + 1);
 };
 const status = async (p: Seat, raw: Record<string, unknown>): Promise<MarketResult> => (await ask(p, raw)).result!.status;
-const last = (p: Seat) => p.talks.at(-1) as any;
+const views = (p: Seat) => p.talks.filter((e) => e.phase !== "notice");
+const last = (p: Seat) => views(p).at(-1) as any;
+const told = (p: Seat) => p.talks.filter((e) => e.phase === "notice").map((e) => (e as { text: string }).text);
 const talk = async (p: Seat, msg: object, check: () => boolean, label: string) => { p.sdk.send(INTERACT, msg); await until(check, label); };
 
 /** เปิดหน้าแลกของระหว่าง a กับ b แล้วทั้งสองฝั่งวางของ */
@@ -112,29 +117,31 @@ async function trade(a: Seat, b: Seat, left: Line[], right: Line[], coins: [numb
 }
 const REFUSED = /ไม่ได้แลก/;
 
-test("2a. listing, selling, taking back or spending what is on the table of a direct trade: the trade fails whole or moves the real goods once", async (t) => {
+// ด่านหน้าห้ามใช้ตลาดระหว่างแลก (ข้อ 2b) · ข้อนี้สั่งบัญชีตลาดตรง ๆ: ถ้าด่านหน้าพลาด ชั้นบันทึกยังกันได้เอง
+test("2a. even without the gate, listing, selling, taking back or spending what is on the table of a direct trade fails the trade whole or moves the real goods once", async (t) => {
   await world(t, async ({ L, field }) => {
     const a = await field("trade-a"), b = await field("trade-b"), c = await field("trade-c", 5000);
     const quality = { version: 1, instanceId: "traded-sword", grade: "rare", options: [{ id: "hp", value: 6 }, { id: "crit", value: 40 }] };
     const sword = L.put(a.id, ITEM.travelerSword, 1, { quality, forge: 7 }), potions = L.put(a.id, ITEM.hpPotionM, 10);
     const line = { itemTypeId: ITEM.travelerSword, qty: 1, stackId: sword };
     const items = L.items(), money = L.money();
+    const direct = (p: Seat, raw: Record<string, unknown>) => L.act(p.id, { ...raw, requestId: `direct-${++seq}` }).result!.status;
     const owners = () => L.db.prepare("SELECT player_id FROM item_stacks WHERE stack_id=?").all(sword).map((r) => r.player_id);
 
     // ก. ลงขายดาบที่วางอยู่ แล้วทั้งคู่กดตกลง
     let deal = await trade(a, b, [line], [], [0, 500]);
-    assert.equal(await status(a, { action: "sell", stackId: sword, qty: 1, unitPrice: 900 }), "listed");
+    assert.equal(direct(a, { action: "sell", stackId: sword, qty: 1, unitPrice: 900 }), "listed");
     assert.match(await deal.both(), REFUSED);
     assert.deepEqual([owners(), L.coins(a.id), L.coins(b.id), same(items, L.items()), L.money()], [[], 1000, 1000, [], money]);
 
     // ข. ยกเลิกรับคืน แล้ววางใหม่ มีคนที่สามซื้อไปจากตลาดระหว่างที่หน้าแลกยังเปิด
     let own = L.s.market.act(a.id, { action: "list" })!.own[0]!;
-    assert.equal(await status(a, { action: "cancel", id: own.id }), "cancelled");
+    assert.equal(direct(a, { action: "cancel", id: own.id }), "cancelled");
     nextTrade();
     deal = await trade(a, b, [line], [], [0, 500]);
-    assert.equal(await status(a, { action: "sell", stackId: sword, qty: 1, unitPrice: 900 }), "listed");
+    assert.equal(direct(a, { action: "sell", stackId: sword, qty: 1, unitPrice: 900 }), "listed");
     own = L.s.market.act(a.id, { action: "list" })!.own[0]!;
-    assert.equal(await status(c, { action: "buy", id: own.id, qty: 1, unitPrice: 900 }), "bought");
+    assert.equal(direct(c, { action: "buy", id: own.id, qty: 1, unitPrice: 900 }), "bought");
     assert.match(await deal.both(), REFUSED);
     assert.deepEqual([owners(), L.coins(a.id), L.coins(b.id), L.coins(c.id)], [[c.id], 1000, 1000, 4100]);
     assert.deepEqual([same(items, L.items()), L.money()], [[], money - 45]);
@@ -143,52 +150,60 @@ test("2a. listing, selling, taking back or spending what is on the table of a di
     nextTrade();
     const jars = { itemTypeId: ITEM.hpPotionM, qty: 10 };
     deal = await trade(a, b, [jars], [], [0, 100]);
-    assert.equal(await status(a, { action: "sell", stackId: potions, qty: 4, unitPrice: 5 }), "listed");
+    assert.equal(direct(a, { action: "sell", stackId: potions, qty: 4, unitPrice: 5 }), "listed");
     assert.match(await deal.both(), REFUSED);
     nextTrade();
     deal = await trade(a, b, [{ ...jars, qty: 6 }], [], [0, 100]);
     own = L.s.market.act(a.id, { action: "list" })!.own[0]!;
-    assert.equal(await status(a, { action: "cancel", id: own.id }), "cancelled");
+    assert.equal(direct(a, { action: "cancel", id: own.id }), "cancelled");
     assert.equal(await deal.both(), "แลกเปลี่ยนสำเร็จ");
     assert.deepEqual([L.bag(a.id).map((s) => s.qty), L.bag(b.id).map((s) => s.qty), L.coins(a.id), L.coins(b.id)], [[4], [6], 1100, 900]);
 
     // ง. ฝั่งที่วางเงินเอาเงินไปซื้อของในตลาดก่อนกดตกลง
     const herb = L.put(c.id, ITEM.slimeJelly, 1);
-    assert.equal(await status(c, { action: "sell", stackId: herb, qty: 1, unitPrice: 850 }), "listed");
+    assert.equal(direct(c, { action: "sell", stackId: herb, qty: 1, unitPrice: 850 }), "listed");
     nextTrade();
     deal = await trade(a, b, [{ ...jars, qty: 4 }], [], [0, 800]);
     own = L.s.market.act(c.id, { action: "list" })!.own[0]!;
-    assert.equal(await status(b, { action: "buy", id: own.id, qty: 1, unitPrice: 850 }), "bought");
+    assert.equal(direct(b, { action: "buy", id: own.id, qty: 1, unitPrice: 850 }), "bought");
     assert.match(await deal.both(), REFUSED);
     assert.deepEqual([L.coins(a.id), L.coins(b.id), L.bag(a.id)[0]!.qty], [1100, 50, 4]);
     assert.deepEqual(L.twins(), []);
   });
 });
 
-test("2b. confirming a trade and listing the same goods in the same instant, 12 rounds: one of them wins, never both", async (t) => {
+test("2b. while a direct trade is open the market only shows, whichever message comes first, and the trade still goes through once", async (t) => {
   await world(t, async ({ L, field }) => {
-    const a = await field("race-a"), b = await field("race-b"), won = { market: 0, trade: 0 };
-    for (let i = 0; i < 12; i++) {
+    const a = await field("race-a"), b = await field("race-b");
+    const lot = L.act(b.id, { action: "sell", requestId: "lot", stackId: L.put(b.id, ITEM.hpPotionM, 5), qty: 5, unitPrice: 1 }).own[0]!.id;
+    for (let i = 0; i < 9; i++) {
       nextTrade();
+      resetMarketQuotas();
       const stackId = L.put(a.id, ITEM.travelerSword, 1), items = L.items(), money = L.money();
       const deal = await trade(a, b, [{ itemTypeId: ITEM.travelerSword, qty: 1, stackId }], [], [0, 10]);
+      if (i === 0) {
+        assert.equal(await status(a, { action: "buy", id: lot, qty: 1, unitPrice: 1 }), "unavailable");
+        assert.equal(await status(b, { action: "cancel", id: lot }), "unavailable");
+        assert.deepEqual([told(a), told(b)], [[MARKET_WHY.trading], [MARKET_WHY.trading]]);
+        const n = a.states.length;
+        a.sdk.send("marketAction", { action: "list", filter: MARKET_DEFAULT_FILTER });
+        await until(() => a.states.length > n, "ดูรายการได้ระหว่างแลก");
+        assert.equal(a.states.at(-1)!.total, 1);
+        resetMarketQuotas();
+      }
       const sell = () => send(a, { action: "sell", stackId, qty: 1, unitPrice: 5, requestId: `race-${i}` });
       if (i % 3 === 0) sell();
       if (i % 3 === 2) { deal.confirm(b); await until(() => last(a).confirmed?.[1] === true, "b ตกลงก่อน"); }
       deal.confirm(a);
       if (i % 3 !== 0) sell(); // ข้อความติดกันบนสายเดียว
       if (i % 3 !== 2) deal.confirm(b);
-      const listed = (await answer(a, `race-${i}`)).result!.status === "listed";
+      const got = (await answer(a, `race-${i}`)).result!.status;
       await until(() => last(a)?.phase === "end" && last(b)?.phase === "end", "จบการแลก");
-      const traded = last(a).text === "แลกเปลี่ยนสำเร็จ";
-      assert.ok(listed !== traded, `รอบ ${i}: listed=${listed} traded=${traded}`);
-      won[listed ? "market" : "trade"]++;
+      assert.ok(got === "unavailable" || got === "invalid-item", `รอบ ${i}: ${got}`);
+      assert.equal(last(a).text, "แลกเปลี่ยนสำเร็จ");
       assert.deepEqual([same(items, L.items()), L.money(), L.twins()], [[], money, []]);
-      if (listed) assert.equal(await status(a, { action: "cancel", id: L.s.market.act(a.id, { action: "list" })!.own[0]!.id }), "cancelled");
-      assert.equal(L.bag(traded ? b.id : a.id).filter((x) => x.stackId === stackId).length, 1);
+      assert.equal(L.bag(b.id).filter((x) => x.stackId === stackId).length, 1);
     }
-    assert.ok(won.market > 0 && won.trade > 0, JSON.stringify(won));
-    t.diagnostic(`ตลาดได้ก่อน ${won.market} รอบ แลกได้ก่อน ${won.trade} รอบ`);
   });
 });
 
@@ -224,20 +239,53 @@ test("2c. fallen, changing map or disconnected: nothing can be listed, bought or
   });
 });
 
-// ทิ้งของถูกห้ามตอนดวลและตอนจอโหลด แต่ตลาดไม่ห้าม: ของไม่ซ้ำ แค่กติกาไม่ตรงกัน · ถ้าเลือกห้าม ให้เปลี่ยนที่คาดเป็น unavailable
-test("2d. during a duel and behind the loading screen the market still works, and still moves everything exactly once", async (t) => {
+test("2d. during a duel and behind the loading screen nothing can be listed, bought or taken back, looking still works, and the player is told why", async (t) => {
   await world(t, async ({ L, room, field }) => {
     const a = await field("duel-a"), b = await field("duel-b"), stackId = L.put(a.id, ITEM.hpPotionM, 9);
-    const items = L.items(), money = L.money();
-    await talk(a, { action: "invite", kind: "duel", targetId: b.id }, () => last(b)?.phase === "invite", "คำเชิญ");
-    await talk(b, { action: "accept", id: last(b).id }, () => last(a)?.phase === "duel", "เริ่มดวล");
     assert.equal(await status(a, { action: "sell", stackId, qty: 3, unitPrice: 7 }), "listed");
     const id = L.s.market.act(a.id, { action: "list" })!.own[0]!.id;
-    assert.equal(await status(b, { action: "buy", id, qty: 2, unitPrice: 7 }), "bought");
+    const refused = async (why: string, left: number) => {
+      const before = [L.items(), L.money()] as const;
+      const from = [told(a).length, told(b).length];
+      assert.equal(await status(a, { action: "sell", stackId, qty: 1, unitPrice: 7 }), "unavailable");
+      assert.equal(await status(a, { action: "cancel", id }), "unavailable");
+      const seen = await ask(b, { action: "buy", id, qty: 1, unitPrice: 7 });
+      assert.deepEqual([seen.result!.status, seen.total, seen.listings[0]!.qty], ["unavailable", 1, left]);
+      await until(() => told(b).length > from[1]!, "บอกเหตุผล");
+      assert.deepEqual([told(a).slice(from[0]), told(b).slice(from[1])], [[why, why], [why]]);
+      assert.deepEqual([same(before[0], L.items()), L.money()], [[], before[1]]);
+    };
     const loading = mock.method((room as any).arrival, "loading", () => true);
-    assert.equal(await status(b, { action: "buy", id, qty: 1, unitPrice: 7 }), "bought");
+    await refused(MARKET_WHY.loading, 3);
     loading.mock.restore();
-    assert.deepEqual([same(items, L.items()), L.money(), L.bag(a.id)[0]!.qty, L.bag(b.id)[0]!.qty, L.coins(b.id)], [[], money, 6, 3, 1000 - 21]);
+    await talk(a, { action: "invite", kind: "duel", targetId: b.id }, () => last(b)?.phase === "invite", "คำเชิญ");
+    assert.equal(await status(b, { action: "buy", id, qty: 1, unitPrice: 7 }), "bought", "คำเชิญที่ยังไม่ตอบไม่กันตลาด");
+    await talk(b, { action: "accept", id: last(b).id }, () => last(a)?.phase === "duel", "เริ่มดวล");
+    await refused(MARKET_WHY.duel, 2);
+  });
+});
+
+test("2e. listing needs Lv 30, in the field and in town; buying, looking and taking back do not", async (t) => {
+  await world(t, async ({ L, room, field, town, server }) => {
+    const owner = await L.player("shop-owner");
+    const lot = L.act(owner, { action: "sell", requestId: "lot", stackId: L.put(owner, ITEM.hpPotionM, 50), qty: 50, unitPrice: 1 }).own[0]!.id;
+    for (const where of ["field", "town"] as const) {
+      const p = await (where === "field" ? field : town)(`young-${where}`, 1000, 29), stackId = L.put(p.id, ITEM.hpPotionM, 5);
+      const sell = { action: "sell", stackId, qty: 2, unitPrice: 5 };
+      const before = L.items();
+      assert.equal(await status(p, sell), "unavailable", where);
+      await until(() => told(p).length === 1, "บอกเหตุผล");
+      assert.deepEqual([told(p), same(before, L.items())], [["ลงขายได้ตั้งแต่ Lv 30 ขึ้นไป"], []]);
+      assert.equal(await status(p, { action: "buy", id: lot, qty: 1, unitPrice: 1 }), "bought");
+      const place = (where === "field" ? room : server.getRoomById(p.sdk.roomId)) as any, state = place.runtimes.get(p.sdk.sessionId).state;
+      state.level = 30;
+      assert.equal(await status(p, sell), "listed", where);
+      state.level = 29;
+      assert.equal(await status(p, { action: "cancel", id: L.s.market.act(p.id, { action: "list" })!.own[0]!.id }), "cancelled");
+      assert.equal(told(p).length, 1);
+    }
+    const first = await field("young-one", 1000, 1);
+    assert.equal(await status(first, { action: "buy", id: lot, qty: 1, unitPrice: 1 }), "bought");
   });
 });
 
@@ -246,13 +294,13 @@ test("3a. the same request sent again, after a reconnect, from a second page and
     const seller = await L.player("shop-owner"), b = await field("again-b");
     const lot = L.act(seller, { action: "sell", requestId: "lot", stackId: L.put(seller, ITEM.hpPotionM, 50), qty: 50, unitPrice: 10 }).own[0]!.id;
     const buy = { action: "buy", id: lot, qty: 3, unitPrice: 10, requestId: "again-1" };
-    for (let i = 0; i < 5; i++) send(b, buy);
-    await answer(b, "again-1", 5);
+    for (let i = 0; i < 5; i++) assert.equal(await status(b, buy), "bought");
     assert.deepEqual([L.coins(b.id), L.bag(b.id)[0]!.qty], [970, 3]);
 
     // หลุดทันทีหลังส่ง ยังไม่ได้คำตอบ แล้วต่อที่นั่งเดิมส่งซ้ำ
     const lost = { ...buy, requestId: "again-2" }, token = b.sdk.reconnectionToken;
     (b.sdk as any).reconnection.enabled = false;
+    resetMarketQuotas();
     send(b, lost);
     await b.sdk.leave(false);
     await until(() => (room as any).runtimes.get(b.sdk.sessionId)?.state.disconnected === true, "หลุด");
@@ -284,6 +332,7 @@ test("3b. one in the field and one in town press buy on the last piece together,
     const won = { a: 0, b: 0 };
     for (let i = 0; i < 20; i++) {
       const id = L.act(seller, { action: "sell", requestId: `lot-${i}`, stackId: L.put(seller, ITEM.travelerSword, 1), qty: 1, unitPrice: 100 }).own[0]!.id;
+      resetMarketQuotas();
       const money = L.money(), first = i % 2 ? [a, b] : [b, a];
       const ids = first.map((p) => send(p, { action: "buy", id, qty: 1, unitPrice: 100 }));
       const got = await Promise.all(first.map((p, k) => answer(p, ids[k]!).then((s) => s.result!.status)));
@@ -313,17 +362,83 @@ test("4d. odd numbers sent through a real connection: refused, the room keeps ru
   });
 });
 
-// วัด 31 ธ.ค. บนคอมเจ้าของ (ของในตลาด 500 กระเป๋า 100 ช่อง · รวมเวลาฝั่งผู้เล่นจำลองในโปรเซสเดียวกัน):
-//   ดูรายการ 200 ครั้งรวด = เกมค้าง 0.9 วินาที · 900 ครั้งรวด = 3.5 วินาที · จดหมาย 200 ครั้ง = 0.08 วินาที
-test("6c. one player's flood of market messages is limited before it can hold up the room", { todo: "มีแค่ตัวจำกัดรวม 200 ข้อความต่อวินาที ก้อนละ 1000 · เสนอถังแยกของตลาดต่อผู้เล่น: ดูรายการ 4 ต่อวินาที (ก้อน 10) ลงขาย ซื้อ ยกเลิก 2 ต่อวินาที (ก้อน 5) เกินแล้วตอบ unavailable โดยไม่แตะเซฟ" }, async (t) => {
+/** นับครั้งที่ห้องเปิดบัญชีตลาดจริง */
+const counted = (L: Lab) => { const act = mock.method(L.s.market, "act"); return () => act.mock.callCount(); };
+const look = (p: Seat, filter: object) => p.sdk.send("marketAction", { action: "list", filter: { ...MARKET_DEFAULT_FILTER, ...filter } });
+
+test("6c. 900 requests at once: a handful reach the save, the last page asked for still arrives, and the room keeps running", async (t) => {
   await world(t, async ({ L, field }) => {
-    const p = await field("flood-a");
-    const from = performance.now();
-    for (let i = 0; i < 200; i++) p.sdk.send("marketAction", { action: "list", filter: MARKET_DEFAULT_FILTER });
-    const end = await ask(p, { action: "cancel", id: "nothing" });
-    assert.ok(end.result);
-    const answered = p.states.length - 1;
-    t.diagnostic(`ส่ง 200 ครั้งรวด ห้องตอบครบ ${answered} ครั้งใน ${Math.round(performance.now() - from)} ms (ตลาดว่าง กระเป๋าว่าง)`);
-    assert.ok(answered <= 60, `ตอบ ${answered} จาก 200`);
+    const seller = await L.player("shop-owner"), p = await field("flood-a"), stackId = L.put(p.id, ITEM.slimeJelly, 9);
+    for (let i = 0; i < 5; i++) L.act(seller, { action: "sell", requestId: `l${i}`, stackId: L.put(seller, ITEM.hpPotionM, 1), qty: 1, unitPrice: 1 });
+    resetMarketQuotas();
+    const calls = counted(L), from = performance.now(), n = p.states.length;
+    for (let i = 1; i <= 900; i++) look(p, { minLevel: i });
+    await until(() => p.states.at(-1)?.filter.minLevel === 900, "ได้หน้าสุดท้ายที่ขอ");
+    const took = performance.now() - from;
+    assert.ok(calls() <= 6 && p.states.length - n === calls(), `อ่านบัญชี ${calls()} ครั้ง ตอบ ${p.states.length - n}`);
+    assert.ok(took < 1500, `${Math.round(took)} ms`);
+
+    // ทำรายการรัว: ผ่านสองครั้ง ที่เหลือไม่แตะบัญชี รหัสล่าสุดได้คำตอบเดียว บอกให้ลองอีกครั้ง
+    resetMarketQuotas();
+    const was = calls(), rows = () => Number(L.db.prepare("SELECT count(*) n FROM market_listings").get()!.n), had = rows();
+    for (let i = 0; i < 100; i++) send(p, { action: "sell", stackId, qty: 1, unitPrice: 3, requestId: `spam-${i}` });
+    assert.equal((await answer(p, "spam-99")).result!.status, "unavailable");
+    await until(() => told(p).length === 1, "บอกเหตุผล");
+    assert.deepEqual([rows() - had, calls() - was, told(p)], [2, 3, [MARKET_WHY.fast]]);
+    assert.equal(p.states.filter((x) => x.result?.requestId.startsWith("spam-")).length, 3);
+    t.diagnostic(`900 ครั้งรวด: อ่านบัญชี ${was} ครั้ง หน้าสุดท้ายมาใน ${Math.round(took)} ms`);
+  });
+});
+
+test("6d. turning pages and searching at human speed is answered at once; faster clicks wait about a quarter of a second", async (t) => {
+  await world(t, async ({ field }) => {
+    const p = await field("quick-a"), waits: number[] = [];
+    resetMarketQuotas();
+    for (let i = 1; i <= 12; i++) {
+      const from = performance.now();
+      look(p, { minLevel: i });
+      await until(() => p.states.at(-1)?.filter.minLevel === i, `หน้า ${i}`);
+      waits.push(Math.round(performance.now() - from));
+    }
+    assert.ok(Math.max(...waits.slice(0, 4)) < 150 && Math.max(...waits) < 450, waits.join(" "));
+    t.diagnostic(`กดต่อทันทีที่ได้คำตอบ 12 ครั้ง: ${waits.join(" ")} ms`);
+  });
+});
+
+test("6e. a reconnect, a second page and the other room share one allowance", async (t) => {
+  await world(t, async ({ L, room, server, field }) => {
+    const seller = await L.player("shop-owner"), b = await field("quota-b");
+    const lot = L.act(seller, { action: "sell", requestId: "lot", stackId: L.put(seller, ITEM.hpPotionM, 50), qty: 50, unitPrice: 1 }).own[0]!.id;
+    const buy = (requestId: string) => ({ action: "buy", id: lot, qty: 1, unitPrice: 1, requestId });
+    // หยุดนาฬิกาของโควตา: ถังไม่เติม จึงเห็นว่าที่นั่งใหม่ไม่ได้โควตาใหม่ ไม่ว่าเครื่องช้าแค่ไหน
+    resetMarketQuotas();
+    const real = performance.now.bind(performance), stopped = real();
+    const clock = mock.method(performance, "now", () => stopped);
+    send(b, buy("q1"));
+    send(b, buy("q2"));
+    await answer(b, "q2");
+    const token = b.sdk.reconnectionToken;
+    (b.sdk as any).reconnection.enabled = false;
+    await b.sdk.leave(false);
+    await until(() => (room as any).runtimes.get(b.sdk.sessionId)?.state.disconnected === true, "หลุด");
+    const back = listen(await server.sdk.reconnect(token), b.id);
+    await until(() => (room as any).runtimes.get(back.sdk.sessionId)?.state.disconnected === false, "ต่อใหม่");
+    send(back, buy("q3"));
+    const second = await join(server, room, keyOf("quota-b"), "quota-b"), page2 = listen(second.sdk, b.id, second);
+    send(page2, buy("q4"));
+    await sleep(60);
+    await second.sdk.leave();
+    await until(() => room.state.players.size === 0, "ออกจากทุ่ง");
+    await L.s.save.setLastMap(b.id, TOWN_MAP_ID);
+    const inTown = listen(await server.sdk.joinOrCreate(ROOM_TOWN, { playerKey: keyOf("quota-b"), name: "quota-b" }), b.id);
+    send(inTown, buy("q5"));
+    await sleep(60);
+    assert.equal(L.coins(b.id), 998, "ซื้อได้แค่สองครั้งแรก");
+    clock.mock.restore();
+    assert.equal((await answer(inTown, "q5")).result!.status, "unavailable");
+    assert.equal(L.coins(b.id), 998);
+    await sleep(600);
+    send(inTown, buy("q6"));
+    assert.equal((await answer(inTown, "q6")).result!.status, "bought");
   });
 });

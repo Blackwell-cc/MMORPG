@@ -125,6 +125,7 @@ import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, pageBox, shortcutCe
 import { paintArrow } from "../world/archer-art.ts";
 import { drawMiniNpc } from "./mini-npc.ts";
 import { answerBoxOpen } from "../../logic/notice-layer.ts";
+import { raiseOverMarket } from "../../ui/notice-over-market.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
 
 /** แผงที่วาดด้วย canvas ยึดจุดหนึ่งบนจอ ขยายด้วย CSS transform และตั้งความละเอียด canvas ตามสเกลจริง */
@@ -1417,6 +1418,7 @@ export class ArtHud implements HudView {
   /** (G8.37) กล่องที่ต้องตอบเปิดอยู่ (ยืนยัน ชวนเข้าปาร์ตี้ …): ข้อความลงไปชั้น HUD ใต้หน้าต่าง ไม่ทับกล่องนั้น · ตรวจเฉพาะตอนมีข้อความ */
   private orderNotices(): void {
     this.noticeLayer.classList.toggle("ahud-under", answerBoxOpen(document));
+    raiseOverMarket(this.noticeLayer); // (G14.10)
   }
 
   update(_now: number, width: number, height: number): void {
