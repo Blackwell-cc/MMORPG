@@ -9,6 +9,7 @@ export type BetaEvent =
   | "join-rejected"
   | "files-bulk"
   | "leave"
+  | "last-visit" // (G18.117) การเล่นครั้งก่อนจบอย่างไร ตามที่หน้าเกมบอก · beta/connections.ts
   | "drop"
   | "reconnect"
   | "message-error"
