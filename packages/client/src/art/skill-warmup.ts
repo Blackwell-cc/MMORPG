@@ -17,6 +17,8 @@ import type { WorldImages } from "./world/assets.ts";
 import { ATTACK, paintBlade, paintBladeEdge, paintCharge, paintSparks, paintWarriorGround } from "./world/codex/painters.js";
 import { toDemo, UNIT } from "./world/units.ts";
 import { makeAction, WarriorView } from "./world/warrior.ts";
+import { drawFiltered } from "./world/filter-plate.ts";
+import { BODY_REACH } from "./world/player-reach.ts";
 import { RIG_ON, type RigArt } from "./world/warrior-rig.ts";
 import { NOVICE_STRIKES, STRIKES, warmStrikeSounds, type StrikeDef } from "./world/warrior-strikes.ts";
 import { WARRIOR_GUARD } from "@upclass/shared/data/warrior.ts";
@@ -128,6 +130,8 @@ export function skillWarmSteps(img: WorldImages | undefined, cx: number, cy: num
   }
   return steps;
 }
+
+const BODY_BOX = { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
 
 /** filter ตอนตัวเราสะดุ้ง (world.ts drawPlayer: < 0.038 s brightness · หลังจากนั้น sepia ตามแรงสะดุ้ง) */
 export const HURT_FILTERS = ["brightness(1.56)", "sepia(0.3) saturate(1.6) hue-rotate(329deg)"] as const;
@@ -303,8 +307,8 @@ function rigWarmSteps(img: WorldImages, cx: number, cy: number, calm: boolean): 
             ctx.save();
             ctx.translate(p.x, p.y);
             ctx.rotate(0.1);
-            ctx.filter = filter;
-            p.draw(ctx, img, { type: "idle" }, now, 0, 0, calm);
+            // (G18.118) ทางเดียวกับ world.drawWarrior: ตัดกรอบเท่าระยะเอื้อมของตัว ไม่ให้ทุกชิ้นเปิดชั้นเต็มแคนวาส
+            drawFiltered(ctx, filter, BODY_BOX, (c) => p.draw(c, img, { type: "idle" }, now, 0, 0, calm));
             ctx.restore();
           }
         }

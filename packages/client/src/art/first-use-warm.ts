@@ -23,6 +23,7 @@ import { firstWarmMode, firstWarmOff, warmFrameJobs, WARM_FRAME_JOBS, WARM_FRAME
 import { worldImages, type WorldImages } from "./world/assets.ts";
 import { ellipse, makeLootPainters, paintAscension, paintNumbers, paintSlamImpact, paintSlamWarning, paintSparks, paintWarriorHurt, SKY_START } from "./world/codex/painters.js";
 import { DropGlowPainter, type DropTier } from "./world/drop-glow.ts";
+import { clipLayers } from "./world/filter-plate.ts";
 import { ForestView } from "./world/forest-view.ts";
 import { SLIME_ART_SCALE, SlimeView } from "./world/slime.ts";
 import { UNIT } from "./world/units.ts";
@@ -165,6 +166,8 @@ export function filteredImageJobs(): WarmJob<WarmStage>[] {
         for (const alpha of [1, 0.5]) {
           for (const clip of [false, true]) {
             c.save();
+            // (G18.118) 128 ชิ้นต่อเฟรม: ชั้นของ filter เล็กเท่าชิ้น ไม่ใช่เต็มแคนวาส
+            clipLayers(c, { left: x - 2, top: y - 2, right: x + 10, bottom: y + 10 });
             if (clip) {
               c.beginPath();
               c.rect(x, y, 6, 6);
