@@ -2,6 +2,7 @@ import type { GrowthView } from "../view/renderer.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el } from "./town-panels.ts";
 import { careerStyle } from "./warrior-career-style.ts";
+import { careerSize } from "../logic/career-size.ts";
 import { NOT_OPEN, classIsOpen, notOpenText } from "../logic/class-path.ts";
 
 /** (G5.90) ที่วาดของการเลือกอาชีพบนแถบล่างของแผนผัง */
@@ -106,10 +107,10 @@ export abstract class CareerDialog<Job extends { id: string }> {
   layout() {
     if (!this.isOpen) return;
     // Keep the exact 1500 × 876 board proportions on wide screens. Narrow screens reflow in CSS.
-    const scale = Math.min(1, (innerWidth - 32) / 1500, (innerHeight - 32) / 876);
-    const compact = scale < 0.67;
+    // (G15.69) sits in the middle of the screen instead of filling it
+    const { compact, zoom } = careerSize(innerWidth, innerHeight);
     this.sheet.classList.toggle("wc-compact", compact);
-    this.sheet.style.zoom = String(compact ? 1 : scale);
+    this.sheet.style.zoom = String(zoom);
   }
 
   open(focus?: Job["id"]) {

@@ -374,7 +374,7 @@ export function meadowCrowdPlans(): { id: string; def: MonsterTypeDef; home: { x
       const def = meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS);
       return { id: `band-${site.id}`, def: { ...def, wanderRadius: Math.min(def.wanderRadius, MEADOW_PACK_RULES.wander) }, home: { x: site.x, y: site.y } };
     }),
-    // (G6.100) ตัวเดี่ยวและคู่ (band-l…) เดินเล่น MEADOW_LOOSE_RULES.wander · ทุ่งใบอ่อนไม่มีกติกาฝูง loose จึงต่างแค่ระยะเดินเล่น
+    // (G6.100) ตัวเดี่ยวและคู่ (band-l…) เดินเล่น MEADOW_LOOSE_RULES.wander · loose เกิดใหม่ทีละตัว (pack-return.ts)
     ...MEADOW_LOOSE_SITES.map((site) => ({
       id: `band-${site.id}`,
       def: { ...meadowSiteDef(site, MEADOW_CROWD_RESPAWN_MS), wanderRadius: MEADOW_LOOSE_RULES.wander, loose: true as const },
