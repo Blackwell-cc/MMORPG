@@ -250,3 +250,53 @@ test('Roots scale by rank, never hit a replacement, and only wave four gets a fu
   m.alive=true;m.spawnSeq++
   assert.equal(beat(3),undefined)
 })
+
+import {sharedRanks,legacyStats,legacyHit,unseal,unsealed} from './rules.mjs'
+test('each shared passive needs its own Archer prerequisite, seal needs any elemental passive',()=>{
+  const all=[5,5,5],none=[4,0,4]
+  assert.deepEqual(sharedRanks(null,all,all,all),{eye:5,pierce:5,seal:5})
+  assert.deepEqual(sharedRanks({eye:4},all,all,none),{eye:4,pierce:0,seal:0})
+  assert.deepEqual(sharedRanks(null,[4,5,5],all,[0,5,0]),{eye:0,pierce:0,seal:5})
+  assert.deepEqual(sharedRanks(null,[5,0,4],all,all),{eye:5,pierce:0,seal:0})
+  assert.deepEqual(sharedRanks(null,all,none,none),{eye:0,pierce:0,seal:0})
+})
+test('critical power uses pre-hit fractures on the same spawn and shooter only',()=>{
+  const rt={},m=mob('slime',0,0),ranks={eye:5,pierce:5}
+  mark(rt,m,0);mark(rt,m,20)
+  assert.equal(legacyStats(rt,m,30,ranks).critPower,0)
+  mark(rt,m,50)
+  assert.deepEqual(legacyStats(rt,m,60,ranks),{crit:.05,critPower:.15,pen:0,atk:1})
+  assert.equal(legacyStats({},m,70,ranks).critPower,0)
+  assert.equal(legacyStats(rt,m,5050,ranks).critPower,0)
+  m.spawnSeq++
+  assert.equal(legacyStats(rt,m,80,ranks).critPower,0)
+})
+test('fourth accepted set adds one fracture and a four second personal armor window',()=>{
+  const rt={},m=mob('slime',0,0),ranks={eye:5,pierce:5}
+  for(let i=1;i<=4;i++){
+    const hit={damage:25,huntMark:{count:i,bonusPct:i===4?100:0}}
+    legacyHit(rt,m,i,hit,{},false,5,0)
+    assert.equal(stacks(rt,m,i),i===4?1:0)
+  }
+  assert.equal(legacyStats(rt,m,4003,ranks).pen,15)
+  assert.equal(legacyStats({},m,4003,ranks).pen,0)
+  assert.equal(legacyStats(rt,m,4004,ranks).pen,0)
+})
+test('seal counts successful normal shots once per cast, respects expiry, does not mark a corpse',()=>{
+  assert.deepEqual(unseal(1,1),{atk:8,speed:5,shots:0,until:8001})
+  assert.equal(unseal(6,0),undefined)
+  const rt={drakeSeal:unseal(5,0)},m=mob('slime',0,0)
+  const land=(at,cast={},flags={},basic=true)=>legacyHit(rt,m,at,{damage:25,...flags},cast,basic,5,0)
+  assert.deepEqual(rt.drakeSeal,{atk:20,speed:15,shots:0,until:12000})
+  const cast={}
+  land(1,cast);land(2,cast);land(3,{}, {dodged:true});land(4,{},{},false);land(5,{},{damage:0})
+  assert.equal(rt.drakeSeal.shots,1)
+  land(6);land(7)
+  assert.equal(stacks(rt,m,8),1)
+  land(8);land(9);land(10,{}, {killed:true})
+  assert.equal(stacks(rt,m,10),1)
+  assert.equal(legacyStats(rt,m,11999,{eye:0,pierce:0}).atk,1.2)
+  land(12000)
+  assert.equal(unsealed(rt,12000),undefined)
+  assert.equal(rt.drakeSeal.shots,0)
+})

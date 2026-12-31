@@ -133,7 +133,7 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
   seat.send = (type: any, msg: any, ...rest: any[]) => {
     if (type === S2C.inventory) bag = msg.stacks ?? msg.items;
     if (type === S2C.useItemResult) { if (msg.ok) log.potions[msg.itemTypeId] = (log.potions[msg.itemTypeId] ?? 0) + 1; }
-    if (type === S2C.rejected) { const k = `${lastSkill.get(msg.requestId) ?? "?"}: ${msg.reason}`; log.rejected[k] = (log.rejected[k] ?? 0) + 1; const id = lastSkill.get(msg.requestId); if (id && id !== "basic") auto?.refused(id); }
+    if (type === S2C.rejected) { const k = `${lastSkill.get(msg.requestId) ?? "?"}: ${msg.reason}`; log.rejected[k] = (log.rejected[k] ?? 0) + 1; const id = lastSkill.get(msg.requestId); if (id && id !== "basic") auto?.refused(id, msg.reason); }
     return send(type, msg, ...rest);
   };
   const { ClickMover } = await client("logic/click-move"), { collisionFor } = await client("logic/map-collision"), { AutoControl } = await client("scenes/auto-control");
@@ -141,7 +141,7 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
   const walk = new ClickMover({ radius: PLAYER.bodyRadius });
   const layout = MAP_LAYOUTS[bossDef.mapId]!;
   walk.setWorld(collisionFor(bossDef.mapId, layout));
-  let route: { id: string; x: number; y: number; until: number } | undefined, seq = 0, input = { x: 0, y: 0 }, lastArcher: string | undefined, castUntil = 0;
+  let route: { id: string; x: number; y: number; until: number } | undefined, seq = 0, input = { x: 0, y: 0 }, castUntil = 0;
   const clericReady = new Map<string, number>();
   const ranks: Record<string, number> = { ...skillRanksOf(build.skills, CLASS_SKILLS[build.job].book.values()) };
   const actives = Object.keys(ranks).filter((id) => ranks[id]! > 0 && skillOf(id)?.kind !== "passive");
@@ -210,7 +210,6 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
     if (rangedTrial(me)) {
       if (order.skill && classOfSkill(order.skill) === "cleric" && castCleric(order.skill, t)) return true;
       const skill = order.skill && classOfSkill(order.skill) !== "cleric" && rangedReady(order.skill) ? order.skill : undefined;
-      if (skill && me.archerTrial) lastArcher = skill;
       if (skill) castUntil = clock() + 1300;
       return fire({ kind: skill ? "skill" : "basic", ...(skill ? { skillId: skill } : {}), targetId: t.id, aimX: t.x, aimY: t.y });
     }
@@ -231,7 +230,7 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
     read: () => ({ state: (room as any).state, me: rt()?.state, ranks, bag, mp: rt()?.growth.mp, maxMp: rt()?.growth.maxMp ?? 0, connected: true, blocked: false, serverNow: clock() }),
     available: (id: string) => (rt().skillReadyAt.get(id) ?? 0) <= clock() + 80,
     rangedSkillReady: rangedReady, offCooldown: cooled, feet: () => rt()?.state && { x: rt().state.x, y: rt().state.y }, requested: (id: string) => asked.has(id),
-    lastArcherSkill: () => lastArcher, castBusy: () => clock() < castUntil, cancel: () => { walk.cancel("replaced", undefined, clock()); route = undefined; }, act,
+    castBusy: () => clock() < castUntil, cancel: () => { walk.cancel("replaced", undefined, clock()); route = undefined; }, act,
   });
   let using = false, nextUse = 0;
   const on = <T,>(f: () => T): T => { g.localStorage = store; return f(); };

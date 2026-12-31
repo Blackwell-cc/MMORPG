@@ -25,6 +25,29 @@ export interface MonsterPackRule {
    * เร็วสุดไม่เกิน RUSH_SPEED_CAP ผู้เล่นจึงเดินหนีทันเสมอ · ไม่ตั้ง = 1
    */
   rush?: number;
+  /** (G6.157 เจ้าของสั่ง 31 ธ.ค.) ไม่เข้าตีก่อนเลย ไล่เฉพาะคนที่ตีมันก่อน (ทุ่งใบอ่อน) · ไม่ดูระยะเห็นของมอนแต่ละชนิดด้วย */
+  calm?: true;
+  /** (G6.157) เลเวลมอนเกิน SIGHT_LEVELS.from ไปหนึ่งเลเวล เห็นผู้เล่นไกลขึ้นเท่านี้ (พิกเซล) · ไม่ตั้ง = เท่ากันทุกเลเวล */
+  sightPerLevel?: number;
+  /** (G6.157) แบบเดียวกัน: ไล่ตามไกลขึ้นเท่านี้ก่อนเลิก (บวกทั้งระยะห่างจากผู้เล่นและระยะห่างจากบ้าน) */
+  chasePerLevel?: number;
+}
+
+/** (G6.157) ช่วงเลเวลมอนที่ระยะเห็นและระยะไล่เพิ่มตามเลเวล · ต่ำกว่า from ใช้ค่ากลาง สูงกว่า to เท่ากับ to */
+export const SIGHT_LEVELS = { from: 10, to: 50 } as const;
+
+const sightSteps = (level = 1) => Math.min(Math.max(level, SIGHT_LEVELS.from), SIGHT_LEVELS.to) - SIGHT_LEVELS.from;
+
+/** (G6.157) มอนตัวนี้เห็นผู้เล่นและเข้าตีก่อนจากระยะเท่าไร · 0 = รอให้ถูกตีก่อน */
+export function sightOf(rule: Pick<MonsterPackRule, "aggroRadius" | "calm" | "sightPerLevel"> | null | undefined, mob: { level?: number | undefined; aggroRadius: number }): number {
+  if (rule?.calm) return 0;
+  const near = Math.max(mob.aggroRadius, rule?.aggroRadius ?? 0);
+  return near > 0 ? near + sightSteps(mob.level) * (rule?.sightPerLevel ?? 0) : 0;
+}
+
+/** (G6.157) ระยะไล่ที่บวกเพิ่มจากค่าของมอนชนิดนั้น */
+export function chaseExtraOf(rule: Pick<MonsterPackRule, "calm" | "chasePerLevel"> | null | undefined, level: number | undefined): number {
+  return rule?.calm ? 0 : sightSteps(level) * (rule?.chasePerLevel ?? 0);
 }
 
 /** (G6.102) ความเร็วสูงสุดตอนวิ่งเข้าหา (พิกเซลต่อวินาที) · มอนที่ไล่เร็วกว่านี้อยู่แล้วใช้ความเร็วเดิม */
@@ -44,13 +67,15 @@ export const PACK_LOOK_EVERY_MS = 200;
 
 // (G6.92 ทีม H 25 ธ.ค.) maxAggro 2: ฝูง 5 ตัวเลเวลเท่ากัน ยืนตีด้วย AUTO + ยา 3 นาที (Lv 13 ป่าโพรงไม้ ชุดปกติ)
 // ไม่จำกัด: นักเวทตาย 1 ใน 2 รอบ ยา 58–83% ของรายได้ · 3: ตาย 1 ใน 3 ยา 46–70% · 2: รอดครบ ยา 30–48% ฆ่าต่อนาทีลดไม่ถึง 3%
-export const PACK_DEFAULT: MonsterPackRule = { aggroRadius: 320, helpRadius: 260, maxHelpers: 3, maxAggro: 2 };
+// (G6.157) ระยะเห็น Lv 10 320 · Lv 20 380 · Lv 30 440 · Lv 40 500 · Lv 50 560 พิกเซล · ไล่ไกลขึ้น 80 ต่อ 10 เลเวล
+export const PACK_DEFAULT: MonsterPackRule = { aggroRadius: 320, helpRadius: 260, maxHelpers: 3, maxAggro: 2, sightPerLevel: 6, chasePerLevel: 8 };
 
 /** แมพที่ต่างจากค่ากลาง · null = ไม่มีกติกานี้ */
 export const PACK_BY_MAP: Readonly<Record<string, Partial<MonsterPackRule> | null>> = {
   // (G6.102) ทุ่งใบอ่อน (มือใหม่): เข้าตีก่อน แต่ไม่เรียกเพื่อน · Lv 1–9 ที่ HP ต่ำกว่า 40% ไม่โดนตัวที่ยังไม่ได้ตี · จำนวนที่ตีพร้อมกัน: ATTACK_TURNS_BY_MAP
   // เข้ามาได้ทั้งฝูง 5 ตัว ตีพร้อมกันไม่เกิน 1–2: มอนที่ได้ตีก่อนตาย Lv 4–5 จาก 37–44% (เข้ามา 3) เป็น 50–54% ไม่มีตายเพิ่ม (วัด 26 ธ.ค. ครั้งละ 6 นาที)
-  "meadow-01": { maxHelpers: 0, maxAggro: 5, rush: 2.2, mercy: { upToLevel: 9, hpPct: 40 } },
+  // (G6.157 เจ้าของสั่ง 31 ธ.ค.) แมพแรกเล่นง่าย: มอนไม่ตามใครจนกว่าจะโดนตีก่อน (calm) · ค่าที่เหลือเก็บไว้ใช้เมื่อเอา calm ออก
+  "meadow-01": { calm: true, maxHelpers: 0, maxAggro: 5, rush: 2.2, mercy: { upToLevel: 9, hpPct: 40 } },
   // (G6.94 ทีม H 25 ธ.ค.) บันไดป่า Lv 20 ฝูงจริง (G6.95) ชุดปกติ AUTO + ยา 3 นาที: เพดาน 2 นักเวทและนักธนูใช้ยา 58–67% ของรายได้
   // เพดาน 1: ยา 24–38% รอดครบ EXP ต่อนาทีลดราว 5% · ป่าโพรงไม้ Lv 13–15 เพดาน 2 ผ่านเป้าแล้ว (ยา 14–53%)
   "forest-stairs-01": { maxAggro: 1 },

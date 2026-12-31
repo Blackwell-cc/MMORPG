@@ -348,12 +348,33 @@ async function openChoose(page, jobId) {
     if (b) { const r = b.getBoundingClientRect(); return { talk: true, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     __upclass.scene.openClassPath(); return { talk: false }; })()`);
   if (via.talk) await page.click(via.x, via.y);
-  await waitFor("การ์ดอาชีพ", () => page.eval(`document.querySelectorAll("dialog[open] .cp-class").length >= 3 || undefined`), 15_000);
+  await waitFor("การ์ดอาชีพ", () => page.eval(`document.querySelectorAll("dialog[open] .cp-class").length === 5 || undefined`), 15_000);
   await sleep(500);
+  if (args.includes("--showcase")) {
+    for (const id of ["warrior", "archer", "mage", "assassin", "cleric"]) {
+      await clickEl(page, `dialog[open] .cp-class[data-career="${id}"] button`, "การ์ดอาชีพ");
+      await sleep(450);
+      const visible = await page.eval(`(() => { const d=document.querySelector('dialog.cp-spotlight[open]'); const nodes=[...d.querySelectorAll('.cp-class button, .cp-choice-actions button')]; const fit=nodes.every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}); return {selected:d.querySelector('.cp-stage').dataset.career,fit,hero:d.querySelector('.cp-stage img').naturalWidth, strengths:d.querySelectorAll('.cp-strengths li').length}; })()`);
+      check(`showcase-${id}`, `${id}: ภาพ จุดเด่น และปุ่มอยู่ในจอ`, visible.selected === id && visible.fit && visible.hero > 0 && visible.strengths === 3, visible);
+      await page.shot(`showcase-${id}`);
+      await clickEl(page, "dialog[open] .cp-detail-action", "ดูรายละเอียดอาชีพ");
+      await waitFor("ผังเดิม", () => page.eval(`!!document.querySelector('dialog[open]:not(.cp-spotlight) .wc-map') || undefined`));
+      await page.key("Escape", "Escape", 27);
+      await waitFor("กลับหน้าหลัก", () => page.eval(`document.querySelector('dialog.cp-spotlight[open] .cp-stage')?.dataset.career === '${id}' || undefined`));
+    }
+    await page.key("Escape", "Escape", 27);
+    await page.eval("(__upclass.scene.talk?.close?.(), true)");
+    await sleep(300);
+    await page.key("KeyC", "c", 67);
+    await sleep(300);
+    await clickEl(page, ".v88-class-btn", "ปุ่มเลือกอาชีพจากหน้าตัวละคร");
+    await waitFor("หน้าเดียวกันจากตัวละคร", () => page.eval(`!!document.querySelector('dialog.cp-spotlight[open]') || undefined`));
+    check("showcase-character-entry", "หน้าตัวละครเปิดหน้าเลือกอาชีพเดียวกัน", true, {});
+  }
   await clickEl(page, `dialog[open] .cp-class[data-career="${jobId}"] button`, "การ์ดอาชีพ");
   await sleep(700);
-  const pick = await clickEl(page, "dialog[open] button.cp-go", "ปุ่มเลือกอาชีพนี้");
-  if (pick !== "เลือกอาชีพนี้") throw new Error(`ปุ่มไม่ใช่เลือกอาชีพนี้: ${pick}`);
+  const pick = await clickEl(page, "dialog[open] button.cp-go", "ปุ่มยืนยันเปลี่ยนอาชีพ");
+  if (pick !== "ยืนยันเปลี่ยนอาชีพ") throw new Error(`ปุ่มยืนยันเปลี่ยนอาชีพ: ${pick}`);
   await sleep(400);
   return { viaTalk: via.talk };
 }

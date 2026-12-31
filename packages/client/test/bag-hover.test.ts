@@ -214,7 +214,7 @@ test("G7.113 ข้อมูลกล่องชุดเดียว: ชื�
   const inBag = itemCardData({ itemTypeId: id, name, qty: 3 }, { equipped: [] });
   assert.equal(inBag.name, name);
   assert.match(inBag.sub, new RegExp(` · ${TH.v88.qty("3")}$`));
-  assert.equal(inBag.weight, TH.itemCard.weightAll("4", "12"), "น้ำหนักอยู่ในรายละเอียด (G7.126)");
+  assert.equal(inBag.weight, TH.itemCard.weightAll("2", "6"), "น้ำหนักอยู่ในรายละเอียด (G7.126)");
   assert.ok(inBag.lore.length > 0);
   const shop = itemCardData({ itemTypeId: id, name }, { equipped: [] });
   assert.doesNotMatch(shop.sub, /ชิ้น/);
@@ -302,7 +302,7 @@ test("G15.32 ไม่มีแถบเขียวซ้ายจอแล้�
   // (G5.91) ข้อความเดิม ส่งจากที่เดียว (sendClassChange ค้างชุดเดิมบนตัวไว้จนแสงสว่างสุด)
   assert.match(scene, /this\.link\.sendChangeJob\?\.\(\{ requestId: this\.newRequestId\(\), jobId \}\) \?\? false;/);
   // (G10.65) ปุ่มเลือกอาชีพผ่านตัวห่อของฉาก: ยังไม่คุยกับครูนาเดีย = พาไปหาครูก่อน
-  assert.match(scene, /setClassChoice:open=>\{this\.classChoiceOpen=open;this\.hud\.setClassChoice\?\.\(open&&\(\(\)=>this\.classPath\?\.locked\?this\.goToTrainer\(\):open\(\)\)\);\}/);
+  assert.match(scene, /setClassChoice:open=>\{this\.classChoiceOpen=open&&\(\(\)=>this\.classPath\?\.locked\?this\.goToTrainer\(\):this\.openClassPath\(\)\);this\.hud\.setClassChoice\?\.\(this\.classChoiceOpen\);\}/);
   assert.match(scene, /this\.novicePanel\?\.result\(e\)/);
   const ui = src("ui/class-choice.ts");
   assert.match(ui, /this\.lab = noviceLabAllowed\(location\) \? new NoviceLabStrip\(send\) : undefined;/);

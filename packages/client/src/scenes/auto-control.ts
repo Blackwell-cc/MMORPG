@@ -15,14 +15,15 @@ import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { NEAR_BOX, inBox, nearCentre } from "@upclass/shared/rules/near-box.ts";
 import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, huntingSkills, autoArea, autoSites, AreaSync, SITE_SKIP_MS, siteTaken, siteWait,
-  autoJump, defendChoice, isHuntSkill, THREAT_REACH, huntTypes, autoBuffs, isAutoBuff, autoSkillRank, questChoice, AUTO_RADIUS,
+  autoJump, behindGate, byGate, defendChoice, gateSkills, GATE_KEEP, isHuntSkill, THREAT_REACH, huntTypes, autoBuffs, autoSkillRank, questChoice, AUTO_RADIUS,
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { BuffClock, dueBuff, dueHeal, instantBuff, type Friend } from "../logic/auto-buff.ts";
+import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../logic/skill-turns.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
+import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
-import { SkillTurns } from "../logic/skill-turns.ts";
 import { BOSS_AWAY_ID, BossAway, isFieldBoss } from "../logic/auto-boss.ts";
 import { bossTypesOf } from "@upclass/shared/data/field-bosses.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, endingStep, releaseStalled, type AutoEnding, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
@@ -80,8 +81,6 @@ interface Host {
   feet(): Point | undefined;
   /** (G12.22) ขอเก็บชิ้นนี้ไปแล้ว (รอคำตอบ หรือได้แล้วและกำลังหายจากพื้น) */
   requested(dropId:string):boolean;
-  /** (G12.14) Archer: สกิลที่ยิงไปล่าสุด (ท่าไม่มีคูลดาวน์ผลัดกัน) */
-  lastArcherSkill?():string|undefined;
   /** (G6.85) Archer และ Mage: ส่งหรือร่ายสกิล (ไม่ใช่ยิงธรรมดา) ค้างอยู่ · ไม่ส่งมา = ไม่ค้าง */
   castBusy?():boolean;
   /** (G12.20) เป้าล่าของเควสหลักที่ตามอยู่ (ยังไม่ครบ) · ไม่มี = เลือกตัวใกล้สุดเหมือนเดิม */
@@ -110,7 +109,11 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
   /** (G12.31) รอบนี้เปิดเองเมื่อนำทางเควสถึงจุดล่า: ล่าชนิดนี้ด้วยแม้ไม่ได้ติ๊ก (questChoice) */
   hunt?:QuestHunt;
   /** (G12.31) เควสที่กำลังล่าให้ในรอบนี้ · ครบแล้วบอกครั้งเดียวและล่าต่อ */
-  questId?:string };
+  questId?:string;
+  /** (G12.37) บอกไปแล้วว่าล่าครบ: E พาไปขั้นต่อไปได้ */
+  questDone?:boolean;
+  /** (G12.37) รอบนี้กำลังล่าให้บทสอน */
+  guided?:boolean };
 /** (G12.31) โดนมอนตีภายในเท่านี้ก่อนหน้า = กำลังโดนตีอยู่ */
 const HURT_MS = 1000;
 
@@ -190,6 +193,8 @@ export class AutoControl {
   get active() { return !!this.run; }
   /** (G2.15) ปุ่ม Z = กดปุ่ม AUTO (เริ่ม/หยุด ไม่เปิดหน้าตั้งค่า) */
   press() { this.toggle(false); }
+  /** (G12.37) รอบนี้ล่าให้เควสครบแล้ว และบอกผู้เล่นว่ากด E ไปต่อได้ */
+  get questDone():boolean { return !!this.run?.questDone; }
   /** (G2.21) กดค้างปุ่ม AUTO บนจอมือถือ = หน้าตั้งค่า */
   openSettings() { this.toggle(true); }
   get open() { return this.win.isOpen; }
@@ -218,17 +223,22 @@ export class AutoControl {
   /** (G12.35) ลานบอสที่กำลังเลี่ยง */
   private readonly away = new BossAway();
   private buffSession: string | undefined;
-  /** (G12.35) ทุกท่าที่ติ๊กไว้ได้คิวใช้ */
-  private readonly turns = new SkillTurns();
   /** (G12.23) ท่าของเราที่เซิร์ฟเวอร์ยืนยัน (กดเองหรือ AUTO): จำเวลาบัฟที่ห้องไม่ได้ส่งมา · ห้องใหม่ = บัฟเดิมหมด */
   acted(e:{moveId:string; resolvesAt:number}) {
     this.buffRoom();
+    this.turnsOwner();
+    this.turns.acted(e.moveId);
     this.buffs.acted(e, this.host.read().ranks?.[e.moveId]);
-    if (this.run) this.turns.acted(e.moveId, !isAutoBuff(e.moveId));
+  }
+  /** (G12.36) ท่าไหนไม่ได้ใช้นานสุด (กดเองหรือ AUTO) · ห้องใหม่หรือเปลี่ยนอาชีพ = เริ่มนับใหม่ */
+  private readonly turns = new SkillTurns();
+  private turnsOwner() {
+    const me = this.host.read().me;
+    this.turns.own([this.host.sessionId?.(), me?.novice, me?.mageTrial, me?.clericTrial, me?.archerTrial, me?.assassinTrial].map(v => v || "").join("|"));
   }
   /** (G12.35) ห้องปฏิเสธท่านี้ (เช่น ไม่มีที่ว่างหลังเป้า) */
-  refused(skillId:string | undefined) {
-    if (this.run && skillId) this.turns.refused(skillId, performance.now());
+  refused(skillId:string | undefined, reason:string) {
+    if (this.run && skillId) this.turns.refused(skillId, performance.now(), reason);
   }
   private buffRoom() {
     const session = this.host.sessionId?.();
@@ -243,7 +253,7 @@ export class AutoControl {
   /** ค่าตั้งที่ล่าไม่ได้ (ใช้ตอนเริ่ม ตอนติ๊กในหน้าต่าง และระหว่างล่า) · ไม่มีปัญหา = undefined */
   private problem(config:AutoChoice, cur:Situation):string|undefined {
     const h = this.host;
-    const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks,!!cur.me?.archerTrial,h.lastArcherSkill?.());
+    const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks);
     const error = canHunt(config, skills);
     if (error) return error;
     if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
@@ -334,7 +344,6 @@ export class AutoControl {
     this.avoid.clear();
     this.stalled.clear();
     this.stall.clear();
-    this.turns.clear();
     this.coins.start(performance.now());
     h.hud.setAuto?.(true);
     h.hud.notice(hunt ? "ถึงจุดล่าแล้ว เปิด AUTO ให้" + (this.config.hold ? " · ยืนอยู่กับที่ตามที่ตั้งไว้" : "") : "AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
@@ -365,8 +374,8 @@ export class AutoControl {
     const mapId = s.state.mapId;
     const types = this.typesOf(mapId, s.state);
     this.load(mapId, types, true);
-    // สองข้อนี้ปุ่ม AUTO เริ่มแล้วหยุดเองทันทีใน tick: ที่นี่บอกเหตุผลแทนข้อความว่าเปิดให้แล้ว
-    const error = huntSupplies(this.config, s.me, s.mp, s.maxMp, s.bag).stop ?? (this.nearGate(mapId, s.me) ? "อยู่ใกล้ประตูย้ายแผนที่" : this.begin(mapId, types, hunt));
+    // ข้อนี้ปุ่ม AUTO เริ่มแล้วหยุดเองทันทีใน tick: ที่นี่บอกเหตุผลแทนข้อความว่าเปิดให้แล้ว
+    const error = huntSupplies(this.config, s.me, s.mp, s.maxMp, s.bag).stop ?? this.begin(mapId, types, hunt);
     if (error) h.hud.notice("ถึงจุดล่าแล้ว แต่เปิด AUTO ไม่ได้ · " + error, "warn");
     return true;
   }
@@ -446,12 +455,13 @@ export class AutoControl {
   /** (G12.22) ของที่ AUTO เก็บได้ตอนนี้: ของเรา ตรงตามที่ติ๊ก ไม่ได้ข้ามไว้ และยังไม่ได้ขอ · within = เฉพาะที่ห่างไม่เกินนี้ */
   private dropList(cur:Situation, within = Number.POSITIVE_INFINITY):AutoDrop[] {
     const list: AutoDrop[] = [];
-    const me = cur.me!;
+    const me = cur.me!, gates = this.gatesOf(cur.state!.mapId!);
     cur.state!.drops.forEach((d,id)=>{
       if (distance(me,d) > within) return;
       const gear = !!equipmentOf(d.itemTypeId);
       if (!wantsDrop(this.config, gear) || this.avoid.has(id) || this.host.requested(id)) return;
       if (dropHidden(d,me.id) || dropClaim(d,me.id,cur.serverNow,this.host.party.partyId()) === "other") return;
+      if (behindGate(gates, me, d, CONTACT_RADIUS)) return; // (G12.37)
       list.push({id, x:d.x, y:d.y, gear, ...(d.expiresAt && {left:d.expiresAt - cur.serverNow})});
     });
     return list;
@@ -478,8 +488,8 @@ export class AutoControl {
       this.buffs.clear();
       return this.stop("ตัวละครล้ม");
     }
-    const gate = this.nearGate(state.mapId, me);
-    if (gate) this.finish("อยู่ใกล้ประตูย้ายแผนที่", now);
+    // (G12.37) ใกล้ประตูไม่หยุดแล้ว: ล่าต่อโดยไม่เดินเข้าวงและไม่ใช้ท่าพุ่ง
+    const gate = this.nearGate(state.mapId, me), gates = this.gatesOf(state.mapId);
     if (c.leave && r.party && r.party !== h.party.partyId()) this.finish("ออกจากปาร์ตี้", now);
     if (r.following !== h.party.followingId()) this.finish("เปลี่ยนการติดตาม", now);
     // (G4.26) หน้าต่างเปิดระหว่างล่า: แถบเงินตามทุกครึ่งวินาที
@@ -536,36 +546,48 @@ export class AutoControl {
       this.win.setRunning(true);
     }
     const only = !!r.ending || !!pause;
-    const skills = huntingSkills(only ? defendChoice(c, gate) : c,h.potions.slots.entries(),ranks,!!me.archerTrial,h.lastArcherSkill?.());
+    const ticked = huntingSkills(only ? defendChoice(c, gate) : c,h.potions.slots.entries(),ranks);
+    const skills = byGate(gates, me, GATE_KEEP.dash) ? gateSkills(ticked, c.basic) : ticked;
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
     // (G3.12) หุ่นวัดดาเมจในเมืองไม่ใช่เป้าของ AUTO
-    state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0 && !isTownDummy(m)) mobs.push(m); });
-    const ready = this.turns.order(skills.flatMap(id => {
+    const arm = rangedTrial(me) ? THREAT_REACH : me.assassinTrial ? KNIFE_HOLD.auto : 132;
+    state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0 && !isTownDummy(m) && !behindGate(gates, me, m, arm)) mobs.push(m); });
+    // (G12.36) เรียงตามท่าที่ไม่ได้ใช้นานสุด และเก็บมานาให้ท่าที่ถึงคิว (skill-turns.ts)
+    this.turnsOwner();
+    const turnScene = {turns:this.turns,now,mp,maxMp,basic:c.basic,cost:(id:string)=>skillMpOf(id),
+      cooled:(id:string)=>ranged ? h.rangedSkillReady(id) || h.offCooldown(id) : h.available(skillMoveOf(id))};
+    let ready = skillsInTurn(skills, turnScene).flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
       const moveId = skillMoveOf(id);
       const move = moveForClass(getMove(moveId), !!me.novice);
       return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id) ? [{id:moveId,reach:skillReach(move)}] : [];
-    }), now);
+    });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
     releaseStalled(this.stalled, this.avoid, id => mobs.some(m => m.id === id));
     // (G12.31) เควสล่าครบแล้ว: ล่าต่อ แค่บอกครั้งเดียวว่าไปส่งได้
     const quest = h.questHunt?.();
+    // บทสอนไม่มีรหัสเควส: จำว่ารอบนี้ล่าให้บทสอน พ้นขั้นล่าแล้ว = E ไปต่อได้
+    if (quest) { delete r.questDone; r.guided = !quest.questId; }
+    else if (r.guided) { delete r.guided; r.questDone = true; }
     if (quest?.questId) r.questId = quest.questId;
     else if (r.questId) {
       const after = h.afterHunt?.(r.questId);
       if (after) {
         delete r.questId;
+        r.questDone = true;
         const why = after === "submit" ? "ไปส่งเควส" : "ไปทำขั้นต่อไป";
         h.hud.notice("ล่าครบแล้ว · " + handWords("กดนำทางหรือ E ", "แตะนำทาง") + why, "good");
       }
     }
-    this.threats.keep(id => mobs.some(m => m.id === id), now);
+    // (G12.35) บอสนับทุกตัว รวมตัวที่ยืนในวงประตู (ไม่อยู่ใน mobs ตาม G12.37) ไม่งั้นไม่เดินหนีบอสที่ตีเรา
+    const bosses: MonsterView[] = [];
+    state.monsters.forEach((m) => { if (isFieldBoss(m.typeId) && m.mode !== "dead" && m.hp > 0) bosses.push(m); });
+    this.threats.keep(id => mobs.some(m => m.id === id) || bosses.some(m => m.id === id), now);
     // (G12.35) บอสที่ไม่ได้ติ๊กตีเรา หรือกำลังจะหยุดกลางบอส: ออกจากลานก่อน · ติ๊กบอสที่เห็นอยู่ = เลิกเลี่ยง
-    const bosses = mobs.filter(m => isFieldBoss(m.typeId));
     const shun = r.ending ? bosses : bosses.filter(m => !c.targets.includes(m.typeId));
     if (shun.length || !bosses.length) this.away.update(shun, id => this.threats.has(id, now), now);
     else this.away.clear();
@@ -583,7 +605,7 @@ export class AutoControl {
     const sight = this.sightOf(r.mapId);
     const stepBack = ranged ? {ranged, hp:me.hp, maxHp:me.maxHp, now, until:r.stepUntil ?? 0, busy:h.castBusy?.() ?? false, goal:r.stepGoal,
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
-    const plan = (defend:boolean) => huntOrder({me,feet,anchor:defend ? me : anchor,config:defend ? defendChoice(c, gate) : c,defend,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops:defend ? [] : drops,ready,focus:r.focus,sites:this.siteList(),site:r.site,
+    const plan = (defend:boolean) => huntOrder({me,feet,anchor:defend ? me : anchor,config:defend ? defendChoice(c, gate) : c,defend,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops:defend ? [] : drops,ready,focus:r.focus,sites:this.siteList().filter(s => !byGate(gates, s, GATE_KEEP.stand)),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest,
       skipBoss:!!r.ending,off:this.away.home ? p => this.away.inside(p) : undefined,stepBack,collecting:r.loot});
     // (G12.33) ปิดตีธรรมดาไว้และมานาไม่พอทุกท่า: ตัวที่ตีเราอยู่ตีธรรมดาใส่ ไม่ยืนรอมานาให้ตี
@@ -592,7 +614,6 @@ export class AutoControl {
     let order = plan(only || starved);
     if (starved && !only && order.kind === "wait") order = plan(false);
     // (G12.35) ยังอยู่ในลานบอสที่ตีเรา: เดินออกก่อนเรื่องอื่น (ฮีลด้านล่างยังทำได้) · ยืนอยู่กับที่ = ไม่เดินตามที่ตั้งไว้
-    const gates = this.gatesOf(r.mapId);
     const exit = pause || c.hold ? undefined : this.away.step(me, p => stepReachable(sight, undefined, gates, p, p) && !isBlocked(sight, p.x, p.y, PLAYER.bodyRadius) && !this.nearGate(r.mapId, p), p => stepReachable(sight, waterBetween(r.mapId), gates, me, p));
     if (exit) order = {kind:"approach", id:BOSS_AWAY_ID, point:exit, gap:20};
     if (r.ending) {
@@ -606,11 +627,20 @@ export class AutoControl {
       if (r.focus) { h.act(order, now); delete r.focus; }
       return;
     }
+    // (G12.36) ฮีลหรือบัฟที่ถึงเวลาแต่มานาไม่พอ: ไม่ให้ท่าโจมตีกินมานาก่อน ตีธรรมดาระหว่างรอ
+    this.buffRoom();
+    const buffs = buffsInTurn(autoBuffs(c,h.potions.slots.entries(),ranks), skills, turnScene);
+    const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id),clock:this.buffs};
+    if (order.kind === "attack" && order.skill) {
+      const rich = {...care,mp:Number.POSITIVE_INFINITY,foe:distance(me,order.target)};
+      const heal = dueHeal(buffs, rich, c.hp)?.skill;
+      if (saveForAid(heal ?? dueBuff(buffs, rich), order.skill, !!heal, turnScene)) {
+        ready = [];
+        order = plan(only || starved);
+      }
+    }
     r.loot = keepPhase(r.loot, order, r.focus);
     // (G5.128) Cleric: ฮีลตัวเองหรือเพื่อนก่อนเรื่องอื่น (เดินเก็บของ ถอย หรือไม่มีมอนก็ฮีล)
-    this.buffRoom();
-    const buffs = autoBuffs(c,h.potions.slots.entries(),ranks);
-    const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id),clock:this.buffs};
     const team: Friend[] = [];
     if (buffs.some(id => HEAL_SKILLS.has(id))) state.players?.forEach((q,sid) => {
       if (q.id !== me.id && q.hp > 0 && h.party.isMember(q.id)) team.push({id:sid,hp:q.hp,maxHp:q.maxHp,away:distance(me,q),clear:lineOfSight(sight,me,q)});

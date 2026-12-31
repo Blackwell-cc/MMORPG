@@ -65,6 +65,9 @@ export function packSenseFor(rule: MonsterPackRule, layout: Pick<MapLayout, "spa
   const reaches = (a: Point, b: Point) => lineOfSight(world, a, b);
   return {
     aggroRadius: rule.aggroRadius,
+    calm: rule.calm,
+    sightPerLevel: rule.sightPerLevel,
+    chasePerLevel: rule.chasePerLevel,
     inHaven: (p) => havens.some((h) => distance(h, p) <= h.r),
     rush: rule.rush ?? 1,
     spares: (p) => !!rule.mercy && p.level <= rule.mercy.upToLevel && p.hp * 100 < p.maxHp * rule.mercy.hpPct,

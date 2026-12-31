@@ -3,6 +3,7 @@
 // วัดด้วยห้องจริงจำลอง (AUTO 2 นาที · สัดส่วนเวลาที่ตัวละครยังอยู่ไม่ไกลจากที่เดิมเมื่อ 10 วินาทีก่อน)
 //   ทุ่งใบอ่อน Novice Lv 8:   เกิดเดี่ยว 4 วิ 56% · เกิดเดี่ยว 7 วิ 59% · พร้อมฝูง 7 วิ 14%
 //   ป่าโพรงไม้ Warrior Lv 17: เกิดเดี่ยว 4 วิ 43% · เกิดเดี่ยว 7 วิ 36% · พร้อมฝูง 7 วิ 15%
+// (G6.156 31 ธ.ค.) เวลาเกิดใหม่ 20 วินาที · ระหว่างที่ยังมีคนสู้กับฝูงนี้ ตัวที่ตายไม่กลับมา
 // ยืดเวลาอย่างเดียวไม่ช่วย ต้องรอทั้งฝูง · เวลาหลังตัวสุดท้ายตาย = respawnMs ของมอน
 import type { Point } from "@upclass/shared/rules/geometry.ts";
 
@@ -10,7 +11,7 @@ export const PACK_RETURN = {
   /** จุดเกิดที่ห่างกันไม่เกินนี้ต่อกันเป็นฝูงเดียว · วัดทุกแมพ 26 ธ.ค.: ในฝูงห่างกันไม่เกิน 128 คนละฝูงใกล้สุด 189 */
   link: 150,
   /** มีเพื่อนในฝูงรอดอยู่ (ผู้เล่นตีไม่หมดแล้วเดินไป) ตัวที่ตายรอไม่เกินนี้ */
-  capMs: 20_000,
+  capMs: 45_000,
 } as const;
 
 /** ข้อมูลที่ใช้ตัดสินของมอนหนึ่งตัว (MonsterBrain) */
@@ -20,6 +21,8 @@ export interface PackMember {
   readonly alive: boolean;
   /** เวลาที่ตายครั้งล่าสุด */
   readonly diedAt: number;
+  /** (G6.156) คนที่มอนตัวนี้กำลังสู้ด้วย */
+  readonly targetSession?: string | null;
 }
 
 /** แบ่งมอนเป็นฝูงตามจุดเกิดที่อยู่ติดกัน · ตัวเดี่ยวและคู่ (def.loose) ไม่อยู่ฝูงไหน เกิดใหม่เองตามเดิม */
@@ -41,6 +44,8 @@ export function packsOf<T extends PackMember>(members: Iterable<T>): T[][] {
 
 /** ตัวที่ตายแล้วกลับมาได้หรือยัง: ทั้งฝูงตายและผ่าน respawnMs หลังตัวสุดท้าย หรือรอเพื่อนที่ยังรอดครบ capMs แล้ว */
 export function packMayReturn(self: PackMember, pack: readonly PackMember[], now: number): boolean {
+  // (G6.156) ยังมีคนสู้กับฝูงนี้อยู่ ตัวที่ตายแล้วไม่โผล่มาแทรก
+  if (pack.some((m) => m.alive && m.targetSession != null)) return false;
   if (now - self.diedAt >= PACK_RETURN.capMs) return true;
   let last = self.diedAt;
   for (const m of pack) {

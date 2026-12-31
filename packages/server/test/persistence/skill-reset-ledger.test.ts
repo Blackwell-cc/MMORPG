@@ -16,11 +16,11 @@ const TICKET = ITEM.skillResetTicket;
 const refundAll = (ticket: boolean) => (cur: { skillsLearned: Record<string, number> }): SkillResetDecision => {
   const refunded = sumLearned(cur.skillsLearned);
   if (refunded <= 0) return { ok: false, reason: "nothing-to-reset" };
-  return ticket ? { ok: true, refunded, ticket: SKILL_RESET.ticket } : { ok: true, refunded };
+  return ticket ? { ok: true, refunded, tickets: SKILL_RESET.tickets } : { ok: true, refunded };
 };
 
 test("G4.8 the reset ticket item is the one the rules use", () => {
-  assert.equal(SKILL_RESET.ticket, TICKET);
+  assert.deepEqual(SKILL_RESET.tickets, [ITEM.skillResetTicketBound, TICKET]);
   assert.equal(SKILL_RESET.freeUntilLevel, 30);
 });
 

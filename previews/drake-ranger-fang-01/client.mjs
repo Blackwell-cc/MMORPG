@@ -9,7 +9,7 @@ export function trialPlugin(){
   return {...base,
     resolveId(id){return id==='virtual:penetration'?'\0'+id:base.resolveId(id)},
     load(id){
-      if(id==='\0virtual:penetration')return read('./penetration.js')
+      if(id==='\0virtual:penetration')return read('./penetration.js')+'\n'+read('./legacy.js')
       if(id==='\0virtual:drake05'){
         const body=sub(base.load(id),'moving,weight,now,calm,shadow){','moving,weight,now,calm,shadow,charge,flame){')
         const rig=sub(body,'if(t>=194&&t<free)chargeFX(c,r,t,calm)',
@@ -35,12 +35,14 @@ export function trialPlugin(){
       let s=(base.transform(src,id)??src)
       if(id.endsWith('/art/world/archer-art.ts'))s=s.replaceAll('\r\n','\n')
       const edit=(a,b)=>{s=sub(s,a,b)}
-      if(id.endsWith('/net/connection.ts')){
-        edit('this.room = room;', 'this.room = room; room.onMessage("drakeRank",DrakePanel.showRank); room.onMessage("drakeBlood",DrakePanel.showBlood); room.onMessage("drakeScales",DrakePanel.showScales);')
+      if(id.endsWith('/logic/hotbar-items.ts')){
+        edit('BRAND,RAIN,BURST,SEED,THORNS,ROOTS','BRAND,RAIN,THORNS,ROOTS,BURST,SEED')
+      }else if(id.endsWith('/net/connection.ts')){
+        edit('this.room = room;', 'this.room = room; room.onMessage("drakeSeal",DrakePanel.onSeal); room.onMessage("drakeLegacy",DrakePanel.showShared); room.onMessage("drakeRank",DrakePanel.showRank); room.onMessage("drakeBlood",DrakePanel.showBlood); room.onMessage("drakeScales",DrakePanel.showScales);')
       }else if(id.endsWith('/art/world/world.ts')){
         edit('this.drawTownTags(ctx, view, now);','this.archer.skyFront(ctx,now,rigCalm); this.archer.scalesFront(ctx,this.players,rigCalm); this.drawTownTags(ctx, view, now);')
         edit('this.archer.front(ctx, now, rigCalm, this.monsters);',`this.archer.front(ctx, now, rigCalm, this.monsters);
-        ctx.save(); ctx.scale(1/UNIT,1/UNIT); DrakePanel.draw(ctx,this.monsters,rigCalm); ctx.restore();`)
+        ctx.save(); ctx.scale(1/UNIT,1/UNIT); DrakePanel.draw(ctx,this.monsters,rigCalm); DrakePanel.drawShared(ctx,this.players,rigCalm); ctx.restore();`)
       }else if(id.endsWith('/scenes/FieldScene.ts')){
         edit('this.arrival = undefined;', 'this.arrival = undefined; if(this.rangedPlayer()?.archerTrial) DrakePanel.mount(this);')
         edit('if (e.huntMark &&','if(e.drakePierce && e.drakePierce.owner===this.link.sessionId)DrakePanel.record(e); if (e.huntMark &&')
@@ -61,7 +63,8 @@ export function trialPlugin(){
         if (id === RAIN.id && this.serverNow + GAME_RULES.inputBufferMs < this.rainReady)`)
         edit('if (this.serverNow < this.tempestReady) return false;', 'if(DrakePanel.rank()<5){this.hud.notice("ต้องเปิดแรงทะลวง Lv.5 ก่อนใช้ศรมังกรผ่าเวหา","info");return false}if(this.serverNow<this.tempestReady)return false;')
         edit('มานาไม่พอสำหรับศรพายุเวหา','มานาไม่พอสำหรับศรมังกรผ่าเวหา')
-        edit('if (e.huntMark &&',`if(e.drakeScales){
+        edit('if (e.huntMark &&',`if(e.drakeLegacy?.owner===this.link.sessionId)DrakePanel.onSharedHit(e)
+        if(e.drakeScales){
             const g=e.drakeScales
             this.world.archer.scalesFx.set(g.owner,{...g,start:performance.now(),self:g.owner===this.link.sessionId})
           }
@@ -114,6 +117,8 @@ export function trialPlugin(){
         edit('this.knownSkillRanks = { ...g.skillRanks };','this.knownSkillRanks = { ...g.skillRanks }; PIERCE.mpCost=13+Math.round(6*(Math.max(1,g.skillRanks[PIERCE.id]??1)-1)/9);')
       }else if(id.endsWith('/logic/archer-skills.ts')){
         s=s.replace('THORNS.needs.rank','5')
+          .replace(/effect: .ยิงปกติแรงขึ้น .+FIRE_BURST.+/, 'effect: "ยิงปกติโดนครบ 3 นัดเพิ่มรอยร้าว 1 ชั้น",')
+          .replace(/value: r => .+burstDurationMs.+/, 'value: r => "โจมตี +20% · เร็ว +15% · 12 วิ" },')
           .replace(/effect: .ตรึงมอนใกล้ตัว.+/, 'effect: "บีบรัดรอบเป้า 4 ครั้ง ตรึง 2.5 วิ รอยร้าวแตกครั้งสุดท้าย รับโล่ 5 วิ",')
           .replace(/value: r => .โล่ .+rootShieldPct.+/, 'value: r => (85+10*r)+"% × 4 · โล่ "+rootShieldPct(r)+"%" },')
           .replace(/effect: .หนามแตกใส่ศัตรู.+/, 'effect: "ดึงเข้าหาจุดกระทบ ช้าลง 2 วิ เพิ่ม 1 รอยร้าว บอสไม่ถูกดึง",')
@@ -128,7 +133,11 @@ export function trialPlugin(){
         edit('this.skillWindow.toggle(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");','if(!DrakePanel.toggleBoard())this.skillWindow.toggle(this.stats?.equipmentClass === "archer" || this.stats?.rangedPortrait?.job === "Archer");')
         s='import * as DrakePanel from "virtual:penetration";\nconst fangTile=new Image();fangTile.src="/fang-icons.png";\n'+s
         edit('P.txt(this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 15,','P.txt(this.stats?.rangedPortrait?.job==="Archer"?"Drake Ranger":this.stats?.jobLabel ?? this.stats?.rangedPortrait?.job ?? TH.r8.className, 145, 79, 13,')
-        edit('const def = skill.codexId;',`if((id===PIERCE.id||id===TEMPEST.id||id===BRAND.id||id===RAIN.id||id===THORNS.id||id===ROOTS.id) && fangTile.naturalWidth){
+        edit('const def = skill.codexId;',`if(id==="archer.drakeSeal"&&fangTile.naturalWidth){
+          const w=fangTile.naturalWidth/3,h=fangTile.naturalHeight/4
+          P.clip(x+3,y+3,62,62,10,()=>c.drawImage(fangTile,w*2,h*3,w,h,x+3,y+3,62,62));return
+        }
+        if((id===PIERCE.id||id===TEMPEST.id||id===BRAND.id||id===RAIN.id||id===THORNS.id||id===ROOTS.id) && fangTile.naturalWidth){
           P.clip(x+3,y+3,62,62,10,()=>c.drawImage(fangTile,id===TEMPEST.id||id===RAIN.id||id===ROOTS.id?fangTile.naturalWidth*2/3:0,id===THORNS.id||id===ROOTS.id?fangTile.naturalHeight/2:id===BRAND.id||id===RAIN.id?fangTile.naturalHeight/4:0,fangTile.naturalWidth/3,fangTile.naturalHeight/4,x+3,y+3,62,62));return
         }
         const def = skill.codexId;`)

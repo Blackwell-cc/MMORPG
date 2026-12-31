@@ -2,7 +2,7 @@ import { boostOf } from "@upclass/shared/boosts.ts";
 import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { sellPriceOf } from "@upclass/shared/data/shop.ts";
 import { FOREST_ITEMS } from "@upclass/shared/data/field-catalog.ts";
-import { ITEM, ITEM_TYPES, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
+import { ITEM, ITEM_TYPES, MEADOW_LOOT_ITEM_IDS, isCharacterBound } from "@upclass/shared/data/items.ts";
 import { TRADE_LINES, TRADE_QTY, type Line } from "@upclass/shared/player-interaction.ts";
 import { getServices } from "../services.ts";
 
@@ -29,7 +29,7 @@ export function validCoins(value: unknown): value is number {
 }
 
 export function tradable(itemTypeId: string): boolean {
-  if(itemTypeId==="wtfb-shard"||itemTypeId==="fsq-shard"||itemTypeId==="guardian-core"||itemTypeId==="oakheart-fragment")return false;
+  if(itemTypeId==="wtfb-shard"||itemTypeId==="fsq-shard"||itemTypeId==="guardian-core"||itemTypeId==="oakheart-fragment"||isCharacterBound(itemTypeId))return false;
   return boostOf(itemTypeId)?.bound === false || tradeGear(itemTypeId) || (allowed.has(itemTypeId) && (ITEM_TYPES[itemTypeId]?.maxStack ?? 0) > 1);
 }
 

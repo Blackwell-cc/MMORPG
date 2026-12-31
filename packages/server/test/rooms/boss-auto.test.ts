@@ -140,6 +140,35 @@ for (const boss of open) {
   });
 }
 
+// (G12.35 + G12.37) ลานบอสที่กินถึงประตูย้ายแมพ: บอสที่ยืนในวงประตูไม่ใช่เป้า แต่ถ้าตีเรา (เอาติ๊กออก) ยังต้องเดินหนี
+for (const boss of open) {
+  const near = boss.homes.flatMap((home) => (MAP_LAYOUTS[boss.mapId]!.links ?? []).filter((l) => l.to && Math.hypot(l.x - home.x, l.y - home.y) < BOSS_ARENA).map((gate) => ({ home, gate })))[0];
+  if (!near) continue;
+  test(`${boss.type.typeId}: เอาติ๊กออกแล้วบอสตีจากในวงประตู AUTO เดินออกจากลาน ไม่เข้าประตู`, async () => {
+    const a = await bossArena(boss, { others: false });
+    try {
+      const level = boss.type.level ?? 10, { home, gate } = near, p = await a.add(buildFor("warrior", level), "AutoGate", { x: gate.x + (home.x - gate.x) * 0.6, y: gate.y + (home.y - gate.y) * 0.6 });
+      p.start();
+      const c = p.auto.config;
+      p.auto.config = { ...c, targets: c.targets.filter((t: string) => t !== boss.type.typeId) };
+      const far = () => Math.hypot(p.rt().state.x - home.x, p.rt().state.y - home.y);
+      assert.ok(far() < BOSS_ARENA);
+      for (let i = 0; i < 240 && far() <= BOSS_ARENA; i++) {
+        const b = a.boss()!.state;
+        b.x = gate.x; b.y = gate.y;
+        p.struck(boss.type.typeId);
+        p.rt().state.hp = p.rt().state.maxHp;
+        await a.run(100);
+        assert.ok(Math.hypot(p.rt().state.x - gate.x, p.rt().state.y - gate.y) > gate.radius, "ไม่เดินเข้าประตู");
+      }
+      assert.ok(far() > BOSS_ARENA, `ยังอยู่ในลาน ${Math.round(far())}`);
+      assert.ok(p.auto.active, "AUTO ยังล่าต่อ");
+    } finally {
+      await a.close();
+    }
+  });
+}
+
 test("ทุกบอสที่ตั้งธงไว้มีอยู่ในทะเบียน และทุกอาชีพมีสมุดสกิล", () => {
   assert.ok(open.length > 0 && open.every((b) => isFieldBoss(b.type.typeId)));
   for (const job of SKILL_CLASSES) assert.ok(CLASS_SKILLS[job].book.size > 0);

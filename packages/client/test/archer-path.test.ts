@@ -45,7 +45,7 @@ test("an Archer hotbar takes every learned skill that can be pressed, never pass
 test("AUTO never fires a buff or passive and only learned Archer attacks", () => {
   const h = new HotbarItems(memory(), "archer.main.default");
   h.syncArcher(RANKS);
-  const picked = huntingSkills(AUTO_DEFAULT, h.entries(), RANKS, true);
+  const picked = huntingSkills(AUTO_DEFAULT, h.entries(), RANKS);
   assert.ok(picked.length > 0);
   for (const id of picked) assert.ok(ATTACKS.includes(id), id);
 });
@@ -70,5 +70,5 @@ test("G5.77 G5.92 a class-changed Archer (slot from ?entry=1) drags its learned 
 test("G12.14 AUTO uses every learned Archer attack skill", () => {
   const h = new HotbarItems(memory(), "archer.main.default");
   h.syncArcher(RANKS);
-  assert.deepEqual(huntingSkills(AUTO_DEFAULT, h.entries(), RANKS, true).sort(), ATTACKS);
+  assert.deepEqual(huntingSkills(AUTO_DEFAULT, h.entries(), RANKS).sort(), ATTACKS);
 });

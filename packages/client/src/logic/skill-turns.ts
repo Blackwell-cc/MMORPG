@@ -1,49 +1,107 @@
-// (G12.35 แชมป์ 31 ธ.ค. 2026) เจ้าของสั่ง: AUTO ต้องใช้สกิลที่เรียนและติ๊กไว้ครบทุกท่า
-// ลำดับเดิมคือตามช่องบนแถบลัด ท่าแรกที่พร้อมได้ใช้เสมอ: มีท่าคูลดาวน์สั้นหลายท่า ท่าท้ายแถวไม่เคยได้คิว
-// (วัดกับผู้พิทักษ์ 5 นาที: ศรเมล็ดพันธุ์ เวทดิน ท่าไขว้ และแสงระเบิด ใช้ 0 ครั้ง)
-// ลำดับตามช่องยังเหมือนเดิม แต่ท่าที่พร้อมแล้วถูกข้ามครบ SKILL_TURN ครั้ง ได้ใช้ก่อน 1 ครั้ง
+// (G12.35 G12.36 แชมป์ 31 ธ.ค. 2026) เจ้าของสั่ง: AUTO ต้องใช้สกิลที่ติ๊กไว้ครบทุกท่า
+// เดิมท่าแรกที่พร้อมตามช่องได้ใช้เสมอ: มีท่าคูลดาวน์สั้นหลายท่า ท่าท้ายแถวไม่เคยได้คิว
+// กติกาเดียวทุกอาชีพ: ท่าที่พร้อมและไม่ได้ใช้นานสุดออกก่อน (เท่ากัน = ตามช่องบนแถบลัด) · นับท่าที่ผู้เล่นกดเองด้วย
+// ท่าที่ถึงคิวแล้วแต่มานาไม่พอ: เก็บมานาไว้ให้ท่านั้น ระหว่างนั้นตีธรรมดา ไม่งั้นท่าถูกกินมานาจนท่าแพงไม่ได้ออกเลย
+import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
+import { trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
+import { REJECT_NO_MP } from "@upclass/shared/rules/mana.ts";
+import { skillMoveOf } from "./novice-tree.ts";
 
-/** ท่าที่พร้อมถูกข้ามเท่านี้ครั้งแล้วได้คิวก่อน */
-export const SKILL_TURN = 6;
 /** ห้องปฏิเสธท่าเดิมติดกันเท่านี้ครั้ง = พักท่านั้น SKILL_REST_MS แล้วค่อยลองใหม่ (ระหว่างพักใช้ท่าอื่น) */
 export const SKILL_REFUSED = 3;
 export const SKILL_REST_MS = 5000;
+/** ปฏิเสธเพราะจังหวะ ไม่ใช่เพราะท่านี้ใช้ไม่ได้: ไม่นับ */
+const TIMING: ReadonlySet<string> = new Set(["busy", "cooldown", REJECT_NO_MP]);
+
+/** รหัสเดียวกันของท่า: สกิลบนแถบ (novice.slash) กับท่าที่เซิร์ฟเวอร์ยืนยัน (warrior.skill1) */
+const keyOf = (id: string) => trialMageCooldownId(skillMoveOf(id));
 
 export class SkillTurns {
-  private ready: readonly string[] = [];
-  private readonly passed = new Map<string, number>();
+  /** ลำดับที่ใช้ครั้งล่าสุด (ไม่ใช่เวลา) */
+  private readonly last = new Map<string, number>();
+  private count = 0;
   private readonly no = new Map<string, number>();
   private readonly rest = new Map<string, number>();
+  private owner: string | undefined;
 
-  /** เรียงท่าที่พร้อมใช้ตอนนี้ (ไม่รวมท่าที่พักอยู่): ท่าที่ถูกข้ามครบแล้วขึ้นก่อน (ถูกข้ามมากสุดก่อน) ที่เหลือลำดับเดิม */
+  /** ห้องและอาชีพตอนนี้ · เปลี่ยน = เริ่มนับใหม่ */
+  own(owner: string): void {
+    if (owner !== this.owner) this.clear();
+    this.owner = owner;
+  }
+
+  /** ยิ่งน้อยยิ่งไม่ได้ใช้นาน · 0 = ยังไม่เคยใช้ */
+  turn(id: string): number { return this.last.get(keyOf(id)) ?? 0; }
+
+  /** ท่าที่ไม่ได้พักอยู่ ไม่ได้ใช้นานสุดก่อน · เท่ากัน = ลำดับเดิม */
   order<T extends { id: string }>(all: readonly T[], now: number): T[] {
-    const ready = all.filter((s) => (this.rest.get(s.id) ?? 0) <= now);
-    this.ready = ready.map((s) => s.id);
-    const due = (s: T) => { const n = this.passed.get(s.id) ?? 0; return n >= SKILL_TURN ? n : 0; };
-    return ready.sort((a, b) => due(b) - due(a));
+    return all.filter((s) => (this.rest.get(keyOf(s.id)) ?? 0) <= now).sort((a, b) => this.turn(a.id) - this.turn(b.id));
   }
 
-  /** ท่าของเราที่เซิร์ฟเวอร์ยืนยันแล้ว (รวมตีธรรมดา) · บัฟและฮีลไม่นับ (isAttack = false) */
-  acted(moveId: string, isAttack = true): void {
-    this.no.delete(moveId);
-    if (!isAttack) return;
-    for (const id of this.ready) if (id !== moveId) this.passed.set(id, (this.passed.get(id) ?? 0) + 1);
-    this.passed.delete(moveId);
+  /** ท่าของเราที่เซิร์ฟเวอร์ยืนยันแล้ว (กดเองหรือ AUTO) */
+  acted(moveId: string): void {
+    this.no.delete(keyOf(moveId));
+    this.last.set(keyOf(moveId), ++this.count);
   }
 
-  /** ห้องไม่รับท่านี้ */
-  refused(id: string, now: number): void {
-    const n = (this.no.get(id) ?? 0) + 1;
-    if (n < SKILL_REFUSED) return void this.no.set(id, n);
-    this.no.delete(id);
-    this.passed.delete(id);
-    this.rest.set(id, now + SKILL_REST_MS);
+  /** ห้องไม่รับท่านี้ · reason = เหตุผลจากห้อง */
+  refused(id: string, now: number, reason?: string): void {
+    if (reason !== undefined && TIMING.has(reason)) return;
+    const key = keyOf(id), n = (this.no.get(key) ?? 0) + 1;
+    if (n < SKILL_REFUSED) return void this.no.set(key, n);
+    this.no.delete(key);
+    this.rest.set(key, now + SKILL_REST_MS);
   }
 
   clear(): void {
-    this.ready = [];
-    this.passed.clear();
+    this.last.clear();
     this.no.clear();
     this.rest.clear();
   }
+}
+
+export interface TurnScene {
+  turns: SkillTurns;
+  now: number;
+  mp: number | undefined;
+  maxMp: number;
+  /** เปิดตีธรรมดาอยู่ไหม · ปิด = ไม่เก็บมานา (ไม่ยืนเฉย) */
+  basic: boolean;
+  cost(id: string): number;
+  /** คูลดาวน์หมดแล้ว (ไม่ดูมานา) */
+  cooled(id: string): boolean;
+}
+
+/** มานาไม่พอตอนนี้ แต่มานาเต็มถังพอจ่าย */
+const mustSave = (id: string, s: TurnScene): boolean => s.mp !== undefined && s.mp < s.cost(id) && s.cost(id) <= s.maxMp;
+
+const cooledInTurn = (ids: readonly string[], s: TurnScene): string[] =>
+  s.turns.order(ids.map((id) => ({ id })), s.now).map((t) => t.id).filter((id) => s.cooled(id));
+/** ท่าโจมตีที่ถึงคิว (ไม่นับท่าที่แพงกว่ามานาเต็มถัง) */
+const nextUp = (ids: readonly string[], s: TurnScene) => cooledInTurn(ids, s).find((id) => s.cost(id) <= s.maxMp);
+
+/**
+ * ท่าโจมตีที่ใช้ได้รอบนี้ เรียงตามคิว · ids = ท่าที่ติ๊ก เรียนแล้ว และอยู่บนแถบ (huntingSkills)
+ * ว่าง = ตีธรรมดา (ยังไม่มีท่าพร้อม หรือกำลังเก็บมานาให้ท่าที่ถึงคิว)
+ */
+export function skillsInTurn(ids: readonly string[], s: TurnScene): string[] {
+  const first = nextUp(ids, s);
+  return s.basic && first && mustSave(first, s) ? [] : cooledInTurn(ids, s).filter((id) => s.mp !== undefined && s.mp >= s.cost(id));
+}
+
+/**
+ * บัฟที่ร่ายได้รอบนี้: มานาพอทั้งบัฟและท่าโจมตีที่ถึงคิว หรือบัฟไม่ได้ใช้นานกว่าท่านั้น
+ * (มานาน้อย บัฟที่ออกถี่เช่นตั้งโล่กินมานาจนท่าโจมตีไม่ได้ออกเลย) · ฮีลร่ายได้เสมอ · ปิดตีธรรมดา = ไม่เก็บมานา
+ */
+export function buffsInTurn(buffs: readonly string[], ids: readonly string[], s: TurnScene): string[] {
+  const first = s.basic && s.mp !== undefined ? nextUp(ids, s) : undefined;
+  return buffs.filter((id) => !first || HEAL_SKILLS.has(id) || s.turns.turn(id) <= s.turns.turn(first) || s.mp! >= s.cost(id) + s.cost(first));
+}
+
+/**
+ * บัฟหรือฮีล (aid) ที่ควรร่ายตอนนี้แต่มานาไม่พอ: หยุดท่าโจมตีไว้ก่อนไหม
+ * ฮีล = หยุดเสมอ · บัฟ = เมื่อไม่ได้ใช้นานกว่าท่าโจมตีที่กำลังจะออก
+ */
+export function saveForAid(aid: string | undefined, attack: string, heal: boolean, s: TurnScene): boolean {
+  return !!aid && s.basic && mustSave(aid, s) && (heal || s.turns.turn(aid) <= s.turns.turn(attack));
 }

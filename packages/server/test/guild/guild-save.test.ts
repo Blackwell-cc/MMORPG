@@ -28,7 +28,7 @@ const look = <T>(file: string, read: (db: DatabaseSync) => T): T => {
 
 /** At least one row in every table that existed before guilds. */
 function fillEveryTable(db: DatabaseSync, ids: string[]): void {
-  const kind: Row = { sell_requests: "cart", growth_requests: "stats", equip_requests: "equip", storage_requests: "deposit" };
+  const kind: Row = { sell_requests: "cart", growth_requests: "stats", equip_requests: "equip", storage_requests: "deposit", mail_messages: "admin" };
   const known: Row = { look: "M01:0:0", map_id: "meadow-01", item_type_id: "slime-jelly", slot: "weapon", value: "{}", layout: "{}" };
   const other = /^(to|friend|target|blocked)_id$/;
   for (const t of tablesOf(db)) {

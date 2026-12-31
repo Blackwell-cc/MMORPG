@@ -63,8 +63,8 @@ test("คลังเต็ม: ฝากไม่ได้เมื่อไม
 test("(G7.3) กระเป๋าเต็มน้ำหนัก: ถอนได้เท่าที่ความจุ WT รับไหว · เงินไม่มีน้ำหนัก", () => {
   const bag = [{ stackId: "a", itemTypeId: SWORD, qty: 1 }, { stackId: "b", itemTypeId: ITEM.hpPotionS, qty: 1 }, { stackId: "wallet", itemTypeId: ITEM.coin, qty: 9 }];
   const load = itemWeight(SWORD) + itemWeight(ITEM.hpPotionS);
-  assert.equal(withdrawFits(bag, load + 5, JELLY, 5), true);
-  assert.equal(withdrawFits(bag, load + 5, JELLY, 6), false);
+  assert.equal(withdrawFits(bag, load + 5 * itemWeight(JELLY), JELLY, 5), true);
+  assert.equal(withdrawFits(bag, load + 5 * itemWeight(JELLY), JELLY, 6), false);
   assert.equal(withdrawFits(bag, load - 1, JELLY, 1), false, "หนักเกินอยู่แล้ว");
 });
 
@@ -144,7 +144,7 @@ test("ถอน: กระเป๋าเต็ม = ไม่ส่ง บอ�
   assert.equal(full.ctl.requestWithdraw(0, 5), false, "กระเป๋าหนักเกินแล้ว");
   assert.equal(full.ctl.requestDeposit("j1", 1), true, "แต่ฝากเข้าคลังได้");
   assert.equal(full.notices.at(-1)!.text, TH.storage.reasons["bag-full"]);
-  const some = harness({ capacity: 30 + itemWeight(SWORD) + 12 + 13 });
+  const some = harness({ capacity: 30 * itemWeight(JELLY) + itemWeight(SWORD) + 6 * itemWeight(ITEM.hpPotionS) + 1 });
   some.ctl.onInteraction({ requestId: "t4", targetId: STORAGE_NPC_ID, kind: "talk", storage: snap([{ slot: 0, itemTypeId: ITEM.hpPotionS, qty: 50 }]) });
   assert.equal(some.ctl.requestWithdraw(0, 50), true, "(G7.3) รับไม่ไหวทั้งกอง: ถอนเท่าที่รับไหว");
   assert.equal(some.sent[0]!.msg.qty, 3);

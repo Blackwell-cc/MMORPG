@@ -74,6 +74,44 @@ test("G5.117 class page: after a reconnect the button returns at once, or the pa
   }
 });
 
+test("G5.147 the shared showcase selects all five classes, opens the existing career, and confirms only the selected first class", () => {
+  const asked: string[] = [];
+  let state: "ready" | "trainer" = "trainer";
+  const page = new ClassPathPage(host(), {
+    player: () => ({ name: "ทดสอบ", level: 10 }), growth: () => undefined,
+    paths: () => classPaths({ warrior: WARRIOR_PATH, archer: ARCHER_PATH }), state: () => state,
+    choose: job => (asked.push(job), true), goToTrainer() {},
+  });
+  page.show();
+  for (const id of ["warrior", "archer", "mage", "assassin", "cleric"]) {
+    doc.querySelector(`[data-novice-job="${id}"]`)!.click();
+    assert.equal(page.looking, id);
+    assert.equal(doc.querySelector(`[data-novice-job="${id}"]`)!.getAttribute("aria-pressed"), "true");
+    assert.match(doc.querySelector(".cp-strengths")!.textContent, /.+/);
+  }
+  assert.equal(asked.length, 0);
+  assert.match(doc.querySelector(".cp-choice-status")!.textContent, /ครูนาเดีย/);
+  state = "ready";
+  page.update();
+  doc.querySelector('[data-novice-job="mage"]')!.click();
+  doc.querySelector(".cp-detail-action")!.click();
+  assert.equal(page.isOpen, false);
+  assert.equal(asked.length, 0);
+  buttons(doc.body, /^กลับไปเลือกอาชีพ$/).at(-1)!.click();
+  assert.equal(page.isOpen, true);
+  assert.equal(page.looking, "mage");
+  const actions = () => doc.querySelector(".cp-choice-actions")!;
+  buttons(actions(), /^ยืนยันเปลี่ยนอาชีพ$/)[0]!.click();
+  assert.equal(asked.length, 0);
+  buttons(actions(), /^ยกเลิก$/)[0]!.click();
+  assert.equal(asked.length, 0);
+  buttons(actions(), /^ยืนยันเปลี่ยนอาชีพ$/)[0]!.click();
+  buttons(actions(), /^ยืนยัน$/)[0]!.click();
+  assert.deepEqual(asked, ["mage"]);
+  page.result({ ok: true });
+  assert.equal(page.isOpen, false);
+});
+
 test("G5.117 small class window: no answer in time gives the button back", () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   try {

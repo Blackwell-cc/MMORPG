@@ -4,7 +4,7 @@ import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
 
 import type { ActionEvent, AreaShape, MonsterMode } from "@upclass/shared";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
-import { PACK_LOOK_EVERY_MS, RUSH_SPEED_CAP } from "@upclass/shared/data/monster-pack.ts";
+import { PACK_LOOK_EVERY_MS, RUSH_SPEED_CAP, chaseExtraOf, sightOf } from "@upclass/shared/data/monster-pack.ts";
 import type { MoveDef } from "@upclass/shared/data/moves.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterMotion, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
@@ -59,6 +59,10 @@ export interface MonsterHost {
 /** (G6.93) กติกาฝูงของแมพ (./monster-pack.ts) · มอนที่ไม่มีค่านี้ไม่ช่วยกันและไม่ตีก่อน (ห้องทดสอบ) */
 export interface PackSense {
   readonly aggroRadius: number;
+  /** (G6.157) ไม่เข้าตีก่อน · ระยะเห็นและระยะไล่เพิ่มตามเลเวลมอน (sightOf chaseExtraOf) */
+  readonly calm?: true | undefined;
+  readonly sightPerLevel?: number | undefined;
+  readonly chasePerLevel?: number | undefined;
   /** (G6.102) ตัวที่เข้าตีก่อนวิ่งเข้าหาเร็วขึ้นกี่เท่า จนเริ่มท่าแรกหรือโดนตี */
   readonly rush?: number;
   /** ยืนในเขตพัก (จุดเกิด ประตู จุดที่โผล่จากประตู จุดคุยเควส) */
@@ -747,9 +751,11 @@ export class MonsterBrain {
       this.clearTaunt();
     }
     const awayFromHome = distance(this.home, this.state);
+    // (G6.157) มอนเลเวลสูงไล่ตามไกลขึ้น
+    const extra = chaseExtraOf(this.pack, this.def.level), loseAt = this.def.loseInterestDistance + extra;
     if (awayFromHome <= this.def.wanderRadius) this.leashRefilled = false;
     // ไล่ไกลจากบ้านเกินระยะ: เลิกไล่และเดินกลับ ไม่หาเป้าใหม่จนกว่าจะถึงบ้าน (ถูกตีระหว่างทางแล้วไล่ใหม่ได้)
-    if (awayFromHome > this.def.leashRadius) {
+    if (awayFromHome > this.def.leashRadius + extra) {
       if (!this.returning && this.giveUpReset) {
         if (!this.leashRefilled) {
           this.leashRefilled = true;
@@ -777,7 +783,7 @@ export class MonsterBrain {
       const p = host.targetablePlayer(this.targetSession);
       // (G6.93) หนีเข้าเขตพักแล้ว: ตัวที่ยังไม่เคยโดนตีเลิกไล่ · ตัวที่โดนตีสู้ต่อตามเดิม (ยืนตีฟรีจากประตูไม่ได้)
       const spared = p && this.pack && !this.damageBy.has(p.id) && (this.pack.inHaven(p) || this.pack.spares?.(p));
-      if (p && !spared && distance(this.state, p) <= this.def.loseInterestDistance) return [this.targetSession, p];
+      if (p && !spared && distance(this.state, p) <= loseAt) return [this.targetSession, p];
       this.targetSession = null;
     }
     // เป้าหลุดไปแล้ว: เปลี่ยนไปไล่คนที่ทำดาเมจมากที่สุดที่ยังอยู่ใกล้
@@ -786,13 +792,14 @@ export class MonsterBrain {
     for (const [playerId, dmg] of this.damageBy) {
       const sid = host.sessionOfPlayer(playerId);
       const p = sid ? host.targetablePlayer(sid) : undefined;
-      if (sid && p && dmg > bestDamage && distance(this.state, p) <= this.def.loseInterestDistance) {
+      if (sid && p && dmg > bestDamage && distance(this.state, p) <= loseAt) {
         best = [sid, p];
         bestDamage = dmg;
       }
     }
     // (G6.102 เจ้าของสั่ง 26 ธ.ค.) ทุกตัวเข้าตีก่อน รวมตัวเดี่ยวและคู่ (เดิม G6.100 รอให้ถูกตีก่อน) · ตัวที่ไม่มีท่าโจมตี (หุ่นซ้อม) ไม่ไล่ใคร
-    const aggro = this.nextAttack ? Math.max(this.def.aggroRadius, this.pack?.aggroRadius ?? 0) : 0;
+    // (G6.157 เจ้าของสั่ง 31 ธ.ค.) เลเวลสูงเห็นไกลขึ้น · ทุ่งใบอ่อนรอให้ถูกตีก่อน (0)
+    const aggro = this.nextAttack ? sightOf(this.pack, this.def) : 0;
     const now = host.now;
     const spotting = !best && aggro > 0 && now >= (this.lookAt ?? 0);
     if (spotting) {

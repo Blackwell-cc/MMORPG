@@ -73,7 +73,7 @@ export const CLASS_KIT_REWARD = "starter-kit:class-kit:v1";
 export const CLASS_SKILLS_REWARD = "class-skills:from-zero:v1";
 /** (G7.120) ชิ้นของชุดอาชีพ: ช่อง ชนิด และแถวที่สวมช่องนั้นอยู่ · bag = ช่องกระเป๋าที่ต้องว่าง (ของเดิมที่ถอด) */
 type ClassKitPlan = { pieces: { slot: EquipSlot; id: string; worn: Row | undefined }[]; hat: string | undefined; bag: number };
-import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS, isCharacterBound } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS, isCharacterBound, isStatResetCard } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { FREE_RANKS_BEFORE_G592, SKILL_BY_ID, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
@@ -1728,19 +1728,22 @@ class SqliteSaveBackend implements SaveBackend {
       }
       const decision = input.decide(current);
       if (!decision.ok) return { repeated: false, decision, ticketUsed: false, record: current };
-      if (statStackId !== undefined && decision.ticket !== ITEM.statResetCard) {
+      const kinds = decision.tickets;
+      if (statStackId !== undefined && !kinds?.some(isStatResetCard)) {
         return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: current };
       }
       let ticketUsed = false;
-      if (decision.ticket) {
-        const stack = statStackId === undefined
-          ? this.#q.useTarget.get(playerId, decision.ticket)
-          : this.#q.bagStackOf.get(statStackId, playerId);
-        if (statStackId !== undefined && (!stack || str(stack, "item_type_id") !== decision.ticket || int(stack, "locked") !== 0)) {
+      if (kinds) {
+        // การ์ดสเตตัส: ใบที่กดต้องมีอยู่จริงและไม่ล็อก
+        const pressed = statStackId === undefined ? undefined : this.#q.bagStackOf.get(statStackId, playerId);
+        if (statStackId !== undefined && (!pressed || !kinds.includes(str(pressed, "item_type_id")) || int(pressed, "locked") !== 0)) {
           return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: current };
         }
+        // (G7.158) ใบที่ไม่ล็อกก่อน แล้วใบติดตัวก่อนใบที่ซื้อมา (ลำดับใน kinds)
+        const stack = this.#db.prepare(`SELECT stack_id, qty FROM item_stacks WHERE player_id=? AND item_type_id IN (${kinds.map(() => "?").join(",")})
+          ORDER BY locked ASC, CASE item_type_id ${kinds.map((_, i) => `WHEN ? THEN ${i}`).join(" ")} END ASC, qty ASC, rowid ASC LIMIT 1`).get(playerId, ...kinds, ...kinds);
         if (!stack) return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: current };
-        const stackId = statStackId ?? str(stack, "stack_id");
+        const stackId = str(stack, "stack_id");
         if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
         else this.#q.takeQty.run(1, stackId);
         ticketUsed = true;
