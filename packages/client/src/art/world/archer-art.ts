@@ -30,16 +30,32 @@ import idle from "../../../playtest/archer.png?url";
 
 type Ctx = CanvasRenderingContext2D;
 type Point = { x: number; y: number };
-type Mark = Point & { at: number; angle: number; pierce?: boolean };
-type Body = { stride: StrideLean; burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; air?: number; start: number; rate: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
-type Shot = MageBoltEvent & { origin: Point; d: number; angle: number; last: number; started: number };
+type Mark = Point & { nightShot?: boolean; at: number; angle: number; pierce?: boolean };
+type Body = { nightShot?: boolean; stride: StrideLean; burstRank:number; burstMs:number; wingMs: number; prev?: Point; walked: number; cast?: { target: string; air?: number; start: number; rate: number; angle?: number; id: string; volley: boolean; pierce: boolean; plant:boolean; thorns:boolean; fire:boolean } };
+type Shot = MageBoltEvent & { nightShot?: boolean; origin: Point; d: number; angle: number; last: number; started: number };
 // Rooms without an Archer should not pay to load the animation bundle.
 type Rig = typeof import("./codex/archer/archer.mjs");
 let rig: Rig | undefined;
 let loading: Promise<void> | undefined;
 /** (G18.78) ท่า rig ของ Archer โหลดไม่ได้ (ไม่ลองซ้ำในหน้านี้) */
 let rigFailed = false;
+// A dedicated Archer path build selects art only. No URL or stored player
+// field grants an advanced job, modifies the lock or resolves combat.
+type NightRig = typeof import("./codex/nightstalker/nightstalker.mjs");
+let night: NightRig | undefined;
+let nightLoading: Promise<void> | undefined;
+let pendingPath = false;
+function loadPath() {
+  if (!nightLoading && import.meta.env?.VITE_UPCLASS_ARCHER_PATH === "nightstalker") {
+    pendingPath = true;
+    nightLoading = import("./codex/nightstalker/nightstalker.mjs")
+      .then(module => { night = module; })
+      .catch(error => console.warn("Nightstalker art unavailable, keeping Archer",error))
+      .finally(() => { pendingPath = false; });
+  }
+}
 function loadRig() {
+  loadPath();
   loading ??= import("./codex/archer/archer.mjs").then(module => { rig = module; })
     .catch(error => { rigFailed = true; console.warn("Archer animation unavailable", error); });
 }
@@ -171,10 +187,10 @@ export class ArcherArt {
     if (!art) return "loading";
     const own = [art.archer, art.hunter, art.mantles];
     if (own.some(i => i.complete && !i.naturalWidth)) return "failed";
-    return rig && own.every(i => i.complete && i.naturalWidth) ? "ready" : "loading";
+    return !pendingPath && rig && own.every(i => i.complete && i.naturalWidth) ? "ready" : "loading";
   }
   /** (G18.12) ชุดท่าและภาพของ Archer โหลดครบ (ตัวเตรียมใต้จอโหลดรอจนพร้อม) · ต้อง set() ก่อนจึงเริ่มโหลด */
-  ready() { return !!rig && !!this.textures?.archer.naturalWidth && !!this.textures.hunter.naturalWidth && !!this.textures.mantles.naturalWidth; }
+  ready() { return !pendingPath && !!rig && !!this.textures?.archer.naturalWidth && !!this.textures.hunter.naturalWidth && !!this.textures.mantles.naturalWidth; }
   private kit(base: Record<string,string>, bits: number) {
     const kit = { ...base };
     if (bits & 1) { kit.body="wolf"; kit.wrists="steel"; }
@@ -194,7 +210,12 @@ export class ArcherArt {
     const outfit03 = classLayers(outfitLayers(img,bits,customHead?.key),bits);
     const images = { ...art, customHead:fittedHead(customHead, outfit03, "hood"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     const pose = rig.skeleton({kit, hero:{x:0,y:0,side:1}, targets:[], moving:false, time:0, gait:"jog", walked:0},0);
-    rig.actor(c,images,"archer",kit,194,498,1,1,false,{pose});
+    if (night && hasMain(bits)) {
+      c.save();
+      c.translate(194,498);
+      night.body(c,pose,images,1,1,0,false,false,0,0,true,0);
+      c.restore();
+    } else rig.actor(c,images,"archer",kit,194,498,1,1,false,{pose});
     return true;
   }
   portrait() {
@@ -216,6 +237,7 @@ export class ArcherArt {
   cast(e: ActionEvent, start: number) {
     const b = this.bodies.get(e.actorId);
     // (G2.17) ไม่มีเป้า = ยิงลม เล็งตาม e.angle
+    if (b) b.nightShot = !!night && e.moveId === ARCHER_BASIC.moveId;
     if (b && (e.targetId || (e.moveId===ARCHER_BASIC.moveId && e.angle !== undefined))) b.cast = { start, rate:eventRate(e), target:e.targetId ?? "", ...(e.targetId ? {} : { air:e.angle }), id:e.actionId, plant:e.moveId===SEED.id || e.moveId===THORNS.id, thorns:e.moveId===THORNS.id, fire:e.moveId===BRAND.id || e.moveId===RAIN.id, volley:e.moveId === VOLLEY.id, pierce:e.moveId === PIERCE.id || e.moveId === TEMPEST.id };
   }
   launch(e: MageBoltEvent, start: number, monsters: Map<string,SlimeView>) {
@@ -237,8 +259,11 @@ export class ArcherArt {
     if (!t && !e.air) return;
     const a = e.air ?? aim(t!), angle = Math.atan2(a.y-e.y, a.x-e.x);
     const reach = Math.min(SHAFT,Math.hypot(a.x-e.x,a.y-e.y));
+    const nightShot = !!night && !e.fireArrow && !e.seedArrow && !e.thornArrow && e.arrowIndex === undefined;
+    // Keep the shared launch hook in the same scope as the projectile for Drake Ranger.
     if (!e.fireArrow && !e.seedArrow && !e.thornArrow && !e.arrowIndex) this.flashes.push({ x:e.x,y:e.y,at:start,angle });
-    this.shots.set(shotKey(e.actionId, e.arrowIndex ?? 0), { ...e, origin:{x:e.x, y:e.y}, x:e.x+reach*Math.cos(angle), y:e.y+reach*Math.sin(angle),
+    if (nightShot) this.flashes[this.flashes.length-1]!.nightShot = true;
+    this.shots.set(shotKey(e.actionId, e.arrowIndex ?? 0), { ...e, nightShot, origin:{x:e.x, y:e.y}, x:e.x+reach*Math.cos(angle), y:e.y+reach*Math.sin(angle),
       d:0, last:start, started:start, angle });
   }
   contact(action: string, now: number, monsters: Map<string,SlimeView>, hitIndex: number, targetId?: string, fire?:FireContact, seed?:SeedContact, thorns?:ThornContact, ownThorns=false) {
@@ -290,7 +315,8 @@ export class ArcherArt {
       const dx = end.x - b.origin.x, dy = end.y - b.origin.y;
       this.forks.push({...b.origin, length:Math.hypot(dx,dy), angle:Math.atan2(dy,dx), at:now});
     }
-    this.impacts.push({ ...end, angle:b.angle, at:now });
+    if (b.nightShot) this.impacts.push({ ...end, angle:b.angle, at:now, nightShot:true });
+    else this.impacts.push({ ...end, angle:b.angle, at:now });
     this.shots.delete(id);
   }
 
@@ -382,9 +408,14 @@ export class ArcherArt {
     // (G18.93) แสงขาวตอนโดนผ่านแผ่นรอง (filter-plate.ts): กรอบ = BODY_REACH รอบเท้า รวมตอนร่าย (H วัดทุกท่ารวมร่ายแล้วอยู่ในกรอบ: บันทึก G18.92 19:05)
     const box = { left: -BODY_REACH.side, right: BODY_REACH.side, top: -BODY_REACH.up, bottom: BODY_REACH.down };
     drawFiltered(c, flash, box, (c) => {
-    if (b.cast && hasMain(p.rigBits)) {
+    if (night && hasMain(p.rigBits) && (!b.cast || b.nightShot)) {
+      if (b.cast && ms>=free) b.cast.angle=pose.elevation;
+      night.body(c,pose,images,k,side,ms,!!b.cast,moving,weight,now,calm,b.walked);
+    } else if (b.cast && hasMain(p.rigBits)) {
       if (ms>=free) b.cast.angle=pose.elevation;
-      player(c,images,{pose,gear:kit,k,side});
+      // Existing class I skills keep their bow and timing under the new costume.
+      if (night) night.body(c,pose,images,k,side,ms,true,moving,weight,now,calm,b.walked,15);
+      else player(c,images,{pose,gear:kit,k,side});
       if ((b.cast.pierce || b.cast.plant || b.cast.fire) && pose.serving && ms<free) {
         const grip=pose.serving;
         c.save(); c.translate(side*k*grip.x,k*grip.y); c.scale(side/UNIT,1/UNIT);
@@ -443,6 +474,7 @@ export class ArcherArt {
     for (const f of this.flashes) {
       local(f,f.pierce ? 1 : scale);
       if (f.pierce) windBurst(c,(now-f.at)/.25,true,calm);
+      else if (night && f.nightShot) night.muzzle(c,(now-f.at)*1000,calm);
       else release(c,(now-f.at)*1000,calm,zero);
       c.restore();
     }
@@ -473,6 +505,11 @@ export class ArcherArt {
         local(b,1); c.scale(.78,.5); fireFlight(c,b.d,now-b.started,calm); c.restore();
       }
       local(b);
+      if (night && b.nightShot) {
+        night.flight(c,b.d/scale,calm);
+        c.restore();
+        continue;
+      }
       if (b.arrowIndex !== undefined) {
         // Twin wind trails peel away on launch and converge on the locked target.
         const side = b.arrowIndex === 1 ? -1 : b.arrowIndex === 2 ? 1 : 0;
@@ -499,6 +536,7 @@ export class ArcherArt {
     for (const f of this.impacts) {
       local(f,f.pierce ? 1 : scale);
       if (f.pierce) windBurst(c,(now-f.at)/(calm ? .112 : .31),false,calm);
+      else if (night && f.nightShot) night.impact(c,(now-f.at)*1000,calm);
       else strike(c,{age:(now-f.at)*1000},calm,zero);
       c.restore();
     }
