@@ -2353,7 +2353,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
     if (!(m instanceof DuelTarget) && (rt.growth.noviceProfile || m instanceof OakBrain) && damage > 0) {
-      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0, m instanceof OakBrain ? (m.calendar.guardian?58:45) : undefined);
+      // (G4.53) ตีด้วย MATK (Mage และ Cleric) ใช้เจาะเกราะเวท · อาชีพอื่นใช้เจาะเกราะ
+      const pen = (rt.state.mageTrial ? stats.magicPenetrationPct : stats.penetrationPct) ?? 0;
+      const armor = monsterArmorFactor(m.def.level ?? 1, pen, m instanceof OakBrain ? (m.calendar.guardian?58:45) : undefined);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
       const over = higherMonsterDamagePct(rt.state.level, m.def.level ?? 1);

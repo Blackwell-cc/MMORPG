@@ -227,8 +227,8 @@ test("G4.29 +AGI +LUK +DEX show their new values; only magic defence says it has
   const int = statPreview(p, { int: 1 });
   assert.equal(previewText("int", int), `INT +1 → MP สูงสุด +2 · พลังป้องกันเวท +1 ${TH_PENDING}`, "no monster attacks with magic yet");
   const mage = statPreview(previewOf({ dex: 5 }, 10, "mage"), { dex: 1 });
-  assert.deepEqual(Object.fromEntries(mage.map((l) => [l.key, l.delta])), { penetrationPct: 0.5, castSpeedPct: 0.5 }, "cast speed is Mage only");
-  assert.deepEqual(Object.fromEntries(statPreview(p, { dex: 1 }).map((l) => [l.key, l.delta])), { penetrationPct: 0.5 }, "Novice DEX: no ATK, no cast speed");
+  assert.deepEqual(Object.fromEntries(mage.map((l) => [l.key, l.delta])), { penetrationPct: 0.5, magicPenetrationPct: 0.5, castSpeedPct: 0.5 }, "cast speed is Mage only");
+  assert.deepEqual(Object.fromEntries(statPreview(p, { dex: 1 }).filter((l) => !l.unused).map((l) => [l.key, l.delta])), { penetrationPct: 0.5 }, "Novice DEX: no ATK, no cast speed");
   // every line marked pending is exactly a value the server does not use
   for (const l of [...agi, ...luk, ...mage, ...int]) assert.equal(!!l.pending, (NOVICE_LIVE as Record<string, boolean>)[l.key] === false, l.key);
 });
@@ -260,7 +260,17 @@ test("G4.29 details sheet: new rows with a one-line note and planned values; Mag
   assert.deepEqual(by["ความแรงคริติคอล"], live("critDamagePct") ? ["ความแรงคริติคอล", "155%", "156%", "LUK +1 → +1% · ดาเมจตอนติดคริติคอล"]
     : ["ความแรงคริติคอล", "150%", undefined, "ตอนนี้คงที่ 150% · LUK เพิ่มความแรง ยังไม่มีผลในเกม"], "switch off = the ×1.5 the game uses");
   // penetration: no damage percentage promised (a monster's DEF equals its level)
-  assert.deepEqual(by["เจาะเกราะ"], ["เจาะเกราะ", "4%", "4.5%", `DEX +1 → +0.5% (สูงสุด 50%) · ${note("penetrationPct", "ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย")}`]);
+  assert.deepEqual(by["เจาะเกราะ"], ["เจาะเกราะ", "4%", "4.5%", `DEX +1 → +0.5% (สูงสุด 50%) · ${note("penetrationPct", "อาชีพนี้ตีด้วยเวท ใช้เจาะเกราะเวทแทน")}`]);
+  // (G4.53) Mage: INT 5 + 5 + 3 = 13 → 1.6% on top of DEX 4% · one more DEX and INT = +0.7%
+  assert.deepEqual(by["เจาะเกราะเวท"], ["เจาะเกราะเวท", "5.6%", "6.3%", "DEX +1 → +0.5% · INT +1 → +0.2% (สูงสุด 50%) · ไม่นับเกราะเวทมอนส่วนนี้ · มอนเลเวลสูงและบอสเกราะหนา ยิ่งได้ผลมาก"]);
+  const novice = Object.fromEntries(detailRows(previewOf({ dex: 4, int: 5 }, 10, "novice"), emptyPlan(), "warrior", 40).rows.map((r) => [r[0], r]));
+  assert.match(novice["เจาะเกราะ"]![3]!, /ไม่นับเกราะมอนส่วนนี้/);
+  assert.deepEqual(novice["เจาะเกราะเวท"]!.slice(0, 3), ["เจาะเกราะเวท", "3%", undefined]);
+  assert.match(novice["เจาะเกราะเวท"]![3]!, /ใช้กับการโจมตีเวทของ Mage และ Cleric$/);
+  // the part that comes from worn gear, in points of penetration; nothing worn = nothing said
+  const worn = detailRows(p, emptyPlan(), "mage", 40, { str: 0, agi: 0, vit: 0, int: 3, dex: 2, luk: 0 }).rows;
+  assert.match(worn.find((r) => r[0] === "เจาะเกราะเวท")![3]!, /จากไอเทม \+1\.6%$/);
+  assert.match(worn.find((r) => r[0] === "เจาะเกราะ")![3]!, /จากไอเทม \+1%$/);
   assert.deepEqual(by["พลังป้องกันเวท"]![3], "INT +1 → +1 · ยังไม่มีมอนที่โจมตีด้วยเวท จึงยังไม่มีผล");
   assert.deepEqual(by["โอกาสหลบ"], ["โอกาสหลบ", "3%", "3.3%", `AGI +1 → +0.3% (สูงสุด 15%) · ${note("dodgePct", "โอกาสที่มอนตีพลาด")}`]);
   assert.deepEqual(by["MP สูงสุด"]!.slice(0, 3), ["MP สูงสุด", "40", "42"]);

@@ -5,12 +5,13 @@ import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { CLASS_PROFILES, NOVICE } from "@upclass/shared/data/novice.ts";
 import { CLERIC_STATS, wardCapPct } from "@upclass/shared/rules/cleric-stats.ts";
 import { ASSASSIN_BASIC } from "@upclass/shared/data/moves.ts";
-import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { noviceClassOf, novicePenetration } from "@upclass/shared/rules/novice.ts";
+import type { StatBlock } from "@upclass/shared";
 import { currentCapacity as bagCapacity } from "../logic/bag-room.ts";
 import type { StatPlan } from "../logic/stat-plan.ts";
 import { combatAfter, type PreviewSource } from "../logic/stat-preview.ts";
 import { noviceLive } from "../logic/novice-live.ts";
-import { atkHint, hpRegenText } from "../logic/combat-stats-view.ts";
+import { atkHint, hpRegenText, MAGIC_PENETRATION_BY } from "../logic/combat-stats-view.ts";
 import { tapWords } from "../logic/touch-text.ts";
 
 const label = {warrior:"Warrior", mage:"Mage", archer:"Archer"};
@@ -26,7 +27,7 @@ const NOT_YET = "ยังไม่มีผลในเกม";
 const by = (stat: string, per: number, cap: string) => `${stat} +1 → +${per}% (สูงสุด ${cap})`;
 
 /** แถวของกล่องรายละเอียด (แยกจากการวาด เพื่อทดสอบได้) */
-export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningClass, maxMp: number): { rows: DetailRow[]; footer: string } {
+export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningClass, maxMp: number, gearStats?: StatBlock): { rows: DetailRow[]; footer: string } {
   const c = source.combat;
   const stats = {...source.stats};
   for (const id of STAT_IDS) stats[id] += add[id];
@@ -90,7 +91,16 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     if (noviceLive("critDamagePct")) pct("ความแรงคริติคอล", c.critDamagePct, next.critDamagePct, `LUK +1 → +${NOVICE.critDamagePerLuk}% · ดาเมจตอนติดคริติคอล`);
     else line("ความแรงคริติคอล", crit, crit, "%", `ตอนนี้คงที่ ${crit}% · LUK เพิ่มความแรง ${NOT_YET}`);
     // เจาะเกราะ: เกราะมอนเท่าเลเวลมอน ผลจึงต่างตามมอน ไม่บอกเป็นดาเมจกี่เปอร์เซ็นต์
-    pct("เจาะเกราะ", c.penetrationPct, next.penetrationPct, note(by("DEX", NOVICE.penetrationPerDex, `${NOVICE.penetrationCap}%`), "penetrationPct", "ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย"));
+    // (G4.53) แยกเจาะเกราะ (ตีด้วยพลังโจมตี) กับเจาะเกราะเวท (Mage และ Cleric) · บอกส่วนที่ได้จากสเตตัสของไอเทมที่สวม
+    const worn = gearStats && { dex: source.stats.dex - gearStats.dex, int: source.stats.int - gearStats.int };
+    const fromGear = (kind: "physical" | "magic") => {
+      const part = worn ? Math.round((novicePenetration(source.stats)[kind] - novicePenetration(worn)[kind]) * 10) / 10 : 0;
+      return part > 0 ? ` · จากไอเทม +${part}%` : "";
+    };
+    pct("เจาะเกราะ", c.penetrationPct, next.penetrationPct, note(by("DEX", NOVICE.penetrationPerDex, `${NOVICE.penetrationCap}%`), "penetrationPct",
+      mage ? "อาชีพนี้ตีด้วยเวท ใช้เจาะเกราะเวทแทน" : "ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย") + fromGear("physical"));
+    pct("เจาะเกราะเวท", c.magicPenetrationPct, next.magicPenetrationPct, note(MAGIC_PENETRATION_BY, "magicPenetrationPct",
+      mage ? "ไม่นับเกราะเวทมอนส่วนนี้ · มอนเลเวลสูงและบอสเกราะหนา ยิ่งได้ผลมาก" : "ใช้กับการโจมตีเวทของ Mage และ Cleric") + fromGear("magic"));
     rows.push(["การป้องกันและการฟื้นตัว",""]);
     line("HP สูงสุด", c.maxHp, next.maxHp, "", `VIT +1 → +${NOVICE.hpPerVit}`);
     // (G4.36) เลือดฟื้นเองตลอด รวมตอนสู้ · พัก = ไม่ตีและไม่โดนตี 5 วินาที (เซิร์ฟเวอร์ใช้กติกาเดียวกับมานา)
@@ -108,13 +118,13 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     rows.push(["กระเป๋า", ""]);
     line("น้ำหนักที่แบกได้", bagCapacity(source.stats.str), bagCapacity(stats.str), " WT", `STR +1 → +${bagCapacity(1) - bagCapacity(0)} WT`);
     // บอกในท้ายกล่องเฉพาะเมื่อมีค่าที่ปิดสวิตช์อยู่ (พลังป้องกันเวทบอกในบรรทัดของตัวเองแล้ว)
-    const off = (["attackSpeedPct", "castSpeedPct", "critPct", "critDamagePct", "penetrationPct", "dodgePct"] as const).some((k) => !noviceLive(k));
+    const off = (["attackSpeedPct", "castSpeedPct", "critPct", "critDamagePct", "penetrationPct", "magicPenetrationPct", "dodgePct"] as const).some((k) => !noviceLive(k));
     return { rows, footer: (off ? `ค่าที่เขียนว่า "${NOT_YET}" คิดตามสูตรแล้ว แต่เซิร์ฟเวอร์ยังไม่ใช้\n` : "") + "ความเร็ววัดจากรอบท่าต่อเนื่อง ดาเมจก่อนคริติคอลและโบนัสโล่แตก" };
   }
 }
 
-export function renderDetails(host: HTMLElement, source: PreviewSource, add: StatPlan, role: OpeningClass, maxMp: number) {
-  const { rows, footer } = detailRows(source, add, role, maxMp);
+export function renderDetails(host: HTMLElement, source: PreviewSource, add: StatPlan, role: OpeningClass, maxMp: number, gearStats?: StatBlock) {
+  const { rows, footer } = detailRows(source, add, role, maxMp, gearStats);
   const title = detailTitle(source, role);
   const key = JSON.stringify([title,rows]);
   if (host.dataset.values === key) return;
