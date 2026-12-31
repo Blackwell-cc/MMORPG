@@ -148,8 +148,8 @@ try {
   // พิมพ์จริงแล้วกด Enter: ผลมาแล้วช่องค้นหายังรับตัวพิมพ์ต่อไหม (บอกไว้ ไม่ตัดสิน หน้าต่างเป็นงานของ Codex)
   await tap(".wm-search input");
   await send("Input.insertText", { text: "ดาบ" });
-  for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" && { text: "\\r" }) });
-  await until("ผลค้นหา", async () => (await js("document.querySelector('.wm-pages').textContent")).startsWith("20 "));
+  for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" && { text: "\r" }) });
+  await until("ผลค้นหา", async () => (await js("document.querySelector('.wm-pages').textContent")).startsWith("24 "));
   console.log("  หลังค้นหาด้วย Enter ตัวชี้อยู่ที่", await js("document.activeElement?.tagName"));
   // ค้นหาเร็ว: พิมพ์แล้วกดค้นหา 10 คำใน 1 วินาที หน้าต่างต้องจบที่คำสุดท้าย
   const words = ["d", "da", "ยา", "ดาบ", "เมือก", "x", "ยา", "ดา", "เม", "ยา"];
@@ -159,7 +159,7 @@ try {
   const settled = Date.now() - from;
   await js("(() => { const q = document.querySelector('.wm-search input'); q.value = ''; q.form.requestSubmit(); })()");
   await until("กลับมาทั้งหมด", () => js("document.querySelectorAll('.wm-list article').length === 8"));
-  // กดหน้าถัดไปครั้งแรกด้วยเมาส์หรือนิ้วจริง แล้วกดรัว: คำตอบวาดหน้าต่างใหม่ทั้งบานและเลื่อนกลับบนสุด ปุ่มจึงย้ายที่ (มือถือ) ครั้งต่อไปกดที่ตัวปุ่ม
+  // กดหน้าถัดไปครั้งแรกด้วยเมาส์หรือนิ้วจริง แล้วกดรัวที่ตัวปุ่ม (มือถือ: หน้าสุดท้ายสั้นกว่า ปุ่มขยับขึ้น นิ้วที่กดจุดเดิมไปโดน "เปิดจดหมาย")
   const scroll = () => js("document.querySelector('dialog.world-market').scrollTop") as Promise<number>;
   await js("document.querySelector('.wm-pages').scrollIntoView({ block: 'center' })");
   const top = await scroll();
