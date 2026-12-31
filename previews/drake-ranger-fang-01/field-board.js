@@ -21,7 +21,7 @@ ui.career.textContent='รอยร้าวมังกร ›'
 ui.career.onclick=fracture
 mode.textContent='แรงทะลวง'
 mode.onclick=()=>select(1)
-ui.points.textContent='ทดลองได้ 7 / 12 สกิล'
+ui.points.textContent='ทดลองได้ 8 / 12 สกิล'
 ui.legend.querySelector('.learned').lastChild.textContent='ใช้งานอยู่'
 ui.legend.querySelector('.ready').lastChild.textContent='ปิดอยู่'
 ui.legend.querySelector('.locked').lastChild.textContent='ดูข้อมูล'
@@ -42,7 +42,7 @@ function openBase(i){
 }
 function controls(){
  const rank=plan[pick]
- const passive=pick===1||pick===4
+ const passive=pick===1||pick===4||pick===7
  ui.minus.setAttribute('aria-label','ลดเลเวล'+skills[pick].name)
  if(passive && rank===5){
    const values=levels.querySelectorAll('.skw-value')
@@ -86,6 +86,10 @@ function controls(){
   ui.confirm.textContent=flareKey?'กลับไปยิง · '+flareKey:'กลับสู่สนาม'
   dt.ico.style.cursor='grab'
  }
+ if(pick===7){
+  dt.status.textContent=rank?'ยิงศรเถาวัลย์ล่าเหยื่อให้โดน 3 ตัวขึ้นไปในครั้งเดียว':'ปิดเกล็ดคืนชีพอยู่ · เปิดเพื่อเปรียบเทียบ'
+  ui.confirm.textContent=vineKey?'กลับไปยิง · '+vineKey:'กลับสู่สนาม'
+ }
  if(pick===6){
   const values=levels.querySelectorAll('.skw-value')
   values[0].firstChild.textContent='กระทบ · สูงสุด 6 ตัว'
@@ -117,10 +121,11 @@ function controls(){
  ui.confirm.disabled=false
 }
 function setPassive(value){
+ if(pick===7)send('scales',value)
  if(pick===4)send('blood',value)
  if(pick===1)send('rank',value)
 }
-ui.reset.onclick=()=>pick===1||pick===4?setPassive(plan[pick]?0:5):select(pick===5?4:1)
+ui.reset.onclick=()=>pick===1||pick===4||pick===7?setPassive(plan[pick]?0:5):select(pick===5?4:1)
 ui.confirm.onclick=leave
 dt.btn.onclick=()=>setPassive(plan[pick]+1)
 ui.minus.onclick=()=>setPassive(plan[pick]-1)
@@ -136,6 +141,8 @@ window.addEventListener('message',e=>{
  vineKey=e.data.vineKey
  plan[6]=e.data.vine
  arch[8]=arch[9]=5
+ arch[10]=e.data.dew
+ plan[7]=e.data.scales
  cataclysmKey=e.data.cataclysmKey
  plan[5]=e.data.cataclysm
  arch[7]=5

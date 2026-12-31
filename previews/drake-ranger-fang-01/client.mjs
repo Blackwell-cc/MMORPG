@@ -14,7 +14,7 @@ export function trialPlugin(){
         const body=sub(base.load(id),'moving,weight,now,calm,shadow){','moving,weight,now,calm,shadow,charge,flame){')
         const rig=sub(body,'if(t>=194&&t<free)chargeFX(c,r,t,calm)',
           'if(t>=194&&t<free){if(flame===2)gatherVine(c,r,charge,calm);else if(flame)gatherFire(c,r,charge,calm);else{chargeFX(c,r,t,calm);if(charge!=null)gatherFang(c,r,charge,calm)}}')
-        return rig+'\n'+read('./fang.js')+'\n'+read('./sky.js')+'\n'+read('./flare.js')+'\n'+read('./blood.js')+'\n'+read('./cataclysm.js')+'\n'+read('./vine.js')
+        return rig+'\n'+read('./fang.js')+'\n'+read('./sky.js')+'\n'+read('./flare.js')+'\n'+read('./blood.js')+'\n'+read('./cataclysm.js')+'\n'+read('./vine.js')+'\n'+read('./scales.js')
       }
     },
     configureServer(server){
@@ -36,9 +36,9 @@ export function trialPlugin(){
       if(id.endsWith('/art/world/archer-art.ts'))s=s.replaceAll('\r\n','\n')
       const edit=(a,b)=>{s=sub(s,a,b)}
       if(id.endsWith('/net/connection.ts')){
-        edit('this.room = room;', 'this.room = room; room.onMessage("drakeRank",DrakePanel.showRank); room.onMessage("drakeBlood",DrakePanel.showBlood);')
+        edit('this.room = room;', 'this.room = room; room.onMessage("drakeRank",DrakePanel.showRank); room.onMessage("drakeBlood",DrakePanel.showBlood); room.onMessage("drakeScales",DrakePanel.showScales);')
       }else if(id.endsWith('/art/world/world.ts')){
-        edit('this.drawTownTags(ctx, view, now);','this.archer.skyFront(ctx,now,rigCalm); this.drawTownTags(ctx, view, now);')
+        edit('this.drawTownTags(ctx, view, now);','this.archer.skyFront(ctx,now,rigCalm); this.archer.scalesFront(ctx,this.players,rigCalm); this.drawTownTags(ctx, view, now);')
         edit('this.archer.front(ctx, now, rigCalm, this.monsters);',`this.archer.front(ctx, now, rigCalm, this.monsters);
         ctx.save(); ctx.scale(1/UNIT,1/UNIT); DrakePanel.draw(ctx,this.monsters,rigCalm); ctx.restore();`)
       }else if(id.endsWith('/scenes/FieldScene.ts')){
@@ -55,6 +55,10 @@ export function trialPlugin(){
         edit('if (this.serverNow < this.tempestReady) return false;', 'if(DrakePanel.rank()<5){this.hud.notice("ต้องเปิดแรงทะลวง Lv.5 ก่อนใช้ศรมังกรผ่าเวหา","info");return false}if(this.serverNow<this.tempestReady)return false;')
         edit('มานาไม่พอสำหรับศรพายุเวหา','มานาไม่พอสำหรับศรมังกรผ่าเวหา')
         edit('if (e.huntMark &&',`if(e.drakeVine){
+          if(e.drakeScales){
+            const g=e.drakeScales
+            this.world.archer.scalesFx.set(g.owner,{...g,start:performance.now(),self:g.owner===this.link.sessionId})
+          }
           const v=e.drakeVine,fx=this.world.archer.vineFx
           if(v.owner===this.link.sessionId)DrakePanel.record(e)
           if(!fx.has(e.actionId))fx.set(e.actionId,{x:v.x,y:v.y,start:performance.now(),victims:new Map()})
@@ -111,7 +115,7 @@ export function trialPlugin(){
         s=s.replace(/: def.id===TEMPEST.id .+/,': def.id===TEMPEST.id ? "ทะลุ 10 ตัว · แตก 3 ชั้น +150% · รอ 10 วิ"')
         s=s.replace(/: def.id===PIERCE.id .+/,': def.id===PIERCE.id ? "ชาร์จ 0.55 วิ · ทะลุ "+(5+Math.round((rank-1)*2/9))+" ตัว · รอยร้าว +4% × 3 ชั้น · รอ 1.5 วิ"')
       }else if(id.endsWith('/art/world/archer-art.ts')){
-        edit('private bodies =','vineFx=new Map(); bloodFx=new Map(); flareFx=new Map(); skyBursts=[]; fractures = new Map(); private bodies =')
+        edit('private bodies =','scalesFx=new Map(); vineFx=new Map(); bloodFx=new Map(); flareFx=new Map(); skyBursts=[]; fractures = new Map(); private bodies =')
         edit('b.drake05 = e.moveId===ARCHER_BASIC.moveId','b.drake05 = (e.moveId===ARCHER_BASIC.moveId || e.moveId===PIERCE.id || e.moveId===TEMPEST.id || e.moveId===BRAND.id || e.moveId===RAIN.id || e.moveId===THORNS.id)')
         edit('b.cast = { start, rate:eventRate(e)', 'b.cast = { cataclysm:e.moveId===RAIN.id,flare:e.moveId===BRAND.id||e.moveId===RAIN.id,skyShot:e.moveId===TEMPEST.id,start, rate:eventRate(e)')
         if(!s.includes('ARCHER_TEMPEST,'))edit('TEMPEST, ARCHER_PIERCE,','TEMPEST, ARCHER_TEMPEST, ARCHER_PIERCE,')
@@ -136,7 +140,13 @@ export function trialPlugin(){
         edit('drawRain(c,rain,now,calm,false)','{ Drake.cataclysmArrows(c,rain,now,calm,FIRE_RAIN); Drake.cataclysmImpact(c,rain,now,calm,FIRE_RAIN) }')
         // Draw the dragon above the monster labels. Keep the ordinary arrow below them.
         edit('if (!drawWindArrow(c,flight,now,calm))', 'if (!flight.ray.sky && !drawWindArrow(c,flight,now,calm))')
-        edit('private bodies =',`skyFront(c,now,calm){
+        edit('private bodies =',`scalesFront(c,players,calm){
+          if(!this.scalesFx.size)return
+          c.save();c.scale(1/UNIT,1/UNIT)
+          Drake.drawScales(c,this.scalesFx,players,calm)
+          c.restore()
+        }
+        skyFront(c,now,calm){
           if(!this.wind.size && !this.rains.size)return
           c.save();c.scale(1/UNIT,1/UNIT)
           for(const rain of this.rains.values())Drake.cataclysmDragon(c,rain,now,calm,FIRE_RAIN)

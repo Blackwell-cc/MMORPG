@@ -1238,6 +1238,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("buybackResult", (e) => { this.shopReq.onBuyback(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("lockResult", (e) => this.shopReq.onLock(e)),
       l.on("buyResult", (e) => { this.potions.onBuyResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
+      l.on("mailboxState", (state) => this.hud.setMailbox?.(state, action => l.sendMailbox?.(action) ?? false)),
       l.on("boostState", (state) => {
         this.hud.setBoosts?.(state, () => l.sendBoost?.({action:"claim"}), () => this.refreshBag(), action => l.sendBoost?.({action}) ?? false);
         if (state.notice) this.hud.notice(state.notice, "info");

@@ -9,6 +9,8 @@ import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2
 import { BoostStrip } from "../../ui/boost-strip.ts";
 import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts";
 import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
+import { MailboxWindow } from "../../ui/mailbox-window.ts";
+import type { MailboxAction, MailboxState } from "@upclass/shared/mailbox.ts";
 import type { DailyRewardAction } from "@upclass/shared/boosts.ts";
 // HUD ภาพจริงตามแบบ V34 ของ Codex · เจ้าของไฟล์: ลูกทีม ค
 // r8 (13 ธ.ค.): จัดครบแปดกลุ่มตาม hud34.png / compact.mjs ที่ขนาดเริ่มต้น 85%
@@ -404,6 +406,30 @@ export class ArtHud implements HudView {
   private readonly boosts: BoostStrip;
   private dailyRewards?: DailyRewardWindow;
   private readonly patchNotes: PatchNoteWindow;
+  private mailbox?: MailboxWindow;
+  private mailboxSend?: (action: MailboxAction) => boolean;
+  private mailboxTimer?: ReturnType<typeof setInterval>;
+  private lastMail?: number;
+  private mailPending = 0;
+  setMailbox(state: MailboxState, send: (action: MailboxAction) => boolean): void {
+    this.mailboxSend = send;
+    this.mailbox ??= new MailboxWindow(this.host, action => this.mailboxSend?.(action) ?? false, (text, good) => this.notice(text, good ? "good" : "warn"));
+    if ((this.lastMail === undefined || state.latest > this.lastMail) && state.unread > 0) this.notice("มีจดหมายใหม่ · เปิดจดหมายเพื่อดูรายละเอียด", "info");
+    this.lastMail = state.latest;
+    this.mailPending = state.pending;
+    this.touchBar?.setMailPending(state.pending);
+    this.mailbox.update(state);
+    const hit = this.shortcuts.el.querySelector<HTMLElement>("[data-mailbox]");
+    if (hit) {
+      if (hit.dataset.locked) { delete hit.dataset.locked; this.staticDirty = true; }
+      const badge = hit.querySelector<HTMLElement>(".ahud-mail-badge");
+      if (badge) { badge.hidden = state.pending === 0; badge.textContent = state.pending > 99 ? "99+" : String(state.pending); }
+      hit.title = `จดหมาย · ยังไม่อ่าน ${state.unread}`;
+      hit.setAttribute("aria-label", hit.title);
+    }
+    // Low-frequency summary catches delivery written by the operator on another process.
+    this.mailboxTimer ??= setInterval(() => this.mailboxSend?.({ action: "summary" }), 15000);
+  }
   private dailySend?: (action: DailyRewardAction) => boolean;
   setBoosts(state:import("@upclass/shared/boosts.ts").BoostState,claim:()=>void,refresh:()=>void,dailySend?:(action:DailyRewardAction)=>boolean){
     if (state.daily && dailySend) {
@@ -639,8 +665,13 @@ export class ArtHud implements HudView {
       const x = shortcutCenter(i);
       const b = this.shortcuts.hit({ x: x - 28, y: V34.shortcuts.box.top - 2, w: 56, h: V34.shortcuts.labelY + 12 - V34.shortcuts.box.top }, name);
       if (i !== SHORTCUT_ICONS.length) b.dataset.locked = name;
+      if (i === 5) {
+        b.dataset.mailbox = "true";
+        const badge = document.createElement("span"); badge.className = "ahud-mail-badge"; badge.hidden = true; b.append(badge);
+      }
       b.addEventListener("click", () => {
         if (i === SHORTCUT_ICONS.length) this.patchNotes.open();
+        else if (i === 5 && !b.dataset.locked) this.mailbox?.open();
         else if (i === 0 && !b.dataset.locked) {
           if (this.dailyRewards) this.dailyRewards.open();
           else this.boosts.gift();
@@ -1279,7 +1310,7 @@ export class ArtHud implements HudView {
   }
 
   windowOpen(): boolean {
-    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen || this.skillWindow.isOpen;
+    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen || this.skillWindow.isOpen || !!this.mailbox?.isOpen;
   }
 
   setPerf(p: PerfStats): void {
@@ -1423,6 +1454,8 @@ export class ArtHud implements HudView {
     this.shopD2.destroy();
     this.dailyRewards?.destroy();
     this.patchNotes.destroy();
+    this.mailbox?.destroy();
+    clearInterval(this.mailboxTimer);
     this.boosts.destroy();
     this.v88.destroy();
     this.skillWindow.destroy();
@@ -1628,6 +1661,7 @@ export class ArtHud implements HudView {
       bag: () => this.pressShortcut("bag"),
       character: () => this.pressShortcut("character"),
       patchNotes: () => this.patchNotes.open(),
+      mailbox: () => this.mailbox?.open(),
       auto: (settings) => this.autoHandler?.(settings),
       showMenu: (open) => {
         this.menu.el.hidden = !open;
@@ -1646,6 +1680,7 @@ export class ArtHud implements HudView {
     this.boostSize.observe(this.boosts.row);
     bar.setFriendRequests(this.friendRequests);
     bar.setGuildRequests(this.guildRequests);
+    if (this.mailbox) bar.setMailPending(this.mailPending);
     // เมนูอยู่เหนือฉากมืดของเมนู · บัฟออกจากแถบลัดที่ซ่อน
     this.root.append(this.menu.el);
     bar.buffs.append(this.guardStatus, this.wingStatus, this.burstStatus, this.rootsStatus);

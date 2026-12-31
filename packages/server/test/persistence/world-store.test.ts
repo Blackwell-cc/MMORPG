@@ -48,6 +48,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "guilds",
       "item_stacks",
       "item_use_requests",
+      "mail_messages",
       "name_requests",
       "novice_outfit_archive",
       "oakheart_world",

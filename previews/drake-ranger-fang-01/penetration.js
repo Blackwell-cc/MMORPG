@@ -11,6 +11,58 @@ export function bloodRank(){return blood}
 let cataclysmAction
 const victims=new Map()
 
+let scales=5,scaleReady=0,scaleTimer
+function refreshScales(){
+  const box=root?.querySelector('.scale-panel')
+  if(!box)return
+  const remain=Math.max(0,Math.ceil((scaleReady-(field?.serverNow??0))/1000))
+  const state=box.querySelector('.scale-state')
+  state.textContent=!scales?'ปิดอยู่':remain?'รอ '+remain+' วิ':'พร้อม'
+  state.style.color=!scales||remain?'#ffcf80':'#92ffaf'
+  box.querySelector('strong').textContent='เกล็ดคืนชีพ'+(scales?' Lv.'+scales:'')
+  if(!remain){clearInterval(scaleTimer);scaleTimer=null}
+}
+export function showScales(rank){
+  scales=rank
+  const box=root.querySelector('.scale-panel')
+  box.hidden=false
+  if(rank)action='vineReady'
+  if(rank)hits.clear()
+  box.querySelector('.scale-last').textContent=rank?'โดน 3 ตัวในชุดเดียว':'ปิดพาสซีฟอยู่'
+  refreshScales()
+  syncBoard()
+}
+function addScales(card,scene){
+  const box=document.createElement('section')
+  box.className='scale-panel'
+  box.hidden=!new URLSearchParams(location.search).get('slot')?.startsWith('drakescales')
+  box.innerHTML='<div><strong></strong><span class="scale-state"></span></div><div class="scale-last">ยิงศรเถาวัลย์ให้โดน 3 ตัว</div><button type="button">จำลอง HP เหลือ 70%</button>'
+  box.querySelector('button').onclick=e=>{
+    scene.link.send('drakePracticeHp',true)
+    e.currentTarget.blur()
+    scene.game.canvas.focus()
+  }
+  card.querySelector('footer').before(box)
+  refreshScales()
+}
+function displayRecovery(gain){
+  const box=root.querySelector('.scale-panel')
+  if(new URLSearchParams(location.search).get('slot')?.startsWith('drakescales'))box.hidden=false
+  scaleReady=gain.ready
+  const row=box.querySelector('.scale-last')
+  row.replaceChildren()
+  row.setAttribute('aria-label','ฟื้นครั้งล่าสุด')
+  for(const [label,value,color] of [['HP',gain.hp,'#8bff99'],['MP',gain.mp,'#83deff']]){
+    const el=document.createElement('span')
+    el.textContent=label+(value?' +'+value:' เต็ม')
+    el.style.color=color
+    row.append(el)
+  }
+  Object.assign(box.dataset,{at:gain.at,hp:gain.hp,mp:gain.mp,rank:gain.rank})
+  refreshScales()
+  clearInterval(scaleTimer)
+  scaleTimer=setInterval(refreshScales,200)
+}
 function paintVine(rows){
   root.dataset.branch='vine'
   root.querySelector('header b').textContent='ศรเถาวัลย์ล่าเหยื่อ'
@@ -153,9 +205,10 @@ export function mount(scene){
   root?.remove()
   action=null;hits.clear();selected=5
   blood=5
+  scales=5;scaleReady=0;clearInterval(scaleTimer)
   victims.clear()
   cataclysmAction=new URLSearchParams(location.search).get('slot')==='drakecataclysm'?'ready':null
-  action=new URLSearchParams(location.search).get('slot')==='drakevine'?'vineReady':cataclysmAction
+  action=new URLSearchParams(location.search).get('slot')?.match(/^drake(vine|scales)/)?'vineReady':cataclysmAction
   compareBlood=new URLSearchParams(location.search).get('slot')==='drakeblood'
   const card=root=document.createElement('section')
   card.id='drake-rank'
@@ -198,6 +251,12 @@ export function mount(scene){
   #drake-rank .result strong{color:#ffdf87}
   #drake-rank .result span:last-child{color:#77f4f6}
   #drake-rank .result span:nth-child(2){color:#b2c8c5}
+  #drake-rank[data-branch=vine]:has(.scale-panel:not([hidden])) :is(.columns,.results:has(.result)){display:none}
+  #drake-rank .scale-panel{padding:6px 7px;margin:5px 0;border:1px solid #589f76;background:#0f302c;border-radius:8px}
+  #drake-rank .scale-panel div{display:flex;align-items:center;justify-content:space-between}
+  #drake-rank .scale-panel strong{color:#f8dfa0}
+  #drake-rank .scale-panel .scale-last{margin:4px 0;font-size:14px}
+  #drake-rank .scale-panel button{width:100%;font-size:12px}
   #drake-rank .aim{padding:10px 0;text-align:center;color:#f6da98}
   #drake-rank footer{text-align:center;font-size:11px;color:#c8dad4;border-top:1px solid #759b9050;margin-top:3px;padding-top:4px}
   #drake-rank footer button{color:#ffdc98;padding:0 5px}
@@ -227,7 +286,8 @@ export function mount(scene){
   for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','contextmenu'])card.addEventListener(type,e=>e.stopPropagation())
   document.body.append(card)
   attachBoard(scene)
-  scene.events.once('shutdown',()=>{clearTimeout(pendingFlare);card.remove()})
+  addScales(card,scene)
+  scene.events.once('shutdown',()=>{clearTimeout(pendingFlare);clearInterval(scaleTimer);card.remove()})
   paint()
 }
 export function record(e){
@@ -240,6 +300,7 @@ export function record(e){
       pendingFlare=setTimeout(()=>{pendingFlare=undefined;paint()},e.drakeFlare.delay+300)
     }
   }
+  if(e.drakeScales)displayRecovery(e.drakeScales)
   if(e.drakeVine){
     const {pulled,slow,boss,tx,ty,x,y,at}=e.drakeVine
     hits.set(e.targetId,{vine:true,order:hits.size+1,damage:e.damage,pulled,slow,boss:!!boss,stacks:e.drakeFang?.count??0,tx,ty,x,y,at})
@@ -305,7 +366,7 @@ let boardFrame, field
 function syncBoard(placed){
   if(!hits.size)paint()
   const ranks=field?.knownSkillRanks??{}
-  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),vineKey:fangKey(vineId),vine:ranks[vineId]??0,cataclysmKey:fangKey(ultimateId),cataclysm:ranks[ultimateId]??0,flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,blood,ember:ranks['archer.ember']??0,fang:ranks['archer.drakeFang']??0,
+  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),vineKey:fangKey(vineId),vine:ranks[vineId]??0,cataclysmKey:fangKey(ultimateId),cataclysm:ranks[ultimateId]??0,flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,scales,dew:ranks['archer.dew']??0,blood,ember:ranks['archer.ember']??0,fang:ranks['archer.drakeFang']??0,
     volley:ranks['archer.volley']??0,wing:ranks['archer.wing']??0},location.origin)
 }
 export function toggleBoard(){
@@ -345,6 +406,7 @@ function attachBoard(scene){
       }
       if(e.data?.type==='close')toggleBoard()
       if(e.data?.type==='rank')scene.link.send('drakeRank',e.data.rank)
+      if(e.data?.type==='scales')scene.link.send('drakeScales',e.data.rank)
       if(e.data?.type==='blood')scene.link.send('drakeBlood',e.data.rank)
     }
   }

@@ -24,10 +24,15 @@ html.touch-ui #game>canvas{touch-action:none}
 .tch-bag[data-load=near]{box-shadow:inset 0 0 0 3px #e8942c,0 3px 0 #10232199}
 .tch-bag[data-load=over]{box-shadow:inset 0 0 0 3px #cf3b2a,0 3px 0 #10232199}
 .tch-badge{left:calc(100% - 6px)!important;top:4px!important;font-size:12px!important;line-height:18px!important;padding:0 5px!important}
-.tch-extras{position:absolute;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;pointer-events:auto}
+.tch-extras{position:absolute;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;pointer-events:auto;overflow:auto;scrollbar-width:thin}
 .tch-extras[hidden]{display:none}
 .tch-extra{height:46px;padding:0 8px;border:2px solid #152923;border-radius:11px;background:linear-gradient(#2f7a63,#18503f);box-shadow:inset 0 0 0 1px #e8b45c;color:#fff3cf;font:600 14px/1.2 Prompt,Tahoma,sans-serif;touch-action:manipulation}
 .tch-extra[hidden]{display:none}
+.tch-extra.tch-mail{display:flex;align-items:center;justify-content:center;gap:6px}
+.tch-extra.tch-mail[hidden]{display:none}
+.tch-mail .tch-ico{width:24px;height:24px}
+.tch-mail-count{font-size:12px;border-radius:9px;background:#a83b28;color:#fff5d6;padding:1px 6px}
+.tch-mail-count[hidden]{display:none}
 .tch-quest{position:absolute;pointer-events:auto;touch-action:manipulation;box-sizing:border-box;width:44px;height:44px;padding:0;border:2px solid #152923;border-radius:11px;background:linear-gradient(#fff7db,#ebce94);box-shadow:inset 0 0 0 1.5px #e8b45c;display:grid;place-items:center}
 .tch-quest .tch-ico{width:30px;height:30px;clip-path:inset(0 2px 0 0)}
 .fold-quests .tch-quest{opacity:.85}

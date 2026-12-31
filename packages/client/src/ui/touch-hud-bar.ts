@@ -25,6 +25,7 @@ export interface TouchBarDeps {
   bag(): void;
   character(): void;
   patchNotes(): void;
+  mailbox?(): void;
   auto(settings: boolean): void;
   /** เปิดหรือปิดเมนู 4 × 2 เดิม */
   showMenu(open: boolean): void;
@@ -63,6 +64,9 @@ export class TouchHudBar {
   private points = "";
   private friendRequests = "";
   private guildRequests = "";
+  private mailPending = "";
+  private readonly mailBtn: HTMLButtonElement;
+  private readonly mailCount: HTMLElement;
   private readonly miniBtn: HTMLButtonElement;
   private readonly fold = { quests: false, mini: false };
   private open = false;
@@ -129,6 +133,13 @@ export class TouchHudBar {
     patchIcon.alt = "";
     patchIcon.className = "pn-menu-icon";
     patch.prepend(patchIcon);
+    this.mailBtn = extra("จดหมาย", () => { this.setOpen(false); deps.mailbox?.(); });
+    this.mailBtn.classList.add("tch-mail");
+    this.mailBtn.hidden = true;
+    const mailIcon = icon(ICON.mail, this.mailBtn);
+    this.mailBtn.prepend(mailIcon);
+    this.mailCount = el("b", "tch-mail-count", this.mailBtn);
+    this.mailCount.hidden = true;
 
     this.questToggle = el("button", "tch-quest", root);
     this.questToggle.type = "button";
@@ -154,7 +165,7 @@ export class TouchHudBar {
     this.buffs.classList.toggle("down", T.buffDown);
     this.buffs.style.display = T.buffs.w > 0 ? "" : "none";
     this.buffs.style.setProperty("--tb", `${T.buffSize}px`);
-    Object.assign(this.extras.style, { left: `${Math.round(extras.x)}px`, top: `${Math.round(extras.y)}px`, width: `${Math.round(extras.w)}px` });
+    Object.assign(this.extras.style, { left: `${Math.round(extras.x)}px`, top: `${Math.round(extras.y)}px`, width: `${Math.round(extras.w)}px`, maxHeight: `calc(100dvh - ${Math.round(extras.y + 8)}px)` });
   }
 
   setBag(tone: "ok" | "near" | "over"): void {
@@ -172,11 +183,19 @@ export class TouchHudBar {
   }
 
   setGuildRequests(text:string):void {this.guildRequests=text;this.refreshMenuBadge();}
+  setMailPending(count: number): void {
+    this.mailBtn.hidden = !this.deps.mailbox;
+    this.mailPending = count > 99 ? "99+" : count > 0 ? String(count) : "";
+    this.mailCount.textContent = this.mailPending;
+    this.mailCount.hidden = !this.mailPending;
+    this.mailBtn.setAttribute("aria-label", this.mailPending ? `จดหมาย ${this.mailPending} รายการ` : "จดหมาย");
+    this.refreshMenuBadge();
+  }
   private refreshMenuBadge(): void {
-    const text = this.guildRequests || this.friendRequests || this.points;
+    const text = this.guildRequests || this.friendRequests || this.mailPending || this.points;
     this.menuBadge.textContent = text;
     this.menuBadge.hidden = text === "";
-    this.menuBtn.title = this.guildRequests ? `คำเชิญกิลด์ ${this.guildRequests} รายการ` : this.friendRequests ? `คำขอเป็นเพื่อน ${this.friendRequests} รายการ` : TOUCH_TH.menu;
+    this.menuBtn.title = this.guildRequests ? `คำเชิญกิลด์ ${this.guildRequests} รายการ` : this.friendRequests ? `คำขอเป็นเพื่อน ${this.friendRequests} รายการ` : this.mailPending ? `จดหมาย ${this.mailPending} รายการ` : TOUCH_TH.menu;
   }
 
   get menuOpen(): boolean {

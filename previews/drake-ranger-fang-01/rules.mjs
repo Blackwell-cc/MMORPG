@@ -153,3 +153,24 @@ export function bindVine(m,origin,world,now,rank){
   return {tx:x,ty:y,toX:to.x,toY:to.y,slow,boss:!!m.def.boss,
     pulled:Math.round(Math.hypot(to.x-x,to.y-y))}
 }
+
+// One contact per distinct victim, never combine two casts or two shooters.
+export function scaleRank(vine,dew,selected=5){
+  return vine>=5 && dew>=5 && trialRank(selected) ? selected : 0
+}
+export function collectScales(rt,cast,victim,origin,now,rank,restoreMp){
+  const p=rt.state,g=rt.growth
+  if(!p.archerTrial||p.disconnected||p.hp<=0||!rank||!trialRank(rank)||
+      cast.scalePaid||now<(rt.scalesReady??0))return
+  const contacts=cast.scaleTargets??=new Set()
+  contacts.add(victim)
+  if(contacts.size<3)return
+  cast.scalePaid=true
+  rt.scalesReady=now+5000
+  const hp=p.hp,mp=g.mp
+  // Match Archer's rounding, clamp independently, report only actual recovery.
+  p.hp=Math.min(p.maxHp,hp+Math.ceil(p.maxHp*(rank+1)/200))
+  restoreMp(rt,rank)
+  return {owner:rt.sessionId,x:origin.x,y:origin.y,rank,at:now,ready:rt.scalesReady,
+    hp:p.hp-hp,mp:g.mp-mp,health:p.hp,mana:g.mp}
+}
