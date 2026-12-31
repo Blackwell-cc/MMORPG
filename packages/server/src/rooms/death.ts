@@ -74,8 +74,14 @@ export function partyRescueReady<P extends DownPlayer>(host: DeathHost<P>, rt: P
   return rt.state.downAt === downAt && host.now() < rt.state.townAt && !rt.state.disconnected && !blocked(host, rt);
 }
 
+/** (G3.18) ยังล้มครั้งเดิมและยังไม่เลือกกลับเมือง · กำลังใช้หยาดรุ่งอรุณ = ยังล้มอยู่ · ไม่ดูเวลารอ (ระหว่างดึงเลยเวลาได้) */
+export function stillDown<P extends DownPlayer>(host: DeathHost<P>, rt: P, downAt: number): boolean {
+  return rt.state.downAt === downAt && [undefined, "busy"].includes(blocked(host, rt));
+}
+
+/** ดึงครบเวลาแล้ว: ลุก (rescue-pull.ts) */
 export function rescueByParty<P extends DownPlayer>(host: DeathHost<P>, rt: P, downAt: number): boolean {
-  if (!partyRescueReady(host, rt, downAt)) return false;
+  if (!stillDown(host, rt, downAt) || rt.death.reviving) return false;
   host.standUp(rt);
   rt.death.safeUntil = host.now() + DEATH.safeMs;
   rt.death.rescueParty = undefined;
@@ -96,6 +102,7 @@ export function backWhileDown(rt: DownPlayer, now: number): void {
 export function waitDown<P extends DownPlayer>(host: DeathHost<P>, rt: P): void {
   if (!isDown(rt) || host.now() < rt.state.townAt) return;
   if (rt.death.reviving || rt.state.disconnected || host.holdsTicket(rt)) return;
+  if (rt.state.rescueBy && !rt.death.toTown) return; // (G3.18) เพื่อนกำลังดึงอยู่: รอผลก่อน
   if (!rt.death.toTown) host.tell(rt, chooseTown(host, rt, "", true));
   host.sendToTown(rt);
 }

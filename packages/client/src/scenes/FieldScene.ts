@@ -83,6 +83,7 @@ import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mag
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
 import { ReviveChoice, dawnDropCount } from "../logic/revive-choice.ts";
+import { OwnPull, pullBar, pulledBy, rescueNews } from "../logic/rescue-pull.ts";
 import { PartyRescuePanel, type RescueRow } from "../ui/party-rescue-panel.ts";
 import type { RescueNotice, RescueResult } from "@upclass/shared";
 import { DEATH } from "@upclass/shared/data/death.ts";
@@ -551,7 +552,8 @@ export class FieldScene extends Phaser.Scene {
   private readonly chooseRevive = (mode: "here" | "town") => void this.reviveChoice.choose(mode, performance.now());
   private readonly askRescue = () => void this.reviveChoice.askRescue(performance.now());
   private readonly rescueNotices = new Map<string, RescueNotice>();
-  private readonly rescuePending = new Map<string, number>();
+  /** (G3.18) เรากำลังดึงเพื่อนขึ้นอยู่ */
+  private readonly ownPull = new OwnPull();
   private rescuePanel?: PartyRescuePanel;
   private readonly bag = new Map<string, ItemStack>();
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ ตามที่เซิร์ฟเวอร์ยืนยัน (ไม่อยู่ใน bag) */
@@ -1017,7 +1019,7 @@ export class FieldScene extends Phaser.Scene {
       onClosed: () => this.storage.cancelBulk(),
     });
     this.storage.onChange((v) => this.storageWin?.update(v));
-    this.rescuePanel = new PartyRescuePanel(host, notice => this.assistRescue(notice));
+    this.rescuePanel = new PartyRescuePanel(host, notice => this.assistRescue(notice), () => { if (this.ownPull.canCancel(performance.now())) this.cancelRescue(); });
     this.party = new PartyControl({
       link: this.link,
       hud: this.hud,
@@ -1111,24 +1113,8 @@ export class FieldScene extends Phaser.Scene {
       castBusy: () => performance.now() < this.skillBusyUntil,
       questHunt: () => this.trackedHunt(),
       afterHunt: id => afterHunt(this.mainQuest?.view, id),
-      cancel: () => {
-        this.autoRoute = undefined;
-        // (G12.25) เริ่ม AUTO = เลิกนำทางทุกแบบ (เควส ข้ามแมพ ยืนรอประตู) และเลิกไล่ตีตัวที่คลิกไว้ ไม่ทำงานพร้อมกัน
-        this.stopChase();
-        this.cancelJourney();
-        this.pendingMainPoint = undefined;
-        this.autoWalk.stopAutoWalk();
-        // No following frame to release movement when supplies run out in another tab.
-        if (document.hidden) {
-          const idle = this.moves.next({ x: 0, y: 0 });
-          if (idle && this.link.status === "connected" && !this.transferTo) this.link.sendInput(idle);
-        }
-        this.clickMove.cancel("replaced", this.selfPos(), performance.now());
-        this.rightClick = undefined;
-        this.basicQueuedAt = Number.NEGATIVE_INFINITY;
-        this.releaseRanged();
-        this.targetIfChanged(undefined);
-      },
+      helping: () => this.helping(performance.now()),
+      cancel: () => this.haltSelf(document.hidden),
       act: (order,now) => this.huntInput(order,now),
     });
     this.wireShopActions();
@@ -1771,7 +1757,9 @@ export class FieldScene extends Phaser.Scene {
     const sid = this.link.sessionId;
     const mine = sid ? state?.players?.get(sid) : undefined;
     this.updateRescue(state, mine);
-    const view = this.reviveChoice.frame({ self: mine, serverNow: this.serverNow, now: performance.now(), owned: dawnDropCount(this.bag.values()), party: (this.party?.brief()?.size ?? 0) > 1, partyId: this.party?.partyId() })
+    const pull = pulledBy(mine, this.serverNow);
+    const helper = pull && { ...pull, name: this.playerById(pull.helperId, state)?.name ?? "เพื่อน" };
+    const view = this.reviveChoice.frame({ helper, self: mine, serverNow: this.serverNow, now: performance.now(), owned: dawnDropCount(this.bag.values()), party: (this.party?.brief()?.size ?? 0) > 1, partyId: this.party?.partyId() })
       ?? reviveView({ mapId: this.mapId, self: mine, serverNow: this.serverNow });
     // (G10.63) ยาขวดสุดท้ายหมด หรือล้มตอนไม่มียา: บอกให้ขายของแล้วซื้อยา หลังหน้าฟื้นปิดแล้วเท่านั้น
     if (mine) {
@@ -1788,39 +1776,66 @@ export class FieldScene extends Phaser.Scene {
 
   private updateRescue(state: FieldStateLike | undefined, mine: PlayerView | undefined): void {
     const rows: RescueRow[] = [];
+    const helping = this.helping(performance.now()) ? this.ownPull.targetId : undefined;
     for (const [id, notice] of this.rescueNotices) {
-      if (this.serverNow >= notice.expiresAt || this.party?.partyId() !== notice.partyId || !this.party.isMember(id)) {
+      const target = this.playerById(id, state);
+      // (G3.18) มีคนดึงอยู่ตอนครบเวลา: การ์ดอยู่ต่อจนจบการดึง
+      const pull = pulledBy(target, this.serverNow);
+      if ((this.serverNow >= notice.expiresAt && !pull) || this.party?.partyId() !== notice.partyId || !this.party.isMember(id)) {
         this.rescueNotices.delete(id);
-        this.rescuePending.delete(id);
         continue;
       }
-      let target: PlayerView | undefined;
-      state?.players?.forEach(p => { if (p.id === id) target = p; });
       if (target && target.upAt >= notice.downAt && target.hp > 0) { this.rescueNotices.delete(id); continue; }
       if (!mine || mine.hp <= 0) continue;
       const near = !!target && !target.disconnected && target.hp <= 0 && Math.hypot(mine.x - target.x, mine.y - target.y) <= DEATH.partyRescueRange;
-      const pending = (this.rescuePending.get(id) ?? 0) > performance.now();
-      rows.push({ ...notice, seconds: Math.ceil((notice.expiresAt - this.serverNow) / 1000), enabled: near && !pending,
-        hint: pending ? "กำลังชุบชีวิต…" : near ? "พร้อมช่วยชุบ" : this.mapId !== notice.mapId ? `อยู่ที่ ${mapNameOf(notice.mapId)}` : "เข้าไปใกล้เพื่อนเพื่อชุบ" });
+      if (id === helping) {
+        const bar = pullBar(this.ownPull.until ?? this.serverNow + DEATH.partyRescuePullMs, this.serverNow);
+        rows.push({ ...notice, seconds: bar.seconds, enabled: this.ownPull.canCancel(performance.now()), hint: "ยืนนิ่งไว้ · เดินหรือตีจะหยุดช่วย", pull: { mine: true, fraction: bar.fraction } });
+        continue;
+      }
+      if (pull) {
+        rows.push({ ...notice, seconds: pull.seconds, enabled: false, hint: `${this.playerById(pull.helperId, state)?.name ?? "เพื่อน"} กำลังช่วยอยู่`, pull: { mine: false, fraction: pull.fraction } });
+        continue;
+      }
+      rows.push({ ...notice, seconds: Math.ceil((notice.expiresAt - this.serverNow) / 1000), enabled: near && !helping,
+        hint: helping ? "กำลังช่วยอีกคนอยู่" : near ? "พร้อมช่วยชุบ" : this.mapId !== notice.mapId ? `อยู่ที่ ${mapNameOf(notice.mapId)}` : "เข้าไปใกล้เพื่อนเพื่อชุบ" });
     }
     this.rescuePanel?.update(rows);
   }
 
   private assistRescue(notice: RescueNotice): void {
-    if ((this.rescuePending.get(notice.playerId) ?? 0) > performance.now()) return;
-    if (this.link.sendRescue?.({ requestId: this.newRequestId(), action: "assist", targetId: notice.playerId, downAt: notice.downAt })) {
-      this.rescuePending.set(notice.playerId, performance.now() + 2500);
-    }
+    const now = performance.now();
+    if (this.helping(now)) return;
+    this.haltSelf(true); // (G3.18) หยุดเดินก่อนขอ ไม่งั้นเซิร์ฟเวอร์เห็นว่ายังเดินอยู่
+    const requestId = this.newRequestId();
+    if (this.link.sendRescue?.({ requestId, action: "assist", targetId: notice.playerId, downAt: notice.downAt })) this.ownPull.begin(requestId, notice.playerId, now);
+  }
+
+  private playerById(id: string, state: FieldStateLike | undefined = this.link.state): PlayerView | undefined {
+    let found: PlayerView | undefined;
+    state?.players?.forEach(p => { if (p.id === id) found = p; });
+    return found;
+  }
+
+  /** (G3.18) เรากำลังดึงเพื่อนขึ้น: AUTO และการเดินตามปาร์ตี้พักไว้ */
+  private helping(now: number): boolean {
+    if (!this.ownPull.targetId) return false;
+    const me = this.link.state?.players?.get(this.link.sessionId)?.id;
+    return this.ownPull.active(now, this.link.status === "connected" && this.transferTo === undefined, id => !!me && this.playerById(id)?.rescueBy === me);
+  }
+
+  private cancelRescue(): void {
+    this.link.sendRescue?.({ requestId: this.newRequestId(), action: "cancel" });
+    this.ownPull.clear();
   }
 
   private onRescueResult(result: RescueResult): void {
     this.reviveChoice.onRescueResult(result);
     if (result.action !== "assist") return;
-    if (result.targetId) this.rescuePending.delete(result.targetId);
-    if (result.ok) {
-      if (result.targetId) this.rescueNotices.delete(result.targetId);
-      this.hud.notice("ชุบชีวิตสำเร็จแล้ว", "good");
-    } else this.hud.notice(result.reason === "out-of-range" ? "เข้าไปใกล้เพื่อนเพื่อชุบ" : "ยังชุบชีวิตไม่ได้", "warn");
+    this.ownPull.onResult(result, performance.now());
+    if (result.ok && result.phase !== "start" && result.targetId) this.rescueNotices.delete(result.targetId);
+    const news = rescueNews(result);
+    if (news) this.hud.notice(news.text, news.tone);
   }
 
   /** ท่าล้ม/ลุกของผู้เล่นคนนี้ตอนนี้ จาก downAt/upAt กับนาฬิกาเซิร์ฟเวอร์ */
@@ -1928,6 +1943,8 @@ export class FieldScene extends Phaser.Scene {
     if (!canMove) this.clickMove.cancel(this.transferTo !== undefined ? "transfer" : "disconnected", this.selfPos(), now);
     const keysDir = this.auto.open || document.hidden ? { x:0, y:0 } : this.stickDir() ?? inputVector(usable);
     if (keysDir.x || keysDir.y || this.rightClick || this.mapClick) this.auto.stop("กลับมาควบคุมเอง");
+    // (G3.18) สั่งเดินหรือไล่ตีเองระหว่างดึงเพื่อน = เลิกดึง (AUTO และการเดินตามปาร์ตี้พักอยู่ ไม่เข้ามาตรงนี้)
+    if (this.helping(now) && (keysDir.x || keysDir.y || this.rightClick || this.mapClick || this.clickMove.active || this.clickAttack.target)) this.cancelRescue();
     // (G5.19) แทงเปิดทาง: ตั้งแต่ส่งคำขอจนพุ่งถึงปลายทาง เซิร์ฟเวอร์ไม่รับคำสั่งเดิน · ตัวเราไม่เดินเอง
     const ownT = this.serverNow + this.link.rttMs() / 2;
     const thrusting = this.thrustActive(ownT, pose);
@@ -2814,6 +2831,26 @@ export class FieldScene extends Phaser.Scene {
     if (this.chaseWalk) this.clickMove.cancel("replaced", this.selfPos(), performance.now());
   }
 
+  /** หยุดเดิน เลิกนำทาง และเลิกตีที่ค้างอยู่ · release = ส่งคำสั่งหยุดเดินทันที ไม่รอเฟรมถัดไป */
+  private haltSelf(release: boolean): void {
+    this.autoRoute = undefined;
+    // (G12.25) เริ่ม AUTO = เลิกนำทางทุกแบบ (เควส ข้ามแมพ ยืนรอประตู) และเลิกไล่ตีตัวที่คลิกไว้ ไม่ทำงานพร้อมกัน
+    this.stopChase();
+    this.cancelJourney();
+    this.pendingMainPoint = undefined;
+    this.autoWalk.stopAutoWalk();
+    // No following frame to release movement when supplies run out in another tab.
+    if (release) {
+      const idle = this.moves.next({ x: 0, y: 0 });
+      if (idle && this.link.status === "connected" && !this.transferTo) this.link.sendInput(idle);
+    }
+    this.clickMove.cancel("replaced", this.selfPos(), performance.now());
+    this.rightClick = undefined;
+    this.basicQueuedAt = Number.NEGATIVE_INFINITY;
+    this.releaseRanged();
+    this.targetIfChanged(undefined);
+  }
+
   private huntInput(order:HuntOrder, now:number):boolean {
     const me = this.selfPos();
     if (!me || this.selfPose.kind !== "alive") return false;
@@ -3280,6 +3317,7 @@ export class FieldScene extends Phaser.Scene {
   private pressQuestKey(now: number, connected: boolean): void {
     // ช่องตัวเลขหรือช่องพิมพ์: E เป็นตัวอักษร
     if (document.activeElement?.closest("input:not([type=checkbox],[type=radio],[type=range]),textarea,[contenteditable]")) return;
+    if (this.helping(now)) return; // (G3.18) E ไม่พาเดินออกระหว่างดึงเพื่อน และไม่กดปุ่มยกเลิก
     const act = this.questKeyAct();
     if (act === "quest") this.mainQuest?.press();
     else if (act === "talk") this.requestInteract(this.npcInRange!, now, connected);
@@ -4723,7 +4761,7 @@ export class FieldScene extends Phaser.Scene {
       this.party.ownMove();
       this.followSteering = false;
     }
-    else if (!this.auto.active && !this.auto.open && me && pose.kind === "alive" && !dialogOpen && !this.clickAttack.target) this.steerFollow(me, now);
+    else if (!this.auto.active && !this.auto.open && me && pose.kind === "alive" && !dialogOpen && !this.clickAttack.target && !this.helping(now)) this.steerFollow(me, now);
     if (click && me && !pressed && pose.kind === "alive") {
       const target = this.clickTarget(click);
       const ok = this.clickMove.start(me, target, now);

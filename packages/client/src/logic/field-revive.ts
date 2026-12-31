@@ -16,7 +16,9 @@ export type ReviveView =
   /** หมดเวลาแล้ว รอเซิร์ฟเวอร์ยืนยันการฟื้น */
   | { show: true; phase: "reviving"; seconds: 0; fraction: 0 }
   /** (G3.8) เลือกได้: owned = หยาดรุ่งอรุณที่มี · cost = บรรทัดบอกว่าเสียอะไร · sending = รอคำตอบของปุ่มนี้ · problem = เหตุที่ไม่สำเร็จ */
-  | { show: true; phase: "choose"; seconds: number; fraction: number; owned: number; cost: string; sending?: ReviveMode; problem?: string; encouragement?: string; townCost?: string; party?: boolean; rescueStatus?: string; rescuePending?: boolean; rescueSent?: boolean }
+  | { show: true; phase: "choose"; seconds: number; fraction: number; owned: number; cost: string; sending?: ReviveMode; problem?: string; encouragement?: string; townCost?: string; party?: boolean; rescueStatus?: string; rescuePending?: boolean; rescueSent?: boolean;
+      /** (G3.18) เพื่อนชื่อนี้กำลังดึงเราขึ้น: seconds และ fraction เป็นของการดึง */
+      helper?: string }
   /** (G3.8) เซิร์ฟเวอร์รับแล้ว หรือครบเวลา: รอลุก หรือรอย้ายไปเมือง */
   | { show: true; phase: "leaving"; mode: ReviveMode };
 

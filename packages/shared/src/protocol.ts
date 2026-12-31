@@ -985,7 +985,9 @@ export interface UseItemResult {
 /** here = ใช้หยาดรุ่งอรุณ 1 ชิ้นลุกตรงที่ล้ม · town = กลับไปเกิดที่เมือง */
 export type ReviveMode = "here" | "town";
 export type RescueMessage = { requestId: string; action: "request"; downAt: number }
-  | { requestId: string; action: "assist"; targetId: string; downAt: number };
+  | { requestId: string; action: "assist"; targetId: string; downAt: number }
+  /** (G3.18) คนชุบหยุดดึง */
+  | { requestId: string; action: "cancel" };
 export interface RescueNotice {
   partyId: string;
   playerId: string;
@@ -994,13 +996,18 @@ export interface RescueNotice {
   downAt: number;
   expiresAt: number;
 }
-export type RescueFailReason = "bad-request" | "not-down" | "not-party" | "no-helper" | "out-of-range" | "busy" | "not-here";
+export type RescueFailReason = "bad-request" | "not-down" | "not-party" | "no-helper" | "out-of-range" | "busy" | "not-here"
+  /** (G3.18) มีคนอื่นดึงอยู่ · คนชุบเดิน · คนชุบตีหรือใช้สกิล · คนชุบกดยกเลิก · คนชุบล้ม หลุด หรือย้ายแมพ · คนล้มออกไปหรือเลือกกลับเมือง */
+  | "being-helped" | "moving" | "acted" | "cancelled" | "helper-left" | "target-left";
 export interface RescueResult {
   requestId: string;
   action: RescueMessage["action"];
   ok: boolean;
   reason?: RescueFailReason;
   targetId?: string;
+  /** (G3.18) assist: start = เริ่มดึง ครบเวลาเซิร์ฟเวอร์ until · end = จบแล้ว (ok = เพื่อนลุก) · ไม่มี = เริ่มไม่ได้ */
+  phase?: "start" | "end";
+  until?: number;
 }
 
 /** ส่งซ้ำหรือต่อใหม่แล้วส่งซ้ำด้วย requestId เดิม = ผลเดิม (repeated) ไม่หักของซ้ำ ไม่เสีย EXP ซ้ำ */

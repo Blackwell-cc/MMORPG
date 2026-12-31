@@ -84,6 +84,8 @@ interface Host {
   requested(dropId:string):boolean;
   /** (G6.85) Archer และ Mage: ส่งหรือร่ายสกิล (ไม่ใช่ยิงธรรมดา) ค้างอยู่ · ไม่ส่งมา = ไม่ค้าง */
   castBusy?():boolean;
+  /** (G3.18) กำลังดึงเพื่อนที่ล้มขึ้น: AUTO พักจนจบหรือยกเลิก */
+  helping?():boolean;
   /** (G12.20) เป้าล่าของเควสหลักที่ตามอยู่ (ยังไม่ครบ) · ไม่มี = เลือกตัวใกล้สุดเหมือนเดิม */
   questHunt?():QuestHunt|undefined;
   /** (G12.31) แมพนี้ไม่มีเป้าล่าของเควสนี้แล้ว: ไปส่งได้ หรือมีขั้นต่อไป · undefined = ไม่ใช่เควสที่ตามอยู่ หรือยังไม่รู้ */
@@ -97,6 +99,8 @@ type Run = { mapId:string; origin:Point; party:string|undefined; following:strin
   site?:string;
   /** (G18.73) เริ่มยืนรอที่จุดเกิดนั้นเมื่อไร (ไม่มีอะไรให้ตี) */
   siteWaitAt?:number;
+  /** (G3.18) พักเพราะกำลังช่วยเพื่อน */
+  helping?:boolean;
   /** (G18.73) ตำแหน่งตอนตัดสินใจครั้งก่อน (จับการที่ห้องย้ายตัวเรา) */
   lastAt?:Point;
   /** (G6.85) จุดที่กำลังถอยไป · เริ่มถอยเมื่อไร · ห้ามถอยครั้งใหม่ก่อนเวลานี้ */
@@ -501,6 +505,20 @@ export class AutoControl {
     if (this.win.isOpen && now >= this.moneyAt) {
       this.moneyAt = now + 500;
       this.win.setMoney(this.coins.view(now, bag));
+    }
+    // (G3.18) กำลังดึงเพื่อนที่ล้มขึ้น: ยืนนิ่ง ไม่ตี ไม่เก็บของ (ดื่มยาได้) จบหรือยกเลิกแล้วล่าต่อเอง
+    const helping = h.helping?.() ?? false;
+    if (helping !== !!r.helping) {
+      r.helping = helping;
+      this.stall.clear();
+      delete r.siteWaitAt; delete r.stepGoal; delete r.stepAt; delete r.paused;
+      r.next = now;
+      this.win.setRunning(true, helping ? "AUTO พักอยู่ · กำลังช่วยเพื่อน" : undefined);
+    }
+    if (helping) {
+      const drink = huntSupplies(c, me, mp, maxMp, bag).use;
+      if (drink) h.potions.autoUse(drink);
+      return;
     }
     // (G12.22) ทุกเฟรม: ขอทุกชิ้นที่เท้าแตะโดยไม่หยุดเดิน แล้วเลือกที่ไปต่อทันที (ไม่รอรอบตัดสินใจ)
     const feet = h.feet() ?? me;

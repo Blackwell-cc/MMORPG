@@ -201,7 +201,9 @@ test("G3.16: party rescue requires a current request, same party and nearby livi
   assert.equal((await rescue(outsider,"outside","assist",first)).reason,"not-party");
   assert.equal((await rescue(b,"far","assist",first)).reason,"out-of-range");
   seat(room,b).state.x = down.x + 20;
-  assert.equal((await rescue(b,"near","assist",first)).ok,true);
+  assert.equal((await rescue(b,"near","assist",first)).phase,"start");
+  assert.equal(down.hp,0,"(G3.18) pulling up takes time");
+  room.advance(DEATH.partyRescuePullMs);
   assert.equal(down.hp,down.maxHp);
   assert.equal(down.exp,500);
   assert.equal(await dropsOf(playerId),1,"helper does not consume self-revive item");
