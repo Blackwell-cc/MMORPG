@@ -5,9 +5,12 @@ import { after, afterEach, before, test } from "node:test";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { FIRST_MAP } from "@upclass/shared";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
-import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
+import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
+import type { Pack } from "@upclass/shared/data/field-packs.ts";
+import { MEADOW_PACKS, meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
 import { PACK_DEFAULT, SIGHT_LEVELS, chaseExtraOf, packRuleFor, sightOf } from "@upclass/shared/data/monster-pack.ts";
 import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { WILD_PACKS } from "@upclass/shared/data/wild-packs-data.ts";
 import { createServer } from "../../src/app.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { MonsterBrain } from "../../src/rooms/monsters.ts";
@@ -44,6 +47,17 @@ test("ทุกแมพนอกจากทุ่งใบอ่อน: มอ
     }
     const low = defs[0]!, high = defs.at(-1)!;
     if (high.level! > Math.max(low.level!, SIGHT_LEVELS.from)) assert.ok(sightOf(rule, high) > Math.min(...defs.map((d) => sightOf(rule, d))), id);
+  }
+});
+
+test("(G6.162) ตีตัวไหนในฝูง เพื่อนทั้งฝูงเห็นและมาช่วยได้ครบ ทุกแมพ รวมฝูงที่เพิ่มใหม่", () => {
+  const every: Readonly<Record<string, readonly Pack[]>> = { ...FARM_PACKS, ...WILD_PACKS, [FIRST_MAP.id]: MEADOW_PACKS };
+  for (const id of [...MAPS, FIRST_MAP.id]) {
+    const rule = packRuleFor(id)!;
+    for (const p of every[id] ?? []) {
+      assert.ok(p.members.length <= rule.maxHelpers + 1, `${id} ${p.id} ฝูง ${p.members.length} ตัว ช่วยได้ไม่ครบ`);
+      for (const a of p.members) for (const b of p.members) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) <= rule.helpRadius, `${id} ${p.id} ${a.id} ไม่เห็น ${b.id}`);
+    }
   }
 });
 

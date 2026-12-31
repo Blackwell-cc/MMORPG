@@ -194,6 +194,10 @@ const MAX_AGGRO = opt("max-aggro", "") === "" ? undefined : Number(opt("max-aggr
 const DUEL = args.includes("--duel");
 /** (G6.100) --no-loose: ตัวเดี่ยวและคู่ระหว่างฝูงตายตั้งแต่เริ่ม ไม่เกิดใหม่ (= ก่อน G6.100) · จุดยืนเลือกจากตัวในฝูงเท่านั้น สองแบบจึงยืนจุดเดียวกัน */
 const NO_LOOSE = args.includes("--no-loose");
+/** (G6.162) --help N = ตัวที่มาช่วยพร้อมกันไม่เกิน N แทนค่าของแมพ (0 = ไม่ช่วยกัน) */
+const HELP = opt("help", "") === "" ? undefined : Number(opt("help", ""));
+/** (G6.162) --help-before = กติกาช่วยกันก่อน 31 ธ.ค. (ระยะ 260 มา 3 ตัว ตัวเดี่ยวและคู่ไม่เรียกและไม่ช่วย) ไว้เทียบ */
+const HELP_BEFORE = args.includes("--help-before");
 const DUEL_TYPE = opt("duel-type", "");
 /**
  * (G6.102 G4.31 แชมป์ ทีม H 26 ธ.ค. 2026) --roam: เดินล่าไปเรื่อย ๆ แบบคนเล่นเอง: วง AUTO เลื่อนตามตัว เลือกตัวใกล้สุดที่เลเวลห่างไม่เกิน --roam-up (2) ข้างบน
@@ -396,8 +400,14 @@ async function runOne(spec: Spec, index: number) {
   const playerId = await makeCharacter(spec, key);
   const clock = { t: 2_000_000 };
   const packRule = packRuleFor(spec.map);
-  configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0, ...(spec.map === "meadow-01" ? { questLevelBands: true } : {}), ...(TURNS !== undefined ? { attackTurns: TURNS } : {}), ...(BEFORE_G310 ? { shieldSplitPct: 100 } : SHIELD_SPLIT !== undefined ? { shieldSplitPct: SHIELD_SPLIT } : {}), ...(MAX_AGGRO !== undefined || AGGRO !== undefined || RUSH !== undefined || SIGHT !== undefined ? { monsterPack: { ...(packRule ?? PACK_DEFAULT), ...(MAX_AGGRO !== undefined ? { maxAggro: MAX_AGGRO } : {}), ...(AGGRO !== undefined ? { aggroRadius: AGGRO } : {}), ...(RUSH !== undefined ? { rush: RUSH } : {}), ...(SIGHT !== undefined ? { sightPerLevel: SIGHT[0]!, chasePerLevel: SIGHT[1]! } : {}) } } : {}) });
+  configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0, ...(spec.map === "meadow-01" ? { questLevelBands: true } : {}), ...(TURNS !== undefined ? { attackTurns: TURNS } : {}), ...(BEFORE_G310 ? { shieldSplitPct: 100 } : SHIELD_SPLIT !== undefined ? { shieldSplitPct: SHIELD_SPLIT } : {}), ...(MAX_AGGRO !== undefined || HELP_BEFORE || HELP !== undefined || AGGRO !== undefined || RUSH !== undefined || SIGHT !== undefined ? { monsterPack: { ...(packRule ?? PACK_DEFAULT), ...(MAX_AGGRO !== undefined ? { maxAggro: MAX_AGGRO } : {}), ...(HELP_BEFORE ? { helpRadius: 260, maxHelpers: spec.map === "meadow-01" ? 0 : 3 } : {}), ...(HELP !== undefined ? { maxHelpers: HELP } : {}), ...(AGGRO !== undefined ? { aggroRadius: AGGRO } : {}), ...(RUSH !== undefined ? { rush: RUSH } : {}), ...(SIGHT !== undefined ? { sightPerLevel: SIGHT[0]!, chasePerLevel: SIGHT[1]! } : {}) } } : {}) });
   const room = await server.createRoom(spec.room, {}) as any;
+  if (HELP_BEFORE) for (const id of room.state.monsters.keys()) {
+    const b = room.monster(id);
+    if (!b.def.loose) continue;
+    b.joinFight = () => false;
+    if (b.pack) b.pack = { ...b.pack, callHelp: () => {} };
+  }
   if (RESPAWN !== undefined) for (const id of room.state.monsters.keys()) { const b = room.monster(id); b.def = { ...b.def, respawnMs: RESPAWN }; }
   const sdk = await server.sdk.joinById(room.roomId, { playerKey: key, name: "นักล่า" });
   const p = watch(sdk) as any;

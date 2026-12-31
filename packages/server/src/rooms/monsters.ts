@@ -423,8 +423,8 @@ export class MonsterBrain {
     this.returning = false;
     this.passiveUntilHit = false;
     this.rushing = false;
-    // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ไม่เรียกเพื่อน: ตีตัวเดี่ยวไม่ลากฝูงข้าง ๆ
-    if (this.pack && !this.packCalled && !this.def.loose) {
+    // (G6.162 เจ้าของสั่ง 31 ธ.ค.) ตีตัวไหนก็ตาม เพื่อนรอบ ๆ เห็นแล้วเข้ามาช่วย รวมตัวเดี่ยวและคู่
+    if (this.pack && !this.packCalled) {
       this.packCalled = true;
       this.pack.callHelp(this, sessionId);
     }
@@ -449,8 +449,8 @@ export class MonsterBrain {
    * ไม่นับเป็นดาเมจ ไม่เรียกตัวอื่นต่อ · ระยะเลิกไล่และเดินกลับบ้านตามเดิม
    */
   joinFight(sessionId: string): boolean {
-    // (G6.100) ตัวเดี่ยวและคู่ไม่ไปช่วยฝูงไหน
-    if (this.def.loose || !this.alive || this.targetSession !== null || this.returning || this.passiveUntilHit) return false;
+    // (G6.162) บอสไม่ออกมาช่วยมอนตัวเล็ก: ตีมอนใกล้บอสไม่ใช่การเรียกบอส
+    if (this.def.boss || !this.alive || this.targetSession !== null || this.returning || this.passiveUntilHit) return false;
     this.engage(sessionId);
     this.packCalled = true;
     this.helping = sessionId;
