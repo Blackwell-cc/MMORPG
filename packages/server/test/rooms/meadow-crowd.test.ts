@@ -60,7 +60,7 @@ test("(G6.92) กลุ่ม: รหัสไม่ซ้ำ รวมทั้
     assert.equal(p.def.respawnMs, MEADOW_CROWD_RESPAWN_MS, p.id);
     assert.ok(p.def.wanderRadius <= (p.def.loose ? MEADOW_LOOSE_RULES.wander : P.wander), `${p.id} เดินเล่น ${p.def.wanderRadius}`);
   }
-  assert.equal(MEADOW_CROWD_RESPAWN_MS, 7000);
+  assert.equal(MEADOW_CROWD_RESPAWN_MS, 20_000);
 });
 
 test("(G6.92) ทุกตัว: ห่างขอบถนนในภาพ ≥ 120 · ไม่ทับน้ำ ต้นไม้ หิน ไม่อยู่ใต้พุ่มไม้หรือแถบป่ารอบแมพ เดินถึงจากประตูหมู่บ้าน ห่างประตู จุดเกิด จุดคุยเควส และตัวอื่น ≥ 95", () => {
@@ -235,7 +235,7 @@ async function fieldRoom(t: import("node:test").TestContext, extra: Record<strin
   return (await server.createRoom(ROOM_FIELD, {})) as any;
 }
 
-test("ห้องทุ่งใบอ่อน: ค่าเริ่ม 32 + จุดเพิ่ม เกิดใหม่ 7 วินาที · meadowCrowd false = 32 จุดเดิม 8 วินาที", async (t) => {
+test("ห้องทุ่งใบอ่อน: ค่าเริ่ม 32 + จุดเพิ่ม เกิดใหม่ 20 วินาที · meadowCrowd false = 32 จุดเดิม 8 วินาที", async (t) => {
   const room = await fieldRoom(t);
   assert.equal(room.state.monsters.size, ALL.length + MEADOW_LOOSE_SITES.length);
   for (const s of MEADOW_LOOSE_SITES) assert.equal(room.state.monsters.get(`band-${s.id}`)?.level, s.level, s.id);
