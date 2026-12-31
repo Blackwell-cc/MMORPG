@@ -107,3 +107,29 @@ test("nothing cast before the result hurts or heals anyone afterwards", () => {
     real().forEach((now, i) => assert.ok(now >= before[i]!, `${where} real HP ${i}`));
   });
 });
+
+test("a duel shield is shown as the duel HP it really stops, and goes away when it ends", () => {
+  for (const place of PLACES) for (const id of ["cleric.shield", "warrior.rally", "archer.roots"]) {
+    const job = SKILL_CLASSES.find((j) => CLASS_SKILLS[j].book.has(id))!, where = `${place} ${id}`;
+    const { b, me, foe } = arena(place, job);
+    assert.equal(me.self.shield, undefined, where);
+    cast(b, id);
+    let top = 0;
+    b.run(1500, () => { top = Math.max(top, me.self.shield ?? 0); });
+    assert.ok(top > 0 && top < me.self.maxHp * SPAR.pvpMultiplier + 1, `${where} ${top}`);
+    assert.equal(foe.self.shield, undefined, where);
+    if (id === "cleric.shield") {
+      const aid = b.sent.find((s) => s.msg?.kind === "aid" && s.msg.id === id)!.msg;
+      assert.equal(aid.value, top, where);
+      // คู่ตี: โล่ลด เลือดประลองไม่ลดจนกว่าโล่หมด
+      const hp = me.self.hp;
+      b.attack("b", { kind: "basic", targetId: "a" });
+      b.run(1200);
+      assert.equal(me.self.hp, hp, where);
+      const hit = b.sent.find((s) => s.msg?.targetId === "a" && s.msg.absorbed)!.msg;
+      assert.ok(hit.absorbed <= top && me.self.shield! < top, where);
+    }
+    b.run(30_000);
+    assert.equal("shield" in me.self, false, where);
+  }
+});

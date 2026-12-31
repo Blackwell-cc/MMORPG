@@ -9,6 +9,7 @@ import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { DAGGERS as D, KNIFE_THROW_RANGE, POISON_POOL, WIND_BLADE, SHADOW_REACH, SHADOW_SPLASH, KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, splitCut, stepFactor, critPoints, markBonus, poisonPercent, breathMp, breathDelay } from "@upclass/shared/data/assassin.ts";
 import { DuelTarget } from "./duel-target.ts";
 import type { DuelSeat } from "../social/sparring.ts";
+import { SPAR } from "@upclass/shared/sparring.ts";
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomInt, randomUUID as newGearId } from "node:crypto";
 import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
@@ -989,6 +990,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   protected duelOf(sid:string): DuelSeat | undefined { return this.party?.duelOf(sid); }
   protected duelist(sid:string):PlayerRuntime | undefined { return this.runtimes.get(sid); }
+  /** (G11.97) โล่ดิบทุกชนิดที่เหลือ ไว้โชว์บนแถบประลอง */
+  protected shieldOf(rt:PlayerRuntime):number {
+    const p=rt.state;
+    return (p.rootShieldUntil>this.now ? p.rootShield : 0)+(rt.rallyUntil>this.now ? p.rallyShield : 0);
+  }
   /** (G11.97) ห้องที่ถือโล่และบัฟของผู้เล่นคนนี้ · ในเมืองแต่ละคนมีสนามของตัวเอง (dummy-bout.ts) */
   protected keeperOf(_sid:string):BaseFieldRoom { return this; }
   private readonly duels = new WeakMap<PlayerRuntime, DuelSeat>();
@@ -1327,6 +1333,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   protected flushBuffered(rt: PlayerRuntime) {
     const duel=this.syncDuel(rt);
+    duel?.showShield(this.shieldOf(rt));
     if(this.pinched(rt) || duel && (!duel.ready(this.now) || duel.stunUntil>this.now)){rt.buffered=null;return;}
     const msg = rt.buffered;
     if (!msg) return;
@@ -2414,7 +2421,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           keeper.now=this.now;
           const reduced=keeper.defend(defender,damage,m.seat.self.hp);
           if(reduced.guarded || reduced.absorbed) hit.guarded=true;
-          if(reduced.absorbed) hit.absorbed=reduced.absorbed;
+          if(reduced.absorbed) hit.absorbed=Math.max(1,Math.round(reduced.absorbed*SPAR.pvpMultiplier));
+          m.seat.showShield(keeper.shieldOf(defender));
           hit.damage=m.seat.hit(reduced.amount-reduced.absorbed,this.now,h.actionId);
         }
         s.hp=m.seat.self.hp;

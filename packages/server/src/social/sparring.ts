@@ -63,6 +63,11 @@ export class DuelSeat {
     if (f.hp <= 1) finishSpar(this.state, this.side === 0 ? 1 : 0, "ko", now);
     return dealt;
   }
+  /** (G11.97) โล่ดิบของคนนี้ตอนนี้ · โล่กันดาเมจก่อนคูณ จึงโชว์เป็นเลือดประลองที่กันได้จริง */
+  showShield(raw: number) {
+    if (raw > 0) this.self.shield = Math.ceil(raw * SPAR.pvpMultiplier);
+    else delete this.self.shield;
+  }
   /** (G11.98) การรักษาทุกแบบในประลองลดด้วยตัวคูณเดียวกับดาเมจ จึงไม่สู้กันไม่จบ · คืนเลือดที่เพิ่มจริง */
   heal(amount: number, now: number) {
     if (!this.ready(now) || amount <= 0) return 0;

@@ -4,6 +4,8 @@ export interface SparFighter {
   sid: string;
   hp: number;
   maxHp: number;
+  /** (G11.97) โล่ที่เหลือ คิดเป็นเลือดประลองที่กันได้จริง (คูณ pvpMultiplier แล้ว) · ไม่มีโล่ = ไม่ส่ง */
+  shield?: number;
 }
 export interface SparState {
   x: number;
