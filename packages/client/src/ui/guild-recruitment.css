@@ -17,7 +17,7 @@
 }
 .gd-recruit-title { font-size:21px; color:#214f3d; font-weight:700; margin:0; }
 .gd-recruit-toolbar .gd-gold { margin-left:auto; }
-.gd-recruit-search { display:flex; flex:1 1 260px; gap:8px; align-items:center; }
+.gd-recruit-search { display:flex; flex:none; gap:8px; align-items:center; }
 .gd-recruit-search input {
   flex:1;
   min-width:0;
