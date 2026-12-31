@@ -124,7 +124,10 @@ export class Sparring {
     const ahead = now - performance.now();
     const tick = () => {
       const n = String(sparLeave(done, performance.now() + ahead));
-      if (left.textContent !== n) left.textContent = n;
+      if (left.textContent === n) return;
+      left.textContent = n;
+      // ขอบล่างของป้ายจริง: จอมือถือแนวนอนวางข้อความแจ้งต่อจากป้าย (mobile.css)
+      document.documentElement.style.setProperty("--spar-end", Math.ceil(card.getBoundingClientRect().bottom) + "px");
     };
     tick();
     this.timer = window.setInterval(tick, 100);

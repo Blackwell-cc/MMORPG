@@ -902,6 +902,9 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui:has(.spar-ring) :is(.mpanel,.dpanel){display:none}
 .tp-portrait.touch-ui:has(.spar-ring) .ahud :is(.tch-quest,.tch-quests){display:none!important}
 .touch-ui:has(.spar-ring) :is(.ahud,.mpanel~.ahud,.dpanel~.ahud) .ahud-notices{left:var(--nsx);top:var(--nsy);width:var(--nsw);height:var(--nsh);--nl:var(--nsl)}
+/* (G11.99) ประกาศผลบนจอนอน: ข้อความแจ้งอยู่ใต้ป้าย และพับแถบเควสที่ป้ายทับบางส่วน */
+.tp-landscape.touch-ui:has(.spar-result) :is(.ahud,.mpanel~.ahud,.dpanel~.ahud) .ahud-notices{top:calc(var(--spar-end) + 4px)}
+.tp-landscape.touch-ui:has(.spar-result) .ahud :is(.ahud-tracker,.ahud-quest-go){visibility:hidden}
 
 /* รอบดูบนจอจริง 28 ธ.ค.: ร้านพริมและบรอนตั้งตำแหน่งด้วย !important เฉพาะแผ่น จึงทับด้วย :not(#x) */
 .touch-ui .d2-shop>:is(.d2-catalog,.d2-detail,.d2-auto,.d2-gear,.d2-field,.d2-select):not(#x){left:auto!important;top:auto!important}

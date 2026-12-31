@@ -355,3 +355,28 @@ body:has(.spar-ring) .ahud-shortcuts {
     transition: none;
   }
 }
+
+/* (G11.99) จอคอม: ข้อความแจ้งอยู่ใต้แถบประลอง · ช่วงประกาศผลอยู่ใต้ป้าย ไม่ทับกัน */
+html:not(.touch-ui):has(.spar-ring) .ahud-notices {
+  translate: 0 34px;
+}
+html:not(.touch-ui):has(.spar-result) .ahud-notices {
+  translate: 0 236px;
+}
+/* หน้าต่างคอมที่เตี้ยมาก: ป้ายย่อลงให้ครบในจอ */
+@media (max-height: 430px) {
+  html:not(.touch-ui) .spar-card {
+    gap: 2px;
+    padding: 4px 12px 6px;
+  }
+  html:not(.touch-ui) .spar-title {
+    font-size: 28px;
+  }
+  html:not(.touch-ui) .spar-result .spar-face {
+    width: 44px;
+    height: 44px;
+  }
+  html:not(.touch-ui):has(.spar-result) .ahud-notices {
+    translate: 0 178px;
+  }
+}
