@@ -551,6 +551,11 @@ export class ColyseusLink implements GameLink {
     return this.send(C2S.clientError, msg);
   }
 
+  /** (G18.117) การเล่นครั้งก่อนจบอย่างไร · คนเรียก (logic/last-visit.ts) ส่งเฉพาะเมื่อเซิร์ฟเวอร์บอกว่ารับ */
+  sendLastVisit(msg: import("@upclass/shared/last-visit.ts").LastVisitMessage): boolean {
+    return this.send(C2S.lastVisit, msg);
+  }
+
   /** (G2.26) ให้เซิร์ฟเวอร์จำแถบลัดของตัวละครนี้ */
   sendHotbar(msg: import("@upclass/shared/hotbar.ts").HotbarSave): boolean {
     return this.send(C2S.hotbarSave, msg);

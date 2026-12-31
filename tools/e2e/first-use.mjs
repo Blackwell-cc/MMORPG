@@ -36,8 +36,11 @@ const opt = (name, fallback) => {
 };
 const CLIENT = opt("client", "http://localhost:5301").replace(/\/$/, "");
 const GAME_PORT = Number(opt("port", "2902"));
-const SIZE = opt("size", "1366x768");
+const SIZE = opt("size", args.includes("--phone") ? "393x676" : "1366x768");
 const [W, H] = SIZE.split("x").map(Number);
+// (G18.118) --phone: จอสัมผัส ละเอียด 3 เท่า (หรือ --dpr) ขนาดเริ่ม 393x676 = จอเดียวกับ phone-memory.mjs
+const PHONE = args.includes("--phone");
+const DPR = Number(opt("dpr", PHONE ? "3" : "1"));
 const RUNS = Number(opt("runs", "1"));
 const QUERY = opt("query", "");
 const TRACE = new Set(opt("trace", "").split(",").map((k) => k.trim()).filter(Boolean).map((k) => (k === "Q" ? "1" : k)));
@@ -273,7 +276,8 @@ async function launch(label) {
   const page = new Page(ws);
   await page.send("Page.enable");
   await page.send("Runtime.enable");
-  await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await page.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: PHONE });
+  if (PHONE) await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INSTRUMENT });
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: AUTO_NAME });
   if (INJECT) await page.send("Page.addScriptToEvaluateOnNewDocument", { source: INJECT });
@@ -306,6 +310,7 @@ function gameUrl(run) {
   const q = new URLSearchParams({ mute: "1", map: "meadow-01", slot: `fu${run}${SLOT}`, name: `fu${SLOT.slice(-4)}${run}`, port: String(GAME_PORT) });
   if (CLASS === "archer") q.set("archer", "1");
   if (CLASS === "mage") q.set("mage", "1");
+  if (PHONE) q.set("touch", "1");
   for (const pair of QUERY.split("&").filter(Boolean)) {
     const [k, v = ""] = pair.split("=");
     q.set(k, v);

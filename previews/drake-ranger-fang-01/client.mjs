@@ -14,7 +14,7 @@ export function trialPlugin(){
         const body=sub(base.load(id),'moving,weight,now,calm,shadow){','moving,weight,now,calm,shadow,charge,flame){')
         const rig=sub(body,'if(t>=194&&t<free)chargeFX(c,r,t,calm)',
           'if(t>=194&&t<free){if(flame)gatherFire(c,r,charge,calm);else{chargeFX(c,r,t,calm);if(charge!=null)gatherFang(c,r,charge,calm)}}')
-        return rig+'\n'+read('./fang.js')+'\n'+read('./sky.js')+'\n'+read('./flare.js')
+        return rig+'\n'+read('./fang.js')+'\n'+read('./sky.js')+'\n'+read('./flare.js')+'\n'+read('./blood.js')
       }
     },
     configureServer(server){
@@ -36,7 +36,7 @@ export function trialPlugin(){
       if(id.endsWith('/art/world/archer-art.ts'))s=s.replaceAll('\r\n','\n')
       const edit=(a,b)=>{s=sub(s,a,b)}
       if(id.endsWith('/net/connection.ts')){
-        edit('this.room = room;', 'this.room = room; room.onMessage("drakeRank",DrakePanel.showRank);')
+        edit('this.room = room;', 'this.room = room; room.onMessage("drakeRank",DrakePanel.showRank); room.onMessage("drakeBlood",DrakePanel.showBlood);')
       }else if(id.endsWith('/art/world/world.ts')){
         edit('this.drawTownTags(ctx, view, now);','this.archer.skyFront(ctx,now,rigCalm); this.drawTownTags(ctx, view, now);')
         edit('this.archer.front(ctx, now, rigCalm, this.monsters);',`this.archer.front(ctx, now, rigCalm, this.monsters);
@@ -49,7 +49,10 @@ export function trialPlugin(){
       if(id.endsWith('/scenes/FieldScene.ts')){
         edit('if (this.serverNow < this.tempestReady) return false;', 'if(DrakePanel.rank()<5){this.hud.notice("ต้องเปิดแรงทะลวง Lv.5 ก่อนใช้ศรมังกรผ่าเวหา","info");return false}if(this.serverNow<this.tempestReady)return false;')
         edit('มานาไม่พอสำหรับศรพายุเวหา','มานาไม่พอสำหรับศรมังกรผ่าเวหา')
-        edit('if (e.huntMark &&',`if(e.drakeFlare){
+        edit('if (e.huntMark &&',`if(e.drakeBlood?.owner===this.link.sessionId && e.drakeBlood){
+          this.world.archer.bloodFx.set(e.targetId,{...e.drakeBlood,start:performance.now()})
+        }
+        if(e.drakeFlare){
           const f=e.drakeFlare
           if(f.owner===this.link.sessionId)DrakePanel.record(e)
           const fx=this.world.archer.flareFx
@@ -83,7 +86,7 @@ export function trialPlugin(){
         s=s.replace(/: def.id===TEMPEST.id .+/,': def.id===TEMPEST.id ? "ทะลุ 10 ตัว · แตก 3 ชั้น +150% · รอ 10 วิ"')
         s=s.replace(/: def.id===PIERCE.id .+/,': def.id===PIERCE.id ? "ชาร์จ 0.55 วิ · ทะลุ "+(5+Math.round((rank-1)*2/9))+" ตัว · รอยร้าว +4% × 3 ชั้น · รอ 1.5 วิ"')
       }else if(id.endsWith('/art/world/archer-art.ts')){
-        edit('private bodies =','flareFx=new Map(); skyBursts=[]; fractures = new Map(); private bodies =')
+        edit('private bodies =','bloodFx=new Map(); flareFx=new Map(); skyBursts=[]; fractures = new Map(); private bodies =')
         edit('b.drake05 = e.moveId===ARCHER_BASIC.moveId','b.drake05 = (e.moveId===ARCHER_BASIC.moveId || e.moveId===PIERCE.id || e.moveId===TEMPEST.id || e.moveId===BRAND.id)')
         edit('b.cast = { start, rate:eventRate(e)', 'b.cast = { flare:e.moveId===BRAND.id,skyShot:e.moveId===TEMPEST.id,start, rate:eventRate(e)')
         if(!s.includes('ARCHER_TEMPEST,'))edit('TEMPEST, ARCHER_PIERCE,','TEMPEST, ARCHER_TEMPEST, ARCHER_PIERCE,')
@@ -116,8 +119,8 @@ export function trialPlugin(){
         edit('if (f.pierce) windBurst(c,(now-f.at)/.25,true,calm);','if (f.pierce) Drake.fangRelease(c,(now-f.at)/.25,calm);')
         edit('...aim(t), pierce:true,','...aim(t), pierce:true, skyShot:r.sky, wing:this.fractures.get(targetId)?.wing,')
         edit('if (f.pierce) windBurst(c,(now-f.at)/(calm ? .112 : .31),false,calm);','if(f.skyShot) Drake.skyStrike(c,(now-f.at)/.3,calm);else if (f.pierce) Drake.fangHit(c,(now-f.at)/(calm ? .112 : .31),calm,f.wing);')
-        edit('!this.thorns.active &&','!this.flareFx.size && !this.skyBursts.length && !this.fractures.size && !this.thorns.active &&')
-        edit('else strike(c,{age:(now-f.at)*1000},calm,zero);\n      c.restore();\n    }','else strike(c,{age:(now-f.at)*1000},calm,zero);\n      c.restore();\n    }\n    Drake.drawFractures(c,this.fractures,position,calm); Drake.skyBursts(c,this.skyBursts,calm);')
+        edit('!this.thorns.active &&','!this.bloodFx.size && !this.flareFx.size && !this.skyBursts.length && !this.fractures.size && !this.thorns.active &&')
+        edit('else strike(c,{age:(now-f.at)*1000},calm,zero);\n      c.restore();\n    }','else strike(c,{age:(now-f.at)*1000},calm,zero);\n      c.restore();\n    }\n    Drake.drawFractures(c,this.fractures,position,calm); Drake.skyBursts(c,this.skyBursts,calm); Drake.drawBlood(c,this.bloodFx,position,calm);')
       }
       if(s!==src)return s
     }

@@ -17,7 +17,8 @@ globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadrat
 function fakeCtx() {
   const calls: string[] = [];
   const images: unknown[] = [];
-  const store: Record<string, unknown> = { globalAlpha: 1, lineWidth: 1 };
+  // (G18.118) ตัวสะดุ้งตัดกรอบวาดตาม matrix ตอนนี้ (filter-plate.ts clipLayers)
+  const store: Record<string, unknown> = { globalAlpha: 1, lineWidth: 1, canvas: { width: WARM_CANVAS, height: WARM_CANVAS }, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) };
   const gradient = { addColorStop() {} };
   const ctx = new Proxy(store, {
     get(target, key: string) {

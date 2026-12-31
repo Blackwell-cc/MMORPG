@@ -37,6 +37,12 @@ export function profile(s){
 export function room(s){
   s=sub(s,'ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH','ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, SHAFT')
   s=sub(s,'override messages = guardArrivalMessages({',`override messages = guardArrivalMessages({
+    drakeBlood:(client:Client,value:unknown)=>{
+      const rt=this.runtimes.get(client.sessionId)
+      if(!rt?.state.archerTrial || !Fang.trialRank(value))return
+      rt.drakeBlood=Fang.bloodRank(this.skillRank(rt,BRAND.id),this.skillRank(rt,EMBER.id),value)
+      client.send("drakeBlood",rt.drakeBlood)
+    },
     drakeRank:(client:Client,value:unknown)=>{
       const rt=this.runtimes.get(client.sessionId)
       if(!rt?.state.archerTrial || !Fang.trialRank(value))return
@@ -85,15 +91,24 @@ export function room(s){
         if(skyPath)h.pierce.ray.sky=skyPath.targets;`)
   s=sub(s,'{ baseDamage: pierceDamage(rank) }',
     '{ fangLevel:rank, drakeRank:this.skillRank(rt,WING.id)>=5 && rank>=5 ? rt.drakeRank??5 : 0, baseDamage:pierceDamage(rank) }')
+  // The trial equips Archer directly without a job change on the saved character.
+  s=sub(s,'attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId',
+    'attackElementOf({ jobId: rt.state.archerTrial && h.fireRank ? "archer" : rt.growth.jobId, moveId: h.move.moveId')
   s=sub(s,'const shieldDef = immune ? undefined :',`
     const through=h.through && !immune && !(m instanceof DuelTarget) ? h.through : undefined
+    const bloodEligible=rt.state.archerTrial && attackElement==="fire" && !group && !immune &&
+      !hit.dodged && damage>0 && !(m instanceof DuelTarget)
+    const bloodRank=bloodEligible
+      ? Fang.bloodRank(this.skillRank(rt,BRAND.id),this.skillRank(rt,EMBER.id),rt.drakeBlood)
+      : 0
+    const bloodPct=bloodRank ? Fang.bloodPercent(bloodRank,attackElement,rt.brands.get(m.id),m.spawnSeq,this.now) : 0
     // Both figures use this hit's exact roll, armour, element and fractures.
     const ordinary=damage
     let without=Math.min(ordinary,s.hp)
-    if(through)damage=Fang.adjusted(ordinary,through.pct)
+    if(through || bloodPct)damage=Fang.adjusted(ordinary,through?.pct ?? bloodPct)
     const shieldDef = immune ? undefined :`)
   s=sub(s,'const shieldDamage = m.absorbShell(',`
-      if(through){
+      if(through || bloodPct){
         const baseline=applyShieldHit({hp:s.hp,shield:s.shield,stunUntil:s.stunUntil},shieldDef,
           Object.create(m).absorbShell(guard<1?Math.round(ordinary*guard):ordinary),h.at,Math.max(0,guard-1)+extra/Math.max(1,ordinary),
           m instanceof OakBrain ? 65 : this.cfg.shieldSplitPct)
@@ -101,6 +116,9 @@ export function room(s){
       }
       const shieldDamage = m.absorbShell(`)
   s=sub(s,'if (emberPct && hit.damage>0)',`if(through && hit.damage>0)hit.drakePierce={...through,owner:rt.sessionId,without}
+    if(bloodPct && hit.damage>0){
+      hit.drakeBlood={owner:rt.sessionId,pct:bloodPct,without,x:s.x,y:s.y}
+    }
     if(h.skyRank && through && !group && hit.damage>0 && !hit.dodged){
       const burst=h.skyBonus && Fang.shatter(rt,m,this.now) ? h.skyBonus : 0
       hit.drakeSky={owner:rt.sessionId,burst,x:s.x,y:s.y}

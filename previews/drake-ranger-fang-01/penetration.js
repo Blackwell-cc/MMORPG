@@ -1,5 +1,6 @@
 // Local comparison lens. Numbers come from a single authoritative hit.
 let root, list, buttons, note, action, selected=5, pendingFlare
+let blood=5, compareBlood=false
 const hits=new Map()
 const fangId='archer.drakeFang'
 const flareId='archer.drakeFlare'
@@ -11,22 +12,39 @@ function fangKey(id=fangId){
 }
 function paint(){
   if(!root)return
-  for(const b of buttons)b.setAttribute('aria-pressed',String(Number(b.value)===selected))
   const rows=[...hits.values()].sort((a,b)=>a.order-b.order)
   list.replaceChildren()
-  const fire=!!rows[0]?.fire
-  root.querySelector('header b').textContent=fire?'ศรเพลิงปะทุ':'แรงทะลวง'
-  root.querySelector('header i').style.backgroundPosition=fire?'0 33.333%':'50% 0'
-  root.querySelector('nav').style.display=fire?'none':'flex'
-  const columns=fire?['เป้า','แรก','ปะทุ','รวม']:['เป้า','ก่อน','จริง','โบนัส']
+  const fire=rows[0]?.fire??compareBlood
+  const current=fire?blood:selected
+  for(const b of buttons){
+    const level=Number(b.value)
+    b.setAttribute('aria-pressed',String(level===current))
+    b.title=fire?'โบนัสไฟเมื่อติดตรา +'+level*4+'%':level?'Lv.'+level+' · เพิ่ม '+(2*level)+'% ต่อเป้า':'เทียบก่อนเรียนแรงทะลวง'
+  }
+  root.dataset.branch=fire?'fire':'wind'
+  root.querySelector('header b').textContent=fire?'เลือดมังกรเดือด':'แรงทะลวง'
+  root.querySelector('header i').style.backgroundPosition=fire?'50% 33.333%':'50% 0'
+  const columns=fire?['เป้า','แรก','ปะทุ','รวม','เพิ่ม']:['เป้า','ก่อน','จริง','โบนัส','']
   root.querySelectorAll('.columns span').forEach((n,i)=>n.textContent=columns[i])
   if(fire){
-    note.textContent=rows.length+' เป้า · '+(rows.some(r=>r.second!=null)?'ปะทุซ้ำแล้ว':pendingFlare?'รอปะทุซ้ำ':'ไม่มีเป้ารอบสอง')
+    note.textContent=blood?'ไฟ +'+blood*4+'% เมื่อมีตราไฟ':'ปิดโบนัสไฟ'
+    if(!rows.length){
+      const hint=document.createElement('div')
+      hint.className='aim'
+      hint.textContent=fangKey(flareId)?'กด '+fangKey(flareId)+' ยิงศรเพลิงปะทุ':'กด K ลากศรลงช่องลัด'
+      list.append(hint)
+      return
+    }
+    const bonusHits=rows.filter(row=>row.firstPct||row.secondPct).length
+    const state=rows.some(r=>r.second!=null)?'โดนโบนัส '+bonusHits+'/'+rows.length:pendingFlare?'รอปะทุซ้ำ':'ไม่มีเป้ารอบสอง'
+    note.textContent='ไฟ +'+blood*4+'% · '+state
     for(const row of rows){
       const el=document.createElement('div')
       el.className='result'
       Object.assign(el.dataset,row)
-      for(const v of [row.order,row.first??'—',row.second??'—',(row.first??0)+(row.second??0)]){
+      const extra=(row.firstExtra??0)+(row.secondExtra??0)
+      const total=(row.first??0)+(row.second??0)
+      for(const v of [row.order,row.first??'—',row.second??'—',total,extra?'+'+extra:'—']){
         const n=document.createElement('span');n.textContent=v;el.append(n)
       }
       list.append(el)
@@ -52,7 +70,14 @@ function paint(){
     list.append(el)
   }
 }
+export function showBlood(value){
+  blood=value
+  compareBlood=true
+  hits.clear()
+  syncBoard()
+}
 export function showRank(value){
+  compareBlood=false
   selected=value
   syncBoard()
   hits.clear();paint()
@@ -60,6 +85,8 @@ export function showRank(value){
 export function mount(scene){
   root?.remove()
   action=null;hits.clear();selected=5
+  blood=5
+  compareBlood=new URLSearchParams(location.search).get('slot')==='drakeblood'
   const card=root=document.createElement('section')
   card.id='drake-rank'
   card.setAttribute('aria-label','ผลทดสอบสกิล Drake Ranger')
@@ -82,6 +109,12 @@ export function mount(scene){
   #drake-rank .columns,#drake-rank .result{display:grid;grid-template-columns:21% 26% 26% 27%;text-align:center;align-items:center}
   #drake-rank .columns{color:#9dbfbb;font-weight:normal;font-size:11px;border-bottom:1px solid #759b9066;padding-bottom:2px}
   #drake-rank .result{line-height:19px}
+  #drake-rank[data-branch=wind] .columns span:last-child{display:none}
+  #drake-rank[data-branch=fire] :is(.columns,.result){grid-template-columns:14% 21% 21% 22% 22%}
+  #drake-rank[data-branch=fire] .result span:last-child{color:#ffba57}
+  #drake-rank[data-branch=fire] .result span:nth-child(4){color:#77f4f6}
+  #drake-rank[data-branch=fire] footer small{font-size:11px;display:inline}
+  #drake-rank[data-branch=wind] footer small,#drake-rank[data-branch=fire] footer span{display:none}
   #drake-rank .result strong{color:#ffdf87}
   #drake-rank .result span:last-child{color:#77f4f6}
   #drake-rank .result span:nth-child(2){color:#b2c8c5}
@@ -92,9 +125,9 @@ export function mount(scene){
   @media(max-height:690px),(max-width:940px){#drake-rank{transform:scale(.76)}}
   </style><header><i></i><div><b>แรงทะลวง</b><small></small></div><button aria-label="ย่อหรือขยายผล">−</button></header>
   <div class="content"><nav aria-label="เลเวลพาสซีฟ"></nav>
-  <div class="columns"><span>เป้า</span><span>ก่อน</span><span>จริง</span><span>โบนัส</span></div>
+  <div class="columns"><span>เป้า</span><span>ก่อน</span><span>จริง</span><span>โบนัส</span><span></span></div>
   <div class="results"></div>
-  <footer>รวมโล่ · ✦ คริ · <button>ผังคลาส 2 · K</button></footer></div>`
+  <footer><span>รวมโล่ · ✦ คริ</span><small>รวมโบนัสแล้ว</small> · <button>ผังคลาส 2 · K</button></footer></div>`
   card.querySelector('footer button').onclick=toggleBoard
   const content=card.querySelector('.content')
   card.querySelector('header button').onclick=e=>{
@@ -108,8 +141,7 @@ export function mount(scene){
   for(let r=0;r<=5;r++){
     const b=document.createElement('button')
     b.value=r;b.textContent=r||'ปิด'
-    b.title=r?'Lv.'+r+' · เพิ่ม '+(2*r)+'% ต่อเป้า':'เทียบก่อนเรียนแรงทะลวง'
-    b.onclick=()=>{scene.link.send('drakeRank',r);b.blur()}
+    b.onclick=()=>{scene.link.send(card.dataset.branch==='fire'?'drakeBlood':'drakeRank',r);b.blur()}
     buttons.push(b);card.querySelector('nav').append(b)
   }
   for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','contextmenu'])card.addEventListener(type,e=>e.stopPropagation())
@@ -133,6 +165,10 @@ export function record(e){
     const phase=e.drakeFlare.phase===1?'first':'second'
     row[phase]=e.damage
     row[phase+'At']=e.drakeFlare.at
+    if(e.drakeBlood){
+      row[phase+'Pct']=e.drakeBlood.pct
+      row[phase+'Extra']=Math.max(0,e.damage-e.drakeBlood.without)
+    }
     if(e.emberPct)row.ember=e.emberPct
     if(e.drakeFang)row.stacks=e.drakeFang.count
     hits.set(e.targetId,row)
@@ -168,7 +204,7 @@ let boardFrame, field
 function syncBoard(placed){
   if(!hits.size)paint()
   const ranks=field?.knownSkillRanks??{}
-  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,fang:ranks['archer.drakeFang']??0,
+  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,blood,ember:ranks['archer.ember']??0,fang:ranks['archer.drakeFang']??0,
     volley:ranks['archer.volley']??0,wing:ranks['archer.wing']??0},location.origin)
 }
 export function toggleBoard(){
@@ -208,6 +244,7 @@ function attachBoard(scene){
       }
       if(e.data?.type==='close')toggleBoard()
       if(e.data?.type==='rank')scene.link.send('drakeRank',e.data.rank)
+      if(e.data?.type==='blood')scene.link.send('drakeBlood',e.data.rank)
     }
   }
   window.addEventListener('message',receive)

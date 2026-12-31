@@ -21,11 +21,12 @@ ui.career.textContent='รอยร้าวมังกร ›'
 ui.career.onclick=fracture
 mode.textContent='แรงทะลวง'
 mode.onclick=()=>select(1)
-ui.points.textContent='ทดลองได้ 4 / 12 สกิล'
+ui.points.textContent='ทดลองได้ 5 / 12 สกิล'
 ui.legend.querySelector('.learned').lastChild.textContent='ใช้งานอยู่'
 ui.legend.querySelector('.ready').lastChild.textContent='ปิดอยู่'
 ui.legend.querySelector('.locked').lastChild.textContent='ดูข้อมูล'
 ui.legend.querySelector('.skw-legend-note').textContent='ป้ายใต้สกิล · เงื่อนไขจาก Archer'
+skills[4].desc='สกิลไฟแรงขึ้นเมื่อมอนติดตราไฟของเรา ระเบิดแรกสร้างตรา 3 วิ จังหวะปะทุซ้ำได้โบนัสทันที'
 skills[3].desc='ศรระเบิดแล้วปะทุซ้ำที่เดิมหลัง 0.45 วิ ติดตราไฟและเพิ่มรอยร้าวมังกรเพียง 1 ชั้นต่อเป้าต่อชุด'
 skills[2].desc='ชาร์จ 0.77 วิ มังกรทะลุแนวกว้าง เป้าที่มีรอยร้าวครบ 3 ชั้นจะระเบิดรับดาเมจเพิ่มแล้วล้างชั้น'
 skills[1].desc='ศรเขี้ยวมังกรแรงขึ้นทุกครั้งที่ทะลุเป้าตรง ตัวแรกได้ดาเมจปกติ โบนัสสูงสุดที่ตัวที่ 4 ไม่นับคมลมด้านข้าง'
@@ -39,8 +40,9 @@ function openBase(i){
  el('p','hint',box,'ผังนี้แสดงสกิลของ Drake Ranger เท่านั้น การทดลองไม่เปลี่ยนแต้ม Archer')
 }
 function controls(){
- const rank=plan[1]
- const passive=pick===1
+ const rank=plan[pick]
+ const passive=pick===1||pick===4
+ ui.minus.setAttribute('aria-label','ลดเลเวล'+skills[pick].name)
  if(passive && rank===5){
    const values=levels.querySelectorAll('.skw-value')
    values[0].firstChild.textContent='ก่อนเรียน · Lv. 0'
@@ -50,7 +52,7 @@ function controls(){
  dt.status.textContent=passive?'ติดตัวอัตโนมัติ · ลากศรเขี้ยวมังกรลงแถบลัดได้':pick===0?'ลากไอคอนศรลงแถบลัด หรือคลิกช่องที่ต้องการ':'ดูรายละเอียดได้ · ยังไม่เปิดใช้ในสนามรอบนี้'
  ui.minus.disabled=!passive||!rank
  dt.btn.disabled=!passive||rank>=5
- dt.btnMain.textContent=passive?(rank===5?'แรงทะลวงเต็มระดับ':'เพิ่มเป็น Lv. '+(rank+1)):pick===0?'ศรเขี้ยวมังกร · Lv.5':'ยังไม่เปิดให้ทดลอง'
+ dt.btnMain.textContent=passive?(rank===5?'เต็มระดับแล้ว':'เพิ่มเป็น Lv. '+(rank+1)):pick===0?'ศรเขี้ยวมังกร · Lv.5':'ยังไม่เปิดให้ทดลอง'
  dt.btnCost.textContent=passive?'ไม่เสียแต้ม':pick===0?(key?'ช่อง '+key:'ยังไม่วาง'):''
  ui.reset.textContent=passive?(rank?'ปิดโบนัส':'เปิด Lv.5'):'แรงทะลวง'
  ui.confirm.textContent=key?'กลับไปยิง · '+key:'กลับสู่สนาม'
@@ -67,6 +69,10 @@ function controls(){
   ui.confirm.textContent=skyKey&&usable(2)?'กลับไปยิง · '+skyKey:'กลับสู่สนาม'
   dt.ico.style.cursor=usable(2)?'grab':'default'
  }
+ if(pick===4){
+  dt.status.textContent=rank?'ตราไฟจะสว่างและมีเกล็ดมังกรเมื่อได้โบนัส':'ปิดโบนัสอยู่ · เปิดเพื่อเทียบดาเมจ'
+  ui.confirm.textContent=flareKey?'กลับไปยิง · '+flareKey:'กลับสู่สนาม'
+ }
  if(pick===3){
   const values=levels.querySelectorAll('.skw-value')
   values[0].firstChild.textContent='ระเบิดแรก'
@@ -82,10 +88,14 @@ function controls(){
  nodes[2].btn.style.cursor=usable(2)?'grab':'pointer'
  ui.confirm.disabled=false
 }
-ui.reset.onclick=()=>pick===1?send('rank',plan[1]?0:5):select(1)
+function setPassive(value){
+ if(pick===4)send('blood',value)
+ if(pick===1)send('rank',value)
+}
+ui.reset.onclick=()=>pick===1||pick===4?setPassive(plan[pick]?0:5):select(1)
 ui.confirm.onclick=leave
-dt.btn.onclick=()=>send('rank',plan[1]+1)
-ui.minus.onclick=()=>send('rank',plan[1]-1)
+dt.btn.onclick=()=>setPassive(plan[pick]+1)
+ui.minus.onclick=()=>setPassive(plan[pick]-1)
 document.onkeydown=e=>{
  if(drag&&e.key==='Escape'){endDrag();return}
  if(!e.repeat&&!ui.frame.inert&&(e.key==='Escape'||e.code==='KeyK')){e.preventDefault();leave()}
@@ -97,7 +107,8 @@ window.addEventListener('message',e=>{
  flareKey=e.data.flareKey
  plan[3]=e.data.flare
  arch[4]=5
- arch[6]=5
+ arch[6]=e.data.ember
+ plan[4]=e.data.blood
  plan[2]=e.data.sky
  arch[3]=5
  plan[0]=e.data.fang
