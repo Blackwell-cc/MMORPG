@@ -12,6 +12,7 @@ import { keepInside } from "./shop-d2.ts";
 import { jobAndLevel } from "@upclass/shared/avatar.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { Sparring } from "./sparring.ts";
+import { SPAR } from "@upclass/shared/sparring.ts";
 import { el } from "./town-panels.ts";
 
 function label(host: HTMLElement, text: string, cls = "") {
@@ -42,6 +43,10 @@ export class InteractionPanel {
     private link: GameLink,
     private notice: (t: string) => void,
     private onDuel: () => void,
+    /** (G11.99) ผลประลองเพิ่งออก */
+    private onDuelResult?: (won: boolean) => void,
+    /** (G11.97) โล่ที่เหลือของคนนี้ เป็นเลือดประลอง */
+    private shieldOf?: (sid: string) => number,
   ) {
     this.root = el("section", "peer-card", host);
     this.root.hidden = true;
@@ -75,9 +80,9 @@ export class InteractionPanel {
   cancel() {
     if (this.current) this.send({ action: "cancel", id: this.current.id });
   }
-  private clear() {
+  private clear(soft = false) {
     window.clearInterval(this.timer);
-    this.spar?.destroy();
+    this.spar?.destroy(soft);
     this.spar = undefined;
     this.trade.reset();
     this.current = undefined;
@@ -91,7 +96,7 @@ export class InteractionPanel {
   }
   private render(v: InteractionEvent) {
     if ("text" in v) {
-      if (v.phase === "end" && v.id === this.current?.id) this.clear();
+      if (v.phase === "end" && v.id === this.current?.id) this.clear(true);
       this.notice(v.text);
       return;
     }
@@ -108,7 +113,7 @@ export class InteractionPanel {
         this.root.hidden = true;
         this.spar = new Sparring(this.host, () => this.cancel(), people?.avatars && [people.avatars[me], people.avatars[me === 0 ? 1 : 0]]);
       }
-      this.spar.update(v.spar, me, names, v.now);
+      if (this.spar.update(v.spar, me, names, v.now, this.shieldOf)) this.onDuelResult?.(v.spar.winner === me);
       return;
     }
     const root = this.root;
@@ -145,7 +150,7 @@ export class InteractionPanel {
         me === 0 ? "รอ " + other + " ตอบรับ" : other + (v.kind === "trade" ? " ขอแลกไอเทมกับคุณ" : " ท้าคุณประลอง 1 ต่อ 1"),
         "peer-title",
       );
-      label(body, v.kind === "trade" ? "ตรวจของทั้งสองฝ่ายก่อนยืนยัน • ไม่มีค่าใช้จ่าย" : "เตรียม 5 วิ • รัศมี 15 ม. • ดวล 60 วิด้วยสกิลและชุดที่สวม ไม่เสียเงินหรือ EXP");
+      label(body, v.kind === "trade" ? "ตรวจของทั้งสองฝ่ายก่อนยืนยัน • ไม่มีค่าใช้จ่าย" : `เตรียม 5 วิ • รัศมี 15 ม. • ดวล ${SPAR.round / 1000} วิด้วยสกิลและชุดที่สวม ไม่เสียเงินหรือ EXP`);
       button(foot, me === 0 ? "ถอนคำเชิญ" : "ปฏิเสธ", "cancel", () => this.cancel());
       if (me === 1) button(foot, "ตอบรับ", "accept", () => this.send({ action: "accept", id }), "primary");
     }

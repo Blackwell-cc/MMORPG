@@ -259,6 +259,21 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     // (ร้านยา) ใช้ยาได้ในทุ่งก่อน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
+    mailboxAction: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt || rt.state.disconnected) return;
+      try {
+        const mayClaim = rt.state.hp > 0 && !this.exits.isFrozen(rt.playerId, this.readClock());
+        const state = getServices().mailbox?.act(rt.playerId, msg, mayClaim);
+        if (state) {
+          client.send("mailboxState", state);
+          if (state.result?.status === "claimed" || state.result?.status === "already-claimed") void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId);
+        }
+      } catch (error) {
+        console.error("mailboxAction", error);
+        this.reject(client, requestIdOf(msg), "save-error");
+      }
+    },
     boostAction: (client: Client, msg: unknown) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || rt.state.disconnected || rt.state.hp <= 0 || this.exits.isFrozen(rt.playerId, this.readClock())) return;
@@ -372,6 +387,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
+    const mailbox = getServices().mailbox;
+    if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     await this.sendInventory(client, rt.playerId);
     await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
@@ -420,6 +437,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
+    const mailbox = getServices().mailbox;
+    if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     await this.sendInventory(client, rt.playerId);
     await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);

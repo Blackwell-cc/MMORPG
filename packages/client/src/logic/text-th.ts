@@ -431,7 +431,7 @@ export const TH = {
     /** ค่าของตัวละครในแถบสรุป */
     values: {
       atk: "โจมตี", matk: "โจมตีเวท", maxHp: "เลือด", def: "ป้องกัน", mdef: "ป้องกันเวท", maxMp: "มานา",
-      critPct: "คริติคอล", critDamagePct: "แรงคริติคอล", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", castSpeedPct: "ร่ายไว",
+      critPct: "คริติคอล", critDamagePct: "แรงคริติคอล", attackSpeedPct: "ตีไว", dodgePct: "หลบ", penetrationPct: "เจาะเกราะ", magicPenetrationPct: "เจาะเกราะเวท", castSpeedPct: "ร่ายไว",
       damage: "ดาเมจ", guard: "ลดเจ็บ", break: "ทุบโล่มอน",
     },
     /** ค่าบนไอเทมในสองกล่อง */

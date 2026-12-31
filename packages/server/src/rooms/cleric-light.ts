@@ -127,7 +127,7 @@ return class ClericField extends Base {
         hp,
       );
       const ward = this.wards.get(rt);
-      if (ward && this.present(ward.owner) && ward.end > this.now && living(rt) && !this.duelOf(rt.sessionId)) {
+      if (ward && this.present(ward.owner) && ward.end > this.now && living(rt)) {
         const amount = Math.min(result.amount - result.absorbed, ward.hp);
         result.absorbed += amount;
         ward.hp -= amount;
@@ -137,7 +137,7 @@ return class ClericField extends Base {
           if (ward.rank && this.present(ward.owner)) {
             const spell: Spell = { key: "heart", id: spellId("heart"), rank: ward.rank, mult: ward.mult };
             this.pulse(ward.owner, spell, ward.h, rt.state, radius.heart, 0);
-            for (const m of this.nearbyFoes(rt.state, radius.heart, 4))
+            for (const m of this.nearbyFoes(ward.owner, rt.state, radius.heart, 4))
               this.strike(ward.owner, m, { ...ward.h, hitIndex: 1 }, spell, 40 + 20 * ward.rank);
           }
         }
@@ -171,12 +171,14 @@ return class ClericField extends Base {
         if (msg.kind === "basic" && this.queue.has(rt)) return this["reject"](client, msg.requestId, "busy");
         return this.normal(client, raw);
       }
-      const now = this["readClock"](),
+      const now = (this.now = this["readClock"]()),
+        duel = this.syncDuel(rt),
         key = keyOf(id),
-        support = supports.includes(key),
-        m = support ? undefined : this.monsterBrains.get(msg.targetId ?? "");
+        support = supports.includes(key);
+      // (G11.97) ประลอง: ก่อนเริ่ม หลังได้ผล และตอนติดสตัน ร่ายไม่ได้ (กติกาเดียวกับทุกอาชีพ)
+      if (duel && (!duel.ready(now) || duel.stunUntil > now)) return this["reject"](client, msg.requestId, "busy");
+      const m = support ? undefined : this["targets"](rt).get(msg.targetId ?? "");
       if (
-        this.duelOf(rt.sessionId) ||
         !(support
           ? canShootAir(rt.state, now) && this.recipient(rt, msg, key)
           : canCast(rt.state, m, this.cfg.sight, now))
@@ -194,23 +196,46 @@ return class ClericField extends Base {
     };
   }
   private present(rt: PlayerRuntime) {
-    return this.runtimes.get(rt.sessionId) === rt && living(rt) && !this.duelOf(rt.sessionId);
+    return this.runtimes.get(rt.sessionId) === rt && living(rt);
+  }
+  /** (G11.97) เริ่มหรือจบประลอง: คิวร่าย พื้นเวท โล่ และตราที่ค้างของคนนี้หายหมด จึงไม่ไปโดนหรือช่วยใครข้ามช่วง */
+  protected override syncDuel(rt: PlayerRuntime) {
+    const before = this["duels"].get(rt);
+    const duel = super.syncDuel(rt);
+    if (before !== duel) {
+      this.queue.delete(rt);
+      this.marks.delete(rt);
+      for (const field of this.fields) if (field.caster === rt) this.dropField(field);
+      for (const [t, ward] of this.wards) if (t === rt || ward.owner === rt) this.dropWard(t, ward);
+    }
+    return duel;
+  }
+  private dropField(field: Area) {
+    if (field.spell.key === "temple") this.markSlowed(field, [], 0);
+    this.fields.delete(field);
+  }
+  private dropWard(t: PlayerRuntime, ward: Ward) {
+    this.wards.delete(t);
+    this.aid(ward.owner, t, "shield", 0, 0, "end");
   }
   private friends(rt: PlayerRuntime, center: LightPoint, reach: number) {
-    const eligible = this["party"]?.killPartyOf()(rt.playerId)?.eligible ?? [];
+    // (G11.97) กำลังประลอง: ช่วยได้เฉพาะตัวเอง และคนนอกช่วยคนที่ประลองอยู่ไม่ได้
+    const alone = !!this.duelOf(rt.sessionId);
+    const eligible = alone ? [] : this["party"]?.killPartyOf()(rt.playerId)?.eligible ?? [];
     return [...this.runtimes.values()].filter(
       (t) =>
         this.present(t) &&
-        (t === rt || eligible.includes(t.playerId)) &&
+        (t === rt || (eligible.includes(t.playerId) && !this.duelOf(t.sessionId))) &&
         distance(center, t.state) <= reach &&
         lineOfSight(this.cfg.sight, center, t.state),
     );
   }
   private recipient(rt: PlayerRuntime, msg: AttackMessage, key: Id) {
-    if (!targetsAlly(key) || !msg.targetId || msg.targetId === rt.sessionId) return rt;
+    if (!targetsAlly(key) || !msg.targetId || msg.targetId === rt.sessionId || this.duelOf(rt.sessionId)) return rt;
     return this.friends(rt, rt.state, 500).find((t) => t.sessionId === msg.targetId);
   }
   protected override flushBuffered(rt: PlayerRuntime) {
+    this.syncDuel(rt);
     if (this.queue.has(rt)) this.tryCast(rt, this.clients.getById(rt.sessionId), this.now);
     super.flushBuffered(rt);
   }
@@ -222,7 +247,12 @@ return class ClericField extends Base {
       key = keyOf(id),
       support = supports.includes(key),
       def = byId[key];
-    const m = support ? undefined : this.monsterBrains.get(msg.targetId!);
+    const duel = this["duels"].get(rt);
+    if (duel && (!duel.ready(now) || duel.stunUntil > now)) {
+      this.queue.delete(rt);
+      return;
+    }
+    const m = support ? undefined : this["targets"](rt).get(msg.targetId!);
     if (!client || q.expires < now || !this.present(rt) || (!support && (!m || m.spawnSeq !== q.spawn))) {
       this.queue.delete(rt);
       return;
@@ -311,6 +341,9 @@ return class ClericField extends Base {
   }
   private restore(rt: PlayerRuntime, t: PlayerRuntime, key: Id, raw: number, bonus = "") {
     if (!this.present(t)) return;
+    // (G11.97 G11.98) เลือดประลองเท่านั้น และลดตามสัดส่วนดาเมจประลอง · เลือดจริงไม่เปลี่ยน
+    const duel = this["duels"].get(t);
+    if (duel) return this.aid(rt, t, key, duel.heal(raw, this.now), 0, bonus);
     const amount = Math.max(0, Math.min(t.state.maxHp - t.state.hp, Math.round(raw)));
     if (amount > 0) t.state.hp += amount;
     this.aid(rt, t, key, amount, 0, bonus);
@@ -321,10 +354,11 @@ return class ClericField extends Base {
       this.restore(rt, rt, "mercy", actual * 0.04 * rank);
   }
   private heal(rt: PlayerRuntime, t: PlayerRuntime, s: Spell, pct: number, removed = "") {
+    const life = () => this["duels"].get(t)?.self ?? t.state;
     const spring = rankOf(rt, "spring"),
-      low = t.state.hp < t.state.maxHp * 0.35;
+      low = life().hp < life().maxHp * 0.35;
     const value = ((power(rt) * pct) / 100) * s.mult * (1 + spring * (low ? 0.09 : 0.04)),
-      hp = t.state.hp;
+      hp = life().hp;
     this.restore(
       rt,
       t,
@@ -332,12 +366,12 @@ return class ClericField extends Base {
       value,
       [removed, spring && low ? "น้ำพุแห่งชีวิต" : ""].filter(Boolean).join(" · "),
     );
-    this.mercy(rt, t, t.state.hp - hp);
+    this.mercy(rt, t, life().hp - hp);
   }
   // Player ailments are server-owned. No extra debuffs are placed on meadow monsters.
   applyAilment(sid: string, key: "poison" | "burn", ms: number) {
     const rt = this.runtimes.get(sid);
-    if (!rt || !this.present(rt)) return;
+    if (!rt || !this.present(rt) || this.duelOf(sid)) return;
     const a = this.ailments.get(rt) ?? new Map();
     a.set(key, this.now + ms);
     this.ailments.set(rt, a);
@@ -374,8 +408,9 @@ return class ClericField extends Base {
     this.aid(rt, t, "shield", hp, 8);
     this.mercy(rt, t, added);
   }
-  private nearbyFoes(center: LightPoint, r: number, n: number, preferred?: MonsterBrain, owner?: PlayerRuntime) {
-    const pool = [...this.monsterBrains.values()].filter(
+  /** caster = คนร่าย: กำลังประลอง = คู่ประลองคนเดียว · owner = ต้องมองเห็นจากคนร่ายด้วย */
+  private nearbyFoes(caster: PlayerRuntime, center: LightPoint, r: number, n: number, preferred?: MonsterBrain, owner?: PlayerRuntime) {
+    const pool = [...this["targets"](caster).values()].filter(
       (m) =>
         m.alive &&
         !m.shieldedFrom(center) &&
@@ -428,30 +463,25 @@ return class ClericField extends Base {
         this.slows.delete(m);
       }
     for (const [t, ward] of this.wards)
-      if (this.now >= ward.end || !this.present(t) || !this.present(ward.owner)) {
-        this.wards.delete(t);
-        this.aid(ward.owner, t, "shield", 0, 0, "end");
-      }
+      if (this.now >= ward.end || !this.present(t) || !this.present(ward.owner)) this.dropWard(t, ward);
     for (const [t, a] of this.ailments) {
       for (const [k, end] of a) if (end <= this.now) a.delete(k);
       if (!a.size || !this.present(t)) this.ailments.delete(t);
     }
     for (const field of this.fields) {
       const { caster: rt, h, spell: s, center, start } = field;
-      if (!this.present(rt)) {
-        if (s.key === "temple") this.markSlowed(field, [], 0);
-        this.fields.delete(field);
+      if (!this.present(rt) || this["duels"].get(rt)?.ready(this.now) === false) {
+        this.dropField(field);
         continue;
       }
       const age = this.now - start,
         r = s.rank;
       if (s.key === "temple") {
         if (age >= 6000) {
-          this.markSlowed(field, [], 0);
-          this.fields.delete(field);
+          this.dropField(field);
           continue;
         }
-        const affected = this.nearbyFoes(center, radius.temple, Infinity);
+        const affected = this.nearbyFoes(rt, center, radius.temple, Infinity);
         for (const m of affected) m.lanceChill(Math.min(start + 6000, this.now + 120));
         this.markSlowed(
           field,
@@ -471,7 +501,7 @@ return class ClericField extends Base {
           beat = { ...h, hitIndex: i };
         this.pulse(rt, s, beat, center, size, i);
         const contacts: LightPoint[] = [];
-        for (const t of this.nearbyFoes(center, size, sun ? 8 : 6, undefined, sun ? rt : undefined)) {
+        for (const t of this.nearbyFoes(rt, center, size, sun ? 8 : 6, undefined, sun ? rt : undefined)) {
           const origin = point(t);
           if (this.strike(rt, t, beat, s, sun ? 85 + 15 * r : 25 + 5 * r) && !sun) contacts.push(origin);
         }
@@ -499,8 +529,8 @@ return class ClericField extends Base {
     for (const h of due) {
       const rt = this.runtimes.get(h.sessionId),
         s = this.spells.get(h)!;
-      if (!rt || !this.present(rt)) continue;
-      const m = this.monsterBrains.get(h.targetId!),
+      if (!rt || !this.present(rt) || this["duels"].get(rt)?.ready(this.now) === false) continue;
+      const m = this["targets"](rt).get(h.targetId!),
         p = rt.state,
         common = { actor: rt.sessionId, action: h.actionId, id: s.id };
       if (!s.flight) {
@@ -538,7 +568,7 @@ return class ClericField extends Base {
             size = radius[s.key];
           this.pulse(rt, s, h, m.state, size, 0);
           const contacts: LightPoint[] = [];
-          for (const target of this.nearbyFoes(m.state, size, water ? 3 : 4, m, rt)) {
+          for (const target of this.nearbyFoes(rt, m.state, size, water ? 3 : 4, m, rt)) {
             const origin = point(target);
             if (this.strike(rt, target, h, s, water ? between(s.rank, 100, 175) : between(s.rank, 115, 195))) {
               if (water) contacts.push(origin);
@@ -571,7 +601,7 @@ return class ClericField extends Base {
       for (const { m: contact } of pierceContacts(
         f,
         this.now,
-        this.monsterBrains.values(),
+        this["targets"](rt).values(),
         this.cfg.sight,
         SOLAR_PATH,
       )) {
@@ -594,7 +624,7 @@ return class ClericField extends Base {
   }
   private area(rt: PlayerRuntime, m: MonsterBrain) {
     const p = rt.state;
-    const around = [...this.monsterBrains.values()].filter(
+    const around = [...this["targets"](rt).values()].filter(
       (t) =>
         t !== m &&
         t.alive &&

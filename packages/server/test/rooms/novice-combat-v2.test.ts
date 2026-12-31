@@ -42,7 +42,7 @@ after(async () => {
   setNoviceMode(false);
 });
 
-type Job = "novice" | "warrior" | "archer" | "mage";
+type Job = "novice" | "warrior" | "archer" | "mage" | "cleric";
 const FAST: Partial<StatBlock> = { agi: 67 }; // 100 + min(40, 67 × 0.6) = 140%
 const near = (a: number, b: number, label: string) => assert.ok(Math.abs(a - b) < 1e-6, `${label}: ${a} ≠ ${b}`);
 
@@ -229,6 +229,27 @@ test("G4.28 a Novice-line character dodges at its dodge chance (same event as th
 
 const setLevel = (m: { def: { level?: number } }, level: number) => { (m as { def: object }).def = { ...m.def, level }; };
 
+test("G4.53 magic hits read magic penetration, physical hits do not: INT cuts armor for Mage and Cleric only", async () => {
+  // INT +60 and no DEX put in: 60 × 0.2 = 12% magic penetration, physical stays at the class's own DEX.
+  const run = async (job: Job, level: number) => {
+    const h = await hero(job, { added: { int: 60, str: 40 } });
+    setLevel(h.m, level);
+    const damage = (await oneHit(h.room, h.p, { kind: "basic", targetId: "slime-1" }))[0]!.damage;
+    const c = h.combat();
+    await server.cleanup();
+    return { damage, physical: c.penetrationPct!, magic: c.magicPenetrationPct! };
+  };
+  const over = higherMonsterDamagePct(10, 90) / 100;
+  for (const job of ["mage", "cleric", "warrior"] as const) {
+    const bare = await run(job, 0), armored = await run(job, 90);
+    assert.ok(armored.magic >= 12 && armored.magic > armored.physical + 11, `${job} ${JSON.stringify(armored)}`);
+    const used = job === "warrior" ? armored.physical : armored.magic, other = job === "warrior" ? armored.magic : armored.physical;
+    const want = (pen: number) => Math.max(1, Math.round(Math.round(bare.damage * monsterArmorFactor(90, pen)) * over));
+    assert.ok(Math.abs(armored.damage - want(used)) <= 1, `${job}: ${armored.damage}, expected ${want(used)}`);
+    assert.ok(Math.abs(want(used) - want(other)) > 1, `${job}: the numbers can tell the two apart (${want(used)}, ${want(other)})`);
+  }
+});
+
 test("G4.28 monster armor and penetration apply exactly once per hit (basic, volley beats, seed)", async () => {
   // DEX +90 → penetration about 45% (more with the job's and the bow's DEX). A level-0 target has no armor (factor 1),
   // so the same roll is measured against no armor and against level-40 armor.
@@ -238,7 +259,8 @@ test("G4.28 monster armor and penetration apply exactly once per hit (basic, vol
     const h = await hero(job, { added, skills: { [VOLLEY.id]: 1, [SEED.id]: 1 } });
     setLevel(h.m, level);
     const hits = (await oneHit(h.room, h.p, shot)).map((x) => [x.hitIndex, x.damage] as const).sort((a, b) => a[0] - b[0]);
-    const pen = h.combat().penetrationPct!;
+    // (G4.53) a Mage hits with MATK, so magic penetration is the one that counts
+    const pen = job === "mage" ? h.combat().magicPenetrationPct! : h.combat().penetrationPct!;
     await server.cleanup();
     return { hits, pen };
   };

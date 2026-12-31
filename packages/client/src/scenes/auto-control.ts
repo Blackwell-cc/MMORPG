@@ -51,6 +51,8 @@ interface Situation {
 }
 interface Host {
   clericPortrait?(): string | undefined;
+  /** (G11.99) กำลังประลองหรือประกาศผลอยู่ = เริ่ม AUTO ไม่ได้ */
+  dueling?(): boolean;
   hud: HudView;
   party: PartyControl;
   potions: PotionControl;
@@ -257,6 +259,7 @@ export class AutoControl {
     if (!s.state?.mapId) return h.hud.notice("รอเข้าแมพก่อน", "info");
     // (G12.15) เปิดหน้าตั้งค่าระหว่างล่าไม่หยุดล่า ไม่ยกเลิกทางที่เดินอยู่ · หน้าต่างอื่นเปิดค้าง = ไม่เปิดซ้อน (ล่าต่อ)
     if (!s.connected || !s.me || s.me.hp <= 0 || s.blocked) return h.hud.notice("ปิดหน้าต่างอื่นและรอตัวละครพร้อมก่อน", "info");
+    if (!settings && !this.run && h.dueling?.()) return h.hud.notice("กำลังประลองอยู่ ใช้ AUTO ไม่ได้", "info");
     if (settings) this.range.close();
     if (!this.run) h.cancel();
     const mapId = s.state.mapId;
@@ -298,6 +301,7 @@ export class AutoControl {
     const { me } = cur;
     if (!me || !cur.connected || !cur.state?.mapId || me.hp <= 0 || cur.blocked)
       return "ตัวละครยังไม่พร้อม";
+    if (h.dueling?.()) return "กำลังประลองอยู่ ใช้ AUTO ไม่ได้";
     if (cur.state.mapId !== mapId) return "ย้ายแมพแล้ว เปิดหน้าตั้งค่าใหม่";
     if (!types.length && !hunt) return "ไม่มีมอนสเตอร์ให้ล่าในแมพนี้";
     const error = this.problem(questChoice(this.config, hunt), cur);

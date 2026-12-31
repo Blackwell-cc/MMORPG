@@ -736,7 +736,7 @@ test("G1.39 a press held on the first loading screen never attacks: the room kee
   assert.equal(guard.active(player, 1), false);
   // Phaser ฟังเมาส์ที่ window ด้วย จึงเห็นปุ่มค้างแม้กดบนจอโหลด · ฉากข้ามการตี สกิล และ AUTO ทั้งหมดจนจอแรกหาย
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  const from = scene.indexOf("if (this.arrival || (duel && duel.now<duel.spar.start)){");
+  const from = scene.indexOf("if (this.arrival || this.duelHeld){"); // (G11.99) duelHeld = ก่อนเริ่มประลองหรือประกาศผลอยู่
   assert.ok(from > 0);
   const branch = scene.slice(from, from + 420);
   assert.match(branch, /this\.leftClick=undefined;\n\s*this\.basicQueuedAt=Number\.NEGATIVE_INFINITY;\n\s*\} else if \(this\.town && !duel\)/);

@@ -416,6 +416,21 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     },
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
+    mailboxAction: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt || rt.state.disconnected) return;
+      try {
+        const mayClaim = rt.state.hp > 0 && !this.exits.isFrozen(rt.playerId, this.readClock());
+        const state = getServices().mailbox?.act(rt.playerId, msg, mayClaim);
+        if (state) {
+          client.send("mailboxState", state);
+          if (state.result?.status === "claimed" || state.result?.status === "already-claimed") void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId);
+        }
+      } catch (error) {
+        console.error("mailboxAction", error);
+        this.reject(client, requestIdOf(msg), "save-error");
+      }
+    },
     boostAction: (client: Client, msg: unknown) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || rt.state.disconnected || rt.state.hp <= 0 || this.exits.isFrozen(rt.playerId, this.readClock())) return;
@@ -622,6 +637,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
+    const mailbox = getServices().mailbox;
+    if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -669,6 +686,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
+    const mailbox = getServices().mailbox;
+    if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -989,6 +1008,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   protected duelOf(sid:string): DuelSeat | undefined { return this.party?.duelOf(sid); }
   protected duelist(sid:string):PlayerRuntime | undefined { return this.runtimes.get(sid); }
+  /** (G11.97) ห้องที่ถือโล่และบัฟของผู้เล่นคนนี้ · ในเมืองแต่ละคนมีสนามของตัวเอง (dummy-bout.ts) */
+  protected keeperOf(_sid:string):BaseFieldRoom { return this; }
   private readonly duels = new WeakMap<PlayerRuntime, DuelSeat>();
   private readonly rivals = new WeakMap<DuelSeat, DuelTarget>();
   private readonly noTargets = new Map<string,MonsterBrain>();
@@ -1004,6 +1025,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       rt.dash.stop(rt.state,this.now);
       rt.seeds.clear();
       rt.brands.clear();
+      rt.venom?.clear();
+      rt.shadows?.clear();
       if(d) this.duels.set(rt,d);
       else this.duels.delete(rt);
     }
@@ -2353,7 +2376,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
     if (!(m instanceof DuelTarget) && (rt.growth.noviceProfile || m instanceof OakBrain) && damage > 0) {
-      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0, m instanceof OakBrain ? (m.calendar.guardian?58:45) : undefined);
+      // (G4.53) ตีด้วย MATK (Mage และ Cleric) ใช้เจาะเกราะเวท · อาชีพอื่นใช้เจาะเกราะ
+      const pen = (rt.state.mageTrial ? stats.magicPenetrationPct : stats.penetrationPct) ?? 0;
+      const armor = monsterArmorFactor(m.def.level ?? 1, pen, m instanceof OakBrain ? (m.calendar.guardian?58:45) : undefined);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
       const over = higherMonsterDamagePct(rt.state.level, m.def.level ?? 1);
@@ -2406,10 +2431,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         hit.targetKind="player";
         if(this.evades(defender,damage)) hit.dodged=true;
         else {
-          const reduced=this.defend(defender,damage,m.seat.self.hp);
+          const keeper=this.keeperOf(defender.sessionId);
+          keeper.now=this.now;
+          const reduced=keeper.defend(defender,damage,m.seat.self.hp);
           if(reduced.guarded || reduced.absorbed) hit.guarded=true;
           if(reduced.absorbed) hit.absorbed=reduced.absorbed;
-          hit.damage=m.seat.hit(reduced.amount-reduced.absorbed,this.now);
+          hit.damage=m.seat.hit(reduced.amount-reduced.absorbed,this.now,h.actionId);
         }
         s.hp=m.seat.self.hp;
         killed=false;
@@ -2611,7 +2638,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (health.hp >= health.maxHp) return this.reject(client, requestId, "full-hp");
     if (!this.spendMp(rt, def.id)) return this.reject(client, requestId, REJECT_NO_MP);
     const before = health.hp;
-    health.hp = Math.min(health.maxHp, health.hp + Math.ceil(health.maxHp * this.noviceEffect(rt, def.id) / 100));
+    const heal = Math.ceil(health.maxHp * this.noviceEffect(rt, def.id) / 100);
+    const duel = this.duels.get(rt);
+    if (duel) duel.heal(heal, this.now); // (G11.98) ลดตามสัดส่วนดาเมจประลอง
+    else health.hp = Math.min(health.maxHp, health.hp + heal);
     rt.skillReadyAt.set(def.id, this.now + def.cooldownMs);
     this.sendPlayerAction(rt, { actionId: this.newActionId(), actorId: rt.sessionId, actorKind: "player", moveId: def.id,
       startedAt: this.now, resolvesAt: this.now, requestId, healed: health.hp - before });
@@ -2967,7 +2997,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (++rt.dewShots < every) return;
     rt.dewShots=0;
     const hp=health.hp, mp=rt.growth.mp;
-    health.hp=Math.min(health.maxHp,hp+Math.ceil(health.maxHp*DEW_RESTORE.hpPct/100));
+    const heal=Math.ceil(health.maxHp*DEW_RESTORE.hpPct/100), duel=this.duels.get(rt);
+    if(duel) duel.heal(heal,this.now); // (G11.98) ลดตามสัดส่วนดาเมจประลอง
+    else health.hp=Math.min(health.maxHp,hp+heal);
     this.restoreMp(rt,DEW_RESTORE.mp);
     hit.dew={casterId:rt.sessionId,hp:health.hp-hp,mp:rt.growth.mp-mp};
   }

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { INTERACTION_STATE, type InteractionEvent } from "@upclass/shared/player-interaction.ts";
 import { PlayerInteractions } from "../../src/social/player-interaction.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { SPAR } from "@upclass/shared/sparring.ts";
 
 function setup(t: TestContext) {
   let now = 10000,
@@ -166,6 +167,13 @@ test("practice requires same map and consent, outsider cannot play, surrender le
   assert.ok(hit.phase === "duel");
   assert.equal(hit.spar.fighters[1].hp, 100);
   await x.send("b", "cancel");
+  const given = x.last();
+  assert.ok(given.phase === "duel");
+  assert.deepEqual([given.spar.winner, given.spar.by, given.spar.done], [0, "surrender", given.now]);
+  await x.send("a", "cancel"); // ผลออกแล้ว: กดยอมแพ้ซ้ำไม่เปลี่ยนผลและไม่ปิดก่อนเวลา
+  x.step(2900);
+  assert.equal(x.last().phase, "duel");
+  x.step(100);
   assert.equal(x.last().phase, "end");
   assert.equal(x.seats[1]!.hp, 100);
   x.step(6000);
@@ -179,8 +187,43 @@ test("practice requires same map and consent, outsider cannot play, surrender le
   assert.equal(x.last().phase,"duel");
   x.seats[0]!.disconnected=true;
   x.step(100);
+  const left = x.last();
+  assert.ok(left.phase === "duel");
+  assert.deepEqual([left.spar.winner, left.spar.by], [1, "left"]);
+  x.step(3000);
   assert.equal(x.last().phase,"end");
   assert.equal(x.room.duelOf("b"),undefined);
+});
+test("G11.99 every ending is announced for 3 seconds with nobody able to hit, then closes", async (t) => {
+  for (const how of ["ko", "time", "draw", "surrender", "left"] as const) {
+    const x = setup(t);
+    x.field();
+    await x.invite("duel");
+    await x.send("b", "accept");
+    x.step(SPAR.countdown);
+    const [a, b] = [x.room.duelOf("a")!, x.room.duelOf("b")!];
+    const now = () => (x.last() as { now: number }).now;
+    if (how !== "draw") b.hit(5, a.state.start, "x");
+    if (how === "ko") for (let i = 0; i < 100 && a.state.winner === null; i++) b.hit(1e6, a.state.start + i, `x${i}`);
+    b.stunUntil = b.rootUntil = Infinity;
+    if (how === "time" || how === "draw") x.step(SPAR.round);
+    else if (how === "surrender") await x.send("b", "cancel");
+    else if (how === "left") { x.seats.splice(1, 1); x.step(100); }
+    else x.step(100);
+    const s = a.state, hp = s.fighters.map((f) => f.hp);
+    assert.deepEqual([s.winner, s.by], [how === "draw" ? "draw" : 0, how === "draw" ? "time" : how], how);
+    assert.deepEqual([b.stunUntil, b.rootUntil], [0, 0], "เดินในวงได้");
+    assert.equal(a.ready(s.done!), false);
+    assert.deepEqual([a.hit(1e6, s.done! + 1, "y"), b.hit(1e6, s.done! + 1, "y")], [0, 0]);
+    assert.deepEqual(s.fighters.map((f) => f.hp), hp);
+    x.step(s.done! + SPAR.result - 100 - now());
+    assert.equal(x.last().phase, "duel", how);
+    assert.ok(x.room.duelOf("a"), how);
+    x.step(100);
+    assert.equal(x.last().phase, "end", how);
+    assert.equal(x.room.duelOf("a"), undefined, how);
+    assert.equal(x.room.busyWith("a"), undefined, how);
+  }
 });
 
 test("wallet amount is personal, money edits reset both confirmations, old client cannot confirm unseen payment", async t => {

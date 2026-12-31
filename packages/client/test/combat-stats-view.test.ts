@@ -51,5 +51,11 @@ test("(G4.32) เกมออนไลน์ (Novice): ช่องที่เ�
   assert.match(mage["stat-atk"]!.hint, /ไม่มีผล/);
   assert.doesNotMatch(mage["stat-matk"]!.hint, /ไม่มีผล/);
   assert.match(byId(combatRows(noviceCombat(10, "warrior", {}), 100, "warrior"))["stat-matk"]!.hint, /ไม่มีผล/);
+  // (G4.53) อาชีพเวทเห็นเจาะเกราะเวทในช่องเดียวกัน
+  for (const job of ["mage", "cleric"] as const) {
+    const c = noviceCombat(10, job, { int: 10, dex: 2 }), row = byId(combatRows(c, 100, job))["stat-hit"]!;
+    assert.deepEqual([row.label, row.value], ["เจาะเกราะเวท", `${c.magicPenetrationPct}%`], job);
+    assert.match(row.hint, /DEX \+1 → \+0\.5% · INT \+1 → \+0\.2% \(สูงสุด 50%\)/);
+  }
   assert.equal(byId(combatRows(view(true)))["stat-hit"]!.label, "ความแม่นยำ", "โหมดเดิมไม่เปลี่ยน");
 });
