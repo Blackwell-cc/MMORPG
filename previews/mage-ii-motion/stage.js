@@ -67,10 +67,10 @@ function draw(){
       const armed=!unarmed&&!swap.off
       let label="พร้อม"
       if(ms>0&&ms<keys.at(-1)[0]){
-        if(hit)label=i===2&&armed?"ผลักศิลา":"ปล่อยเวท"
+        if(hit)label=i===2?"ปล่อยพลัง":"ปล่อยเวท"
         else if(ms>release)label="คืนท่า"
-        else if(ms>=release-90)label="ส่งแรง"
-        else label=armed?(i===1?"ยกตำรา":"ยกศิลา"):"เตรียมท่า"
+        else if(ms>=release-90)label=i===2?"สะบัดมือ":"ส่งแรง"
+        else label=i===2?"พับมือเข้าอก":armed?"ยกตำรา":"เตรียมท่า"
       }
       if(tag.children[1].textContent!==label)tag.children[1].textContent=label
       if(tag.dataset.hit!==String(hit))tag.dataset.hit=hit

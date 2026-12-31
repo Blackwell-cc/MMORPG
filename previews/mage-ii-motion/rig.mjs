@@ -37,6 +37,7 @@ const masks=[
  far:"M293 209L319 183L337 173L360 186L357 242L326 247L298 230Z",
  wand:"M62 235L85 215L139 215L146 249L149 279L135 299L66 304Z",
  palm:"M332 190L375 127L409 114L417 149L440 167L434 209L389 212L353 224L335 211Z",
+ castingPalm:"M338 187L375 127L409 114L417 149L440 167L434 209L389 212L361 215Q346 210 338 187Z",
  plain:"M421 136L438 56L457 49L461 36L506 16L528 21L539 41L551 42L562 56L541 125L531 128L535 140L529 155L471 192L424 151Z",
  book:"M357 0H610V279H385L392 217L438 207L441 177L425 151L417 130L378 122L351 153Z",
  boot:"M142 448L155 426L166 413L170 395L202 397L222 407L218 433L219 466L141 466Z",
@@ -101,6 +102,7 @@ export function createRig(sheets,base){
   function arm(x,y,a,b,len,l,w){
    if(cast){
     const [offset,A,B,W]=x<0?cast.grip:cast.palm
+    if(thunder&&x>0)y+=Math.max(0,-offset)*1.2
     x+=offset;a+=A-r.chest.a;b+=B-r.chest.a;w+=W-r.chest.a
    }
    const shoulder=at(r.chest,x,y,a)
@@ -111,7 +113,15 @@ export function createRig(sheets,base){
   const right=staff?arm(-44,-55,130+9*drive,173+7*drive+breath*2,55,55,0)
    :arm(-44,-55,thunder?125+23*drive:139+17*drive,
    (thunder?159:156)+12*drive+breath*2,55,55,(thunder?-8:0)+7*drive+breath*2)
-  const left=arm(39,-53,(thunder?31:22)-10*drive+4*m,(thunder?-44:-16)-7*drive+breath*3,44,47,(thunder?-14:0)-5*drive+breath*2)
+  const upper=(thunder?31:22)-10*drive+4*m
+  const fore=(thunder?-44:-16)-7*drive+breath*3
+  const left=arm(39,-53,upper,fore,44,47,(thunder?-14:0)-5*drive+breath*2)
+  if(cast&&thunder){
+   // Isolate the hovering focus from the fast wrist flick. At both ends
+   // this is exactly the idle palm socket, including breathing motion.
+   const shoulder={x:39,y:r.chest.y-cast.body[1]-53,a:upper}
+   cast.hover=at(at(shoulder,44,0,fore-upper),47,0)
+  }
   if(cast)return {...r,right,left,cast,plain:true}
   // The boots share Warrior's contact targets. Set the idle feet wider,
   // then blend toward the common stride without moving the ground plane.
@@ -235,9 +245,11 @@ export function createRig(sheets,base){
    })
   }
   const right=r.right,left=r.left
-  sleeve(left,true)
+  const acrossChest=i===1&&r.cast&&left.elbow.a < -90
+  if(!acrossChest)sleeve(left,true)
   torso("coat")
   if(shirt)torso("sash")
+  if(acrossChest)sleeve(left,true)
   sleeve(right,false)
   if(!shirt)torso("plume",sway*.18)
   if(i)pivot(c,headAnchor,head.a,()=>{
@@ -280,11 +292,11 @@ export function createRig(sheets,base){
    ink(c,"M-16 7L-12 15M-9 3L-4 14M-1 0L3 9","#3b211c","#28181d",2)
   })
   const open=hands.off?focus:i
-  cut(open,"palm",left.hand,open?367:460,open?186:225,open?.83:1,left.hand.a+(open?11:0))
+  cut(open,i&&r.plain&&open?"castingPalm":"palm",left.hand,open?367:460,open?186:225,open?.83:1,left.hand.a+(open?11:0))
   if(hands.off){
    const float=6*Math.sin(t*2.9+.4)+2*wave
-   // Follow the palm with a small vertical suspension, never the ground.
-   const p={x:left.hand.x+(focus?111:73),y:left.hand.y+(focus?-74:-66)+float}
+   const socket=r.cast?.hover??left.hand
+   const p={x:socket.x+(focus?111:73),y:socket.y+(focus?-74:-66)+float}
    const [dx,dy,roll]=r.cast?.focus??[0,0,0]
    p.x+=dx;p.y+=dy
    const key=r.plain?"plain":"book"
