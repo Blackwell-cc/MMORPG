@@ -99,3 +99,30 @@ test("ระหว่างลาก เบราว์เซอร์ไม่�
   const css = readFileSync(new URL("../src/art/hud/assets.ts", import.meta.url), "utf8");
   assert.match(css, /\.ahud-hit\[data-key\]\{touch-action:none/);
 });
+
+test("(G7.159) ลากกองในกระเป๋า: ช่องลัดก่อน นอกแถบส่งต่อให้กระเป๋า · จบหรือยกเลิกเลิกเน้นช่องเสมอ", () => {
+  const t = setup();
+  const log: unknown[] = [];
+  const drag = new HotbarDrag({ ownerDocument: t.doc } as unknown as HTMLElement, {
+    slotAt: (x, y) => (y === 50 ? String(x / 100) : undefined),
+    drop: (s, to) => log.push(["bar", (s as { itemTypeId: string }).itemTypeId, to]),
+    bag: { over: (x) => log.push(["over", x]), end: () => log.push("end"), drop: (id, x, y) => log.push(["bag", id, x, y]), held: () => log.push("held") },
+  });
+  const down = () => drag.begin(Object.assign(new Event("pointerdown"), { button: 0, buttons: 1, pointerId: 1, isPrimary: true, clientX: 100, clientY: 300 }) as unknown as PointerEvent, { from: "bag", itemTypeId: "potion.x", stackId: "p1" });
+  down();
+  t.fire("pointermove", { clientX: 300, clientY: 300 });
+  assert.equal(drag.dragging, true);
+  t.fire("pointerup", { clientX: 300, clientY: 300, buttons: 0 });
+  assert.deepEqual(log, [["over", 300], "end", ["bag", "p1", 300, 300]]);
+  log.length = 0;
+  down();
+  t.fire("pointermove", { clientX: 200, clientY: 50 });
+  t.fire("pointerup", { clientX: 200, clientY: 50, buttons: 0 });
+  assert.deepEqual(log, [["over", 200], "end", ["bar", "potion.x", "2"]]);
+  log.length = 0;
+  down();
+  t.fire("pointermove", { clientX: 300, clientY: 300 });
+  t.win.dispatchEvent(new Event("blur"));
+  assert.deepEqual(log, [["over", 300], "end"]);
+  assert.equal(drag.dragging, false);
+});

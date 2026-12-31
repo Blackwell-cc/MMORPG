@@ -23,9 +23,10 @@ import {
   V88_GRID,
   V88_PANELS,
   V88_POPUP,
-  V88_SORTS,
   v88CategoryOf,
   v88UsedSlots,
+  v88Filtering,
+  v88Grid,
   v88View,
   type V88Line,
 } from "../src/logic/bag-v88.ts";
@@ -46,23 +47,20 @@ test("categories: jelly (mat.) is a monster drop; prefixes map to the V88 column
   assert.equal(v88CategoryOf(""), "drop");
 });
 
-test("V88 จัดกลุ่มตามหมวดและชื่อ เก็บกองล็อกและลำดับเดิมในผลค้นหา", () => {
-  const lines = Object.freeze([
-    jelly("first", 1, { name: "วุ้นสีแดง", locked: true }),
-    jelly("blue", 2, { name: "วุ้นสีคราม" }),
-    jelly("last", 8, { name: "วุ้นสีแดง" }),
-    jelly("potion", 5, { name: "ยาฟื้นเลือด", itemTypeId: ITEM.hpPotionS }),
-  ]);
-  const grouped = v88View(lines, "all", "", "category");
-  assert.deepEqual(grouped.map(s => s.stackId), ["potion", "blue", "first", "last"]);
-  assert.equal(grouped[2], lines[0]);
-  assert.equal(grouped[2]?.locked, true);
-  assert.deepEqual(v88View(lines, "drop", "วุ้น", "category").map(s => s.stackId), ["blue", "first", "last"]);
-  assert.deepEqual(v88View(lines, "drop", "วุ้น", "bag").map(s => s.stackId), ["first", "blue", "last"]);
-  assert.deepEqual(v88View(lines, "all", "", "bag"), lines);
+test("(G7.159) ช่องที่ผู้เล่นจัดไว้: เว้นช่องว่างได้ · กรองอยู่ = เรียงชิดกันตามลำดับช่อง", () => {
+  const lines = [
+    jelly("far", 1, { name: "วุ้นสีแดง", locked: true, cell: 12 }),
+    jelly("potion", 5, { name: "ยาฟื้นเลือด", itemTypeId: ITEM.hpPotionS, cell: 3 }),
+    jelly("near", 2, { name: "วุ้นสีคราม", cell: 0 }),
+  ];
+  const ids = (m: Map<number, V88Line>) => [...m].map(([cell, l]) => [cell, l.stackId]);
+  assert.deepEqual(ids(v88Grid(lines, "all", " ")), [[0, "near"], [3, "potion"], [12, "far"]]);
+  assert.deepEqual(ids(v88Grid(lines, "drop", "")), [[0, "near"], [1, "far"]]);
+  assert.deepEqual(ids(v88Grid(lines, "all", "แดง")), [[0, "far"]]);
+  assert.deepEqual([v88Filtering("all", " "), v88Filtering("drop", ""), v88Filtering("all", "ก")], [false, true, true]);
 });
 
-test("bag view: the coin is never a slot; filters by category and search; sorts without losing stacks", () => {
+test("bag view: the coin is never a slot; filters by category and search", () => {
   const lines: V88Line[] = [
     jelly("a", 40),
     { stackId: "coin", name: "เหรียญ", qty: 500, itemTypeId: ITEM.coin },
@@ -70,17 +68,13 @@ test("bag view: the coin is never a slot; filters by category and search; sorts 
     { stackId: "w", name: "ดาบไม้", qty: 1, itemTypeId: "weapon.wood" },
     jelly("c", 25),
   ];
-  assert.deepEqual(v88View(lines, "all", "", "bag").map((l) => l.stackId), ["a", "b", "w", "c"]);
+  assert.deepEqual(v88View(lines, "all", "").map((l) => l.stackId), ["a", "b", "w", "c"]);
   assert.equal(v88UsedSlots(lines), 4);
-  assert.deepEqual(v88View(lines, "drop", "", "bag").map((l) => l.stackId), ["a", "b", "c"]);
-  assert.deepEqual(v88View(lines, "weapon", "", "bag").map((l) => l.stackId), ["w"]);
-  assert.deepEqual(v88View(lines, "quest", "", "bag"), []);
-  assert.deepEqual(v88View(lines, "all", "  เยลลี่ ", "bag").map((l) => l.stackId), ["a", "b", "c"]);
-  assert.deepEqual(v88View(lines, "all", "เหรียญ", "bag"), [], "coin never shows even when searched");
-  assert.deepEqual(v88View(lines, "all", "", "qty").map((l) => l.stackId), ["a", "c", "b", "w"]);
-  assert.deepEqual(v88View(lines, "all", "", "category").map((l) => l.stackId), ["w", "a", "b", "c"]);
-  const byName = v88View(lines, "all", "", "name").map((l) => l.stackId);
-  assert.deepEqual(byName, ["w", "a", "b", "c"], "ด before เ; equal names keep bag order");
+  assert.deepEqual(v88View(lines, "drop", "").map((l) => l.stackId), ["a", "b", "c"]);
+  assert.deepEqual(v88View(lines, "weapon", "").map((l) => l.stackId), ["w"]);
+  assert.deepEqual(v88View(lines, "quest", ""), []);
+  assert.deepEqual(v88View(lines, "all", "  เยลลี่ ").map((l) => l.stackId), ["a", "b", "c"]);
+  assert.deepEqual(v88View(lines, "all", "เหรียญ"), [], "coin never shows even when searched");
   // ไม่แก้ลำดับของต้นฉบับ
   assert.deepEqual(lines.map((l) => l.stackId), ["a", "coin", "b", "w", "c"]);
 });
@@ -171,9 +165,8 @@ test("bars: fraction clamps and never divides by zero", () => {
   assert.equal(barFraction(Number.NaN, 10), 0);
 });
 
-test("V88 text covers every category, sort and equipment slot; item description is one short line per wired item", () => {
+test("V88 text covers every category and equipment slot; item description is one short line per wired item", () => {
   for (const c of V88_CATEGORIES) assert.ok(TH.v88.categories[c], c);
-  for (const s of V88_SORTS) assert.ok(TH.v88.sort[s], s);
   for (const e of V88_EQUIP_SLOTS) assert.ok(TH.v88.equip[e.id], e.id);
   assert.equal(V88_EQUIP_SLOTS.length, 7);
   for (const id of Object.keys(ITEM_ART_FILES)) {

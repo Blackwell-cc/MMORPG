@@ -190,6 +190,7 @@ import { StorageWindow } from "../ui/storage-window.ts";
 import { bagLimit, setBagStrength } from "../logic/bag-room.ts";
 import { PotionControl } from "./potion-control.ts";
 import { HotbarControl, skillNameOf } from "./hotbar-control.ts";
+import { BagControl } from "./bag-control.ts";
 import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { TouchControls } from "../ui/touch-controls.ts";
 import { emailReminder } from "../ui/settings-security.ts";
@@ -393,6 +394,8 @@ export class FieldScene extends Phaser.Scene {
   private hotbar!: HotbarControl;
   /** (Session B อุปกรณ์ขั้น B) สวม/ถอด */
   private equips!: EquipControl;
+  /** (G7.159–G7.161) จัดช่องและทิ้งของ */
+  private bagCtl!: BagControl;
   /** (G4.4 · แชมป์) ลงแต้มสเตตัส */
   private growthReq!: GrowthControl;
   /** (will N10 คลัง · หน้าต่างชั่วคราว) ฝาก/ถอน */
@@ -968,6 +971,14 @@ export class FieldScene extends Phaser.Scene {
       skillCooldown: (skillId) => this.skillCooldownFace(skillId),
       skillRanks: () => this.knownSkillRanks,
     });
+    this.bagCtl = new BagControl({
+      link: this.link,
+      hud: this.hud,
+      newRequestId: () => this.newRequestId(),
+      bag: () => this.bag.values(),
+      applyInventory: (s) => this.onInventory(s),
+      refresh: () => this.refreshBag(),
+    });
     this.equips = new EquipControl({
       link: this.link,
       hud: this.hud,
@@ -1286,6 +1297,8 @@ export class FieldScene extends Phaser.Scene {
       l.on("brewPotionResult", (e) => this.potions.brew.result(e)),
       l.on("buyCartResult", (e) => { this.potions.onBuyCartResult(e); this.resultSound(e.ok, "buy", e.requestId); }),
       l.on("equipResult", (e) => this.equips.onResult(e)),
+      l.on("bagCells", (e) => this.bagCtl.onCells(e)),
+      l.on("discardResult", (e) => this.bagCtl.onDiscard(e)),
       l.on("storageResult", (e) => this.storage.onResult(e)),
       l.on("party", (e) => this.party.onSnapshot(e)),
       l.on("partyInvites", (e) => this.party.onInvites(e)),
@@ -3732,6 +3745,7 @@ export class FieldScene extends Phaser.Scene {
     this.shopReq.expire(now, TUNING.pendingTimeoutMs);
     this.potions.expire(now);
     this.equips.expire(now);
+    this.bagCtl.tick(now);
     this.growthReq.expire(now);
     this.storage.expire(now);
   }
@@ -4051,6 +4065,7 @@ export class FieldScene extends Phaser.Scene {
   private onInventory(s: InventorySnapshot): void {
     this.bag.clear();
     for (const stack of s.stacks) this.bag.set(stack.stackId, stack);
+    this.bagCtl.cells.fromInventory(s);
     // ผลร้าน/ซื้อ/ใช้ยาบางทางส่งมาเฉพาะกอง: ไม่มี equipped = ของที่สวมไม่เปลี่ยน
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
@@ -4270,6 +4285,7 @@ export class FieldScene extends Phaser.Scene {
     this.shopReq.resend();
     this.potions.resend();
     this.equips.resend();
+    this.bagCtl.resend();
     this.growthReq.resend();
     this.storage.resend();
     this.classNoAnswer();
@@ -4285,6 +4301,7 @@ export class FieldScene extends Phaser.Scene {
   private onRoomChanged(): void {
     this.potions.onRoomChanged();
     this.equips.onRoomChanged();
+    this.bagCtl.resend();
     // (G4.4) เซิร์ฟเวอร์จำคำขอลงแต้มที่สำเร็จข้ามห้อง: ส่งรหัสเดิมซ้ำที่ห้องใหม่ ได้ผลเดิม ไม่หักซ้ำ
     this.growthReq.resend();
     this.storage.onRoomChanged();
@@ -4489,7 +4506,8 @@ export class FieldScene extends Phaser.Scene {
     let coins = 0;
     for (const s of this.bag.values()) if (s.itemTypeId === ITEM.coin) coins += s.qty;
     this.hud.setWallet?.(coins);
-    const lines = [...this.bag.values()].map((s) => ({ ...s, name: itemName(s.itemTypeId) + (s.forgeLevel ? " +" + s.forgeLevel : "") }));
+    const cells = this.bagCtl.cellOf();
+    const lines = [...this.bag.values()].map((s) => ({ ...s, cell: cells.get(s.stackId), name: itemName(s.itemTypeId) + (s.forgeLevel ? " +" + s.forgeLevel : "") }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
     this.hud.setBag(lines);
     this.storageWin?.setBag(lines);
@@ -5586,6 +5604,10 @@ export class FieldScene extends Phaser.Scene {
         this.auto.stop(TH.remake.name); // ล่าอยู่ = เพิ่งสู้เสมอ ใช้การ์ดไม่ได้
         return true;
       },
+      moveStack: (stackId, cell) => this.bagCtl.move(stackId, cell),
+      arrangeBag: () => this.bagCtl.auto(),
+      discard: (stackId, qty, sure) => this.bagCtl.discard(stackId, qty, sure),
+      canDiscard: () => this.bagCtl.canDiscard,
       equip: (stackId) => this.equips.requestEquip(stackId),
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),
@@ -5646,6 +5668,8 @@ export class FieldScene extends Phaser.Scene {
       },
       /** (อุปกรณ์ขั้น B) log requestEquip requestUnequip */
       equip: () => this.equips,
+      /** (G7.159 G7.161) move auto discard log cells */
+      bag: () => this.bagCtl,
       /** (G4.4) log requestAllocate */
       growth: () => this.growthReq,
       /** (G10.20) นำทางบทสอน: startAutoWalk(target) stopAutoWalk() autoWalking log */

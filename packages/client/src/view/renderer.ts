@@ -361,6 +361,8 @@ export interface BagLine {
   itemTypeId?: string;
   /** (ลูกทีม ค เพิ่ม รอบ 11) กองนี้ล็อกอยู่ตามที่เซิร์ฟเวอร์ยืนยัน (ItemStack.locked) */
   locked?: boolean;
+  /** (G7.159) ช่องในกระเป๋าที่ผู้เล่นจัดไว้ */
+  cell?: number;
 }
 
 /** ช่องลัดที่มีระบบจริงในวง 1 */
@@ -549,6 +551,12 @@ export interface ShopActions {
   openSkillResetCard?(): boolean;
   /** (G1.41) เปิดหน้าเปลี่ยนชื่อและสีผม (ยังไม่ใช้การ์ด) */
   openRemake?(): boolean;
+  /** (G7.159 G7.160) ย้ายกองไปช่องนี้ (มีของ = สลับ) · จัดกระเป๋าทั้งใบ */
+  moveStack?(stackId: string, cell: number): boolean;
+  arrangeBag?(): boolean;
+  /** (G7.161) ทิ้งของหลังยืนยันในกล่องแล้ว · canDiscard = เซิร์ฟเวอร์นี้ทิ้งได้ */
+  discard?(stackId: string, qty: number, sure: boolean): boolean;
+  canDiscard?(): boolean;
   equip?(stackId: string): boolean;
   unequip?(slot: string): boolean;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ยืนยันแต้มสเตตัสที่จัดไว้ (C2S.allocateStats ครั้งเดียว) · add = แต้มที่เพิ่มต่อค่า */

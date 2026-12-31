@@ -744,6 +744,7 @@ test("G9.80 board picture: every window that draws quest-board.png is one of the
     "ui/shop-d2.ts": /\.d2-panel::before\{[^}]*border-image:var\(--d2-board\)\}/,
     "ui/skill-frame.ts": /el\("section", "d2-panel skw-frame", stage\);[\s\S]{0,80}setProperty\("--d2-board", D2_BOARD_IMAGE\(\)\)/,
     "ui/bag-v88.ts": /\.v88-pop::before\{[^}]*border-image:var\(--v88-board\)\}/,
+    "ui/discard-box.ts": /\.v88-discard-card::before\{[^}]*border-image:var\(--v88-board\)\}/,
     "ui/auto-window.css": /\.au-sheet::before \{[^}]*border-image: var\(--au-board\)/,
     "ui/town-panels.ts": /"tboard-frame v71-skin"[\s\S]{0,120}setProperty\("--skin", borderImage\(questArt\(QUEST_UI\.board\)/,
     "ui/hud-windows.ts": /"tboard-frame hwin-frame v71-skin"[\s\S]{0,120}setProperty\("--skin", borderImage\(questArt\(QUEST_UI\.board\)/,

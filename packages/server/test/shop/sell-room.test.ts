@@ -249,7 +249,7 @@ test("ขายไม่ได้: too-far · not-shop · not-sellable (เห�
   await give(p.playerId, COIN, 4);
   const before = await bagOf(p.playerId);
   const fail = (requestId: string, reason: string, itemTypeId: string, qty: number) => ({
-    requestId, ok: false, reason, itemTypeId, qty, coinsGained: 0, inventory: { stacks: before, equipped: [] }, buyback: [],
+    requestId, ok: false, reason, itemTypeId, qty, coinsGained: 0, inventory: { stacks: before, equipped: [], cells: [-1, 0] }, buyback: [],
   });
   assert.deepEqual(await sell(p, { ...jelly("unknown-npc", 1), npcId: "nobody" }), fail("unknown-npc", "not-shop", JELLY, 1));
   assert.deepEqual(await sell(p, { ...jelly("clerk", 1), npcId: "guild-clerk" }), fail("clerk", "not-shop", JELLY, 1));

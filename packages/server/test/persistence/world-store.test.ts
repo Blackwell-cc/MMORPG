@@ -27,12 +27,14 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
     const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     assert.deepEqual(tables.sort(), [
       "applied_rewards",
+      "bag_layouts",
       "buy_cart_requests",
       "buy_requests",
       "buyback_entries",
       "buyback_requests",
       "chat_blocks",
       "daily_reward_progress",
+      "discard_requests",
       "equip_requests",
       "equipped_items",
       "forge_levels",

@@ -131,6 +131,10 @@ export const C2S = {
   feedbackSend: "feedbackSend",
   /** (G2.26 แชมป์ 29 ธ.ค.) จำแถบลัดของตัวละครนี้ · ไม่มีคำตอบ · ดู HotbarSave ใน hotbar.ts · ทุ่งและเมือง */
   hotbarSave: "hotbarSave",
+  /** (G7.159 G7.160 แชมป์ 31 ธ.ค.) ย้ายช่องหรือจัดกระเป๋าอัตโนมัติ · คำตอบ S2C.bagCells · ดู bag-layout.ts · ทุ่งและเมือง */
+  bagArrange: "bagArrange",
+  /** (G7.161 แชมป์ 31 ธ.ค.) ทิ้งของในกระเป๋า · คำตอบ S2C.discardResult · ดู DiscardMessage ใน bag-layout.ts · ทุ่งและเมือง */
+  discardItem: "discardItem",
   /**
    * (G9.124 แชมป์ 31 ธ.ค.) ข้อผิดพลาดในหน้าเกม ลงบันทึกเซิร์ฟเวอร์ · ไม่มีคำตอบ · ดู ClientErrorMessage ใน client-error.ts
    * ห้องที่ไม่มีตัวรับตัดการเชื่อมต่อคนส่ง: ส่งเฉพาะเมื่อ S2C.updateNotice บอก errors: true (โหมดจริงเท่านั้น)
@@ -476,6 +480,10 @@ export const S2C = {
   feedbackResult: "feedbackResult",
   /** (G2.26 แชมป์ 29 ธ.ค.) แถบลัดที่จำไว้ ตอนเข้าห้องและต่อใหม่ · ดู HotbarEvent ใน hotbar.ts */
   hotbar: "hotbar",
+  /** (G7.159 แชมป์ 31 ธ.ค.) ตำแหน่งช่องในกระเป๋าหลังจัด · ดู BagCellsEvent ใน bag-layout.ts */
+  bagCells: "bagCells",
+  /** (G7.161 แชมป์ 31 ธ.ค.) คำตอบของ C2S.discardItem · ดู DiscardResult ใน bag-layout.ts */
+  discardResult: "discardResult",
   /** (G18.69 แชมป์ E 23 ธ.ค.) คำตอบของ C2S.monsterSites · จุดเกิดมอนทั้งแมพ · ดู MonsterSitesEvent */
   monsterSitesResult: "monsterSitesResult",
   /** (G3.12 แชมป์ E 26 ธ.ค.) ผลรอบตีหุ่นวัดดาเมจในเมือง ส่งให้คนตีคนเดียว · ดู DummyRound (data/town-dummy.ts) */
@@ -672,6 +680,8 @@ export interface InventorySnapshot {
   stacks: ItemStack[];
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ ช่องละไม่เกิน 1 ชิ้น (ไม่อยู่ใน stacks) · ไม่มีช่อง = เซิร์ฟเวอร์รุ่นก่อนหรือยังไม่ส่ง */
   equipped?: EquippedItem[];
+  /** (G7.159 แชมป์ 31 ธ.ค.) ช่องที่แสดงของ stacks ตัวที่ตรงกัน · -1 = ไม่มีช่อง (เงิน) · ไม่มี = เซิร์ฟเวอร์ไม่จำตำแหน่ง */
+  cells?: number[];
 }
 
 /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของ 1 ชิ้นที่สวมอยู่ · stackId = รหัสกองเดิมตอนอยู่ในกระเป๋า */

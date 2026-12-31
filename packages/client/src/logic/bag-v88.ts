@@ -1,6 +1,7 @@
 import { FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { FIELD_GEAR } from "@upclass/shared/data/field-catalog.ts";
+import { bagKindOf } from "@upclass/shared/bag-layout.ts";
 // กระเป๋าและหน้าต่างตัวละคร V88 (ลูกทีม ค รอบ 12) · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้)
 // ข้อมูลจริงเท่านั้น: ชื่อ หมวด ราคาขาย ที่มา (ตารางดรอปของมอน + แมพที่มอนเกิด) มาจาก packages/shared
 // ภาพอ้างอิง coord/screens-v93/V88-shield.png (ผังเท่านั้น) · หน่วยผัง 1440 × 810 เหมือนร้าน D2
@@ -19,30 +20,8 @@ import { TH } from "./text-th.ts";
 export type V88Category = "all" | "weapon" | "gear" | "use" | "refine" | "drop" | "quest";
 export const V88_CATEGORIES: readonly V88Category[] = ["all", "weapon", "gear", "use", "refine", "drop", "quest"];
 
-/**
- * หมวดของไอเทมจากคำนำหน้ารหัส (ITEM_TYPES ยังไม่มีหมวด · ขอหัวหน้า/ลูกทีม ข เพิ่มในภาษากลางเมื่อมีไอเทมมากขึ้น)
- * weapon. = อาวุธ · gear./armor./equip. = อุปกรณ์ · use./potion./food./revive./ticket. = ยา/ของใช้ · refine. = วัสดุตีบวก · quest. = ของเควส
- * mat. (ของที่มอนดรอป เช่นเยลลี่สไลม์) และรหัสที่ไม่รู้จัก = ของดรอป
- */
-export function v88CategoryOf(itemTypeId: string): Exclude<V88Category, "all"> {
-  const forest=FIELD_GEAR.find(i=>i.id===itemTypeId);
-  if(forest)return forest.kind&&["sword","bow","staff","dagger"].includes(forest.kind)?"weapon":"gear";
-  const prefix = itemTypeId.split(".")[0] ?? "";
-  if (prefix === "weapon") return "weapon";
-  // (อุปกรณ์ขั้น B) ดาบ = weapon · โล่ เสื้อ กางเกง หมวก (offhand. top. bottom. hat.) = อุปกรณ์
-  if (prefix === "gear" || prefix === "armor" || prefix === "equip" || prefix === "offhand" || prefix === "top" || prefix === "bottom" || prefix === "hat") return "gear";
-  // (G6.23 ทดลองเล่น) แหวนอำพันของทุ่งใบอ่อน: เครื่องประดับ = อุปกรณ์ · ของขาย สมุนไพร วัตถุดิบใหม่ = ของดรอป (ค่าเริ่ม)
-  if (prefix === "ring" || prefix === "accessory" || prefix === "acc") return "gear";
-  // (G7.119) ตั๋ว (ticket.skill-reset ตั๋วคืนวิชา) ใช้ได้ = ของใช้ ไม่ใช่ของดรอป
-  if (prefix === "use" || prefix === "potion" || prefix === "food" || prefix === "revive" || prefix === "ticket" || prefix === "service") return "use";
-  if (prefix === "refine") return "refine";
-  if (prefix === "quest") return "quest";
-  return "drop";
-}
-
-/** เรียงของในกระเป๋า · bag = ลำดับเดิมตามที่เซิร์ฟเวอร์ส่งมา */
-export type V88Sort = "bag" | "name" | "qty" | "category";
-export const V88_SORTS: readonly V88Sort[] = ["bag", "name", "qty", "category"];
+/** หมวดของไอเทม · กติกาอยู่ในภาษากลาง (จัดอัตโนมัติของเซิร์ฟเวอร์ใช้ตัวเดียวกัน) */
+export const v88CategoryOf: (itemTypeId: string) => Exclude<V88Category, "all"> = bagKindOf;
 
 export interface V88Line {
   stackId: string;
@@ -50,27 +29,28 @@ export interface V88Line {
   qty: number;
   itemTypeId?: string;
   locked?: boolean;
+  /** (G7.159) ช่องที่ของอยู่ */
+  cell?: number;
 }
 
-/** ของที่แสดงในช่อง: ไม่รวมเหรียญ (เหรียญอยู่ที่ป้ายเงินบนหัวหน้าต่าง) · กรองหมวดและคำค้น แล้วเรียง */
-export function v88View<T extends V88Line>(lines: readonly T[], category: V88Category, query: string, sort: V88Sort): T[] {
+/** ของที่แสดง: ไม่รวมเหรียญ (เหรียญอยู่ที่ป้ายเงินบนหัวหน้าต่าง) · กรองหมวดและคำค้น · เรียงตามช่องของผู้เล่น */
+export function v88View<T extends V88Line>(lines: readonly T[], category: V88Category, query: string): T[] {
   const q = query.trim().toLocaleLowerCase("th");
-  const shown = lines.filter(
-    (l) =>
+  return lines
+    .filter((l) =>
       l.itemTypeId !== ITEM.coin &&
       (category === "all" || v88CategoryOf(l.itemTypeId ?? "") === category) &&
-      (!q || l.name.toLocaleLowerCase("th").includes(q)),
-  );
-  if (sort === "bag") return shown;
-  // filter สร้างอาร์เรย์ใหม่แล้ว ใช้ stable sort คงลำดับกองชื่อเดียวกันตามเซิร์ฟเวอร์
-  const rank = (line: T) => V88_CATEGORIES.indexOf(v88CategoryOf(line.itemTypeId ?? ""));
-  const byName = (a: T, b: T) => a.name.localeCompare(b.name, "th");
-  const cmp: Record<Exclude<V88Sort, "bag">, (a: T, b: T) => number> = {
-    name: byName,
-    qty: (a, b) => b.qty - a.qty,
-    category: (a, b) => rank(a) - rank(b) || byName(a, b),
-  };
-  return shown.sort(cmp[sort]);
+      (!q || l.name.toLocaleLowerCase("th").includes(q)))
+    .sort((a, b) => (a.cell ?? 0) - (b.cell ?? 0));
+}
+
+/** (G7.159) กรองหมวดหรือค้นหาอยู่: รายการเรียงชิดกัน ลากจัดช่องไม่ได้ */
+export const v88Filtering = (category: V88Category, query: string): boolean => category !== "all" || query.trim() !== "";
+
+/** (G7.159) ของตามเลขช่องที่วาด: ปกติตามช่องของผู้เล่น (เว้นช่องว่างได้) · กรองอยู่ = เรียงชิดกัน */
+export function v88Grid<T extends V88Line>(lines: readonly T[], category: V88Category, query: string): Map<number, T> {
+  const packed = v88Filtering(category, query);
+  return new Map(v88View(lines, category, query).map((l, i) => [packed ? i : l.cell ?? i, l]));
 }
 
 /** จำนวนกองที่ใช้ช่อง (ไม่รวมเหรียญ) */

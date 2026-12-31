@@ -7,6 +7,7 @@ import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
 import { MailboxLedger, MailBagFull } from "./mailbox-ledger.ts";
 import { BOOST_KINDS, boostId, withPack } from "@upclass/shared/boosts.ts";
+import { BagLedger } from "../bag/bag-ledger.ts";
 import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
 import { randomInt } from "node:crypto";
@@ -188,6 +189,7 @@ class SqliteSaveBackend implements SaveBackend {
   readonly #db: DatabaseSync;
   readonly boosts: BoostLedger;
   readonly mailbox: MailboxLedger;
+  readonly bag: BagLedger;
   readonly #q: Statements;
   /** (รุ่น 11 G11.17 · แชมป์ ทีม E) เพื่อนและคำขอ */
   readonly #friends: FriendStatements;
@@ -302,6 +304,7 @@ class SqliteSaveBackend implements SaveBackend {
       }
       if (coins) this.#addCoins(id, coins);
     });
+    this.bag = new BagLedger(db, fn => this.#transaction("discard", fn), fn => this.#withoutDiskWait(() => this.#transaction("bagLayout", fn)));
     this.#timing = options.commitTiming;
     if (this.#timing) {
       // ไฟล์ -shm มีแล้วหลังเปิดแบบ WAL และ migrate · อ่านไม่ได้ = วัดแต่เวลา

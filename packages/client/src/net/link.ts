@@ -184,6 +184,9 @@ export interface LinkEvents {
   feedbackResult: (e: FeedbackResult) => void;
   /** (G2.26) แถบลัดที่เซิร์ฟเวอร์จำไว้ (S2C.hotbar) */
   hotbar: (e: import("@upclass/shared/hotbar.ts").HotbarEvent) => void;
+  /** (G7.159 G7.161) ช่องในกระเป๋าหลังจัด · ผลการทิ้งของ */
+  bagCells: (e: import("@upclass/shared/bag-layout.ts").BagCellsEvent) => void;
+  discardResult: (e: import("@upclass/shared/bag-layout.ts").DiscardResult) => void;
   /** (G17.42) รุ่นของเกม รายการอัปเดต ประกาศก่อนปิดอัปเดต (S2C.updateNotice) ตอนเข้าห้อง ต่อใหม่ และเมื่อประกาศเปลี่ยน */
   updateNotice: (e: import("@upclass/shared/update-news.ts").UpdateNoticeEvent) => void;
 }
@@ -290,6 +293,9 @@ export interface GameLink {
   sendLastVisit?(msg: import("@upclass/shared/last-visit.ts").LastVisitMessage): boolean;
   /** (G2.26) ให้เซิร์ฟเวอร์จำแถบลัดของตัวละครนี้ · ไม่มีคำตอบ */
   sendHotbar?(msg: import("@upclass/shared/hotbar.ts").HotbarSave): boolean;
+  /** (G7.159 G7.161) จัดช่องและทิ้งของ · ส่งเฉพาะเมื่อกระเป๋าจากเซิร์ฟเวอร์มี cells (ห้องที่ไม่มีตัวรับตัดการเชื่อมต่อ) */
+  sendBagArrange?(msg: import("@upclass/shared/bag-layout.ts").BagArrangeMessage): boolean;
+  sendDiscard?(msg: import("@upclass/shared/bag-layout.ts").DiscardMessage): boolean;
   /**
    * (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง · ห้องที่ไม่มีตัวรับ "dash" จะตัดการเชื่อมต่อ (Colyseus 0.18 นอกโหมดพัฒนา)
    * ฉากจึงส่งเฉพาะเมื่อสถานะตัวเรามี dashReadyAt (เซิร์ฟเวอร์รองรับ)

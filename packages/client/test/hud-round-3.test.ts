@@ -99,7 +99,7 @@ test("ข้อความช่วยล่างจอ: ไม่มี Q · 
 
 test("(G2.27) ลากไปปล่อยบนปุ่มหน้า = ไม่ทำอะไร (สกิลไม่หลุดจากแถบ) · ลากผ่าน = เปิดหน้านั้น", () => {
   const drag = read("src/ui/hotbar-drag.ts");
-  assert.match(drag, /if \(this\.host\.over\?\.\(e\.clientX, e\.clientY\)\) return;\n    this\.host\.drop\(/);
+  assert.match(drag, /if \(this\.host\.over\?\.\(e\.clientX, e\.clientY\)\) return;\n[\s\S]{0,240}this\.host\.drop\(/);
   const hud = read("src/art/hud/art-hud.ts");
   assert.match(hud, /if \(page !== undefined && page !== this\.barPage\) this\.pagePress\?\.\(page\);\n    return page !== undefined;/);
 });
