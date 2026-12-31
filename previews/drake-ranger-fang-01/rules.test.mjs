@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
+import {rootGroup,rootBeat,rootStats,scaleRank,collectScales,vineStats,bindVine,cataclysmStats,cataclysmBeat,bloodPercent,bloodRank,ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
 const mob=(id,x,y)=>({id,spawnSeq:1,state:{x,y},def:{bodyRadius:16},alive:true,shieldedFrom:()=>false})
 const flight=()=>({pierced:new Set(),ray:{x:0,y:0,length:760,dx:1,dy:0}})
 test('board rank endpoints and curve',()=>{
@@ -122,4 +122,181 @@ test('flare stays on ground, rechecks range, cover, death, respawn and newcomers
   assert.equal(stacks(owner,revive,451),0)
   assert.equal(stacks(owner,stay,5000),0)
   assert.equal(stacks(owner,late,5000),1)
+})
+
+test('Blood requires both prerequisites and checks caster brand before each fire hit',()=>{
+  assert.equal(bloodRank(4,5),0)
+  assert.equal(bloodRank(10,4),0)
+  assert.equal(bloodRank(5,5),5)
+  assert.equal(bloodRank(5,5,0),0)
+  const brand={spawn:2,until:3000}
+  for(const rank of [0,1,2,3,4,5]){
+    assert.equal(bloodPercent(rank,'fire',undefined,2,0),0)
+    assert.equal(bloodPercent(rank,'fire',brand,2,450),rank*4)
+    assert.equal(bloodPercent(rank,'fire',brand,2,3000),0)
+    assert.equal(bloodPercent(rank,'fire',brand,3,2500),0)
+    assert.equal(bloodPercent(rank,'wind',brand,2,500),0)
+  }
+  for(const rank of [6,-1,2.2,'5',NaN]){
+    assert.equal(bloodPercent(rank,'fire',brand,2,100),0)
+  }
+})
+
+test('Cataclysm grows by the board curve, only the closing hit can detonate three stacks',()=>{
+  assert.deepEqual(cataclysmStats(1),{volley:100,final:180,burst:90,targets:8,mp:35})
+  assert.deepEqual(cataclysmStats(5),{volley:150,final:280,burst:150,targets:10,mp:43})
+  for(let index=0;index<3;index++){
+    assert.deepEqual(cataclysmBeat(5,index,3),{percent:150,burst:0})
+  }
+  assert.deepEqual(cataclysmBeat(5,3,2),{percent:280,burst:0})
+  assert.deepEqual(cataclysmBeat(5,3,3),{percent:430,burst:150})
+  const owner={},m=mob('a',0,0)
+  for(let i=0;i<3;i++)mark(owner,m,0)
+  assert.equal(cataclysmBeat(5,3,stacks(owner,m,5000)).burst,0)
+})
+
+test('Vine follows the approved damage, slow, group and MP curves',()=>{
+  assert.deepEqual(vineStats(1),{damage:140,slow:20,targets:4,mp:14})
+  assert.deepEqual(vineStats(5),{damage:180,slow:29,targets:5,mp:17})
+  assert.deepEqual(vineStats(10),{damage:230,slow:40,targets:6,mp:20})
+})
+test('Vine pulls to a safe distance, respecting a blocked path and boss immunity',()=>{
+  const origin={x:15,y:30},world={}
+  const victim={state:{x:215,y:30},def:{bodyRadius:22},
+    vineSlow(until,pct){assert.equal(until,3050);assert.equal(pct,40)},
+    knockBack(map,from,distance,ms,start){
+      assert.equal(map,world)
+      assert.deepEqual(from,{x:415,y:30})
+      assert.deepEqual([distance,ms,start],[148,335,1050])
+      return {x:165,y:30}
+    }}
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,50)
+  victim.knockBack=()=>assert.fail('unexpected pull')
+  victim.def.boss=true
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,0)
+  victim.def.boss=false
+  victim.state=origin
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,0)
+})
+
+// Individual contacts and cast state mirror the field room, without a client.
+function scaleTrial(hp=80,mp=4){
+  const rt={state:{hp,maxHp:200,archerTrial:true},growth:{mp,maxMp:120}}
+  const hit=(cast,id,now=1000,rank=5)=>collectScales(rt,cast,id,{x:10,y:20},now,rank,
+    ({growth:g},amount)=>{g.mp=Math.min(g.maxMp,g.mp+amount)})
+  return {rt,hit}
+}
+test('Scales needs both prerequisites and a valid trial rank',()=>{
+  assert.equal(scaleRank(5,5),5)
+  for(const args of [[4,5],[5,4],[10,5,5.5],[10,5,6],[10,5,0]])assert.equal(scaleRank(...args),0)
+})
+test('Scales counts unique monsters in one cast and restores only once per five seconds',()=>{
+  const {rt,hit}=scaleTrial()
+  const cast={}
+  for(const id of ['a','a','b'])assert.equal(hit(cast,id),undefined)
+  assert.equal(hit({},'c'),undefined)
+  const gain=hit(cast,'c')
+  assert.deepEqual([gain.hp,gain.mp,gain.ready],[6,5,6000])
+  for(const id of ['d','e','f'])assert.equal(hit(cast,id,6000),undefined)
+  const next={}
+  for(const id of ['a','b','c'])assert.equal(hit(next,id,5999),undefined)
+  assert.deepEqual([rt.state.hp,rt.growth.mp],[86,9])
+  const ready={}
+  for(const id of ['a','b','c'])hit(ready,id,6000)
+  assert.deepEqual([rt.state.hp,rt.growth.mp],[92,14])
+})
+test('Scales pays the chosen rank, clamps to each cap and cannot revive',()=>{
+  for(let rank=1;rank<=5;rank++){
+    const {rt,hit}=scaleTrial()
+    const cast={}
+    for(const id of [1,2,3])hit(cast,id,1000,rank)
+    assert.deepEqual([rt.state.hp,rt.growth.mp],[81+rank,4+rank])
+  }
+  for(const [hp,mp,expected] of [[0,19,[0,19]],[200,0,[200,5]],[199,119,[200,120]],[80,120,[86,120]]]){
+    const {rt,hit}=scaleTrial(hp,mp),cast={}
+    for(const id of [1,2,3])hit(cast,id)
+    assert.deepEqual([rt.state.hp,rt.growth.mp],expected)
+  }
+})
+
+test('Grove holds the locked centre, checks sight, picks nearest neighbours and caps count',()=>{
+  const source={x:0,y:0}
+  const pool=Array.from({length:14},(_,i)=>({id:String(i),alive:true,spawnSeq:i,state:{x:i*10,y:0},shieldedFrom:()=>false}))
+  pool[4].alive=false
+  pool[7].shieldedFrom=()=>true
+  const seen=(a,b)=>b.x!==60
+  const group=rootGroup(pool,source,'5',100,370,10,seen)
+  assert.deepEqual(group.origin,{x:50,y:0})
+  assert.equal(group.targets.length,10)
+  assert.deepEqual(group.targets[0],{id:'5',spawn:5})
+  assert.ok(group.targets.every(t=>!['4','6','7'].includes(t.id)))
+  assert.equal(rootGroup(pool,source,'13',100,15,10,seen).targets.length,2)
+  assert.equal(rootGroup(pool,source,'5',100,370,10,()=>false),undefined)
+})
+test('Roots scale by rank, never hit a replacement, and only wave four gets a full fracture bonus',()=>{
+  assert.deepEqual(rootStats(1),{pct:95,burst:90,hold:1500,shield:8,targets:8,mp:32})
+  const stats=rootStats(5)
+  assert.deepEqual(stats,{pct:135,burst:150,hold:2500,shield:16,targets:10,mp:40})
+  const owner={sessionId:'A',state:{}},m={alive:true,spawnSeq:8,shieldedFrom:()=>false}
+  for(let i=0;i<3;i++)mark(owner,m,100)
+  const beat=i=>rootBeat(owner,m,8,200+i*650,i,stats)
+  assert.deepEqual([0,1,2,3].map(i=>beat(i).pct),[135,135,135,285])
+  assert.equal(rootBeat({},m,8,200,3,stats).burst,0)
+  assert.equal(rootBeat(owner,m,8,5200,3,stats).burst,0)
+  assert.equal(shatter(owner,m,2150),true)
+  assert.equal(beat(3).burst,0)
+  m.alive=false
+  assert.equal(beat(3),undefined)
+  m.alive=true;m.spawnSeq++
+  assert.equal(beat(3),undefined)
+})
+
+import {sharedRanks,legacyStats,legacyHit,unseal,unsealed} from './rules.mjs'
+test('each shared passive needs its own Archer prerequisite, seal needs any elemental passive',()=>{
+  const all=[5,5,5],none=[4,0,4]
+  assert.deepEqual(sharedRanks(null,all,all,all),{eye:5,pierce:5,seal:5})
+  assert.deepEqual(sharedRanks({eye:4},all,all,none),{eye:4,pierce:0,seal:0})
+  assert.deepEqual(sharedRanks(null,[4,5,5],all,[0,5,0]),{eye:0,pierce:0,seal:5})
+  assert.deepEqual(sharedRanks(null,[5,0,4],all,all),{eye:5,pierce:0,seal:0})
+  assert.deepEqual(sharedRanks(null,all,none,none),{eye:0,pierce:0,seal:0})
+})
+test('critical power uses pre-hit fractures on the same spawn and shooter only',()=>{
+  const rt={},m=mob('slime',0,0),ranks={eye:5,pierce:5}
+  mark(rt,m,0);mark(rt,m,20)
+  assert.equal(legacyStats(rt,m,30,ranks).critPower,0)
+  mark(rt,m,50)
+  assert.deepEqual(legacyStats(rt,m,60,ranks),{crit:.05,critPower:.15,pen:0,atk:1})
+  assert.equal(legacyStats({},m,70,ranks).critPower,0)
+  assert.equal(legacyStats(rt,m,5050,ranks).critPower,0)
+  m.spawnSeq++
+  assert.equal(legacyStats(rt,m,80,ranks).critPower,0)
+})
+test('fourth accepted set adds one fracture and a four second personal armor window',()=>{
+  const rt={},m=mob('slime',0,0),ranks={eye:5,pierce:5}
+  for(let i=1;i<=4;i++){
+    const hit={damage:25,huntMark:{count:i,bonusPct:i===4?100:0}}
+    legacyHit(rt,m,i,hit,{},false,5,0)
+    assert.equal(stacks(rt,m,i),i===4?1:0)
+  }
+  assert.equal(legacyStats(rt,m,4003,ranks).pen,15)
+  assert.equal(legacyStats({},m,4003,ranks).pen,0)
+  assert.equal(legacyStats(rt,m,4004,ranks).pen,0)
+})
+test('seal counts successful normal shots once per cast, respects expiry, does not mark a corpse',()=>{
+  assert.deepEqual(unseal(1,1),{atk:8,speed:5,shots:0,until:8001})
+  assert.equal(unseal(6,0),undefined)
+  const rt={drakeSeal:unseal(5,0)},m=mob('slime',0,0)
+  const land=(at,cast={},flags={},basic=true)=>legacyHit(rt,m,at,{damage:25,...flags},cast,basic,5,0)
+  assert.deepEqual(rt.drakeSeal,{atk:20,speed:15,shots:0,until:12000})
+  const cast={}
+  land(1,cast);land(2,cast);land(3,{}, {dodged:true});land(4,{},{},false);land(5,{},{damage:0})
+  assert.equal(rt.drakeSeal.shots,1)
+  land(6);land(7)
+  assert.equal(stacks(rt,m,8),1)
+  land(8);land(9);land(10,{}, {killed:true})
+  assert.equal(stacks(rt,m,10),1)
+  assert.equal(legacyStats(rt,m,11999,{eye:0,pierce:0}).atk,1.2)
+  land(12000)
+  assert.equal(unsealed(rt,12000),undefined)
+  assert.equal(rt.drakeSeal.shots,0)
 })

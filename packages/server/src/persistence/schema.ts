@@ -2,6 +2,7 @@
 // เลขรุ่นเก็บใน PRAGMA user_version เพิ่มรุ่นใหม่ได้โดยต่อท้าย MIGRATIONS เท่านั้น ห้ามแก้รุ่นที่ใช้แล้ว
 import type { DatabaseSync } from "node:sqlite";
 import { ensureVisitedMaps } from "./visited-maps-seed.ts";
+import { ensureMailboxSchema } from "./mailbox-ledger.ts";
 
 const MIGRATIONS: readonly string[] = [
   // รุ่น 1 (วง 1): ผู้เล่น รางวัลที่ให้แล้ว กองของในกระเป๋า และคำขอเก็บของพร้อมผลที่ตอบไป
@@ -411,6 +412,7 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
     }
   }
   if (upTo === SCHEMA_VERSION) {
+    ensureMailboxSchema(db);
     // G7.98 additive archive. Keep the original stack identity and slot for rollback.
     db.exec(`CREATE TABLE IF NOT EXISTS novice_outfit_archive (
       stack_id TEXT PRIMARY KEY,
@@ -424,6 +426,13 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       look TEXT NOT NULL CHECK(look GLOB '[MF]0[1-9]:[0-9]:[0-4]')
     ) STRICT`);
     db.exec(`CREATE TABLE IF NOT EXISTS skill_reset_requests (
+      player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,
+      applied_json TEXT NOT NULL,
+      PRIMARY KEY (player_id, request_id)
+    ) STRICT`);
+    // G7.155: บันทึกการคืนแต้มสเตตัสแยกจากการคืนแต้มสกิล · รุ่นเซฟ 14 เดิม
+    db.exec(`CREATE TABLE IF NOT EXISTS stat_reset_requests (
       player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
       request_id TEXT NOT NULL,
       applied_json TEXT NOT NULL,

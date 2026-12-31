@@ -1212,6 +1212,8 @@ export interface CombatStatsView {
   dodgePct?: number;
   critDamagePct?: number;
   penetrationPct?: number;
+  /** (G4.53) เจาะเกราะเวท: ใช้แทน penetrationPct เมื่อตีด้วย matk (Mage และ Cleric) */
+  magicPenetrationPct?: number;
   castSpeedPct?: number;
   /** (G4.36) สาย Novice เท่านั้น: เลือดที่ฟื้นต่อวินาทีระหว่างสู้ (ตอนพัก × NOVICE.hpRegenRest) */
   hpRegen?: number;
@@ -1303,6 +1305,8 @@ export type LearnSkillsFailReason =
  */
 export interface ResetSkillsMessage {
   requestId: string;
+  /** G7.155: ใช้การ์ดคืนแต้มสเตตัสจากกองนี้ แทนการคืนแต้มสกิล */
+  statStackId?: string;
 }
 
 /**
@@ -1314,6 +1318,7 @@ export type ResetSkillsFailReason = "bad-request" | "not-at-trainer" | "no-ticke
 
 export interface ResetSkillsResult {
   requestId: string;
+  statReset?: true;
   ok: boolean;
   reason?: ResetSkillsFailReason;
   /** สำเร็จ: แต้มที่ได้คืน */

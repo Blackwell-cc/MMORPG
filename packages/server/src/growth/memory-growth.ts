@@ -79,7 +79,7 @@ export function createMemoryGrowthLedger(): MemoryGrowthLedger {
     // (G4.8) ไม่มีกระเป๋าในตัวนี้: รีเซ็ตฟรีได้ · รีเซ็ตที่ต้องใช้ตั๋วตอบ no-ticket (เกมจริงใช้ SQLite)
     async resetSkills(input: SkillResetCommit): Promise<SkillResetOutcome> {
       const e = entry(input.playerId);
-      const key = `${input.playerId}\nreset\n${input.requestId}`;
+      const key = `${input.playerId}\n${input.statStackId === undefined ? "reset" : "stat-reset"}\n${input.requestId}`;
       const prior = done.get(key);
       if (prior) return { repeated: true, refunded: prior.spent, ticketUsed: false, record: copy(e.record) };
       const decision = input.decide(copy(e.record));

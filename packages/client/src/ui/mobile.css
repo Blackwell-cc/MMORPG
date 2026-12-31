@@ -24,10 +24,15 @@ html.touch-ui #game>canvas{touch-action:none}
 .tch-bag[data-load=near]{box-shadow:inset 0 0 0 3px #e8942c,0 3px 0 #10232199}
 .tch-bag[data-load=over]{box-shadow:inset 0 0 0 3px #cf3b2a,0 3px 0 #10232199}
 .tch-badge{left:calc(100% - 6px)!important;top:4px!important;font-size:12px!important;line-height:18px!important;padding:0 5px!important}
-.tch-extras{position:absolute;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;pointer-events:auto}
+.tch-extras{position:absolute;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;pointer-events:auto;overflow:auto;scrollbar-width:thin}
 .tch-extras[hidden]{display:none}
 .tch-extra{height:46px;padding:0 8px;border:2px solid #152923;border-radius:11px;background:linear-gradient(#2f7a63,#18503f);box-shadow:inset 0 0 0 1px #e8b45c;color:#fff3cf;font:600 14px/1.2 Prompt,Tahoma,sans-serif;touch-action:manipulation}
 .tch-extra[hidden]{display:none}
+.tch-extra.tch-mail{display:flex;align-items:center;justify-content:center;gap:6px}
+.tch-extra.tch-mail[hidden]{display:none}
+.tch-mail .tch-ico{width:24px;height:24px}
+.tch-mail-count{font-size:12px;border-radius:9px;background:#a83b28;color:#fff5d6;padding:1px 6px}
+.tch-mail-count[hidden]{display:none}
 .tch-quest{position:absolute;pointer-events:auto;touch-action:manipulation;box-sizing:border-box;width:44px;height:44px;padding:0;border:2px solid #152923;border-radius:11px;background:linear-gradient(#fff7db,#ebce94);box-shadow:inset 0 0 0 1.5px #e8b45c;display:grid;place-items:center}
 .tch-quest .tch-ico{width:30px;height:30px;clip-path:inset(0 2px 0 0)}
 .fold-quests .tch-quest{opacity:.85}
@@ -319,6 +324,8 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .d2-line-x{left:auto;right:0;top:0;width:44px;height:44px}
 .touch-ui .d2-line-sum{right:52px}
 .touch-ui .d2-line-each{top:52px;font-size:12.5px}
+.touch-ui .d2-line.wide-price{height:124px}
+.touch-ui .d2-line.wide-price .d2-line-each{top:92px}
 .touch-ui .tf-sheet>.d2-totals{height:auto!important;padding:4px 16px}
 .touch-ui .tf-sheet .d2-sum{height:24px;font-size:14px}
 .touch-ui .tf-sheet .d2-sum b{font-size:16px}
@@ -877,9 +884,34 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 /* แถบแคบ: ให้ชื่ออ่านออก เลือดดูจากแถบ */
 @container (max-width:205px){.touch-ui .spar-name span{display:none}}
 @container (min-width:250px){.touch-ui .spar-face{display:block;width:19px;height:19px;box-shadow:0 0 0 1px #efbf69}}
+/* (G11.99) ป้ายผลประลอง: ที่วางมาจาก logic/touch-hud.ts sparResult · ที่เตี้ย = ผลอยู่ซ้าย ผู้ชนะอยู่ขวา */
+.touch-ui .spar-result{left:var(--srx);top:var(--sry);width:var(--srw);height:var(--srh);transform:none;container-type:size}
+.touch-ui .spar-card{gap:4px;padding:6px 12px 8px}
+.touch-ui .spar-title{font-size:38px}
+.touch-ui .spar-result .spar-face{display:block;width:56px;height:56px}
+.touch-ui .spar-guard{font-size:11px}
+.touch-ui .spar-gain{font-size:12px}
+@container (max-height:172px){
+.touch-ui .spar-card{grid-template:minmax(0,1fr) auto/auto minmax(0,1fr);align-items:center;column-gap:10px;row-gap:0;padding:4px 10px 5px}
+.touch-ui .spar-title{font-size:32px;white-space:nowrap}
+.touch-ui .spar-who{justify-self:start;gap:8px}
+.touch-ui .spar-one{gap:7px}
+.touch-ui .spar-result .spar-face{width:44px;height:44px}
+.touch-ui .spar-text{line-height:1.25}
+.touch-ui .spar-text b{font-size:14.5px}
+.touch-ui .spar-text small{font-size:12px}
+.touch-ui .spar-back{grid-column:1/-1;font-size:13px}
+.touch-ui .spar-back b{font-size:19px}
+.touch-ui .spar-result[data-tone=draw] .spar-face{width:30px;height:30px}
+.touch-ui .spar-result[data-tone=draw] .spar-text small{display:none}
+.touch-ui .spar-result[data-tone=draw] .spar-text b{font-size:12.5px}
+}
 .touch-ui:has(.spar-ring) :is(.mpanel,.dpanel){display:none}
 .tp-portrait.touch-ui:has(.spar-ring) .ahud :is(.tch-quest,.tch-quests){display:none!important}
 .touch-ui:has(.spar-ring) :is(.ahud,.mpanel~.ahud,.dpanel~.ahud) .ahud-notices{left:var(--nsx);top:var(--nsy);width:var(--nsw);height:var(--nsh);--nl:var(--nsl)}
+/* (G11.99) ประกาศผลบนจอนอน: ข้อความแจ้งอยู่ใต้ป้าย และพับแถบเควสที่ป้ายทับบางส่วน */
+.tp-landscape.touch-ui:has(.spar-result) :is(.ahud,.mpanel~.ahud,.dpanel~.ahud) .ahud-notices{top:calc(var(--spar-end) + 4px)}
+.tp-landscape.touch-ui:has(.spar-result) .ahud :is(.ahud-tracker,.ahud-quest-go){visibility:hidden}
 
 /* รอบดูบนจอจริง 28 ธ.ค.: ร้านพริมและบรอนตั้งตำแหน่งด้วย !important เฉพาะแผ่น จึงทับด้วย :not(#x) */
 .touch-ui .d2-shop>:is(.d2-catalog,.d2-detail,.d2-auto,.d2-gear,.d2-field,.d2-select):not(#x){left:auto!important;top:auto!important}

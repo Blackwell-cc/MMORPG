@@ -572,6 +572,7 @@ export class ColyseusLink implements GameLink {
 
   /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน */
   sendBoost(msg:import("@upclass/shared/boosts.ts").BoostAction):boolean {return this.send("boostAction",msg)}
+  sendMailbox(msg: import("@upclass/shared/mailbox.ts").MailboxAction): boolean { return this.send("mailboxAction", msg); }
 
   sendInteraction(msg: InteractionRequest): boolean {
     return this.send(INTERACT, msg);
@@ -820,6 +821,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.reward, (e) => this.emitter.emit("reward", e));
     room.onMessage(S2C.pickupResult, (e) => this.emitter.emit("pickupResult", e));
     room.onMessage("boostState", (e) => this.emitter.emit("boostState",e));
+    room.onMessage("mailboxState", (e) => this.emitter.emit("mailboxState", e));
     room.onMessage(S2C.inventory, (e) => this.emitter.emit("inventory", e));
     room.onMessage(S2C.rejected, (e) => this.emitter.emit("rejected", e));
     room.onMessage(S2C.interaction, (e) => this.emitter.emit("interaction", e));

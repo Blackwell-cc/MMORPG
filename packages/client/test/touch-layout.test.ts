@@ -148,10 +148,10 @@ test("G15.60 แถบประลองกับข้อความแจ้�
   assert.deepEqual([wide.minimap, wide.buttons, wide.notes].map((b) => [b.x, b.y, b.w, b.h].map(Math.round)), [[707, 3, 129, 102], [603, 3, 98, 46], [255, 3, 341, 94]]);
 });
 
-test("G15.59 เมนูที่กาง: เมนูและปุ่มเพิ่มสี่ปุ่มอยู่ในจอครบ ไม่ทับกัน ทุกจอเล็ก", () => {
+test("G15.59 เมนูที่กาง: เมนูและปุ่มเพิ่มห้าปุ่มอยู่ในจอครบ ไม่ทับกัน ทุกจอเล็ก", () => {
   eachSmall((t, at, w, h, inset) => {
     const { menu, extras } = menuPlace(w, h, inset, t, 351, 168);
-    const rows = Math.ceil(4 / Math.min(4, Math.max(1, Math.floor((extras.w + 6) / 124))));
+    const rows = Math.ceil(5 / Math.min(5, Math.max(1, Math.floor((extras.w + 6) / 124))));
     const more: Box = { ...extras, h: rows * 52 - 6 };
     for (const b of [menu, more]) assert.ok(b.x >= inset.l - 0.5 && b.x + b.w <= w - inset.r + 0.5 && b.y + b.h <= h - inset.b + 0.5, `${at} ${JSON.stringify([menu, more])}`);
     assert.ok(!overlaps(menu, more), `${at} ${JSON.stringify([menu, more])}`);

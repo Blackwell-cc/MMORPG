@@ -30,8 +30,8 @@ test("ก่อนกด: ฟรีถึงเลเวล 30 · เลยแ�
   assert.equal(resetBlock({ ...ok, needsTicket: true }), "no-ticket");
   assert.equal(resetBlock({ ...ok, needsTicket: true, tickets: 2 }), undefined);
   assert.equal(resetCostLine(ok), "ตอนนี้: ฟรี");
-  assert.equal(resetCostLine({ ...ok, needsTicket: true, tickets: 2 }), "ตอนนี้: ใช้ตั๋วคืนวิชา 1 ใบ · มี 2 ใบ");
-  assert.equal(resetCostLine({ ...ok, needsTicket: true }), "ตอนนี้: ไม่มีตั๋วคืนวิชา ซื้อได้ที่ร้านพริม");
+  assert.equal(resetCostLine({ ...ok, needsTicket: true, tickets: 2 }), "ตอนนี้: ใช้การ์ดคืนแต้มสกิล 1 ใบ · มี 2 ใบ");
+  assert.equal(resetCostLine({ ...ok, needsTicket: true }), "ตอนนี้: ไม่มีการ์ดคืนแต้มสกิล ซื้อได้ที่ร้านพริม");
 });
 
 test("G4.41 รีเซ็ตได้ที่ครูนาเดียเท่านั้น: อยู่ไกล = กล่องพาไปหา ไม่ใช่กล่องรีเซ็ต", () => {
@@ -48,13 +48,13 @@ test("G4.41 รีเซ็ตได้ที่ครูนาเดียเ�
 
 test("ข้อความตอนชี้และกล่องยืนยัน ตามที่เจ้าของสั่ง", () => {
   assert.equal(R.label, "รีเซ็ตแต้ม");
-  assert.deepEqual(resetTipLines(ok), ["รีเซ็ตได้ที่ครูนาเดียในเมือง\nฟรีถึงเลเวล 30 หลังจากนั้นใช้ตั๋วคืนวิชา 1 ใบ", "ตอนนี้: ฟรี", "ได้แต้มคืน 4 แต้ม"]);
+  assert.deepEqual(resetTipLines(ok), ["รีเซ็ตได้ที่ครูนาเดียในเมือง\nฟรีถึงเลเวล 30 หลังจากนั้นใช้การ์ดคืนแต้มสกิล 1 ใบ", "ตอนนี้: ฟรี", "ได้แต้มคืน 4 แต้ม"]);
   assert.deepEqual(resetTipLines({ ...ok, refund: 0 }).slice(-1), [R.nothing]);
   const free = resetConfirmLines(ok);
   assert.equal(free.title, "รีเซ็ตแต้มสกิล?");
   assert.deepEqual(free.body, ["ได้แต้มคืน 4 แต้ม", "ฟรี ไม่ใช้ตั๋ว"]);
-  assert.deepEqual(resetConfirmLines({ ...ok, needsTicket: true, tickets: 3 }).body, ["ได้แต้มคืน 4 แต้ม", "ใช้ตั๋วคืนวิชา 1 ใบ (เหลือ 2 ใบ)"]);
-  assert.equal(R.done(4, true), "รีเซ็ตแต้มสกิลแล้ว · ได้คืน 4 แต้ม · ใช้ตั๋วคืนวิชา 1 ใบ");
+  assert.deepEqual(resetConfirmLines({ ...ok, needsTicket: true, tickets: 3 }).body, ["ได้แต้มคืน 4 แต้ม", "ใช้การ์ดคืนแต้มสกิล 1 ใบ (เหลือ 2 ใบ)"]);
+  assert.equal(R.done(4, true), "รีเซ็ตแต้มสกิลแล้ว · ได้คืน 4 แต้ม · ใช้การ์ดคืนแต้มสกิล 1 ใบ");
 });
 
 function rig(connected = true, canReset = true) {
@@ -110,7 +110,7 @@ test("ผลรีเซ็ต: ใช้ข้อมูลของเซิร
   assert.equal(notices.length, 1, "ผลซ้ำไม่แจ้งซ้ำ");
   control.requestReset();
   control.onResetResult({ requestId: "r2", ok: false, reason: "no-ticket", refunded: 0, ticketUsed: false, growth });
-  assert.deepEqual(notices.at(-1), { text: "ไม่มีตั๋วคืนวิชา", tone: "warn" });
+  assert.deepEqual(notices.at(-1), { text: "ไม่มีการ์ดคืนแต้มสกิล", tone: "warn" });
 });
 
 test("รีเซ็ตที่ค้าง: หมดเวลาแจ้งครั้งเดียว · ต่อใหม่ส่งซ้ำด้วยรหัสเดิม · ถูกปฏิเสธปลดปุ่ม", () => {

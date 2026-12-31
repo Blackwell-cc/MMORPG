@@ -26,7 +26,7 @@ const FIXED: Readonly<Record<string, number>> = {
   [ITEM.hpPotionS]: 4, [ITEM.mpPotionS]: 4,
   [ITEM.hpPotionM]: 6, [ITEM.mpPotionM]: 6,
   [ITEM.hpPotionL]: 9, [ITEM.mpPotionL]: 9,
-  [ITEM.skillResetTicket]: 4, [ITEM.dawnDrop]: 5,
+  [ITEM.skillResetTicket]: 4, [ITEM.statResetCard]: 4, [ITEM.dawnDrop]: 5,
   [ITEM.amberRing]: 2,
 };
 
