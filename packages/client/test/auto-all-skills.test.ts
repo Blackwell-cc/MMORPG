@@ -14,6 +14,7 @@ import { CONSUMABLES } from "@upclass/shared/data/consumables.ts";
 import { CLASS_PROFILES, type NoviceClass } from "@upclass/shared/data/novice.ts";
 import { HOTBAR_SLOTS } from "@upclass/shared/hotbar.ts";
 import { skillReach } from "@upclass/shared/rules/combat.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { noviceCombat, noviceMpRegen } from "@upclass/shared/rules/novice.ts";
 import { AUTO_DEFAULT, autoBuffs, autoSkillOk, huntingSkills, huntOrder, huntSupplies, movesCaster, type AutoChoice } from "../src/logic/auto-hunt.ts";
 import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
@@ -48,8 +49,8 @@ function fight(job: NoviceClass, plan: Plan) {
   const cooled = (now: number) => (id: string) => now >= (readyAt.get(keyOf(id)) ?? 0);
   const cast = (id: string, now: number) => {
     assert.ok(config.skills.includes(id), `${id} ไม่ได้ติ๊กแต่ถูกใช้`);
-    assert.ok(mp >= skillMpOf(id) && cooled(now)(id), `${id} มานาหรือคูลดาวน์ยังไม่พอ`);
-    mp -= skillMpOf(id);
+    assert.ok(mp >= skillMpOf(id, ranks) && cooled(now)(id), `${id} มานาหรือคูลดาวน์ยังไม่พอ`);
+    mp -= skillMpOf(id, ranks);
     readyAt.set(keyOf(id), now + skillCooldownMs(id, ranks));
     if (!instantBuff(id)) busy = now + durationOf(id, ranks[id]!);
     casts[id]! += 1;
@@ -66,7 +67,7 @@ function fight(job: NoviceClass, plan: Plan) {
       if (use) { mp = Math.min(maxMp, mp + CONSUMABLES[use]!.mp!); potionAt = now + CONSUMABLES[use]!.cooldownMs; }
     }
     if (now < busy) { idleFrom = now; continue; }
-    const scene = { turns, now, mp, maxMp, basic: config.basic, cost: (id: string) => skillMpOf(id), cooled: cooled(now) };
+    const scene = { turns, now, mp, maxMp, basic: config.basic, cost: (id: string) => skillMpOf(id, ranks), cooled: cooled(now) };
     const reach = (id: string) => RANGED.includes(job) ? Infinity : skillReach(getMove(skillMoveOf(id))!);
     let ready = skillsInTurn(huntingSkills(config, slots, ranks), scene).map((id) => ({ id, reach: reach(id) }));
     const decide = () => huntOrder({ me, anchor: me, config, mage: job === "mage" || job === "cleric", archer: job === "archer", ...(job === "assassin" ? { melee: KNIFE_HOLD.auto } : {}),
@@ -83,7 +84,7 @@ function fight(job: NoviceClass, plan: Plan) {
     if (order.kind === "attack") {
       idleFrom = now;
       // บัฟทันทีรอบเดียวกันอาจใช้มานาไปแล้ว: ห้องไม่รับ ตีธรรมดาแทน
-      if (order.skill && mp >= skillMpOf(order.skill)) cast(order.skill, now);
+      if (order.skill && mp >= skillMpOf(order.skill, ranks)) cast(order.skill, now);
       else { basics++; busy = now + 640; }
     }
     idle = Math.max(idle, now - idleFrom);
@@ -104,7 +105,7 @@ for (const job of SKILL_CLASSES) for (const level of job === "novice" ? [10] : [
   test(`${job} Lv ${level}: without MP potions cheap skills and buffs do not starve an expensive one`, () => {
     // นานพอให้มานาเต็มถังบวกที่ฟื้นเองจ่ายได้ทุกท่า 2 รอบ (Lv 10 มานาไม่พอทุกท่าใน 90 วินาทีไม่ว่าเรียงแบบไหน)
     const { maxMp } = noviceCombat(level, job, {});
-    const all = castableSkills(job).reduce((sum, s) => sum + skillMpOf(s.id), 0);
+    const all = castableSkills(job).reduce((sum, s) => sum + skillMpOf(s.id, undefined), 0);
     const time = Math.max(TIME, ((2 * all - maxMp) / noviceMpRegen(job, maxMp, false)) * 1000);
     const r = fight(job, { level, time });
     assert.deepEqual(r.never.filter((id) => !HEAL_SKILLS.has(id)), [], JSON.stringify(r.casts));
@@ -132,7 +133,7 @@ test("an unticked skill is never cast and the rest still take turns", () => {
 
 test("the MP the turn rule reads is the MP the server charges", () => {
   for (const job of SKILL_CLASSES) for (const s of castableSkills(job)) for (const rank of [1, s.maxRank]) {
-    assert.equal(skillMpOf(s.id), trialMageAttack(s.id, rank)?.mp ?? skillOf(s.id)!.mpCost, s.id);
+    assert.equal(skillMpOf(s.id, { [s.id]: rank }), skillMpCost(s.id, rank), s.id);
   }
 });
 
