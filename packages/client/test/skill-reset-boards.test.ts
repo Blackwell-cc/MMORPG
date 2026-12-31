@@ -201,7 +201,7 @@ for (const job of JOBS) {
     assert.equal(bar.forget(before.skillRanks, none), true);
     for (const id of gone) assert.equal(bar.keyOfSkill(id), undefined, id);
     assert.deepEqual(Object.fromEntries(Object.entries(bar.entries()).filter(([, e]) => e?.kind === "item")), potions);
-    const usable = () => huntingSkills({ ...AUTO_DEFAULT, skills: [a, b] }, bar.entries(), none, job === "archer");
+    const usable = () => huntingSkills({ ...AUTO_DEFAULT, skills: [a, b] }, bar.entries(), none);
     for (const id of gone) assert.equal(usable().includes(id), false, id);
     assert.equal(bar.forget(none, none), false, "ข้อมูลเดิมซ้ำไม่ทำอะไร");
     const again = bar.learned(none, before.skillRanks);

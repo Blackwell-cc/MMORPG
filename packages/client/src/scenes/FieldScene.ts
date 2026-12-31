@@ -1092,7 +1092,6 @@ export class FieldScene extends Phaser.Scene {
       offCooldown: id => !this.skillCooldownFace(id).active,
       feet: () => this.selfPos(),
       requested: id => this.claimedDrops.has(id) || !!this.pendingPickups.find(p => p.dropId === id),
-      lastArcherSkill: () => this.lastArcherSkill,
       castBusy: () => performance.now() < this.skillBusyUntil,
       questHunt: () => this.trackedHunt(),
       afterHunt: id => afterHunt(this.mainQuest?.view, id),
@@ -2266,8 +2265,6 @@ export class FieldScene extends Phaser.Scene {
   private tempestQueuedUntil = 0;
   private tempestReady = 0;
   private volleySuppressed = false;
-  /** (G12.14) สกิล Archer ที่ส่งไปล่าสุด: AUTO ผลัดท่าไม่มีคูลดาวน์ (ศรฝังเมล็ด สามศรไล่เงา) */
-  private lastArcherSkill?: string;
   private rangedPeriod: number = ARCHER_BASIC.durationMs;
   private holdingArcher(id:string) {
     const { slots } = this.potions;
@@ -2727,7 +2724,6 @@ export class FieldScene extends Phaser.Scene {
       if (requested === VOLLEY) this.volleyQueuedUntil = 0;
       if (skill === TEMPEST) this.tempestQueuedUntil = 0;
       if (skill === PIERCE) this.pierceQueuedUntil = 0;
-      if (skill && archer) this.lastArcherSkill = skill.id;
       this.rangedRequest = requestId;
       if (skill) this.skillBusyUntil = performance.now() + 1300;
       if (!archer) this.stopMapWalk(performance.now());
@@ -4147,6 +4143,8 @@ export class FieldScene extends Phaser.Scene {
   private denySoundAt = 0;
 
   private onRejected(e: RejectedEvent): void {
+    // (G12.35) AUTO พักท่าที่ห้องปฏิเสธซ้ำ ๆ ไม่กดท่าเดิมค้างจนไม่ได้ใช้ท่าอื่น
+    this.auto.refused(e.requestId && this.link.skillOfRequest?.(e.requestId), e.reason);
     // (G5.128) เวท Cleric ไม่ได้ร่าย: ปลดล็อกแล้วบอกเหตุผล (ระหว่าง AUTO ไม่บอก AUTO ลองใหม่เอง)
     if (e.requestId && this.clericRequest?.requestId === e.requestId) {
       this.clericRequest = undefined;

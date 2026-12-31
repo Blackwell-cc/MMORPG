@@ -430,7 +430,16 @@ export class ColyseusLink implements GameLink {
   cancelMage(): void { this.send(C2S.mageCancel, {}); }
 
   sendAttack(msg: AttackMessage): boolean {
+    if (msg.skillId) {
+      this.skillAsks.set(msg.requestId, msg.skillId);
+      if (this.skillAsks.size > 32) this.skillAsks.delete(this.skillAsks.keys().next().value!);
+    }
     return this.send(C2S.attack, msg);
+  }
+  /** (G12.35) สกิลของคำขอล่าสุด: ห้องปฏิเสธมาแค่รหัสคำขอ */
+  private readonly skillAsks = new Map<string, string>();
+  skillOfRequest(requestId: string): string | undefined {
+    return this.skillAsks.get(requestId);
   }
 
   sendPickup(msg: PickupMessage): boolean {
