@@ -22,7 +22,7 @@ const dir=process.argv[2]||__dirname
  await click('#actual');await click('#bones');await shot('bones')
  await click('#bones');await click('[data-play=idle]');await shot('stop',.3)
  // The attack room uses a fixed clock for repeatable release and recovery checks.
- await p.goto(pathToFileURL(path.join(dir,'Mage-II.html')).href+'#capture')
+ await p.goto(pathToFileURL(path.join(dir,'Mage-II.html')).href+'?attack#capture')
  await p.waitForFunction(()=>window.frame!==undefined,null,{timeout:5000})
  const frame=ms=>p.evaluate(ms=>window.frame(ms/1000),ms)
  const phases=()=>p.locator(".phase b").allTextContents()
@@ -86,6 +86,71 @@ const dir=process.argv[2]||__dirname
   }
   if(width===390)await shot('attack-mobile')
  }
+ // Step 5. The two releases retain the accepted animation timings.
+ await p.setViewportSize({width:1366,height:768})
+ await p.goto(pathToFileURL(path.join(dir,'Mage-II.html')).href+'?fx#capture')
+ await p.waitForFunction(()=>window.frame!==undefined,null,{timeout:5000})
+ const result=name=>click('[data-result='+name+']')
+ await click('[data-play=once]')
+ const shots=[[],[]]
+ let last=0
+ for(const [ms,labels] of [
+  [320,["ส่งแรง","พับมือเข้าอก"]],[380,["ปล่อยเวท","สะบัดมือ"]],
+  [410],[470,["ปล่อยเวท","ปล่อยพลัง"]],[555],[584,["กำลังพุ่ง","กำลังพุ่ง"]],
+  [586,["กำลังพุ่ง","กระทบเป้า"]],[620],[689,["กำลังพุ่ง","กระทบเป้า"]],
+  [691,["กระทบเป้า","กระทบเป้า"]],[780]
+ ]){
+  await frame(ms-last);last=ms
+  if(labels)assert.deepEqual(await phases(),labels)
+  for(const [index,times] of [[0,[320,380,555,780]],[1,[410,470,555,620]]]){
+   if(times.includes(ms))shots[index].push(await p.locator('article').nth(index+1).locator('canvas').evaluate(c=>c.toDataURL()))
+  }
+ }
+ const strip=await p.evaluate(async shots=>{
+  const out=document.createElement("canvas")
+  out.width=1440;out.height=4*370
+  const ctx=out.getContext("2d")
+  for(let row=0;row<4;row++)for(let col=0;col<2;col++){
+    const x=col*720,y=row*370
+    const g=ctx.createLinearGradient(0,y,0,y+370)
+    g.addColorStop(0,col?"#121831":"#281d2d");g.addColorStop(1,col?"#323257":"#442837")
+    ctx.fillStyle=g;ctx.fillRect(x,y,720,370)
+    const image=new Image();image.src=shots[col][row];await image.decode()
+    ctx.drawImage(image,x,y+10,720,720*image.height/image.width)
+    ctx.font="bold 21px Georgia";ctx.fillStyle=col?"#dfcaff":"#ffcb94"
+    ctx.fillText((col?"Thunderstone":"Frostfire")+"   /   "+[[320,380,555,780],[410,470,555,620]][col][row]+" ms",x+24,y+36)
+    ctx.textAlign="right";ctx.font="18px Prompt"
+    ctx.fillText(["ก่อนปล่อย","ปล่อยพลัง","ระหว่างทาง","กระทบเป้า"][row],x+696,y+36)
+    ctx.textAlign="left"
+  }
+  return out.toDataURL().split(",")[1]
+ },shots)
+ require('node:fs').writeFileSync(path.join(dir,'Mage-II-effects-frames.png'),Buffer.from(strip,'base64'))
+ // Ignore subpixel rasterization noise from redrawing translucent layers.
+ const toggleDifference=()=>p.evaluate(()=>{
+  const snap=()=>[...document.querySelectorAll("canvas")].slice(1).map(c=>
+   c.getContext("2d").getImageData(0,0,c.width,c.height).data)
+  const before=snap()
+  document.getElementById("toggleFX").click()
+  return snap().map((data,i)=>{
+   let changed=0
+   for(let j=0;j<data.length;j++)if(Math.abs(data[j]-before[i][j])>12)changed++
+   return changed
+  })
+ })
+ await click('#turn')
+ await result("miss");await frame(720)
+ assert.deepEqual(await phases(),["พลาด","พลาด"])
+ await result("cancel");await frame(720)
+ assert.deepEqual(await phases(),["ยกเลิก","ยกเลิก"])
+ assert.deepEqual(await toggleDifference(),[0,0])
+ await result("hit");await frame(620)
+ assert.ok((await toggleDifference()).every(count=>count>1000))
+ await click('#actual');await click('#dark')
+ await p.setViewportSize({width:390,height:844})
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390)
+ await click("#turn");await click("#actual");await click("#dark")
+ await shot('fx-mobile')
  console.log('errors:',errors.length)
  if(errors.length)process.exitCode=1
  }finally{await b.close()}

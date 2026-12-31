@@ -86,7 +86,8 @@ export function createRig(sheets,base){
  }
  const flow=()=>run*run*(3-2*run)
  function poseFor(id,castMs=null){
-  const r=common.poseFor(0)
+  // The gait caches its idle pose. Cast sampling and paused redraws must not mutate it.
+  const r={...common.poseFor(0)}
   if(!id)return r
   const thunder=id===2,m=flow(),q=phase*TAU,drive=Math.cos(q-.19)*m
   const breath=Math.sin(t*2.6+id*.5)
@@ -138,6 +139,15 @@ export function createRig(sheets,base){
   return {...r,...legs,right,left,plain:castMs!==null}
  }
 
+ const staffAngle=r=>-24+3*Math.sin(phase*TAU-.85)*flow()+Math.sin(2.4*t)+(r.cast?.grip[4]??0)
+ function origin(id,r){
+  if(id===1){
+   if(!hands.main||swap.main)return r.right.hand
+   return at({...r.right.hand,a:staffAngle(r)},0,-207)
+  }
+  // Offset from the wrist to the centre of the open glove.
+  return at(r.left.hand,18,-9)
+ }
  function paint(c,id,r){
   if(id===0)return common.paint(c,0,r)
   const i=id-1,slot=k=>i^Number(swap[k]),shirt=slot("body"),leg=slot("legs")
@@ -274,7 +284,7 @@ export function createRig(sheets,base){
    if(weapon)cut(1,"wand",right.hand,113,258,.96,right.hand.a+7)
    else{
     // One grip-local axis for the ferrules, shaft, crystal and end cap.
-    const angle=-24+3*wave+drift+(r.cast?.grip[4]??0)
+    const angle=staffAngle(r)
     pivot(c,right.hand,angle,()=>{
      const wood=grad(c,-6,0,6,0,"#482222","#994235","#d98c52","#863a20","#4c1d20")
      const gold=grad(c,-10,0,10,0,"#80401a","#d78324","#ffeda5","#eda83c","#83371a")
@@ -304,5 +314,5 @@ export function createRig(sheets,base){
    else cut(0,key,p,496,154,.97,2.2*drift+sway*.28+roll)
   }
  }
- return {advance,poseFor,paint,hands,swap,get face(){return common.face},set face(v){common.face=v},get travel(){return common.travel},get moving(){return common.moving}}
+ return {advance,poseFor,paint,origin,hands,swap,get face(){return common.face},set face(v){common.face=v},get travel(){return common.travel},get moving(){return common.moving}}
 }

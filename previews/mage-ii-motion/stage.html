@@ -37,10 +37,24 @@ body,.group{user-select:none}button:focus-visible{outline:3px solid #ebad3b}
 .casting #status{font-variant-numeric:tabular-nums}
 footer a{color:inherit}
 @media(max-width:620px){.casting .lanes{grid-template-columns:1fr}.casting canvas{height:clamp(180px,26vh,270px)}.casting article{padding:6px 0}.casting article small,.casting article p{display:none}.casting nav{padding:6px;gap:4px}.casting h1{font-size:16px}.casting .phase{font-size:12px}}
+body:not(.fx) .fx-only{display:none}
+.fx.dark article:nth-child(2){background:radial-gradient(ellipse at 28% 55%,#523243 0%,transparent 65%),linear-gradient(#191928,#352531);color:#ffcd92}
+.fx.dark article:nth-child(3){background:radial-gradient(ellipse at 38% 55%,#363362 0%,transparent 60%),linear-gradient(#111a31,#23223d);color:#d9c8ff}
+.fx.dark article p{color:#ffefd2}
+.fx .phase{margin-top:4px}
+.fx .phase[data-hit=true]{color:#984426}
+.fx.dark .phase[data-hit=true]{color:#fff6bb}
+.fx .phase b{min-width:112px}
+.fx .review{display:flex;gap:7px;align-items:center;justify-content:center;padding:10px 4px;border-bottom:1px solid #b39a7050}
+.fx .review span{margin-right:8px}
+.fx .review button{padding-block:5px}
+.fx canvas{height:clamp(200px,min(42vh,27vw),490px)}
+@media(max-width:900px){.fx .row{justify-content:center}.fx .review span{display:none}.fx .review{flex-wrap:wrap}.fx canvas{height:24vw}}
+@media(max-width:620px){.fx canvas{height:48vw}.fx .review{gap:4px}.fx .review button{padding:4px 8px}.fx .row{margin:8px 0}}
 </style>
 <header><b><span>✦</span>　UPCLASS ONLINE</b><em>MAGE　 /　 CLASS II</em><div>ห้องฝึกนักเวท　<span id="stage">03</span></div></header>
 <main>
-<div class="row"><h1>ท่ายืนและการเคลื่อนที่</h1><div class="group"><button id="ref">เทียบภาพต้นแบบ</button><button id="actual">ขนาดในเกม</button><button id="bones">ดูข้อต่อ</button><button id="dark">พื้นเข้ม</button></div></div>
+<div class="row"><h1>ท่ายืนและการเคลื่อนที่</h1><div class="group"><button class="fx-only" id="toggleFX">เอฟเฟกต์</button><button id="ref">เทียบภาพต้นแบบ</button><button id="actual">ขนาดในเกม</button><button id="bones">ดูข้อต่อ</button><button id="dark">พื้นเข้ม</button></div></div>
 <section id="board"><div class="lanes">
 <article><small>CLASS I</small><h2>Warrior</h2><canvas></canvas><p>นักรบ <span>· ดาบและโล่</span></p></article>
 <article><small>CLASS II　/　ไฟ · น้ำแข็ง</small><h2>Frostfire Mage</h2><canvas></canvas><p>จอมเวทเพลิงเหมันต์ <span id="firegear">· คทาและตำรา</span></p><div class="cast-only phase"><i></i><b></b><i></i></div></article>
@@ -49,6 +63,7 @@ footer a{color:inherit}
 <nav><div class="group"><button data-play="demo">เล่นวน</button><button class="cast-only" data-play="once">โจมตีครั้งเดียว</button><button data-play="left">◀　เดินซ้าย</button><button data-play="idle">ยืน</button><button data-play="right">เดินขวา　▶</button><button id="turn">กลับด้าน</button></div>
 <div id="status">กำลังเตรียมโครง</div><div class="group"><button id="slow">ช้า ¼×</button><button id="pause">หยุดภาพ</button><button id="step">ทีละเฟรม</button></div></nav>
 </section>
+<div class="fx-only review"><span>ผลการโจมตี</span><button data-result="hit">โดนเป้า</button><button data-result="miss">พลาด</button><button data-result="cancel">ยกเลิกก่อนปล่อย</button></div>
 <aside><div>สลับอุปกรณ์ระหว่างคลาส 2</div><div class="group"><button data-swap="body">เสื้อคลุม</button><button data-swap="legs">กางเกงและรองเท้า</button><button data-swap="main">มือขวา</button><button data-swap="off">มือซ้าย</button><button id="empty">เก็บอาวุธ</button><button id="reset">คืนชุดเดิม</button></div></aside>
 <footer class="cast-only"><span>กด F โจมตี　·　A / D เปลี่ยนทิศ　·　Space หยุดภาพ</span><a href="?walk">ดูท่าเดินขั้น 3</a></footer>
 <footer class="walk-only"><span>กด A / D หรือ ← / → ค้างเพื่อเดิน ปล่อยเพื่อยืน　·　Space หยุดภาพ</span><span><a href="?attack">ดูท่าโจมตีขั้น 4</a></span></footer>

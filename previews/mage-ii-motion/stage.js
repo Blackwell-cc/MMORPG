@@ -1,3 +1,4 @@
+import {cue,target,effects} from "./effects.mjs"
 import {casts} from "./attack.mjs";
 import {createRig,scale} from "./rig.mjs";
 const get=id=>document.getElementById(id), TAU=2*Math.PI;
@@ -13,12 +14,20 @@ function paint(c,id,r){
 export { advance, poseFor, paint, swap, scale };
 {
 const casting=!new URLSearchParams(location.search).has("walk")
+const fxRoom=casting&&!new URLSearchParams(location.search).has("attack")
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches
+let lights=fxRoom,outcome="hit"
 const phases=[...document.querySelectorAll(".phase")]
 const loop=1.65,lead=.22
 if(casting){
   document.body.classList.add("casting")
   get("stage").textContent="04"
   document.querySelector("h1").textContent="โจมตีปกติ · ปิดเอฟเฟกต์"
+}
+if(fxRoom){
+ document.body.classList.add("fx","dark")
+ get("stage").textContent="05"
+ document.querySelector("h1").textContent="โจมตีปกติ · ปล่อยพลังและกระทบเป้า"
 }
 const canvases=[...document.querySelectorAll("canvas")];
 let showRig=false,actual=false,paused=false,slow=false,mode="demo",demoTime=0,mirror=1;
@@ -45,7 +54,9 @@ function draw(){
   for(const [i,canvas] of canvases.entries()){
     if(casting&&!i)continue;
     const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
-    const z=actual?scale*canvas.width/canvas.clientWidth:Math.min(canvases[1].width/(casting?855:750),h/537);
+    const fit=Math.min(canvases[1].width/(fxRoom?1350:casting?855:750),h/537)
+    const gameScale=scale*w/canvas.clientWidth
+    const z=actual?(fxRoom?Math.min(fit,gameScale):gameScale):fit;
     const y=h/2+z*217;
     c.clearRect(0,0,w,h);
     c.save();c.translate(w/2,y);c.scale(z,z);
@@ -53,14 +64,25 @@ function draw(){
     c.fillRect(-w/z,-1,w*2/z,1.6);
     const dir=rig.face*mirror;
     for(let n=-50;n<=50;n++)c.fillRect(n*52-(mirror*rig.travel/scale)%52,1,1.6,9);
-    if(casting&&!actual)c.translate(-36*dir,0)
+    if(fxRoom)c.translate(-254*dir,0)
+    else if(casting&&!actual)c.translate(-36*dir,0)
     c.save();c.scale(1,.11);
     const shadow=c.createRadialGradient(0,0,8,0,0,184);
     shadow.addColorStop(0,night?"#000a":"#39231cc4");shadow.addColorStop(1,"#2d170800");
     c.fillStyle=shadow;c.fillRect(-188,-185,376,370);c.restore();
     c.scale(dir,1);
     const ms=castTime()
-    const r=poseFor(i,casting?ms:null)
+    const state=fxRoom?cue(i,ms,outcome):null
+    let poseTime=casting?ms:null
+    if(fxRoom){
+      target(c,state,reduced,lights)
+      if(outcome==="cancel"){
+        const stop=state.release-120
+        if(ms>stop)poseTime=Math.max(0,stop-(ms-stop)*1.45)
+      }
+    }
+    rig.hands.main=rig.hands.off=!unarmed
+    const r=poseFor(i,poseTime)
     if(casting){
       const {release,keys}=casts[i]
       const tag=phases[i-1],hit=ms>=release&&ms<release+95
@@ -72,16 +94,32 @@ function draw(){
         else if(ms>=release-90)label=i===2?"สะบัดมือ":"ส่งแรง"
         else label=i===2?"พับมือเข้าอก":armed?"ยกตำรา":"เตรียมท่า"
       }
+      if(fxRoom&&ms>0){
+        if(outcome==="cancel"&&ms>=release-120)label="ยกเลิก"
+        else if(state.hit&&state.impact<230)label="กระทบเป้า"
+        else if(state.impact>=0&&state.impact<230)label="พลาด"
+        else if(state.elapsed>=95&&state.impact<0)label="กำลังพุ่ง"
+      }
       if(tag.children[1].textContent!==label)tag.children[1].textContent=label
-      if(tag.dataset.hit!==String(hit))tag.dataset.hit=hit
+      const accent=fxRoom?state.hit&&state.impact<230:hit
+      if(tag.dataset.hit!==String(accent))tag.dataset.hit=accent
     }
     if(reference&&i>0){
       const img=sheets[i-1],h=445,w=h*img.naturalWidth/img.naturalHeight;
       c.drawImage(img,-w/2,-h+8,w,h);
-    }else{paint(c,i,r);if(showRig)inspect(c,r)}
+    }else{
+      paint(c,i,r)
+      if(lights&&state&&ms>0){
+        const source=rig.origin(i,r)
+        const launch=i===1&&state.elapsed>=0&&outcome!=="cancel"?rig.origin(i,poseFor(i,state.release)):source
+        effects(c,state,source,launch,reduced)
+      }
+      if(showRig)inspect(c,r)
+    }
     c.restore();
   }
-  const txt=casting?(slow?"¼×":"1×")+"　"+Math.max(0,Math.round(castTime()))+" ms":reference?"ภาพต้นแบบ":paused?"หยุดภาพ":rig.moving?(rig.face*mirror>0?"เดินขวา":"เดินซ้าย"):"ยืน";
+  const prefix=fxRoom?(!lights?"ปิดแสง":outcome==="cancel"?"ยกเลิกก่อนปล่อย":outcome==="miss"?"พลาด":"โดนเป้า")+"　·　":""
+  const txt=casting?prefix+(slow?"¼×":"1×")+"　"+Math.max(0,Math.round(castTime()))+" ms":reference?"ภาพต้นแบบ":paused?"หยุดภาพ":rig.moving?(rig.face*mirror>0?"เดินขวา":"เดินซ้าย"):"ยืน";
   if(get("status").textContent!==txt)get("status").textContent=txt;
 }
 function update(dt){
@@ -95,6 +133,8 @@ function update(dt){
   advance(dt,action);
 }
 function refresh(){
+  get("toggleFX").setAttribute("aria-pressed",lights)
+  for(const el of document.querySelectorAll("[data-result]"))el.setAttribute("aria-pressed",el.dataset.result===outcome)
   for(const el of document.querySelectorAll("[data-play]"))el.classList.toggle("on",el.dataset.play===mode);
   for(const el of document.querySelectorAll("[data-swap]"))el.setAttribute("aria-pressed",swap[el.dataset.swap]);
   for(const [id,on] of Object.entries({ref:reference,empty:unarmed,actual,bones:showRig,slow,pause:paused,dark:document.body.classList.contains("dark")}))get(id).setAttribute("aria-pressed",on);
@@ -118,6 +158,10 @@ for(const el of document.querySelectorAll("[data-play]"))el.onclick=()=>play(el.
 for(const el of document.querySelectorAll("[data-swap]"))el.onclick=()=>{
   reference=false;const k=el.dataset.swap;if(k==="main"||k==="off")unarmed=false;swap[k]=!swap[k];refresh()
 };
+get("toggleFX").onclick=()=>{lights=!lights;refresh()}
+for(const el of document.querySelectorAll("[data-result]"))el.onclick=()=>{
+  outcome=el.dataset.result;play(mode==="demo"?"demo":"once")
+}
 get("ref").onclick=()=>{reference=!reference;if(reference){showRig=false;play("idle")}refresh()};
 get("empty").onclick=()=>{reference=false;unarmed=!unarmed;refresh()};
 get("reset").onclick=()=>{unarmed=reference=false;for(const k in swap)swap[k]=false;refresh()};
