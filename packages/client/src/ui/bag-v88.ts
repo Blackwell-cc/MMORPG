@@ -1141,7 +1141,7 @@ export class V88Windows {
       pu.equipBtn.disabled = !!line.locked || !(statReset ? this.actions?.useStatResetCard : this.actions?.openSkillResetCard);
       pu.equipBtn.title = "";
       pu.equipNote.textContent = statReset ? (d.confirmStatReset ? "ใช้ 1 ใบ · กดอีกครั้งเพื่อยืนยัน" : "คืนแต้มสเตตัสทั้งหมด · ใช้ 1 ใบ") : "คืนแต้มสกิลที่ครูนาเดีย";
-      if (line.itemTypeId && isCharacterBound(line.itemTypeId) && !d.confirmStatReset) pu.equipNote.textContent += " · ขาย แลก หรือฝากไม่ได้"; // (G7.158)
+      if (line.itemTypeId && isCharacterBound(line.itemTypeId) && !d.confirmStatReset) pu.equipNote.textContent = "ติดตัวละคร · ขาย แลก หรือฝากไม่ได้"; // (G7.158)
     } else if (boost) {
       pu.equipBtn.textContent = "ใช้งาน";
       pu.equipBtn.disabled = !!line.locked || !this.actions?.useBoost;
