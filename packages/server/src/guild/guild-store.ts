@@ -1,3 +1,4 @@
+import { GuildRecruitment } from "./guild-recruitment.ts";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync, StatementSync } from "node:sqlite";
 import {
@@ -149,6 +150,7 @@ const REMEMBERED = 5000;
  */
 export class GuildStore {
   #version = 0;
+  readonly recruitment: GuildRecruitment;
   readonly #statements = new Map<string, StatementSync>();
   readonly #memberships = new Map<string, Membership | null>();
   readonly #boards = new Map<string, Board>();
@@ -172,6 +174,7 @@ export class GuildStore {
       }
     };
     this.lazyTx = lazyTx;
+    this.recruitment = new GuildRecruitment(db, this.tx);
     // An older server knows nothing of guilds: a member deleted there has to leave here.
     const gone = this.sql(
       "SELECT m.player_id FROM guild_members m JOIN players p USING(player_id) WHERE p.player_key LIKE 'deleted.%'",
@@ -446,6 +449,7 @@ export class GuildStore {
         .run(playerId, id, "leader", now);
       this.sql("DELETE FROM guild_invites WHERE player_id=?")
         .run(playerId);
+      this.recruitment.removePlayer(playerId);
       return ok();
     });
   }
@@ -493,6 +497,7 @@ export class GuildStore {
         .run(playerId, guildId, "member", now);
       this.sql("DELETE FROM guild_invites WHERE player_id=?")
         .run(playerId);
+      this.recruitment.removePlayer(playerId);
       return ok();
     });
   }
@@ -597,6 +602,7 @@ export class GuildStore {
     this.forget();
     this.sql("DELETE FROM guild_invites WHERE player_id=? OR from_id=?")
       .run(playerId, playerId);
+    this.recruitment.removePlayer(playerId);
     if (!m) return;
     this.sql("DELETE FROM guild_help WHERE player_id=?").run(playerId);
     this.sql("DELETE FROM guild_members WHERE player_id=?")

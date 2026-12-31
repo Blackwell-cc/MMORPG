@@ -7,6 +7,7 @@ import {
   GUILD_NAME_MIN,
   GUILD_RANK_MAX,
   GUILD_TEXT_MAX,
+  guildCapacity,
   guildRequiredExp,
   type GuildAction,
   type GuildIdentity,
@@ -27,6 +28,8 @@ import { portraitInto } from "./class-portrait.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import "./guild-panel.css";
+import { drawGuildDirectory, drawGuildApplication, drawGuildInbox, drawRecruitingToggle } from "./guild-recruitment-view.ts";
+import type { GuildDirectoryEntry } from "@upclass/shared/guild-recruitment.ts";
 
 const LABELS = [
   "ใบไม้",
@@ -47,6 +50,9 @@ const LABELS = [
   "ภูเขา",
 ];
 const ERRORS: Record<string, string> = {
+  "recruitment-closed": "กิลด์นี้ปิดรับสมัครแล้ว",
+  "already-applied": "ส่งใบสมัครไปแล้ว",
+  "application-missing": "ไม่พบใบสมัครนี้",
   "bad-input": "ตรวจสอบข้อมูลที่กรอกอีกครั้ง",
   "name-taken": "ชื่อกิลด์นี้ถูกใช้แล้ว",
   "already-member": "ผู้เล่นนี้มีกิลด์อยู่แล้ว",
@@ -153,7 +159,11 @@ export class GuildPanel {
   private body: HTMLElement;
   private title: HTMLElement;
   private snap?: GuildSnapshot;
-  private tab: "members" | "quests" | "ranking" | "settings" = "members";
+  private tab: "members" | "quests" | "ranking" | "applications" | "settings" = "members";
+  private guestPage: "directory" | "create" | "application" = "directory";
+  private directorySearch = "";
+  private applicationGuild?: GuildDirectoryEntry;
+  private applicationMessage = "";
   private name = "";
   private description = "";
   private emblem: string = GUILD_EMBLEMS[0];
@@ -247,7 +257,14 @@ export class GuildPanel {
     });
   }
   private escape(): void {
-    if (!this.confirmation) return this.close();
+    if (!this.confirmation) {
+      if (!this.snap?.guild && this.guestPage !== "directory") {
+        this.guestPage = "directory";
+        this.render();
+        return;
+      }
+      return this.close();
+    }
     this.confirmation = undefined;
     this.render();
   }
@@ -265,6 +282,11 @@ export class GuildPanel {
     if (this.dialog.open) this.close();
     else {
       this.message = "";
+      if (!this.snap?.guild) {
+        this.guestPage = "directory";
+        this.directorySearch = "";
+        this.applicationGuild = undefined;
+      }
       this.render();
       this.dialog.showModal();
       this.resync();
@@ -284,7 +306,16 @@ export class GuildPanel {
     const prior = this.snap;
     this.snap = next;
     this.deps.membership(next.guild?.id);
-    this.deps.badge(next.invites.length);
+    const pendingCount = next.recruitment?.pendingCount ?? 0;
+    this.deps.badge(next.invites.length + pendingCount);
+    if (pendingCount > (prior?.recruitment?.pendingCount ?? 0))
+      this.deps.notice("มีใบสมัครเข้ากิลด์ใหม่");
+    for (const app of next.recruitment?.outgoing ?? []) {
+      if (app.status === "declined" && prior?.recruitment?.outgoing?.some(a => a.guildId === app.guildId && a.status === "pending"))
+        this.deps.notice(`กิลด์ ${app.guildName} ปฏิเสธใบสมัคร`);
+    }
+    if (next.guild && !prior?.guild && prior?.recruitment?.outgoing?.some(a => a.guildId === next.guild?.id && a.status === "pending"))
+      this.deps.notice(`เข้าร่วมกิลด์ ${next.guild.name} แล้ว`);
     const invite = next.invites.find(
       (i) => !prior?.invites.some((p) => p.guildId === i.guildId),
     );
@@ -292,6 +323,10 @@ export class GuildPanel {
       this.deps.notice(`${invite.fromName} ชวนเข้ากิลด์ ${invite.name} · ตอบได้ในหน้ากิลด์`);
     if (prior?.guild?.id !== next.guild?.id) {
       this.tab = "members";
+      this.guestPage = "directory";
+      this.directorySearch = "";
+      this.applicationGuild = undefined;
+      this.applicationMessage = "";
       this.questView?.destroy();
       this.questView = undefined;
       this.questScroll.clear();
@@ -309,6 +344,12 @@ export class GuildPanel {
       this.memberDraft = undefined;
     }
     if (!this.dialog.open) return;
+    if (this.tab === "applications" && !this.canInvite) this.tab = "members";
+    const applicationBadge = this.body.querySelector<HTMLElement>("[data-gd-applications]");
+    if (applicationBadge) {
+      applicationBadge.textContent = String(pendingCount);
+      applicationBadge.hidden = pendingCount === 0;
+    }
     const role = (s?: GuildSnapshot) =>
       s?.members.find((m) => m.playerId === s.selfId)?.role;
     if (
@@ -316,6 +357,8 @@ export class GuildPanel {
       prior?.guild?.id !== next.guild.id ||
       prior?.guild?.emblem !== next.guild.emblem ||
       role(prior) !== role(next) ||
+      this.tab === "applications" ||
+      (this.tab === "settings" && prior?.recruitment?.open !== next.recruitment?.open) ||
       (this.tab === "ranking" && this.rankTab === "guilds")
     )
       return this.render();
@@ -355,6 +398,15 @@ export class GuildPanel {
     if (e.ok) {
       if (this.pendingAction === "claimLevelGift")
         this.message = "รับคัมภีร์ดาวรุ่งแล้ว";
+      if (this.pendingAction === "apply") {
+        this.message = "ส่งใบสมัครแล้ว";
+        this.guestPage = "directory";
+        this.applicationGuild = undefined;
+        this.applicationMessage = "";
+      }
+      if (this.pendingAction === "withdrawApplication") this.message = "ลบใบสมัครแล้ว";
+      if (this.pendingAction === "reviewApplication") this.message = "จัดการใบสมัครแล้ว";
+      if (this.pendingAction === "recruiting") this.message = "บันทึกการรับสมัครแล้ว";
       if (this.pendingAction === "emblem") this.message = "บันทึกตรากิลด์แล้ว";
       this.confirmation = undefined;
       if (this.pendingAction === "invite") {
@@ -400,17 +452,58 @@ export class GuildPanel {
           members: "สมาชิกกิลด์",
           quests: "เควสกิลด์",
           ranking: "อันดับ",
+          applications: "ใบสมัครเข้ากิลด์",
           settings: "ตั้งค่ากิลด์",
         }[this.tab]
-      : "สร้างกิลด์";
+      : { directory: "ค้นหากิลด์", create: "สร้างกิลด์", application: "สมัครเข้ากิลด์" }[this.guestPage];
     this.dialog.classList.toggle("gd-roster", !!g);
-    this.dialog.classList.toggle("gd-create", !g);
+    this.dialog.classList.toggle("gd-create", !g && this.guestPage === "create");
+    this.dialog.classList.toggle("gd-directory", !g && this.guestPage === "directory");
+    this.dialog.classList.toggle("gd-apply", !g && this.guestPage === "application");
     if (!snap) {
       make("p", "gd-status", this.body, "กำลังโหลดข้อมูลกิลด์…");
       return;
     }
     if (g) this.roster(g, snap);
-    else this.create(snap);
+    else if (this.guestPage === "create") this.create();
+    else if (this.guestPage === "application" && this.applicationGuild)
+      drawGuildApplication(this.body, {
+        ...this.recruitmentControls(),
+        guild: this.applicationGuild,
+        message: this.applicationMessage,
+        editMessage: value => { this.applicationMessage = value; },
+        back: () => this.showDirectory(),
+      });
+    else drawGuildDirectory(this.body, {
+      ...this.recruitmentControls(),
+      view: snap.recruitment,
+      invites: snap.invites,
+      search: this.directorySearch,
+      editSearch: value => { this.directorySearch = value; },
+      browse: filter => {
+        if (this.pending) return;
+        this.directorySearch = filter.query;
+        this.scrollPositions.set("recruit-directory", 0);
+        const list = this.scrollElement();
+        if (list) list.scrollTop = 0;
+        if (!this.deps.send({ action: "browse", filter })) {
+          this.message = "ยังไม่ได้เชื่อมต่อ";
+          this.render();
+        }
+      },
+      apply: guild => {
+        this.guestPage = "application";
+        this.applicationGuild = guild;
+        this.applicationMessage = "";
+        this.message = "";
+        this.render();
+      },
+      create: () => {
+        this.guestPage = "create";
+        this.message = "";
+        this.render();
+      },
+    });
     if (this.confirmation) {
       const c = make("div", "gd-confirm", this.body);
       make("span", "", c, this.confirmation.text);
@@ -461,26 +554,15 @@ export class GuildPanel {
     i.oninput = () => change(i.value);
     return i;
   }
-  private create(s: GuildSnapshot): void {
-    if (s.invites.length) {
-      const incoming = make("section", "gd-invites", this.body);
-      make("h3", "", incoming, "คำเชิญเข้ากิลด์");
-      for (const i of s.invites) {
-        const row = make("div", "gd-invite", incoming);
-        badge(row, i.emblem, i.color);
-        make("strong", "", row, i.name + " · " + i.fromName);
-        button(row, "ปฏิเสธ", () =>
-          this.send({ action: "answer", guildId: i.guildId, accept: false }),
-        );
-        button(
-          row,
-          "เข้าร่วม",
-          () =>
-            this.send({ action: "answer", guildId: i.guildId, accept: true }),
-          true,
-        );
-      }
-    }
+  private recruitmentControls() {
+    return { badge, button, send: (action: GuildAction) => this.send(action), pending: this.pending };
+  }
+  private showDirectory(): void {
+    this.guestPage = "directory";
+    this.message = "";
+    this.render();
+  }
+  private create(): void {
     const columns = make("div", "gd-create-options", this.body),
       flag = make("div", "gd-flag", columns);
     const pennant = make("div", "gd-pennant", flag);
@@ -535,7 +617,7 @@ export class GuildPanel {
     icon(fee, ICON.coin);
     make("span", "", fee, "ฟรีช่วงเบต้า");
     const foot = make("footer", "gd-actions", this.body);
-    button(foot, "ยกเลิก", () => this.close());
+    button(foot, "ยกเลิก", () => this.showDirectory());
     const createButton = button(
       foot,
       "สร้างกิลด์",
@@ -554,8 +636,7 @@ export class GuildPanel {
   private roster(g: GuildIdentity, s: GuildSnapshot): void {
     const leader =
         s.members.find((m) => m.playerId === s.selfId)?.role === "leader",
-      canInvite =
-        s.members.find((m) => m.playerId === s.selfId)?.role !== "member";
+      canInvite = this.canInvite;
     const hero = make("div", "gd-hero", this.body);
     badge(hero, g.emblem, g.color, "gd-brand");
     const title = make("div", "gd-hero-text", hero);
@@ -583,13 +664,21 @@ export class GuildPanel {
       ["members", "สมาชิก", ICON.party],
       ["quests", "เควสกิลด์", ICON.scroll],
       ["ranking", "อันดับ", ICON.trophy],
+      ["applications", "ใบสมัคร", ICON.mail],
       ["settings", "ตั้งค่า", ICON.settings],
     ] as const) {
+      if (id === "applications" && !canInvite) continue;
       const b = button(tabs, text, () => {
         this.tab = id;
         this.render();
       });
       icon(b, mark);
+      if (id === "applications") {
+        const count = s.recruitment?.pendingCount ?? 0;
+        const badge = make("span", "gd-recruit-badge", b, String(count));
+        badge.dataset.gdApplications = "true";
+        badge.hidden = count === 0;
+      }
       b.classList.toggle("gd-tab-active", id === this.tab);
       b.setAttribute("aria-pressed", String(id === this.tab));
     }
@@ -712,8 +801,11 @@ export class GuildPanel {
       }
       if (this.rankTab === "members") this.helpers(content, g, s.selfId);
       else this.guilds(content, g, s);
+    } else if (this.tab === "applications") {
+      drawGuildInbox(content, s.recruitment, s.members.length >= (s.capacity ?? guildCapacity(g.level)), this.recruitmentControls());
     } else {
       if (leader) {
+        drawRecruitingToggle(content, s.recruitment?.open ?? true, this.recruitmentControls());
         const emblemLabel = make("label", "gd-field", content);
         make("span", "gd-field-label", emblemLabel, "ตรากิลด์");
         const emblemSelect = make("select", "", emblemLabel);
@@ -889,7 +981,7 @@ export class GuildPanel {
       });
   }
   private scrollElement(): HTMLElement | null {
-    const list = this.body.querySelector<HTMLElement>(".gd-list");
+    const list = this.body.querySelector<HTMLElement>(".gd-recruit-list, .gd-list");
     const content = this.body.querySelector<HTMLElement>(".gd-roster-content");
     return list ?? content;
   }

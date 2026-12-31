@@ -1,0 +1,117 @@
+/* G11.113 — discovery uses the same header, gold borders and parchment as the guild roster. */
+.gd-directory {
+  width:min(920px, calc(100vw - 28px));
+  max-height:92dvh;
+}
+.gd-directory .gd-body {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  min-height: min(610px, calc(92dvh - 80px));
+}
+.gd-recruit-toolbar {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.gd-recruit-title { font-size:21px; color:#214f3d; font-weight:700; margin:0; }
+.gd-recruit-toolbar .gd-gold { margin-left:auto; }
+.gd-recruit-search { display:flex; flex:none; gap:8px; align-items:center; }
+.gd-recruit-search input {
+  flex:1;
+  min-width:0;
+  min-height:38px;
+  padding:7px 12px;
+  border:1px solid #b28c50;
+  border-radius:9px;
+  background:linear-gradient(#fff9eb,#f8e9ca);
+  color:#44331f;
+  font:inherit;
+}
+.gd-recruit-search input:focus-visible { outline:2px solid #c79136; outline-offset:1px; }
+.gd-recruit-list {
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  min-height:180px;
+  max-height: min(48dvh,470px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-color:#ba9450 #e8d2a4;
+  scrollbar-gutter:stable;
+}
+.gd-recruit-list::-webkit-scrollbar { width:10px; }
+.gd-recruit-list::-webkit-scrollbar-track { background:#ebdcb6; border-radius:6px; }
+.gd-recruit-list::-webkit-scrollbar-thumb { background:linear-gradient(#d8b66d,#ae8241); border:1px solid #9f7840; border-radius:6px; }
+.gd-recruit-row {
+  flex:none;
+  display:grid;
+  grid-template-columns:58px minmax(0,1fr) 108px 128px;
+  align-items:center;
+  gap:12px;
+  min-height:82px;
+  padding:8px 12px;
+  border:1px solid #c7a674;
+  border-radius:10px;
+  background:linear-gradient(100deg,#fff7de,#f5e5c1);
+  box-shadow:inset 0 0 0 1px #fffae9;
+}
+.gd-recruit-row:hover { border-color:#c58c34; }
+.gd-recruit-row>.gd-crest { width:55px; height:60px; }
+.gd-recruit-info { min-width:0; display:flex; flex-direction:column; gap:2px; }
+.gd-recruit-name { color:#1e4838; font-size:18px; font-weight:700; overflow-wrap:anywhere; }
+.gd-recruit-description { color:#74573c; font-size:13px; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.gd-recruit-level { color:#946b28; font-weight:650; font-size:12px; }
+.gd-recruit-members { display:grid; gap:4px; text-align:center; color:#214c38; font-size:13px; font-weight:600; }
+.gd-recruit-members strong { font-size:18px; font-variant-numeric:tabular-nums; }
+.gd-recruit-meter { height:6px; border-radius:5px; background:#d9c59a; overflow:hidden; }
+.gd-recruit-meter i { display:block; height:100%; background:linear-gradient(#80ab57,#4f783a); border-radius:5px; }
+.gd-recruit-row button { font-size:13px; padding:7px; }
+.gd-recruit-tag { display:inline-block; padding:3px 8px; border-radius:13px; color:#2f633b; background:#dfebcb; font-size:12px; text-align:center; font-weight:600; }
+.gd-recruit-tag.declined { background:#f1d4c1; color:#8c4930; }
+.gd-recruit-empty { border:1px dashed #c6a776; border-radius:11px; padding:30px 12px; text-align:center; color:#806543; }
+.gd-recruit-pages { display:flex; gap:7px; align-items:center; justify-content:flex-end; margin-top:auto; }
+.gd-recruit-pages>span:first-child { margin-right:auto; color:#6e573c; }
+.gd-recruit-page { font-weight:700; color:#f5df9f; background:#285744; border:1px solid #95733f; border-radius:8px; padding:7px 13px; }
+.gd-recruit-applications { border:1px solid #d4b986; border-radius:10px; padding:8px 12px; background:#f7e8c4; }
+.gd-recruit-applications h3 { margin:0 0 5px; color:#28543f; font-size:15px; }
+.gd-recruit-pending-list { max-height:130px; overflow:auto; }
+.gd-recruit-pending { display:flex; align-items:center; gap:8px; padding:4px 0; border-top:1px solid #dfc99d; }
+.gd-recruit-pending>.gd-crest { width:32px; height:36px; flex:none; }
+.gd-recruit-pending strong { flex:1; min-width:0; overflow-wrap:anywhere; }
+.gd-recruit-pending button { font-size:12px; min-height:28px; padding:3px 7px; }
+.gd-apply { width:min(620px,calc(100vw - 24px)); }
+.gd-apply .gd-body { display:flex; flex-direction:column; gap:12px; }
+.gd-apply-summary { display:flex; align-items:center; gap:14px; padding:14px; border-radius:11px; border:1px solid #c7a674; background:#fff4d6; }
+.gd-apply-summary>.gd-crest { width:70px; height:76px; flex:none; }
+.gd-apply-summary h3 { color:#1f4e3a; font-size:22px; margin:0; overflow-wrap:anywhere; }
+.gd-apply-summary p { color:#795c38; margin:5px 0 0; overflow-wrap:anywhere; }
+.gd-apply textarea { min-height:116px; resize:vertical; }
+.gd-apply .gd-actions { margin-top:3px; }
+.gd-recruit-count { align-self:flex-end; color:#876b43; font-size:12px; }
+.gd-recruit-inbox { display:flex; flex-direction:column; gap:8px; }
+.gd-recruit-inbox .gd-recruit-row { grid-template-columns:minmax(0,1fr) auto; align-items:start; }
+.gd-recruit-inbox .gd-recruit-description { -webkit-line-clamp:unset; display:block; white-space:pre-wrap; }
+.gd-recruit-inbox-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.gd-recruit-toggle { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; background:#f3e1b9; border:1px solid #d0ad72; border-radius:9px; }
+.gd-recruit-badge { min-width:18px; padding:1px 5px; color:#fff; font-size:11px; background:#ad4434; border-radius:12px; text-align:center; }
+@media(max-width:680px) {
+  .gd-directory,.gd-apply { width:calc(100vw - 12px); }
+  .gd-directory .gd-body { padding:10px; min-height:0; gap:8px; }
+  .gd-recruit-toolbar { gap:6px; }
+  .gd-recruit-title { font-size:17px; }
+  .gd-recruit-list { max-height:42dvh; }
+  .gd-recruit-row { grid-template-columns:39px minmax(0,1fr) 84px; gap:5px 8px; padding:7px; min-height:80px; }
+  .gd-recruit-row>.gd-crest { width:38px; height:44px; }
+  .gd-recruit-name { font-size:15px; }
+  .gd-recruit-description { font-size:11px; }
+  .gd-recruit-row>.gd-recruit-members { grid-column:3; grid-row:1; font-size:11px; }
+  .gd-recruit-members strong { font-size:15px; }
+  .gd-recruit-row>button { grid-column:2/4; justify-self:end; }
+  .gd-recruit-pending { flex-wrap:wrap; }
+  .gd-recruit-pending button { margin-left:auto; }
+  .gd-apply-summary>.gd-crest { width:52px; height:59px; }
+  .gd-recruit-inbox .gd-recruit-row { grid-template-columns:1fr; }
+  .gd-recruit-inbox-actions { justify-content:flex-end; }
+}

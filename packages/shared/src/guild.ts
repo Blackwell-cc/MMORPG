@@ -1,4 +1,6 @@
 /** G11.7 · Shared guild cosmetics, progression, and protocol. All mutations are server-authoritative. */
+import type { GuildRecruitmentAction, GuildRecruitmentView } from "./guild-recruitment.ts";
+
 export const GUILD_EMBLEMS = [
   "leaf",
   "wolf",
@@ -219,6 +221,7 @@ export interface GuildSnapshot {
   invites: GuildInvite[];
   /** In the server's order: level, then points, then who had that many first. */
   ranking: GuildSummary[];
+  recruitment?: GuildRecruitmentView;
   quests?: GuildQuests;
   capacity?: number;
   levelGiftClaimed?: boolean;
@@ -255,7 +258,8 @@ export type GuildAction =
   | { action: "emblem"; emblem: string }
   /** At the town's quest board, leader and officers only. take: up to GUILD_QUEST.activeMax at a time. drop: the count is lost. */
   | { action: "takeQuest" | "dropQuest"; id: string }
-  | { action: "roles"; officerName: string; memberName: string };
+  | { action: "roles"; officerName: string; memberName: string }
+  | GuildRecruitmentAction;
 export interface GuildResult {
   ok: boolean;
   reason?: string;
