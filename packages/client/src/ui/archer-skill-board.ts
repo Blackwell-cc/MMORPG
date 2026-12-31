@@ -217,7 +217,7 @@ export class ArcherSkillBoard {
     path.textContent = "ดูสกิลคลาส 2  ›";
     path.onclick = () => {
       showPath();
-      // (G5.204) คลิกในหน้าต่างคลาส 2 ต้องไม่ถึงเกม ไม่งั้น Archer ยิงลม (ฟังก์ชันเดิม ผูกซ้ำไม่เพิ่ม)
+      // (G5.205) คลิกในหน้าต่างคลาส 2 ต้องไม่ถึงเกม ไม่งั้น Archer ยิงลม (ฟังก์ชันเดิม ผูกซ้ำไม่เพิ่ม)
       const dialog = document.querySelector("dialog.arc-ii");
       for (const type of ["pointerdown", "mousedown", "touchstart", "wheel"]) dialog?.addEventListener(type, keepInside, { passive: true });
     };

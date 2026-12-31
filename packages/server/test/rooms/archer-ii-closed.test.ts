@@ -1,4 +1,4 @@
-// (G5.204 แชมป์ 31 ธ.ค. 2026) Archer คลาส 2 ยังล็อก: เครื่องผู้เล่นที่ส่งข้อความเองต้องไม่ได้อะไรเลยทุกทาง
+// (G5.205 แชมป์ 31 ธ.ค. 2026) Archer คลาส 2 ยังล็อก: เครื่องผู้เล่นที่ส่งข้อความเองต้องไม่ได้อะไรเลยทุกทาง
 // ต่างจาก archer-ii-locked.test.ts ของ Codex (เลือกสายแล้วกดท่าใส่มอน): ที่นี่ลองทางอ้อม อาชีพอื่น ประลอง ต่อใหม่ การเรียน และตัวเลขของคลาส 1
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -57,7 +57,7 @@ const facts = (room: FieldRoom, p: TestPlayer) => {
     ready: [...rt.skillReadyAt], buffered: !!rt.buffered, pending: room["pendingHits"].length, learned: { ...rt.growth.record.skillsLearned } });
 };
 
-test("G5.204 รหัสคลาส 2 ถูกปฏิเสธทุกแบบคำขอ: ตีธรรมดา สกิล บัฟ ไม่มีเป้า และไม่มีอะไรเปลี่ยน", async () => {
+test("G5.205 รหัสคลาส 2 ถูกปฏิเสธทุกแบบคำขอ: ตีธรรมดา สกิล บัฟ ไม่มีเป้า และไม่มีอะไรเปลี่ยน", async () => {
   assert.equal(archerIIPlayable, false);
   const { room, p, key, m } = await field();
   await learnStarters(room, p, "archer");
@@ -75,7 +75,7 @@ test("G5.204 รหัสคลาส 2 ถูกปฏิเสธทุกแ�
   assert.equal(JSON.stringify(await services.save.loadOrCreatePlayer(key, "Test")), saved);
 });
 
-test("G5.204 เรียนสกิลคลาส 2 หรือเปลี่ยนอาชีพเป็นสายคลาส 2 ไม่ได้ เซฟไม่เปลี่ยน", async () => {
+test("G5.205 เรียนสกิลคลาส 2 หรือเปลี่ยนอาชีพเป็นสายคลาส 2 ไม่ได้ เซฟไม่เปลี่ยน", async () => {
   const { room, p } = await field();
   await giveSkills(room, p, { [VOLLEY.id]: 5, [PIERCE.id]: 5 });
   const learnt: any[] = [], jobs: any[] = [];
@@ -97,7 +97,7 @@ test("G5.204 เรียนสกิลคลาส 2 หรือเปลี�
   assert.deepEqual({ ...seat(room, p).growth.record.skillsLearned }, before);
 });
 
-test("G5.204 อาชีพอื่นส่งรหัสคลาส 2 ก็ถูกปฏิเสธ", async () => {
+test("G5.205 อาชีพอื่นส่งรหัสคลาส 2 ก็ถูกปฏิเสธ", async () => {
   for (const kind of [{}, { mageTrial: true }, { assassinTrial: true }] as Kind[]) {
     const { room, p, m } = await field(kind);
     const mp = seat(room, p).growth.mp;
@@ -109,7 +109,7 @@ test("G5.204 อาชีพอื่นส่งรหัสคลาส 2 ก�
   }
 });
 
-test("G5.204 ระหว่างประลอง: ท่าและบัฟคลาส 2 ถูกปฏิเสธ เลือดประลองไม่เปลี่ยน", async () => {
+test("G5.205 ระหว่างประลอง: ท่าและบัฟคลาส 2 ถูกปฏิเสธ เลือดประลองไม่เปลี่ยน", async () => {
   const { room, p } = await field();
   const rt = seat(room, p), s = rt.state;
   const view = { sessionId: p.sessionId, playerId: rt.playerId, maxHp: s.maxHp, x: s.x, y: s.y } as any;
@@ -122,7 +122,7 @@ test("G5.204 ระหว่างประลอง: ท่าและบั�
   room["duels"].delete(rt);
 });
 
-test("G5.204 หลุดแล้วต่อใหม่ และเปิดหน้าใหม่รับช่วง: ไม่มีสายค้าง ยังถูกปฏิเสธ", async () => {
+test("G5.205 หลุดแล้วต่อใหม่ และเปิดหน้าใหม่รับช่วง: ไม่มีสายค้าง ยังถูกปฏิเสธ", async () => {
   const { room, p, key } = await field();
   await sendAndWait(room, p, "archerPath", "night");
   const token = p.sdk.reconnectionToken;
@@ -136,7 +136,7 @@ test("G5.204 หลุดแล้วต่อใหม่ และเปิด
   assert.equal(await refused(room, next, attack({ kind: "skill", skillId: "archer.drakeSeal" }), "หน้าใหม่"), "not-learned");
 });
 
-test("G5.204 ล็อกอยู่ = ตัวเลขคลาส 1 เท่าเดิม แม้มีชื่อสายค้างในสถานะห้อง", async () => {
+test("G5.205 ล็อกอยู่ = ตัวเลขคลาส 1 เท่าเดิม แม้มีชื่อสายค้างในสถานะห้อง", async () => {
   const shots = async (path: string) => {
     const { room, p } = await field();
     await giveSkills(room, p, { [VOLLEY.id]: 5, [PIERCE.id]: 5 });
