@@ -5,6 +5,7 @@ import { accountSetup } from "./auth/setup.ts";
 import { FileMailer } from "./auth/mailer.ts";
 import { AccountRecovery } from "./auth/recovery.ts";
 import { CharacterEntry } from "./auth/character-entry.ts";
+import { startRedeemCodes } from "./auth/redeem-start.ts";
 import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
@@ -76,7 +77,9 @@ const baseOptions = betaOn ? betaServerSetup(beta) : {};
 const entry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.save) : undefined;
 // (G1.42–45) อีเมลและลืมรหัสผ่าน · ค่าผู้ส่งอยู่ในไฟล์ UPCLASS_MAIL_FILE (ไม่มี = ส่งเมลไม่ได้ ส่วนอื่นใช้ได้)
 const recovery = accounts ? new AccountRecovery(accounts, new FileMailer(process.env.UPCLASS_MAIL_FILE)) : undefined;
-const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry, recovery) : baseOptions);
+// (G11.103 G11.104) กรอกโค้ดและชวนเพื่อน
+const codes = accounts ? startRedeemCodes(accounts) : undefined;
+const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry, recovery, codes) : baseOptions);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
 server.onShutdown(async () => {

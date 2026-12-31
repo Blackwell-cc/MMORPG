@@ -7,6 +7,7 @@ import type { PlayerStats } from "../view/renderer.ts";
 import { gameExits, type GameExits } from "../logic/account-exit.ts";
 import type { AccountStatus } from "../logic/account.ts";
 import { SECURITY_CSS, SECURITY_TEXT, SecurityPanel } from "./settings-security.ts";
+import { CODES_CSS, CODES_TEXT, CodesPanel } from "./settings-codes.ts";
 
 export type ExitKind = "select" | "logout";
 
@@ -37,6 +38,10 @@ const ICONS: Record<ExitKind, string> = {
 const icon = (kind: ExitKind) =>
   `<svg class="snd-svg" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
 
+/** (G11.103) กล่องของขวัญ */
+const GIFT =
+  '<svg class="snd-svg" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="22" height="6" rx="1.5"/><path d="M7 17v10h18V17M16 11v16"/><path d="M16 11q-8 0-7-4.5q2-3.5 7 4.5q5-8 7-4.5q1 4.5-7 4.5"/></svg>';
+
 const LOCK =
   '<svg class="snd-svg" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="14" width="20" height="13" rx="3"/><path d="M10 14v-4a6 6 0 0 1 12 0v4"/><path d="M16 19v3"/></svg>';
 
@@ -62,6 +67,9 @@ export class AccountCard {
   /** (G1.42 G1.44) อีเมลและรหัสผ่าน */
   private readonly security: HTMLButtonElement;
   private readonly panel: SecurityPanel;
+  /** (G11.103 G11.104) กรอกโค้ดและชวนเพื่อน */
+  private readonly codes: HTMLButtonElement;
+  private readonly codesPanel: CodesPanel;
   private status: AccountStatus | undefined;
   private readonly ask: HTMLElement;
   private readonly askIcon: HTMLElement;
@@ -92,6 +100,12 @@ export class AccountCard {
       b.addEventListener("click", () => this.open(kind));
       return b;
     };
+    this.codes = add("button", "set-btn set-codes-open", card);
+    this.codes.type = "button";
+    this.codes.hidden = true;
+    this.codes.innerHTML = GIFT;
+    add("span", "", this.codes, CODES_TEXT.open);
+    this.codes.addEventListener("click", () => this.codesPanel.open(this.codes));
     this.security = add("button", "set-btn set-security", card);
     this.security.type = "button";
     this.security.hidden = true;
@@ -103,6 +117,7 @@ export class AccountCard {
 
     // ---- หน้ายืนยัน ----
     this.panel = new SecurityPanel(over, (status) => this.setSecurity(status));
+    this.codesPanel = new CodesPanel(over);
     this.ask = add("div", "set-leave", over);
     this.ask.hidden = true;
     this.ask.setAttribute("role", "alertdialog");
@@ -135,13 +150,14 @@ export class AccountCard {
   }
 
   get isAsking(): boolean {
-    return this.asking !== undefined || this.panel.isOpen;
+    return this.asking !== undefined || this.panel.isOpen || this.codesPanel.isOpen;
   }
 
   /** ปุ่มอีเมลและรหัสผ่าน: เฉพาะคนที่เข้าสู่ระบบด้วยบัญชี · จุดแดง = เมลส่งได้แล้วแต่ยังไม่ได้ผูก */
   setSecurity(status: AccountStatus | undefined): void {
     this.status = status?.authenticated && status.recovery ? status : undefined;
     this.security.hidden = !this.status;
+    this.codes.hidden = !(status?.authenticated && status.codes);
     this.security.classList.toggle("todo", this.status?.recovery?.mail === true && !this.status.recovery.email);
   }
 
@@ -192,6 +208,7 @@ export class AccountCard {
   /** ปิดหน้ายืนยัน (เล่นต่อ · Esc · ปิดหน้าตั้งค่า) · กำลังออกอยู่ = ปิดไม่ได้ */
   close(): void {
     this.panel.close();
+    this.codesPanel.close();
     if (this.asking === undefined || this.leaving) return;
     const from = this.buttons[this.asking];
     this.asking = undefined;
@@ -253,4 +270,4 @@ export const ACCOUNT_CSS = `
 .set-leave-row .set-btn{flex:1;height:52px;font-size:19px}
 .set-leave-go{color:#fff3cd;background:linear-gradient(#35836a,#1a5746);border-color:#0f3328;box-shadow:inset 0 0 0 2px #e0b563,0 2px #0a221b}
 .set-leave-go[data-kind="logout"]{background:linear-gradient(#b4553a,#87331f);border-color:#4d1a0d}
-${SECURITY_CSS}`;
+${SECURITY_CSS}${CODES_CSS}`;

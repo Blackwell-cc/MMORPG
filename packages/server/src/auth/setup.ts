@@ -6,6 +6,7 @@ import {accountCookie as cookie,cookieName} from "./cookie.ts";
 import type {CharacterEntry} from "./character-entry.ts";
 import {MAIL_OFF,type AccountRecovery} from "./recovery.ts";
 import {entryMapHint} from "./entry-hint.ts";
+import type {RedeemCodes} from "./redeem.ts";
 import type {SeatGate} from "./seat-gate.ts";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
 async function body(req:IncomingMessage){
@@ -14,7 +15,7 @@ async function body(req:IncomingMessage){
  if(large)throw new AccountError(413,"คำขอยาวเกินไป");
  try{return JSON.parse(text||"{}")}catch{throw new AccountError(400,"คำขอไม่ถูกต้อง")}
 }
-export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry,recovery?:AccountRecovery):CreateServerOptions{
+export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry,recovery?:AccountRecovery,codes?:RedeemCodes):CreateServerOptions{
  const allowed=new URL(origin).origin;
  if(secure&&!allowed.startsWith("https://"))throw new Error("Account origin must use HTTPS in production");
  const rates=new Map<string,{count:number;until:number}>();
@@ -29,7 +30,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
   void (async()=>{
    try{
     if(req.method==="GET"&&path==="/account-api/status"){
-     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username,...(entry?{characterEntry:true}:{}),...(recovery?{recovery:recovery.view(session?.id)}:{})});
+     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username,...(entry?{characterEntry:true}:{}),...(recovery?{recovery:recovery.view(session?.id)}:{}),...(codes?{codes:true}:{})});
     }
     if(req.method!=="POST"||incoming!==allowed||!req.headers["content-type"]?.startsWith("application/json"))throw new AccountError(403,"คำขอไม่ถูกต้อง");
     const now=Date.now();for(const [key,v]of rates)if(v.until<=now)rates.delete(key);
@@ -84,12 +85,15 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
      accounts.replacePassword(session,encoded,token);recovery.passwordChanged(session);
      return send(res,200,{ok:true});
     }
+    // (G11.103 G11.104) โค้ดเพื่อนของบัญชีนี้ และใส่โค้ด {code,slot} · slot = ตัวละครที่กำลังเล่น ได้รับจดหมาย
+    if(codes&&path==="/account-api/code-state")return send(res,200,codes.view(session.id));
+    if(codes&&path==="/account-api/code-use"){const input=await body(req);alive();return send(res,200,codes.redeem(session.id,input?.slot,input?.code,ip))}
     if(entry&&path==="/account-api/characters")return send(res,200,{slots:await entry.roster(session.id)});
     if(entry&&path==="/account-api/create-character")return send(res,200,await entry.create(session.id,await body(req)));
     // (G1.28) ลบตัวละคร {slot,name} → {ok:true,slots} | {ok:false,reason} · ด่านเดียวกับสร้างตัวละคร (คุกกี้ ต้นทาง จำนวนครั้ง ขนาดคำขอ)
     if(entry&&path==="/account-api/delete-character")return send(res,200,await entry.delete(session.id,await body(req)));
     // (G9.90) ส่ง {slot} มาด้วย = ตอบแมพที่ตัวละครในช่องนั้นจะได้เข้า (คำใบ้ให้หน้าเกมขอห้องที่ถูกตั้งแต่ครั้งแรก ห้องยังตัดสินเอง) · entry-hint.ts
-    if(path==="/account-api/ticket"){const input=await body(req).catch(()=>({}));const map=entry?await entryMapHint(accounts,entry,session.id,input?.slot):undefined;const ticket=accounts.ticket(token);return send(res,200,map?{ticket,map}:{ticket})}
+    if(path==="/account-api/ticket"){const input=await body(req).catch(()=>({}));codes?.catchUp(session.id);const map=entry?await entryMapHint(accounts,entry,session.id,input?.slot):undefined;const ticket=accounts.ticket(token);return send(res,200,map?{ticket,map}:{ticket})}
     if(path==="/account-api/logout"){accounts.logout(token);res.setHeader("Set-Cookie",cookieName+"=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"+(secure?"; Secure":""));return send(res,200,{ok:true})}
     throw new AccountError(404,"ไม่พบคำสั่ง");
    }catch(e){send(res,e instanceof AccountError?e.status:500,{message:e instanceof AccountError?e.message:"ระบบบัญชีไม่พร้อม กรุณาลองใหม่"})}

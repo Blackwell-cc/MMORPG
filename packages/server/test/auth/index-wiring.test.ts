@@ -25,6 +25,8 @@ const WIRING: readonly (readonly [string, RegExp])[] = [
   ["the account store is opened", /\bnew\s+Accounts\s*\(/],
   ["Novice character entry is built", /\bnew\s+CharacterEntry\s*\(/],
   ["createServer gets the account setup", /\bcreateServer\s*\([^;]*\baccountSetup\s*\(/],
+  // (G11.103 G11.104) ไม่ต่อสาย = ปุ่มกรอกโค้ดไม่ขึ้น และรางวัลชวนเพื่อนไม่ถูกส่ง
+  ["codes are started and given to the account setup", /^(?!\s*import\b).*\bcodes\s*=\s*accounts\s*\?\s*startRedeemCodes\s*\(\s*accounts\s*\)[\s\S]*\baccountSetup\s*\([^;]*\bcodes\s*\)/m],
   ["shutdown closes the account store", /\bonShutdown\s*\([\s\S]*?\baccounts\?\.close\s*\(\s*\)/],
   // (G18.76 แชมป์ ทีม H) ตัวกวาดผลเก็บของที่ล้ม: ไม่ต่อสาย = ไม่เคยกวาด · ต้องหยุดก่อนปิดไฟล์เซฟ
   ["import startPickupSweeper", /import\s*\{[^}]*\bstartPickupSweeper\b[^}]*\}\s*from\s*"\.\/persistence\/pickup-sweeper\.ts"/],

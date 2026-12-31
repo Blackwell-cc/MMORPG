@@ -760,12 +760,11 @@ export class ColyseusLink implements GameLink {
 
   /** ด่านบัญชีของหน้าเกมจริง: ยังไม่เข้าระบบ = ไปหน้าบัญชี · (G9.90) wantMap = ส่งช่องตัวละครไปถามแมพที่จะได้เข้า */
   private async browserAccountGate(wantMap: boolean): Promise<AccountPass | undefined> {
-    const {accountStatus,accountPost,accountHref} = await import("../logic/account.ts");
+    const {accountStatus,accountPost,accountHref,playingSlot} = await import("../logic/account.ts");
     const status=await accountStatus();
     if(!status?.enabled) return undefined;
     if(!status.authenticated){this.moved=true;location.assign(accountHref());throw new Error("กรุณาเข้าสู่ระบบ")}
-    const selected=new URLSearchParams(location.search).get("slot");
-    const slot=selected==="picker-extra"||selected==="extra"?"extra":selected==="third"?"third":"main";
+    const slot=playingSlot(location.search);
     const response=await accountPost<{ticket?:string;map?:unknown}>("ticket", wantMap ? {slot} : {});
     return {ticket:response.ticket, slot, ...(typeof response.map==="string" ? {map:response.map} : {})};
   }
