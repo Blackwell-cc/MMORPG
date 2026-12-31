@@ -5,6 +5,9 @@ const hits=new Map()
 const fangId='archer.drakeFang'
 const flareId='archer.drakeFlare'
 const skyId='archer.drakeSky'
+const sealId='archer.drakeSeal'
+let shared={eye:5,pierce:5}
+export function showShared(ranks){shared=ranks;if(!ranks.pierce)breakEnd=0;syncBoard()}
 const rootsId='archer.drakeRoots'
 export function canBind(){return scales===5}
 let rootAction
@@ -62,7 +65,7 @@ function refreshScales(){
 export function showScales(rank){
   scales=rank
   const box=root.querySelector('.scale-panel')
-  box.hidden=false
+  box.hidden=!!sharedTrial
   if(rank)action=rootAction==='rootReady'?rootAction:'vineReady'
   if(rank)hits.clear()
   box.querySelector('.scale-last').textContent=rank?'โดน 3 ตัวในชุดเดียว':'ปิดพาสซีฟอยู่'
@@ -163,6 +166,7 @@ function fangKey(id=fangId){
   return slots?.keyOfSkill(id,slots.page)?.slice(-1)??''
 }
 function paint(){
+  if(sharedTrial)return updateShared()
   if(!root)return
   const rows=[...hits.values()].sort((a,b)=>a.order-b.order)
   list.replaceChildren()
@@ -335,7 +339,8 @@ export function mount(scene){
   document.body.append(card)
   attachBoard(scene)
   addScales(card,scene)
-  scene.events.once('shutdown',()=>{clearTimeout(pendingFlare);clearInterval(scaleTimer);card.remove()})
+  setupShared(card)
+  scene.events.once('shutdown',()=>{clearTimeout(pendingFlare);clearInterval(scaleTimer);clearInterval(legacyTimer);card.remove()})
   paint()
 }
 export function record(e){
@@ -424,7 +429,7 @@ let boardFrame, field
 function syncBoard(placed){
   if(!hits.size)paint()
   const ranks=field?.knownSkillRanks??{}
-  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),rootsKey:fangKey(rootsId),roots:ranks[rootsId]??0,vineKey:fangKey(vineId),vine:ranks[vineId]??0,cataclysmKey:fangKey(ultimateId),cataclysm:ranks[ultimateId]??0,flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,scales,dew:ranks['archer.dew']??0,blood,ember:ranks['archer.ember']??0,fang:ranks['archer.drakeFang']??0,
+  boardFrame?.contentWindow?.postMessage({type:'field',...shared,sealKey:fangKey(sealId),seal:ranks[sealId]??0,key:fangKey(),skyKey:fangKey(skyId),rootsKey:fangKey(rootsId),roots:ranks[rootsId]??0,vineKey:fangKey(vineId),vine:ranks[vineId]??0,cataclysmKey:fangKey(ultimateId),cataclysm:ranks[ultimateId]??0,flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,scales,dew:ranks['archer.dew']??0,blood,ember:ranks['archer.ember']??0,fang:ranks['archer.drakeFang']??0,
     volley:ranks['archer.volley']??0,wing:ranks['archer.wing']??0},location.origin)
 }
 export function toggleBoard(){
@@ -457,12 +462,13 @@ function attachBoard(scene){
         const key=e.data.key
         const current=scene.potions.slots.page===1?'b':''
         if(typeof key==='string'&&key.length===current.length+1&&key.startsWith(current)&&/\d$/.test(key)){
-          const id=e.data.index===8&&canBind()?rootsId:e.data.index===6?vineId:e.data.index===5&&blood===5?ultimateId:e.data.index===3?flareId:e.data.index===0?fangId:e.data.index===2&&selected===5?skyId:null
+          const id=e.data.index===11&&[selected,blood,scales].includes(5)?sealId:e.data.index===8&&canBind()?rootsId:e.data.index===6?vineId:e.data.index===5&&blood===5?ultimateId:e.data.index===3?flareId:e.data.index===0?fangId:e.data.index===2&&selected===5?skyId:null
           syncBoard(!!id&&scene.hotbar.place(key,id))
           frame.contentWindow.focus()
         }
       }
       if(e.data?.type==='close')toggleBoard()
+      if(e.data?.type==='legacy')scene.link.send('drakeLegacy',e.data.rank)
       if(e.data?.type==='rank')scene.link.send('drakeRank',e.data.rank)
       if(e.data?.type==='scales')scene.link.send('drakeScales',e.data.rank)
       if(e.data?.type==='blood')scene.link.send('drakeBlood',e.data.rank)
