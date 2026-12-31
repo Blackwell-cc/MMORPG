@@ -41,6 +41,7 @@ function fillEveryTable(db: DatabaseSync, ids: string[]): void {
         if (link?.table === "players" || c.name === "player_id") return ids[other.test(c.name) ? (i + 1) % ids.length : i]!;
         if (link) return ((db.prepare(`SELECT ${link.to ?? "rowid"} AS v FROM ${link.table} ORDER BY rowid LIMIT 1 OFFSET ${i}`).get() as Row | undefined)?.v ?? null) as string | null;
         if (c.name === "kind" && kind[t]) return kind[t] as string;
+        if (t === "market_listings" && c.name === "status") return "active"; // (G14.8) the table only takes its own three words
         if (c.type !== "TEXT") return c.name === "id" ? 1 : i + 1;
         return c.name in known ? (known[c.name] as string) : /json|items/.test(c.name) ? "{}" : `${t}-${i}`;
       });
