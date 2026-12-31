@@ -13,6 +13,7 @@ import { getPresence } from "../world/presence.ts";
 import { getTransferDesk } from "../world/transfer-desk.ts";
 import { inviteGate } from "./invite.ts";
 import { attachClientErrors, type ErrorHostRoom } from "./client-errors.ts";
+import { attachLastVisit, cutOf, deviceOf } from "./connections.ts";
 import { betaLog, maskIp } from "./log.ts";
 import { updateNotice } from "./update-notice.ts";
 import { activeCommitTiming, type CommitOpStats, type CommitTimingSnapshot } from "../persistence/commit-timing.ts";
@@ -396,11 +397,17 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
   const r = room as unknown as Record<string, unknown>;
   const own = <K extends string>(k: K): AnyFn | undefined => (typeof r[k] === "function" ? (r[k] as AnyFn) : undefined);
 
+  /** (G18.117) ชนิดเครื่องแบบหยาบ: อ่านตอนตรวจสิทธิ์ แล้วจำต่อที่นั่งตั้งแต่เข้าจนออก (ต่อใหม่ = การเชื่อมต่อใหม่ ที่นั่งเดิม) */
+  const asked = new WeakMap<object, string>();
+  const devices = new Map<string, string>();
+
   // ด่านรหัสเชิญและจำนวนผู้เล่นชั้นที่สอง (ชั้นแรกอยู่ที่คำขอจับคู่ใน guardMatchmaking ก่อนสร้างห้อง)
   const onAuth = own("onAuth")!;
-  r.onAuth = async function (this: Room, client: unknown, options: unknown, context?: { ip?: string }) {
+  r.onAuth = async function (this: Room, client: object, options: unknown, context?: { ip?: string; headers?: Headers }) {
     const net = maskIp(context?.ip);
     admitJoin(roomName, options, context?.ip, opts.maxPlayers ?? 0);
+    const device = deviceOf(context?.headers?.get("user-agent"));
+    if (device) asked.set(client, device);
     try {
       return await onAuth.call(this, client, options, context);
     } catch (err) {
@@ -419,6 +426,8 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
     live.add(this);
     betaLog("room-create", { room: roomName, roomId: this.roomId });
     if (own("onMessage")) attachClientErrors(this as unknown as ErrorHostRoom); // (G9.124) คู่กับ errors: true ใน update-notice.ts
+    // (G18.117) คู่กับ visits: true ใน update-notice.ts
+    if (own("onMessage")) attachLastVisit<Client>(this, (client, visit) => betaLog("last-visit", { room: roomName, name: characterName(client.auth), device: devices.get(client.sessionId), ...visit }));
     return onCreate?.apply(this, args);
   };
 
@@ -436,15 +445,18 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
   const onJoin = own("onJoin");
   if (onJoin) {
     r.onJoin = async function (this: Room, client: { auth?: unknown; sessionId: string }, ...rest: unknown[]) {
+      const device = asked.get(client);
+      if (device) devices.set(client.sessionId, device);
       try {
         await onJoin.call(this, client, ...rest);
       } catch (err) {
+        devices.delete(client.sessionId);
         totals.rejected++;
         betaLog("join-rejected", { room: roomName, name: characterName(client.auth), reason: (err as Error)?.message, errorCode: errorCode(err) });
         throw err;
       }
       totals.joins++;
-      betaLog("join", { room: roomName, name: characterName(client.auth), players: playerCount() });
+      betaLog("join", { room: roomName, name: characterName(client.auth), device, players: playerCount() });
       // (G17.42) รุ่นและประกาศอัปเดต หลังห้องส่งข้อมูลของตัวเองครบ
       updateNotice()?.joined(this, client as Client, rest[0], characterName(client.auth));
     };
@@ -456,23 +468,25 @@ function patch(room: Room, roomName: string, opts: InstrumentOptions): void {
     r.onLeave = function (this: Room, client: { auth?: unknown; sessionId: string }, code?: number) {
       totals.leaves++;
       updateNotice()?.left(this, client);
-      betaLog("leave", { room: roomName, name: characterName(client.auth), closeCode: code, players: Math.max(0, playerCount()) });
+      const device = devices.get(client.sessionId);
+      devices.delete(client.sessionId);
+      betaLog("leave", { room: roomName, name: characterName(client.auth), device, closeCode: code, players: Math.max(0, playerCount()) });
       return onLeave.call(this, client, code);
     };
   }
 
   const onDrop = own("onDrop");
   if (onDrop) {
-    r.onDrop = function (this: Room, client: { auth?: unknown }, code?: number) {
-      betaLog("drop", { room: roomName, name: characterName(client.auth), closeCode: code });
+    r.onDrop = function (this: Room, client: { auth?: unknown; sessionId: string }, code?: number) {
+      betaLog("drop", { room: roomName, name: characterName(client.auth), device: devices.get(client.sessionId), closeCode: code, cut: cutOf(client, code) });
       return onDrop.call(this, client, code);
     };
   }
 
   const onReconnect = own("onReconnect");
   if (onReconnect) {
-    r.onReconnect = async function (this: Room, client: { auth?: unknown }, ...rest: unknown[]) {
-      betaLog("reconnect", { room: roomName, name: characterName(client.auth) });
+    r.onReconnect = async function (this: Room, client: { auth?: unknown; sessionId: string }, ...rest: unknown[]) {
+      betaLog("reconnect", { room: roomName, name: characterName(client.auth), device: devices.get(client.sessionId) });
       const out: unknown = await onReconnect.call(this, client, ...rest);
       updateNotice()?.back(this, client as Client);
       return out;

@@ -18,6 +18,7 @@ import { failArrival } from "./ui/loading.ts";
 import { checkPageBuild } from "./ui/update-notice.ts";
 import { readStay, rememberStay, startGameEarly } from "./logic/boot-start.ts";
 import { clientErrors } from "./logic/client-errors.ts";
+import { LastVisit } from "./logic/last-visit.ts";
 
 clientErrors.watch(window); // (G9.124) หน้าเกมพัง → บันทึกเซิร์ฟเวอร์ · ไม่มีชื่อผู้เล่น รหัส ลิงก์ หรือแชต
 
@@ -92,6 +93,7 @@ async function boot(): Promise<void> {
     document.title = "UPCLASS Online · BETA";
   }
   const link = await createLink();
+  new LastVisit().start(link); // (G18.117) ครั้งก่อนหลุดเพราะอะไร → บันทึกเซิร์ฟเวอร์
   // (G17.42) เซิร์ฟเวอร์เป็นรุ่นใหม่กว่าหน้านี้: แผงให้รีเฟรชบังจอ และออกจากห้อง (บันทึกตัวละคร) ไม่เล่นต่อด้วยโค้ดเก่า
   link.on("updateNotice", (e) => {
     if (checkPageBuild(e)) void link.leaveForPicker?.().catch(() => undefined);

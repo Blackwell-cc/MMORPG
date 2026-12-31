@@ -406,6 +406,8 @@ export interface UpdateNoticeEvent {
   closing?: UpdateClosing;
   /** (G9.124) ห้องนี้รับ C2S.clientError · ไม่มี = เซิร์ฟเวอร์รุ่นเก่า ห้ามส่ง (จะถูกตัดการเชื่อมต่อ) */
   errors?: true;
+  /** (G18.117) ห้องนี้รับ C2S.lastVisit · ไม่มี = ห้ามส่งเหมือนกัน */
+  visits?: true;
 }
 
 /** ชื่อ <meta> ที่บอกรุ่นในหน้าเกมที่ build แล้ว (tools/beta-client-build.mjs stampPages เขียน) */

@@ -280,6 +280,8 @@ export interface GameLink {
   sendFeedback?(msg: FeedbackSendMessage): boolean;
   /** (G9.124) ข้อผิดพลาดในหน้าเกม ลงบันทึกเซิร์ฟเวอร์ · เรียกจาก logic/client-errors.ts เท่านั้น (ส่งเมื่อเซิร์ฟเวอร์บอกว่ารับได้) */
   sendClientError?(msg: import("@upclass/shared/client-error.ts").ClientErrorMessage): boolean;
+  /** (G18.117) การเล่นครั้งก่อนจบอย่างไร ลงบันทึกเซิร์ฟเวอร์ · เรียกจาก logic/last-visit.ts เท่านั้น */
+  sendLastVisit?(msg: import("@upclass/shared/last-visit.ts").LastVisitMessage): boolean;
   /** (G2.26) ให้เซิร์ฟเวอร์จำแถบลัดของตัวละครนี้ · ไม่มีคำตอบ */
   sendHotbar?(msg: import("@upclass/shared/hotbar.ts").HotbarSave): boolean;
   /**

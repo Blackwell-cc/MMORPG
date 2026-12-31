@@ -137,6 +137,11 @@ export const C2S = {
    */
   clientError: "clientError",
   /**
+   * (G18.117 แชมป์ 31 ธ.ค.) การเล่นครั้งก่อนจบอย่างไร ลงบันทึกเซิร์ฟเวอร์ · ไม่มีคำตอบ · ดู LastVisitMessage ใน last-visit.ts
+   * ส่งเฉพาะเมื่อ S2C.updateNotice บอก visits: true (เหตุผลเดียวกับ clientError)
+   */
+  lastVisit: "lastVisit",
+  /**
    * (G18.69 แชมป์ E 23 ธ.ค.) พื้นที่ล่าของ AUTO แบบรัศมี · AutoAreaMessage = เปิด · {} = ปิด (หยุด AUTO เดินอิสระ ย้ายแมพ)
    * ห้องที่เปิดสวิตช์ nearMonsters ส่งมอนในวงนี้ให้ด้วย · มีผลแค่สิ่งที่ส่ง ไม่เปลี่ยนว่าตีอะไรได้
    */

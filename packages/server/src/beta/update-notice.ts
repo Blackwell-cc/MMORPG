@@ -194,8 +194,8 @@ export class UpdateNotice {
 
   private send(client: Client, withNews: boolean): void {
     const { news, ...rest } = this.info();
-    // (G9.124) errors: ห้องที่ห่อแล้วมีตัวรับ C2S.clientError (instrument.ts)
-    client.send(S2C.updateNotice, { version: this.opts.version, ...rest, ...(withNews && news ? { news } : {}), errors: true } satisfies UpdateNoticeEvent);
+    // (G9.124 G18.117) ห้องที่ห่อแล้วมีตัวรับ C2S.clientError และ C2S.lastVisit (instrument.ts)
+    client.send(S2C.updateNotice, { version: this.opts.version, ...rest, ...(withNews && news ? { news } : {}), errors: true, visits: true } satisfies UpdateNoticeEvent);
   }
 
   /** (G17.55) สิ่งที่รุ่นใหม่จะเปลี่ยน ลงแชตทีละบรรทัดพร้อมประกาศปิด */
