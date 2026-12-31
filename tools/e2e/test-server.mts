@@ -49,6 +49,8 @@ import { wrapNoviceLab } from "../../packages/server/src/testing/novice-lab.ts";
 import { applyServerSwitches, describeServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
 import { Accounts } from "../../packages/server/src/auth/accounts.ts";
 import { accountSetup } from "../../packages/server/src/auth/setup.ts";
+import { appendFileSync } from "node:fs";
+import { AccountRecovery } from "../../packages/server/src/auth/recovery.ts";
 import { CharacterEntry } from "../../packages/server/src/auth/character-entry.ts";
 import { tutorialFromEnv, tutorialServices } from "../../packages/server/src/tutorial/tutorial-switch.ts";
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "../../packages/server/src/world/entry.ts";
@@ -287,6 +289,11 @@ if (tutorial && !startMap) configureEntry({ newCharacterMap: GAME_NEW_CHARACTER_
 if (tutorial) console.log("บทสอนล่าครั้งแรก G10.2 เปิด (UPCLASS_TUTORIAL)");
 const accounts = accountOrigin ? new Accounts(saveFile) : undefined;
 const characterEntry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.save) : undefined;
+// (G1.42) UPCLASS_TEST_OUTBOX=<ไฟล์> = เมลทดสอบเขียนลงไฟล์นี้ ไม่ส่งออกเน็ต · ไม่ตั้ง = ระบบเมลปิดเหมือนเซิร์ฟเวอร์ที่ยังไม่ตั้งผู้ส่ง
+const outbox = process.env.UPCLASS_TEST_OUTBOX;
+const recovery = accounts
+  ? new AccountRecovery(accounts, { ready: !!outbox, dailyCap: 1000, send: async (mail) => appendFileSync(outbox!, JSON.stringify(mail) + "\n") })
+  : undefined;
 if (accounts) console.log(`ทดสอบ: บัญชีเปิด (ส่งคำขอได้จาก ${accountOrigin})${characterEntry ? " · สร้าง Novice เข้าเมือง" : ""}`);
 // (G15.32) --novice-lab ตั้งหลังสวิตช์ (applyServerSwitches ไม่ปิดโหมด Novice ที่ตั้งไว้)
 if (noviceLab) {
@@ -295,7 +302,7 @@ if (noviceLab) {
 }
 const server = createServer(
   tutorialServices(playtest ? withPlaytestStart(services) : services, tutorial),
-  { ...(accounts ? accountSetup({}, accounts, accountOrigin!, false, characterEntry) : {}), ...(noviceLab ? { wrapRoom: wrapNoviceLab } : {}) },
+  { ...(accounts ? accountSetup({}, accounts, accountOrigin!, false, characterEntry, recovery) : {}), ...(noviceLab ? { wrapRoom: wrapNoviceLab } : {}) },
 );
 server.onShutdown(() => {
   for (const close of closeOnShutdown) close();

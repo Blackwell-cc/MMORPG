@@ -1,5 +1,7 @@
 import {defaultEndpoint} from "../net/endpoint.ts";
-export interface AccountStatus{enabled:boolean;authenticated:boolean;username?:string;characterEntry?:boolean}
+export interface AccountStatus{enabled:boolean;authenticated:boolean;username?:string;characterEntry?:boolean;
+ /** (G1.42) mail = เซิร์ฟเวอร์ส่งเมลได้ · email = เมลที่ผูกแล้ว ปิดบางส่วน */
+ recovery?:{mail:boolean;email?:string}}
 export async function accountStatus():Promise<AccountStatus|undefined>{
  const res=await fetch(defaultEndpoint()+"/account-api/status",{credentials:"include",signal:AbortSignal.timeout(8000)});
  if(res.status===404)return undefined;

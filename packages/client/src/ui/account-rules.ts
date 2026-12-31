@@ -15,6 +15,13 @@ export function checkUsername(raw:string):{name:string;error?:string}{
  if(!name)return{name,error:"กรอกชื่อบัญชีก่อน"};
  return/^[a-zA-Z0-9_]{3,24}$/.test(name)?{name}:{name,error:USERNAME_HELP};
 }
+/** (G1.43) ช่อง "ชื่อบัญชีหรืออีเมล" ของหน้าลืมรหัสผ่าน */
+export function forgotWhoProblem(raw:string):string|undefined{
+ const text=raw.trim();
+ if(!text)return "กรอกชื่อบัญชีหรืออีเมลก่อน";
+ if(text.includes("@"))return/^\S+@\S+\.\S+$/.test(text)?undefined:"อีเมลไม่ถูกต้อง ตรวจตัวสะกดอีกครั้ง";
+ return checkUsername(text).error;
+}
 /** รหัสผ่านใช้ตามที่พิมพ์ทุกตัว (ไม่ตัดช่องว่าง) ตรวจเฉพาะความยาว */
 export function passwordProblem(password:string):string|undefined{
  return password.length<8||password.length>128?"ใช้รหัสผ่านตั้งแต่ 8 ถึง 128 ตัวอักษร":undefined;
