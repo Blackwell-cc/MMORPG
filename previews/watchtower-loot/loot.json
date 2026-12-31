@@ -1,0 +1,380 @@
+{
+  "status": "approved-design",
+  "task": "G6.142",
+  "bossId": "furnace-boar",
+  "boss": "ราชันสี่เขี้ยวเตาเพลิง",
+  "map": "watchtower-01",
+  "gearLevel": 35,
+  "personal": {
+    "minContributionPct": 3,
+    "maxDistance": 800,
+    "perAccount": 1,
+    "independent": true
+  },
+  "gradePct": [
+    60,
+    25,
+    15
+  ],
+  "tierPct": [
+    65,
+    30,
+    5
+  ],
+  "set": {
+    "name": "เขี้ยวเตาหลอม",
+    "slots": [
+      "head",
+      "body",
+      "legs",
+      "right-hand"
+    ],
+    "tiers": [
+      {
+        "count": 2,
+        "bonus": {
+          "guard": 100
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "break": 300
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "damage": 200
+        }
+      }
+    ]
+  },
+  "items": [
+    {
+      "key": "shard",
+      "id": "wtfb-shard",
+      "icon": "icons/shard.png",
+      "name": "เศษตราเตาหลอม",
+      "chancePct": 100,
+      "qty": 1,
+      "sell": 24,
+      "description": "ผูกบัญชี ใช้แลกอุปกรณ์ที่เลือก"
+    },
+    {
+      "key": "leaf",
+      "id": "wtfb-leaf",
+      "icon": "icons/leaf.png",
+      "name": "ใบเพลิงแผงคอ",
+      "chancePct": 55,
+      "qty": 2,
+      "sell": 10,
+      "description": "ใช้ 1 ใบปรุงยา HP กลาง 1 ขวด"
+    },
+    {
+      "key": "dew",
+      "id": "wtfb-dew",
+      "icon": "icons/dew.png",
+      "name": "น้ำค้างดับเตา",
+      "chancePct": 45,
+      "qty": 2,
+      "sell": 10,
+      "description": "ใช้ 1 หยดปรุงยา MP กลาง 1 ขวด"
+    },
+    {
+      "key": "tusk",
+      "id": "wtfb-tusk",
+      "icon": "icons/tusk.png",
+      "name": "เขี้ยวประดับพู่ชาด",
+      "chancePct": 18,
+      "qty": 1,
+      "sell": 160,
+      "description": "ของขายจากเขี้ยวที่พันด้วยสายรัดเกราะ"
+    },
+    {
+      "key": "crown",
+      "id": "wtfb-crown",
+      "icon": "icons/crown.png",
+      "name": "รัดเกล้าเขี้ยวคู่",
+      "chancePct": 4,
+      "qty": 1,
+      "sell": 860,
+      "description": "งาคู่ล้อมตราใบเพลิง",
+      "slot": "head",
+      "role": "all",
+      "kind": null,
+      "level": 35,
+      "stats": {
+        "vit": 5,
+        "luk": 4
+      },
+      "bonus": {
+        "def": 7,
+        "mp": 25
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "cuirass",
+      "id": "wtfb-cuirass",
+      "icon": "icons/cuirass.png",
+      "name": "เกราะเตาหลอม",
+      "chancePct": 6,
+      "qty": 1,
+      "sell": 1100,
+      "description": "ช่องระบายไฟอยู่บนเกราะบ่าทั้งสอง",
+      "slot": "body",
+      "role": "all",
+      "kind": null,
+      "level": 35,
+      "stats": {
+        "vit": 7,
+        "agi": 2,
+        "luk": 2
+      },
+      "bonus": {
+        "def": 13,
+        "hp": 45
+      },
+      "exchangeCost": 8
+    },
+    {
+      "key": "legs",
+      "id": "wtfb-legs",
+      "icon": "icons/legs.png",
+      "name": "กางเกงสนับกีบเหล็ก",
+      "chancePct": 8,
+      "qty": 1,
+      "sell": 880,
+      "description": "สนับเข่าหล่อเป็นทรงกีบคู่",
+      "slot": "legs",
+      "role": "all",
+      "kind": null,
+      "level": 35,
+      "stats": {
+        "vit": 5,
+        "agi": 4,
+        "dex": 2
+      },
+      "bonus": {
+        "def": 7
+      },
+      "exchangeCost": 6
+    },
+    {
+      "key": "ring",
+      "id": "wtfb-ring",
+      "icon": "icons/ring.png",
+      "name": "แหวนแก่นเพลิงสี่เขี้ยว",
+      "chancePct": 0.05,
+      "qty": 1,
+      "sell": 5200,
+      "description": "เฉพาะช่วง BREAK บวกตัวคูณอีก 6 จุดเปอร์เซ็นต์ • แลกไม่ได้",
+      "slot": "accessory-1",
+      "role": "all",
+      "kind": null,
+      "level": 35,
+      "stats": {
+        "vit": 7,
+        "luk": 6
+      },
+      "bonus": {
+        "hp": 100,
+        "mp": 60
+      },
+      "exchangeCost": null,
+      "breakWindowPct": 6,
+      "unique": true,
+      "dropOnly": true
+    },
+    {
+      "key": "sword",
+      "id": "wtfb-sword",
+      "icon": "icons/sword.png",
+      "name": "ดาบผ่าเตาเพลิง",
+      "chancePct": 4.5,
+      "qty": 1,
+      "sell": 1200,
+      "description": "คมเหล็กผ่าร่องให้ไฟไหลกลางใบดาบ",
+      "slot": "right-hand",
+      "role": "warrior",
+      "kind": "sword",
+      "level": 35,
+      "stats": {
+        "str": 11,
+        "dex": 3,
+        "vit": 1
+      },
+      "bonus": {
+        "atk": 33
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "shield",
+      "id": "wtfb-shield",
+      "icon": "icons/shield.png",
+      "name": "โล่ประตูเตา",
+      "chancePct": 2.5,
+      "qty": 1,
+      "sell": 940,
+      "description": "ตะแกรงหน้าช่วยรับแรงกระแทก",
+      "slot": "left-hand",
+      "role": "warrior",
+      "kind": "shield",
+      "level": 35,
+      "stats": {
+        "vit": 7,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 23,
+        "hp": 18
+      },
+      "exchangeCost": 6
+    },
+    {
+      "key": "staff",
+      "id": "wtfb-staff",
+      "icon": "icons/staff.png",
+      "name": "คทาดวงใจเตา",
+      "chancePct": 4.5,
+      "qty": 1,
+      "sell": 1200,
+      "description": "เขี้ยวคู่ประคองแก่นไฟเหนือด้ามคทา",
+      "slot": "right-hand",
+      "role": "mage cleric",
+      "kind": "staff",
+      "level": 35,
+      "stats": {
+        "int": 12,
+        "dex": 3
+      },
+      "bonus": {
+        "matk": 42,
+        "mp": 20
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "book",
+      "id": "wtfb-book",
+      "icon": "icons/book.png",
+      "name": "ตำราผนึกเพลิง",
+      "chancePct": 2.5,
+      "qty": 1,
+      "sell": 940,
+      "description": "หน้าปกผนึกด้วยตราใบเพลิง",
+      "slot": "left-hand",
+      "role": "mage cleric",
+      "kind": "spellbook",
+      "level": 35,
+      "stats": {
+        "vit": 4,
+        "dex": 4,
+        "luk": 1
+      },
+      "bonus": {
+        "matk": 11,
+        "def": 6,
+        "mp": 48
+      },
+      "exchangeCost": 6
+    },
+    {
+      "key": "bow",
+      "id": "wtfb-bow",
+      "icon": "icons/bow.png",
+      "name": "ธนูงาโค้งเพลิง",
+      "chancePct": 4.5,
+      "qty": 1,
+      "sell": 1200,
+      "description": "ปลายคันธนูทำจากงาทั้งสองข้าง",
+      "slot": "right-hand",
+      "role": "archer",
+      "kind": "bow",
+      "level": 35,
+      "stats": {
+        "dex": 12,
+        "agi": 6,
+        "vit": 4
+      },
+      "bonus": {
+        "atk": 32
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "quiver",
+      "id": "wtfb-quiver",
+      "icon": "icons/quiver.png",
+      "name": "ซองศรขนชาด",
+      "chancePct": 2.5,
+      "qty": 1,
+      "sell": 940,
+      "description": "ขนแผงคอช่วยประคองหางลูกศร",
+      "slot": "left-hand",
+      "role": "archer",
+      "kind": "quiver",
+      "level": 35,
+      "stats": {
+        "vit": 4,
+        "agi": 2,
+        "luk": 2,
+        "dex": 3
+      },
+      "bonus": {
+        "def": 10,
+        "hp": 26
+      },
+      "exchangeCost": 6
+    },
+    {
+      "key": "dagger",
+      "id": "wtfb-dagger",
+      "icon": "icons/dagger.png",
+      "name": "มีดเขี้ยวขาว",
+      "chancePct": 4.5,
+      "qty": 1,
+      "sell": 1200,
+      "description": "มือหลัก • เนื้องาขาวเก็บไอร้อน",
+      "slot": "right-hand",
+      "role": "assassin",
+      "kind": "dagger",
+      "level": 35,
+      "stats": {
+        "agi": 11,
+        "dex": 3,
+        "luk": 1
+      },
+      "bonus": {
+        "atk": 33
+      },
+      "exchangeCost": 10
+    },
+    {
+      "key": "dagger-off",
+      "id": "wtfb-dagger-off",
+      "icon": "icons/dagger-off.png",
+      "name": "มีดเขี้ยวถ่าน",
+      "chancePct": 2.5,
+      "qty": 1,
+      "sell": 940,
+      "description": "มือรอง • คมงารมดำใช้ปัดป้อง",
+      "slot": "left-hand",
+      "role": "assassin",
+      "kind": "offDagger",
+      "level": 35,
+      "stats": {
+        "vit": 5,
+        "luk": 4
+      },
+      "bonus": {
+        "def": 14,
+        "hp": 16
+      },
+      "exchangeCost": 6
+    }
+  ]
+}

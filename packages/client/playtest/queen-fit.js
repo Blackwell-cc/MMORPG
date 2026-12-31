@@ -8,13 +8,16 @@ import {outfitReady} from '../src/art/world/outfit-layers.ts'
 import {noviceReady} from '../src/art/world/novice-outfit.mjs'
 import {lookBits,FOREST_GEAR} from '../src/logic/warrior-look.ts'
 import {UNIT} from '../src/art/world/units.ts'
-import {FOREST_STAIRS} from '@upclass/shared/data/maps.ts'
+import {FOREST_STAIRS,WATCHTOWER} from '@upclass/shared/data/maps.ts'
 import {WARRIOR_BASIC_COMBO} from '@upclass/shared/data/warrior.ts'
 import {MAGE_BASIC} from '@upclass/shared/data/mage.ts'
 import {ARCHER_BASIC} from '@upclass/shared/data/archer.ts'
 import {ITEM,ITEM_TYPES} from '@upclass/shared/data/items.ts'
-import loot from '../../../previews/forest-stairs-loot/loot.json'
+import queenLoot from '../../../previews/forest-stairs-loot/loot.json'
+import {forestIcons} from '../src/art/ui/forest-icons.ts'
 import {pickItemIcon} from '../src/art/ui/item-art.ts'
+const forge=location.pathname.endsWith('/furnace-fit.html')
+const loot=forge?(await import('../../../previews/watchtower-loot/loot.json')).default:queenLoot
 const icons=import.meta.glob('../../../previews/forest-stairs-loot/icons/*.png',{eager:true,query:'?url',import:'default'})
 const $=id=>document.getElementById(id),canvas=$('view'),c=canvas.getContext('2d')
 const image=async src=>{const i=new Image();i.src=src;await i.decode();return i}
@@ -22,11 +25,11 @@ const names=['Warrior','Mage','Archer','Assassin','Cleric'],slots=['head','body'
 const slotLabels=['รัดเกล้า','เกราะ','กางเกง','มือหลัก','มือรอง']
 const mage=new MageArt(),archer=new ArcherArt(),targets=new Map(),imgs={}
 const actors=names.map(id=>new WarriorView(id,true))
-const field=new MapArt(FOREST_STAIRS,()=>1.5)
-const view={x:533,y:2530,width:1280,height:680}
+const field=new MapArt(forge?WATCHTOWER:FOREST_STAIRS,()=>1.5)
+const view=forge?{x:460,y:1790,width:1280,height:680}:{x:533,y:2530,width:1280,height:680}
 const main=['sword','staff','bow','dagger','staff']
 const off=[ITEM.travelerShield,ITEM.puffcapBook,ITEM.oakQuiver,'fsq-dagger-off',ITEM.puffcapBook]
-const ids=i=>['fsq-crown','fsq-cuirass','fsq-legs','fsq-'+main[i],off[i]]
+const ids=i=>forge?['wtfb-crown','wtfb-cuirass','wtfb-legs','wtfb-'+main[i],'wtfb-'+['shield','book','quiver','dagger-off','book'][i]]:['fsq-crown','fsq-cuirass','fsq-legs','fsq-'+main[i],off[i]]
 const small=()=>innerWidth<660
 let selected=small()?0:-1,mode=0,face=1,t=0,lastAttack=-10,dx=0,dy=0,target,zoom=1,paused=false,loaded=false
 const keys=new Set(),worn=actors.map(()=>slots.map(()=>true))
@@ -50,7 +53,8 @@ function sync(){
    const on=all?worn.every(row=>row[s]):worn[index][s]
    const b=button('slots','',()=>{worn.forEach((row,k)=>{if(all||k===index)row[s]=!on});sync()})
    const im=new Image()
-   if(piece)im.src=icons['../../../previews/forest-stairs-loot/'+piece.icon]
+   if(forge)im.src=forestIcons[id]
+   else if(piece)im.src=icons['../../../previews/forest-stairs-loot/'+piece.icon]
    else im.src=pickItemIcon(id,64).url
    im.alt='';const text=document.createElement('div'),tag=document.createElement('em')
    tag.textContent=slotLabels[s]+' · '+(on?'สวมอยู่':'สวมใส่')
@@ -103,7 +107,7 @@ function draw(dt){
  }
  if(mode===3&&t-lastAttack>1.22)attack()
  const bgScale=Math.max(canvas.width/view.width,canvas.height/view.height)
- c.save();c.scale(bgScale,bgScale);c.translate(canvas.width/2/bgScale-1172,canvas.height/2/bgScale-2890)
+ c.save();c.scale(bgScale,bgScale);c.translate(canvas.width/2/bgScale-(forge?1100:1172),canvas.height/2/bgScale-(forge?2130:2890))
  field.drawGround(c,view);field.drawFlat(c,view)
  const objects=field.depthSortables(view,undefined,performance.now())
  objects.sort((a,b)=>a.y-b.y).forEach(o=>o.draw(c));c.restore()
@@ -125,7 +129,7 @@ function draw(dt){
  })
 }
 async function init(){
- if(!FOREST_GEAR.some(x=>x.id==='fsq-sword'))throw Error('เปิดด้วย node tools/queen-room.mjs')
+ if(!FOREST_GEAR.some(x=>x.id===ids(0)[3]))throw Error('เปิดด้วย node tools/'+(forge?'furnace':'queen')+'-room.mjs')
  for(const a of actors)a.starterOutfit=true
  mage.set('Mage',true);mage.set('Cleric',true,true);archer.set('Archer',true);assassin.set(actors[3],true)
  sync()

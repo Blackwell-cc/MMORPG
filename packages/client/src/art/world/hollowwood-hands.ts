@@ -9,7 +9,7 @@ type Image = HTMLImageElement;
 type Point = readonly [number, number];
 type HandFit =
   | { kind:"dagger" }
-  | { kind:"sunStaff" }
+  | { kind:"sunStaff"|"forgeStaff" }
   | { kind:"sword"|"staff"; worn:true }
   | { kind:"sword"; hilt:Point; angle:number; scale:number }
   | { kind:"shield"; size:number }
@@ -32,6 +32,11 @@ export const FOREST_HAND_FITS: Record<string,HandFit> = {
   "bp-mage-3":{kind:"staff",grip:[108,140],jewel:[207,29],angle:-40,width:.94,length:1.17},
   "bp-cleric-3":{kind:"staff",grip:[109,144],jewel:[183,59],angle:-44,width:.93,length:1.16},
   "bp-archer-3":{kind:"bow",grip:[155,151],top:[213,29],bottom:[41,222],offset:60,clip:"M0 0H256V256H0Z"},
+  "wtfb-sword":{kind:"sword",hilt:[55,196],angle:46,scale:.77},
+  "wtfb-shield":{kind:"shield",size:190},
+  "wtfb-staff":{kind:"forgeStaff"},
+  "wtfb-book":{kind:"spellbook",angle:-6,width:94,height:107},
+  "wtfb-bow":{kind:"bow",grip:[94,115],top:[192,35],bottom:[92,226],offset:60,clip:"M0 0H256V43L190 40L136 131L84 219L111 222V256H0Z"},
   "fsq-sword":{kind:"sword",worn:true},
   "fsq-staff":{kind:"sunStaff"},
   "fsq-bow":{kind:"bow",grip:[94,114],top:[201,43],bottom:[82,216],offset:60,clip:"M0 0H256V51L200 49L85 214L110 240V256H0Z"},
@@ -225,7 +230,7 @@ function guardianWeapon(kind:"sword"|"staff",image:Image):Painters{
 // The source pose already contains a sloping shaft and part of the fist.
 // Reuse just the sun, finial and separate glove. Bake a continuous handle
 // behind the fingers once so the whole staff has one wrist transform.
-function sunStaff(image:Image):Painters {
+function sunStaff(image:Image,forge=false):Painters {
   const sheet=document.createElement("canvas");
   sheet.width=192; sheet.height=576;
   const c=sheet.getContext("2d")!;
@@ -239,18 +244,38 @@ function sunStaff(image:Image):Painters {
   const wood=shade(10,["#281217","#804540","#f1b689","#98584c","#623436","#442129","#28131c"]);
   const gold=shade(13,["#71300d","#e4800f","#ffda52","#fff5b2","#ffb117","#bc5609","#63240b"]);
   c.strokeStyle="#291114"; c.lineWidth=3;
-  c.fillStyle=wood; c.fillRect(-10,169,20,355); c.strokeRect(-10,169,20,355);
-  // In the still, the orb is at (102,81) and the diamond at (91,154).
-  // Align both to x=0 above the grip without shearing the glove.
-  c.save(); c.translate(0,orb); c.transform(1,0,11/(154-orb),1,0,0);
-  c.drawImage(image,0,0,176,169,-102,-orb,176,169); c.restore();
-  c.drawImage(image,110,518,42,49,-21,518,42,49);
+  c.fillStyle=wood; c.fillRect(-10,forge?140:169,20,forge?384:355); c.strokeRect(-10,forge?140:169,20,forge?384:355);
+  if(forge){
+    // Centre the opal and ferrule on the same shaft.
+    c.save();c.translate(0,orb);c.scale(.91,.91);c.rotate(-.67);c.translate(-177,-57);
+    c.clip(new Path2D("M0 0H256V256H118L116 166L126 149L101 126L0 65Z"));
+    c.drawImage(image,0,0);c.restore();
+    c.fillStyle=gold;c.beginPath();c.roundRect(-14,509,28,30,8);c.fill();c.stroke();
+    c.fillStyle="#ee6131";c.beginPath();c.arc(0,523,6,0,Math.PI*2);c.fill();
+  }else{
+    // In the still, the orb is at (102,81) and the diamond at (91,154).
+    // Align both to x=0 above the grip without shearing the glove.
+    c.save(); c.translate(0,orb); c.transform(1,0,11/(154-orb),1,0,0);
+    c.drawImage(image,0,0,176,169,-102,-orb,176,169); c.restore();
+    c.drawImage(image,110,518,42,49,-21,518,42,49);
+  }
   for(const y of [174,259,382,474,515]){
     c.beginPath(); c.roundRect(-13,y-8,26,16,4);
     c.fillStyle=gold; c.fill(); c.stroke();
     c.fillStyle="#fff1a2"; c.fillRect(-8,y-6,14,1.5);
   }
-  c.drawImage(image,176,0,88,82,-39,grip-40,88,82);
+  if(forge){
+    // Leather gauntlet wraps around the shaft, aligned to the shared grip.
+    c.save();c.translate(0,grip);c.rotate(-.12);
+    c.fillStyle=shade(31,["#402023","#7b4031","#5d2b25","#2f1720"]);
+    c.beginPath();c.roundRect(-29,-28,61,58,16);c.fill();c.stroke();
+    for(let j=0;j<4;j++){
+      c.fillStyle=shade(26,["#482321","#ad6341","#864330","#341921"]);
+      c.beginPath();c.roundRect(-32+Math.abs(j-1.5)*2,-29+j*14,42,16,7);c.fill();c.stroke();
+    }
+    c.fillStyle=shade(25,["#9f5334","#be7350","#562a25"]);
+    c.beginPath();c.roundRect(5,-29,23,32,10);c.fill();c.stroke();c.restore();
+  }else c.drawImage(image,176,0,88,82,-39,grip-40,88,82);
 
   // Cancel each rig's neutral wrist angle only. Its animated swing stays intact.
   function bind(rest:number):Pick<Painters,"staff"|"focus"> {
@@ -270,6 +295,7 @@ function sunStaff(image:Image):Painters {
 function fitHand(image:Image,fit:HandFit):Painters {
   if("worn" in fit)return guardianWeapon(fit.kind,image);
   switch(fit.kind) {
+    case "forgeStaff": return sunStaff(image,true);
     case "sunStaff": return sunStaff(image);
     case "dagger": return {guardianKnife:(c,near)=>guardianKnife(c,near,image)};
     case "sword":

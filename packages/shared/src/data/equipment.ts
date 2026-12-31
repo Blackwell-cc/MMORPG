@@ -57,7 +57,8 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
   const special=def.itemTypeId && (PLUM_ROLES[def.itemTypeId] ?? PINE_ROLES[def.itemTypeId] ?? WIND_ROLES[def.itemTypeId]);
   if (special && !special.includes(role)) return false;
   if (role === "cleric") role = "mage";
-  if (def.itemTypeId === "fsq-sword" || def.itemTypeId === "guardian-sword" || def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
+  if (def.itemTypeId === "wtfb-shield") return role === "warrior" && def.slot === "left-hand";
+  if (def.itemTypeId === "wtfb-sword" || def.itemTypeId === "fsq-sword" || def.itemTypeId === "guardian-sword" || def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
   const hatRole = classHatRole(def.itemTypeId);
   if (hatRole) return def.slot === "head" && role === hatRole;
   if (def.slot !== "left-hand" && def.slot !== "right-hand") return !def.hand;

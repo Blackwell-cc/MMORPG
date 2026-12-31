@@ -1,9 +1,11 @@
-import {QUEEN_COMBAT,QUEEN_ID,QUEEN_HOME,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
+import {BOAR_COMBAT,BOAR_HOME,BOAR_MOVES,boarBudget} from "@upclass/shared/data/furnace-boar.ts";
+import {BOAR_BOSS,BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
+import {QUEEN_COMBAT,QUEEN_HOME,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
 import {QUEEN_BOSS,QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
 import {queenAim} from "./queen.ts";
 import { randomUUID } from "node:crypto";
 import type { AreaShape } from "@upclass/shared";
-import {GUARDIAN_ID,GUARDIAN_MOVES,GUARDIAN_HOME,GUARDIAN_COMBAT,guardianBudget} from "@upclass/shared/data/guardian.ts";
+import {GUARDIAN_MOVES,GUARDIAN_HOME,GUARDIAN_COMBAT,guardianBudget} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_MOVES, OAK_COMBAT, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { GUARDIAN_ATTACKS, GUARDIAN_BOSS, OAK_ATTACKS, OAK_BOSS } from "@upclass/shared/data/slime.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
@@ -16,8 +18,8 @@ export const clearings = [{x:895,y:1830},{x:1120,y:2140},{x:1330,y:1640}];
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; visit?:Visit };
 export interface OakStore {
-  read(guardian?:boolean,queen?:boolean): Calendar | undefined;
-  write(value:Calendar,guardian?:boolean,queen?:boolean):void;
+  read(guardian?:boolean,queen?:boolean,boar?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -26,24 +28,25 @@ export interface OakStore {
 export class OakCalendar {
   data:Calendar;
   owner?:string;
-  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false) {
-    this.data=store?.read(guardian,queen) ?? {next:0,rolls:0};
+  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false) {
+    if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
+    this.data=store?.read(guardian,queen,boar) ?? {next:0,rolls:0};
   }
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
     if(d.visit || now<d.next)return false;
     d.next=(Math.floor(now/minute)+1)*minute;
     const early=d.rolls++<(this.queen?QUEEN_SPAWN.firstRolls:180);
-    const chance=this.queen?(early?QUEEN_SPAWN.initialChancePct:QUEEN_SPAWN.lateChancePct)/100
+    const chance=this.boar?(early?BOAR_COMBAT.initialChancePct:BOAR_COMBAT.lateChancePct)/100:this.queen?(early?QUEEN_SPAWN.initialChancePct:QUEEN_SPAWN.lateChancePct)/100
       :(this.guardian ? .004 : .005)*(early?1:3);
     const success=rng()<chance;
     if(success){
       const arrives=now+(this.queen?QUEEN_SPAWN.warningSeconds*1000:minute);
       const ends=arrives+(this.queen?QUEEN_SPAWN.idleSeconds*1000:7*minute);
-      d.visit={id:randomUUID(),site:this.queen||this.guardian?0:Math.floor(rng()*3),arrives,ends,engaged:false};
+      d.visit={id:randomUUID(),site:this.boar||this.queen||this.guardian?0:Math.floor(rng()*3),arrives,ends,engaged:false};
       this.owner=room;
     }
-    this.store?.write(d,this.guardian,this.queen);
+    this.store?.write(d,this.guardian,this.queen,this.boar);
     return success;
   }
   engage(now:number){
@@ -51,21 +54,22 @@ export class OakCalendar {
     if(!visit || visit.engaged)return;
     visit.engaged=true;
     visit.ends=now+(this.queen?QUEEN_SPAWN.combatSeconds*1000:480000);
-    this.store?.write(this.data,this.guardian,this.queen);
+    this.store?.write(this.data,this.guardian,this.queen,this.boar);
   }
   finish(now:number){
     const next={next:now+(this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute,rolls:0};
-    this.store?.write(next,this.guardian,this.queen);
+    this.store?.write(next,this.guardian,this.queen,this.boar);
     this.data=next;
     delete this.owner;
   }
 }
+const towerWorlds=new WeakMap<object,OakCalendar>();
 const stairsWorlds=new WeakMap<object,OakCalendar>();
 const meadowWorlds=new WeakMap<object,OakCalendar>(), hollowWorlds=new WeakMap<object,OakCalendar>();
-export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,queen=false){
-  const worlds=queen?stairsWorlds:guardian?hollowWorlds:meadowWorlds;
+export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,queen=false,boar=false){
+  const worlds=boar?towerWorlds:queen?stairsWorlds:guardian?hollowWorlds:meadowWorlds;
   let world=worlds.get(services.save);
-  if(!world){world=new OakCalendar(services.oak,guardian,queen);worlds.set(services.save,world);}
+  if(!world){world=new OakCalendar(services.oak,guardian,queen,boar);worlds.set(services.save,world);}
   return world;
 }
 
@@ -95,9 +99,9 @@ export class OakBrain extends MonsterBrain {
   private actionIndex=0;
   private openedAt?:number;
   constructor(private host:MonsterHost, readonly calendar:OakCalendar, readonly visit:Visit){
-    const p=calendar.queen?QUEEN_HOME:calendar.guardian?GUARDIAN_HOME:clearings[visit.site]!;
-    const def=calendar.queen?QUEEN_BOSS:calendar.guardian?GUARDIAN_BOSS:OAK_BOSS;
-    super(calendar.queen?QUEEN_ID:calendar.guardian?GUARDIAN_ID:OAK_ID,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
+    const p=calendar.boar?BOAR_HOME:calendar.queen?QUEEN_HOME:calendar.guardian?GUARDIAN_HOME:clearings[visit.site]!;
+    const def=calendar.boar?BOAR_BOSS:calendar.queen?QUEEN_BOSS:calendar.guardian?GUARDIAN_BOSS:OAK_BOSS;
+    super(def.typeId,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
   }
   override knockBack(_world:CollisionWorld){return {x:this.state.x,y:this.state.y};}
   override interrupt(){return false;}
@@ -145,10 +149,10 @@ export class OakBrain extends MonsterBrain {
   private join(id:string){
     if(!this.calendar.queen && !this.isFighter(id) && this.alive){
       this.openedAt??=this.host.now;
-      const config=this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
+      const config=this.calendar.boar?BOAR_COMBAT:this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
       if(this.host.now-this.openedAt<config.openingMs){
         // Preserve percentage progress, including a fully broken shield.
-        const s=this.state, next=(this.calendar.guardian?guardianBudget:oakBudget)(this.fighterIds().size+1);
+        const s=this.state, next=(this.calendar.boar?boarBudget:this.calendar.guardian?guardianBudget:oakBudget)(this.fighterIds().size+1);
         s.hp=Math.max(1,Math.floor(s.hp*next.maxHp/s.maxHp));
         s.shield=Math.floor(s.shield*next.shieldMax/s.shieldMax);
         Object.assign(s,next);
@@ -160,6 +164,7 @@ export class OakBrain extends MonsterBrain {
     this.resetControl();
     this.phasePending=false;
     this.openedAt=undefined;
+    if(this.calendar.boar)Object.assign(this.state,boarBudget(1));
     if(this.calendar.guardian)Object.assign(this.state,guardianBudget(1));
     if(this.def.typeId===OAK_ID)Object.assign(this.state,oakBudget(1));
     if(this.calendar.queen){this.state.maxHp=QUEEN_COMBAT.maxHp;this.state.shieldMax=QUEEN_COMBAT.shield.max;}
@@ -198,6 +203,9 @@ export class OakBrain extends MonsterBrain {
       const targets=players.filter(([sid])=>fighters.has(sid)).sort((a,b)=>distance(s,a[1])-distance(s,b[1]));
       return this.updateQueen(host,dt,targets);
     }
+    const boar=this.calendar.boar;
+    const moves=boar?BOAR_MOVES:this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES;
+    const dash=boar?BOAR_COMBAT:OAK_COMBAT;
     if(this.attack){
       if(now<this.attack.resolvesAt)return;
       const attack=this.attack;
@@ -205,17 +213,23 @@ export class OakBrain extends MonsterBrain {
         const line=attack.area;
         const sweep=attack.bossSweep??={from:0,to:0,hit:new Set<string>()};
         sweep.from=sweep.to;
-        sweep.to=line.length*Math.min(1,(now-attack.resolvesAt)/OAK_COMBAT.dashMs);
+        sweep.to=line.length*Math.min(1,(now-attack.resolvesAt)/dash.dashMs);
         const dx=Math.cos(line.angle),dy=Math.sin(line.angle);
         s.x=line.x+sweep.to*dx;s.y=line.y+sweep.to*dy;
         if(sweep.to>sweep.from)host.resolveMonsterAttack(this,{...attack,area:{
           ...line,x:line.x+sweep.from*dx,y:line.y+sweep.from*dy,length:sweep.to-sweep.from
         }});
         if(sweep.to<line.length)return;
+        if(boar){
+          // One delayed pulse on the locked lane. Stun or BREAK clears this.attack before ignition.
+          if(now<attack.resolvesAt+dash.dashMs+BOAR_COMBAT.afterburnMs)return;
+          host.resolveMonsterAttack(this,{...attack,bossSweep:undefined,
+            sweep:{pass:1,distance:line.length,turn:0,hit:new Set<string>()}});
+        }
       }else host.resolveMonsterAttack(this,attack);
       this.attack=null;
       this.cooldown[this.actionIndex]=now+attack.move.cooldownMs;
-      this.freeAt=now+(this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES)[this.actionIndex]!.recoveryMs;
+      this.freeAt=now+moves[this.actionIndex]!.recoveryMs;
       s.mode="idle";
       return;
     }
@@ -224,13 +238,13 @@ export class OakBrain extends MonsterBrain {
     let [sid,p]=targets[0]!;
     const d=distance(s,p);
     // Resolve obstacle and leash limits before publishing the charge lane.
-    const roll=OAK_MOVES[2];
+    const roll=boar?BOAR_MOVES[2]:OAK_MOVES[2];
     let length=0;
     const far=!this.calendar.guardian && now>=this.cooldown[2]! && this.lastSkill!==2 &&
       [...targets].reverse().find(([,v])=>{
         const dist=distance(s,v);
         if(dist>roll.reach)return false;
-        const a=angleTo(s,v),end=Math.min(roll.reach,dist+OAK_COMBAT.dashOverrun);
+        const a=angleTo(s,v),end=Math.min(roll.reach,dist+dash.dashOverrun);
         length=0;
         for(let t=4;t<=end;t+=4){
           const x=s.x+t*Math.cos(a),y=s.y+t*Math.sin(a);
@@ -263,6 +277,14 @@ export class OakBrain extends MonsterBrain {
         if(target){[sid,p]=target;i=1;}
       }
       if(i<0 && d<=fist.reach && ready(0))i=0;
+    }else if(boar){
+      const [tusks,stomp,,marks,ring]=BOAR_MOVES;
+      if(this.stage+1>=ring.phase && ready(4) && targets.some(([,v])=>distance(s,v)<=ring.outerRadius))i=4;
+      else if(this.stage+1>=marks.phase && ready(3))i=3;
+      else if(far && distance(s,far[1])>tusks.reach){[sid,p]=far;i=2;}
+      else if(d<=tusks.reach && ready(0))i=0;
+      else if(d<=stomp.radius && ready(1))i=1;
+      else if(far){[sid,p]=far;i=2;}
     }else if(this.stage+1>=OAK_MOVES[3].phase && ready(3)){
       // Aim at the biggest group of fighters. People hunting nearby who never hit the boss are not chosen.
       const count=(v:Point)=>targets.filter(([,other])=>distance(v,other)<=OAK_MOVES[3].radius).length;
@@ -283,8 +305,8 @@ export class OakBrain extends MonsterBrain {
       }
       return;
     }
-    const def=(this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES)[i]!;
-    const move=(this.calendar.guardian?GUARDIAN_ATTACKS:OAK_ATTACKS)[i]!,pos={x:s.x,y:s.y};
+    const def=moves[i]!;
+    const move=(boar?BOAR_ATTACKS:this.calendar.guardian?GUARDIAN_ATTACKS:OAK_ATTACKS)[i]!,pos={x:s.x,y:s.y};
     const area:AreaShape=def.shape==="rect"?{...pos,shape:"rect",angle,length,width:def.width}:
       def.shape==="cone"?{...pos,shape:"cone",angle,radius:def.reach,spread:def.angleDeg*Math.PI/180}:
       {shape:"circle",x:i===3?p.x:s.x,y:i===3?p.y:s.y,radius:"outerRadius" in def?def.outerRadius:def.radius};

@@ -218,7 +218,8 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const bookPainter=f.book??held.book;
   const tone=Number(appearance?.slice(-1)??0);
   const queenCoat = worn.body?.id === "fsq-cuirass";
-  const bookSleeve = queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id==="pr-mage-1"?["#203e30","#52805a","#2e4935"]:worn.body?.id==="pr-cleric-1"?["#8e704d","#efe0bc","#bb9c70"]:worn.body?.id==="bp-mage-1"?["#462028","#903f62","#5c2739"]:worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
+  const furnace=worn.body?.id==="wtfb-cuirass";
+  const bookSleeve = furnace?["#22151a","#794031","#452021"]:queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id==="pr-mage-1"?["#203e30","#52805a","#2e4935"]:worn.body?.id==="pr-cleric-1"?["#8e704d","#efe0bc","#bb9c70"]:worn.body?.id==="bp-mage-1"?["#462028","#903f62","#5c2739"]:worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
   const coat = parts && worn.body
     ? fit==="cleric" && worn.body.id==="oakheart-cuirass"
       ? clericOakCoat(worn.body,parts,tone)
@@ -241,7 +242,8 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     pineOff:worn.offDagger?.id==="bp-assassin-4",
     windClericBack:coat && (worn.body?.id==="wr-jacket-cleric"||worn.body?.id==="bp-cleric-1")?windClericBack:undefined,
     hookedMain:worn.dagger?.id==="fsq-dagger",hookedOff:worn.offDagger?.id==="fsq-dagger-off",
-    guardianCoat:queenCoat || worn.body?.id==="guardian-cuirass",
+    furnaceMain:worn.dagger?.id==="wtfb-dagger",furnaceOff:worn.offDagger?.id==="wtfb-dagger-off",
+    guardianCoat:furnace || queenCoat || worn.body?.id==="guardian-cuirass",
     ...held,
     ...f,
     // (G6.135) เคียวสุริยันของ Cleric ใช้มุมข้อมือของโครง Cleric เอง
@@ -255,7 +257,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     windQuiver:worn.quiver?.id==="pr-archer-4"?(c:Ctx)=>plumQuiver(c,worn.quiver!.image):worn.quiver?.id==="bp-archer-4"?(c:Ctx)=>pineQuiver(c,worn.quiver!.image):worn.quiver?.id==="wr-oat-quiver"?windQuiver:undefined,
     windOffhand:worn.offDagger?.id==="pr-assassin-4"||worn.offDagger?.id==="bp-assassin-4"||worn.offDagger?.id==="wind-compass-dagger-off",
     wardenQuiver: worn.quiver?.id === "cv-warden-quiver",
-    stairsQuiver: worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver",
+    stairsQuiver: worn.quiver?.id==="wtfb-quiver" || worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver",
     headBack: clericHat ? (c:Ctx)=>clericHat(c,true) : !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
     head: clericHat ?? (hatArt ? (c:Ctx) => {
       if (hat === "hat.oak-guard") c.drawImage(hatArt,-127,-194,269,215);

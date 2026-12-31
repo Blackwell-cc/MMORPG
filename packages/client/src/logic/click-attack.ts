@@ -39,6 +39,7 @@ export function monsterUnder(mouse: Vec2, monsters: Iterable<{ id: string; x: nu
     const foot = Math.hypot(m.x - mouse.x, m.y - mouse.y);
     const body = Math.hypot(m.x - mouse.x, (m.y - 33 - mouse.y) * 0.88);
     if (body >= CLICK_ATTACK.pickPx * grow && foot > CLICK_ATTACK.footPx * grow
+        && !(m.id === "furnace-boar" && Math.hypot((m.x-mouse.x)/186,(m.y-mouse.y-155)/171)<1)
         && !(m.id === GUARDIAN_ID && Math.hypot((m.x-mouse.x)/177,(m.y-mouse.y-156)/173)<1)
         && !(m.id === OAK_ID && onOakBody(m.x - mouse.x, m.y - mouse.y))) continue;
     const d = Math.min(foot, body);

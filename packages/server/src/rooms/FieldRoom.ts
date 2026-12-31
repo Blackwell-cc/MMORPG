@@ -1,5 +1,7 @@
 import { guildKill, guildNameOf, guildmateBeside } from "../guild/guild-service.ts";
 import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
+import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
+import {BOAR_ID,BOAR_COMBAT} from "@upclass/shared/data/furnace-boar.ts";
 import {QUEEN_COMBAT,QUEEN_ID,QUEEN_LOOT} from "@upclass/shared/data/queen.ts";
 import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
@@ -496,6 +498,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
     this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom", (err) => saveFailed(this, "spot", err));
     this.state.mapId = this.fieldLayout.id;
+    if(this.state.mapId===WATCHTOWER.id){
+      this.oak=this.cfg.watchtowerCalendar?.boar ? this.cfg.watchtowerCalendar : calendarFor(getServices(),false,false,true);
+    }
     if(this.state.mapId===MEADOW_01.id)this.oak=calendarFor(getServices());
     if(QUEEN_OPEN && this.state.mapId===FOREST_STAIRS.id)this.oak=calendarFor(getServices(),false,true);
     if(this.state.mapId===HOLLOWWOOD_01.id)this.oak=calendarFor(getServices(),true);
@@ -1427,7 +1432,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
     const actionId = this.newActionId();
-    if(msg.targetId===QUEEN_ID || msg.targetId===OAK_ID || msg.targetId===GUARDIAN_ID)this.oakIntent.set(actionId,this.now+5000);
+    if(msg.targetId===BOAR_ID || msg.targetId===QUEEN_ID || msg.targetId===OAK_ID || msg.targetId===GUARDIAN_ID)this.oakIntent.set(actionId,this.now+5000);
     const event: ActionEvent = {
       actionId,
       actorId: rt.sessionId,
@@ -2357,7 +2362,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
     if (!(m instanceof DuelTarget) && (rt.growth.noviceProfile || m instanceof OakBrain) && damage > 0) {
-      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0, m instanceof OakBrain ? (m.calendar.queen?QUEEN_COMBAT.defense:m.calendar.guardian?GUARDIAN_COMBAT.defense:OAK_COMBAT.defense) : undefined);
+      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0, m instanceof OakBrain ? (m.calendar.boar?BOAR_COMBAT.defense:m.calendar.queen?QUEEN_COMBAT.defense:m.calendar.guardian?GUARDIAN_COMBAT.defense:OAK_COMBAT.defense) : undefined);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
       const over = higherMonsterDamagePct(rt.state.level, m.def.level ?? 1);
@@ -2694,7 +2699,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
   private tickOak(world:OakCalendar){
     for(const [key,t] of this.oakIntent)if(t<=this.now)this.oakIntent.delete(key);
-    const bossId=world.queen?QUEEN_ID:world.guardian?GUARDIAN_ID:OAK_ID;
+    const bossId=world.boar?BOAR_ID:world.queen?QUEEN_ID:world.guardian?GUARDIAN_ID:OAK_ID;
     const current=this.monsterBrains.get(bossId);
     if(current && !current.alive && this.now-current.diedAt>=(world.queen?3200:1600)){
       this.monsterBrains.delete(bossId);
@@ -2706,7 +2711,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       world.finish(v.ends);
       this.monsterBrains.delete(bossId);
       this.state.monsters.delete(bossId);
-      this.broadcast(S2C.oakNotice,world.queen?"ราชินีเคียวเมเปิลชาดหายไปจากลานนาฬิกาแดดแล้ว":world.guardian?"อสูรโพรงไม้บรรพกาลกลับสู่ตอไม้แล้ว":"ราชันรากโอ๊กกลับลงสู่ใต้ดินแล้ว");
+      this.broadcast(S2C.oakNotice,world.boar?"ราชันสี่เขี้ยวเตาเพลิงกลับสู่ลานใบสนิมแล้ว":world.queen?"ราชินีเคียวเมเปิลชาดหายไปจากลานนาฬิกาแดดแล้ว":world.guardian?"อสูรโพรงไม้บรรพกาลกลับสู่ตอไม้แล้ว":"ราชันรากโอ๊กกลับลงสู่ใต้ดินแล้ว");
       return;
     }
     if(this.now<v.arrives || current)return;
@@ -2714,7 +2719,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const boss=new OakBrain(this,world,v);
     this.monsterBrains.set(bossId,boss);
     this.state.monsters.set(bossId,boss.state);
-    this.broadcast(S2C.oakNotice,world.queen?"ราชินีเคียวเมเปิลชาดปรากฏที่นาฬิกาแดด! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.guardian?"อสูรโพรงไม้บรรพกาลตื่นแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":"สไลม์ราชันรากโอ๊กปรากฏตัวแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้");
+    this.broadcast(S2C.oakNotice,world.boar?"ราชันสี่เขี้ยวเตาเพลิงปรากฏที่ลานใบสนิม! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.queen?"ราชินีเคียวเมเปิลชาดปรากฏที่นาฬิกาแดด! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.guardian?"อสูรโพรงไม้บรรพกาลตื่นแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":"สไลม์ราชันรากโอ๊กปรากฏตัวแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้");
   }
 
   /**
@@ -2750,13 +2755,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     for(const {rt} of winners.values()){
       const pid=rt.playerId;
-      const rewardId=(m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
+      const rewardId=(m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level);
-      const won=(m.calendar.queen?QUEEN_LOOT:m.calendar.guardian?GUARDIAN_LOOT:OAK_LOOT).filter(row=>{
+      const won=(m.calendar.boar?FURNACE_LOOT:m.calendar.queen?QUEEN_LOOT:m.calendar.guardian?GUARDIAN_LOOT:OAK_LOOT).filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
       });
@@ -2798,7 +2803,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (killerId) this.countForGuild(m, killerId);
     if(m instanceof OakBrain){this.rewardOak(m);return;}
     if(this.oak?.defeat(this.now,this.roomId,Math.random))
-      this.broadcast(S2C.oakNotice,this.oak.queen?"ใบเมเปิลเริ่มลุกเป็นไฟ อีก 60 วินาที ราชินีเคียวเมเปิลชาดจะปรากฏที่นาฬิกาแดด!":this.oak.guardian?"รากไม้เริ่มสั่น อีก 60 วินาที อสูรโพรงไม้บรรพกาลจะตื่นที่ตอไม้ยักษ์!":"หยดน้ำบนใบโอ๊กกำลังสั่น อีก 60 วินาที ราชันจะตื่นทางฝั่งกอบลิน!");
+      this.broadcast(S2C.oakNotice,this.oak.boar?"เตาไฟลานใบสนิมลุกโชน อีก 60 วินาที ราชันสี่เขี้ยวเตาเพลิงจะปรากฏ!":this.oak.queen?"ใบเมเปิลเริ่มลุกเป็นไฟ อีก 60 วินาที ราชินีเคียวเมเปิลชาดจะปรากฏที่นาฬิกาแดด!":this.oak.guardian?"รากไม้เริ่มสั่น อีก 60 วินาที อสูรโพรงไม้บรรพกาลจะตื่นที่ตอไม้ยักษ์!":"หยดน้ำบนใบโอ๊กกำลังสั่น อีก 60 วินาที ราชันจะตื่นทางฝั่งกอบลิน!");
     const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));
     const life = m.spawnSeq;
     const at = { x: m.state.x, y: m.state.y };
@@ -3608,13 +3613,14 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const area = attack.area;
       for (const [sid, rt] of this.runtimes) {
         // Only active fighters can be hit in the two village field encounters.
-        if(m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
+        if(m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
           // (G6.152) คนที่รักษาเพื่อนที่สู้อยู่ก็เป็นผู้ร่วมสู้
           if(!(m instanceof OakBrain ? m.isFighter(rt.playerId) : m.damageBy.has(rt.playerId)) || !this.isHittablePlayer(rt))continue;
           const sweep=attack.bossSweep;
           if(sweep?.hit.has(rt.playerId) || !isInArea(area,rt.state.x,rt.state.y,PLAYER.bodyRadius))continue;
           sweep?.hit.add(rt.playerId);
-          this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
+          const damage=m.def.typeId===BOAR_ID && attack.sweep?.pass===1?BOAR_COMBAT.afterburnDamage:beat.damage;
+          this.hitPlayer(sid,rt,attack,damage,m.state,m.def.codexKey,m);
           continue;
         }
         if(area.shape==="circle" && area.queen){

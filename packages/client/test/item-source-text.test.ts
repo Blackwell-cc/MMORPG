@@ -1,4 +1,6 @@
 import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
+import {BOAR_NAME} from "@upclass/shared/data/furnace-boar.ts";
+import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
 import {QUEEN_LOOT,QUEEN_NAME} from "@upclass/shared/data/queen.ts";
 import {GUARDIAN_LOOT,GUARDIAN_NAME} from "@upclass/shared/data/guardian.ts";
 import { BLADE_HUNTS,fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
@@ -42,6 +44,7 @@ function expected(id: string): string[] {
   if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
   if (quests.length > 1) lines.push(T.mainQuests(quests.length));
   const monsters = Object.values(MONSTER_TYPES).filter((m) => Object.keys(BLADE_HUNTS).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
+  if(FURNACE_LOOT.some(row=>row.id===id)) monsters.unshift(BOAR_NAME);
   if(QUEEN_OPEN && QUEEN_LOOT.some(row=>row.id===id)) monsters.unshift(QUEEN_NAME);
   if(GUARDIAN_LOOT.some(row=>row.id===id)) monsters.unshift(GUARDIAN_NAME);
   if(OAK_LOOT.some(row=>row.id===id)) monsters.unshift(OAK_NAME);

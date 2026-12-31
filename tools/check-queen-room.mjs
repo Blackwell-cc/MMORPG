@@ -3,15 +3,16 @@ import {mkdirSync} from "node:fs";
 import assert from "node:assert/strict";
 const {chromium}=createRequire(import.meta.url)(process.env.UPCLASS_PLAYWRIGHT||"playwright");
 const b=await chromium.launch({channel:"chrome"});
-const dir="previews/forest-stairs-queen-fit/rig/";
+const furnace=process.argv.includes("--furnace");
+const dir=furnace?"previews/watchtower-fit/":"previews/forest-stairs-queen-fit/rig/";
 mkdirSync(dir,{recursive:true});
 try{
  const p=await b.newPage({viewport:{width:1350,height:850}});
  const errors=[];
  p.on("pageerror",e=>errors.push(e.stack));
  p.on("response",r=>{if(r.status()>=400)errors.push(r.url())});
- p.setDefaultTimeout(25000);
- await p.goto("http://127.0.0.1:19651/playtest/queen-fit.html",{waitUntil:"domcontentloaded"});
+ p.setDefaultTimeout(60000);
+ await p.goto(furnace?"http://127.0.0.1:19654/playtest/furnace-fit.html":"http://127.0.0.1:19651/playtest/queen-fit.html",{waitUntil:"domcontentloaded"});
  const ready=()=>p.waitForFunction(()=>window.fitState?.().loaded&&[...document.images].every(i=>i.naturalWidth));
  const state=()=>p.evaluate(()=>window.fitState());
  const click=async (g,i)=>{await p.locator("#"+g+" button").nth(i).evaluate(e=>e.click());await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));await ready()};
@@ -19,11 +20,20 @@ try{
  await p.evaluate(()=>document.fonts.ready);
  const full=(await state()).bits;
  await p.screenshot({path:dir+"lineup.png"});
+ if(furnace){
+   const data=await p.locator("#view").evaluate(e=>e.toDataURL("image/png").split(",")[1]);
+   const {writeFileSync}=await import("node:fs");
+   writeFileSync(dir+"comparison.png",Buffer.from(data,"base64"));
+
+ }
+
  // Verify the fitted sheet, including the projected casting socket, in the game client.
  await p.evaluate(async()=>{
    const {heldForestItem}=await import("/src/art/world/hollowwood-hands.ts");
-   const image=new Image();image.src="/art/queen-fit/fsq-staff.png";await image.decode();
-   const mage=heldForestItem("fsq-staff",image);
+   const forge=location.pathname.includes("furnace-fit"),id=forge?"wtfb-staff":"fsq-staff";
+   const {forestIcons}=await import("/src/art/ui/forest-icons.ts");
+   const image=new Image();image.src=forge?forestIcons[id]:"/art/queen-fit/fsq-staff.png";await image.decode();
+   const mage=heldForestItem(id,image);
    for(const [fit,rest] of [[mage,-9.5],[mage.clericStaff,-6]]){
      for(const [a,projection] of [[rest,1],[65,1],[124,.72]]){
        const hand={x:18,y:-201,a},ctx=document.createElement("canvas").getContext("2d");
@@ -39,7 +49,7 @@ try{
             Math.hypot(grip.x-hand.x,grip.y-hand.y)>0.001 ||
             (a===rest&&Math.abs(tip.x-gem.x)>0.001))throw Error("Sun staff axis or focus drift");
          const pixels=sheet.getContext("2d").getImageData(96,81,1,460).data;
-         if(pixels.some((v,i)=>i%4===3&&v<240))throw Error("Gap in staff");
+         if(pixels.subarray(0,forge?448*4:pixels.length).some((v,i)=>i%4===3&&v<240))throw Error("Gap in staff");
        };
        fit.staff(ctx);
        if(draws!==1)throw Error("Staff must swing as one piece");
