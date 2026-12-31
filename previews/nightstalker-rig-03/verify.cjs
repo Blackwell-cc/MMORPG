@@ -16,6 +16,13 @@ const assert=require('node:assert/strict')
       const {state,draw,advance,reset}=review
       const keypoints=r=>[r.head,r.neck,r.chest,
         ...Object.values(r.near),...Object.values(r.far)].map(p=>[p.x,p.y,p.a]).flat()
+      // Observe the actual boot cuts and their local +X direction after mirroring.
+      const ctx=document.querySelector('canvas').getContext('2d')
+      const paint=ctx.drawImage,boots=[]
+      ctx.drawImage=function(img,...args){
+        if(img.width===282&&img.height===241)boots.push(this.getTransform().a)
+        return paint.call(this,img,...args)
+      }
       let count=0
       for(const gait of ['idle','walk','jog']){
         reset(false)
@@ -25,7 +32,10 @@ const assert=require('node:assert/strict')
           state.bits=i
           for(const side of [-1,1]){
             state.side=side
+            boots.length=0
             const pair=draw()
+            if(boots.length!==(gait==='idle'?1:2)||boots.some(x=>x*side<=0))
+              throw Error('Boot profile or facing mismatch '+gait+' '+side+' '+i)
             for(const r of pair){
               for(const arm of [r.left,r.right]){
                 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
@@ -44,6 +54,7 @@ const assert=require('node:assert/strict')
         }
       }
       reset(false)
+      ctx.drawImage=paint
       const original=draw()[0].chest.a
       state.gait='walk'
       for(let i=0;i<15;i++)advance(20)
