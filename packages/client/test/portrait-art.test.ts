@@ -73,7 +73,7 @@ test("G18.67 the character page loads PORTRAIT_ART, not the whole WORLD_ART", ()
 test("G18.78 the Archer portrait waits for its own pictures however slow the line is, gives up at once when one fails, and the 12 s limit counts only after they are in", () => {
   const art = src("src/art/world/archer-art.ts");
   assert.match(art, /\.catch\(error => \{ rigFailed = true; console\.warn\("Archer animation unavailable", error\); \}\);/, "ท่า rig โหลดไม่ได้ = รู้ว่าพลาด");
-  assert.match(art, /portraitPictures\(\): "loading" \| "ready" \| "failed" \{\s*if \(rigFailed\) return "failed";\s*const art = this\.textures;\s*if \(!art\) return "loading";\s*const own = \[art\.archer, art\.hunter, art\.mantles\];\s*if \(own\.some\(i => i\.complete && !i\.naturalWidth\)\) return "failed";\s*return rig && own\.every\(i => i\.complete && i\.naturalWidth\) \? "ready" : "loading";/);
+  assert.match(art, /portraitPictures\(\): "loading" \| "ready" \| "failed" \{\s*if \(rigFailed\) return "failed";\s*const art = this\.textures;\s*if \(!art\) return "loading";\s*const own = \[art\.archer, art\.hunter, art\.mantles\];\s*if \(own\.some\(i => i\.complete && !i\.naturalWidth\)\) return "failed";\s*return !pendingPath && rig && own\.every\(i => i\.complete && i\.naturalWidth\) \? "ready" : "loading";/);
   // drawPortrait วาดได้เมื่อภาพชุดเดียวกันครบ (เงื่อนไขเดียวกัน)
   assert.match(art, /if \(!rig \|\| !art \|\| !\[art\.archer,art\.hunter,art\.mantles\]\.every\(img=>img\.complete && img\.naturalWidth\)\) return false;/);
   const page = src("src/ui/character-painter.ts");
