@@ -319,6 +319,8 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .d2-line-x{left:auto;right:0;top:0;width:44px;height:44px}
 .touch-ui .d2-line-sum{right:52px}
 .touch-ui .d2-line-each{top:52px;font-size:12.5px}
+.touch-ui .d2-line.wide-price{height:124px}
+.touch-ui .d2-line.wide-price .d2-line-each{top:92px}
 .touch-ui .tf-sheet>.d2-totals{height:auto!important;padding:4px 16px}
 .touch-ui .tf-sheet .d2-sum{height:24px;font-size:14px}
 .touch-ui .tf-sheet .d2-sum b{font-size:16px}

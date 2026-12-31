@@ -27,9 +27,8 @@ function side(parent: HTMLElement, rival: boolean, avatar: string | undefined) {
   let last: number | undefined,
     healed = 0,
     until = 0;
-  return (title: string, f: SparFighter) => {
+  return (title: string, f: SparFighter, shield: number) => {
     if (name.textContent !== title) name.textContent = title;
-    const shield = Math.max(0, Math.round((f as { shield?: number }).shield ?? 0));
     const mark = shield ? "โล่ " + shield : "";
     if (guard.textContent !== mark) {
       guard.textContent = mark;
@@ -84,10 +83,10 @@ export class Sparring {
     this.count = el("div", "spar-count", root);
   }
   /** คืน true ครั้งเดียว ตอนป้ายผลเพิ่งขึ้น */
-  update(s: SparState, me: 0 | 1, names: [string, string], now: number): boolean {
+  update(s: SparState, me: 0 | 1, names: [string, string], now: number, shieldOf?: (sid: string) => number): boolean {
     const other = me === 0 ? 1 : 0;
-    this.own(names[me], s.fighters[me]);
-    this.rival(names[other], s.fighters[other]);
+    this.own(names[me], s.fighters[me], shieldOf?.(s.fighters[me].sid) ?? 0);
+    this.rival(names[other], s.fighters[other], shieldOf?.(s.fighters[other].sid) ?? 0);
     const tone = sparTone(s.winner, me);
     const time = sparClock(s, tone ? (s.done ?? now) : now);
     if (this.clock.textContent !== time) this.clock.textContent = time;

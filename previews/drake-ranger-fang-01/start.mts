@@ -49,4 +49,4 @@ const client=await vite({root:path('packages/client'),plugins:archer?[]:[trialPl
 game.onShutdown(async()=>{await client.close();await services.save.close()})
 await game.listen(port,host)
 await client.listen()
-console.log(archer?'http://127.0.0.1:5499/?archer=1&port=2759&slot=drakeline':'http://127.0.0.1:5498/?archer=1&port=2758&slot=drakeflare&skills=2')
+console.log(archer?'http://127.0.0.1:5499/?archer=1&port=2759&slot=drakeline':'http://127.0.0.1:5498/?archer=1&port=2758&slot=drakecataclysm&skills=2')

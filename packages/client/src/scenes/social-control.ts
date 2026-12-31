@@ -32,6 +32,12 @@ export interface SocialHost {
   onDuel?(): void;
   /** (G11.99) ผลประลองเพิ่งออก */
   onDuelResult?(won: boolean): void;
+  /** (G11.97) โล่ที่เหลือในประลอง */
+  shieldOf?(sid: string): number;
+  /** (G11.100) เรามีสิทธิ์เชิญคนเข้ากิลด์ (หัวหน้าหรือรองหัวหน้า) */
+  canGuildInvite?(): boolean;
+  /** (G11.100) ส่งคำเชิญเข้ากิลด์ · ผลมาเป็นข้อความแจ้ง */
+  guildInvite?(name: string): void;
   newRequestId(): string;
   selfId(): string | undefined;
   selfName(): string;
@@ -91,7 +97,7 @@ export class SocialControl {
       seen: (t) => this.seen(t),
       peek: (t) => this.peek(t),
     };
-    this.interaction = new InteractionPanel(host.host, host.link, text => host.hud.notice(text,"info"), () => host.onDuel?.(), won => host.onDuelResult?.(won));
+    this.interaction = new InteractionPanel(host.host, host.link, text => host.hud.notice(text,"info"), () => host.onDuel?.(), won => host.onDuelResult?.(won), sid => host.shieldOf?.(sid) ?? 0);
     this.menu = new FriendMenu(host.host);
     this.dialogs = new SocialDialogs(host.host, deps);
     this.panel = new FriendsPanel(host.host, deps, this.menu, this.dialogs);
@@ -122,14 +128,18 @@ export class SocialControl {
   chatMenu(target: Who): Array<{ id: ChatNameMenuId; label: string; onPress(): void }> {
     const T = FRIENDS_TH;
     const who: Who = { ...target };
-    return chatNameMenu(this.snap, target.playerId, this.host.selfId(), this.host.party.isMember(target.playerId), this.seen(target).inParty).map((id) =>
+    const seen = this.seen(target);
+    const guild = this.host.canGuildInvite?.() === true && !seen.guildName && !this.blocks?.isBlocked(target.playerId);
+    return chatNameMenu(this.snap, target.playerId, this.host.selfId(), this.host.party.isMember(target.playerId), seen.inParty, guild).map((id) =>
       id === "profile"
         ? { id, label: T.viewProfile, onPress: () => this.openProfile(who) }
         : id === "add"
           ? { id, label: T.add, onPress: () => this.askAddFriend(who) }
           : id === "join"
             ? { id, label: T.join, onPress: () => this.askJoin(who) }
-            : { id, label: T.invite, onPress: () => this.askInvite(who) },
+            : id === "guild"
+              ? { id, label: T.guildInvite, onPress: () => this.host.guildInvite?.(who.name) }
+              : { id, label: T.invite, onPress: () => this.askInvite(who) },
     );
   }
 
@@ -139,14 +149,15 @@ export class SocialControl {
     if (!items.length) return false;
     const w = this.host.host.clientWidth || window.innerWidth;
     const h = this.host.host.clientHeight || window.innerHeight;
-    const zoom = touchMode() ? 1 : Math.min(1, Math.max(.85,hudLayout(w, h, this.host.hudPercent()).css), (w-16)/172, (h-16)/220);
     const actions = [...items];
     const extra = (["trade","duel"] as const).map(kind => ({
       id:kind, label:kind==="trade" ? "แลกของ · Lv. "+TRADE_MIN_LEVEL : "ท้าประลอง",
       onPress:()=>this.interaction.invite(kind,target.playerId),
     }));
     const available = this.host.link.sendInteraction && !this.blocks?.isBlocked(target.playerId);
-    this.menu.openPlayer(target.name, this.seen(target), available ? [...actions,...extra] : actions, clientX, clientY, zoom);
+    const rows = available ? [...actions,...extra] : actions;
+    const zoom = touchMode() ? 1 : Math.min(1, Math.max(.85,hudLayout(w, h, this.host.hudPercent()).css), (w-16)/172, (h-16)/(60+32*rows.length));
+    this.menu.openPlayer(target.name, this.seen(target), rows, clientX, clientY, zoom);
     return true;
   }
 
@@ -353,8 +364,9 @@ export class SocialControl {
     const s = this.snap;
     const found = this.host.inRoom(match) ?? this.host.party.seen(match) ?? s?.friends.find(match) ?? s?.incoming.find(match) ?? s?.outgoing.find(match);
     const friend = s?.friends.find(match);
-    const inParty = this.host.inRoom(match)?.inParty ?? (friend ? friend.inParty === true : undefined);
-    const party = inParty === undefined ? {} : { inParty };
+    const here = this.host.inRoom(match);
+    const inParty = here?.inParty ?? (friend ? friend.inParty === true : undefined);
+    const party = { ...(inParty === undefined ? {} : { inParty }), ...(here?.guildName === undefined ? {} : { guildName: here.guildName }) };
     return found ? { ...party, ...(found.avatar ? { avatar: found.avatar } : {}), ...(found.level ? { level: found.level } : {}) } : {};
   }
 

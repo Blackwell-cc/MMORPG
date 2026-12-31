@@ -328,3 +328,57 @@ test("G11.81 weekly tab shows correct completion, and progress updates its exist
   w.panel.progress({ level: 1, exp: 200, totalExp: 200, capacity: 10, quests: quests(card(), { ...weekly, count: 2200, state: "done" }) });
   assert.match(w.box.textContent, /1 \/ 1 ภารกิจ/);
 });
+
+test("G11.100 inviting from the menu on a player: leader and officers only, the window stays closed, the answer is a notice", (t) => {
+  doc.body.replaceChildren();
+  const sent: GuildAction[] = [], notices: string[] = [];
+  let online = true;
+  const panel = new GuildPanel({
+    send: (a) => (online && sent.push(a), online), chat() {}, mapName: (id) => id, notice: (text) => notices.push(text),
+    membership() {}, badge() {}, boardOpen: () => false,
+  });
+  assert.equal(panel.canInvite, false, "nothing known yet");
+  panel.update({ selfId: "me", members: [], invites: [], ranking: [] });
+  assert.equal(panel.canInvite, false, "no guild");
+  for (const [role, may] of [["member", false], ["officer", true], ["leader", true]] as const) {
+    panel.update(block([member("me", role), member("Mira", "leader")]));
+    assert.equal(panel.canInvite, may, role);
+  }
+
+  panel.invitePlayer("Guena");
+  assert.deepEqual(sent, [{ action: "invite", name: "Guena" }]);
+  assert.equal(panel.isOpen, false);
+  assert.deepEqual(notices, []);
+  panel.invitePlayer("Theo");
+  assert.equal(sent.length, 1, "one at a time");
+  assert.equal(notices.length, 1, "and it says so");
+  panel.result({ ok: true });
+  assert.equal(notices.at(-1), "ส่งคำเชิญเข้ากิลด์ให้ Guena แล้ว");
+  panel.invitePlayer("Theo");
+  panel.result({ ok: false, reason: "already-member" });
+  assert.equal(notices.at(-1), "ผู้เล่นนี้มีกิลด์อยู่แล้ว");
+  const said = notices.length;
+  panel.result({ ok: false, reason: "full" });
+  assert.equal(notices.length, said, "an answer to the town board is not about an invitation");
+  online = false;
+  panel.invitePlayer("Theo");
+  assert.equal(notices.at(-1), "ยังไม่ได้เชื่อมต่อ");
+  online = true;
+  panel.invitePlayer("Theo");
+  assert.equal(sent.length, 3, "free again");
+  panel.destroy();
+});
+
+test("G11.100 the invited player reads who invites and to which guild, once", (t) => {
+  doc.body.replaceChildren();
+  const notices: string[] = [];
+  const panel = new GuildPanel({
+    send: () => true, chat() {}, mapName: (id) => id, notice: (text) => notices.push(text), membership() {}, badge() {},
+  });
+  const invite = { guildId: "g", name: "Leafbound", emblem: "leaf", color: "#23574a", fromName: "Mira", expiresAt: 1 };
+  const alone = (...invites: (typeof invite)[]): GuildSnapshot => ({ selfId: "me", members: [], invites, ranking: [] });
+  panel.update(alone(invite));
+  panel.update(alone({ ...invite, expiresAt: 2 }));
+  assert.deepEqual(notices, ["Mira ชวนเข้ากิลด์ Leafbound · ตอบได้ในหน้ากิลด์"]);
+  panel.destroy();
+});

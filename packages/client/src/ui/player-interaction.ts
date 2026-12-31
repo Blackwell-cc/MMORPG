@@ -45,6 +45,8 @@ export class InteractionPanel {
     private onDuel: () => void,
     /** (G11.99) ผลประลองเพิ่งออก */
     private onDuelResult?: (won: boolean) => void,
+    /** (G11.97) โล่ที่เหลือของคนนี้ เป็นเลือดประลอง */
+    private shieldOf?: (sid: string) => number,
   ) {
     this.root = el("section", "peer-card", host);
     this.root.hidden = true;
@@ -111,7 +113,7 @@ export class InteractionPanel {
         this.root.hidden = true;
         this.spar = new Sparring(this.host, () => this.cancel(), people?.avatars && [people.avatars[me], people.avatars[me === 0 ? 1 : 0]]);
       }
-      if (this.spar.update(v.spar, me, names, v.now)) this.onDuelResult?.(v.spar.winner === me);
+      if (this.spar.update(v.spar, me, names, v.now, this.shieldOf)) this.onDuelResult?.(v.spar.winner === me);
       return;
     }
     const root = this.root;

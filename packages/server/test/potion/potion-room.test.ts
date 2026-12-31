@@ -362,16 +362,17 @@ test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิ
     { itemTypeId: ITEM.mpPotionM, price: 18 },
     { itemTypeId: ITEM.mpPotionL, price: 42 },
     { itemTypeId: ITEM.dawnDrop, price: 100 }, // (G7.117) หยาดรุ่งอรุณ
-    { itemTypeId: ITEM.skillResetTicket, price: 1500 }, // (G7.125) ตั๋วคืนวิชา
+    { itemTypeId: ITEM.skillResetTicket, price: 150_000 },
+    { itemTypeId: ITEM.statResetCard, price: 150_000 },
   ]);
-  assert.deepEqual(open.shop!.offers.map((o) => o.itemTypeId).sort(), [BIG, MID, POTION, MP_S, MP_M, MP_L, ITEM.dawnDrop, ITEM.skillResetTicket].sort());
+  assert.deepEqual(open.shop!.offers.map((o) => o.itemTypeId).sort(), [BIG, MID, POTION, MP_S, MP_M, MP_L, ITEM.dawnDrop, ITEM.skillResetTicket, ITEM.statResetCard].sort());
   await seller.c.sdk.leave();
 
   const trader = await enterTown("potion-r2-open-trader", { layout: NEAR_TRADER });
   const t = (await ask<InteractionEvent>(trader.c, C2S.interact, { requestId: "open-trader", targetId: TRADER.id })).msg as InteractionEvent;
   assert.deepEqual(t.shop!.stock, []);
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) ร้านรับซื้อรับทุกอย่างที่มีราคา รวมอุปกรณ์ 17 ชิ้น
-  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ITEM.dawnDrop, ITEM.skillResetTicket, ...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.shadeDagger&&id!==ITEM.shadeOffhand&&id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
+  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ITEM.dawnDrop, ITEM.skillResetTicket, ITEM.statResetCard, ...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.shadeDagger&&id!==ITEM.shadeOffhand&&id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
 
   await trader.c.sdk.leave();
 });
@@ -737,4 +738,18 @@ test("G6.59 camp crafting uses server prices, atomic inputs and unique common eq
      assert.equal(qtyOf(await bagOf(c.playerId),r.output),1);
    }
  }finally{await c.sdk.leave()}
+});
+
+test("G7.155 Prim sells both reset cards for 150,000 coins each, exactly once per cart request", async () => {
+  const { c } = await enterTown("reset-card-shop", { layout: NEAR_BUYER });
+  await give(c.playerId, COIN, 300_000);
+  const lines = [{ itemTypeId: ITEM.statResetCard, qty: 1 }, { itemTypeId: ITEM.skillResetTicket, qty: 1 }];
+  const paid = (await buyCart(c, "two-reset-cards", lines)).msg;
+  assert.equal(paid.ok, true, JSON.stringify(paid));
+  assert.equal(paid.coinsSpent, 300_000);
+  const repeated = (await buyCart(c, "two-reset-cards", lines)).msg;
+  assert.equal(repeated.ok, true);
+  const bag = await bagOf(c.playerId);
+  assert.deepEqual([qtyOf(bag, ITEM.statResetCard), qtyOf(bag, ITEM.skillResetTicket), qtyOf(bag, COIN)], [1, 1, 0]);
+  assert.equal((await buyCart(c, "cannot-afford", lines)).msg.ok, false);
 });

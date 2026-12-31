@@ -203,8 +203,8 @@ test("G11.99 every ending is announced for 3 seconds with nobody able to hit, th
     x.step(SPAR.countdown);
     const [a, b] = [x.room.duelOf("a")!, x.room.duelOf("b")!];
     const now = () => (x.last() as { now: number }).now;
-    if (how !== "draw") b.hit(5, a.state.start);
-    if (how === "ko") for (let i = 0; i < 100 && a.state.winner === null; i++) b.hit(1e6, a.state.start + i);
+    if (how !== "draw") b.hit(5, a.state.start, "x");
+    if (how === "ko") for (let i = 0; i < 100 && a.state.winner === null; i++) b.hit(1e6, a.state.start + i, `x${i}`);
     b.stunUntil = b.rootUntil = Infinity;
     if (how === "time" || how === "draw") x.step(SPAR.round);
     else if (how === "surrender") await x.send("b", "cancel");
@@ -214,7 +214,7 @@ test("G11.99 every ending is announced for 3 seconds with nobody able to hit, th
     assert.deepEqual([s.winner, s.by], [how === "draw" ? "draw" : 0, how === "draw" ? "time" : how], how);
     assert.deepEqual([b.stunUntil, b.rootUntil], [0, 0], "เดินในวงได้");
     assert.equal(a.ready(s.done!), false);
-    assert.deepEqual([a.hit(1e6, s.done! + 1), b.hit(1e6, s.done! + 1)], [0, 0]);
+    assert.deepEqual([a.hit(1e6, s.done! + 1, "y"), b.hit(1e6, s.done! + 1, "y")], [0, 0]);
     assert.deepEqual(s.fighters.map((f) => f.hp), hp);
     x.step(s.done! + SPAR.result - 100 - now());
     assert.equal(x.last().phase, "duel", how);

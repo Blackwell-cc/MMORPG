@@ -4,7 +4,7 @@ export function sub(s,a,b){
   return s.replace(a,()=>b)
 }
 export const archer=process.argv.includes('--archer')
-export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire"')
+export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire", "archer.drakeCataclysm": "fire"')
 export function profile(s){
   s=s.replaceAll('\r\n','\n')
   s=sub(s,'id: "archer.pierce"','id: "archer.drakeFang"')
@@ -12,6 +12,10 @@ export function profile(s){
   s=sub(s,'startRank:0, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}', 'startRank:5, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}')
   for(const [a,b] of [
     ['startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'],
+    ['id:"archer.rain", codexId:"rain", name:"ฝนศรสีชาด"','id:"archer.drakeCataclysm", codexId:"rain", name:"มังกรถล่มพิภพ"'],
+    ['startRank:0, maxRank:10, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:10','startRank:5, maxRank:5, needs:{skillId:BRAND.id,rank:5}, mpCost:43'],
+    ['name:RAIN.name, cooldownMs:1200','name:RAIN.name, durationMs:1100, cooldownMs:14000, beats:[{...ARCHER_BASIC.beats[0],atMs:780}]'],
+    ['radius:180, targets:4, flightMs:440, intervalMs:380, waves:3','radius:285, targets:10, flightMs:640, intervalMs:460, waves:4'],
     ['id:"archer.brand", codexId:"brand", name:"ศรตีตรา"','id:"archer.drakeFlare", codexId:"brand", name:"ศรเพลิงปะทุ"'],
     ['startRank:0, maxRank:10, needs:null, mpCost:10, inGame:true','startRank:10, maxRank:10, needs:null, mpCost:21, inGame:true'],
     ['startRank:0, maxRank:5, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:0','startRank:5, maxRank:5, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:0'],
@@ -37,6 +41,12 @@ export function profile(s){
 export function room(s){
   s=sub(s,'ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH','ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, SHAFT')
   s=sub(s,'override messages = guardArrivalMessages({',`override messages = guardArrivalMessages({
+    drakeBlood:(client:Client,value:unknown)=>{
+      const rt=this.runtimes.get(client.sessionId)
+      if(!rt?.state.archerTrial || !Fang.trialRank(value))return
+      rt.drakeBlood=Fang.bloodRank(this.skillRank(rt,BRAND.id),this.skillRank(rt,EMBER.id),value)
+      client.send("drakeBlood",rt.drakeBlood)
+    },
     drakeRank:(client:Client,value:unknown)=>{
       const rt=this.runtimes.get(client.sessionId)
       if(!rt?.state.archerTrial || !Fang.trialRank(value))return
@@ -73,27 +83,58 @@ export function room(s){
       }
     }
     if (h.fireOrigin && hit.damage>0) {`)
-  s=sub(s,'// Instant buffs have independent clocks',`if(rt.state.archerTrial && msg.kind==="skill" && msg.skillId===TEMPEST.id &&
+  s=sub(s,'// Instant buffs have independent clocks',`if(rt.state.archerTrial && msg.kind==="skill" && msg.skillId===RAIN.id &&
+      Fang.bloodRank(this.skillRank(rt,BRAND.id),this.skillRank(rt,EMBER.id),rt.drakeBlood)<5)
+      return this.reject(client,msg.requestId,"not-learned");
+    if(rt.state.archerTrial && msg.kind==="skill" && msg.skillId===TEMPEST.id &&
       ((rt.drakeRank??5)<5 || this.skillRank(rt,PIERCE.id)<5 || this.skillRank(rt,WING.id)<5))
       return this.reject(client,msg.requestId,"not-learned");
     // Instant buffs have independent clocks`)
   s=sub(s,'...(pierce ? { baseDamage: pierceDamage(rank) }', '...(tempest ? {skyRank:rank,drakeRank:rt.drakeRank??5} : pierce ? { baseDamage: pierceDamage(rank) }')
   s=sub(s,'if (h.move.moveId === TEMPEST.id || h.move.moveId === RAIN.id)', 'if (h.move.moveId === RAIN.id)')
+  // Reuse the server's locked landing point, visibility checks and spawn list.
+  // Read fractures separately for each victim at impact, including changes during flight.
+  s=sub(s,'const area = rain ? FIRE_RAIN : STORM;',
+    'const area = rain ? {...FIRE_RAIN,targets:Fang.cataclysmStats(h.fireRank).targets} : STORM;')
+  s=sub(s,'if (m && m.spawnSeq === spawn && inside(m)) this.hitMonster(rt,m,{...h,targetId:id});',`
+      if (!m || m.spawnSeq!==spawn || !inside(m)) continue;
+      if(rain){
+        const beat=Fang.cataclysmBeat(h.fireRank,h.hitIndex,Fang.stacks(rt,m,this.now))
+        this.hitMonster(rt,m,{...h,targetId:id,cataclysm:beat,baseDamage:ARCHER_BASIC.beats[0].damage*beat.percent/100})
+      }else this.hitMonster(rt,m,{...h,targetId:id});
+    `)
+  s=sub(s,'let damage = h.move.moveId === RAIN.id && h.fireRank',
+    'let damage = !h.cataclysm && h.move.moveId === RAIN.id && h.fireRank')
+  s=sub(s,'if (emberPct && hit.damage>0)',`if(h.cataclysm){
+      const broken=h.cataclysm.burst && hit.damage>0 && !immune && !hit.dodged && Fang.shatter(rt,m,this.now)
+      hit.drakeCataclysm={owner:rt.sessionId,wave:h.hitIndex+1,at:this.now,
+        burst:broken?h.cataclysm.burst:0,x:s.x,y:s.y}
+    }
+    if (emberPct && hit.damage>0)`)
   s=sub(s,'h.targetId && h.move.moveId === PIERCE.id) {',`h.targetId && (h.move.moveId === PIERCE.id || h.skyRank)) {
       const skyPath=h.skyRank?{...PIERCE_PATH,shaft:SHAFT,reach:h.beat.reach,halfWidth:110,nose:45,targets:Fang.skyStats(h.skyRank).targets}:undefined`)
   s=sub(s,'h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at,archerRangeFactor(p,this.now));',`h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at,archerRangeFactor(p,this.now),skyPath);
         if(skyPath)h.pierce.ray.sky=skyPath.targets;`)
   s=sub(s,'{ baseDamage: pierceDamage(rank) }',
     '{ fangLevel:rank, drakeRank:this.skillRank(rt,WING.id)>=5 && rank>=5 ? rt.drakeRank??5 : 0, baseDamage:pierceDamage(rank) }')
+  // The trial equips Archer directly without a job change on the saved character.
+  s=sub(s,'attackElementOf({ jobId: rt.growth.jobId, moveId: h.move.moveId',
+    'attackElementOf({ jobId: rt.state.archerTrial && h.fireRank ? "archer" : rt.growth.jobId, moveId: h.move.moveId')
   s=sub(s,'const shieldDef = immune ? undefined :',`
     const through=h.through && !immune && !(m instanceof DuelTarget) ? h.through : undefined
+    const bloodEligible=rt.state.archerTrial && attackElement==="fire" && !group && !immune &&
+      !hit.dodged && damage>0 && !(m instanceof DuelTarget)
+    const bloodRank=bloodEligible
+      ? Fang.bloodRank(this.skillRank(rt,BRAND.id),this.skillRank(rt,EMBER.id),rt.drakeBlood)
+      : 0
+    const bloodPct=bloodRank ? Fang.bloodPercent(bloodRank,attackElement,rt.brands.get(m.id),m.spawnSeq,this.now) : 0
     // Both figures use this hit's exact roll, armour, element and fractures.
     const ordinary=damage
     let without=Math.min(ordinary,s.hp)
-    if(through)damage=Fang.adjusted(ordinary,through.pct)
+    if(through || bloodPct)damage=Fang.adjusted(ordinary,through?.pct ?? bloodPct)
     const shieldDef = immune ? undefined :`)
   s=sub(s,'const shieldDamage = m.absorbShell(',`
-      if(through){
+      if(through || bloodPct){
         const baseline=applyShieldHit({hp:s.hp,shield:s.shield,stunUntil:s.stunUntil},shieldDef,
           Object.create(m).absorbShell(guard<1?Math.round(ordinary*guard):ordinary),h.at,Math.max(0,guard-1)+extra/Math.max(1,ordinary),
           m instanceof OakBrain ? 65 : this.cfg.shieldSplitPct)
@@ -101,6 +142,9 @@ export function room(s){
       }
       const shieldDamage = m.absorbShell(`)
   s=sub(s,'if (emberPct && hit.damage>0)',`if(through && hit.damage>0)hit.drakePierce={...through,owner:rt.sessionId,without}
+    if(bloodPct && hit.damage>0){
+      hit.drakeBlood={owner:rt.sessionId,pct:bloodPct,without,x:s.x,y:s.y}
+    }
     if(h.skyRank && through && !group && hit.damage>0 && !hit.dodged){
       const burst=h.skyBonus && Fang.shatter(rt,m,this.now) ? h.skyBonus : 0
       hit.drakeSky={owner:rt.sessionId,burst,x:s.x,y:s.y}

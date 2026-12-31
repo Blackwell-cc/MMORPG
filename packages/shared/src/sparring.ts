@@ -1,5 +1,5 @@
 /** G11.46 ตำแหน่งโลกหน่วยเดียวกับ AUTO (64 หน่วยต่อเมตร) */
-export const SPAR = { countdown: 5000, round: 60000, /** (G11.99) ประกาศผลค้างไว้เท่านี้ก่อนกลับฉากปกติ */ result: 3000, radius: 15 * 64, pvpMultiplier: 0.4, hitCap: 0.35 } as const;
+export const SPAR = { countdown: 5000, round: 60000, /** (G11.99) ประกาศผลค้างไว้เท่านี้ก่อนกลับฉากปกติ */ result: 3000, radius: 15 * 64, /** (G11.98) ตัวคูณดาเมจ การรักษา และการดูดเลือดในประลอง */ pvpMultiplier: 0.04, /** (G11.49) เพดานดาเมจรวมทั้งท่า เป็นสัดส่วนของเลือดสูงสุด */ actionCap: 0.06 } as const;
 export interface SparFighter {
   sid: string;
   hp: number;

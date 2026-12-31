@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { SPAR, type SparState } from "@upclass/shared/sparring.ts";
 import { sparClock, sparHeld, sparLeave, sparTone } from "../src/logic/spar-result.ts";
+import { SparWards } from "../src/logic/spar-ward.ts";
 import { NO_INSETS, sparResult, touchHud, touchZones } from "../src/logic/touch-hud.ts";
 
 const spar = (more: Partial<SparState> = {}): SparState => ({
@@ -63,4 +64,20 @@ test("G11.49 a beat past the damage cap (0 damage on a player) draws no number a
   const player = world.slice(world.indexOf("const readout = p.isSelf && this.isRanged(p.id)"));
   const stop = player.indexOf("if (spec.amount <= 0) return;");
   assert.ok(stop > 0 && stop < player.indexOf("p.hurt = {"));
+});
+
+test("G11.97 the shield on the duel strip follows the server's messages, in duel health", () => {
+  const wards = new SparWards();
+  const aid = (id: string, value: number, seconds = 0, bonus = "") => ({ kind: "aid" as const, actor: "a", target: "a", action: "x", id, point: { x: 0, y: 0 }, value, seconds, bonus });
+  wards.aid(aid("cleric.shield", 200, 8), 1000);
+  assert.equal(wards.of("a", 1000), Math.ceil(200 * SPAR.pvpMultiplier));
+  assert.equal(wards.of("b", 1000), 0);
+  wards.absorbed("a", 150);
+  assert.equal(wards.of("a", 1000), Math.ceil(50 * SPAR.pvpMultiplier));
+  wards.aid(aid("cleric.shield", 0, 0, "โล่เดิมแข็งแกร่งกว่า"), 1500);
+  assert.ok(wards.of("a", 1500) > 0, "ขึ้นโล่ซ้ำที่อ่อนกว่า โล่เดิมยังอยู่");
+  assert.equal(wards.of("a", 9000), 0, "ครบ 8 วินาที");
+  wards.aid(aid("cleric.shield", 200, 8), 1000);
+  wards.aid(aid("cleric.heart", 0, 0, "break"), 1200);
+  assert.equal(wards.of("a", 1200), 0, "โล่แตก");
 });

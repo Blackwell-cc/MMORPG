@@ -18,6 +18,7 @@ import { d2Fit } from "../src/art/ui/v86-art.ts";
 import "./cleric-light.css";
 import { planOfRanks, ranksOfPlan, spellId, type Plan } from "@upclass/shared/data/cleric-plan.ts";
 import { UNIT } from "../src/art/world/units.ts";
+import { sparWard, type SparWards } from "../src/logic/spar-ward.ts";
 import { seal } from "../src/art/world/cleric-runes.ts";
 import { cueSpell, clearCues } from "../src/art/world/cleric-art.ts";
 import { clericArt, duration, slowBadge } from "../src/art/world/cleric-full.ts";
@@ -30,6 +31,7 @@ type Scene = Phaser.Scene & {
   party?: { isMember(id: string): boolean };
   /** (G11.97) กำลังประลอง: รักษาและโล่ลงตัวเองเท่านั้น */
   social?: { duel?: unknown };
+  sparWards?: SparWards;
   lastGrowth?: GrowthSnapshot;
   arrival?: unknown;
   rangedLock?: string;
@@ -101,8 +103,11 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     action = e;
     showOwnCast();
   });
-  const removeFx = room.onMessage(LIGHT_EVENT, (e) => {
+  const removeFx = room.onMessage(LIGHT_EVENT, (got) => {
     const at = performance.now();
+    s.sparWards?.aid(got, at);
+    // (G11.97) ในประลอง เลขโล่บนหัวเป็นเลือดประลอง ตรงกับแถบบนจอ
+    const e: LightFx = s.social?.duel && got.kind === "aid" && got.id === "cleric.shield" ? { ...got, value: sparWard(got.value) } : got;
     if (e.kind === "cast") cueSpell(e);
     if (e.kind === "slow") {
       if (!e.targets.length || !e.ms) slowed.delete(e.action);

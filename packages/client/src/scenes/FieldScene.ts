@@ -6,6 +6,7 @@ import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
 import { DAGGERS, KNIFE_HOLD, KNIFE_MOVES, SHADOW_REACH, stepFactor } from "@upclass/shared/data/assassin.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
 import { sparHeld } from "../logic/spar-result.ts";
+import { SparWards } from "../logic/spar-ward.ts";
 import type { ForgeDecision, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import { WARP_CALM_MS, WARP_COST, type WarpResult } from "@upclass/shared/data/warp.ts";
 // ฉากทุ่งล่า · ฐานจากหัวหน้า ลูกทีม ค เป็นเจ้าของต่อ
@@ -611,6 +612,8 @@ export class FieldScene extends Phaser.Scene {
     const duel=this.social?.duel;
     return duel?.spar.fighters[duel.me===0?1:0].sid;
   }
+  /** (G11.97) โล่ของสองฝ่ายในประลอง · playtest/cleric-light.ts ส่งข้อความโล่ให้ */
+  readonly sparWards = new SparWards();
   /** (G11.99) เหตุผลที่ยังใช้ท่าในประลองไม่ได้: นับถอยหลังก่อนเริ่ม หรือประกาศผลอยู่ · undefined = สู้ได้ (หรือไม่ได้ประลอง) */
   private get duelHeld(): string | undefined {
     const duel=this.social?.duel;
@@ -1013,6 +1016,7 @@ export class FieldScene extends Phaser.Scene {
     this.social = new SocialControl({
       onDuel: () => this.auto.stop("เริ่มประลองฝึกฝน"),
       onDuelResult: (won) => { if (won) this.uiSound("quest"); },
+      shieldOf: (sid) => this.sparWards.of(sid, performance.now()),
       link: this.link,
       hud: this.hud,
       host,
@@ -1022,12 +1026,14 @@ export class FieldScene extends Phaser.Scene {
       selfName: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.name : undefined) ?? "",
       // (G11.61) อาชีพ ทรง และชุดจริงของคนในแมพนี้
       inRoom: (match) => {
-        let found: { avatar: string; level: number; inParty: boolean } | undefined;
+        let found: { avatar: string; level: number; inParty: boolean; guildName: string } | undefined;
         this.link.state?.players?.forEach((p) => {
-          if (!found && match({ playerId: p.id, name: p.name })) found = { avatar: avatarOfPlayer(p), level: p.level, inParty: p.inParty === true };
+          if (!found && match({ playerId: p.id, name: p.name })) found = { avatar: avatarOfPlayer(p), level: p.level, inParty: p.inParty === true, guildName: p.guild ?? "" };
         });
         return found;
       },
+      canGuildInvite: () => this.guild?.canInvite === true,
+      guildInvite: (name) => this.guild?.invitePlayer(name),
       serverNow: () => this.serverNow,
       mapName: (id) => mapNameOf(id),
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
@@ -1205,7 +1211,7 @@ export class FieldScene extends Phaser.Scene {
       // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
       l.on("resetSkillsResult", (e) => {
         this.growthReq.onResetResult(e);
-        this.showResetResult(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
+        if (!e.statReset) this.showResetResult(e.ok ? TH.skills.resetPoints.done(e.refunded, e.ticketUsed) : (e.reason && TH.skills.resetPoints.reasons[e.reason]) || TH.skills.resetPoints.fail);
       }),
       // (G10.65) เซิร์ฟเวอร์บอกตอนเข้าห้องว่าคุยกับครูนาเดียแล้วหรือยัง
       l.on("classPath",e=>{if(this.classPath)this.classPath.talked=e.talked===true;this.classPathPage?.update();}),
@@ -3896,6 +3902,7 @@ export class FieldScene extends Phaser.Scene {
     if (e.actionId===this.mage541Action && e.damage>0) this.mage541Window?.showResult(`โดนเป้า · ${e.damage} ดาเมจ`);
     const onSelf = e.targetId === this.link.sessionId;
     const at = document.hidden ? undefined : onSelf ? this.selfPos() : this.entityPos(e.targetId);
+    this.sparWards.absorbed(e.targetId, e.absorbed);
     this.hitLog.push({
       receivedAt: Date.now(),
       actionId: e.actionId,
@@ -5530,6 +5537,8 @@ export class FieldScene extends Phaser.Scene {
       buy: (lines) => !this.potions.brew.pending && this.potions.buyLines(lines),
       brew: (itemTypeId, qty) => !this.potions.buyPending && !this.shopReq.cartPending && this.potions.brew.request(itemTypeId, qty),
       useBoost: (stackId) => !!this.link.sendBoost?.({action:"use",stackId, requestId:this.newRequestId()}),
+      useStatResetCard: (stackId) => this.growthReq.requestReset(undefined, stackId),
+      openSkillResetCard: () => { this.openSkillReset(); return true; },
       openRemake: () => {
         if (this.link.status !== "connected" || this.selfPose.kind !== "alive" || !this.naming?.remake.start()) return false;
         this.auto.stop(TH.remake.name); // ล่าอยู่ = เพิ่งสู้เสมอ ใช้การ์ดไม่ได้

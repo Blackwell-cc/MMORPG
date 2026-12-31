@@ -65,6 +65,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "sell_requests",
       "skill_ranks",
       "skill_reset_requests",
+      "stat_reset_requests",
       "storage_requests",
       "storage_stacks",
     ]);
