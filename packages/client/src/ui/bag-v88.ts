@@ -1,4 +1,4 @@
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { ITEM, isCharacterBound, isSkillResetCard, isStatResetCard } from "@upclass/shared/data/items.ts";
 import { boostOf } from "@upclass/shared/boosts.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { touchMode } from "../logic/touch-mode.ts";
@@ -1124,8 +1124,8 @@ export class V88Windows {
     // (อุปกรณ์ขั้น B) ของที่สวมอยู่ล็อกไม่ได้ · ปุ่มสวมใส่/ถอดเฉพาะอุปกรณ์
     const boost = boostOf(line.itemTypeId);
     const remake = line.itemTypeId === ITEM.renameCard; // (G1.41)
-    const statReset = line.itemTypeId === ITEM.statResetCard;
-    const skillReset = line.itemTypeId === ITEM.skillResetTicket;
+    const statReset = isStatResetCard(line.itemTypeId);
+    const skillReset = isSkillResetCard(line.itemTypeId);
     const showEquip = statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     if (worn) pu.lockNote.textContent = "";
@@ -1141,6 +1141,7 @@ export class V88Windows {
       pu.equipBtn.disabled = !!line.locked || !(statReset ? this.actions?.useStatResetCard : this.actions?.openSkillResetCard);
       pu.equipBtn.title = "";
       pu.equipNote.textContent = statReset ? (d.confirmStatReset ? "ใช้ 1 ใบ · กดอีกครั้งเพื่อยืนยัน" : "คืนแต้มสเตตัสทั้งหมด · ใช้ 1 ใบ") : "คืนแต้มสกิลที่ครูนาเดีย";
+      if (line.itemTypeId && isCharacterBound(line.itemTypeId) && !d.confirmStatReset) pu.equipNote.textContent += " · ขาย แลก หรือฝากไม่ได้"; // (G7.158)
     } else if (boost) {
       pu.equipBtn.textContent = "ใช้งาน";
       pu.equipBtn.disabled = !!line.locked || !this.actions?.useBoost;
@@ -1230,11 +1231,11 @@ export class V88Windows {
   private quickEquip(stackId: string): void {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
-    if (line.itemTypeId === ITEM.statResetCard) {
+    if (isStatResetCard(line.itemTypeId)) {
       this.openDetail(stackId);
       return;
     }
-    if (line.itemTypeId === ITEM.skillResetTicket) {
+    if (isSkillResetCard(line.itemTypeId)) {
       if (!line.locked && this.actions?.openSkillResetCard?.()) this.closeDetail();
       return;
     }
@@ -1264,7 +1265,7 @@ export class V88Windows {
     const d = this.detail;
     if (!d || !this.actions) return;
     const used = d.equippedSlot ? undefined : this.bag.find((l) => l.stackId === d.stackId)?.itemTypeId;
-    if (used === ITEM.statResetCard) {
+    if (isStatResetCard(used)) {
       if (this.bag.find((line) => line.stackId === d.stackId)?.locked) return;
       if (!d.confirmStatReset) {
         d.confirmStatReset = true;
@@ -1274,7 +1275,7 @@ export class V88Windows {
       if (this.actions.useStatResetCard?.(d.stackId)) this.closeDetail();
       return;
     }
-    if (used === ITEM.skillResetTicket || used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);
+    if (isSkillResetCard(used) || used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);
     const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId);
     if (sent) this.closeDetail();
   }

@@ -84,7 +84,7 @@ export function createMemoryGrowthLedger(): MemoryGrowthLedger {
       if (prior) return { repeated: true, refunded: prior.spent, ticketUsed: false, record: copy(e.record) };
       const decision = input.decide(copy(e.record));
       if (!decision.ok) return { repeated: false, decision, ticketUsed: false, record: copy(e.record) };
-      if (decision.ticket) return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: copy(e.record) };
+      if (decision.tickets) return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: copy(e.record) };
       e.record.skillsLearned = {};
       done.set(key, { applied: {}, spent: decision.refunded });
       return { repeated: false, decision, ticketUsed: false, record: copy(e.record) };

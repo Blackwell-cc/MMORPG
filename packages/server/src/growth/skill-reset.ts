@@ -13,7 +13,7 @@ import { S2C, REJECT_TRANSFERRING, type ResetSkillsFailReason, type ResetSkillsR
 import { SKILL_RESET } from "@upclass/shared/data/novice-skills.ts";
 import { sumLearned, sumStats } from "@upclass/shared/rules/growth.ts";
 import { novicePlanCost } from "@upclass/shared/rules/novice.ts";
-import { ITEM } from "@upclass/shared/data/items.ts";
+import { STAT_RESET_CARDS } from "@upclass/shared/data/items.ts";
 import { noviceLearned, skillResetNeedsTicket } from "@upclass/shared/rules/novice-skills.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { isRequestId } from "../shop/shop-service.ts";
@@ -90,13 +90,13 @@ export async function resetSkillPoints(
       decide: (cur) => {
         if (statReset) {
           const refunded = seat.noviceProfile ? novicePlanCost(cur.statsAdded) : sumStats(cur.statsAdded);
-          return refunded > 0 ? { ok: true, refunded, ticket: ITEM.statResetCard } : { ok: false, reason: "nothing-to-reset" };
+          return refunded > 0 ? { ok: true, refunded, tickets: STAT_RESET_CARDS } : { ok: false, reason: "nothing-to-reset" };
         }
         // คำขอเดิมที่สำเร็จแล้วตอบผลเดิมก่อนถึงตรงนี้ แม้เดินออกมาแล้ว
         if (!ctx.atTrainer) return { ok: false, reason: "not-at-trainer" };
         const refunded = spentSkillPoints(seat, cur.skillsLearned);
         if (refunded <= 0) return { ok: false, reason: "nothing-to-reset" };
-        return ticket ? { ok: true, refunded, ticket: SKILL_RESET.ticket } : { ok: true, refunded };
+        return ticket ? { ok: true, refunded, tickets: SKILL_RESET.tickets } : { ok: true, refunded };
       },
     });
     seat.record = out.record;

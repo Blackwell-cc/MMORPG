@@ -21,7 +21,7 @@ import {bootFreePort} from "../rooms/boot-free-port.ts";
 import {until,newRequestId} from "../rooms/helpers.ts";
 
 const PRIM=NPC_BY_ID.get(LEVEL30_GIFT.npcId)!;
-const CARDS=[ITEM.statResetCard,ITEM.skillResetTicket];
+const CARDS=[ITEM.statResetCardBound,ITEM.skillResetTicketBound]; // (G7.158) แบบติดตัวละคร
 
 /** เซิร์ฟเวอร์หนึ่งตัวบนไฟล์เซฟนี้ ปิดแล้วเปิดใหม่ได้ */
 async function boot(file:string,options:Parameters<typeof createDurableServices>[1]={}){
