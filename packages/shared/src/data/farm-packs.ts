@@ -6,11 +6,11 @@ import type { Point } from "../rules/geometry.ts";
 import type { CrowdSite } from "./field-crowd.ts";
 import { FILL_CELL, roadGapOf, type LoosePlanInput, type LooseRules, type Pack, type PackPlanInput, type PackRules, type RoadLine } from "./field-packs.ts";
 import { FARM_PACK_WANDER, LOOSE_WANDER, habitatPick, type FarmOldSite } from "./farm-crowd.ts";
-import { PACK_DEFAULT, PACK_PLAN_SIGHT } from "./monster-pack.ts";
+import { PACK_PLAN_HELP, PACK_PLAN_SIGHT } from "./monster-pack.ts";
 
 /**
  * กติกาฝูงนอกทุ่ง (ทุกแมพใช้ชุดเดียวกัน)
- * - apart: ตัวที่โดนตีเรียกเพื่อนในวง helpRadius 260 ของตัวมันเอง · ทุกตัวเดินเล่นได้ 40 → ตัวของฝูงอื่นห่างอย่างน้อย 260 + 2 × 40
+ * - apart: ตัวที่โดนตีเรียกเพื่อนในวง PACK_PLAN_HELP 260 ของตัวมันเอง · ทุกตัวเดินเล่นได้ 40 → ตัวของฝูงอื่นห่างอย่างน้อย 260 + 2 × 40
  * - roadClear: เข้าตีก่อนเมื่อผู้เล่นอยู่ใน 180 px · ผู้เล่นเดินชิดขอบถนนได้ → บ้านห่างขอบถนนอย่างน้อย 180 + 40
  * - ฝูง 3–5 ตัว ห่างกัน 95–130 แบบทุ่งใบอ่อน · ชนิดเลเวลต่ำในแมพฝูงใหญ่ ชนิดเลเวลสูงฝูงเล็ก (farmPackSize)
  * - (G6.111) limit ของแต่ละแมพมาจาก FIELD_TOTAL × PACK_SHARE (fieldPackRules) · ค่าในนี้เป็นเพดานกลางเท่านั้น
@@ -26,7 +26,7 @@ export const FARM_PACK_RULES: PackRules = {
   grid: 20,
   wander: FARM_PACK_WANDER,
   limit: 150,
-  apart: PACK_DEFAULT.helpRadius + 2 * FARM_PACK_WANDER,
+  apart: PACK_PLAN_HELP + 2 * FARM_PACK_WANDER,
   minSize: 3,
   maxSize: 5,
   anchorReach: 400,

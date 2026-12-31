@@ -9,9 +9,6 @@ main{width:1264px;height:680px;position:absolute;top:50%;left:50%}
 .skw-node-name{width:178px!important;margin-left:-19px}.skw .as-frame .skw-node-name{font-size:14.5px;line-height:18px}
 .skw-node-name{letter-spacing:-.18px}
 .skw-tag.ultimate{background:#b14a28}.skw-detail .skw-tag{width:72px!important}
-.gate{background:none;color:#74532e;display:flex;justify-content:center;align-items:center;gap:5px;white-space:nowrap;font:500 12.5px Prompt;border:0;padding:0;border-radius:6px}
-.gate:hover{background:#e6c48159}.gate .as-art{width:22px;height:22px;border:1px solid #966b2b;border-radius:5px}
-.gate[data-ok=true]{color:#0e6b48}.gate[data-ok=false]{color:#9c3f29}.gate[data-ok=false] .as-art{filter:grayscale(.9)}
 .skw-board{overflow:hidden}.skw-node-row{pointer-events:none}.skw .skw-detail-name{width:263px!important}.any{font-size:14px!important;color:#fff1af!important}.skw .skw-chain-item .any{margin-right:3px}
 .skw .skw-detail-lv{font-size:17px;top:18px!important}.skw-pips{top:56px!important;left:362px!important;width:83px!important}
 .skw .as-frame .skw-status:not(.skw-tip){font-size:14.5px;line-height:19px}

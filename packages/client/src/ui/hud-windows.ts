@@ -314,7 +314,7 @@ export class SettingsWindow extends HudWindow {
       if (e.key === "Escape" && this.account.isAsking) {
         // (G15.50) Esc ในหน้ายืนยัน = ปิดหน้ายืนยันอย่างเดียว
         e.stopPropagation();
-        this.account.close();
+        this.account.back();
         return;
       }
       if (e.key === "Tab") this.trapTab(e);
@@ -669,7 +669,7 @@ export class SettingsWindow extends HudWindow {
   }
 
   private trapTab(e: KeyboardEvent): void {
-    const inside = (this.account.isAsking ? this.frame.querySelector<HTMLElement>(".set-leave") : undefined) ?? this.frame;
+    const inside = (this.account.isAsking ? this.frame.querySelector<HTMLElement>(".set-leave:not([hidden])") : undefined) ?? this.frame;
     const items = [...inside.querySelectorAll<HTMLElement>("button,input")].filter((n) => !(n as HTMLButtonElement).disabled && n.offsetParent !== null && n.tabIndex >= 0);
     if (items.length === 0) return;
     const first = items[0]!;

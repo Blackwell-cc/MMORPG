@@ -97,7 +97,7 @@ test("G6.92 ครบเพดานแล้ว ตีตัวอื่น: �
   assert.equal(idle.length, RING.length - CAP);
   hit(room, a, idle[0]!);
   assert.equal(idle[0]!.targetSession, a.sessionId, "โดนตีแล้วสู้กลับเสมอ");
-  // ตัวที่ยังว่างมาช่วยตามระยะ 260 (ไม่เกิน maxHelpers)
+  // ตัวที่ยังว่างมาช่วยตามระยะ helpRadius (ไม่เกิน maxHelpers)
   const helpers = m.filter((b) => b.helpingAgainst(a.sessionId)).length;
   assert.ok(helpers >= 1 && helpers <= PACK_DEFAULT.maxHelpers, `ตัวช่วย ${helpers}`);
   assert.equal(on(m, a.sessionId), CAP + 1 + helpers);

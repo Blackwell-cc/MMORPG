@@ -74,8 +74,8 @@ test("G6.96 ค่าของแมพ: ทุ่งใบอ่อน Lv 1 ต
   assert.deepEqual([1, 2, 3, 7, 8, 9, 10].map((lv) => attackTurnsAt(MEADOW, lv)), [1, 2, 2, 2, 1, 1, 0]);
   for (const id of ["hollowwood-01", "forest-stairs-01", "watchtower-01", "crystal-cavern-01", "town-01"]) assert.equal(ATTACK_TURNS_BY_MAP[id], undefined, id);
   assert.equal(attackTurnsAt(undefined, 1), 0);
-  // แยกจากกติกาฝูง: ทุ่งใบอ่อนเข้าตีก่อน (G6.102) แต่ไม่ช่วยกัน
-  assert.equal(packRuleFor("meadow-01")!.maxHelpers, 0);
+  // (G6.162) เพื่อนทั้งฝูงเข้ามาช่วยในทุ่งใบอ่อนด้วย ตารางนี้จึงเป็นตัวกันมือใหม่โดนรุมตีพร้อมกัน
+  assert.equal(packRuleFor("meadow-01")!.maxHelpers, 4);
 });
 
 test("G6.96 Lv 1 ตีโดนทั้งฝูง 5 ตัว: ง้างทีละตัว · ที่เหลือยังเล็งเราและรออยู่ใกล้ · ทุกตัวได้ตี", async () => {

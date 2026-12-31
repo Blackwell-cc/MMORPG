@@ -4,6 +4,7 @@ import {fetchBetaInfo} from "../logic/invite-code.ts";
 import {defaultEndpoint} from "../net/endpoint.ts";
 import {watchUpdates} from "./update-notice.ts";
 import {checkUsername,nextPage,passwordProblem} from "./account-rules.ts";
+import {initForgot} from "./account-forgot.ts";
 // (G17.42) หน้านี้เปิดค้างไว้แล้วเกมอัปเดต: ขึ้นแผงให้รีเฟรช
 initTouchPage();
 if(import.meta.env?.PROD)watchUpdates(()=>fetchBetaInfo(defaultEndpoint()));
@@ -14,11 +15,12 @@ const pickerTarget="/characters.html"+(params.has("port")?"?port="+encodeURIComp
 // (G1.32) ไปต่อเฉพาะหน้าของเกมในเว็บนี้ (account-rules.ts)
 let target=nextPage(params.get("next"),location.origin)??pickerTarget;
 let mode="login";
-let freshEntry=false;
+let freshEntry=false,canForgot=false;
 for(const name of ["login","register"]){
  q<HTMLButtonElement>("#"+name).onclick=()=>{
   mode=name;message.textContent="";q("#legacy-row").hidden=freshEntry||name!=="register";q("#confirmation").hidden=name!=="register";confirm.required=name==="register";
   password.autocomplete=name==="register"?"new-password":"current-password";submit.textContent=name==="register"?"สร้างบัญชี":"เข้าสู่ระบบ";
+  q("#forgot").hidden=!canForgot||name==="register";
   for(const id of ["login","register"])q("#"+id).setAttribute("aria-selected",String(id===name));
  };
 }
@@ -46,7 +48,9 @@ form.onsubmit=async e=>{
  catch(error){message.textContent=error instanceof Error?error.message:"กรุณาลองใหม่";submit.disabled=false}
 };
 // (G17.49 แชมป์ 29 ธ.ค. 2026) เดิม (G9.97) หน้านี้โหลดไฟล์ของเกมล่วงหน้าระหว่างพิมพ์ · ตอนนี้ไฟล์ของเกมต้องเข้าสู่ระบบก่อน คิวจึงเริ่มที่หน้าเลือกตัวละคร
-void accountStatus().then(status=>{
+// (G1.43) ปุ่มลืมรหัสผ่าน
+const setForgot=initForgot(()=>location.assign(target));
+void accountStatus().then(status=>{setForgot(status?.recovery);canForgot=!!status?.recovery;q("#forgot").hidden=!canForgot||mode==="register";
  freshEntry=status?.characterEntry===true;if(freshEntry){q("#legacy-row").hidden=true;target=pickerTarget;}
  if(!status?.enabled){submit.disabled=true;message.textContent="ระบบบัญชียังไม่เปิดบนเซิร์ฟเวอร์นี้"}
  else if(status.authenticated)location.replace(target);

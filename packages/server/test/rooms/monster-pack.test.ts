@@ -57,16 +57,16 @@ const after3 = (list: MonsterBrain[], sid: string) => list.filter((b) => b.targe
 const { calm: MEADOW_CALM, ...MEADOW_RULE } = packRuleFor(FIRST_MAP.id)!;
 
 test("ค่าต่อแมพ: ทุกแมพเข้าตีก่อน 320 px ขึ้นไป (G6.102 G6.157) · ทุ่งใบอ่อนรอให้ถูกตีก่อน", () => {
-  assert.deepEqual(PACK_DEFAULT, { aggroRadius: 320, helpRadius: 260, maxHelpers: 3, maxAggro: 2, sightPerLevel: 6, chasePerLevel: 8 }); // (G6.92) เพดานเข้าตีก่อน: monster-pack-cap.test.ts
+  assert.deepEqual(PACK_DEFAULT, { aggroRadius: 320, helpRadius: 300, maxHelpers: 4, maxAggro: 2, sightPerLevel: 6, chasePerLevel: 8 }); // (G6.92) เพดานเข้าตีก่อน: monster-pack-cap.test.ts
   for (const id of [...Object.keys(MAP_LAYOUTS), "hollowwood-01", "amber-root-01"]) if (id !== FIRST_MAP.id && id !== "forest-stairs-01") assert.deepEqual(packRuleFor(id), PACK_DEFAULT, id);
   // (G6.94) บันไดป่าต่างแค่เพดานเข้าตีก่อน (monster-pack-cap.test.ts)
   assert.deepEqual(packRuleFor("forest-stairs-01"), { ...PACK_DEFAULT, maxAggro: 1 });
   assert.equal(MEADOW_CALM, true);
-  assert.deepEqual(MEADOW_RULE, { ...PACK_DEFAULT, maxHelpers: 0, maxAggro: 5, rush: 2.2, mercy: { upToLevel: 9, hpPct: 40 } });
+  assert.deepEqual(MEADOW_RULE, { ...PACK_DEFAULT, maxAggro: 5, rush: 2.2, mercy: { upToLevel: 9, hpPct: 40 } });
   assert.ok(RUSH_SPEED_CAP < PLAYER.walkSpeed, "มอนวิ่งเข้าหาไม่เร็วกว่าผู้เล่นเดิน หนีทันเสมอ");
 });
 
-test("(G6.157) ทุ่งใบอ่อนไม่ตามใครจนกว่าจะโดนตีก่อน · ตีตัวเดียวมาแค่ตัวเดียว", async () => {
+test("(G6.157) ทุ่งใบอ่อนไม่ตามใครจนกว่าจะโดนตีก่อน · (G6.162) ตีตัวเดียว เพื่อนทั้งฝูงเข้ามาช่วย", async () => {
   const { room, m } = await packRoom(PACK, { monsterPack: undefined });
   assert.ok(m.every((b) => b.pack?.calm === true));
   const a = await join(colyseus, room, "pack-meadow", "A");
@@ -76,7 +76,8 @@ test("(G6.157) ทุ่งใบอ่อนไม่ตามใครจน�
   assert.equal(state(room, a).hp, state(room, a).maxHp);
   hit(room, a, m[0]!);
   room.advance(300);
-  assert.deepEqual(m.map((x) => x.targetSession), [a.sessionId, null, null, null, null, null]);
+  assert.equal(after3(m, a.sessionId), 1 + PACK_DEFAULT.maxHelpers, "ตัวที่โดนตีกับเพื่อนรอบ ๆ");
+  assert.ok(m.filter((x) => x !== m[0] && x.targetSession).every((x) => x.helpingAgainst(a.sessionId)));
   room.advance(6000);
   assert.ok(state(room, a).hp < state(room, a).maxHp, "ตัวที่โดนตีสู้กลับ");
 });
@@ -147,7 +148,7 @@ test("(G10.76) จุดสำรวจหลังล่าอยู่กล�
   }
 });
 
-test("ตีตัวหนึ่ง: ตัวที่ใกล้ที่สุด 3 ตัวใน 260 px มาช่วย · ตีตัวที่มาช่วยไม่เรียกต่อ · ตัวไกลไม่มา", async () => {
+test("ตีตัวหนึ่ง: ตัวที่อยู่ใน 300 px มาช่วย · ตีตัวที่มาช่วยไม่เรียกต่อ · ตัวไกลไม่มา", async () => {
   // เรียงแถว ห่างกัน 110 (0..4) และตัวสุดท้ายไกล 700
   const row = [0, 110, 220, 330, 440, 1140].map((dx) => ({ x: C.x + dx, y: C.y }));
   const { room, m } = await packRoom(row);
@@ -159,15 +160,16 @@ test("ตีตัวหนึ่ง: ตัวที่ใกล้ที่ส
   assert.deepEqual(m.map((b) => b.targetSession !== null), [true, true, true, true, false, false], "ตัวที่มาช่วยไม่เรียกต่อ และตัวแรกเรียกครั้งเดียว");
 });
 
-test("ฝูงแน่น 6 ตัว ท่าหมู่โดนหลายตัวพร้อมกัน: ตัวช่วยรวมกันไม่เกิน 3 ต่อผู้เล่น", async () => {
+test("ฝูงแน่น 6 ตัว ท่าหมู่โดนหลายตัวพร้อมกัน: ตัวช่วยรวมกันไม่เกิน 4 ต่อผู้เล่น", async () => {
   const { room, m } = await packRoom([...PACK, { x: C.x + 200, y: C.y + 100 }, { x: C.x - 200, y: C.y + 60 }]);
   const a = await join(colyseus, room, "pack-cleave", "A");
   put(room, a, { x: C.x, y: C.y - 300 });
   hit(room, a, m[0]!);
+  assert.equal(m.filter((b) => b.helpingAgainst(a.sessionId)).length, PACK_DEFAULT.maxHelpers, "ตัวที่ 6 รอ");
   hit(room, a, m[1]!);
   hit(room, a, m[2]!);
   const helpers = m.filter((b) => b.helpingAgainst(a.sessionId)).length;
-  assert.equal(helpers, 3);
+  assert.equal(helpers, PACK_DEFAULT.maxHelpers);
   assert.ok(after3(m, a.sessionId) <= 6);
 });
 
@@ -218,7 +220,7 @@ test("(G6.102) ตัวเดี่ยวเข้าตีก่อนเห�
   }
 });
 
-test("(G6.100) ตีตัวเดี่ยวไม่เรียกฝูงข้างๆ · ตีฝูงแล้วตัวเดี่ยวใน 260 px ไม่มาช่วย", async () => {
+test("(G6.162) ตีตัวเดี่ยว เพื่อนข้าง ๆ เข้ามาช่วย · ตีฝูงแล้วตัวเดี่ยวใกล้ ๆ ก็มา", async () => {
   // สองแถวห่างกัน 1500 px: แถวบนตัวแรกเป็นตัวเดี่ยว แถวล่างตัวกลางเป็นตัวเดี่ยว
   const row = (y: number) => [0, 110, 220].map((dx) => ({ x: C.x + dx, y }));
   const { room, m } = await packRoom([...row(C.y), ...row(C.y + 1500)]);
@@ -227,12 +229,27 @@ test("(G6.100) ตีตัวเดี่ยวไม่เรียกฝู�
   const a = await join(colyseus, room, "loose-hit", "A");
   put(room, a, { x: C.x - 300, y: C.y });
   hit(room, a, m[0]!);
-  assert.deepEqual(m.slice(0, 3).map((b) => b.targetSession !== null), [true, false, false], "ตัวเดี่ยวไม่เรียกใคร");
+  assert.deepEqual(m.slice(0, 3).map((b) => b.targetSession !== null), [true, true, true], "ตัวเดี่ยวเรียกเพื่อน");
   const b = await join(colyseus, room, "loose-help", "B");
   put(room, b, { x: C.x - 300, y: C.y + 1500 });
   hit(room, b, m[3]!);
-  assert.deepEqual(m.slice(3).map((x) => x.targetSession !== null), [true, false, true], "ตัวเดี่ยวห่าง 110 ไม่มา ตัวในฝูงห่าง 220 มา");
-  assert.equal(m[4]!.joinFight(b.sessionId), false);
+  assert.deepEqual(m.slice(3).map((x) => x.targetSession !== null), [true, true, true], "ตัวเดี่ยวห่าง 110 และตัวในฝูงห่าง 220 มา");
+  assert.equal(m[4]!.helpingAgainst(b.sessionId), true);
+});
+
+test("(G6.162) บอสไม่ออกมาช่วยมอนตัวเล็ก · ตีบอสแล้วมอนใกล้ ๆ มาช่วยบอส", async () => {
+  const { room, m } = await packRoom([C, { x: C.x + 110, y: C.y }]);
+  (m[1] as unknown as { def: MonsterBrain["def"] }).def = { ...m[1]!.def, boss: true };
+  const a = await join(colyseus, room, "pack-boss", "A");
+  put(room, a, { x: C.x - 330, y: C.y });
+  hit(room, a, m[0]!);
+  assert.deepEqual(m.map((b) => b.targetSession !== null), [true, false], "บอสไม่มา");
+  const b = await join(colyseus, room, "pack-boss-2", "B");
+  put(room, b, { x: C.x + 500, y: C.y });
+  m[0]!.targetSession = null;
+  hit(room, b, m[1]!);
+  assert.equal(m[1]!.targetSession, b.sessionId);
+  assert.equal(m[0]!.helpingAgainst(b.sessionId), true, "มอนใกล้ ๆ มาช่วยบอส");
 });
 
 test("ตัวที่มาช่วยใช้ระยะเลิกไล่เดิม: เกิน leash เดินกลับบ้าน ระหว่างกลับเรียกไม่มา ถึงบ้านแล้วช่วยได้อีก", async () => {

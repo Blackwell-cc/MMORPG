@@ -191,6 +191,7 @@ import { PotionControl } from "./potion-control.ts";
 import { HotbarControl, skillNameOf } from "./hotbar-control.ts";
 import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { TouchControls } from "../ui/touch-controls.ts";
+import { emailReminder } from "../ui/settings-security.ts";
 import { TouchSlotPicker } from "../ui/touch-slots.ts";
 import { guardSpeed } from "@upclass/shared/data/warrior-bonuses.ts";
 import { warriorMoveFactor } from "@upclass/shared/data/warrior.ts";
@@ -5392,6 +5393,8 @@ export class FieldScene extends Phaser.Scene {
     if (!connected || !mapId || !this.self || mapId === this.chatMapId) return;
     this.chatMapId = mapId;
     this.hud.addChat?.({ kind: "system", text: TH.r8.chatEntered(mapNameOf(mapId)) });
+    // (G1.42) เตือนผูกอีเมลครั้งเดียวต่อการเปิดหน้าเกม
+    void emailReminder().then((text) => { if (text) this.hud.addChat?.({ kind: "system", text }); });
   }
 
   /** แชท: ความคืบหน้าภารกิจที่เปลี่ยน (ชุดแรกตอนเข้าห้องเป็นของเดิม ไม่ขึ้นแชท) */
