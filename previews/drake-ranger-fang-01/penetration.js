@@ -5,6 +5,43 @@ const hits=new Map()
 const fangId='archer.drakeFang'
 const flareId='archer.drakeFlare'
 const skyId='archer.drakeSky'
+const rootsId='archer.drakeRoots'
+export function canBind(){return scales===5}
+let rootAction
+const rootRows=new Map()
+function paintRoots(){
+  root.dataset.branch='roots'
+  root.querySelector('footer span').textContent='แตก ✦'
+  root.querySelector('header b').textContent='พันธนาการมังกรบรรพกาล'
+  root.querySelector('header i').style.backgroundPosition='100% 66.667%'
+  const key=fangKey(rootsId)
+  if(!rootRows.size){
+    note.textContent=canBind()?'ตรึง 2.5 วิ · โล่ 5 วิ':'เปิดเกล็ดคืนชีพ Lv.5'
+    const hint=document.createElement('div')
+    hint.className='aim'
+    hint.textContent=key?'กด '+key+' เมื่อมอนอยู่ในระยะยิง':'กด K เพื่อลากสกิลลงช่อง'
+    list.append(hint)
+    return
+  }
+  let count=0,total=0,broken=0,shield=0
+  for(const [wave,row] of rootRows){
+    const el=document.createElement('div')
+    el.className='result'
+    shield=row.shield
+    const dmg=[...row.victims.values()].reduce((a,b)=>a+b,0)
+    count=Math.max(count,row.victims.size)
+    total+=dmg;broken+=row.broken
+    Object.assign(el.dataset,{wave,count:row.victims.size,damage:dmg,broken:row.broken})
+    for(const text of ['ครั้ง '+wave,row.victims.size+' ตัว',dmg,row.broken?'✦ '+row.broken:'']){
+      const cell=document.createElement('span')
+      cell.textContent=text
+      el.append(cell)
+    }
+    list.append(el)
+  }
+  note.textContent=count+' เป้า · รวม '+total+' · แตก '+broken
+  root.querySelector('footer span').textContent='โล่เริ่ม '+shield
+}
 const vineId='archer.drakeVine'
 const ultimateId='archer.drakeCataclysm'
 export function bloodRank(){return blood}
@@ -26,7 +63,7 @@ export function showScales(rank){
   scales=rank
   const box=root.querySelector('.scale-panel')
   box.hidden=false
-  if(rank)action='vineReady'
+  if(rank)action=rootAction==='rootReady'?rootAction:'vineReady'
   if(rank)hits.clear()
   box.querySelector('.scale-last').textContent=rank?'โดน 3 ตัวในชุดเดียว':'ปิดพาสซีฟอยู่'
   refreshScales()
@@ -129,6 +166,7 @@ function paint(){
   if(!root)return
   const rows=[...hits.values()].sort((a,b)=>a.order-b.order)
   list.replaceChildren()
+  if(action===rootAction&&action!=null)return paintRoots()
   if(rows[0]?.vine||(!rows.length&&action==='vineReady'))return paintVine(rows)
   if(action===cataclysmAction && cataclysmAction!=null)return paintCataclysm()
   const fire=rows[0]?.fire??compareBlood
@@ -138,6 +176,7 @@ function paint(){
     b.setAttribute('aria-pressed',String(level===current))
     b.title=fire?'โบนัสไฟเมื่อติดตรา +'+level*4+'%':level?'Lv.'+level+' · เพิ่ม '+(2*level)+'% ต่อเป้า':'เทียบก่อนเรียนแรงทะลวง'
   }
+  root.querySelector('footer span').textContent='รวมโล่ · ✦ คริ'
   root.dataset.branch=fire?'fire':'wind'
   root.querySelector('header b').textContent=fire?'เลือดมังกรเดือด':'แรงทะลวง'
   root.querySelector('header i').style.backgroundPosition=fire?'50% 33.333%':'50% 0'
@@ -208,7 +247,9 @@ export function mount(scene){
   scales=5;scaleReady=0;clearInterval(scaleTimer)
   victims.clear()
   cataclysmAction=new URLSearchParams(location.search).get('slot')==='drakecataclysm'?'ready':null
-  action=new URLSearchParams(location.search).get('slot')?.match(/^drake(vine|scales)/)?'vineReady':cataclysmAction
+  rootRows.clear()
+  rootAction=new URLSearchParams(location.search).get('slot')==='drakeroots'?'rootReady':null
+  action=rootAction??(new URLSearchParams(location.search).get('slot')?.match(/^drake(vine|scales)/)?'vineReady':cataclysmAction)
   compareBlood=new URLSearchParams(location.search).get('slot')==='drakeblood'
   const card=root=document.createElement('section')
   card.id='drake-rank'
@@ -236,6 +277,13 @@ export function mount(scene){
   #drake-rank[data-branch=cataclysm] footer:before{content:'✦ รอยร้าว'}
   #drake-rank[data-branch=cataclysm] :is(.columns,.result){grid-template-columns:13% 23% 26% 23% 15%}
   #drake-rank[data-branch=cataclysm] .result span:last-child{color:#ffcc65}
+  #drake-rank[data-branch=roots] :is(.columns,nav,footer small){display:none}
+  #drake-rank[data-branch=roots]{width:246px}
+  #drake-rank[data-branch=roots] i{flex:none}
+  #drake-rank[data-branch=roots] b{font-size:13px;white-space:nowrap}
+  #drake-rank[data-branch=roots] header{gap:4px}
+  #drake-rank[data-branch=roots] .result{grid-template-columns:28% 24% 26% 22%}
+  #drake-rank[data-branch=roots] .result span:last-child{color:#ffda61}
   #drake-rank[data-branch=vine] b{font-size:14px;white-space:nowrap}
   #drake-rank[data-branch=vine] header{gap:5px}
   #drake-rank[data-branch=vine] nav,#drake-rank[data-branch=vine] footer :is(span,small){display:none}
@@ -301,6 +349,16 @@ export function record(e){
     }
   }
   if(e.drakeScales)displayRecovery(e.drakeScales)
+  if(e.drakeRoots){
+    if(rootAction!==action){rootRows.clear();rootAction=action}
+    const {wave,shield,burst}=e.drakeRoots
+    const row=rootRows.get(wave)??{shield,broken:0,victims:new Map()}
+    if(burst&&!row.victims.has(e.targetId))row.broken++
+    row.victims.set(e.targetId,e.damage)
+    rootRows.set(wave,row)
+    paint()
+    return
+  }
   if(e.drakeVine){
     const {pulled,slow,boss,tx,ty,x,y,at}=e.drakeVine
     hits.set(e.targetId,{vine:true,order:hits.size+1,damage:e.damage,pulled,slow,boss:!!boss,stacks:e.drakeFang?.count??0,tx,ty,x,y,at})
@@ -366,7 +424,7 @@ let boardFrame, field
 function syncBoard(placed){
   if(!hits.size)paint()
   const ranks=field?.knownSkillRanks??{}
-  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),vineKey:fangKey(vineId),vine:ranks[vineId]??0,cataclysmKey:fangKey(ultimateId),cataclysm:ranks[ultimateId]??0,flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,scales,dew:ranks['archer.dew']??0,blood,ember:ranks['archer.ember']??0,fang:ranks['archer.drakeFang']??0,
+  boardFrame?.contentWindow?.postMessage({type:'field',key:fangKey(),skyKey:fangKey(skyId),rootsKey:fangKey(rootsId),roots:ranks[rootsId]??0,vineKey:fangKey(vineId),vine:ranks[vineId]??0,cataclysmKey:fangKey(ultimateId),cataclysm:ranks[ultimateId]??0,flareKey:fangKey(flareId),flare:ranks[flareId]??0,sky:ranks[skyId]??0,placed,rank:selected,scales,dew:ranks['archer.dew']??0,blood,ember:ranks['archer.ember']??0,fang:ranks['archer.drakeFang']??0,
     volley:ranks['archer.volley']??0,wing:ranks['archer.wing']??0},location.origin)
 }
 export function toggleBoard(){
@@ -399,7 +457,7 @@ function attachBoard(scene){
         const key=e.data.key
         const current=scene.potions.slots.page===1?'b':''
         if(typeof key==='string'&&key.length===current.length+1&&key.startsWith(current)&&/\d$/.test(key)){
-          const id=e.data.index===6?vineId:e.data.index===5&&blood===5?ultimateId:e.data.index===3?flareId:e.data.index===0?fangId:e.data.index===2&&selected===5?skyId:null
+          const id=e.data.index===8&&canBind()?rootsId:e.data.index===6?vineId:e.data.index===5&&blood===5?ultimateId:e.data.index===3?flareId:e.data.index===0?fangId:e.data.index===2&&selected===5?skyId:null
           syncBoard(!!id&&scene.hotbar.place(key,id))
           frame.contentWindow.focus()
         }
