@@ -10,9 +10,12 @@ import {
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { itemName } from "../logic/text-th.ts";
+import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { categoryOf, type CategoryFilter } from "../logic/shop-cart.ts";
+import { moveModeOf, moveQty, type MoveMode } from "../logic/storage.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
 import { itemIcon } from "./item-icon.ts";
+import { MoveBox } from "./move-box.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { el } from "./town-panels.ts";
 import "./trade-window.css";
@@ -26,7 +29,7 @@ function text(parent: HTMLElement, cls: string, value: string) {
   n.textContent = value;
   return n;
 }
-function btn(parent: HTMLElement, action: string, value: string, run: () => void) {
+function btn(parent: HTMLElement, action: string, value: string, run: (e: MouseEvent) => void) {
   const n = el("button", "", parent);
   n.type = "button";
   n.dataset.action = action;
@@ -39,7 +42,7 @@ function icon(parent: HTMLElement, index: number) {
   n.style.backgroundImage = "url(" + HUD_ASSETS.icons.url + ")";
   n.style.backgroundPosition = iconBackground(index);
 }
-function slot(parent: HTMLElement, line: Line, action: string, run: () => void) {
+function slot(parent: HTMLElement, line: Line, action: string, run: (e: MouseEvent) => void) {
   const n = btn(parent, action, "", run);
   n.className = "tr-slot";
   n.dataset.item = line.itemTypeId;
@@ -69,7 +72,12 @@ export class TradeWindow {
   private query = "";
   private sort = "original";
   private scroll = 0;
+  /** (G7.162) กล่องใส่จำนวนอยู่นอกการ์ด: อีกฝ่ายแก้รายการแล้วการ์ดวาดใหม่ เลขที่พิมพ์ค้างไม่หาย · set = ตัวส่งของรอบวาดล่าสุด */
+  private box: MoveBox | undefined;
+  private set: ((l: Line, qty: number) => void) | undefined;
   reset() {
+    this.box?.remove();
+    this.box = undefined;
     this.query = "";
     this.filter = "all";
     this.sort = "original";
@@ -135,7 +143,7 @@ export class TradeWindow {
         ? "รายการเปลี่ยนแล้ว กรุณาตรวจอีกครั้ง"
         : gift
           ? "คุณจะให้ของหรือเงินโดยไม่ได้รับสิ่งใดกลับ"
-          : "คลิกหรือลากของเพื่อเสนอ · คลิกของที่ให้เพื่อแก้ไข",
+          : handWords("คลิก = ทั้งกอง · Shift+คลิก = ครึ่ง · คลิกขวา = ใส่จำนวน", "แตะของ = ทั้งกอง · แตะของที่ให้ = แก้จำนวน"),
     );
     note.setAttribute("aria-live", "polite");
     btn(footer, "cancel", "ยกเลิก", cancel);
@@ -200,7 +208,18 @@ export class TradeWindow {
       offer(lines);
     };
     let drag: Line | undefined;
-    const add = (l: Line) => set(l, (mine.find((x) => same(x, l))?.qty ?? 0) + 1);
+    this.set = set;
+    // (G7.162) กติกาเดียวกับคลัง: ทั้งกอง ครึ่งของที่ยังไม่ได้เสนอ หรือใส่จำนวน
+    const add = (l: Line, how: MoveMode = "all") => {
+      const used = mine.find((x) => same(x, l))?.qty ?? 0;
+      const max = Math.min(l.qty, TRADE_QTY);
+      if (how === "ask" && max > 1 && !ready) {
+        itemTip().hide();
+        this.box ??= new MoveBox(root.parentElement!);
+        const limit = { max, why: max < l.qty ? "trade" : "have" } as const;
+        this.box.open({ kind: "trade", line: { ...l, name: nameOf(l) }, limit, start: used || max, go: (qty) => this.set?.(l, qty) });
+      } else set(l, used + moveQty(max - used, how === "half" ? "half" : "all"));
+    };
     const fill = () => {
       itemTip().hide();
       bag.replaceChildren();
@@ -220,7 +239,10 @@ export class TradeWindow {
         );
       if (!list.length) text(bag, "tr-empty", v.bag.length ? "ไม่พบไอเทม" : "ไม่มีของที่แลกได้");
       for (const l of list) {
-        const n = slot(bag, l, "more", () => add(l));
+        const n = slot(bag, l, "more", (e) => add(l, moveModeOf(e)));
+        n.oncontextmenu = () => {
+          if (!touchMode()) add(l, "ask");
+        };
         const used = mine.find((x) => same(x, l))?.qty ?? 0;
         if (used) text(n, "tr-mark", "✓");
         n.draggable = !ready && used < Math.min(l.qty, TRADE_QTY);

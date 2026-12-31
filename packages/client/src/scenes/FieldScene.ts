@@ -4753,6 +4753,8 @@ export class FieldScene extends Phaser.Scene {
     }
     else if (mapClick && me && !pressed && pose.kind === "alive") this.startMapWalk(me, mapClick, now);
     const route = me ? this.clickMove.steer(me, now, { x: confirmed.x, y: confirmed.y }) : { x: 0, y: 0 };
+    // (G7.162) คลังหรือหน้าแลกของเปิดอยู่: Shift = แบ่งครึ่งกอง ไม่พุ่ง (พุ่งแล้วห่างเจ้าหน้าที่ หน้าต่างปิดเอง)
+    if (this.storageWin?.isOpen || this.social.trading) this.keyTaps.take("SHIFT");
     if (this.keyTaps.take("SHIFT")) this.tryDash(pressed ? keys : (me && this.clickMove.dashDir(me, DASH.distance)) ?? route, now, pose);
     if (pressed) return keys;
     return this.clickMove.active ? route : { x: 0, y: 0 };

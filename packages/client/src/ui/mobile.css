@@ -864,6 +864,7 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .wmap:not([hidden]){grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .touch-ui .wmap-frame{min-width:0;min-height:0}
 .touch-ui .wmap-pan{min-width:0}
+.touch-ui .sta-storage>footer{display:flex;position:static;height:auto;flex:none;gap:6px;padding:0 8px 8px;font-size:14px;color:#4a3017;white-space:nowrap}
 .touch-ui .sta-amount{flex:1;min-height:44px;border-radius:9px;border:2px solid #865a31;background:#fff6df;color:#4a3017;font:600 14px Prompt,Tahoma,sans-serif}
 .touch-ui .sta-amount[aria-pressed=true]{background:linear-gradient(#2a6555,#113d36);color:#fff3cd}
 /* (G15.60) ประลอง: แถวเดียว เลือดสองฝั่ง เวลา ปุ่มยอมแพ้ · ที่วางมาจาก logic/touch-hud.ts ข้อความแจ้งมีที่ของตัวเองใต้แถบ

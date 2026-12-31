@@ -2718,7 +2718,7 @@ async function stepUsePotion(page) {
 
 // ---------- (G8.19 · แชมป์ 16 ธ.ค.) 8k คลังแบบ A กับเซิร์ฟเวอร์จริง สองหน้าต่าง ----------
 // ข (เยลลี่ 28 กองจาก --give-for) คุยเจ้าหน้าที่คลัง → ฝากทั้งหมด: กล่องยืนยันขึ้น Esc ปิดแค่กล่อง · กดใหม่ ยืนยัน → ของย้ายครบ เงินไม่ย้าย
-// → Shift+คลิกช่องคลัง ถอน 1 ชิ้น → Esc ปิด รีโหลดหน้า ข → เปิดคลังใหม่ ของเท่าเดิม (บันทึกที่เซิร์ฟเวอร์)
+// → Shift+คลิกช่องคลัง ถอนครึ่งกอง (G7.162) → Esc ปิด รีโหลดหน้า ข → เปิดคลังใหม่ ของเท่าเดิม (บันทึกที่เซิร์ฟเวอร์)
 // → ก เปิดคลังของตัวเองพร้อมกัน ไม่เห็นของ ข · ข ถอนทั้งหมด ของกลับกระเป๋าครบ · ส่งแค่ storageDeposit/storageWithdraw
 const STORAGE_CLERK = npcsOnMap("town-01").find((n) => n.storage);
 const storageRead = (page) => page.eval("__upclass.storageWindow().read()").catch(() => undefined);
@@ -2754,7 +2754,7 @@ async function bulkAll(page, sel, what, done) {
 
 /** toTown(page): พาผู้เล่นที่อยู่ทุ่งกลับเมือง (ท้ายรอบ ก อาจค้างที่ทุ่งจากข้อ 7) */
 async function stepStorage(b, a, toTown = async () => {}) {
-  const NAME = "(G8.19) คลังแบบ A กับเซิร์ฟเวอร์จริง: ข ฝากทั้งหมด (Esc ปิดกล่องยืนยันก่อน) · Shift+คลิกถอน 1 · รีโหลดแล้วของอยู่ · ก เปิดคลังตัวเองพร้อมกันไม่เห็นของ ข · ข ถอนทั้งหมดกลับครบ";
+  const NAME = "(G8.19) คลังแบบ A กับเซิร์ฟเวอร์จริง: ข ฝากทั้งหมด (Esc ปิดกล่องยืนยันก่อน) · Shift+คลิกถอนครึ่งกอง · รีโหลดแล้วของอยู่ · ก เปิดคลังตัวเองพร้อมกันไม่เห็นของ ข · ข ถอนทั้งหมดกลับครบ";
   if (!STORAGE_CLERK) return skip("8k", NAME, "สาขานี้ยังไม่มีเจ้าหน้าที่คลัง");
   if (ART === "0") return skip("8k", NAME, "ตัววาดชั่วคราว (--art 0) ไม่มีหน้าต่างคลัง");
   let stage = "เปิดคลัง ข";
@@ -2783,11 +2783,12 @@ async function stepStorage(b, a, toTown = async () => {}) {
     await b.shot("08k-deposited");
     const deposited = bag1.items === 0 && bag1.coins === bag0.coins && st1.jelly === st0.jelly + bag0.jelly && st1.used <= st1.max;
 
-    stage = "Shift+คลิกถอน 1";
+    stage = "Shift+คลิกถอนครึ่งกอง";
+    const half = Math.ceil((await b.eval("__upclass.storage().current.stacks.reduce((a, s) => (s.slot < a.slot ? s : a)).qty")) / 2);
     await clickSel(b, STA.firstStored, 8);
-    await waitFor("ถอน 1 ชิ้น", async () => ((await bagOf(b)).jelly === 1 ? true : undefined), 5_000);
+    await waitFor("ถอนครึ่งกอง", async () => ((await bagOf(b)).jelly === half ? true : undefined), 5_000);
     const st2 = await storageNow(b);
-    const one = (await bagOf(b)).jelly === 1 && st2.jelly === st1.jelly - 1;
+    const one = (await bagOf(b)).jelly === half && st2.jelly === st1.jelly - half;
 
     stage = "Esc ปิดหน้าต่าง แล้วรีโหลด ข";
     await b.key("Escape");
@@ -2803,7 +2804,7 @@ async function stepStorage(b, a, toTown = async () => {}) {
     await sleep(800);
     await openClerk(b, "ข หลังรีโหลด");
     const st3 = await storageNow(b);
-    const kept = st3.jelly === st2.jelly && st3.used === st2.used && (await bagOf(b)).jelly === 1;
+    const kept = st3.jelly === st2.jelly && st3.used === st2.used && (await bagOf(b)).jelly === half;
     await b.shot("08k-after-reload");
 
     stage = "ก เปิดคลังของตัวเองพร้อมกัน";
