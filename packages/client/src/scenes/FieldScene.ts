@@ -1519,11 +1519,11 @@ export class FieldScene extends Phaser.Scene {
       const rest = this.coverRest(coverage !== undefined && coverage >= 1);
       if (this.arrival.tick(this.link.status, map ? mapNameOf(map) : undefined, coverage, this.world.artBytesAt?.(), maxMs, rest, map || undefined)) {
         this.arrival = undefined;
-        PathUI.mount(this);PathFX.reset(this);
         // (G9.77) จอแรกปิดแล้ว: จบช่วงกันโดนตอนเข้าเกม (ห้องทุ่งเท่านั้น)
         this.link.sendArrived?.();
         // (G7.115) ภาพหน้าต่างที่ยังไม่รีบ (พื้นหลังหน้าตัวละคร) โหลดตอนว่างหลังจอแรกปิด
         this.hud.arrived?.();
+        PathUI.mount(this);PathFX.reset(this);
       }
     }
     // (G9.78) จอโหลดขึ้นอยู่ (เข้าเกม/เปลี่ยนแมพ): ภาพแมพโหลดเฉพาะของในจอที่จุดมาถึง ของรอบจอรอจนจอเปิด
