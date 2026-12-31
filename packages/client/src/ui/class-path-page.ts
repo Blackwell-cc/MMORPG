@@ -3,7 +3,8 @@
 // (G5.88) ทุกอาชีพใช้ผังเดียวกับหน้าสกิล มีปุ่มเลือกเฉพาะเมื่อเปิดผ่านหน้าเปลี่ยนอาชีพ
 // ส่ง C2S.changeJob ตัวเดิม (changeFirstClass) เซิร์ฟเวอร์ตัดสินผล · กรอบ ปุ่ม ฟอนต์ของหน้าเส้นทางอาชีพเดิม (CareerDialog · .wc-sheet)
 import type { ChangeJobResult } from "@upclass/shared";
-import type { FirstClass } from "@upclass/shared/data/novice.ts";
+import { CLASS_PROFILES, type FirstClass } from "@upclass/shared/data/novice.ts";
+import { CLASS_KITS } from "@upclass/shared/data/items.ts";
 import { ClericCareer } from "./cleric-career.ts";
 import { MAGE_CAREER_PICTURES, MageCareer } from "./mage-career.ts";
 import { ASSASSIN_CAREER_PICTURES, AssassinCareer } from "./assassin-career.ts";
@@ -19,6 +20,9 @@ import { afterCover } from "../art/ui/board-picture.ts";
 import { worldArtUrl } from "../art/world/assets.ts";
 import { SKILL_RESET_NOTICE, changeJobText, choicePreview, confirmClassText } from "../logic/novice-choice.ts";
 import { CHOOSE_NOTE, IN_DEVELOPMENT, NOT_OPEN_MAP, type ChooseState, type PathClass } from "../logic/class-path.ts";
+import { itemIcon } from "./item-icon.ts";
+import logo from "../art/brand/upclass-online-poster-match.webp";
+import "./class-path-spotlight.css";
 
 export interface ClassPathDeps extends CareerContext {
   paths(): PathClass[];
@@ -37,6 +41,21 @@ const art = (import.meta.env?.BASE_URL ?? "/") + "art/";
 /** ภาพที่มีอยู่แล้วของหน้าเส้นทางอาชีพเดิม */
 // (G9.100) ภาพตัวฐาน Warrior: ที่อยู่เดียวกับหน้าเกม (WORLD_ART.idle) ไบต์เดียวกับ v109-base.png เดิม = ได้จากแคช ไม่โหลดซ้ำ
 const PORTRAIT: Partial<Record<FirstClass, string>> = { warrior: worldArtUrl("idle"), archer: art + "archer-career/archer.webp", mage: art + "mage-career/mage.webp", cleric: art + "cleric-career/cleric.webp", assassin: art + "assassin-career/assassin.webp" };
+const SPOTLIGHT: Record<FirstClass, { role: string; weapon: string; strengths: string[]; crest: number }> = {
+  warrior: { role: "แนวหน้า · โจมตีระยะประชิด", weapon: "ดาบและโล่", strengths: ["รับมือศัตรูหลายตัวด้วยการกวาดดาบ", "ตั้งโล่รับแรงโจมตีและขัดจังหวะศัตรู", "STR เพิ่มพลังโจมตี · VIT เพิ่มความอึด"], crest: 2 },
+  archer: { role: "โจมตีกายภาพระยะไกล", weapon: "ธนูและซองลูกศร", strengths: ["รักษาระยะและโจมตีจากพื้นที่ปลอดภัย", "ยิงหลายเป้าหมายและเจาะแนวศัตรู", "DEX เพิ่มพลังโจมตี · AGI เพิ่มความเร็ว"], crest: 0 },
+  mage: { role: "โจมตีเวทระยะไกล", weapon: "คทาและตำราเวท", strengths: ["ควบคุมไฟ น้ำแข็ง สายฟ้า และดิน", "เวทโจมตีพื้นที่และควบคุมจังหวะการต่อสู้", "INT เพิ่มพลังเวท · DEX ช่วยร่ายเร็วขึ้น"], crest: 4 },
+  assassin: { role: "โจมตีระยะประชิดอย่างรวดเร็ว", weapon: "มีดหลักและมีดรอง", strengths: ["โจมตีต่อเนื่องด้วยมีดคู่", "คล่องตัว หลบหลีก และทำคริติคอลได้ดี", "AGI เพิ่มพลังโจมตี · LUK เสริมคริติคอล"], crest: 8 },
+  cleric: { role: "เวทแสง · สนับสนุนปาร์ตี้", weapon: "คทาและตำราเวท", strengths: ["โจมตีด้วยเวทสุริยันและแสงพิพากษา", "พลังเวทและความอึดเหมาะกับสายสนับสนุน", "INT เพิ่มพลังเวท · VIT เพิ่ม HP และการป้องกัน"], crest: 3 },
+};
+
+function classCrest(parent: HTMLElement, job: FirstClass) {
+  const mark = el("span", "cp-crest", parent);
+  mark.setAttribute("aria-hidden", "true");
+  const index = SPOTLIGHT[job].crest;
+  mark.style.backgroundPosition = `${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 50}%`;
+  itemIcon(CLASS_KITS[job]?.[0]?.[1], mark, 34);
+}
 /** C17 ใน data/Town/trainer.md คำต่อคำ: ระหว่างรอผลจากเซิร์ฟเวอร์ */
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
 /** (G5.117) เน็ตหลุดหรือคำตอบหาย: ครบเวลานี้ปุ่มกลับมา · กดซ้ำได้ เซิร์ฟเวอร์ไม่เปลี่ยนอาชีพซ้ำ */
@@ -56,6 +75,14 @@ export function warmClassPath(): void {
       const img = new Image();
       kept.push(img);
       img.src = url;
+      return img.decode().catch(() => undefined);
+    });
+  }
+  for (const job of Object.keys(SPOTLIGHT)) {
+    afterCover(() => {
+      const img = new Image();
+      kept.push(img);
+      img.src = `${art}class-spotlight/${job}.webp`;
       return img.decode().catch(() => undefined);
     });
   }
@@ -129,12 +156,18 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   private picked: PathClass | undefined;
   /** ปุ่มเลือกของหน้าข้อความ (อาชีพที่ยังไม่มีแผนผังภาพ) */
   private textSlot: ChooseSlot | undefined;
+  private spotlightSlot: ChooseSlot | undefined;
   /** แผนผังภาพ สร้างครั้งแรกที่เปิด */
   private readonly careers: Partial<Record<FirstClass, WarriorCareer | ArcherCareer | MageCareer | AssassinCareer | ClericCareer>> = {};
 
   constructor(host: HTMLElement, private readonly deps: ClassPathDeps) {
     // หน้าต่างนี้อยู่ใต้ body ตรง ๆ (ไม่ได้อยู่ในหน้าสกิลที่ตั้งฟอนต์ไว้): ครอบด้วยกล่องที่ตั้งฟอนต์ของเกม
     super(el("div", "cp-host", host), deps, "เส้นทางอาชีพ");
+    this.content.closest(".wc-dialog")?.classList.add("cp-spotlight");
+    const brand = el("img", "cp-brand", this.title.parentElement!);
+    brand.src = logo;
+    brand.alt = "UPCLASS Online";
+    this.title.before(brand);
     if (!host.querySelector("style.cp-theme")) el("style", "cp-theme", host).textContent = style;
     addEventListener("resize", () => {
       this.layout();
@@ -184,6 +217,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     this.confirming = undefined;
     this.error = "";
     this.textSlot = undefined;
+    this.spotlightSlot = undefined;
     this.picked = job;
     career.open();
   }
@@ -193,6 +227,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     super.close();
     this.confirming = undefined;
     this.textSlot = undefined;
+    this.spotlightSlot = undefined;
     this.picked = undefined;
   }
 
@@ -200,31 +235,74 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     this.current = undefined;
     this.confirming = undefined;
     this.textSlot = undefined;
-    this.picked = undefined;
-    this.title.textContent = "เส้นทางอาชีพ";
-    this.foot("กดอาชีพเพื่อดูสายถัดไปก่อนตัดสินใจ · " + NOT_OPEN_MAP, "ปิด", true);
+    this.error = "";
+    const paths = this.deps.paths();
+    const job = paths.find(p => p.id === focus) ?? paths.find(p => p.id === this.deps.growth()?.jobId) ?? paths[0];
+    this.picked = job;
+    this.spotlightSlot = undefined;
+    this.title.textContent = "เลือกเส้นทางอาชีพ";
+    this.foot(NOT_OPEN_MAP, "ปิด", true);
     this.content.replaceChildren();
-    const map = el("div", "cp-map", this.content);
-    const novice = el("article", "cp-novice", map);
-    novice.dataset.career = "novice";
+    if (!job) return;
+    const map = el("div", "cp-showcase", this.content);
+    const list = el("nav", "cp-select-list", map);
+    list.setAttribute("aria-label", "อาชีพที่เลือกได้");
+    for (const path of paths) {
+      const card = el("article", "cp-class", list);
+      card.dataset.career = path.id;
+      const choose = button(card, "", () => { if (!this.waiting) this.map(path.id); });
+      choose.dataset.noviceJob = path.id;
+      choose.setAttribute("aria-pressed", String(path.id === job.id));
+      choose.setAttribute("aria-label", path.name + " " + path.english);
+      classCrest(choose, path.id);
+      face(choose, path.id, path.english);
+      const label = el("span", "cp-class-name", choose);
+      el("small", "", label).textContent = path.english.toUpperCase();
+      el("strong", "", label).textContent = path.name;
+    }
+    const stage = el("section", "cp-stage", map);
+    stage.dataset.career = job.id;
+    stage.style.backgroundImage = `url("${art}class-spotlight/${job.id}.webp")`;
+    face(stage, job.id, job.english);
+    const novice = el("div", "cp-current", stage);
     const me = this.deps.portrait?.();
     if (me) face(novice, "novice", "Novice", me);
-    el("small", "", novice).textContent = "NOVICE";
-    el("h3", "", novice).textContent = "Novice";
-    el("p", "", novice).textContent = this.deps.growth()?.jobId === "novice" ? "อาชีพปัจจุบัน" : "อาชีพเริ่มต้น";
-    const list = el("div", "cp-classes", map);
-    for (const job of this.deps.paths()) {
-      const card = el("article", "cp-class", list);
-      card.dataset.career = job.id;
-      face(card, job.id, job.english);
-      const text = el("div", "cp-text", card);
-      el("small", "", text).textContent = job.english.toUpperCase();
-      el("h3", "", text).textContent = job.name;
-      el("p", "", text).textContent = job.text ?? IN_DEVELOPMENT;
-      const view = button(card, "ดูสายถัดไป  ›", () => this.pick(job));
-      view.setAttribute("aria-label", "ดูสายถัดไปของ " + job.name);
+    const current = this.deps.growth()?.jobId;
+    const player = this.deps.player();
+    el("span", "", novice).textContent = `${current === "novice" ? "Novice" : paths.find(p => p.id === current)?.english ?? ""} · Lv. ${player?.level ?? 1} · Job Lv. ${this.deps.growth()?.jobLevel ?? 1}`;
+    const panel = el("section", "cp-summary", map);
+    const summary = el("div", "cp-summary-content", panel);
+    const profile = SPOTLIGHT[job.id];
+    const heading = el("div", "cp-hero-heading", summary);
+    classCrest(heading, job.id);
+    const name = el("div", "", heading);
+    el("h3", "", name).textContent = job.name;
+    el("strong", "", name).textContent = job.english;
+    el("p", "cp-story", summary).textContent = job.text ?? IN_DEVELOPMENT;
+    const role = el("div", "cp-fact", summary);
+    el("b", "", role).textContent = "บทบาท";
+    el("span", "", role).textContent = profile.role;
+    const gear = el("div", "cp-fact", summary);
+    el("b", "", gear).textContent = "อุปกรณ์หลัก";
+    el("span", "", gear).textContent = profile.weapon;
+    const icons = el("span", "cp-gear-icons", gear);
+    for (const [slot, id] of CLASS_KITS[job.id] ?? []) {
+      if (slot === "right-hand" || slot === "left-hand") itemIcon(id, icons, 42);
     }
-    const target = map.querySelector<HTMLButtonElement>('[data-career="' + (focus ?? "warrior") + '"] button');
+    el("h4", "cp-strength-title", summary).textContent = "จุดเด่นของอาชีพ";
+    const strengths = el("ul", "cp-strengths", summary);
+    for (const strength of profile.strengths) el("li", "", strengths).textContent = strength;
+    const bonus = Object.entries(CLASS_PROFILES[job.id].bonus).map(([stat, value]) => `${stat.toUpperCase()} +${value}`).join(" · ");
+    el("p", "cp-bonus", summary).textContent = `โบนัสถาวร · ${bonus}`;
+    const controls = el("div", "cp-controls", panel);
+    const status = el("p", "cp-choice-status", controls);
+    status.setAttribute("role", "status");
+    const preview = el("small", "cp-choice-preview", controls);
+    const actions = el("div", "cp-choice-actions", controls);
+    el("p", "cp-one-time", controls).textContent = "เลือกอาชีพได้ครั้งเดียว";
+    this.spotlightSlot = { note: message => { status.textContent = message; }, preview, actions };
+    this.drawSlot(this.spotlightSlot);
+    const target = map.querySelector<HTMLButtonElement>('[data-career="' + job.id + '"] button');
     target?.focus({ preventScroll: true });
   }
 
@@ -283,6 +361,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
   /** วาดปุ่มเลือกของหน้าที่เปิดอยู่ใหม่ */
   private redraw() {
     if (this.career) this.career.drawChoose();
+    else if (this.isOpen && this.spotlightSlot) this.drawSlot(this.spotlightSlot);
     else if (this.isOpen && this.textSlot) this.drawSlot(this.textSlot);
   }
 
@@ -293,7 +372,16 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     const { actions } = slot;
     actions.replaceChildren();
     const state = this.deps.state();
-    slot.preview.textContent = state === "classed" ? "" : "หลังเลือก: " + this.preview(job.id).replaceAll("\n", " · ");
+    const spotlight = slot === this.spotlightSlot;
+    slot.preview.textContent = state === "classed" || (spotlight && this.confirming !== job.id) ? "" : "หลังเลือก: " + this.preview(job.id).replaceAll("\n", " · ");
+    if (spotlight) {
+      if (this.confirming !== job.id) {
+        const view = button(actions, "ดูรายละเอียดอาชีพ ›", () => this.pick(job));
+        view.classList.add("cp-detail-action");
+        view.disabled = this.waiting;
+      }
+      for (const choice of this.content.querySelectorAll<HTMLButtonElement>("[data-novice-job]")) choice.disabled = this.waiting;
+    }
     slot.note(this.error);
     if (this.waiting) return slot.note(CHECKING);
     if (state === "trainer") {
@@ -303,13 +391,13 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     }
     if (state !== "ready") {
       slot.note(CHOOSE_NOTE[state]);
-      button(actions, "เลือกอาชีพนี้", () => {}).disabled = true;
+      button(actions, spotlight ? "ยืนยันเปลี่ยนอาชีพ" : "เลือกอาชีพนี้", () => {}).disabled = true;
       return;
     }
     if (this.confirming !== job.id) {
       // (G5.108) แต้มสกิลรีเซ็ตและได้คืนครบ บอกตั้งแต่ก่อนกดเลือก
       if (!this.error) slot.note(SKILL_RESET_NOTICE);
-      button(actions, "เลือกอาชีพนี้", () => { this.error = ""; this.confirming = job.id; this.redraw(); }).classList.add("cp-go");
+      button(actions, spotlight ? "ยืนยันเปลี่ยนอาชีพ" : "เลือกอาชีพนี้", () => { this.error = ""; this.confirming = job.id; this.redraw(); }).classList.add("cp-go");
       return;
     }
     slot.note(confirmClassText(job.name));
