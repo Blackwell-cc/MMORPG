@@ -46,7 +46,7 @@ import { makeRoom, watch, until, newRequestId,metTrainer } from "./helpers.ts";
 interface PreviewSource { level: number; jobId: string; stats: StatBlock; skillRanks: Readonly<Record<string, number>>; combat: CombatStatsView; gear?: GearStats }
 interface ClientPreview {
   previewInSync(src: PreviewSource): boolean;
-  statPreview(src: PreviewSource, add: Partial<Record<StatId, number>>): { key: string; delta: number }[];
+  statPreview(src: PreviewSource, add: Partial<Record<StatId, number>>): { key: string; delta: number; unused?: string }[];
 }
 interface ClientPlan {
   capStats(shown: StatBlock, sight?: number, worn?: Partial<StatBlock>): StatBlock;
