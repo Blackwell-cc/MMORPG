@@ -15,6 +15,8 @@ export const MONSTER_PANEL_IDLE_MS = 5000;
 export const MONSTER_PANEL_RANGE = 900;
 /** ผลธาตุของสกิลค้างไว้นานเท่านี้ ลูกธนู/ตีปกติที่ตามมาไม่ลบผลนั้นทันที */
 const EDGE_HOLD_MS = 4000;
+/** (G12.35) สู้บอสอยู่: ท่าวงกว้างที่โดนมอนเล็กข้าง ๆ ไม่แย่งกรอบเลือดบอส จนกว่าจะไม่ได้ตีบอสนานเท่านี้ */
+export const BOSS_PANEL_HOLD_MS = 3000;
 /**
  * ขนาดกรอบในหน่วยแบบ (คูณ --t ของ HUD)
  * (G15.37 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) เล็กลงเพราะบังตอนเล่น: 300×80 = 60% ของพื้นที่เดิม 420×96
@@ -113,9 +115,13 @@ export class MonsterPanelTracker {
   private lastFight = -Infinity;
   private result: { id: string; edge: "strong" | "weak" | "normal"; attack?: AttackElement; at: number } | undefined;
 
-  /** own = ฮิตนี้มาจากการกระทำของเรา (ActionEvent ที่ actorId = เรา) */
-  hit(e: Pick<HitEvent, "targetId" | "targetKind" | "element">, now: number, own: boolean): void {
+  private boss: { id: string; at: number } | undefined;
+
+  /** own = ฮิตนี้มาจากการกระทำของเรา (ActionEvent ที่ actorId = เรา) · boss = ตัวที่โดนเป็นบอส */
+  hit(e: Pick<HitEvent, "targetId" | "targetKind" | "element">, now: number, own: boolean, boss = false): void {
     if (e.targetKind !== "monster" || !own) return;
+    if (boss) this.boss = { id: e.targetId, at: now };
+    else if (this.boss && this.focus === this.boss.id && now - this.boss.at < BOSS_PANEL_HOLD_MS) return;
     this.focus = e.targetId;
     this.lastFight = now;
     if (e.element) this.result = { id: e.targetId, edge: e.element.edge, attack: e.element.attack, at: now };

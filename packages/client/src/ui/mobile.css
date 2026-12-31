@@ -100,13 +100,16 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .mp-weak .mp-w{color:#9be37f}
 .touch-ui .mp-resist .mp-w{color:#ffb28a}
 .touch-ui .mp-hp{grid-area:2/1/3/3}
-.touch-ui .mp-num{font-size:calc(12px*var(--tk));line-height:calc(12px*var(--tk))}
+/* (G12.35) ตัวเลขอยู่เหนือเส้นโล่: เลือดบอสหกหลักเคยถูกเส้นโล่ทับครึ่งล่าง */
+.touch-ui .mp-num{z-index:2;font-size:calc(12px*var(--tk));line-height:calc(12px*var(--tk))}
 .touch-ui .mp-gap{font-size:calc(11px*var(--tk));line-height:calc(12px*var(--tk))}
 .touch-ui .mp-gap em{display:none}
 .touch-ui .mp-sh{grid-area:2/1/3/3;align-self:end;z-index:1;height:3px;border:0;background:none}
 /* จอแคบ: คำว่าแพ้และต้านเหลือลูกศรขึ้นลง ชื่อมอนจึงเต็ม */
 .touch-ui .mpanel{container-type:inline-size}
 @container (max-width:185px){.touch-ui .mpanel .mp-w{font-size:0}.touch-ui .mpanel .mp-w::before{font-size:10px}.touch-ui .mp-weak .mp-w::before{content:"▲"}.touch-ui .mp-resist .mp-w::before{content:"▼"}.touch-ui .mpanel .mp-me{display:none}}
+/* (G12.35) ชื่อยาวแบบบอสใช้ลูกศรแม้แถบกว้างกว่านั้น */
+.touch-ui .mpanel[data-long] .mp-w{font-size:0}.touch-ui .mpanel[data-long] .mp-w::before{font-size:10px}.touch-ui .mpanel[data-long] .mp-weak .mp-w::before{content:"▲"}.touch-ui .mpanel[data-long] .mp-resist .mp-w::before{content:"▼"}.touch-ui .mpanel[data-long] .mp-me{display:none}
 /* ผลหุ่นวัดดาเมจ: ที่เดียวกับแถบมอน */
 .touch-ui .dpanel{width:var(--mpw);height:var(--mph);padding:0 8px;border-width:1.5px;border-radius:9px;background:#102b2de0;grid-template-rows:none;align-items:center}
 .touch-ui .dp-head{display:none}
@@ -792,7 +795,9 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .frevive-wait .frevive-message b{font-size:19px}
 .touch-ui .frevive-bar{height:14px;margin-top:7px}
 .touch-ui .frevive-buttons{padding:8px;gap:8px}
-.touch-ui .frevive-btn{height:56px;font-size:16px}
+/* (G12.35) จอตั้งแคบ: ปุ่มสูงตามข้อความ รูปเล็กลง ข้อความชุบชีวิตตนเองจึงไม่ล้นปุ่ม */
+.touch-ui .frevive-btn{height:auto;gap:6px;padding:5px 6px;font-size:16px}
+.touch-ui .frevive-btn img{width:36px;height:36px}
 .touch-ui .frevive-btn small{font-size:13px}
 /* (G15.67) จอนอนเตี้ย: ข้อความซ้าย ปุ่มขวา หัวหน้าต่างและปุ่มอยู่ในจอครบ · ยาวผิดปกติเลื่อนในหน้าต่างได้ · ข้อความแจ้งอยู่ใต้หน้าต่าง */
 .touch-ui .frevive{max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 16px);overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y}
