@@ -256,6 +256,7 @@ export const TH = {
     autoKeepUnit: "ชิ้น",
     autoNoteLocked: "ข้ามของที่ล็อกไว้เสมอ",
     autoNoteSaved: "บันทึกในเครื่องนี้",
+    autoNoteAccount: "บันทึกไว้ในบัญชีของคุณ",
     autoNone: "ไม่มีของที่ตรงเงื่อนไข",
     search: "ค้นหาไอเทม...",
     sort: { shop: "ลำดับในร้าน", recent: "ขายล่าสุด", price: "ราคาสูงสุด", qty: "จำนวนมากสุด", name: "ชื่อ ก–ฮ" } as Record<string, string>,

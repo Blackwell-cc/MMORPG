@@ -1,3 +1,4 @@
+import { AUTO_FLAGS, AUTO_RADIUS } from "@upclass/shared/player-settings.ts";
 import { FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { autoStopWeight, bagWeight } from "@upclass/shared/rules/bag-weight.ts";
@@ -85,7 +86,7 @@ export const AUTO_DEFAULT: AutoChoice = {
   follow: false, leave: true, lootAfter: false, hold: false,
 };
 /** ระยะล่าที่เลือกได้ (เมตร) */
-export const AUTO_RADIUS = { min: 5, max: 30, step: 5 } as const;
+export { AUTO_RADIUS };
 // ระยะทดลองสำหรับทุ่งใบอ่อน ปรับได้โดยไม่กระทบระยะโจมตีจริง
 export const FIELD_UNITS_PER_METRE = 64;
 /**
@@ -240,7 +241,7 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
     const n = input[k];
     if (typeof n === "number" && n % 5 === 0 && (k === "radius" ? n >= AUTO_RADIUS.min && n <= AUTO_RADIUS.max : n >= 0 && n <= 95)) result[k] = n;
   }
-  for (const k of ["basic","fair","roam","back","loot","gear","follow","leave","lootAfter","hold"] as const) {
+  for (const k of AUTO_FLAGS) {
     if (typeof input[k] === "boolean") result[k] = input[k];
   }
   if (result.hold) result.roam = result.follow = false;

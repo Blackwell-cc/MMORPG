@@ -4,12 +4,14 @@
 // ตะกร้าซื้อคืนเก็บตาม entryId · ตะกร้าซื้อเก็บตาม itemTypeId (ร้านยังไม่มีสินค้า = ว่างเสมอ)
 
 import { equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { cleanSellRule, readJson, SELL_CATEGORIES, SELL_KEEP_MAX, type SellCategory, type SellRule } from "@upclass/shared/player-settings.ts";
 import { bagFitCount, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { SETTING_KEYS } from "./player-storage.ts";
 
 export type ShopTab = "buy" | "sell" | "buyback";
-export type ItemCategory = "use" | "weapon" | "gear" | "material";
+export type ItemCategory = SellCategory;
 export type CategoryFilter = "all" | ItemCategory;
-export const CATEGORIES: readonly ItemCategory[] = ["use", "weapon", "gear", "material"];
+export const CATEGORIES: readonly ItemCategory[] = SELL_CATEGORIES;
 
 /**
  * หมวดของไอเทมจากคำนำหน้ารหัส (ITEM_TYPES ยังไม่มีหมวด) · mat. = วัตถุดิบ · use./potion./food./revive./ticket. = ของใช้
@@ -204,27 +206,15 @@ export function cartRequestLines(cart: Cart, sources: readonly CartSource[]): Ar
 
 // ---------- เลือกอัตโนมัติ ----------
 
-/** เงื่อนไขของผู้เล่น (เก็บในเครื่องนี้) · หมวดที่ให้เลือก และเก็บไว้ชนิดละกี่ชิ้น */
-export interface AutoRule {
-  categories: ItemCategory[];
-  keep: number;
-}
-
-export const AUTO_RULE_KEY = "upclass.shopAuto";
-export const AUTO_DEFAULT: AutoRule = { categories: ["material"], keep: 0 };
-export const AUTO_KEEP_MAX = 999;
+/** เงื่อนไขของผู้เล่น (G15.70 อยู่กับบัญชี) · หมวดที่ให้เลือก และเก็บไว้ชนิดละกี่ชิ้น */
+export type AutoRule = SellRule;
+export const AUTO_RULE_KEY = SETTING_KEYS.sellRule;
+export const AUTO_DEFAULT: AutoRule = cleanSellRule(undefined);
+export const AUTO_KEEP_MAX = SELL_KEEP_MAX;
 
 /** อ่านเงื่อนไขที่เก็บไว้ อ่านไม่ได้ = ค่าเริ่ม (วัตถุดิบ ไม่เก็บไว้) */
 export function parseAutoRule(raw: string | null | undefined): AutoRule {
-  if (!raw) return { ...AUTO_DEFAULT, categories: [...AUTO_DEFAULT.categories] };
-  try {
-    const v = JSON.parse(raw) as { categories?: unknown; keep?: unknown };
-    const categories = Array.isArray(v.categories) ? CATEGORIES.filter((c) => (v.categories as unknown[]).includes(c)) : [...AUTO_DEFAULT.categories];
-    const keep = typeof v.keep === "number" && Number.isFinite(v.keep) ? Math.min(AUTO_KEEP_MAX, Math.max(0, Math.floor(v.keep))) : 0;
-    return { categories, keep };
-  } catch {
-    return { ...AUTO_DEFAULT, categories: [...AUTO_DEFAULT.categories] };
-  }
+  return cleanSellRule(readJson(raw));
 }
 
 export function formatAutoRule(rule: AutoRule): string {

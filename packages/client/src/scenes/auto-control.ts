@@ -31,7 +31,8 @@ import { collisionFor, layoutFor } from "../logic/map-collision.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { huntRing, ringOnView, type HuntRing } from "../logic/hunt-ring.ts";
 import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
-import { loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
+import { autoKey, loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
+import { playerStorage, settingsSync } from "../logic/player-storage.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { handWords } from "../logic/touch-mode.ts";
 import { dropClaim, dropHidden } from "../logic/world-rules.ts";
@@ -142,13 +143,13 @@ export class AutoControl {
   // (G12.15) ค่าในเกมเปลี่ยนทันที · เขียนลงเครื่องเมื่อเลิกขยับราว 200 ms (ลากแถบเลื่อนไม่เขียนทุกพิกเซล)
   private readonly saver = new SaveSoon<{mapId:string; config:AutoChoice; types?:readonly string[] | undefined}>(({mapId, config, types}) => this.save(mapId, config, types));
   private save(mapId:string, config:AutoChoice, types?:readonly string[]) {
-    try { saveAuto(localStorage, playerSlot(), mapId, config, types); }
+    try { saveAuto(playerStorage, playerSlot(), mapId, config, types); }
     catch { this.host.hud.notice("ใช้การตั้งค่าได้เฉพาะหน้านี้", "info"); }
   }
   /** (G18.73) มอนที่ติ๊กไว้ของแมพนี้ (อ่านอย่างเดียว) */
   private saved(mapId:string):unknown {
     this.saver.flush();
-    try { return savedTargets(localStorage, playerSlot(), mapId); }
+    try { return savedTargets(playerStorage, playerSlot(), mapId); }
     catch { return null; }
   }
   /** keep (G12.24) = ใช้จริงในแมพนี้: ยังไม่มีชุดรวม บันทึกทันที แมพถัดไปจึงได้ชุดเดียวกันแม้ผู้เล่นไม่แก้อะไร */
@@ -157,7 +158,7 @@ export class AutoControl {
     this.types = types;
     this.configMap = mapId;
     try {
-      const { config, fresh } = loadAuto(localStorage, playerSlot(), mapId, types, FIRST_MAP.id);
+      const { config, fresh } = loadAuto(playerStorage, playerSlot(), mapId, types, FIRST_MAP.id);
       this.config = config;
       if (keep && fresh) this.save(mapId, config, this.allTypes());
     }
@@ -189,6 +190,11 @@ export class AutoControl {
     this.range = new AutoRangeBar(el);
     this.load(FIRST_MAP.id, [...FIELD_MONSTER_TYPE_IDS, ...bossTypesOf(FIRST_MAP.id)]);
     host.hud.onAuto?.(settings => this.toggle(settings));
+    // (G15.70) ปรับแล้วรีเฟรช ปิดหน้า หรือเปลี่ยนตัวละครภายใน 200 ms: เดิมค่าที่หน่วงไว้หายทั้งก้อน
+    this.offs = [
+      settingsSync.beforeFlush(() => this.saver.flush()),
+      playerStorage.onApplied(autoKey(playerSlot()), () => this.load(this.configMap, this.types)),
+    ];
   }
   get active() { return !!this.run; }
   /** (G2.15) ปุ่ม Z = กดปุ่ม AUTO (เริ่ม/หยุด ไม่เปิดหน้าตั้งค่า) */
@@ -433,8 +439,10 @@ export class AutoControl {
     }
     this.stop("ขาดการเชื่อมต่อ");
   }
+  private readonly offs: readonly (() => void)[];
   destroy() {
     this.saver.flush();
+    for (const off of this.offs) off();
     this.win.destroy();
     this.range.destroy();
     this.run = undefined;
