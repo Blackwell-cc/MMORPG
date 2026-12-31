@@ -18,6 +18,15 @@ export function vineMonster(s){
 export function profile(s){
   s=s.replaceAll('\r\n','\n')
   s=sub(s,'id: "archer.pierce"','id: "archer.drakeFang"')
+  for(const passive of ['sight','mark','quiver']){
+    const head=s.split('id:"archer.'+passive+'"')[1].split('startRank:0')[0]
+    if(head.length>125)throw Error('Review Archer prerequisite '+passive)
+    s=sub(s,head+'startRank:0',head+'startRank:5')
+  }
+  s=sub(s,'id:"archer.burst", codexId:"burst", name:"เพลิงส่งท้าย"','id:"archer.drakeSeal", codexId:"burst", name:"ปลดผนึกมังกร"')
+  s=sub(s,'startRank:0, maxRank:burstSeconds.length','startRank:5, maxRank:burstSeconds.length')
+  s=sub(s,'mpCost:8, inGame:true,\n} as const satisfies SkillDef;\nexport const burstDurationMs','mpCost:35, inGame:true,\n} as const satisfies SkillDef;\nexport const burstDurationMs')
+  s=sub(s,'cooldownMs:16_000, basicBonusPct','cooldownMs:30_000, basicBonusPct')
   // Disposable trial build: pre-learn the prerequisites from G5.135.
   s=sub(s,'startRank:0, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}', 'startRank:5, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}')
   for(const [a,b] of [
@@ -232,6 +241,7 @@ export function room(s){
     }
     if (emberPct && hit.damage>0)`]
   ])s=sub(s,from,to)
+  s=sharedRoom(s)
   return 'import * as Fang from '+JSON.stringify(new URL('./rules.mjs',import.meta.url).href)+';\n'+s
 }
 
@@ -296,5 +306,53 @@ export function rootRoom(s){
       }
     }
     if (hit.damage > 0 && !group && h.cast.dewEvery`)
+  return s
+}
+
+function sharedRoom(s){
+  s=sub(s,'override messages = guardArrivalMessages({',`override messages = guardArrivalMessages({
+    drakeLegacy:(client:Client,msg)=>{
+      const rt=this.runtimes.get(client.sessionId)
+      if(!rt?.state.archerTrial || !["eye","pierce"].includes(msg?.key) || !Fang.trialRank(msg.rank))return
+      if(msg.key==="pierce" && this.sharedRanks(rt).eye<5)return
+      rt.drakeLegacy={...rt.drakeLegacy,[msg.key]:msg.rank}
+      const ranks=this.sharedRanks(rt)
+      if(!ranks.pierce)rt.scaleBreak=0
+      client.send("drakeLegacy",ranks)
+    },`)
+  s=sub(s,'  private castRoots(',`  private sharedRanks(rt){
+    const rank=skill=>this.skillRank(rt,skill.id)
+    return Fang.sharedRanks(rt.drakeLegacy,[this.skillRank(rt,"archer.sight"),rank(MARK),rank(PULSE)],
+      [rank(PIERCE),rank(BRAND),rank(THORNS)],
+      [rt.drakeRank??5,Fang.bloodRank(rank(BRAND),rank(EMBER),rt.drakeBlood),
+       Fang.scaleRank(rank(THORNS),rank(DEW),rt.drakeScales)])
+  }
+  private castRoots(`)
+  s=sub(s,'const fire = msg.skillId === BURST.id;',`const fire = msg.skillId === BURST.id;
+      if(fire&&(!this.sharedRanks(rt).seal||this.duels.get(rt)))return this.reject(client,msg.requestId,"not-learned");`)
+  s=sub(s,'p.burstRank = rank;', 'rt.drakeSeal=Fang.unseal(rank,this.now);')
+  s=sub(s,'p.burstUntil = this.now + burstDurationMs(rank);','client.send("drakeSeal",rt.drakeSeal);')
+  s=sub(s,'rt.state.burstReadyAt = rt.state.burstUntil', 'rt.drakeSeal=undefined;rt.scaleBreak=0;rt.state.burstReadyAt = rt.state.burstUntil')
+  s=sub(s,'const speed = attackRate(speedStats) * stepFactor(p,this.now);',
+    'const speed = attackRate(speedStats) * stepFactor(p,this.now) * (msg.kind==="basic"?1+(Fang.unsealed(rt,this.now)?.speed??0)/100:1);')
+  // Locked arrows cannot miss in this field. Accuracy increases cross-track tolerance
+  // for both swept arrows, without changing flight distance or wall checks.
+  s=sub(s,'const direct=pierceContacts(flight,this.now,targets.values(),this.cfg.sight,skyPath)',`
+      const path=skyPath??{...PIERCE_PATH,shaft:SHAFT,reach:h.beat.reach}
+      const direct=pierceContacts(flight,this.now,targets.values(),this.cfg.sight,
+        {...path,halfWidth:path.halfWidth*(1+this.sharedRanks(rt).eye*.02)})`)
+  s=sub(s,'const basePower = (h.baseDamage',`const shared=rt.state.archerTrial && !(m instanceof DuelTarget) ? this.sharedRanks(rt) : {eye:0,pierce:0}
+    const legacy=Fang.legacyStats(rt,m,this.now,shared)
+    const basePower = (h.baseDamage`)
+  s=sub(s,'attackFactor: power,','attackFactor: power*legacy.atk,')
+  s=sub(s,'criticalChance: (rt.growth.noviceProfile','criticalChance: legacy.crit+(rt.growth.noviceProfile')
+  s=sub(s,'criticalMultiplier: rt.growth.noviceProfile','criticalMultiplier: legacy.critPower+(rt.growth.noviceProfile')
+  s=sub(s,'/ 100 : WARRIOR_COMBAT.criticalMultiplier,','/ 100 : WARRIOR_COMBAT.criticalMultiplier),')
+  s=sub(s,'m.spawnSeq,power * arrowScale','m.spawnSeq,power * legacy.atk * arrowScale')
+  s=sub(s,'(rt.growth.noviceProfile || m instanceof OakBrain) && damage > 0','(rt.growth.noviceProfile || m instanceof OakBrain || legacy.pen) && damage > 0')
+  s=sub(s,'monsterArmorFactor(m.def.level ?? 1, pen,','monsterArmorFactor(m.def.level ?? 1, pen+legacy.pen,')
+  s=sub(s,'if (emberPct && hit.damage>0)',`if(rt.state.archerTrial&&!immune&&!group&&!(m instanceof DuelTarget))
+      Fang.legacyHit(rt,m,this.now,hit,h.cast,h.move.moveId===ARCHER_BASIC.moveId,shared.pierce,legacy.critPower)
+    if (emberPct && hit.damage>0)`)
   return s
 }

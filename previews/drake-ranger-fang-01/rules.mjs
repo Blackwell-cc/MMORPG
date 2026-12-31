@@ -198,3 +198,43 @@ export function rootBeat(owner,m,spawn,now,index,stats){
   const burst=index===3&&stacks(owner,m,now)===3?stats.burst:0
   return {pct:stats.pct+burst,burst}
 }
+
+// Shared line. The isolated loadout learns the level-five prerequisites once.
+// Re-evaluate dependencies when the comparison controls lower a passive.
+export function sharedRanks(choice, base, active, elemental){
+  const eye=base[0]>=5 && active.some(r=>r>=5) ? (choice?.eye??5) : 0
+  const pierce=base[1]>=5 && eye===5 ? (choice?.pierce??5) : 0
+  const seal=base[2]>=5 && elemental.some(r=>r>=5) ? 5 : 0
+  return {eye,pierce,seal}
+}
+export function unseal(rank,now){
+  if(!trialRank(rank)||!rank)return
+  return {until:now+(7+rank)*1000,atk:5+3*rank,speed:Math.round(2.5+rank*2.5),shots:0}
+}
+export function unsealed(rt,now){
+  return rt.drakeSeal?.until>now ? rt.drakeSeal : undefined
+}
+export function legacyStats(rt,m,now,ranks){
+  const {eye,pierce}=ranks
+  const seal=unsealed(rt,now)
+  return {crit:eye/100,critPower:stacks(rt,m,now)===3?3*eye/100:0,
+    pen:rt.scaleBreak>now?3*pierce:0,atk:1+(seal?.atk??0)/100}
+}
+export function legacyHit(rt,m,now,hit,cast,basic,rank,critPower){
+  if(!hit.damage||hit.dodged)return
+  const seal=unsealed(rt,now)
+  const cracked=!!(hit.huntMark?.bonusPct && rank)
+  const shot=basic && seal && !cast.sealCounted
+  if(shot){
+    cast.sealCounted=true
+    seal.shots=(seal.shots+1)%3
+  }
+  if(cracked)rt.scaleBreak=now+4000
+  const third=shot&&seal.shots===0
+  const eye=hit.critical?Math.round(100*critPower):0
+  if((third||cracked)&&!hit.killed)hit.drakeFang=mark(rt,m,now)
+  if(eye||cracked||shot||hit.huntMark){
+    hit.drakeLegacy={owner:rt.sessionId,x:m.state.x,y:m.state.y,at:now,
+      eye,pen:cracked?rank*3:0,shot:shot?seal.shots||3:0}
+  }
+}

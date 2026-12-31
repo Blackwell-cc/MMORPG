@@ -1,0 +1,91 @@
+// Real local game, fresh test identity. Only inspect state; play through ordinary input.
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+;(async()=>{
+  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+  try{
+    const calm=process.argv.includes('--calm'),errors=[]
+    const p=await b.newPage({viewport:{width:1240,height:790},locale:'th-TH',reducedMotion:calm?'reduce':'no-preference'})
+    p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
+    const snap=name=>p.screenshot({path:path.resolve(process.argv[2],(calm?'calm-':'')+name+'.png')})
+    const slot='drakelegacy'+Date.now().toString(36)
+    await p.goto('http://127.0.0.1:5498/?archer=1&port=2758&slot='+slot+'&skills=2')
+    await p.locator('.nm-root input').fill('Drake'+String(Date.now()).slice(-4))
+    await p.keyboard.press('Enter')
+    await p.waitForFunction(()=>window.__upclassGame?.scene.scenes[0]?.rangedPlayer?.()&&!window.__upclassGame.scene.scenes[0].arrival,null,{timeout:75000})
+    await p.waitForTimeout(1100)
+
+
+    const key=k=>p.keyboard.press(k,{delay:80})
+    const pane=p.frameLocator('#drake-board')
+    p.setDefaultTimeout(7500)
+    const panel=p.locator('#drake-rank')
+    const skill=i=>pane.locator('button.skw-node').nth(i)
+    await skill(11).waitFor()
+    const read=()=>p.evaluate(()=>{
+      const s=window.__upclassGame.scene.scenes[0],p=s.rangedPlayer(),a=s.world.archer
+      return {mp:s.knownMp,cd:p.burstReadyAt-s.serverNow,old:p.burstUntil,count:p.markCount,
+        rank:s.knownSkillRanks?.['archer.drakeSeal'],bar:['archer.drakeVine','archer.drakeRoots','archer.drakeSeal'].map(id=>s.potions.slots.keyOfSkill(id)),
+        marks:[...a.fractures.values()].map(m=>m.count),target:s.rangedLock,period:s.rangedPeriod,...document.querySelector('#drake-rank').dataset}
+    })
+    const init=await read()
+    console.log('init',init)
+    await snap('legacy-board')
+    assert.equal(init.rank,5)
+    assert.deepEqual(init.bar,['7','8','9'])
+    await skill(9).click()
+    await pane.locator('.skw-minus').click()
+    await p.locator('#drake-rank[data-eye="4"][data-pen="0"]').waitFor()
+    await pane.locator('.skw-up').click()
+    await p.locator('#drake-rank[data-eye="5"][data-pen="5"]').waitFor()
+    await skill(10).click()
+    await pane.locator('.skw-minus').click()
+    await p.locator('#drake-rank[data-pen="4"]').waitFor()
+    await pane.locator('.skw-up').click()
+    await p.locator('#drake-rank[data-pen="5"]').waitFor()
+    const buff=skill(11)
+    await buff.click()
+    const drag=async to=>{
+      const a=await buff.boundingBox(),b=await p.locator('.ahud-hit[data-key="'+to+'"]').boundingBox()
+      await p.mouse.move(a.x+18,a.y+18)
+      await p.mouse.down()
+      await p.mouse.move(b.x+14,b.y+14,{steps:10})
+      await p.mouse.up()
+      await pane.getByText('กลับไปใช้ · '+to,{exact:true}).waitFor()
+    }
+    await drag('0')
+    await drag('9')
+    await key('Escape')
+    await p.locator('#drake-board').waitFor({state:'hidden'})
+    await p.mouse.move(437,373)
+    await key('9')
+    await p.waitForTimeout(530)
+    const cast=await read()
+    console.log('cast',cast)
+    await snap('legacy-cast')
+    assert.ok(cast.cd>26000&&cast.mp<=init.mp-30&&!cast.old&&+cast.until>0)
+    await key('9')
+    await key('1')
+    await p.waitForTimeout(2100)
+    console.log('shoot',await read())
+    await snap('legacy-shoot')
+    for(let i=0;i<14;i++){
+      if(+(await read()).breakEnd)break
+      await key('1')
+      await p.waitForTimeout(280)
+    }
+    await p.locator('#drake-rank:not([data-break-end="0"])').waitFor()
+    await snap('legacy-break')
+    const end=await read()
+    assert.ok(+end.breakEnd>0)
+    console.log('end',end)
+    assert.ok(+end.shots>0&&end.marks.includes(3))
+    await p.waitForFunction(()=>{const s=window.__upclassGame.scene.scenes[0];return s.serverNow>+document.querySelector('#drake-rank').dataset.until+1300},null,{timeout:17000})
+    const expired=await read()
+    console.log('expired',expired)
+    assert.ok(expired.cd>0&&expired.period===640)
+    assert.deepEqual(errors,[])
+    console.log('OK')
+  }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
