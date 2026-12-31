@@ -811,7 +811,7 @@
 | G5.160 | Berserker พิโรธหมาป่า | 6 | รอรวม | Codex | [ทุ่งใบอ่อน](coord/berserker-wrath.md) codex/berserker-wrath-08 · previews/berserker-fang-01 เท่านั้น · 29 เทสต์ เจ้าของรับแล้ว 0580c5b5e · ปรับต่อ G5.164 |
 | G5.161 | เปิดห้องพิโรธหมาป่าแล้วโหลดภาพแมพไม่สำเร็จ | 6 | เสร็จ | Codex | G5.160 แก้จุดเชื่อม world.ts หลังคมอัสนีและเพิ่มเทสต์โหลดภาพ |
 | G5.162 | ป้ายตัวละครบังหน้าหมาป่าท่าใหญ่ | 6 | เสร็จ | Codex | G5.160 จัดตำแหน่งเงาและชื่อระหว่างระเบิด |
-| G5.164 | โทสะหมาป่าในแถบบัฟและพิโรธหมาป่า 30 วิ | 6 | กำลังทำ | Codex | codex/berserker-fury-hud · previews/berserker-fang-01 และ previews/warrior-ii-board/skills.js · [บันทึก](coord/berserker-wrath.md) |
+| G5.164 | โทสะหมาป่าในแถบบัฟและพิโรธหมาป่า 30 วิ | 6 | รอรวม | Codex | codex/berserker-fury-hud · previews/berserker-fang-01 และ previews/warrior-ii-board/skills.js · 30 เทสต์ ผ่านแมพในเครื่อง รอรวม G5.11 · [บันทึก](coord/berserker-wrath.md) |
 | G5.147 | ระยะหยุดไล่ตีเกินระยะล็อกของ Berserker | 6 | เสร็จ | Codex | G5.146 เฉพาะห้องคมอัสนี · bolt-patch.mjs |
 | G5.148 | เลขสายฟ้าซ้อนเลขขวานในฝูง | 6 | เสร็จ | Codex | G5.146 เฉพาะห้องคมอัสนี · bolt-fx.js และ bolt-patch.mjs |
 | G5.127 | ผัง Mage ฟีนิกซ์และศิลาอัสนี | 6 | ทำบางส่วน | Codex | [งานและผลตรวจ](coord/mage-phoenix-path.md) codex/mage-phoenix-path · G5.126 G17.23 G17.54 G15.64 · ภาพและฉากใหม่ออนไลน์ 9d51e0d9 คงล็อกเดิม รอตรวจรวม f4b404e7 ตาม G5-c91 |

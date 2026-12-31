@@ -25,6 +25,7 @@ function mountBolt(meter,img,icon,ctx){
  meter.append(row)
 }
 function setStep(n,label){
+ if(typeof showCombo==='function')showCombo(n,label)
  lamp.textContent=label
  for(const [i,p] of [...steps.children].entries()){
   p.style.background=i<n?'#ffdf54':'#311828'

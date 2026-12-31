@@ -1,31 +1,12 @@
 // Action starts, spent fury and damage totals all come from the room.
-let wrathRow,wrathText,eruption
+let eruption
 const clampWrath=v=>Math.min(1,Math.max(v,0))
 function mountWrath(panel,img,tile,c){
  const w=img.naturalWidth/4,h=img.naturalHeight/4
  c.clearRect(0,0,128,128)
  c.drawImage(img,3*w+2,h+2,w-4,h-4,0,0,128,128)
  window.wrathIcon=tile.toDataURL()
- wrathRow=bloodRow.cloneNode(true)
- wrathRow.firstChild.src=window.wrathIcon
- wrathRow.childNodes[1].textContent=' 5 พิโรธหมาป่า'
- wrathText=wrathRow.lastChild
- wrathRow.style.color='#ffe593'
- wrathText.style.color='#fff3cf'
- panel.insertBefore(wrathRow,panel.children[5])
- for(const row of [...panel.children].slice(2)){
-  row.style.paddingTop='1px'
-  row.firstChild.style.width=row.firstChild.style.height='22px'
-  if(row.lastChild.style)row.lastChild.style.lineHeight='23px'
- }
- receipt={n:100,at:Infinity}
-}
-function wrathStatus(n){
- const left=eruption?Math.ceil((eruption.start+wrathMove.cooldownMs-performance.now())/1000):0
- const msg=left>0?'รอ '+left:n===100?'เต็ม':n>=50?'พร้อม':'เก็บ 50'
- if(wrathText.textContent===msg)return
- wrathText.textContent=msg
- wrathRow.style.background=n>=50&&left<=0?'linear-gradient(90deg,#ae200c,#91370c)':''
+ receipt={n:initialFury,at:Infinity}
 }
 export function wrathBegin(e,sid,now){
  if(e.moveId!==wrathId||!e.wrath)return

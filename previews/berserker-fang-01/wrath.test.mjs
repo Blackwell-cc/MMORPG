@@ -17,7 +17,7 @@ test('both prerequisites and 50 fury required, full fury empowers only the erupt
   assert.deepEqual(full.percent,[base.percent[0],base.percent[1]+150])
  }
  assert.deepEqual(wrathMove.beats.map(b=>b.atMs),[650,990])
- assert.equal(wrathMove.cooldownMs,12000)
+ assert.equal(wrathMove.cooldownMs,30000)
 })
 test('initial grant survives load, costs once, credits 10 per hit cast plus 8 per kill',()=>{
  const rt={sessionId:'hero'}
@@ -41,6 +41,14 @@ test('a cast affects ten distinct spawns total, uses current survivors only',()=
  wrathTargets(another,pack.slice(0,3))
  assert.equal(wrathTargets(another,pack.slice(3)).length,7)
 })
+test('server bonuses and buff values cross the same breakpoints after five seconds',()=>{
+ const rt={}
+ primeFury(rt)
+ credit(rt,{cast:{},move:{moveId:'warrior.basic'}},{damage:1},0)
+ for(const [ms,n,atk,speed,reach] of [[5000,100,12,12,273],[7500,75,9,8,273],[10000,50,6,5,273],[10100,49,3,0,210],[15000,0,0,0,210]]){
+  assert.deepEqual(fury(rt,ms),{n,atk:1+atk/100,speed:1+speed/100,reach})
+ }
+})
 const source=f=>readFileSync(new URL('../../packages/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')
 test('load all trial adapters on actual game files and verify room uses both impacts',async()=>{
  for(const key of ['WRATH','INSTINCT','BLOOD','BOLT','HOWL','WHEEL'])process.env['UPCLASS_BERSERKER_'+key]='1'
@@ -53,7 +61,7 @@ test('load all trial adapters on actual game files and verify room uses both imp
  assert.match(growth(source('shared/src/data/growth.ts')),/พิโรธหมาป่า.*maxRank: 5.*warrior.storm.*rank: 5.*mpCost: 48/)
  assert.ok(skills(source('shared/src/data/warrior.ts')).includes(JSON.stringify(wrathMove)))
  const plugin=(await import('./client.mjs')).fangTrial()
- for(const f of ['ui/skill-window.ts','logic/skill-details.ts','logic/skill-tree.ts','art/world/world.ts','art/world/warrior-ii/live.mjs','art/world/warrior-rig.ts','art/world/warrior-strikes.ts','scenes/FieldScene.ts','art/ui/v109-art.ts','art/world/warrior-ii/strike.mjs']){
+ for(const f of ['art/hud/art-hud.ts','ui/skill-window.ts','logic/skill-details.ts','logic/skill-tree.ts','art/world/world.ts','art/world/warrior-ii/live.mjs','art/world/warrior-rig.ts','art/world/warrior-strikes.ts','scenes/FieldScene.ts','art/ui/v109-art.ts','art/world/warrior-ii/strike.mjs']){
   const path='client/src/'+f
   transformSync(plugin.transform(source(path),'/'+path),{loader:'ts'})
  }

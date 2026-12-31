@@ -69,13 +69,23 @@ export function client(s,id,sub,read){
   edit('if (trait) return','if(id===Fang.wrathId)return Fang.wrathPct(level).join("% + ")+"%"; if (trait) return')
   edit('else if (trait) delta =','else if(id===Fang.wrathId)delta="รวม +85% ATK"; else if (trait) delta =')
  }else if(id.endsWith('/ui/skill-window.ts')){
+  s='import {addFuryInfo} from "virtual:fang";\n'+s
+  edit('this.board = ui.board;', 'this.board = ui.board; addFuryInfo(this.board);')
   edit('private selected = "warrior.breather";','private selected = "warrior.cleave";')
   edit('TH.skills.lv(l.rank), l.met);','TH.skills.lv(l.rank), l.met, {join:l.from==="warrior.valor"&&l.to==="warrior.cleave"});')
   edit('dt.kind.textContent = TH.skills.kinds','dt.kind.textContent = id==="warrior.cleave"?"ท่าใหญ่":TH.skills.kinds')
   edit('dt.effect.textContent = noviceLore(id)', 'dt.effect.textContent = id==="warrior.cleave"?"สับคู่ 10 ตัว · ใช้โทสะ 50 หรือ 100 (+150% ATK)":noviceLore(id)')
   s=s.replace(/^      case "warrior.cleave": return .*$/m,'      case "warrior.cleave": return "สับคู่แล้วระเบิด 10 ตัว ใช้โทสะ 50 หรือ 100";')
   s=s.replace(/^  "warrior.cleave": cleaveText.*$/m,'  "warrior.cleave": "สับคู่แล้วระเบิด 10 ตัว ใช้โทสะ 50 หรือ 100",')
+ }else if(id.endsWith('/art/hud/art-hud.ts')){
+  s='import {installFury} from "virtual:fang";\n'+s
+  edit("this.stepStatus=buffIcon('step',0);",`this.wolfStrip=installFury(this.hotbar.el,1118-bar.anchor.x,bar.buffs.y-bar.anchor.y,keepClickFromGame);
+    this.stepStatus=buffIcon('step',0);`)
+  edit('bar.buffs.append(this.guardStatus, this.wingStatus, this.burstStatus, this.rootsStatus);',
+   'bar.buffs.append(this.guardStatus, this.wingStatus, this.burstStatus, this.rootsStatus, ...this.wolfStrip);')
  }else if(id.endsWith('/scenes/FieldScene.ts')){
+  edit('const bloodSpeed = Fang.syncBlood(this.serverNow,pose.kind==="alive")',
+   'const bloodSpeed = Fang.syncBlood(this.serverNow,pose.kind==="alive");Fang.syncFury(pose.kind==="alive")')
   edit('Fang.begin(e,l.sessionId);','Fang.begin(e,l.sessionId);Fang.wrathBegin(e,l.sessionId,this.serverNow);')
   edit('this.potions.slots.placeSkill("4",Fang.howlId,this.knownSkillRanks);','this.potions.slots.placeSkill("4",Fang.howlId,this.knownSkillRanks);this.potions.slots.placeSkill("5",Fang.wrathId,this.knownSkillRanks);')
   edit('if (e.reason.startsWith("dash-")) this.onDashRejected','if(e.reason==="wrath-low"){if(e.requestId && this.pendingAttacks.take(e.requestId))this.forgetAttack(e.requestId);this.hud.notice("พิโรธหมาป่าต้องใช้โทสะอย่างน้อย 50 หน่วย","warn");return}if (e.reason.startsWith("dash-")) this.onDashRejected')

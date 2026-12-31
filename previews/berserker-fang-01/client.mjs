@@ -12,7 +12,7 @@ export function fangTrial(){
    s.middlewares.use('/fang-atlas.png',(_,res)=>{res.setHeader('Content-Type','image/png');res.end(sheet)})
   },
   resolveId(id){if(id==='virtual:fang')return '\0'+id},
-  load(id){if(id==='\0virtual:fang')return read('./rules.mjs')+'\n'+read('./leap.mjs')+'\n'+read('./wheel.mjs')+'\nexport const hasWheel='+wheel+';'+'\nexport const hasLeap='+leap+';\n'+read('./meter.js')+(howl?'\n'+read('./howl.mjs')+'\n'+read('./howl-hud.js'):'')+(bolt?'\n'+read('./bolt-fx.js'):'')+(blood?'\n'+read('./blood.mjs')+'\n'+read('./blood-fx.js'):'')+(instinct?'\n'+read('./instinct.mjs')+'\n'+read('./instinct-fx.js'):'')+(wrath?'\n'+read('./wrath.mjs')+'\n'+read('./wrath-fx.js'):'')},
+  load(id){if(id==='\0virtual:fang')return read('./rules.mjs')+'\n'+read('./leap.mjs')+'\n'+read('./wheel.mjs')+'\nexport const hasWheel='+wheel+';'+'\nexport const hasLeap='+leap+';\n'+read('./meter.js')+(howl?'\n'+read('./howl.mjs')+'\n'+read('./howl-hud.js'):'')+(bolt?'\n'+read('./bolt-fx.js'):'')+(blood?'\n'+read('./blood.mjs')+'\n'+read('./blood-fx.js'):'')+(instinct?'\n'+read('./instinct.mjs')+'\n'+read('./instinct-fx.js'):'')+(wrath?'\n'+read('./wrath.mjs')+'\n'+read('./wrath-fx.js')+'\n'+read('./fury-hud.js'):'')},
   transformIndexHtml:{order:'pre',handler(html){
    return sub(html,'<script type="module" src="/src/main.ts"></script>',`<script type="module">
     import {boot} from 'virtual:fang'

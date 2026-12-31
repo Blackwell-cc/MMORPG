@@ -1,7 +1,7 @@
 export const wrathId='warrior.cleave'
 export const wrathMove={
  moveId:wrathId,name:'พิโรธหมาป่า',actor:'player',targeting:'ellipse',telegraphed:false,
- radius:320,yScale:.68,durationMs:1640,cooldownMs:12000,
+ radius:320,yScale:.68,durationMs:1640,cooldownMs:30000,
  beats:[650,990].map((atMs,i)=>({atMs,swingAtMs:i?928:460,swingEndMs:atMs+115,
   damage:i?105:150,reach:320,push:i?38:0,hitStopMs:0,lunge:0}))
 }

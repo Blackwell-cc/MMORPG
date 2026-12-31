@@ -10,11 +10,16 @@ export const percent=rank=>91+6*(Math.max(1,Math.min(10,rank))-1)
 const gauges=new WeakMap(),casts=new WeakMap()
 export function valueAt(n,elapsed){return Math.max(0,n-Math.floor(Math.max(0,elapsed-5000)/100))}
 export function fury(rt,now){
- const g=gauges.get(rt),n=g?valueAt(g.n,now-g.time):0,tier=Math.floor(n/25)
+ const g=gauges.get(rt)
+ return furyBonuses(g?valueAt(g.n,now-g.time):0)
+}
+export function furyBonuses(n){
+ const tier=Math.floor(n/25)
  return {n,atk:1+tier*.03,speed:1+[0,0,.05,.08,.12][tier],reach:n>=50?273:210}
 }
 // Only the ultimate sandbox grants a primed gauge (no idle decay until first combat).
-export function primeFury(rt){gauges.set(rt,{n:100,time:Infinity})}
+export const initialFury=100
+export function primeFury(rt){gauges.set(rt,{n:initialFury,time:Infinity})}
 export function spendFury(rt,now,cost){
  const {n}=fury(rt,now)
  if(n<cost)throw Error('Insufficient fury at cast')
