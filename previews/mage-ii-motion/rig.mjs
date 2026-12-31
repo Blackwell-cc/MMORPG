@@ -19,6 +19,7 @@ const masks=[
  palm:"M414 221L445 215L456 202L462 201L471 205L472 214L493 211L511 214L507 241L448 249L427 250Z",
  book:"M394 59L460 9L595 4V198L554 199L518 207L487 211L465 204L454 199L405 199L396 188Z",
  boot:"M209 416L220 398L223 389L245 382L271 392L265 405L266 428L249 434H201Z",
+ leadBoot:"M376 399L380 377Q400 385 416 376L429 398Q451 402 463 412L462 431L375 428Z",
  shin:"M239 355L249 347L285 330L292 353L300 360L290 375L279 372L265 400L239 391L226 394Z"
  },
  {
@@ -146,12 +147,13 @@ export function createRig(sheets,base){
    if(!leg)cut(0,"shin",knee,270,356,1.12,a-122)
    pivot(c,ankle,ankle.a,()=>{
     dot(c,0,-9,22,17,"#3d2624")
+    // Both toes point along local +X throughout a step. The stage mirrors
+    // the whole pose for leftward travel. Only the idle stance turns out.
+    const stepping=common.moving || run>0
     if(leg){
-     // Separate toe silhouettes. Compensate the pitch painted into the sole,
-     // leaving the motion driver's ankle rotation intact during toe-off.
-     if(far)cut(1,"leadBoot",{x:0,y:0},343,432,.86,-2)
+     if(far||stepping)cut(1,"leadBoot",{x:0,y:0},343,432,.86,-2)
      else cut(1,"boot",{x:0,y:0},187,442,1.01,.5)
-    }
+    }else if(stepping)cut(0,"leadBoot",{x:0,y:0},405,406,1.06,-2)
     else cut(0,"boot",{x:far?6:0,y:0},238,411,1.18,0,far?-1:1)
    })
    if(leg){
