@@ -1,3 +1,5 @@
+import {BOAR_ID,BOAR_NAME} from "@upclass/shared/data/furnace-boar.ts";
+import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
 import {QUEEN_ID,QUEEN_NAME,QUEEN_LOOT} from "@upclass/shared/data/queen.ts";
 import { GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_LOOT } from "@upclass/shared/data/guardian.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
@@ -105,6 +107,8 @@ export interface ItemSource {
 
 export function itemSources(itemTypeId: string): ItemSource[] {
   const out: ItemSource[] = [];
+  const boar=FURNACE_LOOT.find(i=>i.id===itemTypeId);
+  if(boar)out.push({monsterTypeId:BOAR_ID,monsterName:BOAR_NAME,mapIds:["watchtower-01"],chance:boar.chancePct/100,min:boar.qty,max:boar.qty});
   const q=QUEEN_LOOT.find(i=>i.id===itemTypeId);
   if(q)out.push({monsterTypeId:QUEEN_ID,monsterName:QUEEN_NAME,mapIds:["forest-stairs-01"],chance:q.chancePct/100,min:q.qty,max:q.qty});
   const g=GUARDIAN_LOOT.find(i=>i.id===itemTypeId);

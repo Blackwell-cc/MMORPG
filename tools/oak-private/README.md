@@ -60,4 +60,4 @@ node --import tsx --test packages/server/test/rooms/boss-control.test.ts package
 node tools/oak-private/check.cjs
 ```
 
-[ภาพจริง ตารางค่าและวิธีหลบท่า](../../data/Monster/bosses/watchtower-01/README.md) · ห้องซ้อมเรียกทันที ไม่มีไอเทมดรอปและไม่เชื่อมเซฟผู้เล่นจริง
+[ภาพจริง ตารางค่าและวิธีหลบท่า](../../data/Monster/bosses/watchtower-01/README.md) · ห้องซ้อมเรียกทันที ใช้เรทดรอป [G6.147](../../previews/watchtower-loot/README.md#g6147) เก็บของได้ในห้องซ้อม เซฟอยู่ในหน่วยความจำแยกจากผู้เล่นจริง

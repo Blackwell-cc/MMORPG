@@ -40,7 +40,7 @@ test("G7.138 Assassin swaps each blade independently, shares clothing, keeps rol
   const pair=await worn();
   assert.ok(pair.every(w=>w.quality?.options.length===2));
   const hands=activeGearTotals(pair,"assassin");
-  assert.deepEqual([hands.atk,hands.def,hands.stats.agi,hands.stats.luk],[9,2,2,1]);
+  assert.deepEqual([hands.atk,hands.def,hands.stats.agi,hands.stats.luk],[12,5,3,2]);
   assert.equal(gearSets(pair).counts.maple,1);
   assert.equal(gearSets(pair).active,null);
   for(const id of clothes)assert.ok(await equip(id));
@@ -91,12 +91,21 @@ test("G7.138 All existing set families and sword tiers have matching Assassin ha
  assert.ok(guardian && guardian.kind==="dagger" && guardian.slot==="right-hand");
  assert.equal(SET_BY_ID[guardian.id],"guardian");
  const families=new Set(PAIRS.map(pair=>pair.family).filter(Boolean));
- const supported=new Set<string>([...families,"guardian"]);
+ const bossPairs = {sunscythe:"fsq-dagger",furnace:"wtfb-dagger"} as const;
+ const supported=new Set<string>([...families,"guardian",...Object.keys(bossPairs)]);
  assert.deepEqual(supported,new Set(Object.keys(SETS)));
  for(const gear of FOREST_GEAR){
   if(gear.kind!=="sword")continue;
   const key=SET_BY_ID[gear.id];
   if(key==="guardian")assert.equal(guardian.level,gear.level);
+  else if(key==="sunscythe" || key==="furnace"){
+   const main=bossPairs[key];
+   assert.equal(SET_BY_ID[main],key);
+   for(const [id,kind] of [[main,"dagger"],[main+"-off","offDagger"]]){
+    const blade=FOREST_GEAR.find(i=>i.id===id);
+    assert.ok(blade && blade.kind===kind && blade.level===gear.level,id);
+   }
+  }
   else if(key)assert.ok(PAIRS.some(pair=>pair.family===key&&pair.level===gear.level),gear.id);
  }
 });

@@ -13,6 +13,10 @@ import {stairsIcons} from "./stairs-icons.ts";
 import {CRYSTAL_ITEMS} from "@upclass/shared/data/crystal-gear.generated.ts";
 import {knifeIcons} from "./knife-icons.ts";
 export const forestIcons: Readonly<Record<string,string>> = {
+  "wtfb-shard": new URL("../../../../../previews/watchtower-loot/icons/shard.png", import.meta.url).href,
+  "wtfb-leaf": new URL("../../../../../previews/watchtower-loot/icons/leaf.png", import.meta.url).href,
+  "wtfb-dew": new URL("../../../../../previews/watchtower-loot/icons/dew.png", import.meta.url).href,
+  "wtfb-tusk": new URL("../../../../../previews/watchtower-loot/icons/tusk.png", import.meta.url).href,
   "wtfb-crown": new URL("../../../../../previews/watchtower-loot/icons/crown.png", import.meta.url).href,
   "wtfb-cuirass": new URL("../../../../../previews/watchtower-loot/icons/cuirass.png", import.meta.url).href,
   "wtfb-legs": new URL("../../../../../previews/watchtower-loot/icons/legs.png", import.meta.url).href,

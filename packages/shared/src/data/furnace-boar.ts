@@ -1,4 +1,4 @@
-// G6.141 · Watchtower field trial. Owner chose silhouette C. Tuning is provisional.
+// G6.141 · Watchtower field boss V4, design C.
 export const BOAR_ID="furnace-boar";
 export const BOAR_NAME="ราชันสี่เขี้ยวเตาเพลิง";
 export const BOAR_HOME={x:1100,y:2130};

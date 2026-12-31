@@ -1,3 +1,4 @@
+import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
 import {BOAR_ID,BOAR_COMBAT} from "@upclass/shared/data/furnace-boar.ts";
 import {QUEEN_COMBAT,QUEEN_ID,QUEEN_LOOT} from "@upclass/shared/data/queen.ts";
 import {queenContact,type QueenArea} from "./queen.ts";
@@ -495,7 +496,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
     this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom", (err) => saveFailed(this, "spot", err));
     this.state.mapId = this.fieldLayout.id;
-    if(this.state.mapId===WATCHTOWER.id && this.cfg.watchtowerCalendar?.boar)this.oak=this.cfg.watchtowerCalendar;
+    if(this.state.mapId===WATCHTOWER.id){
+      this.oak=this.cfg.watchtowerCalendar?.boar ? this.cfg.watchtowerCalendar : calendarFor(getServices(),false,false,true);
+    }
     if(this.state.mapId===MEADOW_01.id)this.oak=calendarFor(getServices());
     if(this.state.mapId===FOREST_STAIRS.id)this.oak=calendarFor(getServices(),false,true);
     if(this.state.mapId===HOLLOWWOOD_01.id)this.oak=calendarFor(getServices(),true);
@@ -2720,7 +2723,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if(m.calendar.data.visit!==m.visit)return;
     m.calendar.finish(this.now);
     m.die(this.now);
-    this.broadcast(S2C.oakNotice,m.calendar.boar?m.def.name+"ถูกโค่นแล้ว! จบรอบซ้อม":m.def.name+"ถูกโค่นแล้ว! เก็บรางวัลส่วนตัวที่จุดปราบบอส");
+    this.broadcast(S2C.oakNotice,m.def.name+"ถูกโค่นแล้ว! เก็บรางวัลส่วนตัวที่จุดปราบบอส");
     const services=getServices();
     const total=[...m.damageBy.values()].reduce((a,b)=>a+b,0);
     const winners=new Map<string,{rt:PlayerRuntime;dealt:number}>();
@@ -2736,8 +2739,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),levelGapPct(rt.state.level,level));
-      if(m.calendar.boar)continue; // The trial has no item table. Never fall back to meadow loot.
-      const won=(m.calendar.queen?QUEEN_LOOT:m.calendar.guardian?GUARDIAN_LOOT:OAK_LOOT).filter(row=>row.chancePct===100 || this.rng()*100<row.chancePct);
+      const won=(m.calendar.boar?FURNACE_LOOT:m.calendar.queen?QUEEN_LOOT:m.calendar.guardian?GUARDIAN_LOOT:OAK_LOOT).filter(row=>row.chancePct===100 || this.rng()*100<row.chancePct);
       const at=layoutDrops(this.cfg.collision,m.state,won.length);
       const drops=won.map(({id,qty},i)=>{
         const quality=rollForestQuality(id,newGearId(),this.rng);

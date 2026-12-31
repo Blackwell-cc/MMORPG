@@ -18,8 +18,8 @@ export const clearings = [{x:895,y:1830},{x:1120,y:2140},{x:1330,y:1640}];
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; visit?:Visit };
 export interface OakStore {
-  read(guardian?:boolean,queen?:boolean): Calendar | undefined;
-  write(value:Calendar,guardian?:boolean,queen?:boolean):void;
+  read(guardian?:boolean,queen?:boolean,boar?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -29,8 +29,8 @@ export class OakCalendar {
   data:Calendar;
   owner?:string;
   constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false) {
-    if(boar && (store||queen||guardian))throw Error("Use a dedicated Watchtower trial calendar");
-    this.data=store?.read(guardian,queen) ?? {next:0,rolls:0};
+    if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
+    this.data=store?.read(guardian,queen,boar) ?? {next:0,rolls:0};
   }
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
@@ -46,7 +46,7 @@ export class OakCalendar {
       d.visit={id:randomUUID(),site:this.boar||this.queen||this.guardian?0:Math.floor(rng()*3),arrives,ends,engaged:false};
       this.owner=room;
     }
-    this.store?.write(d,this.guardian,this.queen);
+    this.store?.write(d,this.guardian,this.queen,this.boar);
     return success;
   }
   engage(now:number){
@@ -54,21 +54,22 @@ export class OakCalendar {
     if(!visit || visit.engaged)return;
     visit.engaged=true;
     visit.ends=now+(this.queen?QUEEN_SPAWN.combatSeconds*1000:480000);
-    this.store?.write(this.data,this.guardian,this.queen);
+    this.store?.write(this.data,this.guardian,this.queen,this.boar);
   }
   finish(now:number){
     const next={next:now+(this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute,rolls:0};
-    this.store?.write(next,this.guardian,this.queen);
+    this.store?.write(next,this.guardian,this.queen,this.boar);
     this.data=next;
     delete this.owner;
   }
 }
+const towerWorlds=new WeakMap<object,OakCalendar>();
 const stairsWorlds=new WeakMap<object,OakCalendar>();
 const meadowWorlds=new WeakMap<object,OakCalendar>(), hollowWorlds=new WeakMap<object,OakCalendar>();
-export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,queen=false){
-  const worlds=queen?stairsWorlds:guardian?hollowWorlds:meadowWorlds;
+export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,queen=false,boar=false){
+  const worlds=boar?towerWorlds:queen?stairsWorlds:guardian?hollowWorlds:meadowWorlds;
   let world=worlds.get(services.save);
-  if(!world){world=new OakCalendar(services.oak,guardian,queen);worlds.set(services.save,world);}
+  if(!world){world=new OakCalendar(services.oak,guardian,queen,boar);worlds.set(services.save,world);}
   return world;
 }
 
