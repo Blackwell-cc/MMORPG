@@ -53,6 +53,33 @@ async function world(t: TestContext, names: string[]) {
   return { later, town, services, seats, sent, ids, room, act, state, last, g, join };
 }
 
+test("G11.113 directory and applications use the guild message flow, including closed-window notifications", async t => {
+  const w = await world(t, ["Lead", "Apply", "Invite", "Create"]);
+  assert.equal(w.act("Lead", { action: "create", name: "Leafbound", ...LOOK })?.ok, true);
+  const guildId = guildIdOf(w.ids.Lead!)!;
+  w.act("Apply", { action: "sync", watch: true });
+  assert.equal(w.state("Apply")?.recruitment?.directory?.guilds[0]?.id, guildId);
+  w.act("Apply", { action: "browse", filter: { query: "missing", page: 1 } });
+  assert.equal(w.state("Apply")?.recruitment?.directory?.total, 0);
+  w.act("Apply", { action: "browse", filter: { query: "Leaf", page: 1 } });
+  assert.equal(w.state("Apply")?.recruitment?.directory?.total, 1);
+  assert.equal(w.act("Apply", { action: "apply", guildId, message: "Ready to hunt" })?.ok, true);
+  assert.equal(w.state("Lead")?.recruitment?.pendingCount, 1);
+  assert.equal(w.state("Lead")?.recruitment?.incoming, undefined);
+  w.act("Lead", { action: "sync", watch: true });
+  assert.equal(w.state("Lead")?.recruitment?.incoming?.[0]?.message, "Ready to hunt");
+  assert.equal(w.act("Lead", { action: "reviewApplication", playerId: w.ids.Apply, accept: true })?.ok, true);
+  assert.equal(w.state("Apply")?.guild?.id, guildId);
+  assert.equal(w.state("Lead")?.members.length, 2);
+  assert.equal(w.act("Invite", { action: "apply", guildId, message: "" })?.ok, true);
+  w.join("Lead", "Invite");
+  assert.deepEqual(w.g.recruitment.outgoing(w.ids.Invite!), []);
+  assert.equal(w.act("Create", { action: "apply", guildId, message: "" })?.ok, true);
+  assert.equal(w.act("Create", { action: "create", name: "Starwatch", ...LOOK })?.ok, true);
+  assert.deepEqual(w.g.recruitment.outgoing(w.ids.Create!), []);
+  assert.equal(w.state("Lead")?.recruitment?.pendingCount, 0);
+});
+
 test("G11.7 only the leader promotes, hands over and removes; officers invite; members do neither", async (t) => {
   const w = await world(t, ["Lead", "Offi", "Memb", "Outs", "Next"]);
   assert.equal(w.act("Lead", { action: "create", name: "Leafbound", ...LOOK })?.ok, true);

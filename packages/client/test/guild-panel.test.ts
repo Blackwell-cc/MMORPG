@@ -150,6 +150,7 @@ test("G11.107 the quest page says to everyone: three at a time, how many are tak
 
 test("G11.7 letters and digits typed in the guild window never reach the game", (t) => {
   const w = open(t, { selfId: "me", members: [], invites: [], ranking: [] });
+  w.press("+ สร้างกิลด์");
   for (const key of ["w", "a", "s", "d", "e", "3", "Shift", "Enter"])
     assert.equal(
       w.field("name").fire("keydown", { key }).defaultPrevented,
@@ -158,6 +159,8 @@ test("G11.7 letters and digits typed in the guild window never reach the game", 
     );
   assert.deepEqual(w.keys, []);
   w.field("name").fire("keydown", { key: "Escape" });
+  assert.equal(w.box.open, true);
+  w.field("guild-search").fire("keydown", { key: "Escape" });
   assert.equal(w.box.open, false);
   assert.deepEqual(w.keys, [], "and Escape closes only this window");
 });
