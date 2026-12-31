@@ -121,6 +121,8 @@
   box-shadow: inset 0 0 0 1px #fff8df;
 }
 .gqv-card {
+  /* Three cards show whole at 1366x768 under the line of (G11.107). */
+  min-height: 84px;
   grid-template-columns: 58px minmax(0, 1fr) minmax(118px, 28%);
 }
 .gqv-picture {

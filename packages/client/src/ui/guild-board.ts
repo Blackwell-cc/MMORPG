@@ -139,7 +139,8 @@ export class GuildBoard {
       full = guildCardsFull(cards),
       rule = make("p", "gq-rule", this.root, `${GUILD_TAKE_RULE} · `);
     make("b", "", rule, guildTaken(cards));
-    make("span", "", rule, ` · คนรับ: ${guildTakers(guild)}`);
+    rule.append(" · ");
+    make("span", "", rule, `คนรับ: ${guildTakers(guild)}`);
     if (this.message) make("p", "gq-message", this.root, this.message).setAttribute("role", "status");
     for (const period of ["daily", "weekly"] as const) {
       const available = cards.filter(c => c.period === period);
@@ -168,7 +169,7 @@ export class GuildBoard {
       const take = make("button", "tdlg-act gq-button", side, full ? "รับครบแล้ว" : "รับเควส");
       take.type = "button";
       take.disabled = this.pending || full;
-      take.setAttribute("aria-label", `รับเควส ${words.title}`);
+      take.setAttribute("aria-label", `${take.textContent} ${words.title}`);
       take.onclick = () => this.act("takeQuest", card.id);
       return () => {};
     }

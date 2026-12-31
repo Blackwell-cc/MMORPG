@@ -1167,6 +1167,7 @@
   font-size: 16px;
 }
 .gd-points {
+  padding-right: 4px;
   text-align: right;
   line-height: 1.2;
 }
