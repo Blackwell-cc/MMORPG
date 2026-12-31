@@ -29,7 +29,6 @@ const FIXED: Readonly<Record<string, number>> = {
   [ITEM.hpPotionM]: 4, [ITEM.mpPotionM]: 4,
   [ITEM.hpPotionL]: 6, [ITEM.mpPotionL]: 6,
   [ITEM.dawnDrop]: 8,
-  [ITEM.skillResetTicket]: 1, [ITEM.statResetCard]: 1,
   [ITEM.amberRing]: 2,
 };
 
@@ -62,7 +61,7 @@ export function itemWeightOf(itemTypeId: string): number | undefined {
     const row = GEAR[def.hand ?? def.slot];
     return row && row[0] + row[1] * def.minLevel;
   }
-  if (itemTypeId.startsWith("use.")) return 1;
+  if (itemTypeId.startsWith("use.") || itemTypeId.startsWith("ticket.")) return 1; // คัมภีร์และการ์ดทุกแบบ รวมใบติดตัว (G7.158)
   const known = materials.get(itemTypeId);
   if (known !== undefined) return known;
   const w = materialWeight(ITEM_TYPES[itemTypeId]!.name, sourceLevel(itemTypeId));
