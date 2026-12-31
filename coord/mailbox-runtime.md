@@ -33,3 +33,7 @@ node --import tsx tools/mail-send.mts --save /srv/upclass/save/game.sqlite --id 
 - [หน้าจอมือถือพร้อมปุ่มรับของ](../previews/mailbox-runtime/mail-admin-mobile.jpg)
 - [ตัวเลขแจ้งเตือนในเมนูมือถือ](../previews/mailbox-runtime/mail-mobile-menu.jpg)
 - [กล่องว่างของตัวละครคนอื่น](../previews/mailbox-runtime/mail-empty-mobile.jpg)
+
+## เจ้าของอนุมัติ 31 ธ.ค. 2026
+
+เจ้าของรับหน้าต่างจากภาพเกมจริง และสั่งรวม main + อัปเดตเซิร์ฟเวอร์ออนไลน์หลังทดสอบ · G11.101/G17.66 พร้อมเปิดใช้งาน · G14.6 จุดเชื่อมแล้ว รอตลาดโลกจริงในงานถัดไป · Patch Note 2026-12-31-mailbox
