@@ -29,6 +29,10 @@ export const PASSWORD_QUEUE={running:2,waiting:20,waitMs:10_000,perAddress:8};
 export const BUSY_TEXT="มีคำขอมาก กรุณารอสักครู่";
 /** คนที่รอตรวจรหัสผ่าน: who = ที่อยู่ของคนขอ · signal = ปิดหน้าแล้ว (ออกจากคิว) */
 export interface PasswordTurn{who?:string;signal?:AbortSignal}
+/** (G1.43) รหัสผ่านที่ตั้งได้ · กติกาเดียวกับตอนสมัคร */
+export function checkNewPassword(value:unknown):asserts value is string{
+ if(typeof value!=="string"||value.length<8||value.length>128)throw new AccountError(400,"ใช้รหัสผ่านตั้งแต่ 8 ถึง 128 ตัวอักษร");
+}
 export interface AccountOptions{derive?:(password:string,salt:string)=>Promise<Buffer>;queue?:Partial<typeof PASSWORD_QUEUE>}
 export class Accounts {
  private busy=0;
@@ -80,7 +84,7 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
   if(ran){this.busy--;this.queue.shift()?.go()}
  }
  private async password(value:unknown,salt=randomBytes(16).toString("hex"),turn?:PasswordTurn){
-  if(typeof value!=="string"||value.length<8||value.length>128)throw new AccountError(400,"ใช้รหัสผ่านตั้งแต่ 8 ถึง 128 ตัวอักษร");
+  checkNewPassword(value);
   const who=await this.turn(turn);
   try{
    const key=await this.derive(value,salt);
@@ -123,8 +127,40 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
   try{actual=await this.password(password,salt,turn)}catch(e){tries.undo();throw e}
   const expected=row?.password??salt+":"+"0".repeat(128);
   if(!timingSafeEqual(Buffer.from(actual),Buffer.from(expected))||!row)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
+  // (G1.43) ระหว่างรอคิว เจ้าของอาจตั้งรหัสผ่านใหม่ไปแล้ว: รหัสเดิมเปิดเซสชันไม่ได้
+  if((this.db.prepare("SELECT password FROM login_accounts WHERE id=?").get(row.id) as {password:string}|undefined)?.password!==row.password)throw new AccountError(401,"ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง");
   tries.right();
   return this.open(row.id,row.username);
+ }
+ /** (G1.43) ค่าที่เก็บของรหัสผ่านใหม่ ผ่านคิวเดียวกับเข้าสู่ระบบ */
+ encode(password:unknown,turn?:PasswordTurn){return this.password(password,undefined,turn)}
+ /** (G1.42 G1.44) ตรวจรหัสผ่านเดิมของคนที่เข้าสู่ระบบอยู่ · ผิดหลายครั้งต้องรอเหมือนหน้าเข้าสู่ระบบ */
+ async checkPassword(account:{id:string;username:string},password:unknown,turn?:PasswordTurn){
+  const wrong=()=>new AccountError(403,"รหัสผ่านเดิมไม่ถูกต้อง");
+  if(typeof password!=="string"||password.length<8||password.length>128)throw wrong();
+  const tries=this.guard.begin(account.username,turn?.who);
+  if(!("right" in tries))throw new AccountError(429,"ลองรหัสผ่านผิดหลายครั้ง รออีก "+tries.wait+" วินาทีแล้วลองใหม่");
+  const row=this.db.prepare("SELECT password FROM login_accounts WHERE id=?").get(account.id) as {password:string}|undefined;
+  if(!row)throw wrong();
+  let actual:string;
+  try{actual=await this.password(password,row.password.split(":")[0],turn)}catch(e){tries.undo();throw e}
+  if(!timingSafeEqual(Buffer.from(actual),Buffer.from(row.password)))throw wrong();
+  tries.right();
+ }
+ /**
+  * (G1.43 G1.44) เปลี่ยนรหัสผ่านและตัดทุกเครื่องออก · keep = โทเคนของเครื่องที่เปลี่ยน ถ้าเป็นบัญชีเดียวกันให้เล่นต่อได้
+  * ห้องเกมตรวจเซสชันทุก 30 วินาที เครื่องอื่นที่เล่นค้างอยู่จึงหลุดเอง
+  */
+ replacePassword(account:{id:string;username:string},encoded:string,keep?:string){
+  const mine=keep&&this.session(keep)?.id===account.id?hash(keep):"";
+  this.db.exec("BEGIN IMMEDIATE");
+  try{
+   this.db.prepare("UPDATE login_accounts SET password=? WHERE id=?").run(encoded,account.id);
+   this.db.prepare("DELETE FROM login_tickets WHERE session_token IN(SELECT token FROM login_sessions WHERE account_id=? AND token<>?)").run(account.id,mine);
+   this.db.prepare("DELETE FROM login_sessions WHERE account_id=? AND token<>?").run(account.id,mine);
+   this.db.exec("COMMIT");
+  }catch(e){if(this.db.isTransaction)this.db.exec("ROLLBACK");throw e}
+  return mine?{token:keep!,username:account.username}:this.open(account.id,account.username);
  }
  /** (G1.34) ที่อยู่ที่มีเซสชันของบัญชีนี้อยู่แล้ว: คนแปลกหน้าที่เดารหัสไม่ทำให้ที่อยู่นี้ต้องรอ */
  recognise(username:string,who?:string){this.guard.recognise(username,who)}

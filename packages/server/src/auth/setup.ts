@@ -1,9 +1,10 @@
 import type {IncomingMessage,ServerResponse} from "node:http";
 import {Room,ServerError} from "colyseus";
 import type {CreateServerOptions} from "../app.ts";
-import {Accounts,AccountError,SESSION_MAX_MS} from "./accounts.ts";
+import {Accounts,AccountError,SESSION_MAX_MS,checkNewPassword} from "./accounts.ts";
 import {accountCookie as cookie,cookieName} from "./cookie.ts";
 import type {CharacterEntry} from "./character-entry.ts";
+import {MAIL_OFF,type AccountRecovery} from "./recovery.ts";
 import {entryMapHint} from "./entry-hint.ts";
 import type {SeatGate} from "./seat-gate.ts";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
@@ -13,7 +14,7 @@ async function body(req:IncomingMessage){
  if(large)throw new AccountError(413,"คำขอยาวเกินไป");
  try{return JSON.parse(text||"{}")}catch{throw new AccountError(400,"คำขอไม่ถูกต้อง")}
 }
-export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry):CreateServerOptions{
+export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry,recovery?:AccountRecovery):CreateServerOptions{
  const allowed=new URL(origin).origin;
  if(secure&&!allowed.startsWith("https://"))throw new Error("Account origin must use HTTPS in production");
  const rates=new Map<string,{count:number;until:number}>();
@@ -28,7 +29,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
   void (async()=>{
    try{
     if(req.method==="GET"&&path==="/account-api/status"){
-     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username,...(entry?{characterEntry:true}:{})});
+     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username,...(entry?{characterEntry:true}:{}),...(recovery?{recovery:recovery.view(session?.id)}:{})});
     }
     if(req.method!=="POST"||incoming!==allowed||!req.headers["content-type"]?.startsWith("application/json"))throw new AccountError(403,"คำขอไม่ถูกต้อง");
     const now=Date.now();for(const [key,v]of rates)if(v.until<=now)rates.delete(key);
@@ -39,17 +40,50 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     // (G1.34) ที่อยู่มากผิดปกติ: ลืมอันเก่าสุด (เดิมตอบ 429 ทุกคน คนแปลกหน้าจึงกันทุกคนออกจากเกมได้)
     if(rates.size>2000)rates.delete(rates.keys().next().value!);
     if(++rate.count>(path.endsWith("ticket")?120:20))throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
+    // (G17.35) รอคิวตรวจรหัสผ่านตามลำดับ · ปิดหน้าระหว่างรอ = ออกจากคิว
+    const leaving=new AbortController();res.on("close",()=>{if(!res.writableFinished)leaving.abort()});
+    const turn={who:ip,signal:leaving.signal};
+    const signIn=(token:string)=>res.setHeader("Set-Cookie",cookieName+"="+token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age="+SESSION_MAX_MS/1000+(secure?"; Secure":""));
     if(path==="/account-api/login"||path==="/account-api/register"){
-     // (G17.35) รอคิวตรวจรหัสผ่านตามลำดับ · ปิดหน้าระหว่างรอ = ออกจากคิว
-     const leaving=new AbortController();res.on("close",()=>{if(!res.writableFinished)leaving.abort()});
-     const turn={who:ip,signal:leaving.signal};
      const input=await body(req);
      const result=path.endsWith("register")?await accounts.register(input.username,input.password,entry?[]:input.legacy,turn):await accounts.login(input.username,input.password,turn);
-     res.setHeader("Set-Cookie",cookieName+"="+result.token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age="+SESSION_MAX_MS/1000+(secure?"; Secure":""));
+     signIn(result.token);
+     return send(res,200,{username:result.username});
+    }
+    // (G1.43) ลืมรหัสผ่าน: ขอรหัสทางเมล (ตอบเหมือนกันทุกกรณี) แล้วตั้งรหัสใหม่ · ทำได้ทั้งก่อนเข้าสู่ระบบและในเกม
+    if(recovery&&path==="/account-api/forgot"){
+     const {who}=await body(req);
+     if(!recovery.view().mail)throw new AccountError(503,MAIL_OFF);
+     // คนที่เข้าสู่ระบบบัญชีนี้อยู่ (จำรหัสเดิมไม่ได้ ในเกม) ได้คำตอบตามจริง
+     const mine=accounts.session(cookie(req));
+     if(mine&&typeof who==="string"&&who.trim().toLowerCase()===mine.username)return send(res,200,await recovery.sendReset(mine,ip));
+     // ตอบก่อนแล้วค่อยหาบัญชี: เวลาที่ใช้ไม่บอกว่ามีบัญชีหรือผูกเมลไว้ไหม
+     send(res,200,{ok:true,wait:60});
+     setImmediate(()=>{try{recovery.forgot(who,ip)}catch(e){console.error("[mail] ขอรหัสลืมรหัสผ่านไม่สำเร็จ",(e as Error).message)}});
+     return;
+    }
+    if(recovery&&path==="/account-api/reset"){
+     const input=await body(req);
+     const result=await recovery.reset(input.who,input.code,input.password,turn,cookie(req));
+     signIn(result.token);accounts.recognise(result.username,ip);
      return send(res,200,{username:result.username});
     }
     const token=cookie(req);const session=accounts.session(token);if(!token||!session)throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
     accounts.recognise(session.username,ip);
+    // (G1.42 G1.44) ผูกอีเมลและเปลี่ยนรหัสผ่านในเกม
+    // รอรับข้อมูลคำขอเสร็จแล้วตรวจเซสชันอีกครั้ง: คำขอที่เปิดค้างไว้ก่อนถูกตัดออก ผูกอีเมลต่อไม่ได้
+    const alive=()=>{if(!accounts.session(token))throw new AccountError(401,"กรุณาเข้าสู่ระบบ")};
+    if(recovery&&path==="/account-api/email-code"){const input=await body(req);alive();return send(res,200,await recovery.sendBind(session,input.email,input.password,turn))}
+    if(recovery&&path==="/account-api/email-verify"){const {code}=await body(req);alive();return send(res,200,recovery.verifyBind(session,code))}
+    if(recovery&&path==="/account-api/change-password"){
+     const input=await body(req);checkNewPassword(input.password);
+     await accounts.checkPassword(session,input.current,turn);
+     const encoded=await accounts.encode(input.password,turn);
+     // ระหว่างรอ บัญชีอาจถูกตั้งรหัสใหม่จากเมลไปแล้ว: เซสชันที่ถูกตัดเปลี่ยนรหัสทับไม่ได้
+     alive();
+     accounts.replacePassword(session,encoded,token);recovery.passwordChanged(session);
+     return send(res,200,{ok:true});
+    }
     if(entry&&path==="/account-api/characters")return send(res,200,{slots:await entry.roster(session.id)});
     if(entry&&path==="/account-api/create-character")return send(res,200,await entry.create(session.id,await body(req)));
     // (G1.28) ลบตัวละคร {slot,name} → {ok:true,slots} | {ok:false,reason} · ด่านเดียวกับสร้างตัวละคร (คุกกี้ ต้นทาง จำนวนครั้ง ขนาดคำขอ)
