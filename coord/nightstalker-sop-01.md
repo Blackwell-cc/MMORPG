@@ -6,7 +6,9 @@
 
 เจ้าของรับสกิล Drake Ranger ครบ 12 ท่าในสนามทดลอง แล้วให้เริ่มสายที่สองตาม [SOP](../docs/character-creation-sop.md) และ [มาตรฐาน S15](../docs/23-character-equipment-standard.md) ใช้ [Nightstalker ในผังเดิม](../packages/client/public/art/archer-career/nightstalker.webp) เป็นต้นแบบ ฮู้ดจันทร์เสี้ยว ผ้าปิดหน้าแดง บ่าขนนก หน้าไม้ และท่าที่มั่นใจ เส้นทาง Archer → Nightstalker → Eclipse Hunter
 
-## ขั้น 2 · เสนอภาพนิ่ง 02 รอเจ้าของตรวจ
+## ขั้น 2 · เจ้าของเลือกภาพแรก 01
+
+ใช้ [idle-01](../previews/nightstalker-sop-01/idle-01.png) สำหรับ [ขั้น 3](nightstalker-rig-03.md) เก็บภาพ 02 ด้านล่างเป็นประวัติ
 
 ![ภาพเทียบ](../previews/nightstalker-sop-01/scale-02.png)
 
