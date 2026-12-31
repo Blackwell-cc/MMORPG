@@ -174,3 +174,27 @@ export function collectScales(rt,cast,victim,origin,now,rank,restoreMp){
   return {owner:rt.sessionId,x:origin.x,y:origin.y,rank,at:now,ready:rt.scalesReady,
     hp:p.hp-hp,mp:g.mp-mp,health:p.hp,mana:g.mp}
 }
+
+// The four pulses share one CastProgress, one victim list and one recovery.
+export function rootStats(level){
+  const n=Math.min(5,Math.max(1,level))-1
+  return {pct:95+10*n,burst:Math.round(90+15*n),hold:1500+n*250,
+    shield:8+n*2,targets:8+Math.round(n/2),mp:32+2*n}
+}
+export function rootGroup(pool,source,id,reach,radius,limit,visible){
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+  const active=[...pool].filter(m=>m.alive&&!m.shieldedFrom(source))
+  const rankBy=p=>(a,b)=>dist(p,a.state)-dist(p,b.state)||a.id.localeCompare(b.id)
+  const anchors=active.filter(m=>dist(source,m.state)<=reach&&visible(source,m.state))
+  const anchor=anchors.find(m=>m.id===id)??anchors.sort(rankBy(source))[0]
+  if(!anchor)return
+  const origin={x:anchor.state.x,y:anchor.state.y}
+  const near=active.filter(m=>m!==anchor&&dist(origin,m.state)<=radius&&visible(origin,m.state))
+    .sort(rankBy(origin)).slice(0,limit-1)
+  return {origin,targets:[anchor,...near].map(m=>({id:m.id,spawn:m.spawnSeq}))}
+}
+export function rootBeat(owner,m,spawn,now,index,stats){
+  if(!m?.alive||m.spawnSeq!==spawn||m.shieldedFrom(owner.state))return
+  const burst=index===3&&stacks(owner,m,now)===3?stats.burst:0
+  return {pct:stats.pct+burst,burst}
+}

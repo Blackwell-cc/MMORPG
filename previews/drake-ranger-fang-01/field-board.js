@@ -7,8 +7,8 @@ function barTop(){
  document.body.style.background='linear-gradient(#06181a99 '+(top-12)+'px, transparent '+top+'px)'
  return top
 }
-let key='',skyKey='',flareKey='',cataclysmKey='',vineKey='',drag
-const usable=i=>i===6||i===0||i===3||i===2&&plan[1]===5||i===5&&plan[4]===5
+let key='',skyKey='',flareKey='',cataclysmKey='',vineKey='',rootsKey='',drag
+const usable=i=>i===8&&plan[7]===5&&plan[6]>=5||i===6||i===0||i===3||i===2&&plan[1]===5||i===5&&plan[4]===5
 
 const send=(type,rank)=>parent.postMessage({type,rank},location.origin)
 function leave(){send('close')}
@@ -21,7 +21,7 @@ ui.career.textContent='รอยร้าวมังกร ›'
 ui.career.onclick=fracture
 mode.textContent='แรงทะลวง'
 mode.onclick=()=>select(1)
-ui.points.textContent='ทดลองได้ 8 / 12 สกิล'
+ui.points.textContent='ทดลองได้ 9 / 12 สกิล'
 ui.legend.querySelector('.learned').lastChild.textContent='ใช้งานอยู่'
 ui.legend.querySelector('.ready').lastChild.textContent='ปิดอยู่'
 ui.legend.querySelector('.locked').lastChild.textContent='ดูข้อมูล'
@@ -86,6 +86,22 @@ function controls(){
   ui.confirm.textContent=flareKey?'กลับไปยิง · '+flareKey:'กลับสู่สนาม'
   dt.ico.style.cursor='grab'
  }
+ if(pick===8){
+  const values=levels.querySelectorAll('.skw-value')
+  values[0].replaceChildren()
+  values[1].replaceChildren()
+  el('span','',values[0],'ตรึง 2.5 วิ · 10 ตัว')
+  el('b','',values[0],'135% × 4')
+  el('span','',values[1],'แตก +150%')
+  el('b','',values[1],'โล่ 16% · 5 วิ')
+  dt.status.textContent=usable(8)?'จับมอนรอบเป้า · รอยร้าว 3 ชั้นแตกครั้งสุดท้าย':'เปิดเกล็ดคืนชีพ Lv.5 เพื่อใช้ท่านี้'
+  dt.btnMain.textContent='พันธนาการ · Lv.5'
+  dt.btnCost.textContent=rootsKey?'ช่อง '+rootsKey:'ลากลงแถบลัด'
+  ui.confirm.textContent=rootsKey&&usable(8)?'กลับไปใช้ · '+rootsKey:'กลับสู่สนาม'
+  ui.reset.textContent='เกล็ดคืนชีพ'
+  dt.ico.style.cursor=usable(8)?'grab':'default'
+ }
+ nodes[8].btn.style.cursor=usable(8)?'grab':'pointer'
  if(pick===7){
   dt.status.textContent=rank?'ยิงศรเถาวัลย์ล่าเหยื่อให้โดน 3 ตัวขึ้นไปในครั้งเดียว':'ปิดเกล็ดคืนชีพอยู่ · เปิดเพื่อเปรียบเทียบ'
   ui.confirm.textContent=vineKey?'กลับไปยิง · '+vineKey:'กลับสู่สนาม'
@@ -125,7 +141,7 @@ function setPassive(value){
  if(pick===4)send('blood',value)
  if(pick===1)send('rank',value)
 }
-ui.reset.onclick=()=>pick===1||pick===4||pick===7?setPassive(plan[pick]?0:5):select(pick===5?4:1)
+ui.reset.onclick=()=>pick===1||pick===4||pick===7?setPassive(plan[pick]?0:5):select(pick===8?7:pick===5?4:1)
 ui.confirm.onclick=leave
 dt.btn.onclick=()=>setPassive(plan[pick]+1)
 ui.minus.onclick=()=>setPassive(plan[pick]-1)
@@ -138,6 +154,9 @@ window.addEventListener('message',e=>{
  key=e.data.key
  skyKey=e.data.skyKey
  flareKey=e.data.flareKey
+ rootsKey=e.data.rootsKey
+ plan[8]=e.data.roots
+ arch[11]=5
  vineKey=e.data.vineKey
  plan[6]=e.data.vine
  arch[8]=arch[9]=5
@@ -159,7 +178,7 @@ window.addEventListener('message',e=>{
  arch[1]=5
  arch[2]=e.data.wing
  fit();render()
- if(e.data.placed!=null)dt.status.textContent=e.data.placed?'วาง'+skills[pick].name+' ที่ช่อง '+(pick===6?vineKey:pick===5?cataclysmKey:pick===3?flareKey:pick===2?skyKey:key)+' แล้ว':'วางไม่ได้ · ตรวจระดับสกิลอีกครั้ง'
+ if(e.data.placed!=null)dt.status.textContent=e.data.placed?'วาง'+skills[pick].name+' ที่ช่อง '+(pick===8?rootsKey:pick===6?vineKey:pick===5?cataclysmKey:pick===3?flareKey:pick===2?skyKey:key)+' แล้ว':'วางไม่ได้ · ตรวจระดับสกิลอีกครั้ง'
 })
 
 // Capture inside the iframe until release, even outside its scaled board.
@@ -200,6 +219,7 @@ sourceFor(nodes[0].btn)
 sourceFor(nodes[2].btn)
 sourceFor(nodes[3].btn)
 sourceFor(nodes[5].btn)
+sourceFor(nodes[8].btn)
 sourceFor(nodes[6].btn)
 nodes[6].btn.style.cursor='grab'
 nodes[3].btn.style.cursor='grab'
