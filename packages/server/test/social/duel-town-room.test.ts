@@ -24,7 +24,7 @@ before(async () => {
 });
 after(async () => { await server.cleanup(); await server.shutdown(); await services.save.close(); setNoviceMode(false); resetEntry(); });
 
-test("in the town room both fighters get every Cleric effect, with numbers in duel HP", async () => {
+test("in the town room both fighters get every Cleric effect", async () => {
   const room = (await server.createRoom(ROOM_TOWN, {})) as any;
   room.rng = () => 0.5; // ไม่หลบ ไม่คริติคอล
   const enter = async (job: string, name: string) => {
@@ -82,8 +82,10 @@ test("in the town room both fighters get every Cleric effect, with numbers in du
     assert.equal(aids(p, "cleric.blessing")[0].target, cleric.sdk.sessionId);
     assert.equal(aids(p, "cleric.blessing")[0].value, spar.fighters[0].hp - hp);
   }
-  await cast("cleric.shield", () => aids(rival, "cleric.shield").length > 0 && (spar.fighters[0].shield ?? 0) > 0);
-  assert.equal(aids(rival, "cleric.shield")[0].value, spar.fighters[0].shield);
+  await cast("cleric.shield", () => aids(rival, "cleric.shield").length > 0 && aids(cleric, "cleric.shield").length > 0);
+  // ค่าโล่ส่งเป็นค่าดิบ หน้าเกมคูณ pvpMultiplier เอง (client/src/logic/spar-ward.ts)
+  const ward = [...cleric.rt().bout.wards.values()][0].hp;
+  for (const p of [cleric, rival]) assert.equal(aids(p, "cleric.shield")[0].value, ward);
   assert.deepEqual(cleric.rejected, []);
   assert.equal(far.fx.length, 0, "คนไกลไม่ได้รับ");
 });

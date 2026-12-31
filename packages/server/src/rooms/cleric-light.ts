@@ -21,7 +21,6 @@ import {
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { distance } from "@upclass/shared/rules/geometry.ts";
-import { SPAR } from "@upclass/shared/sparring.ts";
 
 import type { BaseFieldRoom, PlayerRuntime } from "./FieldRoom.ts";
 import { parseAttack } from "./validate.ts";
@@ -210,10 +209,6 @@ return class ClericField extends Base {
       for (const [t, ward] of this.wards) if (t === rt || ward.owner === rt) this.dropWard(t, ward);
     }
     return duel;
-  }
-  protected override shieldOf(rt: PlayerRuntime) {
-    const ward = this.wards.get(rt);
-    return super.shieldOf(rt) + (ward && ward.end > this.now ? ward.hp : 0);
   }
   private dropField(field: Area) {
     if (field.spell.key === "temple") this.markSlowed(field, [], 0);
@@ -410,7 +405,7 @@ return class ClericField extends Base {
     }
     const added = old && old.end > this.now ? hp - old.hp : hp;
     this.wards.set(t, { owner: rt, hp, rank, mult: s.mult, h, end: this.now + 8000 });
-    this.aid(rt, t, "shield", this["duels"].has(t) ? Math.ceil(hp * SPAR.pvpMultiplier) : hp, 8);
+    this.aid(rt, t, "shield", hp, 8);
     this.mercy(rt, t, added);
   }
   /** caster = คนร่าย: กำลังประลอง = คู่ประลองคนเดียว · owner = ต้องมองเห็นจากคนร่ายด้วย */
