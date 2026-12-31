@@ -35,6 +35,7 @@ export interface DurableOptions {
 
 export interface DurableServices extends ServerServices {
   save: SaveBackend;
+  mailbox: import("./mailbox-ledger.ts").MailboxLedger;
   /** ไฟล์เดียวกับ save: แมพล่าสุดและภารกิจ */
   world: SaveBackend;
   /** (รอบ 8) ร้านรับซื้อ ไฟล์เดียวกับ save */
@@ -68,6 +69,7 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     loot,
     ...(save.oak && {oak:save.oak}),
     boosts: save.boosts,
+    mailbox: save.mailbox,
     exchange: (a, b, left, right, requestId, coins) => save.commitExchange(a, b, left, right, requestId, bagRules, coins),
     forge: save,
     warp: save,

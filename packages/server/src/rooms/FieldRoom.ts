@@ -416,6 +416,21 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     },
     [C2S.pickup]: (client: Client, msg: unknown) => this.handlePickup(client, msg),
     [C2S.dash]: (client: Client, msg: unknown) => this.handleDash(client, msg),
+    mailboxAction: (client: Client, msg: unknown) => {
+      const rt = this.runtimes.get(client.sessionId);
+      if (!rt || rt.state.disconnected) return;
+      try {
+        const mayClaim = rt.state.hp > 0 && !this.exits.isFrozen(rt.playerId, this.readClock());
+        const state = getServices().mailbox?.act(rt.playerId, msg, mayClaim);
+        if (state) {
+          client.send("mailboxState", state);
+          if (state.result?.status === "claimed" || state.result?.status === "already-claimed") void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId);
+        }
+      } catch (error) {
+        console.error("mailboxAction", error);
+        this.reject(client, requestIdOf(msg), "save-error");
+      }
+    },
     boostAction: (client: Client, msg: unknown) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || rt.state.disconnected || rt.state.hp <= 0 || this.exits.isFrozen(rt.playerId, this.readClock())) return;
@@ -622,6 +637,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
+    const mailbox = getServices().mailbox;
+    if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -669,6 +686,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
+    const mailbox = getServices().mailbox;
+    if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
