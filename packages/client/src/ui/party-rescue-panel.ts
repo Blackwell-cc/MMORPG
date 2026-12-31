@@ -24,6 +24,8 @@ export class PartyRescuePanel {
       style.textContent = `.party-rescue-panel{position:absolute;z-index:31;top:22%;left:50%;transform:translateX(-50%);width:min(340px,86%);display:grid;gap:6px;pointer-events:none;max-height:34%;overflow:auto}@media(max-width:620px),(max-height:500px){.party-rescue-panel{top:auto;bottom:31%;max-height:25%}}`;
       document.head.append(style);
     }
+    // (G3.18) a click on the card never swings the weapon behind it: an attack stops the pull (same events as keepInside in shop-d2.ts)
+    for (const type of ["pointerdown", "mousedown", "click", "dblclick", "touchstart"]) this.root.addEventListener(type, event => event.stopPropagation(), { passive: true });
     host.append(this.root);
   }
   update(rows: readonly RescueRow[]): void {

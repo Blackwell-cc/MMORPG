@@ -78,12 +78,14 @@ class Tab {
   box(sel: string): Promise<{ x: number; y: number } | undefined> {
     return this.js(`(() => { for (const e of document.querySelectorAll(${JSON.stringify(sel)})) { const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y); if (r.width && !e.disabled && top && (e.contains(top) || top.contains(e))) return { x, y }; } })()`);
   }
+  /** แท็บที่ไม่ได้อยู่หน้าวาดช้ามาก ปุ่มที่กดสั้น ๆ จะหาย: ดึงขึ้นหน้าก่อนทุกครั้งที่ผู้เล่นนี้ทำอะไร */
   async press(at: { x: number; y: number }) {
+    await this.send("Page.bringToFront");
     if (this.touch) { await this.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] }); await sleep(50); await this.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); return; }
     for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await this.send("Input.dispatchMouseEvent", { type, ...at, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1 });
   }
-  async tap(sel: string) { await this.press(await until(`${this.name} ${sel}`, () => this.box(sel), 12_000)); }
-  async key(code: string, vk: number, ms = 40) { const p = { code, key: code.slice(-1).toLowerCase(), windowsVirtualKeyCode: vk }; await this.send("Input.dispatchKeyEvent", { type: "keyDown", ...p }); await sleep(ms); await this.send("Input.dispatchKeyEvent", { type: "keyUp", ...p }); }
+  async tap(sel: string) { await this.send("Page.bringToFront"); await sleep(400); await this.press(await until(`${this.name} ${sel}`, () => this.box(sel), 12_000)); }
+  async key(code: string, vk: number, ms = 40) { const p = { code, key: code.slice(-1).toLowerCase(), windowsVirtualKeyCode: vk }; await this.send("Page.bringToFront"); await this.send("Input.dispatchKeyEvent", { type: "keyDown", ...p }); await sleep(ms); await this.send("Input.dispatchKeyEvent", { type: "keyUp", ...p }); }
   card(): Promise<{ title: string; hint: string; button: string; disabled: boolean; bar: string } | undefined> {
     return this.js(`(() => { const c = document.querySelector(".party-rescue-panel > div"); return c ? { title: c.querySelector("strong").textContent, hint: c.querySelector("small").textContent, button: c.querySelector("button").textContent, disabled: c.querySelector("button").disabled, bar: c.querySelector("i")?.style.width ?? "" } : undefined; })()`);
   }
@@ -95,17 +97,17 @@ let failed: unknown;
 try {
   const { room } = await makeRoom(testServer, { slimes: [{ x: 1720, y: 900 }, { x: 1760, y: 980 }, { x: 1700, y: 820 }], spawn: { x: 1500, y: 900 } });
   room.autoDispose = false;
-  let paused = false;
-  tick = setInterval(() => { if (!paused) room.advance(50); }, 50);
+
+  tick = setInterval(() => { room.advance(50); }, 50);
   proc = spawn("C:/Program Files/Google/Chrome/Application/chrome.exe", ["--headless=new", `--remote-debugging-port=${debug}`, `--user-data-dir=${path.join(temp, "profile")}`, "--no-first-run", "--no-default-browser-check", "--no-proxy-server",
     "--mute-audio", "--hide-scrollbars", "--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
   await until("Chrome", async () => (await fetch(`http://127.0.0.1:${debug}/json/version`)).ok);
-  const A = await Tab.open("PullA", 1366, 768, false), B = await Tab.open("PullB", 844, 390, true);
-  const C = await testServer.sdk.joinById(room.roomId, { playerKey: "pull-c-key", name: "PullC" });
+  const A = await Tab.open("MintA", 1366, 768, false), B = await Tab.open("MintB", 844, 390, true);
+  const C = await testServer.sdk.joinById(room.roomId, { playerKey: "pull-c-key", name: "MintC" });
   C.onMessage("*", () => {});
   const seats = () => [...(room as any).runtimes.values()] as any[];
   const named = (n: string) => seats().find((r) => r.state.name.startsWith(n));
-  const a = named("PullA"), b = named("PullB"), c = await until("C", () => seats().find((r) => r.sessionId === C.sessionId));
+  const a = named("MintA"), b = named("MintB"), c = await until("C", () => seats().find((r) => r.sessionId === C.sessionId));
   assert.ok(a && b, "สองเบราว์เซอร์อยู่ห้องเดียวกัน");
   const party = getPartyService(), link = (room as any).party.link;
   for (const p of [b, c]) {
@@ -129,12 +131,12 @@ try {
   await B.tap(HELP);
   await until("เริ่มดึง", () => a.state.rescueBy === b.playerId, 3000);
   const began = a.state.rescueUntil - DEATH.partyRescuePullMs;
-  await sleep(3000);
+  await until("ดึงไปแล้ว 3 วินาทีของห้อง", () => now() - began >= 3100);
   const cardB = await B.card(), titleA = await A.downTitle();
   await B.shot("2-pull"); await A.shot("2-pull");
   assert.ok(now() > a.state.townAt && a.state.hp === 0, "เลย 30 วินาทีแล้ว ยังรอผลการดึง");
-  assert.match(cardB!.title, /^กำลังช่วย PullA · [12] วิ$/); assert.equal(cardB!.button, "ยกเลิก");
-  assert.match(titleA, /^PullB กำลังช่วยคุณ [12] วิ$/);
+  assert.match(cardB!.title, /^กำลังช่วย MintA · [12] วิ$/); assert.equal(cardB!.button, "ยกเลิก");
+  assert.match(titleA, /^MintB กำลังช่วยคุณ [12] วิ$/);
   await until("คอมลุก", () => a.state.hp > 0, 5000);
   const took = now() - began;
   assert.ok(took >= 5000 && took <= 5150, `ใช้ ${took} ms`);
@@ -145,10 +147,11 @@ try {
   await sleep(1500);
   fall(b);
   await B.tap(ASK);
+  const swung = a.lastAttack;
   await A.tap(HELP);
   await until("เริ่มดึง", () => b.state.rescueBy === a.playerId, 3000);
   await A.key("KeyD", 68, 250);
-  await until("เดินแล้วยกเลิก", () => b.state.rescueBy === "", 2000);
+  await until("เดินแล้วยกเลิก", () => b.state.rescueBy === "", 2000).catch(async (err) => { console.log(await A.js("JSON.stringify({ focus: document.activeElement?.outerHTML.slice(0, 120), fps: __upclass.scene.game.loop.actualFps, keys: __upclass.scene.rawMoveKeys?.(), seen: document.visibilityState, pull: __upclass.scene.ownPull })")); await A.shot("0-walk"); throw err; });
   place(a, 1000, 900); await sleep(500);
   await A.tap(HELP);
   await until("กดใหม่ได้ทันที", () => b.state.rescueBy === a.playerId, 3000);
@@ -162,6 +165,7 @@ try {
   await until("กดยกเลิก", () => b.state.rescueBy === "", 2000);
   await sleep(400);
   assert.equal((await A.card())!.button, "ชุบชีวิต");
+  assert.equal(a.lastAttack, swung, "คลิกปุ่มบนการ์ดไม่สั่งตี");
   console.log("2 เดินแล้วยกเลิก กดใหม่ได้ทันที E ไม่ทำอะไร ปุ่มยกเลิกใช้ได้");
 
   // 3. คนที่สามกำลังช่วยอยู่: การ์ดของคอมบอกและกดไม่ได้
@@ -170,7 +174,7 @@ try {
   await sleep(500);
   const other = (await A.card())!;
   await A.shot("4-other");
-  assert.ok(other.disabled); assert.match(other.title, /^PullB มีคนช่วยอยู่/); assert.match(other.hint, /^PullC กำลังช่วยอยู่$/);
+  assert.ok(other.disabled); assert.match(other.title, /^MintB มีคนช่วยอยู่/); assert.match(other.hint, /^MintC กำลังช่วยอยู่$/);
   C.send(C2S.rescue, { requestId: "c-stop", action: "cancel" });
   await until("C หยุด", () => b.state.rescueBy === "", 2000);
   console.log(`3 คนที่สาม: ${other.title} | ${other.hint}`);
@@ -185,8 +189,8 @@ try {
   await A.tap(HELP);
   await until("เริ่มดึงระหว่าง AUTO", () => b.state.rescueBy === a.playerId, 3000);
   const spot = { x: a.state.x, y: a.state.y }, hit = a.lastAttack;
-  await sleep(2500);
-  await A.shot("5-auto"); 
+  await until("ดึงไปแล้ว 2.5 วินาทีของห้อง", () => b.state.rescueUntil - now() <= 2500);
+  await A.shot("5-auto");
   assert.ok(await autoOn(), "AUTO ยังเปิดอยู่");
   assert.equal(a.lastAttack, hit, "ไม่ตีระหว่างดึง");
   assert.ok(Math.hypot(a.state.x - spot.x, a.state.y - spot.y) < DEATH.partyRescueRange);
@@ -195,7 +199,10 @@ try {
   assert.ok(await autoOn());
   // ยกเลิกแล้ว AUTO ก็ล่าต่อ
   place(b, a.state.x - 30, a.state.y); fall(b);
-  await B.tap(ASK); await A.tap(HELP);
+  await B.tap(ASK);
+  // AUTO เดินล่าต่อ: เลื่อนคนล้มมาอยู่ในระยะจนปุ่มกดได้
+  await A.send("Page.bringToFront");
+  await A.press(await until("ปุ่มชุบระหว่าง AUTO", () => { place(b, a.state.x - 30, a.state.y); return A.box(HELP); }).catch(async (err) => { console.log(JSON.stringify(await A.card()), b.state.hp, b.state.downAt, b.death.rescueParty, await A.js("JSON.stringify([...__upclass.scene.rescueNotices])")); await A.shot("0-auto"); await B.shot("0-auto"); throw err; }));
   await until("เริ่มดึงอีกครั้ง", () => b.state.rescueBy === a.playerId, 3000);
   await sleep(700); await A.tap(HELP);
   await until("ยกเลิก", () => b.state.rescueBy === "", 2000);

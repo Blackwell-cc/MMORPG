@@ -26,6 +26,7 @@ test("G3.17 • ตัวนับถอยหลังไม่สร้าง�
     const host = new El("host"), asked: string[] = [];
     const panel = new PartyRescuePanel(host as unknown as HTMLElement, (n) => asked.push(n.playerId), () => cancelled++);
     let cancelled = 0;
+    assert.ok(host.children[0]!.handlers["mousedown"] && host.children[0]!.handlers["pointerdown"], "(G3.18) คลิกบนการ์ดไม่ทะลุไปสั่งตี");
     const row = { partyId: "p", playerId: "a", name: "เพื่อน", mapId: "meadow", downAt: 1, expiresAt: 30_000, hint: "พร้อมช่วยชุบ" };
     panel.update([{ ...row, seconds: 20, enabled: true }]);
     const button = host.find("button")!;
