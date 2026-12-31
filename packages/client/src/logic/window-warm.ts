@@ -4,17 +4,15 @@
 //   - ทำครั้งเดียวต่อหน้า เฉพาะจอโหลดแรก (บทสอนนับว่ากระเป๋าเปิดอยู่ตลอดช่วงนั้น: เปิดปิดไม่ทำให้บทสอนเดิน)
 //   - รอภาพของหน้าต่างมาครบก่อน (หน้าต่างที่ไม่มีภาพได้ pipeline ไม่ครบ) · รอนานเกินไม่รอ
 //   - ปิดด้วยปุ่มเดิมเฉพาะเมื่อหน้าต่างเปิดอยู่จริง (กดซ้ำตอนไม่ได้เปิด = เปิดค้าง) · จอโหลดหายกลางทาง = ปิดคืนทันที
-//   - Mage: หน้าต่างสกิลของ Mage อยู่นอก HUD (ตรวจว่าเปิดอยู่ไม่ได้) จึงเตรียมเฉพาะกระเป๋า
+//   - Mage และ Cleric: หน้าต่างสกิลอยู่นอก HUD (ตรวจว่าเปิดอยู่ไม่ได้) จึงเตรียมเฉพาะกระเป๋า
 //   - (G18.82 รอบ 2) แผนที่ (M) และปาร์ตี้ (P) เปิดครั้งแรกค้าง 102–121 ms: ฉากส่งตัวเปิด/ปิด/ตรวจมาให้ (extra) เพราะไม่ได้อยู่ใน HUD
 //     เปิดแล้วไม่ส่งอะไรไปเซิร์ฟเวอร์ ไม่เดินบทสอน ไม่จดว่าเห็น ไม่จับโฟกัส · ไม่มีตัวเปิด (เช่นเซิร์ฟเวอร์ไม่มีปาร์ตี้) = ข้าม
 import type { RestItems } from "./entry-rest.ts";
 
-export type WindowWarmAction = "bag" | "skills" | SceneWindowAction;
+export type WindowWarmAction = "bag" | "skills" | "map" | "party" | "panel" | "hotbar";
 /** panel = (G18.80 รอบ 4) กรอบมอนที่ขึ้นเมื่อตีโดนครั้งแรก: Chrome วาดซ้ำทับของเดิม (แบบ msaa load) ทุกเฟรมที่เลือด/เกราะเปลี่ยน */
 /** hotbar = (G18.80 รอบ 5) แถบลัดวาดเฉพาะช่อง (G18.85): วงคูลดาวน์แรกตัดกรอบ คัดลอกชั้นฐาน แล้ววาดช่องทับของเดิม */
-/** pieces = (G18.119 G18.120) ชิ้นตัวอย่างของการวาดที่ไม่มีหน้าต่างไหนใช้ตอนจอโหลด (ui/first-paint-pieces.ts) ไม่ใช่หน้าต่างจริง */
-export type SceneWindowAction = "map" | "party" | "pieces" | "panel" | "hotbar";
-const SCENE_ACTIONS: readonly SceneWindowAction[] = ["map", "party", "pieces", "panel", "hotbar"];
+export type SceneWindowAction = "map" | "party" | "panel" | "hotbar";
 /** หน้าต่างของฉาก (ไม่ได้อยู่ใน HUD): เปิด ปิด และเปิดอยู่ไหม */
 import { MonsterPanelTracker, type MonsterPanelView, type PanelMonster } from "./monster-panel.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -65,8 +63,7 @@ type State = { kind: "wait"; frames: number } | { kind: "open"; frames: number; 
 /** หน้าต่างที่ต้องให้จอโหลดโปร่งนิดหนึ่งแม้โหมด under (มีชั้นเบลอที่ถูกบังแล้วไม่วาด) */
 //   panel: ชั้น DOM ที่ถูกบังทั้งหมด Chrome อาจไม่วาด (เหมือนแผนที่) จึงโปร่ง .999 ไว้ก่อน
 //   hotbar: canvas ของแถบลัดอยู่ใต้จอโหลดเหมือนกัน โปร่ง .999 ไว้ก่อน (ไม่มีผลเสีย)
-//   pieces: ชิ้น DOM ที่ถูกบังทั้งหมด เหมือน panel
-export const THIN_ACTIONS: ReadonlySet<WindowWarmAction> = new Set(["map", "pieces", "panel", "hotbar"]);
+export const THIN_ACTIONS: ReadonlySet<WindowWarmAction> = new Set(["map", "panel", "hotbar"]);
 
 /**
  * (G18.80 รอบ 5) คูลดาวน์ปลอมของแถบลัดใต้จอโหลด: เฟรมคู่/คี่ต่างกันเสมอ (ตัวเลข 4 กับ 2 ของ 5 วินาที)
@@ -167,7 +164,7 @@ export class WindowWarm {
     if (!this.steps) {
       const extra = this.deps.extra?.() ?? {};
       this.steps = this.cls && this.cls !== "mage" && this.cls !== "cleric" ? ["bag", "skills"] : ["bag"];
-      for (const a of SCENE_ACTIONS) if (extra[a]) this.steps.push(a);
+      for (const a of ["map", "party", "panel", "hotbar"] as const) if (extra[a]) this.steps.push(a);
     }
     const action = this.steps[0];
     if (!action) return this.finish("");
@@ -204,7 +201,7 @@ export class WindowWarm {
   }
 
   private scene(action: WindowWarmAction): SceneWindow | undefined {
-    return action === "bag" || action === "skills" ? undefined : this.deps.extra?.()[action];
+    return action === "map" || action === "party" || action === "panel" || action === "hotbar" ? this.deps.extra?.()[action] : undefined;
   }
 
   private openOne(action: WindowWarmAction): void {

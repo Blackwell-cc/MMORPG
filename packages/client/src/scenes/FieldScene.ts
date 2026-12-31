@@ -789,8 +789,6 @@ export class FieldScene extends Phaser.Scene {
         close: () => { if (this.party.windowOpen) this.party.escape(); },
         isOpen: () => this.party.windowOpen,
       },
-      // (G18.119 G18.120) ชิ้นตัวอย่างของวงคูลดาวน์และหน้ารายละเอียดเควส: เห็นครั้งแรกตอนเล่นค้าง 0.15–0.35 วินาที
-      pieces: { open: () => pieces.open(), close: () => pieces.close(), isOpen: () => pieces.isOpen },
       // (G18.80 รอบ 4) กรอบมอน: ตีค้างครั้งแรกทำให้ Chrome วาดกรอบซ้ำทับของเดิม (แบบ msaa load) ค้าง 27–61 ms · ไม่ส่ง ไม่เดินบทสอน
       panel: {
         open: () => { if (this.monsterPanel) { this.panelWarm = 0; this.warmPanelFrame(this.link.state as FieldStateLike | undefined); } },
@@ -798,11 +796,12 @@ export class FieldScene extends Phaser.Scene {
         isOpen: () => this.panelWarm >= 0 && !!this.monsterPanel?.read().shown,
       },
       // (G18.80 รอบ 5) แถบลัดวาดเฉพาะช่อง (G18.85): วงคูลดาวน์ปลอมสลับทุกเฟรม · ปิดแล้วค่าจริงกลับมาในเฟรมถัดไป (พุ่ง: บังคับส่งใหม่)
-      hotbar: {
+      // (G18.119 G18.120) พร้อมกันนั้น ชิ้นตัวอย่างของวงคูลดาวน์และหน้ารายละเอียดเควส: เห็นครั้งแรกตอนเล่นค้าง 0.15–0.35 วินาที
+      hotbar: pieces.alongside({
         open: () => { this.hotbarWarm = 0; },
         close: () => { this.hotbarWarm = -1; this.dashHudReadyAt = Number.NaN; },
         isOpen: () => this.hotbarWarm >= 0,
-      },
+      }),
     });
     if (import.meta.env?.DEV && new URLSearchParams(location.search).get("sight") === "1") {
       this.sightMeter = new ArcherSightMeter();
@@ -3549,7 +3548,7 @@ export class FieldScene extends Phaser.Scene {
     // ตัวลองอาชีพ (?archer=1 / ?mage=1) มีรหัสอาชีพเดิม (hunter-trainee) แต่เล่นด้วยท่าของอาชีพที่ลอง
     const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
     // (G18.119) Cleric มี mageTrial ด้วย (ร่ายทางเดียวกับ Mage): ถาม clericTrial ก่อน ไม่งั้นเตรียมเวทของ Mage แทน
-    const jobId = me?.archerTrial ? "archer" : me?.clericTrial ? "cleric" : me?.mageTrial ? "mage" : this.growthJob;
+    const jobId = me?.archerTrial ? "archer" : me?.assassinTrial ? "assassin" : me?.clericTrial ? "cleric" : me?.mageTrial ? "mage" : this.growthJob;
     this.firstUse?.plan({ jobId, monsterTypes: this.mapMonsterTypes() });
     return restShare(this.entryPictures.items(), pictureItems(), faces, this.world.hatSheetItems?.(), this.world.mapRestItems?.(), this.firstUse?.items());
   }

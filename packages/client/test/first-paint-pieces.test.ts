@@ -36,13 +36,16 @@ test("ชิ้นตัวอย่าง: วาดสามแบบที่
   assert.match(read("ui/quest-offer.css"), /\.qo-icon/);
 });
 
-test("ทุกอาชีพเตรียมชิ้นตัวอย่าง หลังปาร์ตี้ ก่อนกรอบมอน · จอโหลดโปร่ง .999", () => {
-  assert.ok(THIN_ACTIONS.has("pieces"));
+test("ทุกอาชีพเตรียมชิ้นตัวอย่างพร้อมแถบลัด ไม่เพิ่มขั้น · จอโหลดโปร่ง .999", () => {
+  assert.ok(THIN_ACTIONS.has("hotbar"));
   for (const cls of ["novice", "warrior", "archer", "mage", "assassin", "cleric"]) {
     let hud: string | undefined;
     const win = (): SceneWindow => { let on = false; return { open: () => { on = true; }, close: () => { on = false; }, isOpen: () => on }; };
     const pieces = new FirstPaintPieces(document.createElement("div"));
-    const windows = { hotbar: win(), panel: win(), party: win(), map: win(), pieces: { open: () => pieces.open(), close: () => pieces.close(), isOpen: () => pieces.isOpen } };
+    let shown = 0;
+    const bar = win();
+    const hotbar = pieces.alongside({ ...bar, isOpen: () => { if (pieces.isOpen && bar.isOpen()) shown++; return bar.isOpen(); } });
+    const windows = { hotbar, panel: win(), party: win(), map: win() };
     const w = new WindowWarm({
       press: (a) => { hud = hud === a ? undefined : a; },
       anyOpen: () => hud !== undefined,
@@ -51,11 +54,12 @@ test("ทุกอาชีพเตรียมชิ้นตัวอย่�
     });
     w.plan(cls);
     for (let i = 0; i < 200; i++) w.frame(true);
-    assert.deepEqual(w.log.filter((l) => l.action !== "bag" && l.action !== "skills").map((l) => l.action), ["map", "party", "pieces", "panel", "hotbar"], cls);
+    assert.deepEqual(w.log.filter((l) => l.action !== "bag" && l.action !== "skills").map((l) => l.action), ["map", "party", "panel", "hotbar"], cls);
+    assert.ok(shown > 0, "ขึ้นพร้อมแถบลัด");
     assert.ok(w.log.every((l) => l.opened), cls);
     assert.equal(pieces.isOpen, false, "จบแล้วไม่เหลือบนจอ");
   }
-  assert.match(read("scenes/FieldScene.ts"), /pieces: \{ open: \(\) => pieces\.open\(\), close: \(\) => pieces\.close\(\), isOpen: \(\) => pieces\.isOpen \}/);
+  assert.match(read("scenes/FieldScene.ts"), /hotbar: pieces\.alongside\(\{/);
 });
 
 /** จำนวนจุดสีของไล่สีหนึ่งอัน (ข้อความในวงเล็บ) · จุดสีที่มีสองตำแหน่งนับสอง */

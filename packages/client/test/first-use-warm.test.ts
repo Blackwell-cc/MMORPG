@@ -13,6 +13,7 @@ import { ForestView } from "../src/art/world/forest-view.ts";
 import { SlimeView } from "../src/art/world/slime.ts";
 import { YoungleafView } from "../src/art/world/youngleaf-view.ts";
 import { NOVICE_PARTS, setNoviceParts } from "../src/art/world/novice-outfit.mjs";
+import { KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { book } from "@upclass/shared/data/cleric-plan.ts";
 import { MONSTER_TYPES, FIELD_MONSTER_TYPE_IDS } from "@upclass/shared/data/slime.ts";
 import { forestArt } from "@upclass/shared/data/forest-monsters.ts";
@@ -37,7 +38,7 @@ class StubImage {
 }
 (globalThis as { Image?: unknown }).Image ??= StubImage;
 const { DROP_SCALE, firstUseJobs, runPlain, splitPass, warmMonsterView, withPlainPass, ovalGradientJob, filteredImageJobs, WORLD_IMAGE_FILTERS, colorOnlyFilter } = await import("../src/art/first-use-warm.ts");
-const { MAGE_WARM_SPELLS } = await import("../src/art/class-warm.ts");
+const { CLERIC_SCHOOLS, MAGE_WARM_SPELLS } = await import("../src/art/class-warm.ts");
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
 
@@ -257,16 +258,23 @@ test("Mage: ตัวร่าย ทุกเวทในสมุด (ไม�
   const mage = firstUseJobs({ img: fakeImages(), cls: "mage", monsterTypes: ["slime.leaf"], calm: false });
   const k = keys(mage);
   assert.ok(k.includes("mage:basic") && k.includes("mage:status"));
-  assert.ok(k.includes("mage:bolts"), "(G18.119) ลูกพลังหลายทิศ");
   assert.ok(MAGE_WARM_SPELLS.length === 12, `เวท ${MAGE_WARM_SPELLS.length} บท`);
-  for (const id of ["mage541.fire.1", "mage541.ice.2", "mage541.lightning.advanced", "mage541.earth.2"]) {
-    assert.ok(k.includes(`mage:${id}`), id);
-  }
-  assert.ok(!k.includes("mage:mage541.fire.passive") && !k.includes("mage:mage541.ice.passive"), "สกิลติดตัวไม่มีภาพ");
+  // (G18.119) งานละธาตุ: ทุกเวทอยู่ในงานของธาตุตัวเอง
+  for (const id of MAGE_WARM_SPELLS) assert.ok(k.includes(`mage:${id.split(".")[1]}`), id);
+  assert.deepEqual(k.filter((x) => /^mage:\w+$/.test(x) && !/basic|status/.test(x)).sort(), ["mage:earth", "mage:fire", "mage:ice", "mage:lightning"]);
+  assert.ok(!MAGE_WARM_SPELLS.some((id) => id.endsWith(".passive")), "สกิลติดตัวไม่มีภาพ");
   assert.ok(!k.some((x) => x.startsWith("skill:") || x.startsWith("archer:")));
-  assert.equal(mage.find((j) => j.key === "mage:mage541.fire.1")!.ready?.(), true);
+  assert.equal(mage.find((j) => j.key === "mage:fire")!.ready?.(), true);
   assert.equal(mage.find((j) => j.key === "mage:basic")!.ready?.(), false, "ภาพชั้นของ Mage ยังไม่โหลด");
   assert.ok(k.indexOf("mage:basic") < k.indexOf("fx:sparks"));
+});
+
+test("G18.119 Assassin: เตรียมตีปกติ ทุกท่ากดใช้ มีดขว้างและกองพิษ", () => {
+  const k = keys(firstUseJobs({ img: fakeImages(), cls: "assassin", monsterTypes: ["slime.leaf"], calm: false }));
+  assert.equal(KNIFE_MOVES.size, 10);
+  assert.deepEqual([...new Set([...KNIFE_MOVES.values()].map((m) => m.element))].sort(), ["dark", "poison", "wind"], "ธาตุใหม่ต้องมีงานเตรียมด้วย");
+  for (const id of ["basic", "wind", "poison", "dark", "flights"]) assert.ok(k.includes(`assassin:${id}`), id);
+  assert.ok(!k.some((x) => /^(mage|skill|archer|cleric):/.test(x)), "ไม่เตรียมของอาชีพอื่น");
 });
 
 test("G18.119 Cleric: เตรียมท่าของตัวเองครบเก้าท่า ไม่ใช่เวทของ Mage", () => {
@@ -274,8 +282,8 @@ test("G18.119 Cleric: เตรียมท่าของตัวเองค�
   const jobs = firstUseJobs({ img: fakeImages(), cls: "cleric", monsterTypes: ["slime.leaf"], calm: false });
   const k = keys(jobs);
   const active = [...book.values()].filter((s) => s.kind !== "passive").map((s) => s.codexId);
-  assert.equal(active.length, 9);
-  for (const id of ["basic", ...active]) assert.ok(k.includes(`cleric:${id}`), id);
+  assert.deepEqual([...active].sort(), Object.values(CLERIC_SCHOOLS).flat().sort(), "ท่ากดใช้ทุกท่าอยู่ในงานใดงานหนึ่ง");
+  for (const id of ["basic", ...Object.keys(CLERIC_SCHOOLS)]) assert.ok(k.includes(`cleric:${id}`), id);
   assert.ok(!k.some((x) => /^(mage|skill|archer):/.test(x)), "ไม่เตรียมของอาชีพอื่น");
   assert.ok(k.indexOf("cleric:basic") < k.indexOf("fx:sparks"), "สกิลของเราก่อน");
   assert.equal(jobs.find((j) => j.key === "cleric:basic")!.ready?.(), false, "Node ไม่มีภาพ: ตัวละครยังไม่พร้อม คิวไม่นับ");
@@ -301,7 +309,7 @@ test("ทุกงานวาดได้ไม่พัง (ภาพปกต
   setNoviceParts(Object.fromEntries(NOVICE_PARTS.map((name) => [name, images[name as keyof WorldImages]])));
   withFakeDocument([], () => {
     for (const calm of [false, true]) {
-      const all = ["warrior", "archer", "mage", "cleric"].flatMap((cls) => firstUseJobs({ img: images, cls: cls as "warrior", monsterTypes: FIELD_MONSTER_TYPE_IDS, calm }));
+      const all = ["warrior", "archer", "mage", "assassin", "cleric"].flatMap((cls) => firstUseJobs({ img: images, cls: cls as "warrior", monsterTypes: FIELD_MONSTER_TYPE_IDS, calm }));
       for (const j of all) {
         const st = stage();
         j.run(st);
@@ -369,7 +377,7 @@ test("ต่อเข้าเกม: ตัวเตรียมสร้าง
   assert.ok(index.indexOf("createArtHud(scene)") < index.indexOf("createFirstUseWarm(scene, hud)"), "(G18.82) HUD สร้างก่อน");
   const scene = src("scenes/FieldScene.ts");
   assert.match(scene, /this\.firstUse = r\.warm;/);
-  assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?const jobId = me\?\.archerTrial \? "archer" : me\?\.clericTrial \? "cleric" : me\?\.mageTrial \? "mage" : this\.growthJob;\s*this\.firstUse\?\.plan\(\{ jobId, monsterTypes: this\.mapMonsterTypes\(\) \}\);\s*return restShare\([^;]*this\.world\.mapRestItems\?\.\(\), this\.firstUse\?\.items\(\)\);/);
+  assert.match(scene, /if \(!viewReady\) return 0;[\s\S]*?const jobId = me\?\.archerTrial \? "archer" : me\?\.assassinTrial \? "assassin" : me\?\.clericTrial \? "cleric" : me\?\.mageTrial \? "mage" : this\.growthJob;\s*this\.firstUse\?\.plan\(\{ jobId, monsterTypes: this\.mapMonsterTypes\(\) \}\);\s*return restShare\([^;]*this\.world\.mapRestItems\?\.\(\), this\.firstUse\?\.items\(\)\);/);
   assert.match(scene, /if \(!coverUp\) this\.restOpen = false;(?:(?!this\.restOpen = )[\s\S]){0,1400}this\.firstUse\?\.setActive\(this\.restOpen\);/, "จอเปิด = หยุดในเฟรมนั้น");
   assert.match(scene, /this\.firstUse\?\.destroy\?\.\(\);/);
   const warm = src("art/first-use-warm.ts");
@@ -393,6 +401,26 @@ test("Archer: ชุดท่าโหลดแล้ว ลูกศร แส�
     }
     assert.ok(calls > 0);
   });
+});
+
+test("G18.119 ตีปกติของ Mage และ Cleric เตรียมลูกพลังที่เพิ่งออกจากคทาหลายทิศ (กรอบตัดหางโดนภาพจริงเฉพาะช่วงนั้น)", async () => {
+  const { clericJobs, mageJobs } = await import("../src/art/class-warm.ts");
+  const { MageArt } = await import("../src/art/world/mage-art.ts");
+  const old = MageArt.prototype.launch;
+  for (const [plan, key] of [[mageJobs, "mage:basic"], [clericJobs, "cleric:basic"]] as const) {
+    const turns = new Set<string>();
+    MageArt.prototype.launch = function (this: InstanceType<typeof MageArt>, ...args: Parameters<typeof old>) {
+      const [e] = args;
+      if (e.air) turns.add(Math.atan2(e.air.y - e.y, e.air.x - e.x).toFixed(2));
+      old.apply(this, args);
+    };
+    try {
+      withFakeDocument([], () => plan(fakeImages(), false, () => warmMonsterView("warm:bolts", "slime.leaf")).find((j) => j.key === key)!.run(stage()));
+    } finally {
+      MageArt.prototype.launch = old;
+    }
+    assert.equal(turns.size, 4, key);
+  }
 });
 
 test("G18.94: class skill warming uses the equipped class kit, including the real weapon path", async () => {

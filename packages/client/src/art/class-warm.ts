@@ -6,8 +6,9 @@
 // ภาพยังโหลดไม่เสร็จ (ชุดท่า Archer ภาพชั้น Mage แผ่นภาพมอน) = งานยังไม่พร้อม คิวไม่รอ
 import type { ActionEvent, MageBoltEvent } from "@upclass/shared";
 import { ARCHER_VOLLEY, BRAND, PIERCE, RAIN, SEED, TEMPEST, THORNS, VOLLEY } from "@upclass/shared/data/archer.ts";
+import { DAGGERS, KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 import { CLERIC_BASIC, type LightFx, SOLAR_PATH } from "@upclass/shared/data/cleric.ts";
-import { firstSlot, type Id as ClericSkill, radius as CLERIC_RADIUS, spellId } from "@upclass/shared/data/cleric-plan.ts";
+import { type Id as ClericSkill, radius as CLERIC_RADIUS, spellId } from "@upclass/shared/data/cleric-plan.ts";
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { trialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
@@ -21,6 +22,9 @@ import { EmberArt } from "./world/archer-fire.ts";
 import { MarkArt } from "./world/archer-mark.ts";
 import { HunterPulseArt } from "./world/archer-pulse.ts";
 import { RootArt } from "./world/archer-roots.ts";
+import * as assassin from "./world/assassin-art.ts";
+import { KnifeFlights } from "./world/assassin-flights.ts";
+import { breakShadow, statusGlyph } from "./world/assassin-fx.ts";
 import type { WorldImages } from "./world/assets.ts";
 import { cueSpell, loaded as clericLoaded, ready as clericReady } from "./world/cleric-art.ts";
 import { clericArt, slowBadge } from "./world/cleric-full.ts";
@@ -31,7 +35,7 @@ import { paintMageCast, paintMageGround, paintMageImpact, paintMageStatus } from
 import { MageArt } from "./world/mage-art.ts";
 import type { SlimeView } from "./world/slime.ts";
 import { UNIT } from "./world/units.ts";
-import { WarriorView } from "./world/warrior.ts";
+import { makeAction, WarriorView } from "./world/warrior.ts";
 
 /** ที่วาด: ctx ตั้งหน่วยเดโมแล้ว (0, 0) = กลางจอ · now = วินาทีเดียวกับ world.ts */
 export interface ClassStage {
@@ -287,8 +291,32 @@ export function archerJobs(img: WorldImages, calm: boolean, target: () => SlimeV
 
 /** สกิลที่ใช้ได้จริงของ Mage (ไม่รวมสกิลติดตัว) */
 export const MAGE_WARM_SPELLS: readonly string[] = MAGE_SKILLS.filter((s) => s.kind !== "passive" && trialMageAttack(s.id)).map((s) => s.id);
-/** ทิศของลูกพลัง (เรเดียน): ตรงแกนสองแบบ และเอียงสองแบบ */
-const BOLT_ANGLES = [0, 0.35, Math.PI / 2, 2.6] as const;
+/** "mage541.fire.1" → "fire" */
+const elementOf = (spellId: string): string => spellId.split(".")[1] ?? spellId;
+/** ทิศของลูกพลัง (เรเดียน): ตรงแกน และเอียงขึ้น/ลง */
+const BOLT_ANGLES = [0, 0.35, -0.5, 2.6] as const;
+
+/**
+ * (G18.119) ลูกพลังที่เพิ่งออกจากคทา หลายทิศ (Mage และ Cleric)
+ * หางของลูกถูกกรอบตัดไว้ไม่ให้ยาวเกินทางที่บินมา: กรอบตัดโดนภาพจริงเฉพาะช่วงแรกที่บิน (ลูกที่บินไกลแล้ว Chrome ข้ามกรอบ)
+ * อยู่ในงานตีปกติ ไม่แยกงาน (เหตุผลเดียวกับ CLERIC_SCHOOLS) · การวาดไล่สีในกรอบตัดเป็นตัววาดอีกชุด · trace มือถือ: ตีครั้งแรกค้าง 0.31–0.54 วินาทีเพราะไม่มีใครวาดช่วงนี้ไว้ก่อน
+ */
+function youngBolts(st: ClassStage, art: MageArt, heroId: string, calm: boolean, sun: boolean): void {
+  const born = st.now - 0.012;
+  const none = new Map<string, SlimeView>();
+  for (const [i, angle] of BOLT_ANGLES.entries()) {
+    const from = { x: -90 + i * 50, y: 0 };
+    art.launch({
+      actionId: `${heroId}:young:${i}`, actorId: heroId, targetId: "", ...from, launchedAt: born * 1000,
+      air: { x: from.x + Math.cos(angle) * 400, y: from.y + Math.sin(angle) * 400 },
+    }, born);
+  }
+  // หลายระยะ: สะเก็ดเล็ก ๆ ในหางต้องมีสักเม็ดคาบเส้นกรอบ จึงได้ตัววาดครบ
+  for (const dt of [0, 0.006, 0.012, 0.019, 0.027, 0.036, 0.05]) art.front(st.ctx, st.now + dt, calm, none);
+  // ลูกที่ยังบินอยู่ไม่ค้างไปถึงงานถัดไป (คำสั่งเดียวกับตอนผู้เล่นออกจากห้อง)
+  art.set(heroId, false);
+  art.set(heroId, true, sun);
+}
 const MAGE_STATUSES = ["burn", "chill", "freeze", "shock", "stagger", "stun"] as const;
 
 /** งานของ Mage: ตัวร่ายกับลูกพลังเวท ทุกเวทในสมุด (วงพื้น ตัวร่าย จุดโดน) และสถานะบนมอนทุกชนิด */
@@ -309,6 +337,7 @@ export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeVie
   const jobs: Job[] = [
     // ตัวร่าย (ชาร์จที่ปลายไม้) ลูกพลังเวทลอย และจุดระเบิด
     job("mage:basic", (st) => {
+      youngBolts(st, art, heroId, calm, false);
       const t = st.now;
       const s = cast(heroId, target, t, gearBits);
       const a = `warm:mage:basic:${++n}`;
@@ -320,46 +349,30 @@ export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeVie
       body(st.ctx, s, t + 0.1);
       art.cancel(heroId);
     }, ready),
-    // (G18.119) ลูกพลังบินหลายทิศ: ลูกวาดในกรอบตัด และ Chrome ใช้ตัววาดคนละชุดเมื่อกรอบตรงกับเอียง
-    //   trace มือถือ: ตีครั้งแรกค้าง 0.31–0.46 วินาที (ไล่สีวงกลม/เส้นตรงในกรอบตัด สามแบบ) เพราะลูกตัวอย่างข้างบนมีทิศเดียว
-    job("mage:bolts", (st) => {
-      const t = st.now;
-      const none = new Map<string, SlimeView>();
-      for (const [i, angle] of BOLT_ANGLES.entries()) {
-        const from = { x: -90 + i * 36, y: 0 };
-        art.launch({
-          actionId: `warm:mage:bolt:${++n}`, actorId: heroId, targetId: "", ...from, launchedAt: (t - 0.1) * 1000,
-          air: { x: from.x + Math.cos(angle) * 400, y: from.y + Math.sin(angle) * 400 },
-        }, t - 0.1);
-      }
-      art.front(st.ctx, t, calm, none);
-      art.front(st.ctx, t + 0.05, calm, none);
-      // ลูกที่ยังบินอยู่ไม่ค้างไปถึงงานถัดไป (คำสั่งเดียวกับตอนผู้เล่นออกจากห้อง)
-      art.set(heroId, false);
-      art.set(heroId, true);
-    }, ready),
   ];
   // เวททุกบท: ช่วงร่าย ก่อนลง หลังลง และระลอกสุดท้าย (world.render: วงพื้น → ตัวร่าย → จุดโดน)
-  for (const spellId of MAGE_WARM_SPELLS) {
+  // งานละธาตุ (เหตุผลเดียวกับ CLERIC_SCHOOLS)
+  const paintSpell = (st: ClassStage, spellId: string): void => {
     const spell = trialMageAttack(spellId)!;
     const beats = spell.move.beats.map((b) => b.atMs);
     const impact = beats[0] ?? 500;
     const last = Math.max(beats.at(-1) ?? impact, impact);
-    jobs.push(job(`mage:${spellId}`, (st) => {
-      const c = st.ctx;
-      const origin = { x: HERO.x, y: HERO.y };
-      const aim = { x: AIM.x, y: AIM.y };
-      const tip = { x: HERO.x + 52, y: HERO.y - 65 };
-      c.save();
-      c.scale(1 / UNIT, 1 / UNIT);
-      for (const elapsed of [120, impact - 60, impact + 90, last + 260]) {
-        affinity(c,spellId,5,origin,elapsed,impact,calm);
-        paintMageGround(c, spellId, origin, aim, elapsed, impact, spell.size, beats, calm);
-        paintMageCast(c, spellId, tip, origin, aim, elapsed, impact, spell.size, beats, spell.rank, calm);
-      }
-      for (const age of [40, 260]) paintMageImpact(c, spellId, aim, { x: HERO.x, y: HERO.y - 56 }, calm ? 180 : age, spell.size);
-      c.restore();
-    }, () => true));
+    const c = st.ctx;
+    const origin = { x: HERO.x, y: HERO.y };
+    const aim = { x: AIM.x, y: AIM.y };
+    const tip = { x: HERO.x + 52, y: HERO.y - 65 };
+    c.save();
+    c.scale(1 / UNIT, 1 / UNIT);
+    for (const elapsed of [120, impact - 60, impact + 90, last + 260]) {
+      affinity(c,spellId,5,origin,elapsed,impact,calm);
+      paintMageGround(c, spellId, origin, aim, elapsed, impact, spell.size, beats, calm);
+      paintMageCast(c, spellId, tip, origin, aim, elapsed, impact, spell.size, beats, spell.rank, calm);
+    }
+    for (const age of [40, 260]) paintMageImpact(c, spellId, aim, { x: HERO.x, y: HERO.y - 56 }, calm ? 180 : age, spell.size);
+    c.restore();
+  };
+  for (const element of new Set(MAGE_WARM_SPELLS.map(elementOf))) {
+    jobs.push(job(`mage:${element}`, (st) => { for (const id of MAGE_WARM_SPELLS) if (elementOf(id) === element) paintSpell(st, id); }, () => true));
   }
   jobs.push(job("mage:status", (st) => {
     const c = st.ctx;
@@ -373,8 +386,15 @@ export function mageJobs(img: WorldImages, calm: boolean, target: () => SlimeVie
 
 // ---------- Cleric (G18.119) ----------
 
-/** สกิลกดใช้ของ Cleric เก้าท่า (ท่าติดตัวแสดงผลผ่านท่าเหล่านี้) */
-export const CLERIC_WARM_SPELLS: readonly ClericSkill[] = firstSlot;
+/**
+ * สกิลกดใช้ของ Cleric เก้าท่า (ท่าติดตัวแสดงผลผ่านท่าเหล่านี้) · งานละธาตุ
+ * ไม่แยกงานละท่า: การ์ดจอสร้างตัววาดของงานเดียวกันพร้อมกัน จอโหลดจึงรอน้อยกว่า
+ */
+export const CLERIC_SCHOOLS = {
+  light: ["lance", "verdict", "sun"],
+  water: ["stream", "blessing", "tide"],
+  earth: ["rupture", "shield", "temple"],
+} as const satisfies Record<string, readonly ClericSkill[]>;
 
 /** เหตุการณ์แสงของแต่ละท่าหลังร่ายจบ (ชนิดที่ห้องส่งจริง: server/rooms/cleric-light.ts) · at = จุดของเป้า */
 function clericBeats(key: ClericSkill, at: { x: number; y: number }, hero: { x: number; y: number }): LightFx[] {
@@ -416,6 +436,7 @@ export function clericJobs(img: WorldImages, calm: boolean, target: () => SlimeV
   };
   const jobs: Job[] = [
     job("cleric:basic", (st) => {
+      youngBolts(st, art, heroId, calm, true);
       const t = st.now;
       const s = cast(heroId, target, t, gearBits);
       const a = `warm:cleric:basic:${++n}`;
@@ -426,51 +447,122 @@ export function clericJobs(img: WorldImages, calm: boolean, target: () => SlimeV
       art.contact(a, t + 0.06, s.monsters);
       body(st.ctx, s, t + 0.1);
       art.cancel(heroId);
+      // แสงแตกหมดในงานนี้: งานถัดไปเริ่มที่เวลาก่อนมันแตก อายุติดลบแล้วตัววาดของ Cleric คิดเลขไม่ได้
+      art.front(st.ctx, t + 1, calm, s.monsters);
     }, ready),
   ];
-  for (const key of CLERIC_WARM_SPELLS) {
-    jobs.push(job(`cleric:${key}`, (st) => {
-      const c = st.ctx;
-      const t = st.now;
-      const s = cast(heroId, target, t, gearBits);
-      const a = `warm:cleric:${key}:${++n}`;
-      const hero = { x: HERO.x, y: HERO.y };
-      const at = { x: AIM.x, y: AIM.y - 35 };
-      const ms = 420;
-      const e: LightFx = { kind: "cast", actor: heroId, id: spellId(key), action: a, ms, cd: 1000, focus: [] };
-      // ตัวร่ายท่านี้ (แสงที่ปลายคทาตามธาตุ)
-      cueSpell(e);
-      art.cast(action(heroId, CLERIC_BASIC.moveId, a, s.target.id, t - 0.3, ms), t - 0.3);
-      body(c, s, t);
-      art.cancel(heroId);
-      c.save();
-      c.scale(1 / UNIT, 1 / UNIT);
-      for (const age of [140, ms + 120]) for (const front of [false, true]) clericArt(c, e, age, calm, hero, undefined, front, true, true);
-      for (const beat of clericBeats(key, at, hero)) {
-        for (const age of [90, 420]) for (const front of [false, true]) clericArt(c, beat, age, calm, hero, hero, front, true, true);
+  const spell = (st: ClassStage, key: ClericSkill): void => {
+    const c = st.ctx;
+    const t = st.now;
+    const s = cast(heroId, target, t, gearBits);
+    const a = `warm:cleric:${key}:${++n}`;
+    const hero = { x: HERO.x, y: HERO.y };
+    const at = { x: AIM.x, y: AIM.y - 35 };
+    const ms = 420;
+    const e: LightFx = { kind: "cast", actor: heroId, id: spellId(key), action: a, ms, cd: 1000, focus: [] };
+    // ตัวร่ายท่านี้ (แสงที่ปลายคทาตามธาตุ)
+    cueSpell(e);
+    art.cast(action(heroId, CLERIC_BASIC.moveId, a, s.target.id, t - 0.3, ms), t - 0.3);
+    body(c, s, t);
+    art.cancel(heroId);
+    c.save();
+    c.scale(1 / UNIT, 1 / UNIT);
+    for (const age of [140, ms + 120]) for (const front of [false, true]) clericArt(c, e, age, calm, hero, undefined, front, true, true);
+    for (const beat of clericBeats(key, at, hero)) {
+      for (const age of [90, 420]) for (const front of [false, true]) clericArt(c, beat, age, calm, hero, hero, front, true, true);
+    }
+    if (key === "lance") {
+      const from = { x: HERO.x + 40, y: HERO.y - 70 };
+      for (const [d, dx, dy] of [[90, 1, 0], [200, 0.94, 0.34]] as const) {
+        solarArrow(c, { x: from.x + dx * d, y: from.y + dy * d + 16, angle: Math.atan2(dy, dx), d, origin: from }, (d / SOLAR_PATH.speed) * 1000, calm);
       }
-      if (key === "lance") {
-        const from = { x: HERO.x + 40, y: HERO.y - 70 };
-        for (const [d, dx, dy] of [[90, 1, 0], [200, 0.94, 0.34]] as const) {
-          solarArrow(c, { x: from.x + dx * d, y: from.y + dy * d + 16, angle: Math.atan2(dy, dx), d, origin: from }, (d / SOLAR_PATH.speed) * 1000, calm);
-        }
-        for (const age of [60, 260]) flash(c, at, age, calm);
-        for (const left of [SOLAR_PATH.markMs - 120, 900]) stamp(c, { x: AIM.x, y: AIM.y, cy: at.y }, left, calm);
+      for (const age of [60, 260]) flash(c, at, age, calm);
+      for (const left of [SOLAR_PATH.markMs - 120, 900]) stamp(c, { x: AIM.x, y: AIM.y, cy: at.y }, left, calm);
+    }
+    if (key === "verdict") {
+      for (const u of [0.35, 0.85]) descending(c, { x: AIM.x, y: AIM.y }, u, calm);
+      for (const combo of [false, true]) {
+        c.save();
+        c.translate(at.x, at.y + 28);
+        c.globalAlpha *= 0.8;
+        seal(c, "light", combo ? 69 : 45, calm ? 0 : -0.2);
+        c.restore();
+        for (const age of [70, 320]) verdict(c, at, age, combo, calm);
       }
-      if (key === "verdict") {
-        for (const u of [0.35, 0.85]) descending(c, { x: AIM.x, y: AIM.y }, u, calm);
-        for (const combo of [false, true]) {
-          c.save();
-          c.translate(at.x, at.y + 28);
-          c.globalAlpha *= 0.8;
-          seal(c, "light", combo ? 69 : 45, calm ? 0 : -0.2);
-          c.restore();
-          for (const age of [70, 320]) verdict(c, at, age, combo, calm);
-        }
+    }
+    if (key === "rupture" || key === "temple") slowBadge(c, AIM.x - 55, AIM.y - 80);
+    c.restore();
+  };
+  for (const [school, keys] of Object.entries(CLERIC_SCHOOLS)) {
+    jobs.push(job(`cleric:${school}`, (st) => { for (const key of keys) spell(st, key); }, ready));
+  }
+  return jobs;
+}
+
+// ---------- Assassin (G18.119) ----------
+
+/**
+ * งานของ Assassin: ตีปกติ ทุกท่ากดใช้ (วงพื้น ตัวละคร แสงหน้า) มีดที่ขว้าง กองพิษ ตราและพิษบนมอน
+ * เดิมเตรียมแค่ภาพตัวละคร (jobArtReady) ส่วนแสงของท่าจ่ายตอนใช้ครั้งแรก
+ */
+export function assassinJobs(img: WorldImages, calm: boolean, target: () => SlimeView): Job[] {
+  // ภาพของ Assassin ใช้ร่วมกันทั้งหน้า · โหลดพลาดตรงนี้ = งานไม่พร้อม คิวข้ามไป
+  void assassin.ready().catch(() => undefined);
+  const heroId = "warm:assassin";
+  const gearBits = lookBits(classGear("assassin", {}));
+  const probe = target();
+  const ready = () => assassin.loaded() && probe.artReady();
+  const angle = Math.atan2(AIM.y - HERO.y, AIM.x - HERO.x);
+
+  const strike = (st: ClassStage, moveId: string, kind: "basic" | "skill", ages: readonly number[], dash = false): void => {
+    const c = st.ctx;
+    const t = st.now;
+    const s = cast(heroId, target, t, gearBits);
+    s.target.tick(t);
+    s.target.draw(c, img, t);
+    assassin.set(s.hero, true, moveId === DAGGERS.step.id);
+    if (dash) assassin.blink(s.hero, { x: HERO.x, y: HERO.y, toX: AIM.x, toY: AIM.y }, t - 0.12);
+    for (const ms of ages) {
+      const a = makeAction({ moveId, kind, angle, startAt: t - ms / 1000, own: true });
+      if (a) s.hero.startAction(a);
+      assassin.ground(c, s.hero, t, calm);
+      assassin.paint(c, s.hero, t, calm);
+    }
+    assassin.set(s.hero, false);
+  };
+
+  const jobs: Job[] = [job("assassin:basic", (st) => strike(st, "assassin.basic", "basic", [90, 260, 420]), ready)];
+  // งานละธาตุ (เหตุผลเดียวกับ CLERIC_SCHOOLS)
+  for (const element of ["wind", "poison", "dark"] as const) {
+    jobs.push(job(`assassin:${element}`, (st) => {
+      for (const [moveId, move] of KNIFE_MOVES) {
+        if (move.element !== element) continue;
+        const beats = move.beats.map((b) => b.atMs);
+        const first = beats[0] ?? 150;
+        const last = beats.at(-1) ?? first;
+        strike(st, moveId, "skill", [first * 0.6, first + 40, last + 80], moveId === DAGGERS.lunge.id || moveId === DAGGERS.night.id);
       }
-      if (key === "rupture" || key === "temple") slowBadge(c, AIM.x - 55, AIM.y - 80);
-      c.restore();
     }, ready));
   }
+  // มีดลม มีดพิษ และขวดพิษที่ลอยไป แล้วแตกเป็นกองพิษ · ตรา/พิษบนมอน และตราแตก
+  jobs.push(job("assassin:flights", (st) => {
+    const c = st.ctx;
+    const t = st.now;
+    const flights = new KnifeFlights();
+    const none = new Map<string, { wx: number; wy: number; alive: boolean }>();
+    for (const [i, kind] of (["gust", "mist", "maze"] as const).entries()) {
+      for (const index of [0, 1]) {
+        flights.launch({
+          actionId: `warm:assassin:${kind}:${index}`, actorId: heroId, targetId: "", x: HERO.x, y: HERO.y - 40 + i * 30, launchedAt: (t - 0.05) * 1000,
+          knifeFlight: { kind, x: AIM.x - index * 40, y: AIM.y + i * 20, flightMs: 180, index },
+        }, t - 0.05);
+      }
+    }
+    for (const dt of [0, 0.1, 0.25, 0.9]) for (const ground of [true, false]) flights.paint(c, t + dt, ground, calm, none);
+    const x = AIM.x / UNIT;
+    const y = AIM.y / UNIT;
+    for (const age of [0.1, 1.4]) for (const mark of [false, true]) statusGlyph(c, x - (mark ? 0 : 53), y - (mark ? 56 : 0), mark, age, 3 - age);
+    for (const u of [0.2, 0.7]) breakShadow(c, x, y, u, calm);
+  }, () => true));
   return jobs;
 }
