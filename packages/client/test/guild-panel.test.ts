@@ -96,15 +96,22 @@ function open(t: TestContext, snap?: GuildSnapshot, boardOpen = false) {
   return { panel, box, sent, badges, keys, field, press };
 }
 
-test("G11.108 the guild ranking keeps the server's order, shows level and EXP, and marks our guild", (t) => {
-  const other = { ...guild, id: "x", name: "Rivals", level: 2, exp: 40, totalExp: 10 };
-  const top = { ...guild, id: "y", name: "Oldest", level: 10, exp: 0, totalExp: 1 };
-  const w = open(t, block(three(), { ranking: [top, other, { ...guild, exp: 300, totalExp: 9999 }] }));
+test("G11.108 G11.111 the guild ranking keeps the server's order, shows level, members and points but no EXP, and marks our guild", (t) => {
+  const other = { ...guild, id: "x", name: "Rivals", level: 2, exp: 40, totalExp: 10, points: 1234567, members: 9, capacity: 12 };
+  const top = { ...guild, id: "y", name: "Oldest", level: 10, exp: 0, totalExp: 1, points: 80, members: 28, capacity: 28 };
+  const w = open(t, block(three(), { ranking: [top, other, { ...guild, exp: 300, totalExp: 9999, points: 0, members: 3, capacity: 10 }] }));
   w.press("อันดับ");
   w.press("อันดับกิลด์");
   const rows = w.box.querySelectorAll(".gd-rank");
-  assert.deepEqual(rows.map((r) => r.textContent), ["1OldestLv. 10 · เลเวลสูงสุด", "2RivalsLv. 2 · 40 / 800 EXP", "3LeafboundLv. 1 · 300 / 400 EXP"]);
+  assert.deepEqual(rows.map((r) => r.textContent), ["1OldestLv. 10 · สมาชิก 28/2880แต้มผลงาน", "2RivalsLv. 2 · สมาชิก 9/121,234,567แต้มผลงาน", "3LeafboundLv. 1 · สมาชิก 3/100แต้มผลงาน"]);
   assert.deepEqual(rows.map((r) => r.classList.contains("gd-own-rank")), [false, false, true]);
+  // New points arrive with the small progress message and are written into the same rows.
+  w.panel.progress({ level: 1, exp: 300, totalExp: 9999, capacity: 10, rankPoints: [95, 1234600, 7] });
+  const points = () => w.box.querySelectorAll(".gd-rank").map((r) => r.querySelector(".gd-points")!.children[0]!.textContent);
+  assert.deepEqual(points(), ["95", "1,234,600", "7"]);
+  assert.equal(w.box.querySelectorAll(".gd-rank")[0], rows[0], "nothing is rebuilt");
+  w.panel.progress({ level: 1, exp: 300, totalExp: 9999, capacity: 10, rankPoints: [1] });
+  assert.deepEqual(points(), ["95", "1,234,600", "7"], "points of another list are left out");
 });
 
 test("G11.106 the member ranking: most points first, then who joined first; ours stands out; this week on request", (t) => {

@@ -651,10 +651,24 @@
     0 0 0 1px #d49b35,
     inset 0 0 0 1px #fbe8b6;
 }
-.gd-rank strong:nth-of-type(2) {
+.gd-roster .gd-rank-note {
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.gd-rank .gd-place {
+  flex: none;
+  min-width: 24px;
+}
+/* (G11.111) The longest guild name goes on a second line instead of being cut. */
+.gd-rank .gd-who {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+.gd-rank .gd-who strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.gd-rank .gd-points {
+  flex: none;
 }
 .gd-avatar {
   height: 44px;
@@ -1313,6 +1327,12 @@
     gap: 5px;
     padding: 5px;
     font-size: 12px;
+  }
+  .gd-rank .gd-place {
+    min-width: 17px;
+  }
+  .gd-rank .gd-crest {
+    width: 30px;
   }
   .gd-roster .gd-invite-form .gd-field {
     min-width: 0;

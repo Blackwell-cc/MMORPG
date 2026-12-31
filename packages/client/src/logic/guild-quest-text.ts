@@ -1,8 +1,12 @@
 // (G11.79 G11.87) Words of the guild quest cards, shared by the town board, the guild window and guild chat.
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { GUILD_QUEST, guildActiveCards, type GuildIdentity, type GuildNotice, type GuildQuestCard } from "@upclass/shared/guild.ts";
+import { GUILD_QUEST, guildActiveCards, type GuildIdentity, type GuildNotice, type GuildQuestCard, type GuildSummary } from "@upclass/shared/guild.ts";
 
 export const guildNumber = (n: number): string => n.toLocaleString("en-US");
+
+/** (G11.111) Level and members of any guild, for every list of guilds. */
+export const guildSizeText = (g: Pick<GuildSummary, "level" | "members" | "capacity">): string =>
+  `Lv. ${g.level} · สมาชิก ${g.members}/${g.capacity}`;
 
 export function guildCardText(
   card: Pick<GuildQuestCard, "kind" | "goal" | "mapId" | "typeId">,

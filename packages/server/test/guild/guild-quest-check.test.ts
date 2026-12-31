@@ -267,7 +267,7 @@ test("G11.79 all six cards: a kill counts once, a card pays once, across Thai mi
   assert.equal(cardOf(w.g, id, "hunt", midnight + DAY).state, "offered");
 
   for (let i = 0; i < pack.goal; i++) w.g.recordKill(b, kill(`p${i}`, { pack: true }), monday - 1);
-  assert.equal(total(), 400, "a weekly card is worth two daily ones");
+  assert.equal(total(), 500, "a weekly card is worth three daily ones at level 1");
   await w.restart();
   assert.deepEqual([cardOf(w.g, id, "pack", monday - 1).state, cardOf(w.g, id, "pack", monday).state], ["done", "offered"]);
   assert.equal(w.g.takeCard(a, pack.id, monday - 1).reason, "card-taken");

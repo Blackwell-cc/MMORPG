@@ -183,6 +183,7 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   assert.deepEqual(w.sent.map((e) => [e.to, e.type]), [["Lead", GUILD_PROGRESS]]);
   assert.equal(count(w.sent[0]!.payload as GuildProgress), 405);
   assert.deepEqual((w.sent[0]!.payload as GuildProgress).help, { [w.ids.Memb!]: [405, 405] }, "(G11.106) the points come the same way");
+  assert.deepEqual((w.sent[0]!.payload as GuildProgress).rankPoints, [405], "(G11.111) and those of the ranking");
   assert.ok(JSON.stringify(w.sent[0]!.payload).length < 1800, "small: six cards and no members or ranking");
 
   w.sent.length = 0;
@@ -200,6 +201,30 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   hunt(3);
   pumpGuilds();
   assert.equal(w.sent.length, 0, "closed again");
+});
+
+test("G11.111 other guilds' points come with the small message; one guild passing another sends the block in the new order", async (t) => {
+  const w = await world(t, ["Lead", "Outs"]);
+  w.act("Lead", { action: "create", name: "Leafbound", ...LOOK });
+  w.act("Outs", { action: "create", name: "Moonbound", ...LOOK });
+  for (const who of ["Lead", "Outs"]) take(w.g, w.ids[who]!, "hunt", Date.now());
+  let n = 0;
+  const hunt = (who: string, times: number) => { for (let i = 0; i < times; i++) guildKill(w.ids[who]!, kill(`r${n++}`)); };
+  const order = () => w.state("Lead")!.ranking.map((r) => [r.name, r.points, r.members]);
+  hunt("Lead", 10);
+  hunt("Outs", 4);
+  pumpGuilds();
+  w.act("Lead", { action: "sync", watch: true });
+  assert.deepEqual(order(), [["Leafbound", 10, 1], ["Moonbound", 4, 1]]);
+  w.sent.length = 0;
+  hunt("Outs", 3);
+  pumpGuilds();
+  assert.deepEqual(w.sent.map((e) => [e.to, e.type, e.payload.rankPoints]), [["Lead", GUILD_PROGRESS, [10, 7]]]);
+  w.sent.length = 0;
+  hunt("Outs", 5);
+  pumpGuilds();
+  assert.deepEqual(w.sent.map((e) => [e.to, e.type]), [["Lead", GUILD_STATE]]);
+  assert.deepEqual(order(), [["Moonbound", 12, 1], ["Leafbound", 10, 1]]);
 });
 
 test("G11.87 G11.107 a card is taken at the town board only, by leader or officer, once; the whole guild hears who took it", async (t) => {

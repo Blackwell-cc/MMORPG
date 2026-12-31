@@ -17,6 +17,7 @@ import {
   guildCardText,
   guildTaken,
   guildTakers,
+  guildNumber,
 } from "../logic/guild-quest-text.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
@@ -181,9 +182,9 @@ export class GuildQuestView {
     icon(reward, ICON.guild);
     const detail = element(reward, "div", "");
     element(detail, "small", "", "รางวัล");
-    element(detail, "strong", "", `${c.exp} Guild EXP`);
+    element(detail, "strong", "", `${guildNumber(c.exp)} Guild EXP`);
     const state = element(detail, "small", "gqv-state");
-    reward.title = `ได้รับ ${c.exp} Guild EXP อัตโนมัติเมื่อภารกิจสำเร็จ`;
+    reward.title = `ได้รับ ${guildNumber(c.exp)} Guild EXP อัตโนมัติเมื่อภารกิจสำเร็จ`;
     this.refreshRows.push(() => {
       const all = this.snapshot?.quests?.cards ?? [];
       const current = all.find((x) => x.id === c.id) ?? c;

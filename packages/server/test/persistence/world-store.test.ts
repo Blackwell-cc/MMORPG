@@ -48,6 +48,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "guild_invites",
       "guild_level_gifts",
       "guild_members",
+      "guild_points",
       "guilds",
       "item_stacks",
       "item_use_requests",
