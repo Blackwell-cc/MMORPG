@@ -12,6 +12,18 @@ export function bloodPercent(rank,element,brand,spawn,now){
 export function bloodRank(shot,ember,chosen=5){
   return shot>=5 && ember>=5 && trialRank(chosen) ? chosen : 0
 }
+export function cataclysmStats(level){
+  const step=Math.min(5,Math.max(1,level))-1
+  return {
+    volley:Math.round(100+12.5*step),final:180+25*step,burst:90+15*step,
+    targets:8+Math.round(step/2),mp:35+2*step
+  }
+}
+export function cataclysmBeat(level,index,count){
+  const stats=cataclysmStats(level)
+  const burst=index===3 && count===3 ? stats.burst : 0
+  return {percent:index===3 ? stats.final+burst : stats.volley,burst}
+}
 export function flareStats(level){
   const n=Math.max(1,Math.min(10,level))-1
   return {first:145+10*n,second:65+5*n,targets:5+Math.round(n/9),mp:15+Math.round(6*n/9),radius:164,delay:450}
