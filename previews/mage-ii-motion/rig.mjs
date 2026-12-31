@@ -2,6 +2,7 @@
 // The V99g skeleton supplies the floor contacts, changes of direction and lean.
 import {createRig as gait,scale} from "../../packages/client/src/art/world/warrior-ii/rig.mjs"
 import {at,RAD,solve} from "../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99/skeleton.mjs"
+import {sample} from "./attack.mjs"
 export {scale}
 const TAU=Math.PI*2
 const masks=[
@@ -17,6 +18,7 @@ const masks=[
  far:"M358 214L395 214L428 215L434 249L393 257L365 242Z",
  crystal:"M0 285L136 279L143 294L146 312L125 329L82 359L30 388H0Z",
  palm:"M414 221L445 215L456 202L462 201L471 205L472 214L493 211L511 214L507 241L448 249L427 250Z",
+ plain:"M396 178L425 126L449 127L434 99Q469 98 507 126Q534 106 572 106L556 128L588 121L590 140L545 201L486 211L465 205L455 199L405 199Z",
  book:"M394 59L460 9L595 4V198L554 199L518 207L487 211L465 204L454 199L405 199L396 188Z",
  boot:"M209 416L220 398L223 389L245 382L271 392L265 405L266 428L249 434H201Z",
  leadBoot:"M376 399L380 377Q400 385 416 376L429 398Q451 402 463 412L462 431L375 428Z",
@@ -35,6 +37,7 @@ const masks=[
  far:"M293 209L319 183L337 173L360 186L357 242L326 247L298 230Z",
  wand:"M62 235L85 215L139 215L146 249L149 279L135 299L66 304Z",
  palm:"M332 190L375 127L409 114L417 149L440 167L434 209L389 212L353 224L335 211Z",
+ plain:"M421 136L438 56L457 49L461 36L506 16L528 21L539 41L551 42L562 56L541 125L531 128L535 140L529 155L471 192L424 151Z",
  book:"M357 0H610V279H385L392 217L438 207L441 177L425 151L417 130L378 122L351 153Z",
  boot:"M142 448L155 426L166 413L170 395L202 397L222 407L218 433L219 466L141 466Z",
  leadBoot:"M310 433L311 404Q337 401 358 392L370 420Q399 421 416 443L416 467L310 459Z",
@@ -81,12 +84,25 @@ export function createRig(sheets,base){
   run=Math.max(0,Math.min(1,run+(dir?1:-1)*dt/.16))
  }
  const flow=()=>run*run*(3-2*run)
- function poseFor(id){
+ function poseFor(id,castMs=null){
   const r=common.poseFor(0)
   if(!id)return r
   const thunder=id===2,m=flow(),q=phase*TAU,drive=Math.cos(q-.19)*m
   const breath=Math.sin(t*2.6+id*.5)
+  const cast=castMs===null?null:sample(id,castMs)
+  if(cast){
+   const [x,drop,lean,pitch]=cast.body
+   const [,step,lift,angle]=cast.follow
+   const body=solve({x,y:-143+drop,lean,nod:pitch-lean,near:[-80,-22,0],far:[80+step,-23-lift,angle]})
+   const dy=r.chest.y+143
+   for(const key of ["chest","neck","head"])body[key].y+=dy
+   Object.assign(r,body)
+  }
   function arm(x,y,a,b,len,l,w){
+   if(cast){
+    const [offset,A,B,W]=x<0?cast.grip:cast.palm
+    x+=offset;a+=A-r.chest.a;b+=B-r.chest.a;w+=W-r.chest.a
+   }
    const shoulder=at(r.chest,x,y,a)
    const elbow=at(shoulder,len,0,b-a)
    return {shoulder,elbow,hand:at(elbow,l,0,w-b)}
@@ -96,6 +112,7 @@ export function createRig(sheets,base){
    :arm(-44,-55,thunder?125+23*drive:139+17*drive,
    (thunder?159:156)+12*drive+breath*2,55,55,(thunder?-8:0)+7*drive+breath*2)
   const left=arm(39,-53,(thunder?31:22)-10*drive+4*m,(thunder?-44:-16)-7*drive+breath*3,44,47,(thunder?-14:0)-5*drive+breath*2)
+  if(cast)return {...r,right,left,cast,plain:true}
   // The boots share Warrior's contact targets. Set the idle feet wider,
   // then blend toward the common stride without moving the ground plane.
   const rest=solve({y:-143,near:[-80,-22,0],far:[80,-23,0]})
@@ -108,14 +125,14 @@ export function createRig(sheets,base){
    }
    for(const [u,v] of [[b.hip,b.knee],[b.knee,b.ankle]])u.a=Math.atan2(v.y-u.y,v.x-u.x)/RAD
   }
-  return {...r,...legs,right,left}
+  return {...r,...legs,right,left,plain:castMs!==null}
  }
 
  function paint(c,id,r){
   if(id===0)return common.paint(c,0,r)
   const i=id-1,slot=k=>i^Number(swap[k]),shirt=slot("body"),leg=slot("legs")
   const m=flow(),wave=Math.sin(phase*TAU-.85)*m,drift=Math.sin(2.4*t)
-  const sway=2*drift+wave*5
+  const sway=2*drift+wave*5+(r.cast?.follow[0]??0)
   const cut=(...args)=>piece(c,sheets,...args)
   const pants=["#2c1b21","#503a39","#3f2b31","#1d151d"]
   const cloth=shirt?["#1d2427","#335461","#132329"]:["#cab1a4","#ffefd9","#996f69"]
@@ -124,13 +141,17 @@ export function createRig(sheets,base){
   const {chest,head}=r
   c.lineJoin="round"
   // Behind both legs, including the airborne part of the gait.
-  pivot(c,chest,chest.a*.35+sway,()=>{
+  const drop=Math.max(0,r.cast?.body[1]??0)
+  const tails=chest.a*.35+sway
+  pivot(c,chest,r.cast?tails*.30:tails,()=>{
+   if(r.cast)c.scale(1,1-drop/119)
    const shade=shirt?["#041b26","#156175","#113343"]:["#360d23","#90314a","#391326"]
    ink(c,"M-43 -72 Q-81 -16 -151 52 Q-170 77 -178 97 Q-124 78 -103 102 Q-60 127 -30 111 Q5 98 33 115 Q91 109 107 86 Q135 68 153 96 Q163 35 94 4 Q74 -9 44 -70 Z",
      grad(c,-142,12,113,72,...shade))
    ink(c,"M-22 -25 Q-34 75 -100 106 Q-49 86 -22 -25 M-8 2 Q40 63 39 109 Q47 53 -8 2","#180d1e61",null,0)
   })
   if(!shirt)pivot(c,chest,chest.a*.05+sway*.35,()=>{
+   if(r.cast)c.scale(1,1-drop/127-Math.abs(sway)*.003)
    ink(c,"M30 -63 C73 18 180 -6 176 82 Q173 116 156 132 Q152 60 107 53 Q66 8 30 -63Z",grad(c,80,0,162,82,"#481222","#961b2b","#ba3440"))
    ink(c,"M125 21 Q181 55 157 114 L143 70 L157 84 L155 54 L166 69 Q166 43 125 21Z","#ffd278",null,0)
   })
@@ -187,8 +208,11 @@ export function createRig(sheets,base){
    ink(c,"M-32 -112 Q-5 -121 26 -104 L22 -73 L-31 -70Z",grad(c,-30,0,34,0,"#562a25","#d38c68","#f9ce96"))
    ink(c,"M-41 -94 Q-21 -109 9 -94 L37 -89 L25 -63 L-38 -78Z",shirt?"#0d3c4b":"#86212d")
   })
-  torso("panel",sway*.42+m*3+(shirt?6:0))
-  torso("flap",sway*.42-m*10-(shirt?7:0))
+  // Counter-rotate the loose hems as the hips sink into a planted step.
+  const hem=r.cast?chest.a:0
+  torso("panel",sway*.42+m*3+(shirt?6:0)-hem*1.16+drop*.36)
+  const lift=r.cast?.follow[2]??0
+  torso("flap",sway*.42-m*10-(shirt?7:0)-hem*1.35-drop*.46-lift*.48)
   function sleeve(b,far){
    const {shoulder,elbow,hand}=b
    const A=shoulder.a,B=elbow.a
@@ -238,7 +262,7 @@ export function createRig(sheets,base){
    if(weapon)cut(1,"wand",right.hand,113,258,.96,right.hand.a+7)
    else{
     // One grip-local axis for the ferrules, shaft, crystal and end cap.
-    const angle=-24+3*wave+drift
+    const angle=-24+3*wave+drift+(r.cast?.grip[4]??0)
     pivot(c,right.hand,angle,()=>{
      const wood=grad(c,-6,0,6,0,"#482222","#994235","#d98c52","#863a20","#4c1d20")
      const gold=grad(c,-10,0,10,0,"#80401a","#d78324","#ffeda5","#eda83c","#83371a")
@@ -261,8 +285,11 @@ export function createRig(sheets,base){
    const float=6*Math.sin(t*2.9+.4)+2*wave
    // Follow the palm with a small vertical suspension, never the ground.
    const p={x:left.hand.x+(focus?111:73),y:left.hand.y+(focus?-74:-66)+float}
-   if(focus)cut(1,"book",p,489,101,.81,2*drift+sway*.25)
-   else cut(0,"book",p,496,154,.97,2.2*drift+sway*.28)
+   const [dx,dy,roll]=r.cast?.focus??[0,0,0]
+   p.x+=dx;p.y+=dy
+   const key=r.plain?"plain":"book"
+   if(focus)cut(1,key,p,489,101,.81,2*drift+sway*.25+roll)
+   else cut(0,key,p,496,154,.97,2.2*drift+sway*.28+roll)
   }
  }
  return {advance,poseFor,paint,hands,swap,get face(){return common.face},set face(v){common.face=v},get travel(){return common.travel},get moving(){return common.moving}}
