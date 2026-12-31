@@ -302,7 +302,7 @@ test("G15.32 ไม่มีแถบเขียวซ้ายจอแล้�
   // (G5.91) ข้อความเดิม ส่งจากที่เดียว (sendClassChange ค้างชุดเดิมบนตัวไว้จนแสงสว่างสุด)
   assert.match(scene, /this\.link\.sendChangeJob\?\.\(\{ requestId: this\.newRequestId\(\), jobId \}\) \?\? false;/);
   // (G10.65) ปุ่มเลือกอาชีพผ่านตัวห่อของฉาก: ยังไม่คุยกับครูนาเดีย = พาไปหาครูก่อน
-  assert.match(scene, /setClassChoice:open=>\{this\.classChoiceOpen=open;this\.hud\.setClassChoice\?\.\(open&&\(\(\)=>this\.classPath\?\.locked\?this\.goToTrainer\(\):open\(\)\)\);\}/);
+  assert.match(scene, /setClassChoice:open=>\{this\.classChoiceOpen=open&&\(\(\)=>this\.classPath\?\.locked\?this\.goToTrainer\(\):this\.openClassPath\(\)\);this\.hud\.setClassChoice\?\.\(this\.classChoiceOpen\);\}/);
   assert.match(scene, /this\.novicePanel\?\.result\(e\)/);
   const ui = src("ui/class-choice.ts");
   assert.match(ui, /this\.lab = noviceLabAllowed\(location\) \? new NoviceLabStrip\(send\) : undefined;/);

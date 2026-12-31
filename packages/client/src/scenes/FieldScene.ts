@@ -4032,7 +4032,7 @@ export class FieldScene extends Phaser.Scene {
       // (G10.65) ปุ่มเลือกอาชีพในกระเป๋าและหน้าตัวละคร: ยังไม่ได้คุยกับครูนาเดีย = พาไปหาครูก่อน (เซิร์ฟเวอร์ล็อกอยู่แล้ว)
       this.novicePanel ??= new NoviceChoice(action=>{this.link.sendNoviceLab?.({requestId:this.newRequestId(),action});},jobId=>this.sendClassChange(jobId),{
         notice:(text,tone)=>this.hud.notice(text,tone),
-        setClassChoice:open=>{this.classChoiceOpen=open;this.hud.setClassChoice?.(open&&(()=>this.classPath?.locked?this.goToTrainer():open()));},
+        setClassChoice:open=>{this.classChoiceOpen=open&&(()=>this.classPath?.locked?this.goToTrainer():this.openClassPath());this.hud.setClassChoice?.(this.classChoiceOpen);},
       });
       this.novicePanel.update(g,this.link.state?.players?.get(this.link.sessionId)?.level??1);
     }
