@@ -2,7 +2,7 @@
 // The V99g skeleton supplies the floor contacts, changes of direction and lean.
 import {createRig as gait,scale} from "../../packages/client/src/art/world/warrior-ii/rig.mjs"
 import {at,RAD,solve} from "../../packages/client/src/art/world/codex/warrior-v99g/warrior-rig-v99/skeleton.mjs"
-import {sample} from "./attack.mjs"
+import {casts,sample} from "./attack.mjs"
 export {scale}
 const TAU=Math.PI*2
 const masks=[
@@ -76,20 +76,23 @@ export function createRig(sheets,base){
  const common=gait([],base),swap={body:false,legs:false,main:false,off:false}
  const hands={main:true,off:true}
  let t=0,run=0,phase=0,previous=false
- function advance(dt,dir){
-  common.advance(dt,dir)
+ function advance(dt,dir,distance=dt*220){
+  common.advance(dt,dir,distance)
   t+=dt
   if(dir&&!previous)phase=.47
   previous=!!dir
-  if(dir)phase=(phase+dt*220/(scale*1400/3))%1
+  if(dir)phase=(phase+distance/(scale*1400/3))%1
   run=Math.max(0,Math.min(1,run+(dir?1:-1)*dt/.16))
  }
  const flow=()=>run*run*(3-2*run)
  function poseFor(id,castMs=null){
   // The gait caches its idle pose. Cast sampling and paused redraws must not mutate it.
-  const r={...common.poseFor(0)}
+  const stride=common.poseFor(0),r={...stride}
   if(!id)return r
-  const thunder=id===2,m=flow(),q=phase*TAU,drive=Math.cos(q-.19)*m
+  const thunder=id===2,m=flow(),q=phase*TAU
+  const end=casts[id].keys.at(-1)[0]
+  const swing=castMs>0?Math.max(0,1-Math.min(castMs,end-castMs)/140):1
+  const drive=Math.cos(q-.19)*m*swing
   const breath=Math.sin(t*2.6+id*.5)
   const cast=castMs===null?null:sample(id,castMs)
   if(cast){
@@ -98,6 +101,20 @@ export function createRig(sheets,base){
    const body=solve({x,y:-143+drop,lean,nod:pitch-lean,near:[-80,-22,0],far:[80+step,-23-lift,angle]})
    const dy=r.chest.y+143
    for(const key of ["chest","neck","head"])body[key].y+=dy
+   if(m){
+    // Keep the feet in their signed stride while the torso performs the cast.
+    // The attack's planted lunge blends out as locomotion takes over.
+    for(const name of ["near","far"]){
+     for(const joint of ["hip","knee","ankle"]){
+      const p=body[name][joint],v=stride[name][joint]
+      p.x+=(v.x-p.x)*m;p.y+=(v.y-p.y)*m;p.a+=(v.a-p.a)*m
+     }
+    }
+    for(const joint of ["root","chest","neck","head"]){
+     body[joint].x+=(stride.root.x-x*.77)*m
+     body[joint].y-=drop*.48*m
+    }
+   }
    Object.assign(r,body)
   }
   function arm(x,y,a,b,len,l,w){

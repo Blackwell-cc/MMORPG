@@ -226,3 +226,24 @@ export function effects(c,state,origin,launch,reduced){
  }
  c.restore()
 }
+
+// Field coordinates are in map units. The authoritative shot supplies the
+// time of arrival and the actual enemy centre, independent of effect size.
+export function fieldCharge(c,id,elapsed,origin,reduced){
+ if(elapsed>=-165&&elapsed<120)charge(c,origin,id,elapsed,reduced)
+}
+export function fieldBolt(c,id,from,to,age,duration,hit,reduced){
+ const impact=age-duration
+ c.save();c.lineJoin=c.lineCap="round"
+ if(age>=0){
+  const dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy)
+  c.save();c.translate(from.x,from.y);c.rotate(Math.atan2(dy,dx))
+  const a={x:0,y:0},b={x:d,y:0}
+  const t=impact<0?age*travel[id]/duration:travel[id]+impact
+  if(id===1)frostfire(c,a,b,t,false,reduced)
+  else lightning(c,a,b,t,false,reduced)
+  c.restore()
+  if(hit)burst(c,to,id,impact,reduced)
+ }
+ c.restore()
+}
