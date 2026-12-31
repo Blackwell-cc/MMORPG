@@ -1,6 +1,6 @@
 import {createRig,scale} from "./rig.mjs";
 const get=id=>document.getElementById(id), TAU=2*Math.PI;
-const base={face:get("face"),parts:get("parts")};
+const base={grip:get("mageGrip"),face:get("face"),parts:get("parts")};
 const sheets=[get("fire"),get("stone")];
 let unarmed=false,reference=false;
 const rig=createRig(sheets,base);
@@ -106,7 +106,7 @@ window.addEventListener("keyup",e=>{
 });
 window.addEventListener("blur",()=>{if(held.size){held.clear();play("idle")}});
 window.addEventListener("resize",()=>{resize();draw()});
-Promise.all([...sheets,base.face,base.parts].map(i=>i.decode()).concat(document.fonts.ready)).then(()=>{
+Promise.all([...sheets,base.grip,base.face,base.parts].map(i=>i.decode()).concat(document.fonts.ready)).then(()=>{
   resize();refresh();
   if(location.hash==="#capture"){
     window.frame=dt=>{update(dt);draw()};return;

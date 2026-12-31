@@ -15,17 +15,17 @@ const masks=[
  upper:"M216 242L265 220L298 219L282 253L257 270L230 282L210 261Z",
  fore:"M199 265L227 245L248 240L249 270L205 290Z",
  far:"M358 214L395 214L428 215L434 249L393 257L365 242Z",
- wand:"M0 302L143 287L165 267L198 258L211 280L198 299L168 309L119 328L86 354L38 382H0Z",
+ crystal:"M0 285L136 279L143 294L146 312L125 329L82 359L30 388H0Z",
  palm:"M414 221L445 215L456 202L462 201L471 205L472 214L493 211L511 214L507 241L448 249L427 250Z",
  book:"M394 59L460 9L595 4V198L554 199L518 207L487 211L465 204L454 199L405 199L396 188Z",
  boot:"M209 416L220 398L223 389L245 382L271 392L265 405L266 428L249 434H201Z",
  shin:"M239 355L249 347L285 330L292 353L300 360L290 375L279 372L265 400L239 391L226 394Z"
  },
  {
- head:"M129 0L353 0L351 163L312 176L305 183L278 184L248 179L230 175L184 174L167 149L134 110Z",
+ head:"M129 0L353 0L351 163L319 173L308 180Q301 187 285 185Q255 183 232 174L184 170L167 149L134 110Z",
  hair:"M0 116L153 96L195 139L181 161L149 178L134 213L75 224L24 272L0 252Z",
  coat:"M190 192L234 175L294 187L308 211L317 244L311 253L324 278L299 279L274 277L252 286L215 301L200 273L218 237Z",
- plume:"M134 211L171 172L229 172L255 181L304 184L319 181L303 197L273 211L234 221L216 252L180 230L158 219Z",
+ plume:"M138 211Q150 193 177 198Q174 188 190 187Q182 179 199 177L231 177Q280 190 316 184Q291 207 246 216Q220 226 190 219Q158 208 138 211Z",
  panel:"M23 431L18 317L121 303L166 292L183 295L157 353L123 416L119 440Z",
  flap:"M303 276L347 283L429 320L442 399L404 416L374 362L348 388L327 328Z",
  sash:"M148 351L168 294L213 287L244 270L257 253L279 245L312 256L330 280L311 277L311 302L321 337L304 338L294 331L283 282L276 280L273 316L275 339L243 336L253 307L258 279L232 302L208 366Z",
@@ -35,8 +35,9 @@ const masks=[
  wand:"M62 235L85 215L139 215L146 249L149 279L135 299L66 304Z",
  palm:"M332 190L375 127L409 114L417 149L440 167L434 209L389 212L353 224L335 211Z",
  book:"M357 0H610V279H385L392 217L438 207L441 177L425 151L417 130L378 122L351 153Z",
- boot:"M146 451L155 431L164 418L189 405L222 411L218 427L218 462L144 469Z",
- shin:"M167 393L172 374L187 378L214 369L237 390L235 404L223 402L217 426L169 411Z"
+ boot:"M142 448L155 426L166 413L170 395L202 397L222 407L218 433L219 466L141 466Z",
+ leadBoot:"M310 433L311 404Q337 401 358 392L370 420Q399 421 416 443L416 467L310 459Z",
+ shin:"M167 393L172 374L187 378L214 369L237 390L233 404L223 402L217 417L167 405Z"
  }
 ].map(set=>Object.fromEntries(Object.entries(set).map(([k,v])=>[k,new Path2D(v)])))
 function pivot(c,p,angle,f){
@@ -89,7 +90,9 @@ export function createRig(sheets,base){
    const elbow=at(shoulder,len,0,b-a)
    return {shoulder,elbow,hand:at(elbow,l,0,w-b)}
   }
-  const right=arm(-44,-55,thunder?125+23*drive:139+17*drive,
+  const staff=hands.main&&!(Number(thunder)^Number(swap.main))
+  const right=staff?arm(-44,-55,130+9*drive,173+7*drive+breath*2,55,55,0)
+   :arm(-44,-55,thunder?125+23*drive:139+17*drive,
    (thunder?159:156)+12*drive+breath*2,55,55,(thunder?-8:0)+7*drive+breath*2)
   const left=arm(39,-53,(thunder?31:22)-10*drive+4*m,(thunder?-44:-16)-7*drive+breath*3,44,47,(thunder?-14:0)-5*drive+breath*2)
   // The boots share Warrior's contact targets. Set the idle feet wider,
@@ -138,20 +141,38 @@ export function createRig(sheets,base){
    pivot(c,knee,a-90,()=>{
     ink(c,"M-24 -22 Q-7 -11 20 -25 L22 -12 L15 -5 L24 1 Q15 14 -18 12 L-23 4 L-16 -4Z",grad(c,0,-20,0,14,"#503638","#34242b","#1e161e"),"#251820",1.5)
     ink(c,"M-19 1 Q8 4 20 -5 L19 11 L-20 14Z","#b77730")
-    ink(c,"M-8 11 L4 12 L10 55 L2 56Z","#edb759","#432218",1.7)
+    if(!leg)ink(c,"M-8 11 L4 12 L10 55 L2 56Z","#edb759","#432218",1.7)
    })
-   if(leg)cut(1,"shin",knee,201,390,.99,a-102)
-   else cut(0,"shin",knee,270,356,1.12,a-122)
+   if(!leg)cut(0,"shin",knee,270,356,1.12,a-122)
    pivot(c,ankle,ankle.a,()=>{
     dot(c,0,-9,22,17,"#3d2624")
-    if(leg)cut(1,"boot",{x:far?6:0,y:0},182,441,1.04,0,far?-1:1)
+    if(leg){
+     // Separate toe silhouettes. Compensate the pitch painted into the sole,
+     // leaving the motion driver's ankle rotation intact during toe-off.
+     if(far)cut(1,"leadBoot",{x:0,y:0},343,432,.86,-2)
+     else cut(1,"boot",{x:0,y:0},187,442,1.01,.5)
+    }
     else cut(0,"boot",{x:far?6:0,y:0},238,411,1.18,0,far?-1:1)
    })
+   if(leg){
+    // The gold cuff covers the ankle joint above the boot.
+    pivot(c,knee,a-90,()=>{
+     ink(c,"M-22 5Q0 14 22 5L21 26Q0 32 -21 26Z",grad(c,-22,0,21,0,"#27171b","#654238","#432d28","#241722"),"#1e1216",1.8)
+    })
+    cut(1,"shin",knee,201,390,.99,a-102)
+   }
   }
   legPart(r.far,true);legPart(r.near,false)
   // Keep the hair tied to the head while the long end follows the stride.
   const headSize=i?1.15:1.25
-  const headAnchor=at(head,i?-3:0,i?34:21,0)
+  const headAnchor=at(head,0,21,0)
+  if(i){
+   // Solve back from the collar to the jaw. The eyes can still nod and
+   // the hair trails freely, but the neckline cannot slide off the scarf.
+   const collar=at(chest,22,-90), jaw=at({x:0,y:0,a:head.a},43*headSize,71*headSize)
+   headAnchor.x=collar.x-jaw.x
+   headAnchor.y=collar.y-jaw.y
+  }
   const top=(key,p,a,s=1)=>cut(i,key,p,i?247:307,i?112:103,headSize*s,a)
   const tie=at(headAnchor,(i?-72:-80)*headSize,(i?26:-14)*headSize)
   cut(i,"hair",tie,i?175:227,i?138:89,headSize,head.a+5*m+sway*.88)
@@ -192,13 +213,42 @@ export function createRig(sheets,base){
   torso("coat")
   if(shirt)torso("sash")
   sleeve(right,false)
-  torso("plume",sway*.18)
+  if(!shirt)torso("plume",sway*.18)
+  if(i)pivot(c,headAnchor,head.a,()=>{
+   ink(c,"M-57 52Q-50 68 -76 73Q-61 80 -40 75L-46 82Q-14 83 1 71L-14 51Z",grad(c,-41,53,-41,82,"#88679d","#3b253f","#1b1525"),"#26182c",1.8)
+  })
   top("head",headAnchor,head.a)
+  if(shirt){
+   pivot(c,chest,chest.a,()=>{
+    ink(c,"M-65 -88Q-51 -101 -23 -99L5 -89L-12 -78Z","#113944","#0a1a27",2)
+    ink(c,"M-121 -64Q-102 -81 -78 -77 Q-70 -100 -42 -96 Q-7 -82 45 -88 Q23 -58 -48 -51 Q-87 -58 -121 -64Z",
+      grad(c,-70,-96,-76,-48,"#092733","#256575","#0b2a38"),"#100f1d",2.3)
+   })
+   torso("plume")
+   pivot(c,chest,chest.a,()=>{
+    const edge=new Path2D("M-82 -85 Q-86 -94 -67 -97 C-28 -99 3 -80 46 -90")
+    c.strokeStyle="#0a1a27";c.lineWidth=2.1;c.stroke(edge)
+   })
+  }
   // Main and off hand have independent equipment sockets, including an empty grip.
   const weapon=slot("main"),focus=slot("off")
   if(hands.main){
    if(weapon)cut(1,"wand",right.hand,113,258,.96,right.hand.a+7)
-   else cut(0,"wand",right.hand,184,282,1,right.hand.a-6)
+   else{
+    // One grip-local axis for the ferrules, shaft, crystal and end cap.
+    const angle=-24+3*wave+drift
+    pivot(c,right.hand,angle,()=>{
+     const wood=grad(c,-6,0,6,0,"#482222","#994235","#d98c52","#863a20","#4c1d20")
+     const gold=grad(c,-10,0,10,0,"#80401a","#d78324","#ffeda5","#eda83c","#83371a")
+     ink(c,"M-6 -93H6V117H-6Z",wood,"#2a1015",2.6)
+     cut(0,"crystal",{x:0,y:-87},141,301,.80,121.1)
+     for(const y of [-84,-71,-31,32,99,115]){
+      pivot(c,{x:0,y},0,()=>ink(c,"M-8 -5 Q0 -7 8 -5 L9 5 Q0 7 -9 5Z",gold,"#452017",2.1))
+     }
+     ink(c,"M-7 121H7L0 132Z",gold,"#452017",2)
+     c.drawImage(base.grip,928,0,95,97,-24,-27,52,53)
+    })
+   }
   }else pivot(c,right.hand,right.hand.a,()=>{
    ink(c,"M12 -15 Q-1 -27 -19 -10 Q-31 3 -15 16 Q-4 21 4 11 Q20 5 12 -15Z",grad(c,-15,-14,8,10,"#9e6546","#583226","#2b171a"))
    ink(c,"M-16 7L-12 15M-9 3L-4 14M-1 0L3 9","#3b211c","#28181d",2)
