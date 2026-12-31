@@ -135,6 +135,8 @@ const STALL_GAP_MS = 1000;
  *   (ฟื้นครั้งเดียวกลางไฟต์ หรือมอนเกิดใหม่รหัสเดิม แล้วสู้ปกติ = ไม่ข้าม)
  * - ข้ามเมื่อ: คืนเกือบเต็มตั้งแต่ 3 ครั้ง และตีมาแล้ว 8 วินาทีนับจากครั้งแรก (ยิงข้ามน้ำ เซิร์ฟเวอร์คืนเลือดทุกครั้ง)
  *   หรือ 8 วินาทีไม่มีค่าต่ำใหม่ขณะยังเกือบเต็ม (ตีไม่เข้าเลย) หรือ 20 วินาทีไม่มีค่าต่ำใหม่เลย (ฟื้นเท่าที่ตี)
+ * - (G12.35) refills = บอส: โล่เต็มใหม่ตามช่วงเลือด (และเลือดเพิ่มเมื่อมีคนมาร่วม) ไม่ใช่ตีไม่เข้า จึงเริ่มนับจากค่าใหม่ทุกครั้ง
+ *   และไม่นับเป็นการถูกคืนเลือด · ข้ามเฉพาะเมื่อ 20 วินาทีไม่ลดเลย
  * ตัดสินฝั่งไคลเอนต์เท่านั้น กติกาเซิร์ฟเวอร์ไม่เปลี่ยน
  */
 export class StallWatch {
@@ -145,15 +147,16 @@ export class StallWatch {
   private restores = 0;
   private restoreSpent = 0;
   private dipped = false;
+  private prior = 0;
   private last = 0;
 
   /** เรียกทุกครั้งที่ AUTO สั่งตีเป้านี้ · คืน true = ตีไม่เข้าแล้ว ให้ข้ามตัวนี้ */
-  attack(target: { id: string; hp: number; shield?: number | undefined }, now: number): boolean {
+  attack(target: { id: string; hp: number; shield?: number | undefined }, now: number, refills = false): boolean {
     const life = target.hp + Math.max(0, target.shield ?? 0);
     if (target.id !== this.id) {
       this.clear();
       this.id = target.id;
-      this.high = this.low = life;
+      this.high = this.low = this.prior = life;
       this.last = now;
       return false;
     }
@@ -161,6 +164,16 @@ export class StallWatch {
     this.last = now;
     this.spent += dt;
     if (this.restores > 0) this.restoreSpent += dt;
+    if (refills) {
+      if (life < this.low || life > this.prior) {
+        this.low = life;
+        this.spent = 0;
+      }
+      this.prior = life;
+      const stalled = this.spent >= AUTO_STALL_SLOW_MS;
+      if (stalled) this.clear();
+      return stalled;
+    }
     if (life > this.high) this.high = life;
     const nearFull = life >= this.high * AUTO_STALL_NEAR_FULL;
     if (!nearFull) this.dipped = true;

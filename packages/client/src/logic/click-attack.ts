@@ -2,9 +2,7 @@
 //
 // ไฟล์นี้ตัดสินอย่างเดียวว่าเฟรมนี้ควร "ตี" "เดินเข้าหา" "เดินต่อ" หรือ "เลิก" · ฉากเป็นคนเดิน (ตัวเดินตามคลิกตัวเดิม) และส่งคำขอตี
 // เซิร์ฟเวอร์ยังตรวจระยะ เป้า และดาเมจเองทุกครั้ง
-import { GUARDIAN_ID } from "@upclass/shared/data/guardian.ts";
-import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
-import { onOakBody } from "./oak-size.ts";
+import { fieldBoss } from "@upclass/shared/data/field-bosses.ts";
 import type { Vec2 } from "./input.ts";
 
 export const CLICK_ATTACK = {
@@ -30,6 +28,11 @@ export const CLICK_ATTACK = {
 /** (G2.28) มือถือซูมออกแล้วมอนตัวเล็กลง: ขยายวงแตะให้นิ้วกดโดนง่าย · scale = สเกลกล้องตอนนี้ */
 export const fingerGrow = (scale: number): number => Math.max(1, CLICK_ATTACK.fingerPx / (CLICK_ATTACK.pickPx * scale));
 
+/** (G12.35) คลิกโดนตัวบอสไหม: ขนาดจากทะเบียนบอสกลาง (รหัสบอสในห้อง = รหัสชนิด) */
+export function onBossBody(id: string, dx: number, dy: number): boolean {
+  const body = fieldBoss(id)?.body;
+  return !!body && Math.hypot(dx / body.rx, (dy - body.up) / body.ry) < 1;
+}
 /** มอนที่อยู่ใต้เมาส์ (ใกล้ที่สุด) · ไม่มี = คลิกพื้นว่าง */
 export function monsterUnder(mouse: Vec2, monsters: Iterable<{ id: string; x: number; y: number; alive: boolean }>, grow = 1): string | undefined {
   let best: string | undefined;
@@ -39,9 +42,7 @@ export function monsterUnder(mouse: Vec2, monsters: Iterable<{ id: string; x: nu
     const foot = Math.hypot(m.x - mouse.x, m.y - mouse.y);
     const body = Math.hypot(m.x - mouse.x, (m.y - 33 - mouse.y) * 0.88);
     if (body >= CLICK_ATTACK.pickPx * grow && foot > CLICK_ATTACK.footPx * grow
-        && !(m.id === "furnace-boar" && Math.hypot((m.x-mouse.x)/186,(m.y-mouse.y-155)/171)<1)
-        && !(m.id === GUARDIAN_ID && Math.hypot((m.x-mouse.x)/177,(m.y-mouse.y-156)/173)<1)
-        && !(m.id === OAK_ID && onOakBody(m.x - mouse.x, m.y - mouse.y))) continue;
+        && !onBossBody(m.id, m.x - mouse.x, m.y - mouse.y)) continue;
     const d = Math.min(foot, body);
     if (d < bestD || (d === bestD && best !== undefined && m.id < best)) {
       best = m.id;

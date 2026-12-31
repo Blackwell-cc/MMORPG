@@ -1,15 +1,14 @@
 import { guildKill, guildNameOf, guildmateBeside } from "../guild/guild-service.ts";
 import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
-import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
 import {BOAR_ID,BOAR_COMBAT} from "@upclass/shared/data/furnace-boar.ts";
-import {QUEEN_COMBAT,QUEEN_ID,QUEEN_LOOT} from "@upclass/shared/data/queen.ts";
 import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
 import { OakBrain, calendarFor, type OakCalendar } from "./oakheart.ts";
-import {GUARDIAN_ID,GUARDIAN_LOOT,GUARDIAN_COMBAT} from "@upclass/shared/data/guardian.ts";
-import { OAK_COMBAT, OAK_ID, OAK_LOOT } from "@upclass/shared/data/oakheart.ts";
+import { BOSS_ARENA, fieldBoss } from "@upclass/shared/data/field-bosses.ts";
+import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
+import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
 import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { DAGGERS as D, KNIFE_THROW_RANGE, POISON_POOL, WIND_BLADE, SHADOW_REACH, SHADOW_SPLASH, KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, splitCut, stepFactor, critPoints, markBonus, poisonPercent, breathMp, breathDelay } from "@upclass/shared/data/assassin.ts";
 import { DuelTarget } from "./duel-target.ts";
@@ -1432,7 +1431,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
     const actionId = this.newActionId();
-    if(msg.targetId===BOAR_ID || msg.targetId===QUEEN_ID || msg.targetId===OAK_ID || msg.targetId===GUARDIAN_ID)this.oakIntent.set(actionId,this.now+5000);
+    if(msg.targetId && fieldBoss(msg.targetId))this.oakIntent.set(actionId,this.now+5000);
     const event: ActionEvent = {
       actionId,
       actorId: rt.sessionId,
@@ -2273,7 +2272,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    * (G5.13–G5.15) ฮิตรหัสเดิม (ผู้ตี ท่า จังหวะ มอน รุ่นการเกิด) คิดครั้งเดียว · ตัวที่รอดได้ผลเสริมของจังหวะ (ขัดท่า กระเด็น สตัน)
    */
   private hitMonster(rt: PlayerRuntime, m: MonsterBrain, h: PendingHit, factor = 1, group = false) {
-    if(m instanceof OakBrain && (!m.alive || this.now>=m.visit.ends || distance(rt.state,m.home)>800 ||
+    if(m instanceof OakBrain && (!m.alive || this.now>=m.visit.ends || distance(rt.state,m.home)>BOSS_ARENA ||
       (!m.damageBy.size && !this.oakIntent.has(h.actionId))))return;
     if (!m.acceptHit(shieldHitKey(rt.playerId, h.actionId, h.hitIndex, m.id, m.spawnSeq))) return;
     rt.fightAt = this.now;
@@ -2362,7 +2361,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
     if (!(m instanceof DuelTarget) && (rt.growth.noviceProfile || m instanceof OakBrain) && damage > 0) {
-      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0, m instanceof OakBrain ? (m.calendar.boar?BOAR_COMBAT.defense:m.calendar.queen?QUEEN_COMBAT.defense:m.calendar.guardian?GUARDIAN_COMBAT.defense:OAK_COMBAT.defense) : undefined);
+      const armor = monsterArmorFactor(m.def.level ?? 1, stats.penetrationPct ?? 0, m instanceof OakBrain ? m.calendar.boss.defense : undefined);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
       const over = higherMonsterDamagePct(rt.state.level, m.def.level ?? 1);
@@ -2699,7 +2698,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
   private tickOak(world:OakCalendar){
     for(const [key,t] of this.oakIntent)if(t<=this.now)this.oakIntent.delete(key);
-    const bossId=world.boar?BOAR_ID:world.queen?QUEEN_ID:world.guardian?GUARDIAN_ID:OAK_ID;
+    const bossId=world.boss.type.typeId;
     const current=this.monsterBrains.get(bossId);
     if(current && !current.alive && this.now-current.diedAt>=(world.queen?3200:1600)){
       this.monsterBrains.delete(bossId);
@@ -2729,11 +2728,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   protected countBossHeal(rt:PlayerRuntime,t:PlayerRuntime,amount:number){
     const world=this.oak;
     if(!world || rt===t || amount<=0)return;
-    const m=this.monsterBrains.get(world.queen?QUEEN_ID:world.guardian?GUARDIAN_ID:OAK_ID);
+    const m=this.monsterBrains.get(world.boss.type.typeId);
     if(!(m instanceof OakBrain) || this.now>=m.visit.ends)return;
     const party=this.party?.partyIdOf(rt.playerId);
     if(!party || party!==this.party?.partyIdOf(t.playerId))return;
-    if(distance(rt.state,m.home)>800 || distance(t.state,m.home)>800 || this.duelOf(rt.sessionId) || this.duelOf(t.sessionId))return;
+    if(distance(rt.state,m.home)>BOSS_ARENA || distance(t.state,m.home)>BOSS_ARENA || this.duelOf(rt.sessionId) || this.duelOf(t.sessionId))return;
     m.onHealed(rt.playerId,t.playerId,amount);
   }
 
@@ -2749,7 +2748,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     for(const pid of m.fighterIds()){
       const damage=m.contribution(pid);
       const rt=this.runtimeByPlayerId(pid);
-      if(!rt || rt.state.disconnected || distance(rt.state,m.home)>800 || damage*100<total*3)continue;
+      if(!rt || rt.state.disconnected || distance(rt.state,m.home)>BOSS_ARENA || damage*100<total*3)continue;
       const account=services.oak?.account(pid)??pid;
       if((winners.get(account)?.dealt??0)<damage)winners.set(account,{rt,dealt:damage});
     }
@@ -2761,7 +2760,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level);
-      const won=(m.calendar.boar?FURNACE_LOOT:m.calendar.queen?QUEEN_LOOT:m.calendar.guardian?GUARDIAN_LOOT:OAK_LOOT).filter(row=>{
+      const won=m.calendar.boss.loot.filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
       });

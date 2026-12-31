@@ -6,6 +6,7 @@ import { clamp, slimeSlamPose, smooth, starterSlimePose } from "./codex/painters
 import type { WorldImages } from "./assets.ts";
 import { toDemo } from "./units.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { fieldBoss, isFieldBoss } from "@upclass/shared/data/field-bosses.ts";
 import { claimBurst, paintBreak, stunTitle } from "./monster-break.ts";
 import { BURST_DONE_S, RigClock, stunMsOf, type StunLook } from "./youngleaf-look.ts";
 
@@ -237,7 +238,7 @@ export class SlimeView {
     if (now - this.hitAt > 0.13) this.trail = this.fill + (this.trail - this.fill) * Math.exp(-8 * dt);
     if (this.trail < this.fill) this.trail = this.fill;
     let burstNow = false;
-    if (this.deadAt !== null && !this.burst && now - this.deadAt >= (this.typeId==="queen-maple"?3.05:(this.typeId==="furnace-boar"||this.typeId==="oakheart-slime"||this.typeId==="guardian-hollowwood")?1.1:0.115)) {
+    if (this.deadAt !== null && !this.burst && now - this.deadAt >= (fieldBoss(this.typeId)?.fallMs ?? 115) / 1000) {
       this.burst = true;
       this.hidden = true;
       burstNow = true;
@@ -319,7 +320,7 @@ export class SlimeView {
    */
   drawBar(ctx: CanvasRenderingContext2D, now: number): void {
     if (this.hidden || this.hp <= 0) return;
-    const width = (this.typeId==="furnace-boar"||this.typeId==="queen-maple"||this.typeId==="oakheart-slime"||this.typeId==="guardian-hollowwood")?144:70;
+    const width = isFieldBoss(this.typeId) ? 144 : 70;
     const height = 10;
     const x = this.x - width / 2;
     const stun = this.stunLook(now);

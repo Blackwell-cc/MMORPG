@@ -1,20 +1,21 @@
-import {BOAR_COMBAT,BOAR_HOME,BOAR_MOVES,boarBudget} from "@upclass/shared/data/furnace-boar.ts";
-import {BOAR_BOSS,BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
-import {QUEEN_COMBAT,QUEEN_HOME,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
-import {QUEEN_BOSS,QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
+import {BOAR_COMBAT,BOAR_MOVES,boarBudget} from "@upclass/shared/data/furnace-boar.ts";
+import {BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
+import {QUEEN_COMBAT,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
+import {QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
 import {queenAim} from "./queen.ts";
 import { randomUUID } from "node:crypto";
 import type { AreaShape } from "@upclass/shared";
-import {GUARDIAN_MOVES,GUARDIAN_HOME,GUARDIAN_COMBAT,guardianBudget} from "@upclass/shared/data/guardian.ts";
+import {GUARDIAN_MOVES,GUARDIAN_COMBAT,guardianBudget} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_MOVES, OAK_COMBAT, oakBudget } from "@upclass/shared/data/oakheart.ts";
-import { GUARDIAN_ATTACKS, GUARDIAN_BOSS, OAK_ATTACKS, OAK_BOSS } from "@upclass/shared/data/slime.ts";
+import { GUARDIAN_ATTACKS, OAK_ATTACKS } from "@upclass/shared/data/slime.ts";
+import { BOAR_FIELD, BOSS_ARENA, GUARDIAN_FIELD, OAK_FIELD, QUEEN_FIELD, type FieldBossDef } from "@upclass/shared/data/field-bosses.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { angleTo, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { isBlocked, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { MonsterBrain, type MonsterHost } from "./monsters.ts";
 
 const minute = 60000;
-export const clearings = [{x:895,y:1830},{x:1120,y:2140},{x:1330,y:1640}];
+export const clearings = OAK_FIELD.homes;
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; visit?:Visit };
 export interface OakStore {
@@ -32,6 +33,8 @@ export class OakCalendar {
     if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
     this.data=store?.read(guardian,queen,boar) ?? {next:0,rolls:0};
   }
+  /** (G12.35) แถวของบอสตัวนี้ในทะเบียนกลาง data/field-bosses.ts */
+  get boss():FieldBossDef{return this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
     if(d.visit || now<d.next)return false;
@@ -43,7 +46,7 @@ export class OakCalendar {
     if(success){
       const arrives=now+(this.queen?QUEEN_SPAWN.warningSeconds*1000:minute);
       const ends=arrives+(this.queen?QUEEN_SPAWN.idleSeconds*1000:7*minute);
-      d.visit={id:randomUUID(),site:this.boar||this.queen||this.guardian?0:Math.floor(rng()*3),arrives,ends,engaged:false};
+      d.visit={id:randomUUID(),site:this.boss.homes.length>1?Math.floor(rng()*this.boss.homes.length):0,arrives,ends,engaged:false};
       this.owner=room;
     }
     this.store?.write(d,this.guardian,this.queen,this.boar);
@@ -99,8 +102,8 @@ export class OakBrain extends MonsterBrain {
   private actionIndex=0;
   private openedAt?:number;
   constructor(private host:MonsterHost, readonly calendar:OakCalendar, readonly visit:Visit){
-    const p=calendar.boar?BOAR_HOME:calendar.queen?QUEEN_HOME:calendar.guardian?GUARDIAN_HOME:clearings[visit.site]!;
-    const def=calendar.boar?BOAR_BOSS:calendar.queen?QUEEN_BOSS:calendar.guardian?GUARDIAN_BOSS:OAK_BOSS;
+    const p=calendar.boss.homes[visit.site]!;
+    const def=calendar.boss.type;
     super(def.typeId,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
   }
   override knockBack(_world:CollisionWorld){return {x:this.state.x,y:this.state.y};}
@@ -127,7 +130,7 @@ export class OakBrain extends MonsterBrain {
     if(amount<=0)return;
     if(this.calendar.queen&&!this.damageBy.size){
       // Lock group size at the first hit, never heal on player death or departure.
-      const n=Array.from(this.host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=800).length;
+      const n=Array.from(this.host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=BOSS_ARENA).length;
       const s=this.state, factor=1+.15*Math.max(0,n-1);
       const hp=Math.round(QUEEN_COMBAT.maxHp*factor),shield=Math.round(QUEEN_COMBAT.shield.max*factor);
       s.hp+=hp-s.maxHp; s.maxHp=hp;
@@ -184,7 +187,7 @@ export class OakBrain extends MonsterBrain {
   override update(host:MonsterHost,dt:number){
     if(!this.alive || !this.damageBy.size)return;
     const {now}=host,s=this.state;
-    const players=Array.from(host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=800);
+    const players=Array.from(host.targetablePlayers()).filter(([,p])=>distance(p,this.home)<=BOSS_ARENA);
     const fighters=new Set(Array.from(this.fighterIds(),id=>host.sessionOfPlayer(id)));
     if(!players.some(([sid])=>fighters.has(sid))){
       if(this.aloneSince===undefined){

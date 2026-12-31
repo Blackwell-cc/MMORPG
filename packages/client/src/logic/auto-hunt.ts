@@ -343,8 +343,8 @@ type PlanInput = {
   threat?: ((id: string) => boolean) | undefined;
   /** (G12.33) สู้เฉพาะตัวที่ตีเรา (และตัวที่ตีค้างอยู่) ไม่หาเป้าใหม่ ไม่เก็บของ ไม่เดินกลับจุดเริ่ม · ไม่มีใครตีแล้ว = wait */
   defend?: boolean | undefined;
-  /** (G12.35) บอสที่ตีเราอยู่เป็นเป้าได้ (logic/auto-boss.ts) · ไม่ส่งมา = ไม่ตีบอสเลย */
-  fightBoss?: boolean | undefined;
+  /** (G12.35) กำลังจะหยุด: ไม่ตีบอสแม้ติ๊กไว้ (เดินออกจากลานก่อน logic/auto-boss.ts) */
+  skipBoss?: boolean | undefined;
   /** (G12.35) ลานบอสที่กำลังเลี่ยง: ไม่เลือกมอน ของ หรือจุดเกิดในนั้น · ตัวที่ตีเราและเอื้อมถึงจากที่ยืนยังตีได้ */
   off?: ((p: Point) => boolean) | undefined;
 };
@@ -395,7 +395,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (goal) return {kind:"approach", id:STEP_BACK_ID, point:goal, gap:STEP_BACK.gap};
   }
   const wounded = (m: Mob) => m.hp < m.maxHp || (m.shield ?? 0) < (m.shieldMax ?? 0);
-  // (G12.29) ตัวที่กำลังตีเรา: ไม่ดูชนิดที่ติ๊กและ "ไม่แย่งมอน" · ไม่รวมบอสทุ่ง
+  // (G12.29) ตัวที่กำลังตีเรา: ไม่ดูชนิดที่ติ๊กและ "ไม่แย่งมอน" · บอสทุ่งดู bossOk ด้านล่าง
   const threat = (m: Mob) => !!input.threat?.(m.id) && distance(me,m) <= THREAT_REACH && (config.roam || config.hold || distance(anchor,m) <= radius + THREAT_MARGIN);
   // (G12.26) Archer วัดจากตัวบนจอ: ตำแหน่งที่ห้องส่งมาช้ากว่า ทำให้เดินเลยเข้าไปใกล้เกินระยะบัฟ (ลูกแรกรอห้องตามมาถึงที่ฉาก rangedInput)
   const range = (m: Mob) => distance(input.archer ? feet : me,m);
@@ -403,13 +403,17 @@ export function huntOrder(input: PlanInput): HuntOrder {
   // Warrior: ระยะของท่าเอง · Archer และ Mage: สกิลทุกท่ายิงได้ในระยะเดียวกับการยิงธรรมดา
   const skillFor = (m: Mob) => ready.find(s => range(m) <= (input.archer || mage ? Math.min(s.reach,limitOf(m)) : input.melee ? s.reach - 10 : Math.max(s.reach - 18,reach)));
   const inReach = (m: Mob) => ((config.basic && range(m) <= limitOf(m)) || !!skillFor(m)) && clear(m);
-  const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && (!off(m) || (threat(m) && inReach(m))) && (!isFieldBoss(m.typeId) || (!!input.fightBoss && threat(m))) &&
-    (threat(m) || (input.defend ? m.id === focus && wounded(m) && distance(me,m) <= THREAT_REACH : (inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
+  // (G12.35) บอสทุ่ง: ตีเมื่อติ๊กไว้ แม้มีคนอื่นสู้อยู่ (บอสเป็นของทุกคน "ไม่แย่งมอน" ไม่นับ) · ไม่ติ๊ก = เดินออกจากลาน เว้นแต่ยืนอยู่กับที่ซึ่งเดินไม่ได้ จึงตีกลับ
+  const boss = (m: Mob) => isFieldBoss(m.typeId);
+  const bossOk = (m: Mob) => !boss(m) || (!input.skipBoss && (config.targets.includes(m.typeId) || (config.hold && threat(m))));
+  const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && (!off(m) || (threat(m) && inReach(m))) && bossOk(m) &&
+    (threat(m) || (input.defend ? m.id === focus && wounded(m) && distance(me,m) <= THREAT_REACH : (inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || boss(m) || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
   const hitting = candidates.filter(threat).sort(nearest);
   // (G12.29) ลำดับ: ตัวที่ตีอยู่และเลือดลดแล้ว ตีให้จบ → ตัวที่กำลังตีเรา ใกล้สุดก่อน (ตีตัวหนึ่งในนั้นอยู่แล้ว ไม่สลับไปมา)
-  // → ตัวที่เล็งไว้เดิม → (G12.20) มอนที่นับให้เควส (ในวงและชนิดที่ติ๊ก) → ตัวใกล้สุดเหมือนเดิม
+  // → ตัวที่เล็งไว้เดิม → (G12.35) บอสที่ติ๊กไว้ (มาไม่กี่นาที มอนทั่วไปเกิดใหม่เรื่อย ๆ ถ้ารอให้ใกล้สุดจะไม่ได้ตี) → (G12.20) มอนที่นับให้เควส (ในวงและชนิดที่ติ๊ก) → ตัวใกล้สุดเหมือนเดิม
   const held = candidates.find(m => m.id === focus);
   const mob = (held && (wounded(held) || threat(held)) ? held : hitting[0]) ?? held ??
+    candidates.filter(boss).sort(nearest)[0] ??
     candidates.filter(m => questCounts(input.quest, m)).sort(nearest)[0] ?? candidates.sort(nearest)[0];
   // (G6.85) พักหลังถอยและยังมีมอนไล่อยู่: ไม่เดินไปเก็บของ (ยิงต่อก่อน) · ของในระยะเก็บด้านบนยังเก็บได้
   // (G12.29) มีตัวตีเราอยู่: ไม่เดินไปเก็บของเช่นกัน · (G12.30) ยืนอยู่กับที่ก็ไม่เดินเก็บ

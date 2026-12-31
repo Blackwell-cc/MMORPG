@@ -1,10 +1,5 @@
-import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
-import {BOAR_ID,BOAR_NAME} from "@upclass/shared/data/furnace-boar.ts";
-import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
-import {QUEEN_ID,QUEEN_NAME,QUEEN_LOOT} from "@upclass/shared/data/queen.ts";
-import { GUARDIAN_ID, GUARDIAN_NAME, GUARDIAN_LOOT } from "@upclass/shared/data/guardian.ts";
+import { FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
-import { OAK_ID, OAK_LOOT, OAK_NAME } from "@upclass/shared/data/oakheart.ts";
 import { FIELD_GEAR } from "@upclass/shared/data/field-catalog.ts";
 // กระเป๋าและหน้าต่างตัวละคร V88 (ลูกทีม ค รอบ 12) · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้)
 // ข้อมูลจริงเท่านั้น: ชื่อ หมวด ราคาขาย ที่มา (ตารางดรอปของมอน + แมพที่มอนเกิด) มาจาก packages/shared
@@ -108,14 +103,10 @@ export interface ItemSource {
 
 export function itemSources(itemTypeId: string): ItemSource[] {
   const out: ItemSource[] = [];
-  const boar=FURNACE_LOOT.find(i=>i.id===itemTypeId);
-  if(boar)out.push({monsterTypeId:BOAR_ID,monsterName:BOAR_NAME,mapIds:["watchtower-01"],chance:boar.chancePct/100,min:boar.qty,max:boar.qty});
-  const q=QUEEN_LOOT.find(i=>i.id===itemTypeId);
-  if(QUEEN_OPEN && q)out.push({monsterTypeId:QUEEN_ID,monsterName:QUEEN_NAME,mapIds:["forest-stairs-01"],chance:q.chancePct/100,min:q.qty,max:q.qty});
-  const g=GUARDIAN_LOOT.find(i=>i.id===itemTypeId);
-  if(g)out.push({monsterTypeId:GUARDIAN_ID,monsterName:GUARDIAN_NAME,mapIds:["hollowwood-01"],chance:g.chancePct/100,min:g.qty,max:g.qty});
-  const oak=OAK_LOOT.find(i=>i.id===itemTypeId);
-  if(oak)out.push({monsterTypeId:OAK_ID,monsterName:OAK_NAME,mapIds:["meadow-01"],chance:oak.chancePct/100,min:oak.qty,max:oak.qty});
+  for(const {type,mapId,loot,open} of FIELD_BOSSES){
+    const row=open && loot.find(i=>i.id===itemTypeId);
+    if(row)out.push({monsterTypeId:type.typeId,monsterName:type.name,mapIds:[mapId],chance:row.chancePct/100,min:row.qty,max:row.qty});
+  }
   for (const m of Object.values(MONSTER_TYPES)) {
     const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.bp-")?"bell-pines-01":m.typeId.startsWith("hollow.wr-")?"wind-rise-01":m.typeId.startsWith("hollow.pb-")?"pollen-bells-01":m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
     const wind=itemTypeId==="wind-compass-dagger"||itemTypeId==="wind-compass-dagger-off";

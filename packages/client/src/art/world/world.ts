@@ -152,6 +152,13 @@ import type { ClassFxView, JobKey } from "../../logic/class-change.ts";
 import { drawFiltered, type LocalBox } from "./filter-plate.ts";
 
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
+/** (G12.35) ภาพของบอสทุ่งแต่ละตัว · บอสทุกตัวในทะเบียน shared/data/field-bosses.ts ต้องมีแถวที่นี่ (field-bosses.test.ts) */
+export const BOSS_VIEWS: Readonly<Record<string, new (id: string, typeId: string) => SlimeView>> = {
+  "oakheart-slime": OakView,
+  "guardian-hollowwood": GuardianView,
+  "queen-maple": QueenView,
+  "furnace-boar": BoarView,
+};
 const DROP_ART = new Map<string, HTMLImageElement>();
 const DROP_ICON_HEIGHT = 34;
 /** (G9.77) มอนที่ยืนห่างขอบกล้องไม่เกินเท่านี้ (พิกเซลโลก) นับว่าอยู่ในจอ: ตัวสูงยื่นเข้าจอได้ */
@@ -999,7 +1006,7 @@ export class ArtWorld implements WorldRenderer {
   createMonster(init: { id: string; typeId: string }): MonsterSprite {
     // (G6.23) มอนทุ่งใบอ่อน 5 ชนิด = rig ของ Codex · สไลม์ (และชนิดที่ไม่รู้จัก) = ภาพสไลม์เดิมที่อนุมัติแล้ว
     const key = youngleafKey(init.typeId);
-    const view = init.typeId==="furnace-boar" ? new BoarView(init.id,init.typeId) : init.typeId==="queen-maple" ? new QueenView(init.id,init.typeId) : init.typeId==="guardian-hollowwood" ? new GuardianView(init.id,init.typeId) : init.typeId === "oakheart-slime" ? new OakView(init.id,init.typeId) : init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
+    const view = BOSS_VIEWS[init.typeId] ? new BOSS_VIEWS[init.typeId]!(init.id,init.typeId) : init.typeId === TOWN_DUMMY.typeId ? new TownDummyView(init.id, init.typeId) : init.typeId.startsWith("hollow.") ? new ForestView(init.id,init.typeId) : key && key !== "leaf-slime" ? new YoungleafView(init.id, init.typeId, YOUNGLEAF_LOOKS[key]) : new SlimeView(init.id, init.typeId);
     this.monsters.set(init.id, view);
     return {
       setPosition: (x, y) => view.moveTo(x, y, nowS()),
