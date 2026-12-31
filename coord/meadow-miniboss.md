@@ -1,6 +1,24 @@
 # G6.163 · เจ้าชายสไลม์หยดน้ำค้าง
 
-V2 · ภาพจาก Image Gen สามแบบ รอตรวจในห้องทดลอง • [ไฟล์ต้นฉบับ](../previews/meadow-miniboss/prince-v2.png)
+## G6.164 · อัศวินใบบัว C ในห้องทดลองทุ่งใบอ่อน
+
+31 ธ.ค. 2026 · เจ้าของเลือกภาพ C · รอผลลองตี · สาขา codex/meadow-miniboss
+
+[จากประตูหมู่บ้าน](../previews/meadow-miniboss/field-gate.jpg) · [บ่อวุ้นกระเพื่อม](../previews/meadow-miniboss/field-ripple.jpg) · [พุ่งหยดน้ำ](../previews/meadow-miniboss/field-dash.jpg)
+
+- เปิดด้วย `node --import tsx tools/meadow-mini/server.mts` ที่รากโปรเจกต์หลังลง dependency แล้วเข้า [ห้องบนเครื่องนี้](http://127.0.0.1:5401/) ใช้เกมจริง FieldRoom กับแผนที่ meadow-01 และฐานข้อมูลชั่วคราวเฉพาะห้อง พอร์ตเกม 2701
+- Warrior เลเวล 10 เข้าแมพตรงประตูหมู่บ้าน (5500, 3808) บอสอยู่ซ้ายบน (5350, 3570) เดินถึงทางตรงประมาณ 281 หน่วย คลิกที่บอสเพื่อเริ่มสู้ เดินด้วย WASD กด Shift พุ่ง ปุ่ม 1–3 ใช้สกิล 7–8 ใช้ยา ปุ่มเริ่มใหม่สร้างรอบฝึกใหม่พร้อมตัวละครใหม่
+- ใช้ภาพขวาสุดของ prince-v2.png ขยับตามระยะเดิน มีจังหวะย่อ กระโดด กระแทก พุ่ง โล่แตก และสลาย วงกับทางพุ่งอ่านพื้นที่จากเซิร์ฟเวอร์ แนวพุ่งหยุดก่อนชนฉาก ดาเมจโดนเฉพาะผู้ร่วมสู้และไม่ซ้ำระหว่างการพุ่งครั้งเดียว
+- เวลาเกิดใหม่หนึ่งชั่วโมงหลังปราบนับเฉพาะห้องที่ยังเปิดอยู่ ปุ่มเริ่มใหม่ข้ามเวลาในห้องส่วนตัวเท่านั้น บอสนี้ใช้ช่องบอสของห้องฝึกแทนราชันรากโอ๊ก ไม่มีการเปิดบนเซิร์ฟเวอร์สาธารณะ
+- จุดตรวจในโค้ดอยู่ที่ packages/shared/src/data/dewdrop.ts, packages/server/src/rooms/oakheart.ts และ FieldRoom.ts, packages/client/src/art/world/dew-view.ts และ tools/meadow-mini/
+- ตรวจด้วย `npm run typecheck` และ `node --import tsx --test packages/server/test/rooms/dewdrop.test.ts packages/server/test/rooms/oakheart-room.test.ts packages/server/test/rooms/oakheart.test.ts packages/client/test/auto-boss.test.ts` ผ่าน 22 ข้อ ตรวจชุดบอสรองและ AUTO เมื่อเปิด UPCLASS_MEADOW_MINI=1 ผ่าน 13 ข้อที่ทับกับชุดแรก ทดสอบ Chrome เห็นทั้งสองสกิล โดนดาเมจ โล่แตกและเริ่มใหม่ได้
+- งานต่อ G6.4 แยกปฏิทินถาวรให้เกิดร่วมกับบอสใหญ่หลังตรวจเล่น G6.152 และ G6.155 ตรวจสิทธิ์รางวัลหลายคน G17.3 ทดสอบรวมทุกอาชีพก่อนเปิดออนไลน์
+
+## G6.163 · ต้นแบบเดิมก่อนเลือก C และย้ายจุดเกิด
+
+ตัวเลขและรูปในส่วนต่อไปเป็นประวัติการออกแบบ ให้ยึดห้อง G6.164 ด้านบนสำหรับการทดสอบปัจจุบัน
+
+V2 · ภาพจาก Image Gen สามแบบ • [ไฟล์ต้นฉบับ](../previews/meadow-miniboss/prince-v2.png)
 
 31 ธ.ค. 2026 · Codex · codex/meadow-miniboss · [ดูภาพและไฟล์ทดลอง](../previews/meadow-miniboss/) · [ข้อมูลตัวเลข](../previews/meadow-miniboss/design.js)
 
