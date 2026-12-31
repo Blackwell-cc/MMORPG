@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
 import { ARCHER_PIERCE, PULSE, MARK, SIGHT, archerRange, wingFactor, ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
 import { referenceCombatStats } from "@upclass/shared/rules/derived-stats.ts";
@@ -188,7 +189,8 @@ test("Wing is self-only, requires Volley 5 and never stacks or double-charges",a
   assert.equal((await p.learn({[VOLLEY.id]:4,[WING.id]:1})).reason,"needs-prerequisite");
   assert.equal((await p.learn({...wingRanks,[WING.id]:6})).reason,"over-cap");
   assert.equal((await p.learn(wingRanks)).spent,14);
-  g.mp=WING.mpCost-1;
+  const wingMp=skillMpCost(WING.id,5);
+  g.mp=wingMp-1;
   await castWing(room,p);
   await until(()=>p.rejected.length===2);
   assert.equal(p.rejected[1]!.reason,"no-mp");
@@ -200,7 +202,7 @@ test("Wing is self-only, requires Volley 5 and never stacks or double-charges",a
   const start=me.wingUntil-WING_TIME.durationMs;
   assert.equal(me.wingReadyAt-start,60_000);
   assert.equal(me.wingUntil,me.wingReadyAt);
-  assert.equal(g.mp,20-WING.mpCost);
+  assert.equal(g.mp,20-wingMp);
   assert.equal(me.wingRank,5);
   assert.equal(room.state.players.get(other.sessionId)!.wingUntil,0);
   assert.equal(p.bolts.length,0);
@@ -259,7 +261,7 @@ test("Casting Wing mid-draw keeps the volley intact, clears on death",async()=>{
   await fireVolley(room,p);
   room.advance(150);
   await castWing(room,p);
-  assert.equal(rt.growth.mp,mp-WING.mpCost-VOLLEY.mpCost);
+  assert.equal(rt.growth.mp,mp-skillMpCost(WING.id,wingRanks[WING.id]!)-skillMpCost(VOLLEY.id,wingRanks[VOLLEY.id]!));
   room.advance(650);
   await until(()=>p.hits.length>=3);
   assert.equal(p.bolts.length,3);
@@ -375,7 +377,7 @@ test("Fire starter learns with real points and hits the lock plus the nearest th
   room.monster("slime-1")!.state.hp=1;
   const id=newRequestId(),mp=rt.growth.mp;
   await fireBrand(room,p,id); await fireBrand(room,p,id);
-  assert.equal(rt.growth.mp,mp-BRAND.mpCost);
+  assert.equal(rt.growth.mp,mp-skillMpCost(BRAND.id,5));
   room.advance(300);
   assert.equal(p.bolts.length,0);
   room.advance(350);
@@ -632,7 +634,7 @@ test("Ember ignites the owner's marked victims once per Rain cast, including ove
   const before=rt.growth.mp;
   const req=newRequestId();
   await rainShot(room,p,req); await rainShot(room,p,req);
-  assert.equal(rt.growth.mp,before-RAIN.mpCost);
+  assert.equal(rt.growth.mp,before-skillMpCost(RAIN.id,emberRanks[RAIN.id]!));
   room.advance(ARCHER_RAIN.cooldownMs);
   await rainShot(room,p);
   room.advance(1650);
@@ -721,7 +723,7 @@ test("Burst is an instant self buff with two gates, a saved rank, one payment an
   assert.equal(rt.state.burstRank,3);
   assert.equal(rt.state.burstUntil-room["now"],7000);
   assert.equal(rt.state.burstReadyAt-room["now"],16000);
-  assert.equal(rt.growth.mp,52);
+  assert.equal(rt.growth.mp,60-skillMpCost(BURST.id,3));
   assert.equal(p.actions.length,0);
   assert.equal(room.state.players.get(other.sessionId)!.burstUntil,0);
   const first=rt.state.burstUntil;
@@ -1163,7 +1165,7 @@ test("Roots checks both prerequisites, MP and request replay, and shields withou
   const id=newRequestId();
   await bindRoots(room,p,id); await bindRoots(room,p,id);
   const start=room["now"];
-  assert.equal(rt.growth.mp,32);
+  assert.equal(rt.growth.mp,40-skillMpCost(ROOTS.id,3));
   assert.equal(rt.state.rootShield,8);
   assert.equal(rt.state.rootsReadyAt,start+10000);
   assert.equal(rt.state.rootShieldUntil,start+4000);
@@ -1172,7 +1174,7 @@ test("Roots checks both prerequisites, MP and request replay, and shields withou
   assert.equal(p.bolts.length,0);
   await bindRoots(room,p); await until(()=>p.rejected.length===3);
   assert.equal(p.rejected[2]!.reason,"cooldown");
-  assert.equal(rt.growth.mp,32);
+  assert.equal(rt.growth.mp,40-skillMpCost(ROOTS.id,3));
   room.advance(3950);
   assert.equal(rt.state.rootShield,8);
   room.advance(100);

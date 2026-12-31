@@ -10,6 +10,7 @@ import {
 } from "../logic/archer-skills.ts";
 import { SKILL_LINES, SKILL_NODES } from "../logic/skill-tree.ts";
 import { sightDexOf } from "../logic/stat-plan.ts";
+import { skillManaText } from "../logic/skill-mana.ts";
 import { TH } from "../logic/text-th.ts";
 import { tapWords } from "../logic/touch-text.ts";
 import { boxOf, place } from "./shop-d2.ts";
@@ -374,7 +375,7 @@ export class ArcherSkillBoard {
       el("i", i < rank ? state : "", dt.pips);
     }
     dt.effect.textContent = skill.effect;
-    dt.mana.textContent = passive ? "ไม่ใช้" : TH.skills.manaValue(skill.cost);
+    dt.mana.textContent = skillManaText(`archer.${id}`, rank) || "ไม่ใช้";
     dt.cooldown.textContent = passive ? "—" : skill.cooldown ? `${skill.cooldown} วินาที` : "ไม่มี";
     dt.cast.textContent = passive ? "อัตโนมัติ" : skill.kind === "บัฟ" || id === ROOTS.codexId ? "ทันที"
       : id === "pierce" || id === "tempest" || id === "brand" || id === "seed" || id === "thorns" ? "0.60 วิ/ดอก"

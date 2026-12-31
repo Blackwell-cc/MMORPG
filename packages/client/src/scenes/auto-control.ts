@@ -578,7 +578,7 @@ export class AutoControl {
     state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0 && !isTownDummy(m) && !behindGate(gates, me, m, arm)) mobs.push(m); });
     // (G12.36) เรียงตามท่าที่ไม่ได้ใช้นานสุด และเก็บมานาให้ท่าที่ถึงคิว (skill-turns.ts)
     this.turnsOwner();
-    const turnScene = {turns:this.turns,now,mp,maxMp,basic:c.basic,cost:(id:string)=>skillMpOf(id),
+    const turnScene = {turns:this.turns,now,mp,maxMp,basic:c.basic,cost:(id:string)=>skillMpOf(id,ranks),
       cooled:(id:string)=>ranged ? h.rangedSkillReady(id) || h.offCooldown(id) : h.available(skillMoveOf(id))};
     let ready = skillsInTurn(skills, turnScene).flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
@@ -586,7 +586,7 @@ export class AutoControl {
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
       const moveId = skillMoveOf(id);
       const move = moveForClass(getMove(moveId), !!me.novice);
-      return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id) ? [{id:moveId,reach:skillReach(move)}] : [];
+      return move && h.available(moveId) && mp !== undefined && mp >= skillMpOf(id, ranks) ? [{id:moveId,reach:skillReach(move)}] : [];
     });
     for (const [key,until] of this.avoid) if (until <= now) this.avoid.delete(key);
     // (G12.16) ตัวที่ข้ามไว้ตายหรือหายไป (คนอื่นฆ่า แล้วเกิดใหม่รหัสเดิม): ตีได้อีก
@@ -634,7 +634,7 @@ export class AutoControl {
       skipBoss:!!r.ending,arena:m=>this.homes.of(m),off:this.away.home ? p => this.away.inside(p) : undefined,stepBack,collecting:r.loot});
     // (G12.33) ปิดตีธรรมดาไว้และมานาไม่พอทุกท่า: ตัวที่ตีเราอยู่ตีธรรมดาใส่ ไม่ยืนรอมานาให้ตี
     const attacks = skills.filter(isHuntSkill);
-    const starved = !c.basic && mp !== undefined && attacks.length > 0 && attacks.every(id => mp < skillMpOf(id));
+    const starved = !c.basic && mp !== undefined && attacks.length > 0 && attacks.every(id => mp < skillMpOf(id, ranks));
     let order = plan(only || starved);
     if (starved && !only && order.kind === "wait") order = plan(false);
     // (G12.35) ยังอยู่ในลานบอสที่ตีเรา: เดินออกก่อนเรื่องอื่น (ฮีลด้านล่างยังทำได้) · ยืนอยู่กับที่ = ไม่เดินตามที่ตั้งไว้

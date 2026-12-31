@@ -76,13 +76,13 @@ for (const job of FIRST_CLASSES) {
       const def = skillOf(id)!;
       assert.equal(skillDef(id), def);
       assert.ok(def.name && skillNameOf(id) === def.name, `${id}: ไม่มีชื่อ`);
-      assert.ok(def.mpCost > 0 && skillMpCost(id) === def.mpCost, `${id}: มานา`);
+      assert.ok(def.mpCost > 0 && skillMpCost(id, 1) === def.mpCost, `${id}: มานา`);
       assert.ok(skillCooldownMs(id, { [id]: 1 }) > 0 || NO_COOLDOWN.includes(id), `${id}: ไม่มีคูลดาวน์`);
       if (CLASS_SKILLS[job].detail) {
         assert.ok(skillDetail(id), `${id}: ไม่มีคำอธิบาย`);
         const tip = classSkillTip(id, { [id]: 2 })!;
         assert.equal(tip.name, `${def.name} · Lv. 2`);
-        assert.match(tip.lines.join("\n"), new RegExp(`${def.mpCost} MP`));
+        assert.match(tip.lines.join("\n"), new RegExp(`${skillMpCost(id, 2)} MP`));
       }
     }
   });

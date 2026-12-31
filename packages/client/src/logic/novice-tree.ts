@@ -6,6 +6,7 @@
 
 import { NOVICE_SKILL_BOOK, noviceSkillDamage, noviceSkillEffect, type NoviceSkill } from "@upclass/shared/data/novice-skills.ts";
 import { getMove } from "@upclass/shared/data/moves.ts";
+import type { SkillRanks } from "@upclass/shared/data/class-books.ts";
 import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { noviceSkillForMove } from "@upclass/shared/rules/novice-skills.ts";
 
@@ -52,10 +53,12 @@ export function skillMoveOf(id: string): string {
 /**
  * (G2.12) มานาที่สกิลนี้ใช้ · สกิล Novice = ตาราง Novice (ฟันฉับ 6 ไม่ใช่ 8 ของดาบกวาด)
  * ผัง Novice กดรหัสท่าเดิม (ดาบกวาด กระแทกโล่) = มานาของสกิล Novice ที่ใช้ท่านั้น แบบเดียวกับเซิร์ฟเวอร์ · อื่น ๆ = skillMpCost เดิม
+ * (G4.50) ranks = ระดับสกิลที่เซิร์ฟเวอร์บอก: มานาขึ้นตามระดับ · ไม่รู้ระดับ = ราคาของระดับ 1
  */
-export function skillMpOf(id: string, noviceTree = false): number {
+export function skillMpOf(id: string, ranks: SkillRanks | undefined, noviceTree = false): number {
   const novice = NOVICE_SKILL_BOOK.get(id) ?? (noviceTree ? noviceSkillForMove(id) : undefined);
-  return novice ? novice.mpCost : skillMpCost(id);
+  const own = novice?.id ?? id;
+  return skillMpCost(own, ranks?.[own] ?? 1);
 }
 
 /** คำอธิบายผลของระดับนี้ ({v} ในตาราง = ผลของระดับ) · ยังไม่เรียน = บอกผลของระดับ 1 · ฟันฉับ โล่ผลัก ไม่มี {v} (ตัวเลขดาเมจอยู่ในแผงขวา) */

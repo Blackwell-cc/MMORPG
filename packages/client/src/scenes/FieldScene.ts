@@ -2260,8 +2260,13 @@ export class FieldScene extends Phaser.Scene {
     if (this.link.status !== "connected" || this.transferTo !== undefined) return void this.hud.notice(TH.notConnected, "warn");
     if (this.selfPose.kind !== "alive") return void (this.selfPose.kind === "down" && this.hud.notice(rejectText("dead"), "warn"));
     if (this.breathReadyAt - this.serverNow > SKILL_DENY_MS) return void this.uiSound("deny");
-    if (this.knownMp !== undefined && this.knownMp < skillMpOf(NOVICE_BREATH)) return void this.hud.notice(rejectText(REJECT_NO_MP), "warn");
+    if (this.knownMp !== undefined && this.knownMp < skillMpOf(NOVICE_BREATH, this.knownSkillRanks)) return void this.hud.notice(rejectText(REJECT_NO_MP), "warn");
     this.link.sendAttack({ requestId: this.newRequestId(), kind: "skill", skillId: NOVICE_BREATH, aimX: Math.round(me.x), aimY: Math.round(me.y) });
+  }
+
+  /** (G4.50) มานาของสกิลอาชีพที่ระดับปัจจุบัน ตัวเดียวกับที่เซิร์ฟเวอร์หัก */
+  private mpFor(id: string): number {
+    return skillMpOf(id, this.knownSkillRanks);
   }
 
   /** หน้าคูลดาวน์ของสกิลบนแถบลัด · (G5.19) คูลดาวน์แยกท่าตามที่เซิร์ฟเวอร์ยืนยัน */
@@ -2318,7 +2323,7 @@ export class FieldScene extends Phaser.Scene {
       const me = this.rangedPlayer();
       if (!me?.archerTrial || me.hp <= 0 || (me.dashUntil ?? 0) > this.serverNow) return false;
       if (((id===ROOTS.id ? me.rootsReadyAt : id===BURST.id ? me.burstReadyAt : me.wingReadyAt) ?? 0) > this.serverNow) return false;
-      if ((this.knownMp ?? 0) < skill.mpCost) { this.hud.notice("มานาไม่พอสำหรับ"+skill.name, "info"); return false; }
+      if ((this.knownMp ?? 0) < this.mpFor(id)) { this.hud.notice("มานาไม่พอสำหรับ"+skill.name, "info"); return false; }
       return this.link.sendAttack({kind:"skill",skillId:id,requestId:this.newRequestId(),aimX:0,aimY:0});
     }
     if (id === THORNS.id && this.serverNow + GAME_RULES.inputBufferMs < this.thornReady) return false;
@@ -2329,7 +2334,7 @@ export class FieldScene extends Phaser.Scene {
     const now = performance.now();
     if (id === TEMPEST.id) {
       if (this.serverNow < this.tempestReady) return false;
-      if ((this.knownMp ?? 0) < TEMPEST.mpCost) { this.hud.notice("มานาไม่พอสำหรับศรพายุเวหา", "info"); return false; }
+      if ((this.knownMp ?? 0) < this.mpFor(id)) { this.hud.notice("มานาไม่พอสำหรับศรพายุเวหา", "info"); return false; }
     }
     this.tempestQueuedUntil = id === TEMPEST.id ? now + 850 : 0;
     this.pierceQueuedUntil = id === PIERCE.id ? now + ARCHER_PIERCE.cooldownMs + 100 : 0;
@@ -2542,7 +2547,7 @@ export class FieldScene extends Phaser.Scene {
     const me = this.selfPos();
     if (!me || !this.isMage541() || this.selfPose.kind !== "alive" || this.link.status !== "connected" || this.transferTo) return "ยังร่ายเวทไม่ได้ในตอนนี้";
     if (this.serverNow < (this.clericReady.get(id) ?? 0)) return "สกิลยังติดคูลดาวน์";
-    if (this.knownMp !== undefined && this.knownMp < def.mpCost) return "มานาไม่พอ";
+    if (this.knownMp !== undefined && this.knownMp < this.mpFor(id)) return "มานาไม่พอ";
     if (!this.mageFree()) return MAGE_BUSY;
     const gear: Partial<Record<string, string>> = this.activeGear();
     if (!handsAllowCast(this.rangedPlayer() ?? {}, { get: (slot) => gear[slot] })) return "อาวุธในมือใช้ร่ายเวทไม่ได้";
@@ -2590,7 +2595,7 @@ export class FieldScene extends Phaser.Scene {
     const me=this.selfPos();
     if (!me || this.selfPose.kind!=="alive" || this.link.status!=="connected" || this.transferTo) return "ยังร่ายเวทไม่ได้ในตอนนี้";
     if (this.serverNow < (this.mage541Ready.get(trialMageCooldownId(id)) ?? 0)) return "สกิลยังติดคูลดาวน์";
-    if (this.knownMp !== undefined && this.knownMp < skill.mp) return "มานาไม่พอ";
+    if (this.knownMp !== undefined && this.knownMp < this.mpFor(id)) return "มานาไม่พอ";
     if (!this.mageFree()) return MAGE_BUSY;
     let targetId: string | undefined;
     let aim=me;
@@ -2633,17 +2638,17 @@ export class FieldScene extends Phaser.Scene {
     // (G12.14 แชมป์) ทุกท่าโจมตีของ Archer: เรียนแล้ว มานาพอ คูลดาวน์หมด (เกณฑ์เดียวกับ queueArcher และ rangedInput)
     const shot = ARCHER_SKILL_BOOK.get(id);
     if (shot) {
-      if (shot.kind !== "active" || (this.knownSkillRanks?.[id] ?? shot.startRank) <= 0 || mp < shot.mpCost) return false;
+      if (shot.kind !== "active" || (this.knownSkillRanks?.[id] ?? shot.startRank) <= 0 || mp < this.mpFor(id)) return false;
       if (id === TEMPEST.id) return this.serverNow >= this.tempestReady;
       const readyAt = id === PIERCE.id ? this.pierceReady : id === BRAND.id ? this.brandReady : id === RAIN.id ? this.rainReady : id === THORNS.id ? this.thornReady : 0;
       if (id === VOLLEY.id) return volleyReady(this.serverNow, this.volleyReadyAt);
       const buffer = id === PIERCE.id ? Math.max(0, GAME_RULES.inputBufferMs - TUNING.sendSafetyMs) : GAME_RULES.inputBufferMs;
       return this.serverNow + buffer >= readyAt;
     }
-    if (classOfSkill(id) === "cleric") return (this.knownSkillRanks?.[id] ?? 0) > 0 && mp >= skillOf(id)!.mpCost && this.serverNow >= (this.clericReady.get(id) ?? 0);
+    if (classOfSkill(id) === "cleric") return (this.knownSkillRanks?.[id] ?? 0) > 0 && mp >= this.mpFor(id) && this.serverNow >= (this.clericReady.get(id) ?? 0);
     const def = MAGE_SKILL_BOOK.get(id);
     const spell = def ? trialMageAttack(id, this.knownSkillRanks?.[id] ?? def.startRank) : undefined;
-    return !!spell && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= spell.mp &&
+    return !!spell && (this.knownSkillRanks?.[id] ?? def?.startRank ?? 0) > 0 && mp >= this.mpFor(id) &&
       this.serverNow >= (this.mage541Ready.get(trialMageCooldownId(id)) ?? 0);
   }
 
@@ -2746,10 +2751,10 @@ export class FieldScene extends Phaser.Scene {
       : wantsPierce && this.serverNow + buffer >= this.pierceReady ? PIERCE
       : fire && untilFire <= buffer ? fire : thornsReady ? THORNS : wantsVolley && volleyReady(this.serverNow, this.volleyReadyAt) ? VOLLEY : wantsSeed ? SEED : undefined;
     const shotMs = ARCHER_BASIC.durationMs / this.ownRate;
-    if (wantsThorns && !requested && this.thornReady-this.serverNow < shotMs+buffer && (this.knownMp ?? 0)>=THORNS.mpCost) return;
-    if (fire && !requested && untilFire < shotMs+buffer && (this.knownMp ?? 0) >= fire.mpCost) return;
+    if (wantsThorns && !requested && this.thornReady-this.serverNow < shotMs+buffer && (this.knownMp ?? 0)>= this.mpFor(THORNS.id)) return;
+    if (fire && !requested && untilFire < shotMs+buffer && (this.knownMp ?? 0) >= this.mpFor(fire.id)) return;
     const requestId = this.newRequestId();
-    const skill = requested && (this.knownMp ?? 0) >= requested.mpCost ? requested : undefined;
+    const skill = requested && (this.knownMp ?? 0) >= this.mpFor(requested.id) ? requested : undefined;
     if (requested && !skill) hint("มานาไม่พอ · ยิงปกติระหว่างรอฟื้น");
     if (this.link.sendAttack({kind:skill ? "skill" : "basic", ...(skill ? {skillId:skill.id} : {}),
       requestId,targetId:id,aimX:Math.round(target.rx),aimY:Math.round(target.ry)})) {
@@ -2932,7 +2937,7 @@ export class FieldScene extends Phaser.Scene {
     const wait = Math.max(0, this.selfAttackUntil - now);
     const cooldown = this.gate.skillReadyAtServer(pressed) - this.serverNow;
     if (cooldown > Math.max(wait, SKILL_DENY_MS)) return pressed;
-    if (this.knownMp !== undefined && this.knownMp < skillMpOf(pressed, this.skillTree === "novice")) return pressed;
+    if (this.knownMp !== undefined && this.knownMp < skillMpOf(pressed, this.knownSkillRanks, this.skillTree === "novice")) return pressed;
     this.swordQueue.hold(pressed, now, Math.max(wait, cooldown));
     return undefined;
   }
@@ -3659,7 +3664,7 @@ export class FieldScene extends Phaser.Scene {
     // (ลูกทีม ก 14 ธ.ค.) มานาไม่พอ: ไม่ส่ง ไม่เล่นท่าที่เซิร์ฟเวอร์จะปฏิเสธ · เซิร์ฟเวอร์ตรวจก่อนคูลดาวน์ ที่นี่จึงตรวจก่อนเหมือนกัน
     // (G2.12) ผัง Novice: ดาบกวาด/กระแทกโล่ = ฟันฉับ/โล่ผลัก ใช้มานาตามตาราง Novice (เท่าที่เซิร์ฟเวอร์หัก)
     if (kind === "skill" && this.link.state?.players?.get(this.link.sessionId)?.assassinTrial && (!skillId || !KNIFE_MOVES.has(skillId) || !this.knownSkillRanks?.[skillId])) return false;
-    if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.skillTree === "novice")) {
+    if (kind === "skill" && this.knownMp !== undefined && this.knownMp < skillMpOf(skillId, this.knownSkillRanks, this.skillTree === "novice")) {
       if (fresh) this.hud.notice(rejectText(REJECT_NO_MP), "warn");
       this.mpBlocked += 1;
       return false;
@@ -4582,7 +4587,7 @@ export class FieldScene extends Phaser.Scene {
         combat: !this.peaceful,
         auto: this.auto.active,
         ...this.touchTalk(),
-        noMana: (id) => this.knownMp !== undefined && this.knownMp < skillMpOf(skillMoveOf(id), this.skillTree === "novice"),
+        noMana: (id) => this.knownMp !== undefined && this.knownMp < skillMpOf(skillMoveOf(id), this.knownSkillRanks, this.skillTree === "novice"),
       }),
       press: (key) => {
         if (key === "dash" || key === "talk") return this.keyTaps.push(key === "dash" ? "SHIFT" : "E");

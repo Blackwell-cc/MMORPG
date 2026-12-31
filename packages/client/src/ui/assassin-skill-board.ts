@@ -4,6 +4,7 @@ import type { GrowthView } from "../view/renderer.ts";
 import type { ArcherResetDeps } from "./archer-skill-board.ts";
 import { SkillResetButton } from "./skill-reset.ts";
 import "./assassin-skill-board.css";
+import { skillManaText } from "../logic/skill-mana.ts";
 import { place } from "./shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
 import { startPicture } from "../art/ui/board-picture.ts";
@@ -243,7 +244,7 @@ function render(){
  dt.name.textContent=s.name;dt.name.style.fontSize=s.name.length>15?"20px":"25px";
  dt.lv.textContent=`Lv. ${rank} / ${s.max}`;dt.pips.replaceChildren();
  for(let i=0;i<s.max;i++)make("i",i<rank?"on":"",dt.pips);
- dt.effect.textContent=s.effect;dt.mana.textContent=s.mp?s.mp+" MP":"ไม่ใช้";
+ dt.effect.textContent=s.effect;dt.mana.textContent=skillManaText("assassin."+current,rank)||"ไม่ใช้";
  dt.cooldown.textContent=s.cd?s.cd+" วินาที":"—";
  dt.cast.textContent=s.kind==="passive"?"อัตโนมัติ":s.kind==="buff"?"ทันที":s.kind==="ultimate"?"1–1.3 วิ":"0.5–0.8 วิ";
  ui.levels.replaceChildren();

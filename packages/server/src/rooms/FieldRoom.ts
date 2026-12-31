@@ -115,7 +115,7 @@ import { seatHpRegen, seatMpRegen } from "../growth/combat-stats.ts";
 import { bonusMove, bonusTier, guardSpeed, WARRIOR_BONUS_RULES as B } from "@upclass/shared/data/warrior-bonuses.ts";
 import { GROWTH, SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { applyJobExpGain, jobExpFromBaseExp, jobMaxLevelOf, skillRankOf, skillRanksOf, type JobLevelResult } from "@upclass/shared/rules/growth.ts";
-import { canPayMp, huntRefund, mpAfterRespawn, regenMp, REJECT_NO_MP, skillMpCost } from "@upclass/shared/rules/mana.ts";
+import { huntRefund, mpAfterRespawn, regenMp, REJECT_NO_MP, skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import type { EquipDecision } from "../items/equipment-service.ts";
 import { inventorySnapshot } from "../items/inventory-snapshot.ts";
@@ -1153,7 +1153,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
     }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) มานาไม่พอ: ไม่รับเข้าคิว (ตรวจก่อนคูลดาวน์และ busy) · หักจริงตอนท่าเริ่มใน startAttack
-    if (msg.kind === "skill" && (experimental ? rt.growth.mp < experimental.mp : rt.growth.mp < this.skillCost(rt, msg.skillId ?? WARRIOR_SKILL1.moveId)))
+    if (msg.kind === "skill" && rt.growth.mp < this.skillCost(rt, msg.skillId ?? WARRIOR_SKILL1.moveId, experimental?.rank))
       return this.reject(client, msg.requestId, REJECT_NO_MP);
 
     this.flushBuffered(rt);
@@ -1465,7 +1465,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (ลูกทีม ก 14 ธ.ค. ขั้น 2) หักมานาตอนท่าเริ่มจริง ครั้งเดียวต่อคำขอ: คำขอที่รอคิวหักตอนเริ่ม · ส่ง requestId ซ้ำไม่ถึงที่นี่
     // ตีปกติไม่ใช้มานา · ระหว่างรอคิวไม่มีอะไรหักมานาได้ จึงพอเสมอ (ตรวจซ้ำกันพลาด)
-    if (msg.kind === "skill" && (experimental ? rt.growth.mp < experimental.mp : !this.spendMp(rt, msg.skillId ?? WARRIOR_SKILL1.moveId))) {
+    if (msg.kind === "skill" && !this.spendMp(rt, msg.skillId ?? WARRIOR_SKILL1.moveId, experimental?.rank)) {
       const client = this.clients.getById(rt.sessionId);
       if (client) this.reject(client, msg.requestId, REJECT_NO_MP);
       return;
@@ -1476,10 +1476,6 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
     const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
     const speed = attackRate(speedStats) * stepFactor(p,this.now);
-    if (experimental) {
-      rt.growth.mp -= experimental.mp;
-      rt.growth.markDirty();
-    }
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
     const event: ActionEvent = {
@@ -1711,9 +1707,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   /** หักมานาของสกิล (พอ = หักแล้วคืน true · ไม่พอ = ไม่หัก คืน false) ห้องส่ง S2C.growth ท้ายรอบ */
-  private spendMp(rt: PlayerRuntime, moveId: string): boolean {
+  private spendMp(rt: PlayerRuntime, moveId: string, rank?: number): boolean {
     const g = rt.growth;
-    const cost = this.skillCost(rt, moveId);
+    const cost = this.skillCost(rt, moveId, rank);
     if (g.mp < cost) return false;
     if (cost > 0) {
       g.mp -= cost;
@@ -2648,10 +2644,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return true;
   }
 
-  /** (G5.81) มานาของสกิล · ผัง Novice: ท่าดาบกวาด/กระแทกโล่ใช้มานาของฟันฉับ/โล่ผลัก */
-  private skillCost(rt: PlayerRuntime, moveId: string): number {
+  /** (G5.81) มานาของสกิล · ผัง Novice: ท่าดาบกวาด/กระแทกโล่ใช้มานาของฟันฉับ/โล่ผลัก · (G4.50) ตามระดับจริงของตัวละคร (เวท Mage ส่งระดับมาเอง) */
+  private skillCost(rt: PlayerRuntime, moveId: string, rank = this.skillRank(rt, moveId)): number {
     const novice = rt.growth.noviceTree ? NOVICE_SKILL_BOOK.get(moveId) ?? noviceSkillForMove(moveId) : undefined;
-    return novice ? novice.mpCost : skillMpCost(moveId);
+    return skillMpCost(novice?.id ?? moveId, rank);
   }
 
   /** (G5.81) ผลของสกิล Novice ที่ระดับปัจจุบัน */

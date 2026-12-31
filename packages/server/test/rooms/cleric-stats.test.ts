@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type ChangeJobResult, type StatBlock } from "@upclass/shared";
 import { LIGHT_EVENT, type LightFx } from "@upclass/shared/data/cleric.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { between, byId, castMs, cooldownMs, spellId, type Id } from "@upclass/shared/data/cleric-plan.ts";
 import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
 import { noviceStats } from "@upclass/shared/rules/novice.ts";
@@ -106,7 +107,7 @@ test("DEX: ร่ายและคูลดาวน์สั้นลงตา
       const mp = c.rt.growth.mp, e = (await c.cast(k, target)).find((x) => x.kind === "cast") as { ms: number; cd: number };
       assert.equal(e.ms, Math.round((castMs(k, 0) * 100) / pct), `${k} DEX +${dex}`);
       assert.equal(e.cd, Math.round((cooldownMs(k, 0) * 100) / pct), `${k} DEX +${dex}`);
-      assert.ok(mp - c.rt.growth.mp <= byId[k].mp && mp - c.rt.growth.mp > byId[k].mp - 8, "จ่ายมานาเต็ม (ฟื้นเองระหว่างรอเล็กน้อย)");
+      assert.ok(mp - c.rt.growth.mp <= skillMpCost(`cleric.${k}`, 5) && mp - c.rt.growth.mp > skillMpCost(`cleric.${k}`, 5) - 8, "จ่ายมานาเต็ม (ฟื้นเองระหว่างรอเล็กน้อย)");
     }
   }
 });

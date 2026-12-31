@@ -25,6 +25,7 @@ import {
   skillLinks,
   type SkillLineId,
 } from "../logic/skill-tree.ts";
+import { skillManaText } from "../logic/skill-mana.ts";
 import { NOVICE_LINES, NOVICE_NODES, isNoviceSkill, noviceEffectText, noviceTiming } from "../logic/novice-tree.ts";
 import { noviceFacts, noviceLore } from "../logic/novice-lore.ts";
 import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
@@ -669,7 +670,7 @@ export class SkillWindow {
     const novice = isNoviceSkill(id) ? noviceTiming(id) : undefined;
     dt.cooldown.textContent = seconds(novice ? novice.cooldownMs : move?.cooldownMs);
     dt.cast.textContent = seconds(novice ? novice.castMs : move?.beats[0]?.swingAtMs);
-    dt.mana.textContent = TH.skills.manaValue(def?.mpCost ?? 0);
+    dt.mana.textContent = skillManaText(id, rank) || TH.skills.manaValue(0);
     // ห่วงโซ่เงื่อนไข: ผ่านแล้ว (ทึบ) / ยังไม่ผ่าน (จาง)
     dt.chain.replaceChildren();
     const chain = needChain(id);

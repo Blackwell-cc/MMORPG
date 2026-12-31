@@ -1,3 +1,4 @@
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { flight as sunFlight } from "../world/cleric-art.ts";
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
 import { classOfSkill } from "@upclass/shared/data/class-books.ts";
@@ -2426,7 +2427,7 @@ export class ArtHud implements HudView {
     if(placed && KNIFE_MOVES.has(placed)){
       const move=KNIFE_MOVES.get(placed)!;
       name.textContent=move.name;
-      hint.textContent=(move.cap ? "สูงสุด "+move.cap+" ตัว" : "เพิ่มความเร็วเดินและโจมตี 12 วิ")+" · "+ASSASSIN_SKILL_BOOK.get(placed)!.mpCost+" MP · คูลดาวน์ "+move.cooldownMs/1000+" วิ";
+      hint.textContent=(move.cap ? "สูงสุด "+move.cap+" ตัว" : "เพิ่มความเร็วเดินและโจมตี 12 วิ")+" · "+skillMpCost(placed,this.skillRanks[placed] ?? 1)+" MP · คูลดาวน์ "+move.cooldownMs/1000+" วิ";
     }
     if (this.archerTree && d.kind === "slot") {
       const skill = this.skillOn(d);
@@ -2443,7 +2444,7 @@ export class ArtHud implements HudView {
           : def.id===RAIN.id ? `ฝนศร ${FIRE_RAIN.waves} ระลอก · รอ ${ARCHER_RAIN.cooldownMs/1000} วิ`
           : def.id===BRAND.id ? `ระเบิดสูงสุด ${FIRE_BRAND.targets} ตัว · รอ ${ARCHER_BRAND.cooldownMs/1000} วิ` : "กดค้างเพื่อยิงต่อเนื่อง";
         name.textContent = def.name + " · Lv. " + rank;
-        hint.textContent = `${d.key} · ${info} · ${def.mpCost} MP`;
+        hint.textContent = `${d.key} · ${info} · ${skillMpCost(def.id, rank)} MP`;
       }
     }
     this.tip.replaceChildren(name, hint);

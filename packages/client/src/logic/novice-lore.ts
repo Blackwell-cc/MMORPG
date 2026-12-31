@@ -4,6 +4,7 @@
 
 import { getMove } from "@upclass/shared/data/moves.ts";
 import { moveForClass, NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { noviceEffectText } from "./novice-tree.ts";
 
 const FRONT = "ศัตรูที่อยู่ใกล้กันด้านหน้า";
@@ -64,7 +65,7 @@ export function noviceTip(id: string, rank: number): { name: string; lines: stri
   const damage = noviceSkillDamage(id, Math.max(1, rank));
   const numbers = [
     ...(damage === undefined ? [] : [`ดาเมจพื้นฐาน ${damage}`]),
-    ...(s.mpCost ? [`${s.mpCost} MP`] : []),
+    ...(s.mpCost ? [`${skillMpCost(id, rank)} MP`] : []),
     ...(s.cooldownMs ? [`คูลดาวน์ ${Number((s.cooldownMs / 1000).toFixed(2))} วินาที`] : []),
   ];
   return { name: `${s.name} · ${rank > 0 ? `Lv. ${rank}` : "ยังไม่เรียน"}`, lines: [noviceEffectText(id, rank), numbers.join(" · ")].filter(Boolean) };

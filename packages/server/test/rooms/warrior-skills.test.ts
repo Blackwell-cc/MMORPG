@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type PartyInvitesEvent, type PartySnapshot } from "@upclass/shared";
 import { buildCollisionGrid, emptyCollisionWorld, isBlocked, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { guardedDamage, warriorGuardBuff, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
@@ -435,7 +436,7 @@ test("G4.14 thrust reaches 432, returns 4 MP only once across ticks", async () =
   await cast(room, a, "warrior.thrust", { x: 1500, y: 800 });
   room.advance(500);
   assert.equal(playerOf(room, a).x, 1432);
-  assert.equal(mpOf(room, a), mp - 12 + 4 + 1); // +1 natural regeneration
+  assert.equal(mpOf(room, a), mp - skillMpCost("warrior.thrust", 10) + 4 + 1); // +1 natural regeneration
   assert.ok(slime(room, 4).state.hp < slime(room, 4).state.maxHp / 2, "the one at 420 is hit");
 });
 
@@ -479,7 +480,7 @@ test("G4.14 extra wave every third sweep, no extra cost", async () => {
     m.state.x = 1100;
     const mp = mpOf(room, a);
     await cast(room, a, "warrior.skill1", m.state);
-    assert.equal(mpOf(room, a), mp - 8);
+    assert.equal(mpOf(room, a), mp - skillMpCost("warrior.skill1", 10));
     room.advance(550);
     assert.equal(m.state.hp, 1000 - n * sweep - (n === 3 ? Math.round(sweep * 0.8) : 0));
     room.advance(800);
@@ -563,7 +564,7 @@ test("G4.14 triple kill counted per cast, hunt bonus only once for four kills", 
   await cast(room, a, "warrior.quake", SPAWN);
   room.advance(500);
   assert.equal(p.hp, 41);
-  assert.equal(rt.growth.mp, 30 - 18 + 11 * 4 + 2 + 1);
+  assert.equal(rt.growth.mp, 30 - skillMpCost("warrior.quake", 10) + 11 * 4 + 2 + 1);
 });
 
 test("G4.14 bash refund and two riposte charges lasting 7s", async () => {
@@ -580,7 +581,7 @@ test("G4.14 bash refund and two riposte charges lasting 7s", async () => {
   room.advance(400);
   assert.equal(rt.counterUntil, at + 7000);
   assert.equal(rt.counters, 2);
-  assert.equal(mpOf(room, a), mp - 10 + 5);
+  assert.equal(mpOf(room, a), mp - skillMpCost("warrior.bash", 10) + 5);
   room.advance(450);
   for (const left of [1,0]) {
     front.state.x = 1080;

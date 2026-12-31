@@ -21,10 +21,12 @@ import { setPlaytest } from "../../src/playtest.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 
 import { CLERIC_CLOCK, CLERIC_BASIC, LIGHT_EVENT, SOLAR, VERDICT, type LightFx } from "@upclass/shared/data/cleric.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts";
 
 import { createDurableServices } from "../../src/persistence/index.ts";
+import { MANA_BY_RANK } from "@upclass/shared/data/mana-ranks.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 const services = createDurableServices(":memory:");
 let server: ColyseusTestServer;
@@ -291,7 +293,7 @@ test("Rank 10 haste synchronizes the animation and hit, cooldown takes 18% off, 
   assert.equal(msg.ms, 484);
   assert.equal(msg.cd, 2050);
   assert.equal(msg.ms, castMs("verdict", 10));
-  assert.equal(rt.growth.mp, before - byId.verdict.mp);
+  assert.equal(rt.growth.mp, before - skillMpCost(spellId("verdict"), readyPlan.verdict));
   const act = cleric.actions.find((a) => a.actionId === msg.action)!;
   assert.equal(act.resolvesAt - act.startedAt, 484);
   assert.equal(rt.actionEndsAt - act.startedAt, 854);
@@ -309,9 +311,29 @@ test("Rank 10 haste synchronizes the animation and hit, cooldown takes 18% off, 
   await cast("stream", "slime-1");
   await cast("shield");
   await cast("rupture", "slime-1");
-  rt.growth.mp = byId.blessing.mp;
+  rt.growth.mp = skillMpCost(spellId("blessing"), readyPlan.blessing);
   await cast("blessing", undefined, 0);
   assert.equal(rt.growth.mp, 0);
+});
+test("G4.50 Cleric spells cost mana by rank: one short is refused and keeps the mana, exact is enough", async () => {
+  const { learn, cast, rt, events, cleric } = await complete();
+  await learn({ ...readyPlan, blessing: 10 });
+  const plan = MANA_BY_RANK.plan;
+  MANA_BY_RANK.plan = "medium";
+  try {
+    const refused = cleric.rejected.length;
+    rt.growth.mp = 24;
+    await cast("blessing", undefined, 0);
+    await until(() => cleric.rejected.length === refused + 1);
+    assert.equal(cleric.rejected.at(-1)!.reason, "no-mp");
+    assert.equal(rt.growth.mp, 24);
+    rt.growth.mp = 25;
+    await cast("blessing", undefined, 0);
+    await until(() => events("blessing", "cast").length === 1);
+    assert.equal(rt.growth.mp, 0);
+  } finally {
+    MANA_BY_RANK.plan = plan;
+  }
 });
 test("Tide without enemy contacts still heals but draws no return streams", async () => {
   const { room, cast, events } = await complete();
