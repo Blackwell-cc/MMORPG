@@ -10,7 +10,7 @@ import { boarBudget } from "@upclass/shared/data/furnace-boar.ts";
 import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, WATCHTOWER } from "@upclass/shared/data/maps.ts";
 import { OAK_ID, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { QUEEN_ID } from "@upclass/shared/data/queen.ts";
-import { HOLLOWWOOD_OPEN, QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
+import { HOLLOWWOOD_OPEN, QUEEN_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_WATCHTOWER, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ROOM_FIELD } from "@upclass/shared";
 import { distance } from "@upclass/shared/rules/geometry.ts";
@@ -34,7 +34,7 @@ const BOSS = {
   oak: { id: OAK_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: true, budget: oakBudget },
   guardian: { id: GUARDIAN_ID, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01.id, open: HOLLOWWOOD_OPEN, budget: guardianBudget },
   queen: { id: QUEEN_ID, room: ROOM_STAIRS, map: FOREST_STAIRS.id, open: QUEEN_OPEN, budget: undefined },
-  boar: { id: BOAR_FIELD.type.typeId, room: ROOM_WATCHTOWER, map: WATCHTOWER.id, open: BOAR_FIELD.open, budget: boarBudget },
+  boar: { id: BOAR_FIELD.type.typeId, room: ROOM_WATCHTOWER, map: WATCHTOWER.id, open: BOAR_FIELD.open && WEST_OPEN, budget: boarBudget },
 } as const;
 type Kind = keyof typeof BOSS;
 

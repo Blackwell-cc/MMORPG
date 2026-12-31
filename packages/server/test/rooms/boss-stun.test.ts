@@ -10,7 +10,7 @@ import { C2S, ROOM_FIELD } from "@upclass/shared";
 import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, WATCHTOWER } from "@upclass/shared/data/maps.ts";
 import { BOAR_FIELD, FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
-import { HOLLOWWOOD_OPEN, QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
+import { HOLLOWWOOD_OPEN, QUEEN_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
 import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
 import { GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
@@ -31,7 +31,7 @@ const BOSSES = {
   oak: { id: "oakheart-slime", room: ROOM_FIELD, map: MEADOW_01, open: true },
   guardian: { id: "guardian-hollowwood", room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01, open: HOLLOWWOOD_OPEN },
   queen: { id: "queen-maple", room: ROOM_STAIRS, map: FOREST_STAIRS, open: QUEEN_OPEN },
-  boar: { id: "furnace-boar", room: ROOM_WATCHTOWER, map: WATCHTOWER, open: BOAR_FIELD.open },
+  boar: { id: "furnace-boar", room: ROOM_WATCHTOWER, map: WATCHTOWER, open: BOAR_FIELD.open && WEST_OPEN },
 } as const;
 type Kind = keyof typeof BOSSES;
 
