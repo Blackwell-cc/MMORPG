@@ -61,12 +61,12 @@ test("AUTO with the first settings attacks every monster and boss in the data, n
   }
 });
 
-test("a ticked boss comes before ordinary calm monsters, even while others fight it; whoever hits us first is still first", () => {
+test("a ticked boss comes before every other monster, also those that hit us, and while others fight it; one we started is finished first", () => {
   for (const id of bossIds) {
     const config = { ...AUTO_DEFAULT, targets: ["slime.leaf", id], fair: true };
     assert.equal(pick({ config, mobs: [mob("s", "slime.leaf", 60), mob("b", id, 700)] }), "to b", id);
     assert.equal(pick({ config, mobs: [mob("b", id, 100, { hp: 50 })], contested: () => true }), "b", id);
-    assert.equal(pick({ config, mobs: [mob("s", "slime.leaf", 60), mob("b", id, 700)] }, ["s"]), "s", id);
+    assert.equal(pick({ config, mobs: [mob("s", "slime.leaf", 60), mob("b", id, 700)] }, ["s"]), "to b", id);
     assert.equal(pick({ config, mobs: [mob("s", "slime.leaf", 60, { hp: 40 }), mob("b", id, 100)], focus: "s" }), "s", "finish the one we started");
     assert.equal(pick({ config, mobs: [mob("b", id, 1000)] }), "wait", "outside the hunt circle");
     assert.equal(pick({ config, skipBoss: true, mobs: [mob("b", id, 60)] }, ["b"]), "wait", "about to stop: walk out, no fight");

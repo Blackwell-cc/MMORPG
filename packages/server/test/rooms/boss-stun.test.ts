@@ -181,9 +181,9 @@ test("a normal monster keeps the old skill stun: full length, extended by the ne
   assert.equal(m.state.stunUntil, 62_050, "สตันสั้นไม่ตัดสตันที่ยาวกว่า");
 });
 
-test("Queen rewards follow the level gap: full to Lv 32, half drops at 33-36, nothing from 37", { skip: !QUEEN_OPEN }, async () => {
-  // ทอยได้ 45: ผ่านแถว 50% แต่ไม่ผ่านแถวต่ำกว่า · ทอยได้ 55: เหลือเฉพาะแถว 100%
-  for (const [roll, half] of [[0.45, 1], [0.55, 0]] as const) {
+test("Queen rewards follow the level gap: EXP ends at 15 levels above, drops get harder but never stop", { skip: !QUEEN_OPEN }, async () => {
+  // (G4.54 เจ้าของสั่ง 31 ธ.ค.) ห่าง 0 = 100% · 10–14 = 70% · 15–19 = 50% · 20–29 = 40%
+  for (const [roll, want] of [[0.35, [1, 1, 1, 1, 1, 1]], [0.45, [1, 1, 1, 1, 1, 0]], [0.55, [1, 1, 1, 1, 0, 0]], [0.75, [1, 0, 0, 0, 0, 0]]] as const) {
     let rng = 0.5;
     const levels = [22, 32, 33, 36, 37, 50];
     await arena("queen", levels, () => rng, async ({ room, people, boss, stand }) => {
@@ -200,9 +200,9 @@ test("Queen rewards follow the level gap: full to Lv 32, half drops at 33-36, no
       assert.equal(boss.alive, false);
       await until(() => client.rewards.length === 1, "paid");
       const shards = people.map(({ playerId }) => [...room.state.drops.values()].filter((d) => d.priorityOwnerId === playerId && d.itemTypeId === "fsq-shard").length);
-      assert.deepEqual(shards, [1, 1, half, half, 0, 0], `roll ${roll}`);
+      assert.deepEqual(shards, want, `roll ${roll}`);
       const all = people.map(({ playerId }) => [...room.state.drops.values()].filter((d) => d.priorityOwnerId === playerId).length);
-      assert.deepEqual(all.slice(4), [0, 0]);
+      assert.deepEqual(all.map((n) => n > 0), want.map((n) => n > 0), `roll ${roll}: no drop at all when the roll misses`);
       assert.deepEqual(people.slice(1).map(({ p }) => [p.level, p.exp]), levels.slice(1).map((lv) => [lv, expAfterLevelGap(QUEEN_COMBAT.baseExp, lv, 22)]));
       assert.deepEqual(people.slice(4).map(({ p }) => p.exp), [0, 0]);
       assert.ok(people[1]!.p.exp > people[2]!.p.exp && people[2]!.p.exp > 0);

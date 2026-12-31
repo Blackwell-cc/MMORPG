@@ -96,7 +96,8 @@ test("AUTO มองไม่เห็นหุ่น ทั้งรายก�
   const auto = src("scenes/auto-control.ts");
   assert.match(auto, /state\?\.monsters\?\.forEach\(m => \{ if \(!isTownDummy\(m\)\) known\.add\(m\.typeId\); \}\)/);
   assert.match(auto, /m\.mode !== "dead" && m\.hp > 0 && !isTownDummy\(m\) && !behindGate\(gates, me, m, arm\)\) mobs\.push\(m\)/);
-  assert.equal((auto.match(/monsters\??\.forEach\(/g) ?? []).length, 2, "ที่อ่านมอนใหม่ต้องกันหุ่นด้วย");
+  assert.equal((auto.match(/monsters\??\.forEach\(/g) ?? []).length, 3, "ที่อ่านมอนใหม่ต้องกันหุ่นด้วย");
+  assert.match(auto, /state\.monsters\.forEach\(\(m\) => \{ if \(isFieldBoss\(m\.typeId\) && /, "จุดที่สามรับเฉพาะบอสทุ่ง (G12.35)");
   assert.match(src("scenes/FieldScene.ts"), /inField: \(\) => !this\.town,/);
 });
 

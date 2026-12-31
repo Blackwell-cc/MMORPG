@@ -145,7 +145,8 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
   const clericReady = new Map<string, number>();
   const ranks: Record<string, number> = { ...skillRanksOf(build.skills, CLASS_SKILLS[build.job].book.values()) };
   const actives = Object.keys(ranks).filter((id) => ranks[id]! > 0 && skillOf(id)?.kind !== "passive");
-  const slots = Object.fromEntries(actives.map((id, i) => [String(i + 1), { kind: "skill", id }]));
+  const { HOTBAR_KEYS } = await client("logic/hotbar-items");
+  const slots = Object.fromEntries(actives.map((id, i) => [HOTBAR_KEYS[i], { kind: "skill", id }]));
   const clock = () => (room as any).cfg.manualClock.t as number;
   const free = () => { const r = rt(); return !r.buffered && r.actionEndsAt - clock() <= 100; };
   const store = new Store();
@@ -266,7 +267,7 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
     if (a.boss()?.alive) { if (now - stillFrom > log.idleMax) { log.idleMax = now - stillFrom; log.idleAt = { t: now - a.t0, me: [Math.round(pos.x), Math.round(pos.y)], boss: [Math.round(a.boss()!.state.x), Math.round(a.boss()!.state.y)], mode: (a.boss()!.state as any).mode }; } if (now - stillFrom > 1_500) log.idleSum += 50; }
   });
   return { name, job: build.job, playerId, sid, p, rt, auto, log, start, step, restock: async () => { restock(); bag = await services.save.getInventory(playerId); asked.clear(); },
-    setBag: (items: any[]) => { bag = items; }, bag: () => bag, actives, slots, shotRange, store, actors, struck: (id: string, hit?: boolean) => auto.struck(id, hit) };
+    setBag: (items: any[]) => { bag = items; }, bag: () => bag, actives, slots, shotRange, store, actors, asked: (requestId: string) => lastSkill.get(requestId), struck: (id: string, hit?: boolean) => auto.struck(id, hit) };
 }
 
 export interface Arena {
@@ -351,7 +352,9 @@ export async function bossArena(bossDef: FieldBossDef, opt: { seed?: number; oth
       actions.set(msg.actionId, msg.actorId);
       if (actions.size > 4000) actions.delete(actions.keys().next().value!);
       for (const p of a.people) {
-        if (msg.actorId === p.sid) p.auto.acted(msg);
+        // ทางเดียวกับ FieldScene.onAction (G5.128): เวท Cleric มาเป็นท่ายิงไม้เท้า รู้ว่าเป็นท่าไหนจากคำขอ
+        const spell = msg.actorId === p.sid && msg.requestId ? p.asked(msg.requestId) : undefined;
+        if (msg.actorId === p.sid) p.auto.acted(spell && classOfSkill(spell) === "cleric" ? { ...msg, moveId: spell } : msg);
         else if (msg.actorKind === "monster" && msg.targetId === p.sid) p.struck(msg.actorId);
       }
     } else if (type === S2C.hit) {
