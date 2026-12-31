@@ -2,13 +2,17 @@
 const stand=t=>[t,0,0,0,0,0,0,126,100,34,68,19,-7,0,0]
 const crouch=t=>[t,-14,32,-7,-2,20,-13,151,123,8,46,-15,-12,-16,0]
 const high=t=>[t,-9,9,-12,-8,48,-10,219,246,-133,54,-13,-16,-15,0]
-const slam=t=>[t,54,54,30,12,56,57,408,390,37,77,-12,24,44,0]
+const slam=t=>[t,-14,43,14,8,35,42,480,419,90,56,30,7,35,0]
 const royalKeys={
- [Kit.bash]:[stand(0),crouch(112),
-  [207,12,24,19,3,46,-14,178,155,-15,10,-26,-14,28,0],
-  [330,43,39,26,6,56,-26,156,138,-9,15,-24,-2,43,0],
-  [381,44,37,23,7,56,-26,152,133,-6,12,-22,-5,42,0],
-  [496,7,22,-5,-3,50,-14,107,81,10,35,-27,-14,-8,0],stand(806)],
+ [Kit.bash]:[stand(0),crouch(134),
+  [219,-18,8,-13,-5,19,-18,149,129,4,-13,-63,-12,-25,0],
+  [338,-21,37,-10,-8,32,-14,176,144,-16,-53,-87,-10,-31,0],
+  [432,-20,28,-6,4,39,-26,166,135,-13,-24,-57,-7,-12,0],
+  [492,-13,14,4,9,45,-25,146,125,6,41,25,0,20,0],
+  [Kit.leap.land,-14,52,17,14,46,-18,130,112,17,104,76,3,40,0],
+  [645,-14,52,17,14,46,-18,130,112,17,104,76,3,40,0],
+  [798,-10,43,10,3,40,-12,128,96,12,95,72,-2,12,0],
+  [948,-9,23,-5,-3,28,-14,113,81,10,52,27,-8,-9,0],stand(1130)],
  [Kit.guard]:[stand(0),crouch(134),
   [289,12,19,3,-7,39,-15,116,81,12,-32,-60,-12,14,0],
   [360,20,42,13,4,45,-18,104,66,18,5,-17,-11,23,0],
@@ -20,12 +24,13 @@ const royalKeys={
   [715,32,31,17,7,52,41,365,354,-9,69,0,11,30,0],
   [880,14,22,11,4,30,13,429,405,12,57,-7,8,18,0],stand(1150).map((v,i)=>i===7||i===8?v+360:v)],
  [Kit.king]:[stand(0),crouch(136),high(326),high(438),
-  [518,17,9,1,0,56,27,283,302,-96,47,0,-2,18,0],
+  [496,-7,7,-6,-3,30,29,297,315,-20,55,4,0,17,0],
+  [553,-12,15,2,1,34,42,416,369,76,61,21,7,29,0],
   slam(586),slam(680),
-  [855,46,49,25,10,56,51,420,395,39,69,-18,16,19,0],
-  [995,34,38,11,-2,56,40,401,374,21,53,-20,1,39,0],
-  [1140,10,19,-4,-3,48,11,398,364,4,43,-23,-9,14,0],
-  [1300,4,13,3,0,28,3,452,422,23,59,1,-4,9,0],stand(1530).map((v,i)=>i===7||i===8?v+360:v)]
+  [855,-14,36,12,2,35,44,479,418,90,57,26,5,15,0],
+  slam(988),slam(1082),
+  [1204,-8,21,-4,-5,31,34,470,395,62,46,10,-9,-8,0],
+  [1345,-3,11,-4,0,20,15,465,410,24,60,7,-5,3,0],stand(1530).map((v,i)=>i===7||i===8?v+360:v)]
 }
 function royalPose(c,rig,a,now,calm){
  const t=Math.max(0,(now-a.startAt)*1000),id=a.move.moveId
@@ -34,28 +39,38 @@ function royalPose(c,rig,a,now,calm){
  const final=id===Kit.king,light=id===Kit.roar,ward=id===Kit.guard
  const impact=age-(final&&age>=402?402:light?339:0)
  const sign=light?'#bd88ff':ward?'#7affef':'#ffcc57'
+ const bash=id===Kit.bash
+ const rise=Kit.leapHeight(t,calm)
+ if(final&&pose.attack){
+  pose.attack.plant=clamp01((t-510)/76)*clamp01((1204-t)/122)
+ }
  const strength=final?Kit.spent():0
  c.save()
  c.scale(1/scale,1/scale)
  c.lineJoin='round';c.lineCap='round'
  drawSeal(c,t,a.move.durationMs,sign,final?177:light?137:104,calm)
  if(ward)citadel(c,age,calm)
- else if(final)kingGround(c,t,strength,calm)
+ else if(final){kingGround(c,t,strength,calm);royalBlade(c,t,strength,calm)}
  else if(light)storm(c,t,face,calm)
- else chargeTrail(c,t,calm)
+ else fault(c,age,a.move.radius,calm)
  c.restore()
  c.save()
+ if(bash)c.translate(0,-rise)
  if(!calm){
   if(final)c.translate(0,-172*Math.sin(Math.PI*clamp01((t-179)/397))**1.6)
-  if(impact>0&&impact<142)c.translate(-18*(1-impact/142)**2,7*(1-impact/142))
+  if(!final&&!bash&&impact>0&&impact<142)c.translate(-18*(1-impact/142)**2,7*(1-impact/142))
  }
  rig.paint(c,2,pose)
+ if(bash)plantShield(c,pose.left.hand,age,calm)
  if(ward||id===Kit.bash)shieldCrown(c,pose.left.hand,age-42,ward,calm)
  else swordFire(c,pose,Math.max(0,t-185),a.move.beats[0],light,calm)
  c.restore()
  c.save();c.scale(1/scale,1/scale)
  c.lineJoin='round';c.lineCap='round'
- if(id===Kit.bash)bulwark(c,age,face,calm)
+ if(bash&&age>=0){
+  blast(c,0,-12,age,'#ffcd72',calm,176)
+  rubble(c,age,0,0,calm,26)
+ }
  if(final)kingFront(c,t,strength,calm)
  if(light&&impact>=0)blast(c,110*Math.cos(face),110*Math.sin(face)-30,impact,'#ce7dff',calm,114)
  c.restore()
@@ -94,24 +109,13 @@ function blast(c,x,y,t,col,calm,r){
  if(!calm)flare(c,0,0,r*.75*(1-f)**3)
  c.restore()
 }
-function chargeTrail(c,t,calm){
- if(t<82||t>580||calm)return
- c.save();c.globalAlpha*=clamp01((t-82)/155)*clamp01((580-t)/215)
- for(let i=0;i<12;i++){
-  const x=-((t*.6+i*52)%187),y=-6-(i*41%111)
-  c.beginPath();c.moveTo(x-70,y);c.lineTo(x+16,y-6);c.lineTo(x+72,y-4)
-  c.fillStyle=i%3?'#ffc75a':'#fffada';c.fill()
- }
- c.restore()
-}
-function bulwark(c,t,a,calm){
- const u=clamp01((t+218)/218),out=clamp01(t/362)
- const x=130*Math.cos(a),y=87*Math.sin(a)
+function plantShield(c,hand,age,calm){
+ if(age < -368||age>348)return
  c.save()
- c.translate(x,y-54)
- c.globalAlpha*=clamp01(u*2)*(1-out**2)*.9
- c.scale(.4+.63*u,.4+.67*u)
- c.rotate(.12-.23*u)
+ c.translate(hand.x,hand.y);c.rotate(hand.a*Math.PI/180);c.translate(18,-11)
+ c.globalAlpha*=clamp01((age+368)/236)*clamp01((348-age)/182)
+ const size=1.07+.13*Math.sin(Math.PI*clamp01((age+140)/330))
+ c.scale(size,size)
  gleam(c,0,0,155,'227,128,11')
  const brass=goldRamp(c,-88,76,'#fffbc3','#ffba37','#c2500a','#ffbe36','#ffede3')
  const blue=goldRamp(c,-64,70,'#1d487d','#063678','#182246','#4474b2')
@@ -127,10 +131,7 @@ function bulwark(c,t,a,calm){
   c.restore()
  }
  c.restore()
- if(t>=0){
-  blast(c,x+38,y-48,t,'#ffcf68',calm,145)
-  rubble(c,t,x,y,calm,14)
- }
+
 }
 function rubble(c,t,x,y,calm,n){
  if(t<0||t>510||calm)return
@@ -243,11 +244,11 @@ function kingGround(c,t,n,calm){
  }
  c.restore()
 }
-function kingFront(c,t,n,calm){
- const appear=clamp01((t-134)/194),drop=clamp01((t-440)/146)**2,burst=clamp01((t-988)/339)
+function royalBlade(c,t,n,calm){
+ const appear=clamp01((t-134)/194),drop=clamp01((t-440)/146)**2
  const gold=goldRamp(c,-320,-36,'#fffaac','#ffac22','#fbf7cf','#ba5812','#fff568')
- c.save();c.translate(135,-87*(1-drop));c.scale(.84,.82)
- c.globalAlpha*=appear*clamp01((1052-t)/307)
+ c.save();c.translate(0,-108*(1-drop));c.scale(.83,.75)
+ c.globalAlpha*=appear*clamp01((1110-t)/260)
  gleam(c,0,-153,145,'248,130,28')
  gild(c,'M0 0L-35-110L-28-211L-40-229H40L28-211L35-110Z',gold,'#ffffd8',3)
  gild(c,'M0-3L-19-119L-12-216H12L19-119Z','#fffde3')
@@ -268,13 +269,60 @@ function kingFront(c,t,n,calm){
  }
  if(!calm)flare(c,0,-226,18+12*Math.sin(t*.023))
  c.restore()
- blast(c,91,-22,t-586,'#ffe78f',calm,132)
+ }
+function kingFront(c,t,n,calm){
+ const burst=clamp01((t-988)/339)
+ // The blade emerges from the gauntlet at the same axis as the spectral sword.
+ if(t>=551&&t<1180){
+  c.save()
+  c.globalAlpha*=clamp01((t-551)/35)*clamp01((1180-t)/126)
+  c.translate(0,-46*(1-clamp01((t-551)/35)))
+  gleam(c,0,-15,40,'255,176,29')
+  gild(c,'M0 1L-10-18L-7-35L-16-41L-8-40L0-44L8-40L16-41L7-35L10-18Z','#ffad26','#fffedb',1.6)
+  gild(c,'M0 1L-5-26L0-37L5-26Z','#fffdf2')
+  gild(c,'M0-34L3-25L0-14L-3-25Z','#67cfff')
+  c.restore()
+ }
+ blast(c,0,-6,t-586,'#ffe78f',calm,107)
  blast(c,0,-41,t-988,'#70ebff',calm,266)
- rubble(c,t-586,73,0,calm,22)
+ rubble(c,t-586,0,0,calm,22)
  rubble(c,t-988,0,0,calm,31)
  if(t>988&&t<1327&&!calm){
   c.save();c.globalAlpha*=1-burst;c.globalCompositeOperation='lighter'
   gleam(c,0,-20,165+n*22,'230,138,44')
   c.restore()
  }
+}
+
+// A low shock front exposes dark stone plates and hot seams at the landing point.
+function fault(c,age,r,calm){
+ if(age<0||age>=570)return
+ const u=1-(1-clamp01(age/205))**3,fade=clamp01((570-age)/261)
+ const wave=clamp01(age/354)
+ c.save()
+ c.globalAlpha*=fade*(calm?.63:1)
+ gleam(c,0,0,r*.94,'186,93,18')
+ for(let i=0;i<13;i++){
+  c.save()
+  c.rotate(tau*i/13+Math.sin(41*i)*.078)
+  c.scale(u*(.89+.11*Math.cos(i*5)),u)
+  const end=r-12-(i%4)*14
+  const split='M4 0L62 -13L88 4L136 -8L169 9L'+(end-27)+' -16L'+end+' -12 M137 -8L174 -44L199 -39'
+  gild(c,'M24 3 L61 -7 L86 9 L129 0 L160 15 L134 37 L121 30 L77 30 L58 12Z','#3b2534bb','#322333',3)
+  gild(c,'M28 1 L61 -13 L89 4 L137 -8 L157 7 L126 24 L95 12 L69 21Z','#775348bd','#d89b51',2)
+  gild(c,'M132 -5 L162 8 L126 13 L102 7Z','#bc8158')
+  for(const [ink,width] of [['#311d2b',11],['#db6721',6],['#ffe789',2]])gild(c,split,null,ink,width)
+  gild(c,'M12 1L61 -17L78 -2L64 -7Z','#fff5d2')
+  c.restore()
+ }
+ if(wave<1){
+  c.globalAlpha*=1-wave
+  const reach=r*(1-(1-wave)**4)
+  for(let i=0;i<10;i++){
+   c.rotate(tau/10)
+   ribbon(c,.01,.61,reach,25,'#ff973a',-8)
+   ribbon(c,.04,.58,reach,7,'#fff5bf',-4)
+  }
+ }
+ c.restore()
 }

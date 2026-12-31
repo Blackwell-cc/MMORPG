@@ -24,8 +24,19 @@ export function values(id,r,n=0){
 }
 const beat=(atMs,reach,damage=0,hitStopMs=0)=>({swingAtMs:atMs-125,atMs,reach,damage,push:0,lunge:0,hitStopMs})
 const skill=(i,targeting,durationMs,beats,extra)=>({moveId:ids[i],name:names[i],actor:'player',targeting,telegraphed:false,durationMs,cooldownMs:cds[i],beats,...extra})
+export const leap={start:150,land:540,radius:270}
+export function leapHeight(t,calm){
+ const phase=Math.max(0,Math.min(1,(t-leap.start)/(leap.land-leap.start)))
+ return (calm?96:314)*4*phase*(1-phase)
+}
+export function labelRise(action,now,calm){
+ const t=(now-action?.startAt)*1000
+ if(action?.move.moveId===bash)return leapHeight(t,calm)*.28
+ if(action?.move.moveId===king&&!calm)return 49*Math.sin(Math.PI*Math.max(0,Math.min(1,(t-179)/397)))**1.6
+ return 0
+}
 export const moves={
- BASH:skill(1,'disk',806,[beat(344,225,70,62)],{radius:145,offset:80,travel:{fromMs:122,toMs:334}}),
+ BASH:skill(1,'disk',1130,[beat(leap.land,leap.radius,70,74)],{radius:leap.radius,offset:0,travel:{fromMs:leap.start,toMs:leap.land}}),
  RALLY:skill(2,'ellipse',1150,[beat(293,380),beat(632,380,105,64)],{radius:380,yScale:.8}),
  GUARD:skill(3,'self',875,[beat(320,0)],{guard:{durationMs:10000}}),
  CLEAVE:skill(7,'ellipse',1530,[beat(586,322,180,78),beat(988,322,90,90)],{radius:322,yScale:.81})

@@ -1,8 +1,8 @@
 export const info=[
  'กวาดแสง 7 ตัว ใช้เดช 1 ขั้นเพิ่ม 60% ATK',
- 'ชนให้ชะงัก 0.7 วิ เปิดเกราะ 5 วิ บอสลดครึ่งเดียวและไม่ชะงัก',
+ 'กระโดดปักโล่ 8 ตัวรอบจุดตก ชะงัก 0.7 วิ เปิดเกราะ 5 วิ บอสลดครึ่งและไม่ชะงัก',
  'ดึง 8 ตัว ฟ้าผ่าและยั่วยุ 4 วิ บอสไม่ถูกดึง',
- 'เกราะตาม HP สูงสุด กันกระเด็นจากมอนทั่วไป 10 วิ',
+ 'โล่ตาม HP สูงสุด ลดดาเมจและกันกระเด็นจากมอนทั่วไป 10 วิ',
  'จบคอมโบปล่อยคลื่นทะลุแนว แรงขึ้นถ้าเปิดเกราะ',
  'ถูกตีระหว่างปราการ ปล่อยสายฟ้าสวน 5 ตัว',
  'เพิ่ม HP สูงสุด เมื่อ HP ต่ำกว่า 30% ได้เกราะ 5 วิ',
@@ -22,7 +22,7 @@ export function details(id,actual,planned,milestone){
 export function guide(board){
  const card=document.createElement('div')
  card.style.cssText='position:absolute;left:490px;top:324px;width:222px;padding:13px;border:1px solid #c09653;border-radius:10px;background:#fff5d9dc;color:#72431d;font:500 14px/1.65 Prompt,Tahoma;text-align:center'
- card.innerHTML='<b style="color:#184a4e;font-size:17px">เดชราชสีห์ · 5 ขั้น</b><br>จบคอมโบหรือชนโล่ +1<br>ตั้งโล่รับทันท่วงที +2<br>ใช้เดชทั้งหมดกับท่าใหญ่<br>เปิดผ่าปฐพีเมื่อใช้ 15 แต้ม<br>และครบเงื่อนไขทั้งสองสาย'
+ card.innerHTML='<b style="color:#184a4e;font-size:17px">เดชราชสีห์ · 5 ขั้น</b><br>จบคอมโบหรือปักโล่โดน +1<br>ตั้งโล่รับทันท่วงที +2<br>ใช้เดชทั้งหมดกับท่าใหญ่<br>เปิดผ่าปฐพีเมื่อใช้ 15 แต้ม<br>และครบเงื่อนไขทั้งสองสาย'
  board.append(card)
 }
 let wall=0,life=0,pulse=-1e6,energy=0,charge=0
@@ -37,8 +37,8 @@ export function hitEvent(e,sid){
 }
 export function sync(mine,now){
  wall=mine?.hp>0?Math.max(0,mine.guardUntil-now):0
- life=mine?.hp>0?mine.rootShield:0
- energy=mine?.rallyShield??0
+ life=mine?.hp>0&&mine.rootShieldUntil>now?mine.rootShield:0
+ energy=wall>0?mine.rallyShield??0:0
 }
 
 export function fork(el,a,b){
@@ -84,16 +84,23 @@ function aegis(c,t,hp,calm){
  }
  c.restore()
 }
-export function foreground(c,p,monsters,calm,numbers){
+// Keep the original monster meter, including stun and damage trail, beside the airborne head.
+export function clearFace(p,m,now,calm,unit){
+ if(!p||m.hidden||m.hp<=0||Math.abs(m.x-p.x)>=65)return 0
+ const up=labelRise(p.action,now,calm)/unit
+ const stunned=m.stunLook(now)
+ if(!up&&!stunned)return 0
+ const y=m.y+(stunned?52:-m.barOffset())
+ const gap=Math.abs(y-(p.y-up-74))
+ return Math.sign(m.x-p.x||1)*(65-Math.abs(m.x-p.x))*Math.min(stunned?1:Math.min(1,up/14),Math.max(0,(54-gap)/17))
+}
+export function foreground(c,p,monsters,calm,numbers,now,unit){
  if(!p)return
  const t=performance.now()
  c.save();c.translate(p.x,p.y);c.lineJoin='round'
- if(wall>0||life>0)aegis(c,t,life>0,calm)
- if(life>0||energy>0){
-  c.textAlign='center';c.font='600 15px Prompt,Tahoma';c.lineWidth=4;c.strokeStyle='#192141'
-  c.fillStyle=life?'#ffacc2':'#abf8ff'
-  const text='เกราะ '+(life+energy)
-  c.strokeText(text,-103,22);c.fillText(text,-103,22)
+ if(wall>0||life>0){
+  c.save();c.translate(0,-labelRise(p.action,now,calm)/unit)
+  aegis(c,t,life>0,calm);c.restore()
  }
  if(t-pulse<980){
   const f=(t-pulse)/980
@@ -160,4 +167,48 @@ export function emblem(btn,id){
  const el=document.createElement('span')
  el.style.cssText='position:absolute;left:-7px;top:-6px;color:white;border-radius:50%;font:700 14px/17px Georgia;width:18px;height:18px;z-index:3;border:1px solid #ffe8ac;box-shadow:0 1px 2px #231328;text-align:center;background:'+bg
  el.textContent=sym;el.title=elementName(id);btn.append(el)
+}
+
+// Shield occupies only its share of effective health, even at full HP.
+export const shieldHp=()=>life+energy
+export function lifeBar(draw,c,x,y,w,h,hp,max,panel,self=true){
+ const shield=self&&max>0?shieldHp()/max:0
+ const span=Math.max(1,hp.fill+shield)
+ draw(c,x,y,w,h,hp.fill/span,panel?'health':'life',panel,hp.trail/span,hp.flash)
+ if(!shield)return
+ const rim=panel?2.5:1.7,inner=w-2*rim,b=h-2*rim
+ const from=inner*hp.fill/span
+ c.save();c.translate(x+rim,y+rim)
+ c.beginPath();c.roundRect(0,0,inner,b,b/2);c.clip()
+ const silver=c.createLinearGradient(0,0,0,b)
+ for(const [i,color] of ['#ffffff','#e0e4eb','#a4abb9','#727884'].entries())silver.addColorStop(i/3,color)
+ c.fillStyle=silver;c.fillRect(from,0,inner*shield/span,b)
+ c.fillStyle='#424757';c.fillRect(from-1,0,1,b)
+ c.restore()
+}
+
+// The defensive aura expires with the server buff, even after its shield breaks.
+export function guardFloor(c,p,calm){
+ if(!(wall>0))return
+ const f=Math.min(1,wall/moves.GUARD.guard.durationMs),tau=2*Math.PI
+ const end=-Math.PI/2+tau*f,t=calm?0:performance.now()*.00038
+ const col=wall<=3000?'#ffbb61':'#89fffa'
+ c.save();c.translate(p.x,p.y);c.scale(1,.48)
+ const g=c.createRadialGradient(0,0,6,0,0,117)
+ g.addColorStop(0,'#0a398726');g.addColorStop(.76,'#128eec73');g.addColorStop(1,'#85ebff00')
+ c.fillStyle=g;c.beginPath();c.arc(0,0,117,0,tau);c.fill()
+ arc(c,0,0,98,'#0d244aa6',8)
+ arc(c,0,0,98,col,5,-Math.PI/2,end)
+ arc(c,0,0,87,'#ffdf87',1.8)
+ arc(c,0,0,63,'#a5f7ff',1.6)
+ for(let i=0;i<10;i++){
+  c.save();c.rotate(i*tau/10)
+  c.fillStyle='#193350';c.fillRect(93,-1.8,10,3.6)
+  c.rotate(t);c.translate(75,0)
+  c.beginPath();c.moveTo(-9,0);c.lineTo(4,-9);c.lineTo(8,0);c.lineTo(4,9);c.closePath()
+  c.lineWidth=2;c.strokeStyle=i%2?'#ffecaa':col;c.stroke()
+  c.restore()
+ }
+ spark(c,98*Math.cos(end),98*Math.sin(end),14,'#fff9db')
+ c.restore()
 }

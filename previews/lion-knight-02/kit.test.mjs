@@ -68,12 +68,15 @@ test('shared definitions, room and client compile together and keep native HP ba
   assert.equal(built,(name==='growth'?adapter.growth:adapter.skills)(raw))
   transformSync(built,{loader:'ts'})
  }
- for(const f of ['ui/skill-window.ts','logic/skill-details.ts','logic/skill-tree.ts','art/world/world.ts','art/world/warrior-ii/live.mjs','art/world/warrior-rig.ts','scenes/FieldScene.ts','art/ui/v109-art.ts','art/world/warrior-ii/strike.mjs','art/hud/art-hud.ts']){
+ for(const f of ['ui/skill-window.ts','logic/skill-details.ts','logic/skill-tree.ts','art/world/world.ts','art/world/warrior-ii/live.mjs','art/world/warrior-rig.ts','scenes/FieldScene.ts','art/ui/v109-art.ts','art/world/warrior-ii/strike.mjs','art/world/warrior-ii/rig.mjs','art/hud/art-hud.ts']){
   const path='client/src/'+f,s=source(path),out=plugin.transform(s,'/'+path)
   transformSync(out,{loader:'ts'})
   if(f==='art/world/world.ts'){
    const bars=s.slice(s.indexOf('const lowered = new Set<SlimeView>();'),s.indexOf('this.drawDropForeground(ctx, now);'))
-   assert.ok(bars.includes('m.drawBar(ctx, now)')&&out.includes(bars))
+   assert.equal(bars.match(/m\.drawBar\(ctx, now\)/g).length,2)
+   const result=out.slice(out.indexOf('const lowered = new Set<SlimeView>();'),out.indexOf('this.drawDropForeground(ctx, now);'))
+   assert.equal(result.match(/m\.drawBar\(ctx, now\)/g).length,2)
+   assert.ok(result.includes('Kit.clearFace(caster,m,now,rigCalm,UNIT)'))
   }
  }
  for(const v of ['royal','lion'])transformSync(plugin.load('\0virtual:'+v),{loader:'js'})
@@ -126,4 +129,60 @@ test('articulated arms remain active through each contact including the 988ms ex
   assert.ok(!strike(2,m.durationMs,curve).attack)
  }
  assert.ok(!strike(2,168).attack)
+})
+
+test('shield lands once at the end of travel, hits the entire disk around the landing point',async()=>{
+ const {skillArea}=await import('../../packages/shared/src/rules/skill-area.ts')
+ const {isInArea}=await import('../../packages/shared/src/rules/geometry.ts')
+ const m=K.moves.BASH
+ assert.equal(m.beats.length,1)
+ assert.equal(m.travel.toMs,m.beats[0].atMs)
+ assert.equal(m.beats[0].reach,m.radius)
+ for(const angle of [0,Math.PI,-1]){
+  const area=skillArea(m,{x:400,y:300},angle)
+  for(const [dx,dy] of [[270,0],[-270,0],[0,270],[0,-270],[0,0]]){
+   assert.ok(isInArea(area,400+dx,300+dy))
+  }
+  assert.ok(!isInArea(area,671,300))
+ }
+ for(const calm of [false,true]){
+  const a={startAt:0,move:m}
+  assert.equal(K.labelRise(a,.15,calm),0)
+  assert.ok(K.labelRise(a,.345,calm)>25)
+  assert.equal(K.labelRise(a,.54,calm),0)
+ }
+})
+test('gray health segment tracks shield separately from buff time and is local only',async()=>{
+ const s=lionTrial().load('\0virtual:royal')
+ const ui=await import('data:text/javascript;base64,'+Buffer.from(s).toString('base64'))
+ const mine={hp:237,guardUntil:10100,rallyShield:27,rootShield:0,rootShieldUntil:0}
+ const fills=[],rects=[]
+ const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),fillRect:(...a)=>rects.push(a)},{get:(o,k)=>o[k]??(()=>{})})
+ const bar=(self=true,fill=1)=>ui.lifeBar((...args)=>fills.push(args[5]),ctx,0,0,105,15,{fill,trail:fill},237,true,self)
+ const jumping={x:80,y:200,action:{move:K.moves.BASH,startAt:0}}
+ const mob={x:100,y:140,barOffset:()=>86,hp:1,stunLook:()=>false}
+ assert.equal(ui.clearFace(jumping,mob,.345,false,1.23),45)
+ assert.equal(ui.clearFace(jumping,mob,.54,false,1.23),0)
+ assert.equal(ui.clearFace(jumping,{...mob,y:74,stunLook:()=>true},.67,false,1.23),45)
+ ui.sync(mine,100)
+ bar(false);assert.equal(fills.pop(),1);assert.equal(rects.length,0)
+ bar();assert.ok(Math.abs(fills.pop()-237/264)<1e-9)
+ assert.ok(Math.abs(rects[0][2]-100*27/264)<1e-9)
+ bar(true,.5);assert.equal(fills.pop(),.5)
+ mine.rallyShield=0
+ ui.sync(mine,1300);bar()
+ assert.equal(ui.shieldHp(),0);assert.equal(fills.pop(),1)
+ let rings=0
+ ctx.arc=()=>rings++
+ ctx.createRadialGradient=ctx.createLinearGradient
+ ui.guardFloor(ctx,{x:0,y:0},true)
+ assert.ok(rings>0)
+ ui.sync({...mine,rallyShield:15},10100)
+ assert.equal(ui.shieldHp(),0)
+ rings=0;ui.guardFloor(ctx,{x:0,y:0},true)
+ assert.equal(rings,0)
+ ui.sync({...mine,rootShield:19,rootShieldUntil:11000},10150)
+ assert.equal(ui.shieldHp(),19)
+ ui.sync(undefined,10160)
+ assert.equal(ui.shieldHp(),0)
 })

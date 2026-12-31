@@ -38,6 +38,18 @@ export function lionTrial(){
    }else if(id.endsWith('/art/ui/v109-art.ts')){
     edit('if(id==="warrior.skill1")return window.lionIcon;', 'if(window.royalIcons?.[id])return window.royalIcons[id];')
    }else if(id.endsWith('/art/hud/art-hud.ts')){
+    kit()
+    edit('const key=seconds+"/"+defPct;',`const key=seconds+"/"+defPct+"/"+Kit.shieldHp()
+    if(this.lionShield!==Kit.shieldHp()){
+      this.lionShield=Kit.shieldHp()
+      this.statusDirty=true
+    }`)
+    edit('vitalMeter(c, 138, 64, 224, 25, hp.fill, "health", true, hp.trail, hp.flash);',
+     'Kit.lifeBar(vitalMeter,c,138,64,224,25,hp,s.maxHp,true);')
+    edit('P.num(hpText(s.hp, s.maxHp), 250, 76, 22,', 'P.num(hpText(s.hp,s.maxHp)+(this.lionShield?" +"+this.lionShield:""),250,76,this.lionShield?19:22,')
+    edit('vitalMeter(c, 174, 95, 180, 20, hp.fill, "health", true, hp.trail, hp.flash);',
+     'Kit.lifeBar(vitalMeter,c,174,95,180,20,hp,s.maxHp,true);')
+    edit('P.num(hpText(s.hp, s.maxHp), 263, 104, 16,', 'P.num(hpText(s.hp,s.maxHp)+(this.lionShield?" +"+this.lionShield:""),263,104,this.lionShield?15:16,')
     s=s.replace('ตั้งโล่\\nDEF +','ปราการราชสีห์\\nลดดาเมจ ').replace('defPct}%\\nเหลือ','defPct}% · ป้องกันการกระเด็น\\nเหลือ')
    }else if(id.endsWith('/logic/skill-tree.ts')){
     const coords=[[84,87],[84,239],[312,239],[84,421],[312,87],[334,359],[334,473],[619,163]]
@@ -68,6 +80,13 @@ export function lionTrial(){
    }else if(id.endsWith('/art/world/warrior-rig.ts')){
     edit('const def = strikeOf(a.move.moveId, novice);','if(!novice&&a.move.moveId.startsWith("warrior."))return;const def = strikeOf(a.move.moveId, novice);')
     edit('attack.kind === "basic" || attack.move.moveId==="warrior.skill1"','attack.kind === "basic" || attack.kind === "skill"')
+   }else if(id.endsWith('/art/world/warrior-ii/rig.mjs')){
+    edit('return Math.min(pitch,clearance);','return Math.min(pitch,clearance)+(motion?.plant||0)*Math.max(0,pitch-clearance);')
+    edit('pivot(c,b.hand,swordPitch(id,b,motion),()=>{',`if(motion?.plant){
+        c.save();c.beginPath();c.rect(-640,-960,1280,964);c.clip()
+      }
+      pivot(c,b.hand,swordPitch(id,b,motion),()=>{`)
+    edit('if(armor)pivot(c,b.hand,b.elbow.a-90+5,()=>{','if(motion?.plant)c.restore();if(armor)pivot(c,b.hand,b.elbow.a-90+5,()=>{')
    }else if(id.endsWith('/art/world/warrior-ii/strike.mjs')){
     edit('f>=(w?128:168)','f>=(custom?.at(-1)[0]??(w?128:168))')
    }else if(id.endsWith('/art/world/warrior-ii/live.mjs')){
@@ -88,7 +107,17 @@ export function lionTrial(){
     }
     if(a.move.moveId===Lion.id){`)
     edit('const caster = local && assassin.has(local) ? local : mage;', 'const caster = local ?? mage;')
-    edit('const lowered = new Set<SlimeView>();','Kit.foreground(ctx,this.selfView(),this.monsters,rigCalm,displaySettings.on("damageNumbers"));const lowered = new Set<SlimeView>();')
+    edit('toDemo(p.rig.labelLift(now, calm))','toDemo(Math.max(Kit.labelRise(p.action,now,calm),p.rig.labelLift(now, calm)))')
+    edit('this.roots.player(ctx,p,now,rigCalm,false);','if(p.isSelf)Kit.guardFloor(ctx,p,rigCalm);this.roots.player(ctx,p,now,rigCalm,false);')
+    edit('vitalMeter(ctx, -52, -145, 104, 11, hp.fill, "life", false, hp.trail, hp.flash);',
+     'Kit.lifeBar(vitalMeter,ctx,-52,-145,104,11,hp,p.maxHp,false,p.isSelf);')
+    edit('} else m.drawBar(ctx, now);',`} else {
+        const dx=Kit.clearFace(caster,m,now,rigCalm,UNIT)
+        if(dx){ctx.save();ctx.translate(dx,0)}
+        m.drawBar(ctx, now)
+        if(dx)ctx.restore()
+      }`)
+    edit('const lowered = new Set<SlimeView>();','Kit.foreground(ctx,this.selfView(),this.monsters,rigCalm,displaySettings.on("damageNumbers"),now,UNIT);const lowered = new Set<SlimeView>();')
     edit('this.shakeStrength = spec.moveId===Lion.id?Lion.shake(attacker):look!.shake;', 'this.shakeStrength = spec.moveId===Lion.id?Lion.shake(attacker):Kit.isCast(spec.moveId)?Kit.shake(spec.moveId):look!.shake;')
     edit('const lionGroup=attacker?.isSelf && spec.moveId===Lion.id;', 'const lionGroup=Kit.passiveAction(spec.actionId)||attacker?.isSelf && (spec.moveId===Lion.id||Kit.isCast(spec.moveId));')
    }

@@ -1,5 +1,5 @@
 import {change,room as firstRoom,skills as firstMoves} from '../lion-fang-01/adapter.mjs'
-import {ids,names,limits,initial,costs,moves,needs} from './kit.mjs'
+import {ids,names,limits,initial,costs,moves,needs,leap} from './kit.mjs'
 export {change}
 export function growth(s){
  const skills=ids.map((id,i)=>({
@@ -18,7 +18,7 @@ export function skills(s){
  }
  s=change(s,'heart: ["เพิ่ม HP สูงสุด", 3, 1','heart: ["เพิ่ม HP สูงสุด", 4, 2')
  s=change(s,'return WARRIOR_GUARD_BUFF[Math.min(WARRIOR_GUARD_BUFF.length, Math.floor(rank)) - 1]!;', 'return {defPct:10+3*rank,durationMs:10000};')
- return change(s,'distance:118, stopGap:96','distance:198, stopGap:76')
+ return change(s,'distance:118, stopGap:96, fromMs:116, toMs:302',`distance:198, stopGap:76, fromMs:${leap.start}, toMs:${leap.land}`)
 }
 export function room(raw){
  let s=firstRoom(raw)
