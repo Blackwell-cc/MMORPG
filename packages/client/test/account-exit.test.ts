@@ -1,9 +1,10 @@
 // (G1.27 · แชมป์ ทีม G 22 ธ.ค. 2026) ปุ่มออกจากเกมในหน้าตั้งค่า: เมื่อไรขึ้น "กลับหน้าเลือกตัวละคร" และ "ออกจากระบบ"
+import "./fake-page.ts"; // หน้าโค้ดใช้ไอคอนของจริง จึงโหลด css ของหน้าต่างด้วย (G11.110)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gameExits, logoutHref } from "../src/logic/account-exit.ts";
-import { ACCOUNT_TEXT, leaveNotes } from "../src/ui/settings-account.ts";
+const { ACCOUNT_TEXT, leaveNotes } = await import("../src/ui/settings-account.ts");
 
 const novice = { enabled: true, authenticated: true, characterEntry: true, username: "np_test" };
 
