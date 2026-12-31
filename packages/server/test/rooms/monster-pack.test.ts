@@ -53,33 +53,32 @@ const put = (room: FieldRoom, p: TestPlayer, to: P) => void Object.assign(state(
 const hit = (room: FieldRoom, p: TestPlayer, m: MonsterBrain, dealt = 1) => m.onDamaged(state(room, p).id, p.sessionId, dealt, state(room, p), 0);
 const after3 = (list: MonsterBrain[], sid: string) => list.filter((b) => b.targetSession === sid).length;
 
-/** (G6.102) กติกาของทุ่งใบอ่อน: เข้าตีก่อน ไม่เรียกเพื่อน มือใหม่ HP น้อยไม่ถูกตามตี */
-const MEADOW_RULE = packRuleFor(FIRST_MAP.id)!;
+/** กติกาของทุ่งใบอ่อน: (G6.157) ไม่ตามใครจนกว่าจะโดนตี · MEADOW_RULE = ค่าเดิมตอนยังเข้าตีก่อน (G6.102) ใช้ทดสอบ mercy และ rush */
+const { calm: MEADOW_CALM, ...MEADOW_RULE } = packRuleFor(FIRST_MAP.id)!;
 
-test("ค่าต่อแมพ: ทุกแมพเข้าตีก่อน 320 px (G6.102) · ทุ่งใบอ่อนไม่เรียกเพื่อน", () => {
-  assert.deepEqual(PACK_DEFAULT, { aggroRadius: 320, helpRadius: 260, maxHelpers: 3, maxAggro: 2 }); // (G6.92) เพดานเข้าตีก่อน: monster-pack-cap.test.ts
+test("ค่าต่อแมพ: ทุกแมพเข้าตีก่อน 320 px ขึ้นไป (G6.102 G6.157) · ทุ่งใบอ่อนรอให้ถูกตีก่อน", () => {
+  assert.deepEqual(PACK_DEFAULT, { aggroRadius: 320, helpRadius: 260, maxHelpers: 3, maxAggro: 2, sightPerLevel: 6, chasePerLevel: 8 }); // (G6.92) เพดานเข้าตีก่อน: monster-pack-cap.test.ts
   for (const id of [...Object.keys(MAP_LAYOUTS), "hollowwood-01", "amber-root-01"]) if (id !== FIRST_MAP.id && id !== "forest-stairs-01") assert.deepEqual(packRuleFor(id), PACK_DEFAULT, id);
   // (G6.94) บันไดป่าต่างแค่เพดานเข้าตีก่อน (monster-pack-cap.test.ts)
   assert.deepEqual(packRuleFor("forest-stairs-01"), { ...PACK_DEFAULT, maxAggro: 1 });
+  assert.equal(MEADOW_CALM, true);
   assert.deepEqual(MEADOW_RULE, { ...PACK_DEFAULT, maxHelpers: 0, maxAggro: 5, rush: 2.2, mercy: { upToLevel: 9, hpPct: 40 } });
   assert.ok(RUSH_SPEED_CAP < PLAYER.walkSpeed, "มอนวิ่งเข้าหาไม่เร็วกว่าผู้เล่นเดิน หนีทันเสมอ");
 });
 
-test("(G6.102) ทุ่งใบอ่อนใช้ค่าของแมพ: เดินเข้าใกล้ฝูงแล้วถูกตีก่อน ไม่เกิน 5 ตัว · ตีตัวไกลไม่เรียกเพื่อน", async () => {
+test("(G6.157) ทุ่งใบอ่อนไม่ตามใครจนกว่าจะโดนตีก่อน · ตีตัวเดียวมาแค่ตัวเดียว", async () => {
   const { room, m } = await packRoom(PACK, { monsterPack: undefined });
-  assert.ok(m.every((b) => b.pack?.aggroRadius === MEADOW_RULE.aggroRadius));
+  assert.ok(m.every((b) => b.pack?.calm === true));
   const a = await join(colyseus, room, "pack-meadow", "A");
   put(room, a, { x: C.x + 40, y: C.y + 180 });
-  room.advance(4000);
-  assert.equal(after3(m, a.sessionId), MEADOW_RULE.maxAggro);
-  assert.ok(state(room, a).hp < state(room, a).maxHp, "โดนตีทั้งที่ไม่ได้ตีก่อน");
-  resetFieldRoomConfig();
-  await colyseus.cleanup();
-  const calm = await packRoom(PACK, { monsterPack: undefined });
-  const b = await join(colyseus, calm.room, "pack-meadow-far", "B");
-  put(calm.room, b, { x: C.x - 520, y: C.y });
-  hit(calm.room, b, calm.m[0]!);
-  assert.deepEqual(calm.m.map((x) => x.targetSession), [b.sessionId, null, null, null, null, null]);
+  room.advance(8000);
+  assert.equal(after3(m, a.sessionId), 0, "ยืนข้างฝูงไม่มีใครตาม");
+  assert.equal(state(room, a).hp, state(room, a).maxHp);
+  hit(room, a, m[0]!);
+  room.advance(300);
+  assert.deepEqual(m.map((x) => x.targetSession), [a.sessionId, null, null, null, null, null]);
+  room.advance(6000);
+  assert.ok(state(room, a).hp < state(room, a).maxHp, "ตัวที่โดนตีสู้กลับ");
 });
 
 test("(G6.102) มือใหม่ Lv 1–9 ที่ HP ต่ำกว่า 40%: ตัวที่ยังไม่โดนตีเลิกไล่และไม่เข้าตีก่อน · ตัวที่ตีเองสู้ต่อ · Lv 10 ไม่มี", async () => {

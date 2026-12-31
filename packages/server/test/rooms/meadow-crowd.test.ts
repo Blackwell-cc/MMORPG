@@ -60,7 +60,7 @@ test("(G6.92) กลุ่ม: รหัสไม่ซ้ำ รวมทั้
     assert.equal(p.def.respawnMs, MEADOW_CROWD_RESPAWN_MS, p.id);
     assert.ok(p.def.wanderRadius <= (p.def.loose ? MEADOW_LOOSE_RULES.wander : P.wander), `${p.id} เดินเล่น ${p.def.wanderRadius}`);
   }
-  assert.equal(MEADOW_CROWD_RESPAWN_MS, 7000);
+  assert.equal(MEADOW_CROWD_RESPAWN_MS, 20_000);
 });
 
 test("(G6.92) ทุกตัว: ห่างขอบถนนในภาพ ≥ 120 · ไม่ทับน้ำ ต้นไม้ หิน ไม่อยู่ใต้พุ่มไม้หรือแถบป่ารอบแมพ เดินถึงจากประตูหมู่บ้าน ห่างประตู จุดเกิด จุดคุยเควส และตัวอื่น ≥ 95", () => {

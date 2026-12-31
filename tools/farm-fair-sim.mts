@@ -209,6 +209,10 @@ const KIT = args.includes("--kit");
 const AGGRO = opt("aggro", "") === "" ? undefined : Number(opt("aggro", ""));
 /** (G6.102) --rush N = ตัวที่เห็นก่อนวิ่งเข้าหาเร็วกี่เท่า แทนค่าของแมพ */
 const RUSH = opt("rush", "") === "" ? undefined : Number(opt("rush", ""));
+/** (G6.156) --respawn N = มอนทั้งแมพเกิดใหม่หลังตาย N มิลลิวินาที แทนค่าของแมพ · ผล back: มอนเกิดใหม่ใกล้ตัวเรา (450 px) กี่ตัวต่อนาที และกี่ตัวเกิดระหว่างที่ยังสู้อยู่ · idlePct: เวลาที่ไม่มีมอนสู้ด้วย */
+const RESPAWN = opt("respawn", "") === "" ? undefined : Number(opt("respawn", ""));
+/** (G6.157) --sight N,M = เห็นไกลขึ้น N และไล่ไกลขึ้น M พิกเซลต่อเลเวลมอน แทนค่าของแมพ */
+const SIGHT = opt("sight", "") ? opt("sight", "").split(",").map(Number) : undefined;
 /** (G4.31) --grow = เลเวลขึ้นระหว่างล่าแล้วลงแต้มสเตตัส (ค่าหลัก) และเรียนสกิลต่อทันที · ผล reached = วินาทีที่ถึงแต่ละเลเวล (base และ job) */
 const GROW = args.includes("--grow");
 const BEFORE_G310 = args.includes("--before-g310");
@@ -382,8 +386,9 @@ async function runOne(spec: Spec, index: number) {
   const playerId = await makeCharacter(spec, key);
   const clock = { t: 2_000_000 };
   const packRule = packRuleFor(spec.map);
-  configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0, ...(spec.map === "meadow-01" ? { questLevelBands: true } : {}), ...(TURNS !== undefined ? { attackTurns: TURNS } : {}), ...(BEFORE_G310 ? { shieldSplitPct: 100 } : SHIELD_SPLIT !== undefined ? { shieldSplitPct: SHIELD_SPLIT } : {}), ...(MAX_AGGRO !== undefined || AGGRO !== undefined || RUSH !== undefined ? { monsterPack: { ...(packRule ?? PACK_DEFAULT), ...(MAX_AGGRO !== undefined ? { maxAggro: MAX_AGGRO } : {}), ...(AGGRO !== undefined ? { aggroRadius: AGGRO } : {}), ...(RUSH !== undefined ? { rush: RUSH } : {}) } } : {}) });
+  configureFieldRoom({ manualClock: clock, arrivalGuardMs: 0, ...(spec.map === "meadow-01" ? { questLevelBands: true } : {}), ...(TURNS !== undefined ? { attackTurns: TURNS } : {}), ...(BEFORE_G310 ? { shieldSplitPct: 100 } : SHIELD_SPLIT !== undefined ? { shieldSplitPct: SHIELD_SPLIT } : {}), ...(MAX_AGGRO !== undefined || AGGRO !== undefined || RUSH !== undefined || SIGHT !== undefined ? { monsterPack: { ...(packRule ?? PACK_DEFAULT), ...(MAX_AGGRO !== undefined ? { maxAggro: MAX_AGGRO } : {}), ...(AGGRO !== undefined ? { aggroRadius: AGGRO } : {}), ...(RUSH !== undefined ? { rush: RUSH } : {}), ...(SIGHT !== undefined ? { sightPerLevel: SIGHT[0]!, chasePerLevel: SIGHT[1]! } : {}) } } : {}) });
   const room = await server.createRoom(spec.room, {}) as any;
+  if (RESPAWN !== undefined) for (const id of room.state.monsters.keys()) { const b = room.monster(id); b.def = { ...b.def, respawnMs: RESPAWN }; }
   const sdk = await server.sdk.joinById(room.roomId, { playerKey: key, name: "นักล่า" });
   const p = watch(sdk) as any;
   const results: Record<string, any[]> = { equip: [], alloc: [], learn: [], use: [] };
@@ -587,6 +592,8 @@ async function runOne(spec: Spec, index: number) {
     if ((g.skillPoints ?? 0) > 0) { const id = list[growId++ % list.length]!; sdk.send(C2S.learnSkills, { requestId: rid("grow"), ranks: { [id]: (ranks[id] ?? 0) + 1 } }); }
   };
   const packDown = new Set<string>();
+  const seqs = new Map<string, number>();
+  let backNear = 0, backInFight = 0;
   for (let step = 0; clock.t - t0 < T; step++) {
     const now = clock.t;
     if (me.hp <= 0) {
@@ -611,6 +618,12 @@ async function runOne(spec: Spec, index: number) {
       if (b.alive && b.targetSession === sid) engaged++;
     }
     engagedMax = Math.max(engagedMax, engaged);
+    for (const id of room.state.monsters.keys()) {
+      const b = room.monster(id), was = seqs.get(id);
+      if (was === b.spawnSeq) continue;
+      seqs.set(id, b.spawnSeq);
+      if (was !== undefined && Math.hypot(b.state.x - me.x, b.state.y - me.y) <= 450) { backNear++; if (engaged > 0) backInFight++; }
+    }
     if (engaged > 0) {
       let best = Infinity;
       for (const id of room.state.monsters.keys()) { const b = room.monster(id); if (b.alive && b.targetSession === sid) best = Math.min(best, Math.hypot(b.state.x - me.x, b.state.y - me.y)); }
@@ -826,6 +839,7 @@ async function runOne(spec: Spec, index: number) {
     map: spec.map, job: spec.job, level: spec.level, load: spec.load.tag, spot: spec.spot, maxAggro: (MAX_AGGRO !== undefined ? MAX_AGGRO : packRule?.maxAggro) ?? 0, pack: PACK_OPT ? packIds.map((id) => room.monster(id).def.typeId).join(" ") : undefined, near: spot.n, spread: SPREAD, near500: [before500, after500], at: [Math.round(spot.x), Math.round(spot.y)],
     survived: diedAt === undefined, diedAtS: diedAt === undefined ? undefined : Math.round(diedAt / 100) / 10,
     lowestHp: lowest, lowestPct: Math.round(100 * lowest / stats.maxHp), lowestAtS: Math.round(lowestAt / 1000),
+    back: { nearPerMin: Math.round(10 * backNear / minutes) / 10, inFightPerMin: Math.round(10 * backInFight / minutes) / 10 }, idlePct: Math.round(100 - 100 * nearTicks / Math.max(1, engagedTicks)),
     kills: rewards.length, killsPerMin: Math.round(10 * rewards.length / minutes) / 10, expPerMin: Math.round(exp / minutes),
     hitsTaken: taken.filter((h: any) => h.damage > 0).length, dmgTaken: taken.reduce((s: number, h: any) => s + h.damage, 0), hitsDealt: dealt.length,
     lootCoinsPerMin: Math.round(lootValue / minutes), potionCoinsPerMin: Math.round(potionCost / minutes), netCoinsPerMin: Math.round((lootValue - potionCost) / minutes),

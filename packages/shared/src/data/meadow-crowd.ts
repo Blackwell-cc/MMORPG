@@ -19,7 +19,8 @@ export type MeadowSite = CrowdSite;
 
 /** เกิดใหม่ของมอนทุ่งใบอ่อนชุดเควสหลัก (เดิม 8 วินาทีทุกชนิด) */
 // (G6.106 เจ้าของสั่ง 26 ธ.ค. จากผู้เล่นเบต้า) 4 → 7 วินาที และทั้งฝูงรอกลับมาพร้อมกัน (server rooms/pack-return.ts)
-export const MEADOW_CROWD_RESPAWN_MS = 7000;
+// (G6.156 เจ้าของสั่ง 31 ธ.ค. จากผู้เล่น) 7 → 20 วินาที (เหตุผลและผลวัด: FARM_CROWD_RESPAWN_MS)
+export const MEADOW_CROWD_RESPAWN_MS = 20_000;
 
 /** กติกาวางจุด (เครื่องมือคำนวณและการทดสอบใช้ชุดเดียวกัน) */
 export const MEADOW_CROWD_RULES = {

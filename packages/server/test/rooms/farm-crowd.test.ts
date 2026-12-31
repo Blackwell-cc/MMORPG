@@ -36,7 +36,7 @@ function oldSites(layout: MapLayout, codex: readonly YoungleafSite[]) {
 }
 
 test("แมพฟาร์ม: จุดเพิ่มใช้แถวมอนที่มีอยู่ ค่ามอนเท่าเดิม เปลี่ยนแค่เกิดใหม่ 7 วินาที · รหัสไม่ซ้ำ", () => {
-  assert.equal(FARM_CROWD_RESPAWN_MS, 7000);
+  assert.equal(FARM_CROWD_RESPAWN_MS, 20_000);
   assert.deepEqual(Object.keys(FARM_CROWD).sort(), MAPS.map((m) => m.layout.id).sort());
   for (const { layout, codex } of MAPS) {
     const farm = FARM_CROWD[layout.id]!;
