@@ -111,7 +111,7 @@ test("G5.109 เปิดหน้าใหม่ในห้องเดิม�
 
 test("G5.109 AUTO: สามศรทุก 2 วินาทีเศษ ระหว่างรอยิงปกติต่อเนื่อง ไม่ยืนว่าง", async () => {
   const load = (f: string) => import(new URL(`../../../client/src/logic/${f}.ts`, import.meta.url).href);
-  const { AUTO_DEFAULT, archerHuntOrder, huntOrder } = await load("auto-hunt");
+  const { AUTO_DEFAULT, huntOrder } = await load("auto-hunt");
   const { volleyReady } = await load("archer-volley");
   const { room, p } = await field();
   const rt = seat(room, p);
@@ -125,7 +125,7 @@ test("G5.109 AUTO: สามศรทุก 2 วินาทีเศษ ระ
     const busy = rt.actionEndsAt - 100 > room["now"] || !!rt.buffered;
     if (!busy) {
       const last = casts(p).at(-1);
-      const ready = archerHuntOrder([VOLLEY.id]).filter(() => volleyReady(room["now"], last ? last.startedAt + ARCHER_VOLLEY.cooldownMs : 0)).map((id: string) => ({ id, reach: Infinity }));
+      const ready = [VOLLEY.id].filter(() => volleyReady(room["now"], last ? last.startedAt + ARCHER_VOLLEY.cooldownMs : 0)).map((id) => ({ id, reach: Infinity }));
       const order = huntOrder({ me, anchor: me, config, focus: "slime-1", mage: false, archer: true, archerReach: 500, mobs: [...room.state.monsters.values()], drops: [], ready, avoid: () => false, clear: () => true });
       assert.equal(order.kind, "attack", "ไม่ยืนรอคูลดาวน์");
       const before = mine.length;
