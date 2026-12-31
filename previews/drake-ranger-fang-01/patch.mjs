@@ -4,7 +4,7 @@ export function sub(s,a,b){
   return s.replace(a,()=>b)
 }
 export const archer=process.argv.includes('--archer')
-export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire"')
+export const elementProfile=s=>sub(s,'"archer.pierce": "wind"','"archer.pierce": "wind", "archer.drakeFang": "wind", "archer.drakeSky": "wind", "archer.drakeFlare": "fire", "archer.drakeCataclysm": "fire"')
 export function profile(s){
   s=s.replaceAll('\r\n','\n')
   s=sub(s,'id: "archer.pierce"','id: "archer.drakeFang"')
@@ -12,6 +12,10 @@ export function profile(s){
   s=sub(s,'startRank:0, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}', 'startRank:5, maxRank:5, needs:{skillId:VOLLEY.id,rank:SKILL_STEP_RANK}')
   for(const [a,b] of [
     ['startRank: 0, maxRank: 10, needs: null, mpCost: 6','startRank: 5, maxRank: 10, needs: null, mpCost: 6'],
+    ['id:"archer.rain", codexId:"rain", name:"ฝนศรสีชาด"','id:"archer.drakeCataclysm", codexId:"rain", name:"มังกรถล่มพิภพ"'],
+    ['startRank:0, maxRank:10, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:10','startRank:5, maxRank:5, needs:{skillId:BRAND.id,rank:5}, mpCost:43'],
+    ['name:RAIN.name, cooldownMs:1200','name:RAIN.name, durationMs:1100, cooldownMs:14000, beats:[{...ARCHER_BASIC.beats[0],atMs:780}]'],
+    ['radius:180, targets:4, flightMs:440, intervalMs:380, waves:3','radius:285, targets:10, flightMs:640, intervalMs:460, waves:4'],
     ['id:"archer.brand", codexId:"brand", name:"ศรตีตรา"','id:"archer.drakeFlare", codexId:"brand", name:"ศรเพลิงปะทุ"'],
     ['startRank:0, maxRank:10, needs:null, mpCost:10, inGame:true','startRank:10, maxRank:10, needs:null, mpCost:21, inGame:true'],
     ['startRank:0, maxRank:5, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:0','startRank:5, maxRank:5, needs:{skillId:BRAND.id,rank:SKILL_STEP_RANK}, mpCost:0'],
@@ -79,12 +83,34 @@ export function room(s){
       }
     }
     if (h.fireOrigin && hit.damage>0) {`)
-  s=sub(s,'// Instant buffs have independent clocks',`if(rt.state.archerTrial && msg.kind==="skill" && msg.skillId===TEMPEST.id &&
+  s=sub(s,'// Instant buffs have independent clocks',`if(rt.state.archerTrial && msg.kind==="skill" && msg.skillId===RAIN.id &&
+      Fang.bloodRank(this.skillRank(rt,BRAND.id),this.skillRank(rt,EMBER.id),rt.drakeBlood)<5)
+      return this.reject(client,msg.requestId,"not-learned");
+    if(rt.state.archerTrial && msg.kind==="skill" && msg.skillId===TEMPEST.id &&
       ((rt.drakeRank??5)<5 || this.skillRank(rt,PIERCE.id)<5 || this.skillRank(rt,WING.id)<5))
       return this.reject(client,msg.requestId,"not-learned");
     // Instant buffs have independent clocks`)
   s=sub(s,'...(pierce ? { baseDamage: pierceDamage(rank) }', '...(tempest ? {skyRank:rank,drakeRank:rt.drakeRank??5} : pierce ? { baseDamage: pierceDamage(rank) }')
   s=sub(s,'if (h.move.moveId === TEMPEST.id || h.move.moveId === RAIN.id)', 'if (h.move.moveId === RAIN.id)')
+  // Reuse the server's locked landing point, visibility checks and spawn list.
+  // Read fractures separately for each victim at impact, including changes during flight.
+  s=sub(s,'const area = rain ? FIRE_RAIN : STORM;',
+    'const area = rain ? {...FIRE_RAIN,targets:Fang.cataclysmStats(h.fireRank).targets} : STORM;')
+  s=sub(s,'if (m && m.spawnSeq === spawn && inside(m)) this.hitMonster(rt,m,{...h,targetId:id});',`
+      if (!m || m.spawnSeq!==spawn || !inside(m)) continue;
+      if(rain){
+        const beat=Fang.cataclysmBeat(h.fireRank,h.hitIndex,Fang.stacks(rt,m,this.now))
+        this.hitMonster(rt,m,{...h,targetId:id,cataclysm:beat,baseDamage:ARCHER_BASIC.beats[0].damage*beat.percent/100})
+      }else this.hitMonster(rt,m,{...h,targetId:id});
+    `)
+  s=sub(s,'let damage = h.move.moveId === RAIN.id && h.fireRank',
+    'let damage = !h.cataclysm && h.move.moveId === RAIN.id && h.fireRank')
+  s=sub(s,'if (emberPct && hit.damage>0)',`if(h.cataclysm){
+      const broken=h.cataclysm.burst && hit.damage>0 && !immune && !hit.dodged && Fang.shatter(rt,m,this.now)
+      hit.drakeCataclysm={owner:rt.sessionId,wave:h.hitIndex+1,at:this.now,
+        burst:broken?h.cataclysm.burst:0,x:s.x,y:s.y}
+    }
+    if (emberPct && hit.damage>0)`)
   s=sub(s,'h.targetId && h.move.moveId === PIERCE.id) {',`h.targetId && (h.move.moveId === PIERCE.id || h.skyRank)) {
       const skyPath=h.skyRank?{...PIERCE_PATH,shaft:SHAFT,reach:h.beat.reach,halfWidth:110,nose:45,targets:Fang.skyStats(h.skyRank).targets}:undefined`)
   s=sub(s,'h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at,archerRangeFactor(p,this.now));',`h.pierce = firePierce(p,lock.state,this.cfg.sight,h.at,archerRangeFactor(p,this.now),skyPath);
