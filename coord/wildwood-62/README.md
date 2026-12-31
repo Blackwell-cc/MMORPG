@@ -1,5 +1,7 @@
 # ป่าพฤกษาบรรพกาล Lv.50–62 · G6.104
 
+**[เปิดรุ่นใหม่ V2 พร้อมผู้คุมแมพ](v2/README.md)** · ภาพด้านล่างเป็นแนวคิดเดิม
+
 Codex · codex/wildwood-62 · ฐาน origin/main 0a0dab233 · เฉพาะภาพเสนอและข้อมูลใน coord/wildwood-62 เชื่อมกระดาน G6.104 ไม่แตะเกมจริง ซากนครฯ หรือระบบผู้เล่น
 
 **ยืนยันแล้ว** [ผังวงสอง](../ring-two-balance/README.md) กำหนดป่าพฤกษาบรรพกาล Lv.50–62 และทางเข้าจาก [ซากนครสุริยศิลา](../wildwood.md) Lv.42–52 ซึ่งมี [แบบ V2 ของทีม](https://github.com/Blackwell-cc/MMORPG/blob/1886da080/coord/sun-ruins-monster-review/v2/README.md) รอตรวจอยู่ เนินเหมยมีมอนประจำถิ่นแล้ว

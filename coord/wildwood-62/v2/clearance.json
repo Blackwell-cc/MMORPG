@@ -1,0 +1,58 @@
+[
+  {
+    "n": 1,
+    "x": 7970,
+    "y": 3070,
+    "gap": 542,
+    "spawnDistance": 3856,
+    "nearestArrival": 521
+  },
+  {
+    "n": 2,
+    "x": 7310,
+    "y": 4540,
+    "gap": 219,
+    "spawnDistance": 3441,
+    "nearestArrival": 1990
+  },
+  {
+    "n": 3,
+    "x": 7500,
+    "y": 1900,
+    "gap": 183,
+    "spawnDistance": 3642,
+    "nearestArrival": 1409
+  },
+  {
+    "n": 4,
+    "x": 1560,
+    "y": 1930,
+    "gap": 270,
+    "spawnDistance": 2880,
+    "nearestArrival": 2573
+  },
+  {
+    "n": 5,
+    "x": 1860,
+    "y": 4660,
+    "gap": 264,
+    "spawnDistance": 2659,
+    "nearestArrival": 3301
+  },
+  {
+    "n": 6,
+    "x": 1110,
+    "y": 3190,
+    "gap": 309,
+    "spawnDistance": 3008,
+    "nearestArrival": 3661
+  },
+  {
+    "n": 7,
+    "x": 3360,
+    "y": 3350,
+    "gap": 356,
+    "spawnDistance": 764,
+    "nearestArrival": 2351
+  }
+]
