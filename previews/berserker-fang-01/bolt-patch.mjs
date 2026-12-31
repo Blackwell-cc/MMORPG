@@ -52,11 +52,11 @@ export function client(s,id,sub){
   edit('spec.moveId===Fang.wheelId); m?.serverHit','spec.moveId===Fang.wheelId)); m?.serverHit')
   edit('const inCut=m=>','const inCut=m=>Fang.boltNear(m)||(')
   edit('Math.hypot(m.x-local.x,m.y-local.y)<320','Math.hypot(m.x-local.x,m.y-local.y)<320)')
-  edit('this.drawNameplates(ctx, view);',`if(Fang.drawBolts(ctx,this.monsters,rigCalm,displaySettings.on("damageNumbers"))){
+  edit('const lowered = new Set<SlimeView>();',`if(Fang.drawBolts(ctx,this.monsters,rigCalm,displaySettings.on("damageNumbers"))){
        if(!rigCalm){this.shakeAt=now;this.shakeStrength=11}
        if(soundSettings.audible)Fang.thunder(this.mixer?.combat)
      }
-     this.drawNameplates(ctx, view);`)
+     const lowered = new Set<SlimeView>();`)
  }
  return s
 }

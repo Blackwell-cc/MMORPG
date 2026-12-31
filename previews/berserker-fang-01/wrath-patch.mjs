@@ -101,7 +101,7 @@ export function client(s,id,sub,read){
   edit('p.isSelf ? Fang.instinctLift() : 0','p.isSelf ? Math.max(Fang.instinctLift(),Fang.wrathLift()) : 0')
   edit('const inCut=m=>Fang.instinctNear','const inCut=m=>Fang.wrathNear(m,local)||Fang.instinctNear')
   edit('Fang.instinctGround(ctx,this.selfView(),rigCalm);','Fang.wrathGround(ctx,this.selfView(),rigCalm);Fang.instinctGround(ctx,this.selfView(),rigCalm);')
-  edit('Fang.readout(ctx,local,this.monsters,rigCalm);','Fang.wrathFront(ctx,local,rigCalm,soundSettings.audible?this.mixer?.combat:undefined);Fang.readout(ctx,local,this.monsters,rigCalm);')
+  edit('const lowered = new Set<SlimeView>();','Fang.wrathFront(ctx,local,rigCalm,soundSettings.audible?this.mixer?.combat:undefined);const lowered = new Set<SlimeView>();')
   edit('spec.moveId===Fang.wheelId));','spec.moveId===Fang.wheelId||spec.moveId===Fang.wrathId));')
   edit('this.shakeStrength = spec.moveId===Fang.wheelId?', 'this.shakeStrength = spec.moveId===Fang.wrathId?(Fang.cast(attacker)?.totals[1]?15:8):spec.moveId===Fang.wheelId?')
   edit('if(a.move.moveId===Fang.howlId){','if(a.move.moveId===Fang.wrathId){a.swung=a.contacted=true;continue}if(a.move.moveId===Fang.howlId){')

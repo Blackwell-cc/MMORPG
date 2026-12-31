@@ -56,8 +56,8 @@ export function client(s,id,sub) {
  } else if (id.endsWith('/art/world/world.ts')) {
   edit('const inCut=m=>Fang.boltNear(m)', 'const inCut=m=>Fang.bloodNear(m,local)||Fang.boltNear(m)')
   edit('if (RIG_ON) this.drawRigGround', 'Fang.bloodGround(ctx,this.selfView(),rigCalm);if (RIG_ON) this.drawRigGround')
-  edit('Fang.readout(ctx,local,this.monsters,rigCalm);',`Fang.readout(ctx,local,this.monsters,rigCalm);
-    Fang.bloodFlare(ctx,local,rigCalm,displaySettings.on("damageNumbers"),soundSettings.audible?this.mixer?.combat:undefined);`)
+  edit('const lowered = new Set<SlimeView>();',`Fang.bloodFlare(ctx,local,rigCalm,displaySettings.on("damageNumbers"),soundSettings.audible?this.mixer?.combat:undefined);
+    const lowered = new Set<SlimeView>();`)
  }
  return s
 }

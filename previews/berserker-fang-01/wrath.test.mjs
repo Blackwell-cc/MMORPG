@@ -65,6 +65,18 @@ test('load all trial adapters on actual game files and verify room uses both imp
   const path='client/src/'+f
   transformSync(plugin.transform(source(path),'/'+path),{loader:'ts'})
  }
+ // Compare to the game's entire bar pass, including shield, stun and caster placement.
+ const path='client/src/art/world/world.ts'
+ const base=source(path)
+ const world=plugin.transform(base,'/'+path)
+ const bars=base.slice(base.indexOf('const lowered = new Set<SlimeView>();'),base.indexOf('this.drawDropForeground(ctx, now);'))
+ assert.match(bars,/m\.drawBar\(ctx, now\)/)
+ assert.ok(world.includes(bars),'all eight skills preserve the normal bar pass')
+ for(const fx of ['drawBolts','bloodFlare','instinctFront','wrathFront']){
+  const index=world.indexOf('Fang.'+fx+'(')
+  assert.ok(index>=0 && index<world.indexOf(bars),fx+' should render under health bars')
+ }
+ assert.ok(world.indexOf('const inCut=')>world.indexOf(bars))
  transformSync(plugin.load('\0virtual:fang'),{loader:'js'})
  assert.equal(wrathId,wrathMove.moveId)
 })

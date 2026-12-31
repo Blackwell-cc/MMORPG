@@ -147,10 +147,10 @@ export function fangTrial(){
     edit('...(spec.broke ? { broke: true } : {}),','...(!groupFang && spec.broke ? { broke: true } : {}),')
     edit('if (part.shield > 0) {','if (!groupFang && part.shield > 0) {')
     edit('if (part.bonusPct > 0 && part.hp > 0) {','if (!groupFang && part.bonusPct > 0 && part.hp > 0) {')
-    edit('const lowered = new Set<SlimeView>();',`const lowered = new Set<SlimeView>();
+    // Declutter only names. Always leave the normal HP/shield loop intact.
+    edit('const shown: Array<[string, SlimeView]> = [];',`const shown: Array<[string, SlimeView]> = [];
      const inCut=m=>local?.action?.move.moveId===Fang.id && now-local.action.startAt<.68 &&
         (m.x-local.x)*local.facing>-72 && Math.hypot(m.x-local.x,m.y-local.y)<320`)
-    edit('if (caster && !m.hidden','if(inCut(m))continue; if (caster && !m.hidden')
     edit('shown.push([id, m]);','if(!inCut(m))shown.push([id, m]);')
     edit('this.drawNameplates(ctx, view);','this.drawNameplates(ctx, view);Fang.readout(ctx,local);')
     edit('if (KNIFE_MOVES.has(a.move.moveId)) {',`if(a.move.moveId==="warrior.skill1"){
