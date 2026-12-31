@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { EQUIP_SLOTS, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM, ITEM_TYPES, isCharacterBound } from "@upclass/shared/data/items.ts";
 import { sellPriceOf } from "@upclass/shared/data/shop.ts";
-import { MARKET_LIMIT, MARKET_MAX_PRICE } from "@upclass/shared/market.ts";
+import { MARKET_LIMIT, MARKET_MAX_PRICE, MARKET_PAGE_SIZE } from "@upclass/shared/market.ts";
 import { bagKindOf } from "@upclass/shared/bag-layout.ts";
 import { boostId } from "@upclass/shared/boosts.ts";
 import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
@@ -339,7 +339,7 @@ test("6a. with 500 listings one answer stays small and never carries the whole m
   for (let i = 0; i < 100; i++) { const from = performance.now(); state = L.act(me, { action: "list" }); times.push(performance.now() - from); }
   const text = JSON.stringify(state), bytes = Buffer.byteLength(text);
   t.diagnostic(`ของในตลาด ${state.total} · ก้อน ${bytes} bytes (หน้าตลาด ${Buffer.byteLength(JSON.stringify(state.listings))} ประวัติ ${Buffer.byteLength(JSON.stringify(state.history))} กระเป๋า ${Buffer.byteLength(JSON.stringify(state.bag))}) · กลาง ${times.sort((x, y) => x - y)[50]!.toFixed(1)} ms ต่อครั้ง`);
-  assert.deepEqual([state.total, state.listings.length, state.history.length], [450, 8, 50]);
+  assert.deepEqual([state.total, state.listings.length, state.history.length], [450, MARKET_PAGE_SIZE, 50]);
   assert.ok(bytes < 64 * 1024, `${bytes} bytes`);
   assert.deepEqual(sellers.filter((id) => text.includes(id)), [], "ไม่มีรหัสผู้ขายหลุดไปหาผู้เล่น");
 });

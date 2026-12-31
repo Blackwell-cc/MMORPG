@@ -1,4 +1,4 @@
-// (G14.10 แชมป์ ทีม H 31 ธ.ค. 2026) ด่านหน้าตลาดโลกใน Chrome จริงบนเซฟทิ้ง: Lv 29 ลงขายไม่ได้และเห็นเหตุผล · Lv 30 ลงขายได้ · Lv 1 ซื้อได้ · ค้นหาและเปลี่ยนหน้ารัวแล้วไม่ค้าง
+// (G14.10 แชมป์ ทีม H 31 ธ.ค. 2026) ด่านหน้าตลาดโลกใน Chrome จริงบนเซฟทิ้ง: Lv 29 ลงขายไม่ได้และเห็นเหตุผล · Lv 30 ลงขายได้ · Lv 1 ซื้อได้ · ค้นหา เปลี่ยนหน้า และเปลี่ยนตัวกรองรัวแล้วไม่ค้าง ตัวเลือกไม่หาย
 //   (packages/client) node ../../node_modules/vite/bin/vite.js --port 5313 --strictPort --host 127.0.0.1
 //   node --import tsx tools/e2e/market-gate.mts --client http://127.0.0.1:5313 --out <โฟลเดอร์> [--size 390x844 --touch] [--wait]
 // เบราว์เซอร์ทีละหน้าต่างผ่านล็อก D:/upclass-tmp/browser.lock · เงียบเสมอ · เซฟและพอร์ตเป็นของโปรเซสนี้เท่านั้น
@@ -10,7 +10,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { MARKET_DEFAULT_FILTER } from "@upclass/shared/market.ts";
+import { MARKET_DEFAULT_FILTER, MARKET_PAGE_SIZE } from "@upclass/shared/market.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../packages/server/src/app.ts";
@@ -51,8 +51,9 @@ async function person(name: string, level: number, coins: number) {
 type Person = Awaited<ReturnType<typeof person>>;
 const give = (who: Person, id: string, type: string, qty: number) => db.prepare("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES (?, ?, ?, ?, 1)").run(id, who.playerId, type, qty);
 const listings = (who: Person) => db.prepare("SELECT item_type, remaining FROM market_listings WHERE seller_id=? AND status='active'").all(who.playerId).map((r) => ({ ...r }));
-// ร้านอื่น 8 ร้าน 40 รายการ: มีหน้าให้เปลี่ยน
-for (let i = 0; i < 8; i++) {
+// ร้านอื่น 24 ร้าน 120 รายการ (ดาบ Lv. 1 72 เมือก 48): 7 หน้า หน้าละ 20
+const SHOPS = 24;
+for (let i = 0; i < SHOPS; i++) {
   const shop = await person(`Shop${i}`, 30, 0);
   for (let k = 0; k < 5; k++) { give(shop, `shop-${i}-${k}`, k % 2 ? ITEM.slimeJelly : ITEM.travelerSword, 1); services.market!.act(shop.playerId, { action: "sell", requestId: `l${k}`, stackId: `shop-${i}-${k}`, qty: 1, unitPrice: 100 + i * 5 + k, filter: MARKET_DEFAULT_FILTER }); }
 }
@@ -149,7 +150,7 @@ try {
   await tap(".wm-search input");
   await send("Input.insertText", { text: "ดาบ" });
   for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, ...(type === "keyDown" && { text: "\r" }) });
-  await until("ผลค้นหา", async () => (await js("document.querySelector('.wm-pages').textContent")).startsWith("24 "));
+  await until("ผลค้นหา", async () => (await js("document.querySelector('.wm-pages').textContent")).startsWith("72 "));
   console.log("  หลังค้นหาด้วย Enter ตัวชี้อยู่ที่", await js("document.activeElement?.tagName"));
   // ค้นหาเร็ว: พิมพ์แล้วกดค้นหา 10 คำใน 1 วินาที หน้าต่างต้องจบที่คำสุดท้าย
   const words = ["d", "da", "ยา", "ดาบ", "เมือก", "x", "ยา", "ดา", "เม", "ยา"];
@@ -158,7 +159,7 @@ try {
   await until("ผลของคำสุดท้าย", () => js("document.querySelector('.wm-search input').value === 'ยา' && document.querySelectorAll('.wm-list article').length === 1"), 3000);
   const settled = Date.now() - from;
   await js("(() => { const q = document.querySelector('.wm-search input'); q.value = ''; q.form.requestSubmit(); })()");
-  await until("กลับมาทั้งหมด", () => js("document.querySelectorAll('.wm-list article').length === 8"));
+  await until("กลับมาทั้งหมด", () => js("document.querySelectorAll('.wm-list article').length === " + MARKET_PAGE_SIZE));
   // กดหน้าถัดไปครั้งแรกด้วยเมาส์หรือนิ้วจริง แล้วกดรัวที่ตัวปุ่ม (มือถือ: หน้าสุดท้ายสั้นกว่า ปุ่มขยับขึ้น นิ้วที่กดจุดเดิมไปโดน "เปิดจดหมาย")
   const scroll = () => js("document.querySelector('dialog.world-market').scrollTop") as Promise<number>;
   await js("document.querySelector('.wm-pages').scrollIntoView({ block: 'center' })");
@@ -170,6 +171,34 @@ try {
   await until("ถึงหน้าหลัง ๆ", async () => Number((await js("document.querySelector('.wm-page-number').textContent")).split("/")[0]) >= 4, 3000);
   await shot("3-pages");
   console.log(`3 ค้นหา 10 ครั้งรวดจบที่คำสุดท้ายใน ${settled} ms · เปลี่ยนหน้ารัวถึงหน้า ${await js("document.querySelector('.wm-page-number').textContent")}`);
+
+  // เปลี่ยนตัวกรองรัว ๆ แบบคำตอบกลับช้า 200 ms: ทุกตัวเลือกต้องอยู่ครบ ช่องที่เลือกแล้วต้องไม่ดีดกลับเป็นค่าเก่า
+  await js("(() => { const h = __upclass.scene.hud, show = h.setMarket.bind(h); h.setMarket = (state, send) => setTimeout(() => show(state, send), 200); })()");
+  const shown = "({ category: document.querySelector('.wm-categories .active span')?.textContent, sort: document.querySelector('[aria-label=\"เรียงราคา\"]').value, tier: document.querySelector('[aria-label=Tier]').value, min: document.querySelector('[aria-label=\"เลเวลต่ำสุด\"]').value, max: document.querySelector('[aria-label=\"เลเวลสูงสุด\"]').value })";
+  const fast = (steps: Array<[at: number, label: string, value: string]>) => js(`new Promise((done) => {
+    const chosen = {}, back = [];
+    const look = () => { const now = ${shown}; for (const k in chosen) if (now[k] !== chosen[k]) back.push(k + ": " + chosen[k] + " → " + now[k]); };
+    const watch = setInterval(look, 10);
+    for (const [at, k, v] of ${JSON.stringify(steps)}) setTimeout(() => {
+      if (k === "category") [...document.querySelectorAll(".wm-categories button")].find((b) => b.textContent === v).click();
+      else { const e = document.querySelector({ sort: '[aria-label="เรียงราคา"]', tier: "[aria-label=Tier]", min: '[aria-label="เลเวลต่ำสุด"]', max: '[aria-label="เลเวลสูงสุด"]' }[k]); e.value = v; e.dispatchEvent(new Event("change")); }
+      if (k !== "category") chosen[k] = v; // หมวดเปลี่ยนสีเมื่อคำตอบมา ไม่ใช่ตอนกด
+    }, at);
+    setTimeout(() => { clearInterval(watch); done({ last: ${shown}, back: [...new Set(back)], total: document.querySelector(".wm-pages span").textContent, first: document.querySelector(".wm-list .wm-money")?.textContent }); }, ${steps.at(-1)![0] + 1500});
+  })`) as Promise<{ last: Record<string, string>; back: string[]; total: string; first: string }>;
+  await js("(() => { const q = document.querySelector('.wm-search input'); q.value = ''; q.form.requestSubmit(); })()"); await sleep(1500);
+  const four = await fast([[0, "tier", "common"], [100, "category", "อาวุธ"], [250, "min", "1"], [400, "sort", "price-desc"]]);
+  console.log("  สี่ตัวกรองใน 0.4 วินาที", JSON.stringify(four));
+  await shot("3b-filters");
+  const many = await fast([[0, "sort", "new"], [90, "min", "0"], [180, "category", "วัตถุดิบ"], [270, "tier", "all"], [360, "sort", "price"], [450, "max", "50"], [540, "tier", "common"], [630, "category", "ทั้งหมด"], [720, "max", "0"], [810, "sort", "new"], [900, "sort", "price-desc"]]);
+  console.log("  สิบเอ็ดครั้งใน 0.9 วินาที", JSON.stringify(many));
+  const wrong = [
+    ...(JSON.stringify(four.last) === JSON.stringify({ category: "อาวุธ", sort: "price-desc", tier: "common", min: "1", max: "0" }) && four.total === "72 รายการ" && four.first === String(100 + (SHOPS - 1) * 5 + 4) ? [] : ["สี่ตัวกรอง"]),
+    ...(JSON.stringify(many.last) === JSON.stringify({ category: "ทั้งหมด", sort: "price-desc", tier: "common", min: "0", max: "0" }) && many.total === "121 รายการ" ? [] : ["สิบเอ็ดครั้ง"]),
+    ...four.back, ...many.back,
+  ];
+  assert.deepEqual(wrong, [], "ตัวกรองที่เลือกหายหรือดีดกลับ");
+  console.log("3ข เปลี่ยนตัวกรองรัว ๆ ได้ครบ ไม่ดีดกลับ");
 
   await js("(() => { const q = document.querySelector('.wm-search input'); q.value = 'ยา'; q.form.requestSubmit(); })()");
   await until("เจอยาของคนขาย", () => js("document.querySelectorAll('.wm-list article').length === 1"));

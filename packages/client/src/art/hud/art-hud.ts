@@ -11,6 +11,7 @@ import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts"
 import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
 import { MailboxWindow } from "../../ui/mailbox-window.ts";
 import { MarketWindow } from "../../ui/market-window.ts";
+import { MarketLatest } from "../../ui/market-latest.ts";
 import type { MarketAction, MarketState } from "@upclass/shared/market.ts";
 import type { MailboxAction, MailboxState } from "@upclass/shared/mailbox.ts";
 import type { DailyRewardAction } from "@upclass/shared/boosts.ts";
@@ -412,11 +413,12 @@ export class ArtHud implements HudView {
   private mailbox?: MailboxWindow;
   private market?: MarketWindow;
   private marketSend?: (action: MarketAction) => boolean;
+  private readonly marketLatest = new MarketLatest(state => this.market?.update(state)); // (G14.10) คำตอบเก่าไม่ทับตัวกรองที่เพิ่งเลือก
   setMarket(state: MarketState, send: (action: MarketAction) => boolean): void {
     this.marketSend = send;
-    this.market ??= new MarketWindow(this.host, action => this.marketSend?.(action) ?? false, () => this.mailbox?.open(), (text,good)=>this.notice(text,good?"good":"warn"));
+    this.market ??= new MarketWindow(this.host, action => { const sent = this.marketSend?.(action) ?? false; if (sent) this.marketLatest.sent(action); return sent; }, () => this.mailbox?.open(), (text,good)=>this.notice(text,good?"good":"warn"));
     this.market.setMailPending(this.mailPending);
-    this.market.update(state);
+    this.marketLatest.receive(state);
     const hit = this.shortcuts.el.querySelector<HTMLElement>("[data-market]");
     if (hit?.dataset.locked) { delete hit.dataset.locked; this.staticDirty = true; }
     if (hit) { hit.title = "ตลาดโลก"; hit.setAttribute("aria-label", hit.title); }
@@ -1480,6 +1482,7 @@ export class ArtHud implements HudView {
     this.dailyRewards?.destroy();
     this.patchNotes.destroy();
     this.mailbox?.destroy();
+    this.marketLatest.clear();
     this.market?.destroy();
     clearInterval(this.mailboxTimer);
     this.boosts.destroy();
