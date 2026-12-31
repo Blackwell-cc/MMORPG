@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { MARKET_DEFAULT_FILTER, marketTax } from "@upclass/shared/market.ts";
+import { MARKET_DEFAULT_FILTER, MARKET_PAGE_SIZE, marketTax } from "@upclass/shared/market.ts";
 import { tempSaves, memorySaves } from "./temp-save.ts";
 import type { DurableServices } from "../../src/persistence/durable-services.ts";
 
@@ -14,6 +14,28 @@ async function give(s:DurableServices,playerId:string,itemTypeId:string,qty:numb
 const act = (s:DurableServices,id:string,raw:Record<string,unknown>) => s.market.act(id,{filter:MARKET_DEFAULT_FILTER,...raw})!;
 const list = (s:DurableServices,id:string) => act(s,id,{action:"list"});
 const wallet = async(s:DurableServices,id:string) => (await s.save.getInventory(id)).find(i=>i.itemTypeId===ITEM.coin)?.qty ?? 0;
+
+test("market search returns a scrollable 20-listing page and stable remaining results", async t => {
+  const services = memorySaves(t);
+  const buyer = (await services.save.loadOrCreatePlayer("page-buyer", "Buyer")).playerId;
+  for (let sellerIndex = 0; sellerIndex < 5; sellerIndex++) {
+    const seller = (await services.save.loadOrCreatePlayer(`page-seller-${sellerIndex}`, `Seller${sellerIndex}`)).playerId;
+    for (let slot = 0; slot < 5; slot++) {
+      const stack = await give(services, seller, ITEM.hpPotionM, 1);
+      assert.equal(act(services, seller, {action: "sell", requestId: `page-${slot}`, stackId: stack.stackId, qty: 1, unitPrice: 1 + sellerIndex * 5 + slot}).result!.status, "listed");
+    }
+  }
+  const filter = {...MARKET_DEFAULT_FILTER, category: "use" as const};
+  const first = act(services, buyer, {action: "list", filter});
+  assert.equal(MARKET_PAGE_SIZE, 20);
+  assert.equal(first.total, 25);
+  assert.equal(first.pages, 2);
+  assert.equal(first.listings.length, 20);
+  const second = act(services, buyer, {action: "list", filter: {...filter, page: 2}});
+  assert.equal(second.listings.length, 5);
+  assert.deepEqual([...first.listings, ...second.listings].map(item => item.unitPrice), Array.from({length: 25}, (_, index) => index + 1));
+  assert.equal(new Set([...first.listings, ...second.listings].map(item => item.id)).size, 25);
+});
 
 test("escrow, partial sale, tax and mail are durable and retries cannot duplicate items or coins",async t=>{
   const fixture=tempSaves(t);let s=fixture.open({sqlite:{checkpointWorker:false}});
