@@ -132,3 +132,24 @@ export function adjusted(damage,pct){
 export function trialRank(rank){
   return Number.isInteger(rank)&&rank>=0&&rank<=5
 }
+
+// Rank curve from the approved Class II board. Snapshot victims in spreadArrow.
+export function vineStats(level){
+  const step=Math.min(10,Math.max(1,level))-1
+  return {damage:140+10*step,slow:20+Math.round(20*step/9),
+    targets:4+Math.round(2*step/9),mp:14+Math.round(6*step/9)}
+}
+export function bindVine(m,origin,world,now,rank){
+  const {x,y}=m.state
+  const slow=vineStats(rank).slow
+  m.vineSlow(now+2000,slow)
+  // Invert the push vector so the normal swept collision test also protects pulls.
+  // Stop at the crown instead of stacking all monster centres on one pixel.
+  const distance=Math.hypot(x-origin.x,y-origin.y)
+  const travel=distance-Math.max(52,m.def.bodyRadius*2)
+  const to=!m.def.boss && travel>0
+    ? m.knockBack(world,{x:2*x-origin.x,y:2*y-origin.y},travel,335,now)
+    : {x,y}
+  return {tx:x,ty:y,toX:to.x,toY:to.y,slow,boss:!!m.def.boss,
+    pulled:Math.round(Math.hypot(to.x-x,to.y-y))}
+}

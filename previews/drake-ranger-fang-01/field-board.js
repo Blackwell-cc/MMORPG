@@ -7,8 +7,8 @@ function barTop(){
  document.body.style.background='linear-gradient(#06181a99 '+(top-12)+'px, transparent '+top+'px)'
  return top
 }
-let key='',skyKey='',flareKey='',cataclysmKey='',drag
-const usable=i=>i===0||i===3||i===2&&plan[1]===5||i===5&&plan[4]===5
+let key='',skyKey='',flareKey='',cataclysmKey='',vineKey='',drag
+const usable=i=>i===6||i===0||i===3||i===2&&plan[1]===5||i===5&&plan[4]===5
 
 const send=(type,rank)=>parent.postMessage({type,rank},location.origin)
 function leave(){send('close')}
@@ -21,7 +21,7 @@ ui.career.textContent='รอยร้าวมังกร ›'
 ui.career.onclick=fracture
 mode.textContent='แรงทะลวง'
 mode.onclick=()=>select(1)
-ui.points.textContent='ทดลองได้ 6 / 12 สกิล'
+ui.points.textContent='ทดลองได้ 7 / 12 สกิล'
 ui.legend.querySelector('.learned').lastChild.textContent='ใช้งานอยู่'
 ui.legend.querySelector('.ready').lastChild.textContent='ปิดอยู่'
 ui.legend.querySelector('.locked').lastChild.textContent='ดูข้อมูล'
@@ -86,6 +86,18 @@ function controls(){
   ui.confirm.textContent=flareKey?'กลับไปยิง · '+flareKey:'กลับสู่สนาม'
   dt.ico.style.cursor='grab'
  }
+ if(pick===6){
+  const values=levels.querySelectorAll('.skw-value')
+  values[0].firstChild.textContent='กระทบ · สูงสุด 6 ตัว'
+  values[0].lastChild.textContent='230% · รอยร้าว +1'
+  values[1].firstChild.textContent='ลดความเร็ว · 2 วิ'
+  values[1].lastChild.textContent='40% · บอสไม่ถูกดึง'
+  dt.status.textContent='เล็งตัวกลางฝูง แล้วตามด้วยศรเพลิงปะทุ'
+  dt.btnMain.textContent='ศรเถาวัลย์ล่าเหยื่อ · Lv.10'
+  dt.btnCost.textContent=vineKey?'ช่อง '+vineKey:'ลากลงแถบลัด'
+  ui.confirm.textContent=vineKey?'กลับไปยิง · '+vineKey:'กลับสู่สนาม'
+  dt.ico.style.cursor='grab'
+ }
  if(pick===5){
   const values=levels.querySelectorAll('.skw-value')
   values[0].replaceChildren()
@@ -121,6 +133,9 @@ window.addEventListener('message',e=>{
  key=e.data.key
  skyKey=e.data.skyKey
  flareKey=e.data.flareKey
+ vineKey=e.data.vineKey
+ plan[6]=e.data.vine
+ arch[8]=arch[9]=5
  cataclysmKey=e.data.cataclysmKey
  plan[5]=e.data.cataclysm
  arch[7]=5
@@ -137,7 +152,7 @@ window.addEventListener('message',e=>{
  arch[1]=5
  arch[2]=e.data.wing
  fit();render()
- if(e.data.placed!=null)dt.status.textContent=e.data.placed?'วาง'+skills[pick].name+' ที่ช่อง '+(pick===5?cataclysmKey:pick===3?flareKey:pick===2?skyKey:key)+' แล้ว':'วางไม่ได้ · ตรวจระดับสกิลอีกครั้ง'
+ if(e.data.placed!=null)dt.status.textContent=e.data.placed?'วาง'+skills[pick].name+' ที่ช่อง '+(pick===6?vineKey:pick===5?cataclysmKey:pick===3?flareKey:pick===2?skyKey:key)+' แล้ว':'วางไม่ได้ · ตรวจระดับสกิลอีกครั้ง'
 })
 
 // Capture inside the iframe until release, even outside its scaled board.
@@ -178,6 +193,8 @@ sourceFor(nodes[0].btn)
 sourceFor(nodes[2].btn)
 sourceFor(nodes[3].btn)
 sourceFor(nodes[5].btn)
+sourceFor(nodes[6].btn)
+nodes[6].btn.style.cursor='grab'
 nodes[3].btn.style.cursor='grab'
 sourceFor(dt.ico)
 nodes[0].btn.style.cursor='grab'

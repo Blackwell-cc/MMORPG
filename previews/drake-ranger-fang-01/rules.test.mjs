@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cataclysmStats,cataclysmBeat,bloodPercent,bloodRank,ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
+import {vineStats,bindVine,cataclysmStats,cataclysmBeat,bloodPercent,bloodRank,ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
 const mob=(id,x,y)=>({id,spawnSeq:1,state:{x,y},def:{bodyRadius:16},alive:true,shieldedFrom:()=>false})
 const flight=()=>({pierced:new Set(),ray:{x:0,y:0,length:760,dx:1,dy:0}})
 test('board rank endpoints and curve',()=>{
@@ -153,4 +153,28 @@ test('Cataclysm grows by the board curve, only the closing hit can detonate thre
   const owner={},m=mob('a',0,0)
   for(let i=0;i<3;i++)mark(owner,m,0)
   assert.equal(cataclysmBeat(5,3,stacks(owner,m,5000)).burst,0)
+})
+
+test('Vine follows the approved damage, slow, group and MP curves',()=>{
+  assert.deepEqual(vineStats(1),{damage:140,slow:20,targets:4,mp:14})
+  assert.deepEqual(vineStats(5),{damage:180,slow:29,targets:5,mp:17})
+  assert.deepEqual(vineStats(10),{damage:230,slow:40,targets:6,mp:20})
+})
+test('Vine pulls to a safe distance, respecting a blocked path and boss immunity',()=>{
+  const origin={x:15,y:30},world={}
+  const victim={state:{x:215,y:30},def:{bodyRadius:22},
+    vineSlow(until,pct){assert.equal(until,3050);assert.equal(pct,40)},
+    knockBack(map,from,distance,ms,start){
+      assert.equal(map,world)
+      assert.deepEqual(from,{x:415,y:30})
+      assert.deepEqual([distance,ms,start],[148,335,1050])
+      return {x:165,y:30}
+    }}
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,50)
+  victim.knockBack=()=>assert.fail('unexpected pull')
+  victim.def.boss=true
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,0)
+  victim.def.boss=false
+  victim.state=origin
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,0)
 })
