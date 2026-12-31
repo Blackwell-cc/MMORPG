@@ -2,6 +2,7 @@ import { flight as sunFlight } from "../world/cleric-art.ts";
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
 import { classOfSkill } from "@upclass/shared/data/class-books.ts";
 import { classSkillTip } from "../../logic/class-skill-tip.ts";
+import { playerStorage, SETTING_KEYS } from "../../logic/player-storage.ts";
 import { skillBoardOf } from "../../logic/skill-reset.ts";
 import { iconCut } from "../../logic/skill-icon.ts";
 import { classSkillSprite } from "./skill-sprite.ts";
@@ -343,8 +344,8 @@ const TOUCH_NOTICES = 2;
 const IMPORTANT_NOTICE_MS = 12_000;
 /** (G4.35) จอโหลดแรก (ui/loading.ts) และจอโหลดเปลี่ยนแมพ (ui/map-loading.ts) ที่ยังบังเกมอยู่ */
 const LOADING_COVERS = "#arrival, .map-cover:not([hidden])";
-/** ขนาด HUD ที่ผู้เล่นเลือก เก็บในเครื่อง (ตั้งค่า) */
-const HUD_PERCENT_KEY = "upclass.hudPercent";
+/** ขนาด HUD ที่ผู้เล่นเลือก (ตั้งค่า) · (G15.70) บัญชีจำแยกคอมกับมือถือ */
+const HUD_PERCENT_KEY = SETTING_KEYS.hudPc;
 /** ความทึบของแถว/ปุ่มที่ยังไม่มีระบบ */
 const DIM = 0.42;
 
@@ -375,12 +376,8 @@ interface Notice {
 }
 
 function savedPercent(): number | undefined {
-  try {
-    const raw = globalThis.localStorage?.getItem(HUD_PERCENT_KEY);
-    return raw === null || raw === undefined ? undefined : parseHudPercent(raw);
-  } catch {
-    return undefined;
-  }
+  const raw = playerStorage.getItem(HUD_PERCENT_KEY);
+  return raw === null ? undefined : parseHudPercent(raw);
 }
 
 
@@ -527,6 +524,7 @@ export class ArtHud implements HudView {
   private readonly skillWindow: SkillWindow;
   /** ขนาด HUD: ?hud= ในลิงก์ (ทดสอบ) > ค่าที่บันทึกในเครื่อง > 85 */
   private percent: number;
+  private readonly offPercent: (() => void) | undefined;
   private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource; patchNote?: CanvasImageSource; friends?: CanvasImageSource } = {};
   /** ภาพแผนที่ทั้งแมพ ตามรหัสแมพ (โหลดครั้งแรกที่เห็นแมพนั้น) */
   private readonly mapImages = new Map<string, MapImage | "loading">();
@@ -661,6 +659,11 @@ export class ArtHud implements HudView {
     ensureHudStyle();
     const fromUrl = new URLSearchParams(location.search).get("hud");
     this.percent = fromUrl !== null ? parseHudPercent(fromUrl) : (savedPercent() ?? HUD_PERCENT.default);
+    // (G15.70) ค่าของบัญชีมาช้ากว่าหน้าเกม: ใช้ทันที
+    this.offPercent = fromUrl !== null ? undefined : playerStorage.onApplied(HUD_PERCENT_KEY, () => {
+      this.percent = savedPercent() ?? HUD_PERCENT.default;
+      this.lastW = 0;
+    });
     const canvas = scene.game.canvas;
     this.host = canvas?.parentElement ?? document.body;
     this.restoreHostPosition = getComputedStyle(this.host).position === "static";
@@ -1484,6 +1487,7 @@ export class ArtHud implements HudView {
     this.v88.destroy();
     this.skillWindow.destroy();
     this.settingsWindow.destroy();
+    this.offPercent?.();
     this.chatSize.disconnect();
     this.boostSize?.disconnect();
     this.lootFeed.destroy();
@@ -1604,7 +1608,7 @@ export class ArtHud implements HudView {
   private setPercent(p: number): void {
     const next = parseHudPercent(String(p));
     try {
-      globalThis.localStorage?.setItem(HUD_PERCENT_KEY, String(next));
+      playerStorage.setItem(HUD_PERCENT_KEY, String(next));
     } catch {
       // เก็บไม่ได้ (โหมดส่วนตัว) ใช้ค่านี้เฉพาะรอบนี้
     }

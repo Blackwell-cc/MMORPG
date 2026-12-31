@@ -15,6 +15,7 @@ import { WORLD_ART } from "../art/world/assets.ts";
 import { displaySettings, type DisplayKey, type DisplaySettings, type DisplayStore } from "../logic/display-settings.ts";
 import { MENU_KEYS } from "../logic/menu-shortcuts.ts";
 import { BAR_KEYS } from "@upclass/shared/hotbar.ts";
+import { settingsSync } from "../logic/player-storage.ts";
 import { SOUND_GROUPS, soundSettings, type SoundGroup, type SoundSettings, type SoundStore } from "../logic/sound-settings.ts";
 import { TH } from "../logic/text-th.ts";
 import { touchMode } from "../logic/touch-mode.ts";
@@ -113,6 +114,8 @@ const SND = {
   tip: "กด “ลองฟัง” เพื่อฟังเสียงประเภทที่เพิ่งปรับ",
   groups: { combat: "ต่อสู้และสกิล", steps: "ฝีเท้า", pickup: "เก็บของและเลเวลอัป" } as Record<SoundGroup, string>,
   savedHere: "บันทึกอัตโนมัติในเครื่องนี้",
+  /** (G15.70) มีบัญชี: ค่าตามไปทุกเครื่อง */
+  savedAccount: "บันทึกไว้ในบัญชีของคุณ",
   reset: "คืนค่าเริ่มต้น",
   resetHint: "คืนค่าทุกหมวด: ขนาด HUD 85% เสียง และสวิตช์การแสดงผล",
   done: "เสร็จสิ้น",
@@ -271,7 +274,7 @@ interface Sample {
  * · หน้าจอ: ขนาด HUD 50–110% ทีละ 5 ตัวอย่างแถบลัดจริงที่ 85% เทียบค่าที่เลือก สวิตช์ชื่อผู้เล่นและเลขดาเมจ
  * · เสียง: ระบบเสียงแบบ B ของ G15.5 (logic/sound-settings.ts) เหมือนเดิมทุกค่า สวิตช์เสียงเกมตรงกับ F7
  * · การควบคุม: คู่มือปุ่มอ่านอย่างเดียว · การเล่น: สวิตช์ชื่อมอนเป้าหมาย วงแหวน และคำหลบ (G15.17) พร้อมภาพตัวอย่างที่เปลี่ยนตาม
- * ทุกค่าเก็บในเครื่องนี้ ไม่ส่งอะไรไปเซิร์ฟเวอร์ · ตัวอย่างเป็นภาพวาด ไม่มีปุ่ม ไม่รับอินพุตต่อสู้
+ * (G15.70) ทุกค่าอยู่กับบัญชี (logic/player-storage.ts) ไม่มีบัญชี = เก็บในเครื่องนี้ · ตัวอย่างเป็นภาพวาด ไม่มีปุ่ม ไม่รับอินพุตต่อสู้
  * อินพุต: เปิดแล้วโฟกัสหมวดที่เลือก · ลูกศรขึ้นลงเปลี่ยนหมวด · Tab วนในแผง · Esc/ปุ่มปิด/เสร็จสิ้นคืนโฟกัสเดิม · คีย์และคลิกในแผงไม่ไปสั่งเกม
  */
 export class SettingsWindow extends HudWindow {
@@ -486,7 +489,7 @@ export class SettingsWindow extends HudWindow {
     // ---- แถบล่าง: บันทึกอัตโนมัติ · Esc ปิด ----
     this.noteLeft.classList.add("snd-note");
     glyph("save", this.noteLeft);
-    this.noteLeft.append(SND.savedHere);
+    this.noteLeft.append(settingsSync.following ? SND.savedAccount : SND.savedHere);
 
     // ---- แถวปุ่ม: ส่งความเห็น (ซ้าย) · คืนค่าเริ่มต้น · เสร็จสิ้น (ขวา) ----
     const actions = el("div", "set-actions", main);

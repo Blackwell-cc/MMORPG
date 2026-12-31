@@ -79,6 +79,7 @@ import {
   type SortKey,
 } from "../logic/shop-cart.ts";
 import { bagLimit, bagLoad, loadText, loadTone } from "../logic/bag-room.ts";
+import { playerStorage, settingsSync } from "../logic/player-storage.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
 import type { ShopHotbar } from "./hotbar-drag.ts";
@@ -289,6 +290,7 @@ export class D2Shop {
   /** กดยืนยันแล้วรอฉากบอกสถานะรอ (กันกดสองครั้งก่อนวาดใหม่) */
   private sending: ShopTab | undefined;
   private autoRule: AutoRule;
+  private readonly offRule: () => void;
   private popoverOpen = false;
   private readonly offset = { bag: { x: 0, y: 0 }, shop: { x: 0, y: 0 } };
   private fit = { scale: 1, x: 0, y: 0 };
@@ -350,7 +352,8 @@ export class D2Shop {
     private readonly deps: D2Deps,
   ) {
     ensureStyle();
-    this.autoRule = parseAutoRule(safeStorage()?.getItem(AUTO_RULE_KEY));
+    this.autoRule = parseAutoRule(playerStorage.getItem(AUTO_RULE_KEY));
+    this.offRule = playerStorage.onApplied(AUTO_RULE_KEY, () => { this.autoRule = parseAutoRule(playerStorage.getItem(AUTO_RULE_KEY)); });
     this.root = el("div", "d2", host);
     this.root.hidden = true;
     this.stage = el("div", "d2-stage", this.root);
@@ -529,6 +532,7 @@ export class D2Shop {
   }
 
   destroy(): void {
+    this.offRule();
     this.stopSmoothing();
     this.nameFit?.disconnect();
     document.removeEventListener("keydown", this.onKey);
@@ -886,7 +890,7 @@ export class D2Shop {
     locked.textContent = TH.d2.autoNoteLocked;
     const saved = el("small", "v97-auto-saved d2-abs", box);
     place(saved, 13, 170, 233, 16);
-    saved.textContent = TH.d2.autoNoteSaved;
+    saved.textContent = settingsSync.following ? TH.d2.autoNoteAccount : TH.d2.autoNoteSaved;
     return box;
   }
 
@@ -975,7 +979,7 @@ export class D2Shop {
   private saveAuto(rule: AutoRule): void {
     this.autoRule = rule;
     try {
-      safeStorage()?.setItem(AUTO_RULE_KEY, formatAutoRule(rule));
+      playerStorage.setItem(AUTO_RULE_KEY, formatAutoRule(rule));
     } catch {
       // เก็บไม่ได้ (โหมดส่วนตัว) ใช้ค่าในหน้านี้ต่อ
     }
@@ -1753,14 +1757,6 @@ const PORTRAIT = { smith: "/art/v81/npc/portraits/smith.webp", prim: "/art/v81/n
 
 function copyView(v: ShopView): ShopView {
   return { ...v, offers: [...v.offers], ...(v.stock ? { stock: [...v.stock] } : {}), ...(v.buyback ? { buyback: v.buyback.map((b) => ({ ...b })) } : {}) };
-}
-
-function safeStorage(): Storage | undefined {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
-  }
 }
 
 export function ensureStyle(): void {

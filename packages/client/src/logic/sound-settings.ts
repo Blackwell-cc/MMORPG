@@ -1,50 +1,22 @@
+import { cleanSound, readJson, SOUND_DEFAULTS, type SoundSettings } from "@upclass/shared/player-settings.ts";
 import { startMuted } from "./debug-flags.ts";
+import { playerStorage, SETTING_KEYS } from "./player-storage.ts";
 
 // ค่าเสียงของผู้เล่น (G15.5 หน้าตั้งค่าเสียงแบบ B) · เจ้าของไฟล์: แชมป์ (ลูกทีม ค)
-// เก็บในเครื่องนี้เท่านั้น (localStorage) ไม่ส่งไปเซิร์ฟเวอร์ ไม่แตะข้อมูลตัวละคร
+// (G15.70) อยู่กับบัญชีของผู้เล่น สำเนาในเครื่องนี้ (logic/player-storage.ts) · ไม่แตะข้อมูลตัวละคร
 // สวิตช์เปิด/ปิดแยกจากระดับเสียง: ปิดแล้วเปิดใหม่ได้ระดับเดิม · ?mute=1 (ทดสอบ) เงียบเสมอโดยไม่แตะค่าที่บันทึก
 
 /** กลุ่มเสียงที่ปรับแยกได้ (แบบ B): ต่อสู้และสกิล · ฝีเท้า · เก็บของและเลเวลอัป */
 export type SoundGroup = "combat" | "steps" | "pickup";
 export const SOUND_GROUPS: readonly SoundGroup[] = ["combat", "steps", "pickup"];
 
-export interface SoundSettings {
-  on: boolean;
-  master: number;
-  combat: number;
-  steps: number;
-  pickup: number;
-}
+export { SOUND_DEFAULTS, type SoundSettings };
 
-/** ค่าเริ่มต้น (แชมป์เลือก ตามที่ handoff ให้เลือก): ฝีเท้าเบาลงเพราะดังถี่ระหว่างเดินฟาร์ม */
-export const SOUND_DEFAULTS: Readonly<SoundSettings> = { on: true, master: 80, combat: 100, steps: 50, pickup: 100 };
-
-export const SOUND_KEY = "upclass.sound";
-
-function level(v: unknown, fallback: number): number {
-  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : Number.NaN;
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(100, Math.max(0, Math.round(n)));
-}
+export const SOUND_KEY = SETTING_KEYS.sound;
 
 /** อ่านค่าที่บันทึก: เสีย/ไม่ครบ/เกินช่วง ใช้ค่าเริ่มต้นหรือบีบเข้า 0–100 ทีละช่อง */
 export function parseSoundSettings(raw: string | null | undefined): SoundSettings {
-  let o: Record<string, unknown> = {};
-  if (raw) {
-    try {
-      const v: unknown = JSON.parse(raw);
-      if (v && typeof v === "object" && !Array.isArray(v)) o = v as Record<string, unknown>;
-    } catch {
-      // ค่าเสีย ใช้ค่าเริ่มต้น
-    }
-  }
-  return {
-    on: typeof o.on === "boolean" ? o.on : SOUND_DEFAULTS.on,
-    master: level(o.master, SOUND_DEFAULTS.master),
-    combat: level(o.combat, SOUND_DEFAULTS.combat),
-    steps: level(o.steps, SOUND_DEFAULTS.steps),
-    pickup: level(o.pickup, SOUND_DEFAULTS.pickup),
-  };
+  return cleanSound(readJson(raw));
 }
 
 /**
@@ -125,6 +97,14 @@ export class SoundStore {
     for (const f of this.listeners) f(this.get());
   }
 
+  /** (G15.70) ค่าของบัญชีเพิ่งมาจากเซิร์ฟเวอร์: อ่านจากที่เก็บใหม่ */
+  reload(): void {
+    const next = parseSoundSettings(this.storage?.getItem(SOUND_KEY));
+    if (sameSettings(next, this.value)) return;
+    this.value = next;
+    for (const f of this.listeners) f(this.get());
+  }
+
   reset(): void {
     this.lastGroup = "master";
     this.set({ ...SOUND_DEFAULTS });
@@ -155,13 +135,6 @@ function sameSettings(a: SoundSettings, b: SoundSettings): boolean {
   return a.on === b.on && a.master === b.master && a.combat === b.combat && a.steps === b.steps && a.pickup === b.pickup;
 }
 
-function deviceStorage(): Storage | undefined {
-  try {
-    return globalThis.localStorage ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** ค่าเสียงของเครื่องนี้ ใช้ร่วมกันทั้งหน้าตั้งค่าและตัววาดโลก */
-export const soundSettings = new SoundStore(deviceStorage(), typeof location !== "undefined" && startMuted(location.search));
+/** ค่าเสียงของผู้เล่น ใช้ร่วมกันทั้งหน้าตั้งค่าและตัววาดโลก */
+export const soundSettings = new SoundStore(playerStorage, typeof location !== "undefined" && startMuted(location.search));
+playerStorage.onApplied(SOUND_KEY, () => soundSettings.reload());

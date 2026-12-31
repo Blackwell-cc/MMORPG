@@ -7,15 +7,17 @@ import type {CharacterEntry} from "./character-entry.ts";
 import {MAIL_OFF,type AccountRecovery} from "./recovery.ts";
 import {entryMapHint} from "./entry-hint.ts";
 import type {RedeemCodes} from "./redeem.ts";
+import type {PlayerSettings} from "./player-settings.ts";
+import {SETTINGS_REQUEST_BYTES} from "@upclass/shared/player-settings.ts";
 import type {SeatGate} from "./seat-gate.ts";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
-async function body(req:IncomingMessage){
+async function body(req:IncomingMessage,limit=4096){
  let text="",large=false;
- for await(const chunk of req){if(!large){text+=String(chunk);if(Buffer.byteLength(text)>4096){large=true;text=""}}}
+ for await(const chunk of req){if(!large){text+=String(chunk);if(Buffer.byteLength(text)>limit){large=true;text=""}}}
  if(large)throw new AccountError(413,"คำขอยาวเกินไป");
  try{return JSON.parse(text||"{}")}catch{throw new AccountError(400,"คำขอไม่ถูกต้อง")}
 }
-export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry,recovery?:AccountRecovery,codes?:RedeemCodes):CreateServerOptions{
+export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry,recovery?:AccountRecovery,codes?:RedeemCodes,settings?:PlayerSettings):CreateServerOptions{
  const allowed=new URL(origin).origin;
  if(secure&&!allowed.startsWith("https://"))throw new Error("Account origin must use HTTPS in production");
  const rates=new Map<string,{count:number;until:number}>();
@@ -30,7 +32,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
   void (async()=>{
    try{
     if(req.method==="GET"&&path==="/account-api/status"){
-     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username,...(entry?{characterEntry:true}:{}),...(recovery?{recovery:recovery.view(session?.id)}:{}),...(codes?{codes:true}:{})});
+     const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username,...(entry?{characterEntry:true}:{}),...(recovery?{recovery:recovery.view(session?.id)}:{}),...(codes?{codes:true}:{}),...(settings?{settings:true}:{})});
     }
     if(req.method!=="POST"||incoming!==allowed||!req.headers["content-type"]?.startsWith("application/json"))throw new AccountError(403,"คำขอไม่ถูกต้อง");
     const now=Date.now();for(const [key,v]of rates)if(v.until<=now)rates.delete(key);
@@ -40,7 +42,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     const key=ip+":"+path,rate=rates.get(key)??{count:0,until:now+60000};rates.set(key,rate);
     // (G1.34) ที่อยู่มากผิดปกติ: ลืมอันเก่าสุด (เดิมตอบ 429 ทุกคน คนแปลกหน้าจึงกันทุกคนออกจากเกมได้)
     if(rates.size>2000)rates.delete(rates.keys().next().value!);
-    if(++rate.count>(path.endsWith("ticket")?120:20))throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
+    if(++rate.count>(path.endsWith("ticket")?120:path.startsWith("/account-api/settings")?600:20))throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
     // (G17.35) รอคิวตรวจรหัสผ่านตามลำดับ · ปิดหน้าระหว่างรอ = ออกจากคิว
     const leaving=new AbortController();res.on("close",()=>{if(!res.writableFinished)leaving.abort()});
     const turn={who:ip,signal:leaving.signal};
@@ -88,6 +90,9 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     // (G11.103 G11.104) โค้ดเพื่อนของบัญชีนี้ และใส่โค้ด {code,slot} · slot = ตัวละครที่กำลังเล่น ได้รับจดหมาย
     if(codes&&path==="/account-api/code-state")return send(res,200,codes.view(session.id));
     if(codes&&path==="/account-api/code-use"){const input=await body(req);alive();return send(res,200,codes.redeem(session.id,input?.slot,input?.code,ip))}
+    // (G15.70) การตั้งค่าของบัญชีและตัวละคร · จำนวนครั้งนับต่อบัญชีใน player-settings.ts (บ้านเดียวกันใช้ที่อยู่เดียวกัน)
+    if(settings&&path==="/account-api/settings"){const input=await body(req);return send(res,200,settings.load(session.id,input?.slot,input?.job))}
+    if(settings&&path==="/account-api/settings-save"){const input=await body(req,SETTINGS_REQUEST_BYTES);alive();return send(res,200,settings.save(session.id,input))}
     if(entry&&path==="/account-api/characters")return send(res,200,{slots:await entry.roster(session.id)});
     if(entry&&path==="/account-api/create-character")return send(res,200,await entry.create(session.id,await body(req)));
     // (G1.28) ลบตัวละคร {slot,name} → {ok:true,slots} | {ok:false,reason} · ด่านเดียวกับสร้างตัวละคร (คุกกี้ ต้นทาง จำนวนครั้ง ขนาดคำขอ)
