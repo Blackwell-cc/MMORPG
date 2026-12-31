@@ -1,4 +1,4 @@
-import {show as showPath} from "./archer-ii.mjs";
+import { show as showPath } from "./archer-ii.mjs";
 // G5.34 · only server-backed skills may be learned.
 // (G5.104 เจ้าของสั่ง 27 ธ.ค.) ไม่มีโหมดลองผังแล้ว: ผังนี้ใช้แต้มจริงของตัวละครอย่างเดียว
 import { GROWTH } from "@upclass/shared/data/growth.ts";
@@ -82,6 +82,8 @@ function icon(parent: HTMLElement, id: ArcherId, badge = false) {
 
 type Point = { x: number; y: number };
 type NodeUI = ReturnType<typeof createSkillNode> & Point;
+
+const keepInside = (e: Event): void => e.stopPropagation();
 
 export class ArcherSkillBoard {
   readonly frame: HTMLElement;
@@ -213,7 +215,12 @@ export class ArcherSkillBoard {
     ui.note.hidden = true;
     const path = el("button","arc-path-entry",ui.legend);
     path.textContent = "ดูสกิลคลาส 2  ›";
-    path.onclick = () => showPath();
+    path.onclick = () => {
+      showPath();
+      // (G5.204) คลิกในหน้าต่างคลาส 2 ต้องไม่ถึงเกม ไม่งั้น Archer ยิงลม (ฟังก์ชันเดิม ผูกซ้ำไม่เพิ่ม)
+      const dialog = document.querySelector("dialog.arc-ii");
+      for (const type of ["pointerdown", "mousedown", "touchstart", "wheel"]) dialog?.addEventListener(type, keepInside, { passive: true });
+    };
     const note=ui.legend.querySelector<HTMLElement>(".skw-legend-note");
     if(note)note.hidden=true;
     ui.career.setAttribute("aria-haspopup", "dialog");

@@ -22,6 +22,7 @@ const WINDOWS: readonly [file: string, window: string, shadowOn: string][] = [
   ["class-choice.ts", ".ccw-panel", ".ccw-panel::before"],
   ["skill-window.ts", ".skw .skw-frame", "box-shadow"],
   ["auto-window.css", ".auto-window", "box-shadow"],
+  ["archer-ii.css", ".arc-ii", "box-shadow"],
 ];
 for (const [file, window, shadowOn] of WINDOWS)
   test(`G4.55: ${window} does not wear its shadow as a filter`, () => {
