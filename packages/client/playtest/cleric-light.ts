@@ -18,6 +18,7 @@ import { d2Fit } from "../src/art/ui/v86-art.ts";
 import "./cleric-light.css";
 import { planOfRanks, ranksOfPlan, spellId, type Plan } from "@upclass/shared/data/cleric-plan.ts";
 import { UNIT } from "../src/art/world/units.ts";
+import { sparWard, type SparWards } from "../src/logic/spar-ward.ts";
 import { seal } from "../src/art/world/cleric-runes.ts";
 import { cueSpell, clearCues } from "../src/art/world/cleric-art.ts";
 import { clericArt, duration, slowBadge } from "../src/art/world/cleric-full.ts";
@@ -28,6 +29,9 @@ type Scene = Phaser.Scene & {
   world: { rangedCast?(e: ActionEvent, elapsed: number): void };
   serverNow: number;
   party?: { isMember(id: string): boolean };
+  /** (G11.97) กำลังประลอง: รักษาและโล่ลงตัวเองเท่านั้น */
+  social?: { duel?: unknown };
+  sparWards?: SparWards;
   lastGrowth?: GrowthSnapshot;
   arrival?: unknown;
   rangedLock?: string;
@@ -99,8 +103,11 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     action = e;
     showOwnCast();
   });
-  const removeFx = room.onMessage(LIGHT_EVENT, (e) => {
+  const removeFx = room.onMessage(LIGHT_EVENT, (got) => {
     const at = performance.now();
+    s.sparWards?.aid(got, at);
+    // (G11.97) ในประลอง เลขโล่บนหัวเป็นเลือดประลอง ตรงกับแถบบนจอ
+    const e: LightFx = s.social?.duel && got.kind === "aid" && got.id === "cleric.shield" ? { ...got, value: sparWard(got.value) } : got;
     if (e.kind === "cast") cueSpell(e);
     if (e.kind === "slow") {
       if (!e.targets.length || !e.ms) slowed.delete(e.action);
@@ -152,6 +159,13 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
       const p = players?.get(id);
       return p ? { x: p.wx, y: p.wy } : state.players.get(id);
     };
+    // (G11.97) เป้าเป็นคู่ประลองได้: รหัสไม่ใช่มอน = ผู้เล่น
+    const foe = (id: string) => {
+      const m = state.monsters.get(id);
+      if (m) return m;
+      const p = state.players.get(id), at = who(id);
+      return p && at ? { x: at.x, y: at.y, hp: p.hp } : undefined;
+    };
     ctx.save();
     if (players) ctx.scale(1 / UNIT, 1 / UNIT);
     const view = s.cameras.main.worldView;
@@ -190,7 +204,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         );
         if (!front && e.kind === "cast" && age < e.ms)
           for (const id of e.focus) {
-            const m = state.monsters.get(id);
+            const m = foe(id);
             if (m && m.hp > 0) descending(ctx, m, age / e.ms, low);
           }
       } else if (e.kind === "strike") {
@@ -223,7 +237,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     }
     if (front)
       for (const [id, until] of marks) {
-        const m = state.monsters.get(id);
+        const m = foe(id);
         if (!m || m.hp <= 0 || until < now) {
           marks.delete(id);
           continue;
@@ -239,7 +253,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
           continue;
         }
         for (const id of status.ids) {
-          const m = state.monsters.get(id);
+          const m = foe(id);
           if (!m || m.hp <= 0 || seen.has(id)) continue;
           seen.add(id);
           const body = monsters?.get(id);
@@ -407,7 +421,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
       state = link.state;
     // (G9.123) เพิ่งข้ามแมพ: รายชื่อผู้เล่นยังไม่มา · เดิมอ่านทุก 0.4 วินาที ตรงจังหวะนี้ = เกมหยุดที่ 15% (ราว 1 ใน 4 ของการข้ามแมพ)
     if (!state?.players) return;
-    recipient.hidden = recipient.length < 2 || !!board || !!s.hud.windowOpen?.();
+    recipient.hidden = recipient.length < 2 || !!board || !!s.social?.duel || !!s.hud.windowOpen?.();
     if (full && now > refreshAt) {
       refreshAt = now + 400;
       const members = [new Option("ฮีล / โล่ · ตนเอง", "")];

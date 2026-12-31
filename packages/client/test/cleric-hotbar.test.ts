@@ -168,7 +168,7 @@ function field(o: Record<string, unknown> = {}, hidden: string[] = []) {
   const sent: any[] = [], notices: string[] = [];
   const s = sceneWith(["private castCleric(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
     classOfSkill, skillOf, clericKeyOf: keyOf, clericSupports: supports, BLESSING_REACH, clearTarget, MAGE_RANGE: 500, handsAllowCast: () => true,
-    MAGE_BUSY: "busy", MAGE_CASTING: "casting", SHOT_BLOCKED: "blocked", QUIET_REJECTS: new Set(["transferring"]), rejectText: (r: string) => r,
+    MAGE_BUSY: "busy", MAGE_CASTING: "casting", SHOT_BLOCKED: "blocked", RIVAL_FAR: "คู่ประลองอยู่ไกลเกินไป", QUIET_REJECTS: new Set(["transferring"]), rejectText: (r: string) => r,
   });
   let n = 0;
   Object.assign(s, {
@@ -218,8 +218,17 @@ test("casting: every refusal says why and sends nothing", () => {
   assert.equal(says({ rangedReady: 1200 }), "busy");
   assert.equal(says({}, ["near", "far"]), "blocked");
   assert.match(says({ town: true }), /ทุ่งล่า/);
-  assert.match(says({ social: { duel: {} } }), /ประลอง/);
+  assert.match(says({ rivalId: "r1", targetCandidates: () => [] }), /คู่ประลองอยู่ไกล/);
+  for (const id of NINE) assert.equal(says({ rivalId: "r1", duelHeld: "การประลองจบแล้ว" }, [], id), "การประลองจบแล้ว", id);
   assert.match(says({}, [], "cleric.faith"), /ติดตัว/);
+});
+
+test("G11.97 casting in a duel: all nine work in the field and in town; attacks aim at the rival, heals and the shield stay on the caster", () => {
+  for (const town of [false, true]) for (const id of NINE) {
+    const { s, sent } = field({ town, rivalId: "r1", clericFriend: "f1", targetCandidates: () => [mob("r1", 200)] });
+    assert.equal(s.pressMage541(id), "casting", id);
+    assert.deepEqual([sent.length, sent[0].skillId, sent[0].targetId], [1, id, ATTACKS.includes(id) ? "r1" : undefined], `${town} ${id}`);
+  }
 });
 
 test("casting: a second key during a cast waits its turn; a refusal from the server frees the next cast and says why", () => {
@@ -250,5 +259,5 @@ test("phone: touch buttons draw their icons again when the icon sheet arrives, a
   assert.match(hud, /atlas\.onload=this\.skillArtArrived;/);
   assert.match(hud, /skillArtArrived = \(\): void => \{\n\s+this\.hotbarDirty = true;\n\s+this\.skillArtLoads\+\+;/);
   const layer = readFileSync(new URL("../playtest/cleric-light.ts", import.meta.url), "utf8").replace(/\r/g, "");
-  assert.match(layer, /recipient\.hidden = recipient\.length < 2 \|\| !!board \|\| !!s\.hud\.windowOpen\?\.\(\);/);
+  assert.match(layer, /recipient\.hidden = recipient\.length < 2 \|\| !!board \|\| !!s\.social\?\.duel \|\| !!s\.hud\.windowOpen\?\.\(\);/);
 });
