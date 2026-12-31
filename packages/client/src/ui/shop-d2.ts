@@ -1475,11 +1475,14 @@ export class D2Shop {
       const s = by.get(key);
       if (!s) continue;
       const failed = this.failed?.tab === tab && this.failed.key === key;
-      const line = el("div", `d2-line${failed ? " failed" : ""}`, box);
+      const widePrice = (s.price ?? 0) >= 100_000 || qty * (s.price ?? 0) >= 100_000;
+      const line = el("div", `d2-line${failed ? " failed" : ""}${widePrice ? " wide-price" : ""}`, box);
       skin(line, "cart-line");
       line.dataset.key = key;
       itemIcon(s.itemTypeId, line, 40, "d2-line-ico", 48);
-      el("b", "d2-line-name", line).textContent = s.name;
+      const name = el("b", "d2-line-name", line);
+      name.textContent = s.name;
+      name.title = s.name;
       const sum = el("span", "d2-line-sum", line);
       coin(sum, 20);
       el("span", "", sum).textContent = formatCount(qty * (s.price ?? 0));
@@ -1899,6 +1902,9 @@ export function ensureStyle(): void {
 .d2-qty-field .d2-input{padding:0;text-align:center;font:${T.emphasis} ${T.qty}px ${font};-moz-appearance:textfield}
 .d2-qty-field .d2-input::-webkit-inner-spin-button,.d2-qty-field .d2-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .d2-line-each{position:absolute;right:11px;top:46px;font:${T.emphasis} ${T.step}px/27px ${font};color:${C.sub}}
+.d2-line.wide-price{height:110px}
+.d2-line.wide-price .d2-line-name{width:125px}
+.d2-line.wide-price .d2-line-each{top:77px}
 .d2-totals{display:flex;flex-direction:column;padding:12px 19px 0 18px;color:${C.text}}
 .d2-sum{display:flex;align-items:center;justify-content:space-between;height:33px;font:${T.emphasis} 18px ${font}}
 .d2-sum b{display:flex;align-items:center;gap:6px;font-weight:${T.emphasis}}

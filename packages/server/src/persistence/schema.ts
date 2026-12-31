@@ -429,6 +429,13 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       applied_json TEXT NOT NULL,
       PRIMARY KEY (player_id, request_id)
     ) STRICT`);
+    // G7.155: บันทึกการคืนแต้มสเตตัสแยกจากการคืนแต้มสกิล · รุ่นเซฟ 14 เดิม
+    db.exec(`CREATE TABLE IF NOT EXISTS stat_reset_requests (
+      player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+      request_id TEXT NOT NULL,
+      applied_json TEXT NOT NULL,
+      PRIMARY KEY (player_id, request_id)
+    ) STRICT`);
     // (G1.31 27 ธ.ค. 2026) เลือดและมานาตอนออกจากแมพ · ตารางเพิ่มเติมนอกเลขรุ่น เซิร์ฟเวอร์รุ่นก่อนเปิดไฟล์นี้ได้และไม่แตะ
     // ใช้ได้เมื่อ saved_at ตรงกับแถวใน player_spots (จดรายการเดียวกัน): ถอยรุ่นไปเล่นแล้วกลับมา ค่าเก่าจึงไม่ถูกใช้
     db.exec(`CREATE TABLE IF NOT EXISTS player_vitals (

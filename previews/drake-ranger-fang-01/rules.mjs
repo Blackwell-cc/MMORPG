@@ -12,6 +12,18 @@ export function bloodPercent(rank,element,brand,spawn,now){
 export function bloodRank(shot,ember,chosen=5){
   return shot>=5 && ember>=5 && trialRank(chosen) ? chosen : 0
 }
+export function cataclysmStats(level){
+  const step=Math.min(5,Math.max(1,level))-1
+  return {
+    volley:Math.round(100+12.5*step),final:180+25*step,burst:90+15*step,
+    targets:8+Math.round(step/2),mp:35+2*step
+  }
+}
+export function cataclysmBeat(level,index,count){
+  const stats=cataclysmStats(level)
+  const burst=index===3 && count===3 ? stats.burst : 0
+  return {percent:index===3 ? stats.final+burst : stats.volley,burst}
+}
 export function flareStats(level){
   const n=Math.max(1,Math.min(10,level))-1
   return {first:145+10*n,second:65+5*n,targets:5+Math.round(n/9),mp:15+Math.round(6*n/9),radius:164,delay:450}
@@ -119,4 +131,46 @@ export function adjusted(damage,pct){
 }
 export function trialRank(rank){
   return Number.isInteger(rank)&&rank>=0&&rank<=5
+}
+
+// Rank curve from the approved Class II board. Snapshot victims in spreadArrow.
+export function vineStats(level){
+  const step=Math.min(10,Math.max(1,level))-1
+  return {damage:140+10*step,slow:20+Math.round(20*step/9),
+    targets:4+Math.round(2*step/9),mp:14+Math.round(6*step/9)}
+}
+export function bindVine(m,origin,world,now,rank){
+  const {x,y}=m.state
+  const slow=vineStats(rank).slow
+  m.vineSlow(now+2000,slow)
+  // Invert the push vector so the normal swept collision test also protects pulls.
+  // Stop at the crown instead of stacking all monster centres on one pixel.
+  const distance=Math.hypot(x-origin.x,y-origin.y)
+  const travel=distance-Math.max(52,m.def.bodyRadius*2)
+  const to=!m.def.boss && travel>0
+    ? m.knockBack(world,{x:2*x-origin.x,y:2*y-origin.y},travel,335,now)
+    : {x,y}
+  return {tx:x,ty:y,toX:to.x,toY:to.y,slow,boss:!!m.def.boss,
+    pulled:Math.round(Math.hypot(to.x-x,to.y-y))}
+}
+
+// One contact per distinct victim, never combine two casts or two shooters.
+export function scaleRank(vine,dew,selected=5){
+  return vine>=5 && dew>=5 && trialRank(selected) ? selected : 0
+}
+export function collectScales(rt,cast,victim,origin,now,rank,restoreMp){
+  const p=rt.state,g=rt.growth
+  if(!p.archerTrial||p.disconnected||p.hp<=0||!rank||!trialRank(rank)||
+      cast.scalePaid||now<(rt.scalesReady??0))return
+  const contacts=cast.scaleTargets??=new Set()
+  contacts.add(victim)
+  if(contacts.size<3)return
+  cast.scalePaid=true
+  rt.scalesReady=now+5000
+  const hp=p.hp,mp=g.mp
+  // Match Archer's rounding, clamp independently, report only actual recovery.
+  p.hp=Math.min(p.maxHp,hp+Math.ceil(p.maxHp*(rank+1)/200))
+  restoreMp(rt,rank)
+  return {owner:rt.sessionId,x:origin.x,y:origin.y,rank,at:now,ready:rt.scalesReady,
+    hp:p.hp-hp,mp:g.mp-mp,health:p.hp,mana:g.mp}
 }

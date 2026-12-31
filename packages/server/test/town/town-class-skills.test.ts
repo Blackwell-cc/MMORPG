@@ -205,3 +205,39 @@ test("Assassin job comes from the saved choice, spends real points and survives 
  assert.equal(saved.skillPoints,3);
  assert.equal(back.rt().state.assassinTrial,true);
 });
+
+test("G7.155 stat card resets allocated stats only, respects exact unlocked stack and cannot be charged twice", async () => {
+ const p=await enter(await town(),"stat-card-"+newRequestId());
+ await p.become("mage");
+ assert.equal((await p.learn({"mage541.fire.1":2})).ok,true);
+ assert.equal((await p.ask(C2S.allocateStats,{add:{int:2,vit:1}})).ok,true);
+ const previous=p.rt().growth.snapshot(p.rt().state.level) as GrowthSnapshot;
+ const playerId=p.rt().playerId;
+ const db=new DatabaseSync(join(dir,"save.sqlite"));
+ try {
+   const stackId="stat-card-"+playerId;
+   const ticketId="skill-card-"+playerId;
+   const add=db.prepare("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at, locked) VALUES (?, ?, ?, ?, 1, ?)");
+   add.run(stackId,playerId,ITEM.statResetCard,2,1);
+   add.run(ticketId,playerId,ITEM.skillResetTicket,1,0);
+   assert.equal((await p.ask(C2S.resetSkills,{statStackId:ticketId})).reason,"no-ticket");
+   assert.equal((await p.ask(C2S.resetSkills,{statStackId:stackId})).reason,"no-ticket");
+   db.prepare("UPDATE item_stacks SET locked=0 WHERE stack_id=?").run(stackId);
+   const requestId=newRequestId();
+   const paid=await p.ask(C2S.resetSkills,{requestId,statStackId:stackId}) as Answer & {statReset?:true;ticketUsed?:boolean};
+   assert.equal(paid.ok,true,JSON.stringify(paid));
+   assert.equal(paid.statReset,true);
+   assert.equal(paid.ticketUsed,true);
+   assert.ok(paid.refunded!>0);
+   assert.equal(paid.growth!.statPoints,previous.statPoints+paid.refunded!);
+   assert.deepEqual(paid.growth!.skillRanks,previous.skillRanks);
+   assert.equal(db.prepare("SELECT qty FROM item_stacks WHERE stack_id=?").get(stackId)!.qty,1);
+   assert.equal((await p.ask(C2S.allocateStats,{add:{int:1}})).ok,true);
+   const after=p.rt().growth.snapshot(p.rt().state.level).statPoints;
+   const repeated=await p.ask(C2S.resetSkills,{requestId,statStackId:stackId});
+   assert.equal(repeated.ok,true);
+   assert.equal(repeated.growth!.statPoints,after);
+   assert.equal(db.prepare("SELECT qty FROM item_stacks WHERE stack_id=?").get(stackId)!.qty,1);
+   assert.equal(db.prepare("SELECT qty FROM item_stacks WHERE stack_id=?").get(ticketId)!.qty,1);
+ } finally { db.close(); }
+});

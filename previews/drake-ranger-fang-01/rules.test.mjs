@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {bloodPercent,bloodRank,ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
+import {scaleRank,collectScales,vineStats,bindVine,cataclysmStats,cataclysmBeat,bloodPercent,bloodRank,ignite,eruption,flareStats,flareFracture,sweep,shatter,skyStats,fan,stacks,mark,stats,penetration,adjusted,trialRank} from './rules.mjs'
 const mob=(id,x,y)=>({id,spawnSeq:1,state:{x,y},def:{bodyRadius:16},alive:true,shieldedFrom:()=>false})
 const flight=()=>({pierced:new Set(),ray:{x:0,y:0,length:760,dx:1,dy:0}})
 test('board rank endpoints and curve',()=>{
@@ -139,5 +139,82 @@ test('Blood requires both prerequisites and checks caster brand before each fire
   }
   for(const rank of [6,-1,2.2,'5',NaN]){
     assert.equal(bloodPercent(rank,'fire',brand,2,100),0)
+  }
+})
+
+test('Cataclysm grows by the board curve, only the closing hit can detonate three stacks',()=>{
+  assert.deepEqual(cataclysmStats(1),{volley:100,final:180,burst:90,targets:8,mp:35})
+  assert.deepEqual(cataclysmStats(5),{volley:150,final:280,burst:150,targets:10,mp:43})
+  for(let index=0;index<3;index++){
+    assert.deepEqual(cataclysmBeat(5,index,3),{percent:150,burst:0})
+  }
+  assert.deepEqual(cataclysmBeat(5,3,2),{percent:280,burst:0})
+  assert.deepEqual(cataclysmBeat(5,3,3),{percent:430,burst:150})
+  const owner={},m=mob('a',0,0)
+  for(let i=0;i<3;i++)mark(owner,m,0)
+  assert.equal(cataclysmBeat(5,3,stacks(owner,m,5000)).burst,0)
+})
+
+test('Vine follows the approved damage, slow, group and MP curves',()=>{
+  assert.deepEqual(vineStats(1),{damage:140,slow:20,targets:4,mp:14})
+  assert.deepEqual(vineStats(5),{damage:180,slow:29,targets:5,mp:17})
+  assert.deepEqual(vineStats(10),{damage:230,slow:40,targets:6,mp:20})
+})
+test('Vine pulls to a safe distance, respecting a blocked path and boss immunity',()=>{
+  const origin={x:15,y:30},world={}
+  const victim={state:{x:215,y:30},def:{bodyRadius:22},
+    vineSlow(until,pct){assert.equal(until,3050);assert.equal(pct,40)},
+    knockBack(map,from,distance,ms,start){
+      assert.equal(map,world)
+      assert.deepEqual(from,{x:415,y:30})
+      assert.deepEqual([distance,ms,start],[148,335,1050])
+      return {x:165,y:30}
+    }}
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,50)
+  victim.knockBack=()=>assert.fail('unexpected pull')
+  victim.def.boss=true
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,0)
+  victim.def.boss=false
+  victim.state=origin
+  assert.equal(bindVine(victim,origin,world,1050,10).pulled,0)
+})
+
+// Individual contacts and cast state mirror the field room, without a client.
+function scaleTrial(hp=80,mp=4){
+  const rt={state:{hp,maxHp:200,archerTrial:true},growth:{mp,maxMp:120}}
+  const hit=(cast,id,now=1000,rank=5)=>collectScales(rt,cast,id,{x:10,y:20},now,rank,
+    ({growth:g},amount)=>{g.mp=Math.min(g.maxMp,g.mp+amount)})
+  return {rt,hit}
+}
+test('Scales needs both prerequisites and a valid trial rank',()=>{
+  assert.equal(scaleRank(5,5),5)
+  for(const args of [[4,5],[5,4],[10,5,5.5],[10,5,6],[10,5,0]])assert.equal(scaleRank(...args),0)
+})
+test('Scales counts unique monsters in one cast and restores only once per five seconds',()=>{
+  const {rt,hit}=scaleTrial()
+  const cast={}
+  for(const id of ['a','a','b'])assert.equal(hit(cast,id),undefined)
+  assert.equal(hit({},'c'),undefined)
+  const gain=hit(cast,'c')
+  assert.deepEqual([gain.hp,gain.mp,gain.ready],[6,5,6000])
+  for(const id of ['d','e','f'])assert.equal(hit(cast,id,6000),undefined)
+  const next={}
+  for(const id of ['a','b','c'])assert.equal(hit(next,id,5999),undefined)
+  assert.deepEqual([rt.state.hp,rt.growth.mp],[86,9])
+  const ready={}
+  for(const id of ['a','b','c'])hit(ready,id,6000)
+  assert.deepEqual([rt.state.hp,rt.growth.mp],[92,14])
+})
+test('Scales pays the chosen rank, clamps to each cap and cannot revive',()=>{
+  for(let rank=1;rank<=5;rank++){
+    const {rt,hit}=scaleTrial()
+    const cast={}
+    for(const id of [1,2,3])hit(cast,id,1000,rank)
+    assert.deepEqual([rt.state.hp,rt.growth.mp],[81+rank,4+rank])
+  }
+  for(const [hp,mp,expected] of [[0,19,[0,19]],[200,0,[200,5]],[199,119,[200,120]],[80,120,[86,120]]]){
+    const {rt,hit}=scaleTrial(hp,mp),cast={}
+    for(const id of [1,2,3])hit(cast,id)
+    assert.deepEqual([rt.state.hp,rt.growth.mp],expected)
   }
 })

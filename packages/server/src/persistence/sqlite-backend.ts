@@ -1703,33 +1703,43 @@ class SqliteSaveBackend implements SaveBackend {
   /** (G4.8 แชมป์ ทีม H) คืนแต้มสกิลทั้งหมด + หักตั๋วคืนวิชาในรายการเดียว · ผลจดใน skill_reset_requests (ตารางเดิม ไม่เพิ่มรุ่นฐานข้อมูล) */
   async resetSkills(input: SkillResetCommit): Promise<SkillResetOutcome> {
     this.#assertOpen();
-    const { playerId, requestId } = input;
+    const { playerId, requestId, statStackId } = input;
+    const table = statStackId === undefined ? "skill_reset_requests" : "stat_reset_requests";
     assertText(playerId, "playerId");
     assertText(requestId, "requestId");
     return this.#transaction("resetSkills", (): SkillResetOutcome => {
       const row = this.#q.growthOf.get(playerId);
       if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const current = this.#growthRecord(playerId, row);
-      const prior = this.#db.prepare("SELECT applied_json FROM skill_reset_requests WHERE player_id=? AND request_id=?").get(playerId, requestId);
+      const prior = this.#db.prepare(`SELECT applied_json FROM ${table} WHERE player_id=? AND request_id=?`).get(playerId, requestId);
       if (prior) {
         const done = (JSON.parse(str(prior, "applied_json")) as { reset?: { refunded?: number; ticketUsed?: boolean } }).reset;
         return { repeated: true, refunded: done?.refunded ?? 0, ticketUsed: done?.ticketUsed === true, record: current };
       }
       const decision = input.decide(current);
       if (!decision.ok) return { repeated: false, decision, ticketUsed: false, record: current };
+      if (statStackId !== undefined && decision.ticket !== ITEM.statResetCard) {
+        return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: current };
+      }
       let ticketUsed = false;
       if (decision.ticket) {
-        const stack = this.#q.useTarget.get(playerId, decision.ticket);
+        const stack = statStackId === undefined
+          ? this.#q.useTarget.get(playerId, decision.ticket)
+          : this.#q.bagStackOf.get(statStackId, playerId);
+        if (statStackId !== undefined && (!stack || str(stack, "item_type_id") !== decision.ticket || int(stack, "locked") !== 0)) {
+          return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: current };
+        }
         if (!stack) return { repeated: false, decision: { ok: false, reason: "no-ticket" }, ticketUsed: false, record: current };
-        const stackId = str(stack, "stack_id");
+        const stackId = statStackId ?? str(stack, "stack_id");
         if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
         else this.#q.takeQty.run(1, stackId);
         ticketUsed = true;
       }
-      this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(playerId);
-      this.#db.prepare("INSERT INTO skill_reset_requests (player_id,request_id,applied_json) VALUES (?,?,?)")
+      if (statStackId !== undefined) this.#q.setStatsAdded.run(0, 0, 0, 0, 0, 0, Date.now(), playerId);
+      else this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(playerId);
+      this.#db.prepare(`INSERT INTO ${table} (player_id,request_id,applied_json) VALUES (?,?,?)`)
         .run(playerId, requestId, JSON.stringify({ reset: { refunded: decision.refunded, ticketUsed } }));
-      return { repeated: false, decision, ticketUsed, record: this.#growthRecord(playerId, row) };
+      return { repeated: false, decision, ticketUsed, record: this.#growthRecord(playerId, this.#q.growthOf.get(playerId)!) };
     });
   }
 

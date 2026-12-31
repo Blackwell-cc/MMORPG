@@ -11,7 +11,9 @@
 
 import { S2C, REJECT_TRANSFERRING, type ResetSkillsFailReason, type ResetSkillsResult } from "@upclass/shared";
 import { SKILL_RESET } from "@upclass/shared/data/novice-skills.ts";
-import { sumLearned } from "@upclass/shared/rules/growth.ts";
+import { sumLearned, sumStats } from "@upclass/shared/rules/growth.ts";
+import { novicePlanCost } from "@upclass/shared/rules/novice.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { noviceLearned, skillResetNeedsTicket } from "@upclass/shared/rules/novice-skills.ts";
 import { MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
 import { isRequestId } from "../shop/shop-service.ts";
@@ -54,11 +56,18 @@ export async function resetSkillPoints(
     return;
   }
   const requestId = id;
+  const statStackId = (raw as { statStackId?: unknown }).statStackId;
+  if (statStackId !== undefined && !isRequestId(statStackId)) {
+    client.send(S2C.rejected, { reason: "bad-request", requestId });
+    return;
+  }
+  const statReset = statStackId !== undefined;
   const answer = (r: { ok: true; refunded: number; ticketUsed: boolean; repeated?: boolean } | { ok: false; reason: ResetSkillsFailReason }) => {
     const growth = seat.snapshot(state.level);
     const payload: ResetSkillsResult = r.ok
       ? { requestId, ok: true, refunded: r.refunded, ticketUsed: r.ticketUsed, ...(r.repeated ? { repeated: true } : {}), growth }
       : { requestId, ok: false, reason: r.reason, refunded: 0, ticketUsed: false, growth };
+    if (statReset) payload.statReset = true;
     client.send(S2C.resetSkillsResult, payload);
     if (r.ok && !r.repeated) {
       seat.dirty = false;
@@ -77,7 +86,12 @@ export async function resetSkillPoints(
     const out = await ledger.resetSkills({
       playerId: ctx.playerId,
       requestId,
+      ...(typeof statStackId === "string" ? { statStackId } : {}),
       decide: (cur) => {
+        if (statReset) {
+          const refunded = seat.noviceProfile ? novicePlanCost(cur.statsAdded) : sumStats(cur.statsAdded);
+          return refunded > 0 ? { ok: true, refunded, ticket: ITEM.statResetCard } : { ok: false, reason: "nothing-to-reset" };
+        }
         // คำขอเดิมที่สำเร็จแล้วตอบผลเดิมก่อนถึงตรงนี้ แม้เดินออกมาแล้ว
         if (!ctx.atTrainer) return { ok: false, reason: "not-at-trainer" };
         const refunded = spentSkillPoints(seat, cur.skillsLearned);
@@ -96,7 +110,7 @@ export async function resetSkillPoints(
     if (out.repeated) return answer({ ok: true, refunded: out.refunded, ticketUsed: out.ticketUsed, repeated: true });
     if (!out.decision.ok) return answer({ ok: false, reason: out.decision.reason });
     if (out.ticketUsed) await ctx.refreshBag?.();
-    console.info(`[${ctx.room}] skill reset ${ctx.playerId}: refunded ${out.decision.refunded}${out.ticketUsed ? ", ticket used" : ""}`);
+    console.info(`[${ctx.room}] ${statReset ? "stat" : "skill"} reset ${ctx.playerId}: refunded ${out.decision.refunded}${out.ticketUsed ? ", ticket used" : ""}`);
     answer({ ok: true, refunded: out.decision.refunded, ticketUsed: out.ticketUsed });
   } catch (err) {
     console.error(`[${ctx.room}] รีเซ็ตแต้มสกิลไม่สำเร็จ (ระบบบันทึก)`, err);
