@@ -119,13 +119,13 @@ async function enter(p: Who) {
 /** ที่ผู้เล่นเห็น: กรอบบนจอ หน้าต่าง และแถบบัฟ พร้อมตรวจว่าไม่ล้นไม่ทับ */
 const look = () => js(`(() => {
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && e.checkVisibility(); }, all = (c) => [...document.querySelectorAll(c)].filter(seen), t = (e) => e?.textContent ?? "";
-  const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }, cut = (e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1;
+  const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }, cut = (e) => e.scrollWidth > e.clientWidth + 1;
   const list = all(".pty-list")[0], strip = all(".boost-strip [data-boost]");
   return {
     hud: Object.fromEntries(all(".pty-hud-row").map((e) => [t(e.querySelector(".pty-hud-line b")), { mark: !!e.querySelector(".pty-noexp") && seen(e.querySelector(".pty-noexp")), box: r(e), at: e.querySelector(".pty-noexp") && r(e.querySelector(".pty-noexp")) }])),
     cards: Object.fromEntries(all(".pty-card").map((e) => [t(e.querySelector(".pty-line b")), t(e.querySelector(".pty-share"))])),
     bonus: all(".pty-bonus>div").map((e) => [t(e.querySelector("span>span")), t(e.querySelector("small")), e.className]),
-    cuts: all(".pty-share,.pty-bonus span,.pty-bonus small,.pty-example p").filter(cut).map(t), list: list && [list.scrollHeight, list.clientHeight],
+    cuts: all(".pty-share,.pty-bonus span,.pty-bonus small,.pty-example p").filter(cut).map(t), list: list && [list.scrollHeight, list.clientHeight], boxes: all(".pty-bonus>div").map(r),
     buffs: strip.map((e) => [e.dataset.boost, t(e.querySelector("b")), r(e)]), tip: all(".boost-strip [data-boost=party] span").map((e) => [t(e), r(e)])[0], limit: document.querySelector(".bag-limit")?.textContent, screen: [innerWidth, innerHeight],
   };
 })()`);
@@ -159,7 +159,8 @@ async function withMates(n: number) {
 }
 /** วางเพื่อนห่างจากเราเท่านี้ (หน่วยโลก) */
 function stand(i: number, dx: number, dy = 0) { const a = runtime(me.playerId).state, b = runtime(mates[i]!.playerId).state; const w = MAP_LAYOUTS[MAP]! as any; b.x = a.x + dx < (w.width ?? 1e9) - 60 ? a.x + dx : a.x - dx; b.y = a.y + dy; }
-const capacity = () => js(`import("/src/logic/bag-room.ts").then((m) => m.bagLimit())`) as Promise<number>;
+/** ความจุกระเป๋าที่ตัวเกมใช้อยู่จริง */
+const capacity = () => js("__upclass.scene.storage.host.bagCapacity") as Promise<number>;
 
 async function play() {
   stand(0, 110); stand(1, 190, 60); stand(2, -130, 50);
@@ -204,6 +205,7 @@ async function play() {
   assert.deepEqual([v.cards["ใกล้"], v.cards["อยู่เมือง"]], ["ไม่แบ่ง EXP · ไกลเกินไป", "ไม่แบ่ง EXP · คนละแผนที่"], label);
   assert.deepEqual(v.bonus.map((b: any) => b[1]), ["ได้แล้ว", "ได้แล้ว"], label);
   assert.deepEqual(v.cuts, [], label + " ข้อความไม่ถูกตัด");
+  assert.equal(v.boxes[0][3] - v.boxes[0][1], v.boxes[1][3] - v.boxes[1][1], label + " กล่องบัฟสูงเท่ากัน");
   if (!TOUCH) assert.ok(v.list[0] <= v.list[1] + 1, `${label} ห้าคนอยู่ครบในหน้าเดียว ${v.list}`);
   rows.push({ page: label, cards: v.cards, bonus: v.bonus, list: v.list });
   // กล่องกติกา

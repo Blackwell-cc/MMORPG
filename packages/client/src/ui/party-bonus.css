@@ -2,10 +2,13 @@
 .pty-share{font-size:14px;font-weight:600;line-height:17px;color:#4f5f52}
 .pty-share.part{color:#875627}
 .pty-share.none{color:#9d3a22}
-.pty-state+.pty-share{margin-top:-2px}
 .pty-list.many .pty-share{font-size:13px;line-height:15px}
+/* คอมพิวเตอร์: ห้าคนพร้อมป้ายและบัฟต้องเห็นครบในหน้าเดียว (div นำหน้าให้ชนะค่าเดิม แต่แพ้กฎ .touch-ui) */
+div.pty-list.many{gap:6px}
+div.pty-list.many .pty-card{padding-top:4px;padding-bottom:4px}
+div.pty-list.many .pty-meter{line-height:17px}
 
-.pty-bonus{display:flex;align-items:center;gap:8px;margin:-4px 0 10px;font-size:14px}
+.pty-bonus{display:flex;align-items:center;gap:8px;margin:-6px 0 6px;font-size:14px}
 .pty-bonus[hidden]{display:none}
 .pty-bonus>b{flex:none;font-weight:600;color:#173f35}
 .pty-bonus>div{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:7px;padding:3px 8px 3px 4px;border:1px solid #d3b07a;border-radius:9px;background:#fff6de;color:#5e5038}
@@ -24,5 +27,7 @@
 /* มือถือไม่มีรูปหน้า: ใช้ที่ของชื่ออาชีพ (แตะแถวแล้วเมนูบอกอาชีพและเหตุผล) */
 .touch-ui .pty-hud.compact .pty-noexp{left:4px;top:18px;bottom:auto;width:auto;padding:0 4px;border-radius:4px;font-size:10px;line-height:11px;text-decoration-thickness:1.5px}
 .touch-ui .pty-hud-row:has(.pty-noexp) .pty-hud-job{visibility:hidden}
-.touch-ui .pty-bonus{flex-wrap:wrap;margin:0 0 8px;gap:6px}
+.touch-ui .pty-bonus{flex-wrap:wrap;align-items:stretch;margin:0 0 8px;gap:6px}
+.touch-ui .pty-bonus>div{gap:5px;padding-right:4px}
+.touch-ui .pty-bonus img{width:26px;height:26px}
 .touch-ui .pty-bonus>b{flex-basis:100%}
