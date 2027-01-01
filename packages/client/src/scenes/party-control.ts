@@ -5,7 +5,7 @@
 //   ขยับเอง (WASD คลิกขวา) = หยุดติดตาม · เป้าหมายไปพื้นที่อื่น = หยุดเอง (ติดตามข้ามพื้นที่รอตัดสิน G11.10)
 import type { PartyAction, PartyEvent, PartyInviteView, PartyInvitesEvent, PartyResult, PartySnapshot, PartyView } from "@upclass/shared";
 import { PARTY, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
-import { expModeName, lootModeName, memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, type MemberRow, type Vec } from "../logic/party.ts";
+import { expModeName, lootModeName, memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, seatsTaken, type MemberRow, type Vec } from "../logic/party.ts";
 import { FRIENDS_TH } from "../logic/friends.ts";
 import type { GameLink } from "../net/link.ts";
 import { FollowBanner, InviteCard, MemberMenu, PartyFrame, PartyWindow } from "../ui/party-ui.ts";
@@ -223,7 +223,7 @@ export class PartyControl {
   brief(): { size: number; max: number; exp: string; loot: string } | null {
     const v = this.view;
     if (!v) return null;
-    return { size: v.members.length, max: v.max, exp: `EXP: ${expModeName(v.rules.exp)}`, loot: `ไอเทม: ${lootModeName(v.rules.loot)}` };
+    return { size: seatsTaken(v), max: v.max, exp: `EXP: ${expModeName(v.rules.exp)}`, loot: `ไอเทม: ${lootModeName(v.rules.loot)}` };
   }
 
   /** คนนี้อยู่ในปาร์ตี้เราแล้ว */

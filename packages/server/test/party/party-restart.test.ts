@@ -57,6 +57,7 @@ async function world(t: TestContext) {
       for (const k of keys) live.town.join(ids[k]!, `Hero ${k}`);
       live.service.pump();
     },
+    addId: (k: string, playerId: string) => void (ids[k] = playerId),
     leave: (...keys: string[]) => {
       for (const k of keys) live.town.leave(ids[k]!);
     },
@@ -127,20 +128,26 @@ test("ปิดนานแค่ไหนก็ได้: คนที่กล
   assert.equal(w.ask("b", "rules", { exp: "equal", loot: "first-come", rulesVersion: before.rules.version }).ok, true, "the same leader still rules");
 });
 
-test("เวลาหลุดนับจากตอนเปิด: 10 นาทีแล้วไม่กลับ = ออกจากปาร์ตี้ · หัวหน้าไม่กลับ 60 วินาที = คนที่อยู่รับแทน", async (t) => {
+test("คนที่เล่นอยู่ตอนปิดเริ่มนับเวลาหลุดจากตอนเปิด คนที่ออกก่อนนั้นนับต่อ · หัวหน้าไม่กลับ 3 นาที ย้าย · ครบ 24 ชั่วโมงถูกนำออก (G11.115)", async (t) => {
   const w = await world(t);
   w.join("a", "b", "c");
   w.party("a", "b", "c");
-  w.leave("c"); // หลุดไป 9 นาทีก่อนปิด
+  w.leave("c"); // ออกไป 9 นาทีก่อนปิด
   w.wait(9 * MIN);
   await w.restart(60 * MIN);
   w.join("b");
+  const long = () => w.sent("b")!.members.filter((m) => m.longOffline).map((m) => m.name);
+  assert.deepEqual(long(), ["Hero c"], "a was playing when it closed, c had left before");
   w.wait(PARTY.leaderHandoffMs);
   assert.equal(w.leader("b"), "a");
   w.wait(250);
   assert.equal(w.leader("b"), "b");
-  w.wait(PARTY.offlineKeepMs - PARTY.leaderHandoffMs - 250);
+  w.wait(PARTY.offlineKeepMs - 69 * MIN - PARTY.leaderHandoffMs - 250);
   assert.deepEqual(w.names("b"), ["a", "b", "c"]);
+  w.wait(250);
+  assert.deepEqual(w.names("b"), ["a", "b"]);
+  w.wait(69 * MIN - 250);
+  assert.deepEqual(w.names("b"), ["a", "b"]);
   w.wait(250);
   assert.deepEqual(w.names("b"), ["b"]);
   await w.restart();
@@ -166,13 +173,14 @@ test("ไม่มีใครกลับมา = ยุบ แม้ไม่�
 test("ไม่มีห้องเปิดอยู่: ตัวจับเวลายังเดินจนปาร์ตี้หมดเวลา แล้วหยุดเอง", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "Date"], now: 1_000_000 });
   const saved: number[] = [];
-  const member = (playerId: string) => ({ playerId, joinedAt: 1, name: playerId, level: 1, jobLevel: 1, mapId: "" });
+  const left = 20 * MIN;
+  const member = (playerId: string) => ({ playerId, joinedAt: 1, awaySince: 1_000_000 + left - PARTY.offlineKeepMs, name: playerId, level: 1, jobLevel: 1, mapId: "" });
   const service = new PartyService();
   service.useStore({
     load: () => [{ id: "p", leaderId: "a", rules: { exp: "equal", loot: "personal", version: 1 }, createdAt: 1, members: [member("a"), member("b")] }],
     save: (parties) => void saved.push(parties.length),
   });
-  t.mock.timers.tick(PARTY.offlineKeepMs);
+  t.mock.timers.tick(left);
   assert.equal(service.partyIdOf("a"), "p");
   t.mock.timers.tick(PARTY.syncMs);
   assert.equal(service.partyIdOf("a"), undefined);
@@ -199,7 +207,7 @@ test("ออกเอง ถูกเชิญออก และปาร์ต
   assert.deepEqual([w.names("a"), w.names("d")], [undefined, undefined]);
 });
 
-test("สลับตัวละครหลังเปิดใหม่: ตัวเดิมมีเวลากลับมา 60 วินาที แล้วตัวใหม่ในบัญชีเดียวกันรับที่ต่อ", async (t) => {
+test("สลับตัวละครหลังเปิดใหม่: เปิดสองหน้าต่างไม่แย่งที่กัน · ตัวเดิมกลับมาแล้วใช้กติกาเดิม · มีตัวเดียวในเกม รับที่ใน 10 วินาที (G11.115)", async (t) => {
   const w = await world(t);
   w.join("a", "b");
   const partyId = w.party("a", "b");
@@ -217,7 +225,8 @@ test("สลับตัวละครหลังเปิดใหม่: ต
 
   await w.restart();
   w.join("a");
-  w.wait(PARTY.leaderHandoffMs);
+  w.wait(5_000);
+  w.wait(PARTY.restoredSwitchMs - 5_250);
   assert.equal(w.names("a"), undefined);
   w.join("b");
   w.wait(250);
@@ -225,6 +234,71 @@ test("สลับตัวละครหลังเปิดใหม่: ต
   await w.restart();
   w.join("a", "a2", "b");
   assert.deepEqual([w.names("a"), w.names("a2")], [["a", "b"], undefined], "the change of character was saved");
+});
+
+test("G11.115 หลังเปิดใหม่ สองตัวของบัญชีเดียวกันอยู่ในเกม: รอ 60 วินาทีเหมือนเดิม", async (t) => {
+  const w = await world(t);
+  const late = (await w.save.loadOrCreatePlayer("key-a3", "Hero a3")).playerId;
+  w.join("a", "b");
+  w.party("a", "b");
+  await w.restart();
+  // a2 กับ a3 เปิดอยู่ทั้งคู่ ตัวที่มีที่นั่งอาจกำลังโหลดอยู่
+  w.join("a2", "b");
+  w.town.join(late, "Hero a2b");
+  w.addId("a3", late);
+  w.wait(PARTY.twinSeatMs);
+  assert.deepEqual(w.names("b"), ["a", "b"]);
+  w.wait(250);
+  assert.equal(w.names("b")!.includes("a"), false);
+});
+
+test("G11.115 เล่นเย็น ปิดเปิดเซิร์ฟเวอร์กลางคืน เช้ามาเล่นอีกตัว: ยังอยู่ปาร์ตี้เดิมกับเพื่อน", async (t) => {
+  const w = await world(t);
+  w.join("a", "b");
+  const partyId = w.party("a", "b");
+  w.leave("a", "b");
+  w.wait(60 * MIN);
+  await w.restart(MIN);
+  w.wait(5 * 60 * MIN);
+  await w.restart(MIN);
+  w.wait(6 * 60 * MIN);
+  w.join("a2");
+  assert.deepEqual([w.names("a2"), w.leader("a2"), w.service.partyIdOf(w.id("a2"))], [["a2", "b"], "a2", partyId]);
+  assert.deepEqual(w.sent("a2")!.members.map((m) => [m.online, !!m.longOffline]), [[true, false], [false, true]]);
+  w.join("b");
+  assert.deepEqual(w.sent("b")!.members.map((m) => [m.online, !!m.longOffline]), [[true, false], [true, false]]);
+  // เวลาที่ออกไปเก็บไว้: ปิดเปิดบ่อยแค่ไหนก็ครบ 24 ชั่วโมงจริง
+  w.leave("b");
+  for (let i = 0; i < 24; i++) {
+    w.wait(59 * MIN);
+    await w.restart(MIN);
+    w.join("a2");
+  }
+  assert.deepEqual(w.names("a2"), ["a2", "b"]);
+  w.wait(PARTY.offlineYieldMs + 250);
+  assert.deepEqual(w.names("a2"), ["a2"]);
+});
+
+test("G11.115 เซฟคง 14: แถวจากรุ่นก่อน (ไม่มีเวลาที่ออก) เปิดได้ · แถวใหม่ต่างจากรุ่นก่อนแค่ช่อง away", async (t) => {
+  const w = await world(t);
+  w.join("a", "b", "c");
+  const partyId = w.party("a", "b", "c");
+  const playing = w.rows()[0]!.body;
+  assert.deepEqual(Object.keys(JSON.parse(playing)), ["leaderId", "exp", "loot", "version", "createdAt", "members"], "nobody away = the same row as before");
+  w.leave("c");
+  const left = w.clock.t;
+  w.wait(PARTY.travelGraceMs + 250);
+  const { away, ...rest } = JSON.parse(w.rows()[0]!.body);
+  assert.deepEqual(away, { [w.id("c")]: left });
+  assert.equal(JSON.stringify(rest), playing);
+  await w.close();
+  for (const odd of [undefined, null, [], "x", { [w.id("c")]: "soon" }, { nobody: 1 }]) {
+    w.sql((db) => db.prepare("UPDATE party_groups SET body=? WHERE party_id=?").run(JSON.stringify({ ...rest, ...(odd !== undefined && { away: odd }) }), partyId));
+    w.open();
+    w.join("a");
+    assert.deepEqual([w.names("a"), w.sent("a")!.members[2]!.longOffline], [["a", "b", "c"], undefined], JSON.stringify(odd));
+    await w.close();
+  }
 });
 
 test("คำเชิญและคำขอเข้าร่วมที่ค้างไม่เก็บ", async (t) => {

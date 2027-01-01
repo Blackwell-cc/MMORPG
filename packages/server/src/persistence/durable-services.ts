@@ -88,6 +88,7 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     tutorial: createTutorialService(save, { bagRules: bagRulesOf(options.loot) }),
     friends: save,
     guilds: save.guilds,
+    fashion: save.fashion,
     parties: save.parties,
   };
 }

@@ -14,13 +14,18 @@ export interface PartyRecord {
   leaderId: string;
   rules: PartyRulesView;
   createdAt: number;
-  members: ReadonlyArray<{ playerId: string; joinedAt: number }>;
+  members: ReadonlyArray<SavedMember>;
+}
+
+interface SavedMember {
+  playerId: string;
+  joinedAt: number;
+  /** (G11.115) คนที่ไม่อยู่ในเกม: เห็นล่าสุดเมื่อไร · อยู่ = ไม่เก็บ จึงไม่เขียนไฟล์ระหว่างเล่น */
+  awaySince?: number;
 }
 
 /** สมาชิกตอนเปิดเซิร์ฟเวอร์ · ชื่อ เลเวล แมพ และหน้าตาอ่านจากตัวละครในเซฟตอนนั้น ไม่ได้เก็บซ้ำ */
-export interface RestoredMember {
-  playerId: string;
-  joinedAt: number;
+export interface RestoredMember extends SavedMember {
   name: string;
   level: number;
   jobLevel: number;
@@ -47,8 +52,17 @@ const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isMember = (v: unknown): v is [string, number] => Array.isArray(v) && v.length === 2 && isId(v[0]) && isTime(v[1]);
 
-const write = (p: PartyRecord): string =>
-  JSON.stringify({ leaderId: p.leaderId, ...p.rules, createdAt: p.createdAt, members: p.members.map((m) => [m.playerId, m.joinedAt]) });
+/** away แยกจาก members: เซิร์ฟเวอร์รุ่นก่อนหน้าอ่านแถวนี้ได้ (มองข้ามช่องที่ไม่รู้จัก) */
+function write(p: PartyRecord): string {
+  const away = p.members.flatMap((m) => (m.awaySince === undefined ? [] : [[m.playerId, m.awaySince] as const]));
+  return JSON.stringify({
+    leaderId: p.leaderId,
+    ...p.rules,
+    createdAt: p.createdAt,
+    members: p.members.map((m) => [m.playerId, m.joinedAt]),
+    ...(away.length > 0 && { away: Object.fromEntries(away) }),
+  });
+}
 
 function read(id: string, body: string): PartyRecord | undefined {
   let raw: Record<string, unknown> | null;
@@ -61,7 +75,17 @@ function read(id: string, body: string): PartyRecord | undefined {
   const { leaderId, exp, loot, version, createdAt, members } = raw;
   if (!isId(leaderId) || !isPartyExpMode(exp) || !isPartyLootMode(loot) || !Number.isSafeInteger(version) || !isTime(createdAt)) return undefined;
   if (!Array.isArray(members) || members.length > PARTY.maxMembers || !members.every(isMember)) return undefined;
-  return { id, leaderId, rules: { exp, loot, version: version as number }, createdAt, members: members.map(([playerId, joinedAt]) => ({ playerId, joinedAt })) };
+  const away = new Map(typeof raw.away === "object" && raw.away !== null ? Object.entries(raw.away) : []);
+  return {
+    id,
+    leaderId,
+    rules: { exp, loot, version: version as number },
+    createdAt,
+    members: members.map(([playerId, joinedAt]) => {
+      const awaySince: unknown = away.get(playerId);
+      return { playerId, joinedAt, ...(isTime(awaySince) && { awaySince }) };
+    }),
+  };
 }
 
 export class SqlitePartyStore implements PartyStore {

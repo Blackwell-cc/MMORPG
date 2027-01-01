@@ -105,3 +105,16 @@ test("without a next goal (job not known yet) the box keeps สำเร็จ�
   assert.equal(c.line?.completed, true);
   assert.equal(c.guide, undefined);
 });
+
+test("G10.86 เควสหลักตอนต่อไปรอเลเวล: กล่องบอกเลเวลกับชื่อตอน พาไปแมพที่เหมาะ · ถึงเลเวลแล้วกลับเป็นกล่องเดิม", () => {
+  const story = { title: "เงาปีกเหนือทางแคบ", level: 18 };
+  const wait = nextGoal({ novice: false, level: 16, mapName: name, open: allOpen, story });
+  assert.match(wait.line.objective, /Lv 18/);
+  assert.match(wait.line.about!, /เงาปีกเหนือทางแคบ/);
+  assert.deepEqual([wait.line.progress, wait.line.goal], [16, 18]);
+  const plain = nextGoal({ novice: false, level: 16, mapName: name, open: allOpen });
+  assert.deepEqual(wait.target, plain.target);
+  assert.deepEqual(nextGoal({ novice: false, level: 18, mapName: name, open: allOpen, story }), nextGoal({ novice: false, level: 18, mapName: name, open: allOpen }));
+  // Novice ยังไปเก็บ Lv 10 หรือเลือกอาชีพก่อนเสมอ
+  assert.deepEqual(nextGoal({ novice: true, level: 8, mapName: name, open: allOpen, story }), nextGoal({ novice: true, level: 8, mapName: name, open: allOpen }));
+});

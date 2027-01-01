@@ -4,6 +4,7 @@ import { MonsterBrain } from "../../src/rooms/monsters.ts";
 import { BaseFieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { PLUM_ITEMS, PLUM_SPECIES, PLUM_TYPES } from "@upclass/shared/data/plum-ridge-monsters.ts";
 import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { FIELD_TOTAL } from "@upclass/shared/data/farm-packs.ts";
 import { MEADOW_01, PLUM_RIDGE } from "@upclass/shared/data/maps.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -13,17 +14,19 @@ import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts"
 import { gearCapOf } from "@upclass/shared/data/drop-rate.ts";
 import { sellPriceOf } from "@upclass/shared/data/shop.ts";
 
-test("Plum Ridge has 220 native homes, 18 profiles and the approved level band",()=>{
+test("Plum Ridge has every native home, 18 profiles and the approved level band",()=>{
   const population=wildCrowdPlans("plum-ridge-01");
   const world=compileCollision(PLUM_RIDGE);
-  assert.equal(population.length,220);
+  // (G6.167 เจ้าของสั่ง 1 ม.ค. 2027) แน่นเท่าทุ่งใบอ่อน: ตารางเดิม 220 ตัวครบ ตัวที่เพิ่มเป็นชนิดของถิ่นเดียวกัน
+  const total=FIELD_TOTAL["plum-ridge-01"];
+  assert.equal(population.length,total);
   assert.equal(PLUM_TYPES.length,18);
   assert.equal(PLUM_ITEMS.length,25);
-  assert.equal(new Set(population.map(p=>p.id)).size,220);
+  assert.equal(new Set(population.map(p=>p.id)).size,total);
   assert.deepEqual([...new Set(population.map(p=>p.def.level))].sort((a,b)=>a-b),[40,41,42,43,44,45,46,47,48,49]);
   for(const species of PLUM_SPECIES){
     const own=population.filter(p=>p.def.codexKey===species.key);
-    assert.equal(own.length,species.population,species.key);
+    assert.ok(own.length>=species.population&&own.length<=species.population*2,`${species.key} ${own.length}`);
     assert.equal(new Set(own.map(p=>p.def.level)).size,3);
   }
   for(const p of population){

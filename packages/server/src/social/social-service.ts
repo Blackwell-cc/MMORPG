@@ -99,10 +99,7 @@ export class SocialService {
     this.#blocks = options.blocks;
     this.#partyOf =
       options.partyOf ??
-      ((id) => {
-        const view = getPartyService().viewOf(id);
-        return view ? { size: view.members.length, max: view.max } : null;
-      });
+      ((id) => getPartyService().sizeOf(id));
     this.#inParty = options.inParty ?? ((id) => getPartyService().partyIdOf(id) !== undefined);
   }
 

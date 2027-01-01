@@ -27,6 +27,7 @@ import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutor
 //   ไม่มีผลกับตัวละครซ้ำ (ทะเบียนห้องอยู่ในหน่วยความจำ เริ่มใหม่ว่าง) และไม่แตะของหรือ EXP (WAL ไม่เสียรูป เสียได้แค่รายการท้าย)
 // - อ่านอย่างเดียว (โหลดตัวละครเดิม กระเป๋า ภารกิจ แมพล่าสุด) ไม่รอดิสก์
 // ที่ยังรอดิสก์บนเธรดเกม: รายการ FULL ข้างบน และ checkpoint อัตโนมัติ (ทุก ~1000 หน้า WAL ทำในรายการที่ข้ามเกณฑ์ รายการไหนก็ได้)
+import { FashionLedger } from "./fashion-ledger.ts";
 import { isAppearance, appearanceFields } from "@upclass/shared/rules/appearance.ts";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -185,6 +186,7 @@ function qualityOf(row: Row): {quality?: Quality} {
 
 class SqliteSaveBackend implements SaveBackend {
   readonly guilds: GuildStore;
+  readonly fashion: FashionLedger;
   /** (G11.34) ปาร์ตี้ที่คงอยู่หลังปิดเปิดเซิร์ฟเวอร์ */
   readonly parties: SqlitePartyStore;
   readonly #db: DatabaseSync;
@@ -269,6 +271,7 @@ class SqliteSaveBackend implements SaveBackend {
       throw err;
     }
     this.#db = db;
+    this.fashion = new FashionLedger(db);
     this.guilds = new GuildStore(
       db, fn => this.#transaction("guild", fn), fn => this.#withoutDiskWait(() => this.#transaction("guildHunt", fn)),
       undefined, undefined, {

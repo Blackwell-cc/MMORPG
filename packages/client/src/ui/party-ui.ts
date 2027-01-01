@@ -10,7 +10,7 @@ import { PARTY, PARTY_EXP_LABEL, PARTY_EXP_MODES, PARTY_LOOT_LABEL, PARTY_LOOT_M
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
-import { barText, expModeName, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, sharingExample, sharingNext, type MemberRow } from "../logic/party.ts";
+import { barText, expModeName, hudRows, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, seatsTaken, sharingExample, sharingNext, type MemberRow } from "../logic/party.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
@@ -317,7 +317,8 @@ export class PartyWindow {
     this.mapLabel.textContent = this.deps.mapName(this.mapId);
     const n = v?.members.length ?? 1;
     this.count.textContent = PARTY_TH.count(n, PARTY.maxMembers);
-    const free = PARTY.maxMembers - n - (v?.pending.length ?? 0);
+    const pending = v?.pending.length ?? 0;
+    const free = PARTY.maxMembers - n - pending;
     // (G11.2 แก้หลัง e2e 16 ธ.ค.) สร้างการ์ดใหม่เฉพาะเมื่อสิ่งที่แสดงเปลี่ยน: เดิมสร้างใหม่ทุกเฟรม ปุ่ม ··· ถูกแทนที่ระหว่างกดลงกับปล่อย คลิกหาย
     const cardsKey = JSON.stringify([
       !!v,
@@ -345,7 +346,7 @@ export class PartyWindow {
     const here = this.rows.filter((r) => r.here).length;
     this.meetLine.textContent = v ? `${PARTY_TH.channel} · ${here === n ? PARTY_TH.sameArea(n) : PARTY_TH.splitArea(here, n)}` : PARTY_TH.channel;
     const iLead = !v || v.leaderId === me;
-    const seats = Math.max(0, free);
+    const seats = Math.max(0, PARTY.maxMembers - (v ? seatsTaken(v) : 1) - pending);
     this.input.disabled = !iLead || seats <= 0;
     this.send.disabled = this.input.disabled || this.busy;
     this.seats.textContent = iLead ? PARTY_TH.seatsLeft(seats) : PARTY_TH.leaderSets;
@@ -867,7 +868,7 @@ export class PartyFrame {
 
   /** rows = สมาชิกคนอื่น (ตัวเราอยู่ในกรอบหลักซ้ายบนแล้ว) · ไม่มีปาร์ตี้หรืออยู่คนเดียว = ซ่อน */
   update(view: PartyView | null, rows: readonly MemberRow[], width: number, height: number, percent: number): void {
-    const others = rows.filter((r) => !r.self);
+    const others = hudRows(rows);
     if (!view || others.length === 0 || !(width > 0)) {
       this.root.hidden = true;
       this.key = "";
