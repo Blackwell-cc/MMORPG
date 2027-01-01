@@ -52,7 +52,7 @@ for(let a=0;a<arcs.length;a++){
   targets[id]={id:"hunt-"+id,mapId:arc.map,...bound.point,label:monster+" Lv"+min+(max===min?"":"–"+max)};
   const base=Math.max(lastReward+50,Math.ceil(expToNextLevel(min)*.7/50)*50);lastReward=base;
   const hp=min>=31?ITEM.hpPotionL:min>=16?ITEM.hpPotionM:ITEM.hpPotionS,mp=min>=31?ITEM.mpPotionL:min>=16?ITEM.mpPotionM:ITEM.mpPotionS;
-  const rewards={kind:"configured",experience:base,jobExperience:Math.floor(base/2),coins:65+(episode-7)*10,items:[{itemTypeId:hp,qty:i===5?3:2},{itemTypeId:mp,qty:i===5?2:1}],approval:{status:"owner-directed-playtest-balance",task:"G10.73"},grantOnceOnSubmit:true,authority:"server/quest-completion"};
+  const rewards={kind:"configured",experience:base,jobExperience:Math.floor(base/2),coins:65+(episode-7)*10,items:[{itemTypeId:hp,qty:i===5?3:2},{itemTypeId:mp,qty:i===5?2:1},...(episode===12?[{itemTypeId:ITEM.bagExpansion,qty:1}]:[])],approval:{status:"owner-directed-playtest-balance",task:"G10.73"},grantOnceOnSubmit:true,authority:"server/quest-completion"};
   const prefix="C"+String(episode).padStart(2,"0")+"-";
   const spoken=[
    ["accept",name,"รายงานเดิมช่วยได้มากเลย รอบนี้ช่วยล่า"+monster+goal+"ตัวที่"+arc.name+" แล้วสำรวจรอยทางบริเวณนั้นให้หน่อย"],
@@ -77,7 +77,7 @@ const outputs:Record<string,string>={
  "data/Quest/continuation/dialogue.md":md.join("\n")+"\n",
  "data/Quest/continuation/routes.json":JSON.stringify({radius:RADIUS,step:STEP,source:"current farmCrowdPlans; map flags enabled in generator process only",routes:proofs},null,2)+"\n"
 };
-const summary=["# เควสหลักต่อเนื่องตอน7–42","","ใช้มอนและฝูงที่มีในเกม6แผนที่ ไม่เปลี่ยนตอน1–6 เพดาน50 ตารางEXP ราคาหรือเรทดรอป รางวัลสูงขึ้นต่อจากตอน6ที่ให้1600Base/800Job/40เงิน","","| ตอน | แผนที่ / งาน | ล่า | Base / Job EXP | เหรียญ | ยา |","|---|---|---|---:|---:|---|"];
+const summary=["# เควสหลักต่อเนื่องตอน7–42","","ใช้มอนและฝูงที่มีในเกม6แผนที่ ไม่เปลี่ยนตอน1–6 เพดาน50 ตารางEXP ราคาหรือเรทดรอป รางวัลสูงขึ้นต่อจากตอน6ที่ให้1600Base/800Job/40เงิน","","| ตอน | แผนที่ / งาน | ล่า | Base / Job EXP | เหรียญ | ไอเทม |","|---|---|---|---:|---:|---|"];
 for(const q of quests)summary.push("| "+[q.episode,q.mapName+" · "+q.title,q.objectives[0].target.typeId+" ×"+parameters[q.objectives[0].goalParameter],q.reward.experience+" / "+q.reward.jobExperience,q.reward.coins,q.reward.items.map((it:any)=>it.itemTypeId+"×"+it.qty).join(" ")].join(" | ")+" |");
 summary.push("","จำนวนและEXPเป็นสมดุลสำหรับเล่นทดสอบ ไม่ใช่เวลาที่วัดแล้ว รางวัลBaseอิง70%ของขั้นเลเวลมอนจากตารางปัจจุบัน ปัดขึ้นทีละ50และเพิ่มจากตอนก่อน Jobครึ่งหนึ่ง เงิน65→415และยาเล็ก/กลาง/ใหญ่ตามระดับ","", "ทุกตอนต้องรับก่อนล่า ล่าตรงชนิด/ช่วงระดับ/แมพ แล้วกดยืนยันสำรวจและส่งกับผู้ให้ในเมือง รางวัลครั้งเดียว ไม่บังคับล่าบอส/สุ่มของเควส/จับเวลา/ห้ามยา ไม่เปิดแมพหรือคลาสให้เอง","", "ต้นฉบับบทพูด dialogue.md, เป้า/รางวัล quests.json, หลักฐานเดิน routes.json; สร้างด้วย node --import tsx tools/main-quest-continuation.mts และ node coord/generate-main-quest-runtime.mjs");
 outputs["data/Quest/continuation/README.md"]=summary.join("\n")+"\n";
