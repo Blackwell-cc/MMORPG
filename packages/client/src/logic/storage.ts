@@ -1,9 +1,14 @@
+import { boostOf } from "@upclass/shared/boosts.ts";
 // หน้าต่างคลัง (N10) ฝั่งเครื่องผู้เล่น · ตรรกะล้วน ไม่มี DOM (เทสต์ด้วย node ได้) · will 14 ธันวาคม 2026
 // **ชั่วคราว**: หน้าต่างและข้อความไทยรอภาพจาก Codex และเจ้าของอนุมัติคำ · จำนวนช่องมาจากเซิร์ฟเวอร์ (StorageSnapshot.maxSlots) ไม่ใส่ตัวเลขเอง
 // เซิร์ฟเวอร์เป็นคนตัดสินทุกอย่าง ที่นี่คำนวณเพื่อบอกผู้เล่นก่อนส่งเท่านั้น (คลังเต็ม กระเป๋าเต็ม ของที่ย้ายไม่ได้)
 import { bagFitCount, bagWeight } from "@upclass/shared/rules/bag-weight.ts";
 import type { ItemStack, StorageFailReason, StorageSnapshot, StoredStack } from "@upclass/shared";
 import { ITEM, ITEM_TYPES, isCharacterBound } from "@upclass/shared/data/items.ts";
+import { tradable } from "@upclass/shared/rules/tradable.ts";
+import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { ACCOUNT_STORAGE_LEVEL, type AccountStorageAction, type StorageScope } from "@upclass/shared/data/storage.ts";
+import type { AccountStorageSnapshot } from "@upclass/shared";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { qtyDigits } from "./qty-text.ts";
 
@@ -103,7 +108,23 @@ export function withdrawVerdict(bag: readonly Pick<ItemStack, "stackId" | "itemT
 }
 
 /** คำขอฝาก/ถอนที่รอผล (จับคู่ด้วย requestId ตอนผลกลับมาเพื่อแจ้งชื่อของ) */
-export type StorageData = { kind: "deposit"; stackId: string; itemTypeId: string; qty: number } | { kind: "withdraw"; slot: number; itemTypeId: string; qty: number };
+export type StorageData = { kind: "deposit"; stackId: string; itemTypeId: string; qty: number; scope?: StorageScope; expectedRevision?:number } | { kind: "withdraw"; slot: number; itemTypeId: string; qty: number; scope?: StorageScope; expectedRevision?:number } | {kind:"access"; action:AccountStorageAction};
+
+export function accountStorageGate(account:AccountStorageSnapshot|undefined):StorageFailReason|undefined {
+  if(!account)return "account-required";
+  if(account.level<ACCOUNT_STORAGE_LEVEL)return "account-level";
+  if(!account.unlocked)return "account-locked";
+}
+export function accountItemReason(account:AccountStorageSnapshot|undefined,id:string,kind:"deposit"|"withdraw"):StorageFailReason|undefined {
+  const gate=accountStorageGate(account);if(gate)return gate;
+  if(isCharacterBound(id)||boostOf(id)?.bound)return "bound";
+  if(!tradable(id))return "account-item";
+  if(kind==="withdraw"){
+    const gear=equipmentOf(id);
+    if(gear && account!.level<gear.minLevel)return "item-level";
+    if(gear && !allowsEquipment(gear,account!.role))return "item-class";
+  }
+}
 
 /** เหตุปฏิเสธที่เซิร์ฟเวอร์ตอบ (StorageFailReason) · ข้อความไทยอยู่ TH.storage.reasons */
 export type { StorageFailReason };

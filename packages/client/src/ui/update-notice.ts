@@ -1,10 +1,10 @@
 // (G17.42 แชมป์ 27 ธ.ค. 2026 · เจ้าของสั่ง รอบ 9) แผงประกาศอัปเดตในเกม
 // - หน้าเก่าที่เปิดค้าง: แผงกลางจอ "มีอัปเดตใหม่" บังการเล่น มีปุ่มรีเฟรชปุ่มเดียว (หน้าเกม หน้าเข้าสู่ระบบ หน้าเลือกตัวละคร)
-// - หน้าใหม่: หน้าต่าง "มีอะไรใหม่" ครั้งเดียวต่อรุ่น ปิดได้ ซ่อนระหว่างสู้หรือโหลด และลงแชตระบบ
+// - หน้าใหม่: แชตระบบบรรทัดเดียวครั้งเดียวต่อรุ่น ไม่มีหน้าต่างเด้ง (G17.69) รายการเต็มอยู่ที่ปุ่มบันทึกอัปเดต
 // - ก่อนปิดอัปเดต: ป้ายนับถอยหลังขอบบน และแชต
 // ไม่มีภาพใหม่: สีและกรอบชุดเดียวกับหน้าตั้งชื่อ/ใส่รหัสเชิญ · ข้อความจากเซิร์ฟเวอร์ใส่ด้วย textContent เท่านั้น
 import { closingText, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
-import { ClosingClock, judgeBuild, markNewsSeen, NEWS_CALM_MS, newsDue, pageBuild, readClosing, readNews } from "../logic/update-notice.ts";
+import { ClosingClock, judgeBuild, newsTold, pageBuild, readClosing, readNews, tellNewsOnce } from "../logic/update-notice.ts";
 
 export const UPDATE_TEXT = {
   staleTitle: "มีอัปเดตใหม่",
@@ -13,7 +13,7 @@ export const UPDATE_TEXT = {
   refreshing: "กำลังรีเฟรช…",
   stillOldTitle: "ยังเป็นเวอร์ชันเก่าอยู่",
   stillOldLead: "รีเฟรชแล้วเบราว์เซอร์ยังเปิดหน้าเดิม เล่นต่อได้ ถ้ามีอะไรแปลก ปิดแท็บนี้แล้วเปิดลิงก์เกมใหม่",
-  newsTitle: "มีอะไรใหม่",
+  unread: (n: number) => `มีบันทึกอัปเดตใหม่ ${n} เรื่อง กดปุ่มบันทึกอัปเดตเพื่ออ่าน`,
   close: "เล่นต่อ",
   version: (v: string) => `รุ่น ${v}`,
 } as const;
@@ -85,7 +85,7 @@ function showWindow(title: string, version: string, lead: string, news: UpdateNe
 
 let oldPage = false;
 let judged: string | undefined;
-/** หน้านี้เป็นรุ่นเก่า (กำลังขอให้รีเฟรช หรือรีเฟรชแล้วยังเก่า): ไม่ขึ้น "มีอะไรใหม่" ของรุ่นที่ยังไม่ได้เล่น */
+/** หน้านี้เป็นรุ่นเก่า (กำลังขอให้รีเฟรช หรือรีเฟรชแล้วยังเก่า): ไม่บอกเรื่องของรุ่นที่ยังไม่ได้เล่น */
 export const pageIsOld = (): boolean => oldPage;
 
 /** เทียบรุ่นหนึ่งครั้งต่อรุ่นของเซิร์ฟเวอร์ · คืน true = ขึ้นแผงบังการเล่นแล้ว */
@@ -94,7 +94,11 @@ export function checkPageBuild(e: Pick<UpdateNoticeEvent, "version" | "build" | 
   judged = e.build;
   oldPage = !!page && page !== e.build;
   const verdict = judgeBuild(page, e.build);
-  if (verdict === "stale") showStalePanel({ version: e.version, news: readNews(e.news) });
+  if (verdict === "stale") {
+    // รุ่นใหม่ที่ไม่มีเรื่องใหม่: ขอรีเฟรชอย่างเดียว ไม่ขึ้นรายการเดิมซ้ำ
+    const news = readNews(e.news);
+    showStalePanel({ version: e.version, news: news && newsTold(news.id) ? undefined : news });
+  }
   else if (verdict === "still-old") showWindow(UPDATE_TEXT.stillOldTitle, e.version, UPDATE_TEXT.stillOldLead, undefined, document.body);
   return verdict === "stale";
 }
@@ -137,21 +141,12 @@ export class ClosingTag {
   };
 }
 
-export interface UpdateFrame {
-  /** จอโหลดปิดแล้ว อยู่ในห้องแล้ว */
-  playing: boolean;
-  /** กำลังสู้ ล้ม เปิด AUTO หรือกำลังพิมพ์ */
-  busy: boolean;
-  who?: { name: string; level: number };
-}
-
-/** ฝั่งฉากเกม: รายการ "มีอะไรใหม่" และนับถอยหลัง */
+/**
+ * ฝั่งฉากเกม: บอกในแชตบรรทัดเดียวครั้งเดียวต่อรุ่นว่ามีบันทึกอัปเดตใหม่ และนับถอยหลัง
+ * (G17.69 เจ้าของสั่ง 1 ม.ค. 2027) ไม่เปิดหน้าต่างเองอีก: รายการเต็มอยู่ที่ปุ่มบันทึกอัปเดต ซึ่งมีตัวเลขที่ยังไม่อ่าน
+ */
 export class UpdateControl {
-  private news: UpdateNews | undefined;
-  private version = "";
-  private told = "";
-  private window: HTMLElement | undefined;
-  private calmFrom: number | undefined;
+  private news: string | undefined;
   private readonly tag: ClosingTag;
 
   constructor(private readonly chat: (text: string) => void) {
@@ -162,40 +157,20 @@ export class UpdateControl {
     this.tag.set(e.closing);
     // ไม่รู้รุ่นของหน้านี้หรือยังเป็นหน้าเก่า = ไม่ใช่ "ของใหม่" ที่ผู้เล่นกำลังเล่น
     const news = readNews(e.news);
-    if (!news || pageIsOld() || !pageBuild()) return;
-    this.version = e.version;
-    if (this.told !== news.id) this.news = news;
+    if (news && !pageIsOld() && pageBuild()) this.news = news.id;
   }
 
-  frame(now: number, f: UpdateFrame): void {
-    if (!f.playing || f.busy) this.calmFrom = undefined;
-    else this.calmFrom ??= now;
-    const calm = this.calmFrom !== undefined && now - this.calmFrom >= NEWS_CALM_MS;
-    if (this.window) {
-      if (this.window.isConnected) this.window.hidden = !calm;
-      else this.window = undefined;
-    }
-    const news = this.news;
-    if (!news || !f.playing || !f.who?.name) return;
-    if (this.told !== news.id) {
-      if (!newsDue(news.id, f.who)) {
-        this.news = undefined;
-        this.told = news.id;
-        return;
-      }
-      this.told = news.id;
-      this.chat(`อัปเดตใหม่ · ${news.title}`);
-      for (const item of news.items) this.chat(`• ${item}`);
-    }
-    if (!calm) return;
+  /** unread = จำนวนบนปุ่มบันทึกอัปเดต · undefined = ยังไม่รู้ รอก่อน */
+  frame(playing: boolean, unread: number | undefined): void {
+    if (this.news === undefined || !playing || unread === undefined) return;
+    const id = this.news;
     this.news = undefined;
-    if (markNewsSeen(news.id)) this.window = showWindow(UPDATE_TEXT.newsTitle, this.version, "", news, document.body);
+    // จดก่อนบอก: ปิดหน้าหรือเปลี่ยนตัวละครทันทีหลังจากนี้ก็ไม่ซ้ำ
+    if (unread > 0 && tellNewsOnce(id)) this.chat(UPDATE_TEXT.unread(unread));
   }
 
   destroy(): void {
     this.tag.destroy();
-    this.window?.querySelector<HTMLButtonElement>(".un-go")?.click();
-    this.window = undefined;
   }
 }
 

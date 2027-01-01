@@ -4,7 +4,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { closingText, PAGE_BUILD_META, type UpdateNews } from "@upclass/shared/update-news.ts";
-import { ClosingClock, judgeBuild, markNewsSeen, NEWS_CALM_MS, NEWS_STORAGE, newsDue, pageBuild, readNews, REFRESH_STORAGE } from "../src/logic/update-notice.ts";
+import { ClosingClock, judgeBuild, NEWS_STORAGE, newsTold, pageBuild, readNews, REFRESH_STORAGE, tellNewsOnce } from "../src/logic/update-notice.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 
 class El {
@@ -111,66 +111,73 @@ test("ปุ่มรีเฟรชกดได้ครั้งเดีย�
   assert.equal(session.getItem(REFRESH_STORAGE), "b asked");
 });
 
-const calm = { playing: true, busy: false, who: { name: "เอ", level: 12 } };
+const LINE = (n: number) => `มีบันทึกอัปเดตใหม่ ${n} เรื่อง กดปุ่มบันทึกอัปเดตเพื่ออ่าน`;
 
-test("หน้าใหม่: รายการขึ้นครั้งเดียวต่อรุ่น หลังว่าง 3 วินาที · ลงแชต · ซ่อนตอนสู้ · รุ่นถัดไปขึ้นใหม่", async () => {
-  let ui = await openPage("b2");
+test("(G17.69) เปิด AUTO ค้าง ย้ายแมพ ต่อห้องใหม่ รีเฟรช หรือเปลี่ยนตัวละคร: แชตบรรทัดเดียวครั้งเดียวต่อรุ่น ไม่มีหน้าต่างเด้ง", async () => {
   const said: string[] = [];
-  const c = new ui.UpdateControl((t) => said.push(t));
-  c.on({ version: "v2", build: "b2", news });
-  c.frame(0, { playing: false, busy: false });
-  assert.equal(said.length, 0, "ยังโหลดอยู่");
-  c.frame(100, { ...calm, busy: true });
-  assert.deepEqual(said, ["อัปเดตใหม่ · หัวข้อใหม่", "• <b>ข้อหนึ่ง</b>", "• ข้อสอง"]);
-  c.frame(5000, { ...calm, busy: true });
-  assert.equal(body.children.length, 0, "กำลังสู้ ไม่บัง");
-  c.frame(6000, calm);
-  c.frame(6000 + NEWS_CALM_MS - 1, calm);
-  assert.equal(body.children.length, 0);
-  c.frame(6000 + NEWS_CALM_MS, calm);
-  assert.ok(texts().includes("มีอะไรใหม่"));
-  c.frame(9100, { ...calm, busy: true });
-  assert.equal(body.children[0]!.hidden, true);
-  c.frame(9200, calm);
-  c.frame(9200 + NEWS_CALM_MS, calm);
-  assert.equal(body.children[0]!.hidden, false);
-  body.querySelector(".un-go")!.click();
-  assert.equal(body.children.length, 0);
-  c.on({ version: "v2", build: "b2", news });
-  c.frame(20_000, calm);
-  c.frame(30_000, calm);
-  assert.equal(body.children.length, 0, "ย้ายแมพ = ได้รายการเดิมอีก ไม่ขึ้นซ้ำ");
-  assert.equal(said.length, 3);
-
-  ui = await openPage("b2");
-  const again = new ui.UpdateControl((t) => said.push(t));
-  again.on({ version: "v2", build: "b2", news });
-  for (let t = 0; t < 10_000; t += 500) again.frame(t, calm);
-  assert.equal(body.children.length, 0, "เปิดหน้าใหม่ ไม่ขึ้นอีก");
-  again.on({ version: "v3", build: "b2", news: { ...news, id: "2026-12-29-b" } });
-  for (let t = 10_000; t < 20_000; t += 500) again.frame(t, calm);
-  assert.equal(body.children.length, 1);
-  again.destroy();
-  assert.equal(body.children.length, 0);
+  const visit = async (id: string, unread = 2) => {
+    const ui = await openPage("b2");
+    const c = new ui.UpdateControl((t) => said.push(t));
+    for (let room = 0; room < 3; room++) {
+      c.on({ version: "v2", build: "b2", news: { ...news, id } });
+      c.frame(false, undefined);
+      for (let f = 0; f < 50; f++) c.frame(true, unread);
+    }
+    assert.equal(body.children.length, 0, "ไม่มีหน้าต่าง");
+    c.destroy();
+  };
+  for (let i = 0; i < 4; i++) await visit("2026-12-28-a");
+  assert.deepEqual(said, [LINE(2)]);
+  await visit("2026-12-29-b", 1);
+  assert.deepEqual(said, [LINE(2), LINE(1)], "รุ่นถัดไปบอกใหม่");
+  await visit("2026-12-28-a");
+  await visit("2026-12-29-b");
+  assert.equal(said.length, 2, "ถอยรุ่นแล้วกลับมา ไม่บอกซ้ำ");
 });
 
-test("ตัวเพิ่งสร้างไม่เห็น แม้เลเวลขึ้นทีหลัง · ตัวเก่าในเครื่องเดียวกันยังเห็น · ค่าที่จำเสีย = เริ่มใหม่", () => {
-  assert.equal(newsDue("n1", { name: "ใหม่", level: 1 }), false);
-  assert.equal(newsDue("n1", { name: "ใหม่", level: 5 }), false);
-  assert.equal(newsDue("n1", { name: "เก่า", level: 5 }), true);
-  assert.equal(markNewsSeen("n1"), true);
-  assert.equal(newsDue("n1", { name: "เก่า", level: 5 }), false);
-  assert.equal(newsDue("n2", { name: "ใหม่", level: 5 }), true, "รุ่นถัดไปเห็นตามปกติ");
+test("(G17.69) จดว่าบอกแล้วทันทีที่บอก · ยังโหลดหรือบัญชียังไม่ตอบ = รอ · อ่านครบแล้ว = ไม่บอก", async () => {
+  const ui = await openPage("b2");
+  const said: string[] = [];
+  const c = new ui.UpdateControl((t) => { said.push(t); assert.equal(newsTold(news.id), true, "จดก่อนบอก"); });
+  c.on({ version: "v2", build: "b2", news });
+  c.frame(false, 1);
+  c.frame(true, undefined);
+  assert.deepEqual(said, []);
+  c.frame(true, 1);
+  assert.deepEqual(said, [LINE(1)]);
+  c.on({ version: "v3", build: "b2", news: { ...news, id: "2026-12-29-b" } });
+  c.frame(true, 0);
+  c.frame(true, 1);
+  assert.equal(said.length, 1);
+});
+
+test("(G17.69) ค่าที่จำรูปเดิมยังใช้ได้ · ค่าเสีย = เริ่มใหม่ · จำไม่ได้ = ไม่บอก", () => {
+  local.setItem(NEWS_STORAGE, JSON.stringify({ id: "n1", seen: true, fresh: [] }));
+  assert.equal(tellNewsOnce("n1"), false);
+  local.setItem(NEWS_STORAGE, JSON.stringify({ id: "n1", seen: false, fresh: ["ใหม่"] }));
+  assert.equal(tellNewsOnce("n1"), true);
   local.setItem(NEWS_STORAGE, "{พัง");
-  assert.equal(newsDue("n1", { name: "เก่า", level: 5 }), true);
+  assert.equal(tellNewsOnce("n1"), true);
+  for (let i = 0; i < 30; i++) tellNewsOnce("m" + i);
+  assert.ok(local.getItem(NEWS_STORAGE)!.length < 200);
+  assert.equal(tellNewsOnce("n9", { getItem: () => null, setItem: () => { throw new Error("เต็ม"); } }), false);
+  assert.equal(tellNewsOnce("n9", undefined), true, "ค่าเริ่มต้น = localStorage");
 });
 
-test("หน้าเก่าหรือไม่รู้รุ่น ไม่ขึ้น 'มีอะไรใหม่'", async () => {
+test("(G17.69) รุ่นใหม่ที่ไม่มีเรื่องใหม่: แผงขอรีเฟรชอย่างเดียว ไม่ขึ้นรายการที่เคยบอก", async () => {
+  tellNewsOnce(news.id);
+  const ui = await openPage("old1");
+  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2", news }), true);
+  assert.ok(texts().includes("มีอัปเดตใหม่"));
+  assert.ok(!texts().includes("หัวข้อใหม่"));
+});
+
+test("หน้าเก่าหรือไม่รู้รุ่น ไม่บอกเรื่องใหม่", async () => {
   const ui = await openPage("");
   const said: string[] = [];
   const c = new ui.UpdateControl((t) => said.push(t));
   c.on({ version: "v", build: "b", news });
-  for (let t = 0; t < 9000; t += 500) c.frame(t, calm);
+  c.frame(true, 3);
   assert.equal(said.length + body.children.length, 0);
 });
 

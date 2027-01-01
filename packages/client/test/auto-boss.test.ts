@@ -8,7 +8,7 @@ import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, huntOrder, isHuntSkill, movesCaster } from "../src/logic/auto-hunt.ts";
-import { BOSS_AWAY_MS, BOSS_CLEAR, BOSS_IN_ID, BOSS_STAND, BossAway, BossHomes, bossHome } from "../src/logic/auto-boss.ts";
+import { BOSS_AWAY_MS, BOSS_CLEAR, BOSS_IN_ID, BOSS_LEVEL_GAP, BOSS_STAND, BossAway, BossHomes, bossHome, targetsAtLevel } from "../src/logic/auto-boss.ts";
 import { StallWatch } from "../src/logic/auto-live.ts";
 import { autoKey, autoOldKey, loadAuto, saveAuto, type AutoStore } from "../src/logic/auto-save.ts";
 import { itemSources } from "../src/logic/bag-v88.ts";
@@ -177,6 +177,17 @@ test("no page of the game names a boss by hand: everything is read from the regi
     const text = readFileSync(new URL(f, src), "utf8");
     for (const id of bossIds) assert.ok(!text.includes(`"${id}"`), `${f} names ${id}`);
     assert.doesNotMatch(text, /\b(OAK|GUARDIAN|QUEEN|BOAR)_(ID|HOME)\b/, f);
+  }
+});
+
+test("(G12.40) AUTO does not start a boss far above the character, unless only bosses are ticked", () => {
+  const src = read("../src/scenes/auto-control.ts");
+  assert.match(src, /targetsAtLevel\(live\.targets, cur\.me\?\.level \?\? 99\)/);
+  for (const b of FIELD_BOSSES.filter((x) => x.open)) {
+    const id = b.type.typeId, level = b.type.level!, all = ["slime.leaf", id];
+    assert.deepEqual(targetsAtLevel(all, level - BOSS_LEVEL_GAP - 1), ["slime.leaf"], id + ": too low");
+    assert.deepEqual(targetsAtLevel(all, level - BOSS_LEVEL_GAP), all, id + ": close enough");
+    assert.deepEqual(targetsAtLevel([id], 1), [id], id + ": the player ticked only the boss");
   }
 });
 

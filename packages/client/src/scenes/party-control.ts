@@ -7,6 +7,7 @@ import type { PartyAction, PartyEvent, PartyInviteView, PartyInvitesEvent, Party
 import { PARTY, partyBonus, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { setPartyCarry } from "../logic/bag-room.ts";
 import { expModeName, lootModeName, memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, seatsTaken, type MemberRow, type Vec } from "../logic/party.ts";
+import { onlineCount, withShare } from "../logic/party-bonus.ts";
 import { FRIENDS_TH } from "../logic/friends.ts";
 import type { GameLink } from "../net/link.ts";
 import { FollowBanner, InviteCard, MemberMenu, PartyFrame, PartyWindow } from "../ui/party-ui.ts";
@@ -28,6 +29,7 @@ export interface PartyHost {
   /** ตำแหน่งของผู้เล่นคนนี้ในห้องเรา (จากสถานะห้อง) */
   posOf(playerId: string): Vec | undefined;
   mapName(mapId: string): string;
+  selfLevel?(): number | undefined;
   /** ขนาด HUD ที่ผู้เล่นเลือก (75–110) */
   hudPercent(): number;
   /** (G11.16) ดูโปรไฟล์สมาชิกจากเมนู · ไม่มี = ไม่มีปุ่ม */
@@ -82,6 +84,7 @@ export class PartyControl {
       setRules: (exp: PartyExpMode, loot: PartyLootMode, version: number) => this.send("rules", { exp, loot, rulesVersion: version }),
       answer: (inviteId: string, accept: boolean, rulesVersion: number) => this.send("answer", { inviteId, accept, rulesVersion }),
       mapName: (id: string) => host.mapName(id),
+      selfLevel: () => host.selfLevel?.(),
       join: (row: PartyListRow) => this.send("ask", { partyId: row.partyId, targetName: row.leaderName }),
       setListing: (listing: PartyListing) => this.send("listing", { listing }),
       ...(host.profile ? { profile: (row: MemberRow) => host.profile?.({ playerId: row.playerId, name: row.name }) } : {}),
@@ -114,6 +117,7 @@ export class PartyControl {
     this.view = e.party ?? null;
     // (G11.118) ครบ 4 คน: กระเป๋าจุเพิ่ม ทุกหน้าต่างอ่านความจุจาก bag-room.ts
     if (setPartyCarry(partyBonus(this.view?.members.filter((m) => m.online).length ?? 0).carryPct)) this.host.refreshBag?.();
+    this.host.hud.setPartyBuff?.(onlineCount(this.view));
     if (!this.view) this.menu.close();
     this.refresh(true);
   }
@@ -401,6 +405,7 @@ export class PartyControl {
           mapName: (id) => host.mapName(id),
         })
       : [];
+    if (this.view) this.rows = withShare(this.rows, this.view, host.selfPos(), (id) => host.posOf(id));
     const w = width ?? host.host.clientWidth;
     const h = height ?? host.host.clientHeight;
     this.frame.update(this.view, this.rows, w, h, host.hudPercent());

@@ -4,10 +4,11 @@
 // ชื่อคำในหน้าจอตามภาพที่เจ้าของอนุมัติ: previews/auto-settings/b-party/{roster,sharing}.png และ previews/party-actions/*.png
 import { jobAndLevel } from "@upclass/shared/avatar.ts";
 import { LOOT_PRIORITY_MS, type PartyEvent, type PartyFailReason, type PartyMemberView, type PartyView } from "@upclass/shared";
-import { PARTY, PARTY_EXP_LABEL, PARTY_LOOT_LABEL, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
+import { PARTY, PARTY_EXP_LABEL, PARTY_LOOT_LABEL, partySharePct, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { DEATH } from "@upclass/shared/data/death.ts";
 import { blockRects, hudLayout } from "../art/hud/v34-layout.ts";
 import { touchHud, touchInsets } from "./touch-hud.ts";
+import type { ShareNote } from "./party-bonus.ts";
 
 /** ค่าทดลองของกรอบปาร์ตี้ (ยังไม่อนุมัติ) */
 /**
@@ -117,6 +118,7 @@ export const PARTY_TH = {
   finderLoading: "กำลังค้นหาปาร์ตี้…",
   finderEmpty: "ตอนนี้ยังไม่มีปาร์ตี้ที่เปิดรับ\nกด “ตั้งปาร์ตี้” แล้วเปิดรับคนเองได้",
   levels: (min: number, max: number) => `สมาชิก Lv. ${min === max ? min : `${min}–${max}`}`,
+  levelGap: (pct: number) => (pct > 0 ? `เลเวลห่าง EXP ที่แบ่งกันเหลือ ${pct}%` : "เลเวลห่างเกินไป ไม่ได้ EXP จากกัน"),
   join: { ask: "ขอเข้าร่วม", open: "เข้าร่วมเลย" },
   joinWaiting: "รอหัวหน้ากดรับ",
   listingHead: "ให้คนอื่นหาปาร์ตี้นี้เจอ",
@@ -253,6 +255,12 @@ export function sharingNext(openedAsLeader: boolean, inParty: boolean, leaderNow
   return leaderNow ? "keep" : "show";
 }
 
+/** (G11.116) คำเตือนในรายชื่อปาร์ตี้ตามกติกา G11.117 · ว่าง = แบ่งกันได้เต็ม หรือปาร์ตี้แบ่งตามส่วนร่วม (แต่ละคนได้ตามที่ตัวเองตี) */
+export function levelGapText(mine: number | undefined, row: { leaderLevel: number; exp: PartyExpMode }): string {
+  const pct = mine === undefined || row.exp === "contribution" ? 100 : partySharePct(mine, row.leaderLevel);
+  return pct < 100 ? PARTY_TH.levelGap(pct) : "";
+}
+
 export function sharingExample(exp: PartyExpMode, loot: PartyLootMode): string {
   const bonus = PARTY.exp.poolBonus[1] ?? 1;
   const pool = Math.floor(100 * bonus);
@@ -324,6 +332,8 @@ export interface MemberRow {
   state: { kind: MemberStateKind; text: string };
   /** ทิศและระยะ เฉพาะคนที่อยู่แมพเดียวกันและเห็นตำแหน่ง */
   range?: { arrow: string; meters: number };
+  /** (G11.117) แบ่ง EXP กับคนนี้ได้แค่ไหนตอนนี้ (logic/party-bonus.ts) */
+  share?: ShareNote;
   following: string;
 }
 

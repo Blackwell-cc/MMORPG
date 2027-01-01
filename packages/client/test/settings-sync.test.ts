@@ -199,3 +199,19 @@ test("no account: same as before, only this device", async () => {
   assert.equal(storage.getItem("upclass.auto.v2."), "{}", "kept while this page is open");
   const none = new PlayerStorage(() => { throw new Error("blocked"); }); assert.equal(none.getItem("x"), null); none.put("x", "1"); assert.equal(none.getItem("x"), "1");
 });
+
+test("(G15.73) read news follows the account, seen sales follow each character, and the account is settled only after it answers", async () => {
+  const server = new Server(), clock = new Clock();
+  const one = await page(new Memory(), server, clock);
+  assert.equal(one.sync.settled, true);
+  one.storage.setItem(SETTING_KEYS.newsRead, JSON.stringify("2027-01-01-a"));
+  one.storage.setItem(SETTING_KEYS.soldSeen + "main", "500");
+  await clock.pass(2000);
+  const two = await page(new Memory(), server, clock, "anna", "extra");
+  assert.deepEqual([two.storage.getItem(SETTING_KEYS.newsRead), two.storage.getItem(SETTING_KEYS.soldSeen + "extra")], ['"2027-01-01-a"', null]);
+  assert.equal((await page(new Memory(), server, clock)).storage.getItem(SETTING_KEYS.soldSeen + "main"), "500");
+  const disk = new Memory(); disk.setItem(SETTING_KEYS.newsRead, '"2026-12-01-x"');
+  server.down = true;
+  const late = await page(disk, server, clock);
+  assert.equal(late.sync.settled, false);
+});

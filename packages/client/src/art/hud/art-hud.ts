@@ -48,6 +48,7 @@ import { GAME_RULES, TUNING } from "../../config/tuning.ts";
 import { TH, type LinkStatus } from "../../logic/text-th.ts";
 import { ChatPanel } from "../../ui/chat-panel.ts";
 import { touchMode } from "../../logic/touch-mode.ts";
+import { playerSlot } from "../../logic/player-slot.ts";
 import { COMPACT_STATUS, menuPlace, NO_INSETS, noteBeside, sparResult, TOUCH_LOOT, touchHud, touchInsets, type TouchHud } from "../../logic/touch-hud.ts";
 import { TouchHudBar } from "../../ui/touch-hud-bar.ts";
 import { TouchChat } from "../../ui/touch-chat.ts";
@@ -81,8 +82,9 @@ import { SettingsWindow } from "../../ui/hud-windows.ts";
 import { V88Windows } from "../../ui/bag-v88.ts";
 import { MENU_KEYS } from "../../logic/menu-shortcuts.ts";
 import { noticeFamily } from "../../logic/notice-family.ts";
-import { HudBadges } from "../../ui/hud-badges.ts";
-import { pointBadges } from "../../logic/hud-points.ts";
+import { ButtonBadges, HudBadges } from "../../ui/hud-badges.ts";
+import { dailyAskIn, NewsRead, rewardsReady, SoldSeen } from "../../logic/button-notices.ts";
+import { badgeText, pointBadges } from "../../logic/hud-points.ts";
 import { SkillWindow } from "../../ui/skill-window.ts";
 import { D2Shop } from "../../ui/shop-d2.ts";
 import { bindHover, itemTip } from "../../ui/item-hover.ts";
@@ -335,7 +337,7 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
   // (G11.2 แชมป์ ทีม E) ปุ่มปาร์ตี้เปิดหน้าต่างปาร์ตี้ (ฉากทำเอง)
   { icon: ICON.party, name: TH.r8.menu[4], action: "party" },
   { icon: ICON.guild, name: TH.r8.menu[5], action: "guild" },
-  { icon: ICON.chest, name: TH.r8.menu[6], action: "locked" },
+  { icon: ICON.chest, name: TH.r8.menu[6], action: "storage" },
   { icon: ICON.settings, name: TH.r8.menu[7], action: "settings" },
   { icon: ICON.party, name: TH.r8.menu[8], action: "friends" },
 ];
@@ -417,10 +419,43 @@ export class ArtHud implements HudView {
     this.market ??= new MarketWindow(this.host, action => { const sent = this.marketSend?.(action) ?? false; if (sent) this.marketLatest.sent(action); return sent; }, () => this.mailbox?.open(), (text,good)=>this.notice(text,good?"good":"warn"));
     this.market.setMailPending(this.mailPending);
     this.marketLatest.receive(state);
+    this.marketFilter = state.filter;
+    this.sold.receive(state.history);
+    if (this.market.isOpen) this.sold.view();
     const hit = this.shortcuts.el.querySelector<HTMLElement>("[data-market]");
     if (hit?.dataset.locked) { delete hit.dataset.locked; this.staticDirty = true; }
     if (hit) { hit.title = "ตลาดโลก"; hit.setAttribute("aria-label", hit.title); }
     this.touchBar?.setMarketAvailable(true);
+    this.refreshNotices();
+  }
+  // ---------- (G15.73) ตัวเลขแจ้งเตือนบนปุ่ม: บันทึกอัปเดต รางวัล จดหมาย ตลาด ----------
+  private readonly newsRead = new NewsRead();
+  private readonly sold = new SoldSeen(() => playerSlot());
+  private marketFilter?: MarketState["filter"];
+  /** มีจดหมายเข้าใหม่ (เงินขายของมาทางจดหมาย): ถามประวัติตลาดครั้งเดียว */
+  private askSales = false;
+  private rewards = 0;
+  private dailyAsk?: ReturnType<typeof setTimeout>;
+  /** ฉากเรียกทุกเฟรมเมื่อเล่นอยู่ · คืนจำนวนที่ยังไม่อ่าน (undefined = บัญชียังไม่ตอบ) */
+  unreadNews(level: number): number | undefined {
+    if (this.newsRead.begin(level)) this.refreshNotices();
+    return this.newsRead.unread;
+  }
+  private openNews(): void {
+    this.patchNotes.open();
+    this.newsRead.readAll();
+    this.refreshNotices();
+  }
+  private openMarket(): void {
+    this.market?.open();
+    this.sold.view();
+    this.refreshNotices();
+  }
+  private refreshNotices(): void {
+    const sold = this.market ? this.sold.unseen : 0, news = this.newsRead.unread ?? 0;
+    this.buttonBadges.set({ reward: this.rewards, market: sold, mail: this.mailPending, news });
+    this.touchBar?.setMarketSold(sold);
+    this.touchBar?.setNews(news);
   }
   private mailboxSend?: (action: MailboxAction) => boolean;
   private mailboxTimer?: ReturnType<typeof setInterval>;
@@ -428,6 +463,7 @@ export class ArtHud implements HudView {
   private mailPending = 0;
   setMailbox(state: MailboxState, send: (action: MailboxAction) => boolean): void {
     this.mailboxSend = send;
+    if (this.lastMail !== undefined && state.latest > this.lastMail) this.askSales = true;
     this.mailbox ??= new MailboxWindow(this.host, action => this.mailboxSend?.(action) ?? false, (text, good) => this.notice(text, good ? "good" : "warn"));
     if ((this.lastMail === undefined || state.latest > this.lastMail) && state.unread > 0) this.notice("มีจดหมายใหม่ · เปิดจดหมายเพื่อดูรายละเอียด", "info");
     this.lastMail = state.latest;
@@ -438,13 +474,17 @@ export class ArtHud implements HudView {
     const hit = this.shortcuts.el.querySelector<HTMLElement>("[data-mailbox]");
     if (hit) {
       if (hit.dataset.locked) { delete hit.dataset.locked; this.staticDirty = true; }
-      const badge = hit.querySelector<HTMLElement>(".ahud-mail-badge");
-      if (badge) { badge.hidden = state.pending === 0; badge.textContent = state.pending > 99 ? "99+" : String(state.pending); }
       hit.title = `จดหมาย · ยังไม่อ่าน ${state.unread}`;
       hit.setAttribute("aria-label", hit.title);
     }
+    // ตลาดเปิดอยู่ = รอปิดก่อน (รอบ summary ถัดไป) ตัวกรองที่เลือกไว้คงเดิม
+    if (this.askSales && this.market && !this.market.isOpen && this.marketFilter && this.marketSend?.({ action: "list", filter: this.marketFilter })) this.askSales = false;
+    this.refreshNotices();
     // Low-frequency summary catches delivery written by the operator on another process.
     this.mailboxTimer ??= setInterval(() => this.mailboxSend?.({ action: "summary" }), 15000);
+  }
+  setPartyBuff(online: number): void {
+    this.boosts.party(online);
   }
   private dailySend?: (action: DailyRewardAction) => boolean;
   setBoosts(state:import("@upclass/shared/boosts.ts").BoostState,claim:()=>void,refresh:()=>void,dailySend?:(action:DailyRewardAction)=>boolean){
@@ -463,6 +503,13 @@ export class ArtHud implements HudView {
       gift.dataset.dailyReady = String(state.daily.claimDay !== null);
       gift.title = state.daily.claimDay ? "รางวัลล็อกอินรายวัน · พร้อมรับ" : "รางวัลล็อกอินรายวัน · รับแล้ววันนี้";
     } else if (gift) delete gift.dataset.dailyReady;
+    this.rewards = rewardsReady(state);
+    clearTimeout(this.dailyAsk);
+    if (state.daily?.claimDay === null && dailySend) this.dailyAsk = setTimeout(() => this.dailySend?.("dailyStatus"), dailyAskIn(state.daily.nextResetAt));
+    // มือถือ: ปุ่มรางวัลอยู่ในแถวบัฟ (สร้างใหม่ทุกครั้งที่บัฟเปลี่ยน)
+    const daily = this.boosts.row.querySelector<HTMLElement>(".boost-daily");
+    if (daily && this.rewards) ButtonBadges.on(daily, "reward").textContent = String(this.rewards);
+    this.refreshNotices();
   }
   private readonly shortcuts: CanvasPanel;
   private readonly hotbar: CanvasPanel;
@@ -518,10 +565,11 @@ export class ArtHud implements HudView {
   private readonly v88: V88Windows;
   /** (G15.25 G15.26 ทีม G) รูปโปรไฟล์กดเปิดหน้าตัวละคร + ป้ายแต้มสเตตัส (รูป) และแต้มสกิล (ปุ่มสกิล) */
   private readonly badges: HudBadges;
+  private readonly buttonBadges: ButtonBadges;
   private readonly friendBadge: HTMLElement;
-  private friendRequests = "";
+  private friendRequests = 0;
   private readonly guildBadge: HTMLElement;
-  private guildRequests = "";
+  private guildRequests = 0;
   private points?: { statPoints?: number; skillPoints?: number };
   private readonly settingsWindow: SettingsWindow;
   /** (G4.6) ผังสกิลจากปุ่มสกิลในเมนู */
@@ -687,21 +735,20 @@ export class ArtHud implements HudView {
       const x = shortcutCenter(i);
       const b = this.shortcuts.hit({ x: x - 28, y: V34.shortcuts.box.top - 2, w: 56, h: V34.shortcuts.labelY + 12 - V34.shortcuts.box.top }, name);
       if (i !== SHORTCUT_ICONS.length) b.dataset.locked = name;
-      if (i === 5) {
-        b.dataset.mailbox = "true";
-        const badge = document.createElement("span"); badge.className = "ahud-mail-badge"; badge.hidden = true; b.append(badge);
-      }
+      if (i === 5) b.dataset.mailbox = "true";
       if (i === 4) b.dataset.market = "true";
       b.addEventListener("click", () => {
-        if (i === SHORTCUT_ICONS.length) this.patchNotes.open();
+        if (i === SHORTCUT_ICONS.length) this.openNews();
         else if (i === 5 && !b.dataset.locked) this.mailbox?.open();
-        else if (i === 4 && !b.dataset.locked) this.market?.open();
+        else if (i === 4 && !b.dataset.locked) this.openMarket();
         else if (i === 0 && !b.dataset.locked) {
           if (this.dailyRewards) this.dailyRewards.open();
           else this.boosts.gift();
         } else this.locked(name);
       });
     });
+    const hits = this.shortcuts.el.querySelectorAll<HTMLElement>(".ahud-hit");
+    this.buttonBadges = new ButtonBadges({ reward: hits[0]!, market: hits[4]!, mail: hits[5]!, news: hits[SHORTCUT_ICONS.length]! });
 
     // ช่องลัด + AUTO
     this.hotbar = new CanvasPanel(this.root, HOTBAR_FRAME, V34.hotbar.anchor, "hotbar");
@@ -1491,6 +1538,7 @@ export class ArtHud implements HudView {
     this.marketLatest.clear();
     this.market?.destroy();
     clearInterval(this.mailboxTimer);
+    clearTimeout(this.dailyAsk);
     this.boosts.destroy();
     this.v88.destroy();
     this.skillWindow.destroy();
@@ -1570,6 +1618,7 @@ export class ArtHud implements HudView {
       case "party":
       case "friends":
       case "guild":
+      case "storage":
         // เหมือนเดิม: ปิดกระเป๋าจากเมนู ร้านที่เปิดอยู่ไม่ปิด
         if (!this.shopD2.shopOpen) this.shopD2.close();
         this.v88.close();
@@ -1593,19 +1642,19 @@ export class ArtHud implements HudView {
 
   /** (G15.25) ป้ายแต้มจากเซิร์ฟเวอร์ · ทุกอาชีพมีผังสกิลแล้ว ป้ายแต้มสกิลจึงขึ้นทุกอาชีพ (G5.92) */
   setFriendRequests(count: number): void {
-    const value = count > 99 ? "99+" : count > 0 ? String(count) : "";
-    this.friendRequests = value;
+    const value = badgeText(count);
+    this.friendRequests = count;
     this.friendBadge.textContent = value;
     this.friendBadge.hidden = value === "";
     const button = this.menu.el.querySelector<HTMLButtonElement>('[data-menu="friends"]');
     button?.setAttribute("aria-label", value ? `เพื่อน · คำขอ ${value} รายการ` : "เพื่อน");
-    this.touchBar?.setFriendRequests(value);
+    this.touchBar?.setFriendRequests(count);
   }
 
-  setGuildRequests(count:number): void { const value=count>99?"99+":count>0?String(count):""; this.guildRequests=value; this.guildBadge.textContent=value; this.guildBadge.hidden=!value; this.touchBar?.setGuildRequests(value); }
+  setGuildRequests(count:number): void { const value=badgeText(count); this.guildRequests=count; this.guildBadge.textContent=value; this.guildBadge.hidden=!value; this.touchBar?.setGuildRequests(count); }
   private refreshBadges(): void {
     this.badges.set(pointBadges(this.points));
-    this.touchBar?.setPoints(pointBadges(this.points).skill);
+    this.touchBar?.setPoints(this.points?.skillPoints ?? 0);
   }
 
   /** (G11.12 แชมป์ ทีม E) ขนาด HUD ตอนนี้ ให้กรอบปาร์ตี้ */
@@ -1696,9 +1745,9 @@ export class ArtHud implements HudView {
     const bar = new TouchHudBar(this.root, {
       bag: () => this.pressShortcut("bag"),
       character: () => this.pressShortcut("character"),
-      patchNotes: () => this.patchNotes.open(),
+      patchNotes: () => this.openNews(),
       mailbox: () => this.mailbox?.open(),
-      market: () => this.market?.open(),
+      market: () => this.openMarket(),
       auto: (settings) => this.autoHandler?.(settings),
       showMenu: (open) => {
         this.menu.el.hidden = !open;
@@ -1719,6 +1768,7 @@ export class ArtHud implements HudView {
     bar.setGuildRequests(this.guildRequests);
     if (this.mailbox) bar.setMailPending(this.mailPending);
     bar.setMarketAvailable(!!this.market);
+    this.refreshNotices();
     // เมนูอยู่เหนือฉากมืดของเมนู · บัฟออกจากแถบลัดที่ซ่อน
     this.root.append(this.menu.el);
     bar.buffs.append(this.guardStatus, this.wingStatus, this.burstStatus, this.rootsStatus);
@@ -2783,6 +2833,8 @@ export class ArtHud implements HudView {
       v88: () => this.v88.read(),
       /** (G15.25 G15.26) ป้ายแต้มและรูปโปรไฟล์ */
       badges: () => this.badges.read(),
+      /** (G15.73) ตัวเลขบนปุ่มแถวบน */
+      buttonBadges: () => this.buttonBadges.read(),
       /** (G4.6) ผังสกิล */
       skills: () => this.skillWindow.read(),
       shop: () => this.shopD2.read(),

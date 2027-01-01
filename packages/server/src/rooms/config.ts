@@ -36,7 +36,8 @@ export interface ManualClock {
 }
 
 export interface FieldRoomConfig {
-  /** Only installed by the isolated Watchtower trial, never a client option. */
+  /** Only installed by isolated trials, never client options. */
+  meadowMiniCalendar?: import("./oakheart.ts").OakCalendar;
   watchtowerCalendar?: import("./oakheart.ts").OakCalendar;
   questLevelBands?: boolean;
   /**

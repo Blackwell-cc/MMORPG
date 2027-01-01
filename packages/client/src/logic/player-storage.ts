@@ -11,7 +11,7 @@ import { playerSlot } from "./player-slot.ts";
 import { touchMode } from "./touch-mode.ts";
 
 export const AUTO_KEY_PREFIX = "upclass.auto.v2.";
-/** ค่าของผู้เล่นเก็บในเครื่องที่คีย์ไหน · hudPc กับ hudTouch ใช้คีย์เดียวกัน (เครื่องหนึ่งเป็นแบบเดียว) · auto ต่อด้วยช่องตัวละคร */
+/** ค่าของผู้เล่นเก็บในเครื่องที่คีย์ไหน · hudPc กับ hudTouch ใช้คีย์เดียวกัน (เครื่องหนึ่งเป็นแบบเดียว) · ค่าของตัวละคร (auto soldSeen) ต่อด้วยช่องตัวละคร */
 export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
   sound: "upclass.sound",
   display: "upclass.display",
@@ -19,6 +19,8 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
   hudTouch: "upclass.hudPercent",
   sellRule: "upclass.shopAuto",
   auto: AUTO_KEY_PREFIX,
+  newsRead: "upclass.newsRead",
+  soldSeen: "upclass.soldSeen.",
 };
 /** ค่าในเครื่องเป็นของบัญชีและตัวละครไหน และค่าไหนยังส่งไม่ถึงเซิร์ฟเวอร์ */
 export const OWNER_KEY = "upclass.settings.owner";
@@ -141,6 +143,9 @@ export class SettingsSync {
 
   constructor(private readonly storage: PlayerStorage) {}
 
+  /** ค่าในเครื่องเป็นของบัญชีนี้แล้ว (เซิร์ฟเวอร์ตอบแล้ว หรือไม่มีบัญชีให้ถาม) */
+  get settled(): boolean { return !this.opts || !!this.tags; }
+
   /** บัญชีจำการตั้งค่าให้อยู่ (ข้อความในหน้าตั้งค่า) */
   get following(): boolean { return !!this.opts; }
 
@@ -155,7 +160,7 @@ export class SettingsSync {
     return SETTING_NAMES.filter((n) => n !== other && (PLAYER_SETTINGS[n].scope === "account" || !this.tags || !!this.tags.character));
   }
   private keyOf(name: SettingName): string {
-    return name === "auto" ? SETTING_KEYS.auto + (this.opts!.autoSlot ?? "") : SETTING_KEYS[name];
+    return PLAYER_SETTINGS[name].scope === "character" ? SETTING_KEYS[name] + (this.opts!.autoSlot ?? "") : SETTING_KEYS[name];
   }
   private valueOf(name: SettingName): unknown {
     return PLAYER_SETTINGS[name].clean(readJson(this.storage.getItem(this.keyOf(name))));
@@ -221,7 +226,7 @@ export class SettingsSync {
     this.greet = !reply.account.known || reply.character?.known === false;
     this.storage.put(OWNER_KEY, JSON.stringify({
       account: this.tags.account,
-      heroes: { ...local.heroes, ...(this.tags.character ? { [this.keyOf("auto")]: this.tags.character } : {}) },
+      heroes: { ...local.heroes, ...(this.tags.character ? Object.fromEntries(SETTING_NAMES.filter((n) => PLAYER_SETTINGS[n].scope === "character").map((n) => [this.keyOf(n), this.tags!.character!])) : {}) },
       pending: {},
     } satisfies Owner));
     this.mark();
