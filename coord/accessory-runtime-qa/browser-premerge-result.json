@@ -1,0 +1,28 @@
+[
+  {
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "grades": 5,
+    "equip": true,
+    "unequip": true,
+    "fullSet": true,
+    "orangePower": true,
+    "reconnect": true,
+    "errors": []
+  },
+  {
+    "viewport": {
+      "width": 393,
+      "height": 676
+    },
+    "grades": 5,
+    "equip": true,
+    "unequip": true,
+    "fullSet": true,
+    "orangePower": true,
+    "reconnect": true,
+    "errors": []
+  }
+]
