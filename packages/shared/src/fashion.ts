@@ -8,19 +8,27 @@ export type FashionPreset = 0 | 1 | 2 | 3;
 export interface FashionSettings { enabled: boolean; preset: FashionPreset; hidden: number }
 export const DEFAULT_FASHION: FashionSettings = { enabled: true, preset: 0, hidden: 0 };
 export const FASHION_ACTION = "fashionAction";
+/** Class 2 and 3 are reserved until their actual class outfits are released. */
+export const isFashionPresetUnlocked = (preset: number): preset is 0 | 1 => preset === 0 || preset === 1;
 export const NEW_YEAR_ANTLERS = "fashion.new-year-antlers";
-export function cleanFashion(raw: unknown): FashionSettings | undefined {
+function parseFashion(raw: unknown): FashionSettings | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const {enabled,preset,hidden} = raw as Record<string,unknown>;
   if (typeof enabled !== "boolean" || (preset !== 0 && preset !== 1 && preset !== 2 && preset !== 3) ||
       typeof hidden !== "number" || !Number.isInteger(hidden) || hidden < 0 || hidden >= 2 ** FASHION_SLOTS.length) return undefined;
   return {enabled,preset,hidden};
 }
+export function cleanFashion(raw: unknown): FashionSettings | undefined {
+  const settings = parseFashion(raw);
+  return settings && isFashionPresetUnlocked(settings.preset) ? settings : undefined;
+}
 export function readFashion(raw: unknown): FashionSettings {
   if (typeof raw === "string") {
-    try { return cleanFashion(JSON.parse(raw)) ?? {...DEFAULT_FASHION}; } catch {}
+    try { raw = JSON.parse(raw); } catch { return {...DEFAULT_FASHION}; }
   }
-  return cleanFashion(raw) ?? {...DEFAULT_FASHION};
+  const settings = parseFashion(raw);
+  if (!settings) return {...DEFAULT_FASHION};
+  return isFashionPresetUnlocked(settings.preset) ? settings : {...settings,preset:1};
 }
 export function fashionVisible(settings: FashionSettings, slot: FashionSlot): boolean {
   return settings.enabled && !(settings.hidden & (1 << FASHION_SLOTS.indexOf(slot)));
@@ -46,13 +54,7 @@ export function fashionItem(id: string | undefined): FashionItem | undefined {
   return FASHION_ITEMS.find(item=>item.id===id);
 }
 type Role = "hunter-trainee"|"novice"|"warrior"|"mage"|"archer"|"assassin"|"cleric";
-const HATS: Record<Role, readonly [string|undefined,string|undefined]> = {
-  "hunter-trainee":[undefined,undefined],novice:[undefined,undefined],
-  warrior:["pb-sunbell-helm","cv-warden-helm"], mage:["pb-pollen-witch-hat","cv-warden-hat"],
-  archer:["pb-pollen-hood","cv-warden-hood"], cleric:["pb-pollen-witch-hat","cv-warden-hat"],
-  assassin:["hat.training-cap","hat.training-cap"],
-};
-/** Three cosmetic wardrobe presets based on existing rig-compatible outfits. Never alters held weapons, job, or equipped items. */
+/** Class 1 uses the existing rig-compatible stock outfit. Higher class looks remain reserved. */
 export function fashionGear<T extends Partial<Record<string,string>>>(gear:T, settings:FashionSettings, role:Role): T {
   const out = {...gear};
   if (!settings.enabled) return out;
@@ -61,20 +63,10 @@ export function fashionGear<T extends Partial<Record<string,string>>>(gear:T, se
     if (role==="novice" || role==="hunter-trainee") {
       draw.body="top.novice-b-shirt";
       draw.legs="bottom.novice-b-pants";
-    } else if (settings.preset===1) {
+    } else {
       // Stock class costumes use the existing stock-body/legs flags.
       draw.body="top.tracker-outfit";
       draw.legs="bottom.tracker-pants";
-    } else if (settings.preset===2) {
-      draw.body="pb-meadow-coat";
-      draw.legs="pb-meadow-trousers";
-      const hat=HATS[role][0];
-      if(hat) draw.head=hat;
-    } else {
-      draw.body="top.azure-wolf-outfit";
-      draw.legs="bottom.azure-wolf-pants";
-      const hat=HATS[role][1];
-      if(hat) draw.head=hat;
     }
   }
   for (const slot of FASHION_SLOTS) {
