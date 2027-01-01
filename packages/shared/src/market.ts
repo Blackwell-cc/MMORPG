@@ -9,7 +9,7 @@ export const MARKET_MAX_PRICE = 1_000_000_000;
 export const MARKET_PAGE_SIZE = 20;
 export const MARKET_CATEGORIES = ["all", "weapon", "gear", "use", "material", "special"] as const;
 export type MarketCategory = typeof MARKET_CATEGORIES[number];
-export const MARKET_TIERS = ["common", "uncommon", "rare", "epic"] as const;
+export const MARKET_TIERS = ["common", "uncommon", "rare", "epic", "legendary"] as const;
 export type MarketFilter = {
   query: string; category: MarketCategory; tier: ItemGrade | "all";
   minLevel: number; maxLevel: number; sort: "price" | "price-desc" | "new"; page: number;
