@@ -1,4 +1,6 @@
+import {QUARRY_ITEMS,QUARRY_GEAR,QUARRY_ROLES,QUARRY_SET,QUARRY_FAMILIES} from "./ironwhorl-gear.ts";
 export const RING_ITEMS = [
+  ...QUARRY_ITEMS,
   {"id":"mm-lunar-mirror","name":"กระจกเก็บเงาจันทร์","pool":"mapRare","sell":3200,"grade":"rare","maxStack":99,"sources":["ภูตลักไฟ","บัวงับจันทร์","ระลอกแฝด","เงาเย็บยิ้ม","พิณครวญจันทร์","ปากเหวกลืนแสง"],"description":"กระจกเก็บเงาจันทร์ · แอ่งจันทร์สะท้อน"},
   {"id":"mm-ember-thief-material","name":"กระเบื้องโคมชาด","pool":"material","sell":20,"grade":"common","maxStack":99,"sources":["ภูตลักไฟ"],"description":"กระเบื้องโคมชาด · แอ่งจันทร์สะท้อน"},
   {"id":"mm-ember-thief-trade","name":"ไส้โคมไหม้","pool":"trade","sell":17,"grade":"common","maxStack":99,"sources":["ภูตลักไฟ"],"description":"ไส้โคมไหม้ · แอ่งจันทร์สะท้อน"},
@@ -150,9 +152,11 @@ export const RING_GEAR = [
   {"id":"tp-stormseal-cleric-1","slot":"body","kind":null,"level":45,"stats":{"str":0,"agi":2,"vit":6,"int":2,"dex":0,"luk":1},"bonus":{"def":15}},
   {"id":"tp-stormseal-cleric-2","slot":"legs","kind":null,"level":45,"stats":{"str":0,"agi":3,"vit":3,"int":1,"dex":4,"luk":0},"bonus":{"def":8}},
   {"id":"tp-stormseal-cleric-3","slot":"right-hand","kind":"staff","level":45,"stats":{"str":0,"agi":0,"vit":4,"int":10,"dex":2,"luk":0},"bonus":{"matk":47}},
-  {"id":"tp-stormseal-cleric-4","slot":"left-hand","kind":"spellbook","level":45,"stats":{"str":0,"agi":0,"vit":4,"int":3,"dex":3,"luk":0},"bonus":{"mp":66,"def":9,"matk":9}}
+  {"id":"tp-stormseal-cleric-4","slot":"left-hand","kind":"spellbook","level":45,"stats":{"str":0,"agi":0,"vit":4,"int":3,"dex":3,"luk":0},"bonus":{"mp":66,"def":9,"matk":9}},
+  ...QUARRY_GEAR,
 ] as const;
 export const RING_ROLES:Readonly<Record<string,readonly string[]>>={
+  ...QUARRY_ROLES,
   "mm-eclipse-warrior-0": [
     "warrior"
   ],
@@ -313,6 +317,7 @@ export const RING_ROLES:Readonly<Record<string,readonly string[]>>={
   ]
 };
 export const RING_SETS={
+  coilguard: QUARRY_SET,
   "eclipse": {
     "name": "ผู้พิทักษ์คราส",
     "legacy": [],
@@ -355,6 +360,7 @@ export const RING_SETS={
   }
 } as const;
 export const RING_SET_BY_ID={
+  ...QUARRY_FAMILIES,
   "mm-eclipse-warrior-0": "eclipse",
   "mm-eclipse-warrior-1": "eclipse",
   "mm-eclipse-warrior-2": "eclipse",

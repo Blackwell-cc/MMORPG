@@ -1,8 +1,18 @@
+## G6.105 · S-03 · codex/ironwhorl-44
+เจ้าของรับชุดทั้งสองอาชีพแล้ว จอง packages/shared, server, client เฉพาะเหมือง iq-* รวมภาพ ตัวต่อสู้และชุดทดสอบ ไม่เพิ่มข้อความเครือข่ายหรือรุ่นเซฟ ทดสอบก่อนเปิดเบต้า
+
 # G6.105 · เหมืองเกลียวเหล็ก S-03 · Lv.36–44
 
 Codex จอง codex/ironwhorl-44 จาก b04609e44 ภาพร่างมอนปกติ 6 ตัว ตารางสมดุล และการจำลองตัวเลขใน coord/ironwhorl-44 และสถานะ coord/ring-two-roster กับ task-board.md ไม่จองไอดีเกม บอส เซฟ หรือสวิตช์เปิดแมพ
 
-## ภาพ สเตตัส และพาสซีฟผ่านแล้ว · ไอเทมผ่านแล้ว · [รอตรวจชุดสวม](fit/README.md)
+## เชื่อมเกมจริง
+- ลงตารางเกิดเดิม 290 จุด 6 ชนิด 18 โปรไฟล์ เกราะตามเลเวล EXP ใช้ค่าก่อนตัวคูณ ระบบโล่เดิมและขัดท่าเมื่อแตก ปรับเป้าล่า บทพูดและพิกัด 3 เควสต์โดยคงรหัสและเงื่อนไขรับเดิม
+- 26 ไอเทม ใช้ iq-loot-0 ถึง 15 และ iq-warrior / iq-cleric ลงท้าย 0–4 ตามลำดับหมวก เสื้อ กางเกง มือหลัก มือรอง ใช้ต้นฉบับโปร่งใสจาก pack.cjs และส่วนประกอบจริงใน ironwhorl-fit.ts
+- ทดสอบด้วย npm run typecheck และ node --import tsx --test "packages/server/test/rooms/moon-storm*" packages/server/test/equipment/moon-storm-save.test.ts packages/server/test/world/ironwhorl-quarry.test.ts packages/shared/test/rules/drop-rate.test.ts packages/client/test/equipment-icons.test.ts
+- node coord/ironwhorl-44/fit/verify-live.cjs ใช้ Chrome, Playwright และ pngjs บนเครื่องทำภาพ ตรวจรหัสจริง 328 กรณี เทียบภาพสี่แผ่นกับที่ผ่านแล้ว ไฟล์ตรวจอยู่ใน node_modules/live-* ไม่ส่งเข้าคลัง
+- G6.105 ส่งต่อให้ตรวจรวมโค้ดเกม ยังเหลืออีกสามแมพ เปิดเฉพาะ UPCLASS_IRONWHORL_QUARRY พร้อมต้นทางค่ายกระโจมและที่ราบอัสนีบาต ห้ามเปิดสุสานเรือด้วยงานนี้
+
+## ภาพ สเตตัส และพาสซีฟผ่านแล้ว · ไอเทมผ่านแล้ว · [ชุดสวมผ่านแล้ว](fit/README.md)
 
 G6.105 · Codex จองงานต่อบน codex/ironwhorl-44 เฉพาะภาพลองชุดและตารางของดรอปใน coord/ironwhorl-44/ และสถานะเอกสาร ไม่จองไอดีเกมหรือแก้เซิร์ฟเวอร์
 

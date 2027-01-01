@@ -1590,7 +1590,7 @@ function eclipseSleeve(c,b){
    panel("M6 -24 L12 -24 Q9 6 17 32 L11 37 Q3 5 6 -24Z","#ffe590","#854828",1.8);
    c.restore();
  }
- function stormSleeve(c,b){
+ function stormSleeve(c,b,quarry){
    const s=b.shoulder,e=b.elbow,h=b.hand;
    function panel(d,col,edge="#39202a",width=2.6){
      const shape=new Path2D(d); c.fillStyle=col;c.fill(shape);
@@ -1608,7 +1608,7 @@ function eclipseSleeve(c,b){
    c.scale(Math.max(.9,Math.hypot(e.x-h.x,e.y-h.y)/62),1);
    panel("M9 -24 Q33 -23 60 -17 C69 -15 75 -9 74 1 Q72 14 56 15 Q30 20 12 35 Q4 15 9 -24Z","#ecd2b7");
    panel("M15 -22 Q42 -21 61 -14 Q67 -12 68 -6 L49 1 L56 1 Q31 12 21 22Z","#fff7df",null);
-   panel("M7 -24 L25 -23 Q24 5 29 24 L12 36 Q4 5 7 -24Z","#097a87");
+   panel("M7 -24 L25 -23 Q24 5 29 24 L12 36 Q4 5 7 -24Z",quarry?"#13514c":"#097a87");
    panel("M25 -22 L31 -21 Q27 1 35 20 L28 25 Q21 3 25 -22Z","#fac156","#7b4416",1.7);
    panel("M6 -24 L12 -24 Q9 6 17 32 L11 37 Q3 5 6 -24Z","#ffe590","#854828",1.8);
    c.restore();
@@ -1784,7 +1784,8 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   gear?.windClericBack?.(c,r);
   if(img.customHead)joint(c,r.neck,()=>img.customHead.back(c));
   else if(gear?.headBack)joint(c,r.neck,()=>gear.headBack(c));
-  if (k.cape === "sun") mantle2(c, r, cut2, true, gear?.windClericBack ? 4 : 0);
+  if(gear?.quarryMantle)gear.quarryMantle.back(c,r);
+  else if (k.cape === "sun") mantle2(c, r, cut2, true, gear?.windClericBack ? 4 : 0);
   if(gear?.stormMantle||gear?.eclipseMantle)mantle2(c,r,cut2,false,5);
   if (k.body === "dawn") joint(c, r.chest, () => tunic(c, cut2, true));
   if (k.cape === "wine") joint(c, r.chest, () => {
@@ -1795,7 +1796,7 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   if (k.cape === "moss") cape(c, r);
   if (k.cape === "indigo") cloak(c, r);
   if(gear?.pineCleric)pineSleeve(c,r.left);
-  else if(gear?.stormMantle)stormSleeve(c,r.left);
+  else if(gear?.stormMantle||gear?.quarryMantle)stormSleeve(c,r.left,gear.quarryMantle);
   else if(gear?.eclipseMantle)eclipseSleeve(c,r.left);
   else if(gear?.windClericBack)windSleeve(c,r.left,cut2);
   else if(gear?.arm)gear.arm(c,r,"left");else drawArm(c, img, r, k, "left", cut2);
@@ -1820,11 +1821,12 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   // When the cast crosses the chest, bring only the forearm in front of the book.
   const lifted=gear?.windClericBack && r.cast && r.right.hand.x>r.chest.x-16;
   if(gear?.pineCleric)pineSleeve(c,r.right,lifted?"upper":"both");
-  else if(gear?.stormMantle)stormSleeve(c,r.right);
+  else if(gear?.stormMantle||gear?.quarryMantle)stormSleeve(c,r.right,gear.quarryMantle);
   else if(gear?.eclipseMantle)eclipseSleeve(c,r.right);
   else if(gear?.windClericBack)windSleeve(c,r.right,cut2,lifted);
   else if(gear?.arm)gear.arm(c,r,"right");else drawArm(c, img, r, k, "right", cut2, r.cast ? "upper" : "both");
-  if (k.cape === "sun" && !gear?.eclipseMantle){ if(!gear?.stormMantle)mantle2(c, r, cut2, false, gear?.windClericBack ? 4 : 0);else joint(c,r.chest,()=>{const z=brush(c);z.p("M-13 -80 Q-43 -106 -63 -89 L-82 -68 Q-53 -53 -26 -68Z","#ffe3b2","#3e2630",2.8);z.p("M-14 -82 Q-48 -101 -65 -83 L-74 -73 Q-53 -66 -26 -75Z","#fff9ea","#f1b847",2.4)}); }
+  if(gear?.quarryMantle)gear.quarryMantle.padFront(c,r);
+  else if (k.cape === "sun" && !gear?.eclipseMantle){ if(!gear?.stormMantle)mantle2(c, r, cut2, false, gear?.windClericBack ? 4 : 0);else joint(c,r.chest,()=>{const z=brush(c);z.p("M-13 -80 Q-43 -106 -63 -89 L-82 -68 Q-53 -53 -26 -68Z","#ffe3b2","#3e2630",2.8);z.p("M-14 -82 Q-48 -101 -65 -83 L-74 -73 Q-53 -66 -26 -75Z","#fff9ea","#f1b847",2.4)}); }
   else if (k.cape === "wine") joint(c, r.chest, () => detail(c, img, "scarf", 566, 918, 0.335, 0.325));
   else mantle(c, img, r, k.cape);
   if(!gear?.chest)neck(c, r, k);

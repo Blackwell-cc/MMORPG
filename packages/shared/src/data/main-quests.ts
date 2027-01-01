@@ -8671,8 +8671,8 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "เหมืองเกลียวเหล็ก",
     "recommendedLevel": [
-      32,
-      33
+      36,
+      37
     ],
     "minPlayerLevel": 31,
     "prerequisites": [
@@ -8708,7 +8708,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-ironwhorl-quarry-01-01"
     ],
-    "about": "มีนา · เหมืองเกลียวเหล็ก · ล่าตุ๊กแกหางผา Lv32–33 แล้วตรวจแนวล่า",
+    "about": "มีนา · เหมืองเกลียวเหล็ก · ล่าภูตเศษกลึง Lv36–37 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8718,14 +8718,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "ironwhorl-quarry-01",
-          "typeId": "hollow.mill-shale-gecko.32",
+          "typeId": "hollow.iq-turn.36",
           "typeIds": [
-            "hollow.mill-shale-gecko.32",
-            "hollow.mill-shale-gecko.33"
+            "hollow.iq-turn.36",
+            "hollow.iq-turn.37"
           ],
-          "monsterDataKey": "mill-shale-gecko",
-          "minLevel": 32,
-          "maxLevel": 33,
+          "monsterDataKey": "iq-turn",
+          "minLevel": 36,
+          "maxLevel": 37,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -8789,8 +8789,8 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "เหมืองเกลียวเหล็ก",
     "recommendedLevel": [
-      35,
-      36
+      38,
+      40
     ],
     "minPlayerLevel": 34,
     "prerequisites": [
@@ -8826,7 +8826,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-ironwhorl-quarry-01-02"
     ],
-    "about": "ไค · เหมืองเกลียวเหล็ก · ล่าหุ่นกังหันหมัดไม้ Lv35–36 แล้วตรวจแนวล่า",
+    "about": "ไค · เหมืองเกลียวเหล็ก · ล่ารอกตาโซ่ Lv38–40 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8836,14 +8836,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "ironwhorl-quarry-01",
-          "typeId": "hollow.mill-mill-fist.35",
+          "typeId": "hollow.iq-hook.38",
           "typeIds": [
-            "hollow.mill-mill-fist.35",
-            "hollow.mill-mill-fist.36"
+            "hollow.iq-hook.38",
+            "hollow.iq-hook.39",
+            "hollow.iq-hook.40"
           ],
-          "monsterDataKey": "mill-mill-fist",
-          "minLevel": 35,
-          "maxLevel": 36,
+          "monsterDataKey": "iq-hook",
+          "minLevel": 38,
+          "maxLevel": 40,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -8907,8 +8908,8 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "เหมืองเกลียวเหล็ก",
     "recommendedLevel": [
-      37,
-      37
+      42,
+      44
     ],
     "minPlayerLevel": 36,
     "prerequisites": [
@@ -8944,7 +8945,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-ironwhorl-quarry-01-03"
     ],
-    "about": "ลูน่า · เหมืองเกลียวเหล็ก · ล่าโจรหน้าตอ Lv37 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · เหมืองเกลียวเหล็ก · ล่าเขี้ยวเกลียวบรรพกาล Lv42–44 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8954,13 +8955,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "ironwhorl-quarry-01",
-          "typeId": "hollow.grove-timber-sawyer.37",
+          "typeId": "hollow.iq-spiral.42",
           "typeIds": [
-            "hollow.grove-timber-sawyer.37"
+            "hollow.iq-spiral.42",
+            "hollow.iq-spiral.43",
+            "hollow.iq-spiral.44"
           ],
-          "monsterDataKey": "grove-timber-sawyer",
-          "minLevel": 37,
-          "maxLevel": 37,
+          "monsterDataKey": "iq-spiral",
+          "minLevel": 42,
+          "maxLevel": 44,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -14004,7 +14007,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG73-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าตุ๊กแกหางผา 20 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าภูตเศษกลึง 20 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG73-02",
@@ -14039,7 +14042,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG74-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าหุ่นกังหันหมัดไม้ 25 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่ารอกตาโซ่ 25 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG74-02",
@@ -14074,7 +14077,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG75-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าโจรหน้าตอ 30 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าเขี้ยวเกลียวบรรพกาล 30 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG75-02",
@@ -15394,23 +15397,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-ironwhorl-quarry-01-1": {
     "id": "regional-inspect-ironwhorl-quarry-01-1",
     "mapId": "ironwhorl-quarry-01",
-    "x": 460,
-    "y": 330,
-    "label": "แนวล่าตุ๊กแกหางผา"
+    "x": 5220,
+    "y": 1570,
+    "label": "แนวล่าภูตเศษกลึง"
   },
   "regional-inspect-ironwhorl-quarry-01-2": {
     "id": "regional-inspect-ironwhorl-quarry-01-2",
     "mapId": "ironwhorl-quarry-01",
-    "x": 3580,
-    "y": 3290,
-    "label": "แนวล่าหุ่นกังหันหมัดไม้"
+    "x": 3660,
+    "y": 2090,
+    "label": "แนวล่ารอกตาโซ่"
   },
   "regional-inspect-ironwhorl-quarry-01-3": {
     "id": "regional-inspect-ironwhorl-quarry-01-3",
     "mapId": "ironwhorl-quarry-01",
-    "x": 6660,
-    "y": 1370,
-    "label": "แนวล่าโจรหน้าตอ"
+    "x": 1940,
+    "y": 1450,
+    "label": "แนวล่าเขี้ยวเกลียวบรรพกาล"
   },
   "regional-inspect-spirit-wreck-01-1": {
     "id": "regional-inspect-spirit-wreck-01-1",
@@ -15998,23 +16001,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-ironwhorl-quarry-01-01": {
     "id": "hunt-regional-ironwhorl-quarry-01-01",
     "mapId": "ironwhorl-quarry-01",
-    "x": 460,
-    "y": 330,
-    "label": "ตุ๊กแกหางผา Lv32–33"
+    "x": 5220,
+    "y": 1570,
+    "label": "ภูตเศษกลึง Lv36–37"
   },
   "regional-ironwhorl-quarry-01-02": {
     "id": "hunt-regional-ironwhorl-quarry-01-02",
     "mapId": "ironwhorl-quarry-01",
-    "x": 3580,
-    "y": 3290,
-    "label": "หุ่นกังหันหมัดไม้ Lv35–36"
+    "x": 3660,
+    "y": 2090,
+    "label": "รอกตาโซ่ Lv38–40"
   },
   "regional-ironwhorl-quarry-01-03": {
     "id": "hunt-regional-ironwhorl-quarry-01-03",
     "mapId": "ironwhorl-quarry-01",
-    "x": 6660,
-    "y": 1370,
-    "label": "โจรหน้าตอ Lv37"
+    "x": 1940,
+    "y": 1450,
+    "label": "เขี้ยวเกลียวบรรพกาล Lv42–44"
   },
   "regional-spirit-wreck-01-01": {
     "id": "hunt-regional-spirit-wreck-01-01",

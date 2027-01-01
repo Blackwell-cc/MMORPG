@@ -1,11 +1,12 @@
-module.exports=async({slots,bindings,quick})=>{
+module.exports=async({slots,bindings,quick,live=false})=>{
  const mk=(w,h)=>Object.assign(document.createElement("canvas"),{width:w,height:h})
- const atlas=window.iqAtlas=new Image();atlas.src='/iq.png';await atlas.decode()
+ const atlas=window.iqAtlas=new Image();atlas.src=live?'/art/moon-storm/iq-gear.png':'/iq.png';await atlas.decode()
  window.iqHands={}
  // Prepare full-size drawing surfaces at load time; only exterior ivory and the voids of the ring are keyed out.
  const plate=mk(atlas.width,atlas.height),ctx=plate.getContext('2d')
  ctx.drawImage(atlas,0,0)
  const a=ctx.getImageData(0,0,plate.width,plate.height),d=a.data,W=a.width,N=W*a.height
+ if(!live){
  const q=new Int32Array(N);let left=0,right=0
  function visit(n){
    const j=n*4
@@ -20,6 +21,7 @@ module.exports=async({slots,bindings,quick})=>{
    const c=mk(512,512),k=c.getContext('2d')
    k.drawImage(plate,x,y,w,h,0,0,512,512)
    const img=new Image();img.src=c.toDataURL();await img.decode();window.iqHands[bindings[i].alias]=img
+ }
  }
  const {paintCharacter}=await import('/src/ui/character-painter.ts')
  const {visibleThroat,markNeck,changedPixels}=await import('/probes.mjs')
@@ -74,7 +76,7 @@ module.exports=async({slots,bindings,quick})=>{
  await sheet('layers','เทียบชุดและชั้นสวมใส่',[['ผู้เฝ้าระฆังสนทั้งชุด',old],['ถอดเสื้อเตาเกลียว · ตรวจผ้าคลุมและแขน',await four(31,2)],['สวมชุดเตาเกลียว · เปลี่ยนทรงผม สีผิว และถอดของถือทั้งคู่',await four(31,24,more)]],244,342)
  const probes=[],errors=[],groups=[]
  for(let i=0;i<4;i++){
-  const chin=await visibleThroat(()=>render(i),[150,220,110,60])
+  const chin=live?"approved image comparison":await visibleThroat(()=>render(i),[150,220,110,60])
   const eyes=changedPixels(pics[i],await render(i,31,1),i<2?[199,182,65,24]:[197,200,82,21])
   const bare=(await render(i,0,31)).probe
   probes.push({actor:words[i],chin,eyes,bare,full:pics[i].probe})

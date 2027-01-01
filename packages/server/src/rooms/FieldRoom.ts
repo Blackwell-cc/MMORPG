@@ -400,7 +400,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   private pinched(rt:PlayerRuntime){return this.now<(this.pinchedUntil.get(rt)??0);}
   private readonly monsterRoot=new WeakMap<PlayerRuntime,number>();
   private feetHeld(rt:PlayerRuntime){return this.now<(this.monsterRoot.get(rt)??0);}
-  private readonly grovePush = new WeakMap<PlayerRuntime,{pulse?:boolean;start:number;x:number;y:number;distance:number;ram?:boolean;fin?:boolean}>();
+  private readonly hookReady = new WeakMap<PlayerRuntime,number>();
+  private readonly grovePush = new WeakMap<PlayerRuntime,{hook?:number;pulse?:boolean;start:number;x:number;y:number;distance:number;ram?:boolean;fin?:boolean}>();
   private readonly monsterSlow = new WeakMap<PlayerRuntime,{until:number;factor:number}>();
   private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
   protected readonly monsterBrains = new Map<string, MonsterBrain>();
@@ -2607,7 +2608,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (shieldDef) {
       const extra = s.shield > 0 ? rt.growth.fractions.take("break",damage,bonus?.break ?? 0) : 0;
       // (G3.10) ดาเมจแบ่งลงโล่กับเลือด: ตัวคูณโล่ของมอน (เสียหลัก > 1) เพิ่มแค่ส่วนที่ลงโล่ ไม่ล้นเป็นดาเมจเลือด · ตั้งการ์ด (< 1) ลดทั้งฮิตแบบเดิม
-      const guard = s.shield > 0 ? m.shieldFactor(h.at) : 1;
+      const guard = s.shield > 0 ? m.shieldFactor(h.at,rt.state) : 1;
       const shieldDamage = m.absorbShell(guard < 1 ? Math.round(damage*guard) : damage);
       const r = applyShieldHit({ hp: s.hp, shield: s.shield, stunUntil: s.stunUntil }, shieldDef, shieldDamage, h.at,
         Math.max(0, guard - 1) + (h.move.moveId === "warrior.bash" && h.cast.tier ? B.bash.breakPct / 100 : 0) + extra / Math.max(1,damage),
@@ -3401,8 +3402,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if(dashed || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId,this.now) || this.now-gust.start>(gust.pulse?500:350)){
         this.grovePush.delete(rt);
       }else{
-        const t=Math.min(1,(this.now-gust.start)/(gust.pulse||gust.fin?370:gust.ram?240:180));
-        const distance=gust.pulse?72*t:gust.fin?88*t:gust.ram?86.4*t*(2-t):54*t;
+        const t=Math.min(1,(this.now-gust.start)/(gust.hook!==undefined?200:gust.pulse||gust.fin?370:gust.ram?240:180));
+        const distance=gust.hook!==undefined?gust.hook*t:gust.pulse?72*t:gust.fin?88*t:gust.ram?86.4*t*(2-t):54*t;
         // Stop at the first obstacle, even on a long server tick.
         while(gust.distance<distance){
           const step=Math.min(3,distance-gust.distance);
@@ -3875,6 +3876,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   resolveMonsterAttack(m: MonsterBrain, attack: PendingAttack) {
     const beat = attack.move.beats[attack.ringPass??0];
     if (!beat) return;
+    if(m.def.codexKey==="iq-cart"){
+      const sid=attack.cartContact,rt=sid && this.runtimes.get(sid);
+      if(sid && rt && this.isHittablePlayer(rt) && distance(m.state,rt.state)<=beat.reach &&
+         lineOfSight(this.cfg.sight,m.state,rt.state))this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
+      return;
+    }
     if (attack.area) {
       const area = attack.area;
       const other=attack.move.moveId==="glasswing.cross" && area.shape==="rect"?crossOther(area):undefined;
@@ -3900,7 +3907,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
-        if(/^(wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
+        if(/^(iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
           const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
           const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
           const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
@@ -3912,6 +3919,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
+        if(area.shape==="cone" && m.def.codexKey?.startsWith("iq-") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
         if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius) && (!m.def.typeId.startsWith("hollow.") || lineOfSight(this.cfg.sight,m.state,rt.state))) this.hitPlayer(sid, rt, attack, beat.damage, m.state, m.def.codexKey, m);
       }
       return;
@@ -3970,6 +3978,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
+    if(sourceKey==="iq-hook" && (this.hookReady.get(rt)??0)<=this.now){
+      this.hookReady.set(rt,this.now+3000);
+      const angle=Math.atan2(from.y-p.y,from.x-p.x);
+      this.grovePush.set(rt,{start:this.now,x:Math.cos(angle),y:Math.sin(angle),distance:0,hook:clamp(distance(p,from)-53,0,48)});
+    }
     if(sourceKey==="mm-moon-lotus"||sourceKey==="tp-jaw"){
       this.monsterRoot.set(rt,Math.max(this.monsterRoot.get(rt)??0,this.now+(sourceKey==="tp-jaw"?650:1200)));
     }
