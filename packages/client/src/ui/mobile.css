@@ -1005,6 +1005,10 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .tp-portrait .ua-cover{aspect-ratio:auto!important;height:96px!important}
 /* รายละเอียดสกิล Novice และปุ่มหน้าเส้นทางอาชีพ */
 .touch-ui .skw-detail>.skw-status:not(#x):not(#y){inset:auto!important;transform:none;height:auto!important}
+/* (G15.72) อัปสกิลไม่สำเร็จ: เหตุผลลอยเหนือปุ่ม เห็นโดยไม่ต้องเลื่อน · จอเตี้ย ปุ่มยืนยันขึ้นสองบรรทัดแทนตัดท้าย */
+.touch-ui .skw-detail>.skw-tip.failed:not(#x):not(#y){position:sticky!important;bottom:100px!important;z-index:4;padding:3px 8px;border:1px solid #d6ae66;border-radius:8px;background:#123b37;color:#ffc79b;text-align:center}
+.tp-short .skw-detail>.skw-tip.failed:not(#x):not(#y){bottom:54px!important}
+.tp-short .skw-detail>.skw-confirm{white-space:normal;line-height:17px;text-wrap:balance}
 .touch-ui .wc-sheet :is(footer,.wc-choose,.cp-choose,.cp-map,.ac-map,.wc-map) button{min-height:44px;min-width:44px}
 .touch-ui .wc-sheet header button{min-width:44px;min-height:44px}
 .touch-ui .tdlg .v71-key{display:none}

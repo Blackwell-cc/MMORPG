@@ -5,6 +5,7 @@ import { test, before, after, afterEach, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type PartyInvitesEvent, type PartyResult, type PartySnapshot } from "@upclass/shared";
+import { PARTY_SHARE } from "@upclass/shared/data/party.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
@@ -233,4 +234,26 @@ test("(G11.62 G11.63) ห้องจริง: ขอเข้าร่วม�
   assert.equal(getPartyService().partyIdOf(stateOf(other).id), undefined);
   await until(() => wa.snaps.at(-1)!.party!.members.some((m) => m.name === "Rogue"), "หัวหน้าเห็นตัวใหม่");
   assert.deepEqual(wa.snaps.at(-1)!.party!.members.map((m) => m.name), ["Mali", "Rin", "Rogue"]);
+});
+
+test("G11.117 ห้องจริง: เพื่อนที่ยืนไกลเกินระยะไม่ได้ EXP และไม่แย่งโอกาสดรอป · คนตีได้เต็มเหมือนเล่นคนเดียว", async () => {
+  const { room, a, b, idA } = await partyOfTwo("far");
+  const mate = room.state.players.get(b.sessionId)!;
+  mate.x = 1100 + PARTY_SHARE.reach + 1;
+  for (let i = 0; i < 5; i++) await basicHit(room, a);
+  await until(() => a.rewards.length === 1, "A ได้รางวัล");
+  room.advance(300);
+  assert.equal(a.rewards[0]!.expGained, 12);
+  assert.equal(b.rewards.length, 0);
+  assert.ok([...room.state.drops.values()].every((d) => d.priorityOwnerId === idA));
+});
+
+test("G11.117 ห้องจริง: เลเวลห่าง 15 ขึ้นไป ยืนข้างกันก็ไม่ได้ EXP จากเพื่อน", async () => {
+  const { room, a, b } = await partyOfTwo("gap");
+  room.state.players.get(b.sessionId)!.level = room.state.players.get(a.sessionId)!.level + 15;
+  for (let i = 0; i < 5; i++) await basicHit(room, a);
+  await until(() => a.rewards.length === 1, "A ได้รางวัล");
+  room.advance(300);
+  assert.equal(a.rewards[0]!.expGained, 12);
+  assert.equal(b.rewards.length, 0);
 });

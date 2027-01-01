@@ -7,7 +7,7 @@ import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
 import { MailboxLedger, MailBagFull } from "./mailbox-ledger.ts";
 import { MarketLedger } from "./market-ledger.ts";
-import { BOOST_KINDS, boostId, withPack } from "@upclass/shared/boosts.ts";
+import { BOOST_KINDS, boostId } from "@upclass/shared/boosts.ts";
 import { BagLedger } from "../bag/bag-ledger.ts";
 import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
@@ -58,7 +58,8 @@ import {
 } from "@upclass/shared";
 import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { noviceClassOf, novicePlanCost, noviceStats } from "@upclass/shared/rules/novice.ts";
-import { bagCapacity, bagWeight, bagWeightOk, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { bagCapacity, bagWeight, bagWeightOk, boostedCapacity, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { carryBonusPct } from "./carry-bonus.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 /** (G7.105) Receipt of the one-time Novice starter sword and shield grant. */
@@ -2074,7 +2075,7 @@ class SqliteSaveBackend implements SaveBackend {
     const novice = noviceModeOn();
     const own = novice ? noviceStats(added, job).str : effectiveStats(added).str;
     const limit = bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? job : "warrior").stats.str);
-    return this.boosts.active(playerId,"pack") ? withPack(limit) : limit;
+    return boostedCapacity(limit, this.boosts.active(playerId,"pack"), carryBonusPct(playerId));
   }
 
   /** บรรทัดแรกที่ใส่แล้วเกินความจุ · undefined = ใส่ได้ทั้งหมด */

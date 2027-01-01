@@ -194,6 +194,9 @@ export function pickDrop(table: readonly DropChance[], rng: Rng): DropChance | u
   return pick;
 }
 
+/** โคลเวอร์นำโชค (Codex boosts.ts: โอกาสดรอป ×1.5) */
+export const DROP_BOOST = 1.5;
+
 /**
  * สุ่มของดรอปของมอน 1 ตัว: แถวที่ชนะตามตารางเดิม (pickDrop) แล้วเก็บไว้ตามอัตราของกลุ่ม (G6.109 data/drop-rate.ts)
  * level = เลเวลมอนตัวนี้ (เพดานอุปกรณ์) · base = ตารางเต็มของมอน เมื่อ table ถูกคูณส่วนแบ่งปาร์ตี้มาแล้ว
@@ -201,12 +204,14 @@ export function pickDrop(table: readonly DropChance[], rng: Rng): DropChance | u
  * จำนวน 1 เสมอ (min/max ในตารางไม่ใช้แล้ว ตารางของ Codex ไม่แก้)
  * ปาร์ตี้แบบของใครของมัน: สมาชิกแต่ละคนเรียกครั้งละตัว จึงได้คนละไม่เกิน 1 ชิ้นต่อมอน
  */
-export function rollDrops(table: readonly DropChance[], rng: Rng, level: number | undefined, base = table, boosted = false): DropSpec[] {
+export function rollDrops(table: readonly DropChance[], rng: Rng, level: number | undefined, base = table, boosted: boolean | number = false): DropSpec[] {
+  // (G11.118) ตัวเลข = ตัวคูณโอกาสรวม (โคลเวอร์ 1.5 · บัฟปาร์ตี้ 1.05) · true = โคลเวอร์อย่างเดียว
+  const rate = boosted === true ? DROP_BOOST : Number(boosted);
   // Apply after pool/gear limits. Keep relative odds and the one-drop rule.
-  if (boosted) {
+  if (rate > 1) {
     const odds = dropOdds(table, level, base);
     const total = [...odds.values()].reduce((sum,p)=>sum+p,0);
-    let n = rng() * Math.max(total, 1 / 1.5);
+    let n = rng() * Math.max(total, 1 / rate);
     for (const [itemTypeId,p] of odds) {
       n -= p;
       if (n < 0) return [{itemTypeId,qty:1}];

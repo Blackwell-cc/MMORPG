@@ -4,7 +4,8 @@
 // ติดตามสมาชิก: เซิร์ฟเวอร์จำว่าใครติดตามใคร (โชว์ป้ายให้เพื่อน) เครื่องเราเดินตามเองด้วยระบบเดินตามคลิก (เซิร์ฟเวอร์ตรวจการเดินตามปกติ)
 //   ขยับเอง (WASD คลิกขวา) = หยุดติดตาม · เป้าหมายไปพื้นที่อื่น = หยุดเอง (ติดตามข้ามพื้นที่รอตัดสิน G11.10)
 import type { PartyAction, PartyEvent, PartyInviteView, PartyInvitesEvent, PartyResult, PartySnapshot, PartyView } from "@upclass/shared";
-import { PARTY, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
+import { PARTY, partyBonus, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
+import { setPartyCarry } from "../logic/bag-room.ts";
 import { expModeName, lootModeName, memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, seatsTaken, type MemberRow, type Vec } from "../logic/party.ts";
 import { FRIENDS_TH } from "../logic/friends.ts";
 import type { GameLink } from "../net/link.ts";
@@ -14,6 +15,8 @@ import type { HudView } from "../view/renderer.ts";
 export interface PartyHost {
   readonly link: GameLink;
   readonly hud: HudView;
+  /** (G11.118) ความจุกระเป๋าเปลี่ยน: วาดกระเป๋าใหม่ */
+  refreshBag?(): void;
   /** แม่ของหน้าต่าง DOM (กล่องของ canvas) */
   readonly host: HTMLElement;
   newRequestId(): string;
@@ -107,6 +110,8 @@ export class PartyControl {
 
   onSnapshot(e: PartySnapshot): void {
     this.view = e.party ?? null;
+    // (G11.118) ครบ 4 คน: กระเป๋าจุเพิ่ม ทุกหน้าต่างอ่านความจุจาก bag-room.ts
+    if (setPartyCarry(partyBonus(this.view?.members.filter((m) => m.online).length ?? 0).carryPct)) this.host.refreshBag?.();
     if (!this.view) this.menu.close();
     this.refresh(true);
   }

@@ -31,6 +31,8 @@ export class SkillResetButton {
   private readonly no: HTMLButtonElement;
   /** กล่องที่เปิดอยู่ถามอะไร · คำตอบ "ตกลง" ทำตามที่ถามไว้เท่านั้น */
   private asks: "reset" | "go" = "reset";
+  /** ปุ่มนี้ส่งคำขอรีเซ็ตไปแล้ว · (G15.72) รอผลอัปสกิลอยู่ ปุ่มไม่บอกว่ากำลังรีเซ็ต */
+  private sent = false;
 
   constructor(private readonly button: HTMLButtonElement, frame: HTMLElement, private readonly deps: SkillResetDeps) {
     const [, , fw, fh] = W.frame;
@@ -82,7 +84,10 @@ export class SkillResetButton {
         this.deps.go();
         return;
       }
-      if (resetBlock(s) === undefined) this.deps.send();
+      if (resetBlock(s) === undefined) {
+        this.sent = true;
+        if (!this.deps.send()) this.sent = false;
+      }
       this.render();
       this.refocus();
     };
@@ -108,11 +113,12 @@ export class SkillResetButton {
     }
     const s = this.deps.state();
     const block = resetBlock(s);
-    this.button.textContent = block === "pending" ? TH.skills.resetPoints.sending : TH.skills.resetPoints.label;
+    if (!s.pending) this.sent = false;
+    this.button.textContent = block === "pending" && this.sent ? TH.skills.resetPoints.sending : TH.skills.resetPoints.label;
     const off = block !== undefined && block !== "far";
     this.button.setAttribute("aria-disabled", String(off));
     this.button.classList.toggle("skr-off", off);
-    if (!this.tip.hidden) this.tip.textContent = resetTipLines(s).join("\n");
+    if (!this.tip.hidden) this.tip.textContent = this.tipText(s);
     // ข้อมูลเปลี่ยนจนรีเซ็ตไม่ได้ระหว่างถาม (เช่น ตั๋วหมด) = ปิดกล่อง
     if (this.asking && block !== (this.asks === "go" ? "far" : undefined)) this.closeDialog(true);
   }
@@ -131,8 +137,12 @@ export class SkillResetButton {
     this.ask();
   }
 
+  private tipText(s: ResetState): string {
+    return resetTipLines(s, this.sent ? undefined : TH.skills.sending).join("\n");
+  }
+
   private showTip(): void {
-    this.tip.textContent = resetTipLines(this.deps.state()).join("\n");
+    this.tip.textContent = this.tipText(this.deps.state());
     this.tip.hidden = false;
   }
 

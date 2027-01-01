@@ -74,13 +74,13 @@ export function resetCostLine(s: ResetState): string {
 }
 
 /** ข้อความตอนชี้ปุ่ม: กติกา + สถานะตอนนี้ + เหตุที่กดไม่ได้ (ถ้ามี) */
-export function resetTipLines(s: ResetState): string[] {
+export function resetTipLines(s: ResetState, waiting: string = TH.skills.resetPoints.sending): string[] {
   const R = TH.skills.resetPoints;
   const lines = [R.hint(SKILL_RESET.freeUntilLevel), resetCostLine(s)];
   const block = resetBlock(s);
   if (block === "nothing") lines.push(R.nothing);
   else if (block === "offline") lines.push(R.offline);
-  else if (block === "pending") lines.push(R.sending);
+  else if (block === "pending") lines.push(waiting);
   else if (block === undefined || block === "far") lines.push(R.refund(s.refund));
   return lines;
 }

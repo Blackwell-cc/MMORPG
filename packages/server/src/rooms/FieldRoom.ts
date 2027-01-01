@@ -2945,12 +2945,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     for (const owner of this.runtimes.values()) if (owner.markFocus?.id === m.id) resetMark(owner);
 
     // (G7.21 · G11.3) ของตก: สิทธิ์ต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = คนทำดาเมจมากสุด
-    const partyOf = this.party?.killPartyOf() ?? (() => undefined);
+    const partyOf = this.party?.killPartyOf({ ...at, hitBy: m.damageBy }) ?? (() => undefined);
     const meadowTrial = classTrialOn() && this.state.mapId === "meadow-01" && m.def.codexKey && MEADOW_DROPS[m.def.codexKey];
     const jobPool = meadowTrial ? openingJobExp(m.def.exp) : jobExpFromBaseExp(m.def.exp);
     const jobShare = new Map(splitKillExp(jobPool, shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
     const monsterLevel = m.def.level ?? 1;
-    const rolled = planKillDrops({ boosted: id=>!!getServices().boosts?.active(id,"drop"), dropPct: (id) => levelGap(this.runtimeByPlayerId(id)?.state.level ?? monsterLevel, monsterLevel).drop, table: fieldDrops(this.fieldLayout.id,m.def), level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
+    const rolled = planKillDrops({ boosted: id=>!!getServices().boosts?.active(id,"drop"), bonusPct: (id) => this.party?.bonusOf(id).dropPct ?? 0, dropPct: (id) => levelGap(this.runtimeByPlayerId(id)?.state.level ?? monsterLevel, monsterLevel).drop, table: fieldDrops(this.fieldLayout.id,m.def), level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     /**
      * (G10.27) เยลลี่ธรรมดาที่เป็นของผู้เล่นคนนี้คนเดียวในการตายครั้งนี้ (ลำดับใน rolled)
      * กองที่สมาชิกปาร์ตี้คนอื่นเก็บได้ด้วย (ใครเก็บก่อนได้ก่อน) ไม่นับ จึงไม่ถูกเปลี่ยนเป็นของบทสอนส่วนตัว (ตรงกับ Codex PR #5)

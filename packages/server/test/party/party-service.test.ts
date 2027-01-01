@@ -701,3 +701,28 @@ test("G11.115 ส่วนแบ่งนับเฉพาะคนที่ห
   const killers = s.service.killPartyOf((id) => here.has(id))("a")!;
   assert.deepEqual([...killers.eligible].sort(), ["a", "b", "e"]);
 });
+
+test("G11.118 บัฟนับเฉพาะสมาชิกที่ออนไลน์ ไม่ว่าอยู่แมพไหน · ออฟไลน์เกินเวลาย้ายแมพแล้วบัฟหาย กลับมาได้คืน", () => {
+  const s = setup();
+  for (const id of ["a", "b", "c"]) s.town.join(id, id.toUpperCase());
+  for (const id of ["d", "e"]) s.field.join(id, id.toUpperCase());
+  assert.deepEqual(s.service.bonusOf("a"), { carryPct: 0, dropPct: 0 }, "ไม่มีปาร์ตี้");
+  const pairUp = (room: FakeRoom, id: string) => {
+    assert.equal(s.ask(s.town, "a", "invite", { targetId: id }).ok, true);
+    assert.equal(s.ask(room, id, "answer", { inviteId: s.service.invitesFor(id)[0]!.inviteId, accept: true }).ok, true);
+  };
+  pairUp(s.town, "b");
+  pairUp(s.town, "c");
+  assert.deepEqual(s.service.bonusOf("a"), { carryPct: 0, dropPct: 0 });
+  pairUp(s.field, "d");
+  assert.deepEqual(s.service.bonusOf("d"), { carryPct: 5, dropPct: 0 });
+  pairUp(s.field, "e");
+  assert.deepEqual(s.service.bonusOf("a"), { carryPct: 5, dropPct: 5 });
+  s.field.seatOf("e").disconnected = true;
+  s.clock.t += PARTY.travelGraceMs + 1;
+  s.service.pump();
+  assert.deepEqual(s.service.bonusOf("a"), { carryPct: 5, dropPct: 0 });
+  s.field.seatOf("e").disconnected = false;
+  s.service.pump();
+  assert.deepEqual(s.service.bonusOf("a"), { carryPct: 5, dropPct: 5 });
+});
