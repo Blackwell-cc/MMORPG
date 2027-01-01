@@ -65,10 +65,15 @@ function piece(c,sheet,i,name,p,x,y,z=1,a=0,sx=1){
   c.scale(z*sx,z);c.translate(-x,-y);c.clip(masks[i][name]);c.drawImage(sheet[i],0,0)
  })
 }
+// Closed silhouettes measured in wrist space. Fit the back view to the
+// 74 x 80 idle glove once, leaving only finger extension to vary mid-cast.
+const gloveWidth=74/52.8,gloveHeight=80/49
 // Near hand seen from the back. Curl the outer finger joints under the
 // stone knuckles until the shoulder has driven the punch forward.
 function stormGlove(c,hand,spread){
  pivot(c,hand,hand.a,()=>{
+  c.translate(-10,3)
+  c.scale(gloveWidth,gloveHeight)
   const dark="#170e1b",gold=grad(c,0,-18,0,19,"#ffdfa4","#db8a35","#823f24","#ffc362")
   const rock=grad(c,0,-23,0,23,"#997e87","#4b3541","#302331","#1e1422")
   const leather=grad(c,0,-21,0,23,"#87533c","#50302a","#241521")
@@ -352,21 +357,7 @@ export function createRig(sheets,base){
   // Main and off hand have independent equipment sockets, including an empty grip.
   const weapon=slot("main"),focus=slot("off")
   if(hands.main){
-   if(weapon&&i&&r.cast?.guard!==undefined){
-    // Keep the knuckles upright as the view changes from side to front.
-    const g=r.cast.guard,h=right.hand
-    // Match the projected width and centre at the edge-on view. Only one
-    // set of knuckles and one lightning mark should be visible per frame.
-    if(g<.5)cut(1,"wand",h,113-25*g,258,.96-.53*g,h.a+7+g*12)
-    else{
-     c.save()
-     c.translate(h.x,h.y)
-     const size=1+.15*(1-g)
-     c.scale(size,size)
-     stormGlove(c,{x:0,y:0,a:h.a},r.cast.spread)
-     c.restore()
-    }
-   }
+   if(weapon&&i&&r.cast?.guard>=.5)stormGlove(c,right.hand,r.cast.spread)
    else if(weapon)cut(1,"wand",right.hand,113,258,.96,right.hand.a+7)
    else{
     // One grip-local axis for the ferrules, shaft, crystal and end cap.
