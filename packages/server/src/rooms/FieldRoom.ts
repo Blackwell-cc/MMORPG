@@ -309,6 +309,8 @@ interface ThrustRun {
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
+  /** Original learned skill when a class reuses another move for damage calculation. */
+  sourceSkillId?: string;
   pathTask?:()=>void;
   executeNight?:number;
   knife?: { victims:Map<string, number>; primary?:string; spawn?:number; bonus?:number; aim:Point };
@@ -2681,7 +2683,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if (m instanceof DuelTarget) this.sendPlayerHit(m.id,m.defender,rt.state,undefined,hit);
     else {
-      this.sendMonsterHit(rt,m,hit);
+      this.sendMonsterHit(rt,m,hit,h.sourceSkillId??h.move.moveId);
       if(pathRoll)Path.contact(this,rt,m,h,hit,killed);
     }
     if (hit.damage && h.move.moveId === "warrior.thrust" && h.cast.tier === 2 && ++h.cast.contacts === B.thrust.contacts) this.restoreMp(rt, B.thrust.mp);
@@ -3816,7 +3818,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   /** ผลฮิตบนมอน · ฆ่า = ทุกคนที่ยังเห็นมอนตัวนั้น (มอนใกล้ตัวเปิด: อยู่ในมุมมอง · ปิด: ทุกคนมีมอนในสถานะ จึงได้ทุกคน) */
-  protected sendMonsterHit(rt: PlayerRuntime, m: MonsterBrain, hit: HitEvent): void {
+  protected sendMonsterHit(rt: PlayerRuntime, m: MonsterBrain, hit: HitEvent, _moveId?: string): void {
     const near = this.near;
     if (hit.killed && !near) {
       this.broadcast(S2C.hit, hit);

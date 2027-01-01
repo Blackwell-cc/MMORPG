@@ -184,6 +184,7 @@ import { UpdateControl } from "../ui/update-notice.ts";
 import { dummyClickCounts, dummyMeterView } from "../logic/dummy-meter.ts";
 import { PAGE_AUDIO, silentByChoice } from "../logic/page-audio.ts";
 import { soundSettings } from "../logic/sound-settings.ts";
+import {CLASS_POWER_ID} from "@upclass/shared/data/class-power-quest.ts";
 import { TOWN_DUMMY, isTownDummy, nearDummy, type DummyRound } from "@upclass/shared/data/town-dummy.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
@@ -3492,6 +3493,7 @@ export class FieldScene extends Phaser.Scene {
   private huntTried=false;
   /** มอนที่เควสในกล่องให้ล่าตอนนี้บนแมพนี้: บทสอนของมีนาก่อน ไม่งั้นเควสหลักหรือเควสภูมิภาคที่ตามอยู่ */
   private trackedHunt() {
+    if(this.mainQuest?.view?.questId===CLASS_POWER_ID)return questHunt(this.mainQuest.view,this.mapId);
     return this.tutorial?.active?tutorialHunt(this.tutorial.flow.event,this.mapId):questHunt(this.mainQuest?.view,this.mapId);
   }
   /** (G12.31) ถึงจุดล่า หรือโดนมอนตีตอนใกล้ถึง (ในวง QUEST_HUNT_NEAR) = เปิด AUTO ให้ทำเควสนั้น */
@@ -3565,6 +3567,7 @@ export class FieldScene extends Phaser.Scene {
       if (classLine && line.questId === NEXT_CHOOSE_CLASS) return out;
       return [...out, withGuide(line, this.mainQuest?.guide)];
     }
+    if(this.mainQuest?.view?.questId===CLASS_POWER_ID&&this.mainQuest.line)out.push(withGuide(this.mainQuest.line,this.mainQuest.guide));
     const line = t.questLine;
     if (line && this.canMeetClerk) return [...out, withGuide({ ...line, objective: handWords("กด E คุยกับมีนาเพื่อรับเควส", "แตะปุ่มคุยเพื่อรับเควสจากมีนา") }, this.meetClerk)];
     return [...out, ...(line ? [withGuide(line, t.guide)] : [])]; // ถึง Lv 10 ทั้งที่ยังไม่ทำเควสแรก: เห็นทั้งสองเควส
