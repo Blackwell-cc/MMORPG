@@ -19,7 +19,7 @@ import { MonsterBrain, type MonsterHost } from "./monsters.ts";
 
 const minute = 60000;
 export const clearings = OAK_FIELD.homes;
-type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
+type Visit = { id:string; site:number; spot?:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; lastSite?:number; visit?:Visit };
 export interface OakStore {
   read(guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean): Calendar | undefined;
@@ -37,9 +37,16 @@ export class OakCalendar {
     if(hornet && (guardian||boar||queen||dewdrop))throw Error("Glasswing requires its own calendar");
     if(dewdrop && (boar||queen||guardian))throw Error("Dewdrop requires its own calendar");
     if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
-    this.data=store?.read(guardian,queen,boar,dewdrop,hornet,pine) ?? {next:0,rolls:0};
+    const saved=store?.read(guardian,queen,boar,dewdrop,hornet,pine) ?? {next:0,rolls:0};
+    if(saved.visit?.spot!==undefined){
+      const {spot,...visit}=saved.visit;
+      saved.visit={...visit,site:spot};
+    }
+    this.data=saved;
   }
-  private persist(value:Calendar){
+  // (G6.200 แชมป์) รุ่นก่อนหน้ารู้จักบอสรองจุดเดียว (site 0) · เก็บจุดจริงใน spot เพื่อให้ถอยรุ่นได้โดยห้องไม่ล้ม
+  private persist(data:Calendar){
+    const value=this.hourly && data.visit ? {...data,visit:{...data.visit,site:0,spot:data.visit.site}} : data;
     this.store?.write(value,this.guardian,this.queen,this.boar,this.dewdrop,this.hornet,this.pine);
   }
   get homes():readonly Point[]{return this.boss.homes;}

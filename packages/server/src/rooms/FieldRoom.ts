@@ -8,7 +8,7 @@ import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
 import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, type OakCalendar } from "./oakheart.ts";
-import { BOSS_ARENA } from "@upclass/shared/data/field-bosses.ts";
+import { BOSS_ARENA, hitFromMonster } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
 import { PINE_OPEN, PINE_ID, PINE_LOOT } from "@upclass/shared/data/twinpine.ts";
@@ -4018,7 +4018,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if(sourceKey==="wr-silk" || sourceKey==="grove-goldfish-bell" || sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
     if(sourceKey==="camp-pollen-maw" || sourceKey==="mill-samara-scorpion")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
-    const {guarded,amount,absorbed}=this.defend(rt,by?.def.boss ? damage*2 : damage,p.hp);
+    const {guarded,amount,absorbed}=this.defend(rt,hitFromMonster(damage,by?.def.typeId),p.hp);
     const dealt = Math.min(amount - absorbed, p.hp);
     p.hp -= dealt;
     rt.lastDamagedAt = this.now;

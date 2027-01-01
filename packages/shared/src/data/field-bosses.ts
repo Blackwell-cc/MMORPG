@@ -27,22 +27,26 @@ export interface FieldBossDef {
   open: boolean;
   /** (G11.123) เกิดใหม่ตามเวลาแน่นอน (ms หลังล้ม) · ไม่ใส่ = สุ่มเกิด ใบปราบบอสของกิลด์จึงไม่นับเป็นเหตุให้ออกใบ */
   everyMs?: number;
+  /** (G6.198 เจ้าของเลือก 1 ม.ค. 2027) ดาเมจที่บอสตีผู้เล่น เป็น % ของเลขในท่า ก่อนหักป้องกัน · ไม่ใส่ = 100 */
+  hitPct?: number;
 }
 
 /** บอสเล็งคน และให้รางวัลคน ที่ห่างกลางลานไม่เกินนี้ */
 export const BOSS_ARENA = 800;
+/** (G6.198) บอสรองรายชั่วโมงตีแรงขึ้นครึ่งหนึ่ง · บอสใหญ่คงเดิม เพราะท่าแรงสุดล้มคนเลเวลใกล้กันในครั้งเดียวอยู่แล้ว */
+const MINI_HIT_PCT = 150;
 
 export const PINE_FIELD:FieldBossDef={
   type:PINE_BOSS,mapId:"forest-stairs-01",homes:[{x:660,y:1180},{x:3860,y:600},{x:4320,y:2500},{x:1600,y:1240},{x:4220,y:1480}],defense:PINE_COMBAT.defense,
-  loot:PINE_LOOT,body:{rx:127,ry:133,up:137},fallMs:1150,open:PINE_OPEN,everyMs:PINE_COMBAT.respawnMs,
+  loot:PINE_LOOT,body:{rx:127,ry:133,up:137},fallMs:1150,open:PINE_OPEN,everyMs:PINE_COMBAT.respawnMs,hitPct:MINI_HIT_PCT,
 };
 export const WASP_FIELD:FieldBossDef={
   type:WASP_BOSS,mapId:"hollowwood-01",homes:[{x:760,y:2080},{x:4640,y:940},{x:2080,y:3640},{x:5020,y:2200},{x:5120,y:3780}],defense:WASP_COMBAT.defense,
-  loot:WASP_LOOT,body:{rx:82,ry:74,up:92},fallMs:1100,open:WASP_OPEN,everyMs:WASP_COMBAT.respawnMs,
+  loot:WASP_LOOT,body:{rx:82,ry:74,up:92},fallMs:1100,open:WASP_OPEN,everyMs:WASP_COMBAT.respawnMs,hitPct:MINI_HIT_PCT,
 };
 export const DEW_FIELD: FieldBossDef = {
   type: DEW_BOSS, mapId:"meadow-01", homes:[{x:4040,y:760},{x:2680,y:3580},{x:2580,y:500},{x:5500,y:1040},{x:5280,y:2220}], defense: DEW_COMBAT.defense,
-  loot: DEW_LOOT, body:{rx:69,ry:58,up:55}, fallMs:1100, open:DEW_OPEN, everyMs:DEW_COMBAT.respawnMs,
+  loot: DEW_LOOT, body:{rx:69,ry:58,up:55}, fallMs:1100, open:DEW_OPEN, everyMs:DEW_COMBAT.respawnMs, hitPct:MINI_HIT_PCT,
 };
 export const OAK_FIELD: FieldBossDef = {
   type: OAK_BOSS, mapId: "meadow-01", homes: [{ x: 895, y: 1830 }, { x: 1120, y: 2140 }, { x: 1330, y: 1640 }],
@@ -74,3 +78,7 @@ export function onBossBody(id: string, dx: number, dy: number): boolean {
 export const isFieldBoss = (typeId: string): boolean => BY_ID.has(typeId) || !!MONSTER_TYPES[typeId]?.boss;
 /** รหัสบอสที่เปิดแล้วของแมพนี้ (บอสเกิดนาน ๆ ครั้ง หน้าตั้งค่า AUTO ต้องมีให้ติ๊กแม้ตอนนี้ไม่อยู่) */
 export const bossTypesOf = (mapId: string): string[] => FIELD_BOSSES.filter((b) => b.open && b.mapId === mapId).map((b) => b.type.typeId);
+
+const HIT_PCT: ReadonlyMap<string, number> = new Map(FIELD_BOSSES.map((b) => [b.type.typeId, b.hitPct ?? 100]));
+/** (G6.198) ดาเมจที่ผู้เล่นจะโดนจากมอนตัวนี้ ก่อนหักป้องกัน · มอนทั่วไปและบอสใหญ่ = เท่าเลขในท่า */
+export const hitFromMonster = (damage: number, typeId?: string): number => damage * (HIT_PCT.get(typeId ?? "") ?? 100) / 100;

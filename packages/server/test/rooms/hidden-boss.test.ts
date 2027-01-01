@@ -76,6 +76,12 @@ test("Three independent hourly clocks survive SQLite restart, even while the Que
     });
     await services.save.close();
     services=open();
+    // (G6.200) รุ่นก่อนหน้าอ่าน site ตรง ๆ และมีจุดเดียว: เซฟต้องเป็น 0 เสมอ จุดจริงอยู่ใน spot
+    for(const pick of [[true,false,false],[false,true,false],[false,false,true]] as const){
+      const raw=services.oak!.read(false,false,false,...pick)!.visit!;
+      assert.equal(raw.site,0);
+      assert.equal(raw.spot,3);
+    }
     for(const [i,f] of factories.entries()){
       const c=f(services);
       c.tickHourly(now+3*hour,()=>0);
@@ -84,13 +90,15 @@ test("Three independent hourly clocks survive SQLite restart, even while the Que
   }finally{await services.save.close();rmSync(dir,{recursive:true,force:true});}
 });
 
-test("Every field boss doubles damage once before defense, normal mobs unchanged",()=>{
+// (G6.198 เจ้าของเลือก 1 ม.ค. 2027) บอสรองรายชั่วโมง ×1.5 · บอสใหญ่และมอนทั่วไปเท่าเลขในท่า
+test("Hourly mini bosses hit 1.5x once before defense, big bosses and normal mobs unchanged",()=>{
   const stop=new Error("reached defense");
-  for(const def of [SLIME_LEAF,...FIELD_BOSSES.map(b=>b.type)]){
+  assert.equal(FIELD_BOSSES.filter(b=>b.everyMs).length,3);
+  for(const [def,want] of [[SLIME_LEAF,31],...FIELD_BOSSES.map(b=>[b.type,b.everyMs?46.5:31])] as [typeof SLIME_LEAF,number][]){
     let raw=0;
     const room={evades:()=>false,defend:(_:unknown,n:number)=>{raw=n;throw stop;}};
     const hit=Reflect.get(FieldRoom.prototype,"hitPlayer");
     assert.throws(()=>hit.call(room,"p",{state:{hp:200}},{},31,{x:0,y:0},def.codexKey,{def}),e=>e===stop);
-    assert.equal(raw,def===SLIME_LEAF?31:62,def.typeId);
+    assert.equal(raw,want,def.typeId);
   }
 });
