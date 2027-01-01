@@ -35,7 +35,7 @@ async function finish(service:ReturnType<typeof open>,id:string,q:any){
    // (G6.167) kills come from the monsters that stand on the map today, farm packs and Codex's own sites included
    const homes=huntHomes(target);assert.ok(homes.length||noMonsters(q.id),q.id+" actual spawn");
    for(let n=o.progress;n<o.goal;n++){const m=homes[n%homes.length]??{typeId:target.typeId,level:target.minLevel};await service.kill(id,{key:q.id+"-"+n,typeId:m.typeId,level:m.level,mapId:target.mapId});}
-  }else assert.equal((await service.act(id,request(q.id,"interact",o.key),o.target.mapId,o.target)).ok,true);
+  }else assert.equal((await service.act(id,request(q.id,"interact",o.key),o.target.mapId,o.target,true)).ok,true);
  }
 }
 test("G10.73 catalogue covers 24 further maps, preserves first arc, and scales actual rewards without changing level cap",()=>{

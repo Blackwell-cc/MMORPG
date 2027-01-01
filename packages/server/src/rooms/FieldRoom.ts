@@ -60,6 +60,7 @@ import {
   type PickupResult,
   type PlayerProgress,
   type RejectedEvent,
+  type TransferEvent,
   type RewardEvent,
   type UseItemFailReason,
   type UseItemResult,
@@ -127,6 +128,8 @@ import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { performWarp } from "../world/warp.ts";
+import { performTownScroll, type ScrollBlock } from "../world/town-scroll.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { startsFight, warpCalmLeft } from "@upclass/shared/data/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot, sendVisitedMaps } from "../world/world-services.ts";
@@ -139,6 +142,8 @@ import { DEATH } from "@upclass/shared/data/death.ts";
 import { getPartyService } from "../party/party-service.ts";
 import type { RescueResult } from "@upclass/shared";
 import { RescuePulls } from "./rescue-pull.ts";
+import { Surveys } from "./survey.ts";
+import { SURVEY_STARTED } from "@upclass/shared/data/survey.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
 import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
@@ -1123,6 +1128,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     this.pulls.stop(rt.playerId, "acted"); // (G3.18) ตีหรือใช้สกิล = เลิกดึงเพื่อน
+    this.surveys.stop(rt.playerId, "survey-acted"); // (G10.87)
     // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
     // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
     const nextPath = msg.kind==="skill" && rt.state.archerTrial ? pathSkill(rt.state.archerPath,msg.skillId) : undefined;
@@ -1231,10 +1237,25 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     } else if (outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
+  /** (G10.87) จับเวลาสำรวจจุดของเควส */
+  private readonly surveys = new Surveys<PlayerRuntime>({
+    now: () => this.now,
+    seatOf: (playerId) => this.runtimeByPlayerId(playerId),
+    leaving: (rt) => this.exits.isFrozen(rt.playerId, this.now),
+    started: (rt, msg) => this.sendToPlayer(rt.playerId, SURVEY_STARTED, msg),
+    stopped: (playerId, requestId, reason) => this.sendToPlayer(playerId, "mainQuestResult", { requestId, ok: false, reason }),
+    done: (rt, msg) => void this.runMainQuest(rt, { send: (type, payload) => this.sendToPlayer(rt.playerId, type, payload) }, msg, true),
+  });
+
   private async handleMainQuestAction(client:Client,raw:unknown){
  const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+ await this.runMainQuest(rt,client,raw,false);
+ }
+  private async runMainQuest(rt:PlayerRuntime,client:{send(type:string,payload:unknown):void},raw:unknown,surveyed:boolean){
+ // ครบเวลาสำรวจแล้ว = ผ่านแล้ว: ก้าวออกหรือได้ตั๋วย้ายแมพระหว่างรอคิวบันทึกไม่ทำให้เสียผล
+ const at=surveyed?{x:rt.state.x,y:rt.state.y}:undefined;
  rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
- await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:this.fieldLayout.id,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
+ await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:this.fieldLayout.id,position:at??{x:rt.state.x,y:rt.state.y},frozen:!surveyed&&this.exits.isFrozen(rt.playerId,this.readClock()),surveyed,survey:msg=>{this.now=this.readClock();this.surveys.start(rt,msg);}});
  const tutorial=getServices().tutorial;
  if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
  rt.state.maxHp=maxWarriorHp(p.level,rt.growth); /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */sendGrowth(client,rt.growth,p.level);}
@@ -1291,7 +1312,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     let job = rt.itemUses.get(requestId);
     if (!job) {
       if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
-      const fresh = this.pickupWork.track(rt.playerId, this.decideUse(rt, items, raw as Record<string, unknown>, requestId));
+      const scroll = (raw as { itemTypeId?: unknown }).itemTypeId === ITEM.townScroll;
+      const fresh = this.pickupWork.track(rt.playerId, scroll ? this.decideTownScroll(client, rt, requestId) : this.decideUse(rt, items, raw as Record<string, unknown>, requestId));
       job = fresh;
       rt.itemUses.set(requestId, fresh);
       if (rt.itemUses.size > USE_MEMORY) rt.itemUses.delete(rt.itemUses.keys().next().value!);
@@ -1307,6 +1329,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     } catch (err) {
       console.error("[FieldRoom] ใช้ของไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
+    } finally {
+      const trip = this.scrollTrips.get(rt.playerId); // (G7.175) หักใบแล้ว ต้องได้ตั๋วแม้อ่านกระเป๋าไม่สำเร็จ
+      if (trip) {
+        this.scrollTrips.delete(rt.playerId);
+        this.holderOf(rt.playerId, client).send(S2C.transfer, trip);
+      }
     }
   }
 
@@ -1357,6 +1385,45 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    * (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ตรวจ "มานาเต็ม" (full-mp) แทน HP เต็ม · เติมที่ growth.mp ไม่เกิน maxMp แล้ว markDirty (ห้องส่ง S2C.growth ท้ายรอบ)
    *   คูลดาวน์กลุ่ม "mp" แยกจากยา HP · บันทึกในตารางเดิม (healed = MP ที่ฟื้น · hp_after = MP หลังใช้) มานาไม่บันทึก ไม่แก้รุ่นไฟล์
    */
+  /** (G7.175) ตั๋วจากใบวาปที่รอส่งหลังผลของคำขอ · playerId → ตั๋ว */
+  private readonly scrollTrips = new Map<string, TransferEvent>();
+
+  /**
+   * (G7.175) ใบวาปกลับเมือง: ผลของคำขอส่งก่อน แล้วค่อยส่งตั๋วย้ายแมพ (หน้าเกมออกจากห้องทันทีที่ได้ตั๋ว)
+   * ส่งซ้ำด้วย requestId เดิม = ผลเดิมจาก itemUses ไม่หักและไม่ออกตั๋วเพิ่ม · หลุดพอดี = onReconnect ส่งตั๋วเดิมซ้ำ
+   */
+  private async decideTownScroll(client: Client, rt: PlayerRuntime, requestId: string): Promise<UseDecision> {
+    const base = { requestId, itemTypeId: ITEM.townScroll, healed: 0, readyAt: 0 };
+    const ledger = getServices().townScroll;
+    if (!ledger) return { ...base, ok: false, reason: "not-usable", hpAfter: rt.state.hp };
+    this.now = this.readClock();
+    const { playerId } = rt;
+    const outcome = await performTownScroll({
+      requestId, playerId, exits: this.exits, now: this.now, ledger,
+      blocked: () => this.townScrollBlock(this.runtimeByPlayerId(playerId) ?? rt),
+      onReturn: () => { if (this.runtimeByPlayerId(playerId)) void this.sendInventory(this.holderOf(playerId, client), playerId); },
+    });
+    const live = this.runtimeByPlayerId(playerId) ?? rt;
+    if (!outcome.ok) {
+      const { reason, leftMs } = outcome;
+      return { ...base, ok: false, reason, hpAfter: live.state.hp, ...(leftMs === undefined ? {} : { leftMs }) };
+    }
+    live.move = { x: 0, y: 0 };
+    live.buffered = null;
+    live.dash.stop(live.state, this.now);
+    this.scrollTrips.set(playerId, outcome.transfer);
+    return { ...base, ok: true, hpAfter: live.state.hp };
+  }
+
+  private townScrollBlock(rt: PlayerRuntime): ScrollBlock | undefined {
+    if (rt.state.hp <= 0 || this.isGettingUp(rt.state)) return { reason: "dead" };
+    const busy = this.party?.busyWith(rt.sessionId);
+    if (busy) return { reason: busy === "duel" ? "duel" : "trading" };
+    if (this.pulls.helping(rt.playerId)) return { reason: "rescuing" };
+    const leftMs = warpCalmLeft(rt.fightAt, this.readClock());
+    return leftMs > 0 ? { reason: "in-combat", leftMs } : undefined;
+  }
+
   private async decideUse(rt: PlayerRuntime, items: ItemService, raw: Record<string, unknown>, requestId: string): Promise<UseDecision> {
     const itemTypeId = typeof raw.itemTypeId === "string" ? raw.itemTypeId.slice(0, 64) : "";
     const fail = (reason: UseItemFailReason, readyAt = 0): UseDecision =>
@@ -3189,6 +3256,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.state.serverTime = this.now;
     const dt = dtMs / 1000;
     try { this.pulls.tick(); } catch (err) { this.stepFailed("rescue", err); }
+    try { this.surveys.tick(); } catch (err) { this.stepFailed("survey", err); }
     for (const rt of this.runtimes.values()) {
       try { this.flushBuffered(rt); this.updatePlayer(rt, dt); } catch (err) { this.stepFailed("player", err); }
     }
@@ -3569,6 +3637,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       rt.death.rescueAskedAt = this.now;
       return reply(true);
     }
+    this.surveys.stop(rt.playerId, "survey-acted"); // (G10.87) ไปดึงเพื่อนแทน
     client.send(S2C.rescueResult, this.pulls.start(rt, { requestId, targetId, downAt: msg.downAt }));
   }
 

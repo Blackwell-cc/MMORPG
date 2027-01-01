@@ -27,6 +27,8 @@ export interface ServerServices {
   forge?: import("@upclass/shared/data/forge.ts").ForgeLedger;
   /** (G8.18) หักเหรียญค่าวาร์ปแบบอะตอม · ไม่ใส่ = วาร์ปไม่ได้ */
   warp?: { chargeCoins(playerId: string, coins: number): Promise<boolean> };
+  /** (G7.175) ใบวาปกลับเมือง · ไม่ใส่ = ใช้ไม่ได้ (ไม่เสียใบ) */
+  townScroll?: import("./persistence/types.ts").TownScrollLedger;
   save: SaveStore;
   loot: LootService;
   /**

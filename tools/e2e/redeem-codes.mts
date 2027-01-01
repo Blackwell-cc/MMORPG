@@ -55,8 +55,42 @@ await server.listen(port);
 const row = (q: string, ...v: (string | number)[]) => accounts.db.prepare(q).get(...v) as any;
 const run = (q: string, ...v: (string | number)[]) => accounts.db.prepare(q).run(...v);
 
-async function signUp(username: string, name: string) {
-  const { token } = await accounts.register(username, randomUUID());
+/** สร้างบัญชีในหน้าสมัครจริง (G11.119): โค้ดเพื่อนผิดก่อน แล้วแก้ให้ถูก → คุกกี้ของบัญชีใหม่ */
+async function signUpPage(username: string, friendCode: string): Promise<string> {
+  const message = () => js("document.querySelector('#message').textContent") as Promise<string>;
+  const made = () => row("SELECT count(*) n FROM login_accounts WHERE username=?", username).n as number;
+  const fill = async (id: string, text: string) => { await js(`document.querySelector("#${id}").select()`); await send("Input.insertText", { text }); };
+  await send("Network.clearBrowserCookies");
+  await send("Page.navigate", { url: `${CLIENT}/account.html?${new URLSearchParams({ port: String(port), ...(TOUCH ? { touch: "1" } : {}) })}` });
+  await until("หน้าบัญชีพร้อม", () => js("document.readyState === 'complete' && !!document.querySelector('#register')?.onclick"), 15_000);
+  await sleep(1200);
+  assert.equal(await js("document.querySelector('#friend-row').offsetHeight"), 0, "หน้าเข้าสู่ระบบไม่มีช่องโค้ดเพื่อน");
+  await press((await box(all("#register")))!);
+  await until("ช่องโค้ดเพื่อน", () => js("document.querySelector('#friend-row').offsetHeight > 0"), 3000);
+  const secret = randomUUID();
+  await fill("username", username); await fill("password", secret); await fill("confirm", secret); await fill("friend-code", "ABCD-2345");
+  for (const [w, h] of [[W, H], ...SIZES, ...(TOUCH ? [[844, 390]] : [])] as [number, number][]) {
+    await resize(w, h);
+    assert.deepEqual(await js(`(() => { const bad = [], seen = (e) => e.getBoundingClientRect().height > 0, els = [...document.querySelectorAll(".account-card form:not(#forgot-form) :is(input,button,label,small)")].filter(seen);
+      for (const e of els) { const r = e.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth || (e.tagName !== "INPUT" && e.scrollWidth > e.clientWidth + 1)) bad.push("out " + (e.id || e.textContent)); }
+      els.forEach((e, i) => els.slice(i + 1).forEach((o) => { if (e.contains(o) || o.contains(e)) return; const a = e.getBoundingClientRect(), c = o.getBoundingClientRect(); if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) bad.push("overlap " + (e.id || e.textContent) + " / " + (o.id || o.textContent)); }));
+      if (document.documentElement.scrollWidth > innerWidth) bad.push("sideways"); return bad; })()`), [], view);
+    console.log("หน้าสมัคร", view, "สูง", await js("document.documentElement.scrollHeight"), "จอ", h); await shot("5-sign-up");
+  }
+  await resize(W, H);
+  await js("document.querySelector('#submit').scrollIntoView({ block: 'center' })"); await sleep(200);
+  await press((await box(all("#submit")))!);
+  await until("บอกว่าโค้ดผิด", async () => (await message()) === REDEEM_TEXT.unknownFriend, 8000); await shot("5-sign-up-wrong");
+  assert.equal(made(), 0, "โค้ดผิดไม่สร้างบัญชี");
+  await fill("friend-code", friendCode.toLowerCase());
+  await js("document.querySelector('#submit').scrollIntoView({ block: 'center' })"); await sleep(200);
+  await press((await box(all("#submit")))!);
+  await until("ไปหน้าตัวละคร", () => js("location.pathname === '/characters.html'"), 15_000);
+  assert.equal(made(), 1);
+  return ((await send("Network.getCookies", { urls: [`http://127.0.0.1:${port}/`] })).cookies as { name: string; value: string }[]).find((c) => c.name === cookieName)!.value;
+}
+async function signUp(username: string, name: string, have?: string) {
+  const token = have ?? (await accounts.register(username, randomUUID())).token;
   const res = await fetch(`http://127.0.0.1:${port}/account-api/create-character`, { method: "POST", headers: { Origin: CLIENT, "Content-Type": "application/json", Cookie: `${cookieName}=${token}` }, body: JSON.stringify({ slot: "main", name, appearance: "M01:3:0" }) });
   assert.equal(((await res.json()) as any).ok, true);
   const id = accounts.session(token)!.id;
@@ -178,7 +212,7 @@ async function open(p: Who) {
 }
 let failed: unknown;
 try {
-  const inviter = await signUp("e2e_inviter", "Inviter" + W), friend = await signUp("e2e_friend", "Friend" + W);
+  const inviter = await signUp("e2e_inviter", "Inviter" + W), late = await signUp("e2e_late", "Late" + W);
   const staff = createStaffCode(accounts.db, { code: "WASD-E2099", title: "ของขวัญทดสอบ", items: [{ itemTypeId: "use.boost-base-bound", qty: 1 }], coins: 500, startsAt: Date.now() - 1000, endsAt: Date.now() + 3_600_000, uses: 1 });
   await launch(); await send("Network.enable");
   // 1. คนชวน
@@ -208,9 +242,11 @@ try {
   await esc(); await sleep(300); assert.equal(await settingsOpen(), false);
   console.log("1 คนชวน: โค้ดผิด โค้ดทีมงาน ใช้ซ้ำ โค้ดตัวเอง และ Esc ถูกทุกข้อ");
   // 2. เพื่อน
-  await open(friend); await openCodes(); await field();
-  await type(mine.toLowerCase()); await enter(); await says("ใส่โค้ดเพื่อนแล้ว"); await everySize("5-friend");
-  await esc(); await esc();
+  const friend = await signUp("e2e_friend", "Friend" + W, await signUpPage("e2e_friend", mine));
+  // คนที่เล่นอยู่แล้วใส่ในเกมไม่ได้
+  await open(late); await openCodes(); await field();
+  await type(mine.toLowerCase()); await enter(); await says(REDEEM_TEXT.signUpOnly); await fits(); await shot("5-late");
+  await open(friend);
   assert.deepEqual([codes.view(inviter.id).invited, codes.view(inviter.id).reached], [1, 0]);
   const rt = runtime(friend); rt.state.level = 10; run("UPDATE players SET level=10 WHERE player_id=?", friend.hero);
   await recordClassPathTalk(friend.hero);
@@ -220,8 +256,8 @@ try {
   assert.equal(mails(friend), 0);
   await sleep(1500);
   await js("document.activeElement?.blur()"); await openCodes(); await js("document.querySelector('#set-codes-input').select()");
-  await type(codes.view(inviter.id).code); await enter(); await says("ใส่ได้ครั้งเดียว");
-  console.log("2 เพื่อนใส่โค้ด เปลี่ยนอาชีพผ่านห้องเกม คนชวนได้จดหมายทันที");
+  await type(codes.view(inviter.id).code); await enter(); await says(REDEEM_TEXT.signUpOnly);
+  console.log("2 เพื่อนใส่โค้ดตอนสมัคร คนเล่นอยู่แล้วใส่ไม่ได้ เปลี่ยนอาชีพผ่านห้องเกม คนชวนได้จดหมายทันที");
   // 3. คนชวนกลับมารับของ
   await open(inviter);
   await js("__upclass.scene.hud.mailbox.open()"); await sleep(900);

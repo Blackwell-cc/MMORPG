@@ -35,6 +35,7 @@ import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import { LEVEL30_GIFT_MESSAGE, type Level30GiftView } from "@upclass/shared/data/level30-gift.ts";
 import { CLASS_PATH_MESSAGE, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
+import { SURVEY_STARTED, type SurveyStarted } from "@upclass/shared/data/survey.ts";
 import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
 import {
   RECONNECT_WINDOW_SECONDS,
@@ -840,6 +841,7 @@ export class ColyseusLink implements GameLink {
     // (G10.65) คุยกับครูนาเดียแล้วหรือยัง (เควสเลือกเส้นทางอาชีพ)
     room.onMessage(CLASS_PATH_MESSAGE, (e: ClassPathView) => this.emitter.emit("classPath", e));
     room.onMessage(LEVEL30_GIFT_MESSAGE, (e: Level30GiftView) => this.emitter.emit("level30Gift", e));
+    room.onMessage(SURVEY_STARTED, (e: SurveyStarted) => this.emitter.emit("surveyStarted", e));
     room.onMessage(MAIN_QUEST_RESULT, (e: MainQuestResult) => this.emitter.emit("mainQuestResult", e));
     room.onMessage(S2C.oakNotice, (text: string) => this.emitter.emit("oakNotice", text));
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));

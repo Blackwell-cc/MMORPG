@@ -49,7 +49,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     const signIn=(token:string)=>res.setHeader("Set-Cookie",cookieName+"="+token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age="+SESSION_MAX_MS/1000+(secure?"; Secure":""));
     if(path==="/account-api/login"||path==="/account-api/register"){
      const input=await body(req);
-     const result=path.endsWith("register")?await accounts.register(input.username,input.password,entry?[]:input.legacy,turn):await accounts.login(input.username,input.password,turn);
+     const result=path.endsWith("register")?await accounts.register(input.username,input.password,entry?[]:input.legacy,turn,codes?.signUp(input.friendCode,ip)):await accounts.login(input.username,input.password,turn);
      signIn(result.token);
      return send(res,200,{username:result.username});
     }
@@ -87,7 +87,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
      accounts.replacePassword(session,encoded,token);recovery.passwordChanged(session);
      return send(res,200,{ok:true});
     }
-    // (G11.103 G11.104) โค้ดเพื่อนของบัญชีนี้ และใส่โค้ด {code,slot} · slot = ตัวละครที่กำลังเล่น ได้รับจดหมาย
+    // (G11.103 G11.104) โค้ดเพื่อนของบัญชีนี้ และใส่โค้ดของขวัญ {code,slot} · slot = ตัวละครที่กำลังเล่น ได้รับจดหมาย
     if(codes&&path==="/account-api/code-state")return send(res,200,codes.view(session.id));
     if(codes&&path==="/account-api/code-use"){const input=await body(req);alive();return send(res,200,codes.redeem(session.id,input?.slot,input?.code,ip))}
     // (G15.70) การตั้งค่าของบัญชีและตัวละคร · จำนวนครั้งนับต่อบัญชีใน player-settings.ts (บ้านเดียวกันใช้ที่อยู่เดียวกัน)

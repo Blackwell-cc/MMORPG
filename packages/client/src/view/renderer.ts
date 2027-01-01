@@ -20,6 +20,7 @@ import type { LinkStatus } from "../logic/text-th.ts";
 import type { ItemSlotFace, SkillSlotFace } from "../logic/hotbar-items.ts";
 import type { BarPage } from "@upclass/shared/hotbar.ts";
 import type { WalkMarkerView } from "../logic/walk-marker.ts";
+import type { SurveyMark } from "../logic/survey.ts";
 import type { HuntRing } from "../logic/hunt-ring.ts";
 
 export interface Vec2 {
@@ -310,6 +311,8 @@ export interface WorldRenderer {
   setWalkMarkers?(list: readonly WalkMarkerView[]): void;
   /** (G12.21) วงระยะล่าของ AUTO บนพื้น (พิกัดโลก) ส่งทุกเฟรม · undefined = ไม่มีวง */
   setHuntRing?(ring: HuntRing | undefined): void;
+  /** (G10.87) แสง ไอคอน และแถบเวลาที่จุดสำรวจของเควสเรา ส่งทุกเฟรม · undefined = ไม่มี */
+  setSurvey?(mark: SurveyMark | undefined): void;
   /**
    * (G16.8 แชมป์) มุมของท่าที่เซิร์ฟเวอร์ประกาศ (ActionEvent.angle) สำหรับท่าที่เล่นภาพไปก่อนแล้ว
    * ภาพพื้นที่โดน (พัดดาบกวาด) ใช้มุมเดียวกับที่เซิร์ฟเวอร์ตรวจ · ทิศที่ตัวละครหันไม่เปลี่ยน
@@ -553,6 +556,8 @@ export interface ShopActions {
   useBoost?(stackId:string):boolean;
   useStatResetCard?(stackId: string): boolean;
   openSkillResetCard?(): boolean;
+  /** (G7.175) ใช้ใบวาปกลับเมือง 1 ใบ · false = ไม่ได้ส่ง (ฉากบอกเหตุผลแล้ว) */
+  useTownScroll?(): boolean;
   /** (G1.41) เปิดหน้าเปลี่ยนชื่อและสีผม (ยังไม่ใช้การ์ด) */
   openRemake?(): boolean;
   /** (G7.159 G7.160) ย้ายกองไปช่องนี้ (มีของ = สลับ) · จัดกระเป๋าทั้งใบ */

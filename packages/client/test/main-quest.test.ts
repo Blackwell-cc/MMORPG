@@ -38,13 +38,12 @@ for(let ep=2;ep<=6;ep++)test("ตอน "+ep+" snapshots do not advance; accept 
  f.talks.at(-1)!.action!.onPress();assert.equal(f.sent.at(-1)!.action,"submit");
  c.receive(view(ep,"complete"));assert.equal(c.line?.completed,true);assert.equal(c.guide,undefined);
 });
-test("far target navigates without acting; inspecting requires manual confirmation",()=>{
+test("far target navigates without acting; (G10.87) surveying starts with one press and no dialogue page",()=>{
  const f=fixture(),c=f.control;c.receive(view(3,"active"));c.press();assert.equal(f.walks.length,1);assert.equal(f.sent.length,0);
  f.map("meadow-01");f.move(5760,3380);const v=view(3,"active");v.objective!.key="inspect-front";c.receive(v);
- c.press();assert.equal(f.talks.at(-1)!.action!.label,"ยืนยันการตรวจ");assert.equal(f.sent.length,0);
- f.talks.at(-1)!.action!.onPress();assert.equal(f.sent[0]!.action,"interact");
+ const pages=f.talks.length;c.press();assert.equal(f.talks.length,pages);assert.equal(f.sent[0]!.action,"interact");
  assert.equal(f.sent[0]!.objectiveKey,"inspect-front");
- c.reconnect();assert.equal(f.sent[1]!.objectiveKey,"inspect-front");
+ c.reconnect();assert.equal(f.sent.length,1,"หลุดแล้วไม่เริ่มสำรวจใหม่เอง");
 });
 
 test("submit result freezes completion dialogue across next snapshot and reconnect",()=>{
@@ -60,7 +59,8 @@ test("submit result freezes completion dialogue across next snapshot and reconne
 
 test("an old inspection dialogue cannot confirm a newer objective",()=>{
  const f=fixture(),c=f.control;f.map("meadow-01");f.move(5760,3380);
- const v=view(4,"active");v.objective!.key="inspect-back";c.receive(v);c.press();
+ // (G10.87) หน้ายืนยันเหลือเฉพาะเอกสารในเมือง (main-return-05)
+ const v=view(5,"active");v.objective!.key="compare-report";c.receive(v);c.press();
  const old=f.talks.at(-1)!.action!;
  c.receive({...v,objective:{...v.objective!,key:"survey-return"}});old.onPress();
  assert.equal(f.sent.length,0);
