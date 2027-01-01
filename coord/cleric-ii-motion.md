@@ -67,3 +67,18 @@ Codex · codex/cleric-ii-motion · เฉพาะ previews/cleric-ii-motion ค
 - ตัววาดเฉพาะห้อง Vite ใช้จุดปล่อยจากส่วนของคทาที่ถือและจังหวะ 360 ms ตามเซิร์ฟเวอร์ เดินขณะร่ายด้วยขาจากโครงเดินจริง ลูกวิ่งตามเป้าที่เกมส่ง เฉพาะเหตุการณ์โดนจึงแสดงแสงกระทบ ไม่มีค่าดาเมจฝั่งหน้าเกม
 - G7.188 จัดภาพใบหน้าใหม่ให้พอดีกรอบ HUD ตรวจใน Chrome 1366 × 820 ใช้ Playwright กับ Chrome รัน node previews/cleric-ii-field/check.cjs และ node previews/cleric-ii-field/switch.cjs ผ่านทั้งคู่ ตรวจ HP สไลม์ลดจาก 120 เป็น 110 ทั้งสองสายหลังเดินยิง สลับอาชีพแล้วกลับมาได้เซฟเดิมและตำแหน่งใหม่ ถอดและสวมคืนคทาและตำราผ่านทั้งคู่ ตรวจซ้ำท่าและแสงในพรีวิวเดิมผ่าน
 - ต่อ G5.11 ขั้น 7 หลังเจ้าของลอง ไม่มีผลต่อเกมออนไลน์ บัญชีจริงหรือการเปิดคลาส
+
+## G7.189 · ขั้น 7
+
+เจ้าของรับการเล่นสองสายบนแมพ Codex · codex/cleric-ii-game · packages/shared/src/data/cleric{,-ii}.ts โปรไฟล์ห้องและจุดปล่อย, packages/client/src/art/world/cleric-ii และตัวเลือกใน cleric-art.ts, ชื่อคลาสใน FieldScene, previews/cleric-ii-* และเทสต์ของงานนี้เท่านั้น ไม่มีการแก้สูตรดาเมจ เพิ่มรหัสของ ข้อความหรือรุ่นเซฟ ไม่เปิดเบต้า
+
+### ส่งตรวจรวม G7.189–191 · 1 มกราคม 2027
+
+- เจ้าของรับท่ายืน เดิน หัน โจมตีปกติ เอฟเฟกต์ และการเล่นขั้น 6 ทั้งคู่ ดู 8d22d9bbe, a06a02634, 97b2417b0 และ 7b45e7702 ใช้ภาพเดิมของโครงการใน packages/client/public/art/cleric-career ได้แก่ dawn-bishop.webp และ apostate.webp ไม่มีภาพภายนอกเพิ่ม
+- ย้ายตัววาดเข้า packages/client/src/art/world/cleric-ii และให้พรีวิวเดิมใช้ร่วมกัน จุดยึดและขอบตัดใน layers.mjs ตามตารางด้านบน โครง V99g ใน stride.mjs และ rig.mjs ขนาดโลก 0.28044 จังหวะใน attack.mjs แสงใน light.mjs ตัวเชื่อม live.mjs ใช้ทิศทาง ระยะเดินและเหตุการณ์โจมตีของเกม
+- shared/src/data/cleric-ii.ts กำหนดจังหวะปล่อยจากคทา Dawn Bishop 350 ms และโคม Apostate 360 ms รอบฐาน 960 ms ปรับด้วยความเร็วโจมตีเดิม ผลโดน ดาเมจ EXP และไอเทมมาจากเซิร์ฟเวอร์ G7.191 แก้ระยะจากกำมือถึงตะขอโคม ใช้พิกัด 123 จากจุดจับ 304 ตรวจซ้ายขวาและมุมก้มเงยเทียบกับท่าจริง
+- จาก root รัน node previews/cleric-ii-game/both.cjs รอจนขึ้นลิงก์ทั้งสอง เปิด [Dawn Bishop](http://127.0.0.1:5583/?cleric=1&port=2853&slot=dawn) หรือ [Apostate](http://127.0.0.1:5584/?cleric=1&port=2854&slot=apostate) สลับสายจากปุ่มกลางบน เซฟใหม่ใน packages/server/data/cleric-ii-game-{dawn,apostate}.sqlite เริ่ม Lv.10 พร้อมอุปกรณ์ครั้งเดียว G7.190 จองบัฟเฟอร์อย่างน้อย 32 KiB เฉพาะสองโปรเซสนี้เพื่อรับข้อมูลมอนสเตอร์เต็มแมพ
+- เปิดเฉพาะห้องทดสอบ loopback ที่ตั้ง UPCLASS_PLAYTEST และ UPCLASS_CLERIC_II คู่กัน URL ปลดคลาสไม่ได้ ใช้ตารางสกิลและค่าสถานะ Cleric ระหว่างรอออกแบบขั้น 2 เสื้อและขายังใช้สองชุดทดสอบ คทากับตำราถอดแยกได้ ยังไม่ครอบคลุมภาพไอเทมรายชิ้นหรือการเปลี่ยนอาชีพถาวร
+- ตรวจ npm run typecheck และ npm run build ผ่าน เทสต์ 32 ข้อผ่านด้วย node --import tsx --test packages/client/test/cleric-ii.test.mjs packages/client/test/class2-closed.test.ts packages/server/test/rooms/cleric-game.test.ts packages/server/test/rooms/cleric-light.test.ts packages/server/test/rooms/cleric-stats.test.ts ใน previews/cleric-ii-motion รัน node build.cjs, node inspect.cjs และ node light-check.cjs ตรวจท่าและแสง
+- Playwright กับ Chrome รัน node previews/cleric-ii-game/check.cjs และ node previews/cleric-ii-game/switch.cjs ตรวจ HUD เดินกลับทิศ คลิกล็อกยิงขณะเดิน HP มอนสเตอร์ Lv.6 ลดทั้งสองสาย ถอดสวมมือทั้งสอง สลับเข้าอีกห้องและกลับเซฟเดิม
+- ต่อ G5.11 ให้หัวหน้าตรวจการเชื่อมก่อนรวม main คงล็อกคลาส 2 ไม่มีการเผยแพร่ขึ้นเบต้าหรือประกาศ
