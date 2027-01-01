@@ -446,6 +446,9 @@ export class ArtHud implements HudView {
     // Low-frequency summary catches delivery written by the operator on another process.
     this.mailboxTimer ??= setInterval(() => this.mailboxSend?.({ action: "summary" }), 15000);
   }
+  setPartyBuff(online: number): void {
+    this.boosts.party(online);
+  }
   private dailySend?: (action: DailyRewardAction) => boolean;
   setBoosts(state:import("@upclass/shared/boosts.ts").BoostState,claim:()=>void,refresh:()=>void,dailySend?:(action:DailyRewardAction)=>boolean){
     if (state.daily && dailySend) {

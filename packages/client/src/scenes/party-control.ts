@@ -7,6 +7,7 @@ import type { PartyAction, PartyEvent, PartyInviteView, PartyInvitesEvent, Party
 import { PARTY, partyBonus, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { setPartyCarry } from "../logic/bag-room.ts";
 import { expModeName, lootModeName, memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, seatsTaken, type MemberRow, type Vec } from "../logic/party.ts";
+import { onlineCount, withShare } from "../logic/party-bonus.ts";
 import { FRIENDS_TH } from "../logic/friends.ts";
 import type { GameLink } from "../net/link.ts";
 import { FollowBanner, InviteCard, MemberMenu, PartyFrame, PartyWindow } from "../ui/party-ui.ts";
@@ -112,6 +113,7 @@ export class PartyControl {
     this.view = e.party ?? null;
     // (G11.118) ครบ 4 คน: กระเป๋าจุเพิ่ม ทุกหน้าต่างอ่านความจุจาก bag-room.ts
     if (setPartyCarry(partyBonus(this.view?.members.filter((m) => m.online).length ?? 0).carryPct)) this.host.refreshBag?.();
+    this.host.hud.setPartyBuff?.(onlineCount(this.view));
     if (!this.view) this.menu.close();
     this.refresh(true);
   }
@@ -377,6 +379,7 @@ export class PartyControl {
           mapName: (id) => host.mapName(id),
         })
       : [];
+    if (this.view) this.rows = withShare(this.rows, this.view, host.selfPos(), (id) => host.posOf(id));
     const w = width ?? host.host.clientWidth;
     const h = height ?? host.host.clientHeight;
     this.frame.update(this.view, this.rows, w, h, host.hudPercent());

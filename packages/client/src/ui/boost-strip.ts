@@ -2,6 +2,7 @@ import { boostTime } from "../logic/buff-time.ts";
 import type { TouchHud } from "../logic/touch-hud.ts";
 import { BOOST_KINDS, BOOSTS, type BoostState } from "@upclass/shared/boosts.ts";
 import { setPack } from "../logic/bag-room.ts";
+import { bonusTip } from "../logic/party-bonus.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import "./boost-strip.css";
@@ -40,6 +41,29 @@ export class BoostStrip {
     this.row.classList.toggle("vertical", at.down);
     this.row.style.top = Math.round(at.y) + "px";
     this.row.style.left = Math.round(at.right) + "px";
+  }
+  /** (G11.118) บัฟปาร์ตี้: ไอคอนเดียวท้ายแถว เลข = สมาชิกที่ออนไลน์ · ไม่มีเวลานับถอยหลัง */
+  private partyIcon?: HTMLButtonElement;
+  private partyOnline = 0;
+  party(online: number) {
+    if (online === this.partyOnline && this.partyIcon?.parentNode === this.row) return;
+    this.partyOnline = online;
+    this.partyIcon?.remove();
+    const tip = bonusTip(online);
+    if (!tip) return;
+    const el = (this.partyIcon = document.createElement("button"));
+    el.type = "button";
+    el.dataset.boost = "party";
+    el.setAttribute("aria-label", tip);
+    el.onclick = () => el.focus({ preventScroll: true });
+    const art = document.createElement("i");
+    art.style.backgroundImage = `url(${HUD_ASSETS.icons.url})`;
+    art.style.backgroundPosition = iconBackground(ICON.party);
+    const count = document.createElement("b"), help = document.createElement("span");
+    count.textContent = String(online);
+    help.textContent = tip;
+    el.append(art, count, help);
+    this.row.append(el);
   }
   gift() {
     this.claim?.();
@@ -118,6 +142,7 @@ export class BoostStrip {
       if (setPack(pack)) refresh();
       if (!active) clearInterval(this.timer);
     };
+    this.party(this.partyOnline);
     if (icons.length) this.timer = setInterval(tick, 500);
     tick();
   }
