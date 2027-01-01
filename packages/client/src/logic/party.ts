@@ -293,6 +293,8 @@ export interface MemberRow {
   leader: boolean;
   self: boolean;
   online: boolean;
+  /** (G11.115) ออฟไลน์นาน: ไม่แสดงในกรอบบนจอ */
+  longOffline: boolean;
   /** อยู่แมพเดียวกับเรา */
   here: boolean;
   mapId: string;
@@ -346,6 +348,7 @@ export function memberRow(m: PartyMemberView, view: PartyView, ctx: RowContext):
     leader: m.playerId === view.leaderId,
     self,
     online: m.online,
+    longOffline: !!m.longOffline,
     here,
     mapId: m.mapId,
     hp: m.hp,
@@ -362,6 +365,14 @@ export function memberRow(m: PartyMemberView, view: PartyView, ctx: RowContext):
     if (p) row.range = { arrow: arrowFor(p.x - ctx.selfPos.x, p.y - ctx.selfPos.y), meters: metersBetween(ctx.selfPos, p) };
   }
   return row;
+}
+
+/** แถวในกรอบบนจอ: คนอื่นที่ไม่ได้ออฟไลน์นาน (G11.115) · ตัวเราอยู่ในกรอบหลักซ้ายบนแล้ว */
+export const hudRows = (rows: readonly MemberRow[]): MemberRow[] => rows.filter((r) => !r.self && !r.longOffline);
+
+/** (G11.115) ที่นั่งที่ใช้อยู่จริง: ที่ของคนออฟไลน์นานคนใหม่รับได้ (เซิร์ฟเวอร์ตัดสินอีกครั้ง) */
+export function seatsTaken(view: PartyView): number {
+  return view.members.filter((m) => !m.longOffline).length;
 }
 
 /** ตัวเลข HP/MP บนแถบ: "200/215" · ไม่รู้ค่า = "—" */

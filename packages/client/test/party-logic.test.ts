@@ -8,6 +8,7 @@ import {
   arrowFor,
   barText,
   memberActions,
+  hudRows,
   memberRows,
   metersBetween,
   PARTY_GIFT_BOTTOM,
@@ -18,6 +19,7 @@ import {
   partyFramePlace,
   pct,
   reviveSeconds,
+  seatsTaken,
   sharingExample,
   sharingNext,
   type RowContext,
@@ -142,6 +144,15 @@ test("member menu: leader can lead/kick, others only follow; follow needs same m
   assert.deepEqual(memberActions(following, "b", fr[0]!), { follow: false, unfollow: true, lead: false, kick: false });
   const off = party([member("a"), member("b", { online: false })], "a");
   assert.equal(memberActions(off, "a", memberRows(off, ctx())[1]!).lead, false, "cannot hand lead to an offline member");
+});
+
+test("G11.115 ออฟไลน์เกิน 10 นาที: กรอบบนจอไม่แสดง หน้าต่างปาร์ตี้ยังมีแถว และที่นั่งนับเป็นที่ว่าง", () => {
+  const view = party([member("a"), member("b"), member("c", { online: false }), member("d", { online: false, longOffline: true }), member("e", { mapId: "town-01" })]);
+  const rows = memberRows(view, ctx());
+  assert.deepEqual(rows.map((r) => r.playerId), ["a", "b", "c", "d", "e"]);
+  assert.deepEqual(rows[3]!.state, { kind: "offline", text: PARTY_TH.offline });
+  assert.deepEqual(hudRows(rows).map((r) => r.playerId), ["b", "c", "e"]);
+  assert.equal(seatsTaken(view), 4);
 });
 
 test("texts: every fail reason and event has Thai text", () => {
