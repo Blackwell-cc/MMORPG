@@ -4020,7 +4020,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (guarded || absorbed) hit.guarded = true;
     if (absorbed) hit.absorbed = absorbed;
     // (G6.186) เท้าติดจากฮิตนี้หรือก่อนหน้า (ตรึงหรือหนีบ): บอกเวลาที่เดินได้อีก หน้าเกมจะได้ยืนรอ
-    const feetUntil = Math.max(this.monsterRoot.get(rt) ?? 0, this.pinchedUntil.get(rt) ?? 0);
+    const feetUntil = Math.max(this.monsterRoot?.get(rt) ?? 0, this.pinchedUntil?.get(rt) ?? 0); // ห้องย่อในเทสต์ไม่มีสองตัวนี้
     if (!killed && feetUntil > this.now) hit.feetUntil = feetUntil;
     this.sendPlayerHit(sid, rt, from, by, hit);
     if (killed) {
