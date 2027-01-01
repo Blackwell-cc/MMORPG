@@ -61,9 +61,15 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   const npc=regionalContact(q);
   return lines(ids).map(line=>npc&&["มีนา","ไค","ลูน่า"].includes(line.speaker)?{...line,speaker:npc.speaker}:line);
  }
+ // (G10.78) An accepted map quest rests, kept as it is, while nothing of it can be done: its map is closed today, or the map got
+ // stronger monsters after the quest was taken and the player has not hunted one yet. It goes on by itself once map and level fit.
+ function resting(rows:Rows,q:any,level:number,o:any){
+  if((q.category!=="regional"&&q.category!=="survey")||!o)return false;
+  return !mapOpen(mapOf(q))||o.kind==="kill"&&value(rows,q.id+"."+o.key)===0&&level<questMinLevel(q);
+ }
  function describe(rows:Rows,q:any,level:number,job=""):MainQuestView{
   const progress=value(rows,q.id),o=objective(rows,q);
-  const status:MainQuestView["status"]=progress>=2?"complete":progress===0?(!enabled(rows,q,level,job)?"locked":"available"):o?"active":"ready";
+  const status:MainQuestView["status"]=progress>=2?"complete":progress===1&&resting(rows,q,level,o)?"locked":progress===0?(!enabled(rows,q,level,job)?"locked":"available"):o?"active":"ready";
   let target:MainQuestPoint=questPoint(q.acceptor);
   if(q.id===CLASS_POWER_ID&&o?.kind==="kill")target=CLASS_POWER_HUNT_POINT;
   else if(o?.kind==="kill"){
@@ -85,7 +91,8 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   const [rows,progress,growth]=await Promise.all([store.getQuests(playerId),store.tutorialProgress(playerId),store.loadGrowth(playerId)]);
   const job=growth.jobId;
   // (G10.75) A finished side route hands the guide back to the main story instead of showing a done quest with nothing to press.
-  const picked=selection(rows),lane=value(rows,current(rows,picked).id)>=2?"main":picked;let q=current(rows,lane),view=describe(rows,q,progress.level,job);
+  // (G10.78) So does a side quest that rests.
+  const picked=selection(rows),side=current(rows,picked),lane=value(rows,side.id)>=2||picked!=="main"&&describe(rows,side,progress.level,job).status==="locked"?"main":picked;let q=current(rows,lane),view=describe(rows,q,progress.level,job);
   const forge=data.find(q=>q.id===FORGE_TUTORIAL_ID)!,forgeOpen=enabled(rows,forge,progress.level,job);
   if(view.status==="locked"&&forgeOpen&&value(rows,FORGE_TUTORIAL_ID)<2){q=forge;view=describe(rows,q,progress.level,job);}
   // Keep the established post-episode-six guidance when the next field is not enabled.

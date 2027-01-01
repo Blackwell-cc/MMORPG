@@ -71,6 +71,8 @@ test("G7.126 เซต: ข้อความโบนัสมาจาก SETS
       continue;
     }
     const mine = Object.keys(catalog).filter((i) => catalog[i] === family && allowsEquipment(equipmentOf(i)!, role));
+    // (G6.105) ชุดผู้พิทักษ์เตาเกลียวมีของ Warrior กับ Cleric (Mage ใช้คทาและตำราร่วมได้)
+    if (family === "coilguard" && (role === "archer" || role === "assassin")) { assert.equal(mine.length, 0); continue; }
     assert.ok(mine.length > 0, `${family} ${role}`);
     // ใส่ทีละช่องจนครบ
     const equipped: { slot: string; itemTypeId: string }[] = [];

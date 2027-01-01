@@ -97,7 +97,8 @@ test("รับเควสไว้ตอนยังเป็นกอบล�
   for(let n=0;n<12;n++)await s.save.advanceQuest({playerId:id,questId:q.id+"."+q.objectives[0].key,goal:20,eventId:"goblin"+n});
   await s.save.selectMainQuestLane!({playerId:id,lane:LANE,requestId:randomUUID()});
   const shut=open(s.save,false);
-  assert.equal((await shut.view(id)).questId,q.id);
+  // (G10.78) แมพปิด: เควสพักไว้ จอพาไปเรื่องหลักเองโดยไม่ต้องกดเลือก
+  assert.deepEqual([(await shut.view(id)).lane,(await shut.view(id)).routes!.some(r=>r.lane===LANE)],["main",false]);
   const main=(await shut.view(id)).routes!.find(r=>r.lane==="main")!;
   assert.ok(main.trackable);
   assert.equal((await shut.act(id,request(main.questId,"track"),"town-01",{x:0,y:0})).ok,true);
