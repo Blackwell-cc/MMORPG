@@ -41,6 +41,21 @@ for(const [side,job] of jobs.entries()){
   assert.deepEqual(db.load('a').b,b)
  })
 }
+test('Mage II keeps the same player’s two builds separate in a shared save',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'mage-branches-'))
+ const file=join(dir,'save.sqlite')
+ const frost=plans(file,0),stone=plans(file,1)
+ t.after(()=>{frost.close();stone.close();rmSync(file);rmdirSync(dir)})
+ const a=frost.load('same'),b=stone.load('same')
+ assert.notEqual(a.job,b.job)
+ const edited=frost.save('same',{...a,b:builds[0]}).plan
+ assert.deepEqual(stone.load('same'),b)
+ const other=stone.save('same',{...b,b:builds[1]}).plan
+ assert.deepEqual(frost.load('same'),edited)
+ assert.deepEqual(other.b,builds[1])
+ assert.deepEqual(frost.save('same',{...edited,b:Array(8).fill(0)}).plan.b,Array(8).fill(0))
+ assert.deepEqual(stone.load('same'),other)
+})
 test('Thunderstone unlocks via server ranks, rejects early cast, resolves actual step distance',()=>{
  const close=setupLearning(':memory:',1)
  try{

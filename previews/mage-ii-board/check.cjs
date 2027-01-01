@@ -17,7 +17,8 @@ const {pathToFileURL}=require('node:url')
   for(const [i,key] of ['frostfire','thunderstone'].entries()){
    await p.locator('.tab').nth(i).click()
    await p.waitForFunction(i=>side===i,i)
-   await p.evaluate(async()=>{await atlas.decode();await hero.decode();if(!overview)setMode();select(7)})
+   await p.evaluate(async()=>{await atlas.decode();if(!overview)setMode();select(7)})
+   assert.equal(await p.locator('.hero').count(),0)
    await shot(key)
    const checks=await p.evaluate(()=>{
     const overflow=[]

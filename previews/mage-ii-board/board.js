@@ -68,7 +68,6 @@ function badge(p,s){
  }
 }
 const topLine=el('div','line-title d2-abs',board),bottomLine=el('div','line-title d2-abs',board)
-const hero=img('','hero d2-abs',board)
 const positions=[[101,104],[101,263],[338,179],[101,440],[338,47],[338,325],[615,440],[615,230]]
 const layout=paths.map(()=>positions)
 function mount(){
@@ -76,7 +75,6 @@ function mount(){
  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===side)))
  ui.career.textContent=job.system+' ›'
  stage.dataset.job=job.key
- hero.src=gfx.heroes[side];place(hero,510,7,207,165)
  topLine.textContent=side?'อัสนีพิภพ':'เพลิงเหมันต์';place(topLine,22,14,185,34)
  bottomLine.textContent=side?'ศิลาคุ้มกาย':'ประสานธาตุ';place(bottomLine,22,367,168,34)
  if(nodes)for(const n of nodes)for(const k of ['btn','label','row','gate'])n[k].remove()

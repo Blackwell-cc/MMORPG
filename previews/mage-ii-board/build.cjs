@@ -29,7 +29,6 @@ const {MAGE_SKILLS}=require('../../packages/shared/src/data/mage-skills.ts')
 gfx.first=MAGE_SKILLS.map(({id,name,maxRank:max,needs,pointGate,cell,detail})=>({id,name,max,needs,pointGate,cell,detail}))
 gfx.firstSheet=data('../../packages/client/src/art/world/mage-class1.webp','image/webp')
 gfx.sheet=data('icons.png')
-gfx.heroes=['frostfire','thunderstone'].map(k=>art('mage-career/'+k+'.webp','image/webp'))
 const script='const gfx='+JSON.stringify(gfx)+';\n'+common+'\n'+read('skills.js').replace('export function mageTree','function mageTree')+'\nconst {paths,kinds,sum,first,blank,template,byId,validFirst,eligible,baseOK,refund}=mageTree(gfx,element);'+'\n'+read('board.js')
 new Function(script)
 const html='<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UPCLASS Online · ผังสกิลนักเวท · Frostfire Mage และ Thunderstone Mage</title><style>'+styles+'</style><body><main class="skw"></main><script>'+script+'</script></body></html>'
