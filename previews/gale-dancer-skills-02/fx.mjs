@@ -16,6 +16,8 @@ function gem(c,x,y,a,size,color){
  c.beginPath();c.moveTo(-3,0);c.lineTo(0,-17);c.lineTo(3,0);c.lineTo(0,8);c.closePath()
  c.fillStyle=color;c.fill();line(c,[[0,-14],[0,4]],mint,1);c.restore()
 }
+// Keep the cage blades and server contact geometry at their original scale.
+const threadScale=.70
 const blade=new Image()
 blade.src=feather
 function knife(c,x,y,height=82,angle=.14,buried=.74){
@@ -26,7 +28,7 @@ function knife(c,x,y,height=82,angle=.14,buried=.74){
  c.restore()
 }
 function plant(c,x,y,ms,calm){
- c.save();c.translate(x,y)
+ c.save();c.translate(x,y);c.scale(threadScale,threadScale)
  const u=clamp(ms/370),fall=clamp(ms/68)
  c.fillStyle='#150c24ac';c.beginPath();c.ellipse(0,1,23,5,0,0,TAU);c.fill()
  knife(c,0,0,100,.13+(calm?0:.14*Math.sin(u*22)*(1-u)**3),1-.26*fall)
@@ -172,12 +174,13 @@ export function draw(c,p,unit,calm,time,pose,shadow,thread,cage,buffed,sparks,ca
          line(c,tail,'#37128dbb',11);line(c,tail,ice,5);line(c,tail,mint,2)
        }
        const [x,y]=arc(u)
-       c.translate(x,y-40*u)
+       c.translate(x,y-40*u*threadScale)
+       c.scale(threadScale,threadScale)
        c.rotate(calm?0:dir*(u-1)*TAU)
        knife(c,0,40,80,.13,1)
      }
    }else{
-     tether(c,[a[0]+4,a[1]-32],[0,-35],calm?0:time,thread.empowered&&age>1920?2:1)
+     tether(c,[a[0]+4*threadScale,a[1]-32*threadScale],[0,-35],calm?0:time,thread.empowered&&age>1920?2:1)
      plant(c,...a,age,calm)
    }
    if(thread.empowered&&age>1940)slash(c,(age-1940)/330,1,calm)
