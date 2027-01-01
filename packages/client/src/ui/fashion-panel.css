@@ -9,7 +9,7 @@
 .vf-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:100%}
 .vf-preview{position:relative;border:2px solid #aa8c50;border-radius:10px;background:#194638 center/cover;color:#fff2cc;min-height:460px;overflow:hidden;text-align:center}
 .vf-preview h3{margin:14px 0 0;font-size:23px}.vf-preview p{margin:3px;font-size:14px;color:#e6cb8b}
-.vf-hero{position:absolute;width:70%;height:66%;object-fit:contain;bottom:8%;left:15%}
+.vf-hero{position:absolute;object-fit:contain;pointer-events:none}
 .vf-slots{position:absolute;inset:90px 9px auto;display:grid;grid-template-columns:70px 70px;justify-content:space-between;row-gap:145px;pointer-events:none}
 .vf-slot{position:relative;display:flex;flex-direction:column;align-items:center;pointer-events:auto}.vf-icon{width:60px;height:60px;display:grid;place-items:center;padding:4px}
 .vf-slot small{font-size:13px;text-shadow:0 1px 2px #173a31}
