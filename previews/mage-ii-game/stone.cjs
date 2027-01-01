@@ -41,7 +41,7 @@ mkdirSync(output,{recursive:true})
   console.log('Start',await pos())
   if(range){
    await p.waitForFunction(l=>window.snap?.stepLevel===l,level,{timeout:5500})
-   const limit=[520,600,680,760,840][level-1]
+   const limit=[260,300,340,380,420][level-1]
    assert.ok((await p.locator('.ff-slot[data-key="3"]').getAttribute('title')).includes(limit+' หน่วย'))
    await p.mouse.move(37,407,{steps:5});await key('r')
    await until(()=>window.effects.has('arrival'))
@@ -51,10 +51,21 @@ mkdirSync(output,{recursive:true})
    console.log('Step',level,from,to,distance)
    assert.ok(Math.abs(distance-limit)<1)
    await wait(850)
-   await p.mouse.move(1210,415,{steps:4});await key('5')
-   await until(()=>window.effects.has('strike'))
-   await wait(275);await shot('stone-great-seal')
-   await until(()=>window.effects.has('quake'))
+   const [x,y]=await pos()
+   await p.mouse.move(1260,415,{steps:4});await key('5')
+   await p.keyboard.down('s')
+   try{
+    await until(()=>window.snap.cast?.i===4&&!window.snap.cast.sent)
+    await wait(180);await shot('stone-walk-cast')
+    await until(()=>window.effects.has('strike'))
+    const target=await p.evaluate(()=>[window.snap.sky.x,window.snap.sky.y])
+    await wait(300);await shot('stone-great-seal')
+    const [x2,y2]=await pos()
+    console.log('Cast walk',x,y,'to',x2,y2,'storm',target)
+    assert.ok(Math.hypot(x2-x,y2-y)>30)
+    await until(()=>window.effects.has('quake'))
+    assert.deepEqual(await p.evaluate(()=>window.snap.fx.filter(e=>e.kind==='quake').map(e=>[e.x,e.y])),[target])
+   }finally{await p.keyboard.up('s')}
    assert.deepEqual(errors,[])
    return
   }

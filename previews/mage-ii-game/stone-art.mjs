@@ -164,14 +164,11 @@ export function ground(c,s,t,calm){
   if(e.kind==='path')portal(c,e.from,t-e.at,false,calm)
   if(e.kind==='arrival')portal(c,e,t-e.at,true,calm)
  }
- const spell=s.cast?.i===4?s.cast:s.sky
- if(spell?.origin){
-  c.save();c.translate(spell.origin.x,spell.origin.y)
-  judgmentSeal(c,t-spell.start,calm)
-  c.restore()
- }
 }
 export function ward(c,s,t,back,calm){
+ // The back pass already follows the rendered feet. Only the storm stays at the target.
+ const spell=s.cast?.i===4?s.cast:s.sky
+ if(back&&spell)judgmentSeal(c,t-spell.start,calm)
  if(back&&s.cast&&s.cast.i!==4){
   const a=s.cast,u=cap((t-a.start)/magePaths.thunderstone.release)
   c.save();c.globalAlpha*=cap((880-t+a.start)/450)

@@ -1,5 +1,5 @@
 // Approved G5.206 maximum ranks, combat and tooltips share costs and cooldowns.
-const stepDistances=[520,600,680,760,840]
+const stepDistances=[260,300,340,380,420]
 export const stepRank=n=>Number.isInteger(n)&&n>=1&&n<=stepDistances.length?n:stepDistances.length
 export const stepRange=n=>stepDistances[stepRank(n)-1]
 export const kit=[

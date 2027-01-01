@@ -86,7 +86,6 @@ export class Thunder{
    return
   }
   this.cast={i,id:this.id(),aim,side,start:t,target:lock?key(target):null,sent:false}
-  if(i===4)this.cast.origin=xy(p)
   rt.actionEndsAt=t+timing.period;rt.buffered=null
  }
  weak(m){return (this.marks.get(key(m))?.weak??0)>this.t}
@@ -182,7 +181,7 @@ export class Thunder{
     }
    }else{
     const primary=this.near(to,finalRadius)[0]
-    this.ult={...to,origin:a.origin,start:a.start,at:t,beat:0,id:a.id,primary:primary?key(primary):null}
+    this.ult={...to,start:a.start,at:t,beat:0,id:a.id,primary:primary?key(primary):null}
    }
   }
  }

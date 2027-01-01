@@ -83,11 +83,11 @@ test('Instant step damages monsters in transit outside the arrival radius, exclu
  Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
  t.mobs.get('mob1').state.y+=110
  t.request({i:2,x:720,y:300})
- assert.equal(p.x,720)
+ assert.equal(p.x,620)
  assert.deepEqual(hits.map(h=>[h[0],h[2]]),[[m.id,120]])
 })
 test('Lightning step follows each skill rank diagonally and respects close aim',()=>{
- for(const [index,d] of [520,600,680,760,840].entries()){
+ for(const [index,d] of [260,300,340,380,420].entries()){
   const {t,p,room}=setup(0)
   t.eligible=()=>true;t.stepLevel=index+1
   Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
@@ -103,10 +103,10 @@ test('Lightning step follows each skill rank diagonally and respects close aim',
 test('Max step hits distant mobs and follows facing without a pointer, ignoring nearby lock',()=>{
  const {t,p,hits}=setup(3)
  t.eligible=()=>true;p.facing=0
- t.mobs.get('mob1').state.x=890;t.mobs.get('mob2').state.x=1195
+ t.mobs.get('mob1').state.x=470;t.mobs.get('mob2').state.x=775
  Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
  t.request({i:2})
- assert.equal(p.x,1040)
+ assert.equal(p.x,620)
  assert.deepEqual(hits.map(h=>[h[0],h[2]]),[['mob0',120],['mob1',120],['mob1',180]])
 })
 test('A cursor at the feet cannot accidentally trigger a full-length warp',()=>{
@@ -135,6 +135,19 @@ test('Core only below 30%, shields 20%, reduces 5s, cooldown 40s, no revival',()
  room.now+=5000;t.protect();assert.deepEqual(t.defend(100),{amount:100,absorbed:0})
  room.now+=35000;p.hp=0;t.protect();assert.equal(t.core.hp,0)
  p.hp=59;t.protect();assert.equal(t.core.hp,40)
+})
+test('Judgment keeps its target and cast clock when the caster walks through the volley',()=>{
+ const {t,room,p}=setup(0)
+ t.eligible=()=>true
+ Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
+ t.request({i:4,x:460,y:300})
+ p.y+=50;room.now+=470;t.release(t.cast)
+ assert.equal(t.ult.start,1000)
+ for(let i=0;i<6;i++){
+  p.y+=20;t.judgment();room.now+=interval
+ }
+ assert.equal(t.fx.length,6)
+ assert.ok(t.fx.every(e=>e.x===460&&e.y===300))
 })
 test('Judgment resolves five bolts, one stone finisher, and +250 only to weakened primary',()=>{
  const {t,m,hits,cast,room}=setup(2)
