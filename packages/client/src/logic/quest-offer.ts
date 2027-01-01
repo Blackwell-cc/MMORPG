@@ -1,3 +1,4 @@
+import { regionalQuestNpc } from "@upclass/shared/data/regional-quest-npcs.ts";
 import { POTION_SHOP_INTRO_TITLE } from "@upclass/shared/data/tutorial.ts";
 import { MAIN_QUEST_DATA, MAIN_QUEST_GOALS, mainQuestPoint, type MainQuestView } from "@upclass/shared/data/main-quests.ts";
 import { mainQuestReward } from "@upclass/shared/data/quest-pace.ts";
@@ -93,7 +94,7 @@ export function storyOffer(id: string): QuestOffer | undefined {
     title: q.title,
     category: "category" in q && q.category === "regional" ? "เควสภูมิภาค · " + q.mapName : "category" in q && q.category === "survey" ? "เควสสำรวจ · " + q.mapName : "เควสหลัก · ตอนที่ " + q.episode,
     level: q.recommendedLevel.join("–"),
-    recipient: mainQuestPoint(q.submitTo).label.split(" · ")[0]!,
+    recipient: ("category" in q && (q.category==="regional"||q.category==="survey") ? regionalQuestNpc(q.objectives[0].kind==="kill"?q.objectives[0].target.mapId:mainQuestPoint(q.objectives[0].target).mapId)?.speaker : undefined) ?? mainQuestPoint(q.submitTo).label.split(" · ")[0]!,
     goals: q.objectives.map((o): QuestGoal => {
       if (o.kind === "kill") {
         const t = o.target;

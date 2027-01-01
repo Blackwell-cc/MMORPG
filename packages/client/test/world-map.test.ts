@@ -2,7 +2,7 @@ import { PINES_OPEN, CRYSTAL_OPEN, HOLLOWWOOD_OPEN } from "@upclass/shared/data/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
-import { fitWorldMap, labelsUnderMarks, mapPercent, worldFromMap, worldMapMarkers } from "../src/logic/world-map.ts";
+import { fitWorldMap, labelsUnderMarks, mapPercent, placeNpcs, worldFromMap, worldMapMarkers } from "../src/logic/world-map.ts";
 
 test("big map of meadow-01: all 11 landmarks named once, town gate is an open exit, cave is marked not open", () => {
   const markers = worldMapMarkers(MEADOW_01);
@@ -92,4 +92,14 @@ test("map click to world point: corners stay inside the map, outside the port or
   assert.equal(worldFromMap({ x: 10, y: 433 }, port, world), undefined);
   assert.equal(worldFromMap({ x: 10, y: 10 }, { width: 0, height: 0 }, world), undefined);
   assert.equal(worldFromMap({ x: Number.NaN, y: 10 }, port, world), undefined);
+});
+
+test("quest chips let an exit name shift sideways without moving either map pin", () => {
+ const tag={x:70,y:40,w:80,h:25},pin={x:100,y:72,w:18,h:18},chip={x:91,y:40,w:22,h:22};
+ const result=placeNpcs({width:400,height:300},[{at:{x:110,y:83},name:{w:90,h:25}}],[{above:tag,below:{...tag,y:97},pin,canFlip:false,canShift:true,flipped:false}],28,[chip]);
+ assert.equal(result.tags[0]!.below,false);
+ assert.notEqual(result.tags[0]!.dx,0);
+ const shifted={...tag,x:tag.x+result.tags[0]!.dx};
+ assert.ok(shifted.x+shifted.w<=chip.x||shifted.x>=chip.x+chip.w);
+ assert.deepEqual(result.faces[0],{x:110,y:83});
 });
