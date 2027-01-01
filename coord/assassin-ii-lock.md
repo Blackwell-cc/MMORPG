@@ -1,5 +1,32 @@
-# G5.223 · Assassin II
+# G5.223 · นักฆ่าคลาส 2 รุ่นล็อก
 
-Codex · codex/assassin-ii-lock · UI assassin-skill-board และ assassin-ii, ภาพ codex/assassin-ii, ข้อมูลสกิลสองสาย เครื่องมือและเทสต์ล็อก ทดลอง G5.222 แยกจากเกมจริง ไม่เปลี่ยน schema หรือเปิดสิทธิ์
+**รอหัวหน้าตรวจรวมและรอบอัปเดตทีม** · 1 มกราคม 2027 · Codex · `codex/assassin-ii-lock`
 
-รวมภาพจาก ImageGen และแก้เฉพาะท่าใหญ่ของ previews/shadow-fang-skills-02 ในสาขาทดลองเดิม ทีมเดียวกัน
+เจ้าของรับท่าของ Gale Dancer กับ Shadow Fang แล้ว เลือกงูพิษยักษ์กำลังกลืนดวงอาทิตย์สำหรับอสรพิษกลืนตะวัน ให้คงคลาส 2 ทั้งคู่ไว้ในสถานะล็อก และรอรอบทีมโดยไม่ประกาศหรือสลับรุ่นแยก
+
+## สิ่งที่ผู้เล่นจะเห็นหลังทีมอัปเดต
+
+กด K ของนักฆ่า เลือก **ดูสกิลคลาส 2** แล้วสลับสองสายได้ สายละ 8 ท่า เลือกดูผลระดับสูงสุด ธาตุ ค่า MP คูลดาวน์และเงื่อนไข ปิดด้วย K, Esc หรือปุ่มปิด ท่าสุดท้ายของ Shadow Fang แสดงภาพใหม่
+
+- ไคลเอนต์อยู่ใน `packages/client/src/ui/assassin-skill-board.ts` และ `assassin-ii.ts/.css` เปิดอ่านอย่างเดียวและโหลดภาพเมื่อเปิดดู
+- ข้อมูลทุกระดับอยู่ใน `packages/shared/src/data/assassin-ii.ts` แยกจากสมุดเรียนจริง ไม่มีเส้นทางเปลี่ยนคลาส เพิ่มแต้ม ลากลงแถบ หรือเรียกใช้
+- `packages/server/src/rooms/FieldRoom.ts` ปฏิเสธรหัสทั้งสองสายรวมชื่อที่ใช้ในสนามแยก ไม่มีคำสั่งทดลองแจกแต้ม ไม่มีการย้ายฐานข้อมูลหรือแก้เซฟ
+- เก็บแกนคำนวณที่ `packages/server/src/rooms/assassin-ii/` โครงตัวละครและเอฟเฟกต์อยู่ที่ `packages/client/src/art/world/codex/assassin-ii/` แยกจากวงจรเล่นจริง จึงไม่ส่งโครงและเอฟเฟกต์ต่อสู้ไปยังผู้เล่นระหว่างล็อก
+- [สนามที่เจ้าของลองและภาพท่าใหญ่ที่ปรับแล้ว](https://github.com/Blackwell-cc/MMORPG/tree/31df9d200d2296f89daca50c86556b266292b82c/previews/shadow-fang-skills-02) เก็บเฉพาะในสาขาสนาม ห้ามนำ hooks, ตัวเติมแต้ม หรือเซฟจากสนามเข้าระบบจริง
+
+## ตรวจซ้ำ
+
+```sh
+node coord/check-task-board.mjs
+node --import tsx --test --test-concurrency=1 packages/server/test/rooms/assassin-game.test.ts packages/server/test/rooms/assassin-ii-core.test.mjs packages/server/test/rooms/archer-ii-locked.test.ts packages/shared/test/update-news.test.ts
+npm run typecheck
+npm run build
+node --import tsx tools/e2e/assassin-ii-board.mts --wait
+```
+
+ตรวจหน้าต่างกับเซฟแยกที่ 1366×768, 390×844 และ 844×390 ตรวจว่าคำสั่งลองใช้สกิลโดยตรงไม่หัก MP ไม่สร้างคูลดาวน์ ไม่ทำดาเมจและไม่เปลี่ยนข้อมูลเรียนเดิม
+
+## งานต่อ
+
+- G17.70 ให้หัวหน้าตรวจรวมพร้อมรอบทีม ทวนรายการใน `packages/shared/src/update-news.ts` ตามวันปล่อยจริง สำรองเซฟและซ้อมบนสำเนาก่อนขึ้นเบต้าตามขั้นตอนของรอบนั้น ไม่มีการเปิดเบต้าแยกจากงานนี้
+- G5.11 ก่อนเปิดเล่นต้องตกลงเกณฑ์เปลี่ยนคลาส แต้มและการบันทึก เชื่อมสถานะที่เซิร์ฟเวอร์รับรองกับเหตุการณ์ต่อสู้ ท่าปกติ บัฟ พาสซีฟและการแสดงผลเครือข่าย แล้วตรวจหลายผู้เล่นและการเข้าใหม่ การเปลี่ยนค่าล็อกอย่างเดียวไม่เปิดสกิล
