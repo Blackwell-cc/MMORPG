@@ -35,6 +35,12 @@ test("G11.80 guild level emblems are leader-only, locked by the level, and persi
   await s.save.close();
   s = tmp.open();
   assert.equal(s.save.guilds.guild(id)?.emblem, "phoenix");
+  // (G11.126) No other emblem can be picked after the guild was made; the first one can be put back.
+  assert.equal(s.save.guilds.emblem(a, "wolf").reason, "bad-input");
+  assert.equal(s.save.guilds.guild(id)?.firstEmblem, "leaf");
+  assert.ok(s.save.guilds.emblem(a, "leaf").ok);
+  assert.deepEqual([s.save.guilds.guild(id)?.emblem, s.save.guilds.guild(id)?.firstEmblem], ["leaf", undefined]);
+  assert.equal(s.save.guilds.emblem(a, "wolf").reason, "bad-input");
 });
 
 test("G11.80 bound scroll grant is atomic and once per account even in another guild; full bag can retry", async (t) => {

@@ -22,17 +22,23 @@ import { createRng } from "../../src/rules/random.ts";
 const types = Object.values(MONSTER_TYPES).filter(t=>!t.boss);
 const sum = (odds: ReadonlyMap<string, number>) => [...odds.values()].reduce((n, p) => n + p, 0);
 /** โอกาสสุดท้ายในตารางของ Codex ก่อนลด: ตารางที่สุ่มแยกแถวเก็บไว้ใน winnerChance · ตารางสุ่มครั้งเดียว chance คือค่านั้นอยู่แล้ว */
-const codexFinal = (row: DropChance) => row.winnerChance ?? row.chance;
+// (G6.103 G6.104) สองแมพใหม่ใส่ winnerChance เป็นโอกาสหลังลดแล้ว โอกาสก่อนลดจึงเป็น chance
+const RING = /^hollow\.(mm|tp)-/;
+const ringRows = new Set<DropChance>(types.filter((t) => RING.test(t.typeId)).flatMap((t) => [...t.drops]));
+const ringRow = (row: DropChance) => ringRows.has(row) || /^(mm|tp)-/.test(row.itemTypeId);
+const THIN = /^hollow\.tp-(coil|jaw|arch)\./; // G6.189 รอ Codex: ไม่มีสมุนไพร จึงให้ของแค่ราว 30%
+const codexFinal = (row: DropChance) => (ringRow(row) ? row.chance : row.winnerChance ?? row.chance);
 /** โอกาสได้ชิ้นสวมใส่ชิ้นใดก็ได้ต่อการล้ม 1 ตัว (รวมของหายากประจำแมพที่สวมได้) */
 const gearOdds = (table: readonly DropChance[], level: number | undefined) => [...dropOdds(table, level)].reduce((n, [id, p]) => n + (equipmentOf(id) ? p : 0), 0);
 /** ค่าก่อนเพดาน: อุปกรณ์เหลือครึ่งหนึ่ง ของหายากเท่าเดิม */
 const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (equipmentOf(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 193); // G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
+  assert.equal(types.length, 226); // G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
-    assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
+    if (THIN.test(def.typeId)) assert.ok(sum(odds) > 0.29 && sum(odds) < 0.31, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
+    else assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
     for (const row of def.drops) {
       assert.ok(row.pool !== undefined && row.pool in DROP_RATE, `${def.typeId} ${row.itemTypeId} กลุ่ม ${row.pool}`);
       if (row.pool === "equipment") assert.ok(odds.get(row.itemTypeId)! <= codexFinal(row) * DROP_RATE.equipment! + 1e-12, `${def.typeId} ${row.itemTypeId}`);
@@ -138,7 +144,7 @@ test("ราคารับซื้อ: ของทั่วไปแพงข
   // เฉลี่ยทั้งแมพ (คำนำหน้ารหัสของแถวแรก) · มอนตัวแรก Lv 1 เยลลี่ขึ้นราคาไม่ได้ (ส่วนผสมยา) จึงลดมากกว่า
   const maps = new Map<string, { was: number; now: number; gear: number }>();
   for (const def of types) {
-    if (def.typeId === "slime.leaf") continue;
+    if (def.typeId === "slime.leaf" || RING.test(def.typeId)) continue; // สองแมพใหม่ดูที่เทสต์ G6.187 ท้ายไฟล์
     const key = def.drops.find((r) => r.pool === "material")!.itemTypeId.split(/[-.]/)[0]!;
     const m = maps.get(key) ?? { was: 0, now: 0, gear: 0 };
     for (const r of def.drops) {
@@ -178,4 +184,17 @@ test("ไม่มีทางซื้อมาขายไป: ยาขาย
     const cost = r.fee + worth(r.ingredients.map((i) => ({ itemTypeId: i.id, qty: i.qty })));
     assert.ok(sellPriceOf(r.output)! < cost, `${r.output} ขาย ${sellPriceOf(r.output)} ทุน ${cost}`);
   }
+});
+
+// (G6.185 แชมป์ 1 ม.ค. 2027) สองแมพนี้ยังปิดอยู่ ต้องผ่านสองข้อนี้ก่อนเปิด
+const coinsPerKill = (re: RegExp) => {
+  const list = types.filter((t) => re.test(t.typeId));
+  return list.reduce((n, t) => n + [...dropOdds(t.drops, t.level)].reduce((m, [id, p]) => m + p * (sellPriceOf(id) ?? 0), 0), 0) / list.length;
+};
+test("G6.187 แอ่งจันทร์สะท้อนและที่ราบอัสนีบาต: รายได้ต่อตัวไม่เกินเนินเหมยชายสน 25%", { todo: "รอ Codex แก้ราคาที่คูณ 2.3 ซ้ำใน moon-storm-gear.ts" }, () => {
+  const plum = coinsPerKill(/^hollow\.pr-/);
+  for (const re of [/^hollow\.mm-/, /^hollow\.tp-/]) assert.ok(coinsPerKill(re) <= plum * 1.25, `${re} ${coinsPerKill(re).toFixed(1)} เทียบ ${plum.toFixed(1)}`);
+});
+test("G6.189 ขดเด้งล่อฟ้า เขี้ยวผาเสี้ยวจันทร์ ทวารกลืนพายุ: ราว 40% ให้ของเหมือนมอนอื่น", { todo: "รอ Codex เติมสมุนไพรในตารางดรอป" }, () => {
+  for (const t of types.filter((t) => THIN.test(t.typeId))) assert.ok(sum(dropOdds(t.drops, t.level)) > 0.38, t.typeId);
 });

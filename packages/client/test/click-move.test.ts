@@ -416,3 +416,22 @@ test("G10.66 walking to an NPC from above stops beside or in front, never behind
   assert.equal(shut.walking?.stand, undefined, "no reachable spot: today's stop");
   assert.ok(behindNpc({ x: 500, y: 440 }, at) && !behindNpc({ x: 590, y: 440 }, at) && !behindNpc({ x: 500, y: 560 }, at));
 });
+
+test("(G6.186) feet held by a monster for longer than the stuck time: the walk waits and then arrives by itself", () => {
+  for (const hold of [true, false]) {
+    const mover = new ClickMover({ radius: R });
+    mover.setWorld(wall);
+    let pos = { x: 200, y: 200 }, now = 1_000, steered = 0;
+    assert.equal(mover.start(pos, { x: 420, y: 200 }, now), true);
+    while (mover.active && now < 9_000) {
+      now += FRAME;
+      const held = now > 1_300 && now < 5_300;
+      if (held && hold) mover.held(now);
+      const dir = normalize(mover.steer(pos, now));
+      if (held) { if (dir.x) steered++; continue; }
+      pos = moveBody(wall, pos.x, pos.y, (dir.x * SPEED * FRAME) / 1000, (dir.y * SPEED * FRAME) / 1000, R);
+    }
+    assert.equal(mover.lastStop, hold ? "arrived" : "blocked");
+    if (hold) assert.ok(steered > 200, "the direction stays pressed while held, the room walks on by itself");
+  }
+});

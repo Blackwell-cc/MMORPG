@@ -1,3 +1,4 @@
+import {RING_TYPES} from "./moon-storm.ts";
 import { PLUM_TYPES } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES} from "./pine-monsters.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
@@ -269,7 +270,7 @@ export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
   [GUARDIAN_ID]: GUARDIAN_BOSS,
   [SLIME_LEAF.typeId]: SLIME_LEAF,
   // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด · data/youngleaf.ts
-  ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES,...CRYSTAL_TYPES,...POLLEN_TYPES,...WIND_TYPES,...PINE_TYPES,...PLUM_TYPES].map((t) => [t.typeId, t])),
+  ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES,...CRYSTAL_TYPES,...POLLEN_TYPES,...WIND_TYPES,...RING_TYPES,...PINE_TYPES,...PLUM_TYPES].map((t) => [t.typeId, t])),
 };
 
 /** (G6.3) ชนิดมอนที่ห้องทุ่ง (meadow-01) วาง: สไลม์ FIELD_SLIME_COUNT ตัว + มอนทุ่งใบอ่อนชนิดละ 3 (YOUNGLEAF_SITES) */

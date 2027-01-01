@@ -1341,43 +1341,6 @@
     width: 100%;
   }
 }
-/* The guild's own text. Without one the layout is untouched. */
-.gd-has-about {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.gd-has-about .gd-roster-content {
-  grid-area: 1 / 2 / 3 / 3;
-}
-.gd-about {
-  align-self: start;
-  min-height: 0;
-  max-height: 100%;
-  margin: 0;
-  padding: 8px 10px;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: #4a3b25;
-  background: linear-gradient(#fff8e0, #f4e1b2);
-  border: 1px solid #c8b07e;
-  border-radius: 10px;
-}
-@media (max-width: 600px) {
-  .gd-has-about .gd-roster-content {
-    grid-area: 2 / 2;
-  }
-  .gd-has-about .gd-tabs {
-    grid-area: 2 / 1;
-  }
-  .gd-about {
-    grid-area: 1 / 1 / 2 / 3;
-    padding: 4px 8px;
-    font-size: 12px;
-    line-height: 1.4;
-  }
-}
 /* Phones held sideways: the page scrolls, so the menu and the roster keep a usable height. */
 @media (max-height: 520px) {
   .gd-roster .gd-header {
@@ -1389,7 +1352,7 @@
   }
   .gd-roster-layout {
     flex: none;
-    height: 262px;
+    height: 312px;
   }
 }
 /* Touch: 16px text so iOS does not zoom the page while typing, and a row's menu is as tall as the row. */

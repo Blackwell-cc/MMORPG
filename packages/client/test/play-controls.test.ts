@@ -66,7 +66,7 @@ test("G2.22 AUTO keeps walking while the page is hidden, and nothing is sent dur
   s.stopWalkAway();
   assert.deepEqual(sent, []);
   // เดินตามคลิก นำทาง และเดินต่อหลังพุ่ง ผ่าน controlDir ทางเดียว
-  assert.match(sceneText, /const away = !!this\.awayWatch\?\.away && !this\.auto\.active;\n\s+const dir = canMove && !thrustHold && !away \? this\.controlDir\(/);
+  assert.match(sceneText, /const away = !!this\.awayWatch\?\.away && !this\.auto\.active;\n(?:.*\n){0,4}\s+const dir = canMove && !thrustHold && !away \? this\.controlDir\(/);
   assert.match(sceneText, /this\.awayWatch\?\.destroy\(\);/);
 });
 

@@ -24,7 +24,7 @@ import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../logic/skil
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
-import { BOSS_AWAY_ID, BossAway, BossHomes, isFieldBoss, targetsAtLevel } from "../logic/auto-boss.ts";
+import { BOSS_AWAY_ID, BOSS_FALLS, BOSS_SKIP_MS, BossAway, BossFalls, BossHomes, isFieldBoss, targetsAtLevel } from "../logic/auto-boss.ts";
 import { bossTypesOf } from "@upclass/shared/data/field-bosses.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, endingStep, releaseStalled, type AutoEnding, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -221,8 +221,25 @@ export class AutoControl {
   private readonly threats = new ThreatWatch();
   /** (G12.29) มอนตัวนี้ง้างท่าใส่เรา หรือตีโดนเรา (ฉากส่งต่อจากเหตุการณ์ของห้อง) */
   struck(monsterId:string, hit = false) {
-    if (hit) this.threats.hurt(monsterId, performance.now());
-    else this.threats.struck(monsterId, performance.now());
+    const now = performance.now();
+    if (!hit) return this.threats.struck(monsterId, now);
+    this.threats.hurt(monsterId, now);
+    const typeId = this.host.read().state?.monsters?.get(monsterId)?.typeId;
+    if (typeId && isFieldBoss(typeId)) this.bossFalls.hurt(typeId, now);
+  }
+  /** (G12.42) ล้มเพราะบอสตัวเดิมซ้ำ: AUTO เว้นบอสตัวนั้นชั่วคราว */
+  private readonly bossFalls = new BossFalls();
+  private fellAt = Number.NEGATIVE_INFINITY;
+  /** เราเพิ่งล้มเพราะโดนตี · นับเฉพาะตอน AUTO ล่าอยู่ (สถานะเลือดหมดอาจมาถึงก่อนและปิด AUTO ไปแล้วชั่วครู่) */
+  fell() {
+    const now = performance.now();
+    if (!this.run && now - this.fellAt > 2000) return;
+    const typeId = this.bossFalls.fell(now);
+    if (typeId) this.host.hud.addChat?.({ kind:"system", text:`ล้มเพราะ${MONSTER_TYPES[typeId]?.name ?? "บอส"} ${BOSS_FALLS} ครั้ง AUTO จะเว้นบอสตัวนี้ ${BOSS_SKIP_MS / 60_000} นาที · ${handWords("คลิก", "แตะ")}บอสเพื่อกลับไปตี` });
+  }
+  /** (G12.42) ผู้เล่นคลิกหรือแตะมอนตัวนี้เอง: ถ้าเป็นบอสที่เว้นไว้ กลับมาตีได้ทันที */
+  pointed(typeId:string | undefined) {
+    if (typeId && isFieldBoss(typeId)) this.bossFalls.forgive(typeId);
   }
   /** (G12.31) เพิ่งโดนมอนตี (ฉากใช้ตอนนำทางเควสใกล้ถึงจุดล่า) */
   get hurtNow() { return this.threats.hurtWithin(HURT_MS, performance.now()); }
@@ -495,6 +512,7 @@ export class AutoControl {
     if (state.mapId !== r.mapId) return this.stop("ออกจากพื้นที่ล่า");
     if (me.hp <= 0) {
       this.buffs.clear();
+      this.fellAt = now;
       return this.stop("ตัวละครล้ม");
     }
     // (G12.37) ใกล้ประตูไม่หยุดแล้ว: ล่าต่อโดยไม่เดินเข้าวงและไม่ใช้ท่าพุ่ง
@@ -609,7 +627,8 @@ export class AutoControl {
     }
     // (G12.35) บอสนับทุกตัว รวมตัวที่ยืนในวงประตู (ไม่อยู่ใน mobs ตาม G12.37) ไม่งั้นไม่เดินหนีบอสที่ตีเรา
     const bosses: MonsterView[] = [];
-    state.monsters.forEach((m) => { if (isFieldBoss(m.typeId) && m.mode !== "dead" && m.hp > 0) bosses.push(m); });
+    // (G12.42) บอสถูกปราบแล้ว = เริ่มนับครั้งที่ล้มใหม่
+    state.monsters.forEach((m) => { if (isFieldBoss(m.typeId) && (m.mode !== "dead" && m.hp > 0 || this.bossFalls.forgive(m.typeId))) bosses.push(m); });
     this.homes.note(bosses);
     this.threats.keep(id => mobs.some(m => m.id === id) || bosses.some(m => m.id === id), now);
     // (G12.35) บอสที่ไม่ได้ติ๊กตีเรา หรือกำลังจะหยุดกลางบอส: ออกจากลานก่อน · ติ๊กบอสที่เห็นอยู่ = เลิกเลี่ยง
@@ -632,7 +651,7 @@ export class AutoControl {
       reachable:(a:Point,b:Point) => stepReachable(sight, waterBetween(r.mapId), this.gatesOf(r.mapId), a, b)} : undefined;
     const plan = (defend:boolean) => huntOrder({me,feet,anchor:defend ? me : anchor,config:defend ? defendChoice(c, gate) : c,defend,contested:m=>others.some(o=>distance(o,m) < CONTEST_RADIUS),mage:!!me.mageTrial,melee:me.assassinTrial ? KNIFE_HOLD.auto : undefined,archer:!!me.archerTrial,archerReach:shotRange(me,serverNow),mobs,drops:defend ? [] : drops,ready,focus:r.focus,sites:this.siteList().filter(s => !byGate(gates, s, GATE_KEEP.stand)),site:r.site,
       avoid:id=>this.avoid.has(id),clear:p=>lineOfSight(sight,me,p),water:waterBetween(r.mapId),seen,taken,threat:id=>this.threats.has(id,now),quest,
-      skipBoss:!!r.ending,arena:m=>this.homes.of(m),off:this.away.home ? p => this.away.inside(p) : undefined,stepBack,collecting:r.loot});
+      skipBoss:!!r.ending,arena:m=>this.homes.of(m),spare:id=>this.bossFalls.skips(id,now),off:this.away.home ? p => this.away.inside(p) : undefined,stepBack,collecting:r.loot});
     // (G12.33) ปิดตีธรรมดาไว้และมานาไม่พอทุกท่า: ตัวที่ตีเราอยู่ตีธรรมดาใส่ ไม่ยืนรอมานาให้ตี
     const attacks = skills.filter(isHuntSkill);
     const starved = !c.basic && mp !== undefined && attacks.length > 0 && attacks.every(id => mp < skillMpOf(id, ranks));

@@ -1,3 +1,4 @@
+import {RING_TYPES,RING_SPECIES} from "./moon-storm.ts";
 import { PLUM_SPECIES, plumPopulation } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES,PINE_SPECIES} from "./pine-monsters.ts";
 import { WIND_SPECIES, WIND_TYPES } from "./windward-monsters.ts";
@@ -1891,7 +1892,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     habitats: PINES_HABITATS, sites: PINES_SITES,
   }),
   "moon-mirror-01": packedWild("moon-mirror-01", {
-    band: [12, 16], entrance: "pollen-lanterns", low: { x: 3473, y: 303 },
+    band: [38, 46], entrance: "pollen-lanterns", low: { x: 3473, y: 303 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 400, side: 380 } },
     spotsPerMonster: 88,
     habitats: MOON_HABITATS, sites: MOON_SITES,
@@ -1917,7 +1918,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
   }),
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 106 จุดเป็น seeds
   "thunder-plateau-01": packedWild("thunder-plateau-01", {
-    band: [27, 32], entrance: "tower-pass", low: { x: 3568, y: 584 },
+    band: [39, 48], entrance: "tower-pass", low: { x: 3568, y: 584 },
     rules: { ...FARM_BASE_RULES, edge: { top: 300, bottom: 330, side: 330 } },
     spotsPerMonster: 86,
     habitats: THUNDER_HABITATS, sites: THUNDER_SITES,
@@ -1976,8 +1977,8 @@ export function wildSiteDef(site: CrowdSite, respawnMs?: number): MonsterTypeDef
 /** จุดของแมพนี้เป็นมอนในห้อง (รหัส <typeId>-x<เลขจุด> · เลขจุดไม่ซ้ำในแมพ) เกิดใหม่ FARM_CROWD_RESPAWN_MS · แมพที่ไม่อยู่ในรายการ = [] */
 // Keep the collision-tested pack and loose positions. Match the most isolated sites
 // first, so the two southern flocks don't claim each other's nearest neighbours.
-function fieldPopulation(sites: readonly CrowdSite[], pines:boolean) {
-  const flocks = pines ? PINE_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:PINE_TYPES.filter(t=>t.codexKey===m.key)}))
+function fieldPopulation(sites: readonly CrowdSite[], pines:boolean, region?:string) {
+  const flocks = region ? RING_SPECIES.filter(m=>m.key.startsWith(region)).map(m=>({x:m.xy[0],y:m.xy[1],types:RING_TYPES.filter(t=>t.codexKey===m.key)})) : pines ? PINE_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:PINE_TYPES.filter(t=>t.codexKey===m.key)}))
     : WIND_SPECIES.map(m=>({x:65.28*m.xy[0],y:36.72*m.xy[1],types:WIND_TYPES.filter(t=>t.codexKey===m.key)}));
   const size = Math.ceil(sites.length/flocks.length);
   const remaining = new Set(sites);
@@ -2031,6 +2032,7 @@ function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: rea
 }
 
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  if(mapId==="moon-mirror-01"||mapId==="thunder-plateau-01")return fieldPopulation([...map.sites,...loose],false,mapId==="moon-mirror-01"?"mm-":"tp-");
   return mapId==="plum-ridge-01" ? withExtras([...map.sites,...loose], PLUM_BASE, plumPopulation) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
 }
 

@@ -499,6 +499,25 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       taken_by TEXT NOT NULL, taken_at INTEGER NOT NULL, done_in TEXT,
       PRIMARY KEY(guild_id,kind)
     ) STRICT;
+    -- (G11.122) kind: two cards of one kind are "map" and "map#2". Kinds of G11.123 keep what they ask for in map_id and
+    -- type_id (guild-store.ts). An older server skips both, and goes on with the kinds it knows in the same rows.
+    -- The cards drawn for the running day and week: the same set until the period ends, whatever changes meanwhile.
+    CREATE TABLE IF NOT EXISTS guild_offers (
+      guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE, period TEXT NOT NULL,
+      start TEXT NOT NULL, offers TEXT NOT NULL, PRIMARY KEY(guild_id,period)
+    ) STRICT;
+    -- (G11.123) "Members help" cards: each member's part, in sixtieths of a monster (a party shares one monster).
+    CREATE TABLE IF NOT EXISTS guild_card_members (
+      guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE, card_id TEXT NOT NULL,
+      player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
+      part INTEGER NOT NULL, PRIMARY KEY(guild_id,card_id,player_id)
+    ) STRICT;
+    -- (G11.124 G11.125) What the leader asks of applicants, and the emblem from before a level emblem. Older servers do not
+    -- know the table: their guilds simply ask for nothing meanwhile.
+    CREATE TABLE IF NOT EXISTS guild_profile (
+      guild_id TEXT PRIMARY KEY REFERENCES guilds(id) ON DELETE CASCADE,
+      join_note TEXT NOT NULL DEFAULT '', min_level INTEGER NOT NULL DEFAULT 1, first_emblem TEXT
+    ) STRICT;
     -- (G11.80) Account receipt survives changing guilds or characters. Additive to schema 14.
     CREATE TABLE IF NOT EXISTS guild_level_gifts (
       account_key TEXT PRIMARY KEY, claimed_at INTEGER NOT NULL

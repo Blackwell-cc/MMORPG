@@ -1,13 +1,13 @@
-// (G11.106) Points of the members who help the guild's cards, and (G11.107) three unfinished cards at a time.
+// (G11.106) Points of the members who help the guild's cards, and (G11.107 G11.122) how many cards a guild may take.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { GUILD_CARDS, GUILD_QUEST, guildActiveCards, type GuildQuestKind } from "@upclass/shared/guild.ts";
+import { GUILD_QUEST, guildPicked, type GuildQuestKind } from "@upclass/shared/guild.ts";
 import { partySharers } from "../../src/guild/guild-service.ts";
 import { GuildStore, type GuildKill } from "../../src/guild/guild-store.ts";
 import { migrate } from "../../src/persistence/schema.ts";
 import { tempSaves } from "../persistence/temp-save.ts";
-import { cardOf, kill, take } from "./kills.ts";
+import { cardOf, kill, offerOf, setBoard, take } from "./kills.ts";
 
 /** Thursday 31 December 2026, 17:00 in Thailand. */
 const NOW = Date.UTC(2026, 11, 31, 10), MONDAY = Date.UTC(2027, 0, 3, 17);
@@ -153,20 +153,25 @@ test("G11.106 points are written with the counts, once per round; a failed write
   assert.equal(saved(), goal + 1);
 });
 
-test("G11.107 three unfinished cards at a time, daily and weekly together; a finished or dropped one frees its place", (t) => {
+test("G11.122 three daily and three weekly cards, counted apart; a finished one keeps its place until the period ends, a dropped one frees it", (t) => {
   const { g, id } = fixture(t);
-  assert.equal(GUILD_QUEST.activeMax, 3);
-  const cards = () => g.quests(id, NOW)!.cards, ask = (who: string, kind: GuildQuestKind) => g.takeCard(who, cardOf(g, id, kind, NOW).id, NOW).reason ?? "ok";
+  assert.deepEqual([GUILD_QUEST.offers, GUILD_QUEST.picks], [5, 3]);
+  setBoard(g, id, NOW, ["hunt", "map", "species", "dayPack", "dayHigh", "pack", "high", "together", "weekSpecies", "weekElement"]);
+  const picked = () => (["daily", "weekly"] as const).map((p) => guildPicked(g.quests(id, NOW)!.cards, p));
+  const ask = (who: string, kind: GuildQuestKind) => g.takeCard(who, cardOf(g, id, kind, NOW).id, NOW).reason ?? "ok";
   for (const kind of ["hunt", "map", "pack"] as const) assert.equal(ask("a", kind), "ok");
-  assert.deepEqual([guildActiveCards(cards()), ask("a", "species"), ask("a", "high")], [3, "quest-limit", "quest-limit"]);
+  assert.deepEqual(picked(), [2, 1]);
   assert.equal(ask("a", "hunt"), "card-taken", "pressed again: the clearer answer first");
-  for (let i = 0; i < 1200; i++) g.recordKill("b", kill(`h${i}`, { mapId: "elsewhere" }), NOW);
-  assert.equal(cardOf(g, id, "hunt", NOW).state, "done");
-  // Two officers press different cards for the one free place.
+  // Two officers press different cards for the last place of the day.
   assert.equal(g.manage("a", "b", "role", "officer").ok, true);
-  assert.deepEqual([ask("b", "species"), ask("a", "high"), guildActiveCards(cards())], ["ok", "quest-limit", 3]);
-  assert.equal(g.dropCard("b", cardOf(g, id, "pack", NOW).id).ok, true);
-  assert.equal(ask("a", "high"), "ok");
+  assert.deepEqual([ask("b", "species"), ask("a", "dayPack"), ...picked()], ["ok", "quest-limit", 3, 1]);
+  assert.deepEqual([ask("a", "high"), ask("b", "together"), ask("a", "weekSpecies"), ...picked()], ["ok", "ok", "quest-limit", 3, 3]);
+  for (let i = 0; i < 1200; i++) g.recordKill("b", kill(`h${i}`, { mapId: "elsewhere", typeId: "other" }), NOW);
+  assert.equal(cardOf(g, id, "hunt", NOW).state, "done");
+  assert.deepEqual([ask("a", "dayPack"), ...picked()], ["quest-limit", 3, 3], "finished, and still one of the three");
+  assert.equal(g.dropCard("b", cardOf(g, id, "hunt", NOW).id).reason, "card-gone", "a finished one is not dropped for another");
+  assert.equal(g.dropCard("b", cardOf(g, id, "map", NOW).id).ok, true);
+  assert.deepEqual([ask("a", "dayPack"), ask("a", "map"), ...picked()], ["ok", "quest-limit", 3, 3]);
 });
 
 test("G11.107 only the leader and officers take and drop; a role taken away counts at once", (t) => {
@@ -178,38 +183,38 @@ test("G11.107 only the leader and officers take and drop; a role taken away coun
   assert.equal(g.takeCard("b", card, NOW).ok, true);
   g.manage("a", "b", "role", "member");
   assert.equal(g.dropCard("b", card).reason, "no-permission");
-  assert.equal(g.takeCard("z", card, NOW).ok, true, "the same card of their own guild");
+  assert.equal(take(g, "z", "hunt", NOW).id, card, "the same card of their own guild");
   assert.equal(cardOf(g, id, "hunt", NOW).takenBy, "B", "ours is untouched");
 });
 
-test("G11.107 a guild from an older save with six cards keeps them all, points start at 0, and new ones wait until fewer than three are left", async (t) => {
+test("G11.122 a guild from the server before keeps its cards and counts; they take places of the new day, and more than three are kept", async (t) => {
   const saves = tempSaves(t);
   let s = saves.open();
   const a = (await s.save.loadOrCreatePlayer("a", "A")).playerId;
   s.save.guilds.create(a, { name: "Leafbound", ...LOOK }, NOW);
-  const id = s.save.guilds.membership(a)!.id, cards = s.save.guilds.quests(id, NOW)!.cards;
+  const id = s.save.guilds.membership(a)!.id;
   await s.save.close();
-  // As the server before this one left it: every card taken, no table of points.
+  // As that server left it: one card of each of its six kinds, nothing about what was drawn.
   const old = new DatabaseSync(saves.file, { enableForeignKeyConstraints: true });
-  old.exec("DROP TABLE guild_help");
+  old.exec("DROP TABLE guild_help; DROP TABLE guild_offers; DROP TABLE guild_card_members");
+  const cards = (["hunt", "map", "species", "pack", "high", "together"] as const).map((kind) => ({ ...offerOf(kind, id), id: `old:${kind}`, goal: kind === "map" ? 700 : 300 }));
   for (const c of cards)
     old.prepare("INSERT INTO guild_cards(guild_id,kind,card_id,map_id,type_id,goal,count,exp,taken_by,taken_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-      .run(id, c.kind, c.id, c.mapId ?? null, c.typeId ?? null, c.goal, c.goal - 1, c.exp, "A", NOW);
+      .run(id, c.kind, c.id, c.mapId ?? null, c.typeId ?? null, c.goal, c.goal - 2, 100, "A", NOW);
   old.close();
 
   s = saves.open();
-  const g = s.save.guilds, active = (now: number) => guildActiveCards(g.quests(id, now)!.cards);
-  assert.deepEqual([active(NOW), g.help(id, NOW)], [6, {}]);
-  const next = NOW + 86_400_000, species = cards.find((c) => c.kind === "species")!, map = cards.find((c) => c.kind === "map")!;
-  g.recordKill(a, kill("1", { mapId: "elsewhere", typeId: "other", hunterLevel: 10 }), NOW);
-  assert.equal(active(NOW), 5, "only the total hunt is finished");
-  assert.equal(g.takeCard(a, cardOf(g, id, "hunt", next).id, next).reason, "quest-limit", "five are more than three");
-  g.recordKill(a, kill("2", { mapId: map.mapId!, typeId: species.typeId!, hunterLevel: 10 }), NOW);
-  assert.equal(active(NOW), 3);
-  assert.equal(g.takeCard(a, cardOf(g, id, "hunt", next).id, next).reason, "quest-limit");
-  g.recordKill(a, kill("3", { mapId: "elsewhere", pack: true, hunterLevel: 10 }), NOW);
-  assert.equal(active(NOW), 2);
-  assert.equal(g.takeCard(a, cardOf(g, id, "hunt", next).id, next).ok, true);
-  assert.deepEqual(g.help(id, NOW), { [a]: [4, 4] });
-  assert.equal(GUILD_CARDS.daily.length + GUILD_CARDS.weekly.length, cards.length);
+  const g = s.save.guilds, next = NOW + 86_400_000;
+  const held = (now: number) => g.quests(id, now)!.cards.filter((c) => c.state !== "offered");
+  for (const now of [NOW, next])
+    assert.deepEqual(held(now).map((c) => [c.id, c.count, c.goal]), cards.map((c) => [c.id, c.goal - 2, c.goal]), "every card with its goal and count");
+  assert.deepEqual(g.help(id, NOW), {});
+  const offered = (now: number) => g.quests(id, now)!.cards.find((c) => c.period === "daily" && c.state === "offered")!.id;
+  assert.equal(g.takeCard(a, offered(next), next).reason, "quest-limit");
+  const elsewhere = { mapId: "elsewhere", typeId: "other", hunterLevel: 10 };
+  for (const n of [1, 2]) g.recordKill(a, kill(`${n}`, elsewhere), NOW);
+  assert.equal(cardOf(g, id, "hunt", NOW).state, "done");
+  assert.equal(g.takeCard(a, offered(NOW), NOW).reason, "quest-limit", "it was finished today");
+  assert.equal(g.takeCard(a, offered(next), next).ok, true, "tomorrow its place is free");
+  assert.deepEqual(held(next).map((c) => c.id).sort(), [...cards.slice(1).map((c) => c.id), held(next).find((c) => !c.id.startsWith("old"))!.id].sort());
 });

@@ -80,6 +80,70 @@ test("G11.113 directory and applications use the guild message flow, including c
   assert.equal(w.state("Lead")?.recruitment?.pendingCount, 0);
 });
 
+test("G11.124 the place among all guilds is right below the listed twenty too, and moves with the small message", async (t) => {
+  const names = Array.from({ length: 23 }, (_, i) => `Lead${i}`), w = await world(t, names);
+  for (const name of names) {
+    w.later(1000);
+    assert.equal(w.act(name, { action: "create", name: `Guild ${name}`, ...LOOK })?.ok, true);
+  }
+  w.act("Lead22", { action: "sync", watch: true });
+  const s = w.state("Lead22")!;
+  assert.deepEqual(s.standing, { place: 23, of: 23, points: 0 });
+  assert.equal(s.ranking.length, 20);
+  assert.equal(s.ranking.some((g) => g.id === s.guild!.id), false);
+  const listed = w.g.ranking();
+  for (const [i, g] of listed.entries()) assert.equal(w.g.standing(g.id)!.place, i + 1, "the same order as the ranking");
+  w.town();
+  take(w.g, w.ids.Lead22!, "hunt", Date.now());
+  pumpGuilds();
+  guildKill(w.ids.Lead22!, kill("one"));
+  w.later(3000);
+  pumpGuilds();
+  assert.deepEqual(w.state("Lead22")!.standing?.place ?? 0, w.last<GuildProgress>("Lead22", GUILD_PROGRESS) ? 23 : 1);
+  assert.deepEqual(w.g.standing(s.guild!.id), { place: 1, of: 23, points: 1 });
+  w.act("Lead22", { action: "sync" });
+  assert.equal(w.state("Lead22")!.standing, undefined, "nothing of it while the window is closed");
+});
+
+test("G11.124 G11.125 the leader saves vision and conditions at once; the level is checked for applications only", async (t) => {
+  const w = await world(t, ["Lead", "Offi", "Memb", "Low", "High", "Guest"]);
+  const seat = (who: string) => w.seats.find((s) => s.name === who)!;
+  seat("High").level = 20;
+  w.act("Lead", { action: "create", name: "Leafbound", ...LOOK });
+  const guildId = guildIdOf(w.ids.Lead!)!;
+  w.join("Lead", "Offi");
+  w.join("Lead", "Memb");
+  w.act("Lead", { action: "role", playerId: w.ids.Offi, role: "officer" });
+  const page = { action: "profile", description: "ล่าด้วยกัน\nทุกเย็น", joinNote: "เล่นทุกวัน", minLevel: 20, open: true };
+  const save = (who: string, over = {}) => (w.later(), w.act(who, { ...page, ...over })?.reason);
+  assert.equal(w.act("Low", { action: "apply", guildId, message: "" })?.ok, true, "sent before there was a condition");
+
+  for (const who of ["Offi", "Memb", "High"]) assert.equal(save(who), "no-permission");
+  assert.equal(save("Lead", { description: "มาเลย ไอ้สัตว์" }), "text-not-allowed");
+  assert.equal(save("Lead", { description: "x".repeat(301) }), "text-too-long");
+  assert.equal(save("Lead", { joinNote: "มาเลย ไอ้สัตว์" }), "note-not-allowed");
+  assert.equal(save("Lead", { joinNote: "x".repeat(161) }), "note-too-long");
+  for (const minLevel of [0, 51, 1.5, "20", null]) assert.equal(save("Lead", { minLevel }), "bad-input");
+  assert.equal(save("Lead", { open: 1 }), "bad-input");
+  assert.equal(w.g.guild(guildId)!.description, "", "nothing of a refused page is saved");
+
+  assert.equal(save("Lead"), undefined);
+  assert.equal(w.g.guild(guildId)!.description, "ล่าด้วยกัน ทุกเย็น");
+  const asks = (who: string) => { w.later(); w.act(who, { action: "sync", watch: true }); const r = w.state(who)!.recruitment!; return [r.joinNote, r.minLevel, r.selfLevel]; };
+  assert.deepEqual(asks("Offi"), ["เล่นทุกวัน", 20, undefined]);
+  assert.deepEqual(asks("Memb"), [undefined, undefined, undefined]);
+  assert.deepEqual(asks("Guest"), [undefined, undefined, 5]);
+  const entry = w.state("Guest")!.recruitment!.directory!.guilds[0]!;
+  assert.deepEqual([entry.joinNote, entry.minLevel, entry.description], ["เล่นทุกวัน", 20, "ล่าด้วยกัน ทุกเย็น"]);
+
+  assert.equal(w.act("Guest", { action: "apply", guildId, message: "", level: 50 })?.reason, "level-low", "the room's level counts, not the message's");
+  assert.equal(w.act("High", { action: "apply", guildId, message: "" })?.ok, true, "the save still says another level");
+  assert.equal(w.act("Lead", { action: "reviewApplication", playerId: w.ids.Low, accept: true })?.ok, true, "an older application is still looked at");
+  w.join("Offi", "Guest");
+  assert.equal(save("Lead", { open: false }), undefined);
+  assert.equal(w.g.recruitment.directory({ query: "", page: 1 }).total, 0);
+});
+
 test("G11.7 only the leader promotes, hands over and removes; officers invite; members do neither", async (t) => {
   const w = await world(t, ["Lead", "Offi", "Memb", "Outs", "Next"]);
   assert.equal(w.act("Lead", { action: "create", name: "Leafbound", ...LOOK })?.ok, true);
@@ -121,7 +185,7 @@ test("G11.7 only the leader promotes, hands over and removes; officers invite; m
   assert.equal(role("Lead"), "leader", "the officer takes over");
 });
 
-test("G11.7 guild names follow the character rules: no swearing, staff, NPC or look-alike names; rank names and the text too", async (t) => {
+test("G11.7 guild names follow the character rules: no swearing, staff, NPC or look-alike names; the text too", async (t) => {
   const w = await world(t, ["Lead", "Copy"]);
   const make = (who: string, name: unknown, over = {}) => (w.later(), w.act(who, { action: "create", name, ...LOOK, ...over })?.reason);
   assert.equal(make("Lead", "Fuck Yeah"), "name-not-allowed");
@@ -135,7 +199,7 @@ test("G11.7 guild names follow the character rules: no swearing, staff, NPC or l
   assert.equal(make("Lead", "A".repeat(17)), "name-too-long");
   for (const name of [undefined, 5, {}, ["Leaf"]]) assert.equal(make("Lead", name), "name-too-long");
   assert.equal(make("Lead", "Leafbound", { description: "มาเลย ไอ้สัตว์" }), "text-not-allowed");
-  assert.equal(make("Lead", "Leafbound", { description: "x".repeat(161) }), "text-too-long");
+  assert.equal(make("Lead", "Leafbound", { description: "x".repeat(301) }), "text-too-long");
   assert.equal(make("Lead", "Leafbound", { description: undefined }), "text-too-long");
   assert.equal(make("Lead", "Leafbound", { emblem: "../../x" }), "bad-input");
   assert.equal(make("Lead", "Leafbound", { color: "red;background:url(//x)" }), "bad-input");
@@ -145,13 +209,8 @@ test("G11.7 guild names follow the character rules: no swearing, staff, NPC or l
   assert.equal(w.state("Lead")?.guild?.description, "ใครยังเก็บเควสไม่ครบ มารวมทีมกันได้เลย");
   assert.equal(make("Copy", "LEAF BOUND"), "name-taken");
   assert.equal(make("Copy", "Lе\u0430f bound"), "name-taken", "Cyrillic letters that look the same");
-  const ranks = (officerName: unknown, memberName: unknown) => (w.later(), w.act("Lead", { action: "roles", officerName, memberName })?.reason);
-  assert.equal(ranks("แอดมิน", "นักล่า"), "name-not-allowed");
-  assert.equal(ranks("นายกอง", "ควย"), "name-not-allowed");
-  assert.equal(ranks("นายกอง", "นายกอง"), "bad-input");
-  assert.equal(ranks("นายกอง", "x".repeat(16)), "name-too-long");
-  assert.equal(ranks("นายกอง", "นักล่า"), undefined);
-  assert.equal(ranks("รองหัวหน้า", "สมาชิก"), undefined, "the default names can be put back");
+  w.later();
+  assert.equal(w.act("Lead", { action: "roles", officerName: "นายกอง", memberName: "นักล่า" })?.reason, "no-permission", "a page from before G11.126 gets an answer");
 });
 
 test("G11.7 a long Thai name can be invited; junk, dropped seats and hammering change nothing", async (t) => {
@@ -192,7 +251,7 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   w.sent.length = 0;
   let n = 0;
   const hunt = (times: number) => { for (let i = 0; i < times; i++) guildKill(w.ids.Memb!, kill(`k${n++}`)); };
-  const count = (v?: { quests?: GuildQuests }) => v?.quests?.cards[0]?.count;
+  const count = (v?: { quests?: GuildQuests }) => v?.quests?.cards.find((c) => c.state !== "offered")?.count;
   hunt(5);
   pumpGuilds();
   assert.equal(w.sent.length, 0, "nobody has the window open");

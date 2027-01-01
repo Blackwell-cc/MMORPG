@@ -1,3 +1,6 @@
+import * as eclipse from "./eclipse-fit.ts";
+import * as storm from "./storm-fit.ts";
+import {ringFiles,sheet} from "./ring-sheets.ts";
 import {pineQuiver} from "./pine-fit.ts";
 import {plumQuiver} from "./plum-fit.ts";
 import {windQuiver,windClericBack} from "./windward-fit.ts";
@@ -64,7 +67,10 @@ function forestParts(bits:number){
     if(i.kind)selected.add(i.kind);
     // One decoded sheet for the 14 fitted Wind Rise pieces. Held items still have separate painters.
     const cacheKey=i.id.startsWith("wr-") || i.id.startsWith("bp-") ? (forestFitUrl(i.id) ?? i.id) : i.id;
-    let img=forestCache.get(cacheKey);
+    const files=ringFiles(i.id);
+    const atlases=files?.map(sheet);
+    if(atlases?.some(img=>!img.complete || !img.naturalWidth)){ready=false;return;}
+    let img=atlases?.[0]??forestCache.get(cacheKey);
     if(!img){
       const failed=forestFailedAt.get(cacheKey);
       if(failed!==undefined && performance.now()-failed<RETRY_MS){ready=false;return;}
@@ -75,6 +81,7 @@ function forestParts(bits:number){
       forestCache.set(cacheKey,img);
     }
     if(img.complete && img.naturalWidth){
+      if(i.kind==="staff")worn.rod={image:img,id:i.id};
       if(i.kind==="spellbook")worn.grimoire={image:img,id:i.id};
       if(i.id==="guardian-dagger") Object.assign(result,heldForestItem(i.id,img));
       else if(i.kind==="dagger" || i.kind==="offDagger") worn[i.kind]={image:img,id:i.id};
@@ -221,7 +228,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const tone=Number(appearance?.slice(-1)??0);
   const queenCoat = worn.body?.id === "fsq-cuirass";
   const furnace=worn.body?.id==="wtfb-cuirass";
-  const bookSleeve = furnace?["#22151a","#794031","#452021"]:queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id==="pr-mage-1"?["#203e30","#52805a","#2e4935"]:worn.body?.id==="pr-cleric-1"?["#8e704d","#efe0bc","#bb9c70"]:worn.body?.id==="bp-mage-1"?["#462028","#903f62","#5c2739"]:worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
+  const bookSleeve = worn.body?.id==="tp-stormseal-mage-1"?["#111436","#4e55a3","#292455"]:worn.body?.id==="mm-eclipse-mage-1"?["#402351","#925cb5","#381348"]: furnace?["#22151a","#794031","#452021"]:queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id==="pr-mage-1"?["#203e30","#52805a","#2e4935"]:worn.body?.id==="pr-cleric-1"?["#8e704d","#efe0bc","#bb9c70"]:worn.body?.id==="bp-mage-1"?["#462028","#903f62","#5c2739"]:worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
   const coat = parts && worn.body
     ? fit==="cleric" && worn.body.id==="oakheart-cuirass"
       ? clericOakCoat(worn.body,parts,tone)
@@ -237,6 +244,15 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     grimoire:worn.grimoire?.image ?? book,
     pineCleric:worn.body?.id==="bp-cleric-1",
     wideStaff:selected.has("staff") && FOREST_GEAR.some((item,i)=>(item.id==="hw-maple-staff" || (item.id.startsWith("bp-")||item.id.startsWith("pr-")) && item.kind==="staff") && fieldCodes[i]!.matches(bits)),
+    eclipseBow:selected.has("bow") && FOREST_GEAR.some((i,j)=>i.id==="mm-eclipse-archer-3" && fieldCodes[j]!.matches(bits)),
+    stormBow:selected.has("bow") && FOREST_GEAR.some((i,j)=>i.id==="tp-stormseal-archer-3" && fieldCodes[j]!.matches(bits)),
+    eclipseStaff:worn.rod?.id==="mm-eclipse-cleric-3",
+    stormStaff:worn.rod?.id==="tp-stormseal-cleric-3",
+    stormRod:worn.rod?.id.startsWith("tp-stormseal-"),
+    eclipseMantle:worn.body?.id==="mm-eclipse-cleric-1",
+    stormMantle:worn.body?.id==="tp-stormseal-cleric-1",
+    eclipseCape:worn.body?.id==="mm-eclipse-archer-1"?eclipse.eclipseCape:undefined,
+    stormCape:worn.body?.id==="tp-stormseal-archer-1"?storm.stormCape:undefined,
     pineMage:worn.body?.id==="bp-mage-1",
     plumMain:worn.dagger?.id==="pr-assassin-3",
     plumOff:worn.offDagger?.id==="pr-assassin-4",
@@ -256,8 +272,8 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     sword, gripAngle, shield,
     headId: antlersOn(bits) ? NEW_YEAR_ANTLERS : hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,
-    windQuiver:worn.quiver?.id==="pr-archer-4"?(c:Ctx)=>plumQuiver(c,worn.quiver!.image):worn.quiver?.id==="bp-archer-4"?(c:Ctx)=>pineQuiver(c,worn.quiver!.image):worn.quiver?.id==="wr-oat-quiver"?windQuiver:undefined,
-    windOffhand:worn.offDagger?.id==="pr-assassin-4"||worn.offDagger?.id==="bp-assassin-4"||worn.offDagger?.id==="wind-compass-dagger-off",
+    windQuiver:worn.quiver?.id==="mm-eclipse-archer-4"?eclipse.windQuiver:worn.quiver?.id==="tp-stormseal-archer-4"?storm.windQuiver:worn.quiver?.id==="pr-archer-4"?(c:Ctx)=>plumQuiver(c,worn.quiver!.image):worn.quiver?.id==="bp-archer-4"?(c:Ctx)=>pineQuiver(c,worn.quiver!.image):worn.quiver?.id==="wr-oat-quiver"?windQuiver:undefined,
+    windOffhand:!!ringFiles(worn.offDagger?.id??"")||worn.offDagger?.id==="pr-assassin-4"||worn.offDagger?.id==="bp-assassin-4"||worn.offDagger?.id==="wind-compass-dagger-off",
     wardenQuiver: worn.quiver?.id === "cv-warden-quiver",
     stairsQuiver: worn.quiver?.id==="wtfb-quiver" || worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver",
     headBack: clericHat ? (c:Ctx)=>clericHat(c,true) : !hatArt && worn.head ? forestHatBack(worn.head) : undefined,

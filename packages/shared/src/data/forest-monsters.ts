@@ -1,3 +1,4 @@
+import {RING_ART,RING_MOVES} from "./moon-storm.ts";
 import { PLUM_ART, PLUM_MOVES } from "./plum-ridge-monsters.ts";
 import {PINE_ART,PINE_MOVES} from "./pine-monsters.ts";
 import { WIND_ART,WIND_MOVES } from "./windward-monsters.ts";
@@ -15,9 +16,9 @@ import type { YoungleafSite } from "./youngleaf.ts";
 
 export const FOREST_TYPES: MonsterTypeDef[] = [];
 export const FOREST_SITES: YoungleafSite[] = [];
-export const FOREST_MOVES: MoveDef[] = [...CRYSTAL_MOVES,...POLLEN_MOVES,...WIND_MOVES,...PINE_MOVES,...PLUM_MOVES];
-export const forestArt = new Map<string, typeof FOREST_SPECIES[number]|typeof STAIRS_SPECIES[number]|typeof TOWER_SPECIES[number]|typeof AMBER_SPECIES[number]|typeof MILL_SPECIES[number]|typeof CAMP_SPECIES[number]|typeof CRYSTAL_ART[number]|typeof POLLEN_ART[number]|typeof WIND_ART[number]|typeof PINE_ART[number]|typeof PLUM_ART[number]>();
-for(const art of [...CRYSTAL_ART,...POLLEN_ART,...WIND_ART,...PINE_ART,...PLUM_ART])forestArt.set(art.typeId,art);
+export const FOREST_MOVES: MoveDef[] = [...CRYSTAL_MOVES,...POLLEN_MOVES,...WIND_MOVES,...RING_MOVES,...PINE_MOVES,...PLUM_MOVES];
+export const forestArt = new Map<string, typeof FOREST_SPECIES[number]|typeof STAIRS_SPECIES[number]|typeof TOWER_SPECIES[number]|typeof AMBER_SPECIES[number]|typeof MILL_SPECIES[number]|typeof CAMP_SPECIES[number]|typeof CRYSTAL_ART[number]|typeof POLLEN_ART[number]|typeof WIND_ART[number]|typeof RING_ART[number]|typeof PINE_ART[number]|typeof PLUM_ART[number]>();
+for(const art of [...CRYSTAL_ART,...POLLEN_ART,...WIND_ART,...RING_ART,...PINE_ART,...PLUM_ART])forestArt.set(art.typeId,art);
 for (const s of FOREST_SPECIES) {
   s.profiles.forEach(([level,maxHp,maxShield,damage,followup,exp],index)=>{
     const typeId = `hollow.${s.key}.${level}`;

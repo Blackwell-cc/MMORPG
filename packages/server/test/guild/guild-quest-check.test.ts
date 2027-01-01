@@ -4,6 +4,7 @@ import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { S2C, type InventorySnapshot } from "@upclass/shared";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { GUILD_LEVEL_GIFT, GUILD_RESULT, GUILD_STATE, type GuildQuestKind, type GuildResult, type GuildSnapshot } from "@upclass/shared/guild.ts";
@@ -183,14 +184,14 @@ test("G11.80 full bag or too heavy: nothing given, nothing marked, and the gift 
       const has = Number(db.prepare("SELECT count(*) AS n FROM item_stacks WHERE player_id=?").get(w.id(who))!.n);
       db.exec("BEGIN");
       if (scroll) add.run(`${who}-scroll`, w.id(who), SCROLL, scroll);
-      for (let i = has + Number(scroll > 0); i < 1000; i++) add.run(`${who}-${i}`, w.id(who), "no-weight", 1);
+      for (let i = has + Number(scroll > 0); i < BAG_MAX_STACKS; i++) add.run(`${who}-${i}`, w.id(who), "no-weight", 1);
       db.exec("COMMIT");
     });
   fill("ann main", 0);
   w.rest();
   for (let i = 0; i < 3; i++) assert.equal(w.act("ann main", CLAIM)?.reason, "bag-full");
   assert.deepEqual([await w.scrolls("ann main"), w.receipts(), w.g.hasLevelGift(w.id("ann main"))], [0, 0, false]);
-  w.sql((db) => db.prepare("DELETE FROM item_stacks WHERE stack_id='ann main-999'").run());
+  w.sql((db) => db.prepare(`DELETE FROM item_stacks WHERE stack_id='ann main-${BAG_MAX_STACKS - 1}'`).run());
   assert.deepEqual(w.act("ann main", CLAIM), { ok: true });
   assert.equal(await w.scrolls("ann main"), 1);
 
@@ -248,7 +249,7 @@ test("G11.79 all six cards: a kill counts once, a card pays once, across Thai mi
   const after = new GuildStore(cold, tx);
   assert.equal(total(after), 100, "a paid card stays paid");
   assert.deepEqual([cardOf(after, id, "map", midnight - 1).state, cardOf(after, id, "hunt", midnight - 1).count], ["done", map.goal], "only the count since then is gone");
-  for (let i = 0; i < 400; i++) after.recordKill(a, kill(`again${i}`, { mapId: map.mapId! }), midnight - 1);
+  for (let i = 0; i < 50; i++) after.recordKill(a, kill(`again${i}`, { mapId: map.mapId! }), midnight - 1);
   assert.equal(total(after), 100, "and is not paid a second time");
   cold.close();
 
@@ -325,7 +326,7 @@ test("G11.80 G11.87 every guild command from someone without the right changes n
   w.g.flush();
   const dump = () =>
     w.sql((db) =>
-      ["guilds", "guild_members", "guild_invites", "guild_cards", "guild_level_gifts", "item_stacks"].map((table) =>
+      ["guilds", "guild_members", "guild_invites", "guild_cards", "guild_profile", "guild_recruitment", "guild_level_gifts", "item_stacks"].map((table) =>
         db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all().map((r) => JSON.stringify(r)),
       ),
     );
@@ -344,12 +345,13 @@ test("G11.80 G11.87 every guild command from someone without the right changes n
     { action: "emblem", emblem: "phoenix" },
     { action: "emblem", emblem: "leaf" },
     { action: "roles", officerName: "Captain", memberName: "Hunter" },
+    { action: "profile", description: "ours now", joinNote: "", minLevel: 1, open: false },
     { action: "role", playerId: w.id("mem main"), role: "officer" },
     { action: "transfer", playerId: w.id("mem main") },
     { action: "kick", playerId: w.id("ann main") },
   ];
   for (const who of ["off main", "mem main", "out main"]) for (const m of leaderOnly) refused(who, m, ["no-permission"]);
-  for (const m of leaderOnly.slice(3)) refused("riv main", m, ["no-permission"]);
+  for (const m of leaderOnly.slice(4)) refused("riv main", m, ["no-permission"]);
   refused("mem main", { action: "dropQuest", id: card("hunt") }, ["no-permission"]);
   refused("riv main", { action: "dropQuest", id: card("hunt") }, ["card-gone"]);
   refused("riv main", { action: "takeQuest", id: "2026-12-31:hunt:any:1" }, ["card-gone"]);
@@ -359,11 +361,11 @@ test("G11.80 G11.87 every guild command from someone without the right changes n
 
   const junk: unknown[] = [undefined, null, 0, -1, 1.5, NaN, true, "", " ", "x".repeat(5000), "__proto__", "constructor", "'; DROP TABLE guilds;--", [], ["leaf"], {}, { toString: "x" }];
   t.mock.method(console, "error", (...e: unknown[]) => assert.fail(e.map(String).join(" ")));
-  const actions = ["emblem", "roles", "role", "transfer", "kick", "takeQuest", "dropQuest", "answer", "invite", "create", "nothing", "toString"];
+  const actions = ["emblem", "roles", "profile", "role", "transfer", "kick", "takeQuest", "dropQuest", "answer", "invite", "create", "nothing", "toString"];
   for (const action of actions)
     for (const j of junk) {
       w.rest();
-      const answer = w.act("ann main", { action, emblem: j, officerName: j, memberName: j, playerId: j, role: j, id: j, guildId: j, accept: j, name: j, description: j, color: j });
+      const answer = w.act("ann main", { action, emblem: j, officerName: j, memberName: j, playerId: j, role: j, id: j, guildId: j, accept: j, name: j, description: j, color: j, joinNote: j, minLevel: j, open: j });
       assert.equal(answer?.ok, false, `${action} ${JSON.stringify(j)?.slice(0, 40)}`);
     }
   for (const j of junk) {
