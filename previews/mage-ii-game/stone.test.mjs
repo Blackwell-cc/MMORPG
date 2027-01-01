@@ -83,8 +83,40 @@ test('Instant step damages monsters in transit outside the arrival radius, exclu
  Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
  t.mobs.get('mob1').state.y+=110
  t.request({i:2,x:720,y:300})
- assert.equal(p.x,560)
+ assert.equal(p.x,720)
  assert.deepEqual(hits.map(h=>[h[0],h[2]]),[[m.id,120]])
+})
+test('Lightning step follows each skill rank diagonally and respects close aim',()=>{
+ for(const [index,d] of [520,600,680,760,840].entries()){
+  const {t,p,room}=setup(0)
+  t.eligible=()=>true;t.stepLevel=index+1
+  Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
+  t.request({i:2,x:1400,y:1200})
+  assert.ok(Math.abs(p.x-200-d*.8)<.001&&Math.abs(p.y-300-d*.6)<.001)
+  assert.equal(t.ready[2],room.now+5000)
+  room.now+=5000
+  const x=p.x-40,y=p.y-80
+  t.request({i:2,x,y})
+  assert.equal(p.x,x);assert.equal(p.y,y)
+ }
+})
+test('Max step hits distant mobs and follows facing without a pointer, ignoring nearby lock',()=>{
+ const {t,p,hits}=setup(3)
+ t.eligible=()=>true;p.facing=0
+ t.mobs.get('mob1').state.x=890;t.mobs.get('mob2').state.x=1195
+ Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
+ t.request({i:2})
+ assert.equal(p.x,1040)
+ assert.deepEqual(hits.map(h=>[h[0],h[2]]),[['mob0',120],['mob1',120],['mob1',180]])
+})
+test('A cursor at the feet cannot accidentally trigger a full-length warp',()=>{
+ const {t,p}=setup(0)
+ t.eligible=()=>true;p.facing=0
+ Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
+ t.request({i:2,x:200,y:300})
+ assert.equal(p.x,200);assert.equal(t.ready[2],0);assert.equal(t.rt.growth.mp,100)
+ t.request({i:2,x:212,y:300})
+ assert.equal(p.x,212)
 })
 test('Counter is once per hostile action even when shield absorbs all damage',()=>{
  const {t,m,cast,room}=setup()

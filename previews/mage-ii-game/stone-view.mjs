@@ -1,9 +1,10 @@
-import {kit} from './stone-kit.mjs'
+import {kit,stepRank,stepRange} from './stone-kit.mjs'
 import {skillBar} from './skill-bar.mjs'
-import {paint,ward} from './stone-art.mjs'
+import {paint,ward,ground} from './stone-art.mjs'
 import {magePaths} from '@upclass/shared/data/mage-ii.ts'
 
 const moves=kit.map(k=>[k.name,'Lv.'+k.rank,k.desc,k.cost+' MP · '+k.cd/1000+' วิ'])
+const previewStep=stepRank(Number(new URLSearchParams(location.search).get('stepLv')))
 const {bind:attach,announce,badge}=skillBar('stoneII',moves,8)
 const armor=badge(3,moves[3].join(' · '))
 const chain=badge(4,'ชีพจรอัสนี · ยิงปกติครั้งที่ 3 ชิ่งเพิ่ม 3 ตัว')
@@ -14,6 +15,12 @@ const clock=()=>state.time+Math.min(85,performance.now()-received)
 export function bind(room){
  state=player=tip=null
  attach(room,s=>{
+  if(!state&&previewStep!==s.stepLevel)room.send('stoneII',{previewStep})
+  if(s.stepLevel!==state?.stepLevel){
+   moves[2][1]='Lv.'+s.stepLevel+' · ระยะ '+stepRange(s.stepLevel)+' หน่วย'
+   const button=document.querySelector('.ahud-hotbar .ff-slot[data-key="3"]')
+   if(button)button.title=moves[2].join(' · ')
+  }
   if(s.notice&&s.seq!==state?.seq)announce(s.notice)
   received=performance.now();state=s
   for(const [icon,shield] of [[armor,s.armor],[core,s.core]]){
@@ -39,7 +46,9 @@ export function hero(p,point,c,unit,calm){
  player={x:p.wx,y:p.wy};tip=point
  if(!state)return
  c.save();c.translate(p.x,p.y);c.scale(1/unit,1/unit)
- ward(c,state,clock(),true,calm)
+ const now=clock()
+ c.save();c.translate(-p.wx,-p.wy);ground(c,state,now,calm);c.restore()
+ ward(c,state,now,true,calm)
  c.restore()
 }
 export function pack(numbers){

@@ -5,12 +5,13 @@ mkdirSync(output,{recursive:true})
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'}),errors=[]
  try{
- const p=await browser.newPage({viewport:{width:1366,height:820}})
+ const range=process.argv[2]==='range',level=Number(process.argv[3]||5)
+ const p=await browser.newPage({viewport:{width:range?1920:1366,height:820}})
  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
  const shot=name=>p.screenshot({path:join(output,name+'.png')})
  const wait=ms=>p.waitForTimeout(ms)
  const key=k=>p.keyboard.press(k)
- await p.goto('http://127.0.0.1:5555/?mage=1&port=2825&slot=thunderstone',{waitUntil:'commit'})
+ await p.goto('http://127.0.0.1:5555/?mage=1&port=2825&slot=thunderstone'+(range?'&stepLv='+level:''),{waitUntil:'commit'})
  await p.waitForFunction(()=>window.__upclass?.link?.status==='connected'&&!document.querySelector('#arrival,.map-cover:not([hidden])'),null,{timeout:60000})
  await p.waitForSelector('.ff-slot[data-key="5"]',{timeout:6000})
  await wait(350)
@@ -38,6 +39,25 @@ mkdirSync(output,{recursive:true})
  }
  try{
   console.log('Start',await pos())
+  if(range){
+   await p.waitForFunction(l=>window.snap?.stepLevel===l,level,{timeout:5500})
+   const limit=[520,600,680,760,840][level-1]
+   assert.ok((await p.locator('.ff-slot[data-key="3"]').getAttribute('title')).includes(limit+' หน่วย'))
+   await p.mouse.move(37,407,{steps:5});await key('r')
+   await until(()=>window.effects.has('arrival'))
+   await wait(85);await shot('stone-warp-'+level)
+   const {from,to}=await p.evaluate(()=>window.snap.fx.find(e=>e.kind==='path'))
+   const distance=Math.hypot(to.x-from.x,to.y-from.y)
+   console.log('Step',level,from,to,distance)
+   assert.ok(Math.abs(distance-limit)<1)
+   await wait(850)
+   await p.mouse.move(1210,415,{steps:4});await key('5')
+   await until(()=>window.effects.has('strike'))
+   await wait(275);await shot('stone-great-seal')
+   await until(()=>window.effects.has('quake'))
+   assert.deepEqual(errors,[])
+   return
+  }
   await key('4');await until(()=>window.effects.has('armor'))
   await wait(650);await shot('stone-armor')
   await key('6');await until(()=>window.results.some(e=>e[0]==='useItemResult'&&e[3])&&window.snap.mp===132)

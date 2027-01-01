@@ -80,8 +80,99 @@ function ring(c,p,t,r,earth,calm){
  }
  c.restore()
 }
+// Paint in world units beneath the hero. Keep both portals anchored to server coordinates.
+function portal(c,p,age,arrival,calm){
+ const u=cap(age/(arrival?850:680))
+ if(age<0||u>=1)return
+ const k=calm?1:arrival?1-.5*(1-cap(u*5))**3:1-.65*u*u
+ const r=(arrival?128:98)*k,dir=arrival?1:-1
+ c.save();c.translate(p.x,p.y);c.globalAlpha*=cap((1-u)*1.65)
+ c.save();c.scale(1,.43);c.rotate(calm?0:dir*u*1.6)
+ const g=c.createRadialGradient(0,0,0,0,0,r*1.2)
+ g.addColorStop(0,'#f4f5ffaf');g.addColorStop(.45,'#6611b8b0')
+ g.addColorStop(.78,'#933df3a0');g.addColorStop(1,'#36169100')
+ c.fillStyle=g;c.fillRect(-r*1.2,-r*1.2,r*2.4,r*2.4)
+ for(let i=0;i<6;i++){
+  c.rotate(tau/6)
+  c.beginPath();c.arc(0,0,r,.06,.97)
+  c.strokeStyle=violet;c.lineWidth=10;c.stroke();c.strokeStyle=white;c.lineWidth=2.6;c.stroke()
+  c.beginPath();c.moveTo(.42*r,0);c.lineTo(.73*r,-.14*r);c.lineTo(r,0);c.lineTo(.73*r,.14*r);c.closePath()
+  c.fillStyle='#270c60';c.fill();c.strokeStyle=ice;c.stroke()
+  glint(c,r*.76,0,13,white)
+ }
+ c.restore()
+ // Vertical ribbons converge on departure and lift off the landing seal.
+ if(!calm){
+  const h=(arrival?186:137)*(1-u),w=r*.55
+  const beam=c.createLinearGradient(0,0,0,-h)
+  beam.addColorStop(0,'#efeaffda');beam.addColorStop(.33,'#b374ffb5');beam.addColorStop(1,'#7539ff00')
+  c.fillStyle=beam
+  for(let i=-4;i<=4;i++){
+   const x=i*w/4,y=-h*(.65+.35*Math.cos(i*4))
+   c.beginPath();c.moveTo(x-7,0);c.lineTo(x*(arrival?1.5:.55),y);c.lineTo(x+7,0);c.fill()
+   const y2=y*(arrival?u*2:1-u)
+   glint(c,x*1.45,y2,11,ice)
+  }
+  for(const side of [-1,1])arc(c,point(side*w,0),point(side*w*.8,-h),age+side*110,.64,calm,ice)
+ }
+ c.restore()
+}
+// Five rune sockets light up in strike order, with the outer ring fading on the quake.
+function judgmentSeal(c,age,calm){
+ const elapsed=age-magePaths.thunderstone.release
+ const u=cap(age/390),fade=cap((5*interval+370-elapsed)/440)
+ if(!fade||age<0)return
+ const r=calm?235:106+129*(1-(1-u)**3)
+ c.save();c.globalAlpha*=fade*cap(age/110);c.scale(1,.52)
+ const g=c.createRadialGradient(0,0,0,0,0,r*1.13)
+ g.addColorStop(0,'#51158230');g.addColorStop(.55,'#36115e82')
+ g.addColorStop(.82,'#8a40f591');g.addColorStop(1,'#ac45ff00')
+ c.fillStyle=g;c.fillRect(-r*1.14,-r*1.14,r*2.28,r*2.28)
+ c.rotate(calm?0:age*.00048)
+ for(const scale of [.58,.73,.95,1]){
+  c.beginPath();c.arc(0,0,r*scale,0,tau)
+  c.strokeStyle='#9e48ffbb';c.lineWidth=9;c.stroke()
+  c.strokeStyle=scale===.95?'#ffce75':white;c.lineWidth=scale===1?3:1.6;c.stroke()
+ }
+ const pentacle=new Path2D()
+ for(let i=0;i<=5;i++){
+  const a=i*tau*2/5
+  pentacle.lineTo(.72*r*Math.cos(a),.72*r*Math.sin(a))
+ }
+ c.lineWidth=2;c.strokeStyle='#dbbcff';c.stroke(pentacle)
+ for(let i=0;i<5;i++){
+  c.save();c.rotate(i*tau/5)
+  const lit=elapsed>=i*interval
+  c.beginPath();c.arc(0,0,r*.84,.17,tau/5-.17)
+  c.strokeStyle=lit?gold:ice;c.lineWidth=2.5;c.stroke()
+  for(let j=1;j<10;j++){
+   c.save();c.rotate(j*tau/50)
+   if(j%2===0)glint(c,.84*r,0,9,lit?gold:ice)
+   else {c.fillStyle=white;c.fillRect(.81*r,-1,12,2)}
+   c.restore()
+  }
+  c.translate(.84*r,0);c.rotate(Math.PI/2)
+  c.beginPath();c.moveTo(0,-36);c.lineTo(26,0);c.lineTo(0,36);c.lineTo(-26,0);c.closePath()
+  c.fillStyle=lit?'#683261':'#331268';c.fill();c.strokeStyle=lit?gold:ice;c.stroke()
+  c.scale(1.6,2);c.fillStyle=lit?'#ffe296':white;c.fill(rune)
+  c.restore()
+ }
+ c.restore()
+}
+export function ground(c,s,t,calm){
+ for(const e of s.fx){
+  if(e.kind==='path')portal(c,e.from,t-e.at,false,calm)
+  if(e.kind==='arrival')portal(c,e,t-e.at,true,calm)
+ }
+ const spell=s.cast?.i===4?s.cast:s.sky
+ if(spell?.origin){
+  c.save();c.translate(spell.origin.x,spell.origin.y)
+  judgmentSeal(c,t-spell.start,calm)
+  c.restore()
+ }
+}
 export function ward(c,s,t,back,calm){
- if(back&&s.cast){
+ if(back&&s.cast&&s.cast.i!==4){
   const a=s.cast,u=cap((t-a.start)/magePaths.thunderstone.release)
   c.save();c.globalAlpha*=cap((880-t+a.start)/450)
   seal(c,62+40*u,calm?0:u*.8,a.i===1||a.i===3);c.restore()
@@ -212,7 +303,7 @@ export function paint(c,s,p,tip,t,monsters,calm){
     const q=raised(pts[i]);arc(c,raised(pts[i-1]),q,age,1.1,calm,ice);glow(c,q.x,q.y,34,violet)
    }
   }
-  if(e.kind==='path'){
+  if(e.kind==='path'&&age<680){
    const progress=cap(age/680)
    c.globalAlpha*=(1-progress)**1.2
    const from=point(e.from.x+(e.to.x-e.from.x)*progress**2,e.from.y+(e.to.y-e.from.y)*progress**2)

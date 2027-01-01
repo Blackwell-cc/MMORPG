@@ -4,7 +4,7 @@ import {magePaths} from '@upclass/shared/data/mage-ii.ts'
 import {PLAYER} from '@upclass/shared/data/player.ts'
 import {lineOfSight} from '@upclass/shared/rules/skill-area.ts'
 import {isBlocked} from '@upclass/shared/rules/collision.ts'
-import {kit,reach,stepRange,prison,finalRadius,interval,key,xy} from './stone-kit.mjs'
+import {kit,reach,stepRank,stepRange,prison,finalRadius,interval,key,xy} from './stone-kit.mjs'
 
 const seats=new WeakMap(),timing=magePaths.thunderstone
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -13,6 +13,7 @@ const empty=()=>({hp:0,until:0})
 export class Thunder{
  constructor(room,rt){
   this.room=room;this.rt=rt;this.p=rt.state;this.mobs=room.monsterBrains;this.world=room.cfg.collision
+  this.stepLevel=kit[2].rank
   this.ready=kit.map(()=>0);this.last=-Infinity;this.seq=0;this.notice='';this.coreReady=0
   this.reset()
  }
@@ -60,14 +61,15 @@ export class Thunder{
   if(rt.growth.mp<k.cost)return this.fail('MP ไม่พอ · กด 6 ใช้ยามานา')
   // Step is instant and never replaces a queued spell, including during a punch recovery.
   if(i!==2&&(this.cast||rt.actionEndsAt>t)){this.queue=input;this.dirty=true;return}
-  const mouse=Number.isFinite(input.x)&&Number.isFinite(input.y)&&dist(input,p)>16
-  const target=this.near(p,reach).filter(m=>dist(m.state,p)<=reach).sort((a,b)=>dist(a.state,mouse?input:p)-dist(b.state,mouse?input:p))[0]
-  const lock=i!==3&&target&&(!mouse||i!==2&&dist(input,target.state)<62)
-  let aim=xy(lock?target.state:mouse?input:{x:p.x+Math.cos(p.facing)*300,y:p.y+Math.sin(p.facing)*300})
+  const mouse=Number.isFinite(input.x)&&Number.isFinite(input.y)&&(i===2||dist(input,p)>16)
+  const target=i===2||i===3?null:this.near(p,reach).filter(m=>dist(m.state,p)<=reach).sort((a,b)=>dist(a.state,mouse?input:p)-dist(b.state,mouse?input:p))[0]
+  const lock=target&&(!mouse||dist(input,target.state)<62)
+  const stride=i===2?stepRange(this.stepLevel):300
+  let aim=xy(lock?target.state:mouse?input:{x:p.x+Math.cos(p.facing)*stride,y:p.y+Math.sin(p.facing)*stride})
   if(i===3)aim=xy(p)
   else if(i===2){
-   aim=this.end(p,aim,stepRange,PLAYER.bodyRadius)
-   if(dist(aim,p)<8)return this.fail('ทางพุ่งถูกขวาง')
+   aim=this.end(p,aim,stride,PLAYER.bodyRadius)
+   if(dist(aim,p)<8)return this.fail('จุดวาร์ปใกล้เกินไปหรือมีสิ่งกีดขวาง')
   }else if(i!==0&&(dist(p,aim)>reach||isBlocked(this.world,aim.x,aim.y,1)||!this.seen(p,aim)))return this.fail('นอกระยะหรือมีสิ่งกีดขวาง')
   const side=Math.sign(aim.x-p.x)||(Math.cos(p.facing)<0?-1:1)
   if(i!==3)p.facing=Math.atan2(aim.y-p.y,aim.x-p.x)
@@ -84,6 +86,7 @@ export class Thunder{
    return
   }
   this.cast={i,id:this.id(),aim,side,start:t,target:lock?key(target):null,sent:false}
+  if(i===4)this.cast.origin=xy(p)
   rt.actionEndsAt=t+timing.period;rt.buffered=null
  }
  weak(m){return (this.marks.get(key(m))?.weak??0)>this.t}
@@ -179,7 +182,7 @@ export class Thunder{
     }
    }else{
     const primary=this.near(to,finalRadius)[0]
-    this.ult={...to,at:t,beat:0,id:a.id,primary:primary?key(primary):null}
+    this.ult={...to,origin:a.origin,start:a.start,at:t,beat:0,id:a.id,primary:primary?key(primary):null}
    }
   }
  }
@@ -227,7 +230,7 @@ export class Thunder{
   this.fx=this.fx.filter(e=>t-e.at<1050)
   if(!this.dirty&&t-this.last<400&&!this.fx.length&&!this.cast&&!this.ult&&!this.ready.some(cd=>cd+100>t)&&!this.marks.size&&this.core.until<=t)return
   this.dirty=false;this.last=t
-  this.room.clients.getById(rt.sessionId)?.send('stoneII',{time:t,ready:this.ready,cast:this.cast,
+  this.room.clients.getById(rt.sessionId)?.send('stoneII',{time:t,stepLevel:this.stepLevel,ready:this.ready,cast:this.cast,
    fx:this.fx,sky:this.ult,armor:this.armor,core:this.core,coreReady:this.coreReady,charge:this.charge,
    marks:[...this.marks],queue:this.queue?.i??-1,seq:this.seq,notice:this.notice,mp:rt.growth.mp})
  }
@@ -239,7 +242,15 @@ export function tick(room,rt){
 }
 export function request(room,client,msg){
  const g=seats.get(room.runtimes.get(client.sessionId))
- if(!g||!msg||!Number.isInteger(msg.i)||!kit[msg.i]||g.inputAt===room.now)return
+ if(!g||!msg)return
+ // Local max-skill trial only. Allow lower ranks before the first step for range comparisons.
+ if(msg.previewStep!==undefined){
+  if(!g.ready[2]&&stepRank(msg.previewStep)===msg.previewStep){
+   g.stepLevel=msg.previewStep;g.dirty=true
+  }
+  return
+ }
+ if(!Number.isInteger(msg.i)||!kit[msg.i]||g.inputAt===room.now)return
  g.inputAt=room.now;g.request({i:msg.i,x:msg.x,y:msg.y})
 }
 export function guard(rt,amount){return seats.get(rt)?.defend(amount)??{amount,absorbed:0}}
