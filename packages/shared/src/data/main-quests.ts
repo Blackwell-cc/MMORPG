@@ -6539,10 +6539,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "แอ่งจันทร์สะท้อน",
     "recommendedLevel": [
-      12,
-      13
+      38,
+      39
     ],
-    "minPlayerLevel": 11,
+    "minPlayerLevel": 37,
     "prerequisites": [
       "main-return-06"
     ],
@@ -6576,7 +6576,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-moon-mirror-01-01"
     ],
-    "about": "มีนา · แอ่งจันทร์สะท้อน · ล่าแตนปีกยาว Lv12–13 แล้วตรวจแนวล่า",
+    "about": "มีนา · แอ่งจันทร์สะท้อน · ล่าภูตลักไฟ Lv38–39 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6586,14 +6586,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "moon-mirror-01",
-          "typeId": "hollow.longwing-hornet.12",
+          "typeId": "hollow.mm-ember-thief.38",
           "typeIds": [
-            "hollow.longwing-hornet.12",
-            "hollow.longwing-hornet.13"
+            "hollow.mm-ember-thief.38",
+            "hollow.mm-ember-thief.39"
           ],
-          "monsterDataKey": "longwing-hornet",
-          "minLevel": 12,
-          "maxLevel": 13,
+          "monsterDataKey": "mm-ember-thief",
+          "minLevel": 38,
+          "maxLevel": 39,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -6657,10 +6657,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "แอ่งจันทร์สะท้อน",
     "recommendedLevel": [
-      14,
-      14
+      40,
+      42
     ],
-    "minPlayerLevel": 13,
+    "minPlayerLevel": 39,
     "prerequisites": [
       "regional-moon-mirror-01-01"
     ],
@@ -6694,7 +6694,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-moon-mirror-01-02"
     ],
-    "about": "ไค · แอ่งจันทร์สะท้อน · ล่าหนอนขอนไม้ Lv14 แล้วตรวจแนวล่า",
+    "about": "ไค · แอ่งจันทร์สะท้อน · ล่าระลอกแฝด Lv40–42 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6704,13 +6704,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "moon-mirror-01",
-          "typeId": "hollow.log-grub.14",
+          "typeId": "hollow.mm-twin-tide.40",
           "typeIds": [
-            "hollow.log-grub.14"
+            "hollow.mm-twin-tide.40",
+            "hollow.mm-twin-tide.41",
+            "hollow.mm-twin-tide.42"
           ],
-          "monsterDataKey": "log-grub",
-          "minLevel": 14,
-          "maxLevel": 14,
+          "monsterDataKey": "mm-twin-tide",
+          "minLevel": 40,
+          "maxLevel": 42,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -6774,10 +6776,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "แอ่งจันทร์สะท้อน",
     "recommendedLevel": [
-      16,
-      16
+      44,
+      46
     ],
-    "minPlayerLevel": 15,
+    "minPlayerLevel": 43,
     "prerequisites": [
       "regional-moon-mirror-01-02"
     ],
@@ -6811,7 +6813,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-moon-mirror-01-03"
     ],
-    "about": "ลูน่า · แอ่งจันทร์สะท้อน · ล่าชะมดหางปล้อง Lv16 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · แอ่งจันทร์สะท้อน · ล่าปากเหวกลืนแสง Lv44–46 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6821,13 +6823,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "moon-mirror-01",
-          "typeId": "hollow.stairs-ringtail-civet.16",
+          "typeId": "hollow.mm-light-maw.44",
           "typeIds": [
-            "hollow.stairs-ringtail-civet.16"
+            "hollow.mm-light-maw.44",
+            "hollow.mm-light-maw.45",
+            "hollow.mm-light-maw.46"
           ],
-          "monsterDataKey": "stairs-ringtail-civet",
-          "minLevel": 16,
-          "maxLevel": 16,
+          "monsterDataKey": "mm-light-maw",
+          "minLevel": 44,
+          "maxLevel": 46,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -7954,10 +7958,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "ที่ราบอัสนีบาต",
     "recommendedLevel": [
-      27,
-      28
+      39,
+      40
     ],
-    "minPlayerLevel": 26,
+    "minPlayerLevel": 38,
     "prerequisites": [
       "main-return-06"
     ],
@@ -7991,7 +7995,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-thunder-plateau-01-01"
     ],
-    "about": "มีนา · ที่ราบอัสนีบาต · ล่าหนูฉกเสบียง Lv27–28 แล้วตรวจแนวล่า",
+    "about": "มีนา · ที่ราบอัสนีบาต · ล่าธงพรายหางคู่ Lv39–40 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8001,14 +8005,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "thunder-plateau-01",
-          "typeId": "hollow.camp-provision-rat.27",
+          "typeId": "hollow.tp-pennant.39",
           "typeIds": [
-            "hollow.camp-provision-rat.27",
-            "hollow.camp-provision-rat.28"
+            "hollow.tp-pennant.39",
+            "hollow.tp-pennant.40"
           ],
-          "monsterDataKey": "camp-provision-rat",
-          "minLevel": 27,
-          "maxLevel": 28,
+          "monsterDataKey": "tp-pennant",
+          "minLevel": 39,
+          "maxLevel": 40,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -8072,10 +8076,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "ที่ราบอัสนีบาต",
     "recommendedLevel": [
-      29,
-      30
+      41,
+      43
     ],
-    "minPlayerLevel": 28,
+    "minPlayerLevel": 40,
     "prerequisites": [
       "regional-thunder-plateau-01-01"
     ],
@@ -8109,7 +8113,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-thunder-plateau-01-02"
     ],
-    "about": "ไค · ที่ราบอัสนีบาต · ล่ากงล้อวายุ Lv29–30 แล้วตรวจแนวล่า",
+    "about": "ไค · ที่ราบอัสนีบาต · ล่าขดเด้งล่อฟ้า Lv41–43 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8119,14 +8123,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "thunder-plateau-01",
-          "typeId": "hollow.camp-gale-wheel.29",
+          "typeId": "hollow.tp-coil.41",
           "typeIds": [
-            "hollow.camp-gale-wheel.29",
-            "hollow.camp-gale-wheel.30"
+            "hollow.tp-coil.41",
+            "hollow.tp-coil.42",
+            "hollow.tp-coil.43"
           ],
-          "monsterDataKey": "camp-gale-wheel",
-          "minLevel": 29,
-          "maxLevel": 30,
+          "monsterDataKey": "tp-coil",
+          "minLevel": 41,
+          "maxLevel": 43,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -8190,10 +8195,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "ที่ราบอัสนีบาต",
     "recommendedLevel": [
-      31,
-      32
+      46,
+      48
     ],
-    "minPlayerLevel": 30,
+    "minPlayerLevel": 45,
     "prerequisites": [
       "regional-thunder-plateau-01-02"
     ],
@@ -8227,7 +8232,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-thunder-plateau-01-03"
     ],
-    "about": "ลูน่า · ที่ราบอัสนีบาต · ล่าตุ๊กแกหางผา Lv31–32 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · ที่ราบอัสนีบาต · ล่าทวารกลืนพายุ Lv46–48 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8237,14 +8242,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "thunder-plateau-01",
-          "typeId": "hollow.mill-shale-gecko.31",
+          "typeId": "hollow.tp-arch.46",
           "typeIds": [
-            "hollow.mill-shale-gecko.31",
-            "hollow.mill-shale-gecko.32"
+            "hollow.tp-arch.46",
+            "hollow.tp-arch.47",
+            "hollow.tp-arch.48"
           ],
-          "monsterDataKey": "mill-shale-gecko",
-          "minLevel": 31,
-          "maxLevel": 32,
+          "monsterDataKey": "tp-arch",
+          "minLevel": 46,
+          "maxLevel": 48,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -13364,7 +13370,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG55-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าแตนปีกยาว 20 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าภูตลักไฟ 20 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG55-02",
@@ -13399,7 +13405,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG56-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าหนอนขอนไม้ 25 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าระลอกแฝด 25 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG56-02",
@@ -13434,7 +13440,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG57-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าชะมดหางปล้อง 30 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าปากเหวกลืนแสง 30 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG57-02",
@@ -13784,7 +13790,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG67-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าหนูฉกเสบียง 20 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าธงพรายหางคู่ 20 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG67-02",
@@ -13819,7 +13825,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG68-01",
     "speaker": "ไค",
-    "text": "ช่วยล่ากงล้อวายุ 25 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าขดเด้งล่อฟ้า 25 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG68-02",
@@ -13854,7 +13860,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG69-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าตุ๊กแกหางผา 30 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าทวารกลืนพายุ 30 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG69-02",
@@ -15862,23 +15868,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-moon-mirror-01-01": {
     "id": "hunt-regional-moon-mirror-01-01",
     "mapId": "moon-mirror-01",
-    "x": 3020,
-    "y": 400,
-    "label": "แตนปีกยาว Lv12–13"
+    "x": 4360,
+    "y": 1300,
+    "label": "ภูตลักไฟ Lv38–39"
   },
   "regional-moon-mirror-01-02": {
     "id": "hunt-regional-moon-mirror-01-02",
     "mapId": "moon-mirror-01",
-    "x": 4700,
-    "y": 1520,
-    "label": "หนอนขอนไม้ Lv14"
+    "x": 1440,
+    "y": 2120,
+    "label": "ระลอกแฝด Lv40–42"
   },
   "regional-moon-mirror-01-03": {
     "id": "hunt-regional-moon-mirror-01-03",
     "mapId": "moon-mirror-01",
-    "x": 6540,
-    "y": 400,
-    "label": "ชะมดหางปล้อง Lv16"
+    "x": 6140,
+    "y": 3900,
+    "label": "ปากเหวกลืนแสง Lv44–46"
   },
   "regional-plum-ridge-01-01": {
     "id": "hunt-regional-plum-ridge-01-01",
@@ -15946,23 +15952,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-thunder-plateau-01-01": {
     "id": "hunt-regional-thunder-plateau-01-01",
     "mapId": "thunder-plateau-01",
-    "x": 4090,
-    "y": 1340,
-    "label": "หนูฉกเสบียง Lv27–28"
+    "x": 2730,
+    "y": 820,
+    "label": "ธงพรายหางคู่ Lv39–40"
   },
   "regional-thunder-plateau-01-02": {
     "id": "hunt-regional-thunder-plateau-01-02",
     "mapId": "thunder-plateau-01",
-    "x": 1410,
-    "y": 420,
-    "label": "กงล้อวายุ Lv29–30"
+    "x": 810,
+    "y": 800,
+    "label": "ขดเด้งล่อฟ้า Lv41–43"
   },
   "regional-thunder-plateau-01-03": {
     "id": "hunt-regional-thunder-plateau-01-03",
     "mapId": "thunder-plateau-01",
-    "x": 6210,
-    "y": 340,
-    "label": "ตุ๊กแกหางผา Lv31–32"
+    "x": 5870,
+    "y": 1040,
+    "label": "ทวารกลืนพายุ Lv46–48"
   },
   "regional-embercliff-flats-01-01": {
     "id": "hunt-regional-embercliff-flats-01-01",
