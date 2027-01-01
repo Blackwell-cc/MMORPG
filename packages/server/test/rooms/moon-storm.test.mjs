@@ -19,7 +19,7 @@ import { FIELD_TOTAL } from '@upclass/shared/data/farm-packs.ts';
 
 
 
-for(const [prefix,map,min,max] of [['mm-','moon-mirror-01',38,46],['tp-','thunder-plateau-01',39,48]]){
+for(const [prefix,map,min,max] of [['iq-','ironwhorl-quarry-01',36,44],['mm-','moon-mirror-01',38,46],['tp-','thunder-plateau-01',39,48]]){
  test(map+' • live spawns, levels, shield breaks and exclusive loot',()=>{
   const sites=wildCrowdPlans(map);
   assert.equal(sites.length,FIELD_TOTAL[map]);
@@ -48,12 +48,13 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
  for(const i of RING_ITEMS)assert.equal(sellPriceOf(i.id),lootPrice(i.id,i.pool,i.sell),i.id);
  for(const role of ['warrior','mage','archer','assassin','cleric']){
    for(const i of RING_GEAR){
-     assert.equal(equipmentOf(i.id)?.minLevel,45,i.id);
+     assert.equal(equipmentOf(i.id)?.minLevel,i.level,i.id);
      assert.equal(activeEquipment(i.slot,i.id,role),RING_ROLES[i.id].some(r=>r.toLowerCase()===role),role+' '+i.id);
      for(const [draw,n] of [[0,0],[.62,1],[.95,2]])assert.equal(rollForestQuality(i.id,'sample',()=>draw).options.length,n,i.id);
    }
    for(const [key,set] of Object.entries(RING_SETS)){
-    const rows=RING_GEAR.filter(i=>i.id.includes('-'+key+'-'+role+'-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
+    if(key==='coilguard'&&!['warrior','cleric'].includes(role))continue;
+    const rows=RING_GEAR.filter(i=>i.id.includes(key==='coilguard'?'iq-'+role+'-':'-'+key+'-'+role+'-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
     assert.equal(rows.length,5);
     assert.deepEqual(gearSets(rows.slice(0,2),key,role).bonus,set.tiers[0].bonus);
     assert.deepEqual(gearSets(rows,key,role).bonus,Object.assign({},...set.tiers.map(t=>t.bonus)));
@@ -70,7 +71,7 @@ function simulate(key,d=60,stepAside=false){
     targetablePlayer:()=>rt.state,targetablePlayers:()=>[['s',rt.state]],sessionOfPlayer:()=>null,
     runtimes:new Map([['s',rt]]),isHittablePlayer:()=>true,newActionId:()=>'test',broadcastAction:e=>actions.push(e),
     evades:()=>false,defend:(_,amount)=>({amount,absorbed:0}),sendPlayerHit:(_,__,___,____,hit)=>hits.push({...hit,time:host.now}),
-    monsterRoot:new WeakMap(),pinchedUntil:new WeakMap(),grovePush:new WeakMap(),monsterSlow:new WeakMap()
+    hookReady:new WeakMap(),monsterRoot:new WeakMap(),pinchedUntil:new WeakMap(),grovePush:new WeakMap(),monsterSlow:new WeakMap()
   });
   const m=new MonsterBrain('test',def,{x:900,y:900},host,null);
   if(key==='tp-wraith')m.counterStorm(host,'s',rt.state);
@@ -85,8 +86,40 @@ function simulate(key,d=60,stepAside=false){
 
 for(const spec of RING_SPECIES)test('Skill • '+spec.key,()=>{
  const d=Math.min(130,spec.range-8);
- const {hits,root}=simulate(spec.key,d);
+ const {hits,root,push}=simulate(spec.key,d);
  assert.deepEqual(hits.map(h=>h.hitIndex),spec.echo?[0,1]:[0]);
+ if(spec.key==='iq-hook')assert.equal(push.hook,48);
  if(spec.key==='tp-jaw'||spec.key==='mm-moon-lotus')assert.ok(root>hits[0].time);
  assert.equal(simulate(spec.key,d,true).hits.length,0);
+});
+
+test('Quarry · shield guards are directional or timed and break interrupts windup',()=>{
+ for(const [key,ms,factor] of [['iq-bloom',550,.75],['iq-spiral',600,.8]]){
+  const {m}=simulate(key);
+  m.state.shield=m.state.shieldMax;
+  m.attack={angle:0,startedAt:5000};
+  assert.equal(m.shieldFactor(5000,{x:m.state.x+70,y:m.state.y}),factor);
+  assert.equal(m.shieldFactor(5000,{x:m.state.x-70,y:m.state.y}),key==='iq-bloom'?1:factor);
+  assert.equal(m.shieldFactor(5000+ms,{x:m.state.x+70,y:m.state.y}),1);
+  m.shieldBroke(6500);
+  assert.equal(m.attack,null);
+  assert.equal(m.shieldFactor(5100,{x:m.state.x+70,y:m.state.y}),1);
+ }
+});
+
+test("Ironwhorl · actual rates after global adjustment and independent hand slots",()=>{
+ const rows=RING_TYPES.filter(d=>d.codexKey.startsWith("iq-"));
+ assert.equal(rows.length,18);
+ for(const def of rows){
+  const table=fieldDrops("ironwhorl-quarry-01",def);
+  const odds=dropOdds(table,def.level);
+  for(const drop of table){
+   assert.ok(Math.abs(odds.get(drop.itemTypeId)-drop.winnerChance)<1e-10,drop.itemTypeId);
+  }
+ }
+ const hands=RING_GEAR.filter(g=>g.id.startsWith('iq-cleric-')&&g.kind)
+   .map(g=>({slot:g.slot,itemTypeId:g.id}));
+ assert.equal(hands.length,2);
+ assert.equal(gearSets(hands,'coilguard','mage').counts.coilguard,1);
+ assert.deepEqual(gearSets(hands,'coilguard','mage').bonus,{});
 });

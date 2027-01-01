@@ -1,0 +1,494 @@
+{
+  "status": "proposal",
+  "set": {
+    "name": "ผู้พิทักษ์เตาเกลียว",
+    "level": 40,
+    "tiers": [
+      {
+        "count": 2,
+        "bonus": {
+          "hp": 30,
+          "mp": 12
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "break": 225,
+          "guard": 75
+        }
+      }
+    ]
+  },
+  "result": [
+    {
+      "name": "ภูตเศษกลึง",
+      "lo": 36,
+      "hi": 37,
+      "list": [
+        {
+          "index": 0,
+          "name": "เศษเหล็กม้วน",
+          "pool": "trade",
+          "itemTypeId": "draft-iq-0",
+          "bp": 4400,
+          "price": 28,
+          "sell": 12,
+          "rate": 0.1892
+        },
+        {
+          "index": 6,
+          "name": "ลวดกลึงเงิน",
+          "pool": "material",
+          "itemTypeId": "draft-iq-6",
+          "bp": 3900,
+          "price": 39,
+          "sell": 17,
+          "use": "ดึงเป็นลวดเย็บแผ่นเกราะ",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 12,
+          "name": "อำพันพันเหล็ก",
+          "pool": "collectible",
+          "itemTypeId": "draft-iq-12",
+          "bp": 300,
+          "price": 54,
+          "sell": 54,
+          "rate": 0.03
+        },
+        {
+          "index": 18,
+          "name": "สนับขาข้อหมุน",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-18",
+          "bp": 14,
+          "price": 780,
+          "sell": 780,
+          "role": "Warrior",
+          "slot": "legs",
+          "level": 40,
+          "stats": {
+            "agi": 3,
+            "vit": 4,
+            "dex": 3
+          },
+          "bonus": {
+            "def": 7
+          },
+          "rate": 0.0007
+        }
+      ],
+      "gearRate": 0.0007,
+      "rate": 0.3876,
+      "value": 14.0039
+    },
+    {
+      "name": "รถแร่งับทอง",
+      "lo": 37,
+      "hi": 39,
+      "list": [
+        {
+          "index": 1,
+          "name": "ล้อรถแร่ผุ",
+          "pool": "trade",
+          "itemTypeId": "draft-iq-1",
+          "bp": 4400,
+          "price": 28,
+          "sell": 12,
+          "rate": 0.1892
+        },
+        {
+          "index": 7,
+          "name": "ก้อนแร่ทองดิบ",
+          "pool": "material",
+          "itemTypeId": "draft-iq-7",
+          "bp": 3900,
+          "price": 41,
+          "sell": 18,
+          "use": "หล่อขอบโล่และหัวเข็มขัด",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 12,
+          "name": "อำพันพันเหล็ก",
+          "pool": "collectible",
+          "itemTypeId": "draft-iq-12",
+          "bp": 300,
+          "price": 54,
+          "sell": 54,
+          "rate": 0.03
+        },
+        {
+          "index": 16,
+          "name": "หมวกเกราะเพลิงขด",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-16",
+          "bp": 16,
+          "price": 740,
+          "sell": 740,
+          "role": "Warrior",
+          "slot": "head",
+          "level": 40,
+          "stats": {
+            "str": 4,
+            "vit": 3,
+            "dex": 1
+          },
+          "bonus": {
+            "def": 7
+          },
+          "rate": 0.0008
+        },
+        {
+          "index": 23,
+          "name": "กางเกงชายผ้าทอง",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-23",
+          "bp": 14,
+          "price": 780,
+          "sell": 780,
+          "role": "Cleric",
+          "slot": "legs",
+          "level": 40,
+          "stats": {
+            "agi": 3,
+            "vit": 3,
+            "dex": 4
+          },
+          "bonus": {
+            "def": 7
+          },
+          "rate": 0.0007
+        }
+      ],
+      "gearRate": 0.0015,
+      "rate": 0.3884,
+      "value": 14.9313
+    },
+    {
+      "name": "รอกตาโซ่",
+      "lo": 38,
+      "hi": 40,
+      "list": [
+        {
+          "index": 2,
+          "name": "ข้อโซ่ขาด",
+          "pool": "trade",
+          "itemTypeId": "draft-iq-2",
+          "bp": 4400,
+          "price": 28,
+          "sell": 12,
+          "rate": 0.1892
+        },
+        {
+          "index": 8,
+          "name": "ตะขอทองหล่อ",
+          "pool": "material",
+          "itemTypeId": "draft-iq-8",
+          "bp": 3900,
+          "price": 41,
+          "sell": 18,
+          "use": "ทำข้อต่อสนับเข่า",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 13,
+          "name": "ลูกตารอกมรกต",
+          "pool": "collectible",
+          "itemTypeId": "draft-iq-13",
+          "bp": 300,
+          "price": 59,
+          "sell": 59,
+          "rate": 0.03
+        },
+        {
+          "index": 21,
+          "name": "หมวกพิธีวงมรกต",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-21",
+          "bp": 16,
+          "price": 740,
+          "sell": 740,
+          "role": "Cleric",
+          "slot": "head",
+          "level": 40,
+          "stats": {
+            "vit": 3,
+            "int": 4,
+            "dex": 1
+          },
+          "bonus": {
+            "def": 7
+          },
+          "rate": 0.0008
+        },
+        {
+          "index": 25,
+          "name": "ตำราผนึกเกลียว",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-25",
+          "bp": 16,
+          "price": 940,
+          "sell": 940,
+          "role": "Cleric / Mage",
+          "slot": "left-hand",
+          "level": 40,
+          "stats": {
+            "vit": 4,
+            "int": 2,
+            "dex": 3
+          },
+          "bonus": {
+            "mp": 60,
+            "def": 8,
+            "matk": 8
+          },
+          "rate": 0.0008
+        }
+      ],
+      "gearRate": 0.0016,
+      "rate": 0.38850000000000007,
+      "value": 15.287300000000002
+    },
+    {
+      "name": "บุปผาแร่คม",
+      "lo": 39,
+      "hi": 41,
+      "list": [
+        {
+          "index": 3,
+          "name": "สะเก็ดหินริ้วเขียว",
+          "pool": "trade",
+          "itemTypeId": "draft-iq-3",
+          "bp": 4400,
+          "price": 30,
+          "sell": 13,
+          "rate": 0.1892
+        },
+        {
+          "index": 9,
+          "name": "ผลึกมรกตแร่",
+          "pool": "material",
+          "itemTypeId": "draft-iq-9",
+          "bp": 3900,
+          "price": 44,
+          "sell": 19,
+          "use": "เจียระไนหัวคทาและหัวล็อกตำรา",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 14,
+          "name": "ทับทิมแกนเตา",
+          "pool": "collectible",
+          "itemTypeId": "draft-iq-14",
+          "bp": 300,
+          "price": 66,
+          "sell": 66,
+          "rate": 0.03
+        },
+        {
+          "index": 22,
+          "name": "เสื้อคลุมตราเตา",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-22",
+          "bp": 10,
+          "price": 940,
+          "sell": 940,
+          "role": "Cleric",
+          "slot": "body",
+          "level": 40,
+          "stats": {
+            "vit": 6,
+            "int": 2,
+            "luk": 2
+          },
+          "bonus": {
+            "def": 13
+          },
+          "rate": 0.0005
+        },
+        {
+          "index": 24,
+          "name": "คทาวงโคจรมรกต",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-24",
+          "bp": 12,
+          "price": 1140,
+          "sell": 1140,
+          "role": "Cleric / Mage",
+          "slot": "right-hand",
+          "level": 40,
+          "stats": {
+            "vit": 4,
+            "int": 9,
+            "dex": 2
+          },
+          "bonus": {
+            "matk": 42
+          },
+          "rate": 0.0006
+        }
+      ],
+      "gearRate": 0.0010999999999999998,
+      "rate": 0.388,
+      "value": 16.1888
+    },
+    {
+      "name": "คมดาบสิงศิลา",
+      "lo": 40,
+      "hi": 43,
+      "list": [
+        {
+          "index": 4,
+          "name": "เศษคมดาบร้าว",
+          "pool": "trade",
+          "itemTypeId": "draft-iq-4",
+          "bp": 4400,
+          "price": 32,
+          "sell": 14,
+          "rate": 0.1892
+        },
+        {
+          "index": 10,
+          "name": "แท่งเหล็กเพลิง",
+          "pool": "material",
+          "itemTypeId": "draft-iq-10",
+          "bp": 3900,
+          "price": 44,
+          "sell": 19,
+          "use": "ตีคมดาบและโครงเกราะ",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 14,
+          "name": "ทับทิมแกนเตา",
+          "pool": "collectible",
+          "itemTypeId": "draft-iq-14",
+          "bp": 300,
+          "price": 66,
+          "sell": 66,
+          "rate": 0.03
+        },
+        {
+          "index": 19,
+          "name": "ดาบผ่าแกนเพลิง",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-19",
+          "bp": 12,
+          "price": 1140,
+          "sell": 1140,
+          "role": "Warrior",
+          "slot": "right-hand",
+          "level": 40,
+          "stats": {
+            "str": 9,
+            "agi": 2,
+            "vit": 2,
+            "dex": 2
+          },
+          "bonus": {
+            "atk": 37
+          },
+          "rate": 0.0006
+        }
+      ],
+      "gearRate": 0.0006,
+      "rate": 0.3875,
+      "value": 16.0972
+    },
+    {
+      "name": "เขี้ยวเกลียวบรรพกาล",
+      "lo": 42,
+      "hi": 44,
+      "list": [
+        {
+          "index": 5,
+          "name": "เกล็ดเกราะเกลียว",
+          "pool": "trade",
+          "itemTypeId": "draft-iq-5",
+          "bp": 4400,
+          "price": 35,
+          "sell": 15,
+          "rate": 0.1892
+        },
+        {
+          "index": 11,
+          "name": "แกนสลักเกลียว",
+          "pool": "material",
+          "itemTypeId": "draft-iq-11",
+          "bp": 3900,
+          "price": 46,
+          "sell": 20,
+          "use": "กลึงแกนหมุนกลางโล่",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 14,
+          "name": "ทับทิมแกนเตา",
+          "pool": "collectible",
+          "itemTypeId": "draft-iq-14",
+          "bp": 300,
+          "price": 66,
+          "sell": 66,
+          "rate": 0.03
+        },
+        {
+          "index": 15,
+          "name": "แก่นเกลียวบรรพกาล",
+          "pool": "mapRare",
+          "itemTypeId": "draft-iq-15",
+          "bp": 1,
+          "price": 2700,
+          "sell": 2700,
+          "rate": 0.0001
+        },
+        {
+          "index": 17,
+          "name": "เกราะเตาเกลียว",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-17",
+          "bp": 10,
+          "price": 940,
+          "sell": 940,
+          "role": "Warrior",
+          "slot": "body",
+          "level": 40,
+          "stats": {
+            "str": 2,
+            "vit": 7,
+            "luk": 1
+          },
+          "bonus": {
+            "def": 13
+          },
+          "rate": 0.0005
+        },
+        {
+          "index": 20,
+          "name": "โล่ก้นหอยเหล็ก",
+          "pool": "equipment",
+          "itemTypeId": "draft-iq-20",
+          "bp": 16,
+          "price": 940,
+          "sell": 940,
+          "role": "Warrior",
+          "slot": "left-hand",
+          "level": 40,
+          "stats": {
+            "str": 1,
+            "vit": 6,
+            "dex": 2
+          },
+          "bonus": {
+            "def": 24
+          },
+          "rate": 0.0008
+        }
+      ],
+      "gearRate": 0.0013,
+      "rate": 0.38830000000000003,
+      "value": 17.8082
+    }
+  ]
+}

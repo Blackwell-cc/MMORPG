@@ -1206,10 +1206,10 @@
       "title": "เปิดทางล่า",
       "mapName": "หุบสนระฆังเก่า",
       "recommendedLevel": [
-        11,
-        12
+        36,
+        37
       ],
-      "minPlayerLevel": 10,
+      "minPlayerLevel": 35,
       "prerequisites": [
         "main-return-06"
       ],
@@ -1243,7 +1243,7 @@
       "navigationSiteIds": [
         "regional-bell-pines-01-01"
       ],
-      "about": "มีนา · หุบสนระฆังเก่า · ล่าเกาลัดหนาม Lv11–12 แล้วตรวจแนวล่า",
+      "about": "มีนา · หุบสนระฆังเก่า · ล่าหอยเกราะลูกสน Lv36–37 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -1253,14 +1253,14 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "bell-pines-01",
-            "typeId": "hollow.thorn-chestnut.11",
+            "typeId": "hollow.bp-pine-snail.36",
             "typeIds": [
-              "hollow.thorn-chestnut.11",
-              "hollow.thorn-chestnut.12"
+              "hollow.bp-pine-snail.36",
+              "hollow.bp-pine-snail.37"
             ],
-            "monsterDataKey": "thorn-chestnut",
-            "minLevel": 11,
-            "maxLevel": 12,
+            "monsterDataKey": "bp-pine-snail",
+            "minLevel": 36,
+            "maxLevel": 37,
             "quantity": 20,
             "enforceLevelFilter": true
           },
@@ -1324,10 +1324,10 @@
       "title": "ตรวจแนวกลาง",
       "mapName": "หุบสนระฆังเก่า",
       "recommendedLevel": [
-        13,
-        14
+        39,
+        40
       ],
-      "minPlayerLevel": 12,
+      "minPlayerLevel": 38,
       "prerequisites": [
         "regional-bell-pines-01-01"
       ],
@@ -1361,7 +1361,7 @@
       "navigationSiteIds": [
         "regional-bell-pines-01-02"
       ],
-      "about": "ไค · หุบสนระฆังเก่า · ล่าหนอนขอนไม้ Lv13–14 แล้วตรวจแนวล่า",
+      "about": "ไค · หุบสนระฆังเก่า · ล่าแมงมุมยางอำพัน Lv39–40 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -1371,14 +1371,14 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "bell-pines-01",
-            "typeId": "hollow.log-grub.13",
+            "typeId": "hollow.bp-resin-spider.39",
             "typeIds": [
-              "hollow.log-grub.13",
-              "hollow.log-grub.14"
+              "hollow.bp-resin-spider.39",
+              "hollow.bp-resin-spider.40"
             ],
-            "monsterDataKey": "log-grub",
-            "minLevel": 13,
-            "maxLevel": 14,
+            "monsterDataKey": "bp-resin-spider",
+            "minLevel": 39,
+            "maxLevel": 40,
             "quantity": 25,
             "enforceLevelFilter": true
           },
@@ -1442,10 +1442,10 @@
       "title": "สำรวจแนวลึก",
       "mapName": "หุบสนระฆังเก่า",
       "recommendedLevel": [
-        15,
-        15
+        40,
+        42
       ],
-      "minPlayerLevel": 14,
+      "minPlayerLevel": 39,
       "prerequisites": [
         "regional-bell-pines-01-02"
       ],
@@ -1479,7 +1479,7 @@
       "navigationSiteIds": [
         "regional-bell-pines-01-03"
       ],
-      "about": "ลูน่า · หุบสนระฆังเก่า · ล่าเขี้ยวเมเปิล Lv15 แล้วตรวจแนวล่า",
+      "about": "ลูน่า · หุบสนระฆังเก่า · ล่าเต่าระฆังโบราณ Lv40–42 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -1489,13 +1489,15 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "bell-pines-01",
-            "typeId": "hollow.maple-fang.15",
+            "typeId": "hollow.bp-bell-tortoise.40",
             "typeIds": [
-              "hollow.maple-fang.15"
+              "hollow.bp-bell-tortoise.40",
+              "hollow.bp-bell-tortoise.41",
+              "hollow.bp-bell-tortoise.42"
             ],
-            "monsterDataKey": "maple-fang",
-            "minLevel": 15,
-            "maxLevel": 15,
+            "monsterDataKey": "bp-bell-tortoise",
+            "minLevel": 40,
+            "maxLevel": 42,
             "quantity": 30,
             "enforceLevelFilter": true
           },
@@ -1559,10 +1561,10 @@
       "title": "เปิดทางล่า",
       "mapName": "แอ่งจันทร์สะท้อน",
       "recommendedLevel": [
-        12,
-        13
+        38,
+        39
       ],
-      "minPlayerLevel": 11,
+      "minPlayerLevel": 37,
       "prerequisites": [
         "main-return-06"
       ],
@@ -1596,7 +1598,7 @@
       "navigationSiteIds": [
         "regional-moon-mirror-01-01"
       ],
-      "about": "มีนา · แอ่งจันทร์สะท้อน · ล่าแตนปีกยาว Lv12–13 แล้วตรวจแนวล่า",
+      "about": "มีนา · แอ่งจันทร์สะท้อน · ล่าภูตลักไฟ Lv38–39 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -1606,14 +1608,14 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "moon-mirror-01",
-            "typeId": "hollow.longwing-hornet.12",
+            "typeId": "hollow.mm-ember-thief.38",
             "typeIds": [
-              "hollow.longwing-hornet.12",
-              "hollow.longwing-hornet.13"
+              "hollow.mm-ember-thief.38",
+              "hollow.mm-ember-thief.39"
             ],
-            "monsterDataKey": "longwing-hornet",
-            "minLevel": 12,
-            "maxLevel": 13,
+            "monsterDataKey": "mm-ember-thief",
+            "minLevel": 38,
+            "maxLevel": 39,
             "quantity": 20,
             "enforceLevelFilter": true
           },
@@ -1677,10 +1679,10 @@
       "title": "ตรวจแนวกลาง",
       "mapName": "แอ่งจันทร์สะท้อน",
       "recommendedLevel": [
-        14,
-        14
+        40,
+        42
       ],
-      "minPlayerLevel": 13,
+      "minPlayerLevel": 39,
       "prerequisites": [
         "regional-moon-mirror-01-01"
       ],
@@ -1714,7 +1716,7 @@
       "navigationSiteIds": [
         "regional-moon-mirror-01-02"
       ],
-      "about": "ไค · แอ่งจันทร์สะท้อน · ล่าหนอนขอนไม้ Lv14 แล้วตรวจแนวล่า",
+      "about": "ไค · แอ่งจันทร์สะท้อน · ล่าระลอกแฝด Lv40–42 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -1724,13 +1726,15 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "moon-mirror-01",
-            "typeId": "hollow.log-grub.14",
+            "typeId": "hollow.mm-twin-tide.40",
             "typeIds": [
-              "hollow.log-grub.14"
+              "hollow.mm-twin-tide.40",
+              "hollow.mm-twin-tide.41",
+              "hollow.mm-twin-tide.42"
             ],
-            "monsterDataKey": "log-grub",
-            "minLevel": 14,
-            "maxLevel": 14,
+            "monsterDataKey": "mm-twin-tide",
+            "minLevel": 40,
+            "maxLevel": 42,
             "quantity": 25,
             "enforceLevelFilter": true
           },
@@ -1794,10 +1798,10 @@
       "title": "สำรวจแนวลึก",
       "mapName": "แอ่งจันทร์สะท้อน",
       "recommendedLevel": [
-        16,
-        16
+        44,
+        46
       ],
-      "minPlayerLevel": 15,
+      "minPlayerLevel": 43,
       "prerequisites": [
         "regional-moon-mirror-01-02"
       ],
@@ -1831,7 +1835,7 @@
       "navigationSiteIds": [
         "regional-moon-mirror-01-03"
       ],
-      "about": "ลูน่า · แอ่งจันทร์สะท้อน · ล่าชะมดหางปล้อง Lv16 แล้วตรวจแนวล่า",
+      "about": "ลูน่า · แอ่งจันทร์สะท้อน · ล่าปากเหวกลืนแสง Lv44–46 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -1841,13 +1845,15 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "moon-mirror-01",
-            "typeId": "hollow.stairs-ringtail-civet.16",
+            "typeId": "hollow.mm-light-maw.44",
             "typeIds": [
-              "hollow.stairs-ringtail-civet.16"
+              "hollow.mm-light-maw.44",
+              "hollow.mm-light-maw.45",
+              "hollow.mm-light-maw.46"
             ],
-            "monsterDataKey": "stairs-ringtail-civet",
-            "minLevel": 16,
-            "maxLevel": 16,
+            "monsterDataKey": "mm-light-maw",
+            "minLevel": 44,
+            "maxLevel": 46,
             "quantity": 30,
             "enforceLevelFilter": true
           },
@@ -2974,10 +2980,10 @@
       "title": "เปิดทางล่า",
       "mapName": "ที่ราบอัสนีบาต",
       "recommendedLevel": [
-        27,
-        28
+        39,
+        40
       ],
-      "minPlayerLevel": 26,
+      "minPlayerLevel": 38,
       "prerequisites": [
         "main-return-06"
       ],
@@ -3011,7 +3017,7 @@
       "navigationSiteIds": [
         "regional-thunder-plateau-01-01"
       ],
-      "about": "มีนา · ที่ราบอัสนีบาต · ล่าหนูฉกเสบียง Lv27–28 แล้วตรวจแนวล่า",
+      "about": "มีนา · ที่ราบอัสนีบาต · ล่าธงพรายหางคู่ Lv39–40 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -3021,14 +3027,14 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "thunder-plateau-01",
-            "typeId": "hollow.camp-provision-rat.27",
+            "typeId": "hollow.tp-pennant.39",
             "typeIds": [
-              "hollow.camp-provision-rat.27",
-              "hollow.camp-provision-rat.28"
+              "hollow.tp-pennant.39",
+              "hollow.tp-pennant.40"
             ],
-            "monsterDataKey": "camp-provision-rat",
-            "minLevel": 27,
-            "maxLevel": 28,
+            "monsterDataKey": "tp-pennant",
+            "minLevel": 39,
+            "maxLevel": 40,
             "quantity": 20,
             "enforceLevelFilter": true
           },
@@ -3092,10 +3098,10 @@
       "title": "ตรวจแนวกลาง",
       "mapName": "ที่ราบอัสนีบาต",
       "recommendedLevel": [
-        29,
-        30
+        41,
+        43
       ],
-      "minPlayerLevel": 28,
+      "minPlayerLevel": 40,
       "prerequisites": [
         "regional-thunder-plateau-01-01"
       ],
@@ -3129,7 +3135,7 @@
       "navigationSiteIds": [
         "regional-thunder-plateau-01-02"
       ],
-      "about": "ไค · ที่ราบอัสนีบาต · ล่ากงล้อวายุ Lv29–30 แล้วตรวจแนวล่า",
+      "about": "ไค · ที่ราบอัสนีบาต · ล่าขดเด้งล่อฟ้า Lv41–43 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -3139,14 +3145,15 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "thunder-plateau-01",
-            "typeId": "hollow.camp-gale-wheel.29",
+            "typeId": "hollow.tp-coil.41",
             "typeIds": [
-              "hollow.camp-gale-wheel.29",
-              "hollow.camp-gale-wheel.30"
+              "hollow.tp-coil.41",
+              "hollow.tp-coil.42",
+              "hollow.tp-coil.43"
             ],
-            "monsterDataKey": "camp-gale-wheel",
-            "minLevel": 29,
-            "maxLevel": 30,
+            "monsterDataKey": "tp-coil",
+            "minLevel": 41,
+            "maxLevel": 43,
             "quantity": 25,
             "enforceLevelFilter": true
           },
@@ -3210,10 +3217,10 @@
       "title": "สำรวจแนวลึก",
       "mapName": "ที่ราบอัสนีบาต",
       "recommendedLevel": [
-        31,
-        32
+        46,
+        48
       ],
-      "minPlayerLevel": 30,
+      "minPlayerLevel": 45,
       "prerequisites": [
         "regional-thunder-plateau-01-02"
       ],
@@ -3247,7 +3254,7 @@
       "navigationSiteIds": [
         "regional-thunder-plateau-01-03"
       ],
-      "about": "ลูน่า · ที่ราบอัสนีบาต · ล่าตุ๊กแกหางผา Lv31–32 แล้วตรวจแนวล่า",
+      "about": "ลูน่า · ที่ราบอัสนีบาต · ล่าทวารกลืนพายุ Lv46–48 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -3257,14 +3264,15 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "thunder-plateau-01",
-            "typeId": "hollow.mill-shale-gecko.31",
+            "typeId": "hollow.tp-arch.46",
             "typeIds": [
-              "hollow.mill-shale-gecko.31",
-              "hollow.mill-shale-gecko.32"
+              "hollow.tp-arch.46",
+              "hollow.tp-arch.47",
+              "hollow.tp-arch.48"
             ],
-            "monsterDataKey": "mill-shale-gecko",
-            "minLevel": 31,
-            "maxLevel": 32,
+            "monsterDataKey": "tp-arch",
+            "minLevel": 46,
+            "maxLevel": 48,
             "quantity": 30,
             "enforceLevelFilter": true
           },
@@ -3681,8 +3689,8 @@
       "title": "เปิดทางล่า",
       "mapName": "เหมืองเกลียวเหล็ก",
       "recommendedLevel": [
-        32,
-        33
+        36,
+        37
       ],
       "minPlayerLevel": 31,
       "prerequisites": [
@@ -3718,7 +3726,7 @@
       "navigationSiteIds": [
         "regional-ironwhorl-quarry-01-01"
       ],
-      "about": "มีนา · เหมืองเกลียวเหล็ก · ล่าตุ๊กแกหางผา Lv32–33 แล้วตรวจแนวล่า",
+      "about": "มีนา · เหมืองเกลียวเหล็ก · ล่าภูตเศษกลึง Lv36–37 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -3728,14 +3736,14 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "ironwhorl-quarry-01",
-            "typeId": "hollow.mill-shale-gecko.32",
+            "typeId": "hollow.iq-turn.36",
             "typeIds": [
-              "hollow.mill-shale-gecko.32",
-              "hollow.mill-shale-gecko.33"
+              "hollow.iq-turn.36",
+              "hollow.iq-turn.37"
             ],
-            "monsterDataKey": "mill-shale-gecko",
-            "minLevel": 32,
-            "maxLevel": 33,
+            "monsterDataKey": "iq-turn",
+            "minLevel": 36,
+            "maxLevel": 37,
             "quantity": 20,
             "enforceLevelFilter": true
           },
@@ -3799,8 +3807,8 @@
       "title": "ตรวจแนวกลาง",
       "mapName": "เหมืองเกลียวเหล็ก",
       "recommendedLevel": [
-        35,
-        36
+        38,
+        40
       ],
       "minPlayerLevel": 34,
       "prerequisites": [
@@ -3836,7 +3844,7 @@
       "navigationSiteIds": [
         "regional-ironwhorl-quarry-01-02"
       ],
-      "about": "ไค · เหมืองเกลียวเหล็ก · ล่าหุ่นกังหันหมัดไม้ Lv35–36 แล้วตรวจแนวล่า",
+      "about": "ไค · เหมืองเกลียวเหล็ก · ล่ารอกตาโซ่ Lv38–40 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -3846,14 +3854,15 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "ironwhorl-quarry-01",
-            "typeId": "hollow.mill-mill-fist.35",
+            "typeId": "hollow.iq-hook.38",
             "typeIds": [
-              "hollow.mill-mill-fist.35",
-              "hollow.mill-mill-fist.36"
+              "hollow.iq-hook.38",
+              "hollow.iq-hook.39",
+              "hollow.iq-hook.40"
             ],
-            "monsterDataKey": "mill-mill-fist",
-            "minLevel": 35,
-            "maxLevel": 36,
+            "monsterDataKey": "iq-hook",
+            "minLevel": 38,
+            "maxLevel": 40,
             "quantity": 25,
             "enforceLevelFilter": true
           },
@@ -3917,8 +3926,8 @@
       "title": "สำรวจแนวลึก",
       "mapName": "เหมืองเกลียวเหล็ก",
       "recommendedLevel": [
-        37,
-        37
+        42,
+        44
       ],
       "minPlayerLevel": 36,
       "prerequisites": [
@@ -3954,7 +3963,7 @@
       "navigationSiteIds": [
         "regional-ironwhorl-quarry-01-03"
       ],
-      "about": "ลูน่า · เหมืองเกลียวเหล็ก · ล่าโจรหน้าตอ Lv37 แล้วตรวจแนวล่า",
+      "about": "ลูน่า · เหมืองเกลียวเหล็ก · ล่าเขี้ยวเกลียวบรรพกาล Lv42–44 แล้วตรวจแนวล่า",
       "objectives": [
         {
           "key": "hunt",
@@ -3964,13 +3973,15 @@
           "readLevelFrom": "server-monster-definition-at-credited-kill",
           "target": {
             "mapId": "ironwhorl-quarry-01",
-            "typeId": "hollow.grove-timber-sawyer.37",
+            "typeId": "hollow.iq-spiral.42",
             "typeIds": [
-              "hollow.grove-timber-sawyer.37"
+              "hollow.iq-spiral.42",
+              "hollow.iq-spiral.43",
+              "hollow.iq-spiral.44"
             ],
-            "monsterDataKey": "grove-timber-sawyer",
-            "minLevel": 37,
-            "maxLevel": 37,
+            "monsterDataKey": "iq-spiral",
+            "minLevel": 42,
+            "maxLevel": 44,
             "quantity": 30,
             "enforceLevelFilter": true
           },
@@ -5822,23 +5833,23 @@
     "regional-inspect-bell-pines-01-1": {
       "id": "regional-inspect-bell-pines-01-1",
       "mapId": "bell-pines-01",
-      "x": 4980,
-      "y": 2860,
-      "label": "แนวล่าเกาลัดหนาม"
+      "x": 5640,
+      "y": 3600,
+      "label": "แนวล่าหอยเกราะลูกสน"
     },
     "regional-inspect-bell-pines-01-2": {
       "id": "regional-inspect-bell-pines-01-2",
       "mapId": "bell-pines-01",
-      "x": 4220,
-      "y": 2020,
-      "label": "แนวล่าหนอนขอนไม้"
+      "x": 5440,
+      "y": 3180,
+      "label": "แนวล่าแมงมุมยางอำพัน"
     },
     "regional-inspect-bell-pines-01-3": {
       "id": "regional-inspect-bell-pines-01-3",
       "mapId": "bell-pines-01",
-      "x": 700,
-      "y": 1180,
-      "label": "แนวล่าเขี้ยวเมเปิล"
+      "x": 2940,
+      "y": 2000,
+      "label": "แนวล่าเต่าระฆังโบราณ"
     },
     "regional-inspect-moon-mirror-01-1": {
       "id": "regional-inspect-moon-mirror-01-1",
@@ -5969,23 +5980,23 @@
     "regional-inspect-ironwhorl-quarry-01-1": {
       "id": "regional-inspect-ironwhorl-quarry-01-1",
       "mapId": "ironwhorl-quarry-01",
-      "x": 460,
-      "y": 330,
-      "label": "แนวล่าตุ๊กแกหางผา"
+      "x": 5220,
+      "y": 1570,
+      "label": "แนวล่าภูตเศษกลึง"
     },
     "regional-inspect-ironwhorl-quarry-01-2": {
       "id": "regional-inspect-ironwhorl-quarry-01-2",
       "mapId": "ironwhorl-quarry-01",
-      "x": 3580,
-      "y": 3290,
-      "label": "แนวล่าหุ่นกังหันหมัดไม้"
+      "x": 3660,
+      "y": 2090,
+      "label": "แนวล่ารอกตาโซ่"
     },
     "regional-inspect-ironwhorl-quarry-01-3": {
       "id": "regional-inspect-ironwhorl-quarry-01-3",
       "mapId": "ironwhorl-quarry-01",
-      "x": 6660,
-      "y": 1370,
-      "label": "แนวล่าโจรหน้าตอ"
+      "x": 1940,
+      "y": 1450,
+      "label": "แนวล่าเขี้ยวเกลียวบรรพกาล"
     },
     "regional-inspect-spirit-wreck-01-1": {
       "id": "regional-inspect-spirit-wreck-01-1",
@@ -6174,44 +6185,44 @@
     "regional-bell-pines-01-01": {
       "id": "hunt-regional-bell-pines-01-01",
       "mapId": "bell-pines-01",
-      "x": 4980,
-      "y": 2860,
-      "label": "เกาลัดหนาม Lv11–12"
+      "x": 5640,
+      "y": 3600,
+      "label": "หอยเกราะลูกสน Lv36–37"
     },
     "regional-bell-pines-01-02": {
       "id": "hunt-regional-bell-pines-01-02",
       "mapId": "bell-pines-01",
-      "x": 4220,
-      "y": 2020,
-      "label": "หนอนขอนไม้ Lv13–14"
+      "x": 5440,
+      "y": 3180,
+      "label": "แมงมุมยางอำพัน Lv39–40"
     },
     "regional-bell-pines-01-03": {
       "id": "hunt-regional-bell-pines-01-03",
       "mapId": "bell-pines-01",
-      "x": 700,
-      "y": 1180,
-      "label": "เขี้ยวเมเปิล Lv15"
+      "x": 2940,
+      "y": 2000,
+      "label": "เต่าระฆังโบราณ Lv40–42"
     },
     "regional-moon-mirror-01-01": {
       "id": "hunt-regional-moon-mirror-01-01",
       "mapId": "moon-mirror-01",
-      "x": 3020,
-      "y": 400,
-      "label": "แตนปีกยาว Lv12–13"
+      "x": 4360,
+      "y": 1300,
+      "label": "ภูตลักไฟ Lv38–39"
     },
     "regional-moon-mirror-01-02": {
       "id": "hunt-regional-moon-mirror-01-02",
       "mapId": "moon-mirror-01",
-      "x": 4700,
-      "y": 1520,
-      "label": "หนอนขอนไม้ Lv14"
+      "x": 1440,
+      "y": 2120,
+      "label": "ระลอกแฝด Lv40–42"
     },
     "regional-moon-mirror-01-03": {
       "id": "hunt-regional-moon-mirror-01-03",
       "mapId": "moon-mirror-01",
-      "x": 6540,
-      "y": 400,
-      "label": "ชะมดหางปล้อง Lv16"
+      "x": 6140,
+      "y": 3900,
+      "label": "ปากเหวกลืนแสง Lv44–46"
     },
     "regional-plum-ridge-01-01": {
       "id": "hunt-regional-plum-ridge-01-01",
@@ -6279,23 +6290,23 @@
     "regional-thunder-plateau-01-01": {
       "id": "hunt-regional-thunder-plateau-01-01",
       "mapId": "thunder-plateau-01",
-      "x": 4090,
-      "y": 1340,
-      "label": "หนูฉกเสบียง Lv27–28"
+      "x": 2730,
+      "y": 820,
+      "label": "ธงพรายหางคู่ Lv39–40"
     },
     "regional-thunder-plateau-01-02": {
       "id": "hunt-regional-thunder-plateau-01-02",
       "mapId": "thunder-plateau-01",
-      "x": 1410,
-      "y": 420,
-      "label": "กงล้อวายุ Lv29–30"
+      "x": 810,
+      "y": 800,
+      "label": "ขดเด้งล่อฟ้า Lv41–43"
     },
     "regional-thunder-plateau-01-03": {
       "id": "hunt-regional-thunder-plateau-01-03",
       "mapId": "thunder-plateau-01",
-      "x": 6210,
-      "y": 340,
-      "label": "ตุ๊กแกหางผา Lv31–32"
+      "x": 5870,
+      "y": 1040,
+      "label": "ทวารกลืนพายุ Lv46–48"
     },
     "regional-embercliff-flats-01-01": {
       "id": "hunt-regional-embercliff-flats-01-01",
@@ -6321,23 +6332,23 @@
     "regional-ironwhorl-quarry-01-01": {
       "id": "hunt-regional-ironwhorl-quarry-01-01",
       "mapId": "ironwhorl-quarry-01",
-      "x": 460,
-      "y": 330,
-      "label": "ตุ๊กแกหางผา Lv32–33"
+      "x": 5220,
+      "y": 1570,
+      "label": "ภูตเศษกลึง Lv36–37"
     },
     "regional-ironwhorl-quarry-01-02": {
       "id": "hunt-regional-ironwhorl-quarry-01-02",
       "mapId": "ironwhorl-quarry-01",
-      "x": 3580,
-      "y": 3290,
-      "label": "หุ่นกังหันหมัดไม้ Lv35–36"
+      "x": 3660,
+      "y": 2090,
+      "label": "รอกตาโซ่ Lv38–40"
     },
     "regional-ironwhorl-quarry-01-03": {
       "id": "hunt-regional-ironwhorl-quarry-01-03",
       "mapId": "ironwhorl-quarry-01",
-      "x": 6660,
-      "y": 1370,
-      "label": "โจรหน้าตอ Lv37"
+      "x": 1940,
+      "y": 1450,
+      "label": "เขี้ยวเกลียวบรรพกาล Lv42–44"
     },
     "regional-spirit-wreck-01-01": {
       "id": "hunt-regional-spirit-wreck-01-01",
@@ -7222,7 +7233,7 @@
       "kind": "regional",
       "speakerName": "มีนา",
       "speaker": "mina",
-      "text": "ช่วยล่าเกาลัดหนาม 20 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าหอยเกราะลูกสน 20 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 70
@@ -7306,7 +7317,7 @@
       "kind": "regional",
       "speakerName": "ไค",
       "speaker": "kai-return",
-      "text": "ช่วยล่าหนอนขอนไม้ 25 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าแมงมุมยางอำพัน 25 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 77
@@ -7390,7 +7401,7 @@
       "kind": "regional",
       "speakerName": "ลูน่า",
       "speaker": "luna",
-      "text": "ช่วยล่าเขี้ยวเมเปิล 30 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าเต่าระฆังโบราณ 30 ตัวที่หุบสนระฆังเก่า แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 84
@@ -7474,7 +7485,7 @@
       "kind": "regional",
       "speakerName": "มีนา",
       "speaker": "mina",
-      "text": "ช่วยล่าแตนปีกยาว 20 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าภูตลักไฟ 20 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 91
@@ -7558,7 +7569,7 @@
       "kind": "regional",
       "speakerName": "ไค",
       "speaker": "kai-return",
-      "text": "ช่วยล่าหนอนขอนไม้ 25 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าระลอกแฝด 25 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 98
@@ -7642,7 +7653,7 @@
       "kind": "regional",
       "speakerName": "ลูน่า",
       "speaker": "luna",
-      "text": "ช่วยล่าชะมดหางปล้อง 30 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าปากเหวกลืนแสง 30 ตัวที่แอ่งจันทร์สะท้อน แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 105
@@ -8482,7 +8493,7 @@
       "kind": "regional",
       "speakerName": "มีนา",
       "speaker": "mina",
-      "text": "ช่วยล่าหนูฉกเสบียง 20 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าธงพรายหางคู่ 20 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 175
@@ -8566,7 +8577,7 @@
       "kind": "regional",
       "speakerName": "ไค",
       "speaker": "kai-return",
-      "text": "ช่วยล่ากงล้อวายุ 25 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าขดเด้งล่อฟ้า 25 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 182
@@ -8650,7 +8661,7 @@
       "kind": "regional",
       "speakerName": "ลูน่า",
       "speaker": "luna",
-      "text": "ช่วยล่าตุ๊กแกหางผา 30 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าทวารกลืนพายุ 30 ตัวที่ที่ราบอัสนีบาต แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 189
@@ -8986,7 +8997,7 @@
       "kind": "regional",
       "speakerName": "มีนา",
       "speaker": "mina",
-      "text": "ช่วยล่าตุ๊กแกหางผา 20 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าภูตเศษกลึง 20 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 217
@@ -9070,7 +9081,7 @@
       "kind": "regional",
       "speakerName": "ไค",
       "speaker": "kai-return",
-      "text": "ช่วยล่าหุ่นกังหันหมัดไม้ 25 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่ารอกตาโซ่ 25 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 224
@@ -9154,7 +9165,7 @@
       "kind": "regional",
       "speakerName": "ลูน่า",
       "speaker": "luna",
-      "text": "ช่วยล่าโจรหน้าตอ 30 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ",
+      "text": "ช่วยล่าเขี้ยวเกลียวบรรพกาล 30 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ",
       "source": {
         "file": "regions-dialogue.md",
         "line": 231
