@@ -4,6 +4,7 @@ import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { S2C, type InventorySnapshot } from "@upclass/shared";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { GUILD_LEVEL_GIFT, GUILD_RESULT, GUILD_STATE, type GuildQuestKind, type GuildResult, type GuildSnapshot } from "@upclass/shared/guild.ts";
@@ -183,14 +184,14 @@ test("G11.80 full bag or too heavy: nothing given, nothing marked, and the gift 
       const has = Number(db.prepare("SELECT count(*) AS n FROM item_stacks WHERE player_id=?").get(w.id(who))!.n);
       db.exec("BEGIN");
       if (scroll) add.run(`${who}-scroll`, w.id(who), SCROLL, scroll);
-      for (let i = has + Number(scroll > 0); i < 1000; i++) add.run(`${who}-${i}`, w.id(who), "no-weight", 1);
+      for (let i = has + Number(scroll > 0); i < BAG_MAX_STACKS; i++) add.run(`${who}-${i}`, w.id(who), "no-weight", 1);
       db.exec("COMMIT");
     });
   fill("ann main", 0);
   w.rest();
   for (let i = 0; i < 3; i++) assert.equal(w.act("ann main", CLAIM)?.reason, "bag-full");
   assert.deepEqual([await w.scrolls("ann main"), w.receipts(), w.g.hasLevelGift(w.id("ann main"))], [0, 0, false]);
-  w.sql((db) => db.prepare("DELETE FROM item_stacks WHERE stack_id='ann main-999'").run());
+  w.sql((db) => db.prepare(`DELETE FROM item_stacks WHERE stack_id='ann main-${BAG_MAX_STACKS - 1}'`).run());
   assert.deepEqual(w.act("ann main", CLAIM), { ok: true });
   assert.equal(await w.scrolls("ann main"), 1);
 
