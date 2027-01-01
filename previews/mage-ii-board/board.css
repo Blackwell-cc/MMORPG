@@ -1,0 +1,39 @@
+.skw .d2-title{font-size:23px;width:150px!important}
+.skw .tab{font-size:13.5px;padding:0 3px}
+.skw .mechanic{font-size:14px}
+.as-element[data-element=ice]{background:linear-gradient(#4ed7ff,#155cbe);color:white}
+.skw .as-frame .skw-node .as-element+.as-element{left:auto;right:-7px;top:-4px}
+.skw .as-frame .skw-detail-ico .as-element+.as-element{left:-10px;top:19px}
+[data-job=thunderstone] .line-title{color:#694692}
+[data-job=thunderstone] .skw-board{background:radial-gradient(ellipse at 89% 0%,#c4a6eb90,transparent 34%),#f6e9c9}
+.skw .skw-detail .skw-detail-line{width:115px!important;white-space:nowrap}
+.skw .skw-detail .skw-tag{left:204px!important}
+.skw .skw-detail .skw-detail-name{font-size:22px}
+.skw .skw-detail .skw-status:not(.skw-tip){font-size:14px}
+.skw .skw-chain .skw-chain-item.pair{flex:1.32;padding:2px 4px}
+.skw .skw-chain .skw-chain-item.pair b{font-size:11px;gap:3px}
+.skw .skw-chain .skw-chain-item.pair b .as-art{width:18px;height:18px}
+.skw .skw-chain-item:not(.pair) b{word-break:normal}
+.skw .skw-chain-item:not(.pair){overflow-wrap:anywhere}
+.skw .skw-head .skw-nav.tab{font-size:13.5px}
+.skw .skw-frame .skw-section{font-size:14px}
+.skw .skw-art[data-state=learned] .glyph{filter:none}
+.skw .skw-node-name{font-weight:600}
+.skw .skw-chain-item.pair b{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.skw .skw-chain-item.pair b .as-art{border-radius:4px}
+.skw .bases{grid-auto-flow:row;grid-template-rows:repeat(5,72px)}
+.skw .baseRow div{font-size:12.5px}
+.skw .baseRow small{white-space:nowrap}
+.skw .baseRow .as-art{width:30px;height:30px}
+.stack .bases{grid-template-rows:repeat(10,82px)}
+.stack .controls{flex-wrap:wrap;gap:5px;padding:7px}
+.stack .controls button{font-size:16px}
+.stack .baseRow button{width:44px;height:48px}
+.stack .popup.base p{position:sticky;top:55px;background:#faedcf;padding:6px}
+.skw .skw-node-name{white-space:nowrap}
+.skw .gate .as-art+.as-art{margin-left:-3px}
+.skw .skw-head .tab[aria-pressed=true]{color:#392914}
+.skw .skw-node-name{letter-spacing:0}
+.stack .skw .skw-head .tab{width:200px!important;font-size:18px}
+.stack .skw .skw-head .tab+.tab{left:446px!important}
+.stack .skw .skw-head .skw-nav:not(.tab){font-size:17px}
