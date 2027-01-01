@@ -112,7 +112,8 @@ function bolt(c,start,end,seed,power,branches){
  for(const [w,tint] of [[38,"#6912ff3a"],[21,"#832bff83"],[13,"#9962ff"],[7,"#9cf4ff"],[4,"#ffffff"]])path(c,ps,tint,w*power)
 }
 function charge(c,origin,id,t,reduced){
- const power=clamp((t+165)/150)*clamp(1-t/120)
+ // Keep the wind-up legible. The bright core blooms as the fingers open.
+ const power=(id===2?(.26*clamp((t+165)/135)+.74*clamp((t+43)/43)):clamp((t+165)/150))*clamp(1-t/120)
  if(!power)return
  const pal=id===1?flame:volt
  glow(c,origin,82*power,pal[1],.8)

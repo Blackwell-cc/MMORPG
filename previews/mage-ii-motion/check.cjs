@@ -28,9 +28,9 @@ const dir=process.argv[2]||__dirname
  const phases=()=>p.locator(".phase b").allTextContents()
  await click('[data-play=once]')
  await frame(340)
- assert.deepEqual(await phases(),["ส่งแรง","พับมือเข้าอก"])
+ assert.deepEqual(await phases(),["ส่งแรง","ง้างหมัดขวา"])
  await frame(40)
- assert.deepEqual(await phases(),["ปล่อยเวท","สะบัดมือ"])
+ assert.deepEqual(await phases(),["ปล่อยเวท","ชกไปข้างหน้า"])
  await shot('frostfire-release')
  await frame(110)
  assert.deepEqual(await phases(),["คืนท่า","ปล่อยพลัง"])
@@ -95,7 +95,7 @@ const dir=process.argv[2]||__dirname
  const shots=[[],[]]
  let last=0
  for(const [ms,labels] of [
-  [320,["ส่งแรง","พับมือเข้าอก"]],[380,["ปล่อยเวท","สะบัดมือ"]],
+  [320,["ส่งแรง","ง้างหมัดขวา"]],[380,["ปล่อยเวท","ชกไปข้างหน้า"]],
   [410],[470,["ปล่อยเวท","ปล่อยพลัง"]],[555],[584,["กำลังพุ่ง","กำลังพุ่ง"]],
   [586,["กำลังพุ่ง","กระทบเป้า"]],[620],[689,["กำลังพุ่ง","กระทบเป้า"]],
   [691,["กระทบเป้า","กระทบเป้า"]],[780]

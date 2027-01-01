@@ -74,10 +74,11 @@ export class MageArt extends Base {
     b.sampledAt=now
     rig.advance(dt,moving?side:0,moving?Math.min(26,Math.hypot(sx,sy))*(sx*side<-.1?-1:1):0)
     equip(rig,p.rigBits)
-    const ms=frame(b.cast,now),pose=rig.poseFor(id,ms)
+    const spell=!!(b.cast?.fire||b.cast?.element)
+    const ms=frame(b.cast,now),pose=rig.poseFor(id,ms,spell)
     const point=r=>{const t=rig.origin(id,r);return {x:p.wx+side*t.x*scale,y:p.wy+t.y*scale}}
     b.tip=point(pose)
-    if(b.cast)b.releaseTip=point(rig.poseFor(id,release))
+    if(b.cast)b.releaseTip=point(rig.poseFor(id,release,spell))
     c.save()
     c.translate(p.x,p.y)
     c.scale(side*scale/UNIT,scale/UNIT)

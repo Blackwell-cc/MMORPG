@@ -91,8 +91,8 @@ function draw(){
       if(ms>0&&ms<keys.at(-1)[0]){
         if(hit)label=i===2?"ปล่อยพลัง":"ปล่อยเวท"
         else if(ms>release)label="คืนท่า"
-        else if(ms>=release-90)label=i===2?"สะบัดมือ":"ส่งแรง"
-        else label=i===2?"พับมือเข้าอก":armed?"ยกตำรา":"เตรียมท่า"
+        else if(ms>=release-90)label=i===2?"ชกไปข้างหน้า":"ส่งแรง"
+        else label=i===2?"ง้างหมัดขวา":armed?"ยกตำรา":"เตรียมท่า"
       }
       if(fxRoom&&ms>0){
         if(outcome==="cancel"&&ms>=release-120)label="ยกเลิก"

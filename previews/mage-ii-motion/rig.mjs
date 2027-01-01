@@ -65,6 +65,35 @@ function piece(c,sheet,i,name,p,x,y,z=1,a=0,sx=1){
   c.scale(z*sx,z);c.translate(-x,-y);c.clip(masks[i][name]);c.drawImage(sheet[i],0,0)
  })
 }
+// Near hand seen from the back. Curl the outer finger joints under the
+// stone knuckles until the shoulder has driven the punch forward.
+function stormGlove(c,hand,spread){
+ pivot(c,hand,hand.a,()=>{
+  const dark="#170e1b",gold=grad(c,0,-18,0,19,"#ffdfa4","#db8a35","#823f24","#ffc362")
+  const rock=grad(c,0,-23,0,23,"#997e87","#4b3541","#302331","#1e1422")
+  const leather=grad(c,0,-21,0,23,"#87533c","#50302a","#241521")
+  // Thumb on the far edge, behind the index finger.
+  pivot(c,{x:4,y:-9},-18-45*spread,()=>{
+   ink(c,"M-5 0Q2 -11 12 -9L25 -7Q34 -4 28 3L12 8L0 9Z",leather,dark,2)
+   ink(c,"M7 -8L15 -9L17 6L10 8Z",gold,dark,1.4)
+  })
+  ink(c,"M-16 -14L6 -21L22 -19L31 -9L29 17L12 23L-11 16Z",leather,dark,3)
+  for(let j=3;j>=0;j--){
+   const k=[-29,-9,12,34][j],len=[30,34,29,22][j],y=j*11-16
+   pivot(c,{x:j===3?15:19,y},k*spread,()=>{
+    const l=10+(len-10)*spread
+    ink(c,`M-3 -5L${l-3} -5Q${l+5} 0 ${l-2} 5L-3 6Z`,leather,dark,2)
+    if(spread>.45)ink(c,`M${l-9} -4L${l-2} -4L${l+1} 0L${l-3} 3L${l-8} 3Z`,rock,dark,1.3)
+    ink(c,"M0 -6L9 -6L12 -2L10 5L0 6Z",gold,dark,1.6)
+    ink(c,"M-3 -6L6 -6L8 -2L6 5L-4 6Z",rock,dark,1.5)
+   })
+  }
+  ink(c,"M-15 -13L0 -21L16 -17L21 -8L17 12L5 21L-12 14L-18 3Z",rock,dark,2.8)
+  ink(c,"M-12 -12L0 -19L14 -16L5 -12L-8 -7Z","#a2868d",dark,0)
+  ink(c,"M-14 4L-4 1L3 -12L6 -2L18 -8L6 5L4 1L-3 9Z","#ac5eff","#581880",1.5)
+  ink(c,"M-10 4L-3 1L3 -8L5 1L15 -6L5 3L3 -3L-2 4Z","#fcefff",dark,0)
+ })
+}
 function limb(c,a,b,w,color,line="#271622"){
  const len=Math.hypot(a.x-b.x,a.y-b.y)
  pivot(c,a,Math.atan2(b.y-a.y,b.x-a.x)/RAD,()=>{
@@ -85,16 +114,19 @@ export function createRig(sheets,base){
   run=Math.max(0,Math.min(1,run+(dir?1:-1)*dt/.16))
  }
  const flow=()=>run*run*(3-2*run)
- function poseFor(id,castMs=null){
+ function poseFor(id,castMs=null,spell=false){
   // The gait caches its idle pose. Cast sampling and paused redraws must not mutate it.
   const stride=common.poseFor(0),r={...stride}
   if(!id)return r
   const thunder=id===2,m=flow(),q=phase*TAU
+  // In the fitting room the borrowed long staff needs its standing grip.
+  // Punching with it would drive the staff base through the floor.
+  if(thunder&&hands.main&&swap.main)spell=true
   const end=casts[id].keys.at(-1)[0]
   const swing=castMs>0?Math.max(0,1-Math.min(castMs,end-castMs)/140):1
   const drive=Math.cos(q-.19)*m*swing
   const breath=Math.sin(t*2.6+id*.5)
-  const cast=castMs===null?null:sample(id,castMs)
+  const cast=castMs===null?null:sample(id,castMs,spell)
   if(cast){
    const [x,drop,lean,pitch]=cast.body
    const [,step,lift,angle]=cast.follow
@@ -120,7 +152,7 @@ export function createRig(sheets,base){
   function arm(x,y,a,b,len,l,w){
    if(cast){
     const [offset,A,B,W]=x<0?cast.grip:cast.palm
-    if(thunder&&x>0)y+=Math.max(0,-offset)*1.2
+    if(thunder&&spell&&x>0)y+=Math.max(0,-offset)*1.2
     x+=offset;a+=A-r.chest.a;b+=B-r.chest.a;w+=W-r.chest.a
    }
    const shoulder=at(r.chest,x,y,a)
@@ -134,9 +166,7 @@ export function createRig(sheets,base){
   const upper=(thunder?31:22)-10*drive+4*m
   const fore=(thunder?-44:-16)-7*drive+breath*3
   const left=arm(39,-53,upper,fore,44,47,(thunder?-14:0)-5*drive+breath*2)
-  if(cast&&thunder){
-   // Isolate the hovering focus from the fast wrist flick. At both ends
-   // this is exactly the idle palm socket, including breathing motion.
+  if(cast&&thunder&&spell){
    const shoulder={x:39,y:r.chest.y-cast.body[1]-53,a:upper}
    cast.hover=at(at(shoulder,44,0,fore-upper),47,0)
   }
@@ -162,8 +192,8 @@ export function createRig(sheets,base){
    if(!hands.main||swap.main)return r.right.hand
    return at({...r.right.hand,a:staffAngle(r)},0,-207)
   }
-  // Offset from the wrist to the centre of the open glove.
-  return at(r.left.hand,18,-9)
+  if(r.cast?.hover)return at(r.left.hand,18,-9)
+  return at(r.right.hand,22*(r.cast?.spread??0),-2)
  }
  function paint(c,id,r){
   if(id===0)return common.paint(c,0,r)
@@ -272,7 +302,7 @@ export function createRig(sheets,base){
    })
   }
   const right=r.right,left=r.left
-  const acrossChest=i===1&&r.cast&&left.elbow.a < -90
+  const acrossChest=i===1&&r.cast?.hover&&left.elbow.a < -90
   if(!acrossChest)sleeve(left,true)
   torso("coat")
   if(shirt)torso("sash")
@@ -298,7 +328,12 @@ export function createRig(sheets,base){
   // Main and off hand have independent equipment sockets, including an empty grip.
   const weapon=slot("main"),focus=slot("off")
   if(hands.main){
-   if(weapon)cut(1,"wand",right.hand,113,258,.96,right.hand.a+7)
+   const punch=i&&r.cast?.spread!==undefined
+   if(weapon&&punch&&right.elbow.a<78){
+    const wrist={...right.hand,a:right.hand.a+Math.max(0,right.elbow.a)*.85}
+    stormGlove(c,wrist,r.cast.spread)
+   }
+   else if(weapon)cut(1,"wand",right.hand,113,258,.96,punch?right.elbow.a-159:right.hand.a+7)
    else{
     // One grip-local axis for the ferrules, shaft, crystal and end cap.
     const angle=staffAngle(r)

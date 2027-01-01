@@ -7,7 +7,7 @@ export const magePaths = {
   },
   thunderstone: {
     id: 2, title: "Thunderstone Mage", period: 1040, release: 470, speed: 1700, power: 21,
-    tip: { x: 54.07241, y: -56.39193 },
+    tip: { x: 51.01938, y: -50.88166 },
   },
 } as const;
 

@@ -36,5 +36,26 @@ for(const [key,profile] of Object.entries(magePaths)){
     rig.advance(0,0,0)
     const p=rig.origin(profile.id,rig.poseFor(profile.id,test.release))
     assert.ok(Math.hypot(p.x*scale-tip.x,p.y*scale-tip.y)<.001)
+    if(key==='thunderstone'){
+      for(const dir of [0,1,-1]){
+        rig.advance(.2,dir,dir*43)
+        const chamber=rig.poseFor(2,345),punch=rig.poseFor(2,420),open=rig.poseFor(2,test.release)
+        assert.equal(chamber.cast.spread,0)
+        assert.equal(punch.cast.spread,0)
+        assert.equal(open.cast.spread,1)
+        assert.ok(chamber.right.hand.x<punch.right.hand.x && punch.right.hand.x<open.right.hand.x)
+        const tip=rig.origin(2,open)
+        assert.ok(tip.x>open.right.hand.x && Math.abs(tip.y-open.right.hand.y)<6)
+        for(let t=10;t<1040;t+=10){
+          const pose=rig.poseFor(2,t)
+          assert.ok(pose.left.hand.x>pose.chest.x+60)
+          assert.ok(pose.left.hand.y<pose.right.hand.y-25)
+          assert.equal(pose.cast.hover,undefined)
+        }
+        assert.equal(rig.poseFor(2,1040).cast,undefined)
+        const spell=rig.poseFor(2,test.release,true)
+        assert.ok(spell.cast.hover && spell.cast.spread===undefined)
+      }
+    }
   })
 }
