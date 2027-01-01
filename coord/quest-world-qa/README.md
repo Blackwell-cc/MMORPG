@@ -26,6 +26,8 @@ Chrome 1366×768 สนามทดสอบถ้ำผลึก ผู้เ�
 
 ตรวจชุดเควสและ UI 87/87, จุดสำรวจและเขตพัก 25/25 หลังรวม G10.95, typecheck ทั้งสาม workspace, Vite bundle และกระดาน 1507 งานผ่าน การตรวจภาพถนนซ้ำผ่านหลัง materialize ภาพเดิมจาก Git ใน sparse checkout
 
+[PR #71](https://github.com/Blackwell-cc/MMORPG/pull/71) ส่งหัวหน้า Claude ตรวจรวมและจัดคิวอัปเดตพร้อมทีม ยังไม่ได้อัปเดตออนไลน์
+
 ## วิธีตรวจ
 
 `node --import tsx --test packages/client/test/quest-world-markers.test.ts packages/client/test/survey.test.ts packages/client/test/main-quest-marker.test.ts packages/client/test/main-quest-points.test.ts packages/client/test/town-map-npcs.test.ts packages/client/test/town-markers.test.ts packages/client/test/world-map.test.ts packages/client/test/quest-boxes.test.ts packages/client/test/quest-continuation.test.ts packages/server/test/main-quest/continuation.test.ts`
