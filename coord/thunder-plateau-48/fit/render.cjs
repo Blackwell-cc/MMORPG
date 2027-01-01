@@ -31,7 +31,25 @@ module.exports=async({jobs,bindings,spec,quick})=>{
   }
   for(let t=0;t<256;t++){push(t);push(65280+t);push(t*256);push(t*256+255)}
 
+  // Enclosed matte on both sides of the suspended Cleric crystal.
+  if(i===4&&k===3){push(80*256+141);push(74*256+189)}
   while(todo.length){const n=todo.pop();push(n-1);push(n+1);push(n-256);push(n+256)}
+  if(i===4&&k===3){
+    // The atlas is antialiased against ivory. Remove pale edge speckles
+    // only at the ink/air boundary, leaving interior highlights intact.
+    for(let n=0;n<65536;n++){
+      const j=4*n;
+      if(!d[j+3]||![-256,-1,1,256].some(offset=>!d[j+4*offset+3]))continue;
+      const paper=Math.min(d[j],d[j+1],d[j+2]);
+      if(paper<30)continue;
+      d[j+3]=Math.round(d[j+3]*(255-paper)/255);
+      for(let t=0;t<3;t++)d[j+t]=Math.max(0,d[j+t]-paper+12);
+    }
+    // Probe both sides of the gem, its solid centre, and the ivory shaft.
+    for(const [u,v,solid] of [[141,80,false],[189,74,false],[162,76,true],[76,181,true]]){
+      if(solid?d[4*(u+256*v)+3]<241:d[4*(u+256*v)+3]!==0)throw Error("Cleric staff alpha at "+u+","+v);
+    }
+  }
   c.putImageData(frame,0,0);c.resetTransform();
   if(i===4&&k===3)c.clearRect(0,0,64,18);
   if(i===1&&k===3)c.clearRect(0,0,54,8);
@@ -52,7 +70,12 @@ module.exports=async({jobs,bindings,spec,quick})=>{
    await paintCharacter(canvas,{job:jobs[i],appearance:(f?"F":"M")+"01:3:"+tone,gear});
    return canvas;
  }
- for(let f=0;f<2;f++)for(let i=0;i<5;i++)pics.push(await draw(i,f));
+ const camera=[];
+ for(let f=0;f<2;f++)for(let i=0;i<5;i++){
+   window.headAudit=[];
+   pics.push(await draw(i,f));
+   camera.push({worn:window.headAudit});
+ }
  async function sheet(name,list,w=300,h=434){
   const out=mk(w*5,h*list.length/5),c=out.getContext("2d");
   c.textAlign="center";c.imageSmoothingQuality="high";
@@ -66,7 +89,30 @@ module.exports=async({jobs,bindings,spec,quick})=>{
   });
   await save(name+".jpg",out.toDataURL("image/jpeg",.96));
  }
- await sheet("party",pics);if(quick)return;
+ await sheet("party",pics);
+ const bareHeads=[];
+ for(let f=0;f<2;f++)for(let i=0;i<5;i++){
+   window.headAudit=[];
+   const im=await draw(i,f,[null,...bindings[i].slice(1)]);
+   const view=camera[i+5*f];
+   view.bare=window.headAudit;
+   for(const passes of [view.worn,view.bare]){
+     if(passes.length!==2 || passes.some(t=>Math.abs(t.scale-1)>.001||Math.abs(t.y-228)>1))
+       throw Error("Head camera "+jobs[i]+JSON.stringify(passes));
+   }
+   bareHeads.push(im);
+ }
+ window.headAudit=null;
+ await sheet("uncovered",bareHeads,260,378);
+ if(quick)return;
+ // Confirm the open staff crown reads on dark and light ground.
+ const close=mk(960,340),cc=close.getContext("2d");
+ for(const [index,bg] of ["#0c1829","#31534e","#e8c689"].entries()){
+   const x=320*index;
+   cc.fillStyle=bg;cc.fillRect(x,0,320,340);
+   cc.drawImage(pics[4],0,85,120,128,x,0,320,340);
+ }
+ await save("staff.png",close.toDataURL());
  const tones=[];
  for(let f=0;f<2;f++)for(let i=0;i<5;i++)tones.push(await draw(i,f,bindings[i],3));
  await sheet("tone3",tones,237,348);
@@ -92,7 +138,7 @@ module.exports=async({jobs,bindings,spec,quick})=>{
    d.font="bold 16px Georgia";d.textAlign="center";d.fillStyle="#ffe4a0";
    d.fillText(labels[i],x+180,y+306);
    // V99g, portrait at 388x524. These boxes belong to this framing only.
-   const throatBox=[[185,228],[196,251],[145,222],[153,211],[184,248]][i];
+   const throatBox=[[185,228],[196,222],[145,222],[153,222],[184,222]][i];
    const neck=[],eyes=[],covered=[];
    for(let m=0;m<32;m++){
      if(m&2){
@@ -115,7 +161,7 @@ module.exports=async({jobs,bindings,spec,quick})=>{
      }
      if(g==="assassin" && (m&1)){
        const worn=mix(i,m);
-       const changed=changedPixels(await draw(i,f,[null,...worn.slice(1)]),await draw(i,f,worn),[185,155,77,35]);
+       const changed=changedPixels(await draw(i,f,[null,...worn.slice(1)]),await draw(i,f,worn),[185,174,77,35]);
        eyes.push(changed);
        if(changed)errors.push([actor,m,"temple mask over eyes",changed]);
      }
@@ -155,7 +201,7 @@ module.exports=async({jobs,bindings,spec,quick})=>{
      const other=bindings[i===1?4:1],ids=bindings[i].map((id,k)=>m&(1<<k)?other[k]:id);
      const sw=await capture("magic"+m,ids);if(m===24)swaps[2*f+(i===4?1:0)]=sw;
    }
-   report.push({actor,neck:{samples:neck.length,min:Math.min(...neck),max:Math.max(...neck)},covered:covered.length?{samples:covered.length,maxHoles:Math.max(...covered.map(c=>c.holes)),minUnder:Math.min(...covered.map(c=>c.exposed))}:undefined,eyeChanges:eyes.length?{samples:eyes.length,max:Math.max(...eyes)}:undefined,frames:Object.keys(frames).length,uniqueLooks:hashes.size,codes:codes.size});
+   report.push({actor,headScale:camera[i+5*f].worn[1].scale,bareScale:camera[i+5*f].bare[1].scale,neck:{samples:neck.length,min:Math.min(...neck),max:Math.max(...neck)},covered:covered.length?{samples:covered.length,maxHoles:Math.max(...covered.map(c=>c.holes)),minUnder:Math.min(...covered.map(c=>c.exposed))}:undefined,eyeChanges:eyes.length?{samples:eyes.length,max:Math.max(...eyes)}:undefined,frames:Object.keys(frames).length,uniqueLooks:hashes.size,codes:codes.size});
    console.log(actor,codes.size,hashes.size);
  }
  await save("detail.jpg",detail.toDataURL("image/jpeg",.97));

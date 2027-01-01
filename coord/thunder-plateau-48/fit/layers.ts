@@ -2,11 +2,11 @@ import {insetNeck} from "./outfit03.mjs";
 // Rig-local masks reference the approved 1254 x 1254 inventory atlas.
 const gear=window.stormGear;
 const hats:Record<string, [number,number,number,number,string,string]>={
- "wr-ram-helm":[143,214,.958,.898,"M32 5H250V250H32Z","M128 169 Q142 126 189 158 L204 170 Q215 142 230 147 L223 250 H143 L141 198Z"],
- "wr-oat-hat":[138,515,1.03,.94,"M5 264H274V498H5Z","M53 483 C149 489 202 363 258 402 L269 414 L276 505 H54Z"],
+ "wr-ram-helm":[143,227,.895,.846,"M32 5H250V250H32Z","M128 169 Q142 126 189 158 L204 170 Q215 142 230 147 L223 250 H143 L141 198Z"],
+ "wr-oat-hat":[138,516,1.03,.904,"M5 264H274V498H5Z","M53 483 C149 489 202 363 258 402 L269 414 L276 505 H54Z"],
  "wr-kite-hood":[136,727,.96,.90,"M10 510H251V751H10Z","M115 674 C146 630 175 595 214 594 Q239 602 232 630 L246 691 Q203 768 140 730 Q107 705 115 674Z"],
  "wr-wind-mask":[146,986,.36,.375,"M5 756H251V992H5Z",""],
- "wr-choral-cap":[118,1245,.91,.83,"M8 1010H244V1244H8Z","M49 1207 Q109 1156 217 1166 L236 1233 H40Z"]
+ "wr-choral-cap":[118,1246,.91,.757,"M8 1010H244V1244H8Z","M49 1207 Q109 1156 217 1166 L236 1233 H40Z"]
 };
 export function windHead(c:Ctx,p:Piece,back=false){
  const cut=hats[p.id];if(!cut)return;
@@ -14,6 +14,10 @@ export function windHead(c:Ctx,p:Piece,back=false){
  c.save();
  if(p.id==="wr-wind-mask"){c.translate(-37,-70);c.rotate(-.24)}
  c.scale(cut[2],cut[3]);c.translate(-cut[0],-cut[1]);
+ if(back&&p.id==="wr-ram-helm"){
+   // Lined cheek guard recedes behind the jaw, never across the face.
+   fill(c,"M167 158 L232 146 L218 214 L203 229 Q182 224 166 211Z","#261e36","#231422",2.5);
+ }
  c.clip(path(cut[4] + (back?"":cut[5])),"evenodd");
  c.drawImage(gear,0,0);
  c.restore();
@@ -25,18 +29,36 @@ const jackets:Record<string,{chest:Cut,pad:Cut,base:string}>={
  pad:[357,326,1.03,"M313 345 L329 302 L360 303 L396 324 L359 338 L324 339Z"]},
  archer:{base:"#153a34",chest:[429,646,1.1,"M358 560 L387 553 L366 514 L473 512 L448 558 L491 575 L465 606 L466 646 L502 718 L467 750 L430 718 L329 752 L381 642 L372 617Z"],
  pad:[351,577,.9,"M280 605 L303 549 L347 549 L324 531 Q370 530 397 568 L354 596 L329 622 L330 598 L294 612Z"]},
- assassin:{base:"#1e1d2a",chest:[430,886,1.02,"M342 821 L318 768 L474 766 L497 838 L458 838 L452 881 L508 994 L472 968 L445 998 L378 966 L330 990 L330 971 L285 982 L376 878 L374 838Z"],
+ assassin:{base:"#1e1d2a",chest:[430,886,1.02,"M342 821 L318 768 L474 766 L497 838 L458 838 L452 887 L461 906 L508 994 L472 968 L445 998 L378 966 L330 990 L330 971 L285 982 L376 878 L374 838Z"],
  pad:[336,828,.81,"M262 874 L319 814 L286 803 L360 791 L382 832 L345 862 L335 849Z"]},
  cleric:{base:"#0a5059",chest:[404,1099,1.01,"M294 1070 L339 1030 L371 1000 L450 1000 L487 1071 L445 1064 L441 1100 L496 1209 L445 1247 L404 1141 L370 1240 L311 1220 L364 1092 L370 1065Z"],pad:[0,0,1,""]}
 };
 type Role=keyof typeof jackets;
+// Fold continues from the near shoulder under the lip of the collar to
+// the gold lightning clasp. Match the seam to the chest, not the head.
+function scarfFold(c:Ctx){
+ const g=c.createLinearGradient(-21,-105,-26,-71);
+ g.addColorStop(0,"#760d28");g.addColorStop(.38,"#ed3345");
+ g.addColorStop(.68,"#b81a32");g.addColorStop(1,"#530c24");
+ fill(c,"M14 -94 Q44 -117 77 -96 Q60 -98 44 -80 L22 -81Z","#a4132d","#350e1d",2.4);
+ fill(c,"M27 -96 Q45 -108 69 -98 Q50 -98 32 -86Z","#fa4652","");
+ fill(c,"M37 -100 Q51 -106 68 -98 L58 -99Z","#ffab89","");
+ fill(c,"M-79 -94 Q-53 -110 -22 -100 Q-1 -92 13 -88 L31 -99 L15 -76 L-7 -66 Q-32 -71 -56 -87Z",g,"#280e1b",2.6);
+ fill(c,"M-74 -95 Q-45 -106 -14 -94 L6 -87 Q-18 -86 -37 -92 Q-57 -99 -74 -95Z","#fa4955","");
+ fill(c,"M-70 -96 Q-45 -104 -22 -97 Q-49 -100 -58 -96Z","#ffb5a3","");
+ fill(c,"M-53 -89 Q-31 -79 -4 -83 L-15 -77 Q-41 -80 -53 -89Z","#ff5661","");
+ fill(c,"M-35 -78 Q-20 -75 -4 -76 L-12 -70Z","#7c0f25","");
+}
 // @sleeves
 export function windJacket(piece:Piece,base:Base,tone:number){
  const role=piece.id.slice("wr-jacket-".length) as Role,cut=jackets[role];
  return {
    chest(c:Ctx,r:Rig){
     at(c,r.chest);
-    if(role==="assassin")fill(c,"M-32 -106 L26 -110 L26 -91 L-32 -88Z","#542e35");
+    if(role==="assassin"){
+      fill(c,"M-70 -94 Q-37 -121 -13 -115 L27 -113 Q44 -110 68 -87 L39 -59 L-49 -61Z","#651129");
+      fill(c,"M-58 -80 L-32 -93 L-22 -35 L-46 -7 L-51 -43 L-62 -61Z","#262139");
+    }
     fill(c,"M-45 -84 L-24 -110 L20 -112 L48 -84 L38 -27 L39 4 L-43 11 L-38 -27Z",cut.base);
     if(role==="archer")fill(c,"M-38 -5 L40 -5 L41 7 L-38 7Z","#62331c","#29151a",2);
     c.scale(1,role==="mage"?1.05:role==="cleric"?1.13:1);
@@ -51,6 +73,7 @@ export function windJacket(piece:Piece,base:Base,tone:number){
     stamp(c,gear,cut.chest);
     c.restore();
     at(c,r.chest);
+    if(role==="assassin")scarfFold(c);
     fittedNeck(c,r,markNeck(insetNeck),tone,{fabric:cut.base,trim:role==="assassin"?"#fd7257":"#ffcf66"});
     c.restore();
    },

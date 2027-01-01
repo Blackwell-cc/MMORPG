@@ -2,10 +2,12 @@
   "report": [
     {
       "actor": "warrior-M",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 16,
         "min": 122,
-        "max": 219
+        "max": 218
       },
       "frames": 39,
       "uniqueLooks": 39,
@@ -13,10 +15,12 @@
     },
     {
       "actor": "warrior-F",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 16,
         "min": 121,
-        "max": 219
+        "max": 218
       },
       "frames": 39,
       "uniqueLooks": 39,
@@ -24,10 +28,12 @@
     },
     {
       "actor": "mage-M",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 16,
-        "min": 317,
-        "max": 319
+        "min": 361,
+        "max": 363
       },
       "frames": 42,
       "uniqueLooks": 42,
@@ -35,10 +41,12 @@
     },
     {
       "actor": "mage-F",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 16,
-        "min": 317,
-        "max": 319
+        "min": 359,
+        "max": 361
       },
       "frames": 42,
       "uniqueLooks": 42,
@@ -46,6 +54,8 @@
     },
     {
       "actor": "archer-M",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 8,
         "min": 361,
@@ -62,6 +72,8 @@
     },
     {
       "actor": "archer-F",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 8,
         "min": 359,
@@ -78,15 +90,17 @@
     },
     {
       "actor": "assassin-M",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 8,
-        "min": 378,
-        "max": 378
+        "min": 345,
+        "max": 345
       },
       "covered": {
         "samples": 8,
         "maxHoles": 0,
-        "minUnder": 378
+        "minUnder": 345
       },
       "eyeChanges": {
         "samples": 16,
@@ -98,15 +112,17 @@
     },
     {
       "actor": "assassin-F",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 8,
-        "min": 378,
-        "max": 378
+        "min": 343,
+        "max": 343
       },
       "covered": {
         "samples": 8,
         "maxHoles": 0,
-        "minUnder": 378
+        "minUnder": 343
       },
       "eyeChanges": {
         "samples": 16,
@@ -118,10 +134,12 @@
     },
     {
       "actor": "cleric-M",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 16,
-        "min": 302,
-        "max": 302
+        "min": 354,
+        "max": 354
       },
       "frames": 42,
       "uniqueLooks": 42,
@@ -129,10 +147,12 @@
     },
     {
       "actor": "cleric-F",
+      "headScale": 1,
+      "bareScale": 1,
       "neck": {
         "samples": 16,
-        "min": 301,
-        "max": 301
+        "min": 353,
+        "max": 353
       },
       "frames": 42,
       "uniqueLooks": 42,

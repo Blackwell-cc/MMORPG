@@ -14,22 +14,30 @@ const bindings=jobs.map((j,i)=>[
 function transform(src,id){
  if(!id.includes("/src/art/world/"))return;
  const s=src.replace(/\r/g,"");
+ if(id.endsWith("/headwear.ts"))return s.replace('const { a, b } = c.getTransform();',`const { a, b } = c.getTransform();
+   if(window.headAudit && c.canvas.width===388){
+     const t=c.getTransform();
+     window.headAudit.push({scale:Math.hypot(t.a,t.b),x:t.e,y:t.f});
+   }`);
  if(id.endsWith("/archer/archer.mjs"))return s.replace("const r = motion2?.pose ?? rig(k, motion2), top",`const pose0 = motion2?.pose ?? rig(k, motion2),r=img.outfit03?.stormBow?{...pose0,left:{...pose0.left,elbow:{...pose0.left.elbow,x:pose0.left.elbow.x+17},hand:{...pose0.left.hand,x:pose0.left.hand.x+30}}}:pose0, top`).replace('if (!layers?.chest && k.shoulders === "moss")', 'if(layers?.stormCape)joint(c,r.chest,()=>layers.stormCape(c));if (!layers?.chest && k.shoulders === "moss")');
  if(id.endsWith("/character-look.ts"))return s.replace("return { ...fitted, back(c: Context)",`return { ...fitted, front(c:Context) {
   if(id==="wr-choral-cap"){c.save();c.clip(new Path2D("M-165 -71 Q29 -166 159 -72 L158 80 H-160Z"));fitted.front(c);c.restore();return;}
   if(id==="wr-ram-helm"){
-   c.save();c.clip(new Path2D("M-88 -73 Q-55 -160 7 -159 Q93 -159 90 -46 L76 -7 L21 10 L-47 -25 Z"));fitted.front(c);c.restore();return;
+   c.save();c.clip(new Path2D("M-65 -70 Q-51 -138 7 -140 Q80 -140 74 -44 L66 -8 L21 10 L-47 -25 Z"));fitted.front(c);c.restore();return;
   }
   if(id!=="wr-kite-hood" && id!=="wr-oat-hat")return fitted.front(c);
   c.save();c.clip(new Path2D(id==="wr-kite-hood"?"M-53 -33 Q-27 -111 54 -116 Q94 -102 84 -23 L46 13 L-28 9Z":"M-94 -43 L26 -119 L78 -106 L108 -83 L97 12 L-126 13Z"));fitted.front(c);c.restore();
- }, back(c: Context)`);
+ }, back(c: Context)`).replace("rear(c); fitted.back(c);",`rear(c); if(id==="wr-ram-helm"){c.save();c.clip(new Path2D("M-59 -96 Q0 -175 65 -90 L67 -11 L-42 -20Z"));fitted.back(c);c.restore();}else fitted.back(c);`);
+ // One camera for the comparison sheet. Preserve each rig's native proportions.
+ if(id.endsWith("/assassin-art.ts"))return s.replace("w/2,h*.95,Math.min(w/335,h/496)","w/2,498,1");
+ if(id.endsWith("/cleric-art.ts"))return s.replace("h*.958,scale,1","498,1,1");
  if(id.endsWith("/archer-art.ts"))return s.replace("kit,194,498,1,1,false","kit,174,498,1,1,false");
  if(id.endsWith("/codex/mage/mage.mjs"))return s.replace("const layers = img.outfit03;",`const layers = img.outfit03;
    if(layers?.stormRod){
      const a=r.right;
      r={...r,right:{...a,elbow:{...a.elbow,x:a.elbow.x-8},hand:{...a.hand,x:a.hand.x-19}}};
    }`);
- if(id.endsWith("/mage-art.ts"))return s.replace("233:wide?208:204,507,wide ? .94 : 1","233:227,507,.95");
+ if(id.endsWith("/mage-art.ts"))return s.replace("233:wide?208:204,507,wide ? .94 : 1","233:225,498,1");
  if(id.endsWith("/hollowwood-fit.ts"))return s.replace("windJacket(top,base)","windJacket(top,base,tone)").replaceAll(' && crown.id!=="wr-ram-helm"','');
  if(id.endsWith("/assassin/assassin.mjs"))return s.replace("else c.drawImage(blade,-85,-171,256,256);","else if(Object.values(window.stormHands).includes(blade))c.drawImage(blade,-83,-181,256,256);else c.drawImage(blade,-85,-171,256,256);");
  if(id.endsWith("/cleric/cleric.mjs"))return s
