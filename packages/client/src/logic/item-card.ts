@@ -7,6 +7,7 @@ import { boostOf, BOOST_DURATION } from "@upclass/shared/boosts.ts";
 //   เลิกบอกว่าได้จากไหน · น้ำหนักย้ายจากมุมไอคอนมาอยู่ในนี้ · วาดที่ ui/item-card-view.ts ที่เดียว
 //   โบนัสเซตอ่านจาก SETS ตัวเดียวกับที่เซิร์ฟเวอร์คิด (rules/gear-sets.ts) ไม่พิมพ์ตัวเลขซ้ำที่นี่
 // ตรรกะล้วน (ไม่มี DOM)
+import { orangePowerOf } from "@upclass/shared/data/accessories.ts";
 import { allowsEquipment, equipmentOf, type EquipmentClass, type EquipmentDef } from "@upclass/shared/data/equipment.ts";
 import { ASSASSIN_SET_BY_ID, SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
 import { forgeBonusOf } from "@upclass/shared/data/forge.ts";
@@ -71,6 +72,8 @@ export interface ItemCardData {
   /** ออปชั่นเสริม · ไม่ใช่อุปกรณ์ = undefined · ว่าง = ไม่มี (optionNote บอกเหตุผล) */
   options?: { label: string; value: string }[];
   optionNote?: string;
+  /** (G7.195) พลังเฉพาะของเครื่องประดับสีส้ม แยกจากออปชั่นที่สุ่มได้ · สีอื่นไม่มี · อ่านจากเกรด ไม่ได้เก็บในเซฟ */
+  unique?: { name: string; lines: { label: string; value: string }[] };
   set?: ItemCardSet;
   /** อุปกรณ์ที่ไม่อยู่ในเซตไหน */
   setNote?: string;
@@ -85,6 +88,12 @@ type Part = (typeof PARTS)[number];
 const CLASSES = ["novice", "warrior", "mage", "archer", "assassin", "cleric"] as const;
 const partOf = (slot: string): Part => (slot.endsWith("-hand") ? "hand" : (slot as Part));
 const T = TH.itemCard;
+
+/** ชื่อกับค่าของออปชั่นแยกกัน (ข้อความเดียวกับ optionText) */
+function optionLine(o: Quality["options"][number]): { label: string; value: string } {
+  const label = OPTIONS[o.id].name;
+  return { label, value: optionText(o).slice(label.length + 1) };
+}
 
 const setLevel = Math.min(...Object.keys(SET_BY_ID).map((id) => equipmentOf(id)?.minLevel ?? Infinity));
 
@@ -186,8 +195,10 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
   // สเตตัสให้เฉพาะของที่มีระดับคุณภาพ (rules/gear-stats.ts)
   // (G7.14) ชิ้นที่สเตตัสคงที่แสดงเสมอ
   card.attrs = Object.entries(FIXED_ATTRIBUTES[id] ?? (q && FIELD_ATTRIBUTES[id]) ?? {}).filter(([, v]) => v).map(([k, v]) => ({ key: k.toUpperCase(), value: v! }));
-  card.options = (q?.options ?? []).map((o) => ({ label: OPTIONS[o.id].name, value: optionText(o).slice(OPTIONS[o.id].name.length + 1) }));
+  card.options = (q?.options ?? []).map(optionLine);
   if (!card.options.length) card.optionNote = q ? T.noOptionGrade(MEADOW_GRADES.uncommon.name, MEADOW_GRADES.uncommon.count, MEADOW_GRADES.rare.name, MEADOW_GRADES.rare.count) : T.noOption;
+  const orange = orangePowerOf(id, q?.grade);
+  if (orange) card.unique = { name: orange.name, lines: (Object.entries(orange.power) as [keyof typeof OPTIONS, number][]).map(([k, value]) => optionLine({ id: k, value })) };
   const set = setCard(id, ctx);
   if (set) card.set = set;
   else card.setNote = T.noSet(setLevel);

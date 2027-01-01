@@ -44,13 +44,16 @@ export const NEW_ACCESSORIES: readonly AccessoryRow[] = ACCESSORIES.filter((a) =
 const BY_ID = new Map(ACCESSORIES.map((a) => [a.id, a]));
 export const accessoryOf = (itemTypeId: string): AccessoryRow | undefined => BY_ID.get(itemTypeId);
 
+/** The named power of an orange piece, undefined in every other grade. Screens show it, accessoryPower adds it up. */
+export const orangePowerOf = (itemTypeId: string, grade: string | undefined): AccessoryRow["orange"] | undefined =>
+  ACCESSORY_GRADES.some((g) => g.unique && g.id === grade) ? accessoryOf(itemTypeId)?.orange : undefined;
+
 /** Power on top of stats and rolled options: the old passive, plus the orange power when the piece is orange. */
 export function accessoryPower(itemTypeId: string, grade: string | undefined): Powers {
   const row = accessoryOf(itemTypeId);
   if (!row) return {};
   const { breakWindowPct: _, ...out }: Powers & { breakWindowPct?: number } = { ...row.passive };
-  if (ACCESSORY_GRADES.some((g) => g.unique && g.id === grade))
-    for (const [k, v] of Object.entries(row.orange.power) as [PowerId, number][]) out[k] = (out[k] ?? 0) + v;
+  for (const [k, v] of Object.entries(orangePowerOf(itemTypeId, grade)?.power ?? {}) as [PowerId, number][]) out[k] = (out[k] ?? 0) + v;
   return out;
 }
 
