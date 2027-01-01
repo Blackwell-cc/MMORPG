@@ -97,6 +97,8 @@ import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
 import { handleTutorialConfirm, tutorialFact } from "../tutorial/room-tutorial.ts";
+import { FASHION_ACTION } from "@upclass/shared/fashion.ts";
+import { changeFashion, loadFashion } from "../rooms/fashion.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
@@ -242,6 +244,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.brewPotion]: (client: Client, msg: unknown) => this.handleBrew(client, msg),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.handleBuyCart(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดได้ในเมือง (ไม่ต้องอยู่ใกล้ร้าน)
+    [FASHION_ACTION]: (client: Client,msg:unknown) => { const rt=this.runtimes.get(client.sessionId); if(rt && !this.exits.isFrozen(rt.playerId,this.readClock())) changeFashion(rt.state,rt.playerId,msg); },
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
     // (คลัง N10) ฝาก/ถอนต้องยืนใกล้เจ้าหน้าที่คลัง
@@ -383,6 +386,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
       rt.state.assassinTrial = assassinTrial;
+      loadFashion(rt.state,rt.playerId);
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state), rt.state.forgeLevels);
       rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial,assassinTrial,clericTrial);
       syncGearBonus(rt.state, rt.growth, true);

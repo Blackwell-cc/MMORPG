@@ -108,6 +108,7 @@ import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { skillBoardOf } from "../logic/skill-reset.ts";
 import type { ArcherResetDeps } from "../ui/archer-skill-board.ts";
+import { fashionGear, readFashion } from "@upclass/shared/fashion.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
 import { FirstPaintPieces } from "../ui/first-paint-pieces.ts";
@@ -563,6 +564,7 @@ export class FieldScene extends Phaser.Scene {
   private forging?: ForgeMessage;
   private forgeOutcome?: ForgeDecision;
   private equipped: EquippedItem[] = [];
+  private observedFashion?: string;
   /** ของที่เพิ่งเก็บสำเร็จ แต่สถานะยังไม่ทันลบออกจากพื้น ไม่ขอเก็บซ้ำ (dropId → หมดอายุเมื่อ) */
   private readonly claimedDrops = new Map<string, number>();
   private readonly gate = new ActionGate({
@@ -919,7 +921,7 @@ export class FieldScene extends Phaser.Scene {
       talk:(id,title,lines,action)=>{this.questNav.settle();if(!id.startsWith("main-quest-"))this.uiSound("talk");this.talk?.open(id===MAIN_QUEST_NEXT_PAGE?this.questFace(id):id,title,lines,action,undefined,()=>this.questGoOn());this.talkFrom=this.selfPos();},
       sound:k=>this.uiSound(k),
       // (G10.62) จบเควสหลักตอนสุดท้ายแล้ว: กล่องเควสบอกเป้าถัดไป · เลเวลจากห้อง อาชีพจาก growth (ยังไม่มา = ยังไม่บอก)
-      nextGoal:()=>{const lv=this.link.state?.players?.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf});},
+      nextGoal:()=>{const lv=this.link.state?.players?.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf,story:this.mainQuest?.view?.nextStory});},
       // ปุ่มเดียวกับรูปโปรไฟล์ซ้ายบน (กด C ได้ผลเดียวกัน)
       openCharacter:()=>document.querySelector<HTMLElement>('[data-hud="portrait"]')?.click(),
       openShop:id=>this.requestInteract(id,performance.now(),this.link.status==="connected",true),
@@ -1011,7 +1013,7 @@ export class FieldScene extends Phaser.Scene {
       applyGrowth: (g) => this.onGrowth(g),
       // (G5.112) หน้าต่าง Mage ไม่ได้อยู่ใน HUD: หมดเวลารอหรือถูกปฏิเสธ ก็ต้องเลิกขึ้น "กำลังบันทึก…"
       failed: (kind, text) => {
-        if (kind === "skills") this.mage541Window?.outcome(false, text);
+        if (kind === "skills") this.showLearnResult(false, text);
         else if (kind === "reset") this.showResetResult(text);
       },
     });
@@ -1036,6 +1038,7 @@ export class FieldScene extends Phaser.Scene {
     this.party = new PartyControl({
       link: this.link,
       hud: this.hud,
+      refreshBag: () => this.refreshBag(),
       host,
       newRequestId: () => this.newRequestId(),
       selfId: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.id : undefined) || undefined,
@@ -1044,10 +1047,6 @@ export class FieldScene extends Phaser.Scene {
       selfPos: () => this.selfPos(),
       posOf: (id) => this.partyMemberPos(id),
       mapName: (id) => mapNameOf(id),
-      selfAvatar: () => {
-        const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
-        return me && avatarOfPlayer(me);
-      },
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
       profile: (t) => this.social.openProfile(t),
       friends: () => this.social.open(),
@@ -1229,7 +1228,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("hotbar", (e) => { this.potions.slots.fromServer(e); this.showFilled(); }), // (G2.26)
       l.on("learnSkillsResult", (e) => {
         this.growthReq.onLearnResult(e);
-        this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : (e.reason && TH.skills.reasons[e.reason]) || TH.skills.fail);
+        this.showLearnResult(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : TH.skills.learnedNow) : (e.reason && TH.skills.reasons[e.reason]) || TH.skills.fail);
       }),
       // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
       l.on("resetSkillsResult", (e) => {
@@ -1305,6 +1304,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("partyInvites", (e) => this.party.onInvites(e)),
       l.on("partyResult", (e) => this.party.onResult(e)),
       l.on("partyEvent", (e) => this.party.onEvent(e)),
+      l.on("partyList", (e) => this.party.onList(e)),
       l.on("reconnected", () => this.party.resend()),
       l.on("roomChanged", () => this.party.resend()),
       l.on("friends", (e) => { this.social.onFriends(e); this.hud.setFriendRequests?.(e.incoming.length); }),
@@ -1932,12 +1932,18 @@ export class FieldScene extends Phaser.Scene {
       }
       return;
     }
+    const wireFashion=mine.fashion ?? "";
+    if(this.observedFashion!==wireFashion){
+      this.observedFashion=wireFashion;
+      this.hud.setFashion?.(readFashion(wireFashion));
+      this.self?.sprite.setGear?.(this.appearanceGear());
+    }
     if (!this.self || this.self.key !== sid) {
       if (this.self) this.classWatch.forget(this.self.key);
       this.self?.sprite.destroy();
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
       if (rangedTrial(mine) && !this.town) this.hud.setHelp(mine.archerTrial ? ARCHER_HELP : RANGED_HELP);
-      this.self.sprite.setGear?.(this.activeGear());
+      this.self.sprite.setGear?.(this.appearanceGear());
       // (G5.91) ตัวใหม่ (ต่อใหม่ระหว่างรอคำตอบ) เริ่มจากของที่สวมจริง ไม่ค้างชุดเดิม
       this.classWatch.settle();
       this.gearHeld = false;
@@ -2024,7 +2030,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.classWatch.holding(sid, nowS)) this.gearHeld = true;
     else if (this.gearHeld) {
       this.gearHeld = false;
-      s.setGear?.(this.activeGear());
+      s.setGear?.(this.appearanceGear());
     }
     s.setAppearance?.(look.appearance);
     this.gate.setAssassin(!!mine.assassinTrial);
@@ -2377,6 +2383,12 @@ export class FieldScene extends Phaser.Scene {
     return sid && !this.peaceful ? this.link.state?.players?.get(sid) : undefined;
   }
 
+  private appearanceGear() {
+    const state=this.link.state;
+    const me=state?.players && this.myView(state);
+    return fashionGear(this.activeGear(),readFashion(me?.fashion),equipmentClassOf(me??{}));
+  }
+
   private activeGear() {
     const state = this.link.state;
     const me = state?.players && this.myView(state);
@@ -2435,6 +2447,13 @@ export class FieldScene extends Phaser.Scene {
   }
   /** (G4.47) ทางรีเซ็ตเดียวกันสำหรับผังที่อยู่นอก HUD (playtest/cleric-light.ts) */
   readonly skillReset: ArcherResetDeps = { info: () => this.resetInfo(), send: () => this.growthReq.requestReset(), go: () => this.goReset() };
+  /** (G15.72) ยืนยันอัปสกิลจากผังที่อยู่นอก HUD (playtest/cleric-light.ts) ทางเดียวกับทุกอาชีพ · false = ไม่ได้ส่ง */
+  readonly sendSkills = (ranks: Record<string, number>): boolean => this.growthReq.requestLearn(ranks);
+  /** (G15.72) ผลอัปสกิลของผังที่ฉากเปิดเอง (Mage Cleric) · ผังใน HUD รู้จาก growthOutcome */
+  private showLearnResult(ok: boolean, text: string): void {
+    this.mage541Window?.outcome(ok, text);
+    this.events.emit("cleric:learned", ok, text);
+  }
   /** (G4.8 G4.47) ผลรีเซ็ตของผังที่ฉากเปิดเอง (Mage Cleric) · ผังใน HUD รู้จาก growthOutcome */
   private showResetResult(text: string): void {
     this.mage541Window?.resetOutcome(text);
@@ -2544,14 +2563,14 @@ export class FieldScene extends Phaser.Scene {
   private readonly clericReady = new Map<string, number>();
   /** กำลังร่ายถึงเวลานี้ (เวลาเครื่อง) */
   private clericCastUntil = 0;
-  /** เพื่อนที่เลือกรับฮีลและโล่ มอนที่ติดตราแสง และผังสกิลเปิดอยู่ไหม (playtest/cleric-light.ts ตั้งให้) */
+  /** คนที่เลือกรับพรแห่งวารี (ไม่เลือก = คนที่เจ็บที่สุด) มอนที่ติดตราแสง และผังสกิลเปิดอยู่ไหม (playtest/cleric-light.ts ตั้งให้) */
   clericFriend: string | undefined;
   clericMarks: ReadonlyMap<string, number> | undefined;
   clericBoardOpen = false;
 
   /**
    * (G5.128 เจ้าของสั่ง 30 ธ.ค. 2026) เวท Cleric จากแถบลัดและ AUTO · ตอบ MAGE_CASTING เมื่อส่งแล้ว นอกนั้น = เหตุผลที่ใช้ไม่ได้
-   * ท่าโจมตีต้องมีมอนในระยะ · พรแห่งวารีและโล่ใส่เพื่อนในปาร์ตี้ได้ · มหาธาราและวิหารอยู่รอบตัวเรา · เซิร์ฟเวอร์ตัดสินทุกอย่างซ้ำ
+   * ท่าโจมตีต้องมีมอนในระยะ · พรแห่งวารีเลือกเพื่อนในปาร์ตี้ได้ · มหาธาราและวิหารอยู่รอบตัวเรา · เซิร์ฟเวอร์ตัดสินทุกอย่างซ้ำ
    */
   private castCleric(id: string, ally: string | undefined = this.clericFriend): string {
     const def = skillOf(id);
@@ -2571,7 +2590,8 @@ export class FieldScene extends Phaser.Scene {
     let targetId: string | undefined;
     let aim: Vec2 = me;
     if (clericSupports.includes(key)) {
-      const friend = ally && !duel && (key === "blessing" || key === "shield") ? this.link.state?.players?.get(ally) : undefined;
+      // (G5.209) โล่ วิหาร และมหาธาราถึงทั้งปาร์ตี้เอง · พรแห่งวารีที่ไม่ได้เลือกใคร เซิร์ฟเวอร์ให้คนที่เจ็บที่สุด
+      const friend = ally && !duel && key === "blessing" ? this.link.state?.players?.get(ally) : undefined;
       if (friend && friend.hp > 0) {
         if (Math.hypot(friend.x - me.x, friend.y - me.y) > BLESSING_REACH || !this.shotClear(me, friend)) return `${friend.name} อยู่ไกลเกินไปหรือมีสิ่งกีดขวาง`;
         targetId = ally;
@@ -4117,7 +4137,7 @@ export class FieldScene extends Phaser.Scene {
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
       // (G5.91) กำลังเปลี่ยนอาชีพ: ชุดเดิมบนตัวไว้ก่อน (syncPlayers ตั้งชุดใหม่ตอนสลับ)
-      if (this.self && !this.classWatch.holding(this.self.key, performance.now() / 1000)) this.self.sprite.setGear?.(this.activeGear());
+      if (this.self && !this.classWatch.holding(this.self.key, performance.now() / 1000)) this.self.sprite.setGear?.(this.appearanceGear());
       this.hud.setEquipped?.(this.equipped.map((e) => ({ ...e, name: itemName(e.itemTypeId) + (e.forgeLevel ? " +" + e.forgeLevel : "") })));
     }
     this.refreshBag();
@@ -4232,6 +4252,8 @@ export class FieldScene extends Phaser.Scene {
     }
     if (e.requestId && this.mage541Request===e.requestId) {
       this.mage541Request=undefined;
+      // (G15.72) กดร่ายจากผังแล้วไม่ได้ร่าย: ท่าต่อไปของ AUTO ไม่ปิดผัง
+      this.mageWindowCast=false;
       this.skillBusyUntil=0;
       // (G5.113) ไม่ได้ร่าย: ปลดล็อกเหมือน Archer ข้างล่าง ไม่ค้างรอ 1.3 วินาที
       if (this.rangedRequest===e.requestId) {
@@ -4471,7 +4493,7 @@ export class FieldScene extends Phaser.Scene {
       if(this.noviceGrowth)this.novicePanel?.update(this.noviceGrowth,mine.level);
       const duel=this.social.duel;
       const practice=duel?.spar.fighters[duel.me];
-      this.hud.setPlayerStats({ jobLabel: mine.assassinTrial ? "Assassin" : this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
+      this.hud.setPlayerStats({ appearance:mine.appearance, jobLabel: mine.assassinTrial ? "Assassin" : this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
     }
     this.hud.setGuardStatus?.(mine && !this.peaceful && mine.hp>0 ? (mine.guardUntil ?? 0)-this.serverNow : 0, mine?.guardDefPct ?? 0);
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
@@ -4487,7 +4509,8 @@ export class FieldScene extends Phaser.Scene {
     this.hud.setBurstStatus?.(mine?.archerTrial && !this.peaceful ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);
     const wingMs = (mine?.wingUntil ?? 0) - this.serverNow;
     this.hud.setStepStatus?.(mine?.assassinTrial ? mine.stepRank??0 : 0,Math.max(0,(mine?.stepUntil??0)-this.serverNow));
-    this.hud.setWingStatus?.(mine?.archerTrial && !this.peaceful ? mine.wingRank ?? 0 : 0,wingMs);
+    // (G5.209) เพื่อน Archer ในปาร์ตี้ให้ปีกแก่เราได้ ทุกอาชีพจึงเห็นไอคอน
+    this.hud.setWingStatus?.(mine && !this.peaceful ? mine.wingRank ?? 0 : 0,wingMs,!!mine?.archerTrial);
     if (this.rangedPlayer()?.archerTrial) this.hud.setCooldown?.("skill1", Math.max(0,this.pierceReady-this.serverNow), ARCHER_PIERCE.cooldownMs);
     else this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);
     if (this.isRanged()) this.hud.setCooldown?.("basic", Math.max(0, this.selfAttackUntil-now), this.rangedPeriod);
@@ -5641,6 +5664,7 @@ export class FieldScene extends Phaser.Scene {
       buy: (lines) => !this.potions.brew.pending && this.potions.buyLines(lines),
       brew: (itemTypeId, qty) => !this.potions.buyPending && !this.shopReq.cartPending && this.potions.brew.request(itemTypeId, qty),
       useBoost: (stackId) => !!this.link.sendBoost?.({action:"use",stackId, requestId:this.newRequestId()}),
+      setFashion: settings => this.link.status === "connected" && !!this.link.sendFashion?.(settings),
       useStatResetCard: (stackId) => this.growthReq.requestReset(undefined, stackId),
       openSkillResetCard: () => { this.openSkillReset(); return true; },
       useTownScroll: () => this.potions.useItem(ITEM.townScroll), // (G7.175)

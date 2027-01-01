@@ -50,7 +50,8 @@ test("เส้นทางตรวจแนวล่าของเนิน�
   const routes=read("regions-routes.json").routes.filter((r:any)=>r.mapId===LANE);
   assert.equal(routes.length,3);
   for(const r of routes){
-    assert.ok(homes.some(h=>h.def.typeId===r.typeId&&Math.hypot(h.home.x-r.monsterHome.x,h.home.y-r.monsterHome.y)<1),r.questId);
+    // (G6.167) monsters were re-placed: the species still lives there, and the guide goes to a real one (hunt-spot.ts)
+    assert.ok(homes.some(h=>h.def.typeId===r.typeId&&Math.hypot(h.home.x-r.monsterHome.x,h.home.y-r.monsterHome.y)<900),r.questId);
     for(let i=1;i<r.path.length;i++){
       const a=r.path[i-1],b=r.path[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/4));
       for(let k=0;k<=n;k++)assert.equal(isBlocked(world,a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n,18),false,r.questId);

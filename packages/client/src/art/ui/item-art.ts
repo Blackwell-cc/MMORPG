@@ -93,7 +93,12 @@ export function wornIconUrls(itemTypeIds: readonly string[]): string[] {
  * วาดเล็กกว่า 56 ใช้ภาพ 48 (การ์ด ตะกร้า) · ตั้งแต่ 56 หรือช่องกระเป๋า (prefer 64) ใช้ภาพ 64
  * ไม่มีภาพ: มีข้อมูลไอเทมจริง (known) = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ (ไม่ใช้ป้ายแทนช่องว่างหรือของที่มีภาพ)
  */
+import { fashionItem, NEW_YEAR_ANTLERS } from "@upclass/shared/fashion.ts";
+
 export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64, known: (id: string) => boolean = (id) => id in ITEM_TYPES): ItemIconPick {
+  if (itemTypeId===NEW_YEAR_ANTLERS) return {kind:"art",url:"/art/fashion/new-year-antlers.webp"};
+  const fashion = fashionItem(itemTypeId);
+  if (fashion) return pickItemIcon(fashion.icon, size, prefer, known);
   const boost = boostOf(itemTypeId);
   if(boost) return {kind:"art",url:"/art/boosts/"+boost.kind+".png?v=137"};
   if(itemTypeId && Object.hasOwn(forestIcons,itemTypeId))return {kind:"art",url:forestIcons[itemTypeId]!};
@@ -141,6 +146,7 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
  * (G6.23) เพิ่มยาและอุปกรณ์ (v93-extra ภาพ 256 เดียวกับในกระเป๋า) และของดรอปทุ่งใบอ่อน · ก่อนหน้านี้ทุกอย่างนอกจากเยลลี่ตกพื้นเป็นภาพวุ้น
  */
 export function itemWorldArt(itemTypeId: string): { url: string; content: number } | undefined {
+  if (itemTypeId===NEW_YEAR_ANTLERS) return {url:"/art/fashion/new-year-antlers.webp",content:.8};
   if(Object.hasOwn(forestIcons,itemTypeId))return {url:forestIcons[itemTypeId]!,content:.87};
   const art = ITEM_ART_FILES[itemTypeId];
   if (art) return { url: ITEM_ART + art.world, content: art.content };

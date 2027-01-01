@@ -37,13 +37,15 @@ export const FARM_PACK_RULES: PackRules = {
  * ตอนนี้มีปัญหากลุ่มอย่างเดียวมากเกินไป" · จำนวนมอนรวมต่อแมพ (ฝูง + ตัวเดี่ยวและคู่)
  * แมพที่จัดฝูงแล้วก่อนหน้านี้ใกล้จำนวนเดิม (±5%): ดึงตัวออกจากฝูงใหญ่มากระจาย ไม่ใช่เติมเพิ่ม
  * 7 แมพที่เปิด 27 ธ.ค. (เดิมราว 100 ตัว) เพิ่มตามพื้นที่วางได้ ราว 2.2 ตัวต่อหนึ่งในสี่จอแบบแมพอื่น · ป่าพฤกษาบรรพกาลมีที่วางได้ 1.6 เท่าของแมพอื่น จึง 265
- * ไม่มีแมพไหนเกิน 285 (จำนวนที่วัดโหลดแล้ว)
+ * (G6.167 เจ้าของสั่ง 1 ม.ค. 2027) เกิดใหม่ 20 วินาทีแล้วเคลียร์เร็วต้องเดินไกล ขณะที่ทุ่งใบอ่อนกำลังดี: ทุกแมพใช้จำนวนต่อที่วางได้เท่าทุ่งใบอ่อน
+ * (3.16 ตัวต่อหนึ่งในสี่จอที่วางมอนได้ วัดด้วย tools/monster-spread-measure.mts) · เดิม 1.80–2.76
+ * ถ้ำคริสตัลคงเดิม: กลางจอมี 10 ตัวเท่าทุ่งใบอ่อนอยู่แล้ว และตารางชนิดกับเลเวลที่เจ้าของรับ (G6.103) ผูกกับ 126 ตัวพอดี
  */
 export const FIELD_TOTAL: Readonly<Record<string, number>> = {
-  "hollowwood-01": 221, "forest-stairs-01": 145, "watchtower-01": 82, "caravan-camp-01": 215, "windmill-bluff-01": 102, "amber-root-01": 218,
-  "crystal-cavern-01": 126, "thunder-plateau-01": 211, "embercliff-flats-01": 188, "ironwhorl-quarry-01": 198, "spirit-wreck-01": 196,
-  "frostglass-basin-01": 225, "shadowveil-pavilion-01": 217,
-  "pollen-bells-01": 180, "wind-rise-01": 180, "bell-pines-01": 210, "moon-mirror-01": 195, "plum-ridge-01": 220, "sun-ruins-01": 185, "wildwood-01": 265,
+  "hollowwood-01": 302, "forest-stairs-01": 180, "watchtower-01": 101, "caravan-camp-01": 325, "windmill-bluff-01": 117, "amber-root-01": 334,
+  "crystal-cavern-01": 126, "thunder-plateau-01": 300, "embercliff-flats-01": 259, "ironwhorl-quarry-01": 290, "spirit-wreck-01": 252,
+  "frostglass-basin-01": 300, "shadowveil-pavilion-01": 278,
+  "pollen-bells-01": 243, "wind-rise-01": 218, "bell-pines-01": 287, "moon-mirror-01": 252, "plum-ridge-01": 316, "sun-ruins-01": 246, "wildwood-01": 464,
 };
 
 /** (G6.111) สัดส่วนตัวในฝูงของแมพไม่เกินราวนี้ ที่เหลือเป็นตัวเดี่ยวและคู่ */
@@ -58,9 +60,12 @@ export function fieldPackRules(mapId: string): PackRules {
   return { ...FARM_PACK_RULES, limit: Math.max(PACK_FLOOR[mapId] ?? 0, Math.round(FIELD_TOTAL[mapId]! * PACK_SHARE)) };
 }
 
+/** (G6.167) แมพที่ตัวเดี่ยวอยู่ที่เดิมทุกตัว (ระยะห่างฝูงค่าเดิม) */
+const KEPT_PACK_CLEAR: Readonly<Record<string, number>> = { "crystal-cavern-01": 340 };
+
 /** กติกาตัวเดี่ยวของแมพนี้: วางจนครบจำนวนรวมของแมพ */
 export function fieldLooseRules(mapId: string): LooseRules {
-  return { ...FARM_LOOSE_RULES, limit: FIELD_TOTAL[mapId]! };
+  return { ...FARM_LOOSE_RULES, packClear: KEPT_PACK_CLEAR[mapId] ?? FARM_LOOSE_RULES.packClear, limit: FIELD_TOTAL[mapId]! };
 }
 
 /**
@@ -122,12 +127,13 @@ export function farmPackInput(world: { width: number; height: number }, edge: Pa
  * - packClear: ตัวเดี่ยวที่เดินเล่นไปสุดทางฝั่งฝูง ยังห่างตัวในฝูงที่เดินเล่นมาหา 180 = 180 + 40 + 120 (เท่าระยะห่างฝูง apart)
  *   (G6.111) เดิมเผื่ออีก 80 ให้คนตียืน (420) ที่ว่างรอบฝูงจึงกว้างเกือบครึ่งจอและไม่มีมอน · ตั้งแต่ G6.102 มอนเห็นไกล 320 และเข้าตีก่อนอยู่แล้ว
  *   ระยะเผื่อนั้นจึงกันฝูงข้าง ๆ ไม่ได้อีก · เพดาน maxAggro ต่อแมพยังคุมจำนวนที่รุม
+ *   (G6.167) 340 → 220 เท่าทุ่งใบอ่อน: ตัวเดี่ยวไม่ช่วยฝูงและฝูงไม่เรียกตัวเดี่ยว ที่กันการรุมคือ maxAggro · 340 ทำให้ 12 แมพวางไม่ครบ
  * - roadClear: ตัวเดี่ยววางชิดถนนได้ (ฝูง 220) · gap: ตัวเดี่ยวชิดกันได้ไม่ต่ำกว่านี้ จำนวนรวมของแมพ (FIELD_TOTAL) เป็นตัวหยุด
  * - (G6.111) jitter กับ cell: ระยะไม่เท่ากันทุกตัว และเลือกหนึ่งในสี่จอที่ยังไม่มีมอนก่อน · คู่ทุก 4 กลุ่ม
  */
 export const FARM_LOOSE_RULES: LooseRules = {
   roadClear: 40,
-  packClear: PACK_PLAN_SIGHT + FARM_PACK_WANDER + LOOSE_WANDER,
+  packClear: 220,
   gap: 190,
   jitter: 0.15,
   cell: FILL_CELL,

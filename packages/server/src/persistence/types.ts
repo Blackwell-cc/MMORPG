@@ -488,6 +488,7 @@ export interface TownScrollLedger {
 }
 
 export interface SaveBackend extends ForgeLedger, WarpFee, TownScrollLedger, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, PickupPruner, CharacterDeleter {
+  readonly fashion: import("./fashion-ledger.ts").FashionLedger;
   readonly guilds: import("../guild/guild-store.ts").GuildStore;
   readonly parties: import("../party/party-store.ts").PartyStore;
   selectMainQuestLane?(input:{playerId:string;lane:string;requestId:string}):Promise<{repeated:boolean}>;

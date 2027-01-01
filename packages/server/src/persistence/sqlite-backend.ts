@@ -7,7 +7,7 @@ import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
 import { MailboxLedger, MailBagFull } from "./mailbox-ledger.ts";
 import { MarketLedger } from "./market-ledger.ts";
-import { BOOST_KINDS, boostId, withPack } from "@upclass/shared/boosts.ts";
+import { BOOST_KINDS, boostId } from "@upclass/shared/boosts.ts";
 import { BagLedger } from "../bag/bag-ledger.ts";
 import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
@@ -27,6 +27,7 @@ import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutor
 //   ไม่มีผลกับตัวละครซ้ำ (ทะเบียนห้องอยู่ในหน่วยความจำ เริ่มใหม่ว่าง) และไม่แตะของหรือ EXP (WAL ไม่เสียรูป เสียได้แค่รายการท้าย)
 // - อ่านอย่างเดียว (โหลดตัวละครเดิม กระเป๋า ภารกิจ แมพล่าสุด) ไม่รอดิสก์
 // ที่ยังรอดิสก์บนเธรดเกม: รายการ FULL ข้างบน และ checkpoint อัตโนมัติ (ทุก ~1000 หน้า WAL ทำในรายการที่ข้ามเกณฑ์ รายการไหนก็ได้)
+import { FashionLedger } from "./fashion-ledger.ts";
 import { isAppearance, appearanceFields } from "@upclass/shared/rules/appearance.ts";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -57,7 +58,8 @@ import {
 } from "@upclass/shared";
 import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { noviceClassOf, novicePlanCost, noviceStats } from "@upclass/shared/rules/novice.ts";
-import { bagCapacity, bagWeight, bagWeightOk, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { bagCapacity, bagWeight, bagWeightOk, boostedCapacity, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { carryBonusPct } from "./carry-bonus.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 /** (G7.105) Receipt of the one-time Novice starter sword and shield grant. */
@@ -187,6 +189,7 @@ function qualityOf(row: Row): {quality?: Quality} {
 
 class SqliteSaveBackend implements SaveBackend {
   readonly guilds: GuildStore;
+  readonly fashion: FashionLedger;
   /** (G11.34) ปาร์ตี้ที่คงอยู่หลังปิดเปิดเซิร์ฟเวอร์ */
   readonly parties: SqlitePartyStore;
   readonly #db: DatabaseSync;
@@ -271,6 +274,7 @@ class SqliteSaveBackend implements SaveBackend {
       throw err;
     }
     this.#db = db;
+    this.fashion = new FashionLedger(db);
     this.guilds = new GuildStore(
       db, fn => this.#transaction("guild", fn), fn => this.#withoutDiskWait(() => this.#transaction("guildHunt", fn)),
       undefined, undefined, {
@@ -2107,7 +2111,7 @@ class SqliteSaveBackend implements SaveBackend {
     const novice = noviceModeOn();
     const own = novice ? noviceStats(added, job).str : effectiveStats(added).str;
     const limit = bagCapacity(own + activeGearTotals(this.#q.equippedOf.all(playerId).map(toEquipped), novice ? job : "warrior").stats.str);
-    return this.boosts.active(playerId,"pack") ? withPack(limit) : limit;
+    return boostedCapacity(limit, this.boosts.active(playerId,"pack"), carryBonusPct(playerId));
   }
 
   /** บรรทัดแรกที่ใส่แล้วเกินความจุ · undefined = ใส่ได้ทั้งหมด */

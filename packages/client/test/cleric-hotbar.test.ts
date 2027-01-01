@@ -138,7 +138,7 @@ test("shield and temple: while fighting and only after the last one ended", () =
 
 test("shield and temple lengths, and the friend reach, match the server's code", () => {
   const room = src("../server/src/rooms/cleric-light.ts");
-  assert.match(room, /this\.friends\(rt, rt\.state, 500\)/);
+  assert.match(room, /this\.friends\(rt, rt\.state, PARTY_BUFF_REACH\)/);
   assert.equal(BLESSING_REACH, 500);
   assert.match(room, new RegExp(`end: this\\.now \\+ ${CLERIC_BUFF_MS["cleric.shield"]}\\b`));
   assert.match(room, new RegExp(`${CLERIC_BUFF_MS["cleric.temple"]}\\b`));
@@ -192,18 +192,18 @@ test("casting: all nine leave the bar with the message the server reads; attacks
   }
 });
 
-test("casting: the chosen friend gets the heal and the shield only; AUTO names its own receiver", () => {
+test("casting: the chosen friend gets the blessing only, the shield covers the party by itself (G5.209); AUTO names its own receiver", () => {
   for (const id of NINE) {
     const { s, sent } = field({ clericFriend: "f1" });
     s.pressMage541(id);
-    assert.equal(sent[0].targetId, ["cleric.blessing", "cleric.shield"].includes(id) ? "f1" : ATTACKS.includes(id) ? "near" : undefined, id);
+    assert.equal(sent[0].targetId, id === "cleric.blessing" ? "f1" : ATTACKS.includes(id) ? "near" : undefined, id);
   }
   const far = field({ clericFriend: "f2" });
   assert.match(far.s.pressMage541("cleric.blessing"), /ไกล อยู่ไกลเกินไป/);
   assert.equal(far.sent.length, 0);
   const auto = field({ clericFriend: "f1" });
   assert.equal(auto.s.castSpell("cleric.blessing", ""), "casting");
-  assert.equal(auto.sent[0].targetId, undefined, "AUTO ฮีลตัวเอง แม้ผู้เล่นเลือกเพื่อนค้างไว้");
+  assert.equal(auto.sent[0].targetId, undefined, "AUTO ไม่ใช้เพื่อนที่เลือกค้างไว้ เซิร์ฟเวอร์ให้คนที่เจ็บที่สุด");
 });
 
 test("casting: every refusal says why and sends nothing", () => {

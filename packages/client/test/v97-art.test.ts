@@ -74,9 +74,11 @@ test("V97 sizes, icons and slot positions equal the manifest", () => {
   assert.deepEqual(Object.keys(V97_SIZES).sort(), Object.keys(manifest.assets).sort());
   for (const [id, size] of Object.entries(V97_SIZES)) assert.deepEqual(size, manifest.assets[id]!.screenSize, id);
   assert.equal(v97ArtUrls().length, 31);
-  // หมวดกระเป๋า 7 ชิ้น เรียง all weapon gear use refine drop quest ตามคอลัมน์ V88
-  assert.deepEqual(V88_CATEGORIES, ["all", "weapon", "gear", "use", "refine", "drop", "quest"]);
-  for (const c of V88_CATEGORIES) assert.equal(manifest.assets[V97_BAG_ICON[c]]!.category, c, c);
+  // หมวดเดิมตาม manifest V97 และแฟชั่นใช้ภาพไม้แขวนที่เพิ่มภายหลัง
+  assert.deepEqual(V88_CATEGORIES, ["all", "weapon", "gear", "fashion", "use", "refine", "drop", "quest"]);
+  for (const c of V88_CATEGORIES.filter(c => c !== "fashion")) assert.equal(manifest.assets[V97_BAG_ICON[c]]!.category, c, c);
+  const hanger = readFileSync(new URL("../public/art/fashion/hanger.webp", import.meta.url));
+  assert.equal(hanger.toString("ascii", 8, 12), "WEBP");
   // ตัวกรองร้าน 5 ชิ้น (all = กรวย) ตรงหมวดของร้าน
   for (const c of ["all", ...CATEGORIES] as const) assert.equal(manifest.assets[V97_SHOP_ICON[c]]!.category, c, c);
   assert.deepEqual(Object.keys(V97_SHOP_FILTER), ["all", ...CATEGORIES]);

@@ -60,13 +60,57 @@ export async function planMapPacks(mapId: string, reports: OpenReport[] = openRe
   if (wild) {
     // (G6.111) ฝูงใหม่ทั้งหมดจากถิ่น: จุดเดิม G6.79 ไม่ต้องอยู่ในฝูงแล้ว
     const packs = planPacks(wildPackInput(world, wild.rules.edge, open, wild.habitats, wild.low, FIELD_ROADS[mapId]!, fieldPackRules(mapId)));
-    return { packs, old: [], loose: loose(packs, wild.habitats, wild.low, wild.rules.edge) };
+    return { packs, old: [], loose: await questFloor(mapId, packs, loose(packs, wild.habitats, wild.low, wild.rules.edge)) };
   }
   const farm = FARM_CROWD[mapId]!;
   const live = reports.find((r) => r.set === "live")!;
   const entrance = layout.links!.find((l) => l.id === farm.entrance)!.arrive;
   const packs = planPacks(farmPackInput(world, farm.rules.edge, open, live.old, entrance, FIELD_ROADS[mapId]!, fieldPackRules(mapId)));
-  return { packs, old: live.old, loose: loose(packs, live.old, entrance, farm.rules.edge) };
+  return { packs, old: live.old, loose: await questFloor(mapId, packs, loose(packs, live.old, entrance, farm.rules.edge)) };
+}
+
+/** (G6.167) มอนที่เควสให้ล่าต้องมีในแมพอย่างน้อยเท่านี้ (เกิดใหม่ 20 วินาที = ล่าต่อเนื่องได้) */
+export const QUEST_MONSTER_FLOOR = 10;
+/**
+ * เควสบางตอนให้ล่ามอนที่ทั้งแมพมีตัวเดียว (หอคอย ตอน 20: คางคกบ่อหิน Lv 23 ต้องล่า 26 ตัว): เปลี่ยนตัวเดี่ยวที่ใกล้จุดล่าของเควส
+ * เป็นชนิดและเลเวลที่เควสต้องการจนครบ · ไม่แตะฝูง ไม่ย้ายจุด ไม่ทำให้เควสอื่นหรือชนิดอื่นในแมพขาด
+ */
+export async function questFloor(mapId: string, packs: Pack[], loose: Pack[]): Promise<Pack[]> {
+  const { MAIN_QUEST_DATA, MAIN_QUEST_REGIONAL_TARGETS } = await import("../packages/shared/src/data/main-quests.ts");
+  const members = () => [...packs, ...loose].flatMap((p) => p.members);
+  const keys = new Set(members().map((m) => m.key));
+  type Want = { at: { x: number; y: number }; kinds: { key: string; level: number }[] };
+  const wants: Want[] = [];
+  for (const q of MAIN_QUEST_DATA) {
+    const o = q.objectives.find((x) => x.kind === "kill");
+    const t = o?.target as { mapId: string; typeId: string; typeIds?: readonly string[]; minLevel: number; maxLevel: number } | undefined;
+    const at = MAIN_QUEST_REGIONAL_TARGETS[q.id];
+    if (!t || !at || t.mapId !== mapId) continue;
+    const kinds = (t.typeIds ?? [t.typeId]).map((id) => /^hollow\.(.+)\.(\d+)$/.exec(id)).filter((m) => !!m).map((m) => ({ key: m[1]!, level: Number(m[2]) }))
+      .filter((k) => k.level >= t.minLevel && k.level <= t.maxLevel);
+    if (kinds.length && kinds.every((k) => keys.has(k.key))) wants.push({ at, kinds });
+  }
+  const fits = (w: Want, m: { key: string; level: number }) => w.kinds.some((k) => k.key === m.key && k.level === m.level);
+  const count = (w: Want) => members().filter((m) => fits(w, m)).length;
+  // ผู้ให้: ใกล้จุดล่าก่อน · ตัวที่เควสอื่นใช้อยู่นับว่าไกลขึ้นหนึ่งจอ จึงหยิบตัวที่ไม่มีเควสไหนใช้ก่อน
+  const give = (g: Pack, at: { x: number; y: number }) => Math.hypot(g.x - at.x, g.y - at.y) + (wants.some((o) => fits(o, g)) ? 900 : 0);
+  for (const w of [...wants].sort((a, b) => count(a) - count(b))) {
+    const near = [...loose].sort((a, b) => give(a, w.at) - give(b, w.at));
+    for (const group of near) {
+      const have = count(w);
+      if (have >= QUEST_MONSTER_FLOOR) break;
+      if (fits(w, group)) continue;
+      const n = group.members.length;
+      if (wants.some((o) => o !== w && fits(o, group) && count(o) - n < QUEST_MONSTER_FLOOR)) continue;
+      // เลเวลที่ยังมีน้อยที่สุดในแมพก่อน เควสที่รับหลายเลเวลจึงเจอครบทุกเลเวล
+      const has = (k: { key: string; level: number }) => members().filter((m) => m.key === k.key && m.level === k.level).length;
+      const kind = w.kinds.reduce((a, b) => (has(b) < has(a) ? b : a));
+      if (kind.key !== group.key && members().filter((m) => m.key === group.key).length - n < QUEST_MONSTER_FLOOR) continue;
+      Object.assign(group, kind);
+      for (const m of group.members) Object.assign(m, kind);
+    }
+  }
+  return loose;
 }
 
 /**
