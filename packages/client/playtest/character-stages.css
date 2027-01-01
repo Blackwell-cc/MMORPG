@@ -120,7 +120,7 @@
 /* (G1.48) ตัวที่ต้องตั้งชื่อใหม่: ป้ายบนแท่น และกล่องตั้งชื่อ (กรอบเดียวกับกล่องลบ) */
 .stage-must{position:absolute;z-index:1;left:50%;top:1%;translate:-50% 0;padding:.15em .7em;border:2px solid #ffcf86;border-radius:9px;background:linear-gradient(#a5532b,#6b2a14);box-shadow:0 2px 4px #1d0d06cc;color:#fff4e6;font-size:max(1.2cqw,12px);white-space:nowrap}
 .stage-must:empty{display:none}
-.stage-rename-why{margin:0 0 .8em;color:#ffe4a4;text-wrap:balance}
+.stage-rename-why{margin:0 0 .8em;color:#ffe4a4;white-space:pre-line;text-wrap:balance}
 .stage-rename-row{display:flex;align-items:center;gap:.5em;padding:.2em .25em .2em .7em;background:#0a1d14;border:1px solid #b99555;border-radius:8px}
 .stage-rename-row:focus-within{border-color:#ffe199;box-shadow:0 0 0 2px #ffe19955,0 0 .8em #ffc85a55}
 #stage-rename-name{flex:1;min-width:0;padding:.3em 0;font:inherit;color:#fff7e0;background:none;border:0;outline:none}

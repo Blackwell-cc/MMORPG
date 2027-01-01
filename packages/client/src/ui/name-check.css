@@ -13,10 +13,10 @@
 .touch-ui:is(.tp-portrait,.tp-landscape.tp-short) .nm-can-check .nm-name label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .touch-ui .nm-can-check .name-check{font-size:13px;padding:0 8px}
 .touch-ui .name-check-line{position:relative;z-index:3;font-size:13px;margin:4px 8px 0}
-/* แนวนอนเตี้ย: แถวบนชื่อ แถวล่างลูกเต๋ากับปุ่ม ตัวละครเลื่อนลงให้พ้น */
-.touch-ui.tp-landscape.tp-short .nm-can-check .nm-row{flex-wrap:wrap;gap:4px;padding:0 4px 4px 10px}
-.touch-ui.tp-landscape.tp-short .nm-can-check .nm-row>input{flex:1 1 60%;height:40px;min-height:40px}
-.touch-ui.tp-landscape.tp-short .nm-can-check .nm-row .nm-roll{border-left:0;padding:0}
-.touch-ui.tp-landscape.tp-short .nm-can-check .name-check{flex:1}
-.touch-ui.tp-landscape.tp-short .nm-can-check .nm-hero{margin-top:150px}
-.touch-ui.tp-landscape.tp-short .nm-can-check .nm-preview{height:calc(100cqh - 236px)}
+/* แนวนอนเตี้ย: ช่องชื่อเป็นแถวเดียวชิดขอบบน ระหว่างการ์ดซ้ายกับปุ่มภาษา (หรือปุ่มปิด) · หัวข้อหน้าซ่อน ปุ่มล่างบอกอยู่แล้ว */
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-form h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-name{align-self:flex-start;width:calc(64% - 106px - var(--safe-r));margin:2px 0 0 36%;padding:3px}
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-colors{margin-top:58px;max-height:calc(100% - 70px)}
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-hero{margin-top:86px}
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-preview{height:calc(100cqh - 174px)}
+.touch-ui .nm-can-check .nm-row>:is(#nm-input,#rm-input){height:44px}

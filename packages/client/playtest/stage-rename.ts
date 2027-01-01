@@ -139,8 +139,8 @@ export class RenameDialog<S extends RenameSeat> {
     text(".stage-delete-who strong", this.who.name);
     text(".stage-delete-who small", this.who.detail);
     text(".stage-rename-why", en
-      ? "This name is not suitable for the game. Please choose a new one. Your level, items and money stay the same, and no card is used."
-      : "ชื่อนี้ไม่เหมาะสมกับเกม กรุณาตั้งชื่อใหม่ เลเวล ของ และเงินเท่าเดิม ไม่เสียการ์ด");
+      ? "This name is not suitable for the game. Please choose a new one.\nYour level, items and money stay the same, and no card is used."
+      : "ชื่อนี้ไม่เหมาะสมกับเกม กรุณาตั้งชื่อใหม่\nเลเวล ของ และเงินเท่าเดิม ไม่เสียการ์ด");
     text("label", en ? "New name" : "ชื่อใหม่");
     text(".stage-rename-row small", `${length} / ${PLAYER_NAME_MAX}`);
     this.input.placeholder = en ? "Enter a name" : "กรอกชื่อ";
