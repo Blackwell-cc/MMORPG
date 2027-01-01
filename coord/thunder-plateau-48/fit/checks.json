@@ -1,0 +1,65 @@
+{
+  "report": [
+    {
+      "actor": "warrior-M",
+      "frames": 39,
+      "uniqueLooks": 39,
+      "codes": 39
+    },
+    {
+      "actor": "warrior-F",
+      "frames": 39,
+      "uniqueLooks": 39,
+      "codes": 39
+    },
+    {
+      "actor": "mage-M",
+      "frames": 42,
+      "uniqueLooks": 42,
+      "codes": 42
+    },
+    {
+      "actor": "mage-F",
+      "frames": 42,
+      "uniqueLooks": 42,
+      "codes": 42
+    },
+    {
+      "actor": "archer-M",
+      "frames": 39,
+      "uniqueLooks": 39,
+      "codes": 39
+    },
+    {
+      "actor": "archer-F",
+      "frames": 39,
+      "uniqueLooks": 39,
+      "codes": 39
+    },
+    {
+      "actor": "assassin-M",
+      "frames": 39,
+      "uniqueLooks": 39,
+      "codes": 39
+    },
+    {
+      "actor": "assassin-F",
+      "frames": 39,
+      "uniqueLooks": 39,
+      "codes": 39
+    },
+    {
+      "actor": "cleric-M",
+      "frames": 42,
+      "uniqueLooks": 42,
+      "codes": 42
+    },
+    {
+      "actor": "cleric-F",
+      "frames": 42,
+      "uniqueLooks": 42,
+      "codes": 42
+    }
+  ],
+  "errors": []
+}

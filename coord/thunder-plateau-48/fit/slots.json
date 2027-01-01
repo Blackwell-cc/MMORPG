@@ -1,0 +1,256 @@
+[
+  {
+    "id": "tp-stormseal-warrior-0",
+    "name": "หมวกเขาสายฟ้า",
+    "slot": "head",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-ram-helm",
+    "alternate": "bp-warrior-0"
+  },
+  {
+    "id": "tp-stormseal-warrior-1",
+    "name": "เกราะกรามผาแดง",
+    "slot": "body",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-jacket-warrior",
+    "alternate": "bp-warrior-1"
+  },
+  {
+    "id": "tp-stormseal-warrior-2",
+    "name": "สนับขาสลักอัสนี",
+    "slot": "legs",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-trousers-warrior",
+    "alternate": "bp-warrior-2"
+  },
+  {
+    "id": "tp-stormseal-warrior-3",
+    "name": "ดาบฟ้าผ่าศิลา",
+    "slot": "right-hand",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-needle-sword",
+    "alternate": "bp-warrior-3"
+  },
+  {
+    "id": "tp-stormseal-warrior-4",
+    "name": "โล่เขี้ยวผากักฟ้า",
+    "slot": "left-hand",
+    "roles": [
+      "Warrior"
+    ],
+    "socket": "wr-compass-shield",
+    "alternate": "bp-warrior-4"
+  },
+  {
+    "id": "tp-stormseal-mage-0",
+    "name": "หมวกเวทขดล่อฟ้า",
+    "slot": "head",
+    "roles": [
+      "Mage"
+    ],
+    "socket": "wr-oat-hat",
+    "alternate": "bp-mage-0"
+  },
+  {
+    "id": "tp-stormseal-mage-1",
+    "name": "เสื้อคลุมวงประจุ",
+    "slot": "body",
+    "roles": [
+      "Mage"
+    ],
+    "socket": "wr-jacket-mage",
+    "alternate": "bp-mage-1"
+  },
+  {
+    "id": "tp-stormseal-mage-2",
+    "name": "กางเกงเมฆคราม",
+    "slot": "legs",
+    "roles": [
+      "Mage"
+    ],
+    "socket": "wr-trousers-mage",
+    "alternate": "bp-mage-2"
+  },
+  {
+    "id": "tp-stormseal-mage-3",
+    "name": "คทาเนตรล่อฟ้า",
+    "slot": "right-hand",
+    "roles": [
+      "Mage",
+      "Cleric"
+    ],
+    "socket": "wr-fin-staff",
+    "alternate": "bp-mage-3"
+  },
+  {
+    "id": "tp-stormseal-mage-4",
+    "name": "ตำราเนตรอัสนี",
+    "slot": "left-hand",
+    "roles": [
+      "Mage",
+      "Cleric"
+    ],
+    "socket": "wr-atlas",
+    "alternate": "bp-mage-4"
+  },
+  {
+    "id": "tp-stormseal-archer-0",
+    "name": "ฮู้ดเคียวรวงทอง",
+    "slot": "head",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-kite-hood",
+    "alternate": "bp-archer-0"
+  },
+  {
+    "id": "tp-stormseal-archer-1",
+    "name": "เสื้อพรานรวงวายุ",
+    "slot": "body",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-jacket-archer",
+    "alternate": "bp-archer-1"
+  },
+  {
+    "id": "tp-stormseal-archer-2",
+    "name": "กางเกงพรานผาแดง",
+    "slot": "legs",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-trousers-archer",
+    "alternate": "bp-archer-2"
+  },
+  {
+    "id": "tp-stormseal-archer-3",
+    "name": "ธนูเคียวแหวกพายุ",
+    "slot": "right-hand",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-horn-bow",
+    "alternate": "bp-archer-3"
+  },
+  {
+    "id": "tp-stormseal-archer-4",
+    "name": "ซองลูกธนูรวงทอง",
+    "slot": "left-hand",
+    "roles": [
+      "Archer"
+    ],
+    "socket": "wr-oat-quiver",
+    "alternate": "bp-archer-4"
+  },
+  {
+    "id": "tp-stormseal-assassin-0",
+    "name": "หน้ากากธงพราย",
+    "slot": "head",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wr-wind-mask",
+    "alternate": "bp-assassin-0"
+  },
+  {
+    "id": "tp-stormseal-assassin-1",
+    "name": "เสื้อเงาหางคู่",
+    "slot": "body",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wr-jacket-assassin",
+    "alternate": "bp-assassin-1"
+  },
+  {
+    "id": "tp-stormseal-assassin-2",
+    "name": "กางเกงพริบสายฟ้า",
+    "slot": "legs",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wr-trousers-assassin",
+    "alternate": "bp-assassin-2"
+  },
+  {
+    "id": "tp-stormseal-assassin-3",
+    "name": "มีดสายฟ้าแฝด · ขวา",
+    "slot": "right-hand",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wind-compass-dagger",
+    "alternate": "bp-assassin-3"
+  },
+  {
+    "id": "tp-stormseal-assassin-4",
+    "name": "มีดสายฟ้าแฝด · ซ้าย",
+    "slot": "left-hand",
+    "roles": [
+      "Assassin"
+    ],
+    "socket": "wind-compass-dagger-off",
+    "alternate": "bp-assassin-4"
+  },
+  {
+    "id": "tp-stormseal-cleric-0",
+    "name": "หมวกพิธีทวารพายุ",
+    "slot": "head",
+    "roles": [
+      "Cleric"
+    ],
+    "socket": "wr-choral-cap",
+    "alternate": "bp-cleric-0"
+  },
+  {
+    "id": "tp-stormseal-cleric-1",
+    "name": "เสื้อคลุมผู้ผนึก",
+    "slot": "body",
+    "roles": [
+      "Cleric"
+    ],
+    "socket": "wr-jacket-cleric",
+    "alternate": "bp-cleric-1"
+  },
+  {
+    "id": "tp-stormseal-cleric-2",
+    "name": "กางเกงผู้เฝ้าทวาร",
+    "slot": "legs",
+    "roles": [
+      "Cleric"
+    ],
+    "socket": "wr-trousers-cleric",
+    "alternate": "bp-cleric-2"
+  },
+  {
+    "id": "tp-stormseal-cleric-3",
+    "name": "คทาซุ้มผนึกพายุ",
+    "slot": "right-hand",
+    "roles": [
+      "Mage",
+      "Cleric"
+    ],
+    "socket": "wr-bell-scepter",
+    "alternate": "bp-cleric-3"
+  },
+  {
+    "id": "tp-stormseal-cleric-4",
+    "name": "ตำราประตูพายุ",
+    "slot": "left-hand",
+    "roles": [
+      "Mage",
+      "Cleric"
+    ],
+    "socket": "wr-hymnal",
+    "alternate": "bp-cleric-4"
+  }
+]

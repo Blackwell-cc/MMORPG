@@ -17,14 +17,14 @@ figure span{display:grid;place-items:center;width:min(115px,100%);aspect-ratio:1
 .mob-1-2{clip-path:polygon(12% 0,100% 0,100% 100%,0 100%,0 47%,12% 47%)}
 </style>
 <main><header><div><small>แบบเสนอ　 /　 UPCLASS ONLINE　 /　 THUNDER PLATEAU</small><h1>ที่ราบอัสนีบาต</h1></div><a href="#loot">ดูวัตถุดิบ ของขาย และของแรร์ ↓</a></header>
-<section id="tiers" style="margin-top:20px"><h2>ผู้ผนึกอัสนี · Lv.45</h2><a href="drops-gear45.png">ดูไอคอนครบ 25 ชิ้น ↗</a></section><div id="info"></div>
+<section id="tiers" style="margin-top:20px"><h2>ผู้ผนึกอัสนี · Lv.45</h2><a href="drops-gear45.png">แบบที่อนุมัติทั้ง 25 ชิ้น ↗</a></section><div id="info"></div>
 <section><nav id="roles"></nav><select id="source" aria-label="แหล่งดรอป"></select></section>
 <div id="list"></div><details open><summary>วิธีนับเซ็ตและออปชันสุ่ม</summary><div id="rules"></div></details>
-<div id="loot"><h2>ของดรอปประจำถิ่น</h2><p class="sub" id="odds"></p><article class="mob"><a href="drops-seal.png"><img src="drops-seal.png" alt="ตราผนึกใจพายุ"></a><div><strong>ตราผนึกใจพายุ</strong><p>ของสะสมแรร์ · ทุกตัว 0.01% · ขาย 3,200 เหรียญ</p><p class="sub">ทั้งหกตัวยังมีโอกาสให้สมุนไพร 12.9% ชิ้นละ 5 เหรียญ</p></div></article><div id="catalog"></div></div>
-<div class="more"><a href="drops-equipment.csv">CSV อุปกรณ์ 25 ชิ้น</a><a href="drops-loot.csv">CSV ดรอปทั่วไป</a><a href="drops-loot.png">แผงของดรอป</a><a href="balance.csv">ตารางมอนสเตอร์</a></div>
-<footer>ผู้ผนึกอัสนี Lv.45 · ภาพนิ่งเสนอให้ตรวจ · เอกสารในเครื่อง · ราคาเป็นเหรียญต่อชิ้น · วัตถุดิบระบุแนวทางใช้ในอนาคต</footer></main>
+<div id="loot"><h2>ของดรอปประจำถิ่น</h2><p class="sub" id="odds"></p><article class="mob"><a href="drops-seal.png"><img src="drops-seal.png" alt="ตราผนึกใจพายุ"></a><div><strong>ตราผนึกใจพายุ</strong><p>ของสะสมแรร์ · ทวารกลืนพายุเท่านั้น 0.01% · ขาย 3,200 เหรียญ</p><p class="sub">ธงพราย เคียวรวงหมุน และพรายไม้ให้สมุนไพร 12.9% ชิ้นละ 5 เหรียญ</p></div></article><div id="catalog"></div></div>
+<div class="more"><a href="drops-equipment.csv">CSV ทั้ง 25 ชิ้น รวมแบบรอจัดแมพ</a><a href="drops-loot.csv">CSV ดรอปทั่วไป</a><a href="drops-loot.png">แผงของดรอป</a><a href="balance.csv">ตารางมอนสเตอร์</a></div>
+<footer>ผู้ผนึกอัสนี Lv.45 · รอตรวจการกระจายดรอป · เอกสารในเครื่อง · ราคาเป็นเหรียญต่อชิ้น · วัตถุดิบระบุแนวทางใช้ในอนาคต</footer></main>
 <script>
-const {classes,slotNames,labels,gear,sets,items,herbs,recipes,bonuses,rules,qualityText,oddsNote}=/*DATA*/;
+const {localRoles,classes,slotNames,labels,gear,sets,items,herbs,recipes,bonuses,rules,qualityText,oddsNote}=/*DATA*/;
 const $=id=>document.getElementById(id),pct=v=>Number((v*100).toFixed(4))+'%';
 const stats=g=>Object.entries({...g.stats,...g.bonus}).filter(([,v])=>v).map(([k,v])=>k.toUpperCase()+' +'+v).join(' · ');
 function tile(src,xx,yy,x,y,size){
@@ -43,16 +43,16 @@ function buttons(id,options,chosen,fn){
 $('source').replaceChildren(new Option('ทุกแหล่งดรอป',''));
 for(const m of recipes.filter(m=>m.gear>0))$('source').add(new Option(m.name,m.name));
 function draw(){
- buttons('roles',classes.concat('ทั้งหมด').map(c=>[c,c]),role,c=>{role=c;$('source').value='';draw()});
- const found=gear.filter(g=>(role==='ทั้งหมด'||g.roles.includes(role))&&(!$('source').value||g.source===$('source').value));
- $('info').innerHTML='<strong>'+bonuses[0]+'</strong><p class="sub">แสดง '+found.length+' ชิ้น · คทาและตำราเลือกสลับได้ · สองมือนับรวมหนึ่งส่วน</p>';
+ buttons('roles',localRoles.concat('ทั้งหมด').map(c=>[c,c]),role,c=>{role=c;$('source').value='';draw()});
+ const found=gear.filter(g=>g.source&&(role==='ทั้งหมด'||g.roles.includes(role))&&(!$('source').value||g.source===$('source').value));
+ $('info').innerHTML='<strong>'+bonuses[0]+'</strong><p class="sub">แสดง '+found.length+' ชิ้น · ที่ราบอัสนีบาตเน้น Archer และ Assassin · สองมือนับรวมหนึ่งส่วน</p>';
  $('list').innerHTML=found.map(g=>'<div>'+gearIcon(g.icon)+'<span class="sub">'+g.roles.join(' / ')+' · '+slotNames[g.icon[2]]+'</span><h3>'+g.name+'</h3><b>'+stats(g)+'</b><footer>'+g.source+' · <strong>'+pct(g.net)+'</strong><br>ขาย '+g.sell.toLocaleString('en-US')+' เหรียญ</footer></div>').join('');
 }
 $('source').onchange=()=>{role='ทั้งหมด';draw()};
 $('rules').textContent=rules+' · '+qualityText;$('odds').textContent=oddsNote;
 $('catalog').innerHTML=recipes.map((m,i)=>{
- const group=items.filter(g=>g.source===m.name),h=herbs.find(g=>g.id===m.rows[5].itemTypeId);
- return '<div class="mob">'+tile('concept.png',i<3?[0,514,1050,1536]:[0,535,i===5?900:977,1536],[0,475,1024],i%3,Math.floor(i/3),[1536,1024])+'<div><h3>'+m.name+' · Lv.'+m.levels[0]+'–'+m.levels.at(-1)+'</h3><span class="sub">'+'อุปกรณ์รวม '+pct(m.gear)+' · ได้ของทุกประเภทรวม '+pct(m.total)+' · สมุนไพร '+h.name+'</span><br><span class="sub">'+group[0].name+' ใช้'+group[0].use+'</span></div>'+(m.gear?'<button onclick="role=\'ทั้งหมด\';$(\'source\').value=recipes['+i+'].name;draw();$(\'tiers\').scrollIntoView()">ดูอุปกรณ์ ↑</button>':'<span class="sub">ไม่มีอุปกรณ์ดรอป</span>')+'</div><div class="loot">'+group.map((g,j)=>'<div>'+tile('drops-loot.png',[[0,258,512,738,1024],[0,j===0?250:233,503,728,1024],[0,225,494,715,1024],[0,237,471,713,1024],[0,238,482,712,1024],[0,j===0?227:211,443,691,1024]][i],[0,293,549,785,1022,1271,1536],j,i,[1024,1536])+'<span class="sub">'+labels[j]+'</span><h3>'+g.name+'</h3><footer><b>'+pct(g.net)+'</b> · ขาย '+g.sell+'</footer></div>').join('')+'</div>';
+ const group=items.filter(g=>g.source===m.name),h=herbs.find(g=>g.id===m.rows.find(d=>d.pool==="herb")?.itemTypeId);
+ return '<div class="mob">'+tile('concept.png',i<3?[0,514,1050,1536]:[0,535,i===5?900:977,1536],[0,475,1024],i%3,Math.floor(i/3),[1536,1024])+'<div><h3>'+m.name+' · Lv.'+m.levels[0]+'–'+m.levels.at(-1)+'</h3><span class="sub">'+'อุปกรณ์รวม '+pct(m.gear)+' · ได้ของทุกประเภทรวม '+pct(m.total)+(h?' · สมุนไพร '+h.name:'')+'</span><br><span class="sub">'+group[0].name+' ใช้'+group[0].use+'</span></div>'+(m.gear?'<button onclick="role=\'ทั้งหมด\';$(\'source\').value=recipes['+i+'].name;draw();$(\'tiers\').scrollIntoView()">ดูอุปกรณ์ ↑</button>':'<span class="sub">ไม่มีอุปกรณ์ดรอป</span>')+'</div><div class="loot">'+group.map((g,j)=>'<div>'+tile('drops-loot.png',[[0,258,512,738,1024],[0,j===0?250:233,503,728,1024],[0,225,494,715,1024],[0,237,471,713,1024],[0,238,482,712,1024],[0,j===0?227:211,443,691,1024]][i],[0,293,549,785,1022,1271,1536],j,i,[1024,1536])+'<span class="sub">'+labels[j]+'</span><h3>'+g.name+'</h3><footer><b>'+pct(g.net)+'</b> · ขาย '+g.sell+'</footer></div>').join('')+'</div>';
 }).join('');
 draw();
 </script></html>

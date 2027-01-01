@@ -1,5 +1,9 @@
 {
   "proposal": true,
+  "localRoles": [
+    "Archer",
+    "Assassin"
+  ],
   "classes": [
     "Warrior",
     "Mage",
@@ -67,13 +71,13 @@
         "def": 8
       },
       "sell": 850,
-      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         0,
         0
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-warrior-1",
@@ -98,13 +102,13 @@
         "def": 15
       },
       "sell": 1070,
-      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         0,
         1
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-warrior-2",
@@ -129,13 +133,13 @@
         "def": 8
       },
       "sell": 890,
-      "source": "พรายไม้ผ่าซีก",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         0,
         2
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-warrior-3",
@@ -160,13 +164,13 @@
         "atk": 41
       },
       "sell": 1300,
-      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         0,
         3
-      ],
-      "net": 0.00036
+      ]
     },
     {
       "id": "tp-stormseal-warrior-4",
@@ -191,13 +195,13 @@
         "def": 27
       },
       "sell": 1070,
-      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         0,
         4
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-mage-0",
@@ -222,13 +226,13 @@
         "def": 8
       },
       "sell": 850,
-      "source": "ขดเด้งล่อฟ้า",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         1,
         0
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-mage-1",
@@ -253,13 +257,13 @@
         "def": 15
       },
       "sell": 1070,
-      "source": "ขดเด้งล่อฟ้า",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         1,
         1
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-mage-2",
@@ -284,13 +288,13 @@
         "def": 8
       },
       "sell": 890,
-      "source": "ขดเด้งล่อฟ้า",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         1,
         2
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-mage-3",
@@ -316,13 +320,13 @@
         "matk": 51
       },
       "sell": 1300,
-      "source": "พรายไม้ผ่าซีก",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         1,
         3
-      ],
-      "net": 0.00036
+      ]
     },
     {
       "id": "tp-stormseal-mage-4",
@@ -350,13 +354,13 @@
         "matk": 13
       },
       "sell": 1070,
-      "source": "ขดเด้งล่อฟ้า",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         1,
         4
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-archer-0",
@@ -382,12 +386,12 @@
       },
       "sell": 850,
       "source": "เคียวรวงหมุน",
+      "net": 0.0003,
       "icon": [
         0,
         2,
         0
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-archer-1",
@@ -413,12 +417,12 @@
       },
       "sell": 1070,
       "source": "เคียวรวงหมุน",
+      "net": 0.00024,
       "icon": [
         0,
         2,
         1
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-archer-2",
@@ -444,12 +448,12 @@
       },
       "sell": 890,
       "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "net": 0.00024,
       "icon": [
         0,
         2,
         2
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-archer-3",
@@ -475,12 +479,12 @@
       },
       "sell": 1300,
       "source": "พรายไม้ผ่าซีก",
+      "net": 0.00036,
       "icon": [
         0,
         2,
         3
-      ],
-      "net": 0.00036
+      ]
     },
     {
       "id": "tp-stormseal-archer-4",
@@ -507,12 +511,12 @@
       },
       "sell": 1070,
       "source": "เคียวรวงหมุน",
+      "net": 0.0003,
       "icon": [
         0,
         2,
         4
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-assassin-0",
@@ -538,12 +542,12 @@
       },
       "sell": 850,
       "source": "ธงพรายหางคู่",
+      "net": 0.0003,
       "icon": [
         0,
         3,
         0
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-assassin-1",
@@ -569,12 +573,12 @@
       },
       "sell": 1070,
       "source": "ธงพรายหางคู่",
+      "net": 0.00024,
       "icon": [
         0,
         3,
         1
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-assassin-2",
@@ -600,12 +604,12 @@
       },
       "sell": 890,
       "source": "ธงพรายหางคู่",
+      "net": 0.00024,
       "icon": [
         0,
         3,
         2
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-assassin-3",
@@ -631,12 +635,12 @@
       },
       "sell": 1300,
       "source": "พรายไม้ผ่าซีก",
+      "net": 0.00036,
       "icon": [
         0,
         3,
         3
-      ],
-      "net": 0.00036
+      ]
     },
     {
       "id": "tp-stormseal-assassin-4",
@@ -661,13 +665,13 @@
         "def": 17
       },
       "sell": 1070,
-      "source": "พรายไม้ผ่าซีก",
+      "source": "ทวารกลืนพายุ",
+      "net": 0.0003,
       "icon": [
         0,
         3,
         4
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-cleric-0",
@@ -692,13 +696,13 @@
         "def": 8
       },
       "sell": 850,
-      "source": "ทวารกลืนพายุ",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         4,
         0
-      ],
-      "net": 0.0003
+      ]
     },
     {
       "id": "tp-stormseal-cleric-1",
@@ -723,13 +727,13 @@
         "def": 15
       },
       "sell": 1070,
-      "source": "ทวารกลืนพายุ",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         4,
         1
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-cleric-2",
@@ -754,13 +758,13 @@
         "def": 8
       },
       "sell": 890,
-      "source": "ทวารกลืนพายุ",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         4,
         2
-      ],
-      "net": 0.00024
+      ]
     },
     {
       "id": "tp-stormseal-cleric-3",
@@ -786,13 +790,13 @@
         "matk": 47
       },
       "sell": 1300,
-      "source": "ทวารกลืนพายุ",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         4,
         3
-      ],
-      "net": 0.00036
+      ]
     },
     {
       "id": "tp-stormseal-cleric-4",
@@ -820,13 +824,13 @@
         "matk": 9
       },
       "sell": 1070,
-      "source": "ทวารกลืนพายุ",
+      "source": null,
+      "net": 0,
       "icon": [
         0,
         4,
         4
-      ],
-      "net": 0.0003
+      ]
     }
   ],
   "items": [
@@ -919,7 +923,7 @@
       "sell": 48,
       "source": "ขดเด้งล่อฟ้า",
       "use": "พันหัวคทาและทำห่วงแขนเสื้อเวท",
-      "net": 0.1634
+      "net": 0.2064
     },
     {
       "id": "tp-coil-trade",
@@ -956,7 +960,7 @@
       "sell": 51,
       "source": "เขี้ยวผาเสี้ยวจันทร์",
       "use": "ตีขอบโล่และโกร่งดาบ",
-      "net": 0.1634
+      "net": 0.20209999999999997
     },
     {
       "id": "tp-jaw-trade",
@@ -1030,7 +1034,7 @@
       "sell": 55,
       "source": "ทวารกลืนพายุ",
       "use": "ฝังแกนคทาและสันตำราประตูพายุ",
-      "net": 0.1634
+      "net": 0.20209999999999997
     },
     {
       "id": "tp-arch-trade",
@@ -1085,15 +1089,6 @@
         40
       ],
       "rows": [
-        {
-          "itemTypeId": "tp-storm-medallion",
-          "pool": "mapRare",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0001,
-          "net": 0.0001
-        },
         {
           "itemTypeId": "tp-pennant-material",
           "pool": "material",
@@ -1168,8 +1163,8 @@
         }
       ],
       "gear": 0.00078,
-      "total": 0.38648000000000005,
-      "gold": 13.7296,
+      "total": 0.38638000000000006,
+      "gold": 13.4096,
       "pineGold": 14.255
     },
     {
@@ -1181,15 +1176,6 @@
         42
       ],
       "rows": [
-        {
-          "itemTypeId": "tp-storm-medallion",
-          "pool": "mapRare",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0001,
-          "net": 0.0001
-        },
         {
           "itemTypeId": "tp-sheaf-material",
           "pool": "material",
@@ -1264,8 +1250,8 @@
         }
       ],
       "gear": 0.00084,
-      "total": 0.38654000000000005,
-      "gold": 13.942,
+      "total": 0.38644000000000006,
+      "gold": 13.622,
       "pineGold": 14.967199999999998
     },
     {
@@ -1278,22 +1264,13 @@
       ],
       "rows": [
         {
-          "itemTypeId": "tp-storm-medallion",
-          "pool": "mapRare",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0001,
-          "net": 0.0001
-        },
-        {
           "itemTypeId": "tp-coil-material",
           "pool": "material",
           "selection": "exclusive",
           "min": 1,
           "max": 1,
-          "chance": 0.38,
-          "net": 0.1634
+          "chance": 0.48,
+          "net": 0.2064
         },
         {
           "itemTypeId": "tp-coil-trade",
@@ -1321,56 +1298,11 @@
           "max": 1,
           "chance": 0.003,
           "net": 0.003
-        },
-        {
-          "itemTypeId": "hw-starbloom",
-          "pool": "herb",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.3,
-          "net": 0.129
-        },
-        {
-          "itemTypeId": "tp-stormseal-mage-0",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0006,
-          "net": 0.0003
-        },
-        {
-          "itemTypeId": "tp-stormseal-mage-1",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00048,
-          "net": 0.00024
-        },
-        {
-          "itemTypeId": "tp-stormseal-mage-2",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00048,
-          "net": 0.00024
-        },
-        {
-          "itemTypeId": "tp-stormseal-mage-4",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0006,
-          "net": 0.0003
         }
       ],
-      "gear": 0.00108,
-      "total": 0.38678000000000007,
-      "gold": 14.707799999999999,
+      "gear": 0,
+      "total": 0.2996,
+      "gold": 14.760399999999999,
       "pineGold": 14.480199999999998
     },
     {
@@ -1383,22 +1315,13 @@
       ],
       "rows": [
         {
-          "itemTypeId": "tp-storm-medallion",
-          "pool": "mapRare",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0001,
-          "net": 0.0001
-        },
-        {
           "itemTypeId": "tp-jaw-material",
           "pool": "material",
           "selection": "exclusive",
           "min": 1,
           "max": 1,
-          "chance": 0.38,
-          "net": 0.1634
+          "chance": 0.47,
+          "net": 0.20209999999999997
         },
         {
           "itemTypeId": "tp-jaw-trade",
@@ -1428,51 +1351,6 @@
           "net": 0.003
         },
         {
-          "itemTypeId": "hw-falls-orchid",
-          "pool": "herb",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.3,
-          "net": 0.129
-        },
-        {
-          "itemTypeId": "tp-stormseal-warrior-0",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0006,
-          "net": 0.0003
-        },
-        {
-          "itemTypeId": "tp-stormseal-warrior-1",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00048,
-          "net": 0.00024
-        },
-        {
-          "itemTypeId": "tp-stormseal-warrior-3",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00072,
-          "net": 0.00036
-        },
-        {
-          "itemTypeId": "tp-stormseal-warrior-4",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0006,
-          "net": 0.0003
-        },
-        {
           "itemTypeId": "tp-stormseal-archer-2",
           "pool": "equipment",
           "selection": "exclusive",
@@ -1482,9 +1360,9 @@
           "net": 0.00024
         }
       ],
-      "gear": 0.0014399999999999999,
-      "total": 0.3871400000000001,
-      "gold": 16.0266,
+      "gear": 0.00024,
+      "total": 0.29554,
+      "gold": 15.734499999999997,
       "pineGold": 16.746399999999998
     },
     {
@@ -1496,15 +1374,6 @@
         47
       ],
       "rows": [
-        {
-          "itemTypeId": "tp-storm-medallion",
-          "pool": "mapRare",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0001,
-          "net": 0.0001
-        },
         {
           "itemTypeId": "tp-wraith-material",
           "pool": "material",
@@ -1551,24 +1420,6 @@
           "net": 0.129
         },
         {
-          "itemTypeId": "tp-stormseal-warrior-2",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00048,
-          "net": 0.00024
-        },
-        {
-          "itemTypeId": "tp-stormseal-mage-3",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00072,
-          "net": 0.00036
-        },
-        {
           "itemTypeId": "tp-stormseal-archer-3",
           "pool": "equipment",
           "selection": "exclusive",
@@ -1585,20 +1436,11 @@
           "max": 1,
           "chance": 0.00072,
           "net": 0.00036
-        },
-        {
-          "itemTypeId": "tp-stormseal-assassin-4",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0006,
-          "net": 0.0003
         }
       ],
-      "gear": 0.0016200000000000001,
-      "total": 0.3873200000000001,
-      "gold": 17.063,
+      "gear": 0.00072,
+      "total": 0.38632000000000005,
+      "gold": 15.740399999999998,
       "pineGold": 17.212199999999996
     },
     {
@@ -1625,8 +1467,8 @@
           "selection": "exclusive",
           "min": 1,
           "max": 1,
-          "chance": 0.38,
-          "net": 0.1634
+          "chance": 0.47,
+          "net": 0.20209999999999997
         },
         {
           "itemTypeId": "tp-arch-trade",
@@ -1656,52 +1498,7 @@
           "net": 0.003
         },
         {
-          "itemTypeId": "hw-falls-orchid",
-          "pool": "herb",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.3,
-          "net": 0.129
-        },
-        {
-          "itemTypeId": "tp-stormseal-cleric-0",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.0006,
-          "net": 0.0003
-        },
-        {
-          "itemTypeId": "tp-stormseal-cleric-1",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00048,
-          "net": 0.00024
-        },
-        {
-          "itemTypeId": "tp-stormseal-cleric-2",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00048,
-          "net": 0.00024
-        },
-        {
-          "itemTypeId": "tp-stormseal-cleric-3",
-          "pool": "equipment",
-          "selection": "exclusive",
-          "min": 1,
-          "max": 1,
-          "chance": 0.00072,
-          "net": 0.00036
-        },
-        {
-          "itemTypeId": "tp-stormseal-cleric-4",
+          "itemTypeId": "tp-stormseal-assassin-4",
           "pool": "equipment",
           "selection": "exclusive",
           "min": 1,
@@ -1710,9 +1507,9 @@
           "net": 0.0003
         }
       ],
-      "gear": 0.0014399999999999999,
-      "total": 0.3871400000000001,
-      "gold": 17.251,
+      "gear": 0.0003,
+      "total": 0.2957,
+      "gold": 17.5411,
       "pineGold": 17.485400000000006
     }
   ],
