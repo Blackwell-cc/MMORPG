@@ -535,6 +535,8 @@ export interface GrowthOutcome {
   /** (G4.8) reset = ผลรีเซ็ตแต้มสกิล */
   kind: "stats" | "skills" | "reset";
   ok: boolean;
+  /** (G15.72) อัปสกิลไม่สำเร็จ: เหตุผลที่แสดงในหน้าสกิล */
+  text?: string;
 }
 
 export interface ShopActions {

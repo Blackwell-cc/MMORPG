@@ -135,6 +135,8 @@ export class SkillWindow {
   private readonly reset: HTMLButtonElement;
   private readonly confirm: HTMLButtonElement;
   private feedback = "";
+  /** (G15.72) เหตุที่อัปสกิลไม่สำเร็จครั้งล่าสุด · มือถือลอยไว้เหนือปุ่ม (mobile.css .skw-tip.failed) */
+  private why = "";
   private readonly lineCounts = new Map<SkillLineId, HTMLElement>();
   private readonly lineHeads: Array<{ tree: SkillTreeId; el: HTMLElement }> = [];
   private readonly nodes: NodeUi[] = [];
@@ -387,11 +389,12 @@ export class SkillWindow {
       return;
     }
     if (o.kind !== "skills") return;
-    this.archer?.outcome(o.ok);
-    this.assassin?.outcome(o.ok);
+    this.archer?.outcome(o.ok, o.text);
+    this.assassin?.outcome(o.ok, o.text);
     if (!this.pending) return;
     this.pending = false;
-    this.feedback = o.ok ? "บันทึกการอัปสกิลแล้ว" : "ยังไม่ยืนยัน ตรวจสอบแต้มอีกครั้ง";
+    this.why = o.ok ? "" : o.text ?? TH.skills.fail;
+    this.feedback = this.why || "บันทึกการอัปสกิลแล้ว";
     if (o.ok && this.opened) {
       for (const { id, btn } of this.nodes) {
         if (this.plan[id] && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -665,6 +668,7 @@ export class SkillWindow {
       : def?.kind === "passive" ? "สกิลติดตัว · ทำงานเองเมื่อเรียนแล้ว"
       : actual > 0 ? TH.skills.dragTip : "วางแต้มได้แล้ว ยืนยันก่อนลากลงแถบลัด");
     dt.status.dataset.block = this.feedback ? "" : block ?? "";
+    dt.status.classList.toggle("failed", !!this.why && this.feedback === this.why);
     // สกิล Novice: คูลดาวน์จากตาราง Novice เวลาออกท่าจากท่าเดิมที่ยืมมา (ฟันฉับ = ดาบกวาด)
     const move = def?.inGame && !isNoviceSkill(id) ? getMove(id) : undefined;
     const novice = isNoviceSkill(id) ? noviceTiming(id) : undefined;
@@ -691,7 +695,7 @@ export class SkillWindow {
       el("i", "", item).textContent = live ? "✓" : done ? "+" : "";
       item.onclick = () => { this.selected = c.skillId; this.feedback = ""; this.render(); };
     }
-    dt.btnMain.textContent = block === "max" ? TH.skills.block.max! : block ? "วางแต้ม" : `+ วางแต้ม Lv. ${rank + 1}`;
+    dt.btnMain.textContent = block === "max" ? TH.skills.block.max! : block === "no-points" ? TH.skills.noPoints : block ? "วางแต้ม" : `+ วางแต้ม Lv. ${rank + 1}`;
     dt.btnCost.textContent = block ? "" : "ใช้ 1 แต้ม";
     dt.btn.disabled = this.pending || block !== undefined;
     this.minus.disabled = this.pending || actual >= rank || !!required;
@@ -712,7 +716,7 @@ export class SkillWindow {
     this.feedback = "กำลังบันทึกการอัปสกิล…";
     if (!this.actions?.learnSkills?.({ ...this.plan })) {
       this.pending = false;
-      this.feedback = "ยังไม่ได้ส่งแผน ลองยืนยันอีกครั้ง";
+      this.feedback = this.why = TH.skills.unsent;
     }
     this.render();
   }

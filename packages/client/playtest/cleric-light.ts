@@ -43,6 +43,8 @@ type Scene = Phaser.Scene & {
   clericBoardOpen?: boolean;
   /** (G4.47) ทางรีเซ็ตแต้มเดียวกับทุกอาชีพ */
   skillReset: ArcherResetDeps;
+  /** (G15.72) ส่งอัปสกิลทางเดียวกับทุกอาชีพ (growth-control.ts) · false = ไม่ได้ส่ง */
+  sendSkills(ranks: Record<string, number>): boolean;
 };
 const full = true;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -69,7 +71,6 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   const abort = new AbortController(),
     opts = { signal: abort.signal, capture: true },
     link = s.link;
-  const notify = (text: string) => s.hud.notice(text, "info");
   const fx: { e: LightFx; at: number }[] = [];
   const marks = new Map<string, number>();
   let board: HTMLElement | undefined;
@@ -287,14 +288,9 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   if (passes) s.events.on("cleric:paint", paint);
   if (owner) s.clericMarks = marks;
   if (!owner) return () => { s.events.off("cleric:paint",paint); removeFx(); offAction(); clearCues(); };
-  const learn = (lance: number, v: number, plan?: Plan) =>
-    link.sendLearnSkills?.({
-      requestId: s.newRequestId(),
-      ranks: full && plan ? ranksOfPlan(plan) : { [SOLAR.id]: lance, [VERDICT.id]: v },
-    });
-  const off = link.on("learnSkillsResult", (r) => {
-    if (!r.ok) notify("ยังอัปสกิลไม่ได้ ลองเปิดผังอีกครั้ง");
-  });
+  /** ส่งเฉพาะสกิลที่ระดับเปลี่ยน */
+  const learn = (plan: Plan) =>
+    s.sendSkills(Object.fromEntries(Object.entries(ranksOfPlan(plan)).filter(([id, rank]) => rank > (ranks()[id] ?? 0))));
   let career: ClericCareer | undefined;
   function openCareer() {
     if (!board || career?.isOpen) return;
@@ -339,10 +335,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
       job: s.lastGrowth!.jobLevel,
       left: s.lastGrowth!.skillPoints,
       ...(full ? { plan: planOfRanks(ranks()), career: openCareer } : {}),
-      learn: (a, b, plan) => {
-        learn(a, b, plan);
-        close();
-      },
+      learn,
       drag: (key, e) => s.hud.beginSkillDrag?.(spellId(key), e),
       needsTicket: s.lastGrowth!.skillResetNeedsTicket === true,
       reset: {
@@ -373,6 +366,12 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     tree?.resetOutcome(message);
   };
   s.events.on("cleric:reset", resetDone);
+  // (G15.72 เจ้าของสั่ง 1 ม.ค. 2027) ยืนยันอัปสกิลแล้วผังเปิดค้าง: ระดับใหม่ก่อน แล้วบอกผลในหน้าเดิม
+  const learned = (ok: boolean, message: string) => {
+    sync();
+    tree?.outcome(ok, message);
+  };
+  s.events.on("cleric:learned", learned);
   window.addEventListener(
     "keydown",
     (e) => {
@@ -466,10 +465,10 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     s.events.off("postupdate", draw);
     s.events.off("cleric:skills", show);
     s.events.off("cleric:reset", resetDone);
+    s.events.off("cleric:learned", learned);
     offGrowth();
     s.clericFriend = s.clericMarks = undefined;
     abort.abort();
-    off();
     removeFx?.();
     offAction();
     clearCues();

@@ -1001,7 +1001,7 @@ export class FieldScene extends Phaser.Scene {
       applyGrowth: (g) => this.onGrowth(g),
       // (G5.112) หน้าต่าง Mage ไม่ได้อยู่ใน HUD: หมดเวลารอหรือถูกปฏิเสธ ก็ต้องเลิกขึ้น "กำลังบันทึก…"
       failed: (kind, text) => {
-        if (kind === "skills") this.mage541Window?.outcome(false, text);
+        if (kind === "skills") this.showLearnResult(false, text);
         else if (kind === "reset") this.showResetResult(text);
       },
     });
@@ -1219,7 +1219,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("hotbar", (e) => { this.potions.slots.fromServer(e); this.showFilled(); }), // (G2.26)
       l.on("learnSkillsResult", (e) => {
         this.growthReq.onLearnResult(e);
-        this.mage541Window?.outcome(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : "เรียนสกิลสำเร็จ") : (e.reason && TH.skills.reasons[e.reason]) || TH.skills.fail);
+        this.showLearnResult(e.ok,e.ok ? (e.spent===0 ? "คืนแต้มสกิลแล้ว" : TH.skills.learnedNow) : (e.reason && TH.skills.reasons[e.reason]) || TH.skills.fail);
       }),
       // (G4.8) ผลรีเซ็ตแต้มสกิล: ข้อมูลเติบโตใหม่ไปทุกหน้าต่างสกิล (Mage ใช้ setGrowth จาก onGrowth)
       l.on("resetSkillsResult", (e) => {
@@ -2425,6 +2425,13 @@ export class FieldScene extends Phaser.Scene {
   }
   /** (G4.47) ทางรีเซ็ตเดียวกันสำหรับผังที่อยู่นอก HUD (playtest/cleric-light.ts) */
   readonly skillReset: ArcherResetDeps = { info: () => this.resetInfo(), send: () => this.growthReq.requestReset(), go: () => this.goReset() };
+  /** (G15.72) ยืนยันอัปสกิลจากผังที่อยู่นอก HUD (playtest/cleric-light.ts) ทางเดียวกับทุกอาชีพ · false = ไม่ได้ส่ง */
+  readonly sendSkills = (ranks: Record<string, number>): boolean => this.growthReq.requestLearn(ranks);
+  /** (G15.72) ผลอัปสกิลของผังที่ฉากเปิดเอง (Mage Cleric) · ผังใน HUD รู้จาก growthOutcome */
+  private showLearnResult(ok: boolean, text: string): void {
+    this.mage541Window?.outcome(ok, text);
+    this.events.emit("cleric:learned", ok, text);
+  }
   /** (G4.8 G4.47) ผลรีเซ็ตของผังที่ฉากเปิดเอง (Mage Cleric) · ผังใน HUD รู้จาก growthOutcome */
   private showResetResult(text: string): void {
     this.mage541Window?.resetOutcome(text);
@@ -4222,6 +4229,8 @@ export class FieldScene extends Phaser.Scene {
     }
     if (e.requestId && this.mage541Request===e.requestId) {
       this.mage541Request=undefined;
+      // (G15.72) กดร่ายจากผังแล้วไม่ได้ร่าย: ท่าต่อไปของ AUTO ไม่ปิดผัง
+      this.mageWindowCast=false;
       this.skillBusyUntil=0;
       // (G5.113) ไม่ได้ร่าย: ปลดล็อกเหมือน Archer ข้างล่าง ไม่ค้างรอ 1.3 วินาที
       if (this.rangedRequest===e.requestId) {
