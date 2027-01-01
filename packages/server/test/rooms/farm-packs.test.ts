@@ -7,6 +7,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { FARM_CROWD, FARM_PACK_WANDER, LOOSE_WANDER, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
+import { SURVEY_POINTS } from "@upclass/shared/data/survey.ts";
+import { SURVEY_QUIET } from "@upclass/shared/data/survey-places.ts";
 import { FIELD_LOOSE } from "@upclass/shared/data/field-loose-data.ts";
 import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
 import { FARM_PACK_RULES, FIELD_TOTAL, farmPackSize, fieldPackRules, outsideNoPack, PACK_FLOOR, PACK_SHARE } from "@upclass/shared/data/farm-packs.ts";
@@ -78,7 +80,9 @@ async function checkFill(id: string, reports: ReturnType<typeof openReports>): P
   const spots = await looseSpots(id, reports);
   const cells = cellFill(homes, spots);
   assert.ok(cells.open >= 30 && cells.share >= 0.9, `${id} ช่องที่มีมอน ${cells.filled}/${cells.open}`);
-  const far = Math.max(...spots.map((s) => Math.min(...homes.map((m) => dist(m, s)))));
+  // (G10.95) รอบจุดสำรวจของเควสตั้งใจให้ว่าง (บ้านตัวเดี่ยวห่าง 380): ไม่นับเป็นที่โล่งที่ขาดมอน
+  const quiet = SURVEY_POINTS.filter((p) => p.mapId === id);
+  const far = Math.max(...spots.filter((s) => quiet.every((q) => dist(q, s) > SURVEY_QUIET + 2 * LOOSE_WANDER)).map((s) => Math.min(...homes.map((m) => dist(m, s)))));
   assert.ok(far <= 500, `${id} จุดที่ไกลมอนที่สุด ${far.toFixed(0)}`);
 }
 const oldSites = (layout: MapLayout, codex: readonly YoungleafSite[]) =>

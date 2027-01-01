@@ -1,6 +1,7 @@
 // (G10.87 แชมป์ ทีม C 1 ม.ค. 2027) จุดสำรวจของเควสในเบราว์เซอร์จริง: ของ แสง ไอคอน กด E ครั้งเดียว แถบ 4 วินาที ยกเลิกเมื่อขยับ AUTO สำรวจเอง และมือถือ
 //   (packages/client) node ../../node_modules/vite/bin/vite.js --port 5312 --strictPort --host 127.0.0.1
 //   node --import tsx tools/e2e/survey-points.mts [--client http://127.0.0.1:5312] [--out <folder>] [--only <map,map>]
+//   (G10.95) --look = ถ่ายภาพจุดสำรวจทุกจุดของแมพที่เลือก (ย้ายตัวไปยืนทีละจุด) ไว้ดูด้วยตาว่าอยู่ข้างของสำคัญ ไม่ทับมอน
 //   แมพนอกทุ่งเปิดด้วยสวิตช์ UPCLASS_* ใน shared/data/west-access.ts: ตั้ง =1 ทุกตัวทั้งตอนเปิด vite และตอนรันไฟล์นี้
 // Throwaway save, one page at a time, always muted. Waits for D:/upclass-tmp/browser.lock and gives it back.
 import { randomUUID } from "node:crypto";
@@ -12,7 +13,7 @@ import { matchMaker } from "@colyseus/core";
 import { EXP_TO_NEXT } from "@upclass/shared/data/progression.ts";
 import { MAIN_QUEST_GOALS } from "@upclass/shared/data/main-quests.ts";
 import { QUEST_CATALOGUE } from "@upclass/shared/data/quest-catalogue.ts";
-import { SURVEY_MS, surveyPoint } from "@upclass/shared/data/survey.ts";
+import { SURVEY_MS, SURVEY_POINTS, surveyPoint } from "@upclass/shared/data/survey.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { freePort } from "../../packages/server/test/rooms/boot-free-port.ts";
@@ -103,7 +104,18 @@ const started = (page: any) => page.waitForFunction(() => (window as any).__upcl
 const ended = (page: any) => page.waitForFunction(() => !(window as any).__upclass.mainQuest().surveying, null, { timeout: 9000 });
 
 try {
-  for (const [i, mapId] of MAPS.entries()) await play(mapId, 1366, 768, false, async (page, tag, me) => {
+  // ถ่ายภาพอย่างเดียว เปิดพร้อมกันสามแมพ
+  const queue = [...MAPS];
+  const look = async () => { for (let id = queue.shift(); id; id = queue.shift()) { const mapId = id; await play(mapId, 1366, 768, false, async (page, tag, me) => {
+    const rt = await runtimeOf(me.id);
+    for (const p of SURVEY_POINTS.filter((x) => x.mapId === mapId)) {
+      Object.assign(rt.state, { x: p.x, y: p.y, hp: rt.state.maxHp });
+      await page.waitForTimeout(2600);
+      await shot(page, mapId, `look-${p.id.replace(/^.*-(\d+)$/, "$1")}`);
+    }
+  }); } };
+  if (process.argv.includes("--look")) await Promise.all([look(), look(), look()]);
+  else for (const [i, mapId] of MAPS.entries()) await play(mapId, 1366, 768, false, async (page, tag, me) => {
     await page.waitForTimeout(2500);
     const before = await quest(page);
     check(`${tag} the button says survey`, before.label === "สำรวจ" && before.point === me.at.id, before);
@@ -136,7 +148,7 @@ try {
     check(`${tag} step saved`, after.objective !== me.objective && !after.surveying, after);
     await shot(page, tag, "4-after");
   });
-  if (!process.argv.includes("--no-extra")) {
+  if (!process.argv.includes("--no-extra") && !process.argv.includes("--look")) {
     await play("moon-mirror-01", 1366, 768, false, async (page, tag, me) => {
       await page.waitForTimeout(1500);
       await page.evaluate(() => (window as any).__upclass.scene.auto.press());

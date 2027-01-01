@@ -8,6 +8,7 @@ import * as MAPS from "@upclass/shared/data/maps.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { SURVEY_ART, surveyArt, surveySpots, type SurveySprite } from "../src/logic/survey-spots.ts";
+import { CAMERA_ZOOM } from "../src/logic/camera-zoom.ts";
 import { clearOf, surveyMarkBox } from "../src/art/world/survey-point.ts";
 import { surveyBar, surveyOf, surveyWords } from "../src/logic/survey.ts";
 import { MainQuestControl, type MainQuestHost } from "../src/scenes/main-quest-control.ts";
@@ -170,4 +171,19 @@ test("ไกลเกินระยะ = นำทาง ไม่ใช่ส�
   assert.deepEqual([s.sent.length, s.log.at(-1)], [0, "ไป " + AT.id]);
   assert.equal(surveyWords({ ...quest("active"), dialogue: [] }), "กำลังดูป้ายเก่า");
   assert.equal(surveyOf(quest("ready")), undefined);
+});
+
+test("(G10.95) ยืนสำรวจแล้วเห็นตัวละคร: จุดใกล้ขอบแมพที่กล้องหยุดไม่ไปอยู่ใต้กล่องบนจอ 1366×768", () => {
+  const scale = CAMERA_ZOOM.baseScale, W = 1366, H = 768;
+  // สถานะซ้ายบน · แชตซ้ายล่าง · แผนที่ย่อและเควสฝั่งขวา · แถบสกิล · ปุ่มบนสุด
+  const boxes = [[0, 0, 320, 255], [0, 500, 345, 768], [1035, 0, 1366, 768], [380, 655, 980, 768], [590, 0, 1035, 90]] as const;
+  const onScreen = (at: number, world: number, view: number) => {
+    const half = view / 2 / scale;
+    return (at - Math.min(Math.max(at, half), world - half)) * scale + view / 2;
+  };
+  for (const p of SURVEY_POINTS) {
+    const layout = (Object.values(MAPS) as unknown as MapLayout[]).find((m) => m?.id === p.mapId && Array.isArray(m.props))!;
+    const x = onScreen(p.x, layout.width, W), y = onScreen(p.y, layout.height, H);
+    for (const [x0, y0, x1, y1] of boxes) assert.ok(x < x0 - 25 || x > x1 + 25 || y < y0 || y - 60 > y1, `${p.mapId} ${p.id} อยู่ที่ ${Math.round(x)},${Math.round(y)} ใต้กล่อง`);
+  }
 });

@@ -458,8 +458,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s6", key: "grove-birch-whistler", level: 40, x: 5240, y: 570, members: [
       { id: "l9", key: "grove-birch-whistler", level: 40, x: 5240, y: 570 },
     ] },
-    { id: "s7", key: "grove-birch-whistler", level: 40, x: 5600, y: 570, members: [
-      { id: "l10", key: "grove-birch-whistler", level: 40, x: 5600, y: 570 },
+    { id: "s7", key: "grove-birch-whistler", level: 40, x: 5420, y: 650, members: [
+      { id: "l10", key: "grove-birch-whistler", level: 40, x: 5420, y: 650 },
     ] },
     { id: "s8", key: "grove-birch-whistler", level: 40, x: 6180, y: 630, members: [
       { id: "l11", key: "grove-birch-whistler", level: 40, x: 6180, y: 630 },
@@ -523,16 +523,16 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s27", key: "grove-heartroot-wraith", level: 41, x: 4680, y: 930, members: [
       { id: "l32", key: "grove-heartroot-wraith", level: 41, x: 4680, y: 930 },
     ] },
-    { id: "s28", key: "grove-heartroot-wraith", level: 41, x: 4860, y: 1320, members: [
-      { id: "l33", key: "grove-heartroot-wraith", level: 41, x: 4860, y: 1390 },
-      { id: "l34", key: "grove-heartroot-wraith", level: 41, x: 4860, y: 1250 },
+    { id: "s28", key: "grove-heartroot-wraith", level: 41, x: 5420, y: 2220, members: [
+      { id: "l33", key: "grove-heartroot-wraith", level: 41, x: 5420, y: 2290 },
+      { id: "l34", key: "grove-heartroot-wraith", level: 41, x: 5420, y: 2150 },
     ] },
     { id: "s29", key: "grove-birch-whistler", level: 39, x: 5020, y: 920, members: [
       { id: "l35", key: "grove-birch-whistler", level: 39, x: 5020, y: 990 },
       { id: "l36", key: "grove-birch-whistler", level: 39, x: 5020, y: 850 },
     ] },
-    { id: "s30", key: "grove-birch-whistler", level: 39, x: 5200, y: 1370, members: [
-      { id: "l37", key: "grove-birch-whistler", level: 39, x: 5200, y: 1370 },
+    { id: "s30", key: "grove-birch-whistler", level: 39, x: 5260, y: 1370, members: [
+      { id: "l37", key: "grove-birch-whistler", level: 39, x: 5260, y: 1370 },
     ] },
     { id: "s31", key: "grove-birch-whistler", level: 39, x: 5760, y: 1350, members: [
       { id: "l38", key: "grove-birch-whistler", level: 39, x: 5760, y: 1350 },
@@ -647,8 +647,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l79", key: "grove-birch-whistler", level: 38, x: 6640, y: 1450 },
       { id: "l80", key: "grove-birch-whistler", level: 38, x: 6780, y: 1450 },
     ] },
-    { id: "s66", key: "grove-timber-sawyer", level: 38, x: 6800, y: 2070, members: [
-      { id: "l81", key: "grove-timber-sawyer", level: 38, x: 6800, y: 2070 },
+    { id: "s66", key: "grove-timber-sawyer", level: 38, x: 6640, y: 1970, members: [
+      { id: "l81", key: "grove-timber-sawyer", level: 38, x: 6640, y: 1970 },
     ] },
     { id: "s67", key: "grove-birch-whistler", level: 39, x: 6820, y: 1690, members: [
       { id: "l82", key: "grove-birch-whistler", level: 39, x: 6820, y: 1690 },
@@ -728,12 +728,12 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s91", key: "grove-heartroot-wraith", level: 41, x: 5220, y: 2250, members: [
       { id: "l109", key: "grove-heartroot-wraith", level: 41, x: 5220, y: 2250 },
     ] },
-    { id: "s92", key: "grove-amber-cleft", level: 37, x: 5750, y: 2650, members: [
-      { id: "l110", key: "grove-amber-cleft", level: 37, x: 5820, y: 2650 },
-      { id: "l111", key: "grove-amber-cleft", level: 37, x: 5680, y: 2650 },
+    { id: "s92", key: "grove-amber-cleft", level: 37, x: 5230, y: 2390, members: [
+      { id: "l110", key: "grove-amber-cleft", level: 37, x: 5300, y: 2390 },
+      { id: "l111", key: "grove-amber-cleft", level: 37, x: 5160, y: 2390 },
     ] },
-    { id: "s93", key: "grove-amber-cleft", level: 37, x: 5920, y: 2430, members: [
-      { id: "l112", key: "grove-amber-cleft", level: 37, x: 5920, y: 2430 },
+    { id: "s93", key: "grove-amber-cleft", level: 37, x: 6140, y: 2510, members: [
+      { id: "l112", key: "grove-amber-cleft", level: 37, x: 6140, y: 2510 },
     ] },
     { id: "s94", key: "grove-timber-sawyer", level: 38, x: 6320, y: 2650, members: [
       { id: "l113", key: "grove-timber-sawyer", level: 38, x: 6320, y: 2650 },
@@ -742,8 +742,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l114", key: "grove-amber-cleft", level: 38, x: 6540, y: 2530 },
       { id: "l115", key: "grove-amber-cleft", level: 38, x: 6680, y: 2530 },
     ] },
-    { id: "s96", key: "grove-timber-sawyer", level: 38, x: 6680, y: 2290, members: [
-      { id: "l116", key: "grove-timber-sawyer", level: 38, x: 6680, y: 2290 },
+    { id: "s96", key: "grove-timber-sawyer", level: 38, x: 6420, y: 2350, members: [
+      { id: "l116", key: "grove-timber-sawyer", level: 38, x: 6420, y: 2350 },
     ] },
     { id: "s97", key: "grove-timber-sawyer", level: 38, x: 6930, y: 2830, members: [
       { id: "l117", key: "grove-timber-sawyer", level: 38, x: 6980, y: 2870 },
@@ -785,11 +785,11 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s109", key: "grove-goldfish-bell", level: 37, x: 2600, y: 2990, members: [
       { id: "l130", key: "grove-goldfish-bell", level: 37, x: 2600, y: 2990 },
     ] },
-    { id: "s110", key: "grove-goldfish-bell", level: 36, x: 3180, y: 3170, members: [
-      { id: "l131", key: "grove-goldfish-bell", level: 36, x: 3180, y: 3170 },
+    { id: "s110", key: "grove-goldfish-bell", level: 36, x: 3080, y: 3110, members: [
+      { id: "l131", key: "grove-goldfish-bell", level: 36, x: 3080, y: 3110 },
     ] },
-    { id: "s111", key: "grove-heartroot-wraith", level: 40, x: 3360, y: 3010, members: [
-      { id: "l132", key: "grove-heartroot-wraith", level: 40, x: 3360, y: 3010 },
+    { id: "s111", key: "grove-heartroot-wraith", level: 40, x: 3280, y: 2950, members: [
+      { id: "l132", key: "grove-heartroot-wraith", level: 40, x: 3280, y: 2950 },
     ] },
     { id: "s112", key: "grove-heartroot-wraith", level: 40, x: 3550, y: 2930, members: [
       { id: "l133", key: "grove-heartroot-wraith", level: 40, x: 3620, y: 2930 },
@@ -829,8 +829,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s122", key: "grove-heartroot-wraith", level: 41, x: 5400, y: 2890, members: [
       { id: "l148", key: "grove-heartroot-wraith", level: 41, x: 5400, y: 2890 },
     ] },
-    { id: "s123", key: "grove-amber-cleft", level: 37, x: 5760, y: 2950, members: [
-      { id: "l149", key: "grove-amber-cleft", level: 37, x: 5760, y: 2950 },
+    { id: "s123", key: "grove-amber-cleft", level: 37, x: 5000, y: 2810, members: [
+      { id: "l149", key: "grove-amber-cleft", level: 37, x: 5000, y: 2810 },
     ] },
     { id: "s124", key: "grove-amber-cleft", level: 37, x: 5760, y: 3590, members: [
       { id: "l150", key: "grove-amber-cleft", level: 37, x: 5760, y: 3590 },
@@ -926,8 +926,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
   ],
   // caravan-camp-01: 180 ตัว (เดี่ยว 108 · คู่ 36) · รวมกับฝูง 145 = 325
   "caravan-camp-01": [
-    { id: "s1", key: "camp-undertow", level: 27, x: 1220, y: 560, members: [
-      { id: "l1", key: "camp-undertow", level: 27, x: 1220, y: 560 },
+    { id: "s1", key: "camp-undertow", level: 27, x: 1300, y: 720, members: [
+      { id: "l1", key: "camp-undertow", level: 27, x: 1300, y: 720 },
     ] },
     { id: "s2", key: "camp-undertow", level: 27, x: 1670, y: 600, members: [
       { id: "l2", key: "camp-undertow", level: 27, x: 1600, y: 600 },
@@ -1023,8 +1023,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l36", key: "camp-coal-pot", level: 29, x: 4520, y: 1420 },
       { id: "l37", key: "camp-coal-pot", level: 29, x: 4380, y: 1420 },
     ] },
-    { id: "s31", key: "camp-coal-pot", level: 29, x: 4480, y: 720, members: [
-      { id: "l38", key: "camp-coal-pot", level: 29, x: 4480, y: 720 },
+    { id: "s31", key: "camp-coal-pot", level: 29, x: 4480, y: 880, members: [
+      { id: "l38", key: "camp-coal-pot", level: 29, x: 4480, y: 880 },
     ] },
     { id: "s32", key: "camp-coal-pot", level: 29, x: 4500, y: 1100, members: [
       { id: "l39", key: "camp-coal-pot", level: 29, x: 4500, y: 1100 },
@@ -1159,8 +1159,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l90", key: "camp-gale-wheel", level: 30, x: 7120, y: 1660 },
       { id: "l91", key: "camp-gale-wheel", level: 30, x: 6980, y: 1660 },
     ] },
-    { id: "s72", key: "camp-gale-wheel", level: 30, x: 7140, y: 1900, members: [
-      { id: "l92", key: "camp-gale-wheel", level: 30, x: 7140, y: 1900 },
+    { id: "s72", key: "camp-gale-wheel", level: 30, x: 6780, y: 1640, members: [
+      { id: "l92", key: "camp-gale-wheel", level: 30, x: 6780, y: 1640 },
     ] },
     { id: "s73", key: "camp-provision-rat", level: 26, x: 560, y: 2660, members: [
       { id: "l93", key: "camp-provision-rat", level: 26, x: 560, y: 2660 },
@@ -1168,8 +1168,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s74", key: "camp-provision-rat", level: 27, x: 1660, y: 2480, members: [
       { id: "l94", key: "camp-provision-rat", level: 27, x: 1660, y: 2480 },
     ] },
-    { id: "s75", key: "camp-pollen-maw", level: 28, x: 2380, y: 2860, members: [
-      { id: "l95", key: "camp-pollen-maw", level: 28, x: 2380, y: 2860 },
+    { id: "s75", key: "camp-pollen-maw", level: 28, x: 2620, y: 2720, members: [
+      { id: "l95", key: "camp-pollen-maw", level: 28, x: 2620, y: 2720 },
     ] },
     { id: "s76", key: "camp-pollen-maw", level: 28, x: 2410, y: 2560, members: [
       { id: "l96", key: "camp-pollen-maw", level: 28, x: 2440, y: 2620 },
@@ -1253,11 +1253,11 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l126", key: "camp-pollen-maw", level: 28, x: 1820, y: 3560 },
       { id: "l127", key: "camp-pollen-maw", level: 28, x: 1820, y: 3420 },
     ] },
-    { id: "s101", key: "camp-pollen-maw", level: 28, x: 2120, y: 3020, members: [
-      { id: "l128", key: "camp-pollen-maw", level: 28, x: 2120, y: 3020 },
+    { id: "s101", key: "camp-pollen-maw", level: 28, x: 1960, y: 3240, members: [
+      { id: "l128", key: "camp-pollen-maw", level: 28, x: 1960, y: 3240 },
     ] },
-    { id: "s102", key: "camp-pollen-maw", level: 27, x: 2160, y: 3340, members: [
-      { id: "l129", key: "camp-pollen-maw", level: 27, x: 2160, y: 3340 },
+    { id: "s102", key: "camp-pollen-maw", level: 27, x: 2160, y: 3360, members: [
+      { id: "l129", key: "camp-pollen-maw", level: 27, x: 2160, y: 3360 },
     ] },
     { id: "s103", key: "camp-pollen-maw", level: 28, x: 2880, y: 3240, members: [
       { id: "l130", key: "camp-pollen-maw", level: 28, x: 2880, y: 3240 },
@@ -1397,12 +1397,12 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
   ],
   // forest-stairs-01: 100 ตัว (เดี่ยว 62 · คู่ 19) · รวมกับฝูง 80 = 180
   "forest-stairs-01": [
-    { id: "s1", key: "stairs-wavefin-viper", level: 17, x: 1680, y: 590, members: [
-      { id: "l1", key: "stairs-wavefin-viper", level: 17, x: 1680, y: 520 },
-      { id: "l2", key: "stairs-wavefin-viper", level: 17, x: 1680, y: 660 },
+    { id: "s1", key: "stairs-wavefin-viper", level: 17, x: 1920, y: 1670, members: [
+      { id: "l1", key: "stairs-wavefin-viper", level: 17, x: 1920, y: 1600 },
+      { id: "l2", key: "stairs-wavefin-viper", level: 17, x: 1920, y: 1740 },
     ] },
-    { id: "s2", key: "stairs-wavefin-viper", level: 17, x: 2000, y: 460, members: [
-      { id: "l3", key: "stairs-wavefin-viper", level: 17, x: 2000, y: 460 },
+    { id: "s2", key: "stairs-wavefin-viper", level: 17, x: 1680, y: 780, members: [
+      { id: "l3", key: "stairs-wavefin-viper", level: 17, x: 1680, y: 780 },
     ] },
     { id: "s3", key: "stairs-wavefin-viper", level: 17, x: 2100, y: 710, members: [
       { id: "l4", key: "stairs-wavefin-viper", level: 17, x: 2140, y: 760 },
@@ -1421,8 +1421,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l9", key: "stairs-ringtail-civet", level: 17, x: 4400, y: 440 },
       { id: "l10", key: "stairs-ringtail-civet", level: 17, x: 4280, y: 400 },
     ] },
-    { id: "s8", key: "stairs-ringtail-civet", level: 17, x: 4780, y: 420, members: [
-      { id: "l11", key: "stairs-ringtail-civet", level: 17, x: 4780, y: 420 },
+    { id: "s8", key: "stairs-ringtail-civet", level: 17, x: 4580, y: 780, members: [
+      { id: "l11", key: "stairs-ringtail-civet", level: 17, x: 4580, y: 780 },
     ] },
     { id: "s9", key: "stairs-ringtail-civet", level: 17, x: 5500, y: 400, members: [
       { id: "l12", key: "stairs-ringtail-civet", level: 17, x: 5500, y: 400 },
@@ -1451,14 +1451,14 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s16", key: "stairs-wavefin-viper", level: 17, x: 2360, y: 860, members: [
       { id: "l22", key: "stairs-wavefin-viper", level: 17, x: 2360, y: 860 },
     ] },
-    { id: "s17", key: "stairs-hidden-pear", level: 16, x: 2760, y: 720, members: [
-      { id: "l23", key: "stairs-hidden-pear", level: 16, x: 2760, y: 720 },
+    { id: "s17", key: "stairs-hidden-pear", level: 16, x: 2400, y: 1060, members: [
+      { id: "l23", key: "stairs-hidden-pear", level: 16, x: 2400, y: 1060 },
     ] },
-    { id: "s18", key: "stairs-hidden-pear", level: 16, x: 3020, y: 1260, members: [
-      { id: "l24", key: "stairs-hidden-pear", level: 16, x: 3020, y: 1260 },
+    { id: "s18", key: "stairs-hidden-pear", level: 16, x: 3260, y: 900, members: [
+      { id: "l24", key: "stairs-hidden-pear", level: 16, x: 3260, y: 900 },
     ] },
-    { id: "s19", key: "stairs-hidden-pear", level: 16, x: 3040, y: 960, members: [
-      { id: "l25", key: "stairs-hidden-pear", level: 16, x: 3040, y: 960 },
+    { id: "s19", key: "stairs-hidden-pear", level: 16, x: 3540, y: 580, members: [
+      { id: "l25", key: "stairs-hidden-pear", level: 16, x: 3540, y: 580 },
     ] },
     { id: "s20", key: "stairs-hidden-pear", level: 16, x: 3420, y: 760, members: [
       { id: "l26", key: "stairs-hidden-pear", level: 16, x: 3420, y: 760 },
@@ -1582,14 +1582,14 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s57", key: "stairs-ember-squirrel", level: 21, x: 1700, y: 2240, members: [
       { id: "l71", key: "stairs-ember-squirrel", level: 21, x: 1700, y: 2240 },
     ] },
-    { id: "s58", key: "stairs-ember-squirrel", level: 20, x: 2000, y: 2400, members: [
-      { id: "l72", key: "stairs-ember-squirrel", level: 20, x: 2000, y: 2400 },
+    { id: "s58", key: "stairs-ember-squirrel", level: 20, x: 2320, y: 2720, members: [
+      { id: "l72", key: "stairs-ember-squirrel", level: 20, x: 2320, y: 2720 },
     ] },
-    { id: "s59", key: "stairs-ember-squirrel", level: 20, x: 2040, y: 2640, members: [
-      { id: "l73", key: "stairs-ember-squirrel", level: 20, x: 2040, y: 2640 },
+    { id: "s59", key: "stairs-ember-squirrel", level: 20, x: 2000, y: 2740, members: [
+      { id: "l73", key: "stairs-ember-squirrel", level: 20, x: 2000, y: 2740 },
     ] },
-    { id: "s60", key: "stairs-ember-squirrel", level: 20, x: 2280, y: 2400, members: [
-      { id: "l74", key: "stairs-ember-squirrel", level: 20, x: 2280, y: 2400 },
+    { id: "s60", key: "stairs-ember-squirrel", level: 20, x: 2520, y: 2380, members: [
+      { id: "l74", key: "stairs-ember-squirrel", level: 20, x: 2520, y: 2380 },
     ] },
     { id: "s61", key: "stairs-ember-squirrel", level: 20, x: 2500, y: 2600, members: [
       { id: "l75", key: "stairs-ember-squirrel", level: 20, x: 2500, y: 2600 },
@@ -1619,12 +1619,12 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s69", key: "stairs-gale-hawk", level: 19, x: 4600, y: 2160, members: [
       { id: "l84", key: "stairs-gale-hawk", level: 19, x: 4600, y: 2160 },
     ] },
-    { id: "s70", key: "stairs-gale-hawk", level: 19, x: 5120, y: 2280, members: [
-      { id: "l85", key: "stairs-gale-hawk", level: 19, x: 5120, y: 2280 },
+    { id: "s70", key: "stairs-gale-hawk", level: 19, x: 5120, y: 2260, members: [
+      { id: "l85", key: "stairs-gale-hawk", level: 19, x: 5120, y: 2260 },
     ] },
-    { id: "s71", key: "stairs-gale-hawk", level: 20, x: 5120, y: 2670, members: [
-      { id: "l86", key: "stairs-gale-hawk", level: 20, x: 5180, y: 2640 },
-      { id: "l87", key: "stairs-gale-hawk", level: 20, x: 5060, y: 2700 },
+    { id: "s71", key: "stairs-gale-hawk", level: 20, x: 4740, y: 2730, members: [
+      { id: "l86", key: "stairs-gale-hawk", level: 20, x: 4800, y: 2700 },
+      { id: "l87", key: "stairs-gale-hawk", level: 20, x: 4680, y: 2760 },
     ] },
     { id: "s72", key: "stairs-gale-hawk", level: 20, x: 5480, y: 2160, members: [
       { id: "l88", key: "stairs-gale-hawk", level: 20, x: 5480, y: 2160 },
@@ -1681,14 +1681,14 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l6", key: "longwing-hornet", level: 12, x: 5600, y: 580 },
       { id: "l7", key: "longwing-hornet", level: 12, x: 5720, y: 640 },
     ] },
-    { id: "s7", key: "longwing-hornet", level: 12, x: 5920, y: 520, members: [
-      { id: "l8", key: "longwing-hornet", level: 12, x: 5920, y: 520 },
+    { id: "s7", key: "longwing-hornet", level: 12, x: 6500, y: 1260, members: [
+      { id: "l8", key: "longwing-hornet", level: 12, x: 6500, y: 1260 },
     ] },
-    { id: "s8", key: "longwing-hornet", level: 12, x: 6160, y: 620, members: [
-      { id: "l9", key: "longwing-hornet", level: 12, x: 6160, y: 620 },
+    { id: "s8", key: "longwing-hornet", level: 12, x: 6160, y: 700, members: [
+      { id: "l9", key: "longwing-hornet", level: 12, x: 6160, y: 700 },
     ] },
-    { id: "s9", key: "longwing-hornet", level: 12, x: 6620, y: 520, members: [
-      { id: "l10", key: "longwing-hornet", level: 12, x: 6620, y: 520 },
+    { id: "s9", key: "longwing-hornet", level: 12, x: 5900, y: 1460, members: [
+      { id: "l10", key: "longwing-hornet", level: 12, x: 5900, y: 1460 },
     ] },
     { id: "s10", key: "bank-finskip", level: 14, x: 520, y: 1080, members: [
       { id: "l11", key: "bank-finskip", level: 14, x: 520, y: 1080 },
@@ -1706,8 +1706,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s14", key: "bank-finskip", level: 14, x: 1200, y: 1240, members: [
       { id: "l16", key: "bank-finskip", level: 14, x: 1200, y: 1240 },
     ] },
-    { id: "s15", key: "bank-finskip", level: 14, x: 1380, y: 1160, members: [
-      { id: "l17", key: "bank-finskip", level: 14, x: 1380, y: 1160 },
+    { id: "s15", key: "bank-finskip", level: 14, x: 2160, y: 1060, members: [
+      { id: "l17", key: "bank-finskip", level: 14, x: 2160, y: 1060 },
     ] },
     { id: "s16", key: "bank-finskip", level: 12, x: 1930, y: 1000, members: [
       { id: "l18", key: "bank-finskip", level: 12, x: 1980, y: 960 },
@@ -1832,12 +1832,12 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s54", key: "log-grub", level: 14, x: 3460, y: 1920, members: [
       { id: "l62", key: "log-grub", level: 14, x: 3460, y: 1920 },
     ] },
-    { id: "s55", key: "log-grub", level: 14, x: 3900, y: 1610, members: [
-      { id: "l63", key: "log-grub", level: 14, x: 3900, y: 1540 },
-      { id: "l64", key: "log-grub", level: 14, x: 3900, y: 1680 },
+    { id: "s55", key: "log-grub", level: 14, x: 3860, y: 1470, members: [
+      { id: "l63", key: "log-grub", level: 14, x: 3860, y: 1400 },
+      { id: "l64", key: "log-grub", level: 14, x: 3860, y: 1540 },
     ] },
-    { id: "s56", key: "log-grub", level: 14, x: 4160, y: 1840, members: [
-      { id: "l65", key: "log-grub", level: 14, x: 4160, y: 1840 },
+    { id: "s56", key: "log-grub", level: 14, x: 4880, y: 2440, members: [
+      { id: "l65", key: "log-grub", level: 14, x: 4880, y: 2440 },
     ] },
     { id: "s57", key: "longwing-hornet", level: 12, x: 4340, y: 1740, members: [
       { id: "l66", key: "longwing-hornet", level: 12, x: 4340, y: 1740 },
@@ -2024,11 +2024,11 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s113", key: "maple-fang", level: 17, x: 820, y: 3380, members: [
       { id: "l136", key: "maple-fang", level: 17, x: 820, y: 3380 },
     ] },
-    { id: "s114", key: "maple-fang", level: 17, x: 1040, y: 3500, members: [
-      { id: "l137", key: "maple-fang", level: 17, x: 1040, y: 3500 },
+    { id: "s114", key: "maple-fang", level: 17, x: 680, y: 3240, members: [
+      { id: "l137", key: "maple-fang", level: 17, x: 680, y: 3240 },
     ] },
-    { id: "s115", key: "maple-fang", level: 17, x: 1280, y: 3500, members: [
-      { id: "l138", key: "maple-fang", level: 17, x: 1280, y: 3500 },
+    { id: "s115", key: "maple-fang", level: 17, x: 2080, y: 2300, members: [
+      { id: "l138", key: "maple-fang", level: 17, x: 2080, y: 2300 },
     ] },
     { id: "s116", key: "maple-fang", level: 16, x: 1650, y: 3500, members: [
       { id: "l139", key: "maple-fang", level: 16, x: 1720, y: 3500 },
@@ -2154,9 +2154,9 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s154", key: "slate-pangolin", level: 15, x: 3140, y: 3740, members: [
       { id: "l184", key: "slate-pangolin", level: 15, x: 3140, y: 3740 },
     ] },
-    { id: "s155", key: "slate-pangolin", level: 15, x: 3960, y: 3790, members: [
-      { id: "l185", key: "slate-pangolin", level: 15, x: 3900, y: 3760 },
-      { id: "l186", key: "slate-pangolin", level: 15, x: 4020, y: 3820 },
+    { id: "s155", key: "slate-pangolin", level: 15, x: 2800, y: 3530, members: [
+      { id: "l185", key: "slate-pangolin", level: 15, x: 2740, y: 3500 },
+      { id: "l186", key: "slate-pangolin", level: 15, x: 2860, y: 3560 },
     ] },
     { id: "s156", key: "slate-pangolin", level: 15, x: 5520, y: 3820, members: [
       { id: "l187", key: "slate-pangolin", level: 15, x: 5520, y: 3820 },
@@ -2183,17 +2183,17 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s3", key: "tower-pennant-bat", level: 23, x: 3370, y: 590, members: [
       { id: "l3", key: "tower-pennant-bat", level: 23, x: 3370, y: 590 },
     ] },
-    { id: "s4", key: "tower-pennant-bat", level: 23, x: 3950, y: 590, members: [
-      { id: "l4", key: "tower-pennant-bat", level: 23, x: 3950, y: 590 },
+    { id: "s4", key: "tower-pennant-bat", level: 23, x: 2950, y: 1290, members: [
+      { id: "l4", key: "tower-pennant-bat", level: 23, x: 2950, y: 1290 },
     ] },
-    { id: "s5", key: "tower-pennant-bat", level: 23, x: 4210, y: 590, members: [
-      { id: "l5", key: "tower-pennant-bat", level: 23, x: 4210, y: 590 },
+    { id: "s5", key: "tower-pennant-bat", level: 23, x: 4430, y: 1770, members: [
+      { id: "l5", key: "tower-pennant-bat", level: 23, x: 4430, y: 1770 },
     ] },
     { id: "s6", key: "tower-cistern-toad", level: 23, x: 330, y: 990, members: [
       { id: "l6", key: "tower-cistern-toad", level: 23, x: 330, y: 990 },
     ] },
-    { id: "s7", key: "tower-cistern-toad", level: 23, x: 650, y: 1010, members: [
-      { id: "l7", key: "tower-cistern-toad", level: 23, x: 650, y: 1010 },
+    { id: "s7", key: "tower-cistern-toad", level: 23, x: 1230, y: 1890, members: [
+      { id: "l7", key: "tower-cistern-toad", level: 23, x: 1230, y: 1890 },
     ] },
     { id: "s8", key: "tower-cistern-toad", level: 23, x: 1710, y: 850, members: [
       { id: "l8", key: "tower-cistern-toad", level: 23, x: 1710, y: 850 },
@@ -2241,8 +2241,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s21", key: "tower-pennant-bat", level: 23, x: 3710, y: 1190, members: [
       { id: "l25", key: "tower-pennant-bat", level: 23, x: 3710, y: 1190 },
     ] },
-    { id: "s22", key: "tower-pennant-bat", level: 22, x: 3930, y: 1270, members: [
-      { id: "l26", key: "tower-pennant-bat", level: 22, x: 3930, y: 1270 },
+    { id: "s22", key: "tower-pennant-bat", level: 22, x: 3870, y: 1310, members: [
+      { id: "l26", key: "tower-pennant-bat", level: 22, x: 3870, y: 1310 },
     ] },
     { id: "s23", key: "tower-hearth-boar", level: 26, x: 1150, y: 2030, members: [
       { id: "l27", key: "tower-hearth-boar", level: 26, x: 1150, y: 2030 },
@@ -2254,8 +2254,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l29", key: "tower-hearth-boar", level: 26, x: 1430, y: 1990 },
       { id: "l30", key: "tower-hearth-boar", level: 26, x: 1430, y: 1850 },
     ] },
-    { id: "s26", key: "tower-cistern-toad", level: 23, x: 1550, y: 1770, members: [
-      { id: "l31", key: "tower-cistern-toad", level: 23, x: 1550, y: 1770 },
+    { id: "s26", key: "tower-cistern-toad", level: 23, x: 2370, y: 1350, members: [
+      { id: "l31", key: "tower-cistern-toad", level: 23, x: 2370, y: 1350 },
     ] },
     { id: "s27", key: "tower-roof-mole", level: 24, x: 1770, y: 2030, members: [
       { id: "l32", key: "tower-roof-mole", level: 24, x: 1770, y: 2030 },
@@ -2270,8 +2270,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s30", key: "tower-roof-mole", level: 24, x: 2310, y: 1730, members: [
       { id: "l36", key: "tower-roof-mole", level: 24, x: 2310, y: 1730 },
     ] },
-    { id: "s31", key: "tower-sheaf-reaper", level: 25, x: 2790, y: 1790, members: [
-      { id: "l37", key: "tower-sheaf-reaper", level: 25, x: 2790, y: 1790 },
+    { id: "s31", key: "tower-sheaf-reaper", level: 25, x: 2750, y: 1790, members: [
+      { id: "l37", key: "tower-sheaf-reaper", level: 25, x: 2750, y: 1790 },
     ] },
     { id: "s32", key: "tower-sheaf-reaper", level: 25, x: 2790, y: 2090, members: [
       { id: "l38", key: "tower-sheaf-reaper", level: 25, x: 2790, y: 2090 },
@@ -2279,12 +2279,12 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s33", key: "tower-blossom-mantis", level: 22, x: 2830, y: 1490, members: [
       { id: "l39", key: "tower-blossom-mantis", level: 22, x: 2830, y: 1490 },
     ] },
-    { id: "s34", key: "tower-sheaf-reaper", level: 25, x: 3100, y: 1830, members: [
-      { id: "l40", key: "tower-sheaf-reaper", level: 25, x: 3170, y: 1830 },
-      { id: "l41", key: "tower-sheaf-reaper", level: 25, x: 3030, y: 1830 },
+    { id: "s34", key: "tower-sheaf-reaper", level: 25, x: 3320, y: 930, members: [
+      { id: "l40", key: "tower-sheaf-reaper", level: 25, x: 3390, y: 930 },
+      { id: "l41", key: "tower-sheaf-reaper", level: 25, x: 3250, y: 930 },
     ] },
-    { id: "s35", key: "tower-sheaf-reaper", level: 25, x: 3370, y: 1690, members: [
-      { id: "l42", key: "tower-sheaf-reaper", level: 25, x: 3370, y: 1690 },
+    { id: "s35", key: "tower-sheaf-reaper", level: 25, x: 3470, y: 1650, members: [
+      { id: "l42", key: "tower-sheaf-reaper", level: 25, x: 3470, y: 1650 },
     ] },
     { id: "s36", key: "tower-sheaf-reaper", level: 24, x: 3430, y: 2090, members: [
       { id: "l43", key: "tower-sheaf-reaper", level: 24, x: 3430, y: 2090 },
@@ -2336,14 +2336,14 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s4", key: "mill-samara-scorpion", level: 33, x: 1190, y: 390, members: [
       { id: "l5", key: "mill-samara-scorpion", level: 33, x: 1190, y: 390 },
     ] },
-    { id: "s5", key: "mill-samara-scorpion", level: 33, x: 1590, y: 350, members: [
-      { id: "l6", key: "mill-samara-scorpion", level: 33, x: 1590, y: 350 },
+    { id: "s5", key: "mill-samara-scorpion", level: 33, x: 990, y: 350, members: [
+      { id: "l6", key: "mill-samara-scorpion", level: 33, x: 990, y: 350 },
     ] },
-    { id: "s6", key: "mill-samara-scorpion", level: 34, x: 1750, y: 550, members: [
-      { id: "l7", key: "mill-samara-scorpion", level: 34, x: 1750, y: 550 },
+    { id: "s6", key: "mill-samara-scorpion", level: 34, x: 1910, y: 950, members: [
+      { id: "l7", key: "mill-samara-scorpion", level: 34, x: 1910, y: 950 },
     ] },
-    { id: "s7", key: "mill-samara-scorpion", level: 33, x: 1950, y: 410, members: [
-      { id: "l8", key: "mill-samara-scorpion", level: 33, x: 1950, y: 410 },
+    { id: "s7", key: "mill-samara-scorpion", level: 33, x: 1210, y: 890, members: [
+      { id: "l8", key: "mill-samara-scorpion", level: 33, x: 1210, y: 890 },
     ] },
     { id: "s8", key: "mill-dew-lynx", level: 36, x: 3590, y: 570, members: [
       { id: "l9", key: "mill-dew-lynx", level: 36, x: 3590, y: 570 },
@@ -2386,8 +2386,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s20", key: "mill-mill-fist", level: 36, x: 3590, y: 1090, members: [
       { id: "l23", key: "mill-mill-fist", level: 36, x: 3590, y: 1090 },
     ] },
-    { id: "s21", key: "mill-wind-kite", level: 34, x: 3870, y: 1430, members: [
-      { id: "l24", key: "mill-wind-kite", level: 34, x: 3870, y: 1430 },
+    { id: "s21", key: "mill-wind-kite", level: 34, x: 3730, y: 930, members: [
+      { id: "l24", key: "mill-wind-kite", level: 34, x: 3730, y: 930 },
     ] },
     { id: "s22", key: "mill-wind-kite", level: 33, x: 3890, y: 1050, members: [
       { id: "l25", key: "mill-wind-kite", level: 33, x: 3890, y: 1050 },
@@ -2398,8 +2398,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s24", key: "mill-wind-kite", level: 34, x: 4410, y: 1410, members: [
       { id: "l27", key: "mill-wind-kite", level: 34, x: 4410, y: 1410 },
     ] },
-    { id: "s25", key: "mill-flour-mimic", level: 31, x: 370, y: 1870, members: [
-      { id: "l28", key: "mill-flour-mimic", level: 31, x: 370, y: 1870 },
+    { id: "s25", key: "mill-flour-mimic", level: 31, x: 750, y: 2290, members: [
+      { id: "l28", key: "mill-flour-mimic", level: 31, x: 750, y: 2290 },
     ] },
     { id: "s26", key: "mill-flour-mimic", level: 31, x: 370, y: 2050, members: [
       { id: "l29", key: "mill-flour-mimic", level: 31, x: 350, y: 2110 },
@@ -2469,11 +2469,11 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l55", key: "mill-flour-mimic", level: 31, x: 1350, y: 2410 },
       { id: "l56", key: "mill-flour-mimic", level: 31, x: 1350, y: 2270 },
     ] },
-    { id: "s46", key: "mill-flour-mimic", level: 32, x: 1590, y: 2330, members: [
-      { id: "l57", key: "mill-flour-mimic", level: 32, x: 1590, y: 2330 },
+    { id: "s46", key: "mill-flour-mimic", level: 32, x: 1670, y: 2190, members: [
+      { id: "l57", key: "mill-flour-mimic", level: 32, x: 1670, y: 2190 },
     ] },
-    { id: "s47", key: "mill-shale-gecko", level: 32, x: 1830, y: 2430, members: [
-      { id: "l58", key: "mill-shale-gecko", level: 32, x: 1830, y: 2430 },
+    { id: "s47", key: "mill-shale-gecko", level: 32, x: 1290, y: 2070, members: [
+      { id: "l58", key: "mill-shale-gecko", level: 32, x: 1290, y: 2070 },
     ] },
     { id: "s48", key: "mill-mill-fist", level: 36, x: 2190, y: 2180, members: [
       { id: "l59", key: "mill-mill-fist", level: 36, x: 2190, y: 2250 },
@@ -2638,9 +2638,9 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s45", key: "slate-pangolin", level: 15, x: 2600, y: 2140, members: [
       { id: "l54", key: "slate-pangolin", level: 15, x: 2600, y: 2140 },
     ] },
-    { id: "s46", key: "slate-pangolin", level: 15, x: 2850, y: 1980, members: [
-      { id: "l55", key: "slate-pangolin", level: 15, x: 2780, y: 1980 },
-      { id: "l56", key: "slate-pangolin", level: 15, x: 2920, y: 1980 },
+    { id: "s46", key: "slate-pangolin", level: 15, x: 2330, y: 2380, members: [
+      { id: "l55", key: "slate-pangolin", level: 15, x: 2260, y: 2380 },
+      { id: "l56", key: "slate-pangolin", level: 15, x: 2400, y: 2380 },
     ] },
     { id: "s47", key: "log-grub", level: 13, x: 3280, y: 1980, members: [
       { id: "l57", key: "log-grub", level: 13, x: 3280, y: 1980 },
@@ -2864,13 +2864,13 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s116", key: "thorn-chestnut", level: 11, x: 5440, y: 3200, members: [
       { id: "l138", key: "thorn-chestnut", level: 11, x: 5440, y: 3200 },
     ] },
-    { id: "s117", key: "thorn-chestnut", level: 11, x: 5510, y: 3000, members: [
-      { id: "l139", key: "thorn-chestnut", level: 11, x: 5580, y: 3000 },
-      { id: "l140", key: "thorn-chestnut", level: 11, x: 5440, y: 3000 },
+    { id: "s117", key: "thorn-chestnut", level: 11, x: 5310, y: 3060, members: [
+      { id: "l139", key: "thorn-chestnut", level: 11, x: 5380, y: 3060 },
+      { id: "l140", key: "thorn-chestnut", level: 11, x: 5240, y: 3060 },
     ] },
-    { id: "s118", key: "thorn-chestnut", level: 11, x: 5800, y: 3190, members: [
-      { id: "l141", key: "thorn-chestnut", level: 11, x: 5800, y: 3260 },
-      { id: "l142", key: "thorn-chestnut", level: 11, x: 5800, y: 3120 },
+    { id: "s118", key: "thorn-chestnut", level: 11, x: 5860, y: 3310, members: [
+      { id: "l141", key: "thorn-chestnut", level: 11, x: 5860, y: 3380 },
+      { id: "l142", key: "thorn-chestnut", level: 11, x: 5860, y: 3240 },
     ] },
     { id: "s119", key: "thorn-chestnut", level: 11, x: 6420, y: 3280, members: [
       { id: "l143", key: "thorn-chestnut", level: 11, x: 6420, y: 3280 },
@@ -2909,9 +2909,9 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l156", key: "thorn-chestnut", level: 12, x: 4200, y: 3800 },
       { id: "l157", key: "thorn-chestnut", level: 12, x: 4140, y: 3680 },
     ] },
-    { id: "s130", key: "thorn-chestnut", level: 11, x: 5660, y: 3690, members: [
-      { id: "l158", key: "thorn-chestnut", level: 11, x: 5660, y: 3760 },
-      { id: "l159", key: "thorn-chestnut", level: 11, x: 5660, y: 3620 },
+    { id: "s130", key: "thorn-chestnut", level: 11, x: 5440, y: 2230, members: [
+      { id: "l158", key: "thorn-chestnut", level: 11, x: 5440, y: 2300 },
+      { id: "l159", key: "thorn-chestnut", level: 11, x: 5440, y: 2160 },
     ] },
   ],
   // crystal-cavern-01: 69 ตัว (เดี่ยว 45 · คู่ 12) · รวมกับฝูง 57 = 126
@@ -2944,11 +2944,11 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l9", key: "acorn-beetle", level: 8, x: 900, y: 800 },
       { id: "l10", key: "acorn-beetle", level: 8, x: 760, y: 800 },
     ] },
-    { id: "s10", key: "acorn-beetle", level: 8, x: 860, y: 1120, members: [
-      { id: "l11", key: "acorn-beetle", level: 8, x: 860, y: 1120 },
+    { id: "s10", key: "acorn-beetle", level: 8, x: 1280, y: 1420, members: [
+      { id: "l11", key: "acorn-beetle", level: 8, x: 1280, y: 1420 },
     ] },
-    { id: "s11", key: "acorn-beetle", level: 8, x: 1080, y: 980, members: [
-      { id: "l12", key: "acorn-beetle", level: 8, x: 1080, y: 980 },
+    { id: "s11", key: "acorn-beetle", level: 8, x: 1060, y: 920, members: [
+      { id: "l12", key: "acorn-beetle", level: 8, x: 1060, y: 920 },
     ] },
     { id: "s12", key: "pebble-crab", level: 8, x: 1200, y: 1240, members: [
       { id: "l13", key: "pebble-crab", level: 8, x: 1200, y: 1240 },
@@ -3038,23 +3038,23 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s38", key: "pebble-crab", level: 8, x: 2080, y: 2020, members: [
       { id: "l46", key: "pebble-crab", level: 8, x: 2080, y: 2020 },
     ] },
-    { id: "s39", key: "pebble-crab", level: 8, x: 2860, y: 1580, members: [
-      { id: "l47", key: "pebble-crab", level: 8, x: 2860, y: 1580 },
+    { id: "s39", key: "pebble-crab", level: 8, x: 3700, y: 1300, members: [
+      { id: "l47", key: "pebble-crab", level: 8, x: 3700, y: 1300 },
     ] },
-    { id: "s40", key: "thorn-chestnut", level: 10, x: 3080, y: 1600, members: [
-      { id: "l48", key: "thorn-chestnut", level: 10, x: 3080, y: 1600 },
+    { id: "s40", key: "thorn-chestnut", level: 10, x: 2540, y: 560, members: [
+      { id: "l48", key: "thorn-chestnut", level: 10, x: 2540, y: 560 },
     ] },
     { id: "s41", key: "rookie-goblin", level: 10, x: 3340, y: 1620, members: [
       { id: "l49", key: "rookie-goblin", level: 10, x: 3340, y: 1620 },
     ] },
-    { id: "s42", key: "thorn-chestnut", level: 10, x: 3560, y: 1760, members: [
-      { id: "l50", key: "thorn-chestnut", level: 10, x: 3560, y: 1760 },
+    { id: "s42", key: "thorn-chestnut", level: 10, x: 4360, y: 2660, members: [
+      { id: "l50", key: "thorn-chestnut", level: 10, x: 4360, y: 2660 },
     ] },
     { id: "s43", key: "rookie-goblin", level: 10, x: 3660, y: 1500, members: [
       { id: "l51", key: "rookie-goblin", level: 10, x: 3660, y: 1500 },
     ] },
-    { id: "s44", key: "thorn-chestnut", level: 10, x: 3740, y: 1920, members: [
-      { id: "l52", key: "thorn-chestnut", level: 10, x: 3740, y: 1920 },
+    { id: "s44", key: "thorn-chestnut", level: 10, x: 3920, y: 1960, members: [
+      { id: "l52", key: "thorn-chestnut", level: 10, x: 3920, y: 1960 },
     ] },
     { id: "s45", key: "thorn-chestnut", level: 10, x: 4300, y: 2030, members: [
       { id: "l53", key: "thorn-chestnut", level: 10, x: 4300, y: 2100 },
@@ -3089,8 +3089,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s54", key: "thorn-chestnut", level: 10, x: 3580, y: 2540, members: [
       { id: "l65", key: "thorn-chestnut", level: 10, x: 3580, y: 2540 },
     ] },
-    { id: "s55", key: "thorn-chestnut", level: 10, x: 3660, y: 2260, members: [
-      { id: "l66", key: "thorn-chestnut", level: 10, x: 3660, y: 2260 },
+    { id: "s55", key: "thorn-chestnut", level: 10, x: 4840, y: 1280, members: [
+      { id: "l66", key: "thorn-chestnut", level: 10, x: 4840, y: 1280 },
     ] },
     { id: "s56", key: "thorn-chestnut", level: 10, x: 3980, y: 2200, members: [
       { id: "l67", key: "thorn-chestnut", level: 10, x: 3980, y: 2200 },
@@ -3112,8 +3112,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s3", key: "mill-wind-kite", level: 35, x: 1560, y: 330, members: [
       { id: "l4", key: "mill-wind-kite", level: 35, x: 1560, y: 330 },
     ] },
-    { id: "s4", key: "mill-shale-gecko", level: 32, x: 4620, y: 330, members: [
-      { id: "l5", key: "mill-shale-gecko", level: 32, x: 4620, y: 330 },
+    { id: "s4", key: "mill-shale-gecko", level: 32, x: 5360, y: 330, members: [
+      { id: "l5", key: "mill-shale-gecko", level: 32, x: 5360, y: 330 },
     ] },
     { id: "s5", key: "mill-shale-gecko", level: 32, x: 4980, y: 670, members: [
       { id: "l6", key: "mill-shale-gecko", level: 32, x: 4980, y: 670 },
@@ -3175,8 +3175,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s23", key: "mill-shale-gecko", level: 33, x: 3260, y: 1130, members: [
       { id: "l27", key: "mill-shale-gecko", level: 33, x: 3260, y: 1130 },
     ] },
-    { id: "s24", key: "mill-shale-gecko", level: 32, x: 4620, y: 890, members: [
-      { id: "l28", key: "mill-shale-gecko", level: 32, x: 4620, y: 890 },
+    { id: "s24", key: "mill-shale-gecko", level: 32, x: 5420, y: 770, members: [
+      { id: "l28", key: "mill-shale-gecko", level: 32, x: 5420, y: 770 },
     ] },
     { id: "s25", key: "camp-coal-pot", level: 30, x: 5250, y: 950, members: [
       { id: "l29", key: "camp-coal-pot", level: 30, x: 5320, y: 950 },
@@ -3596,14 +3596,14 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s37", key: "grove-birch-whistler", level: 40, x: 5780, y: 790, members: [
       { id: "l42", key: "grove-birch-whistler", level: 40, x: 5780, y: 790 },
     ] },
-    { id: "s38", key: "grove-heartroot-wraith", level: 41, x: 6400, y: 1170, members: [
-      { id: "l43", key: "grove-heartroot-wraith", level: 41, x: 6400, y: 1170 },
+    { id: "s38", key: "grove-heartroot-wraith", level: 41, x: 6340, y: 1270, members: [
+      { id: "l43", key: "grove-heartroot-wraith", level: 41, x: 6340, y: 1270 },
     ] },
     { id: "s39", key: "grove-heartroot-wraith", level: 41, x: 6600, y: 1290, members: [
       { id: "l44", key: "grove-heartroot-wraith", level: 41, x: 6600, y: 1290 },
     ] },
-    { id: "s40", key: "grove-heartroot-wraith", level: 41, x: 6780, y: 1030, members: [
-      { id: "l45", key: "grove-heartroot-wraith", level: 41, x: 6780, y: 1030 },
+    { id: "s40", key: "grove-heartroot-wraith", level: 41, x: 6860, y: 1050, members: [
+      { id: "l45", key: "grove-heartroot-wraith", level: 41, x: 6860, y: 1050 },
     ] },
     { id: "s41", key: "grove-heartroot-wraith", level: 41, x: 7140, y: 1020, members: [
       { id: "l46", key: "grove-heartroot-wraith", level: 41, x: 7140, y: 950 },
@@ -3657,8 +3657,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s55", key: "grove-amber-cleft", level: 38, x: 3860, y: 1830, members: [
       { id: "l67", key: "grove-amber-cleft", level: 38, x: 3860, y: 1830 },
     ] },
-    { id: "s56", key: "grove-amber-cleft", level: 38, x: 4220, y: 1790, members: [
-      { id: "l68", key: "grove-amber-cleft", level: 38, x: 4220, y: 1790 },
+    { id: "s56", key: "grove-amber-cleft", level: 38, x: 4440, y: 2290, members: [
+      { id: "l68", key: "grove-amber-cleft", level: 38, x: 4440, y: 2290 },
     ] },
     { id: "s57", key: "grove-timber-sawyer", level: 39, x: 4560, y: 2110, members: [
       { id: "l69", key: "grove-timber-sawyer", level: 39, x: 4560, y: 2110 },
@@ -3926,11 +3926,11 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
   ],
   // ironwhorl-quarry-01: 159 ตัว (เดี่ยว 99 · คู่ 30) · รวมกับฝูง 131 = 290
   "ironwhorl-quarry-01": [
-    { id: "s1", key: "mill-shale-gecko", level: 32, x: 740, y: 510, members: [
-      { id: "l1", key: "mill-shale-gecko", level: 32, x: 740, y: 510 },
+    { id: "s1", key: "mill-shale-gecko", level: 32, x: 380, y: 630, members: [
+      { id: "l1", key: "mill-shale-gecko", level: 32, x: 380, y: 630 },
     ] },
-    { id: "s2", key: "mill-shale-gecko", level: 32, x: 960, y: 330, members: [
-      { id: "l2", key: "mill-shale-gecko", level: 32, x: 960, y: 330 },
+    { id: "s2", key: "mill-shale-gecko", level: 32, x: 1880, y: 610, members: [
+      { id: "l2", key: "mill-shale-gecko", level: 32, x: 1880, y: 610 },
     ] },
     { id: "s3", key: "mill-shale-gecko", level: 32, x: 1580, y: 350, members: [
       { id: "l3", key: "mill-shale-gecko", level: 32, x: 1580, y: 350 },
@@ -4058,8 +4058,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s41", key: "grove-amber-cleft", level: 37, x: 6080, y: 1350, members: [
       { id: "l50", key: "grove-amber-cleft", level: 37, x: 6080, y: 1350 },
     ] },
-    { id: "s42", key: "grove-timber-sawyer", level: 37, x: 6280, y: 1130, members: [
-      { id: "l51", key: "grove-timber-sawyer", level: 37, x: 6280, y: 1130 },
+    { id: "s42", key: "grove-timber-sawyer", level: 37, x: 5900, y: 1250, members: [
+      { id: "l51", key: "grove-timber-sawyer", level: 37, x: 5900, y: 1250 },
     ] },
     { id: "s43", key: "grove-timber-sawyer", level: 37, x: 6340, y: 1430, members: [
       { id: "l52", key: "grove-timber-sawyer", level: 37, x: 6340, y: 1430 },
@@ -4173,9 +4173,9 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s77", key: "mill-samara-scorpion", level: 34, x: 2300, y: 2830, members: [
       { id: "l93", key: "mill-samara-scorpion", level: 34, x: 2300, y: 2830 },
     ] },
-    { id: "s78", key: "mill-samara-scorpion", level: 34, x: 2590, y: 2870, members: [
-      { id: "l94", key: "mill-samara-scorpion", level: 34, x: 2540, y: 2830 },
-      { id: "l95", key: "mill-samara-scorpion", level: 34, x: 2640, y: 2910 },
+    { id: "s78", key: "mill-samara-scorpion", level: 34, x: 2310, y: 3050, members: [
+      { id: "l94", key: "mill-samara-scorpion", level: 34, x: 2260, y: 3010 },
+      { id: "l95", key: "mill-samara-scorpion", level: 34, x: 2360, y: 3090 },
     ] },
     { id: "s79", key: "mill-samara-scorpion", level: 34, x: 2600, y: 2530, members: [
       { id: "l96", key: "mill-samara-scorpion", level: 34, x: 2600, y: 2530 },
@@ -4245,17 +4245,17 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s98", key: "mill-samara-scorpion", level: 34, x: 2380, y: 3450, members: [
       { id: "l123", key: "mill-samara-scorpion", level: 34, x: 2380, y: 3450 },
     ] },
-    { id: "s99", key: "mill-samara-scorpion", level: 34, x: 2500, y: 3070, members: [
-      { id: "l124", key: "mill-samara-scorpion", level: 34, x: 2500, y: 3070 },
+    { id: "s99", key: "mill-samara-scorpion", level: 34, x: 2500, y: 2890, members: [
+      { id: "l124", key: "mill-samara-scorpion", level: 34, x: 2500, y: 2890 },
     ] },
     { id: "s100", key: "mill-samara-scorpion", level: 34, x: 2780, y: 3490, members: [
       { id: "l125", key: "mill-samara-scorpion", level: 34, x: 2780, y: 3490 },
     ] },
-    { id: "s101", key: "mill-samara-scorpion", level: 34, x: 2900, y: 3150, members: [
-      { id: "l126", key: "mill-samara-scorpion", level: 34, x: 2900, y: 3150 },
+    { id: "s101", key: "mill-samara-scorpion", level: 34, x: 2580, y: 3490, members: [
+      { id: "l126", key: "mill-samara-scorpion", level: 34, x: 2580, y: 3490 },
     ] },
-    { id: "s102", key: "mill-samara-scorpion", level: 34, x: 2940, y: 2910, members: [
-      { id: "l127", key: "mill-samara-scorpion", level: 34, x: 2940, y: 2910 },
+    { id: "s102", key: "mill-samara-scorpion", level: 34, x: 2820, y: 2530, members: [
+      { id: "l127", key: "mill-samara-scorpion", level: 34, x: 2820, y: 2530 },
     ] },
     { id: "s103", key: "mill-samara-scorpion", level: 34, x: 3020, y: 3430, members: [
       { id: "l128", key: "mill-samara-scorpion", level: 34, x: 3020, y: 3430 },
@@ -4358,8 +4358,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s4", key: "stairs-ringtail-civet", level: 16, x: 6100, y: 400, members: [
       { id: "l4", key: "stairs-ringtail-civet", level: 16, x: 6100, y: 400 },
     ] },
-    { id: "s5", key: "stairs-ringtail-civet", level: 16, x: 6840, y: 520, members: [
-      { id: "l5", key: "stairs-ringtail-civet", level: 16, x: 6840, y: 520 },
+    { id: "s5", key: "stairs-ringtail-civet", level: 16, x: 7300, y: 700, members: [
+      { id: "l5", key: "stairs-ringtail-civet", level: 16, x: 7300, y: 700 },
     ] },
     { id: "s6", key: "bank-finskip", level: 14, x: 380, y: 800, members: [
       { id: "l6", key: "bank-finskip", level: 14, x: 380, y: 800 },
@@ -4462,13 +4462,13 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s36", key: "log-grub", level: 14, x: 4340, y: 1660, members: [
       { id: "l44", key: "log-grub", level: 14, x: 4340, y: 1660 },
     ] },
-    { id: "s37", key: "log-grub", level: 14, x: 4870, y: 1780, members: [
-      { id: "l45", key: "log-grub", level: 14, x: 4900, y: 1840 },
-      { id: "l46", key: "log-grub", level: 14, x: 4840, y: 1720 },
+    { id: "s37", key: "log-grub", level: 14, x: 5470, y: 1580, members: [
+      { id: "l45", key: "log-grub", level: 14, x: 5500, y: 1640 },
+      { id: "l46", key: "log-grub", level: 14, x: 5440, y: 1520 },
     ] },
-    { id: "s38", key: "log-grub", level: 14, x: 5170, y: 1980, members: [
-      { id: "l47", key: "log-grub", level: 14, x: 5100, y: 1980 },
-      { id: "l48", key: "log-grub", level: 14, x: 5240, y: 1980 },
+    { id: "s38", key: "log-grub", level: 14, x: 5290, y: 2000, members: [
+      { id: "l47", key: "log-grub", level: 14, x: 5220, y: 2000 },
+      { id: "l48", key: "log-grub", level: 14, x: 5360, y: 2000 },
     ] },
     { id: "s39", key: "log-grub", level: 14, x: 5300, y: 1730, members: [
       { id: "l49", key: "log-grub", level: 14, x: 5300, y: 1800 },
@@ -4959,14 +4959,14 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l92", key: "log-grub", level: 14, x: 3080, y: 2840 },
       { id: "l93", key: "log-grub", level: 14, x: 3080, y: 2700 },
     ] },
-    { id: "s75", key: "log-grub", level: 14, x: 3460, y: 2520, members: [
-      { id: "l94", key: "log-grub", level: 14, x: 3460, y: 2520 },
+    { id: "s75", key: "log-grub", level: 14, x: 3460, y: 2780, members: [
+      { id: "l94", key: "log-grub", level: 14, x: 3460, y: 2780 },
     ] },
     { id: "s76", key: "log-grub", level: 14, x: 3680, y: 2740, members: [
       { id: "l95", key: "log-grub", level: 14, x: 3680, y: 2740 },
     ] },
-    { id: "s77", key: "log-grub", level: 14, x: 3720, y: 2420, members: [
-      { id: "l96", key: "log-grub", level: 14, x: 3720, y: 2420 },
+    { id: "s77", key: "log-grub", level: 14, x: 3880, y: 2400, members: [
+      { id: "l96", key: "log-grub", level: 14, x: 3880, y: 2400 },
     ] },
     { id: "s78", key: "log-grub", level: 14, x: 3920, y: 2600, members: [
       { id: "l97", key: "log-grub", level: 14, x: 3920, y: 2600 },
@@ -5077,9 +5077,9 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s111", key: "longwing-hornet", level: 13, x: 6080, y: 3540, members: [
       { id: "l137", key: "longwing-hornet", level: 13, x: 6080, y: 3540 },
     ] },
-    { id: "s112", key: "longwing-hornet", level: 13, x: 6410, y: 3440, members: [
-      { id: "l138", key: "longwing-hornet", level: 13, x: 6340, y: 3440 },
-      { id: "l139", key: "longwing-hornet", level: 13, x: 6480, y: 3440 },
+    { id: "s112", key: "longwing-hornet", level: 13, x: 5610, y: 3380, members: [
+      { id: "l138", key: "longwing-hornet", level: 13, x: 5540, y: 3380 },
+      { id: "l139", key: "longwing-hornet", level: 13, x: 5680, y: 3380 },
     ] },
     { id: "s113", key: "longwing-hornet", level: 13, x: 6640, y: 3120, members: [
       { id: "l140", key: "longwing-hornet", level: 13, x: 6640, y: 3120 },
@@ -5186,8 +5186,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
   ],
   // pollen-bells-01: 134 ตัว (เดี่ยว 82 · คู่ 26) · รวมกับฝูง 109 = 243
   "pollen-bells-01": [
-    { id: "s1", key: "acorn-beetle", level: 8, x: 500, y: 690, members: [
-      { id: "l1", key: "acorn-beetle", level: 8, x: 500, y: 690 },
+    { id: "s1", key: "acorn-beetle", level: 8, x: 580, y: 650, members: [
+      { id: "l1", key: "acorn-beetle", level: 8, x: 580, y: 650 },
     ] },
     { id: "s2", key: "acorn-beetle", level: 8, x: 740, y: 530, members: [
       { id: "l2", key: "acorn-beetle", level: 8, x: 740, y: 530 },
@@ -5244,8 +5244,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s18", key: "rookie-goblin", level: 12, x: 5500, y: 330, members: [
       { id: "l22", key: "rookie-goblin", level: 12, x: 5500, y: 330 },
     ] },
-    { id: "s19", key: "acorn-beetle", level: 8, x: 380, y: 930, members: [
-      { id: "l23", key: "acorn-beetle", level: 8, x: 380, y: 930 },
+    { id: "s19", key: "acorn-beetle", level: 8, x: 780, y: 330, members: [
+      { id: "l23", key: "acorn-beetle", level: 8, x: 780, y: 330 },
     ] },
     { id: "s20", key: "acorn-beetle", level: 8, x: 380, y: 1350, members: [
       { id: "l24", key: "acorn-beetle", level: 8, x: 380, y: 1350 },
@@ -5316,15 +5316,15 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l49", key: "rookie-goblin", level: 12, x: 5040, y: 1330 },
       { id: "l50", key: "rookie-goblin", level: 12, x: 4980, y: 1210 },
     ] },
-    { id: "s41", key: "longwing-hornet", level: 12, x: 5080, y: 730, members: [
-      { id: "l51", key: "longwing-hornet", level: 12, x: 5080, y: 730 },
+    { id: "s41", key: "longwing-hornet", level: 12, x: 5540, y: 1010, members: [
+      { id: "l51", key: "longwing-hornet", level: 12, x: 5540, y: 1010 },
     ] },
-    { id: "s42", key: "rookie-goblin", level: 12, x: 5120, y: 970, members: [
-      { id: "l52", key: "rookie-goblin", level: 12, x: 5120, y: 970 },
+    { id: "s42", key: "rookie-goblin", level: 12, x: 4800, y: 1290, members: [
+      { id: "l52", key: "rookie-goblin", level: 12, x: 4800, y: 1290 },
     ] },
-    { id: "s43", key: "rookie-goblin", level: 12, x: 5390, y: 830, members: [
-      { id: "l53", key: "rookie-goblin", level: 12, x: 5460, y: 830 },
-      { id: "l54", key: "rookie-goblin", level: 12, x: 5320, y: 830 },
+    { id: "s43", key: "rookie-goblin", level: 12, x: 4030, y: 330, members: [
+      { id: "l53", key: "rookie-goblin", level: 12, x: 4100, y: 330 },
+      { id: "l54", key: "rookie-goblin", level: 12, x: 3960, y: 330 },
     ] },
     { id: "s44", key: "rookie-goblin", level: 12, x: 5600, y: 1210, members: [
       { id: "l55", key: "rookie-goblin", level: 12, x: 5600, y: 1210 },
@@ -5355,12 +5355,12 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l64", key: "bank-finskip", level: 12, x: 1900, y: 2090 },
       { id: "l65", key: "bank-finskip", level: 12, x: 1760, y: 2090 },
     ] },
-    { id: "s53", key: "bank-finskip", level: 12, x: 2100, y: 1690, members: [
-      { id: "l66", key: "bank-finskip", level: 12, x: 2100, y: 1690 },
+    { id: "s53", key: "bank-finskip", level: 12, x: 2480, y: 1870, members: [
+      { id: "l66", key: "bank-finskip", level: 12, x: 2480, y: 1870 },
     ] },
-    { id: "s54", key: "thorn-chestnut", level: 10, x: 2280, y: 1920, members: [
-      { id: "l67", key: "thorn-chestnut", level: 10, x: 2280, y: 1990 },
-      { id: "l68", key: "thorn-chestnut", level: 10, x: 2280, y: 1850 },
+    { id: "s54", key: "thorn-chestnut", level: 10, x: 2380, y: 2340, members: [
+      { id: "l67", key: "thorn-chestnut", level: 10, x: 2380, y: 2410 },
+      { id: "l68", key: "thorn-chestnut", level: 10, x: 2380, y: 2270 },
     ] },
     { id: "s55", key: "bank-finskip", level: 12, x: 2460, y: 2150, members: [
       { id: "l69", key: "bank-finskip", level: 12, x: 2460, y: 2150 },
@@ -5849,8 +5849,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l115", key: "grove-timber-sawyer", level: 39, x: 2760, y: 3880 },
       { id: "l116", key: "grove-timber-sawyer", level: 39, x: 2620, y: 3880 },
     ] },
-    { id: "s98", key: "grove-timber-sawyer", level: 39, x: 3360, y: 3620, members: [
-      { id: "l117", key: "grove-timber-sawyer", level: 39, x: 3360, y: 3620 },
+    { id: "s98", key: "grove-timber-sawyer", level: 39, x: 3220, y: 2480, members: [
+      { id: "l117", key: "grove-timber-sawyer", level: 39, x: 3220, y: 2480 },
     ] },
     { id: "s99", key: "grove-timber-sawyer", level: 39, x: 3440, y: 4290, members: [
       { id: "l118", key: "grove-timber-sawyer", level: 39, x: 3380, y: 4320 },
@@ -5973,8 +5973,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s7", key: "mill-dew-lynx", level: 35, x: 3360, y: 480, members: [
       { id: "l7", key: "mill-dew-lynx", level: 35, x: 3360, y: 480 },
     ] },
-    { id: "s8", key: "grove-goldfish-bell", level: 37, x: 4200, y: 480, members: [
-      { id: "l8", key: "grove-goldfish-bell", level: 37, x: 4200, y: 480 },
+    { id: "s8", key: "grove-goldfish-bell", level: 37, x: 3280, y: 660, members: [
+      { id: "l8", key: "grove-goldfish-bell", level: 37, x: 3280, y: 660 },
     ] },
     { id: "s9", key: "grove-goldfish-bell", level: 37, x: 4620, y: 460, members: [
       { id: "l9", key: "grove-goldfish-bell", level: 37, x: 4620, y: 460 },
@@ -5985,11 +5985,11 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s11", key: "grove-goldfish-bell", level: 37, x: 5500, y: 640, members: [
       { id: "l11", key: "grove-goldfish-bell", level: 37, x: 5500, y: 640 },
     ] },
-    { id: "s12", key: "grove-amber-cleft", level: 39, x: 5780, y: 620, members: [
-      { id: "l12", key: "grove-amber-cleft", level: 39, x: 5780, y: 620 },
+    { id: "s12", key: "grove-amber-cleft", level: 39, x: 5780, y: 380, members: [
+      { id: "l12", key: "grove-amber-cleft", level: 39, x: 5780, y: 380 },
     ] },
-    { id: "s13", key: "grove-goldfish-bell", level: 37, x: 6040, y: 620, members: [
-      { id: "l13", key: "grove-goldfish-bell", level: 37, x: 6040, y: 620 },
+    { id: "s13", key: "grove-goldfish-bell", level: 37, x: 6320, y: 400, members: [
+      { id: "l13", key: "grove-goldfish-bell", level: 37, x: 6320, y: 400 },
     ] },
     { id: "s14", key: "grove-amber-cleft", level: 38, x: 6560, y: 380, members: [
       { id: "l14", key: "grove-amber-cleft", level: 38, x: 6560, y: 380 },
@@ -5998,9 +5998,9 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l15", key: "grove-amber-cleft", level: 38, x: 6640, y: 640 },
       { id: "l16", key: "grove-amber-cleft", level: 38, x: 6640, y: 500 },
     ] },
-    { id: "s16", key: "mill-wind-kite", level: 34, x: 480, y: 930, members: [
-      { id: "l17", key: "mill-wind-kite", level: 34, x: 480, y: 1000 },
-      { id: "l18", key: "mill-wind-kite", level: 34, x: 480, y: 860 },
+    { id: "s16", key: "mill-wind-kite", level: 34, x: 1080, y: 2370, members: [
+      { id: "l17", key: "mill-wind-kite", level: 34, x: 1080, y: 2440 },
+      { id: "l18", key: "mill-wind-kite", level: 34, x: 1080, y: 2300 },
     ] },
     { id: "s17", key: "mill-wind-kite", level: 35, x: 560, y: 1220, members: [
       { id: "l19", key: "mill-wind-kite", level: 35, x: 560, y: 1220 },
@@ -6047,8 +6047,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s30", key: "grove-goldfish-bell", level: 37, x: 5420, y: 860, members: [
       { id: "l35", key: "grove-goldfish-bell", level: 37, x: 5420, y: 860 },
     ] },
-    { id: "s31", key: "grove-amber-cleft", level: 38, x: 6060, y: 860, members: [
-      { id: "l36", key: "grove-amber-cleft", level: 38, x: 6060, y: 860 },
+    { id: "s31", key: "grove-amber-cleft", level: 38, x: 6460, y: 1580, members: [
+      { id: "l36", key: "grove-amber-cleft", level: 38, x: 6460, y: 1580 },
     ] },
     { id: "s32", key: "grove-amber-cleft", level: 38, x: 6240, y: 1260, members: [
       { id: "l37", key: "grove-amber-cleft", level: 38, x: 6240, y: 1260 },
@@ -6351,8 +6351,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l8", key: "maple-fang", level: 16, x: 4280, y: 460 },
       { id: "l9", key: "maple-fang", level: 16, x: 4140, y: 460 },
     ] },
-    { id: "s9", key: "maple-fang", level: 16, x: 4720, y: 580, members: [
-      { id: "l10", key: "maple-fang", level: 16, x: 4720, y: 580 },
+    { id: "s9", key: "maple-fang", level: 16, x: 5140, y: 1380, members: [
+      { id: "l10", key: "maple-fang", level: 16, x: 5140, y: 1380 },
     ] },
     { id: "s10", key: "slate-pangolin", level: 15, x: 6020, y: 480, members: [
       { id: "l11", key: "slate-pangolin", level: 15, x: 6020, y: 480 },
@@ -6501,8 +6501,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s54", key: "log-grub", level: 14, x: 5620, y: 1480, members: [
       { id: "l67", key: "log-grub", level: 14, x: 5620, y: 1480 },
     ] },
-    { id: "s55", key: "log-grub", level: 14, x: 6060, y: 1600, members: [
-      { id: "l68", key: "log-grub", level: 14, x: 6060, y: 1600 },
+    { id: "s55", key: "log-grub", level: 14, x: 5660, y: 2320, members: [
+      { id: "l68", key: "log-grub", level: 14, x: 5660, y: 2320 },
     ] },
     { id: "s56", key: "log-grub", level: 14, x: 6680, y: 2080, members: [
       { id: "l69", key: "log-grub", level: 14, x: 6680, y: 2080 },
@@ -6724,11 +6724,11 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s6", key: "camp-provision-rat", level: 27, x: 3070, y: 460, members: [
       { id: "l7", key: "camp-provision-rat", level: 27, x: 3070, y: 460 },
     ] },
-    { id: "s7", key: "camp-provision-rat", level: 28, x: 3950, y: 300, members: [
-      { id: "l8", key: "camp-provision-rat", level: 28, x: 3950, y: 300 },
+    { id: "s7", key: "camp-provision-rat", level: 28, x: 4050, y: 300, members: [
+      { id: "l8", key: "camp-provision-rat", level: 28, x: 4050, y: 300 },
     ] },
-    { id: "s8", key: "camp-provision-rat", level: 28, x: 4030, y: 660, members: [
-      { id: "l9", key: "camp-provision-rat", level: 28, x: 4030, y: 660 },
+    { id: "s8", key: "camp-provision-rat", level: 28, x: 4110, y: 680, members: [
+      { id: "l9", key: "camp-provision-rat", level: 28, x: 4110, y: 680 },
     ] },
     { id: "s9", key: "camp-provision-rat", level: 28, x: 4250, y: 540, members: [
       { id: "l10", key: "camp-provision-rat", level: 28, x: 4250, y: 540 },
@@ -6767,8 +6767,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s20", key: "camp-gale-wheel", level: 29, x: 810, y: 800, members: [
       { id: "l22", key: "camp-gale-wheel", level: 29, x: 810, y: 800 },
     ] },
-    { id: "s21", key: "camp-gale-wheel", level: 29, x: 1230, y: 820, members: [
-      { id: "l23", key: "camp-gale-wheel", level: 29, x: 1230, y: 820 },
+    { id: "s21", key: "camp-gale-wheel", level: 29, x: 1610, y: 560, members: [
+      { id: "l23", key: "camp-gale-wheel", level: 29, x: 1610, y: 560 },
     ] },
     { id: "s22", key: "camp-gale-wheel", level: 30, x: 1310, y: 1330, members: [
       { id: "l24", key: "camp-gale-wheel", level: 30, x: 1310, y: 1400 },
@@ -6828,14 +6828,14 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s39", key: "mill-shale-gecko", level: 31, x: 5490, y: 720, members: [
       { id: "l45", key: "mill-shale-gecko", level: 31, x: 5490, y: 720 },
     ] },
-    { id: "s40", key: "mill-shale-gecko", level: 31, x: 5870, y: 1040, members: [
-      { id: "l46", key: "mill-shale-gecko", level: 31, x: 5870, y: 1040 },
+    { id: "s40", key: "mill-shale-gecko", level: 31, x: 5750, y: 1060, members: [
+      { id: "l46", key: "mill-shale-gecko", level: 31, x: 5750, y: 1060 },
     ] },
-    { id: "s41", key: "mill-shale-gecko", level: 31, x: 6210, y: 1080, members: [
-      { id: "l47", key: "mill-shale-gecko", level: 31, x: 6210, y: 1080 },
+    { id: "s41", key: "mill-shale-gecko", level: 31, x: 6210, y: 1340, members: [
+      { id: "l47", key: "mill-shale-gecko", level: 31, x: 6210, y: 1340 },
     ] },
-    { id: "s42", key: "mill-shale-gecko", level: 31, x: 6310, y: 760, members: [
-      { id: "l48", key: "mill-shale-gecko", level: 31, x: 6310, y: 760 },
+    { id: "s42", key: "mill-shale-gecko", level: 31, x: 6750, y: 1040, members: [
+      { id: "l48", key: "mill-shale-gecko", level: 31, x: 6750, y: 1040 },
     ] },
     { id: "s43", key: "mill-shale-gecko", level: 32, x: 6430, y: 1340, members: [
       { id: "l49", key: "mill-shale-gecko", level: 32, x: 6430, y: 1340 },
@@ -7189,8 +7189,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s9", key: "stairs-gale-hawk", level: 18, x: 6800, y: 540, members: [
       { id: "l10", key: "stairs-gale-hawk", level: 18, x: 6800, y: 540 },
     ] },
-    { id: "s10", key: "stairs-gale-hawk", level: 18, x: 7140, y: 540, members: [
-      { id: "l11", key: "stairs-gale-hawk", level: 18, x: 7140, y: 540 },
+    { id: "s10", key: "stairs-gale-hawk", level: 18, x: 6640, y: 920, members: [
+      { id: "l11", key: "stairs-gale-hawk", level: 18, x: 6640, y: 920 },
     ] },
     { id: "s11", key: "stairs-gale-hawk", level: 18, x: 7890, y: 540, members: [
       { id: "l12", key: "stairs-gale-hawk", level: 18, x: 7820, y: 540 },
@@ -7876,8 +7876,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l14", key: "log-grub", level: 14, x: 6040, y: 670 },
       { id: "l15", key: "log-grub", level: 14, x: 6040, y: 530 },
     ] },
-    { id: "s13", key: "rookie-goblin", level: 12, x: 380, y: 1070, members: [
-      { id: "l16", key: "rookie-goblin", level: 12, x: 380, y: 1070 },
+    { id: "s13", key: "rookie-goblin", level: 12, x: 380, y: 1190, members: [
+      { id: "l16", key: "rookie-goblin", level: 12, x: 380, y: 1190 },
     ] },
     { id: "s14", key: "rookie-goblin", level: 12, x: 380, y: 1410, members: [
       { id: "l17", key: "rookie-goblin", level: 12, x: 380, y: 1410 },
@@ -7971,8 +7971,8 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
     { id: "s42", key: "rookie-goblin", level: 12, x: 1380, y: 1590, members: [
       { id: "l50", key: "rookie-goblin", level: 12, x: 1380, y: 1590 },
     ] },
-    { id: "s43", key: "slate-pangolin", level: 14, x: 1980, y: 1830, members: [
-      { id: "l51", key: "slate-pangolin", level: 14, x: 1980, y: 1830 },
+    { id: "s43", key: "slate-pangolin", level: 14, x: 2260, y: 1690, members: [
+      { id: "l51", key: "slate-pangolin", level: 14, x: 2260, y: 1690 },
     ] },
     { id: "s44", key: "longwing-hornet", level: 12, x: 2270, y: 1930, members: [
       { id: "l52", key: "longwing-hornet", level: 12, x: 2340, y: 1930 },
@@ -8021,19 +8021,19 @@ export const FIELD_LOOSE: Readonly<Record<string, readonly Pack[]>> = {
       { id: "l69", key: "rookie-goblin", level: 11, x: 1280, y: 2930 },
       { id: "l70", key: "rookie-goblin", level: 11, x: 1280, y: 2790 },
     ] },
-    { id: "s58", key: "rookie-goblin", level: 11, x: 1420, y: 2570, members: [
-      { id: "l71", key: "rookie-goblin", level: 11, x: 1420, y: 2570 },
+    { id: "s58", key: "rookie-goblin", level: 11, x: 1380, y: 2590, members: [
+      { id: "l71", key: "rookie-goblin", level: 11, x: 1380, y: 2590 },
     ] },
     { id: "s59", key: "rookie-goblin", level: 11, x: 1620, y: 2790, members: [
       { id: "l72", key: "rookie-goblin", level: 11, x: 1620, y: 2790 },
     ] },
-    { id: "s60", key: "thorn-chestnut", level: 10, x: 1850, y: 2730, members: [
-      { id: "l73", key: "thorn-chestnut", level: 10, x: 1880, y: 2790 },
-      { id: "l74", key: "thorn-chestnut", level: 10, x: 1820, y: 2670 },
+    { id: "s60", key: "thorn-chestnut", level: 10, x: 1670, y: 3050, members: [
+      { id: "l73", key: "thorn-chestnut", level: 10, x: 1700, y: 3110 },
+      { id: "l74", key: "thorn-chestnut", level: 10, x: 1640, y: 2990 },
     ] },
-    { id: "s61", key: "rookie-goblin", level: 11, x: 1950, y: 2190, members: [
-      { id: "l75", key: "rookie-goblin", level: 11, x: 1920, y: 2250 },
-      { id: "l76", key: "rookie-goblin", level: 11, x: 1980, y: 2130 },
+    { id: "s61", key: "rookie-goblin", level: 11, x: 1970, y: 2050, members: [
+      { id: "l75", key: "rookie-goblin", level: 11, x: 1940, y: 2110 },
+      { id: "l76", key: "rookie-goblin", level: 11, x: 2000, y: 1990 },
     ] },
     { id: "s62", key: "longwing-hornet", level: 12, x: 2240, y: 2190, members: [
       { id: "l77", key: "longwing-hornet", level: 12, x: 2240, y: 2190 },
