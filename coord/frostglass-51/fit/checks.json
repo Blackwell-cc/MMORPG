@@ -1,0 +1,216 @@
+{
+  "bindings": [
+    {
+      "name": "หมวกแผงคอเกล็ดน้ำแข็ง",
+      "role": "Warrior",
+      "slot": "head",
+      "itemTypeId": "draft-fg-0",
+      "alias": "iq-warrior-0"
+    },
+    {
+      "name": "เกราะราชสีห์คู่",
+      "role": "Warrior",
+      "slot": "body",
+      "itemTypeId": "draft-fg-1",
+      "alias": "iq-warrior-1"
+    },
+    {
+      "name": "สนับขาผลึกหิมะ",
+      "role": "Warrior",
+      "slot": "legs",
+      "itemTypeId": "draft-fg-2",
+      "alias": "iq-warrior-2"
+    },
+    {
+      "name": "ดาบเขี้ยวหิมะ",
+      "role": "Warrior",
+      "slot": "right-hand",
+      "itemTypeId": "draft-fg-3",
+      "alias": "iq-warrior-3"
+    },
+    {
+      "name": "โล่ราชสีห์เหมันต์",
+      "role": "Warrior",
+      "slot": "left-hand",
+      "itemTypeId": "draft-fg-4",
+      "alias": "iq-warrior-4"
+    }
+  ],
+  "probes": [
+    {
+      "floor": [
+        495,
+        495
+      ],
+      "actor": "Warrior   /   ชาย",
+      "chin": 272,
+      "mixedChin": 272,
+      "otherCollar": 0,
+      "eyes": 0,
+      "hatPixels": 18437,
+      "bare": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ]
+    },
+    {
+      "floor": [
+        495,
+        495
+      ],
+      "actor": "Warrior   /   หญิง",
+      "chin": 271,
+      "mixedChin": 271,
+      "otherCollar": 0,
+      "eyes": 0,
+      "hatPixels": 18437,
+      "bare": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ]
+    },
+    {
+      "floor": [
+        495,
+        495
+      ],
+      "actor": "Warrior   /   ชาย  07",
+      "chin": 272,
+      "mixedChin": 272,
+      "otherCollar": 0,
+      "eyes": 0,
+      "hatPixels": 18432,
+      "bare": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ]
+    },
+    {
+      "floor": [
+        495,
+        495
+      ],
+      "actor": "Warrior   /   หญิง  03",
+      "chin": 271,
+      "mixedChin": 271,
+      "otherCollar": 0,
+      "eyes": 0,
+      "hatPixels": 18421,
+      "bare": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "job": "warrior",
+      "style": "M01:3:0",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "warrior",
+      "style": "F01:3:0",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "warrior",
+      "style": "M07:2:2",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "warrior",
+      "style": "F03:1:1",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    }
+  ],
+  "errors": []
+}
