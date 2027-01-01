@@ -16,7 +16,7 @@ const fangCuts={
  veiled:'M114 0H545V246L429 246L420 254L411 264L404 249L381 269L336 265L331 272L310 246L267 214L241 212H130Z',
  hair:'M114 0H545V244L431 247L422 210L408 219L402 230L389 221Q349 232 319 220L305 221L302 229Q274 224 267 214L247 211H130Z',
  mask:'M305 229Q308 215 323 224Q362 238 392 222L405 225Q420 217 424 230Q429 250 411 263L404 248L379 267Q351 269 336 257L332 272L323 252Q305 241 305 229Z',
- mantle:'M108 327H218L208 347L186 397L187 419L202 439L224 470L231 482L214 511L201 500L203 527H107Z',
+ mantle:'M108 327H218L208 347L184 397L183 422L193 445L201 475L211 489L214 511L201 500L203 527H107Z',
  curl:'M427 258H550V405L486 396L467 373L460 355L460 338L427 324Z',
  serpent:'M136 266L176 223Q224 202 270 216Q332 229 340 294L324 286L338 309L310 304L278 302L249 309L205 319L142 322Z',
  vest:'M322 253L379 262L407 271L390 282L416 303L386 315L378 354L390 378L421 408L400 406L378 417L361 391L325 439L301 464L264 445L245 414L250 397L266 364L277 332L292 302L327 299Z',
@@ -70,7 +70,7 @@ function tailsF(c,r,k){
    if(k.cape==='wine')return c.drawImage(art.partsAtlas,465,44,325,370,-134,-19,186,208)
    const {p,g}=brush(c)
    p('M-37 43Q28 1 101 42L121 83L70 145Q38 179 -48 155L-60 177L-78 121Z',g(-43,45,34,163,'#632c58','#210f27','#43203b'),'#221422',3)
-   p('M-29 20Q-73 21 -91 56L-112 119Q-70 81 -72 148L-36 144L4 64L16 25Z',g(-67,43,-42,133,'#6e315a','#411c3b','#27132c'),'#281225',2)
+   p('M-29 20Q-73 21 -91 56L-112 119Q-70 81 -72 153L-36 144L4 64L16 25Z',g(-67,43,-42,133,'#6e315a','#411c3b','#27132c'),'#281225',2)
    attach(c,'mantle',282,287)
    c.translate(85,46);c.rotate((r.fold-r.breeze)*RAD)
    p('M-43 -13Q-9 -27 47 5L76 31Q41 56 -13 31L-54 21Z',g(-13,-17,0,42,'#35192c','#824471','#47213f'),'#291624',3)
@@ -120,17 +120,26 @@ function gripF(c,r,key,k){
  const near=key==='right',b=r[key]
  if(k[key]==='venom'){
    joint(c,b.hand,()=>{
-     c.rotate((near?98:96)*r.grip*RAD)
+     const angle=r.blade?r.blade[key]-64-b.hand.a:(near?98:96)*r.grip
+     c.rotate(angle*RAD)
      const {p}=brush(c)
      p('M-5 -10L12 17',null,'#2a1621',10)
      attach(c,'fang',219,405)
      p('M43 88L47 95',null,'#482624',2.6)
      c.translate(47,93);c.rotate(-r.grip*96*RAD)
-     attach(c,'poison',280,528)
+     if(!r.dry)attach(c,'poison',280,528)
    })
  }
- if(k.gloves!=='fang')return hand(c,art,r,key,k)
- if(k[key]==='dagger')hand(c,{...art,layers:{hand(){}}},r,key,k)
+ // The class 1 knives have a different resting angle. Reorient just the
+ // attachment when testing that loadout on the new attack.
+ if(r.blade&&k[key]==='dagger'){
+   const wrist={...b.hand,a:r.blade[key]-(near?50:117)}
+   hand(c,{...art,layers:{hand(){}}},{...r,[key]:{...b,hand:wrist}},key,k)
+   if(k.gloves!=='fang')return hand(c,art,r,key,{...k,[key]:'none'})
+ }else{
+   if(k.gloves!=='fang')return hand(c,art,r,key,k)
+   if(k[key]==='dagger')hand(c,{...art,layers:{hand(){}}},r,key,k)
+ }
  joint(c,b.hand,()=>{
    const {p,g}=brush(c)
    p('M-18 -8Q-10 -23 9 -16Q22 -10 18 10Q15 21 -5 18Q-18 17 -18 -8Z',g(0,-16,0,20,'#51373a','#30202e'),'#24191d',3)
@@ -159,7 +168,7 @@ function legF(c,b,near,k,r){
    p('M-23 0L24 -2L24 31Q31 57 15 70L-21 70L-24 33Z',g(-23,2,23,4,'#221621','#503745','#251623'),'#1c131d',3)
  },-90)
  joint(c,b.ankle,()=>{
-   if(near&&!r.moving){
+   if(near&&!r.moving&&!(r.blade&&b.ankle.a>4)){
      const {p,g}=brush(c)
      p('M-37 -6Q-20 -50 17 -30Q39 -17 36 7L-35 13Z',g(-23,-27,19,2,'#563a43','#2c1921'),'#22131c',3)
      p('M-31 -15Q-8 -42 25 -17',null,'#e2a955',6)
@@ -184,20 +193,23 @@ function renderF(c,who,k,r,x,y,size,facing,joints=false){
  c.drawImage(art.shadow,(r.shadowX||0)-171,-34,355,69)
  tailsF(c,r,k)
  sleeveF(c,r,'left',k)
- if(r.moving)gripF(c,r,'left',k)
+ if(r.moving||r.tucked)gripF(c,r,'left',k)
  joint(c,r.root,()=>brush(c).p('M-47 -9Q-3 -23 44 -11L43 13L13 37L-9 36L-47 21Z','#31202b','#20141c',3))
  legF(c,r.far,false,k,r)
  legF(c,r.near,true,k,r)
  joint(c,r.neck,()=>brush(c).p('M-21 -14 Q-3 -20 19 -11 L22 20 Q2 31 -22 16Z','#d8a18a','#35222a',2.5))
  bodyF(c,r,k)
- if(!r.moving)gripF(c,r,'left',k)
- sleeveF(c,r,'right',k)
+ if(!r.moving&&!r.tucked)gripF(c,r,'left',k)
+ const raised=r.shoulderTravel>24
+ if(!raised)sleeveF(c,r,'right',k)
  if(k.body==='assassin')joint(c,r.chest,()=>detail(c,art,'scarf',566,918,.335,.325))
  joint(c,r.neck,()=>faceF(c,r,who,k))
  if(k.body==='fang')joint(c,r.chest,()=>{
-   c.translate(-49,-85);c.rotate(r.fold*.006)
+   const turn=r.shoulderTravel||0
+   c.translate(-49+turn*.48,-85+.16*turn);c.rotate(r.fold*.006)
    attach(c,'serpent',263,291)
  })
+ if(raised)sleeveF(c,r,'right',k)
  gripF(c,r,'right',k)
  if(joints)guide(c,r)
  c.restore()
