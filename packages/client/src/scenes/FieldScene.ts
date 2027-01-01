@@ -2609,7 +2609,8 @@ export class FieldScene extends Phaser.Scene {
     if (!def || def.kind === "passive") return "สกิลติดตัวทำงานอัตโนมัติ";
     // (G11.97) ในประลองใช้ได้ทุกท่า ทั้งในทุ่งและในเมือง · รักษาและโล่ลงตัวเองเท่านั้น
     const duel = !!this.rivalId;
-    if (this.town && !duel) return "เวทของ Cleric ใช้ได้ในทุ่งล่าเท่านั้น";
+    // (G10.92) ท่าโจมตีใช้กับหุ่นวัดดาเมจในเมืองได้เหมือนทุกอาชีพ (เควสพลังแห่งอาชีพ) · ท่ารักษาและโล่ใช้ในทุ่ง
+    if (this.town && !duel && (!this.atDummy || clericSupports.includes(clericKeyOf(id)))) return clericSupports.includes(clericKeyOf(id)) ? "ท่ารักษาและโล่ใช้ได้ในทุ่งล่าเท่านั้น" : "ใช้เวทโจมตีได้ในทุ่งล่า หรือใกล้หุ่นวัดดาเมจในเมือง";
     if (!this.knownSkillRanks?.[id]) return "ต้องเรียนสกิลนี้ก่อน";
     const me = this.selfPos();
     if (!me || !this.isMage541() || this.selfPose.kind !== "alive" || this.link.status !== "connected" || this.transferTo) return "ยังร่ายเวทไม่ได้ในตอนนี้";
@@ -3274,7 +3275,8 @@ export class FieldScene extends Phaser.Scene {
     this.questNav.settle();
     this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
     // (คลัง N10) คุยกับเจ้าหน้าที่คลัง: เซิร์ฟเวอร์ส่งของในคลังมาด้วย → เปิดหน้าต่างคลัง
-    if(e.storageIntro){if(this.storageIntro)this.storageIntro.claimed=true;this.hud.notice("ปลดล็อกคลังแล้ว รับใบขยายคลัง 1 ใบทางจดหมาย","good");}
+    // (G10.91) รับใบขยายคลังแล้ว = เสร็จธุระกับเรน: กด E ครั้งต่อไปไปเควสที่ติดตาม ไม่เปิดคลังวนซ้ำ
+    if(e.storageIntro){if(this.storageIntro)this.storageIntro.claimed=true;this.questNpcDone=e.targetId;this.hud.notice("ปลดล็อกคลังแล้ว รับใบขยายคลัง 1 ใบทางจดหมาย","good");}
     if (this.storage.onInteraction(e)) return this.openStorage();
     const shop = readShop(e);
     if (e.level30Gift) return this.showGift30(e, shop);
@@ -3307,6 +3309,7 @@ export class FieldScene extends Phaser.Scene {
     this.talkFrom = undefined;
     if (e.level30Gift === "given") {
       if (this.gift30) this.gift30.claimed = true;
+      this.questNpcDone = e.targetId; // (G10.91) กติกาเดียวกับเรน
       this.hud.notice(LEVEL30_GIFT_TEXT.got, "good");
       this.hud.addChat?.({ kind: "system", text: LEVEL30_GIFT_TEXT.got });
       this.uiSound("quest");
@@ -3400,6 +3403,7 @@ export class FieldScene extends Phaser.Scene {
       this.uiSound("click");
       const go = this.questGoOn();
       this.closeShop();
+      this.closeStorage();
       go?.onPress();
     } else if (act === "nobody" && this.town) this.hud.notice(TH.town.nothingNear, "info");
     else if (act === "none" && this.autoHuntsQuest && !this.questNav.active && this.questGoOn()) this.hud.notice(TH.r8.autoKeepsE, "info");
