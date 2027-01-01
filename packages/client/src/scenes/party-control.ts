@@ -3,7 +3,7 @@
 // สถานะปาร์ตี้มาจาก S2C.party ทั้งก้อนเสมอ ไม่เดาผลเอง · ย้ายแมพแล้วปาร์ตี้ยังอยู่ (เซิร์ฟเวอร์ส่งก้อนล่าสุดให้ที่นั่งใหม่)
 // ติดตามสมาชิก: เซิร์ฟเวอร์จำว่าใครติดตามใคร (โชว์ป้ายให้เพื่อน) เครื่องเราเดินตามเองด้วยระบบเดินตามคลิก (เซิร์ฟเวอร์ตรวจการเดินตามปกติ)
 //   ขยับเอง (WASD คลิกขวา) = หยุดติดตาม · เป้าหมายไปพื้นที่อื่น = หยุดเอง (ติดตามข้ามพื้นที่รอตัดสิน G11.10)
-import type { PartyAction, PartyEvent, PartyInviteView, PartyInvitesEvent, PartyResult, PartySnapshot, PartyView } from "@upclass/shared";
+import type { PartyAction, PartyEvent, PartyInviteView, PartyInvitesEvent, PartyListEvent, PartyListing, PartyListRow, PartyResult, PartySnapshot, PartyView } from "@upclass/shared";
 import { PARTY, partyBonus, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { setPartyCarry } from "../logic/bag-room.ts";
 import { expModeName, lootModeName, memberActions, memberRows, PARTY_TH, partyEventText, partyFailText, seatsTaken, type MemberRow, type Vec } from "../logic/party.ts";
@@ -29,8 +29,6 @@ export interface PartyHost {
   /** ตำแหน่งของผู้เล่นคนนี้ในห้องเรา (จากสถานะห้อง) */
   posOf(playerId: string): Vec | undefined;
   mapName(mapId: string): string;
-  /** (G11.61) หน้าตาของเราจากสถานะห้อง */
-  selfAvatar?(): string | undefined;
   /** ขนาด HUD ที่ผู้เล่นเลือก (75–110) */
   hudPercent(): number;
   /** (G11.16) ดูโปรไฟล์สมาชิกจากเมนู · ไม่มี = ไม่มีปุ่ม */
@@ -57,6 +55,9 @@ interface Pending {
 export class PartyControl {
   private view: PartyView | null = null;
   private invites: PartyInviteView[] = [];
+  /** (G11.116) ปาร์ตี้ที่เปิดรับ ตามคำตอบล่าสุด · ขอไปเมื่อไร */
+  private openParties: PartyListRow[] = [];
+  private browsedAt = -Infinity;
   private rows: MemberRow[] = [];
   private readonly pending = new Map<string, Pending>();
   private readonly done = new Set<string>();
@@ -82,7 +83,8 @@ export class PartyControl {
       setRules: (exp: PartyExpMode, loot: PartyLootMode, version: number) => this.send("rules", { exp, loot, rulesVersion: version }),
       answer: (inviteId: string, accept: boolean, rulesVersion: number) => this.send("answer", { inviteId, accept, rulesVersion }),
       mapName: (id: string) => host.mapName(id),
-      selfAvatar: () => host.selfAvatar?.(),
+      join: (row: PartyListRow) => this.send("ask", { partyId: row.partyId, targetName: row.leaderName }),
+      setListing: (listing: PartyListing) => this.send("listing", { listing }),
       ...(host.profile ? { profile: (row: MemberRow) => host.profile?.({ playerId: row.playerId, name: row.name }) } : {}),
       ...(host.friends ? { friends: () => host.friends?.() } : {}),
     };
@@ -122,6 +124,11 @@ export class PartyControl {
     this.invites = [...(e.invites ?? [])];
   }
 
+  onList(e: PartyListEvent): void {
+    this.openParties = e.parties ?? [];
+    this.window.setOpenParties(this.openParties);
+  }
+
   onResult(r: PartyResult): void {
     const p = this.pending.get(r.requestId);
     const duplicate = !p && this.done.has(r.requestId);
@@ -129,6 +136,7 @@ export class PartyControl {
     if (!p) return;
     this.pending.delete(r.requestId);
     this.remember(r.requestId);
+    if (r.action === "ask") this.browsedAt = -Infinity;
     if (!r.ok) {
       // (G11.62) ชวนคนที่มีปาร์ตี้แล้ว (จอนี้เพิ่งรู้จากเซิร์ฟเวอร์) = ถามว่าจะขอเข้าร่วมแทนไหม
       if (r.action === "invite" && r.reason === "target-in-party" && this.host.askJoin && !this.crowded()) {
@@ -139,7 +147,12 @@ export class PartyControl {
       return;
     }
     if (r.action === "invite") this.host.hud.notice(`ส่งคำเชิญถึง ${String(p.body.targetName ?? "")} แล้ว`, "info");
-    else if (r.action === "ask" && !this.isMember(String(p.body.targetId ?? ""))) this.host.hud.notice(PARTY_TH.askSent(String(p.body.targetName ?? "")), "info");
+    // เข้าได้เลย = S2C.partyEvent "joined" บอกแล้ว
+    else if (r.action === "ask" && !r.joined) {
+      this.host.hud.notice(PARTY_TH.askSent(String(p.body.targetName ?? "")), "info");
+      this.onList({ parties: this.openParties.map((o) => (o.partyId === p.body.partyId ? { ...o, asked: true } : o)) });
+    }
+    else if (r.action === "listing") this.host.hud.notice(PARTY_TH.listingSet[p.body.listing as PartyListing], "info");
     else if (r.action === "create") this.host.hud.notice("ตั้งปาร์ตี้แล้ว", "info");
     else if (r.action === "rules") this.host.hud.notice("ใช้กติกาใหม่แล้ว", "info");
     this.refresh(true);
@@ -271,6 +284,7 @@ export class PartyControl {
     }
     this.inviteCard.update(this.invites, this.host.serverNow(), this.busyWith("answer"));
     this.watchFollow(now);
+    this.browse(now);
     if (now - this.lastFrameAt >= FRAME_MS) {
       this.lastFrameAt = now;
       this.refresh(false, width, height);
@@ -291,6 +305,7 @@ export class PartyControl {
       view: this.view,
       invites: this.invites,
       rows: this.rows,
+      openParties: this.openParties,
       pending: [...this.pending.entries()].map(([requestId, p]) => ({ requestId, action: p.action })),
       windowOpen: this.window.isOpen,
       menuOpen: this.menu.isOpen,
@@ -328,6 +343,15 @@ export class PartyControl {
     this.pending.set(requestId, { action, body, sentAt: performance.now() });
     this.log.push({ at: performance.now(), requestId, action });
     this.refresh(true);
+  }
+
+  /** (G11.116) หน้าค้นหาเปิดอยู่: ขอรายชื่อใหม่เป็นระยะ · ปิดหรือมีปาร์ตี้แล้ว = ไม่ขอ */
+  private browse(now: number): void {
+    if (!this.window.isOpen || this.view) this.browsedAt = -Infinity;
+    else if (now - this.browsedAt >= PARTY.browseMs) {
+      this.browsedAt = now;
+      this.host.link.browseParties?.();
+    }
   }
 
   private remember(requestId: string): void {

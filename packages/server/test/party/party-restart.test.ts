@@ -177,7 +177,7 @@ test("ไม่มีห้องเปิดอยู่: ตัวจับเ
   const member = (playerId: string) => ({ playerId, joinedAt: 1, awaySince: 1_000_000 + left - PARTY.offlineKeepMs, name: playerId, level: 1, jobLevel: 1, mapId: "" });
   const service = new PartyService();
   service.useStore({
-    load: () => [{ id: "p", leaderId: "a", rules: { exp: "equal", loot: "personal", version: 1 }, createdAt: 1, members: [member("a"), member("b")] }],
+    load: () => [{ id: "p", leaderId: "a", rules: { exp: "equal", loot: "personal", version: 1 }, listing: "closed", createdAt: 1, members: [member("a"), member("b")] }],
     save: (parties) => void saved.push(parties.length),
   });
   t.mock.timers.tick(left);
@@ -277,6 +277,20 @@ test("G11.115 เล่นเย็น ปิดเปิดเซิร์ฟ�
   assert.deepEqual(w.names("a2"), ["a2", "b"]);
   w.wait(PARTY.offlineYieldMs + 250);
   assert.deepEqual(w.names("a2"), ["a2"]);
+});
+
+test("G11.116 ปาร์ตี้ที่เปิดรับยังเปิดรับหลังปิดเปิดเซิร์ฟเวอร์ · ยังไม่ขึ้นรายชื่อจนหัวหน้ากลับมา", async (t) => {
+  const w = await world(t);
+  w.join("a", "b");
+  const partyId = w.party("a", "b");
+  assert.equal(w.ask("a", "listing", { listing: "open" }).ok, true);
+  await w.restart(MIN);
+  w.join("c");
+  assert.equal(w.ask("c", "ask", { partyId }).reason, "not-listed");
+  w.join("a");
+  assert.equal(w.ask("c", "ask", { partyId }).joined, true);
+  assert.equal(w.ask("a", "listing", { listing: "closed" }).ok, true);
+  assert.equal("listing" in JSON.parse(w.rows()[0]!.body), false);
 });
 
 test("G11.115 เซฟคง 14: แถวจากรุ่นก่อน (ไม่มีเวลาที่ออก) เปิดได้ · แถวใหม่ต่างจากรุ่นก่อนแค่ช่อง away", async (t) => {

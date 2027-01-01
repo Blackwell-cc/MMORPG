@@ -61,6 +61,9 @@ export const C2S = {
   partyLead: "partyLead",
   partyFollow: "partyFollow",
   partyRules: "partyRules",
+  /** (G11.116) หัวหน้าเลือกว่าคนอื่นเห็นปาร์ตี้ในรายชื่อไหม (PartyListingMessage) · partyBrowse ขอรายชื่อ ไม่มีเนื้อความ คำตอบ S2C.partyList */
+  partyListing: "partyListing",
+  partyBrowse: "partyBrowse",
   /**
    * (G11.16 G11.17 G11.19 แชมป์ ทีม E 16 ธ.ค.) เพื่อนและโปรไฟล์ · ทุ่งและเมือง · ทุกข้อความมี requestId · รูปข้อมูลใน social.ts
    * friend = ขอ ตอบรับ ปฏิเสธ ยกเลิก ลบ ติดดาว (FriendMessage) คำตอบ S2C.friendResult · profile = ดูโปรไฟล์ (ProfileMessage) คำตอบ S2C.profileResult
@@ -400,6 +403,8 @@ export const S2C = {
   partyInvites: "partyInvites",
   partyResult: "partyResult",
   partyEvent: "partyEvent",
+  /** (G11.116) ปาร์ตี้ที่เปิดรับตอนนี้ (PartyListEvent) · ส่งเฉพาะคนที่ขอด้วย C2S.partyBrowse */
+  partyList: "partyList",
   /**
    * (G11.16 G11.17 G11.19 แชมป์ ทีม E 16 ธ.ค.) เพื่อนและโปรไฟล์ · รูปข้อมูลใน social.ts
    * friends = รายชื่อเพื่อนและคำขอทั้งก้อน (FriendsSnapshot) · friendResult = ผลคำขอ · friendEvent = แจ้งสั้น · profileResult = โปรไฟล์ (ProfileResult)

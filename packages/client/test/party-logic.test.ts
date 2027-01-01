@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import type { PartyMemberView, PartyView } from "@upclass/shared";
+import { isPartyListing, type PartyMemberView, type PartyView } from "@upclass/shared";
 import { DEATH } from "@upclass/shared/data/death.ts";
 import {
   arrowFor,
@@ -155,11 +155,23 @@ test("G11.115 ออฟไลน์เกิน 10 นาที: กรอบบ
   assert.equal(seatsTaken(view), 4);
 });
 
+test("G11.116 ค้นหาปาร์ตี้: ช่วงเลเวล ปุ่มตามที่หัวหน้าเลือก และทุกตัวเลือกมีข้อความบอกผล", () => {
+  assert.equal(PARTY_TH.levels(24, 24), "สมาชิก Lv. 24");
+  assert.equal(PARTY_TH.levels(12, 50), "สมาชิก Lv. 12–50");
+  assert.deepEqual([PARTY_TH.join.ask, PARTY_TH.join.open], ["ขอเข้าร่วม", "เข้าร่วมเลย"]);
+  for (const l of ["closed", "ask", "open"] as const) {
+    assert.equal(isPartyListing(l), true);
+    assert.ok(PARTY_TH.listing[l] && PARTY_TH.listingSet[l]);
+  }
+  for (const l of [undefined, "", "toString", 1]) assert.equal(isPartyListing(l), false);
+});
+
 test("texts: every fail reason and event has Thai text", () => {
   for (const r of ["not-leader", "full", "not-online", "rules-changed", "invite-expired"] as const) {
     assert.ok(partyFailText(r).length > 0);
     assert.notEqual(partyFailText(r), partyFailText(undefined), r);
   }
+  assert.notEqual(partyFailText("not-listed"), partyFailText(undefined));
   assert.match(partyEventText({ kind: "joined", name: "B" }), /B/);
   assert.match(partyEventText({ kind: "kicked", name: "A", you: true }), /คุณ/);
   for (const exp of ["equal", "contribution", "killer"] as const)
