@@ -9,6 +9,8 @@ const { MAP_ROOMS } = await import("@upclass/shared/data/world.ts");
 const { MONSTER_TYPES } = await import("@upclass/shared/data/slime.ts");
 const { farmCrowdPlans } = await import("@upclass/shared/data/farm-crowd.ts");
 const { wildCrowdPlans } = await import("@upclass/shared/data/wild-crowd.ts");
+const { FIELD_BOSSES } = await import("@upclass/shared/data/field-bosses.ts");
+const { levelGapPct } = await import("@upclass/shared/data/progression.ts");
 const { guildChoices, guildOffers, guildTargetOpen, huntingGround, sameTarget } = await import("../../src/guild/guild-offers.ts");
 
 test("G11.79 every open map with monsters can be asked for, and each guild level gets targets it can hunt", (t) => {
@@ -45,8 +47,10 @@ test("G11.79 every open map with monsters can be asked for, and each guild level
     t.diagnostic(`Lv ${level}: ${drawn.daily.size} different days and ${drawn.weekly.size} weeks of 90 · ${(["map", "species", "element", "weekMaps", "dayBoss"] as const).map((k) => `${k} ${guildChoices(k, level, 5).length}`).join(" · ")}`);
     assert.ok(drawn.daily.size >= 30 && sameAgain <= 4, "not the same board every day");
     assert.ok(guildChoices("species", level, 5).length >= 3 && guildChoices("element", level, 5).length);
-    // The Bell Bison (Lv 32) still gives EXP up to Lv 46, so higher guilds get it too.
-    assert.equal(kinds.has("dayBoss"), level >= 5 && level <= 46, `a boss that keeps to a clock, Lv ${level}`);
+    // Asked for as long as some hourly boss still gives EXP at this level. Read from the registry, so a new boss counts by itself.
+    const worth = FIELD_BOSSES.some((b) => b.open && b.everyMs && level <= b.type.level + 14);
+    assert.equal(levelGapPct(50, 50 - 14) > 0 && levelGapPct(50, 50 - 15) === 0, true, "14 levels is still where EXP ends");
+    assert.equal(kinds.has("dayBoss"), level >= 5 && worth, `a boss that keeps to a clock, Lv ${level}`);
   }
 });
 
