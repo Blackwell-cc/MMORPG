@@ -1,0 +1,207 @@
+private galeSend(rt,extra={}){
+   const g=rt.gale,left=at=>Math.max(0,(at||0)-this.now)
+   this.clients.find(c=>c.sessionId===rt.sessionId)?.send('gale.state',{
+     wings:g.wings,free:left(g.again),waits:g.cd.map(left),buff:left(g.buff),
+     crit:left(g.crit),fast:left(g.fast),...extra
+   })
+ }
+ private galeSpeed(rt,move=false){
+   const g=rt.gale,step=stepFactor(rt.state,this.now)
+   if(!g||g.buff<=this.now)return step
+   return Math.max(step,1+Sw.value(g.buffRank,move?8:10,move?20:25)/100)
+ }
+ private galeTurn(client,msg){
+   const rt=this.runtimes.get(client.sessionId)
+   if(!rt?.state.assassinTrial||!msg||typeof msg!=='object')return
+   this.now=this.readClock()
+   const p=rt.state, now=this.now
+   const g=rt.gale??={wings:0,recent:[],again:0,cd:Array(8).fill(0),a:Sw.firstPreset,b:Sw.preset,
+     jobs:[],buff:0,crit:0,fast:0,loaded:false}
+   const fail=notice=>this.galeSend(rt,{notice})
+   Sw.decay(g,now)
+   if(msg.type==='sync'||msg.type==='learn'){
+     if(msg.type==='sync'&&g.loaded)return this.galeSend(rt,{ranks:g.b,base:g.a})
+     g.loaded=true
+     if(!Sw.allowed(msg.a,msg.b)){
+       if(msg.type==='learn')return fail('ตรวจเงื่อนไขและแต้มอีกครั้ง')
+     }else{
+       if(msg.type==='learn'&&(g.jobs.length||g.path||g.thread||g.buff>now||g.again>now||rt.actionEndsAt>now))return fail('รอให้ท่าและบัฟจบก่อนเปลี่ยนผัง')
+       g.a=msg.a.slice();g.b=msg.b.slice()
+       if(msg.type==='learn'){g.fast=g.crit=0;g.shadow=null;g.previous=null}
+     }
+     // Prerequisites for this test character, never the production save.
+     Sw.ids.forEach((id,i)=>rt.growth.record.skillsLearned[id]=g.a[i])
+     rt.growth.markDirty()
+     return this.galeSend(rt,{ranks:g.b,base:g.a,learned:msg.type==='learn'})
+   }
+   if(msg.type==='focus'&&g.buff>now&&typeof msg.target==='string'&&msg.target.length<80){g.focus=msg.target;return}
+   const i=msg.index
+   if(msg.type!=='cast'||!Sw.playable.includes(i)||!g.b[i]||typeof msg.id!=='string'||msg.id.length>60||!rt.requests.remember(msg.id))return
+   if(p.disconnected||p.hp<=0||this.duels.get(rt)||this.isGettingUp(p)||this.exits.isFrozen(rt.playerId,now)||this.pinched(rt)||p.dashUntil>now)return fail('ยังเคลื่อนที่ไม่ได้')
+   if(!handsAllowCast(p,p.gear)||!p.gear.get('right-hand')||!p.gear.get('left-hand'))return fail('ต้องสวมมีดคู่')
+   const repeat=i===0&&now<g.again
+   if(!repeat&&now<g.cd[i])return fail('สกิลยังไม่พร้อม')
+   if(g.path||(rt.actionEndsAt>now&&rt.currentMove!==ASSASSIN_BASIC.moveId))return fail('รอจบท่า')
+   const def=Sw.skills[i],rank=g.b[i],mp=repeat?0:def.cost(rank)
+   if(rt.growth.mp<mp)return fail('มานาไม่พอ')
+   const world=this.cfg.collision,blocked=q=>isBlocked(world,q.x,q.y,PLAYER.bodyRadius)
+   const start=Sw.point(p),angle=Number.isFinite(msg.angle)?msg.angle:p.facing
+   const pool=[...this.targets(rt).values()].filter(m=>m.alive&&!m.shieldedFrom(p)&&distance(p,m.state)<=Sw.range&&lineOfSight(world,p,m.state))
+   const target=pool.find(m=>m.id===msg.target)??pool.sort((a,b)=>distance(p,a.state)-distance(p,b.state))[0]
+   const side=msg.side===-1?-1:1
+   let path,end,anchor,poly
+   if(i===0){
+     if(!target&&!repeat)return fail('เข้าใกล้มอนสเตอร์อีกนิด')
+     path=Sw.curve(p,target?.state??g.origin,side)
+     if(!target){path.returning=true;path.distance=Math.min(Sw.range,Math.max(0,path.distance-38))}
+     if(!Sw.sweep(path,0,1,q=>!blocked(q)))return fail('มีสิ่งกีดขวาง ลองอีกด้าน')
+   }
+   if(i===1){
+     end=Sw.dash(p,rt.move,angle,blocked)
+     if(!end)return fail('เลือกทิศที่ไม่มีสิ่งกีดขวาง')
+   }
+   if(i===2){
+     if(g.shadow?.until>now&&distance(p,g.shadow)<520&&lineOfSight(world,p,g.shadow))anchor=Sw.point(g.shadow)
+     else{
+       const aim=target?angleTo(p,target.state):angle
+       anchor=Sw.dash(p,{x:0,y:0},aim,blocked)
+       if(!anchor)return fail('ไม่มีที่ปักมีด')
+     }
+   }
+   if(i===7)poly=Sw.triangle(target?Sw.point(target.state):start,angle)
+   this.cancelWindup(rt)
+   rt.buffered=null;rt.death.safeUntil=0;rt.comboIndex=null
+   rt.growth.mp-=mp;rt.growth.markDirty()
+   rt.lastAttack=now;rt.currentMove=Sw.key(i)
+   rt.actionEndsAt=now+[390,187,135,105,0,0,0,220][i]
+   const empowered=!repeat&&Sw.wingId(i)&&g.wings===3
+   if(!repeat)g.cd[i]=now+def.cd*1000
+   if(empowered)g.wings=0
+   const action={i,rank,empowered,repeat,start,at:now,id:this.newActionId(),cast:new CastProgress(0),seq:0}
+   if(i===0){
+     if(!repeat)g.origin=start
+     g.again=empowered?rt.actionEndsAt+1000:0
+     p.facing=Math.atan2(path.dy,path.dx)
+     g.path={action,path,begin:now+Sw.prep,last:0,seen:new Set()}
+   }else if(i===1){
+     p.facing=angleTo(start,end)
+     g.shadow={...start,until:now+4000}
+     g.path={action,end,begin:now,last:0}
+   }else if(i===2){
+     g.thread={action,anchor,count:new Map(),next:new Map(),until:now+2000}
+   }else if(i===3){
+     g.buff=now+12000;g.buffRank=rank
+   }else if(i===7)g.cage={action,poly,until:now+800}
+   for(const [delay,percent] of Sw.hitPlan(i,rank,empowered)??[])g.jobs.push({at:now+delay,action,percent,poly,delay})
+   this.galeSend(rt,{skill:i,mp,empowered,repeat,start,path,end,anchor,poly,angle:p.facing,rank})
+ }
+ private galeStrike(rt,m,a,percent,origin){
+   const move=KNIFE_MOVES.get(a.i===1||a.i===7?D.cross.id:D.gust.id)
+   this.hitMonster(rt,m,{sessionId:rt.sessionId,actionId:a.id,cast:a.cast,gale:a,at:this.now,
+     move,beat:{...move.beats[0],push:0},angle:angleTo(origin,m.state),baseDamage:splitCut(percent,0,1),
+     hitIndex:a.seq++,targetId:m.id},1,true)
+ }
+ private galeHit(rt,h,m){
+   const g=rt.gale,a=h.gale,now=this.now
+   if(!a&&!(h.knife&&!h.toxin)&&!(h.move.moveId===ASSASSIN_BASIC.moveId&&h.hitIndex===ASSASSIN_BASIC.beats.length-1))return
+   const first=a?!a.done:!g.recent.includes(h.actionId)
+   const fx={}
+   if(first){
+     if(a)a.done=true
+     if(!a?.repeat&&!a?.empowered)Sw.earn(g,h.actionId,now)
+     if(a?.i===0&&g.b[4]){g.fast=now+3000;fx.fastProc=true}
+     if(a?.i===0||a?.i===1){
+       if(g.b[6]&&g.previous&&g.previous.i!==a.i&&now-g.previous.at<=2000&&now>=g.cd[6]){
+         g.cd[6]=now+3000
+         if(!a.repeat&&!a.empowered){g.wings=Math.min(3,g.wings+1);g.decay=now+10000}
+         const before=rt.growth.mp
+         this.restoreMp(rt,Sw.value(g.b[6],2,6))
+         fx.restored=rt.growth.mp-before
+       }
+       g.previous={i:a.i,at:now}
+     }
+   }
+   this.galeSend(rt,{...fx,...(a?{impact:{...Sw.point(m.state),i:a.i,id:m.id,percent:h.baseDamage}}:{})})
+ }
+ private galeMask(rt,hit){
+   const g=rt?.gale
+   if(!g?.b[5]||!(g.shadow?.until>this.now)||g.cd[5]>this.now||!this.isHittablePlayer(rt))return
+   if(hit(g.shadow)&&!hit(rt.state)){
+     g.cd[5]=this.now+4000;g.crit=this.now+3000
+     this.galeSend(rt,{mask:Sw.point(g.shadow)})
+   }
+ }
+ private galeStep(rt,held){
+   const g=rt.gale,p=rt.state,now=this.now
+   if(!g)return false
+   if(p.hp<=0||p.disconnected||this.duels.get(rt)||this.exits.isFrozen(rt.playerId,now)){
+     if(g.path||g.jobs.length||g.wings||g.again||g.thread||g.cage||g.shadow||g.buff){
+       Object.assign(g,{jobs:[],thread:null,path:null,shadow:null,cage:null,wings:0,again:0,fast:0,buff:0,crit:0,previous:null})
+       this.galeSend(rt,{cancel:true})
+     }
+     return false
+   }
+   const before=g.wings
+   Sw.decay(g,now)
+   if(before!==g.wings)this.galeSend(rt)
+   if(g.shadow?.until<=now)g.shadow=null
+   if(held&&g.path){g.path=null;this.galeSend(rt,{stop:true})}
+   const r=g.path,world=this.cfg.collision
+   if(!r&&!g.thread&&!g.jobs.length)return false
+   const near=[...this.targets(rt).values()].filter(m=>m.alive&&!m.shieldedFrom(p)&&distance(p,m.state)<950)
+   if(r&&r.begin<=now){
+     const a=r.action
+     const t=Sw.clamp((now-r.begin)/(a.i===0?Sw.flight:165))
+     if(a.i===1){
+       const u=1-(1-t)**2
+       p.x=a.start.x+(r.end.x-a.start.x)*u;p.y=a.start.y+(r.end.y-a.start.y)*u
+     }else Sw.sweep(r.path,r.last,t,q=>{
+       p.x=q.x;p.y=q.y
+       if(r.seen.size>=6)return
+       for(const m of near){
+         if(r.seen.has(m.id)||distance(q,m.state)>57+m.def.bodyRadius||!lineOfSight(world,q,m.state))continue
+         r.seen.add(m.id)
+         this.galeStrike(rt,m,a,a.repeat?105:Sw.damage(a.rank),q)
+         if(r.seen.size===6)break
+       }
+     })
+     r.last=t
+     if(t===1)g.path=null
+   }
+   const th=g.thread
+   if(th){
+     const burst=now>=th.until
+     if(distance(p,th.anchor)>620||!lineOfSight(world,p,th.anchor)){
+       g.thread=null;this.galeSend(rt,{snap:true})
+     }else{
+       if(!burst||th.action.empowered)for(const m of near){
+         if(!m.alive||Sw.lineDistance(m.state,p,th.anchor)>m.def.bodyRadius+23||!lineOfSight(world,p,m.state)||!Sw.canThread(th,m.id,now,burst))continue
+         this.galeStrike(rt,m,th.action,burst?140:Sw.value(th.action.rank,110,180),p)
+       }
+       if(burst)g.thread=null
+     }
+   }
+   if(g.cage){
+     if(now>=g.cage.until)g.cage=null
+     else{
+       const tip=g.cage.poly[0]
+       const x=p.x-g.cage.action.start.x,y=p.y-g.cage.action.start.y
+       const len=Math.max(1,Math.hypot(x,y)/155)
+       const origin=g.cage.tip??=Sw.point(tip)
+       tip.x=origin.x+x/len;tip.y=origin.y+y/len
+     }
+   }
+   for(const job of g.jobs){
+     if(job.at>now)continue
+     const {action:a,poly}=job
+     let cap=a.i===1?5:10
+     for(const m of near){
+       if(!m.alive||!lineOfSight(world,a.start,m.state))continue
+       if(poly?!Sw.inside(m.state,poly,m.def.bodyRadius):distance(a.start,m.state)>128+m.def.bodyRadius)continue
+       this.galeStrike(rt,m,a,job.percent,a.start)
+       if(!--cap)break
+     }
+   }
+   g.jobs=g.jobs.filter(j=>j.at>now)
+   return !!r
+ }
