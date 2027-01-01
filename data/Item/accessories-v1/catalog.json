@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "basis": "42c169976 + Spirit Wreck 78a63a59a",
+  "version": 4,
+  "basis": "V3 + Frostglass E-05",
   "unit": "drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points",
   "maps": {
     "meadow-01": "ทุ่งใบอ่อน",
@@ -1678,7 +1678,7 @@
       "mapId": "frostglass-basin-01",
       "category": "earring",
       "level": 45,
-      "setId": null,
+      "setId": "rimelion",
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
@@ -1700,24 +1700,47 @@
         "sheet": "atlas-04",
         "cell": 3
       },
-      "dropPpm": 100,
+      "dropPpm": 50,
       "gradeDropPpm": {
-        "common": 59,
-        "uncommon": 25,
-        "rare": 11,
-        "epic": 3,
-        "legendary": 2
+        "common": 29.5,
+        "uncommon": 12.5,
+        "rare": 5.5,
+        "epic": 1.5,
+        "legendary": 1
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.fg-spark.42",
+          "hollow.fg-spark.43",
+          "hollow.fg-pine.43",
+          "hollow.fg-pine.44",
+          "hollow.fg-pine.45",
+          "hollow.fg-dew.44",
+          "hollow.fg-dew.45",
+          "hollow.fg-dew.46",
+          "hollow.fg-salt.45",
+          "hollow.fg-salt.46",
+          "hollow.fg-salt.47",
+          "hollow.fg-chime.47",
+          "hollow.fg-chime.48",
+          "hollow.fg-chime.49",
+          "hollow.fg-rift.49",
+          "hollow.fg-rift.50",
+          "hollow.fg-rift.51"
+        ],
+        "monsterNames": [
+          "ละอองเกลือหลงแสง",
+          "สนพันเงา",
+          "วังวนน้ำค้าง",
+          "บุปผาเกลือคม",
+          "กังวานร้าว",
+          "สุญญะแกนเหมันต์"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
-      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
-      "futureSetDecision": true
+      "stage": "new"
     },
     {
       "id": "acc-shadow-veil",
@@ -2618,6 +2641,34 @@
           "count": 5,
           "bonus": {
             "mp": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "rimelion",
+      "name": "ราชสีห์เหมันต์",
+      "accessoryId": "acc-frost-salt",
+      "tiers": [
+        {
+          "count": 4,
+          "bonus": {
+            "hp": 50,
+            "mp": 8
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "break": 175,
+            "guard": 115
+          }
+        },
+        {
+          "count": 6,
+          "bonus": {
+            "damage": 75,
+            "guard": 35
           }
         }
       ]
@@ -6071,6 +6122,227 @@
       ],
       "rawNoDropBeforePpm": 139420,
       "rawNoDropAfterPpm": 139320
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-spark.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 140000,
+      "rawNoDropAfterPpm": 139950
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-spark.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 140000,
+      "rawNoDropAfterPpm": 139950
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-pine.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139350
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-pine.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139350
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-pine.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139350
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-dew.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139350
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-dew.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139350
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-dew.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139350
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-salt.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139230
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-salt.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139230
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-salt.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139230
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-chime.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139470
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-chime.48",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139470
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-chime.49",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139470
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-rift.49",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139370
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-rift.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139370
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-rift.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-frost-salt",
+          "ppm": 50
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139370
     }
   ]
 }

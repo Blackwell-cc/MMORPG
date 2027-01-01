@@ -88,12 +88,12 @@ export function itemSources(itemTypeId: string): ItemSource[] {
     if(row)out.push({monsterTypeId:type.typeId,monsterName:type.name,mapIds:[mapId],chance:row.chancePct/100,min:row.qty,max:row.qty});
   }
   for (const m of Object.values(MONSTER_TYPES)) {
-    const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.sw-")?"spirit-wreck-01":m.typeId.startsWith("hollow.iq-")?"ironwhorl-quarry-01":m.typeId.startsWith("hollow.mm-")?"moon-mirror-01":m.typeId.startsWith("hollow.tp-")?"thunder-plateau-01":m.typeId.startsWith("hollow.bp-")?"bell-pines-01":m.typeId.startsWith("hollow.pr-")?"plum-ridge-01":m.typeId.startsWith("hollow.wr-")?"wind-rise-01":m.typeId.startsWith("hollow.pb-")?"pollen-bells-01":m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
+    const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.fg-")?"frostglass-basin-01":m.typeId.startsWith("hollow.sw-")?"spirit-wreck-01":m.typeId.startsWith("hollow.iq-")?"ironwhorl-quarry-01":m.typeId.startsWith("hollow.mm-")?"moon-mirror-01":m.typeId.startsWith("hollow.tp-")?"thunder-plateau-01":m.typeId.startsWith("hollow.bp-")?"bell-pines-01":m.typeId.startsWith("hollow.pr-")?"plum-ridge-01":m.typeId.startsWith("hollow.wr-")?"wind-rise-01":m.typeId.startsWith("hollow.pb-")?"pollen-bells-01":m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
     const wind=itemTypeId==="wind-compass-dagger"||itemTypeId==="wind-compass-dagger-off";
     const map=wind?"wind-rise-01":mapIds[0]??"meadow-01";
     const drops=fieldDrops(map,m);
     if(!drops.some(d=>d.itemTypeId===itemTypeId))continue;
-    if(!/^hollow\.(iq|mm|tp|bp|pr)-/.test(m.typeId) && !m.typeId.startsWith("hollow.wr-") && !m.typeId.startsWith("hollow.pb-") && m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
+    if(!/^hollow\.(fg|sw|iq|mm|tp|bp|pr)-/.test(m.typeId) && !m.typeId.startsWith("hollow.wr-") && !m.typeId.startsWith("hollow.pb-") && m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
     out.push({monsterTypeId:m.typeId,monsterName:m.name,mapIds:wind?[map]:mapIds,
       chance:dropOdds(drops,m.level).get(itemTypeId)??0,min:1,max:1});
   }

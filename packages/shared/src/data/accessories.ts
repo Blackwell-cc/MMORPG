@@ -1,6 +1,6 @@
 // G7.193 · Accessories of every map: stats, five grades, the orange power, set pieces and where they drop.
 // Every number comes from Codex's accepted register through accessories.generated.ts (tools/accessories/build-runtime.mjs).
-// Only these 31 kinds roll five grades. All other gear keeps its own roll in meadow-quality.ts.
+// Accessory grades are also used for Rime Lion gear in meadow-quality.ts.
 import type { StatBlock } from "../services.ts";
 import {
   ACCESSORY_DROP_GROUPS, ACCESSORY_GRADES, ACCESSORY_ROWS, ACCESSORY_SETS,
@@ -21,7 +21,7 @@ export interface AccessoryRow {
   readonly mapId: string;
   readonly category: AccessoryCategory;
   readonly level: number;
-  /** The set it completes as the fifth piece. */
+  /** The set it completes as the final piece. */
   readonly setId: string | null;
   readonly stats: StatBlock;
   readonly bonus: { readonly hp: number; readonly mp: number };

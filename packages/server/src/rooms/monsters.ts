@@ -89,6 +89,7 @@ export interface PendingAttack {
   cartContact?:string;
   cartTravel?:number;
   ringPass?:number;
+  rootStrike?:boolean;
   locked?:Point;
   pullDone?:number;
   bossSweep?:{from:number;to:number;hit:Set<string>};
@@ -179,7 +180,7 @@ export class MonsterBrain {
     const attack=this.attack;
     if(attack && this.state.shield>0 && now>=attack.startedAt){
       const elapsed=now-attack.startedAt;
-      if(this.def.codexKey==="sw-anchor" && elapsed<550 && source &&
+      if((this.def.codexKey==="sw-anchor"||this.def.codexKey==="fg-rift") && elapsed<550 && source &&
         Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .8;
       if(this.def.codexKey==="iq-spiral" && elapsed<600)return .8;
       if(this.def.codexKey==="iq-bloom" && elapsed<550 && source &&
@@ -220,6 +221,8 @@ export class MonsterBrain {
   /** มุมเลี้ยงหลบที่ใช้อยู่ (0 = เดินตรง) จำฝั่งไว้ให้เลี้ยงไปทางเดิมต่อ */
   private detour = 0;
   /** เป้าเดินตอนนี้คือบ้าน (เดินกลับ) ใช้เลือกว่าจะเลี้ยงหลบหรือไม่ */
+  private frostCycle=0;
+  private dewReadyAt=0;
   private lampRushUntil:number | undefined;
   private goingHome = false;
   /** ช่วงวัดความคืบหน้าตอนไล่ (ยาว STUCK_MS): เวลาที่ผ่าน ระยะที่เข้าใกล้ได้จริงรวม และระยะที่ควรเข้าใกล้ได้รวม */
@@ -469,6 +472,8 @@ export class MonsterBrain {
     this.detour = 0;
     this.goingHome = false;
     this.lampRushUntil=undefined;
+    this.frostCycle=0;
+    this.dewReadyAt=0;
     this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
     this.passiveUntilHit = false;
     this.shieldUntil = 0;
@@ -480,7 +485,7 @@ export class MonsterBrain {
   }
 
   /** ห้องเรียกหลังหัก HP แล้ว: จำดาเมจ หันไปหาคนตี และถอยตามแรงดัน */
-  onDamaged(playerId: string, sessionId: string, dealt: number, from: Point, push: number) {
+  onDamaged(playerId: string, sessionId: string, dealt: number, from: Point, push: number, hitAt=0) {
     // ตัวเลือก ข: ระหว่างเดินกลับไม่รับดาเมจจากอีกฝั่งน้ำ ไม่จำคนตี ไม่หันไปไล่ ไม่ถอยตามแรงดัน · (G6.91) ฝั่งเดียวกันตีเข้าและหันมาสู้ตามปกติ
     if (this.shieldedFrom(from)) return;
     this.damageBy.set(playerId, (this.damageBy.get(playerId) ?? 0) + dealt);
@@ -494,6 +499,11 @@ export class MonsterBrain {
       this.pack.callHelp(this, sessionId);
     }
     // (G6.10) สตันอยู่: ไม่ถอยตามแรงดัน (หยุดการเคลื่อนที่จนฟื้น)
+    if(this.def.codexKey==="fg-dew" && dealt>0 && this.state.shield>0 && !this.attack &&
+      !this.state.rootUntil && !this.state.stunUntil && hitAt>=this.dewReadyAt && distance(from,this.state)<=96){
+      this.dewReadyAt=hitAt+6000;
+      push+=42;
+    }
     if (!this.attack && push > 0 && this.state.stunUntil === 0 && this.state.rootUntil === 0) {
       const d = distance(from, this.state) || 1;
       this.push.x += ((this.state.x - from.x) / d) * push;
@@ -642,6 +652,16 @@ export class MonsterBrain {
         this.moveBy(host,this.attack.origin.x+offset*Math.cos(angle)-this.state.x,
           this.attack.origin.y+offset*Math.sin(angle)-this.state.y);
       }
+      if(skill==="fg-rift" && !this.attack.locked){
+        const t=host.targetablePlayer(this.attack.targetSession);
+        if(t){
+          const angle=angleTo(this.state,t);
+          this.attack.angle=this.state.facing=angle;
+          const area=attackArea(this.attack.move,this.state,angle);
+          if(area)this.attack.area=area;
+          if(now-this.attack.startedAt>=550)this.attack.locked={x:t.x,y:t.y};
+        }
+      }
       if(skill==="sw-veil" && !rooted && this.attack.origin && this.attack.locked){
         const origin=this.attack.origin, side=(this.attack.angle??0)+Math.PI/2;
         const step=52*Math.min(1,(now-this.attack.startedAt)/360);
@@ -681,7 +701,7 @@ export class MonsterBrain {
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="fg-salt"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
@@ -767,9 +787,10 @@ export class MonsterBrain {
       }
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
-      if(this.def.codexKey==="sw-lamp"){
-        this.lampRushUntil??=now+650;
-        if(d<=60)this.lampRushUntil=0;
+      if(this.def.codexKey==="sw-lamp"||this.def.codexKey==="fg-spark"){
+        const spark=this.def.codexKey==="fg-spark";
+        this.lampRushUntil??=now+(spark?600:650);
+        if(d<=(spark?55:60))this.lampRushUntil=0;
       }
       const ready = this.def.codexKey!=="tp-wraith" && d <= next.triggerRange && now >= this.attackReadyAt;
       // (G6.96) ผู้เล่นเลเวลต่ำ: ตาตีเต็มแล้วยืนรอใกล้ ๆ (ไล่ต่อด้านล่าง ไม่ตี) · ได้ตาแล้วเลิกรอ
@@ -788,7 +809,7 @@ export class MonsterBrain {
       if (d > stopAt) {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
         const run = this.def.chaseSpeed;
-        const speed = this.def.codexKey==="sw-lamp" ? (now<(this.lampRushUntil??0)?1.6:1)*run : this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
+        const speed = (this.def.codexKey==="sw-lamp"||this.def.codexKey==="fg-spark") ? (now<(this.lampRushUntil??0)?1.6:1)*run : this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
         const step = Math.min(speed * this.tauntSpeed * dt * this.frostSpeed(now), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // (G6.82) อยู่ในระยะเริ่มท่าแล้ว = ถึงเป้าแล้ว รอคูลดาวน์อยู่: ยังขยับเข้าใกล้ได้ แต่ไม่นับว่าไล่ไม่คืบ
@@ -922,6 +943,13 @@ export class MonsterBrain {
     if (area) attack.area = area;
     const species=this.def.codexKey;
     const target=counter??host.targetablePlayer(targetSession);
+    if(target && species?.startsWith("fg-")){
+      attack.angle=angleTo(this.state,target);
+      attack.origin={x:this.state.x,y:this.state.y};
+      this.frostCycle++;
+      if(species==="fg-pine")attack.rootStrike=this.frostCycle%2===0;
+      if(species==="fg-chime")attack.area={shape:"circle",...attack.origin,radius:this.frostCycle%2?74:166};
+    }
     if(target && species?.startsWith("sw-")){
       attack.angle=angleTo(this.state,target);
       attack.origin={x:this.state.x,y:this.state.y};

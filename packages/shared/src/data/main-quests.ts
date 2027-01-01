@@ -9389,8 +9389,8 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "แอ่งเกลือเหมันต์",
     "recommendedLevel": [
-      36,
-      36
+      42,
+      43
     ],
     "minPlayerLevel": 35,
     "prerequisites": [
@@ -9426,7 +9426,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-frostglass-basin-01-01"
     ],
-    "about": "มีนา · แอ่งเกลือเหมันต์ · ล่าแมวป่าหยาดหมอก Lv36 แล้วตรวจแนวล่า",
+    "about": "มีนา · แอ่งเกลือเหมันต์ · ล่าละอองเกลือหลงแสง Lv42–43 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -9436,13 +9436,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "frostglass-basin-01",
-          "typeId": "hollow.mill-dew-lynx.36",
+          "typeId": "hollow.fg-spark.42",
           "typeIds": [
-            "hollow.mill-dew-lynx.36"
+            "hollow.fg-spark.42",
+            "hollow.fg-spark.43"
           ],
-          "monsterDataKey": "mill-dew-lynx",
-          "minLevel": 36,
-          "maxLevel": 36,
+          "monsterDataKey": "fg-spark",
+          "minLevel": 42,
+          "maxLevel": 43,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -9506,8 +9507,8 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "แอ่งเกลือเหมันต์",
     "recommendedLevel": [
-      38,
-      39
+      44,
+      46
     ],
     "minPlayerLevel": 37,
     "prerequisites": [
@@ -9543,7 +9544,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-frostglass-basin-01-02"
     ],
-    "about": "ไค · แอ่งเกลือเหมันต์ · ล่าโจรหน้าตอ Lv38–39 แล้วตรวจแนวล่า",
+    "about": "ไค · แอ่งเกลือเหมันต์ · ล่าวังวนน้ำค้าง Lv44–46 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -9553,14 +9554,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "frostglass-basin-01",
-          "typeId": "hollow.grove-timber-sawyer.38",
+          "typeId": "hollow.fg-dew.44",
           "typeIds": [
-            "hollow.grove-timber-sawyer.38",
-            "hollow.grove-timber-sawyer.39"
+            "hollow.fg-dew.44",
+            "hollow.fg-dew.45",
+            "hollow.fg-dew.46"
           ],
-          "monsterDataKey": "grove-timber-sawyer",
-          "minLevel": 38,
-          "maxLevel": 39,
+          "monsterDataKey": "fg-dew",
+          "minLevel": 44,
+          "maxLevel": 46,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -9624,8 +9626,8 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "แอ่งเกลือเหมันต์",
     "recommendedLevel": [
-      41,
-      41
+      47,
+      49
     ],
     "minPlayerLevel": 40,
     "prerequisites": [
@@ -9661,7 +9663,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-frostglass-basin-01-03"
     ],
-    "about": "ลูน่า · แอ่งเกลือเหมันต์ · ล่าภูตรากหัวใจอำพัน Lv41 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · แอ่งเกลือเหมันต์ · ล่ากังวานร้าว Lv47–49 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -9671,13 +9673,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "frostglass-basin-01",
-          "typeId": "hollow.grove-heartroot-wraith.41",
+          "typeId": "hollow.fg-chime.47",
           "typeIds": [
-            "hollow.grove-heartroot-wraith.41"
+            "hollow.fg-chime.47",
+            "hollow.fg-chime.48",
+            "hollow.fg-chime.49"
           ],
-          "monsterDataKey": "grove-heartroot-wraith",
-          "minLevel": 41,
-          "maxLevel": 41,
+          "monsterDataKey": "fg-chime",
+          "minLevel": 47,
+          "maxLevel": 49,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -14226,7 +14230,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG79-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าแมวป่าหยาดหมอก 20 ตัวที่แอ่งเกลือเหมันต์ แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าละอองเกลือหลงแสง 20 ตัวที่แอ่งเกลือเหมันต์ แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG79-02",
@@ -14261,7 +14265,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG80-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าโจรหน้าตอ 25 ตัวที่แอ่งเกลือเหมันต์ แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าวังวนน้ำค้าง 25 ตัวที่แอ่งเกลือเหมันต์ แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG80-02",
@@ -14296,7 +14300,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG81-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าภูตรากหัวใจอำพัน 30 ตัวที่แอ่งเกลือเหมันต์ แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่ากังวานร้าว 30 ตัวที่แอ่งเกลือเหมันต์ แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG81-02",
@@ -15448,23 +15452,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-frostglass-basin-01-1": {
     "id": "regional-inspect-frostglass-basin-01-1",
     "mapId": "frostglass-basin-01",
-    "x": 460,
-    "y": 1290,
-    "label": "แนวล่าแมวป่าหยาดหมอก"
+    "x": 1220,
+    "y": 1990,
+    "label": "แนวล่าละอองเกลือหลงแสง"
   },
   "regional-inspect-frostglass-basin-01-2": {
     "id": "regional-inspect-frostglass-basin-01-2",
     "mapId": "frostglass-basin-01",
-    "x": 3740,
-    "y": 2530,
-    "label": "แนวล่าโจรหน้าตอ"
+    "x": 6340,
+    "y": 1270,
+    "label": "แนวล่าวังวนน้ำค้าง"
   },
   "regional-inspect-frostglass-basin-01-3": {
     "id": "regional-inspect-frostglass-basin-01-3",
     "mapId": "frostglass-basin-01",
-    "x": 6060,
-    "y": 970,
-    "label": "แนวล่าภูตรากหัวใจอำพัน"
+    "x": 5340,
+    "y": 2150,
+    "label": "แนวล่ากังวานร้าว"
   },
   "regional-inspect-shadowveil-pavilion-01-1": {
     "id": "regional-inspect-shadowveil-pavilion-01-1",
@@ -16052,23 +16056,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-frostglass-basin-01-01": {
     "id": "hunt-regional-frostglass-basin-01-01",
     "mapId": "frostglass-basin-01",
-    "x": 460,
-    "y": 1290,
-    "label": "แมวป่าหยาดหมอก Lv36"
+    "x": 1220,
+    "y": 1990,
+    "label": "ละอองเกลือหลงแสง Lv42–43"
   },
   "regional-frostglass-basin-01-02": {
     "id": "hunt-regional-frostglass-basin-01-02",
     "mapId": "frostglass-basin-01",
-    "x": 3740,
-    "y": 2530,
-    "label": "โจรหน้าตอ Lv38–39"
+    "x": 6340,
+    "y": 1270,
+    "label": "วังวนน้ำค้าง Lv44–46"
   },
   "regional-frostglass-basin-01-03": {
     "id": "hunt-regional-frostglass-basin-01-03",
     "mapId": "frostglass-basin-01",
-    "x": 6060,
-    "y": 970,
-    "label": "ภูตรากหัวใจอำพัน Lv41"
+    "x": 5340,
+    "y": 2150,
+    "label": "กังวานร้าว Lv47–49"
   },
   "regional-shadowveil-pavilion-01-01": {
     "id": "hunt-regional-shadowveil-pavilion-01-01",

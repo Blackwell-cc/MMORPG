@@ -2634,7 +2634,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       s.shield = r.shieldAfter;
       if (r.broke && !r.killed) m.shieldBroke(r.stunUntil);
       else s.stunUntil = r.stunUntil;
-      m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.push ?? h.beat.push);
+      m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.push ?? h.beat.push, this.now);
       hit.damage = r.absorbed + r.dealt;
       hit.absorbed = r.absorbed;
       hit.shieldAfter = s.shield;
@@ -2661,7 +2661,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       } else {
         const dealt = immune ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ immune เป็น false เสมอ)
         s.hp -= dealt;
-        m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push);
+        m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push, this.now);
         hit.damage = dealt;
         killed = s.hp <= 0;
       }
@@ -3934,12 +3934,17 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
+        if(m.def.codexKey?.startsWith("fg-")){
+          if(!isInArea(area,rt.state.x,rt.state.y,0))continue;
+          if(m.def.codexKey==="fg-chime" && area.shape==="circle" &&
+            (distance(area,rt.state)<74)!==(area.radius===74))continue;
+        }
         if(m.def.codexKey?.startsWith("sw-")){
           if(!isInArea(area,rt.state.x,rt.state.y,0))continue;
           if(m.def.codexKey==="sw-bell" && area.shape==="circle" &&
             (distance(m.state,rt.state)<64)!==(area.radius===64))continue;
         }
-        if(/^(sw|iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
+        if(/^(fg|sw|iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
           const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
           const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
           const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
@@ -4010,7 +4015,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
-    if(sourceKey==="sw-knot" && (this.knotReady.get(rt)??0)<=this.now){
+    if((sourceKey==="sw-knot" || (sourceKey==="fg-pine" && attack.rootStrike)) && (this.knotReady.get(rt)??0)<=this.now){
       this.knotReady.set(rt,this.now+4000);
       this.monsterSlow.set(rt,{until:this.now+1200,factor:.8});
     }
