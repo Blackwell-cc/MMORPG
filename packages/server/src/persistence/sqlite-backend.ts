@@ -68,6 +68,8 @@ export const STARTER_ARMS_REWARD = "starter-kit:novice-arms:v1";
 export const CLASS_ARM_REWARD = "starter-kit:class-arm:v1";
 /** (G7.116) Receipt of the one-time starter potions. */
 export const STARTER_POTIONS_REWARD = "starter-kit:potions:v1";
+/** (G7.175) Reward receipt: ten town-return scrolls, once per character */
+export const STARTER_SCROLLS_REWARD = "starter-kit:town-scrolls:v1";
 /** (G7.120) Receipt of the class kit (weapon, off-hand, hat, shirt, pants), once per character: worn at the class change, or (G7.122) in the bag at the next login of an older class character. */
 export const CLASS_KIT_REWARD = "starter-kit:class-kit:v1";
 /**
@@ -77,7 +79,7 @@ export const CLASS_KIT_REWARD = "starter-kit:class-kit:v1";
 export const CLASS_SKILLS_REWARD = "class-skills:from-zero:v1";
 /** (G7.120) ชิ้นของชุดอาชีพ: ช่อง ชนิด และแถวที่สวมช่องนั้นอยู่ · bag = ช่องกระเป๋าที่ต้องว่าง (ของเดิมที่ถอด) */
 type ClassKitPlan = { pieces: { slot: EquipSlot; id: string; worn: Row | undefined }[]; hat: string | undefined; bag: number };
-import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS, isCharacterBound, isStatResetCard } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS, STARTER_SCROLLS, isCharacterBound, isStatResetCard } from "@upclass/shared/data/items.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { FREE_RANKS_BEFORE_G592, SKILL_BY_ID, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
@@ -429,6 +431,7 @@ class SqliteSaveBackend implements SaveBackend {
         const job=this.#q.jobOf.get(playerId);
         if(job)this.#classArm(playerId,str(job,"job_id"),now);
         this.#starterPotions(playerId,now);
+        this.#starterScrolls(playerId,now);
         if(job)this.#lateClassKit(playerId,str(job,"job_id"),now);
       }
       if(found)this.#giftRenameCard(playerId,now);
@@ -479,13 +482,18 @@ class SqliteSaveBackend implements SaveBackend {
 
   // (G7.116 เจ้าของสั่ง 25 ธ.ค. 2026) Starter potions, once per character, new or old. They join a stack that has room.
   // A bag without room for all of them defers the whole grant to a later login, with no receipt. No schema change.
-  #starterPotions(playerId:string,now:number):void{
-    const plan=STARTER_POTIONS.map(([id,qty])=>
+  #starterPotions(playerId:string,now:number):void{this.#starterStacks(playerId,now,STARTER_POTIONS,STARTER_POTIONS_REWARD);}
+
+  // (G7.175 เจ้าของเสนอ 1 ม.ค. 2027) Ten town-return scrolls with the same rules and their own receipt.
+  #starterScrolls(playerId:string,now:number):void{this.#starterStacks(playerId,now,STARTER_SCROLLS,STARTER_SCROLLS_REWARD);}
+
+  #starterStacks(playerId:string,now:number,gift:readonly(readonly[string,number])[],receipt:string):void{
+    const plan=gift.map(([id,qty])=>
       ({id,qty,rules:{maxBagStacks:BAG_MAX_STACKS,maxStackQty:ITEM_TYPES[id]!.maxStack,stackable:true}}));
     const slots=plan.filter(p=>!this.#q.mergeTarget.get(playerId,p.id,p.rules.maxStackQty-p.qty)).length;
     if(int(this.#q.countStacks.get(playerId)!,"n")+slots>BAG_MAX_STACKS)return;
-    if(!Number(this.#q.insertReward.run(playerId,STARTER_POTIONS_REWARD,0,now).changes))return;
-    for(const p of plan)if(!this.#addToBag(playerId,p.id,p.qty,p.rules))throw new Error("Starter potions do not fit");
+    if(!Number(this.#q.insertReward.run(playerId,receipt,0,now).changes))return;
+    for(const p of plan)if(!this.#addToBag(playerId,p.id,p.qty,p.rules))throw new Error("Starter gift does not fit: "+receipt);
   }
 
   /** (G1.41) ตัวละครที่ยังรอการ์ดเปลี่ยนชื่อ: ตั้งชื่อแล้ว สร้างก่อนเวลาตัด และยังไม่มีใบรับ */
@@ -1473,6 +1481,34 @@ class SqliteSaveBackend implements SaveBackend {
       else this.#q.takeQty.run(1, stackId);
       this.#q.insertUse.run(playerId, requestId, itemTypeId, stackId, healed, hpAfter, readyAt, Date.now());
       return { requestId, itemTypeId, healed, hpAfter, readyAt };
+    });
+  }
+
+  /** (G7.175) ใบวาปกลับเมือง: กองที่ใช้เรียงแบบเดียวกับยา (useTarget) · จดในตารางคำขอใช้ของ รุ่นก่อนอ่านได้ */
+  async takeTownScroll(playerId: string, requestId: string): Promise<"taken" | "used" | "none-left"> {
+    assertText(playerId, "playerId");
+    assertText(requestId, "requestId");
+    return this.#transaction("takeTownScroll", () => {
+      if (this.#q.useById.get(playerId, requestId)) return "used";
+      const stack = this.#q.useTarget.get(playerId, ITEM.townScroll);
+      if (!stack) return "none-left";
+      const stackId = str(stack, "stack_id");
+      if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
+      else this.#q.takeQty.run(1, stackId);
+      const now = Date.now();
+      this.#q.insertUse.run(playerId, requestId, ITEM.townScroll, stackId, 0, 0, now, now);
+      return "taken";
+    });
+  }
+
+  /** (G7.175) ใบรับกับใบวาปอยู่รายการเดียวกัน (แบบ refundCoins) · ของผู้เล่นเอง จึงคืนได้แม้ช่องกระเป๋าเต็ม */
+  async returnTownScroll(playerId: string, ticket: string): Promise<boolean> {
+    assertText(playerId, "playerId");
+    assertText(ticket, "ticket");
+    return this.#transaction("returnTownScroll", (): boolean => {
+      if (!Number(this.#q.insertReward.run(playerId, "town-scroll-refund:" + ticket, 0, Date.now()).changes)) return false;
+      this.#addToBag(playerId, ITEM.townScroll, 1, { maxBagStacks: Number.MAX_SAFE_INTEGER, maxStackQty: ITEM_TYPES[ITEM.townScroll]!.maxStack, stackable: true });
+      return true;
     });
   }
 

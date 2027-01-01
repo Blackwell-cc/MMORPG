@@ -72,6 +72,11 @@ export class RescuePulls<P extends PullPlayer> {
     if (pull) this.end(pull, reason);
   }
 
+  /** (G7.175) กำลังดึงเพื่อนอยู่ไหม */
+  helping(helperId: string): boolean {
+    return this.of(helperId) !== undefined;
+  }
+
   tick(): void {
     const { death } = this.host;
     for (const pull of [...this.pulls.values()]) {

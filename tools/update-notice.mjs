@@ -7,17 +7,19 @@ import { pathToFileURL } from "node:url";
 
 /** ชื่อเดียวกับ NOTICE_FILE ของเซิร์ฟเวอร์ (เทสต์ตรวจ) */
 export const NOTICE_FILE = "update-notice.json";
+/** (G17.70 เจ้าของสั่ง 1 ม.ค. 2027) ทุกการเปิดรุ่นต้องบอกผู้เล่นก่อนอย่างน้อยเท่านี้ */
+export const MINUTES_MIN = 5;
 export const MINUTES_MAX = 30;
 
 export function noticeFile(saveFile) {
   return join(dirname(saveFile), NOTICE_FILE);
 }
 
-/** "5" → 5 · ไม่ใช่จำนวนเต็ม 1–30 = undefined */
+/** "5" → 5 · ไม่ใช่จำนวนเต็ม 5–30 = undefined */
 export function readMinutes(raw) {
   if (!/^\d{1,2}$/.test(raw ?? "")) return undefined;
   const n = Number(raw);
-  return n >= 1 && n <= MINUTES_MAX ? n : undefined;
+  return n >= MINUTES_MIN && n <= MINUTES_MAX ? n : undefined;
 }
 
 /** เขียนทั้งไฟล์ครั้งเดียว (ไฟล์ชั่วคราวแล้วเปลี่ยนชื่อ): เซิร์ฟเวอร์ไม่เห็นไฟล์ครึ่งเดียว */
@@ -63,17 +65,21 @@ export async function releaseNews(folder, previousFolder) {
 /** ประกาศครบเวลาแล้วไม่เกินเท่านี้ = ยังเป็นการปิดรอบเดียวกับที่บอกผู้เล่น */
 export const DUE_MS = 15 * 60_000;
 
-/** (เจ้าของสั่ง 30 ธ.ค. 2026) ปิดตอนยังมีผู้เล่นได้เมื่อประกาศในเกมครบเวลาแล้วเท่านั้น · คืนเหตุที่ยังปิดไม่ได้ · undefined = ปิดได้ */
-export function notDue(file, now = Date.now()) {
-  let at;
+/** (เจ้าของสั่ง 30 ธ.ค. 2026) ปิดได้เมื่อประกาศในเกมครบเวลาแล้วเท่านั้น (G17.70 ทุกครั้ง แม้ไม่มีผู้เล่น) · คืนเหตุที่ยังปิดไม่ได้ · undefined = ปิดได้ */
+export function notDue(file, now = Date.now(), newsId = undefined) {
+  let at, notice;
   try {
-    at = JSON.parse(readFileSync(file, "utf8"))?.closesAt;
+    notice = JSON.parse(readFileSync(file, "utf8"));
+    at = notice?.closesAt;
   } catch {
     return "ยังไม่ได้ประกาศให้ผู้เล่นรู้";
   }
   if (!Number.isFinite(at)) return "ไฟล์ประกาศเสีย";
   if (at > now) return `ประกาศยังไม่ครบเวลา เหลือ ${Math.ceil((at - now) / 1000)} วิ`;
   if (now - at > DUE_MS) return "ประกาศเก่าเกินไป ต้องประกาศใหม่";
+  // (G17.70) บอกสั้นกว่า 5 นาที หรือบอกรายการของรุ่นอื่น = ยังไม่นับว่าแจ้ง
+  if (!(at - Date.parse(notice.writtenAt) >= MINUTES_MIN * 60_000)) return `ต้องประกาศล่วงหน้าอย่างน้อย ${MINUTES_MIN} นาที`;
+  if (newsId !== undefined && notice.next?.id !== newsId) return "ประกาศนี้ไม่ได้บอกรายการของรุ่นที่จะเปิด ต้องประกาศใหม่พร้อม --news";
   return undefined;
 }
 

@@ -3,7 +3,7 @@
 /* (G11.119) โค้ดเพื่อนตอนสมัคร */
 #friend-code{text-transform:uppercase}
 /* จอคอมเตี้ย: หน้าสมัครเห็นปุ่มสร้างบัญชีโดยไม่ต้องเลื่อน */
-@media(max-height:900px){html:not(.touch-ui) main{padding:12px 0}html:not(.touch-ui) .account-logo{width:120px;margin-bottom:10px}html:not(.touch-ui) .account-card{padding:16px 24px}html:not(.touch-ui) .account-card h1{margin-bottom:8px}html:not(.touch-ui) .account-tabs{margin-bottom:10px}html:not(.touch-ui) .account-card label{margin:10px 0 4px}html:not(.touch-ui) .account-card input:not([type=checkbox]){padding-block:7px}html:not(.touch-ui) #reveal+small{margin-top:-20px;padding-right:120px}html:not(.touch-ui) .account-note{margin-top:12px}}
+@media(max-height:900px){html:not(.touch-ui) main{padding:12px 0}html:not(.touch-ui) .account-logo{width:120px;margin-bottom:10px}html:not(.touch-ui) .account-card{padding:16px 24px}html:not(.touch-ui) .account-card h1{margin-bottom:8px}html:not(.touch-ui) .account-tabs{margin-bottom:10px}html:not(.touch-ui) .account-card label{margin:10px 0 4px}html:not(.touch-ui) .account-card input:not([type=checkbox]){padding-block:7px}html:not(.touch-ui) #reveal+small{margin:-20px 120px 0 0}html:not(.touch-ui) .account-note{margin-top:12px}}
 @media(max-height:700px){html:not(.touch-ui) main{padding:6px 0}html:not(.touch-ui) .account-logo{width:84px;margin-bottom:6px}html:not(.touch-ui) .account-card{padding-top:10px}html:not(.touch-ui) .account-card label{margin-top:8px}html:not(.touch-ui) .account-card input:not([type=checkbox]){padding-block:5px}}
 /* (G1.43) ลืมรหัสผ่าน */
 .text-button{display:block;margin:12px auto 0;padding:8px 14px;min-height:44px;border:0;background:none;color:#ffe6ad;font-size:15px;text-decoration:underline;text-underline-offset:4px}
