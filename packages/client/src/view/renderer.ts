@@ -295,6 +295,8 @@ export interface WorldRenderer {
   createNpc?(init: NpcInit): NpcSprite;
   /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC: accept = ! ทอง · report = ? เขียว · undefined = ไม่มี (ตัวที่มีเครื่องหมายไม่แสดงปุ่ม E) */
   setQuestMark?(mark: { npcId: string; kind: "accept" | "report" } | undefined): void;
+  setQuestMarks?(marks: readonly { npcId: string; kind: "accept" | "report" }[]): void;
+  surveyMarkAt?(p: {x:number;y:number}):boolean;
   /** (แชมป์ G10.19) จุดในพิกัดโลกโดนเครื่องหมายเควสที่วาดล่าสุดไหม · คืนรหัส NPC */
   questMarkAt?(p: { x: number; y: number }): string | undefined;
   /** (แชมป์ G10.60) ขอบบนของป้ายชื่อ NPC รวม ! / ? ในพิกัดโลก · undefined = ไม่มีป้าย */
@@ -392,6 +394,7 @@ export interface MinimapView {
   drops: MinimapDot[];
   /** (G9.105) NPC สำคัญของแมพ · face = ไฟล์ภาพหน้า หรือ "board" */
   npcs?: readonly { x: number; y: number; face: string }[];
+  questPins?: readonly import("../logic/main-quest-marker.ts").QuestMapPin[];
 }
 
 export interface PerfStats {

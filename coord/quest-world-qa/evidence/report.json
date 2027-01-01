@@ -1,0 +1,16 @@
+{
+  "stages": [
+    {
+      "stage": "offer",
+      "ok": true
+    },
+    {
+      "stage": "survey",
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "surveyMs": 4167,
+  "submitted": true,
+  "ok": true
+}

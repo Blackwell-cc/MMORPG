@@ -1,3 +1,4 @@
+import { REGIONAL_QUEST_NPCS } from "@upclass/shared/data/regional-quest-npcs.ts";
 // G10.39 / G10.43 on the central board. Presentation only.
 import { TUTORIAL_COMPLETION_REWARD as reward } from "@upclass/shared/data/tutorial.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
@@ -33,6 +34,8 @@ export function storyPortrait(line: string) {
   const end = line.indexOf(" — ");
   if (end <= 0) return;
   const name = line.slice(0, end);
+  const field=REGIONAL_QUEST_NPCS.find(n=>n.speaker===name);
+  if(field)return {name,sprite:field.art};
   if (!Object.hasOwn(portraits, name)) return;
   return { name, sprite: portraits[name as keyof typeof portraits] };
 }

@@ -58,7 +58,7 @@ import {
 import { NPC_BY_ID, TALK_RANGE, atClassTrainer, type NpcDef, npcsOnMap } from "@upclass/shared/data/npcs.ts";
 import { GuildRoundSeen } from "../logic/button-notices.ts";
 import { playerSlot } from "../logic/player-slot.ts";
-import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
+import { mainQuestMarker, questPointNpc, questMapPins, type QuestMapPin, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { npcInit } from "../logic/town-markers.ts";
 import { afterHunt, questHunt, tutorialHunt } from "../logic/quest-hunt.ts";
 import { NEXT_CHOOSE_CLASS, nextGoal, nextHop } from "../logic/next-goal.ts";
@@ -1531,8 +1531,8 @@ export class FieldScene extends Phaser.Scene {
       this.questNav.tick();
       this.hud.setQuests?.(this.questTrackerLines());
       // (แชมป์ G10.19) ! / ? เหนือหัว NPC ที่ขั้นนี้ต้องไปหา (เฉพาะในเมือง) · (G10.65) ! เหนือครูนาเดียเมื่อเควสเลือกเส้นทางอาชีพเปิด
-      this.world.setQuestMark?.(this.townMark?.mark);
-    } else this.world.setQuestMark?.(this.townMark?.mark);
+      this.updateQuestSigns();
+    } else this.updateQuestSigns();
     // (แชมป์ 1.2.8) การกดตั้งแต่เฟรมก่อนเป็นของเฟรมนี้ · ต้องมาก่อนทุกที่ที่อ่านปุ่ม (syncPlayers อ่าน Shift)
     if (this.auto.open) this.keyTaps.clear();
     this.keyTaps.beginFrame();
@@ -1663,6 +1663,16 @@ export class FieldScene extends Phaser.Scene {
         }
       }
       // (G10.70) ในทุ่ง: E ทำเควสต่อที่จุดของเควส (ป้ายเก่า ทางอ้อม) เหมือนกดปุ่ม "ตรวจ" ในกล่องเควส · (G10.79) อยู่ที่อื่น = นำทางไป
+      const fieldNpc=nearestInteractable(this.npcs,this.selfPos());
+      if(this.npcInRange!==fieldNpc?.id){if(this.npcInRange)this.npcSprites.get(this.npcInRange)?.setInRange(false);this.npcInRange=fieldNpc?.id;this.questNpcDone=undefined;if(fieldNpc)this.npcSprites.get(fieldNpc.id)?.setInRange(true);}
+      if((this.mainQuestMark||this.mainQuest?.surveyPoint||this.npcs.length) && now-this.basicQueuedAt<=CLICK_BUFFER_MS){
+        const p=this.touchTap??this.input.activePointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
+        const hit=this.world.questMarkAt?.(p)??npcAt(this.npcs,p,layoutFor(this.mapId))?.id;
+        if(hit||this.world.surveyMarkAt?.(p)){
+          this.touchTap=undefined;this.basicQueuedAt=Number.NEGATIVE_INFINITY;this.leftClick=undefined;
+          if(!hit||hit===this.mainQuestMark?.npcId)this.mainQuest?.press();else this.openFieldContact(hit);
+        }
+      }
       if (this.talk?.isOpen) {
         if (this.keyTaps.take("E")) this.talk.next();
       } else if (this.keyTaps.take("E")) this.pressQuestKey(now, connected);
@@ -3181,6 +3191,7 @@ export class FieldScene extends Phaser.Scene {
       }
       // (แชมป์ G10.60) ! / ? ของเควสหลัก = กดเควสหลัก (ใกล้ = เปิดบทพูด ไกล = นำทางไปหา)
       if (marked && markId === this.mainQuestMark?.npcId && (!this.tutorial?.questMark || this.townMark?.main)) this.mainQuest?.press();
+      else if (marked && this.selectQuestAt(marked.id)) { /* switch to the quest at this contact */ }
       else if (marked && !withinTalkRange(marked, me)) {
         if (!this.tutorial?.walkToMark() && !(tap && this.walkToNpc(marked.id))) this.hud.notice(TH.town.tooFar, "info");
       } else if (hit) {
@@ -3388,7 +3399,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** E (หรือปุ่มแตะบนมือถือ) ทำอะไรตอนนี้ เมื่อไม่มีหน้าคุยเปิดอยู่ */
   private questKeyAct(): QuestKeyAct {
-    const npc = this.town ? this.npcInRange : undefined;
+    const npc = this.npcInRange;
     const open = this.shop?.npcId ?? (this.storageWin?.isOpen ? STORAGE_NPC_ID : undefined);
     // ร้านของคนที่เควสเสร็จธุระแล้วไม่กันการไปต่อ (ไปต่อ = ปิดร้านให้) · หน้าต่างอื่นเปิดอยู่ ไม่เดิน
     const covered = !(open !== undefined && open === this.questNpcDone) && (this.touchBlocked() || !!this.classPathPage?.isOpen);
@@ -3410,7 +3421,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.helping(now)) return; // (G3.18) E ไม่พาเดินออกระหว่างดึงเพื่อน และไม่กดปุ่มยกเลิก
     const act = this.questKeyAct();
     if (act === "quest") this.mainQuest?.press();
-    else if (act === "talk") this.requestInteract(this.npcInRange!, now, connected);
+    else if (act === "talk") {if(this.town)this.requestInteract(this.npcInRange!,now,connected);else this.openFieldContact(this.npcInRange!);}
     else if (act === "go") {
       this.uiSound("click");
       const go = this.questGoOn();
@@ -3467,7 +3478,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G10.65) ! เหนือครูนาเดียตอนเควสเลือกเส้นทางอาชีพเปิด */
   /** เครื่องหมายเหนือหัว NPC ในเมืองตอนนี้ (มีได้จุดเดียว) */
   private get townMark() {
-    return this.town ? townMark({ classMark: this.classMark ?? this.storageIntro?.mark ?? this.gift30?.mark, tutorial: this.tutorial?.questMark, intro: this.tutorial?.intro, main: this.mainQuestMark }) : undefined;
+    return this.town ? townMark({ classMark: this.classMark ?? this.storageIntro?.mark ?? this.gift30?.mark, tutorial: this.tutorial?.questMark, intro: this.tutorial?.intro, main: this.mainQuestMark }) : this.mainQuestMark ? {mark:this.mainQuestMark,main:true} : undefined;
   }
   private get classMark():{npcId:string;kind:"accept"}|undefined {
     return this.classPath?.open?{npcId:CLASS_TRAINER_ID,kind:"accept"}:undefined;
@@ -3558,7 +3569,7 @@ export class FieldScene extends Phaser.Scene {
     this.mainQuestMark=undefined;
     if(!point||point.mapId!==this.mapId||this.tutorial?.ownsTracker)return;
     // (แชมป์ G10.60 G10.64) จุดหมายที่เป็นคน: ! / ? เหนือป้ายชื่อ · จุดอื่นไม่มีป้ายลอย (นำทาง กรอบเควส แผนที่ย่อ)
-    this.mainQuestMark=this.town?mainQuestMarker(point,this.npcs,!!this.mainQuest?.view?.canAccept).mark:undefined;
+    this.mainQuestMark=mainQuestMarker(point,this.npcs,!!this.mainQuest?.view?.canAccept).mark;
   }
   /** (G10.87) จุดสำรวจของเควส: แสง ไอคอน แถบเวลา · AUTO ที่ล่าอยู่ในระยะจุดเริ่มสำรวจเอง */
   private frameSurvey():void {
@@ -4557,12 +4568,51 @@ export class FieldScene extends Phaser.Scene {
     if (!map.isOpen || now - this.lastWorldMapAt < 100) return;
     this.lastWorldMapAt = now;
     map.setFight(this.warpCalm.text(performance.now(), this.auto.active));
+    map.setQuestPins(this.currentQuestPins());
     const sid = this.link.sessionId;
     const others: WorldMapDot[] = [];
     state?.players?.forEach((p, key) => {
       if (key !== sid && !p.disconnected) others.push({ id: key, x: p.x, y: p.y });
     });
     map.update(this.selfPos(), others, state ? this.myView(state)?.level : undefined);
+  }
+
+  private updateQuestSigns():void {
+    const primary=this.townMark?.mark;
+    const marks: {npcId:string;kind:"accept"|"report"}[] = primary?[primary]:[];
+    if(!this.tutorial?.ownsTracker)for(const pin of this.currentQuestPins()){
+      if(pin.kind==="survey")continue;
+      const npc=questPointNpc({...pin,label:pin.label},this.npcs);
+      if(npc&&!marks.some(m=>m.npcId===npc))marks.push({npcId:npc,kind:pin.kind});
+    }
+    if(this.world.setQuestMarks)this.world.setQuestMarks(marks);else this.world.setQuestMark?.(primary);
+  }
+
+  private openFieldContact(npcId:string):void {
+    if(this.selectQuestAt(npcId))return;
+    const npc=this.npcs.find(n=>n.id===npcId&&n.fieldArt);
+    if(!npc)return;
+    if(!withinTalkRange(npc,this.selfPos())){this.walkToNpc(npc.id);return;}
+    this.uiSound("talk");this.talk?.open(npc.id,npc.name,[npc.name.split(" · ")[0]+" — "+npc.lines[0]]);this.talkFrom=this.selfPos();
+  }
+
+  private selectQuestAt(npcId:string):boolean {
+    if(this.tutorial?.ownsTracker)return false;
+    const pin=this.currentQuestPins().find(p=>p.questId&&p.kind!=="survey"&&questPointNpc({...p,label:p.label},this.npcs)===npcId);
+    if(!pin?.questId)return false;
+    if(this.mainQuest?.view?.questId===pin.questId)this.mainQuest.press();
+    else this.mainQuest?.track(pin.questId);
+    return true;
+  }
+
+  private currentQuestPins(): QuestMapPin[] {
+    const extra:QuestMapPin[]=[];
+    for(const mark of [this.classMark,this.storageIntro?.mark,this.gift30?.mark,this.tutorial?.questMark]){
+      if(!mark)continue;
+      const npc=NPC_BY_ID.get(mark.npcId);
+      if(npc)extra.push({id:npc.id,mapId:npc.mapId,x:npc.x,y:npc.y,kind:mark.kind,label:npc.name});
+    }
+    return questMapPins(this.tutorial?.ownsTracker?undefined:this.mainQuest?.view,this.mainQuest?.surveyPoint,extra).filter(p=>p.mapId===this.mapId);
   }
 
   private worldMapView() {
@@ -4576,6 +4626,7 @@ export class FieldScene extends Phaser.Scene {
       imageUrl: mapArt(this.mapId || FIRST_MAP.id).url,
       markers: layout ? worldMapMarkers(layout) : [],
       npcs: worldMapNpcs(npcsOnMap(this.mapId)),
+      questPins: this.currentQuestPins(),
     };
   }
 
@@ -4661,6 +4712,7 @@ export class FieldScene extends Phaser.Scene {
       monsters,
       drops,
       npcs: this.miniNpcs(),
+      questPins: this.currentQuestPins(),
     });
   }
 
@@ -4824,6 +4876,12 @@ export class FieldScene extends Phaser.Scene {
   private tapScene(clientX: number, clientY: number): void {
     if (this.auto.open) return;
     const p = this.worldAt(clientX, clientY);
+    if(!this.rivalId&&(this.world.questMarkAt?.(p)||this.world.surveyMarkAt?.(p))){
+      this.auto.stop("กลับมาควบคุมเอง");
+      this.cancelJourney();this.cancelMainNavigation();
+      this.touchTap=p;this.basicQueuedAt=performance.now();
+      return;
+    }
     const id = this.peaceful ? undefined : monsterUnder(p, this.targetCandidates(), fingerGrow(this.cameras.main.zoom));
     const m = id ? this.combatTarget(id) : undefined; // มอน หรือคู่ประลอง
     if (m) {
@@ -4836,7 +4894,7 @@ export class FieldScene extends Phaser.Scene {
       this.leftClick = { x: m.rx, y: m.ry };
       return;
     }
-    if (this.town && !this.rivalId && (this.world.questMarkAt?.(p) || npcAt(this.npcs, p, layoutFor(this.mapId)))) {
+    if (!this.rivalId && (this.world.surveyMarkAt?.(p) || this.world.questMarkAt?.(p) || npcAt(this.npcs, p, layoutFor(this.mapId)))) {
       this.auto.stop("กลับมาควบคุมเอง");
       this.cancelJourney();
       this.cancelMainNavigation();

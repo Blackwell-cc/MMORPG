@@ -1,3 +1,4 @@
+import {regionalQuestNpc} from "@upclass/shared/data/regional-quest-npcs.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -132,4 +133,19 @@ test("G10.75 finishing the last quest of a side route returns the guide to the m
  assert.ok(side.every(q=>v.completedQuestIds?.includes(q.id)));
  const other=v.routes!.find(r=>r.lane!=="main"&&r.lane!==lane&&r.status==="available")!;
  assert.equal((await service.act(id,request(other.questId,"track"),"town-01",{x:0,y:0})).ok,true);assert.equal((await service.view(id)).lane,other.lane);
+});
+
+test("G10.97 regional field contact accepts, shows local route, preserves old Mina fallback and submits once",async t=>{
+ const s=tempSaves(t).open(),id=await seed(s,"field-contact"),service=open(s.save);
+ const q=data.find(q=>q.id==="regional-crystal-cavern-01-01")!,npc=regionalQuestNpc("crystal-cavern-01")!;
+ assert.equal((await service.act(id,request(q.id,"track"),"town-01",MAIN_QUEST_POINTS.mina!)).ok,true);
+ let view=await service.view(id);assert.equal(view.npc.id,npc.id);assert.equal(view.npc.x,npc.x);
+ assert.equal(view.dialogue[0]?.speaker,npc.speaker);
+ assert.equal(view.routes?.find(r=>r.questId===q.id)?.marker?.kind,"accept");
+ assert.equal((await service.act(id,request(q.id,"accept"),npc.mapId,{x:npc.x+400,y:npc.y})).reason,"too-far");
+ assert.equal((await service.act(id,request(q.id,"accept"),npc.mapId,npc)).ok,true);
+ await finish(service,id,q);view=await service.view(id);assert.equal(view.npc.id,npc.id);assert.equal(view.status,"ready");
+ assert.equal(view.routes?.find(r=>r.questId===q.id)?.marker?.kind,"report");
+ assert.equal((await service.act(id,request(q.id,"submit"),npc.mapId,npc)).ok,true);
+ assert.equal((await service.act(id,request(q.id,"submit"),"town-01",MAIN_QUEST_POINTS.mina!)).repeated,true);
 });

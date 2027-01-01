@@ -451,13 +451,13 @@ export class ArtWorld implements WorldRenderer {
   /** (G15.42) ตัวที่ลดป้ายและหลอดลงเท้าในเฟรมล่าสุด (ใช้หาที่เลขดาเมจหลบ) */
   private loweredNow: ReadonlySet<SlimeView> = new Set();
   /** (แชมป์ G10.19) เครื่องหมายเควสปัจจุบัน และกรอบคลิกของมันในพิกัดโลก (วัดตอนวาด) */
-  private questMarkSpec?: { npcId: string; kind: QuestMarkKind };
+  private questMarkSpecs: readonly {npcId:string;kind:QuestMarkKind}[]=[];
   private readonly townTagBounds: PlateBounds[] = [];
   /** (G11.41) ข้อความแชตบนหัว · speechBoxes = กรอบที่วาดล่าสุด (ไว้ตรวจ) */
   private readonly speech = new SpeechBoard();
   private speechAt = 0;
   private speechBoxes: SpeechBox[] = [];
-  private questMarkHit?: { npcId: string; x: number; y: number; hw: number; hh: number };
+  private questMarkHits: {npcId:string;x:number;y:number;hw:number;hh:number}[]=[];
   /** (แชมป์ G10.60) ขอบบนของป้ายชื่อ NPC รวม ! / ? (พิกัดโลก) จากการวาดครั้งล่าสุด */
   private readonly plateTops = new Map<string, number>();
   /** (G9.91) ป้ายประตูที่วาดในเฟรมล่าสุด (กล่อง CSS px และความทึบ) ให้ e2e ตรวจ */
@@ -2189,12 +2189,12 @@ export class ArtWorld implements WorldRenderer {
    */
   private drawTownTags(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
     this.townTagBounds.length = 0;
-    this.questMarkHit = undefined;
+    this.questMarkHits=[];
     this.plateTops.clear();
     this.bannerHidden = [];
     const banner = this.bannerBox();
-    const markers = this.props?.art?.markers;
-    if (!markers?.length || !this.layout) return;
+    const markers = this.props?.art?.markers ?? [];
+    if (!this.layout) return;
     const npcs = [...this.npcs];
     const tags = shownMarkers(
       markers,
@@ -2209,12 +2209,12 @@ export class ArtWorld implements WorldRenderer {
       if (t.npcId) {
         // (แชมป์ G10.60) เก็บก่อนตัดตามขอบจอ: ป้ายชื่อมีอยู่แม้ตอนนี้อยู่นอกจอหรือหลบธงจบบทสอน
         const z = this.plateZoom;
-        const marked = this.questMarkSpec?.npcId === t.npcId;
+        const marked = this.questMarkSpecs.some(mark=>mark.npcId===t.npcId);
         this.plateTops.set(t.npcId, t.y + (marked ? questMarkCenter(0) - QUEST_MARK_HIT.h / 2 : -21) / z);
       }
       if (t.x < view.x - 240 || t.x > view.right + 240 || t.y < view.y - 40 || t.y > view.bottom + 40) continue;
       const npc = t.npcId ? npcs.find((n) => n.init.id === t.npcId) : undefined;
-      const mark = t.npcId && this.questMarkSpec?.npcId === t.npcId ? this.questMarkSpec.kind : undefined;
+      const mark = this.questMarkSpecs.find(mark=>mark.npcId===t.npcId)?.kind;
       const tag = t.npcId ? { ...t, label: townTagText(plateLabel(t.npcId, t.label), this.labelZoom, !!npc?.inRange) } : t;
       const z = this.plateZoom; // ขนาดป้าย · ตำแหน่งบนจอใช้ labelZoom
       if (banner) {
@@ -2240,7 +2240,7 @@ export class ArtWorld implements WorldRenderer {
       });
       if (mark && t.npcId) {
         const c = questMarkCenter(t.y);
-        this.questMarkHit = { npcId: t.npcId, x: t.x, y: t.y + (c - t.y) / z, hw: QUEST_MARK_HIT.w / 2 / z, hh: QUEST_MARK_HIT.h / 2 / z };
+        this.questMarkHits.push({npcId:t.npcId,x:t.x,y:t.y+(c-t.y)/z,hw:QUEST_MARK_HIT.w/2/z,hh:QUEST_MARK_HIT.h/2/z});
       }
     }
     ctx.restore();
@@ -2248,8 +2248,12 @@ export class ArtWorld implements WorldRenderer {
 
   /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC */
   setQuestMark(mark: { npcId: string; kind: QuestMarkKind } | undefined): void {
-    this.questMarkSpec = mark;
-    if (!mark) this.questMarkHit = undefined;
+    this.setQuestMarks(mark?[mark]:[]);
+  }
+
+  setQuestMarks(marks:readonly {npcId:string;kind:QuestMarkKind}[]):void {
+    this.questMarkSpecs=marks;
+    if(!marks.length)this.questMarkHits=[];
   }
 
   /** (แชมป์ G10.60) ขอบบนของป้ายชื่อ NPC รวม ! / ? ในพิกัดโลก · undefined = NPC นี้ไม่มีป้ายในฉากนี้ */
@@ -2258,9 +2262,12 @@ export class ArtWorld implements WorldRenderer {
   }
 
   questMarkAt(p: { x: number; y: number }): string | undefined {
-    const h = this.questMarkHit;
-    if (!h || !this.questMarkSpec || h.npcId !== this.questMarkSpec.npcId) return undefined;
-    return Math.abs(p.x - h.x) <= h.hw && Math.abs(p.y - h.y) <= h.hh ? h.npcId : undefined;
+    return this.questMarkHits.find(h=>this.questMarkSpecs.some(m=>m.npcId===h.npcId)&&Math.abs(p.x-h.x)<=h.hw&&Math.abs(p.y-h.y)<=h.hh)?.npcId;
+  }
+
+  surveyMarkAt(p:{x:number;y:number}):boolean {
+    const at=this.surveySpot();
+    return !!at&&Math.abs(p.x-at.x)<=65&&p.y>=at.y-at.height-65&&p.y<=at.y+20;
   }
 
   /**

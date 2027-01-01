@@ -1,3 +1,4 @@
+import { storyOffer } from "./quest-offer.ts";
 import {CLASS_POWER_ID,CLASS_POWER_TARGET} from "@upclass/shared/data/class-power-quest.ts";
 import { POTION_SHOP_INTRO_TARGET } from "@upclass/shared/data/tutorial.ts";
 // (G10.67 G10.68 แชมป์ 25 ธ.ค. 2026 · เจ้าของสั่งหลังลองเล่นรอบ 4) ข้อความในกล่องเควสขวาจอ เควสละหนึ่งกล่อง
@@ -195,10 +196,13 @@ export function storyAbout(questId: string): string {
   if(questId===CLASS_POWER_ID)return `เรียนสกิลประจำอาชีพ ซ้อมกับหุ่น แล้วล่ากอบลินฝึกหัด ${CLASS_POWER_TARGET.quantity} ตัวก่อนกลับไปหานาเดีย`;
   if(questId==="smith-first-forge")return "เตรียมแร่ 1 วัสดุเสริม 8 และ 50 เหรียญ ให้บรอนตีของ Lv.10–14 หรืออาวุธฝึกอาชีพเป็น +1";
   const text = STORY_TEXT[questId]?.about;
-  if (text) return text;
+  if (text) {
+    const local=questId.startsWith("regional-")||questId.startsWith("survey-")?storyOffer(questId)?.recipient:undefined;
+    return local?text.replace(/^(มีนา|ไค|ลูน่า)(?= ·)/,local):text;
+  }
   const q = storyData(questId);
   if (!q) return "";
-  return `ทำตามเป้าหมาย แล้วกลับไปส่งกับ${shortName(mainQuestPoint(q.submitTo).label)}`;
+  return `ทำตามเป้าหมาย แล้วกลับไปส่งกับ${storyOffer(questId)?.recipient??shortName(mainQuestPoint(q.submitTo).label)}`;
 }
 
 /** ส่วนของเควสหลักตามสถานะจากเซิร์ฟเวอร์ · ข้อที่ผ่านแล้ว = ถูก · ข้อปัจจุบัน = ตัวเลขจากเซิร์ฟเวอร์ · ข้อถัดไป = ยังไม่ทำ */
@@ -223,7 +227,7 @@ export function storyParts(view: MainQuestView): QuestPart[] {
   }
   const q = storyData(view.questId);
   if (!q || view.status === "locked" || view.status === "complete") return [];
-  if (view.status === "available") return [{ label: `รับเควสกับ${shortName(view.npc.label)}หน้ากิลด์`, done: false, now: true }];
+  if (view.status === "available") return [{ label: `รับเควสกับ${shortName(view.npc.label)}${view.npc.mapId==="town-01"?"หน้ากิลด์":""}`, done: false, now: true }];
   const names = STORY_TEXT[view.questId]?.parts ?? {};
   const at = view.status === "ready" ? q.objectives.length : q.objectives.findIndex((o) => o.key === view.objective?.key);
   const parts: QuestPart[] = q.objectives.map((o, i): QuestPart => {
@@ -238,7 +242,7 @@ export function storyParts(view: MainQuestView): QuestPart[] {
     return base;
   });
   // มีนากับลูน่ายืนหน้ากิลด์ทั้งคู่ (เทสต์ quest-boxes ตรวจตำแหน่งใน npcs.ts)
-  parts.push({ label: `ส่ง${shortName(mainQuestPoint(q.submitTo).label)}หน้ากิลด์`, done: false, ...(view.status === "ready" ? { now: true as const } : {}) });
+  parts.push({ label: `ส่ง${shortName(view.npc.label)}${view.npc.mapId==="town-01"?"หน้ากิลด์":""}`, done: false, ...(view.status === "ready" ? { now: true as const } : {}) });
   return parts;
 }
 

@@ -6,6 +6,7 @@
 // (G1.36 แชมป์ 28 ธ.ค. 2026) ชื่อใหม่: ห้ามตัวที่มองไม่เห็นและวรรณยุกต์ซ้อนผิดแบบไทย (bad-chars) · ห้ามชื่อทีมงานและชื่อ NPC (taken)
 //   ตัวละครเดิมไม่ถูกตรวจซ้ำ ชื่อเดิมใช้ต่อได้
 // (G1.38 แชมป์ 29 ธ.ค. 2026) ชื่อแอบอ้างผู้พัฒนา/ทีมงาน = not-allowed · คำหยาบตรวจที่เซิร์ฟเวอร์ (server/src/naming/bad-names.ts) เหตุเดียวกัน
+import { REGIONAL_QUEST_NPCS } from "../data/regional-quest-npcs.ts";
 import { SERVICE_NPC_NAMES, STORY_NPC_NAMES, npcLabel, storyNpcLabel, type ServiceNpcId, type StoryNpcId } from "../data/npc-names.ts";
 
 /** ความยาวสูงสุด นับตัวที่เห็นบนจอ (playerNameLength) · ตัวนับบนหน้าจอใช้ค่านี้ ("5 / 16") */
@@ -163,6 +164,8 @@ const NPC_NAMES = new Set(
     ...[...Object.values(SERVICE_NPC_NAMES), ...Object.values(STORY_NPC_NAMES)].map((c) => c.name),
     ...(Object.keys(SERVICE_NPC_NAMES) as ServiceNpcId[]).map(npcLabel),
     ...(Object.keys(STORY_NPC_NAMES) as StoryNpcId[]).map(storyNpcLabel),
+    // (G10.97) คนรับส่งเควสประจำแมพ: สงวนเฉพาะชื่อเต็มพร้อมหน้าที่ ชื่อสั้นอย่าง ฟ้า วิน หยก เป็นชื่อเล่นที่ผู้เล่นใช้ได้
+    ...REGIONAL_QUEST_NPCS.map((n) => n.name),
   ].map((name) => bare(name).replace("·", "")),
 );
 

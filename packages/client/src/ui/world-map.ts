@@ -3,6 +3,7 @@ import { playerBadge } from "./player-badge.ts";
 // v71 (13 ธ.ค. 2026): กรอบ เข็มทิศ ปุ่มปิด หมุด ป้ายชื่อ ป้าย "ยังไม่เปิด" + กุญแจ และไอคอนคำอธิบาย 4 อัน
 // จากชุด map-ui-v71 ของธาร (coord/map-ui-v71.md) ขนาดตามเดโม previews/journey-v73/travel/travel.css
 // ภาพแผนที่ = WebP v71 ของแมพ (ทั้งแมพ 16:9 เท่าโลก) ป้ายและจุดวางเป็นร้อยละของแมพ ภาพไม่ยืด
+import type { QuestMapPin } from "../logic/main-quest-marker.ts";
 import type { Atlas } from "./atlas.ts";
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
@@ -21,6 +22,7 @@ export interface WorldMapView {
   markers: readonly WorldMapMarker[];
   /** (G9.105) คนและกระดานที่ใช้งานได้ในแมพนี้ */
   npcs?: readonly WorldMapNpc[];
+  questPins?: readonly QuestMapPin[];
 }
 
 export interface WorldMapDot {
@@ -70,6 +72,9 @@ export class WorldMap {
   private readonly dots: HTMLDivElement;
   /** (G9.105) หน้าและชื่อ NPC */
   private readonly people: HTMLDivElement;
+  private readonly questPins: HTMLDivElement;
+  private questPinKey="";
+  private questPinPoints:readonly QuestMapPin[]=[];
   private peopleNodes: Array<{ npc: WorldMapNpc; face: HTMLDivElement; name: HTMLDivElement }> = [];
   private readonly selfMark: HTMLDivElement;
   /** G9.55 · วางปลายหมุดที่จุดจบของทางเดินจริง */
@@ -175,6 +180,7 @@ export class WorldMap {
     el("div", "wmap-dim", this.port);
     this.labels = el("div", "wmap-layer", this.port);
     this.people = el("div", "wmap-layer", this.port);
+    this.questPins=el("div","wmap-layer",this.port);
     this.dots = el("div", "wmap-layer", this.port);
     this.selfMark = el("div", "wmap-self", this.dots);
     this.selfMark.innerHTML = playerBadge;
@@ -206,6 +212,7 @@ export class WorldMap {
     legendItem(legend, MAP_UI.other, TH.worldMap.others);
     legendItem(legend, MAP_UI.landmark, TH.worldMap.landmark);
     legendItem(legend, MAP_UI.exit, TH.worldMap.exit);
+    for(const [glyph,label,kind] of [["!","รับเควส","accept"],["?","ส่งเควส","report"],["⌕","สำรวจ","survey"]]){const item=el("span","wmap-legend-item",legend);const chip=el("span","wmap-quest-legend "+kind,item);chip.textContent=glyph!;item.append(label!);}
     this.walkHint = el("span", "wmap-walk-hint", foot);
     this.walkHint.setAttribute("role", "status");
     this.walkHint.textContent = walkHint;
@@ -358,6 +365,7 @@ export class WorldMap {
     if (this.view && this.view.mapId !== view.mapId) this.pinAt = undefined;
     const key = `${view.mapId}|${view.imageUrl}|${view.width}|${view.height}|${view.markers.length}|${view.npcs?.length ?? 0}`;
     this.view = view;
+    this.setQuestPins(view.questPins??[]);
     if (key === this.viewKey) return;
     this.viewKey = key;
     this.title.textContent = view.mapName;
@@ -370,6 +378,24 @@ export class WorldMap {
     this.lastHost = ""; // วางชื่อ NPC ใหม่ในรอบ layout ถัดไป
     this.labelSpots = nodes.map((node, i) => ({ node, ...mapPercent(view.markers[i]!, view), below: node.classList.contains("below") }));
     this.placePin();
+  }
+
+  setQuestPins(pins:readonly QuestMapPin[]):void {
+    if(!this.view)return;
+    this.questPinPoints=pins;
+    const key=this.view.mapId+"|"+pins.map(p=>[p.id,p.kind,p.x,p.y,p.label].join(":")).join("|");
+    if(key===this.questPinKey)return;
+    this.questPinKey=key;
+    this.lastHost="";
+    this.questPins.replaceChildren(...pins.map(pin=>{
+      const marker=el("button","wmap-quest-pin "+pin.kind);marker.type="button";
+      const at=mapPercent(pin,this.view!);place(marker,at.left,at.top);
+      marker.textContent=pin.kind==="accept"?"!":pin.kind==="report"?"?":"⌕";
+      marker.title=(pin.kind==="accept"?"รับเควส":pin.kind==="report"?"ส่งเควส":"สำรวจ")+" · "+pin.label;
+      marker.setAttribute("aria-label",marker.title);
+      marker.addEventListener("click",e=>{e.stopPropagation();this.onWalk?.({x:pin.x,y:pin.y});});
+      return marker;
+    }));
   }
 
   private makeLabel(m: WorldMapMarker, world: { width: number; height: number }): HTMLDivElement {
@@ -407,10 +433,11 @@ export class WorldMap {
 
   /** (G9.105) วางหน้าและชื่อ NPC ไม่ให้ทับกันและไม่ทับป้ายสถานที่ (ตามขนาดช่องจริง) */
   private placePeople(size: { width: number; height: number }): void {
-    if (!this.view || this.peopleNodes.length === 0) return;
+    if (!this.view) return;
     const at = (p: { left: number; top: number }) => ({ x: (p.left / 100) * size.width, y: (p.top / 100) * size.height });
-    const face = this.peopleNodes[0]!.face.offsetWidth || 28;
-    const solid: Array<{ x: number; y: number; w: number; h: number }> = [];
+    const face = this.peopleNodes[0]?.face.offsetWidth || 28;
+    const questCenters=this.questPinPoints.map(pin=>at(mapPercent(pin,this.view!)));
+    const solid: Array<{ x: number; y: number; w: number; h: number }> = questCenters.map(p=>({x:p.x-12,y:p.y-34,w:24,h:24}));
     const marks = this.labelSpots.map((s, i) => {
       const tag = s.node.querySelector<HTMLElement>(".wmap-tag");
       const p = at(s), w = tag?.offsetWidth ?? 80, h = tag?.offsetHeight ?? 28, exit = !!this.view!.markers[i]?.exit;
@@ -422,7 +449,8 @@ export class WorldMap {
       const above = has("bridge-landing") ? { x: p.x + 22, y: p.y + 15 - h, w, h } : { x: left(w), y: p.y - 13 - h, w, h };
       return {
         above, below: { x: left(w), y: p.y + 15, w, h },
-        pin: { x: p.x - 9, y: p.y - 9, w: 18, h: 18 }, canFlip: !exit && s.top >= 12 && s.top <= 90, flipped: s.below,
+        pin: { x: p.x - 9, y: p.y - 9, w: 18, h: 18 }, canFlip: !exit && s.top >= 12 && s.top <= 90,
+        canShift:questCenters.some(q=>Math.abs(q.x-p.x)<=w/2+58&&Math.abs(q.y-p.y)<=h+52),flipped: s.below,
       };
     });
     const spots = placeNpcs(size, this.peopleNodes.map((p) => ({ at: at(mapPercent(p.npc, this.view!)), name: { w: p.name.offsetWidth, h: p.name.offsetHeight } })), marks, face, solid);
@@ -526,6 +554,11 @@ function ensureStyle(): void {
 .wmap-img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wmap-dim{position:absolute;inset:0;background:radial-gradient(ellipse at center,#051d2009,#09191827 85%,#0b1d24a0);box-shadow:inset 0 0 18px #15130888}
 .wmap-layer{position:absolute;inset:0;pointer-events:none}
+.wmap-quest-pin{position:absolute;transform:translate(-50%,-145%);display:grid;place-items:center;width:22px;height:22px;border:2px solid #3f311c;border-radius:7px;background:#ffda78;color:#173b31;font:900 17px system-ui;box-shadow:0 2px 5px #0009;pointer-events:auto;z-index:3}
+.wmap-quest-pin.report,.wmap-quest-legend.report{background:#91ecb5}.wmap-quest-pin.survey,.wmap-quest-legend.survey{background:#ccebf2}
+.wmap-quest-pin{padding:0;cursor:pointer;line-height:1;background:linear-gradient(#fff2ac,#e8b74f)}
+.wmap-quest-pin:focus-visible{outline:2px solid #fff8c8;outline-offset:2px}
+.wmap-quest-legend{display:grid;place-items:center;width:16px;height:16px;background:#ffda78;color:#173b31;border:1px solid #3f311c;border-radius:4px;font-size:13px;font-weight:800}
 .wmap-label{position:absolute;width:0;height:0;z-index:1}
 .wmap-pin{position:absolute;left:-9px;top:-9px;width:18px;height:18px;filter:drop-shadow(0 1px 2px #241508e8)}
 .wmap-label.exit .wmap-pin{left:-11.5px;top:-11.5px;width:23px;height:23px}
@@ -535,9 +568,9 @@ function ensureStyle(): void {
 .wmap-label.below .wmap-tag{bottom:auto;top:15px}
 .wmap-label.dodge .wmap-tag{bottom:30px}
 .wmap-label.below.dodge .wmap-tag{top:32px}
-.wmap-label.bridge-landing .wmap-tag{bottom:-15px;transform:translateX(22px)}
-.wmap-label.from-left .wmap-tag{transform:translateX(-14px)}
-.wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 14px))}
+.wmap-label.bridge-landing .wmap-tag{bottom:-15px;transform:translateX(calc(22px + var(--dx,0px)))}
+.wmap-label.from-left .wmap-tag{transform:translateX(calc(-14px + var(--dx,0px)))}
+.wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 14px + var(--dx,0px)))}
 .wmap-name{font:600 15px/1.2 Prompt,Tahoma,sans-serif;color:#fff2cf;text-shadow:0 1px #120f08}
 .wmap-label.exit .wmap-name{color:#ffe19d}
 .wmap-closed{position:absolute;left:0;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;isolation:isolate;width:max-content;padding:2px 10px 2px 7px;font:600 13px/20px Prompt,Tahoma,sans-serif;color:#f9d499;white-space:nowrap}

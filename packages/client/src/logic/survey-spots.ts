@@ -70,7 +70,7 @@ type Sprites = Readonly<Record<string, SurveySprite>>;
 function spriteOf(sprites: Sprites, art: string): string | undefined {
   return Object.keys(sprites).find((id) => {
     const s = sprites[id]!;
-    return s.layer === "depth" && !s.spin && artName(s.file) === art;
+    return id !== "quest-survey-fallback" && s.layer === "depth" && !s.spin && artName(s.file) === art;
   });
 }
 
@@ -82,7 +82,7 @@ export function surveyArt(mapId: string, n: number, sprites: Sprites): { sprite:
     const sprite = spriteOf(sprites, art);
     if (sprite) return { sprite, height };
   }
-  return undefined;
+  return sprites["quest-survey-fallback"] ? {sprite:"quest-survey-fallback",height:ANY_HEIGHT} : undefined;
 }
 
 /** ที่วางเทียบกับจุดยืน: หลังจุดก่อน คนที่เดินมาถึงจะยืนหน้าของ ไม่บังและไม่ซ้อน */

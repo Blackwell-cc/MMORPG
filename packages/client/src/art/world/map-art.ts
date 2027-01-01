@@ -1,3 +1,4 @@
+import { regionalQuestNpc, type RegionalNpcArt } from "@upclass/shared/data/regional-quest-npcs.ts";
 import { paintFrost, saltWind } from "./paint-frost.ts";
 import { paintEmber } from "./paint-ember.ts";
 import { paintShadow, shadowMist } from "./paint-shadow.ts";
@@ -1000,6 +1001,8 @@ export class MapArt {
         }
         placed.push({ index, p, spec, ax, ay, left: l, top, right: r, bottom });
       });
+      // Fallback uses the same stone-column art already used in Crystal Cavern.
+      m.sprites["quest-survey-fallback"]={id:"quest-survey-fallback",file:import.meta.env.BASE_URL+"art/six-fields/column.webp",cell:[185,362],anchor:[93,326],worldWidth:61,worldHeight:120,layer:"depth"};
       // (G10.87) ของที่จุดสำรวจของเควส: ภาพประจำแมพเดิม ย่อให้สูงราวตัวคน เรียงหน้าหลังกับตัวละครเหมือนของอื่น
       this.surveys = surveySpots(this.layout, m.sprites);
       this.surveys.forEach((spot, i) => {
@@ -1025,6 +1028,14 @@ export class MapArt {
       this.depth = placed.filter((o) => o.spec.layer === "depth").sort(byY);
       // คนประกอบฉาก: จุดยึดที่เท้า เงา 96 × 24 ใต้เท้า (ไม่มีขอบชน ไม่ใช่ผู้เล่น ไม่คลิก)
       const actors: PlacedProp[] = [];
+      const contact=regionalQuestNpc(this.layout.id);
+      if(contact){
+        // Approved placement sprites from the village cast. These contacts are separate scene actors.
+        const sizes:Record<RegionalNpcArt,readonly [number,number]>={traveler:[277,481],hunter:[315,484],healer:[308,473],"gate-guard":[303,472],merchant:[285,478]};
+        const [w,h]=sizes[contact.art],id=contact.id;
+        m.cast={...m.cast,[id]:{file:import.meta.env.BASE_URL+"art/v69/"+contact.art+".png",cell:[w,h],anchor:[w/2,h],worldWidth:125*w/h,worldHeight:125}};
+        m.actors=[...(m.actors??[]),{sprite:id,x:contact.x,y:contact.y,flip:false,role:"quest"}];
+      }
       (m.actors ?? []).forEach((a, i) => {
         // มีแผ่นท่าพัก v71 ของแบบนี้: ใช้แผ่น (1 ช่อง = 1 เฟรม) ไม่โหลดภาพนิ่ง v69 ซ้ำ
         const sheet = this.idle?.[a.sprite];
