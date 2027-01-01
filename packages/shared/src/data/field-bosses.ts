@@ -39,12 +39,12 @@ export interface FieldBossDef {
 export const BOSS_ARENA = 800;
 /** (G6.198) บอสรองรายชั่วโมงตีแรงขึ้นครึ่งหนึ่ง · บอสใหญ่คงเดิม เพราะท่าแรงสุดล้มคนเลเวลใกล้กันในครั้งเดียวอยู่แล้ว */
 const MINI_HIT_PCT = 150;
-/** (G6.204) เลขในท่าของกระทิงสูงกว่าตัวอื่น ×1.5 ล้ม Archer เลเวลเท่ากันในทีเดียว · ×1.25 ให้ท่าแรงสุดราว 4 ใน 5 ของเลือดเท่าบอสรองตัวอื่น */
-const BELL_HIT_PCT = 125;
+/** (G6.204 G6.218) กระทิงและงูเห่ามีเลขในท่าสูงกว่าตัวอื่น ×1.5 ล้มคนเลเวลเท่ากันในทีเดียว · ×1.25 ให้ท่าแรงสุดราว 4 ใน 5 ของเลือดเท่าบอสรองตัวอื่น */
+const STRONG_MINI_HIT_PCT = 125;
 
 export const COBRA_FIELD:FieldBossDef={
   type:COBRA_BOSS,mapId:"amber-root-01",homes:[COBRA_HOME,{x:2250,y:3650},{x:1050,y:1200},{x:7650,y:1350},{x:3750,y:1850}],
-  defense:COBRA_COMBAT.defense,loot:COBRA_LOOT,body:{rx:126,ry:141,up:130},fallMs:1200,open:COBRA_OPEN,everyMs:COBRA_COMBAT.respawnMs,hitPct:MINI_HIT_PCT
+  defense:COBRA_COMBAT.defense,loot:COBRA_LOOT,body:{rx:126,ry:141,up:130},fallMs:1200,open:COBRA_OPEN,everyMs:COBRA_COMBAT.respawnMs,hitPct:STRONG_MINI_HIT_PCT
 };
 export const MARSHAL_FIELD:FieldBossDef={
   type:MARSHAL_BOSS,mapId:"windmill-bluff-01",homes:[MARSHAL_HOME,{x:4700,y:700},{x:3375,y:2125},{x:975,y:725},{x:825,y:2350}],
@@ -52,7 +52,7 @@ export const MARSHAL_FIELD:FieldBossDef={
 };
 export const BELL_FIELD:FieldBossDef={
   type:BELL_BOSS,mapId:"caravan-camp-01",homes:[BELL_HOME,{x:5200,y:3850},{x:6800,y:850},{x:1500,y:3950},{x:5400,y:1050}],
-  defense:BELL_COMBAT.defense,loot:BELL_LOOT,body:{rx:154,ry:150,up:138},fallMs:1200,open:BELL_OPEN,everyMs:BELL_COMBAT.respawnMs,hitPct:BELL_HIT_PCT,
+  defense:BELL_COMBAT.defense,loot:BELL_LOOT,body:{rx:154,ry:150,up:138},fallMs:1200,open:BELL_OPEN,everyMs:BELL_COMBAT.respawnMs,hitPct:STRONG_MINI_HIT_PCT,
 };
 export const BASTION_FIELD:FieldBossDef={
   type:BASTION_BOSS,mapId:"watchtower-01",homes:[{x:3420,y:1060},{x:3830,y:2250},{x:3245,y:445}],defense:BASTION_COMBAT.defense,

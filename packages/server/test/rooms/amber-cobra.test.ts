@@ -85,7 +85,7 @@ test("Cobra • stats, map items and scaled loot",()=>{
   assert.equal(ROOTS.reach,400*1.3);
   assert.deepEqual(rootBand(0),{innerRadius:429,radius:520});
   assert.deepEqual(rootBand(1280),{innerRadius:143,radius:234});
-  assert.deepEqual(COBRA_MOVES.map(m=>hitFromMonster(m.damage,COBRA_FIELD.type.typeId)),[123,285,369]);
+  assert.deepEqual(COBRA_MOVES.map(m=>hitFromMonster(m.damage,COBRA_FIELD.type.typeId)),[102.5,237.5,307.5]);
   for(const row of COBRA_LOOT)assert.ok(FOREST_ITEMS.some(item=>item.id===row.id),row.id);
   for(let i=0;i<100;i++){
     const won=rollMiniLoot(COBRA_LOOT,()=>i/100,100,COBRA_HANDS.length);
