@@ -22,7 +22,7 @@ export const TOUCH_TH = {
   hint: "ปิดเมนู",
 } as const;
 
-const WAITING_TH = { guild: "คำเชิญกิลด์", friends: "คำขอเป็นเพื่อน", mail: "จดหมาย", market: "ขายออกแล้ว", news: "บันทึกอัปเดต", skills: "แต้มสกิล" } as const;
+const WAITING_TH = { guild: "กิลด์", friends: "คำขอเป็นเพื่อน", mail: "จดหมาย", market: "ขายออกแล้ว", news: "บันทึกอัปเดต", skills: "แต้มสกิล" } as const;
 
 export interface TouchBarDeps {
   bag(): void;
