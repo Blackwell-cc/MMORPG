@@ -90,6 +90,13 @@ export function rollForestQuality(itemTypeId:string, instanceId:string, rng:()=>
   return rollQuality(itemTypeId,instanceId,rng,def.kind==="bow"||def.kind==="staff"||def.kind==="sword"||def.kind==="dagger",true);
 }
 
+/**
+ * (G7.199) The grade of anything a monster or boss drops, undefined for things without one. An item is in one list at most, so the order does not matter.
+ * It does not ask which map: gear of a new map gets its grade by itself. Six maps used to be missing from a list of names.
+ */
+export const rollDropQuality = (itemTypeId: string, instanceId: string, rng: () => number): Quality | undefined =>
+  rollAccessoryQuality(itemTypeId, instanceId, rng) ?? rollForestQuality(itemTypeId, instanceId, rng) ?? rollMeadowQuality(itemTypeId, instanceId, rng);
+
 function rollQuality(itemTypeId:string,instanceId:string,rng:()=>number,main:boolean,woods:boolean):Quality {
   const grade = (["common","uncommon","rare"] as const)[draw(woods ? [60,25,15] : main ? [55,25,20] : [65,25,10], rng)]!;
   const slot = main ? "right-hand" : equipmentOf(itemTypeId)!.slot;
