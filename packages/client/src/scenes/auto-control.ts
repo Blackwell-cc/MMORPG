@@ -24,7 +24,7 @@ import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../logic/skil
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
-import { BOSS_AWAY_ID, BossAway, BossHomes, isFieldBoss } from "../logic/auto-boss.ts";
+import { BOSS_AWAY_ID, BossAway, BossHomes, isFieldBoss, targetsAtLevel } from "../logic/auto-boss.ts";
 import { bossTypesOf } from "@upclass/shared/data/field-bosses.ts";
 import { AUTO_STALL_SKIP_MS, SaveSoon, StallWatch, ThreatWatch, endingStep, releaseStalled, type AutoEnding, autoBlip, autoLiveChoice, autoPress, autoProblemStep } from "../logic/auto-live.ts";
 import { collisionFor, layoutFor } from "../logic/map-collision.ts";
@@ -481,8 +481,8 @@ export class AutoControl {
       if (this.area.on) this.syncArea(undefined, now);
       return;
     }
-    const h = this.host, c = this.live;
-    const cur = h.read();
+    const h = this.host, cur = h.read(), live = this.live;
+    const c = {...live, targets:targetsAtLevel(live.targets, cur.me?.level ?? 99)};
     const {state,me,connected,bag,ranks,serverNow,mp,maxMp} = cur;
     // (G12.15) ห้องหรือตัวเราหายจากสถานะ หรือหลุดชั่วครู่: รอได้ AUTO_BLIP_MS แล้วค่อยหยุด · ย้ายแมพจริงหยุดทันที
     if (!state || !me || !connected) {

@@ -4,10 +4,18 @@
 // กระเป๋าเต็มหรือเหตุหยุดอื่นกลางบอส: เดินออกจากลานก่อนแล้วค่อยหยุด ไม่ว่าติ๊กหรือไม่
 // ตัวไหนเป็นบอส ลานอยู่ไหน อ่านจากทะเบียนกลาง shared/data/field-bosses.ts
 import { BOSS_ARENA, fieldBoss, isFieldBoss } from "@upclass/shared/data/field-bosses.ts";
+import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 
 export { BOSS_ARENA, isFieldBoss };
 type Point = { x: number; y: number };
 type Seen = Point & { id: string; typeId: string; hp: number; maxHp: number; mode?: string };
+/** (G12.40) บอสเลเวลสูงกว่าตัวละครเกินนี้ AUTO ไม่เริ่มตีเอง: บอสบางตัวอยู่ใกล้ประตูหมู่บ้าน ตัวละครใหม่ล้มในไม่กี่วินาที */
+export const BOSS_LEVEL_GAP = 3;
+/** ชนิดที่ AUTO ล่าตอนเลเวลนี้ · ติ๊กไว้แต่บอสล้วน = ผู้เล่นตั้งใจ ไม่ตัดออก */
+export function targetsAtLevel(targets: readonly string[], level: number): string[] {
+  const keep = targets.filter((id) => !isFieldBoss(id) || (MONSTER_TYPES[id]?.level ?? 1) - level <= BOSS_LEVEL_GAP);
+  return keep.some((id) => !isFieldBoss(id)) ? keep : [...targets];
+}
 /** เดินออกไปถึงระยะนี้ และไม่ล่าในระยะนี้จนบอสสงบ */
 export const BOSS_CLEAR = BOSS_ARENA + 90;
 /** มองไม่เห็นบอสแล้ว เลี่ยงลานต่ออีกเท่านี้ */
