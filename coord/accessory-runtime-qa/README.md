@@ -38,3 +38,6 @@ node --import tsx coord/accessory-runtime-qa/check.mjs
 - commit 40ac303ba: ตรวจอิสระ shared audit 13,835/13,835 และ shared/server/client tests 24/24 ผ่าน · Chrome คอม 1366x768 เปิดเกมจริง สวม/ถอดส้มและม่วง เปิดเซ็ต 3/4/5 และ reconnect ผ่าน · มือถือรอรันซ้ำเพราะสคริปต์เดิมกดปุ่ม HUD คอมที่ซ่อนใน touch UI ปรับไปใช้ .tch-bag แล้ว (ไม่พบข้อผิดพลาดในตัวเกม) · [ภาพการ์ดเมื่อสวมครบ](orange-card-after-fix.png)
 
 - รันซ้ำ Chrome ด้วยปุ่มสัมผัสจริงแล้ว (40ac303ba) ทั้ง 1366x768 และ 393x676 ผ่านหมด: 5 เกรด, ส้ม/ม่วง, ถอด, เซ็ต 3/4/5 และ reconnect รวม 0 page errors · [ผล JSON](browser-premerge-result.json) · [มือถือ](orange-card-mobile.png) · รอตรวจอีกครั้งเมื่อหัวหน้ารวม main และเปิดรุ่นเบต้า
+
+## ผลตรวจ V3 ก่อนหัวหน้ารวม
+commit d8988fefb สาขา claude/accessory-runtime · shared audit 14,288/14,288 (262 โปรไฟล์ 16 แมพ, 2,719 เรทของเดิมผ่าน) · TypeScript shared/server/client ผ่านทั้งสาม · ชุด shared/server/client 26 ผ่านและ 1 skip เมื่อเปิดเฉพาะ HOLLOWWOOD; รัน server save อีกครั้งโดยเปิด dependency ทุกตัวของ SPIRIT_WRECK แล้ว 6/6 (0 skip) รวมทั้งฆ่ามอนในห้องจริง ดรอปสร้อยสมอวิญญาณ มีเกรดฟ้า 2 ออปชัน เก็บและสวมได้ · เซฟบอสเก่าและตลาดแยก 5 เกรดผ่าน · หัวหน้ารวมแล้วให้ตรวจ commit main อีกครั้งก่อน release

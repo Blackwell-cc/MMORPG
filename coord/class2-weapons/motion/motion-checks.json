@@ -1,0 +1,79 @@
+{
+  "species": [
+    {
+      "name": "ภูตเขี้ยวหมอก",
+      "contacts": [
+        540
+      ],
+      "cycle": 2700,
+      "breakMs": 558
+    },
+    {
+      "name": "ศิลากลืนลม",
+      "contacts": [
+        900
+      ],
+      "cycle": 3900,
+      "breakMs": 542
+    },
+    {
+      "name": "อสูรกรงปีก",
+      "contacts": [
+        690,
+        1170
+      ],
+      "cycle": 3550,
+      "breakMs": 526
+    },
+    {
+      "name": "อสรพิษผลึกเวหา",
+      "contacts": [
+        820
+      ],
+      "cycle": 3750,
+      "breakMs": 510
+    },
+    {
+      "name": "ระฆังยักษ์พายุ",
+      "contacts": [
+        1000,
+        1700
+      ],
+      "cycle": 4450,
+      "breakMs": 486
+    },
+    {
+      "name": "กริฟฟอนทัณฑ์เมฆา",
+      "contacts": [
+        900,
+        1500
+      ],
+      "cycle": 4700,
+      "breakMs": 462
+    }
+  ],
+  "poses": 1247,
+  "triangles": 1436544,
+  "minPositiveTriangleArea": 0.000665577428030764,
+  "video": {
+    "width": 1800,
+    "height": 830
+  },
+  "bytes": 1882749,
+  "errors": [],
+  "scope": "offline preview; visual action only; no runtime spawn, damage or game save changes",
+  "mp4": {
+    "durationSeconds": 11.204,
+    "bytes": 3870462,
+    "codec": "H.264",
+    "silent": true,
+    "reviewedStates": [
+      "idle",
+      "move",
+      "attack",
+      "hurt",
+      "break",
+      "defeat"
+    ]
+  }
+}
