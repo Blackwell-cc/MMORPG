@@ -77,7 +77,7 @@ save('drops.html',template.replace('%%DATA%%',JSON.stringify({result,all,gear:al
 const md=(h,data)=>[h,h.map(()=>'---'),...data].map(r=>'| '+r.join(' | ')+' |').join('\n')
 save('drops.md',[
  '# G6.105 · เหมืองเกลียวเหล็ก · เสนอของดรอป 26 ชิ้น',
- 'ภาพ สเตตัส และพาสซีฟมอนสเตอร์ผ่านแล้ว ของดรอปยังรอตรวจ · [ดูแยกตามตัว](drops-review.png) · [CSV](drops.csv) · [ข้อมูล](drops.json)',
+ 'ภาพ สเตตัส และพาสซีฟมอนสเตอร์ผ่านแล้ว เจ้าของรับไอเทมทั้งหมดแล้ว · [ตรวจชุดสวม](fit/README.md) · [ดูแยกตามตัว](drops-review.png) · [CSV](drops.csv) · [ข้อมูล](drops.json)',
  '![อุปกรณ์](gear.png)',
  '## ผู้พิทักษ์เตาเกลียว Lv.40 · Warrior กับ Cleric',
  md(['อาชีพ','อุปกรณ์','สเตตัสฐาน','จาก','เรทสุทธิ','ขาย'],all.slice(-10).map(x=>[x.role,x.name,statText(x),x.source,pct(x.rate),x.price])),
