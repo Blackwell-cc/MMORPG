@@ -31,6 +31,7 @@ export function syncGear(gear: MapSchema<string>, equipped: readonly EquippedIte
 
 /** เปิดหน้าใหม่รับช่วงตัวละคร (PlayerState ตัวใหม่): ลอกของที่สวมจากตัวเดิม */
 export function copyGear(from: PlayerState, to: PlayerState): void {
+  to.fashion = from.fashion;
   syncGear(to.gear, privateEquipment.get(from.gear) ?? [...from.gear.entries()].map(([slot, itemTypeId]) => ({ slot, itemTypeId, stackId: "", forgeLevel: from.forgeLevels.get(slot) }) as EquippedItem), equipmentClassOf(to), to.forgeLevels);
 }
 
