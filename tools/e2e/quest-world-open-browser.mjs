@@ -15,7 +15,8 @@ let next=0;
 async function run(fixture){
  const context=await browser.newContext({viewport:{width:1366,height:768}});
  await context.addInitScript(k=>{localStorage.setItem("upclass.playerKey",k);setInterval(()=>{const n=globalThis.__upclass?.naming?.();if(n?.flow.phase==="editing")n.submit()},150)},fixture.key);
- const page=await context.newPage(),errors=[];
+ const page=await context.newPage(),errors=[],loadedQuestArt=new Set();
+ page.on("response",response=>{if(response.ok()&&response.url().includes("/art/quest-signs-v2/"))loadedQuestArt.add(new URL(response.url()).pathname);});
  page.on("pageerror",e=>errors.push(String(e)));page.setDefaultTimeout(15000);
  const prefix=fixture.mapId+"-"+fixture.stage;
  const shot=label=>page.screenshot({path:path.join(out,prefix+"-"+label+".jpg"),type:"jpeg",quality:78});
@@ -24,11 +25,14 @@ async function run(fixture){
   await page.evaluate(()=>__upclass.worldMap.open());
   const percent=expectedPin(p);
   await page.waitForFunction(({kind,percent})=>[...document.querySelectorAll(".wmap-quest-pin."+kind)].some(el=>Math.abs(parseFloat(el.style.left)-percent.left)<.03&&Math.abs(parseFloat(el.style.top)-percent.top)<.03),{kind,percent},{timeout:15000});
-  await page.waitForFunction(({kind,percent})=>[...document.querySelectorAll(".wmap-quest-pin."+kind)].some(el=>{const img=el.querySelector(".wmap-quest-img");return Math.abs(parseFloat(el.style.left)-percent.left)<.03&&Math.abs(parseFloat(el.style.top)-percent.top)<.03&&img?.complete&&img.naturalWidth===128}),{kind,percent},{timeout:15000});
+  await page.waitForFunction(({kind,percent})=>[...document.querySelectorAll(".wmap-quest-pin."+kind)].some(el=>{
+   const style=getComputedStyle(el),glyph={accept:"!",report:"?",survey:"\u2315"}[kind];
+   return Math.abs(parseFloat(el.style.left)-percent.left)<.03&&Math.abs(parseFloat(el.style.top)-percent.top)<.03&&el.textContent===glyph&&style.animationName==="none"&&style.backgroundColor==="rgba(0, 0, 0, 0)"&&style.borderTopWidth==="0px";
+  }),{kind,percent},{timeout:15000});
   await page.waitForTimeout(250);
   return percent;
  }
- async function clickWorld(isSurvey){
+ async function worldMarkerOnScreen(isSurvey){
   const p=await page.evaluate(({isSurvey,point})=>{
    const scene=__upclass.scene,cam=scene.cameras.main;
    if(isSurvey){
@@ -39,6 +43,10 @@ async function run(fixture){
    return mark&&{x:(mark.x-cam.worldView.x)*cam.zoom,y:(mark.y-cam.worldView.y)*cam.zoom};
   },{isSurvey,point:fixture.point});
   assert.ok(p,prefix+" world marker");
+  return p;
+ }
+ async function clickWorld(isSurvey){
+  const p=await worldMarkerOnScreen(isSurvey);
   await page.mouse.click(p.x,p.y);
  }
  try{
@@ -58,7 +66,19 @@ async function run(fixture){
    assert.equal(view.status,fixture.stage==="ready"?"ready":"available");
    assert.ok(await page.evaluate(p=>__upclass.scene.world.questMarkHits.some(h=>Math.abs(h.x-p.x)<3&&h.y<p.y),fixture.point),prefix+" NPC mark");
   }
+  const artPath="/art/quest-signs-v2/"+expectedKind+".png";
+  for(let i=0;i<20&&![...loadedQuestArt].some(p=>p.endsWith(artPath));i++)await page.waitForTimeout(100);
+  assert.ok([...loadedQuestArt].some(p=>p.endsWith(artPath)),prefix+" world art loaded");
   await shot("world");
+  if(process.argv.includes("--motion")&&fixture.mapId==="town-01"){
+   const p=await worldMarkerOnScreen(false);
+   const clip={x:Math.max(0,Math.round(p.x-110)),y:Math.max(0,Math.round(p.y-53)),width:220,height:212};
+   const dir=path.join(out,prefix+"-motion");fs.mkdirSync(dir,{recursive:true});
+   for(let i=0;i<14;i++){
+    await page.screenshot({path:path.join(dir,String(i).padStart(2,"0")+".png"),clip});
+    await page.waitForTimeout(100);
+   }
+  }
   const percent=await checkMap(fixture.stage==="offer"?"accept":fixture.stage==="ready"?"report":"survey",fixture.point);
   await shot("map");
   await page.evaluate(()=>__upclass.worldMap.close());
