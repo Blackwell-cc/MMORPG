@@ -21,7 +21,7 @@ export async function accountStatus():Promise<AccountStatus|undefined>{
 export async function accountPost<T={username?:string;ticket?:string}>(path:string,body:unknown={}):Promise<T>{
  const res=await fetch(defaultEndpoint()+"/account-api/"+path,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
  let data;try{data=await res.json()}catch{throw new Error("ติดต่อระบบบัญชีไม่ได้ กรุณาลองใหม่")}
- if(!res.ok)throw new Error(data.message??"กรุณาลองใหม่");
+ if(!res.ok)throw Object.assign(new Error(data.message??"กรุณาลองใหม่"),{status:res.status});
  return data as T;
 }
 /** (G15.70) การตั้งค่าของผู้เล่น · keepalive = ไปถึงแม้หน้าปิดแล้ว · ออกจากระบบแล้วหรือเป็นของบัญชีอื่น = ไม่ส่งซ้ำ */

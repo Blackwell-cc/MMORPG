@@ -117,3 +117,22 @@
   .stage-figure canvas,.stage-slot::after{animation:none!important}
   .stage-slot::before,.stage-slot::after,.stage-seat *,.stage-seat *::before,.stage-seat *::after,.stage-creator *,.stage-creator-back{transition-duration:0s!important}
 }
+/* (G1.48) ตัวที่ต้องตั้งชื่อใหม่: ป้ายบนแท่น และกล่องตั้งชื่อ (กรอบเดียวกับกล่องลบ) */
+.stage-must{position:absolute;z-index:1;left:50%;top:1%;translate:-50% 0;padding:.15em .7em;border:2px solid #ffcf86;border-radius:9px;background:linear-gradient(#a5532b,#6b2a14);box-shadow:0 2px 4px #1d0d06cc;color:#fff4e6;font-size:max(1.2cqw,12px);white-space:nowrap}
+.stage-must:empty{display:none}
+.stage-rename-why{margin:0 0 .8em;color:#ffe4a4;text-wrap:balance}
+.stage-rename-row{display:flex;align-items:center;gap:.5em;padding:.2em .25em .2em .7em;background:#0a1d14;border:1px solid #b99555;border-radius:8px}
+.stage-rename-row:focus-within{border-color:#ffe199;box-shadow:0 0 0 2px #ffe19955,0 0 .8em #ffc85a55}
+#stage-rename-name{flex:1;min-width:0;padding:.3em 0;font:inherit;color:#fff7e0;background:none;border:0;outline:none}
+.stage-rename-row small{color:#e9d4ab;font-size:.75em;white-space:nowrap}
+.stage-rename .name-check-line{width:fit-content;margin:.45em auto 0}
+.stage-rename .name-check-line:not(:empty)+.stage-delete-error{display:none}
+.stage-rename .stage-delete-actions{margin-top:.6em}
+.character-stages .stage-rename-confirm{background:linear-gradient(#ffc75f,#bd812a 70%,#916121);border-color:#ffe09a;color:#fff6d9;text-shadow:0 2px 3px #74420a}
+.character-stages .stage-rename-confirm:disabled{filter:saturate(.35);opacity:.75;cursor:default}
+/* จอสัมผัส: กล่องชิดบน แป้นพิมพ์ขึ้นแล้วยังเห็นช่องชื่อกับปุ่ม · ที่เหลือน้อย (is-tight) ซ่อนข้อความที่อ่านไปแล้ว */
+.touch-ui .stage-rename{margin-top:calc(8px + var(--safe-t))}
+.touch-ui .stage-rename-row input{min-height:44px}
+.touch-ui .stage-rename.is-tight{padding-block:8px}
+.touch-ui .stage-rename.is-tight :is(h2,label,.stage-delete-who,.stage-rename-why){display:none}
+.touch-ui .stage-rename.is-tight .stage-delete-actions{flex-wrap:nowrap}

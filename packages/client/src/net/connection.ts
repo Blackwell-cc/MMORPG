@@ -78,7 +78,8 @@ import { INVITE_REFRESH_HINT, forgetInviteCode } from "../logic/invite-code.ts";
 import type { UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
 import { pageBuild } from "../logic/update-notice.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
-import { MAX_JOIN_REDIRECTS, classifyJoinError, leaveAction } from "../logic/join.ts";
+import { pickerHref } from "../logic/class-pick.ts";
+import { MAX_JOIN_REDIRECTS, classifyJoinError, isRenameRequired, leaveAction } from "../logic/join.ts";
 import { JOIN_RETRY_DELAY_MS, JOIN_TIMEOUT_MS, JOIN_TIMEOUTS_BEFORE_GIVING_UP, afterJoinTimeout, isJoinTimeout, withJoinTimeout } from "../logic/join-timeout.ts";
 import { LinkEmitter, type FieldStateLike, type GameLink, type LinkEvents } from "./link.ts";
 
@@ -289,6 +290,7 @@ export class ColyseusLink implements GameLink {
   /** (G9.90) ยังไม่ได้ถามแมพของตัวละคร: แท็บใหม่ที่ไม่ได้ระบุห้อง ไม่มีห้องที่จำไว้ ไม่มี ?map= · ถามครั้งเดียวตอนขอตั๋วครั้งแรก */
   private hintWanted: boolean;
   private readonly accountGate: AccountGate | undefined;
+  private readonly onRenameRequired: () => void;
   /** จำนวนครั้งที่ตามการพาไปห้องอื่นติดกัน (เข้าห้องได้แล้วเริ่มนับใหม่) */
   private redirects = 0;
   /** ทดสอบ: การพาไปห้องอื่นที่ได้รับ (ล่าสุด 10 ครั้ง) */
@@ -317,6 +319,8 @@ export class ColyseusLink implements GameLink {
     client?: JoinClient;
     /** เทสต์: ด่านบัญชีปลอม (ค่าเริ่ม = ถามระบบบัญชีของหน้าเกมจริง) */
     accountGate?: AccountGate;
+    /** เทสต์: แทนการไปหน้าเลือกตัวละครเมื่อต้องตั้งชื่อใหม่ (G1.48) */
+    onRenameRequired?: () => void;
     joinTimeoutMs?: number;
     retryDelayMs?: number;
   }) {
@@ -344,6 +348,7 @@ export class ColyseusLink implements GameLink {
     this.hintWanted = opts.roomName === undefined && devMap === undefined && !remembered;
     // ไม่มีหน้าเว็บ (เทสต์ที่ไม่ส่งด่านปลอม) = ไม่มีด่านบัญชี เข้าห้องทันทีโดยไม่รอเหมือนเดิม
     this.accountGate = opts.accountGate ?? (typeof location !== "undefined" ? (wantMap) => this.browserAccountGate(wantMap) : undefined);
+    this.onRenameRequired = opts.onRenameRequired ?? (() => location.replace(pickerHref(location.search)));
     // รีเฟรชกลางทางย้ายแมพ: ใช้ตั๋วเดิมเข้าห้องปลายทาง (ยังไม่หมดอายุ)
     if (remembered?.ticket && remembered.roomName === this.roomName) this.pendingTicket = remembered.ticket;
   }
@@ -726,6 +731,13 @@ export class ColyseusLink implements GameLink {
           const fullReason = readServerFull(err);
           if (fullReason) {
             this.setStatus("stopped", fullReason, true);
+            return;
+          }
+          // (G1.48) ต้องตั้งชื่อใหม่: หยุดลองเข้าห้อง กลับหน้าเลือกตัวละคร (หน้านั้นเปิดกล่องตั้งชื่อของช่องนี้ให้)
+          if (isRenameRequired(err)) {
+            this.moved = true;
+            this.tokens.clear();
+            this.onRenameRequired();
             return;
           }
           const failure = classifyJoinError(err, this.redirects);
