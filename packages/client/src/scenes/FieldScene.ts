@@ -86,6 +86,7 @@ import { MAGE_BASIC, MAGE_PERIOD_MS, MAGE_RANGE } from "@upclass/shared/data/mag
 import { GAME_RULES, TUNING } from "../config/tuning.ts";
 import { reviveView } from "../logic/field-revive.ts";
 import { ReviveChoice, dawnDropCount } from "../logic/revive-choice.ts";
+import { surveyBar } from "../logic/survey.ts";
 import { OwnPull, pullBar, pulledBy, rescueNews } from "../logic/rescue-pull.ts";
 import { PartyRescuePanel, type RescueRow } from "../ui/party-rescue-panel.ts";
 import type { RescueNotice, RescueResult } from "@upclass/shared";
@@ -226,6 +227,8 @@ import type {
   WorldRenderer,
 } from "../view/renderer.ts";
 
+/** (G10.87) AUTO เริ่มสำรวจเองแล้วไม่สำเร็จ: ลองใหม่ได้หลังเท่านี้ */
+const AUTO_SURVEY_RETRY_MS = 6000;
 /** (G16.40) กดสกิลที่เหลือเวลารอเกินนี้ถึงมีเสียงทำไม่ได้ (กดก่อนพร้อมนิดเดียวยังส่งล่วงหน้าได้) */
 const SKILL_DENY_MS = 300;
 /** (G9.87) ภาพกล่องคุย ใบเควส และผู้พูดในบท */
@@ -922,6 +925,8 @@ export class FieldScene extends Phaser.Scene {
       sound:k=>this.uiSound(k),
       // (G10.62) จบเควสหลักตอนสุดท้ายแล้ว: กล่องเควสบอกเป้าถัดไป · เลเวลจากห้อง อาชีพจาก growth (ยังไม่มา = ยังไม่บอก)
       nextGoal:()=>{const lv=this.link.state?.players?.get(this.link.sessionId)?.level;return lv===undefined||this.growthJob===undefined?undefined:nextGoal({novice:this.growthJob==="novice",level:lv,mapName:mapNameOf,story:this.mainQuest?.view?.nextStory});},
+      halt:()=>this.haltSelf(true),good:t=>this.hud.notice(t,"good"),
+      say:t=>this.world.showSpeech?.(this.link.sessionId,t||undefined),
       // ปุ่มเดียวกับรูปโปรไฟล์ซ้ายบน (กด C ได้ผลเดียวกัน)
       openCharacter:()=>document.querySelector<HTMLElement>('[data-hud="portrait"]')?.click(),
       openShop:id=>this.requestInteract(id,performance.now(),this.link.status==="connected",true),
@@ -1115,7 +1120,7 @@ export class FieldScene extends Phaser.Scene {
       castBusy: () => performance.now() < this.skillBusyUntil,
       questHunt: () => this.trackedHunt(),
       afterHunt: id => afterHunt(this.mainQuest?.view, id),
-      helping: () => this.helping(performance.now()),
+      helping: () => this.helping(performance.now()) || (!!this.mainQuest?.surveying && "กำลังสำรวจ"),
       cancel: () => this.haltSelf(document.hidden),
       act: (order,now) => this.huntInput(order,now),
     });
@@ -1199,6 +1204,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("reconnected", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();}),
       l.on("roomChanged", () => {this.tutorial?.onReconnected();this.mainQuest?.reconnect();}),
       l.on("mainQuest", e => {this.questChanged(() => this.mainQuest?.receive(e));this.talk?.refresh();if(this.board?.isOpen)this.board.update(this.questTrackerLines());}),
+      l.on("surveyStarted", e => this.mainQuest?.surveyStarted(e)),
       l.on("mainQuestResult", e => this.mainQuest?.result(e)),
       l.on("tutorial", (e) => {
         this.questChanged(() => this.tutorial?.onTutorial(e));
@@ -3486,12 +3492,27 @@ export class FieldScene extends Phaser.Scene {
     if(pend&&this.transferTo===undefined&&(pend.mapId===this.mapId||(this.mapId!==this.pendingMainFrom&&!this.autoWalk.autoWalking))){
       this.pendingMainPoint=undefined;this.navigateMainQuest(pend);
     }
+    this.frameSurvey();
     const point=this.mainQuest?.point;
     this.mainQuestMark=undefined;
     if(!point||point.mapId!==this.mapId||this.tutorial?.ownsTracker)return;
     // (แชมป์ G10.60 G10.64) จุดหมายที่เป็นคน: ! / ? เหนือป้ายชื่อ · จุดอื่นไม่มีป้ายลอย (นำทาง กรอบเควส แผนที่ย่อ)
     this.mainQuestMark=this.town?mainQuestMarker(point,this.npcs,!!this.mainQuest?.view?.canAccept).mark:undefined;
   }
+  /** (G10.87) จุดสำรวจของเควส: แสง ไอคอน แถบเวลา · AUTO ที่ล่าอยู่ในระยะจุดเริ่มสำรวจเอง */
+  private frameSurvey():void {
+    const q=this.mainQuest,point=this.tutorial?.ownsTracker?undefined:q?.surveyPoint;
+    const until=q?.surveyUntil;
+    this.world.setSurvey?.(point&&{point,...(until===undefined?{}:{bar:surveyBar(until,this.serverNow)})});
+    const now=performance.now();
+    if(!point||!this.auto.active||now<this.autoSurveyAt||!q?.surveyReady||this.selfPose.kind!=="alive"||this.helping(now))return;
+    const me=this.link.state?.players?.get(this.link.sessionId);
+    // เลือดน้อย: ให้ AUTO สู้หรือดื่มยาก่อน ไม่ยืนนิ่งกลางฝูง
+    if(!me||me.hp*2<me.maxHp)return;
+    this.autoSurveyAt=now+AUTO_SURVEY_RETRY_MS;
+    q.press();
+  }
+  private autoSurveyAt=0;
   private questTrackerLines(): QuestLine[] {
     const t = this.tutorial;
     // (G10.67) เควสละกล่อง ปุ่มของเควสไหนอยู่ในกล่องของเควสนั้น
@@ -4671,7 +4692,7 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มแตะแทน E: ตรวจ คุย หรือไปต่อ ตามกติกาเดียวกับ E (G10.79) */
   private touchTalk(): { talk: string | undefined; go: string | undefined } {
     const act = this.rivalId ? "none" : this.questKeyAct(); // กำลังประลอง = ไม่มีปุ่ม
-    return { talk: act === "quest" ? TH.touch.check : act === "talk" ? TH.touch.talk : undefined, go: act === "go" ? GO_ON : undefined };
+    return { talk: act === "quest" ? (this.mainQuest?.surveyPoint ? TH.touch.survey : TH.touch.check) : act === "talk" ? TH.touch.talk : undefined, go: act === "go" ? GO_ON : undefined };
   }
 
   private stickDir(): Vec2 | undefined {
@@ -4798,7 +4819,7 @@ export class FieldScene extends Phaser.Scene {
       this.party.ownMove();
       this.followSteering = false;
     }
-    else if (!this.auto.active && !this.auto.open && me && pose.kind === "alive" && !dialogOpen && !this.clickAttack.target && !this.helping(now)) this.steerFollow(me, now);
+    else if (!this.auto.active && !this.auto.open && me && pose.kind === "alive" && !dialogOpen && !this.clickAttack.target && !this.mainQuest?.surveying && !this.helping(now)) this.steerFollow(me, now);
     if (click && me && !pressed && pose.kind === "alive") {
       const target = this.clickTarget(click);
       const ok = this.clickMove.start(me, target, now);

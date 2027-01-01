@@ -43,6 +43,7 @@ import type {
   TransferEvent,
 } from "@upclass/shared";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
+import type { SurveyStarted } from "@upclass/shared/data/survey.ts";
 import type { ChatBlockMessage, ChatBlocksEvent, ChatEvent, ChatReportMessage, ChatReportResult, ChatResult, ChatSendMessage } from "@upclass/shared";
 import type { FeedbackResult, FeedbackSendMessage } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
@@ -81,6 +82,8 @@ export interface LinkEvents {
   playerInteraction: (e: PlayerInteractionEvent) => void;
   fieldPatch: () => void;
   mainQuest: (view: MainQuestView) => void;
+  /** (G10.87) เซิร์ฟเวอร์เริ่มจับเวลาสำรวจของเราแล้ว */
+  surveyStarted: (msg: SurveyStarted) => void;
   /** (G10.65) เซิร์ฟเวอร์บอกว่าคุยกับครูนาเดียแล้วหรือยัง */
   classPath: (view: import("@upclass/shared/data/class-path-quest.ts").ClassPathView) => void;
   /** (G10.84) รับของขวัญ Lv 30 แล้วหรือยัง */

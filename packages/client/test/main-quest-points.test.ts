@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAIN_QUEST_CUES, MAIN_QUEST_DATA, MAIN_QUEST_POINTS, mainQuestPoint, type MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
+import { SURVEY_POINTS } from "@upclass/shared/data/survey.ts";
 import * as MAPS from "@upclass/shared/data/maps.ts";
 import { MAP_LAYOUTS, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
@@ -72,7 +73,8 @@ test("G10.64 every main-quest point is a drawn person, a drawn object, or a list
     } else if (PLACES[p.id]) {
       const { near, within } = PLACES[p.id]!;
       assert.ok(props(p.mapId).some((q) => q.id.startsWith(near) && Math.hypot(q.x - p.x, q.y - p.y) <= within), `${p.id} อยู่ใกล้ ${near}`);
-    } else if (!continuationPlace(p)) assert.fail(`${p.id} (${p.label}) ไม่ใช่คน ไม่ใช่สิ่งของ และไม่อยู่ในรายชื่อสถานที่`);
+      // (G10.87) จุดสำรวจทุกจุดมีของวางไว้แล้ว (ตรวจทีละจุดใน survey.test.ts)
+    } else if (!SURVEY_POINTS.some((s) => s.id === p.id) && !continuationPlace(p)) assert.fail(`${p.id} (${p.label}) ไม่ใช่คน ไม่ใช่สิ่งของ และไม่อยู่ในรายชื่อสถานที่`);
   }
 });
 
