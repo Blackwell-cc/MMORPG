@@ -1,3 +1,4 @@
+import { clericII, clericIITip } from "./cleric-ii.ts";
 import type { SkillDef } from "./growth.ts";
 import { MAGE_BASIC, AIM_HEIGHT } from "./mage.ts";
 
@@ -5,10 +6,10 @@ import { MAGE_BASIC, AIM_HEIGHT } from "./mage.ts";
 // transport so all players receive casts over the regular ranged channel.
 export const CLERIC_BASIC = {
   ...MAGE_BASIC,
-  name: "ลูกแสงสุริยัน",
-  durationMs: 960,
-  cooldownMs: 960,
-  beats: [{ ...MAGE_BASIC.beats[0], atMs: 360 }],
+  name: clericII?.attack ?? "ลูกแสงสุริยัน",
+  durationMs: clericII?.duration ?? 960,
+  cooldownMs: clericII?.duration ?? 960,
+  beats: [{ ...MAGE_BASIC.beats[0], atMs: clericII?.release ?? 360 }],
 } as const;
 export const CLERIC_CLOCK = MAGE_BASIC.durationMs / CLERIC_BASIC.durationMs;
 type Point = { x: number; y: number };
@@ -16,9 +17,13 @@ export function clericAim(p: Point, target: Point) {
   const dx = Math.max(55, Math.abs(target.x - p.x) - 30);
   return Math.max(-34, Math.min(36, (Math.atan2(target.y - p.y + 58, dx) * 180) / Math.PI));
 }
-// Grip at the approved 360ms frame. Per-foot bob stays on the client.
+// Grip at the release frame of the selected path. Per-foot bob stays on the client.
 export function clericTip(p: Point, enemy: Point, kind: string | undefined, otherStaff = false) {
   const aim = clericAim(p, { x: enemy.x, y: enemy.y - (AIM_HEIGHT[kind ?? ""] ?? 30) });
+  if (clericII) {
+    const socket = clericIITip(clericII, aim);
+    return { x: p.x + (enemy.x < p.x ? -socket.x : socket.x), y: p.y + socket.y };
+  }
   const angle = ((89 + aim) * Math.PI) / 180,
     length = otherStaff ? 111 : 145;
   return {

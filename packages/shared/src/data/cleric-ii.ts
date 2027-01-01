@@ -1,0 +1,31 @@
+// G7.189 · One isolated realm per path. Never trust URL, join options or saved gear
+// to grant a class. The base channel and reward calculations stay with Cleric.
+export const clericPaths = {
+  dawn: {
+    id: 0, title: "Dawn Bishop", career: "dawn-bishop", attack: "ชี้คทาปีกขาว",
+    release: 350, duration: 960,
+    grip: [94.48517524, -213.6007964, 90], head: [(209 - 215) * .78, (99 - 290) * .78], lantern: [0, 0],
+  },
+  apostate: {
+    id: 1, title: "Apostate", career: "apostate", attack: "สะบัดคทาต้องสาป",
+    release: 360, duration: 960,
+    grip: [87.1468516, -220.070079, 89], head: [(213 - 180) * .76, (123 - 304) * .76], lantern: [53.96, 42],
+  },
+} as const;
+
+declare const __CLERIC_II_REALM__: string;
+const selected = typeof __CLERIC_II_REALM__ !== "undefined" ? __CLERIC_II_REALM__ :
+  typeof process !== "undefined" && process.env.UPCLASS_PLAYTEST === "1" && process.env.UPCLASS_ENV !== "production"
+    ? process.env.UPCLASS_CLERIC_II : undefined;
+export const clericII = selected === "dawn" || selected === "apostate" ? clericPaths[selected] : undefined;
+
+// Neutral release socket in world pixels. The renderer adds per-frame gait and breath.
+// The hanging lantern rotates around the hook, independently of the staff pitch.
+export function clericIITip(path: typeof clericPaths[keyof typeof clericPaths], aim: number) {
+  const [x,y,angle] = path.grip, [u,v] = path.head, [length,sway] = path.lantern;
+  const rad = Math.PI / 180, a = (angle + aim) * rad, b = sway * rad;
+  return {
+    x: (x + u*Math.cos(a) - v*Math.sin(a) - length*Math.sin(b)) * .28044,
+    y: (y + u*Math.sin(a) + v*Math.cos(a) + length*Math.cos(b)) * .28044,
+  };
+}
