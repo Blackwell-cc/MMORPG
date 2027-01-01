@@ -140,16 +140,16 @@ test("a resisted bash keeps the Queen's cast; BREAK keeps its full stun and bonu
   // BREAK ในช่วงกันซ้ำยังสตันเต็ม และกระแทกโล่ซ้ำไม่ทำให้สั้นหรือยาวขึ้น
   const broke = at + 5_000;
   q.state.shield = 0;
-  q.shieldBroke(broke + QUEEN_COMBAT.shield.stunMs);
+  q.shieldBroke(broke + 782);
   assert.equal(q.attack, null);
-  assert.equal(q.shieldForHit(broke + 1)?.bonusPct, QUEEN_COMBAT.shield.bonusPct);
-  assert.equal(q.shieldForHit(broke + 1, 5)?.bonusPct, QUEEN_COMBAT.shield.bonusPct + 5);
-  q.skillStun(broke + 3_900, 4_000);
-  assert.equal(q.state.stunUntil, broke + 4_000);
-  q.skillStun(broke + 11_999, 4_000);
-  assert.equal(q.state.stunUntil, broke + 4_000);
-  q.skillStun(broke + 12_000, 4_000);
-  assert.equal(q.state.stunUntil, broke + 12_400);
+  assert.equal(q.shieldForHit(broke + 1)?.bonusPct, 20);
+  assert.equal(q.shieldForHit(broke + 1, 5)?.bonusPct, 20 + 5);
+  q.skillStun(broke + 781, 4_000);
+  assert.equal(q.state.stunUntil, broke + 782);
+  q.skillStun(broke + 8_781, 4_000);
+  assert.equal(q.state.stunUntil, broke + 782);
+  q.skillStun(broke + 8_782, 4_000);
+  assert.equal(q.state.stunUntil, broke + 9_182);
 });
 
 test("one rule for every field boss in the registry, and only for them", () => {
@@ -171,17 +171,24 @@ test("one rule for every field boss in the registry, and only for them", () => {
   assert.ok(FIELD_BOSSES.every((b) => !b.open || MONSTER_TYPES[b.type.typeId]));
 });
 
-test("a normal monster keeps the old skill stun: full length, extended by the next hit, full bonus, cast cancelled", () => {
+test("a normal monster keeps the old skill stun: full length, extended by the next hit, no BREAK bonus, cast cancelled", () => {
   const m = new MonsterBrain("m", SLIME_LEAF, { x: 900, y: 900 }, host(), null, undefined, true);
   m.attack = { move: { cooldownMs: 5_000 } } as any;
   m.skillStun(60_000, 1_150);
   assert.equal(m.attack, null);
   assert.equal(m.state.stunUntil, 61_150);
-  assert.equal(m.shieldForHit(60_100), m.shieldDef);
+  assert.equal(m.shieldForHit(60_100)?.bonusPct, 0);
   m.skillStun(60_900, 1_150);
   assert.equal(m.state.stunUntil, 62_050);
   m.skillStun(61_000, 100);
   assert.equal(m.state.stunUntil, 62_050, "สตันสั้นไม่ตัดสตันที่ยาวกว่า");
+  m.state.shield = 0;
+  m.shieldBroke(63_950);
+  assert.equal(m.shieldForHit(63_100, 6)?.bonusPct, 30);
+  assert.equal(m.shieldForHit(63_100, 90)?.bonusPct, 30);
+  m.skillStun(63_800, 1150);
+  assert.equal(m.shieldForHit(63_949)?.bonusPct, 24);
+  assert.equal(m.shieldForHit(63_950, 6)?.bonusPct, 0);
 });
 
 test("Queen rewards follow the level gap: EXP ends at 15 levels above, drops get harder but never stop", { skip: !QUEEN_OPEN }, async () => {

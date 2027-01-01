@@ -36,7 +36,7 @@ function fight(def, { d, sight = open, ms = 1600, step }) {
   }
   return { hits, actions, brain, host };
 }
-const first = (s) => PLUM_TYPES.find((m) => m.codexKey === s.key);
+const first = (s) => MONSTER_TYPES[PLUM_TYPES.find((m) => m.codexKey === s.key).typeId];
 
 test("ดาเมจลงตรงเวลาที่เซิร์ฟเวอร์ประกาศ และภาพเปลี่ยนเป็นท่าแตะที่เวลาเดียวกัน", () => {
   for (const s of PLUM_SPECIES) {

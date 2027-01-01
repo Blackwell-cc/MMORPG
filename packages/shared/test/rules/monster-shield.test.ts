@@ -20,7 +20,7 @@ test("สไลม์ใช้ค่าโล่ทดลองจาก data/Mo
   assert.deepEqual(SLIME_LEAF.shield, { max: 42, stunMs: 1150, bonusPct: 35 });
 });
 
-test("ตามตาราง README: 18 + 24 = 42 โล่แตกพอดีฮิตที่ 2 ฮิตที่ 3 36 × 1.35 ปัดเป็น 49", () => {
+test("เพดาน 30% เมื่อข้อมูลเดิมระบุ 35% · 18 + 24 = 42 โล่แตกพอดีฮิตที่ 2 ฮิตที่ 3 36 × 1.30 ปัดเป็น 47", () => {
   const t = fresh();
   const a = apply(t, 18, 1000);
   assert.deepEqual([a.absorbed, a.dealt, a.broke, t.shield, t.hp], [18, 0, false, 24, 120]);
@@ -28,7 +28,7 @@ test("ตามตาราง README: 18 + 24 = 42 โล่แตกพอด�
   assert.deepEqual([b.absorbed, b.dealt, b.broke, t.shield, t.hp, t.stunUntil], [24, 0, true, 0, 120, 2450]);
   assert.ok(isStunned(t, 2449) && !isStunned(t, 2450), "สตันถึง 1300 + 1150 (ขอบปลายไม่นับ)");
   const c = apply(t, 36, 1600);
-  assert.deepEqual([c.absorbed, c.dealt, c.bonusPct, c.broke, t.hp, t.stunUntil], [0, 49, 35, false, 71, 2450], "สตันต่อเวลาเดิม ไม่ต่อเวลา");
+  assert.deepEqual([c.absorbed, c.dealt, c.bonusPct, c.broke, t.hp, t.stunUntil], [0, 47, 30, false, 73, 2450], "สตันต่อเวลาเดิม ไม่ต่อเวลา");
 });
 
 test("โล่แตกพร้อมส่วนเกินเข้า HP ทันที (ฮิตที่ทำลายโล่ไม่ได้โบนัส เพราะยังไม่สตันตอนโดน)", () => {
@@ -65,8 +65,8 @@ test("สองฮิตเวลาเดียวกัน: ฮิตแรก
   const a = apply(t, 24, 2000);
   const b = apply(t, 24, 2000);
   assert.deepEqual([a.absorbed, a.dealt, a.broke, a.bonusPct], [6, 18, true, 0]);
-  assert.deepEqual([b.absorbed, b.dealt, b.broke, b.bonusPct], [0, 32, false, 35], "24 × 1.35 = 32.4 ปัดเป็น 32");
-  assert.equal(t.hp, 70);
+  assert.deepEqual([b.absorbed, b.dealt, b.broke, b.bonusPct], [0, 31, false, 30], "24 × 1.30 = 31.2 ปัดเป็น 31");
+  assert.equal(t.hp, 71);
 });
 
 test("ไม่มีค่าโล่ = หัก HP ตรงแบบเดิม ไม่มีสตัน · ดาเมจผิดหรือเป้าตายแล้วไม่มีผล", () => {
@@ -94,7 +94,7 @@ test("G3.10 โล่เหลือน้อยกว่าส่วนขอ�
   const a = apply(t, 24, 2000, 65);
   assert.deepEqual([a.absorbed, a.dealt, a.broke, a.stunUntil, a.credit], [6, 18, true, 3150, 24], "ส่วนโล่ 16 รับได้ 6 · เลือด 8 + 10");
   const b = apply(t, 24, 2100, 65);
-  assert.deepEqual([b.absorbed, b.dealt, b.bonusPct], [0, 32, 35], "โล่ 0 = เข้าเลือดทั้งฮิต 24 × 1.35");
+  assert.deepEqual([b.absorbed, b.dealt, b.bonusPct], [0, 31, 30], "โล่ 0 = เข้าเลือดทั้งฮิต 24 × 1.30");
 });
 
 test("G3.10 ส่วนของเลือดฆ่าได้ทั้งที่โล่ยังเหลือ: ไม่นับโล่แตก ไม่สตัน", () => {

@@ -4,7 +4,17 @@
 // (G3.10 แชมป์ ทีม H 25 ธ.ค. 2026 เจ้าของสั่ง) ระหว่างมีโล่ ดาเมจแบ่งลงโล่กับเลือดพร้อมกัน (data/group-combat.ts SHIELD_FLOW)
 import { SHIELD_FLOW } from "../data/group-combat.ts";
 
-/** ค่าโล่ของมอนหนึ่งชนิด · ค่าทดลอง ยังไม่อนุมัติ */
+// G6.190 · reserve 6 percentage points for the strongest existing BREAK ring.
+export const BREAK_CAP_PCT = 30;
+export function levelBreak(level = 1) {
+  const lv = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
+  return {
+    stunMs: Math.max(400, 950 - 8 * (lv - 1)),
+    bonusPct: Math.max(14, 24 - Math.floor(lv / 5)),
+  };
+}
+
+/** ค่าโล่ของมอนหนึ่งชนิด */
 export interface MonsterShieldDef {
   /** โล่เต็ม: ดาเมจหักโล่ก่อน ส่วนเกินเข้า HP */
   max: number;
@@ -65,7 +75,7 @@ export function applyShieldHit(
   splitPct: number = SHIELD_FLOW.splitPct,
 ): ShieldHitResult {
   const hit = Number.isFinite(damage) && damage > 0 && t.hp > 0 ? Math.floor(damage) : 0;
-  const bonusPct = def && isStunned(t, now) ? def.bonusPct : 0;
+  const bonusPct = def && isStunned(t, now) ? Math.min(BREAK_CAP_PCT, def.bonusPct) : 0;
   const up = def !== undefined && t.shield > 0;
   // ส่วนของโล่ · ที่เหลือลง HP ทันที
   const toShield = up ? Math.round((hit * Math.min(100, Math.max(0, splitPct))) / 100) : 0;

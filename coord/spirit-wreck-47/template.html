@@ -24,12 +24,12 @@ tr.sel td{background:#30574a}tr.start td{border-top:1px solid #568178}tbody tr{c
 @media(max-width:700px){main{padding:15px 9px}aside{display:block}h1{font-size:24px}table{font-size:14px}th,td{padding:6px}#speeds button{padding:6px}#pick button{font-size:13px}.scroll{max-height:58vh}}
 </style>
 <main><header><div><em>UPCLASS ONLINE　 /　 S-04　 /　 RING II</em><h1>สุสานเรือวิญญาณ <span class="gold">Lv.39–47</span></h1></div>
-<div><b>ร่างค่าสมดุล · 6 ชนิด · 18 แถวตามเลเวล</b><br><small>ภาพผ่านแล้ว · ยังไม่เปิดใช้ในเกม</small></div></header>
+<div><b>ปรับ Shield Break · 6 ชนิด · 18 แถวตามเลเวล</b><br><small>ภาพผ่านแล้ว · ยังไม่เปิดใช้ในเกม</small></div></header>
 <section><article><div class="tools"><div><h2>ค่าพลังรายเลเวล</h2><small>เลือกชื่อเพื่อดูพาสซีฟ · เลือกดาเมจและรอบตีของผู้เล่น</small></div><div id="speeds"></div></div>
 <div class="scroll"><table><thead><tr><th>มอนสเตอร์</th><th>Lv.</th><th>HP</th><th>เกราะ</th><th>Shield</th><th>โจมตี</th><th>Base / Job</th><th>สุทธิ¹</th><th>แตก²</th><th>ล้ม²</th></tr></thead><tbody id="stats"></tbody></table></div>
 <div class="note">โจมตีเป็นดาเมจต่อครั้งก่อนหัก DEF · เกราะเท่าเลเวลเป็นค่ากลางของเกม<br>¹ Base / Job เมื่อเล่นคนเดียวเลเวลเท่ากัน คิด 75% ปัดลงแยกกัน ก่อนบัฟและเพดานเลเวล<br>² จำนวนฮิตสะสมถึงโล่แตกครั้งแรกและจนมอนล้ม ตีต่อเนื่องตั้งแต่เวลา 0 ไม่คริติคอล ไม่ชนการ์ด</div></article>
 <aside><div><img id="art" alt="มอนสเตอร์หกชนิดเรียงตามปุ่มด้านล่าง" src="data:image/png;base64,%%ART%%"><div id="pick"></div></div><div aria-live="polite" id="panel"></div></aside>
-</section><footer><h2>Shield Break</h2><p>ขณะมีโล่ ดาเมจ <b>65% ลงโล่</b> ที่เหลือและส่วนที่เกินโล่ลง HP เสนอให้โล่แตกขัดท่าและยกเลิกการ์ด โบนัสเริ่มที่ฮิตถัดไประหว่างมอนสตัน ถ้ายังมีชีวิตโล่จะกลับมาเต็มหลังพ้นสตัน 5 วินาที</p><p id="peers" class="blue"></p>
+</section><footer><h2>Shield Break</h2><p>ขณะมีโล่ ดาเมจ <b>65% ลงโล่</b> ที่เหลือและส่วนที่เกินโล่ลง HP โล่แตกขัดท่าและยกเลิกการ์ด โบนัสเริ่มที่ฮิตถัดไประหว่างมอนสตัน ถ้ายังมีชีวิตโล่จะกลับมาเต็มหลังพ้นสตัน 5 วินาที</p><p id="peers" class="blue"></p>
 <small>อ้างอิงมอนสเตอร์เลเวลเดียวกัน 79 แถวจาก 6 แมพ นับเฉพาะเวลาต่อสู้ ไม่รวมการเคลื่อนที่ การหลบ และเวลารอเกิด</small></footer></main>
 <script>
 const {rows,groups,comparison,trials}=%%DATA%%;
@@ -43,7 +43,7 @@ function draw(){
  const idx=groups.findIndex(a=>a.key===m.key),sample=m.samples[speed],start=m.level===groups[idx].profiles[0].level
  return '<tr class="'+(start?'start ':'')+(idx===focusGroup?'sel':'')+'" data-i="'+idx+'"><td><button>'+m.name+'</button></td>'+[m.level,m.hp.toLocaleString('en-US'),m.armor,m.shield,m.hit,m.exp+' / '+m.job,m.net+' / '+m.netJob,sample.first,sample.hits].map(n=>'<td>'+n+'</td>').join('')+'</tr>'
  }).join('')
- el('panel').innerHTML='<h2>'+g.name+' <b>Lv.'+range+'</b></h2><small>เริ่มท่าถึงโจมตี '+sec(g.delay)+' วิ · รอบขั้นต่ำ '+sec(g.period)+' วิ</small><p><b>'+g.skill+'</b>　'+g.details+'</p><p><span class="blue">จังหวะสวน</span>　'+g.counter+'</p><div class="rule"><b>BREAK　'+sec(g.stun)+' วิ　/　ดาเมจ +'+g.bonus+'%</b></div><p>'+matches.map(m=>'Lv.'+m.level+'　แตกฮิต '+m.samples[speed].first+'　ล้มฮิต '+m.samples[speed].hits+'　'+sec(m.samples[speed].ms)+' วิ').join('<br>')+'</p>'+(g.key==='sw-anchor'?'<p><small>ถ้าโจมตีด้านหน้าตลอด คาดว่าใช้ '+matches.map(m=>m.guarded[speed].hits).join(' / ')+' ฮิตตามลำดับเลเวล</small></p>':'')
+ el('panel').innerHTML='<h2>'+g.name+' <b>Lv.'+range+'</b></h2><small>เริ่มท่าถึงโจมตี '+sec(g.delay)+' วิ · รอบขั้นต่ำ '+sec(g.period)+' วิ</small><p><b>'+g.skill+'</b>　'+g.details+'</p><p><span class="blue">จังหวะสวน</span>　'+g.counter+'</p><div class="rule"><b>BREAK　โบนัสรวมแหวนไม่เกิน 30%</b></div><p>'+matches.map(m=>'Lv.'+m.level+'　'+(m.stun/1000).toFixed(3)+' วิ　+'+m.bonus+'%　แตกฮิต '+m.samples[speed].first+'　ฮิตจนล้ม '+m.previous[speed].hits+' → '+m.samples[speed].hits+'　'+sec(m.samples[speed].ms)+' วิ').join('<br>')+'</p>'+(g.key==='sw-anchor'?'<p><small>ถ้าโจมตีด้านหน้าตลอด คาดว่าใช้ '+matches.map(m=>m.guarded[speed].hits).join(' / ')+' ฮิตตามลำดับเลเวล</small></p>':'')
  const delta=comparison.map(c=>c[6+speed]),fmt=n=>(n>0?'+':'')+n+'%'
  el('peers').textContent='EXP สุทธิต่อวินาทีเฉลี่ยรายเลเวลต่างจากวงสอง '+fmt(Math.min(...delta))+' ถึง '+fmt(Math.max(...delta))+' เมื่อโจมตี '+trials[speed][0]+' ทุก '+sec(trials[speed][1])+' วินาที'
 }

@@ -8,7 +8,7 @@ import {SHIELD_FLOW} from '../../packages/shared/src/data/group-combat.ts'
 import {jobExpFromBaseExp} from '../../packages/shared/src/rules/growth.ts'
 import {expAfterLevelGap} from '../../packages/shared/src/data/progression.ts'
 import {monsterArmorFactor} from '../../packages/shared/src/rules/novice.ts'
-import {applyShieldHit} from '../../packages/shared/src/rules/monster-shield.ts'
+import {applyShieldHit,levelBreak} from '../../packages/shared/src/rules/monster-shield.ts'
 
 const dir=n=>new URL(n,import.meta.url), save=(n,s)=>writeFileSync(dir(n),s)
 const roster=JSON.parse(readFileSync(dir('../ring-two-roster/snapshot.json'))).maps.find(m=>m.id==='spirit-wreck-01').species
@@ -21,22 +21,23 @@ const traits=[
  ['anchor','ปักสมอต้านคลื่น',3550,800,1150,45,'ก่อนฟาด สมอปักพื้น 0.55 วิแรกขณะมีโล่ ลดดาเมจจากด้านหน้า 120° ลง 20% แล้วถอนกวาดด้านหน้ารัศมี 136 หน่วยครั้งเดียว ป้องกันไม่ได้ระหว่างถอน','อ้อมด้านหลังหรือโจมตีหลังถอนสมอที่ 0.55 วิ เมื่อโล่แตกจะยกเลิกการตั้งรับ',[[2510,660,116,183],[2585,695,119,190],[2655,704,123,194],[2730,733,127,200]]],
  ['prow','ท้องเรือกลืนคลื่น',3900,960,1150,45,'เมื่ออ้าปาก ล็อกแนวหัวเรือแล้วสูบเป้าเข้ามาไม่เกิน 40 หน่วยใน 0.40 วิแรก เฉพาะด้านหน้า 70° ระยะ 188 หน่วย จากนั้นงับครั้งเดียวระยะ 148 หน่วยในแนวเดิม ไม่มีดาเมจตอนสูบ กันสูบซ้ำ 4 วิจากทุกลำ','ออกด้านข้างช่วงก่อนงับ 0.56 วิ หรืออ้อมท้ายเรือ หลังงับหยุด 0.90 วิทั้งโดนและพลาด',[[2650,703,130,194],[2735,730,136,201],[2815,735,142,206]]]
 ]
-const groups=traits.map(([id,skill,period,delay,stun,bonus,details,counter,stats],i)=>{
+const groups=traits.map(([id,skill,period,delay,priorStun,priorBonus,details,counter,stats],i)=>{
  const [name,lo,hi]=roster[i]
  assert.equal(stats.length,hi-lo+1)
  const profiles=stats.map(([hp,shield,hit,exp],j)=>{
   const level=lo+j,job=jobExpFromBaseExp(exp),net=v=>expAfterLevelGap(v,level,level)
-  return {level,hp,armor:level,shield,hit,exp,job,net:net(exp),netJob:net(job)}
+  const {stunMs:stun,bonusPct:bonus}=levelBreak(level)
+  return {level,stun,bonus,hp,armor:level,shield,hit,exp,job,net:net(exp),netJob:net(job)}
  })
- return {key:'sw-'+id,name,skill,period,delay,stun,bonus,details,counter,profiles}
+ return {key:'sw-'+id,name,skill,period,delay,priorStun,priorBonus,details,counter,profiles}
 })
 const rows=groups.flatMap(({profiles,...g})=>profiles.map(p=>({...g,...p})))
 const peers=[...wind,...pine,...plum,...ring].filter(t=>t.level>=39&&t.level<=47).map(t=>{
  const move=t.attackCycle[0].move
- return {level:t.level,hp:t.maxHp,shield:t.shield.max,stun:t.shield.stunMs,bonus:t.shield.bonusPct,exp:t.exp,net:expAfterLevelGap(t.exp,t.level,t.level),hit:move.beats.reduce((s,b)=>s+b.damage,0),period:move.cooldownMs}
+ return {level:t.level,hp:t.maxHp,shield:t.shield.max,stun:levelBreak(t.level).stunMs,bonus:levelBreak(t.level).bonusPct,exp:t.exp,net:expAfterLevelGap(t.exp,t.level,t.level),hit:move.beats.reduce((s,b)=>s+b.damage,0),period:move.cooldownMs}
 })
 // Time starts with the first player hit. No travel, misses, skills, crits, extra break or party modifiers.
-function simulate(m,power,interval,front=false){
+function simulate(m,power,interval,front=false,legacy=false){
  const def={max:m.shield,stunMs:m.stun,bonusPct:m.bonus}
  let t={hp:m.hp,shield:m.shield,stunUntil:0},start=0,refill=Infinity,first=0,breaks=0,bonusHits=0
  for(let n=1;n<=500;n++){
@@ -49,6 +50,11 @@ function simulate(m,power,interval,front=false){
     if(m.key==='sw-anchor'&&phase<550)scale=.8
   }
   const h=applyShieldHit(t,def,Math.round(power*scale),now)
+  // Previous S-04 proposal used +40/45%, before the global cap. No HP multipliers outside BREAK.
+  if(legacy && t.stunUntil>now){
+    assert.equal(t.shield,0)
+    h.hpAfter=Math.max(0,t.hp-Math.round(power*(100+m.bonus)/100))
+  }
   if(h.broke){if(!first)first=n;breaks++;start=h.stunUntil;refill=h.stunUntil+SHIELD_FLOW.refillAfterStunMs}
   if(h.bonusPct)bonusHits++
   if(!h.hpAfter)return {first,breaks,hits:n,ms:now,bonusHits}
@@ -73,6 +79,8 @@ for(const g of groups){
   for(const k of ['level','hp','shield','hit','exp','job'])assert.ok(g.profiles[i][k]>g.profiles[i-1][k],g.key+' '+k)
  }
  // The breaking hit cannot receive the vulnerability bonus; the end time is exclusive.
+}
+for(const g of rows){
  const def={max:104,stunMs:g.stun,bonusPct:g.bonus}
  const h=applyShieldHit({hp:800,shield:104,stunUntil:0},def,160,100)
  assert.equal(h.hpAfter,744)
@@ -85,15 +93,16 @@ assert.deepEqual([SHIELD_FLOW.splitPct,SHIELD_FLOW.refillAfterStunMs],[65,5000])
 for(const m of rows){
  assert.equal(monsterArmorFactor(m.level,0,m.armor),1)
  m.samples=trials.map(([p,i])=>simulate(m,p,i))
+ m.previous=trials.map(([p,i])=>simulate({...m,stun:m.priorStun,bonus:m.priorBonus},p,i,false,true))
  m.guarded=trials.map(([p,i])=>simulate(m,p,i,true))
  m.front=m.guarded[1]
  m.guarded.forEach((g,i)=>assert.ok(g.hits>=m.samples[i].hits))
- if(m.key==='sw-anchor')assert.ok(m.front.hits>m.samples[1].hits)
- assert.ok(m.samples.every(x=>x.first>0&&x.bonusHits>=1))
+ assert.ok(m.samples.every((s,i)=>s.hits>=m.previous[i].hits))
+ assert.ok(m.samples.every(x=>x.first>0&&x.hits>x.first))
 }
 console.table(comparison)
 console.log(rows.map(m=>[m.level,m.samples[1].first,m.samples[1].hits,m.front.hits,m.net,m.netJob].join('/')).join(' '))
-save('profiles.json',JSON.stringify(groups,null,2)+'\n')
+save('profiles.json',JSON.stringify(groups.map(({priorStun,priorBonus,...g})=>g),null,2)+'\n')
 
 const cols=['มอนสเตอร์','Lv.','HP','เกราะ','Shield','ดาเมจ','EXP','Job','EXP สุทธิ','Job สุทธิ','เริ่มท่าถึงโจมตี (วิ)','รอบ (วิ)','สตัน (วิ)','โบนัส','ฮิตแรกที่ BREAK','ฮิตจนล้ม','ฮิตจนล้มเมื่อโจมตีด้านหน้า','พาสซีฟ','เงื่อนไข','วิธีรับมือ']
 const table=rows.map(m=>[m.name,m.level,m.hp,m.armor,m.shield,m.hit,m.exp,m.job,m.net,m.netJob,m.delay/1000,m.period/1000,m.stun/1000,m.bonus+'%',m.samples[1].first,m.samples[1].hits,m.front.hits,m.skill,m.details,m.counter])
@@ -105,15 +114,23 @@ assert.ok(comparison.every(c=>c.slice(2).every(x=>Math.abs(x)<=7)))
 
 const text=`# สุสานเรือวิญญาณ S-04 · เสนอค่าสมดุล Lv.39–47
 
-ภาพ 6 ตัวผ่านแล้ว · 18 แถวแยกตามชนิดและเลเวล · อิงระบบ 3c3cdf2c8 · ยังไม่เชื่อมเข้าเกม
+ภาพ 6 ตัวผ่านแล้ว · 18 แถวแยกตามชนิดและเลเวล · อิงระบบ ab75a84ef + G6.190 · ยังไม่เชื่อมเข้าเกม
 
-${md(cols.slice(0,10).concat(cols.slice(14,16)),table.map(r=>r.slice(0,10).concat(r.slice(14,16))))}
+${md(cols.slice(0,10).concat(cols.slice(12,16)),table.map(r=>r.slice(0,10).concat(r.slice(12,16))))}
 
 ดาเมจเป็นค่าก่อน DEF หนึ่งครั้งต่อรอบ เกราะพื้นฐานเท่าเลเวล ตัวคูณ 1 เมื่อไม่เจาะเกราะ ไม่มีการหัก DEF ซ้ำ EXP และ Job สองช่องแรกเป็นค่าฐาน สองช่องสุทธิใช้ผู้เล่นเดี่ยวเลเวลเท่ามอน อัตราล่า 75% ปัดลง ไม่รวมบัฟ ปาร์ตี้ หรือเพดานเลเวล ฮิตอ้างอิง 160 ทุก 0.55 วิ
 
+## ก่อนและหลังปรับ BREAK
+
+${md(['มอน','Lv.',...trials.map(([d,t])=>d+' ทุก '+t/1000+' วิ')],rows.map(m=>[m.name,m.level,...m.samples.map((a,i)=>m.previous[i].hits+' → '+a.hits)]))}
+
+ฮิตจนล้มแบบเดิม → ใหม่ ไม่ใส่แหวน ฮิตช้ากว่าช่วงสตันอาจไม่ได้โบนัสเลย ใช้สูตรตามเลเวลทั้งฝั่งสุสานและมอนวงสองที่นำมาเทียบ
+
+[กติกา BREAK ทุกแมพ](break.md) · [ข้อเสนอดรอป](drops.md)
+
 ## พาสซีฟและ Shield Break
 
-${md(['มอน','พาสซีฟ','เริ่มโจมตีถึงโดน (วิ)','รอบขั้นต่ำ (วิ)','สตันมอน (วิ)','โบนัส','พฤติกรรม','การรับมือ'],groups.map(m=>[m.name,m.skill,m.delay/1000,m.period/1000,m.stun/1000,m.bonus+'%',m.details,m.counter]))}
+${md(['มอน','พาสซีฟ','เริ่มโจมตีถึงโดน (วิ)','รอบขั้นต่ำ (วิ)','สตันมอน (วิ)','โบนัส','พฤติกรรม','การรับมือ'],groups.map(m=>[m.name,m.skill,m.delay/1000,m.period/1000,m.profiles.map(p=>p.stun/1000).join(" / "),m.profiles.map(p=>p.bonus+"%").join(" / "),m.details,m.counter]))}
 
 ขณะมีโล่ ดาเมจ 65% ลง Shield ที่เหลือลง HP ส่วนเกินโล่เข้า HP ด้วย ฮิตที่ทำให้แตกยังไม่ได้โบนัส ฮิตถัดไประหว่างสตันจึงได้โบนัส โล่กลับมาเต็ม 5 วินาทีหลังพ้นสตันถ้ายังมีชีวิต เสนอให้โล่แตกยกเลิกท่าที่ค้างอยู่รวมถึงการตั้งรับ การเคลื่อนที่และฮิตที่ยังไม่เกิด ไม่ต่อเวลาสตัน ไม่ล้างสถานะที่ติดไปแล้ว เมื่อฟื้นจึงเริ่มเตรียมท่าใหม่ ไม่มีพาสซีฟที่สตันผู้เล่น ใช้ท่าเป็นสัญญาณและหยุดการเคลื่อนที่ก่อนชนฉาก ทุกท่าตรวจแนวสิ่งกีดขวาง ไม่ตีหรือดูดทะลุผนัง ระยะและมุมวัดจากจุดกึ่งกลาง ไม่ใช้วงแสงบอกพื้นที่
 

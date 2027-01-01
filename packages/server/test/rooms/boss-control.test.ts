@@ -42,7 +42,7 @@ for(const map of [MEADOW_01,HOLLOWWOOD_01,FOREST_STAIRS,WATCHTOWER]){
     b.state.shield=0;
     b.shieldBroke(64700);
     assert.equal(b.attack,null);
-    assert.equal(b.shieldForHit(64699)?.bonusPct,map===MEADOW_01?35:40);
+    assert.equal(b.shieldForHit(64699)?.bonusPct,24-Math.floor(b.def.level!/5));
     b.skillStun(64699,4000);
     assert.equal(b.state.stunUntil,64700);
     step(64700);

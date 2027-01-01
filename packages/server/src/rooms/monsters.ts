@@ -10,7 +10,8 @@ import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterMotion, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import { compileCollision, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
-import type { MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
+import { withLevelBreak } from "@upclass/shared/data/slime.ts";
+import { BREAK_CAP_PCT, type MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
 import { SHIELD_FLOW } from "@upclass/shared/data/group-combat.ts";
 import { knockbackProgress } from "@upclass/shared/rules/skill-area.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
@@ -244,6 +245,7 @@ export class MonsterBrain {
     /** (G6.10) เปิดโล่ BREAK สตัน · ค่าเริ่มอ่านจากค่าตั้งห้อง (ปิดอยู่) */
     readonly breakOn: boolean = currentFieldRoomConfig().monsterBreak,
   ) {
+    this.def = withLevelBreak(def);
     this.site = home;
     this.home = home;
     this.state.id = id;
@@ -335,10 +337,10 @@ export class MonsterBrain {
   // The ring follows the original break window, never a separate crowd-control stun.
   shieldForHit(at:number,extraWindow=0) {
     const def=this.shieldDef;
-    if (this.def.boss && def && this.state.stunUntil > at && !this.inBreakWindow(at)) return {...def,bonusPct:0};
+    if (def && this.state.stunUntil > at && !this.inBreakWindow(at)) return {...def,bonusPct:0};
     return def && extraWindow && this.state.shield===0 && this.state.stunUntil>at &&
       this.inBreakWindow(at)
-      ? {...def,bonusPct:def.bonusPct+extraWindow} : def;
+      ? {...def,bonusPct:Math.min(BREAK_CAP_PCT,def.bonusPct+extraWindow)} : def;
   }
 
   shieldBroke(until: number) {
