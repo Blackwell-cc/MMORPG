@@ -41,3 +41,6 @@ node --import tsx coord/accessory-runtime-qa/check.mjs
 
 ## ผลตรวจ V3 ก่อนหัวหน้ารวม
 commit d8988fefb สาขา claude/accessory-runtime · shared audit 14,288/14,288 (262 โปรไฟล์ 16 แมพ, 2,719 เรทของเดิมผ่าน) · TypeScript shared/server/client ผ่านทั้งสาม · ชุด shared/server/client 26 ผ่านและ 1 skip เมื่อเปิดเฉพาะ HOLLOWWOOD; รัน server save อีกครั้งโดยเปิด dependency ทุกตัวของ SPIRIT_WRECK แล้ว 6/6 (0 skip) รวมทั้งฆ่ามอนในห้องจริง ดรอปสร้อยสมอวิญญาณ มีเกรดฟ้า 2 ออปชัน เก็บและสวมได้ · เซฟบอสเก่าและตลาดแยก 5 เกรดผ่าน · หัวหน้ารวมแล้วให้ตรวจ commit main อีกครั้งก่อน release
+
+## ผลตรวจหลังหัวหน้า merge ใน lead
+449446ff5 มี merge G7.193/G7.195 af52664d4 และสีตลาด G7-c88 911c25d28 · ตรวจ audit 14,288/14,288 ซ้ำหลัง merge · targeted shared/server/client 27/27 ไม่ skip (เปิด SPIRIT_WRECK และ dependencies) · Chrome จริงสองขนาด 1366×768 และ 393×676 ผ่าน [ผล JSON](browser-merged-result.json) · รอ push main, ข่าวอัปเดต และ full regression ของหัวหน้าก่อนสลับเบต้า
