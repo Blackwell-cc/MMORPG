@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { buildSync } = require('esbuild');
 const root = path.resolve(__dirname, '../..');
-const artRoot = path.join(root, 'packages/client/public/art');
+const artRoot = process.env.UPCLASS_ART_ROOT || path.join(root, 'packages/client/public/art');
+const motionAssets = process.argv.includes('--motion-assets');
 const mapRoot = path.join(artRoot, 'jadecrag-valley-01');
 const { JADECRAG_BASE: layout } = require(path.join(root, 'packages/shared/src/data/jadecrag-valley.generated.ts'));
 const manifest = JSON.parse(fs.readFileSync(path.join(mapRoot, 'manifest.json')));
@@ -37,7 +38,7 @@ for (const shot of shots) {
 }
 const lineup = { xy: [3640, 870], commands: mapCommands(3640, 792, 1800, 350) };
 const files = Object.fromEntries([...new Set([...shots, lineup].flatMap(p => p.commands.map(c => c.s.file)))].map(file => [file, data(path.join(mapRoot, file))]));
-const pack = { shots, lineup, files, viewWidth, viewHeight, sheet: data(path.join(__dirname, 'concept-v2.png')), face: data(path.join(artRoot, 'v62/warrior/idle.png')), parts: data(path.join(artRoot, 'v99g/rig.png')) };
+const pack = { shots, lineup, files, viewWidth, viewHeight, motionAssets, sheet: data(path.join(__dirname, 'concept-v2.png')), face: data(path.join(artRoot, 'v62/warrior/idle.png')), parts: data(path.join(artRoot, 'v99g/rig.png')) };
 const bundle = buildSync({ entryPoints: [path.join(__dirname, 'render-scale.mjs')], bundle: true, write: false, format: 'iife' }).outputFiles[0].text;
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -49,11 +50,18 @@ const bundle = buildSync({ entryPoints: [path.join(__dirname, 'render-scale.mjs'
     await page.evaluate(p => { window.pack = p; }, pack);
     await page.addScriptTag({ content: bundle });
     await page.waitForFunction(() => window.ready || window.failure, { timeout: 30000 });
-    const outputs = await page.evaluate(() => ({ failure: window.failure, checks: window.checks, scale: window.scalePreview, lineup: window.lineupPreview }));
+    const outputs = await page.evaluate(() => ({ failure: window.failure, checks: window.checks, scale: window.scalePreview, lineup: window.lineupPreview, motionAssets: window.motionAssets }));
     assert.equal(outputs.failure, undefined);
     assert.equal(errors.length, 0, errors.join('\n'));
     assert.equal(outputs.checks.monsters.length, 6);
     assert.ok(outputs.checks.heroHeight >= 110 && outputs.checks.heroHeight <= 140);
+    if (motionAssets) {
+      const dir = path.join(__dirname, 'motion/assets');
+      fs.mkdirSync(dir, {recursive:true});
+      for (const [file,uri] of Object.entries(outputs.motionAssets)) fs.writeFileSync(path.join(dir,file),Buffer.from(uri.split(',')[1],'base64'));
+      console.log('Exported',Object.keys(outputs.motionAssets).length,'motion assets');
+      return;
+    }
     for (const key of ['scale', 'lineup']) fs.writeFileSync(path.join(__dirname, `${key}.jpg`), Buffer.from(outputs[key].split(',')[1], 'base64'));
     fs.writeFileSync(path.join(__dirname, 'scale-checks.json'), JSON.stringify(outputs.checks, null, 2) + '\n');
     console.log(outputs.checks);
