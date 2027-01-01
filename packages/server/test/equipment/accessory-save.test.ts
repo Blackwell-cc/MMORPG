@@ -9,11 +9,11 @@ import { test } from "node:test";
 import { C2S } from "@upclass/shared";
 import { ACCESSORIES } from "@upclass/shared/data/accessories.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { HOLLOWWOOD_01 } from "@upclass/shared/data/maps.ts";
+import { HOLLOWWOOD_01, SPIRIT_WRECK } from "@upclass/shared/data/maps.ts";
 import { rollAccessoryQuality, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { HOLLOWWOOD_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_HOLLOWWOOD } from "@upclass/shared/data/world.ts";
+import { HOLLOWWOOD_OPEN, SPIRIT_OPEN } from "@upclass/shared/data/west-access.ts";
+import { ROOM_HOLLOWWOOD, ROOM_SPIRIT } from "@upclass/shared/data/world.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { createServer } from "../../src/app.ts";
@@ -179,35 +179,39 @@ test("G7.193 ตลาด: ตัวกรองใช้เกรดของ�
   }
 });
 
-test("G7.193 ห้องจริง: มอนป่าโพรงไม้ตกเครื่องประดับพร้อมเกรด เก็บและสวมได้", { skip: !HOLLOWWOOD_OPEN }, async () => {
+for (const [place, map, roomName, typeId, itemTypeId, level, open] of [
+  ["ป่าโพรงไม้", HOLLOWWOOD_01, ROOM_HOLLOWWOOD, "hollow.longwing-hornet.11", "acc-maple-fang", 15, HOLLOWWOOD_OPEN],
+  ["สุสานเรือวิญญาณ", SPIRIT_WRECK, ROOM_SPIRIT, "hollow.sw-lamp.39", "acc-spirit-anchor", 45, SPIRIT_OPEN],
+] as const) test(`G7.193 ห้องจริง: มอน${place}ตกเครื่องประดับพร้อมเกรด เก็บและสวมได้`, { skip: !open }, async () => {
   const dir = mkdtempSync(path(tmpdir(), "accessory-room-"));
   const services = createDurableServices(path(dir, "room.sqlite"), { sqlite: { checkpointWorker: false } });
   const key = "accessory-hunter";
   const { playerId } = await services.save.loadOrCreatePlayer(key, "Hunter");
-  await services.world.setLastMap(playerId, HOLLOWWOOD_01.id);
+  await services.world.setLastMap(playerId, map.id);
   const server = await bootFreePort(createServer(services));
   try {
     // ลูกเต๋าค้างที่ช่วงของเครื่องประดับพอดี: หลังทุกแถวเดิมของแตนปีกยาว (0.8725…)
-    const table = fieldDrops(HOLLOWWOOD_01.id, MONSTER_TYPES["hollow.longwing-hornet.11"]!);
+    const table = fieldDrops(map.id, MONSTER_TYPES[typeId]!);
     const luck = table.filter((d) => d.selection === "exclusive").reduce((n, d) => n + d.chance, 0) + 0.00005;
     configureFieldRoom({ manualClock: { t: 1_000_000 }, random: () => luck, monsterPack: null });
-    const room = await server.createRoom(ROOM_HOLLOWWOOD, {}) as unknown as FieldRoom;
+    const room = await server.createRoom(roomName, {}) as unknown as FieldRoom;
     const a = await join(server, room, key, "Hunter");
     const p = room.state.players.get(a.sessionId)!;
-    p.level = 15;
-    const m = room.monster("hollow.longwing-hornet.11-1")!;
+    p.level = level;
+    const m = room.monster([...room.state.monsters.values()].find((n) => n.typeId === typeId)!.id)!;
+    m.state.hp = Math.min(m.state.hp, 200);
     for (let hit = 0; hit < 200 && m.alive; hit++) {
-      p.hp = p.maxHp;
+      p.hp = p.maxHp = 50_000; // มอนเลเวล 39 ตีตัวทดสอบเลือด 100 ตายก่อนเก็บของ
       p.x = m.state.x + 48; p.y = m.state.y;
       await sendAndWait(room, a, C2S.attack, { requestId: newRequestId(), kind: "basic", targetId: m.id, aimX: m.state.x, aimY: m.state.y });
       for (let n = 0; n < 36; n++) room.advance(25);
     }
     assert.equal(m.alive, false);
     const drop = [...room.state.drops.values()][0]!;
-    assert.deepEqual([room.state.drops.size, drop.itemTypeId, drop.grade], [1, "acc-maple-fang", "rare"]);
+    assert.deepEqual([room.state.drops.size, drop.itemTypeId, drop.grade], [1, itemTypeId, "rare"]);
     p.x = drop.x; p.y = drop.y;
     await sendAndWait(room, a, C2S.pickup, { requestId: newRequestId(), dropId: drop.id });
-    const mine = (await services.save.getInventory(playerId)).find((i) => i.itemTypeId === "acc-maple-fang")!;
+    const mine = (await services.save.getInventory(playerId)).find((i) => i.itemTypeId === itemTypeId)!;
     assert.deepEqual([mine.quality?.grade, mine.quality?.options.length], ["rare", 2]);
     await sendAndWait(room, a, C2S.equip, { requestId: newRequestId(), stackId: mine.stackId });
     assert.deepEqual((await services.equipment.getEquipped(playerId)).find((w) => w.slot === "accessory-1")?.quality, mine.quality);

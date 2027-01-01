@@ -102,7 +102,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   for(const map of Object.keys(BLADE_HUNTS))for(const m of Object.values(HUNT_TYPES)){
     for(const d of fieldDrops(map,m))drops.add(d.itemTypeId);
   }
-  // (G7.193) เครื่องประดับ 15 ชิ้นมีมอนท้องถิ่นแล้ว อีก 11 ชิ้นรอมอนประจำแมพ
+  // (G7.193) เครื่องประดับ 16 ชิ้นมีมอนท้องถิ่นแล้ว อีก 10 ชิ้นรอมอนประจำแมพ
   for(const {mapId,typeIds} of ACCESSORY_DROP_GROUPS)for(const t of typeIds)for(const d of fieldDrops(mapId,HUNT_TYPES[t]!))drops.add(d.itemTypeId);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
