@@ -14,6 +14,7 @@ import {isInArea} from '@upclass/shared/rules/geometry.ts'
 import {lineOfSight} from '@upclass/shared/rules/skill-area.ts'
 import {ClickMover} from '../../packages/client/src/logic/click-move.ts'
 import {Phoenix,formation} from './phoenix.mjs'
+import {Frostfire} from './frostfire.mjs'
 import {styles,outfit,slots,ground,lockRange,requirement,aimY} from './motion.mjs'
 
 const cfg=currentFieldRoomConfig(),radius=PLAYER.bodyRadius
@@ -40,14 +41,15 @@ export class Hunt{
    this.paused=false;this.dir=unit(0,0);this.stop()
    const homes=layoutSpawns(cfg.slimeCount,this.rng,this.collision,SLIME_LEAF)
    if(this.phoenix){
-     this.wing=new Phoenix(this.wing?.rank)
+     this.wing=this.phoenix==='frostfire'?new Frostfire(this.wing?.rank,this.wing?.iceRank):new Phoenix(this.wing?.rank)
      homes.splice(0,7,...formation(this.collision,this.hero,SLIME_LEAF.bodyRadius))
    }
    const plans=homes.map((p,i)=>({id:'slime-'+(i+1),def:SLIME_LEAF,
      home:nearestFree(this.collision,p.x,p.y,SLIME_LEAF.bodyRadius)}))
    plans.push(...planYoungleaf(this.collision,cfg.playerSpawn,cfg.youngleafSites,cfg.youngleafMinDistance))
    this.mobs=new Map(plans.map(({id,def,home})=>{
-     const brain=new MonsterBrain(id,def,home,this,cfg.slimeGiveUpReset,undefined,true)
+     // Private speed fields for the Fang slow. Never change a shared monster definition.
+     const brain=new MonsterBrain(id,this.phoenix==='frostfire'?{...def}:def,home,this,cfg.slimeGiveUpReset,undefined,true)
      brain.hurt=-10000;brain.dead=-10000
      return [id,brain]
    }))
@@ -69,6 +71,7 @@ export class Hunt{
      h.down=this.time+PLAYER.respawnMs
      this.unlock();this.stop();this.dash=null;this.moving=false
      this.dir=unit(0,0);this.cast=null
+     this.wing?.onDeath?.()
      for(const mob of this.mobs.values())mob.forget(playerId)
    }
  }
@@ -100,8 +103,10 @@ export class Hunt{
    if(!o||typeof o!=='object')return
    if(this.wing){
      if(o.op==='style')return
-     if(o.op==='rank')return this.wing.level(o.by)
+     if(o.op==='rank')return this.wing.level(o.by,o.skill)
+     if(o.op==='ice')return this.wing.castIce?.(this,o)
      if(o.op==='wing')return this.wing.cast(this,o)
+     if(o.op==='clear'||o.op==='dash')this.wing.queued=null
      if(o.op==='clear'&&this.cast?.wing&&!this.cast.sent)this.cast=null
    }
    const h=this.hero
@@ -112,7 +117,7 @@ export class Hunt{
    if(o.op==='walk'){this.gait=o.on?'walk':'jog';return}
    if(o.op==='gear'&&typeof o.slot==='string'&&Object.hasOwn(slots,o.slot)&&typeof o.value==='string'&&Object.hasOwn(slots[o.slot][1],o.value)){
      this.kit[o.slot]=o.value
-     if(!this.armed){this.unlock();this.cast=null}
+     if(!this.armed){this.unlock();this.cast=null;if(this.wing)this.wing.queued=null}
      return
    }
    if(o.op==='style'&&typeof o.value==='string'&&Object.hasOwn(styles,o.value)&&this.style!==o.value){
@@ -220,6 +225,7 @@ export class Hunt{
    while(ms>1e-6){
      if(this.dash&&this.time>=this.dash.until-1e-6)this.dash=null
      if(this.cast&&this.time>=this.cast.start+period-1e-6)this.cast=null
+     if(!this.cast&&this.wing?.queued)this.wing.nextCast(this)
      const m=this.living(this.lock)
      if(this.lock&&(!m||ground(this.hero,m.state)>lockRange))this.unlock()
      if(this.lock&&!this.dash&&!this.cast&&this.time>=this.readyAt-1e-6&&!this.reason(m)){

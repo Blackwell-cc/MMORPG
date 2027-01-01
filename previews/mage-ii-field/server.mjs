@@ -5,8 +5,9 @@ import {WebSocketServer} from 'ws'
 import {Hunt} from './room.mjs'
 import {extname,join,dirname,sep} from 'node:path'
 
+const frostfire=process.argv.includes('--frostfire')
 const phoenix=process.argv.includes('--phoenix')
-const port=phoenix?5551:5546,host='127.0.0.1',address='http://'+host+':'+port+'/'
+const port=frostfire?5552:phoenix?5551:5546,host='127.0.0.1',address='http://'+host+':'+port+'/'
 const root=join(dirname(process.argv[1]),'play')+sep
 const types={'.ts':'text/javascript','.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.txt':'text/plain'}
 const server=createServer(async(req,res)=>{
@@ -35,7 +36,7 @@ server.on('error',async err=>{
 const sockets=new WebSocketServer({server,path:'/hunt',maxPayload:512,perMessageDeflate:false,
  verifyClient:({origin,req})=>origin===address.slice(0,-1)&&req.headers.host===host+':'+port})
 sockets.on('connection',ws=>{
- const game=new Hunt(phoenix)
+ const game=new Hunt(frostfire?'frostfire':phoenix)
  let last=performance.now(),dirty=true,suspended=false
  ws.on('message',(data,binary)=>{
    if(binary)return

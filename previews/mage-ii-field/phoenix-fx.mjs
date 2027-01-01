@@ -143,13 +143,13 @@ function burst(c,impact,t,calm){
 }
 export function fireFX(c,s,tip,calm){
  const {wave,impacts}=s.wing
- if(s.cast?.wing&&!s.cast.sent){
+ if(s.cast?.wing&&!s.cast.ice&&!s.cast.sent){
   const p=clamp((s.time-s.cast.start)/380)
   glow(c,tip.x,tip.y,p*78,'#fff8a1','#ff5700a0')
   star(c,tip.x,tip.y,38*p,p*2,'#fffbb5')
  }
  if(wave)flight(c,wave,s.time,tip,calm)
- for(const v of impacts)burst(c,v,s.time,calm)
+ for(const v of impacts)if(v.fire==='wing'||v.fire==='burn')burst(c,v,s.time,calm)
 }
 export function flame(c,x,y,t){
  c.save();c.translate(x,y);c.scale(1,1+.09*Math.sin(t*.02))

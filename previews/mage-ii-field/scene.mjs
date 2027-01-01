@@ -84,10 +84,13 @@ class Meadow extends Phaser.Scene{
    }
    click('pickFire',()=>switchTo('fire'))
    click('pickStone',()=>switchTo('stone'))
-   const wing=point=>{
+   const wing=(point,op='wing')=>{
      if(!this.state?.wing)return
-     this.send('wing',point?{x:point.x,y:point.y,target:pick(this.state,point)?.id}:{})
+     this.send(op,point?{x:point.x,y:point.y,target:pick(this.state,point)?.id}:{})
    }
+   click('ice',()=>wing(null,'ice'))
+   click('iceLess',()=>this.send('rank',{skill:'ice',by:-1}))
+   click('iceMore',()=>this.send('rank',{skill:'ice',by:1}))
    click('wing',()=>wing(null))
    click('more',()=>this.send('rank',{by:1}));click('less',()=>this.send('rank',{by:-1}))
    const nearest=()=>{
@@ -128,9 +131,10 @@ class Meadow extends Phaser.Scene{
    const moving=/^(Key[WASD]|Arrow(Left|Right|Down|Up))$/
    listen(window,'keydown',e=>{
      if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT'&&e.code!=='Escape')return
-     if(this.state?.wing&&['KeyQ','Digit1','Digit2'].includes(e.code)){
+     if(this.state?.wing&&['KeyQ','Digit1','Digit2','KeyE'].includes(e.code)){
        e.preventDefault()
-       if(!e.repeat&&e.code!=='Digit2')wing(this.worldPoint())
+       const ice=e.code==='KeyE'||e.code==='Digit2'
+       if(!e.repeat&&(!ice||this.state.wing.ice))wing(this.worldPoint(),ice?'ice':'wing')
        return
      }
      if(e.code==='Digit1'||e.code==='Digit2'){
@@ -187,6 +191,11 @@ class Meadow extends Phaser.Scene{
        el('phoenix').hidden=false;el('styles').hidden=true;document.body.classList.add('training')
        document.title='เพลิงวิหค · Frostfire Mage · ทุ่งใบอ่อน'
        el('hint').innerHTML='<kbd>Q / 1</kbd> ยิงตามเมาส์หรือเป้าล็อก'
+       if(w.ice){
+         el('frostbar').hidden=false;document.body.classList.add('duo')
+         document.title='เขี้ยวเหมันต์ · Frostfire Mage · ทุ่งใบอ่อน'
+         el('hint').innerHTML='<kbd>Q → E</kbd> หรือ <kbd>E → Q</kbd> คอมโบเป้าเดียวกัน'
+       }
      }
      const cd=Math.max(0,w.ready-s.time)
      set('cd',cd?(cd/1000).toFixed(1):'')
@@ -194,6 +203,20 @@ class Meadow extends Phaser.Scene{
      el('more').disabled=w.rank>=10;el('less').disabled=w.rank<=1
      set('rank','Lv. '+w.rank);set('power',w.percent+'% MATK')
      set('wingCount',w.lastCount?'โดน '+w.lastCount+' / 7':'ทะลุ 7 ตัว')
+     if(w.ice){
+       const {iceRank,iceReady,icePercent,zone,stacks,queue}=w.ice
+       const wait=Math.max(0,iceReady-s.time),beat=zone?.beat||0
+       set('iceCd',wait?(Math.ceil(wait/100)/10).toFixed(1):'')
+       el('ice').disabled=!!wait||!h.hp||s.paused||w.mp<20
+       el('iceLess').disabled=iceRank<=1;el('iceMore').disabled=iceRank>=10
+       set('iceRank','Lv. '+iceRank);set('icePower',icePercent+'% × 3 MATK')
+       set('beats',queue==='ice'?'รอร่าย':beat?beat+' / 3':'3 ครั้ง')
+       if(queue==='fire')set('wingCount','รอร่าย')
+       for(let i=0;i<3;i++)el('pulses').children[i].classList.toggle('lit',beat>i)
+       el('reaction').hidden=!stacks
+       el('reaction').title='ปฏิกิริยาเหมันต์ · '+stacks+'/5 ขั้น · พลังเวทสกิล +'+stacks*2+'%'
+       set('stacks','×'+stacks)
+     }
      set('mp','MP '+w.mp+' / 180');bar('mana',w.mp/180)
      if(w.serial!==this.lastNotice&&w.notice)this.toast(w.notice)
      this.lastNotice=w.serial
@@ -207,7 +230,7 @@ class Meadow extends Phaser.Scene{
    const status=s.paused?'หยุดภาพ':!h.hp?'เกิดใหม่ '+Math.ceil((h.down-s.time)/1000)+' วิ':
      requirement(s.kit,s.style)?'เช็กอุปกรณ์':s.cast?(s.cast.sent?'ปล่อยเวท':'ร่ายเวท'):
      !t?'เลือกเป้า':s.reason==='far'?'ไกลเกินไป':s.reason==='blocked'?'มีสิ่งกีดขวาง':'ล็อกเป้า'
-   set('status',s.cast?.wing?'เพลิงวิหค':status);set('hits','ล่าได้ '+s.kills);set('health','HP '+Math.ceil(h.hp)+' / '+h.maxHp)
+   set('status',s.cast?.ice?'เขี้ยวเหมันต์':s.cast?.wing?'เพลิงวิหค':status);set('hits','ล่าได้ '+s.kills);set('health','HP '+Math.ceil(h.hp)+' / '+h.maxHp)
    el('slow').checked=s.slow;el('walk').checked=s.gait==='walk'
    set('pause',s.paused?'เล่นต่อ':'หยุดภาพ');set('attack',t?'ปลด':'ยิง')
    bar('fill',1-(s.readyAt-s.time)/period);bar('life',h.hp/h.maxHp)

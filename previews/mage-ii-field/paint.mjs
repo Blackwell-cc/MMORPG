@@ -2,6 +2,7 @@ import {createRig,scale} from '../mage-ii-motion/rig.mjs'
 import {fieldBolt,fieldCharge} from '../mage-ii-motion/effects.mjs'
 import {styles} from './motion.mjs'
 import {seal,fireFX,flame} from './phoenix-fx.mjs'
+import {iceSeal,frostFX,flake} from './frost-fx.mjs'
 let previous,rig
 const makeRig=()=>createRig(['fire','stone'].map(key=>document.getElementById(key)),{grip:document.getElementById('grip')})
 const launches=new Map()
@@ -100,6 +101,7 @@ function drawBars(c,t,s,chosen){
  const look=YOUNGLEAF_LOOKS[t.kind]
  const y=t.y-448*scale*look.topVsWarrior-16
  if(s.wing?.burns.includes(t.id))flame(c,t.x-42,y+6,s.time)
+ if(s.wing?.ice?.chilled.includes(t.id))flake(c,t.x+44,y+3,9)
  if(chosen||t.hp<t.maxHp||t.shield<t.shieldMax||t.mode==='windup'){
    meter(c,t.x,y,68,6,t.hp/t.maxHp,'#ff8560')
    if(t.shield>0)meter(c,t.x,y+8,68,4,t.shield/t.shieldMax,'#dde5f2')
@@ -117,7 +119,9 @@ function numbers(c,s){
    const age=s.time-pop.at
    c.save();c.textAlign='center';c.lineJoin='round';c.lineWidth=4
    c.font='21px Prompt';c.strokeStyle='#39221e'
-   c.fillStyle=pop.player?'#ff9476':pop.fire==='burn'?'#ff9753':pop.broken?'#ffe57b':pop.shield?'#d6edff':'#fff6b8'
+   if(pop.fire==='combo')c.translate(24,-31)
+   if(pop.fire==='burn')c.translate(-21,0)
+   c.fillStyle=pop.player?'#ff9476':pop.fire==='burn'?'#ff9753':pop.fire==='combo'?'#ffde73':pop.fire==='ice'?'#98faff':pop.broken?'#ffe57b':pop.shield?'#d6edff':'#fff6b8'
    c.globalAlpha=Math.min(1,(720-age)/240)
    const y=pop.y-(pop.player?42:70)-Math.sqrt(age/720)*50,txt=(pop.broken?'BREAK ':'')+(pop.player?'−':'')+pop.value
    c.strokeText(txt,pop.x,y);c.fillText(txt,pop.x,y);c.restore()
@@ -143,7 +147,7 @@ export function paint(c,mini,art,img,cam,s,ui,dpr){
  c.setTransform(k,0,0,k,-v.x*k,-v.y*k)
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
  art.update(v);art.drawGround(c,v);art.drawFlat(c,v)
- if(ui.fx&&s.wing)seal(c,s,calm)
+ if(ui.fx&&s.wing)(s.cast?.ice?iceSeal:seal)(c,s,calm)
  const visible=[]
  const list=art.depthSortables(v,h,s.time)
  if(ui.range){
@@ -192,6 +196,7 @@ export function paint(c,mini,art,img,cam,s,ui,dpr){
  }
  c.restore()
  if(ui.fx&&s.wing)fireFX(c,s,{x:current.x*scale,y:current.y*scale},calm)
+ if(ui.fx&&s.wing?.ice)frostFX(c,s,{x:current.x*scale,y:current.y*scale},calm)
  for(const t of visible)drawBars(c,t,s,t.id===s.lock)
  numbers(c,s)
  if(mini.canvas.offsetWidth){

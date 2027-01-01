@@ -29,11 +29,16 @@ export class Phoenix{
  }
  get percent(){return Math.round(160+(this.rank-1)*120/9)}
  fail(note){this.notice=note;this.serial++}
- cast(g,input){
+ cast(g,input,ice=false){
   if(!g.hero.hp||g.paused||g.dash)return
   if(!g.armed)return this.fail('ต้องสวมคทาและตำรา')
-  if(this.ready>g.time||g.cast?.wing)return
-  if(this.mp<wing.cost)return this.fail('MP ไม่พอ · รอฟื้นหรือกด R เพื่อเริ่มใหม่')
+  if((ice?this.iceReady:this.ready)>g.time)return
+  if(g.cast?.wing){
+   if(this.fang&&ice!==!!g.cast.ice)this.queued={ice,input}
+   return
+  }
+  const skill=ice?this.fang:wing
+  if(this.mp<skill.cost)return this.fail('MP ไม่พอ · รอฟื้นหรือกด R เพื่อเริ่มใหม่')
   const h=g.hero
   const locked=g.living(g.lock)
   const inRange=m=>m?.alive&&ground(m.state,h)<=wing.range&&lineOfSight(g.collision,h,m.state)
@@ -44,13 +49,17 @@ export class Phoenix{
    else if(ground(input,h)>20)target={state:input}
   }
   if(!target)target=[...g.mobs.values()].filter(inRange).sort((a,b)=>ground(h,a.state)-ground(h,b.state))[0]
-  const p=target?.state??{x:h.x+h.side*wing.range,y:h.y}
+  const p=target?.state??{x:h.x+h.side*(ice?300:wing.range),y:h.y}
+  if(ice&&!this.validSpot(g,p))return
   const side=Math.abs(p.x-h.x)>1?Math.sign(p.x-h.x):h.side
-  g.cast={id:g.newActionId(),start:g.time,sent:false,wing:true,side,
-    point:{x:p.x,y:p.y},target:target?.id?key(target):null,power:Math.round(this.percent*wing.matk/100)}
+  const power=Math.round((ice?this.icePercent:this.percent)*wing.matk*(1+(this.stacks||0)*.02)/100)
+  g.cast={id:g.newActionId(),start:g.time,sent:false,wing:true,ice,side,
+    point:{x:p.x,y:p.y},target:target?.id?key(target):null,power}
   h.side=side
   g.readyAt=g.time+styles.fire.period
-  this.mp-=wing.cost;this.ready=g.time+wing.cooldown;this.lastCount=0
+  this.mp-=skill.cost
+  if(ice)this.iceReady=g.time+skill.cooldown
+  else{this.ready=g.time+wing.cooldown;this.lastCount=0}
  }
  release(g){
   const {hero:h,cast:a}=g
@@ -88,6 +97,7 @@ export class Phoenix{
     if(!this.damage(g,m,w.id,w.power,w,'wing'))continue
     w.hit.add(m.id);this.lastCount=w.hit.size
     if(m.alive)this.burns.set(key(m),{from:{x:w.x,y:w.y},id:w.id,next:time+500,left:3,power:Math.max(1,Math.round(w.power*.22))})
+    this.mark?.(g,m,'fire',w.id)
     if(w.hit.size===wing.max)break
    }
   }

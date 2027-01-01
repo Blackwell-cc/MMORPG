@@ -46,7 +46,8 @@
  <small>ห้องทดลองในเครื่อง · ไม่บันทึกผล</small>
 </section>
 <div id="notice" hidden role="status"></div>
-<section id="phoenix" class="plate" aria-label="เพลิงวิหค" hidden>
+<div id="reaction" hidden><b id="stacks"></b></div>
+<section id="phoenix" class="plate" aria-label="สกิล Frostfire Mage" hidden>
  <button id="wing" aria-label="ร่ายเพลิงวิหค" title="Q ยิงไปทางเมาส์หรือเป้าที่ล็อก · คลิกปุ่มเพื่อยิงเป้าใกล้"><kbd>Q</kbd><b id="cd"></b></button>
  <div class="plume">
   <div class="line"><strong>เพลิงวิหค</strong><span id="wingCount"></span></div>
@@ -54,6 +55,15 @@
   <div class="line"><span id="mp"></span><span>18 MP · 1.5 วิ</span></div>
  </div>
  <div class="levels"><div><button id="less" aria-label="ลดระดับ">−</button><b id="rank"></b><button id="more" aria-label="เพิ่มระดับ">+</button></div><span id="power"></span></div>
+ <div id="frostbar" hidden>
+  <button id="ice" aria-label="ร่ายเขี้ยวเหมันต์" title="E เลือกพื้นหรือเป้าล็อก · คลิกปุ่มเพื่อใช้กับเป้าใกล้"><kbd>E</kbd><b id="iceCd"></b></button>
+  <div class="plume">
+   <div class="line"><strong>เขี้ยวเหมันต์</strong><span id="beats"></span></div>
+   <div id="pulses"><i></i><i></i><i></i></div>
+   <div class="line"><span>ช้า 40% · 3 วิ</span><span>20 MP · 2 วิ</span></div>
+  </div>
+  <div class="levels"><div><button id="iceLess" aria-label="ลดระดับเขี้ยวเหมันต์">−</button><b id="iceRank"></b><button id="iceMore" aria-label="เพิ่มระดับเขี้ยวเหมันต์">+</button></div><span id="icePower"></span></div>
+ </div>
 </section>
 <footer class="plate">
  <span><kbd>WASD</kbd> หรือคลิกขวาเดิน</span>

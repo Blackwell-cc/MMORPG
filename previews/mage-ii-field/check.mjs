@@ -64,8 +64,8 @@ for(const [style,{release,period}] of Object.entries(styles)){
  })
 }
 
-function lane(points){
- const g=new Hunt(true)
+function lane(points,profile=true){
+ const g=new Hunt(profile)
  const list=[...g.mobs.values()].slice(0,points.length)
  g.mobs=new Map(list.map((m,i)=>{
   m.update=()=>{}
@@ -115,4 +115,50 @@ test('Phoenix skips stale spawn and reset clears residual damage',()=>{
  const m=g.mobs.get('slime-1');m.spawnSeq++
  g.advance(950);assert.equal(g.hits,1)
  g.input({op:'reset'});assert.equal(g.wing.burns.size,0);assert.equal(g.wing.wave,null)
+})
+function ice(g,x=310){g.input({op:'ice',x:g.hero.x+x,y:g.hero.y,power:50000})}
+test('Fang hits on three separate beats, slows once, restores speed and excludes outsiders',()=>{
+ const g=lane([[310,0],[300,100],[520,0]],'frostfire')
+ const m=g.mobs.get('slime-1'),speed=m.def.chaseSpeed
+ ice(g);assert.equal(g.wing.mp,160);assert.equal(g.wing.iceReady,2000)
+ g.advance(379);assert.equal(g.hits,0)
+ g.advance(2);assert.equal(g.hits,2);assert.equal(g.wing.zone.power,38)
+ assert.equal(m.def.chaseSpeed,speed*.6)
+ g.advance(390);assert.equal(g.hits,4)
+ g.advance(390);assert.equal(g.hits,6);assert.equal(g.wing.zone.beat,3)
+ ice(g);assert.equal(g.cast,null);assert.equal(m.def.chaseSpeed,speed*.6)
+ g.advance(3050);assert.equal(g.hits,6);assert.equal(m.def.chaseSpeed,speed)
+})
+for(const [first,second] of [[fire,ice],[ice,fire]])test('Frostfire '+first.name+' first, shared splash and single stack',()=>{
+ const g=lane([[310,0],[300,58],[300,180]],'frostfire')
+ for(const m of g.mobs.values())m.state.hp=m.state.maxHp=1000
+ first(g);second(g);g.advance(3300)
+ assert.equal(g.fired,2);assert.equal(g.wing.stacks,1)
+ const [batch]=g.wing.reacted.values()
+ assert.equal(batch.power,29);assert.equal(batch.hits.size,3)
+ assert.equal(g.hits,6+2+3+6) // three ice beats, direct fire, splash, three burn ticks
+ g.input({op:'reset'});assert.equal(g.wing.stacks,0);assert.equal(g.wing.chill.size,0)
+})
+test('Fang checks terrain, mana, cancellation and independent rank',()=>{
+ const g=lane([[300,0]],'frostfire')
+ ice(g,660);assert.ok(!g.cast)
+ g.collision.rects.push({x0:g.hero.x+210,x1:g.hero.x+230,y0:g.hero.y-90,y1:g.hero.y+90})
+ ice(g);assert.ok(!g.cast);g.collision.rects.length=0
+ for(let i=0;i<12;i++)g.input({op:'rank',skill:'ice',by:-1})
+ assert.equal(g.wing.icePercent,60);assert.equal(g.wing.rank,10)
+ g.wing.mp=19;ice(g);assert.ok(!g.cast)
+ g.wing.mp=180;ice(g);fire(g);g.input({op:'dash'});g.advance(1500)
+ assert.equal(g.fired,0);assert.equal(g.wing.zone,null)
+})
+test('Reaction caps at five stacks and boosts subsequent casts, expired chill cannot trigger',()=>{
+ const g=lane([[310,0]],'frostfire')
+ const m=g.mobs.get('slime-1')
+ m.state.hp=m.state.maxHp=5000
+ ice(g);g.advance(4300);fire(g);g.advance(2600)
+ assert.equal(g.wing.stacks,0)
+ for(let i=0;i<6;i++){
+  g.wing.mp=180;ice(g);fire(g);g.advance(3300)
+  assert.equal(g.wing.stacks,Math.min(i+1,5))
+ }
+ ice(g);assert.equal(g.cast.power,Math.round(36*1.05*1.1))
 })
