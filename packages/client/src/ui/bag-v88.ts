@@ -463,8 +463,8 @@ export class V88Windows {
   }
   setEquipped(lines: readonly EquippedLine[]): void {
     this.equipped = lines.map((l) => ({ ...l }));
-    this.fashionView.setEquipped(this.equipped);
     for (const url of wornIconUrls(lines.map((l) => l.itemTypeId))) if (!this.wornArt.has(url)) this.wornArt.set(url, preloadImage(url));
+    this.fashionView.setEquipped(this.equipped);
     const d = this.detail;
     if (d?.equippedSlot && !this.equipped.some((e) => e.slot === d.equippedSlot && e.stackId === d.stackId)) this.closeDetail();
     this.refreshComparer();

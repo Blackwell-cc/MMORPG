@@ -119,7 +119,6 @@ const T = LOOK_MIN_LEVEL;
 
 export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntries(
   [
-    ...FASHION_ITEMS.map(i=>piece(i.id,i.slot,1)),
     ...FIELD_GEAR.map(i=>i.kind?held(i.id,i.kind,i.level):piece(i.id,i.slot,i.level)),
 
     piece(ITEM.noviceShirt,"body",1),
@@ -161,7 +160,9 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
 /** รหัสอุปกรณ์ทั้งหมด (ตามลำดับในตาราง) */
 export const EQUIPMENT_ITEM_IDS: readonly string[] = Object.keys(EQUIPMENT);
 
+const FASHION_EQUIPMENT = new Map(FASHION_ITEMS.map(item => [item.id, piece(item.id, item.slot, 1)]));
+
 /** นิยามอุปกรณ์ของชนิดนี้ · ไม่ใช่อุปกรณ์ = undefined */
 export function equipmentOf(itemTypeId: string): EquipmentDef | undefined {
-  return Object.hasOwn(EQUIPMENT, itemTypeId) ? EQUIPMENT[itemTypeId] : undefined;
+  return Object.hasOwn(EQUIPMENT, itemTypeId) ? EQUIPMENT[itemTypeId] : FASHION_EQUIPMENT.get(itemTypeId);
 }

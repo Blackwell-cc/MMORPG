@@ -1,4 +1,4 @@
-import { fashionItem } from "../fashion.ts";
+import { FASHION_ITEMS } from "../fashion.ts";
 import {gearSets,combineSetOptions} from "./gear-sets.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
 // (G7.77 · แชมป์ ทีม G 19 ธ.ค. 2026 · แก้หัวไฟล์ G5.78 23 ธ.ค.) ค่าที่ได้จากอุปกรณ์ที่สวม: ฟังก์ชันกลางที่หน้าตัวละครและเซิร์ฟเวอร์ใช้ตัวเดียวกัน
@@ -43,11 +43,10 @@ export interface GearTotals {
  * ตัวเดียวกับที่เซิร์ฟเวอร์ใช้ (rooms/gear.ts syncGearBonus): ของฝึกหัด G8.33 + ของเดิม G7.66 ที่เจ้าของรับ · ไม่มีตารางที่สอง
  */
 export const GEAR_STATS: Readonly<Record<string, GearStatLine>> = Object.fromEntries(
-  EQUIPMENT_ITEM_IDS.flatMap<readonly [string,GearStatLine]>((id) => {
+  [...EQUIPMENT_ITEM_IDS.flatMap<readonly [string,GearStatLine]>((id) => {
     const b = gearBonusOf(id);
-    const f = fashionItem(id);
-    return f ? [[id,{ stats:f.stats ?? {} }] as const] : b ? [[id,{...b}] as const] : [];
-  }),
+    return b ? [[id,{...b}] as const] : [];
+  }), ...FASHION_ITEMS.filter(item => item.stats).map(item => [item.id, {stats:item.stats}] as const)],
 );
 
 const COMBAT_KEYS = ["atk", "def", "matk", "mdef", "hp", "mp"] as const;
