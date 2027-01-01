@@ -1,0 +1,64 @@
+/* (G17.72 แชมป์ 1 ม.ค. 2027 เจ้าของสั่ง) ประกาศพิเศษใหญ่กลางจอ: ป้ายชื่อเมืองหย่อนลงมาหน้าภาพหมู่บ้าน
+   ภาพเดิมของเกมทั้งหมด: loading/village-clean.webp · guild/pennants.webp */
+.gn-root{--gn-pine:#0d2a21;--gn-flag:#17513b;--gn-gold:#ffd778;--gn-brass:#b9822f;--gn-wood:#3a2413;--gn-paper:#fff3cf;--gn-w:min(1040px,calc(100vw - 28px));--gn-art:min(52vh,430px);
+  position:fixed;inset:0;z-index:70;display:grid;place-items:center;font:500 16px/1.55 Prompt,Tahoma,sans-serif;color:var(--gn-paper);
+  background:radial-gradient(circle at 50% 42%,#2b513bb0 0,#071611e6 72%);animation:gn-in .35s ease-out both;outline:0}
+.gn-root[hidden]{display:none}
+/* แสงหลังป้าย */
+.gn-root::before{content:"";position:absolute;left:50%;top:42%;width:170vmax;aspect-ratio:1;translate:-50% -50%;background:repeating-conic-gradient(#ffd77830 0 5deg,#ffd77800 7deg 13deg,#ffd77830 15deg);-webkit-mask:radial-gradient(#000 12%,#0000 52%);mask:radial-gradient(#000 12%,#0000 52%);pointer-events:none}
+.gn-root *{box-sizing:border-box}
+.gn-board{position:relative;width:var(--gn-w);max-height:calc(100dvh - 16px);border:3px solid var(--gn-brass);border-radius:14px;outline:2px solid #2a190c;background:linear-gradient(var(--gn-flag),var(--gn-pine));
+  box-shadow:inset 0 0 0 2px #2a190c,0 22px 70px #000b,0 0 90px #ffcf6a2e}
+.gn-view{position:relative;height:var(--gn-art);margin:5px 5px 0;border-radius:8px 8px 0 0;overflow:hidden;-webkit-mask:linear-gradient(#000 62%,#0000);mask:linear-gradient(#000 62%,#0000)}
+.gn-view::before{content:"";position:absolute;inset:0;background:url('/art/loading/village-clean.webp') 50% 30%/cover;animation:gn-near 9s ease-out both}
+.gn-view::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 90% at 82% 0,#fff0b46b,transparent 70%)}
+.gn-leaf{position:absolute;top:-24px;width:16px;height:11px;border-radius:0 90% 0 90%;background:linear-gradient(135deg,#ffe9a0,#d99a31);opacity:0;animation:gn-fall 5.5s linear both}
+/* ธงสองข้างแขวนจากขอบบน */
+.gn-flag{position:absolute;top:-30px;width:150px;aspect-ratio:280/396;background:url('/art/guild/pennants.webp') 0 0/400% 303%;filter:drop-shadow(0 8px 8px #0007);transform-origin:50% 0;animation:gn-hang 1.3s .25s cubic-bezier(.3,1.5,.5,1) both;z-index:2}
+.gn-flag.l{left:-44px}.gn-flag.r{right:-44px}
+/* ป้ายไม้: สิ่งเดียวที่ให้จำ คือชื่อเว็บ */
+.gn-sign{position:relative;z-index:3;width:min(820px,calc(100% - 40px));margin:calc(var(--gn-art)*-.36) auto 0;padding:16px 26px 18px;text-align:center;border-radius:12px;border:3px solid #e3ad4c;
+  background:repeating-linear-gradient(178.6deg,#0000 0 21px,#1c0f0640 21px 23px,#ffce8212 23px 25px),linear-gradient(#5d3a1d,#3a2413 78%,#2c1a0d);
+  box-shadow:inset 0 0 0 3px #2a180b,inset 0 0 0 4px #e3ad4c66,0 14px 26px #0009;transform-origin:50% -180px;animation:gn-drop 1.05s .1s cubic-bezier(.25,1.35,.45,1) both}
+.gn-sign::before,.gn-sign::after{content:"";position:absolute;bottom:100%;width:5px;height:60vh;background:repeating-linear-gradient(160deg,#d9a659 0 4px,#7f5526 4px 7px);box-shadow:0 0 0 1px #2a180b}
+.gn-sign::before{left:20%}.gn-sign::after{right:20%}
+.gn-title{margin:0;font-size:clamp(17px,2.5vw,28px);font-weight:600;line-height:1.35;color:var(--gn-paper);text-shadow:0 2px 0 #1c0f06}
+.gn-name{display:block;margin:2px 0 4px;font-size:clamp(33px,8.7vw,82px);font-weight:600;line-height:1.16;letter-spacing:-.015em;white-space:nowrap;
+  color:var(--gn-gold);background:linear-gradient(100deg,#0000 40%,#fff 50%,#0000 60%) 150% 0/260% 100% no-repeat,linear-gradient(#fff3bd 12%,#ffd56c 48%,#e39a2c 84%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 0 #241304) drop-shadow(0 0 16px #ffc24a66);animation:gn-shine 1.5s 1.15s ease-in-out both;user-select:text}
+.gn-how{margin:0;font-size:clamp(14px,1.7vw,16px);color:#f2dcab}
+.gn-facts{display:flex;justify-content:center;gap:10px 30px;margin:20px auto 0;padding:0 24px;list-style:none;font-size:15px;color:#e5efd5}
+.gn-facts li{position:relative;padding-left:26px}
+.gn-facts li::before{content:"";position:absolute;left:0;top:.34em;width:17px;height:12px;border-radius:0 90% 0 90%;background:linear-gradient(135deg,#ffe9a0,#d99a31)}
+.gn-acts{display:flex;justify-content:center;gap:14px;margin:18px 24px 22px}
+.gn-acts button{min-height:52px;padding:6px 26px;border-radius:10px;font:600 18px/1.2 Prompt,Tahoma,sans-serif;cursor:pointer}
+.gn-play{min-width:210px;border:2px solid #825325;color:#3a220d;background:linear-gradient(#ffeaa9,#e9b145);box-shadow:inset 0 0 0 2px #fff4cd,0 3px 0 #805331}
+.gn-copy{min-width:210px;border:2px solid #d9a659;color:var(--gn-paper);background:#0b241cb3}
+.gn-acts button:hover{filter:brightness(1.07)}
+.gn-acts button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@keyframes gn-in{from{opacity:0}}
+@keyframes gn-near{from{transform:scale(1.09)}}
+@keyframes gn-drop{from{transform:translateY(-130%) rotate(-3deg)}}
+@keyframes gn-hang{from{transform:translateY(-34px) scaleY(.1);opacity:0}}
+@keyframes gn-shine{from{background-position:150% 0,0 0}to{background-position:-60% 0,0 0}}
+@keyframes gn-fall{0%{opacity:0;transform:none}12%{opacity:1}80%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),440px) rotate(560deg)}}
+@media (max-width:1130px){.gn-flag{width:96px;top:-16px}.gn-flag.l{left:10px}.gn-flag.r{right:10px}}
+@media (max-width:620px){
+  .gn-root{--gn-art:min(35dvh,250px)}
+  .gn-view::before{background-position:100% 30%}
+  .gn-flag{width:56px;top:-14px}.gn-flag.l{left:-5px}.gn-flag.r{right:-5px}
+  .gn-sign::before{left:33%}.gn-sign::after{right:33%}
+  .gn-sign{width:calc(100% - 18px);padding:14px 8px 15px;margin-top:calc(var(--gn-art)*-.3)}
+  .gn-facts{flex-direction:column;width:max-content;max-width:100%;gap:5px;margin-top:16px;padding:0 16px}
+  .gn-acts{flex-direction:column-reverse;gap:10px;margin:16px 16px 16px}
+}
+@media (max-height:470px){
+  .gn-root{--gn-art:34dvh;--gn-w:min(780px,calc(100vw - 28px))}
+  .gn-view::before{background-position:50% 30%}
+  .gn-flag{width:62px;top:-4px}
+  .gn-sign{padding:8px 18px 9px;margin-top:calc(var(--gn-art)*-.52)}
+  .gn-title{font-size:18px}.gn-name{font-size:clamp(33px,7vw,54px)}
+  .gn-facts{margin-top:12px;font-size:14px;gap:6px 22px}
+  .gn-acts{margin:12px 20px 14px}.gn-acts button{min-height:46px;font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.gn-root,.gn-root *,.gn-root *::before,.gn-root *::after{animation:none!important}.gn-leaf{display:none}}

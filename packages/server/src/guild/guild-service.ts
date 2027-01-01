@@ -168,7 +168,7 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
 const blockKey = (v: GuildSnapshot) =>
   JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking.map((g) => ({ ...g, points: 0 })), v.levelGiftClaimed, v.recruitment]);
 /** All a player with the window closed needs: guild chat on or off, the invitation count, and (G11.100) their own rank, which decides whether the menu on a player offers a guild invitation. */
-const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, roleOf(v), v.invites, v.recruitment?.pendingCount, v.recruitment?.outgoing, unpicked(v)]);
+const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.guild?.mustRename, roleOf(v), v.invites, v.recruitment?.pendingCount, v.recruitment?.outgoing, unpicked(v)]);
 const roleOf = (v: GuildSnapshot) => v.members.find((m) => m.playerId === v.selfId)?.role;
 /** (G11.121) For those who choose the cards: which day and week it is, and whether anything was picked for them. */
 const unpicked = (v: GuildSnapshot) =>
@@ -192,6 +192,7 @@ function pump(): void {
   const db = store();
   if (!db) return;
   db.flush();
+  db.readWords();
   tagPlayers(db);
   const round = new Round(db, online(), Date.now()),
     active = new Set<string>();
@@ -402,6 +403,9 @@ export function handleGuildAction(
         break;
       case "emblem":
         result = db.emblem(id, msg.emblem);
+        break;
+      case "rename":
+        result = db.rename(id, msg.name);
         break;
       case "claimLevelGift":
         result = db.claimLevelGift(id, now);

@@ -1,5 +1,6 @@
 // Generated integration catalogue from approved G10.29 data. Server is authoritative.
 import { NPC_BY_ID } from "./npcs.ts";
+import { placed } from "./survey-places.ts";
 export const MAIN_QUEST_STATE = "mainQuest";
 export const MAIN_QUEST_ACTION = "mainQuestAction";
 export const MAIN_QUEST_RESULT = "mainQuestResult";
@@ -5835,10 +5836,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "เนินรวงลม",
     "recommendedLevel": [
-      10,
-      11
+      36,
+      38
     ],
-    "minPlayerLevel": 10,
+    "minPlayerLevel": 35,
     "prerequisites": [
       "main-return-06"
     ],
@@ -5872,7 +5873,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-wind-rise-01-01"
     ],
-    "about": "มีนา · เนินรวงลม · ล่าเกาลัดหนาม Lv10–11 แล้วตรวจแนวล่า",
+    "about": "มีนา · เนินรวงลม · ล่าเมล็ดวิ่งใบพัด Lv36–38 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -5882,14 +5883,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "wind-rise-01",
-          "typeId": "hollow.thorn-chestnut.10",
+          "typeId": "hollow.wr-oat.36",
           "typeIds": [
-            "hollow.thorn-chestnut.10",
-            "hollow.thorn-chestnut.11"
+            "hollow.wr-oat.36",
+            "hollow.wr-oat.37",
+            "hollow.wr-oat.38"
           ],
-          "monsterDataKey": "thorn-chestnut",
-          "minLevel": 10,
-          "maxLevel": 11,
+          "monsterDataKey": "wr-oat",
+          "minLevel": 36,
+          "maxLevel": 38,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -5923,16 +5925,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 690,
-      "jobExperience": 345,
-      "coins": 85,
+      "experience": 8460,
+      "jobExperience": 4230,
+      "coins": 215,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 2
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 1
         }
       ],
@@ -5953,10 +5955,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "เนินรวงลม",
     "recommendedLevel": [
-      12,
-      13
+      38,
+      40
     ],
-    "minPlayerLevel": 11,
+    "minPlayerLevel": 37,
     "prerequisites": [
       "regional-wind-rise-01-01"
     ],
@@ -5990,7 +5992,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-wind-rise-01-02"
     ],
-    "about": "ไค · เนินรวงลม · ล่าแตนปีกยาว Lv12–13 แล้วตรวจแนวล่า",
+    "about": "ไค · เนินรวงลม · ล่าปูเข็มทิศ Lv38–40 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6000,14 +6002,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "wind-rise-01",
-          "typeId": "hollow.longwing-hornet.12",
+          "typeId": "hollow.wr-crab.38",
           "typeIds": [
-            "hollow.longwing-hornet.12",
-            "hollow.longwing-hornet.13"
+            "hollow.wr-crab.38",
+            "hollow.wr-crab.39",
+            "hollow.wr-crab.40"
           ],
-          "monsterDataKey": "longwing-hornet",
-          "minLevel": 12,
-          "maxLevel": 13,
+          "monsterDataKey": "wr-crab",
+          "minLevel": 38,
+          "maxLevel": 40,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -6041,16 +6044,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 1125,
-      "jobExperience": 562,
-      "coins": 110,
+      "experience": 11625,
+      "jobExperience": 5812,
+      "coins": 240,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 3
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 2
         }
       ],
@@ -6071,10 +6074,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "เนินรวงลม",
     "recommendedLevel": [
-      14,
-      14
+      40,
+      42
     ],
-    "minPlayerLevel": 13,
+    "minPlayerLevel": 39,
     "prerequisites": [
       "regional-wind-rise-01-02"
     ],
@@ -6108,7 +6111,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-wind-rise-01-03"
     ],
-    "about": "ลูน่า · เนินรวงลม · ล่าตัวนิ่มเกล็ดหิน Lv14 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · เนินรวงลม · ล่าแกะเขาศิลา Lv40–42 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -6118,13 +6121,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "wind-rise-01",
-          "typeId": "hollow.slate-pangolin.14",
+          "typeId": "hollow.wr-ram.40",
           "typeIds": [
-            "hollow.slate-pangolin.14"
+            "hollow.wr-ram.40",
+            "hollow.wr-ram.41",
+            "hollow.wr-ram.42"
           ],
-          "monsterDataKey": "slate-pangolin",
-          "minLevel": 14,
-          "maxLevel": 14,
+          "monsterDataKey": "wr-ram",
+          "minLevel": 40,
+          "maxLevel": 42,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -6158,16 +6163,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 1755,
-      "jobExperience": 877,
-      "coins": 135,
+      "experience": 15210,
+      "jobExperience": 7605,
+      "coins": 265,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 4
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 3
         }
       ],
@@ -6276,16 +6281,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 810,
-      "jobExperience": 405,
-      "coins": 90,
+      "experience": 8460,
+      "jobExperience": 4230,
+      "coins": 215,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 2
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 1
         }
       ],
@@ -6394,16 +6399,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 1312,
-      "jobExperience": 656,
-      "coins": 115,
+      "experience": 12150,
+      "jobExperience": 6075,
+      "coins": 245,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 3
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 2
         }
       ],
@@ -6513,16 +6518,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 2025,
-      "jobExperience": 1012,
-      "coins": 140,
+      "experience": 15210,
+      "jobExperience": 7605,
+      "coins": 265,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 4
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 3
         }
       ],
@@ -6631,16 +6636,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 900,
-      "jobExperience": 450,
-      "coins": 95,
+      "experience": 9300,
+      "jobExperience": 4650,
+      "coins": 225,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 2
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 1
         }
       ],
@@ -6750,16 +6755,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 1462,
-      "jobExperience": 731,
-      "coins": 120,
+      "experience": 12675,
+      "jobExperience": 6337,
+      "coins": 250,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 3
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 2
         }
       ],
@@ -6869,16 +6874,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 2520,
-      "jobExperience": 1260,
-      "coins": 145,
+      "experience": 18180,
+      "jobExperience": 9090,
+      "coins": 285,
       "items": [
         {
-          "itemTypeId": "potion.hp-m",
+          "itemTypeId": "potion.hp-l",
           "qty": 4
         },
         {
-          "itemTypeId": "potion.mp-m",
+          "itemTypeId": "potion.mp-l",
           "qty": 3
         }
       ],
@@ -8050,16 +8055,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 4830,
-      "jobExperience": 2415,
-      "coins": 170,
+      "experience": 9720,
+      "jobExperience": 4860,
+      "coins": 230,
       "items": [
         {
-          "itemTypeId": "potion.hp-m",
+          "itemTypeId": "potion.hp-l",
           "qty": 2
         },
         {
-          "itemTypeId": "potion.mp-m",
+          "itemTypeId": "potion.mp-l",
           "qty": 1
         }
       ],
@@ -8169,16 +8174,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 6900,
-      "jobExperience": 3450,
-      "coins": 195,
+      "experience": 13275,
+      "jobExperience": 6637,
+      "coins": 255,
       "items": [
         {
-          "itemTypeId": "potion.hp-m",
+          "itemTypeId": "potion.hp-l",
           "qty": 3
         },
         {
-          "itemTypeId": "potion.mp-m",
+          "itemTypeId": "potion.mp-l",
           "qty": 2
         }
       ],
@@ -8288,9 +8293,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 9360,
-      "jobExperience": 4680,
-      "coins": 220,
+      "experience": 19440,
+      "jobExperience": 9720,
+      "coins": 295,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -8671,10 +8676,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "เหมืองเกลียวเหล็ก",
     "recommendedLevel": [
-      32,
-      33
+      36,
+      37
     ],
-    "minPlayerLevel": 31,
+    "minPlayerLevel": 35,
     "prerequisites": [
       "main-return-06"
     ],
@@ -8708,7 +8713,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-ironwhorl-quarry-01-01"
     ],
-    "about": "มีนา · เหมืองเกลียวเหล็ก · ล่าตุ๊กแกหางผา Lv32–33 แล้วตรวจแนวล่า",
+    "about": "มีนา · เหมืองเกลียวเหล็ก · ล่าภูตเศษกลึง Lv36–37 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8718,14 +8723,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "ironwhorl-quarry-01",
-          "typeId": "hollow.mill-shale-gecko.32",
+          "typeId": "hollow.iq-turn.36",
           "typeIds": [
-            "hollow.mill-shale-gecko.32",
-            "hollow.mill-shale-gecko.33"
+            "hollow.iq-turn.36",
+            "hollow.iq-turn.37"
           ],
-          "monsterDataKey": "mill-shale-gecko",
-          "minLevel": 32,
-          "maxLevel": 33,
+          "monsterDataKey": "iq-turn",
+          "minLevel": 36,
+          "maxLevel": 37,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -8759,9 +8764,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 6600,
-      "jobExperience": 3300,
-      "coins": 195,
+      "experience": 8460,
+      "jobExperience": 4230,
+      "coins": 215,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -8789,10 +8794,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "เหมืองเกลียวเหล็ก",
     "recommendedLevel": [
-      35,
-      36
+      38,
+      40
     ],
-    "minPlayerLevel": 34,
+    "minPlayerLevel": 37,
     "prerequisites": [
       "regional-ironwhorl-quarry-01-01"
     ],
@@ -8826,7 +8831,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-ironwhorl-quarry-01-02"
     ],
-    "about": "ไค · เหมืองเกลียวเหล็ก · ล่าหุ่นกังหันหมัดไม้ Lv35–36 แล้วตรวจแนวล่า",
+    "about": "ไค · เหมืองเกลียวเหล็ก · ล่ารอกตาโซ่ Lv38–40 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8836,14 +8841,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "ironwhorl-quarry-01",
-          "typeId": "hollow.mill-mill-fist.35",
+          "typeId": "hollow.iq-hook.38",
           "typeIds": [
-            "hollow.mill-mill-fist.35",
-            "hollow.mill-mill-fist.36"
+            "hollow.iq-hook.38",
+            "hollow.iq-hook.39",
+            "hollow.iq-hook.40"
           ],
-          "monsterDataKey": "mill-mill-fist",
-          "minLevel": 35,
-          "maxLevel": 36,
+          "monsterDataKey": "iq-hook",
+          "minLevel": 38,
+          "maxLevel": 40,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -8877,9 +8883,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 9975,
-      "jobExperience": 4987,
-      "coins": 225,
+      "experience": 11625,
+      "jobExperience": 5812,
+      "coins": 240,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -8907,10 +8913,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "เหมืองเกลียวเหล็ก",
     "recommendedLevel": [
-      37,
-      37
+      42,
+      44
     ],
-    "minPlayerLevel": 36,
+    "minPlayerLevel": 41,
     "prerequisites": [
       "regional-ironwhorl-quarry-01-02"
     ],
@@ -8944,7 +8950,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-ironwhorl-quarry-01-03"
     ],
-    "about": "ลูน่า · เหมืองเกลียวเหล็ก · ล่าโจรหน้าตอ Lv37 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · เหมืองเกลียวเหล็ก · ล่าเขี้ยวเกลียวบรรพกาล Lv42–44 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8954,13 +8960,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "ironwhorl-quarry-01",
-          "typeId": "hollow.grove-timber-sawyer.37",
+          "typeId": "hollow.iq-spiral.42",
           "typeIds": [
-            "hollow.grove-timber-sawyer.37"
+            "hollow.iq-spiral.42",
+            "hollow.iq-spiral.43",
+            "hollow.iq-spiral.44"
           ],
-          "monsterDataKey": "grove-timber-sawyer",
-          "minLevel": 37,
-          "maxLevel": 37,
+          "monsterDataKey": "iq-spiral",
+          "minLevel": 42,
+          "maxLevel": 44,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -8994,9 +9002,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 13320,
-      "jobExperience": 6660,
-      "coins": 250,
+      "experience": 16650,
+      "jobExperience": 8325,
+      "coins": 275,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -13164,7 +13172,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG49-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าเกาลัดหนาม 20 ตัวที่เนินรวงลม แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าเมล็ดวิ่งใบพัด 20 ตัวที่เนินรวงลม แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG49-02",
@@ -13199,7 +13207,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG50-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าแตนปีกยาว 25 ตัวที่เนินรวงลม แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าปูเข็มทิศ 25 ตัวที่เนินรวงลม แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG50-02",
@@ -13234,7 +13242,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG51-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าตัวนิ่มเกล็ดหิน 30 ตัวที่เนินรวงลม แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าแกะเขาศิลา 30 ตัวที่เนินรวงลม แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG51-02",
@@ -14004,7 +14012,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG73-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าตุ๊กแกหางผา 20 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าภูตเศษกลึง 20 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG73-02",
@@ -14039,7 +14047,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG74-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าหุ่นกังหันหมัดไม้ 25 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่ารอกตาโซ่ 25 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG74-02",
@@ -14074,7 +14082,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG75-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าโจรหน้าตอ 30 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าเขี้ยวเกลียวบรรพกาล 30 ตัวที่เหมืองเกลียวเหล็ก แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG75-02",
@@ -15226,85 +15234,85 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-wind-rise-01-1": {
     "id": "regional-inspect-wind-rise-01-1",
     "mapId": "wind-rise-01",
-    "x": 2140,
-    "y": 2530,
-    "label": "แนวล่าเกาลัดหนาม"
+    "x": 520,
+    "y": 2410,
+    "label": "แนวล่าเมล็ดวิ่งใบพัด"
   },
   "regional-inspect-wind-rise-01-2": {
     "id": "regional-inspect-wind-rise-01-2",
     "mapId": "wind-rise-01",
-    "x": 1540,
-    "y": 1250,
-    "label": "แนวล่าแตนปีกยาว"
+    "x": 1660,
+    "y": 1970,
+    "label": "แนวล่าปูเข็มทิศ"
   },
   "regional-inspect-wind-rise-01-3": {
     "id": "regional-inspect-wind-rise-01-3",
     "mapId": "wind-rise-01",
     "x": 500,
     "y": 490,
-    "label": "แนวล่าตัวนิ่มเกล็ดหิน"
+    "label": "แนวล่าแกะเขาศิลา"
   },
   "regional-inspect-bell-pines-01-1": {
     "id": "regional-inspect-bell-pines-01-1",
     "mapId": "bell-pines-01",
-    "x": 5640,
-    "y": 3600,
+    "x": 4380,
+    "y": 3480,
     "label": "แนวล่าหอยเกราะลูกสน"
   },
   "regional-inspect-bell-pines-01-2": {
     "id": "regional-inspect-bell-pines-01-2",
     "mapId": "bell-pines-01",
-    "x": 5440,
-    "y": 3180,
+    "x": 4280,
+    "y": 2100,
     "label": "แนวล่าแมงมุมยางอำพัน"
   },
   "regional-inspect-bell-pines-01-3": {
     "id": "regional-inspect-bell-pines-01-3",
     "mapId": "bell-pines-01",
-    "x": 2940,
-    "y": 2000,
+    "x": 2620,
+    "y": 880,
     "label": "แนวล่าเต่าระฆังโบราณ"
   },
   "regional-inspect-moon-mirror-01-1": {
     "id": "regional-inspect-moon-mirror-01-1",
     "mapId": "moon-mirror-01",
-    "x": 3020,
+    "x": 4960,
     "y": 400,
-    "label": "แนวล่าแตนปีกยาว"
+    "label": "แนวล่าภูตลักไฟ"
   },
   "regional-inspect-moon-mirror-01-2": {
     "id": "regional-inspect-moon-mirror-01-2",
     "mapId": "moon-mirror-01",
-    "x": 4700,
-    "y": 1520,
-    "label": "แนวล่าหนอนขอนไม้"
+    "x": 380,
+    "y": 460,
+    "label": "แนวล่าระลอกแฝด"
   },
   "regional-inspect-moon-mirror-01-3": {
     "id": "regional-inspect-moon-mirror-01-3",
     "mapId": "moon-mirror-01",
-    "x": 6540,
-    "y": 400,
-    "label": "แนวล่าชะมดหางปล้อง"
+    "x": 6420,
+    "y": 2640,
+    "label": "แนวล่าปากเหวกลืนแสง"
   },
   "regional-inspect-plum-ridge-01-1": {
     "id": "regional-inspect-plum-ridge-01-1",
     "mapId": "plum-ridge-01",
-    "x": 5420,
-    "y": 3120,
+    "x": 5060,
+    "y": 2580,
     "label": "แนวล่าเมล็ดเหมยจอมงับ"
   },
   "regional-inspect-plum-ridge-01-2": {
     "id": "regional-inspect-plum-ridge-01-2",
     "mapId": "plum-ridge-01",
-    "x": 3780,
-    "y": 2200,
+    "x": 3320,
+    "y": 1880,
     "label": "แนวล่าหอยทากเปลือกสน"
   },
   "regional-inspect-plum-ridge-01-3": {
     "id": "regional-inspect-plum-ridge-01-3",
     "mapId": "plum-ridge-01",
-    "x": 2460,
-    "y": 960,
+    "x": 1420,
+    "y": 1440,
     "label": "แนวล่าตอเหมยศิลา"
   },
   "regional-inspect-sun-ruins-01-1": {
@@ -15324,15 +15332,15 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-sun-ruins-01-3": {
     "id": "regional-inspect-sun-ruins-01-3",
     "mapId": "sun-ruins-01",
-    "x": 1980,
-    "y": 720,
+    "x": 1860,
+    "y": 1240,
     "label": "แนวล่าเหยี่ยวปีกวายุ"
   },
   "regional-inspect-wildwood-01-1": {
     "id": "regional-inspect-wildwood-01-1",
     "mapId": "wildwood-01",
-    "x": 9140,
-    "y": 1100,
+    "x": 8620,
+    "y": 1420,
     "label": "แนวล่าเขี้ยวเมเปิล"
   },
   "regional-inspect-wildwood-01-2": {
@@ -15352,23 +15360,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-thunder-plateau-01-1": {
     "id": "regional-inspect-thunder-plateau-01-1",
     "mapId": "thunder-plateau-01",
-    "x": 4090,
-    "y": 1340,
-    "label": "แนวล่าหนูฉกเสบียง"
+    "x": 4350,
+    "y": 300,
+    "label": "แนวล่าธงพรายหางคู่"
   },
   "regional-inspect-thunder-plateau-01-2": {
     "id": "regional-inspect-thunder-plateau-01-2",
     "mapId": "thunder-plateau-01",
-    "x": 1410,
-    "y": 420,
-    "label": "แนวล่ากงล้อวายุ"
+    "x": 510,
+    "y": 300,
+    "label": "แนวล่าขดเด้งล่อฟ้า"
   },
   "regional-inspect-thunder-plateau-01-3": {
     "id": "regional-inspect-thunder-plateau-01-3",
     "mapId": "thunder-plateau-01",
-    "x": 6210,
+    "x": 6110,
     "y": 340,
-    "label": "แนวล่าตุ๊กแกหางผา"
+    "label": "แนวล่าทวารกลืนพายุ"
   },
   "regional-inspect-embercliff-flats-01-1": {
     "id": "regional-inspect-embercliff-flats-01-1",
@@ -15394,23 +15402,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-ironwhorl-quarry-01-1": {
     "id": "regional-inspect-ironwhorl-quarry-01-1",
     "mapId": "ironwhorl-quarry-01",
-    "x": 460,
+    "x": 4700,
     "y": 330,
-    "label": "แนวล่าตุ๊กแกหางผา"
+    "label": "แนวล่าภูตเศษกลึง"
   },
   "regional-inspect-ironwhorl-quarry-01-2": {
     "id": "regional-inspect-ironwhorl-quarry-01-2",
     "mapId": "ironwhorl-quarry-01",
-    "x": 3580,
-    "y": 3290,
-    "label": "แนวล่าหุ่นกังหันหมัดไม้"
+    "x": 3560,
+    "y": 2090,
+    "label": "แนวล่ารอกตาโซ่"
   },
   "regional-inspect-ironwhorl-quarry-01-3": {
     "id": "regional-inspect-ironwhorl-quarry-01-3",
     "mapId": "ironwhorl-quarry-01",
-    "x": 6660,
-    "y": 1370,
-    "label": "แนวล่าโจรหน้าตอ"
+    "x": 560,
+    "y": 330,
+    "label": "แนวล่าเขี้ยวเกลียวบรรพกาล"
   },
   "regional-inspect-spirit-wreck-01-1": {
     "id": "regional-inspect-spirit-wreck-01-1",
@@ -15436,15 +15444,15 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-frostglass-basin-01-1": {
     "id": "regional-inspect-frostglass-basin-01-1",
     "mapId": "frostglass-basin-01",
-    "x": 420,
-    "y": 1930,
+    "x": 460,
+    "y": 1290,
     "label": "แนวล่าแมวป่าหยาดหมอก"
   },
   "regional-inspect-frostglass-basin-01-2": {
     "id": "regional-inspect-frostglass-basin-01-2",
     "mapId": "frostglass-basin-01",
-    "x": 4140,
-    "y": 2170,
+    "x": 3740,
+    "y": 2530,
     "label": "แนวล่าโจรหน้าตอ"
   },
   "regional-inspect-frostglass-basin-01-3": {
@@ -15830,85 +15838,85 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-wind-rise-01-01": {
     "id": "hunt-regional-wind-rise-01-01",
     "mapId": "wind-rise-01",
-    "x": 2140,
-    "y": 2530,
-    "label": "เกาลัดหนาม Lv10–11"
+    "x": 520,
+    "y": 2410,
+    "label": "เมล็ดวิ่งใบพัด Lv36–38"
   },
   "regional-wind-rise-01-02": {
     "id": "hunt-regional-wind-rise-01-02",
     "mapId": "wind-rise-01",
-    "x": 1540,
-    "y": 1250,
-    "label": "แตนปีกยาว Lv12–13"
+    "x": 1660,
+    "y": 1970,
+    "label": "ปูเข็มทิศ Lv38–40"
   },
   "regional-wind-rise-01-03": {
     "id": "hunt-regional-wind-rise-01-03",
     "mapId": "wind-rise-01",
     "x": 500,
     "y": 490,
-    "label": "ตัวนิ่มเกล็ดหิน Lv14"
+    "label": "แกะเขาศิลา Lv40–42"
   },
   "regional-bell-pines-01-01": {
     "id": "hunt-regional-bell-pines-01-01",
     "mapId": "bell-pines-01",
-    "x": 5640,
-    "y": 3600,
+    "x": 4380,
+    "y": 3480,
     "label": "หอยเกราะลูกสน Lv36–37"
   },
   "regional-bell-pines-01-02": {
     "id": "hunt-regional-bell-pines-01-02",
     "mapId": "bell-pines-01",
-    "x": 5440,
-    "y": 3180,
+    "x": 4280,
+    "y": 2100,
     "label": "แมงมุมยางอำพัน Lv39–40"
   },
   "regional-bell-pines-01-03": {
     "id": "hunt-regional-bell-pines-01-03",
     "mapId": "bell-pines-01",
-    "x": 2940,
-    "y": 2000,
+    "x": 2620,
+    "y": 880,
     "label": "เต่าระฆังโบราณ Lv40–42"
   },
   "regional-moon-mirror-01-01": {
     "id": "hunt-regional-moon-mirror-01-01",
     "mapId": "moon-mirror-01",
-    "x": 4360,
-    "y": 1300,
+    "x": 4960,
+    "y": 400,
     "label": "ภูตลักไฟ Lv38–39"
   },
   "regional-moon-mirror-01-02": {
     "id": "hunt-regional-moon-mirror-01-02",
     "mapId": "moon-mirror-01",
-    "x": 1440,
-    "y": 2120,
+    "x": 380,
+    "y": 460,
     "label": "ระลอกแฝด Lv40–42"
   },
   "regional-moon-mirror-01-03": {
     "id": "hunt-regional-moon-mirror-01-03",
     "mapId": "moon-mirror-01",
-    "x": 6140,
-    "y": 3900,
+    "x": 6420,
+    "y": 2640,
     "label": "ปากเหวกลืนแสง Lv44–46"
   },
   "regional-plum-ridge-01-01": {
     "id": "hunt-regional-plum-ridge-01-01",
     "mapId": "plum-ridge-01",
-    "x": 5420,
-    "y": 3120,
+    "x": 5060,
+    "y": 2580,
     "label": "เมล็ดเหมยจอมงับ Lv40–42"
   },
   "regional-plum-ridge-01-02": {
     "id": "hunt-regional-plum-ridge-01-02",
     "mapId": "plum-ridge-01",
-    "x": 3780,
-    "y": 2200,
+    "x": 3320,
+    "y": 1880,
     "label": "หอยทากเปลือกสน Lv44–46"
   },
   "regional-plum-ridge-01-03": {
     "id": "hunt-regional-plum-ridge-01-03",
     "mapId": "plum-ridge-01",
-    "x": 2460,
-    "y": 960,
+    "x": 1420,
+    "y": 1440,
     "label": "ตอเหมยศิลา Lv47–49"
   },
   "regional-sun-ruins-01-01": {
@@ -15928,15 +15936,15 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-sun-ruins-01-03": {
     "id": "hunt-regional-sun-ruins-01-03",
     "mapId": "sun-ruins-01",
-    "x": 1980,
-    "y": 720,
+    "x": 1860,
+    "y": 1240,
     "label": "เหยี่ยวปีกวายุ Lv18"
   },
   "regional-wildwood-01-01": {
     "id": "hunt-regional-wildwood-01-01",
     "mapId": "wildwood-01",
-    "x": 9140,
-    "y": 1100,
+    "x": 8620,
+    "y": 1420,
     "label": "เขี้ยวเมเปิล Lv16–17"
   },
   "regional-wildwood-01-02": {
@@ -15956,22 +15964,22 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-thunder-plateau-01-01": {
     "id": "hunt-regional-thunder-plateau-01-01",
     "mapId": "thunder-plateau-01",
-    "x": 2730,
-    "y": 820,
+    "x": 4350,
+    "y": 300,
     "label": "ธงพรายหางคู่ Lv39–40"
   },
   "regional-thunder-plateau-01-02": {
     "id": "hunt-regional-thunder-plateau-01-02",
     "mapId": "thunder-plateau-01",
-    "x": 810,
-    "y": 800,
+    "x": 510,
+    "y": 300,
     "label": "ขดเด้งล่อฟ้า Lv41–43"
   },
   "regional-thunder-plateau-01-03": {
     "id": "hunt-regional-thunder-plateau-01-03",
     "mapId": "thunder-plateau-01",
-    "x": 5870,
-    "y": 1040,
+    "x": 6110,
+    "y": 340,
     "label": "ทวารกลืนพายุ Lv46–48"
   },
   "regional-embercliff-flats-01-01": {
@@ -15998,23 +16006,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-ironwhorl-quarry-01-01": {
     "id": "hunt-regional-ironwhorl-quarry-01-01",
     "mapId": "ironwhorl-quarry-01",
-    "x": 460,
+    "x": 4700,
     "y": 330,
-    "label": "ตุ๊กแกหางผา Lv32–33"
+    "label": "ภูตเศษกลึง Lv36–37"
   },
   "regional-ironwhorl-quarry-01-02": {
     "id": "hunt-regional-ironwhorl-quarry-01-02",
     "mapId": "ironwhorl-quarry-01",
-    "x": 3580,
-    "y": 3290,
-    "label": "หุ่นกังหันหมัดไม้ Lv35–36"
+    "x": 3560,
+    "y": 2090,
+    "label": "รอกตาโซ่ Lv38–40"
   },
   "regional-ironwhorl-quarry-01-03": {
     "id": "hunt-regional-ironwhorl-quarry-01-03",
     "mapId": "ironwhorl-quarry-01",
-    "x": 6660,
-    "y": 1370,
-    "label": "โจรหน้าตอ Lv37"
+    "x": 560,
+    "y": 330,
+    "label": "เขี้ยวเกลียวบรรพกาล Lv42–44"
   },
   "regional-spirit-wreck-01-01": {
     "id": "hunt-regional-spirit-wreck-01-01",
@@ -16040,15 +16048,15 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-frostglass-basin-01-01": {
     "id": "hunt-regional-frostglass-basin-01-01",
     "mapId": "frostglass-basin-01",
-    "x": 420,
-    "y": 1930,
+    "x": 460,
+    "y": 1290,
     "label": "แมวป่าหยาดหมอก Lv36"
   },
   "regional-frostglass-basin-01-02": {
     "id": "hunt-regional-frostglass-basin-01-02",
     "mapId": "frostglass-basin-01",
-    "x": 4140,
-    "y": 2170,
+    "x": 3740,
+    "y": 2530,
     "label": "โจรหน้าตอ Lv38–39"
   },
   "regional-frostglass-basin-01-03": {
@@ -16143,7 +16151,7 @@ const luna=NPC_BY_ID.get("luna")!,kai=NPC_BY_ID.get("kai")!;
 // จุดยืนอยู่หน้าป้าย 40 px (ตัวป้ายชน ยืนบนฐานป้ายไม่ได้ · room-bands ตรวจว่าจุดไม่อยู่ในที่ชน)
 const OLD_SIGN={x:4041,y:3476+40};
 export const MAIN_QUEST_POINTS:Record<string,MainQuestPoint>={
- ...MAIN_QUEST_REGIONAL_POINTS,
+ ...placed<MainQuestPoint>(MAIN_QUEST_REGIONAL_POINTS), // (G10.95) จุดสำรวจย้ายไปริมป่า
  smith:{id:"smith",mapId:NPC_BY_ID.get("smith")!.mapId,x:NPC_BY_ID.get("smith")!.x,y:NPC_BY_ID.get("smith")!.y,label:NPC_BY_ID.get("smith")!.name},
  mina:{id:"mina",mapId:"town-01",x:clerk.x,y:clerk.y,label:"มีนา · เจ้าหน้าที่กิลด์"},
  luna:{id:"luna",mapId:luna.mapId,x:luna.x,y:luna.y,label:luna.name},

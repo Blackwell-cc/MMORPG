@@ -10,6 +10,7 @@ import { POTION_RECIPES } from "../../src/data/recipes.ts";
 import { SHOP_STOCK, buyPriceOf, sellPriceOf } from "../../src/data/shop.ts";
 import { MONSTER_TYPES, type DropChance } from "../../src/data/slime.ts";
 import { equipmentOf } from "../../src/data/equipment.ts";
+import { ITEM } from "../../src/data/items.ts";
 import { FARM_CROWD, farmCrowdPlans } from "../../src/data/farm-crowd.ts";
 import { meadowCrowdPlans } from "../../src/data/meadow-crowd.ts";
 import { WILD_CROWD, wildCrowdPlans } from "../../src/data/wild-crowd.ts";
@@ -23,22 +24,23 @@ const types = Object.values(MONSTER_TYPES).filter(t=>!t.boss);
 const sum = (odds: ReadonlyMap<string, number>) => [...odds.values()].reduce((n, p) => n + p, 0);
 /** โอกาสสุดท้ายในตารางของ Codex ก่อนลด: ตารางที่สุ่มแยกแถวเก็บไว้ใน winnerChance · ตารางสุ่มครั้งเดียว chance คือค่านั้นอยู่แล้ว */
 // (G6.103 G6.104) สองแมพใหม่ใส่ winnerChance เป็นโอกาสหลังลดแล้ว โอกาสก่อนลดจึงเป็น chance
-const RING = /^hollow\.(mm|tp)-/;
+const RING = /^hollow\.(iq|mm|tp)-/;
 const ringRows = new Set<DropChance>(types.filter((t) => RING.test(t.typeId)).flatMap((t) => [...t.drops]));
-const ringRow = (row: DropChance) => ringRows.has(row) || /^(mm|tp)-/.test(row.itemTypeId);
-const THIN = /^hollow\.tp-(coil|jaw|arch)\./; // G6.189 รอ Codex: ไม่มีสมุนไพร จึงให้ของแค่ราว 30%
+const ringRow = (row: DropChance) => ringRows.has(row) || /^(iq|mm|tp)-/.test(row.itemTypeId);
+const STORM_HERBS = /^hollow\.tp-(coil|jaw|arch)\./;
 const codexFinal = (row: DropChance) => (ringRow(row) ? row.chance : row.winnerChance ?? row.chance);
+/** (G7.14) แหวนอำพันตกแยกจากเพดานอุปกรณ์เหมือนก่อนสวมได้ · ชิ้นอื่นจึงไม่ตกยากขึ้น */
+const capped = (id: string) => id !== ITEM.amberRing && !!equipmentOf(id);
 /** โอกาสได้ชิ้นสวมใส่ชิ้นใดก็ได้ต่อการล้ม 1 ตัว (รวมของหายากประจำแมพที่สวมได้) */
-const gearOdds = (table: readonly DropChance[], level: number | undefined) => [...dropOdds(table, level)].reduce((n, [id, p]) => n + (equipmentOf(id) ? p : 0), 0);
+const gearOdds = (table: readonly DropChance[], level: number | undefined) => [...dropOdds(table, level)].reduce((n, [id, p]) => n + (capped(id) ? p : 0), 0);
 /** ค่าก่อนเพดาน: อุปกรณ์เหลือครึ่งหนึ่ง ของหายากเท่าเดิม */
-const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (equipmentOf(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
+const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (capped(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 226); // G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
+  assert.equal(types.length, 244); // G6.105 +18 · G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
-    if (THIN.test(def.typeId)) assert.ok(sum(odds) > 0.29 && sum(odds) < 0.31, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
-    else assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
+    assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
     for (const row of def.drops) {
       assert.ok(row.pool !== undefined && row.pool in DROP_RATE, `${def.typeId} ${row.itemTypeId} กลุ่ม ${row.pool}`);
       if (row.pool === "equipment") assert.ok(odds.get(row.itemTypeId)! <= codexFinal(row) * DROP_RATE.equipment! + 1e-12, `${def.typeId} ${row.itemTypeId}`);
@@ -191,10 +193,10 @@ const coinsPerKill = (re: RegExp) => {
   const list = types.filter((t) => re.test(t.typeId));
   return list.reduce((n, t) => n + [...dropOdds(t.drops, t.level)].reduce((m, [id, p]) => m + p * (sellPriceOf(id) ?? 0), 0), 0) / list.length;
 };
-test("G6.187 แอ่งจันทร์สะท้อนและที่ราบอัสนีบาต: รายได้ต่อตัวไม่เกินเนินเหมยชายสน 25%", { todo: "รอ Codex แก้ราคาที่คูณ 2.3 ซ้ำใน moon-storm-gear.ts" }, () => {
+test("G6.187 แอ่งจันทร์สะท้อนและที่ราบอัสนีบาต: รายได้ต่อตัวไม่เกินเนินเหมยชายสน 25%", () => {
   const plum = coinsPerKill(/^hollow\.pr-/);
-  for (const re of [/^hollow\.mm-/, /^hollow\.tp-/]) assert.ok(coinsPerKill(re) <= plum * 1.25, `${re} ${coinsPerKill(re).toFixed(1)} เทียบ ${plum.toFixed(1)}`);
+  for (const re of [/^hollow\.iq-/, /^hollow\.mm-/, /^hollow\.tp-/]) assert.ok(coinsPerKill(re) <= plum * 1.25, `${re} ${coinsPerKill(re).toFixed(1)} เทียบ ${plum.toFixed(1)}`);
 });
-test("G6.189 ขดเด้งล่อฟ้า เขี้ยวผาเสี้ยวจันทร์ ทวารกลืนพายุ: ราว 40% ให้ของเหมือนมอนอื่น", { todo: "รอ Codex เติมสมุนไพรในตารางดรอป" }, () => {
-  for (const t of types.filter((t) => THIN.test(t.typeId))) assert.ok(sum(dropOdds(t.drops, t.level)) > 0.38, t.typeId);
+test("G6.189 ขดเด้งล่อฟ้า เขี้ยวผาเสี้ยวจันทร์ ทวารกลืนพายุ: ราว 40% ให้ของเหมือนมอนอื่น", () => {
+  for (const t of types.filter((t) => STORM_HERBS.test(t.typeId))) assert.ok(sum(dropOdds(t.drops, t.level)) > 0.38, t.typeId);
 });

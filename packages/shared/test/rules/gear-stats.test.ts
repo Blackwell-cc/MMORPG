@@ -5,12 +5,12 @@ import { EQUIPMENT_ITEM_IDS } from "../../src/data/equipment.ts";
 import { FASHION_ITEMS } from "../../src/fashion.ts";
 import { STAT_IDS } from "../../src/data/growth.ts";
 import { activeGearTotals, emptyGearTotals, gearCombat, gearStatTotals, GEAR_STATS, hasGearStats } from "../../src/rules/gear-stats.ts";
-import { gearBonusOf } from "../../src/data/training.ts";
+import { FIXED_ATTRIBUTES, gearBonusOf } from "../../src/data/training.ts";
 import { ITEM } from "../../src/data/items.ts";
 import { warriorCombatStats } from "../../src/rules/derived-stats.ts";
 
 test("(G7.75) GEAR_STATS is the game's one table (data/training.ts gearBonusOf): owner-approved numbers only, items without a bonus sum to zero", () => {
-  for (const id of EQUIPMENT_ITEM_IDS) assert.deepEqual(GEAR_STATS[id], gearBonusOf(id), id);
+  for (const id of EQUIPMENT_ITEM_IDS) assert.deepEqual(GEAR_STATS[id], FIXED_ATTRIBUTES[id] ? { ...gearBonusOf(id), stats: FIXED_ATTRIBUTES[id] } : gearBonusOf(id), id);
   assert.deepEqual(Object.keys(GEAR_STATS).sort(), [...EQUIPMENT_ITEM_IDS.filter((id) => gearBonusOf(id)), ...FASHION_ITEMS.filter(item => item.stats).map(item => item.id)].sort());
   const none = EQUIPMENT_ITEM_IDS.filter((id) => !gearBonusOf(id));
   assert.ok(none.length > 0);

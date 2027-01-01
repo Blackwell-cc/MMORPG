@@ -28,7 +28,7 @@ const look = <T>(file: string, read: (db: DatabaseSync) => T): T => {
 
 /** At least one row in every table that existed before guilds. */
 function fillEveryTable(db: DatabaseSync, ids: string[]): void {
-  const kind: Row = { sell_requests: "cart", growth_requests: "stats", equip_requests: "equip", storage_requests: "deposit", mail_messages: "admin" };
+  const kind: Row = { sell_requests: "cart", growth_requests: "stats", equip_requests: "equip", storage_requests: "deposit", mail_messages: "admin", name_words: "word" };
   const known: Row = { look: "M01:0:0", map_id: "meadow-01", item_type_id: "slime-jelly", slot: "weapon", value: "{}", layout: "{}" };
   const other = /^(to|friend|target|blocked)_id$/;
   for (const t of tablesOf(db)) {
@@ -42,6 +42,7 @@ function fillEveryTable(db: DatabaseSync, ids: string[]): void {
         if (link) return ((db.prepare(`SELECT ${link.to ?? "rowid"} AS v FROM ${link.table} ORDER BY rowid LIMIT 1 OFFSET ${i}`).get() as Row | undefined)?.v ?? null) as string | null;
         if (c.name === "kind" && kind[t]) return kind[t] as string;
         if (t === "market_listings" && c.name === "status") return "active"; // (G14.8) the table only takes its own three words
+        if (t === "name_tries" && c.name === "result") return "ok"; // (G1.46)
         if (c.type !== "TEXT") return c.name === "id" ? 1 : i + 1;
         return c.name in known ? (known[c.name] as string) : /json|items/.test(c.name) ? "{}" : `${t}-${i}`;
       });

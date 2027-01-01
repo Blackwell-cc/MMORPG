@@ -157,6 +157,14 @@ export class SocialService {
     });
   }
 
+  /** (G1.48) ตัวละครที่ไม่ได้อยู่ในเกมได้ชื่อใหม่: เพื่อนเห็นชื่อใหม่ในรอบส่งถัดไป (คนที่อยู่ในเกมอ่านชื่อจากห้องอยู่แล้ว) */
+  renamePlayer(playerId: string, name: string): void {
+    const card = this.#cards.get(playerId);
+    if (card) this.#cards.set(playerId, { ...card, name });
+    const away = this.#away.get(playerId);
+    if (away) this.#away.set(playerId, { ...away, last: { ...away.last, name } });
+  }
+
   /** (G11.5 ทีม ค) ต่อรายการบล็อก · ไม่ต่อ = ไม่มีใครบล็อกใคร */
   setBlockLookup(blocks: BlockLookup | undefined): void {
     this.#blocks = blocks;

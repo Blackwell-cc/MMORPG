@@ -74,6 +74,7 @@ const ERRORS: Record<string, string> = {
   "name-too-long": "ชื่อยาวเกินไป",
   "name-bad-chars": nameErrorText("bad-chars"),
   "name-not-allowed": nameErrorText("not-allowed"),
+  "name-settled": "กิลด์นี้ตั้งชื่อใหม่แล้ว",
   "text-too-long": "คำอธิบายกิลด์ยาวเกินไป",
   "text-not-allowed": "คำอธิบายกิลด์มีคำที่ใช้ไม่ได้",
   "level-locked": "ยังไม่ถึงเลเวลที่กำหนด",
@@ -184,6 +185,8 @@ export class GuildPanel {
   private applicationMessage = "";
   private name = "";
   private description = "";
+  /** (G11.127) The new guild name as it is being written. */
+  private newName = "";
   private emblem: string = GUILD_EMBLEMS[0];
   private color: string = GUILD_COLORS[0];
   private search = "";
@@ -319,7 +322,11 @@ export class GuildPanel {
   }
   private showBadge(s: GuildSnapshot): void {
     if (this.dialog.open || this.deps.boardOpen?.()) this.deps.rounds?.view(s);
-    this.deps.badge(s.invites.length + (s.recruitment?.pendingCount ?? 0) + (this.deps.rounds?.unseen(s) ?? 0));
+    this.deps.badge((this.owesName(s) ? 1 : 0) + s.invites.length + (s.recruitment?.pendingCount ?? 0) + (this.deps.rounds?.unseen(s) ?? 0));
+  }
+  /** (G11.127) The guild's name is not allowed, and this player is the one who can change it. */
+  private owesName(s: GuildSnapshot): boolean {
+    return !!s.guild?.mustRename && this.leads(s);
   }
   close(): void {
     this.questView?.destroy();
@@ -345,6 +352,8 @@ export class GuildPanel {
     }
     if (next.guild && !prior?.guild && prior?.recruitment?.outgoing?.some(a => a.guildId === next.guild?.id && a.status === "pending"))
       this.deps.notice(`เข้าร่วมกิลด์ ${next.guild.name} แล้ว`);
+    if (this.owesName(next) && !(prior && this.owesName(prior)))
+      this.deps.notice("ชื่อกิลด์ไม่เหมาะสมกับเกม เปิดหน้ากิลด์เพื่อตั้งชื่อใหม่");
     const invite = next.invites.find(
       (i) => !prior?.invites.some((p) => p.guildId === i.guildId),
     );
@@ -384,6 +393,8 @@ export class GuildPanel {
       !next.guild ||
       prior?.guild?.id !== next.guild.id ||
       prior?.guild?.emblem !== next.guild.emblem ||
+      prior?.guild?.name !== next.guild.name ||
+      prior?.guild?.mustRename !== next.guild.mustRename ||
       role(prior) !== role(next) ||
       this.tab === "applications" ||
       (this.tab === "settings" && JSON.stringify(profileOf(prior)) !== JSON.stringify(profileOf(next))) ||
@@ -439,6 +450,10 @@ export class GuildPanel {
         this.message = "บันทึกข้อมูลกิลด์แล้ว";
         this.draft = undefined;
       }
+      if (this.pendingAction === "rename") {
+        this.message = "ตั้งชื่อกิลด์ใหม่แล้ว";
+        this.newName = "";
+      }
       if (this.pendingAction === "emblem") this.message = "บันทึกตรากิลด์แล้ว";
       this.confirmation = undefined;
       if (this.pendingAction === "invite") {
@@ -490,6 +505,7 @@ export class GuildPanel {
         }[this.tab]
       : { directory: "ค้นหากิลด์", create: "สร้างกิลด์", application: "สมัครเข้ากิลด์" }[this.guestPage];
     this.dialog.classList.toggle("gd-roster", !!g);
+    this.dialog.classList.toggle("gd-renaming", !!snap && this.owesName(snap));
     this.dialog.classList.toggle("gd-create", !g && this.guestPage === "create");
     this.dialog.classList.toggle("gd-directory", !g && this.guestPage === "directory");
     this.dialog.classList.toggle("gd-apply", !g && this.guestPage === "application");
@@ -548,12 +564,12 @@ export class GuildPanel {
       });
       button(c, "ยืนยัน", () => this.send(this.confirmation!.action), true);
     }
-    // On the settings page beside its button: below the window's foot it is out of sight on a phone held sideways.
+    // On the settings page beside its button, on the rename page under its box: below the window's foot it is out of sight on a phone held sideways.
     if (this.message || this.pending)
       make(
         "div",
         "gd-status",
-        this.body.querySelector<HTMLElement>(".gd-set-said") ?? this.body,
+        this.body.querySelector<HTMLElement>(".gd-set-said,.gd-name-said") ?? this.body,
         this.pending ? "กำลังบันทึก…" : this.message,
       );
     this.body.scrollTop = top;
@@ -669,6 +685,30 @@ export class GuildPanel {
     );
     icon(createButton, ICON.guild);
   }
+  /** (G11.127) All the leader sees of the window until the guild has a name that is allowed. */
+  private rename(): void {
+    const page = make("section", "gd-rename", this.body);
+    make("h3", "", page, "ตั้งชื่อกิลด์ใหม่");
+    make("p", "", page, "ชื่อกิลด์นี้ไม่เหมาะสมกับเกม กรุณาตั้งชื่อใหม่");
+    make("p", "", page, "ไม่เสียค่าใช้จ่าย เลเวล แต้ม เควส และสมาชิกอยู่ครบเหมือนเดิม");
+    const save = () => {
+      if (this.newName.trim()) this.send({ action: "rename", name: this.newName });
+    };
+    const field = this.input(page, `ชื่อกิลด์ใหม่ (ไม่เกิน ${PLAYER_NAME_MAX} ตัว)`, this.newName, PLAYER_NAME_MAX_CODE_POINTS, "rename", (v) => {
+      this.newName = v;
+      confirm.disabled = this.pending || !v.trim();
+    });
+    field.autocomplete = "off";
+    field.enterKeyHint = "done";
+    field.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      e.preventDefault();
+      save();
+    });
+    make("div", "gd-name-said", page).setAttribute("role", "status");
+    const confirm = button(make("footer", "gd-actions", page), "ยืนยันชื่อใหม่", save, true);
+    confirm.disabled = this.pending || !this.newName.trim();
+  }
   private roster(g: GuildIdentity, s: GuildSnapshot): void {
     const leader = this.leads(s),
       canInvite = this.canInvite;
@@ -680,7 +720,6 @@ export class GuildPanel {
       bar = make("i", "", make("div", "gd-xp", title)),
       exp = make("small", "", title),
       here = make("span", "gd-online", hero);
-    const layout = make("div", "gd-roster-layout", this.body);
     this.hero = () => {
       const { guild: now = g, members, capacity } = this.snap!,
         top = now.level === GUILD_CAP,
@@ -692,6 +731,12 @@ export class GuildPanel {
         : `${guildNumber(now.exp)} / ${guildNumber(need)} Guild EXP`;
       here.textContent = `● ออนไลน์ ${members.filter((m) => m.online).length} / ${members.length}`;
     };
+    if (this.owesName(s)) {
+      this.hero();
+      this.rename();
+      return;
+    }
+    const layout = make("div", "gd-roster-layout", this.body);
     const tabs = make("nav", "gd-tabs", layout);
     tabs.setAttribute("aria-label", "เมนูกิลด์");
     for (const [id, text, mark] of [

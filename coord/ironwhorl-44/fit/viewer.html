@@ -1,0 +1,28 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPCLASS · ผู้พิทักษ์เตาเกลียว</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff0da;background:#0a2021;font:16px/1.55 Tahoma,Arial,sans-serif}main{max-width:1560px;padding:26px;margin:auto}h1{margin:6px 0 14px}small{letter-spacing:2px;color:#ffce80;font-weight:bold}nav,header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}button{font:inherit;color:#ffeacc;background:#173c38;border:1px solid #537268;padding:8px 12px;border-radius:8px;cursor:pointer}button[aria-pressed=true],button:hover{background:#ffd38d;color:#142d2c}section{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}article{text-align:center;background:#13322f;border-radius:14px;overflow:hidden}img{display:block;width:100%;background:radial-gradient(#456659,#112e2c)}article:nth-child(-n+2) img{background:radial-gradient(#755049,#311e25)}h3{margin:9px}p{color:#c2dacf}nav{justify-content:flex-start}b{color:#ffd38d}body[data-bg=dark] img{background:#081416}body[data-bg=light] img{background:#f4e7d1}body[data-bg=game] img{width:110px;margin:auto;background:transparent}body[data-bg=game] article{padding:32px 0}body[data-bg=game] h3{font-size:14px}
+@media(max-width:870px){section{grid-template-columns:repeat(2,1fr)}main{padding:13px}h1{font-size:24px}h3,button{font-size:14px}}
+</style><main><small>UPCLASS ONLINE　 /　 S-03　 /　 LV.40</small><header><h1>ผู้พิทักษ์เตาเกลียว</h1><nav id="bg"></nav></header><nav id="controls"></nav>
+<p id="note" aria-live="polite"></p><section id="looks"></section>
+<nav id="remove"></nav><p>ภาพนิ่งจากตัววาดเกม · เลือกช่องเพื่อสลับชิ้นระหว่างสองเซ็ตพร้อมกันทั้งสี่ร่าง ปุ่มถอดเริ่มจากชุดเตาเกลียวเต็มชุดทุกครั้ง</p>
+</main><script>
+const frames=%%FRAMES%%;
+const names=['Warrior · ชาย','Warrior · หญิง','Cleric · ชาย','Cleric · หญิง'],parts=['หมวก','เสื้อ','กางเกง','มือหลัก','มือรอง']
+const el=id=>document.getElementById(id)
+let mask=31,bg=0
+const btn=(t,i,on)=>'<button aria-pressed="'+on+'" data-i="'+i+'">'+t+'</button>'
+el('looks').innerHTML=names.map((x,i)=>'<article><img alt="'+x+'"><h3>'+x+'</h3></article>').join('')
+function draw(){
+ document.body.dataset.bg=['normal','dark','light','game'][bg]
+ el('bg').innerHTML=['พื้นสี','พื้นเข้ม','พื้นสว่าง','ย่อ 110 px'].map((t,i)=>btn(t,i,i===bg)).join('')
+ el('controls').innerHTML=btn('เตาเกลียวครบชุด',-1,mask===31)+btn('ระฆังสนครบชุด',-2,mask===0)+parts.map((t,i)=>btn(t+' · '+(mask>31?'สลับ':mask&(1<<i)?'เตาเกลียว':'ระฆังสน'),i,mask<=31&&!!(mask&(1<<i)))).join('')
+ const off=[...parts.map(x=>'ถอด'+x),'มือเปล่า','ถอดทุกชิ้น']
+ el('remove').innerHTML=off.map((t,i)=>btn(t,i,mask===32+i)).join('')
+ el('note').innerText=mask>31?'เริ่มจากผู้พิทักษ์เตาเกลียว · '+off[mask-32]:'ชิ้นเตาเกลียวที่สวมอยู่ '+(parts.filter((t,i)=>mask&(1<<i)).join(' · ')||'ไม่มี')
+ document.querySelectorAll('img').forEach((x,i)=>x.src=frames[39*i+mask])
+}
+for(const id of ['bg','controls','remove'])el(id).onclick=e=>{if(e.target.tagName!=='BUTTON')return;const n=+e.target.dataset.i
+ if(id==='bg')bg=n;else if(id==='remove')mask=32+n;else mask=n<0?(n===-1?31:0):(mask>31?31:mask)^(1<<n)
+ draw();el(id).querySelector('[data-i="'+n+'"]').focus({preventScroll:true})}
+draw()
+</script></html>

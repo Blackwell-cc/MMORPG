@@ -4,7 +4,8 @@
 // - ก่อนปิดอัปเดต: ป้ายนับถอยหลังขอบบน และแชต
 // ไม่มีภาพใหม่: สีและกรอบชุดเดียวกับหน้าตั้งชื่อ/ใส่รหัสเชิญ · ข้อความจากเซิร์ฟเวอร์ใส่ด้วย textContent เท่านั้น
 import { closingText, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
-import { ClosingClock, judgeBuild, newsTold, pageBuild, readClosing, readNews, tellNewsOnce } from "../logic/update-notice.ts";
+import { ClosingClock, grandDue, grandShown, judgeBuild, newsTold, pageBuild, readClosing, readNews, readSite, tellNewsOnce } from "../logic/update-notice.ts";
+import type { GrandNotice } from "./grand-notice.ts";
 
 export const UPDATE_TEXT = {
   staleTitle: "มีอัปเดตใหม่",
@@ -148,8 +149,16 @@ export class ClosingTag {
 export class UpdateControl {
   private news: string | undefined;
   private readonly tag: ClosingTag;
+  private site: string | undefined;
+  private sign: GrandNotice | undefined;
+  private opening = false;
+  private shown = false;
+  private gone = false;
 
-  constructor(private readonly chat: (text: string) => void) {
+  constructor(
+    private readonly chat: (text: string) => void,
+    private readonly openGrand = async (site: string, closed: () => void): Promise<GrandNotice> => (await import("./grand-notice.ts")).openGrandNotice(site, closed),
+  ) {
     this.tag = new ClosingTag(chat);
   }
 
@@ -158,10 +167,38 @@ export class UpdateControl {
     // ไม่รู้รุ่นของหน้านี้หรือยังเป็นหน้าเก่า = ไม่ใช่ "ของใหม่" ที่ผู้เล่นกำลังเล่น
     const news = readNews(e.news);
     if (news && !pageIsOld() && pageBuild()) this.news = news.id;
+    if (!pageIsOld() && pageBuild()) this.site = readSite(e.site);
   }
 
-  /** unread = จำนวนบนปุ่มบันทึกอัปเดต · undefined = ยังไม่รู้ รอก่อน */
-  frame(playing: boolean, unread: number | undefined): void {
+  /** (G17.73 G17.75) ป้ายใหญ่ "ชื่อเว็บใหม่": ขึ้นครั้งเดียวต่อบัญชีตอนไม่ได้สู้ · เริ่มสู้หรือเปลี่ยนแมพ = ปิดเลย ไม่กลับมาอีก */
+  private frameGrand(free: boolean, unread: number | undefined): void {
+    if (this.sign) {
+      if (free && !this.shown) {
+        this.shown = true;
+        grandShown();
+        this.sign.show();
+      } else if (!free && this.shown) this.closeGrand();
+      return;
+    }
+    if (this.site === undefined || this.opening || !free || unread === undefined) return;
+    const site = this.site;
+    this.site = undefined;
+    if (!grandDue(unread)) return;
+    this.opening = true;
+    void this.openGrand(site, () => (this.sign = undefined)).then((sign) => {
+      if (this.gone) sign.destroy();
+      else this.sign = sign;
+    }, () => undefined).finally(() => (this.opening = false));
+  }
+
+  private closeGrand(): void {
+    this.sign?.destroy();
+    this.sign = undefined;
+  }
+
+  /** unread = จำนวนบนปุ่มบันทึกอัปเดต · undefined = ยังไม่รู้ รอก่อน · free = ไม่ได้สู้ ไม่ล้ม ไม่มีหน้าต่างอื่นบัง */
+  frame(playing: boolean, unread: number | undefined, free = false): void {
+    this.frameGrand(playing && free, unread);
     if (this.news === undefined || !playing || unread === undefined) return;
     const id = this.news;
     this.news = undefined;
@@ -170,6 +207,8 @@ export class UpdateControl {
   }
 
   destroy(): void {
+    this.gone = true;
+    this.closeGrand();
     this.tag.destroy();
   }
 }

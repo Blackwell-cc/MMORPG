@@ -31,7 +31,7 @@ try {
 const page = await fetch(`${base}/`);
 const html = await page.text();
 // (G17.49) รุ่นที่ให้เข้าสู่ระบบก่อน: หน้าแรกพาไปหน้าเข้าสู่ระบบ ไฟล์ของหน้านั้นโหลดได้ และไฟล์เกมตอบ 401
-const locked = new URL(page.url).pathname === "/account.html";
+const locked = ["/login", "/account.html"].includes(new URL(page.url).pathname);
 if (locked) {
   ok("หน้าแรกพาไปหน้าเข้าสู่ระบบ", page.status === 200 && html.includes('id="username"'), `${page.status} ${page.headers.get("content-type")}`);
   const r = await fetch(base + "/art-versions.json");

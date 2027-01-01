@@ -193,7 +193,7 @@ try {
   await b.typeName(` ${NAME_A.toUpperCase()} `);
   await b.clickSel(".nm-submit");
   const b3 = await b.waitFor("ข ได้คำตอบชื่อซ้ำ", `(() => { const n = __upclass.naming(); return n.flow.error === "taken" && n.read() })()`, 10000).catch(async () => b.naming());
-  check("3 ชื่อซ้ำ (ช่องว่าง/ตัวพิมพ์ต่างกัน) บอกเหตุภาษาไทย ข้อความยังอยู่", b3.open && /มีคนใช้แล้ว/.test(b3.error) && b3.value.trim() === NAME_A.toUpperCase(), { error: b3.error, value: b3.value, open: b3.open });
+  check("3 ชื่อซ้ำ (ช่องว่าง/ตัวพิมพ์ต่างกัน) บอกเหตุภาษาไทย ข้อความยังอยู่", b3.open && /มีคนใช้ชื่อนี้แล้ว/.test(b3.error) && b3.value.trim() === NAME_A.toUpperCase(), { error: b3.error, value: b3.value, open: b3.open });
   await b.shot("3-taken");
 
   // 4 ข ตั้งชื่อแล้วหลุดทันทีหลังกด → ต่อใหม่ ส่ง requestId เดิม → บันทึกครั้งเดียว

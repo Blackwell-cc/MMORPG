@@ -1,3 +1,4 @@
+import { clericII } from "@upclass/shared/data/cleric-ii.ts";
 import {outfitLayers} from "./outfit-layers.ts";
 import {fittedHead,type CharacterHead} from "./character-look.ts";
 import {classLayers} from "./class-costume.ts";
@@ -20,7 +21,10 @@ type Ctx = CanvasRenderingContext2D;
 async function prepare() {
   const rig=await import("./codex/cleric/cleric.mjs");
   const images=await rig.load({priest, shadow, parts, hunter, "atlas-jacket":jacket, "atlas-focus":focus});
-  return {rig,images};
+  const advanced=import.meta.env?.DEV && clericII
+    ? await (await import("./cleric-ii/live.mjs")).loadPath(clericII)
+    : undefined;
+  return {rig,images,advanced};
 }
 let art:Awaited<ReturnType<typeof prepare>>|undefined;
 let loading:Promise<void>|undefined;
@@ -44,6 +48,7 @@ function kitFor(bits:number) {
 }
 export function drawPortrait(c:Ctx,bits=0,head?:CharacterHead) {
   if (!art) return false;
+  if (art.advanced) return art.advanced.drawPortrait(c,bits);
   const {rig}=art, {width:w,height:h}=c.canvas,kit=kitFor(bits);
   c.clearRect(0,0,w,h);
   const r=rig.skeleton({kit,time:0,moving:false,lean:0,walked:0,moveStart:0},0);
@@ -100,8 +105,6 @@ type Motion={walked:number;carry?:number;moveStart?:number;tip?:Point;cast?:{id:
 export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:boolean,side:number,aim:number,calm:boolean) {
   if(!art) return;
   const {rig}=art;
-  const kit=kitFor(p.rigBits);
-  const dressed=dress(p.rigBits,p.look.head);
   const time=now*1000;
   if(!moving) b.moveStart=undefined;
   else b.moveStart??=time;
@@ -118,6 +121,12 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
       : rig.launch+(rig.period-rig.launch)*clamp(after/recoveryMs(spell.skill));
     if(spell.skill!=="lance") aim=0;
   }
+  if (art.advanced) {
+    const focus=spell ? (c:Ctx, point:Point)=>focusLight(c,spell.skill,point,ms/rig.launch,calm) : undefined;
+    return art.advanced.paint(c,p,b,now,ms,moving,side,aim,calm,focus);
+  }
+  const kit=kitFor(p.rigBits);
+  const dressed=dress(p.rigBits,p.look.head);
   const s={kit,time,moving,walked:b.walked,moveStart:b.moveStart??time,lean:b.carry??0,
     ...(b.cast?{cast:{start:time-ms,aim,skill:spell?.skill}}:{})};
   const r=rig.skeleton(s,ms);
@@ -148,6 +157,7 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
 }
 export function flight(c:Ctx,b:Point & {d:number;angle:number},origin:Point,age:number,calm:boolean){
   if(!art)return;
+  if(art.advanced)return art.advanced.flight(c,b,origin,age,calm);
   const {rig}=art,k=rig.scale;
   c.save();c.translate(origin.x,origin.y);c.scale(k,k);
   rig.paintLight(c,{phase:"flight",origin:{x:0,y:0},angle:b.angle,x:(b.x-origin.x)/k,y:(b.y-origin.y)/k,
@@ -157,6 +167,7 @@ export function flight(c:Ctx,b:Point & {d:number;angle:number},origin:Point,age:
 export function burst(c:Ctx,b:Point,angle:number,age:number,calm:boolean){
   if(!art)return;
   const {rig}=art;
+  if(art.advanced)return art.advanced.burst(c,b,angle,age,calm);
   c.save();c.translate(b.x,b.y);c.scale(rig.scale,rig.scale);
   rig.paintLight(c,{phase:"impact",x:0,y:0,angle,progress:age/rig.impactDuration},age,null,calm);
   c.restore();

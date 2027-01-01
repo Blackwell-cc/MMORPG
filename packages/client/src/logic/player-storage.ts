@@ -20,6 +20,7 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
   sellRule: "upclass.shopAuto",
   auto: AUTO_KEY_PREFIX,
   newsRead: "upclass.newsRead",
+  signSeen: "upclass.signSeen",
   soldSeen: "upclass.soldSeen.",
   guildQuestSeen: "upclass.guildQuestSeen.",
 };

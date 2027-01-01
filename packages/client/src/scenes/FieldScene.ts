@@ -80,6 +80,7 @@ import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { classOfSkill, skillCooldownMs, skillOf } from "@upclass/shared/data/class-books.ts";
 import { keyOf as clericKeyOf, supports as clericSupports } from "@upclass/shared/data/cleric-plan.ts";
 import { BLESSING_REACH } from "../logic/auto-buff.ts";
+import { clericII } from "@upclass/shared/data/cleric-ii.ts";
 import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
 import { mage541Picker } from "./mage-541-picker.ts";
 import { ArcherSightMeter } from "../ui/archer-sight.ts";
@@ -4585,7 +4586,7 @@ export class FieldScene extends Phaser.Scene {
       if(this.noviceGrowth)this.novicePanel?.update(this.noviceGrowth,mine.level);
       const duel=this.social.duel;
       const practice=duel?.spar.fighters[duel.me];
-      this.hud.setPlayerStats({ appearance:mine.appearance, jobLabel: mine.assassinTrial ? "Assassin" : this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
+      this.hud.setPlayerStats({ appearance:mine.appearance, jobLabel: mine.clericTrial && clericII ? clericII.title : mine.assassinTrial ? "Assassin" : this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
     }
     this.hud.setGuardStatus?.(mine && !this.peaceful && mine.hp>0 ? (mine.guardUntil ?? 0)-this.serverNow : 0, mine?.guardDefPct ?? 0);
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
@@ -5570,7 +5571,8 @@ export class FieldScene extends Phaser.Scene {
   /** (G15.73 G17.69) จำนวนบันทึกอัปเดตที่ยังไม่อ่านบนปุ่ม และบอกในแชตครั้งเดียวต่อรุ่น */
   private frameUpdates(playing: boolean): void {
     const me = playing && this.self ? this.link.state?.players?.get(this.link.sessionId) : undefined;
-    this.updates.frame(playing, me?.name ? this.hud.unreadNews?.(me.level) : undefined);
+    const free = !!me && me.hp > 0 && this.warpCalm.left(performance.now()) <= 0 && !this.naming?.open && !this.talk?.isOpen && !document.querySelector("dialog[open]");
+    this.updates.frame(playing, me?.name ? this.hud.unreadNews?.(me.level) : undefined, free);
   }
 
   /** แชท: บอกครั้งเดียวต่อแมพเมื่อตัวเราอยู่ในแมพนั้นแล้วจริง (เข้าห้องสำเร็จ) */

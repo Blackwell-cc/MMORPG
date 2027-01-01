@@ -42,7 +42,7 @@ export function guildRoundText(s: Pick<GuildSnapshot, "quests">, period: GuildPe
 /** Everything that decides what the page shows: drawn again only when this changes. */
 export const overviewKey = (s: GuildSnapshot): string =>
   JSON.stringify([
-    s.guild?.level, s.guild?.exp, s.guild?.description, s.standing, s.capacity, s.members.length, s.members.filter((m) => m.online).length,
+    s.guild?.level, s.guild?.mustRename, s.guild?.exp, s.guild?.description, s.standing, s.capacity, s.members.length, s.members.filter((m) => m.online).length,
     guildRoundNotice(s), guildRoundText(s, "daily"), guildRoundText(s, "weekly"),
     top(s).map(({ member: m, points }) => [m.name, m.avatar, points]),
   ]);
@@ -51,6 +51,7 @@ const top = (s: GuildSnapshot) => guildHelpRows(s.members, s.help, "week").filte
 export function drawGuildOverview(host: HTMLElement, s: GuildSnapshot, deps: Deps): void {
   const guild = s.guild;
   if (!guild) return;
+  if (guild.mustRename) make("p", "gov-card gov-rename", host, "ชื่อกิลด์เดิมไม่เหมาะสมกับเกม รอหัวหน้ากิลด์ตั้งชื่อใหม่");
   const facts = make("div", "gov-facts", host);
   const fact = (label: string, value: string, more: string) => {
     const box = make("section", "gov-card gov-fact", facts);

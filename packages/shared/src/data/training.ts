@@ -42,6 +42,15 @@ export const LEGACY_GEAR_BONUS: Readonly<Record<string, Bonus>> = {
   "weapon.acorn-bow": { atk: 7 },
   "weapon.leaf-staff": { matk: 6 },
   "offhand.puffcap-book": { mp: 12 },
+  "ring.amber": { hp: 25, mp: 15 }, // (G7.14) ราวครึ่งหนึ่งของแหวนบอส Lv.20 (VIT 4 LUK 3 HP 60 MP 35)
+};
+
+/**
+ * (G7.14 เจ้าของสั่ง 1 ม.ค. 2027) สเตตัสคงที่ของชิ้นที่ไม่สุ่มระดับคุณภาพ: ทุกวงเท่ากัน วงที่ผู้เล่นมีอยู่ก่อนก็ได้ค่านี้
+ * VIT กับ LUK ใช้ได้ทุกอาชีพ ไม่เพิ่มสเตตัสดาเมจของอาชีพใดโดยตรง
+ */
+export const FIXED_ATTRIBUTES: Readonly<Record<string, Partial<import("../services.ts").StatBlock>>> = {
+  "ring.amber": { vit: 2, luk: 2 },
 };
 
 export const BONUS_KEYS = ["atk", "matk", "def", "hp"] as const;

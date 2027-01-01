@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { checkUsername, nextPage, passwordProblem, USERNAME_HELP } from "../src/ui/account-rules.ts";
+import { pageNames } from "../src/logic/pages.ts";
 
 // ไฟล์ .css ว่าง และ import.meta.env ที่ Vite ใส่ให้ เฉพาะในการทดสอบนี้
 registerHooks({
@@ -22,7 +23,9 @@ const PICKER = "/characters.html";
 
 /** รันหน้าบัญชีตัวจริงกับหน้าเว็บจำลอง: คืนที่อยู่ที่ไปหลังเข้าสู่ระบบ ชื่อและรหัสผ่านที่ส่ง และข้อความ */
 let run = 0;
-async function page(search: string, typed?: { username: string; password: string; friendCode?: string; register?: boolean }, signedIn = false, codes = false) {
+async function page(search: string, typed?: { username: string; password: string; friendCode?: string; register?: boolean }, signedIn = false, codes = false, moved?: { hash: string; passWorks?: boolean; invite?: string }) {
+  let arrived = false;
+  const shown: string[] = [], saved: string[][] = [];
   const els = new Map<string, Record<string, unknown>>();
   const el = (s: string) => {
     if (!els.has(s)) els.set(s, { value: "", textContent: "", hidden: false, disabled: false, type: "password", focus() {}, setAttribute() {}, checked: false, reportValidity: () => true, content: "" });
@@ -34,14 +37,16 @@ async function page(search: string, typed?: { username: string; password: string
     document: { querySelector: (s: string) => el(s), querySelectorAll: () => [], readyState: "loading", images: [], fonts: { status: "loading" }, addEventListener() {}, removeEventListener() {},
       documentElement: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: { setProperty() {}, removeProperty() {} }, dataset: {} }, head: { append() {}, appendChild() {} },
       createElement: () => ({ style: {}, dataset: {}, append() {}, setAttribute() {} }), body: null },
-    location: { search, origin: ORIGIN, protocol: "https:", host: "play.example", hostname: "play.example", href: ORIGIN + "/account.html" + search, pathname: "/account.html", assign: (u: string) => went.push(u), replace: (u: string) => went.push(u) },
+    history: { replaceState: (_a: unknown, _b: string, url: string) => shown.push(url) },
+    location: { search, hash: moved?.hash ?? "", origin: ORIGIN, protocol: "https:", host: "play.example", hostname: "play.example", href: ORIGIN + "/account.html" + search, pathname: "/account.html", assign: (u: string) => went.push(u), replace: (u: string) => went.push(u) },
     window: { addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), innerWidth: 1366, innerHeight: 768, setTimeout, clearTimeout },
     addEventListener() {},
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    localStorage: { getItem: (k: string) => (k === "upclass.invite" ? moved?.invite ?? null : null), setItem: (k: string, v: string) => void saved.push([k, v]), removeItem() {} },
     fetch: async (url: string, init?: { body?: string }) => {
       const path = new URL(url).pathname;
-      if (path.endsWith("/status")) return new Response(JSON.stringify({ enabled: true, authenticated: signedIn, ...(codes ? { codes } : {}) }));
+      if (path.endsWith("/status")) return new Response(JSON.stringify({ enabled: true, authenticated: signedIn || arrived, ...(codes ? { codes } : {}) }));
       posts.push({ path, body: JSON.parse(init!.body!) });
+      if (path.endsWith("/arrive")) { if (!moved?.passWorks) return new Response(JSON.stringify({ message: "x" }), { status: 401 }); arrived = true; }
       return new Response(JSON.stringify({ username: "x" }));
     },
   };
@@ -58,7 +63,7 @@ async function page(search: string, typed?: { username: string; password: string
       el("#friend-code").value = typed.friendCode ?? "";
       await (el("form").onsubmit as (e: unknown) => Promise<void>)({ preventDefault() {} });
     }
-    return { went, posts, message: el("#message").textContent as string, friendHidden: el("#friend-row").hidden as boolean, name: el("#username").value as string };
+    return { went, posts, shown, saved, message: el("#message").textContent as string, friendHidden: el("#friend-row").hidden as boolean, name: el("#username").value as string };
   } finally {
     for (const [k, d] of old) {
       if (d) Object.defineProperty(globalThis, k, d);
@@ -97,6 +102,27 @@ test("G1.32 the real page: after sign-in, or already signed in, a crafted link e
   }
   assert.deepEqual((await page("?port=2821&next=/%09/evil.example/login", typed)).went, [PICKER + "?port=2821"]);
   assert.deepEqual((await page("?next=" + encodeURIComponent("/index.html?entry=1"), typed)).went, ["/index.html?entry=1"]);
+});
+
+test("G17.72 arriving from the old link: signed in by the pass, invite code kept, and the pass leaves the address bar", async () => {
+  const hash = "#" + new URLSearchParams({ next: "/characters", invite: "abc-2345-xyz9", pass: "p1" });
+  const ok = await page("", undefined, false, false, { hash, passWorks: true });
+  assert.deepEqual([ok.went, ok.posts, ok.shown], [["/characters"], [{ path: "/account-api/arrive", body: { pass: "p1" } }], ["/account.html"]]);
+  assert.deepEqual(ok.saved, [["upclass.invite", "ABC2345XYZ9"]]);
+  // ใบใช้ไม่ได้ = อยู่หน้าเข้าสู่ระบบ ใส่รหัสตามปกติ · เข้าสู่ระบบอยู่แล้ว = ไม่แลกใบ · มีรหัสเชิญอยู่แล้ว = ไม่ทับ
+  const late = await page("", undefined, false, false, { hash });
+  assert.deepEqual([late.went, late.posts.length], [[], 1]);
+  const here = await page("", undefined, true, false, { hash, invite: "MINE-1" });
+  assert.deepEqual([here.went, here.posts, here.saved], [["/characters"], [], []]);
+  const bad = await page("", undefined, true, false, { hash: "#next=" + encodeURIComponent("//evil.example/login") });
+  assert.deepEqual(bad.went, [PICKER]);
+  assert.deepEqual((await page("", undefined, true)).shown, []);
+});
+
+test("G17.72 the online game shows short page names, the workshop keeps file names", () => {
+  assert.deepEqual(pageNames(true), { signIn: "/login", characters: "/characters" });
+  assert.deepEqual(pageNames(false), { signIn: "/account.html", characters: PICKER });
+  assert.equal(nextPage("/characters?slot=main", ORIGIN), "/characters?slot=main");
 });
 
 test("G1.33 a space before or after the account name is dropped; the password is sent exactly as typed", async () => {

@@ -28,7 +28,8 @@ const WIRING: readonly (readonly [string, RegExp])[] = [
   // (G11.103 G11.104) ไม่ต่อสาย = ปุ่มกรอกโค้ดไม่ขึ้น และรางวัลชวนเพื่อนไม่ถูกส่ง
   ["codes are started and given to the account setup", /^(?!\s*import\b).*\bcodes\s*=\s*accounts\s*\?\s*startRedeemCodes\s*\(\s*accounts\s*\)[\s\S]*\baccountSetup\s*\([^;]*\bcodes\s*[,)]/m],
   // (G15.70) การตั้งค่าของผู้เล่นอยู่กับบัญชี
-  ["player settings are started and given to the account setup", /^(?!\s*import\b).*\bsettings\s*=\s*accounts\s*\?\s*new\s+PlayerSettings\s*\(\s*accounts\s*\)[\s\S]*\baccountSetup\s*\([^;]*\bsettings\s*\)/m],
+  ["player settings are started and given to the account setup", /^(?!\s*import\b).*\bsettings\s*=\s*accounts\s*\?\s*new\s+PlayerSettings\s*\(\s*accounts\s*\)[\s\S]*\baccountSetup\s*\([^;]*\bsettings\s*[,)]/m],
+  ["the old link is set up and given to the account setup", /^(?!\s*import\b).*\bmoved\s*=\s*accounts\s*\?\s*movedSiteFrom\s*\([\s\S]*\bsetMovedSite\s*\(\s*moved\s*\)[\s\S]*\baccountSetup\s*\([^;]*\bmoved\s*\)/m],
   ["shutdown closes the account store", /\bonShutdown\s*\([\s\S]*?\baccounts\?\.close\s*\(\s*\)/],
   // (G18.76 แชมป์ ทีม H) ตัวกวาดผลเก็บของที่ล้ม: ไม่ต่อสาย = ไม่เคยกวาด · ต้องหยุดก่อนปิดไฟล์เซฟ
   ["import startPickupSweeper", /import\s*\{[^}]*\bstartPickupSweeper\b[^}]*\}\s*from\s*"\.\/persistence\/pickup-sweeper\.ts"/],

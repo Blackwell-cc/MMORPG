@@ -166,6 +166,12 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
  }
  /** (G1.34) ที่อยู่ที่มีเซสชันของบัญชีนี้อยู่แล้ว: คนแปลกหน้าที่เดารหัสไม่ทำให้ที่อยู่นี้ต้องรอ */
  recognise(username:string,who?:string){this.guard.recognise(username,who)}
+ /** (G17.72) เข้าสู่ระบบด้วยใบผ่านทางจากชื่อเว็บเดิม (moved-site.ts ตรวจใบแล้ว) */
+ enter(accountId:string){
+  const row=this.db.prepare("SELECT username FROM login_accounts WHERE id=?").get(accountId) as {username:string}|undefined;
+  if(!row)throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+  return this.open(accountId,row.username);
+ }
  private open(accountId:string,username:string){
   const now=this.now(),token=sessionToken(now);
   this.db.prepare("INSERT INTO login_sessions VALUES(?,?,?)").run(hash(token),accountId,now+SESSION_IDLE_MS);

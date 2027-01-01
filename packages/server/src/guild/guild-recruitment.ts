@@ -3,6 +3,7 @@ import { guildCapacity, type GuildResult } from "@upclass/shared/guild.ts";
 import { GUILD_DIRECTORY_PAGE_SIZE, normalizeGuildDirectoryFilter, type GuildApplication, type GuildApplicant, type GuildDirectory, type GuildDirectoryFilter, type GuildRecruitmentView } from "@upclass/shared/guild-recruitment.ts";
 import { liveSql } from "../persistence/deleted-character.ts";
 import { guildDescription, guildDescriptionProblem } from "./guild-names.ts";
+import type { NameMemory } from "../naming/name-memory.ts";
 
 export function ensureGuildRecruitmentSchema(db: DatabaseSync): void {
   db.exec(`CREATE TABLE IF NOT EXISTS guild_recruitment (
@@ -27,7 +28,9 @@ const validId = (value: unknown): value is string => typeof value === "string" &
 
 /** The recruitment ledger uses the same transaction/rollback and membership invalidation as GuildStore. */
 export class GuildRecruitment {
-  constructor(private readonly db: DatabaseSync, private readonly atomic: <T>(fn: () => T) => T) {}
+  constructor(private readonly db: DatabaseSync, private readonly atomic: <T>(fn: () => T) => T, private readonly names?: NameMemory,
+    /** (G11.127) What others may see of a guild name. */
+    private readonly shownName: (name: string) => string = (name) => name) {}
 
   private membership(playerId: string) {
     return this.db.prepare(`SELECT m.guild_id,m.role FROM guild_members m JOIN players p ON p.player_id=m.player_id WHERE m.player_id=? AND ${liveSql("p")}`).get(playerId);
@@ -52,12 +55,12 @@ export class GuildRecruitment {
       COALESCE((SELECT w.join_note FROM guild_profile w WHERE w.guild_id=g.id),'') AS join_note,COALESCE((SELECT w.min_level FROM guild_profile w WHERE w.guild_id=g.id),1) AS min_level,
       (SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id) AS members ${source}
       ORDER BY g.level DESC,g.name_key,g.id LIMIT ? OFFSET ?`).all(filter.query,filter.query,GUILD_DIRECTORY_PAGE_SIZE,(filter.page-1)*GUILD_DIRECTORY_PAGE_SIZE);
-    return { filter,total,pages,guilds:rows.map(row => ({ id:String(row.id),name:String(row.name),description:String(row.description),emblem:String(row.emblem),color:String(row.color),level:Number(row.level),members:Number(row.members),capacity:guildCapacity(Number(row.level)),joinNote:String(row.join_note),minLevel:Number(row.min_level) })) };
+    return { filter,total,pages,guilds:rows.map(row => ({ id:String(row.id),name:this.shownName(String(row.name)),description:String(row.description),emblem:String(row.emblem),color:String(row.color),level:Number(row.level),members:Number(row.members),capacity:guildCapacity(Number(row.level)),joinNote:String(row.join_note),minLevel:Number(row.min_level) })) };
   }
 
   outgoing(playerId: string): GuildApplication[] {
     return this.db.prepare("SELECT a.*,g.name,g.emblem,g.color FROM guild_applications a JOIN guilds g ON g.id=a.guild_id WHERE a.player_id=? ORDER BY a.created_at DESC,a.guild_id").all(playerId)
-      .map(row => ({ guildId:String(row.guild_id),guildName:String(row.name),emblem:String(row.emblem),color:String(row.color),message:String(row.message),status:row.status as GuildApplication["status"],createdAt:Number(row.created_at) }));
+      .map(row => ({ guildId:String(row.guild_id),guildName:this.shownName(String(row.name)),emblem:String(row.emblem),color:String(row.color),message:String(row.message),status:row.status as GuildApplication["status"],createdAt:Number(row.created_at) }));
   }
 
   private incomingFor(guildId: string): GuildApplicant[] {
@@ -79,7 +82,7 @@ export class GuildRecruitment {
   /** level (G11.125): the applicant's, as the room has it; the save may be a few seconds behind. */
   apply(playerId: string, guildId: unknown, message: unknown, now: number, level?: number): GuildResult {
     if (!validId(guildId)) return fail("bad-input");
-    const problem = guildDescriptionProblem(message);
+    const problem = guildDescriptionProblem(message, undefined, this.names);
     if (problem) return fail(`text-${problem}`);
     return this.atomic(() => {
       if (!this.live(playerId) || this.membership(playerId)) return fail("already-member");

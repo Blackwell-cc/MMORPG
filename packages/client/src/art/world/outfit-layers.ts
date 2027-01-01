@@ -1,3 +1,4 @@
+import * as quarry from "./ironwhorl-fit.ts";
 import * as eclipse from "./eclipse-fit.ts";
 import * as storm from "./storm-fit.ts";
 import {ringFiles,sheet} from "./ring-sheets.ts";
@@ -247,9 +248,10 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     eclipseBow:selected.has("bow") && FOREST_GEAR.some((i,j)=>i.id==="mm-eclipse-archer-3" && fieldCodes[j]!.matches(bits)),
     stormBow:selected.has("bow") && FOREST_GEAR.some((i,j)=>i.id==="tp-stormseal-archer-3" && fieldCodes[j]!.matches(bits)),
     eclipseStaff:worn.rod?.id==="mm-eclipse-cleric-3",
-    stormStaff:worn.rod?.id==="tp-stormseal-cleric-3",
-    stormRod:worn.rod?.id.startsWith("tp-stormseal-"),
+    stormStaff:worn.rod?.id==='iq-cleric-3'||worn.rod?.id==="tp-stormseal-cleric-3",
+    stormRod:worn.rod?.id==='iq-cleric-3'||worn.rod?.id.startsWith("tp-stormseal-"),
     eclipseMantle:worn.body?.id==="mm-eclipse-cleric-1",
+    quarryMantle:worn.body?.id==="iq-cleric-1"?quarry:undefined,
     stormMantle:worn.body?.id==="tp-stormseal-cleric-1",
     eclipseCape:worn.body?.id==="mm-eclipse-archer-1"?eclipse.eclipseCape:undefined,
     stormCape:worn.body?.id==="tp-stormseal-archer-1"?storm.stormCape:undefined,

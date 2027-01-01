@@ -8,7 +8,7 @@ import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, huntOrder, isHuntSkill, movesCaster } from "../src/logic/auto-hunt.ts";
-import { BOSS_AWAY_MS, BOSS_CLEAR, BOSS_IN_ID, BOSS_LEVEL_GAP, BOSS_SKIP_MS, BOSS_STAND, BossAway, BossFalls, BossHomes, bossHome, targetsAtLevel } from "../src/logic/auto-boss.ts";
+import { BOSS_AWAY_MS, BOSS_CLEAR, BOSS_IN_ID, BOSS_LEVEL_GAP, BOSS_SKIP_MS, BOSS_STAND, BossAway, BossFalls, BossHomes, bossHome, targetsAtLevel, throughArena } from "../src/logic/auto-boss.ts";
 import { StallWatch } from "../src/logic/auto-live.ts";
 import { autoKey, autoOldKey, loadAuto, saveAuto, type AutoStore } from "../src/logic/auto-save.ts";
 import { itemSources } from "../src/logic/bag-v88.ts";
@@ -193,7 +193,7 @@ test("(G12.40) AUTO does not start a boss far above the character, unless only b
 
 test("wiring: the scene code follows the ticks, and a stop in the middle of a boss fight leaves the arena first", () => {
   const src = read("../src/scenes/auto-control.ts");
-  assert.match(src, /const shun = r\.ending \? bosses : bosses\.filter\(m => !c\.targets\.includes\(m\.typeId\)\);/);
+  assert.match(src, /const shun = r\.ending \? bosses : bosses\.filter\(m => !c\.targets\.includes\(m\.typeId\) \|\| /);
   assert.match(src, /skipBoss:!!r\.ending,arena:m=>this\.homes\.of\(m\),/);
   assert.match(src, /known = new Set<string>\(\[\.\.\.first, \.\.\.bossTypesOf\(mapId\)\]\)/);
   assert.match(src, /this\.stall\.attack\(order\.target, now, isFieldBoss\(order\.target\.typeId\)\)/);
@@ -243,4 +243,65 @@ test("(G12.42) wiring: falls are counted from the hit that killed us, and a clic
   assert.match(src, /if \(!this\.run && now - this\.fellAt > 2000\) return;/);
   assert.match(scene, /if \(e\.killed\) this\.auto\.fell\(\);/);
   assert.equal(scene.match(/this\.auto\.pointed\(/g)?.length, 2, "mouse and touch");
+});
+
+test("(G12.43) a boss left alone: AUTO walks out of its arena, hit or not, and stays out until the skip ends", () => {
+  for (const b of FIELD_BOSSES) for (const home of b.homes) {
+    const id = b.type.typeId, a = new BossAway(), yes = () => true, arenas = [{ ...home }], at = { x: home.x + 60, y: home.y };
+    const calm = { id: "b", typeId: id, hp: 1000, maxHp: 1000, ...home, mode: "idle" }, angry = { ...calm, hp: 400, mode: "chase" };
+    a.update([angry], () => true, 0, () => home, arenas, at);
+    const goal = a.step(at, yes, yes)!;
+    assert.ok(Math.hypot(goal.x - home.x, goal.y - home.y) > BOSS_ARENA, id);
+    for (const t of [1000, 5 * BOSS_AWAY_MS]) for (const seen of [[calm], []]) {
+      a.update(seen, () => false, t, () => home, arenas, goal);
+      assert.deepEqual([a.home, a.goal], [home, goal], "calm or out of sight: still away, hunting around the way out");
+    }
+    assert.equal(a.step(goal, yes, yes), undefined, "outside: free to hunt");
+    a.update([calm], () => false, 400_000, () => home, [], goal);
+    assert.equal(a.home, undefined, "the skip is over");
+    a.update([calm], () => false, 400_001, () => home, arenas, at);
+    assert.ok(a.step(at, yes, yes), "stood up next to a calm boss: walk out too");
+    a.clear();
+    a.update([calm], () => false, 400_002, () => home, arenas, goal);
+    assert.equal(a.home, undefined, "outside already: nothing to walk away from");
+  }
+});
+
+test("(G12.43) the arena of a skipped boss is remembered per map, and given back by a click, a kill or the time", () => {
+  for (const b of FIELD_BOSSES) {
+    const id = b.type.typeId, home = b.homes[0]!, f = new BossFalls(), fall = (t: number) => { f.hurt(id, t); f.fell(t); };
+    f.note(id, "here", home);
+    fall(1);
+    assert.deepEqual(f.arenas("here", 2), []);
+    fall(3);
+    assert.deepEqual(f.arenas("here", 4), [home]);
+    assert.deepEqual(f.arenas("elsewhere", 4), []);
+    assert.deepEqual(f.arenas("here", 3 + BOSS_SKIP_MS), []);
+    fall(1_000_000); fall(1_000_001);
+    f.forgive(id);
+    assert.deepEqual(f.arenas("here", 1_000_002), []);
+  }
+});
+
+test("(G12.43) no target inside the arena or straight across it; the boss at the edge does not pull us back in", () => {
+  const h = { x: 0, y: 0 }, out = { x: BOSS_CLEAR, y: 0 };
+  assert.equal(throughArena(out, { x: 300, y: 0 }, [h]), true);
+  assert.equal(throughArena(out, { x: -BOSS_CLEAR - 50, y: 0 }, [h]), true, "the far side");
+  assert.equal(throughArena(out, { x: BOSS_CLEAR + 200, y: 100 }, [h]), false);
+  assert.equal(throughArena(out, { x: BOSS_CLEAR, y: 250 }, [h]), false, "along the edge");
+  assert.equal(throughArena(out, { x: 300, y: 0 }, []), false);
+  for (const id of bossIds) {
+    const config = { ...AUTO_DEFAULT, targets: ["slime.leaf", id] }, spare = (t: string) => t === id;
+    const at = { x: BOSS_CLEAR, y: 0 }, b = { ...mob("b", id, 0), x: BOSS_CLEAR - 60 };
+    const o = { me: at, anchor: at, config, spare, arena: () => h, off: (p: { x: number; y: number }) => throughArena(at, p, [h]), mobs: [b] };
+    assert.equal(pick(o, ["b"]), "b", id + ": in reach and hitting us, hit back from here");
+    assert.equal(pick(o), "wait", id);
+  }
+});
+
+test("(G12.43) wiring: standing still keeps hitting back only, the others leave", () => {
+  const src = read("../src/scenes/auto-control.ts");
+  assert.match(src, /const arenas = r\.ending \|\| c\.hold \? \[\] : this\.bossFalls\.arenas\(r\.mapId, now\);/);
+  assert.match(src, /!c\.hold && this\.bossFalls\.skips\(m\.typeId, now\)/);
+  assert.match(src, /throughArena\(me, p, arenas\)/);
 });
