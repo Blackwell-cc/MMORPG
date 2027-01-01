@@ -1305,6 +1305,7 @@ export class ArtHud implements HudView {
     this.skillWindow.setActions(actions);
   }
 
+  setFashion(settings: import("@upclass/shared/fashion.ts").FashionSettings): void { this.v88.setFashion(settings); }
   setEquipped(lines: EquippedLine[]): void {
     this.v88.setEquipped(lines);
   }

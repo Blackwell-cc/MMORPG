@@ -229,6 +229,7 @@ export interface GameLink {
   sendRescue?(msg: import("@upclass/shared").RescueMessage): boolean;
   sendBrewPotion?(msg: BrewPotionMessage): boolean;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวม/ถอด (เมืองและทุ่ง) · requestId เดิมได้ผลเดิม ไม่สวม/ถอดซ้ำ */
+  sendFashion?(msg: import("@upclass/shared/fashion.ts").FashionSettings): boolean;
   sendEquip?(msg: EquipMessage): boolean;
   sendUnequip?(msg: UnequipMessage): boolean;
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝาก/ถอน (เมืองเท่านั้น) · requestId เดิมได้ผลเดิม ไม่ย้ายซ้ำ */

@@ -58,6 +58,8 @@ function ensureStyle(): void {
   s.textContent = `
 .itip{position:fixed;left:0;top:0;z-index:70;width:344px;box-sizing:border-box;pointer-events:none;transform-origin:0 0;padding:12px 16px 12px;border:3px solid #69432a;box-shadow:0 0 0 2px #efc278,0 6px 14px #2f180b55;border-radius:12px;background:#fff5dc;color:#55331e;font:500 15px/1.45 Prompt,Tahoma,sans-serif}
 .itip[hidden]{display:none}
+.itip.requirement{width:max-content;max-width:calc(100vw - 24px);padding:6px 9px;display:flex;align-items:center;gap:5px;font-size:14px;border-width:2px}
+.itip.requirement[hidden]{display:none}
 .itip-top{display:flex;gap:10px;align-items:center;margin-bottom:6px}
 .itip-ico{flex:none;width:52px;height:52px;display:grid;place-items:center;border:2px solid #b98750;border-radius:9px;background:#fffae8}
 .itip-top b{display:block;font-size:18px;line-height:1.3;color:#3f2a19}
@@ -102,6 +104,7 @@ export class ItemTip {
     // หน้าต่างแบบ dialog (รางวัลเควส) อยู่ชั้นบนสุดของเบราว์เซอร์: กล่องต้องอยู่ใน dialog นั้นถึงจะเห็น
     const host = anchor.closest("dialog") ?? document.body;
     if (root.parentElement !== host) host.append(root);
+    root.classList.remove("requirement");
     const card = itemCardData(line, context());
     const cmp = where === "side" ? comparer().compare(line) : undefined;
     this.anchor = anchor;
@@ -119,6 +122,24 @@ export class ItemTip {
     root.append(itemCardBody(card));
     if (hint) add(root, "div", "itip-hint", hint);
     root.hidden = false;
+    this.place();
+  }
+
+  /** Compact requirement tooltip, using the same placement and hover lifecycle as item cards. */
+  showRequirement(anchor:HTMLElement,itemId:string,text:string):void {
+    if (!anchor.isConnected) return;
+    ensureStyle();
+    const root=this.root ??= document.createElement("div");
+    root.className="itip requirement";
+    root.setAttribute("role","tooltip");
+    (anchor.closest("dialog") ?? document.body).append(root);
+    root.replaceChildren();
+    const icon=add(root,"span");
+    itemIcon(itemId,icon,14,"",48);
+    add(root,"span","",text);
+    this.anchor=anchor;
+    this.where={above:anchor.getBoundingClientRect().top};
+    root.hidden=false;
     this.place();
   }
 

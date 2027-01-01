@@ -170,6 +170,8 @@ import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
 import { itemStackCap } from "../loot/loot-service.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
+import { FASHION_ACTION } from "@upclass/shared/fashion.ts";
+import { changeFashion, loadFashion } from "./fashion.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { handleRemakeCharacter } from "../naming/remake-messages.ts";
@@ -470,6 +472,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     [C2S.revive]: (client: Client, msg: unknown) => this.handleRevive(client, msg),
     [C2S.rescue]: (client: Client, msg: unknown) => this.handleRescue(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดในทุ่งได้ · ล้มอยู่ = dead
+    [FASHION_ACTION]: (client: Client,msg:unknown) => { const rt=this.runtimes.get(client.sessionId); if(rt && !this.exits.isFrozen(rt.playerId,this.readClock())) changeFashion(rt.state,rt.playerId,msg); },
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
     // (ร้านยา) ทุ่งไม่มีร้าน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
@@ -830,6 +833,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.appearance = progress.appearance ?? "";
     syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
+    loadFashion(st, progress.playerId);
     st.name = progress.name;
     st.level = progress.level;
     st.exp = progress.exp;

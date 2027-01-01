@@ -497,6 +497,7 @@ export class ColyseusLink implements GameLink {
   }
 
   /** (Session B · อุปกรณ์ขั้น B) */
+  sendFashion(msg: import("@upclass/shared/fashion.ts").FashionSettings): boolean { return this.send("fashionAction", msg); }
   sendEquip(msg: EquipMessage): boolean {
     return this.send(EQUIP_MESSAGE, msg);
   }

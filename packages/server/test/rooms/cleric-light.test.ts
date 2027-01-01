@@ -390,7 +390,7 @@ test("G5.209 One shield covers the caster and every party member nearby, never a
   // the far friend walks up: the next prayer reaches them too
   seat(far).state.x = rt.state.x + 60;
   room.advance(11000);
-  rt.growth.mp = rt.growth.mpMax;
+  rt.growth.mp = rt.growth.maxMp;
   await cast("shield");
   await until(() => events("shield", "aid").filter((e) => e.kind === "aid" && e.seconds).length === 5);
   assert.ok(taken(seat(far)) > 0);
@@ -405,7 +405,7 @@ test("G5.209 A blessing with nobody chosen goes to the most hurt party member, a
   const life = (p: Member, hp: number) => { seat(p).state.maxHp = 1000; seat(p).state.hp = hp; };
   const last = () => { const e = events("blessing", "aid").at(-1)!; return e.kind === "aid" ? e.target : ""; };
   const bless = async (n: number, target?: string) => {
-    rt.growth.mp = rt.growth.mpMax;
+    rt.growth.mp = rt.growth.maxMp;
     await cast("blessing", target);
     await until(() => events("blessing", "aid").length === n);
     room.advance(3500);
@@ -447,7 +447,7 @@ test("G5.209 The Archer's wing speeds up the party nearby and never replaces a f
   rt.state.wingUntil = now() + 120_000;
   rank = 2;
   room.advance(60_500);
-  seat(archer).growth.mp = seat(archer).growth.mpMax;
+  seat(archer).growth.mp = seat(archer).growth.maxMp;
   await fly();
   assert.equal(wingFactor(seat(archer).state, now()), 1.06);
   assert.equal(wingFactor(rt.state, now()), 1.15);

@@ -108,6 +108,7 @@ import { WalkMarkers } from "../logic/walk-marker.ts";
 import { equipmentClassOf, activeEquipment, handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { skillBoardOf } from "../logic/skill-reset.ts";
 import type { ArcherResetDeps } from "../ui/archer-skill-board.ts";
+import { fashionGear, readFashion } from "@upclass/shared/fashion.ts";
 import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
 import { FirstPaintPieces } from "../ui/first-paint-pieces.ts";
@@ -563,6 +564,7 @@ export class FieldScene extends Phaser.Scene {
   private forging?: ForgeMessage;
   private forgeOutcome?: ForgeDecision;
   private equipped: EquippedItem[] = [];
+  private observedFashion?: string;
   /** ของที่เพิ่งเก็บสำเร็จ แต่สถานะยังไม่ทันลบออกจากพื้น ไม่ขอเก็บซ้ำ (dropId → หมดอายุเมื่อ) */
   private readonly claimedDrops = new Map<string, number>();
   private readonly gate = new ActionGate({
@@ -1922,12 +1924,18 @@ export class FieldScene extends Phaser.Scene {
       }
       return;
     }
+    const wireFashion=mine.fashion ?? "";
+    if(this.observedFashion!==wireFashion){
+      this.observedFashion=wireFashion;
+      this.hud.setFashion?.(readFashion(wireFashion));
+      this.self?.sprite.setGear?.(this.appearanceGear());
+    }
     if (!this.self || this.self.key !== sid) {
       if (this.self) this.classWatch.forget(this.self.key);
       this.self?.sprite.destroy();
       this.self = { key: sid, sprite: this.world.createPlayer({ id: sid, isSelf: true }) };
       if (rangedTrial(mine) && !this.town) this.hud.setHelp(mine.archerTrial ? ARCHER_HELP : RANGED_HELP);
-      this.self.sprite.setGear?.(this.activeGear());
+      this.self.sprite.setGear?.(this.appearanceGear());
       // (G5.91) ตัวใหม่ (ต่อใหม่ระหว่างรอคำตอบ) เริ่มจากของที่สวมจริง ไม่ค้างชุดเดิม
       this.classWatch.settle();
       this.gearHeld = false;
@@ -2014,7 +2022,7 @@ export class FieldScene extends Phaser.Scene {
     if (this.classWatch.holding(sid, nowS)) this.gearHeld = true;
     else if (this.gearHeld) {
       this.gearHeld = false;
-      s.setGear?.(this.activeGear());
+      s.setGear?.(this.appearanceGear());
     }
     s.setAppearance?.(look.appearance);
     this.gate.setAssassin(!!mine.assassinTrial);
@@ -2365,6 +2373,12 @@ export class FieldScene extends Phaser.Scene {
   private rangedPlayer() {
     const sid = this.link.sessionId;
     return sid && !this.peaceful ? this.link.state?.players?.get(sid) : undefined;
+  }
+
+  private appearanceGear() {
+    const state=this.link.state;
+    const me=state?.players && this.myView(state);
+    return fashionGear(this.activeGear(),readFashion(me?.fashion),equipmentClassOf(me??{}));
   }
 
   private activeGear() {
@@ -4108,7 +4122,7 @@ export class FieldScene extends Phaser.Scene {
     if (Array.isArray(s.equipped)) {
       this.equipped = s.equipped.map((e) => ({ ...e }));
       // (G5.91) กำลังเปลี่ยนอาชีพ: ชุดเดิมบนตัวไว้ก่อน (syncPlayers ตั้งชุดใหม่ตอนสลับ)
-      if (this.self && !this.classWatch.holding(this.self.key, performance.now() / 1000)) this.self.sprite.setGear?.(this.activeGear());
+      if (this.self && !this.classWatch.holding(this.self.key, performance.now() / 1000)) this.self.sprite.setGear?.(this.appearanceGear());
       this.hud.setEquipped?.(this.equipped.map((e) => ({ ...e, name: itemName(e.itemTypeId) + (e.forgeLevel ? " +" + e.forgeLevel : "") })));
     }
     this.refreshBag();
@@ -4462,7 +4476,7 @@ export class FieldScene extends Phaser.Scene {
       if(this.noviceGrowth)this.novicePanel?.update(this.noviceGrowth,mine.level);
       const duel=this.social.duel;
       const practice=duel?.spar.fighters[duel.me];
-      this.hud.setPlayerStats({ jobLabel: mine.assassinTrial ? "Assassin" : this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
+      this.hud.setPlayerStats({ appearance:mine.appearance, jobLabel: mine.assassinTrial ? "Assassin" : this.noviceJobLabel, equipmentClass: equipmentClassOf(mine), outfitPortrait: this.world.outfitPortrait?.(), rangedPortrait, name: mine.name, level: mine.level, exp: mine.exp, expToNext: mine.expToNext, hp: practice?.hp ?? mine.hp, maxHp: practice?.maxHp ?? mine.maxHp });
     }
     this.hud.setGuardStatus?.(mine && !this.peaceful && mine.hp>0 ? (mine.guardUntil ?? 0)-this.serverNow : 0, mine?.guardDefPct ?? 0);
     const left = Math.max(0, this.gate.skillReadyAtServer() - this.serverNow);
@@ -5633,6 +5647,7 @@ export class FieldScene extends Phaser.Scene {
       buy: (lines) => !this.potions.brew.pending && this.potions.buyLines(lines),
       brew: (itemTypeId, qty) => !this.potions.buyPending && !this.shopReq.cartPending && this.potions.brew.request(itemTypeId, qty),
       useBoost: (stackId) => !!this.link.sendBoost?.({action:"use",stackId, requestId:this.newRequestId()}),
+      setFashion: settings => this.link.status === "connected" && !!this.link.sendFashion?.(settings),
       useStatResetCard: (stackId) => this.growthReq.requestReset(undefined, stackId),
       openSkillResetCard: () => { this.openSkillReset(); return true; },
       openRemake: () => {

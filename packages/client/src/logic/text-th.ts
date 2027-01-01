@@ -446,7 +446,7 @@ export const TH = {
     search: "ค้นหาในกระเป๋า",
     /** (G7.3) "น้ำหนัก 560 / 5,250 WT" */
     load: (text: string) => `น้ำหนัก ${text}`,
-    categories: { all: "ทั้งหมด", weapon: "อาวุธ", gear: "อุปกรณ์", use: "ยา/ของใช้", refine: "วัสดุตีบวก", drop: "ของดรอป", quest: "ของเควส" } as Record<string, string>,
+    categories: { all: "ทั้งหมด", weapon: "อาวุธ", gear: "อุปกรณ์", fashion: "แฟชั่น", use: "ยา/ของใช้", refine: "วัสดุตีบวก", drop: "ของดรอป", quest: "ของเควส" } as Record<string, string>,
     // (G7.159 G7.160 เจ้าของสั่ง 31 ธ.ค.) กดครั้งเดียวจัดเลย · บรรทัดสั้นเหนือช่องค้นหา
     arrange: "จัดอัตโนมัติ",
     arrangeTip: "อุปกรณ์ ของใช้ วัสดุ อื่น ๆ · หายากก่อน",
@@ -556,7 +556,7 @@ export const TH = {
     statLess: (key: string) => `ลด ${key}`,
     statMore: (key: string) => `เพิ่ม ${key}`,
     statReset: "คืนแต้ม",
-    statConfirm: "ยืนยันการปรับ",
+    statConfirm: "ยืนยัน",
     statSending: "กำลังส่ง…",
   },
   /**

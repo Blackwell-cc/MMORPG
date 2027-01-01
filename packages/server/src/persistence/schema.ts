@@ -2,6 +2,7 @@
 // เลขรุ่นเก็บใน PRAGMA user_version เพิ่มรุ่นใหม่ได้โดยต่อท้าย MIGRATIONS เท่านั้น ห้ามแก้รุ่นที่ใช้แล้ว
 import type { DatabaseSync } from "node:sqlite";
 import { ensureGuildRecruitmentSchema } from "../guild/guild-recruitment.ts";
+import { ensureFashionSchema } from "./fashion-ledger.ts";
 import { ensureVisitedMaps } from "./visited-maps-seed.ts";
 import { ensureMailboxSchema } from "./mailbox-ledger.ts";
 import { ensureMarketSchema } from "./market-ledger.ts";
@@ -523,6 +524,7 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       FROM guilds g WHERE NOT EXISTS (SELECT 1 FROM guild_points p WHERE p.guild_id=g.id);`);
     // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
     ensureGuildRecruitmentSchema(db);
+    ensureFashionSchema(db);
     ensureVisitedMaps(db);
   }
 }

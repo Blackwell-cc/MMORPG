@@ -91,6 +91,7 @@ export interface PlayerView {
    * ฝั่ง Colyseus เป็น MapSchema<string> (get / forEach / onAdd / onRemove) · ไม่มีช่อง = เซิร์ฟเวอร์รุ่นก่อน หรือโหมดจำลองที่ยังไม่เติม
    */
   gear?: GearView;
+  fashion?: string;
   forgeLevels?: { get(slot: EquipSlot): number | undefined };
 }
 
