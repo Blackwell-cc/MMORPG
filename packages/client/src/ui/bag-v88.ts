@@ -1623,7 +1623,7 @@ export class V88Windows {
     setWallet(ui.wallet, "bag", this.wallet === undefined ? "—" : formatCount(this.wallet));
     const used = v88UsedSlots(this.bag);
     const load = bagLoad(this.bag);
-    ui.capacity.textContent = `${used}/${this.maxSlots} ช่อง · ${TH.v88.load(loadText(load))}`;
+    ui.capacity.textContent = `${used}/${this.maxSlots} ช่อง · ${loadText(load)}`;
     ui.capacity.dataset.load = loadTone(load);
     for (const c of V88_CATEGORIES) {
       const b = ui.cats[c];

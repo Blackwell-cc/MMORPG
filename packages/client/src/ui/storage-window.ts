@@ -397,7 +397,19 @@ export class StorageWindow {
     this.accountGate.hidden=!gate;
     s.tools.hidden=s.wrap.hidden=s.actions.hidden=!!gate;
     if(gate) {
-      if(personalLocked){this.accountGate.replaceChildren();el("h2","",this.accountGate).textContent="คลังตัวละคร";el("p","",this.accountGate).textContent="ปลดล็อกเมื่อ Base Lv.10 หลังเปลี่ยนอาชีพ แล้วคุยกับเรน รับใบขยายคลัง +5 ช่อง 1 ใบ";}
+      if(personalLocked){
+        const box=this.accountGate, account=view.storage.account;box.replaceChildren();
+        const icon=el("i","sta-hud sta-vault-lock",box);icon.style.backgroundPosition=`${(ICON.chest%5)*25}% ${Math.floor(ICON.chest/5)*25}%`;
+        el("h2","",box).textContent="คลังตัวละคร";
+        el("strong","sta-vault-status",box).textContent="ยังไม่ปลดล็อก";
+        const rows=el("div","sta-gate-rows",box);
+        const row=(title:string,value:string,done:boolean)=>{const r=el("div",done?"complete":"",rows);el("span","",r).textContent=title;el("b","",r).textContent=value;};
+        row("Base Lv.10",`${account?.level??0} / 10`,(account?.level??0)>=10);
+        const changed=!!account&&account.role!=="novice"&&account.role!=="hunter-trainee";
+        row("เปลี่ยนอาชีพ",changed?"สำเร็จแล้ว":"ยังไม่เปลี่ยนอาชีพ",changed);
+        row("คุยกับเรน","รอทำภารกิจ",false);
+        el("p","",box).textContent="ทำภารกิจสำเร็จ รับใบขยายคลัง +5 ช่อง 1 ใบทางจดหมาย";
+      }
       else this.renderGate(view);
     }
     const usedStore = usedStorageSlots(view.storage);
@@ -416,7 +428,7 @@ export class StorageWindow {
       parts.label.classList.toggle("warn", !!say?.warn);
     }
     s.all.disabled = this.busy || (this.preview("withdraw")?.move ?? 0) === 0;
-    b.all.disabled = this.busy || (this.preview("deposit")?.move ?? 0) === 0;
+    b.all.disabled = this.busy || personalLocked || !!gate || (this.preview("deposit")?.move ?? 0) === 0;
     if (this.busy) this.hideConfirm();
 
     const oldCells = storageGridCells(view.storage, s.filter, itemName);
@@ -437,7 +449,7 @@ export class StorageWindow {
     this.fill(b.grid, gridCellCount(lines.length), (slot, i) => {
       const l = lines[i];
       this.paint(slot, l ? { ...l, key: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, name: l.name, level: l.forgeLevel, locked: l.locked === true } : undefined);
-      const reason=shared&&!gate&&l?accountItemReason(view.storage.account,l.itemTypeId??"","deposit"):undefined;
+      const reason=personalLocked&&l?"personal-locked":shared&&!gate&&l?accountItemReason(view.storage.account,l.itemTypeId??"","deposit"):undefined;
       this.markRestricted(slot,reason);
       if (l) slot.dataset.stack = l.stackId;
       else delete slot.dataset.stack;

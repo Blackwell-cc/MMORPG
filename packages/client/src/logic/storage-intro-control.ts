@@ -1,8 +1,6 @@
 import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
 import { STORAGE_INTRO_LEVEL } from "@upclass/shared/data/capacity.ts";
 import { TALK_RANGE } from "@upclass/shared/data/npcs.ts";
-const STORAGE_INTRO = {npcId:STORAGE_NPC_ID,level:STORAGE_INTRO_LEVEL};
-const TEXT = {title:"รู้จักคลังของเรน",about:"คุยกับเรนเพื่อปลดล็อกคลังส่วนตัวและรับใบขยายคลัง +5 ช่อง 1 ใบทางจดหมาย"};
 import type { MainQuestPoint } from "@upclass/shared/data/main-quests.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import type { QuestGuide, QuestLine } from "../view/renderer.ts";
@@ -11,6 +9,8 @@ import type { JournalEntry } from "./quest-journal.ts";
 import type { TalkAction } from "./quest-offer.ts";
 import { handWords } from "./touch-mode.ts";
 
+const STORAGE_INTRO = {npcId:STORAGE_NPC_ID,level:STORAGE_INTRO_LEVEL};
+const TEXT = {title:"รู้จักคลังของเรน",about:"คุยกับเรนเพื่อปลดล็อกคลังส่วนตัวและรับใบขยายคลัง +5 ช่อง 1 ใบทางจดหมาย"};
 export const STORAGE_INTRO_LINE_ID = "storage-intro";
 
 export interface StorageIntroHost {
@@ -36,7 +36,7 @@ export class StorageIntroControl {
   claimed: boolean | undefined;
   constructor(private readonly host: StorageIntroHost) {}
 
-  /** อ่านเลเวลทุกครั้ง: ถึง 30 เมื่อไรขึ้นทันที */
+  /** แสดงเมื่อเปลี่ยนอาชีพแล้วและ Base Lv.10 ขึ้นไป */
   get open(): boolean {
     const level = this.host.level();
     return this.claimed !== undefined && level !== undefined && level >= STORAGE_INTRO_LEVEL && ["warrior","mage","archer","assassin","cleric"].includes(this.host.job() ?? "") && !this.claimed;
