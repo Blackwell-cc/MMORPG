@@ -13,15 +13,18 @@ import { rollForestQuality } from '@upclass/shared/data/meadow-quality.ts';
 import { dropOdds,rollDrops } from '@upclass/shared/rules/combat.ts';
 import { compileCollision } from '@upclass/shared/rules/collision.ts';
 import { MEADOW_01 } from '@upclass/shared/data/maps.ts';
+import { FIELD_TOTAL } from '@upclass/shared/data/farm-packs.ts';
 import { readFileSync } from 'node:fs';
 
 const plan=JSON.parse(readFileSync(new URL('../../../../coord/windward-drops/plan.json',import.meta.url)));
-test('Wind Rise • native 6 x 3 x 10 and one winning drop',()=>{
+test('Wind Rise • native 6 x 3 profiles share the map evenly and one winning drop',()=>{
   const sites=wildCrowdPlans('wind-rise-01');
-  assert.equal(sites.length,180);
+  // (G6.167) denser map: the total is FIELD_TOTAL, 18 profiles still share it evenly
+  const total=FIELD_TOTAL['wind-rise-01'];
+  assert.equal(sites.length,total);
   for(const [i,m] of WIND_TYPES.entries()){
     const pool=m.drops;
-    assert.equal(sites.filter(s=>s.def.typeId===m.typeId).length,10);
+    assert.ok(Math.abs(sites.filter(s=>s.def.typeId===m.typeId).length-total/18)<=2,m.typeId);
     const odds=dropOdds(pool,m.level);
     let eq=0,base=0;
     for(const d of pool){
