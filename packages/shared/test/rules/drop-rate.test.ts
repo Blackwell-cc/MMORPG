@@ -24,9 +24,9 @@ const types = Object.values(MONSTER_TYPES).filter(t=>!t.boss);
 const sum = (odds: ReadonlyMap<string, number>) => [...odds.values()].reduce((n, p) => n + p, 0);
 /** โอกาสสุดท้ายในตารางของ Codex ก่อนลด: ตารางที่สุ่มแยกแถวเก็บไว้ใน winnerChance · ตารางสุ่มครั้งเดียว chance คือค่านั้นอยู่แล้ว */
 // (G6.103 G6.104) สองแมพใหม่ใส่ winnerChance เป็นโอกาสหลังลดแล้ว โอกาสก่อนลดจึงเป็น chance
-const RING = /^hollow\.(iq|mm|tp)-/;
+const RING = /^hollow\.(sw|iq|mm|tp)-/;
 const ringRows = new Set<DropChance>(types.filter((t) => RING.test(t.typeId)).flatMap((t) => [...t.drops]));
-const ringRow = (row: DropChance) => ringRows.has(row) || /^(iq|mm|tp)-/.test(row.itemTypeId);
+const ringRow = (row: DropChance) => ringRows.has(row) || /^(sw|iq|mm|tp)-/.test(row.itemTypeId);
 const STORM_HERBS = /^hollow\.tp-(coil|jaw|arch)\./;
 const codexFinal = (row: DropChance) => (ringRow(row) ? row.chance : row.winnerChance ?? row.chance);
 /** (G7.14) แหวนอำพันตกแยกจากเพดานอุปกรณ์เหมือนก่อนสวมได้ · ชิ้นอื่นจึงไม่ตกยากขึ้น */
@@ -37,7 +37,7 @@ const gearOdds = (table: readonly DropChance[], level: number | undefined) => [.
 const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (capped(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 244); // G6.105 +18 · G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
+  assert.equal(types.length, 262); // G6.105 +18 · G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
     assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
@@ -195,7 +195,7 @@ const coinsPerKill = (re: RegExp) => {
 };
 test("G6.187 แอ่งจันทร์สะท้อนและที่ราบอัสนีบาต: รายได้ต่อตัวไม่เกินเนินเหมยชายสน 25%", () => {
   const plum = coinsPerKill(/^hollow\.pr-/);
-  for (const re of [/^hollow\.iq-/, /^hollow\.mm-/, /^hollow\.tp-/]) assert.ok(coinsPerKill(re) <= plum * 1.25, `${re} ${coinsPerKill(re).toFixed(1)} เทียบ ${plum.toFixed(1)}`);
+  for (const re of [/^hollow\.sw-/, /^hollow\.iq-/, /^hollow\.mm-/, /^hollow\.tp-/]) assert.ok(coinsPerKill(re) <= plum * 1.25, `${re} ${coinsPerKill(re).toFixed(1)} เทียบ ${plum.toFixed(1)}`);
 });
 test("G6.189 ขดเด้งล่อฟ้า เขี้ยวผาเสี้ยวจันทร์ ทวารกลืนพายุ: ราว 40% ให้ของเหมือนมอนอื่น", () => {
   for (const t of types.filter((t) => STORM_HERBS.test(t.typeId))) assert.ok(sum(dropOdds(t.drops, t.level)) > 0.38, t.typeId);

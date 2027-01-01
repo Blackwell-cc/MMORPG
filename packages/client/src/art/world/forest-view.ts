@@ -90,7 +90,7 @@ export class ForestView extends SlimeView {
   private quarryStart=-Infinity;
   private quarryWind=0;
   startStrike(now:number,elapsed:number,wind:number,id=""){
-    if(this.art.key.startsWith("iq-")){this.quarryStart=now-elapsed;this.quarryWind=wind;}
+    if(/^(sw|iq)-/.test(this.art.key)){this.quarryStart=now-elapsed;this.quarryWind=wind;}
     if(this.art.key==="wr-whale")this.soundAt=now-elapsed+wind;
     this.clock.onAction(id,(now-elapsed)*1000,(now-elapsed+wind)*1000);
   }
@@ -106,7 +106,7 @@ export class ForestView extends SlimeView {
     const calm=calmNow();
     const step=this.moving&&!calm&&!plum?Math.sin(now*15):0;
     const flight=a.key==="longwing-hornet";
-    const quarry=a.key.startsWith("iq-");
+    const quarry=/^(sw|iq)-/.test(a.key);
     const jump=!quarry&&pose==="attack"&&!calm&&!stun&&!plum?Math.sin(Math.PI*u):0;
     const lift=(a.key.startsWith("grove-")||a.key.startsWith("camp-")||a.key.startsWith("mill-")||a.key.startsWith("cave-")||(a.key.startsWith("pr-")||/^(iq|mm|tp|bp)-/.test(a.key))||a.key.startsWith("wr-")||a.key.startsWith("pb-"))&&"lift" in a&&a.lift?a.lift/UNIT+(calm?0:Math.sin(now*5)*2):"lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
     c.save();
@@ -135,6 +135,12 @@ export class ForestView extends SlimeView {
       const t=elapsed/this.quarryWind;
       const flex=Math.sin(Math.PI*t);
       switch(a.key){
+        case "sw-lamp": c.rotate(-.18*flex);break;
+        case "sw-knot": c.scale(1+.09*flex,1-.11*flex);break;
+        case "sw-bell": c.rotate(.29*Math.sin(2*Math.PI*t));break;
+        case "sw-veil": c.rotate(-.32*flex);break;
+        case "sw-anchor": c.rotate(elapsed<.55?-.1:.26*flex);break;
+        case "sw-prow": c.rotate(-.14*flex);c.scale(1,1+.12*flex);break;
         case "iq-turn": c.rotate(.48*flex);break;
         case "iq-cart": c.rotate(elapsed<.4?.15*Math.sin(Math.PI*elapsed/.4):-.09);break;
         case "iq-hook": c.rotate(-.22*flex);break;

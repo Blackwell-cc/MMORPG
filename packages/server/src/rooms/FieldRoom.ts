@@ -403,6 +403,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   private pinched(rt:PlayerRuntime){return this.now<(this.pinchedUntil.get(rt)??0);}
   private readonly monsterRoot=new WeakMap<PlayerRuntime,number>();
   private feetHeld(rt:PlayerRuntime){return this.now<(this.monsterRoot.get(rt)??0);}
+  private readonly knotReady=new WeakMap<PlayerRuntime,number>();
+  private readonly prowPull=new WeakMap<PlayerRuntime,{id:string;until:number}>();
   private readonly hookReady = new WeakMap<PlayerRuntime,number>();
   private readonly grovePush = new WeakMap<PlayerRuntime,{hook?:number;pulse?:boolean;start:number;x:number;y:number;distance:number;ram?:boolean;fin?:boolean}>();
   private readonly monsterSlow = new WeakMap<PlayerRuntime,{until:number;factor:number}>();
@@ -2737,7 +2739,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (b.stun) {
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกินช่วงฟรี: สตันจากท่าสั้นลงตามสัดส่วนเดียวกับดาเมจ (โล่แตกสตันเต็มเหมือนเดิม)
       const resist = rt.growth.noviceProfile ? higherMonsterDamagePct(rt.state.level, m.def.level ?? 1) : 100;
-      m.skillStun(h.at, Math.round((m.def.shield?.stunMs ?? SKILL_STUN_FALLBACK_MS) * resist / 100));
+      m.skillStun(h.at, Math.round((m.def.skillStunMs ?? SKILL_STUN_FALLBACK_MS) * resist / 100));
       hit.stunUntil = m.state.stunUntil;
     }
   }
@@ -3871,11 +3873,18 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    * - ทุบ (มีวงเตือน): โดนเฉพาะผู้เล่นที่ยังอยู่ในวงตอนนี้ (เดินออกทันแล้วไม่โดน · เกณฑ์ข้อ 8)
    * - ชน (ล็อกเป้า): โดนเฉพาะผู้เล่นที่มอนล็อกไว้ ถ้ายังอยู่ในระยะชน (ถอยออกทันแล้วไม่โดน)
    */
-  pullToMaw(sid:string, source:Point, amount:number){
+  pullToMaw(sid:string, source:Point, amount:number, prowAction?:string){
     const rt=this.runtimes.get(sid);
     if(!rt||!this.isHittablePlayer(rt)||this.exits.isFrozen(rt.playerId,this.now))return;
     const p=rt.state,d=distance(p,source);
     if(d>250||d<54||!lineOfSight(this.cfg.sight,source,p))return;
+    if(prowAction){
+      const last=this.prowPull.get(rt);
+      if(last?.id!==prowAction){
+        if(last && last.until>this.now)return;
+        this.prowPull.set(rt,{id:prowAction,until:this.now+4000});
+      }
+    }
     for(let left=Math.min(amount,d-53);left>0;left-=3){
       const step=Math.min(3,left),a=Math.atan2(source.y-p.y,source.x-p.x);
       const x=p.x+step*Math.cos(a),y=p.y+step*Math.sin(a);
@@ -3919,7 +3928,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
-        if(/^(iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
+        if(m.def.codexKey?.startsWith("sw-")){
+          if(!isInArea(area,rt.state.x,rt.state.y,0))continue;
+          if(m.def.codexKey==="sw-bell" && area.shape==="circle" &&
+            (distance(m.state,rt.state)<64)!==(area.radius===64))continue;
+        }
+        if(/^(sw|iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
           const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
           const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
           const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
@@ -3990,6 +4004,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
+    if(sourceKey==="sw-knot" && (this.knotReady.get(rt)??0)<=this.now){
+      this.knotReady.set(rt,this.now+4000);
+      this.monsterSlow.set(rt,{until:this.now+1200,factor:.8});
+    }
     if(sourceKey==="iq-hook" && (this.hookReady.get(rt)??0)<=this.now){
       this.hookReady.set(rt,this.now+3000);
       const angle=Math.atan2(from.y-p.y,from.x-p.x);

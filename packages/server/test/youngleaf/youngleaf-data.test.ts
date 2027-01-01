@@ -1,3 +1,4 @@
+import { withLevelBreak } from "@upclass/shared/data/slime.ts";
 // (G6.3 / G7.21 แชมป์ 15 ธ.ค. 2026) ข้อมูลมอนทุ่งใบอ่อนในเกมต้องตรงกับสมุดมอนของ Codex (data/Monster/<key>.json ส่วน design)
 // ถ้า Codex ปรับ JSON แล้วเทสต์นี้ล้ม ให้แก้ packages/shared/src/data/youngleaf.ts ตาม (ค่าทดลองทั้งหมด)
 import { test } from "node:test";
@@ -95,7 +96,7 @@ test("ชนิดมอนใหม่ 5 ชนิด: เลเวล HP EXP �
   for (const t of YOUNGLEAF_TYPES) {
     const c = codex(t.codexKey!);
     const combat = c.design.combat;
-    assert.equal(MONSTER_TYPES[t.typeId], t);
+    assert.deepEqual(MONSTER_TYPES[t.typeId], withLevelBreak(t));
     assert.equal(t.name, c.name);
     assert.deepEqual([t.level, t.maxHp, t.exp, t.chaseSpeed], [c.design.level, combat.maxHp, combat.exp, combat.chaseSpeed], t.typeId);
     assert.deepEqual(t.shield, combat.shield, t.typeId);

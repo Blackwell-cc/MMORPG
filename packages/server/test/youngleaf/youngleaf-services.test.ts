@@ -1,3 +1,4 @@
+import { withLevelBreak } from "@upclass/shared/data/slime.ts";
 // (G6.3 / G7.21 / G18.10 แชมป์ 15 ธ.ค. 2026) จุดเกิดมอนทุ่งใบอ่อนบนผังจริง · ตารางวางของดรอป · ของใหม่เก็บ ขาย ซื้อคืน บันทึกข้ามการปิดเปิด
 // โหมดทดลองเล่น: ของตั้งต้นครั้งเดียว เซฟแยกไฟล์ โหมดปกติไม่ได้อะไรและสวิตช์ BREAK ยังปิด · ค่าทั้งหมดเป็นค่าทดลอง ยังไม่อนุมัติ
 import { test } from "node:test";
@@ -42,7 +43,7 @@ test("ผังจริง: มอนทุ่งใบอ่อน 15 ตั�
   for (const t of YOUNGLEAF_TYPES) {
     const prefix = t.typeId.split(".")[0];
     assert.deepEqual(
-      plan.filter((p) => p.def === t).map((p) => p.id),
+      plan.filter((p) => p.def === MONSTER_TYPES[t.typeId]).map((p) => p.id),
       [1, 2, 3].map((n) => `${prefix}-${n}`),
       t.typeId,
     );
@@ -225,5 +226,5 @@ test("โหมดทดลอง: เปิดด้วย UPCLASS_PLAYTEST=1 �
 });
 
 test("ชนิดมอนใหม่ทุกตัวอยู่ใน MONSTER_TYPES (ห้องและเครื่องผู้เล่นหาเจอ)", () => {
-  for (const t of YOUNGLEAF_TYPES) assert.equal(MONSTER_TYPES[t.typeId], t);
+  for (const t of YOUNGLEAF_TYPES) assert.deepEqual(MONSTER_TYPES[t.typeId], withLevelBreak(t));
 });

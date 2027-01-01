@@ -295,7 +295,7 @@ test("G3.10 a monster more than 2 levels above a Novice-line character takes les
     const moves = await chain(h.room, h.p, 1, () => ({ kind: "skill", skillId: "novice.push" }));
     const push = h.p.hits.find((x) => x.actionId === moves[0]!.actionId && x.targetKind === "monster" && x.stunUntil);
     assert.ok(push, "push lands and stuns");
-    const stunMs = h.m.def.shield?.stunMs ?? SKILL_STUN_FALLBACK_MS;
+    const stunMs = h.m.def.skillStunMs ?? SKILL_STUN_FALLBACK_MS;
     const out = { basic, pen: h.combat().penetrationPct ?? 0, stun: push.stunUntil! - moves[0]!.resolvesAt, stunMs };
     await server.cleanup();
     return out;

@@ -1,3 +1,4 @@
+import { withLevelBreak } from "@upclass/shared/data/slime.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -21,7 +22,7 @@ test("G6.47 · every spawn of the map (G6.167), 8 profiles and 121 exact approve
  assert.equal(POLLEN_ITEMS.length,36);let rows=0;
  for(const m of catalog.monsters)for(const p of m.profiles){
   const def=POLLEN_TYPES.find(t=>t.codexKey===m.id&&t.level===p.level)!;
-  assert.ok(def);assert.equal(MONSTER_TYPES[def.typeId],def);
+  assert.ok(def);assert.deepEqual(MONSTER_TYPES[def.typeId], withLevelBreak(def));
   const share:number=(plans.filter(q=>q.def.typeId===def.typeId).length/plans.length)/(p.count/approvedTotal);
   assert.ok(share>=0.5&&share<=1.5,`${def.typeId} ${share.toFixed(2)} of its approved share`);
   assert.equal(def.maxHp,p.hp);assert.equal(def.exp,p.exp);assert.deepEqual(def.shield,p.shield);assert.equal(def.element,p.element);

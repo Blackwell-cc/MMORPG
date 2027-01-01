@@ -14,7 +14,7 @@ for(const r of rows){
  const map=data.maps.find(m=>m.id===r.id)
  assert.deepEqual(map.plan,r.plan)
  assert.equal(map.name,r.name)
- if(['live','held','adjust','review'].includes(map.state)) assert.equal(map.species.length,6)
+ if(['live','held','adjust','review','balance'].includes(map.state)) assert.equal(map.species.length,6)
  Object.assign(r,map)
 }
 assert.equal(rows.filter(r=>r.state).length,16)
