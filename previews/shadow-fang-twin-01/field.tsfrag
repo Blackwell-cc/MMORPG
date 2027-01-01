@@ -1,0 +1,96 @@
+private fangSend(rt,extra={}){
+ const g=rt.fangs
+ this.clients.find(c=>c.sessionId===rt.sessionId)?.send('fang.state',{
+   wait:Math.max(0,g.ready-this.now),...extra
+ })
+}
+private fangTurn(client,msg){
+ const rt=this.runtimes.get(client.sessionId)
+ if(!rt?.state.assassinTrial||!msg||typeof msg!=='object')return
+ this.now=this.readClock()
+ const p=rt.state,now=this.now
+ const g=rt.fangs??={ready:0,marks:new Map(),rank:1}
+ const fail=notice=>this.fangSend(rt,{notice})
+ if(msg.type==='sync'||msg.type==='learn'){
+   if(msg.type==='learn'&&(rt.actionEndsAt>now||g.cast))return fail('รอให้จบท่าก่อน')
+   if(msg.type==='learn'||!g.a){
+     if(!F.allowed(msg.a,msg.b)){
+       if(msg.type==='learn')return fail('ตรวจแต้มและเงื่อนไขของเขี้ยวแฝดอสรพิษ')
+       g.a=F.firstPreset;g.b=F.preset
+     }else{g.a=msg.a.slice();g.b=msg.b.slice()}
+     g.rank=g.b[0]
+     if(!g.rank)g.marks.clear()
+     F.ids.forEach((id,i)=>rt.growth.record.skillsLearned[id]=g.a[i])
+     rt.growth.markDirty()
+   }
+   return this.fangSend(rt,{base:g.a,ranks:g.b,learned:msg.type==='learn'})
+ }
+ if(msg.type!=='cast'||!g.a||!g.rank||typeof msg.id!=='string'||!msg.id||msg.id.length>64||!rt.requests.remember(msg.id))return
+ if(!this.fangCan(rt))return fail('ยังไม่พร้อมใช้มีดคู่')
+ if(now<g.ready)return fail('เขี้ยวแฝดอสรพิษยังไม่พร้อม')
+ if(g.cast||rt.actionEndsAt>now&&rt.currentMove!==ASSASSIN_BASIC.moveId)return fail('รอจบท่า')
+ const mp=F.skills[0].cost(g.rank)
+ if(rt.growth.mp<mp)return fail('มานาไม่พอ')
+ const pool=this.fangTargets(rt)
+ const target=pool.find(m=>m.id===msg.target)??F.nearest(pool,p,msg.angle)
+ if(!target)return fail('เข้าใกล้มอนสเตอร์อีกนิด')
+ this.cancelWindup(rt)
+ rt.buffered=null;rt.death.safeUntil=0;rt.comboIndex=null
+ rt.growth.mp-=mp;rt.growth.markDirty()
+ rt.lastAttack=now;rt.currentMove=F.key(0)
+ rt.actionEndsAt=now+F.lock
+ g.ready=now+F.skills[0].cd*1000
+ p.facing=angleTo(p,target.state)
+ const start={x:p.x,y:p.y},angle=p.facing
+ g.cast={start,angle,id:this.newActionId(),target:target.id,at:now+F.biteAt,end:rt.actionEndsAt}
+ this.fangSend(rt,{start,angle,skill:0,mp,rank:g.rank})
+}
+private fangCan(rt){
+ const p=rt.state
+ return !p.disconnected&&p.hp>0&&!this.duels.get(rt)&&!this.isGettingUp(p)&&!this.exits.isFrozen(rt.playerId,this.now)&&!this.pinched(rt)&&p.dashUntil<=this.now&&handsAllowCast(p,p.gear)&&p.gear.get('right-hand')&&p.gear.get('left-hand')
+}
+private fangTargets(rt){
+ const p=rt.state
+ return [...this.targets(rt).values()].filter(m=>m.alive&&!m.shieldedFrom(p)&&
+   distance(p,m.state)<=F.range&&lineOfSight(this.cfg.collision,p,m.state))
+}
+private fangHit(rt,h,m,killed){
+ const g=rt.fangs
+ if(!g.rank||!(h.fang||h.move.moveId===ASSASSIN_BASIC.moveId&&h.hitIndex===2))return
+ const mark=F.addMark(g.marks,m.id,m.spawnSeq,this.now,h.actionId,killed)
+ if(mark)this.fangSend(rt,{impact:{id:m.id,x:m.state.x,y:m.state.y,count:mark.count,skill:!!h.fang,killed}})
+}
+private fangStep(rt,held){
+ const g=rt.fangs
+ if(!g)return false
+ const job=g.cast
+ if(!job&&!g.marks.size)return false
+ if(rt.state.hp<=0||rt.state.disconnected||this.duels.get(rt)){
+   g.marks.clear();g.cast=null;this.fangSend(rt,{cancel:true,reset:true});return false
+ }
+ if(g.marks.size){
+   const targets=this.targets(rt)
+   for(const [id,mark] of g.marks){
+     const m=targets.get(id)
+     if(mark.until<=this.now||!m?.alive||m.spawnSeq!==mark.spawn){
+       g.marks.delete(id);this.fangSend(rt,{remove:id})
+     }
+   }
+ }
+ if(!job)return false
+ if(held||!this.fangCan(rt)||distance(job.start,rt.state)>8){
+   g.cast=null;this.fangSend(rt,{cancel:true});return false
+ }
+ if(!job.spent&&this.now>=job.at){
+   job.spent=true
+   const move=KNIFE_MOVES.get(D.venom.id),cast=new CastProgress(0)
+   const victims=F.cone(this.fangTargets(rt),job)
+   for(const [i,m] of victims.entries()){
+     this.hitMonster(rt,m,{sessionId:rt.sessionId,actionId:job.id,cast,fang:true,at:this.now,move,
+       beat:{...move.beats[0],push:0},angle:angleTo(job.start,m.state),baseDamage:splitCut(F.damage(g.rank),0,1),
+       hitIndex:i,targetId:m.id},1,true)
+   }
+ }
+ if(this.now>=job.end){g.cast=null;return false}
+ return true
+}

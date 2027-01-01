@@ -1,6 +1,6 @@
 # G5.220 · Shadow Fang ผังสกิลคลาส 2
 
-Codex · codex/gale-dancer-07 · previews/shadow-fang-board-01/ · รอเจ้าของตรวจผัง
+Codex · codex/gale-dancer-07 · previews/shadow-fang-board-01/ · เจ้าของรับผังแล้ว
 
 [ผัง](../previews/shadow-fang-board-01/board.png) · [รอยเขี้ยว](../previews/shadow-fang-board-01/scars.png) · [ตัวอย่างคอมโบ](../previews/shadow-fang-board-01/combo.png) · [แผน 30 แต้ม](../previews/shadow-fang-board-01/plan.png)
 
@@ -19,4 +19,4 @@ Codex · codex/gale-dancer-07 · previews/shadow-fang-board-01/ · รอเจ�
 - ปุ่มดูคอมโบมีตัวอย่างเก็บฝูงและล่าบอสให้ลองจัด 30 แต้มจากเต็ม 50 เงื่อนไขท่าใหญ่ใช้วงกตพิษหรือราตรีไร้เสียง Lv.1 พร้อมพันธะงูดำ Lv.5 โลหิตอสรพิษ Lv.3 และลงท่าอื่นรวม 15 แต้ม
 - ตรวจด้วย node previews/shadow-fang-board-01/check.cjs เมื่อมี Playwright และ Chrome ตรวจ 8 ท่า 8 เส้น สองธาตุ เงื่อนไขทั้งสองคลาส ปลดท่าใหญ่ การลดระดับและคืนแต้มสกิลลูก การบันทึก เปิดใหม่ และขอบหน้าต่างจอแนวนอนกับแนวตั้ง
 
-**ยังเปิด** รอรับผังและค่าสกิลก่อนทำท่าในสนาม ตัวเลขเป็นค่าทดลอง ยังไม่มีการแก้ระบบต่อสู้ เซฟ เกมหลัก หรือเบต้า ขั้น 7 ยังแยกจากผังนี้
+**รับผังแล้ว** เริ่มทดลองสกิลแรกใน [G5.221](shadow-fang-twin-01.md) ตัวเลขยังเป็นค่าทดลอง
