@@ -54,6 +54,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "guild_members",
       "guild_offers",
       "guild_points",
+      "guild_profile",
       "guild_recruitment",
       "guilds",
       "item_stacks",

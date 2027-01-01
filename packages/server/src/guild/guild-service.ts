@@ -87,6 +87,7 @@ function online(): Map<string, Online> {
 class Round {
   readonly #guilds = new Map<string, Pick<GuildSnapshot, "guild" | "members" | "quests" | "capacity">>();
   readonly #help = new Map<string, GuildSnapshot["help"]>();
+  readonly #standings = new Map<string, GuildSnapshot["standing"]>();
   readonly #directories = new Map<string, GuildDirectory>();
   #ranking?: GuildSnapshot["ranking"];
   constructor(
@@ -99,9 +100,9 @@ class Round {
     return {
       selfId: s.playerId,
       ...(m ? { ...this.#guild(m.id), quests: this.db.questsFor(s.playerId, this.#guild(m.id).quests) } : { members: [] }),
-      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId), help: this.#helpOf(m.id) } : {}),
+      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId), help: this.#helpOf(m.id), standing: this.#standingOf(m.id) } : {}),
       invites: this.db.invites(s.playerId, this.now),
-      recruitment: this.db.recruitment.view(s.playerId, ranking, () => this.#directory(s)),
+      recruitment: { ...this.db.recruitment.view(s.playerId, ranking, () => this.#directory(s)), ...(!m && ranking && { selfLevel: s.level }) },
       ranking: ranking ? (this.#ranking ??= this.db.ranking()) : [],
     };
   }
@@ -119,6 +120,10 @@ class Round {
   #helpOf(id: string) {
     if (!this.#help.has(id)) this.#help.set(id, this.db.help(id, this.now));
     return this.#help.get(id);
+  }
+  #standingOf(id: string) {
+    if (!this.#standings.has(id)) this.#standings.set(id, this.db.standing(id));
+    return this.#standings.get(id);
   }
   #guild(id: string) {
     let block = this.#guilds.get(id);
@@ -154,6 +159,7 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
     quests: v.quests,
     help: v.help,
     rankPoints: v.ranking.map((g) => g.points),
+    standing: v.standing,
   };
 /**
  * The block without what guildProgress carries (quests, points and the numbers of our own guild).
@@ -330,7 +336,7 @@ export function handleGuildAction(
         sendBlock(s, new Round(db, all, now), true);
         return;
       case "apply":
-        result = db.recruitment.apply(id, msg.guildId, msg.message, now);
+        result = db.recruitment.apply(id, msg.guildId, msg.message, now, s.level);
         break;
       case "withdrawApplication":
         result = db.recruitment.withdraw(id, msg.guildId);
@@ -389,7 +395,10 @@ export function handleGuildAction(
         result = db.leave(id);
         break;
       case "roles":
-        result = db.roles(id, msg.officerName, msg.memberName);
+        result = { ok: false, reason: "no-permission" }; // (G11.126) a page from before it
+        break;
+      case "profile":
+        result = db.profile(id, msg);
         break;
       case "emblem":
         result = db.emblem(id, msg.emblem);

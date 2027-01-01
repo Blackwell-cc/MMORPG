@@ -326,7 +326,7 @@ test("G11.80 G11.87 every guild command from someone without the right changes n
   w.g.flush();
   const dump = () =>
     w.sql((db) =>
-      ["guilds", "guild_members", "guild_invites", "guild_cards", "guild_level_gifts", "item_stacks"].map((table) =>
+      ["guilds", "guild_members", "guild_invites", "guild_cards", "guild_profile", "guild_recruitment", "guild_level_gifts", "item_stacks"].map((table) =>
         db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all().map((r) => JSON.stringify(r)),
       ),
     );
@@ -345,12 +345,13 @@ test("G11.80 G11.87 every guild command from someone without the right changes n
     { action: "emblem", emblem: "phoenix" },
     { action: "emblem", emblem: "leaf" },
     { action: "roles", officerName: "Captain", memberName: "Hunter" },
+    { action: "profile", description: "ours now", joinNote: "", minLevel: 1, open: false },
     { action: "role", playerId: w.id("mem main"), role: "officer" },
     { action: "transfer", playerId: w.id("mem main") },
     { action: "kick", playerId: w.id("ann main") },
   ];
   for (const who of ["off main", "mem main", "out main"]) for (const m of leaderOnly) refused(who, m, ["no-permission"]);
-  for (const m of leaderOnly.slice(3)) refused("riv main", m, ["no-permission"]);
+  for (const m of leaderOnly.slice(4)) refused("riv main", m, ["no-permission"]);
   refused("mem main", { action: "dropQuest", id: card("hunt") }, ["no-permission"]);
   refused("riv main", { action: "dropQuest", id: card("hunt") }, ["card-gone"]);
   refused("riv main", { action: "takeQuest", id: "2026-12-31:hunt:any:1" }, ["card-gone"]);
@@ -360,11 +361,11 @@ test("G11.80 G11.87 every guild command from someone without the right changes n
 
   const junk: unknown[] = [undefined, null, 0, -1, 1.5, NaN, true, "", " ", "x".repeat(5000), "__proto__", "constructor", "'; DROP TABLE guilds;--", [], ["leaf"], {}, { toString: "x" }];
   t.mock.method(console, "error", (...e: unknown[]) => assert.fail(e.map(String).join(" ")));
-  const actions = ["emblem", "roles", "role", "transfer", "kick", "takeQuest", "dropQuest", "answer", "invite", "create", "nothing", "toString"];
+  const actions = ["emblem", "roles", "profile", "role", "transfer", "kick", "takeQuest", "dropQuest", "answer", "invite", "create", "nothing", "toString"];
   for (const action of actions)
     for (const j of junk) {
       w.rest();
-      const answer = w.act("ann main", { action, emblem: j, officerName: j, memberName: j, playerId: j, role: j, id: j, guildId: j, accept: j, name: j, description: j, color: j });
+      const answer = w.act("ann main", { action, emblem: j, officerName: j, memberName: j, playerId: j, role: j, id: j, guildId: j, accept: j, name: j, description: j, color: j, joinNote: j, minLevel: j, open: j });
       assert.equal(answer?.ok, false, `${action} ${JSON.stringify(j)?.slice(0, 40)}`);
     }
   for (const j of junk) {

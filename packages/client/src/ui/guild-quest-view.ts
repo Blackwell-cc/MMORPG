@@ -251,7 +251,8 @@ export class GuildQuestView {
         );
         const picks = element(extra, "div", "gqv-emblem-picks");
         for (const e of emblems) {
-          const b = element(picks, "button", "gqv-emblem-btn");
+          const pick = element(picks, "div", "gqv-emblem-pick");
+          const b = element(pick, "button", "gqv-emblem-btn");
           b.type = "button";
           b.title = e.name;
           b.setAttribute("aria-label", e.name);
@@ -259,6 +260,8 @@ export class GuildQuestView {
           b.classList.toggle("selected", guild.emblem === e.id);
           this.deps.emblem(b, e.id);
           b.onclick = () => this.deps.send({ action: "emblem", emblem: e.id });
+          if (reached && guild.emblem === e.id) element(pick, "small", "gqv-emblem-worn", "ใช้อยู่");
+          else if (reached && leader) this.wear(pick, "ใช้ตรานี้", e.id);
         }
       } else if (level === GUILD_LEVEL_GIFT.level) {
         const item = element(extra, "button", "gqv-gift");
@@ -280,6 +283,7 @@ export class GuildQuestView {
           "",
           level === 1 ? "เริ่มต้นกิลด์" : "เพิ่มความจุสมาชิก",
         );
+      if (level === 1 && leader && guild.firstEmblem) this.wear(extra, "ใช้ตราเดิม", guild.firstEmblem);
       const state = element(row, "div", "gqv-level-state");
       if (level === GUILD_LEVEL_GIFT.level && reached && !s.levelGiftClaimed) {
         const claim = element(state, "button", "gd-gold", "รับรางวัล");
@@ -299,6 +303,13 @@ export class GuildQuestView {
     }
   }
 
+  /** (G11.126) The only place an emblem is changed after the guild is made. */
+  private wear(host: HTMLElement, label: string, emblem: string): void {
+    const b = element(host, "button", "gd-button gqv-wear", label);
+    b.type = "button";
+    b.onclick = () => this.deps.send({ action: "emblem", emblem });
+  }
+
   private refreshSummary(): void {
     const s = this.snapshot;
     if (!s?.guild) return;
@@ -313,7 +324,7 @@ export class GuildQuestView {
       this.summaryTrack.hidden = true;
       this.summaryCount.hidden = true;
       this.summaryText.textContent =
-        "ตรากิลด์เลือกได้โดยหัวหน้า · คัมภีร์รับได้ครั้งเดียวต่อบัญชี";
+        "หัวหน้ากด “ใช้ตรานี้” เพื่อเปลี่ยนตรา · คัมภีร์รับได้ครั้งเดียวต่อบัญชี";
       return;
     }
     this.ruleTaken.textContent = guildTaken(s.quests?.cards ?? [], this.tab);
