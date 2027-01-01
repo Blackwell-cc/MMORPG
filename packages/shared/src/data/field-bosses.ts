@@ -6,7 +6,8 @@ import { BOAR_COMBAT, BOAR_HOME } from "./furnace-boar.ts";
 import { GUARDIAN_COMBAT, GUARDIAN_HOME, GUARDIAN_LOOT } from "./guardian.ts";
 import { OAK_COMBAT, OAK_LOOT } from "./oakheart.ts";
 import { QUEEN_COMBAT, QUEEN_HOME, QUEEN_LOOT } from "./queen.ts";
-import { BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
+import { DEW_OPEN, DEW_HOME, DEW_COMBAT, DEW_LOOT } from "./dewdrop.ts";
+import { DEW_BOSS, BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
 
 type Spot = { readonly x: number; readonly y: number };
@@ -27,6 +28,10 @@ export interface FieldBossDef {
 /** บอสเล็งคน และให้รางวัลคน ที่ห่างกลางลานไม่เกินนี้ */
 export const BOSS_ARENA = 800;
 
+export const DEW_FIELD: FieldBossDef = {
+  type: DEW_BOSS, mapId:"meadow-01", homes:[DEW_HOME], defense: DEW_COMBAT.defense,
+  loot: DEW_LOOT, body:{rx:69,ry:58,up:55}, fallMs:1100, open:DEW_OPEN,
+};
 export const OAK_FIELD: FieldBossDef = {
   type: OAK_BOSS, mapId: "meadow-01", homes: [{ x: 895, y: 1830 }, { x: 1120, y: 2140 }, { x: 1330, y: 1640 }],
   defense: OAK_COMBAT.defense, loot: OAK_LOOT, body: { rx: 165, ry: 129, up: 121 }, fallMs: 1100, open: true,
@@ -45,7 +50,7 @@ export const BOAR_FIELD: FieldBossDef = {
 };
 
 /** บอสทุ่งทุกตัว รวมตัวที่ยังไม่เปิด (open) */
-export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD];
+export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD];
 const BY_ID = new Map(FIELD_BOSSES.map((b) => [b.type.typeId, b]));
 export const fieldBoss = (typeId: string): FieldBossDef | undefined => BY_ID.get(typeId);
 /** (G12.35 G6.155) จุดนี้อยู่บนตัวบอสไหม · dx dy = เท้าบอส − จุดที่คลิกหรือเล็ง (จอและเซิร์ฟเวอร์ใช้ตัวเดียวกัน) */

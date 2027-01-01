@@ -20,7 +20,9 @@ import { setPlaytest } from "../../src/playtest.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { playtestIdentity } from "../../src/rooms/mage.ts";
-import { calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
+import { DEW_ID, DEW_OPEN, dewBudget } from "@upclass/shared/data/dewdrop.ts";
+import { getPartyService } from "../../src/party/party-service.ts";
+import { dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, sendAndWait, standUp, until, watch } from "./helpers.ts";
 
@@ -31,6 +33,7 @@ afterEach(() => {
   resetFieldRoomConfig();
 });
 const BOSS = {
+  dew: { id: DEW_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: DEW_OPEN, budget: dewBudget },
   oak: { id: OAK_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: true, budget: oakBudget },
   guardian: { id: GUARDIAN_ID, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01.id, open: HOLLOWWOOD_OPEN, budget: guardianBudget },
   queen: { id: QUEEN_ID, room: ROOM_STAIRS, map: FOREST_STAIRS.id, open: QUEEN_OPEN, budget: undefined },
@@ -46,6 +49,7 @@ async function arena(kind: Kind, run: (a: Awaited<ReturnType<typeof build>>) => 
   } finally {
     await server.cleanup();
     await server.shutdown();
+    getPartyService().stop();
     await services.save.close();
   }
 }
@@ -55,7 +59,7 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   setPlaytest(true);
   for (const f of FLAGS) process.env[f] = "1";
   const clock = { t: 1_000_000 };
-  configureFieldRoom({ manualClock: clock, random: () => 0.5, monsterBreak: true, monsterPack: null, arrivalGuardMs: 0, ...(kind === "oak" && { slimeSpawns: [], youngleafSites: [] }) });
+  configureFieldRoom({ manualClock: clock, random: () => 0.5, monsterBreak: true, monsterPack: null, arrivalGuardMs: 0, ...((kind === "oak" || kind === "dew") && { slimeSpawns: [], youngleafSites: [] }) });
   const room = (await server.createRoom(b.room, {})) as unknown as FieldRoom;
   // มอนตัวอื่นในแมพไม่เกี่ยวกับการทดสอบนี้
   room["monsterBrains"].clear();
@@ -75,8 +79,8 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   await sendAndWait(room, healer, C2S.learnSkills, { requestId: newRequestId(), ranks: ranksOfPlan(readyPlan) });
   assert.ok((await learned).ok);
 
-  const calendar = calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
-  assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
+  const calendar = kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
+  if(kind!=="dew")assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(b.id) as OakBrain;
   assert.ok(boss?.alive);

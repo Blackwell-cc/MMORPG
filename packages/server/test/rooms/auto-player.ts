@@ -293,7 +293,7 @@ export async function bossArena(bossDef: FieldBossDef, opt: { seed?: number; oth
   if (opt.others === false) { (room as any).monsterBrains.clear(); (room as any).state.monsters.clear(); }
   const id = bossDef.type.typeId;
   const cal = calendarFor(services, id === "guardian-hollowwood", id === "queen-maple", id === "furnace-boar");
-  cal.defeat(clock.t, room.roomId, () => 0);
+  if(!cal.dewdrop && cal.boss.type.typeId===id)cal.defeat(clock.t, room.roomId, () => 0);
   room.advance(60_010);
   const actions = new Map<string, string>(), cast = (room as any).broadcast.bind(room);
   const a: Arena = {

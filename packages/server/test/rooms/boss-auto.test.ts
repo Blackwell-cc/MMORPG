@@ -46,7 +46,7 @@ test("ทุกแมพที่เปิด: มอนทุกชนิดท
       if (!types.size) continue;
       maps++;
       // บอสที่ห้องนี้เรียกออกมา ต้องอยู่ในทะเบียนของแมพนี้ (และกลับกัน)
-      assert.deepEqual(room.oak ? [room.oak.boss.type.typeId] : [], bossTypesOf(map.id), `${map.id}: บอสของห้องกับทะเบียน`);
+      assert.deepEqual([room.oak, room.mini].filter(Boolean).map(cal => cal.boss.type.typeId), bossTypesOf(map.id), `${map.id}: บอสของห้องกับทะเบียน`);
       const store = { length: 0, key: () => null, getItem: () => null, setItem() {} };
       const { config } = save.loadAuto(store, "x", map.id, [...types], FIRST_MAP.id);
       for (const typeId of types) {
@@ -73,10 +73,12 @@ for (const boss of open) {
         const p = await a.add(buildFor(job, level), "Auto" + job);
         p.start();
         assert.ok(p.auto.active, [...p.log.notes].join(" / "));
+        // A mini-boss can die and leave the room during this sample. Keep its original brain.
+        const opponent=a.boss()!;
         await a.run(40_000);
         const attacks = p.actives.filter((s) => hunt.isHuntSkill(s) && !hunt.isAutoBuff(s));
         const said = JSON.stringify(p.log);
-        assert.ok(p.log.damage > a.boss()!.state.maxHp * 0.02, "ตีบอสเข้า " + said);
+        assert.ok(p.log.damage > opponent.state.maxHp * 0.02, "ตีบอสเข้า " + said);
         assert.ok(attacks.length > 0);
         for (const s of attacks) assert.ok(p.log.atBoss[tree.skillMoveOf(s)], `ไม่ได้ใช้ ${s} ` + said);
         assert.ok(p.log.idleMax < 2_500, "ยืนนิ่ง " + said);

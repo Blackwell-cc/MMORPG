@@ -1,6 +1,7 @@
 import { PLUM_TYPES } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES} from "./pine-monsters.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
+import {DEW_OPEN,DEW_ID,DEW_NAME,DEW_COMBAT,DEW_MOVES} from "./dewdrop.ts";
 import {BOAR_ID,BOAR_NAME,BOAR_COMBAT,BOAR_MOVES} from "./furnace-boar.ts";
 import {QUEEN_ID,QUEEN_MOVES,QUEEN_NAME,QUEEN_COMBAT} from "./queen.ts";
 import { WIND_TYPES } from "./windward-monsters.ts";
@@ -223,7 +224,19 @@ export const BOAR_ATTACKS=BOAR_MOVES.map((m):MoveDef=>({
   cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:"reach" in m?m.reach:"outerRadius" in m?m.outerRadius:m.radius,push:0,hitStopMs:65,lunge:0}],
 }));
+export const DEW_BOSS:MonsterTypeDef={
+  ...OAK_BOSS,typeId:DEW_ID,codexKey:DEW_ID,name:DEW_NAME,element:"water",level:DEW_COMBAT.level,
+  maxHp:DEW_COMBAT.maxHp,bodyRadius:40,exp:420,chaseSpeed:DEW_COMBAT.chaseSpeed,leashRadius:480,
+  shield:{max:DEW_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const DEW_ATTACKS=DEW_MOVES.map((m):MoveDef=>({
+  moveId:"dew."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs+(m.shape==="rect"?DEW_COMBAT.dashMs:0),
+  cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:"reach" in m?m.reach:m.radius,push:0,hitStopMs:65,lunge:0}],
+}));
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
+  ...(DEW_OPEN ? { [DEW_ID]: DEW_BOSS } : {}),
   [BOAR_ID]: BOAR_BOSS,
   ...(QUEEN_OPEN ? { [QUEEN_ID]: QUEEN_BOSS } : {}),
   [OAK_ID]: OAK_BOSS,

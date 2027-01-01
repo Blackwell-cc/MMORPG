@@ -14,7 +14,7 @@ import { bossArena, buildFor, type Arena, type Person } from "./auto-player.ts";
 import { newRequestId } from "./helpers.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const mapOpen = (b: FieldBossDef) => b === OAK_FIELD || (b.type.typeId === "guardian-hollowwood" ? HOLLOWWOOD_OPEN : WEST_OPEN);
+const mapOpen = (b: FieldBossDef) => b.mapId === OAK_FIELD.mapId || (b.type.typeId === "guardian-hollowwood" ? HOLLOWWOOD_OPEN : WEST_OPEN);
 const open = FIELD_BOSSES.filter((b) => b.open && MAP_LAYOUTS[b.mapId] && mapOpen(b));
 const load = (f: string) => import(new URL(`../../../client/src/logic/${f}.ts`, import.meta.url).href) as Promise<any>;
 let hunt: any, tree: any;
