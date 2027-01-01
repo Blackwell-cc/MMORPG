@@ -17,12 +17,16 @@
       if(!p || document.getElementById("arrival")){panel.style.display="none";return;}
       panel.style.display="flex";
       const live=b?.hp>0;
-      const name=trial==="stairs-twinpine"?"กระรอกสนเพลิงสองหาง":trial==="hollow-glasswing"?"แตนหอกปีกแก้ว":"อัศวินใบบัว";
+      const name=trial==="tower-bastion"?"ตุ่นป้อมปราการ":trial==="stairs-twinpine"?"กระรอกสนเพลิงสองหาง":trial==="hollow-glasswing"?"แตนหอกปีกแก้ว":"อัศวินใบบัว";
       arrow.style.display=live && !engaged?"block":"none";
       if(live)arrow.style.transform="rotate("+Math.atan2(b.y-p.y,b.x-p.x)+"rad)";
       label.textContent=!live?(next?"ปราบสำเร็จ · เก็บของดรอปก่อนเริ่มใหม่":"รอบอสปรากฏตัว"):
         p.hp<=0?"ล้มแล้ว · เริ่มใหม่ได้ทันที":!engaged?name+" · คลิกที่ตัวบอสเพื่อโจมตี":
         b.mode==="stunned"?(b.shield===0?"โล่แตก · โจมตีตอนนี้":"ติดสตัน"):
+        b.move==="bastion.breach"?"มุดดินถล่มป้อม · ถอยออกจากวง":
+        b.move==="bastion.tile"?"กระเบื้องถล่ม 1/2 · เดินออกด้านข้าง":
+        b.move==="bastion.salvo"?"กระเบื้องถล่ม 2/2 · หลบอีกครั้ง":
+        b.move==="bastion.rake"?"ตะปบหินผา · หลบข้าง":
         b.move==="twinpine.left"?"สะบัดหาง 1/2 · ออกจากพัดไฟ":
         b.move==="twinpine.right"?"สะบัดหาง 2/2 · หลบกลับอีกด้าน":
         b.move==="twinpine.seed"?"ลูกสน 1/2 · วิ่งออกจากวง":

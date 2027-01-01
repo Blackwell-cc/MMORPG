@@ -7,10 +7,11 @@ import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
+import { BASTION_ID,BASTION_OPEN,BASTION_TRIAL,BASTION_LOOT } from "@upclass/shared/data/bastion.ts";
 import { PINE_OPEN, PINE_ID, PINE_LOOT } from "@upclass/shared/data/twinpine.ts";
 import { rollMiniLoot, WASP_ID, WASP_OPEN, crossOther, rollWaspLoot } from "@upclass/shared/data/glasswing.ts";
 import { DEW_OPEN, DEW_ID, rollDewLoot } from "@upclass/shared/data/dewdrop.ts";
@@ -560,6 +561,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom", (err) => saveFailed(this, "spot", err));
     this.state.mapId = this.fieldLayout.id;
     if(this.state.mapId===WATCHTOWER.id){
+      if(BASTION_TRIAL && this.cfg.towerMiniCalendar?.bastion)this.mini=this.cfg.towerMiniCalendar;
+      else if(BASTION_OPEN && this.cfg.hourlyBoss!==false)this.mini=bastionFor(getServices());
       this.oak=this.cfg.watchtowerCalendar?.boar ? this.cfg.watchtowerCalendar : calendarFor(getServices(),false,false,true);
     }
     if(this.state.mapId===MEADOW_01.id){
@@ -2993,13 +2996,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     for(const {rt} of winners.values()){
       const pid=rt.playerId;
-      const rewardId=(m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
+      const rewardId=(m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level);
-      const won=m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
+      const won=m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
       });
@@ -3889,7 +3892,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const other=attack.move.moveId==="glasswing.cross" && area.shape==="rect"?crossOther(area):undefined;
       for (const [sid, rt] of this.runtimes) {
         // Only active fighters can be hit in field encounters.
-        if(m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
+        if(m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
           // (G6.152) คนที่รักษาเพื่อนที่สู้อยู่ก็เป็นผู้ร่วมสู้
           if(!(m instanceof OakBrain ? m.isFighter(rt.playerId) : m.damageBy.has(rt.playerId)) || !this.isHittablePlayer(rt))continue;
           const sweep=attack.bossSweep;
