@@ -89,6 +89,7 @@ test("G1.36 G1.38 ชื่อทีมงาน = not-allowed และชื�
   for (const name of staff) assert.equal(playerNameProblem(name), "not-allowed", name);
   for (const name of ["ไค", "ไ ค", "มีนา", "มี-นา", "พริม", "โทบี้", "บรอน", "เรน", "ลูน่า", "นาเดีย"]) assert.equal(playerNameProblem(name), "taken", name);
   for (const npc of NPCS) assert.equal(isReservedName(npc.name.replace(" · ", " ")), true, `NPC ใหม่ต้องอยู่ในชื่อสงวน: ${npc.name}`);
+  for (const name of ["ฟ้า", "วิน", "หยก", "ริน"]) assert.equal(playerNameProblem(name), undefined, `${name} เป็นชื่อเล่นทั่วไป ใช้ได้`);
 });
 
 test("G1.36 กุญแจหน้าตา: ชื่อที่มองเหมือนกันได้ค่าเดียวกัน · กุญแจในฐานข้อมูลไม่เปลี่ยน", () => {
