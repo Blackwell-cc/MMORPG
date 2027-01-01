@@ -1,21 +1,28 @@
 {
-  "status": "proposal",
+  "status": "runtime",
   "set": {
     "name": "ราชสีห์เหมันต์",
     "level": 45,
     "tiers": [
       {
-        "count": 2,
+        "count": 4,
         "bonus": {
           "hp": 50,
           "mp": 8
         }
       },
       {
-        "count": 3,
+        "count": 5,
         "bonus": {
           "break": 175,
           "guard": 115
+        }
+      },
+      {
+        "count": 6,
+        "bonus": {
+          "damage": 75,
+          "guard": 35
         }
       }
     ]
@@ -30,7 +37,7 @@
           "index": 5,
           "name": "เศษเกลืออำพัน",
           "pool": "trade",
-          "itemTypeId": "draft-fg-5",
+          "itemTypeId": "fg-loot-5",
           "bp": 4400,
           "price": 30,
           "sell": 13,
@@ -40,7 +47,7 @@
           "index": 11,
           "name": "เปลวเกลือในขวด",
           "pool": "material",
-          "itemTypeId": "draft-fg-11",
+          "itemTypeId": "fg-loot-11",
           "bp": 3900,
           "price": 39,
           "sell": 17,
@@ -51,7 +58,7 @@
           "index": 17,
           "name": "ตราหิมะอำพัน",
           "pool": "collectible",
-          "itemTypeId": "draft-fg-17",
+          "itemTypeId": "fg-loot-17",
           "bp": 300,
           "price": 66,
           "sell": 66,
@@ -61,10 +68,10 @@
       "earring": {
         "id": "acc-frost-salt",
         "name": "ต่างหูผลึกเกลือหนาว",
-        "rate": 0.0001
+        "rate": 0.00005
       },
       "gearRate": 0,
-      "rate": 0.387,
+      "rate": 0.38695,
       "value": 14.1963
     },
     {
@@ -76,7 +83,7 @@
           "index": 6,
           "name": "รากสนหิมะ",
           "pool": "trade",
-          "itemTypeId": "draft-fg-6",
+          "itemTypeId": "fg-loot-6",
           "bp": 4400,
           "price": 32,
           "sell": 14,
@@ -86,7 +93,7 @@
           "index": 12,
           "name": "ด้ายสนพันเงา",
           "pool": "material",
-          "itemTypeId": "draft-fg-12",
+          "itemTypeId": "fg-loot-12",
           "bp": 3900,
           "price": 41,
           "sell": 18,
@@ -97,7 +104,7 @@
           "index": 18,
           "name": "กระดิ่งลูกสน",
           "pool": "collectible",
-          "itemTypeId": "draft-fg-18",
+          "itemTypeId": "fg-loot-18",
           "bp": 300,
           "price": 68,
           "sell": 68,
@@ -107,7 +114,7 @@
           "index": 2,
           "name": "สนับขาผลึกหิมะ",
           "pool": "equipment",
-          "itemTypeId": "draft-fg-2",
+          "itemTypeId": "fg-warrior-2",
           "bp": 6,
           "price": 890,
           "sell": 890,
@@ -129,10 +136,10 @@
       "earring": {
         "id": "acc-frost-salt",
         "name": "ต่างหูผลึกเกลือหนาว",
-        "rate": 0.0001
+        "rate": 0.00005
       },
       "gearRate": 0.0003,
-      "rate": 0.38730000000000003,
+      "rate": 0.38725000000000004,
       "value": 15.237100000000002
     },
     {
@@ -144,7 +151,7 @@
           "index": 7,
           "name": "สะเก็ดเกลียวคลื่น",
           "pool": "trade",
-          "itemTypeId": "draft-fg-7",
+          "itemTypeId": "fg-loot-7",
           "bp": 4400,
           "price": 32,
           "sell": 14,
@@ -154,7 +161,7 @@
           "index": 13,
           "name": "แก่นหยาดน้ำค้าง",
           "pool": "material",
-          "itemTypeId": "draft-fg-13",
+          "itemTypeId": "fg-loot-13",
           "bp": 3900,
           "price": 44,
           "sell": 19,
@@ -165,7 +172,7 @@
           "index": 18,
           "name": "กระดิ่งลูกสน",
           "pool": "collectible",
-          "itemTypeId": "draft-fg-18",
+          "itemTypeId": "fg-loot-18",
           "bp": 300,
           "price": 68,
           "sell": 68,
@@ -175,7 +182,7 @@
           "index": 0,
           "name": "หมวกแผงคอเกล็ดน้ำแข็ง",
           "pool": "equipment",
-          "itemTypeId": "draft-fg-0",
+          "itemTypeId": "fg-warrior-0",
           "bp": 6,
           "price": 850,
           "sell": 850,
@@ -196,10 +203,10 @@
       "earring": {
         "id": "acc-frost-salt",
         "name": "ต่างหูผลึกเกลือหนาว",
-        "rate": 0.0001
+        "rate": 0.00005
       },
       "gearRate": 0.0003,
-      "rate": 0.38730000000000003,
+      "rate": 0.38725000000000004,
       "value": 15.728200000000003
     },
     {
@@ -211,7 +218,7 @@
           "index": 8,
           "name": "ผลึกเกลือกุหลาบ",
           "pool": "trade",
-          "itemTypeId": "draft-fg-8",
+          "itemTypeId": "fg-loot-8",
           "bp": 4400,
           "price": 35,
           "sell": 15,
@@ -221,7 +228,7 @@
           "index": 14,
           "name": "ผงเกลือกลีบชาด",
           "pool": "material",
-          "itemTypeId": "draft-fg-14",
+          "itemTypeId": "fg-loot-14",
           "bp": 3900,
           "price": 44,
           "sell": 19,
@@ -232,7 +239,7 @@
           "index": 18,
           "name": "กระดิ่งลูกสน",
           "pool": "collectible",
-          "itemTypeId": "draft-fg-18",
+          "itemTypeId": "fg-loot-18",
           "bp": 300,
           "price": 68,
           "sell": 68,
@@ -242,7 +249,7 @@
           "index": 4,
           "name": "โล่ราชสีห์เหมันต์",
           "pool": "equipment",
-          "itemTypeId": "draft-fg-4",
+          "itemTypeId": "fg-warrior-4",
           "bp": 7.2,
           "price": 1070,
           "sell": 1070,
@@ -263,10 +270,10 @@
       "earring": {
         "id": "acc-frost-salt",
         "name": "ต่างหูผลึกเกลือหนาว",
-        "rate": 0.0001
+        "rate": 0.00005
       },
       "gearRate": 0.00036,
-      "rate": 0.38736000000000004,
+      "rate": 0.38731000000000004,
       "value": 16.426000000000002
     },
     {
@@ -278,7 +285,7 @@
           "index": 9,
           "name": "เศษระฆังสัมฤทธิ์",
           "pool": "trade",
-          "itemTypeId": "draft-fg-9",
+          "itemTypeId": "fg-loot-9",
           "bp": 4400,
           "price": 35,
           "sell": 15,
@@ -288,7 +295,7 @@
           "index": 15,
           "name": "ลูกตุ้มระฆังหนาว",
           "pool": "material",
-          "itemTypeId": "draft-fg-15",
+          "itemTypeId": "fg-loot-15",
           "bp": 3900,
           "price": 46,
           "sell": 20,
@@ -299,7 +306,7 @@
           "index": 17,
           "name": "ตราหิมะอำพัน",
           "pool": "collectible",
-          "itemTypeId": "draft-fg-17",
+          "itemTypeId": "fg-loot-17",
           "bp": 300,
           "price": 66,
           "sell": 66,
@@ -309,7 +316,7 @@
           "index": 1,
           "name": "เกราะราชสีห์คู่",
           "pool": "equipment",
-          "itemTypeId": "draft-fg-1",
+          "itemTypeId": "fg-warrior-1",
           "bp": 4.8,
           "price": 1070,
           "sell": 1070,
@@ -330,10 +337,10 @@
       "earring": {
         "id": "acc-frost-salt",
         "name": "ต่างหูผลึกเกลือหนาว",
-        "rate": 0.0001
+        "rate": 0.00005
       },
       "gearRate": 0.00023999999999999998,
-      "rate": 0.38724000000000003,
+      "rate": 0.38719000000000003,
       "value": 16.573
     },
     {
@@ -345,7 +352,7 @@
           "index": 10,
           "name": "เศษหินรอยแยก",
           "pool": "trade",
-          "itemTypeId": "draft-fg-10",
+          "itemTypeId": "fg-loot-10",
           "bp": 4400,
           "price": 37,
           "sell": 16,
@@ -355,7 +362,7 @@
           "index": 16,
           "name": "โลหะแกนสุญญะ",
           "pool": "material",
-          "itemTypeId": "draft-fg-16",
+          "itemTypeId": "fg-loot-16",
           "bp": 3900,
           "price": 48,
           "sell": 21,
@@ -366,7 +373,7 @@
           "index": 17,
           "name": "ตราหิมะอำพัน",
           "pool": "collectible",
-          "itemTypeId": "draft-fg-17",
+          "itemTypeId": "fg-loot-17",
           "bp": 300,
           "price": 66,
           "sell": 66,
@@ -376,7 +383,7 @@
           "index": 19,
           "name": "ลูกแก้วเหมันต์นิรันดร์",
           "pool": "mapRare",
-          "itemTypeId": "draft-fg-19",
+          "itemTypeId": "fg-loot-19",
           "bp": 1,
           "price": 3200,
           "sell": 3200,
@@ -386,7 +393,7 @@
           "index": 3,
           "name": "ดาบเขี้ยวหิมะ",
           "pool": "equipment",
-          "itemTypeId": "draft-fg-3",
+          "itemTypeId": "fg-warrior-3",
           "bp": 4.8,
           "price": 1300,
           "sell": 1300,
@@ -407,10 +414,10 @@
       "earring": {
         "id": "acc-frost-salt",
         "name": "ต่างหูผลึกเกลือหนาว",
-        "rate": 0.0001
+        "rate": 0.00005
       },
       "gearRate": 0.00023999999999999998,
-      "rate": 0.38734,
+      "rate": 0.38729,
       "value": 17.662000000000003
     }
   ]

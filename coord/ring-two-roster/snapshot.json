@@ -1,7 +1,7 @@
 {
   "date": "2 ม.ค. 2570",
-  "release": "6ccbb8686",
-  "branch": "codex/frostglass-gear-51",
+  "release": "312fbebc9",
+  "branch": "codex/frostglass-live",
   "maps": [
     {
       "id": "frostglass-basin-01",
@@ -14,7 +14,7 @@
         "สุสานเรือวิญญาณ",
         "ศาลาม่านเงา"
       ],
-      "state": "balance",
+      "state": "live",
       "species": [
         [
           "ละอองเกลือหลงแสง",
@@ -47,7 +47,7 @@
           51
         ]
       ],
-      "sites": 0
+      "sites": 300
     },
     {
       "id": "embercliff-flats-01",
@@ -103,7 +103,7 @@
       "exits": [
         "หุบสนระฆังเก่า"
       ],
-      "state": "drops",
+      "state": "held",
       "species": [
         [
           "เศษศิลาเขี้ยวทมิฬ",

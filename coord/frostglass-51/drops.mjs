@@ -22,7 +22,8 @@ const gear=[
  ['โล่ราชสีห์เหมันต์',{str:2,vit:7,dex:1},3,7.2]
 ]
 const sum=a=>a.reduce((s,v)=>s+v,0)
-const set={name:'ราชสีห์เหมันต์',level:45,tiers:[{count:2,bonus:{hp:50,mp:8}},{count:3,bonus:{break:175,guard:115}}]}
+import {FROST_SET} from '../../packages/shared/src/data/frostglass-gear.ts'
+const set={name:FROST_SET.name,level:45,tiers:FROST_SET.tiers}
 const names={trade:'ของขาย',material:'วัตถุดิบ',collectible:'ของสะสม',mapRare:'สมบัติแมพ',equipment:'อุปกรณ์'}
 const statText=m=>Object.entries({...m.stats,...m.bonus}).map(([k,v])=>k.toUpperCase()+' +'+v).join(' · ')
 const pct=p=>+(p*100).toFixed(4)+'%'
@@ -30,7 +31,7 @@ const result=mobs.map(({name,profiles},i)=>{
  const lo=profiles[0].level,hi=profiles.at(-1).level
  const list=[]
  const add=(index,name,pool,bp,sell,extra={})=>{
-  const itemTypeId='draft-fg-'+index
+  const itemTypeId=(index<5?'fg-warrior-':'fg-loot-')+index
   list.push({index,name,pool,itemTypeId,bp,price:lootPrice(itemTypeId,pool,sell),sell,...extra})
  }
  add(i+5,trades[i],'trade',4400,[13,14,14,15,15,16][i])
@@ -50,10 +51,10 @@ const result=mobs.map(({name,profiles},i)=>{
  const ear=accessoryOf('acc-frost-salt')
  assert.equal(ear.mapId,'frostglass-basin-01')
  const before=dropOdds(rows.slice(),lo)
- rows.push({itemTypeId:ear.id,chance:.0001,winnerChance:.0001,selection:'spare',pool:'mapRare',min:1,max:1})
+ rows.push({itemTypeId:ear.id,chance:.00005,winnerChance:.00005,selection:'spare',pool:'mapRare',min:1,max:1})
  const odds=dropOdds(rows,lo)
  for(const [id,p] of before)assert.equal(odds.get(id),p)
- assert.equal(odds.get(ear.id),.0001)
+ assert.equal(odds.get(ear.id),.00005)
  for(const {level} of profiles)assert.deepEqual(dropOdds(rows,level),odds)
  for(const m of list)m.rate=odds.get(m.itemTypeId)
  const gearRate=sum(list.filter(m=>m.pool==='equipment').map(m=>m.rate))
@@ -73,17 +74,17 @@ assert.ok(result.every(m=>m.rate>=.38&&m.rate<.41))
 const rows=all.map(m=>[m.source,m.name,names[m.pool],m.role||'',m.slot||'',m.level||'',m.bp,pct(m.rate),m.price,m.use||statText(m)])
 const cols=['มอนสเตอร์','ชื่อ','ประเภท','อาชีพ','ช่อง','Lv. สวม','ก่อนปรับ (ต่อ 10000)','สุทธิ','ขาย','ค่าสเตตัส / เสนอใช้คราฟต์']
 save('drops.csv','\ufeff'+[cols,...rows].map(row=>row.map(x=>'"'+x+'"').join(',')).join('\r\n')+'\r\n')
-save('drops.json',JSON.stringify({status:'proposal',set,result},null,2)+'\n')
+save('drops.json',JSON.stringify({status:'runtime',set,result},null,2)+'\n')
 const md=(h,data)=>[h,h.map(()=>'---'),...data].map(r=>'| '+r.join(' | ')+' |').join('\n')
 save('drops.md',[
- '# G6.105 · แอ่งเกลือเหมันต์ · เสนอไอเทม 20 ชิ้น',
+ '# G6.105 · แอ่งเกลือเหมันต์ · ไอเทมใหม่ 20 ชิ้น และต่างหูจากทะเบียนเดิม',
  '![ไอคอนของดรอป](drops.png)',
  '## ราชสีห์เหมันต์ Lv.45',
- '[ภาพลองสวม](fit/party.png) · เฉพาะ Warrior ทั้ง 5 ชิ้น แยกมือ ดาบและโล่นับเป็นหมวดอาวุธเดียวกัน',
+ '[ภาพลองสวม](fit/party.png) · เฉพาะ Warrior ทั้ง 5 ชิ้น นับดาบกับโล่แยกชิ้น ต่างหูใช้ได้ทุกอาชีพ',
  md(['อาชีพ','อุปกรณ์','สเตตัสฐาน','จาก','เรทสุทธิ','ขาย'],all.slice(0,5).map(x=>[x.role,x.name,statText(x),x.source,pct(x.rate),x.price])),
- 'ครบ 2 หมวด HP +50 และ MP +8 ครบ 3 หมวดเพิ่มความเสียหายต่อเกจโล่ 1.75% และลดความเสียหายที่รับ 1.15% รวมขั้นก่อนหน้า ค่าตีเกจไม่เพิ่มโบนัสระหว่างสตัน ใช้เพดานเดิมของเกม',
- 'เสนอความหายากตาม rollForestQuality ธรรมดา 60% ไม่มีออปชัน ดี 25% สุ่ม 1 หายาก 15% สุ่ม 2 ไม่ซ้ำตามชนิดอุปกรณ์',
- 'ต่างหูผลึกเกลือหนาว Lv.45 (acc-frost-salt) ใช้รายการเดิมจากทะเบียน G7.193 เสนอ 100 ppm หรือ 0.01% จากช่องไม่ตกของทั้ง 6 ตัว แยกจากชุดและไม่นับราคาขายต่างหูในค่าเฉลี่ย ไม่มีการสร้างชิ้นซ้ำ ยังไม่เปิดดรอปจริง\n\n## ของขาย วัตถุดิบและของสะสม',
+ '4 ชิ้น เพิ่ม HP 50 และ MP 8 · 5 ชิ้น เพิ่มความเสียหายต่อเกจโล่ 1.75% และลดความเสียหายที่ได้รับ 1.15% · 6 ชิ้น เพิ่มดาเมจ 0.75% และลดความเสียหายที่ได้รับอีก 0.35%',
+ 'ขาว 59% · เขียว 25% · ฟ้า 11% · ม่วง 3% · ส้ม 2% สุ่มออปชันไม่ซ้ำ 0 / 1 / 2 / 3 / 3 ค่า ตามลำดับ ต่างหูสีส้มได้รับพลังผลึกเกลือคุ้มกายเพิ่ม',
+ 'ต่างหูผลึกเกลือหนาว Lv.45 (acc-frost-salt) ใช้รายการเดิม G7.193 โอกาส 0.005% จากทั้ง 6 ตัว คิดจากส่วนที่ไม่ตกของ',
  md(['ไอเทม','ประเภท','จาก','สุทธิ','ขาย','แนวทางใช้'],all.slice(5).map(x=>[x.name,names[x.pool],x.source,pct(x.rate),x.price,x.use||'—'])),
  '## ต่อการล้มมอนหนึ่งตัว',
  md(['มอน','เลเวล','โอกาสได้ของ','มูลค่าขายเฉลี่ย'],result.map(m=>[m.name,m.lo+'–'+m.hi,pct(m.rate),m.value.toFixed(2)])),
