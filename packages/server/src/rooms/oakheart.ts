@@ -1,7 +1,7 @@
 import {BOAR_COMBAT,BOAR_MOVES,boarBudget} from "@upclass/shared/data/furnace-boar.ts";
-import {DEW_COMBAT, DEW_MOVES, dewBudget} from "@upclass/shared/data/dewdrop.ts";
-import {WASP_MOVES,WASP_COMBAT,waspBudget,crossFirst,crossOther} from "@upclass/shared/data/glasswing.ts";
-import {PINE_COMBAT,PINE_MOVES,pineBudget} from "@upclass/shared/data/twinpine.ts";
+import {DEW_HOME,DEW_COMBAT, DEW_MOVES, dewBudget} from "@upclass/shared/data/dewdrop.ts";
+import {WASP_HOME,WASP_MOVES,WASP_COMBAT,waspBudget,crossFirst,crossOther} from "@upclass/shared/data/glasswing.ts";
+import {PINE_HOME,PINE_COMBAT,PINE_MOVES,pineBudget} from "@upclass/shared/data/twinpine.ts";
 import {PINE_ATTACKS,WASP_ATTACKS,DEW_ATTACKS, BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
 import {QUEEN_COMBAT,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
 import {QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
@@ -20,10 +20,10 @@ import { MonsterBrain, type MonsterHost } from "./monsters.ts";
 const minute = 60000;
 export const clearings = OAK_FIELD.homes;
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
-type Calendar = { next:number; rolls:number; visit?:Visit };
+type Calendar = { next:number; rolls:number; lastSite?:number; visit?:Visit };
 export interface OakStore {
-  read(guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean): Calendar | undefined;
-  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean):void;
+  read(guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -32,24 +32,32 @@ export interface OakStore {
 export class OakCalendar {
   data:Calendar;
   owner?:string;
-  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false,readonly hornet=false) {
+  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false,readonly hornet=false,readonly pine=false) {
+    if(pine && (guardian||boar||queen||dewdrop||hornet))throw Error("Twinpine requires its own calendar");
     if(hornet && (guardian||boar||queen||dewdrop))throw Error("Glasswing requires its own calendar");
     if(dewdrop && (boar||queen||guardian))throw Error("Dewdrop requires its own calendar");
     if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
-    this.data=store?.read(guardian,queen,boar,dewdrop,hornet) ?? {next:0,rolls:0};
+    this.data=store?.read(guardian,queen,boar,dewdrop,hornet,pine) ?? {next:0,rolls:0};
   }
   private persist(value:Calendar){
-    this.store?.write(value,this.guardian,this.queen,this.boar,this.dewdrop,this.hornet);
+    this.store?.write(value,this.guardian,this.queen,this.boar,this.dewdrop,this.hornet,this.pine);
   }
-  get pine():boolean{return false;}
+  get homes():readonly Point[]{return this.boss.homes;}
   get hourly(){return this.pine || this.dewdrop || this.hornet;}
   /** (G12.35) แถวของบอสตัวนี้ในทะเบียนกลาง data/field-bosses.ts */
-  get boss():FieldBossDef{return this.hornet?WASP_FIELD:this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
+  get boss():FieldBossDef{return this.pine?PINE_FIELD:this.hornet?WASP_FIELD:this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
   // One visit per world, from first active room until defeat. Never reroll on a normal kill.
-  tickHourly(now:number){
+  tickHourly(now:number,rng=Math.random,players:Iterable<Point>=[]){
     if(!this.hourly || this.data.visit || this.data.next>now)return;
-    this.data.visit={id:randomUUID(),site:0,arrives:now,ends:Number.MAX_SAFE_INTEGER,engaged:false};
-    this.persist(this.data);
+    const sites=this.homes;
+    const options=sites.map((_,i)=>i).filter(i=>sites.length===1 || i!==this.data.lastSite);
+    const nearby=Array.from(players);
+    const quiet=options.filter(i=>nearby.every(p=>distance(p,sites[i]!)>BOSS_ARENA));
+    const pool=quiet.length ? quiet : options;
+    const site=pool[Math.floor(rng()*pool.length)]!;
+    const value={...this.data,visit:{id:randomUUID(),site,arrives:now,ends:Number.MAX_SAFE_INTEGER,engaged:false}};
+    this.persist(value);
+    this.data=value;
   }
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
@@ -76,36 +84,39 @@ export class OakCalendar {
     this.persist(this.data);
   }
   finish(now:number){
-    const next={next:now+(this.hornet?WASP_COMBAT.respawnMs:this.dewdrop?DEW_COMBAT.respawnMs:(this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute),rolls:0};
+    const cooldown=this.boss.everyMs ?? (this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute;
+    const next:Calendar={next:now+cooldown,rolls:0};
+    if(this.hourly && this.data.visit)next.lastSite=this.data.visit.site;
     this.persist(next);
     this.data=next;
     delete this.owner;
   }
 }
 // Injected by the local room only. No shared world store or real player rewards.
-export class PinePracticeCalendar extends OakCalendar {
-  constructor(){super();}
-  override get pine(){return true;}
-  override get boss(){return PINE_FIELD;}
-}
-const glasswingWorlds=new WeakMap<object,OakCalendar>();
-export function glasswingFor(services:{oak?:OakStore;save:object}){
-  let world=glasswingWorlds.get(services.save);
-  if(!world){
-    world=new OakCalendar(services.oak,false,false,false,false,true);
-    glasswingWorlds.set(services.save,world);
+export class MiniPracticeCalendar extends OakCalendar {
+  constructor(kind:"pine"|"hornet"|"dew"){
+    super(undefined,false,false,false,kind==="dew",kind==="hornet",kind==="pine");
   }
-  return world;
+  override get homes(){return [this.pine?PINE_HOME:this.hornet?WASP_HOME:DEW_HOME];}
 }
-const dewWorlds=new WeakMap<object,OakCalendar>();
-export function dewdropFor(services:{oak?:OakStore;save:object}){
-  let world=dewWorlds.get(services.save);
-  if(!world){
-    world=new OakCalendar(services.oak,false,false,false,true);
-    dewWorlds.set(services.save,world);
-  }
-  return world;
+export class PinePracticeCalendar extends MiniPracticeCalendar {
+  constructor(){super("pine");}
 }
+
+function hourlyWorld(kind:"pine"|"hornet"|"dew"){
+  const worlds=new WeakMap<object,OakCalendar>();
+  return (services:{oak?:OakStore;save:object})=>{
+    let world=worlds.get(services.save);
+    if(!world){
+      world=new OakCalendar(services.oak,false,false,false,kind==="dew",kind==="hornet",kind==="pine");
+      worlds.set(services.save,world);
+    }
+    return world;
+  };
+}
+export const twinpineFor=hourlyWorld("pine");
+export const glasswingFor=hourlyWorld("hornet");
+export const dewdropFor=hourlyWorld("dew");
 const towerWorlds=new WeakMap<object,OakCalendar>();
 const stairsWorlds=new WeakMap<object,OakCalendar>();
 const meadowWorlds=new WeakMap<object,OakCalendar>(), hollowWorlds=new WeakMap<object,OakCalendar>();
@@ -145,7 +156,7 @@ export class OakBrain extends MonsterBrain {
   private actionIndex=0;
   private openedAt?:number;
   constructor(private host:MonsterHost, readonly calendar:OakCalendar, readonly visit:Visit){
-    const p=calendar.boss.homes[visit.site]!;
+    const p=calendar.homes[visit.site]!;
     const def=calendar.boss.type;
     super(def.typeId,def,nearestFree(host.collision,p.x,p.y,def.bodyRadius),host,null,undefined,true);
   }

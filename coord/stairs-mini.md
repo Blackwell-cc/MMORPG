@@ -21,4 +21,4 @@ Codex · codex/stairs-mini-a · G6.177 เจ้าของเลือก [A](
 
 `node --import tsx --test --test-concurrency=2 packages/server/test/rooms/twinpine.test.ts packages/server/test/rooms/glasswing.test.ts packages/server/test/rooms/dewdrop.test.ts packages/server/test/rooms/boss-control.test.ts packages/client/test/auto-boss.test.ts` ผ่าน 38 ข้อ
 
-ยังไม่เปิดในเบต้า รอเจ้าของลองก่อน G6.4 บันทึกปฏิทินแยก ตรวจตำแหน่งกับฝูงเต็มและบอสใหญ่ แล้วต่อ G17.3 ตรวจรวม ห้ามใช้ UPCLASS_TWINPINE_TRIAL ในเบต้า
+เจ้าของรับห้องฝึกแล้ว ดู [G6.192](secret-boss.md) สำหรับเกมจริง เวอร์ชันปัจจุบันใช้ดาเมจก่อนป้องกันสองเท่าของตัวเลขข้างต้นทั้งห้องฝึกและเกม ห้ามใช้ UPCLASS_TWINPINE_TRIAL ในเบต้า

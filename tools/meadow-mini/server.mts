@@ -18,7 +18,7 @@ import {loadEntryGrowth} from "../../packages/server/src/growth/room-growth.ts";
 import {setNoviceMode} from "../../packages/server/src/growth/novice-mode.ts";
 import {configureFieldRoom} from "../../packages/server/src/rooms/config.ts";
 import {applyServerSwitches,serverSwitchesFromEnv} from "../../packages/server/src/server-switches.ts";
-import {OakCalendar,PinePracticeCalendar} from "../../packages/server/src/rooms/oakheart.ts";
+import {MiniPracticeCalendar,PinePracticeCalendar} from "../../packages/server/src/rooms/oakheart.ts";
 const layout=PINE_TRIAL?FOREST_STAIRS:WASP_TRIAL?HOLLOWWOOD_01:MEADOW_01;
 const bossId=PINE_TRIAL?PINE_ID:WASP_TRIAL?WASP_ID:DEW_ID;
 const host="127.0.0.1",port=PINE_TRIAL?2703:WASP_TRIAL?2702:2701,web=port+2700,level=PINE_TRIAL?PINE_COMBAT.level:WASP_TRIAL?WASP_COMBAT.level:DEW_COMBAT.level;
@@ -79,8 +79,8 @@ const game=createServer(saveWorld,{wrapRoom(Base,roomName){
         return {...config,youngleafSites,farmCrowd:false,youngleafMinDistance:630,playerSpawn:origin,playerSpawnJitter:0,stairsMiniCalendar:new PinePracticeCalendar()};
       }
       if(WASP_TRIAL)return {...super.fieldConfig(),playerSpawn:origin,playerSpawnJitter:0,
-        hollowMiniCalendar:new OakCalendar(undefined,false,false,false,false,true)};
-      return {...super.fieldConfig(),meadowMiniCalendar:new OakCalendar(undefined,false,false,false,true)};
+        hollowMiniCalendar:new MiniPracticeCalendar("hornet")};
+      return {...super.fieldConfig(),meadowMiniCalendar:new MiniPracticeCalendar("dew")};
     }
     async onCreate(options:any){
       await Base.prototype.onCreate.call(this,options);

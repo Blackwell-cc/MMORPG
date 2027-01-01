@@ -28,7 +28,7 @@ import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
+import { dewdropFor, glasswingFor, twinpineFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, until, watch } from "./helpers.ts";
 
@@ -276,7 +276,7 @@ export interface Arena {
 }
 
 /** ห้องของบอสตัวนี้ พร้อมบอสยืนอยู่ในลาน · seed = เลขสุ่มเดิมทุกครั้ง */
-export async function bossArena(bossDef: FieldBossDef, opt: { seed?: number; others?: boolean } = {}): Promise<Arena> {
+export async function bossArena(bossDef: FieldBossDef, opt: { seed?: number; others?: boolean; site?: number } = {}): Promise<Arena> {
   setNoviceMode(true);
   const dir = mkdtempSync(path(tmpdir(), "auto-boss-")), file = path(dir, "a.sqlite");
   const services = createDurableServices(file, { sqlite: { checkpointWorker: false } } as never) as any;
@@ -292,6 +292,11 @@ export async function bossArena(bossDef: FieldBossDef, opt: { seed?: number; oth
   performance.now = () => clock.t;
   if (opt.others === false) { (room as any).monsterBrains.clear(); (room as any).state.monsters.clear(); }
   const id = bossDef.type.typeId;
+  if(bossDef.everyMs && opt.site!==undefined){
+    // Pin only the spawn draw. Combat RNG and the real map remain unchanged.
+    const world=[dewdropFor,glasswingFor,twinpineFor].map(f=>f(services)).find(c=>c.boss.type.typeId===id)!;
+    world.tickHourly(clock.t,()=>(opt.site!+.5)/bossDef.homes.length);
+  }
   const cal = calendarFor(services, id === "guardian-hollowwood", id === "queen-maple", id === "furnace-boar");
   if(!cal.dewdrop && cal.boss.type.typeId===id)cal.defeat(clock.t, room.roomId, () => 0);
   room.advance(60_010);

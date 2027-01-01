@@ -1,9 +1,10 @@
-// G6.179 · available only to the opt-in Forest Stairs practice room.
+// G6.192 · Forest Stairs hourly encounter and isolated practice room.
 export const PINE_TRIAL=process.env.UPCLASS_TWINPINE_TRIAL==="1";
+export const PINE_OPEN=PINE_TRIAL || process.env.UPCLASS_STAIRS_MINI!=="0";
 export const PINE_ID="stairs-twinpine";
 export const PINE_HOME={x:1560,y:2020};
 export const PINE_START={x:1840,y:2070};
-export const PINE_COMBAT={level:20,maxHp:32400,maxShield:3600,defense:29,openingMs:12000,chaseSpeed:145};
+export const PINE_COMBAT={respawnMs:3600000,level:20,maxHp:32400,maxShield:3600,defense:29,openingMs:12000,chaseSpeed:145};
 export const PINE_NAME="กระรอกสนเพลิงสองหาง";
 export function pineBudget(fighters:number){
   const scale=1+.15*Math.min(4,Math.max(0,fighters-1));

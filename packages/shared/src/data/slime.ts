@@ -2,7 +2,7 @@ import {RING_TYPES} from "./moon-storm.ts";
 import { PLUM_TYPES } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES} from "./pine-monsters.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
-import {PINE_NAME,PINE_TRIAL,PINE_COMBAT,PINE_MOVES,PINE_ID} from "./twinpine.ts";
+import {PINE_NAME,PINE_OPEN,PINE_COMBAT,PINE_MOVES,PINE_ID} from "./twinpine.ts";
 import {WASP_COMBAT,WASP_MOVES,WASP_ID,WASP_OPEN} from "./glasswing.ts";
 import {DEW_OPEN,DEW_ID,DEW_NAME,DEW_COMBAT,DEW_MOVES} from "./dewdrop.ts";
 import {BOAR_ID,BOAR_NAME,BOAR_COMBAT,BOAR_MOVES} from "./furnace-boar.ts";
@@ -261,7 +261,7 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
-  ...(PINE_TRIAL ? { [PINE_ID]: PINE_BOSS } : {}),
+  ...(PINE_OPEN ? { [PINE_ID]: PINE_BOSS } : {}),
   ...(WASP_OPEN ? { [WASP_ID]: WASP_BOSS } : {}),
   ...(DEW_OPEN ? { [DEW_ID]: DEW_BOSS } : {}),
   [BOAR_ID]: BOAR_BOSS,

@@ -71,6 +71,8 @@ for (const boss of open) {
       const a = await bossArena(boss);
       try {
         const p = await a.add(buildFor(job, level), "Auto" + job);
+        // G6.194 ท่ารากแยกปฐพีอาจล้มผู้เล่นในฮิตเดียว ให้มีช่วงทดสอบกินยาก่อนเข้าปะทะ
+        if(id==="guardian-hollowwood")p.rt().state.hp=Math.round(p.rt().state.maxHp*.4);
         p.start();
         assert.ok(p.auto.active, [...p.log.notes].join(" / "));
         // A mini-boss can die and leave the room during this sample. Keep its original brain.
@@ -120,8 +122,9 @@ for (const boss of open) {
     }
   });
 
-  test(`${id}: Cleric รักษาเพื่อนในปาร์ตี้ระหว่าง AUTO และได้นับเป็นส่วนร่วม`, async () => {
-    const a = await bossArena(boss);
+  for(const site of (boss.everyMs ? boss.homes.map((_,i)=>i) : [0]))
+  test(`${id}: Cleric รักษาเพื่อนในปาร์ตี้ระหว่าง AUTO และได้นับเป็นส่วนร่วม (ลาน ${site+1})`, async () => {
+    const a = await bossArena(boss,{site});
     try {
       const cleric = buildFor("cleric", level);
       cleric.skills = { ...cleric.skills, "cleric.blessing": Math.max(1, cleric.skills["cleric.blessing"] ?? 0) };
@@ -129,7 +132,12 @@ for (const boss of open) {
       await a.party();
       healer.start();
       fighter.start();
-      await a.run(20_000);
+      if(boss.everyMs){
+        // G6.197 เริ่มวัดการฮีลเมื่อทั้งคู่เข้าต่อสู้ ก่อนบอสรองล้มหรือฝ่ายใดเสียชีวิต
+        const ready=()=>fighter.log.damage && healer.log.damage && healer.auto.active && fighter.auto.active;
+        for(let i=0;i<80 && !ready();i++)await a.run(250);
+        assert.ok(ready());
+      }else await a.run(20_000);
       // เพื่อนเลือดต่ำ ไม่มียา: คนรักษาต้องร่ายให้เอง
       a.keepOn = false;
       for (let i = 0; i < 40 && !(healer.log.healsOnFriend && a.boss()!.healedBy.get(healer.playerId)! > 0); i++) {
