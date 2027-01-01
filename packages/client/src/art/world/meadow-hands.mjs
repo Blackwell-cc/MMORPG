@@ -37,11 +37,11 @@ export function makeBow(img, fitted=false){
       const depth=Math.max(35,-(r.string?.x??-35))
       const flex=Math.min(1,(depth-35)/113)
       const tipX=(img.nockX??-34.7)-33.33*flex*(96/144)**2
-      const vy=1-.12*flex
+      const vy=(img.stormLength??1)*(1-.12*flex)
       const age=r.shot-444
       const vibrate=age>=0?6*Math.sin(age*.119)*Math.exp(-age/26):0
       c.beginPath()
-      c.moveTo(tipX,-116*vy);c.lineTo(-depth+vibrate,-24);c.lineTo(tipX,116*vy)
+      c.moveTo(tipX,-116*vy);c.lineTo(-Math.max(depth,-(img.nockX??-35))+vibrate,-24);c.lineTo(tipX,116*vy)
       c.strokeStyle='#351c1a';c.lineWidth=2.35;c.stroke()
       c.strokeStyle='#bf8961';c.lineWidth=.8;c.stroke()
       c.drawImage(flexed(flex),-96,-164*vy,width+36,328*vy)

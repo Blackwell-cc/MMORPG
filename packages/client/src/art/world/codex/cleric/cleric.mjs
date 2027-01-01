@@ -1556,7 +1556,8 @@ function pineSleeve(c,b,part="both"){
    for(const [col,x,w] of [["#36211b",10,33],["#29442b",13,27],["#ffc766",14,5],["#ffc766",36,4]]){c.fillStyle=col;c.fillRect(x,-18,w,36)}
    c.restore();
  }
-function windSleeve(c, b, cut2, lifted=false) {
+
+ function windSleeve(c, b, cut2, lifted=false) {
   if(!lifted)windForearm(c,b,cut2);
   joint(c, b.shoulder, () => {
     c.rotate(-20*RAD);
@@ -1566,7 +1567,53 @@ function windSleeve(c, b, cut2, lifted=false) {
     cut2(552,642,163,179,552,642,163,179);
   }, -90);
 }
-function drawSleeve(c, img, b, k, cut2) {
+function eclipseSleeve(c,b){
+   const s=b.shoulder,e=b.elbow,h=b.hand;
+   function panel(d,col,edge="#39202a",width=2.6){
+     const shape=new Path2D(d); c.fillStyle=col;c.fill(shape);
+     if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke(shape)}
+   }
+   c.save();c.translate(s.x,s.y);c.rotate(Math.atan2(e.y-s.y,e.x-s.x));
+   c.lineJoin="round";c.scale(Math.hypot(e.y-s.y,e.x-s.x)/57,1);
+   panel("M-6 -14 Q4 -24 32 -19 L64 -18 Q77 -4 65 15 L24 21 L4 16 Q-14 12 -6 -14Z","#d8ac89");
+   panel("M-4 -13 Q12 -23 31 -17 L63 -16 L55 9 L26 13 L35 5 L2 9Z","#fff3dc",null);
+   panel("M27 -19 Q22 -2 29 20 L20 18 Q11 3 18 -18Z","#f7b53e","#774125",2);
+   panel("M20 -17 Q17 -7 20 5 L23 2 L23 -17Z","#fffcca",null);
+   panel("M32 -18 L51 -12 L42 -8 L57 -4 L40 -3 L36 -8Z","#f0d7ba",null);
+   c.restore();
+   c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x));
+   c.scale(Math.max(.9,Math.hypot(e.x-h.x,e.y-h.y)/62),1);
+   panel("M9 -24 Q33 -23 60 -17 C69 -15 75 -9 74 1 Q72 14 56 15 Q30 20 12 35 Q4 15 9 -24Z","#ecd2b7");
+   panel("M15 -22 Q42 -21 61 -14 Q67 -12 68 -6 L49 1 L56 1 Q31 12 21 22Z","#fff7df",null);
+   panel("M7 -24 L25 -23 Q24 5 29 24 L12 36 Q4 5 7 -24Z","#53237a");
+   panel("M25 -22 L31 -21 Q27 1 35 20 L28 25 Q21 3 25 -22Z","#fac156","#7b4416",1.7);
+   panel("M6 -24 L12 -24 Q9 6 17 32 L11 37 Q3 5 6 -24Z","#ffe590","#854828",1.8);
+   c.restore();
+ }
+ function stormSleeve(c,b){
+   const s=b.shoulder,e=b.elbow,h=b.hand;
+   function panel(d,col,edge="#39202a",width=2.6){
+     const shape=new Path2D(d); c.fillStyle=col;c.fill(shape);
+     if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke(shape)}
+   }
+   c.save();c.translate(s.x,s.y);c.rotate(Math.atan2(e.y-s.y,e.x-s.x));
+   c.lineJoin="round";c.scale(Math.hypot(e.y-s.y,e.x-s.x)/57,1);
+   panel("M-6 -14 Q4 -24 32 -19 L64 -18 Q77 -4 65 15 L24 21 L4 16 Q-14 12 -6 -14Z","#d8ac89");
+   panel("M-4 -13 Q12 -23 31 -17 L63 -16 L55 9 L26 13 L35 5 L2 9Z","#fff3dc",null);
+   panel("M27 -19 Q22 -2 29 20 L20 18 Q11 3 18 -18Z","#f7b53e","#774125",2);
+   panel("M20 -17 Q17 -7 20 5 L23 2 L23 -17Z","#fffcca",null);
+   panel("M32 -18 L51 -12 L42 -8 L57 -4 L40 -3 L36 -8Z","#f0d7ba",null);
+   c.restore();
+   c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x));
+   c.scale(Math.max(.9,Math.hypot(e.x-h.x,e.y-h.y)/62),1);
+   panel("M9 -24 Q33 -23 60 -17 C69 -15 75 -9 74 1 Q72 14 56 15 Q30 20 12 35 Q4 15 9 -24Z","#ecd2b7");
+   panel("M15 -22 Q42 -21 61 -14 Q67 -12 68 -6 L49 1 L56 1 Q31 12 21 22Z","#fff7df",null);
+   panel("M7 -24 L25 -23 Q24 5 29 24 L12 36 Q4 5 7 -24Z","#097a87");
+   panel("M25 -22 L31 -21 Q27 1 35 20 L28 25 Q21 3 25 -22Z","#fac156","#7b4416",1.7);
+   panel("M6 -24 L12 -24 Q9 6 17 32 L11 37 Q3 5 6 -24Z","#ffe590","#854828",1.8);
+   c.restore();
+ }
+ function drawSleeve(c, img, b, k, cut2) {
   if (k.gloves === "honey") {
     joint(c, b.elbow, () => {
       const { p, g } = brush(c);
@@ -1724,11 +1771,21 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   c.lineCap = c.lineJoin = "round";
   c.drawImage(img.shadow, -171, -34, 355, 69);
   const gear=img.wind;
-  if(gear?.chest)k={...k,body:"fitted",cape:gear.windClericBack?"sun":"none"};
+  if(gear?.eclipseStaff){
+    const a=r.right;
+    r={...r,right:{...a,elbow:{...a.elbow,x:a.elbow.x-10},hand:{...a.hand,x:a.hand.x-22}}};
+  }
+
+  if(gear?.stormStaff){
+    const a=r.right;
+    r={...r,right:{...a,elbow:{...a.elbow,x:a.elbow.x-10},hand:{...a.hand,x:a.hand.x-18}}};
+  }
+  if(gear?.chest)k={...k,body:"fitted",cape:(gear.windClericBack||gear.eclipseMantle||gear.stormMantle)?"sun":"none"};
   gear?.windClericBack?.(c,r);
   if(img.customHead)joint(c,r.neck,()=>img.customHead.back(c));
   else if(gear?.headBack)joint(c,r.neck,()=>gear.headBack(c));
   if (k.cape === "sun") mantle2(c, r, cut2, true, gear?.windClericBack ? 4 : 0);
+  if(gear?.stormMantle||gear?.eclipseMantle)mantle2(c,r,cut2,false,5);
   if (k.body === "dawn") joint(c, r.chest, () => tunic(c, cut2, true));
   if (k.cape === "wine") joint(c, r.chest, () => {
     c.translate(-15, -91);
@@ -1738,6 +1795,8 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   if (k.cape === "moss") cape(c, r);
   if (k.cape === "indigo") cloak(c, r);
   if(gear?.pineCleric)pineSleeve(c,r.left);
+  else if(gear?.stormMantle)stormSleeve(c,r.left);
+  else if(gear?.eclipseMantle)eclipseSleeve(c,r.left);
   else if(gear?.windClericBack)windSleeve(c,r.left,cut2);
   else if(gear?.arm)gear.arm(c,r,"left");else drawArm(c, img, r, k, "left", cut2);
   if (id === "assassin") hold(c, img, r, k, "left", cut2);
@@ -1761,9 +1820,11 @@ function actor(c, img, id, k, r, x, y, scale2, dir, guide2 = false) {
   // When the cast crosses the chest, bring only the forearm in front of the book.
   const lifted=gear?.windClericBack && r.cast && r.right.hand.x>r.chest.x-16;
   if(gear?.pineCleric)pineSleeve(c,r.right,lifted?"upper":"both");
+  else if(gear?.stormMantle)stormSleeve(c,r.right);
+  else if(gear?.eclipseMantle)eclipseSleeve(c,r.right);
   else if(gear?.windClericBack)windSleeve(c,r.right,cut2,lifted);
   else if(gear?.arm)gear.arm(c,r,"right");else drawArm(c, img, r, k, "right", cut2, r.cast ? "upper" : "both");
-  if (k.cape === "sun") mantle2(c, r, cut2, false, gear?.windClericBack ? 4 : 0);
+  if (k.cape === "sun" && !gear?.eclipseMantle){ if(!gear?.stormMantle)mantle2(c, r, cut2, false, gear?.windClericBack ? 4 : 0);else joint(c,r.chest,()=>{const z=brush(c);z.p("M-13 -80 Q-43 -106 -63 -89 L-82 -68 Q-53 -53 -26 -68Z","#ffe3b2","#3e2630",2.8);z.p("M-14 -82 Q-48 -101 -65 -83 L-74 -73 Q-53 -66 -26 -75Z","#fff9ea","#f1b847",2.4)}); }
   else if (k.cape === "wine") joint(c, r.chest, () => detail(c, img, "scarf", 566, 918, 0.335, 0.325));
   else mantle(c, img, r, k.cape);
   if(!gear?.chest)neck(c, r, k);
