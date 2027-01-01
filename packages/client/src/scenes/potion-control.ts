@@ -10,6 +10,7 @@
 import type Phaser from "phaser";
 import type { GrowthSnapshot, InventorySnapshot, ItemStack, RejectedEvent } from "@upclass/shared";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { countOf, useBlock } from "../logic/potion.ts";
@@ -39,6 +40,10 @@ export interface PotionHost {
   inField(): boolean;
   serverNow(): number;
   selfPos(): Vec2 | undefined;
+  /** (G7.175) ใบวาปกลับเมือง: ข้อความเวลาที่ยังต้องรอหลังสู้ (undefined = ใช้ได้) · leftMs = เวลาจากเซิร์ฟเวอร์ */
+  scrollWait?(leftMs?: number): string | undefined;
+  /** (G7.175) ส่งคำขอแล้ว: ผู้เล่นขอออกจากที่นี่ หยุด AUTO และนำทาง */
+  scrollSent?(): void;
 }
 
 type BuyData = { npcId: string; itemTypeId: string; qty: number };
@@ -141,8 +146,37 @@ export class PotionControl {
     return itemTypeId ? this.useItem(itemTypeId) : false;
   }
 
+  /** (G7.175) ใบวาปกลับเมือง: ตรวจสิ่งที่รู้แน่ก่อน เซิร์ฟเวอร์ตัดสินและหักใบ · AUTO ไม่เรียกทางนี้ */
+  private useTownScroll(requestId?: string): boolean {
+    const { link, hud } = this.host;
+    const T = TH.potion.scroll;
+    const repeat = requestId !== undefined && this.pendingUses.has(requestId);
+    if (!repeat) {
+      if (this.pendingUses.find(() => true)) return false;
+      const why = !this.host.inField() ? "in-town"
+        : (link.state?.players?.get(link.sessionId)?.hp ?? 0) <= 0 ? "dead"
+        : countOf([...this.host.bag()], ITEM.townScroll) <= 0 ? "none-left" : undefined;
+      const text = why ? T.reasons[why]! : this.host.scrollWait?.();
+      if (text) {
+        hud.notice(text, "warn");
+        this.useLog.push({ requestId: requestId ?? "", itemTypeId: ITEM.townScroll, ok: false, healed: 0, hpAfter: 0, duplicate: false, blocked: why ?? "in-combat" });
+        return false;
+      }
+    }
+    if (link.status !== "connected") {
+      hud.notice(TH.notConnected, "warn");
+      return false;
+    }
+    const id = requestId ?? this.host.newRequestId();
+    if (!link.sendUseItem?.({ requestId: id, itemTypeId: ITEM.townScroll })) return false;
+    if (!repeat) this.pendingUses.add(id, { itemTypeId: ITEM.townScroll }, performance.now());
+    this.host.scrollSent?.();
+    return true;
+  }
+
   /** ใช้ยา: ตรวจสิ่งที่รู้แน่ก่อน (บอกทันที ไม่ส่ง) แล้วส่งคำขอ · requestId ใส่ได้เพื่อทดสอบส่งซ้ำ */
   useItem(itemTypeId: string, requestId?: string): boolean {
+    if (itemTypeId === ITEM.townScroll) return this.useTownScroll(requestId);
     const { link, hud } = this.host;
     const me = link.state?.players?.get(link.sessionId);
     const repeat = requestId !== undefined && this.pendingUses.has(requestId);
@@ -268,6 +302,13 @@ export class PotionControl {
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
     if (!fresh) return;
     const { hud } = this.host;
+    if (r.itemTypeId === ITEM.townScroll) {
+      const T = TH.potion.scroll;
+      const wait = r.reason === "in-combat" ? this.host.scrollWait?.(r.leftMs) : undefined;
+      if (r.ok) hud.addChat?.({ kind: "system", text: T.used(countOf(r.inventory?.stacks ?? [], ITEM.townScroll)) });
+      else hud.notice(wait ?? (r.reason && T.reasons[r.reason]) ?? T.fail, "warn");
+      return;
+    }
     if (!r.ok) {
       hud.notice((r.reason && TH.potion.useReasons[r.reason]) || TH.potion.useFail, "warn");
       return;
@@ -293,9 +334,11 @@ export class PotionControl {
       if (!QUIET_REJECTS.has(e.reason)) hud.notice(e.reason === "too-far" ? TH.town.tooFar : rejectText(e.reason), "warn");
       return true;
     }
-    if (e.requestId && this.pendingUses.take(e.requestId)) {
+    const use = e.requestId ? this.pendingUses.take(e.requestId) : undefined;
+    if (e.requestId && use) {
+      const texts = use.itemTypeId === ITEM.townScroll ? TH.potion.scroll.reasons : TH.potion.useReasons;
       this.useLog.push({ requestId: e.requestId, ok: false, reason: e.reason, healed: 0, hpAfter: 0, duplicate: false, rejected: true });
-      if (!QUIET_REJECTS.has(e.reason)) hud.notice(TH.potion.useReasons[e.reason] ?? rejectText(e.reason), "warn");
+      if (!QUIET_REJECTS.has(e.reason)) hud.notice(texts[e.reason] ?? rejectText(e.reason), "warn");
       return true;
     }
     return false;

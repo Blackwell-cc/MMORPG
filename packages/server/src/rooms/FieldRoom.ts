@@ -60,6 +60,7 @@ import {
   type PickupResult,
   type PlayerProgress,
   type RejectedEvent,
+  type TransferEvent,
   type RewardEvent,
   type UseItemFailReason,
   type UseItemResult,
@@ -126,6 +127,8 @@ import { admitToMap } from "../world/entry.ts";
 import { linkLayoutFor } from "../world/layouts.ts";
 import { LinkWatcher, placeArrival, readTransferTicket } from "../world/links.ts";
 import { performWarp } from "../world/warp.ts";
+import { performTownScroll, type ScrollBlock } from "../world/town-scroll.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { startsFight, warpCalmLeft } from "@upclass/shared/data/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
 import { recordArrival, sendQuestSnapshot, sendVisitedMaps } from "../world/world-services.ts";
@@ -1271,7 +1274,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     let job = rt.itemUses.get(requestId);
     if (!job) {
       if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
-      const fresh = this.pickupWork.track(rt.playerId, this.decideUse(rt, items, raw as Record<string, unknown>, requestId));
+      const scroll = (raw as { itemTypeId?: unknown }).itemTypeId === ITEM.townScroll;
+      const fresh = this.pickupWork.track(rt.playerId, scroll ? this.decideTownScroll(client, rt, requestId) : this.decideUse(rt, items, raw as Record<string, unknown>, requestId));
       job = fresh;
       rt.itemUses.set(requestId, fresh);
       if (rt.itemUses.size > USE_MEMORY) rt.itemUses.delete(rt.itemUses.keys().next().value!);
@@ -1287,6 +1291,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     } catch (err) {
       console.error("[FieldRoom] ใช้ของไม่สำเร็จ (ระบบบันทึก)", err);
       this.reject(client, requestId, "save-error");
+    } finally {
+      const trip = this.scrollTrips.get(rt.playerId); // (G7.175) หักใบแล้ว ต้องได้ตั๋วแม้อ่านกระเป๋าไม่สำเร็จ
+      if (trip) {
+        this.scrollTrips.delete(rt.playerId);
+        this.holderOf(rt.playerId, client).send(S2C.transfer, trip);
+      }
     }
   }
 
@@ -1337,6 +1347,45 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    * (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ตรวจ "มานาเต็ม" (full-mp) แทน HP เต็ม · เติมที่ growth.mp ไม่เกิน maxMp แล้ว markDirty (ห้องส่ง S2C.growth ท้ายรอบ)
    *   คูลดาวน์กลุ่ม "mp" แยกจากยา HP · บันทึกในตารางเดิม (healed = MP ที่ฟื้น · hp_after = MP หลังใช้) มานาไม่บันทึก ไม่แก้รุ่นไฟล์
    */
+  /** (G7.175) ตั๋วจากใบวาปที่รอส่งหลังผลของคำขอ · playerId → ตั๋ว */
+  private readonly scrollTrips = new Map<string, TransferEvent>();
+
+  /**
+   * (G7.175) ใบวาปกลับเมือง: ผลของคำขอส่งก่อน แล้วค่อยส่งตั๋วย้ายแมพ (หน้าเกมออกจากห้องทันทีที่ได้ตั๋ว)
+   * ส่งซ้ำด้วย requestId เดิม = ผลเดิมจาก itemUses ไม่หักและไม่ออกตั๋วเพิ่ม · หลุดพอดี = onReconnect ส่งตั๋วเดิมซ้ำ
+   */
+  private async decideTownScroll(client: Client, rt: PlayerRuntime, requestId: string): Promise<UseDecision> {
+    const base = { requestId, itemTypeId: ITEM.townScroll, healed: 0, readyAt: 0 };
+    const ledger = getServices().townScroll;
+    if (!ledger) return { ...base, ok: false, reason: "not-usable", hpAfter: rt.state.hp };
+    this.now = this.readClock();
+    const { playerId } = rt;
+    const outcome = await performTownScroll({
+      requestId, playerId, exits: this.exits, now: this.now, ledger,
+      blocked: () => this.townScrollBlock(this.runtimeByPlayerId(playerId) ?? rt),
+      onReturn: () => { if (this.runtimeByPlayerId(playerId)) void this.sendInventory(this.holderOf(playerId, client), playerId); },
+    });
+    const live = this.runtimeByPlayerId(playerId) ?? rt;
+    if (!outcome.ok) {
+      const { reason, leftMs } = outcome;
+      return { ...base, ok: false, reason, hpAfter: live.state.hp, ...(leftMs === undefined ? {} : { leftMs }) };
+    }
+    live.move = { x: 0, y: 0 };
+    live.buffered = null;
+    live.dash.stop(live.state, this.now);
+    this.scrollTrips.set(playerId, outcome.transfer);
+    return { ...base, ok: true, hpAfter: live.state.hp };
+  }
+
+  private townScrollBlock(rt: PlayerRuntime): ScrollBlock | undefined {
+    if (rt.state.hp <= 0 || this.isGettingUp(rt.state)) return { reason: "dead" };
+    const busy = this.party?.busyWith(rt.sessionId);
+    if (busy) return { reason: busy === "duel" ? "duel" : "trading" };
+    if (this.pulls.helping(rt.playerId)) return { reason: "rescuing" };
+    const leftMs = warpCalmLeft(rt.fightAt, this.readClock());
+    return leftMs > 0 ? { reason: "in-combat", leftMs } : undefined;
+  }
+
   private async decideUse(rt: PlayerRuntime, items: ItemService, raw: Record<string, unknown>, requestId: string): Promise<UseDecision> {
     const itemTypeId = typeof raw.itemTypeId === "string" ? raw.itemTypeId.slice(0, 64) : "";
     const fail = (reason: UseItemFailReason, readyAt = 0): UseDecision =>

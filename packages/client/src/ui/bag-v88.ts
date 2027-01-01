@@ -1135,7 +1135,8 @@ export class V88Windows {
     const remake = line.itemTypeId === ITEM.renameCard; // (G1.41)
     const statReset = isStatResetCard(line.itemTypeId);
     const skillReset = isSkillResetCard(line.itemTypeId);
-    const showEquip = statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
+    const scroll = line.itemTypeId === ITEM.townScroll; // (G7.175)
+    const showEquip = scroll || statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     pu.discardBtn.hidden = !!worn || !this.actions?.canDiscard?.() || !canDiscardType(line.itemTypeId ?? "");
     pu.discardBtn.disabled = !!line.locked;
@@ -1143,7 +1144,12 @@ export class V88Windows {
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
     pu.equipNote.hidden = !showEquip;
-    if (remake) {
+    if (scroll) {
+      pu.equipBtn.textContent = TH.potion.scroll.use;
+      pu.equipBtn.disabled = !this.actions?.useTownScroll;
+      pu.equipBtn.title = "";
+      pu.equipNote.textContent = TH.potion.scroll.bound;
+    } else if (remake) {
       pu.equipBtn.textContent = "ใช้การ์ด";
       pu.equipBtn.disabled = !!line.locked || !this.actions?.openRemake;
       pu.equipBtn.title = "";
@@ -1286,7 +1292,8 @@ export class V88Windows {
   private quickEquip(stackId: string): void {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
-    if (isStatResetCard(line.itemTypeId)) {
+    // (G7.175) ใบวาปกลับเมือง: ดับเบิลคลิกเปิดกล่องก่อน กันออกจากที่ล่าเพราะคลิกพลาด
+    if (isStatResetCard(line.itemTypeId) || line.itemTypeId === ITEM.townScroll) {
       this.openDetail(stackId);
       return;
     }
@@ -1328,6 +1335,10 @@ export class V88Windows {
         return;
       }
       if (this.actions.useStatResetCard?.(d.stackId)) this.closeDetail();
+      return;
+    }
+    if (used === ITEM.townScroll) {
+      if (this.actions.useTownScroll?.()) this.closeDetail();
       return;
     }
     if (isSkillResetCard(used) || used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);

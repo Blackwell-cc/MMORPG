@@ -956,8 +956,11 @@ export interface BuyCartResult {
  * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) เหตุที่ใช้ของไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
  * not-usable: ไม่ใช่ของที่กดใช้ได้ · dead: ล้มอยู่ · full-hp: HP เต็มแล้ว · cooldown: ยังไม่พ้นคูลดาวน์ (ดู readyAt) · none-left: ไม่มีของชนิดนี้
  * (ยา MP · ลูกทีม ข 14 ธ.ค.) full-mp: ใช้ยา MP ตอนมานาเต็ม
+ * (G7.175) ใบวาปกลับเมือง ไม่เสียใบทุกเหตุ: in-town อยู่ในเมืองแล้ว · in-combat เพิ่งสู้ (leftMs) · duel · trading · rescuing กำลังช่วยชุบ
+ *   used = requestId นี้หักใบไปแล้วในครั้งก่อน (ไม่หักซ้ำ และไม่พากลับเมืองฟรี)
  */
-export type UseItemFailReason = "not-usable" | "dead" | "full-hp" | "cooldown" | "none-left" | "full-mp";
+export type UseItemFailReason = "not-usable" | "dead" | "full-hp" | "cooldown" | "none-left" | "full-mp"
+  | "in-town" | "in-combat" | "duel" | "trading" | "rescuing" | "used";
 
 /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการใช้ของ · HP จริงอ่านจากสถานะผู้เล่นที่ซิงก์ (hpAfter ใช้แสดงเท่านั้น) */
 export interface UseItemResult {
@@ -978,6 +981,8 @@ export interface UseItemResult {
    */
   mpRestored?: number;
   mpAfter?: number;
+  /** (G7.175) เฉพาะ in-combat: อีกกี่ ms จึงใช้ใบวาปได้ */
+  leftMs?: number;
 }
 
 // ---------- (G3.7 แชมป์ 25 ธ.ค. 2026) ล้มแล้วเลือก ----------

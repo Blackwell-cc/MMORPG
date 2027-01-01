@@ -476,7 +476,18 @@ export interface WarpFee {
   refundCoins?(playerId: string, refundId: string, coins: number): Promise<boolean>;
 }
 
-export interface SaveBackend extends ForgeLedger, WarpFee, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, PickupPruner, CharacterDeleter {
+/** (G7.175) ใบวาปกลับเมือง */
+export interface TownScrollLedger {
+  /**
+   * หัก 1 ใบและจด requestId ในรายการเดียว (ตารางคำขอใช้ของ item_use_requests)
+   * used = requestId นี้เคยจดแล้ว: ไม่หักซ้ำ และห้องต้องไม่ออกเดินทางให้
+   */
+  takeTownScroll(playerId: string, requestId: string): Promise<"taken" | "used" | "none-left">;
+  /** ตั๋วหมดอายุโดยไม่ได้เดินทาง: คืน 1 ใบ ครั้งเดียวต่อตั๋ว (false = คืนไปแล้ว) */
+  returnTownScroll(playerId: string, ticket: string): Promise<boolean>;
+}
+
+export interface SaveBackend extends ForgeLedger, WarpFee, TownScrollLedger, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, PickupPruner, CharacterDeleter {
   readonly guilds: import("../guild/guild-store.ts").GuildStore;
   readonly parties: import("../party/party-store.ts").PartyStore;
   selectMainQuestLane?(input:{playerId:string;lane:string;requestId:string}):Promise<{repeated:boolean}>;
