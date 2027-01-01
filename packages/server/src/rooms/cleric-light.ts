@@ -1,3 +1,4 @@
+import { WINGS,dawnEnabled } from "@upclass/shared/data/cleric-ii.ts";
 import { handleGrowthRequest } from "../growth/room-growth.ts";
 import { elementMultiplier } from "@upclass/shared/rules/elements.ts";
 // Shared field spells for the meadow and each hunting map.
@@ -54,6 +55,11 @@ type Spell = {
   mult: number;
 
   flight?: PierceFlight;
+  echo?: boolean;
+  start?: LightPoint;
+  origin?: LightPoint;
+  hitCredit?: boolean;
+  healCredit?: boolean;
   healed?: boolean;
 
   ally?: PlayerRuntime;
@@ -81,6 +87,19 @@ const targetsAlly = (key: Id) => key === "blessing" || key === "shield";
 const power = (rt: PlayerRuntime) => Math.max(1, seatCombatStats(rt.growth, rt.state.level).matk);
 export function clericField(Base: typeof BaseFieldRoom) {
 return class ClericField extends Base {
+  private readonly sparks = new WeakMap<PlayerRuntime, {points:number; basics:number}>();
+  private spark(rt:PlayerRuntime, event:"hit"|"basic"|"release"|"reset") {
+    if (!dawnEnabled || !rt.growth.clericTrial) return false;
+    const s=this.sparks.get(rt) ?? {points:0,basics:0};
+    this.sparks.set(rt,s);
+    const old=s.points;
+    if (event==="release" && old<WINGS.charge) return false;
+    if (event==="basic" && ++s.basics<3) return false;
+    if (event==="reset" || event==="basic") s.basics=0;
+    s.points=event==="release" || event==="reset"?0:Math.min(WINGS.charge,old+1);
+    if (old!==s.points) this.fx({actor:rt.sessionId,kind:"faith",id:WINGS.id,action:"faith",value:s.points});
+    return event==="release";
+  }
   private readonly spells = new WeakMap<Beat, Spell>();
   private readonly marks = new WeakMap<PlayerRuntime, Map<string, Stamp>>();
   private readonly queue = new WeakMap<PlayerRuntime, Request>();
@@ -119,7 +138,12 @@ return class ClericField extends Base {
     this["hitMonster"] = (rt, m, h, factor = 1, group = false) => {
       const faith =
         full(rt) && h.move.moveId === CLERIC_BASIC.moveId && h.baseDamage === undefined ? rankOf(rt, "faith") : 0;
-      return hit(rt, m, h, factor * (1 + 0.02 * faith), group);
+      const before=m.state.hp+m.state.shield;
+      const result=hit(rt, m, h, factor * (1 + 0.02 * faith), group);
+      if (dawnEnabled && rt.growth.clericTrial && h.move.moveId===CLERIC_BASIC.moveId &&
+          h.baseDamage===undefined && !h.sourceSkillId && before>m.state.hp+m.state.shield)
+        this.spark(rt,"basic");
+      return result;
     };
     const defend = this["defend"].bind(this);
     this["defend"] = (rt, damage, hp) => {
@@ -208,6 +232,7 @@ return class ClericField extends Base {
     if (before !== duel) {
       this.queue.delete(rt);
       this.marks.delete(rt);
+      this.spark(rt,"reset");
       for (const field of this.fields) if (field.caster === rt) this.dropField(field);
       for (const [t, ward] of this.wards) if (t === rt || ward.owner === rt) this.dropWard(t, ward);
     }
@@ -367,6 +392,10 @@ return class ClericField extends Base {
       value,
       [removed, spring && low ? "น้ำพุแห่งชีวิต" : ""].filter(Boolean).join(" · "),
     );
+    if (dawnEnabled && !s.healCredit && life().hp>hp) {
+      s.healCredit=true;
+      this.spark(rt,"hit");
+    }
     this.mercy(rt, t, life().hp - hp);
   }
   // Player ailments are server-owned. No extra debuffs are placed on meadow monsters.
@@ -534,6 +563,7 @@ return class ClericField extends Base {
       const m = this["targets"](rt).get(h.targetId!),
         p = rt.state,
         common = { actor: rt.sessionId, action: h.actionId, id: s.id };
+      const wing=s.key==="wings", path=wing?WINGS.path:SOLAR_PATH;
       if (!s.flight) {
         if (targetsAlly(s.key)) {
           // Re-evaluate the original recipient on release. Never transfer a
@@ -587,16 +617,31 @@ return class ClericField extends Base {
           }
           continue;
         }
-        s.flight = firePierce(p, m.state, this.cfg.sight, h.at, 1, SOLAR_PATH);
+        s.flight = firePierce(p, m.state, this.cfg.sight, h.at, 1, path);
+        s.start=pt(p);
+        s.origin=clericTip(p, m.state, m.def.codexKey, !!p.gear.get("right-hand"));
+        // Freeze the ray on release. An echo is already in flight even if the
+        // original target dies, the player turns or the attack lock changes.
+        if (wing && this.spark(rt,"release")) {
+          const at=h.at+WINGS.echoMs, f=s.flight;
+          const replay={...h,at,hitIndex:1,actionId:h.actionId+":echo",mage:{...h.mage!,
+            shot:{x:f.ray.x,y:f.ray.y,lastAt:at,traveled:0}}};
+          this.spells.set(replay,{...s,echo:true,flight:{...f,releasedAt:at,pierced:new Set()}});
+          this["pendingHits"].push(replay);
+        }
+      }
+      if (s.origin) {
         const { dx, dy, length } = s.flight.ray;
         this.fx({
           ...common,
           kind: "ray",
-          origin: clericTip(p, m.state, m.def.codexKey, !!p.gear.get("right-hand")),
+          origin:s.origin,
+          ...(wing ? {echo:!!s.echo,start:s.start!} : {}),
           dx,
           dy,
           length,
         });
+        delete s.origin;
       }
       const f = s.flight;
       for (const { m: contact } of pierceContacts(
@@ -604,12 +649,12 @@ return class ClericField extends Base {
         this.now,
         this["targets"](rt).values(),
         this.cfg.sight,
-        SOLAR_PATH,
+        path,
       )) {
         f.pierced.add(contact.id);
-        this.strike(rt, contact, h, s, solarPercent(s.rank));
+        this.strike(rt, contact, h, s, wing ? WINGS.damage(s.rank) * (s.echo ? 0.5 : 1) : solarPercent(s.rank));
       }
-      if (f.traveled < f.ray.length && f.pierced.size < SOLAR_PATH.targets) {
+      if (f.traveled < f.ray.length && f.pierced.size < path.targets) {
         h.at = this.now;
         // A released shaft survives cancelling the lock, just like the native bolt.
         h.mage!.shot = {
@@ -649,7 +694,7 @@ return class ClericField extends Base {
   }
   private strike(rt: PlayerRuntime, m: MonsterBrain, h: Beat, s: Spell, base: number) {
     if (!m.alive || m.shieldedFrom(rt.state)) return false;
-    const solar = s.key === "lance",
+    const solar = s.key === "lance" || s.key === "wings",
       light = solar || s.key === "verdict" || s.key === "sun";
     const prior = light && this.active(rt, m),
       combo = prior && (s.key === "verdict" || (s.key === "sun" && h.hitIndex === 2));
@@ -667,6 +712,10 @@ return class ClericField extends Base {
       factor,
     );
     if (before <= m.state.hp + m.state.shield) return false;
+    if (dawnEnabled && !s.echo && !s.hitCredit) {
+      s.hitCredit=true;
+      this.spark(rt,"hit");
+    }
     let stamps = this.marks.get(rt);
     if (!stamps) {
       stamps = new Map();
@@ -678,7 +727,9 @@ return class ClericField extends Base {
     if (combo || !m.alive) stamps.delete(m.id);
     if (combo && seal && !s.healed) {
       s.healed = true;
+      const hp = rt.state.hp;
       this.restore(rt, rt, "seal", (rt.state.maxHp * (seal + 1)) / 200, "ตราลงทัณฑ์");
+      if (rt.state.hp > hp) this.spark(rt, "hit");
     }
     this.fx({
       kind: "strike",

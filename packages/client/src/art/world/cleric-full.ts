@@ -419,7 +419,7 @@ export function clericArt(
   const t = clamp(age / 1000),
     phase = low ? 0.25 : age / 780,
     span = duration(e);
-  if (e.kind === "ray" || e.kind === "end" || e.kind === "slow") return;
+  if (e.kind === "faith" || e.kind === "ray" || e.kind === "end" || e.kind === "slow") return;
   const p = e.kind === "cast" ? actor : e.kind === "aid" || e.kind === "drain" ? (target ?? e.point) : e.point;
   if (!p) return;
   c.save();

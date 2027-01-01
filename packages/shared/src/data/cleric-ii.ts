@@ -19,6 +19,16 @@ const selected = typeof __CLERIC_II_REALM__ !== "undefined" ? __CLERIC_II_REALM_
     ? process.env.UPCLASS_CLERIC_II : undefined;
 export const clericII = selected === "dawn" || selected === "apostate" ? clericPaths[selected] : undefined;
 
+// This experimental skill needs an explicitly enabled local Dawn realm on both ends.
+declare const __DAWN_WINGS__: boolean;
+export const dawnEnabled = clericII?.id === 0 && (typeof __DAWN_WINGS__ !== "undefined"
+  ? __DAWN_WINGS__ : typeof process !== "undefined" && process.env.UPCLASS_DAWN_WINGS === "1");
+export const WINGS = {
+  id: "cleric.wings", name: "ปีกสุริยัน", mp: 18, cooldown: 1300, max: 10, charge: 5, echoMs: 230,
+  path: {speed: 1170, shaft: 64, halfWidth: 109, nose: 18, targets: 7, reach: 720},
+  damage: (rank: number) => Math.round(155 + 105 * (Math.min(10,Math.max(1,rank))-1) / 9),
+} as const;
+
 // Neutral release socket in world pixels. The renderer adds per-frame gait and breath.
 // The hanging lantern rotates around the hook, independently of the staff pitch.
 export function clericIITip(path: typeof clericPaths[keyof typeof clericPaths], aim: number) {

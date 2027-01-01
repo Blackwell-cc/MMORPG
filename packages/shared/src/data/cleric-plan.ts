@@ -1,3 +1,4 @@
+import { dawnEnabled, WINGS } from "./cleric-ii.ts";
 import { mageBonus } from "./mage-541.ts";
 import type { SkillDef } from "./growth.ts";
 // Shared Cleric I ranks, descriptions, gates and local playtest loadout.
@@ -11,7 +12,7 @@ export const paths = [
   { label: "อารักษ์", tone: "#8c4424", ids: ["rupture", "shield", "heart", "temple"] },
 ] as const;
 export const shared = ["faith", "mercy", "bell", "haste"] as const;
-export type Id = (typeof paths)[number]["ids"][number] | (typeof shared)[number];
+export type Id = "wings" | (typeof paths)[number]["ids"][number] | (typeof shared)[number];
 export type Plan = Record<Id, number>;
 const ids = [...paths.flatMap((p) => p.ids), ...shared];
 const elements = ["light", "water", "earth", "shared"] as const;
@@ -26,7 +27,7 @@ function skill(
   effect: string,
   value: (r: number) => string,
 ) {
-  const index = ids.indexOf(id);
+  const index = id === "wings" ? 0 : ids.indexOf(id);
   return {
     id,
     name,
@@ -210,6 +211,7 @@ export const empty = (): Plan => Object.fromEntries(ids.map((id) => [id, 0])) as
 export const budgetAt = (lv: number) =>
   GROWTH.skillPoints.classStart + GROWTH.skillPoints.start + (lv - 1) * GROWTH.skillPoints.perJobLevel;
 export const example: Plan = {
+  wings: 0,
   lance: 6,
   verdict: 5,
   seal: 5,
@@ -241,6 +243,7 @@ export function gates(id: Id, p: Plan) {
     if (id === a || id === b) return [need(base)];
     if (id === end) return [need(a), need(b)];
   }
+  if (id === "wings") return [need("lance")];
   if (id === "faith")
     return [
       one(
@@ -318,6 +321,13 @@ export const firstSlot: Id[] = [
   "tide",
   "temple",
 ];
+if (dawnEnabled) {
+  byId.wings = skill("wings", WINGS.name, "active", WINGS.cooldown/1000, WINGS.mp, "7 เป้าหมาย",
+    "เดินยิงปีกแสงทะลุ 7 ตัว ติดตราแสง 4 วิ ศรัทธาครบ 5 แต้มยิงซ้ำ 50%", r=> WINGS.damage(r)+"% MATK");
+  book.set(WINGS.id, {id:WINGS.id, codexId:"wings",name:WINGS.name,kind:"active",startRank:0,maxRank:WINGS.max,
+    needs:{skillId:SOLAR.id,rank:5},mpCost:WINGS.mp,inGame:true});
+  firstSlot.unshift("wings");
+}
 export const keyOf = (id: string) => id.slice("cleric.".length) as Id;
 export const radius = { sun: 240, tide: 230, temple: 245, heart: 175, stream: 190, rupture: 200 };
 // Keep cleric.bell as the save key for existing characters. Both passives
@@ -336,6 +346,7 @@ export function cooldownMs(key: Id, rank: number) {
 }
 // Milliseconds to release, then follow-through. Haste affects preparation only.
 const cadence: Partial<Record<Id, readonly [number, number]>> = {
+  wings: [350, 410],
   lance: [320, 430],
   verdict: [620, 370],
   sun: [950, 440],

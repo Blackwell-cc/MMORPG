@@ -119,7 +119,7 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
     const after=elapsed-spell.release;
     ms=after<=0 ? rig.launch*elapsed/spell.release
       : rig.launch+(rig.period-rig.launch)*clamp(after/recoveryMs(spell.skill));
-    if(spell.skill!=="lance") aim=0;
+    if(spell.skill!=="lance" && spell.skill!=="wings") aim=0;
   }
   if (art.advanced) {
     const focus=spell ? (c:Ctx, point:Point)=>focusLight(c,spell.skill,point,ms/rig.launch,calm) : undefined;

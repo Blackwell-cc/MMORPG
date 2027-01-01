@@ -1,4 +1,5 @@
 // (G5.128 แชมป์ 30 ธ.ค. 2026) ไฟล์แผ่นไอคอนสกิลของ Mage Assassin Cleric · ช่องไหนเป็นสกิลไหนอยู่ที่ logic/skill-icon.ts
+import { WINGS,dawnEnabled } from "@upclass/shared/data/cleric-ii.ts";
 import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 import clericIcons from "../../../../../previews/cleric-skill-board/icons.png?url";
 import mageIcons from "../world/mage-class1.webp?url";
@@ -9,6 +10,8 @@ const SHEETS: Readonly<Record<SkillSheet, string>> = { mage: mageIcons, assassin
 export type SkillSprite = SheetIcon & { src: string };
 
 export function classSkillSprite(id: string): SkillSprite | undefined {
+  if (import.meta.env?.DEV && dawnEnabled && id===WINGS.id)
+    return {sheet:"cleric",columns:4,rows:4,cell:0,inset:.012,src:"/dawn-skills.png"};
   const icon = sheetIconOf(id);
   return icon && { ...icon, src: SHEETS[icon.sheet] };
 }
