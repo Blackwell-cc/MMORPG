@@ -6,7 +6,7 @@ import {createDurableServices} from '../../packages/server/src/persistence/index
 import {DEFAULT_SAVE_FILE} from '../../packages/server/src/persistence/durable-services.ts'
 import {resolvePlaytestSaveFile,setPlaytest,withPlaytestStart} from '../../packages/server/src/playtest.ts'
 import {applyServerSwitches,serverSwitchesFromEnv} from '../../packages/server/src/server-switches.ts'
-import {CLASS_KITS} from '@upclass/shared/data/items.ts'
+import {CLASS_KITS,ITEM} from '@upclass/shared/data/items.ts'
 import {configureFieldRoom} from '../../packages/server/src/rooms/config.ts'
 import {mageII as profile} from '@upclass/shared/data/mage-ii.ts'
 const style=process.env.UPCLASS_MAGE_II
@@ -20,8 +20,9 @@ setPlaytest(true)
 const switches=serverSwitchesFromEnv()
 if(switches.accounts||switches.noviceEntry)throw Error('Test accounts only')
 applyServerSwitches(switches)
-const vortex=process.env.UPCLASS_MAGE_VORTEX==='1'&&profile.id===1&&port===2823
-const trialName=vortex?'vortex':style
+const complete=process.env.UPCLASS_MAGE_VORTEX==='all'&&profile.id===1&&port===2824
+const vortex=complete||process.env.UPCLASS_MAGE_VORTEX==='1'&&profile.id===1&&port===2823
+const trialName=complete?'complete':vortex?'vortex':style
 const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path('packages/server/data/mage-ii-'+trialName+'.sqlite')},DEFAULT_SAVE_FILE)
 const services=withPlaytestStart(createDurableServices(file))
 // Trial characters don't pass through the Novice class grant. Equip real
@@ -33,6 +34,17 @@ const save=new Proxy(trial,{
       const player=await target.loadOrCreatePlayer(key,name)
       if(!key.startsWith('mage:'))return player
       const {playerId}=player
+      if(complete){
+        // The purchase receipt makes the grant idempotent across joins and map changes.
+        const result=await target.commitBuy({requestId:'ff-mp-300-'+playerId,playerId,npcId:'qa',
+          itemTypeId:ITEM.mpPotionL,qty:300,unitPrice:0,
+          bagRules:{maxBagStacks:200,maxStackQty:9999,stackable:true,maxWeight:5900}})
+        if(typeof result==='string')throw Error('Cannot supply playtest potions: '+result)
+        if(!await services.world.getHotbar?.(playerId)){
+          await services.world.saveHotbar?.(playerId,JSON.stringify({job:'mage',page:0,
+            slots:{6:{kind:'item',id:ITEM.mpPotionL}},starter:[ITEM.mpPotionL]}))
+        }
+      }
       // Skip the Class I appearance picker for a fresh trial. Keep existing names intact.
       if(target.nameChoice && target.chooseName && !(await target.nameChoice(playerId)).chosen){
         const tag=playerId.replace(/[^a-zA-Z0-9]/g,'').slice(-5)
@@ -61,7 +73,7 @@ const game=createServer({...services,save})
 const client=await vite({
  root:path('packages/client'),cacheDir:path('node_modules/.vite-mage-ii-'+trialName),
  define:{__MAGE_II_REALM__:JSON.stringify(style)},
- plugins:[vortex && (await import('./vortex-plugin.mjs')).plugin(path),{name:'mage-ii-local',enforce:'pre',
+ plugins:[vortex && (await import('./vortex-plugin.mjs')).plugin(path,complete),{name:'mage-ii-local',enforce:'pre',
    // Only the two private Vite instances resolve this view. Leave the
    // actual game entry, warmup, protocol and other classes untouched.
    resolveId(source,importer){
