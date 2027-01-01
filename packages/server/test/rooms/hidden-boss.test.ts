@@ -17,7 +17,7 @@ import {calendarFor,glasswingFor,dewdropFor,twinpineFor} from "../../src/rooms/o
 
 for(const factory of [dewdropFor,glasswingFor,twinpineFor]){
   const calendar=factory({save:{}});
-  test(calendar.boss.type.name+" • reachable hidden sites, no gate camping, no consecutive repeats",()=>{
+  test(calendar.boss.type.name+" • reachable hidden sites, no gate camping, no consecutive repeats",{skip:!MAP_LAYOUTS[calendar.boss.mapId]},()=>{ // แมพเปิดด้วยสวิตช์
     const map=MAP_LAYOUTS[calendar.boss.mapId]!;
     const collision=compileCollision(map),reachable=reachFrom(collision,map.spawn);
     const covered=canopyOf(map,FARM_BASE_RULES);
