@@ -1037,6 +1037,7 @@ export class FieldScene extends Phaser.Scene {
       selfPos: () => this.selfPos(),
       posOf: (id) => this.partyMemberPos(id),
       mapName: (id) => mapNameOf(id),
+      selfLevel: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.level : undefined),
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
       profile: (t) => this.social.openProfile(t),
       friends: () => this.social.open(),
