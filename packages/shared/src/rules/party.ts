@@ -5,10 +5,10 @@
 // ขั้นที่ 2 แบ่ง EXP ของมอนให้แต่ละกลุ่มตามสัดส่วนดาเมจ (กติกาเดิมของโลกเปิด คนนอกปาร์ตี้ได้ส่วนของตัวเองเหมือนเดิม)
 // ขั้นที่ 3 ส่วนของปาร์ตี้คูณกองกลาง แล้วแบ่งให้สมาชิกที่มีสิทธิ์ (อยู่ห้องเดียวกันและเชื่อมต่ออยู่) ตามกติกา EXP ของปาร์ตี้
 // ของดรอป: กลุ่มที่ทำดาเมจรวมมากที่สุดได้สิทธิ์ · กลุ่มเดี่ยว = แบบเดิม (คนทำดาเมจมากสุดเก็บก่อน) · ปาร์ตี้ = ตามกติกาของ
-import { byPartySize, PARTY, type PartyExpMode, type PartyLootMode } from "../data/party.ts";
+import { byPartySize, PARTY, partySharePct, type PartyExpMode, type PartyLootMode } from "../data/party.ts";
 import type { DropChance } from "../data/slime.ts";
 import type { DropSpec } from "../services.ts";
-import { rollDrops, splitExpByDamage, type DamageShare } from "./combat.ts";
+import { DROP_BOOST, rollDrops, splitExpByDamage, type DamageShare } from "./combat.ts";
 import type { Rng } from "./random.ts";
 
 /** ข้อมูลปาร์ตี้ของผู้เล่นคนหนึ่ง ณ ตอนมอนตาย (เซิร์ฟเวอร์สร้างให้) */
@@ -18,6 +18,8 @@ export interface KillParty {
   loot: PartyLootMode;
   /** สมาชิกที่มีสิทธิ์รับส่วนแบ่ง (อยู่ห้องนี้และเชื่อมต่ออยู่) เรียงตามลำดับเข้า */
   eligible: readonly string[];
+  /** (G11.117) เลเวลของสมาชิก · ไม่รู้ = ไม่ลดส่วนแบ่ง */
+  levelOf?(playerId: string): number | undefined;
   /**
    * คิวแบ่งของ (แบ่งเท่ากัน): คืนสมาชิกคนถัดไปจาก eligible แล้วเลื่อนคิว · เซิร์ฟเวอร์เก็บตำแหน่งคิวไว้กับปาร์ตี้
    * แยกคิวต่อชนิดของ (key) ไม่อย่างนั้นสองคนที่ฆ่ามอนตารางเดิมซ้ำ คนหนึ่งจะได้เศษเยลลี่ อีกคนได้ดาบทุกครั้ง
@@ -64,11 +66,23 @@ export function splitByWeight(total: number, rows: readonly { playerId: string; 
   return rows.map((r) => ({ playerId: r.playerId, exp: got.get(r.playerId) ?? 0 }));
 }
 
-/** ส่วนของปาร์ตี้ (หลังคูณกองกลาง) แบ่งให้สมาชิกที่มีสิทธิ์ตามกติกา EXP */
+/**
+ * ส่วนของปาร์ตี้ (หลังคูณกองกลาง) แบ่งให้สมาชิกที่มีสิทธิ์ตามกติกา EXP
+ * (G11.117) คิดแยกตามคนที่ตี: ส่วนที่แต่ละคนตีมาแบ่งให้เพื่อนตามเลเวลที่ห่างจากคนนั้น (partySharePct)
+ * ส่วนที่ถูกลดกลับไปเป็นของคนที่ตี จึงไม่มีใครเสีย EXP เพราะมีเพื่อนเลเวลห่างอยู่ด้วย
+ */
 export function splitPartyPortion(amount: number, group: DamageGroup, killerId: string | undefined): { playerId: string; exp: number }[] {
   const party = group.party;
   if (!party || party.eligible.length === 0 || !(amount > 0)) return [];
   const eligible = party.eligible;
+  if (party.levelOf && eligible.length > 1) {
+    const rate = (from: string, to: string): number => {
+      const a = party.levelOf!(from);
+      const b = party.levelOf!(to);
+      return from === to || a === undefined || b === undefined ? 1 : partySharePct(a, b) / 100;
+    };
+    if (eligible.some((from) => eligible.some((to) => rate(from, to) < 1))) return splitByLevelGap(amount, group, party, killerId, rate);
+  }
   const pool = Math.floor(amount * byPartySize(PARTY.exp.poolBonus, eligible.length));
   const dealt = (id: string): number => group.shares.find((s) => s.playerId === id)?.damage ?? 0;
   switch (party.exp) {
@@ -90,6 +104,39 @@ export function splitPartyPortion(amount: number, group: DamageGroup, killerId: 
       // เศษให้คนที่ทำดาเมจมากกว่าก่อน (น้ำหนักเท่ากันทุกคน ลำดับรองตามดาเมจ)
       return splitByWeight(pool, [...eligible].sort((a, b) => dealt(b) - dealt(a)).map((playerId) => ({ playerId, weight: 1 })));
   }
+}
+
+/** (G11.117) แบ่งแบบมีคนเลเวลห่าง: ไล่ทีละคนที่ตี แล้วรวมเป็นยอดต่อคน */
+function splitByLevelGap(amount: number, group: DamageGroup, party: KillParty, killerId: string | undefined, rate: (from: string, to: string) => number): { playerId: string; exp: number }[] {
+  const eligible = party.eligible;
+  const got = new Map(eligible.map((id) => [id, 0]));
+  const add = (id: string, exp: number) => got.set(id, got.get(id)! + exp);
+  const bonus = (members: number) => byPartySize(PARTY.exp.poolBonus, members);
+  const hitters = group.shares.filter((s) => got.has(s.playerId));
+  const dealt = hitters.reduce((sum, s) => sum + s.damage, 0);
+  const best = hitters.reduce<DamageShare | undefined>((top, s) => (!top || s.damage > top.damage ? s : top), undefined)?.playerId;
+  const closer = killerId !== undefined && got.has(killerId) ? killerId : best;
+  for (const { playerId: from, damage } of hitters) {
+    const portion = (amount * damage) / group.damage;
+    const mates = eligible.filter((to) => rate(from, to) > 0);
+    const pool = portion * bonus(mates.length);
+    if (party.exp === "contribution") add(from, pool);
+    else if (party.exp === "killer") {
+      add(closer!, pool * rate(from, closer!));
+      add(from, pool * (1 - rate(from, closer!)));
+    } else {
+      const each = pool / mates.length;
+      for (const to of mates) {
+        add(to, each * rate(from, to));
+        add(from, each * (1 - rate(from, to)));
+      }
+    }
+  }
+  // คนที่ตีแล้วออกจากห้องไป: ส่วนนั้นเป็นของสมาชิกที่ยังอยู่เท่ากัน (แบบเดิม)
+  const left = (amount * (group.damage - dealt)) / group.damage;
+  if (left > 0) for (const to of eligible) add(to, (left * bonus(eligible.length)) / eligible.length);
+  const total = Math.floor([...got.values()].reduce((sum, exp) => sum + exp, 0) + 1e-6);
+  return splitByWeight(total, eligible.map((playerId) => ({ playerId, weight: got.get(playerId)! })));
 }
 
 /**
@@ -126,6 +173,8 @@ export type DropGrant = Omit<DropSpec, "x" | "y">;
 
 export interface KillDropInput {
   boosted?: (playerId: string) => boolean;
+  /** (G11.118) บัฟปาร์ตี้: โอกาสดรอปเพิ่มกี่เปอร์เซ็นต์ของคนนี้ */
+  bonusPct?: (playerId: string) => number;
   /** (G4.44) เลเวลห่าง: ผู้เล่นคนนี้ได้ของจากมอนตัวนี้กี่เปอร์เซ็นต์ (0 = ไม่ได้เลย) · ไม่ส่ง = เต็ม */
   dropPct?: (playerId: string) => number;
   table: readonly DropChance[];
@@ -171,8 +220,9 @@ export function planKillDrops(input: KillDropInput): DropGrant[] {
     const pct = playerId ? input.dropPct?.(playerId) ?? 100 : 100;
     return pct >= 100 || (pct > 0 && rng() * 100 < pct);
   };
+  const rate = (playerId: string): number => (input.boosted?.(playerId) ? DROP_BOOST : 1) * (1 + (input.bonusPct?.(playerId) ?? 0) / 100);
   // ของที่สุ่มร่วมกันใช้เลเวลของคนที่ทำดาเมจมากสุด · ของใครของมันคิดรายคน
-  const sharedRoll = () => (gapPass(lead) ? rollDrops(table, rng, level, table, lead ? input.boosted?.(lead) : false) : []);
+  const sharedRoll = () => (gapPass(lead) ? rollDrops(table, rng, level, table, lead ? rate(lead) : 1) : []);
   const solo = (): DropGrant[] => {
     const owner = top ? topShare(top.shares) : null;
     return sharedRoll().map((d) => ({ ...d, ownerId: owner }));
@@ -184,7 +234,7 @@ export function planKillDrops(input: KillDropInput): DropGrant[] {
       const factor = byPartySize(PARTY.loot.personalChance, eligible.length);
       const scaled = table.map((r) => ({ ...r, chance: r.chance * factor }));
       return eligible.flatMap((playerId) =>
-        (gapPass(playerId) ? rollDrops(scaled, rng, level, table, input.boosted?.(playerId)) : []).map((d): DropGrant => ({ ...d, ownerId: playerId, ownerForLife: true, personal: true, partyId: party.partyId })),
+        (gapPass(playerId) ? rollDrops(scaled, rng, level, table, rate(playerId)) : []).map((d): DropGrant => ({ ...d, ownerId: playerId, ownerForLife: true, personal: true, partyId: party.partyId })),
       );
     }
     case "first-come": {

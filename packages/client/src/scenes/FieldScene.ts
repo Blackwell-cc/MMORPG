@@ -1028,6 +1028,7 @@ export class FieldScene extends Phaser.Scene {
     this.party = new PartyControl({
       link: this.link,
       hud: this.hud,
+      refreshBag: () => this.refreshBag(),
       host,
       newRequestId: () => this.newRequestId(),
       selfId: () => (this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.id : undefined) || undefined,

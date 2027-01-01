@@ -1,7 +1,7 @@
 // กติกาแบ่ง EXP และของในปาร์ตี้ (G11.3) · เจ้าของไฟล์: แชมป์ ทีม E (16 ธ.ค. 2026)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byPartySize, PARTY, type PartyExpMode, type PartyLootMode } from "../../src/data/party.ts";
+import { byPartySize, PARTY, PARTY_SHARE_NONE_GAP, partyBonus, partySharePct, type PartyExpMode, type PartyLootMode } from "../../src/data/party.ts";
 import { rollDrops, splitExpByDamage } from "../../src/rules/combat.ts";
 import { groupDamage, planKillDrops, splitKillExp, type KillParty, type PartyOf } from "../../src/rules/party.ts";
 import { createRng } from "../../src/rules/random.ts";
@@ -215,4 +215,71 @@ test("ปาร์ตี้ไม่มีสมาชิกที่มีส�
   const plan = planKillDrops({ table: TABLE, level: 1, shares: [{ playerId: "a", damage: 1 }], partyOf: ofMembers(p, ["a"]), rng: createRng(7), stackCap: caps });
   assert.deepEqual(plan.map((d) => [d.itemTypeId, d.qty, d.ownerId]), rollDrops(TABLE, createRng(7), 1).map((d) => [d.itemTypeId, d.qty, "a"]));
   assert.deepEqual(splitKillExp(10, [{ playerId: "a", damage: 1 }], ofMembers(p, ["a"])), []);
+});
+
+test("G11.117 เลเวลห่าง: ไม่เกิน 5 ได้เต็ม · 6 ถึง 14 ลดทีละ 10% · ตั้งแต่ 15 ไม่ได้เลย", () => {
+  assert.deepEqual([0, 5, 6, 10, 14, 15, 20].map((gap) => partySharePct(20, 20 + gap)), [100, 100, 90, 50, 10, 0, 0]);
+  assert.equal(partySharePct(40, 20), partySharePct(20, 40));
+  assert.equal(PARTY_SHARE_NONE_GAP, 15);
+});
+
+/** ปาร์ตี้ที่ห้องบอกเลเวลมาด้วย */
+const leveled = (levels: Record<string, number>, exp: PartyExpMode = "equal"): KillParty => ({ ...party("p", Object.keys(levels), exp), levelOf: (id) => levels[id] });
+const hit = (damage: Record<string, number>) => Object.entries(damage).map(([playerId, d]) => ({ playerId, damage: d }));
+
+test("G11.117 ห่าง 20 เลเวล: เพื่อนตีให้ไม่ได้อะไร คนตีได้เท่าตีคนเดียว · ตีเองได้ส่วนของตัวเอง", () => {
+  for (const mode of ["equal", "killer", "contribution"] as const) {
+    const of = ofMembers(leveled({ high: 48, low: 28 }, mode));
+    const idle = splitKillExp(100, hit({ high: 50 }), of, "high");
+    assert.deepEqual([expOf(idle, "high"), expOf(idle, "low")], [100, 0], mode);
+    const both = splitKillExp(100, hit({ high: 70, low: 30 }), of, "low");
+    assert.deepEqual([expOf(both, "high"), expOf(both, "low")], [70, 30], mode + ": ตีปิดก็ไม่ได้ส่วนของคนเลเวลสูง");
+  }
+});
+
+test("G11.117 ห่าง 10 เลเวล: คนไม่ได้ตีได้ครึ่งของส่วนแบ่ง ที่เหลือเป็นของคนตี ยอดรวมเท่าเดิม", () => {
+  const rows = splitKillExp(100, hit({ high: 50 }), ofMembers(leveled({ high: 40, low: 30 })), "high");
+  // กองกลาง 110 คนละ 55 · low ได้ 50% ของ 55 (เศษปัดให้คนเศษมากก่อน)
+  assert.equal(sum(rows), 110);
+  assert.ok([27, 28].includes(expOf(rows, "low")), JSON.stringify(rows));
+});
+
+test("G11.117 สามคน เลเวล 30 32 50: สองคนที่ใกล้กันแบ่งกันตามเดิม คนที่ห่างได้เฉพาะที่ตีเอง", () => {
+  const of = ofMembers(leveled({ a: 30, b: 32, far: 50 }));
+  const rows = splitKillExp(100, hit({ a: 10 }), of, "a");
+  assert.deepEqual([expOf(rows, "a"), expOf(rows, "b"), expOf(rows, "far")], [55, 55, 0]);
+  const own = splitKillExp(100, hit({ far: 10 }), of, "far");
+  assert.deepEqual([expOf(own, "a"), expOf(own, "b"), expOf(own, "far")], [0, 0, 100]);
+});
+
+test("G11.117 เลเวลใกล้กันหมด: ผลเท่ากับก่อนมีกติกานี้ทุกวิธีแบ่ง", () => {
+  for (const mode of ["equal", "killer", "contribution"] as const) {
+    const shares = hit({ b: 13, a: 41, out: 7 });
+    const near = splitKillExp(97, shares, ofMembers(leveled({ a: 20, b: 24, c: 25 }, mode)), "b");
+    const before = splitKillExp(97, shares, ofMembers(party("p", ["a", "b", "c"], mode)), "b");
+    assert.deepEqual(near, before, mode);
+  }
+});
+
+test("G11.118 บัฟปาร์ตี้: 4 คนได้น้ำหนัก 5% · 5 คนได้ดรอปเพิ่มอีก 5% · ต่ำกว่านั้นไม่มี", () => {
+  assert.deepEqual([1, 3, 4, 5].map(partyBonus), [
+    { carryPct: 0, dropPct: 0 },
+    { carryPct: 0, dropPct: 0 },
+    { carryPct: 5, dropPct: 0 },
+    { carryPct: 5, dropPct: 5 },
+  ]);
+});
+
+test("G11.118 โอกาสดรอป +5%: สุ่มสองแสนครั้งได้ของมากขึ้นราว 1.05 เท่า · รวมกับโคลเวอร์ 1.5", () => {
+  const table = [{ itemTypeId: "slime.gel", chance: 0.3, min: 1, max: 1 }];
+  const count = (input: { bonusPct?: () => number; boosted?: () => boolean }) => {
+    const rng = createRng(7);
+    let got = 0;
+    for (let i = 0; i < 200_000; i++) got += planKillDrops({ table, level: 1, shares: hit({ a: 1 }), partyOf: nobody, rng, stackCap: () => 99, ...input }).length;
+    return got;
+  };
+  const base = count({});
+  const near = (got: number, want: number) => assert.ok(Math.abs(got / base - want) < 0.02, `${got / base} ควรใกล้ ${want}`);
+  near(count({ bonusPct: () => 5 }), 1.05);
+  near(count({ bonusPct: () => 5, boosted: () => true }), 1.575);
 });

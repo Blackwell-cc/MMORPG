@@ -65,6 +65,42 @@ export const PARTY = {
   followGap: 90,
 } as const;
 
+/**
+ * (G11.117 เจ้าของสั่ง 1 ม.ค. 2027) EXP ที่เพื่อนตีมาแบ่งกันเมื่อ
+ * 1) อยู่แมพเดียวกันและห่างจากมอนที่ตายไม่เกิน reach (ราวหนึ่งจอครึ่ง) · คนที่ตีมอนตัวนั้นเองได้ส่วนของตัวเองเสมอ
+ * 2) เลเวลห่างจากคนที่ตีไม่มาก: ห่างไม่เกิน fullGap ได้เต็ม · เกินแล้วลดเลเวลละ stepPct · ห่างมากจนเหลือ 0 = ไม่ได้ส่วนที่เพื่อนตี
+ * ส่วนที่ถูกลดกลับไปเป็นของคนที่ตี ไม่หายไปไหน · ตัวเลขเป็นค่าเริ่มต้นของทีม เจ้าของยังไม่ได้กำหนด
+ */
+export const PARTY_SHARE = { reach: 900, fullGap: 5, stepPct: 10 } as const;
+
+/** เปอร์เซ็นต์ของส่วนแบ่ง EXP ที่คนเลเวล a ได้จากมอนที่คนเลเวล b ตี (สลับกันได้ผลเท่ากัน) */
+export function partySharePct(a: number, b: number): number {
+  return Math.max(0, Math.min(100, 100 - (Math.abs(a - b) - PARTY_SHARE.fullGap) * PARTY_SHARE.stepPct));
+}
+
+/** เลเวลห่างตั้งแต่เท่านี้ไม่ได้ EXP จากเพื่อนเลย */
+export const PARTY_SHARE_NONE_GAP = PARTY_SHARE.fullGap + 100 / PARTY_SHARE.stepPct;
+
+/**
+ * (G11.118 เจ้าของสั่ง 1 ม.ค. 2027) บัฟตามจำนวนสมาชิกที่ออนไลน์อยู่ (แมพไหนก็ได้)
+ * ครบ 4 คน: น้ำหนักกระเป๋า +5% · ครบ 5 คน: โอกาสดรอปไอเทม +5% เพิ่มอีกอย่าง
+ */
+export const PARTY_BONUSES = [
+  { members: 4, kind: "carry", pct: 5, name: "น้ำหนักกระเป๋า +5%" },
+  { members: 5, kind: "drop", pct: 5, name: "โอกาสดรอปไอเทม +5%" },
+] as const;
+
+export interface PartyBonus {
+  carryPct: number;
+  dropPct: number;
+}
+
+/** บัฟของปาร์ตี้ที่มีสมาชิกออนไลน์เท่านี้คน */
+export function partyBonus(online: number): PartyBonus {
+  const of = (kind: (typeof PARTY_BONUSES)[number]["kind"]) => PARTY_BONUSES.reduce((sum, b) => (b.kind === kind && online >= b.members ? sum + b.pct : sum), 0);
+  return { carryPct: of("carry"), dropPct: of("drop") };
+}
+
 /** ชื่อกติกาภาษาไทยตามภาพอนุมัติ (sharing.png) */
 export const PARTY_EXP_LABEL: Readonly<Record<PartyExpMode, { name: string; hint: string }>> = {
   equal: { name: "แบ่งเท่ากัน", hint: "สมาชิกที่มีสิทธิ์ได้รับ EXP คนละส่วนเท่ากัน" },

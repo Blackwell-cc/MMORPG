@@ -5,6 +5,7 @@ import { test, type TestContext } from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { bagCapacity, bagWeight, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
+import { setCarryBonus } from "../../src/persistence/carry-bonus.ts";
 import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { bagRulesOf } from "../../src/shop/shop-service.ts";
 import { tempSaves } from "../persistence/temp-save.ts";
@@ -116,4 +117,19 @@ test("STR added raises the limit by 50 WT at once", async (t) => {
   db.close();
   assert.equal(await h.buy(JELLY, 100 / J + 1), "bag-full");
   assert.equal(typeof (await h.buy(JELLY, 100 / J)), "object");
+});
+
+test("G11.118 party of four: the server lets the bag hold 5% more, and only while the bonus lasts", async (t) => {
+  const h = await hero(t);
+  t.after(() => setCarryBonus(() => 0));
+  await h.leave(0);
+  assert.equal((await h.pick(JELLY, 1)).ok, false);
+  setCarryBonus((id) => (id === h.playerId ? 5 : 0));
+  const more = Math.floor((bagCapacity(5) * 5) / 100);
+  assert.equal(more, 262);
+  assert.equal((await h.pick(JELLY, Math.floor(more / J))).ok, true);
+  assert.equal((await h.pick(JELLY, Math.ceil(more / J))).ok, false);
+  setCarryBonus(() => 0);
+  const no = await h.pick(JELLY, 1);
+  assert.deepEqual([no.ok, no.ok ? "" : no.reason], [false, "bag-full"]);
 });
