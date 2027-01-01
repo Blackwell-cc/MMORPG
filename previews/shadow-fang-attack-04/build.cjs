@@ -11,7 +11,7 @@ const sprites={
  shadow:url('../../art/final/warrior-v8/shadow.png')
 }
 const engine=read('../../packages/client/src/art/world/codex/assassin/assassin.mjs')
-const end=engine.indexOf('// previews/assassin-rig/attack.mjs')
+const end=engine.indexOf('function whirl(')
 if(end<1)throw Error('Review the Assassin rig exports')
 const js=engine.slice(0,end)+'\nconst sources='+JSON.stringify(sprites)+';\n'+read('../shadow-fang-rig-03/motion.js')+'\n'+read('../shadow-fang-rig-03/fang.js')+'\n'+read('combo.js')+'\n'+read('review.js')
 new (async()=>{}).constructor(js)

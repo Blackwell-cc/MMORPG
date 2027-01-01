@@ -7,21 +7,26 @@ const dir=process.argv[2]
   const errors=[];page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
   await page.goto(pathToFileURL(path.join(dir,'index.html')).href)
   await page.waitForFunction(()=>window.review,null,{timeout:5000})
-  await page.click('[data-k="118"]')
+  await page.click('[data-k="62"]')
   await page.screenshot({path:path.join(dir,'guard.png')})
   const state=()=>page.evaluate(()=>window.review.state)
-  assert.equal((await state()).t,118)
-  await page.keyboard.press('1');assert.equal((await state()).t,205)
-  await page.keyboard.press('2');assert.equal((await state()).t,365)
-  await page.keyboard.press('3');assert.equal((await state()).t,595)
-  await page.keyboard.press('ArrowRight');assert.ok((await state()).t>611)
-  await page.keyboard.press('ArrowLeft');assert.equal((await state()).t,595)
+  assert.equal((await state()).t,62)
+  await page.keyboard.press('1');assert.equal((await state()).t,170)
+  await page.keyboard.press('2');assert.equal((await state()).t,350)
+  await page.keyboard.press('3');assert.equal((await state()).t,540)
+  await page.keyboard.press('ArrowRight');assert.ok((await state()).t>556)
+  await page.keyboard.press('ArrowLeft');assert.equal((await state()).t,540)
   await page.keyboard.press('a');assert.equal((await state()).dir,-1)
   await page.click('#slow');assert.equal((await state()).rate,.25)
   await page.click('#turn');assert.equal((await state()).dir,1)
   await page.click('#slow')
   await page.click('#replay')
-  await page.waitForFunction(()=>!review.state.playing&&review.state.t===940,null,{timeout:5000})
+  await page.waitForFunction(()=>!review.state.playing&&review.state.t===800,null,{timeout:5000})
+  await page.check('#compare')
+  await page.keyboard.press('1')
+  await page.screenshot({path:path.join(dir,'compare.png')})
+  await page.keyboard.press('c')
+  assert.equal(await page.isChecked('#compare'),false)
   await page.check('#swap')
   for(const key of ['1','2','3'])await page.keyboard.press(key)
   await page.screenshot({path:path.join(dir,'swapped.png')})
@@ -31,7 +36,14 @@ const dir=process.argv[2]
     const {combo}=review
     let low=-Infinity, maxError=0,air=0
     for(let t=0;t<=combo.end;t++){
-      const pose=combo.sample(t)
+      const pose=combo.sample(t),base=combo.reference(t)
+      for(const name of ['root','chest','neck'])if(pose[name].x!==base[name].x||pose[name].y!==base[name].y||pose[name].a!==base[name].a)throw Error('body mismatch '+t)
+      for(const side of ['right','left','near','far']){
+        for(const [joint,point] of Object.entries(base[side])){
+          const q=pose[side][joint]
+          if(q.x!==point.x||q.y!==point.y)throw Error('joint mismatch '+t+' '+side+' '+joint)
+        }
+      }
       if(pose.far.ankle.y<-25&&pose.near.ankle.y+42*Math.sin(pose.near.ankle.a*Math.PI/180)<-25)air++
       for(const [side,leg] of [['right','near'],['left','far']]){
         const a=pose[side],b=pose[leg]
@@ -41,10 +53,10 @@ const dir=process.argv[2]
       }
     }
     const front=(t,side)=>combo.tip(combo.sample(t),side)
-    const cross=combo.sample(595)
-    return {low,maxError,air,rising:front(365,'right').y-front(305,'right').y,
-     level:front(205,'left').x-front(153,'left').x,
-     crossed:cross.right.hand.y<cross.left.hand.y&&Math.abs(front(595,'right').y-front(595,'left').y)<24,
+    return {low,maxError,air,rising:front(216,'right').y-front(125,'right').y,
+     level:front(385,'left').x-front(324,'left').x,
+     drift:Math.abs(front(385,'left').y-front(324,'left').y),
+     descent:front(591,'right').y-front(495,'right').y,
      home:JSON.stringify(combo.sample(0))===JSON.stringify(combo.sample(combo.end))}
   })
   console.log(reach)
@@ -55,7 +67,7 @@ const dir=process.argv[2]
   const board=await page.evaluate(()=>{
     const a=document.createElement('canvas');a.width=1344;a.height=1140
     const c=a.getContext('2d')
-    for(const [i,t] of [118,205,267,305,365,403,511,552,595,623,742,940].entries()){
+    for(const [i,t] of [62,125,170,216,285,350,385,470,495,540,591,800].entries()){
      review.frame(t)
      const x=i%4*336,y=Math.floor(i/4)*380
      c.drawImage(document.querySelector('#stage'),165,122,960,856,x,y,336,360)
@@ -64,8 +76,8 @@ const dir=process.argv[2]
     return a.toDataURL().split(',')[1]
   })
   fs.writeFileSync(path.join(dir,'keyframes.png'),Buffer.from(board,'base64'))
-  await page.evaluate(()=>window.review.frame(595,-1,.25));await page.screenshot({path:path.join(dir,'bite.png')})
-  assert.ok(reach.air===0&&reach.low<0&&reach.maxError<.001&&reach.rising<0&&reach.level>0&&reach.crossed&&reach.home)
+  await page.evaluate(()=>window.review.frame(540,-1,.25));await page.screenshot({path:path.join(dir,'finish.png')})
+  assert.ok(reach.air===0&&reach.low<0&&reach.maxError<.001&&reach.rising< -180&&reach.level>60&&reach.drift<6&&reach.descent>180&&reach.home)
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

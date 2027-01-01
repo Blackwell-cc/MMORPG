@@ -3,8 +3,8 @@ const $=s=>document.querySelector(s)
 const cv=$('#stage'),ctx=cv.getContext('2d'),ground=$('#ground')
 await Promise.all([ground.decode(),document.fonts.load('18px Prompt')])
 const marks=[0,combo.guard,...combo.beats,combo.end]
-const names=['ยืนพัก A','ย่อตั้งรับ','ฉกเปิด','เฉือนขึ้น','ขย้ำคู่','คืนท่า A']
-const sub=['มีดคู่ข้างตัว','ลดตัว เก็บศอกขวา','แทงมีดซ้ายไปข้างหน้า','ตวัดมีดขวาจากล่างขึ้นบน','ปิดคมบนและล่างพร้อมกัน','ผ่อนแขนกลับสู่ท่าพัก']
+const names=['ยืนพัก A','ย่อตั้งรับ','ตวัดขึ้น','ปาดแนวราบ','ฟันลง','คืนท่า A']
+const sub=['มีดคู่ข้างตัว','ย่อเข่า ก้าวเท้าหน้า','มือขวาฟันเฉียงขึ้น','มือซ้ายกวาดผ่านกลางตัว','มือขวาฟันเฉียงลง','ผ่อนแขนกลับสู่ท่าพัก']
 const packet=document.createElement('canvas')
 packet.width=cv.width;packet.height=cv.height
 const bg=packet.getContext('2d')
@@ -58,12 +58,21 @@ bg.restore()
 function outfit(){
  return $('#swap').checked?{...rigs.assassin}:rigs.fang
 }
-function paint(c,t,dir,rate,joints=false){
+function paint(c,t,dir,rate,joints=false,compare=$('#compare').checked){
  c.save()
  c.setTransform(c.canvas.width/1280,0,0,c.canvas.height/720,0,0)
  c.drawImage(packet,0,0,1280,720)
- const kit=outfit(),r=combo.sample(t),id=t<34?0:t<166?1:t<277?2:t<487?3:t<700?4:5
- renderF(c,'fang',kit,r,428-dir*39,641,1.115,dir,joints)
+ const kit=outfit(),r=combo.sample(t),id=t<30?0:t<113?1:t<268?2:t<445?3:t<657?4:5
+ if(compare){
+   const base=combo.reference(t)
+   const x=dir===1?186:250,y=dir===1?592:656
+   label(c,'Assassin',222,199,24,'#793933','center',true)
+   label(c,'Shadow Fang',627,199,24,'#582861','center',true)
+   draw(c,art,rigs.assassin,x,552,.667,dir,base,joints)
+   renderF(c,'fang',kit,r,y,552,.667,dir,joints)
+   stroke(c,36,553,816,553,'#bd8d47')
+   label(c,'ท่าเดียวกัน  ·  เวลาเดียวกัน',425,606,18,ochre,'center')
+ }else renderF(c,'fang',kit,r,428-dir*39,641,1.115,dir,joints)
  renderF(c,'fang',kit,r,1048-dir*9,636,.228*1.23*.805,dir)
  for(let i=1;i<=4;i++){
    const y=187+(i-1)*72,on=i===id
@@ -83,7 +92,7 @@ let t=0,dir=1,rate=1,playing=true,locked=false,prev=performance.now()
 function render(){
  paint(ctx,t,dir,rate,$('#bones').checked)
  $('#seek').value=Math.round(t)
- $('output').textContent=(Math.min(t,combo.end)/1000).toFixed(3)+' / 0.940 วิ'
+ $('output').textContent=(Math.min(t,combo.end)/1000).toFixed(3)+' / 0.800 วิ'
  $('#pause').textContent=playing?'หยุดภาพ':'เล่นต่อ'
  $('#slow').setAttribute('aria-pressed',String(rate!==1))
  for(const b of document.querySelectorAll('[data-k]'))b.setAttribute('aria-pressed',String(!playing&&Math.abs(t-Number(b.dataset.k))<1))
@@ -97,10 +106,12 @@ $('#turn').onclick=()=>{dir=-dir;render()}
 $('#seek').oninput=e=>pauseAt(Number(e.target.value))
 $('#bones').onchange=render
 $('#swap').onchange=render
+$('#compare').onchange=render
 for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>pauseAt(Number(b.dataset.k))
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  if(e.code==='Space'){if(!e.repeat)$('#pause').click()}
+ else if(e.code==='KeyC'){if(!e.repeat)$('#compare').click()}
  else if(['KeyA','KeyD'].includes(e.code)){dir=e.code==='KeyA'?-1:1;render()}
  else if(['ArrowLeft','ArrowRight'].includes(e.code))pauseAt(Math.min(t,combo.end)+(e.code==='ArrowRight'?1:-1)*1000/60)
  else if(['1','2','3'].includes(e.key))pauseAt(combo.beats[Number(e.key)-1])

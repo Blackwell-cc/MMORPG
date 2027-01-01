@@ -24,13 +24,13 @@ input{accent-color:#116253;cursor:pointer}input[type=range]{flex:1;min-width:60p
 <main>
 <img id="ground" alt="" src="GROUND_DATA">
 <canvas id="stage" width="1920" height="1080" aria-label="คอมโบมีดเขี้ยวพิษคู่แบบปิดเอฟเฟกต์"></canvas>
-<div class="time"><span>จังหวะ</span><input type="range" min="0" max="940" step="1" value="0" id="seek" aria-label="เลื่อนเวลาท่าโจมตี"><output></output></div>
+<div class="time"><span>จังหวะ</span><input type="range" min="0" max="800" step="1" value="0" id="seek" aria-label="เลื่อนเวลาท่าโจมตี"><output></output></div>
 <nav>
 <button id="replay">▶ ฟันหนึ่งชุด</button><button id="pause">หยุดภาพ</button><button id="slow">ช้า ¼</button>
 <button id="turn">↔ หันกลับ</button><i></i>
-<button data-k="118">ย่อตั้งรับ</button><button data-k="205">1 ฉกเปิด</button><button data-k="365">2 เฉือนขึ้น</button><button data-k="595">3 ขย้ำคู่</button><button data-k="940">พัก A</button>
+<button data-k="62">ย่อตั้งรับ</button><button data-k="170">1 ตวัดขึ้น</button><button data-k="350">2 ปาดกลาง</button><button data-k="540">3 ฟันลง</button><button data-k="800">พัก A</button>
 </nav>
-<footer>Space เล่น / หยุด　·　← → ทีละเฟรม　·　A / D หันทิศ　·　1–3 ดูจังหวะฟัน　 <label><input type="checkbox" id="loop" checked> เล่นวน</label>　<label><input type="checkbox" id="swap"> ชุด Assassin</label>　<label><input type="checkbox" id="bones"> ดูข้อต่อ</label></footer>
+<footer>Space หยุด　·　← → เลื่อนเฟรม　·　A / D หัน　·　1–3 ดูท่า　<label><input type="checkbox" id="compare"> C เทียบคลาส 1</label>　 <label><input type="checkbox" id="loop" checked> เล่นวน</label>　<label><input type="checkbox" id="swap"> ชุด Assassin</label>　<label><input type="checkbox" id="bones"> ดูข้อต่อ</label></footer>
 </main>
 <script type="module">
 MODULE_DATA

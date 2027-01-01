@@ -18,11 +18,12 @@ try{
   const cv=document.createElement('canvas');cv.width=1280;cv.height=720
   const ctx=cv.getContext('2d')
   window.record=(frame)=>{
-    // Three normal passes, a quarter-speed pass in each direction, then one clean replay.
-    const sec=frame/60, slow=sec>=4.5&&sec<14.5
-    const dir=sec<1.5?1:sec<3?-1:sec<9.5?1:sec<14.5?-1:1
-    const t=slow?((sec-4.5)%5)*250:((sec>=14.5?sec-14.5:sec)%1.5)*1000
-    window.review.paint(ctx,t,dir,slow?.25:1)
+    // Open with the new motion, then align the two classes on the same clock.
+    const sec=frame/60, slow=sec>=4.5&&sec<12.5
+    const dir=sec<1.5?1:sec<3?-1:sec<8.5?1:sec<12.5?-1:1
+    const t=slow?((sec-4.5)%4)*250:((sec>=12.5?sec-12.5:sec)%1.5)*1000
+    const compare=sec>=3&&sec<8.5
+    window.review.paint(ctx,t,dir,slow?.25:1,false,compare)
     return cv.toDataURL('image/jpeg',.965).split(',')[1]
   }
  })
