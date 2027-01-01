@@ -82,6 +82,8 @@ for (let t = Date.now(); Date.now() - t < 20_000 && settings((db) => (db.prepare
 check("the save keeps what each account has read", settings((db) => Number(db.prepare("UPDATE account_settings SET value=? WHERE name='newsRead'").run(JSON.stringify(older)).changes)) === players.length);
 const joins = async () => ((await (await fetch(`http://127.0.0.1:${PORT}/health`)).json()) as { players: number }).players;
 await serve({ UPCLASS_PUBLIC_ORIGIN: NEW, UPCLASS_ACCOUNT_ORIGIN: NEW, UPCLASS_MOVED_FROM: OLD });
+// (G17.75) ทุกคนที่เข้าเกมหลังวันย้ายถือว่าเห็นป้ายแล้ว · ลบออกเพื่อลองเป็นคนที่เพิ่งกลับมา
+check("everyone who came in since the move counts as having seen the sign", settings((db) => Number(db.prepare("DELETE FROM account_settings WHERE name='signSeen'").run().changes)) === players.length);
 let back = 0;
 for (let t = Date.now(); Date.now() - t < 45_000 && (back = await joins()) < players.length; ) await sleep(500);
 check("open tabs on the old link come back into the game by themselves", back === players.length, back);
@@ -107,13 +109,31 @@ await Promise.all(players.map(async ({ tag, context, page, inGame, name }) => {
   check(`${tag} both flags hang beside the sign`, flags.length === 2 && flags.every((f) => /^block 1 (none|matrix\(1, 0, 0, 1, 0, 0\))/.test(f)), flags);
   const fits = (await page.evaluate("[...document.querySelectorAll('.gn-board,.gn-sign,.gn-name,.gn-acts button')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map((e) => e.className)")) as string[];
   check(`${tag} the sign and its buttons are inside the screen`, fits.length === 0, fits);
-  await page.locator(".gn-play").click();
-  check(`${tag} the button closes the sign`, (await page.locator(".gn-root").count()) === 0);
+  // (G17.75) จอเล็กไม่กดปิด แค่เห็นแล้วเปิดหน้าใหม่: ก็ไม่ขึ้นอีก
+  if (tag !== "393x676") {
+    await page.locator(".gn-play").click();
+    check(`${tag} the button closes the sign`, (await page.locator(".gn-root").count()) === 0);
+  }
   await page.screenshot({ path: join(out, `${tag}-game.png`) });
   await page.reload();
   await inGame(page);
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(6000);
   check(`${tag} the sign does not come back`, (await page.locator(".gn-root").count()) === 0);
+  // เครื่องอื่นของบัญชีเดียวกัน: มีแค่คุกกี้เข้าสู่ระบบ ไม่มีค่าในเครื่อง
+  await page.goto("about:blank");
+  const device = await browser.newContext({ viewport: page.viewportSize(), ignoreHTTPSErrors: true });
+  await device.addInitScript("try{localStorage.setItem('upclass.mute','1')}catch{}");
+  await device.addCookies(await context.cookies(NEW));
+  const second = await device.newPage();
+  second.setDefaultTimeout(60_000);
+  await second.goto(NEW + "/characters");
+  await second.locator(".stage-enter:not([disabled])").click();
+  const code = second.locator("#bg-input");
+  if (await code.waitFor({ timeout: 8000 }).then(() => true, () => false)) { await code.fill(INVITE); await second.locator(".bg-submit").click(); }
+  await inGame(second);
+  await second.waitForTimeout(6000);
+  check(`${tag} another device of the same account does not show the sign`, (await second.locator(".gn-root").count()) === 0);
+  await device.close();
   const cookies = await context.cookies(NEW);
   check(`${tag} the new name has its own secure sign-in`, cookies.some((c: any) => c.name === "upclass_account" && c.httpOnly && c.secure && c.domain === "127.0.0.1"), cookies.map((c: any) => c.domain));
   // กดลิงก์เดิมซ้ำตอนเข้าสู่ระบบบนชื่อใหม่แล้ว
