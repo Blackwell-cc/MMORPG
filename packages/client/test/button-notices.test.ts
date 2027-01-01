@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { cleanSettings } from "@upclass/shared/player-settings.ts";
 import { newsProblems, UPDATE_NEWS } from "@upclass/shared/update-news.ts";
-import { countUnread, DAILY_ASK_MIN_MS, dailyAskIn, NewsRead, rewardsReady, SoldSeen } from "../src/logic/button-notices.ts";
+import { countUnread, DAILY_ASK_MIN_MS, dailyAskIn, GuildRoundSeen, NewsRead, rewardsReady, SoldSeen } from "../src/logic/button-notices.ts";
 
 class Mem {
   readonly map = new Map<string, string>();
@@ -81,6 +81,30 @@ test("market: only sales made after the last look, per character", () => {
   const other = new SoldSeen(() => slot, mem, yes);
   other.receive([]); assert.equal(other.unseen, 0);
   other.receive([{ side: "sell", at: 50 }]); assert.equal(other.unseen, 1, "a first sale counts");
+});
+
+test("G11.121 guild quests: a day and a week nothing was picked for, per character, never before the account answers", () => {
+  const mem = new Mem(), end = Date.UTC(2027, 0, 4, 17), day = 86_400_000;
+  let slot = "main", ready = true;
+  const s = new GuildRoundSeen(() => slot, mem, () => ready);
+  const snap = (role: "leader" | "officer" | "member", ids: [string, "daily" | "weekly"][] = [], later = 0) => ({
+    selfId: "me", members: [{ playerId: "me", name: "me", level: 9, role, online: true, lastSeenAt: 0 }],
+    quests: { cards: ids.map(([id, period]) => ({ id, period, kind: "hunt" as const, count: 0, goal: 9, exp: 1, state: "active" as const })), dailyEndsAt: end + later * day, weeklyEndsAt: end + 6 * day },
+  });
+  assert.deepEqual([s.unseen(snap("leader")), s.unseen(snap("officer")), s.unseen(snap("member"))], [2, 2, 0]);
+  assert.equal(s.unseen(snap("leader", [["2027-01-04:hunt", "daily"]])), 1, "today is picked");
+  assert.equal(s.unseen(snap("leader", [["2027-01-03:hunt", "daily"]])), 2, "a card left from yesterday is not today's pick");
+  assert.equal(s.unseen(snap("leader", ["a", "b", "c"].map((x) => [`2027-01-03:${x}`, "daily"]))), 1, "three left over: no place, nothing to pick");
+  ready = false;
+  s.view(snap("leader"));
+  assert.equal(s.unseen(snap("leader")), 0);
+  ready = true;
+  assert.equal(s.unseen(snap("leader")), 2);
+  s.view(snap("leader"));
+  assert.equal(s.unseen(snap("leader")), 0);
+  assert.equal(new GuildRoundSeen(() => slot, mem, yes).unseen(snap("leader", [], 1)), 1, "the next day, also after a refresh");
+  slot = "extra";
+  assert.equal(s.unseen(snap("leader")), 2);
 });
 
 test("rewards: one while today's reward can be taken; the next question comes after midnight and never often", () => {

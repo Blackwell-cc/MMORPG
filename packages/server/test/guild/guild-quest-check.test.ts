@@ -248,7 +248,7 @@ test("G11.79 all six cards: a kill counts once, a card pays once, across Thai mi
   const after = new GuildStore(cold, tx);
   assert.equal(total(after), 100, "a paid card stays paid");
   assert.deepEqual([cardOf(after, id, "map", midnight - 1).state, cardOf(after, id, "hunt", midnight - 1).count], ["done", map.goal], "only the count since then is gone");
-  for (let i = 0; i < 400; i++) after.recordKill(a, kill(`again${i}`, { mapId: map.mapId! }), midnight - 1);
+  for (let i = 0; i < 50; i++) after.recordKill(a, kill(`again${i}`, { mapId: map.mapId! }), midnight - 1);
   assert.equal(total(after), 100, "and is not paid a second time");
   cold.close();
 

@@ -2998,7 +2998,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   /** (G11.79) One dead monster for the killer's guild cards. Counted in memory; nothing is written or sent here. */
-  private countForGuild(m: MonsterBrain, killerId: string) {
+  private countForGuild(m: MonsterBrain, killerId: string, assist = false) {
     const level = m.def.level ?? 1;
     guildKill(killerId, {
       id: `${this.roomId}:${m.id}:${m.spawnSeq}`,
@@ -3007,6 +3007,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       level,
       hunterLevel: this.runtimeByPlayerId(killerId)?.state.level ?? level,
       boss: m instanceof OakBrain,
+      assist,
       pack: (m.packMates?.length ?? 0) > 2,
       together: () => {
         const party = this.party;
@@ -3020,7 +3021,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   private onMonsterKilled(m: MonsterBrain, killerId?: string, cast?: CastProgress) {
     if (killerId) this.countForGuild(m, killerId);
-    if(m instanceof OakBrain){this.rewardOak(m);return;}
+    if(m instanceof OakBrain){
+      // (G11.123) A boss counts for every guild that really fought it, with the 3 % its reward asks for. Once per guild.
+      const total=[...m.damageBy.values()].reduce((a,b)=>a+b,0);
+      for(const id of m.fighterIds())if(id!==killerId && m.contribution(id)*100>=total*3)this.countForGuild(m,id,true);
+      this.rewardOak(m);return;
+    }
     if(this.oak?.defeat(this.now,this.roomId,Math.random))
       this.broadcast(S2C.oakNotice,this.oak.boar?"เตาไฟลานใบสนิมลุกโชน อีก 60 วินาที ราชันสี่เขี้ยวเตาเพลิงจะปรากฏ!":this.oak.queen?"ใบเมเปิลเริ่มลุกเป็นไฟ อีก 60 วินาที ราชินีเคียวเมเปิลชาดจะปรากฏที่นาฬิกาแดด!":this.oak.guardian?"รากไม้เริ่มสั่น อีก 60 วินาที อสูรโพรงไม้บรรพกาลจะตื่นที่ตอไม้ยักษ์!":"หยดน้ำบนใบโอ๊กกำลังสั่น อีก 60 วินาที ราชันจะตื่นทางฝั่งกอบลิน!");
     const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));

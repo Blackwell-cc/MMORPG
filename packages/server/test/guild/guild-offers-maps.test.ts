@@ -9,7 +9,7 @@ const { MAP_ROOMS } = await import("@upclass/shared/data/world.ts");
 const { MONSTER_TYPES } = await import("@upclass/shared/data/slime.ts");
 const { farmCrowdPlans } = await import("@upclass/shared/data/farm-crowd.ts");
 const { wildCrowdPlans } = await import("@upclass/shared/data/wild-crowd.ts");
-const { guildTarget, guildTargetOpen, huntingGround } = await import("../../src/guild/guild-offers.ts");
+const { guildChoices, guildOffers, guildTargetOpen, huntingGround, sameTarget } = await import("../../src/guild/guild-offers.ts");
 
 test("G11.79 every open map with monsters can be asked for, and each guild level gets targets it can hunt", (t) => {
   const started = performance.now();
@@ -24,14 +24,33 @@ test("G11.79 every open map with monsters can be asked for, and each guild level
   assert.ok(names.every(Boolean));
   assert.equal(new Set(names).size, names.length, "no two cards with the same monster name: only one of them would count");
   for (const level of [1, 5, 12, 20, 28, 35, 42, 50]) {
-    const drawn = { map: new Set<string>(), species: new Set<string>() };
-    for (let day = 0; day < 90; day++)
-      for (const kind of ["map", "species"] as const) {
-        const target = guildTarget(kind, `day-${day}`, "guild", level)!;
-        assert.ok(guildTargetOpen(kind, target));
-        drawn[kind].add(target.typeId ?? target.mapId!);
+    const drawn = { daily: new Set<string>(), weekly: new Set<string>() }, kinds = new Set<string>();
+    let sameAgain = 0;
+    for (const period of ["daily", "weekly"] as const) {
+      let before: string[] = [];
+      for (let day = 0; day < 90; day++) {
+        const five = guildOffers(period, `day-${day}`, "guild", { level, hunters: 5 }), names = five.map((o) => JSON.stringify(o));
+        assert.equal(five.length, 5);
+        for (const o of five) {
+          assert.ok(guildTargetOpen(o.kind, o), names.join());
+          assert.equal(five.filter((x) => sameTarget(x, o)).length, 1);
+          assert.ok(five.filter((x) => x.kind === o.kind).length <= 2);
+          kinds.add(o.kind);
+        }
+        sameAgain += Number(names.every((n) => before.includes(n)));
+        drawn[period].add(names.join());
+        before = names;
       }
-    t.diagnostic(`Lv ${level}: ${[...drawn.map].join(" ")} | ${[...drawn.species].join(" ")}`);
-    assert.ok(drawn.map.size && drawn.species.size >= 3, "not the same monster every day");
+    }
+    t.diagnostic(`Lv ${level}: ${drawn.daily.size} different days and ${drawn.weekly.size} weeks of 90 · ${(["map", "species", "element", "weekMaps", "dayBoss"] as const).map((k) => `${k} ${guildChoices(k, level, 5).length}`).join(" · ")}`);
+    assert.ok(drawn.daily.size >= 30 && sameAgain <= 4, "not the same board every day");
+    assert.ok(guildChoices("species", level, 5).length >= 3 && guildChoices("element", level, 5).length);
+    assert.equal(kinds.has("dayBoss"), level >= 5 && level <= 24, `a boss that keeps to a clock, Lv ${level}`);
   }
+});
+
+test("G11.123 a new monster of the registry enters the pool by itself: everything common on an open map is asked for at its level", () => {
+  const ground = huntingGround();
+  for (const s of ground.species) assert.ok(guildChoices("species", s.min, 5).some((c) => c.typeId === s.typeId), s.typeId);
+  for (const m of ground.maps) assert.ok(guildChoices("map", m.min, 5).some((c) => c.mapId === m.id), m.id);
 });

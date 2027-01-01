@@ -1341,7 +1341,18 @@
     width: 100%;
   }
 }
-/* The guild's own text. Without one the layout is untouched. */
+/* The guild's own text, under the reminder of (G11.121). Without either the layout is untouched. */
+.gd-about[hidden],
+.gd-round[hidden] {
+  display: none;
+}
+.gd-round {
+  display: block;
+  color: #8a3f12;
+}
+.gd-round:not(:last-child) {
+  margin-bottom: 4px;
+}
 .gd-has-about {
   grid-template-rows: auto minmax(0, 1fr);
 }

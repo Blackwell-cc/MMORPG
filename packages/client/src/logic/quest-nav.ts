@@ -3,7 +3,7 @@
 // กดปุ่มของอีกกล่องระหว่างเดิน = หยุดของเดิมแล้วเริ่มของใหม่ทันที (สลับกล่องได้)
 // เครื่องนำทางจริงอยู่ในฉาก (เควสหลักกับเส้นทางอาชีพใช้ตัวเดินเดียวกัน บทสอนใช้ auto-walk) ที่นี่จำแค่เจ้าของ
 
-export type QuestNavOwner = "tutorial" | "main" | "class" | "gift";
+export type QuestNavOwner = "tutorial" | "main" | "class" | "gift" | "guild";
 
 /** (G10.79) เดินถึงแล้วยังไม่ได้คุยกับจุดหมาย: E พาไปหาต่อได้ในเวลานี้ */
 export const QUEST_ARRIVE_MS = 8000;
@@ -54,7 +54,9 @@ export class QuestNav {
   /** ทุกเฟรม: เดินจบหรือถูกหยุดแล้ว ไม่มีเจ้าของ */
   tick(): void {
     if (!this.owner || this.walking()) return;
+    // (G11.121) กระดานภารกิจไม่ใช่คนของเควส: ถึงแล้ว E เปิดกระดาน ไม่พาเดินไปเควสต่อ
+    const board = this.owner === "guild";
     this.owner = undefined;
-    this.arrivedAt = this.arrived() ? this.clock() : undefined;
+    this.arrivedAt = !board && this.arrived() ? this.clock() : undefined;
   }
 }

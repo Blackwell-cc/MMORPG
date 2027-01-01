@@ -12,7 +12,10 @@
 .gq-rule { margin:0; font-size:15px; line-height:1.45; color:#173c36; text-align:center }
 .gq-rule b { color:#8a5a12 }
 .gq-rule span { display:inline-block }
-.gq-wait { max-width:132px; white-space:normal; text-align:right; font-style:normal; font-size:14px; line-height:1.3; color:#714d2f }
+.gq-rule span::before { content:"·"; margin:0 6px }
+/* (G11.122) Daily and weekly cards of the board, below the two sides. */
+.gq-tabs { margin:0 }
+.gq-tabs button { min-height:34px; font-size:15px }
 /* (G11.93) Stays in sight: the button that caused it can be far down the list. */
 .gq-message { position:sticky; top:0; z-index:1; margin:0; padding:7px 12px; border-radius:8px; background:#ffe3b0; color:#6b3410; font-size:15px }
 .gq-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border:1px solid #cea364; border-radius:10px; background:#fffaeb; color:#173c36; font:500 15px/1.45 Prompt,Tahoma,sans-serif }

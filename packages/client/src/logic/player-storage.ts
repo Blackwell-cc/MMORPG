@@ -21,6 +21,7 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
   auto: AUTO_KEY_PREFIX,
   newsRead: "upclass.newsRead",
   soldSeen: "upclass.soldSeen.",
+  guildQuestSeen: "upclass.guildQuestSeen.",
 };
 /** ค่าในเครื่องเป็นของบัญชีและตัวละครไหน และค่าไหนยังส่งไม่ถึงเซิร์ฟเวอร์ */
 export const OWNER_KEY = "upclass.settings.owner";

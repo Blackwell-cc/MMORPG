@@ -20,7 +20,7 @@ import {
   PLAYER_NAME_MAX,
   PLAYER_NAME_MAX_CODE_POINTS,
 } from "@upclass/shared/rules/player-name.ts";
-import { guildNumber, guildSizeText } from "../logic/guild-quest-text.ts";
+import { guildNumber, guildRoundNotice, guildSizeText } from "../logic/guild-quest-text.ts";
 import { guildHelpRows, type GuildHelpSpan } from "../logic/guild-help.ts";
 import { GuildQuestView, type GuildQuestTab } from "./guild-quest-view.ts";
 import { nameErrorText } from "../logic/player-name.ts";
@@ -151,6 +151,10 @@ interface Deps {
   notice(text: string): void;
   membership(id: string | undefined): void;
   badge(count: number): void;
+  /** (G11.121) New days and weeks of guild quests the leader or an officer has not looked at (button-notices.ts). */
+  rounds?: { unseen(s: GuildSnapshot): number; view(s: GuildSnapshot): void };
+  /** (G11.121) Walks to the town's quest board. */
+  goToBoard?(): void;
   /** The town's quest board shows the same block: closing this window must not stop its updates. */
   boardOpen?(): boolean;
 }
@@ -290,7 +294,18 @@ export class GuildPanel {
       this.render();
       this.dialog.showModal();
       this.resync();
+      this.roundsViewed();
     }
+  }
+  /** (G11.121) This window or the town board was looked at: the number for new guild quests goes. */
+  roundsViewed(): void {
+    if (!this.snap) return;
+    this.deps.rounds?.view(this.snap);
+    this.showBadge(this.snap);
+  }
+  private showBadge(s: GuildSnapshot): void {
+    if (this.dialog.open || this.deps.boardOpen?.()) this.deps.rounds?.view(s);
+    this.deps.badge(s.invites.length + (s.recruitment?.pendingCount ?? 0) + (this.deps.rounds?.unseen(s) ?? 0));
   }
   close(): void {
     this.questView?.destroy();
@@ -307,7 +322,7 @@ export class GuildPanel {
     this.snap = next;
     this.deps.membership(next.guild?.id);
     const pendingCount = next.recruitment?.pendingCount ?? 0;
-    this.deps.badge(next.invites.length + pendingCount);
+    this.showBadge(next);
     if (pendingCount > (prior?.recruitment?.pendingCount ?? 0))
       this.deps.notice("มีใบสมัครเข้ากิลด์ใหม่");
     for (const app of next.recruitment?.outgoing ?? []) {
@@ -645,6 +660,7 @@ export class GuildPanel {
       bar = make("i", "", make("div", "gd-xp", title)),
       exp = make("small", "", title),
       here = make("span", "gd-online", hero);
+    const layout = make("div", "gd-roster-layout", this.body);
     this.hero = () => {
       const { guild: now = g, members, capacity } = this.snap!,
         top = now.level === GUILD_CAP,
@@ -655,9 +671,12 @@ export class GuildPanel {
         ? "เลเวลสูงสุด"
         : `${guildNumber(now.exp)} / ${guildNumber(need)} Guild EXP`;
       here.textContent = `● ออนไลน์ ${members.filter((m) => m.online).length} / ${members.length}`;
+      const wait = this.tab === "members" ? guildRoundNotice(this.snap!) : "";
+      round.textContent = wait;
+      round.hidden = !wait;
+      about.hidden = !wait && !g.description;
+      layout.classList.toggle("gd-has-about", !about.hidden);
     };
-    this.hero();
-    const layout = make("div", "gd-roster-layout", this.body);
     const tabs = make("nav", "gd-tabs", layout);
     tabs.setAttribute("aria-label", "เมนูกิลด์");
     for (const [id, text, mark] of [
@@ -683,8 +702,11 @@ export class GuildPanel {
       b.setAttribute("aria-pressed", String(id === this.tab));
     }
     // Under the menu on computers, above it on phones (guild-panel.css): readable in full, and no roster row is lost.
-    layout.classList.toggle("gd-has-about", !!g.description);
-    if (g.description) make("p", "gd-about", layout, g.description);
+    // (G11.121) Its first line says when nobody has picked today's or this week's quests yet.
+    const about = make("div", "gd-about", layout),
+      round = make("strong", "gd-round", about);
+    if (g.description) make("span", "", about, g.description);
+    this.hero();
     const content = make("section", "gd-roster-content", layout);
     content.dataset.tab = this.tab;
     if (this.tab === "quests" || this.tab === "settings") {
@@ -778,6 +800,12 @@ export class GuildPanel {
           select: (tab) => {
             this.questTab = tab;
           },
+          ...(this.deps.goToBoard && {
+            goToBoard: () => {
+              this.close();
+              this.deps.goToBoard!();
+            },
+          }),
         },
         this.questScroll,
       );
