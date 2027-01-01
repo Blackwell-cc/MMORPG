@@ -8,7 +8,7 @@ import { ITEM, ITEM_TYPES, itemGrade } from "./data/items.ts";
 
 /** รหัสกอง → ช่อง (ช่องแรก = 0) */
 export type BagCells = Map<string, number>;
-/** ช่องไกลสุดที่วางได้ · เกินเพดานจำนวนกอง (BAG_MAX_STACKS 1000) ไว้ให้เว้นช่องว่างได้ */
+/** เพดานตำแหน่งข้อมูลเก่า · เซิร์ฟเวอร์จำกัดการวางตามจำนวนช่องของตัวละคร */
 export const BAG_LAST_CELL = 1199;
 
 export const isBagCell = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= BAG_LAST_CELL;

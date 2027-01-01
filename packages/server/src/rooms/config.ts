@@ -37,6 +37,7 @@ export interface ManualClock {
 
 export interface FieldRoomConfig {
   /** Only installed by isolated trials, never client options. */
+  hollowMiniCalendar?: import("./oakheart.ts").OakCalendar;
   meadowMiniCalendar?: import("./oakheart.ts").OakCalendar;
   /** (G6.173) false = ห้องทดสอบที่คุมเลขสุ่มหรือนับมอนเอง ไม่ให้บอสรายชั่วโมงเกิด · เกมจริงไม่ตั้งค่านี้ */
   hourlyBoss?: boolean;

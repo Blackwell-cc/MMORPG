@@ -24,8 +24,9 @@ export const guildSizeText = (g: Pick<GuildSummary, "level" | "members" | "capac
 
 /** What a card counts: monsters, people ("members help") or bosses. */
 const unit = (card: Pick<GuildQuestCard, "kind">): string => (card.kind === "members" ? "คน" : "ตัว");
-/** The boss a boss card can count on: it comes back on a clock (field-bosses.ts). */
-const CLOCK_BOSS = FIELD_BOSSES.find((b) => b.open && b.everyMs);
+/** The bosses a boss card can count on: they come back on a clock (field-bosses.ts). */
+const CLOCK_BOSSES = FIELD_BOSSES.filter((b) => b.open && b.everyMs),
+  CLOCK_HOURS = Math.round(Math.max(0, ...CLOCK_BOSSES.map((b) => b.everyMs!)) / 3_600_000);
 
 export function guildCardText(
   card: Pick<GuildQuestCard, "kind" | "goal" | "mapId" | "mapId2" | "typeId" | "element" | "each">,
@@ -55,7 +56,7 @@ export function guildCardText(
     case "together":
       return { title: "ร่วมมือทำภารกิจ", objective: `กำจัดมอนสเตอร์ตอนอยู่ปาร์ตี้กับเพื่อนกิลด์ ${goal}` };
     case "boss":
-      return { title: "ปราบบอสทุ่ง", objective: `ร่วมปราบบอสทุ่ง ${goal}${CLOCK_BOSS ? ` · ${CLOCK_BOSS.type.name}เกิดใหม่ทุก ${Math.round(CLOCK_BOSS.everyMs! / 3_600_000)} ชั่วโมง` : ""}` };
+      return { title: "ปราบบอสทุ่ง", objective: `ร่วมปราบบอสทุ่ง ${goal}${CLOCK_BOSSES.length ? ` · ${CLOCK_BOSSES.map((b) => b.type.name).join("และ")}เกิดใหม่ทุก ${CLOCK_HOURS} ชั่วโมง` : ""}` };
     case "members":
       return { title: "สมาชิกช่วยกัน", objective: `สมาชิก ${goal} ล่ามอนสเตอร์คนละ ${guildNumber(card.each ?? 0)} ตัว` };
   }

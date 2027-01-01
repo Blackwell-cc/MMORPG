@@ -1,3 +1,5 @@
+import { StorageIntroControl } from "../logic/storage-intro-control.ts";
+import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import * as PathFX from "../art/world/archer-ii-fx.mjs";
 import * as PathUI from "../ui/archer-ii.mjs";
 import {pathSkill} from "@upclass/shared/data/archer-ii.ts";
@@ -116,6 +118,8 @@ import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
 import { FirstPaintPieces } from "../ui/first-paint-pieces.ts";
 import { townMark } from "../logic/quest-box.ts";
+import { firstQuestNews } from "../logic/quest-news.ts";
+import { playerStorage } from "../logic/player-storage.ts";
 import { GO_ON, questGo, questKey, type QuestKeyAct } from "../logic/quest-key.ts";
 import type { TalkAction } from "../logic/quest-offer.ts";
 import { QuestNav, type QuestNavOwner } from "../logic/quest-nav.ts";
@@ -184,6 +188,7 @@ import { UpdateControl } from "../ui/update-notice.ts";
 import { dummyClickCounts, dummyMeterView } from "../logic/dummy-meter.ts";
 import { PAGE_AUDIO, silentByChoice } from "../logic/page-audio.ts";
 import { soundSettings } from "../logic/sound-settings.ts";
+import {CLASS_POWER_ID} from "@upclass/shared/data/class-power-quest.ts";
 import { TOWN_DUMMY, isTownDummy, nearDummy, type DummyRound } from "@upclass/shared/data/town-dummy.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
@@ -699,6 +704,8 @@ export class FieldScene extends Phaser.Scene {
   private classPath?: ClassPathControl;
   /** (G10.84) เควสของขวัญ Lv 30 จากพริม */
   private gift30?: Level30GiftControl;
+  private storageIntro?: StorageIntroControl;
+  private bagMaxSlots=BAG_MAX_STACKS;
   /** (G10.65) เปิดหน้าเลือกอาชีพ (ตัวที่ NoviceChoice ส่งให้ปุ่มในหน้าตัวละคร) · undefined = ยังเลือกไม่ได้ */
   private classChoiceOpen?: () => void;
   /** (G5.84) หน้าเส้นทางอาชีพ · growth ล่าสุดที่หน้านั้นอ่าน */
@@ -849,7 +856,7 @@ export class FieldScene extends Phaser.Scene {
     }, () => this.mainQuest?.follow());
     // (G16.48) เสียงปุ่ม หน้าต่าง แท็บ ทั้งเกม (ปุ่มในกล่องคุยก็ใช้ตัวนี้)
     this.uiSounds = new UiSounds((k) => this.uiSound(k));
-    this.board = new QuestBoard(host, () => [...(this.gift30?.entry ? [this.gift30.entry] : []), ...journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line, (id) => this.mainQuest?.track(id))], {
+    this.board = new QuestBoard(host, () => [...(this.storageIntro?.entry ? [this.storageIntro.entry] : []), ...(this.gift30?.entry ? [this.gift30.entry] : []), ...journalEntries(this.tutorial?.flow.event, this.mainQuest?.view, this.tutorial?.tally, this.classPath?.line, (id) => this.mainQuest?.track(id))], {
       state: () => this.guild?.state,
       send: (msg) => this.link.sendGuild?.(msg) ?? false,
       mapName: mapNameOf,
@@ -925,6 +932,7 @@ export class FieldScene extends Phaser.Scene {
       stopNavigation:()=>this.cancelMainNavigation(),
       navigate:p=>{this.beginQuestWalk("main");this.navigateMainQuest(p);},send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
+      firstNews:id=>firstQuestNews(playerStorage,this.link.state?.players?.get(this.link.sessionId)?.id,id),
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
       // (G10.79) หน้าคุยของเควส: ข้อความหมดแล้วขั้นต่อไปอยู่ที่อื่น = ปุ่ม E "ไปต่อ"
       talk:(id,title,lines,action)=>{this.questNav.settle();if(!id.startsWith("main-quest-"))this.uiSound("talk");this.talk?.open(id===MAIN_QUEST_NEXT_PAGE?this.questFace(id):id,title,lines,action,undefined,()=>this.questGoOn());this.talkFrom=this.selfPos();},
@@ -943,6 +951,11 @@ export class FieldScene extends Phaser.Scene {
       stopNavigation:()=>this.cancelMainNavigation(),talk:id=>this.requestInteract(id,performance.now(),this.link.status==="connected"),
       // (G10.67) คุยกับครูแล้ว: ปุ่มในกล่องเปิดหน้าเส้นทางอาชีพ (เลือกอาชีพในหน้านั้น)
       openPath:()=>this.openClassPath(),
+    });
+    this.storageIntro = new StorageIntroControl({
+      level:()=>this.link.state?.players?.get(this.link.sessionId)?.level,job:()=>this.growthJob,mapId:()=>this.mapId,
+      position:()=>this.selfPos(),navigate:p=>{this.beginQuestWalk("storage");this.navigateMainQuest(p);},walking:()=>this.questNav.isWalking("storage"),
+      stopNavigation:()=>this.cancelMainNavigation(),talk:id=>this.requestInteract(id,performance.now(),this.link.status==="connected"),
     });
     this.gift30 = new Level30GiftControl({
       level:()=>this.link.state?.players?.get(this.link.sessionId)?.level,mapId:()=>this.mapId,
@@ -3248,7 +3261,7 @@ export class FieldScene extends Phaser.Scene {
     // (G10.64) คลิกคนที่เควสหลักให้มาคุย (มีนา ไค ลูน่า) = เปิดบทเควสหลัก · คนอื่นคุยตามปกติ
     const mainPoint=this.mainQuest?.point;
     // (G10.84) ของขวัญ Lv 30 ที่พริมมาก่อนเควสหลักที่พริม
-    if(!shopOnly&&this.gift30?.npcHere!==npcId&&mainPoint&&this.mainQuest?.near&&questPointNpc(mainPoint,this.npcs)===npcId){this.mainQuest.press();return;}
+    if(!shopOnly&&this.storageIntro?.npcHere!==npcId&&this.gift30?.npcHere!==npcId&&mainPoint&&this.mainQuest?.near&&questPointNpc(mainPoint,this.npcs)===npcId){this.mainQuest.press();return;}
     if (this.pendingInteracts.find((p) => p.npcId === npcId)) return;
     const requestId = this.newRequestId();
     if (!this.link.sendInteract({ requestId, targetId: npcId })) return;
@@ -3261,6 +3274,7 @@ export class FieldScene extends Phaser.Scene {
     this.questNav.settle();
     this.interactLog.push({ at: performance.now(), requestId: e.requestId, npcId: e.targetId, ok: true, kind: e.kind });
     // (คลัง N10) คุยกับเจ้าหน้าที่คลัง: เซิร์ฟเวอร์ส่งของในคลังมาด้วย → เปิดหน้าต่างคลัง
+    if(e.storageIntro){if(this.storageIntro)this.storageIntro.claimed=true;this.hud.notice("ปลดล็อกคลังแล้ว รับใบขยายคลัง 1 ใบทางจดหมาย","good");}
     if (this.storage.onInteraction(e)) return this.openStorage();
     const shop = readShop(e);
     if (e.level30Gift) return this.showGift30(e, shop);
@@ -3308,7 +3322,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** คนของเควสที่อยู่ในระยะคุยมาก่อนคนที่ใกล้กว่า (มีนา ไค ลูน่า ยืนติดกัน) · เสร็จธุระแล้วยังเป็นคนเดิมจนเดินออก */
   private questNpcHere(me: Vec2 | undefined): NpcDef | undefined {
-    for (const id of [this.gift30?.npcHere, this.townMark?.mark.npcId, this.questNpcDone]) {
+    for (const id of [this.storageIntro?.npcHere, this.gift30?.npcHere, this.townMark?.mark.npcId, this.questNpcDone]) {
       const n = id === undefined ? undefined : this.npcs.find((x) => x.id === id);
       if (n && withinTalkRange(n, me)) return n;
     }
@@ -3341,7 +3355,7 @@ export class FieldScene extends Phaser.Scene {
     return questGo({
       tutorial: !!this.tutorial?.active, tutorialGo: go, intro: !!this.tutorial?.intro, introGo: go,
       classOpen: !!this.classPath?.open, classGo: this.classPath?.onward(),
-      giftOpen: !!this.gift30?.open, giftGo: this.gift30?.onward(),
+      giftOpen: !!this.storageIntro?.open || !!this.gift30?.open, giftGo: this.storageIntro?.open ? this.storageIntro.onward() : this.gift30?.onward(),
       main: status === "locked" ? undefined : status, mainGo: this.mainQuest?.onward(),
     });
   }
@@ -3437,7 +3451,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G10.65) ! เหนือครูนาเดียตอนเควสเลือกเส้นทางอาชีพเปิด */
   /** เครื่องหมายเหนือหัว NPC ในเมืองตอนนี้ (มีได้จุดเดียว) */
   private get townMark() {
-    return this.town ? townMark({ classMark: this.classMark ?? this.gift30?.mark, tutorial: this.tutorial?.questMark, intro: this.tutorial?.intro, main: this.mainQuestMark }) : undefined;
+    return this.town ? townMark({ classMark: this.classMark ?? this.storageIntro?.mark ?? this.gift30?.mark, tutorial: this.tutorial?.questMark, intro: this.tutorial?.intro, main: this.mainQuestMark }) : undefined;
   }
   private get classMark():{npcId:string;kind:"accept"}|undefined {
     return this.classPath?.open?{npcId:CLASS_TRAINER_ID,kind:"accept"}:undefined;
@@ -3492,6 +3506,7 @@ export class FieldScene extends Phaser.Scene {
   private huntTried=false;
   /** มอนที่เควสในกล่องให้ล่าตอนนี้บนแมพนี้: บทสอนของมีนาก่อน ไม่งั้นเควสหลักหรือเควสภูมิภาคที่ตามอยู่ */
   private trackedHunt() {
+    if(this.mainQuest?.view?.questId===CLASS_POWER_ID)return questHunt(this.mainQuest.view,this.mapId);
     return this.tutorial?.active?tutorialHunt(this.tutorial.flow.event,this.mapId):questHunt(this.mainQuest?.view,this.mapId);
   }
   /** (G12.31) ถึงจุดล่า หรือโดนมอนตีตอนใกล้ถึง (ในวง QUEST_HUNT_NEAR) = เปิด AUTO ให้ทำเควสนั้น */
@@ -3551,6 +3566,8 @@ export class FieldScene extends Phaser.Scene {
     const classLine = this.classPath?.line;
     const out: QuestLine[] = classLine ? [withGuide(classLine, this.classPath?.guide)] : [];
     // (G10.84) ของขวัญ Lv 30 ต่อจากเควสเลือกเส้นทางอาชีพ
+    const storageLine=this.storageIntro?.line;
+    if(storageLine)out.push(withGuide(storageLine,this.storageIntro?.guide));
     const giftLine = this.gift30?.line;
     if (giftLine) out.push(withGuide(giftLine, this.gift30?.guide));
     if (!t?.ownsTracker) {
@@ -3563,6 +3580,7 @@ export class FieldScene extends Phaser.Scene {
       if (classLine && line.questId === NEXT_CHOOSE_CLASS) return out;
       return [...out, withGuide(line, this.mainQuest?.guide)];
     }
+    if(this.mainQuest?.view?.questId===CLASS_POWER_ID&&this.mainQuest.line)out.push(withGuide(this.mainQuest.line,this.mainQuest.guide));
     const line = t.questLine;
     if (line && this.canMeetClerk) return [...out, withGuide({ ...line, objective: handWords("กด E คุยกับมีนาเพื่อรับเควส", "แตะปุ่มคุยเพื่อรับเควสจากมีนา") }, this.meetClerk)];
     return [...out, ...(line ? [withGuide(line, t.guide)] : [])]; // ถึง Lv 10 ทั้งที่ยังไม่ทำเควสแรก: เห็นทั้งสองเควส
@@ -4179,6 +4197,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private onInventory(s: InventorySnapshot, quietType?: string): void {
+    if(s.capacity){this.bagMaxSlots=s.capacity.bagSlots;if(this.storageIntro)this.storageIntro.claimed=s.capacity.storageIntro;}
     this.bag.clear();
     for (const stack of s.stacks) this.bag.set(stack.stackId, stack);
     this.bagCtl.cells.fromInventory(s);
@@ -4629,7 +4648,7 @@ export class FieldScene extends Phaser.Scene {
     const cells = this.bagCtl.cellOf();
     const lines = [...this.bag.values()].map((s) => ({ ...s, cell: cells.get(s.stackId), name: itemName(s.itemTypeId) + (s.forgeLevel ? " +" + s.forgeLevel : "") }));
     lines.sort((a, b) => a.name.localeCompare(b.name, "th"));
-    this.hud.setBag(lines);
+    this.hud.setBag(lines,this.bagMaxSlots);
     this.storageWin?.setBag(lines);
   }
 
@@ -5720,6 +5739,7 @@ export class FieldScene extends Phaser.Scene {
       setFashion: settings => this.link.status === "connected" && !!this.link.sendFashion?.(settings),
       useStatResetCard: (stackId) => this.growthReq.requestReset(undefined, stackId),
       openSkillResetCard: () => { this.openSkillReset(); return true; },
+      useExpansion: id=>this.potions.useItem(id),
       useTownScroll: () => this.potions.useItem(ITEM.townScroll), // (G7.175)
       openRemake: () => {
         if (this.link.status !== "connected" || this.selfPose.kind !== "alive" || !this.naming?.remake.start()) return false;

@@ -107,6 +107,7 @@ export class StorageControl {
     const line = this.host.bagLines().find((l) => l.stackId === stackId);
     const snap = this.current;
     if (!line || !snap || !link.sendStorageDeposit) return false;
+    if(snap.personalUnlocked===false){this.tell(TH.storage.reasons["personal-locked"]!,"warn","deposit");return false;}
     if (link.status !== "connected") {
       this.tell(TH.notConnected, "warn", "deposit");
       return false;

@@ -1088,7 +1088,7 @@ export class ArtHud implements HudView {
     this.statusDirty = true;
   }
 
-  setBag(lines: BagLine[]): void {
+  setBag(lines: BagLine[], maxSlots?:number): void {
     const coins = coinsInBag(lines, ITEM.coin);
     if (coins !== this.walletFromBag) {
       this.walletFromBag = coins;
@@ -1103,7 +1103,7 @@ export class ArtHud implements HudView {
       this.touchBar?.setBag(loadTone(load, this.loadMax));
     }
     this.shopD2.setBag(this.bag, this.coins());
-    this.v88.setBag(this.bag, this.coins());
+    this.v88.setBag(this.bag, this.coins(), maxSlots);
   }
 
   setSkillText(_text: string, ready: boolean): void {
