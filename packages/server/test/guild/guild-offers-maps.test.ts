@@ -48,7 +48,7 @@ test("G11.79 every open map with monsters can be asked for, and each guild level
     assert.ok(drawn.daily.size >= 30 && sameAgain <= 4, "not the same board every day");
     assert.ok(guildChoices("species", level, 5).length >= 3 && guildChoices("element", level, 5).length);
     // Asked for as long as some hourly boss still gives EXP at this level. Read from the registry, so a new boss counts by itself.
-    const worth = FIELD_BOSSES.some((b) => b.open && b.everyMs && level <= b.type.level + 14);
+    const worth = FIELD_BOSSES.some((b) => b.open && b.everyMs && level <= (b.type.level ?? 1) + 14);
     assert.equal(levelGapPct(50, 50 - 14) > 0 && levelGapPct(50, 50 - 15) === 0, true, "14 levels is still where EXP ends");
     assert.equal(kinds.has("dayBoss"), level >= 5 && worth, `a boss that keeps to a clock, Lv ${level}`);
   }
