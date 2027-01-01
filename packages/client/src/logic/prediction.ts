@@ -1,3 +1,4 @@
+import { galeTrial } from "./gale-trial.ts";
 // ตัวละครของเราขยับทันทีที่กดปุ่ม แล้วค่อย ๆ ปรับเข้าหาตำแหน่งที่เซิร์ฟเวอร์ยืนยัน
 //
 // ทำไมไม่ใช้ Predict/Reconciler ของ Colyseus 0.18: ตัวนั้นต้องให้ห้องเรียก defineInput()
@@ -87,7 +88,8 @@ export class LocalPredictor {
     if (!this.started) return;
     const d = normalize(dir);
     const dt = Math.max(0, dtMs) / 1000;
-    const speed = this.opts.speed * Math.max(0, speedScale);
+    const pace = galeTrial && Math.hypot(dir.x,dir.y) < .65 ? .38 : 1;
+    const speed = this.opts.speed * Math.max(0, speedScale) * pace;
 
     // ค่อย ๆ แก้ส่วนต่างที่ค้างอยู่ แบบลดลงเป็นสัดส่วนต่อเวลา จึงไม่ขึ้นกับเฟรมเรต
     const frac = 1 - Math.exp(-this.opts.correctionRate * dt);

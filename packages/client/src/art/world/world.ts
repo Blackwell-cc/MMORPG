@@ -1,3 +1,4 @@
+import { galeTrial } from "../../logic/gale-trial.ts";
 import * as PathFX from "./archer-ii-fx.mjs";
 import { DEFAULT_LOOK } from "@upclass/shared/avatar.ts";
 import {BoarView} from "./boar-view.ts";
@@ -396,6 +397,7 @@ export class ArtWorld implements WorldRenderer {
   private readonly nightCues=new WeakMap<object,number>();
   private readonly shatters:{x:number;y:number;at:number}[]=[];
   private readonly flights=new KnifeFlights();
+  private readonly galeContacts=galeTrial?new assassin.GaleContacts():undefined;
   private readonly knifeMarks=new Map<string,{poison?:number;mark?:number}>();
   private knifeMp?:{at:number;mp:number};
   knifeContact(id:string,fx:NonNullable<import("@upclass/shared").HitEvent["knife"]>){
@@ -606,7 +608,7 @@ export class ArtWorld implements WorldRenderer {
     this.props = new PropLayer(layout, opts.collision, opts.showColliders, art);
     // ย้ายแมพ: เอฟเฟกต์ เลขดาเมจ ของที่กำลังเก็บ และวงเตือนของแมพเก่าไม่ตามมา (พิกัดคนละแมพ) · 13 ธ.ค.
     if (this.layout && this.layout.id !== layout.id) {
-      this.flights.clear();this.knifeMarks.clear();
+      this.flights.clear();this.knifeMarks.clear();this.galeContacts?.reset();
       this.moonRipples.clear();
       this.effects = [];
       this.pickups = [];
@@ -855,6 +857,7 @@ export class ArtWorld implements WorldRenderer {
     if (this.nearSelf(origin.x,origin.y)) this.cue("sweep",0,false,"",{wx:origin.x,wy:origin.y});
   }
   rangedImpact(actionId: string, hitIndex = 0, targetId?: string,status?:HitEvent["mageStatus"], brand?:import("./archer-fire.ts").FireContact, seed?:import("./archer-seed.ts").SeedContact, thorns?:HitEvent["thorns"], pillarCenter?:{x:number;y:number}, magePath?:HitEvent["magePath"]): void {
+    this.galeContacts?.remember(actionId,targetId,hitIndex);
     const fx=this.mage541Fx.get(actionId);
     const target=targetId ? this.monsters.get(targetId) : undefined;
     if (fx && magePath && targetId) {
@@ -1205,6 +1208,9 @@ export class ArtWorld implements WorldRenderer {
       const m = spec.targetId ? this.monsters.get(spec.targetId) : undefined;
       const x = m ? m.x : toDemo(spec.at.x);
       const y = m ? m.y : toDemo(spec.at.y);
+      if (attacker?.isSelf && spec.moveId==="assassin.basic" && spec.amount>0) {
+        this.galeContacts?.confirm(spec.actionId,spec.targetId,x,y,attacker,now);
+      }
       if (spec.burstHit) this.burst.contact(x,y,now);
       if (spec.ember) this.ember.ignite(spec.ember.actionId, spec.ember.percent, !!attacker?.isSelf, x, y, now);
       const angle = attacker ? Math.atan2(y - attacker.y, x - attacker.x) : 0;
@@ -1939,6 +1945,7 @@ export class ArtWorld implements WorldRenderer {
     ctx.save();ctx.scale(1/UNIT,1/UNIT);PathFX.drawFX(ctx,this.monsters,this.players,rigCalm);ctx.restore();
     this.ember.draw(ctx, now, rigCalm);
     this.mark.impact(ctx,this.monsters,now,rigCalm);
+    this.galeContacts?.draw(ctx,now,rigCalm);
     this.burst.draw(ctx,now,rigCalm);
     this.dew.draw(ctx,now,rigCalm,this.players,false);
     // ?debug=collide: เส้นขอบชนทับภาพทุกอย่าง จะได้เทียบกับภาพได้ชัด

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gale Dancer · UPCLASS Online</title>
+<style>
+@font-face{font-family:Prompt;src:url('FONT_DATA')}
+*{box-sizing:border-box}body{margin:0;font:15px Prompt,Tahoma,sans-serif;background:#0e2c29;color:#183b35}
+main{width:min(100%,1440px);margin:auto;background:#f9edcf}
+header,footer,nav,.labels{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{padding:12px 28px;background:linear-gradient(180deg,#20534a,#103630);color:#ffedc6}
+header{border-bottom:2px solid #d9ac60}
+header b{font:700 23px Georgia;letter-spacing:.8px}
+h1{font-size:20px;font-weight:400;margin:0}
+header span,footer span{color:#f4cc84}
+.stage{position:relative;background:radial-gradient(ellipse at 33% 53%,#fffdf6 4%,#fcf2db 62%,#f0dbb3);isolation:isolate}
+.stage:before,.stage:after{content:'';position:absolute;z-index:-1;top:8%;width:34%;aspect-ratio:1;border:1px solid #c5954640;outline:1px solid #c5954622;outline-offset:-9px;border-radius:50%}
+.stage:before{left:8%}.stage:after{right:8%}
+canvas{display:block;width:100%}.labels{position:absolute;inset:0 0 auto;pointer-events:none}
+.labels div{width:50%;text-align:center;font:700 clamp(19px,2.1vw,31px) Georgia;color:#75312b;padding-top:1.1%}
+.labels div+div{color:#006358}.labels small{display:block;font:14px Prompt;color:#84582e}
+.line{position:absolute;top:9%;height:80%;left:50%;width:1px;background:linear-gradient(transparent,#c99a54,transparent)}
+.line:before{position:absolute;top:48%;left:-6px;background:#c99a54;width:13px;aspect-ratio:1;transform:rotate(45deg);content:''}
+.field{position:relative;border-block:2px solid #c99a54;background:linear-gradient(#123c325c,#16352a20),url('GROUND_DATA') center center/1546px auto}
+.field b{position:absolute;top:8px;left:18px;color:white;text-shadow:0 1px 3px #141811;font-weight:400}
+#field{height:146px}
+nav{justify-content:center;padding:11px 12px;flex-wrap:wrap;gap:6px}
+nav i{height:23px;width:1px;background:#d5b884;margin:0 8px}
+button{color:#51321b;border:1px solid #cda364;background:#fffaeb;border-radius:7px;font:inherit;cursor:pointer;min-height:36px;padding:5px 17px;touch-action:manipulation}
+button:hover{border-color:#794e23;background:#fff}button[aria-pressed=true]{color:white;background:#144b42;border-color:#0d3e38}
+#swap{background:linear-gradient(#ffe9a9,#e9b55f);border-color:#ad772b}
+#pieces{border-top:1px solid #d6b272;padding:10px;text-align:center}
+#pieces button{margin:3px;padding-inline:12px}
+#pieces p{margin:0 0 6px;color:#82532d}
+footer{font-size:14px;padding:9px 24px}
+label{cursor:pointer}input{accent-color:#b77b2c}
+@media(max-width:800px){header b{font-size:16px}header,footer{padding:10px 12px}header span,footer span,.labels small{display:none}nav{gap:4px}button{font-size:13px;padding:4px 10px}nav i{display:none}h1{font-size:16px}.field b{font-size:12px}}
+@media(min-width:980px) and (max-height:840px){main{width:min(100%,max(980px,calc((100dvh - 300px)* 2.6277)))}header{padding-block:7px}footer{padding-block:7px}nav{padding:7px 4px}button{padding:4px 10px}}
+@media(max-width:979px){.labels small{display:none}#field{height:146px}nav{padding-block:6px}}
+</style>
+<main>
+<header><b>✦　UPCLASS ONLINE</b><h1>นักระบำวายุ　·　โครงตัวละคร</h1><span>ASSASSIN　/　CLASS II</span></header>
+<div class="stage">
+<canvas id="stage" width="2880" height="1096"></canvas>
+<div class="line"></div>
+<div class="labels"><div>Assassin<small id="first"></small></div><div>Gale Dancer<small id="second"></small></div></div>
+</div>
+<div class="field"><b>กล้อง 100%</b><canvas id="field"></canvas></div>
+<nav>
+<button data-mode="idle">ยืน</button><button data-mode="walk">เดิน</button><button data-mode="run">วิ่ง</button>
+<button id="turn">↔　หันกลับ</button><i></i>
+<button id="swap">สลับทั้งชุด</button><button id="custom">สลับทีละชิ้น</button><button id="reset">คืนชุดเดิม</button>
+<i></i><button id="pause">หยุดภาพ</button><button id="slow">ช้า ¼</button>
+</nav>
+<div hidden id="pieces"><p>เลือกชิ้นที่ต้องการแลกกันระหว่างสองตัวละคร　　 <label><input type="checkbox" id="unequip"> ถอดชิ้นที่เลือกแทน</label></p></div>
+<footer><span>A / D　เดิน　 ·　 Shift　วิ่ง　 ·　 Space　หยุดภาพ　 ·　 X　สลับชุด</span><label><input type="checkbox" id="match"> เทียบภาพ B</label><label><input type="checkbox" id="bones"> แสดงข้อต่อ</label></footer>
+</main>
+<script type="module">
+MODULE_DATA
+</script></html>

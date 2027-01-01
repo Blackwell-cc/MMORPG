@@ -1,3 +1,4 @@
+import { galeTrial } from "./gale-trial.ts";
 // ข้อความภาษาไทยทั้งหมดที่ขึ้นบนจอ รวมไว้ที่เดียวเพื่อแก้คำได้ง่าย
 import type { BuybackFailReason, LockFailReason, PickupFailReason, SellCartFailReason } from "@upclass/shared";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
@@ -38,7 +39,7 @@ export const TH = {
     retry: "ลองอีกครั้ง",
   } satisfies Record<LinkStatus, string> & Record<string, string>,
   // (G2.15) Z เปิด/ปิด AUTO · ไม่มี Q แล้ว (G2.12) · (ตรวจจอ 1366×768) ต้องกว้างไม่เกินช่องระหว่างกล่องแชตกับปุ่มเมนู ~690 px
-  help: "WASD/คลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–0 สกิลและยา · Z AUTO · เดินทับเก็บของ · M แผนที่",
+  help: galeTrial ? "Gale Dancer · WASD / คลิกขวา เคลื่อนที่ · V เดิน / วิ่ง · คลิกซ้ายฟัน · O สลับชุด · Shift พุ่ง" : "WASD/คลิกขวา เดิน · Shift พุ่ง · คลิกซ้ายตี (กดค้างได้) · 1–0 สกิลและยา · Z AUTO · เดินทับเก็บของ · M แผนที่",
   /** ในเมืองไม่มีการต่อสู้ */
   helpTown: "WASD หรือคลิกขวา เดิน · E คุยหรือทำเควสต่อ · คลิก NPC เพื่อคุย · M แผนที่",
   /** (ลูกทีม ง 13 ธ.ค.) พุ่ง (Shift) */

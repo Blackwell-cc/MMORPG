@@ -1,3 +1,4 @@
+import { galeTrial, trialDirection } from "./gale-trial.ts";
 // แปลงปุ่ม WASD เป็นทิศเดิน และส่ง C2S.input เฉพาะตอนทิศเปลี่ยน
 import type { InputMessage } from "@upclass/shared";
 
@@ -48,6 +49,7 @@ export class InputSender {
 
   /** คืนข้อความที่ต้องส่ง หรือ null เมื่อทิศเหมือนเดิม (หรือยังต้องรอ) */
   next(dir: Vec2, now?: number, stale = false): InputMessage | null {
+    if (galeTrial) dir = trialDirection(dir);
     if (dir.x === this.last.x && dir.y === this.last.y) return null;
     const stop = dir.x === 0 && dir.y === 0;
     if (!stop && now !== undefined && (stale || now - this.sentAt < MOVE_SEND_MIN_MS)) return null;
