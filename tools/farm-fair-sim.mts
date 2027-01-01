@@ -74,6 +74,8 @@ const { collisionFor } = await import(P("client/src/logic/map-collision.ts"));
 const { waterBetween } = await import(P("client/src/logic/auto-water.ts"));
 const { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } = await import(P("client/src/logic/auto-step-back.ts"));
 const { PLAYER } = await import(P("shared/src/data/player.ts"));
+/** (G2.29) --walk N: ความเร็วเดินพื้นฐาน (พิกเซลต่อวินาที) แทนค่าของเกม ไว้เทียบก่อนและหลัง */
+if (opt("walk", "")) PLAYER.walkSpeed = Number(opt("walk", ""));
 const { SKILL_BY_ID } = await import(P("shared/src/data/growth.ts"));
 const { createServer } = await import(P("server/src/app.ts"));
 const { createDurableServices } = await import(P("server/src/persistence/index.ts"));
@@ -126,7 +128,7 @@ const LEVEL = Number(opt("level", "0"));
 /**
  * (ข้อเสนอให้ทีม D ทดลองในตัวจำลองเท่านั้น) AUTO ของ Archer/Mage ถอยเมื่อมีมอนที่ไล่หรือง้างท่าเข้ามาใกล้กว่า KITE px:
  * เดินออกจากจุดกลางของมอนที่ใกล้ 220 px (ลองทิศหลบ ±45° ±90° ถ้าทิศตรงติดของหรือออกนอกวง AUTO) แล้วค่อยยิงต่อ
- * มอนทุกตัวในสองแมพนี้ไล่ช้ากว่าเดิน (ไล่สูงสุด 152 · เดิน 220)
+ * มอนทุกตัวในสองแมพนี้ไล่ช้ากว่าเดิน (ไล่สูงสุด 152 · เดิน 242)
  */
 const KITE = Number(opt("kite", "0"));
 /**

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, FIRST_MAP, type LearnSkillsResult, type MageBoltEvent } from "@upclass/shared";
 import { ARCHER_PIERCE, PULSE, MARK, SIGHT, archerRange, wingFactor, ROOTS, ROOT_GUARD, DEW, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, SEED_POD, burstDurationMs, BURST, FIRE_BURST, EMBER, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, rainPercent, ARCHER_BASIC, ARCHER_BRAND, BRAND, FIRE_BRAND, brandDamage, PIERCE, PIERCE_PATH, VOLLEY, WING, WING_TIME, TEMPEST, STORM, ARCHER_TEMPEST, tempestDamage, tempestPercent, pierceDamage, piercePercent, volleyDamage } from "@upclass/shared/data/archer.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
 import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { emptyCollisionWorld, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { createServer } from "../../src/app.ts";
@@ -209,7 +210,7 @@ test("Wing is self-only, requires Volley 5 and never stacks or double-charges",a
   assert.equal(p.actions.length,0);
   await walk(room,p,1,1);
   room.advance(1000);
-  assert.ok(Math.abs(me.x-1253)<.01,"220 x 1.15 while active");
+  assert.ok(Math.abs(me.x-1000-PLAYER.walkSpeed*1.15)<.01,"walking speed x 1.15 while active");
   await walk(room,p,2,0);
   room.advance(WING_TIME.durationMs-1050);
   await castWing(room,p);
@@ -219,7 +220,7 @@ test("Wing is self-only, requires Volley 5 and never stacks or double-charges",a
   room.advance(50);
   await walk(room,p,3,1);
   room.advance(1000);
-  assert.ok(Math.abs(me.x-1473)<.01,"normal speed after one minute");
+  assert.ok(Math.abs(me.x-1000-PLAYER.walkSpeed*2.15)<.01,"normal speed after one minute");
   await castWing(room,p);
   assert.equal(me.wingUntil,start+121_000);
   const fresh=new GrowthSeat(await services.save.loadGrowth(room["runtimes"].get(p.sessionId)!.playerId),me.level);

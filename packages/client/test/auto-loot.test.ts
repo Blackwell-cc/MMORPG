@@ -98,7 +98,8 @@ test("ten pieces on the ground: at least as fast as walking over them by hand, n
   assert.equal(new Set(now.sent).size, 10, "never asked twice");
   assert.ok(now.ms <= hand.ms, `${now.ms} <= ${hand.ms}`);
   assert.ok(now.ms < old.ms * 0.6, `${now.ms} vs ${old.ms}`);
-  assert.ok(now.stoppedMs <= 2 * FRAME, "no stop per piece");
+  // (G2.29) AUTO คิดทุก 140 ms: เดินเร็วขึ้นถึงชิ้นก่อนรอบคิดถัดไปได้ 1–2 เฟรม · รวมแล้วต้องไม่ถึงหนึ่งเฟรมต่อชิ้น
+  assert.ok(now.stoppedMs < PILE.length * FRAME, `no stop per piece: ${now.stoppedMs} ms`);
 });
 
 test("ten pieces in one heap: all asked within two batches", (t) => {

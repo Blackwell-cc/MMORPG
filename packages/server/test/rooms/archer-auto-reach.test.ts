@@ -123,6 +123,8 @@ async function firstShot(room: FieldRoom, p: ReturnType<typeof watch>, opts: { s
   }
   throw new Error("AUTO ไม่ได้ยิงภายในเวลา");
 }
+/** หยุดเดินช้าไปได้ราว 0.1 วินาที (หนึ่งรอบหน่วงของห้อง) จึงยิงใกล้กว่าระยะเต็มได้เท่าที่เดินในเวลานั้น */
+const LATE = PLAYER.walkSpeed * 0.1;
 const shots: { d: number; range: number; refused: number }[] = [];
 
 const CASES: [string, Record<string, number>, boolean, number][] = [
@@ -145,7 +147,7 @@ for (const [name, ranks, buff, full] of CASES) {
     room.advance(1500);
     await until(() => p.hits.length > 0 || p.rejected.length > 0, "ลูกแรกถึงมอนหรือถูกปฏิเสธ");
     assert.equal(p.rejected.length, 0, "ห้องไม่ปฏิเสธ");
-    assert.ok(shot.d <= full && shot.d >= full - 20, `ยิงจาก ${shot.d.toFixed(0)} ควรอยู่ในช่วง ${full - 20}–${full}`);
+    assert.ok(shot.d <= full && shot.d >= full - LATE, `ยิงจาก ${shot.d.toFixed(0)} ควรอยู่ในช่วง ${full - LATE}–${full}`);
   });
 }
 
@@ -166,7 +168,7 @@ for (const skill of Object.keys(NEEDS)) {
     assert.equal(p.rejected.length, 0);
     assert.ok(p.hits.some((h) => h.targetId === "slime-1"), "โดนมอน");
     assert.equal(shot.range, 600);
-    assert.ok(shot.d >= 580 && shot.d <= 600, `ยิงจาก ${shot.d}`);
+    assert.ok(shot.d >= 600 - LATE && shot.d <= 600, `ยิงจาก ${shot.d}`);
   });
 }
 

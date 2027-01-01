@@ -290,7 +290,7 @@ test("ทุ่ง ฆ่าสไลม์ เก็บของ → เมื�
 
   // เดินจากใต้ประตูเมืองไปหาเจ้าหน้าที่กิลด์ (ผังชนจริง v69): ลงใต้ถึงแนวเดียวกับเจ้าหน้าที่ แล้วไปตะวันตกจนชนอาคารกิลด์
   await walk(town, q, 0, 1, Math.round(((CLERK.y - TOWN_GATE.arrive.y) / PLAYER.walkSpeed) * 1000));
-  await walk(town, q, -1, 0, 9500);
+  await walk(town, q, -1, 0, Math.round((2090 / PLAYER.walkSpeed) * 1000)); // ระยะเท่าเดิม (9.5 วินาทีที่ 220)
   const at = me(town, q);
   assert.ok(Math.hypot(CLERK.x - at.x, CLERK.y - at.y) <= TALK_RANGE, `อยู่ในระยะคุย (${Math.round(at.x)}, ${Math.round(at.y)})`);
 
