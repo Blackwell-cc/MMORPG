@@ -1708,6 +1708,10 @@ export const MAIN_QUEST_DATA = [
         {
           "itemTypeId": "potion.mp-s",
           "qty": 2
+        },
+        {
+          "itemTypeId": "service.bag-expansion",
+          "qty": 1
         }
       ],
       "approval": {

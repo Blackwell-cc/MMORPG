@@ -1,3 +1,5 @@
+import {storyOffer} from "../src/logic/quest-offer.ts";
+import {ITEM} from "@upclass/shared/data/items.ts";
 import type {TalkAction} from "../src/logic/quest-offer.ts";
 import {MAIN_QUEST_DATA} from "@upclass/shared/data/main-quests.ts";
 import {mainQuestReward} from "@upclass/shared/data/quest-pace.ts";
@@ -85,4 +87,10 @@ test("ไม่มีข้อมูลเควสหรือสถานะ�
  c.receive(view(2,"active"));
  f.talks[0]!.action!.onPress();
  assert.equal(f.sent.length,0);
+});
+
+test("G10.93 reward preview shows the chapter 12 bag expansion with its existing rewards",()=>{
+ const offer=storyOffer("main-return-12")!;
+ assert.equal(offer.title,"รากที่งับซ้ำ");
+ assert.deepEqual(offer.reward?.items,[{itemTypeId:ITEM.hpPotionS,qty:3},{itemTypeId:ITEM.mpPotionS,qty:2},{itemTypeId:ITEM.bagExpansion,qty:1}]);
 });
