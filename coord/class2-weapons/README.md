@@ -26,7 +26,9 @@
 
 ![ภาพมอน 6 ชนิด](cloudwing-monsters-v1.png)
 
-ภาพสร้างด้วย Image Gen จากเรฟฉาก N-02 และแผ่นภาพหุบสนของโครงการ ขนาด 1536×1024; ตรวจด้วยสายตาครบหกตัว ภาพนี้เป็นแผ่นแนวคิดสำหรับรับแบบ ก่อนผลิต sprite โปร่งใสแยกตัว
+ภาพสร้างด้วย Image Gen จากเรฟฉาก N-02 และแผ่นภาพหุบสนของโครงการ ขนาด 1536×1024 ตรวจด้วยสายตาครบหกตัว ภาพนี้เป็นแผ่นแนวคิดสำหรับรับแบบ ก่อนผลิต sprite โปร่งใสแยกตัว
+
+**Prompt สรุป:** Original UPCLASS Online 2D top-down three-quarter RPG monster review board, bold dark warm contours, stylized chibi fantasy anatomy, polished painterly cel shading, neutral right-facing pose, cream background, two rows of three. Cloudwing Ridge rocky windswept plateau, gold stone bird monument, cold slate, yellow grass, cyan crystals. 01 golden kestrel; 02 slate-horned ram; 03 brass feather wind-vane automaton; 04 ivory snow-ridge lynx; 05 floating stone obelisk avian-mask guardian; 06 pale grey-feathered golden-wing griffin. Six distinct ordinary monsters, legible at 64–100 pixels, no combat effects, numbers only, original designs.
 
 เลือก N-02 ก่อนเพราะมีภาพฉากรับแล้วและทางเข้าจากหุบสน ใช้ [ภาพจริง](../../previews/cloudwing-ridge/overview.jpg) ธีมลม ผาวิหค หินเทาน้ำเงิน ทองแดง หญ้าแห้ง และผลึกเย็น ใช้ลายเส้นมอนจาก [หุบสน](../monster-map-concepts/bell-pines-01.png) มอนหกตัวเป็นมอนปกติ ไม่ใช่บอส ลานบอสเดิมคงว่างจนมีแบบบอสเฉพาะ
 
