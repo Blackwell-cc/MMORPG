@@ -1,3 +1,4 @@
+import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
 import { guildKill, guildNameOf, guildmateBeside, partySharers } from "../guild/guild-service.ts";
 import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
 import {BOAR_ID,BOAR_COMBAT} from "@upclass/shared/data/furnace-boar.ts";
@@ -1444,6 +1445,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       return { requestId, ok: true, itemTypeId: stored.itemTypeId, healed: 0, hpAfter: rt.state.hp, readyAt: stored.readyAt, mpRestored: stored.healed, mpAfter: stored.hpAfter };
     if (stored) return { requestId, ok: true, itemTypeId: stored.itemTypeId, healed: stored.healed, hpAfter: stored.hpAfter, readyAt: stored.readyAt };
 
+    if (isExpansionItem(itemTypeId)) {
+      if (rt.state.hp <= 0) return fail("dead");
+      const outcome = await items.use({requestId,playerId:rt.playerId,itemTypeId,healed:0,hpAfter:rt.state.hp,readyAt:0});
+      return typeof outcome === "string" ? fail(outcome) : {requestId,ok:true,itemTypeId,healed:0,hpAfter:rt.state.hp,readyAt:0};
+    }
     this.now = this.readClock();
     const def = consumableOf(itemTypeId);
     if (!def) return fail("not-usable");

@@ -98,6 +98,7 @@ export function withdrawFits(bag: readonly Pick<ItemStack, "stackId" | "itemType
 export type MoveVerdict = "ok" | "wallet" | "locked" | "bound" | "storage-full" | "bag-full";
 
 export function depositVerdict(s: StorageSnapshot, line: Pick<ItemStack, "stackId" | "itemTypeId" | "locked">, qty: number): MoveVerdict {
+  if(s.personalUnlocked===false)return "storage-full";
   const c = depositCheck(line);
   if (c !== "ok") return c;
   return depositFits(s, line.itemTypeId, qty) ? "ok" : "storage-full";

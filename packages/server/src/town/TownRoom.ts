@@ -86,6 +86,7 @@ import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/
 import { questSnapshot, recordClassPathTalk, sendQuestSnapshot, sendVisitedMaps, worldStore } from "../world/world-services.ts";
 import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
 import { CLASS_TRAINER_ID, TRAINER_LINES, trainerStage } from "@upclass/shared/data/class-path-quest.ts";
+import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
 import { LEVEL30_GIFT, LEVEL30_GIFT_TEXT } from "@upclass/shared/data/level30-gift.ts";
 import { TOWN_DUMMY, dummyFits, nearDummy } from "@upclass/shared/data/town-dummy.ts";
 import { farFrom } from "../rooms/area-events.ts";
@@ -422,8 +423,16 @@ export class TownRoom extends Room<{ state: FieldState }> {
   private async handleUseItem(client: Client, raw: unknown) {
     const rt = this.runtimes.get(client.sessionId);
     const { requestId, itemTypeId } = (raw && typeof raw === "object" ? raw : {}) as { requestId?: unknown; itemTypeId?: unknown };
-    if (!rt || itemTypeId !== ITEM.townScroll || !isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "not-here");
+    if (!rt || (itemTypeId !== ITEM.townScroll && !isExpansionItem(itemTypeId)) || !isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "not-here");
     try {
+      if (isExpansionItem(itemTypeId)) {
+        const items = getServices().items;
+        if (!items) return this.reject(client, requestId, "item-unavailable");
+        const outcome = rt.state.hp <= 0 ? "dead" : await items.use({requestId, playerId:rt.playerId, itemTypeId, healed:0, hpAfter:rt.state.hp, readyAt:0});
+        const inventory = await this.inventoryOf(rt.playerId);
+        client.send(S2C.useItemResult, {requestId,itemTypeId,ok:typeof outcome!=="string",...(typeof outcome==="string"?{reason:outcome}:{}),healed:0,hpAfter:rt.state.hp,readyAt:0,inventory} satisfies UseItemResult);
+        return;
+      }
       client.send(S2C.useItemResult, {
         requestId, itemTypeId, ok: false, reason: "in-town", healed: 0, hpAfter: rt.state.hp, readyAt: 0, inventory: await this.inventoryOf(rt.playerId),
       } satisfies UseItemResult);
@@ -768,6 +777,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     client.send(outcome.answer.type, outcome.answer.payload);
     if (first && outcome.quests) client.send(S2C.quest, outcome.quests);
     if (first && outcome.answer.type === S2C.interaction && (outcome.answer.payload as InteractionEvent).level30Gift === "given") await this.sendInventory(client, rt.playerId);
+    if (first && outcome.answer.type === S2C.interaction && (outcome.answer.payload as InteractionEvent).storageIntro) {
+      await this.sendInventory(client, rt.playerId);
+      const mailbox = getServices().mailbox;
+      if (mailbox) client.send("mailboxState",mailbox.summary(rt.playerId));
+    }
     // Only an actual, range-checked successful shop interaction can finish the introduction.
     if (first && outcome.answer.type === S2C.interaction && (outcome.answer.payload as InteractionEvent).shop?.npcId === "potion-seller") {
       rt.saves = rt.saves.catch(err => console.error("[TownRoom] previous save", err)).then(() =>
@@ -811,6 +825,10 @@ export class TownRoom extends Room<{ state: FieldState }> {
     }
     if (npc.storage) {
       // (คลัง N10) ของในคลังตอนคุย · อ่านไม่ได้ = คุยได้ตามปกติแต่ไม่มี storage (ไม่เปิดหน้าต่างคลังว่างที่ผิด)
+      const introduced = await getServices().storage?.introduce(rt.playerId);
+      if (introduced) {
+        event.storageIntro = true;
+      }
       const storage = await this.storageOf(rt.playerId);
       if (storage) event.storage = storage;
       return { answer: { type: S2C.interaction, payload: event }, quests: null };
