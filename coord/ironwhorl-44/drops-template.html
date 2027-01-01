@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="th"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เหมืองเกลียวเหล็ก · สมุดของดรอป</title>
+<style>
+*{box-sizing:border-box}body{background:#071c1d;color:#fff6da;font:16px/1.45 Tahoma,Arial,sans-serif;margin:0}main{max-width:1510px;margin:auto;padding:0 10px}#overview,#kits{padding:20px}
+h1,h2,p,h3{margin:0}h1{font-size:32px}h2{font-size:25px}header,.line,.row,.title,nav{display:flex;gap:12px;align-items:center}header,.line{justify-content:space-between;flex-wrap:wrap}
+em,.price,.sub{font-size:14px;font-style:normal;color:#b8d4c9}em{color:#ffd389;font-size:13px;font-weight:bold;letter-spacing:2px}
+b,h3{color:#ffd389}section{margin-top:18px}#book{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+article,footer{padding:14px 17px;background:#113330;border:1px solid #31544b;border-radius:13px}article{display:flex;flex-direction:column}
+i{display:block;flex:none;width:48px;height:48px;border-radius:8px;background:no-repeat url(loot.png);background-size:400% 400%}
+i.gear{background-image:url(gear.png);background-size:500% 200%;outline:1px solid #fcd499}
+i.mon{background-image:url(concept.png);width:80px;height:80px;background-size:300% 200%}
+.title{margin-bottom:12px}.title h3{font-size:21px}.title span{display:block}
+.row{padding:6px 0;border-top:1px solid #2c4f49;line-height:1.35}
+.row div{flex:1}.price{display:block;margin-top:2px}.row strong{font-size:17px;color:#f8f1dd}.tag{font-weight:bold;color:#88e3d5}.row.rare strong,.row.weapon strong{color:#ffcf78}.rare{color:#ffd389}
+.row.weapon{color:#ffdfa8}.sum{border-top:1px solid #31564f;padding-top:10px;margin-top:auto;font-size:14px;color:#cbded1}
+button{font:inherit;background:#0c2927;color:#c9e0d8;border:1px solid #41645e;border-radius:8px;padding:7px 13px;cursor:pointer}
+button[aria-pressed=true]{color:#172525;background:#ffcf83;border-color:#ffcf83;font-weight:bold}
+nav{gap:6px;flex-wrap:wrap}footer{margin-top:14px;line-height:1.7}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.grid i{width:92px;height:92px}.grid .row{padding:10px 0}.grid h3{font-size:21px;padding-bottom:12px}.grid .row strong{color:#ffcd77}
+.grid .row div{line-height:1.65}.grid .row span{display:block}.grid .row b{font-size:18px}#kits{margin-top:30px}
+#book .off{opacity:.42}.line small{color:#b2cbc1}a{color:#ffdb99}
+@media(max-width:1150px){#book{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+@media(max-width:750px){main{padding:0}#overview,#kits{padding:14px 10px}#book{grid-template-columns:1fr}h1{font-size:24px}article,footer{padding:12px}.grid i{width:60px;height:60px}button{font-size:14px;padding:6px 8px}.grid .row{flex-wrap:wrap}.grid .row strong{font-size:14px}.grid .row b{font-size:16px}.grid .row div{font-size:14px}}
+</style>
+<main><div id="overview"><header><div><em>UPCLASS ONLINE　 /　 S-03　 /　 RING II</em><h1>เหมืองเกลียวเหล็ก <b>Lv.36–44</b></h1></div>
+<nav id="filters"></nav></header>
+<div id="book"></div><footer><div class="line"><b>เรทสุทธิต่อการล้ม 1 ตัว · ออกได้สูงสุด 1 ชิ้น</b><span id="income"></span></div><p class="sub">ร่างสำหรับตรวจ · ราคาที่ร้านรับซื้อเป็นเหรียญ · เฉลี่ยจากการล่าทั้ง 6 ชนิดเท่า ๆ กันและขายของทั้งหมด · ไม่รวมบัฟหรือกิจกรรม</p></footer></div>
+<section id="kits"><div class="line"><h2>ผู้พิทักษ์เตาเกลียว <b>Lv.40</b></h2><span class="sub">ค่าสเตตัสก่อนสุ่มออปชัน · คทาและตำราใช้ร่วมกับ Mage ได้</span></div><div class="grid" id="gearGrid"></div>
+<footer><b>2 หมวด</b>　HP +30 · MP +12　　 <b>3 หมวด</b>　เพิ่มความเสียหายต่อโล่ 2.25% · ลดดาเมจที่ได้รับ 0.75%<br>
+นับหัว เสื้อ กางเกง และอาวุธ โดยสองมือสวมแยกแต่นับรวมเป็นหมวดเดียว โบนัสขั้นสูงรวมขั้นก่อนหน้าและใช้เพดานร่วมกับออปชัน<br>
+<span class="sub">เมื่อได้อุปกรณ์แล้ว สุ่มเกรดธรรมดา 60% ไม่มีออปชัน · ดี 25% ได้ 1 ออปชัน · หายาก 15% ได้ 2 ออปชันไม่ซ้ำกัน</span></footer></section>
+<p style="margin-top:16px"><a href="drops.csv">ดาวน์โหลด CSV</a>　·　<a href="balance.html">ดูสเตตัสมอนสเตอร์</a></p></main>
+<script>
+const {result,gear,mine,pine,names}=%%DATA%%
+const el=id=>document.getElementById(id),pct=n=>+(n*100).toFixed(4)+'%'
+function icon(i,mon=false){
+ const g=!mon&&i>=16,c=mon?3:g?5:4,r=mon||g?2:4,j=g?i-16:i
+ if(mon){
+  const [x,y,w,h]=[[0,0,503,474],[505,0,476,457],[999,0,526,475],[4,481,499,543],[519,462,415,550],[934,487,600,536]][i]
+  return '<i aria-hidden="true" class="mon" style="width:'+Math.round(80*w/h)+'px;background-size:'+153600/w+'% '+102400/h+'%;background-position:'+x*100/(1536-w)+'% '+y*100/(1024-h)+'%"></i>'
+ }
+ if(g&&j===3)return '<i aria-hidden="true" class="gear" style="background-size:505% 207%;background-position:75% 0%"></i>'
+ return '<i aria-hidden="true" class="'+(mon?'mon':g?'gear':'')+'" style="background-position:'+100*(j%c)/(c-1)+'% '+100*Math.floor(j/c)/(r-1)+'%"></i>'
+}
+let state=0
+function draw(){
+ el('filters').innerHTML=['ทั้งหมด','ของขาย','คราฟต์','ของสะสม / สมบัติ','อุปกรณ์'].map((s,i)=>'<button data-select="'+i+'" aria-pressed="'+(i===state)+'">'+s+'</button>').join('')
+ el('book').innerHTML=result.map((m,i)=>'<article><div class="title">'+icon(i,true)+'<div><h3>'+m.name+'</h3><span>Lv.'+m.lo+'–'+m.hi+'　·　อุปกรณ์รวม '+pct(m.gearRate)+'</span></div></div>'+m.list.map(x=>{
+ const g=x.pool==='equipment',category=g?4:x.index<6?1:x.index<12?2:3
+ return '<div class="row '+(g?'weapon':category===3?'rare':'')+(state&&category!==state?' off':'')+'">'+icon(x.index)+'<div>'+x.name+'<span class="price">'+(x.role||names[x.pool])+' · '+x.price+' เหรียญ'+(x.use?' · '+x.use:'')+'</span></div><strong>'+pct(x.rate)+'</strong></div>'
+ }).join('')+'<div class="line sum"><span class="tag">ได้ของ '+pct(m.rate)+'</span><span>ไม่ได้ของ '+pct(1-m.rate)+'</span></div></article>').join('')
+}
+el('filters').onclick=e=>{if(e.target.tagName==='BUTTON'){state=+e.target.dataset.select;draw();el('filters').children[state].focus({preventScroll:true})}}
+el('gearGrid').innerHTML=['Warrior　 /　 เหล็กเพลิง','Cleric　 /　 มรกตหลอม'].map((title,i)=>'<article><h3>'+title+'</h3>'+gear.slice(i*5,i*5+5).map(x=>'<div class="row">'+icon(x.index)+'<div><b>'+x.name+'</b><span>'+Object.entries({...x.stats,...x.bonus}).map(([k,v])=>k.toUpperCase()+' +'+v).join(' · ')+'</span><span class="sub">'+x.source+'　·　'+x.price+' เหรียญ</span></div><strong>'+pct(x.rate)+'</strong></div>').join('')+'</article>').join('')
+el('income').textContent='มูลค่าขายเฉลี่ย '+mine.toFixed(2)+' เหรียญต่อตัว　 /　 หุบสนระฆังเก่า '+pine.toFixed(2)+' เหรียญ'
+draw()
+</script></html>
