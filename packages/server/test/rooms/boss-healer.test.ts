@@ -1,3 +1,4 @@
+import { MARSHAL_ID,MARSHAL_OPEN,marshalBudget } from "@upclass/shared/data/mill-marshal.ts";
 import { BELL_ID,BELL_OPEN,bellBudget } from "@upclass/shared/data/bell-bison.ts";
 // (G6.152 แชมป์ 31 ธ.ค. 2026) นับการรักษาเพื่อนเป็นส่วนร่วมกับบอส: ได้รางวัล โดนท่าบอส และเพิ่มเลือดบอสเหมือนคนตี
 import { afterEach, test } from "node:test";
@@ -8,11 +9,11 @@ import { LIGHT_EVENT } from "@upclass/shared/data/cleric.ts";
 import { GUARDIAN_ID, guardianBudget } from "@upclass/shared/data/guardian.ts";
 import { BOAR_FIELD } from "@upclass/shared/data/field-bosses.ts";
 import { boarBudget } from "@upclass/shared/data/furnace-boar.ts";
-import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, CARAVAN_CAMP, WATCHTOWER } from "@upclass/shared/data/maps.ts";
+import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, WINDMILL_BLUFF, CARAVAN_CAMP, WATCHTOWER } from "@upclass/shared/data/maps.ts";
 import { OAK_ID, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { QUEEN_ID } from "@upclass/shared/data/queen.ts";
 import { HOLLOWWOOD_OPEN, QUEEN_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_CAMP, ROOM_WATCHTOWER, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_MILL, ROOM_CAMP, ROOM_WATCHTOWER, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ROOM_FIELD } from "@upclass/shared";
 import { distance } from "@upclass/shared/rules/geometry.ts";
 import { createServer } from "../../src/app.ts";
@@ -26,7 +27,7 @@ import { PINE_ID,PINE_OPEN,pineBudget } from "@upclass/shared/data/twinpine.ts";
 import { WASP_ID, WASP_OPEN, waspBudget } from "@upclass/shared/data/glasswing.ts";
 import { DEW_ID, DEW_OPEN, dewBudget } from "@upclass/shared/data/dewdrop.ts";
 import { getPartyService } from "../../src/party/party-service.ts";
-import { bellFor, bastionFor, twinpineFor, glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
+import { marshalFor, bellFor, bastionFor, twinpineFor, glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, sendAndWait, standUp, until, watch } from "./helpers.ts";
 
@@ -37,6 +38,7 @@ afterEach(() => {
   resetFieldRoomConfig();
 });
 const BOSS = {
+  marshal: { id: MARSHAL_ID, room: ROOM_MILL, map: WINDMILL_BLUFF.id, open: MARSHAL_OPEN, budget: marshalBudget },
   bell: { id: BELL_ID, room: ROOM_CAMP, map: CARAVAN_CAMP.id, open: BELL_OPEN, budget: bellBudget },
   bastion: { id: BASTION_ID, room: ROOM_WATCHTOWER, map: WATCHTOWER.id, open: WEST_OPEN && BASTION_OPEN, budget: bastionBudget },
   pine: { id: PINE_ID, room: ROOM_STAIRS, map: FOREST_STAIRS.id, open: WEST_OPEN && PINE_OPEN, budget: pineBudget },
@@ -87,7 +89,7 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   await sendAndWait(room, healer, C2S.learnSkills, { requestId: newRequestId(), ranks: ranksOfPlan(readyPlan) });
   assert.ok((await learned).ok);
 
-  const calendar = kind==="bell"?bellFor(services):kind==="bastion"? bastionFor(services) : kind==="pine"? twinpineFor(services) : kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
+  const calendar = kind==="marshal"?marshalFor(services):kind==="bell"?bellFor(services):kind==="bastion"? bastionFor(services) : kind==="pine"? twinpineFor(services) : kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
   if(!calendar.hourly)assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(b.id) as OakBrain;

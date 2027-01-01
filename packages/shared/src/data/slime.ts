@@ -1,3 +1,4 @@
+import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_MOVES,MARSHAL_COMBAT} from "./mill-marshal.ts";
 import {BELL_ID,BELL_OPEN,BELL_MOVES,BELL_COMBAT} from "./bell-bison.ts";
 import {BASTION_ID,BASTION_OPEN,BASTION_MOVES,BASTION_COMBAT} from "./bastion.ts";
 import {RING_TYPES} from "./moon-storm.ts";
@@ -260,6 +261,16 @@ export const PINE_ATTACKS=PINE_MOVES.map((m):MoveDef=>({
   durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:70,lunge:0}],
 }));
+export const MARSHAL_BOSS:MonsterTypeDef={
+  ...DEW_BOSS,typeId:MARSHAL_ID,codexKey:MARSHAL_ID,name:"ขุนพลกังหันหมัดโม่",element:"wind",level:MARSHAL_COMBAT.level,
+  maxHp:MARSHAL_COMBAT.maxHp,bodyRadius:56,exp:2960,chaseSpeed:MARSHAL_COMBAT.chaseSpeed,leashRadius:MARSHAL_COMBAT.leash,
+  shield:{max:MARSHAL_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const MARSHAL_ATTACKS=MARSHAL_MOVES.map((m):MoveDef=>({
+  moveId:"marshal."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs+(m.shape==="circle"?m.travelMs:0),cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:75,lunge:0}],
+}));
 export const BELL_BOSS:MonsterTypeDef={
   ...DEW_BOSS,typeId:BELL_ID,codexKey:BELL_ID,name:"กระทิงระฆังผาแดง",element:"earth",level:BELL_COMBAT.level,
   maxHp:BELL_COMBAT.maxHp,bodyRadius:61,exp:2250,chaseSpeed:BELL_COMBAT.chaseSpeed,leashRadius:BELL_COMBAT.leash,
@@ -293,6 +304,7 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
 const authoredTypes: Readonly<Record<string, MonsterTypeDef>> = {
+  ...(MARSHAL_OPEN ? { [MARSHAL_ID]: MARSHAL_BOSS } : {}),
   ...(BELL_OPEN ? { [BELL_ID]: BELL_BOSS } : {}),
   ...(BASTION_OPEN ? { [BASTION_ID]: BASTION_BOSS } : {}),
   ...(PINE_OPEN ? { [PINE_ID]: PINE_BOSS } : {}),

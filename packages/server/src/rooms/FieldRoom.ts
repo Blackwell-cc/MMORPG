@@ -1,3 +1,4 @@
+import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_LOOT,MARSHAL_HANDS} from "@upclass/shared/data/mill-marshal.ts";
 import {BELL_ID,BELL_OPEN,BELL_LOOT,bellLanes} from "@upclass/shared/data/bell-bison.ts";
 import { advancedDagger } from '@upclass/shared/data/assassin-ii.ts';
 import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
@@ -8,7 +9,7 @@ import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, bellFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, bellFor, marshalFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA, hitFromMonster } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
@@ -563,6 +564,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
     this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom", (err) => saveFailed(this, "spot", err));
     this.state.mapId = this.fieldLayout.id;
+    if(this.state.mapId===WINDMILL_BLUFF.id && MARSHAL_OPEN){
+      if(this.cfg.millMiniCalendar?.marshal)this.mini=this.cfg.millMiniCalendar;
+      else if(this.cfg.hourlyBoss!==false)this.mini=marshalFor(getServices());
+    }
     if(this.state.mapId===CARAVAN_CAMP.id && BELL_OPEN){
       if(this.cfg.campMiniCalendar?.bell)this.mini=this.cfg.campMiniCalendar;
       else if(this.cfg.hourlyBoss!==false)this.mini=bellFor(getServices());
@@ -3003,13 +3008,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     for(const {rt} of winners.values()){
       const pid=rt.playerId;
-      const rewardId=(m.calendar.bell?"bell:":m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
+      const rewardId=(m.calendar.marshal?"marshal:":m.calendar.bell?"bell:":m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level);
-      const won=m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
+      const won=m.calendar.marshal?rollMiniLoot(MARSHAL_LOOT,this.rng,dropPct,MARSHAL_HANDS.length):m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
       });
@@ -3907,7 +3912,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const other=attack.move.moveId==="glasswing.cross" && area.shape==="rect"?crossOther(area):undefined;
       for (const [sid, rt] of this.runtimes) {
         // Only active fighters can be hit in field encounters.
-        if(m.def.typeId===BELL_ID || m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
+        if(m.def.typeId===MARSHAL_ID || m.def.typeId===BELL_ID || m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
           // (G6.152) คนที่รักษาเพื่อนที่สู้อยู่ก็เป็นผู้ร่วมสู้
           if(!(m instanceof OakBrain ? m.isFighter(rt.playerId) : m.damageBy.has(rt.playerId)) || !this.isHittablePlayer(rt))continue;
           const sweep=attack.bossSweep;

@@ -47,9 +47,9 @@ export const WASP_LOOT=[
 export function rollWaspLoot(rng:()=>number,dropPct:number){
   return rollMiniLoot(WASP_LOOT,rng,dropPct);
 }
-// The first eight entries share one hand-equipment roll. Materials roll separately.
-export function rollMiniLoot(loot:typeof WASP_LOOT,rng:()=>number,dropPct:number){
+// The leading handCount entries share one hand-equipment roll. Materials roll separately.
+export function rollMiniLoot(loot:typeof WASP_LOOT,rng:()=>number,dropPct:number,handCount=8){
   let roll=rng()*100;
-  const hand=loot.slice(0,8).find(row=>(roll-=row.chancePct*dropPct/100)<0);
-  return [...(hand?[hand]:[]),...loot.slice(8).filter(row=>rng()*100<row.chancePct*dropPct/100)];
+  const hand=loot.slice(0,handCount).find(row=>(roll-=row.chancePct*dropPct/100)<0);
+  return [...(hand?[hand]:[]),...loot.slice(handCount).filter(row=>rng()*100<row.chancePct*dropPct/100)];
 }

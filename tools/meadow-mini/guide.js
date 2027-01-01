@@ -17,12 +17,16 @@
       if(!p || document.getElementById("arrival")){panel.style.display="none";return;}
       panel.style.display="flex";
       const live=b?.hp>0;
-      const name=trial==="camp-bell"?"กระทิงระฆังผาแดง":trial==="tower-bastion"?"ตุ่นป้อมปราการ":trial==="stairs-twinpine"?"กระรอกสนเพลิงสองหาง":trial==="hollow-glasswing"?"แตนหอกปีกแก้ว":"อัศวินใบบัว";
+      const name=trial==="mill-marshal"?"ขุนพลกังหันหมัดโม่":trial==="camp-bell"?"กระทิงระฆังผาแดง":trial==="tower-bastion"?"ตุ่นป้อมปราการ":trial==="stairs-twinpine"?"กระรอกสนเพลิงสองหาง":trial==="hollow-glasswing"?"แตนหอกปีกแก้ว":"อัศวินใบบัว";
       arrow.style.display=live && !engaged?"block":"none";
       if(live)arrow.style.transform="rotate("+Math.atan2(b.y-p.y,b.x-p.x)+"rad)";
       label.textContent=!live?(next?"ปราบสำเร็จ · เก็บของดรอปก่อนเริ่มใหม่":"รอบอสปรากฏตัว"):
         p.hp<=0?"ล้มแล้ว · เริ่มใหม่ได้ทันที":!engaged?name+" · คลิกที่ตัวบอสเพื่อโจมตี":
         b.mode==="stunned"?(b.shield===0?"โล่แตก · โจมตีตอนนี้":"ติดสตัน"):
+        b.move==="marshal.jab"?"หมัดเฟืองไม้ · หลบข้าง":
+        b.move==="marshal.left"?"หมัดวายุซ้าย · ออกจากแนวลม":
+        b.move==="marshal.right"?"หมัดวายุขวา · หลบอีกครั้ง":
+        b.move==="marshal.mill"?"พายุหินโม่ · เข้าชิดตัวหรือถอยพ้นวง":
         b.move==="bell.butt"?"โขกหน้าผา · หลบข้าง":
         b.move==="bell.sweep"?"เขากวาดผาแดง · ถอยหรืออ้อมหลัง":
         b.move==="bell.rift"?"กระทืบศิลาสามสาย · หลบระหว่างแนวหิน":
