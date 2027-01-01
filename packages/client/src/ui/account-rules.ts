@@ -1,12 +1,18 @@
 // (G1.32 G1.33) กติกาของหน้าบัญชีที่ทดสอบได้โดยไม่ต้องมีหน้าเว็บ
 /** หน้าของเกมที่ไปต่อได้หลังเข้าสู่ระบบ */
-const GAME_PAGES=new Set(["/","/index.html","/characters.html"]);
+const GAME_PAGES=new Set(["/","/index.html","/characters.html","/characters"]);
 /** ที่อยู่หลังเข้าสู่ระบบ: เฉพาะหน้าของเกมในเว็บเดียวกัน (อ่านแบบเดียวกับเบราว์เซอร์) · อย่างอื่น = undefined */
 export function nextPage(next:string|null|undefined,origin:string):string|undefined{
  if(!next)return undefined;
  let url:URL;try{url=new URL(next,origin)}catch{return undefined}
  if(url.origin!==origin||url.username||url.password||!GAME_PAGES.has(url.pathname))return undefined;
  return url.pathname+url.search;
+}
+/** (G17.72) มาจากลิงก์เดิมของเกม (server/src/beta/moved-site.ts): ใบผ่านทาง รหัสเชิญที่เครื่องจำไว้ และหน้าที่จะไปต่อ อยู่หลัง # */
+export function readArrival(hash:string):{pass?:string;invite?:string;next?:string}|undefined{
+ const got=new URLSearchParams(hash.replace(/^#/,""));
+ const pass=got.get("pass")||undefined,invite=got.get("invite")||undefined,next=got.get("next")||undefined;
+ return pass||invite||next?{pass,invite,next}:undefined;
 }
 export const USERNAME_HELP="ชื่อบัญชีใช้ได้เฉพาะ A–Z ตัวเลข และ _ จำนวน 3–24 ตัว ไม่มีเว้นวรรคตรงกลาง";
 /** ตัดช่องว่างหน้าและหลังชื่อบัญชี (มาจากแป้นมือถือหรือการวาง) · error = ข้อความที่ผู้เล่นเห็น */

@@ -511,4 +511,6 @@ export interface SaveBackend extends ForgeLedger, WarpFee, TownScrollLedger, Sav
   chooseName: NonNullable<SaveStore["chooseName"]>;
   remakeCharacter: NonNullable<SaveStore["remakeCharacter"]>;
   remakeCardWaiting: NonNullable<SaveStore["remakeCardWaiting"]>;
+  /** (G1.48) ตั้งชื่อใหม่แทนชื่อที่ไม่เหมาะสม: เปลี่ยนแค่ชื่อ ไม่ใช้การ์ด · undefined = ไม่มีตัวละครนี้ (ลบไปแล้ว) */
+  renameUnfit(input: { playerId: string; name: string }): Promise<{ ok: true; name: string } | { ok: false; reason: import("@upclass/shared").NameFailReason } | undefined>;
 }

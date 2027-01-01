@@ -63,6 +63,8 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "market_listings",
       "market_receipts",
       "name_requests",
+      "name_tries",
+      "name_words",
       "novice_outfit_archive",
       "oakheart_world",
       "pickup_requests",

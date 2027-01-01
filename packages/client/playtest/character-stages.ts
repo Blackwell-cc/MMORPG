@@ -9,9 +9,11 @@ import { creatorLoadState } from "../src/ui/creator-art.ts";
 import { paintCharacter } from "../src/ui/character-painter.ts";
 import { prefetchTown, startGamePrefetch, stopGamePrefetch } from "../src/logic/game-prefetch.ts";
 import { DeleteRequest, deleteAnswerStep, seatKey, selectAfterDelete } from "./stage-delete.ts";
+import { RenameDialog } from "./stage-rename.ts";
+import { initTouchPage } from "../src/ui/touch-page.ts";
 import "./character-stages.css";
 
-type Character = {name:string;level:number;job:"novice"|"warrior"|"mage"|"archer"|"assassin";appearance:string;equipment:EquippedItem[]};
+type Character = {name:string;level:number;job:"novice"|"warrior"|"mage"|"archer"|"assassin";appearance:string;equipment:EquippedItem[];mustRename?:boolean};
 type Slot = {slot:"main"|"extra"|"third";character:Character|null};
 // (G1.29 · แชมป์ ทีม G 23 ธ.ค. 2026) ไอคอนถังขยะเส้นเดียวสีตามปุ่ม ไม่ใช่ภาพวาดใหม่
 const BIN='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9.5 7V4.6h5V7M6.4 7l1.1 12.4h9L17.6 7M10.2 10.6v5.6M13.8 10.6v5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -72,7 +74,9 @@ export async function showCharacterStages() {
       b.disabled=busy;
       b.querySelector(".stage-name")!.textContent=c?`Lv. ${c.level} · ${c.name}`:i===selected?t("สร้างตัวละครใหม่","New character"):t("ช่องว่าง","Empty slot");
       b.querySelector(".stage-job")!.textContent=c?labels[c.job]:"";
-      b.setAttribute("aria-label",c?`${c.name}, Lv. ${c.level}, ${labels[c.job]}`:t("สร้างตัวละครใหม่","Create new character"));
+      const must=c?.mustRename?t("ต้องตั้งชื่อใหม่","New name needed"):"";
+      b.querySelector(".stage-must")!.textContent=must;
+      b.setAttribute("aria-label",c?`${c.name}, Lv. ${c.level}, ${labels[c.job]}${must&&", "+must}`:t("สร้างตัวละครใหม่","Create new character"));
     });
   };
   const play=(slot:Slot)=>{
@@ -82,6 +86,25 @@ export async function showCharacterStages() {
     stopGamePrefetch(); // (G18.67 ต่อ) เข้าเกม: ไฟล์ที่โหลดล่วงหน้าค้างอยู่ไม่แย่งเน็ตกับหน้าเกม
     location.assign("/?"+params.toString());
   };
+  // (G1.48) ชื่อไม่เหมาะสม = ตั้งใหม่ก่อน แล้วเข้าเกมต่อทันที · เซิร์ฟเวอร์ไม่ให้เข้าห้องอยู่แล้ว (4214)
+  const enterGame=(slot:Slot)=>{
+    const c=slot.character;
+    if(c?.mustRename)renaming.open(slot.slot,c.name,`Lv. ${c.level} · ${labels[c.job]}`);
+    else play(slot);
+  };
+  const renaming=new RenameDialog<Slot>(root,{
+    post:(path,body)=>accountPost<unknown>(path,body),
+    english:()=>english,
+    busy:on=>{busy=on;update();},
+    say:text=>say(text),
+    done:(fresh,slotId,enterNow)=>{
+      slots=fresh;buildSeats();update();
+      const slot=slots.find(s=>s.slot===slotId);
+      if(enterNow&&slot?.character&&!slot.character.mustRename){busy=true;update();play(slot);}
+      else say(t("ตั้งชื่อใหม่แล้ว","Name saved"));
+    },
+  });
+  initTouchPage(()=>renaming.fit()); // แป้นพิมพ์ขึ้นหรือหมุนจอ
   function create(slot:Slot) {
     if (busy) return;
     busy=true;update();root.hidden=true;
@@ -90,6 +113,7 @@ export async function showCharacterStages() {
     flow.required({current:randomName(""),maxLength:16});
     const screen=new NameScreen(document.body,flow,{
       onRandom:()=>{flow.setText(randomName(flow.text));screen.render();},
+      checkName:name=>accountPost<unknown>("check-name",{name,slot:slot.slot}),
       onSubmit:()=>{
         const draft=flow.submit(()=>crypto.randomUUID());
         screen.render();if(!draft)return;
@@ -123,12 +147,12 @@ export async function showCharacterStages() {
       if(seats[i]&&keys[i]===key)return;
       const seat=document.createElement("div");seat.className="stage-seat";
       const button=document.createElement("button");button.type="button";button.className="stage-slot";button.dataset.slot=slot.slot;
-      button.innerHTML=`<span class="stage-figure"></span><span class="stage-label"><strong class="stage-name"></strong><strong class="stage-name-new" aria-hidden="true"></strong><small class="stage-job"></small></span>`;
+      button.innerHTML=`<span class="stage-figure"></span><span class="stage-label"><strong class="stage-name"></strong><strong class="stage-name-new" aria-hidden="true"></strong><small class="stage-job"></small></span><span class="stage-must"></span>`;
       const figure=button.querySelector<HTMLElement>(".stage-figure")!;
       if(slot.character){const canvas=document.createElement("canvas");canvas.width=500;canvas.height=520;figure.append(canvas);painting++;void paint(canvas,slot.character).catch(()=>{figure.textContent=slot.character!.name;}).finally(()=>{painting--;});}
       else {figure.classList.add("stage-empty");figure.innerHTML='<span aria-hidden="true">+</span>';}
       button.onclick=()=>{selected=i;update();if(!slot.character)create(slot);};
-      button.ondblclick=()=>{if(slot.character)play(slot);};
+      button.ondblclick=()=>{if(slot.character&&!busy)enterGame(slot);};
       seat.append(button);
       let bin:HTMLButtonElement|undefined;
       if(slot.character){bin=document.createElement("button");bin.type="button";bin.className="stage-bin";bin.innerHTML=BIN;bin.onclick=()=>openDelete(i);seat.append(bin);}
@@ -198,7 +222,7 @@ export async function showCharacterStages() {
     // ปุ่มถังที่โฟกัสอยู่หายไปกับช่องที่ลบ: ให้โฟกัสกลับมาที่ช่องที่เลือก (ถ้าผู้เล่นไม่ได้ไปโฟกัสที่อื่นแล้ว)
     if(open||!document.activeElement||document.activeElement===document.body)buttons[selected]?.focus();
   };
-  const activate=()=>{const slot=slots[selected];if(!slot||busy)return;if(slot.character)play(slot);else create(slot);};
+  const activate=()=>{const slot=slots[selected];if(!slot||busy)return;if(slot.character)enterGame(slot);else create(slot);};
   enter.onclick=activate;
   root.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach(b=>b.onclick=()=>{english=b.dataset.lang==="en";localStorage.setItem("upclass.entry.language",english?"en":"th");update();});
   q<HTMLButtonElement>(".stage-logout").onclick=async()=>{if(busy)return;busy=true;update();try{await accountPost("logout");location.assign(accountHref());}catch{busy=false;update();message.textContent=t("ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง","Sign out failed. Try again.");}};
@@ -211,6 +235,8 @@ export async function showCharacterStages() {
     if(requestedIndex>=0)selected=requestedIndex;
     buildSeats();
     message.textContent="";update();
+    // (G1.48) หน้าเกมส่งกลับมาเพราะตัวนี้ต้องตั้งชื่อใหม่: เปิดกล่องให้เลย
+    if(requestedIndex>=0&&slots[requestedIndex]!.character?.mustRename)enterGame(slots[requestedIndex]!);
     // (G18.67) สคริปต์ของหน้าเกมโหลดล่วงหน้าแบบลำดับต่ำ เมื่อภาพของหน้านี้โหลดครบแล้ว: ภาพตัวละคร ภาพหน้าสร้างตัวละคร รูปในหน้า
     // ยังไม่มีตัวละครเลย = รอหน้าสร้างตัวละครโหลดภาพเสร็จก่อน (ผู้เล่นใหม่ต้องสร้างก่อนเข้าเกม ภาพหน้านั้นสำคัญกว่า)
     const hadCharacter=slots.some(s=>s.character);

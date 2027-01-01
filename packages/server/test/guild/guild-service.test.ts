@@ -2,11 +2,13 @@
 // names, what is sent while hunting, and guild chat staying inside the guild.
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
+import type { DatabaseSync } from "node:sqlite";
 import { S2C, type ChatEvent, type ChatResult } from "@upclass/shared";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
-import { GUILD_NOTICE, GUILD_PROGRESS, GUILD_RESULT, GUILD_STATE, type GuildProgress, type GuildQuests, type GuildResult, type GuildSnapshot } from "@upclass/shared/guild.ts";
+import { GUILD_NAME_WAITING, GUILD_NOTICE, GUILD_PROGRESS, GUILD_RESULT, GUILD_STATE, type GuildProgress, type GuildQuests, type GuildResult, type GuildSnapshot } from "@upclass/shared/guild.ts";
 import { ChatService } from "../../src/chat/chat-service.ts";
 import { addGuildRoom, guildIdOf, guildKill, guildmateBeside, handleGuildAction, pumpGuilds, removeGuildRoom } from "../../src/guild/guild-service.ts";
+import { teachWord } from "../../src/naming/name-memory.ts";
 import type { PartyRoomLink, SeatView } from "../../src/party/party-service.ts";
 import { setServices } from "../../src/services.ts";
 import { memorySaves } from "../persistence/temp-save.ts";
@@ -460,4 +462,22 @@ test("G11.100 being made officer, or no longer being one, reaches a closed windo
     assert.equal(own("Memb"), role);
   }
   assert.equal(told("Else"), others, "nobody else hears it");
+});
+
+test("G11.127 a name that is not allowed reaches the leader's closed window at once, and the new one reaches everyone", async (t) => {
+  const w = await world(t, ["Lead", "Memb"]);
+  assert.equal(w.act("Lead", { action: "create", name: "Leafbound", ...LOOK })?.ok, true);
+  w.join("Lead", "Memb");
+  w.later();
+  assert.equal(w.state("Lead")!.guild!.mustRename, undefined);
+  teachWord((w.g as unknown as { db: DatabaseSync }).db, "leafbound", "any");
+  w.later();
+  pumpGuilds();
+  for (const who of ["Lead", "Memb"]) assert.deepEqual([w.state(who)!.guild!.name, w.state(who)!.guild!.mustRename], [GUILD_NAME_WAITING, true], who);
+  assert.equal(w.act("Memb", { action: "rename", name: "Sunlit" })?.reason, "no-permission");
+  assert.equal(w.act("Lead", { action: "rename", name: "Leafbound" })?.reason, "name-not-allowed");
+  assert.equal(w.act("Lead", { action: "rename" })?.ok, false);
+  w.later();
+  assert.equal(w.act("Lead", { action: "rename", name: "Sunlit" })?.ok, true);
+  for (const who of ["Lead", "Memb"]) assert.deepEqual([w.state(who)!.guild!.name, w.state(who)!.guild!.mustRename], ["Sunlit", undefined], who);
 });

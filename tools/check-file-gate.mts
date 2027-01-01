@@ -28,7 +28,7 @@ const root = await ask("");
 const bad = [
   ...pageFiles.filter((r) => r.status !== 200).map((r) => `หน้าเข้าสู่ระบบขาดไฟล์ ${r.rel} (${r.status})`),
   ...game.filter((r) => (r.rel.endsWith(".html") ? r.status !== 302 : r.status !== 401)).map((r) => `ไฟล์เกมหลุด ${r.rel} (${r.status})`),
-  ...(root.status === 302 && root.to?.startsWith("/account.html") ? [] : [`หน้าแรกไม่พาไปหน้าเข้าสู่ระบบ (${root.status})`]),
+  ...(root.status === 302 && /^\/(login|account\.html)\?/.test(root.to ?? "") ? [] : [`หน้าแรกไม่พาไปหน้าเข้าสู่ระบบ (${root.status})`]),
 ];
 console.log(`ไฟล์เปิดให้ทุกคน ${open.size} · ไฟล์เกม ${files.length - open.size} สุ่มขอ ${picked.length} · ${bad.length ? "ไม่ผ่าน" : "ผ่าน"}`);
 for (const b of bad.slice(0, 20)) console.log("- " + b);

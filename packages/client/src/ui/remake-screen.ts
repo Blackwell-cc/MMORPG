@@ -5,10 +5,12 @@ import type { AvatarJob } from "@upclass/shared/avatar.ts";
 import { PLAYER_NAME_MAX } from "@upclass/shared/rules/player-name.ts";
 import village from "../../../../previews/creator-b/village-clean.webp";
 import { playerNameLength, playerNameProblem } from "../logic/player-name.ts";
+import { NameCheck, type NameCheckPost } from "../logic/name-check.ts";
 import { remakeErrorText, type RemakeFlow } from "../logic/remake.ts";
 import type { WornGear } from "../logic/warrior-look.ts";
 import { dyes, Portrait, sheet } from "./creator-art.ts";
 import { DYE_NAMES, HAIR_NAMES, PLINTH } from "./creator-panel.ts";
+import { NameCheckLine } from "./name-check-line.ts";
 import css from "./remake-style.css?raw";
 
 export interface RemakeHandlers {
@@ -45,6 +47,8 @@ export class RemakeScreen {
   private readonly styles: HTMLButtonElement[] = [];
   private faces: Portrait[] = [];
   private tinted: number | undefined;
+  private readonly check = new NameCheck();
+  private checkLine: NameCheckLine | undefined;
   private composing = false;
   private drawn = "";
   private version = 0;
@@ -121,6 +125,23 @@ export class RemakeScreen {
     this.render();
     // โฟกัสที่ปุ่มปิด: คีย์ไม่ไปถึงเกม และแป้นพิมพ์มือถือยังไม่ขึ้นมาบังตัวละคร
     this.find(".rm-close").focus({ preventScroll: true });
+  }
+
+  /** (G1.47) บัญชีของเซิร์ฟเวอร์นี้ตรวจชื่อได้: ใส่ปุ่มตรวจสอบชื่อข้างช่องชื่อ */
+  allowCheck(checkName: NameCheckPost): void {
+    if (this.checkLine) return;
+    this.checkLine = new NameCheckLine("rm-check", () => {
+      if (this.composing || this.flow.phase !== "editing") return;
+      this.flow.error = undefined;
+      const done = this.check.run(this.flow.text, checkName);
+      this.render();
+      void done.then(() => this.render());
+    });
+    this.el.classList.add("nm-can-check");
+    this.find(".nm-row").append(this.checkLine.button);
+    this.find("#rm-error").after(this.checkLine.line);
+    this.input.setAttribute("aria-describedby", "rm-count rm-error rm-check");
+    this.render();
   }
 
   private find<T extends HTMLElement = HTMLElement>(q: string): T {
@@ -227,6 +248,8 @@ export class RemakeScreen {
     const live = editing && f.nameChanged && f.newName !== "" ? playerNameProblem(f.text) : undefined;
     const error = f.error ?? live;
     this.find("#rm-error").textContent = error ? remakeErrorText(error) : "";
+    this.check.keep(sending ? undefined : f.text);
+    this.checkLine?.render(error ? { state: "idle" } : this.check.view, { max: PLAYER_NAME_MAX, locked: !editing || !f.nameChanged });
     this.swatches.forEach((b, i) => b.setAttribute("aria-pressed", String(i === f.dye)));
     this.styles.forEach((b, i) => b.setAttribute("aria-pressed", String(f.style?.endsWith("0" + (i + 1)) === true)));
     this.find(".rm-hat").textContent = this.hatOn ? "ดูตอนถอดหมวก" : "ดูตอนสวมหมวก";

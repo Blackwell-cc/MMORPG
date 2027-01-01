@@ -259,6 +259,14 @@ export class PartyService {
     return party ? this.#view(party, this.#index(), this.#now()) : null;
   }
 
+  /** (G1.48) สมาชิกที่ไม่ได้อยู่ในเกมได้ชื่อใหม่ (คนที่อยู่ในเกมอ่านชื่อจากห้องอยู่แล้ว) */
+  renamePlayer(playerId: string, name: string): void {
+    const m = this.#parties.get(this.#memberOf.get(playerId) ?? "")?.members.get(playerId);
+    if (!m) return;
+    m.name = name;
+    m.last = { ...m.last, name };
+  }
+
   /** (G11.115) ขนาดปาร์ตี้ที่คนนอกเห็น: ที่นั่งที่คนใหม่รับได้ (ออฟไลน์นาน) ไม่นับว่าเต็ม */
   sizeOf(playerId: string): { size: number; max: number } | null {
     const party = this.#partyOf(playerId);

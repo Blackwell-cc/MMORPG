@@ -1,4 +1,6 @@
 import { Creator, creatorMarkup } from "./creator-panel.ts";
+import { NameCheck, nameReasonEnglish, isNameFailReason, type NameCheckPost } from "../logic/name-check.ts";
+import { NameCheckLine } from "./name-check-line.ts";
 import {
   nameErrorText,
   normalizePlayerName,
@@ -12,6 +14,8 @@ export interface NameScreenHandlers {
   onSubmit(): void;
   /** กดสุ่มชื่อ */
   onRandom(): void;
+  /** (G1.47) ถามเซิร์ฟเวอร์ว่าชื่อใช้ได้ไหม · ไม่มี = ไม่แสดงปุ่มตรวจสอบชื่อ */
+  checkName?: NameCheckPost;
 }
 
 // ลูกเต๋าของปุ่มสุ่มชื่อ: SVG เดียวกับตัวอย่าง A (previews/guild-name/render.cjs)
@@ -27,6 +31,8 @@ export class NameScreen {
   private readonly error: HTMLElement;
   private readonly roll: HTMLButtonElement;
   private readonly submit: HTMLButtonElement;
+  private readonly check = new NameCheck();
+  private readonly checkLine: NameCheckLine | undefined;
   private composing = false;
 
   constructor(
@@ -52,6 +58,20 @@ export class NameScreen {
     this.error = root.querySelector("#nm-error")!;
     this.roll = root.querySelector(".nm-roll")!;
     this.submit = root.querySelector(".nm-submit")!;
+    const { checkName } = h;
+    if (checkName) {
+      this.checkLine = new NameCheckLine("nm-check", () => {
+        if (this.composing || this.flow.phase !== "editing") return;
+        this.flow.error = undefined;
+        const done = this.check.run(this.flow.text, checkName);
+        this.render();
+        void done.then(() => this.render());
+      });
+      root.classList.add("nm-can-check");
+      root.querySelector(".nm-row")!.append(this.checkLine.button);
+      this.error.after(this.checkLine.line);
+      this.input.setAttribute("aria-describedby", "nm-count nm-error nm-check");
+    }
 
     // คีย์ทุกตัวไม่ไปถึงเกม (Phaser ฟังที่ window) · Tab วนอยู่ในหน้านี้
     root.addEventListener("keydown", (e) => {
@@ -147,23 +167,19 @@ export class NameScreen {
     this.error.textContent = !shownError
       ? ""
       : this.creator.en
-        ? {
-            empty: "Enter a name",
-            "too-long": "Use up to " + f.maxLength + " characters",
-            "bad-chars": "Use letters, digits, spaces or - _ .",
-            taken: "Name taken. Try another.",
-            "not-allowed": "This name is not allowed",
-            "already-named": "This character already has a name",
+        ? isNameFailReason(shownError) || shownError === "already-named" ? nameReasonEnglish(shownError, f.maxLength) : {
             "save-error": "Could not save. Please retry.",
             "bad-request": "Could not send. Please retry.",
             "name-unavailable": "Names are unavailable on this server",
             offline: "Waiting for connection. Please retry shortly.",
           }[shownError]
         : nameErrorText(shownError, f.maxLength);
+    this.check.keep(f.phase === "editing" ? f.text : undefined);
+    const checked = shownError ? { state: "idle" as const } : this.check.view;
+    this.checkLine?.render(checked, { en: this.creator.en, max: f.maxLength, locked: f.phase === "sending" });
     this.input.setAttribute(
       "aria-invalid",
-      shownError &&
-        (shownError === "empty" || shownError === "too-long" || shownError === "bad-chars" || shownError === "taken" || shownError === "not-allowed")
+      checked.state === "bad" || isNameFailReason(shownError)
         ? "true"
         : "false",
     );

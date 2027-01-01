@@ -29,6 +29,7 @@ test("ของเดิม: ค่าตรง G7.66 ที่เจ้าข�
     [ITEM.acornBow]: { atk: 7 },
     [ITEM.leafStaff]: { matk: 6 },
     [ITEM.puffcapBook]: { mp: 12 },
+    [ITEM.amberRing]: { hp: 25, mp: 15 }, // (G7.14) เจ้าของให้สวมได้ 1 ม.ค. 2027
   });
   for (const id of Object.keys(LEGACY_GEAR_BONUS)) {
     assert.ok(Object.hasOwn(EQUIPMENT, id), `${id} สวมได้ในเกม`);

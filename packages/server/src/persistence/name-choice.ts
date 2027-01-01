@@ -12,21 +12,37 @@ export interface NameNow {
   chosen: boolean;
 }
 
+/** กติกาของชื่อใหม่ · ตัว SQLite ส่งตัวที่รู้จักคำที่ทีมงานสอน (naming/name-memory.ts) */
+export type NameRule = (raw: string) => NameFailReason | undefined;
+
 export type NameDecision =
   | { ok: true; name: string; /** true = ต้องเขียนชื่อใหม่ลงตัวละคร · false = ชื่อเดิมอยู่แล้ว */ write: boolean; key: string }
   | { ok: false; reason: NameFailReason; name: string };
 
 /** takenByOther(key) = มีตัวละครอื่นตั้งชื่อนี้แล้ว (เทียบด้วย playerNameKey) */
-export function decideName(now: NameNow, requested: unknown, takenByOther: (key: string) => boolean): NameDecision {
+export function decideName(now: NameNow, requested: unknown, takenByOther: (key: string) => boolean, ruleOf: NameRule = newNameProblem): NameDecision {
   const raw = typeof requested === "string" ? requested : "";
   const key = playerNameKey(raw);
   if (now.chosen) {
     return key === playerNameKey(now.name) ? { ok: true, name: now.name, write: false, key } : { ok: false, reason: "already-named", name: now.name };
   }
-  const problem = newNameProblem(raw);
+  const problem = ruleOf(raw);
   if (problem) return { ok: false, reason: problem, name: now.name };
   if (takenByOther(key)) return { ok: false, reason: "taken", name: now.name };
   return { ok: true, name: normalizePlayerName(raw), write: true, key };
+}
+
+/**
+ * (G1.48) ตั้งชื่อใหม่แทนชื่อที่ไม่เหมาะสม ไม่ใช้การ์ด · unfit = ชื่อปัจจุบันต้องตั้งใหม่ · takenByOther(name) = nameLooksTaken
+ * ชื่อปัจจุบันใช้ได้อยู่แล้ว: ส่งชื่อเดิมซ้ำ = สำเร็จ (คำตอบรอบก่อนหายกลางทาง) ชื่ออื่น = already-named
+ */
+export function decideRename(now: string, requested: string, unfit: NameRule | ((raw: string) => boolean), takenByOther: (name: string) => boolean, ruleOf: NameRule): NameDecision {
+  const key = playerNameKey(requested);
+  if (!unfit(now)) return key === playerNameKey(now) ? { ok: true, name: now, write: false, key } : { ok: false, reason: "already-named", name: now };
+  const problem = ruleOf(requested);
+  if (problem) return { ok: false, reason: problem, name: now };
+  if (takenByOther(requested)) return { ok: false, reason: "taken", name: now };
+  return { ok: true, name: normalizePlayerName(requested), write: true, key };
 }
 
 /** (G1.41) การ์ดเปลี่ยนชื่อและสีผม: ใช้ร่วมกันทั้งตัว SQLite และตัวในหน่วยความจำ */
@@ -56,6 +72,7 @@ export function decideRemake(
   asked: Pick<RemakeCharacterMessage, "name" | "dye" | "style">,
   takenByOther: (name: string) => boolean,
   hairstyle: boolean = REMAKE_CARD_HAIRSTYLE,
+  ruleOf: (raw: string) => Exclude<NameFailReason, "already-named"> | undefined = newNameProblem,
 ): RemakeDecision {
   const saved = isAppearance(now.look) ? now.look : undefined;
   const [style, dye, skin] = (saved ?? legacyLook(now.job)).split(":") as [string, string, string];
@@ -66,7 +83,7 @@ export function decideRemake(
   const look = !saved && wanted === undefined && asked.dye === undefined ? undefined : encodeAppearance({ style: next, dye: asked.dye ?? Number(dye), skin: Number(skin) });
   const name = normalizePlayerName(asked.name);
   if (name !== now.name) {
-    const problem = newNameProblem(asked.name);
+    const problem = ruleOf(asked.name);
     if (problem) return { ok: false, reason: problem };
     if (takenByOther(name)) return { ok: false, reason: "taken" };
   } else if (look === saved) return { ok: false, reason: "no-change" };

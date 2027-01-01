@@ -46,9 +46,9 @@ export function nameErrorText(e: NameError, max = NAME_MAX_DEFAULT): string {
     case "bad-chars":
       return "ใช้ได้เฉพาะตัวอักษร ตัวเลข เว้นวรรค และ - _ .";
     case "taken":
-      return "ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่นนะ";
+      return "มีคนใช้ชื่อนี้แล้ว";
     case "not-allowed":
-      return "ชื่อนี้ใช้ไม่ได้ ห้ามคำหยาบและชื่อที่เหมือนทีมงาน";
+      return "ชื่อนี้ไม่เหมาะสม กรุณาใช้ชื่ออื่น";
     case "already-named":
       return "ตัวละครนี้ตั้งชื่อแล้ว";
     case "save-error":

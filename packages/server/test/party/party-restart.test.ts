@@ -99,6 +99,24 @@ async function world(t: TestContext) {
   return w;
 }
 
+test("G1.48 สมาชิกที่ไม่ได้อยู่ในเกมตั้งชื่อใหม่: เพื่อนในปาร์ตี้เห็นชื่อใหม่ทันที และยังเป็นชื่อใหม่หลังเปิดเซิร์ฟเวอร์ใหม่", async (t) => {
+  const w = await world(t);
+  w.join("a", "b");
+  w.party("a", "b");
+  w.leave("b");
+  w.wait(1000);
+  w.sql((db) => db.prepare("UPDATE players SET name='ไอ้ควายดำ', name_key='ไอ้ควายดำ', name_chosen=1 WHERE player_id=?").run(w.id("b")));
+  assert.deepEqual(await w.save.renameUnfit({ playerId: w.id("b"), name: "Mira" }), { ok: true, name: "Mira" });
+  w.service.renamePlayer(w.id("b"), "Mira");
+  w.service.renamePlayer("nobody", "Mira");
+  w.wait(1000);
+  const nameOf = () => w.service.viewOf(w.id("a"))!.members.find((m) => m.playerId === w.id("b"))!.name;
+  assert.equal(nameOf(), "Mira");
+  assert.equal(w.sent("a")!.members.find((m) => m.playerId === w.id("b"))!.name, "Mira");
+  await w.restart();
+  assert.equal(nameOf(), "Mira");
+});
+
 test("ปิดนานแค่ไหนก็ได้: คนที่กลับเข้ามาอยู่ปาร์ตี้เดิม หัวหน้า ลำดับ และกติกาเดิม · คนที่ยังไม่กลับแสดงว่าไม่อยู่", async (t) => {
   const w = await world(t);
   await w.save.setLastMap(w.id("c"), "meadow-01");

@@ -154,6 +154,8 @@ export const PLAYER_SETTINGS = {
   sellRule: { scope: "account", clean: known(cleanSellRule) },
   auto: { scope: "character", clean: cleanAuto },
   newsRead: { scope: "account", clean: newsId },
+  /** (G17.75) ประกาศใหญ่กลางจอที่บัญชีนี้เห็นแล้ว: ขึ้นครั้งเดียวทุกเครื่อง */
+  signSeen: { scope: "account", clean: newsId },
   soldSeen: { scope: "character", clean: soldAt },
   /** (G11.121) รอบเควสกิลด์ล่าสุดที่หัวหน้าหรือรองหัวหน้าเปิดดูแล้ว (เวลาเริ่มรอบ) */
   guildQuestSeen: { scope: "character", clean: soldAt },

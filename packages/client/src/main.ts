@@ -97,7 +97,6 @@ async function boot(): Promise<void> {
   // (G17.6 แชมป์ ทีม F) ไฟล์ build จริงบอกตรง ๆ ว่ายังเป็นเบต้า (ตอนพัฒนาดูได้ด้วย ?beta=1)
   if (betaUiEnabled(import.meta.env.PROD, location.search)) {
     showBetaTag();
-    document.title = "UPCLASS Online · BETA";
   }
   const link = await createLink();
   new LastVisit().start(link); // (G18.117) ครั้งก่อนหลุดเพราะอะไร → บันทึกเซิร์ฟเวอร์

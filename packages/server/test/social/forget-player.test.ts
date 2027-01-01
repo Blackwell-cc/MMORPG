@@ -70,7 +70,8 @@ async function world(t: { after: (fn: () => unknown) => void }, opts: { ledger?:
     await social.pump();
   };
   const remove = () => entry.delete(a, { slot: "main", name: "Aster" });
-  return { durable, social, entry, ids, sit, list, friend, profile, commit, rowsWith, pump, remove, sent };
+  const oldName = (name: string) => void accounts.db.prepare("UPDATE players SET name=?,name_key=? WHERE player_id=?").run(name, name, ids.aster);
+  return { owner: a, oldName, last, durable, social, entry, ids, sit, list, friend, profile, commit, rowsWith, pump, remove, sent };
 }
 
 test("G1.28 an online friend's list drops the deleted name without relogging; requests by id and by name get not-found", async (t) => {
@@ -103,6 +104,25 @@ test("G1.28 an online friend's list drops the deleted name without relogging; re
   assert.equal((await w.friend("cato", { action: "accept", targetId: aster })).reason, "not-found");
   assert.equal((await w.profile("dawn", { targetId: aster })).reason, "not-found");
   assert.equal(w.rowsWith(aster), 0);
+});
+
+test("G1.48 a name changed by the forced rename reaches friends, requests and profiles without anyone relogging", async (t) => {
+  const w = await world(t);
+  const { aster, bryn, cato } = w.ids;
+  await w.commit(aster, bryn, "request");
+  await w.commit(bryn, aster, "accept");
+  await w.commit(aster, cato, "request");
+  w.sit("bryn");
+  w.sit("cato");
+  await w.pump();
+  assert.deepEqual(w.list("bryn")!.friends, ["Aster"]);
+  w.oldName("ไอ้ควายดำ");
+  assert.equal((await w.entry.rename(w.owner, { slot: "main", name: "Mira" })).ok, true);
+  await w.pump();
+  assert.deepEqual(w.list("bryn")!.friends, ["Mira"]);
+  assert.deepEqual(w.list("cato")!.incoming, ["Mira"]);
+  assert.equal((await w.profile("bryn", { targetId: aster })).ok, true);
+  assert.doesNotMatch(JSON.stringify(w.last("bryn", S2C.profileResult)), /Aster|ควาย/);
 });
 
 test("G1.28 a graph load or card fetch in flight at the delete does not bring the name back", async (t) => {

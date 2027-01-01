@@ -1,0 +1,22 @@
+/* (G1.47) ปุ่มตรวจสอบชื่อและผลใต้ช่องชื่อ · สีและกรอบเดียวกับหน้าสร้างตัวละคร (creator-style.css) */
+:is(.nm-root,.stage-rename) .name-check{flex:none;padding:.2em .7em;border:1px solid #cc9d4f;border-radius:.4em;background:linear-gradient(#285337,#102e22);color:#fff1d2;font:inherit;font-size:.85em;white-space:nowrap;cursor:pointer}
+:is(.nm-root,.stage-rename) .name-check:disabled{opacity:.55;cursor:default}
+:is(.nm-root,.stage-rename) .name-check[aria-disabled=true]{cursor:default}
+.name-check-line{margin:.2em;padding:.2em .85em;border-radius:.5em;font-size:.83em;background:#491708e6;color:#ffeacf}
+.name-check-line:empty{display:none}
+.name-check-line[data-state=ok]{background:#12401fe6;color:#a6f2a4}
+.name-check-line[data-state=checking]{background:#152817e6;color:#ffe2a2}
+.nm-can-check .nm-name{width:min(27em,92cqw)}
+.touch-ui .name-check{min-height:44px}
+/* แนวตั้ง: ชื่อ ตัวนับ ลูกเต๋า และปุ่มอยู่แถวเดียว · หัวข้อช่องยังอ่านได้ด้วยเสียง */
+.touch-ui.tp-portrait .nm-can-check .nm-name{padding-left:6px}
+.touch-ui:is(.tp-portrait,.tp-landscape.tp-short) .nm-can-check .nm-name label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.touch-ui .nm-can-check .name-check{font-size:13px;padding:0 8px}
+.touch-ui .name-check-line{position:relative;z-index:3;font-size:13px;margin:4px 8px 0}
+/* แนวนอนเตี้ย: ช่องชื่อเป็นแถวเดียวชิดขอบบน ระหว่างการ์ดซ้ายกับปุ่มภาษา (หรือปุ่มปิด) · หัวข้อหน้าซ่อน ปุ่มล่างบอกอยู่แล้ว */
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-form h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-name{align-self:flex-start;width:calc(64% - 106px - var(--safe-r));margin:2px 0 0 36%;padding:3px}
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-colors{margin-top:58px;max-height:calc(100% - 70px)}
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-hero{margin-top:86px}
+.touch-ui.tp-landscape.tp-short .nm-can-check .nm-preview{height:calc(100cqh - 174px)}
+.touch-ui .nm-can-check .nm-row>:is(#nm-input,#rm-input){height:44px}

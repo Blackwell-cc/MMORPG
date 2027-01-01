@@ -15,7 +15,7 @@ import {tempSaves} from "../persistence/temp-save.ts";
 const skills = {warrior:"warrior.thrust",mage:"mage541.fire.1",archer:"archer.volley",assassin:"assassin.gust",cleric:"cleric.lance"} as const;
 const trainer = CLASS_POWER_POINTS["class-power-trainer"];
 const qty=(bag:readonly {itemTypeId:string;qty:number}[],id:string)=>bag.filter(s=>s.itemTypeId===id).reduce((n,s)=>n+s.qty,0);
-test("G10.89 five classes: learn via room, real dummy skill hits, ten eligible kill events, durable single reward",async t=>{
+test("G10.89 five classes: learn via room, real dummy skill hits, twenty eligible kill events, durable single reward",async t=>{
  setNoviceMode(true);configureEntry({newCharacterMap:"town-01"});
  let server:Awaited<ReturnType<typeof bootFreePort>>|undefined;
  t.after(async()=>{await server?.shutdown();setNoviceMode(false);resetEntry()});
@@ -55,25 +55,43 @@ test("G10.89 five classes: learn via room, real dummy skill hits, ten eligible k
     await quest.kill(id,{key:"wrong-level",typeId:"goblin.rookie",level:11,mapId:"meadow-01"});
     await quest.kill(id,{key:"wrong-type",typeId:"slime.leaf",level:10,mapId:"meadow-01"});
     assert.equal((await quest.view(id)).objective?.progress,0);
-    for(let i=0;i<10;i++){const event={key:`${job}-hunt-${i}`,typeId:"goblin.rookie",level:10,mapId:"meadow-01"};await quest.kill(id,event);await quest.kill(id,event);}
+    // One character retains progress already recorded by the earlier ten-goblin release.
+    if(job==="warrior")for(let i=0;i<10;i++)await services.save.advanceQuest({playerId:id,questId:CLASS_POWER_ID+".hunt",goal:10,eventId:`${job}-hunt-${i}`});
+    for(let i=0;i<20;i++){const event={key:`${job}-hunt-${i}`,typeId:"goblin.rookie",level:10,mapId:"meadow-01"};await quest.kill(id,event);await quest.kill(id,event);if(i===9){const mid=await quest.view(id);assert.equal(mid.status,"active");assert.equal(mid.objective?.progress,10);}}
     assert.equal((await quest.view(id)).status,"ready");
     me.x=trainer.x;me.y=trainer.y;
     const bag=await services.save.getInventory(id),xp=await services.tutorial.progress(id);
     assert.equal((await act("submit",undefined,job+"-submit")).ok,true);
     const after=await services.save.getInventory(id),xpAfter=await services.tutorial.progress(id);
-    for(const [item,count]of [["currency.coin",40],["potion.hp-s",2],["potion.mp-s",3]] as const)assert.equal(qty(after,item)-qty(bag,item),count);
+    for(const [item,count]of [["currency.coin",60],["potion.hp-s",3],["potion.mp-s",4]] as const)assert.equal(qty(after,item)-qty(bag,item),count);
     assert.equal(xpAfter.exp-xp.exp,CLASS_POWER_QUEST.reward.experience);
-    // Job level 1 -> 2 at 175 EXP, leaving 25. Test the total with the progression table separately if it levels.
-    const earned=applyJobExpGain(xp.jobLevel,xp.jobExp,200,job);assert.equal(xpAfter.jobLevel,earned.jobLevel);assert.equal(xpAfter.jobExp,earned.jobExp);
+    // Verify Job EXP across any level boundary using the live progression rules.
+    const earned=applyJobExpGain(xp.jobLevel,xp.jobExp,300,job);assert.equal(xpAfter.jobLevel,earned.jobLevel);assert.equal(xpAfter.jobExp,earned.jobExp);
     assert.equal((await act("submit",undefined,job+"-submit")).repeated,true);assert.equal((await act("submit")).repeated,true);assert.deepEqual(await services.save.getInventory(id),after);assert.deepEqual(await services.tutorial.progress(id),xpAfter);
    } finally {sdk.reconnection.enabled=false;await sdk.leave(true).catch(()=>{});}
   });
  }
 });
+test("G10.94 completed ten-goblin release saves remain completed without another payout",async t=>{
+ const services=tempSaves(t).open(),id=(await services.save.loadOrCreatePlayer("power-completed-old","PowerCompleted")).playerId;
+ await services.save.applyKillReward({playerId:id,rewardId:"level",expGained:EXP_TO_NEXT.slice(0,10).reduce((a,b)=>a+b,0),newLevel:10,newExp:0});
+ assert.equal((await services.save.changeFirstClass!({playerId:id,jobId:"warrior",level:10})).ok,true);
+ for(const key of ["learn","dummy"])await services.save.advanceQuest({playerId:id,questId:CLASS_POWER_ID+"."+key,goal:1,eventId:key});
+ for(let i=0;i<10;i++)await services.save.advanceQuest({playerId:id,questId:CLASS_POWER_ID+".hunt",goal:10,eventId:"old-"+i});
+ for(const eventId of ["accept","submit"])await services.save.advanceQuest({playerId:id,questId:CLASS_POWER_ID,goal:2,eventId});
+ const quest=services.mainQuest!,bag=await services.save.getInventory(id),xp=await services.tutorial.progress(id);
+ assert.ok((await quest.view(id)).completedQuestIds?.includes(CLASS_POWER_ID));
+ for(let i=0;i<10;i++)await quest.kill(id,{key:"new-"+i,typeId:"goblin.rookie",level:10,mapId:"meadow-01"});
+ const result=await quest.act(id,{questId:CLASS_POWER_ID,action:"submit",requestId:"after-update"},"town-01",trainer);
+ assert.equal(result.ok,true);assert.equal(result.repeated,true);
+ const rows=await services.save.getQuests(id);const hunt=rows.find(r=>r.questId===CLASS_POWER_ID+".hunt");
+ assert.equal(hunt?.progress,10);assert.equal(hunt?.goal,10);
+ assert.deepEqual(await services.save.getInventory(id),bag);assert.deepEqual(await services.tutorial.progress(id),xp);
+});
 import {makeRoom,watch,sendAndWait,newRequestId} from "../rooms/helpers.ts";
 import {resetFieldRoomConfig} from "../../src/rooms/config.ts";
 
-test("G10.89 actual FieldRoom goblin deaths reach the quest counter and require exactly ten",async t=>{
+test("G10.89 actual FieldRoom goblin deaths reach the quest counter and require exactly twenty",async t=>{
  setNoviceMode(true);let server:Awaited<ReturnType<typeof bootFreePort>>|undefined;
  t.after(async()=>{await server?.shutdown();resetFieldRoomConfig();setNoviceMode(false)});
  const saves=tempSaves(t),services=saves.open(),key="power-field",id=(await services.save.loadOrCreatePlayer(key,"PowerField")).playerId;
@@ -86,8 +104,8 @@ test("G10.89 actual FieldRoom goblin deaths reach the quest counter and require 
  const sdk=await server.sdk.joinById(room.roomId,{playerKey:key,name:"PowerField"}),player=watch(sdk);sdk.onMessage("*",()=>{});
  try{
   await until(()=>player.growths.length>0,"field entry");
-  const sites=MEADOW_LOOSE_SITES.filter(s=>s.key==="rookie-goblin"&&s.level>=8&&s.level<=10).slice(0,10);
-  assert.equal(sites.length,10);
+  const sites=MEADOW_LOOSE_SITES.filter(s=>s.key==="rookie-goblin"&&s.level>=8&&s.level<=10).slice(0,20);
+  assert.equal(sites.length,20);
   for(const [index,site] of sites.entries()){
    const brain=room.monster("band-"+site.id)!;assert.ok(brain,site.id);
    // Only shorten combat in this fixture; the monster type, death, kill credit and reward path are real.
@@ -99,7 +117,7 @@ test("G10.89 actual FieldRoom goblin deaths reach the quest counter and require 
    await until(()=>player.rewards.length>=index+1,"goblin reward");
    await (room as any).runtimes.get(player.sessionId).saves;
    const view=await services.mainQuest!.view(id);
-   if(index===9)assert.equal(view.status,"ready");else assert.equal(view.objective?.progress,index+1);
+   if(index===19)assert.equal(view.status,"ready");else assert.equal(view.objective?.progress,index+1);
   }
  }finally{sdk.reconnection.enabled=false;await sdk.leave(true).catch(()=>{});}
 });
