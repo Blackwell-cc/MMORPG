@@ -35,7 +35,7 @@ export interface ItemCardContext {
   level?: number;
 }
 
-/** ส่วนหนึ่งของเซต: มือ (อาวุธหรือมือรอง นับรวม 1) · หมวก · เสื้อ · กางเกง */
+/** ส่วนหนึ่งของเซต: มือ (อาวุธหรือมือรอง นับรวม 1) · หมวก · เสื้อ · กางเกง · เครื่องประดับ (G7.193) */
 export interface ItemCardPart {
   label: string;
   name: string;
@@ -80,7 +80,7 @@ export interface ItemCardData {
 }
 
 const POWER = ["atk", "matk", "def", "hp", "mp"] as const;
-const PARTS = ["hand", "head", "body", "legs"] as const;
+const PARTS = ["hand", "head", "body", "legs", "accessory-1"] as const;
 type Part = (typeof PARTS)[number];
 const CLASSES = ["novice", "warrior", "mage", "archer", "assassin", "cleric"] as const;
 const partOf = (slot: string): Part => (slot.endsWith("-hand") ? "hand" : (slot as Part));
@@ -124,7 +124,7 @@ export function setCard(id: string, ctx: ItemCardContext): ItemCardSet | undefin
     on: now.active === family && now.counts[family] >= t.count,
   }));
   const need = Math.max(...tiers.map((t) => t.count));
-  const other: SetKey | null = now.active !== family && now.counts[family] >= 2 ? now.active : null;
+  const other: SetKey | null = now.active !== family && now.counts[family] >= SETS[family].tiers[0]!.count ? now.active : null;
   return {
     name: SETS[family].name,
     have: Math.min(now.counts[family], need),

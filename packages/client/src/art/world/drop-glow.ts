@@ -9,7 +9,8 @@ import { itemGrade, type ItemGrade } from "@upclass/shared/data/items.ts";
 /** 0 ธรรมดา · 1 เขียว · 2 ฟ้า · 3 ม่วง */
 export type DropTier = 0 | 1 | 2 | 3;
 
-const TIER_OF: Readonly<Record<ItemGrade, DropTier>> = { common: 0, uncommon: 1, rare: 2, epic: 3 };
+// (G7.193) ส้มใช้ลำแสงแรงสุดที่มีไปก่อน จนกว่าจะมีแสงของตัวเอง (G7.44)
+const TIER_OF: Readonly<Record<ItemGrade, DropTier>> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 3 };
 
 /** เกรดของชนิดไอเทม → ระดับแสง · รหัสที่ไม่รู้จักหรือไม่มีเกรด = ธรรมดา */
 export function dropGlowTier(itemTypeId: string, grade?: string): DropTier {
