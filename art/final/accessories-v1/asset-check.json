@@ -1,0 +1,436 @@
+[
+  {
+    "id": "ring.amber",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      31,
+      31,
+      225,
+      225
+    ],
+    "bytes": 52173
+  },
+  {
+    "id": "oakheart-sovereign-ring",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      26,
+      16,
+      229,
+      240
+    ],
+    "bytes": 75454
+  },
+  {
+    "id": "acc-maple-fang",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      58,
+      16,
+      197,
+      240
+    ],
+    "bytes": 33256
+  },
+  {
+    "id": "guardian-pendant",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      44,
+      16,
+      211,
+      240
+    ],
+    "bytes": 64284
+  },
+  {
+    "id": "acc-crystal-prism",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      35,
+      16,
+      221,
+      240
+    ],
+    "bytes": 57357
+  },
+  {
+    "id": "acc-warden-core",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      21,
+      16,
+      235,
+      240
+    ],
+    "bytes": 92505
+  },
+  {
+    "id": "acc-stairs-tree-ring",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      49,
+      240,
+      206
+    ],
+    "bytes": 62933
+  },
+  {
+    "id": "fsq-ring",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      20,
+      16,
+      236,
+      240
+    ],
+    "bytes": 89896
+  },
+  {
+    "id": "acc-tower-wing",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      37,
+      16,
+      219,
+      240
+    ],
+    "bytes": 60049
+  },
+  {
+    "id": "wtfb-ring",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      20,
+      240,
+      235
+    ],
+    "bytes": 91103
+  },
+  {
+    "id": "acc-caravan-wheel",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      25,
+      16,
+      230,
+      240
+    ],
+    "bytes": 58553
+  },
+  {
+    "id": "acc-mill-wheat",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      56,
+      16,
+      199,
+      240
+    ],
+    "bytes": 52208
+  },
+  {
+    "id": "acc-amber-root",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      58,
+      240,
+      198
+    ],
+    "bytes": 75644
+  },
+  {
+    "id": "acc-pollen-bell",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      33,
+      16,
+      222,
+      240
+    ],
+    "bytes": 48226
+  },
+  {
+    "id": "acc-wind-compass",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      47,
+      240,
+      209
+    ],
+    "bytes": 71929
+  },
+  {
+    "id": "acc-pine-bell",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      31,
+      16,
+      224,
+      240
+    ],
+    "bytes": 62123
+  },
+  {
+    "id": "acc-plum-stone",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      42,
+      16,
+      214,
+      240
+    ],
+    "bytes": 61599
+  },
+  {
+    "id": "acc-eclipse-moon",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      29,
+      16,
+      227,
+      240
+    ],
+    "bytes": 63459
+  },
+  {
+    "id": "acc-storm-seal",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      17,
+      240,
+      239
+    ],
+    "bytes": 98322
+  },
+  {
+    "id": "acc-sun-stone",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      19,
+      16,
+      237,
+      240
+    ],
+    "bytes": 105148
+  },
+  {
+    "id": "acc-wildwood-heart",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      19,
+      16,
+      237,
+      240
+    ],
+    "bytes": 69325
+  },
+  {
+    "id": "acc-ember-core",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      48,
+      240,
+      208
+    ],
+    "bytes": 71972
+  },
+  {
+    "id": "acc-iron-spiral",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      49,
+      240,
+      206
+    ],
+    "bytes": 67421
+  },
+  {
+    "id": "acc-spirit-anchor",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      29,
+      16,
+      226,
+      240
+    ],
+    "bytes": 65010
+  },
+  {
+    "id": "acc-frost-salt",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      51,
+      16,
+      205,
+      240
+    ],
+    "bytes": 60529
+  },
+  {
+    "id": "acc-shadow-veil",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      34,
+      240,
+      221
+    ],
+    "bytes": 75867
+  },
+  {
+    "id": "acc-winter-vortex",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      21,
+      16,
+      234,
+      240
+    ],
+    "bytes": 98641
+  },
+  {
+    "id": "acc-whitecrown",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      26,
+      16,
+      230,
+      240
+    ],
+    "bytes": 59251
+  },
+  {
+    "id": "acc-jade-sky",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      17,
+      240,
+      238
+    ],
+    "bytes": 102796
+  },
+  {
+    "id": "acc-cloudwing",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      40,
+      16,
+      215,
+      240
+    ],
+    "bytes": 64380
+  },
+  {
+    "id": "acc-dawnstream",
+    "size": [
+      256,
+      256
+    ],
+    "alphaBounds": [
+      16,
+      40,
+      240,
+      216
+    ],
+    "bytes": 64918
+  }
+]
