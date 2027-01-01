@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "basis": "42c169976",
+  "version": 3,
+  "basis": "42c169976 + Spirit Wreck 78a63a59a",
   "unit": "drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points",
   "maps": {
     "meadow-01": "ทุ่งใบอ่อน",
@@ -1607,7 +1607,7 @@
       "mapId": "spirit-wreck-01",
       "category": "necklace",
       "level": 45,
-      "setId": null,
+      "setId": "spiritguide",
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
@@ -1639,14 +1639,38 @@
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.sw-lamp.39",
+          "hollow.sw-lamp.40",
+          "hollow.sw-knot.40",
+          "hollow.sw-knot.41",
+          "hollow.sw-knot.42",
+          "hollow.sw-bell.41",
+          "hollow.sw-bell.42",
+          "hollow.sw-bell.43",
+          "hollow.sw-veil.42",
+          "hollow.sw-veil.43",
+          "hollow.sw-veil.44",
+          "hollow.sw-anchor.43",
+          "hollow.sw-anchor.44",
+          "hollow.sw-anchor.45",
+          "hollow.sw-anchor.46",
+          "hollow.sw-prow.45",
+          "hollow.sw-prow.46",
+          "hollow.sw-prow.47"
+        ],
+        "monsterNames": [
+          "พรายโคมหลงท่า",
+          "เงื่อนเขี้ยวเรือ",
+          "ระฆังกลืนเสียง",
+          "ริ้วผ้าหวนวิญญาณ",
+          "สมอฉีกภพ",
+          "เภตรากลืนวิญญาณ"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
-      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
-      "futureSetDecision": true
+      "stage": "new"
     },
     {
       "id": "acc-frost-salt",
@@ -2567,6 +2591,33 @@
           "count": 5,
           "bonus": {
             "guard": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "spiritguide",
+      "name": "ผู้นำทางวิญญาณ",
+      "accessoryId": "acc-spirit-anchor",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 32,
+            "mp": 20
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 225,
+            "guard": 90
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "mp": 8
           }
         }
       ]
@@ -5786,6 +5837,240 @@
       ],
       "rawNoDropBeforePpm": 137300,
       "rawNoDropAfterPpm": 137200
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-lamp.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140000,
+      "rawNoDropAfterPpm": 139900
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-lamp.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140000,
+      "rawNoDropAfterPpm": 139900
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-knot.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139180
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-knot.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139180
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-knot.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139180
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-bell.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-bell.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-bell.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-veil.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139420
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-veil.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139420
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-veil.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139420
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-anchor.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-anchor.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-anchor.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-anchor.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-prow.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-prow.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-prow.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320
     }
   ]
 }

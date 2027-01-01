@@ -59,7 +59,7 @@ const designs = [
   ['acc-wildwood-heart','สร้อยชีพพฤกษา','wildwood-01','necklace',55,null,{vit:6,int:4,luk:4},95,60,{name:'ชีพแห่งพฤกษา',hp:22},'เถาไม้โบราณกอดเมล็ดอัญมณีเขียวรูปหัวใจ','atlas-03',4],
   ['acc-ember-core','กำไลแก่นอัคนี','embercliff-flats-01','bracelet',50,null,{str:5,int:4,vit:3},88,52,{name:'แก่นอัคนี',damage:85},'หินภูเขาไฟแตกแนวแมกมากับโครงทองและแกนไฟ','atlas-04',0],
   ['acc-iron-spiral','กำไลเกลียวเหล็ก','ironwhorl-quarry-01','bracelet',40,'coilguard',{vit:5,str:3,dex:2},75,42,{name:'เหล็กกลึง',break:110},'ข้อต่อเหล็กเกลียวชุบแข็ง หมุดทองแดงและเฟืองทรงกลม','atlas-04',1],
-  ['acc-spirit-anchor','สร้อยสมอวิญญาณ','spirit-wreck-01','necklace',45,null,{int:5,vit:3,luk:3},82,52,{name:'สมอวิญญาณ',mp:15},'สมอเรือจมผูกเชือกและไข่มุกวิญญาณสีฟ้าเขียว','atlas-04',2],
+  ['acc-spirit-anchor','สร้อยสมอวิญญาณ','spirit-wreck-01','necklace',45,'spiritguide',{int:5,vit:3,luk:3},82,52,{name:'สมอวิญญาณ',mp:15},'สมอเรือจมผูกเชือกและไข่มุกวิญญาณสีฟ้าเขียว','atlas-04',2],
   ['acc-frost-salt','ต่างหูผลึกเกลือหนาว','frostglass-basin-01','earring',45,null,{vit:4,agi:3,dex:4},82,48,{name:'ผลึกเกลือคุ้มกาย',guard:55},'ผลึกเกลือน้ำแข็งสีฟ้าขาวกับเกล็ดหิมะขอบเงิน','atlas-04',3],
   ['acc-shadow-veil','กำไลม่านเงา','shadowveil-pavilion-01','bracelet',50,null,{agi:5,dex:3,luk:4},85,52,{name:'ม่านเงา',crit:80},'ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา','atlas-04',4],
   ['acc-winter-vortex','แหวนวังวนเหมันต์','winterstorm-pass-01','ring',60,null,{str:5,int:5,luk:5},100,65,{name:'วังวนเหมันต์',break:145},'เกลียวเงินฟ้าและผลึกน้ำแข็งบิดรอบแกนพายุ','atlas-05',0],
@@ -84,6 +84,7 @@ const ringTypes = (await load('data/moon-storm.ts')).RING_TYPES;
 profiles['moon-mirror-01'] = ringTypes.filter(t => t.codexKey.startsWith('mm-'));
 profiles['thunder-plateau-01'] = ringTypes.filter(t => t.codexKey.startsWith('tp-'));
 profiles['ironwhorl-quarry-01'] = ringTypes.filter(t => t.codexKey.startsWith('iq-'));
+profiles['spirit-wreck-01'] = ringTypes.filter(t => t.codexKey.startsWith('sw-'));
 
 function dropRates(ppm) {
   return Object.fromEntries(grades.map(g => [g.id, ppm * g.weight / 100]));
@@ -124,7 +125,7 @@ items.sort((a,b)=>Object.keys(maps).indexOf(a.mapId)-Object.keys(maps).indexOf(b
 
 const fifth = {
   maple:{damage:50}, caravan:{hp:12,mp:5}, amber:{mp:8,guard:50}, crystal:{mp:5},
-  windward:{crit:50}, eclipse:{mp:8,guard:40}, stormseal:{break:50}, plum:{hp:15}, warden:{guard:50}, coilguard:{break:50},
+  windward:{crit:50}, eclipse:{mp:8,guard:40}, stormseal:{break:50}, plum:{hp:15}, warden:{guard:50}, coilguard:{break:50}, spiritguide:{mp:8},
 };
 const setPlan = Object.entries(SETS).map(([id,set]) => {
   const accessory = items.find(i=>i.setId===id);
@@ -148,12 +149,12 @@ for (const [mapId,types] of Object.entries(profiles)) {
       rawNoDropBeforePpm:Math.round(before*1e6),rawNoDropAfterPpm:Math.round((before+retired-added)*1e6)});
   }
 }
-const catalog = {version:2, basis:'42c169976', unit:'drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points',
+const catalog = {version:3, basis:'42c169976 + Spirit Wreck 78a63a59a', unit:'drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points',
   maps,grades,optionWeights,optionValueRollWeights:[65,30,5],optionValues:{hp:[4,6,8],mp:[3,4,5],damage:[35,55,75],crit:[25,40,55],break:[60,90,120],guard:[20,30,40]},
   optionLevelFactors:[{min:1,max:9,factor:1},{min:10,max:14,factor:1.25},{min:15,max:39,factor:1.5},{min:40,max:100,factor:2}],
   items,setPlan,allocations,
 };
-if(Object.keys(maps).length!==26 || items.length!==31 || setPlan.length!==25) throw Error('Catalogue sizes changed');
+if(Object.keys(maps).length!==26 || items.length!==31 || setPlan.length!==26) throw Error('Catalogue sizes changed');
 if(new Set(items.map(i=>i.id)).size!==items.length) throw Error('Duplicate accessory IDs');
 for(const id of Object.keys(maps)) if(![1,2].includes(items.filter(i=>i.mapId===id).length)) throw Error(`Map count: ${id}`);
 for(const i of items) if(Object.values(i.gradeDropPpm).reduce((a,b)=>a+b,0)!==i.dropPpm) throw Error(`Rate sum: ${i.id}`);
