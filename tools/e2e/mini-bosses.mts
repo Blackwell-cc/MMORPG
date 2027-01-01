@@ -1,4 +1,4 @@
-// (G6.200/G6.198 แชมป์) ลองเจอบอสรอง 3 ตัวในเกมจริงบนเครื่องนี้ เซฟทิ้ง เงียบเสมอ
+// (G6.200/G6.198 แชมป์) ลองเจอบอสรองทุกตัวในเกมจริงบนเครื่องนี้ เซฟทิ้ง เงียบเสมอ · เลือกบางตัวด้วย MINI_STAGES=mole,bison
 //   เซิร์ฟเวอร์: node --import tsx tools/e2e/mini-bosses.mts        เบราว์เซอร์: node tools/e2e/mini-bosses-browser.cjs <โฟลเดอร์ภาพ>
 import fs from "node:fs";
 import path from "node:path";
@@ -6,7 +6,7 @@ import os from "node:os";
 
 const root = process.cwd();
 if (process.env.UPCLASS_ENV === "production") throw Error("Disposable local test only");
-for (const key of ["TUTORIAL", "HOLLOWWOOD", "WEST_FIELDS"]) process.env["UPCLASS_" + key] = "1";
+for (const key of ["TUTORIAL", "HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP"]) process.env["UPCLASS_" + key] = "1";
 Object.assign(process.env, { UPCLASS_COMBAT_STATS: "0", UPCLASS_CHECKPOINT_WORKER: "0" });
 const [{ createDurableServices }, { createServer }, { applyServerSwitches, serverSwitchesFromEnv }, { EXP_TO_NEXT }, vite, { default: config }, cal] = await Promise.all([
   import("../../packages/server/src/persistence/index.ts"),
@@ -24,7 +24,9 @@ const run = Date.now();
 const services = createDurableServices(path.join(out, run + ".sqlite"));
 const keys: unknown[] = [];
 const level = Number(process.env.MINI_LEVEL ?? 30);
-for (const [i, [stage, factory]] of Object.entries({ dew: cal.dewdropFor, wasp: cal.glasswingFor, pine: cal.twinpineFor }).entries()) {
+const only = process.env.MINI_STAGES?.split(",");
+const stages = { dew: cal.dewdropFor, wasp: cal.glasswingFor, pine: cal.twinpineFor, mole: cal.bastionFor, bison: cal.bellFor };
+for (const [i, [stage, factory]] of Object.entries(stages).filter(([name]) => !only || only.includes(name)).entries()) {
   const world = factory(services);
   const site = (Number(process.env.MINI_SITE ?? 2) + i) % world.homes.length;
   world.tickHourly(Date.now(), () => (site + 0.5) / world.homes.length);
