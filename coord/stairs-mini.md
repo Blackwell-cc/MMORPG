@@ -1,3 +1,24 @@
 # G6.179 · กระรอกสนเพลิงสองหาง A
 
-Codex · codex/stairs-mini-a · งานต่อ G6.177 บน G6.176 จอง stairs-twinpine และ twinpine.* เฉพาะห้องทดลองในบันไดป่า ใช้ shared/data, server/rooms, client/art/world, vite, tools/meadow-mini และ tools/stairs-mini, previews/forest-stairs-mini และ tests ไม่เปลี่ยนเซฟออนไลน์หรือสร้างไอเทมใหม่
+Codex · codex/stairs-mini-a · G6.177 เจ้าของเลือก [A](../previews/forest-stairs-mini/) ใช้ stairs-twinpine และ twinpine.* เฉพาะห้องทดลองในบันไดป่า ผ่าน shared/data, server/rooms, client/art/world, vite และ tools/stairs-mini บนแพทเทิร์น G6.176
+
+[จุดเริ่ม](../previews/forest-stairs-mini/arrival.jpg) · [สะบัดหางเพลิงคู่](../previews/forest-stairs-mini/sweep.jpg) · [ระเบิดลูกสน](../previews/forest-stairs-mini/seed.jpg)
+
+## วิธีลองในเครื่อง
+
+รัน `node --import tsx tools/stairs-mini/server.mts` แล้วเปิด [ห้องส่วนตัว](http://127.0.0.1:5403/) ใช้พอร์ต 2703 และ 5403 เฉพาะเครื่องนี้ ใช้ FieldRoom กับระบบชนของ forest-stairs-01 จริง ตัวฝึกและรางวัลอยู่ใน SQLite ชั่วคราว คลิกบอสเพื่อเริ่มสู้ เดิน WASD พุ่ง Shift สกิล 1–3 ยา 7–8 ปุ่มเริ่มใหม่ข้ามเวลารอและล้างห้องฝึก
+
+## ค่าทดลอง
+
+- Warrior Lv.20 ที่ (1840,2070) บอสธาตุไฟ Lv.20 สูงประมาณสองเท่าของ Warrior ที่ (1560,2020) HP 32,400 โล่ 3,600 DEF 29 ฟื้นโล่ที่ 50% หนึ่งครั้ง BREAK 3 วินาที รับดาเมจเพิ่ม 30% สถานะตาม V4 เพิ่ม HP และโล่ 15% ต่อคนที่เข้าภายใน 12 วินาที สูงสุด 5 คน
+- กรงเล็บ 32 สะบัดหางเพลิงคู่ 91/102 ง้าง 1.45/1.10 วินาที พัดทั้งคู่ใช้แนวเดิม หางที่สองกลับฝั่ง ระเบิดลูกสน 103/117 ง้าง 1.53/1.30 วินาที ล็อกวงใหม่ตอนดีดลูกที่สอง ตรวจเส้นทางเดินหลบก่อนออกท่า
+- ค่าทดลอง EXP 1,160 Job 580 อุปกรณ์ถือมือเดิมของแมพหนึ่งชิ้นสูงสุด 24% ก่อนปรับส่วนต่างเลเวล แยกวัตถุดิบ เกิดใหม่ 60 นาทีหลังปราบภายในห้องเดิม
+- G6.190 รอภาพโหลดครบก่อนตัดชิ้นหาง ขา และลำตัว G6.191 ปิดฝูงเสริมและเว้นมอนห่างจากจุดเริ่ม 630 หน่วยเฉพาะห้องทดลอง เพื่อไม่ให้ถูกตีขณะโหลด
+
+## ผลตรวจ
+
+ตรวจ TypeScript และทดสอบ Chrome 1440×850 คลิกตีจากเลือดเต็ม 308 เห็นหางสองด้านและลูกสนสองลูก ทดลองยืนรับโดยไม่หลบและไม่ใช้ยาแล้วล้ม ตรวจแยกจุดตัดท่าเมื่อสตัน การหลบไม่รับดาเมจ และผู้ไม่ร่วมสู้ปลอดภัย
+
+`node --import tsx --test --test-concurrency=2 packages/server/test/rooms/twinpine.test.ts packages/server/test/rooms/glasswing.test.ts packages/server/test/rooms/dewdrop.test.ts packages/server/test/rooms/boss-control.test.ts packages/client/test/auto-boss.test.ts` ผ่าน 38 ข้อ
+
+ยังไม่เปิดในเบต้า รอเจ้าของลองก่อน G6.4 บันทึกปฏิทินแยก ตรวจตำแหน่งกับฝูงเต็มและบอสใหญ่ แล้วต่อ G17.3 ตรวจรวม ห้ามใช้ UPCLASS_TWINPINE_TRIAL ในเบต้า
