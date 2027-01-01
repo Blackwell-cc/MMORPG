@@ -46,7 +46,7 @@ export function queenAim(index:number,b:Point,targets:[string,Point][],world:Col
     // Leave an exit on foot after a 500 ms reaction, including beside rocks.
     const escape=(q:Point)=>{
       if(!queenContact(area,q))return true;
-      const limit=PLAYER.walkSpeed*(m.windupMs-500)/1000;
+      const limit=PLAYER.bossEscapeSpeed*(m.windupMs-500)/1000;
       for(let i=0;i<24;i++){
         for(let l=6;l<=limit;l+=6){
           const v=offset(q,angle+PI/2+i*PI/12,l);

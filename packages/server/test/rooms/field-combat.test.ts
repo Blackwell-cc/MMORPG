@@ -5,6 +5,7 @@ import type { ColyseusTestServer } from "@colyseus/testing";
 import { bootFreePort } from "./boot-free-port.ts";
 import { C2S, type ActionEvent } from "@upclass/shared";
 import { ITEM } from "@upclass/shared/data/items.ts";
+import { PLAYER } from "@upclass/shared/data/player.ts";
 import { SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { WARRIOR_SKILL1 } from "@upclass/shared/data/warrior.ts";
 import { createServer } from "../../src/app.ts";
@@ -49,8 +50,8 @@ test("สองหน้าต่างเห็นตำแหน่งกั�
   room.advance(500);
   await sendAndWait(room, b, C2S.input, { seq: 2, moveX: 0, moveY: 0 });
   const serverB = room.state.players.get(b.sessionId)!;
-  assert.ok(Math.abs(serverB.y - 910) < 0.001, `B เดินลง 220 พิกเซลต่อวินาที × 0.5 วินาที (y=${serverB.y})`);
-  await until(() => a.state.players.get(b.sessionId)?.y === serverB.y, "A เห็น B ที่ตำแหน่งเดียวกับเซิร์ฟเวอร์");
+  assert.ok(Math.abs(serverB.y - 800 - PLAYER.walkSpeed * 0.5) < 0.001, `B เดินลงตามความเร็วเดิน × 0.5 วินาที (y=${serverB.y})`);
+  await until(() => Math.abs((a.state.players.get(b.sessionId)?.y ?? 0) - serverB.y) < 0.01, "A เห็น B ที่ตำแหน่งเดียวกับเซิร์ฟเวอร์");
   await until(() => b.state.players.get(a.sessionId)?.x === 1000, "B เห็น A");
 
   for (let i = 0; i < 5; i++) await basicHit(room, a);

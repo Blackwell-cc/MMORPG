@@ -97,7 +97,7 @@ export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,
 export function canEscapeOak(world:CollisionWorld,area:AreaShape,p:Point,windupMs:number){
   const r=PLAYER.bodyRadius;
   if(!isInArea(area,p.x,p.y,r))return true;
-  const max=(windupMs-500)*PLAYER.walkSpeed/1000;
+  const max=(windupMs-500)*PLAYER.bossEscapeSpeed/1000;
   for(let i=0;i<24;i++){
     const a=i*Math.PI/12,dx=Math.cos(a),dy=Math.sin(a);
     for(let l=5;l<=max;l+=5){

@@ -1742,7 +1742,7 @@ async function controlsChecks(a, b) {
           : "";
       const stopText = (x) => `${x.what} ${x.gap.toFixed(1)}${why(x)}${stall(x) ? ` (ค้าง: เฟรมปล่อย ${(x.frameMs ?? 0).toFixed(0)} ms ชดเชย ${(x.creditMs ?? 0).toFixed(0)} · จังหวะห่าง ${x.tickGap.toFixed(0)} ms)` : ""}`;
       const sets = [];
-      const STEP_PX = 11; // เซิร์ฟเวอร์เดินทีละ 50 ms × 220 px/วินาที
+      const STEP_PX = 12.1; // เซิร์ฟเวอร์เดินทีละ 50 ms × 242 px/วินาที
       const serverStalled = (x) => x.tickGap > 100;
       // ในช่วงนั้นหน้าต่าง ก มีเฟรมห่างเกิน 100 ms (serverTime กระโดดเพราะเฟรมเราช้า ไม่ใช่เซิร์ฟเวอร์ค้าง) · ไว้รายงาน ไม่เปลี่ยนเกณฑ์
       const clientSlow = (x) => (x.frameGap ?? 0) > 100;

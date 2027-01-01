@@ -403,7 +403,9 @@ function hitchStats(own: "smoothed" | "real") {
 test("browser hitches: walking on real frame time + release credit keeps stops near the server (smoothed delta let one stop land 20+ px off)", () => {
   const fresh = hitchStats("real");
   const old = hitchStats("smoothed");
-  assert.ok(fresh.p95 <= 12 && fresh.max <= 16, `real: ${show(fresh)}`);
+  // (G2.29) ระยะคลาดมาจากเวลาที่คลาด × ความเร็วเดิน: เพดาน 12 และ 16 px ตั้งไว้ที่ 220 px/s
+  const pace = PLAYER.walkSpeed / 220;
+  assert.ok(fresh.p95 <= 12 * pace && fresh.max <= 16 * pace, `real: ${show(fresh)}`);
   assert.ok(Math.abs(fresh.mean) <= 1.5, `real is not biased: ${show(fresh)}`);
   assert.ok(fresh.worstBackStep <= 0.01, `real: no backward step when starting: ${show(fresh)}`);
   assert.ok(old.max >= 20 && fresh.max < old.max && fresh.p95 < old.p95, `documents the cause: smoothed ${show(old)} · real ${show(fresh)}`);

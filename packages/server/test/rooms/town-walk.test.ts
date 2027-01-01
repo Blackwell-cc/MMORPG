@@ -41,7 +41,7 @@ const R = PLAYER.bodyRadius;
 /** ยอมให้ซ้อนได้ไม่เกินเศษทศนิยมจากการคำนวณ */
 const EPS = 0.01;
 const overlaps = (x: number, y: number) => isBlocked(TOWN, x, y, R - EPS);
-/** ก้าวต่อรอบคำนวณ (220 px/วินาที × 50 ms) */
+/** ก้าวต่อรอบคำนวณ (ความเร็วเดิน × 50 ms) */
 const STEP = (PLAYER.walkSpeed * 50) / 1000;
 const LANDMARK = new Map((TOWN_01.landmarks ?? []).map((l) => [l.id, l]));
 const GATE = TOWN_01.links!.find((l) => l.id === "meadow-gate")!;
