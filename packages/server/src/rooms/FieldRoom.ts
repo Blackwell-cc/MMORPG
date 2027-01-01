@@ -138,6 +138,8 @@ import { DEATH } from "@upclass/shared/data/death.ts";
 import { getPartyService } from "../party/party-service.ts";
 import type { RescueResult } from "@upclass/shared";
 import { RescuePulls } from "./rescue-pull.ts";
+import { Surveys } from "./survey.ts";
+import { SURVEY_STARTED } from "@upclass/shared/data/survey.ts";
 import { tutorialFact } from "../tutorial/room-tutorial.ts";
 import { TUTORIAL_LOOT_ITEM } from "@upclass/shared/data/tutorial.ts";
 // (ลูกทีม ข 14 ธ.ค.) ระบบเติบโต: มานา Job สเตตัส แต้มสกิล ดู ../growth/room-growth.ts
@@ -1108,6 +1110,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // ได้ตั๋วย้ายแมพแล้ว: ยืนรอเปลี่ยนห้อง ตีไม่ได้
     if (this.exits.isFrozen(rt.playerId, this.now)) return this.reject(client, msg.requestId, REJECT_TRANSFERRING);
     this.pulls.stop(rt.playerId, "acted"); // (G3.18) ตีหรือใช้สกิล = เลิกดึงเพื่อน
+    this.surveys.stop(rt.playerId, "survey-acted"); // (G10.87)
     // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
     // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
     const nextPath = msg.kind==="skill" && rt.state.archerTrial ? pathSkill(rt.state.archerPath,msg.skillId) : undefined;
@@ -1211,10 +1214,25 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     } else if (outcome !== "resent") this.reject(client, dashSeqOf(raw), outcome);
   }
 
+  /** (G10.87) จับเวลาสำรวจจุดของเควส */
+  private readonly surveys = new Surveys<PlayerRuntime>({
+    now: () => this.now,
+    seatOf: (playerId) => this.runtimeByPlayerId(playerId),
+    leaving: (rt) => this.exits.isFrozen(rt.playerId, this.now),
+    started: (rt, msg) => this.sendToPlayer(rt.playerId, SURVEY_STARTED, msg),
+    stopped: (playerId, requestId, reason) => this.sendToPlayer(playerId, "mainQuestResult", { requestId, ok: false, reason }),
+    done: (rt, msg) => void this.runMainQuest(rt, { send: (type, payload) => this.sendToPlayer(rt.playerId, type, payload) }, msg, true),
+  });
+
   private async handleMainQuestAction(client:Client,raw:unknown){
  const rt=this.runtimes.get(client.sessionId);if(!rt)return;
+ await this.runMainQuest(rt,client,raw,false);
+ }
+  private async runMainQuest(rt:PlayerRuntime,client:{send(type:string,payload:unknown):void},raw:unknown,surveyed:boolean){
+ // ครบเวลาสำรวจแล้ว = ผ่านแล้ว: ก้าวออกหรือได้ตั๋วย้ายแมพระหว่างรอคิวบันทึกไม่ทำให้เสียผล
+ const at=surveyed?{x:rt.state.x,y:rt.state.y}:undefined;
  rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
- await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:this.fieldLayout.id,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
+ await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:this.fieldLayout.id,position:at??{x:rt.state.x,y:rt.state.y},frozen:!surveyed&&this.exits.isFrozen(rt.playerId,this.readClock()),surveyed,survey:msg=>{this.now=this.readClock();this.surveys.start(rt,msg);}});
  const tutorial=getServices().tutorial;
  if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
  rt.state.maxHp=maxWarriorHp(p.level,rt.growth); /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */sendGrowth(client,rt.growth,p.level);}
@@ -3169,6 +3187,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.state.serverTime = this.now;
     const dt = dtMs / 1000;
     try { this.pulls.tick(); } catch (err) { this.stepFailed("rescue", err); }
+    try { this.surveys.tick(); } catch (err) { this.stepFailed("survey", err); }
     for (const rt of this.runtimes.values()) {
       try { this.flushBuffered(rt); this.updatePlayer(rt, dt); } catch (err) { this.stepFailed("player", err); }
     }
@@ -3549,6 +3568,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       rt.death.rescueAskedAt = this.now;
       return reply(true);
     }
+    this.surveys.stop(rt.playerId, "survey-acted"); // (G10.87) ไปดึงเพื่อนแทน
     client.send(S2C.rescueResult, this.pulls.start(rt, { requestId, targetId, downAt: msg.downAt }));
   }
 

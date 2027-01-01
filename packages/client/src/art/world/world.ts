@@ -138,6 +138,8 @@ import { overheadMpFraction, type OwnMp } from "../../logic/overhead-mp.ts";
 import { WALK_MARKER, type WalkMarkerResult, type WalkMarkerView } from "../../logic/walk-marker.ts";
 import type { HuntRing } from "../../logic/hunt-ring.ts";
 import { paintHuntRing } from "./hunt-ring.ts";
+import type { SurveyMark } from "../../logic/survey.ts";
+import { clearOf, paintSurveyGlow, paintSurveyMark, surveyMarkBox } from "./survey-point.ts";
 import { groupVolume, PREVIEW_CUE, SOUND_GROUPS, soundGroup, soundSettings, type SoundGroup, type SoundSettings } from "../../logic/sound-settings.ts";
 import { PAGE_AUDIO } from "../../logic/page-audio.ts";
 import { DECODE_SCALE_KEY, plateShrink, townTagText } from "../../logic/camera-zoom.ts";
@@ -1744,6 +1746,9 @@ export class ArtWorld implements WorldRenderer {
     this.drawWalkMarkers(ctx, view, now);
     // (G12.21) วงระยะล่าของ AUTO: บนพื้น ใต้ตัวละคร พิกัดเดียวกับพื้น
     if (this.huntRing) paintHuntRing(ctx, this.huntRing, view, zoom);
+    // (G10.87) แสงใต้ของที่จุดสำรวจ เฉพาะคนที่เควสชี้มา
+    const spot = this.surveySpot();
+    if (spot && spot.x > view.x - 120 && spot.x < view.right + 120 && spot.y > view.y - 60 && spot.y < view.bottom + 60) paintSurveyGlow(ctx, spot.x, spot.y, now, REDUCED_MOTION?.matches ?? CALM);
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
@@ -2021,6 +2026,7 @@ export class ArtWorld implements WorldRenderer {
     }
     PathFX.labels(ctx,this.monsters,now,rigCalm,lowered);
     this.drawTownTags(ctx, view, now);
+    this.drawSurveyMark(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
       ctx.save();
@@ -2092,6 +2098,38 @@ export class ArtWorld implements WorldRenderer {
       this.dashLog.painted(id, now, t, fx, calm);
     }
     if (drawn > 0) this.dashLog.cost(drawn, performance.now() - t0);
+  }
+
+  private survey: SurveyMark | undefined;
+  setSurvey(mark: SurveyMark | undefined): void {
+    this.survey = mark;
+  }
+
+  /** โคนและความสูงของที่จุดสำรวจ · ภาพแมพยังไม่มา = ที่จุดยืน */
+  private surveySpot(): { x: number; y: number; height: number } | undefined {
+    const p = this.survey?.point;
+    return p && (this.props?.art?.surveySpot(p.id) ?? { x: p.x, y: p.y, height: 0 });
+  }
+
+  /** (G10.87) ไอคอนหรือแถบเวลาเหนือของ ขนาดคงที่บนจอ · ป้ายชื่อและข้อความเหนือหัวหลบให้ */
+  private drawSurveyMark(ctx: CanvasRenderingContext2D, view: Phaser.Geom.Rectangle, now: number): void {
+    const mark = this.survey;
+    const at = this.surveySpot();
+    if (!mark || !at || at.x < view.x - 40 || at.x > view.right + 40 || at.y < view.y - 40 || at.y - at.height > view.bottom + 40) return;
+    const z = this.plateZoom;
+    const b = surveyMarkBox(mark);
+    const box = (x: number, y: number) => ({ left: toDemo(x + b.left / z), right: toDemo(x + b.right / z), top: toDemo(y + b.top / z), bottom: toDemo(y + b.bottom / z) });
+    const off = clearOf(box(at.x, at.y - at.height), this.numberHud());
+    const x = at.x + off.dx * UNIT;
+    const top = at.y - at.height + off.dy * UNIT;
+    ctx.save();
+    ctx.scale(1 / UNIT, 1 / UNIT);
+    atScreenSize(ctx, x, top, z, () => {
+      ctx.translate(x, top);
+      paintSurveyMark(ctx, mark, now, REDUCED_MOTION?.matches ?? CALM);
+    });
+    ctx.restore();
+    this.townTagBounds.push(box(x, top));
   }
 
   private huntRing: HuntRing | undefined;

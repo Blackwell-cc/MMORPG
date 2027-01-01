@@ -32,7 +32,7 @@ async function finish(service:ReturnType<typeof open>,id:string,q:any){
   if(o.key==="hunt"){
    const target=q.objectives.find((x:any)=>x.kind==="kill").target;
    for(let n=o.progress;n<o.goal;n++){const typeId=(target.typeIds??[target.typeId])[n%(target.typeIds?.length??1)];const runtime=[...farmCrowdPlans(target.mapId),...wildCrowdPlans(target.mapId)].find(p=>p.def.typeId===typeId&&p.def.level!>=target.minLevel&&p.def.level!<=target.maxLevel);assert.ok(runtime,typeId+" actual spawn");await service.kill(id,{key:q.id+"-"+n,typeId,level:runtime.def.level!,mapId:target.mapId});}
-  }else assert.equal((await service.act(id,request(q.id,"interact",o.key),o.target.mapId,o.target)).ok,true);
+  }else assert.equal((await service.act(id,request(q.id,"interact",o.key),o.target.mapId,o.target,true)).ok,true);
  }
 }
 test("G10.73 catalogue covers 24 further maps, preserves first arc, and scales actual rewards without changing level cap",()=>{

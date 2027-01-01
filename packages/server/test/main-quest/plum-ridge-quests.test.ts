@@ -80,7 +80,7 @@ test("รับ ฆ่า ตรวจแนว ส่ง ครบ 3 งาน�
     }
     v=await service.view(id);
     assert.equal(v.objective!.key,q.objectives[1].key);
-    assert.equal((await service.act(id,request(q.id,"interact",v.objective!.key),v.objective!.target.mapId,v.objective!.target)).ok,true);
+    assert.equal((await service.act(id,request(q.id,"interact",v.objective!.key),v.objective!.target.mapId,v.objective!.target,true)).ok,true);
     v=await service.view(id);assert.equal(v.status,"ready");
     const coins=async()=>(await s.save.getInventory(id)).find((i:any)=>i.itemTypeId==="currency.coin")?.qty??0,before=await coins();
     const sent=await Promise.all([1,2].map(()=>service.act(id,request(q.id,"submit"),v.npc.mapId,v.npc)));
@@ -110,6 +110,6 @@ test("รับเควสไว้ตอนยังเป็นกอบล�
   const v=await service.view(id);
   assert.equal(v.objective!.key,q.objectives[1].key);
   assert.deepEqual({x:v.objective!.target.x,y:v.objective!.target.y},{x:mainQuestPoint(q.objectives[1].target).x,y:mainQuestPoint(q.objectives[1].target).y});
-  assert.equal((await service.act(id,request(q.id,"interact",v.objective!.key),LANE,v.objective!.target)).ok,true);
+  assert.equal((await service.act(id,request(q.id,"interact",v.objective!.key),LANE,v.objective!.target,true)).ok,true);
   assert.equal((await service.view(id)).status,"ready");
 });

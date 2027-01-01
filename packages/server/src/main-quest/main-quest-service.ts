@@ -8,6 +8,7 @@ import {forgeMaterialCount} from "@upclass/shared/data/forge-materials.ts";
 import {forgeStep} from "@upclass/shared/data/forge.ts";
 import {mainQuestReward} from "@upclass/shared/data/quest-pace.ts";
 import {MEADOW_QUEST_SITE_AT} from "@upclass/shared/data/meadow-packs.ts";
+import {surveyPoint} from "@upclass/shared/data/survey.ts";
 import {roomForMap} from "@upclass/shared/data/world.ts";
 import type {SaveBackend} from "../persistence/types.ts";
 import {bagRulesOf} from "../shop/shop-service.ts";
@@ -23,6 +24,8 @@ const goal=(o:any)=>o.goal??MAIN_QUEST_GOALS[o.goalParameter]??1;
 const objective=(rows:Rows,q:any)=>q.objectives.find((o:any)=>value(rows,q.id+"."+o.key)<goal(o));
 const selection=(rows:Rows)=>rows.filter(r=>r.questId.startsWith("main-quest.selection:"))
  .sort((a,b)=>b.progress-a.progress).map(r=>r.questId.slice("main-quest.selection:".length)).find(l=>lanes.includes(l))??"main";
+/** (G10.87) คำตอบของ act: อยู่ถูกขั้นถูกที่แล้ว แต่จุดนี้ต้องสำรวจให้ครบเวลาก่อน (ห้องจับเวลา rooms/survey.ts) */
+export const SURVEY_FIRST="survey-first";
 export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),options:{mapAvailable?:(mapId:string)=>boolean}={}){
  const lines=(ids:readonly string[])=>ids.map(id=>cues.get(id)).filter((c):c is {speaker:string;text:string}=>!!c);
  const mapOpen=(mapId:string)=>options.mapAvailable?options.mapAvailable(mapId):!!roomForMap(mapId);
@@ -86,7 +89,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   }
   return {rows,q,objective:objective(rows,q),view,level:progress.level,job};
  }
- async function run(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}):Promise<Omit<MainQuestResult,"requestId">&{repeated?:boolean}>{
+ async function run(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number},surveyed:boolean):Promise<Omit<MainQuestResult,"requestId">&{repeated?:boolean}>{
   const s=await snapshot(playerId),q=data.find(q=>q.id===msg.questId);
   if(!q)return {ok:false,reason:"unknown-quest"};
   if(msg.action==="track"){
@@ -114,6 +117,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
     return {ok:await store.reviewForgeTutorial?.(playerId)??false};
    }
    if(s.view.status!=="active"||!s.objective||s.objective.kind==="kill")return {ok:false,reason:"wrong-step"};
+   if(!surveyed&&surveyPoint(q.id,s.objective.key))return {ok:false,reason:SURVEY_FIRST};
    await store.advanceQuest({playerId,questId:q.id+"."+s.objective.key,eventId:"inspect",goal:1});return {ok:true};
   }
   if(msg.action!=="submit"||s.view.status!=="ready")return {ok:false,reason:"not-ready"};
@@ -133,10 +137,11 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
  }
  const answered=new Map<string,Map<string,Promise<Awaited<ReturnType<typeof run>>>>>();
  const queues=new Map<string,Promise<unknown>>();
- function act(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}){
+ /** @param surveyed (G10.87) ห้องจับเวลาสำรวจครบแล้วเท่านั้น · ไม่รับค่านี้จากข้อความของผู้เล่น */
+ function act(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number},surveyed=false){
   let mine=answered.get(playerId);if(!mine){mine=new Map();answered.set(playerId,mine);}
   const prior=mine.get(msg.requestId);if(prior)return prior.then(r=>r.ok?{...r,repeated:true}:r);
-  const job=(queues.get(playerId)??Promise.resolve()).catch(()=>{}).then(()=>run(playerId,msg,mapId,position));
+  const job=(queues.get(playerId)??Promise.resolve()).catch(()=>{}).then(()=>run(playerId,msg,mapId,position,surveyed));
   queues.set(playerId,job);void job.finally(()=>{if(queues.get(playerId)===job)queues.delete(playerId);}).catch(()=>{});
   mine.set(msg.requestId,job);if(mine.size>32)mine.delete(mine.keys().next().value!);
   const forget=()=>{if(mine!.get(msg.requestId)===job)mine!.delete(msg.requestId);};job.then(r=>{if(!r.ok)forget();},forget);return job;

@@ -55,7 +55,7 @@ async function finishObjectives(playerId: string) {
       const def = (MAIN_QUEST_DATA.find((q) => q.id === v.questId) as any).objectives[0].target;
       for (let n = 0; n < o.goal; n++) await mq.kill(playerId, { key: `${v.questId}-memo-${n}`, typeId: def.typeId, level: def.minLevel, mapId: "meadow-01" });
     } else {
-      const r = await mq.act(playerId, { requestId: `inspect-${o.key}`, questId: v.questId, action: "interact", objectiveKey: o.key }, o.target.mapId, o.target);
+      const r = await mq.act(playerId, { requestId: `inspect-${o.key}`, questId: v.questId, action: "interact", objectiveKey: o.key }, o.target.mapId, o.target, true);
       assert.equal(r.ok, true, `สำรวจ ${o.key}`);
     }
   }

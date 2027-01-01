@@ -357,10 +357,10 @@ async function heartTown(key: string) {
  return {room,p};
 }
 function placeHeart(room: TownRoom|FieldRoom,p:Grower,at:{x:number;y:number}){const state=room.state.players.get(p.sessionId)!;state.x=at.x;state.y=at.y;}
-async function heartCommand(room:TownRoom|FieldRoom,p:Grower,type:string,body:Record<string,unknown>){
+async function heartCommand(room:TownRoom|FieldRoom,p:Grower,type:string,body:Record<string,unknown>,wait?:()=>Promise<void>){
  const replies:any[]=[];const response=type===C2S.tutorialConfirm?S2C.tutorialResult:"mainQuestResult";
  p.sdk.onMessage(response,(m:any)=>replies.push(m));const before=p.growths.length;
- p.sdk.send(type,body);await until(()=>replies.some(r=>r.requestId===body.requestId),"quest result");
+ p.sdk.send(type,body);await wait?.();await until(()=>replies.some(r=>r.requestId===body.requestId),"quest result");
  await until(()=>p.growths.length>before,"quest growth refresh finished");
  const result=replies.find(r=>r.requestId===body.requestId);assert.equal(result.ok,true);
  const state=room.state.players.get(p.sessionId)!;assert.equal(state.maxHp,heartMax(state.level));assert.ok(state.hp<=state.maxHp);
@@ -406,7 +406,8 @@ test("G10.37 tutorial and main quest accept/turn-in retain Heart without repeate
  await p.sdk.leave();await until(()=>!room.state.players.has(p.sessionId),"left town for field fixture");await services.world.setLastMap(p.playerId,FIRST_MAP.id);
  const field=await makeRoom(colyseus,{slimes:[],spawn:{x:600,y:600}}),f=await enterField(field.room,key);st=field.room.state.players.get(f.sessionId)!;assert.equal(st.maxHp,heartMax(st.level));st.hp=20;
  v=await services.mainQuest!.view(f.playerId);placeHeart(field.room,f,v.objective!.target);
- await heartCommand(field.room,f,"mainQuestAction",{requestId:"heart-sign",questId:v.questId,action:"interact",objectiveKey:v.objective!.key});assert.equal(st.hp,20);
+ let timing=false;f.sdk.onMessage("mainQuest:survey",()=>{timing=true;});
+ await heartCommand(field.room,f,"mainQuestAction",{requestId:"heart-sign",questId:v.questId,action:"interact",objectiveKey:v.objective!.key},async()=>{await until(()=>timing,"survey started");field.room.advance(4000);st.hp=20;});assert.equal(st.hp,20);
  await f.sdk.leave();await until(()=>!field.room.state.players.has(f.sessionId),"left field");
  const backRoom=await makeTown(),back=await enterTown(backRoom.room,key);st=backRoom.room.state.players.get(back.sessionId)!;assert.equal(st.maxHp,heartMax(st.level));st.hp=20;
  v=await services.mainQuest!.view(back.playerId);placeHeart(backRoom.room,back,v.npc);

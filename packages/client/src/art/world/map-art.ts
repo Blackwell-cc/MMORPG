@@ -35,6 +35,7 @@ import { FIELD_SPRITES } from "@upclass/shared/data/meadow-gates.ts";
 //
 // ตำแหน่งและจุดยึดทั้งหมดอ่านจาก manifest.json ตรงตัว ไม่แก้ภาพหรือย้ายของเอง
 import type { MapLayout, PropPlacement } from "@upclass/shared/data/maps.ts";
+import { surveySpots, type SurveySpot } from "../../logic/survey-spots.ts";
 import type { MarkerSpec } from "../../logic/town-markers.ts";
 import { idleFrameAt, idleFrameRect, npcPhase, SPEAKER_MATCH, stillRect, type IdleSheet } from "../../logic/npc-idle.ts";
 import { mapPicture, NPC_ART } from "../ui/v71-art.ts";
@@ -374,6 +375,7 @@ export class MapArt {
   /** คนประกอบฉาก (ไม่จางเมื่อบังตัวเรา) */
   private actors: PlacedProp[] = [];
   private markerList: readonly MarkerSpec[] = [];
+  private surveys: readonly SurveySpot[] = [];
   /** ภาพที่รอคิวโหลด → ขนาดที่จะย่อ และลำดับความสำคัญ */
   private readonly queue = new Map<string, { w?: number; h?: number; pri: number; px?: [number, number]; rank?: number }>();
   /** (G9.78 1.1) ลำดับความสำคัญและเวลาตอนเริ่มโหลดของไฟล์ (นับไฟล์รอบจอ/ในจอที่กำลังโหลด) */
@@ -997,6 +999,25 @@ export class MapArt {
           bottom = Math.max(bottom, p.y + sh);
         }
         placed.push({ index, p, spec, ax, ay, left: l, top, right: r, bottom });
+      });
+      // (G10.87) ของที่จุดสำรวจของเควส: ภาพประจำแมพเดิม ย่อให้สูงราวตัวคน เรียงหน้าหลังกับตัวละครเหมือนของอื่น
+      this.surveys = surveySpots(this.layout, m.sprites);
+      this.surveys.forEach((spot, i) => {
+        const big = spot.sprite === undefined ? undefined : m.sprites[spot.sprite];
+        if (!big) return;
+        const worldWidth = (spot.height * big.cell[0]) / big.cell[1];
+        const half = Math.min(46, worldWidth * 0.36);
+        const spec: SpriteSpec = { id: big.id, file: big.file, cell: big.cell, anchor: big.anchor, worldWidth, worldHeight: spot.height, layer: "depth", shadow: [half, half * 0.28] };
+        // ไฟล์เดียวกันถอดรหัสครั้งเดียว: คมเท่าชิ้นใหญ่สุดของแมพ ไม่ให้ของชิ้นเล็กนี้ทำชิ้นใหญ่เบลอ
+        if (!this.decodeSize.has(big.file)) {
+          const used = placed.filter((o) => o.spec.file === big.file).map((o) => o.spec);
+          this.decodeSize.set(big.file, used.reduce((a, b) => (b.worldHeight > a.worldHeight ? b : a), spec));
+        }
+        const k = spot.height / big.cell[1];
+        const ax = big.anchor[0] * k;
+        const ay = big.anchor[1] * k;
+        placed.push({ index: this.layout.props.length + i, p: { id: big.id, x: spot.x, y: spot.y }, spec, ax, ay,
+          left: Math.min(spot.x - ax, spot.x - half), top: spot.y - ay, right: Math.max(spot.x - ax + worldWidth, spot.x + half), bottom: Math.max(spot.y - ay + spot.height, spot.y + half) });
       });
       const byY = (a: PlacedProp, b: PlacedProp) => a.p.y - b.p.y || a.index - b.index;
       this.water = placed.filter((o) => o.spec.layer === "water").sort(byY);
@@ -1679,6 +1700,11 @@ export class MapArt {
         if (!this.disposed) this.portraits.set(sheet.id, "failed");
       }
     })();
+  }
+
+  /** (G10.87) ของที่จุดสำรวจของเควสจุดนี้ (ภาพแมพยังไม่มา = ยังไม่รู้) */
+  surveySpot(pointId: string): SurveySpot | undefined {
+    return this.surveys.find((s) => s.pointId === pointId);
   }
 
   /** ป้ายลอยของแมพนี้ตาม manifest (ยังไม่โหลด = ไม่มี) */
