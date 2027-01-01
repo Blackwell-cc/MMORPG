@@ -37,6 +37,7 @@ export interface ManualClock {
 
 export interface FieldRoomConfig {
   /** Only installed by isolated trials, never client options. */
+  millMiniCalendar?: import("./oakheart.ts").MarshalPracticeCalendar;
   campMiniCalendar?: import("./oakheart.ts").BellPracticeCalendar;
   towerMiniCalendar?: import("./oakheart.ts").BastionPracticeCalendar;
   stairsMiniCalendar?: import("./oakheart.ts").PinePracticeCalendar;

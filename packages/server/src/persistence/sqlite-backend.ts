@@ -241,10 +241,11 @@ class SqliteSaveBackend implements SaveBackend {
         return row?JSON.parse(String(row.value)):undefined;
       };
       this.oak={
-        read:(guardian,queen,boar,dewdrop,hornet,pine,bastion,bell)=>{
+        read:(guardian,queen,boar,dewdrop,hornet,pine,bastion,bell,marshal)=>{
           const row=calendarRow();
           if(!row) return undefined;
-          const {hollowwood,stairs,watchtower,lotus,glasswing,twinpine,bastion:towerMini,bell:campMini,...meadow}=row;
+          const {hollowwood,stairs,watchtower,lotus,glasswing,twinpine,bastion:towerMini,bell:campMini,marshal:millMini,...meadow}=row;
+          if(marshal)return millMini;
           if(bell)return campMini;
           if(bastion)return towerMini;
           if(pine)return twinpine;
@@ -254,16 +255,16 @@ class SqliteSaveBackend implements SaveBackend {
           if(queen)return stairs;
           return guardian?hollowwood:meadow;
         },
-        write:(value,guardian,queen,boar,dewdrop,hornet,pine,bastion,bell)=>{
+        write:(value,guardian,queen,boar,dewdrop,hornet,pine,bastion,bell,marshal)=>{
           const old=calendarRow()??{next:0,rolls:0};
-          const both=bell ? {...old,bell:value} : bastion ? {...old,bastion:value}
+          const both=marshal ? {...old,marshal:value} : bell ? {...old,bell:value} : bastion ? {...old,bastion:value}
             : pine ? {...old,twinpine:value}
             : hornet ? {...old,glasswing:value}
             : dewdrop ? {...old,lotus:value}
             : boar ? {...old,watchtower:value}
             : queen ? {...old,stairs:value}
             : guardian ? {...old,hollowwood:value}
-            : {...value,hollowwood:old.hollowwood,stairs:old.stairs,watchtower:old.watchtower,lotus:old.lotus,glasswing:old.glasswing,twinpine:old.twinpine,bastion:old.bastion,bell:old.bell};
+            : {...value,hollowwood:old.hollowwood,stairs:old.stairs,watchtower:old.watchtower,lotus:old.lotus,glasswing:old.glasswing,twinpine:old.twinpine,bastion:old.bastion,bell:old.bell,marshal:old.marshal};
           db.prepare("INSERT OR REPLACE INTO oakheart_world VALUES(1,?)").run(JSON.stringify(both));
         },
         account:id=>{

@@ -1,0 +1,476 @@
+{
+  "assets": [
+    {
+      "file": "seal45-head",
+      "width": 284,
+      "height": 328,
+      "opaque": 54067,
+      "transparent": 39085
+    },
+    {
+      "file": "seal45-body",
+      "width": 358,
+      "height": 396,
+      "opaque": 88484,
+      "transparent": 53284
+    },
+    {
+      "file": "seal45-legs",
+      "width": 247,
+      "height": 397,
+      "opaque": 62334,
+      "transparent": 35725
+    },
+    {
+      "file": "seal45-staff",
+      "width": 336,
+      "height": 452,
+      "opaque": 27831,
+      "transparent": 124041
+    },
+    {
+      "file": "seal45-book",
+      "width": 330,
+      "height": 331,
+      "opaque": 68212,
+      "transparent": 41018
+    },
+    {
+      "file": "rift50-head",
+      "width": 358,
+      "height": 440,
+      "opaque": 78071,
+      "transparent": 79449
+    },
+    {
+      "file": "rift50-body",
+      "width": 448,
+      "height": 505,
+      "opaque": 153819,
+      "transparent": 72421
+    },
+    {
+      "file": "rift50-legs",
+      "width": 330,
+      "height": 493,
+      "opaque": 94709,
+      "transparent": 67981
+    }
+  ],
+  "probes": [
+    {
+      "style": "M01:3:0",
+      "level": 45,
+      "throat": 330,
+      "eyes": 0,
+      "hatPixels": 11593,
+      "base": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    },
+    {
+      "style": "M01:3:0",
+      "level": 50,
+      "throat": 330,
+      "eyes": 0,
+      "hatPixels": 12193,
+      "base": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    },
+    {
+      "style": "F01:3:0",
+      "level": 45,
+      "throat": 326,
+      "eyes": 0,
+      "hatPixels": 11588,
+      "base": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    },
+    {
+      "style": "F01:3:0",
+      "level": 50,
+      "throat": 326,
+      "eyes": 0,
+      "hatPixels": 12190,
+      "base": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    },
+    {
+      "style": "M07:2:2",
+      "level": 45,
+      "throat": 330,
+      "eyes": 0,
+      "hatPixels": 11583,
+      "base": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    },
+    {
+      "style": "M07:2:2",
+      "level": 50,
+      "throat": 330,
+      "eyes": 0,
+      "hatPixels": 12165,
+      "base": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    },
+    {
+      "style": "F03:1:1",
+      "level": 45,
+      "throat": 326,
+      "eyes": 0,
+      "hatPixels": 11594,
+      "base": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    },
+    {
+      "style": "F03:1:1",
+      "level": 50,
+      "throat": 326,
+      "eyes": 0,
+      "hatPixels": 12189,
+      "base": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "style": "M01:3:0",
+      "job": "cleric",
+      "total": 52,
+      "distinctCodes": 52,
+      "distinctImages": 52
+    },
+    {
+      "style": "M01:3:0",
+      "job": "mage",
+      "total": 4,
+      "distinctCodes": 4,
+      "distinctImages": 4
+    },
+    {
+      "style": "F01:3:0",
+      "job": "cleric",
+      "total": 52,
+      "distinctCodes": 52,
+      "distinctImages": 52
+    },
+    {
+      "style": "F01:3:0",
+      "job": "mage",
+      "total": 4,
+      "distinctCodes": 4,
+      "distinctImages": 4
+    },
+    {
+      "style": "M07:2:2",
+      "job": "cleric",
+      "total": 52,
+      "distinctCodes": 52,
+      "distinctImages": 52
+    },
+    {
+      "style": "M07:2:2",
+      "job": "mage",
+      "total": 4,
+      "distinctCodes": 4,
+      "distinctImages": 4
+    },
+    {
+      "style": "F03:1:1",
+      "job": "cleric",
+      "total": 52,
+      "distinctCodes": 52,
+      "distinctImages": 52
+    },
+    {
+      "style": "F03:1:1",
+      "job": "mage",
+      "total": 4,
+      "distinctCodes": 4,
+      "distinctImages": 4
+    }
+  ],
+  "knownReferenceEdges": [
+    {
+      "style": "M01:3:0",
+      "job": "mage",
+      "ids": [
+        "mm-eclipse-mage-0",
+        "mm-eclipse-mage-1",
+        "mm-eclipse-mage-2",
+        "mm-eclipse-mage-3",
+        "mm-eclipse-mage-4"
+      ],
+      "edge": 48,
+      "reason": "G7.197 reference staff edge identical"
+    },
+    {
+      "style": "M01:3:0",
+      "job": "mage",
+      "ids": [
+        "mm-eclipse-mage-0",
+        "mm-eclipse-mage-1",
+        "mm-eclipse-mage-2",
+        "mm-eclipse-mage-3",
+        "iq-cleric-4"
+      ],
+      "edge": 48,
+      "reason": "G7.197 reference staff edge identical"
+    },
+    {
+      "style": "F01:3:0",
+      "job": "mage",
+      "ids": [
+        "mm-eclipse-mage-0",
+        "mm-eclipse-mage-1",
+        "mm-eclipse-mage-2",
+        "mm-eclipse-mage-3",
+        "mm-eclipse-mage-4"
+      ],
+      "edge": 48,
+      "reason": "G7.197 reference staff edge identical"
+    },
+    {
+      "style": "F01:3:0",
+      "job": "mage",
+      "ids": [
+        "mm-eclipse-mage-0",
+        "mm-eclipse-mage-1",
+        "mm-eclipse-mage-2",
+        "mm-eclipse-mage-3",
+        "iq-cleric-4"
+      ],
+      "edge": 48,
+      "reason": "G7.197 reference staff edge identical"
+    },
+    {
+      "style": "M07:2:2",
+      "job": "mage",
+      "ids": [
+        "mm-eclipse-mage-0",
+        "mm-eclipse-mage-1",
+        "mm-eclipse-mage-2",
+        "mm-eclipse-mage-3",
+        "mm-eclipse-mage-4"
+      ],
+      "edge": 48,
+      "reason": "G7.197 reference staff edge identical"
+    },
+    {
+      "style": "M07:2:2",
+      "job": "mage",
+      "ids": [
+        "mm-eclipse-mage-0",
+        "mm-eclipse-mage-1",
+        "mm-eclipse-mage-2",
+        "mm-eclipse-mage-3",
+        "iq-cleric-4"
+      ],
+      "edge": 48,
+      "reason": "G7.197 reference staff edge identical"
+    },
+    {
+      "style": "F03:1:1",
+      "job": "mage",
+      "ids": [
+        "mm-eclipse-mage-0",
+        "mm-eclipse-mage-1",
+        "mm-eclipse-mage-2",
+        "mm-eclipse-mage-3",
+        "mm-eclipse-mage-4"
+      ],
+      "edge": 48,
+      "reason": "G7.197 reference staff edge identical"
+    },
+    {
+      "style": "F03:1:1",
+      "job": "mage",
+      "ids": [
+        "mm-eclipse-mage-0",
+        "mm-eclipse-mage-1",
+        "mm-eclipse-mage-2",
+        "mm-eclipse-mage-3",
+        "iq-cleric-4"
+      ],
+      "edge": 48,
+      "reason": "G7.197 reference staff edge identical"
+    }
+  ],
+  "errors": [],
+  "mode": "actual game painter offline; local preview aliases only, Lv50 armor on shared Cleric base with Lv45 hands; no runtime IDs or class2 equipment test"
+}
