@@ -24,6 +24,8 @@ export interface MainQuestHost {
  /** (G16.43) เสียงของตัวเรา: questAccept ตอนรับเควสสำเร็จ · deny ตอนยืนยันไม่ได้ */
  sound?(kind:string):void;
  notice(text:string):void;
+ /** (G10.90) แจ้ง "เควสใหม่" ได้ไหม: ครั้งเดียวต่อตัวละครต่อเควส */
+ firstNews?(questId:string):boolean;
  /** (G10.62) เป้าถัดไปหลังเควสหลักตอนสุดท้าย (ล่าถึง Lv 10 · เลือกอาชีพ · แมพที่เหมาะ) · ไม่ส่งมา = คงคำว่า สำเร็จแล้ว */
  nextGoal?():NextGoal|undefined;
  /** (G10.62) เปิดหน้าตัวละคร (ปุ่มเลือกอาชีพอยู่ในหน้านั้น) */
@@ -56,10 +58,10 @@ export class MainQuestControl {
  constructor(private host:MainQuestHost){}
  receive(view:MainQuestView):void {
   const finishedDummy=this.view?.questId===CLASS_POWER_ID&&this.view.objective?.key==="dummy"&&view.questId===CLASS_POWER_ID&&view.objective?.key==="hunt";
-  if(!this.powerNotified&&view.routes?.some(r=>r.questId===CLASS_POWER_ID&&r.status==="available")){
+  if(!this.powerNotified&&view.routes?.some(r=>r.questId===CLASS_POWER_ID&&r.status==="available")&&(this.host.firstNews?.(CLASS_POWER_ID)??true)){
    this.powerNotified=true;this.host.notice("เควสใหม่: พลังแห่งอาชีพ · เปิดสมุดภารกิจเพื่อเลือกติดตาม");
   }
-  if(!this.forgeNotified&&view.routes?.some(r=>r.questId==="smith-first-forge"&&r.status==="available")){
+  if(!this.forgeNotified&&view.routes?.some(r=>r.questId==="smith-first-forge"&&r.status==="available")&&(this.host.firstNews?.("smith-first-forge")??true)){
    this.forgeNotified=true;this.host.notice("เควสใหม่: ตีบวกครั้งแรกกับบรอน · เปิดสมุดภารกิจเพื่อเลือกติดตาม");
   }
   const p=this.pending;

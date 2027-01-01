@@ -116,6 +116,8 @@ import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
 import { FirstPaintPieces } from "../ui/first-paint-pieces.ts";
 import { townMark } from "../logic/quest-box.ts";
+import { firstQuestNews } from "../logic/quest-news.ts";
+import { playerStorage } from "../logic/player-storage.ts";
 import { GO_ON, questGo, questKey, type QuestKeyAct } from "../logic/quest-key.ts";
 import type { TalkAction } from "../logic/quest-offer.ts";
 import { QuestNav, type QuestNavOwner } from "../logic/quest-nav.ts";
@@ -927,6 +929,7 @@ export class FieldScene extends Phaser.Scene {
       stopNavigation:()=>this.cancelMainNavigation(),
       navigate:p=>{this.beginQuestWalk("main");this.navigateMainQuest(p);},send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
+      firstNews:id=>firstQuestNews(playerStorage,this.link.state?.players?.get(this.link.sessionId)?.id,id),
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
       // (G10.79) หน้าคุยของเควส: ข้อความหมดแล้วขั้นต่อไปอยู่ที่อื่น = ปุ่ม E "ไปต่อ"
       talk:(id,title,lines,action)=>{this.questNav.settle();if(!id.startsWith("main-quest-"))this.uiSound("talk");this.talk?.open(id===MAIN_QUEST_NEXT_PAGE?this.questFace(id):id,title,lines,action,undefined,()=>this.questGoOn());this.talkFrom=this.selfPos();},
