@@ -7,7 +7,7 @@ import { thaiReadings } from "../../src/naming/mixed-script.ts";
 const list = (text: string) => text.split(" ");
 
 test("G1.49 คำต้องห้ามที่เขียนปนสองภาษาไม่ผ่าน ทั้งตามเสียง หน้าตา และแทรกตัวอังกฤษคั่น", () => {
-  for (const name of list("Adมินใจดี แอดMin Aดมิน แAดมิน Gเอ็มจ้า จีM Gmใจดี แอดมีน แอดมีนใจดี จีเอม จิเอ็มใจดี หssม หsรม lหี้ย คxวย เหxี้ย เหlี้ย คVวย มัuโง่ คwย hี เยd แอDมิน AddมินNgo NgoแอดMeen แอดMinNgoo")) {
+  for (const name of list("Adมินใจดี แอดMin Aดมิน แAดมิน Gเอ็มจ้า จีM Gmใจดี แอดมีน แอดมีนใจดี แอ๊ดมีนใจดี แอ๋ดมิน แอดดมีน แอดดี้มีน จีเอม จิเอ็มใจดี หssม หsรม lหี้ย คxวย เหxี้ย เหlี้ย คVวย มัuโง่ คwย hี เยd แอDมิน AddมินNgo NgoแอดMeen แอดMinNgoo")) {
     assert.match(newNameProblem(name) ?? "", /^(not-allowed|bad-chars)$/, name);
     assert.equal(unfitName(name), true, name);
   }
