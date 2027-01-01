@@ -41,7 +41,7 @@ html.touch-ui :is(input:not([type=range]):not([type=checkbox]):not([type=radio])
 .touch-ui.tp-short .account-card label[for=password]{grid-area:1/2}
 .touch-ui.tp-short .account-card #password{grid-area:2/2}
 .touch-ui.tp-short .account-card #reveal{grid-area:3/2;margin-top:0}
-.touch-ui.tp-short .account-card #reveal+small{grid-area:3/2;align-self:center;padding-right:110px}
+.touch-ui.tp-short .account-card #reveal+small{grid-area:3/2;align-self:center;margin-right:110px}
 .touch-ui.tp-short #confirmation{grid-column:1}
 .touch-ui.tp-short #friend-row{grid-column:2}
 .touch-ui.tp-short .account-card #submit{margin-top:4px}

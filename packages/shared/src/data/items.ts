@@ -90,6 +90,8 @@ export const ITEM = {
   statResetCardBound: "ticket.stat-reset-bound",
   /** (G1.41) การ์ดเปลี่ยนชื่อและสีผม · ใช้ 1 ครั้ง ดู remake-card.ts */
   renameCard: "service.rename-card",
+  /** (G7.175 เจ้าของเสนอ 1 ม.ค. 2027) ใบวาปกลับเมือง ติดตัวละคร ใช้แล้วกลับเมืองฟรี (server world/town-scroll.ts) */
+  townScroll: "service.town-scroll",
   /** (G7.117 แชมป์ 25 ธ.ค. 2026 เจ้าของสั่ง) หยาดรุ่งอรุณ: ล้มแล้วใช้ลุกตรงนั้น (C2S.revive "here" · data/death.ts) · ไม่ใช่ยา กดดื่มไม่ได้ AUTO ไม่ใช้ · ขายที่ร้านพริม */
   dawnDrop: "revive.dawn-drop",
 } as const;
@@ -187,12 +189,13 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
   [ITEM.skillResetTicketBound]: { itemTypeId: ITEM.skillResetTicketBound, name: "การ์ดรีแต้มสกิล (ติดตัว)", maxStack: 99 },
   [ITEM.statResetCardBound]: { itemTypeId: ITEM.statResetCardBound, name: "การ์ดรีสเตตัส (ติดตัว)", maxStack: 99 },
   [ITEM.renameCard]: { itemTypeId: ITEM.renameCard, name: "การ์ดเปลี่ยนชื่อและทรงผม", maxStack: 99 },
+  [ITEM.townScroll]: { itemTypeId: ITEM.townScroll, name: "ใบวาปกลับเมือง", maxStack: 99 }, // (G7.175)
   // (G7.117) กองละ 99 = ค่าทดลอง
   [ITEM.dawnDrop]: { itemTypeId: ITEM.dawnDrop, name: "หยาดรุ่งอรุณ", maxStack: 99 },
 };
 
 /** (G1.41) ของผูกตัวละคร: ขาย แลก และฝากคลังไม่ได้ (คลังใช้ร่วมกันได้ในอนาคต) */
-const CHARACTER_BOUND: ReadonlySet<string> = new Set([ITEM.renameCard, ITEM.skillResetTicketBound, ITEM.statResetCardBound, NEW_YEAR_ANTLERS]);
+const CHARACTER_BOUND: ReadonlySet<string> = new Set([ITEM.renameCard, ITEM.skillResetTicketBound, ITEM.statResetCardBound, NEW_YEAR_ANTLERS, ITEM.townScroll]);
 /** (G7.158) ทุกชนิดที่ติดตัวละคร · เทสต์ character-bound.test.ts ไล่จากรายการนี้ ชนิดใหม่ถูกตรวจเอง */
 export const CHARACTER_BOUND_IDS: readonly string[] = [...CHARACTER_BOUND];
 export const isCharacterBound = (itemTypeId: string): boolean => CHARACTER_BOUND.has(itemTypeId);
@@ -229,6 +232,10 @@ export const STARTER_ARMS = [["right-hand", ITEM.starterSword], ["left-hand", IT
 
 /** (G7.116 เจ้าของสั่ง 25 ธ.ค. 2026) ยาเริ่มเกม ได้ครั้งเดียวต่อตัวละคร · เซิร์ฟเวอร์ (sqlite-backend #starterPotions) และแผงที่มาของไอเทมอ่านตารางนี้ที่เดียว · (G7.123 เจ้าของสั่ง 26 ธ.ค.) อย่างละ 20 ขวด เดิม 5 · ตัวที่รับไปแล้วไม่ได้เพิ่ม */
 export const STARTER_POTIONS = [[ITEM.hpPotionS, 20], [ITEM.mpPotionS, 20]] as const;
+
+/** (G7.175 เจ้าของเสนอ 1 ม.ค. 2027) ใบวาปกลับเมืองที่แจกครั้งเดียวต่อตัวละคร ทั้งตัวใหม่และตัวเก่า
+ * เซิร์ฟเวอร์ (sqlite-backend #starterScrolls) และแผงที่มาของไอเทม (data/item-origins.ts) อ่านค่านี้ที่เดียว */
+export const STARTER_SCROLLS = [[ITEM.townScroll, 10]] as const;
 
 /**
  * (G7.106 แชมป์ 24 ธ.ค. 2026) อาวุธ 1 ชิ้นที่ได้ฟรีตอนเปลี่ยนจาก Novice: ของที่มีภาพในมือแล้วและใช้ได้ที่ Lv.10

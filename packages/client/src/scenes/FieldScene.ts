@@ -976,6 +976,16 @@ export class FieldScene extends Phaser.Scene {
       inField: () => !this.town,
       serverNow: () => this.serverNow,
       selfPos: () => this.selfPos(),
+      // (G7.175) ใบวาปกลับเมือง: กติกาหลังสู้และการหยุด AUTO เดียวกับวาร์ปจากแผนที่
+      scrollWait: (leftMs) => {
+        const now = performance.now();
+        if (leftMs !== undefined) this.warpCalm.refused(leftMs, now);
+        return this.warpCalm.text(now, this.auto.active) ?? (leftMs !== undefined ? TH.atlas.fighting(1) : undefined);
+      },
+      scrollSent: () => {
+        this.cancelJourney();
+        this.auto.stop("กลับเมือง");
+      },
     });
     this.potions.slots.connect((layout) => this.link.sendHotbar?.(layout)); // (G2.26)
     this.hotbar = new HotbarControl({
@@ -1264,7 +1274,7 @@ export class FieldScene extends Phaser.Scene {
         this.hud.setBoosts?.(state, () => l.sendBoost?.({action:"claim"}), () => this.refreshBag(), action => l.sendBoost?.({action}) ?? false);
         if (state.notice) this.hud.notice(state.notice, "info");
       }),
-      l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); this.resultSound(e.ok, "potion", e.requestId); }),
+      l.on("useItemResult", (e) => { this.potions.onUseItemResult(e); this.auto.used(e); if (!e.ok || e.itemTypeId !== ITEM.townScroll) this.resultSound(e.ok, "potion", e.requestId); }), // (G7.175) ใบวาปมีเสียงวาร์ปแล้ว
       l.on("warpResult", (e) => this.onWarpResult(e)),
       l.on("mapsSeen", (e) => {
         this.worldMap?.setVisited(e.maps);
@@ -5678,6 +5688,7 @@ export class FieldScene extends Phaser.Scene {
       setFashion: settings => this.link.status === "connected" && !!this.link.sendFashion?.(settings),
       useStatResetCard: (stackId) => this.growthReq.requestReset(undefined, stackId),
       openSkillResetCard: () => { this.openSkillReset(); return true; },
+      useTownScroll: () => this.potions.useItem(ITEM.townScroll), // (G7.175)
       openRemake: () => {
         if (this.link.status !== "connected" || this.selfPose.kind !== "alive" || !this.naming?.remake.start()) return false;
         this.auto.stop(TH.remake.name); // ล่าอยู่ = เพิ่งสู้เสมอ ใช้การ์ดไม่ได้

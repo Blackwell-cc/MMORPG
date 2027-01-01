@@ -556,6 +556,8 @@ export interface ShopActions {
   useBoost?(stackId:string):boolean;
   useStatResetCard?(stackId: string): boolean;
   openSkillResetCard?(): boolean;
+  /** (G7.175) ใช้ใบวาปกลับเมือง 1 ใบ · false = ไม่ได้ส่ง (ฉากบอกเหตุผลแล้ว) */
+  useTownScroll?(): boolean;
   /** (G1.41) เปิดหน้าเปลี่ยนชื่อและสีผม (ยังไม่ใช้การ์ด) */
   openRemake?(): boolean;
   /** (G7.159 G7.160) ย้ายกองไปช่องนี้ (มีของ = สลับ) · จัดกระเป๋าทั้งใบ */

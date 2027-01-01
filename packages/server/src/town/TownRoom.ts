@@ -49,10 +49,12 @@ import {
   type BuyCartResult,
   type StorageResult,
   type StorageSnapshot,
+  type UseItemResult,
 } from "@upclass/shared";
 import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
 import { NPC_BY_ID, TALK_RANGE, atClassTrainer } from "@upclass/shared/data/npcs.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
 import { FIRST_STEPS_QUEST, questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
@@ -294,7 +296,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
         this.reject(client,requestIdOf(msg),"save-error");
       }
     },
-    [C2S.useItem]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    [C2S.useItem]: (client: Client, msg: unknown) => void this.handleUseItem(client, msg),
     // (G3.7) เมืองไม่มีการล้ม
     [C2S.revive]: (client: Client, msg: unknown) => client.send(S2C.reviveResult, refuseRevive(msg)),
     [C2S.rescue]: (client: Client, msg: unknown) => {
@@ -413,6 +415,21 @@ export class TownRoom extends Room<{ state: FieldState }> {
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
     if (!existing) await this.spots.arrive(rt.state);
+  }
+
+  /** ยาใช้ในเมืองไม่ได้ · (G7.175) ใบวาปกลับเมือง: อยู่ในเมืองแล้ว ไม่เสียใบ */
+  private async handleUseItem(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    const { requestId, itemTypeId } = (raw && typeof raw === "object" ? raw : {}) as { requestId?: unknown; itemTypeId?: unknown };
+    if (!rt || itemTypeId !== ITEM.townScroll || !isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "not-here");
+    try {
+      client.send(S2C.useItemResult, {
+        requestId, itemTypeId, ok: false, reason: "in-town", healed: 0, hpAfter: rt.state.hp, readyAt: 0, inventory: await this.inventoryOf(rt.playerId),
+      } satisfies UseItemResult);
+    } catch (err) {
+      console.error("[TownRoom] อ่านกระเป๋าไม่สำเร็จ", err);
+      this.reject(client, requestId, "save-error");
+    }
   }
 
   /** (G8.18) วาร์ปจากหน้าแผนที่โลก: เสียเหรียญแล้วได้ตั๋วย้ายแมพ */
