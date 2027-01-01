@@ -9032,10 +9032,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "สุสานเรือวิญญาณ",
     "recommendedLevel": [
-      34,
-      35
+      39,
+      40
     ],
-    "minPlayerLevel": 33,
+    "minPlayerLevel": 38,
     "prerequisites": [
       "main-return-06"
     ],
@@ -9069,7 +9069,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-spirit-wreck-01-01"
     ],
-    "about": "มีนา · สุสานเรือวิญญาณ · ล่ากระเบนว่าว Lv34–35 แล้วตรวจแนวล่า",
+    "about": "มีนา · สุสานเรือวิญญาณ · ล่าพรายโคมหลงท่า Lv39–40 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -9079,14 +9079,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "spirit-wreck-01",
-          "typeId": "hollow.mill-wind-kite.34",
+          "typeId": "hollow.sw-lamp.39",
           "typeIds": [
-            "hollow.mill-wind-kite.34",
-            "hollow.mill-wind-kite.35"
+            "hollow.sw-lamp.39",
+            "hollow.sw-lamp.40"
           ],
-          "monsterDataKey": "mill-wind-kite",
-          "minLevel": 34,
-          "maxLevel": 35,
+          "monsterDataKey": "sw-lamp",
+          "minLevel": 39,
+          "maxLevel": 40,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -9150,10 +9150,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "สุสานเรือวิญญาณ",
     "recommendedLevel": [
-      37,
-      37
+      41,
+      43
     ],
-    "minPlayerLevel": 36,
+    "minPlayerLevel": 40,
     "prerequisites": [
       "regional-spirit-wreck-01-01"
     ],
@@ -9187,7 +9187,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-spirit-wreck-01-02"
     ],
-    "about": "ไค · สุสานเรือวิญญาณ · ล่าแมงกะพรุนโคมปลา Lv37 แล้วตรวจแนวล่า",
+    "about": "ไค · สุสานเรือวิญญาณ · ล่าระฆังกลืนเสียง Lv41–43 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -9197,13 +9197,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "spirit-wreck-01",
-          "typeId": "hollow.grove-goldfish-bell.37",
+          "typeId": "hollow.sw-bell.41",
           "typeIds": [
-            "hollow.grove-goldfish-bell.37"
+            "hollow.sw-bell.41",
+            "hollow.sw-bell.42",
+            "hollow.sw-bell.43"
           ],
-          "monsterDataKey": "grove-goldfish-bell",
-          "minLevel": 37,
-          "maxLevel": 37,
+          "monsterDataKey": "sw-bell",
+          "minLevel": 41,
+          "maxLevel": 43,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -9267,10 +9269,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "สุสานเรือวิญญาณ",
     "recommendedLevel": [
-      38,
-      39
+      43,
+      46
     ],
-    "minPlayerLevel": 37,
+    "minPlayerLevel": 42,
     "prerequisites": [
       "regional-spirit-wreck-01-02"
     ],
@@ -9304,7 +9306,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-spirit-wreck-01-03"
     ],
-    "about": "ลูน่า · สุสานเรือวิญญาณ · ล่าผางับตาอำพัน Lv38–39 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · สุสานเรือวิญญาณ · ล่าสมอฉีกภพ Lv43–46 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -9314,14 +9316,16 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "spirit-wreck-01",
-          "typeId": "hollow.grove-amber-cleft.38",
+          "typeId": "hollow.sw-anchor.43",
           "typeIds": [
-            "hollow.grove-amber-cleft.38",
-            "hollow.grove-amber-cleft.39"
+            "hollow.sw-anchor.43",
+            "hollow.sw-anchor.44",
+            "hollow.sw-anchor.45",
+            "hollow.sw-anchor.46"
           ],
-          "monsterDataKey": "grove-amber-cleft",
-          "minLevel": 38,
-          "maxLevel": 39,
+          "monsterDataKey": "sw-anchor",
+          "minLevel": 43,
+          "maxLevel": 46,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -16027,23 +16031,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-spirit-wreck-01-01": {
     "id": "hunt-regional-spirit-wreck-01-01",
     "mapId": "spirit-wreck-01",
-    "x": 500,
+    "x": 2680,
     "y": 380,
-    "label": "กระเบนว่าว Lv34–35"
+    "label": "พรายโคมหลงท่า Lv39–40"
   },
   "regional-spirit-wreck-01-02": {
     "id": "hunt-regional-spirit-wreck-01-02",
     "mapId": "spirit-wreck-01",
-    "x": 4980,
+    "x": 600,
     "y": 380,
-    "label": "แมงกะพรุนโคมปลา Lv37"
+    "label": "ระฆังกลืนเสียง Lv41–43"
   },
   "regional-spirit-wreck-01-03": {
     "id": "hunt-regional-spirit-wreck-01-03",
     "mapId": "spirit-wreck-01",
-    "x": 6420,
-    "y": 900,
-    "label": "ผางับตาอำพัน Lv38–39"
+    "x": 6960,
+    "y": 1820,
+    "label": "สมอฉีกภพ Lv43–46"
   },
   "regional-frostglass-basin-01-01": {
     "id": "hunt-regional-frostglass-basin-01-01",

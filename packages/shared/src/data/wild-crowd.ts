@@ -18,7 +18,7 @@ import { FARM_BASE_RULES, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, FARM_SPOTS_PE
 import { MEADOW_LEVEL_PROFILES } from "./meadow-levels.ts";
 import { crystalPopulation } from "./crystal-monsters.generated.ts";
 import { meadowSiteDef } from "./meadow-crowd.ts";
-import type { MonsterTypeDef } from "./slime.ts";
+import { withLevelBreak, type MonsterTypeDef } from "./slime.ts";
 import { WILD_PACKS } from "./wild-packs-data.ts";
 
 /** ถิ่นของชนิดหนึ่ง (จุดอ้างอิง ไม่ใช่มอน): ชนิด เลเวลที่ถิ่นนี้ และตำแหน่งบนแมพ */
@@ -1939,7 +1939,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
   }),
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 102 จุดเป็น seeds
   "spirit-wreck-01": packedWild("spirit-wreck-01", {
-    band: [34, 39], entrance: "ore-road", low: { x: 1500, y: 1000 },
+    band: [39, 47], entrance: "ore-road", low: { x: 1500, y: 1000 },
     rules: { ...FARM_BASE_RULES, edge: { top: 380, bottom: 420, side: 420 } },
     spotsPerMonster: 86,
     habitats: SPIRIT_HABITATS, sites: SPIRIT_SITES,
@@ -2032,6 +2032,7 @@ function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: rea
 }
 
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  if(mapId==="spirit-wreck-01")return fieldPopulation([...map.sites,...loose],false,"sw-");
   if(mapId==="ironwhorl-quarry-01")return fieldPopulation([...map.sites,...loose],false,"iq-");
   if(mapId==="moon-mirror-01"||mapId==="thunder-plateau-01")return fieldPopulation([...map.sites,...loose],false,mapId==="moon-mirror-01"?"mm-":"tp-");
   return mapId==="plum-ridge-01" ? withExtras([...map.sites,...loose], PLUM_BASE, plumPopulation) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
@@ -2045,7 +2046,7 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   if (!rosters.has(map)) rosters.set(map, rosterOf(mapId, map, loose));
   const cavern = rosters.get(map);
   // (G6.156) ทุกชนิดเกิดใหม่เท่ากันทุกแมพ รวมมอนชุดใหม่ที่ตารางตัวเองตั้งเวลาไว้
-  const localDef = (site: CrowdSite): MonsterTypeDef => ({ ...typeAt(site), respawnMs: FARM_CROWD_RESPAWN_MS });
+  const localDef = (site: CrowdSite): MonsterTypeDef => ({ ...withLevelBreak(typeAt(site)), respawnMs: FARM_CROWD_RESPAWN_MS });
   const typeAt = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {

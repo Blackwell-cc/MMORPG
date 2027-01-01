@@ -1,3 +1,5 @@
+## G6.105 • S-04 • codex/spirit-wreck-47
+เจ้าของให้แก้คอเสื้อคราส Mage และนำชุดกับแมพที่รับแล้วขึ้นเกม จอง sw-* / spirit-wreck-01 เฉพาะข้อมูลร่วม การต่อสู้ ภาพอุปกรณ์ จุดเกิดและการทดสอบใน packages/shared server client และ coord/spirit-wreck-47 ไม่เพิ่มรุ่นเซฟหรือข้อความเครือข่าย
 # G6.105 · S-04 สุสานเรือวิญญาณ · Lv.39–47
 
 Codex · codex/spirit-wreck-47 · ฐาน 3c3cdf2c8 · รับผิดชอบภาพที่รับแล้วและข้อเสนอสมดุลใน coord/spirit-wreck-47 และสถานะ S-04 ใน coord/ring-two-roster กับ task-board.md เท่านั้น ไม่มีการจองรหัส runtime หรือแก้เซฟ

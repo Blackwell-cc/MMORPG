@@ -79,6 +79,7 @@ module.exports=async({slots,bindings,quick})=>{
  // Isolate the hat pixels from normal bang repositioning in the equipped hairstyle.
  for(let i=0;i<2;i++)for(const style of [(i?'F':'M')+'01:3:0',more[i]]){
   const full=await render(i,31,0,style)
+  const mixedChin=await visibleThroat(()=>render(i,29,0,style),[150,220,110,60])
   const chin=await visibleThroat(()=>render(i,31,0,style),[150,220,110,60])
   window.swProbeNoHat=true
   const head=await render(i,31,0,style)
@@ -86,9 +87,9 @@ module.exports=async({slots,bindings,quick})=>{
   const eyes=changedPixels(full,head,[184,185,90,31])
   const hatPixels=changedPixels(full,head,[15,0,360,184])
   const bare=(await render(i,0,31,style)).probe
-  probes.push({actor:words[i],style,chin,eyes,hatPixels,bare,full:full.probe})
-  console.log('fit',style,chin,eyes,hatPixels)
-  if(eyes||hatPixels<1000||!chin||!bare.length||JSON.stringify(bare)!==JSON.stringify(full.probe))errors.push(['fit',style])
+  probes.push({actor:words[i],style,chin,mixedChin,eyes,hatPixels,bare,full:full.probe})
+  console.log('fit',style,chin,mixedChin,eyes,hatPixels)
+  if(!mixedChin||eyes||hatPixels<1000||!chin||!bare.length||JSON.stringify(bare)!==JSON.stringify(full.probe))errors.push(['fit',style])
  }
  if(quick)return
  async function check(i,style,job,plans){

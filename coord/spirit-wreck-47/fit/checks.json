@@ -4,36 +4,36 @@
       "name": "หมวกโคมนำทาง",
       "role": "Mage",
       "slot": "head",
-      "itemTypeId": "draft-sw-0",
-      "alias": "tp-stormseal-mage-0"
+      "alias": "sw-mage-0",
+      "itemTypeId": "sw-mage-0"
     },
     {
       "name": "เสื้อคลุมกระแสวิญญาณ",
       "role": "Mage",
       "slot": "body",
-      "itemTypeId": "draft-sw-1",
-      "alias": "tp-stormseal-mage-1"
+      "alias": "sw-mage-1",
+      "itemTypeId": "sw-mage-1"
     },
     {
       "name": "กางเกงสมอคราม",
       "role": "Mage",
       "slot": "legs",
-      "itemTypeId": "draft-sw-2",
-      "alias": "tp-stormseal-mage-2"
+      "alias": "sw-mage-2",
+      "itemTypeId": "sw-mage-2"
     },
     {
       "name": "คทาประทีปข้ามภพ",
       "role": "Mage / Cleric",
       "slot": "right-hand",
-      "itemTypeId": "draft-sw-3",
-      "alias": "tp-stormseal-mage-3"
+      "alias": "sw-mage-3",
+      "itemTypeId": "sw-mage-3"
     },
     {
       "name": "ตำราหางเสือหยก",
       "role": "Mage / Cleric",
       "slot": "left-hand",
-      "itemTypeId": "draft-sw-4",
-      "alias": "tp-stormseal-mage-4"
+      "alias": "sw-mage-4",
+      "itemTypeId": "sw-mage-4"
     }
   ],
   "probes": [
@@ -41,8 +41,9 @@
       "actor": "Mage   /   ชาย",
       "style": "M01:3:0",
       "chin": 363,
+      "mixedChin": 363,
       "eyes": 0,
-      "hatPixels": 27346,
+      "hatPixels": 27366,
       "bare": [
         [
           "back",
@@ -72,8 +73,9 @@
       "actor": "Mage   /   ชาย",
       "style": "M07:2:2",
       "chin": 363,
+      "mixedChin": 363,
       "eyes": 0,
-      "hatPixels": 27548,
+      "hatPixels": 27566,
       "bare": [
         [
           "back",
@@ -103,8 +105,9 @@
       "actor": "Mage   /   หญิง",
       "style": "F01:3:0",
       "chin": 361,
+      "mixedChin": 361,
       "eyes": 0,
-      "hatPixels": 27653,
+      "hatPixels": 27673,
       "bare": [
         [
           "back",
@@ -134,8 +137,9 @@
       "actor": "Mage   /   หญิง",
       "style": "F03:1:1",
       "chin": 361,
+      "mixedChin": 361,
       "eyes": 0,
-      "hatPixels": 27517,
+      "hatPixels": 27536,
       "bare": [
         [
           "back",

@@ -7,16 +7,14 @@ const spec=JSON.parse(read('../drops.json')).result.flatMap(m=>m.list).filter(x=
 if(spec.length!==slots.length)throw Error('Expected 5 fittings')
 const bindings=spec.map(({name,role,slot,index,itemTypeId})=>{
  if(slot!==slots[index])throw Error(name)
- return {name,role,slot,itemTypeId,alias:'tp-stormseal-mage-'+index}
+ return {name,role,slot,alias:'sw-mage-'+index,itemTypeId:'sw-mage-'+index}
 })
 const patch=(s,a,b)=>{const t=s.replace(a,b);if(s===t)throw Error(String(a));return t}
 const publicDir=process.env.UPCLASS_ART||path.resolve('packages/client/public')
-// Override only in the preview transform. The drop IDs are still drafts.
+// Add probes only. Gear IDs, art and fittings come from the game.
 function transform(src,id){
  const s=src.replace(/\r/g,'')
- if(id.endsWith('/storm-fit.ts'))return patch(s,/export function (windHead|windJacket|windLegs)\(/g,'function original$1(')+read('layers.ts')
- if(id.endsWith('/outfit-layers.ts'))return patch(s,'let img=atlases?.[0]','let img=window.swHands[i.id]??atlases?.[0]').replace('["#111436","#4e55a3","#292455"]','["#613b34","#ffedcf","#c59772"]')
- if(id.endsWith('/hollowwood-hands.ts'))return patch(s,/angle:-38\.65,origin:\[80,177\][\s\S]*?jewel:\[166,77\]/,'angle:-42.6,origin:[102,191],scale:.68,split:10,top:-52,bottom:86,colors:["#231720","#985643","#4c2e38","#1e161e"],jewel:[211,77]')
+ if(id.endsWith('/spirit-wreck-fit.ts')||id.endsWith('/eclipse-fit.ts'))return patch(s,'fittedNeck(c,r,insetNeck','fittedNeck(c,r,window.iqMark(insetNeck)').replace('back=false){','back=false){if(window.swProbeNoHat)return;')
  if(id.endsWith('/headwear.ts'))return patch(s,'const result = { key, back, front, fit, hatSheet };','const measure=(fn,part)=>c=>{const {a,b,f}=c.getTransform();window.iqProbe?.push([part,Math.hypot(a,b),f]);fn(c)};const result={key,back:measure(back,"back"),front:measure(front,"front"),fit,hatSheet};')
 }
 ;(async()=>{
