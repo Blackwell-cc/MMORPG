@@ -1,3 +1,4 @@
+import { advancedDagger } from '@upclass/shared/data/assassin-ii.ts';
 import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
 import { guildKill, guildNameOf, guildmateBeside, partySharers } from "../guild/guild-service.ts";
 import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
@@ -1143,6 +1144,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.surveys.stop(rt.playerId, "survey-acted"); // (G10.87)
     // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
     // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
+    if (advancedDagger(msg.skillId)) return this.reject(client,msg.requestId,"not-learned");
     const nextPath = msg.kind==="skill" && rt.state.archerTrial ? pathSkill(rt.state.archerPath,msg.skillId) : undefined;
     if (Path.advanced(msg.skillId) && (!nextPath || duel || !handsAllowCast(rt.state,rt.state.gear)))
       return this.reject(client,msg.requestId,"not-learned");
