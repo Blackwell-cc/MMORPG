@@ -1,0 +1,136 @@
+{
+  "unique": 27,
+  "checks": [
+    {
+      "monster": "ภูตเขี้ยวหมอก",
+      "levels": [
+        50,
+        52
+      ],
+      "samples": 1000000,
+      "dropped": 386657,
+      "expectedRate": 0.3874,
+      "actualRate": 0.386657,
+      "counts": {
+        "draft-cw-material-1": 167512,
+        "draft-cw-trade-1": 188847,
+        "draft-cw-collect-1": 29781,
+        "draft-cw-gale-crest": 415,
+        "acc-cloudwing": 102
+      }
+    },
+    {
+      "monster": "ศิลากลืนลม",
+      "levels": [
+        52,
+        54
+      ],
+      "samples": 1000000,
+      "dropped": 387559,
+      "expectedRate": 0.3874,
+      "actualRate": 0.387559,
+      "counts": {
+        "draft-cw-material-2": 167977,
+        "draft-cw-trade-2": 188730,
+        "draft-cw-collect-1": 30397,
+        "draft-cw-gale-legs": 358,
+        "acc-cloudwing": 97
+      }
+    },
+    {
+      "monster": "อสูรกรงปีก",
+      "levels": [
+        54,
+        56
+      ],
+      "samples": 1000000,
+      "dropped": 387128,
+      "expectedRate": 0.38755,
+      "actualRate": 0.387128,
+      "counts": {
+        "draft-cw-material-3": 166824,
+        "draft-cw-trade-3": 189708,
+        "draft-cw-collect-2": 29924,
+        "draft-cw-gale-body": 311,
+        "acc-cloudwing": 112,
+        "draft-cw-gale-dagger-right": 249
+      }
+    },
+    {
+      "monster": "อสรพิษผลึกเวหา",
+      "levels": [
+        56,
+        59
+      ],
+      "samples": 1000000,
+      "dropped": 387861,
+      "expectedRate": 0.38730000000000003,
+      "actualRate": 0.387861,
+      "counts": {
+        "draft-cw-trade-4": 189729,
+        "draft-cw-material-4": 167889,
+        "draft-cw-collect-2": 29857,
+        "draft-cw-gale-dagger-left": 309,
+        "acc-cloudwing": 77
+      }
+    },
+    {
+      "monster": "ระฆังยักษ์พายุ",
+      "levels": [
+        59,
+        59
+      ],
+      "samples": 1000000,
+      "dropped": 385475,
+      "expectedRate": 0.387,
+      "actualRate": 0.385475,
+      "counts": {
+        "draft-cw-trade-5": 188631,
+        "draft-cw-material-5": 167022,
+        "draft-cw-collect-3": 29744,
+        "acc-cloudwing": 78
+      }
+    },
+    {
+      "monster": "ระฆังยักษ์พายุ",
+      "levels": [
+        60,
+        62
+      ],
+      "samples": 1000000,
+      "dropped": 387841,
+      "expectedRate": 0.38785000000000003,
+      "actualRate": 0.387841,
+      "counts": {
+        "draft-cw-trade-5": 189211,
+        "draft-cw-collect-3": 29796,
+        "draft-cw-material-5": 167856,
+        "draft-cw-thunder-legs": 308,
+        "draft-cw-thunder-circlet": 310,
+        "draft-cw-thunder-rune": 258,
+        "acc-cloudwing": 102
+      }
+    },
+    {
+      "monster": "กริฟฟอนทัณฑ์เมฆา",
+      "levels": [
+        62,
+        64
+      ],
+      "samples": 1000000,
+      "dropped": 387604,
+      "expectedRate": 0.38754999999999995,
+      "actualRate": 0.387604,
+      "counts": {
+        "draft-cw-trade-6": 189472,
+        "draft-cw-material-6": 167513,
+        "draft-cw-collect-3": 29983,
+        "draft-cw-thunder-body": 245,
+        "acc-cloudwing": 92,
+        "draft-cw-thunder-gauntlet": 190,
+        "draft-cw-griffin-relic": 109
+      }
+    }
+  ],
+  "totalSamples": 7000000
+}
