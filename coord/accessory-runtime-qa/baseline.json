@@ -1,0 +1,4139 @@
+{
+  "base": "86ad2f796",
+  "profiles": [
+    {
+      "mapId": "meadow-01",
+      "typeId": "slime.leaf",
+      "odds": {
+        "mat.slime-jelly": 0.2175987593631943,
+        "herb.hibiscus": 0.0767175113139467,
+        "meadow.clear-seed": 0.0615381106796364,
+        "meadow.dew": 0.0295076052168,
+        "meadow.jelly-pearl": 0.0029985000000000003,
+        "hat.leather-cap": 0.001993003,
+        "weapon.tracker-sword": 0.00038703397885462263,
+        "weapon.acorn-bow": 0.00038703397885462263,
+        "weapon.leaf-staff": 0.00038703397885462263,
+        "ring.amber": 0.0005,
+        "traveler-dagger": 0.00039426311707048346,
+        "traveler-dagger-off": 0.00039426311707048346
+      }
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "puffcap.sleepy",
+      "odds": {
+        "meadow.purple-mushroom": 0.200658523516365,
+        "herb.bluebell": 0.09754233782045522,
+        "meadow.cap-chip": 0.061476263332219665,
+        "meadow.spores": 0.02947794933216,
+        "meadow.glass-shroom": 0.0029985000000000003,
+        "bottom.traveler-pants": 0.0018545356287424956,
+        "weapon.tracker-sword": 0.0003751047359946969,
+        "weapon.acorn-bow": 0.0003751047359946969,
+        "weapon.leaf-staff": 0.0003751047359946969,
+        "offhand.traveler-shield": 0.000756270118962068,
+        "offhand.tracker-shield": 0.0004726688243512925,
+        "offhand.puffcap-book": 0.0012289389433133603,
+        "offhand.oakwing-quiver": 0.0012289389433133603,
+        "ring.amber": 0.0005,
+        "training-dagger": 0.0008333333333333335,
+        "training-dagger-off": 0.0008333333333333335
+      }
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "bun.sprout",
+      "odds": {
+        "meadow.young-leaf": 0.22088900665706487,
+        "herb.hibiscus": 0.09130547175013809,
+        "meadow.fluff": 0.061972039649414994,
+        "meadow.grass-braid": 0.029715674730000002,
+        "meadow.clover": 0.0029985000000000003,
+        "top.traveler-outfit": 0.0023916036,
+        "weapon.tracker-sword": 0.0005481875898616206,
+        "weapon.acorn-bow": 0.0005481875898616206,
+        "weapon.leaf-staff": 0.0005481875898616206,
+        "ring.amber": 0.0005,
+        "tracker-dagger": 0.0005045207961981078,
+        "tracker-dagger-off": 0.0005045207961981078
+      }
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "crab.pebble",
+      "odds": {
+        "meadow.shell-shard": 0.18644913667893862,
+        "herb.hibiscus": 0.10514049060842401,
+        "meadow.wave-pebble": 0.06184734741672001,
+        "meadow.rainbow-shell": 0.029655884640000008,
+        "meadow.stream-pearl": 0.0029985000000000007,
+        "offhand.traveler-shield": 0.0009598995840518741,
+        "weapon.tracker-sword": 0.0006623853981379269,
+        "weapon.acorn-bow": 0.0006623853981379269,
+        "weapon.leaf-staff": 0.0006623853981379269,
+        "offhand.tracker-shield": 0.0005999372400324213,
+        "offhand.puffcap-book": 0.0015598368240842956,
+        "offhand.oakwing-quiver": 0.0015598368240842958,
+        "ring.amber": 0.0005,
+        "tracker-dagger": 0.00041666666666666675,
+        "tracker-dagger-off": 0.00041666666666666675,
+        "wolf-dagger": 0.00020833333333333337,
+        "wolf-dagger-off": 0.00020833333333333337,
+        "top.azure-wolf-outfit": 0.00020833333333333337,
+        "bottom.azure-wolf-pants": 0.00020833333333333337
+      }
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "beetle.acorn",
+      "odds": {
+        "meadow.acorn-husk": 0.1842131432592848,
+        "herb.bluebell": 0.11113915128765298,
+        "meadow.resin": 0.06128997313657334,
+        "meadow.jade-wing": 0.029388622937699997,
+        "meadow.gold-acorn": 0.0029985000000000003,
+        "offhand.tracker-shield": 0.0003832698076923077,
+        "weapon.tracker-sword": 0.000741486139766757,
+        "weapon.acorn-bow": 0.000741486139766757,
+        "weapon.leaf-staff": 0.000741486139766757,
+        "offhand.traveler-shield": 0.0006132316923076923,
+        "offhand.puffcap-book": 0.0009965014999999999,
+        "offhand.oakwing-quiver": 0.0009965014999999999,
+        "ring.amber": 0.0005,
+        "yl-oak-dagger": 0.0006517453649125339,
+        "yl-oak-dagger-off": 0.0006517453649125339
+      }
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "goblin.rookie",
+      "odds": {
+        "meadow.old-cloth": 0.1799824312350656,
+        "herb.bluebell": 0.1265501469621555,
+        "meadow.copper-button": 0.0620343857657625,
+        "meadow.camp-pin": 0.029745569775,
+        "meadow.silver-badge": 0.0029985000000000003,
+        "weapon.tracker-sword": 0.000520303061398784,
+        "weapon.acorn-bow": 0.000520303061398784,
+        "weapon.leaf-staff": 0.000520303061398784,
+        "hat.oak-guard": 0.0006918181507224283,
+        "hat.spore-sage": 0.0006918181507224283,
+        "hat.ranger-leaf": 0.0006918181507224283,
+        "ring.amber": 0.0005,
+        "yl-oak-dagger": 0.0002272727272727273,
+        "yl-oak-dagger-off": 0.0002272727272727273,
+        "wolf-dagger": 0.00011363636363636365,
+        "wolf-dagger-off": 0.00011363636363636365,
+        "top.azure-wolf-outfit": 0.00011363636363636365,
+        "bottom.azure-wolf-pants": 0.00011363636363636365
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.thorn-chestnut.10",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-thorn-chestnut-treasure": 0.0029982000000000008,
+        "hw-burr-knees": 0.003945454545454545,
+        "hw-thorn-chestnut-collectible": 0.029598054000000006,
+        "hw-thorn-chestnut-trade": 0.061726741617000015,
+        "hw-starbloom": 0.10493546074890002,
+        "hw-thorn-chestnut-material": 0.17874006814229307
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.thorn-chestnut.11",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-thorn-chestnut-treasure": 0.0029982000000000008,
+        "hw-burr-knees": 0.003945454545454545,
+        "hw-thorn-chestnut-collectible": 0.029598054000000006,
+        "hw-thorn-chestnut-trade": 0.061726741617000015,
+        "hw-starbloom": 0.10493546074890002,
+        "hw-thorn-chestnut-material": 0.17874006814229307
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.thorn-chestnut.12",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-thorn-chestnut-treasure": 0.0029982000000000008,
+        "hw-burr-knees": 0.003945454545454545,
+        "hw-thorn-chestnut-collectible": 0.029598054000000006,
+        "hw-thorn-chestnut-trade": 0.061726741617000015,
+        "hw-starbloom": 0.10493546074890002,
+        "hw-thorn-chestnut-material": 0.17874006814229307
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.longwing-hornet.11",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-longwing-hornet-material": 0.18353718999834687,
+        "hw-falls-orchid": 0.11216940565216002,
+        "hw-longwing-hornet-trade": 0.061858128117,
+        "hw-longwing-hornet-collectible": 0.029661054000000006,
+        "hw-longwing-hornet-treasure": 0.0029982000000000008,
+        "hw-wasp-foil": 0.0015400000000000001,
+        "hw-amberwing-bow": 0.0015400000000000001,
+        "hw-wasp-dagger": 0.0003850000000000001,
+        "hw-wasp-dagger-off": 0.0003850000000000001
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.longwing-hornet.12",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-longwing-hornet-material": 0.18353718999834687,
+        "hw-falls-orchid": 0.11216940565216002,
+        "hw-longwing-hornet-trade": 0.061858128117,
+        "hw-longwing-hornet-collectible": 0.029661054000000006,
+        "hw-longwing-hornet-treasure": 0.0029982000000000008,
+        "hw-wasp-foil": 0.0015400000000000001,
+        "hw-amberwing-bow": 0.0015400000000000001,
+        "hw-wasp-dagger": 0.0003850000000000001,
+        "hw-wasp-dagger-off": 0.0003850000000000001
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.longwing-hornet.13",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-longwing-hornet-material": 0.18353718999834687,
+        "hw-falls-orchid": 0.11216940565216002,
+        "hw-longwing-hornet-trade": 0.061858128117,
+        "hw-longwing-hornet-collectible": 0.029661054000000006,
+        "hw-longwing-hornet-treasure": 0.0029982000000000008,
+        "hw-wasp-foil": 0.0015400000000000001,
+        "hw-amberwing-bow": 0.0015400000000000001,
+        "hw-wasp-dagger": 0.0003850000000000001,
+        "hw-wasp-dagger-off": 0.0003850000000000001
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.bank-finskip.12",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-bank-finskip-treasure": 0.0029982000000000008,
+        "hw-fin-staff": 0.001089302180351775,
+        "hw-fin-collar": 0.0028561523651027703,
+        "hw-bank-finskip-collectible": 0.029461060950321603,
+        "hw-bank-finskip-trade": 0.0614410426118957,
+        "hw-falls-orchid": 0.11837640876558575,
+        "hw-bank-finskip-material": 0.18383159949479194
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.bank-finskip.13",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-bank-finskip-treasure": 0.0029982000000000008,
+        "hw-fin-staff": 0.001089302180351775,
+        "hw-fin-collar": 0.0028561523651027703,
+        "hw-bank-finskip-collectible": 0.029461060950321603,
+        "hw-bank-finskip-trade": 0.0614410426118957,
+        "hw-falls-orchid": 0.11837640876558575,
+        "hw-bank-finskip-material": 0.18383159949479194
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.bank-finskip.14",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-bank-finskip-treasure": 0.0029982000000000008,
+        "hw-fin-staff": 0.001089302180351775,
+        "hw-fin-collar": 0.0028561523651027703,
+        "hw-bank-finskip-collectible": 0.029461060950321603,
+        "hw-bank-finskip-trade": 0.0614410426118957,
+        "hw-falls-orchid": 0.11837640876558575,
+        "hw-bank-finskip-material": 0.18383159949479194
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.log-grub.13",
+      "odds": {
+        "hw-starbloom": 0.12585873659868,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-log-grub-material": 0.18123658070209925,
+        "hw-log-grub-trade": 0.061695459117,
+        "hw-log-grub-collectible": 0.029583054000000008,
+        "hw-log-grub-treasure": 0.0029982000000000008,
+        "hw-log-buckler": 0.00046708520179372193,
+        "hw-silk-knot": 0.0005237015898899306,
+        "hw-mossring-book": 0.00046708520179372193,
+        "hw-maple-legs": 0.0005944720750101914,
+        "hw-maple-quiver": 0.0005095474928658784,
+        "hw-slate-legs": 0.0005944720750101914,
+        "moon-dagger": 0.00019727272727272722,
+        "moon-dagger-off": 0.00019727272727272722,
+        "top.moon-alpha-outfit": 0.00019727272727272722,
+        "bottom.moon-alpha-pants": 0.00019727272727272722
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.log-grub.14",
+      "odds": {
+        "hw-starbloom": 0.12585873659868,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-log-grub-material": 0.18123658070209925,
+        "hw-log-grub-trade": 0.061695459117,
+        "hw-log-grub-collectible": 0.029583054000000008,
+        "hw-log-grub-treasure": 0.0029982000000000008,
+        "hw-log-buckler": 0.00046708520179372193,
+        "hw-silk-knot": 0.0005237015898899306,
+        "hw-mossring-book": 0.00046708520179372193,
+        "hw-maple-legs": 0.0005944720750101914,
+        "hw-maple-quiver": 0.0005095474928658784,
+        "hw-slate-legs": 0.0005944720750101914,
+        "moon-dagger": 0.00019727272727272722,
+        "moon-dagger-off": 0.00019727272727272722,
+        "top.moon-alpha-outfit": 0.00019727272727272722,
+        "bottom.moon-alpha-pants": 0.00019727272727272722
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.log-grub.15",
+      "odds": {
+        "hw-starbloom": 0.12585873659868,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-log-grub-material": 0.18123658070209925,
+        "hw-log-grub-trade": 0.061695459117,
+        "hw-log-grub-collectible": 0.029583054000000008,
+        "hw-log-grub-treasure": 0.0029982000000000008,
+        "hw-log-buckler": 0.00046708520179372193,
+        "hw-silk-knot": 0.0005237015898899306,
+        "hw-mossring-book": 0.00046708520179372193,
+        "hw-maple-legs": 0.0005944720750101914,
+        "hw-maple-quiver": 0.0005095474928658784,
+        "hw-slate-legs": 0.0005944720750101914,
+        "moon-dagger": 0.00019727272727272722,
+        "moon-dagger-off": 0.00019727272727272722,
+        "top.moon-alpha-outfit": 0.00019727272727272722,
+        "bottom.moon-alpha-pants": 0.00019727272727272722
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.slate-pangolin.14",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-falls-orchid": 0.13289130562194004,
+        "hw-slate-pangolin-material": 0.1799628049290798,
+        "hw-slate-pangolin-trade": 0.061714228617000016,
+        "hw-slate-pangolin-collectible": 0.02959205400000001,
+        "hw-slate-pangolin-treasure": 0.0029982000000000008,
+        "hw-shale-wall": 0.00042367297132397806,
+        "hw-slate-book": 0.00042367297132397806,
+        "hw-slate-helm": 0.00025420378279438687,
+        "hw-slate-hat": 0.0002542037827943868,
+        "hw-slate-hood": 0.0002542037827943868,
+        "hw-slate-body": 0.00042367297132397806,
+        "hw-slate-saber": 0.0002330201342281879,
+        "hw-slate-staff": 0.00023302013422818785,
+        "hw-slate-bow": 0.0002330201342281879,
+        "hw-slate-quiver": 0.00042367297132397806,
+        "hw-slate-dagger": 0.00039454545454545455,
+        "hw-slate-dagger-off": 0.00039454545454545455
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.slate-pangolin.15",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-falls-orchid": 0.13289130562194004,
+        "hw-slate-pangolin-material": 0.1799628049290798,
+        "hw-slate-pangolin-trade": 0.061714228617000016,
+        "hw-slate-pangolin-collectible": 0.02959205400000001,
+        "hw-slate-pangolin-treasure": 0.0029982000000000008,
+        "hw-shale-wall": 0.00042367297132397806,
+        "hw-slate-book": 0.00042367297132397806,
+        "hw-slate-helm": 0.00025420378279438687,
+        "hw-slate-hat": 0.0002542037827943868,
+        "hw-slate-hood": 0.0002542037827943868,
+        "hw-slate-body": 0.00042367297132397806,
+        "hw-slate-saber": 0.0002330201342281879,
+        "hw-slate-staff": 0.00023302013422818785,
+        "hw-slate-bow": 0.0002330201342281879,
+        "hw-slate-quiver": 0.00042367297132397806,
+        "hw-slate-dagger": 0.00039454545454545455,
+        "hw-slate-dagger-off": 0.00039454545454545455
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.slate-pangolin.16",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-falls-orchid": 0.13289130562194004,
+        "hw-slate-pangolin-material": 0.1799628049290798,
+        "hw-slate-pangolin-trade": 0.061714228617000016,
+        "hw-slate-pangolin-collectible": 0.02959205400000001,
+        "hw-slate-pangolin-treasure": 0.0029982000000000008,
+        "hw-shale-wall": 0.00042367297132397806,
+        "hw-slate-book": 0.00042367297132397806,
+        "hw-slate-helm": 0.00025420378279438687,
+        "hw-slate-hat": 0.0002542037827943868,
+        "hw-slate-hood": 0.0002542037827943868,
+        "hw-slate-body": 0.00042367297132397806,
+        "hw-slate-saber": 0.0002330201342281879,
+        "hw-slate-staff": 0.00023302013422818785,
+        "hw-slate-bow": 0.0002330201342281879,
+        "hw-slate-quiver": 0.00042367297132397806,
+        "hw-slate-dagger": 0.00039454545454545455,
+        "hw-slate-dagger-off": 0.00039454545454545455
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.maple-fang.15",
+      "odds": {
+        "hw-starbloom": 0.1395216798732957,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-maple-fang-material": 0.17370449144225314,
+        "hw-maple-fang-trade": 0.06155368229704221,
+        "hw-maple-fang-collectible": 0.02951507182787927,
+        "hw-maple-fang-treasure": 0.0029754334832376396,
+        "hw-maple-saber": 0.00030150573365890547,
+        "hw-scarlet-mantle": 0.000548192243016192,
+        "hw-maple-bow": 0.00030150573365890547,
+        "hw-maple-staff": 0.00022901705865717125,
+        "hw-maple-helm": 0.0003289153458097151,
+        "hw-maple-hat": 0.0003289153458097151,
+        "hw-maple-hood": 0.0003289153458097152,
+        "hw-maple-wall": 0.00039469841497165813,
+        "hw-maple-book": 0.00039469841497165824,
+        "hw-maple-dagger": 0.0003156363636363636,
+        "hw-maple-dagger-off": 0.0003156363636363636,
+        "hw-ring-dagger": 0.0000789090909090909,
+        "hw-ring-dagger-off": 0.0000789090909090909
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.maple-fang.16",
+      "odds": {
+        "hw-starbloom": 0.1395216798732957,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-maple-fang-material": 0.17370449144225314,
+        "hw-maple-fang-trade": 0.06155368229704221,
+        "hw-maple-fang-collectible": 0.02951507182787927,
+        "hw-maple-fang-treasure": 0.0029754334832376396,
+        "hw-maple-saber": 0.00030150573365890547,
+        "hw-scarlet-mantle": 0.000548192243016192,
+        "hw-maple-bow": 0.00030150573365890547,
+        "hw-maple-staff": 0.00022901705865717125,
+        "hw-maple-helm": 0.0003289153458097151,
+        "hw-maple-hat": 0.0003289153458097151,
+        "hw-maple-hood": 0.0003289153458097152,
+        "hw-maple-wall": 0.00039469841497165813,
+        "hw-maple-book": 0.00039469841497165824,
+        "hw-maple-dagger": 0.0003156363636363636,
+        "hw-maple-dagger-off": 0.0003156363636363636,
+        "hw-ring-dagger": 0.0000789090909090909,
+        "hw-ring-dagger-off": 0.0000789090909090909
+      }
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.maple-fang.17",
+      "odds": {
+        "hw-starbloom": 0.1395216798732957,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-maple-fang-material": 0.17370449144225314,
+        "hw-maple-fang-trade": 0.06155368229704221,
+        "hw-maple-fang-collectible": 0.02951507182787927,
+        "hw-maple-fang-treasure": 0.0029754334832376396,
+        "hw-maple-saber": 0.00030150573365890547,
+        "hw-scarlet-mantle": 0.000548192243016192,
+        "hw-maple-bow": 0.00030150573365890547,
+        "hw-maple-staff": 0.00022901705865717125,
+        "hw-maple-helm": 0.0003289153458097151,
+        "hw-maple-hat": 0.0003289153458097151,
+        "hw-maple-hood": 0.0003289153458097152,
+        "hw-maple-wall": 0.00039469841497165813,
+        "hw-maple-book": 0.00039469841497165824,
+        "hw-maple-dagger": 0.0003156363636363636,
+        "hw-maple-dagger-off": 0.0003156363636363636,
+        "hw-ring-dagger": 0.0000789090909090909,
+        "hw-ring-dagger-off": 0.0000789090909090909
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-hidden-pear.16",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-hidden-pear-treasure": 0.003,
+        "fs-maple-band": 0.0034000000000000002,
+        "fs-hidden-pear-collectible": 0.03,
+        "fs-hidden-pear-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-hidden-pear-material": 0.1634
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-hidden-pear.17",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-hidden-pear-treasure": 0.003,
+        "fs-maple-band": 0.0034000000000000002,
+        "fs-hidden-pear-collectible": 0.03,
+        "fs-hidden-pear-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-hidden-pear-material": 0.1634
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-hidden-pear.18",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-hidden-pear-treasure": 0.003,
+        "fs-maple-band": 0.0034000000000000002,
+        "fs-hidden-pear-collectible": 0.03,
+        "fs-hidden-pear-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-hidden-pear-material": 0.1634
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ringtail-civet.16",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-ember-blade": 0.00046077374586591443,
+        "fs-ember-staff": 0.00046077374586591443,
+        "fs-ember-bow": 0.00046077374586591443,
+        "fs-ringtail-civet-treasure": 0.003,
+        "fs-maple-legs": 0.0013552168996056309,
+        "fs-ringtail-civet-collectible": 0.03,
+        "fs-ringtail-civet-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-ringtail-civet-material": 0.1591,
+        "fs-ember-quiver": 0.0004988254991602624,
+        "fs-ember-dagger": 0.0004045454545454545,
+        "fs-ember-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ringtail-civet.17",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-ember-blade": 0.00046077374586591443,
+        "fs-ember-staff": 0.00046077374586591443,
+        "fs-ember-bow": 0.00046077374586591443,
+        "fs-ringtail-civet-treasure": 0.003,
+        "fs-maple-legs": 0.0013552168996056309,
+        "fs-ringtail-civet-collectible": 0.03,
+        "fs-ringtail-civet-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-ringtail-civet-material": 0.1591,
+        "fs-ember-quiver": 0.0004988254991602624,
+        "fs-ember-dagger": 0.0004045454545454545,
+        "fs-ember-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ringtail-civet.18",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-ember-blade": 0.00046077374586591443,
+        "fs-ember-staff": 0.00046077374586591443,
+        "fs-ember-bow": 0.00046077374586591443,
+        "fs-ringtail-civet-treasure": 0.003,
+        "fs-maple-legs": 0.0013552168996056309,
+        "fs-ringtail-civet-collectible": 0.03,
+        "fs-ringtail-civet-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-ringtail-civet-material": 0.1591,
+        "fs-ember-quiver": 0.0004988254991602624,
+        "fs-ember-dagger": 0.0004045454545454545,
+        "fs-ember-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-wavefin-viper.17",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-wavefin-viper-treasure": 0.003,
+        "fs-slate-vest": 0.0013484848484848482,
+        "fs-tide-wall": 0.0013484848484848482,
+        "fs-tide-book": 0.0013484848484848482,
+        "fs-wavefin-viper-collectible": 0.03,
+        "fs-wavefin-viper-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-wavefin-viper-material": 0.1591
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-wavefin-viper.18",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-wavefin-viper-treasure": 0.003,
+        "fs-slate-vest": 0.0013484848484848482,
+        "fs-tide-wall": 0.0013484848484848482,
+        "fs-tide-book": 0.0013484848484848482,
+        "fs-wavefin-viper-collectible": 0.03,
+        "fs-wavefin-viper-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-wavefin-viper-material": 0.1591
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-wavefin-viper.19",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-wavefin-viper-treasure": 0.003,
+        "fs-slate-vest": 0.0013484848484848482,
+        "fs-tide-wall": 0.0013484848484848482,
+        "fs-tide-book": 0.0013484848484848482,
+        "fs-wavefin-viper-collectible": 0.03,
+        "fs-wavefin-viper-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-wavefin-viper-material": 0.1591
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-gale-hawk.18",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-solar-blade": 0.0005071042825074777,
+        "fs-solar-staff": 0.0005071042825074777,
+        "fs-solar-bow": 0.0005071042825074777,
+        "fs-gale-hawk-treasure": 0.003,
+        "fs-slate-legs": 0.0011660686710064994,
+        "fs-gale-hawk-collectible": 0.03,
+        "fs-gale-hawk-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-gale-hawk-material": 0.1548,
+        "fs-solar-quiver": 0.0005489821178347037,
+        "fs-solar-dagger": 0.0004045454545454545,
+        "fs-solar-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-gale-hawk.19",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-solar-blade": 0.0005071042825074777,
+        "fs-solar-staff": 0.0005071042825074777,
+        "fs-solar-bow": 0.0005071042825074777,
+        "fs-gale-hawk-treasure": 0.003,
+        "fs-slate-legs": 0.0011660686710064994,
+        "fs-gale-hawk-collectible": 0.03,
+        "fs-gale-hawk-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-gale-hawk-material": 0.1548,
+        "fs-solar-quiver": 0.0005489821178347037,
+        "fs-solar-dagger": 0.0004045454545454545,
+        "fs-solar-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-gale-hawk.20",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-solar-blade": 0.0005071042825074777,
+        "fs-solar-staff": 0.0005071042825074777,
+        "fs-solar-bow": 0.0005071042825074777,
+        "fs-gale-hawk-treasure": 0.003,
+        "fs-slate-legs": 0.0011660686710064994,
+        "fs-gale-hawk-collectible": 0.03,
+        "fs-gale-hawk-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-gale-hawk-material": 0.1548,
+        "fs-solar-quiver": 0.0005489821178347037,
+        "fs-solar-dagger": 0.0004045454545454545,
+        "fs-solar-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ember-squirrel.19",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-ember-blade": 0.0004520824296933545,
+        "fs-ember-staff": 0.0004520824296933545,
+        "fs-ember-bow": 0.0004520824296933545,
+        "fs-ember-squirrel-treasure": 0.003,
+        "fs-ember-squirrel-collectible": 0.03,
+        "fs-ember-squirrel-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-ember-squirrel-material": 0.1548,
+        "fs-ember-helm": 0.0006267054490945242,
+        "fs-ember-hat": 0.0006267054490945242,
+        "fs-ember-hood": 0.0006267054490945242,
+        "fs-ember-dagger": 0.0004045454545454545,
+        "fs-ember-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ember-squirrel.20",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-ember-blade": 0.0004520824296933545,
+        "fs-ember-staff": 0.0004520824296933545,
+        "fs-ember-bow": 0.0004520824296933545,
+        "fs-ember-squirrel-treasure": 0.003,
+        "fs-ember-squirrel-collectible": 0.03,
+        "fs-ember-squirrel-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-ember-squirrel-material": 0.1548,
+        "fs-ember-helm": 0.0006267054490945242,
+        "fs-ember-hat": 0.0006267054490945242,
+        "fs-ember-hood": 0.0006267054490945242,
+        "fs-ember-dagger": 0.0004045454545454545,
+        "fs-ember-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ember-squirrel.21",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-ember-blade": 0.0004520824296933545,
+        "fs-ember-staff": 0.0004520824296933545,
+        "fs-ember-bow": 0.0004520824296933545,
+        "fs-ember-squirrel-treasure": 0.003,
+        "fs-ember-squirrel-collectible": 0.03,
+        "fs-ember-squirrel-trade": 0.060200000000000004,
+        "hw-starbloom": 0.1333,
+        "fs-ember-squirrel-material": 0.1548,
+        "fs-ember-helm": 0.0006267054490945242,
+        "fs-ember-hat": 0.0006267054490945242,
+        "fs-ember-hood": 0.0006267054490945242,
+        "fs-ember-dagger": 0.0004045454545454545,
+        "fs-ember-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-sunhorn-ram.20",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-solar-blade": 0.0004027267922219877,
+        "fs-solar-staff": 0.0004027267922219877,
+        "fs-solar-bow": 0.0004027267922219877,
+        "fs-sunhorn-ram-treasure": 0.003,
+        "fs-slate-helm": 0.0005125613719188933,
+        "fs-sunhorn-ram-collectible": 0.03,
+        "fs-sunhorn-ram-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-sunhorn-ram-material": 0.1505,
+        "fs-solar-helm": 0.00050520729592626,
+        "fs-solar-hat": 0.00050520729592626,
+        "fs-solar-hood": 0.00050520729592626,
+        "fs-solar-dagger": 0.0004045454545454545,
+        "fs-solar-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-sunhorn-ram.21",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-solar-blade": 0.0004027267922219877,
+        "fs-solar-staff": 0.0004027267922219877,
+        "fs-solar-bow": 0.0004027267922219877,
+        "fs-sunhorn-ram-treasure": 0.003,
+        "fs-slate-helm": 0.0005125613719188933,
+        "fs-sunhorn-ram-collectible": 0.03,
+        "fs-sunhorn-ram-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-sunhorn-ram-material": 0.1505,
+        "fs-solar-helm": 0.00050520729592626,
+        "fs-solar-hat": 0.00050520729592626,
+        "fs-solar-hood": 0.00050520729592626,
+        "fs-solar-dagger": 0.0004045454545454545,
+        "fs-solar-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-sunhorn-ram.22",
+      "odds": {
+        "fs-noon-core": 0.0001,
+        "fs-sun-band": 0.0005,
+        "fs-solar-blade": 0.0004027267922219877,
+        "fs-solar-staff": 0.0004027267922219877,
+        "fs-solar-bow": 0.0004027267922219877,
+        "fs-sunhorn-ram-treasure": 0.003,
+        "fs-slate-helm": 0.0005125613719188933,
+        "fs-sunhorn-ram-collectible": 0.03,
+        "fs-sunhorn-ram-trade": 0.060200000000000004,
+        "hw-falls-orchid": 0.1333,
+        "fs-sunhorn-ram-material": 0.1505,
+        "fs-solar-helm": 0.00050520729592626,
+        "fs-solar-hat": 0.00050520729592626,
+        "fs-solar-hood": 0.00050520729592626,
+        "fs-solar-dagger": 0.0004045454545454545,
+        "fs-solar-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-blossom-mantis.21",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-saber": 0.00224,
+        "wt-blossom-mantis-material": 0.1634,
+        "wt-blossom-mantis-trade": 0.060200000000000004,
+        "wt-blossom-mantis-collectible": 0.03,
+        "wt-blossom-mantis-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wt-dagger": 0.00028000000000000003,
+        "wt-dagger-off": 0.00028000000000000003
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-blossom-mantis.22",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-saber": 0.00224,
+        "wt-blossom-mantis-material": 0.1634,
+        "wt-blossom-mantis-trade": 0.060200000000000004,
+        "wt-blossom-mantis-collectible": 0.03,
+        "wt-blossom-mantis-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wt-dagger": 0.00028000000000000003,
+        "wt-dagger-off": 0.00028000000000000003
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-blossom-mantis.23",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-saber": 0.00224,
+        "wt-blossom-mantis-material": 0.1634,
+        "wt-blossom-mantis-trade": 0.060200000000000004,
+        "wt-blossom-mantis-collectible": 0.03,
+        "wt-blossom-mantis-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wt-dagger": 0.00028000000000000003,
+        "wt-dagger-off": 0.00028000000000000003
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-cistern-toad.21",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-staff": 0.001594970446461298,
+        "wt-book": 0.0014690517270038272,
+        "wt-cistern-toad-material": 0.1634,
+        "wt-cistern-toad-trade": 0.060200000000000004,
+        "wt-cistern-toad-collectible": 0.03,
+        "wt-cistern-toad-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-hat": 0.000981432371989419
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-cistern-toad.22",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-staff": 0.001594970446461298,
+        "wt-book": 0.0014690517270038272,
+        "wt-cistern-toad-material": 0.1634,
+        "wt-cistern-toad-trade": 0.060200000000000004,
+        "wt-cistern-toad-collectible": 0.03,
+        "wt-cistern-toad-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-hat": 0.000981432371989419
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-cistern-toad.23",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-staff": 0.001594970446461298,
+        "wt-book": 0.0014690517270038272,
+        "wt-cistern-toad-material": 0.1634,
+        "wt-cistern-toad-trade": 0.060200000000000004,
+        "wt-cistern-toad-collectible": 0.03,
+        "wt-cistern-toad-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-hat": 0.000981432371989419
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-cistern-toad.24",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-staff": 0.001594970446461298,
+        "wt-book": 0.0014690517270038272,
+        "wt-cistern-toad-material": 0.1634,
+        "wt-cistern-toad-trade": 0.060200000000000004,
+        "wt-cistern-toad-collectible": 0.03,
+        "wt-cistern-toad-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-hat": 0.000981432371989419
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-pennant-bat.22",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-bow": 0.0012576886883417303,
+        "wt-crest": 0.00201354100350277,
+        "wt-pennant-bat-material": 0.1634,
+        "wt-pennant-bat-trade": 0.060200000000000004,
+        "wt-pennant-bat-collectible": 0.03,
+        "wt-pennant-bat-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-hood": 0.0007742248536100446
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-pennant-bat.23",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-bow": 0.0012576886883417303,
+        "wt-crest": 0.00201354100350277,
+        "wt-pennant-bat-material": 0.1634,
+        "wt-pennant-bat-trade": 0.060200000000000004,
+        "wt-pennant-bat-collectible": 0.03,
+        "wt-pennant-bat-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-hood": 0.0007742248536100446
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-pennant-bat.24",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-bow": 0.0012576886883417303,
+        "wt-crest": 0.00201354100350277,
+        "wt-pennant-bat-material": 0.1634,
+        "wt-pennant-bat-trade": 0.060200000000000004,
+        "wt-pennant-bat-collectible": 0.03,
+        "wt-pennant-bat-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-hood": 0.0007742248536100446
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-roof-mole.23",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-wall": 0.0011713100272043781,
+        "wt-coat": 0.0020916250485792467,
+        "wt-roof-mole-material": 0.1634,
+        "wt-roof-mole-trade": 0.060200000000000004,
+        "wt-roof-mole-collectible": 0.03,
+        "wt-roof-mole-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-helm": 0.0007825194696709199
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-roof-mole.24",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-wall": 0.0011713100272043781,
+        "wt-coat": 0.0020916250485792467,
+        "wt-roof-mole-material": 0.1634,
+        "wt-roof-mole-trade": 0.060200000000000004,
+        "wt-roof-mole-collectible": 0.03,
+        "wt-roof-mole-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-helm": 0.0007825194696709199
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-roof-mole.25",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-wall": 0.0011713100272043781,
+        "wt-coat": 0.0020916250485792467,
+        "wt-roof-mole-material": 0.1634,
+        "wt-roof-mole-trade": 0.060200000000000004,
+        "wt-roof-mole-collectible": 0.03,
+        "wt-roof-mole-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wt-guard-helm": 0.0007825194696709199
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-sheaf-reaper.24",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-legs": 0.00315,
+        "wt-sheaf-reaper-material": 0.1634,
+        "wt-sheaf-reaper-trade": 0.060200000000000004,
+        "wt-sheaf-reaper-collectible": 0.03,
+        "wt-sheaf-reaper-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-sheaf-reaper.25",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-legs": 0.00315,
+        "wt-sheaf-reaper-material": 0.1634,
+        "wt-sheaf-reaper-trade": 0.060200000000000004,
+        "wt-sheaf-reaper-collectible": 0.03,
+        "wt-sheaf-reaper-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-sheaf-reaper.26",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-legs": 0.00315,
+        "wt-sheaf-reaper-material": 0.1634,
+        "wt-sheaf-reaper-trade": 0.060200000000000004,
+        "wt-sheaf-reaper-collectible": 0.03,
+        "wt-sheaf-reaper-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-hearth-boar.25",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-saber": 0.0007767272727272759,
+        "wt-staff": 0.0007767272727272759,
+        "wt-bow": 0.0007767272727272759,
+        "wt-hearth-boar-material": 0.1634,
+        "wt-hearth-boar-trade": 0.060200000000000004,
+        "wt-hearth-boar-collectible": 0.03,
+        "wt-hearth-boar-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wt-guard-quiver": 0.0009061818181818083,
+        "wt-dagger": 0.0004045454545454545,
+        "wt-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-hearth-boar.26",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-saber": 0.0007767272727272759,
+        "wt-staff": 0.0007767272727272759,
+        "wt-bow": 0.0007767272727272759,
+        "wt-hearth-boar-material": 0.1634,
+        "wt-hearth-boar-trade": 0.060200000000000004,
+        "wt-hearth-boar-collectible": 0.03,
+        "wt-hearth-boar-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wt-guard-quiver": 0.0009061818181818083,
+        "wt-dagger": 0.0004045454545454545,
+        "wt-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-hearth-boar.27",
+      "odds": {
+        "wt-bell": 0.0001,
+        "wt-diadem": 0.0005,
+        "wt-saber": 0.0007767272727272759,
+        "wt-staff": 0.0007767272727272759,
+        "wt-bow": 0.0007767272727272759,
+        "wt-hearth-boar-material": 0.1634,
+        "wt-hearth-boar-trade": 0.060200000000000004,
+        "wt-hearth-boar-collectible": 0.03,
+        "wt-hearth-boar-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wt-guard-quiver": 0.0009061818181818083,
+        "wt-dagger": 0.0004045454545454545,
+        "wt-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-provision-rat.26",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-crest": 0.002928523815105516,
+        "cc-provision-rat-material": 0.1634,
+        "cc-provision-rat-trade": 0.060200000000000004,
+        "cc-provision-rat-collectible": 0.03,
+        "cc-provision-rat-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-guard-hood": 0.0011169307303490297
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-provision-rat.27",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-crest": 0.002928523815105516,
+        "cc-provision-rat-material": 0.1634,
+        "cc-provision-rat-trade": 0.060200000000000004,
+        "cc-provision-rat-collectible": 0.03,
+        "cc-provision-rat-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-guard-hood": 0.0011169307303490297
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-provision-rat.28",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-crest": 0.002928523815105516,
+        "cc-provision-rat-material": 0.1634,
+        "cc-provision-rat-trade": 0.060200000000000004,
+        "cc-provision-rat-collectible": 0.03,
+        "cc-provision-rat-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-guard-hood": 0.0011169307303490297
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-undertow.26",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-staff": 0.001675,
+        "cc-undertow-material": 0.1634,
+        "cc-undertow-trade": 0.060200000000000004,
+        "cc-undertow-collectible": 0.03,
+        "cc-undertow-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "cc-guard-hat": 0.0010069110562692662
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-undertow.27",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-staff": 0.001675,
+        "cc-undertow-material": 0.1634,
+        "cc-undertow-trade": 0.060200000000000004,
+        "cc-undertow-collectible": 0.03,
+        "cc-undertow-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "cc-guard-hat": 0.0010069110562692662
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-undertow.28",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-staff": 0.001675,
+        "cc-undertow-material": 0.1634,
+        "cc-undertow-trade": 0.060200000000000004,
+        "cc-undertow-collectible": 0.03,
+        "cc-undertow-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "cc-guard-hat": 0.0010069110562692662
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-undertow.29",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-staff": 0.001675,
+        "cc-undertow-material": 0.1634,
+        "cc-undertow-trade": 0.060200000000000004,
+        "cc-undertow-collectible": 0.03,
+        "cc-undertow-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "cc-guard-hat": 0.0010069110562692662
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-pollen-maw.27",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-book": 0.00151,
+        "cc-pollen-maw-material": 0.1634,
+        "cc-pollen-maw-trade": 0.060200000000000004,
+        "cc-pollen-maw-collectible": 0.03,
+        "cc-pollen-maw-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-pollen-maw.28",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-book": 0.00151,
+        "cc-pollen-maw-material": 0.1634,
+        "cc-pollen-maw-trade": 0.060200000000000004,
+        "cc-pollen-maw-collectible": 0.03,
+        "cc-pollen-maw-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-pollen-maw.29",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-book": 0.00151,
+        "cc-pollen-maw-material": 0.1634,
+        "cc-pollen-maw-trade": 0.060200000000000004,
+        "cc-pollen-maw-collectible": 0.03,
+        "cc-pollen-maw-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-coal-pot.28",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-saber": 0.001268048910154173,
+        "cc-coat": 0.0019683147262094624,
+        "cc-coal-pot-material": 0.1634,
+        "cc-coal-pot-trade": 0.060200000000000004,
+        "cc-coal-pot-collectible": 0.03,
+        "cc-coal-pot-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-dagger": 0.00040454545454545447,
+        "cc-dagger-off": 0.00040454545454545447
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-coal-pot.29",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-saber": 0.001268048910154173,
+        "cc-coat": 0.0019683147262094624,
+        "cc-coal-pot-material": 0.1634,
+        "cc-coal-pot-trade": 0.060200000000000004,
+        "cc-coal-pot-collectible": 0.03,
+        "cc-coal-pot-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-dagger": 0.00040454545454545447,
+        "cc-dagger-off": 0.00040454545454545447
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-coal-pot.30",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-saber": 0.001268048910154173,
+        "cc-coat": 0.0019683147262094624,
+        "cc-coal-pot-material": 0.1634,
+        "cc-coal-pot-trade": 0.060200000000000004,
+        "cc-coal-pot-collectible": 0.03,
+        "cc-coal-pot-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-dagger": 0.00040454545454545447,
+        "cc-dagger-off": 0.00040454545454545447
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-gale-wheel.29",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-bow": 0.001173609756964468,
+        "cc-legs": 0.001812893120514219,
+        "cc-gale-wheel-material": 0.1634,
+        "cc-gale-wheel-trade": 0.060200000000000004,
+        "cc-gale-wheel-collectible": 0.03,
+        "cc-gale-wheel-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "cc-guard-quiver": 0.0010589516679758576
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-gale-wheel.30",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-bow": 0.001173609756964468,
+        "cc-legs": 0.001812893120514219,
+        "cc-gale-wheel-material": 0.1634,
+        "cc-gale-wheel-trade": 0.060200000000000004,
+        "cc-gale-wheel-collectible": 0.03,
+        "cc-gale-wheel-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "cc-guard-quiver": 0.0010589516679758576
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-gale-wheel.31",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-bow": 0.001173609756964468,
+        "cc-legs": 0.001812893120514219,
+        "cc-gale-wheel-material": 0.1634,
+        "cc-gale-wheel-trade": 0.060200000000000004,
+        "cc-gale-wheel-collectible": 0.03,
+        "cc-gale-wheel-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "cc-guard-quiver": 0.0010589516679758576
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-red-bluff-bison.30",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-saber": 0.000645526082807186,
+        "cc-staff": 0.000645526082807186,
+        "cc-bow": 0.000645526082807186,
+        "cc-wall": 0.0007797955080310808,
+        "cc-red-bluff-bison-material": 0.1634,
+        "cc-red-bluff-bison-trade": 0.060200000000000004,
+        "cc-red-bluff-bison-collectible": 0.03,
+        "cc-red-bluff-bison-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-guard-helm": 0.0005199898799109964,
+        "cc-dagger": 0.0004045454545454544,
+        "cc-dagger-off": 0.0004045454545454544
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-red-bluff-bison.31",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-saber": 0.000645526082807186,
+        "cc-staff": 0.000645526082807186,
+        "cc-bow": 0.000645526082807186,
+        "cc-wall": 0.0007797955080310808,
+        "cc-red-bluff-bison-material": 0.1634,
+        "cc-red-bluff-bison-trade": 0.060200000000000004,
+        "cc-red-bluff-bison-collectible": 0.03,
+        "cc-red-bluff-bison-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-guard-helm": 0.0005199898799109964,
+        "cc-dagger": 0.0004045454545454544,
+        "cc-dagger-off": 0.0004045454545454544
+      }
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-red-bluff-bison.32",
+      "odds": {
+        "cc-wagon": 0.0001,
+        "cc-diadem": 0.0005,
+        "cc-saber": 0.000645526082807186,
+        "cc-staff": 0.000645526082807186,
+        "cc-bow": 0.000645526082807186,
+        "cc-wall": 0.0007797955080310808,
+        "cc-red-bluff-bison-material": 0.1634,
+        "cc-red-bluff-bison-trade": 0.060200000000000004,
+        "cc-red-bluff-bison-collectible": 0.03,
+        "cc-red-bluff-bison-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "cc-guard-helm": 0.0005199898799109964,
+        "cc-dagger": 0.0004045454545454544,
+        "cc-dagger-off": 0.0004045454545454544
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-flour-mimic.31",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-crest": 0.0034,
+        "wb-flour-mimic-material": 0.1634,
+        "wb-flour-mimic-trade": 0.060200000000000004,
+        "wb-flour-mimic-collectible": 0.03,
+        "wb-flour-mimic-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-flour-mimic.32",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-crest": 0.0034,
+        "wb-flour-mimic-material": 0.1634,
+        "wb-flour-mimic-trade": 0.060200000000000004,
+        "wb-flour-mimic-collectible": 0.03,
+        "wb-flour-mimic-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-flour-mimic.33",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-crest": 0.0034,
+        "wb-flour-mimic-material": 0.1634,
+        "wb-flour-mimic-trade": 0.060200000000000004,
+        "wb-flour-mimic-collectible": 0.03,
+        "wb-flour-mimic-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-shale-gecko.31",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-legs": 0.0023,
+        "wb-shale-gecko-material": 0.1634,
+        "wb-shale-gecko-trade": 0.060200000000000004,
+        "wb-shale-gecko-collectible": 0.03,
+        "wb-shale-gecko-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-shale-gecko.32",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-legs": 0.0023,
+        "wb-shale-gecko-material": 0.1634,
+        "wb-shale-gecko-trade": 0.060200000000000004,
+        "wb-shale-gecko-collectible": 0.03,
+        "wb-shale-gecko-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-shale-gecko.33",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-legs": 0.0023,
+        "wb-shale-gecko-material": 0.1634,
+        "wb-shale-gecko-trade": 0.060200000000000004,
+        "wb-shale-gecko-collectible": 0.03,
+        "wb-shale-gecko-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-shale-gecko.34",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-legs": 0.0023,
+        "wb-shale-gecko-material": 0.1634,
+        "wb-shale-gecko-trade": 0.060200000000000004,
+        "wb-shale-gecko-collectible": 0.03,
+        "wb-shale-gecko-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-samara-scorpion.32",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-saber": 0.00116,
+        "wb-samara-scorpion-material": 0.1634,
+        "wb-samara-scorpion-trade": 0.060200000000000004,
+        "wb-samara-scorpion-collectible": 0.03,
+        "wb-samara-scorpion-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wb-dagger": 0.000145,
+        "wb-dagger-off": 0.000145
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-samara-scorpion.33",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-saber": 0.00116,
+        "wb-samara-scorpion-material": 0.1634,
+        "wb-samara-scorpion-trade": 0.060200000000000004,
+        "wb-samara-scorpion-collectible": 0.03,
+        "wb-samara-scorpion-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wb-dagger": 0.000145,
+        "wb-dagger-off": 0.000145
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-samara-scorpion.34",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-saber": 0.00116,
+        "wb-samara-scorpion-material": 0.1634,
+        "wb-samara-scorpion-trade": 0.060200000000000004,
+        "wb-samara-scorpion-collectible": 0.03,
+        "wb-samara-scorpion-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wb-dagger": 0.000145,
+        "wb-dagger-off": 0.000145
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-wind-kite.33",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-bow": 0.001415,
+        "wb-coat": 0.001075,
+        "wb-wind-kite-material": 0.1634,
+        "wb-wind-kite-trade": 0.060200000000000004,
+        "wb-wind-kite-collectible": 0.03,
+        "wb-wind-kite-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-wind-kite.34",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-bow": 0.001415,
+        "wb-coat": 0.001075,
+        "wb-wind-kite-material": 0.1634,
+        "wb-wind-kite-trade": 0.060200000000000004,
+        "wb-wind-kite-collectible": 0.03,
+        "wb-wind-kite-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-wind-kite.35",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-bow": 0.001415,
+        "wb-coat": 0.001075,
+        "wb-wind-kite-material": 0.1634,
+        "wb-wind-kite-trade": 0.060200000000000004,
+        "wb-wind-kite-collectible": 0.03,
+        "wb-wind-kite-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-dew-lynx.34",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-staff": 0.001055,
+        "wb-book": 0.00099,
+        "wb-dew-lynx-material": 0.1634,
+        "wb-dew-lynx-trade": 0.060200000000000004,
+        "wb-dew-lynx-collectible": 0.03,
+        "wb-dew-lynx-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-dew-lynx.35",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-staff": 0.001055,
+        "wb-book": 0.00099,
+        "wb-dew-lynx-material": 0.1634,
+        "wb-dew-lynx-trade": 0.060200000000000004,
+        "wb-dew-lynx-collectible": 0.03,
+        "wb-dew-lynx-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-dew-lynx.36",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-staff": 0.001055,
+        "wb-book": 0.00099,
+        "wb-dew-lynx-material": 0.1634,
+        "wb-dew-lynx-trade": 0.060200000000000004,
+        "wb-dew-lynx-collectible": 0.03,
+        "wb-dew-lynx-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-mill-fist.35",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-saber": 0.0006214463840399001,
+        "wb-staff": 0.0006214463840399001,
+        "wb-bow": 0.0006214463840399001,
+        "wb-wall": 0.0007129146829894958,
+        "wb-coat": 0.0006591098012544396,
+        "wb-mill-fist-material": 0.1634,
+        "wb-mill-fist-trade": 0.060200000000000004,
+        "wb-mill-fist-collectible": 0.03,
+        "wb-mill-fist-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wb-dagger": 0.0004045454545454545,
+        "wb-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-mill-fist.36",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-saber": 0.0006214463840399001,
+        "wb-staff": 0.0006214463840399001,
+        "wb-bow": 0.0006214463840399001,
+        "wb-wall": 0.0007129146829894958,
+        "wb-coat": 0.0006591098012544396,
+        "wb-mill-fist-material": 0.1634,
+        "wb-mill-fist-trade": 0.060200000000000004,
+        "wb-mill-fist-collectible": 0.03,
+        "wb-mill-fist-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wb-dagger": 0.0004045454545454545,
+        "wb-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-mill-fist.37",
+      "odds": {
+        "wb-mill": 0.0001,
+        "wb-diadem": 0.0005,
+        "wb-saber": 0.0006214463840399001,
+        "wb-staff": 0.0006214463840399001,
+        "wb-bow": 0.0006214463840399001,
+        "wb-wall": 0.0007129146829894958,
+        "wb-coat": 0.0006591098012544396,
+        "wb-mill-fist-material": 0.1634,
+        "wb-mill-fist-trade": 0.060200000000000004,
+        "wb-mill-fist-collectible": 0.03,
+        "wb-mill-fist-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wb-dagger": 0.0004045454545454545,
+        "wb-dagger-off": 0.0004045454545454545
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-goldfish-bell.36",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-staff": 0.00194,
+        "ag-book": 0.0007,
+        "ag-goldfish-bell-material": 0.1634,
+        "ag-goldfish-bell-trade": 0.060200000000000004,
+        "ag-goldfish-bell-collectible": 0.03,
+        "ag-goldfish-bell-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-goldfish-bell.37",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-staff": 0.00194,
+        "ag-book": 0.0007,
+        "ag-goldfish-bell-material": 0.1634,
+        "ag-goldfish-bell-trade": 0.060200000000000004,
+        "ag-goldfish-bell-collectible": 0.03,
+        "ag-goldfish-bell-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-goldfish-bell.38",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-staff": 0.00194,
+        "ag-book": 0.0007,
+        "ag-goldfish-bell-material": 0.1634,
+        "ag-goldfish-bell-trade": 0.060200000000000004,
+        "ag-goldfish-bell-collectible": 0.03,
+        "ag-goldfish-bell-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-amber-cleft.36",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-wall": 0.00121,
+        "ag-legs": 0.00104,
+        "ag-amber-cleft-material": 0.1634,
+        "ag-amber-cleft-trade": 0.060200000000000004,
+        "ag-amber-cleft-collectible": 0.03,
+        "ag-amber-cleft-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-amber-cleft.37",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-wall": 0.00121,
+        "ag-legs": 0.00104,
+        "ag-amber-cleft-material": 0.1634,
+        "ag-amber-cleft-trade": 0.060200000000000004,
+        "ag-amber-cleft-collectible": 0.03,
+        "ag-amber-cleft-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-amber-cleft.38",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-wall": 0.00121,
+        "ag-legs": 0.00104,
+        "ag-amber-cleft-material": 0.1634,
+        "ag-amber-cleft-trade": 0.060200000000000004,
+        "ag-amber-cleft-collectible": 0.03,
+        "ag-amber-cleft-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-amber-cleft.39",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-wall": 0.00121,
+        "ag-legs": 0.00104,
+        "ag-amber-cleft-material": 0.1634,
+        "ag-amber-cleft-trade": 0.060200000000000004,
+        "ag-amber-cleft-collectible": 0.03,
+        "ag-amber-cleft-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-timber-sawyer.37",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-saber": 0.001288,
+        "ag-legs": 0.0009400000000000001,
+        "ag-timber-sawyer-material": 0.1634,
+        "ag-timber-sawyer-trade": 0.060200000000000004,
+        "ag-timber-sawyer-collectible": 0.03,
+        "ag-timber-sawyer-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "ag-dagger": 0.0002785,
+        "ag-dagger-off": 0.0002785
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-timber-sawyer.38",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-saber": 0.001288,
+        "ag-legs": 0.0009400000000000001,
+        "ag-timber-sawyer-material": 0.1634,
+        "ag-timber-sawyer-trade": 0.060200000000000004,
+        "ag-timber-sawyer-collectible": 0.03,
+        "ag-timber-sawyer-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "ag-dagger": 0.0002785,
+        "ag-dagger-off": 0.0002785
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-timber-sawyer.39",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-saber": 0.001288,
+        "ag-legs": 0.0009400000000000001,
+        "ag-timber-sawyer-material": 0.1634,
+        "ag-timber-sawyer-trade": 0.060200000000000004,
+        "ag-timber-sawyer-collectible": 0.03,
+        "ag-timber-sawyer-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "ag-dagger": 0.0002785,
+        "ag-dagger-off": 0.0002785
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-birch-whistler.38",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-bow": 0.000585,
+        "ag-book": 0.00073,
+        "ag-crest": 0.002175,
+        "ag-birch-whistler-material": 0.1634,
+        "ag-birch-whistler-trade": 0.060200000000000004,
+        "ag-birch-whistler-collectible": 0.03,
+        "ag-birch-whistler-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-birch-whistler.39",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-bow": 0.000585,
+        "ag-book": 0.00073,
+        "ag-crest": 0.002175,
+        "ag-birch-whistler-material": 0.1634,
+        "ag-birch-whistler-trade": 0.060200000000000004,
+        "ag-birch-whistler-collectible": 0.03,
+        "ag-birch-whistler-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-birch-whistler.40",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-bow": 0.000585,
+        "ag-book": 0.00073,
+        "ag-crest": 0.002175,
+        "ag-birch-whistler-material": 0.1634,
+        "ag-birch-whistler-trade": 0.060200000000000004,
+        "ag-birch-whistler-collectible": 0.03,
+        "ag-birch-whistler-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-cinder-stag.39",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-coat": 0.001475,
+        "ag-bow": 0.00075,
+        "ag-cinder-stag-material": 0.1634,
+        "ag-cinder-stag-trade": 0.060200000000000004,
+        "ag-cinder-stag-collectible": 0.03,
+        "ag-cinder-stag-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-cinder-stag.40",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-coat": 0.001475,
+        "ag-bow": 0.00075,
+        "ag-cinder-stag-material": 0.1634,
+        "ag-cinder-stag-trade": 0.060200000000000004,
+        "ag-cinder-stag-collectible": 0.03,
+        "ag-cinder-stag-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-cinder-stag.41",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-coat": 0.001475,
+        "ag-bow": 0.00075,
+        "ag-cinder-stag-material": 0.1634,
+        "ag-cinder-stag-trade": 0.060200000000000004,
+        "ag-cinder-stag-collectible": 0.03,
+        "ag-cinder-stag-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-heartroot-wraith.40",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-saber": 0.0006000000000000001,
+        "ag-staff": 0.000752,
+        "ag-bow": 0.000616,
+        "ag-coat": 0.000288,
+        "ag-heartroot-wraith-material": 0.1634,
+        "ag-heartroot-wraith-trade": 0.060200000000000004,
+        "ag-heartroot-wraith-collectible": 0.03,
+        "ag-heartroot-wraith-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "ag-dagger": 0.000282,
+        "ag-dagger-off": 0.000282
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-heartroot-wraith.41",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-saber": 0.0006000000000000001,
+        "ag-staff": 0.000752,
+        "ag-bow": 0.000616,
+        "ag-coat": 0.000288,
+        "ag-heartroot-wraith-material": 0.1634,
+        "ag-heartroot-wraith-trade": 0.060200000000000004,
+        "ag-heartroot-wraith-collectible": 0.03,
+        "ag-heartroot-wraith-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "ag-dagger": 0.000282,
+        "ag-dagger-off": 0.000282
+      }
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-heartroot-wraith.42",
+      "odds": {
+        "ag-leaf": 0.0001,
+        "ag-diadem": 0.0005,
+        "ag-saber": 0.0006000000000000001,
+        "ag-staff": 0.000752,
+        "ag-bow": 0.000616,
+        "ag-coat": 0.000288,
+        "ag-heartroot-wraith-material": 0.1634,
+        "ag-heartroot-wraith-trade": 0.060200000000000004,
+        "ag-heartroot-wraith-collectible": 0.03,
+        "ag-heartroot-wraith-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "ag-dagger": 0.000282,
+        "ag-dagger-off": 0.000282
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-moss-scarab.10",
+      "odds": {
+        "cv-moss-scarab-material": 0.18421314325928487,
+        "herb.bluebell": 0.11113915128765303,
+        "cv-moss-scarab-trade": 0.06128997313657336,
+        "cv-moss-scarab-collectible": 0.0293886229377,
+        "cv-moss-scarab-treasure": 0.0029985000000000007,
+        "offhand.tracker-shield": 0.00013190525066409956,
+        "weapon.tracker-sword": 0.00025518815509832453,
+        "weapon.acorn-bow": 0.0002551881550983246,
+        "weapon.leaf-staff": 0.0002551881550983246,
+        "offhand.traveler-shield": 0.00021104840106255928,
+        "offhand.puffcap-book": 0.0003429536517266589,
+        "offhand.oakwing-quiver": 0.0003429536517266589,
+        "ring.amber": 0.0005,
+        "cv-cave-ranger-hood": 0.0005625582955057003,
+        "cv-crystal-bow": 0.0007031978693821256,
+        "cv-orewing-quiver": 0.0007969575852997423,
+        "cv-explorer-jacket": 0.0003441576873960138,
+        "cv-explorer-trousers": 0.0003441576873960138
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-moss-scarab.11",
+      "odds": {
+        "cv-moss-scarab-material": 0.18421314325928487,
+        "herb.bluebell": 0.11113915128765303,
+        "cv-moss-scarab-trade": 0.06128997313657336,
+        "cv-moss-scarab-collectible": 0.0293886229377,
+        "cv-moss-scarab-treasure": 0.0029985000000000007,
+        "offhand.tracker-shield": 0.00013190525066409956,
+        "weapon.tracker-sword": 0.00025518815509832453,
+        "weapon.acorn-bow": 0.0002551881550983246,
+        "weapon.leaf-staff": 0.0002551881550983246,
+        "offhand.traveler-shield": 0.00021104840106255928,
+        "offhand.puffcap-book": 0.0003429536517266589,
+        "offhand.oakwing-quiver": 0.0003429536517266589,
+        "ring.amber": 0.0005,
+        "cv-cave-ranger-hood": 0.0005625582955057003,
+        "cv-crystal-bow": 0.0007031978693821256,
+        "cv-orewing-quiver": 0.0007969575852997423,
+        "cv-explorer-jacket": 0.0003441576873960138,
+        "cv-explorer-trousers": 0.0003441576873960138
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-moss-scarab.12",
+      "odds": {
+        "cv-moss-scarab-material": 0.18421314325928487,
+        "herb.bluebell": 0.11113915128765303,
+        "cv-moss-scarab-trade": 0.06128997313657336,
+        "cv-moss-scarab-collectible": 0.0293886229377,
+        "cv-moss-scarab-treasure": 0.0029985000000000007,
+        "offhand.tracker-shield": 0.00013190525066409956,
+        "weapon.tracker-sword": 0.00025518815509832453,
+        "weapon.acorn-bow": 0.0002551881550983246,
+        "weapon.leaf-staff": 0.0002551881550983246,
+        "offhand.traveler-shield": 0.00021104840106255928,
+        "offhand.puffcap-book": 0.0003429536517266589,
+        "offhand.oakwing-quiver": 0.0003429536517266589,
+        "ring.amber": 0.0005,
+        "cv-cave-ranger-hood": 0.0005625582955057003,
+        "cv-crystal-bow": 0.0007031978693821256,
+        "cv-orewing-quiver": 0.0007969575852997423,
+        "cv-explorer-jacket": 0.0003441576873960138,
+        "cv-explorer-trousers": 0.0003441576873960138
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-prism-bloom.11",
+      "odds": {
+        "cv-prism-bloom-material": 0.18421314325928487,
+        "herb.bluebell": 0.11113915128765303,
+        "cv-prism-bloom-trade": 0.06128997313657336,
+        "cv-prism-bloom-collectible": 0.0293886229377,
+        "cv-prism-bloom-treasure": 0.0029985000000000007,
+        "offhand.tracker-shield": 0.00014600212985044426,
+        "weapon.tracker-sword": 0.00028246043254062317,
+        "weapon.acorn-bow": 0.0002824604325406232,
+        "weapon.leaf-staff": 0.0002824604325406233,
+        "offhand.traveler-shield": 0.00023360340776071076,
+        "offhand.puffcap-book": 0.0003796055376111551,
+        "offhand.oakwing-quiver": 0.0003796055376111551,
+        "ring.amber": 0.0005,
+        "cv-prism-witch-hat": 0.0004901945822293902,
+        "cv-prism-staff": 0.0006127432277867378,
+        "cv-crystal-tome": 0.0006944423248249695,
+        "cv-explorer-jacket": 0.00038093825007905663,
+        "cv-explorer-trousers": 0.00038093825007905663
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-prism-bloom.12",
+      "odds": {
+        "cv-prism-bloom-material": 0.18421314325928487,
+        "herb.bluebell": 0.11113915128765303,
+        "cv-prism-bloom-trade": 0.06128997313657336,
+        "cv-prism-bloom-collectible": 0.0293886229377,
+        "cv-prism-bloom-treasure": 0.0029985000000000007,
+        "offhand.tracker-shield": 0.00014600212985044426,
+        "weapon.tracker-sword": 0.00028246043254062317,
+        "weapon.acorn-bow": 0.0002824604325406232,
+        "weapon.leaf-staff": 0.0002824604325406233,
+        "offhand.traveler-shield": 0.00023360340776071076,
+        "offhand.puffcap-book": 0.0003796055376111551,
+        "offhand.oakwing-quiver": 0.0003796055376111551,
+        "ring.amber": 0.0005,
+        "cv-prism-witch-hat": 0.0004901945822293902,
+        "cv-prism-staff": 0.0006127432277867378,
+        "cv-crystal-tome": 0.0006944423248249695,
+        "cv-explorer-jacket": 0.00038093825007905663,
+        "cv-explorer-trousers": 0.00038093825007905663
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-prism-bloom.13",
+      "odds": {
+        "cv-prism-bloom-material": 0.18421314325928487,
+        "herb.bluebell": 0.11113915128765303,
+        "cv-prism-bloom-trade": 0.06128997313657336,
+        "cv-prism-bloom-collectible": 0.0293886229377,
+        "cv-prism-bloom-treasure": 0.0029985000000000007,
+        "offhand.tracker-shield": 0.00014600212985044426,
+        "weapon.tracker-sword": 0.00028246043254062317,
+        "weapon.acorn-bow": 0.0002824604325406232,
+        "weapon.leaf-staff": 0.0002824604325406233,
+        "offhand.traveler-shield": 0.00023360340776071076,
+        "offhand.puffcap-book": 0.0003796055376111551,
+        "offhand.oakwing-quiver": 0.0003796055376111551,
+        "ring.amber": 0.0005,
+        "cv-prism-witch-hat": 0.0004901945822293902,
+        "cv-prism-staff": 0.0006127432277867378,
+        "cv-crystal-tome": 0.0006944423248249695,
+        "cv-explorer-jacket": 0.00038093825007905663,
+        "cv-explorer-trousers": 0.00038093825007905663
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-geode-crab.12",
+      "odds": {
+        "cv-geode-crab-material": 0.1864491366789386,
+        "herb.hibiscus": 0.10514049060842401,
+        "cv-geode-crab-trade": 0.06184734741672001,
+        "cv-geode-crab-collectible": 0.029655884640000005,
+        "cv-geode-crab-treasure": 0.0029985000000000003,
+        "offhand.traveler-shield": 0.00025314266120269685,
+        "weapon.tracker-sword": 0.00017468285767835188,
+        "weapon.acorn-bow": 0.00017468285767835188,
+        "weapon.leaf-staff": 0.00017468285767835185,
+        "offhand.tracker-shield": 0.00015821416325168553,
+        "offhand.puffcap-book": 0.00041135682445438246,
+        "offhand.oakwing-quiver": 0.00041135682445438246,
+        "ring.amber": 0.0005,
+        "cv-explorer-helm": 0.00037152090790525057,
+        "cv-crystal-longsword": 0.00046440113488156325,
+        "cv-geode-shield": 0.0005263212861991051,
+        "cv-explorer-jacket": 0.00025800063048975734,
+        "cv-explorer-trousers": 0.00025800063048975734,
+        "cv-explorer-dagger": 0.0004545454545454546,
+        "cv-explorer-dagger-off": 0.0004545454545454546
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-geode-crab.13",
+      "odds": {
+        "cv-geode-crab-material": 0.1864491366789386,
+        "herb.hibiscus": 0.10514049060842401,
+        "cv-geode-crab-trade": 0.06184734741672001,
+        "cv-geode-crab-collectible": 0.029655884640000005,
+        "cv-geode-crab-treasure": 0.0029985000000000003,
+        "offhand.traveler-shield": 0.00025314266120269685,
+        "weapon.tracker-sword": 0.00017468285767835188,
+        "weapon.acorn-bow": 0.00017468285767835188,
+        "weapon.leaf-staff": 0.00017468285767835185,
+        "offhand.tracker-shield": 0.00015821416325168553,
+        "offhand.puffcap-book": 0.00041135682445438246,
+        "offhand.oakwing-quiver": 0.00041135682445438246,
+        "ring.amber": 0.0005,
+        "cv-explorer-helm": 0.00037152090790525057,
+        "cv-crystal-longsword": 0.00046440113488156325,
+        "cv-geode-shield": 0.0005263212861991051,
+        "cv-explorer-jacket": 0.00025800063048975734,
+        "cv-explorer-trousers": 0.00025800063048975734,
+        "cv-explorer-dagger": 0.0004545454545454546,
+        "cv-explorer-dagger-off": 0.0004545454545454546
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-geode-crab.14",
+      "odds": {
+        "cv-geode-crab-material": 0.1864491366789386,
+        "herb.hibiscus": 0.10514049060842401,
+        "cv-geode-crab-trade": 0.06184734741672001,
+        "cv-geode-crab-collectible": 0.029655884640000005,
+        "cv-geode-crab-treasure": 0.0029985000000000003,
+        "offhand.traveler-shield": 0.00025314266120269685,
+        "weapon.tracker-sword": 0.00017468285767835188,
+        "weapon.acorn-bow": 0.00017468285767835188,
+        "weapon.leaf-staff": 0.00017468285767835185,
+        "offhand.tracker-shield": 0.00015821416325168553,
+        "offhand.puffcap-book": 0.00041135682445438246,
+        "offhand.oakwing-quiver": 0.00041135682445438246,
+        "ring.amber": 0.0005,
+        "cv-explorer-helm": 0.00037152090790525057,
+        "cv-crystal-longsword": 0.00046440113488156325,
+        "cv-geode-shield": 0.0005263212861991051,
+        "cv-explorer-jacket": 0.00025800063048975734,
+        "cv-explorer-trousers": 0.00025800063048975734,
+        "cv-explorer-dagger": 0.0004545454545454546,
+        "cv-explorer-dagger-off": 0.0004545454545454546
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-lantern-mimic.13",
+      "odds": {
+        "cv-lantern-mimic-material": 0.17998243123506555,
+        "herb.bluebell": 0.1265501469621555,
+        "cv-lantern-mimic-trade": 0.06203438576576248,
+        "cv-lantern-mimic-collectible": 0.029745569775,
+        "cv-lantern-mimic-treasure": 0.0029985,
+        "weapon.tracker-sword": 0.00024153147314712005,
+        "weapon.acorn-bow": 0.00024153147314712005,
+        "weapon.leaf-staff": 0.00024153147314712005,
+        "hat.oak-guard": 0.0003211510165723099,
+        "hat.spore-sage": 0.0003211510165723099,
+        "hat.ranger-leaf": 0.0003211510165723099,
+        "ring.amber": 0.0005,
+        "cv-explorer-helm": 0.0003853812198867718,
+        "cv-crystal-longsword": 0.00048172652485846477,
+        "cv-geode-shield": 0.0005459567281729268,
+        "cv-explorer-jacket": 0.00026762584714359156,
+        "cv-explorer-trousers": 0.00026762584714359156,
+        "cv-explorer-dagger": 0.00045454545454545455,
+        "cv-explorer-dagger-off": 0.00045454545454545455
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-lantern-mimic.14",
+      "odds": {
+        "cv-lantern-mimic-material": 0.17998243123506555,
+        "herb.bluebell": 0.1265501469621555,
+        "cv-lantern-mimic-trade": 0.06203438576576248,
+        "cv-lantern-mimic-collectible": 0.029745569775,
+        "cv-lantern-mimic-treasure": 0.0029985,
+        "weapon.tracker-sword": 0.00024153147314712005,
+        "weapon.acorn-bow": 0.00024153147314712005,
+        "weapon.leaf-staff": 0.00024153147314712005,
+        "hat.oak-guard": 0.0003211510165723099,
+        "hat.spore-sage": 0.0003211510165723099,
+        "hat.ranger-leaf": 0.0003211510165723099,
+        "ring.amber": 0.0005,
+        "cv-explorer-helm": 0.0003853812198867718,
+        "cv-crystal-longsword": 0.00048172652485846477,
+        "cv-geode-shield": 0.0005459567281729268,
+        "cv-explorer-jacket": 0.00026762584714359156,
+        "cv-explorer-trousers": 0.00026762584714359156,
+        "cv-explorer-dagger": 0.00045454545454545455,
+        "cv-explorer-dagger-off": 0.00045454545454545455
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-lantern-mimic.15",
+      "odds": {
+        "cv-lantern-mimic-material": 0.17998243123506555,
+        "herb.bluebell": 0.1265501469621555,
+        "cv-lantern-mimic-trade": 0.06203438576576248,
+        "cv-lantern-mimic-collectible": 0.029745569775,
+        "cv-lantern-mimic-treasure": 0.0029985,
+        "weapon.tracker-sword": 0.00012765954687973035,
+        "weapon.acorn-bow": 0.00012765954687973035,
+        "weapon.leaf-staff": 0.00012765954687973035,
+        "hat.oak-guard": 0.00016974182586388412,
+        "hat.spore-sage": 0.00016974182586388412,
+        "hat.ranger-leaf": 0.00016974182586388412,
+        "ring.amber": 0.0005,
+        "cv-explorer-helm": 0.0002036901910366609,
+        "cv-crystal-longsword": 0.00025461273879582615,
+        "cv-geode-shield": 0.000288561103968603,
+        "cv-explorer-jacket": 0.00014145152155323675,
+        "cv-explorer-trousers": 0.00014145152155323675,
+        "cv-warden-helm": 0.00019803213017453145,
+        "cv-warden-shield": 0.0002829030431064735,
+        "cv-warden-hat": 0.00019803213017453145,
+        "cv-warden-book": 0.0002829030431064735,
+        "cv-warden-hood": 0.00019803213017453145,
+        "cv-warden-quiver": 0.0002829030431064735,
+        "cv-warden-legs": 0.00027158692138221454,
+        "cv-explorer-dagger": 0.0004545454545454546,
+        "cv-explorer-dagger-off": 0.0004545454545454546
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-quartz-mole.14",
+      "odds": {
+        "cv-quartz-mole-material": 0.17998243123506555,
+        "herb.bluebell": 0.1265501469621555,
+        "cv-quartz-mole-trade": 0.06203438576576248,
+        "cv-quartz-mole-collectible": 0.029745569775,
+        "cv-quartz-mole-treasure": 0.0029985,
+        "weapon.tracker-sword": 0.0002868510659172446,
+        "weapon.acorn-bow": 0.0002868510659172446,
+        "weapon.leaf-staff": 0.0002868510659172446,
+        "hat.oak-guard": 0.00038140996791776583,
+        "hat.spore-sage": 0.00038140996791776583,
+        "hat.ranger-leaf": 0.00038140996791776583,
+        "ring.amber": 0.0005,
+        "cv-cave-ranger-hood": 0.0005195422265690647,
+        "cv-crystal-bow": 0.000649427783211331,
+        "cv-orewing-quiver": 0.0007360181543061752,
+        "cv-explorer-jacket": 0.00031784163993147155,
+        "cv-explorer-trousers": 0.00031784163993147155
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-quartz-mole.15",
+      "odds": {
+        "cv-quartz-mole-material": 0.17998243123506555,
+        "herb.bluebell": 0.1265501469621555,
+        "cv-quartz-mole-trade": 0.06203438576576248,
+        "cv-quartz-mole-collectible": 0.029745569775,
+        "cv-quartz-mole-treasure": 0.0029985,
+        "weapon.tracker-sword": 0.00015526503964035583,
+        "weapon.acorn-bow": 0.00015526503964035583,
+        "weapon.leaf-staff": 0.00015526503964035583,
+        "hat.oak-guard": 0.00020644731996590656,
+        "hat.spore-sage": 0.00020644731996590656,
+        "hat.ranger-leaf": 0.00020644731996590656,
+        "ring.amber": 0.0005,
+        "cv-cave-ranger-hood": 0.00028121472773734294,
+        "cv-crystal-bow": 0.00035151840967167873,
+        "cv-orewing-quiver": 0.0003983875309612359,
+        "cv-explorer-jacket": 0.00017203943330492213,
+        "cv-explorer-trousers": 0.00017203943330492213,
+        "cv-warden-helm": 0.000240855206626891,
+        "cv-warden-shield": 0.00034407886660984426,
+        "cv-warden-hat": 0.000240855206626891,
+        "cv-warden-book": 0.00034407886660984426,
+        "cv-warden-hood": 0.000240855206626891,
+        "cv-warden-quiver": 0.00034407886660984426,
+        "cv-warden-legs": 0.0003303157119454505
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-quartz-mole.16",
+      "odds": {
+        "cv-quartz-mole-material": 0.17998243123506555,
+        "herb.bluebell": 0.1265501469621555,
+        "cv-quartz-mole-trade": 0.06203438576576248,
+        "cv-quartz-mole-collectible": 0.029745569775,
+        "cv-quartz-mole-treasure": 0.0029985,
+        "weapon.tracker-sword": 0.00015526503964035583,
+        "weapon.acorn-bow": 0.00015526503964035583,
+        "weapon.leaf-staff": 0.00015526503964035583,
+        "hat.oak-guard": 0.00020644731996590656,
+        "hat.spore-sage": 0.00020644731996590656,
+        "hat.ranger-leaf": 0.00020644731996590656,
+        "ring.amber": 0.0005,
+        "cv-cave-ranger-hood": 0.00028121472773734294,
+        "cv-crystal-bow": 0.00035151840967167873,
+        "cv-orewing-quiver": 0.0003983875309612359,
+        "cv-explorer-jacket": 0.00017203943330492213,
+        "cv-explorer-trousers": 0.00017203943330492213,
+        "cv-warden-helm": 0.000240855206626891,
+        "cv-warden-shield": 0.00034407886660984426,
+        "cv-warden-hat": 0.000240855206626891,
+        "cv-warden-book": 0.00034407886660984426,
+        "cv-warden-hood": 0.000240855206626891,
+        "cv-warden-quiver": 0.00034407886660984426,
+        "cv-warden-legs": 0.0003303157119454505
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-amber-seed.15",
+      "odds": {
+        "cv-amber-seed-material": 0.178740068142293,
+        "hw-starbloom": 0.1049354607489,
+        "cv-amber-seed-trade": 0.061726741617,
+        "cv-amber-seed-collectible": 0.029598054000000002,
+        "cv-amber-seed-treasure": 0.0029982000000000003,
+        "hw-burr-knees": 0.000899307862742231,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "cv-prism-witch-hat": 0.00029521352333179615,
+        "cv-prism-staff": 0.0003690169041647452,
+        "cv-crystal-tome": 0.00041821915805337795,
+        "cv-explorer-jacket": 0.00022941527110771198,
+        "cv-explorer-trousers": 0.00022941527110771198,
+        "cv-warden-sword": 0.00014682577350893567,
+        "cv-warden-staff": 0.00014682577350893567,
+        "cv-warden-bow": 0.00014682577350893567,
+        "cv-warden-coat": 0.0002752983253292544,
+        "cv-warden-dagger": 0.0003945454545454545,
+        "cv-warden-dagger-off": 0.0003945454545454545
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-amber-seed.16",
+      "odds": {
+        "cv-amber-seed-material": 0.178740068142293,
+        "hw-starbloom": 0.1049354607489,
+        "cv-amber-seed-trade": 0.061726741617,
+        "cv-amber-seed-collectible": 0.029598054000000002,
+        "cv-amber-seed-treasure": 0.0029982000000000003,
+        "hw-burr-knees": 0.000899307862742231,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "cv-prism-witch-hat": 0.00029521352333179615,
+        "cv-prism-staff": 0.0003690169041647452,
+        "cv-crystal-tome": 0.00041821915805337795,
+        "cv-explorer-jacket": 0.00022941527110771198,
+        "cv-explorer-trousers": 0.00022941527110771198,
+        "cv-warden-sword": 0.00014682577350893567,
+        "cv-warden-staff": 0.00014682577350893567,
+        "cv-warden-bow": 0.00014682577350893567,
+        "cv-warden-coat": 0.0002752983253292544,
+        "cv-warden-dagger": 0.0003945454545454545,
+        "cv-warden-dagger-off": 0.0003945454545454545
+      }
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-amber-seed.17",
+      "odds": {
+        "cv-amber-seed-material": 0.178740068142293,
+        "hw-starbloom": 0.1049354607489,
+        "cv-amber-seed-trade": 0.061726741617,
+        "cv-amber-seed-collectible": 0.029598054000000002,
+        "cv-amber-seed-treasure": 0.0029982000000000003,
+        "hw-burr-knees": 0.000899307862742231,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "cv-prism-witch-hat": 0.00029521352333179615,
+        "cv-prism-staff": 0.0003690169041647452,
+        "cv-crystal-tome": 0.00041821915805337795,
+        "cv-explorer-jacket": 0.00022941527110771198,
+        "cv-explorer-trousers": 0.00022941527110771198,
+        "cv-warden-sword": 0.00014682577350893567,
+        "cv-warden-staff": 0.00014682577350893567,
+        "cv-warden-bow": 0.00014682577350893567,
+        "cv-warden-coat": 0.0002752983253292544,
+        "cv-warden-dagger": 0.0003945454545454545,
+        "cv-warden-dagger-off": 0.0003945454545454545
+      }
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-bell-snail.8",
+      "odds": {
+        "pb-bell-snail-material": 0.18421314325928487,
+        "herb.bluebell": 0.111139151287653,
+        "pb-bell-snail-trade": 0.06128997313657335,
+        "pb-bell-snail-collectible": 0.0293886229377,
+        "pb-bell-snail-treasure": 0.0029985000000000003,
+        "offhand.tracker-shield": 0.0001411024799393192,
+        "weapon.tracker-sword": 0.0002729814116892723,
+        "weapon.acorn-bow": 0.0002729814116892723,
+        "weapon.leaf-staff": 0.0002729814116892723,
+        "offhand.traveler-shield": 0.00022576396790291073,
+        "offhand.puffcap-book": 0.00036686644784222997,
+        "offhand.oakwing-quiver": 0.00036686644784222997,
+        "ring.amber": 0.0005,
+        "pb-sunbell-helm": 0.0005200444377890291,
+        "pb-sunbell-shield": 0.0007583981384423341,
+        "pb-goldwind-bow": 0.0006319984487019451,
+        "pb-meadow-coat": 0.0007154699419267303,
+        "pb-dawnheart-bell": 0.0001
+      }
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-petal-fox.9",
+      "odds": {
+        "pb-petal-fox-material": 0.18421314325928487,
+        "herb.bluebell": 0.111139151287653,
+        "pb-petal-fox-trade": 0.06128997313657335,
+        "pb-petal-fox-collectible": 0.0293886229377,
+        "pb-petal-fox-treasure": 0.0029985000000000003,
+        "offhand.tracker-shield": 0.00010077432604526119,
+        "weapon.tracker-sword": 0.00019496126359863275,
+        "weapon.acorn-bow": 0.00019496126359863275,
+        "weapon.leaf-staff": 0.00019496126359863275,
+        "offhand.traveler-shield": 0.00016123892167241793,
+        "offhand.puffcap-book": 0.0002620132477176791,
+        "offhand.oakwing-quiver": 0.0002620132477176791,
+        "ring.amber": 0.0005,
+        "pb-petal-longsword": 0.0006018246951386302,
+        "pb-pollen-hood": 0.0004642647648212289,
+        "pb-goldwind-quiver": 0.0006577084168300744,
+        "pb-meadow-trousers": 0.0005416422256247672,
+        "pb-dawnheart-bell": 0.0001,
+        "pb-dagger": 0.00045454545454545455,
+        "pb-dagger-off": 0.00045454545454545455
+      }
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-pondfin.12",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "hw-falls-orchid": 0.11837640876558575,
+        "pb-pondfin-material": 0.18383159949479194,
+        "pb-pondfin-trade": 0.0614410426118957,
+        "pb-pondfin-collectible": 0.029461060950321603,
+        "pb-pondfin-treasure": 0.0029982000000000003,
+        "hw-fin-collar": 0.0013476259636599278,
+        "hw-fin-staff": 0.0005139683437233576,
+        "pb-pollen-witch-hat": 0.00040040040651049776,
+        "pb-bloom-staff": 0.0005005005081381223,
+        "pb-bloom-tome": 0.0005533989358275172,
+        "pb-meadow-coat": 0.0006295603875951224,
+        "pb-dawnheart-bell": 0.0001
+      }
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-spiral-pod.10",
+      "odds": {
+        "pb-spiral-pod-material": 0.178740068142293,
+        "hw-starbloom": 0.10493546074889999,
+        "pb-spiral-pod-trade": 0.061726741617,
+        "pb-spiral-pod-collectible": 0.029598054000000002,
+        "pb-spiral-pod-treasure": 0.0029982000000000003,
+        "hw-burr-knees": 0.0014292747267518546,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "pb-sunbell-shield": 0.0007510984533440867,
+        "pb-pollen-witch-hat": 0.0004506590720064521,
+        "pb-bloom-staff": 0.0005633238400080651,
+        "pb-meadow-trousers": 0.0007510984533440868,
+        "pb-dawnheart-bell": 0.0001
+      }
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-spiral-pod.11",
+      "odds": {
+        "pb-spiral-pod-material": 0.178740068142293,
+        "hw-starbloom": 0.10493546074889999,
+        "pb-spiral-pod-trade": 0.061726741617,
+        "pb-spiral-pod-collectible": 0.029598054000000002,
+        "pb-spiral-pod-treasure": 0.0029982000000000003,
+        "hw-burr-knees": 0.0014292747267518546,
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "pb-sunbell-shield": 0.0007510984533440867,
+        "pb-pollen-witch-hat": 0.0004506590720064521,
+        "pb-bloom-staff": 0.0005633238400080651,
+        "pb-meadow-trousers": 0.0007510984533440868,
+        "pb-dawnheart-bell": 0.0001
+      }
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-goldwind.11",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "pb-goldwind-material": 0.18353718999834684,
+        "hw-falls-orchid": 0.11216940565216002,
+        "pb-goldwind-trade": 0.061858128117,
+        "pb-goldwind-collectible": 0.029661054000000003,
+        "pb-goldwind-treasure": 0.0029982000000000003,
+        "hw-wasp-foil": 0.0005462157534246577,
+        "hw-amberwing-bow": 0.0005462157534246577,
+        "pb-pollen-hood": 0.0006262733499377335,
+        "pb-goldwind-bow": 0.0006088768679950188,
+        "pb-goldwind-quiver": 0.0008872205790784558,
+        "pb-meadow-trousers": 0.0007306522415940226,
+        "pb-dawnheart-bell": 0.0001
+      }
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-goldwind.12",
+      "odds": {
+        "hw-moss-crown": 0.0005,
+        "hw-gate-lantern": 0.0001,
+        "pb-goldwind-material": 0.18353718999834684,
+        "hw-falls-orchid": 0.11216940565216002,
+        "pb-goldwind-trade": 0.061858128117,
+        "pb-goldwind-collectible": 0.029661054000000003,
+        "pb-goldwind-treasure": 0.0029982000000000003,
+        "hw-wasp-foil": 0.0005462157534246577,
+        "hw-amberwing-bow": 0.0005462157534246577,
+        "pb-pollen-hood": 0.0006262733499377335,
+        "pb-goldwind-bow": 0.0006088768679950188,
+        "pb-goldwind-quiver": 0.0008872205790784558,
+        "pb-meadow-trousers": 0.0007306522415940226,
+        "pb-dawnheart-bell": 0.0001
+      }
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-pollen-gulper.12",
+      "odds": {
+        "pb-pollen-gulper-material": 0.17998243123506563,
+        "herb.bluebell": 0.1265501469621555,
+        "pb-pollen-gulper-trade": 0.0620343857657625,
+        "pb-pollen-gulper-collectible": 0.029745569775,
+        "pb-pollen-gulper-treasure": 0.0029985000000000003,
+        "weapon.tracker-sword": 0.00024023813396568312,
+        "weapon.acorn-bow": 0.00024023813396568312,
+        "weapon.leaf-staff": 0.00024023813396568312,
+        "hat.oak-guard": 0.00031943133512674413,
+        "hat.spore-sage": 0.00031943133512674413,
+        "hat.ranger-leaf": 0.00031943133512674413,
+        "ring.amber": 0.0005,
+        "pb-sunbell-helm": 0.000376016314492053,
+        "pb-petal-longsword": 0.0006092856947787896,
+        "pb-bloom-tome": 0.00045473517707880393,
+        "pb-meadow-coat": 0.0005173180427367082,
+        "pb-dawnheart-bell": 0.0001,
+        "pb-dagger": 0.0004545454545454546,
+        "pb-dagger-off": 0.0004545454545454546
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-oat.36",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-oat-material": 0.1634,
+        "wr-oat-trade": 0.060200000000000004,
+        "wr-oat-collectible": 0.03,
+        "wr-oat-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-oat-hat": 0.0008,
+        "wr-oat-quiver": 0.0008,
+        "wr-bell-scepter": 0.0006
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-oat.37",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-oat-material": 0.1634,
+        "wr-oat-trade": 0.060200000000000004,
+        "wr-oat-collectible": 0.03,
+        "wr-oat-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-oat-hat": 0.0008,
+        "wr-oat-quiver": 0.0008,
+        "wr-bell-scepter": 0.0006
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-oat.38",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-oat-material": 0.1634,
+        "wr-oat-trade": 0.060200000000000004,
+        "wr-oat-collectible": 0.03,
+        "wr-oat-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-oat-hat": 0.0008,
+        "wr-oat-quiver": 0.0008,
+        "wr-bell-scepter": 0.0006
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-silk.37",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-silk-material": 0.1634,
+        "wr-silk-trade": 0.060200000000000004,
+        "wr-silk-collectible": 0.03,
+        "wr-silk-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-kite-hood": 0.0008,
+        "wr-wind-mask": 0.0008,
+        "wr-trousers-warrior": 0.00028,
+        "wr-trousers-mage": 0.00028,
+        "wr-trousers-archer": 0.00028,
+        "wr-trousers-assassin": 0.00028,
+        "wr-trousers-cleric": 0.00028
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-silk.38",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-silk-material": 0.1634,
+        "wr-silk-trade": 0.060200000000000004,
+        "wr-silk-collectible": 0.03,
+        "wr-silk-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-kite-hood": 0.0008,
+        "wr-wind-mask": 0.0008,
+        "wr-trousers-warrior": 0.00028,
+        "wr-trousers-mage": 0.00028,
+        "wr-trousers-archer": 0.00028,
+        "wr-trousers-assassin": 0.00028,
+        "wr-trousers-cleric": 0.00028
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-silk.39",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-silk-material": 0.1634,
+        "wr-silk-trade": 0.060200000000000004,
+        "wr-silk-collectible": 0.03,
+        "wr-silk-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-kite-hood": 0.0008,
+        "wr-wind-mask": 0.0008,
+        "wr-trousers-warrior": 0.00028,
+        "wr-trousers-mage": 0.00028,
+        "wr-trousers-archer": 0.00028,
+        "wr-trousers-assassin": 0.00028,
+        "wr-trousers-cleric": 0.00028
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-crab.38",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-crab-material": 0.1634,
+        "wr-crab-trade": 0.060200000000000004,
+        "wr-crab-collectible": 0.03,
+        "wr-crab-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-needle-sword": 0.0006,
+        "wr-compass-shield": 0.0008,
+        "wind-compass-dagger": 0.0006,
+        "wind-compass-dagger-off": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-crab.39",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-crab-material": 0.1634,
+        "wr-crab-trade": 0.060200000000000004,
+        "wr-crab-collectible": 0.03,
+        "wr-crab-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-needle-sword": 0.0006,
+        "wr-compass-shield": 0.0008,
+        "wind-compass-dagger": 0.0006,
+        "wind-compass-dagger-off": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-crab.40",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-crab-material": 0.1634,
+        "wr-crab-trade": 0.060200000000000004,
+        "wr-crab-collectible": 0.03,
+        "wr-crab-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-needle-sword": 0.0006,
+        "wr-compass-shield": 0.0008,
+        "wind-compass-dagger": 0.0006,
+        "wind-compass-dagger-off": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-whale.39",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-whale-material": 0.1634,
+        "wr-whale-trade": 0.060200000000000004,
+        "wr-whale-collectible": 0.03,
+        "wr-whale-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-fin-staff": 0.0006,
+        "wr-atlas": 0.0008,
+        "wr-hymnal": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-whale.40",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-whale-material": 0.1634,
+        "wr-whale-trade": 0.060200000000000004,
+        "wr-whale-collectible": 0.03,
+        "wr-whale-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-fin-staff": 0.0006,
+        "wr-atlas": 0.0008,
+        "wr-hymnal": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-whale.41",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-whale-material": 0.1634,
+        "wr-whale-trade": 0.060200000000000004,
+        "wr-whale-collectible": 0.03,
+        "wr-whale-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-fin-staff": 0.0006,
+        "wr-atlas": 0.0008,
+        "wr-hymnal": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-ram.40",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-ram-material": 0.1634,
+        "wr-ram-trade": 0.060200000000000004,
+        "wr-ram-collectible": 0.03,
+        "wr-ram-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-ram-helm": 0.0008,
+        "wr-horn-bow": 0.0006,
+        "wr-choral-cap": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-ram.41",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-ram-material": 0.1634,
+        "wr-ram-trade": 0.060200000000000004,
+        "wr-ram-collectible": 0.03,
+        "wr-ram-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-ram-helm": 0.0008,
+        "wr-horn-bow": 0.0006,
+        "wr-choral-cap": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-ram.42",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-ram-material": 0.1634,
+        "wr-ram-trade": 0.060200000000000004,
+        "wr-ram-collectible": 0.03,
+        "wr-ram-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "wr-ram-helm": 0.0008,
+        "wr-horn-bow": 0.0006,
+        "wr-choral-cap": 0.0008
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-wyrm.40",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-wyrm-material": 0.1634,
+        "wr-wyrm-trade": 0.060200000000000004,
+        "wr-wyrm-collectible": 0.03,
+        "wr-wyrm-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-needle-sword": 0.0002,
+        "wr-fin-staff": 0.0002,
+        "wr-horn-bow": 0.0002,
+        "wind-compass-dagger": 0.0002,
+        "wr-bell-scepter": 0.0002,
+        "wr-jacket-warrior": 0.00028,
+        "wr-jacket-mage": 0.00028,
+        "wr-jacket-archer": 0.00028,
+        "wr-jacket-assassin": 0.00028,
+        "wr-jacket-cleric": 0.00028
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-wyrm.41",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-wyrm-material": 0.1634,
+        "wr-wyrm-trade": 0.060200000000000004,
+        "wr-wyrm-collectible": 0.03,
+        "wr-wyrm-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-needle-sword": 0.0002,
+        "wr-fin-staff": 0.0002,
+        "wr-horn-bow": 0.0002,
+        "wind-compass-dagger": 0.0002,
+        "wr-bell-scepter": 0.0002,
+        "wr-jacket-warrior": 0.00028,
+        "wr-jacket-mage": 0.00028,
+        "wr-jacket-archer": 0.00028,
+        "wr-jacket-assassin": 0.00028,
+        "wr-jacket-cleric": 0.00028
+      }
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-wyrm.42",
+      "odds": {
+        "wr-pole-star": 0.0001,
+        "wr-wyrm-material": 0.1634,
+        "wr-wyrm-trade": 0.060200000000000004,
+        "wr-wyrm-collectible": 0.03,
+        "wr-wyrm-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "wr-needle-sword": 0.0002,
+        "wr-fin-staff": 0.0002,
+        "wr-horn-bow": 0.0002,
+        "wind-compass-dagger": 0.0002,
+        "wr-bell-scepter": 0.0002,
+        "wr-jacket-warrior": 0.00028,
+        "wr-jacket-mage": 0.00028,
+        "wr-jacket-archer": 0.00028,
+        "wr-jacket-assassin": 0.00028,
+        "wr-jacket-cleric": 0.00028
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-pine-snail.36",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-pine-snail-material": 0.1634,
+        "bp-pine-snail-trade": 0.060200000000000004,
+        "bp-pine-snail-collectible": 0.03,
+        "bp-pine-snail-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "bp-mage-0": 0.0008,
+        "bp-cleric-0": 0.0008,
+        "bp-cleric-3": 0.0006
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-pine-snail.37",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-pine-snail-material": 0.1634,
+        "bp-pine-snail-trade": 0.060200000000000004,
+        "bp-pine-snail-collectible": 0.03,
+        "bp-pine-snail-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "bp-mage-0": 0.0008,
+        "bp-cleric-0": 0.0008,
+        "bp-cleric-3": 0.0006
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-crest-pecker.37",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-crest-pecker-material": 0.1634,
+        "bp-crest-pecker-trade": 0.060200000000000004,
+        "bp-crest-pecker-collectible": 0.03,
+        "bp-crest-pecker-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "bp-archer-0": 0.0008,
+        "bp-archer-3": 0.0006,
+        "bp-archer-4": 0.0008
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-crest-pecker.38",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-crest-pecker-material": 0.1634,
+        "bp-crest-pecker-trade": 0.060200000000000004,
+        "bp-crest-pecker-collectible": 0.03,
+        "bp-crest-pecker-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "bp-archer-0": 0.0008,
+        "bp-archer-3": 0.0006,
+        "bp-archer-4": 0.0008
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-needle-fin.38",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-needle-fin-material": 0.1634,
+        "bp-needle-fin-trade": 0.060200000000000004,
+        "bp-needle-fin-collectible": 0.03,
+        "bp-needle-fin-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "bp-assassin-3": 0.0006,
+        "bp-assassin-4": 0.0008
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-needle-fin.39",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-needle-fin-material": 0.1634,
+        "bp-needle-fin-trade": 0.060200000000000004,
+        "bp-needle-fin-collectible": 0.03,
+        "bp-needle-fin-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "bp-assassin-3": 0.0006,
+        "bp-assassin-4": 0.0008
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-resin-spider.39",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-resin-spider-material": 0.1634,
+        "bp-resin-spider-trade": 0.060200000000000004,
+        "bp-resin-spider-collectible": 0.03,
+        "bp-resin-spider-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "bp-warrior-2": 0.00028,
+        "bp-mage-2": 0.00028,
+        "bp-mage-3": 0.0006,
+        "bp-mage-4": 0.0008,
+        "bp-archer-2": 0.00028,
+        "bp-assassin-0": 0.0008,
+        "bp-assassin-2": 0.00028,
+        "bp-cleric-2": 0.00028
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-resin-spider.40",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-resin-spider-material": 0.1634,
+        "bp-resin-spider-trade": 0.060200000000000004,
+        "bp-resin-spider-collectible": 0.03,
+        "bp-resin-spider-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "bp-warrior-2": 0.00028,
+        "bp-mage-2": 0.00028,
+        "bp-mage-3": 0.0006,
+        "bp-mage-4": 0.0008,
+        "bp-archer-2": 0.00028,
+        "bp-assassin-0": 0.0008,
+        "bp-assassin-2": 0.00028,
+        "bp-cleric-2": 0.00028
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-bell-tortoise.40",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-bell-tortoise-material": 0.1634,
+        "bp-bell-tortoise-trade": 0.060200000000000004,
+        "bp-bell-tortoise-collectible": 0.03,
+        "bp-bell-tortoise-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "bp-warrior-0": 0.0008,
+        "bp-warrior-3": 0.0006,
+        "bp-warrior-4": 0.0008,
+        "bp-cleric-4": 0.0008
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-bell-tortoise.41",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-bell-tortoise-material": 0.1634,
+        "bp-bell-tortoise-trade": 0.060200000000000004,
+        "bp-bell-tortoise-collectible": 0.03,
+        "bp-bell-tortoise-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "bp-warrior-0": 0.0008,
+        "bp-warrior-3": 0.0006,
+        "bp-warrior-4": 0.0008,
+        "bp-cleric-4": 0.0008
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-bell-tortoise.42",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-bell-tortoise-material": 0.1634,
+        "bp-bell-tortoise-trade": 0.060200000000000004,
+        "bp-bell-tortoise-collectible": 0.03,
+        "bp-bell-tortoise-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "bp-warrior-0": 0.0008,
+        "bp-warrior-3": 0.0006,
+        "bp-warrior-4": 0.0008,
+        "bp-cleric-4": 0.0008
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-root-lynx.42",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-root-lynx-material": 0.1634,
+        "bp-root-lynx-trade": 0.060200000000000004,
+        "bp-root-lynx-collectible": 0.03,
+        "bp-root-lynx-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "bp-warrior-1": 0.00028,
+        "bp-warrior-3": 0.0002,
+        "bp-mage-1": 0.00028,
+        "bp-mage-3": 0.0002,
+        "bp-archer-1": 0.00028,
+        "bp-archer-3": 0.0002,
+        "bp-assassin-1": 0.00028,
+        "bp-assassin-3": 0.0002,
+        "bp-cleric-1": 0.00028,
+        "bp-cleric-3": 0.0002
+      }
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-root-lynx.43",
+      "odds": {
+        "bp-heart": 0.0001,
+        "bp-root-lynx-material": 0.1634,
+        "bp-root-lynx-trade": 0.060200000000000004,
+        "bp-root-lynx-collectible": 0.03,
+        "bp-root-lynx-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "bp-warrior-1": 0.00028,
+        "bp-warrior-3": 0.0002,
+        "bp-mage-1": 0.00028,
+        "bp-mage-3": 0.0002,
+        "bp-archer-1": 0.00028,
+        "bp-archer-3": 0.0002,
+        "bp-assassin-1": 0.00028,
+        "bp-assassin-3": 0.0002,
+        "bp-cleric-1": 0.00028,
+        "bp-cleric-3": 0.0002
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-seed.40",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-seed-material": 0.1634,
+        "pr-seed-trade": 0.060200000000000004,
+        "pr-seed-collectible": 0.03,
+        "pr-seed-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-0": 0.0012,
+        "pr-warrior-2": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-seed.41",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-seed-material": 0.1634,
+        "pr-seed-trade": 0.060200000000000004,
+        "pr-seed-collectible": 0.03,
+        "pr-seed-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-0": 0.0012,
+        "pr-warrior-2": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-seed.42",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-seed-material": 0.1634,
+        "pr-seed-trade": 0.060200000000000004,
+        "pr-seed-collectible": 0.03,
+        "pr-seed-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-0": 0.0012,
+        "pr-warrior-2": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-marten.41",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-marten-material": 0.1634,
+        "pr-marten-trade": 0.060200000000000004,
+        "pr-marten-collectible": 0.03,
+        "pr-marten-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-0": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-marten.42",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-marten-material": 0.1634,
+        "pr-marten-trade": 0.060200000000000004,
+        "pr-marten-collectible": 0.03,
+        "pr-marten-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-0": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-marten.43",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-marten-material": 0.1634,
+        "pr-marten-trade": 0.060200000000000004,
+        "pr-marten-collectible": 0.03,
+        "pr-marten-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-0": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-moth.43",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-moth-material": 0.1634,
+        "pr-moth-trade": 0.060200000000000004,
+        "pr-moth-collectible": 0.03,
+        "pr-moth-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-2": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-moth.44",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-moth-material": 0.1634,
+        "pr-moth-trade": 0.060200000000000004,
+        "pr-moth-collectible": 0.03,
+        "pr-moth-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-2": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-moth.45",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-moth-material": 0.1634,
+        "pr-moth-trade": 0.060200000000000004,
+        "pr-moth-collectible": 0.03,
+        "pr-moth-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-2": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-snail.44",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-snail-material": 0.1634,
+        "pr-snail-trade": 0.060200000000000004,
+        "pr-snail-collectible": 0.03,
+        "pr-snail-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-4": 0.0012,
+        "pr-warrior-2": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-snail.45",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-snail-material": 0.1634,
+        "pr-snail-trade": 0.060200000000000004,
+        "pr-snail-collectible": 0.03,
+        "pr-snail-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-4": 0.0012,
+        "pr-warrior-2": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-snail.46",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-snail-material": 0.1634,
+        "pr-snail-trade": 0.060200000000000004,
+        "pr-snail-collectible": 0.03,
+        "pr-snail-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-4": 0.0012,
+        "pr-warrior-2": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-jackal.46",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-jackal-material": 0.1634,
+        "pr-jackal-trade": 0.060200000000000004,
+        "pr-jackal-collectible": 0.03,
+        "pr-jackal-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-3": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-jackal.47",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-jackal-material": 0.1634,
+        "pr-jackal-trade": 0.060200000000000004,
+        "pr-jackal-collectible": 0.03,
+        "pr-jackal-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-3": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-jackal.48",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-jackal-material": 0.1634,
+        "pr-jackal-trade": 0.060200000000000004,
+        "pr-jackal-collectible": 0.03,
+        "pr-jackal-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "pr-warrior-3": 0.0012,
+        "pr-warrior-1": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-stump.47",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-stump-material": 0.1634,
+        "pr-stump-trade": 0.060200000000000004,
+        "pr-stump-collectible": 0.03,
+        "pr-stump-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-3": 0.0012,
+        "pr-warrior-4": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-stump.48",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-stump-material": 0.1634,
+        "pr-stump-trade": 0.060200000000000004,
+        "pr-stump-collectible": 0.03,
+        "pr-stump-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-3": 0.0012,
+        "pr-warrior-4": 0.0012
+      }
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-stump.49",
+      "odds": {
+        "pr-nine-season-pendant": 0.0001,
+        "pr-stump-material": 0.1634,
+        "pr-stump-trade": 0.060200000000000004,
+        "pr-stump-collectible": 0.03,
+        "pr-stump-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "pr-warrior-3": 0.0012,
+        "pr-warrior-4": 0.0012
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-ember-thief.38",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-ember-thief-material": 0.1634,
+        "mm-ember-thief-trade": 0.060200000000000004,
+        "mm-ember-thief-collectible": 0.03,
+        "mm-ember-thief-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-ember-thief.39",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-ember-thief-material": 0.1634,
+        "mm-ember-thief-trade": 0.060200000000000004,
+        "mm-ember-thief-collectible": 0.03,
+        "mm-ember-thief-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-lotus.39",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-moon-lotus-material": 0.1634,
+        "mm-moon-lotus-trade": 0.060200000000000004,
+        "mm-moon-lotus-collectible": 0.03,
+        "mm-moon-lotus-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-lotus.40",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-moon-lotus-material": 0.1634,
+        "mm-moon-lotus-trade": 0.060200000000000004,
+        "mm-moon-lotus-collectible": 0.03,
+        "mm-moon-lotus-treasure": 0.003,
+        "hw-falls-orchid": 0.129
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-twin-tide.40",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-twin-tide-material": 0.1634,
+        "mm-twin-tide-trade": 0.060200000000000004,
+        "mm-twin-tide-collectible": 0.03,
+        "mm-twin-tide-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-twin-tide.41",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-twin-tide-material": 0.1634,
+        "mm-twin-tide-trade": 0.060200000000000004,
+        "mm-twin-tide-collectible": 0.03,
+        "mm-twin-tide-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-twin-tide.42",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-twin-tide-material": 0.1634,
+        "mm-twin-tide-trade": 0.060200000000000004,
+        "mm-twin-tide-collectible": 0.03,
+        "mm-twin-tide-treasure": 0.003,
+        "hw-starbloom": 0.129
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-sewn-smile.41",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-sewn-smile-material": 0.1634,
+        "mm-sewn-smile-trade": 0.060200000000000004,
+        "mm-sewn-smile-collectible": 0.03,
+        "mm-sewn-smile-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "mm-eclipse-warrior-2": 0.00024,
+        "mm-eclipse-mage-1": 0.00024,
+        "mm-eclipse-archer-0": 0.0003,
+        "mm-eclipse-archer-1": 0.00024,
+        "mm-eclipse-archer-4": 0.0003,
+        "mm-eclipse-assassin-0": 0.0003,
+        "mm-eclipse-assassin-2": 0.00024,
+        "mm-eclipse-assassin-4": 0.0003,
+        "mm-eclipse-cleric-1": 0.00024
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-sewn-smile.42",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-sewn-smile-material": 0.1634,
+        "mm-sewn-smile-trade": 0.060200000000000004,
+        "mm-sewn-smile-collectible": 0.03,
+        "mm-sewn-smile-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "mm-eclipse-warrior-2": 0.00024,
+        "mm-eclipse-mage-1": 0.00024,
+        "mm-eclipse-archer-0": 0.0003,
+        "mm-eclipse-archer-1": 0.00024,
+        "mm-eclipse-archer-4": 0.0003,
+        "mm-eclipse-assassin-0": 0.0003,
+        "mm-eclipse-assassin-2": 0.00024,
+        "mm-eclipse-assassin-4": 0.0003,
+        "mm-eclipse-cleric-1": 0.00024
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-sewn-smile.43",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-sewn-smile-material": 0.1634,
+        "mm-sewn-smile-trade": 0.060200000000000004,
+        "mm-sewn-smile-collectible": 0.03,
+        "mm-sewn-smile-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "mm-eclipse-warrior-2": 0.00024,
+        "mm-eclipse-mage-1": 0.00024,
+        "mm-eclipse-archer-0": 0.0003,
+        "mm-eclipse-archer-1": 0.00024,
+        "mm-eclipse-archer-4": 0.0003,
+        "mm-eclipse-assassin-0": 0.0003,
+        "mm-eclipse-assassin-2": 0.00024,
+        "mm-eclipse-assassin-4": 0.0003,
+        "mm-eclipse-cleric-1": 0.00024
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-harp.43",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-moon-harp-material": 0.1634,
+        "mm-moon-harp-trade": 0.060200000000000004,
+        "mm-moon-harp-collectible": 0.03,
+        "mm-moon-harp-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "mm-eclipse-mage-0": 0.0003,
+        "mm-eclipse-mage-2": 0.00024,
+        "mm-eclipse-mage-3": 0.00036,
+        "mm-eclipse-mage-4": 0.0003,
+        "mm-eclipse-cleric-0": 0.0003,
+        "mm-eclipse-cleric-2": 0.00024,
+        "mm-eclipse-cleric-3": 0.00036,
+        "mm-eclipse-cleric-4": 0.0003
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-harp.44",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-moon-harp-material": 0.1634,
+        "mm-moon-harp-trade": 0.060200000000000004,
+        "mm-moon-harp-collectible": 0.03,
+        "mm-moon-harp-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "mm-eclipse-mage-0": 0.0003,
+        "mm-eclipse-mage-2": 0.00024,
+        "mm-eclipse-mage-3": 0.00036,
+        "mm-eclipse-mage-4": 0.0003,
+        "mm-eclipse-cleric-0": 0.0003,
+        "mm-eclipse-cleric-2": 0.00024,
+        "mm-eclipse-cleric-3": 0.00036,
+        "mm-eclipse-cleric-4": 0.0003
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-harp.45",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-moon-harp-material": 0.1634,
+        "mm-moon-harp-trade": 0.060200000000000004,
+        "mm-moon-harp-collectible": 0.03,
+        "mm-moon-harp-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "mm-eclipse-mage-0": 0.0003,
+        "mm-eclipse-mage-2": 0.00024,
+        "mm-eclipse-mage-3": 0.00036,
+        "mm-eclipse-mage-4": 0.0003,
+        "mm-eclipse-cleric-0": 0.0003,
+        "mm-eclipse-cleric-2": 0.00024,
+        "mm-eclipse-cleric-3": 0.00036,
+        "mm-eclipse-cleric-4": 0.0003
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-light-maw.44",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-light-maw-material": 0.1634,
+        "mm-light-maw-trade": 0.060200000000000004,
+        "mm-light-maw-collectible": 0.03,
+        "mm-light-maw-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "mm-eclipse-warrior-0": 0.0003,
+        "mm-eclipse-warrior-1": 0.00024,
+        "mm-eclipse-warrior-3": 0.00036,
+        "mm-eclipse-warrior-4": 0.0003,
+        "mm-eclipse-archer-2": 0.00024,
+        "mm-eclipse-archer-3": 0.00036,
+        "mm-eclipse-assassin-1": 0.00024,
+        "mm-eclipse-assassin-3": 0.00036
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-light-maw.45",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-light-maw-material": 0.1634,
+        "mm-light-maw-trade": 0.060200000000000004,
+        "mm-light-maw-collectible": 0.03,
+        "mm-light-maw-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "mm-eclipse-warrior-0": 0.0003,
+        "mm-eclipse-warrior-1": 0.00024,
+        "mm-eclipse-warrior-3": 0.00036,
+        "mm-eclipse-warrior-4": 0.0003,
+        "mm-eclipse-archer-2": 0.00024,
+        "mm-eclipse-archer-3": 0.00036,
+        "mm-eclipse-assassin-1": 0.00024,
+        "mm-eclipse-assassin-3": 0.00036
+      }
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-light-maw.46",
+      "odds": {
+        "mm-lunar-mirror": 0.0001,
+        "mm-light-maw-material": 0.1634,
+        "mm-light-maw-trade": 0.060200000000000004,
+        "mm-light-maw-collectible": 0.03,
+        "mm-light-maw-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "mm-eclipse-warrior-0": 0.0003,
+        "mm-eclipse-warrior-1": 0.00024,
+        "mm-eclipse-warrior-3": 0.00036,
+        "mm-eclipse-warrior-4": 0.0003,
+        "mm-eclipse-archer-2": 0.00024,
+        "mm-eclipse-archer-3": 0.00036,
+        "mm-eclipse-assassin-1": 0.00024,
+        "mm-eclipse-assassin-3": 0.00036
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-pennant.39",
+      "odds": {
+        "tp-pennant-material": 0.1634,
+        "tp-pennant-trade": 0.060200000000000004,
+        "tp-pennant-collectible": 0.03,
+        "tp-pennant-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "tp-stormseal-assassin-0": 0.0003,
+        "tp-stormseal-assassin-1": 0.00024,
+        "tp-stormseal-assassin-2": 0.00024
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-pennant.40",
+      "odds": {
+        "tp-pennant-material": 0.1634,
+        "tp-pennant-trade": 0.060200000000000004,
+        "tp-pennant-collectible": 0.03,
+        "tp-pennant-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "tp-stormseal-assassin-0": 0.0003,
+        "tp-stormseal-assassin-1": 0.00024,
+        "tp-stormseal-assassin-2": 0.00024
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-sheaf.40",
+      "odds": {
+        "tp-sheaf-material": 0.1634,
+        "tp-sheaf-trade": 0.060200000000000004,
+        "tp-sheaf-collectible": 0.03,
+        "tp-sheaf-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "tp-stormseal-archer-0": 0.0003,
+        "tp-stormseal-archer-1": 0.00024,
+        "tp-stormseal-archer-4": 0.0003
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-sheaf.41",
+      "odds": {
+        "tp-sheaf-material": 0.1634,
+        "tp-sheaf-trade": 0.060200000000000004,
+        "tp-sheaf-collectible": 0.03,
+        "tp-sheaf-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "tp-stormseal-archer-0": 0.0003,
+        "tp-stormseal-archer-1": 0.00024,
+        "tp-stormseal-archer-4": 0.0003
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-sheaf.42",
+      "odds": {
+        "tp-sheaf-material": 0.1634,
+        "tp-sheaf-trade": 0.060200000000000004,
+        "tp-sheaf-collectible": 0.03,
+        "tp-sheaf-treasure": 0.003,
+        "hw-falls-orchid": 0.129,
+        "tp-stormseal-archer-0": 0.0003,
+        "tp-stormseal-archer-1": 0.00024,
+        "tp-stormseal-archer-4": 0.0003
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-coil.41",
+      "odds": {
+        "tp-coil-material": 0.2064,
+        "hw-falls-orchid": 0.129,
+        "tp-coil-trade": 0.060200000000000004,
+        "tp-coil-collectible": 0.03,
+        "tp-coil-treasure": 0.003
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-coil.42",
+      "odds": {
+        "tp-coil-material": 0.2064,
+        "hw-falls-orchid": 0.129,
+        "tp-coil-trade": 0.060200000000000004,
+        "tp-coil-collectible": 0.03,
+        "tp-coil-treasure": 0.003
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-coil.43",
+      "odds": {
+        "tp-coil-material": 0.2064,
+        "hw-falls-orchid": 0.129,
+        "tp-coil-trade": 0.060200000000000004,
+        "tp-coil-collectible": 0.03,
+        "tp-coil-treasure": 0.003
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-jaw.43",
+      "odds": {
+        "tp-jaw-material": 0.20209999999999997,
+        "hw-starbloom": 0.129,
+        "tp-jaw-trade": 0.060200000000000004,
+        "tp-jaw-collectible": 0.03,
+        "tp-jaw-treasure": 0.003,
+        "tp-stormseal-archer-2": 0.00024
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-jaw.44",
+      "odds": {
+        "tp-jaw-material": 0.20209999999999997,
+        "hw-starbloom": 0.129,
+        "tp-jaw-trade": 0.060200000000000004,
+        "tp-jaw-collectible": 0.03,
+        "tp-jaw-treasure": 0.003,
+        "tp-stormseal-archer-2": 0.00024
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-jaw.45",
+      "odds": {
+        "tp-jaw-material": 0.20209999999999997,
+        "hw-starbloom": 0.129,
+        "tp-jaw-trade": 0.060200000000000004,
+        "tp-jaw-collectible": 0.03,
+        "tp-jaw-treasure": 0.003,
+        "tp-stormseal-archer-2": 0.00024
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-wraith.45",
+      "odds": {
+        "tp-wraith-material": 0.1634,
+        "tp-wraith-trade": 0.060200000000000004,
+        "tp-wraith-collectible": 0.03,
+        "tp-wraith-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "tp-stormseal-archer-3": 0.00036,
+        "tp-stormseal-assassin-3": 0.00036
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-wraith.46",
+      "odds": {
+        "tp-wraith-material": 0.1634,
+        "tp-wraith-trade": 0.060200000000000004,
+        "tp-wraith-collectible": 0.03,
+        "tp-wraith-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "tp-stormseal-archer-3": 0.00036,
+        "tp-stormseal-assassin-3": 0.00036
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-wraith.47",
+      "odds": {
+        "tp-wraith-material": 0.1634,
+        "tp-wraith-trade": 0.060200000000000004,
+        "tp-wraith-collectible": 0.03,
+        "tp-wraith-treasure": 0.003,
+        "hw-starbloom": 0.129,
+        "tp-stormseal-archer-3": 0.00036,
+        "tp-stormseal-assassin-3": 0.00036
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-arch.46",
+      "odds": {
+        "tp-storm-medallion": 0.0001,
+        "hw-falls-orchid": 0.129,
+        "tp-arch-material": 0.20209999999999997,
+        "tp-arch-trade": 0.060200000000000004,
+        "tp-arch-collectible": 0.03,
+        "tp-arch-treasure": 0.003,
+        "tp-stormseal-assassin-4": 0.0003
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-arch.47",
+      "odds": {
+        "tp-storm-medallion": 0.0001,
+        "hw-falls-orchid": 0.129,
+        "tp-arch-material": 0.20209999999999997,
+        "tp-arch-trade": 0.060200000000000004,
+        "tp-arch-collectible": 0.03,
+        "tp-arch-treasure": 0.003,
+        "tp-stormseal-assassin-4": 0.0003
+      }
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-arch.48",
+      "odds": {
+        "tp-storm-medallion": 0.0001,
+        "hw-falls-orchid": 0.129,
+        "tp-arch-material": 0.20209999999999997,
+        "tp-arch-trade": 0.060200000000000004,
+        "tp-arch-collectible": 0.03,
+        "tp-arch-treasure": 0.003,
+        "tp-stormseal-assassin-4": 0.0003
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-turn.36",
+      "odds": {
+        "iq-loot-0": 0.1892,
+        "iq-loot-6": 0.16770000000000002,
+        "iq-loot-12": 0.03,
+        "iq-warrior-2": 0.0007
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-turn.37",
+      "odds": {
+        "iq-loot-0": 0.1892,
+        "iq-loot-6": 0.16770000000000002,
+        "iq-loot-12": 0.03,
+        "iq-warrior-2": 0.0007
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-cart.37",
+      "odds": {
+        "iq-loot-1": 0.1892,
+        "iq-loot-7": 0.16770000000000002,
+        "iq-loot-12": 0.03,
+        "iq-warrior-0": 0.0008,
+        "iq-cleric-2": 0.0007
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-cart.38",
+      "odds": {
+        "iq-loot-1": 0.1892,
+        "iq-loot-7": 0.16770000000000002,
+        "iq-loot-12": 0.03,
+        "iq-warrior-0": 0.0008,
+        "iq-cleric-2": 0.0007
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-cart.39",
+      "odds": {
+        "iq-loot-1": 0.1892,
+        "iq-loot-7": 0.16770000000000002,
+        "iq-loot-12": 0.03,
+        "iq-warrior-0": 0.0008,
+        "iq-cleric-2": 0.0007
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-hook.38",
+      "odds": {
+        "iq-loot-2": 0.1892,
+        "iq-loot-8": 0.16770000000000002,
+        "iq-loot-13": 0.03,
+        "iq-cleric-0": 0.0008,
+        "iq-cleric-4": 0.0008
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-hook.39",
+      "odds": {
+        "iq-loot-2": 0.1892,
+        "iq-loot-8": 0.16770000000000002,
+        "iq-loot-13": 0.03,
+        "iq-cleric-0": 0.0008,
+        "iq-cleric-4": 0.0008
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-hook.40",
+      "odds": {
+        "iq-loot-2": 0.1892,
+        "iq-loot-8": 0.16770000000000002,
+        "iq-loot-13": 0.03,
+        "iq-cleric-0": 0.0008,
+        "iq-cleric-4": 0.0008
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-bloom.39",
+      "odds": {
+        "iq-loot-3": 0.1892,
+        "iq-loot-9": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-cleric-1": 0.0005,
+        "iq-cleric-3": 0.0006
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-bloom.40",
+      "odds": {
+        "iq-loot-3": 0.1892,
+        "iq-loot-9": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-cleric-1": 0.0005,
+        "iq-cleric-3": 0.0006
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-bloom.41",
+      "odds": {
+        "iq-loot-3": 0.1892,
+        "iq-loot-9": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-cleric-1": 0.0005,
+        "iq-cleric-3": 0.0006
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-blade.40",
+      "odds": {
+        "iq-loot-4": 0.1892,
+        "iq-loot-10": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-warrior-3": 0.0006
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-blade.41",
+      "odds": {
+        "iq-loot-4": 0.1892,
+        "iq-loot-10": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-warrior-3": 0.0006
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-blade.42",
+      "odds": {
+        "iq-loot-4": 0.1892,
+        "iq-loot-10": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-warrior-3": 0.0006
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-blade.43",
+      "odds": {
+        "iq-loot-4": 0.1892,
+        "iq-loot-10": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-warrior-3": 0.0006
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-spiral.42",
+      "odds": {
+        "iq-loot-5": 0.1892,
+        "iq-loot-11": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-loot-15": 0.0001,
+        "iq-warrior-1": 0.0005,
+        "iq-warrior-4": 0.0008
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-spiral.43",
+      "odds": {
+        "iq-loot-5": 0.1892,
+        "iq-loot-11": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-loot-15": 0.0001,
+        "iq-warrior-1": 0.0005,
+        "iq-warrior-4": 0.0008
+      }
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-spiral.44",
+      "odds": {
+        "iq-loot-5": 0.1892,
+        "iq-loot-11": 0.16770000000000002,
+        "iq-loot-14": 0.03,
+        "iq-loot-15": 0.0001,
+        "iq-warrior-1": 0.0005,
+        "iq-warrior-4": 0.0008
+      }
+    }
+  ]
+}
