@@ -16,7 +16,7 @@
 
 [ภาพรับเควส](evidence/01-offer.png) · [ภาพฝึกหุ่นสำเร็จ](evidence/02-dummy-confirmed.png) · [ภาพพร้อมส่ง](evidence/03-ready.png) · [ภาพส่งเสร็จ](evidence/04-completed.png) · [รายงานเวลา](evidence/report.json)
 
-ตรวจรวมชุดกิลด์/คลังเรนล่าสุดที่ `c39ce5777` แล้ว เทสต์เฉพาะงาน/ถดถอยที่เกี่ยวข้อง 52/52, typecheck ทั้งสาม workspace, Vite build bundle และกระดาน 1454 งานผ่าน (build อ่าน public เดิมแบบ read-only, copyPublicDir:false จึงเป็นการตรวจ bundle ในเครื่อง) รอหัวหน้า Claude ตรวจและรวมโค้ดตาม AGENTS.md ก่อนเข้าคิวอัปเดตออนไลน์
+ตรวจรวมชุดกิลด์/คลังเรนล่าสุดที่ `c39ce5777` แล้ว เทสต์เฉพาะงาน/ถดถอยที่เกี่ยวข้อง 52/52, typecheck ทั้งสาม workspace, Vite build bundle และกระดาน 1454 งานผ่าน (build อ่าน public เดิมแบบ read-only, copyPublicDir:false จึงเป็นการตรวจ bundle ในเครื่อง) ส่ง [PR #65](https://github.com/Blackwell-cc/MMORPG/pull/65) ให้หัวหน้า Claude ตรวจและรวมโค้ดตาม AGENTS.md ก่อนเข้าคิวอัปเดตออนไลน์
 
 ## วิธีทดสอบ
 
