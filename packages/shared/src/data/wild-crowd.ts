@@ -1946,7 +1946,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
   }),
   // (G6.95 รอบ 4) จัดฝูงแล้ว: จุดเดิม 104 จุดเป็น seeds · ทางครึ่งตะวันออกเติมมือ (tools/roads/frostglass-basin-01.json)
   "frostglass-basin-01": packedWild("frostglass-basin-01", {
-    band: [36, 41], entrance: "seabed-lamps", low: { x: 792, y: 2432 },
+    band: [42, 51], entrance: "seabed-lamps", low: { x: 792, y: 2432 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
     spotsPerMonster: 72,
     habitats: FROST_HABITATS, sites: FROST_SITES,
@@ -2032,6 +2032,7 @@ function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: rea
 }
 
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  if(mapId==="frostglass-basin-01")return fieldPopulation([...map.sites,...loose],false,"fg-");
   if(mapId==="spirit-wreck-01")return fieldPopulation([...map.sites,...loose],false,"sw-");
   if(mapId==="ironwhorl-quarry-01")return fieldPopulation([...map.sites,...loose],false,"iq-");
   if(mapId==="moon-mirror-01"||mapId==="thunder-plateau-01")return fieldPopulation([...map.sites,...loose],false,mapId==="moon-mirror-01"?"mm-":"tp-");

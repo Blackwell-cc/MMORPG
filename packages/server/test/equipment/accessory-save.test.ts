@@ -9,11 +9,11 @@ import { test } from "node:test";
 import { C2S } from "@upclass/shared";
 import { ACCESSORIES } from "@upclass/shared/data/accessories.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { HOLLOWWOOD_01, SPIRIT_WRECK } from "@upclass/shared/data/maps.ts";
+import { HOLLOWWOOD_01, SPIRIT_WRECK, FROSTGLASS_BASIN } from "@upclass/shared/data/maps.ts";
 import { rollAccessoryQuality, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { HOLLOWWOOD_OPEN, SPIRIT_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_HOLLOWWOOD, ROOM_SPIRIT } from "@upclass/shared/data/world.ts";
+import { HOLLOWWOOD_OPEN, SPIRIT_OPEN, FROST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { ROOM_HOLLOWWOOD, ROOM_SPIRIT, ROOM_FROST } from "@upclass/shared/data/world.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { createServer } from "../../src/app.ts";
@@ -182,6 +182,7 @@ test("G7.193 ตลาด: ตัวกรองใช้เกรดของ�
 for (const [place, map, roomName, typeId, itemTypeId, level, open] of [
   ["ป่าโพรงไม้", HOLLOWWOOD_01, ROOM_HOLLOWWOOD, "hollow.longwing-hornet.11", "acc-maple-fang", 15, HOLLOWWOOD_OPEN],
   ["สุสานเรือวิญญาณ", SPIRIT_WRECK, ROOM_SPIRIT, "hollow.sw-lamp.39", "acc-spirit-anchor", 45, SPIRIT_OPEN],
+  ["แอ่งเกลือเหมันต์", FROSTGLASS_BASIN, ROOM_FROST, "hollow.fg-spark.42", "acc-frost-salt", 45, FROST_OPEN],
 ] as const) test(`G7.193 ห้องจริง: มอน${place}ตกเครื่องประดับพร้อมเกรด เก็บและสวมได้`, { skip: !open }, async () => {
   const dir = mkdtempSync(path(tmpdir(), "accessory-room-"));
   const services = createDurableServices(path(dir, "room.sqlite"), { sqlite: { checkpointWorker: false } });
@@ -192,7 +193,7 @@ for (const [place, map, roomName, typeId, itemTypeId, level, open] of [
   try {
     // ลูกเต๋าค้างที่ช่วงของเครื่องประดับพอดี: หลังทุกแถวเดิมของแตนปีกยาว (0.8725…)
     const table = fieldDrops(map.id, MONSTER_TYPES[typeId]!);
-    const luck = table.filter((d) => d.selection === "exclusive").reduce((n, d) => n + d.chance, 0) + 0.00005;
+    const luck = table.filter((d) => d.selection === "exclusive").reduce((n, d) => n + d.chance, 0) + table.find(d=>d.itemTypeId===itemTypeId)!.chance/2;
     configureFieldRoom({ manualClock: { t: 1_000_000 }, random: () => luck, monsterPack: null });
     const room = await server.createRoom(roomName, {}) as unknown as FieldRoom;
     const a = await join(server, room, key, "Hunter");

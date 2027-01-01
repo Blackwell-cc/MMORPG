@@ -62,6 +62,8 @@ export const FOREST_HAND_FITS: Record<string,HandFit> = {
   "mm-eclipse-mage-3":{kind:"staff",grip:[98,167],jewel:[168,62],angle:-28,width:.90,length:1.31},
   "mm-eclipse-cleric-3":{kind:"staff",grip:[91,166],jewel:[190,61],angle:-45,width:.92,length:1.20},
   "mm-eclipse-archer-3":{kind:"bow",grip:[113,114],top:[211,38],bottom:[59,236],offset:60,clip:"M0 0H256V36L210 36L51 230L49 256H0Z"},
+  "fg-warrior-3":{kind:"sword",hilt:[116,402],angle:47,scale:.36},
+  "fg-warrior-4":{kind:"shield",size:166},
   "iq-warrior-3":{kind:"sword",hilt:[105,401],angle:44,scale:.36},
   "iq-warrior-4":{kind:"shield",size:166},
   "iq-cleric-4":{kind:"spellbook",angle:-6,width:103,height:111},
@@ -327,7 +329,7 @@ function fitHand(image:Image,fit:HandFit):Painters {
         c.save();
         c.translate(h.x,h.y);
         c.rotate((h.a+gripAngle)*rad);
-        if(fit===FOREST_HAND_FITS["iq-warrior-3"]||fit===FOREST_HAND_FITS["tp-stormseal-warrior-3"])c.scale(1.12,.84);
+        if(fit===FOREST_HAND_FITS["fg-warrior-3"]||fit===FOREST_HAND_FITS["iq-warrior-3"]||fit===FOREST_HAND_FITS["tp-stormseal-warrior-3"])c.scale(1.12,.84);
         c.rotate(fit.angle*rad);
         c.scale(fit.scale,fit.scale);
         c.drawImage(image,-fit.hilt[0],-fit.hilt[1]);
