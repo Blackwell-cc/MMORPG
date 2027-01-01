@@ -79,7 +79,7 @@ function status(){
   const boss=b?.state;
   return {home:DEW_HOME,player:p&&{hp:p.hp,x:p.x,y:p.y,level:p.level},
     boss:boss&&{hp:boss.hp,shield:boss.shield,x:boss.x,y:boss.y,mode:boss.mode,move:b.attack?.move.moveId},
-    engaged:b?.damageBy.size??0,next:field?.oak?.data.next};
+    engaged:b?.damageBy.size??0,next:field?.mini?.data.next};
 }
 
 const html=readFileSync(new URL("./guide.js",import.meta.url),"utf8");

@@ -1,4 +1,4 @@
-export const DEW_OPEN = process.env.UPCLASS_MEADOW_MINI === "1";
+export const DEW_OPEN = process.env.UPCLASS_MEADOW_MINI !== "0";
 export const DEW_ID = "meadow-dewdrop";
 export const DEW_NAME = "อัศวินใบบัว";
 export const DEW_HOME = { x: 5350, y: 3570 };

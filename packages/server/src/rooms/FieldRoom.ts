@@ -5,11 +5,11 @@ import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
-import { DEW_ID, rollDewLoot } from "@upclass/shared/data/dewdrop.ts";
+import { DEW_OPEN, DEW_ID, rollDewLoot } from "@upclass/shared/data/dewdrop.ts";
 import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
 import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { DAGGERS as D, KNIFE_THROW_RANGE, POISON_POOL, WIND_BLADE, SHADOW_REACH, SHADOW_SPLASH, KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, splitCut, stepFactor, critPoints, markBonus, poisonPercent, breathMp, breathDelay } from "@upclass/shared/data/assassin.ts";
@@ -552,7 +552,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if(this.state.mapId===WATCHTOWER.id){
       this.oak=this.cfg.watchtowerCalendar?.boar ? this.cfg.watchtowerCalendar : calendarFor(getServices(),false,false,true);
     }
-    if(this.state.mapId===MEADOW_01.id)this.oak=this.cfg.meadowMiniCalendar?.dewdrop ? this.cfg.meadowMiniCalendar : calendarFor(getServices());
+    if(this.state.mapId===MEADOW_01.id){
+      this.oak=calendarFor(getServices());
+      if(this.cfg.meadowMiniCalendar?.dewdrop)this.mini=this.cfg.meadowMiniCalendar;
+      else if(DEW_OPEN)this.mini=dewdropFor(getServices());
+    }
     if(QUEEN_OPEN && this.state.mapId===FOREST_STAIRS.id)this.oak=calendarFor(getServices(),false,true);
     if(this.state.mapId===HOLLOWWOOD_01.id)this.oak=calendarFor(getServices(),true);
     this.state.serverTime = this.now;
@@ -627,9 +631,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   /** (G6.106) ห้องนี้ใช้กติกาฝูงกลับมาพร้อมกัน */
   private oak?:OakCalendar;
+  private mini?:OakCalendar;
   private readonly bossAim=new BossAim();
-  private get bossHere(){
-    const m=this.oak && this.monsterBrains.get(this.oak.boss.type.typeId);
+  private bossHere(world?:OakCalendar){
+    const m=world && this.monsterBrains.get(world.boss.type.typeId);
     return m instanceof OakBrain ? m : undefined;
   }
   private packsReturnTogether = false;
@@ -683,6 +688,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.arrival.start(rt, this.now, this.cfg.arrivalGuardMs);
     this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
+    if(!existing && this.mini && (!this.mini.owner || this.mini.owner===this.roomId) && this.mini.data.next<=this.now){
+      client.send(S2C.oakNotice,"อัศวินใบบัว Lv.10 อยู่ซ้ายบนของประตูหมู่บ้าน คลิกที่ตัวบอสเมื่อต้องการสู้");
+    }
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
@@ -768,6 +776,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    */
   override async onDispose() {
     if(this.oak?.owner===this.roomId)delete this.oak.owner;
+    if(this.mini?.owner===this.roomId)delete this.mini.owner;
     this.chat?.detach();
     this.party?.detach();
     getPresence().standRoom(this.roomId);
@@ -1099,7 +1108,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   private targets(rt:PlayerRuntime) {
     const d=this.duels.get(rt);
-    if(!d) return this.bossAim.foes(this.monsterBrains,this.bossHere,rt.playerId);
+    if(!d) return this.bossAim.foes(this.monsterBrains,this.bossHere(this.oak),rt.playerId,this.bossHere(this.mini));
     const foe=this.duelist(d.rival.sid);
     const other=this.duelOf(d.rival.sid);
     if(!foe || foe.state.disconnected || rt.state.disconnected || !other || other.state!==d.state ||
@@ -1542,7 +1551,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const shot=msg.kind==="skill"&&rt.state.archerTrial?pathSkill(rt.state.archerPath,msg.skillId):undefined;
     if(Path.advanced(msg.skillId)&&(!shot||!msg.targetId||this.duels.get(rt)||!handsAllowCast(rt.state,rt.state.gear)))return;
     const actionId = this.newActionId();
-    this.bossAim.start(actionId,rt.playerId,rt.state,msg,this.bossHere,this.now);
+    this.bossAim.start(actionId,rt.playerId,rt.state,msg,this.bossHere(this.oak),this.now);
+    if(this.mini)this.bossAim.start(actionId,rt.playerId,rt.state,msg,this.bossHere(this.mini),this.now);
     const experimental = this.mage541Attack(rt, msg);
     const volley = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === VOLLEY.id;
     const pierce = rt.state.archerTrial && msg.kind === "skill" && msg.skillId === PIERCE.id;
@@ -2896,8 +2906,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
   private tickOak(world:OakCalendar){
-    world.tickPractice(this.now);
-    const bossId=world.boss.type.typeId, here=this.bossHere;
+    const respawning=world.dewdrop && world.data.next>0 && !world.data.visit;
+    world.tickHourly(this.now);
+    const bossId=world.boss.type.typeId, here=this.bossHere(world);
     this.bossAim.tick(this.now,here,id=>{
       const rt=this.runtimeByPlayerId(id);
       return !!rt && distance(rt.state,here!.home)<=BOSS_ARENA;
@@ -2921,6 +2932,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const boss=new OakBrain(this,world,v);
     this.monsterBrains.set(bossId,boss);
     this.state.monsters.set(bossId,boss.state);
+    if(world.dewdrop && !respawning)return;
     this.broadcast(S2C.oakNotice,world.dewdrop?"อัศวินใบบัวอยู่ทางซ้ายบนของประตูหมู่บ้าน คลิกที่ตัวบอสเพื่อเริ่มสู้":world.boar?"ราชันสี่เขี้ยวเตาเพลิงปรากฏที่ลานใบสนิม! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.queen?"ราชินีเคียวเมเปิลชาดปรากฏที่นาฬิกาแดด! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.guardian?"อสูรโพรงไม้บรรพกาลตื่นแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":"สไลม์ราชันรากโอ๊กปรากฏตัวแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้");
   }
 
@@ -2929,10 +2941,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    * ปาร์ตี้เดียวกัน เพื่อนกำลังสู้บอสตัวนั้น และทั้งคู่อยู่ในลานบอส · รักษาตัวเองและตอนประลองไม่นับ
    */
   protected countBossHeal(rt:PlayerRuntime,t:PlayerRuntime,amount:number){
-    const world=this.oak;
-    if(!world || rt===t || amount<=0)return;
-    const m=this.monsterBrains.get(world.boss.type.typeId);
-    if(!(m instanceof OakBrain) || this.now>=m.visit.ends)return;
+    if(rt===t || amount<=0)return;
+    this.creditBossHeal(this.bossHere(this.oak),rt,t,amount);
+    if(this.mini)this.creditBossHeal(this.bossHere(this.mini),rt,t,amount);
+  }
+  private creditBossHeal(m:OakBrain|undefined,rt:PlayerRuntime,t:PlayerRuntime,amount:number){
+    if(!m || this.now>=m.visit.ends)return;
     const party=this.party?.partyIdOf(rt.playerId);
     if(!party || party!==this.party?.partyIdOf(t.playerId))return;
     if(distance(rt.state,m.home)>BOSS_ARENA || distance(t.state,m.home)>BOSS_ARENA || this.duelOf(rt.sessionId) || this.duelOf(t.sessionId))return;
@@ -3264,6 +3278,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       try { this.flushBuffered(rt); this.updatePlayer(rt, dt); } catch (err) { this.stepFailed("player", err); }
     }
     if(this.oak)this.tickOak(this.oak);
+    if(this.mini)this.tickOak(this.mini);
     try { this.resolveDueHits(); } catch (err) { this.stepFailed("hits", err); }
     for (const m of this.monsterBrains.values()) {
       try { m.update(this, dt); } catch (err) { this.stepFailed("monster", err); }

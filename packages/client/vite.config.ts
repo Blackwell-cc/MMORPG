@@ -244,7 +244,7 @@ export default defineConfig({
     "process.env.UPCLASS_BELL_PINES": JSON.stringify(process.env.UPCLASS_BELL_PINES === "1" ? "1" : "0"),
     "process.env.UPCLASS_CRYSTAL_CAVERN": JSON.stringify(process.env.UPCLASS_CRYSTAL_CAVERN === "1" ? "1" : "0"),
     "process.env.UPCLASS_FOREST_QUEEN": JSON.stringify(process.env.UPCLASS_FOREST_QUEEN === "1" ? "1" : "0"),
-    "process.env.UPCLASS_MEADOW_MINI": JSON.stringify(process.env.UPCLASS_MEADOW_MINI === "1" ? "1" : "0"),
+    "process.env.UPCLASS_MEADOW_MINI": JSON.stringify(process.env.UPCLASS_MEADOW_MINI !== "0" ? "1" : "0"),
     "process.env.UPCLASS_WEST_FIELDS": JSON.stringify(process.env.UPCLASS_WEST_FIELDS === "1" ? "1" : "0"),
     "process.env.UPCLASS_CARAVAN_CAMP": JSON.stringify(process.env.UPCLASS_CARAVAN_CAMP === "1" ? "1" : "0"),
     "process.env.UPCLASS_WINDMILL": JSON.stringify(process.env.UPCLASS_WINDMILL === "1" ? "1" : "0"),

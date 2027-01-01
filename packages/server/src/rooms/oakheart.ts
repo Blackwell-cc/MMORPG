@@ -20,8 +20,8 @@ export const clearings = OAK_FIELD.homes;
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; visit?:Visit };
 export interface OakStore {
-  read(guardian?:boolean,queen?:boolean,boar?:boolean): Calendar | undefined;
-  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean):void;
+  read(guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -31,15 +31,17 @@ export class OakCalendar {
   data:Calendar;
   owner?:string;
   constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false) {
-    if(dewdrop && (store||boar||queen||guardian))throw Error("Dewdrop practice requires an isolated calendar");
+    if(dewdrop && (boar||queen||guardian))throw Error("Dewdrop requires its own calendar");
     if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
-    this.data=store?.read(guardian,queen,boar) ?? {next:0,rolls:0};
+    this.data=store?.read(guardian,queen,boar,dewdrop) ?? {next:0,rolls:0};
   }
   /** (G12.35) แถวของบอสตัวนี้ในทะเบียนกลาง data/field-bosses.ts */
   get boss():FieldBossDef{return this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
-  tickPractice(now:number){
+  // One visit per world, from first active room until defeat. Never reroll on a normal kill.
+  tickHourly(now:number){
     if(!this.dewdrop || this.data.visit || this.data.next>now)return;
     this.data.visit={id:randomUUID(),site:0,arrives:now,ends:Number.MAX_SAFE_INTEGER,engaged:false};
+    this.store?.write(this.data,false,false,false,true);
   }
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
@@ -55,7 +57,7 @@ export class OakCalendar {
       d.visit={id:randomUUID(),site:this.boss.homes.length>1?Math.floor(rng()*this.boss.homes.length):0,arrives,ends,engaged:false};
       this.owner=room;
     }
-    this.store?.write(d,this.guardian,this.queen,this.boar);
+    this.store?.write(d,this.guardian,this.queen,this.boar,this.dewdrop);
     return success;
   }
   engage(now:number){
@@ -63,14 +65,23 @@ export class OakCalendar {
     if(!visit || visit.engaged)return;
     visit.engaged=true;
     if(!this.dewdrop)visit.ends=now+(this.queen?QUEEN_SPAWN.combatSeconds*1000:480000);
-    this.store?.write(this.data,this.guardian,this.queen,this.boar);
+    this.store?.write(this.data,this.guardian,this.queen,this.boar,this.dewdrop);
   }
   finish(now:number){
     const next={next:now+(this.dewdrop?DEW_COMBAT.respawnMs:(this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute),rolls:0};
-    this.store?.write(next,this.guardian,this.queen,this.boar);
+    this.store?.write(next,this.guardian,this.queen,this.boar,this.dewdrop);
     this.data=next;
     delete this.owner;
   }
+}
+const dewWorlds=new WeakMap<object,OakCalendar>();
+export function dewdropFor(services:{oak?:OakStore;save:object}){
+  let world=dewWorlds.get(services.save);
+  if(!world){
+    world=new OakCalendar(services.oak,false,false,false,true);
+    dewWorlds.set(services.save,world);
+  }
+  return world;
 }
 const towerWorlds=new WeakMap<object,OakCalendar>();
 const stairsWorlds=new WeakMap<object,OakCalendar>();

@@ -7,7 +7,13 @@ import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts"
 import { createServer } from "../../src/app.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
-import { OakCalendar } from "../../src/rooms/oakheart.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join as path } from "node:path";
+import { createDurableServices } from "../../src/persistence/index.ts";
+import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
+import { DEW_OPEN } from "@upclass/shared/data/dewdrop.ts";
+import { calendarFor, dewdropFor, OakCalendar } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { join, makeRoom, newRequestId, sendAndWait, until } from "./helpers.ts";
 
@@ -72,7 +78,66 @@ test("Dewdrop • field combat, both patterns, bystander, reward and one hour co
     assert.equal(b.rewards.length,0);
     assert.ok([...room.state.drops.values()].some(v=>v.itemTypeId==="mat.slime-jelly"));
     assert.ok(cal.data.next-room.now>3599000);
-    cal.tickPractice(cal.data.next-1);assert.ok(!cal.data.visit);
-    cal.tickPractice(cal.data.next);assert.ok(cal.data.visit);
+    cal.tickHourly(cal.data.next-1);assert.ok(!cal.data.visit);
+    cal.tickHourly(cal.data.next);assert.ok(cal.data.visit);
   }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();}
+});
+
+test("Dewdrop • two bosses coexist in the real Meadow with independent targeting and cooldowns",{skip:!DEW_OPEN},async()=>{
+  const services=createMemoryServices();
+  const server=await bootFreePort(createServer(services));
+  try{
+    const {room,clock}=await makeRoom(server,{slimes:[],spawn:{x:DEW_HOME.x+90,y:DEW_HOME.y},
+      collision:compileCollision(MEADOW_01),monsterBreak:true});
+    const player=await join(server,room,"dew-coexist-test","Solo");
+    const cal=dewdropFor(services),main=calendarFor(services);
+    assert.equal(cal,dewdropFor(services));
+    assert.ok(main.defeat(clock.t,room.roomId,()=>0));
+    room.advance(60100);
+    const oak=room.monster(OAK_ID)!,mini=room.monster(DEW_ID)!;
+    assert.ok(oak.alive && mini.alive);
+    assert.notEqual(cal.data.visit?.id,main.data.visit?.id);
+    const majorId=main.data.visit!.id;
+    mini.state.hp=1;mini.state.shield=0;
+    await sendAndWait(room,player,C2S.attack,{requestId:newRequestId(),kind:"basic",aimX:DEW_HOME.x,aimY:DEW_HOME.y,targetId:DEW_ID});
+    room.advance(2100);
+    assert.equal(room.monster(DEW_ID),undefined);
+    assert.ok(cal.data.next>clock.t+3597000);
+    assert.ok(oak.alive && !oak.damageBy.size);
+    assert.equal(main.data.visit!.id,majorId);
+    main.finish(clock.t);
+    assert.notEqual(main.data.next,cal.data.next);
+  }finally{resetFieldRoomConfig();await server.cleanup();await server.shutdown();}
+});
+
+test("Dewdrop • SQLite restart, older world saves and exact one-hour boundary",async()=>{
+  const dir=mkdtempSync(path(tmpdir(),"dew-world-"));
+  const open=()=>createDurableServices(path(dir,"world.sqlite"),{sqlite:{checkpointWorker:false}});
+  let services=open();
+  try{
+    const now=1800000000000;
+    const oak=calendarFor(services);
+    oak.defeat(now,"east",()=>0);
+    const oldId=oak.data.visit!.id;
+    const mini=dewdropFor(services);
+    mini.tickHourly(now);
+    assert.ok(mini.data.visit);
+    mini.finish(now+12000);
+    oak.engage(now+60000);
+    const next=now+12000+3600000;
+    await services.save.close();services=open();
+    const restored=dewdropFor(services);
+    assert.equal(restored.data.next,next);
+    assert.equal(calendarFor(services).data.visit?.id,oldId);
+    restored.tickHourly(next-1);assert.equal(Boolean(restored.data.visit),false);
+    restored.tickHourly(next);
+    const id=restored.data.visit?.id;
+    assert.ok(id);
+    restored.tickHourly(next+3600000);
+    assert.equal(restored.data.visit?.id,id);
+    calendarFor(services).finish(next+1);
+    await services.save.close();services=open();
+    assert.equal(dewdropFor(services).data.visit?.id,id);
+    assert.equal(calendarFor(services).data.next,next+3600001);
+  }finally{await services.save.close();rmSync(dir,{recursive:true,force:true});}
 });

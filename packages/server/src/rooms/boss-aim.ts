@@ -15,7 +15,7 @@ const AIM_MS = 5000;
 export type Foes = { get(id: string): MonsterBrain | undefined; values(): Iterable<MonsterBrain> };
 
 export class BossAim {
-  private readonly aims = new Map<string, { playerId: string; until: number }>();
+  private readonly aims = new Map<string, { playerId: string; bossId: string; until: number }>();
 
   /** ท่าเริ่ม: จดไว้ถ้าเล็งบอส · ท่ารอบตัว (เล็งที่ตัวเอง) ไม่ใช่การเล็งบอส */
   start(actionId: string, playerId: string, me: Point, msg: AttackMessage, boss: OakBrain | undefined, now: number) {
@@ -23,19 +23,27 @@ export class BossAim {
     const aim = { x: msg.aimX, y: msg.aimY };
     const meant = msg.targetId ? msg.targetId === boss.id
       : msg.kind === "skill" && distance(aim, me) > 2 * PLAYER.bodyRadius && onBossBody(boss.def.typeId, boss.state.x - aim.x, boss.state.y - aim.y);
-    if (meant) this.aims.set(actionId, { playerId, until: now + AIM_MS });
+    if (meant) this.aims.set(actionId, { playerId, bossId:boss.id, until: now + AIM_MS });
   }
 
   /** การโดนนี้นับกับบอสไหม */
   counts(boss: OakBrain, playerId: string, actionId: string): boolean {
-    return boss.meant.has(playerId) || this.aims.has(actionId);
+    const aim=this.aims.get(actionId);
+    return boss.meant.has(playerId) || (aim?.playerId===playerId && aim.bossId===boss.id);
   }
 
   /** มอนที่ท่าของคนนี้เลือกโดนได้ · ถามบอสตรง ๆ ด้วยรหัส (เป้าของท่า) ได้เสมอ */
-  foes(all: ReadonlyMap<string, MonsterBrain>, boss: OakBrain | undefined, playerId: string): Foes {
-    if (!boss || boss.meant.has(playerId)) return all;
-    for (const a of this.aims.values()) if (a.playerId === playerId) return all;
-    return { get: (id) => all.get(id), values: () => [...all.values()].filter((m) => m !== boss) };
+  foes(all: ReadonlyMap<string, MonsterBrain>, boss: OakBrain | undefined, playerId: string, mini?:OakBrain): Foes {
+    if (!boss && !mini) return all;
+    const skip=(b:OakBrain|undefined)=>{
+      if(!b || b.meant.has(playerId))return false;
+      for(const a of this.aims.values())if(a.playerId===playerId && a.bossId===b.id)return false;
+      return true;
+    };
+    const omitMain=skip(boss), omitMini=skip(mini);
+    if(!omitMain && !omitMini)return all;
+    return {get:id=>all.get(id),values:()=>[...all.values()].filter(m=>
+      !(omitMain && m===boss) && !(omitMini && m===mini))};
   }
 
   /** ทุกรอบ: ทิ้งท่าที่หมดเวลา และลืมคนที่ออกจากลานหรือออกจากห้อง */
