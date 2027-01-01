@@ -1,3 +1,8 @@
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {createDurableServices} from "../../src/persistence/index.ts";
+import {calendarFor,glasswingFor,dewdropFor} from "../../src/rooms/oakheart.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
@@ -91,4 +96,43 @@ test("Glasswing • sidestep, BREAK cancels the return, resisted stun keeps the 
   const cast=boss.attack;
   boss.skillStun(first.resolvesAt+3500,4000);
   assert.equal(boss.attack,cast);
+});
+
+test("Glasswing • restart preserves all sibling timers, no early or duplicate spawn",async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"glasswing-"));
+  const open=()=>createDurableServices(join(dir,"world.sqlite"),{sqlite:{checkpointWorker:false}});
+  let services=open();
+  try{
+    const now=1_800_000_000_000;
+    const guardian=calendarFor(services,true),lotus=dewdropFor(services);
+    guardian.defeat(now,"grove",()=>0);
+    const bigId=guardian.data.visit!.id;
+    lotus.tickHourly(now);
+    const mini=glasswingFor(services);
+    assert.equal(mini,glasswingFor(services));
+    mini.tickHourly(now);
+    assert.notEqual(mini.data.visit!.id,lotus.data.visit!.id);
+    mini.engage(now+2000);
+    mini.finish(now+9000);
+    guardian.engage(now+61000);
+    lotus.finish(now+63000);
+    calendarFor(services).defeat(now+65000,"field",()=>0);
+    await services.save.close();services=open();
+    const restored=glasswingFor(services),due=now+9000+3600000;
+    assert.equal(restored.data.next,due);
+    assert.equal(calendarFor(services,true).data.visit!.id,bigId);
+    assert.equal(dewdropFor(services).data.next,now+63000+3600000);
+    restored.tickHourly(due-1);
+    assert.equal(Boolean(restored.data.visit),false);
+    restored.tickHourly(due);
+    const id=restored.data.visit!.id;
+    assert.ok(id);
+    calendarFor(services,true).finish(due+1);
+    calendarFor(services).finish(due+2);
+    await services.save.close();services=open();
+    const active=glasswingFor(services);
+    active.tickHourly(due+3600000);
+    assert.equal(active.data.visit!.id,id);
+    assert.equal(calendarFor(services,true).data.next,due+1+3600000);
+  }finally{await services.save.close();rmSync(dir,{recursive:true,force:true});}
 });

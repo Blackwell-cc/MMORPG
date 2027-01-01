@@ -1,6 +1,7 @@
 import type {AreaShape} from "../protocol.ts";
 
 export const WASP_TRIAL=process.env.UPCLASS_HORNET_TRIAL==="1";
+export const WASP_OPEN=WASP_TRIAL || process.env.UPCLASS_HOLLOWWOOD_MINI!=="0";
 export const WASP_ID="hollow-glasswing";
 export const WASP_HOME={x:6915,y:2095};
 export const WASP_COMBAT={

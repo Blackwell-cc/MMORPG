@@ -6,11 +6,11 @@ import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, dewdropFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, glasswingFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
-import { WASP_ID, WASP_TRIAL, crossOther, rollWaspLoot } from "@upclass/shared/data/glasswing.ts";
+import { WASP_ID, WASP_OPEN, crossOther, rollWaspLoot } from "@upclass/shared/data/glasswing.ts";
 import { DEW_OPEN, DEW_ID, rollDewLoot } from "@upclass/shared/data/dewdrop.ts";
 import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
 import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
@@ -563,7 +563,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if(QUEEN_OPEN && this.state.mapId===FOREST_STAIRS.id)this.oak=calendarFor(getServices(),false,true);
     if(this.state.mapId===HOLLOWWOOD_01.id){
       this.oak=calendarFor(getServices(),true);
-      if(WASP_TRIAL && this.cfg.hollowMiniCalendar?.hornet)this.mini=this.cfg.hollowMiniCalendar;
+      if(this.cfg.hollowMiniCalendar?.hornet)this.mini=this.cfg.hollowMiniCalendar;
+      else if(WASP_OPEN && this.cfg.hourlyBoss!==false)this.mini=glasswingFor(getServices());
     }
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
