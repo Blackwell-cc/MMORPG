@@ -1,0 +1,21 @@
+// Atlas references are shared by the head, sleeves and trousers. No eager image loads.
+export const ringUrl=(file:string)=>(import.meta.env?.BASE_URL ?? "/")+"art/moon-storm/"+file+".png";
+const pictures=new Map<string,HTMLImageElement>();
+export function sheet(file:string){
+  let img=pictures.get(file);
+  if(!img){
+    img=new Image();
+    pictures.set(file,img);
+    img.onerror=()=>setTimeout(()=>pictures.delete(file),3000);
+    img.src=ringUrl(file);
+  }
+  return img;
+}
+export function ringFiles(id:string){
+  if(id.startsWith("mm-eclipse-")){
+    if(id.endsWith("-0"))return [id==="mm-eclipse-warrior-0" || id==="mm-eclipse-mage-0"?"hats-v2":"mm-party"];
+    if(id.endsWith("-1")||id.endsWith("-2"))return ["mm-party","mm-gear"];
+    return [id.endsWith("archer-3")?"bows-v3":id.endsWith("cleric-3")?"arms-v2":id];
+  }
+  if(id.startsWith("tp-stormseal-"))return [/-[012]$|archer-3$/.test(id)?"tp-gear":id];
+}

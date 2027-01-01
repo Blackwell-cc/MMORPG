@@ -44,6 +44,7 @@ export interface MonsterHost {
   readonly rng: Rng;
   /** ขอบชนของแมพ มอนเดินทะลุต้นไม้ หิน น้ำ ไม่ได้ */
   readonly collision: CollisionWorld;
+  pullToMaw?(session:string,source:Point,step:number):void;
   /** ผู้เล่นที่ตีได้: มีชีวิตและไม่ได้หลุด คืน undefined ถ้าไม่ใช่ */
   targetablePlayer(sessionId: string): PlayerState | undefined;
   /** ผู้เล่นที่ตีได้ทั้งหมด [sessionId, state] */
@@ -84,6 +85,9 @@ export interface TurnSense {
 }
 
 export interface PendingAttack {
+  ringPass?:number;
+  locked?:Point;
+  pullDone?:number;
   bossSweep?:{from:number;to:number;hit:Set<string>};
   actionId: string;
   landed?: boolean;
@@ -156,6 +160,13 @@ export class MonsterBrain {
   private flareCount = 0;
   private offBalanceUntil = 0;
   private shellUsed=false;
+  // Counter only on damage. Keep the attacker's coordinates even if aggro changes.
+  counterStorm(host:MonsterHost, session:string, from:Point){
+    const step=this.def.attackCycle[0];
+    if(this.def.codexKey!=="tp-wraith" || !step || this.attack || host.now<this.attackReadyAt ||
+       this.state.stunUntil>host.now || this.state.hp<=0 || this.shieldedFrom(from))return;
+    this.startAttack(host,step,session,from);
+  }
   absorbShell(hit:number) {
     if(hit<=0 || this.def.codexKey!=="bp-pine-snail" || this.shellUsed)return hit;
     this.shellUsed=true;
@@ -580,6 +591,7 @@ export class MonsterBrain {
         }
         this.home = spot;
         this.spawnSeq += 1;
+        if(this.def.codexKey==="tp-wraith")this.attackReadyAt=0;
         this.shellUsed=false;
         this.vineUntil = this.mageChillUntil = this.lanceChillUntil = 0;
         this.reset(host);
@@ -608,11 +620,21 @@ export class MonsterBrain {
     }
 
     if (this.attack) {
+      const skill=this.def.codexKey;
+      if(skill==="mm-light-maw"){
+        const amount=Math.min(141,141*(now-this.attack.startedAt)/1680);
+        host.pullToMaw?.(this.attack.targetSession,this.state,amount-(this.attack.pullDone??0));
+        this.attack.pullDone=amount;
+      }
       const flight=this.attack.flight;
       if(flight && now>=flight.start && !rooted){
         const progress=Math.min(1,(now-flight.start)/(this.attack.resolvesAt-flight.start));
         const delta=progress*flight.total-flight.moved;
-        this.moveBy(host,delta*Math.cos(flight.angle),delta*Math.sin(flight.angle));
+        // Keep flight collision checks valid across long ticks and thin obstacles.
+        for(let left=delta;left>0;left-=6){
+          const step=Math.min(6,left);
+          this.moveBy(host,step*Math.cos(flight.angle),step*Math.sin(flight.angle));
+        }
         flight.moved+=delta;
       }
       if (now >= this.attack.resolvesAt) {
@@ -621,6 +643,22 @@ export class MonsterBrain {
           if(contact)this.attack.area=contact;
         }
         const attack = this.attack;
+        const nextBeat=attack.move.beats[1];
+        if(nextBeat && !attack.ringPass && (skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+          host.resolveMonsterAttack(this,attack);
+          if(this.attack!==attack)return;
+          attack.ringPass=1;
+          attack.resolvesAt=attack.startedAt+nextBeat.atMs;
+          if(skill==="mm-twin-tide" && attack.area?.shape==="rect"){
+            const l=attack.area;
+            attack.area={...l,x:l.x+l.length*Math.cos(l.angle),y:l.y+l.length*Math.sin(l.angle),angle:l.angle+Math.PI};
+          }
+          if(skill==="tp-arch" && attack.locked){
+            const a=attack.angle??0;
+            attack.area={shape:"circle",x:attack.locked.x+50*Math.cos(a),y:attack.locked.y+50*Math.sin(a),radius:nextBeat.reach};
+          }
+          return;
+        }
         if(attack.sweep && this.windSweep(host,attack,now,rooted)) return;
         this.attack = null;
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
@@ -628,6 +666,9 @@ export class MonsterBrain {
         if(!attack.sweep) host.resolveMonsterAttack(this, attack);
         const key=this.def.codexKey;
         if(flight && !rooted){
+          if((key==="mm-ember-thief"||key==="tp-pennant") && attack.origin){
+            this.startCharge({kind:"charge",distance:distance(this.state,attack.origin),ms:key==="mm-ember-thief"?2010:720},angleTo(this.state,attack.origin),now);
+          }
           if(key==="bp-crest-pecker")this.startCharge({kind:"charge",distance:145,ms:760},flight.angle+Math.PI,now);
           if(key==="bp-needle-fin"){
             const back=Math.min(390,distance(this.state,this.home));
@@ -666,7 +707,7 @@ export class MonsterBrain {
         this.returnDive=false;
         this.startCharge({kind:"charge",distance:65,ms:320},angle+Math.PI,now);
       }
-      if(this.charge && (this.def.codexKey==="tower-pennant-bat" || this.def.codexKey?.startsWith("bp-")))return;
+      if(this.charge && (this.def.codexKey==="tower-pennant-bat" || this.def.codexKey==="mm-ember-thief" || this.def.codexKey==="tp-pennant" || this.def.codexKey?.startsWith("bp-")))return;
     }
 
     if (this.shieldUntil > 0 && (now >= this.shieldUntil || distance(this.home, this.state) <= this.def.wanderRadius)) {
@@ -688,7 +729,7 @@ export class MonsterBrain {
       }
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
-      const ready = d <= next.triggerRange && now >= this.attackReadyAt;
+      const ready = this.def.codexKey!=="tp-wraith" && d <= next.triggerRange && now >= this.attackReadyAt;
       // (G6.96) ผู้เล่นเลเวลต่ำ: ตาตีเต็มแล้วยืนรอใกล้ ๆ (ไล่ต่อด้านล่าง ไม่ตี) · ได้ตาแล้วเลิกรอ
       const waiting = ready && !!this.turns && !this.turns.mayStrike(this, sessionId, p.level, now);
       if (!waiting) this.waitFor = null;
@@ -829,7 +870,7 @@ export class MonsterBrain {
    * - ทุบ (circle): ประกาศวงเตือนรอบตัว
    * - ชน (lock): ไม่มีวงเตือน ระบุเป้าใน targetId เครื่องผู้เล่นแยกภาพจาก moveId
    */
-  private startAttack(host: MonsterHost, step: MonsterAttackStep, targetSession: string) {
+  private startAttack(host: MonsterHost, step: MonsterAttackStep, targetSession: string, counter?:Point) {
     const move = step.move;
     const beat = move.beats[0];
     if (!beat) return;
@@ -838,6 +879,21 @@ export class MonsterBrain {
     const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession };
     if (area) attack.area = area;
     const species=this.def.codexKey;
+    const target=counter??host.targetablePlayer(targetSession);
+    if(target && (species?.startsWith("mm-") || species?.startsWith("tp-"))){
+      const angle=angleTo(this.state,target),dist=distance(this.state,target);
+      attack.locked={x:target.x,y:target.y};
+      attack.angle=angle;
+      if(species==="tp-wraith" || species==="tp-arch"){
+        attack.area={shape:"circle",...attack.locked,radius:beat.reach};
+      }
+      const rush=species==="tp-pennant" || species==="mm-ember-thief";
+      const leap=species==="tp-coil" && dist>90;
+      if(rush || leap || species==="mm-sewn-smile"){
+        attack.origin={x:this.state.x,y:this.state.y};
+        attack.flight={angle,total:dist+(rush?48:leap?0:38),moved:0,start:now+(rush?0:leap?410:380)};
+      }
+    }
     if(species==="bp-root-lynx" || species==="bp-crest-pecker" || species==="bp-needle-fin"){
       const target=host.targetablePlayer(targetSession);
       if(target){
@@ -872,7 +928,7 @@ export class MonsterBrain {
       resolvesAt: attack.resolvesAt,
       targetId: targetSession,
     };
-    if (area) event.area = area;
+    if (attack.area) event.area = attack.area;
     if (area && (area.shape === "cone" || area.shape === "rect")) event.angle = area.angle;
     host.broadcastAction(event);
   }

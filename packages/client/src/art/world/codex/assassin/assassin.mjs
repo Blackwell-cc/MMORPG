@@ -1325,7 +1325,7 @@ function hand(c, img, r, key, k) {
           c.scale(scale,scale);
           if(near ? img.layers?.plumMain : img.layers?.plumOff)c.drawImage(blade,-65,-183,256,256);
           else if(near ? img.layers?.pineMain : img.layers?.pineOff)c.drawImage(blade,-53,-203,256,256);
-          else c.drawImage(blade,-85,-171,256,256);
+          else if(blade.src?.includes("/art/moon-storm/"))c.drawImage(blade,-83,-181,256,256);else c.drawImage(blade,-85,-171,256,256);
         } else {
           const pivot2 = near ? 306 : 842;
           detail(c, img, key + "Pommel", pivot2, 976, 0.326);

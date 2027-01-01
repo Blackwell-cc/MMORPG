@@ -1348,7 +1348,7 @@ function portrait(c, img, id, k, r) {
   }
 }
 function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
-  const r = motion2?.pose ?? rig(k, motion2), top = img.tailor[k.body];
+  const pose0 = motion2?.pose ?? rig(k, motion2),r=(img.outfit03?.stormBow||img.outfit03?.eclipseBow)?{...pose0,left:{...pose0.left,elbow:{...pose0.left.elbow,x:pose0.left.elbow.x+17},hand:{...pose0.left.hand,x:pose0.left.hand.x+(img.outfit03.eclipseBow?41:30)}}}:pose0, top = img.tailor[k.body];
   function projected(p, q, len, draw) {
     const t = p.a * RAD;
     c.save();
@@ -1402,7 +1402,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   c.lineJoin = c.lineCap = "round";
   c.imageSmoothingQuality = "high";
   if (shadow) c.drawImage(img.shadow, -171, -34, 355, 69);
-  if (!layers?.chest && k.shoulders === "moss") cape(c, r);
+  if(layers?.eclipseCape)joint(c,r.chest,()=>layers.eclipseCape(c));if(layers?.stormCape)joint(c,r.chest,()=>layers.stormCape(c));if (!layers?.chest && k.shoulders === "moss") cape(c, r);
   if (!layers?.chest && k.shoulders === "indigo") cloak(c, r);
   if (k.back === "arrows" && layers?.quiver) {
     joint(c, r.chest, () => {
