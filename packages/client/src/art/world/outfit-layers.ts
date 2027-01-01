@@ -229,7 +229,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const tone=Number(appearance?.slice(-1)??0);
   const queenCoat = worn.body?.id === "fsq-cuirass";
   const furnace=worn.body?.id==="wtfb-cuirass";
-  const bookSleeve = worn.body?.id==="tp-stormseal-mage-1"?["#111436","#4e55a3","#292455"]:worn.body?.id==="mm-eclipse-mage-1"?["#402351","#925cb5","#381348"]: furnace?["#22151a","#794031","#452021"]:queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id==="pr-mage-1"?["#203e30","#52805a","#2e4935"]:worn.body?.id==="pr-cleric-1"?["#8e704d","#efe0bc","#bb9c70"]:worn.body?.id==="bp-mage-1"?["#462028","#903f62","#5c2739"]:worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
+  const bookSleeve = worn.body?.id==="sw-mage-1"?["#613b34","#ffedcf","#c59772"]:worn.body?.id==="tp-stormseal-mage-1"?["#111436","#4e55a3","#292455"]:worn.body?.id==="mm-eclipse-mage-1"?["#402351","#925cb5","#381348"]: furnace?["#22151a","#794031","#452021"]:queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id==="pr-mage-1"?["#203e30","#52805a","#2e4935"]:worn.body?.id==="pr-cleric-1"?["#8e704d","#efe0bc","#bb9c70"]:worn.body?.id==="bp-mage-1"?["#462028","#903f62","#5c2739"]:worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
   const coat = parts && worn.body
     ? fit==="cleric" && worn.body.id==="oakheart-cuirass"
       ? clericOakCoat(worn.body,parts,tone)
@@ -249,7 +249,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     stormBow:selected.has("bow") && FOREST_GEAR.some((i,j)=>i.id==="tp-stormseal-archer-3" && fieldCodes[j]!.matches(bits)),
     eclipseStaff:worn.rod?.id==="mm-eclipse-cleric-3",
     stormStaff:worn.rod?.id==='iq-cleric-3'||worn.rod?.id==="tp-stormseal-cleric-3",
-    stormRod:worn.rod?.id==='iq-cleric-3'||worn.rod?.id.startsWith("tp-stormseal-"),
+    stormRod:worn.rod?.id==="sw-mage-3"||worn.rod?.id==='iq-cleric-3'||worn.rod?.id.startsWith("tp-stormseal-"),
     eclipseMantle:worn.body?.id==="mm-eclipse-cleric-1",
     quarryMantle:worn.body?.id==="iq-cleric-1"?quarry:undefined,
     stormMantle:worn.body?.id==="tp-stormseal-cleric-1",

@@ -10,7 +10,8 @@ import { PLAYER } from "@upclass/shared/data/player.ts";
 import type { MonsterAttackStep, MonsterMotion, MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import { compileCollision, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { angleTo, clamp, distance, type Point } from "@upclass/shared/rules/geometry.ts";
-import type { MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
+import { withLevelBreak } from "@upclass/shared/data/slime.ts";
+import { BREAK_CAP_PCT, type MonsterShieldDef } from "@upclass/shared/rules/monster-shield.ts";
 import { SHIELD_FLOW } from "@upclass/shared/data/group-combat.ts";
 import { knockbackProgress } from "@upclass/shared/rules/skill-area.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
@@ -44,7 +45,7 @@ export interface MonsterHost {
   readonly rng: Rng;
   /** ขอบชนของแมพ มอนเดินทะลุต้นไม้ หิน น้ำ ไม่ได้ */
   readonly collision: CollisionWorld;
-  pullToMaw?(session:string,source:Point,step:number):void;
+  pullToMaw?(session:string,source:Point,step:number,prowAction?:string):void;
   /** ผู้เล่นที่ตีได้: มีชีวิตและไม่ได้หลุด คืน undefined ถ้าไม่ใช่ */
   targetablePlayer(sessionId: string): PlayerState | undefined;
   /** ผู้เล่นที่ตีได้ทั้งหมด [sessionId, state] */
@@ -178,6 +179,8 @@ export class MonsterBrain {
     const attack=this.attack;
     if(attack && this.state.shield>0 && now>=attack.startedAt){
       const elapsed=now-attack.startedAt;
+      if(this.def.codexKey==="sw-anchor" && elapsed<550 && source &&
+        Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .8;
       if(this.def.codexKey==="iq-spiral" && elapsed<600)return .8;
       if(this.def.codexKey==="iq-bloom" && elapsed<550 && source &&
         Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .75;
@@ -217,6 +220,7 @@ export class MonsterBrain {
   /** มุมเลี้ยงหลบที่ใช้อยู่ (0 = เดินตรง) จำฝั่งไว้ให้เลี้ยงไปทางเดิมต่อ */
   private detour = 0;
   /** เป้าเดินตอนนี้คือบ้าน (เดินกลับ) ใช้เลือกว่าจะเลี้ยงหลบหรือไม่ */
+  private lampRushUntil:number | undefined;
   private goingHome = false;
   /** ช่วงวัดความคืบหน้าตอนไล่ (ยาว STUCK_MS): เวลาที่ผ่าน ระยะที่เข้าใกล้ได้จริงรวม และระยะที่ควรเข้าใกล้ได้รวม */
   private chaseWindow = { ms: 0, gained: 0, expected: 0 };
@@ -244,6 +248,7 @@ export class MonsterBrain {
     /** (G6.10) เปิดโล่ BREAK สตัน · ค่าเริ่มอ่านจากค่าตั้งห้อง (ปิดอยู่) */
     readonly breakOn: boolean = currentFieldRoomConfig().monsterBreak,
   ) {
+    this.def = withLevelBreak(def);
     this.site = home;
     this.home = home;
     this.state.id = id;
@@ -335,10 +340,10 @@ export class MonsterBrain {
   // The ring follows the original break window, never a separate crowd-control stun.
   shieldForHit(at:number,extraWindow=0) {
     const def=this.shieldDef;
-    if (this.def.boss && def && this.state.stunUntil > at && !this.inBreakWindow(at)) return {...def,bonusPct:0};
+    if (def && this.state.stunUntil > at && !this.inBreakWindow(at)) return {...def,bonusPct:0};
     return def && extraWindow && this.state.shield===0 && this.state.stunUntil>at &&
       this.inBreakWindow(at)
-      ? {...def,bonusPct:def.bonusPct+extraWindow} : def;
+      ? {...def,bonusPct:Math.min(BREAK_CAP_PCT,def.bonusPct+extraWindow)} : def;
   }
 
   shieldBroke(until: number) {
@@ -463,6 +468,7 @@ export class MonsterBrain {
     this.stuckMs = 0;
     this.detour = 0;
     this.goingHome = false;
+    this.lampRushUntil=undefined;
     this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
     this.passiveUntilHit = false;
     this.shieldUntil = 0;
@@ -636,6 +642,21 @@ export class MonsterBrain {
         this.moveBy(host,this.attack.origin.x+offset*Math.cos(angle)-this.state.x,
           this.attack.origin.y+offset*Math.sin(angle)-this.state.y);
       }
+      if(skill==="sw-veil" && !rooted && this.attack.origin && this.attack.locked){
+        const origin=this.attack.origin, side=(this.attack.angle??0)+Math.PI/2;
+        const step=52*Math.min(1,(now-this.attack.startedAt)/360);
+        this.moveBy(host,origin.x+step*Math.cos(side)-this.state.x,origin.y+step*Math.sin(side)-this.state.y);
+        const area=attackArea(this.attack.move,this.state,angleTo(this.state,this.attack.locked));
+        if(area)this.attack.area=area;
+      }
+      if(skill==="sw-prow"){
+        const a=this.attack, target=host.targetablePlayer(a.targetSession);
+        const amount=40*Math.min(1,(now-a.startedAt)/400), step=amount-(a.pullDone??0);
+        if(step>0 && target && distance(this.state,target)<=188 &&
+           Math.cos(angleTo(this.state,target)-(a.angle??0))>=Math.cos(35*Math.PI/180))
+          host.pullToMaw?.(a.targetSession,this.state,step,a.actionId);
+        a.pullDone=amount;
+      }
       if(skill==="iq-cart" && !rooted)this.rollCart(host,this.attack);
       if(skill==="mm-light-maw"){
         const amount=Math.min(141,141*(now-this.attack.startedAt)/1680);
@@ -746,6 +767,10 @@ export class MonsterBrain {
       }
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
+      if(this.def.codexKey==="sw-lamp"){
+        this.lampRushUntil??=now+650;
+        if(d<=60)this.lampRushUntil=0;
+      }
       const ready = this.def.codexKey!=="tp-wraith" && d <= next.triggerRange && now >= this.attackReadyAt;
       // (G6.96) ผู้เล่นเลเวลต่ำ: ตาตีเต็มแล้วยืนรอใกล้ ๆ (ไล่ต่อด้านล่าง ไม่ตี) · ได้ตาแล้วเลิกรอ
       const waiting = ready && !!this.turns && !this.turns.mayStrike(this, sessionId, p.level, now);
@@ -763,7 +788,7 @@ export class MonsterBrain {
       if (d > stopAt) {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
         const run = this.def.chaseSpeed;
-        const speed = this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
+        const speed = this.def.codexKey==="sw-lamp" ? (now<(this.lampRushUntil??0)?1.6:1)*run : this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
         const step = Math.min(speed * this.tauntSpeed * dt * this.frostSpeed(now), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // (G6.82) อยู่ในระยะเริ่มท่าแล้ว = ถึงเป้าแล้ว รอคูลดาวน์อยู่: ยังขยับเข้าใกล้ได้ แต่ไม่นับว่าไล่ไม่คืบ
@@ -897,6 +922,13 @@ export class MonsterBrain {
     if (area) attack.area = area;
     const species=this.def.codexKey;
     const target=counter??host.targetablePlayer(targetSession);
+    if(target && species?.startsWith("sw-")){
+      attack.angle=angleTo(this.state,target);
+      attack.origin={x:this.state.x,y:this.state.y};
+      if(species==="sw-bell" && distance(this.state,target)<64)
+        attack.area={shape:"circle",...attack.origin,radius:64};
+      if(species==="sw-veil")attack.locked={x:target.x,y:target.y};
+    }
     if(target && species?.startsWith("iq-")){
       attack.angle=angleTo(this.state,target);
       if(species==="iq-turn"){
@@ -1086,6 +1118,7 @@ export class MonsterBrain {
     if (this.wanderTo) {
       const d = distance(this.state, this.wanderTo);
       if (d <= ARRIVE) {
+        if(this.goingHome)this.lampRushUntil=undefined;
         this.stopWandering(host);
         return;
       }

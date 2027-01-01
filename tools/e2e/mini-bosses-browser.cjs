@@ -1,4 +1,4 @@
-// คู่กับ mini-bosses.mts · เปิด Chrome เงียบ ดูบอสรองทั้งสามโผล่ โจมตี และโดนดาเมจจริง
+// คู่กับ mini-bosses.mts · เปิด Chrome เงียบ ดูบอสรองแต่ละตัวโผล่ โจมตี และโดนดาเมจจริง
 const fs = require("fs"), os = require("os"), path = require("path");
 const { chromium } = require(process.env.UPCLASS_PLAYWRIGHT_MODULE ?? "D:/upclass-tmp/g11v2-tools/node_modules/playwright");
 const shots = process.argv[2];

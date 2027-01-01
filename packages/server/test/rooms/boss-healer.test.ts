@@ -1,3 +1,4 @@
+import { BELL_ID,BELL_OPEN,bellBudget } from "@upclass/shared/data/bell-bison.ts";
 // (G6.152 แชมป์ 31 ธ.ค. 2026) นับการรักษาเพื่อนเป็นส่วนร่วมกับบอส: ได้รางวัล โดนท่าบอส และเพิ่มเลือดบอสเหมือนคนตี
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,11 +8,11 @@ import { LIGHT_EVENT } from "@upclass/shared/data/cleric.ts";
 import { GUARDIAN_ID, guardianBudget } from "@upclass/shared/data/guardian.ts";
 import { BOAR_FIELD } from "@upclass/shared/data/field-bosses.ts";
 import { boarBudget } from "@upclass/shared/data/furnace-boar.ts";
-import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, WATCHTOWER } from "@upclass/shared/data/maps.ts";
+import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, CARAVAN_CAMP, WATCHTOWER } from "@upclass/shared/data/maps.ts";
 import { OAK_ID, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { QUEEN_ID } from "@upclass/shared/data/queen.ts";
 import { HOLLOWWOOD_OPEN, QUEEN_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_WATCHTOWER, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_CAMP, ROOM_WATCHTOWER, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ROOM_FIELD } from "@upclass/shared";
 import { distance } from "@upclass/shared/rules/geometry.ts";
 import { createServer } from "../../src/app.ts";
@@ -20,11 +21,12 @@ import { setPlaytest } from "../../src/playtest.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { playtestIdentity } from "../../src/rooms/mage.ts";
+import { BASTION_ID,BASTION_OPEN,bastionBudget } from "@upclass/shared/data/bastion.ts";
 import { PINE_ID,PINE_OPEN,pineBudget } from "@upclass/shared/data/twinpine.ts";
 import { WASP_ID, WASP_OPEN, waspBudget } from "@upclass/shared/data/glasswing.ts";
 import { DEW_ID, DEW_OPEN, dewBudget } from "@upclass/shared/data/dewdrop.ts";
 import { getPartyService } from "../../src/party/party-service.ts";
-import { twinpineFor, glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
+import { bellFor, bastionFor, twinpineFor, glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, sendAndWait, standUp, until, watch } from "./helpers.ts";
 
@@ -35,6 +37,8 @@ afterEach(() => {
   resetFieldRoomConfig();
 });
 const BOSS = {
+  bell: { id: BELL_ID, room: ROOM_CAMP, map: CARAVAN_CAMP.id, open: BELL_OPEN, budget: bellBudget },
+  bastion: { id: BASTION_ID, room: ROOM_WATCHTOWER, map: WATCHTOWER.id, open: WEST_OPEN && BASTION_OPEN, budget: bastionBudget },
   pine: { id: PINE_ID, room: ROOM_STAIRS, map: FOREST_STAIRS.id, open: WEST_OPEN && PINE_OPEN, budget: pineBudget },
   hornet: { id: WASP_ID, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01.id, open: HOLLOWWOOD_OPEN && WASP_OPEN, budget: waspBudget },
   dew: { id: DEW_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: DEW_OPEN, budget: dewBudget },
@@ -83,7 +87,7 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   await sendAndWait(room, healer, C2S.learnSkills, { requestId: newRequestId(), ranks: ranksOfPlan(readyPlan) });
   assert.ok((await learned).ok);
 
-  const calendar = kind==="pine"? twinpineFor(services) : kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
+  const calendar = kind==="bell"?bellFor(services):kind==="bastion"? bastionFor(services) : kind==="pine"? twinpineFor(services) : kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
   if(!calendar.hourly)assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(b.id) as OakBrain;
@@ -224,6 +228,23 @@ test("Stairs: killing Twinpine leaves the Queen active and does not reset its vi
     assert.equal(room.monster(PINE_ID),undefined);
     assert.ok(big.alive && !big.damageBy.size);
     assert.equal(queen.data.visit!.id,id);
+  });
+});
+
+test("Watchtower: killing Bastion leaves the Boar active and does not reset its visit", {skip:!BOSS.bastion.open || !BOSS.boar.open},async()=>{
+  await arena("bastion",async({room,clock,calendar,services,kill,boss})=>{
+    const boar=calendarFor(services,false,false,true);
+    assert.ok(boar.defeat(clock.t,room.roomId,()=>0));
+    room.advance(60_050);
+    const big=room.monster(BOAR_FIELD.type.typeId)!;
+    const id=boar.data.visit!.id;
+    assert.ok(big.alive && boss.alive);
+    await kill();
+    assert.equal(calendar.data.next,boss.diedAt+3_600_000);
+    room.advance(2100);
+    assert.equal(room.monster(BASTION_ID),undefined);
+    assert.ok(big.alive && !big.damageBy.size);
+    assert.equal(boar.data.visit!.id,id);
   });
 });
 

@@ -1,0 +1,391 @@
+{
+  "status": "proposal",
+  "set": {
+    "name": "ผู้นำทางวิญญาณ",
+    "level": 45,
+    "tiers": [
+      {
+        "count": 2,
+        "bonus": {
+          "hp": 32,
+          "mp": 20
+        }
+      },
+      {
+        "count": 3,
+        "bonus": {
+          "break": 225,
+          "guard": 90
+        }
+      }
+    ]
+  },
+  "result": [
+    {
+      "name": "พรายโคมหลงท่า",
+      "lo": 39,
+      "hi": 40,
+      "list": [
+        {
+          "index": 5,
+          "name": "เศษแก้วโคมมรกต",
+          "pool": "trade",
+          "itemTypeId": "draft-sw-5",
+          "bp": 4400,
+          "price": 30,
+          "sell": 13,
+          "rate": 0.1892
+        },
+        {
+          "index": 11,
+          "name": "ไฟพรายในขวด",
+          "pool": "material",
+          "itemTypeId": "draft-sw-11",
+          "bp": 3900,
+          "price": 39,
+          "sell": 17,
+          "use": "เชื้อไฟโคมคทา",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 17,
+          "name": "เหรียญคลื่นหยก",
+          "pool": "collectible",
+          "itemTypeId": "draft-sw-17",
+          "bp": 300,
+          "price": 66,
+          "sell": 66,
+          "rate": 0.03
+        }
+      ],
+      "gearRate": 0,
+      "rate": 0.3869,
+      "value": 14.1963
+    },
+    {
+      "name": "เงื่อนเขี้ยวเรือ",
+      "lo": 40,
+      "hi": 42,
+      "list": [
+        {
+          "index": 6,
+          "name": "ป่านขาด",
+          "pool": "trade",
+          "itemTypeId": "draft-sw-6",
+          "bp": 4400,
+          "price": 30,
+          "sell": 13,
+          "rate": 0.1892
+        },
+        {
+          "index": 12,
+          "name": "ด้ายเรือทอง",
+          "pool": "material",
+          "itemTypeId": "draft-sw-12",
+          "bp": 3900,
+          "price": 41,
+          "sell": 18,
+          "use": "พันขอบสมุดและเย็บสัน",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 18,
+          "name": "ปมกระดิ่งแดง",
+          "pool": "collectible",
+          "itemTypeId": "draft-sw-18",
+          "bp": 300,
+          "price": 68,
+          "sell": 68,
+          "rate": 0.03
+        },
+        {
+          "index": 4,
+          "name": "ตำราหางเสือหยก",
+          "pool": "equipment",
+          "itemTypeId": "draft-sw-4",
+          "bp": 7.2,
+          "price": 1070,
+          "sell": 1070,
+          "role": "Mage / Cleric",
+          "slot": "left-hand",
+          "level": 45,
+          "stats": {
+            "int": 3,
+            "vit": 3,
+            "dex": 3,
+            "luk": 1
+          },
+          "bonus": {
+            "mp": 53,
+            "def": 7,
+            "matk": 13
+          },
+          "rate": 0.00036
+        }
+      ],
+      "gearRate": 0.00036,
+      "rate": 0.38726000000000005,
+      "value": 14.976899999999999
+    },
+    {
+      "name": "ระฆังกลืนเสียง",
+      "lo": 41,
+      "hi": 43,
+      "list": [
+        {
+          "index": 7,
+          "name": "ปากระฆังบิ่น",
+          "pool": "trade",
+          "itemTypeId": "draft-sw-7",
+          "bp": 4400,
+          "price": 32,
+          "sell": 14,
+          "rate": 0.1892
+        },
+        {
+          "index": 13,
+          "name": "ลูกตุ้มไข่มุกม่วง",
+          "pool": "material",
+          "itemTypeId": "draft-sw-13",
+          "bp": 3900,
+          "price": 41,
+          "sell": 18,
+          "use": "ฝังหัวเข็มกลัด",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 18,
+          "name": "ปมกระดิ่งแดง",
+          "pool": "collectible",
+          "itemTypeId": "draft-sw-18",
+          "bp": 300,
+          "price": 68,
+          "sell": 68,
+          "rate": 0.03
+        },
+        {
+          "index": 0,
+          "name": "หมวกโคมนำทาง",
+          "pool": "equipment",
+          "itemTypeId": "draft-sw-0",
+          "bp": 6,
+          "price": 850,
+          "sell": 850,
+          "role": "Mage",
+          "slot": "head",
+          "level": 45,
+          "stats": {
+            "int": 5,
+            "dex": 2,
+            "luk": 2
+          },
+          "bonus": {
+            "def": 8
+          },
+          "rate": 0.0003
+        }
+      ],
+      "gearRate": 0.0003,
+      "rate": 0.38720000000000004,
+      "value": 15.225100000000003
+    },
+    {
+      "name": "ริ้วผ้าหวนวิญญาณ",
+      "lo": 42,
+      "hi": 44,
+      "list": [
+        {
+          "index": 8,
+          "name": "ริ้วผ้าพลบค่ำ",
+          "pool": "trade",
+          "itemTypeId": "draft-sw-8",
+          "bp": 4400,
+          "price": 32,
+          "sell": 14,
+          "rate": 0.1892
+        },
+        {
+          "index": 14,
+          "name": "แพรหวนวิญญาณ",
+          "pool": "material",
+          "itemTypeId": "draft-sw-14",
+          "bp": 3900,
+          "price": 44,
+          "sell": 19,
+          "use": "ทอซับในเสื้อคลุม",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 18,
+          "name": "ปมกระดิ่งแดง",
+          "pool": "collectible",
+          "itemTypeId": "draft-sw-18",
+          "bp": 300,
+          "price": 68,
+          "sell": 68,
+          "rate": 0.03
+        },
+        {
+          "index": 1,
+          "name": "เสื้อคลุมกระแสวิญญาณ",
+          "pool": "equipment",
+          "itemTypeId": "draft-sw-1",
+          "bp": 4.8,
+          "price": 1070,
+          "sell": 1070,
+          "role": "Mage",
+          "slot": "body",
+          "level": 45,
+          "stats": {
+            "vit": 5,
+            "int": 3,
+            "agi": 2,
+            "luk": 1
+          },
+          "bonus": {
+            "def": 15
+          },
+          "rate": 0.00023999999999999998
+        }
+      ],
+      "gearRate": 0.00023999999999999998,
+      "rate": 0.38714000000000004,
+      "value": 15.730000000000002
+    },
+    {
+      "name": "สมอฉีกภพ",
+      "lo": 43,
+      "hi": 46,
+      "list": [
+        {
+          "index": 9,
+          "name": "เงี่ยงสมอหัก",
+          "pool": "trade",
+          "itemTypeId": "draft-sw-9",
+          "bp": 4400,
+          "price": 35,
+          "sell": 15,
+          "rate": 0.1892
+        },
+        {
+          "index": 15,
+          "name": "แท่งเหล็กสมอ",
+          "pool": "material",
+          "itemTypeId": "draft-sw-15",
+          "bp": 3900,
+          "price": 46,
+          "sell": 20,
+          "use": "ตีสนับเข่า",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 17,
+          "name": "เหรียญคลื่นหยก",
+          "pool": "collectible",
+          "itemTypeId": "draft-sw-17",
+          "bp": 300,
+          "price": 66,
+          "sell": 66,
+          "rate": 0.03
+        },
+        {
+          "index": 2,
+          "name": "กางเกงสมอคราม",
+          "pool": "equipment",
+          "itemTypeId": "draft-sw-2",
+          "bp": 6,
+          "price": 890,
+          "sell": 890,
+          "role": "Mage",
+          "slot": "legs",
+          "level": 45,
+          "stats": {
+            "agi": 3,
+            "vit": 3,
+            "int": 2,
+            "dex": 3
+          },
+          "bonus": {
+            "def": 8
+          },
+          "rate": 0.0003
+        }
+      ],
+      "gearRate": 0.0003,
+      "rate": 0.38720000000000004,
+      "value": 16.5832
+    },
+    {
+      "name": "เภตรากลืนวิญญาณ",
+      "lo": 45,
+      "hi": 47,
+      "list": [
+        {
+          "index": 10,
+          "name": "ไม้กราบเรือชาด",
+          "pool": "trade",
+          "itemTypeId": "draft-sw-10",
+          "bp": 4400,
+          "price": 37,
+          "sell": 16,
+          "rate": 0.1892
+        },
+        {
+          "index": 16,
+          "name": "เขี้ยวกระดูกงู",
+          "pool": "material",
+          "itemTypeId": "draft-sw-16",
+          "bp": 3900,
+          "price": 48,
+          "sell": 21,
+          "use": "แกะหัวไม้คทา",
+          "rate": 0.16770000000000002
+        },
+        {
+          "index": 17,
+          "name": "เหรียญคลื่นหยก",
+          "pool": "collectible",
+          "itemTypeId": "draft-sw-17",
+          "bp": 300,
+          "price": 66,
+          "sell": 66,
+          "rate": 0.03
+        },
+        {
+          "index": 19,
+          "name": "เภตราในขวดแก้ว",
+          "pool": "mapRare",
+          "itemTypeId": "draft-sw-19",
+          "bp": 1,
+          "price": 3200,
+          "sell": 3200,
+          "rate": 0.0001
+        },
+        {
+          "index": 3,
+          "name": "คทาประทีปข้ามภพ",
+          "pool": "equipment",
+          "itemTypeId": "draft-sw-3",
+          "bp": 4.8,
+          "price": 1300,
+          "sell": 1300,
+          "role": "Mage / Cleric",
+          "slot": "right-hand",
+          "level": 45,
+          "stats": {
+            "int": 11,
+            "vit": 2,
+            "dex": 3
+          },
+          "bonus": {
+            "matk": 51
+          },
+          "rate": 0.00023999999999999998
+        }
+      ],
+      "gearRate": 0.00023999999999999998,
+      "rate": 0.38724000000000003,
+      "value": 17.662000000000003
+    }
+  ]
+}

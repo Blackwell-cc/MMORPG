@@ -24,7 +24,7 @@ test("รหัสชนิดในเกม → รหัส Codex (codexKey �
   assert.equal(youngleafKey("slime.leaf"), "leaf-slime");
   assert.equal(youngleafKey("puffcap.sleepy"), "puffcap");
   for (const id of FIELD_MONSTER_TYPE_IDS) assert.equal(stunMsOf(id), MONSTER_TYPES[id]?.shield?.stunMs, id);
-  assert.equal(stunMsOf("bun.sprout"), 950);
+  assert.equal(stunMsOf("bun.sprout"), 934);
   assert.equal(stunMsOf("no.such"), 1150);
   assert.equal(youngleafKey("puffcap"), "puffcap");
   assert.equal(youngleafKey("monster.rookie-goblin"), "rookie-goblin");

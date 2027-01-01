@@ -1,3 +1,4 @@
+import { withLevelBreak } from "@upclass/shared/data/slime.ts";
 // ทดสอบว่าตารางท่าตรงกับตัวอย่างของ Codex (ตีปกติ commit 825ab39 · ดาบกวาดและสไลม์ชนจากภาพที่อนุมัติ 233379a)
 // และตารางข้อมูลครบ · เจ้าของไฟล์: ลูกทีม ก
 import { test } from "node:test";
@@ -76,7 +77,7 @@ test("ทุกท่าค้นได้จาก moveId และเวลา
 });
 
 test("ของดรอปทุกชนิดมีในตารางไอเทม และมอนมีในตารางมอน", () => {
-  assert.equal(MONSTER_TYPES["slime.leaf"], SLIME_LEAF);
+  assert.deepEqual(MONSTER_TYPES["slime.leaf"], withLevelBreak(SLIME_LEAF));
   for (const d of SLIME_LEAF.drops) {
     assert.ok(ITEM_TYPES[d.itemTypeId], `${d.itemTypeId} มีในตารางไอเทม`);
     assert.ok(d.chance > 0 && d.chance <= 1 && d.min >= 1 && d.max >= d.min);

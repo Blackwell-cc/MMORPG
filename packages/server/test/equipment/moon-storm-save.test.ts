@@ -13,8 +13,9 @@ import { RING_GEAR,RING_ROLES,RING_SETS } from "@upclass/shared/data/moon-storm-
 const roles = ["warrior", "mage", "archer", "assassin", "cleric"] as const;
 
 // Isolated SQLite proof for each released outfit. No live characters or accounts.
-for(const setId of ["eclipse","stormseal","coilguard"] as const)
+for(const setId of ["eclipse","stormseal","coilguard","spiritguide"] as const)
 for(const role of roles){
+ if(setId==="spiritguide"&&role!=="mage")continue;
  if(setId==="coilguard"&&role!=="warrior"&&role!=="cleric")continue;
  const level=setId==="coilguard"?40:45;
  if(setId==="stormseal"&&role!=="archer"&&role!=="assassin")continue;
@@ -24,7 +25,7 @@ for(const role of roles){
   let s=open();
   try {
     const {playerId}=await s.save.loadOrCreatePlayer(randomUUID(),"Fit");
-    const pieces=RING_GEAR.filter(item=>item.id.includes(setId==="coilguard"?`iq-${role}-`:`-${setId}-${role}-`));
+    const pieces=RING_GEAR.filter(item=>item.id.includes(setId==="spiritguide"?"sw-mage-":setId==="coilguard"?`iq-${role}-`:`-${setId}-${role}-`));
     assert.equal(pieces.length,5);
     for(const item of pieces){
       const quality=rollForestQuality(item.id,randomUUID(),()=>.95)!;

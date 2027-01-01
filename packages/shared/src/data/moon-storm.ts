@@ -1,8 +1,10 @@
+import {WRECK_SPECIES} from "./spirit-wreck-monsters.ts";
 import {QUARRY_SPECIES} from "./ironwhorl-monsters.ts";
 import type {MonsterTypeDef} from "./slime.ts";
 import type {MoveDef} from "./moves.ts";
 export const RING_SPECIES = [
   ...QUARRY_SPECIES,
+  ...WRECK_SPECIES,
   {"key":"mm-ember-thief","name":"ภูตลักไฟ","element":"fire","ratio":0.56,"skill":"ลักไฟวาบ","period":2700,"stun":1200,"bonus":40,"details":"พุ่งผ่านทันที โดนได้ครั้งเดียว ขากลับไม่ทำดาเมจ","xy":[4360,1260],"range":215,"reach":64,"speed":128,"delay":450,"echo":0,"xywh":[0,0,487,449],"profiles":[{"level":38,"hp":2070,"shield":476,"hit":82,"exp":152,"echo":0},{"level":39,"hp":2144,"shield":494,"hit":84,"exp":156,"echo":0}],"drops":[{"itemTypeId":"mm-lunar-mirror","pool":"mapRare","selection":"exclusive","min":1,"max":1,"chance":0.0001,"winnerChance":0.0001},{"itemTypeId":"mm-ember-thief-material","pool":"material","selection":"exclusive","min":1,"max":1,"chance":0.38,"winnerChance":0.1634},{"itemTypeId":"mm-ember-thief-trade","pool":"trade","selection":"exclusive","min":1,"max":1,"chance":0.14,"winnerChance":0.060200000000000004},{"itemTypeId":"mm-ember-thief-collectible","pool":"collectible","selection":"exclusive","min":1,"max":1,"chance":0.03,"winnerChance":0.03},{"itemTypeId":"mm-ember-thief-treasure","pool":"treasure","selection":"exclusive","min":1,"max":1,"chance":0.003,"winnerChance":0.003},{"itemTypeId":"hw-starbloom","pool":"herb","selection":"exclusive","min":1,"max":1,"chance":0.3,"winnerChance":0.129}]},
   {"key":"mm-moon-lotus","name":"บัวงับจันทร์","element":"plant","ratio":0.76,"skill":"กลีบขบ","period":3060,"stun":1200,"bonus":40,"details":"งับโดนจึงตรึง 1.2 วิ ยังโจมตีได้ ไม่มีดาเมจต่อเนื่อง","xy":[1448,3540],"range":92,"reach":104,"speed":88,"delay":470,"echo":0,"xywh":[0,0,531,449],"profiles":[{"level":39,"hp":2150,"shield":537,"hit":88,"exp":159,"echo":0},{"level":40,"hp":2226,"shield":558,"hit":90,"exp":163,"echo":0}],"drops":[{"itemTypeId":"mm-lunar-mirror","pool":"mapRare","selection":"exclusive","min":1,"max":1,"chance":0.0001,"winnerChance":0.0001},{"itemTypeId":"mm-moon-lotus-material","pool":"material","selection":"exclusive","min":1,"max":1,"chance":0.38,"winnerChance":0.1634},{"itemTypeId":"mm-moon-lotus-trade","pool":"trade","selection":"exclusive","min":1,"max":1,"chance":0.14,"winnerChance":0.060200000000000004},{"itemTypeId":"mm-moon-lotus-collectible","pool":"collectible","selection":"exclusive","min":1,"max":1,"chance":0.03,"winnerChance":0.03},{"itemTypeId":"mm-moon-lotus-treasure","pool":"treasure","selection":"exclusive","min":1,"max":1,"chance":0.003,"winnerChance":0.003},{"itemTypeId":"hw-falls-orchid","pool":"herb","selection":"exclusive","min":1,"max":1,"chance":0.3,"winnerChance":0.129}]},
   {"key":"mm-twin-tide","name":"ระลอกแฝด","element":"water","ratio":0.91,"skill":"คลื่นย้อนเงา","period":3100,"stun":1200,"bonus":40,"details":"คลื่นไปและกลับตรวจโดนแยกกัน ขาละหนึ่งฮิต","xy":[1592,2190],"range":250,"reach":280,"speed":95,"delay":590,"echo":1180,"xywh":[0,0,492,459],"profiles":[{"level":40,"hp":2248,"shield":555,"hit":47,"exp":164,"echo":47},{"level":41,"hp":2324,"shield":575,"hit":48,"exp":168,"echo":48},{"level":42,"hp":2400,"shield":595,"hit":50,"exp":172,"echo":50}],"drops":[{"itemTypeId":"mm-lunar-mirror","pool":"mapRare","selection":"exclusive","min":1,"max":1,"chance":0.0001,"winnerChance":0.0001},{"itemTypeId":"mm-twin-tide-material","pool":"material","selection":"exclusive","min":1,"max":1,"chance":0.38,"winnerChance":0.1634},{"itemTypeId":"mm-twin-tide-trade","pool":"trade","selection":"exclusive","min":1,"max":1,"chance":0.14,"winnerChance":0.060200000000000004},{"itemTypeId":"mm-twin-tide-collectible","pool":"collectible","selection":"exclusive","min":1,"max":1,"chance":0.03,"winnerChance":0.03},{"itemTypeId":"mm-twin-tide-treasure","pool":"treasure","selection":"exclusive","min":1,"max":1,"chance":0.003,"winnerChance":0.003},{"itemTypeId":"hw-starbloom","pool":"herb","selection":"exclusive","min":1,"max":1,"chance":0.3,"winnerChance":0.129}]},
@@ -21,17 +23,17 @@ export const RING_TYPES:MonsterTypeDef[]=[];
 export const RING_MOVES:MoveDef[]=[];
 export const RING_ART=RING_SPECIES.flatMap(m=>m.profiles.map(p=>{
   const typeId="hollow."+m.key+"."+p.level;
-  const line=["iq-hook","tp-sheaf","mm-moon-harp","mm-twin-tide"].includes(m.key);
+  const line=["sw-veil","iq-hook","tp-sheaf","mm-moon-harp","mm-twin-tide"].includes(m.key);
   const beat=(atMs:number,damage:number)=>({atMs,damage,reach:m.reach,push:0,hitStopMs:40,lunge:0});
-  const move:MoveDef={moveId:typeId+".attack1",name:m.skill,actor:"monster",targeting:line?"rect":m.key==="iq-blade"||m.key==="iq-spiral"?"cone":"circle",
-    spread:(m.key==="iq-blade"?140:120)*Math.PI/180,
-    telegraphed:false,durationMs:m.delay+m.echo+("recovery" in m?m.recovery:320),cooldownMs:m.period,width:m.key==="iq-hook"?42:86,radius:m.reach,
+  const move:MoveDef={moveId:typeId+".attack1",name:m.skill,actor:"monster",targeting:line?"rect":m.key==="sw-anchor"||m.key==="sw-prow"||m.key==="iq-blade"||m.key==="iq-spiral"?"cone":"circle",
+    spread:(m.key==="sw-prow"?70:m.key==="iq-blade"?140:120)*Math.PI/180,
+    telegraphed:false,durationMs:m.delay+m.echo+("recovery" in m?m.recovery:320),cooldownMs:m.period,width:m.key==="sw-veil"?54:m.key==="iq-hook"?42:86,radius:m.reach,
     beats:[beat(m.delay,p.hit),...(m.echo?[beat(m.delay+m.echo,p.echo)]:[])]};
   RING_MOVES.push(move);
   RING_TYPES.push({typeId,codexKey:m.key,element:m.element,name:m.name,level:p.level,maxHp:p.hp,exp:p.exp,
     bodyRadius:Math.round(30*m.ratio),wanderSpeed:42,wanderRadius:35,idleMinMs:3000,idleMaxMs:5000,
     chaseSpeed:m.speed,aggroRadius:Math.max(200,m.range+40),loseInterestDistance:620,leashRadius:780,
-    attackCycle:[{move,triggerRange:m.range}],respawnMs:7000,shield:{max:p.shield,stunMs:m.stun,bonusPct:m.bonus},
+    attackCycle:[{move,triggerRange:m.range}],respawnMs:7000,shield:{max:p.shield,stunMs:"stun" in p?p.stun:("stun" in m?m.stun:0),bonusPct:"bonus" in p?p.bonus:("bonus" in m?m.bonus:0)},
     drops:m.drops.map(d=>({...d}))});
-  return {typeId,key:m.key,xywh:m.xywh,ratio:m.ratio,area:line?"rect":"circle",lift:["iq-turn","iq-hook","iq-blade","mm-ember-thief","mm-moon-harp","tp-wraith","tp-pennant"].includes(m.key)?14:0,right:false} as const;
+  return {typeId,key:m.key,xywh:m.xywh,ratio:m.ratio,area:line?"rect":"circle",lift:["sw-lamp","sw-bell","sw-veil","iq-turn","iq-hook","iq-blade","mm-ember-thief","mm-moon-harp","tp-wraith","tp-pennant"].includes(m.key)?14:0,right:false} as const;
 }));

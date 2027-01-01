@@ -19,7 +19,7 @@ import { FIELD_TOTAL } from '@upclass/shared/data/farm-packs.ts';
 
 
 
-for(const [prefix,map,min,max] of [['iq-','ironwhorl-quarry-01',36,44],['mm-','moon-mirror-01',38,46],['tp-','thunder-plateau-01',39,48]]){
+for(const [prefix,map,min,max] of [['sw-','spirit-wreck-01',39,47],['iq-','ironwhorl-quarry-01',36,44],['mm-','moon-mirror-01',38,46],['tp-','thunder-plateau-01',39,48]]){
  test(map+' • live spawns, levels, shield breaks and exclusive loot',()=>{
   const sites=wildCrowdPlans(map);
   assert.equal(sites.length,FIELD_TOTAL[map]);
@@ -53,8 +53,9 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
      for(const [draw,n] of [[0,0],[.62,1],[.95,2]])assert.equal(rollForestQuality(i.id,'sample',()=>draw).options.length,n,i.id);
    }
    for(const [key,set] of Object.entries(RING_SETS)){
+    if(key==='spiritguide'&&role!=='mage')continue;
     if(key==='coilguard'&&!['warrior','cleric'].includes(role))continue;
-    const rows=RING_GEAR.filter(i=>i.id.includes(key==='coilguard'?'iq-'+role+'-':'-'+key+'-'+role+'-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
+    const rows=RING_GEAR.filter(i=>i.id.includes(key==='spiritguide'?'sw-mage-':key==='coilguard'?'iq-'+role+'-':'-'+key+'-'+role+'-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
     assert.equal(rows.length,5);
     // (G7.193) เริ่มที่ 3 ชิ้น
     assert.equal(gearSets(rows.slice(0,2),key,role).active,null);
@@ -67,22 +68,22 @@ const collision=compileCollision({...MEADOW_01,props:[]});
 function simulate(key,d=60,stepAside=false){
   const def=RING_TYPES.find(m=>m.codexKey===key);
   const rt={state:{x:900+d,y:900,hp:1000,level:40},growth:{noviceProfile:true}};
-  const hits=[],actions=[];
+  const hits=[],actions=[],trail=[];
   const host=Object.assign(Object.create(BaseFieldRoom.prototype),{
     now:1000,exits:{isFrozen:()=>false},cfg:{collision,sight:collision},rng:()=>.5,
     targetablePlayer:()=>rt.state,targetablePlayers:()=>[['s',rt.state]],sessionOfPlayer:()=>null,
     runtimes:new Map([['s',rt]]),isHittablePlayer:()=>true,newActionId:()=>'test',broadcastAction:e=>actions.push(e),
     evades:()=>false,defend:(_,amount)=>({amount,absorbed:0}),sendPlayerHit:(_,__,___,____,hit)=>hits.push({...hit,time:host.now}),
-    hookReady:new WeakMap(),monsterRoot:new WeakMap(),pinchedUntil:new WeakMap(),grovePush:new WeakMap(),monsterSlow:new WeakMap()
+    knotReady:new WeakMap(),prowPull:new WeakMap(),hookReady:new WeakMap(),monsterRoot:new WeakMap(),pinchedUntil:new WeakMap(),grovePush:new WeakMap(),monsterSlow:new WeakMap()
   });
   const m=new MonsterBrain('test',def,{x:900,y:900},host,null);
   if(key==='tp-wraith')m.counterStorm(host,'s',rt.state);
   for(let i=0;i<90;i++){
-    host.now+=25;m.update(host,.025);
+    host.now+=25;m.update(host,.025);trail.push({x:m.state.x,y:m.state.y})
     if(stepAside && actions.length)rt.state.y=1140;
   }
   assert.equal(actions.length,1,key);
-  return {m,hits,actions,root:host.monsterRoot.get(rt),slow:host.monsterSlow.get(rt),pin:host.pinchedUntil.get(rt),push:host.grovePush.get(rt)};
+  return {m,hits,actions,trail,rt,host,root:host.monsterRoot.get(rt),slow:host.monsterSlow.get(rt),pin:host.pinchedUntil.get(rt),push:host.grovePush.get(rt)};
 }
 
 
@@ -96,12 +97,12 @@ for(const spec of RING_SPECIES)test('Skill • '+spec.key,()=>{
 });
 
 test('Quarry · shield guards are directional or timed and break interrupts windup',()=>{
- for(const [key,ms,factor] of [['iq-bloom',550,.75],['iq-spiral',600,.8]]){
+ for(const [key,ms,factor] of [['sw-anchor',550,.8],['iq-bloom',550,.75],['iq-spiral',600,.8]]){
   const {m}=simulate(key);
   m.state.shield=m.state.shieldMax;
   m.attack={angle:0,startedAt:5000};
   assert.equal(m.shieldFactor(5000,{x:m.state.x+70,y:m.state.y}),factor);
-  assert.equal(m.shieldFactor(5000,{x:m.state.x-70,y:m.state.y}),key==='iq-bloom'?1:factor);
+  assert.equal(m.shieldFactor(5000,{x:m.state.x-70,y:m.state.y}),key==='iq-spiral'?factor:1);
   assert.equal(m.shieldFactor(5000+ms,{x:m.state.x+70,y:m.state.y}),1);
   m.shieldBroke(6500);
   assert.equal(m.attack,null);
@@ -125,3 +126,33 @@ test("Ironwhorl · actual rates after global adjustment and independent hand slo
  assert.equal(gearSets(hands,'coilguard','mage').counts.coilguard,1);
  assert.deepEqual(gearSets(hands,'coilguard','mage').bonus,{});
 });
+test("Spirit Wreck · actual rates after global adjustment and independent hand slots",()=>{
+ const rows=RING_TYPES.filter(d=>d.codexKey.startsWith("sw-"));
+ assert.equal(rows.length,18);
+ for(const def of rows){
+  const table=fieldDrops("spirit-wreck-01",def);
+  const odds=dropOdds(table,def.level);
+  for(const drop of table){
+   assert.ok(Math.abs(odds.get(drop.itemTypeId)-drop.winnerChance)<1e-10,drop.itemTypeId);
+  }
+ }
+ const hands=RING_GEAR.filter(g=>g.id.startsWith('sw-mage-')&&g.kind)
+   .map(g=>({slot:g.slot,itemTypeId:g.id}));
+ assert.equal(hands.length,2);
+ assert.equal(gearSets(hands,'spiritguide','mage').counts.spiritguide,1);
+ assert.deepEqual(gearSets(hands,'spiritguide','mage').bonus,{});
+});
+
+test("S-04 • knot cooldown, locked bell range, sideways veil and prow pull",()=>{
+ const {slow,rt,host,m,hits}=simulate("sw-knot")
+ assert.equal(slow.factor,.8)
+ assert.equal(slow.until,hits[0].time+1200)
+ assert.equal(host.knotReady.get(rt),hits[0].time+4000)
+ for(const dist of [55,64,120])assert.equal(simulate("sw-bell",dist).hits.length,1)
+ assert.equal(Math.max(...simulate("sw-veil",80).trail.map(p=>p.y)),952)
+ const ship=simulate("sw-prow",175)
+ assert.equal(ship.rt.state.x,1035)
+ assert.equal(ship.hits.length,1)
+ ship.host.pullToMaw('s',ship.m.state,10,'second')
+ assert.equal(ship.rt.state.x,1035)
+})

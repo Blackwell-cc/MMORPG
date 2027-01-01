@@ -216,8 +216,8 @@ test("Oakheart V4 • shared immunity expires on time and never suppresses BREAK
   b.state.shield=0;
   b.shieldBroke(72600);
   b.skillStun(68600,4000);
-  assert.equal(b.shieldForHit(68601)?.bonusPct,35);
-  assert.equal(b.shieldForHit(72599,3)?.bonusPct,38);
+  assert.equal(b.shieldForHit(68601)?.bonusPct,22);
+  assert.equal(b.shieldForHit(72599,3)?.bonusPct,25);
   b.skillStun(72599,4000);
   b.skillStun(80599,4000);
   assert.equal(b.state.stunUntil,72600);

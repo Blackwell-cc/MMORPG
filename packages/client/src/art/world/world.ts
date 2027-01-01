@@ -1,9 +1,11 @@
+import { BellView, ringBell } from "./bell-view.ts";
 import * as PathFX from "./archer-ii-fx.mjs";
 import { DEFAULT_LOOK } from "@upclass/shared/avatar.ts";
 import {BoarView} from "./boar-view.ts";
 import {QueenView} from "./queen-view.ts";
 import { GuardianView } from "./guardian-view.ts";
 import * as cleric from "./cleric-art.ts";
+import { BastionView } from "./bastion-view.ts";
 import { TwinpineView } from "./twinpine-view.ts";
 import { GlasswingView } from "./glasswing-view.ts";
 import { DewView } from "./dew-view.ts";
@@ -161,6 +163,8 @@ import { drawFiltered, type LocalBox } from "./filter-plate.ts";
 /** (ลูกทีม ค รอบ 12) ภาพของตก V93 ที่โหลดแล้ว ตามรหัสไอเทม · ความสูงตัววุ้นเดิมของ loot.mjs ที่ s = 1 (y −18 ถึง 16) */
 /** (G12.35) ภาพของบอสทุ่งแต่ละตัว · บอสทุกตัวในทะเบียน shared/data/field-bosses.ts ต้องมีแถวที่นี่ (field-bosses.test.ts) */
 export const BOSS_VIEWS: Readonly<Record<string, new (id: string, typeId: string) => SlimeView>> = {
+  "camp-bell": BellView,
+  "tower-bastion": BastionView,
   "stairs-twinpine": TwinpineView,
   "hollow-glasswing": GlasswingView,
   "meadow-dewdrop": DewView,
@@ -1096,7 +1100,7 @@ export class ArtWorld implements WorldRenderer {
         const now = nowS();
         if (!started) {
           started = true;
-          if (slime instanceof TwinpineView || slime instanceof GlasswingView || slime instanceof DewView || slime instanceof BoarView || slime instanceof QueenView || slime instanceof GuardianView || slime instanceof OakView) slime.windup(now - p * warnS, opts.moveId, area);
+          if (slime instanceof BellView || slime instanceof BastionView || slime instanceof TwinpineView || slime instanceof GlasswingView || slime instanceof DewView || slime instanceof BoarView || slime instanceof QueenView || slime instanceof GuardianView || slime instanceof OakView) slime.windup(now - p * warnS, opts.moveId, area);
           else if (slime instanceof YoungleafView || slime instanceof ForestView) slime.startStrike(now, p * warnS, warnS, opts.actionId ?? "");
           else if (slime && area.shape === "circle") slime.startSlam(now, p * warnS, warnS, toDemo(area.radius));
           if (opts.hostile && this.nearSelf(area.x, area.y)) this.cue("slamWind", 0, false, slime ? monsterTag(slime.typeId) : "", { wx: area.x, wy: area.y });
@@ -1105,6 +1109,10 @@ export class ArtWorld implements WorldRenderer {
         if (p >= 1 && w.landedAt === null) {
           w.landedAt = now;
           const actor = opts.actorId ? this.monsters.get(opts.actorId) : undefined;
+          if (actor instanceof BellView && actor.alive && actor.mode!=="stunned" && opts.moveId==="bell.rift" &&
+              this.nearSelf(area.x,area.y) && this.audio?.state==="running" && this.mixer && soundSettings.audible) {
+            ringBell(this.audio,this.mixer.combat.gain,this.placeOf(area.x,area.y).gain);
+          }
           if (opts.hostile && (!actor || actor.alive) && this.nearSelf(area.x, area.y)) this.cue("slamLand", 0, false, actor ? monsterTag(actor.typeId) : "", { wx: area.x, wy: area.y });
         }
       },
@@ -2524,7 +2532,7 @@ export class ArtWorld implements WorldRenderer {
       const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
       if (actor && !actor.alive) continue; // มอนตายระหว่างเตือน ท่าถูกยกเลิก
       const area = w.area;
-      if(actor instanceof TwinpineView || actor instanceof GlasswingView || actor instanceof DewView || actor instanceof BoarView || actor instanceof OakView || actor instanceof QueenView || (area.shape==="circle"&&area.queen))continue;
+      if(actor instanceof BellView || actor instanceof BastionView || actor instanceof TwinpineView || actor instanceof GlasswingView || actor instanceof DewView || actor instanceof BoarView || actor instanceof OakView || actor instanceof QueenView || (area.shape==="circle"&&area.queen))continue;
       if(actor instanceof GuardianView)continue;
       if (area.shape === "circle" && w.hostile) {
         const scene = { start: 0, land: 1, landing: { x: toDemo(area.x), y: toDemo(area.y) }, radius: toDemo(area.radius) };
@@ -2539,7 +2547,7 @@ export class ArtWorld implements WorldRenderer {
   private drawImpact(ctx: CanvasRenderingContext2D, w: WarningView, now: number): void {
     if (w.landedAt === null || w.area.shape !== "circle" || !w.hostile) return;
     const actor = w.actorId ? this.monsters.get(w.actorId) : undefined;
-    if (actor instanceof TwinpineView || actor instanceof GlasswingView || actor instanceof DewView || actor instanceof BoarView || actor instanceof OakView || actor instanceof QueenView || w.area.queen || actor instanceof GuardianView || (actor && actor.deadAt !== null && actor.deadAt < w.landedAt)) return;
+    if (actor instanceof BellView || actor instanceof BastionView || actor instanceof TwinpineView || actor instanceof GlasswingView || actor instanceof DewView || actor instanceof BoarView || actor instanceof OakView || actor instanceof QueenView || w.area.queen || actor instanceof GuardianView || (actor && actor.deadAt !== null && actor.deadAt < w.landedAt)) return;
     const scene = { land: w.landedAt, landing: { x: toDemo(w.area.x), y: toDemo(w.area.y) }, radius: toDemo(w.area.radius) };
     paintSlamImpact(ctx, now, scene, CALM);
   }

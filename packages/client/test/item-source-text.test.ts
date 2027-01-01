@@ -1,3 +1,4 @@
+import { BELL_LOOT,BELL_ID,BELL_OPEN } from "@upclass/shared/data/bell-bison.ts";
 import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
 import {BOAR_NAME} from "@upclass/shared/data/furnace-boar.ts";
 import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
@@ -22,6 +23,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { FOREST_ITEMS } from "@upclass/shared/data/field-catalog.ts";
 import { PROPOSED_GEAR_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { trainingOf } from "@upclass/shared/data/training.ts";
+import { BASTION_LOOT,BASTION_ID,BASTION_OPEN } from "@upclass/shared/data/bastion.ts";
 import { PINE_LOOT,PINE_NAME,PINE_OPEN } from "@upclass/shared/data/twinpine.ts";
 import { WASP_LOOT, WASP_OPEN, WASP_ID } from "@upclass/shared/data/glasswing.ts";
 import { DEW_LOOT, DEW_NAME, DEW_OPEN } from "@upclass/shared/data/dewdrop.ts";
@@ -51,6 +53,8 @@ function expected(id: string): string[] {
   // (G7.193) เครื่องประดับตกเฉพาะแมพของตัวเอง จึงถามตารางด้วยแมพที่มอนชนิดนั้นเกิดจริง
   const maps = accessoryOf(id) ? (m: { typeId: string }) => [ACCESSORY_DROP_GROUPS.find((g) => (g.typeIds as readonly string[]).includes(m.typeId))?.mapId ?? "meadow-01"] : () => Object.keys(BLADE_HUNTS);
   const monsters = Object.values(MONSTER_TYPES).filter((m) => maps(m).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
+  if(BELL_OPEN && BELL_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[BELL_ID]!.name);
+  if(BASTION_OPEN && BASTION_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[BASTION_ID]!.name);
   if(PINE_OPEN && PINE_LOOT.some(row=>row.id===id)) monsters.unshift(PINE_NAME);
   if(WASP_OPEN && WASP_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[WASP_ID]!.name);
   if(DEW_OPEN && DEW_LOOT.some(row=>row.id===id)) monsters.unshift(DEW_NAME);

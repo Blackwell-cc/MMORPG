@@ -1,3 +1,5 @@
+import {BELL_ID,BELL_OPEN,BELL_MOVES,BELL_COMBAT} from "./bell-bison.ts";
+import {BASTION_ID,BASTION_OPEN,BASTION_MOVES,BASTION_COMBAT} from "./bastion.ts";
 import {RING_TYPES} from "./moon-storm.ts";
 import { PLUM_TYPES } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES} from "./pine-monsters.ts";
@@ -21,7 +23,7 @@ import { CRYSTAL_TYPES } from "./crystal-monsters.generated.ts";
 // ภาพที่เจ้าของอนุมัติ docs/34-starter-slime-visual.md: สไลม์ช่วงต้นเข้าประชิดแล้วชนตัวสั้น ๆ เป็นท่าปกติ
 // ท่าทุบมีวงเตือนเก็บไว้เป็นท่าทดสอบของวง 1 (เกณฑ์ 8) แยกจากท่าปกติ: ชน ชน ทุบ วนไป
 
-import type { MonsterShieldDef } from "../rules/monster-shield.ts";
+import { levelBreak, type MonsterShieldDef } from "../rules/monster-shield.ts";
 import type { MoveDef } from "./moves.ts";
 import { PLAYER } from "./player.ts";
 import { MEADOW_DROPS, YOUNGLEAF_TYPES } from "./youngleaf.ts";
@@ -145,11 +147,21 @@ export interface MonsterTypeDef {
    * ห้องใช้เมื่อเปิดสวิตช์ monsterBreak ของห้องเท่านั้น (ดู packages/server/src/rooms/config.ts)
    */
   shield?: MonsterShieldDef;
+  /** Preserve authored skill CC separately from the level-based break window. */
+  skillStunMs?: number;
   /**
    * (G6.100) ตัวเดี่ยวหรือคู่ระหว่างฝูง (field-loose-data.ts): เกิดใหม่ทีละตัว ไม่รอทั้งฝูง · (G6.102) เข้าตีก่อนเหมือนตัวอื่น · (G6.162) เรียกเพื่อนและไปช่วยเหมือนตัวในฝูง
    * ไม่ตั้ง = มอนทั่วไป (ในฝูงหรือแมพที่ไม่มีกติกาฝูง)
    */
   loose?: true;
+}
+
+// Apply after selecting a level (including same-type meadow variants).
+export function withLevelBreak(def: MonsterTypeDef): MonsterTypeDef {
+  if (!def.shield) return def;
+  const { stunMs, bonusPct } = levelBreak(def.level);
+  if (def.skillStunMs !== undefined && def.shield.stunMs === stunMs && def.shield.bonusPct === bonusPct) return def;
+  return { ...def, skillStunMs: def.skillStunMs ?? def.shield.stunMs, shield: { ...def.shield, stunMs, bonusPct } };
 }
 
 export const SLIME_LEAF: MonsterTypeDef = {
@@ -249,6 +261,26 @@ export const PINE_ATTACKS=PINE_MOVES.map((m):MoveDef=>({
   durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:70,lunge:0}],
 }));
+export const BELL_BOSS:MonsterTypeDef={
+  ...DEW_BOSS,typeId:BELL_ID,codexKey:BELL_ID,name:"กระทิงระฆังผาแดง",element:"earth",level:BELL_COMBAT.level,
+  maxHp:BELL_COMBAT.maxHp,bodyRadius:61,exp:2250,chaseSpeed:BELL_COMBAT.chaseSpeed,leashRadius:BELL_COMBAT.leash,
+  shield:{max:BELL_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const BELL_ATTACKS=BELL_MOVES.map((m):MoveDef=>({
+  moveId:"bell."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:75,lunge:0}],
+}));
+export const BASTION_BOSS:MonsterTypeDef={
+  ...DEW_BOSS,typeId:BASTION_ID,codexKey:BASTION_ID,name:"ตุ่นป้อมปราการ",element:"earth",level:BASTION_COMBAT.level,
+  maxHp:BASTION_COMBAT.maxHp,bodyRadius:54,exp:1560,chaseSpeed:BASTION_COMBAT.chaseSpeed,leashRadius:BASTION_COMBAT.leash,
+  shield:{max:BASTION_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const BASTION_ATTACKS=BASTION_MOVES.map((m):MoveDef=>({
+  moveId:"bastion."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:75,lunge:0}],
+}));
 export const WASP_BOSS:MonsterTypeDef={
   ...DEW_BOSS,typeId:WASP_ID,codexKey:WASP_ID,name:"แตนหอกปีกแก้ว",element:"wind",
   level:WASP_COMBAT.level,maxHp:WASP_COMBAT.maxHp,bodyRadius:38,exp:780,
@@ -261,7 +293,9 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
-export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
+const authoredTypes: Readonly<Record<string, MonsterTypeDef>> = {
+  ...(BELL_OPEN ? { [BELL_ID]: BELL_BOSS } : {}),
+  ...(BASTION_OPEN ? { [BASTION_ID]: BASTION_BOSS } : {}),
   ...(PINE_OPEN ? { [PINE_ID]: PINE_BOSS } : {}),
   ...(WASP_OPEN ? { [WASP_ID]: WASP_BOSS } : {}),
   ...(DEW_OPEN ? { [DEW_ID]: DEW_BOSS } : {}),
@@ -273,6 +307,9 @@ export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
   // (G6.3 แชมป์ 15 ธ.ค.) มอนทุ่งใบอ่อน 5 ชนิด · data/youngleaf.ts
   ...Object.fromEntries([...YOUNGLEAF_TYPES,...FOREST_TYPES,...STAIRS_TYPES,...TOWER_TYPES,...CAMP_TYPES,...MILL_TYPES,...AMBER_TYPES,...CRYSTAL_TYPES,...POLLEN_TYPES,...WIND_TYPES,...RING_TYPES,...PINE_TYPES,...PLUM_TYPES].map((t) => [t.typeId, t])),
 };
+
+export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> =
+  Object.fromEntries(Object.entries(authoredTypes).map(([id, def]) => [id, withLevelBreak(def)]));
 
 /** (G6.3) ชนิดมอนที่ห้องทุ่ง (meadow-01) วาง: สไลม์ FIELD_SLIME_COUNT ตัว + มอนทุ่งใบอ่อนชนิดละ 3 (YOUNGLEAF_SITES) */
 export const FIELD_MONSTER_TYPE_IDS: readonly string[] = [SLIME_LEAF.typeId, ...YOUNGLEAF_TYPES.map((t) => t.typeId)];

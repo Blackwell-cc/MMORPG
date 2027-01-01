@@ -1,3 +1,5 @@
+import {fittedNeck} from "./ring-anchors.mjs";
+import {insetNeck} from "./outfit03.mjs";
 import {sheet} from "./ring-sheets.ts";
 import type {Rig,Joint} from "./codex/warrior-v99g/warrior-rig-v99/skeleton.mjs";
 import type {cutOutfit} from "./outfit03.mjs";
@@ -151,7 +153,7 @@ function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
   c.restore();
 }
 
-export function windJacket(piece:Piece,base:Base){
+export function windJacket(piece:Piece,base:Base,tone:number){
  const role=piece.id.split("-")[2]! as Role,cut=jackets[role]!;
  return {
    chest(c:Ctx,r:Rig){
@@ -169,7 +171,12 @@ export function windJacket(piece:Piece,base:Base){
     }
     stamp(c,sheet("mm-gear"),cut.chest);
     c.restore();
-
+    // Finish the inset on top of the high collar, in unscaled chest space.
+    if(role==="mage"){
+      at(c,r.chest);
+      fittedNeck(c,r,insetNeck,tone,{fabric:cut.base,trim:"#ffce68"});
+      c.restore();
+    }
    },
    arm(c:Ctx,r:Rig,side:"left"|"right"){sleeve(c,r,side,role,piece,base);}
  };

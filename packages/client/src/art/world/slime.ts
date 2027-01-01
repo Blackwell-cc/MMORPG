@@ -1,3 +1,4 @@
+import { levelBreak } from "@upclass/shared/rules/monster-shield.ts";
 // สไลม์บนจอ: ภาพ slime.png ของ Codex ขยับตามท่าในเดโม (กระดึบ ย่อตัว เบียด กระโดดทุบ สะดุ้ง ยุบตัวตอนตาย)
 // สูตรท่าทางมาจาก previews/warrior-wide-sweep/app.mjs (drawMonster, bar) และ starter-slime.mjs / slime-slam.mjs
 // ตำแหน่ง HP โหมด และการตาย มาจากเซิร์ฟเวอร์ ไฟล์นี้วาดอย่างเดียว
@@ -59,10 +60,14 @@ export class SlimeView {
   shieldMax = 0;
   /** (G6.10) สตันถึงเวลานี้ (ms เวลาเครื่อง แปลงจากเวลาเซิร์ฟเวอร์) · 0 = ไม่สตัน */
   protected stunUntilMs = 0;
+  private breakUntilMs = 0;
   /** (G6.23) นาฬิกาท่า/สตันจากเหตุการณ์ของห้อง (หน่วย ms เวลาเครื่อง) */
   readonly clock: RigClock;
   /** โบนัสระหว่างสตันของชนิดนี้ (ป้ายบนหัว) */
-  readonly bonusPct: number;
+  get bonusPct(): number {
+    const def = MONSTER_TYPES[this.typeId];
+    return def?.shield ? levelBreak(this.level ?? def.level).bonusPct : 0;
+  }
   /** ได้โควตาเล่นช่วงระเบิดของภาพแตกครั้งล่าสุดไหม (monster-break.ts BURST_CAP) */
   private burstSlot = true;
 
@@ -73,7 +78,6 @@ export class SlimeView {
     let h = 0;
     for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
     this.clock = new RigClock(stunMsOf(typeId), (h % 1000) / 1000);
-    this.bonusPct = MONSTER_TYPES[typeId]?.shield?.bonusPct ?? 0;
   }
 
   /** (G6.10) โล่จากสถานะห้อง */
@@ -89,6 +93,7 @@ export class SlimeView {
   setStun(leftMs: number, now: number): void {
     if (!(leftMs > 0)) {
       this.stunUntilMs = 0;
+      this.breakUntilMs = 0;
       return;
     }
     const until = now * 1000 + leftMs;
@@ -100,7 +105,11 @@ export class SlimeView {
     const ms = now * 1000;
     const stunUntil = hit.stunLeftMs && hit.stunLeftMs > 0 ? ms + hit.stunLeftMs : 0;
     if (stunUntil) this.stunUntilMs = stunUntil;
-    if (hit.broke) this.burstSlot = claimBurst(this.id, ms);
+    if (hit.broke) {
+      this.burstSlot = claimBurst(this.id, ms);
+      this.breakUntilMs = stunUntil;
+    }
+    if (hit.killed) this.breakUntilMs = 0;
     this.clock.onHit(ms, { ...(hit.killed ? { killed: true } : {}), ...(hit.broke ? { broke: true } : {}), stunUntil });
   }
 
@@ -330,12 +339,12 @@ export class SlimeView {
     const shielded = this.shieldMax > 0;
     const extra = shielded ? 6 : 0;
     ctx.save();
-    if (stun && this.bonusPct > 0) {
+    if (stun && this.bonusPct > 0 && now * 1000 < this.breakUntilMs) {
       ctx.font = "bold 12px Tahoma, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
       ctx.lineJoin = "round";
-      const title = stunTitle(this.bonusPct, stun.leftMs);
+      const title = stunTitle(this.bonusPct, Math.min(stun.leftMs, this.breakUntilMs - now * 1000));
       ctx.strokeStyle = "#20201d";
       ctx.lineWidth = 3;
       ctx.strokeText(title, this.x, y - 5);

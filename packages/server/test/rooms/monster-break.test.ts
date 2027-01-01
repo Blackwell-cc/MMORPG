@@ -1,5 +1,5 @@
 // (G6.10 แชมป์ 15 ธ.ค. 2026) โล่มอน BREAK สตัน โบนัส ในห้องแมพจริง · ทดสอบทั้งกรณีเปิดและปิด
-// ค่าโล่สไลม์ 42 สตัน 1150 โบนัส 35% เป็นค่าทดลอง ยังไม่อนุมัติ · Warrior Lv.1 ตีปกติ 18 → 24 → 36 สกิล 60 (ตัวสุ่ม 0.1 ไม่ติดคริติคอล)
+// ค่าโล่สไลม์ 42 สตัน 950 โบนัส 24% เป็นค่าทดลอง ยังไม่อนุมัติ · Warrior Lv.1 ตีปกติ 18 → 24 → 36 สกิล 60 (ตัวสุ่ม 0.1 ไม่ติดคริติคอล)
 import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
@@ -50,7 +50,7 @@ test("ปิดสวิตช์เฉพาะห้องทดสอบ: ไ
   assert.equal(a.hits[0]!.broke, undefined);
 });
 
-test("โล่แตกพร้อมส่วนเกินเข้า HP: สกิล 60 = โล่ 42 + HP 18 สตัน 1150 แล้วฟื้นกลับมาสู้", async () => {
+test("โล่แตกพร้อมส่วนเกินเข้า HP: สกิล 60 = โล่ 42 + HP 18 สตัน 950 แล้วฟื้นกลับมาสู้", async () => {
   const { room } = await breakRoom();
   const a = await joinReady(colyseus, room, "key-overflow-a", "A"); // (G5.92) สกิลเริ่ม 0 ต้องเรียนก่อน
   const slime = room.monster(SLIME)!;
@@ -84,7 +84,7 @@ test("โล่แตกพร้อมส่วนเกินเข้า HP: 
   assert.equal(slime.state.shield, 0, "โล่ไม่ฟื้นระหว่างสู้");
 });
 
-test("โล่แตกระหว่างมอนเตือนท่าทุบ: ยกเลิกท่าที่ค้าง ไม่มีใครโดน · ฮิตระหว่างสตันได้โบนัส 35%", async () => {
+test("โล่แตกระหว่างมอนเตือนท่าทุบ: ยกเลิกท่าที่ค้าง ไม่มีใครโดน · ฮิตระหว่างสตันได้โบนัส 24%", async () => {
   const { room } = await breakRoom();
   const a = await join(colyseus, room, "key-cancel-a", "A");
   const slime = room.monster(SLIME)!;
@@ -100,9 +100,9 @@ test("โล่แตกระหว่างมอนเตือนท่า�
   assert.ok(room.now < slam.resolvesAt, "โล่แตกก่อนท่าทุบลง");
   assert.deepEqual([slime.state.shield, slime.state.hp, slime.state.mode, slime.attack], [0, 120, "stunned", null]);
   room.advance(300);
-  await swing(room, a); // 36 × 1.35 = 48.6 ปัดเป็น 49
+  await swing(room, a); // 36 × 1.24 ปัดเป็น 45
   room.advance(150);
-  assert.equal(slime.state.hp, 71);
+  assert.equal(slime.state.hp, 75);
   room.advance(Math.max(0, slam.resolvesAt - room.now) + 200);
   assert.equal(room.state.players.get(a.sessionId)!.hp, 100, "ท่าทุบถูกยกเลิก A ไม่โดน");
   await until(() => a.hits.length === 3, "ได้ผลโดน 3 ครั้ง");
@@ -112,7 +112,7 @@ test("โล่แตกระหว่างมอนเตือนท่า�
     [
       [18, 18, false, 0],
       [24, 24, true, 0],
-      [49, 0, false, 35],
+      [45, 0, false, 24],
     ],
   );
 });
@@ -128,15 +128,15 @@ test("สองคนตีเวลาเดียวกัน: ลำดับ
   room.advance(150);
   assert.deepEqual([slime.state.shield, slime.state.hp, slime.state.mode === "stunned"], [6, 120, false]);
   room.advance(150);
-  // รอบ 2 (ยังอยู่ในช่วงคอมโบ): A 24 + B 24 ในรอบเดียวกัน → A: โล่ 6 + HP 18 แตก · B: 24 × 1.35 = 32
+  // รอบ 2 (ยังอยู่ในช่วงคอมโบ): A 24 + B 24 ในรอบเดียวกัน → A: โล่ 6 + HP 18 แตก · B: 24 × 1.24 = 30
   await swing(room, a);
   await swing(room, b);
   room.advance(150);
-  assert.deepEqual([slime.state.shield, slime.state.hp, slime.state.mode], [0, 70, "stunned"]);
+  assert.deepEqual([slime.state.shield, slime.state.hp, slime.state.mode], [0, 72, "stunned"]);
   const idA = playerId(room, a);
   const idB = playerId(room, b);
   assert.equal(slime.damageBy.get(idA), 18 + 6 + 18);
-  assert.equal(slime.damageBy.get(idB), 18 + 32);
+  assert.equal(slime.damageBy.get(idB), 18 + 30);
   await until(() => a.hits.length === 4 && b.hits.length === 4, "ทั้งสองจอเห็นผลโดน 4 ครั้ง");
   assert.deepEqual(
     b.hits.map((h) => [h.damage, h.absorbed, h.broke, h.bonusPct, h.shieldAfter]),

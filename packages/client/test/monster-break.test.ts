@@ -47,8 +47,10 @@ test("SlimeView: โล่จากห้อง · ป้ายสตันแ�
   assert.equal(v.shieldMax, 110);
   v.setShield(-5, 110);
   assert.equal(v.shield, 0);
-  assert.equal(v.bonusPct, 50);
-  assert.equal(stunTitle(35, 840), "+35%  ·  0.8 วิ");
+  assert.equal(v.bonusPct, 24);
+  v.level = 5;
+  assert.equal(v.bonusPct, 23);
+  assert.equal(stunTitle(24, 840), "+24%  ·  0.8 วิ");
 });
 
 test("YoungleafView: ขนาดเทียบ Warrior V99g ที่วัดในเกม (448 px โครง = 102 หน่วยเดโม = 125.6 พิกเซลโลก)", () => {

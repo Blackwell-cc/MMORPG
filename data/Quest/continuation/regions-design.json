@@ -14,7 +14,7 @@
     {"map":"thunder-plateau-01","name":"ที่ราบอัสนีบาต","keys":["tp-pennant","tp-coil","tp-arch"]},
     {"map":"embercliff-flats-01","name":"ลานผาอัคนี","keys":["camp-red-bluff-bison","mill-shale-gecko","mill-dew-lynx"]},
     {"map":"ironwhorl-quarry-01","name":"เหมืองเกลียวเหล็ก","keys":["iq-turn","iq-hook","iq-spiral"]},
-    {"map":"spirit-wreck-01","name":"สุสานเรือวิญญาณ","keys":["mill-wind-kite","grove-goldfish-bell","grove-amber-cleft"]},
+    {"map":"spirit-wreck-01","name":"สุสานเรือวิญญาณ","keys":["sw-lamp","sw-bell","sw-anchor"]},
     {"map":"frostglass-basin-01","name":"แอ่งเกลือเหมันต์","keys":["mill-dew-lynx","grove-timber-sawyer","grove-heartroot-wraith"]},
     {"map":"shadowveil-pavilion-01","name":"ศาลาม่านเงา","keys":["grove-amber-cleft","grove-birch-whistler","grove-heartroot-wraith"]}
   ],
