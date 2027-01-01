@@ -46,10 +46,19 @@
  <small>ห้องทดลองในเครื่อง · ไม่บันทึกผล</small>
 </section>
 <div id="notice" hidden role="status"></div>
+<section id="phoenix" class="plate" aria-label="เพลิงวิหค" hidden>
+ <button id="wing" aria-label="ร่ายเพลิงวิหค" title="Q ยิงไปทางเมาส์หรือเป้าที่ล็อก · คลิกปุ่มเพื่อยิงเป้าใกล้"><kbd>Q</kbd><b id="cd"></b></button>
+ <div class="plume">
+  <div class="line"><strong>เพลิงวิหค</strong><span id="wingCount"></span></div>
+  <div class="bar"><div id="mana"></div></div>
+  <div class="line"><span id="mp"></span><span>18 MP · 1.5 วิ</span></div>
+ </div>
+ <div class="levels"><div><button id="less" aria-label="ลดระดับ">−</button><b id="rank"></b><button id="more" aria-label="เพิ่มระดับ">+</button></div><span id="power"></span></div>
+</section>
 <footer class="plate">
  <span><kbd>WASD</kbd> หรือคลิกขวาเดิน</span>
  <span><kbd>คลิกซ้าย</kbd> ล็อกแล้วยิงต่อเนื่อง</span>
- <span><kbd>J / Q</kbd> เป้าใกล้</span>
+ <span id="hint"><kbd>J / Q</kbd> เป้าใกล้</span>
  <span><kbd>Esc</kbd> เลิกล็อก</span>
  <span><kbd>Shift</kbd> พุ่ง</span>
  <span><kbd>R</kbd> กลับจุดเริ่ม</span>

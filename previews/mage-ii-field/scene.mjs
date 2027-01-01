@@ -84,6 +84,12 @@ class Meadow extends Phaser.Scene{
    }
    click('pickFire',()=>switchTo('fire'))
    click('pickStone',()=>switchTo('stone'))
+   const wing=point=>{
+     if(!this.state?.wing)return
+     this.send('wing',point?{x:point.x,y:point.y,target:pick(this.state,point)?.id}:{})
+   }
+   click('wing',()=>wing(null))
+   click('more',()=>this.send('rank',{by:1}));click('less',()=>this.send('rank',{by:-1}))
    const nearest=()=>{
      const s=this.state
      if(!s)return
@@ -122,6 +128,11 @@ class Meadow extends Phaser.Scene{
    const moving=/^(Key[WASD]|Arrow(Left|Right|Down|Up))$/
    listen(window,'keydown',e=>{
      if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT'&&e.code!=='Escape')return
+     if(this.state?.wing&&['KeyQ','Digit1','Digit2'].includes(e.code)){
+       e.preventDefault()
+       if(!e.repeat&&e.code!=='Digit2')wing(this.worldPoint())
+       return
+     }
      if(e.code==='Digit1'||e.code==='Digit2'){
        if(!e.repeat)switchTo(e.code==='Digit1'?'fire':'stone')
        return
@@ -170,6 +181,23 @@ class Meadow extends Phaser.Scene{
    const set=(key,value)=>{if(el(key).textContent!==value)el(key).textContent=value}
    const bar=(id,p)=>el(id).style.transform='scaleX('+Math.max(0,Math.min(1,p))+')'
    const h=s.hero,t=s.targets.find(v=>v.id===s.lock)
+   if(s.wing){
+     const w=s.wing
+     if(el('phoenix').hidden){
+       el('phoenix').hidden=false;el('styles').hidden=true;document.body.classList.add('training')
+       document.title='เพลิงวิหค · Frostfire Mage · ทุ่งใบอ่อน'
+       el('hint').innerHTML='<kbd>Q / 1</kbd> ยิงตามเมาส์หรือเป้าล็อก'
+     }
+     const cd=Math.max(0,w.ready-s.time)
+     set('cd',cd?(cd/1000).toFixed(1):'')
+     el('wing').disabled=!!cd||!h.hp||s.paused||w.mp<18
+     el('more').disabled=w.rank>=10;el('less').disabled=w.rank<=1
+     set('rank','Lv. '+w.rank);set('power',w.percent+'% MATK')
+     set('wingCount',w.lastCount?'โดน '+w.lastCount+' / 7':'ทะลุ 7 ตัว')
+     set('mp','MP '+w.mp+' / 180');bar('mana',w.mp/180)
+     if(w.serial!==this.lastNotice&&w.notice)this.toast(w.notice)
+     this.lastNotice=w.serial
+   }
    const {name,period,range}=styles[s.style]
    if(this.currentStyle!==s.style){
      this.currentStyle=s.style;set('heroName',name)
@@ -179,7 +207,7 @@ class Meadow extends Phaser.Scene{
    const status=s.paused?'หยุดภาพ':!h.hp?'เกิดใหม่ '+Math.ceil((h.down-s.time)/1000)+' วิ':
      requirement(s.kit,s.style)?'เช็กอุปกรณ์':s.cast?(s.cast.sent?'ปล่อยเวท':'ร่ายเวท'):
      !t?'เลือกเป้า':s.reason==='far'?'ไกลเกินไป':s.reason==='blocked'?'มีสิ่งกีดขวาง':'ล็อกเป้า'
-   set('status',status);set('hits','ล่าได้ '+s.kills);set('health','HP '+Math.ceil(h.hp)+' / '+h.maxHp)
+   set('status',s.cast?.wing?'เพลิงวิหค':status);set('hits','ล่าได้ '+s.kills);set('health','HP '+Math.ceil(h.hp)+' / '+h.maxHp)
    el('slow').checked=s.slow;el('walk').checked=s.gait==='walk'
    set('pause',s.paused?'เล่นต่อ':'หยุดภาพ');set('attack',t?'ปลด':'ยิง')
    bar('fill',1-(s.readyAt-s.time)/period);bar('life',h.hp/h.maxHp)

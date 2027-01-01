@@ -22,3 +22,27 @@
 @media(max-width:600px){#heroName{font-size:17px}.stats{width:184px}}
 @media(max-width:360px){#toggle{font-size:10px;padding:4px}aside{top:50px;right:6px}header{transform:scale(.63)}#styles{top:74px}}
 @media(max-height:510px) and (min-width:620px){#target{top:8px;left:55%}}
+#phoenix{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);display:flex;align-items:center;gap:13px;padding:10px 14px;font-size:12px}
+#wing{position:relative;width:60px;height:60px;border-radius:10px;background:url('/skills.png') 0 0/405% 405%;box-shadow:0 0 0 2px #ffdb85,0 0 13px #ff7d1b77;flex:none}
+#wing kbd{position:absolute;left:-6px;top:-6px;border-radius:5px;background:#482412;color:#fff1d2;font:bold 14px Georgia;border:1px solid #ffd482;padding:2px 5px}
+#wing:disabled{filter:saturate(.53);cursor:default}
+#cd:not(:empty){display:grid;place-items:center;position:absolute;inset:0;border-radius:9px;background:#1b0d0b99;color:white;font-size:22px}
+#mana{height:7px;transform-origin:left;border-radius:8px;background:linear-gradient(#c2ffff,#2eb9ff 60%,#3674d1)}
+#wingCount,#power{color:#ffda84}
+.plume{width:169px}.plume strong{font-size:18px}
+.levels{border-left:1px solid #b59760;padding-left:12px;text-align:center}
+.levels div{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.levels b{min-width:43px;font-size:14px}
+.levels button{font-size:19px;width:30px;height:30px;min-height:0;padding:0;border-radius:8px;line-height:1}
+.levels button:disabled{opacity:.45}
+.training #notice{bottom:181px}.training #touch span{display:none}
+@media(max-width:1020px){.training footer{gap:10px;font-size:11px}}
+@media(max-width:780px),(max-height:520px){
+ #phoenix{bottom:14px;transform:translateX(-50%) scale(.85);transform-origin:bottom}
+ .training #notice{bottom:105px}.training footer{display:none}
+}
+@media(max-width:530px){
+ #phoenix{bottom:98px;transform:translateX(-50%) scale(.79)}
+ .training #notice{bottom:173px}
+}
+@media(max-width:345px){#phoenix{transform:translateX(-50%) scale(.70)}}

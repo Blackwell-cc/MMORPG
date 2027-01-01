@@ -13,6 +13,7 @@ import {moveBody,nearestFree} from '@upclass/shared/rules/collision.ts'
 import {isInArea} from '@upclass/shared/rules/geometry.ts'
 import {lineOfSight} from '@upclass/shared/rules/skill-area.ts'
 import {ClickMover} from '../../packages/client/src/logic/click-move.ts'
+import {Phoenix,formation} from './phoenix.mjs'
 import {styles,outfit,slots,ground,lockRange,requirement,aimY} from './motion.mjs'
 
 const cfg=currentFieldRoomConfig(),radius=PLAYER.bodyRadius
@@ -21,7 +22,8 @@ const unit=(x,y)=>{const d=Math.hypot(x,y)||1;return {x:x/d,y:y/d}}
 const key=m=>m.id+'@'+m.spawnSeq
 
 export class Hunt{
- constructor(){
+ constructor(phoenix=false){
+   this.phoenix=phoenix
    this.collision=cfg.collision
    this.mover=new ClickMover({radius});this.mover.setWorld(this.collision)
    this.style="fire";this.kit=outfit(this.style);this.gait='jog';this.sequence=0;this.revision=0
@@ -37,6 +39,10 @@ export class Hunt{
    this.kills=0;this.hits=0;
    this.paused=false;this.dir=unit(0,0);this.stop()
    const homes=layoutSpawns(cfg.slimeCount,this.rng,this.collision,SLIME_LEAF)
+   if(this.phoenix){
+     this.wing=new Phoenix(this.wing?.rank)
+     homes.splice(0,7,...formation(this.collision,this.hero,SLIME_LEAF.bodyRadius))
+   }
    const plans=homes.map((p,i)=>({id:'slime-'+(i+1),def:SLIME_LEAF,
      home:nearestFree(this.collision,p.x,p.y,SLIME_LEAF.bodyRadius)}))
    plans.push(...planYoungleaf(this.collision,cfg.playerSpawn,cfg.youngleafSites,cfg.youngleafMinDistance))
@@ -85,12 +91,19 @@ export class Hunt{
  }
  stop(){this.mover.cancel('keys',this.hero,this.time);this.goal=null}
  unlock(){
+   if(this.cast?.wing){this.lock=null;return}
    if(this.cast)this.readyAt=Math.min(this.readyAt,this.time+245)
    this.lock=null
    if(!this.cast?.sent)this.cast=null
  }
  input(o){
    if(!o||typeof o!=='object')return
+   if(this.wing){
+     if(o.op==='style')return
+     if(o.op==='rank')return this.wing.level(o.by)
+     if(o.op==='wing')return this.wing.cast(this,o)
+     if(o.op==='clear'&&this.cast?.wing&&!this.cast.sent)this.cast=null
+   }
    const h=this.hero
    if(o.op==='reset'){this.reset();return}
    if(o.op==='pause'){this.paused=!this.paused;return}
@@ -166,7 +179,8 @@ export class Hunt{
    const stride=speed*dt/1000
    const p=moveBody(this.collision,h.x,h.y,way.x*stride,way.y*stride,radius)
    const d=ground(p,h)
-   if(m&&Math.abs(m.state.x-p.x)>3)h.side=Math.sign(m.state.x-p.x)
+   if(this.cast?.wing)h.side=this.cast.side
+   else if(m&&Math.abs(m.state.x-p.x)>3)h.side=Math.sign(m.state.x-p.x)
    else if(!m&&Math.abs(way.x)>.01)h.side=Math.sign(way.x)
    this.walked+=(way.x*h.side<-.01?-d:d)*(this.dash?.23:1)
    this.moving=d>.0001
@@ -174,6 +188,7 @@ export class Hunt{
  }
  // Only the server decides if a cast releases and when its locked spawn is hit.
  release(){
+   if(this.cast.wing)return this.wing.release(this)
    const a=this.cast,m=this.living(a.target)
    if(this.reason(m)){this.cast=null;return}
    const h=this.hero,t=m.state,def=styles[this.style]
@@ -188,13 +203,13 @@ export class Hunt{
    if(!m||m.shieldedFrom(b.from)||!lineOfSight(this.collision,b.from,m.state))return
    if(!m.acceptHit(shieldHitKey(playerId,b.id,0,m.id,m.spawnSeq)))return
    const t=m.state
-   const r=applyShieldHit(t,m.shieldDef,styles[b.style].power,this.time)
+   const r=applyShieldHit(t,m.shieldDef,b.power??styles[b.style].power,this.time)
    t.hp=r.hpAfter;t.shield=r.shieldAfter
    if(r.broke&&!r.killed)m.stun(r.stunUntil)
    else t.stunUntil=r.stunUntil
    m.onDamaged(playerId,playerId,r.credit,b.from,0)
    m.hurt=this.time;this.hits++;b.hit=true
-   this.pops.push({x:b.x,y:b.y,at:this.time,value:r.credit,shield:r.absorbed>0,broken:r.broke})
+   this.pops.push({x:b.x,y:b.y,at:this.time,value:r.credit,shield:r.absorbed>0,broken:r.broke,fire:b.fire})
    if(r.killed){
      m.die(this.time);m.dead=this.time;this.kills++
      if(this.lock===b.target)this.lock=null
@@ -229,6 +244,7 @@ export class Hunt{
        mob.update(this,dt/1000)
        mob.moving=ground({x,y},mob.state)>.0001
      }
+     this.wing?.advance(this,dt)
      for(const b of this.shots){
        if(b.done)continue
        const target=this.living(b.target)
@@ -252,7 +268,7 @@ export class Hunt{
      targets.push({id:key(m),x,y,cy:y-aimY[m.def.codexKey],kind:m.def.codexKey,hp,maxHp,shield,shieldMax,mode,facing,
        stunUntil,moving:m.moving,wind,hurt:m.hurt,dead:m.dead})
    }
-   return {style:this.style,shots:this.shots,fired:this.fired,revision,time,hero,dir,goal,moving,walked,kit,gait,lock,cast,pops,paused,slow,readyAt,nextDash,
+   return {wing:this.wing?.snapshot(),style:this.style,shots:this.shots,fired:this.fired,revision,time,hero,dir,goal,moving,walked,kit,gait,lock,cast,pops,paused,slow,readyAt,nextDash,
      kills,hits,targets,reason:this.reason(this.living(lock))}
  }
 }

@@ -1,6 +1,7 @@
 import {createRig,scale} from '../mage-ii-motion/rig.mjs'
 import {fieldBolt,fieldCharge} from '../mage-ii-motion/effects.mjs'
 import {styles} from './motion.mjs'
+import {seal,fireFX,flame} from './phoenix-fx.mjs'
 let previous,rig
 const makeRig=()=>createRig(['fire','stone'].map(key=>document.getElementById(key)),{grip:document.getElementById('grip')})
 const launches=new Map()
@@ -98,6 +99,7 @@ function drawBars(c,t,s,chosen){
  if(!t.hp)return
  const look=YOUNGLEAF_LOOKS[t.kind]
  const y=t.y-448*scale*look.topVsWarrior-16
+ if(s.wing?.burns.includes(t.id))flame(c,t.x-42,y+6,s.time)
  if(chosen||t.hp<t.maxHp||t.shield<t.shieldMax||t.mode==='windup'){
    meter(c,t.x,y,68,6,t.hp/t.maxHp,'#ff8560')
    if(t.shield>0)meter(c,t.x,y+8,68,4,t.shield/t.shieldMax,'#dde5f2')
@@ -115,9 +117,9 @@ function numbers(c,s){
    const age=s.time-pop.at
    c.save();c.textAlign='center';c.lineJoin='round';c.lineWidth=4
    c.font='21px Prompt';c.strokeStyle='#39221e'
-   c.fillStyle=pop.player?'#ff9476':pop.broken?'#ffe57b':pop.shield?'#d6edff':'#fff6b8'
+   c.fillStyle=pop.player?'#ff9476':pop.fire==='burn'?'#ff9753':pop.broken?'#ffe57b':pop.shield?'#d6edff':'#fff6b8'
    c.globalAlpha=Math.min(1,(720-age)/240)
-   const y=pop.y-(pop.player?42:70)-Math.sqrt(age/720)*50,txt=pop.broken?'BREAK':(pop.player?'−':'')+pop.value
+   const y=pop.y-(pop.player?42:70)-Math.sqrt(age/720)*50,txt=(pop.broken?'BREAK ':'')+(pop.player?'−':'')+pop.value
    c.strokeText(txt,pop.x,y);c.fillText(txt,pop.x,y);c.restore()
  }
 }
@@ -141,6 +143,7 @@ export function paint(c,mini,art,img,cam,s,ui,dpr){
  c.setTransform(k,0,0,k,-v.x*k,-v.y*k)
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
  art.update(v);art.drawGround(c,v);art.drawFlat(c,v)
+ if(ui.fx&&s.wing)seal(c,s,calm)
  const visible=[]
  const list=art.depthSortables(v,h,s.time)
  if(ui.range){
@@ -176,7 +179,7 @@ export function paint(c,mini,art,img,cam,s,ui,dpr){
  const tip=rig.origin(id,pose)
  const current={x:h.x/scale+h.side*tip.x,y:h.y/scale+tip.y}
  c.save();c.scale(scale,scale)
- if(ui.fx&&s.cast)fieldCharge(c,id,ms-release,current,calm)
+ if(ui.fx&&s.cast&&!s.cast.wing)fieldCharge(c,id,ms-release,current,calm)
  for(const key of launches.keys())if(!s.shots.some(b=>b.id===key))launches.delete(key)
  for(const b of s.shots){
    if(!launches.has(b.id)){
@@ -188,6 +191,7 @@ export function paint(c,mini,art,img,cam,s,ui,dpr){
    if(ui.fx)fieldBolt(c,id,from,{x:b.x/scale,y:b.y/scale},s.time-b.at,b.travel,b.hit,calm)
  }
  c.restore()
+ if(ui.fx&&s.wing)fireFX(c,s,{x:current.x*scale,y:current.y*scale},calm)
  for(const t of visible)drawBars(c,t,s,t.id===s.lock)
  numbers(c,s)
  if(mini.canvas.offsetWidth){

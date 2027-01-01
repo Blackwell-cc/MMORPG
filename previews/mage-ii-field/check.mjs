@@ -63,3 +63,56 @@ for(const [style,{release,period}] of Object.entries(styles)){
    assert.equal(g.living(key),undefined)
  })
 }
+
+function lane(points){
+ const g=new Hunt(true)
+ const list=[...g.mobs.values()].slice(0,points.length)
+ g.mobs=new Map(list.map((m,i)=>{
+  m.update=()=>{}
+  Object.assign(m.state,{x:g.hero.x+points[i][0],y:g.hero.y+points[i][1]})
+  return [m.id,m]
+ }))
+ g.collision={width:7680,height:4320,circles:[],rects:[]}
+ return g
+}
+function fire(g){g.input({op:'wing',x:g.hero.x+500,y:g.hero.y,power:9999,rank:500})}
+test('Phoenix sweeps each target in order once, capped at seven, while walking',()=>{
+ const g=lane([[330,0],[95,0],[155,55],[191,-91],[276,99],[375,0],[421,50],[513,0],[520,200]])
+ fire(g);g.input({op:'dir',x:0,y:1})
+ g.advance(379);assert.equal(g.hits,0);assert.ok(g.moving)
+ g.input({op:'dir',x:0,y:0});g.advance(111)
+ assert.equal(g.hits,1);assert.equal(g.wing.wave.power,101)
+ g.advance(550)
+ assert.equal(g.wing.lastCount,7)
+ assert.equal(g.wing.burns.size,7)
+ assert.equal(g.mobs.get('slime-8').state.hp,120)
+ assert.equal(g.mobs.get('slime-9').state.hp,120)
+})
+test('Phoenix rank, MP, cooldown, burn ticks, equipment and cancellation',()=>{
+ const g=lane([[155,0]])
+ for(let i=0;i<12;i++)g.input({op:'rank',by:-1})
+ assert.equal(g.wing.percent,160);fire(g);assert.equal(g.wing.mp,162)
+ g.advance(650);assert.equal(g.hits,1);assert.equal(g.wing.wave.power,58)
+ g.advance(849);fire(g);assert.equal(g.fired,1);assert.equal(g.cast,null)
+ g.advance(650);assert.equal(g.hits,4);assert.equal(g.wing.burns.size,0)
+ fire(g);g.input({op:'dash'});g.advance(600);assert.equal(g.fired,1)
+ g.input({op:'reset'});g.input({op:'gear',slot:'off',value:'stone'});fire(g);assert.ok(!g.cast)
+ g.input({op:'outfit'});g.wing.mp=17;fire(g);assert.ok(!g.cast)
+ g.wing.mp=18;fire(g);assert.ok(g.cast);assert.equal(g.wing.mp,0)
+})
+test('Phoenix stops at solid terrain, never strikes behind, outside or past range',()=>{
+ const g=lane([[-50,0],[115,0],[180,165],[270,0],[700,0]])
+ g.collision.rects.push({x0:g.hero.x+210,x1:g.hero.x+230,y0:g.hero.y-90,y1:g.hero.y+90})
+ fire(g);g.advance(740)
+ assert.equal(g.wing.lastCount,1)
+ assert.ok(g.wing.wave.length<=210)
+ const k=lane([[700,0],[650,0],[100,145],[-20,0]])
+ fire(k);k.advance(1200);assert.equal(k.hits,0)
+})
+test('Phoenix skips stale spawn and reset clears residual damage',()=>{
+ const g=lane([[135,0]])
+ fire(g);g.advance(680);assert.equal(g.hits,1)
+ const m=g.mobs.get('slime-1');m.spawnSeq++
+ g.advance(950);assert.equal(g.hits,1)
+ g.input({op:'reset'});assert.equal(g.wing.burns.size,0);assert.equal(g.wing.wave,null)
+})
