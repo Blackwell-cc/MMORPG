@@ -13,11 +13,11 @@ import { join as path } from "node:path";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
 import { DEW_OPEN } from "@upclass/shared/data/dewdrop.ts";
-import { calendarFor, dewdropFor, OakCalendar } from "../../src/rooms/oakheart.ts";
+import { calendarFor, dewdropFor, MiniPracticeCalendar } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { join, makeRoom, newRequestId, sendAndWait, until } from "./helpers.ts";
 
-test("Dewdrop • the real gate has a short, clear approach",()=>{
+test("Dewdrop • the practice gate has a short, clear approach",()=>{
   const gate=MEADOW_01.links!.find(v=>v.id==="town-gate")!.arrive!;
   const world=compileCollision(MEADOW_01);
   const dx=DEW_HOME.x-gate.x,dy=DEW_HOME.y-gate.y;
@@ -42,7 +42,7 @@ test("Dewdrop • one hand item at most, independent materials, scaling cap",()=
 test("Dewdrop • field combat, both patterns, bystander, reward and one hour cooldown",async()=>{
   const server=await bootFreePort(createServer(createMemoryServices()));
   try{
-    const cal=new OakCalendar(undefined,false,false,false,true);
+    const cal=new MiniPracticeCalendar("dew");
     const {room}=await makeRoom(server,{slimes:[],spawn:{x:DEW_HOME.x+95,y:DEW_HOME.y},
       collision:compileCollision(MEADOW_01),meadowMiniCalendar:cal,monsterBreak:true,random:()=>.5});
     const a=await join(server,room,"dew-test-active","One");
@@ -98,8 +98,9 @@ test("Dewdrop • two bosses coexist in the real Meadow with independent targeti
     assert.ok(oak.alive && mini.alive);
     assert.notEqual(cal.data.visit?.id,main.data.visit?.id);
     const majorId=main.data.visit!.id;
+    Object.assign(room.state.players.get(player.sessionId)!,{x:mini.state.x+90,y:mini.state.y});
     mini.state.hp=1;mini.state.shield=0;
-    await sendAndWait(room,player,C2S.attack,{requestId:newRequestId(),kind:"basic",aimX:DEW_HOME.x,aimY:DEW_HOME.y,targetId:DEW_ID});
+    await sendAndWait(room,player,C2S.attack,{requestId:newRequestId(),kind:"basic",aimX:mini.state.x,aimY:mini.state.y,targetId:DEW_ID});
     room.advance(2100);
     assert.equal(room.monster(DEW_ID),undefined);
     assert.ok(cal.data.next>clock.t+3597000);

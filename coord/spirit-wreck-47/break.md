@@ -1,4 +1,4 @@
-# G6.190 · Shield Break ตามเลเวล
+# G6.201 · Shield Break ตามเลเวล
 
 Codex · codex/spirit-wreck-47 · ฐาน ab75a84ef · จองสูตร shared/rules/monster-shield, shared/data/slime, จุดคำนวณโบนัสใน server/rooms/monsters, FieldRoom และชุดทดสอบที่เกี่ยวข้อง ตรวจการแสดงผล client ผ่านทะเบียนกลาง ไม่มีรหัสหรือเซฟใหม่ งานสุสานและภาพดรอปอยู่ใน G6.105
 
@@ -34,4 +34,4 @@ Codex · codex/spirit-wreck-47 · ฐาน ab75a84ef · จองสูตร s
 
 ทดสอบ `npm run typecheck` และชุดทดสอบที่เกี่ยวข้องทั้งสามแพ็กเกจ รวมกรณีบอส เงื่อนไขแหวนและสตันจากสกิล ตรวจซ้ำสูตรด้วย `node --import tsx --test packages/shared/test/rules/level-break.test.ts` และ `node coord/spirit-wreck-47/balance.mjs`
 
-รอหัวหน้าตรวจรวม G6.190 และรอบปล่อยเบต้า ไม่มีการย้ายข้อมูลเซฟ งานภาพและไอเทมสุสาน G6.105 ยังแยกจากการเปิดแมพ
+รอหัวหน้าตรวจรวม G6.201 และรอบปล่อยเบต้า ไม่มีการย้ายข้อมูลเซฟ งานภาพและไอเทมสุสาน G6.105 ยังแยกจากการเปิดแมพ

@@ -45,7 +45,11 @@ export const WASP_LOOT=[
   {id:"hw-longwing-hornet-material",chancePct:100,qty:3},
 ];
 export function rollWaspLoot(rng:()=>number,dropPct:number){
+  return rollMiniLoot(WASP_LOOT,rng,dropPct);
+}
+// The first eight entries share one hand-equipment roll. Materials roll separately.
+export function rollMiniLoot(loot:typeof WASP_LOOT,rng:()=>number,dropPct:number){
   let roll=rng()*100;
-  const hand=WASP_LOOT.slice(0,8).find(row=>(roll-=row.chancePct*dropPct/100)<0);
-  return [...(hand?[hand]:[]),...WASP_LOOT.slice(8).filter(row=>rng()*100<row.chancePct*dropPct/100)];
+  const hand=loot.slice(0,8).find(row=>(roll-=row.chancePct*dropPct/100)<0);
+  return [...(hand?[hand]:[]),...loot.slice(8).filter(row=>rng()*100<row.chancePct*dropPct/100)];
 }

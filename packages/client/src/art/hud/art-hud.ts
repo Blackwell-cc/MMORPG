@@ -129,7 +129,7 @@ import { BRASS, CREAM, DARK, GOLD, ICON, INK, WHITE, makePaint, type Paint } fro
 import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, pageBox, shortcutCenter, slotBox, V34, type Anchor, type Box, type HudLayout } from "./v34-layout.ts";
 import { paintArrow } from "../world/archer-art.ts";
 import { drawMiniNpc } from "./mini-npc.ts";
-import { paintQuestSign, QUEST_MINI_MARK_SIZE } from "../ui/quest-sign-art.ts";
+import { paintQuestMapSign, QUEST_MINI_MARK_SIZE } from "../ui/quest-sign-art.ts";
 import { answerBoxOpen } from "../../logic/notice-layer.ts";
 import { raiseOverMarket } from "../../ui/notice-over-market.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
@@ -2705,9 +2705,9 @@ export class ArtHud implements HudView {
     }
     // Compact quest chips sit above the contact's portrait and remain readable in the minimap.
     for(const q of v.questPins??[]){
-      const p=miniPoint(q,pr),x=p.x,y=p.y-20;
+      const p=miniPoint(q,pr),x=p.x,y=p.y-17;
       if(x< -10||y< -10||x>W+10||y>H+10)continue;
-      paintQuestSign(c,q.kind,x,y,QUEST_MINI_MARK_SIZE,0,true);
+      paintQuestMapSign(c,q.kind,x,y,QUEST_MINI_MARK_SIZE);
     }
     // ผู้เล่นอื่น: ขนาดเท่ามอน สีฟ้าอมเขียวของหมุดใน classic.js (สีจุดนี้ยังไม่ผ่านตรวจ)
     for (const o of v.players) {

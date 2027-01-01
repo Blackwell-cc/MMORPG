@@ -10,13 +10,13 @@ import {HOLLOWWOOD_01} from "@upclass/shared/data/maps.ts";
 import {WASP_HOME,WASP_COMBAT,WASP_MOVES,crossOther,rollWaspLoot} from "@upclass/shared/data/glasswing.ts";
 import {compileCollision,isBlocked} from "@upclass/shared/rules/collision.ts";
 import {isInArea} from "@upclass/shared/rules/geometry.ts";
-import {OakBrain,OakCalendar,canEscapeOak} from "../../src/rooms/oakheart.ts";
+import {OakBrain,MiniPracticeCalendar,canEscapeOak} from "../../src/rooms/oakheart.ts";
 import {FieldRoom} from "../../src/rooms/FieldRoom.ts";
 import type {MonsterHost,PendingAttack} from "../../src/rooms/monsters.ts";
 import {PlayerState} from "../../src/rooms/state.ts";
 
 function setup(dx:number){
-  const calendar=new OakCalendar(undefined,false,false,false,false,true);
+  const calendar=new MiniPracticeCalendar("hornet");
   calendar.tickHourly(1);
   const collision=compileCollision(HOLLOWWOOD_01);
   const p=Object.assign(new PlayerState(),{x:WASP_HOME.x+dx,y:WASP_HOME.y});

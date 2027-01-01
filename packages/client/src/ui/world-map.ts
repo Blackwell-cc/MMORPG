@@ -4,7 +4,7 @@ import { playerBadge } from "./player-badge.ts";
 // จากชุด map-ui-v71 ของธาร (coord/map-ui-v71.md) ขนาดตามเดโม previews/journey-v73/travel/travel.css
 // ภาพแผนที่ = WebP v71 ของแมพ (ทั้งแมพ 16:9 เท่าโลก) ป้ายและจุดวางเป็นร้อยละของแมพ ภาพไม่ยืด
 import type { QuestMapPin } from "../logic/main-quest-marker.ts";
-import { QUEST_MAP_MARK_SIZE, setQuestSignImage } from "../art/ui/quest-sign-art.ts";
+import { QUEST_MAP_MARK_SIZE, QUEST_SIGN_GLYPH } from "../art/ui/quest-sign-art.ts";
 import type { Atlas } from "./atlas.ts";
 import { ensureHudStyle } from "../art/hud/assets.ts";
 import { TH } from "../logic/text-th.ts";
@@ -213,7 +213,7 @@ export class WorldMap {
     legendItem(legend, MAP_UI.other, TH.worldMap.others);
     legendItem(legend, MAP_UI.landmark, TH.worldMap.landmark);
     legendItem(legend, MAP_UI.exit, TH.worldMap.exit);
-    for(const [kind,label] of [["accept","รับเควส"],["report","ส่งเควส"],["survey","สำรวจ"]] as const){const item=el("span","wmap-legend-item",legend);const chip=el("span","wmap-quest-legend "+kind,item);setQuestSignImage(chip,kind);item.append(label);}
+    for(const [kind,label] of [["accept","รับเควส"],["report","ส่งเควส"],["survey","สำรวจ"]] as const){const item=el("span","wmap-legend-item",legend);const chip=el("span","wmap-quest-legend "+kind,item);chip.textContent=QUEST_SIGN_GLYPH[kind];item.append(label);}
     this.walkHint = el("span", "wmap-walk-hint", foot);
     this.walkHint.setAttribute("role", "status");
     this.walkHint.textContent = walkHint;
@@ -391,7 +391,7 @@ export class WorldMap {
     this.questPins.replaceChildren(...pins.map(pin=>{
       const marker=el("button","wmap-quest-pin "+pin.kind);marker.type="button";
       const at=mapPercent(pin,this.view!);place(marker,at.left,at.top);
-      setQuestSignImage(marker,pin.kind);
+      marker.textContent=QUEST_SIGN_GLYPH[pin.kind];
       marker.title=(pin.kind==="accept"?"รับเควส":pin.kind==="report"?"ส่งเควส":"สำรวจ")+" · "+pin.label;
       marker.setAttribute("aria-label",marker.title);
       marker.addEventListener("click",e=>{e.stopPropagation();this.onWalk?.({x:pin.x,y:pin.y});});
@@ -555,14 +555,11 @@ function ensureStyle(): void {
 .wmap-img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wmap-dim{position:absolute;inset:0;background:radial-gradient(ellipse at center,#051d2009,#09191827 85%,#0b1d24a0);box-shadow:inset 0 0 18px #15130888}
 .wmap-layer{position:absolute;inset:0;pointer-events:none}
-.wmap-quest-pin{position:absolute;transform:translate(-50%,-145%);display:grid;place-items:center;width:28px;height:28px;border:2px solid #3f311c;border-radius:7px;background:#ffda78;color:#173b31;font:900 18px system-ui;pointer-events:auto;z-index:3;padding:0;cursor:pointer;line-height:1;--quest-light:#ffcf65;filter:drop-shadow(0 0 4px var(--quest-light));animation:wmapQuestPulse 2.7s ease-in-out infinite}
-.wmap-quest-pin.report,.wmap-quest-legend.report{background:#91ecb5;--quest-light:#8cffbb}.wmap-quest-pin.survey,.wmap-quest-legend.survey{background:#ccebf2;--quest-light:#72dfff}
-.wmap-quest-pin.has-quest-art,.wmap-quest-legend.has-quest-art{padding:0;border:0;background:transparent}
-.wmap-quest-pin .wmap-quest-img,.wmap-quest-legend .wmap-quest-img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-@keyframes wmapQuestPulse{0%,100%{filter:drop-shadow(0 0 3px var(--quest-light))}50%{filter:drop-shadow(0 0 7px var(--quest-light))}}
-@media(prefers-reduced-motion:reduce){.wmap-quest-pin{animation:none}}
+.wmap-quest-pin,.wmap-quest-legend{display:grid;place-items:center;color:#ffde69;background:transparent;border:0;font:900 21px/1 system-ui,sans-serif;-webkit-text-stroke:2px #26312a;paint-order:stroke fill;text-shadow:0 1px 2px #122017;}
+.wmap-quest-pin{position:absolute;transform:translate(-50%,-145%);width:22px;height:22px;pointer-events:auto;z-index:3;padding:0;cursor:pointer}
+.wmap-quest-pin.report,.wmap-quest-legend.report{color:#99ffb5}.wmap-quest-pin.survey,.wmap-quest-legend.survey{color:#99efff}
 .wmap-quest-pin:focus-visible{outline:2px solid #fff8c8;outline-offset:2px}
-.wmap-quest-legend{display:grid;place-items:center;width:19px;height:19px;background:#ffda78;color:#173b31;border:1px solid #3f311c;border-radius:4px;font-size:13px;font-weight:800}
+.wmap-quest-legend{width:17px;height:17px;font-size:16px;-webkit-text-stroke:1.6px #26312a}
 .wmap-label{position:absolute;width:0;height:0;z-index:1}
 .wmap-pin{position:absolute;left:-9px;top:-9px;width:18px;height:18px;filter:drop-shadow(0 1px 2px #241508e8)}
 .wmap-label.exit .wmap-pin{left:-11.5px;top:-11.5px;width:23px;height:23px}
