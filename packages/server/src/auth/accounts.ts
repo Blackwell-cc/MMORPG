@@ -91,7 +91,8 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
    return salt+":"+key.toString("hex");
   }finally{this.done(who,true)}
  }
- async register(username:unknown,password:unknown,legacy:unknown=[],turn?:PasswordTurn){
+ /** created = งานที่ต้องสำเร็จพร้อมบัญชีใหม่ (โค้ดเพื่อน G11.119): ล้ม = ไม่มีบัญชี */
+ async register(username:unknown,password:unknown,legacy:unknown=[],turn?:PasswordTurn,created?:(accountId:string)=>void){
   if(typeof username!=="string"||!/^[a-zA-Z0-9_]{3,24}$/.test(username))throw new AccountError(400,"ชื่อบัญชีใช้ A–Z ตัวเลขหรือ _ จำนวน 3–24 ตัว");
   const name=username.toLowerCase();
   const encoded=await this.password(password,undefined,turn);
@@ -109,6 +110,7 @@ CREATE INDEX IF NOT EXISTS login_session_account ON login_sessions(account_id);`
      this.db.prepare("INSERT INTO login_characters VALUES(?,?,?,?,?)").run(id,item.job,item.slot,item.key,stored);
     }
    }
+   created?.(id);
    this.db.exec("COMMIT");
   }
   catch(e){if(this.db.isTransaction)this.db.exec("ROLLBACK");if(e instanceof AccountError)throw e;if(this.db.prepare("SELECT id FROM login_accounts WHERE username=?").get(name))throw new AccountError(409,"ไม่สามารถใช้ชื่อบัญชีนี้ได้");throw e}

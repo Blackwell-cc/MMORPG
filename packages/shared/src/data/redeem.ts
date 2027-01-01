@@ -63,9 +63,8 @@ export interface CodeState {
   limit: number;
 }
 export interface RedeemDone {
-  kind: "staff" | "friend";
   /** ชื่อโค้ดและของที่ส่งเข้าจดหมาย (โค้ดทีมงาน) */
-  title?: string;
+  title: string;
   items: readonly MailItem[];
   coins: number;
   state: CodeState;

@@ -15,12 +15,14 @@ const pickerTarget="/characters.html"+(params.has("port")?"?port="+encodeURIComp
 // (G1.32) ไปต่อเฉพาะหน้าของเกมในเว็บนี้ (account-rules.ts)
 let target=nextPage(params.get("next"),location.origin)??pickerTarget;
 let mode="login";
-let freshEntry=false,canForgot=false;
+let freshEntry=false,canForgot=false,friendCodes=false;
+// (G11.119) โค้ดเพื่อนใส่ได้ตอนสร้างบัญชีเท่านั้น
+const friendCode=q<HTMLInputElement>("#friend-code"),showFriend=()=>{q("#friend-row").hidden=!friendCodes||mode!=="register"};
 for(const name of ["login","register"]){
  q<HTMLButtonElement>("#"+name).onclick=()=>{
   mode=name;message.textContent="";q("#legacy-row").hidden=freshEntry||name!=="register";q("#confirmation").hidden=name!=="register";confirm.required=name==="register";
   password.autocomplete=name==="register"?"new-password":"current-password";submit.textContent=name==="register"?"สร้างบัญชี":"เข้าสู่ระบบ";
-  q("#forgot").hidden=!canForgot||name==="register";
+  q("#forgot").hidden=!canForgot||name==="register";showFriend();
   for(const id of ["login","register"])q("#"+id).setAttribute("aria-selected",String(id===name));
  };
 }
@@ -44,13 +46,13 @@ form.onsubmit=async e=>{
    if(key)legacy.push({job,slot,key});
   }
  }
- await accountPost(mode,{username:account.name,password:password.value,legacy});password.value="";confirm.value="";location.assign(target)}
+ await accountPost(mode,{username:account.name,password:password.value,legacy,...(mode==="register"&&friendCode.value.trim()?{friendCode:friendCode.value}:{})});password.value="";confirm.value="";location.assign(target)}
  catch(error){message.textContent=error instanceof Error?error.message:"กรุณาลองใหม่";submit.disabled=false}
 };
 // (G17.49 แชมป์ 29 ธ.ค. 2026) เดิม (G9.97) หน้านี้โหลดไฟล์ของเกมล่วงหน้าระหว่างพิมพ์ · ตอนนี้ไฟล์ของเกมต้องเข้าสู่ระบบก่อน คิวจึงเริ่มที่หน้าเลือกตัวละคร
 // (G1.43) ปุ่มลืมรหัสผ่าน
 const setForgot=initForgot(()=>location.assign(target));
-void accountStatus().then(status=>{setForgot(status?.recovery);canForgot=!!status?.recovery;q("#forgot").hidden=!canForgot||mode==="register";
+void accountStatus().then(status=>{setForgot(status?.recovery);canForgot=!!status?.recovery;friendCodes=!!status?.codes;showFriend();q("#forgot").hidden=!canForgot||mode==="register";
  freshEntry=status?.characterEntry===true;if(freshEntry){q("#legacy-row").hidden=true;target=pickerTarget;}
  if(!status?.enabled){submit.disabled=true;message.textContent="ระบบบัญชียังไม่เปิดบนเซิร์ฟเวอร์นี้"}
  else if(status.authenticated)location.replace(target);
