@@ -1,0 +1,233 @@
+{
+  "version": "46f0990f8 (release record)",
+  "mapCount": 16,
+  "quests": 65,
+  "maps": [
+    {
+      "mapId": "amber-root-01",
+      "npcs": 0,
+      "surveys": 6,
+      "accept": 0,
+      "report": 0,
+      "talk": 0,
+      "inspect": 6,
+      "maxSurveyOffset": 104.4
+    },
+    {
+      "mapId": "bell-pines-01",
+      "npcs": 1,
+      "surveys": 3,
+      "accept": 3,
+      "report": 3,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 70
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "npcs": 0,
+      "surveys": 6,
+      "accept": 0,
+      "report": 0,
+      "talk": 0,
+      "inspect": 6,
+      "maxSurveyOffset": 70
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "npcs": 1,
+      "surveys": 3,
+      "accept": 3,
+      "report": 3,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 70
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "npcs": 0,
+      "surveys": 6,
+      "accept": 0,
+      "report": 0,
+      "talk": 0,
+      "inspect": 6,
+      "maxSurveyOffset": 104.4
+    },
+    {
+      "mapId": "hollowwood-01",
+      "npcs": 0,
+      "surveys": 6,
+      "accept": 0,
+      "report": 0,
+      "talk": 0,
+      "inspect": 6,
+      "maxSurveyOffset": 77.8
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "npcs": 1,
+      "surveys": 3,
+      "accept": 3,
+      "report": 3,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 104.4
+    },
+    {
+      "mapId": "meadow-01",
+      "npcs": 0,
+      "surveys": 3,
+      "accept": 0,
+      "report": 0,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 59.7
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "npcs": 1,
+      "surveys": 3,
+      "accept": 3,
+      "report": 3,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 104.4
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "npcs": 1,
+      "surveys": 3,
+      "accept": 3,
+      "report": 3,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 77.8
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "npcs": 1,
+      "surveys": 3,
+      "accept": 3,
+      "report": 3,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 70
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "npcs": 1,
+      "surveys": 3,
+      "accept": 3,
+      "report": 3,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 70
+    },
+    {
+      "mapId": "town-01",
+      "npcs": 9,
+      "surveys": 0,
+      "accept": 41,
+      "report": 41,
+      "talk": 4,
+      "inspect": 0,
+      "maxSurveyOffset": 0
+    },
+    {
+      "mapId": "watchtower-01",
+      "npcs": 0,
+      "surveys": 6,
+      "accept": 0,
+      "report": 0,
+      "talk": 0,
+      "inspect": 6,
+      "maxSurveyOffset": 94.8
+    },
+    {
+      "mapId": "wind-rise-01",
+      "npcs": 1,
+      "surveys": 3,
+      "accept": 3,
+      "report": 3,
+      "talk": 0,
+      "inspect": 3,
+      "maxSurveyOffset": 77.8
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "npcs": 0,
+      "surveys": 6,
+      "accept": 0,
+      "report": 0,
+      "talk": 0,
+      "inspect": 6,
+      "maxSurveyOffset": 104.4
+    }
+  ],
+  "supplemental": [
+    {
+      "name": "join-guild",
+      "npc": "guild-clerk",
+      "mapId": "town-01",
+      "x": 4055,
+      "y": 1206
+    },
+    {
+      "name": "sell-loot",
+      "npc": "town-buyer",
+      "mapId": "town-01",
+      "x": 5800,
+      "y": 1710
+    },
+    {
+      "name": "report-guild",
+      "npc": "guild-clerk",
+      "mapId": "town-01",
+      "x": 4055,
+      "y": 1206
+    },
+    {
+      "name": "potion",
+      "npc": "potion-seller",
+      "mapId": "town-01",
+      "x": 6520,
+      "y": 1580
+    },
+    {
+      "name": "class-path",
+      "npc": "trainer",
+      "mapId": "town-01",
+      "x": 6100,
+      "y": 2640
+    },
+    {
+      "name": "storage",
+      "npc": "storage-clerk",
+      "mapId": "town-01",
+      "x": 4420,
+      "y": 2990
+    },
+    {
+      "name": "gift30",
+      "npc": "potion-seller",
+      "mapId": "town-01",
+      "x": 6520,
+      "y": 1580
+    },
+    {
+      "name": "class-power",
+      "npc": "trainer",
+      "mapId": "town-01",
+      "x": 6100,
+      "y": 2640
+    },
+    {
+      "name": "forge",
+      "npc": "smith",
+      "mapId": "town-01",
+      "x": 1390,
+      "y": 1720
+    }
+  ],
+  "fixtures": 25
+}

@@ -28,6 +28,10 @@ Chrome 1366×768 สนามทดสอบถ้ำผลึก ผู้เ�
 
 [PR #71](https://github.com/Blackwell-cc/MMORPG/pull/71) ส่งหัวหน้า Claude ตรวจรวมและจัดคิวอัปเดตพร้อมทีม ยังไม่ได้อัปเดตออนไลน์
 
+## เจ้าของรับแบบแล้ว · ตรวจทุกแมพเปิดอยู่
+
+[รายงานรอบตรวจครบ 16 แผนที่](open-map-audit.md) ตามรุ่นออนไลน์ 46f0990f8 ทดสอบรับ/ส่ง 65 เควส สำรวจ 63 จุด และ Chrome 25/25 รอบ เหมืองเกลียวเหล็กตรวจซ้ำ 2/2 หลังแก้ป้ายสถานที่หลบไอคอน โดยไม่ย้ายหมุด ปรับรายการ LIVE_MAPS ให้ตรง 16 แมพแล้ว
+
 ## วิธีตรวจ
 
 `node --import tsx --test packages/client/test/quest-world-markers.test.ts packages/client/test/survey.test.ts packages/client/test/main-quest-marker.test.ts packages/client/test/main-quest-points.test.ts packages/client/test/town-map-npcs.test.ts packages/client/test/town-markers.test.ts packages/client/test/world-map.test.ts packages/client/test/quest-boxes.test.ts packages/client/test/quest-continuation.test.ts packages/server/test/main-quest/continuation.test.ts`
