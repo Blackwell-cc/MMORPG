@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2027-01-01T16:35:17Z",
+  "updatedAt": "2027-01-01T17:40:18.921Z",
   "canonicalBranch": "main",
-  "codeCommit": "ab75a84ef",
-  "releasedAt": "2027-01-01T23:34:05+07:00",
-  "rollbackCommit": "359ea456f",
+  "codeCommit": "555a9da1e",
+  "releasedAt": "2027-01-02T00:39:26+07:00",
+  "rollbackCommit": "09436f249",
   "saveSchema": 14,
-  "mapCount": 16,
+  "mapCount": 17,
   "details": "coord/online-version.md",
   "releaseLog": "coord/online-version.md",
   "notes": "The play link and invite codes are not recorded here: this repository is public. Ask the owner. The online game must report this codeCommit in /health.",
@@ -71,5 +71,5 @@
     ]
   },
   "levelCap": 49,
-  "sourceBranch": "main"
+  "sourceBranch": "codex/spirit-wreck-47"
 }
