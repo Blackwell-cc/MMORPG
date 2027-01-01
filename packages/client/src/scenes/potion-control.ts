@@ -1,3 +1,4 @@
+import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
 // ร้านยา ฝั่งเครื่องผู้เล่น: ซื้อในแท็บซื้อของร้าน D2 (เมือง) และกดปุ่ม 1 ใช้ยา HP (ทุ่ง) · เพิ่มโดยหัวหน้า 13 ธันวาคม 2026
 // ปุ่มยืนยันซื้อของร้าน D2 เรียก ShopActions.buy → requestBuy · ผลแจ้งหน้าต่างด้วย shopOutcome kind "buy" (ล้างตะกร้าเมื่อสำเร็จ)
 // แยกจาก FieldScene เพื่อให้ฉากแก้น้อยที่สุด ฉากส่งต่อเหตุการณ์มาที่นี่
@@ -176,6 +177,14 @@ export class PotionControl {
 
   /** ใช้ยา: ตรวจสิ่งที่รู้แน่ก่อน (บอกทันที ไม่ส่ง) แล้วส่งคำขอ · requestId ใส่ได้เพื่อทดสอบส่งซ้ำ */
   useItem(itemTypeId: string, requestId?: string): boolean {
+    if (isExpansionItem(itemTypeId)) {
+      const {link}=this.host;
+      if(link.status!=="connected" || this.pendingUses.find(()=>true))return false;
+      const id=requestId??this.host.newRequestId();
+      if(!link.sendUseItem?.({requestId:id,itemTypeId}))return false;
+      this.pendingUses.add(id,{itemTypeId},performance.now());
+      return true;
+    }
     if (itemTypeId === ITEM.townScroll) return this.useTownScroll(requestId);
     const { link, hud } = this.host;
     const me = link.state?.players?.get(link.sessionId);
@@ -302,6 +311,10 @@ export class PotionControl {
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
     if (!fresh) return;
     const { hud } = this.host;
+    if (isExpansionItem(r.itemTypeId)) {
+      hud.notice(r.ok ? (r.itemTypeId===ITEM.bagExpansion ? "ขยายกระเป๋า +5 ช่อง" : "ขยายคลังส่วนตัว +5 ช่อง") : "ใช้ใบขยายไม่ได้ · ตรวจจำนวนและสถานะไอเทม", r.ok?"good":"warn");
+      return;
+    }
     if (r.itemTypeId === ITEM.townScroll) {
       const T = TH.potion.scroll;
       const wait = r.reason === "in-combat" ? this.host.scrollWait?.(r.leftMs) : undefined;

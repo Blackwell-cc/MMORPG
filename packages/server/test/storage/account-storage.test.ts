@@ -37,6 +37,7 @@ test("G8.48 account storage quest, fee, sharing, isolation, item rules, concurre
     assert.equal((await access(low,"start")).reason,"account-level");
     assert.equal((await access(a,"unlock")).reason,"account-quest");
     const starter=give(a,ITEM.slimeJelly,3);
+    assert.equal(await s.storage.introduce(a),true);
     assert.equal((await deposit(a,starter,1)).reason,"account-locked");
     assert.equal((await access(a,"start")).ok,true);
     assert.equal((await snap(a)).quest,1);
@@ -103,5 +104,52 @@ test("G8.48 account storage refuses a full bag without consuming the vault item 
     assert.equal((await s.storage.answer(msg)).ok,true);assert.equal((await s.storage.answer(msg)).ok,true);
     const after=(await s.storage.snapshot(id)).account!;assert.equal(after.revision,1);assert.equal(after.stacks.length,0);
     assert.equal((await s.save.getInventory(id)).filter(i=>i.itemTypeId===ITEM.travelerSword).length,1);
+  }finally{accounts.close();await s.save.close();}
+});
+
+test("Lv10 class introduction and permanent expansions are atomic, one-time and survive restart",async t=>{
+  const f=tempSaves(t);let s=f.open({sqlite:{checkpointWorker:false}});let accounts=new Accounts(f.file);
+  try{
+    const db=accounts.db;
+    db.prepare("INSERT INTO login_accounts VALUES(?,?,?,?)").run("expand","expand","unused",1);
+    const id=(await s.save.loadOrCreatePlayer("account.expand.main","Expand")).playerId;
+    db.prepare("UPDATE players SET name_chosen=1,level=9,job_id='warrior' WHERE player_id=?").run(id);
+    const put=(key:string,type:string,qty=1)=>db.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,1)").run(key,id,type,qty);
+    put("intro-deposit",ITEM.slimeJelly);
+    const deposit=()=>s.storage.answer({kind:"deposit",playerId:id,requestId:"intro-deposit",stackId:"intro-deposit",qty:1,...near});
+    assert.equal((await deposit()).reason,"personal-locked");
+    assert.equal(await s.storage.introduce(id),false);
+    db.prepare("UPDATE players SET level=10,job_id='novice' WHERE player_id=?").run(id);
+    assert.equal(await s.storage.introduce(id),false);
+    db.prepare("UPDATE players SET job_id='warrior' WHERE player_id=?").run(id);
+    assert.deepEqual(await Promise.all([s.storage.introduce(id),s.storage.introduce(id)]),[true,false]);
+    assert.equal(s.mailbox.summary(id).pending,1);
+    const letter=s.mailbox.act(id,{action:"list"})!.page!.messages[0]!;
+    assert.deepEqual(letter.items,[{itemTypeId:ITEM.storageExpansion,qty:1}]);
+    assert.equal(s.mailbox.act(id,{action:"claim",id:letter.id})!.result!.status,"claimed");
+    assert.equal(s.mailbox.act(id,{action:"claim",id:letter.id})!.result!.status,"already-claimed");
+    assert.equal((await deposit()).ok,true);
+    const use=(itemTypeId:string,requestId:string)=>s.items.use({playerId:id,itemTypeId,requestId,healed:0,hpAfter:100,readyAt:0});
+    assert.equal((await s.storage.snapshot(id)).maxSlots,40);
+    assert.equal(typeof await use(ITEM.storageExpansion,"expand-storage"),"object");
+    assert.equal(typeof await use(ITEM.storageExpansion,"expand-storage"),"object");
+    assert.equal((await s.storage.snapshot(id)).maxSlots,45);
+    assert.equal((await s.storage.snapshot(id)).account!.maxSlots,20);
+    assert.equal(s.save.capacity!(id).bagSlots,150);
+    put("bag-expand",ITEM.bagExpansion);
+    assert.equal(typeof await use(ITEM.bagExpansion,"expand-bag"),"object");
+    assert.equal(typeof await use(ITEM.bagExpansion,"expand-bag"),"object");
+    assert.equal(s.save.capacity!(id).bagSlots,155);
+    // Existing excess stacks remain readable; adding another equipment slot is refused.
+    for(let i=0;i<156;i++)put("old-"+i,ITEM.travelerSword);
+    const before=(await s.save.getInventory(id)).filter(i=>i.itemTypeId!==ITEM.coin).length;
+    assert.equal(before,156);
+    const buy=await s.save.commitBuy({playerId:id,requestId:"overflow",npcId:"qa",itemTypeId:ITEM.travelerSword,qty:1,unitPrice:0,bagRules:{maxStackQty:1,stackable:false,maxBagStacks:150}});
+    assert.equal(buy,"bag-full");
+    assert.equal((await s.save.getInventory(id)).filter(i=>i.itemTypeId!==ITEM.coin).length,before);
+    accounts.close();await s.save.close();s=f.open({sqlite:{checkpointWorker:false}});accounts=new Accounts(f.file);
+    assert.deepEqual(s.save.capacity!(id),{bagSlots:155,storageSlots:45,storageIntro:true});
+    assert.equal(await s.storage.introduce(id),false);
+    assert.equal(s.mailbox.summary(id).pending,0);
   }finally{accounts.close();await s.save.close();}
 });

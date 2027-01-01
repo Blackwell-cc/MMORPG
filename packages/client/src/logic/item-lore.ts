@@ -5,6 +5,7 @@
 // - ของดรอปที่ยังไม่มีคำอธิบาย: กลุ่มของในตารางดรอป (pool ของ Codex) + แมพที่ตก + ใช้ปรุงที่โต๊ะทำของไหม (WORKSHOP)
 //   ข้อเท็จจริงจากตารางเท่านั้น ไม่แต่งเรื่อง
 // ตรรกะล้วน (ไม่มี DOM)
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { consumableOf, restoresMp } from "@upclass/shared/data/consumables.ts";
 import { FOREST_ITEMS } from "@upclass/shared/data/field-catalog.ts";
 import { SERVICE_NPC_NAMES, type ServiceNpcId } from "@upclass/shared/data/npc-names.ts";
@@ -46,6 +47,8 @@ export function dropLore(itemTypeId: string): string | undefined {
 
 /** คำอธิบายของไอเทม · ไม่มีทางรู้ = undefined (กล่องขึ้น TH.v88.describeNone) */
 export function itemLore(itemTypeId: string): string | undefined {
+  if(itemTypeId===ITEM.storageExpansion) return "เพิ่มช่องคลังส่วนตัวถาวร +5 ช่อง · ใช้ 1 ใบ · ติดตัวละคร";
+  if(itemTypeId===ITEM.bagExpansion) return "เพิ่มช่องกระเป๋าถาวร +5 ช่อง · ใช้ 1 ใบ · ติดตัวละคร";
   const use = consumableOf(itemTypeId);
   if (use) {
     const mp = restoresMp(use);

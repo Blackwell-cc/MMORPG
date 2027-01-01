@@ -1,3 +1,5 @@
+import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
+import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import { STAT_RESET_CARDS } from "@upclass/shared/data/items.ts";
 import { FashionPanel } from "./fashion-panel.ts";
 import { fashionItem, type FashionSettings } from "@upclass/shared/fashion.ts";
@@ -66,7 +68,6 @@ import { plusView, type PlusView } from "../logic/stat-cost-view.ts";
 import { fromGearText, PREVIEW_ROW, previewShort, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { bagLoad, loadText, loadTone } from "../logic/bag-room.ts";
-import { bagSlotCount } from "../logic/shop-cart.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
 import { itemIcon } from "./item-icon.ts";
@@ -190,6 +191,7 @@ export class V88Windows {
   /** (G9.85) ฉากหลัง glade ตั้งแล้ว */
   private gladeSet = false;
   private bag: BagLine[] = [];
+  private maxSlots = BAG_MAX_STACKS;
   private wallet: number | undefined;
   private stats: PlayerStats | undefined;
   /** (G4.4) ข้อมูลเติบโตล่าสุดจากเซิร์ฟเวอร์ · ยังไม่มี = ค่าสเตตัสขึ้น "—" ปุ่มกดไม่ได้ */
@@ -448,7 +450,8 @@ export class V88Windows {
 
   // ---------- ข้อมูลจากฉาก ----------
 
-  setBag(lines: readonly BagLine[], wallet: number | undefined): void {
+  setBag(lines: readonly BagLine[], wallet: number | undefined, maxSlots?:number): void {
+    if(maxSlots!==undefined)this.maxSlots=maxSlots;
     this.bag = lines.map((l) => ({ ...l }));
     this.wallet = wallet;
     for (const l of this.bag) if (this.lockPending.get(l.stackId) === (l.locked === true)) this.lockPending.delete(l.stackId);
@@ -1184,7 +1187,8 @@ export class V88Windows {
     const statReset = isStatResetCard(line.itemTypeId);
     const skillReset = isSkillResetCard(line.itemTypeId);
     const scroll = line.itemTypeId === ITEM.townScroll; // (G7.175)
-    const showEquip = scroll || statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
+    const expansion = isExpansionItem(line.itemTypeId);
+    const showEquip = expansion || scroll || statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     pu.discardBtn.hidden = !!worn || !this.actions?.canDiscard?.() || !canDiscardType(line.itemTypeId ?? "");
     pu.discardBtn.disabled = !!line.locked;
@@ -1192,7 +1196,11 @@ export class V88Windows {
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
     pu.equipNote.hidden = !showEquip;
-    if (scroll) {
+    if (expansion) {
+      pu.equipBtn.textContent = "ใช้ใบขยาย";
+      pu.equipBtn.disabled = !!line.locked || !this.actions?.useExpansion;
+      pu.equipNote.textContent = "เพิ่มถาวร +5 ช่อง · ใช้ 1 ใบ";
+    } else if (scroll) {
       pu.equipBtn.textContent = TH.potion.scroll.use;
       pu.equipBtn.disabled = !this.actions?.useTownScroll;
       pu.equipBtn.title = "";
@@ -1343,7 +1351,7 @@ export class V88Windows {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
     // (G7.175) ใบวาปกลับเมือง: ดับเบิลคลิกเปิดกล่องก่อน กันออกจากที่ล่าเพราะคลิกพลาด
-    if (isStatResetCard(line.itemTypeId) || line.itemTypeId === ITEM.townScroll) {
+    if (isExpansionItem(line.itemTypeId) || isStatResetCard(line.itemTypeId) || line.itemTypeId === ITEM.townScroll) {
       this.openDetail(stackId);
       return;
     }
@@ -1385,6 +1393,10 @@ export class V88Windows {
         return;
       }
       if (this.actions.useStatResetCard?.(d.stackId)) this.closeDetail();
+      return;
+    }
+    if (isExpansionItem(used)) {
+      if(this.actions.useExpansion?.(used))this.closeDetail();
       return;
     }
     if (used === ITEM.townScroll) {
@@ -1611,7 +1623,7 @@ export class V88Windows {
     setWallet(ui.wallet, "bag", this.wallet === undefined ? "—" : formatCount(this.wallet));
     const used = v88UsedSlots(this.bag);
     const load = bagLoad(this.bag);
-    ui.capacity.textContent = TH.v88.load(loadText(load));
+    ui.capacity.textContent = `${used}/${this.maxSlots} ช่อง · ${loadText(load)}`;
     ui.capacity.dataset.load = loadTone(load);
     for (const c of V88_CATEGORIES) {
       const b = ui.cats[c];
@@ -1635,7 +1647,7 @@ export class V88Windows {
     const shown = v88Grid(this.bag, this.category, this.query);
     const grid = ui.grid;
     // (G7.159) เว้นช่องว่างได้: ต้องเห็นถึงช่องไกลสุดที่มีของ และเหลือแถวว่างให้วาง
-    const count = bagSlotCount(Math.max(used, ...[...shown.keys()].map((cell) => cell + 1)), V88_GRID.cols);
+    const count = Math.max(this.maxSlots, used, ...[...shown.keys()].map((cell) => cell + 1));
     while (grid.childElementCount < count) this.makeSlot(grid);
     while (grid.childElementCount > count) grid.lastElementChild?.remove();
     [...grid.children].forEach((node, i) => {
