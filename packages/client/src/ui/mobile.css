@@ -1015,6 +1015,20 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .skw-detail>.skw-tip.failed:not(#x):not(#y){position:sticky!important;bottom:100px!important;z-index:4;padding:3px 8px;border:1px solid #d6ae66;border-radius:8px;background:#123b37;color:#ffc79b;text-align:center}
 .tp-short .skw-detail>.skw-tip.failed:not(#x):not(#y){bottom:54px!important}
 .tp-short .skw-detail>.skw-confirm{white-space:normal;line-height:17px;text-wrap:balance}
+/* (G15.75) ผัง Assassin และ Cleric วางป้ายชนิดและเว้นช่องไว้สำหรับจอใหญ่ · จอสัมผัสเรียงต่อกันเหมือนทุกอาชีพ */
+.touch-ui .skw-detail>.skw-tag:not(#x){left:auto!important}
+.touch-ui .skw-detail>:is(.skw-info,.skw-levels):not(#x){margin:0!important}
+/* จอแนวนอนเตี้ย: คำอธิบาย → ตัวเลขเทียบระดับ → มานาและคูลดาวน์ → ที่เหลือ · ตัวเลขเห็นครบเหนือปุ่มโดยไม่เลื่อน */
+.tp-short .skw-detail>.skw-detail-name:not(#x){line-height:26px}
+.tp-short .skw-detail>.skw-status:not(.skw-tip){line-height:19px!important}
+.tp-short .skw-detail>.skw-levels{display:contents}
+.tp-short .skw-levels>*{grid-column:1/-1;min-width:0;order:5}
+.tp-short .skw-levels>:nth-child(-n+2){order:3}
+.tp-short .skw-detail>.skw-facts{order:5}
+@media (max-width:720px) and (orientation:landscape){
+.tp-short .skw-detail>.skw-detail-ico:not(#x){width:44px!important;height:44px!important}
+.tp-short .skw-detail>.skw-status:not(.skw-tip){line-height:18px!important}
+}
 .touch-ui .wc-sheet :is(footer,.wc-choose,.cp-choose,.cp-map,.ac-map,.wc-map) button{min-height:44px;min-width:44px}
 .touch-ui .wc-sheet header button{min-width:44px;min-height:44px}
 .touch-ui .tdlg .v71-key{display:none}

@@ -198,6 +198,7 @@ import { bagLimit, setBagStrength } from "../logic/bag-room.ts";
 import { PotionControl } from "./potion-control.ts";
 import { HotbarControl, skillNameOf } from "./hotbar-control.ts";
 import { BagControl } from "./bag-control.ts";
+import { bagNews } from "../logic/bag-new.ts";
 import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { TouchControls } from "../ui/touch-controls.ts";
 import { emailReminder } from "../ui/settings-security.ts";
@@ -567,6 +568,8 @@ export class FieldScene extends Phaser.Scene {
   private forging?: ForgeMessage;
   private forgeOutcome?: ForgeDecision;
   private equipped: EquippedItem[] = [];
+  /** (G7.178) ได้กระเป๋าแล้วแต่ยังไม่รู้รหัสตัวละคร */
+  private bagUnnoted = false;
   private observedFashion?: string;
   /** ของที่เพิ่งเก็บสำเร็จ แต่สถานะยังไม่ทันลบออกจากพื้น ไม่ขอเก็บซ้ำ (dropId → หมดอายุเมื่อ) */
   private readonly claimedDrops = new Map<string, number>();
@@ -1026,7 +1029,7 @@ export class FieldScene extends Phaser.Scene {
       link: this.link,
       hud: this.hud,
       newRequestId: () => this.newRequestId(),
-      applyInventory: (s) => this.onInventory(s),
+      applyInventory: (s, quietType) => this.onInventory(s, quietType),
       bagLines: () => [...this.bag.values()],
       get bagCapacity() { return bagLimit(); },
     });
@@ -1879,6 +1882,10 @@ export class FieldScene extends Phaser.Scene {
     const sid = this.link.sessionId;
     const mine = sid ? state.players.get(sid) : undefined;
     const myId = mine?.id || undefined;
+    if (this.bagUnnoted && myId) {
+      this.noteBag();
+      this.refreshBag();
+    }
 
     const seen = this.seenKeys;
     seen.clear();
@@ -4130,6 +4137,7 @@ export class FieldScene extends Phaser.Scene {
     }
     if (r.ok && r.stack) {
       this.bag.set(r.stack.stackId, r.stack);
+      this.noteBag();
       this.refreshBag();
     }
     if (r.ok) this.claimedDrops.set(r.dropId, performance.now() + 2000);
@@ -4153,7 +4161,14 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  private onInventory(s: InventorySnapshot): void {
+  /** (G7.178) จำว่าของชิ้นไหนเพิ่งเข้ากระเป๋า · ยังไม่รู้รหัสตัวละคร = รอ syncPlayers */
+  private noteBag(quietType?: string): void {
+    const id = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId)?.id : undefined;
+    this.bagUnnoted = !id;
+    if (id) bagNews.update(id, this.bag.values(), this.equipped, quietType);
+  }
+
+  private onInventory(s: InventorySnapshot, quietType?: string): void {
     this.bag.clear();
     for (const stack of s.stacks) this.bag.set(stack.stackId, stack);
     this.bagCtl.cells.fromInventory(s);
@@ -4164,6 +4179,7 @@ export class FieldScene extends Phaser.Scene {
       if (this.self && !this.classWatch.holding(this.self.key, performance.now() / 1000)) this.self.sprite.setGear?.(this.appearanceGear());
       this.hud.setEquipped?.(this.equipped.map((e) => ({ ...e, name: itemName(e.itemTypeId) + (e.forgeLevel ? " +" + e.forgeLevel : "") })));
     }
+    this.noteBag(quietType);
     this.refreshBag();
   }
 

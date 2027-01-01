@@ -147,7 +147,6 @@ async function enter(p: Who) {
 }
 async function openPage(skill: any) {
   // คอม = ปุ่ม K แบบผู้เล่น · มือถือ = ปุ่มสกิลในเมนู
-  // (เมนูมือถือของ Cleric ค้างเปิดอยู่หลังผังเพราะ cleric-light.ts รับคลิกปุ่มสกิลไว้เอง แตะเมนูครั้งแรกหลังปิดผังจึงเป็นการปิดเมนู)
   if (!TOUCH) await key("KeyK", "k", 75);
   else for (let k = 0; ; k++) {
     await click("ปุ่มเมนู", ".tch-menu"); await sleep(600);

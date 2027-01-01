@@ -405,16 +405,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     opts,
   );
   window.addEventListener("resize", fit, opts);
-  window.addEventListener(
-    "click",
-    (e) => {
-      if ((e.target as HTMLElement)?.closest?.('[data-menu="skills"]')) {
-        e.stopImmediatePropagation();
-        toggle();
-      }
-    },
-    opts,
-  );
+  // (G15.74) ปุ่มสกิลในเมนูไปทางเดียวกับทุกอาชีพ: HUD ปิดเมนูมือถือและหน้าต่างอื่นก่อน แล้วฉากส่ง "cleric:skills" มาที่ show
   function draw() {
     const now = performance.now(),
       state = link.state;

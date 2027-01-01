@@ -26,7 +26,8 @@ export interface StorageHost {
   readonly link: GameLink;
   readonly hud: HudView;
   newRequestId(): string;
-  applyInventory(s: InventorySnapshot): void;
+  /** quietType = ชนิดที่ผู้เล่นเบิกเอง ไม่ขึ้นป้าย NEW (G7.178) */
+  applyInventory(s: InventorySnapshot, quietType?: string): void;
   /** กองในกระเป๋าตอนนี้ (รวมเงิน) */
   bagLines(): readonly { stackId: string; itemTypeId: string; qty: number; locked?: boolean }[];
   /** ความจุกระเป๋า (WT) ตอนนี้ */
@@ -177,7 +178,7 @@ export class StorageControl {
       return;
     }
     // ผลทุกชนิด (รวมสำเร็จช้าหลังหมดเวลารอ และผลซ้ำ) มีกระเป๋าและคลังทั้งใบตอนตอบ: แทนที่ทั้งใบเสมอ ไม่งั้นหน้าต่างค้างของเก่า
-    if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
+    if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory, r.kind === "withdraw" ? r.itemTypeId : undefined);
     if (r.storage && Array.isArray(r.storage.stacks)) this.snapshot = {...r.storage, stacks:r.storage.stacks.map(s=>({...s}))};
     this.emit();
     // (N19) ผลของกองที่ฝาก/เบิกทั้งหมดส่งไป: สำเร็จ = คิดกองถัดไปจากสถานะล่าสุด · ไม่สำเร็จ = หยุดและสรุปครั้งเดียว (ไม่แจ้งทีละกอง)
