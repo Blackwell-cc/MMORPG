@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPCLASS · มอนสเตอร์วงสอง</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091c1c;color:#fff6e0;font:17px/1.5 Tahoma,system-ui,sans-serif}main{max-width:1672px;margin:auto}
+header,.key,.stats,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding:18px 28px;background:#102e2b}small,b{color:#f6c46f}h1,h2,p{margin:0}h1{font-size:clamp(22px,2vw,32px)}small{font-size:14px;letter-spacing:.06em}.stats{gap:22px}.stats strong{font-size:30px;margin-right:5px;vertical-align:middle}.key{justify-content:start;background:#152421;padding:10px 28px;gap:8px 26px;font-size:16px}.key span:before{content:"";display:inline-block;width:13px;height:13px;background:var(--c);border-radius:50%;margin-right:7px}
+.live{--c:#8bc2ff;--bg:#113964}.adjust{--c:#ffad65;--bg:#56260e}.held{--c:#e7b4ff;--bg:#532868}.draft,.review,.empty,.reset{--c:#f0ede3;--bg:#272f35}.next{--c:#ffce59;--bg:#563708}.inner{--c:#77ecd1;--bg:#0e392e}.home{--c:#ffdfb1;--bg:#4e3624}
+.map{overflow:auto}svg{width:100%;display:block;min-width:1020px}#zones path{fill:var(--c);fill-opacity:.075;stroke:var(--c);stroke-width:1.8;stroke-opacity:.8}#zones .active{fill-opacity:.36;stroke-width:5;stroke-opacity:1}#labels g{text-anchor:middle;font-weight:bold;fill:#fff;filter:drop-shadow(0px 2px 3px #000a)}[role=button],button{cursor:pointer}#labels rect{fill:var(--bg);stroke:var(--c);stroke-width:2}#labels g.active rect,#labels g:hover rect,#labels g:focus-visible rect{stroke-width:4;stroke:white}#labels .active rect{fill:var(--c)}#labels .active text{fill:#152023}.meta{fill:var(--c);font-size:17px}text{font-size:19px}#labels .inner text{fill:var(--c);font-size:17px}.card{padding:15px 24px;background:#13322f;margin:0;border-top:2px solid #9f8555}.bar span{font-size:18px;color:#ffd687}h2{font-size:23px}.card p{color:#d3e9e1;margin-top:3px}section{padding:18px 24px}.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:14px 0}button{font:inherit;text-align:left;border:1px solid #46575a;border-left:5px solid var(--c);border-radius:8px;background:#112b2b;color:#fff6df;padding:10px}button span{display:block;font-size:14px;color:var(--c)}button.active,button:hover{background:var(--bg);border-color:var(--c)}.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 20px}.names div{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff29;padding:6px 0}.names:empty{display:none}
+@media(max-width:800px){header,.key,section,.card{padding:12px}.stats{font-size:14px;gap:6px 10px}.stats strong{font-size:20px}.key{font-size:14px}.list{grid-template-columns:1fr 1fr}body{font-size:15px}h2{font-size:19px}button{padding:6px}}
+</style>
+<main><div id="overview">
+<header><div><small>UPCLASS ONLINE　/　%%DATE%%　·　เบต้า %%REV%%</small><h1>มอนสเตอร์วงสอง · 16 แมพ</h1></div><div class="stats" id="stats"></div></header>
+<div class="key"><span class="inner">วงแรก</span><span class="live">เปิดตรงผัง</span><span class="adjust">เปิดแต่เลเวลต่างจากผัง</span><span class="held">ผ่านแล้ว รอเข้าเกม</span><span class="draft">ยังไม่ผ่านครบ</span><span class="next">แนะนำให้ทำต่อ</span></div>
+<div class="map"><svg viewBox="0 0 1672 941" aria-label="เลือกพื้นที่ในวงสองเพื่อดูข้อมูล">
+<image width="1672" height="941" href="%%ART%%"/><rect width="1672" height="941" fill="#021415" opacity=".70"/><mask id="fog"><g id="cut" fill="white"/></mask><image width="1672" height="941" href="#none" mask="url(#fog)" id="ground"/>
+<g id="zones">%%PATHS%%</g><g id="labels"></g>
+<g transform="translate(836,863)" text-anchor="middle"><rect x="-546" y="-39" width="1092" height="85" rx="18" fill="#09201ff5" stroke="#edc780" stroke-width="2"/><text id="focus" fill="#ffda88" font-size="22" style="font-size:23px;font-weight:bold" y="-6"></text><text y="24" fill="white" id="line"></text></g>
+</svg></div></div>
+<div class="card" aria-live="polite"><div class="bar"><h2 id="title"></h2><span id="levels"></span></div><p id="detail"></p><div id="names" class="names"></div><p id="exits"></p></div>
+<section><h2>เลือกแมพเพื่อดูรายชื่อและสถานะ</h2><div class="list" id="list"></div><small>ตัวเลขบนผังเป็นช่วงที่ตกลงไว้ ยกเว้นช่องที่ระบุว่าเปิดอยู่จริง · นับมอนสเตอร์ประจำถิ่นแยกจากบอสและมอนที่ยืมจากแมพอื่น · ข้อมูล ณ วันตรวจ ไม่ได้เชื่อมเซิร์ฟเวอร์สด</small></section>
+</main>
+<script>
+const rows=%%ROWS%%,outer=rows.filter(r=>r.ring===2),$=s=>document.getElementById(s)
+const next='thunder-plateau-01',n=outer.filter(r=>r.sites).length,h=outer.filter(r=>r.state==='held').length
+$('stats').innerHTML='<span class="live"><strong style="color:var(--c)">'+n+'</strong>เปิดแล้ว</span><span><strong style="color:#e7b4ff">'+h+'</strong>ผ่าน รอเข้าเกม</span><span><strong>'+(outer.length-n-h)+'</strong>ยังไม่ผ่านครบ</span>'
+const state={live:'เปิดแล้ว',adjust:'เปิดจริง 8–12',held:'ผ่าน รอเข้าเกม',draft:'ร่างเดิม',review:'รอตรวจ V2',reset:'ออกแบบใหม่',empty:'ยังไม่มีชุดมอน'}
+const range=a=>a[0]===a[1]?a[0]:a.join('–')
+const order=['pollen-bells','wind-rise','bell-pines','plum-ridge','moon-mirror','thunder-plateau','ironwhorl-quarry','spirit-wreck','sun-ruins','wildwood','jadecrag-valley','embercliff-flats','frostglass-basin','shadowveil-pavilion','winterstorm-pass','whitecrown-glacier']
+const note={live:'ผ่านและเปิดใช้มอนสเตอร์ประจำถิ่นครบ 6 ชนิด ตรงตามช่วงเลเวลที่ตกลงกันไว้',adjust:'ผ่านครบ 6 ชนิดแล้ว แต่ช่วงเลเวลในเกมยังเป็นค่าเดิม ควรทบทวนสเตตัส ดรอป และเควสก่อนปรับ',held:'เจ้าของรับภาพและข้อมูล 6 ชนิดแล้ว รอเชื่อมเกมและทดสอบก่อนอัปเดตพร้อมมอนชุดถัดไป',review:'ภาพ V2 รอตรวจ รายชื่อด้านล่างเป็นข้อเสนอ ไม่ใช้มอนที่ยืมมานับเป็นชุดจริง',reset:'ยกเลิกแนวทาง V1 และ V2 รวมผู้คุมแมพตามคำสั่งล่าสุด ต้องออกแบบใหม่ทั้งหมด',empty:'มีพื้นที่ในผัง แต่ยังไม่มีชุดมอนประจำถิ่นในระบบเกิด',draft:'มีแบบร่างเก่าและข้อมูลมอนยืม ต้องออกแบบและตรวจใหม่ตามผังวงสอง'}
+const info={'thunder-plateau-01':'เข้าจากหอคอย และต้องเปิดก่อนเหมืองเกลียวเหล็กกับสุสานเรือวิญญาณตามลำดับ','ironwhorl-quarry-01':'ต้องเปิดที่ราบอัสนีบาตก่อน แม้มีทางจากค่ายกระโจม','spirit-wreck-01':'ต้องเปิดเหมืองเกลียวเหล็กก่อน แม้มีทางจากกังหันกลางผา'}
+const css=r=>r.id===next?'next':r.ring===2?r.state:r.ring?'inner':'home'
+$('ground').setAttribute('href',document.querySelector('image').getAttribute('href'))
+for(let e of $('zones').children){let r=rows.find(v=>v.id===e.dataset.id),copy=e.cloneNode();copy.removeAttribute('data-id');$('cut').append(copy);e.setAttribute('class',css(r));if(r.ring===2){e.style.cursor='pointer';e.onclick=()=>choose(r)}}
+$('labels').innerHTML=rows.map(r=>{
+ const outer=r.ring===2,x=r.x,y=r.y,w=outer? (r.zone==='w-01'?230:r.name.length>14?218:202):r.name.length>12?177:145
+ const sub=r.state==='adjust'?'เปิด 8–12 · ผัง 35–44':(r.id===next?'ทำต่อ':state[r.state])+' · '+range(r.plan)
+ return '<g data-id="'+r.id+'" class="'+css(r)+'" transform="translate('+x+' '+y+')" '+(outer?'tabindex="0" role="button" aria-label="'+r.name+'"':'')+'><rect x="'+(-w/2)+'" y="'+(outer?-33:-20)+'" width="'+w+'" height="'+(outer?66:40)+'" rx="11"/><text y="'+(outer?-6:6)+'">'+r.name+'</text>'+(outer?'<text class="meta" y="20">'+sub+'</text>':'')+'</g>'
+}).join('')
+function choose(r){
+ for(let e of document.querySelectorAll('[data-id]')){e.classList.toggle('active',e.dataset.id===r.id);if(e.matches('button,[role=button]'))e.setAttribute('aria-pressed',e.dataset.id===r.id)}
+ let label=(r.id===next?'แนะนำให้ทำต่อ':state[r.state])+'　·　'+r.name+'　/　ผัง Lv.'+range(r.plan)
+ $('focus').textContent=label;$('line').textContent=info[r.id]||'ประตูตามผัง　'+r.exits.join('　·　')
+ $('title').textContent=r.name+' · '+state[r.state];$('levels').textContent='ผัง Lv.'+range(r.plan)+(r.sites?'　/　เปิดจริง Lv.'+range([Math.min(...r.species.map(a=>a[1])),Math.max(...r.species.map(a=>a[2]))]):'　/　ยังไม่เปิด')
+ $('detail').textContent=note[r.state]+' '+(info[r.id]||'')
+ $('names').innerHTML=r.species.map(([name,l,u])=>'<div>'+name+'<b>Lv.'+range([l,u])+'</b></div>').join('')
+ $('exits').textContent='ประตูตามผัง · '+r.exits.join(' / ')
+}
+for(const k of order){let r=outer.find(r=>r.id===k+'-01'),button=document.createElement('button');button.className=css(r);button.dataset.id=r.id;button.innerHTML=r.name+'<span>'+state[r.state]+' · ผัง '+range(r.plan)+'</span>';button.onclick=()=>{choose(r);$('title').scrollIntoView({block:'start'})};$('list').append(button)}
+for(let g of document.querySelectorAll('[role=button]')){g.onclick=()=>choose(outer.find(r=>r.id===g.dataset.id));g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}}}
+choose(rows.find(r=>r.id===next))
+</script></html>
