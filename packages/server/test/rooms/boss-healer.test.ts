@@ -20,10 +20,11 @@ import { setPlaytest } from "../../src/playtest.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { playtestIdentity } from "../../src/rooms/mage.ts";
+import { PINE_ID,PINE_OPEN,pineBudget } from "@upclass/shared/data/twinpine.ts";
 import { WASP_ID, WASP_OPEN, waspBudget } from "@upclass/shared/data/glasswing.ts";
 import { DEW_ID, DEW_OPEN, dewBudget } from "@upclass/shared/data/dewdrop.ts";
 import { getPartyService } from "../../src/party/party-service.ts";
-import { glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
+import { twinpineFor, glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, sendAndWait, standUp, until, watch } from "./helpers.ts";
 
@@ -34,6 +35,7 @@ afterEach(() => {
   resetFieldRoomConfig();
 });
 const BOSS = {
+  pine: { id: PINE_ID, room: ROOM_STAIRS, map: FOREST_STAIRS.id, open: WEST_OPEN && PINE_OPEN, budget: pineBudget },
   hornet: { id: WASP_ID, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01.id, open: HOLLOWWOOD_OPEN && WASP_OPEN, budget: waspBudget },
   dew: { id: DEW_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: DEW_OPEN, budget: dewBudget },
   oak: { id: OAK_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: true, budget: oakBudget },
@@ -81,7 +83,7 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   await sendAndWait(room, healer, C2S.learnSkills, { requestId: newRequestId(), ranks: ranksOfPlan(readyPlan) });
   assert.ok((await learned).ok);
 
-  const calendar = kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
+  const calendar = kind==="pine"? twinpineFor(services) : kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
   if(!calendar.hourly)assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(b.id) as OakBrain;
@@ -205,6 +207,23 @@ test("Hollowwood: killing Glasswing leaves the Guardian active and does not rese
     assert.equal(room.monster(WASP_ID),undefined);
     assert.ok(big.alive && !big.damageBy.size);
     assert.equal(guardian.data.visit!.id,id);
+  });
+});
+
+test("Stairs: killing Twinpine leaves the Queen active and does not reset its visit", {skip:!BOSS.pine.open || !BOSS.queen.open},async()=>{
+  await arena("pine",async({room,clock,calendar,services,kill,boss})=>{
+    const queen=calendarFor(services,false,true);
+    assert.ok(queen.defeat(clock.t,room.roomId,()=>0));
+    room.advance(60_050);
+    const big=room.monster(QUEEN_ID)!;
+    const id=queen.data.visit!.id;
+    assert.ok(big.alive && boss.alive);
+    await kill();
+    assert.equal(calendar.data.next,boss.diedAt+3_600_000);
+    room.advance(2100);
+    assert.equal(room.monster(PINE_ID),undefined);
+    assert.ok(big.alive && !big.damageBy.size);
+    assert.equal(queen.data.visit!.id,id);
   });
 });
 

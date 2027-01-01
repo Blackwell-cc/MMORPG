@@ -89,7 +89,7 @@ try{
     const epic=()=>page.locator(`.v88-slot[data-item="${accessory}"][data-grade="epic"]`).first();
     async function bag(){
       if(!(await page.locator('.v88-slot[data-item]').first().isVisible())){
-        const button=page.locator('.ahud-hit[data-menu="bag"]').first();
+        const button=page.locator(mobile?'.tch-bag':'.ahud-hit[data-menu="bag"]').first();
         await button.waitFor({state:'visible'});await delay(1200);await press(button);
       }
       await page.waitForSelector('.v88-slot[data-item]');

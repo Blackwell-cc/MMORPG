@@ -2,6 +2,7 @@ import {RING_TYPES} from "./moon-storm.ts";
 import { PLUM_TYPES } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES} from "./pine-monsters.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
+import {PINE_NAME,PINE_OPEN,PINE_COMBAT,PINE_MOVES,PINE_ID} from "./twinpine.ts";
 import {WASP_COMBAT,WASP_MOVES,WASP_ID,WASP_OPEN} from "./glasswing.ts";
 import {DEW_OPEN,DEW_ID,DEW_NAME,DEW_COMBAT,DEW_MOVES} from "./dewdrop.ts";
 import {BOAR_ID,BOAR_NAME,BOAR_COMBAT,BOAR_MOVES} from "./furnace-boar.ts";
@@ -238,6 +239,16 @@ export const DEW_ATTACKS=DEW_MOVES.map((m):MoveDef=>({
   cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:"reach" in m?m.reach:m.radius,push:0,hitStopMs:65,lunge:0}],
 }));
+export const PINE_BOSS:MonsterTypeDef={
+  ...DEW_BOSS,typeId:PINE_ID,codexKey:PINE_ID,name:PINE_NAME,element:"fire",level:PINE_COMBAT.level,
+  maxHp:PINE_COMBAT.maxHp,bodyRadius:46,exp:1160,chaseSpeed:PINE_COMBAT.chaseSpeed,leashRadius:560,
+  shield:{max:PINE_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const PINE_ATTACKS=PINE_MOVES.map((m):MoveDef=>({
+  moveId:"twinpine."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:70,lunge:0}],
+}));
 export const WASP_BOSS:MonsterTypeDef={
   ...DEW_BOSS,typeId:WASP_ID,codexKey:WASP_ID,name:"แตนหอกปีกแก้ว",element:"wind",
   level:WASP_COMBAT.level,maxHp:WASP_COMBAT.maxHp,bodyRadius:38,exp:780,
@@ -251,6 +262,7 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
+  ...(PINE_OPEN ? { [PINE_ID]: PINE_BOSS } : {}),
   ...(WASP_OPEN ? { [WASP_ID]: WASP_BOSS } : {}),
   ...(DEW_OPEN ? { [DEW_ID]: DEW_BOSS } : {}),
   [BOAR_ID]: BOAR_BOSS,

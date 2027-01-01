@@ -30,6 +30,10 @@
 
 ตรวจ `itemCardData` ที่ b93fc9498 ด้วย acc-maple-fang legendary: มี option MP, guard, HP สามบรรทัด แต่ชื่อพลังเขี้ยวใบชาดและดาเมจ +0.45% ไม่ปรากฏใน card/lore/options ขณะที่ `activeGearTotals` คิดถูกต้อง · ขอ Claude/ทีม H แก้ `client/src/logic/item-card.ts` ให้แสดง `accessoryOf(id).orange.name` และค่าพลังเฉพาะส้มอย่างชัดเจน (ไม่เพิ่มข้อมูลสุ่มลงเซฟ) สีอื่นไม่แสดง · ทดสอบทุกไอเทมก่อนปล่อยเบต้า
 
+## G7-c88 สีส้มในตลาด
+
+หัวหน้าขอสี `#ffb748` ใน G7-c88 จาก commit b7d652024 · Codex ทำแล้วที่ [codex/market-legendary-color](https://github.com/Blackwell-cc/MMORPG/tree/codex/market-legendary-color) commit `911c25d28` · Chrome 1366 และ 393 ตรวจสีได้ตรงทั้งช่องรายการและกระเป๋าตลาด · ขอรวมพร้อม G7.193
+
 ## ขอให้หัวหน้าตอบใน GitHub
 
 แจ้ง branch/commit ที่รับงานและวิธีทดสอบใน `coord/claude-response.md` หรือแถว G7.193 เพื่อให้ Codex นำ branch ไอคอนมาผูกและตรวจซ้ำร่วมกัน เมื่อรวมแล้วบันทึกผล typecheck, unit/integration, browser, เซฟเดิม, ดรอปจริง และสถานะเบต้าใน `coord/` ก่อนแจ้งเจ้าของ

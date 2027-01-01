@@ -1,0 +1,148 @@
+{
+  "heroHeight": 125,
+  "heroWidth": 76,
+  "monsters": [
+    {
+      "name": "ภูตเขี้ยวหมอก",
+      "ratio": 0.65,
+      "height": 81,
+      "width": 66,
+      "worldPosition": [
+        5618,
+        5650
+      ],
+      "warriorPosition": [
+        5372,
+        5650
+      ],
+      "sourceBounds": {
+        "left": 65,
+        "top": 23,
+        "right": 392,
+        "bottom": 423,
+        "width": 328,
+        "height": 401,
+        "count": 55529
+      }
+    },
+    {
+      "name": "ศิลากลืนลม",
+      "ratio": 0.85,
+      "height": 106,
+      "width": 147,
+      "worldPosition": [
+        3898,
+        3500
+      ],
+      "warriorPosition": [
+        3652,
+        3500
+      ],
+      "sourceBounds": {
+        "left": 11,
+        "top": 78,
+        "right": 491,
+        "bottom": 424,
+        "width": 481,
+        "height": 347,
+        "count": 100510
+      }
+    },
+    {
+      "name": "อสูรกรงปีก",
+      "ratio": 1.15,
+      "height": 144,
+      "width": 174,
+      "worldPosition": [
+        5988,
+        1840
+      ],
+      "warriorPosition": [
+        5742,
+        1840
+      ],
+      "sourceBounds": {
+        "left": 12,
+        "top": 7,
+        "right": 539,
+        "bottom": 443,
+        "width": 528,
+        "height": 437,
+        "count": 98693
+      }
+    },
+    {
+      "name": "อสรพิษผลึกเวหา",
+      "ratio": 1.1,
+      "height": 138,
+      "width": 87,
+      "worldPosition": [
+        10788,
+        1960
+      ],
+      "warriorPosition": [
+        10542,
+        1960
+      ],
+      "sourceBounds": {
+        "left": 41,
+        "top": 11,
+        "right": 374,
+        "bottom": 540,
+        "width": 334,
+        "height": 530,
+        "count": 83838
+      }
+    },
+    {
+      "name": "ระฆังยักษ์พายุ",
+      "ratio": 1.45,
+      "height": 181,
+      "width": 170,
+      "worldPosition": [
+        3818,
+        2370
+      ],
+      "warriorPosition": [
+        3572,
+        2370
+      ],
+      "sourceBounds": {
+        "left": 0,
+        "top": 14,
+        "right": 491,
+        "bottom": 537,
+        "width": 492,
+        "height": 524,
+        "count": 171496
+      }
+    },
+    {
+      "name": "กริฟฟอนทัณฑ์เมฆา",
+      "ratio": 1.55,
+      "height": 194,
+      "width": 209,
+      "worldPosition": [
+        7158,
+        1530
+      ],
+      "warriorPosition": [
+        6912,
+        1530
+      ],
+      "sourceBounds": {
+        "left": 3,
+        "top": 11,
+        "right": 577,
+        "bottom": 545,
+        "width": 575,
+        "height": 535,
+        "count": 203152
+      }
+    }
+  ],
+  "source": "Cloudwing Ridge tiles/props + V99g rig + approved concept V2",
+  "mode": "static offline scale review, no runtime spawn or collision changes",
+  "clearPreviewPoints": 19,
+  "previewBodyRadius": "Warrior 30; monster 32 × visual ratio for clearance check only"
+}

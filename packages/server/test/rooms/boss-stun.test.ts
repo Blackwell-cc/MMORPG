@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join as path } from "node:path";
 import { C2S, ROOM_FIELD } from "@upclass/shared";
 import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, WATCHTOWER } from "@upclass/shared/data/maps.ts";
-import { WASP_FIELD, DEW_FIELD, BOAR_FIELD, FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
+import { PINE_FIELD, WASP_FIELD, DEW_FIELD, BOAR_FIELD, FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
 import { HOLLOWWOOD_OPEN, QUEEN_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
@@ -21,13 +21,14 @@ import { createDurableServices } from "../../src/persistence/index.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { MonsterBrain, type MonsterHost } from "../../src/rooms/monsters.ts";
-import { calendarFor, OakBrain, OakCalendar } from "../../src/rooms/oakheart.ts";
+import { dewdropFor, glasswingFor, twinpineFor, calendarFor, OakBrain, OakCalendar } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { join as enter, newRequestId, sendAndWait, until } from "./helpers.ts";
 
 afterEach(() => resetFieldRoomConfig());
 
 const BOSSES = {
+  pine: { id: PINE_FIELD.type.typeId, room: ROOM_STAIRS, map: FOREST_STAIRS, open: PINE_FIELD.open && WEST_OPEN },
   hornet: { id: WASP_FIELD.type.typeId, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01, open: WASP_FIELD.open && HOLLOWWOOD_OPEN },
   dew: { id: DEW_FIELD.type.typeId, room: ROOM_FIELD, map: MEADOW_01, open: DEW_FIELD.open },
   oak: { id: "oakheart-slime", room: ROOM_FIELD, map: MEADOW_01, open: true },
@@ -38,8 +39,8 @@ const BOSSES = {
 type Kind = keyof typeof BOSSES;
 
 /** ห้องของบอสที่ออกมาแล้ว พร้อมผู้เล่นตามเลเวลที่ให้ */
-async function arena(kind: Kind, levels: number[], random: () => number, run: (a: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
-  const a = await setup(kind, levels, random);
+async function arena(kind: Kind, levels: number[], random: () => number, run: (a: Awaited<ReturnType<typeof setup>>) => Promise<void>,siteRoll=.5) {
+  const a = await setup(kind, levels, random, siteRoll);
   try {
     await run(a);
   } finally {
@@ -49,10 +50,13 @@ async function arena(kind: Kind, levels: number[], random: () => number, run: (a
     rmSync(a.dir, { recursive: true, force: true });
   }
 }
-async function setup(kind: Kind, levels: number[], random: () => number) {
+async function setup(kind: Kind, levels: number[], random: () => number,siteRoll:number) {
   const place = BOSSES[kind];
   const dir = mkdtempSync(path(tmpdir(), "boss-stun-"));
   const services = createDurableServices(path(dir, "a.sqlite"), { sqlite: { checkpointWorker: false } });
+  // Compare the same terrain in the baseline, single-bash and dual-bash runs.
+  const mini=kind==="pine"?twinpineFor:kind==="hornet"?glasswingFor:kind==="dew"?dewdropFor:undefined;
+  mini?.(services).tickHourly(1_000_000,()=>siteRoll);
   const server = await bootFreePort(createServer(services));
   const clock = { t: 1_000_000 };
   configureFieldRoom({ manualClock: clock, random, monsterBreak: true, monsterPack: null, arrivalGuardMs: 0 });
@@ -67,7 +71,7 @@ async function setup(kind: Kind, levels: number[], random: () => number) {
     rt.state.level = rt.growth.record.level = level;
     people.push({ playerId, client, rt, p: room.state.players.get(client.sessionId)! });
   }
-  if(kind!=="dew" && kind!=="hornet")assert.ok(calendarFor(services, kind === "guardian", kind === "queen", kind === "boar").defeat(clock.t, room.roomId, () => 0));
+  if(kind!=="dew" && kind!=="hornet" && kind!=="pine")assert.ok(calendarFor(services, kind === "guardian", kind === "queen", kind === "boar").defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(place.id)! as OakBrain;
   const stand = () => { for (const { p } of people) { p.hp = 99_999; p.x = boss.state.x + boss.def.bodyRadius + 22; p.y = boss.state.y; } };
@@ -75,9 +79,9 @@ async function setup(kind: Kind, levels: number[], random: () => number) {
 }
 
 /** สู้ 60 วินาที · bashers คนผลัดกันกระแทกโล่ทุกคูลดาวน์ คืนเวลาที่ติดสตันและจำนวนท่าที่บอสออกได้ */
-async function minute(kind: Kind, bashers: number) {
+async function minute(kind: Kind, bashers: number, siteRoll:number) {
   const out = { stunnedMs: 0, attacks: 0, bashes: 0 };
-  await arena(kind, [30, 30], () => 0.5, async ({ room, clock, people, boss, stand }) => {
+  await arena(kind, [30, 30], () => .5, async ({ room, clock, people, boss, stand }) => {
     for (const { rt } of people) rt.growth.record.skillsLearned["warrior.bash"] = 10;
     const landed = new Set<string>();
     const resolve = (room as any).resolveMonsterAttack.bind(room);
@@ -96,13 +100,14 @@ async function minute(kind: Kind, bashers: number) {
       if (clock.t < boss.state.stunUntil) out.stunnedMs += 50;
     }
     out.attacks = landed.size;
-  });
+  },siteRoll);
   return out;
 }
 
 for (const kind of Object.keys(BOSSES) as Kind[])
-test(`60 seconds of Shield Bash from one or two Warriors never locks the ${kind}`, { skip: !BOSSES[kind].open }, async (t) => {
-  const [none, one, two] = [await minute(kind, 0), await minute(kind, 1), await minute(kind, 2)];
+for(const siteRoll of (kind==="hornet" || kind==="dew" || kind==="pine" ? [.1,.3,.5,.7,.9] : [.5]))
+test(`60 seconds of Shield Bash from one or two Warriors never locks the ${kind} (site roll ${siteRoll})`, { skip: !BOSSES[kind].open }, async (t) => {
+  const [none, one, two] = [await minute(kind, 0, siteRoll), await minute(kind, 1, siteRoll), await minute(kind, 2, siteRoll)];
   t.diagnostic(`${kind} stun ms / attacks / bashes: none ${Object.values(none)} · one ${Object.values(one)} · two ${Object.values(two)}`);
   assert.equal(none.stunnedMs, 0);
   assert.ok(one.bashes >= 9 && two.bashes >= 19);
@@ -114,7 +119,7 @@ test(`60 seconds of Shield Bash from one or two Warriors never locks the ${kind}
 
 /** บอสตัวเดียวนอกห้อง สำหรับเทียบกฎของบอสแต่ละตัว */
 function brain(kind: Kind) {
-  const calendar = new OakCalendar(undefined, kind === "guardian", kind === "queen", kind === "boar", kind === "dew", kind === "hornet");
+  const calendar = new OakCalendar(undefined, kind === "guardian", kind === "queen", kind === "boar", kind === "dew", kind === "hornet", kind === "pine");
   if(calendar.hourly)calendar.tickHourly(0);
   else calendar.defeat(0, "x", () => 0);
   return new OakBrain(host(), calendar, calendar.data.visit!);
