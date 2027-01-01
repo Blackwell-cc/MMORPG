@@ -1,8 +1,32 @@
+import {mageTree} from '../mage-ii-board/skills.js'
+import {MAGE_SKILLS} from '@upclass/shared/data/mage-skills.ts'
 import sheet from '../mage-ii-board/icons.png?url'
 import './frost-bar.css'
 
 export function skillBar(channel,moves,offset){
 let room,state,mouse,noticeTimer
+const {paths}=mageTree({first:MAGE_SKILLS.map(s=>({...s,max:s.maxRank}))})
+const job=paths[offset===8?1:0]
+let frame
+function closePlan(){
+ frame?.remove();frame=null
+}
+function togglePlan(){
+ if(frame)return closePlan()
+ if(!state?.plan)return
+ frame=document.createElement('iframe')
+ frame.title='ผังสกิล '+job.name
+ frame.src='/mage-plan#'+job.key
+ frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:100000'
+ document.body.append(frame);frame.focus()
+}
+window.addEventListener('mage-plan-toggle',togglePlan)
+window.addEventListener('message',e=>{
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin)return
+ if(e.data?.close)return closePlan()
+ if(e.data?.ready)frame.contentWindow.postMessage({plan:state.plan},location.origin)
+ if(e.data?.plan)room.send(channel,{plan:e.data.plan})
+})
 const shortcuts=['KeyQ','KeyE','KeyR','Digit1','Digit2','Digit3','Digit4','Digit5']
 const note=document.createElement('div'),buff=document.createElement('div')
 note.className='ff-note';buff.className='ff-stack'
@@ -14,7 +38,7 @@ function badge(cell,title){
  const node=document.createElement('div')
  node.hidden=true;node.title=title;node.className='ff-stack'
  node.style.backgroundPosition=cell%4*100/3+'% '+Math.floor(cell/4)*100/3+'%'
- row.append(node)
+ node.dataset.cell=cell-offset;row.append(node)
  return node
 }
 document.body.append(note,row)
@@ -49,12 +73,19 @@ function hud(){
    b.title=data.join(' · ')
   }
   b.setAttribute('aria-label',data[0])
+  if(state.plan){
+   const k=i===4?7:i,r=state.plan.b[k],s=job.skills[k]
+   b.title=r?[s.name,'Lv.'+r,s.desc,s.value(r).replaceAll('|',' · '),data[3]].join(' · '):s.name+' · กด K เพื่อเรียน'
+   b.style.filter=r?'':'grayscale(1) brightness(.58)'
+   if(!r){b.dataset.wait='K';return}
+  }
   const t=state.ready[i]-state.time
   b.dataset.wait=state.queue===i?'รอ':t>0?(Math.ceil(t/100)/10).toFixed(1):''
  })
 }
 window.addEventListener('pointermove',e=>{mouse=e.target.tagName==='CANVAS'?e:null},true)
 window.addEventListener('keydown',e=>{
+ if(frame)return
  const index=shortcuts.indexOf(e.code)
  if(index<0||!state||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
  const i=index<3?index:index-3
@@ -71,11 +102,21 @@ for(const ev of ['pointerdown','mousedown','click','pointerup','pointerenter','p
  },true)
 }
 function bind(r,update){
- room=r;state=mouse=null
+ closePlan();room=r;state=mouse=null
  for(const icon of row.children)icon.hidden=true
  r.onMessage(channel,s=>{
   if(room!==r)return
-  state=s;hud();update(s)
+  if(s.review){
+   if(s.review.plan){state.plan=s.review.plan;hud()}
+   if(s.review.error)frame?.contentWindow.postMessage(s.review,location.origin)
+   else {closePlan();announce('บันทึกแต้ม '+job.name+' แล้ว')}
+   return
+  }
+  state=s;update(s);hud()
+  if(s.plan)for(const node of row.children){
+   const i=Number(node.dataset.cell),rank=s.plan.b[i]
+   if(rank)node.title=job.skills[i].name+' · Lv.'+rank+' · '+job.skills[i].value(rank).replaceAll('|',' · ')
+  }
  })
 }
 return {bind,announce,badge,buff,row}

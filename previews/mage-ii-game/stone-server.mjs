@@ -1,3 +1,4 @@
+import {learn,learned,effectAt,editPlan} from './learning.mjs'
 import {seatCombatStats} from '../../packages/server/src/growth/combat-stats.ts'
 import {handsAllowCast} from '@upclass/shared/data/equipment.ts'
 import {magePaths} from '@upclass/shared/data/mage-ii.ts'
@@ -15,7 +16,7 @@ export class Thunder{
   this.room=room;this.rt=rt;this.p=rt.state;this.mobs=room.monsterBrains;this.world=room.cfg.collision
   this.stepLevel=kit[2].rank
   this.ready=kit.map(()=>0);this.last=-Infinity;this.seq=0;this.notice='';this.coreReady=0
-  this.reset()
+  this.reset();learn(this)
  }
  get t(){return this.room.now}
  id(){return this.room.newActionId()}
@@ -56,6 +57,7 @@ export class Thunder{
  }
  request(input){
   const {i}=input,k=kit[i],{rt,t,p}=this
+  if(!learned(this,i))return this.fail("กด K เพื่อเรียนสกิลนี้")
   if(!this.eligible())return this.fail('ยังร่ายไม่ได้ · ตรวจคทาและตำรา')
   if(t<this.ready[i])return
   if(rt.growth.mp<k.cost)return this.fail('MP ไม่พอ · กด 6 ใช้ยามานา')
@@ -80,9 +82,10 @@ export class Thunder{
    const from=xy(p),id=this.id()
    Object.assign(p,aim)
    this.effect('path',{from,to:aim})
-   for(const m of this.line(from,aim,66))this.shock(m,id,1.2)
+   const power=effectAt(this,2,3)
+   for(const m of this.line(from,aim,66))this.shock(m,id,power*.4)
    this.effect('arrival',aim)
-   for(const m of this.near(aim,140))this.shock(m,id+'-end',1.8)
+   for(const m of this.near(aim,140))this.shock(m,id+'-end',power*.6)
    return
   }
   this.cast={i,id:this.id(),aim,side,start:t,target:lock?key(target):null,sent:false}
@@ -117,7 +120,7 @@ export class Thunder{
  }
  normal(m,h){
   this.mark(m,1)
-  if(this.lastNormal===h.actionId)return
+  if(!effectAt(this,4,1)||this.lastNormal===h.actionId)return
   this.lastNormal=h.actionId
   this.charge=(this.charge+1)%3;this.dirty=true
   if(!this.charge)this.pending.push({kind:'chain',from:xy(m.state),token:key(m)})
@@ -127,12 +130,12 @@ export class Thunder{
   for(let i=0;i<3;i++){
    const m=this.near(points.at(-1),260).find(m=>!seen.has(key(m)))
    if(!m)break
-   seen.add(key(m));points.push(xy(m.state));this.shock(m,this.id(),1)
+   seen.add(key(m));points.push(xy(m.state));this.shock(m,this.id(),effectAt(this,4,1))
   }
   this.effect('chain',{points})
  }
  defend(amount){
-  if(this.core.until>this.t&&amount>0)amount=Math.max(1,Math.round(amount*.8))
+  if(this.core.until>this.t&&amount>0)amount=Math.max(1,Math.round(amount*(1-effectAt(this,6,.2,1))))
   let absorbed=0
   for(const shield of [this.core,this.armor]){
    if(shield.until<=this.t)continue
@@ -142,9 +145,9 @@ export class Thunder{
   return {amount,absorbed}
  }
  protect(){
-  if(this.p.hp<=0||this.t<this.coreReady||this.p.hp>=this.p.maxHp*.3)return
+  if(!effectAt(this,6,.2)||this.p.hp<=0||this.t<this.coreReady||this.p.hp>=this.p.maxHp*.3)return
   this.coreReady=this.t+40000
-  this.core={hp:Math.ceil(.2*this.p.maxHp),until:this.t+5000}
+  this.core={hp:Math.ceil(effectAt(this,6,.2)*this.p.maxHp),until:this.t+5000}
   this.effect('core')
  }
  hurt(by,id,damage){
@@ -169,15 +172,15 @@ export class Thunder{
    const angle=dist(from,to)>1?Math.atan2(to.y-p.y,to.x-p.x):p.facing
    const end=this.end(p,{x:p.x+reach*Math.cos(angle),y:p.y+reach*Math.sin(angle)},reach,1)
    this.effect('punch',{from,to:end,side:a.side})
-   for(const target of this.line(from,end,72).slice(0,6))this.shock(target,a.id,2.5,2)
+   for(const target of this.line(from,end,72).slice(0,6))this.shock(target,a.id,effectAt(this,0,2.5),2)
   }else if(a.i===3){
-   this.armor={hp:Math.ceil(p.maxHp*.2),until:t+12000}
+   this.armor={hp:Math.ceil(p.maxHp*effectAt(this,3,.2)),until:t+12000}
    this.effect('armor')
   }else if(this.seen(from,to)&&dist(from,to)<=reach){
    if(a.i===1){
     this.effect('prison',to)
     for(const target of this.near(to,prison)){
-     if(this.smash(target,a.id,3.2)&&target.alive)target.root(t+1500)
+     if(this.smash(target,a.id,effectAt(this,1,3.2))&&target.alive)target.root(t+1500)
     }
    }else{
     const primary=this.near(to,finalRadius)[0]
@@ -190,9 +193,10 @@ export class Thunder{
   if(z.beat<=5&&age>=z.beat*interval){
    const finish=z.beat===5,id=z.id+'-judgment-'+(++z.beat)
    const group=this.near(z,finalRadius)
+   const power=effectAt(this,7,8.5)/8.5
    for(const m of group){
-    if(finish)this.smash(m,id,3.5+(key(m)===z.primary&&this.weak(m)?2.5:0))
-    else this.shock(m,id,1)
+    if(finish)this.smash(m,id,3.5*power+(key(m)===z.primary&&this.weak(m)?effectAt(this,7,2.5,1):0))
+    else this.shock(m,id,power)
    }
    this.effect(finish?'quake':'strike',{x:z.x,y:z.y,beat:z.beat,points:group.slice(0,9).map(m=>xy(m.state))})
   }
@@ -229,7 +233,7 @@ export class Thunder{
   this.fx=this.fx.filter(e=>t-e.at<1050)
   if(!this.dirty&&t-this.last<400&&!this.fx.length&&!this.cast&&!this.ult&&!this.ready.some(cd=>cd+100>t)&&!this.marks.size&&this.core.until<=t)return
   this.dirty=false;this.last=t
-  this.room.clients.getById(rt.sessionId)?.send('stoneII',{time:t,stepLevel:this.stepLevel,ready:this.ready,cast:this.cast,
+  this.room.clients.getById(rt.sessionId)?.send('stoneII',{time:t,plan:this.plan,stepLevel:this.stepLevel,ready:this.ready,cast:this.cast,
    fx:this.fx,sky:this.ult,armor:this.armor,core:this.core,coreReady:this.coreReady,charge:this.charge,
    marks:[...this.marks],queue:this.queue?.i??-1,seq:this.seq,notice:this.notice,mp:rt.growth.mp})
  }
@@ -241,10 +245,10 @@ export function tick(room,rt){
 }
 export function request(room,client,msg){
  const g=seats.get(room.runtimes.get(client.sessionId))
- if(!g||!msg)return
+ if(!g||!msg||editPlan(g,client,'stoneII',msg))return
  // Local max-skill trial only. Allow lower ranks before the first step for range comparisons.
  if(msg.previewStep!==undefined){
-  if(!g.ready[2]&&stepRank(msg.previewStep)===msg.previewStep){
+  if(!g.plan&&!g.ready[2]&&stepRank(msg.previewStep)===msg.previewStep){
    g.stepLevel=msg.previewStep;g.dirty=true
   }
   return
@@ -259,7 +263,7 @@ export function roll(rt,m,h,fn,args){
  if(h.stoneII)args.attackFactor=1
  const g=seats.get(rt)
  if(g&&(h.stoneII||h.move.moveId==='mage.basic')&&g.weak(m)){
-  args.attackFactor*=1.15;args.criticalChance+=.2;args.criticalMultiplier+=.25
+  args.attackFactor*=1.15;args.criticalChance+=effectAt(g,5,.2);args.criticalMultiplier+=effectAt(g,5,.25,1)
  }
  return fn(args)
 }

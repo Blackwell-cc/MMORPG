@@ -1,7 +1,8 @@
+import {effectAt} from './rank-effect.mjs'
 import {lineOfSight} from '@upclass/shared/rules/skill-area.ts'
 import {wing} from '../mage-ii-field/phoenix.mjs'
 
-// Board ranks are fixed at maximum for this save. The three passives need no input.
+// Only full-rank review rooms use the maximum fallback.
 export const twins={cost:35,cooldown:25000,duration:12000}
 export const calamity={cost:65,cooldown:30000,radius:246,capacity:12}
 const key=m=>m.id+'@'+m.spawnSeq
@@ -46,7 +47,7 @@ export class Mastery{
   }
  }
  contact(g,m,h,hit){
-  if(hit.killed&&g.wing.burns.has(key(m))){
+  if(effectAt(g,4,1)&&hit.killed&&g.wing.burns.has(key(m))){
    // Resolve outside hitMonster so exploding neighbours never recurse on its call stack.
    this.deaths.push({...point(m),id:g.room.newActionId(),at:g.time})
    g.wing.burns.delete(key(m))
@@ -55,19 +56,19 @@ export class Mastery{
   const ice=(this.alt++%2)===1
   this.shots.push({id:g.room.newActionId(),victim:key(m),...point(m),ice,
    from:{x:g.hero.x,y:g.hero.y-84},at:g.time,duration:240,
-   power:wing.matk*.6*(1+.02*g.wing.stacks)})
+   power:wing.matk*effectAt(g,3,.6,1)*(1+.02*g.wing.stacks)})
  }
  reaction(g){
   const {time:t,hero:p,rt}=g
   if(!p.hp)return
-  if(t>=this.shieldReady){
+  if(effectAt(g,5,.08)&&t>=this.shieldReady){
    this.shieldReady=t+8000
-   p.rootShield=Math.ceil(p.maxHp*.08);p.rootShieldUntil=t+5000
+   p.rootShield=Math.ceil(p.maxHp*effectAt(g,5,.08));p.rootShieldUntil=t+5000
    this.fx.push({type:'shield',at:t,amount:p.rootShield})
   }
-  if(t>=this.manaReady){
+  if(effectAt(g,6,1.4)&&t>=this.manaReady){
    const before=rt.growth.mp
-   g.room.restoreMp(rt,Math.max(1,Math.round(rt.growth.maxMp*.02)))
+   g.room.restoreMp(rt,Math.max(1,Math.round(rt.growth.maxMp*effectAt(g,6,.2,1)/10)))
    this.manaReady=t+3000
    this.fx.push({type:'mana',at:t,amount:rt.growth.mp-before})
   }
@@ -93,7 +94,7 @@ export class Mastery{
   for(const death of this.deaths.splice(0)){
    this.fx.push({...death,type:'nova',at:t})
    for(const m of nearby(g,death,136)){
-    g.wing.damage(g,m,death.id,wing.matk*(1+g.wing.stacks*.02),death,'nova')
+    g.wing.damage(g,m,death.id,wing.matk*effectAt(g,4,1)*(1+g.wing.stacks*.02),death,'nova')
    }
   }
   this.fx=this.fx.filter(e=>t-e.at<1050)

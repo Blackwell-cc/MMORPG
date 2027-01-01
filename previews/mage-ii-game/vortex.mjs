@@ -3,8 +3,9 @@ import {registerHooks} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {transformSync} from 'esbuild'
 if(process.env.UPCLASS_ENV==='production'||process.env.UPCLASS_ACCOUNTS==='1'||process.env.UPCLASS_NOVICE_ENTRY==='1')throw Error('Local playtest only')
-const all=process.argv.includes('--all')
-Object.assign(process.env,{UPCLASS_PLAYTEST:'1',UPCLASS_PLAYTEST_PORT:all?'2824':'2823',UPCLASS_MAGE_II:'frostfire',UPCLASS_MAGE_VORTEX:all?'all':'1'})
+const learning=process.argv.includes('--learn')
+const all=learning||process.argv.includes('--all')
+Object.assign(process.env,{UPCLASS_PLAYTEST:'1',UPCLASS_PLAYTEST_PORT:learning?'2826':all?'2824':'2823',UPCLASS_MAGE_II:'frostfire',UPCLASS_MAGE_VORTEX:all?'all':'1'})
 registerHooks({load(url,ctx,next){
  if(url.split('?')[0].endsWith('/packages/server/src/rooms/monsters.ts')){
   const src=readFileSync(new URL(url),'utf8').replace('private frostSpeed(now:number) {',

@@ -1,3 +1,4 @@
+import {learn,learned,effectAt,editPlan} from './learning.mjs'
 import {seatCombatStats} from '../../packages/server/src/growth/combat-stats.ts'
 import {handsAllowCast} from '@upclass/shared/data/equipment.ts'
 import {magePaths} from '@upclass/shared/data/mage-ii.ts'
@@ -35,6 +36,7 @@ class Trial{
   this.collision=room.cfg.collision;this.wing=new Elements()
   this.ready=spells.map(()=>0);this.fired=0;this.cast=null;this.wait=null;this.storm=null
   if(complete)this.mastery=new Mastery()
+  learn(this)
   this.last=-Infinity;this.dirty=true
  }
  get time(){return this.room.now}
@@ -52,7 +54,7 @@ class Trial{
   const m=this.living(b.target)
   if(!m||m.shieldedFrom(this.hero)||!lineOfSight(this.collision,b.from,m.state))return
   const hp=m.state.hp,guard=m.state.shield
-  const reaction=this.mastery&&b.fire==='combo'?1.4/.8:1
+  const reaction=this.mastery&&b.fire==='combo'?(effectAt(this,6,1.4)||.8)/.8:1
   const baseDamage=Math.max(1,Math.round(b.power*(this.matk/wing.matk)*reaction))
   this.room.hitMonster(this.rt,m,{actionId:b.id,at:this.time,hitIndex:0,move:{moveId:'frostII.'+b.fire},
     beat:{damage:baseDamage,push:0},baseDamage,frostII:true,cast:{tier:0,kills:0,contacts:0},targetId:m.id})
@@ -62,6 +64,7 @@ class Trial{
   const {rt,hero:p,time,room}=this
   const i=input.i,spell=spells[i]
   this.dirty=true
+  if(!learned(this,i))return this.wing.fail('กด K เพื่อเรียนสกิลนี้')
   if(!this.legal())return this.wing.fail('ยังร่ายไม่ได้ · ตรวจคทาและตำรา')
   if(this.ready[i]>time)return
   if(rt.growth.mp<spell.cost)return this.wing.fail('MP ไม่พอ')
@@ -75,7 +78,8 @@ class Trial{
   const aim=i===3?p:chosen&&(!aimed||dist(chosen.state,input)<60)?chosen.state:aimed?input:{x:p.x+p.facing*300,y:p.y}
   if(i!==3&&!this.wing.validSpot(this,aim))return
   const point={x:aim.x,y:aim.y}
-  const power=wing.matk*[2.8,1.05,1.10,0,1][i]*(1+this.wing.stacks*.02)
+  const ratio=i===4?effectAt(this,7,9)/9:effectAt(this,i,[2.8,1.05,1.10,0][i])
+  const power=wing.matk*ratio*(1+this.wing.stacks*.02)
   const side=Math.sign(point.x-p.x)||p.facing
   this.cast={id:room.newActionId(),wing:true,ice:i===1,storm:i===2,buff:i===3,ultimate:i===4,side,start:time,sent:false,power,point,
    target:chosen?.state===aim?key(chosen):null}
@@ -86,7 +90,7 @@ class Trial{
  }
  tick(dt){
   const {time:t,rt,hero:p,wing:w}=this
-  this.matk=Math.max(1,seatCombatStats(rt.growth,p.level).matk)*(this.mastery?.active(t)?1.15:1)
+  this.matk=Math.max(1,seatCombatStats(rt.growth,p.level).matk)*(this.mastery?.active(t)?1+effectAt(this,3,.15):1)
   if(p.hp<=0||p.disconnected){
    if(!this.dead){
     this.cast=this.wait=this.storm=null;w.onDeath();w.burns.clear();this.mastery?.reset();this.dirty=true
@@ -116,7 +120,7 @@ class Trial{
   const snap=w.snapshot()
   snap.mp=rt.growth.mp
   this.room.clients.getById(rt.sessionId)?.send('frostII',{
-   time:t,cast:this.cast,ready:this.ready,wing:snap,matk:this.matk,queue:this.wait?.i??-1,
+   time:t,plan:this.plan,cast:this.cast,ready:this.ready,wing:snap,matk:this.matk,queue:this.wait?.i??-1,
    mastery:this.mastery?.snapshot(p,t),
    storm:this.storm?{...this.storm,targets:[...this.storm.targets.keys()]}:null
   })
@@ -124,7 +128,7 @@ class Trial{
 }
 export function frostRequest(room,client,msg){
  const rt=room.runtimes.get(client.sessionId)
- if(!rt?.state.mageTrial||!msg||!Number.isInteger(msg.i)||!spells[msg.i])return
+ if(!rt?.state.mageTrial||!msg||editPlan(seats.get(rt),client,'frostII',msg)||!Number.isInteger(msg.i)||!spells[msg.i])return
  const seat=seats.get(rt)
  if(!seat||room.now===seat.inputAt&&seat.lastInput===msg.i)return
  seat.inputAt=room.now;seat.lastInput=msg.i
@@ -136,7 +140,8 @@ export function frostTick(room,rt,dt){
  seats.get(rt).tick(dt)
 }
 export function frostBasicFactor(rt,h,t){
- return h.move.moveId==='mage.basic'&&seats.get(rt)?.mastery?.active(t)?1.15:1
+ const g=seats.get(rt)
+ return h.move.moveId==='mage.basic'&&g?.mastery?.active(t)?1+effectAt(g,3,.15):1
 }
 export function frostContact(rt,m,h,hit){
  const g=seats.get(rt)

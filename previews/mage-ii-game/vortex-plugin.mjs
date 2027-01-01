@@ -1,6 +1,6 @@
 // Same local Vite view as the approved dual-path trial, with additional
 // field messages and drawing only in dedicated skill rooms.
-export function plugin(path,complete,stone=false){
+export function plugin(path,complete,stone=false,learning=false){
  const view=JSON.stringify(path(stone?'previews/mage-ii-game/stone-view.mjs':'previews/mage-ii-game/frost-view.mjs').replaceAll('\\','/'))
  return {name:'frostfire-room',enforce:'pre',
   transform(src,id){
@@ -8,6 +8,10 @@ export function plugin(path,complete,stone=false){
    const edit=(find,change)=>{
     if(src.split(find).length!==2)throw Error('Check Frostfire adapter at '+find)
     src=src.replace(find,change)
+   }
+   if(learning&&file.endsWith('/scenes/FieldScene.ts')){
+    edit('private toggleMage541(): void {','private toggleMage541(): void { window.dispatchEvent(new Event("mage-plan-toggle")); return;')
+    return src
    }
    if(stone&&file.endsWith('/art/world/archer-roots.ts')){
     edit('bind(c,Math.max(0,hold+now-end),calm,front);','stoneHold(c,end-now,calm,front);')

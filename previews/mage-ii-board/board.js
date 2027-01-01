@@ -1,3 +1,5 @@
+const embedded=parent!==window&&location.pathname==='/mage-plan'
+const tell=message=>parent.postMessage(message,location.origin)
 const W=SKILL_WINDOW,stage=document.querySelector('main')
 const TH={skills:{close:'ปิดผัง',mana:'มานา',needsTitle:'เงื่อนไขการเรียน',kinds,legendLearned:'เรียนแล้ว',legendReady:'เรียนได้',legendLocked:'ยังไม่ครบเงื่อนไข',legendNote:'ระดับที่ต้องเรียนก่อน'}}
 function el(tag,cls,parent,text){const n=document.createElement(tag);n.className=cls;parent.append(n);if(text!==undefined)n.textContent=text;return n}
@@ -6,7 +8,7 @@ function img(url,cls,p){const i=el('img',cls,p);i.alt='';if(url)i.src=url;return
 const dial=gfx.dial,D2_CREST=gfx.crest,D2_CLOSE=gfx.close,v109Art=k=>gfx[k],windowPicture=(src,i)=>i.src=src
 const D2_BOARD_IMAGE=()=>'none',keepInside=()=>{},setD2ConfirmArt=()=>{}
 const open=el('button','reopen',stage,'เปิดผังสกิลนักเวท')
-const ui=createSkillFrame(stage,'ผังสกิลนักเวท','',()=>{ui.frame.hidden=true;open.hidden=false;open.focus()})
+const ui=createSkillFrame(stage,'ผังสกิลนักเวท','',()=>{if(embedded)return tell({close:true});ui.frame.hidden=true;open.hidden=false;open.focus()})
 open.hidden=true;open.onclick=()=>{open.hidden=true;ui.frame.hidden=false;nodes[pick].btn.focus()}
 ui.frame.classList.add('as-frame');ui.frame.style.left=ui.frame.style.top='0'
 const {board,head,dt,links,levels}=ui
@@ -14,7 +16,7 @@ ui.sub.hidden=true
 const state=paths.map(job=>{
  const a=template(job.skills),b=blank()
  try{
-  const x=JSON.parse(localStorage.getItem('mage2-v1-'+job.key))
+  const x=!embedded&&JSON.parse(localStorage.getItem('mage2-v1-'+job.key))
   const valid=(v,table,cap)=>Array.isArray(v)&&v.length===table.length&&sum(v)<=cap&&v.every((r,i)=>Number.isInteger(r)&&r>=0&&r<=table[i].max)
   if(x&&valid(x.a,first,58)&&valid(x.b,job.skills,30)&&x.a.every((r,i)=>!r||validFirst(x.a,i))){
     Object.assign(a,x.a);Object.assign(b,refund(job,a,x.b))
@@ -22,10 +24,10 @@ const state=paths.map(job=>{
  }catch{}
  return {a,b,saved:b.slice(),pick:7}
 })
-let side,job,skills,nodes,pick,overview=true
+let side,job,skills,nodes,pick,overview=!embedded
 const tabs=paths.map((p,i)=>{
  const b=el('button','skw-nav d2-abs tab',head,p.name)
- place(b,232+i*151,12,146,40);b.onclick=()=>{location.hash=p.key};return b
+ place(b,232+i*151,12,146,40);b.onclick=()=>{if(!embedded)location.hash=p.key};return b
 })
 const mode=el('button','skw-nav d2-abs',head)
 place(mode,537,12,118,40)
@@ -202,6 +204,10 @@ function render(){
  ui.minus.disabled=overview||!r
  ui.reset.textContent=overview?'ดูพลังประจำตัว':'ล้างแผน'
  ui.confirm.textContent=overview?'ตรวจเงื่อนไข Mage':'บันทึกแผนในเครื่อง'
+ if(embedded&&!overview){
+  ui.confirm.textContent='ยืนยันอัปสกิล'
+  if(ok&&r<s.max&&used<30)dt.status.textContent='ใช้ไป '+used+' จาก 30 แต้ม · ยืนยันเพื่อใช้ในสนาม'
+ }
  ui.confirm.disabled=false
 }
 
@@ -270,6 +276,10 @@ function openBase(focus){
 ui.confirm.onclick=()=>{
  if(overview)return openBase()
  const {a,b}=state[side]
+ if(embedded){
+  ui.confirm.disabled=true;dt.status.textContent='กำลังบันทึก…'
+  return tell({plan:{a,b,rev:state[side].rev}})
+ }
  try{localStorage.setItem('mage2-v1-'+job.key,JSON.stringify({a,b}));state[side].saved=b.slice();render();dt.status.textContent='บันทึกแผน '+job.name+' ในเครื่องแล้ว'}catch{dt.status.textContent='เบราว์เซอร์ปิดการบันทึก แผนใช้ได้ระหว่างเปิดหน้านี้'}
 }
 document.onkeydown=e=>{if(e.key==='Escape'&&!ui.frame.inert)(ui.frame.hidden?open:ui.head.querySelector('.d2-close')).click()}
@@ -285,3 +295,27 @@ function fit(){
 window.onresize=fit
 window.onhashchange=()=>{document.body.classList.remove('dialog-open');document.querySelector('.shade')?.remove();ui.frame.inert=false;mount()}
 fit();mount();document.fonts.ready.then(render)
+if(embedded){
+ document.body.style.background='rgba(4,20,20,.62)'
+ const preset=tabs[1-side]
+ if(side)place(tabs[1],232,12,146,40)
+ place(preset,383,12,146,40)
+ preset.textContent='จัดชุดแนะนำ'
+ preset.onclick=()=>{
+  const b=side?[5,5,3,3,3,3,3,5]:[5,4,5,3,3,3,2,5]
+  overview=false;change(template(skills),b)
+ }
+ addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.source!==parent)return
+  const {plan,error}=e.data
+  if(plan&&plan.job===job.key){
+   Object.assign(state[side],{...plan,saved:plan.b.slice()})
+   overview=false;select(0)
+  }
+  if(error){dt.status.textContent=error;ui.confirm.disabled=false}
+ })
+ addEventListener('keydown',e=>{
+  if(e.code==='KeyK'&&!ui.frame.inert)tell({close:true})
+ })
+ tell({ready:true})
+}

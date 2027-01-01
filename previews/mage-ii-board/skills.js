@@ -1,4 +1,5 @@
 // Only maximum ranks are approved. Intermediate effects are preview estimates.
+export function mageTree(gfx,element={}){
 const kinds={active:'กดใช้',passive:'ติดตัว',buff:'บัฟ',ultimate:'ท่าใหญ่'}
 Object.assign(element,{
  ice:{label:'ธาตุน้ำแข็ง',path:'<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M12 1V23M2 6L22 18M2 18L22 6M8 4L12 7L16 4M8 20L12 17L16 20M3 10L7 9L6 5M18 19L17 15L21 14M3 14L7 15L6 19M18 5L17 9L21 10"/>'},
@@ -19,8 +20,9 @@ function skill(name,kind,elements,max,mp,cd,from,needs,desc,low,high,format){
   if(i<0||first[i].max<rank)throw Error(s)
   return i
  })
- return {name,kind,elements:elements.split(' '),max,mp,cd,base,any,rank,needs,desc,
-  value:r=>format(...high.map((n,i)=>Math.round(low[i]+(n-low[i])*(r-1)/(max-1))))}
+ const values=r=>high.map((n,i)=>Math.round(low[i]+(n-low[i])*(r-1)/(max-1)))
+ return {name,kind,values,elements:elements.split(' '),max,mp,cd,base,any,rank,needs,desc,
+  value:r=>format(...values(r))}
 }
 const paths=[
  {name:'Frostfire Mage',key:'frostfire',system:'ปฏิกิริยาเหมันต์',weapon:'คทา',tone:'#b34421',
@@ -44,7 +46,7 @@ const paths=[
   skills:[
    skill('หมัดอัสนีทะลวง','active','bolt',10,16,1.2,'lightning.1',[],'ชกสายฟ้าทะลุศัตรูด้านหน้า 6 ตัว สะสมตรา 2 ขั้น',[140],[250],x=>x+'% MATK|ตราอัสนี +2'),
    skill('ศิลาพันธนาการ','active','earth',10,22,2.5,'earth.1',[],'เสาหินบีบเข้าหาเป้าหมาย ตรึงศัตรู 1.5 วิ',[185],[320],x=>x+'% MATK|ตรึง 1.5 วิ'),
-   skill('ย่างก้าวสายฟ้า','active','bolt',5,25,5,'lightning.2',[[0,3]],'พุ่งไปยังจุดที่เลือก ทิ้งสายฟ้าตามทางแล้วระเบิดปลายทาง',[180],[300],x=>'รวม '+x+'% MATK'),
+   skill('ย่างก้าวสายฟ้า','active','bolt',5,25,5,'lightning.2',[[0,3]],'วาร์ปทันที ทิ้งสายฟ้าตามทางแล้วระเบิดปลายทาง',[180,260],[300,420],(x,d)=>'รวม '+x+'% MATK|ระยะ '+d+' หน่วย'),
    skill('เกราะศิลาอัสนี','buff','earth bolt',5,35,25,'earth.passive',[],'สร้างโล่ 12 วิ ปล่อยสายฟ้าสวนเมื่อถูกโจมตี',[10],[20],x=>'โล่ '+x+'% HP สูงสุด|สวนด้วยสายฟ้า'),
    skill('ชีพจรอัสนี','passive','bolt',5,0,0,'lightning.passive',[[0,3]],'โจมตีปกติครั้งที่ 3 ปล่อยสายฟ้าชิ่งใส่อีก 3 ตัว',[40],[100],x=>x+'% MATK ต่อตัว'),
    skill('รอยร้าวมรณะ','passive','earth',5,0,0,'earth.2',[[1,3]],'เสริมคริติคอลเวทเมื่อโจมตีศัตรูที่ถูกเปิดจุดอ่อน',[8,10],[20,25],(x,y)=>'โอกาสคริ +'+x+'%|ดาเมจคริ +'+y+'%'),
@@ -71,4 +73,6 @@ function eligible(job,a,b,i){
 function refund(job,a,b){
  for(let i=0;i<b.length;i++)if(!eligible(job,a,b,i))b[i]=0
  return b
+}
+return {paths,kinds,sum,first,blank,template,byId,validFirst,eligible,baseOK,refund}
 }

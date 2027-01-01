@@ -3,7 +3,7 @@ import {registerHooks} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {transformSync} from 'esbuild'
 if(process.env.UPCLASS_ENV==='production'||process.env.UPCLASS_ACCOUNTS==='1'||process.env.UPCLASS_NOVICE_ENTRY==='1')throw Error('Local playtest only')
-Object.assign(process.env,{UPCLASS_PLAYTEST:'1',UPCLASS_PLAYTEST_PORT:'2825',UPCLASS_MAGE_II:'thunderstone',UPCLASS_MAGE_VORTEX:'stone'})
+Object.assign(process.env,{UPCLASS_PLAYTEST:'1',UPCLASS_PLAYTEST_PORT:process.argv.includes('--learn')?'2827':'2825',UPCLASS_MAGE_II:'thunderstone',UPCLASS_MAGE_VORTEX:'stone'})
 registerHooks({load(url,ctx,next){
  if(!url.split('?')[0].endsWith('/packages/server/src/rooms/FieldRoom.ts'))return next(url,ctx)
  let src=readFileSync(new URL(url),'utf8').replaceAll('\r\n','\n')

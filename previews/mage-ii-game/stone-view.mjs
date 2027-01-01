@@ -15,8 +15,8 @@ const clock=()=>state.time+Math.min(85,performance.now()-received)
 export function bind(room){
  state=player=tip=null
  attach(room,s=>{
-  if(!state&&previewStep!==s.stepLevel)room.send('stoneII',{previewStep})
-  if(s.stepLevel!==state?.stepLevel){
+  if(!s.plan&&!state&&previewStep!==s.stepLevel)room.send('stoneII',{previewStep})
+  if(!s.plan&&s.stepLevel!==state?.stepLevel){
    moves[2][1]='Lv.'+s.stepLevel+' · ระยะ '+stepRange(s.stepLevel)+' หน่วย'
    const button=document.querySelector('.ahud-hotbar .ff-slot[data-key="3"]')
    if(button)button.title=moves[2].join(' · ')
@@ -32,7 +32,7 @@ export function bind(room){
   const flash=s.fx.some(e=>e.kind==='chain'&&s.time-e.at<600)
   chain.hidden=!s.charge&&!flash
   chain.textContent=flash?'⚡':s.charge+'/3'
-  fracture.hidden=!s.marks.some(([,v])=>v.weak>s.time)
+  fracture.hidden=s.plan?.b[5]===0||!s.marks.some(([,v])=>v.weak>s.time)
  })
 }
 export function animate(b,now){

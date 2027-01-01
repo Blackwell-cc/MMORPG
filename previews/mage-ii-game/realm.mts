@@ -1,4 +1,6 @@
 // Run from repository root with node --import tsx previews/mage-ii-game/start.mts frostfire|thunderstone
+import {execFileSync} from 'node:child_process'
+import {readFileSync} from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {createServer as vite} from 'vite'
 import {createServer} from '../../packages/server/src/app.ts'
@@ -20,11 +22,19 @@ setPlaytest(true)
 const switches=serverSwitchesFromEnv()
 if(switches.accounts||switches.noviceEntry)throw Error('Test accounts only')
 applyServerSwitches(switches)
-const stone=process.env.UPCLASS_MAGE_VORTEX==='stone'&&profile.id===2&&port===2825
-const complete=stone||process.env.UPCLASS_MAGE_VORTEX==='all'&&profile.id===1&&port===2824
+const learning=process.argv.includes('--learn')&&port===(profile.id===2?2827:2826)
+const stone=process.env.UPCLASS_MAGE_VORTEX==='stone'&&profile.id===2&&(learning||port===2825)
+const complete=stone||process.env.UPCLASS_MAGE_VORTEX==='all'&&profile.id===1&&(learning||port===2824)
 const vortex=complete||process.env.UPCLASS_MAGE_VORTEX==='1'&&profile.id===1&&port===2823
-const trialName=stone?'stone':complete?'complete':vortex?'vortex':style
+const trialName=learning?'learn-'+style:stone?'stone':complete?'complete':vortex?'vortex':style
 const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path('packages/server/data/mage-ii-'+trialName+'.sqlite')},DEFAULT_SAVE_FILE)
+let board:Buffer|undefined,closePlans:(()=>void)|undefined
+if(learning){
+ const out=path('previews/mage-ii-board/dist/'+style)
+ execFileSync(process.execPath,[path('previews/mage-ii-board/build.cjs'),out])
+ board=readFileSync(out+'/index.html')
+ closePlans=(await import('./learning.mjs')).setupLearning(file+'.skills.sqlite',profile.id-1)
+}
 const services=withPlaytestStart(createDurableServices(file))
 // Trial characters don't pass through the Novice class grant. Equip real
 // Mage items once in this disposable save, so the normal server hand check applies.
@@ -74,7 +84,14 @@ const game=createServer({...services,save})
 const client=await vite({
  root:path('packages/client'),cacheDir:path('node_modules/.vite-mage-ii-'+trialName),
  define:{__MAGE_II_REALM__:JSON.stringify(style)},
- plugins:[vortex && (await import('./vortex-plugin.mjs')).plugin(path,complete,stone),{name:'mage-ii-local',enforce:'pre',
+ plugins:[vortex && (await import('./vortex-plugin.mjs')).plugin(path,complete,stone,learning),{name:'mage-ii-local',enforce:'pre',
+   configureServer(server){
+     if(board)server.middlewares.use('/mage-plan',(_req,res)=>{
+       res.setHeader('Content-Type','text/html; charset=utf-8')
+       res.setHeader('Cache-Control','no-store')
+       res.end(board)
+     })
+   },
    // Only the two private Vite instances resolve this view. Leave the
    // actual game entry, warmup, protocol and other classes untouched.
    resolveId(source,importer){
@@ -89,7 +106,7 @@ const client=await vite({
    <a id="switch-path" href="${other}" style="position:fixed;left:50%;transform:translateX(-50%);top:4px;white-space:nowrap;font:600 12px system-ui;padding:3px 9px;border-radius:6px;z-index:12;color:#ffedbd;background:#10322ee8;border:1px solid #b9904a;text-decoration:none">${title}　⇄　${otherTitle}</a>`)
  }}}],server:{host,port:web,strictPort:true}
 })
-game.onShutdown(async()=>{await client.close();await services.save.close()})
+game.onShutdown(async()=>{await client.close();closePlans?.();await services.save.close()})
 await game.listen(port,host)
 await client.listen()
 console.log(profile.title,here)
