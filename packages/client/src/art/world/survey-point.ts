@@ -15,7 +15,7 @@ const LIFT = 10;
 export function surveyMarkBox(mark: SurveyMark): { left: number; right: number; top: number; bottom: number } {
   const w = mark.bar ? BAR.w : CHIP;
   const h = mark.bar ? BAR.h : CHIP;
-  const glow=mark.bar?0:7;
+  const glow=mark.bar?0:12;
   return { left: -w / 2-glow, right: w / 2+glow, top: -LIFT - h - 3-glow, bottom: -LIFT + 3+glow };
 }
 
@@ -48,7 +48,7 @@ export function paintSurveyMark(c: CanvasRenderingContext2D, mark: SurveyMark, n
   c.lineJoin = "round";
   if (mark.bar) paintBar(c, mark.bar);
   else {
-    c.translate(0, -LIFT - CHIP / 2 + (calm ? 0 : Math.sin(now * 2.4) * 3));
+    c.translate(0, -LIFT - CHIP / 2);
     paintQuestSign(c,"survey",0,0,CHIP,now,calm);
   }
   c.restore();
