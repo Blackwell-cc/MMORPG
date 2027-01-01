@@ -36,11 +36,12 @@ const BOSS_BLAME_MS = 6000;
 
 /**
  * (G12.42 หัวหน้าเลือก 1 ม.ค. 2027) AUTO ล้มเพราะบอสตัวเดิมซ้ำ: เลิกเริ่มตีบอสตัวนั้นชั่วคราว แล้วล่ามอนต่อ
- * บอสตีเราก่อน = ยังสวนกลับ (auto-hunt.ts) · ผู้เล่นคลิกบอสเอง = ล้างและตีได้ทันที · บอสถูกปราบ = เริ่มนับใหม่
+ * ระหว่างเว้น (G12.43) = เดินออกจากลานและไม่ล่าในลานแบบบอสที่ไม่ได้ติ๊ก · ผู้เล่นคลิกบอสเอง = ล้างและตีได้ทันที · บอสถูกปราบ = เริ่มนับใหม่
  */
 export class BossFalls {
   private readonly falls = new Map<string, number>();
   private readonly until = new Map<string, number>();
+  private readonly homes = new Map<string, { mapId: string; home: Point }>();
   private last: { typeId: string; at: number } | undefined;
   /** บอสตัวนี้ตีโดนเรา */
   hurt(typeId: string, now: number): void { this.last = { typeId, at: now }; }
@@ -54,6 +55,12 @@ export class BossFalls {
     if (n < BOSS_FALLS) return undefined;
     this.until.set(last.typeId, now + BOSS_SKIP_MS);
     return last.typeId;
+  }
+  /** (G12.43) เห็นบอสตัวนี้อยู่ที่ลานนี้ */
+  note(typeId: string, mapId: string, home: Point): void { this.homes.set(typeId, { mapId, home }); }
+  /** (G12.43) ลานของบอสที่เว้นอยู่ในแมพนี้ (จำไว้แม้มองไม่เห็นบอสแล้ว) */
+  arenas(mapId: string, now: number): Point[] {
+    return [...this.until.keys()].filter((id) => this.skips(id, now)).map((id) => this.homes.get(id)).filter((h) => h?.mapId === mapId).map((h) => h!.home);
   }
   skips(typeId: string, now: number): boolean {
     const until = this.until.get(typeId);
@@ -91,14 +98,24 @@ export class BossAway {
   private id = "";
   private seenAt = 0;
   private failed: Point[] = [];
-  clear(): void { this.home = this.goal = undefined; this.failed = []; }
-  update(bosses: readonly Seen[], hitsUs: (id: string) => boolean, now: number, homeOf: (b: Seen) => Point = bossHome): void {
+  /** (G12.43) เลี่ยงเพราะเว้นบอสตัวนี้อยู่: เลี่ยงจนเลิกเว้น แม้บอสสงบหรือมองไม่เห็น */
+  private held = false;
+  clear(): void { this.home = this.goal = undefined; this.failed = []; this.held = false; }
+  update(bosses: readonly Seen[], hitsUs: (id: string) => boolean, now: number, homeOf: (b: Seen) => Point = bossHome, arenas: readonly Point[] = [], me?: Point): void {
     const foe = bosses.find((b) => b.hp > 0 && b.mode !== "dead" && hitsUs(b.id));
     if (foe) {
       if (!this.home || this.id !== foe.id) { this.clear(); this.home = homeOf(foe); this.id = foe.id; }
       this.seenAt = now;
+      this.held = arenas.some((a) => dist(a, this.home!) < 1);
       return;
     }
+    const spared = (this.home && arenas.find((a) => dist(a, this.home!) < 1)) ?? (me && arenas.find((a) => dist(me, a) < BOSS_CLEAR - 25));
+    if (spared) {
+      if (!this.home || dist(spared, this.home) >= 1) { this.clear(); this.home = spared; this.id = ""; }
+      this.held = true;
+      return;
+    }
+    if (this.held) this.clear(); // เลิกเว้นแล้ว (ครบเวลา คลิกบอส หรือบอสถูกปราบ)
     if (!this.home) return;
     const b = bosses.find((m) => m.id === this.id);
     if (b && (b.hp <= 0 || b.mode === "dead" || (b.mode === "idle" && b.hp >= b.maxHp))) this.clear();
@@ -118,4 +135,14 @@ export class BossAway {
   fail(): void { if (this.goal) this.failed.push(this.goal); this.goal = undefined; }
   /** อยู่ในลานที่กำลังเลี่ยงไหม */
   inside(p: Point): boolean { return !!this.home && dist(p, this.home) < BOSS_CLEAR; }
+}
+
+/** (G12.43) จุดนี้อยู่ในลานที่เว้นอยู่ หรือเดินตรงไปจาก me (นอกลาน) แล้วต้องตัดผ่านลาน */
+export function throughArena(me: Point, p: Point, arenas: readonly Point[]): boolean {
+  return arenas.some((h) => {
+    if (dist(p, h) < BOSS_CLEAR) return true;
+    const dx = p.x - me.x, dy = p.y - me.y, len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((h.x - me.x) * dx + (h.y - me.y) * dy) / len)) : 0;
+    return dist(me, h) >= BOSS_CLEAR - 25 && dist({ x: me.x + t * dx, y: me.y + t * dy }, h) < BOSS_CLEAR - 25;
+  });
 }
