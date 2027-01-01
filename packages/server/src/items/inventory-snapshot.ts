@@ -12,5 +12,5 @@ export async function inventorySnapshot(services: ServerServices, playerId: stri
   const reads = Promise.all([services.save.getInventory(playerId), services.equipment?.getEquipped(playerId)]);
   const cells = bagCells(services, playerId); // (G7.159) จังหวะเดียวกับที่อ่านกระเป๋า
   const [stacks, equipped] = await reads;
-  return { stacks, equipped: equipped ?? [], ...(cells ? { cells: stacks.map((s) => cells.get(s.stackId) ?? -1) } : {}) };
+  return { stacks, capacity: services.save.capacity?.(playerId), equipped: equipped ?? [], ...(cells ? { cells: stacks.map((s) => cells.get(s.stackId) ?? -1) } : {}) };
 }

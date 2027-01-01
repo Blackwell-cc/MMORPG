@@ -693,6 +693,7 @@ export interface PickupResult {
 }
 
 export interface InventorySnapshot {
+  capacity?: import("./data/capacity.ts").CapacityView;
   stacks: ItemStack[];
   /** (หัวหน้าเพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ ช่องละไม่เกิน 1 ชิ้น (ไม่อยู่ใน stacks) · ไม่มีช่อง = เซิร์ฟเวอร์รุ่นก่อนหรือยังไม่ส่ง */
   equipped?: EquippedItem[];
@@ -742,6 +743,7 @@ export interface InteractionEvent {
    * มีช่องนี้ = เปิดหน้าต่างคลัง · อ่านคลังไม่ได้ = ไม่มีช่องนี้ (คุยได้ตามปกติ)
    */
   storage?: StorageSnapshot;
+  storageIntro?: true;
   /**
    * (G10.65 แชมป์ 25 ธ.ค.) คุยกับครูนาเดียครั้งนี้เซิร์ฟเวอร์บันทึกเควสเลือกเส้นทางอาชีพแล้ว (หรือบันทึกไว้ก่อนแล้ว ยังเป็น Novice)
    * = ปลดล็อกการเปลี่ยนอาชีพ เครื่องผู้เล่นเปิดหน้าเส้นทางอาชีพ · ไม่มีช่องนี้ = คุยธรรมดา
@@ -765,6 +767,7 @@ export interface StoredStack {
 
 /** (will เพิ่ม 14 ธ.ค. คลัง N10) คลังทั้งใบ · stacks เรียงตามเลขช่อง (เฉพาะช่องที่มีของ) · maxSlots = จำนวนช่องทั้งหมด (ค่าทดลอง) */
 export interface StorageSnapshot {
+  personalUnlocked?: boolean;
   maxSlots: number;
   stacks: StoredStack[];
   account?: AccountStorageSnapshot;
@@ -1098,7 +1101,7 @@ export interface EquipResult {
  * storage-full: คลังไม่มีช่องพอ · bag-full: กระเป๋าไม่มีที่ให้ของที่ถอน
  * bound: (G1.41) ของผูกตัวละคร ฝากไม่ได้
  */
-export type StorageFailReason = "too-far" | "not-storage" | "not-found" | "locked" | "bad-qty" | "not-enough" | "storage-full" | "bag-full" | "bound" | "account-required" | "account-locked" | "account-level" | "account-item" | "item-level" | "item-class" | "account-quest" | "account-coins" | "account-stale";
+export type StorageFailReason = "personal-locked" | "too-far" | "not-storage" | "not-found" | "locked" | "bad-qty" | "not-enough" | "storage-full" | "bag-full" | "bound" | "account-required" | "account-locked" | "account-level" | "account-item" | "item-level" | "item-class" | "account-quest" | "account-coins" | "account-stale";
 
 /**
  * (will เพิ่ม 14 ธ.ค. คลัง N10) ผลการฝาก/ถอน · kind = ชนิดของคำขอเดิม (requestId ซ้ำข้ามชนิด = ผลของคำขอแรก)

@@ -61,6 +61,8 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.statResetCardBound]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/stat-reset-card.png`,
   [ITEM.renameCard]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/rename-card.png`, // (G1.41) ภาพที่เจ้าของรับแล้ว
   // (G7.175) ชั่วคราว: ไอคอนปุ่มแผนที่เดิม (ตัดช่องจาก v62/hud/icons.png ไม่ได้วาดใหม่) รอภาพจาก Codex coord/art-request-town-scroll-2027-01-01.md
+  [ITEM.storageExpansion]: `${import.meta.env?.BASE_URL ?? "/"}art/capacity/storage-expansion.png`,
+  [ITEM.bagExpansion]: `${import.meta.env?.BASE_URL ?? "/"}art/capacity/bag-expansion.png`,
   [ITEM.townScroll]: `${import.meta.env?.BASE_URL ?? "/"}art/town-scroll/map-button.png`,
   [ITEM.dawnDrop]: `${import.meta.env?.BASE_URL ?? "/"}art/revive/dawn-drop.webp?v=316`,
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93

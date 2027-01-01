@@ -388,14 +388,18 @@ export class StorageWindow {
     const s = this.sides.storage;
     const b = this.sides.bag;
     const shared=view.scope==="account";
-    const gate=shared?accountStorageGate(view.storage.account):undefined;
+    const personalLocked=!shared&&view.storage.personalUnlocked===false;
+    const gate=shared?accountStorageGate(view.storage.account):personalLocked&&view.storage.stacks.length===0?"personal-locked":undefined;
     this.root.classList.toggle("sta-shared",shared);
     this.root.classList.toggle("sta-locked-account",!!gate);
     for(const button of this.scopeTabs.querySelectorAll<HTMLButtonElement>("button")){button.classList.toggle("selected",button.dataset.scope===(shared?"account":"character"));button.disabled=this.busy;}
-    this.accountStatus.hidden=!shared||!!gate;this.accountStatus.textContent="ปลดล็อกแล้ว · Base Lv.30 · เฉพาะไอเทมที่โอนได้";
+    this.accountStatus.hidden=(!shared&&!personalLocked)||!!gate;this.accountStatus.textContent=personalLocked?"ยังไม่ปลดล็อก · ถอนได้เฉพาะของเดิม": "ปลดล็อกแล้ว · Base Lv.30 · เฉพาะไอเทมที่โอนได้";
     this.accountGate.hidden=!gate;
     s.tools.hidden=s.wrap.hidden=s.actions.hidden=!!gate;
-    if(gate)this.renderGate(view);
+    if(gate) {
+      if(personalLocked){this.accountGate.replaceChildren();el("h2","",this.accountGate).textContent="คลังตัวละคร";el("p","",this.accountGate).textContent="ปลดล็อกเมื่อ Base Lv.10 หลังเปลี่ยนอาชีพ แล้วคุยกับเรน รับใบขยายคลัง +5 ช่อง 1 ใบ";}
+      else this.renderGate(view);
+    }
     const usedStore = usedStorageSlots(view.storage);
     this.capacity(s, usedStore, view.storage.maxSlots);
     this.capacity(b, bagLoad(this.bag), bagLimit(), "WT");
@@ -416,7 +420,7 @@ export class StorageWindow {
     if (this.busy) this.hideConfirm();
 
     const oldCells = storageGridCells(view.storage, s.filter, itemName);
-    const cells=shared?oldCells.slice(0,view.storage.maxSlots):oldCells;
+    const cells=oldCells.slice(0,view.storage.maxSlots);
     const shownStore = cells.filter((c) => c.stack).length;
     s.empty.hidden = !(isFiltering(s.filter) && shownStore === 0 && view.storage.stacks.length > 0);
     this.fill(s.grid, cells.length, (slot, i) => {
