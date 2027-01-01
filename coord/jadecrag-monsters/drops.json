@@ -1,0 +1,1521 @@
+{
+  "status": "proposed",
+  "sets": [
+    {
+      "name": "ผู้พิทักษ์ผนึกหยก",
+      "level": 45,
+      "role": "Cleric",
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 34,
+            "mp": 24
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "break": 215,
+            "guard": 95
+          }
+        }
+      ]
+    },
+    {
+      "name": "มหาปราชญ์รอยแยกหยก",
+      "level": 50,
+      "role": "Cleric II (Dawn Bishop / Apostate — รอสิทธิ์สวม G5.11)",
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 38,
+            "mp": 27
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "break": 240,
+            "guard": 105
+          }
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "เศษศิลาเขี้ยวทมิฬ",
+      "lo": 43,
+      "hi": 44,
+      "variants": [
+        {
+          "signature": "draft-jc-trade-0|draft-jc-material-0|draft-jc-collect-0|acc-jade-sky|draft-jc-seal45-0",
+          "lo": 43,
+          "hi": 44,
+          "table": [
+            {
+              "itemTypeId": "draft-jc-trade-0",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-material-0",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-collect-0",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-0",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-jc-trade-0",
+              "name": "เขี้ยวหินบิ่น",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 15,
+              "price": 35,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 0
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-jc-material-0",
+              "name": "หยกเขี้ยวส่อง",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 18,
+              "price": 41,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 6
+              },
+              "use": "เจียระไนผลึกบนหมวก",
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-jc-collect-0",
+              "name": "ตราเขี้ยววัชรหยก",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 68,
+              "price": 68,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 12
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "name": "แหวนหยกเวหา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 45,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "stats": {
+                "vit": 4,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 50
+              },
+              "orange": {
+                "name": "หยกเวหา",
+                "guard": 50
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "art": {
+                "file": "../../art/final/accessories-v1/icons/acc-jade-sky.png"
+              },
+              "status": "approved-accessory-existing",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-0",
+              "name": "มงกุฎเนตรผนึก",
+              "pool": "equipment",
+              "bp": 8,
+              "sell": 850,
+              "price": 850,
+              "slot": "head",
+              "kind": null,
+              "level": 45,
+              "role": "Cleric",
+              "set": "ผู้พิทักษ์ผนึกหยก",
+              "stats": {
+                "vit": 3,
+                "int": 4,
+                "dex": 2
+              },
+              "bonus": {
+                "def": 8
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 0
+              },
+              "source": 0,
+              "minMonster": 43,
+              "status": "concept",
+              "rate": 0.0004
+            }
+          ],
+          "gearRate": 0.0004,
+          "total": 0.3874,
+          "actualRate": 0.3874,
+          "cash": 15.8777
+        }
+      ]
+    },
+    {
+      "name": "รากมารฉีกผา",
+      "lo": 44,
+      "hi": 46,
+      "variants": [
+        {
+          "signature": "draft-jc-trade-1|draft-jc-material-1|draft-jc-collect-0|acc-jade-sky|draft-jc-seal45-2",
+          "lo": 44,
+          "hi": 46,
+          "table": [
+            {
+              "itemTypeId": "draft-jc-trade-1",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-material-1",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-collect-0",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-2",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-jc-trade-1",
+              "name": "รากมารแตกร้าว",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 15,
+              "price": 35,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 1
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-jc-material-1",
+              "name": "เส้นใยรากคำสาป",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 19,
+              "price": 44,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 7
+              },
+              "use": "ทอเส้นใยและเย็บขอบผ้า",
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-jc-collect-0",
+              "name": "ตราเขี้ยววัชรหยก",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 68,
+              "price": 68,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 12
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "name": "แหวนหยกเวหา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 45,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "stats": {
+                "vit": 4,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 50
+              },
+              "orange": {
+                "name": "หยกเวหา",
+                "guard": 50
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "art": {
+                "file": "../../art/final/accessories-v1/icons/acc-jade-sky.png"
+              },
+              "status": "approved-accessory-existing",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-2",
+              "name": "สนับขาผนึกธาร",
+              "pool": "equipment",
+              "bp": 8,
+              "sell": 890,
+              "price": 890,
+              "slot": "legs",
+              "kind": null,
+              "level": 45,
+              "role": "Cleric",
+              "set": "ผู้พิทักษ์ผนึกหยก",
+              "stats": {
+                "agi": 3,
+                "vit": 4,
+                "int": 1,
+                "dex": 3
+              },
+              "bonus": {
+                "def": 8
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 2
+              },
+              "source": 1,
+              "minMonster": 43,
+              "status": "concept",
+              "rate": 0.0004
+            }
+          ],
+          "gearRate": 0.0004,
+          "total": 0.3874,
+          "actualRate": 0.3874,
+          "cash": 16.396800000000002
+        }
+      ]
+    },
+    {
+      "name": "เนตรผนึกบรรพกาล",
+      "lo": 45,
+      "hi": 47,
+      "variants": [
+        {
+          "signature": "draft-jc-trade-2|draft-jc-material-2|draft-jc-collect-1|acc-jade-sky|draft-jc-seal45-3",
+          "lo": 45,
+          "hi": 47,
+          "table": [
+            {
+              "itemTypeId": "draft-jc-trade-2",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-material-2",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-collect-1",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-3",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-jc-trade-2",
+              "name": "เศษตราผนึก",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 16,
+              "price": 37,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 2
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-jc-material-2",
+              "name": "เนตรผลึกอำพัน",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 21,
+              "price": 48,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 8
+              },
+              "use": "ฝังหัวคทาและกลไกผนึก",
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-jc-collect-1",
+              "name": "หยาดตาน้ำผนึก",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 72,
+              "price": 72,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 13
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "name": "แหวนหยกเวหา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 45,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "stats": {
+                "vit": 4,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 50
+              },
+              "orange": {
+                "name": "หยกเวหา",
+                "guard": 50
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "art": {
+                "file": "../../art/final/accessories-v1/icons/acc-jade-sky.png"
+              },
+              "status": "approved-accessory-existing",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-3",
+              "name": "คทาแสงผนึก",
+              "pool": "equipment",
+              "bp": 6,
+              "sell": 1300,
+              "price": 1300,
+              "slot": "right-hand",
+              "kind": "staff",
+              "level": 45,
+              "role": "Cleric / Mage",
+              "set": "ผู้พิทักษ์ผนึกหยก",
+              "stats": {
+                "int": 9,
+                "vit": 5,
+                "dex": 2
+              },
+              "bonus": {
+                "matk": 47
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 3
+              },
+              "source": 2,
+              "minMonster": 43,
+              "status": "concept",
+              "rate": 0.0003
+            }
+          ],
+          "gearRate": 0.0003,
+          "total": 0.38730000000000003,
+          "actualRate": 0.38730000000000003,
+          "cash": 17.6
+        }
+      ]
+    },
+    {
+      "name": "อสูรวังวนหยก",
+      "lo": 46,
+      "hi": 48,
+      "variants": [
+        {
+          "signature": "draft-jc-trade-3|draft-jc-material-3|draft-jc-collect-1|acc-jade-sky|draft-jc-seal45-4",
+          "lo": 46,
+          "hi": 48,
+          "table": [
+            {
+              "itemTypeId": "draft-jc-trade-3",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-material-3",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-collect-1",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-4",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-jc-trade-3",
+              "name": "หยดแก้วตาน้ำแตก",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 17,
+              "price": 39,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 3
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-jc-material-3",
+              "name": "ผลึกกระแสหยก",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 21,
+              "price": 48,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 9
+              },
+              "use": "ฝังคลื่นน้ำบนปกคัมภีร์",
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-jc-collect-1",
+              "name": "หยาดตาน้ำผนึก",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 72,
+              "price": 72,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 13
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "name": "แหวนหยกเวหา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 45,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "stats": {
+                "vit": 4,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 50
+              },
+              "orange": {
+                "name": "หยกเวหา",
+                "guard": 50
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "art": {
+                "file": "../../art/final/accessories-v1/icons/acc-jade-sky.png"
+              },
+              "status": "approved-accessory-existing",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-4",
+              "name": "คัมภีร์ตาน้ำหยก",
+              "pool": "equipment",
+              "bp": 8,
+              "sell": 1070,
+              "price": 1070,
+              "slot": "left-hand",
+              "kind": "spellbook",
+              "level": 45,
+              "role": "Cleric / Mage",
+              "set": "ผู้พิทักษ์ผนึกหยก",
+              "stats": {
+                "vit": 4,
+                "int": 3,
+                "dex": 2,
+                "luk": 1
+              },
+              "bonus": {
+                "mp": 66,
+                "def": 9,
+                "matk": 9
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 4
+              },
+              "source": 3,
+              "minMonster": 43,
+              "status": "concept",
+              "rate": 0.0004
+            }
+          ],
+          "gearRate": 0.0004,
+          "total": 0.3874,
+          "actualRate": 0.3874,
+          "cash": 18.0164
+        }
+      ]
+    },
+    {
+      "name": "เพชฌฆาตศิลาหยก",
+      "lo": 48,
+      "hi": 51,
+      "variants": [
+        {
+          "signature": "draft-jc-trade-4|draft-jc-material-4|draft-jc-collect-2|acc-jade-sky|draft-jc-seal45-1",
+          "lo": 48,
+          "hi": 49,
+          "table": [
+            {
+              "itemTypeId": "draft-jc-trade-4",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-material-4",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-collect-2",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-1",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-jc-trade-4",
+              "name": "แผ่นเกราะศิลาร้าว",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 18,
+              "price": 41,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 4
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-jc-material-4",
+              "name": "แผ่นหยกเพชฌฆาต",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 22,
+              "price": 51,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 10
+              },
+              "use": "เสริมชั้นเกราะสำหรับชุดระดับสูง",
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-jc-collect-2",
+              "name": "ลิ่มพิธีหุบผา",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 78,
+              "price": 78,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 14
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "name": "แหวนหยกเวหา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 45,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "stats": {
+                "vit": 4,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 50
+              },
+              "orange": {
+                "name": "หยกเวหา",
+                "guard": 50
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "art": {
+                "file": "../../art/final/accessories-v1/icons/acc-jade-sky.png"
+              },
+              "status": "approved-accessory-existing",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-1",
+              "name": "จีวรพิทักษ์ศิลา",
+              "pool": "equipment",
+              "bp": 6,
+              "sell": 1070,
+              "price": 1070,
+              "slot": "body",
+              "kind": null,
+              "level": 45,
+              "role": "Cleric",
+              "set": "ผู้พิทักษ์ผนึกหยก",
+              "stats": {
+                "vit": 6,
+                "int": 2,
+                "agi": 1,
+                "luk": 2
+              },
+              "bonus": {
+                "def": 15
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 1
+              },
+              "source": 4,
+              "minMonster": 43,
+              "status": "concept",
+              "rate": 0.0003
+            }
+          ],
+          "gearRate": 0.0003,
+          "total": 0.38730000000000003,
+          "actualRate": 0.38730000000000003,
+          "cash": 18.970900000000004
+        },
+        {
+          "signature": "draft-jc-trade-4|draft-jc-material-4|draft-jc-collect-2|acc-jade-sky|draft-jc-seal45-1|draft-jc-rift50-0|draft-jc-rift50-2|draft-jc-budget-dawn",
+          "lo": 50,
+          "hi": 51,
+          "table": [
+            {
+              "itemTypeId": "draft-jc-trade-4",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-material-4",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-collect-2",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-1",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-rift50-0",
+              "pool": "equipment",
+              "chance": 0.0007,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-rift50-2",
+              "pool": "equipment",
+              "chance": 0.0007,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-budget-dawn",
+              "pool": "equipment",
+              "chance": 0.0004,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-jc-trade-4",
+              "name": "แผ่นเกราะศิลาร้าว",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 18,
+              "price": 41,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 4
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-jc-material-4",
+              "name": "แผ่นหยกเพชฌฆาต",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 22,
+              "price": 51,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 10
+              },
+              "use": "เสริมชั้นเกราะสำหรับชุดระดับสูง",
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-jc-collect-2",
+              "name": "ลิ่มพิธีหุบผา",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 78,
+              "price": 78,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 14
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "name": "แหวนหยกเวหา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 45,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "stats": {
+                "vit": 4,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 50
+              },
+              "orange": {
+                "name": "หยกเวหา",
+                "guard": 50
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "art": {
+                "file": "../../art/final/accessories-v1/icons/acc-jade-sky.png"
+              },
+              "status": "approved-accessory-existing",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-jc-seal45-1",
+              "name": "จีวรพิทักษ์ศิลา",
+              "pool": "equipment",
+              "bp": 6,
+              "sell": 1070,
+              "price": 1070,
+              "slot": "body",
+              "kind": null,
+              "level": 45,
+              "role": "Cleric",
+              "set": "ผู้พิทักษ์ผนึกหยก",
+              "stats": {
+                "vit": 6,
+                "int": 2,
+                "agi": 1,
+                "luk": 2
+              },
+              "bonus": {
+                "def": 15
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 1
+              },
+              "source": 4,
+              "minMonster": 43,
+              "status": "concept",
+              "rate": 0.0003
+            },
+            {
+              "itemTypeId": "draft-jc-rift50-0",
+              "name": "มงกุฎอาคมรอยแยก",
+              "pool": "equipment",
+              "bp": 7,
+              "sell": 935,
+              "price": 935,
+              "slot": "head",
+              "kind": null,
+              "level": 50,
+              "role": "Cleric II (Dawn Bishop / Apostate — รอสิทธิ์สวม G5.11)",
+              "set": "มหาปราชญ์รอยแยกหยก",
+              "stats": {
+                "vit": 4,
+                "int": 4,
+                "dex": 2
+              },
+              "bonus": {
+                "def": 9
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 5
+              },
+              "source": 4,
+              "minMonster": 50,
+              "status": "concept",
+              "rate": 0.00035
+            },
+            {
+              "itemTypeId": "draft-jc-rift50-2",
+              "name": "สนับขาศิลาสุญญะ",
+              "pool": "equipment",
+              "bp": 7,
+              "sell": 979,
+              "price": 979,
+              "slot": "legs",
+              "kind": null,
+              "level": 50,
+              "role": "Cleric II (Dawn Bishop / Apostate — รอสิทธิ์สวม G5.11)",
+              "set": "มหาปราชญ์รอยแยกหยก",
+              "stats": {
+                "agi": 3,
+                "vit": 5,
+                "int": 1,
+                "dex": 3
+              },
+              "bonus": {
+                "def": 9
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 7
+              },
+              "source": 4,
+              "minMonster": 50,
+              "status": "concept",
+              "rate": 0.00035
+            },
+            {
+              "itemTypeId": "draft-jc-budget-dawn",
+              "name": "คทาแสงศิลาพิทักษ์ (บรีฟ G7.196)",
+              "pool": "equipment",
+              "bp": 4,
+              "sell": 1430,
+              "price": 1430,
+              "slot": "right-hand",
+              "kind": "staff",
+              "level": 50,
+              "role": "Dawn Bishop",
+              "set": "มหาปราชญ์รอยแยกหยก",
+              "stats": {
+                "int": 10,
+                "vit": 5,
+                "dex": 2
+              },
+              "bonus": {
+                "matk": 52
+              },
+              "source": 4,
+              "minMonster": 50,
+              "status": "reserved-budget",
+              "brief": "แกนหยกของเพชฌฆาตกับแกนวงแหวนทองแสงอรุณ ด้ามคทาจับได้ตามโครงเดิม",
+              "rate": 0.0002
+            }
+          ],
+          "gearRate": 0.0012000000000000001,
+          "total": 0.38820000000000005,
+          "actualRate": 0.38800000000000007,
+          "cash": 19.926800000000004
+        }
+      ]
+    },
+    {
+      "name": "มฤตยูรอยแยกหยก",
+      "lo": 50,
+      "hi": 53,
+      "variants": [
+        {
+          "signature": "draft-jc-trade-5|draft-jc-material-5|draft-jc-collect-2|acc-jade-sky|draft-jc-portal|draft-jc-rift50-1|draft-jc-budget-apostate|draft-jc-budget-tome",
+          "lo": 50,
+          "hi": 53,
+          "table": [
+            {
+              "itemTypeId": "draft-jc-trade-5",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-material-5",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-collect-2",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-portal",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-rift50-1",
+              "pool": "equipment",
+              "chance": 0.0005,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-budget-apostate",
+              "pool": "equipment",
+              "chance": 0.0005,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-jc-budget-tome",
+              "pool": "equipment",
+              "chance": 0.0005,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-jc-trade-5",
+              "name": "เศษลิ่มทมิฬ",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 19,
+              "price": 44,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 5
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-jc-material-5",
+              "name": "แกนรอยแยกทมิฬ",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 23,
+              "price": 53,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 11
+              },
+              "use": "แกนพลังเครื่องประดับชุดระดับสูง / อาวุธคลาส 2",
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-jc-collect-2",
+              "name": "ลิ่มพิธีหุบผา",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 78,
+              "price": 78,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 14
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-jade-sky",
+              "name": "แหวนหยกเวหา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 45,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "stats": {
+                "vit": 4,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 50
+              },
+              "orange": {
+                "name": "หยกเวหา",
+                "guard": 50
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "art": {
+                "file": "../../art/final/accessories-v1/icons/acc-jade-sky.png"
+              },
+              "status": "approved-accessory-existing",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-jc-portal",
+              "name": "ประตูหยกเก็บสุญญะ",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": 3500,
+              "price": 3500,
+              "art": {
+                "file": "loot-v1.png",
+                "cell": 15
+              },
+              "use": "สมบัติหายากประจำแมพ; ไม่ใช่เครื่องประดับ",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-jc-rift50-1",
+              "name": "เสื้อคลุมแม่ตราหยก",
+              "pool": "equipment",
+              "bp": 5,
+              "sell": 1177,
+              "price": 1177,
+              "slot": "body",
+              "kind": null,
+              "level": 50,
+              "role": "Cleric II (Dawn Bishop / Apostate — รอสิทธิ์สวม G5.11)",
+              "set": "มหาปราชญ์รอยแยกหยก",
+              "stats": {
+                "vit": 7,
+                "int": 2,
+                "agi": 1,
+                "luk": 2
+              },
+              "bonus": {
+                "def": 17
+              },
+              "art": {
+                "file": "gear-v1.png",
+                "cell": 6
+              },
+              "source": 5,
+              "minMonster": 50,
+              "status": "concept",
+              "rate": 0.00025
+            },
+            {
+              "itemTypeId": "draft-jc-budget-apostate",
+              "name": "คทาเนตรรอยแยก (บรีฟ G7.196)",
+              "pool": "equipment",
+              "bp": 5,
+              "sell": 1430,
+              "price": 1430,
+              "slot": "right-hand",
+              "kind": "staff",
+              "level": 50,
+              "role": "Apostate",
+              "set": "มหาปราชญ์รอยแยกหยก",
+              "stats": {
+                "int": 11,
+                "vit": 4,
+                "dex": 2
+              },
+              "bonus": {
+                "matk": 52
+              },
+              "source": 5,
+              "minMonster": 50,
+              "status": "reserved-budget",
+              "brief": "แกนสุญญะม่วงดำประคองเนตรหยกสีเขียว หัวคทาอ่านรูปเงาง่าย",
+              "rate": 0.00025
+            },
+            {
+              "itemTypeId": "draft-jc-budget-tome",
+              "name": "คัมภีร์ผนึกรอยแยก (บรีฟ G7.196)",
+              "pool": "equipment",
+              "bp": 5,
+              "sell": 1177,
+              "price": 1177,
+              "slot": "left-hand",
+              "kind": "spellbook",
+              "level": 50,
+              "role": "Dawn Bishop / Apostate",
+              "set": "มหาปราชญ์รอยแยกหยก",
+              "stats": {
+                "vit": 4,
+                "int": 4,
+                "dex": 2,
+                "luk": 1
+              },
+              "bonus": {
+                "mp": 73,
+                "def": 10,
+                "matk": 10
+              },
+              "source": 5,
+              "minMonster": 50,
+              "status": "reserved-budget",
+              "brief": "ปกหินผนึกม่วงเข้มล้อมแกนหยก สายรัดทองเปิดได้และมีจุดจับมือเดิม",
+              "rate": 0.00025
+            }
+          ],
+          "gearRate": 0.00075,
+          "total": 0.3878499999999999,
+          "actualRate": 0.38734999999999997,
+          "cash": 20.848900000000008
+        }
+      ]
+    }
+  ],
+  "weaponBudgets": [
+    {
+      "itemTypeId": "draft-jc-budget-dawn",
+      "name": "คทาแสงศิลาพิทักษ์ (บรีฟ G7.196)",
+      "pool": "equipment",
+      "bp": 4,
+      "sell": 1430,
+      "price": 1430,
+      "slot": "right-hand",
+      "kind": "staff",
+      "level": 50,
+      "role": "Dawn Bishop",
+      "set": "มหาปราชญ์รอยแยกหยก",
+      "stats": {
+        "int": 10,
+        "vit": 5,
+        "dex": 2
+      },
+      "bonus": {
+        "matk": 52
+      },
+      "source": 4,
+      "minMonster": 50,
+      "status": "reserved-budget",
+      "brief": "แกนหยกของเพชฌฆาตกับแกนวงแหวนทองแสงอรุณ ด้ามคทาจับได้ตามโครงเดิม"
+    },
+    {
+      "itemTypeId": "draft-jc-budget-apostate",
+      "name": "คทาเนตรรอยแยก (บรีฟ G7.196)",
+      "pool": "equipment",
+      "bp": 5,
+      "sell": 1430,
+      "price": 1430,
+      "slot": "right-hand",
+      "kind": "staff",
+      "level": 50,
+      "role": "Apostate",
+      "set": "มหาปราชญ์รอยแยกหยก",
+      "stats": {
+        "int": 11,
+        "vit": 4,
+        "dex": 2
+      },
+      "bonus": {
+        "matk": 52
+      },
+      "source": 5,
+      "minMonster": 50,
+      "status": "reserved-budget",
+      "brief": "แกนสุญญะม่วงดำประคองเนตรหยกสีเขียว หัวคทาอ่านรูปเงาง่าย"
+    },
+    {
+      "itemTypeId": "draft-jc-budget-tome",
+      "name": "คัมภีร์ผนึกรอยแยก (บรีฟ G7.196)",
+      "pool": "equipment",
+      "bp": 5,
+      "sell": 1177,
+      "price": 1177,
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "level": 50,
+      "role": "Dawn Bishop / Apostate",
+      "set": "มหาปราชญ์รอยแยกหยก",
+      "stats": {
+        "vit": 4,
+        "int": 4,
+        "dex": 2,
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 73,
+        "def": 10,
+        "matk": 10
+      },
+      "source": 5,
+      "minMonster": 50,
+      "status": "reserved-budget",
+      "brief": "ปกหินผนึกม่วงเข้มล้อมแกนหยก สายรัดทองเปิดได้และมีจุดจับมือเดิม"
+    }
+  ],
+  "ring": {
+    "itemTypeId": "acc-jade-sky",
+    "name": "แหวนหยกเวหา",
+    "pool": "mapRare",
+    "bp": 1,
+    "sell": null,
+    "price": null,
+    "level": 45,
+    "role": "ทุกอาชีพ",
+    "slot": "accessory-1",
+    "stats": {
+      "vit": 4,
+      "dex": 3,
+      "luk": 4
+    },
+    "bonus": {
+      "hp": 85,
+      "mp": 50
+    },
+    "orange": {
+      "name": "หยกเวหา",
+      "guard": 50
+    },
+    "gradeDropPpm": {
+      "common": 59,
+      "uncommon": 25,
+      "rare": 11,
+      "epic": 3,
+      "legendary": 2
+    },
+    "art": {
+      "file": "../../art/final/accessories-v1/icons/acc-jade-sky.png"
+    },
+    "status": "approved-accessory-existing"
+  }
+}
