@@ -2,6 +2,7 @@
 // - "field" = FieldRoom ห้องเดียวกันทั้งสองคน มีมอนและเพื่อนยืนข้าง ๆ (ไว้ตรวจว่าไม่โดนคนนอก)
 // - "town"  = DummyBout คนละสนาม แบบที่ TownRoom.combatOf สร้างตอนประลองในเมือง
 // ตัวละครเป็นทางเดียวกับออนไลน์ (Novice profile) ผ่าน createRuntime ของห้องจริง
+import { getServices, setServices, type ServerServices } from "../../src/services.ts";
 import { C2S, FIRST_MAP } from "@upclass/shared";
 import type { NoviceClass } from "@upclass/shared/data/novice.ts";
 import { CLASS_PROFILES } from "@upclass/shared/data/novice.ts";
@@ -29,6 +30,8 @@ const LAYOUT: MapLayout = { ...FIRST_MAP, links: [], spawn: { x: 1000, y: 800, c
 const WORLD = emptyCollisionWorld(LAYOUT.width, LAYOUT.height);
 export const STEP = 50;
 
+// (G7.163) ห้องจริงอ่านแฟชั่นจากบริการตอนสร้างตัวละคร · สังเวียนนี้ไม่มีไฟล์บันทึก จึงใช้บริการว่าง
+try { getServices(); } catch { setServices({} as ServerServices); }
 class Arena extends FieldRoom {
   protected override readonly fieldLayout: any = LAYOUT;
   constructor(private readonly host: Bench) {
