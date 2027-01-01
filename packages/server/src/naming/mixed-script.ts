@@ -22,5 +22,5 @@ export function thaiReadings(text: string): string[] {
   return [...new Set([sound, short((ch) => LOOKS[ch] ?? ch), short((ch) => CONSONANTS[ch] ?? ch), short(() => "")])].filter((reading) => reading !== text);
 }
 
-/** "จีเอม" "จิเอ็ม" = จีเอ็ม: เขียนสระเพี้ยนให้พ้นคำว่าจีเอ็ม ("จีเอมมี่" ใช้ได้) */
-export const soundsLikeGm = (text: string): boolean => /จ[ิี]เอ็?ม(?!ม|[ิีัุู])/u.test(text);
+/** สระเพี้ยนให้พ้นคำของทีมงาน: "จีเอม" "จิเอ็ม" = จีเอ็ม · "แอดมีน" = แอดมิน ("จีเอมมี่" ใช้ได้) */
+export const soundsLikeStaff = (text: string): boolean => /จ[ิี]เอ็?ม(?!ม|[ิีัุู])|แอ[็่้]?ดม[ิี]น/u.test(text);
