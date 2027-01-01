@@ -9120,9 +9120,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 7500,
-      "jobExperience": 3750,
-      "coins": 205,
+      "experience": 9720,
+      "jobExperience": 4860,
+      "coins": 230,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -9239,9 +9239,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 11100,
-      "jobExperience": 5550,
-      "coins": 235,
+      "experience": 13275,
+      "jobExperience": 6637,
+      "coins": 255,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -9359,9 +9359,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 13950,
-      "jobExperience": 6975,
-      "coins": 255,
+      "experience": 17415,
+      "jobExperience": 8707,
+      "coins": 280,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -14121,7 +14121,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG76-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่ากระเบนว่าว 20 ตัวที่สุสานเรือวิญญาณ แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าพรายโคมหลงท่า 20 ตัวที่สุสานเรือวิญญาณ แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG76-02",
@@ -14156,7 +14156,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG77-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าแมงกะพรุนโคมปลา 25 ตัวที่สุสานเรือวิญญาณ แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าระฆังกลืนเสียง 25 ตัวที่สุสานเรือวิญญาณ แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG77-02",
@@ -14191,7 +14191,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG78-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าผางับตาอำพัน 30 ตัวที่สุสานเรือวิญญาณ แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าสมอฉีกภพ 30 ตัวที่สุสานเรือวิญญาณ แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG78-02",
@@ -15427,23 +15427,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-spirit-wreck-01-1": {
     "id": "regional-inspect-spirit-wreck-01-1",
     "mapId": "spirit-wreck-01",
-    "x": 500,
+    "x": 2680,
     "y": 380,
-    "label": "แนวล่ากระเบนว่าว"
+    "label": "แนวล่าพรายโคมหลงท่า"
   },
   "regional-inspect-spirit-wreck-01-2": {
     "id": "regional-inspect-spirit-wreck-01-2",
     "mapId": "spirit-wreck-01",
-    "x": 4980,
-    "y": 380,
-    "label": "แนวล่าแมงกะพรุนโคมปลา"
+    "x": 420,
+    "y": 440,
+    "label": "แนวล่าระฆังกลืนเสียง"
   },
   "regional-inspect-spirit-wreck-01-3": {
     "id": "regional-inspect-spirit-wreck-01-3",
     "mapId": "spirit-wreck-01",
     "x": 6420,
-    "y": 900,
-    "label": "แนวล่าผางับตาอำพัน"
+    "y": 800,
+    "label": "แนวล่าสมอฉีกภพ"
   },
   "regional-inspect-frostglass-basin-01-1": {
     "id": "regional-inspect-frostglass-basin-01-1",
@@ -16038,15 +16038,15 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-spirit-wreck-01-02": {
     "id": "hunt-regional-spirit-wreck-01-02",
     "mapId": "spirit-wreck-01",
-    "x": 600,
-    "y": 380,
+    "x": 420,
+    "y": 440,
     "label": "ระฆังกลืนเสียง Lv41–43"
   },
   "regional-spirit-wreck-01-03": {
     "id": "hunt-regional-spirit-wreck-01-03",
     "mapId": "spirit-wreck-01",
-    "x": 6960,
-    "y": 1820,
+    "x": 6420,
+    "y": 800,
     "label": "สมอฉีกภพ Lv43–46"
   },
   "regional-frostglass-basin-01-01": {

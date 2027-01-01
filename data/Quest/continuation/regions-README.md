@@ -45,9 +45,9 @@
 | เหมืองเกลียวเหล็ก | regional-ironwhorl-quarry-01-01 | 35 | hollow.iq-turn.36 ×20 | 8460/4230 | 215 |
 | เหมืองเกลียวเหล็ก | regional-ironwhorl-quarry-01-02 | 37 | hollow.iq-hook.38 ×25 | 11625/5812 | 240 |
 | เหมืองเกลียวเหล็ก | regional-ironwhorl-quarry-01-03 | 41 | hollow.iq-spiral.42 ×30 | 16650/8325 | 275 |
-| สุสานเรือวิญญาณ | regional-spirit-wreck-01-01 | 33 | hollow.mill-wind-kite.34 ×20 | 7500/3750 | 205 |
-| สุสานเรือวิญญาณ | regional-spirit-wreck-01-02 | 36 | hollow.grove-goldfish-bell.37 ×25 | 11100/5550 | 235 |
-| สุสานเรือวิญญาณ | regional-spirit-wreck-01-03 | 37 | hollow.grove-amber-cleft.38 ×30 | 13950/6975 | 255 |
+| สุสานเรือวิญญาณ | regional-spirit-wreck-01-01 | 38 | hollow.sw-lamp.39 ×20 | 9720/4860 | 230 |
+| สุสานเรือวิญญาณ | regional-spirit-wreck-01-02 | 40 | hollow.sw-bell.41 ×25 | 13275/6637 | 255 |
+| สุสานเรือวิญญาณ | regional-spirit-wreck-01-03 | 42 | hollow.sw-anchor.43 ×30 | 17415/8707 | 280 |
 | แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-01 | 35 | hollow.mill-dew-lynx.36 ×20 | 8460/4230 | 215 |
 | แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-02 | 37 | hollow.grove-timber-sawyer.38 ×25 | 11625/5812 | 240 |
 | แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-03 | 40 | hollow.grove-heartroot-wraith.41 ×30 | 15930/7965 | 270 |
