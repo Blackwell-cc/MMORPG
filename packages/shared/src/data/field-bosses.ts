@@ -7,8 +7,9 @@ import { GUARDIAN_COMBAT, GUARDIAN_HOME, GUARDIAN_LOOT } from "./guardian.ts";
 import { OAK_COMBAT, OAK_LOOT } from "./oakheart.ts";
 import { QUEEN_COMBAT, QUEEN_HOME, QUEEN_LOOT } from "./queen.ts";
 import { DEW_OPEN, DEW_HOME, DEW_COMBAT, DEW_LOOT } from "./dewdrop.ts";
+import { PINE_TRIAL,PINE_HOME,PINE_COMBAT,PINE_LOOT } from "./twinpine.ts";
 import { WASP_HOME, WASP_COMBAT, WASP_LOOT, WASP_OPEN } from "./glasswing.ts";
-import { WASP_BOSS, DEW_BOSS, BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
+import { PINE_BOSS, WASP_BOSS, DEW_BOSS, BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
 
 type Spot = { readonly x: number; readonly y: number };
@@ -29,6 +30,10 @@ export interface FieldBossDef {
 /** บอสเล็งคน และให้รางวัลคน ที่ห่างกลางลานไม่เกินนี้ */
 export const BOSS_ARENA = 800;
 
+export const PINE_FIELD:FieldBossDef={
+  type:PINE_BOSS,mapId:"forest-stairs-01",homes:[PINE_HOME],defense:PINE_COMBAT.defense,
+  loot:PINE_LOOT,body:{rx:127,ry:133,up:137},fallMs:1150,open:PINE_TRIAL,
+};
 export const WASP_FIELD:FieldBossDef={
   type:WASP_BOSS,mapId:"hollowwood-01",homes:[WASP_HOME],defense:WASP_COMBAT.defense,
   loot:WASP_LOOT,body:{rx:82,ry:74,up:92},fallMs:1100,open:WASP_OPEN,
@@ -55,7 +60,7 @@ export const BOAR_FIELD: FieldBossDef = {
 };
 
 /** บอสทุ่งทุกตัว รวมตัวที่ยังไม่เปิด (open) */
-export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD, WASP_FIELD];
+export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD, WASP_FIELD, ...(PINE_TRIAL?[PINE_FIELD]:[])];
 const BY_ID = new Map(FIELD_BOSSES.map((b) => [b.type.typeId, b]));
 export const fieldBoss = (typeId: string): FieldBossDef | undefined => BY_ID.get(typeId);
 /** (G12.35 G6.155) จุดนี้อยู่บนตัวบอสไหม · dx dy = เท้าบอส − จุดที่คลิกหรือเล็ง (จอและเซิร์ฟเวอร์ใช้ตัวเดียวกัน) */
