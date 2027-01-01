@@ -6,7 +6,7 @@ import { book, byId, cooldownMs, firstSlot, keyOf, radius, spellId, supports } f
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { cleanHotbar, type HotbarSave } from "@upclass/shared/hotbar.ts";
 import { classOfSkill, skillCooldownMs, skillOf } from "@upclass/shared/data/class-books.ts";
-import { BLESSING_REACH, BuffClock, CLERIC_BUFF_MS, dueBuff, dueHeal, type BuffScene, type Friend } from "../src/logic/auto-buff.ts";
+import { BLESSING_REACH, BuffClock, CLERIC_BUFF_MS, dueBuff, dueHeal, HEAL_WALK, healWalk, type BuffScene, type Friend } from "../src/logic/auto-buff.ts";
 import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, AUTO_SAVE_VERSION, autoBuffs, autoLoad, huntingSkills, isAutoBuff, isHuntSkill } from "../src/logic/auto-hunt.ts";
 import { HotbarItems, hotbarJob } from "../src/logic/hotbar-items.ts";
 import { shotTarget } from "../src/logic/soft-target.ts";
@@ -108,6 +108,20 @@ test("heals: only below the player's line, never at full health, for me or a par
   assert.equal(dueHeal(HEALS, at(100), 55, [friend({ hp: 0 })]), undefined, "ล้มแล้ว ฮีลไม่ได้");
   assert.equal(dueHeal([], at(10), 55), undefined, "เอาออกจาก AUTO แล้ว");
   assert.equal(dueHeal(["cleric.shield"], at(10), 55), undefined);
+});
+
+test("G12.45 a hurt friend behind a wall or out of reach: walk there, only when the heal is ready", () => {
+  const walk = (f: Partial<Friend>, o: Partial<BuffScene> = {}, ids = HEALS) => healWalk(ids, at(100, o), 55, [friend(f)])?.id;
+  assert.equal(walk({ clear: false }), "f1", "มีของบัง");
+  assert.equal(walk({ away: BLESSING_REACH + 1 }), "f1", "ไกลเกินฮีล");
+  assert.equal(walk({}), undefined, "ฮีลถึงอยู่แล้ว ไม่ต้องเดิน");
+  assert.equal(walk({ clear: false, away: HEAL_WALK + 1 }), undefined, "ไกลมาก ไม่ตามไป");
+  assert.equal(walk({ clear: false, hp: 60 }), undefined, "ไม่ต่ำกว่าเส้น");
+  assert.equal(walk({ clear: false, hp: 0 }), undefined, "ล้มแล้ว");
+  assert.equal(walk({ clear: false }, { mp: 0 }), undefined, "มานาไม่พอ สู้ต่อ");
+  assert.equal(walk({ clear: false }, { ready: () => false }), undefined, "ติดคูลดาวน์ สู้ต่อ");
+  assert.equal(walk({ clear: false }, {}, ["cleric.tide"]), undefined, "เอาพรแห่งวารีออกจาก AUTO");
+  assert.equal(healWalk(HEALS, at(100), 55, [friend({ clear: false }), friend({ id: "f2", hp: 10, clear: false })])?.id, "f2", "เลือดน้อยสุดก่อน");
 });
 
 test("heals: the water ring when two are hurt near me, or while the single heal is not ready; mana and cooldown respected", () => {

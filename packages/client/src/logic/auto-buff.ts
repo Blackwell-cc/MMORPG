@@ -25,6 +25,10 @@ const VALOR = "warrior.valor";
 export const CLERIC_BUFF_MS: Readonly<Record<string, number>> = { "cleric.shield": 8000, "cleric.temple": 6000 };
 /** (G5.128) พรแห่งวารีรับเพื่อนไกลได้เท่านี้ (เซิร์ฟเวอร์ recipient) */
 export const BLESSING_REACH = PARTY_BUFF_REACH;
+/** (G12.45) เพื่อนเจ็บที่ฮีลไม่ถึงหรือมีของบัง: เดินไปหาได้ไกลเท่านี้ */
+export const HEAL_WALK = 800;
+/** (G12.45) รหัสปลายทางที่ AUTO เดินไปฮีล */
+export const HEAL_WALK_ID = "heal:";
 const BLESSING = "cleric.blessing";
 const TIDE = "cleric.tide";
 const TEMPLE = "cleric.temple";
@@ -107,6 +111,16 @@ export function dueHeal(ids: readonly string[], s: BuffScene, line: number, team
   if (tide && near > 1) return { skill: TIDE };
   if (ids.includes(BLESSING) && castable(BLESSING, s)) return low[0]!.id ? { skill: BLESSING, ally: low[0]!.id } : { skill: BLESSING };
   return tide ? { skill: TIDE } : undefined;
+}
+
+/**
+ * (G12.45) เพื่อนที่เจ็บแต่ฮีลไม่ถึง (ไกลเกินหรือมีสิ่งกีดขวาง): คนที่ควรเดินไปหา = เลือดน้อยที่สุดในระยะ HEAL_WALK
+ * เดินเฉพาะเมื่อพรแห่งวารีร่ายได้แล้ว ระหว่างคูลดาวน์หรือมานาไม่พอก็สู้ต่อ · มีใครฮีลถึงอยู่แล้ว dueHeal จัดการก่อน
+ */
+export function healWalk(ids: readonly string[], s: BuffScene, line: number, team: readonly Friend[]): Friend | undefined {
+  if (!ids.includes(BLESSING) || !castable(BLESSING, s)) return undefined;
+  return team.filter((p) => p.hp > 0 && p.hp < p.maxHp && p.hp * 100 < p.maxHp * line && p.away <= HEAL_WALK && !(p.clear && p.away <= BLESSING_REACH))
+    .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 }
 
 /** บัฟที่ใช้ทันที ไม่มีท่าร่าย: AUTO ตีต่อในจังหวะเดียวกันได้ (Archer ทั้งสามท่า และพักหายใจลึก) */

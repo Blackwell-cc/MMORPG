@@ -19,7 +19,7 @@ import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, hu
   type AutoChoice, type AutoSite, type HuntOrder, type Point } from "../logic/auto-hunt.ts";
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
-import { BuffClock, dueBuff, dueHeal, instantBuff, type Friend } from "../logic/auto-buff.ts";
+import { BuffClock, dueBuff, dueHeal, healWalk, HEAL_WALK_ID, instantBuff, type Friend } from "../logic/auto-buff.ts";
 import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../logic/skill-turns.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
@@ -700,6 +700,16 @@ export class AutoControl {
     if (exit) {
       if (!h.act(order, now)) this.away.fail();
       return;
+    }
+    // (G12.45) เพื่อนเจ็บอยู่หลังสิ่งกีดขวางหรือไกลเกินฮีล: เดินอ้อมไปจนเห็นกัน แล้วฮีลในเฟรมถัดไป
+    // ตั้งให้ยืนอยู่กับที่ กำลังจบ หรือเพื่อนอยู่ในลานบอสที่เราเลี่ยงหรือในวงประตู = ไม่เดินไป
+    if (!heal && !c.hold && !r.ending && !pause) {
+      const far = healWalk(buffs, {...care,foe:undefined}, c.hp, team.filter(f => !this.avoid.has(HEAL_WALK_ID + f.id)));
+      const at = far && state.players?.get(far.id);
+      if (far && at && !this.nearGate(r.mapId, at) && !this.away.inside(at) && !throughArena(me, at, arenas)) {
+        if (h.act({kind:"approach", id:HEAL_WALK_ID + far.id, point:{x:at.x,y:at.y}, gap:60}, now)) return;
+        this.avoid.set(HEAL_WALK_ID + far.id, now + 3500);
+      }
     }
     // (G12.22) ยังเหลือชิ้นที่เท้าแตะ (กองใหญ่กว่าหนึ่งครั้งที่ขอได้): เดินหรือยืนต่อ ขอที่เหลือในเฟรมถัด ๆ ไป
     if (order.kind === "pickup") {
