@@ -1,3 +1,5 @@
+const sun=new Image()
+sun.src=new URL('./devour-sun.webp',import.meta.url).href
 import {timings} from './rules.mjs'
 const tau=Math.PI*2,clamp=n=>Math.max(0,Math.min(1,n)),smooth=v=>clamp(v)**2*(3-2*clamp(v))
 const lime='#c1ff40',iris='#d276ff',ice='#fff5ff',ink='#210d32',gold='#ffbd53'
@@ -95,26 +97,34 @@ export function ritual(c,a,ms,mobs){
      ring(c,0,0,52,lime,3,ms*.01+k*2,4);c.restore()
    }
  }else if(i===7){
-   c.translate(a.focus.x,a.focus.y-52)
    const t=smooth(u),snap=smooth((u-.77)/.23)
-   c.scale(.48+.52*t,.48+.52*t)
-   glow(c,0,0,196,'#ad29ff')
-   c.save();c.rotate(-u*2.4)
-   for(let j=0;j<24;j++){
-     c.rotate(tau/24)
-     shape(c,'M94 0L152 -29L114 2L95 10Z',j%3?'#f98b36ab':gold)
-     if(j%3===0)star(c,155,0,13,ice)
-   }
+   const r=94+50*t
+   c.translate(a.focus.x,a.focus.y-55)
+   glow(c,0,0,155,'#9929ff')
+   for(let j=0;j<3;j++)ring(c,0,0,r-10+j*6,j===1?iris:gold,2.5,u*4+j*2,2.5)
+   // Keep the sun centre on the target. Independent shadow, corona and fragments
+   // carry the motion. The painted viper is revealed intact.
+   const side=Math.cos(a.angle)<0?-1:1
+   c.save();c.scale(side,1)
+   c.globalAlpha*=smooth(u*3)*(1-smooth((ms-delay-90)/300))
+   if(sun.naturalWidth)c.drawImage(sun,-201,-168,315,315)
+   else {disc(c,0,0,57,gold);jaws(c,2,29*(1-snap),iris)}
    c.restore()
-   disc(c,0,0,97,'#170827ed');ring(c,0,0,99,gold,6);ring(c,0,0,105,ice,1.6)
-   for(let j=0;j<3;j++)ring(c,0,0,113+j*7,j===1?iris:gold,3,u*5+j*2,3.6)
-   eye(c,0,0,1.6+1.1*t)
-   jaws(c,2.3,32*(1-snap),gold)
-   if(u>=1){
-     const k=clamp((ms-delay)/430)
-     glow(c,0,0,165*(1-k)+1,'#ffcf5d')
-     ring(c,0,0,115+k*143,ice,7*(1-k)+.1)
+   for(let j=0;j<14;j++){
+     const angle=j*tau/14+1.8*u,dist=170-100*t+18*Math.sin(j)
+     star(c,dist*Math.cos(angle),dist*Math.sin(angle),j%3===0?10:5,j%2?gold:lime)
    }
+   if(u>=1){
+     const k=clamp((ms-delay)/440)
+     glow(c,0,0,121*(1-k)+1,'#fff8b0')
+     ring(c,0,0,50+k*174,ice,6*(1-k)+.1)
+     for(let j=0;j<23;j++){
+       c.save();c.rotate(j*tau/23+k*.4);c.translate(30+k*(110+30*(j%3)),0)
+       shape(c,'M-17 0 L5 -4 L19 0 L1 4Z',j%2?gold:iris,ink,1)
+       c.restore()
+     }
+   }
+
  }
  c.restore()
 }
