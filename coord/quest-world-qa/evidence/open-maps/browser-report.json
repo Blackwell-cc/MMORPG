@@ -599,5 +599,10 @@
       "ok": true
     }
   ],
-  "layoutRetest": "Ironwhorl 2/2 plus actual minimap point and label separation"
+  "layoutRetest": "Ironwhorl 2/2 plus actual minimap point and label separation",
+  "verifiedTeamBase": "1cf7c6d6d",
+  "positionComparison": {
+    "checked": 25,
+    "changed": 0
+  }
 }

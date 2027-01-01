@@ -14,7 +14,7 @@ import {worldMapNpcs} from "../src/logic/world-map.ts";
 import {surveyArt} from "../src/logic/survey-spots.ts";
 import type {MainQuestView} from "@upclass/shared/data/main-quests.ts";
 
-test("G10.96 every expedition contact is a real named NPC standing on reachable non-blocked ground with its sprite and portrait",()=>{
+test("G10.97 every expedition contact is a real named NPC standing on reachable non-blocked ground with its sprite and portrait",()=>{
  const publicRoot=process.env.UPCLASS_QA_PUBLIC??resolve(import.meta.dirname,"../public");
  assert.equal(REGIONAL_QUEST_NPCS.length,18);
  for(const contact of REGIONAL_QUEST_NPCS){
@@ -34,7 +34,7 @@ test("G10.96 every expedition contact is a real named NPC standing on reachable 
  assert.equal(storyOffer("regional-crystal-cavern-01-01")?.recipient,"ริน");
  assert.equal(storyOffer("survey-winterstorm-pass-01-01")?.recipient,"วิน");
 });
-test("G10.96 quest map pins follow offer, turn-in and survey state without marking monster hunt locations",()=>{
+test("G10.97 quest map pins follow offer, turn-in and survey state without marking monster hunt locations",()=>{
  const contact=REGIONAL_QUEST_NPCS[0]!,npc={...contact,label:contact.name};
  const view:MainQuestView={questId:"quest",episode:1,title:"Test",status:"available",npc,dialogue:[],canAccept:true,canSubmit:false};
  assert.equal(questMapPins(view,undefined)[0]?.kind,"accept");
@@ -48,4 +48,4 @@ test("G10.96 quest map pins follow offer, turn-in and survey state without marki
  assert.equal(questMapPins(view,undefined,[{...npc,id:"priority",kind:"report",label:"Ready"}]).length,1);
 });
 
-test("G10.96 missing map-specific survey art still resolves a tangible project column",()=>{const fallback={file:"/art/six-fields/column.webp",cell:[185,362] as const,worldWidth:61,worldHeight:120,layer:"depth"};assert.deepEqual(surveyArt("new-map",0,{"quest-survey-fallback":fallback}),{sprite:"quest-survey-fallback",height:120});});
+test("G10.97 missing map-specific survey art still resolves a tangible project column",()=>{const fallback={file:"/art/six-fields/column.webp",cell:[185,362] as const,worldWidth:61,worldHeight:120,layer:"depth"};assert.deepEqual(surveyArt("new-map",0,{"quest-survey-fallback":fallback}),{sprite:"quest-survey-fallback",height:120});});

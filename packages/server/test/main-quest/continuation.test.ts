@@ -135,7 +135,7 @@ test("G10.75 finishing the last quest of a side route returns the guide to the m
  assert.equal((await service.act(id,request(other.questId,"track"),"town-01",{x:0,y:0})).ok,true);assert.equal((await service.view(id)).lane,other.lane);
 });
 
-test("G10.96 regional field contact accepts, shows local route, preserves old Mina fallback and submits once",async t=>{
+test("G10.97 regional field contact accepts, shows local route, preserves old Mina fallback and submits once",async t=>{
  const s=tempSaves(t).open(),id=await seed(s,"field-contact"),service=open(s.save);
  const q=data.find(q=>q.id==="regional-crystal-cavern-01-01")!,npc=regionalQuestNpc("crystal-cavern-01")!;
  assert.equal((await service.act(id,request(q.id,"track"),"town-01",MAIN_QUEST_POINTS.mina!)).ok,true);

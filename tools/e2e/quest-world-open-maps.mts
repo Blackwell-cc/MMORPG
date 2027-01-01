@@ -178,7 +178,17 @@ const townLayout=MAP_LAYOUTS["town-01"]!,townWorld=compileCollision(townLayout);
 const readySpawn=[{x:readyNpc.x-80,y:readyNpc.y+40},{x:readyNpc.x+80,y:readyNpc.y+40},{x:readyNpc.x,y:readyNpc.y+80}].find(p=>!isBlocked(townWorld,p.x,p.y,18))??readyNpc;
 await services.world.setLastMap(readyId,"town-01",readySpawn);
 keys.push({key:readyKey,mapId:"town-01",stage:"ready",questId:townQuest.id,point:readyNpc,world:{width:townLayout.width,height:townLayout.height}});
-const audit={version:"46f0990f8 (release record)",mapCount:expected.length,quests:squad.length,maps:[...byMap.values()],supplemental:extraPoints.map(p=>({name:p.name,npc:p.id,mapId:p.mapId,x:p.x,y:p.y})),fixtures:keys.length};
+const audit={version:"46f0990f8 (release record)",mapCount:expected.length,quests:squad.length,maps:[...byMap.values()],supplemental:extraPoints.map(p=>({name:p.name,npc:p.id,mapId:p.mapId,x:p.x,y:p.y})),fixtures:keys.length,fixturePoints:keys.map(({key,...point})=>point)};
+if(process.argv.includes("--compare-browser")){
+ const previous=JSON.parse(fs.readFileSync(path.join(out,"browser-report.json"),"utf8"));
+ assert.equal(previous.ok,true);assert.equal(previous.results.length,audit.fixturePoints.length);
+ for(const f of audit.fixturePoints){
+  const old=previous.results.find((r:any)=>r.mapId===f.mapId&&r.stage===f.stage);
+  assert.ok(old&&old.questId===f.questId&&old.point.mapId===f.point.mapId&&same(old.point,f.point),f.mapId+" "+f.stage+" changed");
+  if("contact" in f)assert.ok(old.readyContact?.mapId===f.contact.mapId&&same(old.readyContact,f.contact),f.mapId+" turn-in changed");
+ }
+ Object.assign(audit,{browserPointsCompared:audit.fixturePoints.length,changedBrowserPoints:0});
+}
 fs.writeFileSync(path.join(out,"audit.json"),JSON.stringify(audit,null,2));
 console.log(JSON.stringify(audit));
 if(process.argv.includes("--audit-only"))process.exit(0);
