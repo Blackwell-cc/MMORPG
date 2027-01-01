@@ -604,5 +604,9 @@
   "positionComparison": {
     "checked": 25,
     "changed": 0
+  },
+  "townLayoutRetest": {
+    "passed": 2,
+    "notes": "Town NPC names avoid both normal and dodged landmark labels."
   }
 }
