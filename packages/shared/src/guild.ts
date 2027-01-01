@@ -38,8 +38,11 @@ export const GUILD_CAP = 10;
 export const GUILD_INVITE_MS = 5 * 60_000;
 /** Guild names use the character name rules (rules/player-name.ts), with at least this many visible letters. */
 export const GUILD_NAME_MIN = 2;
-export const GUILD_RANK_MAX = 15;
 export const GUILD_TEXT_MAX = 160;
+/** (G11.124) The guild's own words about itself (its vision). Applications and the joining condition keep GUILD_TEXT_MAX. */
+export const GUILD_ABOUT_MAX = 300;
+/** (G11.126) Every guild uses these two names; the ones a guild once wrote stay in the save, unused. */
+export const GUILD_ROLE_NAMES = { officer: "รองหัวหน้า", member: "สมาชิก" } as const;
 export const guildCapacity = (level: number) => 10 + (level - 1) * 2;
 
 /** Extra emblem choices unlock permanently with guild level. Atlas order is 2×2. */
@@ -229,6 +232,14 @@ export interface GuildIdentity {
   totalExp: number;
   officerName: string;
   memberName: string;
+  /** (G11.126) While a level emblem is worn: the one chosen when the guild was made, to go back to. */
+  firstEmblem?: string;
+}
+/** (G11.124) Our guild's place among all guilds, in the order of the ranking, also below the guilds the ranking lists. */
+export interface GuildStanding {
+  place: number;
+  of: number;
+  points: number;
 }
 /** (G11.111) What any page shows of a guild, ours or another: the ranking today, other lists later. Filled in by the server. */
 export interface GuildSummary extends GuildIdentity {
@@ -275,6 +286,8 @@ export interface GuildSnapshot {
   levelGiftClaimed?: boolean;
   /** Only while the guild window or board is open. */
   help?: GuildHelp;
+  /** (G11.124) Only while the guild window or board is open. */
+  standing?: GuildStanding;
 }
 /**
  * (G11.121) A new day (week) the guild has not picked anything for yet, with a place left for it. Cards taken today are
@@ -296,6 +309,7 @@ export interface GuildProgress {
   help?: GuildHelp;
   /** (G11.111) Points of the guilds of the last block's `ranking`, in the same order. */
   rankPoints?: number[];
+  standing?: GuildStanding;
 }
 export type GuildAction =
   /** The whole block again · watch: the guild window or board is open, keep it up to date until "unwatch". */
@@ -317,7 +331,10 @@ export type GuildAction =
   | { action: "emblem"; emblem: string }
   /** At the town's quest board, leader and officers only. take: GUILD_QUEST.picks of a period. drop: the count is lost. */
   | { action: "takeQuest" | "dropQuest"; id: string }
+  /** (G11.126) Only sent by pages from before it; the server refuses. */
   | { action: "roles"; officerName: string; memberName: string }
+  /** (G11.124 G11.125) Leader only: everything of the settings page at once. */
+  | { action: "profile"; description: string; joinNote: string; minLevel: number; open: boolean }
   | GuildRecruitmentAction;
 export interface GuildResult {
   ok: boolean;

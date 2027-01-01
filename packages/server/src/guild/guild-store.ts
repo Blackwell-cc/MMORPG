@@ -7,11 +7,11 @@ import {
   guildName,
   guildNameKey,
   guildNameProblem,
-  guildRankProblem,
 } from "./guild-names.ts";
 import { elementOf, guildOffers, guildTargetOpen, sameTarget, speciesOf, type GuildOffer, type GuildTarget, type HuntingGround } from "./guild-offers.ts";
-import { levelGapPct } from "@upclass/shared/data/progression.ts";
+import { levelGapPct, MAX_LEVEL } from "@upclass/shared/data/progression.ts";
 import {
+  GUILD_ABOUT_MAX,
   GUILD_CAP,
   GUILD_COLORS,
   GUILD_EMBLEMS,
@@ -20,6 +20,7 @@ import {
   GUILD_INVITE_MS,
   GUILD_CARDS,
   GUILD_QUEST,
+  GUILD_ROLE_NAMES,
   guildCapacity,
   guildMayTake,
   guildMemberGoal,
@@ -43,6 +44,7 @@ import {
   type GuildQuests,
   type GuildResult,
   type GuildRole,
+  type GuildStanding,
   type GuildSummary,
 } from "@upclass/shared/guild.ts";
 
@@ -60,8 +62,9 @@ const identity = (r: Row): GuildIdentity => ({
   level: num(r, "level"),
   exp: num(r, "exp"),
   totalExp: num(r, "total_exp"),
-  officerName: str(r, "officer_name"),
-  memberName: str(r, "member_name"),
+  // (G11.126) Not the officer_name and member_name columns: what guilds wrote there is kept but no longer shown.
+  officerName: GUILD_ROLE_NAMES.officer,
+  memberName: GUILD_ROLE_NAMES.member,
 });
 
 /** (G11.111) Everything a page shows of a guild. Add WHERE or ORDER BY; `summaryOf` reads the row. */
@@ -73,6 +76,9 @@ const summaryOf = (r: Row): GuildSummary => ({
   members: num(r, "members"),
   capacity: guildCapacity(num(r, "level")),
 });
+
+/** (G11.108 G11.111) Guild level first, then points, then who had that many first, then the name. */
+const RANK_ORDER = "g.level DESC,COALESCE(p.points,0) DESC,COALESCE(p.reached_at,0),g.name_key";
 
 export class GuildLevelGiftFull extends Error {}
 
@@ -235,14 +241,22 @@ export class GuildStore {
     return r && { id: str(r, "guild_id"), role: str(r, "role") as GuildRole, joinedAt: num(r, "joined_at") };
   }
   guild(id: string): GuildIdentity | undefined {
-    const r = this.sql("SELECT * FROM guilds WHERE id=?").get(id);
-    return r && identity(r);
+    const r = this.sql("SELECT g.*,w.first_emblem FROM guilds g LEFT JOIN guild_profile w ON w.guild_id=g.id WHERE g.id=?").get(id);
+    if (!r) return undefined;
+    const worn = GUILD_LEVEL_EMBLEMS.some((e) => e.id === r.emblem);
+    return { ...identity(r), ...(worn && r.first_emblem !== null && { firstEmblem: str(r, "first_emblem") }) };
   }
-  /** (G11.108 G11.111) Guild level first, then points, then who had that many first, then the name. The window keeps this order. */
+  /** In RANK_ORDER, which the window keeps. */
   ranking(): GuildSummary[] {
-    return this.sql(`${SUMMARY} ORDER BY g.level DESC,all_points DESC,COALESCE(p.reached_at,0),g.name_key LIMIT 20`)
+    return this.sql(`${SUMMARY} ORDER BY ${RANK_ORDER} LIMIT 20`)
       .all()
       .map(summaryOf);
+  }
+  /** (G11.124) The place of one guild in the same order, among all of them. */
+  standing(id: string): GuildStanding | undefined {
+    const r = this.sql(`SELECT place,n,points FROM (SELECT g.id,ROW_NUMBER() OVER (ORDER BY ${RANK_ORDER}) AS place,COUNT(*) OVER () AS n,COALESCE(p.points,0) AS points
+      FROM guilds g LEFT JOIN guild_points p ON p.guild_id=g.id) WHERE id=?`).get(id);
+    return r && { place: num(r, "place"), of: num(r, "n"), points: num(r, "points") };
   }
   /** One guild the way the ranking shows it. Points are as of the last write, a few seconds at most. */
   summary(id: string): GuildSummary | undefined {
@@ -514,7 +528,7 @@ export class GuildStore {
   ): GuildResult {
     const problem = guildNameProblem(input.name);
     if (problem) return fail(problem === "taken" ? "name-taken" : `name-${problem}`);
-    const wording = guildDescriptionProblem(input.description);
+    const wording = guildDescriptionProblem(input.description, GUILD_ABOUT_MAX);
     if (wording) return fail(`text-${wording}`);
     if (
       !(GUILD_EMBLEMS as readonly unknown[]).includes(input.emblem) ||
@@ -628,24 +642,26 @@ export class GuildStore {
       return ok();
     });
   }
-  roles(
-    playerId: string,
-    officerName: unknown,
-    memberName: unknown,
-  ): GuildResult {
-    const problem = guildRankProblem(officerName) ?? guildRankProblem(memberName);
-    if (problem) return fail(`name-${problem}`);
-    const officer = guildName(String(officerName)),
-      member = guildName(String(memberName));
-    if (officer === member) return fail("bad-input");
+  /** (G11.124 G11.125) The settings page: all of it is saved, or nothing. */
+  profile(playerId: string, input: { description?: unknown; joinNote?: unknown; minLevel?: unknown; open?: unknown }): GuildResult {
+    const { description, joinNote, minLevel, open } = input;
+    if (this.membership(playerId)?.role !== "leader") return fail("no-permission");
+    const about = guildDescriptionProblem(description, GUILD_ABOUT_MAX),
+      note = guildDescriptionProblem(joinNote);
+    if (about) return fail(`text-${about}`);
+    if (note) return fail(`note-${note}`);
+    if (typeof open !== "boolean" || !Number.isInteger(minLevel) || Number(minLevel) < 1 || Number(minLevel) > MAX_LEVEL) return fail("bad-input");
     return this.tx(() => {
       const m = this.membership(playerId);
-      if (!m || m.role !== "leader") return fail("no-permission");
-      this.sql("UPDATE guilds SET officer_name=?,member_name=? WHERE id=?")
-        .run(officer, member, m.id);
+      if (m?.role !== "leader") return fail("no-permission");
+      this.sql("UPDATE guilds SET description=? WHERE id=?").run(guildDescription(String(description)), m.id);
+      this.sql("INSERT INTO guild_profile(guild_id,join_note,min_level) VALUES(?,?,?) ON CONFLICT(guild_id) DO UPDATE SET join_note=excluded.join_note,min_level=excluded.min_level")
+        .run(m.id, guildDescription(String(joinNote)), Number(minLevel));
+      this.sql("INSERT INTO guild_recruitment(guild_id,open) VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET open=excluded.open").run(m.id, Number(open));
       return ok();
     });
   }
+  /** (G11.126) The emblem is chosen when the guild is made. After that: one a guild level unlocked, or back to the first. */
   emblem(playerId: string, value: unknown): GuildResult {
     if (typeof value !== "string") return fail("bad-input");
     return this.tx(() => {
@@ -653,8 +669,10 @@ export class GuildStore {
       const guild = member && this.guild(member.id);
       if (member?.role !== "leader" || !guild) return fail("no-permission");
       const extra = GUILD_LEVEL_EMBLEMS.find(e => e.id === value);
-      if (!(GUILD_EMBLEMS as readonly string[]).includes(value) && !extra) return fail("bad-input");
+      if (!extra && value !== guild.emblem && value !== guild.firstEmblem) return fail("bad-input");
       if (extra && guild.level < extra.level) return fail("level-locked");
+      if (extra && !GUILD_LEVEL_EMBLEMS.some(e => e.id === guild.emblem))
+        this.sql("INSERT INTO guild_profile(guild_id,first_emblem) VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET first_emblem=excluded.first_emblem").run(guild.id, guild.emblem);
       this.sql("UPDATE guilds SET emblem=? WHERE id=?").run(value, guild.id);
       return ok();
     });
