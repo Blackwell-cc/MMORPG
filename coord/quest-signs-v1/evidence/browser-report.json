@@ -1,0 +1,644 @@
+{
+  "ok": true,
+  "total": 25,
+  "passed": 25,
+  "mapCount": 16,
+  "initialPassed": 24,
+  "retry": {
+    "reason": "Vite reloaded the page when a source comment was saved during QA.",
+    "initialFailure": {
+      "mapId": "meadow-01",
+      "stage": "survey",
+      "questId": "main-return-03",
+      "errors": [
+        "ReferenceError: __upclass is not defined"
+      ],
+      "error": "Error: page.waitForFunction: ReferenceError: __upclass is not defined\n    at eval (eval at predicate (eval at evaluate (:377:30)), <anonymous>:1:38)\n    at predicate (eval at evaluate (:377:30), <anonymous>:7:27)\n    at next (eval at evaluate (:377:30), <anonymous>:29:33)\n    at eval (eval at evaluate (:377:30), <anonymous>:42:13)\n    at UtilityScript.evaluate (<anonymous>:379:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:47)",
+      "ok": false
+    },
+    "result": {
+      "mapId": "meadow-01",
+      "stage": "survey",
+      "questId": "main-return-03",
+      "point": {
+        "id": "old-sign-front",
+        "mapId": "meadow-01",
+        "x": 4041,
+        "y": 3516,
+        "label": "ป้ายเก่า"
+      },
+      "percent": {
+        "left": 52.6171875,
+        "top": 81.38888888888889
+      },
+      "surveyMs": 4227,
+      "readyContact": {
+        "id": "luna",
+        "mapId": "town-01",
+        "x": 4225,
+        "y": 1195,
+        "label": "ลูน่า · นักเวทสาว"
+      },
+      "readyMapChecked": false,
+      "errors": [],
+      "ok": true
+    }
+  },
+  "results": [
+    {
+      "mapId": "amber-root-01",
+      "stage": "survey",
+      "questId": "main-return-37",
+      "point": {
+        "id": "continuation-inspect-37",
+        "mapId": "amber-root-01",
+        "x": 3420,
+        "y": 3320,
+        "label": "จุดสำรวจแมงกะพรุนโคมปลา"
+      },
+      "percent": {
+        "left": 40.636882129277566,
+        "top": 70.13096746937052
+      },
+      "surveyMs": 4099,
+      "readyContact": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "readyMapChecked": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "bell-pines-01",
+      "stage": "offer",
+      "questId": "regional-bell-pines-01-01",
+      "point": {
+        "id": "quest-guide-bell-pines-01",
+        "mapId": "bell-pines-01",
+        "x": 3787,
+        "y": 2332,
+        "label": "สน · ผู้ดูแลป่า"
+      },
+      "percent": {
+        "left": 49.309895833333336,
+        "top": 53.98148148148148
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "bell-pines-01",
+      "stage": "survey",
+      "questId": "regional-bell-pines-01-01",
+      "point": {
+        "id": "regional-inspect-bell-pines-01-1",
+        "mapId": "bell-pines-01",
+        "x": 5640,
+        "y": 3860,
+        "label": "แนวล่าหอยเกราะลูกสน"
+      },
+      "percent": {
+        "left": 73.4375,
+        "top": 89.35185185185185
+      },
+      "surveyMs": 4076,
+      "readyContact": {
+        "id": "quest-guide-bell-pines-01",
+        "mapId": "bell-pines-01",
+        "x": 3787,
+        "y": 2332,
+        "label": "สน · ผู้ดูแลป่า"
+      },
+      "readyMapChecked": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "stage": "survey",
+      "questId": "main-return-25",
+      "point": {
+        "id": "continuation-inspect-25",
+        "mapId": "caravan-camp-01",
+        "x": 1160,
+        "y": 360,
+        "label": "จุดสำรวจหนูฉกเสบียง"
+      },
+      "percent": {
+        "left": 14.132553606237817,
+        "top": 7.797270955165692
+      },
+      "surveyMs": 4084,
+      "readyContact": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "readyMapChecked": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "stage": "offer",
+      "questId": "regional-crystal-cavern-01-01",
+      "point": {
+        "id": "quest-guide-crystal-cavern-01",
+        "mapId": "crystal-cavern-01",
+        "x": 2589,
+        "y": 1910,
+        "label": "ริน · นักสำรวจผลึก"
+      },
+      "percent": {
+        "left": 46.10042735042735,
+        "top": 60.46217157328268
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "stage": "survey",
+      "questId": "regional-crystal-cavern-01-01",
+      "point": {
+        "id": "regional-inspect-crystal-cavern-01-1",
+        "mapId": "crystal-cavern-01",
+        "x": 800,
+        "y": 1200,
+        "label": "แนวล่าด้วงมอสแร่"
+      },
+      "percent": {
+        "left": 14.245014245014245,
+        "top": 37.98670465337132
+      },
+      "surveyMs": 4074,
+      "readyContact": {
+        "id": "quest-guide-crystal-cavern-01",
+        "mapId": "crystal-cavern-01",
+        "x": 2589,
+        "y": 1910,
+        "label": "ริน · นักสำรวจผลึก"
+      },
+      "readyMapChecked": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "stage": "survey",
+      "questId": "main-return-13",
+      "point": {
+        "id": "continuation-inspect-13",
+        "mapId": "forest-stairs-01",
+        "x": 2880,
+        "y": 900,
+        "label": "จุดสำรวจแพร์เขี้ยวซ่อน"
+      },
+      "percent": {
+        "left": 46.391752577319586,
+        "top": 25.77319587628866
+      },
+      "surveyMs": 4064,
+      "readyContact": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "readyMapChecked": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "hollowwood-01",
+      "stage": "survey",
+      "questId": "main-return-07",
+      "point": {
+        "id": "continuation-inspect-7",
+        "mapId": "hollowwood-01",
+        "x": 6440,
+        "y": 360,
+        "label": "จุดสำรวจเกาลัดหนาม"
+      },
+      "percent": {
+        "left": 83.85416666666667,
+        "top": 8.333333333333334
+      },
+      "surveyMs": 4255,
+      "readyContact": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "readyMapChecked": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "stage": "offer",
+      "questId": "regional-ironwhorl-quarry-01-01",
+      "point": {
+        "id": "quest-guide-ironwhorl-quarry-01",
+        "mapId": "ironwhorl-quarry-01",
+        "x": 3872,
+        "y": 648,
+        "label": "โบลต์ · คนดูแลเหมือง"
+      },
+      "percent": {
+        "left": 51.0548523206751,
+        "top": 15.189873417721518
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "stage": "survey",
+      "questId": "regional-ironwhorl-quarry-01-01",
+      "point": {
+        "id": "regional-inspect-ironwhorl-quarry-01-1",
+        "mapId": "ironwhorl-quarry-01",
+        "x": 860,
+        "y": 320,
+        "label": "แนวล่าภูตเศษกลึง"
+      },
+      "percent": {
+        "left": 11.339662447257384,
+        "top": 7.501172058134084
+      },
+      "surveyMs": 4081,
+      "readyContact": {
+        "id": "quest-guide-ironwhorl-quarry-01",
+        "mapId": "ironwhorl-quarry-01",
+        "x": 3872,
+        "y": 648,
+        "label": "โบลต์ · คนดูแลเหมือง"
+      },
+      "readyMapChecked": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "meadow-01",
+      "stage": "survey",
+      "questId": "main-return-03",
+      "point": {
+        "id": "old-sign-front",
+        "mapId": "meadow-01",
+        "x": 4041,
+        "y": 3516,
+        "label": "ป้ายเก่า"
+      },
+      "percent": {
+        "left": 52.6171875,
+        "top": 81.38888888888889
+      },
+      "surveyMs": 4227,
+      "readyContact": {
+        "id": "luna",
+        "mapId": "town-01",
+        "x": 4225,
+        "y": 1195,
+        "label": "ลูน่า · นักเวทสาว"
+      },
+      "readyMapChecked": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "stage": "offer",
+      "questId": "regional-moon-mirror-01-01",
+      "point": {
+        "id": "quest-guide-moon-mirror-01",
+        "mapId": "moon-mirror-01",
+        "x": 4678,
+        "y": 2181,
+        "label": "มูน่า · นักสำรวจทะเลสาบ"
+      },
+      "percent": {
+        "left": 60.911458333333336,
+        "top": 50.486111111111114
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "stage": "survey",
+      "questId": "regional-moon-mirror-01-01",
+      "point": {
+        "id": "regional-inspect-moon-mirror-01-1",
+        "mapId": "moon-mirror-01",
+        "x": 2620,
+        "y": 320,
+        "label": "แนวล่าภูตลักไฟ"
+      },
+      "percent": {
+        "left": 34.114583333333336,
+        "top": 7.407407407407407
+      },
+      "surveyMs": 4318,
+      "readyContact": {
+        "id": "quest-guide-moon-mirror-01",
+        "mapId": "moon-mirror-01",
+        "x": 4678,
+        "y": 2181,
+        "label": "มูน่า · นักสำรวจทะเลสาบ"
+      },
+      "readyMapChecked": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "stage": "offer",
+      "questId": "regional-plum-ridge-01-01",
+      "point": {
+        "id": "quest-guide-plum-ridge-01",
+        "mapId": "plum-ridge-01",
+        "x": 4415,
+        "y": 2343,
+        "label": "เหมย · คนดูแลเส้นทาง"
+      },
+      "percent": {
+        "left": 55.85779352226721,
+        "top": 52.69905533063428
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "stage": "survey",
+      "questId": "regional-plum-ridge-01-01",
+      "point": {
+        "id": "regional-inspect-plum-ridge-01-1",
+        "mapId": "plum-ridge-01",
+        "x": 6260,
+        "y": 3200,
+        "label": "แนวล่าเมล็ดเหมยจอมงับ"
+      },
+      "percent": {
+        "left": 79.20040485829959,
+        "top": 71.97480881691408
+      },
+      "surveyMs": 4121,
+      "readyContact": {
+        "id": "quest-guide-plum-ridge-01",
+        "mapId": "plum-ridge-01",
+        "x": 4415,
+        "y": 2343,
+        "label": "เหมย · คนดูแลเส้นทาง"
+      },
+      "readyMapChecked": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "stage": "offer",
+      "questId": "regional-pollen-bells-01-01",
+      "point": {
+        "id": "quest-guide-pollen-bells-01",
+        "mapId": "pollen-bells-01",
+        "x": 3321,
+        "y": 1677,
+        "label": "มิลลี่ · นักพฤกษศาสตร์"
+      },
+      "percent": {
+        "left": 53.49548969072165,
+        "top": 48.02405498281787
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "stage": "survey",
+      "questId": "regional-pollen-bells-01-01",
+      "point": {
+        "id": "regional-inspect-pollen-bells-01-1",
+        "mapId": "pollen-bells-01",
+        "x": 260,
+        "y": 860,
+        "label": "แนวล่าหอยระฆังบุปผา"
+      },
+      "percent": {
+        "left": 4.188144329896907,
+        "top": 24.627720504009165
+      },
+      "surveyMs": 4056,
+      "readyContact": {
+        "id": "quest-guide-pollen-bells-01",
+        "mapId": "pollen-bells-01",
+        "x": 3321,
+        "y": 1677,
+        "label": "มิลลี่ · นักพฤกษศาสตร์"
+      },
+      "readyMapChecked": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "stage": "offer",
+      "questId": "regional-thunder-plateau-01-01",
+      "point": {
+        "id": "quest-guide-thunder-plateau-01",
+        "mapId": "thunder-plateau-01",
+        "x": 3548,
+        "y": 662,
+        "label": "เรย์ · เจ้าหน้าที่สำรวจ"
+      },
+      "percent": {
+        "left": 49.719730941704036,
+        "top": 16.492277030393623
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "stage": "survey",
+      "questId": "regional-thunder-plateau-01-01",
+      "point": {
+        "id": "regional-inspect-thunder-plateau-01-1",
+        "mapId": "thunder-plateau-01",
+        "x": 3740,
+        "y": 540,
+        "label": "แนวล่าธงพรายหางคู่"
+      },
+      "percent": {
+        "left": 52.41031390134529,
+        "top": 13.452914798206278
+      },
+      "surveyMs": 4083,
+      "readyContact": {
+        "id": "quest-guide-thunder-plateau-01",
+        "mapId": "thunder-plateau-01",
+        "x": 3548,
+        "y": 662,
+        "label": "เรย์ · เจ้าหน้าที่สำรวจ"
+      },
+      "readyMapChecked": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "town-01",
+      "stage": "offer",
+      "questId": "main-return-02",
+      "point": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "percent": {
+        "left": 52.799479166666664,
+        "top": 27.916666666666668
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "town-01",
+      "stage": "ready",
+      "questId": "main-return-02",
+      "point": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "percent": {
+        "left": 52.799479166666664,
+        "top": 27.916666666666668
+      },
+      "submitted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "watchtower-01",
+      "stage": "survey",
+      "questId": "main-return-19",
+      "point": {
+        "id": "continuation-inspect-19",
+        "mapId": "watchtower-01",
+        "x": 3140,
+        "y": 1840,
+        "label": "จุดสำรวจตั๊กแตนเคียวดอกขาว"
+      },
+      "percent": {
+        "left": 65.41666666666667,
+        "top": 68.14814814814815
+      },
+      "surveyMs": 4099,
+      "readyContact": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "readyMapChecked": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "wind-rise-01",
+      "stage": "offer",
+      "questId": "regional-wind-rise-01-01",
+      "point": {
+        "id": "quest-guide-wind-rise-01",
+        "mapId": "wind-rise-01",
+        "x": 3449,
+        "y": 1807,
+        "label": "เฟย์ · ผู้นำทาง"
+      },
+      "percent": {
+        "left": 52.833946078431374,
+        "top": 49.210239651416124
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "wind-rise-01",
+      "stage": "survey",
+      "questId": "regional-wind-rise-01-01",
+      "point": {
+        "id": "regional-inspect-wind-rise-01-1",
+        "mapId": "wind-rise-01",
+        "x": 1720,
+        "y": 2420,
+        "label": "แนวล่าเมล็ดวิ่งใบพัด"
+      },
+      "percent": {
+        "left": 26.348039215686274,
+        "top": 65.9041394335512
+      },
+      "surveyMs": 4072,
+      "readyContact": {
+        "id": "quest-guide-wind-rise-01",
+        "mapId": "wind-rise-01",
+        "x": 3449,
+        "y": 1807,
+        "label": "เฟย์ · ผู้นำทาง"
+      },
+      "readyMapChecked": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "stage": "survey",
+      "questId": "main-return-31",
+      "point": {
+        "id": "continuation-inspect-31",
+        "mapId": "windmill-bluff-01",
+        "x": 580,
+        "y": 1560,
+        "label": "จุดสำรวจกระสอบงับแป้ง"
+      },
+      "percent": {
+        "left": 11.292834890965732,
+        "top": 53.99792315680166
+      },
+      "surveyMs": 4092,
+      "readyContact": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "readyMapChecked": false,
+      "errors": [],
+      "ok": true
+    }
+  ]
+}

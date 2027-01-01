@@ -127,6 +127,7 @@ import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { downloadBytes, hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
+import { paintQuestGroundGlow } from "../ui/quest-sign-art.ts";
 import { drawTownTag, QUEST_MARK_HIT, questMarkCenter, townTagWidth } from "../town/town-tags.ts";
 import { levelUpLabelBox, townTagBox, underFlag } from "../../logic/tutorial-flag-layout.ts";
 import { plateLabel, type QuestMarkKind } from "../../logic/tutorial.ts";
@@ -1753,6 +1754,10 @@ export class ArtWorld implements WorldRenderer {
     // (G10.87) แสงใต้ของที่จุดสำรวจ เฉพาะคนที่เควสชี้มา
     const spot = this.surveySpot();
     if (spot && spot.x > view.x - 120 && spot.x < view.right + 120 && spot.y > view.y - 60 && spot.y < view.bottom + 60) paintSurveyGlow(ctx, spot.x, spot.y, now, REDUCED_MOTION?.matches ?? CALM);
+    for(const npc of this.npcs){
+      const sign=this.questMarkSpecs.find(mark=>mark.npcId===npc.init.id);
+      if(sign&&npc.x>view.x-100&&npc.x<view.right+100&&npc.y>view.y-60&&npc.y<view.bottom+60)paintQuestGroundGlow(ctx,sign.kind,npc.x,npc.y,now,REDUCED_MOTION?.matches??CALM);
+    }
     const village = this.layout?.id === "town-01" ? this.layout : undefined;
     const meadow = this.layout && [
       "meadow-01", "hollowwood-01", "forest-stairs-01", "watchtower-01",
@@ -2226,7 +2231,7 @@ export class ArtWorld implements WorldRenderer {
         }
       }
       atScreenSize(ctx, t.x, t.y, z, () => {
-        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, touchMode() ? "" : "E", mark);
+        const width = drawTownTag(ctx, tag, !!npc?.inRange, now, touchMode() ? "" : "E", mark, REDUCED_MOTION?.matches ?? CALM);
         if (!npc) return;
         // Keep the clickable NPC tag and quest marker anchored. Lift overlapping player bars.
         const reserve = (left: number, top: number, right: number, bottom: number) => {
@@ -2236,7 +2241,7 @@ export class ArtWorld implements WorldRenderer {
           });
         };
         reserve(-width / 2, -21, width / 2 + (npc.inRange ? 40 : 0), 21);
-        if (mark) reserve(-21, questMarkCenter(0) - 21, 21, questMarkCenter(0) + 21);
+        if (mark) reserve(-QUEST_MARK_HIT.w/2, questMarkCenter(0) - QUEST_MARK_HIT.h/2, QUEST_MARK_HIT.w/2, questMarkCenter(0) + QUEST_MARK_HIT.h/2);
       });
       if (mark && t.npcId) {
         const c = questMarkCenter(t.y);
