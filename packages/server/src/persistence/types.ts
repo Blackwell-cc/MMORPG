@@ -172,6 +172,7 @@ export interface ShopLedger extends SaleLedger {
 
 /** (14 ธ.ค.) ข้อมูลเติบโตที่บันทึกถาวรของผู้เล่น 1 คน (มานาไม่บันทึก) */
 export interface GrowthLoad {
+  clericPath?: import("@upclass/shared/data/cleric-advance.ts").ClericPath;
   jobId: string;
   jobLevel: number;
   jobExp: number;
@@ -201,6 +202,7 @@ export type GrowthOutcome<D> =
  * ไม่สำเร็จไม่เปลี่ยนอะไรและไม่จด (ส่งซ้ำแล้วตัดสินใหม่ ไม่มีทางได้แต้มซ้ำเพราะไม่เคยลง) · ผู้เล่นที่ไม่มีในฐานข้อมูล = error
  */
 export interface GrowthLedger {
+  advanceCleric?(playerId:string,path:unknown): Promise<import("@upclass/shared/data/cleric-advance.ts").ClericChoice>;
   changeFirstClass?(input: FirstClassCommit): Promise<FirstClassOutcome>;
   loadGrowth(playerId: string): Promise<GrowthLoad>;
   commitStats(input: GrowthCommit<AllocateDecision>): Promise<GrowthOutcome<AllocateDecision>>;

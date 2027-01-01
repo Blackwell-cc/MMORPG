@@ -1,3 +1,5 @@
+import {CLERIC_ADVANCE_RESULT,eligibleCleric,isClericPath,type ClericChoice} from "@upclass/shared/data/cleric-advance.ts";
+import {advancementTrial} from "./cleric-advancement.ts";
 import {FIRST_CLASSES,NOVICE,type FirstClass} from "@upclass/shared/data/novice.ts";
 import {S2C,type ChangeJobResult} from "@upclass/shared";
 import type {PlayerState} from "../rooms/state.ts";
@@ -18,6 +20,26 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
  const msg=raw as {requestId?:unknown;jobId?:unknown}|null;
  if(!msg||!isRequestId(msg.requestId)){client.send(S2C.rejected,{reason:"bad-request"});return;}
  const requestId=msg.requestId;
+ // Field and town both serialize this packet behind pending saves and map transfers.
+ if(isClericPath(msg.jobId)){
+  const report=(result:ClericChoice)=>client.send(CLERIC_ADVANCE_RESULT,{...result,requestId});
+  if(!advancementTrial())return report({ok:false,reason:"locked"});
+  const path=msg.jobId;
+  try{
+   await seat.settleAllocations();
+   if(ctx.frozen||ctx.busy||state.hp<=0||state.disconnected)return report({ok:false,reason:"busy"});
+   if(!eligibleCleric(seat.jobId,state.level,seat.jobLevel))return report({ok:false,reason:"not-ready"});
+   const ledger=growthLedger();
+   if(!ledger.advanceCleric)return report({ok:false,reason:"locked"});
+   const result=await ledger.advanceCleric(ctx.playerId,path);
+   if(result.ok){seat.clericPath=result.path;seat.markDirty()}
+   report(result);
+  }catch(err){
+   console.error("[cleric.advance] save failed",err);
+   report({ok:false,reason:"save-error"});
+  }
+  return;
+ }
  const answer=(result:Omit<ChangeJobResult,"requestId"|"growth">)=>client.send(S2C.changeJobResult,{...result,requestId,growth:seat.snapshot(state.level)} satisfies ChangeJobResult);
  if(!seat.noviceProfile){answer({ok:false,reason:"not-ready"});return;}
  if(typeof msg.jobId!=="string"||!FIRST_CLASSES.includes(msg.jobId as FirstClass)){answer({ok:false,reason:"unknown-job"});return;}

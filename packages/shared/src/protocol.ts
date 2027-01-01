@@ -1196,6 +1196,7 @@ export interface RemakeResult {
  * ตัวเลขในตาราง data/growth.ts เป็นค่าชั่วคราว · เครื่องผู้เล่นอ่านอย่างเดียว ห้ามคิดแต้มเองแล้วถือเป็นค่าจริง
  */
 export interface GrowthSnapshot {
+  clericPath?: import("./data/cleric-advance.ts").ClericPath;
   /** รหัสอาชีพ ตอนนี้ "hunter-trainee" เสมอ */
   jobId: string;
   jobLevel: number;

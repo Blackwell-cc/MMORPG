@@ -1,3 +1,5 @@
+import {advancementTrial} from "./cleric-advancement.ts";
+import {clericII} from "@upclass/shared/data/cleric-ii.ts";
 import {book as clericBook,limit as clericLimit} from "@upclass/shared/data/cleric-plan.ts";
 import { CLERIC_SKILLS } from "@upclass/shared/data/cleric.ts";
 import { ASSASSIN_SKILL_BOOK, TRIAL_POINTS, DAGGERS, critPoints } from "@upclass/shared/data/assassin.ts";
@@ -170,6 +172,7 @@ type Decided =
 
 /** ข้อมูลเติบโตของผู้เล่น 1 คนในห้อง (อยู่ฝั่งเซิร์ฟเวอร์ ส่งให้เจ้าของผ่าน S2C.growth) */
 export class GrowthSeat {
+  clericPath?: EntryGrowth["clericPath"];
   readonly noviceProfile = noviceModeOn();
   jobId: string;
   jobLevel: number;
@@ -219,7 +222,11 @@ export class GrowthSeat {
 
   assassinTrial = false;
   clericTrial = false;
-  get clericFull(){return this.clericLight && (this.noviceProfile || process.env.UPCLASS_CLERIC_FULL==="1");}
+  get clericFull(){
+    if(!this.clericLight)return false;
+    if(advancementTrial() && clericII && this.clericPath!==clericII.career)return false;
+    return this.noviceProfile || process.env.UPCLASS_CLERIC_FULL==="1";
+  }
   get clericLight(){return this.clericTrial && (this.noviceProfile ? this.jobId==="cleric" : process.env.UPCLASS_ENV!=="production" && process.env.UPCLASS_CLERIC_LIGHT==="1");}
   configureTrial(ranged: boolean, archer: boolean, assassin = false, cleric = false) {
     this.clericTrial = cleric;
@@ -255,6 +262,7 @@ export class GrowthSeat {
     this.statsRefunded = load.statsRefunded ?? 0;
     this.skillsRefunded = load.skillsRefunded ?? 0;
     this.jobId = load.jobId;
+    this.clericPath = load.clericPath;
     this.jobLevel = load.jobLevel;
     this.jobExp = load.jobExp;
     this.record = load.record;
@@ -333,6 +341,7 @@ export class GrowthSeat {
     result.skillTree = this.assassinTrial ? "assassin" : this.noviceTree ? "novice" : this.archerTrial ? "archer" : this.mageSkills ? "mage" : "warrior";
     if (this.clericTrial) {
       result.jobId = "cleric";
+      if(this.clericPath) result.clericPath=this.clericPath;
       result.skillRanks = this.clericLight ? skillRanksOf(this.record.skillsLearned,(this.clericFull?clericBook:CLERIC_SKILLS).values()) : {};
       result.skillPoints = this.clericLight ? skillPointsLeft(this.jobLevel,this.record.skillsLearned,this.classPoints,this.jobId) : 0;
       delete result.skillTree;
