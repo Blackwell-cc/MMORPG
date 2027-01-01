@@ -78,7 +78,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   const slowed = new Map<string, { ids: string[]; until: number }>();
   const recipient = document.createElement("select");
   recipient.className = "cleric-recipient";
-  recipient.setAttribute("aria-label", "เป้าหมายฮีลและเกราะ");
+  recipient.setAttribute("aria-label", "คนที่รับพรแห่งวารี");
   recipient.hidden = true;
   let roster = "",
     refreshAt = 0;
@@ -424,10 +424,13 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     recipient.hidden = recipient.length < 2 || !!board || !!s.social?.duel || !!s.hud.windowOpen?.();
     if (full && now > refreshAt) {
       refreshAt = now + 400;
-      const members = [new Option("ฮีล / โล่ · ตนเอง", "")];
+      // (G5.209) the shield reaches the whole party by itself, so this only picks who the blessing heals
+      const members: HTMLOptionElement[] = [];
       state.players.forEach((p, id) => {
-        if (id !== link.sessionId && s.party?.isMember(p.id) && p.hp > 0) members.push(new Option(p.name, id));
+        if (id !== link.sessionId && s.party?.isMember(p.id) && p.hp > 0) members.push(new Option("ฮีล · " + p.name, id));
       });
+      if (members.length) members.unshift(new Option("ฮีล · ตนเอง", link.sessionId));
+      members.unshift(new Option("ฮีล · คนที่เจ็บที่สุด", ""));
       const signature = members.map((m) => m.value).join(",");
       if (signature !== roster) {
         const before = recipient.value;

@@ -28,6 +28,8 @@ import { makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts"
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { MANA_BY_RANK } from "@upclass/shared/data/mana-ranks.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { PARTY_BUFF_REACH } from "@upclass/shared/data/party.ts";
+import { WING, wingFactor } from "@upclass/shared/data/archer.ts";
 const services = createDurableServices(":memory:");
 let server: ColyseusTestServer;
 before(async () => {
@@ -342,6 +344,115 @@ test("Tide without enemy contacts still heals but draws no return streams", asyn
   await until(() => events("tide", "aid").length === 5);
   assert.equal(events("tide", "drain").length, 0);
 });
+type Member = Awaited<ReturnType<typeof setup>>["cleric"];
+/** Everyone joins the leader's party through the real invitation. */
+async function teamUp(room: LightMeadow, leader: Member, members: Member[]) {
+  const seat = (p: Member) => room["runtimes"].get(p.sessionId)!;
+  const ask = async (p: Member, key: string, params: Record<string, unknown>) => {
+    const done = new Promise<PartyResult>((resolve) => p.sdk.onMessage(S2C.partyResult, resolve));
+    await sendAndWait(room, p, key, { requestId: newRequestId(), ...params });
+    const result = await done;
+    assert.ok(result.ok, JSON.stringify(result));
+  };
+  for (const member of [leader, ...members])
+    await services.tutorial.apply(seat(member).playerId, { kind: "confirm", step: "join-guild" }, TOWN_MAP_ID);
+  for (const member of members) {
+    let invites: PartyInvitesEvent | undefined;
+    member.sdk.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => {
+      invites = m;
+    });
+    await ask(leader, C2S.partyInvite, { targetName: seat(member).state.name });
+    await until(() => !!invites?.invites.length);
+    const inv = invites!.invites[0]!;
+    await ask(member, C2S.partyAnswer, { inviteId: inv.inviteId, accept: true, rulesVersion: inv.rules.version });
+  }
+}
+
+test("G5.209 One shield covers the caster and every party member nearby, never a stranger or someone far away", async () => {
+  const { room, cast, cleric, rt, join, events } = await complete();
+  const [near, far, stranger] = [await join("warrior"), await join("mage"), await join("archer")];
+  for (const p of [near, far, stranger]) p.sdk.onMessage(LIGHT_EVENT, () => {});
+  const seat = (p: Member) => room["runtimes"].get(p.sessionId)!;
+  for (const p of [near, far, stranger]) seat(p).state.maxHp = seat(p).state.hp = 1000;
+  await teamUp(room, cleric, [near, far]);
+  seat(far).state.x = rt.state.x + PARTY_BUFF_REACH + 40;
+  const taken = (p: PlayerSeat) => room["defend"](p, 500, p.state.hp).absorbed;
+  type PlayerSeat = ReturnType<typeof seat>;
+  // what AUTO and a plain key press send: no friend chosen
+  await cast("shield");
+  await until(() => events("shield", "aid").length === 2);
+  const got = events("shield", "aid").map((e) => e.kind === "aid" && e.target);
+  assert.deepEqual(got.sort(), [cleric.sessionId, near.sessionId].sort());
+  assert.ok(taken(rt) > 0, "the caster");
+  assert.ok(taken(seat(near)) > 0, "the friend beside the caster");
+  assert.equal(taken(seat(far)), 0, "a friend outside the reach");
+  assert.equal(taken(seat(stranger)), 0, "someone outside the party");
+  // the far friend walks up: the next prayer reaches them too
+  seat(far).state.x = rt.state.x + 60;
+  room.advance(11000);
+  rt.growth.mp = rt.growth.mpMax;
+  await cast("shield");
+  await until(() => events("shield", "aid").filter((e) => e.kind === "aid" && e.seconds).length === 5);
+  assert.ok(taken(seat(far)) > 0);
+});
+
+test("G5.209 A blessing with nobody chosen goes to the most hurt party member, a chosen one always gets it", async () => {
+  const { room, cast, cleric, rt, join, events } = await complete();
+  const [ally, stranger] = [await join("warrior"), await join("mage")];
+  for (const p of [ally, stranger]) p.sdk.onMessage(LIGHT_EVENT, () => {});
+  const seat = (p: Member) => room["runtimes"].get(p.sessionId)!;
+  await teamUp(room, cleric, [ally]);
+  const life = (p: Member, hp: number) => { seat(p).state.maxHp = 1000; seat(p).state.hp = hp; };
+  const last = () => { const e = events("blessing", "aid").at(-1)!; return e.kind === "aid" ? e.target : ""; };
+  const bless = async (n: number, target?: string) => {
+    rt.growth.mp = rt.growth.mpMax;
+    await cast("blessing", target);
+    await until(() => events("blessing", "aid").length === n);
+    room.advance(3500);
+  };
+  life(stranger, 10); life(ally, 300); rt.state.maxHp = 1000; rt.state.hp = 600;
+  await bless(1);
+  assert.equal(last(), ally.sessionId);
+  life(ally, 1000); rt.state.hp = 600;
+  await bless(2);
+  assert.equal(last(), cleric.sessionId);
+  // the player picked themselves although the friend is worse off
+  life(ally, 100); rt.state.hp = 600;
+  await bless(3, cleric.sessionId);
+  assert.equal(last(), cleric.sessionId);
+  // everyone healthy: stays on the caster, never lost
+  life(ally, 1000); rt.state.hp = 1000;
+  await bless(4);
+  assert.equal(last(), cleric.sessionId);
+});
+
+test("G5.209 The Archer's wing speeds up the party nearby and never replaces a friend's better one", async () => {
+  const { room, cleric, rt, join } = await complete();
+  const [archer, far, stranger] = [await join("archer"), await join("mage"), await join("warrior")];
+  const seat = (p: Member) => room["runtimes"].get(p.sessionId)!;
+  await teamUp(room, cleric, [archer, far]);
+  seat(far).state.x = seat(archer).state.x + PARTY_BUFF_REACH + 40;
+  const known = room["skillRank"].bind(room);
+  let rank = 3;
+  room["skillRank"] = (who, id) => (id === WING.id ? (who === seat(archer) ? rank : 0) : known(who, id));
+  const fly = () => sendAndWait(room, archer, C2S.attack, { kind: "skill", skillId: WING.id, requestId: newRequestId(), aimX: 0, aimY: 0 });
+  await fly();
+  const now = () => room["now"];
+  assert.equal(wingFactor(seat(archer).state, now()), 1.09);
+  assert.equal(wingFactor(rt.state, now()), 1.09, "the party member beside the Archer");
+  assert.equal(wingFactor(seat(far).state, now()), 1, "a friend outside the reach");
+  assert.equal(wingFactor(seat(stranger).state, now()), 1, "someone outside the party");
+  // a friend already carries a stronger wing
+  rt.state.wingRank = 5;
+  rt.state.wingUntil = now() + 120_000;
+  rank = 2;
+  room.advance(60_500);
+  seat(archer).growth.mp = seat(archer).growth.mpMax;
+  await fly();
+  assert.equal(wingFactor(seat(archer).state, now()), 1.06);
+  assert.equal(wingFactor(rt.state, now()), 1.15);
+});
+
 test("Party targeting refuses strangers and heals the lowest ally with mercy on the caster", async () => {
   const { room, cast, cleric, rt, join, events } = await complete();
   const ally = await join("warrior");
@@ -352,30 +463,13 @@ test("Party targeting refuses strangers and heals the lowest ally with mercy on 
   await cast("blessing", ally.sessionId, 50);
   await until(() => cleric.rejected.length === 1);
   assert.equal(events("blessing", "aid").length, 0);
-  for (const member of [rt, peer])
-    await services.tutorial.apply(member.playerId, { kind: "confirm", step: "join-guild" }, TOWN_MAP_ID);
-  let invites: PartyInvitesEvent | undefined;
-  ally.sdk.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => {
-    invites = m;
-  });
-  const ask = async (p: typeof cleric, key: string, params: Record<string, unknown>) => {
-    const done = new Promise<PartyResult>((resolve) => p.sdk.onMessage(S2C.partyResult, resolve));
-    await sendAndWait(room, p, key, { requestId: newRequestId(), ...params });
-    const result = await done;
-    assert.ok(result.ok, JSON.stringify(result));
-  };
-  await ask(cleric, C2S.partyInvite, { targetName: peer.state.name });
-  await until(() => !!invites?.invites.length);
-  const inv = invites!.invites[0]!;
-  await ask(ally, C2S.partyAnswer, { inviteId: inv.inviteId, accept: true, rulesVersion: inv.rules.version });
+  await teamUp(room, cleric, [ally]);
   await cast("stream", "slime-1");
   await cast("blessing", ally.sessionId);
   await cast("shield", ally.sessionId);
-  await until(() => events("shield", "aid").length === 1);
-  for (const key of ["stream", "blessing", "shield"] as const) {
-    const e = events(key, "aid")[0]!;
-    assert.ok(e && e.kind === "aid" && e.target === peer.sessionId && e.value > 0);
-  }
+  await until(() => events("shield", "aid").length === 2);
+  for (const key of ["stream", "blessing", "shield"] as const)
+    assert.ok(events(key, "aid").some((e) => e.kind === "aid" && e.target === peer.sessionId && e.value > 0), key);
   assert.ok(events("mercy", "aid").some((e) => e.kind === "aid" && e.target === rt.sessionId && e.value > 0));
   assert.ok(events("stream", "drain").some((e) => e.kind === "drain" && e.target === peer.sessionId));
   assert.ok(room["defend"](peer, 500, peer.state.hp).absorbed > 0);

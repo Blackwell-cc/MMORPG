@@ -2534,14 +2534,14 @@ export class FieldScene extends Phaser.Scene {
   private readonly clericReady = new Map<string, number>();
   /** กำลังร่ายถึงเวลานี้ (เวลาเครื่อง) */
   private clericCastUntil = 0;
-  /** เพื่อนที่เลือกรับฮีลและโล่ มอนที่ติดตราแสง และผังสกิลเปิดอยู่ไหม (playtest/cleric-light.ts ตั้งให้) */
+  /** คนที่เลือกรับพรแห่งวารี (ไม่เลือก = คนที่เจ็บที่สุด) มอนที่ติดตราแสง และผังสกิลเปิดอยู่ไหม (playtest/cleric-light.ts ตั้งให้) */
   clericFriend: string | undefined;
   clericMarks: ReadonlyMap<string, number> | undefined;
   clericBoardOpen = false;
 
   /**
    * (G5.128 เจ้าของสั่ง 30 ธ.ค. 2026) เวท Cleric จากแถบลัดและ AUTO · ตอบ MAGE_CASTING เมื่อส่งแล้ว นอกนั้น = เหตุผลที่ใช้ไม่ได้
-   * ท่าโจมตีต้องมีมอนในระยะ · พรแห่งวารีและโล่ใส่เพื่อนในปาร์ตี้ได้ · มหาธาราและวิหารอยู่รอบตัวเรา · เซิร์ฟเวอร์ตัดสินทุกอย่างซ้ำ
+   * ท่าโจมตีต้องมีมอนในระยะ · พรแห่งวารีเลือกเพื่อนในปาร์ตี้ได้ · มหาธาราและวิหารอยู่รอบตัวเรา · เซิร์ฟเวอร์ตัดสินทุกอย่างซ้ำ
    */
   private castCleric(id: string, ally: string | undefined = this.clericFriend): string {
     const def = skillOf(id);
@@ -2561,7 +2561,8 @@ export class FieldScene extends Phaser.Scene {
     let targetId: string | undefined;
     let aim: Vec2 = me;
     if (clericSupports.includes(key)) {
-      const friend = ally && !duel && (key === "blessing" || key === "shield") ? this.link.state?.players?.get(ally) : undefined;
+      // (G5.209) โล่ วิหาร และมหาธาราถึงทั้งปาร์ตี้เอง · พรแห่งวารีที่ไม่ได้เลือกใคร เซิร์ฟเวอร์ให้คนที่เจ็บที่สุด
+      const friend = ally && !duel && key === "blessing" ? this.link.state?.players?.get(ally) : undefined;
       if (friend && friend.hp > 0) {
         if (Math.hypot(friend.x - me.x, friend.y - me.y) > BLESSING_REACH || !this.shotClear(me, friend)) return `${friend.name} อยู่ไกลเกินไปหรือมีสิ่งกีดขวาง`;
         targetId = ally;
@@ -4477,7 +4478,8 @@ export class FieldScene extends Phaser.Scene {
     this.hud.setBurstStatus?.(mine?.archerTrial && !this.peaceful ? mine.burstRank ?? 0 : 0,(mine?.burstUntil ?? 0)-this.serverNow);
     const wingMs = (mine?.wingUntil ?? 0) - this.serverNow;
     this.hud.setStepStatus?.(mine?.assassinTrial ? mine.stepRank??0 : 0,Math.max(0,(mine?.stepUntil??0)-this.serverNow));
-    this.hud.setWingStatus?.(mine?.archerTrial && !this.peaceful ? mine.wingRank ?? 0 : 0,wingMs);
+    // (G5.209) เพื่อน Archer ในปาร์ตี้ให้ปีกแก่เราได้ ทุกอาชีพจึงเห็นไอคอน
+    this.hud.setWingStatus?.(mine && !this.peaceful ? mine.wingRank ?? 0 : 0,wingMs,!!mine?.archerTrial);
     if (this.rangedPlayer()?.archerTrial) this.hud.setCooldown?.("skill1", Math.max(0,this.pierceReady-this.serverNow), ARCHER_PIERCE.cooldownMs);
     else this.hud.setCooldown?.("skill1", left, getMove(GAME_RULES.skillMoveId)?.cooldownMs ?? 0);
     if (this.isRanged()) this.hud.setCooldown?.("basic", Math.max(0, this.selfAttackUntil-now), this.rangedPeriod);
