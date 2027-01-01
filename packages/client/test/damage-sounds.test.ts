@@ -3,8 +3,7 @@ import test from "node:test";
 import { DamageSounds } from "../src/art/world/damage-sounds.ts";
 import { sfxFor } from "../src/art/world/sfx-bank.ts";
 import { soundGroup } from "../src/logic/sound-settings.ts";
-import { MAGE_SKILLS } from "@upclass/shared/data/mage-skills.ts";
-import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
+import { CLASS_SKILLS } from "@upclass/shared/data/class-books.ts";
 
 test("damage audio groups a crowd, allows successive ticks and skips dodges / misses", () => {
   const sounds = new DamageSounds();
@@ -20,8 +19,8 @@ test("damage audio groups a crowd, allows successive ticks and skips dodges / mi
 });
 
 test("combat mixer and real sample pools cover ranged, melee, passive hits and both Mage paths", () => {
-  for (const move of [...MAGE_SKILLS.map(s=>s.id), ...ASSASSIN_SKILL_BOOK.keys(),
-    "warrior.thrust","novice.slash","cleric.light","archer.rain","frostII.ice","frostII.burn",
+  const moves = Object.values(CLASS_SKILLS).flatMap(entry => [...entry.book.keys()]);
+  for (const move of [...moves,"frostII.ice","frostII.burn",
     "stoneII.shock","stoneII.earth","berserker.fang","lion.sword","archerII.mark"]) {
     for (const cue of ["sweepHit","basicHit"]) {
       assert.ok(sfxFor(cue,0,false,move)?.pool,move);

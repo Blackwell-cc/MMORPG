@@ -9,8 +9,10 @@ const {paths,first,template,sum,eligible,validFirst}=mageTree({
 export const jobs=paths
 const valid=(a,table,cap)=>Array.isArray(a)&&a.length===table.length&&
  table.every(({max},i)=>Number.isInteger(a[i])&&a[i]>=0&&a[i]<=max)&&sum(a)<=cap
-export function validate(job,a,b){
- if(!valid(a,first,58)||!valid(b,job.skills,30))return 'แต้มไม่พอหรือระดับไม่ถูกต้อง'
+// The standalone planner has its own 58-point budget. The character store
+// reads the real Class I allocation (including earned bonus points) from SQLite.
+export function validate(job,a,b,baseCap=58){
+ if(!valid(a,first,baseCap)||!valid(b,job.skills,30))return 'แต้มไม่พอหรือระดับไม่ถูกต้อง'
  for(let i=0;i<a.length;i++)if(a[i]&&!validFirst(a,i))return 'ต้องเรียนท่าก่อนหน้า '+first[i].name
  for(let i=0;i<b.length;i++)if(b[i]&&!eligible(job,a,b,i))return 'ยังไม่ครบเงื่อนไข '+job.skills[i].name
  return ''

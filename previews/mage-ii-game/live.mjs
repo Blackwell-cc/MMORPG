@@ -68,7 +68,7 @@ export class MageArt extends Base {
     const target=monsters.get(b.cast?.target)
     const dx=target?target.wx-p.wx:0
     const air=Math.cos(b.cast?.air??Math.PI/2)
-    const side=Math.abs(dx)>3?Math.sign(dx):Math.abs(air)>.01?Math.sign(air):p.facing
+    const side=b.cast?.trialSide??(Math.abs(dx)>3?Math.sign(dx):Math.abs(air)>.01?Math.sign(air):p.facing)
     const moving=alive&&(p.isSelf?p.walkIntent:p.moving)
     const rig=b.rig??=rigFor()
     const dt=Math.max(0,Math.min(.1,now-(b.sampledAt??now)))

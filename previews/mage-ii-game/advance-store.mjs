@@ -7,7 +7,7 @@ import {MAGE_SKILLS} from '@upclass/shared/data/mage-skills.ts'
 export function start(file){
  if(process.env.UPCLASS_PLAYTEST!=='1'||process.env.UPCLASS_ENV==='production'||!file.endsWith('mage-ii-advance.sqlite'))throw Error('Private fixture only')
  const db=new DatabaseSync(file)
- const ledger=new MageAdvancement(file,(key,a,b)=>validate(jobs.find(j=>j.key===key),a,b))
+ const ledger=new MageAdvancement(file,(key,a,b)=>validate(jobs.find(j=>j.key===key),a,b,Infinity))
  useMageAdvancement(ledger)
  useCharacterPlans(ledger)
  function prepare(id){

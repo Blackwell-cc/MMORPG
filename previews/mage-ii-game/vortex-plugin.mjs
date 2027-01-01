@@ -37,8 +37,6 @@ export function plugin(path,complete,stone=false,learning=false,advancing=false)
     edit('private attach(room: Room): void {','private attach(room: Room): void { frost.bind(room);')
    }else if(file.endsWith('/mage-ii-game/live.mjs')){
     edit('const alive=p.life.kind', 'if(p.isSelf)frost.animate(b,now); const alive=p.life.kind')
-    edit('const side=Math.abs(dx)', 'const side=b.cast?.trialSide??(Math.abs(dx)')
-    edit(':p.facing\n',':p.facing)\n')
     edit('b.tip=point(pose)','b.tip=point(pose);if(p.isSelf)frost.hero(p,b.tip,c,UNIT,calm)')
     edit('super.front(c,now,calm,monsters)','super.front(c,now,calm,monsters);frost.draw(c,calm,UNIT,monsters)')
    }else return

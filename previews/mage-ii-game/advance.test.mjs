@@ -18,7 +18,7 @@ test('Two characters, two connections, one irreversible choice per character and
  db.exec(`CREATE TABLE players(player_id TEXT PRIMARY KEY,job_id TEXT,level INTEGER,job_level INTEGER);
  CREATE TABLE skill_ranks(player_id TEXT,skill_id TEXT,learned INTEGER);
  INSERT INTO players VALUES('a','mage',50,50),('b','mage',60,50),('c','mage',49,80),('d','cleric',50,50);`)
- const open=()=>new MageAdvancement(file,(key,a,b)=>validate(jobs.find(j=>j.key===key),a,b))
+ const open=()=>new MageAdvancement(file,(key,a,b)=>validate(jobs.find(j=>j.key===key),a,b,Infinity))
  let one=open()
  const other=open()
  t.after(()=>{one.close();other.close();db.close();rmSync(folder,{recursive:true})})
@@ -41,6 +41,13 @@ test('Two characters, two connections, one irreversible choice per character and
  assert.deepEqual(one.load('a').b,ranks)
  assert.equal(one.load('b').job,'thunderstone')
  assert.equal(one.load('b').rev,0)
+ // The real base can exceed the sandbox planner's allowance after job bonuses.
+ for(const s of MAGE_SKILLS.slice(0,16)){
+  if(s.id.endsWith('.advanced')||s.id===MAGE_SKILLS[0].id)continue
+  db.prepare('INSERT INTO skill_ranks VALUES(?,?,?)').run('a',s.id,5)
+ }
+ assert.equal(one.load('a').a.reduce((a,b)=>a+b),60)
+ assert.deepEqual(one.load('a').b,ranks)
  db.exec("DELETE FROM skill_ranks WHERE player_id='a'")
  assert.deepEqual(one.load('a').b,Array(8).fill(0))
 })
