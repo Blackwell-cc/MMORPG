@@ -10,6 +10,7 @@ const browser=await chromium.launch({executablePath:process.env.UPCLASS_QA_CHROM
 const results=[];
 const onlyMap=process.argv.find(arg=>arg.startsWith("--map="))?.slice(6);
 const suffix=process.argv.includes("--town-ready")?"-town-ready":onlyMap?"-"+onlyMap:"";
+const fixtures=[...meta.keys].sort((a,b)=>Number(b.mapId==="town-01")-Number(a.mapId==="town-01"));
 let next=0;
 async function run(fixture){
  const context=await browser.newContext({viewport:{width:1366,height:768}});
@@ -23,6 +24,7 @@ async function run(fixture){
   await page.evaluate(()=>__upclass.worldMap.open());
   const percent=expectedPin(p);
   await page.waitForFunction(({kind,percent})=>[...document.querySelectorAll(".wmap-quest-pin."+kind)].some(el=>Math.abs(parseFloat(el.style.left)-percent.left)<.03&&Math.abs(parseFloat(el.style.top)-percent.top)<.03),{kind,percent},{timeout:15000});
+  await page.waitForFunction(({kind,percent})=>[...document.querySelectorAll(".wmap-quest-pin."+kind)].some(el=>{const img=el.querySelector(".wmap-quest-img");return Math.abs(parseFloat(el.style.left)-percent.left)<.03&&Math.abs(parseFloat(el.style.top)-percent.top)<.03&&img?.complete&&img.naturalWidth===128}),{kind,percent},{timeout:15000});
   await page.waitForTimeout(250);
   return percent;
  }
@@ -91,8 +93,8 @@ async function run(fixture){
 }
 try{
  const workers=Array.from({length:2},async()=>{
-  while(next<meta.keys.length){
-   const fixture=meta.keys[next++];
+  while(next<fixtures.length){
+   const fixture=fixtures[next++];
    const result=await run(fixture);
    if(result.errors.length)result.ok=false;
    results.push(result);

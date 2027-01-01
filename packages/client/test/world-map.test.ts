@@ -103,3 +103,11 @@ test("quest chips let an exit name shift sideways without moving either map pin"
  assert.ok(shifted.x+shifted.w<=chip.x||shifted.x>=chip.x+chip.w);
  assert.deepEqual(result.faces[0],{x:110,y:83});
 });
+
+test("town NPC names reserve the moved landmark position while a player walks past",()=>{
+ const base={x:60,y:98,w:80,h:15},dodged={...base,y:115};
+ const out=placeNpcs({width:400,height:300},[{at:{x:100,y:100},name:{w:80,h:24}}],[{above:{...base,y:70},below:base,pin:{x:99,y:90,w:2,h:2},canFlip:false,flipped:true,reserveDodge:true}],28);
+ const name={...out.names[0]!,w:80,h:24};
+ assert.ok(name.x+name.w<=dodged.x||name.x>=dodged.x+dodged.w||name.y+name.h<=dodged.y||name.y>=dodged.y+dodged.h);
+ assert.deepEqual(out.faces[0],{x:100,y:100});
+});

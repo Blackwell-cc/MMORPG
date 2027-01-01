@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "packages/client/public/art/quest-signs-v1/accept.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 128,
+      "height": 128,
+      "bytes": 22280,
+      "color_count": 6075,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 7585,
+      "content_bounds": [
+        7,
+        5,
+        121,
+        123
+      ],
+      "problems": []
+    },
+    {
+      "path": "packages/client/public/art/quest-signs-v1/report.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 128,
+      "height": 128,
+      "bytes": 23063,
+      "color_count": 5985,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 7577,
+      "content_bounds": [
+        7,
+        5,
+        121,
+        123
+      ],
+      "problems": []
+    },
+    {
+      "path": "packages/client/public/art/quest-signs-v1/survey.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 128,
+      "height": 128,
+      "bytes": 24409,
+      "color_count": 6901,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 7592,
+      "content_bounds": [
+        7,
+        5,
+        121,
+        123
+      ],
+      "problems": []
+    }
+  ]
+}
