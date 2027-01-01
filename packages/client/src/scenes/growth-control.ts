@@ -189,10 +189,11 @@ export class GrowthControl {
     if (r.growth && typeof r.growth === "object") this.host.applyGrowth(r.growth);
     if (!pending) return;
     const { hud } = this.host;
-    hud.growthOutcome?.({ kind: "skills", ok: r.ok });
+    const why = (r.reason && TH.skills.reasons[r.reason]) || TH.skills.fail;
+    hud.growthOutcome?.({ kind: "skills", ok: r.ok, ...(r.ok ? {} : { text: why }) });
     if (!fresh) return;
     if (!r.ok) {
-      hud.notice((r.reason && TH.skills.reasons[r.reason]) || TH.skills.fail, "warn");
+      hud.notice(why, "warn");
       return;
     }
     // ระดับใหม่จากผลของเซิร์ฟเวอร์ (ไม่ใช่ที่ขอ)
@@ -213,7 +214,7 @@ export class GrowthControl {
     const kind = this.pending.take(e.requestId) ? "stats" : this.learning.take(e.requestId) ? "skills" : this.resetting.take(e.requestId) ? "reset" : undefined;
     if (!kind) return false;
     this.push({ kind, requestId: e.requestId, ok: false, reason: e.reason, duplicate: false, rejected: true });
-    if (kind !== "stats" || !this.busy) this.host.hud.growthOutcome?.({ kind, ok: false });
+    if (kind !== "stats" || !this.busy) this.host.hud.growthOutcome?.({ kind, ok: false, ...(kind === "skills" ? { text: rejectText(e.reason) } : {}) });
     this.host.failed?.(kind, rejectText(e.reason));
     if (!QUIET_REJECTS.has(e.reason)) this.host.hud.notice(rejectText(e.reason), "warn");
     return true;
@@ -226,7 +227,7 @@ export class GrowthControl {
       ["reset", this.resetting],
     ] as const) {
       if (q.expire(now, TUNING.pendingTimeoutMs).length > 0) {
-        this.host.hud.growthOutcome?.({ kind, ok: false });
+        this.host.hud.growthOutcome?.({ kind, ok: false, ...(kind === "skills" ? { text: TH.requestTimeout } : {}) });
         this.host.failed?.(kind, TH.requestTimeout);
         this.host.hud.notice(TH.requestTimeout, "warn");
       }
