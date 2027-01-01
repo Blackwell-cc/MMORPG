@@ -155,9 +155,10 @@ for (const boss of open) {
     }
   });
 
+  for (const site of (id==="amber-cobra"?boss.homes.map((_,i)=>i):[undefined]))
   for (const job of ["warrior", "archer"] as const)
-  test(`${id}: กระเป๋าเต็มระหว่างสู้ AUTO ของ ${job} พาเดินออกจากลานก่อนแล้วหยุด`, async () => {
-    const a = await bossArena(boss);
+  test(`${id}: กระเป๋าเต็มระหว่างสู้ AUTO ของ ${job} พาเดินออกจากลานก่อนแล้วหยุด${site===undefined?"":" (ลาน "+(site+1)+")"}`, async () => {
+    const a = await bossArena(boss,site===undefined?{}:{site});
     try {
       const p = await a.add(buildFor(job, level), "AutoBag");
       p.start();
