@@ -120,6 +120,13 @@ export function cleanAuto(v: unknown): AutoSave | undefined {
   return out;
 }
 
+// ---------- ตัวเลขแจ้งเตือนบนปุ่ม (G15.73) ----------
+
+/** รหัสบันทึกอัปเดตล่าสุดที่อ่านแล้ว (รูปเดียวกับ UpdateNews.id) */
+const newsId = (v: unknown): unknown => (typeof v === "string" && /^[a-z0-9-]{4,40}$/.test(v) ? v : undefined);
+/** เวลาเซิร์ฟเวอร์ของการขายล่าสุดที่เห็นแล้ว · 0 = ยังไม่เคยขาย */
+const soldAt = (v: unknown): unknown => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : undefined);
+
 // ---------- รายชื่อค่าทั้งหมด ----------
 
 /** หนึ่งค่าไม่เกินเท่านี้ (ไบต์ของ JSON) */
@@ -146,6 +153,8 @@ export const PLAYER_SETTINGS = {
   hudTouch: { scope: "account", clean: percent },
   sellRule: { scope: "account", clean: known(cleanSellRule) },
   auto: { scope: "character", clean: cleanAuto },
+  newsRead: { scope: "account", clean: newsId },
+  soldSeen: { scope: "character", clean: soldAt },
 } as const satisfies Record<string, SettingRule>;
 export type SettingName = keyof typeof PLAYER_SETTINGS;
 export const SETTING_NAMES = Object.keys(PLAYER_SETTINGS) as SettingName[];

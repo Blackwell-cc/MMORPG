@@ -4,7 +4,7 @@
 // ขนาดเป็นพิกัดภาพ 1920 ของ HUD (สเกลราว 0.85 ที่ HUD 85%) ตัวเลขบนจอจึงราว 14 px เท่าป้ายคำขอเพื่อน
 
 import type { Box } from "../art/hud/v34-layout.ts";
-import { HUD_POINTS_TH, type PointBadges } from "../logic/hud-points.ts";
+import { badgeText, HUD_POINTS_TH, type PointBadges } from "../logic/hud-points.ts";
 import { MENU_KEYS } from "../logic/menu-shortcuts.ts";
 
 const STYLE_ID = "upclass-hud-badge-style";
@@ -74,6 +74,49 @@ export class HudBadges {
   }
 }
 
+// ---------- (G15.73 แชมป์ ทีม C 1 ม.ค. 2027) ตัวเลขบนปุ่มแถวบน: รางวัล ตลาด จดหมาย บันทึกอัปเดต ----------
+
+export const NOTICE_BUTTONS = ["reward", "market", "mail", "news"] as const;
+export type NoticeButton = (typeof NOTICE_BUTTONS)[number];
+const WAITING_TH: Partial<Record<NoticeButton, (n: string) => string>> = {
+  market: (n) => `ตลาดโลก · ขายออกแล้ว ${n} รายการ`,
+  news: (n) => `บันทึกอัปเดต · ยังไม่อ่าน ${n} เรื่อง`,
+};
+
+export class ButtonBadges {
+  private readonly badges: Record<NoticeButton, HTMLElement>;
+
+  constructor(private readonly buttons: Readonly<Record<NoticeButton, HTMLElement>>) {
+    ensureStyle();
+    this.badges = Object.fromEntries(NOTICE_BUTTONS.map((k) => [k, ButtonBadges.on(buttons[k], k)])) as Record<NoticeButton, HTMLElement>;
+  }
+
+  /** ป้ายมุมขวาบนของปุ่ม · คลิกผ่านป้ายไปถึงปุ่ม */
+  static on(button: HTMLElement, kind: NoticeButton): HTMLElement {
+    const b = document.createElement("b");
+    b.className = "ahud-badge ahud-on-button";
+    b.dataset.badge = kind;
+    b.setAttribute("aria-hidden", "true");
+    button.append(b);
+    return b;
+  }
+
+  /** 0 หรือปุ่มยังล็อก = ไม่มีป้าย */
+  set(counts: Readonly<Record<NoticeButton, number>>): void {
+    for (const k of NOTICE_BUTTONS) {
+      const button = this.buttons[k], text = button.dataset.locked ? "" : badgeText(counts[k]);
+      show(this.badges[k], text);
+      const title = WAITING_TH[k];
+      if (title && !button.dataset.locked) button.title = text ? title(text) : (button.getAttribute("aria-label") ?? "");
+    }
+  }
+
+  /** สำหรับสคริปต์ทดสอบ */
+  read(): Record<NoticeButton, string> {
+    return Object.fromEntries(NOTICE_BUTTONS.map((k) => [k, this.badges[k].hidden ? "" : (this.badges[k].textContent ?? "")])) as Record<NoticeButton, string>;
+  }
+}
+
 function badge(layer: HTMLElement, cx: number, cy: number, kind: "stat" | "skill"): HTMLElement {
   const b = document.createElement("b");
   b.className = `ahud-badge ahud-badge-${kind}`;
@@ -99,6 +142,9 @@ function ensureStyle(): void {
   style.textContent = `
 .ahud-badge{position:absolute;transform:translate(-50%,-50%);box-sizing:border-box;padding:0 6px;border-radius:20px;background:#bd432d;color:#fff;font:600 17px/24px Prompt,Tahoma,sans-serif;min-width:26px;text-align:center;border:1px solid #8c321b;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ahud-badge[hidden]{display:none}
+.ahud-badge.ahud-on-button{left:calc(50% + 21px);top:5px}
+.ahud-hit:has(>.ahud-on-button:not([hidden]))::after,.boost-daily:has(>.ahud-on-button)::after{display:none}
+.boost-daily>.ahud-badge.ahud-on-button{left:calc(100% - 4px);top:4px;min-width:18px;padding:0 4px;font-size:12px;line-height:16px;right:auto;bottom:auto;letter-spacing:0;text-shadow:none;-webkit-text-stroke-width:0}
 .ahud-hit.ahud-portrait{border-radius:50%}
 `;
   document.head.appendChild(style);
