@@ -20,7 +20,9 @@ setPlaytest(true)
 const switches=serverSwitchesFromEnv()
 if(switches.accounts||switches.noviceEntry)throw Error('Test accounts only')
 applyServerSwitches(switches)
-const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path('packages/server/data/mage-ii-'+style+'.sqlite')},DEFAULT_SAVE_FILE)
+const vortex=process.env.UPCLASS_MAGE_VORTEX==='1'&&profile.id===1&&port===2823
+const trialName=vortex?'vortex':style
+const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path('packages/server/data/mage-ii-'+trialName+'.sqlite')},DEFAULT_SAVE_FILE)
 const services=withPlaytestStart(createDurableServices(file))
 // Trial characters don't pass through the Novice class grant. Equip real
 // Mage items once in this disposable save, so the normal server hand check applies.
@@ -52,13 +54,14 @@ const save=new Proxy(trial,{
   }
 })
 configureFieldRoom({questLevelBands:false,playerSpawn:{x:3840,y:2160},playerSpawnJitter:0,
- slimeSpawns:[{x:4110,y:2160},{x:3570,y:2160},{x:4030,y:2340},{x:3620,y:2360},{x:3890,y:1940},{x:3300,y:2040}]})
+ slimeSpawns:vortex?[[175,0],[243,-85],[254,90],[343,0],[405,-120],[413,97],[489,-44],[512,56],[-240,60],[-330,0]].map(([x,y])=>({x:3840+x!,y:2160+y!})):
+ [{x:4110,y:2160},{x:3570,y:2160},{x:4030,y:2340},{x:3620,y:2360},{x:3890,y:1940},{x:3300,y:2040}]})
 const title=profile.title,otherTitle=profile.id===1?'Thunderstone':'Frostfire'
 const game=createServer({...services,save})
 const client=await vite({
- root:path('packages/client'),cacheDir:path('node_modules/.vite-mage-ii-'+style),
+ root:path('packages/client'),cacheDir:path('node_modules/.vite-mage-ii-'+trialName),
  define:{__MAGE_II_REALM__:JSON.stringify(style)},
- plugins:[{name:'mage-ii-local',enforce:'pre',
+ plugins:[vortex && (await import('./vortex-plugin.mjs')).plugin(path),{name:'mage-ii-local',enforce:'pre',
    // Only the two private Vite instances resolve this view. Leave the
    // actual game entry, warmup, protocol and other classes untouched.
    resolveId(source,importer){
@@ -68,7 +71,7 @@ const client=await vite({
    },
    transformIndexHtml:{order:'pre',handler(html){
    const entry='<script type="module" src="/src/main.ts"></script>'
-   if(!html.includes(entry))return html
+   if(vortex||!html.includes(entry))return html
    return html.replace(entry,`${entry}
    <a id="switch-path" href="${other}" style="position:fixed;left:50%;transform:translateX(-50%);top:4px;white-space:nowrap;font:600 12px system-ui;padding:3px 9px;border-radius:6px;z-index:12;color:#ffedbd;background:#10322ee8;border:1px solid #b9904a;text-decoration:none">${title}　⇄　${otherTitle}</a>`)
  }}}],server:{host,port:web,strictPort:true}

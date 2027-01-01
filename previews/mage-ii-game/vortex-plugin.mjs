@@ -1,0 +1,31 @@
+// Same local Vite view as the approved dual-path trial, with additional
+// field messages and drawing only in the Frostfire skill room.
+export function plugin(path){
+ const view=JSON.stringify(path('previews/mage-ii-game/frost-view.mjs').replaceAll('\\','/'))
+ return {name:'frostfire-room',enforce:'pre',
+  transform(src,id){
+   const file=id.split('?')[0]
+   const edit=(find,change)=>{
+    if(src.split(find).length!==2)throw Error('Check Frostfire adapter at '+find)
+    src=src.replace(find,change)
+   }
+   if(file.endsWith('/art/world/codex/painters.js')){
+    src=src.replaceAll('\r\n','\n')
+    edit('const age=t-e.time,u=age/(e.broke?.91:.75);','const age=t-e.time,u=age/(e.frostPack ? .38 : e.broke ? .91 : .75);')
+    edit('ctx.translate(x,y);\n    ctx.scale(pop,pop);','ctx.translate(x,y);\n    if(e.frostPack)ctx.scale(.72,.72);ctx.scale(pop,pop);')
+    return src
+   }else if(file.endsWith('/art/world/world.ts')){
+    edit('paintNumbers(ctx, numbers, now, CALM, NO_MOBS);','paintNumbers(ctx, frost.pack(numbers), now, CALM, NO_MOBS);')
+   }else if(file.endsWith('/net/connection.ts')){
+    edit('private attach(room: Room): void {','private attach(room: Room): void { frost.bind(room);')
+   }else if(file.endsWith('/mage-ii-game/live.mjs')){
+    edit('const alive=p.life.kind', 'if(p.isSelf)frost.animate(b,now); const alive=p.life.kind')
+    edit('const side=Math.abs(dx)', 'const side=b.cast?.trialSide??(Math.abs(dx)')
+    edit(':p.facing\n',':p.facing)\n')
+    edit('b.tip=point(pose)','b.tip=point(pose);if(p.isSelf)frost.hero(p,b.tip)')
+    edit('super.front(c,now,calm,monsters)','super.front(c,now,calm,monsters);frost.draw(c,calm,UNIT,monsters)')
+   }else return
+   return 'import * as frost from '+view+';\n'+src
+  }
+ }
+}
