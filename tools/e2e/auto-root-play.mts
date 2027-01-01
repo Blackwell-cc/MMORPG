@@ -1,7 +1,8 @@
 // (G12.42 G6.186 แชมป์ 1 ม.ค. 2027) เล่นใน Chrome จริงบนเซฟทิ้ง เงียบเสมอ ทีละหน้าต่าง
 //   (packages/client) UPCLASS_MOON_MIRROR=1 UPCLASS_THUNDER_PLATEAU=1 node ../../node_modules/vite/bin/vite.js --port 5231 --strictPort --host 127.0.0.1
+// --mode tap   มือถือ: แตะรอบพิณครวญจันทร์ 48 จุด เทียบว่าจุดที่ไม่มีมอนเดินถึงไหม และจุดที่มีมอนเข้าไปตีไหม
 //   UPCLASS_...=1 (สวิตช์ชุดเดียวกัน) node --import tsx tools/e2e/auto-root-play.mts --mode boss --run assassin:1366x768 --out <โฟลเดอร์>
-// --mode boss  เปิด AUTO ใกล้บอสทุ่งจนล้ม 2 ครั้ง ดูข้อความ ดูว่าล่ามอนต่อ แล้วคลิกบอสเพื่อกลับไปตี
+// --mode boss  เปิด AUTO ใกล้บอสทุ่งจนล้ม 2 ครั้ง ดูข้อความ ดูว่าล่ามอนต่อ แล้วคลิกบอสเพื่อกลับไปตี · --stay = ลุกตรงนั้นข้างบอส (G12.43 ต้องเดินออกจากลานเอง)
 // --mode root  คลิกเดินและนำทางในแมพแอ่งจันทร์และที่ราบสายฟ้าระหว่างโดนตรึง หนีบ ดึง ผลัก · --old = ห้องไม่บอกเวลาตรึง (เทียบก่อนแก้) · --lag 80 = เน็ตหน่วง
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -10,6 +11,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fingerGrow, monsterUnder } from "../../packages/client/src/logic/click-attack.ts";
 import { FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { compileCollision, isBlocked, nearestFree } from "@upclass/shared/rules/collision.ts";
@@ -109,7 +111,7 @@ async function open(p: Page, who: { name: string }) {
 }
 const notices = async (p: Page) => ((await p.js("__cp.notices")) as [number, string][]).map((n) => n[1]);
 
-const MODE = opt("mode", "root"), OLD = args.includes("--old");
+const MODE = opt("mode", "root"), OLD = args.includes("--old"), STAY = args.includes("--stay");
 const room = (id: string) => live(id)!.room, me = (id: string) => live(id)!.rt;
 const alive = (r: any, prefix: string) => [...r.monsterBrains.values()].filter((m: any) => m.def.typeId.startsWith(prefix) && m.state.hp > 0);
 /** ย้ายตัวในห้องทดลอง (หน้าเกมตามตำแหน่งห้องเอง) */
@@ -137,10 +139,11 @@ async function boss(run: (typeof RUNS)[number]) {
       if (!over) b.state.hp = b.state.maxHp; // ไม่ให้ปราบได้ก่อนล้มครบ 2 ครั้ง (ปราบ = เริ่มนับใหม่)
       if (!s.alive && !down) { down = true; r.falls.push({ t: Math.round((Date.now() - t0) / 1000), by: hits.at(-1)?.by, lines: (await chat(p)).length, state: await p.js("(() => { const a = __upclass.scene.auto, f = a.bossFalls; return { falls: [...f.falls], until: [...f.until], last: f.last, fellAt: Math.round(a.fellAt), now: Math.round(performance.now()) }; })()") }); if (r.falls.length === 2) await p.shot("fall-2"); }
       if (!s.alive) { const go = await p.box(".frevive-btn.frevive-here:not([disabled])"); if (go) await p.tap(go); await sleep(500); continue; }
-      if (down) { down = false; await sleep(600); if ((await chat(p)).length && !over) { r.lines = await chat(p); await systemTab(p); await p.shot("message"); const spot = (d: number) => nearestFree(collisionOf("meadow-01"), b.home.x - d, b.home.y, 20); let q = spot(1500); await put(p, who.playerId, q.x, q.y); await until("บอสสงบ (ไม่มีใครอยู่ในลาน)", () => b.damageBy.size === 0 && b.state.hp === b.state.maxHp, 60_000); q = spot(600); await put(p, who.playerId, q.x, q.y); over = Date.now(); since = b.state.hp; if (p.touch) await p.js(`document.querySelector(".chat-close, [data-chat-close]")?.click()`); } if (r.falls.length >= 2 && !over) { r.noMessage = true; break; } }
+      if (down) { down = false; await sleep(600); if ((await chat(p)).length && !over) { r.lines = await chat(p); await systemTab(p); await p.shot("message"); if (!STAY) { const spot = (d: number) => nearestFree(collisionOf("meadow-01"), b.home.x - d, b.home.y, 20); let q = spot(1500); await put(p, who.playerId, q.x, q.y); await until("บอสสงบ (ไม่มีใครอยู่ในลาน)", () => b.damageBy.size === 0 && b.state.hp === b.state.maxHp, 60_000); q = spot(600); await put(p, who.playerId, q.x, q.y); } over = Date.now(); since = b.state.hp; if (p.touch) await p.js(`document.querySelector(".chat-close, [data-chat-close]")?.click()`); } if (r.falls.length >= 2 && !over) { r.noMessage = true; break; } }
       if (Date.now() - said > 10_000) { said = Date.now(); const q = me(who.playerId).state; say(JSON.stringify({ falls: r.falls.length, lv: q.level, hp: q.hp, at: [Math.round(q.x), Math.round(q.y)], far: Math.round(Math.hypot(q.x - b.state.x, q.y - b.state.y)), boss: [b.state.hp, b.state.mode], kills: kills.filter((k) => k.who === who.playerId).slice(-3).map((k) => k.typeId), auto: s.auto, doing: await p.js("JSON.stringify(__upclass.scene.auto.order ?? __upclass.scene.auto.status ?? '').slice(0, 120)") })); }
       if (!(await st()).auto) { await z(); await sleep(500); continue; }
       if (over && b.state.hp < b.state.maxHp && !r.woke) { const q = me(who.playerId).state; r.woke = { t: Math.round((Date.now() - over) / 1000), hp: b.state.hp, mode: b.state.mode, at: [Math.round(q.x - b.state.x), Math.round(q.y - b.state.y)], firstBossHit: Math.round(((hits.find((h) => h.t > over && h.by === r.boss)?.t ?? 0) - over) / 1000), near: alive(room(who.playerId), "").filter((m: any) => Math.hypot(m.state.x - q.x, m.state.y - q.y) < 200).map((m: any) => m.def.typeId + ":" + Math.round(Math.hypot(m.state.x - q.x, m.state.y - q.y)) + ":" + m.state.hp), threat: await p.js(`__upclass.scene.auto.threats.has(${JSON.stringify(b.id)}, performance.now())`) }; await p.shot("woke"); }
+      if (over) { const q = me(who.playerId).state, d = Math.round(Math.hypot(q.x - b.home.x, q.y - b.home.y)); if (d >= 800 && !r.outAt) { r.outAt = +((Date.now() - over) / 1000).toFixed(1); r.outHp = q.hp; await p.shot("out"); } if (r.outAt) r.nearest = Math.min(r.nearest ?? 9999, d); }
       if (over && Date.now() - over > 120_000) break;
     }
     if (over) {
@@ -218,6 +221,36 @@ async function root(run: (typeof RUNS)[number]) {
   out.ok = !out.error && out.cases.every((c: any) => c.hit && !c.notices.some((n: string) => n.includes("กีดขวาง")) && c.left < 40);
   return out;
 }
+/** แตะทีละจุดรอบมอน: จุดว่างต้องเดินถึง จุดที่นิ้วโดนมอนต้องเข้าไปตี ไม่ใช่เดิน */
+async function tap(run: (typeof RUNS)[number]) {
+  const mapId = "moon-mirror-01", who = await seed(run.job, 45), at = MAP_LAYOUTS[mapId]!.spawn, out: any = { size: `${run.w}x${run.h}`, taps: [] };
+  await services.save.setLastMap(who.playerId, mapId, { x: at.x, y: at.y });
+  const p = await launch(run, { ["upclass.playerKey." + who.name]: who.key });
+  const fill = setInterval(() => { const x = live(who.playerId)?.rt.state; if (x && x.hp > 0) x.hp = x.maxHp; }, 100);
+  try {
+    await open(p, who); await sleep(1000);
+    // เกมอ่านการแตะเป็นอะไร: ล็อกมอน (leftClick) หรือเดิน (rightClick)
+    await p.js(`(() => { const s = __upclass.scene, old = s.tapScene.bind(s); s.tapScene = (x, y) => { const at = s.worldAt(x, y), mobs = [...s.targetCandidates()].map((c) => ({ id: c.id, x: c.x, y: c.y, alive: c.alive })), zoom = s.cameras.main.zoom; s.leftClick = s.rightClick = undefined; old(x, y); globalThis.__tap = { read: s.leftClick ? "ตี" : s.rightClick ? "เดิน" : "อื่น", at, mobs, zoom }; }; })()`);
+    const harps = alive(room(who.playerId), "hollow.mm-moon-harp.").filter((m: any) => !isBlocked(collisionOf(mapId), m.state.x - 120, m.state.y + 12, 16));
+    for (let i = 0; i < 48; i++) {
+      const m = harps[(i * 5) % harps.length], a = (i % 8) * Math.PI / 4, d = 60 + 30 * (i % 3), to = { x: m.state.x + d * Math.cos(a), y: m.state.y + d * Math.sin(a) };
+      if (isBlocked(collisionOf(mapId), to.x, to.y, 20)) continue;
+      await put(p, who.playerId, m.state.x - 120, m.state.y + 12); await sleep(500);
+      const q = await screen(p, to.x, to.y), ui = await p.js(`document.elementFromPoint(${q.x}, ${q.y})?.tagName`);
+      if (ui !== "CANVAS") continue; // ปุ่มบนจอทับอยู่
+      await p.js("globalThis.__tap = undefined"); await p.tap(q); await sleep(120);
+      const t = await p.js("globalThis.__tap"); if (!t) continue;
+      const read = t.read, on = monsterUnder(t.at, t.mobs, fingerGrow(t.zoom)), to2 = t.at;
+      const walk = await p.js("__upclass.scene.clickMove.active"), goal = await p.js("__upclass.scene.clickMove.goal");
+      for (const end = Date.now() + 5000; walk && Date.now() < end && (await p.js("__upclass.scene.clickMove.active")); ) await sleep(60);
+      const me2 = await p.js("__upclass.scene.selfPos()"), r = { on: on ? "มอน" : "ว่าง", read, walk, goal: goal ? Math.round(Math.hypot(goal.x - to2.x, goal.y - to2.y)) : 0, left: Math.round(Math.hypot(me2.x - to2.x, me2.y - to2.y)), stop: await p.js("__upclass.scene.clickMove.lastStop") };
+      out.taps.push(r); say(JSON.stringify(r));
+    }
+  } catch (e) { out.error = (e as Error).message; }
+  clearInterval(fill); out.errors = p.errors; await p.close();
+  const bare = out.taps.filter((t: any) => t.on === "ว่าง"); out.bare = [bare.filter((t: any) => t.read === "เดิน" && t.left < t.goal + 25).length, bare.length];
+  out.ok = !out.error && bare.length > 0 && out.bare[0] === out.bare[1]; return out;
+}
 const worlds = new Map<string, any>();
 const collisionOf = (id: string) => worlds.get(id) ?? (worlds.set(id, compileCollision(MAP_LAYOUTS[id]!)), worlds.get(id));
 
@@ -228,7 +261,7 @@ try {
   fs.writeFileSync(path.join(LOCK, "who"), `team D auto-root-play ${new Date().toISOString()}`);
   say("ได้เบราว์เซอร์แล้ว");
 
-  for (const run of RUNS) { const r = await (MODE === "boss" ? boss(run) : root(run)); say(JSON.stringify(r)); report.runs.push(r); }
+  for (const run of RUNS) { const r = await (MODE === "boss" ? boss(run) : MODE === "tap" ? tap(run) : root(run)); say(JSON.stringify(r)); report.runs.push(r); }
 } catch (e) { report.error = (e as Error).stack; console.error(e); }
 finally {
   fs.writeFileSync(path.join(OUT, `report-${Date.now()}.json`), JSON.stringify(report, null, 1));
