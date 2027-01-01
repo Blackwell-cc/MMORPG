@@ -1,4 +1,4 @@
-// (G17.42 แชมป์ 27 ธ.ค. 2026) หน้าเกมรู้รุ่นของตัวเอง เทียบกับเซิร์ฟเวอร์ และจำว่าผู้เล่นเห็นรายการอัปเดตแล้ว
+// (G17.42 แชมป์ 27 ธ.ค. 2026) หน้าเกมรู้รุ่นของตัวเอง เทียบกับเซิร์ฟเวอร์ และจำว่าบอกผู้เล่นเรื่องรายการอัปเดตแล้ว (G17.69 บอกครั้งเดียว)
 // ข้อความทั้งหมดที่แสดงมาจากเซิร์ฟเวอร์ (หน้าเก่าไม่รู้ว่ารุ่นใหม่มีอะไร) ที่นี่จึงใช้แค่ชนิดข้อมูลของ update-news.ts
 import { closingDue, PAGE_BUILD_META, type UpdateClosing, type UpdateNews } from "@upclass/shared/update-news.ts";
 
@@ -56,38 +56,27 @@ export function judgeBuild(page: string, server: string | undefined, store: Stor
   return write(store, REFRESH_STORAGE, `${server} asked`) ? "stale" : "still-old";
 }
 
-/** จำต่อเครื่อง (localStorage): รายการอัปเดตล่าสุดที่เห็นแล้ว และตัวละครที่เกิดในรุ่นนั้น */
+/** จำต่อเครื่อง (localStorage): รายการที่บอกในแชตแล้ว ล่าสุดท้ายสุด (ถอยรุ่นแล้วกลับมาก็ไม่บอกซ้ำ) */
 export const NEWS_STORAGE = "upclass.update.news";
+const TOLD_MAX = 10;
 
-interface NewsMemory {
-  id: string;
-  seen: boolean;
-  /** ตัวละครที่เจอตอนเลเวล 1 ในรุ่นนี้ = เพิ่งสร้าง ไม่ต้องเห็นรายการ */
-  fresh: string[];
-}
-
-function newsMemory(id: string, store: Store | undefined): NewsMemory {
+function toldNews(store: Store | undefined): string[] {
   try {
-    const v = JSON.parse(read(store, NEWS_STORAGE) ?? "null") as Partial<NewsMemory> | null;
-    if (v?.id === id) return { id, seen: v.seen === true, fresh: Array.isArray(v.fresh) ? v.fresh.filter((n) => typeof n === "string") : [] };
+    const v = JSON.parse(read(store, NEWS_STORAGE) ?? "null") as { id?: unknown; seen?: unknown; told?: unknown } | null;
+    if (Array.isArray(v?.told)) return v.told.filter((id): id is string => typeof id === "string");
+    // รูปเดิมก่อน G17.69: เห็นหน้าต่าง "มีอะไรใหม่" แล้ว
+    return v?.seen === true && typeof v.id === "string" ? [v.id] : [];
   } catch {
-    // ค่าเสีย = เริ่มใหม่
+    return [];
   }
-  return { id, seen: false, fresh: [] };
 }
 
-/** ต้องแสดงรายการนี้ให้ตัวละครนี้ไหม · ตัวเลเวล 1 ถูกจดว่าเพิ่งสร้าง (ตัวอื่นในเครื่องเดียวกันยังได้เห็น) */
-export function newsDue(id: string, who: { name: string; level: number }, store: Store | undefined = browserStore("localStorage")): boolean {
-  const m = newsMemory(id, store);
-  if (m.seen || m.fresh.includes(who.name)) return false;
-  if (who.level > 1) return true;
-  write(store, NEWS_STORAGE, JSON.stringify({ ...m, fresh: [...m.fresh, who.name].slice(-20) }));
-  return false;
-}
+export const newsTold = (id: string, store: Store | undefined = browserStore("localStorage")): boolean => toldNews(store).includes(id);
 
-/** false = จำไม่ได้ (ไม่ต้องแสดง ไม่งั้นขึ้นทุกครั้งที่เปิดเกม) */
-export function markNewsSeen(id: string, store: Store | undefined = browserStore("localStorage")): boolean {
-  return write(store, NEWS_STORAGE, JSON.stringify({ ...newsMemory(id, store), seen: true }));
+/** จดว่าบอกแล้ว · false = บอกไปแล้ว หรือจำไม่ได้ (ไม่ต้องบอก ไม่งั้นขึ้นทุกครั้งที่เปิดเกม ตัวเลขบนปุ่มบอกแทน) */
+export function tellNewsOnce(id: string, store: Store | undefined = browserStore("localStorage")): boolean {
+  const told = toldNews(store);
+  return !told.includes(id) && write(store, NEWS_STORAGE, JSON.stringify({ told: [...told, id].slice(-TOLD_MAX) }));
 }
 
 /** รายการจากเซิร์ฟเวอร์รูปถูกไหม (ข้อมูลจากเน็ต) */
@@ -132,6 +121,3 @@ export class ClosingClock {
     return { text: s > 0 ? `ปิดอัปเดตใน ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "กำลังปิดอัปเดต…", ...(say !== undefined ? { say } : {}) };
   }
 }
-
-/** หน้าต่างรายการขึ้นเมื่อว่างต่อเนื่องเท่านี้ (ไม่แวบขึ้นระหว่างมอนตัวต่อตัว) */
-export const NEWS_CALM_MS = 3000;

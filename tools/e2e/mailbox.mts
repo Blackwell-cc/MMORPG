@@ -37,7 +37,7 @@ try {
   const notice=page.locator(".un-window .un-go");if(await notice.isVisible())await notice.click();return page;
  }
  const desktop=await joinPlayer(a);
- const badge=desktop.locator("[data-mailbox] .ahud-mail-badge");await badge.waitFor({state:"visible"});assert.equal(await badge.innerText(),"2");
+ const badge=desktop.locator("[data-mailbox] .ahud-badge");await badge.waitFor({state:"visible"});assert.equal(await badge.innerText(),"2");
  await desktop.locator("[data-mailbox]").click();const dialog=desktop.locator("dialog.mailbox-window[open]");
  await dialog.locator(".mb-row").first().waitFor();assert.equal(await dialog.locator(".mb-row").count(),2);
  await dialog.getByRole("button",{name:/ของขวัญขอบคุณนักผจญภัย/}).click();

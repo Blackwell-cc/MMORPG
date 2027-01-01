@@ -1566,7 +1566,7 @@ export class FieldScene extends Phaser.Scene {
     holdBoardPicture(!picturesFree && !this.restOpen);
     // (G5.91) Novice Lv 10 ขึ้นไปหรือเควสเลือกอาชีพเปิด: โหลดภาพอาชีพแรกไว้เงียบ ๆ หลังจอโหลดปิดและภาพของแมพเข้าครบ (ไม่แย่งการเข้าแมพ)
     if (!this.jobArtAsked && !coverUp && picturesFree && this.wantsJobArt()) { this.jobArtAsked = true; this.world.preloadJobArt?.(classKitGears()); }
-    this.frameUpdates(now, !coverUp && connected);
+    this.frameUpdates(!coverUp && connected);
     this.classTitle?.frame(performance.now() / 1000);
     // (G9.80 ต่อ 5 · หัวหน้าสั่ง) ภาพที่ปล่อยแล้วทยอยทีละ 2 ไฟล์ ไฟล์ในจอของแมพมาก่อน
     setLineBusy(this.world.mapViewLoading?.() ?? false);
@@ -5487,15 +5487,10 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** (G17.42) หน้าต่าง "มีอะไรใหม่" ขึ้นเมื่อว่างจริง: ไม่สู้ ไม่ล้ม ไม่เปิด AUTO ไม่กำลังพิมพ์ */
-  private frameUpdates(now: number, playing: boolean): void {
-    const me = this.self && this.link.state?.players?.get(this.link.sessionId);
-    const typing = document.activeElement?.matches("input,textarea") ?? false;
-    this.updates.frame(now, {
-      playing,
-      busy: this.lineCalm.fighting(now) || this.selfPose.kind !== "alive" || this.auto.active || typing,
-      ...(me ? { who: { name: me.name, level: me.level } } : {}),
-    });
+  /** (G15.73 G17.69) จำนวนบันทึกอัปเดตที่ยังไม่อ่านบนปุ่ม และบอกในแชตครั้งเดียวต่อรุ่น */
+  private frameUpdates(playing: boolean): void {
+    const me = playing && this.self ? this.link.state?.players?.get(this.link.sessionId) : undefined;
+    this.updates.frame(playing, me?.name ? this.hud.unreadNews?.(me.level) : undefined);
   }
 
   /** แชท: บอกครั้งเดียวต่อแมพเมื่อตัวเราอยู่ในแมพนั้นแล้วจริง (เข้าห้องสำเร็จ) */

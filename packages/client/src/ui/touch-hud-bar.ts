@@ -6,6 +6,7 @@
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { PATCH_NOTE_ICON } from "./patch-note-window.ts";
 import { ICON } from "../art/hud/paint.ts";
+import { badgeText } from "../logic/hud-points.ts";
 import type { TouchHud } from "../logic/touch-hud.ts";
 
 const FOLD_KEY = "upclass.touch.fold";
@@ -20,6 +21,8 @@ export const TOUCH_TH = {
   miniShow: "แสดงแผนที่ย่อ",
   hint: "ปิดเมนู",
 } as const;
+
+const WAITING_TH = { guild: "คำเชิญกิลด์", friends: "คำขอเป็นเพื่อน", mail: "จดหมาย", market: "ขายออกแล้ว", news: "บันทึกอัปเดต", skills: "แต้มสกิล" } as const;
 
 export interface TouchBarDeps {
   bag(): void;
@@ -62,13 +65,11 @@ export class TouchHudBar {
   private readonly bagBtn: HTMLButtonElement;
   private readonly menuBtn: HTMLButtonElement;
   private readonly menuBadge: HTMLElement;
-  private points = "";
-  private friendRequests = "";
-  private guildRequests = "";
-  private mailPending = "";
+  /** เรื่องที่รออยู่หลังปุ่มเมนู (G15.73) ตัวเลขบนปุ่มเมนู = รวมทุกอย่าง */
+  private readonly waiting = { guild: 0, friends: 0, mail: 0, market: 0, news: 0, skills: 0 };
   private readonly mailBtn: HTMLButtonElement;
   private readonly marketBtn: HTMLButtonElement;
-  private readonly mailCount: HTMLElement;
+  private readonly patchBtn: HTMLButtonElement;
   private readonly miniBtn: HTMLButtonElement;
   private readonly fold = { quests: false, mini: false };
   private open = false;
@@ -126,7 +127,7 @@ export class TouchHudBar {
       deps.auto(true);
     });
     this.miniBtn = extra("", () => this.setFold("mini", !this.fold.mini));
-    const patch = extra("บันทึกอัปเดต", () => {
+    const patch = this.patchBtn = extra("บันทึกอัปเดต", () => {
       this.setOpen(false);
       deps.patchNotes();
     });
@@ -138,12 +139,16 @@ export class TouchHudBar {
     this.mailBtn = extra("จดหมาย", () => { this.setOpen(false); deps.mailbox?.(); });
     this.marketBtn = extra("ตลาดโลก", () => { this.setOpen(false); deps.market?.(); });
     this.marketBtn.hidden = true;
+    for (const b of [patch, this.mailBtn, this.marketBtn]) {
+      b.classList.add("tch-noted");
+      const count = el("b", "tch-mail-count", b);
+      count.setAttribute("aria-hidden", "true");
+      count.hidden = true;
+    }
     this.mailBtn.classList.add("tch-mail");
     this.mailBtn.hidden = true;
     const mailIcon = icon(ICON.mail, this.mailBtn);
     this.mailBtn.prepend(mailIcon);
-    this.mailCount = el("b", "tch-mail-count", this.mailBtn);
-    this.mailCount.hidden = true;
 
     this.questToggle = el("button", "tch-quest", root);
     this.questToggle.type = "button";
@@ -176,31 +181,31 @@ export class TouchHudBar {
     this.bagBtn.dataset.load = tone;
   }
 
-  setPoints(text: string): void {
-    this.points = text;
-    this.refreshMenuBadge();
-  }
-
-  setFriendRequests(text: string): void {
-    this.friendRequests = text;
-    this.refreshMenuBadge();
-  }
-
-  setGuildRequests(text:string):void {this.guildRequests=text;this.refreshMenuBadge();}
+  /** แต้มสกิลที่ยังไม่ใช้ (แต้มสเตตัสอยู่บนรูปตัวละคร ซึ่งมือถือเห็นอยู่แล้ว) */
+  setPoints(count: number): void { this.wait("skills", count); }
+  setFriendRequests(count: number): void { this.wait("friends", count); }
+  setGuildRequests(count: number): void { this.wait("guild", count); }
   setMailPending(count: number): void {
     this.mailBtn.hidden = !this.deps.mailbox;
-    this.mailPending = count > 99 ? "99+" : count > 0 ? String(count) : "";
-    this.mailCount.textContent = this.mailPending;
-    this.mailCount.hidden = !this.mailPending;
-    this.mailBtn.setAttribute("aria-label", this.mailPending ? `จดหมาย ${this.mailPending} รายการ` : "จดหมาย");
-    this.refreshMenuBadge();
+    this.wait("mail", count, this.mailBtn, "จดหมาย");
   }
   setMarketAvailable(available: boolean): void { this.marketBtn.hidden = !available; }
-  private refreshMenuBadge(): void {
-    const text = this.guildRequests || this.friendRequests || this.mailPending || this.points;
-    this.menuBadge.textContent = text;
-    this.menuBadge.hidden = text === "";
-    this.menuBtn.title = this.guildRequests ? `คำเชิญกิลด์ ${this.guildRequests} รายการ` : this.friendRequests ? `คำขอเป็นเพื่อน ${this.friendRequests} รายการ` : this.mailPending ? `จดหมาย ${this.mailPending} รายการ` : TOUCH_TH.menu;
+  setMarketSold(count: number): void { this.wait("market", count, this.marketBtn, "ตลาดโลก"); }
+  setNews(count: number): void { this.wait("news", count, this.patchBtn, "บันทึกอัปเดต"); }
+
+  private wait(kind: keyof typeof WAITING_TH, count: number, button?: HTMLButtonElement, name = ""): void {
+    this.waiting[kind] = Math.max(0, Math.floor(count)) || 0;
+    if (button) {
+      const pill = button.querySelector<HTMLElement>(".tch-mail-count")!, text = badgeText(count);
+      pill.textContent = text;
+      pill.hidden = !text;
+      button.setAttribute("aria-label", text ? `${name} ${text} รายการ` : name);
+    }
+    const kinds = Object.keys(WAITING_TH) as (keyof typeof WAITING_TH)[];
+    const total = badgeText(kinds.reduce((sum, k) => sum + this.waiting[k], 0));
+    this.menuBadge.textContent = total;
+    this.menuBadge.hidden = total === "";
+    this.menuBtn.title = [TOUCH_TH.menu, ...kinds.filter((k) => this.waiting[k]).map((k) => `${WAITING_TH[k]} ${badgeText(this.waiting[k])}`)].join(" · ");
   }
 
   get menuOpen(): boolean {
