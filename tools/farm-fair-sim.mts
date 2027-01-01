@@ -235,6 +235,11 @@ if (BEFORE_G310) (SHIELD_FLOW as any).refillAfterStunMs = 1e12;
  * ผล castBySkill = จำนวนครั้งที่เซิร์ฟเวอร์ยืนยันต่อสกิล
  */
 const ALL_SKILLS = Number(opt("all-skills", "0"));
+/**
+ * (G6.103 G6.104 แชมป์ ทีม A 1 ม.ค. 2027) --learn-all: ลงแต้มสกิลจริงของเลเวลนั้นไล่ทีละระดับ ทุกท่าโจมตี บัฟ ฮีล แล้วติดตัว จนแต้มหมด
+ * (เซิร์ฟเวอร์ตรวจเงื่อนไขเอง) และ AUTO ร่ายทุกท่าที่เรียนรวมบัฟกับฮีลด้วยกติกาของเกม
+ */
+const LEARN_ALL = args.includes("--learn-all");
 const ORDER = opt("order", "turns");
 const { SkillTurns, skillsInTurn, buffsInTurn, saveForAid } = await import(P("client/src/logic/skill-turns.ts"));
 const { dueHeal } = await import(P("client/src/logic/auto-buff.ts"));
@@ -273,6 +278,11 @@ function normalGear(job: Job, level: number): string[] {
   if (job === "cleric") job = "mage"; // คทา ตำรา และหมวกชุดเดียวกัน (allowsEquipment)
   // (G4.40) Assassin: เกมมีมีดคู่ชุดเดียว (มีดเงาจันทร์ Lv 10) จึงถือชุดนั้นทุกเลเวล · หมวก เสื้อ กางเกงแบบเดียวกับอาชีพอื่น
   // หมวกประจำอาชีพอื่นสวมไม่ได้ ใช้หมวกกลาง
+  // (G6.103) Lv 30 ขึ้นไปมีมีดคู่ดรอปทุกขั้นแล้ว (cc wb ag)
+  if (job === "assassin" && level >= 35) {
+    const p = level >= 45 ? "ag" : level >= 40 ? "wb" : "cc";
+    return [`${p}-dagger`, `${p}-dagger-off`, `${p}-crest`, `${p}-coat`, `${p}-legs`];
+  }
   if (job === "assassin") return ["weapon.shade-dagger", "offhand.shade-dagger-red", ...normalGear("warrior", level).slice(2).map((id) => classHatRole(id) ? "hw-moss-crown" : id)];
   // (G6.94) Novice Lv 10: ของดรอปทุ่งใบอ่อนสายดาบ (ดาบและโล่นักตามรอย หมวกหนัง ชุดนักเดินทาง · หมวกโอ๊ก Lv 10 เป็นของ Warrior)
   if (job === "novice") return ["weapon.tracker-sword", "offhand.tracker-shield", "hat.leather-cap", "top.traveler-outfit", "bottom.traveler-pants"];
@@ -439,7 +449,29 @@ async function runOne(spec: Spec, index: number) {
   // เรียนสกิล: ไล่ทีละ 1 ระดับตามลำดับท่าโจมตีของ AUTO วนจนแต้มหมด (เซิร์ฟเวอร์ตรวจเงื่อนไขเอง)
   const list = SKILLS.length ? huntList(spec.job).filter((id) => SKILLS.includes(id)) : huntList(spec.job);
   let ranks: Record<string, number> = { ...(p.growths.at(-1)!.skillRanks ?? {}) };
-  for (const [id, to] of SKILL_BUILD?.[spec.job] ?? (spec.job === "cleric" && !SKILLS.length && spec.load.tag !== "naked" ? CLERIC_PLAN : [])) {
+  if (LEARN_ALL) {
+    const book = [...CLASS_SKILLS[spec.job].book.values()] as any[];
+    const cast = castableSkills(spec.job).map((s: any) => s.id).filter((id: string) => autoSkillOk(id));
+    const hunt = cast.filter((id: string) => !isAutoBuff(id)), rest = cast.filter((id: string) => isAutoBuff(id));
+    const order = [...hunt, ...rest, ...book.map((s) => s.id).filter((id: string) => !cast.includes(id))];
+    for (let any = true; any && (p.growths.at(-1)!.skillPoints ?? 0) > 0;) {
+      any = false;
+      for (const id of order) {
+        if ((p.growths.at(-1)!.skillPoints ?? 0) <= 0) break;
+        if ((ranks[id] ?? 0) >= (book.find((s) => s.id === id)?.maxRank ?? 99)) continue;
+        const before = results.learn!.length;
+        sdk.send(C2S.learnSkills, { requestId: rid("learn"), ranks: { [id]: (ranks[id] ?? 0) + 1 } });
+        await until(() => results.learn!.length > before, "เรียนสกิล", 5000);
+        const r = results.learn!.at(-1);
+        if (!r.ok) continue;
+        ranks = { ...r.growth.skillRanks }; any = true;
+        await until(() => (p.growths.at(-1)!.skillRanks?.[id] ?? 0) === ranks[id], "growth หลังเรียน", 5000).catch(() => {});
+      }
+    }
+    list.length = 0;
+    list.push(...hunt);
+  }
+  for (const [id, to] of LEARN_ALL ? [] : SKILL_BUILD?.[spec.job] ?? (spec.job === "cleric" && !SKILLS.length && spec.load.tag !== "naked" ? CLERIC_PLAN : [])) {
     const left = p.growths.at(-1)!.skillPoints ?? 0, now = ranks[id] ?? 0, want = Math.min(to, now + left);
     if (left <= 0) break;
     if (want <= now) continue;
@@ -451,7 +483,7 @@ async function runOne(spec: Spec, index: number) {
     ranks = { ...r.growth.skillRanks };
     await until(() => (p.growths.at(-1)!.skillRanks?.[id] ?? 0) === ranks[id], "growth หลังเรียน", 5000);
   }
-  for (let round = 0; !SKILL_BUILD && spec.job !== "cleric" && round < 12 && (spec.load.tag !== "starter" || LEARN) && (p.growths.at(-1)!.skillPoints ?? 0) > 0; round++) {
+  for (let round = 0; !SKILL_BUILD && !LEARN_ALL && spec.job !== "cleric" && round < 12 && (spec.load.tag !== "starter" || LEARN) && (p.growths.at(-1)!.skillPoints ?? 0) > 0; round++) {
     let any = false;
     for (const id of list) {
       if ((p.growths.at(-1)!.skillPoints ?? 0) <= 0) break;
@@ -556,7 +588,7 @@ async function runOne(spec: Spec, index: number) {
   const config = { ...AUTO_DEFAULT, ...(MP_LINE !== undefined ? { mp: MP_LINE } : {}), targets: [...types] };
   const job = spec.job;
   const buffClock = new BuffClock(), buffsCast: Record<string, number> = {};
-  const allBuffs = SKILL_BUILD || ALL_SKILLS > 0 ? Object.keys(ranks).filter((id) => ranks[id]! > 0 && isAutoBuff(id)) : [];
+  const allBuffs = SKILL_BUILD || ALL_SKILLS > 0 || LEARN_ALL ? Object.keys(ranks).filter((id) => ranks[id]! > 0 && isAutoBuff(id)) : [];
   const backoff = new Map<string, number>();
   let focus: string | undefined;
   let follower: InstanceType<typeof RouteFollower> | undefined;
@@ -761,7 +793,7 @@ async function runOne(spec: Spec, index: number) {
         const heal = dueHeal(buffIds, rich, config.hp)?.skill;
         if (saveForAid(heal ?? dueBuff(buffIds, rich), order.skill, !!heal, turnScene)) { ready = []; order = plan(); }
       }
-      if (ALL_SKILLS > 0) {
+      if (ALL_SKILLS > 0 || LEARN_ALL) {
         const heal = dueHeal(buffIds, care, config.hp)?.skill;
         if (heal) {
           const requestId = rid("heal");
@@ -819,7 +851,7 @@ async function runOne(spec: Spec, index: number) {
         }
       }
       // (G5.129) Cleric ดูแลตัวเองก่อนตี: ฮีลเมื่อเลือดต่ำกว่า --heal-at · โล่เมื่อมีมอนตีอยู่ · ท่ากำลังร่ายไม่แทรก
-      if (job === "cleric" && !ALL_SKILLS && now >= rt.actionEndsAt) {
+      if (job === "cleric" && !ALL_SKILLS && !LEARN_ALL && now >= rt.actionEndsAt) {
         const can = (key: string) => (ranks["cleric." + key] ?? 0) > 0 && mp >= costOf("cleric." + key) && now >= (rt.skillReadyAt.get("cleric." + key) ?? 0) && now >= (backoff.get("cleric." + key) ?? 0);
         const aid = me.hp * 100 < me.maxHp * HEAL_AT && can("blessing") ? "blessing" : engaged > 0 && can("shield") ? "shield" : engaged > 1 && can("temple") ? "temple" : undefined;
         if (aid) {

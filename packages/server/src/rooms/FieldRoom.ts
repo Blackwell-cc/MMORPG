@@ -6,10 +6,11 @@ import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, dewdropFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, glasswingFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
+import { WASP_ID, WASP_OPEN, crossOther, rollWaspLoot } from "@upclass/shared/data/glasswing.ts";
 import { DEW_OPEN, DEW_ID, rollDewLoot } from "@upclass/shared/data/dewdrop.ts";
 import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
 import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
@@ -309,6 +310,8 @@ interface ThrustRun {
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
+  /** Original learned skill when a class reuses another move for damage calculation. */
+  sourceSkillId?: string;
   pathTask?:()=>void;
   executeNight?:number;
   knife?: { victims:Map<string, number>; primary?:string; spawn?:number; bonus?:number; aim:Point };
@@ -394,7 +397,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   protected readonly runtimes = new Map<string, PlayerRuntime>();
   private readonly pinchedUntil=new WeakMap<PlayerRuntime,number>();
   private pinched(rt:PlayerRuntime){return this.now<(this.pinchedUntil.get(rt)??0);}
-  private readonly grovePush = new WeakMap<PlayerRuntime,{start:number;x:number;y:number;distance:number;ram?:boolean;fin?:boolean}>();
+  private readonly monsterRoot=new WeakMap<PlayerRuntime,number>();
+  private feetHeld(rt:PlayerRuntime){return this.now<(this.monsterRoot.get(rt)??0);}
+  private readonly grovePush = new WeakMap<PlayerRuntime,{pulse?:boolean;start:number;x:number;y:number;distance:number;ram?:boolean;fin?:boolean}>();
   private readonly monsterSlow = new WeakMap<PlayerRuntime,{until:number;factor:number}>();
   private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
   protected readonly monsterBrains = new Map<string, MonsterBrain>();
@@ -560,7 +565,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       else if(DEW_OPEN && this.cfg.hourlyBoss!==false)this.mini=dewdropFor(getServices());
     }
     if(QUEEN_OPEN && this.state.mapId===FOREST_STAIRS.id)this.oak=calendarFor(getServices(),false,true);
-    if(this.state.mapId===HOLLOWWOOD_01.id)this.oak=calendarFor(getServices(),true);
+    if(this.state.mapId===HOLLOWWOOD_01.id){
+      this.oak=calendarFor(getServices(),true);
+      if(this.cfg.hollowMiniCalendar?.hornet)this.mini=this.cfg.hollowMiniCalendar;
+      else if(WASP_OPEN && this.cfg.hourlyBoss!==false)this.mini=glasswingFor(getServices());
+    }
     this.state.serverTime = this.now;
     // บ้านสไลม์อยู่ในเขตล่าฝั่งตะวันตกของลำธาร (HUNT_ZONE x 1840–4240) สุ่มด้วยตัวสุ่มของห้อง ทดสอบกำหนดเองได้ด้วย slimeSpawns
     // (G10.44) ชุดมอนตามช่วงเลเวลของเควสหลัก (G10.30) มาพร้อมเควสหลัก: ค่าเริ่ม = เปิดเมื่อมีบริการ mainQuest (สวิตช์ UPCLASS_TUTORIAL เปิด) และใช้นาฬิกาจริง
@@ -691,7 +700,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
     if(!existing && this.mini && (!this.mini.owner || this.mini.owner===this.roomId) && this.mini.data.next<=this.now){
-      client.send(S2C.oakNotice,"อัศวินใบบัว Lv.10 อยู่ซ้ายบนของประตูหมู่บ้าน คลิกที่ตัวบอสเมื่อต้องการสู้");
+      client.send(S2C.oakNotice,this.mini.hornet?"แตนหอกปีกแก้ว Lv.15 อยู่ซ้ายบนของประตูทุ่งใบอ่อน คลิกที่บอสเพื่อเริ่มสู้":"อัศวินใบบัว Lv.10 อยู่ซ้ายบนของประตูหมู่บ้าน คลิกที่ตัวบอสเมื่อต้องการสู้");
     }
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
@@ -1237,7 +1246,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.now = this.readClock();
     const p = rt.state;
     const duel=this.syncDuel(rt);
-    const busy = this.pinched(rt) || !!(duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now) || p.hp <= 0 || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId, this.now);
+    const busy = this.feetHeld(rt) || this.pinched(rt) || !!(duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now) || p.hp <= 0 || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId, this.now);
     const outcome = rt.dash.request(p, parseDash(raw), this.now, busy);
     if (outcome === "started") {
       // Dash ตัดท่าตีของตัวเอง: จังหวะที่ยังไม่โดนถูกยกเลิก ไม่อย่างนั้นท่าตีจะไปโดนจากจุดที่พุ่งไปถึง (ระยะตีเพิ่มได้ถึง 180) · รอเจ้าของยืนยัน
@@ -1533,7 +1542,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const p=rt.state, world=this.cfg.collision, radius=PLAYER.bodyRadius;
     const duel=this.duels.get(rt);
     if (p.disconnected || this.exits.isFrozen(rt.playerId,this.now)
-      || this.pinched(rt) || (duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now)) return;
+      || this.feetHeld(rt) || this.pinched(rt) || (duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now)) return;
     const targets=[...this.targets(rt).values()].filter(m=>m.alive && (!targetId || targetId===m.id)
       && distance(p,m.state)<=SHADOW_REACH && !m.shieldedFrom(p) && lineOfSight(world,p,m.state))
       .sort((a,b)=>distance(p,a.state)-distance(p,b.state));
@@ -2637,6 +2646,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         killed = s.hp <= 0;
       }
     }
+    if(hit.damage>0 && m.def.codexKey==="tp-wraith")m.counterStorm(this,rt.sessionId,rt.state);
     if (emberPct && hit.damage>0) {
       (h.cast.emberTargets ??= new Set()).add(m.id);
       hit.emberPct = emberPct;
@@ -2681,7 +2691,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if (m instanceof DuelTarget) this.sendPlayerHit(m.id,m.defender,rt.state,undefined,hit);
     else {
-      this.sendMonsterHit(rt,m,hit);
+      this.sendMonsterHit(rt,m,hit,h.sourceSkillId??h.move.moveId);
       if(pathRoll)Path.contact(this,rt,m,h,hit,killed);
     }
     if (hit.damage && h.move.moveId === "warrior.thrust" && h.cast.tier === 2 && ++h.cast.contacts === B.thrust.contacts) this.restoreMp(rt, B.thrust.mp);
@@ -2913,7 +2923,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   /** killerId = คนที่ตีปิด (G11.3 กติกาแยกตามผู้สังหาร) */
   private tickOak(world:OakCalendar){
-    const respawning=world.dewdrop && world.data.next>0 && !world.data.visit;
+    const respawning=world.hourly && world.data.next>0 && !world.data.visit;
     world.tickHourly(this.now);
     const bossId=world.boss.type.typeId, here=this.bossHere(world);
     this.bossAim.tick(this.now,here,id=>{
@@ -2939,8 +2949,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const boss=new OakBrain(this,world,v);
     this.monsterBrains.set(bossId,boss);
     this.state.monsters.set(bossId,boss.state);
-    if(world.dewdrop && !respawning)return;
-    this.broadcast(S2C.oakNotice,world.dewdrop?"อัศวินใบบัวอยู่ทางซ้ายบนของประตูหมู่บ้าน คลิกที่ตัวบอสเพื่อเริ่มสู้":world.boar?"ราชันสี่เขี้ยวเตาเพลิงปรากฏที่ลานใบสนิม! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.queen?"ราชินีเคียวเมเปิลชาดปรากฏที่นาฬิกาแดด! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.guardian?"อสูรโพรงไม้บรรพกาลตื่นแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":"สไลม์ราชันรากโอ๊กปรากฏตัวแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้");
+    if(world.hourly && !respawning)return;
+    this.broadcast(S2C.oakNotice,world.hornet?"แตนหอกปีกแก้วกลับมาที่ทางเข้าป่าโพรงไม้แล้ว":world.dewdrop?"อัศวินใบบัวอยู่ทางซ้ายบนของประตูหมู่บ้าน คลิกที่ตัวบอสเพื่อเริ่มสู้":world.boar?"ราชันสี่เขี้ยวเตาเพลิงปรากฏที่ลานใบสนิม! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.queen?"ราชินีเคียวเมเปิลชาดปรากฏที่นาฬิกาแดด! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":world.guardian?"อสูรโพรงไม้บรรพกาลตื่นแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้":"สไลม์ราชันรากโอ๊กปรากฏตัวแล้ว! เลือกบอสแล้วโจมตีเพื่อเริ่มสู้");
   }
 
   /**
@@ -2978,13 +2988,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     for(const {rt} of winners.values()){
       const pid=rt.playerId;
-      const rewardId=(m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
+      const rewardId=(m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level);
-      const won=m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
+      const won=m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
       });
@@ -3004,7 +3014,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   /** (G11.79) One dead monster for the killer's guild cards. Counted in memory; nothing is written or sent here. */
-  private countForGuild(m: MonsterBrain, killerId: string) {
+  private countForGuild(m: MonsterBrain, killerId: string, assist = false) {
     const level = m.def.level ?? 1;
     guildKill(killerId, {
       id: `${this.roomId}:${m.id}:${m.spawnSeq}`,
@@ -3013,6 +3023,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       level,
       hunterLevel: this.runtimeByPlayerId(killerId)?.state.level ?? level,
       boss: m instanceof OakBrain,
+      assist,
       pack: (m.packMates?.length ?? 0) > 2,
       together: () => {
         const party = this.party;
@@ -3026,7 +3037,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   private onMonsterKilled(m: MonsterBrain, killerId?: string, cast?: CastProgress) {
     if (killerId) this.countForGuild(m, killerId);
-    if(m instanceof OakBrain){this.rewardOak(m);return;}
+    if(m instanceof OakBrain){
+      // (G11.123) A boss counts for every guild that really fought it, with the 3 % its reward asks for. Once per guild.
+      const total=[...m.damageBy.values()].reduce((a,b)=>a+b,0);
+      for(const id of m.fighterIds())if(id!==killerId && m.contribution(id)*100>=total*3)this.countForGuild(m,id,true);
+      this.rewardOak(m);return;
+    }
     if(this.oak?.defeat(this.now,this.roomId,Math.random))
       this.broadcast(S2C.oakNotice,this.oak.boar?"เตาไฟลานใบสนิมลุกโชน อีก 60 วินาที ราชันสี่เขี้ยวเตาเพลิงจะปรากฏ!":this.oak.queen?"ใบเมเปิลเริ่มลุกเป็นไฟ อีก 60 วินาที ราชินีเคียวเมเปิลชาดจะปรากฏที่นาฬิกาแดด!":this.oak.guardian?"รากไม้เริ่มสั่น อีก 60 วินาที อสูรโพรงไม้บรรพกาลจะตื่นที่ตอไม้ยักษ์!":"หยดน้ำบนใบโอ๊กกำลังสั่น อีก 60 วินาที ราชันจะตื่นทางฝั่งกอบลิน!");
     const shares = [...m.damageBy].map(([playerId, damage]) => ({ playerId, damage }));
@@ -3371,7 +3387,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (ลูกทีม ก) กำลัง Dash: พุ่งแทนการเดินรอบนี้ (ทิศเดินที่กดค้างยังจำไว้ พุ่งจบแล้วเดินต่อ)
     // (G5.13) แทงเปิดทาง: เซิร์ฟเวอร์ขยับตัวเองแทนการเดินรอบนี้
     const duel=this.duels.get(rt);
-    const held=this.pinched(rt) || duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now;
+    const held=this.feetHeld(rt) || this.pinched(rt) || duel && Math.max(duel.rootUntil,duel.stunUntil)>this.now;
     const beforeX=p.x, beforeY=p.y;
     if(held){
       rt.thrust=null;
@@ -3380,11 +3396,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const dashed = held || this.stepThrust(rt) || rt.dash.step(this.cfg.collision, p, this.now);
     const gust=this.grovePush.get(rt);
     if(gust){
-      if(dashed || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId,this.now) || this.now-gust.start>350){
+      if(dashed || this.isGettingUp(p) || this.exits.isFrozen(rt.playerId,this.now) || this.now-gust.start>(gust.pulse?500:350)){
         this.grovePush.delete(rt);
       }else{
-        const t=Math.min(1,(this.now-gust.start)/(gust.fin?370:gust.ram?240:180));
-        const distance=gust.fin?88*t:gust.ram?86.4*t*(2-t):54*t;
+        const t=Math.min(1,(this.now-gust.start)/(gust.pulse||gust.fin?370:gust.ram?240:180));
+        const distance=gust.pulse?72*t:gust.fin?88*t:gust.ram?86.4*t*(2-t):54*t;
         // Stop at the first obstacle, even on a long server tick.
         while(gust.distance<distance){
           const step=Math.min(3,distance-gust.distance);
@@ -3816,7 +3832,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   /** ผลฮิตบนมอน · ฆ่า = ทุกคนที่ยังเห็นมอนตัวนั้น (มอนใกล้ตัวเปิด: อยู่ในมุมมอง · ปิด: ทุกคนมีมอนในสถานะ จึงได้ทุกคน) */
-  protected sendMonsterHit(rt: PlayerRuntime, m: MonsterBrain, hit: HitEvent): void {
+  protected sendMonsterHit(rt: PlayerRuntime, m: MonsterBrain, hit: HitEvent, _moveId?: string): void {
     const near = this.near;
     if (hit.killed && !near) {
       this.broadcast(S2C.hit, hit);
@@ -3842,18 +3858,33 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
    * - ทุบ (มีวงเตือน): โดนเฉพาะผู้เล่นที่ยังอยู่ในวงตอนนี้ (เดินออกทันแล้วไม่โดน · เกณฑ์ข้อ 8)
    * - ชน (ล็อกเป้า): โดนเฉพาะผู้เล่นที่มอนล็อกไว้ ถ้ายังอยู่ในระยะชน (ถอยออกทันแล้วไม่โดน)
    */
+  pullToMaw(sid:string, source:Point, amount:number){
+    const rt=this.runtimes.get(sid);
+    if(!rt||!this.isHittablePlayer(rt)||this.exits.isFrozen(rt.playerId,this.now))return;
+    const p=rt.state,d=distance(p,source);
+    if(d>250||d<54||!lineOfSight(this.cfg.sight,source,p))return;
+    for(let left=Math.min(amount,d-53);left>0;left-=3){
+      const step=Math.min(3,left),a=Math.atan2(source.y-p.y,source.x-p.x);
+      const x=p.x+step*Math.cos(a),y=p.y+step*Math.sin(a);
+      if(isBlocked(this.cfg.collision,x,y,PLAYER.bodyRadius))break;
+      p.x=x;p.y=y;
+    }
+  }
   resolveMonsterAttack(m: MonsterBrain, attack: PendingAttack) {
-    const beat = attack.move.beats[0];
+    const beat = attack.move.beats[attack.ringPass??0];
     if (!beat) return;
     if (attack.area) {
       const area = attack.area;
+      const other=attack.move.moveId==="glasswing.cross" && area.shape==="rect"?crossOther(area):undefined;
       for (const [sid, rt] of this.runtimes) {
         // Only active fighters can be hit in the two village field encounters.
-        if(m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
+        if(m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
           // (G6.152) คนที่รักษาเพื่อนที่สู้อยู่ก็เป็นผู้ร่วมสู้
           if(!(m instanceof OakBrain ? m.isFighter(rt.playerId) : m.damageBy.has(rt.playerId)) || !this.isHittablePlayer(rt))continue;
           const sweep=attack.bossSweep;
-          if(sweep?.hit.has(rt.playerId) || !isInArea(area,rt.state.x,rt.state.y,PLAYER.bodyRadius))continue;
+          if(sweep?.hit.has(rt.playerId))continue;
+          if(!isInArea(area,rt.state.x,rt.state.y,PLAYER.bodyRadius) &&
+            !(other && isInArea(other,rt.state.x,rt.state.y,PLAYER.bodyRadius)))continue;
           sweep?.hit.add(rt.playerId);
           const damage=m.def.typeId===BOAR_ID && attack.sweep?.pass===1?BOAR_COMBAT.afterburnDamage:beat.damage;
           this.hitPlayer(sid,rt,attack,damage,m.state,m.def.codexKey,m);
@@ -3867,7 +3898,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
-        if(m.def.codexKey?.startsWith("wr-") && area.shape==="rect"){
+        if(/^(wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
           const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
           const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
           const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
@@ -3931,12 +3962,19 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (ลูกทีม ก 13 ธ.ค.) ช่วงหลบของ Dash: ท่าพลาด ดาเมจ 0 ไม่ตัดการฟื้นเลือด ทุกคนเห็นว่าหลบ
     // (G4.28) สาย Novice หลบตามค่าหลบ (สุ่มเฉพาะตัวที่มีโอกาส) · คลาสทดลองเดิมและตัวเดิมเหมือนเดิมทุกอย่าง
     if(this.evades(rt,damage)){
-      const miss: HitEvent = { actionId: attack.actionId, hitIndex: attack.sweep?.pass ?? 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
+      const miss: HitEvent = { actionId: attack.actionId, hitIndex: attack.ringPass ?? attack.sweep?.pass ?? 0, targetId: sid, targetKind: "player", damage: 0, critical: false, hpAfter: p.hp, killed: false, dodged: true };
       this.sendPlayerHit(sid, rt, from, by, miss);
       return;
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
+    if(sourceKey==="mm-moon-lotus"||sourceKey==="tp-jaw"){
+      this.monsterRoot.set(rt,Math.max(this.monsterRoot.get(rt)??0,this.now+(sourceKey==="tp-jaw"?650:1200)));
+    }
+    if((sourceKey==="mm-moon-harp" && attack.ringPass===1)||sourceKey==="tp-coil"&&attack.flight){
+      const a=attack.angle??Math.atan2(p.y-from.y,p.x-from.x);
+      this.grovePush.set(rt,{start:this.now,x:Math.cos(a),y:Math.sin(a),distance:0,pulse:true});
+    }
     if(sourceKey==="bp-resin-spider")this.monsterSlow.set(rt,{until:this.now+2000,factor:.6});
     if(sourceKey==="bp-bell-tortoise"){
       this.pinchedUntil.set(rt,Math.max(this.pinchedUntil.get(rt)??0,this.now+760));
@@ -3971,7 +4009,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const killed = p.hp <= 0;
     const hit: HitEvent = {
       actionId: attack.actionId,
-      hitIndex: attack.sweep?.pass ?? 0,
+      hitIndex: attack.ringPass ?? attack.sweep?.pass ?? 0,
       targetId: sid,
       targetKind: "player",
       damage: dealt,
@@ -3981,6 +4019,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     };
     if (guarded || absorbed) hit.guarded = true;
     if (absorbed) hit.absorbed = absorbed;
+    // (G6.186) เท้าติดจากฮิตนี้หรือก่อนหน้า (ตรึงหรือหนีบ): บอกเวลาที่เดินได้อีก หน้าเกมจะได้ยืนรอ
+    const feetUntil = Math.max(this.monsterRoot?.get(rt) ?? 0, this.pinchedUntil?.get(rt) ?? 0); // ห้องย่อในเทสต์ไม่มีสองตัวนี้
+    if (!killed && feetUntil > this.now) hit.feetUntil = feetUntil;
     this.sendPlayerHit(sid, rt, from, by, hit);
     if (killed) {
       rt.banners.clear();

@@ -738,6 +738,16 @@ export class TownRoom extends Room<{ state: FieldState }> {
       duelOf: sid=>this.party?.duelOf(sid),
       opponent: sid=>this.runtimes.get(sid)?.bout,
       dummy: TOWN_DUMMY,
+      skillHit: (moveId, actionId) => {
+        const quest = getServices().mainQuest;
+        if (!quest) return;
+        rt.saves = rt.saves.catch(() => {}).then(async () => {
+          if (await quest.classPowerDummy(rt.playerId, moveId, actionId)) {
+            const client = this.clients.getById(rt.sessionId);
+            if (client) await sendMainQuest(client, rt.playerId);
+          }
+        }).catch(error => console.warn("class power dummy credit", error));
+      },
       layout: this.cfg.layout,
       collision: this.cfg.collision,
       random: this.rng,

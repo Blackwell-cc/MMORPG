@@ -136,7 +136,8 @@ try {
     const box = page.locator(".tboard:not([hidden])");
     await box.waitFor({ state: "visible" });
     await box.locator('[data-side="guild"]').click();
-    const last = box.locator('[data-card="together"]');
+    await box.getByRole("tab", { name: "รายสัปดาห์", exact: true }).click(); // (G11.122) five cards, the held one among them
+    const last = box.locator(".gq-row").last();
     await last.scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(out, `${tag}-board.png`) });

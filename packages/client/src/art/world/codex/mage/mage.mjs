@@ -1100,6 +1100,10 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   c.imageSmoothingQuality = "high";
   if (img.shadow) c.drawImage(img.shadow, -171, -34, 355, 69);
   const layers = img.outfit03;
+   if(layers?.stormRod){
+     const a=r.right;
+     r={...r,right:{...a,elbow:{...a.elbow,x:a.elbow.x-8},hand:{...a.hand,x:a.hand.x-19}}};
+   }
   const drawHand = layers?.hand ? layers.hand : glove;
   const leftHand = layers?.hand ? (c2, holding = true) => layers.hand(c2, "left", holding) : glove;
   const robe = !layers?.chest && kit.body === "robe";

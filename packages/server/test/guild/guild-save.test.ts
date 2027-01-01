@@ -174,7 +174,7 @@ test("G11.89 a guild from the single daily hunt keeps its level and EXP, only th
   const g = s.save.guilds,
     now = () => { const x = g.guild(id)!; return [x.level, x.exp, x.totalExp]; };
   assert.deepEqual(now(), [3, 250, 550]);
-  assert.deepEqual(g.quests(id, NOW)!.cards.filter(c => c.period === "daily").map((c) => [c.state, c.count]), [["offered", 0], ["offered", 0], ["offered", 0]]);
+  assert.deepEqual(g.quests(id, NOW)!.cards.filter(c => c.period === "daily").map((c) => [c.state, c.count]), Array(5).fill(["offered", 0]));
   const goal = take(g, a, "hunt", NOW).goal;
   assert.equal(goal, 2400);
   for (let i = 0; i < goal; i++) g.recordKill(a, kill(`k${i}`), NOW);

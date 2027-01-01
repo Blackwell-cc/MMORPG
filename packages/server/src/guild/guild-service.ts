@@ -5,6 +5,8 @@ import {
   GUILD_RESULT,
   GUILD_STATE,
   guildCapacity,
+  guildMayTake,
+  guildRoundOpen,
   type GuildNotice,
   type GuildProgress,
   type GuildResult,
@@ -40,7 +42,7 @@ interface Online extends SeatView {
 interface Told {
   store: GuildStore;
   version: number;
-  /** When its first invitation runs out. */
+  /** untilOf: when to look again although nothing changed in the guild. */
   until: number;
   closed: string;
   watching: boolean;
@@ -85,6 +87,7 @@ function online(): Map<string, Online> {
 class Round {
   readonly #guilds = new Map<string, Pick<GuildSnapshot, "guild" | "members" | "quests" | "capacity">>();
   readonly #help = new Map<string, GuildSnapshot["help"]>();
+  readonly #standings = new Map<string, GuildSnapshot["standing"]>();
   readonly #directories = new Map<string, GuildDirectory>();
   #ranking?: GuildSnapshot["ranking"];
   constructor(
@@ -96,10 +99,10 @@ class Round {
     const m = this.db.membership(s.playerId);
     return {
       selfId: s.playerId,
-      ...(m ? this.#guild(m.id) : { members: [] }),
-      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId), help: this.#helpOf(m.id) } : {}),
+      ...(m ? { ...this.#guild(m.id), quests: this.db.questsFor(s.playerId, this.#guild(m.id).quests) } : { members: [] }),
+      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId), help: this.#helpOf(m.id), standing: this.#standingOf(m.id) } : {}),
       invites: this.db.invites(s.playerId, this.now),
-      recruitment: this.db.recruitment.view(s.playerId, ranking, () => this.#directory(s)),
+      recruitment: { ...this.db.recruitment.view(s.playerId, ranking, () => this.#directory(s)), ...(!m && ranking && { selfLevel: s.level }) },
       ranking: ranking ? (this.#ranking ??= this.db.ranking()) : [],
     };
   }
@@ -117,6 +120,10 @@ class Round {
   #helpOf(id: string) {
     if (!this.#help.has(id)) this.#help.set(id, this.db.help(id, this.now));
     return this.#help.get(id);
+  }
+  #standingOf(id: string) {
+    if (!this.#standings.has(id)) this.#standings.set(id, this.db.standing(id));
+    return this.#standings.get(id);
   }
   #guild(id: string) {
     let block = this.#guilds.get(id);
@@ -152,6 +159,7 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
     quests: v.quests,
     help: v.help,
     rankPoints: v.ranking.map((g) => g.points),
+    standing: v.standing,
   };
 /**
  * The block without what guildProgress carries (quests, points and the numbers of our own guild).
@@ -160,13 +168,19 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
 const blockKey = (v: GuildSnapshot) =>
   JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking.map((g) => ({ ...g, points: 0 })), v.levelGiftClaimed, v.recruitment]);
 /** All a player with the window closed needs: guild chat on or off, the invitation count, and (G11.100) their own rank, which decides whether the menu on a player offers a guild invitation. */
-const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.members.find((m) => m.playerId === v.selfId)?.role, v.invites, v.recruitment?.pendingCount, v.recruitment?.outgoing]);
+const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, roleOf(v), v.invites, v.recruitment?.pendingCount, v.recruitment?.outgoing, unpicked(v)]);
+const roleOf = (v: GuildSnapshot) => v.members.find((m) => m.playerId === v.selfId)?.role;
+/** (G11.121) For those who choose the cards: which day and week it is, and whether anything was picked for them. */
+const unpicked = (v: GuildSnapshot) =>
+  v.quests && guildMayTake(roleOf(v)) && [v.quests.dailyEndsAt, v.quests.weeklyEndsAt, ...(["daily", "weekly"] as const).map((p) => guildRoundOpen(v.quests, p))];
+/** When this block is old by itself: an invitation runs out, or the day ends for those who choose the cards. */
+const untilOf = (v: GuildSnapshot) => Math.min(v.invites[0]?.expiresAt ?? Infinity, (guildMayTake(roleOf(v)) && v.quests?.dailyEndsAt) || Infinity);
 
 function sendBlock(s: Online, round: Round, watching: boolean, value = round.snapshot(s, watching)): void {
   told.set(seatKey(s), {
     store: round.db,
     version: round.db.version,
-    until: value.invites[0]?.expiresAt ?? Infinity,
+    until: untilOf(value),
     closed: closedKey(value),
     watching,
     block: watching ? blockKey(value) : "",
@@ -194,7 +208,7 @@ function pump(): void {
       continue;
     }
     last.version = db.version;
-    last.until = value.invites[0]?.expiresAt ?? Infinity;
+    last.until = untilOf(value);
     if (!watching) continue;
     const progress = progressOf(value),
       text = JSON.stringify(progress);
@@ -322,7 +336,7 @@ export function handleGuildAction(
         sendBlock(s, new Round(db, all, now), true);
         return;
       case "apply":
-        result = db.recruitment.apply(id, msg.guildId, msg.message, now);
+        result = db.recruitment.apply(id, msg.guildId, msg.message, now, s.level);
         break;
       case "withdrawApplication":
         result = db.recruitment.withdraw(id, msg.guildId);
@@ -381,7 +395,10 @@ export function handleGuildAction(
         result = db.leave(id);
         break;
       case "roles":
-        result = db.roles(id, msg.officerName, msg.memberName);
+        result = { ok: false, reason: "no-permission" }; // (G11.126) a page from before it
+        break;
+      case "profile":
+        result = db.profile(id, msg);
         break;
       case "emblem":
         result = db.emblem(id, msg.emblem);

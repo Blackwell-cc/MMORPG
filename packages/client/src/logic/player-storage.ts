@@ -21,6 +21,7 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
   auto: AUTO_KEY_PREFIX,
   newsRead: "upclass.newsRead",
   soldSeen: "upclass.soldSeen.",
+  guildQuestSeen: "upclass.guildQuestSeen.",
 };
 /** ค่าในเครื่องเป็นของบัญชีและตัวละครไหน และค่าไหนยังส่งไม่ถึงเซิร์ฟเวอร์ */
 export const OWNER_KEY = "upclass.settings.owner";
@@ -35,6 +36,7 @@ export const DEVICE_KEYS: Readonly<Record<string, string>> = {
   "upclass.camera.decodeScale": "ขนาดภาพที่ถอดของจอนี้",
   "upclass.touch.fold": "การพับแถบเล็กบนมือถือ",
   "upclass.partyHudCollapsed": "การพับกรอบปาร์ตี้",
+  "upclass.questNews.": "เควสใหม่ที่แจ้งแล้ว แยกตามตัวละคร (G10.90)",
   "upclass.bagNew.": "ของในกระเป๋าที่เห็นแล้ว แยกตามตัวละคร (G7.178)",
   "upclass.playerKey": "รหัสเครื่อง",
   "upclass.invite": "รหัสเชิญ",

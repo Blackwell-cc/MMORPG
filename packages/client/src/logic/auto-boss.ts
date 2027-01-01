@@ -28,6 +28,43 @@ export const BOSS_AWAY_ID = "boss-away";
 export const BOSS_STAND = { edge: BOSS_ARENA - 40, back: BOSS_ARENA - 120, dash: BOSS_ARENA - 150 } as const;
 export const BOSS_IN_ID = "boss-in";
 
+/** (G12.42) ล้มเพราะบอสตัวเดียวกันครบเท่านี้ AUTO เว้นบอสตัวนั้นนานเท่านี้ */
+export const BOSS_FALLS = 2;
+export const BOSS_SKIP_MS = 600_000;
+/** บอสตีโดนเราภายในเท่านี้ก่อนล้ม = ล้มเพราะบอส (มอนตัวเล็กปิดท้ายก็นับ) */
+const BOSS_BLAME_MS = 6000;
+
+/**
+ * (G12.42 หัวหน้าเลือก 1 ม.ค. 2027) AUTO ล้มเพราะบอสตัวเดิมซ้ำ: เลิกเริ่มตีบอสตัวนั้นชั่วคราว แล้วล่ามอนต่อ
+ * บอสตีเราก่อน = ยังสวนกลับ (auto-hunt.ts) · ผู้เล่นคลิกบอสเอง = ล้างและตีได้ทันที · บอสถูกปราบ = เริ่มนับใหม่
+ */
+export class BossFalls {
+  private readonly falls = new Map<string, number>();
+  private readonly until = new Map<string, number>();
+  private last: { typeId: string; at: number } | undefined;
+  /** บอสตัวนี้ตีโดนเรา */
+  hurt(typeId: string, now: number): void { this.last = { typeId, at: now }; }
+  /** AUTO ล้ม · คืนชนิดบอสเมื่อเพิ่งครบจำนวน (บอกผู้เล่นครั้งเดียว) */
+  fell(now: number): string | undefined {
+    const last = this.last;
+    this.last = undefined;
+    if (!last || now - last.at > BOSS_BLAME_MS || this.skips(last.typeId, now)) return undefined;
+    const n = (this.falls.get(last.typeId) ?? 0) + 1;
+    this.falls.set(last.typeId, n);
+    if (n < BOSS_FALLS) return undefined;
+    this.until.set(last.typeId, now + BOSS_SKIP_MS);
+    return last.typeId;
+  }
+  skips(typeId: string, now: number): boolean {
+    const until = this.until.get(typeId);
+    if (until === undefined) return false;
+    if (now < until) return true;
+    this.forgive(typeId);
+    return false;
+  }
+  forgive(typeId: string): false { this.falls.delete(typeId); this.until.delete(typeId); return false; }
+}
+
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 /** ลานของบอสตัวนี้: จุดที่ใกล้ตัวบอสที่สุด */
 export const bossHome = (b: Point & { typeId: string }): Point => [...(fieldBoss(b.typeId)?.homes ?? [])].sort((p, q) => dist(p, b) - dist(q, b))[0] ?? { x: b.x, y: b.y };

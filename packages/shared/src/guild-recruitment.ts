@@ -6,6 +6,9 @@ export const DEFAULT_GUILD_DIRECTORY: GuildDirectoryFilter = { query: "", page: 
 export interface GuildDirectoryEntry extends Pick<GuildIdentity, "id" | "name" | "description" | "emblem" | "color" | "level"> {
   members: number;
   capacity: number;
+  /** (G11.125) Whom the guild looks for, in the leader's words, and the lowest level that may apply (1 = anyone). */
+  joinNote: string;
+  minLevel: number;
 }
 export interface GuildDirectory {
   filter: GuildDirectoryFilter;
@@ -35,6 +38,11 @@ export interface GuildRecruitmentView {
   incoming?: GuildApplicant[];
   open?: boolean;
   pendingCount: number;
+  /** (G11.125) Leader and officers: what their guild asks of applicants. */
+  joinNote?: string;
+  minLevel?: number;
+  /** (G11.125) Without a guild: the level the server will check an application with. */
+  selfLevel?: number;
 }
 export type GuildRecruitmentAction =
   | { action: "browse"; filter: GuildDirectoryFilter }

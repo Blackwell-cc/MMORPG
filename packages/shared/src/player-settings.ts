@@ -155,6 +155,8 @@ export const PLAYER_SETTINGS = {
   auto: { scope: "character", clean: cleanAuto },
   newsRead: { scope: "account", clean: newsId },
   soldSeen: { scope: "character", clean: soldAt },
+  /** (G11.121) รอบเควสกิลด์ล่าสุดที่หัวหน้าหรือรองหัวหน้าเปิดดูแล้ว (เวลาเริ่มรอบ) */
+  guildQuestSeen: { scope: "character", clean: soldAt },
 } as const satisfies Record<string, SettingRule>;
 export type SettingName = keyof typeof PLAYER_SETTINGS;
 export const SETTING_NAMES = Object.keys(PLAYER_SETTINGS) as SettingName[];

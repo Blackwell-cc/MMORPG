@@ -56,7 +56,7 @@ export interface DashFrameSplit {
 }
 
 /** สิ่งที่ห้ามพุ่งตอนนี้ (ไม่ส่งคำขอ) */
-export type DashBlock = "unsupported" | "cooldown" | "transfer" | "down" | "disconnected" | "no-direction";
+export type DashBlock = "unsupported" | "cooldown" | "transfer" | "down" | "disconnected" | "no-direction" | "held";
 
 /** เลือกทิศพุ่ง: ทิศที่กำลังเดิน (ปุ่มหรือคลิก) ถ้ายืนนิ่งใช้ทิศที่หัน · คืนทิศยาว 1 */
 export function dashDirection(moving: Vec2, facing: number): Vec2 {

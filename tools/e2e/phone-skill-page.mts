@@ -1,8 +1,8 @@
-// (G15.74 G15.75 แชมป์ ทีม G 1 ม.ค. 2027) หน้าสกิลบนมือถือทุกอาชีพ เล่นจริงใน Chrome บนเซฟทิ้ง
+// (G15.74 G15.75 G15.77 แชมป์ ทีม G 1 ม.ค. 2027) หน้าสกิลบนมือถือทุกอาชีพ เล่นจริงใน Chrome บนเซฟทิ้ง
 //   (packages/client) node ../../node_modules/vite/bin/vite.js --port 5174 --strictPort --host 127.0.0.1
-//   node --import tsx tools/e2e/phone-skill-page.mts --client http://127.0.0.1:5174 --out <โฟลเดอร์> [--wait] [--jobs novice,cleric] [--look] [--desktop <report.json ก่อนแก้>]
+//   node --import tsx tools/e2e/phone-skill-page.mts --client http://127.0.0.1:5174 --out <โฟลเดอร์> [--wait] [--jobs novice,cleric] [--look] [--desktop <report.json ก่อนแก้> --same 1366x768,844x390]
 // เปิดจากปุ่มเมนูด้วยการแตะ กดทุกสกิลในผัง แล้ววัดว่าตัวเลขเทียบระดับเห็นครบเหนือปุ่มโดยไม่เลื่อน ป้ายชนิดอยู่ในกรอบ ปิดแล้วเมนูไม่ค้าง
-// --look = เก็บภาพและค่าอย่างเดียว ไม่ตัดสิน · --desktop = ตำแหน่งทุกชิ้นบนจอคอมต้องเท่ารายงานเดิม
+// --look = เก็บภาพและค่าอย่างเดียว ไม่ตัดสิน · --desktop = ตำแหน่งทุกชิ้นบนจอใน --same (ปกติจอคอม) ต้องเท่ารายงานเดิม
 // เบราว์เซอร์ทีละหน้าต่างผ่านล็อก D:/upclass-tmp/browser.lock · เงียบเสมอ
 import strict from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -142,15 +142,19 @@ const measure = (i: number) => js(`(async () => {
   const d = f.querySelector(".skw-detail"); d.scrollTop = 0; const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v * 2) / 2); };
   const kids = [...d.children].filter(seen), D = r(d), floor = Math.min(D[3], ...[...d.querySelectorAll(":scope>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm)")].filter(seen).map((e) => r(e)[1]));
   const values = [...d.querySelectorAll(".skw-levels :is(.skw-value,.mage-compare)")].filter(seen), tag = d.querySelector(":scope>.skw-tag"), lv = d.querySelector(":scope>.skw-detail-lv"), T = tag && seen(tag) ? r(tag) : null, L = r(lv);
+  const words = (e) => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); };
+  const cut = [...d.querySelectorAll(":scope>:is(.skw-up,.skw-reset,.skw-confirm)")].filter(seen).filter((e) => { const b = e.getBoundingClientRect(), t = words(e.querySelector(".skw-up-main") ?? e); return t.width && (t.left < b.left || t.right > b.right || t.top < b.top || t.bottom > b.bottom); }).map((e) => e.textContent);
   const hit = (a, b) => a && b && a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
-  return { skill: n.dataset.skill, lv: lv.textContent, tag: tag?.textContent, tagIn: !T || (T[0] >= D[0] && T[2] <= D[2] && !hit(T, L)), under: values.map((v) => Math.round(r(v)[3] - floor)), value: values.map((v) => v.textContent).join(" | "),
+  return { skill: n.dataset.skill, lv: lv.textContent, tag: tag?.textContent, tagIn: !T || (T[0] >= D[0] && T[2] <= D[2] && !hit(T, L)), cut, under: values.map((v) => Math.round(Math.max(r(v)[3], words(v).bottom + 6) - floor)), value: values.map((v) => v.textContent).join(" | "),
     wide: d.scrollWidth - d.clientWidth, over: kids.filter((a) => !/skw-(minus|up|reset|confirm|tip)/.test(a.className)).flatMap((a, k, all) => all.slice(k + 1).filter((b) => hit(r(a), r(b))).map((b) => a.className + " x " + b.className)),
     parts: kids.map((e) => [e.className.replace(/ *(d2-abs|d2-\\w+)/g, ""), ...r(e)]) };
 })()`);
 
 const rows: any[] = [], problems: string[] = [];
 const need = (ok: boolean, what: string) => { if (!ok) problems.push(`${label} ${what}`); };
-const desk = opt("desktop", "") ? JSON.parse(fs.readFileSync(opt("desktop", ""), "utf8")).rows.filter((r: any) => r.page.endsWith("1366x768")) : [];
+/** หน้าที่ต้องเท่ารายงานก่อนหน้าทุกชิ้น */
+const SAME = opt("same", "1366x768").split(",");
+const desk = opt("desktop", "") ? JSON.parse(fs.readFileSync(opt("desktop", ""), "utf8")).rows.filter((r: any) => SAME.some((s) => r.page.endsWith(s))) : [];
 async function play(first: boolean, pick: string) {
   await openPage();
   if (first) {
@@ -167,15 +171,21 @@ async function play(first: boolean, pick: string) {
       need(m.tagIn, `${m.skill} ป้ายชนิดพ้นกรอบหรือทับระดับ`);
       need(m.wide <= 1, `${m.skill} ล้นข้าง ${m.wide}`);
       need(m.over.length === 0, `${m.skill} ทับกัน ${m.over}`);
-      if (W > H) need(m.under.every((v: number) => v <= 0), `${m.skill} ตัวเลขอยู่ใต้ปุ่ม ${m.under}`);
+      need(m.under.every((v: number) => v <= 0), `${m.skill} ตัวเลขอยู่ใต้ปุ่ม ${m.under}`);
+      need(m.cut.length === 0, `${m.skill} คำบนปุ่มถูกตัด ${m.cut}`);
     }
     if (!shotDone && pick.split("|").includes(m.skill)) { shotDone = true; await sleep(300); await shot("1-page"); }
   }
   const worst = all.reduce((a, b, i) => (Math.max(-999, ...b.under) > Math.max(-999, ...all[a].under) ? i : a), 0);
-  if (TOUCH && W > H) { await measure(worst); await sleep(200); await shot("2-worst"); }
+  if (TOUCH) {
+    await measure(worst); await sleep(200); await shot("2-worst");
+    // วางแต้มไว้แต่ยังไม่ยืนยัน: คำบนปุ่มยาวที่สุด
+    const at = all.findIndex((m) => pick.split("|").includes(m.skill));
+    await measure(at); if (await box(`${PAGE} .skw-up:not([disabled])`)) { await click("วางแต้ม", `${PAGE} .skw-up:not([disabled])`); await sleep(300); const m = await measure(at); need(m.cut.length === 0, `มีแผน คำบนปุ่มถูกตัด ${m.cut}`); need(m.under.every((v: number) => v <= 0), `มีแผน ตัวเลขอยู่ใต้ปุ่ม ${m.under}`); await shot("4-plan"); await click("ล้างแผน", `${PAGE} .skw-detail .skw-reset:not([disabled])`); await sleep(300); }
+  }
   rows.push({ page: label, skills: all });
   const before = desk.find((r: any) => r.page === label);
-  if (before) for (const s of all) { const old = before.skills.find((o: any) => o.skill === s.skill); need(!!old && JSON.stringify(old.parts) === JSON.stringify(s.parts), `${s.skill} หน้าคอมเปลี่ยนจากเดิม`); }
+  if (before) for (const s of all) { const old = before.skills.find((o: any) => o.skill === s.skill); need(!!old && JSON.stringify(old.parts) === JSON.stringify(s.parts), `${s.skill} หน้าที่ต้องเท่าเดิมเปลี่ยนไป`); }
   await click("ปุ่มปิด", `${PAGE} .d2-close`); await sleep(500);
   need(!(await shown(PAGE)), "หน้าสกิลไม่ปิด");
   if (TOUCH) { const open = await js("document.querySelector('.tch-menu').getAttribute('aria-expanded')"); need(open === "false" && !(await shown('[data-menu="skills"]')), "ปิดหน้าสกิลแล้วเมนูยังค้าง"); await shot("3-closed"); }

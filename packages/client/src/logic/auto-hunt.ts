@@ -338,6 +338,8 @@ type PlanInput = {
   defend?: boolean | undefined;
   /** (G12.35) กำลังจะหยุด: ไม่ตีบอสแม้ติ๊กไว้ (เดินออกจากลานก่อน logic/auto-boss.ts) */
   skipBoss?: boolean | undefined;
+  /** (G12.42) บอสที่ AUTO เว้นอยู่เพราะเพิ่งทำเราล้มซ้ำ: ไม่เริ่มตีเอง ตัวที่ตีเราก่อนยังสวนกลับ */
+  spare?: ((typeId: string) => boolean) | undefined;
   /** (G12.35) กลางลานของบอสตัวนี้: สู้จากในลานเท่านั้น (BOSS_STAND) */
   arena?: ((m: Mob) => Point) | undefined;
   /** (G12.35) ลานบอสที่กำลังเลี่ยง: ไม่เลือกมอน ของ หรือจุดเกิดในนั้น · ตัวที่ตีเราและเอื้อมถึงจากที่ยืนยังตีได้ */
@@ -417,7 +419,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
   const inReach = (m: Mob) => ((config.basic && range(m) <= limitOf(m)) || !!skillFor(m)) && clear(m);
   // (G12.35) บอสทุ่ง: ตีเมื่อติ๊กไว้ แม้มีคนอื่นสู้อยู่ (บอสเป็นของทุกคน "ไม่แย่งมอน" ไม่นับ) · ไม่ติ๊ก = เดินออกจากลาน เว้นแต่ยืนอยู่กับที่ซึ่งเดินไม่ได้ จึงตีกลับ
   const boss = (m: Mob) => isFieldBoss(m.typeId);
-  const bossOk = (m: Mob) => !boss(m) || (!input.skipBoss && (config.targets.includes(m.typeId) || (config.hold && threat(m))));
+  const bossOk = (m: Mob) => !boss(m) || (!input.skipBoss && (!input.spare?.(m.typeId) || threat(m)) && (config.targets.includes(m.typeId) || (config.hold && threat(m))));
   const candidates = input.mobs.filter(m => m.hp > 0 && !avoid(m.id) && (!config.hold || inReach(m)) && (!off(m) || (threat(m) && inReach(m))) && bossOk(m) &&
     (threat(m) || (input.defend ? m.id === focus && wounded(m) && distance(me,m) <= THREAT_REACH : (inside(m) || finishing(m)) && config.targets.includes(m.typeId) && (!config.fair || boss(m) || m.id === focus || !wounded(m) || !(input.contested?.(m) ?? true)))));
   const hitting = candidates.filter(threat).sort(nearest);

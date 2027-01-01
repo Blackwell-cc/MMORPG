@@ -266,6 +266,22 @@
   display: flex;
   gap: 4px;
 }
+.gqv-emblem-pick {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.gqv-extra .gqv-wear {
+  min-height: 28px;
+  padding: 2px 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gqv-emblem-worn {
+  font-size: 12px;
+  font-weight: 700;
+  color: #347534;
+}
 .gqv-emblem-btn,
 .gqv-gift {
   display: grid;
@@ -304,6 +320,25 @@
   text-align: center;
   margin: 12px;
   font-size: 14px;
+}
+/* (G11.121) Nothing picked for this day or week. */
+.gqv-none {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: auto;
+  padding: 16px 10px;
+  text-align: center;
+  color: #635135;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.gqv-none strong {
+  font-size: 18px;
+  color: #193e31;
+}
+.gqv-none button {
+  margin-top: 4px;
 }
 @media (max-width: 600px) {
   .gqv-tabs button {
