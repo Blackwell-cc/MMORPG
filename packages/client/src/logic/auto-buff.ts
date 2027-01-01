@@ -8,6 +8,7 @@ import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import { DAGGERS } from "@upclass/shared/data/assassin.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { radius as CLERIC_RADIUS } from "@upclass/shared/data/cleric-plan.ts";
+import { PARTY_BUFF_REACH } from "@upclass/shared/data/party.ts";
 import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { skillDef } from "./auto-hunt.ts";
 
@@ -23,7 +24,7 @@ const VALOR = "warrior.valor";
 /** (G5.128) โล่และวิหารของ Cleric (rooms/cleric-light.ts) · auto-buff.test.ts ตรวจว่าตรงกับเซิร์ฟเวอร์ */
 export const CLERIC_BUFF_MS: Readonly<Record<string, number>> = { "cleric.shield": 8000, "cleric.temple": 6000 };
 /** (G5.128) พรแห่งวารีรับเพื่อนไกลได้เท่านี้ (เซิร์ฟเวอร์ recipient) */
-export const BLESSING_REACH = 500;
+export const BLESSING_REACH = PARTY_BUFF_REACH;
 const BLESSING = "cleric.blessing";
 const TIDE = "cleric.tide";
 const TEMPLE = "cleric.temple";

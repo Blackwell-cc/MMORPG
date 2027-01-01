@@ -72,12 +72,13 @@ export const NEXT_ABOUT = {
   level: `ล่ามอนในทุ่งใบอ่อนให้ถึง Lv ${CLASS_CHOICE_LEVEL} แล้วไปหาครูนาเดียที่ลานฝึกเพื่อเลือกอาชีพแรก`,
   choose: CLASS_PATH_ABOUT,
   farm: (map: string, min: number, max: number) => `ไปล่ามอนที่${map} (Lv ${min}–${max}) เหมาะกับเลเวลตอนนี้ เก็บ EXP ให้เก่งขึ้น`,
+  story: (map: string, title: string, level: number) => `ล่ามอนที่${map} หรือทำเควสแมพในสมุดเควส ถึง Lv ${level} แล้วรับเควสหลัก "${title}" ได้ที่หน้ากิลด์`,
   near: "ล่ามอนที่เลเวลใกล้ตัว เก็บ EXP ให้เก่งขึ้น",
 } as const;
 
 /** เป้าถัดไปหลังเควสหลักตอนสุดท้าย */
-export function nextGoal(input: { novice: boolean; level: number; mapName: (mapId: string) => string; open?: (mapId: string) => boolean }): NextGoal {
-  const { novice, level, mapName } = input;
+export function nextGoal(input: { novice: boolean; level: number; mapName: (mapId: string) => string; open?: (mapId: string) => boolean; story?: { title: string; level: number } }): NextGoal {
+  const { novice, level, mapName, story } = input;
   if (novice && level < CLASS_CHOICE_LEVEL) {
     const result: NextGoal = { line: line("novice-level", `ล่ามอนในทุ่งให้ถึง Lv ${CLASS_CHOICE_LEVEL}`, level, CLASS_CHOICE_LEVEL, NEXT_ABOUT.level,
       [{ label: "Lv", progress: level, goal: CLASS_CHOICE_LEVEL, done: false, now: true }]) };
@@ -88,8 +89,12 @@ export function nextGoal(input: { novice: boolean; level: number; mapName: (mapI
   if (novice) return { line: line("choose-class", "ไปคุยกับครูนาเดียที่ลานฝึกในเมือง", 0, 1, NEXT_ABOUT.choose, [{ label: "เลือกอาชีพ", done: false, now: true }]), openCharacter: true };
   const map = farmFor(level, input.open);
   if (!map) return { line: line("farm", "ล่ามอนที่เลเวลใกล้ตัวเพื่อเก็บเลเวล", 0, 1, NEXT_ABOUT.near) };
+  const place = mapName(map.mapId);
+  // (G10.86) เควสหลักตอนต่อไปรอเลเวล: บอกเลเวลกับชื่อตอน แล้วพาไปแมพที่เหมาะ
+  const wait = story && level < story.level ? story : undefined;
   return {
-    line: line("farm:" + map.mapId, `ไปล่าที่${mapName(map.mapId)} (มอน Lv ${map.min}–${map.max})`, 0, 1, NEXT_ABOUT.farm(mapName(map.mapId), map.min, map.max)),
+    line: wait ? line("story-level", `ล่ามอนให้ถึง Lv ${wait.level} แล้วรับเควสหลักต่อ`, level, wait.level, NEXT_ABOUT.story(place, wait.title, wait.level),
+      [{ label: "Lv", progress: level, goal: wait.level, done: false, now: true }]) : line("farm:" + map.mapId, `ไปล่าที่${mapName(map.mapId)} (มอน Lv ${map.min}–${map.max})`, 0, 1, NEXT_ABOUT.farm(mapName(map.mapId), map.min, map.max)),
     target: (map.mapId === FIRST_MAP.id ? meadowTarget(level) : undefined) ?? { id: "next:" + map.mapId, mapId: map.mapId, ...spawnOf(map.mapId), label: mapName(map.mapId) },
   };
 }

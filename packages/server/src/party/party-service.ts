@@ -22,7 +22,7 @@ import {
   type PartyRulesView,
   type PartyView,
 } from "@upclass/shared";
-import { isPartyExpMode, isPartyLootMode, PARTY } from "@upclass/shared/data/party.ts";
+import { isPartyExpMode, isPartyLootMode, PARTY, partyBonus, type PartyBonus } from "@upclass/shared/data/party.ts";
 import type { KillParty, PartyOf } from "@upclass/shared/rules/party.ts";
 import type { PartyStore } from "./party-store.ts";
 
@@ -287,7 +287,7 @@ export class PartyService {
    * ข้อมูลปาร์ตี้ตอนมอนตาย (shared/rules/party.ts) · eligible(playerId) = ห้องยืนยันว่าคนนี้อยู่ห้องและเชื่อมต่ออยู่
    * สมาชิกที่มีสิทธิ์เรียงตามลำดับเข้า · คิวแบ่งของเลื่อนจริง (เก็บกับปาร์ตี้)
    */
-  killPartyOf(eligible: (playerId: string) => boolean): PartyOf {
+  killPartyOf(eligible: (playerId: string) => boolean, levelOf?: (playerId: string) => number | undefined): PartyOf {
     const cache = new Map<string, KillParty | undefined>();
     return (playerId) => {
       const partyId = this.#memberOf.get(playerId);
@@ -303,11 +303,21 @@ export class PartyService {
         exp: party.rules.exp,
         loot: party.rules.loot,
         eligible: ids,
+        ...(levelOf && { levelOf }),
         turn: (among, key) => this.#turn(party, among, key),
       };
       cache.set(partyId, info);
       return info;
     };
+  }
+
+  /** (G11.118) บัฟตามจำนวนสมาชิกที่ออนไลน์ตอนนี้ · ไม่มีปาร์ตี้ = ไม่มีบัฟ */
+  bonusOf(playerId: string): PartyBonus {
+    const partyId = this.#memberOf.get(playerId);
+    const party = partyId ? this.#parties.get(partyId) : undefined;
+    if (!party) return partyBonus(0);
+    const now = this.#now();
+    return partyBonus([...party.members.values()].filter((m) => this.#online(m, now)).length);
   }
 
   // ---------- คำขอจากผู้เล่น ----------

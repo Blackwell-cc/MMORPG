@@ -969,9 +969,10 @@ export class ArtHud implements HudView {
     this.buffStatus(this.stepStatus,"ก้าววายุ",rank,activeMs,STEP_DURATION,"เดินและโจมตีเร็วขึ้น "+stepPercent(rank)+"%");
   }
 
-  setWingStatus(rank:number, activeMs:number) {
+  /** bow = ตัวเราเป็น Archer · (G5.209) อาชีพอื่นได้ความเร็วเดินจากเพื่อนในปาร์ตี้ */
+  setWingStatus(rank:number, activeMs:number, bow = true) {
     this.buffStatus(this.wingStatus, WING.name, rank, activeMs, WING_TIME.durationMs,
-      "ระยะยิงและความเร็วเดิน +" + wingPercent(rank) + "%");
+      (bow ? "ระยะยิงและ" : "") + "ความเร็วเดิน +" + wingPercent(rank) + "%");
   }
 
   setBurstStatus(rank:number, activeMs:number) {
@@ -1304,6 +1305,7 @@ export class ArtHud implements HudView {
     this.skillWindow.setActions(actions);
   }
 
+  setFashion(settings: import("@upclass/shared/fashion.ts").FashionSettings): void { this.v88.setFashion(settings); }
   setEquipped(lines: EquippedLine[]): void {
     this.v88.setEquipped(lines);
   }

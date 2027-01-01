@@ -325,9 +325,9 @@ export interface BuyCartMessage {
 // กันซ้ำ: requestId ที่สำเร็จแล้วตอบผลเดิม ไม่สวม/ถอดซ้ำ แม้หลังปิดเปิดเซิร์ฟเวอร์ (equip และ unequip ใช้ชุด requestId เดียวกัน)
 
 /** ช่องสวม (ชุดนี้ 5 ช่อง ตรงกับรหัสช่องในหน้าต่างตัวละคร V88 · ช่องประดับยังไม่มีของ) */
-export type EquipSlot = "head" | "right-hand" | "left-hand" | "body" | "legs" | "accessory-1";
+export type EquipSlot = "head" | "right-hand" | "left-hand" | "body" | "legs" | "accessory-1" | "fashion-head" | "fashion-body" | "fashion-cape" | "fashion-accessory";
 
-export const EQUIP_SLOTS: readonly EquipSlot[] = ["head", "right-hand", "left-hand", "body", "legs", "accessory-1"];
+export const EQUIP_SLOTS: readonly EquipSlot[] = ["head", "right-hand", "left-hand", "body", "legs", "accessory-1", "fashion-head", "fashion-body", "fashion-cape", "fashion-accessory"];
 
 /** ช่องนี้เป็นช่องสวมไหม (ใช้ตรวจข้อความที่ส่งมา) */
 export function isEquipSlot(value: unknown): value is EquipSlot {

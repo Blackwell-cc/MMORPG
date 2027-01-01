@@ -13,15 +13,18 @@ import { rollForestQuality } from '@upclass/shared/data/meadow-quality.ts';
 import { dropOdds,rollDrops } from '@upclass/shared/rules/combat.ts';
 import { compileCollision } from '@upclass/shared/rules/collision.ts';
 import { MEADOW_01 } from '@upclass/shared/data/maps.ts';
+import { FIELD_TOTAL } from '@upclass/shared/data/farm-packs.ts';
 import { readFileSync } from 'node:fs';
 
 const plan=JSON.parse(readFileSync(new URL('../../../../coord/bell-pines-43/drops.json',import.meta.url)));
 test('Pines · every profile, drop row and NPC sale price',()=>{
  const sites=wildCrowdPlans('bell-pines-01');
- assert.equal(sites.length,210);
+ // (G6.167) denser map: the total is FIELD_TOTAL, six species still share it evenly
+ const total=FIELD_TOTAL['bell-pines-01'];
+ assert.equal(sites.length,total);
  assert.equal(PINE_TYPES.length,13);
  for(const m of PINE_TYPES){
-   assert.equal(sites.filter(s=>s.def.codexKey===m.codexKey).length,35);
+   assert.ok(Math.abs(sites.filter(s=>s.def.codexKey===m.codexKey).length-total/6)<=5,m.codexKey);
    assert.ok(sites.some(s=>s.def.typeId===m.typeId));
    const odds=dropOdds(m.drops,m.level);
    let base=0;

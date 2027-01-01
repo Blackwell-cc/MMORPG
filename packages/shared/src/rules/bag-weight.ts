@@ -2,6 +2,7 @@
 // WT เป็นจำนวนเต็ม ไม่แปลงเป็นกิโลกรัม (docs/design/05-plan.md หัวข้อ "กระเป๋านับน้ำหนัก") · นับเฉพาะของในกระเป๋า ไม่นับของที่สวมและเงิน
 // (G7.157 เจ้าของสั่ง 31 ธ.ค. 2026) ของดรอปหนักตามเนื้อและขนาดมอน (material-weight.ts) · ยาขวดเล็ก 2 กลาง 4 ใหญ่ 6 หยาดรุ่งอรุณ 8 · การ์ดและคัมภีร์ 1 · อุปกรณ์ตามขนาดชนิด
 // เกินความจุ: เก็บ ซื้อ และถอนจากคลังเพิ่มไม่ได้ · ของที่มีอยู่ไม่หาย รางวัลเควส ชุดอาชีพ และของแจกได้เสมอ
+import { withPack } from "../boosts.ts";
 import { equipmentOf } from "../data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "../data/items.ts";
 import { MONSTER_TYPES } from "../data/slime.ts";
@@ -16,6 +17,14 @@ export const BAG_WEIGHT = { base: 5000, perStr: 50, autoStopShare: 0.9 } as cons
 /** น้ำหนักที่แบกได้ (WT) · str = STR รวมที่ผู้เล่นเห็นในหน้าสเตตัส (รวมอุปกรณ์) */
 export function bagCapacity(str: number): number {
   return BAG_WEIGHT.base + BAG_WEIGHT.perStr * (Number.isFinite(str) ? Math.max(0, Math.floor(str)) : 0);
+}
+
+/**
+ * (G11.118) ความจุหลังรวมบัฟ: เป้ขนนก (Codex boosts.ts) แล้วบวกบัฟปาร์ตี้เป็นเปอร์เซ็นต์ของความจุเดิม
+ * เซิร์ฟเวอร์และหน้าจอใช้ฟังก์ชันเดียวกัน ตัวเลขจึงตรงกันเสมอ
+ */
+export function boostedCapacity(capacity: number, pack: boolean, partyPct = 0): number {
+  return (pack ? withPack(capacity) : capacity) + Math.floor((capacity * partyPct) / 100);
 }
 
 /** AUTO หยุดเมื่อน้ำหนักถึงเท่านี้ (90%) */
@@ -48,6 +57,7 @@ function sourceLevel(itemTypeId: string): number {
 /** อุปกรณ์: ฐานตามขนาดของชนิด + ส่วนเพิ่มต่อเลเวลที่ต้องใช้ */
 const GEAR: Readonly<Record<string, readonly [base: number, perLevel: number]>> = {
   "accessory-1": [3, 0],
+  "fashion-head":[8,0], "fashion-body":[15,0], "fashion-cape":[8,0], "fashion-accessory":[1,0],
   head: [20, 1], body: [50, 1], legs: [30, 1],
   sword: [40, 1], shield: [60, 2], staff: [35, 1], spellbook: [20, 1], bow: [30, 1], quiver: [15, 1], dagger: [20, 1], offDagger: [20, 1],
 };
