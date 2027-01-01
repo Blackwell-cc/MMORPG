@@ -55,7 +55,7 @@ test("G10.89 five classes: learn via room, real dummy skill hits, twenty eligibl
     await quest.kill(id,{key:"wrong-level",typeId:"goblin.rookie",level:11,mapId:"meadow-01"});
     await quest.kill(id,{key:"wrong-type",typeId:"slime.leaf",level:10,mapId:"meadow-01"});
     assert.equal((await quest.view(id)).objective?.progress,0);
-    // One character retains progress already recorded by the earlier ten-goblin preview.
+    // One character retains progress already recorded by the earlier ten-goblin release.
     if(job==="warrior")for(let i=0;i<10;i++)await services.save.advanceQuest({playerId:id,questId:CLASS_POWER_ID+".hunt",goal:10,eventId:`${job}-hunt-${i}`});
     for(let i=0;i<20;i++){const event={key:`${job}-hunt-${i}`,typeId:"goblin.rookie",level:10,mapId:"meadow-01"};await quest.kill(id,event);await quest.kill(id,event);if(i===9){const mid=await quest.view(id);assert.equal(mid.status,"active");assert.equal(mid.objective?.progress,10);}}
     assert.equal((await quest.view(id)).status,"ready");
@@ -71,6 +71,22 @@ test("G10.89 five classes: learn via room, real dummy skill hits, twenty eligibl
    } finally {sdk.reconnection.enabled=false;await sdk.leave(true).catch(()=>{});}
   });
  }
+});
+test("G10.93 completed ten-goblin release saves remain completed without another payout",async t=>{
+ const services=tempSaves(t).open(),id=(await services.save.loadOrCreatePlayer("power-completed-old","PowerCompleted")).playerId;
+ await services.save.applyKillReward({playerId:id,rewardId:"level",expGained:EXP_TO_NEXT.slice(0,10).reduce((a,b)=>a+b,0),newLevel:10,newExp:0});
+ assert.equal((await services.save.changeFirstClass!({playerId:id,jobId:"warrior",level:10})).ok,true);
+ for(const key of ["learn","dummy"])await services.save.advanceQuest({playerId:id,questId:CLASS_POWER_ID+"."+key,goal:1,eventId:key});
+ for(let i=0;i<10;i++)await services.save.advanceQuest({playerId:id,questId:CLASS_POWER_ID+".hunt",goal:10,eventId:"old-"+i});
+ for(const eventId of ["accept","submit"])await services.save.advanceQuest({playerId:id,questId:CLASS_POWER_ID,goal:2,eventId});
+ const quest=services.mainQuest!,bag=await services.save.getInventory(id),xp=await services.tutorial.progress(id);
+ assert.ok((await quest.view(id)).completedQuestIds?.includes(CLASS_POWER_ID));
+ for(let i=0;i<10;i++)await quest.kill(id,{key:"new-"+i,typeId:"goblin.rookie",level:10,mapId:"meadow-01"});
+ const result=await quest.act(id,{questId:CLASS_POWER_ID,action:"submit",requestId:"after-update"},"town-01",trainer);
+ assert.equal(result.ok,true);assert.equal(result.repeated,true);
+ const rows=await services.save.getQuests(id);const hunt=rows.find(r=>r.questId===CLASS_POWER_ID+".hunt");
+ assert.equal(hunt?.progress,10);assert.equal(hunt?.goal,10);
+ assert.deepEqual(await services.save.getInventory(id),bag);assert.deepEqual(await services.tutorial.progress(id),xp);
 });
 import {makeRoom,watch,sendAndWait,newRequestId} from "../rooms/helpers.ts";
 import {resetFieldRoomConfig} from "../../src/rooms/config.ts";
