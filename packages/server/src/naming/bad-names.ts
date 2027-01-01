@@ -306,6 +306,8 @@ export function badCores(name: string, taught: Taught = {}): BadCore[] {
     else if (piece !== "" && lettersEnough(piece)) add(false, ...(END.exec(piece)?.slice(0, 1) ?? []));
   }
   for (const run of latinInThai(raw)) if (wordHit(run) || MIXED.test(run)) add(true, run);
+  // "Shitman" "Shitx": ต้นคำเดียวกันตามด้วยพยัญชนะ · ชื่อญี่ปุ่นตามด้วยสระหรือ su ("Shitara" "Shitsuki")
+  for (const piece of pieces(raw, plain)) if (/^shit(?![aeiou]|su|$)|^shity$/u.test(piece)) add(true, "shit");
   for (const piece of pieces(raw, accented)) if (ACCENT_WORD.test(piece)) add(false, piece);
   if (WHOLE.test(whole)) add(false, whole);
   return out;
