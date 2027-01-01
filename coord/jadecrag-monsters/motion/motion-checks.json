@@ -1,0 +1,109 @@
+{
+  "visual": {
+    "fragments": [
+      8,
+      0,
+      4,
+      0,
+      0,
+      6
+    ],
+    "measures": [
+      {
+        "width": 72,
+        "height": 75,
+        "ratio": 0.6
+      },
+      {
+        "width": 150,
+        "height": 106,
+        "ratio": 0.85
+      },
+      {
+        "width": 145,
+        "height": 125,
+        "ratio": 1
+      },
+      {
+        "width": 96,
+        "height": 144,
+        "ratio": 1.15
+      },
+      {
+        "width": 184,
+        "height": 181,
+        "ratio": 1.45
+      },
+      {
+        "width": 218,
+        "height": 194,
+        "ratio": 1.55
+      }
+    ]
+  },
+  "species": [
+    {
+      "name": "เศษศิลาเขี้ยวทมิฬ",
+      "contacts": [
+        540
+      ],
+      "cycle": 2700,
+      "breakMs": 614
+    },
+    {
+      "name": "รากมารฉีกผา",
+      "contacts": [
+        700
+      ],
+      "cycle": 3250,
+      "breakMs": 606
+    },
+    {
+      "name": "เนตรผนึกบรรพกาล",
+      "contacts": [
+        850
+      ],
+      "cycle": 3550,
+      "breakMs": 598
+    },
+    {
+      "name": "อสูรวังวนหยก",
+      "contacts": [
+        700,
+        1350
+      ],
+      "cycle": 3750,
+      "breakMs": 590
+    },
+    {
+      "name": "เพชฌฆาตศิลาหยก",
+      "contacts": [
+        930
+      ],
+      "cycle": 4050,
+      "breakMs": 574
+    },
+    {
+      "name": "มฤตยูรอยแยกหยก",
+      "contacts": [
+        800,
+        1500
+      ],
+      "cycle": 4400,
+      "breakMs": 558
+    }
+  ],
+  "poses": 1270,
+  "triangles": 1463040,
+  "minPositiveTriangleArea": 0.0005924027736624062,
+  "video": {
+    "width": 1800,
+    "height": 830,
+    "fps": 24,
+    "frameCount": 291,
+    "durationMs": 12125
+  },
+  "bytes": 6318434,
+  "errors": [],
+  "scope": "offline preview; visual action only; no runtime spawn, damage or game save changes"
+}
