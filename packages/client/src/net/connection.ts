@@ -92,6 +92,7 @@ const PARTY_MESSAGE: Record<PartyAction, string> = {
   lead: C2S.partyLead,
   follow: C2S.partyFollow,
   rules: C2S.partyRules,
+  listing: C2S.partyListing,
 };
 import {
   BREW_POTION_MESSAGE,
@@ -589,6 +590,10 @@ export class ColyseusLink implements GameLink {
   sendParty(action: PartyAction, msg: { requestId: string } & Record<string, unknown>): boolean {
     return this.send(PARTY_MESSAGE[action], msg);
   }
+  /** (G11.116) ขอรายชื่อปาร์ตี้ที่เปิดรับ */
+  browseParties(): boolean {
+    return this.send(C2S.partyBrowse, {});
+  }
 
   /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน */
   sendBoost(msg:import("@upclass/shared/boosts.ts").BoostAction):boolean {return this.send("boostAction",msg)}
@@ -891,6 +896,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.partyInvites, (e) => this.emitter.emit("partyInvites", e));
     room.onMessage(S2C.partyResult, (e) => this.emitter.emit("partyResult", e));
     room.onMessage(S2C.partyEvent, (e) => this.emitter.emit("partyEvent", e));
+    room.onMessage(S2C.partyList, (e) => this.emitter.emit("partyList", e));
     // (แชมป์ G10.19) บทสอน V109b · รับเฉย ๆ ได้แม้เซิร์ฟเวอร์ยังไม่ส่ง
     room.onMessage(TUTORIAL_MESSAGE, (e: TutorialEvent) => this.emitter.emit("tutorial", e));
     room.onMessage(TUTORIAL_RESULT_MESSAGE, (e: TutorialResult) => this.emitter.emit("tutorialResult", e));

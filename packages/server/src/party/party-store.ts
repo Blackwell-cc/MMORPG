@@ -5,7 +5,7 @@
 // - ถอยรุ่นไปเล่นแล้วกลับมา: ปาร์ตี้ที่เก็บไว้เก่าไปแล้ว ไม่คืนให้ใคร (ดู closed_at)
 import type { DatabaseSync } from "node:sqlite";
 import { isPartyExpMode, isPartyLootMode, PARTY } from "@upclass/shared/data/party.ts";
-import type { PartyRulesView } from "@upclass/shared";
+import { isPartyListing, type PartyListing, type PartyRulesView } from "@upclass/shared";
 import { liveSql } from "../persistence/deleted-character.ts";
 
 /** ส่วนของปาร์ตี้ที่เก็บ */
@@ -13,6 +13,8 @@ export interface PartyRecord {
   id: string;
   leaderId: string;
   rules: PartyRulesView;
+  /** (G11.116) เก็บเฉพาะเมื่อเปิดรับ */
+  listing: PartyListing;
   createdAt: number;
   members: ReadonlyArray<SavedMember>;
 }
@@ -52,7 +54,7 @@ const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isMember = (v: unknown): v is [string, number] => Array.isArray(v) && v.length === 2 && isId(v[0]) && isTime(v[1]);
 
-/** away แยกจาก members: เซิร์ฟเวอร์รุ่นก่อนหน้าอ่านแถวนี้ได้ (มองข้ามช่องที่ไม่รู้จัก) */
+/** away และ listing อยู่นอก members: เซิร์ฟเวอร์รุ่นก่อนหน้าอ่านแถวนี้ได้ (มองข้ามช่องที่ไม่รู้จัก) */
 function write(p: PartyRecord): string {
   const away = p.members.flatMap((m) => (m.awaySince === undefined ? [] : [[m.playerId, m.awaySince] as const]));
   return JSON.stringify({
@@ -60,6 +62,7 @@ function write(p: PartyRecord): string {
     ...p.rules,
     createdAt: p.createdAt,
     members: p.members.map((m) => [m.playerId, m.joinedAt]),
+    ...(p.listing !== "closed" && { listing: p.listing }),
     ...(away.length > 0 && { away: Object.fromEntries(away) }),
   });
 }
@@ -80,6 +83,7 @@ function read(id: string, body: string): PartyRecord | undefined {
     id,
     leaderId,
     rules: { exp, loot, version: version as number },
+    listing: isPartyListing(raw.listing) ? raw.listing : "closed",
     createdAt,
     members: members.map(([playerId, joinedAt]) => {
       const awaySince: unknown = away.get(playerId);
