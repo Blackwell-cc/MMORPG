@@ -34,3 +34,5 @@ node --import tsx coord/accessory-runtime-qa/check.mjs
 - commit 92d0b198a: shared audit 13,835/13,835 ผ่าน
 - commit b93fc9498: shared/accessory + SQLite save + ห้องจริง + icon tests 18/18 ผ่าน (เปิด HOLLOWWOOD และ COMBAT_STATS)
 - Chrome ห้องเกมท้องถิ่นที่ฐานเดียวกัน: ไอคอนสร้อย 5 สีขึ้นครบ I–V การ์ดแสดง 4/5 และขั้น 3/4 สีส้มคำนวณถูก แต่ชื่อและค่าพลังเฉพาะยังไม่แสดง จึงเปิด G7.195 และหยุดก่อนปล่อยเบต้า · [ภาพทดสอบ](orange-card-before-fix.png) · [สคริปต์ทดสอบจริง](browser.mjs) รอรันหลังแก้
+
+- commit 40ac303ba: ตรวจอิสระ shared audit 13,835/13,835 และ shared/server/client tests 24/24 ผ่าน · Chrome คอม 1366x768 เปิดเกมจริง สวม/ถอดส้มและม่วง เปิดเซ็ต 3/4/5 และ reconnect ผ่าน · มือถือรอรันซ้ำเพราะสคริปต์เดิมกดปุ่ม HUD คอมที่ซ่อนใน touch UI ปรับไปใช้ .tch-bag แล้ว (ไม่พบข้อผิดพลาดในตัวเกม) · [ภาพการ์ดเมื่อสวมครบ](orange-card-after-fix.png)
