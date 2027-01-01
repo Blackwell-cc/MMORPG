@@ -22,6 +22,7 @@ import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { FOREST_ITEMS } from "@upclass/shared/data/field-catalog.ts";
 import { PROPOSED_GEAR_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { trainingOf } from "@upclass/shared/data/training.ts";
+import { DEW_LOOT, DEW_NAME, DEW_OPEN } from "@upclass/shared/data/dewdrop.ts";
 import { npcInSentence, npcLabel } from "@upclass/shared/data/npc-names.ts";
 import { itemFromLines } from "../src/logic/bag-v88.ts";
 import { TH } from "../src/logic/text-th.ts";
@@ -44,6 +45,7 @@ function expected(id: string): string[] {
   if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
   if (quests.length > 1) lines.push(T.mainQuests(quests.length));
   const monsters = Object.values(MONSTER_TYPES).filter((m) => Object.keys(BLADE_HUNTS).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
+  if(DEW_OPEN && DEW_LOOT.some(row=>row.id===id)) monsters.unshift(DEW_NAME);
   if(FURNACE_LOOT.some(row=>row.id===id)) monsters.unshift(BOAR_NAME);
   if(QUEEN_OPEN && QUEEN_LOOT.some(row=>row.id===id)) monsters.unshift(QUEEN_NAME);
   if(GUARDIAN_LOOT.some(row=>row.id===id)) monsters.unshift(GUARDIAN_NAME);

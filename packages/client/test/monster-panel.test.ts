@@ -134,7 +134,10 @@ test("G12.35 มือถือ: ตัวเลขเลือดบอสอ�
   const css = readFileSync(new URL("../src/ui/mobile.css", import.meta.url), "utf8");
   const z = (cls: string) => Number(new RegExp(`\\.touch-ui \\.${cls}\\{[^}]*z-index:(\\d+)`).exec(css)?.[1] ?? 0);
   assert.ok(z("mp-num") > z("mp-sh"), `${z("mp-num")} > ${z("mp-sh")}`);
-  for (const b of FIELD_BOSSES) assert.ok(longName(b.type.name), b.type.name);
+  // ชื่อสั้นพอดีแถว (ไม่นับสระบนล่างและวรรณยุกต์) ไม่ต้องใช้แถวลูกศร
+  const width = (name: string) => [...name].filter((c) => !/\p{M}/u.test(c)).length;
+  for (const b of FIELD_BOSSES) assert.ok(longName(b.type.name) || width(b.type.name) <= 12, b.type.name);
+  assert.ok(FIELD_BOSSES.some((b) => longName(b.type.name)));
   assert.ok(!longName("กอบลินฝึกหัด"));
   assert.match(css, /\.mpanel\[data-long\] \.mp-w\{font-size:0\}/);
 });

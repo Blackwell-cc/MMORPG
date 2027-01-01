@@ -1,6 +1,6 @@
 // (G18.73 แชมป์ E 23 ธ.ค. 2026 · หัวหน้าสั่งหลังทีม D ดูในเบราว์เซอร์) ปาร์ตี้ที่อยู่ห่างกันเกินจอ เมื่อเปิดสวิตช์ส่งเฉพาะใกล้ตัว
 // A ฆ่าสไลม์ B ยืนไกล (ไม่เคยมีสไลม์ตัวนั้นในมุมมองเลย) ทั้งคู่อยู่ในบทสอนที่นับล่า
-// ต้องได้ผลเหมือนสวิตช์ปิดทุกอย่าง: B ได้ส่วนแบ่ง EXP เท่าเดิม · ยอดล่าของเควสตามกติกาเดิม (G10.2 ตกลงกับทีม E:
+// ต้องได้ผลเหมือนสวิตช์ปิดทุกอย่าง (G11.117: ไกลเกินระยะ B ไม่ได้ EXP) · ยอดล่าของเควสตามกติกาเดิม (G10.2 ตกลงกับทีม E:
 // นับเฉพาะคนที่ตีเอง สมาชิกที่ไม่ได้ตีได้แค่ EXP) · รางวัลส่งถึงตัวผู้เล่นตรง ไม่ผ่านกล่อง จึงไม่ขึ้นกับสวิตช์
 // สวิตช์ในไฟล์นี้: nearMonsters และ areaEvents (ตั้งในห้อง) · COMPACT_STATE และ OWNER_FIELDS อ่านตอนโหลดโมดูล
 // จึงรันไฟล์นี้ซ้ำด้วย UPCLASS_COMPACT_STATE=1 UPCLASS_OWNER_FIELDS=1 เพื่อให้ครบสี่สวิตช์
@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type PartyInvitesEvent, type PartyResult, type PartySnapshot } from "@upclass/shared";
 import { TUTORIAL_QUEST_ID, tutorialCounterId } from "@upclass/shared/data/tutorial.ts";
+import { PARTY_SHARE } from "@upclass/shared/data/party.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices, type DurableServices } from "../../src/persistence/index.ts";
@@ -76,8 +77,8 @@ async function waitCount(playerId: string, questId: string, want: number, label:
 type NearPeek = { near?: { viewOf(sessionId: string): { has(o: object): boolean } | undefined } };
 
 /** A กับ B เป็นปาร์ตี้ อยู่ในบทสอนทั้งคู่ · A ไปตีสไลม์จนตาย B ยืนที่จุดเกิดไกล · คืน EXP และยอดล่าที่แต่ละคนได้ */
-async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: number; monster: number; exp: number }) {
-  const { room } = await makeRoom(colyseus, { slimes: [SLIME], spawn: FAR, arrivalGuardMs: 0, ...extra });
+async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: number; monster: number; exp: number }, bAt?: { x: number; y: number }) {
+  const { room } = await makeRoom(colyseus, { slimes: [SLIME], spawn: FAR, arrivalGuardMs: 0, hourlyBoss: false, ...extra });
   const n = ++keySeq;
   const a = await join(colyseus, room, `key-farkill-a-${n}`, `Mali${n}`);
   const b = await join(colyseus, room, `key-farkill-b-${n}`, `Rin${n}`);
@@ -110,6 +111,7 @@ async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: nu
   const sa = room.state.players.get(a.sessionId)!;
   sa.x = NEAR_SLIME.x;
   sa.y = NEAR_SLIME.y;
+  if (bAt) Object.assign(room.state.players.get(b.sessionId)!, bAt);
   room.advance(300);
   look();
   for (let i = 0; i < 10 && slime.state.hp > 0; i++) {
@@ -118,7 +120,7 @@ async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: nu
     look();
   }
   assert.equal(slime.state.hp, 0, "A ฆ่าสไลม์ได้");
-  await until(() => a.rewards.length === 1 && b.rewards.length === 1, "ทั้งสองได้รางวัล EXP");
+  await until(() => a.rewards.length === 1, "คนตีได้รางวัล EXP");
   await waitCount(idA, tutorialCounterId("defeats"), 1, "A ได้ยอดล่า 1");
   room.advance(100);
   const sb = room.state.players.get(b.sessionId)!;
@@ -127,9 +129,9 @@ async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: nu
     bSaw,
     bDistance: Math.hypot(sb.x - SLIME.x, sb.y - SLIME.y),
     expA: a.rewards[0]!.expGained,
-    expB: b.rewards[0]!.expGained,
+    expB: b.rewards[0]?.expGained ?? 0,
     rewardA: a.rewards[0]!,
-    rewardB: b.rewards[0]!,
+    rewardB: b.rewards[0],
     killsA: await counter(idA, tutorialCounterId("defeats")),
     drops: room.state.drops.size,
     killsB: await counter(idB, tutorialCounterId("defeats")),
@@ -138,14 +140,15 @@ async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: nu
   };
 }
 
-test("party far apart: B's EXP share and quest count are the same with the near switches on as off, and B never had the slime in view", async () => {
+test("G11.117 party far apart: B gets no EXP and no quest count, the same with the near switches on as off, and B never had the slime in view", async () => {
   const off = await farKill({});
   const on = await farKill(SWITCHES);
   assert.equal(off.nearOn, false);
   assert.equal(on.nearOn, true, "สวิตช์มอนใกล้ตัวเปิดจริงในรอบที่สอง");
   assert.equal(on.bSaw, false, "B ไม่เคยมีสไลม์ในมุมมองเลยตลอดการสู้");
-  assert.ok(on.bDistance > 5000, `B อยู่ไกลเกินจอ (${Math.round(on.bDistance)})`);
-  assert.ok(off.expB > 0, "B ได้ส่วนแบ่ง EXP ของปาร์ตี้");
+  assert.ok(on.bDistance > PARTY_SHARE.reach, `B อยู่ไกลเกินระยะแบ่ง (${Math.round(on.bDistance)})`);
+  assert.ok(off.expA > 0);
+  assert.equal(off.expB, 0, "ไกลเกินระยะ ไม่ได้ส่วนแบ่ง");
   assert.deepEqual(
     { expA: on.expA, expB: on.expB, killsB: on.killsB, lootKillsB: on.lootKillsB, stepB: on.stepB },
     { expA: off.expA, expB: off.expB, killsB: off.killsB, lootKillsB: off.lootKillsB, stepB: off.stepB },
@@ -156,19 +159,21 @@ test("party far apart: B's EXP share and quest count are the same with the near 
   assert.equal(on.lootKillsB, 0);
 });
 
-test("G4.44 พาเก็บเลเวล: Lv 1 ยืนเฉยกับเพื่อน Lv 42 ที่ฆ่ามอน Lv 42 ได้ EXP 10% ของส่วนแบ่ง · คนตีได้ตามอัตราล่า", async () => {
+const BESIDE = { x: 1000, y: 800 };
+
+test("G11.117 พาเก็บเลเวลไม่ได้: Lv 1 ยืนข้างเพื่อน Lv 42 ที่ฆ่ามอน Lv 42 ไม่ได้ EXP · เลเวลใกล้กันแบ่งเท่ากันตามอัตราล่า", async () => {
+  const carry = await farKill({}, { a: 42, b: 1, monster: 42, exp: 1000 }, BESIDE);
+  assert.equal(carry.expB, 0);
+  assert.equal(carry.expA, 750, "ไม่มีคนแบ่ง: 1,000 × 75%");
   // กองปาร์ตี้ 2 คน = 1,000 × 1.1 หารเท่ากัน คนละ 550
-  const r = await farKill({}, { a: 42, b: 1, monster: 42, exp: 1000 });
-  assert.equal(r.expA, 412, "550 × 75%");
-  assert.equal(r.rewardA.expPct, undefined, "เลเวลพอดี ไม่มีหมายเหตุ");
-  assert.equal(r.expB, 55, "550 × 10%");
-  assert.deepEqual([r.rewardB.expPct, r.rewardB.monsterAbove], [10, true]);
+  const close = await farKill({}, { a: 42, b: 40, monster: 42, exp: 1000 }, BESIDE);
+  assert.deepEqual([close.expA, close.expB], [412, 412], "550 × 75%");
+  assert.equal(close.rewardA.expPct, undefined, "เลเวลพอดี ไม่มีหมายเหตุ");
 });
 
-test("G4.44 เลเวลสูงฆ่ามอนต่ำกว่า 15 ขึ้นไป: ไม่ได้ EXP แต่ยอดล่าของเควสยังนับ · เพื่อนเลเวลพอดีได้ส่วนของตัวเองเต็ม", async () => {
-  const r = await farKill({}, { a: 40, b: 1, monster: 1, exp: 100 });
+test("G4.44 เลเวลสูงฆ่ามอนต่ำกว่า 15 ขึ้นไป: ไม่ได้ EXP แต่ยอดล่าของเควสยังนับ", async () => {
+  const r = await farKill({}, { a: 40, b: 1, monster: 1, exp: 100 }, BESIDE);
   assert.deepEqual([r.rewardA.expGained, r.rewardA.jobExpGained, r.rewardA.expPct, r.rewardA.monsterAbove], [0, undefined, 0, undefined]);
   assert.equal(r.killsA, 1, "เควสนับการฆ่า");
-  assert.equal(r.expB, 55);
-  assert.equal(r.rewardB.expPct, undefined);
+  assert.equal(r.expB, 0, "ห่าง 39 เลเวล ไม่ได้ส่วนแบ่ง (G11.117)");
 });
