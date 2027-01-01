@@ -13,11 +13,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
-/** รายชื่อแผนที่เบต้า G9.122 · เมืองปลอดภัยและแมพที่มีมอนสเตอร์ประจำพื้นที่แล้ว · อัปเดตเมื่อเปิดหรือปิดแมพ */
+/** รายชื่อแผนที่เบต้า G9.122 · เมืองปลอดภัยและแมพที่มีมอนสเตอร์ประจำพื้นที่แล้ว · อัปเดตเมื่อเปิดหรือปิดแมพ · รุ่น 46f0990f8 (16 แมพ) */
 export const LIVE_MAPS: readonly string[] = [
-  "amber-root-01", "caravan-camp-01", "crystal-cavern-01", "forest-stairs-01",
-  "hollowwood-01", "meadow-01", "pollen-bells-01", "town-01", "watchtower-01",
-  "wind-rise-01", "windmill-bluff-01",
+  "amber-root-01", "bell-pines-01", "caravan-camp-01", "crystal-cavern-01", "forest-stairs-01",
+  "hollowwood-01", "ironwhorl-quarry-01", "meadow-01", "moon-mirror-01", "plum-ridge-01",
+  "pollen-bells-01", "thunder-plateau-01", "town-01", "watchtower-01", "wind-rise-01", "windmill-bluff-01",
 ];
 
 /** แมพที่เปิดอยู่เสมอ ไม่มีสวิตช์ */

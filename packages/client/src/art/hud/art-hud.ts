@@ -2702,6 +2702,13 @@ export class ArtHud implements HudView {
       if (p.x < -12 || p.y < -12 || p.x > W + 12 || p.y > H + 12) continue;
       if (!drawMiniNpc(c, n.face, p.x, p.y, () => { this.miniDirty = true; })) circle(p.x, p.y, 4.5, "#ffe39c", "#1a2f28", 1.5);
     }
+    // Compact quest chips sit above the contact's portrait and remain readable in the minimap.
+    for(const q of v.questPins??[]){
+      const p=miniPoint(q,pr),x=p.x,y=p.y-17;
+      if(x< -10||y< -10||x>W+10||y>H+10)continue;
+      c.save();c.translate(x,y);c.beginPath();c.roundRect(-8,-8,16,16,5);c.fillStyle=q.kind==="report"?"#91ecb5":q.kind==="survey"?"#ccebf2":"#ffda78";c.fill();c.strokeStyle="#3f311c";c.lineWidth=1.5;c.stroke();
+      c.font="bold 13px system-ui";c.fillStyle="#173b31";c.textAlign="center";c.textBaseline="middle";c.fillText(q.kind==="accept"?"!":q.kind==="report"?"?":"⌕",0,0);c.restore();
+    }
     // ผู้เล่นอื่น: ขนาดเท่ามอน สีฟ้าอมเขียวของหมุดใน classic.js (สีจุดนี้ยังไม่ผ่านตรวจ)
     for (const o of v.players) {
       const p = miniPoint(o, pr);

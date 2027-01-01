@@ -15,6 +15,7 @@ import { npcLabel, storyNpcLabel } from "./npc-names.ts";
 import { CLASS_TRAINER_ID, TRAINER_LINES } from "./class-path-quest.ts";
 import { STORAGE_NPC_ID } from "./storage.ts";
 import { TOWN_MAP_ID } from "./world.ts";
+import { REGIONAL_QUEST_NPCS, type RegionalNpcArt } from "./regional-quest-npcs.ts";
 
 const spot = (p: { x: number; y: number }) => ({ x: p.x, y: p.y });
 
@@ -86,6 +87,8 @@ export interface NpcDef {
   storage?: true;
   /** (G10.64) ภาพเมืองไม่มีป้ายให้คนนี้ (ตัวประกอบที่กลายเป็นคนในเนื้อเรื่อง): ฝั่งผู้เล่นวาดป้ายชื่อเหนือหัวเอง ความสูงเท่าป้ายคนอื่น */
   ownPlate?: true;
+  /** Static expedition-contact sprite, distinct from town manifest actors. */
+  fieldArt?: RegionalNpcArt;
 }
 
 /** ระยะคุยสูงสุดจากตัวผู้เล่นถึงจุดเท้า NPC (พิกเซลโลก) · ค่าทดลอง */
@@ -130,6 +133,7 @@ export const NPCS: readonly NpcDef[] = [
   // บทเปลี่ยนตามตัวเรา (class-path-quest.ts TRAINER_LINES) · เซิร์ฟเวอร์เลือกบทและนับเควส · lines นี้ = บทตอนยังไม่ถึง Lv 10
   { id: CLASS_TRAINER_ID, name: storyNpcLabel("trainer"), mapId: TOWN_MAP_ID, ...talkMarkerLabelled("ครูฝึก"), role: "talk", lines: [TRAINER_LINES.early] },
   { id: "luna", name: storyNpcLabel("luna"), mapId: TOWN_MAP_ID, ...sceneActorNear("healer", TOWN_01_SPOTS.clerk), role: "talk", ownPlate: true, lines: ["ฉันลูน่านะ กำลังช่วยมีนาอ่านบันทึกเก่าอยู่"] },
+  ...REGIONAL_QUEST_NPCS.map(n => ({ ...n, role: "talk" as const, ownPlate: true as const, fieldArt: n.art, lines: ["มีภารกิจของพื้นที่นี้ให้ช่วยอยู่ ลองเปิดสมุดภารกิจดูนะ"] })),
 ];
 
 export const NPC_BY_ID: ReadonlyMap<string, NpcDef> = new Map(NPCS.map((n) => [n.id, n]));

@@ -125,9 +125,9 @@ const NPC_FACE: Readonly<Record<string, string>> = {
   smith: "smith", "storage-clerk": "merchant", kai: "traveler", trainer: "hunter", luna: "healer",
 };
 
-export function worldMapNpcs(npcs: ReadonlyArray<{ id: string; name: string; x: number; y: number; role: string }>): WorldMapNpc[] {
+export function worldMapNpcs(npcs: ReadonlyArray<{ id: string; name: string; x: number; y: number; role: string; fieldArt?: string }>): WorldMapNpc[] {
   return npcs.flatMap((n) => {
-    const face = NPC_FACE[n.id];
+    const face = NPC_FACE[n.id] ?? n.fieldArt;
     if (!face || n.role === "ambient") return [];
     const [name = n.name, job = ""] = n.name.split(" · ");
     return [{ id: n.id, name, job, x: n.x, y: n.y, face }];
@@ -147,7 +147,7 @@ const overlap = (a: Rect, b: Rect): number =>
 export function placeNpcs(
   port: { width: number; height: number },
   npcs: ReadonlyArray<{ at: { x: number; y: number }; name: { w: number; h: number } }>,
-  marks: ReadonlyArray<{ above: Rect; below: Rect; pin: Rect; canFlip: boolean; flipped: boolean }>,
+  marks: ReadonlyArray<{ above: Rect; below: Rect; pin: Rect; canFlip: boolean; canShift?: boolean; flipped: boolean }>,
   size: number,
   /** ของที่ห้ามทับเพิ่ม เช่นป้าย "ยังไม่เปิด" ใต้ประตู */
   solid: readonly Rect[] = [],
@@ -178,9 +178,9 @@ export function placeNpcs(
     let best = { below: m.flipped, dx: 0 };
     const base = m.flipped ? m.below : m.above;
     let least = sum(base, taken);
-    if (m.canFlip && least > 0) {
-      const far = Math.max(0, base.w / 2 - 10);
-      for (const below of [m.flipped, !m.flipped]) for (let step = 0; step <= far; step += 6) for (const dx of step ? [step, -step] : [0]) {
+    if ((m.canFlip || m.canShift) && least > 0) {
+      const far = m.canShift ? base.w + size : Math.max(0, base.w / 2 - 10);
+      for (const below of m.canFlip ? [m.flipped, !m.flipped] : [m.flipped]) for (let step = 0; step <= far; step += 6) for (const dx of step ? [step, -step] : [0]) {
         const r = below ? m.below : m.above;
         if (r.x + dx < 0 || r.x + dx + r.w > port.width || r.y < 0 || r.y + r.h > port.height) continue;
         const cost = sum({ ...r, x: r.x + dx }, taken) + step * 0.5;
