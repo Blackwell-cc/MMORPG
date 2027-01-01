@@ -721,13 +721,13 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 /* สกิล: ปุ่มล่างแถวเดียวเมื่อจอเตี้ย */
 .touch-ui .skw-detail>.skw-detail-name{overflow:visible;line-height:32px}
 .touch-ui .skw-up-main{flex:1;text-align:center}
-.tp-short .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){bottom:0!important;order:7;margin-bottom:4px!important;font-size:14px;padding:0 4px;white-space:nowrap}
-.tp-short .skw-detail>.skw-minus{grid-column:1/3}
-.tp-short .skw-detail>.skw-up{grid-column:3/7}
-.tp-short .skw-detail>.skw-up .skw-up-main{font-size:14px}
-.tp-short .skw-detail>.skw-up .skw-up-cost{display:none}
-.tp-short .skw-detail>.skw-reset{grid-column:7/9;font-size:13px}
-.tp-short .skw-detail>.skw-confirm{grid-column:9/13}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>:is(.skw-minus,.skw-up,.skw-reset,.skw-confirm){bottom:0!important;order:7;margin-bottom:4px!important;font-size:14px;padding:0 4px;white-space:nowrap}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-minus{grid-column:1/3}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-up{grid-column:3/7}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-up .skw-up-main{font-size:14px}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-up .skw-up-cost{display:none}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-reset{grid-column:7/9;font-size:13px}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-confirm{grid-column:9/13}
 /* กระเป๋า: หมวดอยู่เหนือช่องของ เลื่อนข้างได้ · ตัวละคร: ป้าย HP/MP ไม่ชนหลอด */
 .touch-ui .tf-strip{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
 .touch-ui .tf-strip>.v88-cat{flex:1 0 58px!important;min-width:58px;overflow:hidden}
@@ -1013,21 +1013,31 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .skw-detail>.skw-status:not(#x):not(#y){inset:auto!important;transform:none;height:auto!important}
 /* (G15.72) อัปสกิลไม่สำเร็จ: เหตุผลลอยเหนือปุ่ม เห็นโดยไม่ต้องเลื่อน · จอเตี้ย ปุ่มยืนยันขึ้นสองบรรทัดแทนตัดท้าย */
 .touch-ui .skw-detail>.skw-tip.failed:not(#x):not(#y){position:sticky!important;bottom:100px!important;z-index:4;padding:3px 8px;border:1px solid #d6ae66;border-radius:8px;background:#123b37;color:#ffc79b;text-align:center}
-.tp-short .skw-detail>.skw-tip.failed:not(#x):not(#y){bottom:54px!important}
-.tp-short .skw-detail>.skw-confirm{white-space:normal;line-height:17px;text-wrap:balance}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-tip.failed:not(#x):not(#y){bottom:54px!important}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-confirm{white-space:normal;line-height:17px;text-wrap:balance}
 /* (G15.75) ผัง Assassin และ Cleric วางป้ายชนิดและเว้นช่องไว้สำหรับจอใหญ่ · จอสัมผัสเรียงต่อกันเหมือนทุกอาชีพ */
 .touch-ui .skw-detail>.skw-tag:not(#x){left:auto!important}
 .touch-ui .skw-detail>:is(.skw-info,.skw-levels):not(#x){margin:0!important}
-/* จอแนวนอนเตี้ย: คำอธิบาย → ตัวเลขเทียบระดับ → มานาและคูลดาวน์ → ที่เหลือ · ตัวเลขเห็นครบเหนือปุ่มโดยไม่เลื่อน */
-.tp-short .skw-detail>.skw-detail-name:not(#x){line-height:26px}
-.tp-short .skw-detail>.skw-status:not(.skw-tip){line-height:19px!important}
-.tp-short .skw-detail>.skw-levels{display:contents}
-.tp-short .skw-levels>*{grid-column:1/-1;min-width:0;order:5}
-.tp-short .skw-levels>:nth-child(-n+2){order:3}
-.tp-short .skw-detail>.skw-facts{order:5}
+/* จอแนวนอนเตี้ย และจอแนวตั้ง (G15.77): คำอธิบาย → ตัวเลขเทียบระดับ → มานาและคูลดาวน์ → ที่เหลือ · ปุ่มแถวเดียว ตัวเลขเห็นครบเหนือปุ่มโดยไม่เลื่อน */
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-detail-name:not(#x){line-height:26px}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-status:not(.skw-tip){line-height:19px!important}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-levels{display:contents}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-levels>*{grid-column:1/-1;min-width:0;order:5}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-levels>:nth-child(-n+2){order:3}
+.touch-ui:where(.tp-short,.tp-portrait) .skw-detail>.skw-facts{order:5}
 @media (max-width:720px) and (orientation:landscape){
+.tp-short .skw .skw-frame{grid-template-columns:minmax(0,1fr) 50%}
+.tp-short .skw-detail>.skw-confirm{font-size:12px;line-height:16px;padding:0 1px}
 .tp-short .skw-detail>.skw-detail-ico:not(#x){width:44px!important;height:44px!important}
 .tp-short .skw-detail>.skw-status:not(.skw-tip){line-height:18px!important}
+}
+.tp-portrait .skw-levels .skw-value{min-height:44px;padding:2px 5px}
+@media (max-height:660px){.tp-portrait .skw .skw-frame{grid-template-rows:auto minmax(0,38fr) minmax(0,62fr)}}
+/* (G15.77) จอแคบ: คำบนปุ่มขึ้นสองบรรทัดแทนถูกตัด */
+@media (max-width:720px){
+.touch-ui .skw-detail>:is(.skw-up,.skw-reset){white-space:normal;line-height:17px;text-wrap:wrap}
+.touch-ui .skw-detail>.skw-up .skw-up-main{line-height:17px}
+.touch-ui .skw-detail>.skw-reset{padding:0 1px}
 }
 .touch-ui .wc-sheet :is(footer,.wc-choose,.cp-choose,.cp-map,.ac-map,.wc-map) button{min-height:44px;min-width:44px}
 .touch-ui .wc-sheet header button{min-width:44px;min-height:44px}
