@@ -206,6 +206,18 @@ test("casting: the chosen friend gets the blessing only, the shield covers the p
   assert.equal(auto.sent[0].targetId, undefined, "AUTO ไม่ใช้เพื่อนที่เลือกค้างไว้ เซิร์ฟเวอร์ให้คนที่เจ็บที่สุด");
 });
 
+test("G10.92 casting in town: attacks reach the training dummy, heals and shields stay in the field, and nothing is sent away from the dummy", () => {
+  for (const id of NINE) {
+    const at = field({ town: true, atDummy: true, targetCandidates: () => [mob("town-dummy", 90)] });
+    const said = at.s.pressMage541(id);
+    if (ATTACKS.includes(id)) assert.deepEqual([said, at.sent[0].targetId], ["casting", "town-dummy"], id);
+    else { assert.match(said, /ในทุ่งล่าเท่านั้น/, id); assert.equal(at.sent.length, 0); }
+    const away = field({ town: true, atDummy: false });
+    assert.match(away.s.pressMage541(id), /ทุ่งล่า/, id);
+    assert.equal(away.sent.length, 0, id);
+  }
+});
+
 test("casting: every refusal says why and sends nothing", () => {
   const says = (o: Record<string, unknown>, hidden: string[] = [], id = "cleric.lance") => {
     const { s, sent } = field(o, hidden);

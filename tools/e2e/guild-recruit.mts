@@ -132,7 +132,7 @@ try {
     const tabs = await a.dialog.locator("button", { hasText: /^(สมาชิก|เควสกิลด์|อันดับ|ใบสมัคร\d*|ตั้งค่า)/ }).count();
     check(`${tag} the leader has every tab`, tabs >= 5, tabs);
     await tab(/^ตั้งค่า/);
-    await a.dialog.locator(".gd-recruit-toggle").scrollIntoViewIfNeeded();
+    await a.dialog.locator(".gd-set-open").scrollIntoViewIfNeeded();
     await fits("settings", a.page);
     await Promise.all([a.close(), b.close()]);
   }

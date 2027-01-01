@@ -168,3 +168,12 @@ test("ฉาก: E และปุ่มแตะใช้กติกาเด�
   assert.match(scene, /questLines && \(\(\) => this\.questGoOn\(\)\)/, "พ่อค้าและคนทั่วไปไม่มีไปต่อ");
   assert.match(read("ui/quest-offer.ts"), /window\.addEventListener\("keydown", outside, true\)/);
 });
+
+test("G10.91 รับใบขยายคลังจากเรน หรือของขวัญ Lv 30 จากพริมแล้ว: E ครั้งต่อไปไปเควสที่ติดตาม ไม่เปิดคลังหรือร้านวนซ้ำ", () => {
+  const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  assert.match(scene, /if\(e\.storageIntro\)\{[^\n]*this\.questNpcDone=e\.targetId;/);
+  assert.match(scene, /this\.gift30\.claimed = true;\n\s*this\.questNpcDone = e\.targetId;/);
+  assert.match(scene, /this\.closeShop\(\);\n\s*this\.closeStorage\(\);\n\s*go\?\.onPress\(\);/, "หน้าต่างคลังปิดเองเมื่อไปต่อ");
+  // คลังยังเปิดค้างอยู่ก็ไปต่อได้
+  assert.equal(questKey({ ...idle, npc: "storage-keeper", npcDone: "storage-keeper", npcOpen: true }), "go");
+});

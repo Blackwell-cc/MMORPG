@@ -24,6 +24,8 @@ export interface FieldBossDef {
   /** ท่าล้มนานเท่านี้ก่อนตัวหายจากจอ (ms) */
   fallMs: number;
   open: boolean;
+  /** (G11.123) เกิดใหม่ตามเวลาแน่นอน (ms หลังล้ม) · ไม่ใส่ = สุ่มเกิด ใบปราบบอสของกิลด์จึงไม่นับเป็นเหตุให้ออกใบ */
+  everyMs?: number;
 }
 
 /** บอสเล็งคน และให้รางวัลคน ที่ห่างกลางลานไม่เกินนี้ */
@@ -31,11 +33,11 @@ export const BOSS_ARENA = 800;
 
 export const WASP_FIELD:FieldBossDef={
   type:WASP_BOSS,mapId:"hollowwood-01",homes:[WASP_HOME],defense:WASP_COMBAT.defense,
-  loot:WASP_LOOT,body:{rx:82,ry:74,up:92},fallMs:1100,open:WASP_OPEN,
+  loot:WASP_LOOT,body:{rx:82,ry:74,up:92},fallMs:1100,open:WASP_OPEN,everyMs:WASP_COMBAT.respawnMs,
 };
 export const DEW_FIELD: FieldBossDef = {
   type: DEW_BOSS, mapId:"meadow-01", homes:[DEW_HOME], defense: DEW_COMBAT.defense,
-  loot: DEW_LOOT, body:{rx:69,ry:58,up:55}, fallMs:1100, open:DEW_OPEN,
+  loot: DEW_LOOT, body:{rx:69,ry:58,up:55}, fallMs:1100, open:DEW_OPEN, everyMs:DEW_COMBAT.respawnMs,
 };
 export const OAK_FIELD: FieldBossDef = {
   type: OAK_BOSS, mapId: "meadow-01", homes: [{ x: 895, y: 1830 }, { x: 1120, y: 2140 }, { x: 1330, y: 1640 }],

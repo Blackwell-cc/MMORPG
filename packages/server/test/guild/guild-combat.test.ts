@@ -6,6 +6,7 @@ import { createDurableServices } from "../../src/persistence/index.ts";
 import { bootFreePort } from "../rooms/boot-free-port.ts";
 import { join, makeRoom, newRequestId, sendAndWait } from "../rooms/helpers.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
+import { setBoard } from "./kills.ts";
 
 test("G11.7 actual Colyseus monster kills advance the guild hunt once", async () => {
   const services = createDurableServices(":memory:");
@@ -27,7 +28,8 @@ test("G11.7 actual Colyseus monster kills advance the guild hunt once", async ()
       true,
     );
     const guildId = g.membership(id)!.id;
-    const card = () => g.quests(guildId, Date.now())!.cards[0]!;
+    setBoard(g, guildId, Date.now(), ["hunt"]); // the board is drawn by guild id, which is new every run
+    const card = () => g.quests(guildId, Date.now())!.cards.find((c) => c.kind === "hunt")!;
     assert.deepEqual([card().kind, card().state], ["hunt", "offered"]);
     assert.equal(g.takeCard(id, card().id, Date.now()).ok, true);
     for (let i = 0; i < 12 && room.monster("slime-1")!.state.hp > 0; i++) {

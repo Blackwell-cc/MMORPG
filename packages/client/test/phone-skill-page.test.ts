@@ -1,4 +1,4 @@
-// (G15.74 G15.75) หน้าสกิลบนมือถือ: ปุ่มสกิลในเมนูไปทางเดียวกันทุกอาชีพ และรายละเอียดเรียงแบบจอสัมผัส
+// (G15.74 G15.75 G15.77) หน้าสกิลบนมือถือ: ปุ่มสกิลในเมนูไปทางเดียวกันทุกอาชีพ และรายละเอียดเรียงแบบจอสัมผัส
 // วัดจริงทุกสกิลทุกอาชีพใน Chrome: tools/e2e/phone-skill-page.mts
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -19,14 +19,24 @@ test("G15.74 no class page takes the skills button of the menu for itself: the H
   assert.match(read("playtest/cleric-light.ts"), /s\.events\.on\("cleric:skills", show\)/);
 });
 
-test("G15.75 desktop offsets of a class page do not move the phone details, and short screens show the level numbers first", () => {
+test("G15.75 desktop offsets of a class page do not move the phone details, and phones show the level numbers first", () => {
+  const phone = ".touch-ui:where(.tp-short,.tp-portrait)";
   assert.match(rule(".touch-ui .skw-detail>.skw-tag:not(#x)"), /left:auto!important/);
   assert.match(rule(".touch-ui .skw-detail>:is(.skw-info,.skw-levels):not(#x)"), /margin:0!important/);
   const order = (selector: string) => Number(/order:(\d+)/.exec(rule(selector))?.[1]);
-  assert.match(rule(".tp-short .skw-detail>.skw-levels"), /display:contents/);
-  const numbers = order(".tp-short .skw-levels>:nth-child(-n+2)"), info = order(".touch-ui .skw-detail>.skw-info"), rest = order(".tp-short .skw-levels>*");
+  assert.match(rule(`${phone} .skw-detail>.skw-levels`), /display:contents/);
+  const numbers = order(`${phone} .skw-levels>:nth-child(-n+2)`), info = order(".touch-ui .skw-detail>.skw-info"), rest = order(`${phone} .skw-levels>*`);
   assert.ok(order(".touch-ui .skw-detail>.skw-status") < numbers && numbers < info && info < rest, `${numbers} ${info} ${rest}`);
   // สองชิ้นแรกของทุกหน้า = หัวข้อ แล้วตัวเลข
   for (const p of ["playtest/cleric-board.ts", "src/scenes/mage-541-picker.ts", "src/ui/archer-skill-board.ts", "src/ui/assassin-skill-board.ts", "src/ui/skill-window.ts"])
     assert.match(read(p), /"skw-level-head"[^]{0,900}?"(skw-values|mage-compare)"/, p);
+});
+
+test("G15.77 the four buttons share one row in portrait too, and narrow phones wrap their words instead of cutting them", () => {
+  const phone = ".touch-ui:where(.tp-short,.tp-portrait) .skw-detail>";
+  const spans = [".skw-minus", ".skw-up", ".skw-reset", ".skw-confirm"].map((b) => /grid-column:(\d+)\/(\d+)/.exec(rule(phone + b) || css.split("\n").find((l) => l.startsWith(`${phone}${b}{grid-column`))!)!.slice(1).map(Number));
+  assert.deepEqual([spans[0]![0], spans[3]![1]], [1, 13]);
+  spans.slice(1).forEach((s, i) => assert.equal(s[0], spans[i]![1]));
+  const narrow = /@media \(max-width:720px\)\{\n([^]*?)\n\}/.exec(css)![1]!;
+  assert.match(narrow, /:is\(\.skw-up,\.skw-reset\)\{white-space:normal/);
 });
