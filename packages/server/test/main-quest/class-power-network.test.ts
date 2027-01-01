@@ -72,7 +72,7 @@ test("G10.89 five classes: learn via room, real dummy skill hits, twenty eligibl
   });
  }
 });
-test("G10.93 completed ten-goblin release saves remain completed without another payout",async t=>{
+test("G10.94 completed ten-goblin release saves remain completed without another payout",async t=>{
  const services=tempSaves(t).open(),id=(await services.save.loadOrCreatePlayer("power-completed-old","PowerCompleted")).playerId;
  await services.save.applyKillReward({playerId:id,rewardId:"level",expGained:EXP_TO_NEXT.slice(0,10).reduce((a,b)=>a+b,0),newLevel:10,newExp:0});
  assert.equal((await services.save.changeFirstClass!({playerId:id,jobId:"warrior",level:10})).ok,true);

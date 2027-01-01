@@ -2083,7 +2083,7 @@ class SqliteSaveBackend implements SaveBackend {
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const now = Date.now();
       this.#q.startQuest.run(playerId, questId, goal, now);
-      // G10.93: preserve kills in an accepted ten-goblin release save when moving to the twenty-goblin version.
+      // G10.94: preserve kills in an accepted ten-goblin release save when moving to the twenty-goblin version.
       if (questId === CLASS_POWER_ID + ".hunt" && goal === CLASS_POWER_TARGET.quantity) {
         const row = this.#q.questOf.get(playerId, questId)!;
         const lesson = this.#q.questOf.get(playerId, CLASS_POWER_ID);
