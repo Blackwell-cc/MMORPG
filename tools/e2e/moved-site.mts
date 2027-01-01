@@ -103,6 +103,8 @@ await Promise.all(players.map(async ({ tag, context, page, inGame, name }) => {
   await page.waitForTimeout(3000);
   check(`${tag} the big sign shows this site's name`, (await page.locator(".gn-name").textContent()) === new URL(NEW).host);
   await page.screenshot({ path: join(out, `${tag}-sign.png`) });
+  const flags = (await page.evaluate("[...document.querySelectorAll('.gn-flag')].map((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [s.display, s.opacity, s.transform, s.backgroundImage.slice(-30), Math.round(r.width), Math.round(r.height)].join(' '); })")) as string[];
+  check(`${tag} both flags hang beside the sign`, flags.length === 2 && flags.every((f) => /^block 1 (none|matrix\(1, 0, 0, 1, 0, 0\))/.test(f)), flags);
   const fits = (await page.evaluate("[...document.querySelectorAll('.gn-board,.gn-sign,.gn-name,.gn-acts button')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map((e) => e.className)")) as string[];
   check(`${tag} the sign and its buttons are inside the screen`, fits.length === 0, fits);
   await page.locator(".gn-play").click();

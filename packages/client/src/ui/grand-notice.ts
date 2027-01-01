@@ -29,11 +29,12 @@ const node = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent
   return n;
 };
 
-const loaded = (src: string) => new Promise<void>((done) => {
+/** โหลดและถอดรหัสเสร็จ: มือถือไม่เห็นป้ายที่ธงยังว่าง */
+const loaded = (src: string) => {
   const img = new Image();
-  img.onload = img.onerror = () => done();
   img.src = src;
-});
+  return img.decode().catch(() => undefined);
+};
 
 export async function openGrandNotice(site: string, closed: () => void, host: HTMLElement = document.body): Promise<GrandNotice> {
   await Promise.race([Promise.all(PICTURES.map(loaded)), new Promise((r) => setTimeout(r, PICTURE_WAIT_MS))]);
