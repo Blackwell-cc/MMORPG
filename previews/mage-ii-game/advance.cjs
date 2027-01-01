@@ -12,6 +12,30 @@ const {join}=require('node:path')
  p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('404'))console.log(m.text().slice(0,260))})
  p.on('dialog',d=>{console.log(d.message());d.accept()})
  const key=k=>p.keyboard.press(k)
+ // Exercise actual mouse input and measure the server clock, including the visual release beat.
+ async function shots(label,rate){
+  await p.evaluate(()=>{
+   const l=window.__upclass.link
+   window.mageShots=[]
+   window.stopShots=l.on('action',e=>{
+    if(e.actorId===l.sessionId&&e.moveId==='mage.basic')window.mageShots.push([e.startedAt,e.resolvesAt-e.startedAt,e.rate??1])
+   })
+  })
+  await p.mouse.move(835,455,{steps:3})
+  for(let i=0;i<45;i++){
+   await p.mouse.click(835,455)
+   await p.waitForTimeout(95)
+   if(await p.evaluate(()=>window.mageShots.length>=3))break
+  }
+  const events=await p.evaluate(()=>{window.stopShots?.();return window.mageShots})
+  console.log(label,events.map(([t,d,r],i)=>[i?Math.round(t-events[i-1][0]):0,Math.round(d),r]))
+  assert.ok(events.length>=3,'Expected three basic attacks '+label)
+  for(const [,d,r] of events){
+   assert.equal(r,rate)
+   assert.ok(Math.abs(d-500/1.5/r)<1)
+  }
+  await p.waitForTimeout(950)
+ }
  const ready=()=>p.waitForFunction(()=>window.__upclass?.link?.status==='connected'&&!document.querySelector('#arrival,.map-cover:not([hidden])'),null,{timeout:70000})
  await p.addInitScript(()=>{
    window.starts=[]
@@ -19,8 +43,10 @@ const {join}=require('node:path')
    AudioBufferSourceNode.prototype.start=function(...args){window.starts.push({time:performance.now(),pitch:this.playbackRate.value,duration:this.buffer?.duration});return start.apply(this,args)}
  })
  try{
-  await p.goto('http://127.0.0.1:5558/?mage=1&port=2828&slot=qa-'+job,{waitUntil:'commit'})
+  await p.goto('http://127.0.0.1:5558/?mage=1&port=2828&slot=qa-'+job+'-'+Date.now().toString(36),{waitUntil:'commit'})
   await ready()
+  const rate=side?1.08:1.04
+  await shots('Mage I',1)
   await key('k')
   await p.locator('.skw-head button:visible').filter({hasText:'เส้นทางอาชีพ'}).first().click()
   await p.locator('.ac-card[data-career="'+job+'"] button').first().click()
@@ -29,6 +55,7 @@ const {join}=require('node:path')
   const bar=p.locator('.ff-slot[data-key="1"]')
   await bar.waitFor()
   console.log('selected',await bar.getAttribute('title'))
+  await shots('Mage II',rate)
   await key('k')
   const frame=p.frameLocator('iframe[title^="ผังสกิล"]')
   await frame.getByText('แต้มคงเหลือ 30 / 30').waitFor()
@@ -51,6 +78,7 @@ const {join}=require('node:path')
   await p.reload({waitUntil:'commit'})
   await ready()
   await bar.waitFor()
+  await shots('reloaded',rate)
   await key('k')
   await frame.getByText('คลาส 1 ›').click()
   await p.locator('.skw-head button:visible').filter({hasText:'เส้นทางอาชีพ'}).first().waitFor()

@@ -1247,6 +1247,7 @@ export interface GrowthSnapshot {
  * (ATK ตามเลเวล · DEF ยังไม่ลดดาเมจ · แต้มสเตตัสยังไม่มีผล) · live = true: สูตร G4.20 เต็ม มีผลกับดาเมจและ HP จริง
  */
 export interface CombatStatsView {
+  mageSpecialty?: keyof typeof import("./data/mage-ii.ts").mageSpecialties;
   openingClass?: import("./rules/class-opening.ts").OpeningClass;
   progression?: "level" | "full";
 

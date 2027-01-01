@@ -19,12 +19,9 @@ export const MAGE_BASIC = {
   beats: [{ atMs: MAGE_RELEASE_MS, damage: mageII?.power ?? 17, reach: MAGE_RANGE, push: 0, hitStopMs: 0, lunge: 0 }],
 } as const satisfies MoveDef;
 
-// A permanent branch belongs to one caster. Do not switch the whole room.
-export function mageBasicFor(path?: keyof typeof magePaths): MoveDef {
-  if (!path) return MAGE_BASIC;
-  const spec = magePaths[path];
-  return {...MAGE_BASIC,durationMs:spec.period,cooldownMs:spec.period,
-    beats:[{...MAGE_BASIC.beats[0],atMs:spec.release,damage:spec.power}]};
+// Permanent careers share the base shot. The old isolated clips still time skill casts.
+export function mageBoltSpeed(path: keyof typeof magePaths): number {
+  return Math.max(MAGE_SPEED, magePaths[path].speed);
 }
 
 // In world pixels at the exact release frame. Visual bob stays client-side.

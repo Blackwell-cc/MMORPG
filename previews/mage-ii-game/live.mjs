@@ -28,7 +28,8 @@ function frame(cast,now,profile){
   const period=keys.at(-1)[0]
   if(!cast)return 0
   const phase=Math.max(0,(now-cast.start)*1000/cast.duration)
-  const trigger=profile.release/profile.period
+  const timing=cast.basic??profile
+  const trigger=timing.release/timing.period
   return phase<trigger ? release*phase/trigger : release+(period-release)*(phase-trigger)/(1-trigger)
 }
 export class MageArt extends Base {
@@ -94,7 +95,10 @@ export class MageArt extends Base {
   cast(e,start,rate){
     super.cast(e,start,rate)
     const profile=profileFor(e.actorId),b=this.bodies.get(e.actorId)
-    if(profile&&b?.cast&&e.moveId==='mage.basic')b.cast.duration=profile.period/(rate??e.rate??1)
+    if(profile&&b?.cast&&e.moveId==='mage.basic'){
+      b.cast.basic=profile.basic??profile
+      b.cast.duration=b.cast.basic.period/(rate??e.rate??1)
+    }
   }
   launch(e,start){
     const b=this.bodies.get(e.actorId)

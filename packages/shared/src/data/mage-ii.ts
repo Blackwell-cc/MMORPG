@@ -11,6 +11,22 @@ export const magePaths = {
   },
 } as const;
 
+// Bonuses are points on the derived stat sheet. Never spend or save them as allocated stats.
+export const mageSpecialties = {
+  frostfire: { matk: 4, attackSpeedPct: 4 },
+  thunderstone: { matk: 2, attackSpeedPct: 8 },
+} as const;
+
+export function withMageSpecialty(
+  base: import("../protocol.ts").CombatStatsView,
+  path?: keyof typeof mageSpecialties,
+): import("../protocol.ts").CombatStatsView {
+  if (!path || base.mageSpecialty) return base;
+  const bonus = mageSpecialties[path];
+  return { ...base, mageSpecialty: path, matk: base.matk + bonus.matk,
+    attackSpeedPct: (base.attackSpeedPct ?? 100) + bonus.attackSpeedPct };
+}
+
 declare const __MAGE_II_REALM__: string;
 const requested = typeof __MAGE_II_REALM__ !== "undefined" ? __MAGE_II_REALM__ :
   typeof process !== "undefined" && process.env.UPCLASS_PLAYTEST === "1" && process.env.UPCLASS_ENV !== "production"

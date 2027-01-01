@@ -1,6 +1,8 @@
 import * as fire from './frost-view.mjs'
 import * as stone from './stone-view.mjs'
 import {profileFor,setPath,resetPaths} from './mage-identity.mjs'
+import {mageSpecialties} from '@upclass/shared/data/mage-ii.ts'
+const describe=path=>'พลังเวท +'+mageSpecialties[path].matk+' · ความเร็วโจมตี +'+mageSpecialties[path].attackSpeedPct+'%'
 let active,room,scene
 export function bind(next){
  room=next;active=scene=undefined;resetPaths(room.sessionId)
@@ -15,7 +17,7 @@ export function bind(next){
   if(active&&!before&&scene){
    scene.closeMage541()
    const note=document.createElement('div')
-   note.className='ff-note';note.textContent=profileFor().title+' · เปลี่ยนอาชีพแล้ว กด K เพื่ออัปสกิล'
+   note.className='ff-note';note.textContent=profileFor().title+' · '+describe(msg.path)+' · กด K เพื่ออัปสกิล'
    document.body.append(note);setTimeout(()=>note.remove(),4000)
   }
  })
@@ -25,7 +27,7 @@ export function offer(s){
  scene=s
  if(active)return {}
  return {advance(id,name){
-  if(confirm('ยืนยันเปลี่ยนเป็น '+name+' ถาวร? ตัวละครนี้จะเลือกอีกสายไม่ได้'))room.send('mageAdvance',id)
+  if(confirm('ยืนยันเปลี่ยนเป็น '+name+' ถาวร?\n'+describe(id)+'\nตัวละครนี้จะเลือกอีกสายไม่ได้'))room.send('mageAdvance',id)
  }}
 }
 export function toggle(s){

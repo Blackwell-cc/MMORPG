@@ -109,7 +109,7 @@ import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 import { noviceDefenseFactor, noviceClassOf, monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
 import { attackRate, castTimeFactor, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
-import { mageAdvancement, type MagePath } from "../growth/mage-advancement.ts";
+import { mageAdvancement } from "../growth/mage-advancement.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { resetSkillPoints } from "../growth/skill-reset.ts";
 import { moveForClass, NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
@@ -159,7 +159,7 @@ import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { countPulse, startPulse, type PulseSeries, type PulseShot } from "./archer-pulse.ts";
 import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkFocus } from "./archer-mark.ts";
 import { PULSE, PULSE_MOVES, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
-import { AIM_HEIGHT, mageBasicFor } from "@upclass/shared/data/mage.ts";
+import { AIM_HEIGHT, MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { mageBonus, isEarthCast, ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, CHAIN_LIMIT, CHAIN_INTERVAL, THUNDER_SPEAR, FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
@@ -216,7 +216,6 @@ interface KnifeStatus { spawn:number; until:number; rank:number }
 import { pathSkill, archerIIPlayable } from "@upclass/shared/data/archer-ii.ts";
 import * as Path from "./archer-ii.mjs";
 export interface PlayerRuntime {
-  magePath?: MagePath;
   venom?: Map<string, KnifeStatus>;
   shadows?: Map<string, KnifeStatus>;
   breathAt?: number;
@@ -395,9 +394,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   private sendMagePaths(client: Client, rt: PlayerRuntime) {
     if (!mageAdvancement) return;
     for (const other of this.runtimes.values()) {
-      if (other !== rt && other.magePath) client.send("mageAdvance", {actor:other.sessionId,path:other.magePath});
+      if (other !== rt && other.growth.magePath) client.send("mageAdvance", {actor:other.sessionId,path:other.growth.magePath});
     }
-    if (rt.magePath) this.broadcast("mageAdvance", {actor:rt.sessionId,path:rt.magePath});
+    if (rt.growth.magePath) this.broadcast("mageAdvance", {actor:rt.sessionId,path:rt.growth.magePath});
     else client.send("mageAdvance", {actor:rt.sessionId,path:null});
   }
   protected readonly runtimes = new Map<string, PlayerRuntime>();
@@ -444,8 +443,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       try {
         const result = store.choose(rt.playerId, choice);
         if ("error" in result) { client.send("mageAdvance", result); return; }
-        rt.magePath = result.path;
-        this.broadcast("mageAdvance", {actor:rt.sessionId, path:rt.magePath});
+        rt.growth.magePath = result.path;
+        sendGrowth(client, rt.growth, p.level);
+        this.broadcast("mageAdvance", {actor:rt.sessionId, path:rt.growth.magePath});
       } catch {
         client.send("mageAdvance", {error:"บันทึกไม่ได้ กรุณาลองอีกครั้ง"});
       }
@@ -707,7 +707,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if (mageAdvancement && rt.state.mageTrial && !rt.state.clericTrial) {
       const path = mageAdvancement.path(rt.playerId);
-      if (path) rt.magePath = path;
+      if (path) rt.growth.magePath = path;
     }
     this.runtimes.set(rt.sessionId, rt);
     rt.state.guild = guildNameOf(rt.playerId); // (G11.85) ก่อนสถานะแรก
@@ -1632,7 +1632,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     rt.death.safeUntil = 0;
     const p = rt.state;
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
-    const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
+    const speedStats = rt.growth.noviceProfile || rt.growth.magePath ? seatCombatStats(rt.growth, p.level) : undefined;
     const speed = attackRate(speedStats) * stepFactor(p,this.now) * (archerIIPlayable&&p.archerPath&&!this.duels.get(rt)?Path.speed(rt,this.now):1);
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
@@ -1674,7 +1674,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       }
       if (air) {
         // (G2.17) ยิงลม: ท่าและจังหวะเท่ายิงปกติ (ตีไวเท่ากัน ยิงถี่ขึ้นไม่ได้) · ปล่อยลูกแล้วบินไปทางเมาส์จนสุดระยะ ไม่ตัดสินโดนใคร
-        const move = p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : mageBasicFor(rt.magePath);
+        const move = p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : MAGE_BASIC;
         p.facing = aimAngle;
         rt.actionEndsAt = startAt + move.durationMs / speed;
         event.moveId = move.moveId;
@@ -1701,7 +1701,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         Path.launch(this,rt,{move,beat:ARCHER_BASIC.beats[0],actionId,cast,angle:p.facing},m,shot);
         return;
       }
-      const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : mageBasicFor(rt.magePath));
+      const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : MAGE_BASIC);
       const factor=experimental ? castTimeFactor(speedStats) : 1;
       const haste=experimental ? factor*(1-this.mageBoost(rt,"haste")/100) : 1;
       const rate=!experimental && speedsUp(msg.kind, move) ? speed : 1;
@@ -2204,7 +2204,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (h.air) {
       if (p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
       if (!h.air.flight) {
-        const shot = releaseAir(p, h.angle, this.cfg.sight, this.now, rt.magePath);
+        const shot = releaseAir(p, h.angle, this.cfg.sight, this.now, rt.growth.magePath);
         this.sendBolt(rt, { actionId: h.actionId, actorId: rt.sessionId, targetId: "", x: shot.x, y: shot.y, launchedAt: h.at, air: shot.to,
           ...(p.archerTrial ? { projectile: "arrow" as const } : {}) } satisfies import("@upclass/shared").MageBoltEvent);
         h.air.flight = launchAir(p, shot, shot.to, p.archerTrial, h.at);
@@ -2247,7 +2247,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if (!h.mage.shot) {
         if (!canCast(p, m, this.cfg.sight, this.now)) return;
         p.facing = angleTo(p, m.state);
-        const shot = h.mage.shot = p.archerTrial ? releaseArrow(p, m, h.at) : releaseBolt(p, m, h.at, rt.magePath);
+        const shot = h.mage.shot = p.archerTrial ? releaseArrow(p, m, h.at) : releaseBolt(p, m, h.at, rt.growth.magePath);
         if (rt.growth.clericTrial) Object.assign(shot,clericTip(p,m.state,m.def.codexKey,!!p.gear.get("right-hand")));
         h.mage.from = { x: p.x, y: p.y };
         this.sendBolt(rt, {
@@ -2529,7 +2529,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const power = rt.growth.noviceProfile ? (rt.state.mageTrial ? stats.matk : stats.atk) / 10
       : role ? openingFactor(role,rt.state.level,stats) : rt.growth.combatLive ? attackFactor(stats.atk)
       : effects ? meadowAttackFactor(rt.state.level,rt.state.mageTrial,{atk:stats.atk-baseline.atk,matk:stats.matk-baseline.matk})
-      : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk;
+      : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? stats.matk - baseline.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk;
     const pathRoll=archerIIPlayable&&rt.state.archerPath&&!(m instanceof DuelTarget)?Path.roll(rt,h,this.now,m):undefined;
     const roll = rollPlayerDamage({
       baseDamage: Math.round(basePower * (pathRoll?.power??1) * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),

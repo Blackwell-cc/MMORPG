@@ -23,7 +23,7 @@ class Elements extends Frostfire{
  slow(g,m){
   const until=g.time+fang.slow
   m.frostTrial={until,spawn:m.spawnSeq}
-  if(g.rt.magePath)m.vineSlow(until,40)
+  if(g.rt.growth.magePath)m.vineSlow(until,40)
   this.chill.set(key(m),{until,m})
  }
  advance(g,dt){

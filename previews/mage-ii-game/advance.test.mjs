@@ -51,3 +51,54 @@ test('Two characters, two connections, one irreversible choice per character and
  db.exec("DELETE FROM skill_ranks WHERE player_id='a'")
  assert.deepEqual(one.load('a').b,Array(8).fill(0))
 })
+
+import {freshGrowth} from '@upclass/shared/rules/growth.ts'
+import {emptyGearTotals,gearCombat} from '@upclass/shared/rules/gear-stats.ts'
+import {attackRate} from '@upclass/shared/rules/attack-speed.ts'
+import {MAGE_PERIOD_MS,MAGE_RELEASE_MS,MAGE_SPEED} from '@upclass/shared/data/mage.ts'
+import {GrowthSeat} from '../../packages/server/src/growth/room-growth.ts'
+import {launchAir} from '../../packages/server/src/rooms/shot-path.ts'
+import {releaseAir,releaseBolt} from '../../packages/server/src/rooms/mage.ts'
+import {profileFor,resetPaths,setPath} from './mage-identity.mjs'
+import {previewInSync} from '../../packages/client/src/logic/stat-preview.ts'
+
+test('G5.229 real Mage gear, allocated stats, points, ranks and attack speed carry across promotion',()=>{
+ for(const [path,magic,haste] of [['frostfire',4,4],['thunderstone',2,8]]){
+  for(const novice of [false,true]){
+   const record=freshGrowth()
+   Object.assign(record.statsAdded,{int:22,agi:16,dex:9})
+   record.skillsLearned[MAGE_SKILLS[0].id]=5
+   const seat=new GrowthSeat({jobId:'mage',jobLevel:50,jobExp:0,record},50)
+   seat.noviceProfile=novice
+   seat.configureTrial(true,false)
+   const gear=emptyGearTotals()
+   gear.matk=8
+   gear.stats.int=3
+   gear.stats.agi=5
+   seat.setGear(gear)
+   const before=seat.snapshot(50), saved=structuredClone(record)
+   seat.magePath=path
+   const after=seat.snapshot(50)
+   assert.deepEqual(seat.snapshot(50).combat,after.combat)
+   assert.deepEqual(record,saved)
+   for(const k of ['statPoints','stats','skillRanks','skillPoints'])assert.deepEqual(after[k],before[k])
+   assert.equal(after.combat.matk,before.combat.matk+magic)
+   assert.equal(after.combat.attackSpeedPct,(before.combat.attackSpeedPct??100)+haste)
+   assert.ok(attackRate(after.combat)>attackRate(before.combat))
+   if(novice){
+    assert.ok(before.combat.attackSpeedPct>100)
+    assert.ok(previewInSync({...after,level:50,gear:gearCombat(gear)}))
+   }
+  }
+  resetPaths('hero')
+  setPath('hero',path)
+  assert.equal(profileFor('bystander'),undefined)
+  const visual=profileFor(),shot=releaseBolt({x:0,y:0},{state:{x:250}},10,path)
+  assert.deepEqual(visual.basic,{period:MAGE_PERIOD_MS,release:MAGE_RELEASE_MS})
+  assert.equal(visual.speed,shot.speed)
+  assert.ok(shot.speed>=MAGE_SPEED)
+  const hero={x:0,y:0}
+  const air=releaseAir(hero,0,{width:1000,height:1000,circles:[],rects:[]},10,path)
+  assert.equal(launchAir(hero,air,air.to,false,10).speed,visual.speed)
+ }
+})

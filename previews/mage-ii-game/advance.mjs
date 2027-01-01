@@ -14,17 +14,17 @@ registerHooks({load(url,ctx,next){
  }
  const before=(line,value)=>edit(line,value+'\n'+line)
  before('[C2S.input]: (client: Client, msg: unknown)',`
-  frostII: (client:Client,msg:unknown)=>{if(this.runtimes.get(client.sessionId)?.magePath==='frostfire') frost.frostRequest(this,client,msg)},
-  stoneII: (client:Client,msg:unknown)=>{if(this.runtimes.get(client.sessionId)?.magePath==='thunderstone') stones.request(this,client,msg)},`)
+  frostII: (client:Client,msg:unknown)=>{if(this.runtimes.get(client.sessionId)?.growth.magePath==='frostfire') frost.frostRequest(this,client,msg)},
+  stoneII: (client:Client,msg:unknown)=>{if(this.runtimes.get(client.sessionId)?.growth.magePath==='thunderstone') stones.request(this,client,msg)},`)
  before('try { this.flushBuffered(rt); this.updatePlayer(rt, dt);',`try {
-   if(rt.magePath==='frostfire')frost.frostTick(this,rt,dtMs)
-   if(rt.magePath==='thunderstone')stones.tick(this,rt)
+   if(rt.growth.magePath==='frostfire')frost.frostTick(this,rt,dtMs)
+   if(rt.growth.magePath==='thunderstone')stones.tick(this,rt)
   }catch(err){this.stepFailed("mageII",err)}`)
  edit('const roll = rollPlayerDamage({','const roll = stones.roll(rt,m,h,rollPlayerDamage,{')
  edit('attackFactor: power,','attackFactor: h.frostII ? 1 : power*frost.frostBasicFactor(rt,h,this.now),')
  before('if (killed) this.onMonsterKilled(m, rt.playerId, h.cast);',`if(hit.damage>0){
-   if(rt.magePath==='frostfire')frost.frostContact(rt,m,h,hit)
-   if(rt.magePath==='thunderstone'&&!group&&h.move.moveId==="mage.basic")stones.contact(rt,m,h)
+   if(rt.growth.magePath==='frostfire')frost.frostContact(rt,m,h,hit)
+   if(rt.growth.magePath==='thunderstone'&&!group&&h.move.moveId==="mage.basic")stones.contact(rt,m,h)
   }`)
  before('const rootsAbsorbed = p.rootShieldUntil','const stoneGuard=stones.guard(rt,amount);amount=stoneGuard.amount;')
  edit('const absorbed = rootsAbsorbed + rallyAbsorbed;','const absorbed = rootsAbsorbed + rallyAbsorbed + stoneGuard.absorbed; amount+=stoneGuard.absorbed;')

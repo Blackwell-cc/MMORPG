@@ -1,7 +1,7 @@
 import { archerRange, ARCHER_RANGE, ARCHER_SPEED, ARCHER_SCALE, SHAFT } from "@upclass/shared/data/archer.ts";
 import { createHash } from "node:crypto";
 import { magePaths } from "@upclass/shared/data/mage-ii.ts";
-import { AIM_HEIGHT, MAGE_RANGE, MAGE_SPEED, MAGE_TIP } from "@upclass/shared/data/mage.ts";
+import { AIM_HEIGHT, mageBoltSpeed, MAGE_RANGE, MAGE_SPEED, MAGE_TIP } from "@upclass/shared/data/mage.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -53,20 +53,20 @@ export const canShootAir = (p: PlayerState, now: number): boolean =>
   !p.disconnected && p.hp > 0 && p.dashUntil <= now && handsAllowCast(p, p.gear);
 
 /** (G2.17) จุดปล่อยลูกและปลายทางของการยิงลม: ตรงไปตาม angle จนสุดระยะยิง หรือจนถึงของที่บัง · สูงเท่าลูกที่ยิงใส่มอน */
-export function releaseAir(p: PlayerState, angle: number, sight: CollisionWorld, now: number, path?: keyof typeof magePaths): Point & { to: Point } {
+export function releaseAir(p: PlayerState, angle: number, sight: CollisionWorld, now: number, path?: keyof typeof magePaths): Point & { to: Point; speed?: number } {
   let length = p.archerTrial ? archerRange(p, now) : MAGE_RANGE;
   const end = () => ({ x: p.x + Math.cos(angle) * length, y: p.y + Math.sin(angle) * length });
   while (length > 60 && !lineOfSight(sight, p, end())) length -= 30;
   const to = end();
   const at = { state: to, def: {} } as MonsterBrain;
   const from = p.archerTrial ? releaseArrow(p, at, now) : releaseBolt(p, at, now, path);
-  return { x: from.x, y: from.y, to: { x: to.x, y: to.y - 30 } };
+  return { x: from.x, y: from.y, ...(from.speed !== undefined ? { speed: from.speed } : {}), to: { x: to.x, y: to.y - 30 } };
 }
 
 export function releaseBolt(p: Point, m: MonsterBrain, at: number, path?: keyof typeof magePaths): NonNullable<MageFlight["shot"]> {
   const side = m.state.x < p.x ? -1 : 1;
   const tip = path ? magePaths[path].tip : MAGE_TIP;
-  return { x: p.x + tip.x * side, y: p.y + tip.y, lastAt: at, traveled: 0, ...(path ? {speed:magePaths[path].speed} : {}) };
+  return { x: p.x + tip.x * side, y: p.y + tip.y, lastAt: at, traveled: 0, ...(path ? {speed:mageBoltSpeed(path)} : {}) };
 }
 
 // Rotate the serving around the actual grip at 444 ms. Foot bob is visual only.
