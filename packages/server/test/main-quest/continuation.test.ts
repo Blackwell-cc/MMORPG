@@ -14,8 +14,6 @@ import {createMainQuestService} from "../../src/main-quest/main-quest-service.ts
 import {bagRulesOf} from "../../src/shop/shop-service.ts";
 import {tempSaves,memorySaves} from "../persistence/temp-save.ts";
 const data=MAIN_QUEST_DATA as readonly any[];
-// (G10.78 G10.81) the map got its own monsters after these three quests were written: nothing to hunt until their data changes
-const noMonsters=(q:string)=>q.startsWith("regional-wind-rise-01-");
 const request=(id:string,action:"accept"|"interact"|"submit"|"track",objectiveKey?:string)=>({requestId:randomUUID(),questId:id,action,objectiveKey});
 const open=(save:any,bag={})=>createMainQuestService(save,bagRulesOf(bag),{mapAvailable:()=>true});
 async function seed(s:any,key:string,level50=true){
@@ -33,8 +31,8 @@ async function finish(service:ReturnType<typeof open>,id:string,q:any){
   if(o.key==="hunt"){
    const target=q.objectives.find((x:any)=>x.kind==="kill").target;
    // (G6.167) kills come from the monsters that stand on the map today, farm packs and Codex's own sites included
-   const homes=huntHomes(target);assert.ok(homes.length||noMonsters(q.id),q.id+" actual spawn");
-   for(let n=o.progress;n<o.goal;n++){const m=homes[n%homes.length]??{typeId:target.typeId,level:target.minLevel};await service.kill(id,{key:q.id+"-"+n,typeId:m.typeId,level:m.level,mapId:target.mapId});}
+   const homes=huntHomes(target);assert.ok(homes.length,q.id+" actual spawn");
+   for(let n=o.progress;n<o.goal;n++){const m=homes[n%homes.length]!;await service.kill(id,{key:q.id+"-"+n,typeId:m.typeId,level:m.level,mapId:target.mapId});}
   }else assert.equal((await service.act(id,request(q.id,"interact",o.key),o.target.mapId,o.target,true)).ok,true);
  }
 }
@@ -60,7 +58,7 @@ test("G10.73 all 86 inspection routes and live spawn targets are collision-safe 
   }
   if(route.entryLinkId)assert.deepEqual(map.links.find((l:any)=>l.id===route.entryLinkId).arrive,route.rawEntry);
   // (G6.167) monsters were re-placed since this proof: the quest's own monster lives there and the guide goes to a real one (hunt-spot.ts)
-  if(route.typeId&&!noMonsters(route.questId))assert.ok(huntHomes(data.find(q=>q.id===route.questId)!.objectives.find((o:any)=>o.kind==="kill").target).length>0,route.questId);
+  if(route.typeId)assert.ok(huntHomes(data.find(q=>q.id===route.questId)!.objectives.find((o:any)=>o.kind==="kill").target).length>0,route.questId);
   count++;
  }}
  assert.equal(count,86);

@@ -53,12 +53,10 @@ test("G10.86 ตอนหลัง ๆ รอเลเวลแบบเดี�
 
 test("G6.167 จุดล่าของทุกเควสมีมอนของเควสยืนอยู่จริงอย่างน้อย 3 ตัวไม่ไกลเกินหนึ่งจอ ไม่ว่าจะวางมอนใหม่แบบไหน", () => {
   const SCREEN = 1280;
-  // เควสเนินรวงลม 3 งานให้ล่ามอนชนิดที่แมพไม่มีแล้ว (G10.78 รอ Codex แก้ข้อมูลเควส)
-  const waiting = new Set(["regional-wind-rise-01-01", "regional-wind-rise-01-02", "regional-wind-rise-01-03"]);
   let seen = 0;
   for (const q of data) {
     const t = q.objectives.find((o: any) => o.kind === "kill")?.target, at = MAIN_QUEST_REGIONAL_TARGETS[q.id];
-    if (!t || !at || waiting.has(q.id)) continue;
+    if (!t || !at) continue;
     const homes = huntHomes(t);
     assert.ok(homes.length >= 10, `${q.id} ทั้งแมพมีมอนของเควส ${homes.length} ตัว`);
     const spot = huntSpot(at, t), d = homes.map((h) => Math.hypot(h.x - spot.x, h.y - spot.y)).sort((a, b) => a - b);
@@ -66,5 +64,5 @@ test("G6.167 จุดล่าของทุกเควสมีมอนข�
     assert.deepEqual([spot.mapId, spot.label], [at.mapId, at.label]);
     seen++;
   }
-  assert.ok(seen >= 70, String(seen));
+  assert.ok(seen >= 78, String(seen));
 });
