@@ -20,7 +20,7 @@ export class Thunder{
  id(){return this.room.newActionId()}
  reset(){
   this.marks=new Map();this.fx=[];this.armor=empty();this.core=empty();this.charge=0
-  this.cast=this.queue=this.ult=this.step=null;this.pending=[];this.lastNormal=this.lastCounter=null
+  this.cast=this.queue=this.ult=null;this.pending=[];this.lastNormal=this.lastCounter=null
   this.dirty=true
  }
  effect(kind,data={}){this.fx.push({kind,at:this.t,...data});this.dirty=true}
@@ -58,7 +58,8 @@ export class Thunder{
   if(!this.eligible())return this.fail('ยังร่ายไม่ได้ · ตรวจคทาและตำรา')
   if(t<this.ready[i])return
   if(rt.growth.mp<k.cost)return this.fail('MP ไม่พอ · กด 6 ใช้ยามานา')
-  if(this.cast||rt.actionEndsAt>t){this.queue=input;this.dirty=true;return}
+  // Step is instant and never replaces a queued spell, including during a punch recovery.
+  if(i!==2&&(this.cast||rt.actionEndsAt>t)){this.queue=input;this.dirty=true;return}
   const mouse=Number.isFinite(input.x)&&Number.isFinite(input.y)&&dist(input,p)>16
   const target=this.near(p,reach).filter(m=>dist(m.state,p)<=reach).sort((a,b)=>dist(a.state,mouse?input:p)-dist(b.state,mouse?input:p))[0]
   const lock=i!==3&&target&&(!mouse||i!==2&&dist(input,target.state)<62)
@@ -70,10 +71,20 @@ export class Thunder{
   }else if(i!==0&&(dist(p,aim)>reach||isBlocked(this.world,aim.x,aim.y,1)||!this.seen(p,aim)))return this.fail('นอกระยะหรือมีสิ่งกีดขวาง')
   const side=Math.sign(aim.x-p.x)||(Math.cos(p.facing)<0?-1:1)
   if(i!==3)p.facing=Math.atan2(aim.y-p.y,aim.x-p.x)
-  this.cast={i,id:this.id(),aim,side,start:t,target:lock?key(target):null,sent:false}
   rt.growth.mp-=k.cost;rt.growth.markDirty()
-  rt.lastAttack=t;rt.death.safeUntil=0;rt.actionEndsAt=t+timing.period;rt.buffered=null
+  rt.lastAttack=t;rt.death.safeUntil=0
   this.ready[i]=t+k.cd;this.dirty=true
+  if(i===2){
+   const from=xy(p),id=this.id()
+   Object.assign(p,aim)
+   this.effect('path',{from,to:aim})
+   for(const m of this.line(from,aim,66))this.shock(m,id,1.2)
+   this.effect('arrival',aim)
+   for(const m of this.near(aim,140))this.shock(m,id+'-end',1.8)
+   return
+  }
+  this.cast={i,id:this.id(),aim,side,start:t,target:lock?key(target):null,sent:false}
+  rt.actionEndsAt=t+timing.period;rt.buffered=null
  }
  weak(m){return (this.marks.get(key(m))?.weak??0)>this.t}
  mark(m,n){
@@ -151,16 +162,12 @@ export class Thunder{
  release(a){
   a.sent=true
   const {p,t}=this,from=xy(p),m=this.living(a.target)
-  const to=m&&a.i!==2&&dist(m.state,p)<=reach&&this.seen(p,m.state)?xy(m.state):a.aim
+  const to=m&&dist(m.state,p)<=reach&&this.seen(p,m.state)?xy(m.state):a.aim
   if(a.i===0){
    const angle=dist(from,to)>1?Math.atan2(to.y-p.y,to.x-p.x):p.facing
    const end=this.end(p,{x:p.x+reach*Math.cos(angle),y:p.y+reach*Math.sin(angle)},reach,1)
    this.effect('punch',{from,to:end,side:a.side})
    for(const target of this.line(from,end,72).slice(0,6))this.shock(target,a.id,2.5,2)
-  }else if(a.i===2){
-   const end=this.end(p,to,stepRange,PLAYER.bodyRadius)
-   this.step={from,to:end,at:t,id:a.id,touched:new Set()}
-   this.effect('path',{from,to:end})
   }else if(a.i===3){
    this.armor={hp:Math.ceil(p.maxHp*.2),until:t+12000}
    this.effect('armor')
@@ -174,20 +181,6 @@ export class Thunder{
     const primary=this.near(to,finalRadius)[0]
     this.ult={...to,at:t,beat:0,id:a.id,primary:primary?key(primary):null}
    }
-  }
- }
- stride(){
-  const s=this.step,u=Math.min(1,(this.t-s.at)/210)
-  const q=lerp(s.from,s.to,1-(1-u)**2)
-  Object.assign(this.p,q)
-  for(const m of this.line(s.from,q,66)){
-   if(s.touched.has(key(m)))continue
-   s.touched.add(key(m));this.shock(m,s.id,1.2)
-  }
-  if(u>=1){
-   this.effect('arrival',q)
-   for(const m of this.near(q,140))this.shock(m,s.id+'-end',1.8)
-   this.step=null
   }
  }
  judgment(){
@@ -221,10 +214,6 @@ export class Thunder{
    if(!this.cast&&this.queue&&rt.actionEndsAt<=t){
     const input=this.queue;this.queue=null;this.request(input)
    }
-   if(this.step){
-    if(this.eligible())this.stride()
-    else this.step=null
-   }
    if(this.ult)this.judgment()
    for(const e of this.pending.splice(0)){
     if(e.kind==='chain'){this.chain(e);continue}
@@ -239,7 +228,7 @@ export class Thunder{
   if(!this.dirty&&t-this.last<400&&!this.fx.length&&!this.cast&&!this.ult&&!this.ready.some(cd=>cd+100>t)&&!this.marks.size&&this.core.until<=t)return
   this.dirty=false;this.last=t
   this.room.clients.getById(rt.sessionId)?.send('stoneII',{time:t,ready:this.ready,cast:this.cast,
-   fx:this.fx,armor:this.armor,core:this.core,coreReady:this.coreReady,charge:this.charge,
+   fx:this.fx,sky:this.ult,armor:this.armor,core:this.core,coreReady:this.coreReady,charge:this.charge,
    marks:[...this.marks],queue:this.queue?.i??-1,seq:this.seq,notice:this.notice,mp:rt.growth.mp})
  }
 }

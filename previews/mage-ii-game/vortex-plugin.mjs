@@ -9,7 +9,11 @@ export function plugin(path,complete,stone=false){
     if(src.split(find).length!==2)throw Error('Check Frostfire adapter at '+find)
     src=src.replace(find,change)
    }
-   if(file.endsWith('/art/world/codex/painters.js')){
+   if(stone&&file.endsWith('/art/world/archer-roots.ts')){
+    edit('bind(c,Math.max(0,hold+now-end),calm,front);','stoneHold(c,end-now,calm,front);')
+    const sprites=JSON.stringify(path('previews/mage-ii-game/stone-sprites.mjs').replaceAll('\\','/'))
+    return 'import {stoneHold} from '+sprites+';\n'+src
+   }else if(file.endsWith('/art/world/codex/painters.js')){
     src=src.replaceAll('\r\n','\n')
     edit('const age=t-e.time,u=age/(e.broke?.91:.75);','const age=t-e.time,u=age/(e.frostPack ? .38 : e.broke ? .91 : .75);')
     edit('ctx.translate(x,y);\n    ctx.scale(pop,pop);','ctx.translate(x,y);\n    if(e.frostPack)ctx.scale(.72,.72);ctx.scale(pop,pop);')

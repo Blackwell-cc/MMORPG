@@ -1,5 +1,6 @@
 import {interval,prison,finalRadius} from './stone-kit.mjs'
 import {magePaths} from '@upclass/shared/data/mage-ii.ts'
+import {sprite} from './stone-sprites.mjs'
 const tau=Math.PI*2,cap=x=>Math.max(0,Math.min(1,x))
 const violet='#a445ff',gold='#ffac32',ice='#85f6ff',white='#fff6ff'
 const rune=new Path2D('M2 -12 L-6 -4 L2 -1 -5 10 7 0 -1 -4Z')
@@ -74,7 +75,7 @@ function ring(c,p,t,r,earth,calm){
  const n=calm?8:18
  for(let i=0;i<n;i++){
   const a=i*tau/n,x=Math.cos(a)*d,y=Math.sin(a)*d*.55-r*.26*Math.sin(t*Math.PI)
-  if(earth&&i%3===0)rock(c,x,y,r/410,a+3*t,i%2)
+  if(earth&&i%3===0)sprite(c,'boulder',x,y,r*.105,r*.10,i%2,a+3*t)
   else glint(c,x,y,r*.13,i%2?white:col)
  }
  c.restore()
@@ -114,14 +115,17 @@ function impact(c,p,age,calm,final){
   c.beginPath();c.moveTo(0,0);c.lineTo(r*.35,10);c.lineTo(r*.57,-7);c.lineTo(r*(.7+.4*cap(4*u)),7)
   c.strokeStyle='#351935';c.lineWidth=7;c.stroke();c.strokeStyle=gold;c.lineWidth=2;c.stroke();c.restore()
  }
- const f=cap(age/176),n=final?10:6
+ const f=cap(age/200),n=final?10:6
  for(let i=0;i<n;i++){
   const a=tau*i/n,d=r*(final?.32+f*.46:.98-.57*f)
   const x=Math.cos(a)*d,y=Math.sin(a)*d*.49
-  c.save();c.translate(x,y);c.rotate(Math.cos(a)*(final?.55:-.5))
-  c.scale(1,(final?2.6:1.74)*(.35+.65*f))
-  rock(c,0,-14,final?1.48:1,i*.04,final&&i%2)
-  c.restore()
+  const size=.84+.2*Math.sin(i*11)
+  sprite(c,'pillar',x,y,(final?85:59)*size,(final?166:91)*size*f,x>0,Math.cos(a)*(final?.48:-.31))
+  sprite(c,'rubble',x,y+9,(final?99:68)*size,(final?45:27)*size*f,x<0)
+  if(final){
+   const rise=Math.sin(u*Math.PI)
+   sprite(c,'boulder',x*1.1,y-135*rise*size,36*size,35*size,x<0,a+u*3)
+  }
  }
  c.restore()
  ring(c,p,(age-115)/625,r*1.15,true,calm)
@@ -148,7 +152,41 @@ function markers(c,s,t,monsters){
   c.restore()
  }
 }
+function punchMeter(c,p,age){
+ const u=cap(age/magePaths.thunderstone.release)
+ c.save();c.translate(p.x,p.y+23)
+ c.fillStyle='#161125';c.strokeStyle='#f6d899';c.lineWidth=1.5
+ c.beginPath();c.roundRect(-58,-6,116,12,6);c.fill();c.stroke()
+ const bar=c.createLinearGradient(-55,0,55,0)
+ bar.addColorStop(0,'#904cff');bar.addColorStop(.67,'#d89aff');bar.addColorStop(1,ice)
+ c.fillStyle=bar;c.beginPath();c.roundRect(-55,-3.5,110*u,7,3);c.fill()
+ glint(c,-55+110*u,0,9,white)
+ c.restore()
+}
+function thunderhead(c,s,t,calm){
+ const z=s.sky
+ if(!z&&!(s.cast?.i===4&&!s.cast.sent))return
+ const origin=z??s.cast.aim
+ const age=z?t-z.at:t-s.cast.start-magePaths.thunderstone.release
+ const grow=cap((age+470)/410),fade=1-cap((age-1120)/550)
+ const centre=raised(origin,220)
+ c.save();c.translate(centre.x,centre.y)
+ c.globalAlpha*=grow*fade
+ const w=210+145*grow
+ const drift=calm?0:Math.sin(age/430)*9
+ sprite(c,'cloud',drift,-5,w,123)
+ if(!calm&&age<1150){
+  const flash=age<0?.25:.25+.65*(1-(age%interval)/interval)
+  c.globalAlpha*=flash
+  c.globalCompositeOperation='lighter'
+  glow(c,drift,-30,57,violet)
+  arc(c,point(-96,-34),point(94,-26),age,.56,false)
+ }
+ c.restore()
+ return centre
+}
 export function paint(c,s,p,tip,t,monsters,calm){
+ const cloud=thunderhead(c,s,t,calm)
  if(s.cast&&!s.cast.sent)glow(c,tip.x,tip.y,24,s.cast.i===1?gold:violet)
  for(const e of s.fx){
   const age=t-e.at,u=cap(age/480)
@@ -175,8 +213,11 @@ export function paint(c,s,p,tip,t,monsters,calm){
    }
   }
   if(e.kind==='path'){
-   c.globalAlpha*=(1-cap(age/680))**1.4
-   for(let i=0;i<3;i++)arc(c,raised(e.from,10+i*20),raised(e.to,12+i*15),age+97*i,.8,calm)
+   const progress=cap(age/680)
+   c.globalAlpha*=(1-progress)**1.2
+   const from=point(e.from.x+(e.to.x-e.from.x)*progress**2,e.from.y+(e.to.y-e.from.y)*progress**2)
+   for(let i=0;i<3;i++)arc(c,raised(from,10+i*24),raised(e.to,12+i*17),age+97*i,i===1?1.6:.72,calm,i===1?violet:ice)
+   glow(c,e.from.x,e.from.y-36,48,violet)
   }
   if(e.kind==='arrival')ring(c,e,age/540,148,false,calm)
   if(e.kind==='prison'||e.kind==='quake')impact(c,e,age,calm,e.kind==='quake')
@@ -190,7 +231,7 @@ export function paint(c,s,p,tip,t,monsters,calm){
    const a=e.beat*tau/5,q=point(e.x+Math.cos(a)*103,e.y+Math.sin(a)*58)
    if(e.beat===5){q.x=e.x;q.y=e.y}
    c.globalAlpha*=1-cap(age/(interval*1.8))**2
-   const sky=point(q.x+98*Math.cos(a),q.y-505)
+   const sky=point((cloud?.x??e.x)+72*Math.cos(a),(cloud?.y??e.y-220)-28)
    arc(c,sky,q,age,e.beat===5?2.55:1.65,calm)
    for(const b of e.points)arc(c,raised(q,84),raised(b),age,.57,calm)
    glow(c,q.x,q.y,67,violet);glint(c,q.x,q.y,67,white)
@@ -200,4 +241,5 @@ export function paint(c,s,p,tip,t,monsters,calm){
  }
  c.save();c.translate(p.x,p.y);ward(c,s,t,false,calm);c.restore()
  markers(c,s,t,monsters)
+ if(s.cast?.i===0&&!s.cast.sent)punchMeter(c,p,t-s.cast.start)
 }

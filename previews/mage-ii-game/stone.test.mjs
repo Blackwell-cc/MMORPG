@@ -66,12 +66,25 @@ test('Weakness applies the spell multiplier and crit bonuses only for this playe
  room.now+=5000;assert.deepEqual(stats(rt),before)
 })
 test('Lightning step cannot cross solid terrain, trail and arrival hit once each',()=>{
- const {t,hits,cast,room,p}=setup()
+ const {t,hits,room,p}=setup()
  t.world.rects.push({x0:420,x1:450,y0:200,y1:400})
- cast(2,640)
- for(let i=0;i<6;i++){room.now+=35;t.stride()}
- assert.ok(p.x<420&&p.x>360);assert.equal(t.step,null)
+ t.eligible=()=>true
+ Object.assign(t.rt,{actionEndsAt:room.now+300,growth:{mp:100,markDirty(){}},death:{}})
+ t.request({i:2,x:640,y:300})
+ assert.ok(p.x<420&&p.x>360);assert.equal(t.cast,null);assert.equal(t.queue,null)
+ assert.deepEqual(t.fx.map(e=>[e.kind,e.at]),[['path',1000],['arrival',1000]])
+ t.request({i:2,x:200,y:300})
+ assert.equal(t.rt.growth.mp,75)
  assert.deepEqual(hits.map(h=>h[2]),[120,180])
+})
+test('Instant step damages monsters in transit outside the arrival radius, excludes bystanders',()=>{
+ const {t,p,hits,m}=setup(2)
+ t.eligible=()=>true
+ Object.assign(t.rt,{growth:{mp:100,markDirty(){}},death:{}})
+ t.mobs.get('mob1').state.y+=110
+ t.request({i:2,x:720,y:300})
+ assert.equal(p.x,560)
+ assert.deepEqual(hits.map(h=>[h[0],h[2]]),[[m.id,120]])
 })
 test('Counter is once per hostile action even when shield absorbs all damage',()=>{
  const {t,m,cast,room}=setup()

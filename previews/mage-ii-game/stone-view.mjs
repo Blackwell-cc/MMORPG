@@ -33,7 +33,7 @@ export function animate(b,now){
  if(!a){if(b.cast?.trialSide)b.cast=undefined;return}
  // The gauntlet skills use the accepted right punch. Stone spells keep the levitating rune hand.
  b.cast={id:a.id,start:now-(clock()-a.start)/1000,duration:magePaths.thunderstone.period,
-  trialSide:a.side,element:a.i===0||a.i===2?undefined:'stoneII'}
+  trialSide:a.side,element:a.i===0?undefined:'stoneII'}
 }
 export function hero(p,point,c,unit,calm){
  player={x:p.wx,y:p.wy};tip=point
