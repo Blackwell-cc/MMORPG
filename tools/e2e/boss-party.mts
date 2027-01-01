@@ -7,6 +7,7 @@
 // --untick อาชีพ  คนนี้เอาติ๊กบอสออก     --still  ทุกคนยืนกลางลานตอนบอสเกิด     --look  ตั้งหน้าตาที่เลือกไว้ต่างกันทุกคน
 // --town อาชีพ  ล้มกลางไฟต์แล้วกดกลับเมือง     --here อาชีพ  ล้มแล้วลุกตรงนั้น     --drop อาชีพ  เน็ตหลุดสั้น ๆ     --reload อาชีพ  โหลดหน้าใหม่กลางไฟต์
 // --with อาชีพ,อาชีพ  เพื่อนยืนข้างบอสแบบไม่เปิดเบราว์เซอร์ (ดูชุดหลายอาชีพในจอเดียว)     --safe  มอนตีไม่เข้า
+// --buffs  (G5.209) ไม่สู้บอส: ดูว่าโล่ พร และปีกถึงเพื่อนในปาร์ตี้บนจอจริง ทั้งกดเองและ AUTO (ต้องมี cleric กับ archer)
 // report.json: stalls = เซิร์ฟเวอร์ทดสอบค้างเกิน 0.6 วินาที (คอมไม่ว่าง) ถ้ามีมาก ตัวเลขรอบนั้นใช้ไม่ได้
 // บอสมาตามทางของเกม: มอนตัวแรกที่ล้มหลังช่วงล่าเรียกบอส (โอกาสถูกตั้งเป็น 100%) แล้วรอ 60 วินาทีพร้อมประกาศ
 // เบราว์เซอร์ทีละรอบผ่านล็อก D:/upclass-tmp/browser.lock · เงียบเสมอ · เซฟและพอร์ตเป็นของโปรเซสนี้เท่านั้น
@@ -208,6 +209,53 @@ function tend() {
     if (s.hp <= 0 && !busy.has(p.label)) { busy.add(p.label); void (async () => { const b = await until("ปุ่มลุกตรงนี้", () => p.box(".frevive-btn.frevive-here:not([disabled])"), 25_000); await p.tap(b); await until("ลุก", () => (runtime(p.who.playerId)?.rt.state.hp ?? 0) > 0, 15_000); await sleep(2500); events.push(`${p.label} ลุกแล้ว AUTO=${await p.js("__upclass.scene.auto.active")}`); await autoOn(p); })().catch((e) => events.push(`${p.label} ลุกไม่ได้: ${e.message}`)).then(() => busy.delete(p.label)); }
   }
 }
+/** (G5.209) กดสกิลจากช่องบนแถบแบบผู้เล่น แล้วดูว่าใครได้โล่ พร และปีก */
+async function partyBuffs(room: any) {
+  safe = true;
+  const by = (job: string) => pages.find((p) => p.who.job === job)!, cleric = by("cleric"), archer = by("archer"), rt = (p: Page) => runtime(p.who.playerId)!.rt;
+  const other = pages.find((p) => p !== cleric && p !== archer) ?? archer;
+  const base = rt(cleric).state, seen: any = (report.buffs = {});
+  pages.forEach((p, i) => { const q = rt(p).state; q.x = base.x + i * 70; q.y = base.y + (i % 2) * 40; });
+  await sleep(1500);
+  const cast = async (p: Page, id: string) => {
+    const key = await p.js(`Object.entries(__upclass.hotbar.slots()).find(([, s]) => s.id === ${JSON.stringify(id)})?.[0]`);
+    if (!key) throw new Error(`${p.label} ไม่มี ${id} บนแถบ`);
+    rt(p).growth.mp = rt(p).growth.maxMp;
+    await p.send("Page.bringToFront");
+    for (const type of ["keyDown", "keyUp"]) { await p.send("Input.dispatchKeyEvent", { type, code: "Digit" + key, key, windowsVirtualKeyCode: 48 + Number(key) }); await sleep(60); }
+  };
+  const shielded = () => pages.filter((p) => room.wards.has(rt(p))).map((p) => p.who.job).sort();
+  // 1. ทุกคนเลือดเท่าเดิม กดโล่ครั้งเดียว ไม่เลือกเพื่อน
+  seen.chooser = await cleric.js("[...document.querySelectorAll('.cleric-recipient option')].map((o) => o.textContent.replace(/Boss\\w+/, 'เพื่อน'))");
+  await cast(cleric, "cleric.shield");
+  await until("โล่ครบทุกคน", () => shielded().length === pages.length, 8000, 50);
+  await sleep(500);
+  for (const p of pages) await p.shot("1-shield");
+  seen.shield = Object.fromEntries(pages.map((p) => [p.who.job, room.wards.get(rt(p))?.hp]));
+  // 2. เพื่อนเจ็บ กดพรโดยไม่เลือกใคร
+  const hurt = rt(other).state; hurt.hp = Math.ceil(hurt.maxHp * 0.3); const low = hurt.hp;
+  await cast(cleric, "cleric.blessing");
+  await until("เพื่อนได้ฮีล", () => hurt.hp > low + 50, 8000, 50);
+  await sleep(250); await other.shot("2-blessing"); await cleric.shot("2-blessing");
+  seen.blessing = { who: other.who.job, from: low, to: hurt.hp };
+  // 3. ปีกของ Archer
+  await cast(archer, "archer.wing");
+  await until("ปีกถึงทุกคน", () => pages.every((p) => rt(p).state.wingUntil > room.now), 8000, 50);
+  await sleep(1200);
+  for (const p of pages) await p.shot("3-wing");
+  seen.wing = Object.fromEntries(pages.map((p) => [p.who.job, rt(p).state.wingRank]));
+  seen.wingIcon = Object.fromEntries(await Promise.all(pages.map(async (p) => [p.who.job, await p.js("[...document.querySelectorAll('[aria-label],[title]')].map((e) => (e.getAttribute('aria-label') || '') + ' ' + (e.title || '')).find((t) => t.includes('ปีกหนุนศร')) ?? ''")])));
+  // 4. AUTO ของ Cleric ใส่โล่ให้ทั้งปาร์ตี้เอง
+  await until("โล่เดิมหมด", () => room.wards.size === 0, 15_000);
+  await autoOn(cleric);
+  const mana = setInterval(() => { rt(cleric).growth.mp = rt(cleric).growth.maxMp; pages.forEach((p) => { if (p !== cleric) { const q = rt(p).state; q.x = rt(cleric).state.x + 60; q.y = rt(cleric).state.y + 30; } }); }, 100);
+  try { await until("AUTO ใส่โล่ให้เพื่อน", () => shielded().length === pages.length, 60_000, 50); } finally { clearInterval(mana); }
+  await sleep(300); await cleric.shot("4-auto"); await other.shot("4-auto");
+  seen.auto = shielded();
+  report.errors = Object.fromEntries(pages.map((p) => [p.label, p.errors]));
+  say("บัฟปาร์ตี้", JSON.stringify(seen));
+}
+const DONE = new Error("จบแล้ว");
 let failed: unknown, locked = false;
 try {
   const who = [];
@@ -235,6 +283,7 @@ try {
   }
   if (pages.length > 1) { await makeParty(pages); say("ปาร์ตี้", await Promise.all(pages.map(partyId))); }
   report.skills = Object.fromEntries(await Promise.all(pages.map(async (p) => [p.who.job, await p.js("({ bar: Object.values(__upclass.hotbar.slots()).map((s) => s.id), targets: __upclass.scene.auto.config.targets })")])));
+  if (has("buffs")) { await partyBuffs(room); throw DONE; }
   const untick = pages.find((p) => p.who.job === opt("untick"));
   if (untick) {
     // เอาติ๊กบอสออกในหน้าตั้งค่า AUTO จริง
@@ -321,7 +370,7 @@ try {
   })));
   report.canvas = Object.fromEntries(await Promise.all(pages.map(async (p) => [p.label, await p.js("[__upclass.scene.scale.width, __upclass.scene.scale.height, document.querySelector('.mpanel')?.getBoundingClientRect().toJSON()]")])));
   fs.writeFileSync(path.join(OUT, "samples.json"), JSON.stringify(Object.fromEntries(await Promise.all(pages.map(async (p) => [p.label, await p.js("__bp.s")])))));
-} catch (e) { failed = e; console.error("ไม่ผ่าน", e); for (const p of pages) { console.error(p.label, p.errors); await Promise.race([p.shot("99-failed").catch(() => {}), sleep(4000)]); } }
+} catch (e) { if (e !== DONE) { failed = e; console.error("ไม่ผ่าน", e); for (const p of pages) { console.error(p.label, p.errors); await Promise.race([p.shot("99-failed").catch(() => {}), sleep(4000)]); } } }
 finally {
   clearInterval(tending);
   fs.writeFileSync(path.join(OUT, "report.json"), JSON.stringify(report, null, 1));
