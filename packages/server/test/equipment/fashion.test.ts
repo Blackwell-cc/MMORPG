@@ -30,9 +30,13 @@ test("G7.163 fashion equipment uses regular atomic equip/unequip, persists visua
   assert.equal(worn.length,new Set(FASHION_ITEMS.map(i=>i.slot)).size);
   assert.equal(activeGearTotals(worn,"warrior").stats.agi,1);
   assert.equal((await s.save.getInventory(playerId)).filter(x=>x.itemTypeId.startsWith("fashion.")).length+worn.length,FASHION_ITEMS.length);
-  const settings={enabled:true,preset:2 as const,hidden:1};
+  const settings={enabled:true,preset:1 as const,hidden:1};
   assert.deepEqual(s.fashion!.write(playerId,settings),settings);
   assert.equal(s.fashion!.write(playerId,{enabled:true,preset:99,hidden:0}),undefined);
+  for(const preset of [2,3]) assert.equal(s.fashion!.write(playerId,{enabled:true,preset,hidden:0}),undefined);
+  const old=new DatabaseSync(f.file);
+  old.prepare("UPDATE player_fashion SET settings=? WHERE player_id=?").run(JSON.stringify({...settings,preset:3}),playerId);
+  old.close();
   assert.deepEqual(s.fashion!.read(outsider),DEFAULT_FASHION);
   await s.save.close();
   s=f.open({sqlite:{checkpointWorker:false}});
@@ -58,8 +62,13 @@ test("G7.163 visual settings keep real weapons and stats while toggling individu
   assert.deepEqual(readFashion("garbage"),DEFAULT_FASHION);
   assert.equal(cleanFashion({enabled:true,preset:1,hidden:16}),undefined);
   for(const preset of [1,2,3] as const){
+    if(preset>1){
+      assert.equal(cleanFashion({enabled:true,preset,hidden:0}),undefined);
+      assert.deepEqual(readFashion({enabled:false,preset,hidden:3}),{enabled:false,preset:1,hidden:3});
+    }
     const look=fashionGear({"right-hand":"weapon.starter-sword"},{enabled:true,preset,hidden:0},"warrior");
     assert.equal(look["right-hand"],"weapon.starter-sword");
+    assert.equal((look as Record<string,string>).body,"top.tracker-outfit");
   }
 });
 
