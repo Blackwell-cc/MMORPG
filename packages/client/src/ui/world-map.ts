@@ -74,6 +74,7 @@ export class WorldMap {
   private readonly people: HTMLDivElement;
   private readonly questPins: HTMLDivElement;
   private questPinKey="";
+  private questPinPoints:readonly QuestMapPin[]=[];
   private peopleNodes: Array<{ npc: WorldMapNpc; face: HTMLDivElement; name: HTMLDivElement }> = [];
   private readonly selfMark: HTMLDivElement;
   /** G9.55 · วางปลายหมุดที่จุดจบของทางเดินจริง */
@@ -381,9 +382,11 @@ export class WorldMap {
 
   setQuestPins(pins:readonly QuestMapPin[]):void {
     if(!this.view)return;
+    this.questPinPoints=pins;
     const key=this.view.mapId+"|"+pins.map(p=>[p.id,p.kind,p.x,p.y,p.label].join(":")).join("|");
     if(key===this.questPinKey)return;
     this.questPinKey=key;
+    this.lastHost="";
     this.questPins.replaceChildren(...pins.map(pin=>{
       const marker=el("button","wmap-quest-pin "+pin.kind);marker.type="button";
       const at=mapPercent(pin,this.view!);place(marker,at.left,at.top);
@@ -430,10 +433,11 @@ export class WorldMap {
 
   /** (G9.105) วางหน้าและชื่อ NPC ไม่ให้ทับกันและไม่ทับป้ายสถานที่ (ตามขนาดช่องจริง) */
   private placePeople(size: { width: number; height: number }): void {
-    if (!this.view || this.peopleNodes.length === 0) return;
+    if (!this.view) return;
     const at = (p: { left: number; top: number }) => ({ x: (p.left / 100) * size.width, y: (p.top / 100) * size.height });
-    const face = this.peopleNodes[0]!.face.offsetWidth || 28;
-    const solid: Array<{ x: number; y: number; w: number; h: number }> = [];
+    const face = this.peopleNodes[0]?.face.offsetWidth || 28;
+    const questCenters=this.questPinPoints.map(pin=>at(mapPercent(pin,this.view!)));
+    const solid: Array<{ x: number; y: number; w: number; h: number }> = questCenters.map(p=>({x:p.x-12,y:p.y-34,w:24,h:24}));
     const marks = this.labelSpots.map((s, i) => {
       const tag = s.node.querySelector<HTMLElement>(".wmap-tag");
       const p = at(s), w = tag?.offsetWidth ?? 80, h = tag?.offsetHeight ?? 28, exit = !!this.view!.markers[i]?.exit;
@@ -445,7 +449,8 @@ export class WorldMap {
       const above = has("bridge-landing") ? { x: p.x + 22, y: p.y + 15 - h, w, h } : { x: left(w), y: p.y - 13 - h, w, h };
       return {
         above, below: { x: left(w), y: p.y + 15, w, h },
-        pin: { x: p.x - 9, y: p.y - 9, w: 18, h: 18 }, canFlip: !exit && s.top >= 12 && s.top <= 90, flipped: s.below,
+        pin: { x: p.x - 9, y: p.y - 9, w: 18, h: 18 }, canFlip: !exit && s.top >= 12 && s.top <= 90,
+        canShift:questCenters.some(q=>Math.abs(q.x-p.x)<=w/2+58&&Math.abs(q.y-p.y)<=h+52),flipped: s.below,
       };
     });
     const spots = placeNpcs(size, this.peopleNodes.map((p) => ({ at: at(mapPercent(p.npc, this.view!)), name: { w: p.name.offsetWidth, h: p.name.offsetHeight } })), marks, face, solid);
@@ -563,9 +568,9 @@ function ensureStyle(): void {
 .wmap-label.below .wmap-tag{bottom:auto;top:15px}
 .wmap-label.dodge .wmap-tag{bottom:30px}
 .wmap-label.below.dodge .wmap-tag{top:32px}
-.wmap-label.bridge-landing .wmap-tag{bottom:-15px;transform:translateX(22px)}
-.wmap-label.from-left .wmap-tag{transform:translateX(-14px)}
-.wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 14px))}
+.wmap-label.bridge-landing .wmap-tag{bottom:-15px;transform:translateX(calc(22px + var(--dx,0px)))}
+.wmap-label.from-left .wmap-tag{transform:translateX(calc(-14px + var(--dx,0px)))}
+.wmap-label.from-right .wmap-tag{transform:translateX(calc(-100% + 14px + var(--dx,0px)))}
 .wmap-name{font:600 15px/1.2 Prompt,Tahoma,sans-serif;color:#fff2cf;text-shadow:0 1px #120f08}
 .wmap-label.exit .wmap-name{color:#ffe19d}
 .wmap-closed{position:absolute;left:0;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;isolation:isolate;width:max-content;padding:2px 10px 2px 7px;font:600 13px/20px Prompt,Tahoma,sans-serif;color:#f9d499;white-space:nowrap}

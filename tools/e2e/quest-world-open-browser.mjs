@@ -8,7 +8,8 @@ if(!meta.url.startsWith("http://127.0.0.1:5207/"))throw Error("Local QA only");
 const {chromium}=createRequire(process.env.UPCLASS_QA_PLAYWRIGHT??"D:/CodexData/.codex/worktrees/visual-team-v71/MMORPG/previews/npc-motion-v71/package.json")("playwright");
 const browser=await chromium.launch({executablePath:process.env.UPCLASS_QA_CHROME??"C:/Program Files/Google/Chrome/Application/chrome.exe",headless:true,args:["--mute-audio","--disable-background-timer-throttling","--disable-renderer-backgrounding"]});
 const results=[];
-const suffix=process.argv.includes("--town-ready")?"-town-ready":"";
+const onlyMap=process.argv.find(arg=>arg.startsWith("--map="))?.slice(6);
+const suffix=process.argv.includes("--town-ready")?"-town-ready":onlyMap?"-"+onlyMap:"";
 let next=0;
 async function run(fixture){
  const context=await browser.newContext({viewport:{width:1366,height:768}});
@@ -22,6 +23,7 @@ async function run(fixture){
   await page.evaluate(()=>__upclass.worldMap.open());
   const percent=expectedPin(p);
   await page.waitForFunction(({kind,percent})=>[...document.querySelectorAll(".wmap-quest-pin."+kind)].some(el=>Math.abs(parseFloat(el.style.left)-percent.left)<.03&&Math.abs(parseFloat(el.style.top)-percent.top)<.03),{kind,percent},{timeout:15000});
+  await page.waitForTimeout(250);
   return percent;
  }
  async function clickWorld(isSurvey){
@@ -42,6 +44,8 @@ async function run(fixture){
   await page.waitForFunction(({mapId,questId})=>globalThis.__upclass?.scene?.mapId===mapId&&!document.querySelector("#arrival")&&__upclass.mainQuest().view?.questId===questId,fixture,{timeout:120000});
   await page.waitForTimeout(1000);
   const view=await page.evaluate(()=>__upclass.mainQuest().view);
+  const expectedKind=fixture.stage==="offer"?"accept":fixture.stage==="ready"?"report":"survey";
+  await page.waitForFunction(({point,kind})=>__upclass.scene.hud.minimap?.questPins?.some(p=>p.kind===kind&&p.mapId===point.mapId&&Math.hypot(p.x-point.x,p.y-point.y)<.01),{point:fixture.point,kind:expectedKind});
   assert.equal(view.questId,fixture.questId);
   if(fixture.stage==="survey"){
    assert.equal(view.status,"active");

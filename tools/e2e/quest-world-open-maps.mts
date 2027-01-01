@@ -5,8 +5,9 @@ import {LIVE_MAPS,switchesFor} from "../test-live-maps.mts";
 
 const root=process.cwd();
 if(process.env.UPCLASS_ENV==="production")throw Error("Local QA only");
-// The stored 11-map set plus four documented release additions (coord/online-version.md).
-const expected=[...LIVE_MAPS,"bell-pines-01","plum-ridge-01","moon-mirror-01","thunder-plateau-01"].sort();
+// The release record (coord/current-runtime.json and coord/online-version.md) lists 16 maps.
+const expected=[...LIVE_MAPS].sort();
+assert.equal(expected.length,16,"Update the audit baseline for a new release");
 if(process.env.UPCLASS_QA_HEALTH){
  const response=await fetch(process.env.UPCLASS_QA_HEALTH,{signal:AbortSignal.timeout(5000)});
  const health=await response.json() as {maps:string[]};
@@ -177,12 +178,28 @@ const townLayout=MAP_LAYOUTS["town-01"]!,townWorld=compileCollision(townLayout);
 const readySpawn=[{x:readyNpc.x-80,y:readyNpc.y+40},{x:readyNpc.x+80,y:readyNpc.y+40},{x:readyNpc.x,y:readyNpc.y+80}].find(p=>!isBlocked(townWorld,p.x,p.y,18))??readyNpc;
 await services.world.setLastMap(readyId,"town-01",readySpawn);
 keys.push({key:readyKey,mapId:"town-01",stage:"ready",questId:townQuest.id,point:readyNpc,world:{width:townLayout.width,height:townLayout.height}});
-const audit={version:"e77398d63 (release record)",mapCount:expected.length,quests:squad.length,maps:[...byMap.values()],supplemental:extraPoints.map(p=>({name:p.name,npc:p.id,mapId:p.mapId,x:p.x,y:p.y})),fixtures:keys.length};
+const audit={version:"46f0990f8 (release record)",mapCount:expected.length,quests:squad.length,maps:[...byMap.values()],supplemental:extraPoints.map(p=>({name:p.name,npc:p.id,mapId:p.mapId,x:p.x,y:p.y})),fixtures:keys.length};
 fs.writeFileSync(path.join(out,"audit.json"),JSON.stringify(audit,null,2));
 console.log(JSON.stringify(audit));
 if(process.argv.includes("--audit-only"))process.exit(0);
 const server=createServer(services);await server.listen(2763,"127.0.0.1");
-const vite=await createVite({...config,configFile:false,root:path.join(root,"packages/client"),publicDir,cacheDir:path.join(root,"node_modules/.quest-world-open-vite"),server:{host:"127.0.0.1",port:5207,strictPort:true,fs:{allow:[root,publicDir]}}});
+// Prefer tracked art from this integration branch, with the complete team public folder as the remaining read-only source.
+const branchPublic=path.join(root,"packages/client/public");
+const branchArt={name:"qa-branch-art",configureServer(vite:any){
+ vite.middlewares.use((req:any,res:any,next:()=>void)=>{
+  const url=decodeURIComponent(new URL(req.url??"/","http://localhost").pathname);
+  if(!url.startsWith("/art/"))return next();
+  const file=path.resolve(branchPublic,"."+url),relative=path.relative(branchPublic,file);
+  if(relative.startsWith("..")||path.isAbsolute(relative)||!fs.existsSync(file)||!fs.statSync(file).isFile())return next();
+  const type=({".png":"image/png",".webp":"image/webp",".jpg":"image/jpeg",".svg":"image/svg+xml",".json":"application/json"} as Record<string,string>)[path.extname(file)];
+  if(!type)return next();
+  res.setHeader("Content-Type",type);fs.createReadStream(file).pipe(res);
+ });
+}};
+const vite=await createVite({...config,plugins:[branchArt,...(config.plugins??[])],configFile:false,root:path.join(root,"packages/client"),publicDir,cacheDir:path.join(root,"node_modules/.quest-world-open-vite"),server:{host:"127.0.0.1",port:5207,strictPort:true,fs:{allow:[root,publicDir]}}});
 await vite.listen();
-fs.writeFileSync(path.join(out,"active.json"),JSON.stringify({url:"http://127.0.0.1:5207/?port=2763&play=warrior&mute=1",keys:process.argv.includes("--town-ready")?keys.filter(k=>k.stage==="ready"):keys}));
+const onlyMap=process.argv.find(arg=>arg.startsWith("--map="))?.slice(6);
+const selected=process.argv.includes("--town-ready")?keys.filter(k=>k.stage==="ready"):onlyMap?keys.filter(k=>k.mapId===onlyMap):keys;
+assert.ok(selected.length,"No matching fixtures");
+fs.writeFileSync(path.join(out,"active.json"),JSON.stringify({url:"http://127.0.0.1:5207/?port=2763&play=warrior&mute=1",keys:selected}));
 console.log("OPEN_MAP_QUEST_QA_READY");
