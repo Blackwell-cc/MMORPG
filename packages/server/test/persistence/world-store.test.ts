@@ -62,6 +62,7 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "oakheart_world",
       "pickup_requests",
       "player_appearance",
+      "player_fashion",
       "player_hotbars",
       "player_maps",
       "player_spots",

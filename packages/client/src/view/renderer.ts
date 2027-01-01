@@ -329,6 +329,7 @@ export interface SpeakerArt {
 }
 
 export interface PlayerStats {
+  appearance?: string;
   jobLabel?: string;
   equipmentClass?: import("@upclass/shared/data/equipment.ts").EquipmentClass;
   outfitPortrait?: { url: string; canvas: HTMLCanvasElement };
@@ -538,6 +539,7 @@ export interface GrowthOutcome {
 }
 
 export interface ShopActions {
+  setFashion?(settings: import("@upclass/shared/fashion.ts").FashionSettings): boolean;
   forge?: (stackId: string, level: number) => boolean;
   brew?(itemTypeId: string, qty: number): boolean;
   sellCart(lines: { stackId: string; qty: number }[]): boolean;
@@ -662,6 +664,7 @@ export interface HudView {
   setItemSlots?(faces: ItemSlotFace[]): void;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ทั้งหมด (แทนที่ทั้งชุด) · แสดงที่ช่องในหน้าต่างตัวละคร V88 */
   setEquipped?(lines: EquippedLine[]): void;
+  setFashion?(settings: import("@upclass/shared/fashion.ts").FashionSettings): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ผู้เล่นลากของลงช่อง/ออกจากช่อง · from "bag" = จากกระเป๋า · to undefined = ปล่อยนอกช่อง */
   onItemSlotDrop?(handler: (drop: { from: string; itemTypeId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เพิ่ม 14 ธ.ค. เฟส 2) หน้าช่องสกิลบนแถบลัด 1–8 (ไอคอน ชื่อ จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ไม่มีสกิล */
