@@ -1,7 +1,7 @@
 // (G11.103 G11.104 แชมป์ 31 ธ.ค. 2026 เจ้าของสั่ง) กรอกโค้ดทีมงาน และโค้ดชวนเพื่อน
 // - ช่องกรอกเดียว เซิร์ฟเวอร์ดูเองว่าเป็นโค้ดแบบไหน · ของทุกอย่างส่งเป็นจดหมายระบบ กระเป๋าเต็มจึงไม่หาย
 // - โค้ดทีมงาน: บัญชีละครั้ง มีวันเริ่ม วันจบ และจำนวนรวม · นับจำนวน จดคนใช้ และส่งจดหมายในรายการเดียว (BEGIN IMMEDIATE)
-// - โค้ดเพื่อน: บัญชีละหนึ่งโค้ดไม่เปลี่ยน · คนชวนได้ของเมื่อบัญชีเพื่อนเปลี่ยนอาชีพจริง
+// - โค้ดเพื่อน: บัญชีละหนึ่งโค้ดไม่เปลี่ยน · ใส่ได้ตอนสมัครบัญชีเท่านั้น (G11.119) · คนชวนได้ของเมื่อบัญชีเพื่อนเปลี่ยนอาชีพจริง
 //   คิดจากอาชีพที่อยู่ในเซฟ ไม่ใช่จากคำบอกของเครื่องผู้เล่น จึงทำซ้ำได้: ตอนเปลี่ยนอาชีพ ตอนเข้าเกม และตอนเปิดเซิร์ฟเวอร์
 // - ตัวละครที่ลบแล้วยังนับว่าเคยเปลี่ยนอาชีพ: ลบแล้วสร้างใหม่ไม่ได้รางวัลอีก และบัญชีเก่าแกล้งเป็นคนใหม่ไม่ได้
 // ตารางเสริมในไฟล์เซฟเดียวกัน ไม่เปลี่ยนรุ่นข้อมูล รุ่นเก่าไม่อ่าน จึงถอยรุ่นได้ · log ไม่มีโค้ดและไม่มีชื่อใคร
@@ -23,9 +23,10 @@ export const REDEEM_TEXT = {
   tooMany: (minutes: number) => `ใส่โค้ดผิดหลายครั้ง รออีก ${minutes} นาทีแล้วลองใหม่`,
   noCharacter: "เข้าเกมด้วยตัวละครก่อน แล้วค่อยใส่โค้ด",
   used: "บัญชีนี้ใช้โค้ดนี้ไปแล้ว ของอยู่ในจดหมายของตัวละครที่ใส่โค้ด",
-  own: "นี่คือโค้ดของคุณเอง ส่งให้เพื่อนใส่ได้เลย",
-  entered: "บัญชีนี้ใส่โค้ดเพื่อนไปแล้ว ใส่ได้ครั้งเดียว",
-  tooLate: "ใส่โค้ดเพื่อนได้ก่อนเปลี่ยนอาชีพเท่านั้น บัญชีนี้มีตัวละครที่เปลี่ยนอาชีพไปแล้ว",
+  own: "นี่คือโค้ดของคุณเอง ส่งให้เพื่อนใส่ตอนสมัครบัญชี",
+  /** (G11.119 เจ้าของสั่ง 1 ม.ค. 2027) ในเกมใส่โค้ดเพื่อนไม่ได้ · กันบัญชีที่เล่นอยู่แล้วค่อยมาใส่เพื่อปั๊มการ์ด */
+  signUpOnly: "โค้ดเพื่อนใส่ได้ตอนสมัครบัญชีเท่านั้น",
+  unknownFriend: "ไม่พบโค้ดเพื่อนนี้ ตรวจตัวอักษรอีกครั้ง หรือเว้นช่องโค้ดว่างไว้",
   staffBody: "ของรางวัลจากโค้ดที่คุณใส่ กดรับได้ที่จดหมายนี้",
   inviterTitle: "เพื่อนที่คุณชวนเปลี่ยนอาชีพแล้ว",
   inviterBody: "ขอบคุณที่ชวนเพื่อนมาเล่น กดรับการ์ดได้ที่จดหมายนี้ การ์ดติดตัวละคร ขายหรือแลกไม่ได้",
@@ -207,6 +208,21 @@ export class RedeemCodes {
     return { code: showCode(code), invited: n.invited, reached: n.reached, paid: n.paid, limit: this.#rules.paidFriends };
   }
 
+  /** (G11.119) โค้ดเพื่อนที่ใส่ตอนสมัคร → ตัวจดลงบัญชีใหม่ เรียกในรายการเดียวกับการสร้างบัญชี · ช่องว่าง = ไม่มีโค้ด · โค้ดผิด = ไม่สร้างบัญชี */
+  signUp(typed: unknown, place = "?"): ((accountId: string) => void) | undefined {
+    if (typed === undefined || typed === null || (typeof typed === "string" && !typed.trim())) return undefined;
+    const where = `place ${placeOf(place)}`;
+    const wait = this.#wrong.wait(where, this.#rules.wrong.perPlace);
+    if (wait) throw new AccountError(429, REDEEM_TEXT.tooMany(Math.ceil(wait / 60_000)));
+    const inviter = this.#ownerOf(codeKey(typed));
+    if (!inviter) {
+      this.#wrong.add(where);
+      throw new AccountError(400, REDEEM_TEXT.unknownFriend);
+    }
+    console.info("[redeem] friend code at sign-up");
+    return (accountId) => void this.#db.prepare("INSERT INTO invites(account_id,inviter_id,entered_at) VALUES(?,?,?)").run(accountId, inviter, this.#now());
+  }
+
   /** ใส่โค้ด · slot = ช่องของตัวละครที่กำลังเล่น (ได้จดหมาย) ต้องเป็นของบัญชีนี้ · ใช้ไม่ได้ = AccountError พร้อมเหตุผล */
   redeem(accountId: string, slot: unknown, typed: unknown, place = "?"): RedeemDone {
     if (typeof typed !== "string" || !typed.trim()) throw new AccountError(400, REDEEM_TEXT.empty);
@@ -218,8 +234,8 @@ export class RedeemCodes {
     if (!player) throw new AccountError(409, REDEEM_TEXT.noCharacter);
     const key = codeKey(typed);
     try {
-      const done = atomic(this.#db, () => this.#staff(accountId, player, key) ?? this.#friend(accountId, key));
-      console.info(`[redeem] ${done.kind} code accepted`);
+      const done = atomic(this.#db, () => this.#staff(accountId, player, key) ?? this.#notFriend(accountId, key));
+      console.info("[redeem] gift code accepted");
       return { ...done, state: this.view(accountId) };
     } catch (e) {
       if (e instanceof UnknownCode) {
@@ -242,17 +258,18 @@ export class RedeemCodes {
     this.#db.prepare("INSERT INTO redeem_uses VALUES(?,?,?,?)").run(key, accountId, playerId, now);
     const items = JSON.parse(row.items_json) as MailItem[];
     this.#mail(playerId, `code:${key}`, row.title, REDEEM_TEXT.staffBody, items, row.coins);
-    return { kind: "staff", title: row.title, items, coins: row.coins };
+    return { title: row.title, items, coins: row.coins };
   }
 
-  #friend(accountId: string, code: string): Omit<RedeemDone, "state"> {
-    const inviter = (this.#db.prepare("SELECT account_id FROM invite_codes WHERE code=?").get(code) as { account_id: string } | undefined)?.account_id;
+  #ownerOf(code: string): string | undefined {
+    return (this.#db.prepare("SELECT account_id FROM invite_codes WHERE code=?").get(code) as { account_id: string } | undefined)?.account_id;
+  }
+
+  /** ในเกมรับเฉพาะโค้ดทีมงาน: บอกให้ตรงว่าเป็นโค้ดเพื่อน หรือไม่มีโค้ดนี้ */
+  #notFriend(accountId: string, code: string): never {
+    const inviter = this.#ownerOf(code);
     if (!inviter) throw new UnknownCode();
-    if (inviter === accountId) throw new AccountError(409, REDEEM_TEXT.own);
-    if (this.#db.prepare("SELECT 1 FROM invites WHERE account_id=?").get(accountId)) throw new AccountError(409, REDEEM_TEXT.entered);
-    if (this.#changedClass(accountId)) throw new AccountError(409, REDEEM_TEXT.tooLate);
-    this.#db.prepare("INSERT INTO invites(account_id,inviter_id,entered_at) VALUES(?,?,?)").run(accountId, inviter, this.#now());
-    return { kind: "friend", items: [], coins: 0 };
+    throw new AccountError(409, inviter === accountId ? REDEEM_TEXT.own : REDEEM_TEXT.signUpOnly);
   }
 
   /** ตัวละครเพิ่งเปลี่ยนอาชีพ (growth/class-change-hook.ts) */

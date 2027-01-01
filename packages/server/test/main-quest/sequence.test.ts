@@ -17,7 +17,7 @@ async function finishObjectives(s:any,id:string){
  const o=v.objective;
  if(o.key==="hunt"){const def:any=MAIN_QUEST_DATA.find(q=>q.id===v.questId)!.objectives[0]!;
  for(let n=0;n<o.goal;n++)await s.mainQuest.kill(id,{key:v.questId+"-"+n,typeId:def.target.typeId,level:def.target.minLevel,mapId:"meadow-01"});
- }else assert.equal((await s.mainQuest.act(id,{...request(v.questId,"interact"),objectiveKey:o.key},o.target.mapId,o.target)).ok,true);
+ }else assert.equal((await s.mainQuest.act(id,{...request(v.questId,"interact"),objectiveKey:o.key},o.target.mapId,o.target,true)).ok,true);
  }
 }
 test("episodes 2–6 persist ordered objectives, reject wrong credit and pay once across restart/two players",async t=>{
@@ -104,7 +104,7 @@ test('delayed inspect retry cannot complete the next point without another confi
  let v=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(v.questId,'accept'),v.npc.mapId,v.npc);
  const q:any=MAIN_QUEST_DATA[2];for(let i=0;i<6;i++)await s.mainQuest!.kill(id,{key:'crab'+i,typeId:q.objectives[0].target.typeId,level:6,mapId:'meadow-01'});
  v=await s.mainQuest!.view(id);const o=v.objective!,r={...request(v.questId,'interact'),objectiveKey:o.key};
- assert.equal((await s.mainQuest!.act(id,r,o.target.mapId,o.target)).ok,true);
+ assert.equal((await s.mainQuest!.act(id,r,o.target.mapId,o.target,true)).ok,true);
  const next=await s.mainQuest!.view(id);assert.notEqual(next.objective!.key,o.key);
  assert.equal((await s.mainQuest!.act(id,r,next.objective!.target.mapId,next.objective!.target)).repeated,true);
  assert.deepEqual(await s.mainQuest!.view(id),next);
@@ -124,7 +124,7 @@ test('restart after every kill, inspection and milestone preserves all five epis
   const initial=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'accept'),initial.npc.mapId,initial.npc);await restart();
   while(true){const v=await s.mainQuest!.view(id);if(v.status!=='active')break;const o=v.objective!;
    if(o.key==='hunt'){const target=q.objectives[0]!.target as any;await s.mainQuest!.kill(id,{key:q.id+'-restart-'+o.progress,typeId:target.typeId,level:target.minLevel,mapId:target.mapId});}
-   else{assert.equal((await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,{x:o.target.x+141,y:o.target.y})).ok,false);await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,o.target);}
+   else{assert.equal((await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,{x:o.target.x+141,y:o.target.y})).ok,false);await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,o.target,true);}
    await restart();
   }
   const ready=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'submit'),ready.npc.mapId,ready.npc);await restart();

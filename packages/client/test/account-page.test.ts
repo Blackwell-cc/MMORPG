@@ -22,14 +22,14 @@ const PICKER = "/characters.html";
 
 /** รันหน้าบัญชีตัวจริงกับหน้าเว็บจำลอง: คืนที่อยู่ที่ไปหลังเข้าสู่ระบบ ชื่อและรหัสผ่านที่ส่ง และข้อความ */
 let run = 0;
-async function page(search: string, typed?: { username: string; password: string }, signedIn = false) {
+async function page(search: string, typed?: { username: string; password: string; friendCode?: string; register?: boolean }, signedIn = false, codes = false) {
   const els = new Map<string, Record<string, unknown>>();
   const el = (s: string) => {
     if (!els.has(s)) els.set(s, { value: "", textContent: "", hidden: false, disabled: false, type: "password", focus() {}, setAttribute() {}, checked: false, reportValidity: () => true, content: "" });
     return els.get(s)!;
   };
   const went: string[] = [];
-  const posts: { path: string; body: { username: string; password: string } }[] = [];
+  const posts: { path: string; body: { username: string; password: string; friendCode?: string } }[] = [];
   const globals: Record<string, unknown> = {
     document: { querySelector: (s: string) => el(s), querySelectorAll: () => [], readyState: "loading", images: [], fonts: { status: "loading" }, addEventListener() {}, removeEventListener() {},
       documentElement: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: { setProperty() {}, removeProperty() {} }, dataset: {} }, head: { append() {}, appendChild() {} },
@@ -40,7 +40,7 @@ async function page(search: string, typed?: { username: string; password: string
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     fetch: async (url: string, init?: { body?: string }) => {
       const path = new URL(url).pathname;
-      if (path.endsWith("/status")) return new Response(JSON.stringify({ enabled: true, authenticated: signedIn }));
+      if (path.endsWith("/status")) return new Response(JSON.stringify({ enabled: true, authenticated: signedIn, ...(codes ? { codes } : {}) }));
       posts.push({ path, body: JSON.parse(init!.body!) });
       return new Response(JSON.stringify({ username: "x" }));
     },
@@ -53,9 +53,12 @@ async function page(search: string, typed?: { username: string; password: string
     if (typed) {
       el("#username").value = typed.username;
       el("#password").value = typed.password;
+      if (typed.register) (el("#register").onclick as () => void)();
+      el("#confirm").value = typed.password;
+      el("#friend-code").value = typed.friendCode ?? "";
       await (el("form").onsubmit as (e: unknown) => Promise<void>)({ preventDefault() {} });
     }
-    return { went, posts, message: el("#message").textContent as string, name: el("#username").value as string };
+    return { went, posts, message: el("#message").textContent as string, friendHidden: el("#friend-row").hidden as boolean, name: el("#username").value as string };
   } finally {
     for (const [k, d] of old) {
       if (d) Object.defineProperty(globalThis, k, d);
@@ -118,4 +121,17 @@ test("G1.33 a wrong account name or short password says so in Thai and sends not
   assert.match(html, /<form novalidate>/);
   assert.doesNotMatch(field, /pattern=/);
   assert.ok(Number(/maxlength="(\d+)"/.exec(field)![1]) > 30);
+});
+
+test("G11.119 the friend code box shows only while creating an account, and is sent only then", async () => {
+  const typed = { username: "tester_01", password: "long password", friendCode: " abcd-2345 " };
+  const made = await page("", { ...typed, register: true }, false, true);
+  assert.equal(made.friendHidden, false);
+  assert.deepEqual(made.posts.map((p) => [p.path, p.body.friendCode]), [["/account-api/register", " abcd-2345 "]]);
+  const signIn = await page("", typed, false, true);
+  assert.equal(signIn.friendHidden, true);
+  assert.deepEqual(signIn.posts.map((p) => [p.path, "friendCode" in p.body]), [["/account-api/login", false]]);
+  const blank = await page("", { ...typed, friendCode: "  ", register: true }, false, true);
+  assert.deepEqual(blank.posts.map((p) => "friendCode" in p.body), [false]);
+  assert.equal((await page("", { ...typed, register: true })).friendHidden, true, "a server without friend codes");
 });

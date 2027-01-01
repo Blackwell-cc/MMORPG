@@ -355,6 +355,7 @@ export const TH = {
     use: "แตะเพื่อใช้ · ย้ายช่องได้ในหน้าสกิล",
     talk: "คุย",
     check: "ตรวจ",
+    survey: "สำรวจ",
     fullscreen: "เต็มจอ",
     buttons: {
       attack: "ตี", skill1: "สกิลปุ่ม 1", skill2: "สกิลปุ่ม 2", skill3: "สกิลปุ่ม 3", skill4: "สกิลปุ่ม 4",

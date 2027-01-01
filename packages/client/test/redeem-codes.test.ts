@@ -8,7 +8,7 @@ import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { REDEEM, type RedeemDone } from "@upclass/shared/data/redeem.ts";
 const { playingSlot } = await import("../src/logic/account.ts");
-const { CODES_CSS, CODES_TEXT, CodesPanel, doneText, inviteTitle, phrasesOf, rewardLines } = await import("../src/ui/settings-codes.ts");
+const { CODES_CSS, CODES_TEXT, CodesPanel, inviteTitle, phrasesOf, rewardLines } = await import("../src/ui/settings-codes.ts");
 const { itemTip } = await import("../src/ui/item-hover.ts");
 
 const read = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
@@ -77,14 +77,14 @@ test("G11.110 ตัวคูณ เวลา จำนวนการ์ด แ
 });
 
 test("G11.110 รางวัลให้เฉพาะคนชวน: หน้าจอบอกเพื่อนตรง ๆ และตรงกับกติกา", async () => {
-  assert.deepEqual(REDEEM.friendReward, [], "ถ้าเปิดให้เพื่อนได้ด้วย ต้องแก้ข้อความ kinds และ gotFriend");
+  assert.deepEqual(REDEEM.friendReward, [], "ถ้าเปิดให้เพื่อนได้ด้วย ต้องแก้ข้อความ kinds และหน้าสมัคร");
   await open();
-  assert.deepEqual(texts(".set-codes-kinds dd"), ["ของส่งเข้าจดหมายของคุณ", "เพื่อนที่ชวนคุณ เป็นคนได้รางวัล"]);
-  assert.match(doneText({ kind: "friend", items: [], coins: 0, state }).join(" "), /เพื่อนที่ชวนจะได้รางวัล/);
+  assert.deepEqual(texts(".set-codes-kinds dd"), ["ของส่งเข้าจดหมายของคุณ", "ใส่ได้ตอนสมัคร บัญชีใหม่เท่านั้น"]);
+  assert.match(read("../account.html"), /<div id="friend-row" hidden>.*ใส่ได้ตอนสมัครเท่านั้น เพื่อนที่ชวนได้รางวัล<\/small><\/div>/);
 });
 
 test("G11.110 ใช้โค้ดของขวัญสำเร็จ: ของที่ได้เป็นช่องไอเทม รวมเหรียญ · ใส่ผิดครั้งต่อไปช่องหาย", async () => {
-  const body: RedeemDone = { kind: "staff", title: "ปีใหม่ 2027", items: [{ itemTypeId: ITEM.hpPotionS, qty: 1200 }], coins: 5000, state };
+  const body: RedeemDone = { title: "ปีใหม่ 2027", items: [{ itemTypeId: ITEM.hpPotionS, qty: 1200 }], coins: 5000, state };
   const answer = { ok: true, body: body as unknown };
   const { use } = await open(answer);
   await use("NEWYEAR");
