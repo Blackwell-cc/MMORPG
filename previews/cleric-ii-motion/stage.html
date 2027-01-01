@@ -1,0 +1,31 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cleric II · UPCLASS Online</title><style>
+@font-face{font-family:Prompt;src:url("@file(../../packages/client/public/art/v62/fonts/Prompt-SemiBold.ttf)")}
+*{box-sizing:border-box}body{margin:0;color:#193e39;background:radial-gradient(ellipse at 48% 48%,#fffdf3,#eee1c5);font:15px Prompt,Tahoma,sans-serif;min-height:100vh;display:grid;place-items:center}
+main{width:min(1190px,96%);margin:14px auto}header,nav,.row,.tools{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(18px,2vw,28px);line-height:1.5}
+header small{font:700 12px Georgia;letter-spacing:2px;color:#996529}header{margin:0 0 13px}
+button{font:inherit;font-size:14px;color:#65421f;background:#fff7e7;border:1px solid #bd965d;border-radius:7px;padding:7px 13px;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 0 #6039031c}
+button:hover{border-color:#875516;background:#fffdf4}button[aria-pressed=true]{background:#174d43;color:#fff6dc;border-color:#164639}
+button:focus-visible{outline:3px solid #cf8722;outline-offset:2px}
+section{border:1px solid #b98b46;border-radius:16px;overflow:hidden;box-shadow:0 9px 22px #47290a1b}
+.lanes{display:grid;grid-template-columns:1fr 1fr}
+article{position:relative;text-align:center;min-width:0;isolation:isolate;overflow:hidden;padding-top:17px;color:#24528d;background:radial-gradient(ellipse at center,#fffdf6 13%,transparent 72%),linear-gradient(#d3e3ef,#fff4d9 78%)}
+article+article{border-left:1px solid #b69971;background:radial-gradient(ellipse at center,#fff9e9 12%,transparent 76%),linear-gradient(#e0c9d1,#fff3db 78%);color:#82314a}
+article:before{content:'';position:absolute;inset:0;z-index:-1;background:center 25%/cover url("@file(../../packages/client/public/art/cleric-career/rose-window.webp)");opacity:.2;mask-image:linear-gradient(#000,transparent 78%)}
+article+article:before{background-image:url("@file(../../packages/client/public/art/cleric-career/ruins.webp)");opacity:.19}
+article small{font-size:13px;letter-spacing:1.1px}h2{font:700 clamp(25px,3.1vw,40px) Georgia;line-height:1.17}article p{font-size:17px;padding:7px 0 16px}
+canvas{display:block;width:100%;height:min(49vh,36vw,435px);min-height:234px}
+nav{border-top:2px solid #c09449;background:#133e38;color:#fff4dc;padding:13px 18px}
+nav button{background:#204e46;border-color:#67847b;color:#fff5db;box-shadow:none}
+nav button:hover{background:#285f55}nav button[aria-pressed=true]{color:#412a10;background:linear-gradient(#ffedba,#e8b451);border-color:#ffdc83}
+output{font-weight:600}footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}footer span{color:#755434;font-size:13px}
+.tools strong{margin-right:5px}body.dark article{background:#102d38;color:#dfedff}body.dark article+article{background:#291d30;color:#ffd0d7}
+@media(max-width:790px){main{width:98%}header,footer{padding:0 6px}.row,.tools,nav{gap:4px}button{font-size:12px;padding:7px 8px}nav{padding:9px;justify-content:center}output{width:100%;text-align:center;order:-1}article small{font-size:10px}h2{font-size:clamp(17px,4vw,28px)}article p{font-size:13px;padding:4px 0 9px}canvas{min-height:0;height:53vw}header{justify-content:center;text-align:center}footer{justify-content:center}.tools{justify-content:center}.tools strong{font-size:12px}header small{font-size:10px}}
+</style></head><body><main>
+<header><div><small>UPCLASS ONLINE　 /　 CLERIC　 ✦　 03</small><h1>ท่ายืน เดิน และหัน · คลาส 2</h1></div><div class="row"><button id="ref">เทียบภาพต้นแบบ</button><button id="actual">ขนาดในเกม</button><button id="bones">ดูข้อต่อ</button><button id="dark">พื้นเข้ม</button></div></header>
+<section><div class="lanes">
+<article><small>CLASS II　 /　 สายรุ่งอรุณ</small><h2>Dawn Bishop</h2><canvas></canvas><p>บิชอปแห่งรุ่งอรุณ</p></article>
+<article><small>CLASS II　 /　 สายนอกรีต</small><h2>Apostate</h2><canvas></canvas><p>นักบวชนอกรีต</p></article>
+</div><nav><div class="row"><button id="left">◀　เดินซ้าย</button><button id="idle">ยืน</button><button id="right">เดินขวา　▶</button><button id="turn">กลับด้าน</button></div><output>ยืน</output><div class="row"><button id="slow">ช้า ¼×</button><button id="pause">หยุดภาพ</button><button id="step">ทีละเฟรม</button></div></nav></section>
+<footer><div class="tools"><strong>สลับชิ้นข้ามสาย</strong><button id="main">คทา</button><button id="off">คัมภีร์</button><button id="body">เสื้อคลุม</button><button id="legs">รองเท้า</button><button id="empty">มือเปล่า</button><button id="reset">คืนชุดเดิม</button></div><span>กด A / D หรือ ← / → ค้างเพื่อเดิน · Space หยุดภาพ</span></footer>
+<div hidden><img src="@file(../../packages/client/public/art/cleric-career/dawn-bishop.webp)"><img src="@file(../../packages/client/public/art/cleric-career/apostate.webp)"></div></main>
+<script>/*script*/</script></body></html>
