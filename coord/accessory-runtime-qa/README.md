@@ -28,3 +28,9 @@ node --import tsx coord/accessory-runtime-qa/check.mjs
 สาขาไอคอน [codex/accessory-icons-live](https://github.com/Blackwell-cc/MMORPG/tree/codex/accessory-icons-live) commit `51d3582db` ผ่าน typecheck, 7 tests, Vite asset build 26 PNG และ Chrome โหลด 52 ภาพที่ขนาด 40/64 px ทั้งคอม/มือถือแล้ว
 
 ก่อนเปิดเบต้าต้องให้ตัวตรวจนี้ผ่านทุกข้อ และทดสอบ server integration การได้รับไอเทม/ปาร์ตี้/เซฟเก่า การย้ายเกรด การสวม–ถอด คลัง/ขาย/แลก/ล็อก การ์ดไอเทมและหน้าตัวละครจริงบนสองขนาดจอ รวมถึงสำรอง/ตรวจเซิร์ฟเวอร์ คำสั่งนี้เป็นการตรวจ shared runtime ไม่ใช่หลักฐานการเล่นออนไลน์
+
+## ตรวจเบื้องต้นกับสาขา Claude
+
+- commit 92d0b198a: shared audit 13,835/13,835 ผ่าน
+- commit b93fc9498: shared/accessory + SQLite save + ห้องจริง + icon tests 18/18 ผ่าน (เปิด HOLLOWWOOD และ COMBAT_STATS)
+- Chrome ห้องเกมท้องถิ่นที่ฐานเดียวกัน: ไอคอนสร้อย 5 สีขึ้นครบ I–V การ์ดแสดง 4/5 และขั้น 3/4 สีส้มคำนวณถูก แต่ชื่อและค่าพลังเฉพาะยังไม่แสดง จึงเปิด G7.195 และหยุดก่อนปล่อยเบต้า · [ภาพทดสอบ](orange-card-before-fix.png) · [สคริปต์ทดสอบจริง](browser.mjs) รอรันหลังแก้
