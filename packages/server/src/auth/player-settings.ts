@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import type { StatementSync } from "node:sqlite";
 import { cleanSettings, PLAYER_SETTINGS, SETTING_NAMES, type SettingName, type SettingsReply, type SettingsShelf, type SettingValues } from "@upclass/shared/player-settings.ts";
-import { AccountError, type Accounts } from "./accounts.ts";
+import { AccountError, SESSION_IDLE_MS, type Accounts } from "./accounts.ts";
 
 /** ต่อบัญชี: หน้าเกมรวบส่งไม่เกินวินาทีละครั้ง เผื่อเปิดหลายแท็บ */
 export const SETTINGS_RATE = { count: 120, windowMs: 60_000 } as const;
@@ -48,6 +48,13 @@ export class PlayerSettings {
     this.#account = shelf("account_settings", "account_id");
     this.#character = shelf("character_settings", "player_id");
     this.#player = db.prepare("SELECT player_id FROM players WHERE player_key=?");
+  }
+
+  /** (G17.75) บัญชีที่เข้าเกมตั้งแต่ since เห็นประกาศใหญ่นี้แล้ว (รุ่นแรกของป้ายไม่ได้จดกับบัญชี) · จดแล้วไม่จดซ้ำ */
+  signSeenSince(sign: string, since: number): number {
+    return Number(this.accounts.db
+      .prepare("INSERT OR IGNORE INTO account_settings SELECT DISTINCT account_id, 'signSeen', ?, ? FROM login_sessions WHERE expires >= ?")
+      .run(JSON.stringify(sign), this.now(), since + SESSION_IDLE_MS).changes);
   }
 
   #limit(accountId: string): void {

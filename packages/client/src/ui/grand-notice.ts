@@ -16,8 +16,8 @@ const PICTURES = ["/art/loading/village-clean.webp", "/art/guild/pennants.webp"]
 const PICTURE_WAIT_MS = 8000;
 
 export interface GrandNotice {
-  /** ซ่อนชั่วคราว (เริ่มสู้ เปลี่ยนแมพ) แล้วกลับมาเองจนกว่าจะกดเล่นต่อ */
-  show(on: boolean): void;
+  /** ขึ้นครั้งเดียว · ปิดแล้วไม่มีทางกลับมา */
+  show(): void;
   destroy(): void;
 }
 
@@ -78,10 +78,9 @@ export async function openGrandNotice(site: string, closed: () => void, host: HT
   window.addEventListener("keypress", keys, true);
   host.append(root);
   return {
-    show(on) {
-      if (root.hidden !== on) return;
-      root.hidden = !on;
-      if (on) root.focus({ preventScroll: true });
+    show() {
+      root.hidden = false;
+      root.focus({ preventScroll: true });
     },
     destroy,
   };

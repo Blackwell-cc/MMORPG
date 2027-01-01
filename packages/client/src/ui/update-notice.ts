@@ -4,7 +4,7 @@
 // - ก่อนปิดอัปเดต: ป้ายนับถอยหลังขอบบน และแชต
 // ไม่มีภาพใหม่: สีและกรอบชุดเดียวกับหน้าตั้งชื่อ/ใส่รหัสเชิญ · ข้อความจากเซิร์ฟเวอร์ใส่ด้วย textContent เท่านั้น
 import { closingText, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
-import { ClosingClock, GRAND_TOLD, grandDue, judgeBuild, newsTold, pageBuild, readClosing, readNews, readSite, tellNewsOnce } from "../logic/update-notice.ts";
+import { ClosingClock, grandDue, grandShown, judgeBuild, newsTold, pageBuild, readClosing, readNews, readSite, tellNewsOnce } from "../logic/update-notice.ts";
 import type { GrandNotice } from "./grand-notice.ts";
 
 export const UPDATE_TEXT = {
@@ -152,6 +152,7 @@ export class UpdateControl {
   private site: string | undefined;
   private sign: GrandNotice | undefined;
   private opening = false;
+  private shown = false;
   private gone = false;
 
   constructor(
@@ -169,21 +170,30 @@ export class UpdateControl {
     if (!pageIsOld() && pageBuild()) this.site = readSite(e.site);
   }
 
-  /** (G17.73) ป้ายใหญ่ "ชื่อเว็บใหม่": ขึ้นเมื่อไม่ได้สู้ ซ่อนเองเมื่อเริ่มสู้ · จดตอนกดปิด จึงไม่หายไปถ้าหลุดก่อนอ่าน */
+  /** (G17.73 G17.75) ป้ายใหญ่ "ชื่อเว็บใหม่": ขึ้นครั้งเดียวต่อบัญชีตอนไม่ได้สู้ · เริ่มสู้หรือเปลี่ยนแมพ = ปิดเลย ไม่กลับมาอีก */
   private frameGrand(free: boolean, unread: number | undefined): void {
-    if (this.sign) return this.sign.show(free);
+    if (this.sign) {
+      if (free && !this.shown) {
+        this.shown = true;
+        grandShown();
+        this.sign.show();
+      } else if (!free && this.shown) this.closeGrand();
+      return;
+    }
     if (this.site === undefined || this.opening || !free || unread === undefined) return;
     const site = this.site;
     this.site = undefined;
     if (!grandDue(unread)) return;
     this.opening = true;
-    void this.openGrand(site, () => {
-      this.sign = undefined;
-      tellNewsOnce(GRAND_TOLD);
-    }).then((sign) => {
+    void this.openGrand(site, () => (this.sign = undefined)).then((sign) => {
       if (this.gone) sign.destroy();
       else this.sign = sign;
     }, () => undefined).finally(() => (this.opening = false));
+  }
+
+  private closeGrand(): void {
+    this.sign?.destroy();
+    this.sign = undefined;
   }
 
   /** unread = จำนวนบนปุ่มบันทึกอัปเดต · undefined = ยังไม่รู้ รอก่อน · free = ไม่ได้สู้ ไม่ล้ม ไม่มีหน้าต่างอื่นบัง */
@@ -198,7 +208,7 @@ export class UpdateControl {
 
   destroy(): void {
     this.gone = true;
-    this.sign?.destroy();
+    this.closeGrand();
     this.tag.destroy();
   }
 }

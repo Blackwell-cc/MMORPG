@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { SETTINGS_REQUEST_BYTES, type SettingsReply } from "@upclass/shared/player-settings.ts";
-import { Accounts } from "../../src/auth/accounts.ts";
+import { Accounts, SESSION_IDLE_MS } from "../../src/auth/accounts.ts";
 import { CharacterEntry } from "../../src/auth/character-entry.ts";
 import { cookieName } from "../../src/auth/cookie.ts";
 import { PlayerSettings, SETTINGS_RATE } from "../../src/auth/player-settings.ts";
@@ -118,4 +118,18 @@ test("a server without this feature says so and the game keeps settings on the d
   const w = await world(t, false), a = await w.join("anna");
   assert.equal((await w.status(a.token)).settings, undefined);
   assert.equal((await w.call(a.token, "settings", { slot: "main" })).status, 404);
+});
+
+test("(G17.75) the big sign counts as seen for everyone who came in since the move, and for no one else", async (t) => {
+  const w = await world(t), since = Date.now(), before = await w.join("anna"), after = await w.join("bobby");
+  const id = (token: string) => w.accounts.session(token)!.id;
+  w.db.prepare("UPDATE login_sessions SET expires=? WHERE account_id=?").run(since + SESSION_IDLE_MS - 1000, id(before.token));
+  w.db.prepare("UPDATE login_sessions SET expires=? WHERE account_id=?").run(since + SESSION_IDLE_MS + 1000, id(after.token));
+  const settings = new PlayerSettings(w.accounts);
+  assert.equal(settings.signSeenSince("2027-01-01-web-name", since), 1);
+  assert.equal(settings.signSeenSince("2027-01-01-web-name", since), 0, "every later start writes nothing");
+  assert.deepEqual([(await before.load()).account.values, (await after.load()).account.values], [{}, { signSeen: "2027-01-01-web-name" }]);
+  assert.equal((await after.load()).account.known, false, "a first visit still sends the settings of its device");
+  assert.equal(await before.save({ signSeen: "2027-01-01-web-name" }), 200);
+  assert.deepEqual((await before.load()).account.values, { signSeen: "2027-01-01-web-name" });
 });

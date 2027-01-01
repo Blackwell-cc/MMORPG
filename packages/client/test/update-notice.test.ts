@@ -181,14 +181,14 @@ test("หน้าเก่าหรือไม่รู้รุ่น ไม�
   assert.equal(said.length + body.children.length, 0);
 });
 
-test("(G17.73) ป้ายใหญ่ชื่อเว็บใหม่: ครั้งเดียวต่อเครื่อง เฉพาะบัญชีที่ยังไม่อ่าน ซ่อนตอนสู้ จดตอนกดปิด", async () => {
+test("(G17.73) ป้ายใหญ่ชื่อเว็บใหม่: ครั้งเดียวต่อบัญชี เฉพาะบัญชีที่ยังไม่อ่าน เริ่มสู้แล้วปิดเลย (G17.75)", async () => {
   const ui = await openPage("b");
   const site = "play.example", at = UPDATE_NEWS.findIndex((n) => n.id === GRAND_NEWS);
   assert.ok(at >= 0);
   const log: string[] = [];
   const make = () => {
     let close = () => {};
-    const c = new ui.UpdateControl(() => {}, async (s: string, closed: () => void) => { log.push("open " + s); close = closed; return { show: (on: boolean) => log.push(String(on)), destroy: () => log.push("destroy") }; });
+    const c = new ui.UpdateControl(() => {}, async (s: string, closed: () => void) => { log.push("open " + s); close = closed; return { show: () => log.push("show"), destroy: () => log.push("destroy") }; });
     return { c, close: () => close() };
   };
   const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -206,11 +206,16 @@ test("(G17.73) ป้ายใหญ่ชื่อเว็บใหม่: ค
   a.c.frame(true, at + 1, true);
   a.c.frame(true, at + 1, true);
   await settle();
-  a.c.frame(true, at + 1, true);
   a.c.frame(true, at + 1, false);
+  assert.deepEqual(log.splice(0), ["open " + site], "ภาพพร้อมตอนกำลังสู้ = ยังไม่ขึ้น และยังไม่ถือว่าเห็น");
   a.c.frame(true, at + 1, true);
-  assert.deepEqual(log.splice(0), ["open " + site, "true", "false", "true"]);
-  // ย้ายแมพระหว่างป้ายขึ้น แล้วปิด: ไม่ขึ้นอีก ทั้งหน้านี้และหน้าใหม่
+  a.c.frame(true, at + 1, true);
+  assert.deepEqual(log.splice(0), ["show"]);
+  assert.equal(JSON.parse(local!.getItem("upclass.signSeen")!), GRAND_NEWS, "จดทันทีที่ขึ้น ไม่รอกดปิด");
+  // AUTO ตี หยุด ตี หยุด: ปิดครั้งแรกแล้วจบ
+  for (let i = 0; i < 20; i++) a.c.frame(true, at + 1, i % 2 === 1);
+  assert.deepEqual(log.splice(0), ["destroy"]);
+  // เข้าห้องใหม่หรือเปลี่ยนแมพ: เซิร์ฟเวอร์บอกชื่อเว็บซ้ำ ก็ไม่ขึ้นอีก
   a.c.on(event);
   a.close();
   a.c.frame(true, at + 1, true);
@@ -218,6 +223,15 @@ test("(G17.73) ป้ายใหญ่ชื่อเว็บใหม่: ค
   b.c.on(event);
   b.c.frame(true, at + 1, true);
   assert.deepEqual(log, []);
+  // เครื่องอื่นของบัญชีเดิม (ค่ามาจากเซิร์ฟเวอร์) และเครื่องที่กดปิดในรุ่นแรก: ไม่เห็นอีก
+  for (const [key, value] of [["upclass.signSeen", JSON.stringify(GRAND_NEWS)], ["upclass.update.news", JSON.stringify({ told: ["grand:" + GRAND_NEWS] })]] as const) {
+    local = new Mem();
+    local.setItem(key, value);
+    const other = make();
+    other.c.on(event);
+    other.c.frame(true, at + 1, true);
+    assert.deepEqual(log, [], key);
+  }
   // ผู้เล่นใหม่ (อ่านครบ) ไม่เห็น
   local = new Mem();
   const fresh = make();

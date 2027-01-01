@@ -61,6 +61,9 @@ export function movedSiteFrom(env: NodeJS.ProcessEnv, to: string | undefined): M
   return from.origin === home.origin ? undefined : new MovedSite(from.origin, home.origin);
 }
 
+/** เกมจริงเริ่มใช้ชื่อเว็บใหม่ (ประกาศใหญ่ของรุ่นนั้นขึ้นให้คนที่เข้าเกมหลังเวลานี้แล้ว) */
+export const MOVED_AT = Date.parse("2027-01-01T21:36:00+07:00");
+
 let current: MovedSite | undefined;
 export function setMovedSite(site: MovedSite | undefined): void {
   current = site;

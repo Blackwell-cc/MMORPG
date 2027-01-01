@@ -1,5 +1,7 @@
 // (G17.42 แชมป์ 27 ธ.ค. 2026) หน้าเกมรู้รุ่นของตัวเอง เทียบกับเซิร์ฟเวอร์ และจำว่าบอกผู้เล่นเรื่องรายการอัปเดตแล้ว (G17.69 บอกครั้งเดียว)
 // ข้อความทั้งหมดที่แสดงมาจากเซิร์ฟเวอร์ (หน้าเก่าไม่รู้ว่ารุ่นใหม่มีอะไร) ที่นี่จึงใช้แค่ชนิดข้อมูลของ update-news.ts
+import { PLAYER_SETTINGS, readJson } from "@upclass/shared/player-settings.ts";
+import { playerStorage, SETTING_KEYS } from "./player-storage.ts";
 import { closingDue, GRAND_NEWS, PAGE_BUILD_META, UPDATE_NEWS, type UpdateClosing, type UpdateNews } from "@upclass/shared/update-news.ts";
 
 /** รุ่นของหน้าที่เปิดอยู่ จาก <meta> ที่เครื่องมือ build ประทับ · "" = ไม่รู้ (โหมดพัฒนา) */
@@ -81,12 +83,21 @@ export function tellNewsOnce(id: string, store: Store | undefined = browserStore
 
 /** (G17.73) ชื่อเว็บใหม่ที่จะขึ้นป้ายใหญ่ · รูปแปลก = ไม่ขึ้น */
 export const readSite = (raw: unknown): string | undefined => (typeof raw === "string" && /^[a-z0-9.-]{3,60}(:\d{1,5})?$/i.test(raw) ? raw : undefined);
-/** บัญชีนี้ยังไม่อ่านเรื่องชื่อเว็บใหม่ (ผู้เล่นใหม่ = อ่านครบแล้ว) และเครื่องนี้ยังไม่เคยปิดป้าย */
-export function grandDue(unread: number, store: Store | undefined = browserStore("localStorage")): boolean {
+/** เครื่องที่กดปิดป้ายก่อน G17.75 จดไว้แบบนี้ */
+const GRAND_CLOSED = "grand:" + GRAND_NEWS;
+/** บัญชีนี้ยังไม่อ่านเรื่องชื่อเว็บใหม่ (ผู้เล่นใหม่ = อ่านครบแล้ว) และป้ายยังไม่เคยขึ้นให้บัญชีนี้ */
+export function grandDue(unread: number, store: Store = playerStorage): boolean {
   const at = UPDATE_NEWS.findIndex((n) => n.id === GRAND_NEWS);
-  return at >= 0 && at < unread && !newsTold(GRAND_TOLD, store);
+  return at >= 0 && at < unread && PLAYER_SETTINGS.signSeen.clean(readJson(store.getItem(SETTING_KEYS.signSeen))) !== GRAND_NEWS && !newsTold(GRAND_CLOSED);
 }
-export const GRAND_TOLD = "grand:" + GRAND_NEWS;
+/** (G17.75 เจ้าของสั่ง: ขึ้นครั้งเดียวต่อคน) จดกับบัญชีทันทีที่ป้ายขึ้น ไม่รอกดปิด · เขียนลงเครื่องไม่ได้ = playerStorage จำในหน้านี้ให้ */
+export function grandShown(store: Store = playerStorage): void {
+  try {
+    store.setItem(SETTING_KEYS.signSeen, JSON.stringify(GRAND_NEWS));
+  } catch {
+    /* จำเฉพาะหน้านี้ */
+  }
+}
 
 /** รายการจากเซิร์ฟเวอร์รูปถูกไหม (ข้อมูลจากเน็ต) */
 export function readNews(raw: unknown): UpdateNews | undefined {

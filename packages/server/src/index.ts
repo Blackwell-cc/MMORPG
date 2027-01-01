@@ -19,7 +19,8 @@ import { huntingGround } from "./guild/guild-offers.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
 import { FileGate, setFileGate } from "./beta/file-gate.ts";
-import { movedSiteFrom, setMovedSite } from "./beta/moved-site.ts";
+import { GRAND_NEWS } from "@upclass/shared/update-news.ts";
+import { MOVED_AT, movedSiteFrom, setMovedSite } from "./beta/moved-site.ts";
 import { armCrashGuard } from "./beta/crash-guard.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "./server-switches.ts";
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
@@ -88,6 +89,8 @@ const codes = accounts ? startRedeemCodes(accounts) : undefined;
 const stopNewYearGifts = accounts && beta.production && !playtest ? startNewYearGifts(accounts.db) : () => {};
 // (G15.70) การตั้งค่าของผู้เล่นอยู่กับบัญชี
 const settings = accounts ? new PlayerSettings(accounts) : undefined;
+// (G17.75) ประกาศใหญ่ขึ้นครั้งเดียวต่อบัญชี: คนที่เข้าผ่านชื่อใหม่มาแล้วไม่เห็นซ้ำ
+if (moved) settings?.signSeenSince(GRAND_NEWS, MOVED_AT);
 const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry, recovery, codes, settings, moved) : baseOptions);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
