@@ -163,6 +163,40 @@ export function farmLooseInput(world: { width: number; height: number }, edge: P
   };
 }
 
+/**
+ * (G10.95) ตัวเดี่ยวและคู่ที่บ้านอยู่ใกล้จุดสำรวจของเควส (spots) กว่า radius บวกระยะเดินเล่น ขยับทั้งกลุ่มไปที่ว่างใกล้สุด
+ * ที่ใหม่ผ่านกติกาเดิมทุกข้อ (ถนน กรอบห้ามฝูง ห่างฝูง packClear ห่างมอนอื่น gap) · ชนิด เลเวล รหัส และจำนวนเท่าเดิม
+ * ตัวอื่นทั้งแมพอยู่ที่เดิม · ไม่มีที่ว่าง = หยุดให้ไปเลือกจุดสำรวจใหม่
+ */
+export function stepAside(input: LoosePlanInput, loose: readonly Pack[], spots: readonly Point[], radius: number): Pack[] {
+  const { world, edge, rules: R, open } = input;
+  const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+  const calm = (p: Point) => spots.every((s) => far(s, p) >= radius + R.wander);
+  const inside = (p: Point) => p.x >= edge.side && p.x <= world.width - edge.side && p.y >= edge.top && p.y <= world.height - edge.bottom;
+  const packed = input.packs.flatMap((p) => p.members);
+  const out = loose.map((g) => ({ ...g, members: g.members.map((m) => ({ ...m })) }));
+  for (const g of out) {
+    if (g.members.every(calm)) continue;
+    const others = out.filter((o) => o !== g).flatMap((o) => o.members);
+    const fits = (dx: number, dy: number, gap: number) => g.members.every((m) => {
+      const p = { x: m.x + dx, y: m.y + dy };
+      return inside(p) && calm(p) && open(p) && packed.every((o) => far(o, p) >= R.packClear) && others.every((o) => far(o, p) >= gap);
+    });
+    let best: { dx: number; dy: number; d: number; gap: number } | undefined;
+    const reach = Math.ceil(ASIDE_MAX / R.grid) * R.grid;
+    // แมพแน่นไม่มีที่ที่ห่างมอนอื่นเท่า gap: ยืนใกล้กันได้เท่าตัวที่เป็นคู่
+    for (const gap of [R.gap, R.pairMax]) for (let dy = -reach; dy <= reach; dy += R.grid) for (let dx = -reach; dx <= reach; dx += R.grid) {
+      const d = Math.hypot(dx, dy);
+      if (d <= ASIDE_MAX && (!best || (gap === best.gap && d < best.d)) && fits(dx, dy, gap)) best = { dx, dy, d, gap };
+    }
+    if (!best) throw new Error(`${g.id}: ไม่มีที่ว่างให้ขยับออกจากจุดสำรวจ เลือกจุดสำรวจใหม่ใน survey-places.ts`);
+    for (const p of [g, ...g.members]) Object.assign(p, { x: p.x + best.dx, y: p.y + best.dy });
+  }
+  return out;
+}
+/** ขยับได้ไกลสุดเท่านี้ ชนิดมอนจึงยังอยู่ในถิ่นของมัน */
+const ASIDE_MAX = 1600;
+
 /** กรอบห้ามฝูง พิกัดโลก [x0, y0, x1, y1] (FIELD_NO_PACK ใน field-roads.ts) */
 export type NoPackBox = readonly [number, number, number, number];
 
