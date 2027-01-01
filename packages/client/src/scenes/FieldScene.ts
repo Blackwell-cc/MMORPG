@@ -56,6 +56,8 @@ import {
   type MonsterSitesEvent,
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, atClassTrainer, type NpcDef, npcsOnMap } from "@upclass/shared/data/npcs.ts";
+import { GuildRoundSeen } from "../logic/button-notices.ts";
+import { playerSlot } from "../logic/player-slot.ts";
 import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { npcInit } from "../logic/town-markers.ts";
 import { afterHunt, questHunt, tutorialHunt } from "../logic/quest-hunt.ts";
@@ -860,6 +862,7 @@ export class FieldScene extends Phaser.Scene {
       mapName: mapNameOf,
       openGuild: () => this.onHudMenu("guild"),
       windowOpen: () => this.guild?.isOpen === true,
+      viewed: () => this.guild?.roundsViewed(),
     });
 
     this.transferScreen = new MapLoadingScreen();
@@ -977,7 +980,7 @@ export class FieldScene extends Phaser.Scene {
         nameMenuExtras: (t) => this.social?.chatMenu(t) ?? [],
       });
     }
-    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count), boardOpen: () => this.board?.guild?.open === true});
+    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count), boardOpen: () => this.board?.guild?.open === true, rounds: new GuildRoundSeen(() => playerSlot()), goToBoard: () => this.goToGuildBoard()});
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.potions = new PotionControl({
@@ -3457,6 +3460,13 @@ export class FieldScene extends Phaser.Scene {
   private goToTrainer():void {
     this.hud.notice("ไปคุยกับครูนาเดียที่ลานฝึกในเมืองก่อน แล้วจึงเลือกอาชีพได้","warn");
     this.classPath?.press();
+  }
+  /** (G11.121) หัวหน้าหรือรองหัวหน้ากด "นำทางไปกระดาน" ในหน้าต่างกิลด์ (ข้ามแมพได้) */
+  private goToGuildBoard():void {
+    const board=NPC_BY_ID.get("quest-board");
+    if(!board)return;
+    this.beginQuestWalk("guild");
+    this.navigateMainQuest({id:board.id,mapId:board.mapId,x:board.x,y:board.y,label:board.name});
   }
   /** (G10.67) ยืนรอประตูอยู่ ตัวเดินตามคลิกหยุดแล้ว จึงไม่มี onStop มาบอกว่าผู้เล่นคุมเอง ล้ม หรือหลุด */
   private dropGateWalk():void {

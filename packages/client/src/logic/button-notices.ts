@@ -1,6 +1,7 @@
 // (G15.73 แชมป์ ทีม C 1 ม.ค. 2027 เจ้าของสั่ง) ตัวเลขแจ้งเตือนบนปุ่ม: บันทึกอัปเดตที่ยังไม่อ่าน · ของที่ขายออกในตลาดและยังไม่เปิดดู · รางวัลวันนี้
 // จำกับบัญชีและตัวละครผ่าน playerStorage (shared/player-settings.ts) · ไม่ตัดสินผลใดในเกม · ไม่ถามเซิร์ฟเวอร์เอง
 import type { BoostState } from "@upclass/shared/boosts.ts";
+import { guildMayTake, guildRoundOpen, type GuildPeriod, type GuildQuests, type GuildSnapshot } from "@upclass/shared/guild.ts";
 import type { MarketHistory } from "@upclass/shared/market.ts";
 import { PLAYER_SETTINGS, readJson } from "@upclass/shared/player-settings.ts";
 import { UPDATE_NEWS, type UpdateNews } from "@upclass/shared/update-news.ts";
@@ -90,6 +91,35 @@ export class SoldSeen {
     if (seen === undefined || newest > seen) save(this.store, this.key, newest);
   }
 }
+
+/** (G11.121) รอบเควสกิลด์ใหม่ที่หัวหน้าหรือรองหัวหน้ายังไม่ได้เลือกและยังไม่เปิดดู (ต่อตัวละคร) · เวลาเป็นของเซิร์ฟเวอร์ */
+export class GuildRoundSeen {
+  constructor(
+    private readonly slot: () => string,
+    private readonly store: Store = playerStorage,
+    private readonly settled: () => boolean = () => settingsSync.settled,
+  ) {}
+  private get key(): string { return SETTING_KEYS.guildQuestSeen + this.slot(); }
+  private seen(): number { return (PLAYER_SETTINGS.guildQuestSeen.clean(readJson(this.store.getItem(this.key))) as number | undefined) ?? 0; }
+
+  /** 0 ถึง 2 (วันนี้ สัปดาห์นี้) · สมาชิกทั่วไปเลือกไม่ได้ จึงไม่ขึ้นเลข */
+  unseen(s: Pick<GuildSnapshot, "selfId" | "members" | "quests">): number {
+    if (!this.settled() || !this.picks(s)) return 0;
+    const seen = this.seen();
+    return ROUNDS.filter((p) => guildRoundOpen(s.quests, p) && roundStart(s.quests!, p) > seen).length;
+  }
+  private picks(s: Pick<GuildSnapshot, "selfId" | "members">): boolean {
+    return guildMayTake(s.members.find((m) => m.playerId === s.selfId)?.role);
+  }
+  /** What a member looked at does not count: once made an officer, the number comes. */
+  view(s: Pick<GuildSnapshot, "selfId" | "members" | "quests">): void {
+    if (!this.settled() || !s.quests || !this.picks(s)) return;
+    const newest = Math.max(...ROUNDS.map((p) => roundStart(s.quests!, p)));
+    if (newest > this.seen()) save(this.store, this.key, newest);
+  }
+}
+const ROUNDS = ["daily", "weekly"] as const;
+const roundStart = (q: GuildQuests, p: GuildPeriod): number => Math.max(0, p === "daily" ? q.dailyEndsAt - 86_400_000 : (q.weeklyEndsAt ?? 0) - 7 * 86_400_000);
 
 /** รางวัลที่กดรับได้ตอนนี้: รางวัลรายวัน หรือชุดบัฟเมื่อยังไม่เปิดรางวัลรายวัน */
 export const rewardsReady = (state: Pick<BoostState, "claimed" | "daily">): number => Number(state.daily ? state.daily.claimDay !== null : !state.claimed);
