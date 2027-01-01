@@ -28,7 +28,7 @@ const check = (what: string, ok: boolean, more: unknown = "") => { if (!ok) fail
 // ---------- เซฟทดสอบ ----------
 let services = createDurableServices(file);
 const people = new Map<string, { key: string; id: string; name: string }>();
-const levels: Record<string, number> = { Leader: 24, Guest: 21, WWWWWWWWWWWWWWWW: 50, "ผู้กล้าแสงจันทร์": 22, Mate1: 12, Mate2: 30, Mate3: 27 };
+const levels: Record<string, number> = { Leader: 24, Guest: 21, WWWWWWWWWWWWWWWW: 50, "ผู้กล้าแสงจันทร์": 12, Mate1: 12, Mate2: 30, Mate3: 27 };
 for (const name of Object.keys(levels)) {
   const key = randomUUID(), id = (await services.save.loadOrCreatePlayer(key, name)).playerId;
   await services.save.setLastMap(id, "town-01", { x: 1500, y: 900 });
@@ -114,7 +114,7 @@ try {
     const p = await headless(name);
     p.send(C2S.partyCreate);
     await until(() => !!p.seen.party, "party of another player");
-    p.send(C2S.partyRules, { exp: "contribution", loot: "first-come", rulesVersion: 1 });
+    p.send(C2S.partyRules, { exp: "killer", loot: "first-come", rulesVersion: 1 });
     p.send(C2S.partyListing, { listing });
   }
   const mates = await Promise.all(["Mate1", "Mate2", "Mate3"].map((n) => headless(n)));
@@ -135,6 +135,7 @@ try {
     await a.button("ต้องกดรับก่อน").click();
     await row("Leader").waitFor();
     check(`${tag} a party of one shows no member levels`, !(await row("Leader").innerText()).includes("สมาชิก"));
+    check(`${tag} warns about far levels only`, (await row("ผู้กล้า").innerText()).includes("60%") && (await row("WWWW").innerText()).includes("ไม่ได้ EXP") && !(await row("Leader").innerText()).includes("ห่าง"));
     await fits("finder", b.page);
     await row("Leader").getByRole("button", { name: "ขอเข้าร่วม" }).click();
     await row("Leader").getByRole("button", { name: "รอหัวหน้ากดรับ" }).waitFor();

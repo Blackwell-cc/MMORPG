@@ -29,6 +29,7 @@ export interface PartyHost {
   /** ตำแหน่งของผู้เล่นคนนี้ในห้องเรา (จากสถานะห้อง) */
   posOf(playerId: string): Vec | undefined;
   mapName(mapId: string): string;
+  selfLevel?(): number | undefined;
   /** ขนาด HUD ที่ผู้เล่นเลือก (75–110) */
   hudPercent(): number;
   /** (G11.16) ดูโปรไฟล์สมาชิกจากเมนู · ไม่มี = ไม่มีปุ่ม */
@@ -83,6 +84,7 @@ export class PartyControl {
       setRules: (exp: PartyExpMode, loot: PartyLootMode, version: number) => this.send("rules", { exp, loot, rulesVersion: version }),
       answer: (inviteId: string, accept: boolean, rulesVersion: number) => this.send("answer", { inviteId, accept, rulesVersion }),
       mapName: (id: string) => host.mapName(id),
+      selfLevel: () => host.selfLevel?.(),
       join: (row: PartyListRow) => this.send("ask", { partyId: row.partyId, targetName: row.leaderName }),
       setListing: (listing: PartyListing) => this.send("listing", { listing }),
       ...(host.profile ? { profile: (row: MemberRow) => host.profile?.({ playerId: row.playerId, name: row.name }) } : {}),

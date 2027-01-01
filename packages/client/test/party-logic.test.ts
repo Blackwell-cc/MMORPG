@@ -9,6 +9,7 @@ import {
   barText,
   memberActions,
   hudRows,
+  levelGapText,
   memberRows,
   metersBetween,
   PARTY_GIFT_BOTTOM,
@@ -164,6 +165,16 @@ test("G11.116 ค้นหาปาร์ตี้: ช่วงเลเวล 
     assert.ok(PARTY_TH.listing[l] && PARTY_TH.listingSet[l]);
   }
   for (const l of [undefined, "", "toString", 1]) assert.equal(isPartyListing(l), false);
+});
+
+test("G11.116 รายชื่อปาร์ตี้เตือนเมื่อเลเวลห่างจากหัวหน้าจนแบ่ง EXP ได้น้อยลง ตามกติกา G11.117", () => {
+  const at = (mine: number | undefined, leaderLevel: number, exp: "equal" | "contribution" | "killer" = "equal") => levelGapText(mine, { leaderLevel, exp });
+  assert.equal(at(20, 25), "");
+  assert.match(at(20, 29), /เหลือ 60%/);
+  assert.match(at(29, 20, "killer"), /เหลือ 60%/);
+  assert.match(at(20, 35), /ไม่ได้ EXP/);
+  assert.equal(at(20, 50, "contribution"), "", "each keeps what they dealt");
+  assert.equal(at(undefined, 50), "");
 });
 
 test("texts: every fail reason and event has Thai text", () => {
