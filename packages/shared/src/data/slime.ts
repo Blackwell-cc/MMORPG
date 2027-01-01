@@ -1,3 +1,4 @@
+import {BASTION_ID,BASTION_TRIAL,BASTION_MOVES,BASTION_COMBAT} from "./bastion.ts";
 import {RING_TYPES} from "./moon-storm.ts";
 import { PLUM_TYPES } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES} from "./pine-monsters.ts";
@@ -248,6 +249,16 @@ export const PINE_ATTACKS=PINE_MOVES.map((m):MoveDef=>({
   durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:70,lunge:0}],
 }));
+export const BASTION_BOSS:MonsterTypeDef={
+  ...DEW_BOSS,typeId:BASTION_ID,codexKey:BASTION_ID,name:"ตุ่นป้อมปราการ",element:"earth",level:BASTION_COMBAT.level,
+  maxHp:BASTION_COMBAT.maxHp,bodyRadius:54,exp:1560,chaseSpeed:BASTION_COMBAT.chaseSpeed,leashRadius:BASTION_COMBAT.leash,
+  shield:{max:BASTION_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const BASTION_ATTACKS=BASTION_MOVES.map((m):MoveDef=>({
+  moveId:"bastion."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:75,lunge:0}],
+}));
 export const WASP_BOSS:MonsterTypeDef={
   ...DEW_BOSS,typeId:WASP_ID,codexKey:WASP_ID,name:"แตนหอกปีกแก้ว",element:"wind",
   level:WASP_COMBAT.level,maxHp:WASP_COMBAT.maxHp,bodyRadius:38,exp:780,
@@ -261,6 +272,7 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
+  ...(BASTION_TRIAL ? { [BASTION_ID]: BASTION_BOSS } : {}),
   ...(PINE_OPEN ? { [PINE_ID]: PINE_BOSS } : {}),
   ...(WASP_OPEN ? { [WASP_ID]: WASP_BOSS } : {}),
   ...(DEW_OPEN ? { [DEW_ID]: DEW_BOSS } : {}),
