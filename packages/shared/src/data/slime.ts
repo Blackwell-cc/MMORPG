@@ -1,3 +1,4 @@
+import {BELL_ID,BELL_OPEN,BELL_MOVES,BELL_COMBAT} from "./bell-bison.ts";
 import {BASTION_ID,BASTION_OPEN,BASTION_MOVES,BASTION_COMBAT} from "./bastion.ts";
 import {RING_TYPES} from "./moon-storm.ts";
 import { PLUM_TYPES } from "./plum-ridge-monsters.ts";
@@ -249,6 +250,16 @@ export const PINE_ATTACKS=PINE_MOVES.map((m):MoveDef=>({
   durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:70,lunge:0}],
 }));
+export const BELL_BOSS:MonsterTypeDef={
+  ...DEW_BOSS,typeId:BELL_ID,codexKey:BELL_ID,name:"กระทิงระฆังผาแดง",element:"earth",level:BELL_COMBAT.level,
+  maxHp:BELL_COMBAT.maxHp,bodyRadius:61,exp:2250,chaseSpeed:BELL_COMBAT.chaseSpeed,leashRadius:BELL_COMBAT.leash,
+  shield:{max:BELL_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const BELL_ATTACKS=BELL_MOVES.map((m):MoveDef=>({
+  moveId:"bell."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:75,lunge:0}],
+}));
 export const BASTION_BOSS:MonsterTypeDef={
   ...DEW_BOSS,typeId:BASTION_ID,codexKey:BASTION_ID,name:"ตุ่นป้อมปราการ",element:"earth",level:BASTION_COMBAT.level,
   maxHp:BASTION_COMBAT.maxHp,bodyRadius:54,exp:1560,chaseSpeed:BASTION_COMBAT.chaseSpeed,leashRadius:BASTION_COMBAT.leash,
@@ -272,6 +283,7 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
+  ...(BELL_OPEN ? { [BELL_ID]: BELL_BOSS } : {}),
   ...(BASTION_OPEN ? { [BASTION_ID]: BASTION_BOSS } : {}),
   ...(PINE_OPEN ? { [PINE_ID]: PINE_BOSS } : {}),
   ...(WASP_OPEN ? { [WASP_ID]: WASP_BOSS } : {}),
