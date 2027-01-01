@@ -108,6 +108,17 @@ export function createRig(images){
    trail:wave*1.3+m*(id?15:11)+push*4+(cast?.trail??0),
    sway:pendulum+(cast?.sway??0)}
  }
+ // Art-space sockets, shared by the hanging lamp drawing and the projectile.
+ function lampFrame(r,p,id){
+  const hook=at(r.right,(213-p.grip[0])*p.s,(123-p.grip[1])*p.s)
+  const swing=Math.min(r.right.a+4,r.sway+r.right.a*.65)
+  return {...hook,a:r.cast&&id?mix(swing,r.sway,r.cast.blend):swing}
+ }
+ function source(id,r){
+  const wand=outfit.main?1-id:id,p=layers[wand]
+  return wand?at(lampFrame(r,p,id),0,(194-123)*p.s):
+   at(r.right,(209-p.grip[0])*p.s,(99-p.grip[1])*p.s)
+ }
  function draw(c,id,r,opts={}){
   const {right,left,body,anchor,m,mount}=r
   const slot=k=>outfit[k]?1-id:id
@@ -206,9 +217,7 @@ export function createRig(images){
    }
    cut(wand,'staff',right,p.grip)
    if(wand){
-    const hook=at(right,(213-p.grip[0])*p.s,(123-p.grip[1])*p.s)
-    const swing=Math.min(right.a+4,r.sway+right.a*.65)
-    cut(wand,'lamp',{...hook,a:r.cast&&id?mix(swing,r.sway,r.cast.blend):swing},[213,123])
+    cut(wand,'lamp',lampFrame(r,p,id),[213,123])
    }
    if(!r.cast)cut(book,'book',left,l.tome)
    cut(wand,'glove',right,p.grip)
@@ -230,5 +239,5 @@ export function createRig(images){
   }
   c.restore()
  }
- return {advance,pose,draw,outfit,get face(){return dir},get travel(){return travel}}
+ return {advance,pose,draw,source,outfit,get face(){return dir},get travel(){return travel}}
 }

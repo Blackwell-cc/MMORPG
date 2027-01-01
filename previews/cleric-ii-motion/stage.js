@@ -1,6 +1,7 @@
 import {createRig,scale} from './rig.mjs'
 import {attacks,period} from './attack.mjs'
 import {layers} from './layers.mjs'
+import {caster,target,contact,poseTime,paintScene,flight,cancelAt} from './light.mjs'
 const $=s=>document.getElementById(s),pictures=Array.from(document.images)
 async function start(){
  await Promise.all([document.fonts.ready,...pictures.map(v=>v.decode())])
@@ -8,22 +9,44 @@ async function start(){
  let mode=0,sign=1,frozen=false,last=performance.now(),key=0
  let attacking=!location.search.includes('walk'),ms=0
  const phases=[...document.querySelectorAll('.phase')]
- const view={slow:false,empty:false,ref:false,actual:false,dark:false,bones:false}
+ const view={slow:false,empty:false,ref:false,actual:false,dark:true,bones:false,fx:!location.search.includes('plain')}
+ let scenario='hit',shots=[]
+ const resetShots=()=>{shots=[]}
+ function record(i){
+  const release=attacks[i].release
+  if(!shots[i]&&scenario!=='cancel'){
+   const point=rig.source(i,rig.pose(i,release))
+   shots[i]={x:caster+point.x,y:point.y,release,sign,miss:scenario==='miss',empty:view.empty}
+  }
+ }
  function render(){
-  const show=attacking?ms:0
-  $('scrub').value=Math.round(show)
-  document.querySelector('time').textContent=Math.round(show)+' ms'
+  const show=attacking?poseTime(ms,scenario):0
+  const duel=attacking&&!view.ref
+  document.body.classList.toggle('duel',duel)
+  $('scrub').value=Math.round(ms)
+  document.querySelector('time').textContent=Math.round(ms)+' ms'
   for(const [i,canvas] of canvases.entries()){
    const w=canvas.width,h=canvas.height,c=canvas.getContext('2d'),d=w/canvas.clientWidth
-   const z=view.actual?Math.min(d*scale,w/650,h/610):Math.min(h/610,w/(view.ref?1210:680))
-   const y=view.actual?Math.max(h*.71,z*530):.89*h,r=rig.pose(i,show)
-   const phase=attacking?attacks[i].name+' · '+(r.cast?.phase??'พร้อม'):''
+   const span=duel?1130:view.ref?1210:680
+   const z=Math.min(h/(duel?682:610),w/span,view.actual?d*scale:Infinity)
+   const y=view.actual?Math.max(h*.71,z*530):duel?Math.min(h*.809,h*.51+z*205):.89*h,r=rig.pose(i,show)
+   const {release}=attacks[i]
+   if(attacking&&ms>=release)record(i)
+   const shot=shots[i],dir=shot?.sign??sign
+   const status=scenario==='cancel'&&ms>=cancelAt?'ยกเลิก':shot?.empty?'มือเปล่า':shot&&ms<contact?'ปล่อย':shot&&ms<1000?(shot.miss?'พลาด':'กระทบ'):(r.cast?.phase??'พร้อม')
+   const phase=attacking?attacks[i].name+' · '+status:''
    const labelText=phase||'ถือคทาและคัมภีร์'
    if(phases[i].textContent!==labelText)phases[i].textContent=labelText
    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h)
    c.save();c.translate(w/2,y);c.scale(z,z)
-   c.fillStyle=view.dark?'#ffd99248':'#b78a4c60';c.fillRect(-w/z,0,2*w/z,1.2)
-   for(let j=-60;j<=60;j++)c.fillRect(j*52-rig.travel/scale%52,0,1.5,9)
+   c.fillStyle=view.dark?'#ffd99248':'#b78a4c60'
+   if(duel){
+    const floor=c.createLinearGradient(-w/(2*z),0,w/(2*z),0)
+    floor.addColorStop(0,'#ebb36400');floor.addColorStop(.5,c.fillStyle);floor.addColorStop(1,'#ebb36400')
+    c.fillStyle=floor
+   }
+   c.fillRect(-w/z,0,2*w/z,1.2)
+   if(!duel)for(let j=-60;j<=60;j++)c.fillRect(j*52-rig.travel/scale%52,0,1.5,9)
    function shadow(x){
     c.save();c.translate(x,1);c.scale(1,.114)
     const g=c.createRadialGradient(0,0,0,0,0,182)
@@ -37,8 +60,15 @@ async function start(){
     shadow(-offset);label('ต้นแบบ',-offset);label('โครงเคลื่อนไหว',offset)
     c.save();c.translate(-offset,0);const a=layers[i];c.scale(sign*a.s,a.s);c.drawImage(pictures[i],-a.x,-a.floor);c.restore()
    }
-   const center=offset
-   shadow(center);c.translate(center,0);c.scale(sign,1);rig.draw(c,i,r,view);c.restore()
+   const center=duel?caster*dir:offset
+   shadow(center);c.save();c.translate(center,0);c.scale(sign,1);rig.draw(c,i,r,view);c.restore()
+   if(duel){
+    const p=rig.source(i,r)
+    c.scale(dir,1)
+    c.save();c.translate(target,0);c.scale(.59,.88);shadow(0);c.restore()
+    paintScene(c,i,pictures[2],shot?.empty?null:shot,ms,{x:caster+p.x,y:p.y},release,scenario,view.fx&&!(shot?.empty??view.empty))
+   }
+   c.restore()
   }
  }
  function resize(){
@@ -48,22 +78,37 @@ async function start(){
  }
  function refresh(){
   for(const [k,v] of Object.entries({...rig.outfit,...view,pause:frozen,left:mode<0,right:mode>0,idle:!attacking&&mode===0,attack:attacking}))$(k).setAttribute('aria-pressed',v)
+  for(const k of ['hit','miss','cancel'])$(k).setAttribute('aria-pressed',attacking&&scenario===k)
   document.body.classList.toggle('dark',view.dark)
   $('pause').textContent=frozen?'เล่นต่อ':'หยุดภาพ'
   document.querySelector('output').textContent=(attacking?'โจมตี':mode?'เดิน':'ยืนหัน')+(sign===1?'ขวา':'ซ้าย')+(frozen?' · หยุดภาพ':'')
   render()
  }
- function play(v){attacking=false;ms=0;mode=v;sign=v||sign;frozen=false;refresh()}
+ function play(v){resetShots();attacking=false;ms=0;mode=v;sign=v||sign;frozen=false;refresh()}
  function seek(t,hold=true){
   if(mode)rig.advance(.2,0)
+  if(!attacking||t<ms||t===0)resetShots()
   mode=0;attacking=true;ms=t;frozen=hold;view.empty=false;refresh()
  }
  $('attack').onclick=()=>seek(0,false)
  $('load').onclick=()=>seek(200)
  $('cast').onclick=()=>seek(Math.max(...attacks.map(a=>a.release)))
- $('return').onclick=()=>seek(660)
+ $('return').onclick=()=>seek(855)
+ $('air').onclick=()=>seek(508)
+ $('impact').onclick=()=>seek(contact+85)
+ for(const k of ['hit','miss','cancel'])$(k).onclick=()=>{scenario=k;view.ref=false;seek(0,false)}
  $('scrub').oninput=e=>seek(+e.target.value)
- function tick(dt){if(attacking)ms=(ms+dt*1000)%period;while(dt>1e-7){const d=Math.min(dt,1/120);rig.advance(d,mode);dt-=d}}
+ function tick(dt){
+  while(dt>1e-7){
+   let d=Math.min(dt,1/120)
+   if(attacking)for(const {release} of attacks)if(ms<release)d=Math.min(d,(release-ms)/1000)
+   rig.advance(d,mode);dt-=d
+   if(!attacking)continue
+   ms+=1000*d
+   if(ms>=period){ms-=period;resetShots()}
+   for(const [i,{release}] of attacks.entries())if(ms>=release)record(i)
+  }
+ }
  $('left').onclick=()=>play(-1);$('right').onclick=()=>play(1);$('idle').onclick=()=>play(0)
  $('turn').onclick=()=>{sign*=-1;mode*=-1;refresh()}
  $('pause').onclick=()=>{frozen=!frozen;refresh()}
@@ -89,9 +134,18 @@ async function start(){
   requestAnimationFrame(animate)
  }
  if(location.search.includes('capture'))window.frame=(d,v,castMs)=>{
+  if(castMs===undefined||castMs<ms||!attacking)resetShots()
   attacking=castMs!==undefined
-  mode=v;sign=v||sign;frozen=true;tick(d);ms=castMs??0;refresh()
-  return [rig.pose(0,ms),rig.pose(1,ms)]
+  mode=v;sign=v||sign;frozen=true
+  if(attacking){
+   ms=castMs-d*1000
+   tick(d);ms=castMs
+  }else{tick(d);ms=0}
+  refresh()
+  return [0,1].map(i=>{
+   const r=rig.pose(i,poseTime(ms,scenario)),shot=shots[i]
+   return {...r,source:rig.source(i,r),shot,projectile:shot&&flight(i,shot,ms)}
+  })
  }
  requestAnimationFrame(animate)
 }

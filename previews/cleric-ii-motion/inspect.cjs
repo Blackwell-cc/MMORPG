@@ -35,7 +35,8 @@ const {chromium}=require('playwright')
       }
      }
     }
-    return {release,rest:JSON.stringify(start)===JSON.stringify(window.frame(0,0,960))}
+    const pose=({shot,projectile,...r})=>r
+    return {release,rest:JSON.stringify(start.map(pose))===JSON.stringify(window.frame(0,0,960).map(pose))}
    })
    assert.equal(audit.rest,true)
    assert.deepEqual(audit.release.map(a=>a[0]),[350,360])
@@ -43,9 +44,9 @@ const {chromium}=require('playwright')
    assert.ok((await p.locator('output').textContent()).includes(side))
   }
   await p.click('#turn')
-  for(const ms of [0,220,280,310,330,360,445,520,600,680,960,'walk']){
+  for(const ms of [220,350,360,508,740,850,960,'walk']){
    await p.evaluate(t=>t==='walk'?window.frame(.59,1):window.frame(0,0,t),ms)
-   await p.screenshot({path:'preview-'+ms+'.png',clip:ms===360?undefined:{x:205,y:196,width:870,height:368}})
+   await p.screenshot({path:'preview-'+ms+'.png',clip:ms===360?undefined:{x:48,y:207,width:1184,height:341}})
   }
   assert.deepEqual(errors,[])
   console.log("OK • Attack, release, recovery, both directions, step, scrub, keyboard")
