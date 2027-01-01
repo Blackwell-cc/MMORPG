@@ -81,7 +81,7 @@ test("G9.123 one frame that fails while drawing does not stop the game loop: the
 test("G9.123 the guard sits around the whole engine step before the loop starts, and the drawing surface is reset after a failure", async () => {
   const { readFileSync } = await import("node:fs");
   const src = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-  assert.match(src("src/game-start.ts"), /postBoot: \(g\) => new FrameGuard\([\s\S]*?\)\.wrapStep\(g\)/);
+  assert.match(src("src/game-start.ts"), /postBoot: \(g\) => \{\s*const guard = new FrameGuard\([\s\S]*?guard\.wrapStep\(g\);\s*startHiddenLoop\(g, \(step\) => guard\.run\(step\)\)/);
   // Phaser: postBoot ถูกเรียกก่อน loop.start(this.step.bind(this))
   const phaser = src("node_modules/phaser/src/core/Game.js");
   assert.ok(phaser.indexOf("this.config.postBoot(this)") > 0 && phaser.indexOf("this.config.postBoot(this)") < phaser.indexOf("this.loop.start(this.step.bind(this))"));

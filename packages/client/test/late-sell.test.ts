@@ -44,15 +44,24 @@ test("G14.5: a big cart that timed out does not go on selling by itself", () => 
 });
 
 test("G2.22: losing focus with the game still on screen only lets go of the keys", () => {
+  let playsHidden = false;
   const calls: boolean[] = [];
   const on = new Map<string, () => void>();
   const target = { addEventListener: (t: string, f: () => void) => on.set(t, f), removeEventListener: () => {} };
   const doc = { ...target, hidden: false };
-  const watch = new AwayWatch((seen) => calls.push(seen), { win: target, doc } as never, () => false);
+  const watch = new AwayWatch((seen) => calls.push(seen), { win: target, doc } as never, (hidden) => hidden && !playsHidden);
   on.get("blur")!();
   assert.equal(watch.away, false);
   doc.hidden = true;
   on.get("visibilitychange")!();
   assert.equal(watch.away, true);
   assert.deepEqual(calls, [true, false]);
+  // (G12.47) the game keeps running behind another tab: walking goes on, only the keys are let go
+  doc.hidden = false;
+  on.get("visibilitychange")!();
+  playsHidden = true;
+  doc.hidden = true;
+  on.get("visibilitychange")!();
+  assert.equal(watch.away, false);
+  assert.deepEqual(calls, [true, false, true]);
 });
