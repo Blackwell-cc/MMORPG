@@ -14,6 +14,7 @@ test("every item in the game has a whole weight; only coins and the free gift ca
     assert.ok(Number.isSafeInteger(w), id);
     if (id === ITEM.coin || id === ITEM.renameCard) assert.equal(w, 0);
     else if (id === "oakheart-sovereign-ring" || id === "guardian-pendant" || id === "fsq-ring" || id === "wtfb-ring") assert.equal(w, 3);
+    else if (id === ITEM.amberRing) assert.equal(w, 2); // G7.14 สวมได้แล้ว น้ำหนักเท่าเดิม
     else if (EQUIPMENT_ITEM_IDS.includes(id)) assert.ok(w! >= 20 && w! <= 270, `${id} ${w}`);
     else assert.ok(w! >= 1 && w! <= 18, `${id} ${w}`);
   }

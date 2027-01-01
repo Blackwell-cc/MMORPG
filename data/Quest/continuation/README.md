@@ -2,14 +2,14 @@
 
 ใช้มอนและฝูงที่มีในเกม6แผนที่ ไม่เปลี่ยนตอน1–6 เพดาน50 ตารางEXP ราคาหรือเรทดรอป รางวัลสูงขึ้นต่อจากตอน6ที่ให้1600Base/800Job/40เงิน
 
-| ตอน | แผนที่ / งาน | ล่า | Base / Job EXP | เหรียญ | ยา |
+| ตอน | แผนที่ / งาน | ล่า | Base / Job EXP | เหรียญ | ไอเทม |
 |---|---|---|---:|---:|---|
 | 7 | ป่าโพรงไม้ · รอยหนามที่ชายป่า | hollow.thorn-chestnut.10 ×15 | 1650 / 825 | 65 | potion.hp-s×2 potion.mp-s×1 |
 | 8 | ป่าโพรงไม้ · เสียงปีกเหนือดงเบิร์ช | hollow.longwing-hornet.11 ×20 | 1900 / 950 | 75 | potion.hp-s×2 potion.mp-s×1 |
 | 9 | ป่าโพรงไม้ · ทางข้ามริมตลิ่ง | hollow.bank-finskip.12 ×20 | 2100 / 1050 | 85 | potion.hp-s×2 potion.mp-s×1 |
 | 10 | ป่าโพรงไม้ · เสียงใต้ขอนไม้ | hollow.log-grub.13 ×25 | 2450 / 1225 | 95 | potion.hp-s×2 potion.mp-s×1 |
 | 11 | ป่าโพรงไม้ · ก่อนขึ้นบันไดป่า | hollow.slate-pangolin.14 ×25 | 2750 / 1375 | 105 | potion.hp-s×2 potion.mp-s×1 |
-| 12 | ป่าโพรงไม้ · รากที่งับซ้ำ | hollow.maple-fang.15 ×30 | 3150 / 1575 | 115 | potion.hp-s×3 potion.mp-s×2 |
+| 12 | ป่าโพรงไม้ · รากที่งับซ้ำ | hollow.maple-fang.15 ×30 | 3150 / 1575 | 115 | potion.hp-s×3 potion.mp-s×2 service.bag-expansion×1 |
 | 13 | บันไดป่า · ผลไม้ข้างทางขึ้น | hollow.stairs-hidden-pear.16 ×18 | 3950 / 1975 | 125 | potion.hp-m×2 potion.mp-m×1 |
 | 14 | บันไดป่า · รอยหางบนขั้นหิน | hollow.stairs-ringtail-civet.17 ×23 | 4300 / 2150 | 135 | potion.hp-m×2 potion.mp-m×1 |
 | 15 | บันไดป่า · ลำธารข้างบันได | hollow.stairs-wavefin-viper.18 ×23 | 4500 / 2250 | 145 | potion.hp-m×2 potion.mp-m×1 |

@@ -145,6 +145,8 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
     piece(ITEM.moonAlphaOutfit, "body", T["moon-alpha"]),
     piece(ITEM.moonAlphaPants, "legs", T["moon-alpha"]),
     piece(ITEM.leatherCap, "head", 1),
+    // (G7.14 เจ้าของสั่ง 1 ม.ค. 2027) ของหายากประจำทุ่งใบอ่อน สวมช่องเครื่องประดับได้ทุกอาชีพ
+    piece(ITEM.amberRing, "accessory-1", 5),
     held(ITEM.leafStaff, "staff", 10),
     ...Object.keys(MEADOW_HATS).map(id => piece(id, "head", 10)),
     held(ITEM.oakQuiver, "quiver", 10),

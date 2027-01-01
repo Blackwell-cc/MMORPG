@@ -12,7 +12,7 @@ import { ASSASSIN_SET_BY_ID, SETS, SET_BY_ID } from "@upclass/shared/data/field-
 import { forgeBonusOf } from "@upclass/shared/data/forge.ts";
 import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { MEADOW_GRADES, OPTIONS, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
-import { FIELD_ATTRIBUTES, bonusLines, gearBonusOf, type Bonus } from "@upclass/shared/data/training.ts";
+import { FIELD_ATTRIBUTES, FIXED_ATTRIBUTES, bonusLines, gearBonusOf, type Bonus } from "@upclass/shared/data/training.ts";
 import { gearSets, type SetKey } from "@upclass/shared/rules/gear-sets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { itemInfo } from "./bag-v88.ts";
@@ -184,7 +184,8 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
     if (value) card.power.push({ label: bonusLines({ [k]: value })[0]![0], value, forged: forge[k] ?? 0 });
   }
   // สเตตัสให้เฉพาะของที่มีระดับคุณภาพ (rules/gear-stats.ts)
-  if (q) card.attrs = Object.entries(FIELD_ATTRIBUTES[id] ?? {}).filter(([, v]) => v).map(([k, v]) => ({ key: k.toUpperCase(), value: v! }));
+  // (G7.14) ชิ้นที่สเตตัสคงที่แสดงเสมอ
+  card.attrs = Object.entries(FIXED_ATTRIBUTES[id] ?? (q && FIELD_ATTRIBUTES[id]) ?? {}).filter(([, v]) => v).map(([k, v]) => ({ key: k.toUpperCase(), value: v! }));
   card.options = (q?.options ?? []).map((o) => ({ label: OPTIONS[o.id].name, value: optionText(o).slice(OPTIONS[o.id].name.length + 1) }));
   if (!card.options.length) card.optionNote = q ? T.noOptionGrade(MEADOW_GRADES.uncommon.name, MEADOW_GRADES.uncommon.count, MEADOW_GRADES.rare.name, MEADOW_GRADES.rare.count) : T.noOption;
   const set = setCard(id, ctx);

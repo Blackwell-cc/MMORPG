@@ -67,7 +67,7 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.dawnDrop]: `${import.meta.env?.BASE_URL ?? "/"}art/revive/dawn-drop.webp?v=316`,
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
-    EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type) && !ICONS_PENDING.includes(type)).map((type) => {
+    EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type) && !ICONS_PENDING.includes(type) && !youngleafArt(type)).map((type) => {
       const folder = [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf, ITEM.oakQuiver].some(id=>id===type) ? "meadow-kit" : type === ITEM.noviceShirt || type === ITEM.novicePants || type === ITEM.starterSword || type === ITEM.starterShield ? "novice-b-items" : trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
 
         : type === ITEM.leatherCap || type === ITEM.travelerOutfit || type === ITEM.travelerPants ? "outfit03" : "v93-extra";

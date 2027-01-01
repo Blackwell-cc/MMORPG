@@ -1,3 +1,4 @@
+import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
@@ -86,6 +87,7 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     section(body, journal?.entry.status === "สำเร็จแล้ว" ? "รางวัลของภารกิจ (ตามข้อมูลปัจจุบัน)" : "รางวัลเมื่อส่งเควส");
     const grid = node(body, "div", "qo-rewards");
     if (r.items.length === 2) grid.classList.add("qo-rewards-five");
+    if (r.items.length === 3) grid.classList.add("qo-rewards-six");
     const xp = rewardTile(grid, "+" + r.baseExp, "EXP ตัวละคร");
     xp.classList.add("qo-exp");
     xp.textContent = "EXP";
@@ -95,7 +97,7 @@ export function openQuestOffer(host: HTMLElement, data: QuestOffer, action: (() 
     const gold = rewardTile(grid, r.coins.toLocaleString("en-US"), "เหรียญ");
     gold.style.background = "url(" + HUD_ASSETS.icons.url + ") " + iconBackground(ICON.coin) + " / 500% 500% no-repeat";
     for (const it of r.items) {
-      const badge = rewardTile(grid, `${it.qty} ${consumableOf(it.itemTypeId) ? "ขวด" : "ชิ้น"}`, ITEM_TYPES[it.itemTypeId]!.name);
+      const badge = rewardTile(grid, `${it.qty} ${consumableOf(it.itemTypeId) ? "ขวด" : isExpansionItem(it.itemTypeId) ? "ใบ" : "ชิ้น"}`, ITEM_TYPES[it.itemTypeId]!.name);
       item(badge, it.itemTypeId);
       // (G7.113 แชมป์ 23 ธ.ค.) ชี้ของรางวัลค้าง = กล่องรายละเอียดชุดเดียวกับกระเป๋า
       if (badge.parentElement) hoverItem(badge.parentElement, () => ({ itemTypeId: it.itemTypeId, name: ITEM_TYPES[it.itemTypeId]!.name, qty: it.qty }));

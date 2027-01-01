@@ -54,7 +54,7 @@ export const ITEM = {
   /**
    * (G7.21 แชมป์ 15 ธ.ค. 2026) ของดรอปทุ่งใบอ่อน 26 ชิ้นจาก data/Monster/loot/meadow-01.md ของ Codex · **รหัสล็อกแล้ว ห้ามเปลี่ยน** (บันทึกลงเซฟ)
    * รูปแบบตามทะเบียน data/Item/field-loot-v1/catalog.json: สมุนไพรใช้ herb. ของเฉพาะทุ่งใช้ meadow. + ชื่อไฟล์ไอคอนใน art/final/youngleaf-icons-v1/
-   * แหวนอำพันใช้ ring.amber (ขายได้อย่างเดียว สวมยังรอ G7.14) · ชื่อ ราคา อัตรา = **ค่าทดลอง ยังไม่อนุมัติ**
+   * แหวนอำพันใช้ ring.amber (สวมได้ตั้งแต่ G7.14) · ชื่อ ราคา อัตรา = **ค่าทดลอง ยังไม่อนุมัติ**
    */
   hibiscus: "herb.hibiscus",
   bluebell: "herb.bluebell",

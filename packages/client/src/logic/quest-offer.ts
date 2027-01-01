@@ -5,7 +5,7 @@ import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MONSTER_TYPES, SLIME_LEAF } from "@upclass/shared/data/slime.ts";
 import { TUTORIAL_GOALS, TUTORIAL_LOOT_ITEM, TUTORIAL_COMPLETION_REWARD } from "@upclass/shared/data/tutorial.ts";
 import { TUTORIAL_QUEST_TITLE } from "./tutorial.ts";
-import {CLASS_POWER_ID,CLASS_POWER_QUEST,CLASS_POWER_POINTS} from "@upclass/shared/data/class-power-quest.ts";
+import {CLASS_POWER_ID,CLASS_POWER_QUEST,CLASS_POWER_POINTS,CLASS_POWER_TARGET} from "@upclass/shared/data/class-power-quest.ts";
 import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_QUEST} from "@upclass/shared/data/forge-tutorial.ts";
 import {FORGE_L10_ORES,FORGE_L10_COMMON} from "@upclass/shared/data/forge-materials.ts";
 
@@ -82,7 +82,7 @@ export function storyOffer(id: string): QuestOffer | undefined {
   if(id===CLASS_POWER_ID)return {title:CLASS_POWER_QUEST.title,category:"เควสฝึกเล่น · หลังเปลี่ยนอาชีพ",level:"10–12",recipient:CLASS_POWER_POINTS["class-power-trainer"].label,goals:[
     {icon:"talk",title:"เรียนสกิลโจมตีประจำอาชีพ",location:"หน้าสกิล · ให้ครูนาเดียตรวจ",count:"1 ท่า"},
     {icon:"inspect",title:"ใช้สกิลโจมตีให้โดนหุ่นฝึก",location:"ลานฝึกนาเดีย · หุ่นวัดดาเมจ",count:"1 ครั้ง"},
-    {icon:{monster:"goblin.rookie"},title:"กำจัดกอบลินฝึกหัด",location:"ทุ่งใบอ่อน · Lv. 8–10",count:"10 ตัว"}],reward:mainQuestReward(CLASS_POWER_QUEST)};
+    {icon:{monster:"goblin.rookie"},title:"กำจัดกอบลินฝึกหัด",location:"ทุ่งใบอ่อน · Lv. 8–10",count:`${CLASS_POWER_TARGET.quantity} ตัว`}],reward:mainQuestReward(CLASS_POWER_QUEST)};
   if(id===FORGE_TUTORIAL_ID)return {title:FORGE_TUTORIAL_QUEST.title,category:"เควสฝึกเล่น · หลังเปลี่ยนอาชีพ",level:"10+",recipient:mainQuestPoint("smith").label,
     goals:[{icon:{item:FORGE_L10_ORES[0]},title:"เตรียมแร่ถ้ำผลึก ใช้สองชนิดปนกันได้",location:"ด้วงมอสแร่หรือปูจีโอด · ถ้ำผลึก",count:"1 ชิ้น"},
       {icon:{item:FORGE_L10_COMMON[0]},title:"เตรียมวัสดุเสริมช่วง Lv.10 ใช้ปนกันได้",location:"ป่าโพรงไม้ ถ้ำผลึก หรือทุ่งกระดิ่งเกสร",count:"8 ชิ้น"},
