@@ -147,7 +147,7 @@ const overlap = (a: Rect, b: Rect): number =>
 export function placeNpcs(
   port: { width: number; height: number },
   npcs: ReadonlyArray<{ at: { x: number; y: number }; name: { w: number; h: number } }>,
-  marks: ReadonlyArray<{ above: Rect; below: Rect; pin: Rect; canFlip: boolean; canShift?: boolean; flipped: boolean }>,
+  marks: ReadonlyArray<{ above: Rect; below: Rect; pin: Rect; canFlip: boolean; canShift?: boolean; reserveDodge?: boolean; flipped: boolean }>,
   size: number,
   /** ของที่ห้ามทับเพิ่ม เช่นป้าย "ยังไม่เปิด" ใต้ประตู */
   solid: readonly Rect[] = [],
@@ -189,7 +189,14 @@ export function placeNpcs(
     }
     return best;
   });
-  marks.forEach((m, i) => { const r = tags[i]!.below ? m.below : m.above; taken.push(m.pin, { ...r, x: r.x + tags[i]!.dx }); });
+  marks.forEach((m, i) => {
+    const tag=tags[i]!,r=tag.below?m.below:m.above;
+    const placed={...r,x:r.x+tag.dx};
+    taken.push(m.pin,placed);
+    // Town labels can dodge vertically when a player walks by. Keep NPC names
+    // out of both positions without moving the names on every movement frame.
+    if(m.reserveDodge)taken.push({...placed,y:placed.y+(tag.below?17:-17)});
+  });
   const names = npcs.map((n, i) => {
     const f = faces[i]!, { w, h } = n.name, g = 1;
     const spots: Rect[] = [

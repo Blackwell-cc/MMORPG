@@ -450,7 +450,7 @@ export class WorldMap {
       return {
         above, below: { x: left(w), y: p.y + 15, w, h },
         pin: { x: p.x - 9, y: p.y - 9, w: 18, h: 18 }, canFlip: !exit && s.top >= 12 && s.top <= 90,
-        canShift:questCenters.some(q=>Math.abs(q.x-p.x)<=w/2+58&&Math.abs(q.y-p.y)<=h+52),flipped: s.below,
+        canShift:questCenters.some(q=>Math.abs(q.x-p.x)<=w/2+58&&Math.abs(q.y-p.y)<=h+52),reserveDodge:this.view?.mapId==="town-01",flipped: s.below,
       };
     });
     const spots = placeNpcs(size, this.peopleNodes.map((p) => ({ at: at(mapPercent(p.npc, this.view!)), name: { w: p.name.offsetWidth, h: p.name.offsetHeight } })), marks, face, solid);
