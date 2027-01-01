@@ -9,7 +9,7 @@ header,.key,.stats,.bar{display:flex;align-items:center;justify-content:space-be
 </style>
 <main><div id="overview">
 <header><div><small>UPCLASS ONLINE　/　%%DATE%%　·　เบต้า %%REV%%</small><h1>มอนสเตอร์วงสอง · 16 แมพ</h1></div><div class="stats" id="stats"></div></header>
-<div class="key"><span class="inner">วงแรก</span><span class="live">เปิดตรงผัง</span><span class="adjust">เปิดแต่เลเวลต่างจากผัง</span><span class="held">ผ่านแล้ว รอเข้าเกม</span><span class="draft">รอออกแบบหรือตรวจ</span><span class="next">เสนอถัดไป</span></div>
+<div class="key"><span class="inner">วงแรก</span><span class="live">เปิดตรงผัง</span><span class="adjust">เปิดแต่เลเวลต่างจากผัง</span><span class="held">ผ่านแล้ว รอเข้าเกม</span><span class="draft">รอออกแบบหรือตรวจ</span><span class="next">รอตรวจภาพ</span></div>
 <div class="map"><svg viewBox="0 0 1672 941" aria-label="เลือกพื้นที่ในวงสองเพื่อดูข้อมูล">
 <image width="1672" height="941" href="%%ART%%"/><rect width="1672" height="941" fill="#021415" opacity=".70"/><mask id="fog"><g id="cut" fill="white"/></mask><image width="1672" height="941" href="#none" mask="url(#fog)" id="ground"/>
 <g id="zones">%%PATHS%%</g><g id="labels"></g>
@@ -32,12 +32,12 @@ $('ground').setAttribute('href',document.querySelector('image').getAttribute('hr
 for(let e of $('zones').children){let r=rows.find(v=>v.id===e.dataset.id),copy=e.cloneNode();copy.removeAttribute('data-id');$('cut').append(copy);e.setAttribute('class',css(r));if(r.ring===2){e.style.cursor='pointer';e.onclick=()=>choose(r)}}
 $('labels').innerHTML=rows.map(r=>{
  const outer=r.ring===2,x=r.x,y=r.y,w=outer? (r.zone==='w-01'?230:r.name.length>14?218:202):r.name.length>12?177:145
- const sub=r.state==='adjust'?'เปิด 8–12 · ผัง 35–44':(r.id===next?'เสนอถัดไป':state[r.state])+' · '+range(r.plan)
+ const sub=r.state==='adjust'?'เปิด 8–12 · ผัง 35–44':(r.id===next?'รอตรวจภาพ':state[r.state])+' · '+range(r.plan)
  return '<g data-id="'+r.id+'" class="'+css(r)+'" transform="translate('+x+' '+y+')" '+(outer?'tabindex="0" role="button" aria-label="'+r.name+'"':'')+'><rect x="'+(-w/2)+'" y="'+(outer?-33:-20)+'" width="'+w+'" height="'+(outer?66:40)+'" rx="11"/><text y="'+(outer?-6:6)+'">'+r.name+'</text>'+(outer?'<text class="meta" y="20">'+sub+'</text>':'')+'</g>'
 }).join('')
 function choose(r){
  for(let e of document.querySelectorAll('[data-id]')){e.classList.toggle('active',e.dataset.id===r.id);if(e.matches('button,[role=button]'))e.setAttribute('aria-pressed',e.dataset.id===r.id)}
- let label=(r.id===next?'เสนอถัดไป':state[r.state])+'　·　'+r.name+'　/　ผัง Lv.'+range(r.plan)
+ let label=(r.id===next?'รอตรวจภาพ':state[r.state])+'　·　'+r.name+'　/　ผัง Lv.'+range(r.plan)
  $('focus').textContent=label;$('line').textContent=info[r.id]||'ประตูตามผัง　'+r.exits.join('　·　')
  $('title').textContent=r.name+' · '+state[r.state];$('levels').textContent='ผัง Lv.'+range(r.plan)+(r.sites?'　/　เปิดจริง Lv.'+range([Math.min(...r.species.map(a=>a[1])),Math.max(...r.species.map(a=>a[2]))]):'　/　ยังไม่เปิด')
  $('detail').textContent=note[r.state]+' '+(info[r.id]||'')
@@ -46,5 +46,5 @@ function choose(r){
 }
 for(const k of order){let r=outer.find(r=>r.id===k+'-01'),button=document.createElement('button');button.className=css(r);button.dataset.id=r.id;button.innerHTML=r.name+'<span>'+state[r.state]+' · ผัง '+range(r.plan)+'</span>';button.onclick=()=>{choose(r);$('title').scrollIntoView({block:'start'})};$('list').append(button)}
 for(let g of document.querySelectorAll('[role=button]')){g.onclick=()=>choose(outer.find(r=>r.id===g.dataset.id));g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}}}
-choose(rows.find(r=>r.id==='ironwhorl-quarry-01'))
+choose(rows.find(r=>r.id===next))
 </script></html>
