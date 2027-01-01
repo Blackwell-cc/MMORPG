@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { rollAccessoryQuality, rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { OAK_GEAR, OAK_LOOT, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
@@ -91,7 +91,7 @@ test("Oakheart • exclusive drops, exchange, accessory, gear options and calend
     assert.equal(OAK_LOOT.filter(d=>d.id.startsWith("oakheart-dagger")).length,2);
     assert.equal(OAK_LOOT.at(-1)!.chancePct,.05);
     const take=async(id:string,qty:number)=>{
-      const quality=rollForestQuality(id,randomUUID(),()=>.95);
+      const quality=rollAccessoryQuality(id,randomUUID(),()=>.94)??rollForestQuality(id,randomUUID(),()=>.94); // .94 = ฟ้า 2 ออปชันในทั้งสองตาราง (G7.193)
       const [d]=s.loot.spawnDrops({monsterId:"oakheart-slime",topDamagePlayerId:playerId,x:1,y:1,now:1,
         drops:[{itemTypeId:id,qty,exclusive:true,...(quality&&{quality})}]});
       const claim=(pid:string)=>s.loot.pickup({playerId:pid,playerX:1,playerY:1,requestId:randomUUID(),dropId:d!.dropId,now:2});

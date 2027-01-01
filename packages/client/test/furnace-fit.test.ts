@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {FURNACE_GEAR,FURNACE_ITEMS} from "@upclass/shared/data/furnace-gear.ts";
 import {activeEquipment} from "@upclass/shared/data/equipment.ts";
-import {rollForestQuality} from "@upclass/shared/data/meadow-quality.ts";
+import {rollAccessoryQuality,rollForestQuality} from "@upclass/shared/data/meadow-quality.ts";
 import {gearSets} from "@upclass/shared/rules/gear-sets.ts";
 import {activeGearTotals} from "@upclass/shared/rules/gear-stats.ts";
 import {lookBits,fieldCodes,FOREST_GEAR} from "../src/logic/warrior-look.ts";
@@ -23,7 +23,7 @@ test("G6.143 • each body, hand and accessory matches the accepted watchtower i
   for(const role of ["warrior","mage","archer","assassin","cleric"] as const){
     const pieces=FURNACE_GEAR.filter(i=>activeEquipment(i.slot,i.id,role));
     assert.equal(pieces.length,6);
-    const worn=pieces.map(i=>({itemTypeId:i.id,slot:i.slot,quality:rollForestQuality(i.id,i.id,()=>0)}));
+    const worn=pieces.map(i=>({itemTypeId:i.id,slot:i.slot,quality:rollAccessoryQuality(i.id,i.id,()=>0)??rollForestQuality(i.id,i.id,()=>0)}));
     assert.equal(new Set(worn.map(i=>i.slot)).size,6);
     assert(worn.every(i=>i.quality?.grade==="common"));
     const totals=activeGearTotals(worn,role);
@@ -31,7 +31,8 @@ test("G6.143 • each body, hand and accessory matches the accepted watchtower i
     assert.deepEqual(totals.bonus,{guard:100,break:300,damage:200});
     for(const omit of [undefined,...pieces]){
       const keep=worn.filter(i=>i.slot!==omit?.slot);
-      const n=omit && !["left-hand","accessory-1"].includes(omit.slot)?3:4;
+      // (G7.193) แหวนนับเป็นส่วนที่ 5 · มือรองไม่อยู่ในเซ็ตนี้
+      const n=omit && omit.slot!=="left-hand"?4:5;
       assert.equal(gearSets(keep).counts.furnace,n);
       const bits=lookBits(Object.fromEntries(keep.map(i=>[i.slot,i.itemTypeId])));
       assert(Number.isSafeInteger(bits));

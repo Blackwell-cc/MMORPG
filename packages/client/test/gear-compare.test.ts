@@ -144,37 +144,44 @@ test("G7.129 ช่องว่าง · เลเวลไม่ถึง · �
 });
 
 test("G7.129 โบนัสเซตที่ได้ เสีย และลดขั้น บอกชื่อเซตทุกเซต", () => {
+  let steps = 0;
   for (const key of Object.keys(SETS) as (keyof typeof SETS)[]) {
+    const counts = SETS[key].tiers.map((t) => t.count), first = counts[0]!;
     for (const job of ["warrior", "mage", "archer"] as const) {
       const pick = (slot: string) => gearFor(job, slot).find((id) => SET_BY_ID[id] === key);
       const other = (slot: string) => gearFor(job, slot).find((id) => !Object.hasOwn(SET_BY_ID, id))!;
-      const ids = SLOTS.map(pick).filter((x): x is string => !!x);
+      const ids = [...SLOTS, "accessory-1"].map(pick).filter((x): x is string => !!x);
       const parts = ids.filter((id, i) => ids.findIndex((o) => equipmentOf(o)!.slot.endsWith("-hand") === equipmentOf(id)!.slot.endsWith("-hand") && (equipmentOf(id)!.slot.endsWith("-hand") || o === id)) === i);
-      if (parts.length < 2) continue;
-      const two = parts.slice(0, 2), last = two[1]!, slot = equipmentOf(last)!.slot;
+      if (parts.length < first) continue;
+      const open = parts.slice(0, first), last = open.at(-1)!, slot = equipmentOf(last)!.slot;
       const swap = other(slot);
       if (!swap) continue;
       const name = SETS[key].name;
-      const lost = new GearComparer(character(job, 60, two.map((i) => wear(i)))).compare({ itemTypeId: swap, name: swap })!;
+      const lost = new GearComparer(character(job, 60, open.map((i) => wear(i)))).compare({ itemTypeId: swap, name: swap })!;
       assert.deepEqual(lost.sets, [{ text: `เสียโบนัสเซต${name}`, tone: "down" }], `${key} ${job}`);
-      const gained = new GearComparer(character(job, 60, [wear(two[0]!), wear(swap)])).compare({ itemTypeId: last, name: last })!;
-      assert.deepEqual(gained.sets, [{ text: `ได้โบนัสเซต${name} ครบ 2`, tone: "up" }], `${key} ${job}`);
-      if (parts.length < 3) continue;
-      const third = parts[2]!, plain = other(equipmentOf(third)!.slot);
-      if (!plain) continue;
-      const dropped = new GearComparer(character(job, 60, parts.slice(0, 3).map((i) => wear(i)))).compare({ itemTypeId: plain, name: plain })!;
-      assert.deepEqual(dropped.sets, [{ text: `โบนัสเซต${name}เหลือแค่ครบ 2`, tone: "down" }], `${key} ${job}`);
+      const gained = new GearComparer(character(job, 60, [...open.slice(0, -1).map((i) => wear(i)), wear(swap)])).compare({ itemTypeId: last, name: last })!;
+      assert.deepEqual(gained.sets, [{ text: `ได้โบนัสเซต${name} ครบ ${first}`, tone: "up" }], `${key} ${job}`);
+      // ทุกขั้นถัดไป (G7.193 รวมชิ้นที่ 5 เครื่องประดับ): ถอดหนึ่งส่วนลดลงหนึ่งขั้น
+      for (const count of counts.slice(1)) {
+        if (parts.length < count) continue;
+        const plain = other(equipmentOf(parts[count - 1]!)!.slot);
+        if (!plain) continue;
+        const dropped = new GearComparer(character(job, 60, parts.slice(0, count).map((i) => wear(i)))).compare({ itemTypeId: plain, name: plain })!;
+        assert.deepEqual(dropped.sets, [{ text: `โบนัสเซต${name}เหลือแค่ครบ ${count - 1}`, tone: "down" }], `${key} ${job} ${count}`);
+        steps++;
+      }
     }
   }
+  assert.ok(steps >= 60, `${steps}`);
 });
 
 test("G7.129 โบนัสเซตที่เป็นเลือดเข้าค่าของตัวละคร ไม่ใช่แค่ข้อความ", () => {
-  const [hand, body] = ["left-hand", "body"].map((slot) => gearFor("warrior", slot).find((id) => SET_BY_ID[id] === "slate"));
-  if (!hand || !body) return assert.fail("ไม่พบเซตเกล็ดศิลาของ Warrior");
+  const [hand, legs, body] = ["left-hand", "legs", "body"].map((slot) => gearFor("warrior", slot).find((id) => SET_BY_ID[id] === "slate"));
+  if (!hand || !legs || !body) return assert.fail("ไม่พบเซตเกล็ดศิลาของ Warrior");
   const bare = new GearComparer(character("warrior", 60, [])).compare({ itemTypeId: body, name: body })!;
-  const withSet = new GearComparer(character("warrior", 60, [wear(hand)])).compare({ itemTypeId: body, name: body })!;
+  const withSet = new GearComparer(character("warrior", 60, [wear(hand), wear(legs)])).compare({ itemTypeId: body, name: body })!;
   const hp = (list: string[]) => Number(list.find((t) => t.startsWith("เลือด"))?.split("+")[1] ?? 0);
-  assert.equal(hp(withSet.verdict!.gains) - hp(bare.verdict!.gains), SETS.slate.tiers[0].bonus.hp);
+  assert.equal(hp(withSet.verdict!.gains) - hp(bare.verdict!.gains), SETS.slate.tiers[0]!.bonus.hp);
 });
 
 test("G7.129 เครื่องหมาย ▲: เฉพาะของที่ใส่ได้ตอนนี้และดีกว่า · ตรงกับแถบสรุปทุกชิ้น", () => {

@@ -2,9 +2,10 @@ import { GEAR_RECIPES } from "../../src/data/workshop.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PAIRS, KNIVES } from "../../src/data/assassin-pairs.ts";
-import { ASSASSIN_SET_BY_ID, SETS } from "../../src/data/field-catalog.ts";
+import { ASSASSIN_SET_BY_ID, KNIFE_SETS, SETS } from "../../src/data/field-catalog.ts";
 import { activeEquipment, equipmentOf } from "../../src/data/equipment.ts";
 import { MONSTER_TYPES } from "../../src/data/slime.ts";
+import { accessoryOf } from "../../src/data/accessories.ts";
 import { OAK_LOOT } from "../../src/data/oakheart.ts";
 import { wildCrowdPlans } from "../../src/data/wild-crowd.ts";
 import { rollForestQuality } from "../../src/data/meadow-quality.ts";
@@ -15,7 +16,8 @@ import { activeGearTotals } from "../../src/rules/gear-stats.ts";
 
 test("G7.138 all 42 hand drops are reachable, symmetric, inside equipment budget and roll separately",()=>{
   const available=new Set<string>(OAK_LOOT.map(row=>row.id));
-  const total=(m:ReadonlyMap<string,number>)=>Array.from(m.values()).reduce((a,b)=>a+b,0);
+  // (G7.193) เครื่องประดับประจำแมพใช้ส่วนที่เดิมไม่ตกของ จึงนับแยก
+  const total=(m:ReadonlyMap<string,number>)=>Array.from(m).reduce((n,[id,p])=>n+(accessoryOf(id)?0:p),0);
   for(const [map,hunts] of Object.entries(BLADE_HUNTS)){
     const monsters=map==="wind-rise-01"?wildCrowdPlans(map).map(site=>site.def):Object.values(MONSTER_TYPES);
     for(const [key,arts] of Object.entries(hunts)){
@@ -26,7 +28,7 @@ test("G7.138 all 42 hand drops are reachable, symmetric, inside equipment budget
         const odds=dropOdds(rows,monster.level);
         const old=dropOdds(monster.drops,monster.level);
         assert.ok(Math.abs(total(old)-total(odds))<1e-10,key);
-        for(const row of monster.drops)if(row.pool!=="equipment")assert.equal(odds.get(row.itemTypeId),old.get(row.itemTypeId));
+        for(const row of monster.drops)if(row.pool!=="equipment"&&!accessoryOf(row.itemTypeId))assert.equal(odds.get(row.itemTypeId),old.get(row.itemTypeId));
         for(const art of arts){
           const {id}=PAIRS.find(x=>x.art===art)!;
           assert.ok((odds.get(id)??0)>0,id);
@@ -47,7 +49,7 @@ test("G7.138 all 42 hand drops are reachable, symmetric, inside equipment budget
   const wind=[0,0];
   for(const {def} of wildCrowdPlans("wind-rise-01")){
     const rows=fieldDrops("wind-rise-01",def);
-    assert.equal(rows,def.drops);
+    assert.deepEqual(rows.filter(r=>!accessoryOf(r.itemTypeId)),def.drops);
     const odds=dropOdds(rows,def.level);
     for(const [i,id] of ["wind-compass-dagger","wind-compass-dagger-off"].entries()){
       const p=odds.get(id)??0;
@@ -85,7 +87,10 @@ test("G7.138 full Assassin tiers are attainable for every pair and shared clothe
     const set=gearSets([...hands,...shared],"maple","assassin");
     assert.equal(set.active,family);
     assert.equal(set.counts[family],shared.length+1);
-    assert.ok(set.counts[family]>=Math.max(...SETS[family].tiers.map(t=>t.count)),id);
+    // (G7.193) สามเซ็ตนี้ไม่มีหมวกของ Assassin จึงขาดขั้นสูงสุดหนึ่งขั้นตามกติกา 3/4/5 · รอเจ้าของตัดสินว่าจะเพิ่มหมวกหรือยกเว้น
+    const noHat=["crystal","pollen","warden"].includes(family);
+    assert.equal(set.counts[family]>=Math.max(...SETS[family].tiers.map(t=>t.count)),!noHat,id);
+    assert.equal(clothes.has("head"),!noHat&&!(family in KNIFE_SETS),id);
     if("legacy" in SETS[family] && ["training","wolf","traveler","tracker","moon","wasp"].includes(family)){
       assert.equal(gearSets(shared,"maple","warrior").active,null);
       assert.equal(gearSets(shared,"maple","assassin").active,null);

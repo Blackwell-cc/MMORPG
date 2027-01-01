@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { rollAccessoryQuality, rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { QUEEN_GEAR, QUEEN_LOOT, QUEEN_HOME, QUEEN_MOVES } from "@upclass/shared/data/queen.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { FOREST_STAIRS } from "@upclass/shared/data/maps.ts";
@@ -35,15 +35,16 @@ test("Queen • all roles, independent hands, tiers, ring and approved rates",()
    const worn=QUEEN_GEAR.filter(i=>activeEquipment(i.slot,i.id,role)).map(i=>({itemTypeId:i.id,slot:i.slot}));
    assert.equal(worn.length,role==="assassin"?6:5,role);
    const parts=worn.filter(i=>!["accessory-1","left-hand"].includes(i.slot));
-   assert.equal(gearSets(worn).counts.sunscythe,4);
-   assert.equal(gearSets(worn.filter(i=>i.slot!=="right-hand")).counts.sunscythe,3);
+   assert.equal(gearSets(worn).counts.sunscythe,5); // G7.193 แหวนเป็นส่วนที่ 5
+   assert.equal(gearSets(worn.filter(i=>i.slot!=="right-hand")).counts.sunscythe,4);
    assert.equal(activeGearTotals(worn,role).breakWindowPct,5);
-   assert.deepEqual(activeGearTotals(parts.slice(0,2),role).bonus,{crit:100});
-   assert.deepEqual(activeGearTotals(parts.slice(0,3),role).bonus,{crit:100,break:250});
-   assert.deepEqual(activeGearTotals(parts,role).bonus,{crit:100,break:250,damage:175});
+   assert.equal(activeGearTotals(parts.slice(0,2),role).bonus,undefined);
+   assert.deepEqual(activeGearTotals(parts.slice(0,3),role).bonus,{crit:100});
+   assert.deepEqual(activeGearTotals(parts,role).bonus,{crit:100,break:250});
    assert.deepEqual(activeGearTotals(worn,role).bonus,{crit:100,break:250,damage:175});
  }
- for(const item of QUEEN_GEAR){
+ for(const item of QUEEN_GEAR.filter(g=>g.slot!=="accessory-1")){
+   // แหวนทอย 5 เกรด ตรวจใน shared/test/rules/accessories.test.ts
    for(const [i,n] of [.599,.60,.85].entries()){
      const q=rollForestQuality(item.id,randomUUID(),()=>n)!;
      assert.equal(q.options.length,i);
@@ -202,7 +203,7 @@ test("Queen • exclusive drops, exchange, accessory, gear options and calendar 
     assert.equal(QUEEN_LOOT.length,13);
     assert.equal(QUEEN_LOOT.find(i=>i.id==="fsq-ring")!.chancePct,.05);
     const take=async(id:string,qty:number)=>{
-      const quality=rollForestQuality(id,randomUUID(),()=>.95);
+      const quality=rollAccessoryQuality(id,randomUUID(),()=>.94)??rollForestQuality(id,randomUUID(),()=>.94); // .94 = ฟ้า 2 ออปชันในทั้งสองตาราง (G7.193)
       const [d]=s.loot.spawnDrops({monsterId:"fsq-slime",topDamagePlayerId:playerId,x:1,y:1,now:1,
         drops:[{itemTypeId:id,qty,exclusive:true,...(quality&&{quality})}]});
       const claim=(pid:string)=>s.loot.pickup({playerId:pid,playerX:1,playerY:1,requestId:randomUUID(),dropId:d!.dropId,now:2});

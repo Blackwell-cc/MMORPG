@@ -104,11 +104,12 @@ test("Camp combined hand group, alternative helm and threshold bonuses",()=>{
  const hands=[worn("right-hand","saber"),worn("left-hand","wall")];
  assert.equal(gearSets(hands).active,null);
  for(const head of ["crest","diadem"]){
-   const two=[...hands,worn("head",head)];
-   assert.equal(activeGearTotals(two,"warrior").mp,(head==="diadem"?15:0)+10);
-   assert.deepEqual(activeGearTotals(two,"warrior").bonus,{hp:15,mp:10});
-   assert.equal(activeGearTotals(two,"mage").bonus,undefined);
-   assert.deepEqual(activeGearTotals([...two,worn("legs","legs")],"warrior").bonus,{hp:15,mp:10,damage:150,break:150});
+   const three=[...hands,worn("head",head),worn("legs","legs")];
+   assert.equal(gearSets(three.slice(0,3)).active,null); // (G7.193) เริ่มที่ 3 ส่วน มือนับครั้งเดียว
+   assert.equal(activeGearTotals(three,"warrior").mp,(head==="diadem"?15:0)+10);
+   assert.deepEqual(activeGearTotals(three,"warrior").bonus,{hp:15,mp:10});
+   assert.equal(activeGearTotals(three,"mage").bonus,undefined);
+   assert.deepEqual(activeGearTotals([...three,worn("body","coat")],"warrior").bonus,{hp:15,mp:10,damage:150,break:150});
  }
 });
 
@@ -140,8 +141,9 @@ test("Caravan set pays HP, MP, damage and gauge bonus exactly once with either h
      assert.equal(worn.mp,(role==="mage"?36:0)+(head==="diadem"?15:0)+10);
      assert.equal(gearSets(gear).counts.caravan,4);
      const clothing=gear.filter(g=>!g.slot.endsWith("-hand"));
-     assert.equal(activeGearTotals(clothing.slice(0,1),role).bonus,undefined);
-     assert.deepEqual(activeGearTotals(clothing.slice(0,2),role).bonus,{hp:15,mp:10});
+     assert.equal(activeGearTotals(clothing.slice(0,2),role).bonus,undefined);
+     assert.equal(clothing.length,3);
+     assert.deepEqual(activeGearTotals(clothing,role).bonus,{hp:15,mp:10});
    }
  }
 });
@@ -157,9 +159,10 @@ test("G7.95 class headwear and independent quiver contribute to Caravan combat a
   for(const other of ["warrior","mage","archer"] as const)if(other!==role)assert.equal(activeGearTotals([p("head",head)],other).stats[stat],0);
   const hands=[p("right-hand",primary),p("left-hand",secondary)];
   assert.equal(gearSets(hands,"caravan",role).active,null);
-  const two=[...hands,p("head",head)];
-  assert.deepEqual(activeGearTotals(two,role).bonus,{hp:15,mp:10});
-  assert.deepEqual(activeGearTotals([...two,p("body","cc-coat")],role).bonus,{hp:15,mp:10,damage:150,break:150});
+  const three=[...hands,p("head",head),p("body","cc-coat")];
+  assert.equal(gearSets(three.slice(0,3),undefined,role).active,null);
+  assert.deepEqual(activeGearTotals(three,role).bonus,{hp:15,mp:10});
+  assert.deepEqual(activeGearTotals([...three,p("legs","cc-legs")],role).bonus,{hp:15,mp:10,damage:150,break:150});
  }
  const q=p("left-hand","cc-guard-quiver");
  assert.equal(activeGearTotals([q],"archer").hp,22);

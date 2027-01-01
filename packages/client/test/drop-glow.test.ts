@@ -14,7 +14,7 @@ test("เกรด → ระดับแสง: ธรรมดา 0 · เข�
   assert.equal(dropGlowTier("no.such-item"), 0);
   assert.equal(dropGlowTier(""), 0);
   // ทุกชนิดในข้อมูลเกมได้ระดับตรงเกรดของตัวเอง
-  const order = { common: 0, uncommon: 1, rare: 2, epic: 3 } as const;
+  const order = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 3 } as const;
   for (const id of Object.keys(ITEM_TYPES)) assert.equal(dropGlowTier(id), order[itemGrade(id)], id);
 });
 

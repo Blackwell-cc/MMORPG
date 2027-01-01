@@ -18,10 +18,10 @@ test("G7.83 thirteen items, exact conditional grade bands, distinct options and 
   assert.equal(items.length, 13);
   assert.equal(rollMeadowQuality(ITEM.coin,"coin",()=>0), undefined);
   for (const id of items) {
-    const counts = { common:0, uncommon:0, rare:0 };
+    const counts: Record<string,number> = { common:0, uncommon:0, rare:0 };
     for (let i=0;i<100;i++) {
       const q = rollMeadowQuality(id,String(i),()=>(i+0.5)/100)!;
-      counts[q.grade]++;
+      counts[q.grade]!++;
       assert.equal(new Set(q.options.map(o=>o.id)).size, q.options.length);
       assert.equal(q.options.length, ["common","uncommon","rare"].indexOf(q.grade));
     }

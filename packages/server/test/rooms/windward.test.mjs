@@ -52,7 +52,8 @@ test('Windward • class locks, interchangeable hands, instances and cumulative 
     for(const main of allowed.filter(g=>g.slot==='right-hand'))for(const off of allowed.filter(g=>g.slot==='left-hand')){
       const rows=[main,off,...allowed.filter(g=>!g.slot.endsWith('hand'))].map(g=>({slot:g.slot,itemTypeId:g.id,quality:rollForestQuality(g.id,g.id,()=>0)}));
       assert.equal(gearSets(rows.slice(0,2),'windward',job).active,null);
-      assert.deepEqual(gearSets(rows.slice(0,3),'windward',job).bonus,{hp:26,mp:15});
+      const three=rows.filter(r=>r.slot!=='left-hand').slice(0,3); // มือนับครั้งเดียว
+      assert.deepEqual(gearSets(three,'windward',job).bonus,{hp:26,mp:15});
       assert.equal(gearSets(rows,'windward',job).counts.windward,4);
       assert.deepEqual(gearSets(rows,'windward',job).bonus,{hp:26,mp:15,crit:150,guard:100});
       const t=activeGearTotals(rows,job);

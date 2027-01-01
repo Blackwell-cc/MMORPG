@@ -21,10 +21,12 @@ import assert from "node:assert/strict";
 import { EQUIPMENT, EQUIPMENT_ITEM_IDS, equipmentOf, classHatRole } from "../../src/data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
 import { NPC_BY_ID } from "../../src/data/npcs.ts";
+import { accessoryOf } from "../../src/data/accessories.ts";
+import { ACCESSORY_DROP_GROUPS } from "../../src/data/accessories.generated.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 379 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 379); // G7.14 +1 แหวนอำพัน · G6.103 G6.104 +50 ผู้พิทักษ์คราสและผู้ผนึกอัสนี · G6.143 +12 เขี้ยวเตาหลอม · G6.131 +9 ราชินีเคียวตะวัน · G6.104 +25 ผู้พิทักษ์ชายสน · G6.103 +25 ผู้เฝ้าระฆังสน · G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
+test("อุปกรณ์ 405 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 405); // G7.193 +26 เครื่องประดับ · G7.14 +1 แหวนอำพัน · G6.103 G6.104 +50 ผู้พิทักษ์คราสและผู้ผนึกอัสนี · G6.143 +12 เขี้ยวเตาหลอม · G6.131 +9 ราชินีเคียวตะวัน · G6.104 +25 ผู้พิทักษ์ชายสน · G6.103 +25 ผู้เฝ้าระฆังสน · G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
 
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
@@ -82,7 +84,7 @@ test("อุปกรณ์ 379 ชิ้น: ชนิดไอเทม ซ้
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 379);
+  assert.equal(Object.keys(EQUIPMENT).length, 405);
 
 });
 
@@ -100,12 +102,15 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   for(const map of Object.keys(BLADE_HUNTS))for(const m of Object.values(HUNT_TYPES)){
     for(const d of fieldDrops(map,m))drops.add(d.itemTypeId);
   }
+  // (G7.193) เครื่องประดับ 15 ชิ้นมีมอนท้องถิ่นแล้ว อีก 11 ชิ้นรอมอนประจำแมพ
+  for(const {mapId,typeIds} of ACCESSORY_DROP_GROUPS)for(const t of typeIds)for(const d of fieldDrops(mapId,HUNT_TYPES[t]!))drops.add(d.itemTypeId);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
     const starter=id===ITEM.shadeDagger||id===ITEM.shadeOffhand||id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
     // (G6.104) เจ้าของให้เนินเหมยชายสนดรอปเฉพาะ Warrior: ชุด Lv.45 ของสายอื่นสวมได้แต่ยังไม่มีแหล่งดรอป
     const parked=/^pr-(mage|archer|assassin|cleric)-|^tp-stormseal-(warrior|mage|cleric)-/.test(id);
-    assert.equal(drops.has(id), !training&&!starter&&!parked, id);
+    const waiting=accessoryOf(id)?.stage==="future-map";
+    assert.equal(drops.has(id), !training&&!starter&&!parked&&!waiting, id);
     assert.equal(buyPriceOf("smith", id) !== undefined, training, id);
   }
   for (const s of SHOP_STOCK.smith!) {

@@ -52,7 +52,8 @@ test('Pines • class locks, interchangeable hands, instances and cumulative tie
     for(const main of allowed.filter(g=>g.slot==='right-hand'))for(const off of allowed.filter(g=>g.slot==='left-hand')){
       const rows=[main,off,...allowed.filter(g=>!g.slot.endsWith('hand'))].map(g=>({slot:g.slot,itemTypeId:g.id,quality:rollForestQuality(g.id,g.id,()=>0)}));
       assert.equal(gearSets(rows.slice(0,2),'pine',job).active,null);
-      assert.deepEqual(gearSets(rows.slice(0,3),'pine',job).bonus,{hp:32,mp:10});
+      const three=rows.filter(r=>r.slot!=='left-hand').slice(0,3); // มือนับครั้งเดียว
+      assert.deepEqual(gearSets(three,'pine',job).bonus,{hp:32,mp:10});
       assert.equal(gearSets(rows,'pine',job).counts.pine,4);
       assert.deepEqual(gearSets(rows,'pine',job).bonus,{hp:32,mp:10,break:200,guard:100});
       const t=activeGearTotals(rows,job);

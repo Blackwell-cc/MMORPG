@@ -56,7 +56,9 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
     if(key==='coilguard'&&!['warrior','cleric'].includes(role))continue;
     const rows=RING_GEAR.filter(i=>i.id.includes(key==='coilguard'?'iq-'+role+'-':'-'+key+'-'+role+'-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
     assert.equal(rows.length,5);
-    assert.deepEqual(gearSets(rows.slice(0,2),key,role).bonus,set.tiers[0].bonus);
+    // (G7.193) เริ่มที่ 3 ชิ้น
+    assert.equal(gearSets(rows.slice(0,2),key,role).active,null);
+    assert.deepEqual(gearSets(rows.slice(0,3),key,role).bonus,set.tiers[0].bonus);
     assert.deepEqual(gearSets(rows,key,role).bonus,Object.assign({},...set.tiers.map(t=>t.bonus)));
    }
  }

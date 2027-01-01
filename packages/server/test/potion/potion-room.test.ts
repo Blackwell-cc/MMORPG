@@ -28,6 +28,7 @@ import {
 } from "@upclass/shared";
 import { CONSUMABLES } from "@upclass/shared/data/consumables.ts";
 import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
+import { accessoryOf } from "@upclass/shared/data/accessories.ts";
 import { ITEM, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
 import { TOWN_01, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
@@ -343,6 +344,8 @@ test("ปิดเปิดเซิร์ฟเวอร์: ซื้อใน
 const priceOf = (type: string) => buyPriceOf(BUYER.id, type)!;
 const buyCart = (c: Client, requestId: string, lines: unknown, npcId: unknown = BUYER.id) =>
   ask<BuyCartResult>(c, C2S.buyCart, { requestId, npcId, lines });
+/** (G7.193) เครื่องประดับ Lv. 50 ขึ้นไปของแมพที่ยังไม่มีมอน ยังไม่มีราคา จึงขายไม่ได้ */
+const unpriced = (id: string) => (accessoryOf(id)?.level ?? 0) >= 50;
 const CART = [
   { itemTypeId: POTION, qty: 2 },
   { itemTypeId: MID, qty: 1 },
@@ -372,7 +375,7 @@ test("รอบ 2 คุยกับแม่ค้าน้ำยา: เปิ
   const t = (await ask<InteractionEvent>(trader.c, C2S.interact, { requestId: "open-trader", targetId: TRADER.id })).msg as InteractionEvent;
   assert.deepEqual(t.shop!.stock, []);
   // (อุปกรณ์ ขั้น B 14 ธ.ค.) ร้านรับซื้อรับทุกอย่างที่มีราคา รวมอุปกรณ์ 17 ชิ้น
-  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ITEM.dawnDrop, ITEM.skillResetTicket, ITEM.statResetCard, ...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.shadeDagger&&id!==ITEM.shadeOffhand&&id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
+  assert.deepEqual(new Set(t.shop!.offers.map((o) => o.itemTypeId)), new Set([ITEM.slimeJelly, POTION, MID, BIG, MP_S, MP_M, MP_L, ITEM.dawnDrop, ITEM.skillResetTicket, ITEM.statResetCard, ...EQUIPMENT_ITEM_IDS.filter(id=>!unpriced(id)&&id!==ITEM.shadeDagger&&id!==ITEM.shadeOffhand&&id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.filter(i => !unpriced(i.id)).map(i => i.id)])); // (G7.21 แก้ตั้งใจ) + ของดรอปทุ่งใบอ่อน 26 ชิ้น
 
   await trader.c.sdk.leave();
 });

@@ -57,7 +57,7 @@ test("G7.115 ของดรอปที่เคยไม่มีคำอธ�
   assert.equal(itemLore(ITEM.clearSeed), "ของขายทั่วไปจากทุ่งใบอ่อน");
   assert.equal(itemLore(ITEM.dew), "ของขายราคาดีจากทุ่งใบอ่อน");
   assert.equal(itemLore(ITEM.jellyPearl), "ของสะสมจากทุ่งใบอ่อน");
-  assert.equal(itemLore(ITEM.amberRing), "ของหายากจากทุ่งใบอ่อน และอีก 2 แมพ");
+  assert.equal(itemLore(ITEM.amberRing), "ของหายากจากทุ่งใบอ่อน"); // G7.193 แหวนอำพันเหลือทุ่งใบอ่อนแมพเดียว
   // ของที่มีคำอธิบายอยู่แล้วไม่เปลี่ยน
   assert.equal(itemLore(ITEM.slimeJelly), TH.v88.describe[ITEM.slimeJelly]);
   assert.equal(itemLore(ITEM.starterSword), TH.v88.describe[ITEM.starterSword]);

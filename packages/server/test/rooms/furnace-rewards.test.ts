@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { C2S } from "@upclass/shared";
 import { FURNACE_LOOT, FURNACE_ITEMS, FURNACE_GEAR, FURNACE_RECIPES } from "@upclass/shared/data/furnace-gear.ts";
 import { BOAR_ID } from "@upclass/shared/data/furnace-boar.ts";
-import { rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { rollAccessoryQuality, rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { WATCHTOWER } from "@upclass/shared/data/maps.ts";
 import { ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
 import { WEST_OPEN } from "@upclass/shared/data/west-access.ts";
@@ -39,7 +39,8 @@ test("Furnace • all 16 approved rolls, 11 exchanges, no ring recipe, bound sha
     }
   }
   assert.equal(tradable("wtfb-shard"),false);
-  for(const gear of FURNACE_GEAR){
+  for(const gear of FURNACE_GEAR.filter(g=>g.slot!=="accessory-1")){
+    // แหวนทอย 5 เกรด ตรวจใน shared/test/rules/accessories.test.ts
     for(const [count,n] of [.59999,.6,.85].entries()){
       const q=rollForestQuality(gear.id,randomUUID(),()=>n)!;
       assert.equal(q.options.length,count);
@@ -135,7 +136,7 @@ test("Furnace • restart preserves all four clocks, gear, grades and single-use
     calendarFor(s,true).finish(500);
     calendarFor(s).finish(300);
     const take=async(itemTypeId:string,qty=1)=>{
-      const quality=rollForestQuality(itemTypeId,randomUUID(),()=>.95);
+      const quality=rollAccessoryQuality(itemTypeId,randomUUID(),()=>.94)??rollForestQuality(itemTypeId,randomUUID(),()=>.94);
       const [drop]=s.loot.spawnDrops({monsterId:BOAR_ID,topDamagePlayerId:playerId,x:1,y:1,now:1,
         drops:[{itemTypeId,qty,ownerId:playerId,personal:true,ownerForLife:true,...(quality&&{quality})}]});
       const pickup=()=>s.loot.pickup({playerId,playerX:1,playerY:1,requestId:randomUUID(),dropId:drop!.dropId,now:2});

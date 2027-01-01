@@ -1,7 +1,7 @@
 // (G7.3) น้ำหนักกระเป๋า: ทุกไอเทมมีน้ำหนัก ความจุ และของตั้งต้นกับยา 100 ขวดใส่ตัวใหม่ได้
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
+import { EQUIPMENT_ITEM_IDS, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
@@ -13,8 +13,8 @@ test("every item in the game has a whole weight; only coins and the free gift ca
     const w = itemWeightOf(id);
     assert.ok(Number.isSafeInteger(w), id);
     if (id === ITEM.coin || id === ITEM.renameCard) assert.equal(w, 0);
-    else if (id === "oakheart-sovereign-ring" || id === "guardian-pendant" || id === "fsq-ring" || id === "wtfb-ring") assert.equal(w, 3);
     else if (id === ITEM.amberRing) assert.equal(w, 2); // G7.14 สวมได้แล้ว น้ำหนักเท่าเดิม
+    else if (equipmentOf(id)?.slot === "accessory-1") assert.equal(w, 3, id); // แหวนบอส 4 ชิ้น และเครื่องประดับ G7.193 อีก 26 ชิ้น
     else if (EQUIPMENT_ITEM_IDS.includes(id)) assert.ok(w! >= 20 && w! <= 270, `${id} ${w}`);
     else assert.ok(w! >= 1 && w! <= 18, `${id} ${w}`);
   }
