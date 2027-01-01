@@ -146,7 +146,7 @@ test("G5.87 shove: only the Novice push is a Novice strike (the Warrior's shield
   for (const def of STRIKES.values()) assert.equal(isNoviceStrike(def), false, def.id);
 });
 
-test("G5.87 world: Novice cues go through the switch, volume sliders and ?mute=1; other classes keep the 47 ms rule", () => {
+test("G5.87 world: Novice cues go through the switch, volume sliders and ?mute=1; other classes group AoE hits by action", () => {
   const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
   const body = (name: string) => {
     const at = world.indexOf(`  private ${name}(`);
@@ -170,8 +170,8 @@ test("G5.87 world: Novice cues go through the switch, volume sliders and ?mute=1
   assert.doesNotMatch(world, /this\.cue\("charge"/);
   assert.doesNotMatch(world, /this\.hears\(p\)\) this\.cue\("sweep"/);
   assert.match(body("sweepCue"), /if \(p\.novice && this\.playNovice\(kind === "charge" \? "wind" : "cut", p\)\) return;\s*this\.cue\(kind, 0, false, "", p\);/);
-  // โดน: มือใหม่ชุดใหม่ก่อน · อาชีพอื่นและชุด "now" = กฎ 47ms เดิม (ไม่แก้)
-  assert.match(world, /if \(this\.noviceHitSound\(attacker, cast!, spec\.actionId, now, m\)\) this\.lastImpactSound = now;\s*else if \(now - this\.lastImpactSound > \(this\.archer\.has\(attacker\.id\) \? \.14 : \.047\)\) \{/);
+  // Recorded novice cues precede the common per-action limiter.
+  assert.match(world, /spec\.amount > 0 && !this\.noviceHitSound\(attacker, cast!, spec\.actionId, now, m\) &&\s*!run\?\.def\.hitCue && this\.damageSounds\.accept\(spec, now\)/);
   const hit = body("noviceHitSound");
   assert.match(hit, /if \(!attacker\.novice \|\| !cast\.skill \|\| !noviceSfx\("hit"\)\) return false;/);
   // (G5.89) ท่าของผลโดนนี้ (hitCast) ไม่ใช่ท่าที่ทำอยู่

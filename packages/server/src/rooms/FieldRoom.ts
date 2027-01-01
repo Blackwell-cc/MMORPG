@@ -110,6 +110,7 @@ import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 import { noviceDefenseFactor, noviceClassOf, monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
 import { attackRate, castTimeFactor, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
+import { mageAdvancement } from "../growth/mage-advancement.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { resetSkillPoints } from "../growth/skill-reset.ts";
 import { moveForClass, NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
@@ -391,6 +392,14 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   get collision(): CollisionWorld {
     return this.cfg.collision;
   }
+  private sendMagePaths(client: Client, rt: PlayerRuntime) {
+    if (!mageAdvancement) return;
+    for (const other of this.runtimes.values()) {
+      if (other !== rt && other.growth.magePath) client.send("mageAdvance", {actor:other.sessionId,path:other.growth.magePath});
+    }
+    if (rt.growth.magePath) this.broadcast("mageAdvance", {actor:rt.sessionId,path:rt.growth.magePath});
+    else client.send("mageAdvance", {actor:rt.sessionId,path:null});
+  }
   protected readonly runtimes = new Map<string, PlayerRuntime>();
   private readonly pinchedUntil=new WeakMap<PlayerRuntime,number>();
   private pinched(rt:PlayerRuntime){return this.now<(this.pinchedUntil.get(rt)??0);}
@@ -424,6 +433,24 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   // (G9.77) ข้อความเล่นเกมจบช่วงกันโดนตอนมาถึง + ตัวรับ C2S.arrived (./arrival-guard.ts)
   override messages = guardArrivalMessages({
+    mageAdvance: (client: Client, choice: unknown) => {
+      const store = mageAdvancement, rt = this.runtimes.get(client.sessionId);
+      if (!store || !rt || !rt.state.mageTrial || rt.state.clericTrial) return;
+      const now = this.readClock(), p = rt.state;
+      if (p.hp <= 0 || p.disconnected || this.exits.isFrozen(rt.playerId, now) || this.arrival.loading(rt, now) ||
+          this.duels.get(rt) || this.pinched(rt) || rt.actionEndsAt > now || p.dashUntil > now) {
+        client.send("mageAdvance", {error:"รอให้ตัวละครพร้อมก่อนเปลี่ยนสาย"}); return;
+      }
+      try {
+        const result = store.choose(rt.playerId, choice);
+        if ("error" in result) { client.send("mageAdvance", result); return; }
+        rt.growth.magePath = result.path;
+        sendGrowth(client, rt.growth, p.level);
+        this.broadcast("mageAdvance", {actor:rt.sessionId, path:rt.growth.magePath});
+      } catch {
+        client.send("mageAdvance", {error:"บันทึกไม่ได้ กรุณาลองอีกครั้ง"});
+      }
+    },
     archerPath:(client:Client,choice:unknown)=>{
       if (!archerIIPlayable) return;
       const rt=this.runtimes.get(client.sessionId);
@@ -679,6 +706,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       rt = this.createRuntime(client.sessionId, progress);
       this.placeByTicket(rt.state, progress.transferTicket);
     }
+    if (mageAdvancement && rt.state.mageTrial && !rt.state.clericTrial) {
+      const path = mageAdvancement.path(rt.playerId);
+      if (path) rt.growth.magePath = path;
+    }
     this.runtimes.set(rt.sessionId, rt);
     rt.state.guild = guildNameOf(rt.playerId); // (G11.85) ก่อนสถานะแรก
     this.state.players.set(rt.sessionId, rt.state);
@@ -693,6 +724,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if(!existing && this.mini && (!this.mini.owner || this.mini.owner===this.roomId) && this.mini.data.next<=this.now){
       client.send(S2C.oakNotice,"อัศวินใบบัว Lv.10 อยู่ซ้ายบนของประตูหมู่บ้าน คลิกที่ตัวบอสเมื่อต้องการสู้");
     }
+    this.sendMagePaths(client, rt);
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
@@ -743,6 +775,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (G18.73) Client ใหม่ของการต่อใหม่ไม่มีมุมมองติดมา: ใส่ตัวเองกลับ (ได้ในสถานะแรกหรือ patch ถัดไป)
     this.own.show(client, rt.state);
+    this.sendMagePaths(client, rt);
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
@@ -1605,7 +1638,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     rt.death.safeUntil = 0;
     const p = rt.state;
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
-    const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
+    const speedStats = rt.growth.noviceProfile || rt.growth.magePath ? seatCombatStats(rt.growth, p.level) : undefined;
     const speed = attackRate(speedStats) * stepFactor(p,this.now) * (archerIIPlayable&&p.archerPath&&!this.duels.get(rt)?Path.speed(rt,this.now):1);
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
@@ -2177,7 +2210,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (h.air) {
       if (p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
       if (!h.air.flight) {
-        const shot = releaseAir(p, h.angle, this.cfg.sight, this.now);
+        const shot = releaseAir(p, h.angle, this.cfg.sight, this.now, rt.growth.magePath);
         this.sendBolt(rt, { actionId: h.actionId, actorId: rt.sessionId, targetId: "", x: shot.x, y: shot.y, launchedAt: h.at, air: shot.to,
           ...(p.archerTrial ? { projectile: "arrow" as const } : {}) } satisfies import("@upclass/shared").MageBoltEvent);
         h.air.flight = launchAir(p, shot, shot.to, p.archerTrial, h.at);
@@ -2220,7 +2253,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if (!h.mage.shot) {
         if (!canCast(p, m, this.cfg.sight, this.now)) return;
         p.facing = angleTo(p, m.state);
-        const shot = h.mage.shot = (p.archerTrial ? releaseArrow : releaseBolt)(p, m, h.at);
+        const shot = h.mage.shot = p.archerTrial ? releaseArrow(p, m, h.at) : releaseBolt(p, m, h.at, rt.growth.magePath);
         if (rt.growth.clericTrial) Object.assign(shot,clericTip(p,m.state,m.def.codexKey,!!p.gear.get("right-hand")));
         h.mage.from = { x: p.x, y: p.y };
         this.sendBolt(rt, {
@@ -2502,7 +2535,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const power = rt.growth.noviceProfile ? (rt.state.mageTrial ? stats.matk : stats.atk) / 10
       : role ? openingFactor(role,rt.state.level,stats) : rt.growth.combatLive ? attackFactor(stats.atk)
       : effects ? meadowAttackFactor(rt.state.level,rt.state.mageTrial,{atk:stats.atk-baseline.atk,matk:stats.matk-baseline.matk})
-      : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk;
+      : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? stats.matk - baseline.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk;
     const pathRoll=archerIIPlayable&&rt.state.archerPath&&!(m instanceof DuelTarget)?Path.roll(rt,h,this.now,m):undefined;
     const roll = rollPlayerDamage({
       baseDamage: Math.round(basePower * (pathRoll?.power??1) * factor * (execute ? 1 + B.cleave.executePct / 100 : 1) * (1 + (counter + banner) / 100) * (vulnerable ? 1.1 : 1)),
@@ -2544,7 +2577,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const s = m.state;
     // (G6.91) มอนที่เลิกไล่ไม่รับดาเมจเฉพาะจากคนที่ยืนอีกฝั่งลำธาร
     const immune = m.shieldedFrom(rt.state);
-    const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
+    const hit: HitEvent = { attackerId: rt.sessionId, moveId: h.move.moveId, actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
     if (h.mage541?.pillar?.center) hit.pillarCenter = h.mage541.pillar.center;
     const spell=h.mage541;
     if (spell && isEarthCast(h.move.moveId)) hit.magePath={from:spell.origin,to:spell.focus};

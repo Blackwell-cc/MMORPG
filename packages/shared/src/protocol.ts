@@ -592,6 +592,9 @@ export interface ActionEvent {
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
 export interface HitEvent {
+  /** Player-origin hits can arrive without an ActionEvent (DoT, chained and reactive effects). */
+  attackerId?: string;
+  moveId?: string;
   knife?: { poison?: boolean; mark?: boolean; consume?: boolean; breakAt?: {x:number;y:number}; mp?: number };
   /** Status that the server actually applied to this monster. */
   /** Fixed world position of a Flame Pillar, shared by all victims and pulses. */
@@ -1247,6 +1250,7 @@ export interface GrowthSnapshot {
  * (ATK ตามเลเวล · DEF ยังไม่ลดดาเมจ · แต้มสเตตัสยังไม่มีผล) · live = true: สูตร G4.20 เต็ม มีผลกับดาเมจและ HP จริง
  */
 export interface CombatStatsView {
+  mageSpecialty?: keyof typeof import("./data/mage-ii.ts").mageSpecialties;
   openingClass?: import("./rules/class-opening.ts").OpeningClass;
   progression?: "level" | "full";
 

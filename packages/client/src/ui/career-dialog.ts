@@ -22,6 +22,7 @@ export interface CareerContext {
   player(): { name: string; level: number } | undefined;
   growth(): GrowthView | undefined;
   choosing?: CareerChoose;
+  advance?: (id: string, name: string) => void;
 }
 
 export function button(parent: HTMLElement, title: string, click: () => void) {
@@ -57,7 +58,7 @@ export abstract class CareerDialog<Job extends { id: string }> {
   protected current?: Job;
   protected abstract map(focus?: Job["id"]): void;
 
-  constructor(protected readonly host: HTMLElement, private readonly context: CareerContext, label: string) {
+  constructor(protected readonly host: HTMLElement, protected readonly context: CareerContext, label: string) {
     this.dialog = el("dialog", "wc-dialog", host);
     this.dialog.setAttribute("aria-label", label);
     keepInside(this.dialog);

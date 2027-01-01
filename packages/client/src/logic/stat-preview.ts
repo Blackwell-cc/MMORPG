@@ -4,6 +4,7 @@
 // แสดงเฉพาะเมื่อเซิร์ฟเวอร์ใช้สูตรนี้อยู่ (combat.live: สวิตช์ UPCLASS_COMBAT_STATS เปิด และไม่ใช่ Mage/Archer ทดลอง)
 // และเมื่อค่าปัจจุบันที่คิดในเครื่องตรงกับที่เซิร์ฟเวอร์ส่งมา ไม่ตรง = ไม่แสดง (กันตัวเลขคลาดจากของจริง)
 
+import { withMageSpecialty } from "@upclass/shared/data/mage-ii.ts";
 import { progressionCombat, warriorCombatStats, type CombatStatsView, type GearStats } from "@upclass/shared/rules/derived-stats.ts";
 import { gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
@@ -97,6 +98,10 @@ export interface PreviewLine {
 }
 
 function calc(src: PreviewSource, stats: StatBlock): CombatStatsView {
+  return withMageSpecialty(baseCombat(src, stats), src.combat.mageSpecialty);
+}
+
+function baseCombat(src: PreviewSource, stats: StatBlock): CombatStatsView {
   if (src.combat.profile === "novice") {
     const job = noviceClassOf(src.jobId), added = { ...stats };
     for (const id of STAT_IDS) added[id] -= 5 + (CLASS_PROFILES[job].bonus[id] ?? 0);

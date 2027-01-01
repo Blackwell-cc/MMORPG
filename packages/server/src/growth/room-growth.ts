@@ -170,6 +170,7 @@ type Decided =
 
 /** ข้อมูลเติบโตของผู้เล่น 1 คนในห้อง (อยู่ฝั่งเซิร์ฟเวอร์ ส่งให้เจ้าของผ่าน S2C.growth) */
 export class GrowthSeat {
+  magePath?: import("./mage-advancement.ts").MagePath;
   readonly noviceProfile = noviceModeOn();
   jobId: string;
   jobLevel: number;

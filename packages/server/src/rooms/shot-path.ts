@@ -64,14 +64,14 @@ export function firstOnPath(
   return first;
 }
 
-export function launchAir(shooter: Point, from: Point, to: Point, arrow: boolean, now: number): AirFlight {
+export function launchAir(shooter: Point, from: Point & { speed?: number }, to: Point, arrow: boolean, now: number): AirFlight {
   const body = { a: { x: from.x, y: from.y }, b: { x: to.x, y: to.y } };
   return {
     ground: { a: { x: shooter.x, y: shooter.y }, b: { x: to.x, y: to.y + 30 } },
     body,
     length: Math.max(1, Math.hypot(body.b.x - body.a.x, body.b.y - body.a.y)),
     head: arrow ? SHAFT : 0,
-    speed: arrow ? ARCHER_SPEED : MAGE_SPEED,
+    speed: arrow ? ARCHER_SPEED : (from.speed ?? MAGE_SPEED),
     releasedAt: now,
     done: 0,
   };

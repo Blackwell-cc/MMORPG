@@ -158,7 +158,7 @@ test("G5.89 the hit-freeze only touches the move being played; without a move id
 test("G5.89 wiring: FieldScene sends each hit's own move and action; the world draws, freezes, shakes and sounds by it (display only)", () => {
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /this\.actionMoves\.set\(e\.actionId, e\.moveId\);/);
-  assert.match(scene, /const moveId = this\.actionMoves\.get\(e\.actionId\);\s*this\.world\.showDamage\(\{/);
+  assert.match(scene, /const moveId = e\.moveId \?\? this\.actionMoves\.get\(e\.actionId\);\s*this\.world\.showDamage\(\{/);
   assert.match(scene, /\.\.\.\(moveId \? \{ moveId \} : \{\}\),\s*actionId: e\.actionId,/);
   const world = readFileSync(new URL("../src/art/world/world.ts", import.meta.url), "utf8");
   assert.match(world, /const cast = attacker \? hitCast\(attacker, spec\.moveId, now\) : undefined;/);

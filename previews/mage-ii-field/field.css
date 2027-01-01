@@ -1,0 +1,72 @@
+@import '../archer-field/field.css';
+#styles{position:fixed;top:122px;left:28px;display:flex;gap:5px;padding:5px;border-radius:13px}
+#styles button{font:bold 15px Georgia;color:#ffeac0;min-height:32px;border:1px solid transparent;background:transparent;padding:5px 9px}
+#styles button[aria-pressed=true]{border-color:#ffdb8f;background:linear-gradient(#b4502d,#76251e);color:white}
+#styles #pickStone[aria-pressed=true]{background:linear-gradient(#7653ac,#442c78)}
+#styles kbd{font:13px Prompt;color:#ffe0a4;background:#0004;border:0;border-radius:5px;padding:0 5px}
+#fill{background:linear-gradient(#fff3d0,#ffbf68 46%,#bd492e)}
+#portrait{background:radial-gradient(#cc805a,#57343b)}
+.stats{width:226px}
+#styles button{padding-inline:10px}
+#heroName{font-family:Georgia,Prompt,serif}
+@media(max-width:600px){.stats #heroName{font-size:15px}.stats #status{font-size:10px}}
+#touch #attack{border-radius:50%;width:68px;height:68px;background:linear-gradient(#bd6046,#7b2824);color:#fff3cb}
+@media(max-width:600px),(max-height:510px){#styles kbd{display:none} #toggle{font-size:11px;padding:5px} #region{display:none}}
+@media(max-width:600px) and (min-height:511px){header{left:8px}}
+
+#heroName{font-size:17px;line-height:27px;white-space:nowrap}
+#status{font-size:12px;white-space:nowrap}
+.stats .line:first-child{gap:6px}
+@media(max-width:993px){#styles{top:95px;left:18px;transform:scale(.8);transform-origin:top left}}
+@media(max-width:780px){#styles{left:14px;top:79px;transform:scale(.72)}#target{top:122px}}
+@media(max-width:600px){#heroName{font-size:17px}.stats{width:184px}}
+@media(max-width:360px){#toggle{font-size:10px;padding:4px}aside{top:50px;right:6px}header{transform:scale(.63)}#styles{top:74px}}
+@media(max-height:510px) and (min-width:620px){#target{top:8px;left:55%}}
+#phoenix{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);display:flex;align-items:center;gap:13px;padding:10px 14px;font-size:12px}
+#wing,#ice{position:relative;width:60px;height:60px;border-radius:10px;background:url('/skills.png') 0 0/405% 405%;box-shadow:0 0 0 2px #ffdb85,0 0 13px #ff7d1b77;flex:none}
+#phoenix kbd{position:absolute;left:-6px;top:-6px;border-radius:5px;background:#482412;color:#fff1d2;font:bold 14px Georgia;border:1px solid #ffd482;padding:2px 5px;z-index:1}
+#ice:disabled,#wing:disabled{filter:saturate(.53);cursor:default}
+#iceCd:not(:empty),#cd:not(:empty){display:grid;place-items:center;position:absolute;inset:0;border-radius:9px;background:#1b0d0b99;color:white;font-size:22px}
+#mana{height:7px;transform-origin:left;border-radius:8px;background:linear-gradient(#c2ffff,#2eb9ff 60%,#3674d1)}
+#wingCount,#power{color:#ffda84}
+.plume{width:169px}.plume strong{font-size:18px}
+.levels{border-left:1px solid #b59760;padding-left:12px;text-align:center}
+.levels div{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.levels b{min-width:43px;font-size:14px}
+.levels button{font-size:19px;width:30px;height:30px;min-height:0;padding:0;border-radius:8px;line-height:1}
+.levels button:disabled{opacity:.45}
+.training #notice{bottom:181px}.training #touch span{display:none}
+@media(max-width:1020px){.training footer{gap:10px;font-size:11px}}
+@media(max-width:780px),(max-height:520px){
+ #phoenix{bottom:14px;transform:translateX(-50%) scale(.85);transform-origin:bottom}
+ .training #notice{bottom:105px}.training footer{display:none}
+}
+@media(max-width:530px){
+ #phoenix{bottom:98px;transform:translateX(-50%) scale(.79)}
+ .training #notice{bottom:173px}
+}
+@media(max-width:345px){#phoenix{transform:translateX(-50%) scale(.70)}}
+#frostbar{display:flex;gap:13px;align-items:center;border-left:1px solid #ddbe8088;padding-left:19px}
+#ice{background-position:33.333% 0;box-shadow:0 0 0 2px #acf2ff,0 0 14px #10dbff80}
+#ice kbd{background:#0c3451;border-color:#acf2ff}
+#icePower,#beats{color:#88eaff}
+#pulses{display:flex;gap:4px;margin:4px 0}
+#pulses i{flex:1;height:6px;transform:none;background:#266385;border-radius:3px;box-shadow:inset 0 0 0 1px #9fdfff66}
+#pulses i.lit{background:#a7ffff;box-shadow:0 0 8px #19daff}
+#reaction{position:fixed;left:28px;top:122px;width:42px;height:42px;border:2px solid #fed894;border-radius:9px;background:url('/skills.png') 66.667% 33.333%/405% 405%;box-shadow:0 2px 7px #0008;cursor:help}
+#stacks{position:absolute;right:1px;bottom:-4px;font-size:17px;color:white;-webkit-text-stroke:3px #241728;paint-order:stroke fill}
+.duo #phoenix{width:max-content}
+@media(max-width:865px){.duo #phoenix{transform:translateX(-50%) scale(.8)}}
+@media(max-width:685px){
+ .duo #phoenix{display:grid;grid-template-columns:auto auto auto;gap:10px 13px;transform:translateX(-50%) scale(.8)}
+ #frostbar{grid-column:1/4;border:0;border-top:1px solid #ddbe8088;padding:10px 0 0}
+ .duo #notice{bottom:236px}
+ #reaction{left:14px;top:86px;width:34px;height:34px}
+}
+@media(max-width:345px){.duo #phoenix{transform:translateX(-50%) scale(.69)}}
+@media(max-height:530px){
+ .duo #phoenix{display:flex;bottom:8px;transform:translateX(-50%) scale(.74)}
+ .duo .plume{display:none}
+ .duo #notice{bottom:80px}
+ #frostbar{border:0;padding:0}
+}

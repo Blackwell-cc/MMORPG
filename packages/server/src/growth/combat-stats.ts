@@ -1,3 +1,4 @@
+import { withMageSpecialty } from "@upclass/shared/data/mage-ii.ts";
 import { gearCombat } from "@upclass/shared/rules/gear-stats.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { referenceCombatStats, progressionCombat } from "@upclass/shared/rules/derived-stats.ts";
@@ -81,6 +82,10 @@ export function seatWardCap(seat: GrowthSeat): number {
  * ห้องเรียกตอนตี ตอนโดนตี และตอนตั้ง HP สูงสุด (คิดใหม่ทุกครั้ง ไม่เก็บ จึงตรงกับแต้มและเลเวลล่าสุดเสมอ)
  */
 export function seatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
+  return withMageSpecialty(baseSeatCombatStats(seat, level, gear), seat.magePath);
+}
+
+function baseSeatCombatStats(seat: GrowthSeat, level: number, gear?: GearStats): CombatStatsView {
   const bonus = seat.gearBonus;
   // (G1.26 แชมป์) Novice ก่อนสวิตช์ผลอุปกรณ์: index.ts เปิด gear effects เมื่อไม่ตั้ง UPCLASS_COMBAT_STATS
   // ถ้าเช็ก progress ก่อน ตัว Novice ได้ค่าพลัง progression (profile ไม่ใช่ novice) HUD ขึ้น Warrior และไม่มีแผงเลือกอาชีพ

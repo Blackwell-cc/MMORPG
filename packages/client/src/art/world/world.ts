@@ -111,6 +111,7 @@ import { lookItems } from "./character-look.ts";
 import { arrivalShare } from "../../logic/loading.ts";
 
 import { IMPACT_GRACE_S, isNoviceStrike, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
+import { DamageSounds } from "./damage-sounds.ts";
 import { hitCast, hitLook, type HitCast } from "./hit-cast.ts";
 import { markers as rallyMarkers } from "./codex/warrior-v99g/warrior-play-v103/effects.mjs";
 import { trainingCapOn, lookBits, type WornGear } from "../../logic/warrior-look.ts";
@@ -475,7 +476,7 @@ export class ArtWorld implements WorldRenderer {
   /** (G15.5) ทางเสียงแยกกลุ่ม: เสียงแต่ละกลุ่ม → ระดับกลุ่ม → ลำโพง (ระดับรวมคูณไว้ในระดับกลุ่มแล้ว) */
   private mixer: Record<SoundGroup, { gain: GainNode; audio: AudioContext }> | undefined;
   private readonly offSound: Array<() => void> = [];
-  private lastImpactSound = -20;
+  private readonly damageSounds = new DamageSounds();
   /** (G5.87) เสียงโดนของฟันฉับครั้งล่าสุดของตัวเรา (ไม่เกิน 3 เสียงต่อการฟัน) */
   private noviceSlash: { id: string | number; spread: NoviceHitSpread } = { id: -1, spread: new NoviceHitSpread("slash") };
   /** (G5.87) เสียงชนของโล่ผลักแต่ละครั้ง (ทุกคนที่ได้ยิน) · ตั้งตอนเสียงชนหรือไม่โดนเล่นแล้ว */
@@ -1282,11 +1283,10 @@ export class ArtWorld implements WorldRenderer {
         a.holdUntil = now + (a.move.beats[0]?.hitStopMs ?? 30) / 1000;
       }
       if (attacker?.isSelf) {
-        // (G5.87) สกิลมือใหม่ชุดใหม่: เสียงโดนของมือใหม่เอง · อาชีพอื่นและชุด "now" = กฎ 47ms เดิม
-        if (this.noviceHitSound(attacker, cast!, spec.actionId, now, m)) this.lastImpactSound = now;
-        else if (now - this.lastImpactSound > (this.archer.has(attacker.id) ? .14 : .047)) {
-          this.cue(look!.sound, attacker.action?.combo ?? 0, spec.critical, m ? monsterTag(m.typeId) : "", m);
-          this.lastImpactSound = now;
+        // Keep recorded Novice hits and strike-specific sounds. One impact per wave of an AoE.
+        if (spec.amount > 0 && !this.noviceHitSound(attacker, cast!, spec.actionId, now, m) &&
+            !run?.def.hitCue && this.damageSounds.accept(spec, now)) {
+          this.cue(look!.sound, attacker.action?.combo ?? 0, spec.critical, cast?.moveId ?? "", m);
         }
         // (G16.33) โล่มอนแตก: เสียงของแข็งแตกซ้อนบนเสียงโดน
         if (spec.broke) this.cue("guardBreak", 0, false, m ? monsterTag(m.typeId) : "", m);
@@ -1318,6 +1318,9 @@ export class ArtWorld implements WorldRenderer {
         contactX: from ? (from.x + p.x) / 2 - 3 : p.x,
         contactY: p.y - 37,
       };
+      if (attacker?.isSelf && !p.isSelf && !run?.def.hitCue && this.damageSounds.accept(spec, now)) {
+        this.cue(look!.sound, 0, spec.critical, cast?.moveId ?? "", p);
+      }
       if (p.isSelf) this.cue("warriorHurt");
     }
   }
@@ -1454,7 +1457,7 @@ export class ArtWorld implements WorldRenderer {
     const x = target ? target.wx : spec.at.x;
     const y = target ? target.wy : spec.at.y;
     const index = run.addHit(spec.targetId ?? "", x, y, now, UNIT);
-    if (index >= 0 && run.def.hitCue && this.hears(p)) this.strikeCue(p, run, run.def.hitCue, Math.min(index, 4) * 0.024, index);
+    if (spec.amount > 0 && index >= 0 && run.def.hitCue && this.hears(p)) this.strikeCue(p, run, run.def.hitCue, Math.min(index, 4) * 0.024, index);
     // (G5.87) โล่ผลักชุดใหม่: ตัวที่ HitEvent มาหลังเสียงชน (หรือไม่โดน) เล่นไปแล้ว · รวมไม่เกิน 3 เสียง ลงจังหวะ 24ms เดิม
     // (G5.89) run = การร่ายของผลโดนนี้เอง (hitCast) แม้ท่าใหม่เริ่มแล้ว
     const spread = index >= 0 ? this.novicePush.get(run) : undefined;

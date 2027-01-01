@@ -55,27 +55,29 @@ export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
   protected map(focus: J["id"] = this.path.jobs[0]!.id) {
     this.current = undefined;
     this.title.textContent = this.path.title;
-    this.foot("เลือกตัวละครเพื่อดูภาพเต็ม · " + NOT_OPEN_MAP, "กลับสู่ผังสกิล", true);
+    this.foot(this.context.advance ? "เลือกสายถาวรเมื่อเลเวลตัวละครและอาชีพถึง 50 · ดูรายละเอียดก่อนยืนยัน" : "เลือกตัวละครเพื่อดูภาพเต็ม · " + NOT_OPEN_MAP, "กลับสู่ผังสกิล", true);
     this.content.replaceChildren();
     const map = el("div", "wc-map ac-map", this.content);
     for (const tier of [1, 2, 3]) {
       const head = el("div", "wc-tier", map);
       head.textContent = "คลาส " + tier;
-      lockSign(head, tier);
+      if (!this.context.advance || tier !== 2) lockSign(head, tier);
     }
     for (const job of this.path.jobs) {
       const card = el("article", "ac-card", map);
       card.dataset.tier = String(job.tier);
-      lockSign(this.cover(card, job), job.tier);
+      const offer = this.context.advance && job.tier === 2;
+      const cover = this.cover(card, job);
+      if (!offer) lockSign(cover, job.tier);
       const body = el("div", "ac-label", card);
       el("small", "", body).textContent = this.path.label(job);
       el("h3", "", body).textContent = job.name;
       el("strong", "", body).textContent = job.english;
       const tag = el("span", "wc-mobile-tier", body);
       tag.textContent = "คลาส " + job.tier;
-      lockSign(tag, job.tier);
+      if (!offer) lockSign(tag, job.tier);
       const show = button(body, "ดูตัวละคร　›", () => this.detail(job));
-      show.setAttribute("aria-label", withLock("ดู" + job.name + " " + job.english + " คลาส " + job.tier, job.tier));
+      show.setAttribute("aria-label", offer ? "ดูและเลือก " + job.english : withLock("ดู" + job.name + " " + job.english + " คลาส " + job.tier, job.tier));
     }
     const target = map.querySelector<HTMLButtonElement>('[data-career="' + focus + '"] button')!;
     target.focus({ preventScroll: true });
@@ -88,12 +90,21 @@ export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
     this.foot("ดูเส้นทางอาชีพได้โดยไม่เปลี่ยนคลาสของตัวละคร", "กลับสู่เส้นทางอาชีพ");
     this.content.replaceChildren();
     const page = el("article", "ac-page", this.content);
-    lockSign(this.cover(page, job), job.tier);
+    const offer = job.tier === 2 && this.context.advance;
+    const cover = this.cover(page, job);
+    if (!offer) lockSign(cover, job.tier);
     const bio = el("div", "ac-info", page);
     el("small", "", bio).textContent = this.path.label(job) + "　/　คลาส " + job.tier;
     el("h3", "", bio).textContent = job.name;
     el("strong", "", bio).textContent = job.english;
-    lockSign(bio, job.tier, "line");
+    if (!offer) lockSign(bio, job.tier, "line");
+    else {
+      const ready = (this.context.player()?.level ?? 0) >= 50 && (this.context.growth()?.jobLevel ?? 0) >= 50;
+      const choose = button(bio, ready ? "ยืนยันเลือกสายนี้ถาวร" : "ต้องมี Lv. 50 และ Job Lv. 50", () => offer(job.id,job.name));
+      choose.style.cssText = "display:block;margin-top:12px;padding:6px 18px";
+      choose.disabled = !ready;
+      this.foot("เลือกได้เพียงสายเดียว · เปลี่ยนกลับไม่ได้", "กลับสู่เส้นทางอาชีพ");
+    }
     el("h4", "", bio).textContent = job.place;
     el("p", "", bio).textContent = job.story;
     const links = el("div", "ac-links", bio);
