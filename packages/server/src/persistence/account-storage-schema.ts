@@ -2,7 +2,13 @@ import type { DatabaseSync } from "node:sqlite";
 
 /** Additive tables retain schema 14; accounts are set up separately after save migration. */
 export function ensureAccountStorageSchema(db: DatabaseSync): void {
-  db.exec(`CREATE TABLE IF NOT EXISTS account_storage_access (
+  db.exec(`CREATE TABLE IF NOT EXISTS player_capacity (
+    player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
+    storage_intro INTEGER NOT NULL DEFAULT 0 CHECK(storage_intro IN (0,1)),
+    bag_extra INTEGER NOT NULL DEFAULT 0 CHECK(bag_extra>=0),
+    storage_extra INTEGER NOT NULL DEFAULT 0 CHECK(storage_extra>=0)
+  ) STRICT;
+  CREATE TABLE IF NOT EXISTS account_storage_access (
     account_id TEXT PRIMARY KEY,
     quest INTEGER NOT NULL DEFAULT 0 CHECK(quest BETWEEN 0 AND 3),
     unlocked INTEGER NOT NULL DEFAULT 0 CHECK(unlocked IN (0,1)),

@@ -31,6 +31,7 @@ export interface StorageRequest {
 export interface StorageService {
   /** คลังทั้งใบของผู้เล่น (จำนวนช่องทั้งหมด + ช่องที่มีของ) */
   snapshot(playerId: string): Promise<StorageSnapshot>;
+  introduce(playerId: string): Promise<boolean>;
   /** สำเร็จแล้ว = ผลเดิมก่อนตรวจอย่างอื่น → NPC/ระยะ → รูปข้อความ → ฐานข้อมูล (ของ จำนวน ช่อง กระเป๋า) */
   answer(input: StorageRequest): Promise<StorageDecision>;
 }
@@ -80,10 +81,12 @@ export function createStorageService(ledger: StorageLedger, options: StorageOpti
   }
 
   return {
+    introduce: (playerId) => ledger.introduceStorage?.(playerId) ?? Promise.resolve(false),
     snapshot: async (playerId) => {
       const stacks=await ledger.getStorage(playerId);
       const account=await ledger.accountStorage?.(playerId);
-      return {maxSlots,stacks,...(account?{account}: {})};
+      const capacity=ledger.capacity?.(playerId);
+      return {maxSlots:maxSlots+(capacity?.storageSlots ?? STORAGE_SLOTS)-STORAGE_SLOTS,stacks,...(account?{account,personalUnlocked:capacity?.storageIntro ?? true}: {})};
     },
     answer: (input) => once(running, input, run),
   };

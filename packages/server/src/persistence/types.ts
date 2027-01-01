@@ -440,6 +440,8 @@ export interface StorageFail {
  * ผูกกับ playerId เท่านั้น ไม่ดูเลเวล อาชีพ แมพ
  */
 export interface StorageLedger {
+  capacity?(playerId: string): import("@upclass/shared/data/capacity.ts").CapacityView;
+  introduceStorage?(playerId: string): Promise<boolean>;
   accountStorage?(playerId: string): Promise<import("@upclass/shared").AccountStorageSnapshot | undefined>;
   accountStorageAccess?(playerId: string, action: import("@upclass/shared/data/storage.ts").AccountStorageAction): Promise<StorageFail | undefined>;
   /** ของในคลัง เรียงตามเลขช่อง */
