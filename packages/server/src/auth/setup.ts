@@ -6,12 +6,12 @@ import {accountCookie as cookie,cookieName} from "./cookie.ts";
 import type {CharacterEntry} from "./character-entry.ts";
 import {MAIL_OFF,type AccountRecovery} from "./recovery.ts";
 import {entryMapHint} from "./entry-hint.ts";
-/** (G1.48) เหตุที่เข้าห้องไม่ได้ (รหัส 4214) จนกว่าจะตั้งชื่อใหม่ผ่าน /account-api/rename-character */
-export const MUST_RENAME="ต้องตั้งชื่อใหม่ก่อนเข้าเกม";
 import type {RedeemCodes} from "./redeem.ts";
 import type {PlayerSettings} from "./player-settings.ts";
 import {SETTINGS_REQUEST_BYTES} from "@upclass/shared/player-settings.ts";
 import type {SeatGate} from "./seat-gate.ts";
+/** (G1.48) เหตุที่เข้าห้องไม่ได้ (รหัส 4214) จนกว่าจะตั้งชื่อใหม่ผ่าน /account-api/rename-character */
+export const MUST_RENAME="ต้องตั้งชื่อใหม่ก่อนเข้าเกม";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
 async function body(req:IncomingMessage,limit=4096){
  let text="",large=false;
