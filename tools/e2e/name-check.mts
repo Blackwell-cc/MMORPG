@@ -153,7 +153,7 @@ async function play(size: (typeof SIZES)[number], who: Team) {
   await field.press("End");
   await field.type("x");
   check(`${tag} editing clears the old result`, (await text(line)) === "");
-  await field.fill(`${BAD}x`);
+  await field.fill(`${BAD}9`);
   await page.locator(".stage-rename .name-check").click();
   check(`${tag} unsuitable name`, await said(line, "ชื่อนี้ไม่เหมาะสม กรุณาใช้ชื่ออื่น"), await text(line));
   await field.fill(who.good);
@@ -187,7 +187,15 @@ async function play(size: (typeof SIZES)[number], who: Team) {
   await page.locator(".rm-root .name-check").click();
   check(`${tag} card: free name`, await said("#rm-check", "ใช้ชื่อนี้ได้"), await text("#rm-check"));
 
-  // 5) สร้างตัวละครใหม่
+  // 5) ชื่อถูกตัดสินว่าไม่เหมาะสมระหว่างเล่นอยู่: รีเฟรช (ต่อห้องเดิม) แล้วกลับหน้าเลือกตัวละครพร้อมกล่อง ไม่ค้างหน้าโหลด
+  if (!stub) {
+    db.prepare("UPDATE players SET name=?,name_key=? WHERE name=?").run(who.old, who.old.toLowerCase(), who.fresh);
+    await page.reload();
+    const back = await page.locator(".stage-rename[open]").waitFor({ timeout: 90_000 }).then(() => true, () => false);
+    check(`${tag} flagged while playing: a refresh leads to the box`, back, page.url());
+  }
+
+  // 6) สร้างตัวละครใหม่
   await page.goto(select);
   await page.locator('[data-slot="third"]').click();
   await page.locator(".nm-root .name-check").waitFor();
@@ -197,7 +205,7 @@ async function play(size: (typeof SIZES)[number], who: Team) {
   check(`${tag} creator: taken name`, await said("#nm-check", "มีคนใช้ชื่อนี้แล้ว"), await text("#nm-check"));
   await name.fill(`${who.good}y`);
   check(`${tag} creator: editing clears`, (await text("#nm-check")) === "");
-  await name.fill(`${BAD}y`);
+  await name.fill(`${BAD}${width}`);
   await page.locator(".nm-submit").click();
   check(`${tag} creating without checking still says why`, await said("#nm-error", "ชื่อนี้ไม่เหมาะสม กรุณาใช้ชื่ออื่น"), await text("#nm-error"));
   await name.fill(who.made);
