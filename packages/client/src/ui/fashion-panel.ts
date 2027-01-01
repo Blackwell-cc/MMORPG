@@ -1,4 +1,4 @@
-import { DEFAULT_FASHION, FASHION_SLOTS, FASHION_SLOT_LABELS, fashionGear, fashionItem, fashionToggle, fashionVisible, type FashionSettings, type FashionPreset } from "@upclass/shared/fashion.ts";
+import { DEFAULT_FASHION, FASHION_SLOTS, FASHION_SLOT_LABELS, fashionGear, fashionItem, fashionToggle, fashionVisible, isFashionPresetUnlocked, type FashionSettings, type FashionPreset } from "@upclass/shared/fashion.ts";
 import { DEFAULT_LOOK, JOB_NAMES, type AvatarJob } from "@upclass/shared/avatar.ts";
 import type { EquippedLine, PlayerStats } from "../view/renderer.ts";
 import { gearOfEquipped } from "../logic/warrior-look.ts";
@@ -62,7 +62,7 @@ export class FashionPanel {
   }
   setEquipped(lines:readonly EquippedLine[]):void{this.equipped=lines;this.render();}
   setStats(stats:PlayerStats|undefined):void{this.stats=stats;this.render();}
-  private select(preset:FashionPreset):void{this.draft={...this.draft,preset,enabled:true};this.render();}
+  private select(preset:FashionPreset):void{if(!isFashionPresetUnlocked(preset))return;this.draft={...this.draft,preset,enabled:true};this.render();}
   private render():void{
     if(!this.open)return;
     const role=this.stats?.equipmentClass??"novice";
@@ -110,8 +110,16 @@ export class FashionPanel {
       const b=button(presets,"",()=>this.select(tier),"vf-preset");
       b.classList.toggle("selected",this.draft.preset===tier);
       b.setAttribute("aria-pressed",String(this.draft.preset===tier));
-      const img=node(b,"img");img.alt="";
-      picture(job,appearance,fashionGear(base,{enabled:true,preset:tier,hidden:15},role)).then(url=>{if(img.isConnected)img.src=url;}).catch(()=>{});
+      if(isFashionPresetUnlocked(tier)){
+        const img=node(b,"img");img.alt="";
+        picture(job,appearance,fashionGear(base,{enabled:true,preset:tier,hidden:15},role)).then(url=>{if(img.isConnected)img.src=url;}).catch(()=>{});
+      } else {
+        b.disabled=true;
+        b.classList.add("locked");
+        b.title="ยังไม่เปิดใช้งาน";
+        node(b,"span","vf-lock","🔒").setAttribute("aria-hidden","true");
+        node(b,"small","","ยังไม่เปิด");
+      }
       node(b,"span","",`คลาส ${tier}`);
     }
     const master=node(controls,"div","vf-master");
