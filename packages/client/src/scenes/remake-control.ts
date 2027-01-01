@@ -2,6 +2,7 @@
 // ส่งเฉพาะเมื่อมีการ์ดในกระเป๋า: ห้องรุ่นเก่าที่ไม่มีตัวรับข้อความนี้ไม่มีการ์ดให้กด
 import type { AvatarJob } from "@upclass/shared/avatar.ts";
 import type { RejectedEvent, RemakeResult } from "@upclass/shared";
+import { accountPost, accountStatus, playingSlot } from "../logic/account.ts";
 import { RemakeFlow } from "../logic/remake.ts";
 import type { WornGear } from "../logic/warrior-look.ts";
 import type { GameLink } from "../net/link.ts";
@@ -39,7 +40,16 @@ export class RemakeControl {
       close: () => { if (this.flow.close()) this.finish(); },
       confirm: () => this.send(),
     });
+    if (!this.host.link.isFake) void this.offerCheck(this.screen);
     return true;
+  }
+
+  /** (G1.47) ปุ่มตรวจสอบชื่อใช้ระบบบัญชี: เซิร์ฟเวอร์ที่ไม่มีบัญชีหรือถามไม่ได้ = ไม่มีปุ่ม ใช้การ์ดได้ตามเดิม */
+  private async offerCheck(screen: RemakeScreen): Promise<void> {
+    const status = await accountStatus().catch(() => undefined);
+    if (!status?.authenticated || !status.characterEntry || this.screen !== screen) return;
+    const slot = playingSlot(location.search);
+    screen.allowCheck((name) => accountPost("check-name", { name, slot }));
   }
 
   private send(): void {

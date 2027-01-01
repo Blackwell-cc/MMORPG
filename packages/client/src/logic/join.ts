@@ -20,6 +20,16 @@ export function classifyJoinError(err: unknown, followed: number, max = MAX_JOIN
   return followed < max ? { kind: "redirect", redirect } : { kind: "redirect-limit", redirect };
 }
 
+/** (G1.48) รหัสของด่านบัญชี ใช้หลายเหตุ (ไม่ได้เข้าสู่ระบบ ยังไม่มีตัวละคร) จึงแยกด้วยข้อความที่ตกลงกับเซิร์ฟเวอร์ "ต้องตั้งชื่อใหม่ก่อนเข้าเกม" */
+export const ACCOUNT_REJECT_CODE = 4214;
+
+/** เซิร์ฟเวอร์ไม่ให้เข้าเพราะชื่อไม่เหมาะสม ต้องตั้งชื่อใหม่ที่หน้าเลือกตัวละคร (ลองซ้ำไม่ช่วย) */
+export function isRenameRequired(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const { code, message } = err as { code?: unknown; message?: unknown };
+  return code === ACCOUNT_REJECT_CODE && typeof message === "string" && message.includes("ต้องตั้งชื่อใหม่");
+}
+
 /** ทำอะไรต่อเมื่อห้องปิด (onLeave) */
 export type LeaveAction =
   /** กำลังย้ายแมพ: ทางย้ายแมพเข้าห้องใหม่เอง */

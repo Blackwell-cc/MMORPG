@@ -90,7 +90,7 @@ test("G1.41 ใช้: ชื่อและสีผมเปลี่ยน �
   db.prepare("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at) VALUES ('jelly', ?, ?, 12, 1), ('card-2', ?, ?, 2, 1)").run(a, ITEM.slimeJelly, a, CARD);
   await save().loadOrCreatePlayer("a", "a");
   const tables = () => db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => String(r.name));
-  const dump = () => Object.fromEntries(tables().filter((n) => n !== "remake_requests").map((name) => [name, db.prepare(`SELECT * FROM "${name}"`).all().map((r) => ({ ...r }))
+  const dump = () => Object.fromEntries(tables().filter((n) => n !== "remake_requests" && n !== "name_tries").map((name) => [name, db.prepare(`SELECT * FROM "${name}"`).all().map((r) => ({ ...r }))
     .filter((r) => r.item_type_id !== CARD)
     .map((r) => (name === "players" && r.player_id === a ? { ...r, name: 0, name_key: 0, updated_at: 0 } : name === "player_appearance" && r.player_id === a ? { ...r, look: 0 } : r))]));
   const before = dump();

@@ -1,4 +1,5 @@
 import { GuildRecruitment } from "./guild-recruitment.ts";
+import { NameMemory } from "../naming/name-memory.ts";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync, StatementSync } from "node:sqlite";
 import {
@@ -184,6 +185,7 @@ const REMEMBERED = 5000;
 export class GuildStore {
   #version = 0;
   readonly recruitment: GuildRecruitment;
+  private readonly names: NameMemory;
   readonly #statements = new Map<string, StatementSync>();
   readonly #memberships = new Map<string, Membership | null>();
   readonly #boards = new Map<string, Board>();
@@ -207,7 +209,8 @@ export class GuildStore {
       }
     };
     this.lazyTx = lazyTx;
-    this.recruitment = new GuildRecruitment(db, this.tx);
+    this.names = new NameMemory(db);
+    this.recruitment = new GuildRecruitment(db, this.tx, this.names);
     // An older server knows nothing of guilds: a member deleted there has to leave here.
     const gone = this.sql(
       "SELECT m.player_id FROM guild_members m JOIN players p USING(player_id) WHERE p.player_key LIKE 'deleted.%'",
@@ -217,6 +220,10 @@ export class GuildStore {
   }
   get version(): number {
     return this.#version;
+  }
+  /** (G1.48) A member has a new name: lists already on screen are read again. */
+  memberRenamed(): void {
+    this.forget();
   }
   private forget(): void {
     this.#version++;
@@ -526,9 +533,9 @@ export class GuildStore {
     },
     now: number,
   ): GuildResult {
-    const problem = guildNameProblem(input.name);
+    const problem = guildNameProblem(input.name, this.names);
     if (problem) return fail(problem === "taken" ? "name-taken" : `name-${problem}`);
-    const wording = guildDescriptionProblem(input.description, GUILD_ABOUT_MAX);
+    const wording = guildDescriptionProblem(input.description, GUILD_ABOUT_MAX, this.names);
     if (wording) return fail(`text-${wording}`);
     if (
       !(GUILD_EMBLEMS as readonly unknown[]).includes(input.emblem) ||
@@ -646,8 +653,8 @@ export class GuildStore {
   profile(playerId: string, input: { description?: unknown; joinNote?: unknown; minLevel?: unknown; open?: unknown }): GuildResult {
     const { description, joinNote, minLevel, open } = input;
     if (this.membership(playerId)?.role !== "leader") return fail("no-permission");
-    const about = guildDescriptionProblem(description, GUILD_ABOUT_MAX),
-      note = guildDescriptionProblem(joinNote);
+    const about = guildDescriptionProblem(description, GUILD_ABOUT_MAX, this.names),
+      note = guildDescriptionProblem(joinNote, undefined, this.names);
     if (about) return fail(`text-${about}`);
     if (note) return fail(`note-${note}`);
     if (typeof open !== "boolean" || !Number.isInteger(minLevel) || Number(minLevel) < 1 || Number(minLevel) > MAX_LEVEL) return fail("bad-input");
