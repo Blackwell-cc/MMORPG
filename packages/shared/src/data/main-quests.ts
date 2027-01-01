@@ -1,5 +1,6 @@
 // Generated integration catalogue from approved G10.29 data. Server is authoritative.
 import { NPC_BY_ID } from "./npcs.ts";
+import { placed } from "./survey-places.ts";
 export const MAIN_QUEST_STATE = "mainQuest";
 export const MAIN_QUEST_ACTION = "mainQuestAction";
 export const MAIN_QUEST_RESULT = "mainQuestResult";
@@ -16146,7 +16147,7 @@ const luna=NPC_BY_ID.get("luna")!,kai=NPC_BY_ID.get("kai")!;
 // จุดยืนอยู่หน้าป้าย 40 px (ตัวป้ายชน ยืนบนฐานป้ายไม่ได้ · room-bands ตรวจว่าจุดไม่อยู่ในที่ชน)
 const OLD_SIGN={x:4041,y:3476+40};
 export const MAIN_QUEST_POINTS:Record<string,MainQuestPoint>={
- ...MAIN_QUEST_REGIONAL_POINTS,
+ ...placed<MainQuestPoint>(MAIN_QUEST_REGIONAL_POINTS), // (G10.95) จุดสำรวจย้ายไปริมป่า
  smith:{id:"smith",mapId:NPC_BY_ID.get("smith")!.mapId,x:NPC_BY_ID.get("smith")!.x,y:NPC_BY_ID.get("smith")!.y,label:NPC_BY_ID.get("smith")!.name},
  mina:{id:"mina",mapId:"town-01",x:clerk.x,y:clerk.y,label:"มีนา · เจ้าหน้าที่กิลด์"},
  luna:{id:"luna",mapId:luna.mapId,x:luna.x,y:luna.y,label:luna.name},
