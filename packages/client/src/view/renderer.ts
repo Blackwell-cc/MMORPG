@@ -679,7 +679,7 @@ export interface HudView {
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setStepStatus?(rank:number,activeMs:number):void;
-  setWingStatus?(rank:number, activeMs:number): void;
+  setWingStatus?(rank:number, activeMs:number, bow?:boolean): void;
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;

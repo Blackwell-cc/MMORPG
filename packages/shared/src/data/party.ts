@@ -11,6 +11,12 @@ export type PartyExpMode = (typeof PARTY_EXP_MODES)[number];
 export const PARTY_LOOT_MODES = ["personal", "first-come", "random", "equal"] as const;
 export type PartyLootMode = (typeof PARTY_LOOT_MODES)[number];
 
+/**
+ * (G5.209 เจ้าของสั่ง 1 ม.ค. 2027) บัฟที่ใช้ร่วมกันถึงเพื่อนในปาร์ตี้ที่ยืนห่างไม่เกินนี้และไม่มีของบัง
+ * ใช้กับเกราะปฐพี พรแห่งวารี (Cleric) และปีกหนุนศร (Archer) · ท่าที่มีวงของตัวเอง (วิหาร มหาธารา ธงชัย) ใช้วงนั้น
+ */
+export const PARTY_BUFF_REACH = 500;
+
 export const PARTY = {
   /** สมาชิกสูงสุดรวมหัวหน้า (03-6 ข้อเสนอที่เจ้าของรับ) */
   maxMembers: 5,

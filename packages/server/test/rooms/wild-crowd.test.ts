@@ -6,7 +6,7 @@ import { test, type TestContext } from "node:test";
 import type { Room as SdkRoom } from "@colyseus/sdk";
 import { C2S, S2C, type TransferEvent } from "@upclass/shared";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_MAX_PER_MAP, FARM_PACK_WANDER, FARM_PICK, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
-import { FARM_PACK_RULES, FIELD_TOTAL } from "@upclass/shared/data/farm-packs.ts";
+import { FARM_PACK_RULES, FIELD_TOTAL, PACK_SHARE } from "@upclass/shared/data/farm-packs.ts";
 import { openGround, planCrowd, reachFrom } from "@upclass/shared/data/field-crowd.ts";
 import { BELL_PINES, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FROSTGLASS_BASIN, IRONWHORL_QUARRY, MOON_MIRROR, PLUM_RIDGE, POLLEN, SHADOWVEIL_PAVILION, SPIRIT_WRECK, SUN_RUINS, THUNDER_PLATEAU, WILDWOOD, WIND_RISE, type MapLayout, type MapLink } from "@upclass/shared/data/maps.ts";
 import { meadowSiteDef } from "@upclass/shared/data/meadow-crowd.ts";
@@ -77,7 +77,7 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
     // (G6.111) แมพที่จัดฝูงแล้ว: sites คือตัวในฝูง ตัวเดี่ยวและคู่อยู่ใน looseSitesOf · every = ทุกตัวของแมพ
     const every = [...map.sites, ...(map.packed ? looseSitesOf(layout.id) : [])];
     // (G6.95 รอบ 3) แมพที่จัดฝูงแล้วใช้เพดานฝูง 150 แบบแมพฟาร์มที่จัดฝูง (จำนวนตามความหนาแน่นป่าโพรงไม้ ตรวจใน farm-packs.test.ts)
-    assert.ok(every.length >= 90 && map.sites.length <= (map.packed ? FARM_PACK_RULES.limit : FARM_MAX_PER_MAP), `${layout.id} ${map.sites.length} ตัว`);
+    assert.ok(every.length >= 90 && map.sites.length <= (map.packed ? Math.ceil(FIELD_TOTAL[layout.id]! * PACK_SHARE) : FARM_MAX_PER_MAP), `${layout.id} ${map.sites.length} ตัว`);
     if (map.packed) assert.equal(every.length, FIELD_TOTAL[layout.id], layout.id);
     // (G6.100) ตัวเดี่ยวและคู่ (def.loose) ต่อท้าย · monster-spread.test.ts ตรวจค่าของตัวเดี่ยว
     const all = wildCrowdPlans(layout.id);
