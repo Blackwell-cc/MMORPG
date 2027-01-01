@@ -62,6 +62,10 @@ export const FOREST_HAND_FITS: Record<string,HandFit> = {
   "mm-eclipse-mage-3":{kind:"staff",grip:[98,167],jewel:[168,62],angle:-28,width:.90,length:1.31},
   "mm-eclipse-cleric-3":{kind:"staff",grip:[91,166],jewel:[190,61],angle:-45,width:.92,length:1.20},
   "mm-eclipse-archer-3":{kind:"bow",grip:[113,114],top:[211,38],bottom:[59,236],offset:60,clip:"M0 0H256V36L210 36L51 230L49 256H0Z"},
+  "iq-warrior-3":{kind:"sword",hilt:[105,401],angle:44,scale:.36},
+  "iq-warrior-4":{kind:"shield",size:166},
+  "iq-cleric-4":{kind:"spellbook",angle:-6,width:103,height:111},
+  "iq-cleric-3":{kind:"staff",grip:[187,324],jewel:[404,86],angle:-42.9,width:.92,length:1.20},
   "tp-stormseal-warrior-3":{kind:"sword",hilt:[59,198],angle:45,scale:.74},
   "tp-stormseal-warrior-4":{kind:"shield",size:166},
   "tp-stormseal-mage-4":{kind:"spellbook",angle:-7,width:103,height:111},
@@ -321,7 +325,7 @@ function fitHand(image:Image,fit:HandFit):Painters {
         c.save();
         c.translate(h.x,h.y);
         c.rotate((h.a+gripAngle)*rad);
-        if(fit===FOREST_HAND_FITS["tp-stormseal-warrior-3"])c.scale(1.12,.84);
+        if(fit===FOREST_HAND_FITS["iq-warrior-3"]||fit===FOREST_HAND_FITS["tp-stormseal-warrior-3"])c.scale(1.12,.84);
         c.rotate(fit.angle*rad);
         c.scale(fit.scale,fit.scale);
         c.drawImage(image,-fit.hilt[0],-fit.hilt[1]);
@@ -342,6 +346,9 @@ function fitHand(image:Image,fit:HandFit):Painters {
       if(fit===FOREST_HAND_FITS["tp-stormseal-mage-3"])return staffMount(image,{
         angle:-38.65,origin:[80,177],scale:.69,split:10,top:-68,bottom:98,
         colors:["#221b47","#6668b8","#302353","#151331"],jewel:[166,77]},at);
+      if(fit===FOREST_HAND_FITS["iq-cleric-3"])return staffMount(image,{
+        angle:-42.9,origin:[187,324],scale:.414,split:9,top:-42,bottom:74,
+        colors:["#291729","#87716b","#40313a","#231818"],jewel:[404,86]},at);
       if(fit===FOREST_HAND_FITS["tp-stormseal-cleric-3"])return staffMount(image,{
         angle:-38,origin:[79,177],scale:.69,split:10,top:-55,bottom:98,
         colors:["#935e41","#fff1d6","#fff6e6","#b79294"],jewel:[162,77]},at);

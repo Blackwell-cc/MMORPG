@@ -85,6 +85,8 @@ export interface TurnSense {
 }
 
 export interface PendingAttack {
+  cartContact?:string;
+  cartTravel?:number;
   ringPass?:number;
   locked?:Point;
   pullDone?:number;
@@ -172,7 +174,14 @@ export class MonsterBrain {
     this.shellUsed=true;
     return Math.max(1,Math.round(hit/2));
   }
-  shieldFactor(now:number) {
+  shieldFactor(now:number, source?:Point) {
+    const attack=this.attack;
+    if(attack && this.state.shield>0 && now>=attack.startedAt){
+      const elapsed=now-attack.startedAt;
+      if(this.def.codexKey==="iq-spiral" && elapsed<600)return .8;
+      if(this.def.codexKey==="iq-bloom" && elapsed<550 && source &&
+        Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .75;
+    }
     if(this.def.codexKey==="grove-amber-cleft" || this.def.codexKey==="mill-shale-gecko")return now<this.offBalanceUntil ? 1.25 : 1;
     if(this.def.codexKey==="camp-coal-pot")return now<this.offBalanceUntil ? 1.30 : 1;
     if(this.def.codexKey==="tower-hearth-boar")return now<this.offBalanceUntil ? 1.35 : 1;
@@ -621,6 +630,13 @@ export class MonsterBrain {
 
     if (this.attack) {
       const skill=this.def.codexKey;
+      if(!rooted && skill==="iq-turn" && this.attack.origin){
+        const a=this.attack, angle=(a.angle??0)+Math.PI/3;
+        const offset=36*Math.sin(Math.PI*Math.min(1,(now-a.startedAt)/(a.resolvesAt-a.startedAt)));
+        this.moveBy(host,this.attack.origin.x+offset*Math.cos(angle)-this.state.x,
+          this.attack.origin.y+offset*Math.sin(angle)-this.state.y);
+      }
+      if(skill==="iq-cart" && !rooted)this.rollCart(host,this.attack);
       if(skill==="mm-light-maw"){
         const amount=Math.min(141,141*(now-this.attack.startedAt)/1680);
         host.pullToMaw?.(this.attack.targetSession,this.state,amount-(this.attack.pullDone??0));
@@ -663,7 +679,7 @@ export class MonsterBrain {
         this.attack = null;
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
         if (!rooted && attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
-        if(!attack.sweep) host.resolveMonsterAttack(this, attack);
+        if(!attack.sweep && (skill!=="iq-cart" || attack.cartContact))host.resolveMonsterAttack(this,attack);
         const key=this.def.codexKey;
         if(flight && !rooted){
           if((key==="mm-ember-thief"||key==="tp-pennant") && attack.origin){
@@ -689,6 +705,7 @@ export class MonsterBrain {
         if(miss && (key==="grove-amber-cleft" || key==="tower-hearth-boar"))this.offBalanceUntil=now+1300;
         if(miss && (key==="slate-pangolin" || key==="stairs-sunhorn-ram"))this.offBalanceUntil=now+1200;
         this.recoverUntil = Math.max(attack.resolvesAt, attack.startedAt + attack.move.durationMs);
+        if(key==="iq-cart")this.recoverUntil=now+550;
         if(miss && key==="stairs-hidden-pear")this.recoverUntil=Math.max(this.recoverUntil,now+800);
         if(miss && (key==="stairs-gale-hawk" || key==="maple-fang"))this.recoverUntil=Math.max(this.recoverUntil,now+1000);
         this.recoverUntil=Math.max(this.recoverUntil,this.offBalanceUntil);
@@ -880,6 +897,13 @@ export class MonsterBrain {
     if (area) attack.area = area;
     const species=this.def.codexKey;
     const target=counter??host.targetablePlayer(targetSession);
+    if(target && species?.startsWith("iq-")){
+      attack.angle=angleTo(this.state,target);
+      if(species==="iq-turn"){
+        attack.origin={x:this.state.x,y:this.state.y};
+        attack.area={shape:"circle",x:target.x,y:target.y,radius:beat.reach};
+      }
+    }
     if(target && (species?.startsWith("mm-") || species?.startsWith("tp-"))){
       const angle=angleTo(this.state,target),dist=distance(this.state,target);
       attack.locked={x:target.x,y:target.y};
@@ -994,6 +1018,32 @@ export class MonsterBrain {
   }
 
   /** (G6.3) ด้วงเริ่มพุ่งตรงตามทิศที่ล็อกตอนง้าง ไม่เลี้ยวตามเป้า */
+  // Check each short step, including the start. A blocked cart never slides along a wall.
+  private rollCart(host:MonsterHost,a:PendingAttack){
+    const elapsed=host.now-a.startedAt-400;
+    if(elapsed<0)return;
+    const angle=a.angle??this.state.facing;
+    const end=180*Math.min(1,elapsed/250);
+    let moved=a.cartTravel??0;
+    while(true){
+      let nearest=49;
+      for(const [sid,p] of host.targetablePlayers()){
+        const d=distance(this.state,p);
+        if(d<=nearest && Math.cos(angleTo(this.state,p)-angle)>=0 && (!this.pack||this.pack.reaches(this.state,p))){
+          nearest=d;a.cartContact=sid;
+        }
+      }
+      if(a.cartContact){a.resolvesAt=host.now;break;}
+      if(moved>=end)break;
+      const step=Math.min(6,end-moved), dx=step*Math.cos(angle),dy=step*Math.sin(angle);
+      const next=this.tryMove(host,dx,dy);
+      if(Math.hypot(next.x-this.state.x-dx,next.y-this.state.y-dy)>.2){a.resolvesAt=host.now;break;}
+      this.state.x=next.x;this.state.y=next.y;
+      moved+=step;
+    }
+    a.cartTravel=moved;
+  }
+
   private startCharge(motion: Extract<MonsterMotion, { kind: "charge" }>, angle: number, now: number) {
     if (motion.distance <= 0 || motion.ms <= 0) return;
     // แรงดันที่ค้างจากการโดนตีก่อนง้าง ไม่ดึงด้วงถอยระหว่างพุ่ง (พุ่งครบระยะเท่ากันทุกครั้ง)

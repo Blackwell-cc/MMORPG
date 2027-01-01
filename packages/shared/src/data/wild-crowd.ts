@@ -1932,7 +1932,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
   }),
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 105 จุดเป็น seeds
   "ironwhorl-quarry-01": packedWild("ironwhorl-quarry-01", {
-    band: [32, 37], entrance: "storm-road", low: { x: 1900, y: 1100 },
+    band: [36, 44], entrance: "storm-road", low: { x: 1900, y: 1100 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
     spotsPerMonster: 85,
     habitats: IRON_HABITATS, sites: IRON_SITES,
@@ -2032,6 +2032,7 @@ function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: rea
 }
 
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  if(mapId==="ironwhorl-quarry-01")return fieldPopulation([...map.sites,...loose],false,"iq-");
   if(mapId==="moon-mirror-01"||mapId==="thunder-plateau-01")return fieldPopulation([...map.sites,...loose],false,mapId==="moon-mirror-01"?"mm-":"tp-");
   return mapId==="plum-ridge-01" ? withExtras([...map.sites,...loose], PLUM_BASE, plumPopulation) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
 }

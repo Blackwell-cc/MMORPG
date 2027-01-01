@@ -1,0 +1,5506 @@
+{
+  "version": 1,
+  "basis": "0a2a5417d",
+  "unit": "drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points",
+  "maps": {
+    "meadow-01": "ทุ่งใบอ่อน",
+    "hollowwood-01": "ป่าโพรงไม้",
+    "crystal-cavern-01": "ถ้ำผลึก",
+    "forest-stairs-01": "บันไดป่า",
+    "watchtower-01": "หอคอย",
+    "caravan-camp-01": "ค่ายกระโจม",
+    "windmill-bluff-01": "กังหันกลางผา",
+    "amber-root-01": "ป่ารากอำพัน",
+    "pollen-bells-01": "ทุ่งกระดิ่งเกสร",
+    "wind-rise-01": "เนินรวงลม",
+    "bell-pines-01": "หุบสนระฆังเก่า",
+    "plum-ridge-01": "เนินเหมยชายสน",
+    "moon-mirror-01": "แอ่งจันทร์สะท้อน",
+    "thunder-plateau-01": "ที่ราบอัสนีบาต",
+    "sun-ruins-01": "ซากนครสุริยศิลา",
+    "wildwood-01": "ป่าพฤกษาบรรพกาล",
+    "embercliff-flats-01": "ลานผาอัคนี",
+    "ironwhorl-quarry-01": "เหมืองเกลียวเหล็ก",
+    "spirit-wreck-01": "สุสานเรือวิญญาณ",
+    "frostglass-basin-01": "แอ่งเกลือเหมันต์",
+    "shadowveil-pavilion-01": "ศาลาม่านเงา",
+    "winterstorm-pass-01": "ช่องผาพายุเหมันต์",
+    "whitecrown-glacier-01": "ธารน้ำแข็งมงกุฎขาว",
+    "jadecrag-valley-01": "หุบเขาศิลาหยก",
+    "cloudwing-ridge-01": "สันเขาวิหคเมฆา",
+    "dawnsteam-gorge-01": "หุบผาธารอรุณ"
+  },
+  "grades": [
+    {
+      "id": "common",
+      "label": "ขาว",
+      "weight": 59,
+      "options": 0
+    },
+    {
+      "id": "uncommon",
+      "label": "เขียว",
+      "weight": 25,
+      "options": 1
+    },
+    {
+      "id": "rare",
+      "label": "ฟ้า",
+      "weight": 11,
+      "options": 2
+    },
+    {
+      "id": "epic",
+      "label": "ม่วง",
+      "weight": 3,
+      "options": 3
+    },
+    {
+      "id": "legendary",
+      "label": "ส้ม",
+      "weight": 2,
+      "options": 3,
+      "unique": true
+    }
+  ],
+  "optionWeights": {
+    "ring": {
+      "damage": 25,
+      "crit": 25,
+      "break": 20,
+      "hp": 15,
+      "mp": 10,
+      "guard": 5
+    },
+    "necklace": {
+      "hp": 30,
+      "mp": 25,
+      "guard": 20,
+      "damage": 10,
+      "break": 10,
+      "crit": 5
+    },
+    "earring": {
+      "crit": 30,
+      "damage": 20,
+      "mp": 20,
+      "break": 15,
+      "hp": 10,
+      "guard": 5
+    },
+    "bracelet": {
+      "break": 30,
+      "guard": 25,
+      "hp": 20,
+      "damage": 10,
+      "mp": 10,
+      "crit": 5
+    }
+  },
+  "optionValueRollWeights": [
+    65,
+    30,
+    5
+  ],
+  "optionValues": {
+    "hp": [
+      4,
+      6,
+      8
+    ],
+    "mp": [
+      3,
+      4,
+      5
+    ],
+    "damage": [
+      35,
+      55,
+      75
+    ],
+    "crit": [
+      25,
+      40,
+      55
+    ],
+    "break": [
+      60,
+      90,
+      120
+    ],
+    "guard": [
+      20,
+      30,
+      40
+    ]
+  },
+  "optionLevelFactors": [
+    {
+      "min": 1,
+      "max": 9,
+      "factor": 1
+    },
+    {
+      "min": 10,
+      "max": 14,
+      "factor": 1.25
+    },
+    {
+      "min": 15,
+      "max": 39,
+      "factor": 1.5
+    },
+    {
+      "min": 40,
+      "max": 100,
+      "factor": 2
+    }
+  ],
+  "items": [
+    {
+      "id": "ring.amber",
+      "name": "แหวนอำพัน",
+      "mapId": "meadow-01",
+      "category": "ring",
+      "level": 5,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 2,
+        "luk": 2
+      },
+      "baseBonus": {
+        "hp": 25,
+        "mp": 15
+      },
+      "orangeEffect": {
+        "name": "อำพันชีพจร",
+        "hp": 8
+      },
+      "description": "วงแหวนอำพันของทุ่งใบอ่อน",
+      "icon": "ring.amber.png",
+      "existingArt": "art/final/items-v93/png/amber.png",
+      "dropPpm": 500,
+      "gradeDropPpm": {
+        "common": 295,
+        "uncommon": 125,
+        "rare": 55,
+        "epic": 15,
+        "legendary": 10
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "slime.leaf",
+          "puffcap.sleepy",
+          "bun.sprout",
+          "crab.pebble",
+          "beetle.acorn",
+          "goblin.rookie"
+        ],
+        "monsterNames": [
+          "สไลม์ใบไม้",
+          "เห็ดปุ๊กปิ๊ก",
+          "กระต่ายใบอ่อน",
+          "ปูหินลำธาร",
+          "ด้วงลูกโอ๊ก",
+          "กอบลินฝึกหัด"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "existing",
+      "sell": 150
+    },
+    {
+      "id": "oakheart-sovereign-ring",
+      "name": "แหวนหยาดราชัน",
+      "mapId": "meadow-01",
+      "category": "ring",
+      "level": 20,
+      "setId": "oakheart",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 4,
+        "luk": 3
+      },
+      "baseBonus": {
+        "hp": 60,
+        "mp": 35
+      },
+      "orangeEffect": {
+        "name": "หยาดราชัน",
+        "hp": 10
+      },
+      "existingEffect": {
+        "break": 300
+      },
+      "description": "หยดน้ำที่ยังเต้นตามจังหวะหัวใจราชัน กิ่งโอ๊กโอบอัญมณีไว้ไม่ให้แตกตัว · แรงสะท้อนวารี เพิ่มความเสียหายต่อโล่ 3%",
+      "icon": "oakheart-sovereign-ring.png",
+      "existingArt": "packages/client/public/art/oakheart/oakheart-sovereign-ring.png",
+      "dropPpm": 500,
+      "gradeDropPpm": {
+        "common": 295,
+        "uncommon": 125,
+        "rare": 55,
+        "epic": 15,
+        "legendary": 10
+      },
+      "source": {
+        "kind": "boss-reward",
+        "typeIds": [
+          "oakheart-slime"
+        ],
+        "monsterNames": [
+          "สไลม์ราชันรากโอ๊ก"
+        ],
+        "openAtBuild": true
+      },
+      "pool": "boss-reward",
+      "stage": "existing",
+      "sell": 2500
+    },
+    {
+      "id": "acc-maple-fang",
+      "name": "สร้อยเขี้ยวเมเปิลชาด",
+      "mapId": "hollowwood-01",
+      "category": "necklace",
+      "level": 15,
+      "setId": "maple",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "str": 2,
+        "int": 2,
+        "dex": 1
+      },
+      "baseBonus": {
+        "hp": 35,
+        "mp": 20
+      },
+      "orangeEffect": {
+        "name": "เขี้ยวใบชาด",
+        "damage": 45
+      },
+      "description": "เชือกหนังชาดถักรอบเขี้ยวแก้วที่มีใบเมเปิลสีทองอยู่ข้างใน",
+      "icon": "acc-maple-fang.png",
+      "sourceArt": {
+        "sheet": "maple",
+        "cell": 0
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.thorn-chestnut.10",
+          "hollow.thorn-chestnut.11",
+          "hollow.thorn-chestnut.12",
+          "hollow.longwing-hornet.11",
+          "hollow.longwing-hornet.12",
+          "hollow.longwing-hornet.13",
+          "hollow.bank-finskip.12",
+          "hollow.bank-finskip.13",
+          "hollow.bank-finskip.14",
+          "hollow.log-grub.13",
+          "hollow.log-grub.14",
+          "hollow.log-grub.15",
+          "hollow.slate-pangolin.14",
+          "hollow.slate-pangolin.15",
+          "hollow.slate-pangolin.16",
+          "hollow.maple-fang.15",
+          "hollow.maple-fang.16",
+          "hollow.maple-fang.17"
+        ],
+        "monsterNames": [
+          "เกาลัดหนาม",
+          "แตนปีกยาว",
+          "ปลาครีบค้ำ",
+          "หนอนขอนไม้",
+          "ตัวนิ่มเกล็ดหิน",
+          "เขี้ยวเมเปิล"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "guardian-pendant",
+      "name": "จี้เนตรโพรงลึก",
+      "mapId": "hollowwood-01",
+      "category": "necklace",
+      "level": 25,
+      "setId": "guardian",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 5,
+        "luk": 4
+      },
+      "baseBonus": {
+        "hp": 70,
+        "mp": 40
+      },
+      "orangeEffect": {
+        "name": "เนตรพิทักษ์",
+        "guard": 40
+      },
+      "existingEffect": {
+        "crit": 150
+      },
+      "description": "เนตรเฝ้าป่า • โอกาสคริติคอล +1.5 จุดเปอร์เซ็นต์",
+      "icon": "guardian-pendant.png",
+      "existingArt": "packages/client/public/art/guardian/guardian-pendant.png",
+      "dropPpm": 500,
+      "gradeDropPpm": {
+        "common": 295,
+        "uncommon": 125,
+        "rare": 55,
+        "epic": 15,
+        "legendary": 10
+      },
+      "source": {
+        "kind": "boss-reward",
+        "typeIds": [
+          "guardian-hollowwood"
+        ],
+        "monsterNames": [
+          "อสูรโพรงไม้บรรพกาล"
+        ],
+        "openAtBuild": true
+      },
+      "pool": "boss-reward",
+      "stage": "existing",
+      "sell": 3200
+    },
+    {
+      "id": "acc-crystal-prism",
+      "name": "ต่างหูปริซึมธาร",
+      "mapId": "crystal-cavern-01",
+      "category": "earring",
+      "level": 10,
+      "setId": "crystal",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "agi": 1,
+        "int": 1,
+        "luk": 2
+      },
+      "baseBonus": {
+        "hp": 30,
+        "mp": 20
+      },
+      "orangeEffect": {
+        "name": "แสงปริซึม",
+        "mp": 6
+      },
+      "description": "ผลึกน้ำสีฟ้าเจียระไนเป็นสามเหลี่ยมและหยดน้ำใต้ขอบเงินทอง",
+      "icon": "acc-crystal-prism.png",
+      "sourceArt": {
+        "sheet": "atlas-01",
+        "cell": 0
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.cave-moss-scarab.10",
+          "hollow.cave-moss-scarab.11",
+          "hollow.cave-moss-scarab.12",
+          "hollow.cave-prism-bloom.11",
+          "hollow.cave-prism-bloom.12",
+          "hollow.cave-prism-bloom.13",
+          "hollow.cave-geode-crab.12",
+          "hollow.cave-geode-crab.13",
+          "hollow.cave-geode-crab.14",
+          "hollow.cave-lantern-mimic.13",
+          "hollow.cave-lantern-mimic.14",
+          "hollow.cave-lantern-mimic.15",
+          "hollow.cave-quartz-mole.14",
+          "hollow.cave-quartz-mole.15",
+          "hollow.cave-quartz-mole.16",
+          "hollow.cave-amber-seed.15",
+          "hollow.cave-amber-seed.16",
+          "hollow.cave-amber-seed.17"
+        ],
+        "monsterNames": [
+          "ด้วงมอสแร่",
+          "ดอกปริซึมกลิ้ง",
+          "ปูกระดองจีโอด",
+          "ภูตโคมเหมือง",
+          "ตุ่นหน้าผลึก",
+          "เมล็ดอำพันตื่น"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-warden-core",
+      "name": "แหวนแกนผลึกม่วง",
+      "mapId": "crystal-cavern-01",
+      "category": "ring",
+      "level": 15,
+      "setId": "warden",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 3,
+        "luk": 2
+      },
+      "baseBonus": {
+        "hp": 38,
+        "mp": 22
+      },
+      "orangeEffect": {
+        "name": "แกนจีโอด",
+        "guard": 35
+      },
+      "description": "อเมทิสต์แกนถ้ำโอบด้วยโลหะสีเงินสลักแท่นผลึก",
+      "icon": "acc-warden-core.png",
+      "sourceArt": {
+        "sheet": "atlas-01",
+        "cell": 1
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.cave-moss-scarab.10",
+          "hollow.cave-moss-scarab.11",
+          "hollow.cave-moss-scarab.12",
+          "hollow.cave-prism-bloom.11",
+          "hollow.cave-prism-bloom.12",
+          "hollow.cave-prism-bloom.13",
+          "hollow.cave-geode-crab.12",
+          "hollow.cave-geode-crab.13",
+          "hollow.cave-geode-crab.14",
+          "hollow.cave-lantern-mimic.13",
+          "hollow.cave-lantern-mimic.14",
+          "hollow.cave-lantern-mimic.15",
+          "hollow.cave-quartz-mole.14",
+          "hollow.cave-quartz-mole.15",
+          "hollow.cave-quartz-mole.16",
+          "hollow.cave-amber-seed.15",
+          "hollow.cave-amber-seed.16",
+          "hollow.cave-amber-seed.17"
+        ],
+        "monsterNames": [
+          "ด้วงมอสแร่",
+          "ดอกปริซึมกลิ้ง",
+          "ปูกระดองจีโอด",
+          "ภูตโคมเหมือง",
+          "ตุ่นหน้าผลึก",
+          "เมล็ดอำพันตื่น"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-stairs-tree-ring",
+      "name": "กำไลวงปีสนไฟ",
+      "mapId": "forest-stairs-01",
+      "category": "bracelet",
+      "level": 20,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 3,
+        "agi": 2,
+        "dex": 1
+      },
+      "baseBonus": {
+        "hp": 45,
+        "mp": 25
+      },
+      "orangeEffect": {
+        "name": "วงปีสนไฟ",
+        "break": 80
+      },
+      "description": "รากสนไฟบิดเป็นวงประดับแก่นไม้สีอำพันลายวงปี",
+      "icon": "acc-stairs-tree-ring.png",
+      "sourceArt": {
+        "sheet": "atlas-01",
+        "cell": 2
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.stairs-hidden-pear.16",
+          "hollow.stairs-hidden-pear.17",
+          "hollow.stairs-hidden-pear.18",
+          "hollow.stairs-ringtail-civet.16",
+          "hollow.stairs-ringtail-civet.17",
+          "hollow.stairs-ringtail-civet.18",
+          "hollow.stairs-wavefin-viper.17",
+          "hollow.stairs-wavefin-viper.18",
+          "hollow.stairs-wavefin-viper.19",
+          "hollow.stairs-gale-hawk.18",
+          "hollow.stairs-gale-hawk.19",
+          "hollow.stairs-gale-hawk.20",
+          "hollow.stairs-ember-squirrel.19",
+          "hollow.stairs-ember-squirrel.20",
+          "hollow.stairs-ember-squirrel.21",
+          "hollow.stairs-sunhorn-ram.20",
+          "hollow.stairs-sunhorn-ram.21",
+          "hollow.stairs-sunhorn-ram.22"
+        ],
+        "monsterNames": [
+          "แพร์เขี้ยวซ่อน",
+          "ชะมดหางปล้อง",
+          "อสรพิษครีบคลื่น",
+          "เหยี่ยวปีกวายุ",
+          "กระรอกสนไฟ",
+          "แกะเขาสุริยัน"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "fsq-ring",
+      "name": "แหวนสุริยคราส",
+      "mapId": "forest-stairs-01",
+      "category": "ring",
+      "level": 30,
+      "setId": "sunscythe",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 6,
+        "luk": 5
+      },
+      "baseBonus": {
+        "hp": 85,
+        "mp": 50
+      },
+      "orangeEffect": {
+        "name": "สุริยคราส",
+        "damage": 50
+      },
+      "existingEffect": {
+        "breakWindowPct": 5
+      },
+      "description": "วงแสงที่ขอบเงาเที่ยงวัน • เมื่อเป้าหมายสตันจากโล่แตก ความเสียหายเพิ่มอีก 5 จุดเปอร์เซ็นต์",
+      "icon": "fsq-ring.png",
+      "existingArt": "packages/client/public/art/queen-loot/fsq-ring.png",
+      "dropPpm": 500,
+      "gradeDropPpm": {
+        "common": 295,
+        "uncommon": 125,
+        "rare": 55,
+        "epic": 15,
+        "legendary": 10
+      },
+      "source": {
+        "kind": "boss-reward",
+        "typeIds": [
+          "queen-maple"
+        ],
+        "monsterNames": [
+          "ราชินีเคียวเมเปิลชาด"
+        ],
+        "openAtBuild": false
+      },
+      "pool": "boss-reward",
+      "stage": "existing",
+      "sell": 4200
+    },
+    {
+      "id": "acc-tower-wing",
+      "name": "ต่างหูตราปีกชาด",
+      "mapId": "watchtower-01",
+      "category": "earring",
+      "level": 25,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "agi": 3,
+        "dex": 2,
+        "luk": 2
+      },
+      "baseBonus": {
+        "hp": 50,
+        "mp": 30
+      },
+      "orangeEffect": {
+        "name": "ตรายามปีกชาด",
+        "crit": 50
+      },
+      "description": "ตราหอคอยสีทองบนแผงขนนกเคลือบชาด",
+      "icon": "acc-tower-wing.png",
+      "sourceArt": {
+        "sheet": "atlas-01",
+        "cell": 3
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.tower-blossom-mantis.21",
+          "hollow.tower-blossom-mantis.22",
+          "hollow.tower-blossom-mantis.23",
+          "hollow.tower-cistern-toad.21",
+          "hollow.tower-cistern-toad.22",
+          "hollow.tower-cistern-toad.23",
+          "hollow.tower-cistern-toad.24",
+          "hollow.tower-pennant-bat.22",
+          "hollow.tower-pennant-bat.23",
+          "hollow.tower-pennant-bat.24",
+          "hollow.tower-roof-mole.23",
+          "hollow.tower-roof-mole.24",
+          "hollow.tower-roof-mole.25",
+          "hollow.tower-sheaf-reaper.24",
+          "hollow.tower-sheaf-reaper.25",
+          "hollow.tower-sheaf-reaper.26",
+          "hollow.tower-hearth-boar.25",
+          "hollow.tower-hearth-boar.26",
+          "hollow.tower-hearth-boar.27"
+        ],
+        "monsterNames": [
+          "ตั๊กแตนเคียวดอกขาว",
+          "คางคกบ่อหิน",
+          "ค้างคาวปีกธง",
+          "ตุ่นเกราะกระเบื้อง",
+          "หุ่นฟางเคียวรวง",
+          "หมูป่าแผงเพลิง"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "wtfb-ring",
+      "name": "แหวนแก่นเพลิงสี่เขี้ยว",
+      "mapId": "watchtower-01",
+      "category": "ring",
+      "level": 35,
+      "setId": "furnace",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 7,
+        "luk": 6
+      },
+      "baseBonus": {
+        "hp": 100,
+        "mp": 60
+      },
+      "orangeEffect": {
+        "name": "แก่นเพลิงราชัน",
+        "break": 100
+      },
+      "existingEffect": {
+        "breakWindowPct": 6
+      },
+      "description": "เฉพาะช่วง BREAK บวกตัวคูณอีก 6 จุดเปอร์เซ็นต์ • แลกไม่ได้",
+      "icon": "wtfb-ring.png",
+      "existingArt": "previews/watchtower-loot/icons/ring.png",
+      "dropPpm": 500,
+      "gradeDropPpm": {
+        "common": 295,
+        "uncommon": 125,
+        "rare": 55,
+        "epic": 15,
+        "legendary": 10
+      },
+      "source": {
+        "kind": "boss-reward",
+        "typeIds": [
+          "furnace-boar"
+        ],
+        "monsterNames": [
+          "ราชันสี่เขี้ยวเตาเพลิง"
+        ],
+        "openAtBuild": true
+      },
+      "pool": "boss-reward",
+      "stage": "existing",
+      "sell": 5200
+    },
+    {
+      "id": "acc-caravan-wheel",
+      "name": "สร้อยตราล้อทอง",
+      "mapId": "caravan-camp-01",
+      "category": "necklace",
+      "level": 30,
+      "setId": "caravan",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 3,
+        "int": 2,
+        "luk": 3
+      },
+      "baseBonus": {
+        "hp": 60,
+        "mp": 35
+      },
+      "orangeEffect": {
+        "name": "ล้อทองคุ้มภัย",
+        "hp": 12
+      },
+      "description": "เหรียญล้อเกวียนทองแดงของขบวนล้อทองห้อยด้วยหนังและข้อต่อโลหะ",
+      "icon": "acc-caravan-wheel.png",
+      "sourceArt": {
+        "sheet": "atlas-01",
+        "cell": 4
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.camp-provision-rat.26",
+          "hollow.camp-provision-rat.27",
+          "hollow.camp-provision-rat.28",
+          "hollow.camp-undertow.26",
+          "hollow.camp-undertow.27",
+          "hollow.camp-undertow.28",
+          "hollow.camp-undertow.29",
+          "hollow.camp-pollen-maw.27",
+          "hollow.camp-pollen-maw.28",
+          "hollow.camp-pollen-maw.29",
+          "hollow.camp-coal-pot.28",
+          "hollow.camp-coal-pot.29",
+          "hollow.camp-coal-pot.30",
+          "hollow.camp-gale-wheel.29",
+          "hollow.camp-gale-wheel.30",
+          "hollow.camp-gale-wheel.31",
+          "hollow.camp-red-bluff-bison.30",
+          "hollow.camp-red-bluff-bison.31",
+          "hollow.camp-red-bluff-bison.32"
+        ],
+        "monsterNames": [
+          "หนูฉกเสบียง",
+          "ภูตหมัดคลื่น",
+          "บุปผางับเหยื่อ",
+          "หม้อเขมือบถ่าน",
+          "กงล้อวายุ",
+          "กระทิงผาแดง"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-mill-wheat",
+      "name": "ต่างหูรวงทอง",
+      "mapId": "windmill-bluff-01",
+      "category": "earring",
+      "level": 35,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "agi": 4,
+        "dex": 3,
+        "luk": 2
+      },
+      "baseBonus": {
+        "hp": 65,
+        "mp": 40
+      },
+      "orangeEffect": {
+        "name": "รวงทองรับลม",
+        "crit": 55
+      },
+      "description": "ใบกังหันกลีบทองกับรวงข้าวเล็กที่แกว่งตามลม",
+      "icon": "acc-mill-wheat.png",
+      "sourceArt": {
+        "sheet": "atlas-02",
+        "cell": 0
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.mill-flour-mimic.31",
+          "hollow.mill-flour-mimic.32",
+          "hollow.mill-flour-mimic.33",
+          "hollow.mill-shale-gecko.31",
+          "hollow.mill-shale-gecko.32",
+          "hollow.mill-shale-gecko.33",
+          "hollow.mill-shale-gecko.34",
+          "hollow.mill-samara-scorpion.32",
+          "hollow.mill-samara-scorpion.33",
+          "hollow.mill-samara-scorpion.34",
+          "hollow.mill-wind-kite.33",
+          "hollow.mill-wind-kite.34",
+          "hollow.mill-wind-kite.35",
+          "hollow.mill-dew-lynx.34",
+          "hollow.mill-dew-lynx.35",
+          "hollow.mill-dew-lynx.36",
+          "hollow.mill-mill-fist.35",
+          "hollow.mill-mill-fist.36",
+          "hollow.mill-mill-fist.37"
+        ],
+        "monsterNames": [
+          "กระสอบงับแป้ง",
+          "ตุ๊กแกหางผา",
+          "แมงป่องก้ามเมเปิล",
+          "กระเบนว่าว",
+          "แมวป่าหยาดหมอก",
+          "หุ่นกังหันหมัดไม้"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-amber-root",
+      "name": "กำไลรากแก้วอำพัน",
+      "mapId": "amber-root-01",
+      "category": "bracelet",
+      "level": 40,
+      "setId": "amber",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 5,
+        "agi": 3,
+        "int": 2
+      },
+      "baseBonus": {
+        "hp": 75,
+        "mp": 45
+      },
+      "orangeEffect": {
+        "name": "รากแก้วคุ้มชีพ",
+        "hp": 16
+      },
+      "description": "รากแก้วบิดรอบเปลือกเบิร์ชขาวและแกนอำพัน",
+      "icon": "acc-amber-root.png",
+      "sourceArt": {
+        "sheet": "atlas-02",
+        "cell": 1
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.grove-goldfish-bell.36",
+          "hollow.grove-goldfish-bell.37",
+          "hollow.grove-goldfish-bell.38",
+          "hollow.grove-amber-cleft.36",
+          "hollow.grove-amber-cleft.37",
+          "hollow.grove-amber-cleft.38",
+          "hollow.grove-amber-cleft.39",
+          "hollow.grove-timber-sawyer.37",
+          "hollow.grove-timber-sawyer.38",
+          "hollow.grove-timber-sawyer.39",
+          "hollow.grove-birch-whistler.38",
+          "hollow.grove-birch-whistler.39",
+          "hollow.grove-birch-whistler.40",
+          "hollow.grove-cinder-stag.39",
+          "hollow.grove-cinder-stag.40",
+          "hollow.grove-cinder-stag.41",
+          "hollow.grove-heartroot-wraith.40",
+          "hollow.grove-heartroot-wraith.41",
+          "hollow.grove-heartroot-wraith.42"
+        ],
+        "monsterNames": [
+          "แมงกะพรุนโคมปลา",
+          "ผางับตาอำพัน",
+          "โจรหน้าตอ",
+          "ภูตขลุ่ยเบิร์ช",
+          "กวางศิลาเขาเพลิง",
+          "ภูตรากหัวใจอำพัน"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-pollen-bell",
+      "name": "สร้อยเกสรระฆัง",
+      "mapId": "pollen-bells-01",
+      "category": "necklace",
+      "level": 40,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 3,
+        "int": 4,
+        "luk": 3
+      },
+      "baseBonus": {
+        "hp": 72,
+        "mp": 48
+      },
+      "orangeEffect": {
+        "name": "เกสรฟื้นมานา",
+        "mp": 12
+      },
+      "description": "ดอกระฆังทองและใบลานสีเขียวรวมเป็นจี้เกสร",
+      "icon": "acc-pollen-bell.png",
+      "sourceArt": {
+        "sheet": "atlas-02",
+        "cell": 2
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.pb-bell-snail.8",
+          "hollow.pb-petal-fox.9",
+          "hollow.pb-pondfin.12",
+          "hollow.pb-spiral-pod.10",
+          "hollow.pb-spiral-pod.11",
+          "hollow.pb-goldwind.11",
+          "hollow.pb-goldwind.12",
+          "hollow.pb-pollen-gulper.12"
+        ],
+        "monsterNames": [
+          "หอยระฆังบุปผา",
+          "จิ้งจอกกลีบส้ม",
+          "ปลาครีบบัวกระดิ่ง",
+          "เมล็ดเกสรเกลียว",
+          "แมลงปอละอองทอง",
+          "อสูรแตรเกสร"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new",
+      "releaseGate": "G6.168: level 40 is for approved future 35–44 progression; current local monsters are 8–12"
+    },
+    {
+      "id": "acc-wind-compass",
+      "name": "กำไลเข็มทิศวายุ",
+      "mapId": "wind-rise-01",
+      "category": "bracelet",
+      "level": 40,
+      "setId": "windward",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "agi": 5,
+        "dex": 3,
+        "luk": 2
+      },
+      "baseBonus": {
+        "hp": 70,
+        "mp": 42
+      },
+      "orangeEffect": {
+        "name": "เข็มทิศลม",
+        "crit": 65
+      },
+      "description": "เข็มทิศทองเขียวโอบด้วยลายคลื่นลมและแนวเขาแกะ",
+      "icon": "acc-wind-compass.png",
+      "sourceArt": {
+        "sheet": "atlas-02",
+        "cell": 3
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.wr-oat.36",
+          "hollow.wr-oat.37",
+          "hollow.wr-oat.38",
+          "hollow.wr-silk.37",
+          "hollow.wr-silk.38",
+          "hollow.wr-silk.39",
+          "hollow.wr-crab.38",
+          "hollow.wr-crab.39",
+          "hollow.wr-crab.40",
+          "hollow.wr-whale.39",
+          "hollow.wr-whale.40",
+          "hollow.wr-whale.41",
+          "hollow.wr-ram.40",
+          "hollow.wr-ram.41",
+          "hollow.wr-ram.42",
+          "hollow.wr-wyrm.40",
+          "hollow.wr-wyrm.41",
+          "hollow.wr-wyrm.42"
+        ],
+        "monsterNames": [
+          "เมล็ดวิ่งใบพัด",
+          "หนอนไหมหางว่าว",
+          "ปูเข็มทิศ",
+          "วาฬกระดิ่งลม",
+          "แกะเขาศิลา",
+          "มังกรว่าวหยก"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-pine-bell",
+      "name": "ต่างหูระฆังสน",
+      "mapId": "bell-pines-01",
+      "category": "earring",
+      "level": 40,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 4,
+        "agi": 2,
+        "luk": 4
+      },
+      "baseBonus": {
+        "hp": 72,
+        "mp": 43
+      },
+      "orangeEffect": {
+        "name": "เสียงสนพิทักษ์",
+        "guard": 45
+      },
+      "description": "กระเปาะระฆังสำริดเก่าคู่กับเกล็ดสนสีเขียวเข้ม",
+      "icon": "acc-pine-bell.png",
+      "sourceArt": {
+        "sheet": "atlas-02",
+        "cell": 4
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.bp-pine-snail.36",
+          "hollow.bp-pine-snail.37",
+          "hollow.bp-crest-pecker.37",
+          "hollow.bp-crest-pecker.38",
+          "hollow.bp-needle-fin.38",
+          "hollow.bp-needle-fin.39",
+          "hollow.bp-resin-spider.39",
+          "hollow.bp-resin-spider.40",
+          "hollow.bp-bell-tortoise.40",
+          "hollow.bp-bell-tortoise.41",
+          "hollow.bp-bell-tortoise.42",
+          "hollow.bp-root-lynx.42",
+          "hollow.bp-root-lynx.43"
+        ],
+        "monsterNames": [
+          "หอยเกราะลูกสน",
+          "หัวขวานหงอนเพลิง",
+          "ปลาครีบเข็มสน",
+          "แมงมุมยางอำพัน",
+          "เต่าระฆังโบราณ",
+          "แมวป่าเขี้ยวรากสน"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-plum-stone",
+      "name": "ต่างหูเหมยศิลา",
+      "mapId": "plum-ridge-01",
+      "category": "earring",
+      "level": 45,
+      "setId": "plum",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "str": 3,
+        "dex": 4,
+        "luk": 4
+      },
+      "baseBonus": {
+        "hp": 80,
+        "mp": 48
+      },
+      "orangeEffect": {
+        "name": "กลีบเหมยศิลา",
+        "crit": 70
+      },
+      "description": "กลีบดอกเหมยชมพูบนขอบเงินห้อยผลึกสีชมพูอ่อน",
+      "icon": "acc-plum-stone.png",
+      "sourceArt": {
+        "sheet": "atlas-03",
+        "cell": 0
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.pr-seed.40",
+          "hollow.pr-seed.41",
+          "hollow.pr-seed.42",
+          "hollow.pr-marten.41",
+          "hollow.pr-marten.42",
+          "hollow.pr-marten.43",
+          "hollow.pr-moth.43",
+          "hollow.pr-moth.44",
+          "hollow.pr-moth.45",
+          "hollow.pr-snail.44",
+          "hollow.pr-snail.45",
+          "hollow.pr-snail.46",
+          "hollow.pr-jackal.46",
+          "hollow.pr-jackal.47",
+          "hollow.pr-jackal.48",
+          "hollow.pr-stump.47",
+          "hollow.pr-stump.48",
+          "hollow.pr-stump.49"
+        ],
+        "monsterNames": [
+          "เมล็ดเหมยจอมงับ",
+          "เพียงพอนหางสน",
+          "ผีเสื้อไหมเหมย",
+          "หอยทากเปลือกสน",
+          "จิ้งจอกรากเหมย",
+          "ตอเหมยศิลา"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-eclipse-moon",
+      "name": "สร้อยจันทร์คราส",
+      "mapId": "moon-mirror-01",
+      "category": "necklace",
+      "level": 45,
+      "setId": "eclipse",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "int": 4,
+        "vit": 4,
+        "luk": 3
+      },
+      "baseBonus": {
+        "hp": 85,
+        "mp": 50
+      },
+      "orangeEffect": {
+        "name": "จันทร์คราสสงบ",
+        "guard": 50
+      },
+      "description": "เสี้ยวจันทร์เงินล้อมแก้วคราสสีน้ำเงินม่วงและตราดาว",
+      "icon": "acc-eclipse-moon.png",
+      "sourceArt": {
+        "sheet": "atlas-03",
+        "cell": 1
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.mm-ember-thief.38",
+          "hollow.mm-ember-thief.39",
+          "hollow.mm-moon-lotus.39",
+          "hollow.mm-moon-lotus.40",
+          "hollow.mm-twin-tide.40",
+          "hollow.mm-twin-tide.41",
+          "hollow.mm-twin-tide.42",
+          "hollow.mm-sewn-smile.41",
+          "hollow.mm-sewn-smile.42",
+          "hollow.mm-sewn-smile.43",
+          "hollow.mm-moon-harp.43",
+          "hollow.mm-moon-harp.44",
+          "hollow.mm-moon-harp.45",
+          "hollow.mm-light-maw.44",
+          "hollow.mm-light-maw.45",
+          "hollow.mm-light-maw.46"
+        ],
+        "monsterNames": [
+          "ภูตลักไฟ",
+          "บัวงับจันทร์",
+          "ระลอกแฝด",
+          "เงาเย็บยิ้ม",
+          "พิณครวญจันทร์",
+          "ปากเหวกลืนแสง"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-storm-seal",
+      "name": "แหวนตราผนึกอัสนี",
+      "mapId": "thunder-plateau-01",
+      "category": "ring",
+      "level": 45,
+      "setId": "stormseal",
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "str": 4,
+        "int": 4,
+        "dex": 3
+      },
+      "baseBonus": {
+        "hp": 80,
+        "mp": 50
+      },
+      "orangeEffect": {
+        "name": "อัสนีผนึก",
+        "break": 120
+      },
+      "description": "ตราสายฟ้าทองบนอัญมณีสีครามเชื่อมเส้นทองและม่วง",
+      "icon": "acc-storm-seal.png",
+      "sourceArt": {
+        "sheet": "atlas-03",
+        "cell": 2
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [
+          "hollow.tp-pennant.39",
+          "hollow.tp-pennant.40",
+          "hollow.tp-sheaf.40",
+          "hollow.tp-sheaf.41",
+          "hollow.tp-sheaf.42",
+          "hollow.tp-coil.41",
+          "hollow.tp-coil.42",
+          "hollow.tp-coil.43",
+          "hollow.tp-jaw.43",
+          "hollow.tp-jaw.44",
+          "hollow.tp-jaw.45",
+          "hollow.tp-wraith.45",
+          "hollow.tp-wraith.46",
+          "hollow.tp-wraith.47",
+          "hollow.tp-arch.46",
+          "hollow.tp-arch.47",
+          "hollow.tp-arch.48"
+        ],
+        "monsterNames": [
+          "ธงพรายหางคู่",
+          "เคียวรวงหมุน",
+          "ขดเด้งล่อฟ้า",
+          "เขี้ยวผาเสี้ยวจันทร์",
+          "พรายไม้ผ่าซีก",
+          "ทวารกลืนพายุ"
+        ],
+        "ready": true
+      },
+      "pool": "mapRare",
+      "stage": "new"
+    },
+    {
+      "id": "acc-sun-stone",
+      "name": "แหวนสุริยศิลา",
+      "mapId": "sun-ruins-01",
+      "category": "ring",
+      "level": 45,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "str": 4,
+        "int": 4,
+        "luk": 3
+      },
+      "baseBonus": {
+        "hp": 80,
+        "mp": 48
+      },
+      "orangeEffect": {
+        "name": "สุริยศิลาร้อนแรง",
+        "damage": 75
+      },
+      "description": "แผ่นอาทิตย์ทองเก่าล้อมแกนสุริยศิลาส้ม",
+      "icon": "acc-sun-stone.png",
+      "sourceArt": {
+        "sheet": "atlas-03",
+        "cell": 3
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-wildwood-heart",
+      "name": "สร้อยชีพพฤกษา",
+      "mapId": "wildwood-01",
+      "category": "necklace",
+      "level": 55,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 6,
+        "int": 4,
+        "luk": 4
+      },
+      "baseBonus": {
+        "hp": 95,
+        "mp": 60
+      },
+      "orangeEffect": {
+        "name": "ชีพแห่งพฤกษา",
+        "hp": 22
+      },
+      "description": "เถาไม้โบราณกอดเมล็ดอัญมณีเขียวรูปหัวใจ",
+      "icon": "acc-wildwood-heart.png",
+      "sourceArt": {
+        "sheet": "atlas-03",
+        "cell": 4
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-ember-core",
+      "name": "กำไลแก่นอัคนี",
+      "mapId": "embercliff-flats-01",
+      "category": "bracelet",
+      "level": 50,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "str": 5,
+        "int": 4,
+        "vit": 3
+      },
+      "baseBonus": {
+        "hp": 88,
+        "mp": 52
+      },
+      "orangeEffect": {
+        "name": "แก่นอัคนี",
+        "damage": 85
+      },
+      "description": "หินภูเขาไฟแตกแนวแมกมากับโครงทองและแกนไฟ",
+      "icon": "acc-ember-core.png",
+      "sourceArt": {
+        "sheet": "atlas-04",
+        "cell": 0
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-iron-spiral",
+      "name": "กำไลเกลียวเหล็ก",
+      "mapId": "ironwhorl-quarry-01",
+      "category": "bracelet",
+      "level": 40,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 5,
+        "str": 3,
+        "dex": 2
+      },
+      "baseBonus": {
+        "hp": 75,
+        "mp": 42
+      },
+      "orangeEffect": {
+        "name": "เหล็กกลึง",
+        "break": 110
+      },
+      "description": "ข้อต่อเหล็กเกลียวชุบแข็ง หมุดทองแดงและเฟืองทรงกลม",
+      "icon": "acc-iron-spiral.png",
+      "sourceArt": {
+        "sheet": "atlas-04",
+        "cell": 1
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-spirit-anchor",
+      "name": "สร้อยสมอวิญญาณ",
+      "mapId": "spirit-wreck-01",
+      "category": "necklace",
+      "level": 45,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "int": 5,
+        "vit": 3,
+        "luk": 3
+      },
+      "baseBonus": {
+        "hp": 82,
+        "mp": 52
+      },
+      "orangeEffect": {
+        "name": "สมอวิญญาณ",
+        "mp": 15
+      },
+      "description": "สมอเรือจมผูกเชือกและไข่มุกวิญญาณสีฟ้าเขียว",
+      "icon": "acc-spirit-anchor.png",
+      "sourceArt": {
+        "sheet": "atlas-04",
+        "cell": 2
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-frost-salt",
+      "name": "ต่างหูผลึกเกลือหนาว",
+      "mapId": "frostglass-basin-01",
+      "category": "earring",
+      "level": 45,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 4,
+        "agi": 3,
+        "dex": 4
+      },
+      "baseBonus": {
+        "hp": 82,
+        "mp": 48
+      },
+      "orangeEffect": {
+        "name": "ผลึกเกลือคุ้มกาย",
+        "guard": 55
+      },
+      "description": "ผลึกเกลือน้ำแข็งสีฟ้าขาวกับเกล็ดหิมะขอบเงิน",
+      "icon": "acc-frost-salt.png",
+      "sourceArt": {
+        "sheet": "atlas-04",
+        "cell": 3
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-shadow-veil",
+      "name": "กำไลม่านเงา",
+      "mapId": "shadowveil-pavilion-01",
+      "category": "bracelet",
+      "level": 50,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "agi": 5,
+        "dex": 3,
+        "luk": 4
+      },
+      "baseBonus": {
+        "hp": 85,
+        "mp": 52
+      },
+      "orangeEffect": {
+        "name": "ม่านเงา",
+        "crit": 80
+      },
+      "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
+      "icon": "acc-shadow-veil.png",
+      "sourceArt": {
+        "sheet": "atlas-04",
+        "cell": 4
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-winter-vortex",
+      "name": "แหวนวังวนเหมันต์",
+      "mapId": "winterstorm-pass-01",
+      "category": "ring",
+      "level": 60,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "str": 5,
+        "int": 5,
+        "luk": 5
+      },
+      "baseBonus": {
+        "hp": 100,
+        "mp": 65
+      },
+      "orangeEffect": {
+        "name": "วังวนเหมันต์",
+        "break": 145
+      },
+      "description": "เกลียวเงินฟ้าและผลึกน้ำแข็งบิดรอบแกนพายุ",
+      "icon": "acc-winter-vortex.png",
+      "sourceArt": {
+        "sheet": "atlas-05",
+        "cell": 0
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-whitecrown",
+      "name": "สร้อยมงกุฎหิมะ",
+      "mapId": "whitecrown-glacier-01",
+      "category": "necklace",
+      "level": 65,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 7,
+        "int": 5,
+        "luk": 4
+      },
+      "baseBonus": {
+        "hp": 110,
+        "mp": 68
+      },
+      "orangeEffect": {
+        "name": "มงกุฎแห่งหิมะ",
+        "guard": 65
+      },
+      "description": "มงกุฎน้ำแข็งสีเงินขาวล้อมไพลินเย็น",
+      "icon": "acc-whitecrown.png",
+      "sourceArt": {
+        "sheet": "atlas-05",
+        "cell": 1
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-jade-sky",
+      "name": "แหวนหยกเวหา",
+      "mapId": "jadecrag-valley-01",
+      "category": "ring",
+      "level": 45,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 4,
+        "dex": 3,
+        "luk": 4
+      },
+      "baseBonus": {
+        "hp": 85,
+        "mp": 50
+      },
+      "orangeEffect": {
+        "name": "หยกเวหา",
+        "guard": 50
+      },
+      "description": "หยกเข้มสลักขอบเมฆทองจากหุบเขาศิลาหยก",
+      "icon": "acc-jade-sky.png",
+      "sourceArt": {
+        "sheet": "atlas-05",
+        "cell": 2
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-cloudwing",
+      "name": "ต่างหูขนเมฆา",
+      "mapId": "cloudwing-ridge-01",
+      "category": "earring",
+      "level": 75,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "agi": 7,
+        "dex": 6,
+        "luk": 5
+      },
+      "baseBonus": {
+        "hp": 120,
+        "mp": 75
+      },
+      "orangeEffect": {
+        "name": "วิหคเหนือเมฆ",
+        "crit": 95
+      },
+      "description": "ขนนกเมฆาสีเงินฟ้าขลิบทองประดับมุกเล็ก",
+      "icon": "acc-cloudwing.png",
+      "sourceArt": {
+        "sheet": "atlas-05",
+        "cell": 3
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    },
+    {
+      "id": "acc-dawnstream",
+      "name": "กำไลธารอรุณ",
+      "mapId": "dawnsteam-gorge-01",
+      "category": "bracelet",
+      "level": 70,
+      "setId": null,
+      "slot": "accessory-1",
+      "allClasses": true,
+      "stats": {
+        "vit": 6,
+        "int": 6,
+        "agi": 5
+      },
+      "baseBonus": {
+        "hp": 115,
+        "mp": 75
+      },
+      "orangeEffect": {
+        "name": "ธารอรุณ",
+        "mp": 18
+      },
+      "description": "แถบโลหะสีโรสโกลด์และเกลียวธารน้ำฟ้าล้อมแกนแสงอรุณ",
+      "icon": "acc-dawnstream.png",
+      "sourceArt": {
+        "sheet": "atlas-05",
+        "cell": 4
+      },
+      "dropPpm": 100,
+      "gradeDropPpm": {
+        "common": 59,
+        "uncommon": 25,
+        "rare": 11,
+        "epic": 3,
+        "legendary": 2
+      },
+      "source": {
+        "kind": "field-map-local",
+        "typeIds": [],
+        "monsterNames": [],
+        "ready": false
+      },
+      "pool": "mapRare",
+      "stage": "future-map",
+      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "futureSetDecision": true
+    }
+  ],
+  "setPlan": [
+    {
+      "id": "traveler",
+      "name": "นักเดินทางใบโอ๊ก",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 4
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 25
+          }
+        }
+      ],
+      "releaseGate": "Needs a matching head before migrating from existing 2/3 rules."
+    },
+    {
+      "id": "tracker",
+      "name": "พรานป่า",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 6
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 35
+          }
+        }
+      ],
+      "releaseGate": "Needs a matching head before migrating from existing 2/3 rules."
+    },
+    {
+      "id": "training",
+      "name": "ฝึกหัด",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 6
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 35
+          }
+        }
+      ],
+      "releaseGate": "Needs a matching head before migrating from existing 2/3 rules."
+    },
+    {
+      "id": "wolf",
+      "name": "หมาป่าคราม",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 8
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 55
+          }
+        }
+      ],
+      "releaseGate": "Needs a matching head before migrating from existing 2/3 rules."
+    },
+    {
+      "id": "moon",
+      "name": "จ่าฝูงจันทรา",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 10
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 75
+          }
+        }
+      ],
+      "releaseGate": "Needs a matching head before migrating from existing 2/3 rules."
+    },
+    {
+      "id": "wasp",
+      "name": "เหล็กในปีกใส",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 8
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 55
+          }
+        }
+      ],
+      "releaseGate": "Needs a matching head before migrating from existing 2/3 rules."
+    },
+    {
+      "id": "maple",
+      "name": "เมเปิลชาด",
+      "accessoryId": "acc-maple-fang",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "damage": 100
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 75,
+            "break": 150
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "slate",
+      "name": "เกล็ดศิลา",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 18
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "guard": 125,
+            "break": 150
+          }
+        }
+      ]
+    },
+    {
+      "id": "pennant",
+      "name": "ยามปีกชาด",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "break": 200
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 125,
+            "guard": 75
+          }
+        }
+      ]
+    },
+    {
+      "id": "caravan",
+      "name": "ขบวนล้อทอง",
+      "accessoryId": "acc-caravan-wheel",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 15,
+            "mp": 10
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 150,
+            "break": 150
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "hp": 12,
+            "mp": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "windmill",
+      "name": "ผู้พิทักษ์ช่องผา",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 20,
+            "break": 200
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 175,
+            "guard": 75
+          }
+        }
+      ]
+    },
+    {
+      "id": "amber",
+      "name": "ผู้เฝ้ารากแก้ว",
+      "accessoryId": "acc-amber-root",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 26,
+            "mp": 15
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 200,
+            "break": 150
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "mp": 8,
+            "guard": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "crystal",
+      "name": "นักสำรวจผลึก",
+      "accessoryId": "acc-crystal-prism",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 8
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 35,
+            "break": 50
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "mp": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pollen",
+      "name": "ผู้เฝ้าทุ่งเกสร",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 8
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 35,
+            "guard": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "windward",
+      "name": "ผู้ชี้ทางวายุ",
+      "accessoryId": "acc-wind-compass",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 26,
+            "mp": 15
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 150,
+            "guard": 100
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "crit": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "eclipse",
+      "name": "ผู้พิทักษ์คราส",
+      "accessoryId": "acc-eclipse-moon",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 36,
+            "mp": 18
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 250,
+            "guard": 85
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "mp": 8,
+            "guard": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "stormseal",
+      "name": "ผู้ผนึกอัสนี",
+      "accessoryId": "acc-storm-seal",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 30,
+            "mp": 22
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 215,
+            "crit": 95
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "break": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "pine",
+      "name": "ผู้เฝ้าระฆังสน",
+      "accessoryId": null,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 32,
+            "mp": 10
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 200,
+            "guard": 100
+          }
+        }
+      ]
+    },
+    {
+      "id": "plum",
+      "name": "ผู้พิทักษ์ชายสน",
+      "accessoryId": "acc-plum-stone",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 36,
+            "mp": 18
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 225,
+            "guard": 110
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "hp": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "furnace",
+      "name": "เขี้ยวเตาหลอม",
+      "accessoryId": "wtfb-ring",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "guard": 100
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 300
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "sunscythe",
+      "name": "เคียวสุริยันชาด",
+      "accessoryId": "fsq-ring",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "crit": 100
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 250
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 175
+          }
+        }
+      ]
+    },
+    {
+      "id": "guardian",
+      "name": "ผู้พิทักษ์วงปี",
+      "accessoryId": "guardian-pendant",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "guard": 125
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 125
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "break": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "oakheart",
+      "name": "ราชันรากโอ๊ก",
+      "accessoryId": "oakheart-sovereign-ring",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "guard": 100
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 100
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "break": 150
+          }
+        }
+      ]
+    },
+    {
+      "id": "warden",
+      "name": "ผู้พิทักษ์แกนผลึก",
+      "accessoryId": "acc-warden-core",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 10,
+            "mp": 8
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 225
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "guard": 50
+          }
+        }
+      ]
+    }
+  ],
+  "allocations": [
+    {
+      "mapId": "meadow-01",
+      "typeId": "slime.leaf",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 131540,
+      "rawNoDropAfterPpm": 131540
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "puffcap.sleepy",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 109072,
+      "rawNoDropAfterPpm": 109072
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "bun.sprout",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 86541,
+      "rawNoDropAfterPpm": 86541
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "crab.pebble",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 127863,
+      "rawNoDropAfterPpm": 127863
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "beetle.acorn",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 124677,
+      "rawNoDropAfterPpm": 124677
+    },
+    {
+      "mapId": "meadow-01",
+      "typeId": "goblin.rookie",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 93855,
+      "rawNoDropAfterPpm": 93855
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.thorn-chestnut.10",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 153743,
+      "rawNoDropAfterPpm": 153643
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.thorn-chestnut.11",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 153743,
+      "rawNoDropAfterPpm": 153643
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.thorn-chestnut.12",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 153743,
+      "rawNoDropAfterPpm": 153643
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.longwing-hornet.11",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 127495,
+      "rawNoDropAfterPpm": 127395
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.longwing-hornet.12",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 127495,
+      "rawNoDropAfterPpm": 127395
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.longwing-hornet.13",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 127495,
+      "rawNoDropAfterPpm": 127395
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.bank-finskip.12",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 106879,
+      "rawNoDropAfterPpm": 106779
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.bank-finskip.13",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 106879,
+      "rawNoDropAfterPpm": 106779
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.bank-finskip.14",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 106879,
+      "rawNoDropAfterPpm": 106779
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.log-grub.13",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 86866,
+      "rawNoDropAfterPpm": 86766
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.log-grub.14",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 86866,
+      "rawNoDropAfterPpm": 86766
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.log-grub.15",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 86866,
+      "rawNoDropAfterPpm": 86766
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.slate-pangolin.14",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 58471,
+      "rawNoDropAfterPpm": 58371
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.slate-pangolin.15",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 58471,
+      "rawNoDropAfterPpm": 58371
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.slate-pangolin.16",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 58471,
+      "rawNoDropAfterPpm": 58371
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.maple-fang.15",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 66540,
+      "rawNoDropAfterPpm": 66440
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.maple-fang.16",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 66540,
+      "rawNoDropAfterPpm": 66440
+    },
+    {
+      "mapId": "hollowwood-01",
+      "typeId": "hollow.maple-fang.17",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-maple-fang",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 66540,
+      "rawNoDropAfterPpm": 66440
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-hidden-pear.16",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 129600,
+      "rawNoDropAfterPpm": 129500
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-hidden-pear.17",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 129600,
+      "rawNoDropAfterPpm": 129500
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-hidden-pear.18",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 129600,
+      "rawNoDropAfterPpm": 129500
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ringtail-civet.16",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133266,
+      "rawNoDropAfterPpm": 133166
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ringtail-civet.17",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133266,
+      "rawNoDropAfterPpm": 133166
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ringtail-civet.18",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133266,
+      "rawNoDropAfterPpm": 133166
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-wavefin-viper.17",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133800,
+      "rawNoDropAfterPpm": 133700
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-wavefin-viper.18",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133800,
+      "rawNoDropAfterPpm": 133700
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-wavefin-viper.19",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133800,
+      "rawNoDropAfterPpm": 133700
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-gale-hawk.18",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 144466,
+      "rawNoDropAfterPpm": 144366
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-gale-hawk.19",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 144466,
+      "rawNoDropAfterPpm": 144366
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-gale-hawk.20",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 144466,
+      "rawNoDropAfterPpm": 144366
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ember-squirrel.19",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136713,
+      "rawNoDropAfterPpm": 136613
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ember-squirrel.20",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136713,
+      "rawNoDropAfterPpm": 136613
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-ember-squirrel.21",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136713,
+      "rawNoDropAfterPpm": 136613
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-sunhorn-ram.20",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 144301,
+      "rawNoDropAfterPpm": 144201
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-sunhorn-ram.21",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 144301,
+      "rawNoDropAfterPpm": 144201
+    },
+    {
+      "mapId": "forest-stairs-01",
+      "typeId": "hollow.stairs-sunhorn-ram.22",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-stairs-tree-ring",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 144301,
+      "rawNoDropAfterPpm": 144201
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-blossom-mantis.21",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140800,
+      "rawNoDropAfterPpm": 140700
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-blossom-mantis.22",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140800,
+      "rawNoDropAfterPpm": 140700
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-blossom-mantis.23",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140800,
+      "rawNoDropAfterPpm": 140700
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-cistern-toad.21",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136762,
+      "rawNoDropAfterPpm": 136662
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-cistern-toad.22",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136762,
+      "rawNoDropAfterPpm": 136662
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-cistern-toad.23",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136762,
+      "rawNoDropAfterPpm": 136662
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-cistern-toad.24",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136762,
+      "rawNoDropAfterPpm": 136662
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-pennant-bat.22",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133341,
+      "rawNoDropAfterPpm": 133241
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-pennant-bat.23",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133341,
+      "rawNoDropAfterPpm": 133241
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-pennant-bat.24",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133341,
+      "rawNoDropAfterPpm": 133241
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-roof-mole.23",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 134312,
+      "rawNoDropAfterPpm": 134212
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-roof-mole.24",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 134312,
+      "rawNoDropAfterPpm": 134212
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-roof-mole.25",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 134312,
+      "rawNoDropAfterPpm": 134212
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-sheaf-reaper.24",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140100,
+      "rawNoDropAfterPpm": 140000
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-sheaf-reaper.25",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140100,
+      "rawNoDropAfterPpm": 140000
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-sheaf-reaper.26",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140100,
+      "rawNoDropAfterPpm": 140000
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-hearth-boar.25",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133900,
+      "rawNoDropAfterPpm": 133800
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-hearth-boar.26",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133900,
+      "rawNoDropAfterPpm": 133800
+    },
+    {
+      "mapId": "watchtower-01",
+      "typeId": "hollow.tower-hearth-boar.27",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-tower-wing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133900,
+      "rawNoDropAfterPpm": 133800
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-provision-rat.26",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 135901,
+      "rawNoDropAfterPpm": 135801
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-provision-rat.27",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 135901,
+      "rawNoDropAfterPpm": 135801
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-provision-rat.28",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 135901,
+      "rawNoDropAfterPpm": 135801
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-undertow.26",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141036,
+      "rawNoDropAfterPpm": 140936
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-undertow.27",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141036,
+      "rawNoDropAfterPpm": 140936
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-undertow.28",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141036,
+      "rawNoDropAfterPpm": 140936
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-undertow.29",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141036,
+      "rawNoDropAfterPpm": 140936
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-pollen-maw.27",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 143380,
+      "rawNoDropAfterPpm": 143280
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-pollen-maw.28",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 143380,
+      "rawNoDropAfterPpm": 143280
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-pollen-maw.29",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 143380,
+      "rawNoDropAfterPpm": 143280
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-coal-pot.28",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137850,
+      "rawNoDropAfterPpm": 137750
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-coal-pot.29",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137850,
+      "rawNoDropAfterPpm": 137750
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-coal-pot.30",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137850,
+      "rawNoDropAfterPpm": 137750
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-gale-wheel.29",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137920,
+      "rawNoDropAfterPpm": 137820
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-gale-wheel.30",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137920,
+      "rawNoDropAfterPpm": 137820
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-gale-wheel.31",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137920,
+      "rawNoDropAfterPpm": 137820
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-red-bluff-bison.30",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133866,
+      "rawNoDropAfterPpm": 133766
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-red-bluff-bison.31",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133866,
+      "rawNoDropAfterPpm": 133766
+    },
+    {
+      "mapId": "caravan-camp-01",
+      "typeId": "hollow.camp-red-bluff-bison.32",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-caravan-wheel",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 133866,
+      "rawNoDropAfterPpm": 133766
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-flour-mimic.31",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139600,
+      "rawNoDropAfterPpm": 139500
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-flour-mimic.32",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139600,
+      "rawNoDropAfterPpm": 139500
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-flour-mimic.33",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139600,
+      "rawNoDropAfterPpm": 139500
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-shale-gecko.31",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141800,
+      "rawNoDropAfterPpm": 141700
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-shale-gecko.32",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141800,
+      "rawNoDropAfterPpm": 141700
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-shale-gecko.33",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141800,
+      "rawNoDropAfterPpm": 141700
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-shale-gecko.34",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141800,
+      "rawNoDropAfterPpm": 141700
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-samara-scorpion.32",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 143500,
+      "rawNoDropAfterPpm": 143400
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-samara-scorpion.33",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 143500,
+      "rawNoDropAfterPpm": 143400
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-samara-scorpion.34",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 143500,
+      "rawNoDropAfterPpm": 143400
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-wind-kite.33",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141420,
+      "rawNoDropAfterPpm": 141320
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-wind-kite.34",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141420,
+      "rawNoDropAfterPpm": 141320
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-wind-kite.35",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141420,
+      "rawNoDropAfterPpm": 141320
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-dew-lynx.34",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142310,
+      "rawNoDropAfterPpm": 142210
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-dew-lynx.35",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142310,
+      "rawNoDropAfterPpm": 142210
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-dew-lynx.36",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142310,
+      "rawNoDropAfterPpm": 142210
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-mill-fist.35",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 134370,
+      "rawNoDropAfterPpm": 134270
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-mill-fist.36",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 134370,
+      "rawNoDropAfterPpm": 134270
+    },
+    {
+      "mapId": "windmill-bluff-01",
+      "typeId": "hollow.mill-mill-fist.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-mill-wheat",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 134370,
+      "rawNoDropAfterPpm": 134270
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-goldfish-bell.36",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141120,
+      "rawNoDropAfterPpm": 141020
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-goldfish-bell.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141120,
+      "rawNoDropAfterPpm": 141020
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-goldfish-bell.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141120,
+      "rawNoDropAfterPpm": 141020
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-amber-cleft.36",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141900,
+      "rawNoDropAfterPpm": 141800
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-amber-cleft.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141900,
+      "rawNoDropAfterPpm": 141800
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-amber-cleft.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141900,
+      "rawNoDropAfterPpm": 141800
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-amber-cleft.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141900,
+      "rawNoDropAfterPpm": 141800
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-timber-sawyer.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140830,
+      "rawNoDropAfterPpm": 140730
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-timber-sawyer.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140830,
+      "rawNoDropAfterPpm": 140730
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-timber-sawyer.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140830,
+      "rawNoDropAfterPpm": 140730
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-birch-whistler.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-birch-whistler.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-birch-whistler.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-cinder-stag.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141950,
+      "rawNoDropAfterPpm": 141850
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-cinder-stag.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141950,
+      "rawNoDropAfterPpm": 141850
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-cinder-stag.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141950,
+      "rawNoDropAfterPpm": 141850
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-heartroot-wraith.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140760,
+      "rawNoDropAfterPpm": 140660
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-heartroot-wraith.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140760,
+      "rawNoDropAfterPpm": 140660
+    },
+    {
+      "mapId": "amber-root-01",
+      "typeId": "hollow.grove-heartroot-wraith.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-amber-root",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140760,
+      "rawNoDropAfterPpm": 140660
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-moss-scarab.10",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 104694,
+      "rawNoDropAfterPpm": 104994
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-moss-scarab.11",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 104694,
+      "rawNoDropAfterPpm": 104994
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-moss-scarab.12",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 104694,
+      "rawNoDropAfterPpm": 104994
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-prism-bloom.11",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 107882,
+      "rawNoDropAfterPpm": 108182
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-prism-bloom.12",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 107882,
+      "rawNoDropAfterPpm": 108182
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-prism-bloom.13",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 107882,
+      "rawNoDropAfterPpm": 108182
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-geode-crab.12",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 109663,
+      "rawNoDropAfterPpm": 109963
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-geode-crab.13",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 109663,
+      "rawNoDropAfterPpm": 109963
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-geode-crab.14",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 109663,
+      "rawNoDropAfterPpm": 109963
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-lantern-mimic.13",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 75655,
+      "rawNoDropAfterPpm": 75955
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-lantern-mimic.14",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 75655,
+      "rawNoDropAfterPpm": 75955
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-lantern-mimic.15",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 45355,
+      "rawNoDropAfterPpm": 45655
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-quartz-mole.14",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 73871,
+      "rawNoDropAfterPpm": 74171
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-quartz-mole.15",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 43571,
+      "rawNoDropAfterPpm": 43871
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-quartz-mole.16",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 43571,
+      "rawNoDropAfterPpm": 43871
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-amber-seed.15",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 129147,
+      "rawNoDropAfterPpm": 128947
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-amber-seed.16",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 129147,
+      "rawNoDropAfterPpm": 128947
+    },
+    {
+      "mapId": "crystal-cavern-01",
+      "typeId": "hollow.cave-amber-seed.17",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-crystal-prism",
+          "ppm": 100
+        },
+        {
+          "id": "acc-warden-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 129147,
+      "rawNoDropAfterPpm": 128947
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-bell-snail.8",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 106746,
+      "rawNoDropAfterPpm": 107146
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-petal-fox.9",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 103037,
+      "rawNoDropAfterPpm": 103437
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-pondfin.12",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 90697,
+      "rawNoDropAfterPpm": 90597
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-spiral-pod.10",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136390,
+      "rawNoDropAfterPpm": 136290
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-spiral-pod.11",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136390,
+      "rawNoDropAfterPpm": 136290
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-goldwind.11",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 107285,
+      "rawNoDropAfterPpm": 107185
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-goldwind.12",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 107285,
+      "rawNoDropAfterPpm": 107185
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb-pollen-gulper.12",
+      "retireAmberPpm": 500,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 75372,
+      "rawNoDropAfterPpm": 75772
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-oat.36",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-oat.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-oat.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-silk.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140900,
+      "rawNoDropAfterPpm": 140800
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-silk.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140900,
+      "rawNoDropAfterPpm": 140800
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-silk.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140900,
+      "rawNoDropAfterPpm": 140800
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-crab.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141300,
+      "rawNoDropAfterPpm": 141200
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-crab.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141300,
+      "rawNoDropAfterPpm": 141200
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-crab.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 141300,
+      "rawNoDropAfterPpm": 141200
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-whale.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-whale.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-whale.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-ram.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-ram.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-ram.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-wyrm.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-wyrm.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "wind-rise-01",
+      "typeId": "hollow.wr-wyrm.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-wind-compass",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-pine-snail.36",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-pine-snail.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-crest-pecker.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-crest-pecker.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142500,
+      "rawNoDropAfterPpm": 142400
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-needle-fin.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 144100,
+      "rawNoDropAfterPpm": 144000
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-needle-fin.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 144100,
+      "rawNoDropAfterPpm": 144000
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-resin-spider.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139700,
+      "rawNoDropAfterPpm": 139600
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-resin-spider.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139700,
+      "rawNoDropAfterPpm": 139600
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-bell-tortoise.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140900,
+      "rawNoDropAfterPpm": 140800
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-bell-tortoise.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140900,
+      "rawNoDropAfterPpm": 140800
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-bell-tortoise.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140900,
+      "rawNoDropAfterPpm": 140800
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-root-lynx.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "bell-pines-01",
+      "typeId": "hollow.bp-root-lynx.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pine-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-seed.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-seed.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-seed.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-marten.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-marten.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-marten.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-moth.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-moth.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-moth.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-snail.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-snail.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-snail.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-jackal.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-jackal.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-jackal.48",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-stump.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-stump.48",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "plum-ridge-01",
+      "typeId": "hollow.pr-stump.49",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-plum-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-ember-thief.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 146900,
+      "rawNoDropAfterPpm": 146800
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-ember-thief.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 146900,
+      "rawNoDropAfterPpm": 146800
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-lotus.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 146900,
+      "rawNoDropAfterPpm": 146800
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-lotus.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 146900,
+      "rawNoDropAfterPpm": 146800
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-twin-tide.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 146900,
+      "rawNoDropAfterPpm": 146800
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-twin-tide.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 146900,
+      "rawNoDropAfterPpm": 146800
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-twin-tide.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 146900,
+      "rawNoDropAfterPpm": 146800
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-sewn-smile.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-sewn-smile.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-sewn-smile.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-harp.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-harp.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-moon-harp.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-light-maw.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-light-maw.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "moon-mirror-01",
+      "typeId": "hollow.mm-light-maw.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-eclipse-moon",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 142100,
+      "rawNoDropAfterPpm": 142000
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-pennant.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 145440,
+      "rawNoDropAfterPpm": 145340
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-pennant.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 145440,
+      "rawNoDropAfterPpm": 145340
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-sheaf.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 145320,
+      "rawNoDropAfterPpm": 145220
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-sheaf.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 145320,
+      "rawNoDropAfterPpm": 145220
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-sheaf.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 145320,
+      "rawNoDropAfterPpm": 145220
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-coil.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 47000,
+      "rawNoDropAfterPpm": 46900
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-coil.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 47000,
+      "rawNoDropAfterPpm": 46900
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-coil.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 47000,
+      "rawNoDropAfterPpm": 46900
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-jaw.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 56520,
+      "rawNoDropAfterPpm": 56420
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-jaw.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 56520,
+      "rawNoDropAfterPpm": 56420
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-jaw.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 56520,
+      "rawNoDropAfterPpm": 56420
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-wraith.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 145560,
+      "rawNoDropAfterPpm": 145460
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-wraith.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 145560,
+      "rawNoDropAfterPpm": 145460
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-wraith.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 145560,
+      "rawNoDropAfterPpm": 145460
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-arch.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 56300,
+      "rawNoDropAfterPpm": 56200
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-arch.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 56300,
+      "rawNoDropAfterPpm": 56200
+    },
+    {
+      "mapId": "thunder-plateau-01",
+      "typeId": "hollow.tp-arch.48",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-storm-seal",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 56300,
+      "rawNoDropAfterPpm": 56200
+    }
+  ]
+}
