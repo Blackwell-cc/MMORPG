@@ -162,7 +162,27 @@ function stand(i: number, dx: number, dy = 0) { const a = runtime(me.playerId).s
 /** ความจุกระเป๋าที่ตัวเกมใช้อยู่จริง */
 const capacity = () => js("__upclass.scene.storage.host.bagCapacity") as Promise<number>;
 
+/** (G11.116) ยังไม่มีปาร์ตี้: สี่ปาร์ตี้ที่เปิดรับขึ้นในรายชื่อ และเตือนเมื่อเลเวลเราห่างจากหัวหน้า */
+async function openList() {
+  const ask = () => ({ requestId: randomUUID() });
+  await js(`__upclass.scene.link.sendParty("leave", ${JSON.stringify(ask())})`);
+  for (const m of mates) m.seat.send("partyLeave", ask());
+  await until(label + " ไม่มีปาร์ตี้", async () => !(await party()), 15_000);
+  await sleep(600);
+  for (const m of mates) { m.seat.send("partyCreate", ask()); await sleep(300); m.seat.send("partyListing", { ...ask(), listing: "open" }); }
+  await sleep(600); await openParty();
+  const list = () => js(`Object.fromEntries([...document.querySelectorAll(".pty-open")].map((e) => [e.querySelector(".pty-line b").textContent, e.querySelector(".pty-gap")?.textContent ?? ""]))`);
+  await until(label + " รายชื่อครบ", async () => Object.keys(await list()).length === 4, 20_000);
+  assert.deepEqual(await list(), { "ใกล้": "", "ห่างเก้า": "เลเวลห่าง EXP ที่แบ่งกันเหลือ 60%", "ห่างยี่สิบ": "เลเวลห่างเกินไป ไม่ได้ EXP จากกัน", "อยู่เมือง": "" }, label);
+  const v = await look(); assert.deepEqual([v.bonus, v.cuts], [[], []], label + " ยังไม่มีปาร์ตี้ไม่มีแถวบัฟ");
+  const wide = await js(`[...document.querySelectorAll(".pty-open")].filter((e) => e.scrollWidth > e.clientWidth + 1).length`); assert.equal(wide, 0, label + " การ์ดเปิดรับไม่ล้น");
+  await shot("0-list"); await closeParty();
+  for (const m of mates) m.seat.send("partyLeave", ask());
+  await sleep(600);
+}
+
 async function play() {
+  await openList();
   stand(0, 110); stand(1, 190, 60); stand(2, -130, 50);
   await withMates(2); await away();
   // ---- 3 คน: ยังไม่มีบัฟ
