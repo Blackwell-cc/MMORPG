@@ -2,7 +2,7 @@
 //   (packages/client) VITE_UPCLASS_CLERIC=1 node ../../node_modules/vite/bin/vite.js --port 5301 --strictPort --host 127.0.0.1
 //   UPCLASS_HOLLOWWOOD=1 UPCLASS_WEST_FIELDS=1 UPCLASS_COMBAT_STATS=1 UPCLASS_NEAR_MONSTERS=1 UPCLASS_AREA_EVENTS=1 UPCLASS_COMPACT_STATE=1 UPCLASS_OWNER_FIELDS=1 \
 //     node --import tsx tools/e2e/boss-party.mts --boss oak --party warrior:1366x768,archer:1366x768,cleric:1366x768 --out <โฟลเดอร์>
-// --boss oak|guardian|boar     --party อาชีพ:ขนาดจอ (จอแคบหรือเตี้ยกว่า 500 = มือถือสัมผัส)     --level N (ไม่ใส่ = เลเวลของบอส)
+// --boss oak|guardian|boar|lotus     --party อาชีพ:ขนาดจอ (จอแคบหรือเตี้ยกว่า 500 = มือถือสัมผัส)     --level N (ไม่ใส่ = เลเวลของบอส)
 // --hunt วินาที  ล่าปกติก่อนบอสมา (ใช้เทียบความลื่น)     --max วินาที  สู้นานสุด
 // --untick อาชีพ  คนนี้เอาติ๊กบอสออก     --still  ทุกคนยืนกลางลานตอนบอสเกิด     --look  ตั้งหน้าตาที่เลือกไว้ต่างกันทุกคน
 // --town อาชีพ  ล้มกลางไฟต์แล้วกดกลับเมือง     --here อาชีพ  ล้มแล้วลุกตรงนั้น     --drop อาชีพ  เน็ตหลุดสั้น ๆ     --reload อาชีพ  โหลดหน้าใหม่กลางไฟต์
@@ -20,7 +20,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Client } from "@colyseus/sdk";
 import { CLASS_SKILLS } from "@upclass/shared/data/class-books.ts";
-import { BOAR_FIELD, GUARDIAN_FIELD, OAK_FIELD } from "@upclass/shared/data/field-bosses.ts";
+import { BOAR_FIELD, DEW_FIELD, GUARDIAN_FIELD, OAK_FIELD } from "@upclass/shared/data/field-bosses.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import type { NoviceClass } from "@upclass/shared/data/novice.ts";
@@ -31,7 +31,7 @@ import { createServer } from "../../packages/server/src/app.ts";
 import { SKILL_TREE_REFUND, growthLedger } from "../../packages/server/src/growth/room-growth.ts";
 import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
-import { calendarFor } from "../../packages/server/src/rooms/oakheart.ts";
+import { calendarFor, dewdropFor } from "../../packages/server/src/rooms/oakheart.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
 import { bagRulesOf } from "../../packages/server/src/shop/shop-service.ts";
 import { buildFor } from "../../packages/server/test/rooms/auto-player.ts";
@@ -41,7 +41,7 @@ const args = process.argv.slice(2);
 const opt = (name: string, fallback = "") => { const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] && !args[i + 1]!.startsWith("--") ? args[i + 1]! : fallback; };
 const has = (name: string) => args.includes(`--${name}`);
 const CLIENT = opt("client", "http://127.0.0.1:5301"), OUT = path.resolve(opt("out", path.join(os.tmpdir(), "upclass-boss-party"))), LOCK = "D:/upclass-tmp/browser.lock";
-const BOSS = { oak: OAK_FIELD, guardian: GUARDIAN_FIELD, boar: BOAR_FIELD }[opt("boss", "oak")]!;
+const BOSS = { oak: OAK_FIELD, guardian: GUARDIAN_FIELD, boar: BOAR_FIELD, lotus: DEW_FIELD }[opt("boss", "oak")]!;
 const LEVEL = Number(opt("level", String(BOSS.type.level))), HUNT = Number(opt("hunt", "25")) * 1000, MAX = Number(opt("max", "420")) * 1000, AFTER = Number(opt("after", "12")) * 1000;
 const PARTY = opt("party", "warrior:1366x768,archer:1366x768,cleric:1366x768").split(",").map((p) => { const [job, size = "1366x768"] = p.split(":"); const [w, h] = size.split("x").map(Number) as [number, number]; return { job: job as NoviceClass, w, h, touch: Math.min(w, h) < 500 }; });
 const LOOKS = ["F02:4:1", "M03:6:3", "F05:2:0", "M02:8:2", "F01:5:4"], ID = BOSS.type.typeId, HOME = BOSS.homes[0]!;
@@ -263,11 +263,12 @@ try {
   report.gear = Object.fromEntries(who.map((w) => [w.job, w.gear.map(([s, id]) => `${s}:${id}`)]));
   await until("เบราว์เซอร์ว่าง", () => { try { fs.mkdirSync(LOCK); return (locked = true); } catch { return false; } }, 45 * 60_000, 1000);
   fs.writeFileSync(path.join(LOCK, "who"), `team E boss-party ${opt("boss", "oak")} ${new Date().toISOString()}`);
+  if (ID === DEW_FIELD.type.typeId) dewdropFor(services).data.next = Date.now() * 2; // (G6.173) บอสรองเกิดเองเมื่อถึงเวลา: รอช่วงล่าปกติก่อน
   for (let i = 0; i < PARTY.length; i++) pages.push(await launch(i, who[i]!));
   for (const p of pages) { await open(p); say(p.label, "เข้าเกม", await p.js("__upclass.scene.mapId")); if (field()) listen(field()); }
   const room = await until("ห้อง", field);
   listen(room);
-  const cal = calendarFor(services, ID === GUARDIAN_FIELD.type.typeId, false, ID === BOAR_FIELD.type.typeId) as any;
+  const cal = ID === DEW_FIELD.type.typeId ? dewdropFor(services) as any : calendarFor(services, ID === GUARDIAN_FIELD.type.typeId, false, ID === BOAR_FIELD.type.typeId) as any;
   const defeat = cal.defeat.bind(cal);
   cal.defeat = () => false; // ช่วงล่าปกติยังไม่มีบอส
   // เพื่อนร่วมภาพแบบไม่เปิดเบราว์เซอร์: ยืนข้างบอสให้จอแรกเห็นชุดและอาวุธ

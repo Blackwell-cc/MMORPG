@@ -459,6 +459,7 @@ export const TH = {
     unlock: "ปลดล็อก",
     lockTownOnly: "ล็อกได้ในเมืองเท่านั้น",
     lockPending: "กำลังส่ง…",
+    newTag: "ของใหม่",
     lockedTag: "ล็อกไว้",
     coins: "เหรียญ",
     qty: (n: string) => `${n} ชิ้น`,

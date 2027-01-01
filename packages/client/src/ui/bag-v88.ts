@@ -74,6 +74,7 @@ import { itemIcon } from "./item-icon.ts";
 import { BagGridDrag, topAt } from "./bag-drag.ts";
 import { DiscardBox } from "./discard-box.ts";
 import { upgradeMark } from "./upgrade-mark.ts";
+import { bagNews } from "../logic/bag-new.ts";
 import { boxOf, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, place, setWallet, skin, sprite, tabButton, walletPill } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -210,6 +211,9 @@ export class V88Windows {
   private actions: ShopActions | undefined;
   /** กองที่ขอล็อก/ปลดล็อกแล้วรอผล → ค่าที่ขอ */
   private readonly lockPending = new Map<string, boolean>();
+  /** (G7.178) ของใหม่ที่โผล่บนจอแล้วตั้งแต่เปิดกระเป๋ารอบนี้ */
+  private readonly shownNew = new Set<string>();
+  private newFrame = 0;
   /** กล่องรายละเอียดที่เปิดอยู่ (ชี้ช่องไหน) */
   private detail: { stackId: string; rect: Rect; bounds: { x: number; w: number }; at: PopupPlace; scrollTop: number; equippedSlot?: string; h: number; peek?: boolean; confirmStatReset?: boolean } | undefined;
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ตามที่เซิร์ฟเวอร์ยืนยัน */
@@ -365,6 +369,7 @@ export class V88Windows {
     const d = this.detail;
     if (d && (key === "character") === (d.equippedSlot !== undefined)) this.closeDetail();
     if (key === "bag") {
+      this.seeShown();
       this.discardBox.close();
       this.lockMode = false;
       this.hideCompare();
@@ -379,6 +384,7 @@ export class V88Windows {
 
   close(): void {
     if (!this.opened) return;
+    this.seeShown();
     this.closeDetail();
     this.closeSheet();
     this.discardBox.close();
@@ -990,6 +996,8 @@ export class V88Windows {
       },
       { passive: true },
     );
+    // (G7.178) คอมเลื่อนที่ตาราง มือถือเลื่อนทั้งหน้า (.tf-body): ฟังจากหน้าต่าง
+    p.addEventListener("scroll", () => this.queueShownNew(), { passive: true, capture: true });
     // (G7.159) หยิบของด้วยนิ้วอยู่: หน้าต่างไม่เลื่อนตาม · ต้องฟังไว้ก่อนนิ้วแตะ (Safari)
     grid.addEventListener("touchmove", (e) => { if (this.deps.dragging?.()) e.preventDefault(); }, { passive: false });
     return { wallet: pill, walletText, capacity, hint, search, arrangeBtn, lockBtn, cats, grid };
@@ -1273,6 +1281,7 @@ export class V88Windows {
   private pressSlot(slot: HTMLElement, e?: MouseEvent): void {
     const id = slot.dataset.stack;
     if (!id) return this.closeDetail();
+    this.seeItem(id);
     if (this.lockMode) return this.requestLock(id);
     // (G7.114) ดับเบิลคลิกอุปกรณ์ = สวม (คลิกแรกปักหมุดกล่องไปแล้ว)
     if (e && isDoubleClick(e)) return this.quickEquip(id);
@@ -1301,6 +1310,7 @@ export class V88Windows {
   private peekSlot(slot: HTMLElement): void {
     if (this.deps.dragging?.()) return;
     const id = slot.dataset.stack;
+    if (id && this.isShown("bag")) this.seeItem(id);
     if (!id || !this.isShown("bag") || this.lockMode) return;
     if (this.detail?.stackId === id && !this.detail.equippedSlot) return;
     this.openDetail(id, true);
@@ -1640,11 +1650,63 @@ export class V88Windows {
     const count = Math.max(this.maxSlots, used, ...[...shown.keys()].map((cell) => cell + 1));
     while (grid.childElementCount < count) this.makeSlot(grid);
     while (grid.childElementCount > count) grid.lastElementChild?.remove();
-    [...grid.children].forEach((node, i) => this.fillSlot(node as HTMLElement, shown.get(i)));
+    [...grid.children].forEach((node, i) => {
+      this.fillSlot(node as HTMLElement, shown.get(i));
+      this.paintNew(node as HTMLElement, shown.get(i));
+    });
+    this.queueShownNew();
     // (G7.129) ของในช่องที่กล่องเทียบชี้อยู่เปลี่ยนแล้ว (สวม ขาย เรียงใหม่): ปิดกล่อง
     if (this.compared && this.compared.slot.dataset.stack !== this.compared.stackId) this.hideCompare();
     grid.classList.toggle("lock-mode", this.lockMode);
     this.renderDetail();
+  }
+
+  // ---------- (G7.178) ป้าย NEW ของที่เพิ่งเข้ากระเป๋า ----------
+
+  private paintNew(slot: HTMLElement, line: BagLine | undefined): void {
+    const fresh = line !== undefined && bagNews.isNew(line);
+    const badge = slot.querySelector(".v88-new");
+    slot.classList.toggle("is-new", fresh);
+    if (!fresh) {
+      badge?.remove();
+      slot.removeAttribute("aria-description");
+    } else if (!badge) {
+      el("span", "v88-new", slot).textContent = TH.town.questNew;
+      slot.setAttribute("aria-description", TH.v88.newTag);
+    }
+  }
+
+  /** ชี้หรือกดดูของชิ้นนี้แล้ว: เอาป้ายออกเลย (ของซ้อนชนิดเดียวกันทุกกอง) */
+  private seeItem(stackId: string): void {
+    const line = this.bag.find((l) => l.stackId === stackId);
+    if (!line || !bagNews.see([line])) return;
+    for (const slot of this.ui.grid.querySelectorAll<HTMLElement>(".is-new")) this.paintNew(slot, this.bag.find((l) => l.stackId === slot.dataset.stack));
+  }
+
+  /** ของใหม่ที่โผล่บนจอตอนนี้ · จดหลังวาดเฟรมจริง (เลื่อนรายการหรือเปลี่ยนหมวดก็จดเพิ่ม) */
+  private queueShownNew(): void {
+    if (this.newFrame || !this.isShown("bag") || !this.ui.grid.querySelector(".is-new")) return;
+    this.newFrame = requestAnimationFrame(() => {
+      this.newFrame = 0;
+      this.noteShownNew();
+    });
+  }
+
+  /** ต้องไม่มีอะไรบังกลางช่อง: ใต้จอโหลดเกมเปิดแล้วปิดกระเป๋าเองเพื่ออุ่นเครื่อง (window-warm) ผู้เล่นยังไม่เห็น */
+  private noteShownNew(): void {
+    if (!this.isShown("bag")) return;
+    for (const slot of this.ui.grid.querySelectorAll<HTMLElement>(".is-new")) {
+      const r = slot.getBoundingClientRect();
+      if (r.height > 0 && slot.contains(topAt(r.left + r.width / 2, r.top + r.height / 2))) this.shownNew.add(slot.dataset.stack!);
+    }
+  }
+
+  /** ปิดกระเป๋า: ของใหม่ที่โผล่บนจอแล้วถือว่าเห็น · ที่อยู่หมวดอื่นหรือเลื่อนไม่ถึงยังเป็น NEW */
+  private seeShown(): void {
+    if (this.newFrame) cancelAnimationFrame(this.newFrame);
+    this.newFrame = 0;
+    bagNews.see(this.bag.filter((l) => this.shownNew.has(l.stackId)));
+    this.shownNew.clear();
   }
 
   private makeSlot(grid: HTMLElement): void {
@@ -1718,6 +1780,7 @@ export class V88Windows {
           itemTypeId: s.dataset.item,
           qty: s.querySelector(".v88-qty")?.textContent ?? "",
           locked: s.classList.contains("locked"),
+          fresh: s.classList.contains("is-new"),
           pending: s.classList.contains("pending"),
           open: s.classList.contains("open"),
           icon: ico?.dataset.icon,
@@ -1880,6 +1943,8 @@ export function ensureStyle(): void {
 .v88-slots.lock-mode .v88-slot[data-stack]{cursor:pointer;outline:2px dashed ${C.thin};outline-offset:-6px}
 .v88-qty{position:absolute;right:7px;bottom:3px;font:${T.emphasis} ${T.qty}px/1 ${font};color:${C.ink};text-shadow:0 0 3px ${C.card},0 0 3px ${C.card},0 0 2px ${C.card};pointer-events:none}
 .v88-slot>.v88-qty{right:auto;left:7px;bottom:auto;top:5px;z-index:3}
+.v88-new{position:absolute;right:-4px;top:-4px;z-index:5;box-sizing:border-box;padding:0 5px;height:20px;border:2px solid #5c1d10;border-radius:9px;background:linear-gradient(#f0773f,#bf3b1d);box-shadow:inset 0 0 0 1px #ffc58f,0 1px 2px #0006;color:#fff3cf;font:600 13px/16px Prompt,Tahoma,sans-serif;letter-spacing:.03em;text-shadow:0 1px 0 #5c1d10;pointer-events:none}
+.v88-slot.is-new>.gear-frame::before{top:16px;border-radius:6px 0 0 6px}
 .v88-slot[data-grade]>.v88-qty{color:#fff;text-shadow:0 0 3px #08101c,0 0 3px #08101c}
 .v88-pop{position:absolute;pointer-events:auto;isolation:isolate;z-index:2}
 .v88-pop.peek,.v88-pop.peek *{pointer-events:none}
