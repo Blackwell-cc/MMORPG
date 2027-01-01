@@ -13,7 +13,7 @@
 
 [ภาพรับเควส](evidence/20-goblins/01-offer.png) · [ภาพฝึกหุ่นสำเร็จ](evidence/20-goblins/02-dummy-confirmed.png) · [ภาพพร้อมส่ง](evidence/20-goblins/03-ready.png) · [ภาพส่งเสร็จ](evidence/20-goblins/04-completed.png) · [รายงานเวลา](evidence/20-goblins/report.json)
 
-สาขา codex/class-power-20 ส่งหัวหน้า Claude ตรวจรวมเพื่อเข้าคิวอัปเดตพร้อมทีมตามคำสั่งเจ้าของ ยังไม่ได้อัปเดตออนไลน์
+ตรวจรวมกับงานกระเป๋าและ AUTO ล่าสุดบน main b04609e44 ผ่าน 83/83 เทสต์ที่เกี่ยวข้อง, typecheck ทั้งสาม workspace, Vite bundle build (public ของเดิมอ่านอย่างเดียว, copyPublicDir:false) และกระดาน 1477 งาน · [PR #69](https://github.com/Blackwell-cc/MMORPG/pull/69) สาขา codex/class-power-20 ส่งหัวหน้า Claude ตรวจรวมเพื่อเข้าคิวอัปเดตพร้อมทีมตามคำสั่งเจ้าของ ยังไม่ได้อัปเดตออนไลน์
 
 ## G10.89 · หลักฐานของรุ่น 10 ตัวเดิม (ประวัติ)
 
