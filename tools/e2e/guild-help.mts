@@ -92,7 +92,7 @@ try {
   const pages = async (page: any, tag: string, touch: boolean, self: string) => {
     const dialog = await guildWindow(page, touch), tab = (name: string) => dialog.getByRole("button", { name, exact: true }).click();
     await tab("เควสกิลด์");
-    check(`${tag} the quest page says the rule`, /พร้อมกัน 3 ภารกิจ.*รับแล้ว \d\/3.*หัวหน้ากิลด์หรือ/.test(await dialog.locator(".gqv-rule").textContent()));
+    check(`${tag} the quest page says the rule`, /รับได้ 3 ใบ.*เลือกแล้ว \d\/3.*หัวหน้ากิลด์หรือ/.test(await dialog.locator(".gqv-rule").textContent()));
     await page.waitForTimeout(400);
     await page.screenshot({ path: join(out, `${tag}-quests.png`) });
     check(`${tag} quest page fits`, !(await cut(page, "dialog.gd-window")).length, await cut(page, "dialog.gd-window"));
