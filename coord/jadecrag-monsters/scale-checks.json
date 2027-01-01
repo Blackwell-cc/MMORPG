@@ -1,0 +1,146 @@
+{
+  "heroHeight": 125,
+  "heroWidth": 76,
+  "monsters": [
+    {
+      "name": "เศษศิลาเขี้ยวทมิฬ",
+      "ratio": 0.6,
+      "height": 75,
+      "width": 68,
+      "worldPosition": [
+        1228,
+        2490
+      ],
+      "warriorPosition": [
+        982,
+        2490
+      ],
+      "sourceBounds": {
+        "left": 55,
+        "top": 82,
+        "right": 337,
+        "bottom": 395,
+        "width": 283,
+        "height": 314,
+        "count": 38596
+      }
+    },
+    {
+      "name": "รากมารฉีกผา",
+      "ratio": 0.85,
+      "height": 106,
+      "width": 150,
+      "worldPosition": [
+        3058,
+        2770
+      ],
+      "warriorPosition": [
+        2812,
+        2770
+      ],
+      "sourceBounds": {
+        "left": 18,
+        "top": 39,
+        "right": 565,
+        "bottom": 424,
+        "width": 548,
+        "height": 386,
+        "count": 94671
+      }
+    },
+    {
+      "name": "เนตรผนึกบรรพกาล",
+      "ratio": 1,
+      "height": 125,
+      "width": 140,
+      "worldPosition": [
+        4738,
+        2250
+      ],
+      "warriorPosition": [
+        4492,
+        2250
+      ],
+      "sourceBounds": {
+        "left": 49,
+        "top": 11,
+        "right": 526,
+        "bottom": 436,
+        "width": 478,
+        "height": 426,
+        "count": 121820
+      }
+    },
+    {
+      "name": "อสูรวังวนหยก",
+      "ratio": 1.15,
+      "height": 144,
+      "width": 98,
+      "worldPosition": [
+        2048,
+        3650
+      ],
+      "warriorPosition": [
+        1802,
+        3650
+      ],
+      "sourceBounds": {
+        "left": 9,
+        "top": 7,
+        "right": 369,
+        "bottom": 537,
+        "width": 361,
+        "height": 531,
+        "count": 112526
+      }
+    },
+    {
+      "name": "เพชฌฆาตศิลาหยก",
+      "ratio": 1.45,
+      "height": 181,
+      "width": 184,
+      "worldPosition": [
+        7008,
+        2180
+      ],
+      "warriorPosition": [
+        6762,
+        2180
+      ],
+      "sourceBounds": {
+        "left": 1,
+        "top": 23,
+        "right": 519,
+        "bottom": 533,
+        "width": 519,
+        "height": 511,
+        "count": 177634
+      }
+    },
+    {
+      "name": "มฤตยูรอยแยกหยก",
+      "ratio": 1.55,
+      "height": 194,
+      "width": 221,
+      "worldPosition": [
+        6768,
+        1120
+      ],
+      "warriorPosition": [
+        6522,
+        1120
+      ],
+      "sourceBounds": {
+        "left": 5,
+        "top": 10,
+        "right": 607,
+        "bottom": 538,
+        "width": 603,
+        "height": 529,
+        "count": 175422
+      }
+    }
+  ],
+  "source": "Jadecrag tiles/props + V99g rig + approved concept V2",
+  "mode": "static offline scale review, no runtime spawn or collision changes"
+}
