@@ -157,6 +157,7 @@ npm run beta -- --no-build   เปิดจากหน้าเกมที่
 3. สร้าง ซ้อม และอัปเดตด้วยคำสั่ง `tools/beta-update.mjs` ชุดเดียวกับข้างบน · ดูข้อความของเกมที่เปิดอยู่ด้วย `journalctl --user -u 'upclass-beta-*' -f`
 4. เปิดเองหลังเครื่องรีสตาร์ต: วาง `tools/server/boot.mjs` ที่ `/srv/upclass/bin/` และ `upclass-boot.service` ที่ `~/.config/systemd/user/` แล้ว `systemctl --user enable upclass-boot`
 5. มีชื่อเว็บแล้ว: `bash setup-ubuntu.sh --web` แล้วทำ `/etc/caddy/Caddyfile` ตาม `tools/server/Caddyfile.example` · ตั้ง `UPCLASS_PUBLIC_ORIGIN` และ `UPCLASS_ACCOUNT_ORIGIN` เป็นชื่อเว็บ · `beta-update` จะตรวจผ่านชื่อนั้นเอง
+6. (G17.72) เปลี่ยนชื่อเว็บ: ใส่ทั้งสองชื่อใน Caddyfile · ตั้งสองค่าข้างบนเป็นชื่อใหม่ และ `UPCLASS_MOVED_FROM` เป็นที่อยู่เดิม ทำพร้อมการเปิดรุ่นใหม่ · คนที่กดลิงก์เดิมถูกพาไปชื่อใหม่โดยยังอยู่ในบัญชีเดิมและรหัสเชิญเดิม
 
 <a id="rented-release"></a>
 ### ออกรุ่นใหม่บนเครื่องเช่า (ตั้งแต่ 31 ธ.ค. 2026 02:29)

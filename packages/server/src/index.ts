@@ -19,6 +19,7 @@ import { huntingGround } from "./guild/guild-offers.ts";
 import { guardSaveOrExit, loadBetaConfigOrExit, startBetaRuntime } from "./beta/runtime.ts";
 import { betaServerSetup } from "./beta/setup.ts";
 import { FileGate, setFileGate } from "./beta/file-gate.ts";
+import { movedSiteFrom, setMovedSite } from "./beta/moved-site.ts";
 import { armCrashGuard } from "./beta/crash-guard.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "./server-switches.ts";
 import { setTrialClasses, trialClassesFromEnv } from "./trial-classes.ts";
@@ -75,6 +76,9 @@ const accountOrigin = switches.accountOrigin;
 const accounts = authOn ? new Accounts(saveFile) : undefined;
 // (G17.49) โหมดจริงที่มีบัญชี: สคริปต์ ภาพ และเสียงของเกมส่งให้คนที่เข้าสู่ระบบแล้วเท่านั้น
 if (accounts && beta.fileGate) setFileGate(new FileGate({ account: (token) => accounts.session(token)?.id }));
+// (G17.72) ลิงก์เดิมของเกมพาไปชื่อใหม่ (UPCLASS_MOVED_FROM)
+const moved = accounts ? movedSiteFrom(process.env, accountOrigin) : undefined;
+setMovedSite(moved);
 const baseOptions = betaOn ? betaServerSetup(beta) : {};
 const entry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.save) : undefined;
 // (G1.42–45) อีเมลและลืมรหัสผ่าน · ค่าผู้ส่งอยู่ในไฟล์ UPCLASS_MAIL_FILE (ไม่มี = ส่งเมลไม่ได้ ส่วนอื่นใช้ได้)
@@ -84,7 +88,7 @@ const codes = accounts ? startRedeemCodes(accounts) : undefined;
 const stopNewYearGifts = accounts && beta.production && !playtest ? startNewYearGifts(accounts.db) : () => {};
 // (G15.70) การตั้งค่าของผู้เล่นอยู่กับบัญชี
 const settings = accounts ? new PlayerSettings(accounts) : undefined;
-const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry, recovery, codes, settings) : baseOptions);
+const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry, recovery, codes, settings, moved) : baseOptions);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
 server.onShutdown(async () => {

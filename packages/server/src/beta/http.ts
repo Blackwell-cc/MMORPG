@@ -12,7 +12,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
 import { accountCookie } from "../auth/cookie.ts";
-import { fileGate, SIGN_IN_PAGE, type GateAnswer } from "./file-gate.ts";
+import { fileGate, PAGE_NAMES, SIGN_IN_PATH, type GateAnswer } from "./file-gate.ts";
+import { movedSite } from "./moved-site.ts";
 import { inviteGate } from "./invite.ts";
 import { saveStatus } from "./save-watch.ts";
 import { updateNotice } from "./update-notice.ts";
@@ -291,10 +292,15 @@ function windowsParam(query: string): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+function sendMoved(req: IncomingMessage, res: ServerResponse, html: string): void {
+  res.writeHead(200, { ...SAFE_HEADERS, "Content-Type": TYPES[".html"]!, "Cache-Control": "no-store", "Content-Length": Buffer.byteLength(html) });
+  res.end(req.method === "HEAD" ? undefined : html);
+}
+
 /** (G17.49) คำตอบของไฟล์ที่ไม่ส่งให้ · true = ตอบไปแล้ว */
 function refuseFile(res: ServerResponse, answer: GateAnswer, url: string): boolean {
   if (answer.kind === "sign-in") {
-    res.writeHead(302, { ...SAFE_HEADERS, Location: `/${SIGN_IN_PAGE}?next=${encodeURIComponent(url)}`, "Cache-Control": "no-store", "Content-Length": 0 });
+    res.writeHead(302, { ...SAFE_HEADERS, Location: `${SIGN_IN_PATH}?next=${encodeURIComponent(url)}`, "Cache-Control": "no-store", "Content-Length": 0 });
     res.end();
     return true;
   }
@@ -342,8 +348,11 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
         return;
       }
       if (dist && (method === "GET" || method === "HEAD")) {
-        const file = resolveStatic(dist, path);
+        const file = resolveStatic(dist, PAGE_NAMES.get(path) ?? path);
         if (file) {
+          // (G17.72) ลิงก์เดิมของเกม: หน้าทุกหน้าพาไปชื่อใหม่ · ไฟล์อื่นและห้องเกมยังตอบ แท็บที่เปิดค้างจึงรู้ว่ามีรุ่นใหม่
+          const moved = movedSite();
+          if (moved?.isOld(req.headers.host) && extname(file) === ".html") return sendMoved(req, res, moved.page());
           const gate = fileGate();
           const answer = gate?.check(dist, file, accountCookie(req), clientIp(req));
           if (answer && refuseFile(res, answer, req.url ?? "/")) return;

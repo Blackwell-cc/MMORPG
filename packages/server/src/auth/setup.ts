@@ -8,6 +8,7 @@ import {MAIL_OFF,type AccountRecovery} from "./recovery.ts";
 import {entryMapHint} from "./entry-hint.ts";
 import type {RedeemCodes} from "./redeem.ts";
 import type {PlayerSettings} from "./player-settings.ts";
+import type {MovedSite} from "../beta/moved-site.ts";
 import {SETTINGS_REQUEST_BYTES} from "@upclass/shared/player-settings.ts";
 import type {SeatGate} from "./seat-gate.ts";
 /** (G1.48) เหตุที่เข้าห้องไม่ได้ (รหัส 4214) จนกว่าจะตั้งชื่อใหม่ผ่าน /account-api/rename-character */
@@ -19,7 +20,7 @@ async function body(req:IncomingMessage,limit=4096){
  if(large)throw new AccountError(413,"คำขอยาวเกินไป");
  try{return JSON.parse(text||"{}")}catch{throw new AccountError(400,"คำขอไม่ถูกต้อง")}
 }
-export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry,recovery?:AccountRecovery,codes?:RedeemCodes,settings?:PlayerSettings):CreateServerOptions{
+export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:string,secure:boolean,entry?:CharacterEntry,recovery?:AccountRecovery,codes?:RedeemCodes,settings?:PlayerSettings,moved?:MovedSite):CreateServerOptions{
  const allowed=new URL(origin).origin;
  if(secure&&!allowed.startsWith("https://"))throw new Error("Account origin must use HTTPS in production");
  const rates=new Map<string,{count:number;until:number}>();
@@ -28,15 +29,17 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
   const path=(req.url??"").split("?")[0]!;
   if(!path.startsWith("/account-api/"))return next();
   const incoming=req.headers.origin;
-  if(incoming&&incoming!==allowed){send(res,403,{message:"ไม่อนุญาตคำขอจากเว็บไซต์นี้"});return}
-  res.setHeader("Access-Control-Allow-Origin",allowed);res.setHeader("Access-Control-Allow-Credentials","true");res.setHeader("Vary","Origin");
+  // (G17.72) แท็บที่เปิดค้างบนชื่อเดิมยังใช้บัญชีได้จนกว่าจะรีเฟรช
+  const old=!!moved&&incoming===moved.from&&moved.isOld(req.headers.host),own=incoming===allowed||old;
+  if(incoming&&!own){send(res,403,{message:"ไม่อนุญาตคำขอจากเว็บไซต์นี้"});return}
+  res.setHeader("Access-Control-Allow-Origin",old?moved!.from:allowed);res.setHeader("Access-Control-Allow-Credentials","true");res.setHeader("Vary","Origin");
   if(req.method==="OPTIONS"){res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Access-Control-Allow-Methods","GET,POST,OPTIONS");res.statusCode=204;res.end();return}
   void (async()=>{
    try{
     if(req.method==="GET"&&path==="/account-api/status"){
      const session=accounts.session(cookie(req));return send(res,200,{enabled:true,authenticated:!!session,username:session?.username,...(entry?{characterEntry:true}:{}),...(recovery?{recovery:recovery.view(session?.id)}:{}),...(codes?{codes:true}:{}),...(settings?{settings:true}:{})});
     }
-    if(req.method!=="POST"||incoming!==allowed||!req.headers["content-type"]?.startsWith("application/json"))throw new AccountError(403,"คำขอไม่ถูกต้อง");
+    if(req.method!=="POST"||!own||!req.headers["content-type"]?.startsWith("application/json"))throw new AccountError(403,"คำขอไม่ถูกต้อง");
     const now=Date.now();for(const [key,v]of rates)if(v.until<=now)rates.delete(key);
     const remote=req.socket.remoteAddress??"local";
     const forwarded=req.headers["cf-connecting-ip"];
@@ -49,6 +52,20 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     const leaving=new AbortController();res.on("close",()=>{if(!res.writableFinished)leaving.abort()});
     const turn={who:ip,signal:leaving.signal};
     const signIn=(token:string)=>res.setHeader("Set-Cookie",cookieName+"="+token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age="+SESSION_MAX_MS/1000+(secure?"; Secure":""));
+    // (G17.72) ขอใบผ่านทางบนชื่อเดิม แล้วแลกเป็นการเข้าสู่ระบบบนชื่อใหม่ · เข้าสู่ระบบบนชื่อใหม่อยู่แล้ว = ไม่สลับบัญชีให้
+    if(moved&&path==="/account-api/move"){
+     const mine=old?accounts.session(cookie(req)):undefined;
+     if(!mine)throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+     return send(res,200,{pass:moved.issue(mine.id)});
+    }
+    if(moved&&path==="/account-api/arrive"){
+     const here=accounts.session(cookie(req)),{pass}=await body(req),account=moved.take(pass);
+     if(here)return send(res,200,{username:here.username});
+     if(old||!account)throw new AccountError(401,"กรุณาเข้าสู่ระบบ");
+     const result=accounts.enter(account);
+     signIn(result.token);accounts.recognise(result.username,ip);
+     return send(res,200,{username:result.username});
+    }
     if(path==="/account-api/login"||path==="/account-api/register"){
      const input=await body(req);
      const result=path.endsWith("register")?await accounts.register(input.username,input.password,entry?[]:input.legacy,turn,codes?.signUp(input.friendCode,ip)):await accounts.login(input.username,input.password,turn);

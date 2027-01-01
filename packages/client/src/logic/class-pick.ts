@@ -5,12 +5,13 @@
 //   หน้าใส่รหัสเชิญอยู่ในหน้าเกมเอง (ไม่เปลี่ยนหน้า) อาชีพในลิงก์จึงอยู่ครบหลังใส่รหัส
 // เซิร์ฟเวอร์ปิดสวิตช์ หรือถามไม่ได้ = เข้าเกมเป็น Warrior เหมือนเบต้าเดิม (หน้าเลือกพากลับหน้าเกม)
 import type { BetaInfo } from "@upclass/shared/beta.ts";
+import { PAGES } from "./pages.ts";
 
 export type TrialJob = "warrior" | "mage" | "archer" | "assassin" | "cleric";
 
 /** ค่าในลิงก์ที่บอกว่าเลือกอาชีพแล้ว */
 export const CLASS_PARAMS = ["play", "mage", "archer", "assassin", "cleric"] as const;
-export const PICKER_PATH = "/characters.html";
+export const PICKER_PATH = PAGES.characters;
 /** ช่องตัวละครสำรองของหน้าเลือก (อาชีพละ 1 ช่อง · player-slot.ts เติม mage. / archer. ให้เอง) */
 export const PICKER_EXTRA_SLOT = "picker-extra";
 
