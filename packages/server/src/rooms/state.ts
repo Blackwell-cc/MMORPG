@@ -58,12 +58,14 @@ export const PlayerState = schema({
    * มีเฉพาะช่องที่สวม ถอดแล้วลบคีย์ · เซิร์ฟเวอร์ตั้งจากของที่บันทึกไว้เท่านั้น ดู ./gear.ts · ห้ามเปลี่ยนชื่อ (ทีมภาพใช้วาดชุดบนตัวละคร)
    */
   gear: t.map("string"),
+  fashion: t.string().default(""),
   forgeLevels: t.map("number"),
   mageTrial: t.boolean().default(false),
   /** (G5.110) ทุกคนต้องได้: เครื่องคนอื่นเลือกภาพฟันฉับ (ใบไม้) หรือดาบกวาดของ Warrior และแสงเปลี่ยนอาชีพจากช่องนี้ */
   novice: t.boolean().default(false),
   starterOutfit: t.boolean().default(false),
   archerTrial: t.boolean().default(false),
+    archerPath: t.string().default(""),
   appearance: t.string().default(""),
   stepUntil: t.number().default(0),
   stepRank: t.number().default(0),
@@ -88,6 +90,9 @@ export const PlayerState = schema({
   clericTrial: t.boolean().default(false),
   /** (G11.85) PlayerView.guild · ชื่อกิลด์ "" = ไม่มี · guild/guild-service.ts ตั้งตอนเข้าห้องและเมื่อกิลด์เปลี่ยน · ช่องใหม่ต่อท้ายเสมอ */
   guild: t.string().default(""),
+  /** (G3.18) PlayerView.rescueBy / rescueUntil · rooms/rescue-pull.ts ตั้ง */
+  rescueBy: t.string().default(""),
+  rescueUntil: t.number().default(0),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

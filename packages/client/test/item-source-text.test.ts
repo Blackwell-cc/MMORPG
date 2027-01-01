@@ -13,7 +13,7 @@ import { OAK_LOOT, OAK_NAME } from "@upclass/shared/data/oakheart.ts";
 // วันนี้ดาบนักเดินทางไม่มีทางได้ในเกม: ดรอปสไลม์ใบไม้อยู่ใน PROPOSED_GEAR_DROPS (ข้อเสนอ รอเจ้าของ) และชุด playtest เป็นของเครื่องทดสอบ
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS } from "@upclass/shared/data/items.ts";
+import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS, STARTER_SCROLLS } from "@upclass/shared/data/items.ts";
 import { SHOP_STOCK, buyPriceOf } from "@upclass/shared/data/shop.ts";
 import { WORKSHOP, WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
 import { TUTORIAL_COMPLETION_REWARD } from "@upclass/shared/data/tutorial.ts";
@@ -37,7 +37,7 @@ function expected(id: string): string[] {
   if ([...Object.values(CLASS_ARMS), ...Object.values(CLASS_KIT_HATS)].includes(id) || Object.values(CLASS_KITS).some((kit) => kit.some(([, piece]) => piece === id))) lines.push(T.classChange);
   for (const npc of Object.keys(SHOP_STOCK)) if (buyPriceOf(npc, id) !== undefined) lines.push(T.shop(npcLabel(npc as "smith")));
   if (WORKSHOP.find((r) => r.itemTypeId === id)) lines.push(T.workshop(npcLabel(WORKSHOP_NPC)));
-  if (STARTER_POTIONS.some(([potion]) => potion === id)) lines.push(T.starter);
+  if ([...STARTER_POTIONS, ...STARTER_SCROLLS].some(([potion]) => potion === id)) lines.push(T.starter);
   if (TUTORIAL_COMPLETION_REWARD.items.some((it) => it.itemTypeId === id)) lines.push(T.guildReport(npcInSentence("guild-clerk")));
   const quests = (MAIN_QUEST_DATA as readonly { title: string; reward?: { items?: readonly { itemTypeId: string }[] } }[])
     .filter((q) => q.reward?.items?.some((it) => it.itemTypeId === id)).map((q) => q.title);

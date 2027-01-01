@@ -1,3 +1,4 @@
+import { GuildRecruitment } from "./guild-recruitment.ts";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync, StatementSync } from "node:sqlite";
 import {
@@ -19,12 +20,16 @@ import {
   GUILD_LEVEL_GIFT,
   GUILD_INVITE_MS,
   GUILD_QUEST,
+  guildActiveCards,
   guildCapacity,
+  guildMayTake,
   guildPeriodEnd,
   guildPeriodOf,
   guildPeriodStart,
+  guildQuestExp,
   guildQuestGoal,
   guildRequiredExp,
+  type GuildHelp,
   type GuildIdentity,
   type GuildInvite,
   type GuildMember,
@@ -34,6 +39,7 @@ import {
   type GuildQuests,
   type GuildResult,
   type GuildRole,
+  type GuildSummary,
 } from "@upclass/shared/guild.ts";
 
 const ok = (): GuildResult => ({ ok: true });
@@ -54,6 +60,16 @@ const identity = (r: Row): GuildIdentity => ({
   memberName: str(r, "member_name"),
 });
 
+/** (G11.111) Everything a page shows of a guild. Add WHERE or ORDER BY; `summaryOf` reads the row. */
+const SUMMARY = `SELECT g.*,COALESCE(p.points,0) AS all_points,(SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id) AS members
+  FROM guilds g LEFT JOIN guild_points p ON p.guild_id=g.id`;
+const summaryOf = (r: Row): GuildSummary => ({
+  ...identity(r),
+  points: num(r, "all_points"),
+  members: num(r, "members"),
+  capacity: guildCapacity(num(r, "level")),
+});
+
 export class GuildLevelGiftFull extends Error {}
 
 interface LevelGiftGrant {
@@ -64,6 +80,7 @@ interface LevelGiftGrant {
 interface Membership {
   id: string;
   role: GuildRole;
+  joinedAt: number;
 }
 /** One dead monster, as the guild cards look at it. */
 export interface GuildKill {
@@ -78,6 +95,20 @@ export interface GuildKill {
   pack?: boolean;
   /** The hunter shares a party and the map with someone of the same guild. Asked only when a card needs it. */
   together?(): boolean;
+  /**
+   * (G11.106) The hunter's party members who share this monster's EXP, the hunter too. Asked only when it counted.
+   * Those of the hunter's guild get the same points as the hunter.
+   */
+  sharers?(): Iterable<{ id: string; level: number }>;
+}
+/** (G11.106) What one member added to the cards. Valid only for the membership that began at `joinedAt`. */
+interface Help {
+  joinedAt: number;
+  total: number;
+  /** Monday the week count belongs to. */
+  week: string;
+  weekCount: number;
+  unsaved: boolean;
 }
 /** A card the guild has taken. One per kind; it keeps its place until it is done and its period is over. */
 interface Taken extends GuildTarget {
@@ -94,8 +125,12 @@ interface Taken extends GuildTarget {
 /** The quests of one guild, kept in memory between writes. */
 interface Board {
   taken: Map<GuildQuestKind, Taken>;
+  /** (G11.111) All that was ever added to its cards, and when the last of it was. */
+  points: { total: number; reachedAt: number; unsaved: boolean };
   /** What today's (this week's) free cards ask for. */
   offers: Map<GuildQuestKind, { period: string; target?: GuildTarget }>;
+  /** By player id. */
+  help: Map<string, Help>;
   /** The latest kills counted, so none counts twice. */
   kills: Set<string>;
 }
@@ -115,6 +150,7 @@ const REMEMBERED = 5000;
  */
 export class GuildStore {
   #version = 0;
+  readonly recruitment: GuildRecruitment;
   readonly #statements = new Map<string, StatementSync>();
   readonly #memberships = new Map<string, Membership | null>();
   readonly #boards = new Map<string, Board>();
@@ -138,6 +174,7 @@ export class GuildStore {
       }
     };
     this.lazyTx = lazyTx;
+    this.recruitment = new GuildRecruitment(db, this.tx);
     // An older server knows nothing of guilds: a member deleted there has to leave here.
     const gone = this.sql(
       "SELECT m.player_id FROM guild_members m JOIN players p USING(player_id) WHERE p.player_key LIKE 'deleted.%'",
@@ -166,24 +203,28 @@ export class GuildStore {
     return found;
   }
   private readMembership(playerId: string): Membership | undefined {
-    const r = this.sql("SELECT guild_id,role FROM guild_members WHERE player_id=?")
+    const r = this.sql("SELECT guild_id,role,joined_at FROM guild_members WHERE player_id=?")
       .get(playerId);
-    return r && { id: str(r, "guild_id"), role: str(r, "role") as GuildRole };
+    return r && { id: str(r, "guild_id"), role: str(r, "role") as GuildRole, joinedAt: num(r, "joined_at") };
   }
   guild(id: string): GuildIdentity | undefined {
     const r = this.sql("SELECT * FROM guilds WHERE id=?").get(id);
     return r && identity(r);
   }
-  ranking(): GuildIdentity[] {
-    return this.sql(
-        "SELECT * FROM guilds ORDER BY total_exp DESC,name_key ASC LIMIT 20",
-      )
+  /** (G11.108 G11.111) Guild level first, then points, then who had that many first, then the name. The window keeps this order. */
+  ranking(): GuildSummary[] {
+    return this.sql(`${SUMMARY} ORDER BY g.level DESC,all_points DESC,COALESCE(p.reached_at,0),g.name_key LIMIT 20`)
       .all()
-      .map(identity);
+      .map(summaryOf);
+  }
+  /** One guild the way the ranking shows it. Points are as of the last write, a few seconds at most. */
+  summary(id: string): GuildSummary | undefined {
+    const r = this.sql(`${SUMMARY} WHERE g.id=?`).get(id);
+    return r && summaryOf(r);
   }
   members(id: string): GuildMember[] {
     return this.sql(
-        "SELECT m.player_id,m.role,p.name,p.level,p.updated_at FROM guild_members m JOIN players p USING(player_id) WHERE m.guild_id=? ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'officer' THEN 1 ELSE 2 END,m.joined_at,p.name",
+        "SELECT m.player_id,m.role,m.joined_at,p.name,p.level,p.updated_at FROM guild_members m JOIN players p USING(player_id) WHERE m.guild_id=? ORDER BY CASE m.role WHEN 'leader' THEN 0 WHEN 'officer' THEN 1 ELSE 2 END,m.joined_at,p.name",
       )
       .all(id)
       .map((r) => ({
@@ -192,6 +233,7 @@ export class GuildStore {
         level: num(r, "level"),
         role: str(r, "role") as GuildRole,
         lastSeenAt: num(r, "updated_at"),
+        joinedAt: num(r, "joined_at"),
         online: false,
       }));
   }
@@ -238,7 +280,7 @@ export class GuildStore {
         const goal = guildQuestGoal(kind, guild.level);
         cards.push({
           id: [start, kind, offer.target.typeId ?? offer.target.mapId ?? "any", goal].join(":"),
-          period, kind, count: 0, goal, exp: GUILD_QUEST.exp[period],
+          period, kind, count: 0, goal, exp: guildQuestExp(kind, guild.level),
           state: "offered",
           ...offer.target,
         });
@@ -248,6 +290,31 @@ export class GuildStore {
       dailyEndsAt: guildPeriodEnd("daily", now),
       ...(this.periods.includes("weekly") && { weeklyEndsAt: guildPeriodEnd("weekly", now) }),
     };
+  }
+  /** (G11.106) Points of the members who have any. */
+  help(id: string, now: number): GuildHelp {
+    const out: GuildHelp = {},
+      week = guildPeriodStart("weekly", now);
+    for (const [playerId, h] of this.board(id).help) {
+      const m = this.membership(playerId);
+      if (h.total > 0 && m?.id === id && m.joinedAt === h.joinedAt)
+        out[playerId] = [h.total, h.week === week ? h.weekCount : 0];
+    }
+    return out;
+  }
+  private addHelp(guildId: string, help: Board["help"], playerId: string, points: number, week: string): void {
+    const m = this.membership(playerId);
+    if (m?.id !== guildId) return;
+    let h = help.get(playerId);
+    if (h?.joinedAt !== m.joinedAt)
+      help.set(playerId, (h = { joinedAt: m.joinedAt, total: 0, week, weekCount: 0, unsaved: false }));
+    if (h.week !== week) {
+      h.week = week;
+      h.weekCount = 0;
+    }
+    h.total += points;
+    h.weekCount += points;
+    h.unsaved = true;
   }
   /** Middle level of the members seen in the last week (of all of them when nobody was). */
   private middleLevel(id: string, now: number): number {
@@ -259,7 +326,14 @@ export class GuildStore {
   private board(id: string): Board {
     let board = this.#boards.get(id);
     if (board) return board;
-    board = { taken: new Map(), offers: new Map(), kills: new Set() };
+    const had = this.sql("SELECT points,reached_at FROM guild_points WHERE guild_id=?").get(id);
+    board = {
+      taken: new Map(),
+      points: { total: had ? num(had, "points") : 0, reachedAt: had ? num(had, "reached_at") : 0, unsaved: false },
+      offers: new Map(),
+      help: new Map(),
+      kills: new Set(),
+    };
     for (const r of this.sql("SELECT * FROM guild_cards WHERE guild_id=?").all(id)) {
       const kind = str(r, "kind") as GuildQuestKind,
         card: Taken = {
@@ -276,16 +350,33 @@ export class GuildStore {
         };
       if (this.periods.includes(guildPeriodOf(kind)) && (card.doneIn || guildTargetOpen(kind, card, this.ground))) board.taken.set(kind, card);
     }
+    for (const r of this.sql(
+      "SELECT h.* FROM guild_help h JOIN guild_members m USING(player_id,guild_id,joined_at) WHERE h.guild_id=?",
+    ).all(id))
+      board.help.set(str(r, "player_id"), {
+        joinedAt: num(r, "joined_at"),
+        total: num(r, "total"),
+        week: str(r, "week"),
+        weekCount: num(r, "week_count"),
+        unsaved: false,
+      });
     this.#boards.set(id, board);
     return board;
   }
-  /** Any member takes a card for the whole guild; from then on everyone's kills count. */
+  /**
+   * The leader or an officer takes a card for the whole guild; from then on everyone's kills count.
+   * (G11.107) At most GUILD_QUEST.activeMax unfinished ones. One call runs to its end before the next, so two
+   * officers pressing together cannot pass it. A guild that holds more from before keeps them all.
+   */
   takeCard(playerId: string, cardId: unknown, now: number): GuildResult & { card?: GuildQuestCard } {
     const m = this.membership(playerId);
     if (!m) return fail("no-guild");
-    const card = this.quests(m.id, now)?.cards.find((c) => c.id === cardId);
+    if (!guildMayTake(m.role)) return fail("no-permission");
+    const cards = this.quests(m.id, now)?.cards ?? [],
+      card = cards.find((c) => c.id === cardId);
     if (!card) return fail("card-gone");
     if (card.state !== "offered") return fail("card-taken");
+    if (guildActiveCards(cards) >= GUILD_QUEST.activeMax) return fail("quest-limit");
     const by = this.members(m.id).find((x) => x.playerId === playerId)?.name ?? "";
     this.tx(() =>
       this.sql(
@@ -306,7 +397,7 @@ export class GuildStore {
   dropCard(playerId: string, cardId: unknown): GuildResult {
     const m = this.membership(playerId);
     if (!m) return fail("no-guild");
-    if (m.role === "member") return fail("no-permission");
+    if (!guildMayTake(m.role)) return fail("no-permission");
     const taken = this.board(m.id).taken,
       card = [...taken.values()].find((c) => c.id === cardId);
     if (!card || card.count >= card.goal) return fail("card-gone");
@@ -353,10 +444,12 @@ export class GuildStore {
           guildPeriodStart("daily", now),
           OLD_DAILY_GOAL,
         );
+      this.sql("INSERT INTO guild_points(guild_id,points,reached_at) VALUES(?,0,?)").run(id, now);
       this.sql("INSERT INTO guild_members VALUES(?,?,?,?)")
         .run(playerId, id, "leader", now);
       this.sql("DELETE FROM guild_invites WHERE player_id=?")
         .run(playerId);
+      this.recruitment.removePlayer(playerId);
       return ok();
     });
   }
@@ -404,6 +497,7 @@ export class GuildStore {
         .run(playerId, guildId, "member", now);
       this.sql("DELETE FROM guild_invites WHERE player_id=?")
         .run(playerId);
+      this.recruitment.removePlayer(playerId);
       return ok();
     });
   }
@@ -508,7 +602,9 @@ export class GuildStore {
     this.forget();
     this.sql("DELETE FROM guild_invites WHERE player_id=? OR from_id=?")
       .run(playerId, playerId);
+    this.recruitment.removePlayer(playerId);
     if (!m) return;
+    this.sql("DELETE FROM guild_help WHERE player_id=?").run(playerId);
     this.sql("DELETE FROM guild_members WHERE player_id=?")
       .run(playerId);
     if (m.role !== "leader") return;
@@ -527,35 +623,45 @@ export class GuildStore {
     if (!m || levelGapPct(kill.hunterLevel, kill.level) <= 0) return false;
     const board = this.board(m.id);
     if (board.kills.has(kill.id)) return false;
-    let counted = false,
+    let counted = 0,
       finished = false;
     for (const card of board.taken.values()) {
       if (card.count >= card.goal) continue;
       const n = worth(card, kill);
       if (!n) continue;
-      card.count = Math.min(card.goal, card.count + n);
-      card.unsaved = counted = true;
+      const before = card.count;
+      card.count = Math.min(card.goal, before + n);
+      counted += card.count - before;
+      card.unsaved = true;
       finished ||= card.count >= card.goal;
     }
     if (!counted) return false;
     board.kills.add(kill.id);
     if (board.kills.size > KILLS_REMEMBERED) board.kills.delete(board.kills.values().next().value!);
+    board.points = { total: board.points.total + counted, reachedAt: now, unsaved: true };
+    // Too far in level from the monster = no EXP, so no points, the same as for the hunter.
+    const helpers = new Set([playerId]);
+    for (const p of kill.sharers?.() ?? []) if (levelGapPct(p.level, kill.level) > 0) helpers.add(p.id);
+    const week = guildPeriodStart("weekly", now);
+    for (const id of helpers) this.addHelp(m.id, board.help, id, counted, week);
     if (finished) this.save(m.id, board, now);
     return true;
   }
   /** Writes what was counted since the last call, all guilds together. */
   flush(now = Date.now()): void {
-    const waiting = [...this.#boards].filter(([, b]) => [...b.taken.values()].some((c) => c.unsaved)),
+    const parts = (b: Board) => [...b.taken.values(), ...b.help.values(), b.points],
+      waiting = [...this.#boards].filter(([, b]) => parts(b).some((x) => x.unsaved)),
       over = ([, b]: [string, Board]) => [...b.taken.values()].some((c) => c.unsaved && c.count >= c.goal);
     // Only a reward that could not be written when its card was finished is still waiting here.
     for (const [id, board] of waiting.filter(over)) this.save(id, board, now);
     const counts = waiting.filter((w) => !over(w));
     if (counts.length) this.lazyTx(() => counts.forEach(([id, board]) => this.write(id, board, now)));
-    for (const [, board] of counts) for (const card of board.taken.values()) card.unsaved = false;
+    for (const [, board] of counts) for (const x of parts(board)) x.unsaved = false;
   }
   /** A finished card and its reward, at once and in one piece. */
   private save(id: string, board: Board, now: number): void {
     this.tx(() => this.write(id, board, now));
+    for (const x of [...board.help.values(), board.points]) x.unsaved = false;
     for (const card of board.taken.values()) {
       card.unsaved = false;
       if (card.count >= card.goal) card.doneIn ??= guildPeriodStart(guildPeriodOf(card.kind), now);
@@ -563,6 +669,19 @@ export class GuildStore {
   }
   /** Inside a transaction. A card is paid only while the file says it is unfinished, so never twice. */
   private write(id: string, board: Board, now: number): void {
+    for (const [playerId, h] of board.help) {
+      if (!h.unsaved) continue;
+      // From the member's row: someone who left meanwhile (or left and came back) has nothing written.
+      this.sql(
+        `INSERT INTO guild_help(player_id,guild_id,joined_at,total,week,week_count)
+         SELECT player_id,guild_id,joined_at,?,?,? FROM guild_members WHERE player_id=? AND guild_id=? AND joined_at=?
+         ON CONFLICT(player_id) DO UPDATE SET guild_id=excluded.guild_id,joined_at=excluded.joined_at,
+           total=excluded.total,week=excluded.week,week_count=excluded.week_count`,
+      ).run(h.total, h.week, h.weekCount, playerId, id, h.joinedAt);
+    }
+    // The whole total, in the same piece as the counts it came from: written twice or after a crash it is still right.
+    if (board.points.unsaved)
+      this.sql("UPDATE guild_points SET points=?,reached_at=? WHERE guild_id=?").run(board.points.total, board.points.reachedAt, id);
     let won = 0;
     for (const card of board.taken.values()) {
       if (!card.unsaved) continue;

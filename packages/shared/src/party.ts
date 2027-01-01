@@ -23,6 +23,43 @@ export interface PartyAskMessage {
   requestId: string;
   targetId?: string;
   targetName?: string;
+  /** (G11.116) เลือกจากรายชื่อปาร์ตี้ที่เปิดรับ (แทน targetId/targetName) */
+  partyId?: string;
+}
+
+/** (G11.116) closed = ไม่อยู่ในรายชื่อ · ask = หัวหน้าต้องกดรับ · open = เข้าได้เลย */
+export type PartyListing = "closed" | "ask" | "open";
+
+export const isPartyListing = (v: unknown): v is PartyListing => v === "closed" || v === "ask" || v === "open";
+
+/** (G11.116) C2S.partyListing · หัวหน้าเท่านั้น · เปลี่ยนหัวหน้าแล้วกลับเป็น closed */
+export interface PartyListingMessage {
+  requestId: string;
+  listing: PartyListing;
+}
+
+/** (G11.116) หนึ่งแถวในรายชื่อปาร์ตี้ที่เปิดรับ */
+export interface PartyListRow {
+  partyId: string;
+  leaderName: string;
+  leaderLevel: number;
+  leaderAvatar?: string;
+  /** แมพของหัวหน้า ว่าง = ไม่รู้ */
+  mapId: string;
+  size: number;
+  max: number;
+  minLevel: number;
+  maxLevel: number;
+  exp: PartyExpMode;
+  loot: PartyLootMode;
+  listing: "ask" | "open";
+  /** เราขอไว้แล้ว รอหัวหน้ากดรับ */
+  asked?: true;
+}
+
+/** S2C.partyList */
+export interface PartyListEvent {
+  parties: PartyListRow[];
 }
 
 /**
@@ -61,7 +98,7 @@ export interface PartyRulesMessage {
   rulesVersion: number;
 }
 
-export type PartyAction = "create" | "invite" | "ask" | "answer" | "leave" | "kick" | "lead" | "follow" | "rules";
+export type PartyAction = "create" | "invite" | "ask" | "answer" | "leave" | "kick" | "lead" | "follow" | "rules" | "listing";
 
 export type PartyFailReason =
   | "bad-request"
@@ -79,6 +116,8 @@ export type PartyFailReason =
   | "target-no-party"
   | "already-asked"
   | "asks-full"
+  /** (G11.116) ปาร์ตี้ในรายชื่อปิดรับหรือไม่มีแล้ว */
+  | "not-listed"
   | "already-invited"
   | "invite-gone"
   | "invite-expired"
@@ -91,6 +130,8 @@ export interface PartyResult {
   action: PartyAction;
   ok: boolean;
   reason?: PartyFailReason;
+  /** "ask" ที่ได้เข้าปาร์ตี้ทันที ไม่ต้องรอหัวหน้ากดรับ */
+  joined?: true;
 }
 
 export interface PartyRulesView {
@@ -115,6 +156,8 @@ export interface PartyMemberView {
   /** แมพล่าสุดที่เห็น ว่าง = ไม่รู้ */
   mapId: string;
   online: boolean;
+  /** (G11.115) ออฟไลน์นานกว่า PARTY.offlineYieldMs: กรอบบนจอไม่แสดง และที่นั่งนี้คนใหม่รับได้ · ไม่ใช่ = ไม่ส่ง */
+  longOffline?: true;
   /** ล้มอยู่ (HP 0) */
   down: boolean;
   /**
@@ -139,6 +182,8 @@ export interface PartyView {
   leaderId: string;
   max: number;
   rules: PartyRulesView;
+  /** (G11.116) เซิร์ฟเวอร์รุ่นเก่าไม่ส่ง */
+  listing?: PartyListing;
   members: PartyMemberView[];
   /** คำเชิญที่ยังรอตอบ (ชื่อผู้ถูกชวน) */
   pending: { inviteId: string; name: string; expiresAt: number }[];

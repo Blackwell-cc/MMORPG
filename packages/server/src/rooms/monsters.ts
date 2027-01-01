@@ -399,8 +399,11 @@ export class MonsterBrain {
   private mageChillUntil = 0;
   private lanceChillUntil = 0;
   lanceChill(until:number) { this.lanceChillUntil=Math.max(this.lanceChillUntil,until); }
+  private vineUntil=0;
+  private vinePct=0;
+  vineSlow(until:number,pct:number){this.vineUntil=until;this.vinePct=pct}
   private frostSpeed(now:number) {
-    return now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1;
+    return Math.min(now<this.vineUntil ? 1-this.vinePct/100 : 1,now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1);
   }
   mageChill(until:number) { this.mageChillUntil = Math.max(this.mageChillUntil,until); }
 
@@ -578,7 +581,7 @@ export class MonsterBrain {
         this.home = spot;
         this.spawnSeq += 1;
         this.shellUsed=false;
-        this.mageChillUntil = this.lanceChillUntil = 0;
+        this.vineUntil = this.mageChillUntil = this.lanceChillUntil = 0;
         this.reset(host);
       }
       return;

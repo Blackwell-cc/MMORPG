@@ -2,6 +2,8 @@ import { storyNext, storyOffer, type TalkAction } from "../logic/quest-offer.ts"
 import { GO_ON, QUEST_WAIT_MS } from "../logic/quest-key.ts";
 import type { NextGoal } from "../logic/next-goal.ts";
 import { storyAbout, storyObjectiveKind, storyParts } from "../logic/quest-box.ts";
+import { surveyOf, surveyStopText, surveyWords } from "../logic/survey.ts";
+import { SURVEY_MS, type SurveyStarted } from "@upclass/shared/data/survey.ts";
 import type { QuestGuide, QuestLine } from "../view/renderer.ts";
 import type { MainQuestAction, MainQuestPoint, MainQuestResult, MainQuestView } from "@upclass/shared/data/main-quests.ts";
 /** (G10.79) หน้าสั้นหลังเซิร์ฟเวอร์รับขั้นที่กดแล้ว และขั้นต่อไปอยู่ที่อื่น: ปุ่มเดียว "ไปต่อ" */
@@ -25,6 +27,12 @@ export interface MainQuestHost {
  nextGoal?():NextGoal|undefined;
  /** (G10.62) เปิดหน้าตัวละคร (ปุ่มเลือกอาชีพอยู่ในหน้านั้น) */
  openCharacter?():void;
+ /** (G10.87) หยุดเดินก่อนเริ่มสำรวจ ไม่งั้นเซิร์ฟเวอร์เห็นว่ายังเดินอยู่ */
+ halt?():void;
+ /** (G10.87) บทของขั้นนี้เป็นข้อความเหนือหัวเราระหว่างสำรวจ */
+ say?(text:string):void;
+ /** (G10.87) แจ้งว่าสำรวจเสร็จและต้องทำอะไรต่อ (ไม่เปิดหน้าคุยกลางฝูงมอน) */
+ good?(text:string):void;
 }
 /** Presents server snapshots. Navigation and dialogue never advance objectives. */
 export class MainQuestControl {
@@ -40,6 +48,9 @@ export class MainQuestControl {
  private goOn=false;
  private passed?:MainQuestAction["action"];
  private forgeNotified=false;
+ /** (G10.87) กำลังสำรวจ: until มาเมื่อเซิร์ฟเวอร์เริ่มจับเวลา */
+ private survey?:{requestId:string;until?:number};
+ private surveyed=false;
  constructor(private host:MainQuestHost){}
  receive(view:MainQuestView):void {
   if(!this.forgeNotified&&view.routes?.some(r=>r.questId==="smith-first-forge"&&r.status==="available")){
@@ -48,6 +59,9 @@ export class MainQuestControl {
   const p=this.pending;
   if(p&&((p.action==="track"&&view.lane===this.pendingLane)||view.questId!==p.questId||(p.action==="accept"&&view.status!=="available")||(p.action==="submit"&&view.status==="complete")||(p.action==="interact"&&(view.objective?.key!==this.pendingObjective||view.status==="ready"))))this.pending=undefined;
   this.view=view;this.stale=false;
+  if(!this.pending)delete this.survey;
+  // (G10.87) สำรวจเสร็จกลางแมพ: บอกขั้นต่อไปเป็นข้อความ กด E หรือปุ่มนำทางไปต่อได้เลย
+  if(this.goOn&&this.surveyed){this.goOn=this.surveyed=false;const t="สำรวจเสร็จแล้ว · ต่อไป: "+storyNext(view);if(this.host.good)this.host.good(t);else this.host.notice(t);return;}
   if(this.goOn){this.goOn=false;if(this.ready)this.press();else this.showNext();}
  }
  /** (G10.79) ขั้นต่อไปอยู่ที่อื่น: บอกว่าต้องทำอะไร กด E (หรือปุ่ม) = นำทางไปทันที */
@@ -58,8 +72,11 @@ export class MainQuestControl {
  }
  result(result:MainQuestResult):void {
   if(result.requestId!==this.pending?.requestId)return;
-  const action=this.pending;
+  const action=this.pending,survey=this.survey?.requestId===result.requestId;
   this.pending=undefined;
+  delete this.survey;this.surveyed=survey&&result.ok;
+  const stopped=survey&&!result.ok&&surveyStopText(result.reason);
+  if(stopped){this.stale=this.goOn=false;this.host.say?.("");this.host.notice(stopped);return;}
   if(action.action==="track"){this.stale=false;this.goOn=false;this.host.notice(result.ok?"เปลี่ยนเส้นทางติดตามแล้ว ใช้ปุ่มนำทางเพื่อไปต่อได้เลย":"ยังเลือกเส้นทางนี้ไม่ได้ ตรวจเลเวลและเควสก่อนหน้าอีกครั้ง");return;}
   // ส่งเควสแล้วมีคำขอบคุณ: หน้านั้นพาไปเควสถัดไปเอง (follow)
   this.stale=result.ok;
@@ -81,7 +98,28 @@ export class MainQuestControl {
   this.host.stopNavigation?.();
   if(this.host.send(message)){this.pending=message;this.pendingLane=route.lane;this.pendingAt=Date.now();}
  }
- reconnect():void { if(this.pending)this.host.send(this.pending); }
+ reconnect():void {
+  // (G10.87) หลุดหรือย้ายห้อง = เซิร์ฟเวอร์เลิกจับเวลาแล้ว: ไม่เริ่มสำรวจใหม่เอง
+  if(this.survey){delete this.survey;this.pending=undefined;return;}
+  if(this.pending)this.host.send(this.pending);
+ }
+ /** (G10.87) จุดสำรวจบนแมพนี้ที่เควสชี้มา */
+ get surveyPoint():MainQuestPoint|undefined { const p=surveyOf(this.view);return p?.mapId===this.host.mapId()&&!this.stale?p:undefined; }
+ /** (G10.87) ยืนในระยะแล้ว กดสำรวจได้ */
+ get surveyReady():boolean { return this.ready&&!!this.surveyPoint; }
+ /** (G10.87) เวลาที่จะครบ (นาฬิกาเซิร์ฟเวอร์) · ยังไม่ได้คำตอบ = undefined */
+ get surveyUntil():number|undefined { return this.surveying?this.survey?.until:undefined; }
+ /** (G10.87) กดแล้วยังไม่จบ: ไม่เดิน ไม่ตี · คำตอบหายเกินเวลา = เลิกรอ */
+ get surveying():boolean {
+  if(!this.survey)return false;
+  if(Date.now()-this.pendingAt<QUEST_WAIT_MS+(this.survey.until===undefined?0:SURVEY_MS))return true;
+  delete this.survey;this.pending=undefined;return false;
+ }
+ surveyStarted(msg:SurveyStarted):void {
+  if(!this.survey||this.survey.requestId!==msg.requestId)return;
+  this.survey.until=msg.until;
+  if(this.view)this.host.say?.(surveyWords(this.view));
+ }
  get point():MainQuestPoint|undefined {
   const v=this.view;if(!v||v.status==="locked")return;
   if(v.status==="complete")return this.next?.target;
@@ -99,7 +137,7 @@ export class MainQuestControl {
  /** (G10.70) ปุ่ม E ของหน้าคุยที่ข้อความหมดแล้ว แต่เควสยังทำต่อได้ตรงนี้ */
  follow():TalkAction|undefined {
   if(!this.ready)return;
-  return {label:this.view!.canAccept?"เควสต่อไป":"คุยเรื่องเควส",onPress:()=>this.press()};
+  return {label:this.view!.canAccept?"เควสต่อไป":this.surveyPoint?"สำรวจ":"คุยเรื่องเควส",onPress:()=>this.press()};
  }
  /** (G10.79) ปุ่ม E "ไปต่อ" = นำทางไปจุดของขั้นถัดไป · ยืนตรงจุดแล้วหรือยังรอคำตอบ = ไม่มี */
  onward():TalkAction|undefined {
@@ -107,7 +145,7 @@ export class MainQuestControl {
   return {label:GO_ON,onPress:()=>this.press()};
  }
  /** รอคำตอบและเควสชุดใหม่ของขั้นที่เพิ่งกด: กด E ซ้ำระหว่างนี้ไม่เปิดหน้าเดิมอีก (เกิน 3 วินาทีเปิดดูได้) */
- get waiting():boolean { return (!!this.pending||this.stale)&&Date.now()-this.pendingAt<QUEST_WAIT_MS; }
+ get waiting():boolean { return this.surveying||(!!this.pending||this.stale)&&Date.now()-this.pendingAt<QUEST_WAIT_MS; }
  /** (G10.62) จบตอนสุดท้ายแล้ว (ไม่มีเควสหลักถัดไปให้รับ) = เป้าถัดไปตามเลเวลและอาชีพ */
  private get next():NextGoal|undefined { return this.view?.status==="complete"&&(!this.view.category||this.view.category==="main")?this.host.nextGoal?.():undefined; }
  get line(){
@@ -123,13 +161,13 @@ export class MainQuestControl {
   if(parts.length)line.parts=parts;
   return line;
  }
- /** (G10.67) ป้ายปุ่มเมื่อถึงจุดหมาย: รับ/ส่ง/คุยกับคน = "คุย" · ตรวจของ = "ตรวจ" · จุดล่า = ไม่มีปุ่ม (ล่าเอง) */
+ /** (G10.67) ป้ายปุ่มเมื่อถึงจุดหมาย: รับ/ส่ง/คุยกับคน = "คุย" · ตรวจเอกสารในเมือง = "ตรวจ" · จุดสำรวจ = "สำรวจ" · จุดล่า = ไม่มีปุ่ม (ล่าเอง) */
  private get nearLabel():string|undefined{
   const v=this.view;if(!v)return;
   if(v.canAccept||v.canSubmit)return "คุย";
   if(v.questId==="smith-first-forge"&&v.objective?.key==="forge-first"&&!v.forgePreparation?.reviewExisting)return "เปิดร้าน";
   const kind=v.objective&&storyObjectiveKind(v.questId,v.objective.key);
-  return kind==="interaction-confirm"?"คุย":kind==="inspect-confirm"?"ตรวจ":undefined;
+  return kind==="interaction-confirm"?"คุย":kind==="inspect-confirm"?(this.surveying?"กำลังสำรวจ":surveyOf(v)?"สำรวจ":"ตรวจ"):undefined;
  }
  get guide():QuestGuide|undefined{
   const next=this.next;
@@ -149,6 +187,13 @@ export class MainQuestControl {
    this.host.openShop?.("smith");return;
   }
   const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.key!=="hunt"?"interact":undefined;
+  // (G10.87) จุดสำรวจ: กดครั้งเดียวเริ่มเลย ไม่เปิดหน้าคุย
+  if(action==="interact"&&surveyOf(v)){
+   this.host.halt?.();
+   this.confirm("interact",v.questId,v.objective?.key);
+   if(this.pending)this.survey={requestId:this.pending.requestId};
+   return;
+  }
   const text=v.dialogue.map(l=>l.speaker+" — "+l.text);
   let button: TalkAction | undefined;
   if(action==="accept"){

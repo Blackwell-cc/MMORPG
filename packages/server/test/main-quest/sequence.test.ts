@@ -17,7 +17,7 @@ async function finishObjectives(s:any,id:string){
  const o=v.objective;
  if(o.key==="hunt"){const def:any=MAIN_QUEST_DATA.find(q=>q.id===v.questId)!.objectives[0]!;
  for(let n=0;n<o.goal;n++)await s.mainQuest.kill(id,{key:v.questId+"-"+n,typeId:def.target.typeId,level:def.target.minLevel,mapId:"meadow-01"});
- }else assert.equal((await s.mainQuest.act(id,{...request(v.questId,"interact"),objectiveKey:o.key},o.target.mapId,o.target)).ok,true);
+ }else assert.equal((await s.mainQuest.act(id,{...request(v.questId,"interact"),objectiveKey:o.key},o.target.mapId,o.target,true)).ok,true);
  }
 }
 test("episodes 2–6 persist ordered objectives, reject wrong credit and pay once across restart/two players",async t=>{
@@ -50,11 +50,11 @@ test("episodes 2–6 persist ordered objectives, reject wrong credit and pay onc
  assert.deepEqual(await s.save.getInventory(id),after);
  }
  assert.equal((await s.mainQuest!.view(id)).status,"complete");
- const progress=await s.tutorial.progress(id);assert.equal(progress.level,10);assert.equal(progress.exp,890); // (G4.31) 7280 Base EXP without simulated kill rewards: 6390 to Lv 10, 890 left
+ const progress=await s.tutorial.progress(id);assert.equal(progress.level,8);assert.equal(progress.exp,160); // (G10.86) 3750 Base EXP without simulated kill rewards: 3590 to Lv 8, 160 left · the hunting between the chapters gives the rest of Lv 10
  const qty=(type:string)=>(s.save.getInventory(id)).then(b=>b.filter(x=>x.itemTypeId===type).reduce((n,x)=>n+x.qty,0));
  assert.equal(await qty(ITEM.coin),120);
 
- assert.equal(await qty("potion.hp-s"),10);assert.equal(progress.jobLevel,10);assert.equal(progress.jobExp,0); // (G4.31) 3640 Job EXP: 3270 to Job 10, the highest
+ assert.equal(await qty("potion.hp-s"),10);assert.deepEqual([progress.jobLevel,progress.jobExp],[8,15]); // (G10.86) 1875 Job EXP: 1860 to Job 8, 15 left
  assert.equal((await s.mainQuest!.view(other)).status,"locked");
 });
 test("quest Job EXP of a class character counts on the class Job table (G4.27)",async t=>{
@@ -67,8 +67,8 @@ test("quest Job EXP of a class character counts on the class Job table (G4.27)",
  assert.equal((await s.mainQuest!.act(id,request(q.id,"submit"),v.npc.mapId,v.npc)).ok,true);
  }
  const g=await s.save.loadGrowth(id);
- // (G4.31) 3640 Job EXP in all: the class needs 175+310+485+625+800+970 for Job 7. The trainee table would give Job 10.
- assert.deepEqual([g.jobId,g.jobLevel,g.jobExp],["warrior",7,275]);
+ // (G10.86) 1875 Job EXP in all: the class needs 175+310+485+625 for Job 5, 280 left. The trainee table would give a higher Job.
+ assert.deepEqual([g.jobId,g.jobLevel,g.jobExp],["warrior",5,280]);
 });
 test("reward failure rolls back progress and all grants before retry",async t=>{
  const db=tempSaves(t),s=db.open(),id=await seed(s),v=await s.mainQuest!.view(id);
@@ -104,7 +104,7 @@ test('delayed inspect retry cannot complete the next point without another confi
  let v=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(v.questId,'accept'),v.npc.mapId,v.npc);
  const q:any=MAIN_QUEST_DATA[2];for(let i=0;i<6;i++)await s.mainQuest!.kill(id,{key:'crab'+i,typeId:q.objectives[0].target.typeId,level:6,mapId:'meadow-01'});
  v=await s.mainQuest!.view(id);const o=v.objective!,r={...request(v.questId,'interact'),objectiveKey:o.key};
- assert.equal((await s.mainQuest!.act(id,r,o.target.mapId,o.target)).ok,true);
+ assert.equal((await s.mainQuest!.act(id,r,o.target.mapId,o.target,true)).ok,true);
  const next=await s.mainQuest!.view(id);assert.notEqual(next.objective!.key,o.key);
  assert.equal((await s.mainQuest!.act(id,r,next.objective!.target.mapId,next.objective!.target)).repeated,true);
  assert.deepEqual(await s.mainQuest!.view(id),next);
@@ -124,7 +124,7 @@ test('restart after every kill, inspection and milestone preserves all five epis
   const initial=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'accept'),initial.npc.mapId,initial.npc);await restart();
   while(true){const v=await s.mainQuest!.view(id);if(v.status!=='active')break;const o=v.objective!;
    if(o.key==='hunt'){const target=q.objectives[0]!.target as any;await s.mainQuest!.kill(id,{key:q.id+'-restart-'+o.progress,typeId:target.typeId,level:target.minLevel,mapId:target.mapId});}
-   else{assert.equal((await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,{x:o.target.x+141,y:o.target.y})).ok,false);await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,o.target);}
+   else{assert.equal((await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,{x:o.target.x+141,y:o.target.y})).ok,false);await s.mainQuest!.act(id,{...request(q.id,'interact'),objectiveKey:o.key},o.target.mapId,o.target,true);}
    await restart();
   }
   const ready=await s.mainQuest!.view(id);await s.mainQuest!.act(id,request(q.id,'submit'),ready.npc.mapId,ready.npc);await restart();

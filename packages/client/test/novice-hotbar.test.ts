@@ -86,13 +86,13 @@ test("กดสกิล Novice: ส่งและเล่นเป็นท�
   assert.equal(skillMoveOf("novice.push"), "warrior.bash");
   assert.equal(skillMoveOf("novice.breath"), "novice.breath", "ไม่มีท่า ฉากส่งทางแยก");
   assert.equal(skillMoveOf("warrior.thrust"), "warrior.thrust");
-  assert.equal(skillMpOf("novice.slash"), 6);
-  assert.equal(skillMpOf("novice.push"), 8);
-  assert.equal(skillMpOf("novice.breath"), 10);
-  assert.equal(skillMpOf("warrior.skill1"), 8, "Warrior จ่ายมานาดาบกวาด");
-  assert.equal(skillMpOf("warrior.skill1", true), 6, "ผัง Novice กดดาบกวาด = ฟันฉับ แบบเดียวกับเซิร์ฟเวอร์");
-  assert.equal(skillMpOf("warrior.bash", true), 8);
-  assert.equal(skillMpOf("warrior.thrust", true), 12, "สกิลที่ไม่มีคู่ Novice ใช้มานาเดิม");
+  assert.equal(skillMpOf("novice.slash", undefined), 6);
+  assert.equal(skillMpOf("novice.push", undefined), 8);
+  assert.equal(skillMpOf("novice.breath", undefined), 10);
+  assert.equal(skillMpOf("warrior.skill1", undefined), 8, "Warrior จ่ายมานาดาบกวาด");
+  assert.equal(skillMpOf("warrior.skill1", undefined, true), 6, "ผัง Novice กดดาบกวาด = ฟันฉับ แบบเดียวกับเซิร์ฟเวอร์");
+  assert.equal(skillMpOf("warrior.bash", undefined, true), 8);
+  assert.equal(skillMpOf("warrior.thrust", undefined, true), 12, "สกิลที่ไม่มีคู่ Novice ใช้มานาเดิม");
 });
 
 test("ฉาก: แถบส่งท่าเดิม พักหายใจลึกส่งทางแยก ผังจาก growth มานาตามผัง · AUTO ใช้ท่าเดิมและมานา Novice", () => {
@@ -101,12 +101,12 @@ test("ฉาก: แถบส่งท่าเดิม พักหายใ�
   assert.match(scene, /if \(skill === NOVICE_BREATH\) \{\s+this\.castBreath\(\);/);
   assert.match(scene, /kind: "skill", skillId: NOVICE_BREATH/);
   assert.match(scene, /this\.potions\.slots\.syncTree\(g\.skillTree, this\.knownSkillRanks\);/);
-  assert.match(scene, /this\.knownMp < skillMpOf\(skillId, this\.skillTree === "novice"\)/);
+  assert.match(scene, /this\.knownMp < skillMpOf\(skillId, this\.knownSkillRanks, this\.skillTree === "novice"\)/);
   assert.match(scene, /if \(e\.moveId === NOVICE_BREATH\) \{[\s\S]{0,400}?this\.breathReadyAt = e\.startedAt/);
   assert.match(scene, /TH\.hotbar\.breathHealed\(e\.healed \?\? 0\)/);
   const auto = read("src/scenes/auto-control.ts");
   assert.match(auto, /const moveId = skillMoveOf\(id\);/);
-  assert.match(auto, /mp >= skillMpOf\(id\) \? \[\{id:moveId,reach:skillReach\(move\)\}\]/);
+  assert.match(auto, /mp >= skillMpOf\(id, ranks\) \? \[\{id:moveId,reach:skillReach\(move\)\}\]/);
 });
 
 test("ยาเริ่มต้นจากเซิร์ฟเวอร์ ลงช่อง 7 8 ที่ว่างของแถบที่บันทึกไว้แล้ว · ไม่แทนของผู้เล่น · ชนิดละครั้ง", () => {

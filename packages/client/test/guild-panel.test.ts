@@ -96,8 +96,68 @@ function open(t: TestContext, snap?: GuildSnapshot, boardOpen = false) {
   return { panel, box, sent, badges, keys, field, press };
 }
 
+test("G11.108 G11.111 the guild ranking keeps the server's order, shows level, members and points but no EXP, and marks our guild", (t) => {
+  const other = { ...guild, id: "x", name: "Rivals", level: 2, exp: 40, totalExp: 10, points: 1234567, members: 9, capacity: 12 };
+  const top = { ...guild, id: "y", name: "Oldest", level: 10, exp: 0, totalExp: 1, points: 80, members: 28, capacity: 28 };
+  const w = open(t, block(three(), { ranking: [top, other, { ...guild, exp: 300, totalExp: 9999, points: 0, members: 3, capacity: 10 }] }));
+  w.press("อันดับ");
+  w.press("อันดับกิลด์");
+  const rows = w.box.querySelectorAll(".gd-rank");
+  assert.deepEqual(rows.map((r) => r.textContent), ["1OldestLv. 10 · สมาชิก 28/2880แต้มผลงาน", "2RivalsLv. 2 · สมาชิก 9/121,234,567แต้มผลงาน", "3LeafboundLv. 1 · สมาชิก 3/100แต้มผลงาน"]);
+  assert.deepEqual(rows.map((r) => r.classList.contains("gd-own-rank")), [false, false, true]);
+  // New points arrive with the small progress message and are written into the same rows.
+  w.panel.progress({ level: 1, exp: 300, totalExp: 9999, capacity: 10, rankPoints: [95, 1234600, 7] });
+  const points = () => w.box.querySelectorAll(".gd-rank").map((r) => r.querySelector(".gd-points")!.children[0]!.textContent);
+  assert.deepEqual(points(), ["95", "1,234,600", "7"]);
+  assert.equal(w.box.querySelectorAll(".gd-rank")[0], rows[0], "nothing is rebuilt");
+  w.panel.progress({ level: 1, exp: 300, totalExp: 9999, capacity: 10, rankPoints: [1] });
+  assert.deepEqual(points(), ["95", "1,234,600", "7"], "points of another list are left out");
+});
+
+test("G11.106 the member ranking: most points first, then who joined first; ours stands out; this week on request", (t) => {
+  const members = [member("me", "leader", { joinedAt: 1 }), member("Mira", "officer", { joinedAt: 3 }), member("Theo", "member", { joinedAt: 2 }), member("Noi", "member", { joinedAt: 4 })];
+  const w = open(t, block(members, { help: { Mira: [1200, 0], Theo: [1200, 30], me: [5, 5] } }));
+  w.press("อันดับ");
+  const rows = () => w.box.querySelectorAll(".gd-help").map((r) => [r.querySelector(".gd-place")!.textContent, r.querySelector(".gd-who")!.children[0]!.textContent, r.querySelector(".gd-role")!.textContent, r.querySelector(".gd-points")!.textContent].join("|"));
+  assert.deepEqual(rows(), ["1|Theo|สมาชิก|1,200แต้ม", "2|Mira|รองหัวหน้า|1,200แต้ม", "3|me (คุณ)|หัวหน้า|5แต้ม", "–|Noi|สมาชิก|0แต้ม"]);
+  assert.deepEqual(w.box.querySelectorAll(".gd-help").map((r) => r.classList.contains("gd-own-member")), [false, false, true, false]);
+  const span = () => w.box.querySelector(".gd-help-bar")!.querySelector("select")!;
+  span().value = "week";
+  (span() as any).onchange();
+  assert.deepEqual(rows().map((r) => r.split("|")[1]), ["Theo", "me (คุณ)", "Mira", "Noi"]);
+
+  // New points come with the small progress message: same page, same choice, nothing else rebuilt.
+  const select = span();
+  w.panel.progress({ level: 1, exp: 0, totalExp: 0, capacity: 10, quests: quests(card()), help: { me: [905, 905], Theo: [1200, 30] } });
+  assert.deepEqual(rows().slice(0, 2), ["1|me (คุณ)|หัวหน้า|905แต้ม", "2|Theo|สมาชิก|30แต้ม"]);
+  assert.equal(span(), select);
+  w.panel.update(block(members, { help: { Theo: [1201, 31] } }));
+  assert.equal(span(), select, "a member coming online does not close the choice");
+  assert.equal(rows()[0], "1|Theo|สมาชิก|31แต้ม");
+
+  w.panel.update(block(members, { help: {} }));
+  assert.deepEqual(rows(), []);
+  assert.match(w.box.querySelector(".gd-list")!.textContent, /สัปดาห์นี้ยังไม่มีใครได้แต้ม · เริ่มนับจากการล่ามอนให้เควสกิลด์/);
+});
+
+test("G11.107 the quest page says to everyone: three at a time, how many are taken, who takes them", (t) => {
+  const own = { ...guild, officerName: "นายกอง" };
+  const cards = (...states: GuildQuestCard["state"][]) => quests(...states.map((state, i) => card({ id: `c${i}`, state, period: i < 3 ? "daily" : "weekly" })));
+  const w = open(t, block([member("me", "member")], { guild: own, quests: cards("active", "offered", "done", "active", "offered") }));
+  w.press("เควสกิลด์");
+  const rule = () => w.box.querySelector(".gqv-rule")!, states = () => w.box.querySelectorAll(".gqv-state").map((e) => e.textContent);
+  assert.equal(rule().textContent, "เลือกรับได้พร้อมกัน 3 ภารกิจ ที่กระดานภารกิจกลางเมืองรับแล้ว 2/3คนรับ: หัวหน้ากิลด์หรือนายกอง");
+  assert.deepEqual(states(), ["กำลังทำ", "รับที่กระดานกลางเมือง", "✓ สำเร็จแล้ว"]);
+  w.panel.update(block([member("me", "member")], { guild: own, quests: cards("active", "offered", "done", "active", "active") }));
+  assert.match(rule().textContent, /รับแล้ว 3\/3/);
+  assert.equal(states()[1], "รอช่องว่าง", "full because of a weekly card taken meanwhile");
+  w.press("รางวัลเลเวล");
+  assert.equal(rule().hidden, true);
+});
+
 test("G11.7 letters and digits typed in the guild window never reach the game", (t) => {
   const w = open(t, { selfId: "me", members: [], invites: [], ranking: [] });
+  w.press("+ สร้างกิลด์");
   for (const key of ["w", "a", "s", "d", "e", "3", "Shift", "Enter"])
     assert.equal(
       w.field("name").fire("keydown", { key }).defaultPrevented,
@@ -106,6 +166,8 @@ test("G11.7 letters and digits typed in the guild window never reach the game", 
     );
   assert.deepEqual(w.keys, []);
   w.field("name").fire("keydown", { key: "Escape" });
+  assert.equal(w.box.open, true);
+  w.field("guild-search").fire("keydown", { key: "Escape" });
   assert.equal(w.box.open, false);
   assert.deepEqual(w.keys, [], "and Escape closes only this window");
 });

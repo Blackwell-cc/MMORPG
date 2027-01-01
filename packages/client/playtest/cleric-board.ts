@@ -1,3 +1,4 @@
+import { skillManaText } from "../src/logic/skill-mana.ts";
 import { SKILL_LINES, SKILL_NODES } from "../src/logic/skill-tree.ts";
 import { place } from "../src/ui/shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "../src/ui/skill-frame.ts";
@@ -48,7 +49,8 @@ export function createClericBoard(
     verdict?: number;
     job?: number;
     left?: number;
-    learn: (rank: number, verdict: number, plan: Plan) => void;
+    /** (G15.72) ส่งแผนแล้วผังเปิดค้าง รอผลทาง outcome · false = ไม่ได้ส่ง */
+    learn: (plan: Plan) => boolean;
     /** (G5.128) กดค้างที่สกิลที่เรียนแล้ว: ลากไปวางบนแถบลัด · มือถือ = แตะแล้วเลือกช่อง */
     drag?: (id: Id, e: PointerEvent) => void;
     /** (G4.47) ปุ่มรีเซ็ตแต้มแทน "ดูแผน" เหมือนทุกอาชีพ */
@@ -65,16 +67,20 @@ export function createClericBoard(
     budget = field?.left !== undefined ? field.left + sum(start) : budgetAt(field ? 10 : 50),
     current: Id = start.lance >= 5 && field?.verdict !== undefined ? "verdict" : "lance",
     feedback = "";
+  /** (G15.72) ส่งอัปสกิลแล้ว รอผล */
+  let pending = false;
+  /** เหตุที่อัปสกิลไม่สำเร็จครั้งล่าสุด */
+  let why = "";
   /** (G4.47) ส่งรีเซ็ตหรืออัปสกิลไปแล้ว รอผล: ยังไม่ให้แก้แผน */
-  const waiting = () => field?.reset?.info().pending === true;
+  const waiting = () => pending || field?.reset?.info().pending === true;
   function block(delta: number) {
     if (!available(current)) return "ยังไม่เปิดใช้ในสนามนี้";
-    if (waiting()) return "กำลังบันทึก…";
+    if (waiting()) return TH.skills.sending;
     if (field && delta < 0 && plan[current] <= start[current]) return "ยืนยันแล้ว";
     if (delta > 0) {
-      if (plan[current] >= byId[current].max) return "เรียนเต็มแล้ว";
+      if (plan[current] >= byId[current].max) return TH.skills.block.max!;
       if (!allowed(current, plan)) return "ยังไม่ครบเงื่อนไข";
-      if (sum(plan) >= budget) return "แต้มสกิลหมด";
+      if (sum(plan) >= budget) return TH.skills.noPoints;
     } else {
       if (!plan[current]) return "ยังไม่ได้เรียน";
       if (!valid({ ...plan, [current]: plan[current] - 1 }, budget)) return "คืนแต้มสกิลที่ต้องใช้ท่านี้ก่อน";
@@ -223,13 +229,17 @@ export function createClericBoard(
     }
   };
   ui.reset.onclick = () => {
+    if (waiting()) return;
     plan = field ? { ...start } : empty();
     select(current);
   };
   ui.confirm.onclick = () => {
     if (!valid(plan, budget) || waiting()) return;
     if (field) {
-      field.learn(plan.lance, plan.verdict, plan);
+      pending = field.learn(plan);
+      why = pending ? "" : TH.skills.unsent;
+      feedback = why || TH.skills.sending;
+      render();
       return;
     }
     feedback = "เงื่อนไขครบ · ใช้ " + sum(plan) + " จาก " + budget + " แต้ม";
@@ -322,7 +332,7 @@ export function createClericBoard(
     dt.pips.replaceChildren();
     for (let i = 0; i < s.max; i++) make("i", i < rank ? "on" : "", dt.pips);
     dt.effect.textContent = s.effect;
-    dt.mana.textContent = s.mp ? s.mp + " MP" : "ไม่ใช้";
+    dt.mana.textContent = skillManaText(`cleric.${current}`, rank) || "ไม่ใช้";
     dt.cooldown.textContent = s.cd ? cooldownMs(current, plan.bell) / 1000 + " วินาที" : "—";
     dt.cast.textContent = s.target;
     if (s.cd) {
@@ -387,23 +397,27 @@ export function createClericBoard(
       }
       make("i", "", row, g.met ? "✓" : "");
     }
+    dt.status.classList.toggle("failed", !!why && feedback === why);
     dt.status.textContent = feedback || block(1) || "ใช้ 1 แต้มต่อระดับ";
     ui.minus.title = block(-1) || "คืน 1 แต้ม";
     dt.btn.title = block(1);
     dt.btn.disabled = !!block(1);
     ui.minus.disabled = !!block(-1);
-    dt.btnMain.textContent = rank < s.max ? `＋ วางแต้ม Lv. ${rank + 1}` : "เรียนเต็มแล้ว";
-    dt.btnCost.textContent = rank < s.max ? "ใช้ 1 แต้ม" : "";
+    // (G15.72) ปุ่มบอกเองว่าเต็มระดับหรือแต้มหมด
+    const open = rank < s.max && !(allowed(current, plan) && sum(plan) >= budget);
+    dt.btnMain.textContent = rank >= s.max ? TH.skills.block.max! : open ? `＋ วางแต้ม Lv. ${rank + 1}` : TH.skills.noPoints;
+    dt.btnCost.textContent = open ? "ใช้ 1 แต้ม" : "";
     ui.confirm.disabled = !valid(plan, budget) || !sum(plan);
     ui.confirm.textContent = field ? "ยืนยันอัปสกิล" : "ตรวจแผนทดลอง";
     if (field) {
       const added = sum(plan) - sum(start);
       ui.confirm.disabled = added <= 0 || waiting();
       // ปุ่ม "ดูแผน" กลายเป็นรีเซ็ตแต้ม: จำนวนสกิลและแต้มในแผนอยู่ที่ปุ่มยืนยัน (แบบเดียวกับอาชีพอื่น)
-      if (added > 0)
+      if (pending) ui.confirm.textContent = TH.skills.sending;
+      else if (added > 0)
         ui.confirm.textContent = `ยืนยันอัปสกิล · ${skills.filter((k) => plan[k.id] > start[k.id]).length} สกิล · ${added} แต้ม`;
     }
-    ui.reset.disabled = field ? sum(plan) <= sum(start) : !sum(plan);
+    ui.reset.disabled = field ? pending || sum(plan) <= sum(start) : !sum(plan);
   }
   ui.frame.querySelectorAll("img").forEach(startPicture);
   render();
@@ -422,6 +436,14 @@ export function createClericBoard(
         feedback = "";
       }
       if (changed || sum(plan) > budget) plan = { ...start };
+      render();
+    },
+    /** (G15.72) ผลอัปสกิล: หน้าเดิม สกิลเดิม · ไม่สำเร็จ = บอกเหตุผล แผนยังอยู่ (ระดับใหม่มาทาง sync) */
+    outcome(ok: boolean, message: string) {
+      if (!pending) return;
+      pending = false;
+      why = ok ? "" : message;
+      feedback = message;
       render();
     },
     /** (G4.41) ปุ่มในหน้าคุยของครูนาเดีย: ถามเลย */

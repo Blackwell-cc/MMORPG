@@ -10,6 +10,7 @@ import {
   type GuildResult,
   type GuildSnapshot,
 } from "@upclass/shared/guild.ts";
+import { DEFAULT_GUILD_DIRECTORY, normalizeGuildDirectoryFilter, type GuildDirectory, type GuildDirectoryFilter } from "@upclass/shared/guild-recruitment.ts";
 import { NPC_BY_ID, TALK_RANGE } from "@upclass/shared/data/npcs.ts";
 import { ChatRate } from "@upclass/shared/rules/chat.ts";
 import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
@@ -48,6 +49,7 @@ interface Told {
 }
 const rooms = new Set<PartyRoomLink>();
 const told = new Map<string, Told>();
+const directoryFilters = new Map<string, GuildDirectoryFilter>();
 const lastSeen = new Map<string, number>();
 const rates = new Map<string, ChatRate>();
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -82,6 +84,8 @@ function online(): Map<string, Online> {
 /** One round: guild blocks and the ranking are read once, however many members look at them. */
 class Round {
   readonly #guilds = new Map<string, Pick<GuildSnapshot, "guild" | "members" | "quests" | "capacity">>();
+  readonly #help = new Map<string, GuildSnapshot["help"]>();
+  readonly #directories = new Map<string, GuildDirectory>();
   #ranking?: GuildSnapshot["ranking"];
   constructor(
     readonly db: GuildStore,
@@ -93,10 +97,26 @@ class Round {
     return {
       selfId: s.playerId,
       ...(m ? this.#guild(m.id) : { members: [] }),
-      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId) } : {}),
+      ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId), help: this.#helpOf(m.id) } : {}),
       invites: this.db.invites(s.playerId, this.now),
+      recruitment: this.db.recruitment.view(s.playerId, ranking, () => this.#directory(s)),
       ranking: ranking ? (this.#ranking ??= this.db.ranking()) : [],
     };
+  }
+  #directory(s: Online): GuildDirectory {
+    const filter = directoryFilters.get(seatKey(s)) ?? DEFAULT_GUILD_DIRECTORY;
+    const key = JSON.stringify(filter);
+    let value = this.#directories.get(key);
+    if (!value) {
+      value = this.db.recruitment.directory(filter);
+      this.#directories.set(key, value);
+    }
+    return value;
+  }
+  /** (G11.106) Only for those looking: the points change with every kill. */
+  #helpOf(id: string) {
+    if (!this.#help.has(id)) this.#help.set(id, this.db.help(id, this.now));
+    return this.#help.get(id);
   }
   #guild(id: string) {
     let block = this.#guilds.get(id);
@@ -130,12 +150,17 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
     totalExp: v.guild.totalExp,
     capacity: v.capacity ?? guildCapacity(v.guild.level),
     quests: v.quests,
+    help: v.help,
+    rankPoints: v.ranking.map((g) => g.points),
   };
-/** The block without what guildProgress carries. */
+/**
+ * The block without what guildProgress carries (quests, points and the numbers of our own guild).
+ * (G11.111) The ranking counts without its points, but in its order: one guild passing another sends the block again.
+ */
 const blockKey = (v: GuildSnapshot) =>
-  JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking, v.levelGiftClaimed]);
+  JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking.map((g) => ({ ...g, points: 0 })), v.levelGiftClaimed, v.recruitment]);
 /** All a player with the window closed needs: guild chat on or off, the invitation count, and (G11.100) their own rank, which decides whether the menu on a player offers a guild invitation. */
-const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.members.find((m) => m.playerId === v.selfId)?.role, v.invites]);
+const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.members.find((m) => m.playerId === v.selfId)?.role, v.invites, v.recruitment?.pendingCount, v.recruitment?.outgoing]);
 
 function sendBlock(s: Online, round: Round, watching: boolean, value = round.snapshot(s, watching)): void {
   told.set(seatKey(s), {
@@ -178,6 +203,7 @@ function pump(): void {
     s.room.send(s.sessionId, GUILD_PROGRESS, progress);
   }
   for (const key of told.keys()) if (!active.has(key)) told.delete(key);
+  for (const key of directoryFilters.keys()) if (!active.has(key)) directoryFilters.delete(key);
   for (const id of rates.keys()) if (!round.all.has(id)) rates.delete(id);
 }
 export function addGuildRoom(room: PartyRoomLink): void {
@@ -210,6 +236,7 @@ export function removeGuildRoom(room: PartyRoomLink): void {
     clearInterval(timer);
     timer = undefined;
     told.clear();
+    directoryFilters.clear();
     lastSeen.clear();
     rates.clear();
   }
@@ -221,6 +248,15 @@ export function guildKill(playerId: string, kill: GuildKill): void {
   } catch (err) {
     console.error("[guild] kill", err);
   }
+}
+/** (G11.106) The hunter's party members who share the EXP of a kill: `here` = connected players of the map. */
+export function* partySharers<T extends { id: string }>(
+  hunterId: string,
+  here: Iterable<T>,
+  partyIdOf: (playerId: string) => string | undefined,
+): Generator<T> {
+  const party = partyIdOf(hunterId);
+  if (party) for (const p of here) if (partyIdOf(p.id) === party) yield p;
 }
 /** Someone of the hunter's guild is in the hunter's party, and one of `here` (the players of the map). */
 export function guildmateBeside(
@@ -266,6 +302,7 @@ export function handleGuildAction(
   if (msg.action === "unwatch") {
     const last = told.get(seatKey(s));
     if (last) last.watching = false;
+    directoryFilters.delete(seatKey(s));
     return;
   }
   if (tooFast(id, now)) {
@@ -279,6 +316,23 @@ export function handleGuildAction(
       case "sync":
         sendBlock(s, new Round(db, all, now), msg.watch === true);
         return;
+      case "browse":
+        if (db.membership(id) || !told.get(seatKey(s))?.watching) break;
+        directoryFilters.set(seatKey(s), normalizeGuildDirectoryFilter(msg.filter));
+        sendBlock(s, new Round(db, all, now), true);
+        return;
+      case "apply":
+        result = db.recruitment.apply(id, msg.guildId, msg.message, now);
+        break;
+      case "withdrawApplication":
+        result = db.recruitment.withdraw(id, msg.guildId);
+        break;
+      case "reviewApplication":
+        result = db.recruitment.review(id, msg.playerId, msg.accept, now);
+        break;
+      case "recruiting":
+        result = db.recruitment.setOpen(id, msg.open);
+        break;
       case "create":
         result = db.create(
           id,

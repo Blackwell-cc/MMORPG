@@ -122,6 +122,8 @@ export class OakBrain extends MonsterBrain {
   }
   /** (G6.152) HP each healer really restored to fighters. Kept apart from damageBy, so damage totals stay the same. */
   readonly healedBy=new Map<string,number>();
+  /** (G6.155) People who hit this boss on purpose and stayed in the arena. Their area hits count, see boss-aim.ts. */
+  readonly meant=new Set<string>();
   isFighter(id:string){return this.damageBy.has(id) || this.healedBy.has(id);}
   /** Everyone in the fight: people who hit the boss, then people who only healed them. */
   fighterIds(){return new Set([...this.damageBy.keys(),...this.healedBy.keys()]);}
@@ -145,6 +147,7 @@ export class OakBrain extends MonsterBrain {
     this.join(id);
     this.calendar.engage(this.host.now);
     this.damageBy.set(id,(this.damageBy.get(id)??0)+amount);
+    this.meant.add(id);
     this.targetSession=sid;
     const s=this.state;
     const stage=this.calendar.dewdrop?(s.hp<=s.maxHp*.5?1:0):s.hp<=s.maxHp*.4?2:s.hp<=s.maxHp*.7?1:0;
@@ -184,6 +187,7 @@ export class OakBrain extends MonsterBrain {
     this.targetSession=null;
     this.damageBy.clear();
     this.healedBy.clear();
+    this.meant.clear();
     this.cooldown.fill(0);
     this.freeAt=this.stage=0;
 

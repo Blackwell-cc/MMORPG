@@ -25,6 +25,7 @@ import type {
   PartyAction,
   PartyEvent,
   PartyInvitesEvent,
+  PartyListEvent,
   PartyResult,
   PartySnapshot,
   FriendEvent,
@@ -42,6 +43,7 @@ import type {
   TransferEvent,
 } from "@upclass/shared";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
+import type { SurveyStarted } from "@upclass/shared/data/survey.ts";
 import type { ChatBlockMessage, ChatBlocksEvent, ChatEvent, ChatReportMessage, ChatReportResult, ChatResult, ChatSendMessage } from "@upclass/shared";
 import type { FeedbackResult, FeedbackSendMessage } from "@upclass/shared";
 import type { LinkStatus } from "../logic/text-th.ts";
@@ -80,6 +82,8 @@ export interface LinkEvents {
   playerInteraction: (e: PlayerInteractionEvent) => void;
   fieldPatch: () => void;
   mainQuest: (view: MainQuestView) => void;
+  /** (G10.87) เซิร์ฟเวอร์เริ่มจับเวลาสำรวจของเราแล้ว */
+  surveyStarted: (msg: SurveyStarted) => void;
   /** (G10.65) เซิร์ฟเวอร์บอกว่าคุยกับครูนาเดียแล้วหรือยัง */
   classPath: (view: import("@upclass/shared/data/class-path-quest.ts").ClassPathView) => void;
   /** (G10.84) รับของขวัญ Lv 30 แล้วหรือยัง */
@@ -153,6 +157,8 @@ export interface LinkEvents {
   partyResult: (e: PartyResult) => void;
   /** (G11.2) เหตุการณ์สั้นสำหรับแชท (S2C.partyEvent) */
   partyEvent: (e: PartyEvent) => void;
+  /** (G11.116) ปาร์ตี้ที่เปิดรับตอนนี้ (S2C.partyList) คำตอบของ browseParties */
+  partyList: (e: PartyListEvent) => void;
   /** (G11.17 G11.19 แชมป์ ทีม E) รายชื่อเพื่อนและคำขอทั้งก้อน (S2C.friends) ตอนเปลี่ยนและตอนได้ที่นั่งใหม่ */
   friends: (e: FriendsSnapshot) => void;
   /** (G11.17) ผลคำขอเพื่อน (S2C.friendResult) */
@@ -229,6 +235,7 @@ export interface GameLink {
   sendRescue?(msg: import("@upclass/shared").RescueMessage): boolean;
   sendBrewPotion?(msg: BrewPotionMessage): boolean;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวม/ถอด (เมืองและทุ่ง) · requestId เดิมได้ผลเดิม ไม่สวม/ถอดซ้ำ */
+  sendFashion?(msg: import("@upclass/shared/fashion.ts").FashionSettings): boolean;
   sendEquip?(msg: EquipMessage): boolean;
   sendUnequip?(msg: UnequipMessage): boolean;
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝาก/ถอน (เมืองเท่านั้น) · requestId เดิมได้ผลเดิม ไม่ย้ายซ้ำ */
@@ -256,6 +263,8 @@ export interface GameLink {
    * ไม่มีเมธอดนี้ (โหมดจำลอง) = ปาร์ตี้ใช้ไม่ได้
    */
   sendParty?(action: PartyAction, msg: { requestId: string } & Record<string, unknown>): boolean;
+  /** (G11.116) ขอรายชื่อปาร์ตี้ที่เปิดรับ (C2S.partyBrowse) คำตอบ partyList */
+  browseParties?(): boolean;
   /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน (C2S.friend) · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ · ไม่มี = โหมดจำลอง (ปิดปุ่มเพื่อน) */
   sendBoost?(msg:import("@upclass/shared/boosts.ts").BoostAction):boolean;
   sendMailbox?(msg: import("@upclass/shared/mailbox.ts").MailboxAction): boolean;

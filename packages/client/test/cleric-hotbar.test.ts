@@ -9,8 +9,9 @@ import { classOfSkill, skillCooldownMs, skillOf } from "@upclass/shared/data/cla
 import { BLESSING_REACH, BuffClock, CLERIC_BUFF_MS, dueBuff, dueHeal, type BuffScene, type Friend } from "../src/logic/auto-buff.ts";
 import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, AUTO_SAVE_VERSION, autoBuffs, autoLoad, huntingSkills, isAutoBuff, isHuntSkill } from "../src/logic/auto-hunt.ts";
 import { HotbarItems, hotbarJob } from "../src/logic/hotbar-items.ts";
-import { clearTarget } from "../src/logic/clear-target.ts";
+import { shotTarget } from "../src/logic/soft-target.ts";
 import { iconCut, sheetIconOf } from "../src/logic/skill-icon.ts";
+import { skillMpOf } from "../src/logic/novice-tree.ts";
 import { SkillQueue } from "../src/logic/skill-queue.ts";
 import { sceneWith } from "./scene-methods.ts";
 
@@ -137,7 +138,7 @@ test("shield and temple: while fighting and only after the last one ended", () =
 
 test("shield and temple lengths, and the friend reach, match the server's code", () => {
   const room = src("../server/src/rooms/cleric-light.ts");
-  assert.match(room, /this\.friends\(rt, rt\.state, 500\)/);
+  assert.match(room, /this\.friends\(rt, rt\.state, PARTY_BUFF_REACH\)/);
   assert.equal(BLESSING_REACH, 500);
   assert.match(room, new RegExp(`end: this\\.now \\+ ${CLERIC_BUFF_MS["cleric.shield"]}\\b`));
   assert.match(room, new RegExp(`${CLERIC_BUFF_MS["cleric.temple"]}\\b`));
@@ -166,14 +167,14 @@ test("each Cleric icon cuts its own cell without touching the neighbours", () =>
 const mob = (id: string, x: number) => ({ id, x, y: 0, alive: true });
 function field(o: Record<string, unknown> = {}, hidden: string[] = []) {
   const sent: any[] = [], notices: string[] = [];
-  const s = sceneWith(["private castCleric(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
-    classOfSkill, skillOf, clericKeyOf: keyOf, clericSupports: supports, BLESSING_REACH, clearTarget, MAGE_RANGE: 500, handsAllowCast: () => true,
+  const s = sceneWith(["private mpFor(", "private castCleric(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
+    classOfSkill, skillMpOf, skillOf, clericKeyOf: keyOf, clericSupports: supports, BLESSING_REACH, shotTarget, MAGE_RANGE: 500, handsAllowCast: () => true,
     MAGE_BUSY: "busy", MAGE_CASTING: "casting", SHOT_BLOCKED: "blocked", RIVAL_FAR: "คู่ประลองอยู่ไกลเกินไป", QUIET_REJECTS: new Set(["transferring"]), rejectText: (r: string) => r,
   });
   let n = 0;
   Object.assign(s, {
     knownSkillRanks: RANKS, isMage541: () => true, selfPos: () => ({ x: 0, y: 0 }), selfPose: { kind: "alive" }, serverNow: 1000, rangedReady: 0, clericReady: new Map(), knownMp: 100,
-    rangedPlayer: () => ({}), activeGear: () => ({}), targetCandidates: () => [mob("near", 120), mob("far", 300)], shotClear: (_a: unknown, t: { id?: string }) => !hidden.includes(t.id ?? ""),
+    bossApart: () => false, rangedPlayer: () => ({}), activeGear: () => ({}), targetCandidates: () => [mob("near", 120), mob("far", 300)], shotClear: (_a: unknown, t: { id?: string }) => !hidden.includes(t.id ?? ""),
     clickAttack: { target: undefined }, releaseRanged(this: any) { this.rangedLock = undefined; this.rangedRequest = undefined; }, newRequestId: () => "r" + ++n, stopMapWalk() {}, mageQueue: new SkillQueue(),
     link: { status: "connected", sendAttack: (m: any) => (sent.push(m), true), state: { players: new Map([["f1", { id: "p1", name: "มะลิ", hp: 40, maxHp: 100, x: 200, y: 0 }], ["f2", { id: "p2", name: "ไกล", hp: 40, maxHp: 100, x: 900, y: 0 }]]) } },
     hud: { notice: (t: string) => notices.push(t) }, auto: { active: false, refused() {} }, rangedNoticeAt: 0, clericCastUntil: 0, ...o,
@@ -191,18 +192,18 @@ test("casting: all nine leave the bar with the message the server reads; attacks
   }
 });
 
-test("casting: the chosen friend gets the heal and the shield only; AUTO names its own receiver", () => {
+test("casting: the chosen friend gets the blessing only, the shield covers the party by itself (G5.209); AUTO names its own receiver", () => {
   for (const id of NINE) {
     const { s, sent } = field({ clericFriend: "f1" });
     s.pressMage541(id);
-    assert.equal(sent[0].targetId, ["cleric.blessing", "cleric.shield"].includes(id) ? "f1" : ATTACKS.includes(id) ? "near" : undefined, id);
+    assert.equal(sent[0].targetId, id === "cleric.blessing" ? "f1" : ATTACKS.includes(id) ? "near" : undefined, id);
   }
   const far = field({ clericFriend: "f2" });
   assert.match(far.s.pressMage541("cleric.blessing"), /ไกล อยู่ไกลเกินไป/);
   assert.equal(far.sent.length, 0);
   const auto = field({ clericFriend: "f1" });
   assert.equal(auto.s.castSpell("cleric.blessing", ""), "casting");
-  assert.equal(auto.sent[0].targetId, undefined, "AUTO ฮีลตัวเอง แม้ผู้เล่นเลือกเพื่อนค้างไว้");
+  assert.equal(auto.sent[0].targetId, undefined, "AUTO ไม่ใช้เพื่อนที่เลือกค้างไว้ เซิร์ฟเวอร์ให้คนที่เจ็บที่สุด");
 });
 
 test("casting: every refusal says why and sends nothing", () => {

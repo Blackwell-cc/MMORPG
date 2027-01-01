@@ -56,6 +56,7 @@ export const V97_BAG_ICON: Record<V88Category, V97Id> = {
   all: "bag-all",
   weapon: "bag-weapon",
   gear: "bag-gear",
+  fashion: "bag-gear",
   use: "bag-use",
   refine: "bag-refine",
   drop: "bag-drop",

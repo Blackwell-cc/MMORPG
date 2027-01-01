@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CLASS_SKILLS, SKILL_CLASSES, SUPPORT_SKILLS, castableSkills, skillCooldownMs } from "@upclass/shared/data/class-books.ts";
 import type { NoviceClass } from "@upclass/shared/data/novice.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
 import { finishSpar } from "../../src/social/sparring.ts";
 import { Bench, statsAt, type Place } from "./duel-bench.ts";
@@ -34,7 +35,7 @@ function arena(place: Place, job: NoviceClass) {
 }
 const cast = (b: Bench, id: string) => b.attack("a", { kind: "skill", skillId: id, ...(SUPPORT_SKILLS.has(id) ? {} : { targetId: "b" }) });
 const each = (run: (place: Place, job: NoviceClass, id: string, cost: number) => void) => {
-  for (const place of PLACES) for (const job of SKILL_CLASSES) for (const s of castableSkills(job)) run(place, job, s.id, s.mpCost);
+  for (const place of PLACES) for (const job of SKILL_CLASSES) for (const s of castableSkills(job)) run(place, job, s.id, skillMpCost(s.id, s.maxRank));
 };
 
 test("every class skill works in a duel: accepted, paid, lands or helps, and touches nobody else", () => {

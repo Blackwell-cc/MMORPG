@@ -19,6 +19,8 @@ import {
   type LightFx,
 } from "@upclass/shared/data/cleric.ts";
 import { AIM_HEIGHT } from "@upclass/shared/data/mage.ts";
+import { PARTY_BUFF_REACH } from "@upclass/shared/data/party.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { distance } from "@upclass/shared/rules/geometry.ts";
 
@@ -74,6 +76,7 @@ const point = (m: MonsterBrain) => ({ x: m.state.x, y: m.state.y - (AIM_HEIGHT[m
 const rankOf = (rt: PlayerRuntime, k: Id) => rt.growth.record.skillsLearned[spellId(k)] ?? 0;
 const full = (rt: PlayerRuntime) => rt.growth.clericFull;
 const living = (rt: PlayerRuntime) => rt.state.hp > 0 && !rt.state.disconnected;
+// (G5.209) The shield covers the whole party. Only the blessing still picks one person.
 const targetsAlly = (key: Id) => key === "blessing" || key === "shield";
 const power = (rt: PlayerRuntime) => Math.max(1, seatCombatStats(rt.growth, rt.state.level).matk);
 export function clericField(Base: typeof BaseFieldRoom) {
@@ -189,7 +192,7 @@ return class ClericField extends Base {
       if ((rt.skillReadyAt.get(id) ?? 0) - now > 180) return this["reject"](client, msg.requestId, "cooldown");
       if (waiting || rt.actionEndsAt - now > 1200) return this["reject"](client, msg.requestId, "busy");
       if (!rankOf(rt, key)) return this["reject"](client, msg.requestId, "not-learned");
-      if (rt.growth.mp < def.mpCost) return this["reject"](client, msg.requestId, "no-mp");
+      if (rt.growth.mp < skillMpCost(id, rankOf(rt, key))) return this["reject"](client, msg.requestId, "no-mp");
       rt.buffered = null;
       this.queue.set(rt, { msg, spawn: m?.spawnSeq, expires: now + 1250 });
       this.tryCast(rt, client, now);
@@ -219,20 +222,15 @@ return class ClericField extends Base {
     this.aid(ward.owner, t, "shield", 0, 0, "end");
   }
   private friends(rt: PlayerRuntime, center: LightPoint, reach: number) {
-    // (G11.97) กำลังประลอง: ช่วยได้เฉพาะตัวเอง และคนนอกช่วยคนที่ประลองอยู่ไม่ได้
-    const alone = !!this.duelOf(rt.sessionId);
-    const eligible = alone ? [] : this["party"]?.killPartyOf()(rt.playerId)?.eligible ?? [];
-    return [...this.runtimes.values()].filter(
-      (t) =>
-        this.present(t) &&
-        (t === rt || (eligible.includes(t.playerId) && !this.duelOf(t.sessionId))) &&
-        distance(center, t.state) <= reach &&
-        lineOfSight(this.cfg.sight, center, t.state),
-    );
+    return this.partyNear(rt, center, reach);
   }
   private recipient(rt: PlayerRuntime, msg: AttackMessage, key: Id) {
-    if (!targetsAlly(key) || !msg.targetId || msg.targetId === rt.sessionId || this.duelOf(rt.sessionId)) return rt;
-    return this.friends(rt, rt.state, 500).find((t) => t.sessionId === msg.targetId);
+    if (key !== "blessing" || msg.targetId === rt.sessionId || this.duelOf(rt.sessionId)) return rt;
+    const near = this.friends(rt, rt.state, PARTY_BUFF_REACH);
+    if (msg.targetId) return near.find((t) => t.sessionId === msg.targetId);
+    // (G5.209) No friend chosen: whoever is hurt the most. A tie keeps it on the caster, who is first in the list.
+    const life = (t: PlayerRuntime) => t.state.hp / t.state.maxHp;
+    return near.reduce((low, t) => (life(t) < life(low) ? t : low), rt);
   }
   protected override flushBuffered(rt: PlayerRuntime) {
     this.syncDuel(rt);
@@ -260,7 +258,7 @@ return class ClericField extends Base {
     if (now < Math.max(rt.actionEndsAt, rt.skillReadyAt.get(id) ?? 0)) return;
     this.queue.delete(rt);
     const rank = rankOf(rt, key),
-      cost = def.mp;
+      cost = skillMpCost(id, rank);
     const ally = support ? this.recipient(rt, msg, key) : undefined;
     if (!rank || rt.growth.mp < cost || (support && !ally)) return;
     const before = this["pendingHits"].length;
@@ -403,7 +401,7 @@ return class ClericField extends Base {
     );
     const old = this.wards.get(t);
     if (old && old.end > this.now && old.hp >= hp) {
-      this.aid(rt, t, "shield", 0, 0, "โล่เดิมแข็งแกร่งกว่า");
+      if (t === rt) this.aid(rt, t, "shield", 0, 0, "โล่เดิมแข็งแกร่งกว่า");
       return;
     }
     const added = old && old.end > this.now ? hp - old.hp : hp;
@@ -542,11 +540,11 @@ return class ClericField extends Base {
           // cancelled, out-of-range or departed ally's blessing to the caster.
           const ally = s.ally;
           if (!ally || !canShootAir(p, this.now) ||
-              (ally !== rt && !this.friends(rt, p, 500).includes(ally))) continue;
+              (ally !== rt && !this.friends(rt, p, PARTY_BUFF_REACH).includes(ally))) continue;
           if (s.key === "blessing") {
             const removed = this.cleanse(ally, s.rank);
             this.heal(rt, ally, s, between(s.rank, 120, 250), removed);
-          } else this.giveWard(rt, ally, h, s);
+          } else for (const mate of this.friends(rt, p, PARTY_BUFF_REACH)) this.giveWard(rt, mate, h, s);
           continue;
         }
         if (s.key === "temple" || s.key === "tide") {

@@ -8,6 +8,7 @@ import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { AwayWatch } from "../src/logic/away.ts";
 import { isStreamProp } from "../src/logic/auto-water.ts";
 import { clearTarget, sightFor } from "../src/logic/clear-target.ts";
+import { shotTarget } from "../src/logic/soft-target.ts";
 import { FRAME_BROKEN, FRAME_FAILS_TO_TELL, FrameGuard } from "../src/logic/frame-guard.ts";
 import { InputSender } from "../src/logic/input.ts";
 import { collisionFor } from "../src/logic/map-collision.ts";
@@ -114,17 +115,17 @@ test("G5.113 sight is the server's: streams do not block in the meadow, trees an
 
 const mageScene = (mobs: ReturnType<typeof at>[], hidden: string[]) => {
   const sent: any[] = [], notices: string[] = [];
-  const s = sceneWith(["private castMage541(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
-    MAGE_SKILL_BOOK: new Map([["fire", { startRank: 1 }], ["ice", { startRank: 1 }]]), classOfSkill: () => "mage",
+  const s = sceneWith(["private mpFor(", "private castMage541(", "private castSpell(", "private pressMage541(", "private runMageQueue(", "private mageFree(", "private onRejected("], {
+    MAGE_SKILL_BOOK: new Map([["fire", { startRank: 1 }], ["ice", { startRank: 1 }]]), classOfSkill: () => "mage", skillMpOf: () => 5,
     trialMageAttack: () => ({ mp: 5, move: { targeting: "enemy" } }),
-    trialMageCooldownId: (id: string) => id, handsAllowCast: () => true, MAGE_RANGE: 500, clearTarget,
+    trialMageCooldownId: (id: string) => id, handsAllowCast: () => true, MAGE_RANGE: 500, shotTarget,
     MAGE_BUSY: "busy", MAGE_CASTING: "casting", SHOT_BLOCKED: "blocked", QUIET_REJECTS: new Set(["transferring"]), rejectText: (r: string) => r,
   });
   let n = 0;
   Object.assign(s, {
     knownSkillRanks: { fire: 1, ice: 1 }, isMage541: () => true, selfPos: () => ({ x: 0, y: 0 }), selfPose: { kind: "alive" }, transferTo: undefined,
     serverNow: 1000, rangedReady: 0, mage541Ready: new Map(), knownMp: 50, rangedPlayer: () => ({}), activeGear: () => ({}),
-    targetCandidates: () => mobs, shotClear: (_a: unknown, t: { id: string }) => !hidden.includes(t.id), clickAttack: { target: undefined },
+    bossApart: () => false, targetCandidates: () => mobs, shotClear: (_a: unknown, t: { id: string }) => !hidden.includes(t.id), clickAttack: { target: undefined },
     releaseRanged(this: any) { this.rangedLock = undefined; this.rangedRequest = undefined; }, newRequestId: () => "r" + ++n, stopMapWalk() {}, mageQueue: new SkillQueue(),
     link: { status: "connected", sendAttack: (m: any) => (sent.push(m), true) }, hud: { notice: (t: string) => notices.push(t) },
     auto: { active: false, refused() {} }, rangedNoticeAt: 0,
@@ -163,7 +164,7 @@ test("G5.113 a refused Mage skill frees attacks after 0.18 s and says why when t
 });
 
 test("G5.113 Archer skills and shots without a chosen target use the same choice", () => {
-  assert.match(methodText("private rangedInput("), /clearTarget\(me, inReach, \(t\) => this\.shotClear\(me, t\)\);\n\s+const selected = \(pick\.target \?\? pick\.nearest\)\?\.id;/);
+  assert.match(methodText("private rangedInput("), /shotTarget\(me, this\.targetCandidates\(\), reach \+ \.01, \(t\) => this\.shotClear\(me, t\), this\.bossApart\);\n\s+const selected = \(pick\.target \?\? pick\.nearest\)\?\.id;/);
 });
 
 // ---------- G5.112 ----------
@@ -195,7 +196,9 @@ test("G5.112 the Mage window hides only for a cast from its own button, and a hi
 });
 
 test("G5.112 G15.53 a refusal in the Mage window shows a Thai reason, never the raw code", () => {
-  assert.match(sceneText, /mage541Window\?\.outcome\(e\.ok,[^\n]*\(e\.reason && TH\.skills\.reasons\[e\.reason\]\) \|\| TH\.skills\.fail\)/);
+  // (G15.72) ผลอัปสกิลไปทุกผังที่ฉากเปิดเองทางเดียว: Mage และ Cleric
+  assert.match(sceneText, /this\.showLearnResult\(e\.ok,[^\n]*\(e\.reason && TH\.skills\.reasons\[e\.reason\]\) \|\| TH\.skills\.fail\)/);
+  assert.match(methodText("private showLearnResult("), /mage541Window\?\.outcome\(ok, text\);\s+this\.events\.emit\("cleric:learned", ok, text\);/);
   // (G4.47) ผลรีเซ็ตไปทุกผังที่ฉากเปิดเองทางเดียว: Mage และ Cleric
   assert.match(sceneText, /else if \(kind === "reset"\) this\.showResetResult\(text\);/);
   assert.match(methodText("private showResetResult("), /mage541Window\?\.resetOutcome\(text\);\s+this\.events\.emit\("cleric:reset", text\);/);

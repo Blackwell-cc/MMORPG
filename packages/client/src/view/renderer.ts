@@ -20,6 +20,7 @@ import type { LinkStatus } from "../logic/text-th.ts";
 import type { ItemSlotFace, SkillSlotFace } from "../logic/hotbar-items.ts";
 import type { BarPage } from "@upclass/shared/hotbar.ts";
 import type { WalkMarkerView } from "../logic/walk-marker.ts";
+import type { SurveyMark } from "../logic/survey.ts";
 import type { HuntRing } from "../logic/hunt-ring.ts";
 
 export interface Vec2 {
@@ -310,6 +311,8 @@ export interface WorldRenderer {
   setWalkMarkers?(list: readonly WalkMarkerView[]): void;
   /** (G12.21) วงระยะล่าของ AUTO บนพื้น (พิกัดโลก) ส่งทุกเฟรม · undefined = ไม่มีวง */
   setHuntRing?(ring: HuntRing | undefined): void;
+  /** (G10.87) แสง ไอคอน และแถบเวลาที่จุดสำรวจของเควสเรา ส่งทุกเฟรม · undefined = ไม่มี */
+  setSurvey?(mark: SurveyMark | undefined): void;
   /**
    * (G16.8 แชมป์) มุมของท่าที่เซิร์ฟเวอร์ประกาศ (ActionEvent.angle) สำหรับท่าที่เล่นภาพไปก่อนแล้ว
    * ภาพพื้นที่โดน (พัดดาบกวาด) ใช้มุมเดียวกับที่เซิร์ฟเวอร์ตรวจ · ทิศที่ตัวละครหันไม่เปลี่ยน
@@ -329,6 +332,7 @@ export interface SpeakerArt {
 }
 
 export interface PlayerStats {
+  appearance?: string;
   jobLabel?: string;
   equipmentClass?: import("@upclass/shared/data/equipment.ts").EquipmentClass;
   outfitPortrait?: { url: string; canvas: HTMLCanvasElement };
@@ -535,9 +539,12 @@ export interface GrowthOutcome {
   /** (G4.8) reset = ผลรีเซ็ตแต้มสกิล */
   kind: "stats" | "skills" | "reset";
   ok: boolean;
+  /** (G15.72) อัปสกิลไม่สำเร็จ: เหตุผลที่แสดงในหน้าสกิล */
+  text?: string;
 }
 
 export interface ShopActions {
+  setFashion?(settings: import("@upclass/shared/fashion.ts").FashionSettings): boolean;
   forge?: (stackId: string, level: number) => boolean;
   brew?(itemTypeId: string, qty: number): boolean;
   sellCart(lines: { stackId: string; qty: number }[]): boolean;
@@ -549,6 +556,8 @@ export interface ShopActions {
   useBoost?(stackId:string):boolean;
   useStatResetCard?(stackId: string): boolean;
   openSkillResetCard?(): boolean;
+  /** (G7.175) ใช้ใบวาปกลับเมือง 1 ใบ · false = ไม่ได้ส่ง (ฉากบอกเหตุผลแล้ว) */
+  useTownScroll?(): boolean;
   /** (G1.41) เปิดหน้าเปลี่ยนชื่อและสีผม (ยังไม่ใช้การ์ด) */
   openRemake?(): boolean;
   /** (G7.159 G7.160) ย้ายกองไปช่องนี้ (มีของ = สลับ) · จัดกระเป๋าทั้งใบ */
@@ -662,6 +671,7 @@ export interface HudView {
   setItemSlots?(faces: ItemSlotFace[]): void;
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) ของที่สวมอยู่ทั้งหมด (แทนที่ทั้งชุด) · แสดงที่ช่องในหน้าต่างตัวละคร V88 */
   setEquipped?(lines: EquippedLine[]): void;
+  setFashion?(settings: import("@upclass/shared/fashion.ts").FashionSettings): void;
   /** (หัวหน้าเพิ่ม 14 ธ.ค. ร้านยารอบ 2) ผู้เล่นลากของลงช่อง/ออกจากช่อง · from "bag" = จากกระเป๋า · to undefined = ปล่อยนอกช่อง */
   onItemSlotDrop?(handler: (drop: { from: string; itemTypeId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เพิ่ม 14 ธ.ค. เฟส 2) หน้าช่องสกิลบนแถบลัด 1–8 (ไอคอน ชื่อ จาง คูลดาวน์) · ช่องที่ไม่อยู่ในรายการ = ไม่มีสกิล */
@@ -676,7 +686,7 @@ export interface HudView {
   setRootsStatus?(rank:number, activeMs:number, shield:number): void;
   setBurstStatus?(rank:number, activeMs:number): void;
   setStepStatus?(rank:number,activeMs:number):void;
-  setWingStatus?(rank:number, activeMs:number): void;
+  setWingStatus?(rank:number, activeMs:number, bow?:boolean): void;
   onSkillSlotDrop?(handler: (drop: { from: string; skillId: string; to: string | undefined }) => void): void;
   /** (ลูกทีม ง เฟส 2) เริ่มลากสกิลจาก pointerdown นี้ (หน้าต่างสกิลของทีม ค และ hook ทดสอบตอน dev) */
   beginSkillDrag?(skillId: string, e: PointerEvent): void;

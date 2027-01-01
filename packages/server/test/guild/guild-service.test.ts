@@ -53,6 +53,33 @@ async function world(t: TestContext, names: string[]) {
   return { later, town, services, seats, sent, ids, room, act, state, last, g, join };
 }
 
+test("G11.113 directory and applications use the guild message flow, including closed-window notifications", async t => {
+  const w = await world(t, ["Lead", "Apply", "Invite", "Create"]);
+  assert.equal(w.act("Lead", { action: "create", name: "Leafbound", ...LOOK })?.ok, true);
+  const guildId = guildIdOf(w.ids.Lead!)!;
+  w.act("Apply", { action: "sync", watch: true });
+  assert.equal(w.state("Apply")?.recruitment?.directory?.guilds[0]?.id, guildId);
+  w.act("Apply", { action: "browse", filter: { query: "missing", page: 1 } });
+  assert.equal(w.state("Apply")?.recruitment?.directory?.total, 0);
+  w.act("Apply", { action: "browse", filter: { query: "Leaf", page: 1 } });
+  assert.equal(w.state("Apply")?.recruitment?.directory?.total, 1);
+  assert.equal(w.act("Apply", { action: "apply", guildId, message: "Ready to hunt" })?.ok, true);
+  assert.equal(w.state("Lead")?.recruitment?.pendingCount, 1);
+  assert.equal(w.state("Lead")?.recruitment?.incoming, undefined);
+  w.act("Lead", { action: "sync", watch: true });
+  assert.equal(w.state("Lead")?.recruitment?.incoming?.[0]?.message, "Ready to hunt");
+  assert.equal(w.act("Lead", { action: "reviewApplication", playerId: w.ids.Apply, accept: true })?.ok, true);
+  assert.equal(w.state("Apply")?.guild?.id, guildId);
+  assert.equal(w.state("Lead")?.members.length, 2);
+  assert.equal(w.act("Invite", { action: "apply", guildId, message: "" })?.ok, true);
+  w.join("Lead", "Invite");
+  assert.deepEqual(w.g.recruitment.outgoing(w.ids.Invite!), []);
+  assert.equal(w.act("Create", { action: "apply", guildId, message: "" })?.ok, true);
+  assert.equal(w.act("Create", { action: "create", name: "Starwatch", ...LOOK })?.ok, true);
+  assert.deepEqual(w.g.recruitment.outgoing(w.ids.Create!), []);
+  assert.equal(w.state("Lead")?.recruitment?.pendingCount, 0);
+});
+
 test("G11.7 only the leader promotes, hands over and removes; officers invite; members do neither", async (t) => {
   const w = await world(t, ["Lead", "Offi", "Memb", "Outs", "Next"]);
   assert.equal(w.act("Lead", { action: "create", name: "Leafbound", ...LOOK })?.ok, true);
@@ -169,6 +196,8 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   hunt(5);
   pumpGuilds();
   assert.equal(w.sent.length, 0, "nobody has the window open");
+  w.act("Memb", { action: "sync" });
+  assert.equal(w.state("Memb")?.help, undefined, "(G11.106) points only go to an open window");
 
   w.act("Lead", { action: "sync", watch: true });
   assert.equal(count(w.state("Lead")), 5);
@@ -180,6 +209,8 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   pumpGuilds();
   assert.deepEqual(w.sent.map((e) => [e.to, e.type]), [["Lead", GUILD_PROGRESS]]);
   assert.equal(count(w.sent[0]!.payload as GuildProgress), 405);
+  assert.deepEqual((w.sent[0]!.payload as GuildProgress).help, { [w.ids.Memb!]: [405, 405] }, "(G11.106) the points come the same way");
+  assert.deepEqual((w.sent[0]!.payload as GuildProgress).rankPoints, [405], "(G11.111) and those of the ranking");
   assert.ok(JSON.stringify(w.sent[0]!.payload).length < 1800, "small: six cards and no members or ranking");
 
   w.sent.length = 0;
@@ -199,7 +230,31 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   assert.equal(w.sent.length, 0, "closed again");
 });
 
-test("G11.87 a card is taken at the town board only, by any member, once; the whole guild hears who took it", async (t) => {
+test("G11.111 other guilds' points come with the small message; one guild passing another sends the block in the new order", async (t) => {
+  const w = await world(t, ["Lead", "Outs"]);
+  w.act("Lead", { action: "create", name: "Leafbound", ...LOOK });
+  w.act("Outs", { action: "create", name: "Moonbound", ...LOOK });
+  for (const who of ["Lead", "Outs"]) take(w.g, w.ids[who]!, "hunt", Date.now());
+  let n = 0;
+  const hunt = (who: string, times: number) => { for (let i = 0; i < times; i++) guildKill(w.ids[who]!, kill(`r${n++}`)); };
+  const order = () => w.state("Lead")!.ranking.map((r) => [r.name, r.points, r.members]);
+  hunt("Lead", 10);
+  hunt("Outs", 4);
+  pumpGuilds();
+  w.act("Lead", { action: "sync", watch: true });
+  assert.deepEqual(order(), [["Leafbound", 10, 1], ["Moonbound", 4, 1]]);
+  w.sent.length = 0;
+  hunt("Outs", 3);
+  pumpGuilds();
+  assert.deepEqual(w.sent.map((e) => [e.to, e.type, e.payload.rankPoints]), [["Lead", GUILD_PROGRESS, [10, 7]]]);
+  w.sent.length = 0;
+  hunt("Outs", 5);
+  pumpGuilds();
+  assert.deepEqual(w.sent.map((e) => [e.to, e.type]), [["Lead", GUILD_STATE]]);
+  assert.deepEqual(order(), [["Moonbound", 12, 1], ["Leafbound", 10, 1]]);
+});
+
+test("G11.87 G11.107 a card is taken at the town board only, by leader or officer, once; the whole guild hears who took it", async (t) => {
   const w = await world(t, ["Lead", "Memb", "Outs"]);
   w.act("Lead", { action: "create", name: "Leafbound", ...LOOK });
   w.join("Lead", "Memb");
@@ -216,8 +271,11 @@ test("G11.87 a card is taken at the town board only, by any member, once; the wh
   for (const s of w.seats) Object.assign(s, { x: board.x + 100, y: board.y });
   assert.equal(w.act("Outs", { action: "takeQuest", id })?.reason, "no-guild");
   for (const junk of [undefined, 5, {}, "x".repeat(101)]) assert.equal(w.act("Memb", { action: "takeQuest", id: junk })?.reason, "bad-input");
-  assert.equal(w.act("Memb", { action: "takeQuest", id: id.replace("1200", "1") })?.reason, "card-gone", "a goal of one's own");
+  assert.equal(w.act("Memb", { action: "takeQuest", id })?.reason, "no-permission", "a plain member");
+  assert.equal(now().state, "offered");
   w.later();
+  assert.equal(w.act("Lead", { action: "role", playerId: w.ids.Memb, role: "officer" })?.ok, true);
+  assert.equal(w.act("Memb", { action: "takeQuest", id: id.replace("1200", "1") })?.reason, "card-gone", "a goal of one's own");
   w.sent.length = 0;
   assert.equal(w.act("Memb", { action: "takeQuest", id })?.ok, true);
   assert.deepEqual(w.sent.filter((e) => e.type === GUILD_NOTICE).map((e) => [e.to, e.payload.by, e.payload.card.kind]).sort(), [["Lead", "Memb", "hunt"], ["Memb", "Memb", "hunt"]]);
@@ -229,6 +287,7 @@ test("G11.87 a card is taken at the town board only, by any member, once; the wh
   guildKill(w.ids.Outs!, kill("two"));
   assert.deepEqual([now().state, now().takenBy, now().count], ["active", "Memb", 1]);
 
+  w.act("Lead", { action: "role", playerId: w.ids.Memb, role: "member" });
   assert.equal(w.act("Memb", { action: "dropQuest", id })?.reason, "no-permission");
   Object.assign(seat, { x: 0, y: 0 });
   w.act("Lead", { action: "role", playerId: w.ids.Memb, role: "officer" });

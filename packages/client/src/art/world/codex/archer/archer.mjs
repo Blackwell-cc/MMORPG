@@ -1965,3 +1965,5 @@ export {
   strike,
   wake
 };
+
+export {joint,brush,under,sleeve,trouser,boot,cloth,leather,glove,solve,track,shot,at,fingers,ends,tension};

@@ -66,6 +66,23 @@ test("G11.7 create, durable membership, exclusive names, invitations and permiss
     db.close();
   }
 });
+test("G11.108 G11.111 guilds are ordered by level, then points, then who had them first, then name; EXP does not matter", () => {
+  const { db, guilds: g } = fixture();
+  try {
+    const rows = [["a", "Delta", 3, 900, 70], ["b", "Bravo", 4, 0, 90], ["c", "Charlie", 3, 1200, 99], ["d", "Alpha", 3, 900, 80]] as const;
+    for (const [player, name] of rows) assert.equal(g.create(player, { ...draft, name }, NOW).ok, true);
+    for (const [, name, level, points, at] of rows) {
+      db.prepare("UPDATE guilds SET level=? WHERE name=?").run(level, name);
+      db.prepare("UPDATE guild_points SET points=?,reached_at=? WHERE guild_id=(SELECT id FROM guilds WHERE name=?)").run(points, at, name);
+    }
+    db.exec("UPDATE guilds SET exp=300,total_exp=9000 WHERE name='Alpha'");
+    assert.deepEqual(g.ranking().map((x) => [x.name, x.points, x.members]), [["Bravo", 0, 1], ["Charlie", 1200, 1], ["Delta", 900, 1], ["Alpha", 900, 1]]);
+    db.exec("UPDATE guild_points SET reached_at=70");
+    assert.deepEqual(g.ranking().map((x) => x.name), ["Bravo", "Charlie", "Alpha", "Delta"]);
+  } finally {
+    db.close();
+  }
+});
 test("G11.7 saves membership, XP and roles across closing the SQLite backend and isolates guild chat", async (t) => {
   const { tempSaves } = await import("../persistence/temp-save.ts");
   const { setServices } = await import("../../src/services.ts");

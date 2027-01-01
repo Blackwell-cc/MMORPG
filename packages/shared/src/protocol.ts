@@ -61,6 +61,9 @@ export const C2S = {
   partyLead: "partyLead",
   partyFollow: "partyFollow",
   partyRules: "partyRules",
+  /** (G11.116) หัวหน้าเลือกว่าคนอื่นเห็นปาร์ตี้ในรายชื่อไหม (PartyListingMessage) · partyBrowse ขอรายชื่อ ไม่มีเนื้อความ คำตอบ S2C.partyList */
+  partyListing: "partyListing",
+  partyBrowse: "partyBrowse",
   /**
    * (G11.16 G11.17 G11.19 แชมป์ ทีม E 16 ธ.ค.) เพื่อนและโปรไฟล์ · ทุ่งและเมือง · ทุกข้อความมี requestId · รูปข้อมูลใน social.ts
    * friend = ขอ ตอบรับ ปฏิเสธ ยกเลิก ลบ ติดดาว (FriendMessage) คำตอบ S2C.friendResult · profile = ดูโปรไฟล์ (ProfileMessage) คำตอบ S2C.profileResult
@@ -322,9 +325,9 @@ export interface BuyCartMessage {
 // กันซ้ำ: requestId ที่สำเร็จแล้วตอบผลเดิม ไม่สวม/ถอดซ้ำ แม้หลังปิดเปิดเซิร์ฟเวอร์ (equip และ unequip ใช้ชุด requestId เดียวกัน)
 
 /** ช่องสวม (ชุดนี้ 5 ช่อง ตรงกับรหัสช่องในหน้าต่างตัวละคร V88 · ช่องประดับยังไม่มีของ) */
-export type EquipSlot = "head" | "right-hand" | "left-hand" | "body" | "legs" | "accessory-1";
+export type EquipSlot = "head" | "right-hand" | "left-hand" | "body" | "legs" | "accessory-1" | "fashion-head" | "fashion-body" | "fashion-cape" | "fashion-accessory";
 
-export const EQUIP_SLOTS: readonly EquipSlot[] = ["head", "right-hand", "left-hand", "body", "legs", "accessory-1"];
+export const EQUIP_SLOTS: readonly EquipSlot[] = ["head", "right-hand", "left-hand", "body", "legs", "accessory-1", "fashion-head", "fashion-body", "fashion-cape", "fashion-accessory"];
 
 /** ช่องนี้เป็นช่องสวมไหม (ใช้ตรวจข้อความที่ส่งมา) */
 export function isEquipSlot(value: unknown): value is EquipSlot {
@@ -400,6 +403,8 @@ export const S2C = {
   partyInvites: "partyInvites",
   partyResult: "partyResult",
   partyEvent: "partyEvent",
+  /** (G11.116) ปาร์ตี้ที่เปิดรับตอนนี้ (PartyListEvent) · ส่งเฉพาะคนที่ขอด้วย C2S.partyBrowse */
+  partyList: "partyList",
   /**
    * (G11.16 G11.17 G11.19 แชมป์ ทีม E 16 ธ.ค.) เพื่อนและโปรไฟล์ · รูปข้อมูลใน social.ts
    * friends = รายชื่อเพื่อนและคำขอทั้งก้อน (FriendsSnapshot) · friendResult = ผลคำขอ · friendEvent = แจ้งสั้น · profileResult = โปรไฟล์ (ProfileResult)
@@ -956,8 +961,11 @@ export interface BuyCartResult {
  * (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) เหตุที่ใช้ของไม่สำเร็จ (ไม่มีอะไรเปลี่ยน)
  * not-usable: ไม่ใช่ของที่กดใช้ได้ · dead: ล้มอยู่ · full-hp: HP เต็มแล้ว · cooldown: ยังไม่พ้นคูลดาวน์ (ดู readyAt) · none-left: ไม่มีของชนิดนี้
  * (ยา MP · ลูกทีม ข 14 ธ.ค.) full-mp: ใช้ยา MP ตอนมานาเต็ม
+ * (G7.175) ใบวาปกลับเมือง ไม่เสียใบทุกเหตุ: in-town อยู่ในเมืองแล้ว · in-combat เพิ่งสู้ (leftMs) · duel · trading · rescuing กำลังช่วยชุบ
+ *   used = requestId นี้หักใบไปแล้วในครั้งก่อน (ไม่หักซ้ำ และไม่พากลับเมืองฟรี)
  */
-export type UseItemFailReason = "not-usable" | "dead" | "full-hp" | "cooldown" | "none-left" | "full-mp";
+export type UseItemFailReason = "not-usable" | "dead" | "full-hp" | "cooldown" | "none-left" | "full-mp"
+  | "in-town" | "in-combat" | "duel" | "trading" | "rescuing" | "used";
 
 /** (หัวหน้าเพิ่ม 13 ธ.ค. ร้านยา) ผลการใช้ของ · HP จริงอ่านจากสถานะผู้เล่นที่ซิงก์ (hpAfter ใช้แสดงเท่านั้น) */
 export interface UseItemResult {
@@ -978,6 +986,8 @@ export interface UseItemResult {
    */
   mpRestored?: number;
   mpAfter?: number;
+  /** (G7.175) เฉพาะ in-combat: อีกกี่ ms จึงใช้ใบวาปได้ */
+  leftMs?: number;
 }
 
 // ---------- (G3.7 แชมป์ 25 ธ.ค. 2026) ล้มแล้วเลือก ----------
@@ -985,7 +995,9 @@ export interface UseItemResult {
 /** here = ใช้หยาดรุ่งอรุณ 1 ชิ้นลุกตรงที่ล้ม · town = กลับไปเกิดที่เมือง */
 export type ReviveMode = "here" | "town";
 export type RescueMessage = { requestId: string; action: "request"; downAt: number }
-  | { requestId: string; action: "assist"; targetId: string; downAt: number };
+  | { requestId: string; action: "assist"; targetId: string; downAt: number }
+  /** (G3.18) คนชุบหยุดดึง */
+  | { requestId: string; action: "cancel" };
 export interface RescueNotice {
   partyId: string;
   playerId: string;
@@ -994,13 +1006,18 @@ export interface RescueNotice {
   downAt: number;
   expiresAt: number;
 }
-export type RescueFailReason = "bad-request" | "not-down" | "not-party" | "no-helper" | "out-of-range" | "busy" | "not-here";
+export type RescueFailReason = "bad-request" | "not-down" | "not-party" | "no-helper" | "out-of-range" | "busy" | "not-here"
+  /** (G3.18) มีคนอื่นดึงอยู่ · คนชุบเดิน · คนชุบตีหรือใช้สกิล · คนชุบกดยกเลิก · คนชุบล้ม หลุด หรือย้ายแมพ · คนล้มออกไปหรือเลือกกลับเมือง */
+  | "being-helped" | "moving" | "acted" | "cancelled" | "helper-left" | "target-left";
 export interface RescueResult {
   requestId: string;
   action: RescueMessage["action"];
   ok: boolean;
   reason?: RescueFailReason;
   targetId?: string;
+  /** (G3.18) assist: start = เริ่มดึง ครบเวลาเซิร์ฟเวอร์ until · end = จบแล้ว (ok = เพื่อนลุก) · ไม่มี = เริ่มไม่ได้ */
+  phase?: "start" | "end";
+  until?: number;
 }
 
 /** ส่งซ้ำหรือต่อใหม่แล้วส่งซ้ำด้วย requestId เดิม = ผลเดิม (repeated) ไม่หักของซ้ำ ไม่เสีย EXP ซ้ำ */

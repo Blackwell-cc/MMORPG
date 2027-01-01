@@ -10,9 +10,14 @@ import {
 } from "@upclass/shared/guild.ts";
 import { BOOSTS } from "@upclass/shared/boosts.ts";
 import {
+  GUILD_TAKE_RULE,
   guildCardCount,
   guildCardFill,
+  guildCardsFull,
   guildCardText,
+  guildTaken,
+  guildTakers,
+  guildNumber,
 } from "../logic/guild-quest-text.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
@@ -64,6 +69,10 @@ export class GuildQuestView {
   private readonly list: HTMLElement;
   private readonly resetText: HTMLElement;
   private readonly remainingText: HTMLElement;
+  /** (G11.107) How many cards the guild may hold, how many it holds, and who takes them. */
+  private readonly rule: HTMLElement;
+  private readonly ruleTaken: HTMLElement;
+  private readonly ruleWho: HTMLElement;
   private readonly summaryText: HTMLElement;
   private readonly summaryTrack: HTMLElement;
   private readonly summaryFill: HTMLElement;
@@ -98,6 +107,10 @@ export class GuildQuestView {
     this.resetText.title =
       "ใบใหม่เข้ากระดานเมื่อถึงเวลา ใบที่รับแล้วทำต่อได้จนสำเร็จ";
     this.remainingText = element(header, "span", "gqv-remaining");
+    this.rule = element(host, "div", "gqv-rule");
+    element(this.rule, "span", "", GUILD_TAKE_RULE);
+    this.ruleTaken = element(this.rule, "strong", "");
+    this.ruleWho = element(this.rule, "small", "");
     this.list = element(host, "div", "gqv-list");
     this.list.tabIndex = 0;
     this.list.setAttribute("role", "region");
@@ -169,21 +182,20 @@ export class GuildQuestView {
     icon(reward, ICON.guild);
     const detail = element(reward, "div", "");
     element(detail, "small", "", "รางวัล");
-    element(detail, "strong", "", `${c.exp} Guild EXP`);
-    element(
-      detail,
-      "small",
-      "gqv-state",
-      c.state === "done"
-        ? "✓ สำเร็จแล้ว"
-        : c.state === "offered"
-          ? "รับที่กระดานกลางเมือง"
-          : "กำลังทำ",
-    );
-    reward.title = `ได้รับ ${c.exp} Guild EXP อัตโนมัติเมื่อภารกิจสำเร็จ`;
+    element(detail, "strong", "", `${guildNumber(c.exp)} Guild EXP`);
+    const state = element(detail, "small", "gqv-state");
+    reward.title = `ได้รับ ${guildNumber(c.exp)} Guild EXP อัตโนมัติเมื่อภารกิจสำเร็จ`;
     this.refreshRows.push(() => {
-      const current =
-        this.snapshot?.quests?.cards.find((x) => x.id === c.id) ?? c;
+      const all = this.snapshot?.quests?.cards ?? [];
+      const current = all.find((x) => x.id === c.id) ?? c;
+      state.textContent =
+        c.state === "done"
+          ? "✓ สำเร็จแล้ว"
+          : c.state === "active"
+            ? "กำลังทำ"
+            : guildCardsFull(all)
+              ? "รอช่องว่าง"
+              : "รับที่กระดานกลางเมือง";
       fill.style.width = guildCardFill(current);
       count.textContent = guildCardCount(current);
       track.setAttribute("aria-label", guildCardCount(current));
@@ -270,6 +282,9 @@ export class GuildQuestView {
   private refreshSummary(): void {
     const s = this.snapshot;
     if (!s?.guild) return;
+    this.rule.hidden = this.tab === "rewards";
+    this.ruleTaken.textContent = guildTaken(s.quests?.cards ?? []);
+    this.ruleWho.textContent = `คนรับ: ${guildTakers(s.guild)}`;
     if (this.tab === "rewards") {
       this.resetText.textContent =
         s.guild.level < GUILD_CAP

@@ -1,7 +1,8 @@
 .auto-window {
   inset: 0; margin: auto; border: 0; padding: 0; max-width: 100vw; max-height: 100vh;
   font: 500 19px/1.45 Prompt, Tahoma, sans-serif; color: #383727; background: transparent;
-  filter: drop-shadow(0 10px 22px #061e21aa); pointer-events: auto; user-select: none;
+  pointer-events: auto; user-select: none;
+  border-radius: 10px; box-shadow: 0 10px 22px #061e21aa; /* (G4.55) not a filter: see .d2-panel in shop-d2.ts */
 }
 .auto-window::backdrop { background: #091e1ba6; }
 .auto-window *, .auto-window *::before, .auto-window *::after { box-sizing: border-box; }

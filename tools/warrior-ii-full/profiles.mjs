@@ -79,7 +79,7 @@ export async function profile(key){
     // The class book opens the same tree the player is using. Transition is
     // navigation between local saves, never a conversion of the current one.
     edit('protected map(focus: ClassId = "warrior")','protected map(focus: ClassId = '+JSON.stringify(key)+')')
-    edit('ยกโล่ราชสีห์รับแรงปะทะ กระแทกเปิดช่องแล้วกวาดดาบใหญ่ใส่ศัตรูตรงหน้า','กระโดดปักโล่เปิดเกราะ รวบศัตรูด้วยเสียงคำราม แล้วปักดาบระเบิดพื้น')
+    edit('if (job.tier !== 1) {', 'if (job.tier === 3) {')
     edit('const view = button(body, "ดูสกิลทั้งหมด   ›", () => this.book(job));',`if(job.tier===2){
       const here=job.id===${JSON.stringify(key)}
       const go=button(body,here?"ดูสกิลของฉัน   ›":"เล่นอีกสาย   ›",()=>{
@@ -97,9 +97,9 @@ export async function profile(key){
     edit('lockSign(head, tier);','if(tier===3)lockSign(head, tier);')
     edit('lockSign(tag, job.tier);','if(job.tier===3)lockSign(tag, job.tier);')
     edit('lockSign(side, job.tier, "line");','if(job.tier===3)lockSign(side, job.tier, "line");')
-    edit('return tier === 1 ? firstClassNote(this.deps.growth()?.jobId, "warrior") : levels[tier]!;', 'return tier===1?"อาชีพต้นทาง":tier===2?"ตัวละครปัจจุบัน":levels[tier]!;')
+    edit('if (tier === 1) return firstClassNote(this.deps.growth()?.jobId, "warrior");', 'if (tier === 1) return "อาชีพต้นทาง"; if (tier === 2) return "ตัวละครปัจจุบัน";')
     edit('"เลือกตัวละครเพื่อดูสกิล · " + NOT_OPEN_MAP','"คลาส 2 แยกเซฟแต่ละสาย · กดเล่นอีกสายเพื่อสลับตัวละครในเครื่อง"')
-    edit('this.foot(job.from ?', 'this.foot(job.tier===2?"เลือกสกิลเพื่อดูระดับและเงื่อนไขในผัง":job.from ?')
+    edit('ดูสกิลล่วงหน้าได้ทั้ง 8 ท่า · ยังไม่เปิดให้เรียนหรือใช้งาน', 'เลือกสกิลเพื่อดูระดับและเงื่อนไขในผัง')
    }
    return s===src?undefined:s
   }

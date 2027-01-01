@@ -504,8 +504,8 @@ function ensureStyle(): void {
 .wmap-continent{padding:6px 14px;border-radius:20px;border:1px solid #ebcc8e;background:#18483f;color:#ffdf99;font:600 15px Prompt,Tahoma,sans-serif;cursor:pointer;white-space:nowrap;margin-right:8px}
 .wmap-continent:hover,.wmap-continent:focus-visible{background:#f8da98;color:#102a26}
 @media(max-width:520px){.wmap-continent{padding:4px 8px;font-size:12px;margin-right:2px}}
-.wmap-frame{--inset:17px;position:relative;isolation:isolate;padding:0 var(--inset);filter:drop-shadow(0 9px 16px #03120ea8)}
-.wmap-frame::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:48px solid transparent;border-image:${borderImage(mapUiArt(MAP_UI.frame), MAP_UI.frame.nineSlice)}}
+.wmap-frame{--inset:17px;position:relative;isolation:isolate;padding:0 var(--inset)}
+.wmap-frame::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;filter:drop-shadow(0 9px 16px #03120ea8);border:48px solid transparent;border-image:${borderImage(mapUiArt(MAP_UI.frame), MAP_UI.frame.nineSlice)}}
 .wmap-head,.wmap-foot,.wmap-heading,.wmap-keys,.wmap-legend,.wmap-legend-item{display:flex;align-items:center}
 .wmap-head,.wmap-foot{justify-content:space-between}
 .wmap-head{height:64px;padding:6px 19px 0 22px;gap:12px}

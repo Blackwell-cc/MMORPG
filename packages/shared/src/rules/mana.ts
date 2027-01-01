@@ -11,19 +11,25 @@
 
 import { skillOf } from "../data/class-books.ts";
 import { GROWTH } from "../data/growth.ts";
+import { MANA_BY_RANK, MANA_TABLES } from "../data/mana-ranks.ts";
 
 /** เหตุผลที่เซิร์ฟเวอร์ตอบเมื่อมานาไม่พอใช้สกิล */
 export const REJECT_NO_MP = "no-mp";
 
-/** มานาที่สกิลนี้ใช้ต่อครั้ง (รหัสสกิล = moveId) */
-export function skillMpCost(moveId: string): number {
-  const cost = skillOf(moveId)?.mpCost ?? 0;
+/**
+ * มานาที่สกิลนี้ใช้ต่อครั้งที่ระดับ rank (รหัสสกิล = moveId) · (G4.50) ที่เดียวของทั้งเกม: เซิร์ฟเวอร์ส่งระดับจริงของตัวละคร หน้าจอส่งระดับที่เซิร์ฟเวอร์บอก
+ * ยังไม่เรียน (0) = ราคาของระดับ 1 · เกินระดับสูงสุด = ราคาของระดับสูงสุด · ท่าที่ Novice ยืมมา ให้ส่งรหัสสกิล Novice
+ */
+export function skillMpCost(moveId: string, rank: number): number {
+  const table = MANA_BY_RANK.plan === "flat" ? undefined : MANA_TABLES[MANA_BY_RANK.plan][moveId];
+  const step = Number.isFinite(rank) ? Math.max(1, Math.floor(rank)) : 1;
+  const cost = table ? table[Math.min(table.length, step) - 1]! : skillOf(moveId)?.mpCost ?? 0;
   return Number.isFinite(cost) && cost > 0 ? Math.floor(cost) : 0;
 }
 
-/** มานาพอใช้สกิลนี้ไหม */
-export function canPayMp(mp: number, moveId: string): boolean {
-  return mp >= skillMpCost(moveId);
+/** มานาพอใช้สกิลนี้ที่ระดับนี้ไหม */
+export function canPayMp(mp: number, moveId: string, rank: number): boolean {
+  return mp >= skillMpCost(moveId, rank);
 }
 
 export interface MpRegen {

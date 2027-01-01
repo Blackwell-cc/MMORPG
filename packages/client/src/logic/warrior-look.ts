@@ -3,6 +3,8 @@ import { FOREST_GEAR as liveGear } from "@upclass/shared/data/field-catalog.ts";
 // ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
 //   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
 // G7.56 เพิ่มบิตแยกของคาดหัว เสื้อ และกางเกง 03 โดยไม่เปลี่ยนบิตมือหรือสถานะเกม
+import { fashionGear, readFashion, NEW_YEAR_ANTLERS } from "@upclass/shared/fashion.ts";
+import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { PlayerView } from "@upclass/shared";
@@ -40,7 +42,7 @@ let pageSize = 0;
 let stride = 2 ** 13;
 const slotCodes = new Map<string,{stride:number;radix:number}>();
 for(const slot of fields){
-  const radix=(slot === "head" ? 2 : 1)+FOREST_GEAR.filter(i=>i.slot===slot).length;
+  const radix=(slot === "head" ? 3 : 1)+FOREST_GEAR.filter(i=>i.slot===slot).length;
   slotCodes.set(slot,{stride,radix});
   if(slot==="right-hand"){
     pageSize=Math.floor(2**32 / stride);
@@ -73,7 +75,8 @@ export const meadowHatOn = (bits:number) => meadowHats[Math.floor(bits / headUni
 export const quiverOn = (bits:number) => Math.floor(bits / quiverUnit) % 2 === 1;
 export const TRAINING_CAP = "hat.training-cap";
 export const trainingCapOn = (bits: number) =>
-  Math.floor((bits >>> 0) / headCode.stride) % headCode.radix === headCode.radix - 1;
+  Math.floor((bits >>> 0) / headCode.stride) % headCode.radix === headCode.radix - 2;
+export const antlersOn = (bits:number) => Math.floor((bits>>>0)/headCode.stride)%headCode.radix===headCode.radix-1;
 export const fieldCodes = FOREST_GEAR.map((i,j)=>{
   const {stride,radix}=slotCodes.get(i.slot)!;
   const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
@@ -108,7 +111,8 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear["right-hand"] === ITEM.trackerSword) bits |= TRACKER.sword;
   if (gear["left-hand"] === ITEM.trackerShield) bits |= TRACKER.shield;
   if (gear["left-hand"] === ITEM.travelerShield) bits |= OUTFIT_03.shield;
-  if (gear.head === TRAINING_CAP) bits += (headCode.radix - 1) * headCode.stride + OUTFIT_03.head;
+  if (gear.head === TRAINING_CAP) bits += (headCode.radix - 2) * headCode.stride + OUTFIT_03.head;
+  if (gear.head === NEW_YEAR_ANTLERS) bits += (headCode.radix - 1) * headCode.stride + OUTFIT_03.head;
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
@@ -163,7 +167,7 @@ export function gearOfEquipped(list: ReadonlyArray<{ slot: string; itemTypeId: s
  * ของที่ผู้เล่นคนอื่นสวม จาก PlayerView.gear (GearView · MapSchema<string> ของทีม B · G7.16)
  * อ่านแบบกันพัง: ไม่มีฟิลด์ (เซิร์ฟเวอร์รุ่นก่อน โหมดจำลอง) หรือไม่ใช่ Map = undefined (ใช้ชุดเริ่มต้น)
  */
-export function gearOfRemote(p: Pick<PlayerView, "gear"> | null | undefined): WornGear | undefined {
+export function gearOfRemote(p: Pick<PlayerView, "gear"|"fashion"|"novice"|"archerTrial"|"mageTrial"|"assassinTrial"|"clericTrial"> | null | undefined): WornGear | undefined {
   const gear = p?.gear;
   if (!gear || typeof gear.get !== "function") return undefined;
   const out: WornGear = {};
@@ -171,5 +175,5 @@ export function gearOfRemote(p: Pick<PlayerView, "gear"> | null | undefined): Wo
     const id = gear.get(slot);
     if (typeof id === "string" && id) out[slot] = id;
   }
-  return out;
+  return fashionGear(out, readFashion(p?.fashion), equipmentClassOf(p ?? {}));
 }

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type ChangeJobResult, type GrowthSnapshot, type LearnSkillsResult, type ResetSkillsResult } from "@upclass/shared";
 import { NOVICE_SKILL_BOOK, NOVICE_SKILLS, NOVICE_SLASH_AREA, noviceSkillDamage, noviceSkillEffect } from "@upclass/shared/data/novice-skills.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { SKILL_BY_ID } from "@upclass/shared/data/growth.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { WARRIOR_BASH, WARRIOR_BASIC_COMBO, WARRIOR_SKILL1, WARRIOR_SKILLS, warriorSkillDamage } from "@upclass/shared/data/warrior.ts";
@@ -175,7 +176,7 @@ test("G5.81 push: shield bash move, 8 MP, 50 × rank %, bash cooldown", async ()
   const mp = rt().growth.mp;
   const { action } = await attack(room, p, { kind: "skill", skillId: "novice.push" });
   assert.equal(action?.moveId, WARRIOR_BASH.moveId);
-  assert.equal(rt().growth.mp, mp - def("novice.push").mpCost);
+  assert.equal(rt().growth.mp, mp - skillMpCost("novice.push", 5));
   assert.deepEqual(pendingOf(room, action!.actionId).map((h) => h.baseDamage), [70]);
   assert.equal(rt().skillReadyAt.get(WARRIOR_BASH.moveId), action!.startedAt + WARRIOR_BASH.cooldownMs);
 });

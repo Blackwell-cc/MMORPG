@@ -4,9 +4,11 @@
 // ?name=... ตั้งชื่อบนหัว
 // ?art=0   ใช้รูปทรงชั่วคราวแทนภาพจริง
 import "./art/steady-canvas.ts"; // (G9.106) ต้องมาก่อนทุกไฟล์ที่สร้างผืนผ้าใบ
+import "./ui/archer-ii.css";
 import { initTouchUi } from "./ui/touch-ui.ts";
 initTouchUi(); // (G15.51) จอสัมผัส: คลาสและตัวแปรของสไตล์มือถือ ก่อนวาดหน้าใด ๆ
-import { requireAccount, accountStatus, accountPost } from "./logic/account.ts";
+import { requireAccount, accountStatus, accountPost, playingSlot, settingsPost } from "./logic/account.ts";
+import { settingsSync, syncPlace } from "./logic/player-storage.ts";
 import { gameExits, logoutHref } from "./logic/account-exit.ts";
 // (G18.61) ขั้นก่อนเข้าเกมใช้ไฟล์เบา · ColyseusLink (ต่อ Colyseus ข้อมูลแมพ) มากับตัวเกม game-start.ts
 import { defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./net/endpoint.ts";
@@ -54,7 +56,11 @@ async function createLink(): Promise<GameLink> {
   const signedIn = await accountStatus();
   const connectionSlot = (signedIn?.authenticated ? "account."+signedIn.username+"." : "")+slot;
   const inviteCode = betaUiEnabled(import.meta.env.PROD, location.search) ? await runBetaGate(defaultEndpoint()) : loadInviteCode() || undefined;
+  // (G15.70) การตั้งค่าของบัญชีมาก่อนเริ่มเกม: ก่อนเสียงแรกและก่อนจอโหลดปิด · ถามพร้อมกับที่ตัวเกมกำลังโหลด
+  const settings = signedIn?.authenticated && signedIn.settings
+    ? settingsSync.start({ post: settingsPost, ...syncPlace(location.search, playingSlot(location.search)) }) : undefined;
   const { ColyseusLink } = await loadGame();
+  await settings;
   return new ColyseusLink({ playerKey, name, slot: connectionSlot, inviteCode });
 }
 
@@ -77,6 +83,7 @@ async function goPickClass(): Promise<boolean> {
 }
 
 async function boot(): Promise<void> {
+  settingsSync.watch(window, document); // (G15.70) ปิดหน้าหรือซ่อนหน้า = ส่งการตั้งค่าที่เพิ่งปรับ
   if (!(import.meta.env.DEV && new URLSearchParams(location.search).get("fake")==="1") && !(await requireAccount())) {
     remember(false);
     return;
@@ -107,6 +114,7 @@ async function boot(): Promise<void> {
     void (async () => {
       try {
         const exits = gameExits(await fetchBetaInfo(defaultEndpoint()), await accountStatus());
+        await settingsSync.flush(); // (G15.70) ก่อนออกจากระบบ: หลังจากนั้นเซิร์ฟเวอร์ไม่รับแล้ว
         if (!exits[kind]) throw new Error(kind === "select" ? "Character selection unavailable" : "Not signed in");
         if (kind === "logout") {
           // ออกจากระบบที่เซิร์ฟเวอร์ก่อน: ไม่สำเร็จ = ยังอยู่ในห้องเล่นต่อได้ · สำเร็จแล้วออกจากห้อง (บันทึกตัวละคร) แล้วไปหน้าบัญชี

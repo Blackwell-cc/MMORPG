@@ -8,6 +8,8 @@ import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import { DAGGERS } from "@upclass/shared/data/assassin.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { radius as CLERIC_RADIUS } from "@upclass/shared/data/cleric-plan.ts";
+import { PARTY_BUFF_REACH } from "@upclass/shared/data/party.ts";
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { skillDef } from "./auto-hunt.ts";
 
 /** เหลือเวลาไม่เกินเท่านี้ = ต่ออายุได้แล้ว */
@@ -22,7 +24,7 @@ const VALOR = "warrior.valor";
 /** (G5.128) โล่และวิหารของ Cleric (rooms/cleric-light.ts) · auto-buff.test.ts ตรวจว่าตรงกับเซิร์ฟเวอร์ */
 export const CLERIC_BUFF_MS: Readonly<Record<string, number>> = { "cleric.shield": 8000, "cleric.temple": 6000 };
 /** (G5.128) พรแห่งวารีรับเพื่อนไกลได้เท่านี้ (เซิร์ฟเวอร์ recipient) */
-export const BLESSING_REACH = 500;
+export const BLESSING_REACH = PARTY_BUFF_REACH;
 const BLESSING = "cleric.blessing";
 const TIDE = "cleric.tide";
 const TEMPLE = "cleric.temple";
@@ -83,7 +85,7 @@ export function dueBuff(ids: readonly string[], s: BuffScene): string | undefine
 
 /** ร่ายท่านี้ได้ตอนนี้ไหม: ไม่ได้เพิ่งขอไป คูลดาวน์หมด มานาพอ */
 function castable(id: string, s: BuffScene): boolean {
-  return !s.clock.waiting(id, s.now) && s.ready(id) && s.mp !== undefined && s.mp >= (skillDef(id)?.mpCost ?? Number.POSITIVE_INFINITY);
+  return !s.clock.waiting(id, s.now) && s.ready(id) && s.mp !== undefined && !!skillDef(id) && s.mp >= skillMpCost(id, s.rank(id));
 }
 
 /** (G5.128) เพื่อนในปาร์ตี้ที่เห็นอยู่ · away = ระยะจากเรา · clear = ไม่มีของบัง */

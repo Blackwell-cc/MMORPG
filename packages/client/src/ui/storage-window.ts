@@ -4,7 +4,8 @@ import { paintQuality } from "./gear-quality.ts";
 // ภาพที่เจ้าของเลือก 16 ธ.ค.: previews/storage-ui/A.jpg · สเปก coord/visual-handoff-storage.md · ขนาดและสีคัดจาก previews/storage-ui/style.css
 // ไม่มีภาพใหม่: กรอบกระดาน quest-board.png (V71) ไอคอน HUD (icons.png ช่อง 14 คลัง 0 กระเป๋า) ไอเทม V93 ป้ายล็อก V86 ปุ่มปิด V71
 // ซ้าย = คลัง (จำนวนช่องจากเซิร์ฟเวอร์ G8.15) ขวา = กระเป๋า · แต่ละฝั่งค้นหาและเลือกหมวดของตัวเอง
-// คลิก = ย้ายทั้งกอง · Shift+คลิก = 1 ชิ้น · "ทั้งหมด" ย้ายเฉพาะของที่แสดงอยู่ ถามยืนยันก่อนและบอกจำนวนที่ข้าม (G8.13 เดิม ส่งทีละกอง)
+// (G7.162 เจ้าของสั่ง 31 ธ.ค. 2026) คลิก = ตามปุ่มที่เลือก (ทั้งกอง ครึ่งกอง ใส่จำนวน) · Shift+คลิก = ครึ่งกอง · คลิกขวาหรือ Ctrl+คลิก = ใส่จำนวน
+// "ทั้งหมด" ย้ายเฉพาะของที่แสดงอยู่ ถามยืนยันก่อนและบอกจำนวนที่ข้าม (G8.13 เดิม ส่งทีละกอง)
 // ผลจริงมาจากเซิร์ฟเวอร์เท่านั้น (StorageControl) หน้าต่างนี้แค่วาดและส่งคำขอ · ทุกช่องอ้างเลขช่องคลังหรือรหัสกองจริง
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
@@ -14,7 +15,7 @@ import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { V88_CATEGORIES, type V88Category } from "../logic/bag-v88.ts";
 import { bagLimit, bagLoad, loadText } from "../logic/bag-room.ts";
-import { depositCheck, moveQty, usedStorageSlots } from "../logic/storage.ts";
+import { depositCheck, depositLimit, moveModeOf, moveQty, MOVE_MODES, usedStorageSlots, withdrawLimit, type MoveLimit, type MoveMode } from "../logic/storage.ts";
 import type { BulkKeep, BulkKind } from "../logic/storage-bulk.ts";
 import { bagGridLines, bulkKeep, bulkPreview, gridCellCount, isFiltering, NO_FILTER, storageGridCells, type BulkPreview, type StorageFilter } from "../logic/storage-view.ts";
 import { itemName, TH } from "../logic/text-th.ts";
@@ -23,6 +24,7 @@ import type { BagLine } from "../view/renderer.ts";
 import type { ItemCardLine } from "../logic/item-card.ts";
 import { itemIcon } from "./item-icon.ts";
 import { hoverItem, isUpgrade, itemTip } from "./item-hover.ts";
+import { MoveBox } from "./move-box.ts";
 import { upgradeMark } from "./upgrade-mark.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
@@ -70,6 +72,11 @@ export class StorageWindow {
   private readonly confirmBody: HTMLElement;
   private readonly confirmYes: HTMLButtonElement;
   private confirmKind: BulkKind | undefined;
+  /** (G7.162) กล่องใส่จำนวน และช่องที่กล่องเปิดให้ */
+  private readonly box: MoveBox;
+  private boxOf: { side: Side; id: string } | undefined;
+  /** คลิกเปล่าแล้วย้ายเท่าไร (ปุ่มใต้หน้าต่างคลัง) */
+  private picked: MoveMode = "all";
   private opened = false;
   private busy = false;
   private view: StorageView | undefined;
@@ -107,6 +114,11 @@ export class StorageWindow {
     this.confirmYes.type = "button";
     this.confirmYes.textContent = TH.storage.confirm.yes;
     this.confirmYes.addEventListener("click", () => this.acceptConfirm());
+    // คลิกที่สองของดับเบิลคลิกปุ่มในกล่องตกบนช่องของใต้กล่อง: ไม่ย้ายของ
+    this.box = new MoveBox(this.root, () => {
+      this.boxOf = undefined;
+      this.slotGuardUntil = performance.now() + CONFIRM_GRACE_MS;
+    });
   }
 
   get isOpen(): boolean {
@@ -136,6 +148,7 @@ export class StorageWindow {
     itemTip().hide();
     clearTimeout(this.msgTimer);
     this.hideConfirm();
+    this.box.close();
     document.removeEventListener("keydown", this.onKey, true);
     window.removeEventListener("resize", this.onResize);
     this.deps.onClosed?.();
@@ -232,12 +245,7 @@ export class StorageWindow {
       img(d2Art("badge-locked"), "sta-badge", foot);
       el("span", "", foot).textContent = TH.storage.lockedHint;
     } else {
-      if (touchMode()) this.touchAmount(foot);
-      else {
-        el("span", "", foot).textContent = TH.storage.tipMove;
-        el("kbd", "", foot).textContent = "Shift";
-        el("span", "", foot).textContent = TH.storage.tipOne;
-      }
+      this.amountPicker(foot);
     }
 
     const parts: SideParts = { panel, bar, used, max, search, category, grid, empty, label, labelText, all, filter: { ...NO_FILTER } };
@@ -318,10 +326,11 @@ export class StorageWindow {
   /** (G7.131) ของออกแล้วชิ้นถัดไปเลื่อนมาอยู่ช่องเดิม: คลิกที่สองของดับเบิลคลิกไม่ย้ายชิ้นนั้น (กองเดิมหรือช่องอื่นคลิกต่อได้ทันที) */
   private lastMove: { cell: HTMLElement; id: string; at: number } | undefined;
 
-  private moveOnce(cell: HTMLElement, id: string): boolean {
+  /** (G7.162) ครึ่งกอง: ดับเบิลคลิกต้องไม่ย้ายครึ่งของครึ่งต่อ */
+  private moveOnce(cell: HTMLElement, id: string, how: MoveMode): boolean {
     const now = performance.now();
     const last = this.lastMove;
-    if (last && last.cell === cell && last.id !== id && now - last.at < DOUBLE_CLICK_MS) return false;
+    if (last && last.cell === cell && (last.id !== id || how === "half") && now - last.at < DOUBLE_CLICK_MS) return false;
     this.lastMove = { cell, id, at: now };
     return true;
   }
@@ -367,16 +376,7 @@ export class StorageWindow {
       this.paint(slot, st ? { ...st, key: `s${st.slot}`, itemTypeId: st.itemTypeId, qty: st.qty, name: itemName(st.itemTypeId), level: st.forgeLevel } : undefined);
       if (st) slot.dataset.slot = String(st.slot);
       else delete slot.dataset.slot;
-    }, (slot, e) => {
-      const n = slot.dataset.slot;
-      // อ่านคลังตอนคลิก (ตัวจัดการนี้สร้างครั้งเดียว ห้ามใช้ view ของรอบวาดนั้น)
-      const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
-      if (st && !this.busy && !this.slotGuarded() && this.moveOnce(slot, String(st.slot))) this.deps.onWithdraw(st.slot, moveQty(st.qty, undefined, e.shiftKey || this.oneByOne));
-    }, (slot) => {
-      const n = slot.dataset.slot;
-      const st = n === undefined ? undefined : this.view?.storage.stacks.find((x) => x.slot === Number(n));
-      return st ? { ...st, name: itemName(st.itemTypeId) } : undefined;
-    });
+    }, "storage");
 
     const lines = bagGridLines(this.bag, b.filter);
     b.empty.hidden = !(isFiltering(b.filter) && lines.length === 0 && this.bag.length > 0);
@@ -385,32 +385,53 @@ export class StorageWindow {
       this.paint(slot, l ? { ...l, key: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, name: l.name, level: l.forgeLevel, locked: l.locked === true } : undefined);
       if (l) slot.dataset.stack = l.stackId;
       else delete slot.dataset.stack;
-    }, (slot, e) => {
-      const id = slot.dataset.stack;
-      const l = id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
-      if (l && !this.busy && !this.slotGuarded() && this.moveOnce(slot, l.stackId)) this.deps.onDeposit(l.stackId, moveQty(l.qty, undefined, e.shiftKey || this.oneByOne));
-    }, (slot) => {
-      const id = slot.dataset.stack;
-      return id === undefined ? undefined : this.bag.find((x) => x.stackId === id);
-    });
+    }, "bag");
+    if (this.boxOf) {
+      const now = this.held(this.boxOf.side, this.boxOf.id);
+      this.box.refresh(now?.line, now?.limit);
+    }
   }
 
-  /** (G15.51) จอสัมผัสไม่มี Shift: ปุ่มสลับ แตะ = ทั้งกอง หรือทีละ 1 ชิ้น */
-  private oneByOne = false;
-  private touchAmount(foot: HTMLElement): void {
-    const whole = el("button", "sta-amount", foot);
-    const one = el("button", "sta-amount", foot);
-    whole.type = one.type = "button";
-    whole.textContent = "แตะ = ทั้งกอง";
-    one.textContent = "แตะ = 1 ชิ้น";
-    const set = (v: boolean) => {
-      this.oneByOne = v;
-      whole.setAttribute("aria-pressed", String(!v));
-      one.setAttribute("aria-pressed", String(v));
+  /** ของในช่องนี้ตอนนี้ (ตัวจัดการของช่องสร้างครั้งเดียว จึงอ่านคลังและกระเป๋าตอนคลิกเสมอ) */
+  private held(side: Side, id: string | undefined): { id: string; line: ItemCardLine & { qty: number }; limit: MoveLimit; send(qty: number): void } | undefined {
+    const store = this.view?.storage;
+    if (id === undefined || !store) return undefined;
+    if (side === "bag") {
+      const l = this.bag.find((x) => x.stackId === id);
+      const open = l && depositCheck({ stackId: l.stackId, itemTypeId: l.itemTypeId ?? "", locked: l.locked }) === "ok";
+      return l && { id, line: l, limit: open ? depositLimit(store, { itemTypeId: l.itemTypeId ?? "", qty: l.qty }) : { max: 0, why: "have" }, send: (qty) => this.deps.onDeposit(id, qty) };
+    }
+    const st = store.stacks.find((x) => x.slot === Number(id));
+    return st && { id, line: { ...st, name: itemName(st.itemTypeId) }, limit: withdrawLimit(this.bag.map((l) => ({ ...l, itemTypeId: l.itemTypeId ?? "" })), bagLimit(), st), send: (qty) => this.deps.onWithdraw(st.slot, qty) };
+  }
+
+  /** (G7.162) ฝากหรือถอนของในช่อง · ของชิ้นเดียวย้ายทันทีทุกแบบ · ไม่มีที่หรือล็อกอยู่: ส่งต่อให้ StorageControl บอกเหตุ */
+  private move(side: Side, cell: HTMLElement, how: MoveMode): void {
+    const it = this.held(side, idOf(side, cell));
+    if (!it || this.busy || this.slotGuarded() || !this.moveOnce(cell, it.id, how)) return;
+    if (how === "ask" && it.line.qty > 1 && it.limit.max > 0) {
+      this.boxOf = { side, id: it.id };
+      this.box.open({ kind: side === "bag" ? "deposit" : "withdraw", line: it.line, limit: it.limit, go: it.send });
+    } else it.send(moveQty(it.line.qty, how === "half" ? "half" : "all"));
+  }
+
+  /** (G7.162) ปุ่มเลือกว่าคลิก (แตะ) แล้วย้ายเท่าไร ใช้ทั้งฝากและถอน · คีย์ลัดเขียนไว้ในปุ่ม */
+  private amountPicker(foot: HTMLElement): void {
+    const W = TH.storage.amount, keys: Partial<Record<MoveMode, string>> = { half: W.halfKey, ask: W.askKey };
+    el("span", "", foot).textContent = W.click;
+    const buttons = MOVE_MODES.map((mode) => {
+      const b = el("button", "sta-amount", foot);
+      b.type = "button";
+      b.append(W[mode]);
+      if (keys[mode]) el("kbd", "", b).textContent = keys[mode];
+      b.addEventListener("click", () => pick(mode));
+      return b;
+    });
+    const pick = (mode: MoveMode) => {
+      this.picked = mode;
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(MOVE_MODES[i] === mode)));
     };
-    whole.addEventListener("click", () => set(false));
-    one.addEventListener("click", () => set(true));
-    set(false);
+    pick(this.picked);
   }
 
   private capacity(p: SideParts, used: number, max: number, unit?: string): void {
@@ -420,14 +441,22 @@ export class StorageWindow {
     p.panel.setAttribute("aria-description", unit ? loadText(used, max) : TH.storage.slots(used, max));
   }
 
-  private fill(grid: HTMLElement, count: number, paint: (slot: HTMLElement, i: number) => void, click: (slot: HTMLElement, e: MouseEvent) => void, line: (slot: HTMLElement) => ItemCardLine | undefined): void {
+  private fill(grid: HTMLElement, count: number, paint: (slot: HTMLElement, i: number) => void, side: Side): void {
+    const line = (cell: HTMLElement) => this.held(side, idOf(side, cell))?.line;
     while (grid.childElementCount < count) {
       const slot = el("div", "sta-slot", grid);
       slot.setAttribute("role", "gridcell");
       // (G7.113) คลิกย้ายของ: ปิดกล่องของชิ้นเดิมก่อน (ของออกจากช่องแล้ว)
       slot.addEventListener("click", (e) => {
         itemTip().hide(slot);
-        click(slot, e);
+        this.move(side, slot, moveModeOf(e, this.picked));
+      });
+      // (G7.162) คลิกขวา = ใส่จำนวน · จอสัมผัสกดค้างเป็นกล่องรายละเอียดอยู่แล้ว
+      slot.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (touchMode()) return;
+        itemTip().hide(slot);
+        this.move(side, slot, "ask");
       });
       // (G7.113) ชี้ค้าง ~100 ms = กล่องรายละเอียดชุดเดียวกับกระเป๋า (ทั้งฝั่งคลังและฝั่งกระเป๋า)
       hoverItem(slot, () => (this.opened && !this.busy ? line(slot) : undefined));
@@ -477,7 +506,7 @@ export class StorageWindow {
 
   /** Esc: ปิดกล่องยืนยันก่อน แล้วค่อยปิดหน้าต่าง (จับก่อนเกม จะได้ไม่ปิดสองชั้นพร้อมกัน) */
   private readonly onKey = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || !this.opened) return;
+    if (e.key !== "Escape" || !this.opened || this.box.isOpen) return; // กล่องใส่จำนวนปิดตัวเอง
     e.stopPropagation();
     if (!this.confirmBox.hidden) this.hideConfirm();
     else this.deps.onClose();
@@ -505,6 +534,8 @@ export class StorageWindow {
       confirmOpen: !this.confirmBox.hidden,
       status: [s.label, b.label].filter((l) => l.classList.contains("msg")).map((l) => l.textContent ?? "").join(" | "),
       confirmText: this.confirmBody.textContent ?? "",
+      picked: this.picked,
+      box: this.box.read(),
     };
   }
 }
@@ -517,6 +548,9 @@ const CONFIRM_GRACE_MS = 600;
 
 /** (G7.131) ระยะดับเบิลคลิกของ Windows และการแตะสองครั้ง */
 const DOUBLE_CLICK_MS = 500;
+
+/** รหัสกองหรือเลขช่องคลังที่ช่องนี้แสดงอยู่ */
+const idOf = (side: Side, cell: HTMLElement): string | undefined => cell.dataset[side === "bag" ? "stack" : "slot"];
 
 function arrow(left: boolean): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
@@ -544,7 +578,8 @@ function ensureStyle(): void {
 .sta-win[hidden],.sta-win [hidden]{display:none!important}
 .sta-win *{box-sizing:border-box}
 .sta-stage{position:absolute;left:0;top:0;width:${CANVAS.width}px;height:${CANVAS.height}px;transform-origin:0 0;display:flex;align-items:center;justify-content:center;gap:18px;font:500 18px/1.4 Prompt,"Noto Sans Thai",system-ui,sans-serif;color:#382b23;white-space:nowrap}
-.sta-panel{pointer-events:auto;position:relative;width:653px;border:solid transparent;border-width:74px 59px 72px;border-image:url("${board}") 120 96 116 fill;background:${boardPaperBacking({ top: 74, side: 59, bottom: 72 })};filter:drop-shadow(0 6px 0 #20120ba6) drop-shadow(0 9px 18px #10080580)}
+.sta-panel{pointer-events:auto;position:relative;isolation:isolate;width:653px;border:solid transparent;border-width:74px 59px 72px}
+.sta-panel::before{content:"";position:absolute;inset:-74px -59px -72px;z-index:-1;pointer-events:none;border:solid transparent;border-width:74px 59px 72px;border-image:url("${board}") 120 96 116 fill;background:${boardPaperBacking({ top: 74, side: 59, bottom: 72 })};filter:drop-shadow(0 6px 0 #20120ba6) drop-shadow(0 9px 18px #10080580)}
 .sta-panel>header,.sta-panel>footer{position:absolute;left:-15px;right:-15px;display:flex;align-items:center;gap:12px;color:#fff3d5}
 .sta-panel>header{top:-66px;height:60px;font-size:26px;font-weight:600;text-shadow:0 2px #0a241f}
 .sta-bag>header{padding-right:62px}
@@ -592,6 +627,9 @@ function ensureStyle(): void {
 .sta-pale{min-width:140px;height:48px;padding:0 21px;font-size:19px;background:linear-gradient(#fff9e4,#f2d79f);border:2px solid #865a31;box-shadow:inset 0 2px 1px #fff8df,0 3px 0 #654628}
 .sta-panel>footer kbd{font:600 15px Prompt,"Noto Sans Thai",system-ui,sans-serif;padding:0 9px;color:#422e17;background:#ffedc4;box-shadow:0 2px 0 #bf944d;border-radius:5px}
 .sta-panel>footer .sta-badge{width:26px}
+.sta-amount{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 13px;border:2px solid #865a31;border-radius:8px;background:linear-gradient(#fff9e4,#f2d79f);color:#472d1d;font:600 17px/1 Prompt,"Noto Sans Thai",system-ui,sans-serif;cursor:pointer}
+.sta-amount[aria-pressed=true]{background:linear-gradient(#ffe79c,#eab251);border-color:#fff1bc;box-shadow:0 0 0 2px #945725}
+.sta-amount:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
 .sta-gold:focus-visible,.sta-pale:focus-visible,.sta-close:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
 .sta-confirm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0719114d;pointer-events:auto}
 .sta-confirm-card{width:560px}

@@ -110,7 +110,22 @@ export const PARTY_TH = {
   create: "ตั้งปาร์ตี้",
   leave: "ออกจากปาร์ตี้",
   close: "ปิด",
-  noParty: "ยังไม่มีปาร์ตี้ · ตั้งปาร์ตี้หรือชวนเพื่อนด้วยชื่อตัวละคร",
+  noParty: "ยังไม่มีปาร์ตี้ · เลือกปาร์ตี้ที่เปิดรับ หรือตั้งปาร์ตี้เอง",
+  // (G11.116) ค้นหาปาร์ตี้
+  finder: "ปาร์ตี้ที่เปิดรับ",
+  finderCount: (n: number) => `${n} ปาร์ตี้`,
+  finderLoading: "กำลังค้นหาปาร์ตี้…",
+  finderEmpty: "ตอนนี้ยังไม่มีปาร์ตี้ที่เปิดรับ\nกด “ตั้งปาร์ตี้” แล้วเปิดรับคนเองได้",
+  levels: (min: number, max: number) => `สมาชิก Lv. ${min === max ? min : `${min}–${max}`}`,
+  join: { ask: "ขอเข้าร่วม", open: "เข้าร่วมเลย" },
+  joinWaiting: "รอหัวหน้ากดรับ",
+  listingHead: "ให้คนอื่นหาปาร์ตี้นี้เจอ",
+  listing: { closed: "ปิด", ask: "ต้องกดรับก่อน", open: "เปิดรับเลย" },
+  listingSet: {
+    closed: "ปิดรับแล้ว คนอื่นไม่เห็นปาร์ตี้นี้ในรายชื่อ",
+    ask: "เปิดรับแล้ว คนที่สนใจส่งคำขอมาให้คุณกดรับ",
+    open: "เปิดรับแล้ว คนอื่นเข้าปาร์ตี้ได้เลย",
+  },
   pickMember: "เลือกสมาชิกเพื่อดูคำสั่ง",
   you: "คุณ",
   leader: "หัวหน้า",
@@ -179,6 +194,7 @@ const FAIL_TEXT: Record<PartyFailReason, string> = {
   "target-no-party": "ผู้เล่นคนนี้ไม่มีปาร์ตี้แล้ว ชวนเข้าปาร์ตี้ของคุณแทนได้",
   "already-asked": "ขอเข้าร่วมปาร์ตี้นี้ไปแล้ว รอสักครู่แล้วค่อยขอใหม่",
   "asks-full": "มีคนรอเข้าปาร์ตี้นี้หลายคนแล้ว ลองใหม่อีกครั้ง",
+  "not-listed": "ปาร์ตี้นี้ไม่ได้เปิดรับแล้ว เลือกปาร์ตี้อื่นในรายชื่อ",
   "already-invited": "ชวนคนนี้ไปแล้ว รอคำตอบอยู่",
   "invite-gone": "คำเชิญนี้ใช้ไม่ได้แล้ว",
   "invite-expired": "คำเชิญหมดเวลาแล้ว",
@@ -293,6 +309,8 @@ export interface MemberRow {
   leader: boolean;
   self: boolean;
   online: boolean;
+  /** (G11.115) ออฟไลน์นาน: ไม่แสดงในกรอบบนจอ */
+  longOffline: boolean;
   /** อยู่แมพเดียวกับเรา */
   here: boolean;
   mapId: string;
@@ -346,6 +364,7 @@ export function memberRow(m: PartyMemberView, view: PartyView, ctx: RowContext):
     leader: m.playerId === view.leaderId,
     self,
     online: m.online,
+    longOffline: !!m.longOffline,
     here,
     mapId: m.mapId,
     hp: m.hp,
@@ -362,6 +381,14 @@ export function memberRow(m: PartyMemberView, view: PartyView, ctx: RowContext):
     if (p) row.range = { arrow: arrowFor(p.x - ctx.selfPos.x, p.y - ctx.selfPos.y), meters: metersBetween(ctx.selfPos, p) };
   }
   return row;
+}
+
+/** แถวในกรอบบนจอ: คนอื่นที่ไม่ได้ออฟไลน์นาน (G11.115) · ตัวเราอยู่ในกรอบหลักซ้ายบนแล้ว */
+export const hudRows = (rows: readonly MemberRow[]): MemberRow[] => rows.filter((r) => !r.self && !r.longOffline);
+
+/** (G11.115) ที่นั่งที่ใช้อยู่จริง: ที่ของคนออฟไลน์นานคนใหม่รับได้ (เซิร์ฟเวอร์ตัดสินอีกครั้ง) */
+export function seatsTaken(view: PartyView): number {
+  return view.members.filter((m) => !m.longOffline).length;
 }
 
 /** ตัวเลข HP/MP บนแถบ: "200/215" · ไม่รู้ค่า = "—" */

@@ -1,6 +1,7 @@
 // (G11.34) ปิดเปิดเซิร์ฟเวอร์จริงบนเซฟเดียวกัน ผู้เล่นต่อเข้ามาใหม่ผ่านห้องจริง · เจ้าของไฟล์: แชมป์ ทีม E (31 ธ.ค. 2026)
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { Room as SdkRoom } from "@colyseus/sdk";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type PartyInvitesEvent, type PartySnapshot } from "@upclass/shared";
 import { createServer } from "../../src/app.ts";
@@ -9,7 +10,7 @@ import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { tempSaves } from "../persistence/temp-save.ts";
 import { bootFreePort } from "../rooms/boot-free-port.ts";
-import { join, makeRoom, newRequestId, until, type TestPlayer } from "../rooms/helpers.ts";
+import { makeRoom, newRequestId, until } from "../rooms/helpers.ts";
 
 test("เปิดเซิร์ฟเวอร์ใหม่ทั้งที่มีคนเล่นอยู่: ต่อเข้ามาแล้วได้ปาร์ตี้เดิมบนจอ คนที่ออกไปก่อนปิดไม่ได้", async (t) => {
   const saves = tempSaves(t);
@@ -32,13 +33,15 @@ test("เปิดเซิร์ฟเวอร์ใหม่ทั้งท�
     resetPartyService();
   });
   const enter = async (room: FieldRoom, key: string, name: string) => {
-    const p: TestPlayer = await join(server!, room, key, name);
+    // ฟังข้อความทันทีที่เข้าห้อง: ก้อนปาร์ตี้มาครั้งเดียว เครื่องช้าแล้วรอสถานะก่อนจะพลาด
+    const p = (await server!.sdk.joinById(room.roomId, { playerKey: key, name })) as SdkRoom;
     const seen: PartySnapshot[] = [];
     const invites: PartyInvitesEvent[] = [];
-    p.sdk.onMessage(S2C.party, (m: PartySnapshot) => seen.push(m));
-    p.sdk.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => invites.push(m));
-    p.sdk.onMessage("*", () => {});
-    return { send: (type: string, body: object) => p.sdk.send(type, { requestId: newRequestId("party"), ...body }), id: room.state.players.get(p.sessionId)!.id, seat: () => room.state.players.get(p.sessionId)!, seen, invites };
+    p.onMessage(S2C.party, (m: PartySnapshot) => seen.push(m));
+    p.onMessage(S2C.partyInvites, (m: PartyInvitesEvent) => invites.push(m));
+    p.onMessage("*", () => {});
+    await until(() => room.state.players.has(p.sessionId), `${name} in the room`);
+    return { send: (type: string, body: object) => p.send(type, { requestId: newRequestId("party"), ...body }), id: room.state.players.get(p.sessionId)!.id, seat: () => room.state.players.get(p.sessionId)!, seen, invites };
   };
 
   let { room, stop } = await start();

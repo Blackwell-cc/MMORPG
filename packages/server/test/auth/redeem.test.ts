@@ -53,13 +53,15 @@ function world(t: TestContext, rules: RedeemRules = REDEEM) {
     get entry() { return live.entry; },
     get services() { return live.services; },
     restart: async () => { await close(); live = open(); },
-    account: async () => live.accounts.session((await live.accounts.register(`user_${++n}`, "first password")).token)!.id,
+    /** friendCode = โค้ดเพื่อนที่ใส่ตอนสมัคร (G11.119) */
+    account: async (friendCode?: string, place = `place-${n}`) =>
+      live.accounts.session((await live.accounts.register(`user_${++n}`, "first password", [], undefined, live.codes.signUp(friendCode, place))).token)!.id,
     character: async (accountId: string, slot = "main") => {
       const made = await live.entry.create(accountId, { slot, name: `Hero${String.fromCharCode(65 + (++n % 26))}${n}x`, appearance: "M01:3:0" }) as { ok: boolean };
       assert.equal(made.ok, true, JSON.stringify(made));
       return String((live.accounts.db.prepare("SELECT player_id FROM players WHERE player_key=?").get(live.accounts.slotKey(accountId, slot)) as { player_id: string }).player_id);
     },
-    player: async () => { const id = await w.account(); return { id, hero: await w.character(id) }; },
+    player: async (friendCode?: string) => { const id = await w.account(friendCode); return { id, hero: await w.character(id) }; },
     /** เปลี่ยนอาชีพจริงผ่านเซฟ · tell = เกมบอกระบบโค้ดทันที (ไม่บอก = เซิร์ฟเวอร์ปิดไปก่อน) */
     change: async (playerId: string, tell = true) => {
       live.accounts.db.prepare("UPDATE players SET level=10 WHERE player_id=?").run(playerId);
@@ -102,7 +104,7 @@ test("โค้ดทีมงาน: ของเข้าจดหมายข
   const second = await w.character(a.id, "extra");
   const code = w.staff();
   const done = w.codes.redeem(a.id, "extra", ` ${code.toLowerCase().slice(0, 5)}-${code.toLowerCase().slice(5)} `);
-  assert.equal(done.kind, "staff");
+  assert.equal(done.title, "ของขวัญ");
   assert.deepEqual([done.title, done.coins, done.items], ["ของขวัญ", 500, [{ itemTypeId: "use.boost-base-bound", qty: 2 }]]);
   assert.equal(w.mail(second).length, 1);
   for (const slot of ["extra", "main"]) assert.throws(() => w.codes.redeem(a.id, slot, code), refused(REDEEM_TEXT.used));
@@ -133,7 +135,7 @@ test("โค้ดที่ไม่มี ยังไม่เริ่ม ห
   w.clock.now += 500;
   for (const code of ["NOSUCHCODE", "โค้ดไทย", early, ended, full, stopped]) assert.throws(() => use(w, a.id, code), refused(REDEEM_TEXT.unknown, 400), code);
   w.clock.now += 500;
-  assert.equal(use(w, a.id, early).kind, "staff", "ถึงเวลาแล้วใช้ได้");
+  assert.equal(use(w, a.id, early).title, "ของขวัญ", "ถึงเวลาแล้วใช้ได้");
   assert.equal(w.mail(a.hero).length, 1);
   assert.throws(() => use(w, a.id, "  "), refused(REDEEM_TEXT.empty));
 });
@@ -156,7 +158,7 @@ test("ส่งจดหมายไม่ได้ = ไม่นับจำ�
   assert.throws(() => use(w, a.id, code), /disk/);
   w.db.exec("DROP TRIGGER no_mail");
   assert.equal(staffCodes(w.db)[0]!.used, 0);
-  assert.equal(use(w, a.id, code).kind, "staff");
+  assert.equal(use(w, a.id, code).title, "ของขวัญ");
 });
 
 test("สิทธิ์สุดท้าย: สองโปรเซสใส่โค้ดพร้อมกัน ได้คนเดียว", async (t) => {
@@ -187,35 +189,65 @@ test("สิทธิ์สุดท้าย: สองโปรเซสใส
   assert.equal(staffCodes(w.db)[0]!.used, 1);
 });
 
-test("โค้ดเพื่อน: บัญชีละโค้ดไม่เปลี่ยน ใส่ได้ครั้งเดียว ไม่ใช่ของตัวเอง และก่อนเปลี่ยนอาชีพเท่านั้น", async (t) => {
+test("G11.119 โค้ดเพื่อน: บัญชีละโค้ดไม่เปลี่ยน ใส่ได้ตอนสมัครเท่านั้น ในเกมใส่ไม่ได้ไม่ว่าเลเวลไหน", async (t) => {
   const w = world(t);
-  const [a, b, c, old] = [await w.player(), await w.player(), await w.player(), await w.player()];
+  const [a, old] = [await w.player(), await w.player()];
   const code = w.codes.view(a.id).code;
   assert.match(code, /^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
   await w.restart();
   assert.equal(w.codes.view(a.id).code, code);
-  assert.notEqual(w.codes.view(b.id).code, code);
-  assert.throws(() => use(w, a.id, code), refused(REDEEM_TEXT.own));
-  await w.change(old.hero);
-  assert.throws(() => use(w, old.id, code), refused(REDEEM_TEXT.tooLate));
-  // ลบตัวที่เปลี่ยนอาชีพแล้วแกล้งเป็นคนใหม่ไม่ได้
-  const name = (w.db.prepare("SELECT name FROM players WHERE player_id=?").get(old.hero) as { name: string }).name;
-  assert.equal((await w.entry.delete(old.id, { slot: "main", name })).ok, true);
-  await w.character(old.id);
-  assert.throws(() => use(w, old.id, code), refused(REDEEM_TEXT.tooLate));
+  assert.notEqual(w.codes.view(old.id).code, code);
 
-  assert.equal(use(w, b.id, code.toLowerCase()).kind, "friend");
-  assert.throws(() => use(w, b.id, code), refused(REDEEM_TEXT.entered));
-  assert.throws(() => use(w, b.id, w.codes.view(c.id).code), refused(REDEEM_TEXT.entered));
+  const b = await w.player(code.toLowerCase().replace("-", " "));
   assert.deepEqual(w.codes.view(a.id), { code, invited: 1, reached: 0, paid: 0, limit: 10 });
   assert.equal(w.mail(a.hero).length + w.mail(b.hero).length, 0, "ยังไม่เปลี่ยนอาชีพ = ยังไม่ได้ของ");
+
+  // เล่นอยู่แล้วค่อยมาใส่: ตัวใหม่เลเวล 1 เลเวล 10 หรือเปลี่ยนอาชีพแล้ว ได้คำตอบเดียวกันและไม่นับ
+  assert.throws(() => use(w, a.id, code), refused(REDEEM_TEXT.own, 409));
+  assert.throws(() => use(w, old.id, code), refused(REDEEM_TEXT.signUpOnly, 409));
+  w.db.prepare("UPDATE players SET level=10 WHERE player_id=?").run(old.hero);
+  assert.throws(() => use(w, old.id, code), refused(REDEEM_TEXT.signUpOnly, 409));
+  await w.change(old.hero);
+  assert.throws(() => use(w, old.id, code), refused(REDEEM_TEXT.signUpOnly, 409));
+  assert.throws(() => use(w, b.id, w.codes.view(old.id).code), refused(REDEEM_TEXT.signUpOnly, 409));
+  assert.equal(w.codes.view(a.id).invited, 1);
+  assert.equal(inviteMail(w, a.hero), 0);
+});
+
+test("G11.119 สมัครโดยไม่มีโค้ดหรือเว้นว่าง = สมัครได้ · โค้ดผิด โค้ดทีมงาน = ไม่สร้างบัญชี และเดารัวไม่ได้", async (t) => {
+  const w = world(t);
+  const code = w.codes.view(await w.account()).code;
+  for (const empty of [undefined, null, "", "   "]) assert.equal(w.codes.signUp(empty), undefined);
+  const count = () => (w.db.prepare("SELECT count(*) n FROM login_accounts").get() as { n: number }).n;
+  const before = count();
+  for (const bad of ["ABCD2345", w.staff(), "โค้ดไทย", "x".repeat(200), 12345678, {}, [code]]) {
+    await assert.rejects((async () => w.account(bad as string, "home"))(), refused(REDEEM_TEXT.unknownFriend, 400), String(bad));
+  }
+  assert.equal(count(), before);
+  for (let i = 7; i < REDEEM.wrong.perPlace; i++) assert.throws(() => w.codes.signUp(`WRONG${i}X`, "home"), refused(REDEEM_TEXT.unknownFriend));
+  assert.throws(() => w.codes.signUp(code, "home"), refusedWait);
+  assert.equal(w.codes.signUp("", "home"), undefined, "ไม่ใส่โค้ดยังสมัครได้");
+  assert.ok(w.codes.signUp(code, "elsewhere"));
+});
+
+test("G11.119 บัญชีกับโค้ดเพื่อนบันทึกพร้อมกัน: จดโค้ดไม่ได้ = ไม่มีบัญชีค้าง · ชื่อซ้ำ = ไม่นับ", async (t) => {
+  const w = world(t);
+  const a = await w.account();
+  const code = w.codes.view(a).code;
+  const sign = (name: string) => w.accounts.register(name, "first password", [], undefined, w.codes.signUp(code));
+  w.db.exec("CREATE TRIGGER no_invite BEFORE INSERT ON invites BEGIN SELECT RAISE(ABORT,'disk'); END");
+  await assert.rejects(sign("newfriend"));
+  w.db.exec("DROP TRIGGER no_invite");
+  await sign("newfriend");
+  await assert.rejects(sign("NewFriend"), (e) => e instanceof AccountError && e.status === 409);
+  assert.equal(w.codes.view(a).invited, 1);
 });
 
 test("เพื่อนเปลี่ยนอาชีพ: คนชวนได้การ์ดติดตัวชุดเดียว ทำซ้ำ ลบแล้วเปลี่ยนใหม่ หรือตัวที่สองก็ไม่ได้อีก", async (t) => {
   const w = world(t);
-  const [a, b] = [await w.player(), await w.player()];
+  const a = await w.player();
   const code = w.codes.view(a.id).code;
-  use(w, b.id, code);
+  const b = await w.player(code);
   w.codes.classChanged(b.hero);
   assert.equal(w.mail(a.hero).length, 0, "มีคนเรียกแต่เซฟยังเป็น Novice = ไม่จ่าย");
   await w.change(b.hero);
@@ -237,10 +269,9 @@ test("เพื่อนเปลี่ยนอาชีพ: คนชวนไ
 
 test("เซิร์ฟเวอร์ปิดหลังเปลี่ยนอาชีพ ก่อนส่งรางวัล: ตามส่งตอนเปิดใหม่ และตอนเพื่อนเข้าเกม", async (t) => {
   const w = world(t);
-  const [a, b, c] = [await w.player(), await w.player(), await w.player()];
+  const a = await w.player();
   const code = w.codes.view(a.id).code;
-  use(w, b.id, code);
-  use(w, c.id, code);
+  const [b, c] = [await w.player(code), await w.player(code)];
   await w.change(b.hero, false);
   await w.change(c.hero, false);
   // เพื่อนลบตัวละครไปก่อนตามส่งด้วย: เปลี่ยนอาชีพจริงแล้ว คนชวนยังได้
@@ -256,8 +287,8 @@ test("เซิร์ฟเวอร์ปิดหลังเปลี่ย�
 
 test("ส่งรางวัลล้มกลางทาง: ไม่มีอะไรค้างครึ่งเดียว แล้วส่งได้ในครั้งต่อไป", async (t) => {
   const w = world(t);
-  const [a, b] = [await w.player(), await w.player()];
-  use(w, b.id, w.codes.view(a.id).code);
+  const a = await w.player();
+  const b = await w.player(w.codes.view(a.id).code);
   w.db.exec("CREATE TRIGGER no_mail BEFORE INSERT ON mail_messages BEGIN SELECT RAISE(ABORT,'disk'); END");
   await w.change(b.hero);
   assert.deepEqual([w.codes.view(a.id).reached, inviteMail(w, a.hero)], [0, 0]);
@@ -270,8 +301,7 @@ test("คนชวนไม่มีตัวละคร: รอไว้ แ�
   const w = world(t);
   const inviter = await w.account();
   const code = w.codes.view(inviter).code;
-  const friends = [await w.player(), await w.player(), await w.player()];
-  for (const f of friends) use(w, f.id, code);
+  const friends = [await w.player(code), await w.player(code), await w.player(code)];
   await w.change(friends[0]!.hero);
   assert.deepEqual(w.codes.view(inviter), { code, invited: 3, reached: 1, paid: 0, limit: 10 });
   const main = await w.character(inviter);
@@ -291,8 +321,7 @@ test("ครบจำนวนที่ให้รางวัล: คนต่
   const a = await w.player();
   const code = w.codes.view(a.id).code;
   for (let i = 0; i < REDEEM.paidFriends + 2; i++) {
-    const f = await w.player();
-    use(w, f.id, code, `home-${i}`);
+    const f = await w.player(code);
     await w.change(f.hero);
   }
   assert.deepEqual(w.codes.view(a.id), { code, invited: 12, reached: 12, paid: 10, limit: 10 });
@@ -304,8 +333,8 @@ test("ครบจำนวนที่ให้รางวัล: คนต่
 
 test("เปิดรางวัลของเพื่อนที่ถูกชวนได้จากไฟล์ข้อมูลอย่างเดียว ได้ครั้งเดียว", async (t) => {
   const w = world(t, { ...REDEEM, friendReward: [{ itemTypeId: "use.boost-base-bound", qty: 1 }] });
-  const [a, b] = [await w.player(), await w.player()];
-  use(w, b.id, w.codes.view(a.id).code);
+  const a = await w.player();
+  const b = await w.player(w.codes.view(a.id).code);
   await w.change(b.hero);
   w.codes.classChanged(b.hero);
   assert.deepEqual(w.mail(b.hero).map((m) => m.title), [REDEEM_TEXT.friendTitle]);
@@ -320,23 +349,25 @@ test("กันเดา: ผิด 10 ครั้งต่อบัญชี�
   for (let i = 0; i < 10; i++) assert.throws(() => use(w, a.id, `WRONG${i}XX`, "home"), refused(REDEEM_TEXT.unknown));
   assert.throws(() => use(w, a.id, good, "home"), refusedWait);
   assert.throws(() => use(w, a.id, good, "elsewhere"), refusedWait, "ย้ายที่อยู่ก็ยังรอ");
-  assert.equal(use(w, b.id, good, "home").kind, "staff", "คนอื่นในบ้านเดียวกันยังใช้ได้");
+  assert.equal(use(w, b.id, good, "home").title, "ของขวัญ", "คนอื่นในบ้านเดียวกันยังใช้ได้");
   for (let i = 0; i < 20; i++) assert.throws(() => use(w, i < 10 ? b.id : c.id, `WRONG${i}YY`, "home"), refused(REDEEM_TEXT.unknown));
   const d = await w.player();
   assert.throws(() => use(w, d.id, good, "home"), refusedWait, "ครบ 30 ครั้งต่อที่อยู่");
-  assert.equal(use(w, d.id, good, "elsewhere").kind, "staff");
+  assert.equal(use(w, d.id, good, "elsewhere").title, "ของขวัญ");
   w.clock.now += REDEEM.wrong.windowMs;
-  assert.equal(use(w, a.id, good, "home").kind, "staff");
+  assert.equal(use(w, a.id, good, "home").title, "ของขวัญ");
 });
 
 test("log ไม่มีโค้ด ชื่อบัญชี หรือชื่อตัวละคร", async (t) => {
   const w = world(t);
-  const [a, b] = [await w.player(), await w.player()];
+  const a = await w.player();
   const lines: string[] = [];
   for (const k of ["info", "error", "log", "warn"] as const) t.mock.method(console, k, (...x: unknown[]) => void lines.push(x.join(" ")));
   const [code, friend] = [w.staff(), w.codes.view(a.id).code];
+  const b = await w.player(friend);
   use(w, b.id, code);
-  use(w, b.id, friend);
+  assert.throws(() => use(w, b.id, friend));
+  assert.throws(() => w.codes.signUp("SECRETGUESS"));
   assert.throws(() => use(w, b.id, "SECRETGUESS"));
   await w.change(b.hero);
   t.mock.restoreAll();
@@ -348,9 +379,9 @@ test("log ไม่มีโค้ด ชื่อบัญชี หรือ�
 test("ต่อสายกับเกม: เปลี่ยนอาชีพแล้วบอกระบบโค้ด และคนฟังล้มไม่กระทบเกม", async (t) => {
   const w = world(t);
   t.after(() => onFirstClassChanged(undefined));
-  const [a, b] = [await w.player(), await w.player()];
+  const a = await w.player();
   const codes = startRedeemCodes(w.accounts);
-  codes.redeem(b.id, "main", codes.view(a.id).code);
+  const b = await w.player(codes.view(a.id).code);
   await w.change(b.hero, false);
   firstClassChanged(b.hero);
   assert.equal(inviteMail(w, a.hero), 1);
@@ -375,21 +406,28 @@ test("HTTP: ต้องเข้าสู่ระบบ มาจากหน�
     return { status: res.status, data: (await res.json()) as any, cookie: (res.headers.get("set-cookie") ?? "").split(";")[0]! };
   };
   assert.equal(((await (await fetch(url + "status")).json()) as any).codes, true);
-  const signUp = async (username: string) => {
-    const { cookie } = await post("register", { username, password: "first password" });
+  const signUp = async (username: string, friendCode?: string) => {
+    const { cookie } = await post("register", { username, password: "first password", friendCode });
     const id = w.accounts.session(cookie.split("=")[1])!.id;
     return { cookie, id, hero: await w.character(id) };
   };
-  const [a, b] = [await signUp("alpha"), await signUp("bravo")];
+  const a = await signUp("alpha");
   for (const path of ["code-state", "code-use"]) {
     assert.equal((await post(path)).status, 401);
     assert.equal((await post(path, {}, a.cookie, "https://other.test")).status, 403);
   }
   const mine = (await post("code-state", {}, a.cookie)).data;
   assert.deepEqual([mine.invited, mine.limit], [0, 10]);
+  // สมัครด้วยโค้ดผิดไม่ได้บัญชีและไม่ได้คุกกี้ แก้โค้ดแล้วใช้ชื่อเดิมได้
+  assert.deepEqual(await post("register", { username: "bravo", password: "first password", friendCode: "ABCD-2345" }).then((r) => [r.status, r.data.message, r.cookie]), [400, REDEEM_TEXT.unknownFriend, ""]);
+  const b = await signUp("bravo", mine.code);
+  assert.equal((await post("code-state", {}, a.cookie)).data.invited, 1);
+  // เข้าสู่ระบบพร้อมแนบโค้ด = ไม่นับ
+  const c = await signUp("charlie");
+  assert.equal((await post("login", { username: "charlie", password: "first password", friendCode: mine.code })).status, 200);
   assert.deepEqual(await post("code-use", { code: "NOPE99", slot: "main" }, b.cookie).then((r) => [r.status, r.data.message]), [400, REDEEM_TEXT.unknown]);
-  const two = await Promise.all([1, 2].map(() => post("code-use", { code: mine.code, slot: "main" }, b.cookie)));
-  assert.deepEqual(two.map((r) => r.status).sort(), [200, 409]);
+  for (const who of [b, c]) assert.deepEqual(await post("code-use", { code: mine.code, slot: "main" }, who.cookie).then((r) => [r.status, r.data.message]), [409, REDEEM_TEXT.signUpOnly]);
+  assert.equal((await post("code-state", {}, a.cookie)).data.invited, 1);
   await w.change(b.hero, false);
   assert.equal((await post("ticket", { slot: "main" }, b.cookie)).status, 200);
   assert.equal(inviteMail(w, a.hero), 1);
@@ -418,7 +456,7 @@ test("เครื่องมือทีมงาน: ไม่ใส่ --go 
   for (const text of ["2099-02-31", "5/1/2099", "2099-01-05T25:00", ""]) assert.throws(() => thaiTime(text), text);
   for (const text of ["use.boost-job-bound", "a:b", ":1"]) assert.throws(() => parseItem(text), text);
   w.clock.now = Date.now();
-  assert.equal(use(w, a.id, "HELLO 2099").kind, "staff");
+  assert.equal(use(w, a.id, "HELLO 2099").title, "สวัสดี");
   assert.match(run("list").stdout, /Hello-2099|HELLO-2099/);
   assert.match(run("list").stdout, /ใช้ไป 1\/5/);
   assert.match(run("stop", "--code", "hello2099").stdout, /ดูอย่างเดียว/);

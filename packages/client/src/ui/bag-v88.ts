@@ -1,3 +1,6 @@
+import { STAT_RESET_CARDS } from "@upclass/shared/data/items.ts";
+import { FashionPanel } from "./fashion-panel.ts";
+import { fashionItem, type FashionSettings } from "@upclass/shared/fashion.ts";
 import { ITEM, isCharacterBound, isSkillResetCard, isStatResetCard } from "@upclass/shared/data/items.ts";
 import { boostOf } from "@upclass/shared/boosts.ts";
 import { canDiscardType } from "@upclass/shared/bag-layout.ts";
@@ -221,6 +224,8 @@ export class V88Windows {
   private readonly gridDrag: BagGridDrag;
   private readonly discardBox: DiscardBox;
   private readonly cu: CharUi;
+  private fashionView!: FashionPanel;
+  private fashionTabs?: [HTMLButtonElement,HTMLButtonElement];
   /** ข้อความคำแนะนำใต้ช่องอุปกรณ์ (ทดสอบ) */
   private cuTip!: HTMLElement;
   /** (G15.32) ปุ่ม "เลือกอาชีพ" (Novice Lv.10 ขึ้นไป) แทนแถวคำแนะนำ · กดแล้วเปิดหน้าต่างเลือกอาชีพ (ui/class-choice.ts) */
@@ -255,6 +260,12 @@ export class V88Windows {
     this.gridDrag = new BagGridDrag(this.ui.grid);
     this.discardBox = new DiscardBox(this.root, (stackId, qty, sure) => this.actions?.discard?.(stackId, qty, sure) ?? false);
     if (touchMode()) this.touchLayout();
+    this.fashionView=new FashionPanel(this.panels.character,{
+      save:settings=>!!this.actions?.setFashion?.(settings),
+      inspect:(slot,anchor)=>{const item=this.equipped.find(e=>e.slot===slot);if(item)this.placeDetail(anchor,this.panels.character,{stackId:item.stackId,equippedSlot:slot});},
+      close:()=>this.openFashion(false),
+      notice:text=>this.deps.notice(text,"info"),
+    });
     // (G7.113) กล่องลอยในร้านและคลังนับชิ้นเซ็ตจากของที่สวมอยู่จริงเหมือนกล่องในกระเป๋า
     setItemCardContext(() => ({ equipped: this.equipped, equipmentClass: this.stats?.equipmentClass, level: this.stats?.level }));
     // (G7.129) ตัวเทียบชิ้นที่ชี้กับที่ใส่อยู่: กระเป๋า คลัง ร้าน และรางวัลเควสใช้ตัวเดียวกัน
@@ -442,9 +453,18 @@ export class V88Windows {
   }
 
   /** (อุปกรณ์ขั้น B) ของที่สวมอยู่ทั้งชุด (แทนที่ของเดิม) */
+  setFashion(settings:FashionSettings):void { this.fashionView.setSettings(settings); }
+  private openFashion(open:boolean):void {
+    this.closeDetail();
+    this.panels.character.classList.toggle("fashion-open",open);
+    this.fashionTabs?.forEach((button,i)=>{button.classList.toggle("on",i===Number(open));button.setAttribute("aria-pressed",String(i===Number(open)));});
+    if(open){this.fashionView.setEquipped(this.equipped);this.fashionView.setStats(this.stats);this.fashionView.show();}
+    else this.fashionView.hide();
+  }
   setEquipped(lines: readonly EquippedLine[]): void {
     this.equipped = lines.map((l) => ({ ...l }));
     for (const url of wornIconUrls(lines.map((l) => l.itemTypeId))) if (!this.wornArt.has(url)) this.wornArt.set(url, preloadImage(url));
+    this.fashionView.setEquipped(this.equipped);
     const d = this.detail;
     if (d?.equippedSlot && !this.equipped.some((e) => e.slot === d.equippedSlot && e.stackId === d.stackId)) this.closeDetail();
     this.refreshComparer();
@@ -454,6 +474,7 @@ export class V88Windows {
   setStats(s: PlayerStats): void {
     const before = this.stats;
     this.stats = { ...s };
+    this.fashionView.setStats(this.stats);
     if (this.opened) this.renderCharacter();
     // HP เปลี่ยนบ่อย: ผลเทียบเปลี่ยนเฉพาะเมื่อเลเวลหรืออาชีพเปลี่ยน
     if ((before?.level !== s.level || before?.equipmentClass !== s.equipmentClass) && this.refreshComparer() && this.opened) this.renderBag();
@@ -642,7 +663,10 @@ export class V88Windows {
 
     const sec = el("div", "v88-section d2-abs", p);
     place(sec, 26, 100, 370, 32);
-    sec.textContent = TH.v88.equipTitle;
+    sec.classList.add("v88-equipment-tabs");
+    const gearTab=el("button","on",sec);gearTab.textContent="อุปกรณ์";gearTab.type="button";gearTab.onclick=()=>this.openFashion(false);
+    const fashionTab=el("button","",sec);fashionTab.type="button";fashionTab.textContent="แฟชั่น";fashionTab.prepend(img("/art/fashion/hanger.webp","vf-tab-icon",fashionTab));fashionTab.onclick=()=>this.openFashion(true);
+    this.fashionTabs=[gearTab,fashionTab];
 
     // แผงกลาง: ฉากหลัง glade ของ V97 (ไม่มีตัวละครในภาพ) ชื่อ อาชีพ เลเวล ตัวละคร (ภาพยืน warrior/idle.png ที่ใช้ในเกมอยู่แล้ว)
     // เงาย้ายไปกลางแท่น (footAnchor) · ช่องอุปกรณ์ว่างใช้ภาพพื้นตามรหัสช่อง (empty-*) เป็นพื้นหลัง ไม่เพิ่มลูก DOM
@@ -781,6 +805,21 @@ export class V88Windows {
     // (G4.29) ใต้แถว LUK กว้างถึงขอบขวาของปุ่ม + (เลยไปคือกรอบไม้ของหน้าต่าง) · ปุ่มคืนแต้มอยู่ต่ำลงไป
     const hint = el("div", "v88-stat-hint d2-abs", p);
     place(hint, R.key, R.y + (STAT_IDS.length - 1) * R.gap + R.h / 2 + 1, R.plus + R.button - R.key, 20);
+    const cardReset = el("button","d2-abs v88-stat-reset v88-card-reset",p);
+    cardReset.type="button";
+    cardReset.textContent="รีเซ็ต";
+    place(cardReset,S.cardReset[0],S.cardReset[1],S.cardReset[2],40);
+    const tip=()=>itemTip().showRequirement(cardReset,ITEM.statResetCard,"ต้องใช้การ์ดรีเซ็ตสเตตัส 1 ใบ");
+    bindHover(cardReset,tip,()=>itemTip().hide(cardReset));
+    cardReset.addEventListener("focus",tip);
+    cardReset.addEventListener("blur",()=>itemTip().hide(cardReset));
+    cardReset.onclick=()=>{
+      itemTip().hide(cardReset);
+      const card=STAT_RESET_CARDS.flatMap(id=>this.bag.filter(l=>l.itemTypeId===id && !l.locked && l.qty>0))[0];
+      if(!card){this.deps.notice("ต้องใช้การ์ดรีเซ็ตสเตตัส 1 ใบ","warn");return;}
+      this.placeDetail(cardReset,p,{stackId:card.stackId});
+      if(this.detail){this.detail.confirmStatReset=true;this.render();this.fitDetail();}
+    };
     // คืนแต้ม = ล้างที่จัดไว้ (ยังไม่ส่ง)
     const reset = el("button", "d2-abs v88-stat-reset", p);
     reset.type = "button";
@@ -921,13 +960,14 @@ export class V88Windows {
       const b = el("button", "d2-btn d2-abs v88-cat", p);
       b.type = "button";
       skin(b, "tab");
-      place(b, 25.5, 252 + i * 66.5, 137, 56);
-      windowPicture(v97Art(V97_BAG_ICON[c]), img("", "v88-cat-img", b, true)).setAttribute("aria-hidden", "true");
+      place(b, 25.5, 252 + i * 57.5, 137, 49);
+      windowPicture(c==="fashion"?"/art/fashion/hanger.webp":v97Art(V97_BAG_ICON[c]), img("", "v88-cat-img", b, true)).setAttribute("aria-hidden", "true");
       el("span", "", b).textContent = TH.v88.categories[c] ?? c;
       b.dataset.cat = c;
       b.addEventListener("click", () => {
         if (this.category === c) return;
         this.category = c;
+        if(c==="fashion" && this.isShown("character") && !this.fashionView.open) this.openFashion(true);
         this.closeDetail();
         this.ui.grid.scrollTop = 0;
         this.renderBag();
@@ -1135,7 +1175,8 @@ export class V88Windows {
     const remake = line.itemTypeId === ITEM.renameCard; // (G1.41)
     const statReset = isStatResetCard(line.itemTypeId);
     const skillReset = isSkillResetCard(line.itemTypeId);
-    const showEquip = statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
+    const scroll = line.itemTypeId === ITEM.townScroll; // (G7.175)
+    const showEquip = scroll || statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     pu.discardBtn.hidden = !!worn || !this.actions?.canDiscard?.() || !canDiscardType(line.itemTypeId ?? "");
     pu.discardBtn.disabled = !!line.locked;
@@ -1143,7 +1184,12 @@ export class V88Windows {
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
     pu.equipNote.hidden = !showEquip;
-    if (remake) {
+    if (scroll) {
+      pu.equipBtn.textContent = TH.potion.scroll.use;
+      pu.equipBtn.disabled = !this.actions?.useTownScroll;
+      pu.equipBtn.title = "";
+      pu.equipNote.textContent = TH.potion.scroll.bound;
+    } else if (remake) {
       pu.equipBtn.textContent = "ใช้การ์ด";
       pu.equipBtn.disabled = !!line.locked || !this.actions?.openRemake;
       pu.equipBtn.title = "";
@@ -1286,7 +1332,8 @@ export class V88Windows {
   private quickEquip(stackId: string): void {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
-    if (isStatResetCard(line.itemTypeId)) {
+    // (G7.175) ใบวาปกลับเมือง: ดับเบิลคลิกเปิดกล่องก่อน กันออกจากที่ล่าเพราะคลิกพลาด
+    if (isStatResetCard(line.itemTypeId) || line.itemTypeId === ITEM.townScroll) {
       this.openDetail(stackId);
       return;
     }
@@ -1328,6 +1375,10 @@ export class V88Windows {
         return;
       }
       if (this.actions.useStatResetCard?.(d.stackId)) this.closeDetail();
+      return;
+    }
+    if (used === ITEM.townScroll) {
+      if (this.actions.useTownScroll?.()) this.close(); // ถึงเมืองแล้วกระเป๋าไม่บังจอ (มือถือบังทั้งจอ)
       return;
     }
     if (isSkillResetCard(used) || used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);
@@ -1374,7 +1425,7 @@ export class V88Windows {
   private readonly onDocPointer = (e: PointerEvent) => {
     if (!this.detail) return;
     const t = e.target as Element | null;
-    if (t && (this.pu.pop.contains(t) || t.closest?.(".v88-slot[data-stack]") || t.closest?.(".v88-equip[data-stack]"))) return;
+    if (t && (this.pu.pop.contains(t) || t.closest?.(".v88-slot[data-stack]") || t.closest?.(".v88-equip[data-stack], .vf-icon[data-stack]"))) return;
     this.closeDetail();
   };
 
@@ -1624,7 +1675,7 @@ export class V88Windows {
     }
     slot.dataset.stack = line.stackId;
     slot.dataset.item = line.itemTypeId ?? "";
-    slot.className = `v88-slot d2-skin${line.locked ? " locked" : ""}${pending ? " pending" : ""}${open ? " open" : ""}`;
+    slot.className = `v88-slot d2-skin${fashionItem(line.itemTypeId)?" fashion-item":""}${line.locked ? " locked" : ""}${pending ? " pending" : ""}${open ? " open" : ""}`;
     slot.style.setProperty("--d2-skin", d2BorderImage(open ? "slot-selected" : "slot-item"));
     itemIcon(line.itemTypeId, slot, 52, "v88-ico", 64);
     if (line.forgeLevel) el("span", "v88-qty", slot).textContent = "+" + line.forgeLevel;
@@ -1813,13 +1864,14 @@ export function ensureStyle(): void {
 .v88-slot.drop-to{outline:3px solid ${C.focus};outline-offset:-4px;border-radius:10px}
 .v88-slot.locked .v88-ico{filter:saturate(.55) brightness(.9)}
 .v88-slot.pending{opacity:.65}
+.v88-slot.fashion-item:not(.open){background:#dccbe3;border:2px solid #9774ad;border-radius:8px;box-shadow:inset 0 0 0 1px #f3e4f4}
 .v88-slots.lock-mode .v88-slot[data-stack]{cursor:pointer;outline:2px dashed ${C.thin};outline-offset:-6px}
 .v88-qty{position:absolute;right:7px;bottom:3px;font:${T.emphasis} ${T.qty}px/1 ${font};color:${C.ink};text-shadow:0 0 3px ${C.card},0 0 3px ${C.card},0 0 2px ${C.card};pointer-events:none}
 .v88-slot>.v88-qty{right:auto;left:7px;bottom:auto;top:5px;z-index:3}
 .v88-slot[data-grade]>.v88-qty{color:#fff;text-shadow:0 0 3px #08101c,0 0 3px #08101c}
-.v88-pop{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 10px #1e120a80);z-index:2}
+.v88-pop{position:absolute;pointer-events:auto;isolation:isolate;z-index:2}
 .v88-pop.peek,.v88-pop.peek *{pointer-events:none}
-.v88-pop::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--v88-board)}
+.v88-pop::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--v88-board);filter:drop-shadow(0 6px 10px #1e120a80)}
 .v88-arrow{position:absolute;display:block;z-index:1;pointer-events:none}
 .v88-pop-ico{display:grid;place-items:center}
 .v88-pop-name{font:${T.emphasis} 20px/28px ${font};color:${C.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

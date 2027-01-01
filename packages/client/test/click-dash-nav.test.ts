@@ -188,7 +188,8 @@ test("G2.16 G12.25 ฉาก: Shift ไม่หยุดอะไร · นำ�
   const dash = part("  private tryDash(", "\n  }\n");
   assert.match(dash, /this\.clickMove\.dashed\(/);
   assert.doesNotMatch(dash, /clickMove\.cancel|stopAutoWalk|pendingMainPoint|auto\.stop/);
-  assert.match(part("      cancel: () => {\n        this.autoRoute", "\n      },"), /this\.stopChase\(\);\n        this\.cancelJourney\(\);\n        this\.pendingMainPoint = undefined;\n        this\.autoWalk\.stopAutoWalk\(\);/);
+  assert.match(part("  private haltSelf(", "\n  }\n"), /this\.stopChase\(\);\n    this\.cancelJourney\(\);\n    this\.pendingMainPoint = undefined;\n    this\.autoWalk\.stopAutoWalk\(\);/);
+  assert.match(scene, /cancel: \(\) => this\.haltSelf\(/);
   for (const [from, to] of [["  private beginQuestWalk(", "\n  }\n"], ["  private beginJourney(", "\n  }\n"], ["    this.worldMap.onWalk = (p) => {", "\n    };"]] as const)
     assert.match(part(from, to), /this\.auto\.stop\("กลับมาควบคุมเอง"\);/, from);
 });

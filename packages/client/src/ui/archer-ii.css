@@ -1,0 +1,24 @@
+.arc-ii,.arc-keys{font-family:Tahoma,sans-serif;color:#fff4d5;background:#123935;border:2px solid #dbac57;border-radius:12px;box-shadow:0 5px 20px #09141288}
+.arc-ii{padding:0;width:min(990px,95vw);max-height:94dvh;font-size:clamp(12px,1.25vw,16px)}
+.arc-ii::backdrop{background:#041b1db3}
+.arc-ii header,.arc-ii footer{display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
+.arc-ii header strong,.arc-ii footer span{margin-right:auto}
+.arc-ii button,.arc-keys button,.arc-path-entry{font:inherit;color:inherit;cursor:pointer;font-weight:700;background:#132c2d;border:1px solid #b99450;border-radius:7px;padding:6px 12px}
+.arc-ii button:hover,.arc-keys button:hover{outline:2px solid #ffe18a}
+.arc-ii .on,.arc-path-entry{background:linear-gradient(#fff0ae,#e1a747);color:#492905}
+.arc-ii main{display:grid;grid-template-columns:64% 36%;padding:12px;background:#faebcb}
+.arc-ii .row{display:grid;grid-template-columns:20% repeat(3,1fr);align-items:center;gap:2px;color:#255e80;padding:5px 0;border-bottom:1px solid #c9ae81}
+.arc-ii .row:nth-child(2){color:#9b301f}.arc-ii .row:nth-child(3){color:#19694a}.arc-ii .row:last-child{color:#87532a;border:0}
+.arc-ii .row>button{padding:3px;background:none;border-color:transparent;line-height:1.25;font-size:.91em;display:grid;justify-items:center;gap:2px}
+.arc-ii .row>button.selected{border-color:#b68c37;background:#fff7e3}
+.arc-ii i{border:2px solid #b98b40;display:block;width:clamp(30px,6.7vh,60px);aspect-ratio:1;border-radius:8px;box-shadow:0 2px 4px #2f1c113d}
+.arc-ii aside{background:#152c2b;padding:16px;border-radius:10px;display:flex;flex-direction:column;align-items:start;gap:10px}
+.arc-ii aside h2{font-size:1.3em}.arc-ii aside b{color:#9ef1c4}.arc-ii aside p,.arc-ii h2{margin:0;line-height:1.5}
+.arc-ii .requirements{white-space:pre-line;line-height:1.5;font-size:.91em;color:#d6e5dc;border-top:1px solid #41605b;padding-top:9px;width:100%}.arc-ii .requirements::first-line{font-weight:bold;color:#ffdf93}.arc-ii output{margin-top:auto;color:#ffdc93;font-size:.92em}.arc-ii aside button{width:100%}
+.arc-path-entry{margin-left:auto;padding:1px 10px;font-size:14px;line-height:1.2;height:29px;box-sizing:border-box}
+.arc-keys{position:fixed;z-index:28;left:50%;bottom:clamp(72px,10.6vh,145px);transform:translateX(-50%);display:flex;padding:4px;gap:3px;border-width:1px}
+.arc-keys[hidden],.arc-keys.fold button:not(.switch){display:none}
+.arc-keys button{position:relative;padding:0;width:clamp(32px,3.5vw,55px);aspect-ratio:1}
+.arc-keys small{position:absolute;top:0;left:0;font-size:12px;background:#fff3cf;color:#452817;padding:0 3px;border-radius:4px}
+.arc-keys span:not(:empty){position:absolute;inset:0;background:#141024bd;border-radius:7px;display:grid;place-items:center}
+@media(max-width:700px){.arc-ii main{display:block}.arc-ii .row{grid-template-columns:16% repeat(3,1fr)}.arc-ii aside{margin-top:8px}.arc-ii aside i{display:none}.arc-ii header{position:sticky;top:0;background:#123935;z-index:1}.arc-ii header strong{display:none}.arc-ii header button{padding:4px 8px}}

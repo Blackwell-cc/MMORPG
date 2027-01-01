@@ -1,6 +1,8 @@
 // โครงตารางของไฟล์บันทึก SQLite เจ้าของไฟล์: ลูกทีม ข
 // เลขรุ่นเก็บใน PRAGMA user_version เพิ่มรุ่นใหม่ได้โดยต่อท้าย MIGRATIONS เท่านั้น ห้ามแก้รุ่นที่ใช้แล้ว
 import type { DatabaseSync } from "node:sqlite";
+import { ensureGuildRecruitmentSchema } from "../guild/guild-recruitment.ts";
+import { ensureFashionSchema } from "./fashion-ledger.ts";
 import { ensureVisitedMaps } from "./visited-maps-seed.ts";
 import { ensureMailboxSchema } from "./mailbox-ledger.ts";
 import { ensureMarketSchema } from "./market-ledger.ts";
@@ -499,8 +501,30 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
     -- (G11.80) Account receipt survives changing guilds or characters. Additive to schema 14.
     CREATE TABLE IF NOT EXISTS guild_level_gifts (
       account_key TEXT PRIMARY KEY, claimed_at INTEGER NOT NULL
-    ) STRICT;`);
+    ) STRICT;
+    -- (G11.106) How much each member helped. joined_at names the membership: a row of an earlier one (left on an older
+    -- server, which does not know this table) counts for nothing.
+    CREATE TABLE IF NOT EXISTS guild_help (
+      player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
+      guild_id TEXT NOT NULL REFERENCES guilds(id) ON DELETE CASCADE, joined_at INTEGER NOT NULL,
+      total INTEGER NOT NULL, week TEXT NOT NULL, week_count INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS guild_help_of ON guild_help(guild_id);
+    -- (G11.111) The guild's own points, never taken away when a member leaves. A guild without a row (from before this
+    -- table, or made on an older server) starts, once, from what its cards show; a card taken again has lost its old
+    -- count, so never less than its best helper. Older servers do not know the table.
+    CREATE TABLE IF NOT EXISTS guild_points (
+      guild_id TEXT PRIMARY KEY REFERENCES guilds(id) ON DELETE CASCADE,
+      points INTEGER NOT NULL, reached_at INTEGER NOT NULL
+    ) STRICT;
+    INSERT INTO guild_points(guild_id,points,reached_at)
+      SELECT g.id,
+        MAX(COALESCE((SELECT SUM(c.count) FROM guild_cards c WHERE c.guild_id=g.id),0), COALESCE((SELECT MAX(h.total) FROM guild_help h WHERE h.guild_id=g.id),0)),
+        COALESCE((SELECT MAX(c.taken_at) FROM guild_cards c WHERE c.guild_id=g.id),0)
+      FROM guilds g WHERE NOT EXISTS (SELECT 1 FROM guild_points p WHERE p.guild_id=g.id);`);
     // (G9.107) แมพที่เคยไป + เติมให้ตัวละครเดิมครั้งเดียว
+    ensureGuildRecruitmentSchema(db);
+    ensureFashionSchema(db);
     ensureVisitedMaps(db);
   }
 }

@@ -12,6 +12,8 @@ export interface MainQuestView {
  lane?:string;category?:string;routes?:MainQuestRoute[];completedQuestIds?:string[];
  questId:string;episode:number;title:string;status:"locked"|"available"|"active"|"ready"|"complete";
  objective?:{key:string;label:string;progress:number;goal:number;target:MainQuestPoint};
+ /** (G10.86) ตอนถัดไปของเควสหลักรับได้ที่เลเวลนี้ (เลเวลยังไม่ถึง) */
+ nextStory?:{title:string;level:number};
  npc:MainQuestPoint;dialogue:Array<{speaker:string;text:string}>;canAccept:boolean;canSubmit:boolean;
 }
 export interface MainQuestAction {requestId:string;questId:string;action:"accept"|"interact"|"submit"|"track";objectiveKey?:string}

@@ -68,13 +68,15 @@ test("G7.116 กระเป๋าไม่พอ: ไม่ให้เลย�
   const s = saves.open();
   const { playerId } = await s.save.loadOrCreatePlayer("full", "Full");
   // เหลือ 1 ช่อง แต่ต้องใช้ 2 (ดาบกับโล่เริ่มต้นสวมที่มือ ไม่ใช้ช่อง)
-  await put(s, playerId, ITEM.leafStaff, BAG_MAX_STACKS - 1, 1);
+  // (G7.175) ใบวาปรวมเข้ากองที่มีอยู่ จึงไม่แย่งช่องสุดท้าย
+  await put(s, playerId, ITEM.townScroll, 1);
+  await put(s, playerId, ITEM.leafStaff, BAG_MAX_STACKS - 2, 1);
   setNoviceMode(true);
   await s.save.loadOrCreatePlayer("full", "Full");
   assert.deepEqual([await potions(s, playerId), receipts(saves.file, playerId)], [[], 0]);
 
   // มีกองยา HP ที่ยังเติมได้: ต้องการช่องใหม่แค่ช่องเดียว
-  sql(saves.file, (db) => db.prepare("DELETE FROM item_stacks WHERE stack_id IN (SELECT stack_id FROM item_stacks WHERE player_id=? LIMIT 1)").run(playerId));
+  sql(saves.file, (db) => db.prepare("DELETE FROM item_stacks WHERE stack_id IN (SELECT stack_id FROM item_stacks WHERE player_id=? AND item_type_id=? LIMIT 1)").run(playerId, ITEM.leafStaff));
   await put(s, playerId, HP, 1);
   await s.save.loadOrCreatePlayer("full", "Full");
   assert.deepEqual(await potions(s, playerId), [[HP, 21], [MP, 20]].sort());

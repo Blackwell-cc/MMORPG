@@ -1,3 +1,4 @@
+import { show as showPath } from "./archer-ii.mjs";
 // G5.34 · only server-backed skills may be learned.
 // (G5.104 เจ้าของสั่ง 27 ธ.ค.) ไม่มีโหมดลองผังแล้ว: ผังนี้ใช้แต้มจริงของตัวละครอย่างเดียว
 import { GROWTH } from "@upclass/shared/data/growth.ts";
@@ -10,6 +11,7 @@ import {
 } from "../logic/archer-skills.ts";
 import { SKILL_LINES, SKILL_NODES } from "../logic/skill-tree.ts";
 import { sightDexOf } from "../logic/stat-plan.ts";
+import { skillManaText } from "../logic/skill-mana.ts";
 import { TH } from "../logic/text-th.ts";
 import { tapWords } from "../logic/touch-text.ts";
 import { boxOf, place } from "./shop-d2.ts";
@@ -81,6 +83,8 @@ function icon(parent: HTMLElement, id: ArcherId, badge = false) {
 type Point = { x: number; y: number };
 type NodeUI = ReturnType<typeof createSkillNode> & Point;
 
+const keepInside = (e: Event): void => e.stopPropagation();
+
 export class ArcherSkillBoard {
   readonly frame: HTMLElement;
   private readonly ui: ReturnType<typeof createSkillFrame>;
@@ -91,6 +95,8 @@ export class ArcherSkillBoard {
   private budget = 0;
   private accepted: ArcherPlan = initialPlan();
   private feedback = "";
+  /** (G15.72) เหตุที่อัปสกิลไม่สำเร็จครั้งล่าสุด */
+  private why = "";
 
   private readonly liveNote: HTMLElement;
   private pending = false;
@@ -131,9 +137,10 @@ export class ArcherSkillBoard {
     if (!this.frame.hidden) this.render();
   }
 
-  outcome(ok: boolean) {
+  outcome(ok: boolean, why: string = TH.skills.fail) {
     if (!this.pending) return;
     this.pending = false;
+    this.why = ok ? "" : why;
     // (G5.117) ไม่สำเร็จหรือไม่มีคำตอบ: แต้มที่วางไว้ยังอยู่ กดยืนยันอีกครั้งได้
     this.loadLive(ok);
     const id = this.submitted;
@@ -143,7 +150,8 @@ export class ArcherSkillBoard {
       : id === ROOTS.codexId ? "กดได้ทันทีรอบตัว · ไม่ต้องเลือกเป้า"
       : id === DEW.codexId ? "ติดตัวอัตโนมัติ · ยิงศรฝังเมล็ดหรือหนามบานสะพรั่ง"
       : id === EMBER.codexId ? "ติดตัวอัตโนมัติ · ยิงไฟซ้ำขณะมีรอยไหม้" : tapWords("ลากไอคอนที่เรียนแล้วไปวางช่องด้านล่างได้");
-    this.select(id, ok ? `อัปเป็น Lv. ${this.ranks[id]} แล้ว · ${hint}` : "ยังไม่ได้อัป กรุณาตรวจแต้มอีกครั้ง");
+    // (G15.72) อยู่ที่สกิลที่เปิดดูอยู่ ไม่เด้งกลับไปสกิลที่ส่ง
+    this.select(this.selected, !ok ? why : this.selected === id ? `อัปเป็น Lv. ${this.ranks[id]} แล้ว · ${hint}` : TH.skills.learnedNow);
   }
 
   constructor(stage: HTMLElement, close: () => void, openCareer: () => void,
@@ -209,6 +217,16 @@ export class ArcherSkillBoard {
     heading("สกิลร่วม", "#855a21", 589, SKILL_LINES[0]!.y);
 
     ui.note.hidden = true;
+    const path = el("button","arc-path-entry",ui.legend);
+    path.textContent = "ดูสกิลคลาส 2  ›";
+    path.onclick = () => {
+      showPath();
+      // (G5.205) คลิกในหน้าต่างคลาส 2 ต้องไม่ถึงเกม ไม่งั้น Archer ยิงลม (ฟังก์ชันเดิม ผูกซ้ำไม่เพิ่ม)
+      const dialog = document.querySelector("dialog.arc-ii");
+      for (const type of ["pointerdown", "mousedown", "touchstart", "wheel"]) dialog?.addEventListener(type, keepInside, { passive: true });
+    };
+    const note=ui.legend.querySelector<HTMLElement>(".skw-legend-note");
+    if(note)note.hidden=true;
     ui.career.setAttribute("aria-haspopup", "dialog");
     ui.career.onclick = () => {
       ui.planPanel.hidden = true;
@@ -231,7 +249,8 @@ export class ArcherSkillBoard {
       for (const { id, codexId } of upgrades) ranks[id] = this.plan[codexId];
       this.submitted = (upgrades.find(s => s.codexId === this.selected) ?? upgrades[upgrades.length - 1]!).codexId;
       this.pending = this.learn(ranks);
-      this.select(this.submitted, this.pending ? "กำลังบันทึก…" : "ยังไม่ได้ส่งคำขออัปสกิล");
+      this.why = this.pending ? "" : TH.skills.unsent;
+      this.select(this.selected, this.pending ? TH.skills.sending : TH.skills.unsent);
     };
   }
 
@@ -288,7 +307,7 @@ export class ArcherSkillBoard {
     // (G4.8) ปุ่มนี้คือรีเซ็ตแต้ม (จำนวนสกิลและแต้มในแผนอยู่ที่ปุ่มยืนยัน)
     this.resetPoints?.render();
     ui.confirm.disabled = ui.reset.disabled = !used || this.pending;
-    ui.confirm.textContent = this.pending ? "กำลังบันทึก…" : used ? `ยืนยันอัปสกิล · ${paid.length} สกิล · ${used} แต้ม` : "ยืนยันอัปสกิล";
+    ui.confirm.textContent = this.pending ? TH.skills.sending : used ? `ยืนยันอัปสกิล · ${paid.length} สกิล · ${used} แต้ม` : "ยืนยันอัปสกิล";
     ui.changes.replaceChildren();
     if (!used) el("span", "skw-placeholder", ui.changes).textContent = "เลือกสกิลจากผังแล้วกดวางแต้ม";
     for (const id of paid) {
@@ -357,7 +376,7 @@ export class ArcherSkillBoard {
     const rank = plan[id];
     const needs = requirements(id, plan);
     const closed = !isLive(id);
-    const addBlock = closed ? "ยังไม่เปิดให้เรียน" : planBlock(plan, id, 1, budget).replace("แต้มทดลองหมด", "แต้มสกิลหมด");
+    const addBlock = closed ? "ยังไม่เปิดให้เรียน" : planBlock(plan, id, 1, budget).replace("แต้มทดลองหมด", TH.skills.noPoints).replace("เต็มระดับแล้ว", TH.skills.block.max!);
     const minusBlock = planBlock(plan, id, -1, budget);
     const passive = skill.kind === "ติดตัว";
     dt.ico.replaceChildren();
@@ -374,7 +393,7 @@ export class ArcherSkillBoard {
       el("i", i < rank ? state : "", dt.pips);
     }
     dt.effect.textContent = skill.effect;
-    dt.mana.textContent = passive ? "ไม่ใช้" : TH.skills.manaValue(skill.cost);
+    dt.mana.textContent = skillManaText(`archer.${id}`, rank) || "ไม่ใช้";
     dt.cooldown.textContent = passive ? "—" : skill.cooldown ? `${skill.cooldown} วินาที` : "ไม่มี";
     dt.cast.textContent = passive ? "อัตโนมัติ" : skill.kind === "บัฟ" || id === ROOTS.codexId ? "ทันที"
       : id === "pierce" || id === "tempest" || id === "brand" || id === "seed" || id === "thorns" ? "0.60 วิ/ดอก"
@@ -446,6 +465,7 @@ export class ArcherSkillBoard {
       check.textContent = need.met ? "✓" : "";
       check.setAttribute("aria-label", need.met ? "ครบแล้ว" : "ยังไม่ครบ");
     }
+    dt.status.classList.toggle("failed", !!this.why && this.feedback === this.why);
     dt.status.textContent = this.feedback || (closed ? "ยังไม่เปิดให้เรียน"
       : rank > this.accepted[id] ? `กดยืนยันเพื่อใช้แต้ม · รีเซ็ตที่ครูนาเดีย ฟรีถึงเลเวล ${SKILL_RESET.freeUntilLevel} จากนั้นใช้ตั๋ว`
       : id === PULSE.codexId && rank ? "สะสมข้ามธาตุได้ · โดนซ้ำตัวเดิมนับครั้งเดียว"

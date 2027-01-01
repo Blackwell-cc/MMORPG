@@ -19,9 +19,7 @@ const STYLE_ID = "qb-wait-style";
  * กล่องที่วาดกรอบนี้ (ทุกที่ที่ตั้ง border-image เป็น quest-board.png) · เทสต์ตรวจว่า CSS ของแต่ละหน้าต่างยังใช้ชื่อเหล่านี้
  * ::before = กรอบอยู่ที่ชิ้นหลังของกล่อง · [data-smooth="1"] = panel-surface วาดผิวจากภาพจริงแล้ว (มีภาพแล้ว ไม่ต้องใช้สำรอง)
  */
-export const BOARD_FRAMES = [".d2-panel", ".v88-pop", ".v88-discard-card", ".au-sheet", ".tboard-frame"] as const;
-/** กล่องที่ตั้ง border-image บนตัวเอง (คลัง หน้าต่างเปลี่ยนอาชีพ) */
-export const BOARD_OWN_FRAMES = [".sta-panel", ".ccw-panel"] as const;
+export const BOARD_FRAMES = [".d2-panel", ".v88-pop", ".v88-discard-card", ".au-sheet", ".tboard-frame", ".sta-panel", ".ccw-panel"] as const;
 
 /**
  * (G15.47) สีกระดาษกลางกรอบ: ค่าเฉลี่ยจากภาพจริงตามเส้นตัด 9 ชิ้นซ้ายขวา (x 88–104 และ 1016–1032 ช่วง y 120…524) ·
@@ -84,10 +82,9 @@ export function boardStandIn(): string {
 /** CSS ระหว่างรอ: กรอบสำรองแทนภาพจริง (ค่าตัดขอบและความกว้างเดิมของแต่ละหน้าต่าง) + animation ที่บอกว่ากรอบขึ้นจอแล้ว */
 export function boardWaitCss(): string {
   const before = BOARD_FRAMES.map((s) => `html.${BOARD_WAIT_CLASS} ${s}:not([data-smooth="1"])::before`);
-  const own = BOARD_OWN_FRAMES.map((s) => `html.${BOARD_WAIT_CLASS} ${s}`);
   return (
     `@keyframes ${BOARD_NEED_ANIMATION}{from{opacity:1}to{opacity:1}}` +
-    `${[...before, ...own].join(",")}{border-image-source:${boardStandIn()}!important;animation:${BOARD_NEED_ANIMATION} 1ms}`
+    `${before.join(",")}{border-image-source:${boardStandIn()}!important;animation:${BOARD_NEED_ANIMATION} 1ms}`
   );
 }
 
@@ -426,7 +423,7 @@ function shown(el: Element): boolean {
 /** หน้าต่างที่ใช้กรอบกระดานอยู่บนจอ */
 function boardShown(): boolean {
   if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return false;
-  for (const el of document.querySelectorAll([...BOARD_FRAMES, ...BOARD_OWN_FRAMES].join(","))) if (shown(el)) return true;
+  for (const el of document.querySelectorAll(BOARD_FRAMES.join(","))) if (shown(el)) return true;
   return false;
 }
 

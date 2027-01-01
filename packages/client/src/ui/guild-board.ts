@@ -1,14 +1,16 @@
-// (G11.87) "เควสกิลด์" side of the town's quest board: any member takes a card here for the whole guild.
+// (G11.87) "เควสกิลด์" side of the town's quest board: the leader or an officer takes a card here for the whole guild
+// (G11.107: up to three at a time); everyone else sees who can.
 // Shows what the server sent; the server decides everything, also whether we stand at the board.
 import {
   GUILD_CAP,
+  guildMayTake,
   guildRequiredExp,
   type GuildAction,
   type GuildQuestCard,
   type GuildResult,
   type GuildSnapshot,
 } from "@upclass/shared/guild.ts";
-import { GUILD_CARD_ERRORS, guildCardCount, guildCardFill, guildCardText, guildNumber } from "../logic/guild-quest-text.ts";
+import { GUILD_CARD_ERRORS, GUILD_TAKE_RULE, guildCardCount, guildCardFill, guildCardsFull, guildCardText, guildNumber, guildTaken, guildTakers } from "../logic/guild-quest-text.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import "./guild-board.css";
 
@@ -37,7 +39,7 @@ function picture(src: string, cls: string, host: HTMLElement): void {
 const ERRORS: Record<string, string> = {
   ...GUILD_CARD_ERRORS,
   "no-guild": "คุณยังไม่มีกิลด์",
-  "no-permission": "หัวหน้าหรือรองหัวหน้าเท่านั้นที่ทิ้งเควสได้",
+  "no-permission": "หัวหน้าหรือรองหัวหน้าเท่านั้นที่รับและทิ้งเควสได้",
   "rate-limited": "กดเร็วเกินไป รอสักครู่แล้วลองอีกครั้ง",
 };
 
@@ -101,7 +103,7 @@ export class GuildBoard {
       cards = snap?.quests?.cards ?? [],
       role = snap?.members.find((m) => m.playerId === snap.selfId)?.role;
     const key = JSON.stringify([
-      snap ? (snap.guild?.id ?? "no guild") : "loading", role, this.message, this.pending, this.dropping,
+      snap ? (snap.guild?.id ?? "no guild") : "loading", snap?.guild?.officerName, role, this.message, this.pending, this.dropping,
       cards.map((c) => [c.id, c.state, c.takenBy]),
     ]);
     if (key === this.key) return this.fill();
@@ -111,7 +113,7 @@ export class GuildBoard {
     this.fill = () => {};
     if (!snap) make("p", "tboard-empty", this.root, "กำลังโหลดเควสกิลด์…");
     else if (!snap.guild) this.invitation();
-    else this.cards(cards, role !== undefined && role !== "member");
+    else this.cards(cards, guildMayTake(role));
     this.root.scrollTop = top;
   }
   private invitation(): void {
@@ -122,7 +124,7 @@ export class GuildBoard {
     go.type = "button";
     go.onclick = () => this.deps.openGuild();
   }
-  private cards(cards: readonly GuildQuestCard[], mayDrop: boolean): void {
+  private cards(cards: readonly GuildQuestCard[], mayManage: boolean): void {
     const head = make("p", "gq-head", this.root),
       writers: (() => void)[] = [
         () => {
@@ -133,17 +135,23 @@ export class GuildBoard {
             (g.level >= GUILD_CAP ? "เลเวลสูงสุด" : `${guildNumber(g.exp)} / ${guildNumber(guildRequiredExp(g.level))} EXP กิลด์`);
         },
       ];
+    const guild = this.deps.state()?.guild,
+      full = guildCardsFull(cards),
+      rule = make("p", "gq-rule", this.root, `${GUILD_TAKE_RULE} · `);
+    make("b", "", rule, guildTaken(cards));
+    rule.append(" · ");
+    make("span", "", rule, `คนรับ: ${guildTakers(guild)}`);
     if (this.message) make("p", "gq-message", this.root, this.message).setAttribute("role", "status");
     for (const period of ["daily", "weekly"] as const) {
       const available = cards.filter(c => c.period === period);
       if (!available.length) continue;
       make("h4", "gq-head", this.root, period === "daily" ? "เควสรายวัน" : "เควสรายสัปดาห์");
-      for (const card of available) writers.push(this.row(card, mayDrop));
+      for (const card of available) writers.push(this.row(card, mayManage, full));
     }
     this.fill = () => writers.forEach((write) => write());
     this.fill();
   }
-  private row(card: GuildQuestCard, mayDrop: boolean): () => void {
+  private row(card: GuildQuestCard, mayManage: boolean, full: boolean): () => void {
     const row = make("div", `gq-row ${card.state}`, this.root),
       words = guildCardText(card, this.deps.mapName);
     row.dataset.card = card.kind;
@@ -152,19 +160,23 @@ export class GuildBoard {
     make("b", "", text, words.title);
     make("span", "", text, words.objective);
     const side = make("div", "gq-side", row);
-    make("strong", "", side, `+${card.exp} EXP กิลด์`);
+    make("strong", "", side, `+${guildNumber(card.exp)} EXP กิลด์`);
     if (card.state === "offered") {
-      const take = make("button", "tdlg-act gq-button", side, "รับเควส");
+      if (!mayManage) {
+        make("em", "gq-wait", side, `ให้${guildTakers(this.deps.state()?.guild)}รับ`);
+        return () => {};
+      }
+      const take = make("button", "tdlg-act gq-button", side, full ? "รับครบแล้ว" : "รับเควส");
       take.type = "button";
-      take.disabled = this.pending;
-      take.setAttribute("aria-label", `รับเควส ${words.title}`);
+      take.disabled = this.pending || full;
+      take.setAttribute("aria-label", `${take.textContent} ${words.title}`);
       take.onclick = () => this.act("takeQuest", card.id);
       return () => {};
     }
     make("small", "", side, card.state === "done" ? "สำเร็จแล้ว" : "กำลังทำ");
     const bar = make("i", "", make("div", "gq-bar", text)),
       line = make("small", "", text);
-    if (mayDrop && card.state === "active") {
+    if (mayManage && card.state === "active") {
       const sure = this.dropping === card.id,
         drop = make("button", "gq-drop", side, sure ? "ยืนยันทิ้ง" : "ทิ้งเควส");
       drop.type = "button";

@@ -1,7 +1,9 @@
+import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { flight as sunFlight } from "../world/cleric-art.ts";
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
 import { classOfSkill } from "@upclass/shared/data/class-books.ts";
 import { classSkillTip } from "../../logic/class-skill-tip.ts";
+import { playerStorage, SETTING_KEYS } from "../../logic/player-storage.ts";
 import { skillBoardOf } from "../../logic/skill-reset.ts";
 import { iconCut } from "../../logic/skill-icon.ts";
 import { classSkillSprite } from "./skill-sprite.ts";
@@ -11,6 +13,7 @@ import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts"
 import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
 import { MailboxWindow } from "../../ui/mailbox-window.ts";
 import { MarketWindow } from "../../ui/market-window.ts";
+import { MarketLatest } from "../../ui/market-latest.ts";
 import type { MarketAction, MarketState } from "@upclass/shared/market.ts";
 import type { MailboxAction, MailboxState } from "@upclass/shared/mailbox.ts";
 import type { DailyRewardAction } from "@upclass/shared/boosts.ts";
@@ -125,6 +128,7 @@ import { blockRects, CHAT_A, chatWidth, hudLayout, menuCell, pageBox, shortcutCe
 import { paintArrow } from "../world/archer-art.ts";
 import { drawMiniNpc } from "./mini-npc.ts";
 import { answerBoxOpen } from "../../logic/notice-layer.ts";
+import { raiseOverMarket } from "../../ui/notice-over-market.ts";
 import { bolt as drawMageBolt } from "../world/codex/mage/mage.mjs";
 
 /** แผงที่วาดด้วย canvas ยึดจุดหนึ่งบนจอ ขยายด้วย CSS transform และตั้งความละเอียด canvas ตามสเกลจริง */
@@ -343,8 +347,8 @@ const TOUCH_NOTICES = 2;
 const IMPORTANT_NOTICE_MS = 12_000;
 /** (G4.35) จอโหลดแรก (ui/loading.ts) และจอโหลดเปลี่ยนแมพ (ui/map-loading.ts) ที่ยังบังเกมอยู่ */
 const LOADING_COVERS = "#arrival, .map-cover:not([hidden])";
-/** ขนาด HUD ที่ผู้เล่นเลือก เก็บในเครื่อง (ตั้งค่า) */
-const HUD_PERCENT_KEY = "upclass.hudPercent";
+/** ขนาด HUD ที่ผู้เล่นเลือก (ตั้งค่า) · (G15.70) บัญชีจำแยกคอมกับมือถือ */
+const HUD_PERCENT_KEY = SETTING_KEYS.hudPc;
 /** ความทึบของแถว/ปุ่มที่ยังไม่มีระบบ */
 const DIM = 0.42;
 
@@ -375,12 +379,8 @@ interface Notice {
 }
 
 function savedPercent(): number | undefined {
-  try {
-    const raw = globalThis.localStorage?.getItem(HUD_PERCENT_KEY);
-    return raw === null || raw === undefined ? undefined : parseHudPercent(raw);
-  } catch {
-    return undefined;
-  }
+  const raw = playerStorage.getItem(HUD_PERCENT_KEY);
+  return raw === null ? undefined : parseHudPercent(raw);
 }
 
 
@@ -411,11 +411,12 @@ export class ArtHud implements HudView {
   private mailbox?: MailboxWindow;
   private market?: MarketWindow;
   private marketSend?: (action: MarketAction) => boolean;
+  private readonly marketLatest = new MarketLatest(state => this.market?.update(state)); // (G14.10) คำตอบเก่าไม่ทับตัวกรองที่เพิ่งเลือก
   setMarket(state: MarketState, send: (action: MarketAction) => boolean): void {
     this.marketSend = send;
-    this.market ??= new MarketWindow(this.host, action => this.marketSend?.(action) ?? false, () => this.mailbox?.open(), (text,good)=>this.notice(text,good?"good":"warn"));
+    this.market ??= new MarketWindow(this.host, action => { const sent = this.marketSend?.(action) ?? false; if (sent) this.marketLatest.sent(action); return sent; }, () => this.mailbox?.open(), (text,good)=>this.notice(text,good?"good":"warn"));
     this.market.setMailPending(this.mailPending);
-    this.market.update(state);
+    this.marketLatest.receive(state);
     const hit = this.shortcuts.el.querySelector<HTMLElement>("[data-market]");
     if (hit?.dataset.locked) { delete hit.dataset.locked; this.staticDirty = true; }
     if (hit) { hit.title = "ตลาดโลก"; hit.setAttribute("aria-label", hit.title); }
@@ -527,6 +528,7 @@ export class ArtHud implements HudView {
   private readonly skillWindow: SkillWindow;
   /** ขนาด HUD: ?hud= ในลิงก์ (ทดสอบ) > ค่าที่บันทึกในเครื่อง > 85 */
   private percent: number;
+  private readonly offPercent: (() => void) | undefined;
   private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource; patchNote?: CanvasImageSource; friends?: CanvasImageSource } = {};
   /** ภาพแผนที่ทั้งแมพ ตามรหัสแมพ (โหลดครั้งแรกที่เห็นแมพนั้น) */
   private readonly mapImages = new Map<string, MapImage | "loading">();
@@ -661,6 +663,11 @@ export class ArtHud implements HudView {
     ensureHudStyle();
     const fromUrl = new URLSearchParams(location.search).get("hud");
     this.percent = fromUrl !== null ? parseHudPercent(fromUrl) : (savedPercent() ?? HUD_PERCENT.default);
+    // (G15.70) ค่าของบัญชีมาช้ากว่าหน้าเกม: ใช้ทันที
+    this.offPercent = fromUrl !== null ? undefined : playerStorage.onApplied(HUD_PERCENT_KEY, () => {
+      this.percent = savedPercent() ?? HUD_PERCENT.default;
+      this.lastW = 0;
+    });
     const canvas = scene.game.canvas;
     this.host = canvas?.parentElement ?? document.body;
     this.restoreHostPosition = getComputedStyle(this.host).position === "static";
@@ -962,9 +969,10 @@ export class ArtHud implements HudView {
     this.buffStatus(this.stepStatus,"ก้าววายุ",rank,activeMs,STEP_DURATION,"เดินและโจมตีเร็วขึ้น "+stepPercent(rank)+"%");
   }
 
-  setWingStatus(rank:number, activeMs:number) {
+  /** bow = ตัวเราเป็น Archer · (G5.209) อาชีพอื่นได้ความเร็วเดินจากเพื่อนในปาร์ตี้ */
+  setWingStatus(rank:number, activeMs:number, bow = true) {
     this.buffStatus(this.wingStatus, WING.name, rank, activeMs, WING_TIME.durationMs,
-      "ระยะยิงและความเร็วเดิน +" + wingPercent(rank) + "%");
+      (bow ? "ระยะยิงและ" : "") + "ความเร็วเดิน +" + wingPercent(rank) + "%");
   }
 
   setBurstStatus(rank:number, activeMs:number) {
@@ -1297,6 +1305,7 @@ export class ArtHud implements HudView {
     this.skillWindow.setActions(actions);
   }
 
+  setFashion(settings: import("@upclass/shared/fashion.ts").FashionSettings): void { this.v88.setFashion(settings); }
   setEquipped(lines: EquippedLine[]): void {
     this.v88.setEquipped(lines);
   }
@@ -1417,6 +1426,7 @@ export class ArtHud implements HudView {
   /** (G8.37) กล่องที่ต้องตอบเปิดอยู่ (ยืนยัน ชวนเข้าปาร์ตี้ …): ข้อความลงไปชั้น HUD ใต้หน้าต่าง ไม่ทับกล่องนั้น · ตรวจเฉพาะตอนมีข้อความ */
   private orderNotices(): void {
     this.noticeLayer.classList.toggle("ahud-under", answerBoxOpen(document));
+    raiseOverMarket(this.noticeLayer); // (G14.10)
   }
 
   update(_now: number, width: number, height: number): void {
@@ -1478,12 +1488,14 @@ export class ArtHud implements HudView {
     this.dailyRewards?.destroy();
     this.patchNotes.destroy();
     this.mailbox?.destroy();
+    this.marketLatest.clear();
     this.market?.destroy();
     clearInterval(this.mailboxTimer);
     this.boosts.destroy();
     this.v88.destroy();
     this.skillWindow.destroy();
     this.settingsWindow.destroy();
+    this.offPercent?.();
     this.chatSize.disconnect();
     this.boostSize?.disconnect();
     this.lootFeed.destroy();
@@ -1604,7 +1616,7 @@ export class ArtHud implements HudView {
   private setPercent(p: number): void {
     const next = parseHudPercent(String(p));
     try {
-      globalThis.localStorage?.setItem(HUD_PERCENT_KEY, String(next));
+      playerStorage.setItem(HUD_PERCENT_KEY, String(next));
     } catch {
       // เก็บไม่ได้ (โหมดส่วนตัว) ใช้ค่านี้เฉพาะรอบนี้
     }
@@ -2417,7 +2429,7 @@ export class ArtHud implements HudView {
     if(placed && KNIFE_MOVES.has(placed)){
       const move=KNIFE_MOVES.get(placed)!;
       name.textContent=move.name;
-      hint.textContent=(move.cap ? "สูงสุด "+move.cap+" ตัว" : "เพิ่มความเร็วเดินและโจมตี 12 วิ")+" · "+ASSASSIN_SKILL_BOOK.get(placed)!.mpCost+" MP · คูลดาวน์ "+move.cooldownMs/1000+" วิ";
+      hint.textContent=(move.cap ? "สูงสุด "+move.cap+" ตัว" : "เพิ่มความเร็วเดินและโจมตี 12 วิ")+" · "+skillMpCost(placed,this.skillRanks[placed] ?? 1)+" MP · คูลดาวน์ "+move.cooldownMs/1000+" วิ";
     }
     if (this.archerTree && d.kind === "slot") {
       const skill = this.skillOn(d);
@@ -2434,7 +2446,7 @@ export class ArtHud implements HudView {
           : def.id===RAIN.id ? `ฝนศร ${FIRE_RAIN.waves} ระลอก · รอ ${ARCHER_RAIN.cooldownMs/1000} วิ`
           : def.id===BRAND.id ? `ระเบิดสูงสุด ${FIRE_BRAND.targets} ตัว · รอ ${ARCHER_BRAND.cooldownMs/1000} วิ` : "กดค้างเพื่อยิงต่อเนื่อง";
         name.textContent = def.name + " · Lv. " + rank;
-        hint.textContent = `${d.key} · ${info} · ${def.mpCost} MP`;
+        hint.textContent = `${d.key} · ${info} · ${skillMpCost(def.id, rank)} MP`;
       }
     }
     this.tip.replaceChildren(name, hint);

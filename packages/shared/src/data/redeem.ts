@@ -19,7 +19,7 @@ export interface RedeemRules {
   paidFriends: number;
   /** คนชวนได้ เมื่อเพื่อนเปลี่ยนอาชีพ */
   inviterReward: readonly MailItem[];
-  /** เพื่อนที่ถูกชวนได้ เมื่อเปลี่ยนอาชีพ · ว่าง = ยังไม่ให้ (รอเจ้าของตัดสิน) */
+  /** เพื่อนที่ถูกชวนได้ เมื่อเปลี่ยนอาชีพ · ว่าง = ไม่ให้ (เจ้าของเลือก 31 ธ.ค. 2026: ได้เฉพาะคนชวน) */
   friendReward: readonly MailItem[];
 }
 
@@ -63,9 +63,8 @@ export interface CodeState {
   limit: number;
 }
 export interface RedeemDone {
-  kind: "staff" | "friend";
   /** ชื่อโค้ดและของที่ส่งเข้าจดหมาย (โค้ดทีมงาน) */
-  title?: string;
+  title: string;
   items: readonly MailItem[];
   coins: number;
   state: CodeState;

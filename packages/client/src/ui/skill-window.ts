@@ -25,6 +25,7 @@ import {
   skillLinks,
   type SkillLineId,
 } from "../logic/skill-tree.ts";
+import { skillManaText } from "../logic/skill-mana.ts";
 import { NOVICE_LINES, NOVICE_NODES, isNoviceSkill, noviceEffectText, noviceTiming } from "../logic/novice-tree.ts";
 import { noviceFacts, noviceLore } from "../logic/novice-lore.ts";
 import { NOVICE_SKILLS } from "@upclass/shared/data/novice-skills.ts";
@@ -134,6 +135,8 @@ export class SkillWindow {
   private readonly reset: HTMLButtonElement;
   private readonly confirm: HTMLButtonElement;
   private feedback = "";
+  /** (G15.72) เหตุที่อัปสกิลไม่สำเร็จครั้งล่าสุด · มือถือลอยไว้เหนือปุ่ม (mobile.css .skw-tip.failed) */
+  private why = "";
   private readonly lineCounts = new Map<SkillLineId, HTMLElement>();
   private readonly lineHeads: Array<{ tree: SkillTreeId; el: HTMLElement }> = [];
   private readonly nodes: NodeUi[] = [];
@@ -386,11 +389,12 @@ export class SkillWindow {
       return;
     }
     if (o.kind !== "skills") return;
-    this.archer?.outcome(o.ok);
-    this.assassin?.outcome(o.ok);
+    this.archer?.outcome(o.ok, o.text);
+    this.assassin?.outcome(o.ok, o.text);
     if (!this.pending) return;
     this.pending = false;
-    this.feedback = o.ok ? "บันทึกการอัปสกิลแล้ว" : "ยังไม่ยืนยัน ตรวจสอบแต้มอีกครั้ง";
+    this.why = o.ok ? "" : o.text ?? TH.skills.fail;
+    this.feedback = this.why || "บันทึกการอัปสกิลแล้ว";
     if (o.ok && this.opened) {
       for (const { id, btn } of this.nodes) {
         if (this.plan[id] && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -664,12 +668,13 @@ export class SkillWindow {
       : def?.kind === "passive" ? "สกิลติดตัว · ทำงานเองเมื่อเรียนแล้ว"
       : actual > 0 ? TH.skills.dragTip : "วางแต้มได้แล้ว ยืนยันก่อนลากลงแถบลัด");
     dt.status.dataset.block = this.feedback ? "" : block ?? "";
+    dt.status.classList.toggle("failed", !!this.why && this.feedback === this.why);
     // สกิล Novice: คูลดาวน์จากตาราง Novice เวลาออกท่าจากท่าเดิมที่ยืมมา (ฟันฉับ = ดาบกวาด)
     const move = def?.inGame && !isNoviceSkill(id) ? getMove(id) : undefined;
     const novice = isNoviceSkill(id) ? noviceTiming(id) : undefined;
     dt.cooldown.textContent = seconds(novice ? novice.cooldownMs : move?.cooldownMs);
     dt.cast.textContent = seconds(novice ? novice.castMs : move?.beats[0]?.swingAtMs);
-    dt.mana.textContent = TH.skills.manaValue(def?.mpCost ?? 0);
+    dt.mana.textContent = skillManaText(id, rank) || TH.skills.manaValue(0);
     // ห่วงโซ่เงื่อนไข: ผ่านแล้ว (ทึบ) / ยังไม่ผ่าน (จาง)
     dt.chain.replaceChildren();
     const chain = needChain(id);
@@ -690,7 +695,7 @@ export class SkillWindow {
       el("i", "", item).textContent = live ? "✓" : done ? "+" : "";
       item.onclick = () => { this.selected = c.skillId; this.feedback = ""; this.render(); };
     }
-    dt.btnMain.textContent = block === "max" ? TH.skills.block.max! : block ? "วางแต้ม" : `+ วางแต้ม Lv. ${rank + 1}`;
+    dt.btnMain.textContent = block === "max" ? TH.skills.block.max! : block === "no-points" ? TH.skills.noPoints : block ? "วางแต้ม" : `+ วางแต้ม Lv. ${rank + 1}`;
     dt.btnCost.textContent = block ? "" : "ใช้ 1 แต้ม";
     dt.btn.disabled = this.pending || block !== undefined;
     this.minus.disabled = this.pending || actual >= rank || !!required;
@@ -711,7 +716,7 @@ export class SkillWindow {
     this.feedback = "กำลังบันทึกการอัปสกิล…";
     if (!this.actions?.learnSkills?.({ ...this.plan })) {
       this.pending = false;
-      this.feedback = "ยังไม่ได้ส่งแผน ลองยืนยันอีกครั้ง";
+      this.feedback = this.why = TH.skills.unsent;
     }
     this.render();
   }
@@ -763,7 +768,8 @@ export function ensureStyle(): void {
   style.id = STYLE_ID;
   const font = `${T.font},Tahoma,sans-serif`;
   style.textContent = `
-.skw .skw-frame{background:#112b2c;border:2px solid #bd9855;border-radius:16px;box-sizing:border-box}
+/* (G4.55) this frame has no board picture, so its shadow is a plain box-shadow */
+.skw .skw-frame{background:#112b2c;border:2px solid #bd9855;border-radius:16px;box-sizing:border-box;box-shadow:0 6px 8px #1e120a66}
 .skw .skw-frame::before{display:none}
 .skw-head{background:linear-gradient(#26534a,#173938);border-bottom:2px solid #a88546;border-radius:14px 14px 0 0;color:#fff2cd;max-width:100%}
 .skw .skw-board{background:#f6e9c9;border-radius:10px;border:1px solid #a98750;isolation:isolate}

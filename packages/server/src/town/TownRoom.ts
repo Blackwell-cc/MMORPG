@@ -49,10 +49,12 @@ import {
   type BuyCartResult,
   type StorageResult,
   type StorageSnapshot,
+  type UseItemResult,
 } from "@upclass/shared";
 import { sellOffersAt, shopStockOf } from "@upclass/shared/data/shop.ts";
 import { WORKSHOP_NPC } from "@upclass/shared/data/workshop.ts";
 import { NPC_BY_ID, TALK_RANGE, atClassTrainer } from "@upclass/shared/data/npcs.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { expToNextLevel, playerMaxHp } from "@upclass/shared/data/progression.ts";
 import { FIRST_STEPS_QUEST, questsForTalk, talkEventId } from "@upclass/shared/data/quests.ts";
@@ -95,6 +97,8 @@ import { inventorySnapshot } from "../items/inventory-snapshot.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
 import { handleTutorialConfirm, tutorialFact } from "../tutorial/room-tutorial.ts";
+import { FASHION_ACTION } from "@upclass/shared/fashion.ts";
+import { changeFashion, loadFashion } from "../rooms/fashion.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
@@ -106,7 +110,8 @@ import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
-import { attachBagRoom } from "../bag/bag-room.ts";
+import { attachBagRoom, type BagRoomHooks } from "../bag/bag-room.ts";
+import { attachMarketRoom } from "../market/market-gate.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
 import { attachMessageLimit } from "../rooms/message-limit.ts";
 
@@ -239,6 +244,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     [C2S.brewPotion]: (client: Client, msg: unknown) => this.handleBrew(client, msg),
     [C2S.buyCart]: (client: Client, msg: unknown) => this.handleBuyCart(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดได้ในเมือง (ไม่ต้องอยู่ใกล้ร้าน)
+    [FASHION_ACTION]: (client: Client,msg:unknown) => { const rt=this.runtimes.get(client.sessionId); if(rt && !this.exits.isFrozen(rt.playerId,this.readClock())) changeFashion(rt.state,rt.playerId,msg); },
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
     // (คลัง N10) ฝาก/ถอนต้องยืนใกล้เจ้าหน้าที่คลัง
@@ -261,20 +267,6 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // เมืองไม่มีการต่อสู้และไม่มีของบนพื้น ตอบปฏิเสธเพื่อให้เครื่องผู้เล่นรู้ ไม่ปล่อยเงียบ
     [C2S.pickup]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "no-combat"),
     // (ร้านยา) ใช้ยาได้ในทุ่งก่อน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
-    marketAction: (client: Client, msg: unknown) => {
-      const rt = this.runtimes.get(client.sessionId);
-      if (!rt || rt.state.disconnected) return;
-      try {
-        const state = getServices().market?.act(rt.playerId, msg, rt.state.hp > 0 && !this.exits.isFrozen(rt.playerId, this.readClock()));
-        if (state) {
-          client.send("marketState", state);
-          if (state.result) void this.sendInventory(this.holderOf(rt.playerId, client), rt.playerId);
-        }
-      } catch (error) {
-        console.error("marketAction", error);
-        this.reject(client, requestIdOf(msg), "save-error");
-      }
-    },
     mailboxAction: (client: Client, msg: unknown) => {
       const rt = this.runtimes.get(client.sessionId);
       if (!rt || rt.state.disconnected) return;
@@ -304,7 +296,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
         this.reject(client,requestIdOf(msg),"save-error");
       }
     },
-    [C2S.useItem]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    [C2S.useItem]: (client: Client, msg: unknown) => void this.handleUseItem(client, msg),
     // (G3.7) เมืองไม่มีการล้ม
     [C2S.revive]: (client: Client, msg: unknown) => client.send(S2C.reviveResult, refuseRevive(msg)),
     [C2S.rescue]: (client: Client, msg: unknown) => {
@@ -319,11 +311,15 @@ export class TownRoom extends Room<{ state: FieldState }> {
     this.chat = attachChatRoom(this);
     attachFeedbackRoom(this); // (G17.32) ปุ่มส่งความเห็น
     attachHotbarRoom(this); // (G2.26) จำแถบลัด
-    attachBagRoom(this, { // (G7.159 G7.161) จัดช่องและทิ้งของ
-      room: TOWN_MAP_ID,
+    const hands: Pick<BagRoomHooks, "busy" | "frozen" | "loading"> = {
       busy: (sid) => this.party?.busyWith(sid),
       frozen: (id) => this.exits.isFrozen(id, this.readClock()),
-      inventory: (id) => this.inventoryOf(id),
+    };
+    attachBagRoom(this, { ...hands, room: TOWN_MAP_ID, inventory: (id) => this.inventoryOf(id) }); // (G7.159 G7.161) จัดช่องและทิ้งของ
+    attachMarketRoom(this, { // (G14.10) ตลาดโลก: ความถี่ เลเวลลงขาย ดวล แลก จอโหลด
+      ...hands,
+      refreshBag: (client, id) => void this.sendInventory(this.holderOf(id, client as Client), id),
+      reject: (client, requestId, reason) => this.reject(client as Client, requestId, reason),
     });
     this.cfg = currentTownRoomConfig();
     attachMessageLimit(this, { limit: this.cfg.messageLimit, mapId: TOWN_MAP_ID }); // (G18.74) ก่อนมีคนเข้า
@@ -390,6 +386,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
       rt.state.assassinTrial = assassinTrial;
+      loadFashion(rt.state,rt.playerId);
       syncGear(rt.state.gear, equipped, equipmentClassOf(rt.state), rt.state.forgeLevels);
       rt.growth.configureTrial(rangedTrial(rt.state),!!rt.state.archerTrial,assassinTrial,clericTrial);
       syncGearBonus(rt.state, rt.growth, true);
@@ -418,6 +415,21 @@ export class TownRoom extends Room<{ state: FieldState }> {
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
     if (!existing) await this.spots.arrive(rt.state);
+  }
+
+  /** ยาใช้ในเมืองไม่ได้ · (G7.175) ใบวาปกลับเมือง: อยู่ในเมืองแล้ว ไม่เสียใบ */
+  private async handleUseItem(client: Client, raw: unknown) {
+    const rt = this.runtimes.get(client.sessionId);
+    const { requestId, itemTypeId } = (raw && typeof raw === "object" ? raw : {}) as { requestId?: unknown; itemTypeId?: unknown };
+    if (!rt || itemTypeId !== ITEM.townScroll || !isRequestId(requestId)) return this.reject(client, requestIdOf(raw), "not-here");
+    try {
+      client.send(S2C.useItemResult, {
+        requestId, itemTypeId, ok: false, reason: "in-town", healed: 0, hpAfter: rt.state.hp, readyAt: 0, inventory: await this.inventoryOf(rt.playerId),
+      } satisfies UseItemResult);
+    } catch (err) {
+      console.error("[TownRoom] อ่านกระเป๋าไม่สำเร็จ", err);
+      this.reject(client, requestId, "save-error");
+    }
   }
 
   /** (G8.18) วาร์ปจากหน้าแผนที่โลก: เสียเหรียญแล้วได้ตั๋วย้ายแมพ */

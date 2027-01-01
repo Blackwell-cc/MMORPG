@@ -3,8 +3,9 @@
 // เดิม (v1) บันทึกทั้งชุดแยกตามแมพ: เข้าแมพใหม่จึงได้ค่าเริ่มต้น · ค่าเดิมยังอ่านได้และไม่ถูกลบ
 import { autoLoad, autoSaved, type AutoChoice } from "./auto-hunt.ts";
 import { isFieldBoss } from "./auto-boss.ts";
+import { AUTO_KEY_PREFIX } from "./player-storage.ts";
 
-/** ส่วนของ localStorage ที่ใช้ (ทดสอบด้วย Map ได้) */
+/** (G15.70) เกมส่ง playerStorage มา: ค่าอยู่กับตัวละครบนเซิร์ฟเวอร์ สำเนาในเครื่อง · ส่วนของ localStorage ที่ใช้ (ทดสอบด้วย Map ได้) */
 export interface AutoStore {
   readonly length: number;
   key(index: number): string | null;
@@ -13,7 +14,7 @@ export interface AutoStore {
 }
 
 const V1 = "upclass.auto.v1.";
-const V2 = "upclass.auto.v2.";
+const V2 = AUTO_KEY_PREFIX;
 /** ค่าทุกแมพของตัวละครช่องนี้ */
 export const autoKey = (slot: string) => V2 + slot;
 /** ค่าแบบเดิม แยกตามแมพ (อ่านอย่างเดียว) */
@@ -81,7 +82,9 @@ export function loadAuto(store: AutoStore, slot: string, mapId: string, types: r
  * บันทึกค่าชุดเดียวของตัวละคร · มอนที่ติ๊กเขียนเฉพาะแมพนี้ แมพอื่นอยู่ตามเดิม · เขียนไม่ได้ = throw (ผู้เรียกบอกผู้เล่น) */
 export function saveAuto(store: AutoStore, slot: string, mapId: string, config: AutoChoice, types?: readonly string[]): void {
   const shared = read(store, autoKey(slot));
-  const targets = { ...targetsOf(shared), [mapId]: [...config.targets] };
-  const off = { ...offOf(shared), ...(types && { [mapId]: types.filter((id) => !config.targets.includes(id)) }) };
+  // (G15.70) แมพที่เพิ่งแก้อยู่ท้าย: ก้อนใหญ่เกินที่เซิร์ฟเวอร์เก็บ ตัดแมพที่แก้นานสุดก่อน
+  const last = (all: Record<string, unknown>, list: string[]) => { const { [mapId]: _was, ...rest } = all; return { ...rest, [mapId]: list }; };
+  const targets = last(targetsOf(shared), [...config.targets]);
+  const off = types ? last(offOf(shared), types.filter((id) => !config.targets.includes(id))) : offOf(shared);
   store.setItem(autoKey(slot), JSON.stringify({ ...autoSaved(config), targets, off }));
 }

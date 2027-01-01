@@ -5,7 +5,9 @@ import { accountSetup } from "./auth/setup.ts";
 import { FileMailer } from "./auth/mailer.ts";
 import { AccountRecovery } from "./auth/recovery.ts";
 import { CharacterEntry } from "./auth/character-entry.ts";
+import { PlayerSettings } from "./auth/player-settings.ts";
 import { startRedeemCodes } from "./auth/redeem-start.ts";
+import { startNewYearGifts } from "./auth/new-year-gifts.ts";
 import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
@@ -79,13 +81,17 @@ const entry = noviceEntry && accounts ? new CharacterEntry(accounts, durable.sav
 const recovery = accounts ? new AccountRecovery(accounts, new FileMailer(process.env.UPCLASS_MAIL_FILE)) : undefined;
 // (G11.103 G11.104) กรอกโค้ดและชวนเพื่อน
 const codes = accounts ? startRedeemCodes(accounts) : undefined;
-const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry, recovery, codes) : baseOptions);
+const stopNewYearGifts = accounts && beta.production && !playtest ? startNewYearGifts(accounts.db) : () => {};
+// (G15.70) การตั้งค่าของผู้เล่นอยู่กับบัญชี
+const settings = accounts ? new PlayerSettings(accounts) : undefined;
+const server = createServer(services, accounts ? accountSetup(baseOptions, accounts, accountOrigin!, beta.production, entry, recovery, codes, settings) : baseOptions);
 const stopBeta = beta.production ? startBetaRuntime(beta, saveFile) : async () => {};
 // ปิดเซิร์ฟเวอร์ (Ctrl+C) แล้วปิดไฟล์บันทึกให้เรียบร้อย (โหมดจริงรอไฟล์บันทึกเหตุการณ์นานสุด 2 วินาที)
 server.onShutdown(async () => {
   rewardSweeper.stop();
   pickupSweeper.stop();
   await stopBeta();
+  stopNewYearGifts();
   accounts?.close();
   await services.save.close();
   saveLock.release();

@@ -733,7 +733,6 @@ test("G9.80 board picture: the stand-in has the real picture's size and layout, 
     assert.deepEqual([Number(/width='(\d+)'/.exec(svg)![1]), Number(/height='(\d+)'/.exec(svg)![1])], size, "ขนาดเท่าภาพจริง");
     const css = m.boardWaitCss();
     for (const s of m.BOARD_FRAMES) assert.ok(css.includes(`html.qb-wait ${s}:not([data-smooth="1"])::before`), s);
-    for (const s of m.BOARD_OWN_FRAMES) assert.ok(css.includes(`html.qb-wait ${s}`), s);
     assert.match(css, /\{border-image-source:url\("data:image\/svg\+xml,[^"]+"\)!important;animation:qb-need 1ms\}/, "เปลี่ยนเฉพาะภาพ ไม่แตะค่าตัดขอบ/ความกว้าง");
     assert.match(css, /@keyframes qb-need\{/);
   });
@@ -741,19 +740,19 @@ test("G9.80 board picture: the stand-in has the real picture's size and layout, 
 
 test("G9.80 board picture: every window that draws quest-board.png is one of the frames the stand-in covers", () => {
   const frames: Record<string, RegExp> = {
-    "ui/shop-d2.ts": /\.d2-panel::before\{[^}]*border-image:var\(--d2-board\)\}/,
+    "ui/shop-d2.ts": /\.d2-panel::before\{[^}]*border-image:var\(--d2-board\);filter:[^}]*\}/,
     "ui/skill-frame.ts": /el\("section", "d2-panel skw-frame", stage\);[\s\S]{0,80}setProperty\("--d2-board", D2_BOARD_IMAGE\(\)\)/,
-    "ui/bag-v88.ts": /\.v88-pop::before\{[^}]*border-image:var\(--v88-board\)\}/,
+    "ui/bag-v88.ts": /\.v88-pop::before\{[^}]*border-image:var\(--v88-board\);filter:[^}]*\}/,
     "ui/discard-box.ts": /\.v88-discard-card::before\{[^}]*border-image:var\(--v88-board\)\}/,
     "ui/auto-window.css": /\.au-sheet::before \{[^}]*border-image: var\(--au-board\)/,
     "ui/town-panels.ts": /"tboard-frame v71-skin"[\s\S]{0,120}setProperty\("--skin", borderImage\(questArt\(QUEST_UI\.board\)/,
     "ui/hud-windows.ts": /"tboard-frame hwin-frame v71-skin"[\s\S]{0,120}setProperty\("--skin", borderImage\(questArt\(QUEST_UI\.board\)/,
-    "ui/storage-window.ts": /\.sta-panel\{[^}]*border-image:url\("\$\{board\}"\)/,
-    "ui/class-choice.ts": /\.ccw-panel\{[^}]*border-image:url\("\$\{board\}"\)/,
+    "ui/storage-window.ts": /\.sta-panel::before\{[^}]*border-image:url\("\$\{board\}"\)/,
+    "ui/class-choice.ts": /\.ccw-panel::before\{[^}]*border-image:url\("\$\{board\}"\)/,
   };
   for (const [file, re] of Object.entries(frames)) assert.match(src(file), re, file);
   assert.match(src("ui/town-panels.ts"), /\.v71-skin::before\{[^}]*border-image:var\(--skin\)\}/);
-  // ไฟล์ใหม่ที่วาดกรอบนี้ต้องเพิ่มกล่องของมันใน BOARD_FRAMES / BOARD_OWN_FRAMES แล้วเพิ่มที่นี่
+  // ไฟล์ใหม่ที่วาดกรอบนี้ต้องเพิ่มกล่องของมันใน BOARD_FRAMES แล้วเพิ่มที่นี่
   const root = fileURLToPath(new URL("../src/", import.meta.url));
   const users: string[] = [];
   const walk = (dir: string) => {
@@ -892,7 +891,7 @@ test("G15.47 board seams: the paper's colours are the picture's own along both s
 
 test("G15.47 board seams: every frame drawn straight from border-image lays the paper with its own edge widths", () => {
   for (const [file, cls] of [["ui/storage-window.ts", "sta-panel"], ["ui/class-choice.ts", "ccw-panel"]] as const) {
-    assert.match(src(file), new RegExp(`\\.${cls}\\{[^}]*border-width:74px 59px 72px;border-image:url\\("\\$\\{board\\}"\\) 120 96 116 fill;background:\\$\\{boardPaperBacking\\(\\{ top: 74, side: 59, bottom: 72 \\}\\)\\};`), file);
+    assert.match(src(file), new RegExp(`\\.${cls}::before\\{[^}]*border-width:74px 59px 72px;border-image:url\\("\\$\\{board\\}"\\) 120 96 116 fill;background:\\$\\{boardPaperBacking\\(\\{ top: 74, side: 59, bottom: 72 \\}\\)\\};`), file);
   }
   assert.match(src("ui/auto-window.css"), /\.au-sheet::before \{[^}]*border-width: 66px 36px 57px;[^}]*background: var\(--au-paper\);/);
   assert.match(src("ui/auto-window.ts"), /setProperty\("--au-paper", boardPaperBacking\(\{ top: 66, side: 36, bottom: 57 \}\)\)/);

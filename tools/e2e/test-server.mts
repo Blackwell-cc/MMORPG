@@ -51,12 +51,13 @@ import { Accounts } from "../../packages/server/src/auth/accounts.ts";
 import { accountSetup } from "../../packages/server/src/auth/setup.ts";
 import { appendFileSync } from "node:fs";
 import { AccountRecovery } from "../../packages/server/src/auth/recovery.ts";
+import { PlayerSettings } from "../../packages/server/src/auth/player-settings.ts";
 import { startRedeemCodes } from "../../packages/server/src/auth/redeem-start.ts";
 import { CharacterEntry } from "../../packages/server/src/auth/character-entry.ts";
 import { tutorialFromEnv, tutorialServices } from "../../packages/server/src/tutorial/tutorial-switch.ts";
 import { configureEntry, GAME_NEW_CHARACTER_MAP } from "../../packages/server/src/world/entry.ts";
 import { MEADOW_DROPS } from "../../packages/shared/src/data/youngleaf.ts";
-import { ITEM, STARTER_ARMS, STARTER_POTIONS } from "../../packages/shared/src/data/items.ts";
+import { ITEM, STARTER_ARMS, STARTER_POTIONS, STARTER_SCROLLS } from "../../packages/shared/src/data/items.ts";
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string): string => {
@@ -226,7 +227,7 @@ if (give.length > 0 || giveFor || jobLevelFor || trainingPrefix || levelFor) {
   const save = durable.save;
   const loadOrCreate = save.loadOrCreatePlayer.bind(save);
   // (G7.116) ตัว Novice ใหม่มีดาบ โล่ และยาเริ่มเกมติดตัวแล้ว: ของชุดนั้นยังนับว่าเป็นตัวใหม่ · จัดของให้ครั้งเดียวต่อโปรเซส
-  const starterKit = new Set<string>([...STARTER_ARMS.map(([, id]) => id), ...STARTER_POTIONS.map(([id]) => id)]);
+  const starterKit = new Set<string>([...STARTER_ARMS.map(([, id]) => id), ...[...STARTER_POTIONS, ...STARTER_SCROLLS].map(([id]) => id)]);
   const prepared = new Set<string>();
   save.loadOrCreatePlayer = async (playerKey, name) => {
     const p = await loadOrCreate(playerKey, name);
@@ -303,7 +304,7 @@ if (noviceLab) {
 }
 const server = createServer(
   tutorialServices(playtest ? withPlaytestStart(services) : services, tutorial),
-  { ...(accounts ? accountSetup({}, accounts, accountOrigin!, false, characterEntry, recovery, startRedeemCodes(accounts)) : {}), ...(noviceLab ? { wrapRoom: wrapNoviceLab } : {}) },
+  { ...(accounts ? accountSetup({}, accounts, accountOrigin!, false, characterEntry, recovery, startRedeemCodes(accounts), new PlayerSettings(accounts)) : {}), ...(noviceLab ? { wrapRoom: wrapNoviceLab } : {}) },
 );
 server.onShutdown(() => {
   for (const close of closeOnShutdown) close();

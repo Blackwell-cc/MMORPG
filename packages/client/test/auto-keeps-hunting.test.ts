@@ -92,8 +92,8 @@ test("G12.10 only walking takes control back from AUTO", () => {
   assert.match(field, /const skillPressed = this\.heldSwordSkill\(this\.readHotbarKeys\(\), now\);/, "the bar is read during AUTO");
   assert.match(field, /if \(!this\.castDuringAuto\(now, connected, skillPressed\)\) this\.auto\.tick\(now\);/);
   assert.doesNotMatch(control, /stop\("มานาไม่พอ"\)/);
-  assert.match(control, /loadAuto\(localStorage, playerSlot\(\), mapId, types, FIRST_MAP\.id\)/, "saved settings load through loadAuto (one set for every map, G12.24)");
-  assert.match(control, /saveAuto\(localStorage, playerSlot\(\), mapId, config, types\)/, "saves carry the version (auto-save.test.ts)");
+  assert.match(control, /loadAuto\(playerStorage, playerSlot\(\), mapId, types, FIRST_MAP\.id\)/, "saved settings load through loadAuto (one set for every map, G12.24)");
+  assert.match(control, /saveAuto\(playerStorage, playerSlot\(\), mapId, config, types\)/, "saves carry the version (auto-save.test.ts)");
   for (const reason of ["ตัวละครล้ม", "ออกจากพื้นที่ล่า", "หยุดล่าแล้ว", "กระเป๋าเต็ม"]) assert.ok(control.includes(`"${reason}"`), reason);
   assert.ok(field.includes(`this.auto.stop("เปลี่ยนแผนที่")`), "เปลี่ยนแผนที่");
   // (G12.15) หลุดชั่วครู่ AUTO รอได้ราว 2 วินาที: FieldScene ส่งสถานะให้ linkStatus ซึ่งหยุดด้วยเหตุผลเดิม

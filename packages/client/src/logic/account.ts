@@ -1,9 +1,12 @@
 import {defaultEndpoint} from "../net/endpoint.ts";
+import {SettingsSendError,type SettingsPost} from "./player-storage.ts";
 export interface AccountStatus{enabled:boolean;authenticated:boolean;username?:string;characterEntry?:boolean;
  /** (G1.42) mail = เซิร์ฟเวอร์ส่งเมลได้ · email = เมลที่ผูกแล้ว ปิดบางส่วน */
  recovery?:{mail:boolean;email?:string};
  /** (G11.103) เซิร์ฟเวอร์รับการกรอกโค้ด */
- codes?:boolean}
+ codes?:boolean;
+ /** (G15.70) เซิร์ฟเวอร์จำการตั้งค่าของผู้เล่น */
+ settings?:boolean}
 /** ช่องตัวละครที่หน้าเกมนี้กำลังเล่น (จากที่อยู่ของหน้า) */
 export function playingSlot(search:string):"main"|"extra"|"third"{
  const slot=new URLSearchParams(search).get("slot");
@@ -21,6 +24,12 @@ export async function accountPost<T={username?:string;ticket?:string}>(path:stri
  if(!res.ok)throw new Error(data.message??"กรุณาลองใหม่");
  return data as T;
 }
+/** (G15.70) การตั้งค่าของผู้เล่น · keepalive = ไปถึงแม้หน้าปิดแล้ว · ออกจากระบบแล้วหรือเป็นของบัญชีอื่น = ไม่ส่งซ้ำ */
+export const settingsPost:SettingsPost=async(path,body,keepalive)=>{
+ const res=await fetch(defaultEndpoint()+"/account-api/"+path,{method:"POST",credentials:"include",keepalive,headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+ if(!res.ok)throw new SettingsSendError(res.status>=400&&res.status<500&&res.status!==429&&res.status!==408);
+ return res.json();
+};
 export function accountHref(){
  const url=new URL("/account.html",location.origin);
  url.searchParams.set("next",location.pathname+location.search);

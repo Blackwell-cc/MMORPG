@@ -44,5 +44,6 @@ export function applyTouchText(): void {
   Object.assign(TH.d2.bagTip, { sell: "แตะของในกระเป๋าเพื่อเลือกขาย" });
   set(TH.d2, { menuTip: "กด ล็อกไอเทม แล้วแตะช่องเพื่อล็อกหรือปลดล็อก" });
   set(TH.v88, { escClose: "", equipTip: "แตะของเพื่อดู · แตะสองครั้งเพื่อสวมหรือถอด" });
-  set(TH.storage, { tip: "แตะของเพื่อย้าย", tipMove: "แตะเพื่อย้ายทั้งกอง", tipOne: "" });
+  set(TH.storage, { tip: "แตะของเพื่อย้าย" });
+  set(TH.storage.amount, { click: "แตะ =", halfKey: "", askKey: "" });
 }

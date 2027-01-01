@@ -1,12 +1,13 @@
 // ตัวเลขและการจัดวางของ HUD ภาพจริง แยกจากส่วนวาดเพื่อทดสอบได้โดยไม่ต้องเปิดเบราว์เซอร์ · เจ้าของไฟล์: ลูกทีม ค
 // ไม่คำนวณผลเกมใด ๆ ทุกค่าที่เข้ามาเป็นผลที่ฉากส่งให้ (มาจากเซิร์ฟเวอร์) ไฟล์นี้แค่แปลงเป็นสิ่งที่ต้องวาด
+import { cleanHud, HUD_PERCENT } from "@upclass/shared/player-settings.ts";
 import type { BagLine, Vec2 } from "../../view/renderer.ts";
 
 /**
  * ขนาด HUD เริ่มต้น 85% ตามแบบ V34 ของ Codex · (G15.16 · แชมป์ 16 ธ.ค.) เจ้าของให้ต่ำสุด 50% (เดิม 75%) สูงสุด 110%
  * ทีละ 5 จุด รวม 13 ระดับ · ชื่อ HUD_PERCENT / parseHudPercent และคีย์ upclass.hudPercent คงเดิม (Party HUD ของทีม จ อ่านค่านี้)
  */
-export const HUD_PERCENT = { default: 85, min: 50, max: 110, step: 5 } as const;
+export { HUD_PERCENT };
 
 /** ตำแหน่งปุ่มเลื่อนบนราง 0..1 ตามแบบ V95: (ค่า − 50) / 60 */
 export function hudRail(percent: number): number {
@@ -15,10 +16,7 @@ export function hudRail(percent: number): number {
 
 /** อ่านขนาด HUD จาก ?hud=50..110 หรือค่าที่จำในเครื่อง · ไม่ใส่หรือใส่ผิดใช้ค่าเริ่มต้น · ค่าเดิมที่อยู่ในช่วงคงไว้ตามนั้น */
 export function parseHudPercent(raw: string | null | undefined): number {
-  if (raw === null || raw === undefined || raw.trim() === "") return HUD_PERCENT.default;
-  const n = Number(raw);
-  if (!Number.isFinite(n)) return HUD_PERCENT.default;
-  return Math.min(HUD_PERCENT.max, Math.max(HUD_PERCENT.min, Math.round(n)));
+  return cleanHud(raw);
 }
 
 /**

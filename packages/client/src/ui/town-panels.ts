@@ -588,7 +588,8 @@ export function ensurePanelStyle(): void {
 .v71-close:active{transform:translateY(1px)}
 .v71-close:focus-visible,.tdlg-next:focus-visible{outline:3px solid #ffda80;outline-offset:4px;border-radius:8px}
 .v71-key{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:6px;vertical-align:middle;background:url("${questArt(QUEST_UI.keyE)}") center/contain no-repeat;color:#382b1f;font-weight:600;font-size:15px;line-height:1}
-.tdlg{position:absolute;left:50%;bottom:max(114px,11vh);z-index:45;transform:translateX(-50%);width:min(640px,calc(100% - 30px));height:170px;padding:10px 23px 11px 165px;filter:drop-shadow(0 4px 6px #1e120a77)}
+.tdlg{position:absolute;left:50%;bottom:max(114px,11vh);z-index:45;transform:translateX(-50%);width:min(640px,calc(100% - 30px));height:170px;padding:10px 23px 11px 165px}
+.tdlg::before,.tboard-frame.v71-skin::before{filter:drop-shadow(0 4px 6px #1e120a77)}
 .tdlg-portrait{position:absolute;left:12px;top:12px;bottom:12px;width:127px;display:flex;align-items:end;justify-content:center;overflow:hidden;border-radius:5px}
 .tdlg-portrait canvas{width:127px;height:146px;display:block;flex:none;filter:drop-shadow(0 0 5px #ced67455)}
 .tdlg-head{display:flex;align-items:center;gap:8px;height:36px;font-weight:600;color:#164338;font-size:20px;white-space:nowrap}
@@ -618,7 +619,7 @@ export function ensurePanelStyle(): void {
 .tdlg-next:active::before{border-image:var(--skin-pressed)}
 .tdlg-next:active{transform:translateY(1px)}
 .tboard{position:absolute;inset:0;z-index:46;display:grid;place-items:center;background:#11180d65}
-.tboard-frame{width:min(560px,calc(100% - 28px));height:320px;padding:7px 20px 0;color:#fff2cf;display:flex;flex-direction:column;filter:drop-shadow(0 4px 6px #1e120a77)}
+.tboard-frame{width:min(560px,calc(100% - 28px));height:320px;padding:7px 20px 0;color:#fff2cf;display:flex;flex-direction:column}
 .tboard-head{display:flex;align-items:center;justify-content:center;gap:9px;height:48px;font-weight:600;font-size:21px;white-space:nowrap}
 .tboard-ledger{width:39px;height:39px}
 .tboard-head .v71-close{position:absolute;right:39px;top:14px}

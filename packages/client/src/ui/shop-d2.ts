@@ -79,6 +79,7 @@ import {
   type SortKey,
 } from "../logic/shop-cart.ts";
 import { bagLimit, bagLoad, loadText, loadTone } from "../logic/bag-room.ts";
+import { playerStorage, settingsSync } from "../logic/player-storage.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, NoticeTone, ShopActions, ShopOutcome, ShopView } from "../view/renderer.ts";
 import type { ShopHotbar } from "./hotbar-drag.ts";
@@ -289,6 +290,7 @@ export class D2Shop {
   /** กดยืนยันแล้วรอฉากบอกสถานะรอ (กันกดสองครั้งก่อนวาดใหม่) */
   private sending: ShopTab | undefined;
   private autoRule: AutoRule;
+  private readonly offRule: () => void;
   private popoverOpen = false;
   private readonly offset = { bag: { x: 0, y: 0 }, shop: { x: 0, y: 0 } };
   private fit = { scale: 1, x: 0, y: 0 };
@@ -350,7 +352,8 @@ export class D2Shop {
     private readonly deps: D2Deps,
   ) {
     ensureStyle();
-    this.autoRule = parseAutoRule(safeStorage()?.getItem(AUTO_RULE_KEY));
+    this.autoRule = parseAutoRule(playerStorage.getItem(AUTO_RULE_KEY));
+    this.offRule = playerStorage.onApplied(AUTO_RULE_KEY, () => { this.autoRule = parseAutoRule(playerStorage.getItem(AUTO_RULE_KEY)); });
     this.root = el("div", "d2", host);
     this.root.hidden = true;
     this.stage = el("div", "d2-stage", this.root);
@@ -529,6 +532,7 @@ export class D2Shop {
   }
 
   destroy(): void {
+    this.offRule();
     this.stopSmoothing();
     this.nameFit?.disconnect();
     document.removeEventListener("keydown", this.onKey);
@@ -886,7 +890,7 @@ export class D2Shop {
     locked.textContent = TH.d2.autoNoteLocked;
     const saved = el("small", "v97-auto-saved d2-abs", box);
     place(saved, 13, 170, 233, 16);
-    saved.textContent = TH.d2.autoNoteSaved;
+    saved.textContent = settingsSync.following ? TH.d2.autoNoteAccount : TH.d2.autoNoteSaved;
     return box;
   }
 
@@ -975,7 +979,7 @@ export class D2Shop {
   private saveAuto(rule: AutoRule): void {
     this.autoRule = rule;
     try {
-      safeStorage()?.setItem(AUTO_RULE_KEY, formatAutoRule(rule));
+      playerStorage.setItem(AUTO_RULE_KEY, formatAutoRule(rule));
     } catch {
       // เก็บไม่ได้ (โหมดส่วนตัว) ใช้ค่าในหน้านี้ต่อ
     }
@@ -1755,14 +1759,6 @@ function copyView(v: ShopView): ShopView {
   return { ...v, offers: [...v.offers], ...(v.stock ? { stock: [...v.stock] } : {}), ...(v.buyback ? { buyback: v.buyback.map((b) => ({ ...b })) } : {}) };
 }
 
-function safeStorage(): Storage | undefined {
-  try {
-    return globalThis.localStorage;
-  } catch {
-    return undefined;
-  }
-}
-
 export function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
@@ -1774,8 +1770,10 @@ export function ensureStyle(): void {
 .d2 *{box-sizing:border-box}
 .d2-stage{position:absolute;left:0;top:0;width:1440px;height:810px;transform-origin:0 0}
 .d2-abs{position:absolute}
-.d2-panel{position:absolute;pointer-events:auto;isolation:isolate;filter:drop-shadow(0 6px 8px #1e120a66)}
-.d2-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-board)}
+/* (G4.55) The shadow belongs to the painted board, never to the whole window: when only a part of a window with a filter is
+   painted again (pointing at a + button), Chrome left out the texts beside it. test/window-shadow.test.ts */
+.d2-panel{position:absolute;pointer-events:auto;isolation:isolate}
+.d2-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-board);filter:drop-shadow(0 6px 8px #1e120a66)}
 .d2-stage [data-smooth="1"]::before{border:none!important;background:var(--panel-surface) center/100% 100% no-repeat}
 [data-grade]>.gear-frame{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:9px;box-shadow:inset 0 0 0 2px var(--quality),0 2px 4px #02142150}
 [data-grade].d2-card>.gear-frame{inset:5px auto auto 37.5px;width:50px;height:50px}

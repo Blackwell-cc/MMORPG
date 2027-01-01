@@ -60,6 +60,8 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.skillResetTicketBound]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/skill-reset-card.png`,
   [ITEM.statResetCardBound]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/stat-reset-card.png`,
   [ITEM.renameCard]: `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/rename-card.png`, // (G1.41) ภาพที่เจ้าของรับแล้ว
+  // (G7.175) ชั่วคราว: ไอคอนปุ่มแผนที่เดิม (ตัดช่องจาก v62/hud/icons.png ไม่ได้วาดใหม่) รอภาพจาก Codex coord/art-request-town-scroll-2027-01-01.md
+  [ITEM.townScroll]: `${import.meta.env?.BASE_URL ?? "/"}art/town-scroll/map-button.png`,
   [ITEM.dawnDrop]: `${import.meta.env?.BASE_URL ?? "/"}art/revive/dawn-drop.webp?v=316`,
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
@@ -91,7 +93,12 @@ export function wornIconUrls(itemTypeIds: readonly string[]): string[] {
  * วาดเล็กกว่า 56 ใช้ภาพ 48 (การ์ด ตะกร้า) · ตั้งแต่ 56 หรือช่องกระเป๋า (prefer 64) ใช้ภาพ 64
  * ไม่มีภาพ: มีข้อมูลไอเทมจริง (known) = ป้าย unknown ของ V97 · ไม่มีข้อมูล = วงกลมเส้นประ (ไม่ใช้ป้ายแทนช่องว่างหรือของที่มีภาพ)
  */
+import { fashionItem, NEW_YEAR_ANTLERS } from "@upclass/shared/fashion.ts";
+
 export function pickItemIcon(itemTypeId: string | undefined, size: number, prefer?: 48 | 64, known: (id: string) => boolean = (id) => id in ITEM_TYPES): ItemIconPick {
+  if (itemTypeId===NEW_YEAR_ANTLERS) return {kind:"art",url:"/art/fashion/new-year-antlers.webp"};
+  const fashion = fashionItem(itemTypeId);
+  if (fashion) return pickItemIcon(fashion.icon, size, prefer, known);
   const boost = boostOf(itemTypeId);
   if(boost) return {kind:"art",url:"/art/boosts/"+boost.kind+".png?v=137"};
   if(itemTypeId && Object.hasOwn(forestIcons,itemTypeId))return {kind:"art",url:forestIcons[itemTypeId]!};
@@ -117,6 +124,7 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
 export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "dawn-drop": 0.578, // WebP 128 x 128 วัดจากไฟล์จริง
   "rename-card": 0.922, // (G1.41)
+  "map-button": 0.746, // (G7.175) วัดจากไฟล์จริง
   "skill-reset-card": 0.934, "stat-reset-card": 0.934, // (G7.155)
   "oak-guard": 0.927, "spore-sage": 0.854, "ranger-leaf": 0.729, "oakwing-quiver": 0.935,
   "novice-b-shirt":0.688,"novice-b-pants":0.824,
@@ -138,6 +146,7 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
  * (G6.23) เพิ่มยาและอุปกรณ์ (v93-extra ภาพ 256 เดียวกับในกระเป๋า) และของดรอปทุ่งใบอ่อน · ก่อนหน้านี้ทุกอย่างนอกจากเยลลี่ตกพื้นเป็นภาพวุ้น
  */
 export function itemWorldArt(itemTypeId: string): { url: string; content: number } | undefined {
+  if (itemTypeId===NEW_YEAR_ANTLERS) return {url:"/art/fashion/new-year-antlers.webp",content:.8};
   if(Object.hasOwn(forestIcons,itemTypeId))return {url:forestIcons[itemTypeId]!,content:.87};
   const art = ITEM_ART_FILES[itemTypeId];
   if (art) return { url: ITEM_ART + art.world, content: art.content };

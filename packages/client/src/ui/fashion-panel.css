@@ -1,0 +1,38 @@
+.v88-equipment-tabs{display:flex;gap:6px;align-items:center}
+.v88-equipment-tabs button,.vf-layout button,.vf-mobile button{font:600 16px/1.25 Prompt,Tahoma,sans-serif;border:1.5px solid #bc9655;border-radius:6px;background:linear-gradient(#fff7e1,#ebd4a0);color:#654720;cursor:pointer;box-shadow:0 2px #78552655}
+.v88-equipment-tabs button{flex:1;height:32px;display:flex;align-items:center;justify-content:center;gap:6px}
+.vf-tab-icon{width:21px;height:21px;object-fit:contain}
+.v88-equipment-tabs button.on,.vf-toggle.on,.vf-save{background:linear-gradient(#32684e,#153e31)!important;color:#fff2c4!important;border-color:#d9b66d!important}
+.v88-fashion-panel{position:absolute;left:24px;right:24px;top:142px;bottom:25px;z-index:4;padding:0 0 4px;background:linear-gradient(102deg,#fbebc9,#f8e6bd);border-radius:8px;overflow:auto;color:#2d4836;font:500 16px/1.35 Prompt,Tahoma,sans-serif}
+.v88-fashion-panel[hidden]{display:none}
+.v88-character.fashion-open .v88-stat-head,.v88-character.fashion-open .v88-rule{visibility:hidden}
+.vf-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:100%}
+.vf-preview{position:relative;border:2px solid #aa8c50;border-radius:10px;background:#194638 center/cover;color:#fff2cc;min-height:460px;overflow:hidden;text-align:center}
+.vf-preview h3{margin:14px 0 0;font-size:23px}.vf-preview p{margin:3px;font-size:14px;color:#e6cb8b}
+.vf-hero{position:absolute;object-fit:contain;pointer-events:none}
+.vf-slots{position:absolute;inset:90px 9px auto;display:grid;grid-template-columns:70px 70px;justify-content:space-between;row-gap:145px;pointer-events:none}
+.vf-slot{position:relative;display:flex;flex-direction:column;align-items:center;pointer-events:auto}.vf-icon{width:60px;height:60px;display:grid;place-items:center;padding:4px}
+.vf-slot small{font-size:13px;text-shadow:0 1px 2px #173a31}
+.vf-eye{height:28px;min-width:36px;font-size:17px!important;box-shadow:none!important}
+.vf-slot .vf-eye{position:absolute;right:0;top:38px;min-width:27px;width:27px;height:24px;border-radius:50%}
+.vf-eye[aria-pressed=true]{color:#fff5d2!important;background:#286c4e!important}
+.vf-controls{min-width:0;display:flex;flex-direction:column;gap:9px;padding:4px 5px}
+.vf-controls h3{margin:1px 0;font-size:18px;color:#694a2a}
+.vf-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.vf-preset{height:164px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:3px;min-width:0}
+.vf-preset img{display:block;max-width:100%;height:123px;object-fit:contain}
+.vf-preset.locked{background:linear-gradient(#e9dfc6,#dbccac);color:#776b55;cursor:default;box-shadow:none;justify-content:center;gap:8px}.vf-lock{font-size:28px;line-height:1;filter:grayscale(.55)}.vf-preset.locked small{font-size:12px;font-weight:500}
+.vf-preset.selected{outline:2px solid #e3a630;outline-offset:-3px;border-color:#bf7a1f;background:#fff3c9}
+.vf-master,.vf-bonus{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cdb48a;gap:6px}
+.vf-toggle{min-width:62px;height:34px;border-radius:18px!important}
+.vf-list{display:flex;flex-direction:column;gap:4px}.vf-line{display:flex;align-items:center;gap:5px;padding:4px 6px;background:#fff4dc;border:1px solid #d1b987;border-radius:5px;min-height:34px;font-size:13px}
+.vf-line>span:not(.vf-mini){flex:1;overflow-wrap:anywhere}
+.vf-mini{flex:none;display:inline-flex;align-items:center}
+.vf-bonus strong{color:#246c49}.vf-footer{margin-top:auto;display:flex;gap:7px;align-items:center;justify-content:flex-end}.vf-footer button{min-height:38px;padding:5px 12px;font-size:14px}.vf-footer button:disabled{opacity:.55;cursor:default}
+.vf-mobile{display:none}
+.touch-ui .v88-character.fashion-open .tf-body{display:none}
+.touch-ui .v88-fashion-panel{position:relative;inset:auto;margin:4px 8px 10px;max-height:calc(100dvh - 100px);padding:8px}
+.touch-ui .vf-mobile{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.touch-ui .vf-mobile button{padding:8px}
+.touch-ui .vf-layout{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.touch-ui .vf-preview{min-height:410px}.touch-ui .vf-preset{height:136px}.touch-ui .vf-preset img{height:95px}

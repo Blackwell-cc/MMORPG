@@ -4,6 +4,8 @@ import type { GrowthView } from "../view/renderer.ts";
 import type { ArcherResetDeps } from "./archer-skill-board.ts";
 import { SkillResetButton } from "./skill-reset.ts";
 import "./assassin-skill-board.css";
+import { skillManaText } from "../logic/skill-mana.ts";
+import { TH } from "../logic/text-th.ts";
 import { place } from "./shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "./skill-frame.ts";
 import { startPicture } from "../art/ui/board-picture.ts";
@@ -94,12 +96,12 @@ const allowed=(id:Id,p:Plan)=>gates(id,p).every(g=>g.met);
 const allValid=(p:Plan)=>skills.every(s=>!p[s.id]||allowed(s.id,p));
 function block(delta:number) {
 
-  if(pending) return "กำลังบันทึก";
+  if(pending) return TH.skills.sending;
   if(live && delta<0 && plan[current]<=learned[current]) return "ยืนยันแล้ว";
   if(delta===1){
-    if(plan[current]>=byId[current].max)return "เรียนเต็มแล้ว";
+    if(plan[current]>=byId[current].max)return TH.skills.block.max!;
     if(!allowed(current,plan))return "ยังไม่ครบเงื่อนไข";
-    if(sum(plan)>=budget)return "แต้มสกิลหมด";
+    if(sum(plan)>=budget)return TH.skills.noPoints;
   } else {
     if(!plan[current])return "ยังไม่ได้เรียน";
     if(!allValid({...plan,[current]:plan[current]-1}))return "ต้องคืนแต้มสกิลที่ต่อจากท่านี้ก่อน";
@@ -194,7 +196,7 @@ const preset=make("button","skw-nav",ui.note,"แผนตัวอย่าง 
 preset.style.cssText="display:block;margin:8px auto 0;padding:4px 12px";
 preset.onclick=()=>{budget=57;selector.value="57";plan={...example};render()};
 } else ui.note.textContent="วายุสะบั้นจะลงช่องว่างแรกเมื่อเรียนแล้ว";
-let feedback="";
+let feedback="", why="";
 ui.minus.onclick=()=>{if(!block(-1)){plan[current]--; feedback="";render()}};
 ui.dt.btn.onclick=()=>{if(!block(1)){plan[current]++;feedback="";render()}};
 ui.reset.onclick=()=>{if(pending)return;plan={...learned};feedback="ล้างแผนแล้ว";render()};
@@ -202,7 +204,8 @@ ui.confirm.onclick=()=>{
  if(live){
    const changes=skills.filter(s=>plan[s.id]>learned[s.id]).map(({id})=>[DAGGERS[id].id,plan[id]]);
    if(!pending && changes.length) pending=live.learn(Object.fromEntries(changes));
-   feedback=pending?"กำลังบันทึก":"บันทึกไม่สำเร็จ";
+   why=pending?"":TH.skills.unsent;
+   feedback=why||TH.skills.sending;
    render();return;
  }
  feedback="ตรวจแผนแล้ว · เงื่อนไขครบและแต้มถูกต้อง";render()};
@@ -243,7 +246,7 @@ function render(){
  dt.name.textContent=s.name;dt.name.style.fontSize=s.name.length>15?"20px":"25px";
  dt.lv.textContent=`Lv. ${rank} / ${s.max}`;dt.pips.replaceChildren();
  for(let i=0;i<s.max;i++)make("i",i<rank?"on":"",dt.pips);
- dt.effect.textContent=s.effect;dt.mana.textContent=s.mp?s.mp+" MP":"ไม่ใช้";
+ dt.effect.textContent=s.effect;dt.mana.textContent=skillManaText("assassin."+current,rank)||"ไม่ใช้";
  dt.cooldown.textContent=s.cd?s.cd+" วินาที":"—";
  dt.cast.textContent=s.kind==="passive"?"อัตโนมัติ":s.kind==="buff"?"ทันที":s.kind==="ultimate"?"1–1.3 วิ":"0.5–0.8 วิ";
  ui.levels.replaceChildren();
@@ -275,9 +278,12 @@ function render(){
   }
   make("i","",row,g.met?"✓":"");
  }
+ dt.status.classList.toggle("failed",!!why && feedback===why);
  dt.status.textContent=feedback||block(1)||(live?"ใช้ 1 แต้มต่อระดับ · ลากสกิลที่เรียนแล้วลงช่องลัดได้":"ทดลองวางแต้ม · ใช้ 1 แต้มต่อระดับ");
  dt.btn.disabled=!!block(1);ui.minus.disabled=!!block(-1);
- dt.btnMain.textContent=rank<s.max?`＋ วางแต้ม Lv. ${rank+1}`:"เรียนเต็มแล้ว";dt.btnCost.textContent="ใช้ 1 แต้ม";
+ // (G15.72) ปุ่มบอกเองว่าเต็มระดับหรือแต้มหมด
+ const open=rank<s.max && !(allowed(current,plan) && sum(plan)>=budget);
+ dt.btnMain.textContent=rank>=s.max?TH.skills.block.max!:open?`＋ วางแต้ม Lv. ${rank+1}`:TH.skills.noPoints;dt.btnCost.textContent=open?"ใช้ 1 แต้ม":"";
  ui.confirm.disabled=!allValid(plan)||sum(plan)>budget;ui.confirm.textContent="ยืนยันแผนทดลอง";
  if(live){
   const delta=sum(plan)-sum(learned);
@@ -287,7 +293,7 @@ function render(){
   fill.disabled=pending || budget<TRIAL_POINTS || sum(plan)===TRIAL_POINTS;
   ui.confirm.disabled=pending||delta<=0||sum(plan)>budget||!allValid(plan);
   const picked=skills.filter(k=>plan[k.id]>learned[k.id]).length;
-  ui.confirm.textContent=delta>0?`ยืนยันอัปสกิล · ${picked} สกิล · ${delta} แต้ม`:"ยืนยันอัปสกิล";
+  ui.confirm.textContent=pending?TH.skills.sending:delta>0?`ยืนยันอัปสกิล · ${picked} สกิล · ${delta} แต้ม`:"ยืนยันอัปสกิล";
   ui.reset.disabled=pending||delta<=0;
   const move=KNIFE_MOVES.get(DAGGERS[current].id);
   if(move)dt.cast.textContent=move.durationMs/1000+" วิ";
@@ -315,10 +321,11 @@ return {
    budget=total;
    render();
  },
- outcome(ok:boolean){
+ outcome(ok:boolean, text:string=TH.skills.fail){
    if(!pending)return;
    pending=false;
-   feedback=ok?"บันทึกแล้ว · ลากไอคอนลงช่องด้านล่างเพื่อสลับท่า":"ยังไม่บันทึก กรุณาตรวจแต้มอีกครั้ง";
+   why=ok?"":text;
+   feedback=why||"บันทึกแล้ว · ลากไอคอนลงช่องด้านล่างเพื่อสลับท่า";
    render();
  },
  /** (G4.41) ผลรีเซ็ตมาแล้ว: ปุ่มกลับมากดได้ (ระดับใหม่มาทาง sync) */

@@ -6,12 +6,21 @@ import {QUEST_CATALOGUE as MAIN_QUEST_DATA,QUEST_CUES as MAIN_QUEST_CUES} from "
 import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
 import {forgeMaterialCount} from "@upclass/shared/data/forge-materials.ts";
 import {forgeStep} from "@upclass/shared/data/forge.ts";
-import {mainQuestReward} from "@upclass/shared/data/quest-pace.ts";
+import {mainQuestReward,questMinLevel} from "@upclass/shared/data/quest-pace.ts";
 import {MEADOW_QUEST_SITE_AT} from "@upclass/shared/data/meadow-packs.ts";
+import {surveyPoint} from "@upclass/shared/data/survey.ts";
 import {roomForMap} from "@upclass/shared/data/world.ts";
 import type {SaveBackend} from "../persistence/types.ts";
 import {bagRulesOf} from "../shop/shop-service.ts";
+import {huntSpot} from "./hunt-spot.ts";
 const data=MAIN_QUEST_DATA as readonly any[];
+// (G6.167) Where the guide and AUTO go to hunt: found once per quest, monsters never move house while the server runs.
+const spots=new Map<string,MainQuestPoint>();
+const regionalSpot=(id:string,t:any):MainQuestPoint|undefined=>{
+ const at=MAIN_QUEST_REGIONAL_TARGETS[id];if(!at||!t)return at;
+ let p=spots.get(id);if(!p)spots.set(id,p=huntSpot(at,t));
+ return p;
+};
 const cues=new Map<string,{speaker:string;text:string}>(MAIN_QUEST_CUES.map(c=>[c.id,c]));
 type Rows=Awaited<ReturnType<SaveBackend["getQuests"]>>;
 const value=(rows:Rows,id:string)=>rows.find(r=>r.questId===id)?.progress??0;
@@ -23,6 +32,8 @@ const goal=(o:any)=>o.goal??MAIN_QUEST_GOALS[o.goalParameter]??1;
 const objective=(rows:Rows,q:any)=>q.objectives.find((o:any)=>value(rows,q.id+"."+o.key)<goal(o));
 const selection=(rows:Rows)=>rows.filter(r=>r.questId.startsWith("main-quest.selection:"))
  .sort((a,b)=>b.progress-a.progress).map(r=>r.questId.slice("main-quest.selection:".length)).find(l=>lanes.includes(l))??"main";
+/** (G10.87) คำตอบของ act: อยู่ถูกขั้นถูกที่แล้ว แต่จุดนี้ต้องสำรวจให้ครบเวลาก่อน (ห้องจับเวลา rooms/survey.ts) */
+export const SURVEY_FIRST="survey-first";
 export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),options:{mapAvailable?:(mapId:string)=>boolean}={}){
  const lines=(ids:readonly string[])=>ids.map(id=>cues.get(id)).filter((c):c is {speaker:string;text:string}=>!!c);
  const mapOpen=(mapId:string)=>options.mapAvailable?options.mapAvailable(mapId):!!roomForMap(mapId);
@@ -33,14 +44,14 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
  function enabled(rows:Rows,q:any,level:number,job=""){
   if(q.id===FORGE_TUTORIAL_ID)return forgeTutorialEligible(level,job)&&mapOpen("crystal-cavern-01")&&mapOpen("hollowwood-01");
   return value(rows,"guild-journey")>=3&&(q.episode<=6||(
-   (q.prerequisites??[]).every((id:string)=>value(rows,id)>=2)&&level>=(q.minPlayerLevel??1)&&mapOpen(mapOf(q))));
+   (q.prerequisites??[]).every((id:string)=>value(rows,id)>=2)&&level>=questMinLevel(q)&&mapOpen(mapOf(q))));
  }
  function describe(rows:Rows,q:any,level:number,job=""):MainQuestView{
   const progress=value(rows,q.id),o=objective(rows,q);
   const status:MainQuestView["status"]=progress>=2?"complete":progress===0?(!enabled(rows,q,level,job)?"locked":"available"):o?"active":"ready";
   let target:MainQuestPoint=mainQuestPoint(q.acceptor);
   if(o?.kind==="kill"){
-   const regional=MAIN_QUEST_REGIONAL_TARGETS[q.id];
+   const regional=regionalSpot(q.id,o.target);
    if(regional)target=regional;
    else{
     const t=o.target,site=MAIN_QUEST_SITES.find(s=>s.key===t.monsterDataKey&&s.level>=t.minLevel&&s.level<=t.maxLevel)!;
@@ -62,9 +73,11 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   const forge=data.find(q=>q.id===FORGE_TUTORIAL_ID)!,forgeOpen=enabled(rows,forge,progress.level,job);
   if(view.status==="locked"&&forgeOpen&&value(rows,FORGE_TUTORIAL_ID)<2){q=forge;view=describe(rows,q,progress.level,job);}
   // Keep the established post-episode-six guidance when the next field is not enabled.
-  if(lane==="main"&&view.status==="locked"&&value(rows,"main-return-06")>=2&&!mapOpen(mapOf(q))){
+  // (G10.86) Same guidance while the next chapter waits for a level, plus which chapter and level it is.
+  const early=mapOpen(mapOf(q))&&progress.level<questMinLevel(q)?{title:q.title as string,level:questMinLevel(q)}:undefined;
+  if(lane==="main"&&view.status==="locked"&&value(rows,"main-return-06")>=2&&(early||!mapOpen(mapOf(q)))){
    const completed=inLane("main").filter(q=>value(rows,q.id)>=2).at(-1);
-   if(completed){q=completed;view=describe(rows,q,progress.level,job);}
+   if(completed){q=completed;view=describe(rows,q,progress.level,job);if(early)view.nextStory=early;}
   }
   if(value(rows,"main-return-06")>=2||forgeOpen){
    view.routes=lanes.map(id=>{
@@ -86,7 +99,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   }
   return {rows,q,objective:objective(rows,q),view,level:progress.level,job};
  }
- async function run(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}):Promise<Omit<MainQuestResult,"requestId">&{repeated?:boolean}>{
+ async function run(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number},surveyed:boolean):Promise<Omit<MainQuestResult,"requestId">&{repeated?:boolean}>{
   const s=await snapshot(playerId),q=data.find(q=>q.id===msg.questId);
   if(!q)return {ok:false,reason:"unknown-quest"};
   if(msg.action==="track"){
@@ -114,6 +127,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
     return {ok:await store.reviewForgeTutorial?.(playerId)??false};
    }
    if(s.view.status!=="active"||!s.objective||s.objective.kind==="kill")return {ok:false,reason:"wrong-step"};
+   if(!surveyed&&surveyPoint(q.id,s.objective.key))return {ok:false,reason:SURVEY_FIRST};
    await store.advanceQuest({playerId,questId:q.id+"."+s.objective.key,eventId:"inspect",goal:1});return {ok:true};
   }
   if(msg.action!=="submit"||s.view.status!=="ready")return {ok:false,reason:"not-ready"};
@@ -133,10 +147,11 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
  }
  const answered=new Map<string,Map<string,Promise<Awaited<ReturnType<typeof run>>>>>();
  const queues=new Map<string,Promise<unknown>>();
- function act(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number}){
+ /** @param surveyed (G10.87) ห้องจับเวลาสำรวจครบแล้วเท่านั้น · ไม่รับค่านี้จากข้อความของผู้เล่น */
+ function act(playerId:string,msg:MainQuestAction,mapId:string,position:{x:number;y:number},surveyed=false){
   let mine=answered.get(playerId);if(!mine){mine=new Map();answered.set(playerId,mine);}
   const prior=mine.get(msg.requestId);if(prior)return prior.then(r=>r.ok?{...r,repeated:true}:r);
-  const job=(queues.get(playerId)??Promise.resolve()).catch(()=>{}).then(()=>run(playerId,msg,mapId,position));
+  const job=(queues.get(playerId)??Promise.resolve()).catch(()=>{}).then(()=>run(playerId,msg,mapId,position,surveyed));
   queues.set(playerId,job);void job.finally(()=>{if(queues.get(playerId)===job)queues.delete(playerId);}).catch(()=>{});
   mine.set(msg.requestId,job);if(mine.size>32)mine.delete(mine.keys().next().value!);
   const forget=()=>{if(mine!.get(msg.requestId)===job)mine!.delete(msg.requestId);};job.then(r=>{if(!r.ok)forget();},forget);return job;

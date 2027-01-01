@@ -73,7 +73,7 @@ export class AutoPilot {
     const ready = AUTO_SKILLS.flatMap((id) => {
       const moveId = skillMoveOf(id);
       const move = getMove(moveId);
-      return move && now >= (this.ready.get(id) ?? 0) && this.mp !== undefined && this.mp >= skillMpOf(id) ? [{ id: moveId, reach: skillReach(move) }] : [];
+      return move && now >= (this.ready.get(id) ?? 0) && this.mp !== undefined && this.mp >= skillMpOf(id, undefined) ? [{ id: moveId, reach: skillReach(move) }] : [];
     });
     const drops = view.drops
       .filter((d) => !dropHidden(d, view.me.id) && dropClaim(d, view.me.id, view.serverNow) !== "other")
@@ -96,7 +96,7 @@ export class AutoPilot {
       const novice = order.skill ? AUTO_SKILLS.find((id) => skillMoveOf(id) === order.skill) : undefined;
       if (novice) {
         this.ready.set(novice, now + (NOVICE_SKILL_BOOK.get(novice)?.cooldownMs ?? 1000));
-        if (this.mp !== undefined) this.mp -= skillMpOf(novice);
+        if (this.mp !== undefined) this.mp -= skillMpOf(novice, undefined);
         acts.push({ kind: "attack", target: order.target, skillId: order.skill });
       } else if (now >= this.nextBasic) {
         this.nextBasic = now + BASIC_GAP_MS + Math.random() * 300;

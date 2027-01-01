@@ -1,3 +1,4 @@
+import { fashionItem, FASHION_SLOT_LABELS } from "@upclass/shared/fashion.ts";
 import { isCharacterBound } from "@upclass/shared/data/items.ts";
 import { boostOf, BOOST_DURATION } from "@upclass/shared/boosts.ts";
 // (G7.113 · แชมป์ 23 ธ.ค.) ข้อมูลกล่องรายละเอียดไอเทมชุดเดียว
@@ -155,6 +156,16 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
     weight: qty > 1 ? T.weightAll(formatCount(each), formatCount(each * qty)) : T.weight(formatCount(each)),
     sellPrice: info.sellPrice,
   };
+  const fashion=fashionItem(id);
+  if(fashion){
+    card.sub=(isCharacterBound(id)?"ติดตัวละคร · ":"")+"แฟชั่น · "+FASHION_SLOT_LABELS[fashion.slot];
+    card.subColor="#755297";
+    card.lore="แต่งรูปลักษณ์โดยไม่เปลี่ยนอุปกรณ์ต่อสู้";
+    card.attrs=Object.entries(fashion.stats??{}).map(([key,value])=>({key:key.toUpperCase(),value}));
+    if(!card.attrs.length)card.lore="แฟชั่นเพื่อความสวยงาม ไม่มีโบนัสสเตตัส";
+    if(fashion.slot==="fashion-cape")card.lore="เสื้อคลุมแสดงทับเสื้อชุดแฟชั่นที่สวมอยู่";
+    return card;
+  }
   if (!def) return card;
   card.sub = `${grade ? grade.name + " · " : ""}${def.slot==="accessory-1"?"เครื่องประดับ":def.hand ? T.hands[def.hand] : T.parts[partOf(def.slot)] ?? card.sub}`;
   if (grade) card.subColor = grade.color;

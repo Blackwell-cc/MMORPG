@@ -10,6 +10,7 @@ import { ensureStyle as ensureD2Style, place } from "../ui/shop-d2.ts";
 import { el } from "../ui/town-panels.ts";
 import { SkillResetButton } from "../ui/skill-reset.ts";
 import { ranksDropped, type ResetState } from "../logic/skill-reset.ts";
+import { skillManaText } from "../logic/skill-mana.ts";
 import { TH } from "../logic/text-th.ts";
 import "./mage-skill-board.css";
 
@@ -103,6 +104,9 @@ export function mage541Picker(options:{
   let selected=MAGE_SKILL_BOOK.get(options.selected) ?? MAGE_SKILLS[0]!;
   let pending=false;
   let status="";
+  /** (G15.72) เหตุที่อัปสกิลไม่สำเร็จครั้งล่าสุด */
+  let why="";
+  const failed=()=>!!why && status===why;
   const base=(s:MageSkill)=>ranks[s.id] ?? s.startRank;
   const level=(s:MageSkill)=>plan[s.id] ?? base(s);
   const spent=()=>Object.entries(plan).reduce((n,[id,rank])=>n+rank-base(MAGE_SKILL_BOOK.get(id)!),0);
@@ -113,7 +117,7 @@ export function mage541Picker(options:{
     const need=parent(s);
     return !need || level(need)>=(s.needs?.rank ?? 0);
   };
-  const showResult=(message:string)=>{status=message;ui.dt.status.textContent=message;};
+  const showResult=(message:string)=>{status=message;ui.dt.status.textContent=message;ui.dt.status.classList.toggle("failed",failed());};
   function choose(s:MageSkill,focus=false){
     selected=s;
     status="";
@@ -197,7 +201,7 @@ export function mage541Picker(options:{
     dt.lv.textContent=`Lv. ${r} / ${s.maxRank}`;
     dt.pips.replaceChildren(...Array.from({length:s.maxRank},(_,i)=>el("i",i<r?"on":"")));
     dt.effect.textContent=s.detail.split(" · ")[0] ?? s.detail;
-    dt.mana.textContent=spell ? `${spell.mp} MP` : "ไม่ใช้ MP";
+    dt.mana.textContent=skillManaText(s.id,r) || "ไม่ใช้ MP";
     dt.cooldown.textContent=spell ? `${spell.move.cooldownMs/1000} วินาที` : "ไม่มี";
     castLabel.textContent=spell?"เวลาร่าย":"การทำงาน";
     dt.cast.textContent=spell ? `${spell.move.beats[0]!.atMs/1000} วินาที` : "อัตโนมัติ";
@@ -223,13 +227,14 @@ export function mage541Picker(options:{
       (unlocked(s)?"✓ ":"🔒 ")+"สะสมแต้มธาตุ"+dt.line.textContent+" "+total(s)+" / "+s.pointGate.points+" แต้ม · รวมทั้ง 3 ท่าก่อนหน้า" : need ? `${unlocked(s)?"✓":"🔒"} ${need.name} Lv. ${s.needs!.rank} · มี Lv. ${level(need)}` :
       // (G5.92) ทุกท่าเริ่มที่ 0 ไม่มีระดับฟรี
       "✓ ไม่มีเงื่อนไข · ลงแต้มเรียนได้เลย";
-    dt.btnMain.textContent=r>=s.maxRank?"ระดับสูงสุด":!unlocked(s)?"ยังไม่ครบเงื่อนไข":spent()>=points?"แต้มสกิลหมด":`+ วางแต้ม Lv. ${next}`;
-    dt.btnCost.textContent=r>=s.maxRank?"":"ใช้ 1 แต้ม";
+    dt.btnMain.textContent=r>=s.maxRank?TH.skills.block.max!:!unlocked(s)?"ยังไม่ครบเงื่อนไข":spent()>=points?TH.skills.noPoints:`+ วางแต้ม Lv. ${next}`;
+    dt.btnCost.textContent=r>=s.maxRank || spent()>=points?"":"ใช้ 1 แต้ม";
     dt.btn.disabled=pending || r>=s.maxRank || !unlocked(s) || spent()>=points;
     ui.minus.disabled=pending || r<=base(s) || MAGE_SKILLS.some(other=>level(other)>0 && ((other.needs?.skillId===s.id && r<=other.needs.rank) || other.pointGate?.ids.includes(s.id)));
     cast.disabled=base(s)<1 || s.kind==="passive";
     cast.textContent=s.kind==="passive"?"ทำงานอัตโนมัติ":"ร่ายเวท";
     dt.status.textContent=status;
+    dt.status.classList.toggle("failed",failed());
   }
   function render() {
     ui.points.textContent=`แต้มสกิลคงเหลือ ${points-spent()}`;
@@ -241,18 +246,20 @@ export function mage541Picker(options:{
     }));
     ui.reset.disabled=pending || !spent();
     ui.confirm.disabled=pending || !spent();
-    ui.confirm.textContent=pending?"กำลังบันทึก…":spent()?`ยืนยันอัปสกิล · ${Object.keys(plan).length} สกิล · ${spent()} แต้ม`:"ยืนยันอัปสกิล";
+    ui.confirm.textContent=pending?TH.skills.sending:spent()?`ยืนยันอัปสกิล · ${Object.keys(plan).length} สกิล · ${spent()} แต้ม`:"ยืนยันอัปสกิล";
     renderBoard();
     renderDetail();
   }
-  ui.dt.btn.onclick=()=>{plan[selected.id]=level(selected)+1;render();};
+  ui.dt.btn.onclick=()=>{if(pending)return;status="";plan[selected.id]=level(selected)+1;render();};
   ui.minus.onclick=()=>{
+    if(pending)return;
+    status="";
     const rank=level(selected)-1;
     if(rank===base(selected)) delete plan[selected.id];
     else plan[selected.id]=rank;
     render();
   };
-  ui.reset.onclick=()=>{plan={};render();};
+  ui.reset.onclick=()=>{if(pending)return;status="";plan={};render();};
   // (G4.8) แต้มที่ได้คืน = ระดับที่เกินระดับเริ่มต้นของทุกสกิล Mage · ฟรีหรือใช้ตั๋วตามเซิร์ฟเวอร์
   const resetPoints=new SkillResetButton(ui.summary,ui.frame,{
     state:()=>{
@@ -263,7 +270,13 @@ export function mage541Picker(options:{
     send:()=>{const sent=options.resetSkills();if(sent){status=TH.skills.resetPoints.sending;render();}return sent;},
     go:()=>{options.close();options.goReset();},
   });
-  ui.confirm.onclick=()=>{if(options.learn({...plan})){pending=true;render();}};
+  ui.confirm.onclick=()=>{
+    if(pending)return;
+    pending=options.learn({...plan});
+    why=pending?"":TH.skills.unsent;
+    status=why||TH.skills.sending;
+    render();
+  };
   cast.onclick=()=>showResult(options.cast(selected.id));
   const layout=()=>{
     career?.layout();
@@ -281,13 +294,16 @@ export function mage541Picker(options:{
   });
   layout();
   render();
-  return {panel,showResult,
+  return {panel,
+    /** ผลร่ายเวท · AUTO ร่ายอยู่ข้างหลังได้: ไม่ทับผลอัปสกิลที่กำลังรอหรือไม่สำเร็จ */
+    showResult(message:string){if(!pending && !failed())showResult(message);},
     hide(){career?.close();panel.hidden=true;},
     destroy(){career?.close();window.removeEventListener("resize",layout);panel.remove();},
     outcome(ok:boolean,message:string) {
       if(!pending) return;
       pending=false;
       if(ok) plan={};
+      why=ok?"":message;
       status=message;
       render();
     },

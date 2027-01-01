@@ -100,13 +100,16 @@ html.touch-ui #game>canvas{touch-action:none}
 .touch-ui .mp-weak .mp-w{color:#9be37f}
 .touch-ui .mp-resist .mp-w{color:#ffb28a}
 .touch-ui .mp-hp{grid-area:2/1/3/3}
-.touch-ui .mp-num{font-size:calc(12px*var(--tk));line-height:calc(12px*var(--tk))}
+/* (G12.35) ตัวเลขอยู่เหนือเส้นโล่: เลือดบอสหกหลักเคยถูกเส้นโล่ทับครึ่งล่าง */
+.touch-ui .mp-num{z-index:2;font-size:calc(12px*var(--tk));line-height:calc(12px*var(--tk))}
 .touch-ui .mp-gap{font-size:calc(11px*var(--tk));line-height:calc(12px*var(--tk))}
 .touch-ui .mp-gap em{display:none}
 .touch-ui .mp-sh{grid-area:2/1/3/3;align-self:end;z-index:1;height:3px;border:0;background:none}
 /* จอแคบ: คำว่าแพ้และต้านเหลือลูกศรขึ้นลง ชื่อมอนจึงเต็ม */
 .touch-ui .mpanel{container-type:inline-size}
 @container (max-width:185px){.touch-ui .mpanel .mp-w{font-size:0}.touch-ui .mpanel .mp-w::before{font-size:10px}.touch-ui .mp-weak .mp-w::before{content:"▲"}.touch-ui .mp-resist .mp-w::before{content:"▼"}.touch-ui .mpanel .mp-me{display:none}}
+/* (G12.35) ชื่อยาวแบบบอสใช้ลูกศรแม้แถบกว้างกว่านั้น */
+.touch-ui .mpanel[data-long] .mp-w{font-size:0}.touch-ui .mpanel[data-long] .mp-w::before{font-size:10px}.touch-ui .mpanel[data-long] .mp-weak .mp-w::before{content:"▲"}.touch-ui .mpanel[data-long] .mp-resist .mp-w::before{content:"▼"}.touch-ui .mpanel[data-long] .mp-me{display:none}
 /* ผลหุ่นวัดดาเมจ: ที่เดียวกับแถบมอน */
 .touch-ui .dpanel{width:var(--mpw);height:var(--mph);padding:0 8px;border-width:1.5px;border-radius:9px;background:#102b2de0;grid-template-rows:none;align-items:center}
 .touch-ui .dp-head{display:none}
@@ -192,6 +195,8 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .d2-stage{transform:none!important;width:100%!important;height:100%!important}
 .touch-ui .tf-panel{position:absolute!important;left:var(--safe-l)!important;right:var(--safe-r)!important;top:var(--safe-t)!important;bottom:var(--safe-b)!important;width:auto!important;height:auto!important;translate:none!important;transform:none!important;margin:0 auto;max-width:1000px;display:flex;flex-direction:column;box-sizing:border-box;padding:4px 10px 12px;filter:none;zoom:1}
 .touch-ui .tf-panel[hidden]{display:none!important}
+.touch-ui .d2-panel::before{filter:none}
+.touch-ui :is(.sta-panel,.ccw-panel)::before{display:none}
 .touch-ui .tf-head{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:48px!important;flex:none;display:flex;align-items:center;gap:8px;cursor:default;padding:0 2px 0 6px}
 .touch-ui .tf-head>*{position:relative!important;left:auto!important;top:auto!important;flex:none}
 .touch-ui .tf-head>:is(img,.d2-ico,i){width:32px;height:32px}
@@ -466,6 +471,8 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .skw-node{touch-action:pan-x pan-y}
 .touch-ui .skw-legend{border:0;font-size:13px}
 .touch-ui .skw-legend-note{display:none}
+/* (G5.205) ผัง Archer กว้างกว่าจอ: ปุ่มดูคลาส 2 อยู่ซ้ายสุดและเกาะขอบซ้ายตอนเลื่อน สูงพอแตะ */
+.touch-ui .skw-legend>.arc-path-entry{order:-1;position:sticky;left:8px;z-index:2;flex:none;height:44px;margin:0 12px 0 0;padding:0 14px}
 .touch-ui .skw .skw-detail{margin:0 6px 6px;padding:8px 10px 0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-content:start}
 .touch-ui .skw-detail>*{position:relative!important;left:auto!important;top:auto!important;width:auto!important;height:auto!important;min-width:0;grid-column:1/-1;margin:0!important;order:5}
 .touch-ui .skw-detail>.skw-detail-ico{order:0;grid-column:1/3;grid-row:1/3;width:48px!important;height:48px!important}
@@ -478,6 +485,16 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .skw-detail>.skw-facts{order:3;white-space:normal}
 .touch-ui .skw-detail>.skw-info{order:4;grid-column:span 4;height:46px!important;padding:0 6px}
 .touch-ui .skw-detail>.skw-info .skw-info-value{font-size:14px}
+/* (G4.52) จอแคบ: "35 → 36 MP" กว้างกว่าช่องข้างไอคอน · ไอคอนอยู่แถวชื่อ เลขใช้ทั้งความกว้างช่อง */
+@media (max-width:410px),(max-width:900px) and (orientation:landscape){
+.touch-ui .skw-detail>.skw-info{grid-template-columns:16px minmax(0,1fr);column-gap:4px}
+.touch-ui .skw-detail>.skw-info .skw-info-icon{grid-row:1;width:16px;height:16px}
+.touch-ui .skw-detail>.skw-info .skw-info-value{grid-column:1/-1}
+}
+@media (max-width:340px),(max-width:720px) and (orientation:landscape){
+.touch-ui .skw-detail>.skw-info{padding:0 3px}
+.touch-ui .skw-detail>.skw-info .skw-info-value{font-size:13px}
+}
 /* ผัง Novice บนจอใหญ่วางช่องด้วย top ตายตัว · จอสัมผัสเรียงต่อกันเหมือนทุกอาชีพ */
 .touch-ui .skw[data-tree=novice] .skw-detail>:is(.skw-status:not(.skw-tip),.skw-info,.skw-levels){top:auto!important}
 .touch-ui .skw[data-tree=novice] .skw-detail>.skw-status:not(.skw-tip){height:auto!important}
@@ -510,7 +527,8 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .wc-compact .wc-body{overscroll-behavior:contain;touch-action:pan-y}
 
 /* ตั้งค่า: หมวดเป็นแถวบน เนื้อเลื่อนลง ปุ่มเสร็จค้างล่าง */
-.touch-ui .hwin-settings{padding:0;align-items:stretch}
+/* (G15.71) ช่องของกรอบกว้างเท่าจอเสมอ เดิมยืดตามปุ่มและแท็บที่ห้ามตัดบรรทัด จอ 390 จึงได้กรอบ 468 */
+.touch-ui .hwin-settings{padding:0;align-items:stretch;grid-template-columns:minmax(0,1fr)}
 .touch-ui .hwin-settings .tboard-frame{width:100%;max-width:1000px;height:100%;max-height:none;margin:0 auto;transform:none;box-sizing:border-box;border:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);display:flex;flex-direction:column;background:#f6e6c3;border-image:none;border-radius:0}
 .touch-ui .hwin-settings .tboard-frame::before{display:none}
 .touch-ui .hwin-settings .tboard-head{position:relative;inset:auto;flex:none;height:48px;font-size:20px;justify-content:flex-start;padding:0 54px 0 10px;background:linear-gradient(#1d4d40,#123730);border-bottom:2px solid #c69647;box-sizing:border-box}
@@ -617,6 +635,12 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .pty-invite input{font-size:16px;height:46px}
 .touch-ui :is(.pty-gold,.pty-cream,.pty-red,.pty-teal){height:46px!important;min-width:0;padding:0 14px!important;font-size:16px!important}
 .touch-ui .pty-seats,.touch-ui .pty-pending,.touch-ui .pty-note{font-size:14px}
+/* (G11.116) ค้นหาปาร์ตี้ */
+.touch-ui .pty-open .pty-info>small{font-size:13px}
+.touch-ui .pty-open-side button{height:44px!important;padding:0 10px!important;font-size:15px!important}
+.touch-ui .pty-listing{flex-wrap:wrap;font-size:15px}
+.touch-ui .pty-listing>div{flex:1 0 auto}
+.touch-ui .pty-listing button{flex:1 0 auto;height:44px;padding:0 10px!important;font-size:15px!important}
 .touch-ui .pty-rule{font-size:15px;line-height:30px}
 .touch-ui .pty-foot{height:auto;flex:none;padding:6px 10px;gap:8px;flex-wrap:wrap;font-size:13px}
 .tp-portrait .pty-foot>span{flex-basis:100%}
@@ -790,7 +814,9 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .frevive-wait .frevive-message b{font-size:19px}
 .touch-ui .frevive-bar{height:14px;margin-top:7px}
 .touch-ui .frevive-buttons{padding:8px;gap:8px}
-.touch-ui .frevive-btn{height:56px;font-size:16px}
+/* (G12.35) จอตั้งแคบ: ปุ่มสูงตามข้อความ รูปเล็กลง ข้อความชุบชีวิตตนเองจึงไม่ล้นปุ่ม */
+.touch-ui .frevive-btn{height:auto;gap:6px;padding:5px 6px;font-size:16px}
+.touch-ui .frevive-btn img{width:36px;height:36px}
 .touch-ui .frevive-btn small{font-size:13px}
 /* (G15.67) จอนอนเตี้ย: ข้อความซ้าย ปุ่มขวา หัวหน้าต่างและปุ่มอยู่ในจอครบ · ยาวผิดปกติเลื่อนในหน้าต่างได้ · ข้อความแจ้งอยู่ใต้หน้าต่าง */
 .touch-ui .frevive{max-height:calc(var(--vh) - var(--safe-t) - var(--safe-b) - 16px);overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y}
@@ -864,6 +890,7 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .wmap:not([hidden]){grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .touch-ui .wmap-frame{min-width:0;min-height:0}
 .touch-ui .wmap-pan{min-width:0}
+.touch-ui .sta-storage>footer{display:flex;position:static;height:auto;flex:none;gap:6px;padding:0 8px 8px;font-size:14px;color:#4a3017;white-space:nowrap}
 .touch-ui .sta-amount{flex:1;min-height:44px;border-radius:9px;border:2px solid #865a31;background:#fff6df;color:#4a3017;font:600 14px Prompt,Tahoma,sans-serif}
 .touch-ui .sta-amount[aria-pressed=true]{background:linear-gradient(#2a6555,#113d36);color:#fff3cd}
 /* (G15.60) ประลอง: แถวเดียว เลือดสองฝั่ง เวลา ปุ่มยอมแพ้ · ที่วางมาจาก logic/touch-hud.ts ข้อความแจ้งมีที่ของตัวเองใต้แถบ
@@ -984,6 +1011,10 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .tp-portrait .ua-cover{aspect-ratio:auto!important;height:96px!important}
 /* รายละเอียดสกิล Novice และปุ่มหน้าเส้นทางอาชีพ */
 .touch-ui .skw-detail>.skw-status:not(#x):not(#y){inset:auto!important;transform:none;height:auto!important}
+/* (G15.72) อัปสกิลไม่สำเร็จ: เหตุผลลอยเหนือปุ่ม เห็นโดยไม่ต้องเลื่อน · จอเตี้ย ปุ่มยืนยันขึ้นสองบรรทัดแทนตัดท้าย */
+.touch-ui .skw-detail>.skw-tip.failed:not(#x):not(#y){position:sticky!important;bottom:100px!important;z-index:4;padding:3px 8px;border:1px solid #d6ae66;border-radius:8px;background:#123b37;color:#ffc79b;text-align:center}
+.tp-short .skw-detail>.skw-tip.failed:not(#x):not(#y){bottom:54px!important}
+.tp-short .skw-detail>.skw-confirm{white-space:normal;line-height:17px;text-wrap:balance}
 .touch-ui .wc-sheet :is(footer,.wc-choose,.cp-choose,.cp-map,.ac-map,.wc-map) button{min-height:44px;min-width:44px}
 .touch-ui .wc-sheet header button{min-width:44px;min-height:44px}
 .touch-ui .tdlg .v71-key{display:none}

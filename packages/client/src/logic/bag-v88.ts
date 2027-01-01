@@ -17,8 +17,8 @@ import { SERVICE_NPC_NAMES, npcInSentence, npcLabel, type ServiceNpcId } from "@
 import { TH } from "./text-th.ts";
 
 /** หมวดในคอลัมน์ซ้ายของกระเป๋า V88 (เรียงตามภาพ) */
-export type V88Category = "all" | "weapon" | "gear" | "use" | "refine" | "drop" | "quest";
-export const V88_CATEGORIES: readonly V88Category[] = ["all", "weapon", "gear", "use", "refine", "drop", "quest"];
+export type V88Category = "all" | "weapon" | "gear" | "fashion" | "use" | "refine" | "drop" | "quest";
+export const V88_CATEGORIES: readonly V88Category[] = ["all", "weapon", "gear", "fashion", "use", "refine", "drop", "quest"];
 
 /** หมวดของไอเทม · กติกาอยู่ในภาษากลาง (จัดอัตโนมัติของเซิร์ฟเวอร์ใช้ตัวเดียวกัน) */
 export const v88CategoryOf: (itemTypeId: string) => Exclude<V88Category, "all"> = bagKindOf;
@@ -257,8 +257,9 @@ export const V88_STAT = {
   head: { x: 435.5, y: 100, w: 300, h: 32 },
   rule: { x: 435.5, y: 140, w: 300 },
   rows: { y: 170, gap: 40, h: 34, key: 435.5, name: 497, valueRight: 636, minus: 655.5, plus: 700.5, button: 35 },
-  reset: [435.5, 408, 115, 38],
-  confirm: [560.5, 408, 175, 38],
+  cardReset: [435.5, 408, 82, 38],
+  reset: [527.5, 408, 88, 38],
+  confirm: [625.5, 408, 110, 38],
 } as const;
 
 /** ตารางช่องกระเป๋า: 5 คอลัมน์ × 6 แถวที่เห็น (เลื่อนดูแถวถัดไป) · ช่อง 68 ห่าง 8 (V88: 93 / 104.5 px ย่อเล็กน้อยให้แถบเลื่อนอยู่ในกรอบ) */

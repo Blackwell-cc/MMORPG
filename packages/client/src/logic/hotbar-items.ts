@@ -74,9 +74,12 @@ export function isHotbarKey(key: string): key is HotbarKey {
   return (HOTBAR_KEYS as readonly string[]).includes(key);
 }
 
-/** วางของชนิดนี้ที่ช่องนี้ได้ไหม: ช่องของแถบ และของที่กดใช้ได้ (ยา) */
+/** ของที่กดใช้จากแถบได้: ยา และใบวาปกลับเมือง (G7.175) */
+const usable = (itemTypeId: string): boolean => consumableOf(itemTypeId) !== undefined || itemTypeId === ITEM.townScroll;
+
+/** วางของชนิดนี้ที่ช่องนี้ได้ไหม: ช่องของแถบ และของที่กดใช้ได้ (ยา ใบวาป) */
 export function canAssign(key: string, itemTypeId: string | undefined): key is ItemSlotKey {
-  return isItemSlotKey(key) && typeof itemTypeId === "string" && consumableOf(itemTypeId) !== undefined;
+  return isItemSlotKey(key) && typeof itemTypeId === "string" && usable(itemTypeId);
 }
 
 /**
@@ -687,7 +690,7 @@ export class HotbarItems {
 
   /** วางยาที่ช่องนี้ไม่ได้เพราะอะไร · undefined = วางได้ */
   assignBlock(key: string, itemTypeId: string | undefined): AssignBlock | undefined {
-    if (typeof itemTypeId !== "string" || consumableOf(itemTypeId) === undefined) return "not-usable";
+    if (typeof itemTypeId !== "string" || !usable(itemTypeId)) return "not-usable";
     if (!isItemSlotKey(key)) return "potion-keys";
     return undefined;
   }

@@ -6,14 +6,14 @@ import { WARRIOR_BASIC_COMBO, WARRIOR_SKILL1 } from "../../src/data/warrior.ts";
 import { canPayMp, huntRefund, mpAfterRespawn, regenMp, skillMpCost } from "../../src/rules/mana.ts";
 
 test("ค่ามานาของสกิลมาจากตาราง growth: ดาบกวาด 8 (ตัวอย่าง Codex) · ตีปกติและรหัสที่ไม่รู้จักไม่ใช้มานา", () => {
-  assert.equal(skillMpCost(WARRIOR_SKILL1.moveId), SKILL_BY_ID.get(WARRIOR_SKILL1.moveId)!.mpCost);
-  assert.equal(skillMpCost("warrior.skill1"), 8);
-  for (const m of WARRIOR_BASIC_COMBO) assert.equal(skillMpCost(m.moveId), 0, m.moveId);
-  assert.equal(skillMpCost("fireball"), 0);
-  assert.equal(skillMpCost("warrior.steadfast"), 0, "สกิลติดตัว 0");
-  assert.equal(canPayMp(8, "warrior.skill1"), true, "พอดีใช้ได้");
-  assert.equal(canPayMp(7, "warrior.skill1"), false);
-  assert.equal(canPayMp(0, "warrior.basic"), true, "ตีปกติใช้ได้แม้มานา 0");
+  assert.equal(skillMpCost(WARRIOR_SKILL1.moveId, 1), SKILL_BY_ID.get(WARRIOR_SKILL1.moveId)!.mpCost);
+  assert.equal(skillMpCost("warrior.skill1", 1), 8);
+  for (const m of WARRIOR_BASIC_COMBO) assert.equal(skillMpCost(m.moveId, 1), 0, m.moveId);
+  assert.equal(skillMpCost("fireball", 1), 0);
+  assert.equal(skillMpCost("warrior.steadfast", 1), 0, "สกิลติดตัว 0");
+  assert.equal(canPayMp(8, "warrior.skill1", 1), true, "พอดีใช้ได้");
+  assert.equal(canPayMp(7, "warrior.skill1", 1), false);
+  assert.equal(canPayMp(0, "warrior.basic", 1), true, "ตีปกติใช้ได้แม้มานา 0");
 });
 
 test("มานาฟื้นตามเวลา: เศษยกไปรอบหน้า ไม่เกินสูงสุด เต็มแล้วไม่สะสมเศษ · ปิดได้ด้วย null", () => {

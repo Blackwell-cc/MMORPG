@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, runnerImport, type HtmlTagDescriptor, type Plugin } from "vite";
+import { chunkGroups } from "./chunk-groups.ts";
 import { characterPicker } from "./playtest/plugin.ts";
 import { gameFileList, PREFETCH_META, TOWN_META, type ChunkInfo } from "./src/logic/game-prefetch.ts";
 import type { EntryFileGroups } from "./src/art/world/entry-files.ts";
@@ -254,7 +255,9 @@ export default defineConfig({
   // (G18.29 ทีม H) หน้าเลือก Warrior Mage Archer (ทดลอง) อยู่ในไฟล์ build ด้วย · แสดงเมื่อเซิร์ฟเวอร์เปิด UPCLASS_TRIAL_CLASSES
   build: { chunkSizeWarningLimit: 2000, rollupOptions: {
     // (G17.52) บรรทัดลิขสิทธิ์บนสคริปต์ทุกไฟล์ที่ส่งออก (LICENSE.md)
-    output: { postBanner: "/*! (c) 2026 UPCLASS Online. All rights reserved. Copying or rehosting is not permitted. */" },
+    output: { postBanner: "/*! (c) 2026 UPCLASS Online. All rights reserved. Copying or rehosting is not permitted. */",
+      // (G17.68) ไฟล์ที่โหลดตอนเข้าเกมต้องน้อย ดูเหตุผลใน chunk-groups.ts
+      codeSplitting: { groups: chunkGroups() } },
     input: { account: fileURLToPath(new URL("./account.html", import.meta.url)), main: fileURLToPath(new URL("./index.html", import.meta.url)), characters: fileURLToPath(new URL("./characters.html", import.meta.url)) },
     treeshake: { moduleSideEffects: (id) => !/\.generated\.ts$/.test(id) } } },
 });

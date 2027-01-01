@@ -1,3 +1,4 @@
+import { fashionItem } from "@upclass/shared/fashion.ts";
 // (G7.126 แชมป์ 27 ธ.ค. 2026 เจ้าของสั่ง) กล่องรายละเอียดไอเทมแบบแบ่งช่อง: ค่าพลัง · สเตตัส · ออปชั่นเสริม · เซต · น้ำหนัก
 // เลิกบอกว่าได้จากไหน · เลขน้ำหนักบนไอคอนออก · โบนัสเซตต้องตรงกับที่เซิร์ฟเวอร์คิด (rules/gear-sets.ts)
 import { test } from "node:test";
@@ -27,6 +28,10 @@ test("G7.126 ทุกไอเทมในเกมสร้างกล่อ�
     const card = itemCardData({ itemTypeId: id, name: ITEM_TYPES[id]!.name, qty: 1 }, { equipped: [] });
     assert.ok(card.lore.length > 0, id);
     assert.equal(card.weight, T.weight(String(itemWeight(id)).replace(/\B(?=(\d{3})+$)/g, ",")), id);
+    if (fashionItem(id)) {
+      assert.equal(card.attrs.length, Object.keys(fashionItem(id)?.stats ?? {}).length, id);
+      continue;
+    }
     if (!equipmentOf(id)) {
       assert.deepEqual([card.tags, card.power, card.attrs, card.options, card.set, card.setNote], [[], [], [], undefined, undefined, undefined], id);
       continue;

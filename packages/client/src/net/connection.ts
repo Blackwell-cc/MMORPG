@@ -1,3 +1,4 @@
+import * as PathFX from "../art/world/archer-ii-fx.mjs";
 import { GUILD_ACTION, GUILD_NOTICE, GUILD_PROGRESS, GUILD_RESULT, GUILD_STATE, type GuildAction, type GuildNotice, type GuildProgress, type GuildSnapshot, type GuildResult } from "@upclass/shared/guild.ts";
 import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
@@ -34,6 +35,7 @@ import { Client, CloseCode, type Room } from "@colyseus/sdk";
 import { LEVEL30_GIFT_MESSAGE, type Level30GiftView } from "@upclass/shared/data/level30-gift.ts";
 import { CLASS_PATH_MESSAGE, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
+import { SURVEY_STARTED, type SurveyStarted } from "@upclass/shared/data/survey.ts";
 import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
 import {
   RECONNECT_WINDOW_SECONDS,
@@ -91,6 +93,7 @@ const PARTY_MESSAGE: Record<PartyAction, string> = {
   lead: C2S.partyLead,
   follow: C2S.partyFollow,
   rules: C2S.partyRules,
+  listing: C2S.partyListing,
 };
 import {
   BREW_POTION_MESSAGE,
@@ -496,6 +499,7 @@ export class ColyseusLink implements GameLink {
   }
 
   /** (Session B · อุปกรณ์ขั้น B) */
+  sendFashion(msg: import("@upclass/shared/fashion.ts").FashionSettings): boolean { return this.send("fashionAction", msg); }
   sendEquip(msg: EquipMessage): boolean {
     return this.send(EQUIP_MESSAGE, msg);
   }
@@ -586,6 +590,10 @@ export class ColyseusLink implements GameLink {
   /** (G11.2 แชมป์ ทีม E) คำขอปาร์ตี้ */
   sendParty(action: PartyAction, msg: { requestId: string } & Record<string, unknown>): boolean {
     return this.send(PARTY_MESSAGE[action], msg);
+  }
+  /** (G11.116) ขอรายชื่อปาร์ตี้ที่เปิดรับ */
+  browseParties(): boolean {
+    return this.send(C2S.partyBrowse, {});
   }
 
   /** (G11.17 G11.19 แชมป์ ทีม E) คำขอเพื่อน */
@@ -814,6 +822,7 @@ export class ColyseusLink implements GameLink {
   private attach(room: Room): void {
     const isReplacement = this.everJoined;
     this.room = room;
+    room.onMessage("archerFx",PathFX.receive);
     this.everJoined = true;
     this.joinedFrom = this.attemptAt;
     // เข้าห้องแล้ว ตั๋วถูกใช้ไปแล้ว (หรือเซิร์ฟเวอร์ไม่รับ) ไม่ใส่ซ้ำตอนเข้าใหม่ครั้งหน้า
@@ -832,6 +841,7 @@ export class ColyseusLink implements GameLink {
     // (G10.65) คุยกับครูนาเดียแล้วหรือยัง (เควสเลือกเส้นทางอาชีพ)
     room.onMessage(CLASS_PATH_MESSAGE, (e: ClassPathView) => this.emitter.emit("classPath", e));
     room.onMessage(LEVEL30_GIFT_MESSAGE, (e: Level30GiftView) => this.emitter.emit("level30Gift", e));
+    room.onMessage(SURVEY_STARTED, (e: SurveyStarted) => this.emitter.emit("surveyStarted", e));
     room.onMessage(MAIN_QUEST_RESULT, (e: MainQuestResult) => this.emitter.emit("mainQuestResult", e));
     room.onMessage(S2C.oakNotice, (text: string) => this.emitter.emit("oakNotice", text));
     room.onMessage(S2C.action, (e) => this.emitter.emit("action", e));
@@ -888,6 +898,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.partyInvites, (e) => this.emitter.emit("partyInvites", e));
     room.onMessage(S2C.partyResult, (e) => this.emitter.emit("partyResult", e));
     room.onMessage(S2C.partyEvent, (e) => this.emitter.emit("partyEvent", e));
+    room.onMessage(S2C.partyList, (e) => this.emitter.emit("partyList", e));
     // (แชมป์ G10.19) บทสอน V109b · รับเฉย ๆ ได้แม้เซิร์ฟเวอร์ยังไม่ส่ง
     room.onMessage(TUTORIAL_MESSAGE, (e: TutorialEvent) => this.emitter.emit("tutorial", e));
     room.onMessage(TUTORIAL_RESULT_MESSAGE, (e: TutorialResult) => this.emitter.emit("tutorialResult", e));
