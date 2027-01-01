@@ -103,6 +103,22 @@ test("G7.193 ของเดิมในเซฟ: แหวนอำพัน�
   }
 });
 
+test("G7.193 แหวนบอสเก่าที่ทอยเกรดไว้แล้ว: ทุกออปชันที่เกมเดิมทอยได้ยังนับครบ ทุกอาชีพ", () => {
+  // ตารางทอยเดิมของช่องเครื่องประดับ: HP MP ลดเจ็บ คริติคอล อย่างละ 3 ค่า คูณ 1.5 (เลเวล 15 ขึ้นไป) · ขาว 0 เขียว 1 ฟ้า 2 บรรทัด
+  const values = { hp: [6, 9, 12], mp: [5, 6, 8], guard: [30, 45, 60], crit: [38, 60, 83] } as const;
+  const lines = (Object.keys(values) as (keyof typeof values)[]).flatMap((id) => values[id].map((value) => ({ id, value })));
+  const old: Quality[] = [plain("w"), ...lines.map((o) => plain("g", "uncommon", [o])), ...lines.flatMap((a) => lines.filter((b) => b.id !== a.id).map((b) => plain("r", "rare", [a, b])))];
+  assert.equal(old.length, 1 + 12 + 108);
+  for (const id of ["wtfb-ring", "fsq-ring", "guardian-pendant", "oakheart-sovereign-ring"]) for (const role of ["warrior", "mage", "archer", "assassin", "cleric"] as const) {
+    const base = activeGearTotals([worn(id, plain("base"))], role);
+    for (const quality of old) {
+      const t = activeGearTotals([worn(id, JSON.parse(JSON.stringify(quality)) as Quality)], role);
+      assert.deepEqual([t.hp - (t.bonus?.hp ?? 0), t.mp - (t.bonus?.mp ?? 0), t.stats], [base.hp - (base.bonus?.hp ?? 0), base.mp - (base.bonus?.mp ?? 0), base.stats], id);
+      for (const { id: key, value } of quality.options) assert.equal((t.bonus?.[key] ?? 0) - (base.bonus?.[key] ?? 0), value, `${id} ${key}`);
+    }
+  }
+});
+
 test("G7.193 พลังเฉพาะมีเฉพาะสีส้ม คิดจากเกรดทุกครั้งโดยไม่เก็บในเซฟ และรวมครั้งเดียวในเพดาน", () => {
   for (const a of ACCESSORIES) {
     for (const grade of GRADES) {

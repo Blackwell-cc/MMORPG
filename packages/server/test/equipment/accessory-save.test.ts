@@ -96,6 +96,38 @@ test("G7.193 เซฟ: ม่วง ส้ม และแหวนเก่า
   }
 });
 
+test("G7.193 เซฟ: แหวนบอสเก่าที่ทอยเกรดไว้แล้ว เปิดเซฟใหม่ได้ชิ้นเดิม สวมแล้วพลังครบ", async () => {
+  const dir = mkdtempSync(path(tmpdir(), "accessory-old-"));
+  const open = () => { const s = createDurableServices(path(dir, "old.sqlite"), { sqlite: { checkpointWorker: false } }); setServices(s); return s; };
+  let s = open();
+  try {
+    // ข้อความ JSON แบบที่เกมก่อน G7.193 เขียนไว้ในช่อง quality_json
+    const saved: [string, string, object][] = [
+      ["wtfb-ring", '{"version":1,"instanceId":"old-1","grade":"rare","options":[{"id":"crit","value":83},{"id":"hp","value":12}]}', { crit: 83, hp: 12 }],
+      ["fsq-ring", '{"version":1,"instanceId":"old-2","grade":"uncommon","options":[{"id":"mp","value":8}]}', { mp: 8 }],
+      ["guardian-pendant", '{"version":1,"instanceId":"old-3","grade":"uncommon","options":[{"id":"guard","value":45}]}', { crit: 150, guard: 45 }],
+      ["oakheart-sovereign-ring", '{"version":1,"instanceId":"old-4","grade":"common","options":[]}', { break: 300 }],
+    ];
+    const me = (await s.save.loadOrCreatePlayer("accessory-old", "Aster")).playerId;
+    for (const [itemTypeId, json] of saved) {
+      const [drop] = s.loot.spawnDrops({ monsterId: randomUUID(), x: 1, y: 1, topDamagePlayerId: me, now: 0, drops: [{ itemTypeId, qty: 1, x: 1, y: 1, quality: JSON.parse(json) as Quality }] });
+      assert.ok((await s.loot.pickup({ requestId: randomUUID(), playerId: me, playerX: 1, playerY: 1, dropId: drop!.dropId, now: 1 })).ok);
+    }
+    await s.save.close(); s = open();
+    for (const [itemTypeId, json, bonus] of saved) {
+      const stack = (await s.save.getInventory(me)).find((i) => i.itemTypeId === itemTypeId)!;
+      assert.equal(JSON.stringify(stack.quality), json);
+      assert.ok((await s.equipment.answer({ requestId: randomUUID(), playerId: me, kind: "equip", level: 50, role: "warrior", stackId: stack.stackId, dead: false })).ok, itemTypeId);
+      const ring = (await s.equipment.getEquipped(me)).find((w) => w.slot === "accessory-1")!;
+      assert.equal(JSON.stringify(ring.quality), json);
+      assert.deepEqual(activeGearTotals([ring], "warrior").bonus, bonus, itemTypeId);
+    }
+  } finally {
+    await s.save.close();
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
 test("G7.193 ทุกชิ้นที่มีในทะเบียนเก็บและสวมได้จริงที่เลเวลของมัน", async () => {
   const dir = mkdtempSync(path(tmpdir(), "accessory-all-"));
   const s = createDurableServices(path(dir, "fit.sqlite"), { sqlite: { checkpointWorker: false } });
