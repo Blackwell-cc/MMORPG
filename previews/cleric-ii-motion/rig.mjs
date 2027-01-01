@@ -65,7 +65,11 @@ export function createRig(images){
   if(cast){
    body.x+=cast.x;body.y+=cast.y;body.a+=cast.tilt
    const s=solve({x:cast.x*.68,y:-151+cast.y,near:[-52,-22,0],far:[51+cast.step,-24-cast.lift,-cast.lift*.62]})
-   legs.near=s.near;legs.far=s.far
+   // Transfer leg weight to the live stride without interrupting the arm clock.
+   for(const k of ['near','far']){
+    legs[k]={...s[k]}
+    if(m)for(const j of ['hip','knee','ankle'])legs[k][j]=point(s[k][j],last[k][j],m)
+   }
   }
   const mount=(i,[x,y],a=0)=>{const l=layers[i];return at(body,(x-l.x)*l.s,151+(y-l.floor)*l.s,a-body.a)}
   const anchor=mount(id,layers[id].neck,last.head.a*.78+wave*.75)
@@ -211,17 +215,18 @@ export function createRig(images){
    c.drawImage(images[coat],0,0)
   })
   if(!opts.empty){
-   if(r.cast){
+   if(r.cast&&!opts.hideBook){
     cut(book,'book',left,l.tome)
     cut(book,'fingers',left,l.tome)
    }
-   cut(wand,'staff',right,p.grip)
-   if(wand){
+   if(!opts.hideStaff)cut(wand,'staff',right,p.grip)
+   if(wand&&!opts.hideStaff){
     cut(wand,'lamp',lampFrame(r,p,id),[213,123])
    }
-   if(!r.cast)cut(book,'book',left,l.tome)
+   if(!r.cast&&!opts.hideBook)cut(book,'book',left,l.tome)
    cut(wand,'glove',right,p.grip)
-   if(!r.cast)cut(book,'fingers',left,l.tome)
+   if(opts.hideBook)cut(wand,'glove',left,p.grip)
+   if(!r.cast&&!opts.hideBook)cut(book,'fingers',left,l.tome)
   }else{
    for(const [j,angle] of [[right,0],[left,-38]]){
     place(c,{...j,a:j.a+angle},()=>{

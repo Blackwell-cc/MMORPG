@@ -115,8 +115,8 @@ function muzzle(c,id,age){
  }
  c.restore()
 }
-function bolt(c,id,shot,time){
- const {x,y,u}=flight(id,shot,time)
+function bolt(c,id,shot,time,track=flight){
+ const {x,y,u}=track(id,shot,time)
  const age=time-shot.release
  const opacity=shot.miss?clamp((1.06-u)*5):1
  c.save();c.globalAlpha*=opacity
@@ -124,7 +124,7 @@ function bolt(c,id,shot,time){
  for(let j=-1;j<=1;j++){
   const pts=[]
   for(let k=0;k<=20;k++){
-   const v=k/20,q=flight(id,shot,time-v*Math.min(163,age))
+   const v=k/20,q=track(id,shot,time-v*Math.min(163,age))
    const off=j*Math.sin(v*7-time*.018)*(id?28:16)*Math.sin(v*pi)
    pts.push([q.x,q.y+off,(1-v)*(j?4:id?16:10)])
   }
@@ -206,6 +206,13 @@ function duskImpact(c,t){
  })
  c.restore()
 }
+// Field shots follow the actual room projectile. Only the tail is reconstructed.
+export function fieldBolt(c,id,distance,age){
+ const tail=Math.min(188,distance)
+ const track=(_,shot,t)=>({x:-tail*clamp((age-t)/Math.min(163,Math.max(1,age))),y:0,u:0})
+ bolt(c,id,{release:0},age,track)
+}
+export {charge,muzzle,dawnImpact,duskImpact}
 export function paintScene(c,id,img,shot,ms,source,release,scenario,enabled){
  const impact=shot&&!shot.miss&&ms>=contact
  const t=impact?clamp((ms-contact)/438):0
