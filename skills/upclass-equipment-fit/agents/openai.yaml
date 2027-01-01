@@ -1,0 +1,7 @@
+interface:
+  display_name: "UPCLASS · ตรวจชุดสวมใส่"
+  short_description: "ตรวจคอ หมวก แขน มือ และการสลับชุดบนตัวละคร"
+  default_prompt: "ใช้ $upclass-equipment-fit ตรวจตัวละครและไอเทมสวมใส่ตามมาตรฐาน UPCLASS Online"
+
+policy:
+  allow_implicit_invocation: true
