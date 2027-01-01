@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "total": 2,
+  "passed": 2,
+  "results": [
+    {
+      "mapId": "town-01",
+      "stage": "offer",
+      "questId": "main-return-02",
+      "point": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "percent": {
+        "left": 52.799479166666664,
+        "top": 27.916666666666668
+      },
+      "accepted": true,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "mapId": "town-01",
+      "stage": "ready",
+      "questId": "main-return-02",
+      "point": {
+        "id": "mina",
+        "mapId": "town-01",
+        "x": 4055,
+        "y": 1206,
+        "label": "มีนา · เจ้าหน้าที่กิลด์"
+      },
+      "percent": {
+        "left": 52.799479166666664,
+        "top": 27.916666666666668
+      },
+      "submitted": true,
+      "errors": [],
+      "ok": true
+    }
+  ]
+}

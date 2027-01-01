@@ -1,0 +1,59 @@
+{
+  "set": "quest-signs-v1",
+  "source": "ImageGen original UPCLASS quest marker sprite atlas, generated at owner request",
+  "sourceSize": [
+    2172,
+    724
+  ],
+  "technicalChecksPassed": true,
+  "icons": [
+    {
+      "id": "accept",
+      "sourceCell": 0,
+      "sourceBounds": [
+        77,
+        36,
+        692,
+        674
+      ],
+      "runtimeFile": "accept.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha": true
+    },
+    {
+      "id": "report",
+      "sourceCell": 1,
+      "sourceBounds": [
+        49,
+        36,
+        667,
+        674
+      ],
+      "runtimeFile": "report.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha": true
+    },
+    {
+      "id": "survey",
+      "sourceCell": 2,
+      "sourceBounds": [
+        23,
+        36,
+        639,
+        674
+      ],
+      "runtimeFile": "survey.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha": true
+    }
+  ]
+}

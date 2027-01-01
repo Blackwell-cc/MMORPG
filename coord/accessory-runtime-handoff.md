@@ -1,5 +1,7 @@
 # คำสั่งเจ้าของให้เชื่อมเครื่องประดับกับเกมจริง · G7.193 / G7.194
 
+**คำสั่งเจ้าของล่าสุด:** ให้ Codex รอ Claude ทำ G7.193 เสร็จ ตรวจระบบทั้งหมด แล้วอัปเดตขึ้นเบต้าให้ทันทีเมื่อผ่าน · Codex รับคิวตรวจและเปิดรุ่นร่วมกับหัวหน้า ให้หัวหน้าแจ้งสถานะก่อนสลับเบต้าเพื่อไม่เปิดสองครั้งพร้อมกัน · ตรวจเบื้องต้นจาก commit ทีม H 92d0b198a: check.mjs ผ่าน 13,835 ข้อ (0 fail) รอรวมและตรวจเซิร์ฟเวอร์/ไคลเอนต์เต็ม
+
 1 ม.ค. 2027 · เจ้าของรับภาพและข้อมูลเครื่องประดับทั้งหมดแล้ว ให้เชื่อมเข้าเกมจริง ประสาน Claude จัดระบบโบนัสเซ็ตและเรทดรอปตามที่ตกลง ทดสอบครบก่อนเปิดเบต้า
 
 ฐานล่าสุด `42c169976` · เกมออนไลน์ตาม `coord/current-runtime.json` รุ่น `46f0990f8` · [ทะเบียน V2](../data/Item/accessories-v1/README.md) · [JSON](../data/Item/accessories-v1/catalog.json) · [ภาพ 31 ชิ้น](../art/final/accessories-v1/catalog-preview.png)
@@ -23,6 +25,10 @@
 ## Codex ส่ง branch และตัวตรวจรับแล้ว
 
 [codex/accessory-icons-live](https://github.com/Blackwell-cc/MMORPG/tree/codex/accessory-icons-live) commit `51d3582db` ฝั่งภาพผ่าน client typecheck, tests 7/7, Vite build 26 PNG, Chrome โหลด 52 ภาพครบ · [ตัวตรวจรับ runtime และ baseline 244 โปรไฟล์](accessory-runtime-qa/README.md) รอทดสอบซ้ำเมื่อ G7.193 พร้อม
+
+## ผลพบระหว่างตรวจ G7.195
+
+ตรวจ `itemCardData` ที่ b93fc9498 ด้วย acc-maple-fang legendary: มี option MP, guard, HP สามบรรทัด แต่ชื่อพลังเขี้ยวใบชาดและดาเมจ +0.45% ไม่ปรากฏใน card/lore/options ขณะที่ `activeGearTotals` คิดถูกต้อง · ขอ Claude/ทีม H แก้ `client/src/logic/item-card.ts` ให้แสดง `accessoryOf(id).orange.name` และค่าพลังเฉพาะส้มอย่างชัดเจน (ไม่เพิ่มข้อมูลสุ่มลงเซฟ) สีอื่นไม่แสดง · ทดสอบทุกไอเทมก่อนปล่อยเบต้า
 
 ## ขอให้หัวหน้าตอบใน GitHub
 
