@@ -36,7 +36,7 @@ test("G10.89 five classes: learn via room, real dummy skill hits, ten eligible k
     assert.ok(views.at(-1).routes.some((r:any)=>r.questId===CLASS_POWER_ID&&r.status==="available"));
     const rt=()=>room.runtimes.get(sdk.sessionId),me=rt().state;
     let n=0;
-    async function act(action:string,objectiveKey?:string,requestId=`${job}-${++n}`){sdk.send("mainQuestAction",{requestId,questId:CLASS_POWER_ID,action,objectiveKey});await until(()=>results.some(r=>r.requestId===requestId),action);return results.filter(r=>r.requestId===requestId).at(-1);}
+    async function act(action:string,objectiveKey?:string,requestId=`${job}-${++n}`){const prior=results.length;sdk.send("mainQuestAction",{requestId,questId:CLASS_POWER_ID,action,objectiveKey});await until(()=>results.slice(prior).some(r=>r.requestId===requestId),action);return results.filter(r=>r.requestId===requestId).at(-1);}
     await act("track");await until(()=>views.at(-1).questId===CLASS_POWER_ID,"track");
     assert.deepEqual(views.at(-1).dialogue,classPowerDialogue(job,"available"));
     me.x=trainer.x;me.y=trainer.y;
@@ -65,7 +65,7 @@ test("G10.89 five classes: learn via room, real dummy skill hits, ten eligible k
     assert.equal(xpAfter.exp-xp.exp,CLASS_POWER_QUEST.reward.experience);
     // Job level 1 -> 2 at 175 EXP, leaving 25. Test the total with the progression table separately if it levels.
     const earned=applyJobExpGain(xp.jobLevel,xp.jobExp,200,job);assert.equal(xpAfter.jobLevel,earned.jobLevel);assert.equal(xpAfter.jobExp,earned.jobExp);
-    assert.equal((await act("submit")).repeated,true);assert.deepEqual(await services.save.getInventory(id),after);assert.deepEqual(await services.tutorial.progress(id),xpAfter);
+    assert.equal((await act("submit",undefined,job+"-submit")).repeated,true);assert.equal((await act("submit")).repeated,true);assert.deepEqual(await services.save.getInventory(id),after);assert.deepEqual(await services.tutorial.progress(id),xpAfter);
    } finally {sdk.reconnection.enabled=false;await sdk.leave(true).catch(()=>{});}
   });
  }
