@@ -8,7 +8,7 @@ import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
 import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { AUTO_DEFAULT, AUTO_DEFAULT_SKILLS, huntOrder, isHuntSkill, movesCaster } from "../src/logic/auto-hunt.ts";
-import { BOSS_AWAY_MS, BOSS_CLEAR, BOSS_IN_ID, BOSS_LEVEL_GAP, BOSS_STAND, BossAway, BossHomes, bossHome, targetsAtLevel } from "../src/logic/auto-boss.ts";
+import { BOSS_AWAY_MS, BOSS_CLEAR, BOSS_IN_ID, BOSS_LEVEL_GAP, BOSS_SKIP_MS, BOSS_STAND, BossAway, BossFalls, BossHomes, bossHome, targetsAtLevel } from "../src/logic/auto-boss.ts";
 import { StallWatch } from "../src/logic/auto-live.ts";
 import { autoKey, autoOldKey, loadAuto, saveAuto, type AutoStore } from "../src/logic/auto-save.ts";
 import { itemSources } from "../src/logic/bag-v88.ts";
@@ -198,4 +198,49 @@ test("wiring: the scene code follows the ticks, and a stop in the middle of a bo
   assert.match(src, /known = new Set<string>\(\[\.\.\.first, \.\.\.bossTypesOf\(mapId\)\]\)/);
   assert.match(src, /this\.stall\.attack\(order\.target, now, isFieldBoss\(order\.target\.typeId\)\)/);
   assert.doesNotMatch(src + read("../vite.config.ts"), /AUTO_BOSS/);
+});
+
+test("(G12.42) two falls to the same boss: AUTO leaves that boss alone for 10 minutes, for every boss in the registry", () => {
+  for (const [i, id] of bossIds.entries()) {
+    const other = bossIds[(i + 1) % bossIds.length]!, f = new BossFalls();
+    f.hurt(id, 1000);
+    assert.equal(f.fell(1100), undefined, "the first fall says nothing");
+    assert.equal(f.skips(id, 1200), false);
+    f.hurt(id, 50_000);
+    assert.equal(f.fell(54_000), id, "a small monster may land the last hit");
+    assert.deepEqual([f.skips(id, 54_001), f.skips(other, 54_001)], [true, false]);
+    f.hurt(id, 60_000);
+    assert.equal(f.fell(60_001), undefined, "told once only");
+    assert.equal(f.skips(id, 54_000 + BOSS_SKIP_MS - 1), true);
+    assert.equal(f.skips(id, 54_000 + BOSS_SKIP_MS), false);
+    f.hurt(id, 2_000_000);
+    assert.equal(f.fell(2_000_001), undefined, "counting starts over after the 10 minutes");
+    f.forgive(id);
+    f.hurt(id, 2_100_000);
+    assert.equal(f.fell(2_100_001), undefined, "a click on the boss clears the count");
+    f.hurt(other, 2_200_000);
+    assert.equal(f.fell(2_200_001), undefined, "another boss has its own count");
+    assert.equal(f.fell(2_200_002), undefined, "a fall without a boss");
+    f.hurt(id, 2_300_000);
+    assert.equal(f.fell(2_310_000), undefined, "the boss hit us long before the fall");
+  }
+});
+
+test("(G12.42) a boss left alone: hunts the others, hits back when the boss hits first", () => {
+  for (const id of bossIds) {
+    const config = { ...AUTO_DEFAULT, targets: ["slime.leaf", id] }, spare = (t: string) => t === id;
+    const mobs = [mob("s", "slime.leaf", 300), mob("b", id, 60)];
+    assert.equal(pick({ config, mobs, spare }), "to s", id);
+    assert.equal(pick({ config, mobs: [mobs[1]!], spare }), "wait", id);
+    assert.equal(pick({ config, mobs, spare }, ["b"]), "b", id);
+    assert.equal(pick({ config, mobs }), "b", id);
+  }
+});
+
+test("(G12.42) wiring: falls are counted from the hit that killed us, and a click or a tap on the boss clears them", () => {
+  const src = read("../src/scenes/auto-control.ts"), scene = read("../src/scenes/FieldScene.ts");
+  assert.match(src, /spare:id=>this\.bossFalls\.skips\(id,now\)/);
+  assert.match(src, /if \(!this\.run && now - this\.fellAt > 2000\) return;/);
+  assert.match(scene, /if \(e\.killed\) this\.auto\.fell\(\);/);
+  assert.equal(scene.match(/this\.auto\.pointed\(/g)?.length, 2, "mouse and touch");
 });
