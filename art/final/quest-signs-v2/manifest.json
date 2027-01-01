@@ -1,0 +1,59 @@
+{
+  "set": "quest-signs-v2",
+  "source": "ImageGen original revised standalone glyphs; no enclosing frame",
+  "sourceSize": [
+    2172,
+    724
+  ],
+  "technicalChecksPassed": true,
+  "icons": [
+    {
+      "id": "accept",
+      "sourceCell": 0,
+      "sourceBounds": [
+        261,
+        43,
+        520,
+        698
+      ],
+      "runtimeFile": "accept.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha": true
+    },
+    {
+      "id": "report",
+      "sourceCell": 1,
+      "sourceBounds": [
+        115,
+        32,
+        554,
+        698
+      ],
+      "runtimeFile": "report.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha": true
+    },
+    {
+      "id": "survey",
+      "sourceCell": 2,
+      "sourceBounds": [
+        44,
+        53,
+        625,
+        692
+      ],
+      "runtimeFile": "survey.png",
+      "size": [
+        128,
+        128
+      ],
+      "alpha": true
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import { paintQuestSign, QUEST_WORLD_MARK_SIZE } from "../ui/quest-sign-art.ts";
 const FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
 
 /** (แชมป์ G10.19) ขนาดกรอบคลิกของเครื่องหมายเควส (พิกเซลจอ ก่อนชดเชยซูม) ใหญ่กว่าตัวไอคอนเล็กน้อยให้กดง่าย */
-export const QUEST_MARK_HIT = { w: 52, h: 52 } as const;
+export const QUEST_MARK_HIT = { w: 60, h: 60 } as const;
 const MARK_GAP = 6;
 const MARK_SIZE = QUEST_WORLD_MARK_SIZE;
 
