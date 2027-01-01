@@ -10,7 +10,7 @@ import { PARTY, PARTY_EXP_LABEL, PARTY_EXP_MODES, PARTY_LOOT_LABEL, PARTY_LOOT_M
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
-import { barText, expModeName, hudRows, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, seatsTaken, sharingExample, sharingNext, type MemberRow } from "../logic/party.ts";
+import { barText, expModeName, hudRows, levelGapText, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, seatsTaken, sharingExample, sharingNext, type MemberRow } from "../logic/party.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
@@ -66,6 +66,8 @@ export interface PartyUiDeps {
   setRules(exp: PartyExpMode, loot: PartyLootMode, version: number): void;
   answer(inviteId: string, accept: boolean, rulesVersion: number): void;
   mapName(mapId: string): string;
+  /** เลเวลของเรา: เตือนในรายชื่อเมื่อห่างจากหัวหน้าจนแบ่ง EXP ได้น้อยลง */
+  selfLevel(): number | undefined;
   /** (G11.116) เลือกปาร์ตี้จากรายชื่อ · หัวหน้าเลือกว่าให้คนอื่นเห็นไหม */
   join(row: PartyListRow): void;
   setListing(listing: PartyListing): void;
@@ -347,7 +349,7 @@ export class PartyWindow {
     const free = PARTY.maxMembers - n - pending;
     // (G11.2 แก้หลัง e2e 16 ธ.ค.) สร้างการ์ดใหม่เฉพาะเมื่อสิ่งที่แสดงเปลี่ยน: เดิมสร้างใหม่ทุกเฟรม ปุ่ม ··· ถูกแทนที่ระหว่างกดลงกับปล่อย คลิกหาย
     const cardsKey = JSON.stringify([
-      v ? null : [this.openParties, this.busy],
+      v ? null : [this.openParties, this.busy, this.deps.selfLevel()],
       free,
       this.selfId,
       this.rows.map((r) => [r.playerId, r.name, r.level, r.leader, r.self, r.online, r.here, r.mapId, pct(r.hpFrac), pct(r.mpFrac), r.state.kind, r.state.text]),
@@ -445,6 +447,8 @@ export class PartyWindow {
     };
     say(PARTY_TH.job({ level: row.leaderLevel, avatar: row.leaderAvatar }), row.mapId && this.deps.mapName(row.mapId));
     say(row.size > 1 ? PARTY_TH.levels(row.minLevel, row.maxLevel) : "", `${PARTY_TH.exp} ${expModeName(row.exp)}`, `${PARTY_TH.loot} ${lootModeName(row.loot)}`);
+    const gap = levelGapText(this.deps.selfLevel(), row);
+    if (gap) el("small", "pty-gap", info).textContent = gap;
     const side = el("div", "pty-open-side", c);
     el("span", "pty-pill", side).textContent = PARTY_TH.count(row.size, row.max);
     const join = button(row.asked ? "pty-cream" : "pty-gold", row.asked ? PARTY_TH.joinWaiting : PARTY_TH.join[row.listing], side, () => this.deps.join(row));
@@ -1097,6 +1101,7 @@ function css(): string {
 .pty-open .pty-pic{width:64px;height:64px}.pty-list .pty-open{gap:16px}
 .pty-open .pty-info>small{font-size:15px;line-height:1.35;color:#4f5f52}
 .pty-open .pty-info>small span{display:inline-block;margin-right:.3em}.pty-open .pty-info>small span:not(:last-child)::after{content:" ·"}
+.pty-open .pty-info>small.pty-gap{color:#9d3a22;font-weight:600}
 .pty-open-side{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:center}
 .pty-open-side .pty-pill{font-size:15px;padding:1px 12px}
 .pty-open-side button{height:42px;padding:0 14px!important;font-size:17px!important}
