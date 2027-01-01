@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "basis": "0a2a5417d",
+  "version": 2,
+  "basis": "42c169976",
   "unit": "drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points",
   "maps": {
     "meadow-01": "ทุ่งใบอ่อน",
@@ -1536,7 +1536,7 @@
       "mapId": "ironwhorl-quarry-01",
       "category": "bracelet",
       "level": 40,
-      "setId": null,
+      "setId": "coilguard",
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
@@ -1568,14 +1568,38 @@
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.iq-turn.36",
+          "hollow.iq-turn.37",
+          "hollow.iq-cart.37",
+          "hollow.iq-cart.38",
+          "hollow.iq-cart.39",
+          "hollow.iq-hook.38",
+          "hollow.iq-hook.39",
+          "hollow.iq-hook.40",
+          "hollow.iq-bloom.39",
+          "hollow.iq-bloom.40",
+          "hollow.iq-bloom.41",
+          "hollow.iq-blade.40",
+          "hollow.iq-blade.41",
+          "hollow.iq-blade.42",
+          "hollow.iq-blade.43",
+          "hollow.iq-spiral.42",
+          "hollow.iq-spiral.43",
+          "hollow.iq-spiral.44"
+        ],
+        "monsterNames": [
+          "ภูตเศษกลึง",
+          "รถแร่งับทอง",
+          "รอกตาโซ่",
+          "บุปผาแร่คม",
+          "คมดาบสิงศิลา",
+          "เขี้ยวเกลียวบรรพกาล"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
-      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
-      "futureSetDecision": true
+      "stage": "new"
     },
     {
       "id": "acc-spirit-anchor",
@@ -2287,6 +2311,33 @@
           "count": 5,
           "bonus": {
             "crit": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "coilguard",
+      "name": "ผู้พิทักษ์เตาเกลียว",
+      "accessoryId": "acc-iron-spiral",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 30,
+            "mp": 12
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 225,
+            "guard": 75
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "break": 50
           }
         }
       ]
@@ -5501,6 +5552,240 @@
       ],
       "rawNoDropBeforePpm": 56300,
       "rawNoDropAfterPpm": 56200
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-turn.36",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138600,
+      "rawNoDropAfterPpm": 138500
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-turn.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138600,
+      "rawNoDropAfterPpm": 138500
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-cart.37",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137000,
+      "rawNoDropAfterPpm": 136900
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-cart.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137000,
+      "rawNoDropAfterPpm": 136900
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-cart.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137000,
+      "rawNoDropAfterPpm": 136900
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-hook.38",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136800,
+      "rawNoDropAfterPpm": 136700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-hook.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136800,
+      "rawNoDropAfterPpm": 136700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-hook.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 136800,
+      "rawNoDropAfterPpm": 136700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-bloom.39",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137800,
+      "rawNoDropAfterPpm": 137700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-bloom.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137800,
+      "rawNoDropAfterPpm": 137700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-bloom.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137800,
+      "rawNoDropAfterPpm": 137700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-blade.40",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138800,
+      "rawNoDropAfterPpm": 138700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-blade.41",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138800,
+      "rawNoDropAfterPpm": 138700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-blade.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138800,
+      "rawNoDropAfterPpm": 138700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-blade.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138800,
+      "rawNoDropAfterPpm": 138700
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-spiral.42",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137300,
+      "rawNoDropAfterPpm": 137200
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-spiral.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137300,
+      "rawNoDropAfterPpm": 137200
+    },
+    {
+      "mapId": "ironwhorl-quarry-01",
+      "typeId": "hollow.iq-spiral.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-iron-spiral",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 137300,
+      "rawNoDropAfterPpm": 137200
     }
   ]
 }
