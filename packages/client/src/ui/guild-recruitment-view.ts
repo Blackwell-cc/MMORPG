@@ -21,6 +21,14 @@ function act(controls: Controls, host: HTMLElement, label: string, action: () =>
   return b;
 }
 
+/** (G11.125) What a guild asks of applicants. */
+const needLevel = (guild: GuildDirectoryEntry) => `ต้อง Lv. ${guild.minLevel} ขึ้นไป`;
+const tooLow = (guild: GuildDirectoryEntry, level: number | undefined) => level !== undefined && level < guild.minLevel;
+function drawJoinRule(host: HTMLElement, guild: GuildDirectoryEntry): void {
+  const parts = [...(guild.minLevel > 1 ? [`Lv. ${guild.minLevel} ขึ้นไป`] : []), ...(guild.joinNote ? [guild.joinNote] : [])];
+  if (parts.length) make("span","gd-recruit-rule",host,`เงื่อนไข: ${parts.join(" · ")}`);
+}
+
 interface DirectoryProps extends Controls {
   view?: GuildRecruitmentView;
   invites: GuildInvite[];
@@ -88,6 +96,7 @@ export function drawGuildDirectory(host: HTMLElement, props: DirectoryProps): vo
     make("span","gd-recruit-level",detail,`กิลด์ Lv. ${guild.level}`);
     const description = make("span","gd-recruit-description",detail,guild.description || "ยังไม่มีคำอธิบายกิลด์");
     description.title = guild.description;
+    drawJoinRule(detail,guild);
     const members = make("div","gd-recruit-members",row);
     make("span","",members,"สมาชิก");
     make("strong","",members,`${guild.members} / ${guild.capacity}`);
@@ -95,8 +104,9 @@ export function drawGuildDirectory(host: HTMLElement, props: DirectoryProps): vo
     make("i","",meter).style.width = `${Math.min(100,guild.members / guild.capacity * 100)}%`;
     const applied = applications.some(a=>a.guildId===guild.id && a.status==="pending");
     const full = guild.members >= guild.capacity;
-    const b = act(props,row,applied ? "รอพิจารณา" : full ? "สมาชิกเต็ม" : "ขอเข้าร่วม",()=>props.apply(guild),!full && !applied);
-    b.disabled ||= full || applied;
+    const low = tooLow(guild,props.view?.selfLevel);
+    const b = act(props,row,applied ? "รอพิจารณา" : full ? "สมาชิกเต็ม" : low ? needLevel(guild) : "ขอเข้าร่วม",()=>props.apply(guild),!full && !applied && !low);
+    b.disabled ||= full || applied || low;
   }
   if (!page) return;
   const paging = make("footer","gd-recruit-pages",host);
@@ -113,6 +123,7 @@ export function drawGuildDirectory(host: HTMLElement, props: DirectoryProps): vo
 
 interface ApplicationProps extends Controls {
   guild: GuildDirectoryEntry;
+  selfLevel?: number;
   message: string;
   editMessage(value: string): void;
   back(): void;
@@ -125,6 +136,7 @@ export function drawGuildApplication(host: HTMLElement, props: ApplicationProps)
   make("h3","",detail,guild.name);
   make("strong","gd-recruit-level",detail,`กิลด์ Lv. ${guild.level} · สมาชิก ${guild.members} / ${guild.capacity}`);
   make("p","",detail,guild.description || "ยังไม่มีคำอธิบายกิลด์");
+  drawJoinRule(detail,guild);
   const label = make("label","gd-field",host);
   make("span","gd-field-label",label,"ข้อความแนะนำตัว (ไม่บังคับ)");
   const input = make("textarea","",label);
@@ -136,7 +148,9 @@ export function drawGuildApplication(host: HTMLElement, props: ApplicationProps)
   input.oninput = () => {props.editMessage(input.value);count.textContent=`${input.value.length} / ${GUILD_TEXT_MAX}`;};
   const footer = make("footer","gd-actions",host);
   props.button(footer,"ย้อนกลับ",props.back);
-  act(props,footer,"ส่งใบสมัคร",()=>props.send({action:"apply",guildId:guild.id,message:input.value}),true);
+  const low = tooLow(guild,props.selfLevel);
+  const submit = act(props,footer,low ? needLevel(guild) : "ส่งใบสมัคร",()=>props.send({action:"apply",guildId:guild.id,message:input.value}),true);
+  submit.disabled ||= low;
 }
 
 export function drawGuildInbox(host: HTMLElement, view: GuildRecruitmentView | undefined, full: boolean, controls: Controls): void {

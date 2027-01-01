@@ -50,8 +50,9 @@ test("G11.7 create, durable membership, exclusive names, invitations and permiss
     assert.equal(g.manage("a", "b", "role", "officer").ok, true);
     assert.equal(g.invite("b", "c", NOW).ok, true);
     assert.equal(g.answer("c", id, true, NOW).ok, true);
-    assert.equal(g.roles("a", "นายกอง", "นักล่า").ok, true);
-    assert.equal(g.guild(id)?.officerName, "นายกอง");
+    // (G11.126) A rank name written before is still in the save, and no longer shown.
+    db.prepare("UPDATE guilds SET officer_name='นายกอง',member_name='นักล่า' WHERE id=?").run(id);
+    assert.deepEqual([g.guild(id)?.officerName, g.guild(id)?.memberName], ["รองหัวหน้า", "สมาชิก"]);
     assert.equal(g.manage("a", "b", "transfer").ok, true);
     assert.equal(g.membership("b")?.role, "leader");
     assert.equal(g.leave("b").ok, true);

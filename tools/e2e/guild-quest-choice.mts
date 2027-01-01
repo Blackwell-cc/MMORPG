@@ -121,7 +121,7 @@ try {
     await m.openGuild();
     await m.page.waitForTimeout(300);
     await m.shot("1-first-page");
-    check(`${tag} member: the first page says whom it waits for`, /วันนี้และสัปดาห์นี้ยังไม่ได้รับเควส · รอหัวหน้ากิลด์/.test(await m.dialog.locator(".gd-about").textContent()));
+    check(`${tag} member: the first page says whom it waits for`, /วันนี้และสัปดาห์นี้ยังไม่ได้รับเควส · รอหัวหน้ากิลด์/.test(await m.dialog.locator(".gd-round").textContent()));
     const line = await m.dialog.locator(".gd-round").boundingBox();
     check(`${tag} member: the reminder is in sight without scrolling`, !!line && line.y + line.height <= size[1], line);
     await m.tab("เควสกิลด์");

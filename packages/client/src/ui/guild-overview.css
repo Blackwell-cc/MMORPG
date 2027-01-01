@@ -1,0 +1,226 @@
+/* (G11.124) Overview of the guild window, on the paper and borders the window already has. */
+.gd-roster-content[data-tab="overview"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  gap: 8px;
+  padding-right: 4px;
+  overflow-y: auto;
+}
+.gov-facts,
+.gov-about {
+  grid-column: 1 / -1;
+}
+.gov-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.gov-card {
+  min-width: 0;
+  padding: 9px 12px;
+  color: #4a3b25;
+  background: linear-gradient(#fff8e0, #f4e1b2);
+  border: 1px solid #c8b07e;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.gov-fact {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  text-align: center;
+  line-height: 1.35;
+}
+.gov-fact span,
+.gov-fact small {
+  font-size: 13px;
+}
+.gov-fact strong {
+  font-size: 19px;
+  color: #1e4838;
+}
+.gov-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.gov-card h3 {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  color: #214f3d;
+}
+.gov-card header button {
+  flex: none;
+  min-height: 30px;
+  padding: 3px 11px;
+  font-size: 13px;
+}
+.gov-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.gov-card .gd-round {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #8a3f12;
+}
+.gov-card .gov-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  border-top: 1px solid #dfc99d;
+}
+.gov-line span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gov-line b {
+  flex: none;
+  color: #6b4a12;
+}
+.gov-line .gd-avatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.gov-place {
+  flex: none;
+  width: 14px;
+  font-style: normal;
+  font-weight: 700;
+  text-align: center;
+}
+.gov-card .gov-empty {
+  color: #76603d;
+}
+.gov-leave {
+  grid-column: 1 / -1;
+  justify-self: end;
+  font-size: 13px;
+}
+/* (G11.125) Settings of the leader, and what officers read above the applications. */
+.gd-set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 10px;
+  align-items: end;
+}
+.gd-set-open {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 6px 12px;
+  color: #28543f;
+  font-weight: 600;
+  background: #f3e1b9;
+  border: 1px solid #d0ad72;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.gd-set-open input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #2f6b52;
+}
+.gd-set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* Always in sight, however long the page is. */
+.gd-set-buttons {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 7px 0;
+  background: #fbeed2;
+  border-top: 1px solid #dfc99d;
+}
+.gd-set-buttons button {
+  flex: none;
+}
+.gd-set-said {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.gd-roster-content[data-tab="settings"] textarea {
+  min-height: 74px;
+  resize: vertical;
+}
+.gd-ask {
+  flex: none;
+  margin: 0 0 7px;
+  padding: 7px 11px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #4a3b25;
+  background: #f7e8c4;
+  border: 1px solid #d4b986;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .gd-roster-content[data-tab="overview"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .gov-facts {
+    gap: 5px;
+  }
+  .gov-card {
+    padding: 7px 8px;
+  }
+  .gov-fact {
+    padding-inline: 4px;
+  }
+  .gov-fact strong {
+    font-size: 14px;
+  }
+  .gov-fact span,
+  .gov-fact small {
+    font-size: 11px;
+  }
+  .gov-card h3 {
+    font-size: 14px;
+  }
+  .gov-card p,
+  .gov-card .gd-round {
+    font-size: 13px;
+  }
+  .gd-set-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Phones held sideways: one scroll for the whole window, as on the quest page. */
+@media (max-height: 520px) {
+  .gd-roster .gd-roster-layout:has([data-tab="overview"], [data-tab="settings"]) {
+    height: auto;
+  }
+  .gd-roster .gd-roster-content:is([data-tab="overview"], [data-tab="settings"]) {
+    overflow: visible;
+  }
+}
+.touch-ui .gov-card header button,
+.touch-ui .gov-leave {
+  min-height: 40px;
+}

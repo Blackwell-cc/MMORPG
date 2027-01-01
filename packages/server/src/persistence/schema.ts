@@ -512,6 +512,12 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
       player_id TEXT NOT NULL REFERENCES players(player_id) ON DELETE CASCADE,
       part INTEGER NOT NULL, PRIMARY KEY(guild_id,card_id,player_id)
     ) STRICT;
+    -- (G11.124 G11.125) What the leader asks of applicants, and the emblem from before a level emblem. Older servers do not
+    -- know the table: their guilds simply ask for nothing meanwhile.
+    CREATE TABLE IF NOT EXISTS guild_profile (
+      guild_id TEXT PRIMARY KEY REFERENCES guilds(id) ON DELETE CASCADE,
+      join_note TEXT NOT NULL DEFAULT '', min_level INTEGER NOT NULL DEFAULT 1, first_emblem TEXT
+    ) STRICT;
     -- (G11.80) Account receipt survives changing guilds or characters. Additive to schema 14.
     CREATE TABLE IF NOT EXISTS guild_level_gifts (
       account_key TEXT PRIMARY KEY, claimed_at INTEGER NOT NULL

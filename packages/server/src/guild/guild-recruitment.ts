@@ -36,7 +36,7 @@ export class GuildRecruitment {
     return !!this.db.prepare(`SELECT 1 FROM players WHERE player_id=? AND ${liveSql()}`).get(playerId);
   }
   private guild(guildId: string) {
-    return this.db.prepare("SELECT g.level, COALESCE(r.open,1) AS open FROM guilds g LEFT JOIN guild_recruitment r ON r.guild_id=g.id WHERE g.id=?").get(guildId);
+    return this.db.prepare("SELECT g.level, COALESCE(r.open,1) AS open, COALESCE(w.join_note,'') AS join_note, COALESCE(w.min_level,1) AS min_level FROM guilds g LEFT JOIN guild_recruitment r ON r.guild_id=g.id LEFT JOIN guild_profile w ON w.guild_id=g.id WHERE g.id=?").get(guildId);
   }
   private members(guildId: string): number {
     return Number(this.db.prepare("SELECT COUNT(*) AS n FROM guild_members WHERE guild_id=?").get(guildId)?.n ?? 0);
@@ -49,9 +49,10 @@ export class GuildRecruitment {
     const pages = Math.max(1, Math.ceil(total / GUILD_DIRECTORY_PAGE_SIZE));
     filter.page = Math.min(filter.page, pages);
     const rows = this.db.prepare(`SELECT g.id,g.name,g.description,g.emblem,g.color,g.level,
+      COALESCE((SELECT w.join_note FROM guild_profile w WHERE w.guild_id=g.id),'') AS join_note,COALESCE((SELECT w.min_level FROM guild_profile w WHERE w.guild_id=g.id),1) AS min_level,
       (SELECT COUNT(*) FROM guild_members m WHERE m.guild_id=g.id) AS members ${source}
       ORDER BY g.level DESC,g.name_key,g.id LIMIT ? OFFSET ?`).all(filter.query,filter.query,GUILD_DIRECTORY_PAGE_SIZE,(filter.page-1)*GUILD_DIRECTORY_PAGE_SIZE);
-    return { filter,total,pages,guilds:rows.map(row => ({ id:String(row.id),name:String(row.name),description:String(row.description),emblem:String(row.emblem),color:String(row.color),level:Number(row.level),members:Number(row.members),capacity:guildCapacity(Number(row.level)) })) };
+    return { filter,total,pages,guilds:rows.map(row => ({ id:String(row.id),name:String(row.name),description:String(row.description),emblem:String(row.emblem),color:String(row.color),level:Number(row.level),members:Number(row.members),capacity:guildCapacity(Number(row.level)),joinNote:String(row.join_note),minLevel:Number(row.min_level) })) };
   }
 
   outgoing(playerId: string): GuildApplication[] {
@@ -69,13 +70,14 @@ export class GuildRecruitment {
     const member = this.membership(playerId);
     if (!member) return { pendingCount:0, outgoing:this.outgoing(playerId), ...(watching && { directory:directory() }) };
     const guildId = String(member.guild_id);
-    const open = this.guild(guildId)?.open === 1;
+    const guild = this.guild(guildId), open = guild?.open === 1;
     if (member.role === "member") return { open,pendingCount:0 };
     const incoming = this.incomingFor(guildId);
-    return { open,pendingCount:incoming.length,...(watching && { incoming }) };
+    return { open,pendingCount:incoming.length,joinNote:String(guild?.join_note ?? ""),minLevel:Number(guild?.min_level ?? 1),...(watching && { incoming }) };
   }
 
-  apply(playerId: string, guildId: unknown, message: unknown, now: number): GuildResult {
+  /** level (G11.125): the applicant's, as the room has it; the save may be a few seconds behind. */
+  apply(playerId: string, guildId: unknown, message: unknown, now: number, level?: number): GuildResult {
     if (!validId(guildId)) return fail("bad-input");
     const problem = guildDescriptionProblem(message);
     if (problem) return fail(`text-${problem}`);
@@ -83,6 +85,7 @@ export class GuildRecruitment {
       if (!this.live(playerId) || this.membership(playerId)) return fail("already-member");
       const guild = this.guild(guildId);
       if (!guild || guild.open !== 1) return fail("recruitment-closed");
+      if ((level ?? Number(this.db.prepare("SELECT level FROM players WHERE player_id=?").get(playerId)?.level ?? 1)) < Number(guild.min_level)) return fail("level-low");
       if (this.members(guildId) >= guildCapacity(Number(guild.level))) return fail("full");
       const prior = this.db.prepare("SELECT status FROM guild_applications WHERE guild_id=? AND player_id=?").get(guildId,playerId);
       if (prior?.status === "pending") return fail("already-applied");
