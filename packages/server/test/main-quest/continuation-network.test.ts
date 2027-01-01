@@ -22,7 +22,8 @@ test("G10.73 actual Room/SDK routes: select without rewards, require NPC range t
  assert.deepEqual(await services.save.getInventory(id),before);assert.deepEqual(await services.tutorial.progress(id),growth);
  const me=room.state.players.get(sdk.sessionId);me.x=0;me.y=0;
  assert.equal((await action(side.questId,"accept","far-accept")).reason,"too-far");
- const v=views.at(-1),npc=NPC_BY_ID.get(v.npc.id==="mina"?"guild-clerk":v.npc.id==="kai-return"?"kai":v.npc.id)!;me.x=npc.x;me.y=npc.y;
+ // (G10.97) the quest person stands in the region itself; the guild clerk in town still takes it, as before.
+ const v=views.at(-1);assert.equal(NPC_BY_ID.get(v.npc.id)?.mapId,v.npc.mapId);assert.notEqual(v.npc.mapId,"town-01");const npc=NPC_BY_ID.get("guild-clerk")!;me.x=npc.x;me.y=npc.y;
  assert.equal((await action(side.questId,"accept","near-accept")).ok,true);await until(()=>views.at(-1).status==="active","accepted region");
  const accepted=await services.save.getInventory(id);assert.deepEqual(accepted,before,"accept has no early reward");
  sdk.reconnection.enabled=false;await sdk.leave(true);sdk=undefined;await until(()=>room.state.players.size===0,"left");
