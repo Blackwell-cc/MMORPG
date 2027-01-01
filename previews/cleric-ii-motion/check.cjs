@@ -55,7 +55,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict")
  await p.click('#ref');await p.click('#actual');await p.setViewportSize({width:390,height:744});await shot('small')
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await p.setViewportSize({width:1200,height:800})
- await p.goto(url)
+ await p.goto(url+'?walk')
  await p.waitForFunction(()=>document.querySelector('#idle').getAttribute('aria-pressed')==='true')
  for(const [k,want] of [['a','เดินซ้าย'],['d','เดินขวา'],['ArrowRight','เดินขวา'],['ArrowLeft','เดินซ้าย']]){
   await p.keyboard.down(k)
