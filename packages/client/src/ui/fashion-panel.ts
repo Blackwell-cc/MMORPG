@@ -5,6 +5,7 @@ import { gearOfEquipped } from "../logic/warrior-look.ts";
 import { itemIcon } from "./item-icon.ts";
 import { bindHover, itemTip } from "./item-hover.ts";
 import { v97Art } from "../art/ui/v97-art.ts";
+import { fashionPreviewPlacement, portraitFoot, type PortraitFoot } from "../logic/fashion-preview.ts";
 import "./fashion-panel.css";
 
 interface Actions {
@@ -19,15 +20,18 @@ function node<K extends keyof HTMLElementTagNameMap>(host:HTMLElement,tag:K,cls=
 function button(host:HTMLElement,text:string,fn:()=>void,cls=""):HTMLButtonElement {
   const b=node(host,"button",cls,text);b.type="button";b.onclick=fn;return b;
 }
-const pictures=new Map<string,Promise<string>>();
-function picture(job:AvatarJob,appearance:string,gear:ReturnType<typeof gearOfEquipped>):Promise<string> {
+interface Picture { url:string; foot:PortraitFoot }
+const pictures=new Map<string,Promise<Picture>>();
+function picture(job:AvatarJob,appearance:string,gear:ReturnType<typeof gearOfEquipped>):Promise<Picture> {
   const key=JSON.stringify([job,appearance,gear]);
   let pending=pictures.get(key);
   if(!pending){
     pending=import("./character-painter.ts").then(async ({paintCharacter})=>{
       const canvas=document.createElement("canvas");
       await paintCharacter(canvas,{job,appearance,gear});
-      return canvas.toDataURL("image/webp");
+      const {width,height}=canvas;
+      const pixels=canvas.getContext("2d")!.getImageData(0,0,width,height).data;
+      return {url:canvas.toDataURL("image/webp"),foot:portraitFoot(pixels,width,height)};
     });
     pictures.set(key,pending);
     pending.catch(()=>pictures.delete(key));
@@ -43,6 +47,7 @@ export class FashionPanel {
   private equipped:readonly EquippedLine[]=[];
   private stats?: PlayerStats;
   private last="";
+  private previewResize?:ResizeObserver;
   constructor(host:HTMLElement,private actions:Actions){
     this.root=node(host,"section","v88-fashion-panel");
     this.root.hidden=true;
@@ -54,7 +59,7 @@ export class FashionPanel {
     this.last="";
     this.render();
   }
-  hide():void{this.root.hidden=true;itemTip().hide();}
+  hide():void{this.root.hidden=true;this.previewResize?.disconnect();itemTip().hide();}
   setSettings(settings:FashionSettings):void {
     if(JSON.stringify(settings)===JSON.stringify(this.current))return;
     if(this.open && JSON.stringify(this.draft)===JSON.stringify(settings)) this.actions.notice("บันทึกรูปแบบแล้ว");
@@ -71,6 +76,7 @@ export class FashionPanel {
     const key=JSON.stringify([this.draft,this.equipped.map(e=>[e.slot,e.stackId,e.itemTypeId]),role,appearance,this.stats?.name]);
     if(this.last===key)return;
     this.last=key;
+    this.previewResize?.disconnect();
     this.root.replaceChildren();
     const mobile=node(this.root,"div","vf-mobile");
     button(mobile,"อุปกรณ์",()=>this.actions.close());
@@ -83,9 +89,17 @@ export class FashionPanel {
     const sprite=node(preview,"img","vf-hero");
     if(this.stats?.outfitPortrait?.url)sprite.src=this.stats.outfitPortrait.url;
     sprite.alt="ตัวอย่างแฟชั่น";
+    let foot:PortraitFoot={x:194,y:498,width:388,height:524};
+    const placeHero=()=>{
+      const position=fashionPreviewPlacement(preview.clientWidth,preview.clientHeight,foot);
+      Object.assign(sprite.style,{left:`${position.left}px`,top:`${position.top}px`,width:`${position.width}px`,height:`${position.height}px`});
+    };
+    this.previewResize=new ResizeObserver(placeHero);
+    this.previewResize.observe(preview);
+    placeHero();
     const base=gearOfEquipped(this.equipped);
     const look=fashionGear(base,this.draft,role);
-    picture(job,appearance,look).then(url=>{if(sprite.isConnected)sprite.src=url;}).catch(()=>{if(sprite.isConnected&&this.stats?.outfitPortrait?.url)sprite.src=this.stats.outfitPortrait.url;});
+    picture(job,appearance,look).then(result=>{if(sprite.isConnected){foot=result.foot;sprite.src=result.url;placeHero();}}).catch(()=>{if(sprite.isConnected&&this.stats?.outfitPortrait?.url)sprite.src=this.stats.outfitPortrait.url;});
     const slots=node(preview,"div","vf-slots");
     for(const slot of FASHION_SLOTS){
       const item=this.equipped.find(e=>e.slot===slot);
@@ -112,7 +126,7 @@ export class FashionPanel {
       b.setAttribute("aria-pressed",String(this.draft.preset===tier));
       if(isFashionPresetUnlocked(tier)){
         const img=node(b,"img");img.alt="";
-        picture(job,appearance,fashionGear(base,{enabled:true,preset:tier,hidden:15},role)).then(url=>{if(img.isConnected)img.src=url;}).catch(()=>{});
+        picture(job,appearance,fashionGear(base,{enabled:true,preset:tier,hidden:15},role)).then(result=>{if(img.isConnected)img.src=result.url;}).catch(()=>{});
       } else {
         b.disabled=true;
         b.classList.add("locked");
