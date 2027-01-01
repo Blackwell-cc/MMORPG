@@ -32,4 +32,3 @@ export const ACCESSORY_ART: Readonly<Record<string, { url: string; content: numb
 export function accessoryArt(itemTypeId: string | undefined): { url: string; content: number } | undefined {
   return itemTypeId && Object.hasOwn(ACCESSORY_ART, itemTypeId) ? ACCESSORY_ART[itemTypeId] : undefined;
 }
-
