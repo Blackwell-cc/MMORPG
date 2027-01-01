@@ -1,3 +1,4 @@
+import { CLERIC_ADVANCE_LEVEL } from "@upclass/shared/data/cleric-advance.ts";
 import { firstClassNote } from "../logic/class-path.ts";
 import type { CareerContext } from "./career-dialog.ts";
 import { PortraitCareer, type PortraitJob } from "./portrait-career.ts";
@@ -49,7 +50,13 @@ export class ClericCareer extends PortraitCareer<ClericJob> {
   constructor(host: HTMLElement, context: CareerContext) {
     super(host, context, {
       title: "เส้นทางอาชีพครีลิก", jobs,
-      label: job => job.branch === "cleric" ? firstClassNote(context.growth()?.jobId,"cleric") : labels[job.branch],
+      label: job => {
+        const g=context.growth();
+        if(job.branch==="cleric")return g?.clericPath ? "อาชีพพื้นฐาน" : firstClassNote(g?.jobId,"cleric");
+        if(job.tier!==2)return labels[job.branch];
+        if(g?.clericPath===job.id)return "สายที่เลือกถาวร";
+        return labels[job.branch]+" · Lv. "+CLERIC_ADVANCE_LEVEL+" / Job "+CLERIC_ADVANCE_LEVEL;
+      },
       scenery: job => art + job.backdrop + ".webp",
       portrait: job => art + job.id + ".webp",
     });

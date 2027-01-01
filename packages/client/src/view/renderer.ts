@@ -507,6 +507,7 @@ export interface ShopOutcome {
  * หน้าต่างสเตตัส V88 ใช้ stats statsAdded statPoints · หน้าต่างสกิลใช้ skillRanks skillPoints
  */
 export interface GrowthView {
+  clericPath?: import("@upclass/shared/data/cleric-advance.ts").ClericPath;
   /** (G4.22 ทีม G) อาชีพจาก S2C.growth · หน้าตัวละครใช้ดูผลแต้มก่อนกด + */
   jobId?: string;
   mp: number;

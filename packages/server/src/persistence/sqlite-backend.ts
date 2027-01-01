@@ -33,6 +33,7 @@ import { isAppearance, appearanceFields } from "@upclass/shared/rules/appearance
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import {commitClericPath,savedClericPath,advancementTrial} from "../growth/cleric-advancement.ts";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
 import {
   EQUIP_SLOTS,
@@ -1834,12 +1835,20 @@ class SqliteSaveBackend implements SaveBackend {
 
   // ---------- ระบบเติบโต (ฐานข้อมูลรุ่น 5) ----------
 
+  async advanceCleric(playerId:string,path:unknown):Promise<import("@upclass/shared/data/cleric-advance.ts").ClericChoice>{
+    if(!advancementTrial())return {ok:false,reason:"locked"};
+    this.#assertOpen();
+    return this.#transaction("advanceCleric",()=>commitClericPath(this.#db,playerId,path));
+  }
+
   async loadGrowth(playerId: string): Promise<GrowthLoad> {
     this.#assertOpen();
     assertText(playerId, "playerId");
     const row = this.#q.growthOf.get(playerId);
     if (!row) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-    return { jobId: str(row, "job_id"), jobLevel: int(row, "job_level"), jobExp: int(row, "job_exp"), record: this.#growthRecord(playerId, row) };
+    const jobId=str(row,"job_id");
+    const clericPath=jobId==="cleric" ? savedClericPath(this.#db,playerId) : undefined;
+    return { jobId, ...(clericPath?{clericPath}:{}), jobLevel: int(row, "job_level"), jobExp: int(row, "job_exp"), record: this.#growthRecord(playerId, row) };
   }
 
   /** ลงแต้มสเตตัส: คำขอเดิมที่สำเร็จแล้ว = ผลเดิม · ไม่งั้น decide จากค่าในไฟล์ สำเร็จแล้วเขียนค่าใหม่และจดคำขอในรายการเดียว */

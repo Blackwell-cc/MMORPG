@@ -4,6 +4,7 @@ export const tau = 2 * Math.PI,
   clamp = (x: number) => Math.max(0, Math.min(1, x)),
   out = (t: number) => 1 - (1 - clamp(t)) ** 3;
 export const palette = {
+  dark: ["#410d68", "#962bff", "#ff3e88", "#fff3fc"],
   light: ["#ed6b11", "#ffc027", "#fff69c", "#ffffed"],
   water: ["#075df7", "#14dfff", "#73ffdf", "#f0ffff"],
   earth: ["#bd4212", "#ff8a24", "#ffcf65", "#fff5c7"],

@@ -76,11 +76,13 @@ const cues = new Map<string,Cue>();
 export function cueSpell(e: Extract<LightFx,{kind:"cast"}>) {
   cues.set(e.actor, {action:e.action,skill:keyOf(e.id),release:e.ms});
 }
-export function clearCues() { cues.clear(); }
+const lanterns=new Map<string,Point>();
+export const lantern=(id:string)=>lanterns.get(id);
+export function clearCues() { cues.clear();lanterns.clear(); }
 
 function focusLight(c:Ctx,skill:Id,tip:Point,phase:number,calm:boolean) {
   const tone=byId[skill].element, [,mid,light,hot]=palette[tone];
-  const large=skill==="tide" || skill==="sun" || skill==="temple";
+  const large=skill==="pact" || skill==="bloodmoon" || skill==="harvest" || skill==="cathedral" || skill==="sunrise" || skill==="chime" || skill==="tide" || skill==="sun" || skill==="temple";
   const t=clamp(phase), tail=clamp((1.25-phase)*4);
   if(!tail || t<=0) return;
   c.save();
@@ -119,11 +121,14 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
     const after=elapsed-spell.release;
     ms=after<=0 ? rig.launch*elapsed/spell.release
       : rig.launch+(rig.period-rig.launch)*clamp(after/recoveryMs(spell.skill));
-    if(spell.skill!=="lance") aim=0;
+    if(spell.skill!=="lance" && spell.skill!=="wings") aim=0;
   }
   if (art.advanced) {
     const focus=spell ? (c:Ctx, point:Point)=>focusLight(c,spell.skill,point,ms/rig.launch,calm) : undefined;
-    return art.advanced.paint(c,p,b,now,ms,moving,side,aim,calm,focus);
+    const socket=art.advanced.paint(c,p,b,now,ms,moving,side,aim,calm,focus,spell?.skill);
+    if(socket)lanterns.set(p.id,socket);
+    else lanterns.delete(p.id);
+    return;
   }
   const kit=kitFor(p.rigBits);
   const dressed=dress(p.rigBits,p.look.head);
