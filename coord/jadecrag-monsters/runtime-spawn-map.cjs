@@ -1,0 +1,22 @@
+const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp');
+const root=path.resolve(__dirname,'../..');
+(async()=>{
+ const {jadecragPopulation}=await import('../../packages/shared/src/data/jadecrag-population.ts');
+ const {JADECRAG_BASE}=await import('../../packages/shared/src/data/jadecrag-valley.generated.ts');
+ const {JADECRAG_SPECIES}=await import('../../packages/shared/src/data/jadecrag-monsters.ts');
+ const map=path.join(root,'previews/jadecrag-valley/overview.jpg');
+ const {width:w,height:h}=await sharp(map).metadata(),sx=w/JADECRAG_BASE.width,sy=h/JADECRAG_BASE.height;
+ const colors=['#ffcf71','#f39363','#e6a3fc','#53e4ee','#a9f57e','#d581ca'];
+ const plans=jadecragPopulation();
+ const pins=plans.map(p=>{const i=JADECRAG_SPECIES.findIndex(s=>s.key===p.def.codexKey);
+  return '<circle cx="'+(p.home.x*sx).toFixed(1)+'" cy="'+(p.home.y*sy).toFixed(1)+'" r="5" fill="'+colors[i]+'" stroke="#18241e" stroke-width="1.6"/>';
+ }).join('');
+ const legend=JADECRAG_SPECIES.map((s,i)=>'<circle cx="'+(35+i*260)+'" cy="28" r="7" fill="'+colors[i]+'"/><text x="'+(49+i*260)+'" y="34" fill="#f7f2df" font-family="Tahoma" font-weight="bold" font-size="14">'+s.name+' · 36</text>').join('');
+ const overlay='<svg width="'+w+'" height="'+h+'" xmlns="http://www.w3.org/2000/svg">'+pins+
+ '<circle cx="'+JADECRAG_BASE.spawn.x*sx+'" cy="'+JADECRAG_BASE.spawn.y*sy+'" r="'+480*sx+'" fill="none" stroke="#f8f8f8" stroke-width="2" stroke-dasharray="7 6"/>'+
+ '<rect x="16" y="9" width="'+(w-32)+'" height="38" rx="8" fill="#15221f" fill-opacity=".91"/>'+legend+'</svg>';
+ await sharp(map).composite([{input:Buffer.from(overlay)}]).jpeg({quality:92}).toFile(path.join(__dirname,'runtime-spawn-map.jpg'));
+ const report={map:JADECRAG_BASE.id,count:plans.length,bySpecies:Object.fromEntries(JADECRAG_SPECIES.map(s=>[s.key,plans.filter(p=>p.def.codexKey===s.key).length])),positions:plans.map(p=>({id:p.id,level:p.def.level,home:p.home})),scope:'native roster plan on actual map layout; not yet registered in FieldRoom'};
+ fs.writeFileSync(path.join(__dirname,'runtime-spawn-checks.json'),JSON.stringify(report,null,2)+'\n');
+ console.log(report.count+' planned spawn points');
+})().catch(e=>{console.error(e);process.exitCode=1});
