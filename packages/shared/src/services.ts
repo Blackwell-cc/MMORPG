@@ -91,6 +91,7 @@ export interface DropRecord {
 
 /** การบันทึกถาวร ต้องอยู่รอดเมื่อปิดเปิดเซิร์ฟเวอร์ใหม่ (เกณฑ์ข้อ 7) */
 export interface SaveStore {
+  capacity?(playerId: string): import("./data/capacity.ts").CapacityView;
   /** เข้าเกม: หาตัวละครจาก playerKey ถ้าไม่มีให้สร้างใหม่ที่เลเวล 1 */
   loadOrCreatePlayer(playerKey: string, name: string): Promise<PlayerProgress>;
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ชื่อตอนนี้ และตัวละครเลือกชื่อเองแล้วหรือยัง (ยัง = ห้องส่ง S2C.nameRequired) · ไม่มี = ไม่มีหน้าตั้งชื่อ (ตัวจำลองในเทสต์เก่า) */

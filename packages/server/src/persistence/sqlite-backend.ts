@@ -5,7 +5,7 @@ import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import {rollForestQuality as rollExchange} from "@upclass/shared/data/meadow-quality.ts";
 import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
-import { MailboxLedger, MailBagFull } from "./mailbox-ledger.ts";
+import { MailboxLedger, MailBagFull, insertMail } from "./mailbox-ledger.ts";
 import { MarketLedger } from "./market-ledger.ts";
 import { BOOST_KINDS, boostId, boostOf } from "@upclass/shared/boosts.ts";
 import { BagLedger } from "../bag/bag-ledger.ts";
@@ -80,7 +80,7 @@ export const CLASS_SKILLS_REWARD = "class-skills:from-zero:v1";
 /** (G7.120) ชิ้นของชุดอาชีพ: ช่อง ชนิด และแถวที่สวมช่องนั้นอยู่ · bag = ช่องกระเป๋าที่ต้องว่าง (ของเดิมที่ถอด) */
 type ClassKitPlan = { pieces: { slot: EquipSlot; id: string; worn: Row | undefined }[]; hat: string | undefined; bag: number };
 import { CLASS_ARMS, CLASS_KIT_HATS, CLASS_KITS, ITEM, ITEM_TYPES, STARTER_ARMS, STARTER_POTIONS, STARTER_SCROLLS, isCharacterBound, isStatResetCard } from "@upclass/shared/data/items.ts";
-import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
+import { BAG_MAX_STACKS, CAPACITY_STEP, CAPACITY_HARD_MAX } from "@upclass/shared/data/bag-cap.ts";
 import { FREE_RANKS_BEFORE_G592, SKILL_BY_ID, STAT_IDS } from "@upclass/shared/data/growth.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
@@ -90,7 +90,8 @@ import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/grow
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { applyJobExpGain, effectiveStats } from "@upclass/shared/rules/growth.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
-import { ACCOUNT_STORAGE_FEE, ACCOUNT_STORAGE_LEVEL, ACCOUNT_STORAGE_SLOTS, type AccountStorageAction } from "@upclass/shared/data/storage.ts";
+import { isExpansionItem, STORAGE_INTRO_LEVEL, STORAGE_INTRO_ID, type CapacityView } from "@upclass/shared/data/capacity.ts";
+import { STORAGE_SLOTS, ACCOUNT_STORAGE_FEE, ACCOUNT_STORAGE_LEVEL, ACCOUNT_STORAGE_SLOTS, type AccountStorageAction } from "@upclass/shared/data/storage.ts";
 import type { AccountStorageSnapshot } from "@upclass/shared";
 import { decideName, decideRemake, nameLooksTaken } from "./name-choice.ts";
 import { REMAKE_CARD, REMAKE_CARD_CREATED_BEFORE } from "@upclass/shared/data/remake-card.ts";
@@ -236,22 +237,24 @@ class SqliteSaveBackend implements SaveBackend {
         return row?JSON.parse(String(row.value)):undefined;
       };
       this.oak={
-        read:(guardian,queen,boar,dewdrop)=>{
+        read:(guardian,queen,boar,dewdrop,hornet)=>{
           const row=calendarRow();
           if(!row) return undefined;
-          const {hollowwood,stairs,watchtower,lotus,...meadow}=row;
-            if(dewdrop)return lotus;
+          const {hollowwood,stairs,watchtower,lotus,glasswing,...meadow}=row;
+          if(hornet)return glasswing;
+          if(dewdrop)return lotus;
           if(boar)return watchtower;
           if(queen)return stairs;
           return guardian?hollowwood:meadow;
         },
-        write:(value,guardian,queen,boar,dewdrop)=>{
+        write:(value,guardian,queen,boar,dewdrop,hornet)=>{
           const old=calendarRow()??{next:0,rolls:0};
-          const both=dewdrop ? {...old,lotus:value}
-              : boar ? {...old,watchtower:value}
+          const both=hornet ? {...old,glasswing:value}
+            : dewdrop ? {...old,lotus:value}
+            : boar ? {...old,watchtower:value}
             : queen ? {...old,stairs:value}
             : guardian ? {...old,hollowwood:value}
-            : {...value,hollowwood:old.hollowwood,stairs:old.stairs,watchtower:old.watchtower,lotus:old.lotus};
+            : {...value,hollowwood:old.hollowwood,stairs:old.stairs,watchtower:old.watchtower,lotus:old.lotus,glasswing:old.glasswing};
           db.prepare("INSERT OR REPLACE INTO oakheart_world VALUES(1,?)").run(JSON.stringify(both));
         },
         account:id=>{
@@ -316,7 +319,7 @@ class SqliteSaveBackend implements SaveBackend {
       }
       if (coins) this.#addCoins(id, coins);
     });
-    this.bag = new BagLedger(db, fn => this.#transaction("discard", fn), fn => this.#withoutDiskWait(() => this.#transaction("bagLayout", fn)));
+    this.bag = new BagLedger(db, fn => this.#transaction("discard", fn), fn => this.#withoutDiskWait(() => this.#transaction("bagLayout", fn)), Date.now, id=>this.capacity(id).bagSlots);
     this.market = new MarketLedger(db, fn => this.#transaction("market", fn), {
       accountOf: id => this.oak.account(id),
       avatarOf: id => playerCardsSql(this.#friends, [id])[0]?.avatar,
@@ -337,7 +340,7 @@ class SqliteSaveBackend implements SaveBackend {
         const rules = (options.giftRules ?? boostRules())(item.itemTypeId);
         if (checkWeight && this.#tooHeavy(id, [item], rules)) return false;
         if (item.sourceStackId) {
-          if (item.qty !== 1 || int(this.#q.countStacks.get(id)!, "n") >= rules.maxBagStacks) return false;
+          if (item.qty !== 1 || int(this.#q.countStacks.get(id)!, "n") >= this.#bagSlots(id, rules.maxBagStacks)) return false;
           this.#q.restoreStack.run(item.sourceStackId, id, item.itemTypeId, item.createdAt ?? Date.now(), 0, item.quality ? JSON.stringify(item.quality) : null);
           if (item.forgeLevel) this.#setForgeLevel(item.sourceStackId, item.forgeLevel);
           return true;
@@ -421,7 +424,7 @@ class SqliteSaveBackend implements SaveBackend {
           const right = this.#q.equippedAt.get(playerId,"right-hand");
           if (!right) {
             this.#db.prepare("UPDATE equipped_items SET slot='right-hand' WHERE player_id=? AND slot='left-hand'").run(playerId);
-          } else if (int(this.#q.countStacks.get(playerId)!, "n") < BAG_MAX_STACKS) {
+          } else if (int(this.#q.countStacks.get(playerId)!, "n") < this.#bagSlots(playerId)) {
             this.#unequipRow(playerId, "left-hand", left);
           }
           // If full with a conflict leave both removable and retry on next login.
@@ -475,7 +478,7 @@ class SqliteSaveBackend implements SaveBackend {
     const plan=STARTER_ARMS.map(([slot,id])=>
       ({slot,id,wear:!this.#q.equippedAt.get(playerId,slot)&&allowsEquipment(equipmentOf(id)!,role)}));
     const toBag=plan.filter(p=>!p.wear).length;
-    if(int(this.#q.countStacks.get(playerId)!,"n")+toBag>BAG_MAX_STACKS)return;
+    if(int(this.#q.countStacks.get(playerId)!,"n")+toBag>this.#bagSlots(playerId))return;
     if(!Number(this.#q.insertReward.run(playerId,STARTER_ARMS_REWARD,0,now).changes))return;
     for(const p of plan){
       const stackId=randomUUID();
@@ -495,7 +498,7 @@ class SqliteSaveBackend implements SaveBackend {
     const plan=gift.map(([id,qty])=>
       ({id,qty,rules:{maxBagStacks:BAG_MAX_STACKS,maxStackQty:ITEM_TYPES[id]!.maxStack,stackable:true}}));
     const slots=plan.filter(p=>!this.#q.mergeTarget.get(playerId,p.id,p.rules.maxStackQty-p.qty)).length;
-    if(int(this.#q.countStacks.get(playerId)!,"n")+slots>BAG_MAX_STACKS)return;
+    if(int(this.#q.countStacks.get(playerId)!,"n")+slots>this.#bagSlots(playerId))return;
     if(!Number(this.#q.insertReward.run(playerId,receipt,0,now).changes))return;
     for(const p of plan)if(!this.#addToBag(playerId,p.id,p.qty,p.rules))throw new Error("Starter gift does not fit: "+receipt);
   }
@@ -509,7 +512,7 @@ class SqliteSaveBackend implements SaveBackend {
 
   /** (G1.41 เจ้าของสั่ง 30 ธ.ค. 2026) การ์ด 1 ใบต่อตัวละคร ครั้งเดียว · กระเป๋าเต็ม = ไม่จดใบรับ ลองใหม่ตอนเข้าแมพครั้งหน้า */
   #giftRenameCard(playerId:string,now:number):void{
-    if(!this.#renameCardDue(playerId)||int(this.#q.countStacks.get(playerId)!,"n")>=BAG_MAX_STACKS)return;
+    if(!this.#renameCardDue(playerId)||int(this.#q.countStacks.get(playerId)!,"n")>=this.#bagSlots(playerId))return;
     this.#q.insertReward.run(playerId,REMAKE_CARD.receipt,0,now);
     this.#q.insertStack.run(randomUUID(),playerId,REMAKE_CARD.itemTypeId,1,now,null);
   }
@@ -522,7 +525,7 @@ class SqliteSaveBackend implements SaveBackend {
     if(!id)return;
     const held=this.#q.equippedAt.get(playerId,"right-hand");
     if(held&&allowsEquipment(equipmentOf(str(held,"item_type_id"))!,noviceClassOf(jobId)))return;
-    if(held&&int(this.#q.countStacks.get(playerId)!,"n")>=BAG_MAX_STACKS)return;
+    if(held&&int(this.#q.countStacks.get(playerId)!,"n")>=this.#bagSlots(playerId))return;
     if(!Number(this.#q.insertReward.run(playerId,CLASS_ARM_REWARD,0,now).changes))return;
     if(held)this.#q.insertStack.run(randomUUID(),playerId,id,1,now,null);
     else this.#q.insertEquipped.run(playerId,"right-hand",randomUUID(),id,0,now,now,null);
@@ -579,7 +582,7 @@ class SqliteSaveBackend implements SaveBackend {
     const armed=!!this.#db.prepare("SELECT 1 FROM applied_rewards WHERE player_id=? AND reward_id=?").get(playerId,CLASS_ARM_REWARD);
     const items=plan.pieces.filter(p=>!(armed&&p.id===CLASS_ARMS[jobId])&&!(p.worn&&str(p.worn,"item_type_id")===p.id)).map(p=>p.id);
     if(plan.hat)items.push(plan.hat);
-    if(int(this.#q.countStacks.get(playerId)!,"n")+items.length>BAG_MAX_STACKS)return;
+    if(int(this.#q.countStacks.get(playerId)!,"n")+items.length>this.#bagSlots(playerId))return;
     if(!Number(this.#q.insertReward.run(playerId,CLASS_KIT_REWARD,0,now).changes))return;
     this.#q.insertReward.run(playerId,CLASS_ARM_REWARD,0,now);
     for(const id of items)this.#q.insertStack.run(randomUUID(),playerId,id,1,now,null);
@@ -946,7 +949,7 @@ class SqliteSaveBackend implements SaveBackend {
             const bag = rules(itemTypeId);
             if (stackId) {
               const row = gear.get(stackId)!;
-              if (int(this.#q.countStacks.get(recipient)!, "n") >= bag.maxBagStacks) throw new Abort(false);
+              if (int(this.#q.countStacks.get(recipient)!, "n") >= this.#bagSlots(recipient, bag.maxBagStacks)) throw new Abort(false);
               // As with unequipping, preserve identity, creation date, quality and forge_levels.
               this.#q.restoreStack.run(stackId, recipient, itemTypeId, int(row, "created_at"), 0, savedQuality(row));
               continue;
@@ -1478,11 +1481,18 @@ class SqliteSaveBackend implements SaveBackend {
       const prior = this.#q.useById.get(playerId, requestId);
       if (prior) return toUse(prior);
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-      const stack = this.#q.useTarget.get(playerId, itemTypeId);
+      const expansion = isExpansionItem(itemTypeId);
+      const capacity = expansion ? this.capacity(playerId) : undefined;
+      if (capacity && (itemTypeId === ITEM.bagExpansion ? capacity.bagSlots : capacity.storageSlots) + CAPACITY_STEP > CAPACITY_HARD_MAX) return "none-left";
+      const stack = expansion ? this.#db.prepare("SELECT stack_id,qty FROM item_stacks WHERE player_id=? AND item_type_id=? AND locked=0 ORDER BY qty,rowid LIMIT 1").get(playerId,itemTypeId) : this.#q.useTarget.get(playerId, itemTypeId);
       if (!stack) return "none-left";
       const stackId = str(stack, "stack_id");
       if (int(stack, "qty") === 1) this.#q.deleteStack.run(stackId);
       else this.#q.takeQty.run(1, stackId);
+      if (expansion) {
+        const col = itemTypeId === ITEM.bagExpansion ? "bag_extra" : "storage_extra";
+        this.#db.prepare(`INSERT INTO player_capacity(player_id,${col}) VALUES(?,?) ON CONFLICT(player_id) DO UPDATE SET ${col}=${col}+excluded.${col}`).run(playerId,CAPACITY_STEP);
+      }
       this.#q.insertUse.run(playerId, requestId, itemTypeId, stackId, healed, hpAfter, readyAt, Date.now());
       return { requestId, itemTypeId, healed, hpAfter, readyAt };
     });
@@ -1557,7 +1567,7 @@ class SqliteSaveBackend implements SaveBackend {
         let swappedOut: EquipRecord["swappedOut"];
         if (old) {
           // ชิ้นใหม่ออกจากกระเป๋าแล้วก่อนนับ · กระเป๋าเกินเพดานอยู่ก่อน = ไม่มีที่ โยน Abort แล้วรายการย้อนกลับทั้งหมด
-          if (int(this.#q.countStacks.get(playerId)!, "n") >= maxBagStacks) throw new Abort<EquipFail>({ reason: "bag-full" });
+          if (int(this.#q.countStacks.get(playerId)!, "n") >= this.#bagSlots(playerId, maxBagStacks)) throw new Abort<EquipFail>({ reason: "bag-full" });
           swappedOut = { stackId: str(old, "stack_id"), itemTypeId: str(old, "item_type_id") };
           this.#unequipRow(playerId, slot, old);
         }
@@ -1585,7 +1595,7 @@ class SqliteSaveBackend implements SaveBackend {
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const old = this.#q.equippedAt.get(playerId, slot);
       if (!old) return { reason: "slot-empty" };
-      if (int(this.#q.countStacks.get(playerId)!, "n") >= maxBagStacks) return { reason: "bag-full" };
+      if (int(this.#q.countStacks.get(playerId)!, "n") >= this.#bagSlots(playerId, maxBagStacks)) return { reason: "bag-full" };
       const item = { stackId: str(old, "stack_id"), itemTypeId: str(old, "item_type_id") };
       this.#unequipRow(playerId, slot, old);
       const record: EquipRecord = { requestId, kind: "unequip", slot, item };
@@ -1604,6 +1614,28 @@ class SqliteSaveBackend implements SaveBackend {
 
   // ---------- คลัง N10: ฝากและถอน (ฐานข้อมูลรุ่น 9) ----------
   // ย้ายของในรายการเดียว: หักจากที่หนึ่งแล้วเพิ่มอีกที่ พังตรงไหนก็ย้อนทั้งหมด (ไม่มีของซ้ำ ไม่มีของหาย)
+
+  capacity(playerId: string): CapacityView {
+    const row = this.#db.prepare("SELECT * FROM player_capacity WHERE player_id=?").get(playerId);
+    return { bagSlots: BAG_MAX_STACKS + Number(row?.bag_extra ?? 0), storageSlots: STORAGE_SLOTS + Number(row?.storage_extra ?? 0), storageIntro: row?.storage_intro === 1 };
+  }
+
+  #bagSlots(playerId: string, requested = BAG_MAX_STACKS): number {
+    const actual = this.capacity(playerId).bagSlots;
+    // Town-scroll rollback must restore a consumed item even if the old bag is over capacity.
+    if(requested===Number.MAX_SAFE_INTEGER)return requested;
+    return requested === BAG_MAX_STACKS ? actual : Math.min(actual, requested);
+  }
+
+  async introduceStorage(playerId: string): Promise<boolean> {
+    return this.#transaction("introduceStorage", () => {
+      const player = this.#db.prepare("SELECT level,job_id FROM players WHERE player_id=?").get(playerId);
+      if (!player || Number(player.level) < STORAGE_INTRO_LEVEL || noviceClassOf(String(player.job_id)) === "novice" || this.capacity(playerId).storageIntro) return false;
+      this.#db.prepare("INSERT INTO player_capacity(player_id,storage_intro) VALUES(?,1) ON CONFLICT(player_id) DO UPDATE SET storage_intro=1").run(playerId);
+      insertMail(this.#db, {playerId, deliveryId: STORAGE_INTRO_ID, kind: "admin", title: "รู้จักคลังของเรน", body: "ยินดีต้อนรับสู่คลัง! รับใบขยายคลัง 1 ใบ ใช้เพิ่มพื้นที่คลังส่วนตัวถาวร 5 ช่อง", items: [{itemTypeId: ITEM.storageExpansion, qty:1}], coins:0});
+      return true;
+    });
+  }
 
   /** A shared vault is keyed by a verified login account, never a client-provided ID. */
   #accountStorageContext(playerId: string) {
@@ -1683,6 +1715,7 @@ class SqliteSaveBackend implements SaveBackend {
       if(account && account.level<ACCOUNT_STORAGE_LEVEL)return {reason:"account-level"};
       if(account && !account.unlocked)return {reason:"account-locked"};
       if(account && input.expectedRevision!==account.revision)return {reason:"account-stale"};
+      if (!shared && this.#accountStorageContext(playerId) && !this.capacity(playerId).storageIntro) return {reason:"personal-locked"};
       const owner=account?.id ?? playerId;
       const store=this.#storageQueries(shared);
       // หาเฉพาะในกระเป๋าของผู้เล่นนี้: ของคนอื่น ของที่สวมอยู่ กระเป๋าเงิน = not-found
@@ -1695,7 +1728,7 @@ class SqliteSaveBackend implements SaveBackend {
       if (isCharacterBound(itemTypeId)) return { reason: "bound" };
       if(shared && boostOf(itemTypeId)?.bound)return {reason:"bound"};
       if(shared && !tradable(itemTypeId))return {reason:"account-item"};
-      const plan = planDeposit(store.all.all(owner).map(toStored), itemTypeId, qty, stackCap(itemTypeId), shared?ACCOUNT_STORAGE_SLOTS:maxSlots);
+      const plan = planDeposit(store.all.all(owner).map(toStored), itemTypeId, qty, stackCap(itemTypeId), shared?ACCOUNT_STORAGE_SLOTS:maxSlots + this.capacity(playerId).storageSlots - STORAGE_SLOTS);
       if (!plan) return { reason: "storage-full" };
       const level = this.#forgeLevel(stackId);
       const now = Date.now();
@@ -1798,7 +1831,7 @@ class SqliteSaveBackend implements SaveBackend {
       const kit=this.#classKitPlan(input.playerId,input.jobId);
       const stow=kit?[]:this.#starterArmsToStow(input.playerId,input.jobId);
       const bagNeed=kit?kit.bag:stow.length;
-      const bagFree=Math.max(0,BAG_MAX_STACKS-int(this.#q.countStacks.get(input.playerId)!,"n"));
+      const bagFree=Math.max(0,this.#bagSlots(input.playerId)-int(this.#q.countStacks.get(input.playerId)!,"n"));
       if(bagNeed>bagFree)return{ok:false,reason:"bag-full",bagNeed,bagFree,growth:before};
       const changed=this.#db.prepare("UPDATE players SET job_id=?,job_level=1,job_exp=0,updated_at=? WHERE player_id=? AND level>=? AND job_id IN ('hunter-trainee','novice')")
         .run(input.jobId,Date.now(),input.playerId,NOVICE.changeLevel);
@@ -2215,7 +2248,7 @@ class SqliteSaveBackend implements SaveBackend {
       }
     }
     const count = int(this.#q.countStacks.get(playerId)!, "n");
-    if (count >= rules.maxBagStacks) return undefined;
+    if (count >= this.#bagSlots(playerId, rules.maxBagStacks)) return undefined;
     const stackId = randomUUID();
     this.#q.insertStack.run(stackId, playerId, itemTypeId, qty, Date.now(), quality);
     return { stackId, itemTypeId, qty, ...qualityOf({quality_json:quality}) };

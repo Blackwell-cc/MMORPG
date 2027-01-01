@@ -1,3 +1,4 @@
+import {CLASS_POWER_ID} from "@upclass/shared/data/class-power-quest.ts";
 import { storyNext, storyOffer, type TalkAction } from "../logic/quest-offer.ts";
 import { GO_ON, QUEST_WAIT_MS } from "../logic/quest-key.ts";
 import type { NextGoal } from "../logic/next-goal.ts";
@@ -23,6 +24,8 @@ export interface MainQuestHost {
  /** (G16.43) เสียงของตัวเรา: questAccept ตอนรับเควสสำเร็จ · deny ตอนยืนยันไม่ได้ */
  sound?(kind:string):void;
  notice(text:string):void;
+ /** (G10.90) แจ้ง "เควสใหม่" ได้ไหม: ครั้งเดียวต่อตัวละครต่อเควส */
+ firstNews?(questId:string):boolean;
  /** (G10.62) เป้าถัดไปหลังเควสหลักตอนสุดท้าย (ล่าถึง Lv 10 · เลือกอาชีพ · แมพที่เหมาะ) · ไม่ส่งมา = คงคำว่า สำเร็จแล้ว */
  nextGoal?():NextGoal|undefined;
  /** (G10.62) เปิดหน้าตัวละคร (ปุ่มเลือกอาชีพอยู่ในหน้านั้น) */
@@ -48,17 +51,25 @@ export class MainQuestControl {
  private goOn=false;
  private passed?:MainQuestAction["action"];
  private forgeNotified=false;
+ private powerNotified=false;
  /** (G10.87) กำลังสำรวจ: until มาเมื่อเซิร์ฟเวอร์เริ่มจับเวลา */
  private survey?:{requestId:string;until?:number};
  private surveyed=false;
  constructor(private host:MainQuestHost){}
  receive(view:MainQuestView):void {
-  if(!this.forgeNotified&&view.routes?.some(r=>r.questId==="smith-first-forge"&&r.status==="available")){
+  const finishedDummy=this.view?.questId===CLASS_POWER_ID&&this.view.objective?.key==="dummy"&&view.questId===CLASS_POWER_ID&&view.objective?.key==="hunt";
+  if(!this.powerNotified&&view.routes?.some(r=>r.questId===CLASS_POWER_ID&&r.status==="available")&&(this.host.firstNews?.(CLASS_POWER_ID)??true)){
+   this.powerNotified=true;this.host.notice("เควสใหม่: พลังแห่งอาชีพ · เปิดสมุดภารกิจเพื่อเลือกติดตาม");
+  }
+  if(!this.forgeNotified&&view.routes?.some(r=>r.questId==="smith-first-forge"&&r.status==="available")&&(this.host.firstNews?.("smith-first-forge")??true)){
    this.forgeNotified=true;this.host.notice("เควสใหม่: ตีบวกครั้งแรกกับบรอน · เปิดสมุดภารกิจเพื่อเลือกติดตาม");
   }
   const p=this.pending;
   if(p&&((p.action==="track"&&view.lane===this.pendingLane)||view.questId!==p.questId||(p.action==="accept"&&view.status!=="available")||(p.action==="submit"&&view.status==="complete")||(p.action==="interact"&&(view.objective?.key!==this.pendingObjective||view.status==="ready"))))this.pending=undefined;
   this.view=view;this.stale=false;
+  if(finishedDummy){
+   this.host.talk(MAIN_QUEST_NEXT_PAGE,view.title,view.dialogue.map(l=>l.speaker+" — "+l.text),this.onward());
+  }
   if(!this.pending)delete this.survey;
   // (G10.87) สำรวจเสร็จกลางแมพ: บอกขั้นต่อไปเป็นข้อความ กด E หรือปุ่มนำทางไปต่อได้เลย
   if(this.goOn&&this.surveyed){this.goOn=this.surveyed=false;const t="สำรวจเสร็จแล้ว · ต่อไป: "+storyNext(view);if(this.host.good)this.host.good(t);else this.host.notice(t);return;}
@@ -68,7 +79,7 @@ export class MainQuestControl {
  private showNext():void {
   const v=this.view,go=this.onward(),passed=this.passed&&PASSED[this.passed];
   if(!v||!go||!passed||v.status==="complete")return;
-  this.host.talk(MAIN_QUEST_NEXT_PAGE,v.title,[passed+" · ต่อไป: "+storyNext(v)],go);
+  this.host.talk(MAIN_QUEST_NEXT_PAGE,v.title,v.questId===CLASS_POWER_ID&&v.dialogue.length?v.dialogue.map(l=>l.speaker+" — "+l.text):[passed+" · ต่อไป: "+storyNext(v)],go);
  }
  result(result:MainQuestResult):void {
   if(result.requestId!==this.pending?.requestId)return;
@@ -89,7 +100,7 @@ export class MainQuestControl {
   // (G16.49) ส่งเควสสำเร็จ = q1 (หน้าคำขอบคุณที่เปิดตามมาไม่เล่นเสียงพลิกหน้าซ้อน)
   if(result.ok&&action.action==="submit")this.host.sound?.("quest");
   if(!result.ok)this.host.sound?.("deny");
-  if(!result.ok)this.host.notice(result.reason==="too-far"?"เข้าไปใกล้จุดหมายอีกนิดนะ":"ยังยืนยันไม่ได้ ลองตรวจภารกิจแล้วกดอีกครั้ง");
+  if(!result.ok)this.host.notice(result.reason==="learn-skill-first"?"เรียนสกิลโจมตีประจำอาชีพก่อน แล้วกลับมาให้ครูตรวจ":result.reason==="too-far"?"เข้าไปใกล้จุดหมายอีกนิดนะ":"ยังยืนยันไม่ได้ ลองตรวจภารกิจแล้วกดอีกครั้ง");
  }
  track(questId:string):void {
   const route=this.view?.routes?.find(r=>r.questId===questId);
@@ -132,7 +143,7 @@ export class MainQuestControl {
  /** (G10.70) ยืนอยู่ตรงจุดของขั้นถัดไปแล้ว และขั้นนั้นกดได้ (รับ ส่ง คุย ตรวจ · ไม่ใช่ขั้นล่ามอน) */
  get ready():boolean {
   const v=this.view;
-  return !!v&&!this.waiting&&this.near&&(v.canAccept||v.canSubmit||(v.status==="active"&&!!v.objective&&v.objective.key!=="hunt"));
+  return !!v&&!this.waiting&&this.near&&(v.canAccept||v.canSubmit||(v.status==="active"&&!!v.objective&&v.objective.key!=="hunt"&&v.objective.key!=="dummy"));
  }
  /** (G10.70) ปุ่ม E ของหน้าคุยที่ข้อความหมดแล้ว แต่เควสยังทำต่อได้ตรงนี้ */
  follow():TalkAction|undefined {
@@ -186,6 +197,7 @@ export class MainQuestControl {
   if(v.questId==="smith-first-forge"&&v.status==="active"&&v.objective?.key==="forge-first"&&!v.forgePreparation?.reviewExisting){
    this.host.openShop?.("smith");return;
   }
+  if(v.questId===CLASS_POWER_ID&&v.objective?.key==="dummy"&&!v.canSubmit){this.host.notice("ใช้สกิลโจมตีให้โดนหุ่นฝึกได้เลย");return;}
   const action=v.canAccept?"accept":v.canSubmit?"submit":v.objective?.key!=="hunt"?"interact":undefined;
   // (G10.87) จุดสำรวจ: กดครั้งเดียวเริ่มเลย ไม่เปิดหน้าคุย
   if(action==="interact"&&surveyOf(v)){

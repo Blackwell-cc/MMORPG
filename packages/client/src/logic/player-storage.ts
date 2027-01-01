@@ -35,6 +35,7 @@ export const DEVICE_KEYS: Readonly<Record<string, string>> = {
   "upclass.camera.decodeScale": "ขนาดภาพที่ถอดของจอนี้",
   "upclass.touch.fold": "การพับแถบเล็กบนมือถือ",
   "upclass.partyHudCollapsed": "การพับกรอบปาร์ตี้",
+  "upclass.questNews.": "เควสใหม่ที่แจ้งแล้ว แยกตามตัวละคร (G10.90)",
   "upclass.bagNew.": "ของในกระเป๋าที่เห็นแล้ว แยกตามตัวละคร (G7.178)",
   "upclass.playerKey": "รหัสเครื่อง",
   "upclass.invite": "รหัสเชิญ",

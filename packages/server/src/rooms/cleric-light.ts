@@ -663,7 +663,7 @@ return class ClericField extends Base {
     this["hitMonster"](
       rt,
       m,
-      { ...h, at: this.now, targetId: m.id, baseDamage: Math.round((CLERIC_STATS.spellPower * pct) / 100) },
+      { ...h, sourceSkillId: s.id, at: this.now, targetId: m.id, baseDamage: Math.round((CLERIC_STATS.spellPower * pct) / 100) },
       factor,
     );
     if (before <= m.state.hp + m.state.shield) return false;

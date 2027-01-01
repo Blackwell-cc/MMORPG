@@ -1,5 +1,6 @@
 // (G12.20 แชมป์) เป้าล่าของเควสหลักที่กำลังตาม ให้ AUTO เลือกชนิดนั้นก่อน
 // อ่านจากข้อมูลเควสที่ไคลเอนต์มีอยู่แล้ว · เซิร์ฟเวอร์ยังเป็นผู้นับ ตัวนี้แค่บอกว่าควรตีตัวไหนก่อน
+import {CLASS_POWER_ID,CLASS_POWER_TARGET} from "@upclass/shared/data/class-power-quest.ts";
 import { MAIN_QUEST_DATA, type MainQuestView } from "@upclass/shared/data/main-quests.ts";
 import type { TutorialEvent } from "../net/tutorial-protocol.ts";
 
@@ -15,6 +16,7 @@ type KillTarget = { mapId?: string; typeId?: string; typeIds?: readonly string[]
 export function questHunt(view: MainQuestView | undefined, mapId: string | undefined): QuestHunt | undefined {
   const o = view?.objective;
   if (!view || view.status !== "active" || !o || o.progress >= o.goal) return undefined;
+  if(view.questId===CLASS_POWER_ID&&o.key==="hunt"&&mapId===CLASS_POWER_TARGET.mapId)return {typeId:CLASS_POWER_TARGET.typeId,minLevel:CLASS_POWER_TARGET.minLevel,maxLevel:CLASS_POWER_TARGET.maxLevel,questId:CLASS_POWER_ID};
   const quest = MAIN_QUEST_DATA.find(q => q.id === view.questId);
   const step = quest?.objectives.find(s => s.key === o.key);
   if (!step || step.kind !== "kill" || typeof step.target !== "object" || !step.target) return undefined;

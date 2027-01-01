@@ -4,6 +4,7 @@ import {
 } from "@upclass/shared/data/main-quests.ts";
 import {QUEST_CATALOGUE as MAIN_QUEST_DATA,QUEST_CUES as MAIN_QUEST_CUES} from "@upclass/shared/data/quest-catalogue.ts";
 import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
+import { CLASS_POWER_ID, CLASS_POWER_POINTS, CLASS_POWER_HUNT_POINT, classPowerDialogue, classPowerEligible, classPowerLearned, classPowerCombatSkill } from "@upclass/shared/data/class-power-quest.ts";
 import {forgeMaterialCount} from "@upclass/shared/data/forge-materials.ts";
 import {forgeStep} from "@upclass/shared/data/forge.ts";
 import {mainQuestReward,questMinLevel} from "@upclass/shared/data/quest-pace.ts";
@@ -14,6 +15,7 @@ import type {SaveBackend} from "../persistence/types.ts";
 import {bagRulesOf} from "../shop/shop-service.ts";
 import {huntSpot} from "./hunt-spot.ts";
 const data=MAIN_QUEST_DATA as readonly any[];
+const questPoint=(ref:string):MainQuestPoint=>CLASS_POWER_POINTS[ref as keyof typeof CLASS_POWER_POINTS]??mainQuestPoint(ref);
 // (G6.167) Where the guide and AUTO go to hunt: found once per quest, monsters never move house while the server runs.
 const spots=new Map<string,MainQuestPoint>();
 const regionalSpot=(id:string,t:any):MainQuestPoint|undefined=>{
@@ -42,6 +44,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   return hunt?.target.mapId??(q.episode>6?mainQuestPoint(q.objectives[0].target).mapId:"meadow-01");
  }
  function enabled(rows:Rows,q:any,level:number,job=""){
+  if(q.id===CLASS_POWER_ID)return classPowerEligible(level,job)&&mapOpen("meadow-01");
   if(q.id===FORGE_TUTORIAL_ID)return forgeTutorialEligible(level,job)&&mapOpen("crystal-cavern-01")&&mapOpen("hollowwood-01");
   return value(rows,"guild-journey")>=3&&(q.episode<=6||(
    (q.prerequisites??[]).every((id:string)=>value(rows,id)>=2)&&level>=questMinLevel(q)&&mapOpen(mapOf(q))));
@@ -49,8 +52,9 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
  function describe(rows:Rows,q:any,level:number,job=""):MainQuestView{
   const progress=value(rows,q.id),o=objective(rows,q);
   const status:MainQuestView["status"]=progress>=2?"complete":progress===0?(!enabled(rows,q,level,job)?"locked":"available"):o?"active":"ready";
-  let target:MainQuestPoint=mainQuestPoint(q.acceptor);
-  if(o?.kind==="kill"){
+  let target:MainQuestPoint=questPoint(q.acceptor);
+  if(q.id===CLASS_POWER_ID&&o?.kind==="kill")target=CLASS_POWER_HUNT_POINT;
+  else if(o?.kind==="kill"){
    const regional=regionalSpot(q.id,o.target);
    if(regional)target=regional;
    else{
@@ -58,12 +62,12 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
     const at=MEADOW_QUEST_SITE_AT[site.id]??site;
     target={id:o.key,mapId:t.mapId,x:at.x,y:at.y,label:({"puffcap.sleepy":"เห็ดปุ๊กปิ๊ก","bun.sprout":"กระต่ายใบอ่อน","crab.pebble":"ปูหินลำธาร","beetle.acorn":"ด้วงลูกโอ๊ก","goblin.rookie":"กอบลินฝึกหัด"} as Record<string,string>)[t.typeId]+" Lv"+t.minLevel+(t.maxLevel!==t.minLevel?"–"+t.maxLevel:"")};
    }
-  }else if(o)target=mainQuestPoint(o.target);
+  }else if(o)target=questPoint(o.target);
   const scene=q.scenes.find((s:any)=>s.objective===o?.key);
   const ids=status==="available"?q.acceptCues:status==="ready"?q.readyCues:status==="complete"?q.completedCues:scene?.cues??[];
   return {questId:q.id,episode:q.episode,title:q.title,status,lane:laneOf(q),category:q.category??"main",
-   npc:mainQuestPoint(status==="available"?q.acceptor:q.submitTo),canAccept:status==="available",canSubmit:status==="ready",dialogue:lines(ids),
-   ...(o&&status==="active"?{objective:{key:o.key,label:target.label,progress:value(rows,q.id+"."+o.key),goal:goal(o),target}}:{})};
+   npc:questPoint(status==="available"?q.acceptor:q.submitTo),canAccept:status==="available",canSubmit:status==="ready",dialogue:q.id===CLASS_POWER_ID?classPowerDialogue(job,status==="active"?o.key:status==="locked"?"available":status):lines(ids),
+   ...(o&&status==="active"?{objective:{key:o.key,label:q.id===CLASS_POWER_ID&&o.key==="learn"?"เรียนสกิลโจมตี 1 ท่า แล้วให้ครูตรวจ":q.id===CLASS_POWER_ID&&o.key==="dummy"?"ใช้สกิลโจมตีให้โดนหุ่น":target.label,progress:value(rows,q.id+"."+o.key),goal:goal(o),target}}:{})};
  }
  async function snapshot(playerId:string){
   const [rows,progress,growth]=await Promise.all([store.getQuests(playerId),store.tutorialProgress(playerId),store.loadGrowth(playerId)]);
@@ -79,7 +83,9 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
    const completed=inLane("main").filter(q=>value(rows,q.id)>=2).at(-1);
    if(completed){q=completed;view=describe(rows,q,progress.level,job);if(early)view.nextStory=early;}
   }
-  if(value(rows,"main-return-06")>=2||forgeOpen){
+  const power=data.find(q=>q.id===CLASS_POWER_ID)!;
+  if(view.status==="locked"&&enabled(rows,power,progress.level,job)&&value(rows,CLASS_POWER_ID)<2){q=power;view=describe(rows,q,progress.level,job);}
+  if(value(rows,"main-return-06")>=2||forgeOpen||enabled(rows,power,progress.level,job)){
    view.routes=lanes.map(id=>{
     const next=current(rows,id),v=describe(rows,next,progress.level,job);
     return {lane:id,questId:next.id,title:next.title,mapName:next.mapName??"เส้นทางหลัก",category:next.category??"main",status:v.status,minLevel:next.recommendedLevel[0],maxLevel:next.recommendedLevel[1],trackable:v.status!=="locked"} satisfies MainQuestRoute;
@@ -114,7 +120,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
    const old=q.objectives.find((o:any)=>o.key===msg.objectiveKey);
    return old&&value(s.rows,q.id+"."+old.key)>=1?{ok:true,repeated:true}:{ok:false,reason:"wrong-step"};
   }
-  const point=msg.action==="interact"?s.view.objective?.target:mainQuestPoint(msg.action==="submit"?q.submitTo:q.acceptor);
+  const point=msg.action==="interact"?s.view.objective?.target:questPoint(msg.action==="submit"?q.submitTo:q.acceptor);
   if(!point||point.mapId!==mapId||Math.hypot(point.x-position.x,point.y-position.y)>MAIN_QUEST_REACH)return {ok:false,reason:"too-far"};
   if(msg.action==="accept"){
    if(s.view.status!=="available")return {ok:true,repeated:true};
@@ -122,6 +128,13 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
    return {ok:r!=="bag-full"};
   }
   if(msg.action==="interact"){
+   if(q.id===CLASS_POWER_ID){
+    if(s.view.status!=="active"||s.objective?.key!=="learn")return {ok:false,reason:"wrong-step"};
+    const growth=await store.loadGrowth(playerId);
+    if(!classPowerLearned(growth.jobId,growth.record.skillsLearned))return {ok:false,reason:"learn-skill-first"};
+    await store.advanceQuest({playerId,questId:q.id+".learn",eventId:"learned-skill",goal:1});
+    return {ok:true};
+   }
    if(q.id===FORGE_TUTORIAL_ID){
     if(!s.view.forgePreparation?.reviewExisting)return {ok:false,reason:"use-forge"};
     return {ok:await store.reviewForgeTutorial?.(playerId)??false};
@@ -132,7 +145,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   }
   if(msg.action!=="submit"||s.view.status!=="ready")return {ok:false,reason:"not-ready"};
   const r=await store.commitQuestStep({playerId,questId:q.id,goal:2,expectProgress:1,eventId:"submit",bagRules:rules,grant:mainQuestReward(q)});
-  return r==="bag-full"?{ok:false,reason:"bag-full"}:{ok:true,repeated:r==="stale",completedDialogue:r==="advanced"?lines(q.completedCues):undefined};
+  return r==="bag-full"?{ok:false,reason:"bag-full"}:{ok:true,repeated:r==="stale",completedDialogue:r==="advanced"?(q.id===CLASS_POWER_ID?classPowerDialogue(s.job,"complete"):lines(q.completedCues)):undefined};
  }
  async function kill(playerId:string,event:{key:string;typeId:string;level:number;mapId:string}){
   const rows=await store.getQuests(playerId);
@@ -157,7 +170,15 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   const forget=()=>{if(mine!.get(msg.requestId)===job)mine!.delete(msg.requestId);};job.then(r=>{if(!r.ok)forget();},forget);return job;
  }
  /** (แชมป์ G10.80) รับเควสตีบวกครั้งแรกอยู่และยังไม่ส่งไหม: อ่านแถวเควสอย่างเดียว ใช้ก่อนส่งยอดวัตถุดิบใหม่ทุกครั้งที่เก็บหรือซื้อขาย */
+ async function classPowerDummy(playerId:string,moveId:string,eventId:string):Promise<boolean>{
+  const rows=await store.getQuests(playerId);
+  if(value(rows,CLASS_POWER_ID)!==1||value(rows,CLASS_POWER_ID+".learn")<1||value(rows,CLASS_POWER_ID+".dummy")>=1)return false;
+  const growth=await store.loadGrowth(playerId);
+  if(!classPowerCombatSkill(growth.jobId,moveId,growth.record.skillsLearned))return false;
+  await store.advanceQuest({playerId,questId:CLASS_POWER_ID+".dummy",eventId,goal:1});
+  return true;
+ }
  async function forging(playerId:string){return value(await store.getQuests(playerId),FORGE_TUTORIAL_ID)===1;}
- return {view:async(id:string)=>(await snapshot(id)).view,act,kill,forging};
+ return {view:async(id:string)=>(await snapshot(id)).view,act,kill,forging,classPowerDummy};
 }
 export type MainQuestService=ReturnType<typeof createMainQuestService>;

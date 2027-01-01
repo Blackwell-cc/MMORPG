@@ -1,3 +1,4 @@
+import {CLASS_POWER_ID} from "@upclass/shared/data/class-power-quest.ts";
 import { type MainQuestView } from "@upclass/shared/data/main-quests.ts";
 import {QUEST_CATALOGUE as MAIN_QUEST_DATA} from "@upclass/shared/data/quest-catalogue.ts";
 import { POTION_SHOP_INTRO_ID, TUTORIAL_GOALS, TUTORIAL_QUEST_ID } from "@upclass/shared/data/tutorial.ts";
@@ -45,10 +46,10 @@ export function journalEntries(tutorial?: TutorialEvent, story?: MainQuestView, 
   const routes=[...(story?.routes??[])].sort((a,b)=>rank(a.status)-rank(b.status)
     ||Number(b.category==="main")-Number(a.category==="main")||a.minLevel-b.minLevel||a.mapName.localeCompare(b.mapName,"th"));
   for(const route of routes){
-    if(route.questId===story?.questId||rows.some(r=>r.id===route.questId))continue;
+    if(rows.some(r=>r.id===route.questId)||(route.questId===story?.questId&&route.questId!==CLASS_POWER_ID))continue;
     const offer=storyOffer(route.questId);if(!offer)continue;
     choices.push({id:route.questId,offer,status:route.status==="complete"?"สำเร็จแล้ว":route.status==="ready"?"พร้อมส่ง":route.status==="active"?"กำลังทำ":"รับได้",
-      action:route.mapName+" · Lv "+route.minLevel+"–"+route.maxLevel,
+      action:route.questId===story?.questId?(story.objective?.label??route.mapName):route.mapName+" · Lv "+route.minLevel+"–"+route.maxLevel,
       ...(track&&route.trackable?{onTrack:()=>track(route.questId)}:{})});
   }
   // Keep the tracked quest first, then work in progress / level-appropriate routes, then history.
