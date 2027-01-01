@@ -1,5 +1,4 @@
-/**
- * เพดานจำนวนกองในกระเป๋า ไว้กันไฟล์เซฟโตผิดปกติเท่านั้น ไม่แสดงให้ผู้เล่น
- * (G7.3 26 ธ.ค. 2026) ความจุที่ผู้เล่นเห็นเป็นน้ำหนัก WT (rules/bag-weight.ts) · เดิม 200 กอง
- */
-export const BAG_MAX_STACKS = 1000;
+/** Default usable inventory stacks; existing excess stacks remain visible and removable. */
+export const BAG_MAX_STACKS = 150;
+export const CAPACITY_STEP = 5;
+export const CAPACITY_HARD_MAX = 1000;

@@ -16,7 +16,7 @@ export class BagLedger {
   private readonly q;
 
   /** durable = COMMIT รอดิสก์ (ทิ้งของ) · relaxed = ไม่รอดิสก์ (ตำแหน่งช่อง) */
-  constructor(db: DatabaseSync, private readonly durable: Atomic, private readonly relaxed: Atomic, private readonly now = Date.now) {
+  constructor(db: DatabaseSync, private readonly durable: Atomic, private readonly relaxed: Atomic, private readonly now = Date.now, private readonly slotLimit?: (id:string)=>number) {
     db.exec(`CREATE TABLE IF NOT EXISTS bag_layouts (
       player_id TEXT PRIMARY KEY REFERENCES players(player_id) ON DELETE CASCADE,
       cells TEXT NOT NULL,
@@ -58,7 +58,7 @@ export class BagLedger {
   arrange(playerId: string, msg: BagArrangeMessage): BagCells {
     return this.change(playerId, (cells, stacks) => {
       if ("auto" in msg) return arrangeCells(stacks);
-      moveStack(cells, msg.stackId, msg.to);
+      if (!this.slotLimit || msg.to < this.slotLimit(playerId)) moveStack(cells, msg.stackId, msg.to);
       return cells;
     });
   }
@@ -67,6 +67,10 @@ export class BagLedger {
     const stacks = this.q.stacks.all(playerId).map((r) => ({ stackId: String(r.stack_id), ...itemOf(r) }));
     const raw = this.q.layout.get(playerId)?.cells;
     const saved = typeof raw === "string" ? readCells(raw) : undefined;
+    if (saved && this.slotLimit) {
+      const limit=Math.max(this.slotLimit(playerId),stacks.length);
+      for (const [id,cell] of saved) if(cell>=limit)saved.delete(id);
+    }
     const now = saved ? reconcileCells(saved, stacks.map((s) => s.stackId)) : arrangeCells(stacks);
     const cells = edit(now, stacks) ?? now;
     const text = JSON.stringify(Object.fromEntries(cells));
