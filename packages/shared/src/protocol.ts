@@ -116,6 +116,7 @@ export const C2S = {
   storageDeposit: "storageDeposit",
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ถอนของจากคลังเข้ากระเป๋า · คำตอบ S2C.storageResult · ดู StorageWithdrawMessage · เมืองเท่านั้น */
   storageWithdraw: "storageWithdraw",
+  storageAccountAccess: "storageAccountAccess",
   /** (แชมป์ เพิ่ม 16 ธ.ค. G1.2) ตั้งชื่อตัวละครครั้งแรก (ปุ่ม "เริ่มผจญภัย") · คำตอบ S2C.nameResult · ดู ChooseNameMessage · เมืองและทุ่ง */
   chooseName: "chooseName",
   /** (G1.41) ใช้การ์ดเปลี่ยนชื่อและสีผม 1 ใบ · คำตอบ S2C.remakeResult · ดู RemakeCharacterMessage */
@@ -362,6 +363,8 @@ export interface UnequipMessage {
  * ของที่สวมอยู่ เงิน (กระเป๋าเงิน) และกองที่ล็อกฝากไม่ได้
  */
 export interface StorageDepositMessage {
+  scope?: import("./data/storage.ts").StorageScope;
+  expectedRevision?: number;
   requestId: string;
   npcId: string;
   stackId: string;
@@ -371,12 +374,20 @@ export interface StorageDepositMessage {
 
 /** ถอนของจากช่องคลัง slot qty ชิ้นเข้ากระเป๋า (รวมกองเดิมตามกติกาเก็บของ) · กระเป๋าไม่มีที่ = bag-full ไม่มีอะไรเปลี่ยน */
 export interface StorageWithdrawMessage {
+  scope?: import("./data/storage.ts").StorageScope;
+  expectedRevision?: number;
   requestId: string;
   npcId: string;
   /** เลขช่องคลัง (StoredStack.slot) */
   slot: number;
   /** จำนวนเต็ม 1 ถึงจำนวนในช่อง */
   qty: number;
+}
+
+export interface StorageAccountAccessMessage {
+  requestId: string;
+  npcId: string;
+  action: import("./data/storage.ts").AccountStorageAction;
 }
 
 /** ใช้ของ 1 ชิ้นจากกระเป๋า (ชนิดที่อยู่ใน CONSUMABLES) · เซิร์ฟเวอร์เลือกกองเอง */
@@ -756,6 +767,19 @@ export interface StoredStack {
 export interface StorageSnapshot {
   maxSlots: number;
   stacks: StoredStack[];
+  account?: AccountStorageSnapshot;
+}
+
+export interface AccountStorageSnapshot {
+  maxSlots: number;
+  stacks: StoredStack[];
+  level: number;
+  role: import("./data/equipment.ts").EquipmentClass;
+  coins: number;
+  unlocked: boolean;
+  revision: number;
+  /** 0: unstarted, 1: deposit, 2: withdraw, 3: completed */
+  quest: 0 | 1 | 2 | 3;
 }
 
 /**
@@ -1074,7 +1098,7 @@ export interface EquipResult {
  * storage-full: คลังไม่มีช่องพอ · bag-full: กระเป๋าไม่มีที่ให้ของที่ถอน
  * bound: (G1.41) ของผูกตัวละคร ฝากไม่ได้
  */
-export type StorageFailReason = "too-far" | "not-storage" | "not-found" | "locked" | "bad-qty" | "not-enough" | "storage-full" | "bag-full" | "bound";
+export type StorageFailReason = "too-far" | "not-storage" | "not-found" | "locked" | "bad-qty" | "not-enough" | "storage-full" | "bag-full" | "bound" | "account-required" | "account-locked" | "account-level" | "account-item" | "item-level" | "item-class" | "account-quest" | "account-coins" | "account-stale";
 
 /**
  * (will เพิ่ม 14 ธ.ค. คลัง N10) ผลการฝาก/ถอน · kind = ชนิดของคำขอเดิม (requestId ซ้ำข้ามชนิด = ผลของคำขอแรก)
@@ -1085,7 +1109,7 @@ export interface StorageResult {
   requestId: string;
   ok: boolean;
   reason?: StorageFailReason;
-  kind: "deposit" | "withdraw";
+  kind: "deposit" | "withdraw" | "access";
   itemTypeId: string;
   qty: number;
   inventory: InventorySnapshot;

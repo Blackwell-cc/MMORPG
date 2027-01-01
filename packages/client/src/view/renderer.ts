@@ -458,7 +458,7 @@ export interface ChatLine {
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
-export type HudMenuId = "quest" | "map" | "party" | "friends" | "guild" | "mage-skills";
+export type HudMenuId = "quest" | "map" | "party" | "friends" | "guild" | "mage-skills" | "storage";
 
 /** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
 export interface ShopView {

@@ -397,6 +397,8 @@ export interface EquipLedger {
 
 /** (คลัง N10 รุ่น 9) ฝากของจากกอง stackId ในกระเป๋า qty ชิ้น (ผ่านการตรวจรูปแล้ว: จำนวนเต็มตั้งแต่ 1) */
 export interface StorageDepositCommit {
+  scope?: import("@upclass/shared/data/storage.ts").StorageScope;
+  expectedRevision?: number;
   requestId: string;
   playerId: string;
   stackId: string;
@@ -409,6 +411,8 @@ export interface StorageDepositCommit {
 
 /** (คลัง N10 รุ่น 9) ถอนของจากช่องคลัง slot qty ชิ้นเข้ากระเป๋า (ผ่านการตรวจรูปแล้ว) */
 export interface StorageWithdrawCommit {
+  scope?: import("@upclass/shared/data/storage.ts").StorageScope;
+  expectedRevision?: number;
   requestId: string;
   playerId: string;
   slot: number;
@@ -436,6 +440,8 @@ export interface StorageFail {
  * ผูกกับ playerId เท่านั้น ไม่ดูเลเวล อาชีพ แมพ
  */
 export interface StorageLedger {
+  accountStorage?(playerId: string): Promise<import("@upclass/shared").AccountStorageSnapshot | undefined>;
+  accountStorageAccess?(playerId: string, action: import("@upclass/shared/data/storage.ts").AccountStorageAction): Promise<StorageFail | undefined>;
   /** ของในคลัง เรียงตามเลขช่อง */
   getStorage(playerId: string): Promise<StoredStack[]>;
   findStorage(playerId: string, requestId: string): Promise<StorageRecord | undefined>;

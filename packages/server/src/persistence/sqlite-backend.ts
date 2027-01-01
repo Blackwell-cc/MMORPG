@@ -7,7 +7,7 @@ import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
 import { MailboxLedger, MailBagFull } from "./mailbox-ledger.ts";
 import { MarketLedger } from "./market-ledger.ts";
-import { BOOST_KINDS, boostId } from "@upclass/shared/boosts.ts";
+import { BOOST_KINDS, boostId, boostOf } from "@upclass/shared/boosts.ts";
 import { BagLedger } from "../bag/bag-ledger.ts";
 import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
@@ -90,6 +90,8 @@ import type { AllocateDecision, LearnDecision } from "@upclass/shared/rules/grow
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { applyJobExpGain, effectiveStats } from "@upclass/shared/rules/growth.ts";
 import { planDeposit } from "@upclass/shared/rules/storage.ts";
+import { ACCOUNT_STORAGE_FEE, ACCOUNT_STORAGE_LEVEL, ACCOUNT_STORAGE_SLOTS, type AccountStorageAction } from "@upclass/shared/data/storage.ts";
+import type { AccountStorageSnapshot } from "@upclass/shared";
 import { decideName, decideRemake, nameLooksTaken } from "./name-choice.ts";
 import { REMAKE_CARD, REMAKE_CARD_CREATED_BEFORE } from "@upclass/shared/data/remake-card.ts";
 import { migrate } from "./schema.ts";
@@ -1601,6 +1603,56 @@ class SqliteSaveBackend implements SaveBackend {
   // ---------- คลัง N10: ฝากและถอน (ฐานข้อมูลรุ่น 9) ----------
   // ย้ายของในรายการเดียว: หักจากที่หนึ่งแล้วเพิ่มอีกที่ พังตรงไหนก็ย้อนทั้งหมด (ไม่มีของซ้ำ ไม่มีของหาย)
 
+  /** A shared vault is keyed by a verified login account, never a client-provided ID. */
+  #accountStorageContext(playerId: string) {
+    if (!this.#db.prepare("SELECT 1 FROM sqlite_master WHERE name='login_accounts'").get()) return undefined;
+    const player = this.#db.prepare(`SELECT player_id, level, job_id FROM players WHERE player_id=? AND name_chosen=1 AND ${liveSql()}`).get(playerId);
+    if (!player) return undefined;
+    const id = this.oak.account(playerId);
+    if (!this.#db.prepare("SELECT 1 FROM login_accounts WHERE id=?").get(id)) return undefined;
+    const state = this.#db.prepare("SELECT quest,unlocked,revision FROM account_storage_access WHERE account_id=?").get(id);
+    return { id, level:Number(player.level), role:noviceClassOf(String(player.job_id)), quest:Number(state?.quest ?? 0) as AccountStorageSnapshot["quest"], unlocked:state?.unlocked===1,revision:Number(state?.revision??0) };
+  }
+
+  async accountStorage(playerId:string):Promise<AccountStorageSnapshot|undefined> {
+    const account=this.#accountStorageContext(playerId);
+    if(!account)return undefined;
+    const {id,level,role,quest,unlocked,revision}=account;
+    const stacks=unlocked&&level>=ACCOUNT_STORAGE_LEVEL ? this.#q.accountStorageOf.all(id).map(toStored) : [];
+    return {maxSlots:ACCOUNT_STORAGE_SLOTS,stacks,level,role,quest,unlocked,revision,coins:this.#coinsOf(playerId)};
+  }
+
+  async accountStorageAccess(playerId:string,action:AccountStorageAction):Promise<StorageFail|undefined> {
+    return this.#transaction("accountStorageAccess",()=>{
+      const account=this.#accountStorageContext(playerId);
+      if(!account)return {reason:"account-required"};
+      if(account.level<ACCOUNT_STORAGE_LEVEL)return {reason:"account-level"};
+      if(account.unlocked)return undefined;
+      if(action==="start"){
+        this.#db.prepare("INSERT INTO account_storage_access(account_id,quest) VALUES(?,1) ON CONFLICT(account_id) DO NOTHING").run(account.id);
+        return undefined;
+      }
+      if(account.quest!==3)return {reason:"account-quest"};
+      if(this.#coinsOf(playerId)<ACCOUNT_STORAGE_FEE)return {reason:"account-coins"};
+      this.#q.spendCoins.run(ACCOUNT_STORAGE_FEE,Date.now(),playerId);
+      this.#db.prepare("UPDATE account_storage_access SET unlocked=1 WHERE account_id=?").run(account.id);
+      return undefined;
+    });
+  }
+
+  #storageProgress(playerId:string,kind:"deposit"|"withdraw"):void {
+    const account=this.#accountStorageContext(playerId);
+    if(!account||account.level<ACCOUNT_STORAGE_LEVEL||account.unlocked)return;
+    const from=kind==="deposit"?1:2;
+    if(account.quest===from)this.#db.prepare("UPDATE account_storage_access SET quest=? WHERE account_id=? AND quest=?").run(from+1,account.id,from);
+  }
+
+  #storageQueries(shared:boolean) {
+    const q=this.#q;
+    return shared ? {all:q.accountStorageOf,at:q.accountStorageAt,insert:q.insertAccountStorage,add:q.addAccountStorageQty,remove:q.deleteAccountStorage,forge:q.setAccountStorageForge}
+      : {all:q.storageOf,at:q.storageAt,insert:q.insertStorage,add:q.addStorageQty,remove:q.deleteStorage,forge:q.setStorageForge};
+  }
+
   async getStorage(playerId: string): Promise<StoredStack[]> {
     this.#assertOpen();
     return this.#q.storageOf.all(playerId).map(toStored);
@@ -1623,6 +1675,14 @@ class SqliteSaveBackend implements SaveBackend {
       const prior = this.#q.storageById.get(playerId, requestId);
       if (prior) return JSON.parse(str(prior, "result_json")) as StorageRecord;
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
+      const shared=input.scope==="account";
+      const account=shared?this.#accountStorageContext(playerId):undefined;
+      if(shared && !account)return {reason:"account-required"};
+      if(account && account.level<ACCOUNT_STORAGE_LEVEL)return {reason:"account-level"};
+      if(account && !account.unlocked)return {reason:"account-locked"};
+      if(account && input.expectedRevision!==account.revision)return {reason:"account-stale"};
+      const owner=account?.id ?? playerId;
+      const store=this.#storageQueries(shared);
       // หาเฉพาะในกระเป๋าของผู้เล่นนี้: ของคนอื่น ของที่สวมอยู่ กระเป๋าเงิน = not-found
       const row = this.#q.bagStackOf.get(stackId, playerId);
       if (!row) return { reason: "not-found" };
@@ -1631,23 +1691,27 @@ class SqliteSaveBackend implements SaveBackend {
       if (qty > have) return { reason: "not-enough" };
       const itemTypeId = str(row, "item_type_id");
       if (isCharacterBound(itemTypeId)) return { reason: "bound" };
-      const plan = planDeposit(this.#q.storageOf.all(playerId).map(toStored), itemTypeId, qty, stackCap(itemTypeId), maxSlots);
+      if(shared && boostOf(itemTypeId)?.bound)return {reason:"bound"};
+      if(shared && !tradable(itemTypeId))return {reason:"account-item"};
+      const plan = planDeposit(store.all.all(owner).map(toStored), itemTypeId, qty, stackCap(itemTypeId), shared?ACCOUNT_STORAGE_SLOTS:maxSlots);
       if (!plan) return { reason: "storage-full" };
+      const level = this.#forgeLevel(stackId);
       const now = Date.now();
       if (qty === have) this.#q.deleteStack.run(stackId);
       else this.#q.takeQty.run(qty, stackId);
       for (const p of plan) {
-        if (p.fresh) this.#q.insertStorage.run(playerId, p.slot, itemTypeId, p.add, now, now, savedQuality(row));
-        else this.#q.addStorageQty.run(p.add, now, playerId, p.slot);
+        if (p.fresh) store.insert.run(owner, p.slot, itemTypeId, p.add, now, now, savedQuality(row));
+        else store.add.run(p.add, now, owner, p.slot);
       }
-      const level = this.#forgeLevel(stackId);
       if (level) {
         if (plan.length !== 1 || !plan[0]?.fresh || qty !== 1) throw new Error("invalid equipment storage");
-        this.#db.prepare("UPDATE storage_stacks SET forge_level=? WHERE player_id=? AND slot=?").run(level, playerId, plan[0].slot);
+        store.forge.run(level, owner, plan[0].slot);
         this.#setForgeLevel(stackId, 0);
       }
       const record: StorageRecord = { requestId, kind: "deposit", itemTypeId, qty };
       this.#q.insertStorageRequest.run(playerId, requestId, "deposit", itemTypeId, qty, JSON.stringify(record), now);
+      if(account)this.#db.prepare("UPDATE account_storage_access SET revision=revision+1 WHERE account_id=?").run(account.id);
+      else this.#storageProgress(playerId,"deposit");
       return record;
     });
   }
@@ -1663,20 +1727,36 @@ class SqliteSaveBackend implements SaveBackend {
         const prior = this.#q.storageById.get(playerId, requestId);
         if (prior) return JSON.parse(str(prior, "result_json")) as StorageRecord;
         if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
-        const row = this.#q.storageAt.get(playerId, slot);
+        const shared=input.scope==="account";
+        const account=shared?this.#accountStorageContext(playerId):undefined;
+        if(shared && !account)return {reason:"account-required"};
+        if(account && account.level<ACCOUNT_STORAGE_LEVEL)return {reason:"account-level"};
+        if(account && !account.unlocked)return {reason:"account-locked"};
+      if(account && input.expectedRevision!==account.revision)return {reason:"account-stale"};
+        const owner=account?.id ?? playerId;
+        const store=this.#storageQueries(shared);
+        const row = store.at.get(owner, slot);
         if (!row) return { reason: "not-found" };
         const have = int(row, "qty");
         if (qty > have) return { reason: "not-enough" };
         const itemTypeId = str(row, "item_type_id");
+        if(account){
+          if(!tradable(itemTypeId))return {reason:"account-item"};
+          const equipment=equipmentOf(itemTypeId);
+          if(equipment && account.level<equipment.minLevel)return {reason:"item-level"};
+          if(equipment && !allowsEquipment(equipment,account.role))return {reason:"item-class"};
+        }
         const rules = bagRules(itemTypeId);
         if (this.#tooHeavy(playerId, [{ itemTypeId, qty }], rules)) return { reason: "bag-full" };
         const now = Date.now();
-        if (qty === have) this.#q.deleteStorage.run(playerId, slot);
-        else this.#q.addStorageQty.run(-qty, now, playerId, slot);
+        if (qty === have) store.remove.run(owner, slot);
+        else store.add.run(-qty, now, owner, slot);
         // กระเป๋าไม่มีที่ระหว่างทาง: โยน Abort แล้วรายการย้อนกลับทั้งหมด (ของกลับเข้าช่องคลังเดิม)
         if (!this.#addManyToBag(playerId, itemTypeId, qty, rules, savedQuality(row), int(row, "forge_level"))) throw new Abort<StorageFail>({ reason: "bag-full" });
         const record: StorageRecord = { requestId, kind: "withdraw", itemTypeId, qty };
         this.#q.insertStorageRequest.run(playerId, requestId, "withdraw", itemTypeId, qty, JSON.stringify(record), now);
+        if(account)this.#db.prepare("UPDATE account_storage_access SET revision=revision+1 WHERE account_id=?").run(account.id);
+        else this.#storageProgress(playerId,"withdraw");
         return record;
       });
     } catch (err) {
@@ -2304,6 +2384,13 @@ interface Statements {
   addStorageQty: StatementSync;
   deleteStorage: StatementSync;
   storageById: Query;
+  setStorageForge: StatementSync;
+  accountStorageOf: Query;
+  accountStorageAt: Query;
+  insertAccountStorage: StatementSync;
+  addAccountStorageQty: StatementSync;
+  deleteAccountStorage: StatementSync;
+  setAccountStorageForge: StatementSync;
   appearanceOf: Query;
   insertAppearance: StatementSync;
   nameOf: Query;
@@ -2478,6 +2565,13 @@ function prepareStatements(db: DatabaseSync): Statements {
     addStorageQty: db.prepare("UPDATE storage_stacks SET qty = qty + ?, updated_at = ? WHERE player_id = ? AND slot = ?"),
     deleteStorage: db.prepare("DELETE FROM storage_stacks WHERE player_id = ? AND slot = ?"),
     storageById: q("SELECT result_json FROM storage_requests WHERE player_id = ? AND request_id = ?"),
+    setStorageForge: db.prepare("UPDATE storage_stacks SET forge_level=? WHERE player_id=? AND slot=?"),
+    accountStorageOf:q("SELECT slot,item_type_id,qty,quality_json,forge_level FROM account_storage_stacks WHERE account_id=? ORDER BY slot"),
+    accountStorageAt:q("SELECT item_type_id,qty,quality_json,forge_level FROM account_storage_stacks WHERE account_id=? AND slot=?"),
+    insertAccountStorage:db.prepare("INSERT INTO account_storage_stacks(account_id,slot,item_type_id,qty,created_at,updated_at,quality_json) VALUES(?,?,?,?,?,?,?)"),
+    addAccountStorageQty:db.prepare("UPDATE account_storage_stacks SET qty=qty+?,updated_at=? WHERE account_id=? AND slot=?"),
+    deleteAccountStorage:db.prepare("DELETE FROM account_storage_stacks WHERE account_id=? AND slot=?"),
+    setAccountStorageForge:db.prepare("UPDATE account_storage_stacks SET forge_level=? WHERE account_id=? AND slot=?"),
     // (รุ่น 10 G1.2) ตั้งชื่อ
     appearanceOf: q("SELECT look FROM player_appearance WHERE player_id = ?"),
     insertAppearance: db.prepare("INSERT INTO player_appearance (player_id, look) VALUES (?, ?)"),

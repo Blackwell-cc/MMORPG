@@ -487,6 +487,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (คลัง N10) ทุ่งไม่มีเจ้าหน้าที่คลัง · ตอบปฏิเสธแบบเดียวกับร้าน
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
+    [C2S.storageAccountAccess]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     ["mainQuestAction"]: (client: Client, msg: unknown) => this.handleMainQuestAction(client,msg),
     [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.reject(client, requestIdOf(msg), "not-here"),
     // (ลูกทีม ข 14 ธ.ค.) ลงแต้มสเตตัส/สกิล
