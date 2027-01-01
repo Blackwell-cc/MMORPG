@@ -250,6 +250,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     // (คลัง N10) ฝาก/ถอนต้องยืนใกล้เจ้าหน้าที่คลัง
     [C2S.storageDeposit]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "deposit"),
     [C2S.storageWithdraw]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "withdraw"),
+    [C2S.storageAccountAccess]: (client: Client, msg: unknown) => this.handleStorage(client, msg, "access"),
     // (G10.2 แชมป์) บทสอน: ยืนยันสมัคร/ส่งเควสที่เจ้าหน้าที่กิลด์
     ["mainQuestAction"]: (client: Client, msg: unknown) => this.handleMainQuestAction(client,msg),
     [C2S.tutorialConfirm]: (client: Client, msg: unknown) => this.handleTutorial(client, msg),
@@ -1148,7 +1149,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
    * คำขอใหม่ตอนถือตั๋ว = transferring · requestId เดิมระหว่างทำหรือหลังเสร็จ = ผลเดิม · ระยะวัดจากตำแหน่งบนเซิร์ฟเวอร์ตอนได้รับคำขอ
    * ตอบ S2C.storageResult พร้อมกระเป๋าและคลัง แล้วส่ง S2C.inventory เมื่อสำเร็จ · บันทึกพัง = save-error (ลืมงาน ส่งซ้ำได้)
    */
-  private async handleStorage(client: Client, raw: unknown, kind: "deposit" | "withdraw") {
+  private async handleStorage(client: Client, raw: unknown, kind: "deposit" | "withdraw" | "access") {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
     const body = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
@@ -1161,7 +1162,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
       if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
       const npc = typeof body.npcId === "string" ? NPC_BY_ID.get(body.npcId) : undefined;
       const place = !npc || npc.mapId !== TOWN_MAP_ID || !npc.storage ? "not-storage" : distance(rt.state, npc) > TALK_RANGE ? "too-far" : null;
-      const fresh = storage.answer({ requestId, playerId: rt.playerId, kind, stackId: body.stackId, slot: body.slot, qty: body.qty, place });
+      if(body.scope !== undefined && body.scope !== "character" && body.scope !== "account") return this.reject(client,requestId,"bad-request");
+      const fresh = storage.answer({ requestId, playerId: rt.playerId, kind, stackId: body.stackId, slot: body.slot, qty: body.qty, place, scope:body.scope,action:body.action,expectedRevision:body.expectedRevision });
       job = fresh;
       rt.stores.set(requestId, fresh);
       if (rt.stores.size > ANSWER_MEMORY) rt.stores.delete(rt.stores.keys().next().value!);

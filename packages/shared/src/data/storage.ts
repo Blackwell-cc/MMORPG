@@ -7,3 +7,10 @@ export const STORAGE_SLOTS = 40;
 
 /** รหัส NPC เจ้าหน้าที่คลังในเมือง (data/npcs.ts) */
 export const STORAGE_NPC_ID = "storage-clerk";
+
+/** G8.48 approved account-wide storage gates. */
+export const ACCOUNT_STORAGE_SLOTS = 20;
+export const ACCOUNT_STORAGE_LEVEL = 30;
+export const ACCOUNT_STORAGE_FEE = 10_000;
+export type StorageScope = "character" | "account";
+export type AccountStorageAction = "start" | "unlock";

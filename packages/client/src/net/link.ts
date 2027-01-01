@@ -241,6 +241,7 @@ export interface GameLink {
   /** (will เพิ่ม 14 ธ.ค. คลัง N10) ฝาก/ถอน (เมืองเท่านั้น) · requestId เดิมได้ผลเดิม ไม่ย้ายซ้ำ */
   sendStorageDeposit?(msg: StorageDepositMessage): boolean;
   sendStorageWithdraw?(msg: StorageWithdrawMessage): boolean;
+  sendStorageAccountAccess?(msg: import("@upclass/shared").StorageAccountAccessMessage): boolean;
   /**
    * (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ขายทั้งตะกร้า / ซื้อคืน / ล็อกกอง · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ
    * ห้องที่ไม่มีตัวรับข้อความเหล่านี้ตัดการเชื่อมต่อ: ฉากส่งเฉพาะเมื่อร้านบอกว่ารองรับ (shop.stock / shop.buyback) และล็อกเฉพาะในเมือง

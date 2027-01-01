@@ -516,6 +516,9 @@ export class ColyseusLink implements GameLink {
   sendStorageWithdraw(msg: StorageWithdrawMessage): boolean {
     return this.send(STORAGE_WITHDRAW_MESSAGE, msg);
   }
+  sendStorageAccountAccess(msg: import("@upclass/shared").StorageAccountAccessMessage): boolean {
+    return this.send(C2S.storageAccountAccess, msg);
+  }
 
   /** (ลูกทีม ง 13 ธ.ค.) ขอพุ่ง */
   sendDash(msg: DashMessage): boolean {

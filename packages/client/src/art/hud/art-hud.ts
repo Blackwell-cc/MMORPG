@@ -335,7 +335,7 @@ const MENU: ReadonlyArray<{ icon: number; name: string; action: "bag" | "skills"
   // (G11.2 แชมป์ ทีม E) ปุ่มปาร์ตี้เปิดหน้าต่างปาร์ตี้ (ฉากทำเอง)
   { icon: ICON.party, name: TH.r8.menu[4], action: "party" },
   { icon: ICON.guild, name: TH.r8.menu[5], action: "guild" },
-  { icon: ICON.chest, name: TH.r8.menu[6], action: "locked" },
+  { icon: ICON.chest, name: TH.r8.menu[6], action: "storage" },
   { icon: ICON.settings, name: TH.r8.menu[7], action: "settings" },
   { icon: ICON.party, name: TH.r8.menu[8], action: "friends" },
 ];
@@ -1570,6 +1570,7 @@ export class ArtHud implements HudView {
       case "party":
       case "friends":
       case "guild":
+      case "storage":
         // เหมือนเดิม: ปิดกระเป๋าจากเมนู ร้านที่เปิดอยู่ไม่ปิด
         if (!this.shopD2.shopOpen) this.shopD2.close();
         this.v88.close();

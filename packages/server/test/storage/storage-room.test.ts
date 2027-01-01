@@ -241,3 +241,35 @@ test("เมือง: ฝากทีละกองแบบทั้งหม
   assert.deepEqual(await totals(), before);
   await second.c.sdk.leave();
 });
+
+// G8.48: real room messages authorize both account access and moves at the clerk.
+test("shared storage room: browser protocol unlock, deposit and withdraw only at clerk",async()=>{
+  const {Accounts}=await import("../../src/auth/accounts.ts");
+  const accounts=new Accounts(file);
+  try{
+    accounts.db.prepare("INSERT INTO login_accounts VALUES(?,?,?,?)").run("vault-room","vault-room","unused",Date.now());
+    const key="account.vault-room.main";
+    const p=await services.save.loadOrCreatePlayer(key,"VaultKeeper");
+    accounts.db.prepare("UPDATE players SET name_chosen=1, level=30, job_id='warrior' WHERE player_id=?").run(p.playerId);
+    const {c,me}=await enterTown(key,{layout:NEAR_CLERK});
+    const stack=await give(c.playerId,JELLY,5);
+    await services.save.refundCoins!(c.playerId,"vault-room-coins",10_000);
+    try{
+      const initial=(await ask<InteractionEvent>(c,C2S.interact,{requestId:"v-talk",targetId:CLERK.id})).msg as InteractionEvent;
+      assert.equal(initial.storage?.account?.unlocked,false);assert.equal(initial.storage?.account?.level,30);
+      const access=async(requestId:string,action:"start"|"unlock")=>(await ask<StorageResult>(c,C2S.storageAccountAccess,{npcId:CLERK.id,requestId,action})).msg as StorageResult;
+      assert.equal((await access("v-start","start")).storage.account?.quest,1);
+      assert.equal(((await deposit(c,"v-deposit",stack,1)).msg as StorageResult).storage.account?.quest,2);
+      assert.equal(((await withdraw(c,"v-withdraw",0,1)).msg as StorageResult).storage.account?.quest,3);
+      const unlocked=await access("v-unlock","unlock");assert.equal(unlocked.storage.account?.unlocked,true);assert.equal(unlocked.storage.account?.coins,0);
+      const revision=unlocked.storage.account!.revision;
+      const send=(requestId:string,qty:number)=>(ask<StorageResult>(c,C2S.storageDeposit,{requestId,npcId:CLERK.id,stackId:stack,qty,scope:"account",expectedRevision:revision}));
+      assert.equal(((await send("v-share",3)).msg as StorageResult).storage.account?.stacks[0]?.qty,3);
+      assert.equal(((await send("v-share",3)).msg as StorageResult).storage.account?.stacks[0]?.qty,3);
+      assert.equal(((await send("v-stale",1)).msg as StorageResult).reason,"account-stale");
+      me.x=CLERK.x+TALK_RANGE+20;me.y=CLERK.y;
+      const far=(await ask<StorageResult>(c,C2S.storageWithdraw,{requestId:"v-far",npcId:CLERK.id,slot:0,qty:1,scope:"account",expectedRevision:revision+1})).msg as StorageResult;
+      assert.equal(far.reason,"too-far");assert.equal(far.storage.account?.stacks[0]?.qty,3);
+    }finally{await c.sdk.leave();}
+  }finally{accounts.close();}
+});
