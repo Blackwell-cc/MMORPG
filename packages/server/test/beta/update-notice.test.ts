@@ -216,10 +216,19 @@ test("ไฟล์ที่เครื่องมือเขียน เซ�
   assert.equal(tool.notDue(at, 5_300_000), undefined);
   assert.equal(tool.notDue(at, 5_300_000 + tool.DUE_MS), undefined);
   assert.match(tool.notDue(at, 5_300_001 + tool.DUE_MS)!, /ประกาศใหม่/);
+  // (G17.70) ประกาศสั้นกว่า 5 นาที หรือไม่ได้บอกรายการของรุ่นที่จะเปิด = เปิดไม่ได้
+  assert.match(tool.notDue(at, 5_300_000, "new-id")!, /รายการของรุ่นที่จะเปิด/);
+  const next = { id: "new-id", date: "2027-01-01", title: "ก", items: ["ข"] };
+  tool.writeNotice(at, 5, 5_000_000, next);
+  assert.equal(tool.notDue(at, 5_300_000, "new-id"), undefined);
+  assert.match(tool.notDue(at, 5_300_000, "other-id")!, /รายการของรุ่นที่จะเปิด/);
+  tool.writeNotice(at, 4, 5_000_000, next);
+  assert.match(tool.notDue(at, 5_240_000, "new-id")!, /อย่างน้อย 5 นาที/);
   assert.equal(tool.clearNotice(at), true);
   assert.equal(tool.clearNotice(at), false);
   assert.match(tool.notDue(at)!, /ยังไม่ได้ประกาศ/);
-  assert.deepEqual(["1", "30", "0", "31", "-5", "5.5", "", "x", undefined].map((v) => tool.readMinutes(v)), [1, 30, ...Array(7).fill(undefined)]);
+  assert.deepEqual(["1", "30", "0", "31", "-5", "5.5", "", "x", undefined].map((v) => tool.readMinutes(v)), [undefined, 30, ...Array(7).fill(undefined)]);
+  assert.deepEqual(["4", "5"].map((v) => tool.readMinutes(v)), [undefined, 5]);
 });
 
 /** สั่ง beta-update จริงในโปรเซสลูก ด้วยค่าตั้งชั่วคราว (เซฟและพอร์ตของเทสต์) */
