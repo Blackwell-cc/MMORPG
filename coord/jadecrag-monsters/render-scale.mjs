@@ -23,7 +23,8 @@ function extract(sheet, shot) {
     if(seen[p])return;seen[p]=1;
     const i=p*4,R=d[i],G=d[i+1],B=d[i+2],sy=y+Math.floor(p/w);
     const bg=R>235&&G>220&&B>205&&R-G<36&&G-B<33;
-    const shadow=sy>=shot.shadowY&&R>=166&&R<=226&&G>=117&&G<=185&&B>=85&&B<=155&&R-G>=26&&R-G<=66&&G-B>=17&&G-B<=53;
+    const shadowStart=window.pack.motionAssets&&shot.name==='อสูรวังวนหยก'?950:shot.shadowY;
+    const shadow=sy>=shadowStart&&R>=166&&R<=226&&G>=117&&G<=185&&B>=85&&B<=155&&R-G>=26&&R-G<=66&&G-B>=17&&G-B<=53;
     if(bg||shadow)queue.push(p);
   }
   for(let p=0;p<w*h;p++)if(p%w===0||p%w===w-1||p<w||p>=w*(h-1))visit(p);
@@ -35,7 +36,7 @@ function extract(sheet, shot) {
   const matte=new Uint8Array(w*h);
   for(let p=0;p<w*h;p++){
     const i=p*4,R=d[i],G=d[i+1],B=d[i+2];
-    if(d[i+3]&&R>=247&&G>=232&&B>=218&&R-G<24&&G-B<23)matte[p]=1;
+    if(d[i+3]&&R>=247&&G>=232&&B>=218&&R-G<24&&G-B<23&&(!window.pack.motionAssets||(R-G>=7&&G-B>=7)))matte[p]=1;
   }
   for(let p=0;p<w*h;p++){
     if(!matte[p])continue;
@@ -45,6 +46,17 @@ function extract(sheet, shot) {
       const q=region[k];if(q%w)add(q-1);if(q%w<w-1)add(q+1);if(q>=w)add(q-w);if(q<w*(h-1))add(q+w);
     }
     if(region.length>=96)for(const q of region)d[q*4+3]=0;
+  }
+  if(window.pack.motionAssets){
+    // Clean isolated matte/shadow pixels only in the export used for motion.
+    const visited=new Uint8Array(w*h);
+    for(let p=0;p<w*h;p++){
+      if(visited[p]||!d[p*4+3])continue;
+      const region=[p];visited[p]=1;
+      function add(n){if(!visited[n]&&d[n*4+3]){visited[n]=1;region.push(n);}}
+      for(let k=0;k<region.length;k++){const n=region[k];if(n%w)add(n-1);if(n%w<w-1)add(n+1);if(n>=w)add(n-w);if(n<w*(h-1))add(n+w);}
+      if(region.length<48)for(const n of region)d[n*4+3]=0;
+    }
   }
   c.putImageData(pix,0,0);
   const bounds=alphaBounds(tile), crop=canvas(bounds.width,bounds.height);
@@ -98,6 +110,16 @@ async function run(){
   let xpos=145;drawHero(d,hero,xpos,266);label(d,'Warrior',xpos,290,16);
   const centers=[360,585,815,1055,1300,1560];
   shots.forEach((s,i)=>{drawMonster(d,mobs[i],s,bounds.height,centers[i],266);label(d,`${i+1} · ${Math.round(s.size*100)}%`,centers[i],290,18,'#e6ffb6');});
+  if(window.pack.motionAssets){
+    const assets={'warrior.png':hero.toDataURL()};
+    for(let i=0;i<shots.length;i++){
+      const s=shots[i],field=canvas(viewWidth,viewHeight);
+      map(field.getContext('2d'),s.commands,images,s.xy[0],s.xy[1]-78,viewWidth,viewHeight);
+      assets['field-'+(i+1)+'.jpg']=field.toDataURL('image/jpeg',.91);
+      assets['mob-'+(i+1)+'.png']=mobs[i].image.toDataURL();
+    }
+    window.motionAssets=assets;
+  }
   window.checks={heroHeight:bounds.height,heroWidth:bounds.width,monsters:measurements,source:'Jadecrag tiles/props + V99g rig + approved concept V2',mode:'static offline scale review, no runtime spawn or collision changes'};
   window.scalePreview=stage.toDataURL('image/jpeg',.94);window.lineupPreview=line.toDataURL('image/jpeg',.94);window.ready=true;
 }
