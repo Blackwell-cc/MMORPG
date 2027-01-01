@@ -145,6 +145,13 @@ export function createRig(sheets,base){
     for(const joint of ["root","chest","neck","head"]){
      body[joint].x+=(stride.root.x-x*.77)*m
      body[joint].y-=drop*.48*m
+     if(cast.guard<1){
+      // Match the running lean at both edges of the punch.
+      for(const axis of ["x","y","a"]){
+       const home=stride[joint][axis]
+       body[joint][axis]=home+(body[joint][axis]-home)*cast.guard
+      }
+     }
     }
    }
    Object.assign(r,body)
@@ -153,7 +160,8 @@ export function createRig(sheets,base){
    if(cast){
     const [offset,A,B,W]=x<0?cast.grip:cast.palm
     if(thunder&&spell&&x>0)y+=Math.max(0,-offset)*1.2
-    x+=offset;a+=A-r.chest.a;b+=B-r.chest.a;w+=W-r.chest.a
+    const counter=r.chest.a*(cast.guard??1)
+    x+=offset;a+=A-counter;b+=B-counter;w+=W-counter
    }
    const shoulder=at(r.chest,x,y,a)
    const elbow=at(shoulder,len,0,b-a)
@@ -163,6 +171,16 @@ export function createRig(sheets,base){
   const right=staff?arm(-44,-55,130+9*drive,173+7*drive+breath*2,55,55,0)
    :arm(-44,-55,thunder?125+23*drive:139+17*drive,
    (thunder?159:156)+12*drive+breath*2,55,55,(thunder?-8:0)+7*drive+breath*2)
+  if(cast?.guard<1){
+   // Sweep the forearm toward the camera while tucking the elbow. Its
+   // projected length shortens behind the fist instead of turning through 90°.
+   const {elbow,hand}=right,g=cast.guard
+   const rest=at({...elbow,a:159+12*drive+breath*2+stride.chest.a},55,0)
+   hand.x=rest.x+(hand.x-rest.x)*g
+   hand.y=rest.y+(hand.y-rest.y)*g-40*g*(1-g)
+   elbow.a=Math.atan2(hand.y-elbow.y,hand.x-elbow.x)/RAD
+   right.depth=Math.min(1,Math.hypot(hand.x-elbow.x,hand.y-elbow.y)/55)
+  }
   const upper=(thunder?31:22)-10*drive+4*m
   const fore=(thunder?-44:-16)-7*drive+breath*3
   const left=arm(39,-53,upper,fore,44,47,(thunder?-14:0)-5*drive+breath*2)
@@ -285,6 +303,11 @@ export function createRig(sheets,base){
    const A=shoulder.a,B=elbow.a
    limb(c,shoulder,elbow,far?31:36,cloth)
    limb(c,elbow,hand,far?25:30,gloves)
+   if(b.depth<1){
+    c.save()
+    c.translate(elbow.x,elbow.y);c.rotate(B*RAD);c.scale(b.depth,1)
+    c.rotate(-B*RAD);c.translate(-elbow.x,-elbow.y)
+   }
    if(!far){
     if(shirt){
      cut(1,"upper",shoulder,198,222,1.06,A-139)
@@ -300,6 +323,7 @@ export function createRig(sheets,base){
     c.translate(x,0)
     ink(c,"M-6 -16 Q0 -20 7 -16 Q13 0 7 16 Q0 20 -6 16 Q-1 3 -6 -16Z",grad(c,0,-16,0,17,"#805022","#ffe99b","#d68d32","#81431e"),"#44251c",1.7)
    })
+   if(b.depth<1)c.restore()
   }
   const right=r.right,left=r.left
   const acrossChest=i===1&&r.cast?.hover&&left.elbow.a < -90
@@ -328,12 +352,22 @@ export function createRig(sheets,base){
   // Main and off hand have independent equipment sockets, including an empty grip.
   const weapon=slot("main"),focus=slot("off")
   if(hands.main){
-   const punch=i&&r.cast?.spread!==undefined
-   if(weapon&&punch&&right.elbow.a<78){
-    const wrist={...right.hand,a:right.hand.a+Math.max(0,right.elbow.a)*.85}
-    stormGlove(c,wrist,r.cast.spread)
+   if(weapon&&i&&r.cast?.guard!==undefined){
+    // Keep the knuckles upright as the view changes from side to front.
+    const g=r.cast.guard,h=right.hand
+    // Match the projected width and centre at the edge-on view. Only one
+    // set of knuckles and one lightning mark should be visible per frame.
+    if(g<.5)cut(1,"wand",h,113-25*g,258,.96-.53*g,h.a+7+g*12)
+    else{
+     c.save()
+     c.translate(h.x,h.y)
+     const size=1+.15*(1-g)
+     c.scale(size,size)
+     stormGlove(c,{x:0,y:0,a:h.a},r.cast.spread)
+     c.restore()
+    }
    }
-   else if(weapon)cut(1,"wand",right.hand,113,258,.96,punch?right.elbow.a-159:right.hand.a+7)
+   else if(weapon)cut(1,"wand",right.hand,113,258,.96,right.hand.a+7)
    else{
     // One grip-local axis for the ferrules, shaft, crystal and end cap.
     const angle=staffAngle(r)

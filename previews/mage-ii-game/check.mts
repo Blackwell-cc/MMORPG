@@ -46,15 +46,45 @@ for(const [key,profile] of Object.entries(magePaths)){
         assert.ok(chamber.right.hand.x<punch.right.hand.x && punch.right.hand.x<open.right.hand.x)
         const tip=rig.origin(2,open)
         assert.ok(tip.x>open.right.hand.x && Math.abs(tip.y-open.right.hand.y)<6)
-        for(let t=10;t<1040;t+=10){
+        // Check the tuck and recovery between keyframes. At 838 ms the
+        // fist formerly passed the belt and flipped to a downward grip.
+        const chestHeight=(pose:typeof chamber)=>pose.right.hand.y-pose.chest.y
+        for(const t of [135,345,838,905]){
           const pose=rig.poseFor(2,t)
+          assert.ok(chestHeight(pose)<-12 && pose.right.hand.x>pose.right.elbow.x)
+          assert.equal(pose.cast.spread,0)
+        }
+        let last=rig.poseFor(2,0).right.hand
+        for(let t=5;t<1040;t+=5){
+          const pose=rig.poseFor(2,t)
+          const hand=pose.right.hand
+          assert.ok(Math.abs(hand.a-last.a)<5)
+          if(t>=115&&t<=925)assert.ok(chestHeight(pose)<-10)
+          if(t>=620&&t<=838)assert.ok(hand.x<=last.x+.1)
+          last=hand
           assert.ok(pose.left.hand.x>pose.chest.x+60)
-          assert.ok(pose.left.hand.y<pose.right.hand.y-25)
+          // At the edge of a running stride the fists can share a height
+          // on opposite sides of the torso. Check separation throughout,
+          // and vertical clearance when the punching arm passes the rune.
+          const dx=pose.left.hand.x-hand.x,dy=hand.y-pose.left.hand.y
+          assert.ok(Math.hypot(dx,dy)>50)
+          if(dx<100||pose.cast.guard===1)assert.ok(dy>25)
           assert.equal(pose.cast.hover,undefined)
         }
         assert.equal(rig.poseFor(2,1040).cast,undefined)
         const spell=rig.poseFor(2,test.release,true)
         assert.ok(spell.cast.hover && spell.cast.spread===undefined)
+        // Advance the stride and breathing through two full attack loops.
+        for(let t=0;t<=2*test.period;t+=5){
+          rig.advance(.005,dir,dir*1.1)
+          const ms=t%test.period,pose=rig.poseFor(2,ms),hand=pose.right.hand
+          if(ms>=135&&ms<=905)assert.ok(chestHeight(pose)<-10)
+          if(t&&(ms>900||ms<130)){
+            assert.ok(Math.hypot(hand.x-last.x,hand.y-last.y)<7)
+            assert.ok(Math.abs(hand.a-last.a)<5)
+          }
+          last=hand
+        }
       }
     }
   })
