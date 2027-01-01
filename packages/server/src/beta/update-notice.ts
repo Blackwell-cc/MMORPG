@@ -11,6 +11,7 @@ import type { Client, Room } from "colyseus";
 import { S2C, type ChatEvent } from "@upclass/shared";
 import { closingDue, closingText, newsProblems, OLD_PAGE_TEXT, PAGE_BUILD_META, UPDATE_NEWS, type UpdateClosing, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
 import { betaLog } from "./log.ts";
+import { movedSite } from "./moved-site.ts";
 
 /** ชื่อไฟล์ข้างไฟล์เซฟ (ชื่อเดียวกับ tools/update-notice.mjs) */
 export const NOTICE_FILE = "update-notice.json";
@@ -194,8 +195,9 @@ export class UpdateNotice {
 
   private send(client: Client, withNews: boolean): void {
     const { news, ...rest } = this.info();
+    const site = withNews ? movedSite()?.to : undefined;
     // (G9.124 G18.117) ห้องที่ห่อแล้วมีตัวรับ C2S.clientError และ C2S.lastVisit (instrument.ts)
-    client.send(S2C.updateNotice, { version: this.opts.version, ...rest, ...(withNews && news ? { news } : {}), errors: true, visits: true } satisfies UpdateNoticeEvent);
+    client.send(S2C.updateNotice, { version: this.opts.version, ...rest, ...(withNews && news ? { news } : {}), ...(site ? { site: new URL(site).host } : {}), errors: true, visits: true } satisfies UpdateNoticeEvent);
   }
 
   /** (G17.55) สิ่งที่รุ่นใหม่จะเปลี่ยน ลงแชตทีละบรรทัดพร้อมประกาศปิด */

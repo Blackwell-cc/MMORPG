@@ -5571,7 +5571,8 @@ export class FieldScene extends Phaser.Scene {
   /** (G15.73 G17.69) จำนวนบันทึกอัปเดตที่ยังไม่อ่านบนปุ่ม และบอกในแชตครั้งเดียวต่อรุ่น */
   private frameUpdates(playing: boolean): void {
     const me = playing && this.self ? this.link.state?.players?.get(this.link.sessionId) : undefined;
-    this.updates.frame(playing, me?.name ? this.hud.unreadNews?.(me.level) : undefined);
+    const free = !!me && me.hp > 0 && this.warpCalm.left(performance.now()) <= 0 && !this.naming?.open && !this.talk?.isOpen && !document.querySelector("dialog[open]");
+    this.updates.frame(playing, me?.name ? this.hud.unreadNews?.(me.level) : undefined, free);
   }
 
   /** แชท: บอกครั้งเดียวต่อแมพเมื่อตัวเราอยู่ในแมพนั้นแล้วจริง (เข้าห้องสำเร็จ) */

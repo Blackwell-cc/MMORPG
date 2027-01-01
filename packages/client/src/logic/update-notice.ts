@@ -1,6 +1,6 @@
 // (G17.42 แชมป์ 27 ธ.ค. 2026) หน้าเกมรู้รุ่นของตัวเอง เทียบกับเซิร์ฟเวอร์ และจำว่าบอกผู้เล่นเรื่องรายการอัปเดตแล้ว (G17.69 บอกครั้งเดียว)
 // ข้อความทั้งหมดที่แสดงมาจากเซิร์ฟเวอร์ (หน้าเก่าไม่รู้ว่ารุ่นใหม่มีอะไร) ที่นี่จึงใช้แค่ชนิดข้อมูลของ update-news.ts
-import { closingDue, PAGE_BUILD_META, type UpdateClosing, type UpdateNews } from "@upclass/shared/update-news.ts";
+import { closingDue, GRAND_NEWS, PAGE_BUILD_META, UPDATE_NEWS, type UpdateClosing, type UpdateNews } from "@upclass/shared/update-news.ts";
 
 /** รุ่นของหน้าที่เปิดอยู่ จาก <meta> ที่เครื่องมือ build ประทับ · "" = ไม่รู้ (โหมดพัฒนา) */
 export function pageBuild(doc: Pick<Document, "querySelector"> | undefined = typeof document === "undefined" ? undefined : document): string {
@@ -78,6 +78,15 @@ export function tellNewsOnce(id: string, store: Store | undefined = browserStore
   const told = toldNews(store);
   return !told.includes(id) && write(store, NEWS_STORAGE, JSON.stringify({ told: [...told, id].slice(-TOLD_MAX) }));
 }
+
+/** (G17.73) ชื่อเว็บใหม่ที่จะขึ้นป้ายใหญ่ · รูปแปลก = ไม่ขึ้น */
+export const readSite = (raw: unknown): string | undefined => (typeof raw === "string" && /^[a-z0-9.-]{3,60}(:\d{1,5})?$/i.test(raw) ? raw : undefined);
+/** บัญชีนี้ยังไม่อ่านเรื่องชื่อเว็บใหม่ (ผู้เล่นใหม่ = อ่านครบแล้ว) และเครื่องนี้ยังไม่เคยปิดป้าย */
+export function grandDue(unread: number, store: Store | undefined = browserStore("localStorage")): boolean {
+  const at = UPDATE_NEWS.findIndex((n) => n.id === GRAND_NEWS);
+  return at >= 0 && at < unread && !newsTold(GRAND_TOLD, store);
+}
+export const GRAND_TOLD = "grand:" + GRAND_NEWS;
 
 /** รายการจากเซิร์ฟเวอร์รูปถูกไหม (ข้อมูลจากเน็ต) */
 export function readNews(raw: unknown): UpdateNews | undefined {

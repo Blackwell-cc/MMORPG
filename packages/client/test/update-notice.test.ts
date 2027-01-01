@@ -3,7 +3,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { closingText, PAGE_BUILD_META, type UpdateNews } from "@upclass/shared/update-news.ts";
+import { closingText, GRAND_NEWS, PAGE_BUILD_META, UPDATE_NEWS, type UpdateNews } from "@upclass/shared/update-news.ts";
 import { ClosingClock, judgeBuild, NEWS_STORAGE, newsTold, pageBuild, readNews, REFRESH_STORAGE, tellNewsOnce } from "../src/logic/update-notice.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 
@@ -179,6 +179,58 @@ test("หน้าเก่าหรือไม่รู้รุ่น ไม�
   c.on({ version: "v", build: "b", news });
   c.frame(true, 3);
   assert.equal(said.length + body.children.length, 0);
+});
+
+test("(G17.73) ป้ายใหญ่ชื่อเว็บใหม่: ครั้งเดียวต่อเครื่อง เฉพาะบัญชีที่ยังไม่อ่าน ซ่อนตอนสู้ จดตอนกดปิด", async () => {
+  const ui = await openPage("b");
+  const site = "play.example", at = UPDATE_NEWS.findIndex((n) => n.id === GRAND_NEWS);
+  assert.ok(at >= 0);
+  const log: string[] = [];
+  const make = () => {
+    let close = () => {};
+    const c = new ui.UpdateControl(() => {}, async (s: string, closed: () => void) => { log.push("open " + s); close = closed; return { show: (on: boolean) => log.push(String(on)), destroy: () => log.push("destroy") }; });
+    return { c, close: () => close() };
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  const event = { version: "v", build: "b", news, site };
+  const a = make();
+  a.c.on({ version: "v", build: "b", news });
+  a.c.frame(true, at + 1, true);
+  a.c.on({ ...event, site: "<b>x</b>" });
+  a.c.frame(true, at + 1, true);
+  a.c.on(event);
+  a.c.frame(true, undefined, true);
+  a.c.frame(true, at + 1, false);
+  a.c.frame(false, at + 1, true);
+  assert.deepEqual(log, [], "ยังไม่รู้บัญชี กำลังสู้ หรือยังโหลด = รอ");
+  a.c.frame(true, at + 1, true);
+  a.c.frame(true, at + 1, true);
+  await settle();
+  a.c.frame(true, at + 1, true);
+  a.c.frame(true, at + 1, false);
+  a.c.frame(true, at + 1, true);
+  assert.deepEqual(log.splice(0), ["open " + site, "true", "false", "true"]);
+  // ย้ายแมพระหว่างป้ายขึ้น แล้วปิด: ไม่ขึ้นอีก ทั้งหน้านี้และหน้าใหม่
+  a.c.on(event);
+  a.close();
+  a.c.frame(true, at + 1, true);
+  const b = make();
+  b.c.on(event);
+  b.c.frame(true, at + 1, true);
+  assert.deepEqual(log, []);
+  // ผู้เล่นใหม่ (อ่านครบ) ไม่เห็น
+  local = new Mem();
+  const fresh = make();
+  fresh.c.on(event);
+  fresh.c.frame(true, at, true);
+  assert.deepEqual(log, []);
+  // ออกจากเกมก่อนภาพโหลดเสร็จ: ไม่มีป้ายค้าง
+  const late = make();
+  late.c.on(event);
+  late.c.frame(true, at + 1, true);
+  late.c.destroy();
+  await settle();
+  assert.deepEqual(log, ["open " + site, "destroy"]);
 });
 
 test("นับถอยหลัง: แชตตอนรู้ 5 และ 1 นาที ไม่ซ้ำเมื่อย้ายแมพ · ยกเลิก = หาย · ไม่ปิดสักที = ซ่อนเอง", () => {

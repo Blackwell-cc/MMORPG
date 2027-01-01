@@ -17,6 +17,7 @@ import * as tool from "../../../../tools/update-notice.mjs";
 import { createServer } from "../../src/app.ts";
 import { readBetaConfig } from "../../src/beta/config.ts";
 import { betaServerSetup } from "../../src/beta/setup.ts";
+import { MovedSite, setMovedSite } from "../../src/beta/moved-site.ts";
 import { NOTICE_FILE, parseNotice, readPageBuild, setUpdateNotice, UpdateNotice, updateNotice } from "../../src/beta/update-notice.ts";
 import { configureEntry, resetEntry } from "../../src/world/entry.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
@@ -92,6 +93,12 @@ test("เข้าเมืองและทุ่ง: หน้าที่บ
     assert.equal(a.chats.length, 0);
     await a.room.leave();
   }
+  // (G17.73) ย้ายมาชื่อเว็บใหม่: บอกชื่อตอนเข้าห้อง (ป้ายใหญ่ขึ้นที่หน้าเกม)
+  setMovedSite(new MovedSite("https://old.example", "https://new.example"));
+  const moved = await enter(t, ROOM_TOWN, { pageBuild: "build111" });
+  setMovedSite(undefined);
+  assert.equal(moved.notices[0]?.site, "new.example");
+  await moved.room.leave();
   const old = await enter(t, ROOM_FIELD);
   assert.equal(old.notices.length, 0);
   assert.deepEqual(old.chats.map((c) => c.text), [OLD_PAGE_TEXT]);

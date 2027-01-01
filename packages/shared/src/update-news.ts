@@ -16,6 +16,9 @@ export interface UpdateNews {
 export const NEWS_MAX_ITEMS = 8;
 export const NEWS_ITEM_MAX = 90;
 
+/** (G17.73) รายการที่มีประกาศใหญ่กลางจอคู่กัน (ชื่อเว็บใหม่) */
+export const GRAND_NEWS = "2027-01-01-web-name";
+
 /** ล่าสุดก่อน */
 export const UPDATE_NEWS: readonly UpdateNews[] = [
   {
@@ -664,6 +667,8 @@ export interface UpdateNoticeEvent {
   /** รายการล่าสุด · มีเฉพาะตอนเข้าห้องและต่อใหม่ */
   news?: UpdateNews;
   closing?: UpdateClosing;
+  /** (G17.73) เกมเพิ่งย้ายมาใช้ชื่อเว็บนี้ (UPCLASS_MOVED_FROM ตั้งอยู่): คนที่ยังไม่อ่าน GRAND_NEWS เห็นประกาศใหญ่หนึ่งครั้ง */
+  site?: string;
   /** (G9.124) ห้องนี้รับ C2S.clientError · ไม่มี = เซิร์ฟเวอร์รุ่นเก่า ห้ามส่ง (จะถูกตัดการเชื่อมต่อ) */
   errors?: true;
   /** (G18.117) ห้องนี้รับ C2S.lastVisit · ไม่มี = ห้ามส่งเหมือนกัน */
