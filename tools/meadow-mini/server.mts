@@ -22,7 +22,7 @@ import {applyServerSwitches,serverSwitchesFromEnv} from "../../packages/server/s
 import {BastionPracticeCalendar,MiniPracticeCalendar,PinePracticeCalendar} from "../../packages/server/src/rooms/oakheart.ts";
 const layout=BASTION_TRIAL?WATCHTOWER:PINE_TRIAL?FOREST_STAIRS:WASP_TRIAL?HOLLOWWOOD_01:MEADOW_01;
 const bossId=BASTION_TRIAL?BASTION_ID:PINE_TRIAL?PINE_ID:WASP_TRIAL?WASP_ID:DEW_ID;
-const host="127.0.0.1",port=BASTION_TRIAL?2704:PINE_TRIAL?2703:WASP_TRIAL?2702:2701,web=port+2700,level=BASTION_TRIAL?BASTION_COMBAT.level:PINE_TRIAL?PINE_COMBAT.level:WASP_TRIAL?WASP_COMBAT.level:DEW_COMBAT.level;
+const host="127.0.0.1",port=BASTION_TRIAL?2705:PINE_TRIAL?2703:WASP_TRIAL?2702:2701,web=port+2700,level=BASTION_TRIAL?BASTION_COMBAT.level:PINE_TRIAL?PINE_COMBAT.level:WASP_TRIAL?WASP_COMBAT.level:DEW_COMBAT.level;
 const addr="http://"+host+":"+web;
 const base=fileURLToPath(new URL("../../packages/client",import.meta.url));
 const origin=BASTION_TRIAL?BASTION_START:PINE_TRIAL?PINE_START:layout.links!.find(v=>v.id===(WASP_TRIAL?"meadow-hollow":"town-gate"))!.arrive!;

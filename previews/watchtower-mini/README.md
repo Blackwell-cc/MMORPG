@@ -2,6 +2,8 @@
 
 [ห้องฝึก G6.198](../../coord/watchtower-mini.md) · [จุดเริ่ม](arrival.jpg) · [มุดดิน](burrow.jpg) · [กระเบื้องระลอกแรก](tiles.jpg) · [ระลอกสอง](salvo.jpg)
 
+**G6.200 รัศมีเพิ่ม 30%** · [มุดดิน](burrow-wide.jpg) · [กระเบื้อง](tiles-wide.jpg) · ภาพแถวบนเป็นรุ่นก่อนเพิ่มรัศมี
+
 ## ตัวเลือกก่อนตัดสินใจ
 
 ภาพต้นฉบับจาก Image Gen อ้างอิง [มอนสเตอร์หอคอย](../../data/Monster/watchtower-v1/README.md) · [คำสั่งสร้างภาพ](prompt.txt)

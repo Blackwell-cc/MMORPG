@@ -241,10 +241,11 @@ class SqliteSaveBackend implements SaveBackend {
         return row?JSON.parse(String(row.value)):undefined;
       };
       this.oak={
-        read:(guardian,queen,boar,dewdrop,hornet,pine)=>{
+        read:(guardian,queen,boar,dewdrop,hornet,pine,bastion)=>{
           const row=calendarRow();
           if(!row) return undefined;
-          const {hollowwood,stairs,watchtower,lotus,glasswing,twinpine,...meadow}=row;
+          const {hollowwood,stairs,watchtower,lotus,glasswing,twinpine,bastion:towerMini,...meadow}=row;
+          if(bastion)return towerMini;
           if(pine)return twinpine;
           if(hornet)return glasswing;
           if(dewdrop)return lotus;
@@ -252,15 +253,16 @@ class SqliteSaveBackend implements SaveBackend {
           if(queen)return stairs;
           return guardian?hollowwood:meadow;
         },
-        write:(value,guardian,queen,boar,dewdrop,hornet,pine)=>{
+        write:(value,guardian,queen,boar,dewdrop,hornet,pine,bastion)=>{
           const old=calendarRow()??{next:0,rolls:0};
-          const both=pine ? {...old,twinpine:value}
+          const both=bastion ? {...old,bastion:value}
+            : pine ? {...old,twinpine:value}
             : hornet ? {...old,glasswing:value}
             : dewdrop ? {...old,lotus:value}
             : boar ? {...old,watchtower:value}
             : queen ? {...old,stairs:value}
             : guardian ? {...old,hollowwood:value}
-            : {...value,hollowwood:old.hollowwood,stairs:old.stairs,watchtower:old.watchtower,lotus:old.lotus,glasswing:old.glasswing,twinpine:old.twinpine};
+            : {...value,hollowwood:old.hollowwood,stairs:old.stairs,watchtower:old.watchtower,lotus:old.lotus,glasswing:old.glasswing,twinpine:old.twinpine,bastion:old.bastion};
           db.prepare("INSERT OR REPLACE INTO oakheart_world VALUES(1,?)").run(JSON.stringify(both));
         },
         account:id=>{

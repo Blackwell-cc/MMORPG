@@ -1,4 +1,4 @@
-import {BASTION_COMBAT,BASTION_MOVES,bastionBudget} from "@upclass/shared/data/bastion.ts";
+import {BASTION_HOME,BASTION_COMBAT,BASTION_MOVES,bastionBudget} from "@upclass/shared/data/bastion.ts";
 import {BOAR_COMBAT,BOAR_MOVES,boarBudget} from "@upclass/shared/data/furnace-boar.ts";
 import {DEW_HOME,DEW_COMBAT, DEW_MOVES, dewBudget} from "@upclass/shared/data/dewdrop.ts";
 import {WASP_HOME,WASP_MOVES,WASP_COMBAT,waspBudget,crossFirst,crossOther} from "@upclass/shared/data/glasswing.ts";
@@ -23,8 +23,8 @@ export const clearings = OAK_FIELD.homes;
 type Visit = { id:string; site:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; lastSite?:number; visit?:Visit };
 export interface OakStore {
-  read(guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean): Calendar | undefined;
-  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean):void;
+  read(guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean,bastion?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean,bastion?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -33,21 +33,21 @@ export interface OakStore {
 export class OakCalendar {
   data:Calendar;
   owner?:string;
-  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false,readonly hornet=false,readonly pine=false) {
+  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false,readonly hornet=false,readonly pine=false,readonly bastion=false) {
+    if(bastion && (guardian||boar||queen||dewdrop||hornet||pine))throw Error("Bastion requires its own calendar");
     if(pine && (guardian||boar||queen||dewdrop||hornet))throw Error("Twinpine requires its own calendar");
     if(hornet && (guardian||boar||queen||dewdrop))throw Error("Glasswing requires its own calendar");
     if(dewdrop && (boar||queen||guardian))throw Error("Dewdrop requires its own calendar");
     if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
-    this.data=store?.read(guardian,queen,boar,dewdrop,hornet,pine) ?? {next:0,rolls:0};
+    this.data=store?.read(guardian,queen,boar,dewdrop,hornet,pine,bastion) ?? {next:0,rolls:0};
   }
   private persist(value:Calendar){
-    this.store?.write(value,this.guardian,this.queen,this.boar,this.dewdrop,this.hornet,this.pine);
+    this.store?.write(value,this.guardian,this.queen,this.boar,this.dewdrop,this.hornet,this.pine,this.bastion);
   }
   get homes():readonly Point[]{return this.boss.homes;}
-  get bastion():boolean{return false;}
   get hourly(){return this.bastion || this.pine || this.dewdrop || this.hornet;}
   /** (G12.35) แถวของบอสตัวนี้ในทะเบียนกลาง data/field-bosses.ts */
-  get boss():FieldBossDef{return this.pine?PINE_FIELD:this.hornet?WASP_FIELD:this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
+  get boss():FieldBossDef{return this.bastion?BASTION_FIELD:this.pine?PINE_FIELD:this.hornet?WASP_FIELD:this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
   // One visit per world, from first active room until defeat. Never reroll on a normal kill.
   tickHourly(now:number,rng=Math.random,players:Iterable<Point>=[]){
     if(!this.hourly || this.data.visit || this.data.next>now)return;
@@ -96,9 +96,8 @@ export class OakCalendar {
 }
 // Injected by the local room only. No shared world store or real player rewards.
 export class BastionPracticeCalendar extends OakCalendar {
-  constructor(){super();}
-  override get bastion(){return true;}
-  override get boss(){return BASTION_FIELD;}
+  constructor(){super(undefined,false,false,false,false,false,false,true);}
+  override get homes(){return [BASTION_HOME];}
 }
 export class MiniPracticeCalendar extends OakCalendar {
   constructor(kind:"pine"|"hornet"|"dew"){
@@ -110,17 +109,18 @@ export class PinePracticeCalendar extends MiniPracticeCalendar {
   constructor(){super("pine");}
 }
 
-function hourlyWorld(kind:"pine"|"hornet"|"dew"){
+function hourlyWorld(kind:"bastion"|"pine"|"hornet"|"dew"){
   const worlds=new WeakMap<object,OakCalendar>();
   return (services:{oak?:OakStore;save:object})=>{
     let world=worlds.get(services.save);
     if(!world){
-      world=new OakCalendar(services.oak,false,false,false,kind==="dew",kind==="hornet",kind==="pine");
+      world=new OakCalendar(services.oak,false,false,false,kind==="dew",kind==="hornet",kind==="pine",kind==="bastion");
       worlds.set(services.save,world);
     }
     return world;
   };
 }
+export const bastionFor=hourlyWorld("bastion");
 export const twinpineFor=hourlyWorld("pine");
 export const glasswingFor=hourlyWorld("hornet");
 export const dewdropFor=hourlyWorld("dew");

@@ -7,11 +7,11 @@ import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
-import { BASTION_ID,BASTION_TRIAL,BASTION_LOOT } from "@upclass/shared/data/bastion.ts";
+import { BASTION_ID,BASTION_OPEN,BASTION_TRIAL,BASTION_LOOT } from "@upclass/shared/data/bastion.ts";
 import { PINE_OPEN, PINE_ID, PINE_LOOT } from "@upclass/shared/data/twinpine.ts";
 import { rollMiniLoot, WASP_ID, WASP_OPEN, crossOther, rollWaspLoot } from "@upclass/shared/data/glasswing.ts";
 import { DEW_OPEN, DEW_ID, rollDewLoot } from "@upclass/shared/data/dewdrop.ts";
@@ -562,6 +562,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.state.mapId = this.fieldLayout.id;
     if(this.state.mapId===WATCHTOWER.id){
       if(BASTION_TRIAL && this.cfg.towerMiniCalendar?.bastion)this.mini=this.cfg.towerMiniCalendar;
+      else if(BASTION_OPEN && this.cfg.hourlyBoss!==false)this.mini=bastionFor(getServices());
       this.oak=this.cfg.watchtowerCalendar?.boar ? this.cfg.watchtowerCalendar : calendarFor(getServices(),false,false,true);
     }
     if(this.state.mapId===MEADOW_01.id){

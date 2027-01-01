@@ -1,4 +1,4 @@
-import {BASTION_ID,BASTION_TRIAL,BASTION_MOVES,BASTION_COMBAT} from "./bastion.ts";
+import {BASTION_ID,BASTION_OPEN,BASTION_MOVES,BASTION_COMBAT} from "./bastion.ts";
 import {RING_TYPES} from "./moon-storm.ts";
 import { PLUM_TYPES } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES} from "./pine-monsters.ts";
@@ -272,7 +272,7 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
 export const MONSTER_TYPES: Readonly<Record<string, MonsterTypeDef>> = {
-  ...(BASTION_TRIAL ? { [BASTION_ID]: BASTION_BOSS } : {}),
+  ...(BASTION_OPEN ? { [BASTION_ID]: BASTION_BOSS } : {}),
   ...(PINE_OPEN ? { [PINE_ID]: PINE_BOSS } : {}),
   ...(WASP_OPEN ? { [WASP_ID]: WASP_BOSS } : {}),
   ...(DEW_OPEN ? { [DEW_ID]: DEW_BOSS } : {}),

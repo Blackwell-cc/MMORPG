@@ -5,7 +5,7 @@ import {WATCHTOWER} from "@upclass/shared/data/maps.ts";
 import {BASTION_HOME,BASTION_START,BASTION_COMBAT,BASTION_LOOT,BASTION_MOVES,bastionBudget} from "@upclass/shared/data/bastion.ts";
 import {rollMiniLoot} from "@upclass/shared/data/glasswing.ts";
 import {compileCollision,isBlocked} from "@upclass/shared/rules/collision.ts";
-import {OakBrain,BastionPracticeCalendar} from "../../src/rooms/oakheart.ts";
+import {canEscapeOak,OakBrain,BastionPracticeCalendar} from "../../src/rooms/oakheart.ts";
 import {FieldRoom} from "../../src/rooms/FieldRoom.ts";
 import type {MonsterHost,PendingAttack} from "../../src/rooms/monsters.ts";
 import {PlayerState} from "../../src/rooms/state.ts";
@@ -53,28 +53,28 @@ test("Bastion • reachable arena, same hourly reset and independent loot",()=>{
   calendar.tickHourly(3605000);assert.ok(calendar.data.visit);
 });
 test("Bastion • mid-burrow travels along the locked path, only a fighter at impact takes damage",()=>{
-  for(const dodge of [false,true]){
+  for(const step of [0,210,240]){
     const {boss,tick,p,hits}=setup(345);
     const a=current(boss);
     assert.equal(a.move.moveId,"bastion.breach");
     assert.equal(a.move.beats[0]!.damage*2,290);
     tick(a.startedAt+720);
     assert.ok(boss.state.x>BASTION_HOME.x && boss.state.x<a.area!.x);
-    if(dodge)p.y+=210;
+    p.y+=step;
     tick(a.resolvesAt-1);assert.equal(hits.length,0);
     tick(a.resolvesAt);tick(a.resolvesAt+50);
     assert.equal(boss.state.x,a.area!.x);
-    assert.deepEqual(hits,dodge?[]:["fighter"]);
+    assert.deepEqual(hits,step===240?[]:["fighter"]);
   }
 });
 test("Bastion • volley re-aims once, two independent safe windows",()=>{
   const {boss,tick,p,hits}=setup(620);
   const a=current(boss);
   assert.equal(a.move.moveId,"bastion.tile");
-  p.y+=160;
+  p.y+=202;
   tick(a.resolvesAt);
   assert.equal(hits.length,0);
-  tick(a.resolvesAt+300);
+  tick(a.resolvesAt+BASTION_MOVES[2].recoveryMs);
   const b=current(boss);
   assert.equal(b.move.moveId,"bastion.salvo");
   assert.equal(b.area!.y,p.y);
@@ -124,4 +124,23 @@ test("Bastion • skill stun immunity is shared, shield BREAK still interrupts",
   boss.shieldBroke(3800);
   assert.equal(boss.attack,null);
   assert.equal(boss.state.stunUntil,3800);
+});
+
+test("Bastion • both skills grow 30%, cadence and aim distances unchanged, exits remain reachable",()=>{
+  const collision=compileCollision(WATCHTOWER);
+  for(const [i,oldRadius,cycle,reach] of [[1,168,1840,465],[2,134,1580,680],[3,124,1740,680]] as const){
+    const move=BASTION_MOVES[i];
+    assert.ok(Math.abs(move.radius-oldRadius*1.3)<1e-8);
+    assert.equal(move.reach,reach);
+    assert.equal(move.windupMs+move.recoveryMs,cycle);
+    assert.ok(canEscapeOak(collision,{shape:"circle",...BASTION_HOME,radius:move.radius},BASTION_HOME,move.windupMs));
+  }
+  assert.equal(BASTION_MOVES[0].reach,186);
+});
+test("Bastion • a sidestep outside the old tile mark now takes a hit",()=>{
+  const {boss,tick,hits,p}=setup(620);
+  const a=current(boss);
+  p.y+=160;
+  tick(a.resolvesAt);
+  assert.deepEqual(hits,["fighter"]);
 });

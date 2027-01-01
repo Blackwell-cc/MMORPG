@@ -9,7 +9,7 @@ import { QUEEN_COMBAT, QUEEN_HOME, QUEEN_LOOT } from "./queen.ts";
 import { DEW_OPEN, DEW_COMBAT, DEW_LOOT } from "./dewdrop.ts";
 import { PINE_OPEN,PINE_COMBAT,PINE_LOOT } from "./twinpine.ts";
 import { WASP_COMBAT, WASP_LOOT, WASP_OPEN } from "./glasswing.ts";
-import { BASTION_TRIAL,BASTION_HOME,BASTION_COMBAT,BASTION_LOOT } from "./bastion.ts";
+import { BASTION_OPEN,BASTION_COMBAT,BASTION_LOOT } from "./bastion.ts";
 import { BASTION_BOSS, PINE_BOSS, WASP_BOSS, DEW_BOSS, BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
 
@@ -34,8 +34,8 @@ export interface FieldBossDef {
 export const BOSS_ARENA = 800;
 
 export const BASTION_FIELD:FieldBossDef={
-  type:BASTION_BOSS,mapId:"watchtower-01",homes:[BASTION_HOME],defense:BASTION_COMBAT.defense,
-  loot:BASTION_LOOT,body:{rx:143,ry:144,up:142},fallMs:1190,open:BASTION_TRIAL,everyMs:BASTION_COMBAT.respawnMs,
+  type:BASTION_BOSS,mapId:"watchtower-01",homes:[{x:3420,y:1060},{x:3830,y:2250},{x:3245,y:445}],defense:BASTION_COMBAT.defense,
+  loot:BASTION_LOOT,body:{rx:143,ry:144,up:142},fallMs:1190,open:BASTION_OPEN,everyMs:BASTION_COMBAT.respawnMs,
 };
 export const PINE_FIELD:FieldBossDef={
   type:PINE_BOSS,mapId:"forest-stairs-01",homes:[{x:660,y:1180},{x:3860,y:600},{x:4320,y:2500},{x:1600,y:1240},{x:4220,y:1480}],defense:PINE_COMBAT.defense,
@@ -67,7 +67,7 @@ export const BOAR_FIELD: FieldBossDef = {
 };
 
 /** บอสทุ่งทุกตัว รวมตัวที่ยังไม่เปิด (open) */
-export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD, WASP_FIELD, PINE_FIELD, ...(BASTION_TRIAL?[BASTION_FIELD]:[])];
+export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD, WASP_FIELD, PINE_FIELD, BASTION_FIELD];
 const BY_ID = new Map(FIELD_BOSSES.map((b) => [b.type.typeId, b]));
 export const fieldBoss = (typeId: string): FieldBossDef | undefined => BY_ID.get(typeId);
 /** (G12.35 G6.155) จุดนี้อยู่บนตัวบอสไหม · dx dy = เท้าบอส − จุดที่คลิกหรือเล็ง (จอและเซิร์ฟเวอร์ใช้ตัวเดียวกัน) */

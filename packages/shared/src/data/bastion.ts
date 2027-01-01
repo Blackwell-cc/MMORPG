@@ -1,5 +1,6 @@
-// G6.198 • Watchtower playtest, no live spawn switch or persistent world clock.
+// G6.200 • Watchtower hourly encounter and private practice arena.
 export const BASTION_TRIAL=process.env.UPCLASS_BASTION_TRIAL==="1";
+export const BASTION_OPEN=BASTION_TRIAL || process.env.UPCLASS_WATCHTOWER_MINI!=="0";
 export const BASTION_ID="tower-bastion";
 export const BASTION_HOME={x:1920,y:1400};
 export const BASTION_START={x:2265,y:1465};
@@ -12,11 +13,13 @@ export function bastionBudget(fighters:number){
   return {maxHp:Math.round(BASTION_COMBAT.maxHp*scale),shieldMax:Math.round(BASTION_COMBAT.maxShield*scale)};
 }
 // Pre-multiplier damage. FieldRoom doubles every field boss hit before defense.
+// +30% radius. Move part of recovery to the warning so a player at the
+// center can still leave the circle at bossEscapeSpeed after reacting.
 export const BASTION_MOVES=[
   {id:"rake",name:"ตะปบหินผา",shape:"cone",reach:186,spread:1.04,windupMs:900,recoveryMs:290,cooldownMs:590,damage:46},
-  {id:"breach",name:"มุดดินถล่มป้อม",shape:"circle",reach:465,radius:168,windupMs:1430,recoveryMs:410,cooldownMs:5750,damage:145},
-  {id:"tile",name:"กระเบื้องถล่ม · ระลอกแรก",shape:"circle",reach:680,radius:134,windupMs:1280,recoveryMs:300,cooldownMs:6400,damage:124},
-  {id:"salvo",name:"กระเบื้องถล่ม · ระลอกสอง",shape:"circle",reach:680,radius:124,windupMs:1220,recoveryMs:520,cooldownMs:0,damage:139}
+  {id:"breach",name:"มุดดินถล่มป้อม",shape:"circle",reach:465,radius:218.4,windupMs:1600,recoveryMs:240,cooldownMs:5750,damage:145},
+  {id:"tile",name:"กระเบื้องถล่ม · ระลอกแรก",shape:"circle",reach:680,radius:174.2,windupMs:1400,recoveryMs:180,cooldownMs:6400,damage:124},
+  {id:"salvo",name:"กระเบื้องถล่ม · ระลอกสอง",shape:"circle",reach:680,radius:161.2,windupMs:1340,recoveryMs:400,cooldownMs:0,damage:139}
 ] as const;
 export const BASTION_LOOT=[
   ...["wt-saber","wt-staff","wt-bow","wt-dagger"].map(id=>({id,chancePct:4,qty:1})),
