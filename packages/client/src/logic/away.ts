@@ -7,8 +7,8 @@ export interface AwayPage {
 
 /**
  * ฟังว่าผู้เล่นออกจากเกม · onAway เรียกตอนออก (อาจซ้ำ: เสียโฟกัสแล้วพับ) · แตะหรือกดปุ่มใด ๆ = กลับมาแล้ว
- * blurLeaves คืน false = คอมที่หน้าเกมยังอยู่บนจอ (คลิกหน้าต่างอื่นข้าง ๆ): ปล่อยปุ่มที่ค้างอย่างเดียว
- * เดินตามคลิก นำทาง และตามเพื่อนยังเดินต่อเหมือนเดิม
+ * leaves(หน้าถูกซ่อนไหม) คืน false = เกมยังเดินต่อเอง (คอมที่คลิกหน้าต่างอื่นข้าง ๆ หรือสลับแท็บ G12.47):
+ * ปล่อยปุ่มที่ค้างอย่างเดียว เดินตามคลิก นำทาง และตามเพื่อนยังเดินต่อ
  */
 export class AwayWatch {
   private gone = false;
@@ -16,7 +16,7 @@ export class AwayWatch {
   constructor(
     private readonly onAway: (stillSeen: boolean) => void,
     private readonly page: AwayPage = { win: window, doc: document },
-    private readonly blurLeaves: () => boolean = () => true,
+    private readonly leaves: (hidden: boolean) => boolean = () => true,
   ) {
     const { win, doc } = page;
     win.addEventListener("blur", this.blur);
@@ -39,7 +39,7 @@ export class AwayWatch {
     doc.removeEventListener("visibilitychange", this.turn);
   }
 
-  private readonly blur = (): void => (this.page.doc.hidden || this.blurLeaves() ? this.leave() : this.onAway(true));
+  private readonly blur = (): void => (this.leaves(this.page.doc.hidden) ? this.leave() : this.onAway(true));
   private readonly leave = (): void => {
     this.gone = true;
     this.onAway(false);
@@ -47,5 +47,5 @@ export class AwayWatch {
   private readonly back = (): void => {
     this.gone = false;
   };
-  private readonly turn = (): void => (this.page.doc.hidden ? this.leave() : this.back());
+  private readonly turn = (): void => (this.page.doc.hidden ? this.blur() : this.back());
 }
