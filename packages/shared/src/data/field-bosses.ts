@@ -7,7 +7,8 @@ import { GUARDIAN_COMBAT, GUARDIAN_HOME, GUARDIAN_LOOT } from "./guardian.ts";
 import { OAK_COMBAT, OAK_LOOT } from "./oakheart.ts";
 import { QUEEN_COMBAT, QUEEN_HOME, QUEEN_LOOT } from "./queen.ts";
 import { DEW_OPEN, DEW_HOME, DEW_COMBAT, DEW_LOOT } from "./dewdrop.ts";
-import { DEW_BOSS, BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
+import { WASP_HOME, WASP_COMBAT, WASP_LOOT, WASP_TRIAL } from "./glasswing.ts";
+import { WASP_BOSS, DEW_BOSS, BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
 
 type Spot = { readonly x: number; readonly y: number };
@@ -28,6 +29,10 @@ export interface FieldBossDef {
 /** บอสเล็งคน และให้รางวัลคน ที่ห่างกลางลานไม่เกินนี้ */
 export const BOSS_ARENA = 800;
 
+export const WASP_FIELD:FieldBossDef={
+  type:WASP_BOSS,mapId:"hollowwood-01",homes:[WASP_HOME],defense:WASP_COMBAT.defense,
+  loot:WASP_LOOT,body:{rx:82,ry:74,up:92},fallMs:1100,open:WASP_TRIAL,
+};
 export const DEW_FIELD: FieldBossDef = {
   type: DEW_BOSS, mapId:"meadow-01", homes:[DEW_HOME], defense: DEW_COMBAT.defense,
   loot: DEW_LOOT, body:{rx:69,ry:58,up:55}, fallMs:1100, open:DEW_OPEN,
@@ -50,7 +55,7 @@ export const BOAR_FIELD: FieldBossDef = {
 };
 
 /** บอสทุ่งทุกตัว รวมตัวที่ยังไม่เปิด (open) */
-export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD];
+export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD, ...(WASP_TRIAL?[WASP_FIELD]:[])];
 const BY_ID = new Map(FIELD_BOSSES.map((b) => [b.type.typeId, b]));
 export const fieldBoss = (typeId: string): FieldBossDef | undefined => BY_ID.get(typeId);
 /** (G12.35 G6.155) จุดนี้อยู่บนตัวบอสไหม · dx dy = เท้าบอส − จุดที่คลิกหรือเล็ง (จอและเซิร์ฟเวอร์ใช้ตัวเดียวกัน) */

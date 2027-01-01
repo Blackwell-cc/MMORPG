@@ -1,6 +1,7 @@
 import {BOAR_COMBAT,BOAR_MOVES,boarBudget} from "@upclass/shared/data/furnace-boar.ts";
 import {DEW_COMBAT, DEW_MOVES, dewBudget} from "@upclass/shared/data/dewdrop.ts";
-import {DEW_ATTACKS, BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
+import {WASP_MOVES,WASP_COMBAT,waspBudget,crossFirst,crossOther} from "@upclass/shared/data/glasswing.ts";
+import {WASP_ATTACKS,DEW_ATTACKS, BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
 import {QUEEN_COMBAT,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
 import {QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
 import {queenAim} from "./queen.ts";
@@ -9,7 +10,7 @@ import type { AreaShape } from "@upclass/shared";
 import {GUARDIAN_MOVES,GUARDIAN_COMBAT,guardianBudget} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_MOVES, OAK_COMBAT, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { GUARDIAN_ATTACKS, OAK_ATTACKS } from "@upclass/shared/data/slime.ts";
-import { DEW_FIELD, BOAR_FIELD, BOSS_ARENA, GUARDIAN_FIELD, OAK_FIELD, QUEEN_FIELD, type FieldBossDef } from "@upclass/shared/data/field-bosses.ts";
+import { WASP_FIELD, DEW_FIELD, BOAR_FIELD, BOSS_ARENA, GUARDIAN_FIELD, OAK_FIELD, QUEEN_FIELD, type FieldBossDef } from "@upclass/shared/data/field-bosses.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { angleTo, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { isBlocked, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -30,22 +31,24 @@ export interface OakStore {
 export class OakCalendar {
   data:Calendar;
   owner?:string;
-  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false) {
+  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false,readonly hornet=false) {
+    if(hornet && (store||guardian||boar||queen||dewdrop))throw Error("Isolated Glasswing trial only");
     if(dewdrop && (boar||queen||guardian))throw Error("Dewdrop requires its own calendar");
     if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
     this.data=store?.read(guardian,queen,boar,dewdrop) ?? {next:0,rolls:0};
   }
   /** (G12.35) แถวของบอสตัวนี้ในทะเบียนกลาง data/field-bosses.ts */
-  get boss():FieldBossDef{return this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
+  get hourly(){return this.dewdrop || this.hornet;}
+  get boss():FieldBossDef{return this.hornet?WASP_FIELD:this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
   // One visit per world, from first active room until defeat. Never reroll on a normal kill.
   tickHourly(now:number){
-    if(!this.dewdrop || this.data.visit || this.data.next>now)return;
+    if(!this.hourly || this.data.visit || this.data.next>now)return;
     this.data.visit={id:randomUUID(),site:0,arrives:now,ends:Number.MAX_SAFE_INTEGER,engaged:false};
     this.store?.write(this.data,false,false,false,true);
   }
   defeat(now:number, room:string, rng:()=>number) {
     const d=this.data;
-    if(this.dewdrop || d.visit || now<d.next)return false;
+    if(this.hourly || d.visit || now<d.next)return false;
     d.next=(Math.floor(now/minute)+1)*minute;
     const early=d.rolls++<(this.queen?QUEEN_SPAWN.firstRolls:180);
     const chance=this.boar?(early?BOAR_COMBAT.initialChancePct:BOAR_COMBAT.lateChancePct)/100:this.queen?(early?QUEEN_SPAWN.initialChancePct:QUEEN_SPAWN.lateChancePct)/100
@@ -64,11 +67,11 @@ export class OakCalendar {
     const visit=this.data.visit;
     if(!visit || visit.engaged)return;
     visit.engaged=true;
-    if(!this.dewdrop)visit.ends=now+(this.queen?QUEEN_SPAWN.combatSeconds*1000:480000);
+    if(!this.hourly)visit.ends=now+(this.queen?QUEEN_SPAWN.combatSeconds*1000:480000);
     this.store?.write(this.data,this.guardian,this.queen,this.boar,this.dewdrop);
   }
   finish(now:number){
-    const next={next:now+(this.dewdrop?DEW_COMBAT.respawnMs:(this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute),rolls:0};
+    const next={next:now+(this.hornet?WASP_COMBAT.respawnMs:this.dewdrop?DEW_COMBAT.respawnMs:(this.queen?QUEEN_SPAWN.cooldownMinutes:60)*minute),rolls:0};
     this.store?.write(next,this.guardian,this.queen,this.boar,this.dewdrop);
     this.data=next;
     delete this.owner;
@@ -94,16 +97,17 @@ export function calendarFor(services:{oak?:OakStore;save:object},guardian=false,
 }
 
 // Include a half-second for reaction and require a continuous walkable route.
-export function canEscapeOak(world:CollisionWorld,area:AreaShape,p:Point,windupMs:number){
+export function canEscapeOak(world:CollisionWorld,area:AreaShape,p:Point,windupMs:number,other?:AreaShape){
   const r=PLAYER.bodyRadius;
-  if(!isInArea(area,p.x,p.y,r))return true;
+  const inside=(x:number,y:number)=>isInArea(area,x,y,r) || (other && isInArea(other,x,y,r));
+  if(!inside(p.x,p.y))return true;
   const max=(windupMs-500)*PLAYER.bossEscapeSpeed/1000;
   for(let i=0;i<24;i++){
     const a=i*Math.PI/12,dx=Math.cos(a),dy=Math.sin(a);
     for(let l=5;l<=max;l+=5){
       const x=p.x+l*dx,y=p.y+l*dy;
       if(isBlocked(world,x,y,r))break;
-      if(!isInArea(area,x,y,r))return true;
+      if(!inside(x,y))return true;
     }
   }
   return false;
@@ -112,6 +116,7 @@ export function canEscapeOak(world:CollisionWorld,area:AreaShape,p:Point,windupM
 export class OakBrain extends MonsterBrain {
   private stage=0;
   private lastSkill=-1;
+  private returnPass=false;
   private freeAt=0;
   private cooldown=[0,0,0,0,0];
   private aloneSince:number|undefined;
@@ -128,6 +133,7 @@ export class OakBrain extends MonsterBrain {
   override root(){}
   override taunt(){}
   override stun(until:number){
+    this.returnPass=false;
     if(this.attack)this.cooldown[this.actionIndex]=this.host.now+this.attack.move.cooldownMs;
     super.stun(until);
   }
@@ -161,7 +167,7 @@ export class OakBrain extends MonsterBrain {
     this.meant.add(id);
     this.targetSession=sid;
     const s=this.state;
-    const stage=this.calendar.dewdrop?(s.hp<=s.maxHp*.5?1:0):s.hp<=s.maxHp*.4?2:s.hp<=s.maxHp*.7?1:0;
+    const stage=this.calendar.hourly?(s.hp<=s.maxHp*.5?1:0):s.hp<=s.maxHp*.4?2:s.hp<=s.maxHp*.7?1:0;
     if(stage>this.stage && this.alive){
       this.stage=stage;
       s.shield=s.shieldMax;
@@ -172,10 +178,10 @@ export class OakBrain extends MonsterBrain {
   private join(id:string){
     if(!this.calendar.queen && !this.isFighter(id) && this.alive){
       this.openedAt??=this.host.now;
-      const config=this.calendar.dewdrop?DEW_COMBAT:this.calendar.boar?BOAR_COMBAT:this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
+      const config=this.calendar.hornet?WASP_COMBAT:this.calendar.dewdrop?DEW_COMBAT:this.calendar.boar?BOAR_COMBAT:this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
       if(this.host.now-this.openedAt<config.openingMs){
         // Preserve percentage progress, including a fully broken shield.
-        const s=this.state, next=(this.calendar.dewdrop?dewBudget:this.calendar.boar?boarBudget:this.calendar.guardian?guardianBudget:oakBudget)(this.fighterIds().size+1);
+        const s=this.state, next=(this.calendar.hornet?waspBudget:this.calendar.dewdrop?dewBudget:this.calendar.boar?boarBudget:this.calendar.guardian?guardianBudget:oakBudget)(this.fighterIds().size+1);
         s.hp=Math.max(1,Math.floor(s.hp*next.maxHp/s.maxHp));
         s.shield=Math.floor(s.shield*next.shieldMax/s.shieldMax);
         Object.assign(s,next);
@@ -187,6 +193,8 @@ export class OakBrain extends MonsterBrain {
     this.resetControl();
     this.phasePending=false;
     this.openedAt=undefined;
+    this.returnPass=false;
+    if(this.calendar.hornet)Object.assign(this.state,waspBudget(1));
     if(this.calendar.dewdrop)Object.assign(this.state,dewBudget(1));
     if(this.calendar.boar)Object.assign(this.state,boarBudget(1));
     if(this.calendar.guardian)Object.assign(this.state,guardianBudget(1));
@@ -215,6 +223,7 @@ export class OakBrain extends MonsterBrain {
       if(this.aloneSince===undefined){
         this.attack=null;
         s.mode=now<s.stunUntil?"stunned":"idle";
+        this.returnPass=false;
         this.aloneSince=now;
       }
       if(now-this.aloneSince>=20000)this.resetArena();
@@ -230,12 +239,13 @@ export class OakBrain extends MonsterBrain {
     }
     const boar=this.calendar.boar;
     const dew=this.calendar.dewdrop;
-    const moves=dew?DEW_MOVES:boar?BOAR_MOVES:this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES;
-    const dash=dew?DEW_COMBAT:boar?BOAR_COMBAT:OAK_COMBAT;
+    const wasp=this.calendar.hornet;
+    const moves=wasp?WASP_MOVES:dew?DEW_MOVES:boar?BOAR_MOVES:this.calendar.guardian?GUARDIAN_MOVES:OAK_MOVES;
+    const dash=wasp?WASP_COMBAT:dew?DEW_COMBAT:boar?BOAR_COMBAT:OAK_COMBAT;
     if(this.attack){
       if(now<this.attack.resolvesAt)return;
       const attack=this.attack;
-      if(!this.calendar.guardian && attack.area?.shape==="rect"){
+      if(!this.calendar.guardian && attack.area?.shape==="rect" && !(wasp && this.actionIndex===1)){
         const line=attack.area;
         const sweep=attack.bossSweep??={from:0,to:0,hit:new Set<string>()};
         sweep.from=sweep.to;
@@ -255,6 +265,11 @@ export class OakBrain extends MonsterBrain {
       }else host.resolveMonsterAttack(this,attack);
       this.attack=null;
       this.cooldown[this.actionIndex]=now+attack.move.cooldownMs;
+      if(wasp){
+        this.returnPass=this.actionIndex===2;
+        if(this.actionIndex===1)this.cooldown[2]=Math.max(this.cooldown[2]!,now+2350);
+        if(this.actionIndex>=2)this.cooldown[1]=Math.max(this.cooldown[1]!,now+2200);
+      }
       if(dew && this.actionIndex>0){
         const other=3-this.actionIndex;
         this.cooldown[other]=Math.max(this.cooldown[other]!,now+2400);
@@ -268,9 +283,9 @@ export class OakBrain extends MonsterBrain {
     let [sid,p]=targets[0]!;
     const d=distance(s,p);
     // Resolve obstacle and leash limits before publishing the charge lane.
-    const roll=dew?DEW_MOVES[2]:boar?BOAR_MOVES[2]:OAK_MOVES[2];
+    const roll=wasp?WASP_MOVES[2]:dew?DEW_MOVES[2]:boar?BOAR_MOVES[2]:OAK_MOVES[2];
     let length=0;
-    const far=!this.calendar.guardian && now>=this.cooldown[2]! && this.lastSkill!==2 &&
+    const far=!this.calendar.guardian && (this.returnPass || (now>=this.cooldown[2]! && this.lastSkill!==2)) &&
       [...targets].reverse().find(([,v])=>{
         const dist=distance(s,v);
         if(dist>roll.reach)return false;
@@ -281,11 +296,18 @@ export class OakBrain extends MonsterBrain {
           if(distance({x,y},this.home)>this.def.leashRadius || isBlocked(host.collision,x,y,this.def.bodyRadius))break;
           length=t;
         }
-        return length>=Math.max(40,dist-12);
+        return length>=Math.max(wasp?100:40,dist-12);
       });
     const ready=(i:number)=>now>=this.cooldown[i]! && (i===0 || this.lastSkill!==i);
     let i=-1;
-    if(dew){
+    if(wasp){
+      const follow=this.returnPass;
+      this.returnPass=false;
+      if(follow && far){[sid,p]=far;i=3;}
+      else if(d<=WASP_MOVES[1].reach && ready(1))i=1;
+      else if(far && ready(2)){[sid,p]=far;i=2;}
+      else if(d<=WASP_MOVES[0].reach && ready(0))i=0;
+    }else if(dew){
       if(d<=DEW_MOVES[1].radius && ready(1))i=1;
       else if(far && ready(2)){[sid,p]=far;i=2;}
       else if(d<=DEW_MOVES[0].reach && ready(0))i=0;
@@ -340,8 +362,8 @@ export class OakBrain extends MonsterBrain {
       return;
     }
     const def=moves[i]!;
-    const move=(dew?DEW_ATTACKS:boar?BOAR_ATTACKS:this.calendar.guardian?GUARDIAN_ATTACKS:OAK_ATTACKS)[i]!,pos={x:s.x,y:s.y};
-    const area:AreaShape=def.shape==="rect"?{...pos,shape:"rect",angle,length,width:def.width}:
+    const move=(wasp?WASP_ATTACKS:dew?DEW_ATTACKS:boar?BOAR_ATTACKS:this.calendar.guardian?GUARDIAN_ATTACKS:OAK_ATTACKS)[i]!,pos={x:s.x,y:s.y};
+    const area:AreaShape=wasp && i===1 ? crossFirst(p.x,p.y,angle) : def.shape==="rect"?{...pos,shape:"rect",angle,length,width:def.width}:
       def.shape==="cone"?{...pos,shape:"cone",angle,radius:def.reach,spread:def.angleDeg*Math.PI/180}:
       {shape:"circle",x:i===3?p.x:s.x,y:i===3?p.y:s.y,radius:"outerRadius" in def?def.outerRadius:def.radius};
     // Freeze both marks at windup. A shared action deals only one hit in their overlap.
@@ -349,12 +371,13 @@ export class OakBrain extends MonsterBrain {
     if(area.shape==="circle" && def.shape==="circles" && targets.length>1){
       const second=targets.at(-1)![1];area.second={x:second.x,y:second.y};
     }
-    if(targets.some(([,v])=>!canEscapeOak(host.collision,area,v,def.windupMs))){
+    const extra=wasp && i===1 && area.shape==="rect"?crossOther(area):undefined;
+    if(targets.some(([,v])=>!canEscapeOak(host.collision,area,v,def.windupMs,extra))){
       // Retry shortly rather than casting an unavoidable pattern against terrain.
       this.cooldown[i]=now+750;
       return;
     }
-    if(i>0)this.lastSkill=i;
+    if(i>0)this.lastSkill=wasp && i===3?2:i;
     this.actionIndex=i;
     const actionId=host.newActionId(),resolvesAt=now+def.windupMs;
     this.attack={actionId,move,startedAt:now,resolvesAt,targetSession:sid,area,angle};

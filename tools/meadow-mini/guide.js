@@ -13,16 +13,20 @@
   };
   async function tick(){
     try{
-      const {boss:b,player:p,engaged,next}=await (await fetch("/dew-state")).json();
+      const {boss:b,player:p,engaged,next,trial}=await (await fetch("/dew-state")).json();
       if(!p || document.getElementById("arrival")){panel.style.display="none";return;}
       panel.style.display="flex";
       const live=b?.hp>0;
+      const name=trial==="hollow-glasswing"?"แตนหอกปีกแก้ว":"อัศวินใบบัว";
       arrow.style.display=live && !engaged?"block":"none";
       if(live)arrow.style.transform="rotate("+Math.atan2(b.y-p.y,b.x-p.x)+"rad)";
       label.textContent=!live?(next?"ปราบสำเร็จ · เก็บของดรอปก่อนเริ่มใหม่":"รอบอสปรากฏตัว"):
-        p.hp<=0?"ล้มแล้ว · เริ่มใหม่ได้ทันที":!engaged?"อัศวินใบบัว · คลิกที่ตัวบอสเพื่อโจมตี":
-        b.mode==="stunned"?"โล่แตก · โจมตีตอนนี้":b.move==="dew.dash"?"พุ่งหยดน้ำ · หลบไปด้านข้าง":
-        b.move==="dew.ripple"?"บ่อวุ้นกระเพื่อม · ออกจากวง":"อัศวินใบบัว · HP "+b.hp.toLocaleString("en-US");
+        p.hp<=0?"ล้มแล้ว · เริ่มใหม่ได้ทันที":!engaged?name+" · คลิกที่ตัวบอสเพื่อโจมตี":
+        b.mode==="stunned"?(b.shield===0?"โล่แตก · โจมตีตอนนี้":"ติดสตัน"):
+        b.move==="glasswing.cross"?"ปีกผ่าลม · หลบช่องระหว่างแนวลม":
+        b.move==="glasswing.lance"?"หอกลมเจาะ 1/2 · หลบข้าง":
+        b.move==="glasswing.return"?"หอกลมเจาะ 2/2 · หลบอีกครั้ง":b.move==="dew.dash"?"พุ่งหยดน้ำ · หลบไปด้านข้าง":
+        b.move==="dew.ripple"?"บ่อวุ้นกระเพื่อม · ออกจากวง":name+" · HP "+b.hp.toLocaleString("en-US");
     }finally{setTimeout(tick,180)}
   }
   tick();
