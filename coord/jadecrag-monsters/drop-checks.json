@@ -1,0 +1,283 @@
+{
+  "samplesPerVariant": 1000000,
+  "variants": [
+    {
+      "monster": "เศษศิลาเขี้ยวทมิฬ",
+      "lo": 43,
+      "hi": 44,
+      "samples": 1000000,
+      "expected": 0.3874,
+      "actual": 0.387433,
+      "byItem": [
+        {
+          "id": "draft-jc-trade-0",
+          "expected": 0.1892,
+          "count": 189147
+        },
+        {
+          "id": "draft-jc-material-0",
+          "expected": 0.16770000000000002,
+          "count": 167873
+        },
+        {
+          "id": "draft-jc-collect-0",
+          "expected": 0.03,
+          "count": 29937
+        },
+        {
+          "id": "acc-jade-sky",
+          "expected": 0.0001,
+          "count": 102
+        },
+        {
+          "id": "draft-jc-seal45-0",
+          "expected": 0.0004,
+          "count": 374
+        }
+      ]
+    },
+    {
+      "monster": "รากมารฉีกผา",
+      "lo": 44,
+      "hi": 46,
+      "samples": 1000000,
+      "expected": 0.3874,
+      "actual": 0.387664,
+      "byItem": [
+        {
+          "id": "draft-jc-trade-1",
+          "expected": 0.1892,
+          "count": 189716
+        },
+        {
+          "id": "draft-jc-material-1",
+          "expected": 0.16770000000000002,
+          "count": 167503
+        },
+        {
+          "id": "draft-jc-collect-0",
+          "expected": 0.03,
+          "count": 29988
+        },
+        {
+          "id": "acc-jade-sky",
+          "expected": 0.0001,
+          "count": 106
+        },
+        {
+          "id": "draft-jc-seal45-2",
+          "expected": 0.0004,
+          "count": 351
+        }
+      ]
+    },
+    {
+      "monster": "เนตรผนึกบรรพกาล",
+      "lo": 45,
+      "hi": 47,
+      "samples": 1000000,
+      "expected": 0.38730000000000003,
+      "actual": 0.388196,
+      "byItem": [
+        {
+          "id": "draft-jc-trade-2",
+          "expected": 0.1892,
+          "count": 189507
+        },
+        {
+          "id": "draft-jc-material-2",
+          "expected": 0.16770000000000002,
+          "count": 168008
+        },
+        {
+          "id": "draft-jc-collect-1",
+          "expected": 0.03,
+          "count": 30294
+        },
+        {
+          "id": "acc-jade-sky",
+          "expected": 0.0001,
+          "count": 91
+        },
+        {
+          "id": "draft-jc-seal45-3",
+          "expected": 0.0003,
+          "count": 296
+        }
+      ]
+    },
+    {
+      "monster": "อสูรวังวนหยก",
+      "lo": 46,
+      "hi": 48,
+      "samples": 1000000,
+      "expected": 0.3874,
+      "actual": 0.387176,
+      "byItem": [
+        {
+          "id": "draft-jc-trade-3",
+          "expected": 0.1892,
+          "count": 188408
+        },
+        {
+          "id": "draft-jc-material-3",
+          "expected": 0.16770000000000002,
+          "count": 167890
+        },
+        {
+          "id": "draft-jc-collect-1",
+          "expected": 0.03,
+          "count": 30392
+        },
+        {
+          "id": "acc-jade-sky",
+          "expected": 0.0001,
+          "count": 98
+        },
+        {
+          "id": "draft-jc-seal45-4",
+          "expected": 0.0004,
+          "count": 388
+        }
+      ]
+    },
+    {
+      "monster": "เพชฌฆาตศิลาหยก",
+      "lo": 48,
+      "hi": 49,
+      "samples": 1000000,
+      "expected": 0.38730000000000003,
+      "actual": 0.387172,
+      "byItem": [
+        {
+          "id": "draft-jc-trade-4",
+          "expected": 0.1892,
+          "count": 188652
+        },
+        {
+          "id": "draft-jc-material-4",
+          "expected": 0.16770000000000002,
+          "count": 168069
+        },
+        {
+          "id": "draft-jc-collect-2",
+          "expected": 0.03,
+          "count": 30090
+        },
+        {
+          "id": "acc-jade-sky",
+          "expected": 0.0001,
+          "count": 92
+        },
+        {
+          "id": "draft-jc-seal45-1",
+          "expected": 0.0003,
+          "count": 269
+        }
+      ]
+    },
+    {
+      "monster": "เพชฌฆาตศิลาหยก",
+      "lo": 50,
+      "hi": 51,
+      "samples": 1000000,
+      "expected": 0.38820000000000005,
+      "actual": 0.388117,
+      "byItem": [
+        {
+          "id": "draft-jc-trade-4",
+          "expected": 0.1892,
+          "count": 188920
+        },
+        {
+          "id": "draft-jc-material-4",
+          "expected": 0.16770000000000002,
+          "count": 167818
+        },
+        {
+          "id": "draft-jc-collect-2",
+          "expected": 0.03,
+          "count": 30118
+        },
+        {
+          "id": "acc-jade-sky",
+          "expected": 0.0001,
+          "count": 104
+        },
+        {
+          "id": "draft-jc-seal45-1",
+          "expected": 0.0003,
+          "count": 283
+        },
+        {
+          "id": "draft-jc-rift50-0",
+          "expected": 0.00035,
+          "count": 360
+        },
+        {
+          "id": "draft-jc-rift50-2",
+          "expected": 0.00035,
+          "count": 317
+        },
+        {
+          "id": "draft-jc-budget-dawn",
+          "expected": 0.0002,
+          "count": 197
+        }
+      ]
+    },
+    {
+      "monster": "มฤตยูรอยแยกหยก",
+      "lo": 50,
+      "hi": 53,
+      "samples": 1000000,
+      "expected": 0.3878499999999999,
+      "actual": 0.387993,
+      "byItem": [
+        {
+          "id": "draft-jc-trade-5",
+          "expected": 0.1892,
+          "count": 189197
+        },
+        {
+          "id": "draft-jc-material-5",
+          "expected": 0.16770000000000002,
+          "count": 167564
+        },
+        {
+          "id": "draft-jc-collect-2",
+          "expected": 0.03,
+          "count": 30280
+        },
+        {
+          "id": "acc-jade-sky",
+          "expected": 0.0001,
+          "count": 95
+        },
+        {
+          "id": "draft-jc-portal",
+          "expected": 0.0001,
+          "count": 103
+        },
+        {
+          "id": "draft-jc-rift50-1",
+          "expected": 0.00025,
+          "count": 234
+        },
+        {
+          "id": "draft-jc-budget-apostate",
+          "expected": 0.00025,
+          "count": 256
+        },
+        {
+          "id": "draft-jc-budget-tome",
+          "expected": 0.00025,
+          "count": 264
+        }
+      ]
+    }
+  ],
+  "totalSimulations": 7000000,
+  "averageSale": 18.233928571428574,
+  "referenceSale": 15.45525
+}
