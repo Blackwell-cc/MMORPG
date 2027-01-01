@@ -33,7 +33,7 @@ import { canCast, canShootAir } from "./mage.ts";
 import { firePierce, pierceContacts, type PierceFlight } from "./pierce.ts";
 import type { MonsterBrain } from "./monsters.ts";
 import {
-  book,
+  book, inherited,
   between,
   spellId,
   keyOf,
@@ -84,7 +84,7 @@ type Area = {
 type Ward = { owner: PlayerRuntime; end: number; hp: number; h: Beat; rank: number; mult: number };
 const pt = (p: LightPoint) => ({ x: p.x, y: p.y });
 const point = (m: MonsterBrain) => ({ x: m.state.x, y: m.state.y - (AIM_HEIGHT[m.def.codexKey ?? ""] ?? 30) });
-const rankOf = (rt: PlayerRuntime, k: Id) => rt.growth.record.skillsLearned[spellId(k)] ?? 0;
+const rankOf = (rt: PlayerRuntime, k: Id) => inherited(k) ? rt.growth.record.skillsLearned[spellId(k)] ?? 0 : 0;
 const full = (rt: PlayerRuntime) => rt.growth.clericFull;
 const living = (rt: PlayerRuntime) => rt.state.hp > 0 && !rt.state.disconnected;
 // (G5.209) The shield covers the whole party. Only the blessing still picks one person.
@@ -441,6 +441,7 @@ return class ClericField extends Base {
       if (!rt?.growth.clericLight || !msg) return this.normal(client, raw);
       const id = msg.skillId,
         def = id && (full(rt) ? book : CLERIC_SKILLS).get(id);
+      if (msg.kind==="skill" && id && def && !def.inGame) return this["reject"](client,msg.requestId,"not-learned");
       if (msg.kind !== "skill" || !id || !def || def.kind === "passive") {
         if (msg.kind === "basic" && this.queue.has(rt)) return this["reject"](client, msg.requestId, "busy");
         return this.normal(client, raw);
@@ -563,7 +564,9 @@ return class ClericField extends Base {
       id,
       ms,
       cd,
-      focus: key === "verdict" && m ? this.area(rt, m).map((t) => t.id) : [],
+      // Cue the locked target during the wind-up. Only strike events confirm hits.
+      focus: key === "verdict" && m ? this.area(rt, m).map((t) => t.id)
+        : m && (key==="harvest" || key==="wail") ? [m.id] : [],
     });
     this.spells.set(h, spell);
   }

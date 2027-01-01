@@ -118,12 +118,7 @@ function moon(c:C,age:number,low:boolean){
 function aura(c:C,age:number,pact:boolean,front:boolean,low:boolean,broken:boolean){
   const phase=low?0:age/473;
   if(!front){
-    if(pact){
-      c.save();c.translate(0,-55);c.rotate(-phase*.55);
-      ring(c,48,2,rose);ring(c,45,1,ice);
-      for(let i=0;i<8;i++){c.rotate(PI/4);star(c,48,0,5,ash)}
-      c.restore();
-    }else if(!broken){
+    if(!pact&&!broken){
       c.save();c.translate(0,-43);c.scale(1,1.2);ring(c,52,2.6,violet);ring(c,48,1,ice);
       glow(c,0,0,60,plum);c.restore();
     }
@@ -133,8 +128,16 @@ function aura(c:C,age:number,pact:boolean,front:boolean,low:boolean,broken:boole
     if((sin(a)>0)!==front)continue;
     const x=55*cos(a),y=-31+18*sin(a)-9*cos(2*a);
     if(pact){
-      path(c,"#bd084b",x,y-13,x+5,y,x,y+7,x-5,y);line(c,"#ffbbbd",1.4);
-      star(c,x,y,3,ash);
+      const trail=(u:number):[number,number]=>{
+        const b=a-.60*(1-u);
+        return [55*cos(b),-31+18*sin(b)-9*cos(2*b)];
+      };
+      if(!low)ribbon(c,"dark",4,trail,9);
+      c.save();c.translate(x,y);c.rotate(.36*sin(a));
+      glow(c,0,0,16,"#ff1942");
+      path(c,"#960a32",0,-12,5,-2,3,5,0,9,-4,3,-5,-3);line(c,"#ff9580",1.4);
+      path(c,"#ff4151",0,-10,0,6,-4,-3);
+      star(c,1,-3,2.7,ash);c.restore();
     }else if(!broken)eye(c,x,y,.55,1);
     else star(c,x,y,4,violet);
   }
@@ -148,7 +151,15 @@ export function apostateArt(c:C,e:LightFx,age:number,front:boolean,low:boolean,a
   c.save();c.translate(p.x,p.y);
   if(low)c.globalAlpha*=.72;
   if(e.kind==="cast"){
-    ritual(c,age,e.ms,ult,front,low);
+    c.save();ritual(c,age,e.ms,ult,front,low);c.restore();
+    if(front&&target){
+      if(k==="wail")scream(c,e,p,lamp,target,age,low);
+      if(k==="harvest"){
+        const dx=target.x-p.x,dy=target.y-p.y-28;
+        c.globalAlpha*=clamp((e.ms+420-age)/190);
+        if(age<e.ms)ribbon(c,"dark",6,u=>[dx+(lamp.x-target.x)*u,dy+(lamp.y-target.y+28)*u-24*sin(u*PI)],16);
+      }
+    }
   }else if(e.kind==="aid"){
     if(e.seconds)aura(c,age,k==="pact",front,low,!e.value);
     if(front && age<870 && e.bonus!=="sync"){
@@ -195,16 +206,6 @@ export function apostateArt(c:C,e:LightFx,age:number,front:boolean,low:boolean,a
           if(last)flare(c,0,-22,86*sin(PI*t),"dark");
         }
       }
-      if(k==="wail"&&front){
-        const x=lamp.x-p.x,y=lamp.y-p.y;
-        const f=out(t*1.8);
-        for(const d of [-1,0,1]){
-          const at=(v:number):[number,number]=>[x*(1-v)-Math.sign(x)*72*v,y*(1-v)-37*v+d*90*sin(v*2.1)];
-          ribbon(c,"dark",low?5:10,u=>at(f*u));
-          const [gx,gy]=at(f);
-          ghost(c,gx,gy,x>0?PI:0,1.07);
-        }
-      }
       if(ult&&!low)for(let j=0;j<18;j++){
         const a=tau*j/18+e.index*.27;
         if((sin(a)>0)!==front)continue;
@@ -217,22 +218,109 @@ export function apostateArt(c:C,e:LightFx,age:number,front:boolean,low:boolean,a
     const t=clamp(age/(grave?940:500)),f=out(t);
     c.globalAlpha*=1-t*t;
     if(grave){
-      for(const d of [-1,1]){
-        const x=d*26;
-        path(c,"#422338",x-12,24,x-8,-18*f,x+3,-44*f,x+11,18);
-        line(c,"#ff9354",2);
-        path(c,"#ac6339",x+3,-44*f,x+2,18,x+10,16);
-        chain(c,{x:d*36,y:22},{x:-d*24,y:-15},out(t*3),low);
-      }
+      if(target)c.translate(target.x-p.x,target.y-p.y-5);
+      if(t<.48)for(const d of [-1,1])chain(c,{x:d*36,y:6},{x:-d*24,y:-9},sin(PI*t/.48),low);
     }else if(tick){
       if(!low)star(c,0,0,8*(1-t),rose);
     }else{
+      if(k==="harvest"){
+        if(target)c.translate(target.x-p.x,target.y-p.y-28);
+        quarry(c,age,false,low);
+      }
       flare(c,0,0,(e.stacks?36:17)*(1-t),"dark");
       if(e.stacks)for(let j=0;j<10;j++){
         const a=j*tau/10+phase,x=cos(a)*f*65,y=sin(a)*f*60;
         path(c,j%2?rose:ice,x,y-9,x+4,y,x,y+5,x-4,y);
       }
     }
+  }
+  c.restore();
+}
+// A separate, upright face on each curving flame. The centre skull leads the two wisps.
+const launch=new WeakMap<LightFx,Point>();
+function scream(c:C,e:Extract<LightFx,{kind:"cast"}>,actor:Point,lamp:Point,m:Point,age:number,low:boolean){
+  const ms=Math.max(1,e.ms);
+  if(age>=ms+90)return;
+  let origin=launch.get(e);
+  if(!origin)launch.set(e,origin={...lamp});
+  const dx=m.x-origin.x,dy=m.y-29-origin.y;
+  const side=dx<0?-1:1;
+  c.save();c.translate(origin.x-actor.x,origin.y-actor.y);
+  for(const i of [-1,1,0]){
+    const f=clamp((age/ms-.08*Math.abs(i))/.96);
+    if(!f)continue;
+    const point=(u:number):[number,number]=>{
+      const wave=sin(PI*u);
+      return [dx*u+side*(15+i*20)*wave,dy*u+wave*((low?38:61)*i-24+sin(7*u+i*2)*10)];
+    };
+    const [x,y]=point(f),[px,py]=point(f-.018);
+    c.save();c.globalAlpha*=clamp((ms+80-age)/95);
+    // Rapid acceleration, ember filaments and flickering torn flame tips.
+    const tail=clamp(f-.67);
+    for(const [w,col] of [[22,"#87062eab"],[13,"#ff183f"],[5,"#ffb38f"]] as const){
+      c.beginPath();c.lineCap="round";
+      for(let j=0;j<=14;j++){
+        const [a,b]=point(tail+(f-tail)*j/14);
+        if(j===0)c.moveTo(a,b);else c.lineTo(a,b);
+      }
+      line(c,col,w*(i?.72:1));
+    }
+    if(!low)for(let j=1;j<7;j++){
+      if(f<.08*j)break;
+      const [a,b]=point(f-.08*j);
+      star(c,a,b+sin(2*j+age/40)*14,3,ash);
+    }
+    c.translate(x,y);c.scale(side,1);
+    c.rotate(.55*Math.atan2(y-py,Math.abs(x-px)));
+    const k=(i?.84:1.18)*(.5+.5*out(4*f))*(1-.5*out((age-ms)/90));
+    c.scale(k,k);
+    glow(c,0,0,46,"#ff163b");
+    const flick=low?0:5*sin(age/38+i);
+    c.beginPath();c.moveTo(-3,-14);
+    c.bezierCurveTo(17,-17,23,6,12,10);
+    c.lineTo(11,17);c.lineTo(6,14);c.lineTo(3,19);c.lineTo(-1,14);c.lineTo(-6,17);
+    c.bezierCurveTo(-11,7,-24,17,-31,7+flick);
+    c.quadraticCurveTo(-20,10,-18,4);
+    c.quadraticCurveTo(-31,-2,-33,-15-flick);
+    c.quadraticCurveTo(-27,-7,-16,-8);
+    c.lineTo(-20,-21+flick);c.quadraticCurveTo(-9,-13,-3,-14);
+    c.fillStyle="#d50937";c.fill();line(c,"#55071d",4);line(c,"#ff6741",2);
+    c.beginPath();c.ellipse(2,0,12.5,12,0,0,tau);c.fillStyle="#ffe0a9";c.fill();
+    path(c,ash,-9,4,13,4,9,15,6,12,3,16,1,12,-4,14);
+    path(c,"#6e0323",-10,-5,2,0,-1,6,-7,4);
+    path(c,"#6e0323",14,-6,5,0,8,5,12,3);
+    path(c,"#740a25",3,4,6,9,1,9);
+    star(c,-4,1,2.5,rose);star(c,10,0,2,rose);
+    c.restore();
+  }
+  c.restore();
+}
+
+// The large gold diamond stays on the chosen monster. Smaller violet brackets
+// only appear on confirmed hits, even if an enemy moved during the cast.
+export function harvestLock(c:C,m:Point,age:number,ms:number,low:boolean){
+  c.save();c.translate(m.x,m.y-28);c.globalAlpha*=clamp((ms+640-age)/260);
+  quarry(c,age,true,low);
+  c.restore();
+}
+function quarry(c:C,age:number,main:boolean,low:boolean){
+  c.save();
+  const r=main?36:27,col=main?"#ffcf5e":"#ed8eff";
+  c.lineJoin="round";
+  for(let i=0;i<4;i++){
+    c.rotate(PI/2);c.beginPath();
+    c.moveTo(r-11,-r);c.lineTo(r-3,-r);c.lineTo(r,-r+3);c.lineTo(r,-r+12);
+    line(c,"#310a39",6);line(c,col,3);
+  }
+  if(main){
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      path(c,"#ffcb58",r+11,-9,r-2,0,r+11,9);line(c,"#410d31",2);
+      c.restore();
+    }
+    c.translate(0,low?-r:-r-4*sin(age/90));
+    path(c,"#4c1134",0,-22,15,-9,0,7,-15,-9);line(c,"#27052e",6);line(c,col,3);
+    path(c,ash,-8,-12,0,-7,8,-12,0,0);
   }
   c.restore();
 }

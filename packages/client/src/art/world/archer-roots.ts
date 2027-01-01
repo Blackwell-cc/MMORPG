@@ -1,10 +1,12 @@
+import { apostateFull } from "@upclass/shared/data/cleric-ii.ts";
+import { graveHands } from "./cleric-ii/grave-hands.ts";
 import { ROOT_GUARD } from "@upclass/shared/data/archer.ts";
 import { windSeal } from "./archer-wind.ts";
 import { UNIT } from "./units.ts";
 
 type Ctx=CanvasRenderingContext2D;
 type Point={x:number;y:number};
-type Captive=Point & {alive:boolean;bodyHeight():number};
+type Captive=Point & {id?:string;alive:boolean;bodyHeight():number};
 type Caster=Point & {life:{kind:string};disconnected:boolean};
 type Guard={end:number;amount:number;hit:number};
 const tau=Math.PI*2;
@@ -200,7 +202,8 @@ export class RootArt {
     if(!end || now>=end || !m.alive) return;
     const k=Math.max(.83,Math.min(1.16,m.bodyHeight()/58));
     c.save(); c.translate(m.x,m.y); c.scale(k*.93,k*.91);
-    bind(c,Math.max(0,hold+now-end),calm,front);
+    if(!apostateFull || !graveHands(c,m.id,end-now,calm,front))
+      bind(c,Math.max(0,hold+now-end),calm,front);
     c.restore();
   }
 

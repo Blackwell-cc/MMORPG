@@ -69,7 +69,7 @@ async function field(){
   }
   const fx:LightFx[]=[];
   cleric.sdk.onMessage(LIGHT_EVENT,(e:LightFx)=>fx.push(e));
-  const ranks=Object.fromEntries(Object.entries({lance:5,verdict:5,seal:5,sun:1,stream:5,rupture:5,shield:5,heart:5,faith:5,
+  const ranks=Object.fromEntries(Object.entries({rupture:5,shield:5,heart:5,temple:1,
         wail:5,grave:5,harvest:5,pact:3,guilt:3,devour:3,delirium:3,bloodmoon:3}).map(([k,v])=>["cleric."+k,v]));
   const done=new Promise<any>(resolve=>cleric.sdk.onMessage("learnSkillsResult",resolve));
   await sendAndWait(room,cleric,C2S.learnSkills,{requestId:newRequestId(),ranks});
@@ -165,10 +165,38 @@ test("Interrupting the contract preserves HP and grants no power",async()=>{
 test("Blood moon requires both branches and an ultimate from Cleric I",async()=>{
   const {book,limit}=await import("@upclass/shared/data/cleric-plan.ts");
   const {decideLearn}=await import("@upclass/shared/rules/growth.ts");
-  const plan=Object.fromEntries(Object.entries({lance:5,verdict:5,seal:5,sun:1,stream:5,rupture:5,shield:5,heart:5,faith:5,
+  const plan=Object.fromEntries(Object.entries({rupture:5,shield:5,heart:5,temple:1,
         wail:5,grave:5,harvest:5,pact:3,guilt:3,devour:3,delirium:3,bloodmoon:3}).map(([k,v])=>["cleric."+k,v]));
   assert.ok(decideLearn(1,{},plan,book,limit).ok);
-  for(const [key,rank] of [["harvest",4],["pact",2],["sun",0],["wail",2],["grave",2],["lance",4],["rupture",4]] as const){
+  for(const [key,rank] of [["harvest",4],["pact",2],["temple",0],["wail",2],["grave",2],["shield",4],["rupture",4]] as const){
     assert.equal(decideLearn(1,{},{...plan,["cleric."+key]:rank},book,limit).ok,false,key);
+  }
+});
+
+test("Only earth skills carry over, including for a save with prior light and water ranks",async()=>{
+  const {book,limit,paths,shared,spellId}=await import("@upclass/shared/data/cleric-plan.ts");
+  const {decideLearn}=await import("@upclass/shared/rules/growth.ts");
+  const {room,rt,cleric,cast,events}=await field();
+  for(const key of [...paths[0].ids,...paths[1].ids,...shared]){
+    const id=spellId(key);
+    assert.equal(book.get(id)?.inGame,false);
+    assert.equal(decideLearn(1,{}, {[id]:1},book,limit).ok,false);
+    rt.growth.record.skillsLearned[id]=5;
+  }
+  const hp=room.monster("slime-1")!.state.hp;
+  await cast("lance",0);await cast("stream",0);
+  await until(()=>cleric.rejected.length===2);
+  assert.equal(room.monster("slime-1")!.state.hp,hp);
+  assert.equal(rt.growth.mp,110);
+  assert.equal(rt.growth.record.skillsLearned["cleric.lance"],5);
+  await cast("rupture");
+  await until(()=>events("rupture","strike").length>0);
+});
+test("The selected target is identified on wind-up for wail and harvest",async()=>{
+  const {events,cast}=await field();
+  for(const k of ["wail","harvest"]){
+    await cast(k);
+    await until(()=>events(k,"strike").length>0);
+    assert.deepEqual(events(k,"cast")[0]?.focus,["slime-1"]);
   }
 });

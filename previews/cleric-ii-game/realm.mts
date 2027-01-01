@@ -19,7 +19,7 @@ if(!clericII||process.env.UPCLASS_CLERIC_II!==style||process.env.UPCLASS_ENV==='
 const path=(file:string)=>fileURLToPath(new URL('../../'+file,import.meta.url))
 const host='127.0.0.1',id=clericII.id,port=apostateFull?2858:dawnFull?2857:dawnEnabled?2856:2853+id,web=apostateFull?5588:dawnFull?5587:dawnEnabled?5586:5583+id
 const titles=['Dawn Bishop','Apostate']
-const url=(n:number)=>apostateFull?'http://127.0.0.1:5588/?cleric=1&port=2858&slot=apostatefull':dawnFull?'http://127.0.0.1:5587/?cleric=1&port=2857&slot=dawnfull':dawnEnabled?'http://127.0.0.1:5586/?cleric=1&port=2856&slot=wings':'http://'+host+':'+(5583+n)+'/?cleric=1&port='+(2853+n)+'&slot='+(n?'apostate':'dawn')
+const url=(n:number)=>apostateFull?'http://127.0.0.1:5588/?cleric=1&port=2858&slot=apostateearth':dawnFull?'http://127.0.0.1:5587/?cleric=1&port=2857&slot=dawnfull':dawnEnabled?'http://127.0.0.1:5586/?cleric=1&port=2856&slot=wings':'http://'+host+':'+(5583+n)+'/?cleric=1&port='+(2853+n)+'&slot='+(n?'apostate':'dawn')
 // Full field snapshot exceeds the default 16 KiB on first join.
 Encoder.BUFFER_SIZE=Math.max(Encoder.BUFFER_SIZE,32*1024)
 setPlaytest(true)
@@ -52,7 +52,7 @@ const save=new Proxy(services.save,{
     const requestId=seed+'-wings'
     const out=await target.commitSkills({playerId,requestId,decide:cur=>decideLearn(1,cur.skillsLearned,
       (dawnFull||apostateFull)?Object.fromEntries(Object.entries(apostateFull?{
-        lance:5,verdict:5,seal:5,sun:1,stream:5,rupture:5,shield:5,heart:5,faith:5,
+        rupture:5,shield:5,heart:5,temple:1,
         wail:5,grave:5,harvest:5,pact:3,guilt:3,devour:3,delirium:3,bloodmoon:3
       }:{
         lance:5,verdict:5,seal:5,sun:1,stream:5,blessing:5,spring:5,rupture:5,shield:5,

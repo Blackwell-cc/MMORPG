@@ -1,4 +1,5 @@
-import {apostateArt,sinMark} from "../src/art/world/cleric-ii/apostate.ts";
+import {clearGraves,graveContact} from "../src/art/world/cleric-ii/grave-hands.ts";
+import {apostateArt,sinMark,harvestLock} from "../src/art/world/cleric-ii/apostate.ts";
 import {apostateFull,apostateCell} from "@upclass/shared/data/cleric-ii.ts";
 import {lantern} from "../src/art/world/cleric-art.ts";
 import {dawnArt} from "../src/art/world/cleric-ii/dawn.ts";
@@ -143,6 +144,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   const buffs=(apostateFull||dawnFull)&&owner?timers(badge):undefined;
   const removeFx = room.onMessage(LIGHT_EVENT, (got) => {
     const at = performance.now();
+    if (got.kind==="strike" && got.id==="cleric.grave") graveContact(got.target);
     if (got.kind === "sin"){
       if(got.actor===link.sessionId){
         if(got.stacks)sins.set(got.target,{stacks:got.stacks,end:at+got.ms});
@@ -226,6 +228,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     ctx.save();
     if (players) ctx.scale(1 / UNIT, 1 / UNIT);
     const view = s.cameras.main.worldView;
+    let primary: {point:{x:number;y:number};age:number;ms:number}|undefined;
     const me = who(link.sessionId);
     if (me && faith === WINGS.charge) fullFaith(ctx,me,now,front,low);
     for (let i = fx.length - 1; i >= 0; i--) {
@@ -245,7 +248,12 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
       )
         continue;
       if(apostateFull && apostateCell(e.id)>=0){
-        apostateArt(ctx,e,age,front,low,actor,lantern(e.actor),e.kind==="aid"?who(e.target):undefined);
+        const id=e.kind==="cast"?e.focus[0]:e.kind==="strike"?e.target:undefined;
+        const body=id?monsters?.get(id):undefined;
+        const lock=body?{x:body.wx,y:body.wy}:id?foe(id):undefined;
+        if(front && lock && e.kind==="cast" && e.actor===link.sessionId && e.id==="cleric.harvest")
+          primary={point:lock,age,ms:e.ms};
+        apostateArt(ctx,e,age,front,low,actor,lantern(e.actor),e.kind==="aid"?who(e.target):lock);
         continue;
       }
       if (dawnFull && dawnCell(e.id)>0 && e.kind!=="drain"){
@@ -362,6 +370,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         }
       }
     }
+    if(primary)harvestLock(ctx,primary.point,primary.age,primary.ms,low);
     ctx.restore();
   }
   if (passes) s.events.on("cleric:paint", paint);
@@ -573,6 +582,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     offAction();
     clearCues();
     close();
+    if(apostateFull)clearGraves();
     s.events.off("cleric:paint", paint);
     overlay?.remove();
     buffs?.remove();

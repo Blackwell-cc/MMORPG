@@ -275,10 +275,11 @@ export function gates(id: Id, p: Plan) {
   return [];
 }
 export const sum = (p: Plan) => ids.reduce((n, id) => n + p[id], 0);
-export const allowed = (id: Id, p: Plan) => gates(id, p).every((g) => g.met);
+export const inherited = (id: Id) => !apostateFull || !ids.includes(id as typeof ids[number]) || byId[id].element==="earth";
+export const allowed = (id: Id, p: Plan) => inherited(id) && gates(id, p).every((g) => g.met);
 export const valid = (p: Plan, budget: number) =>
   sum(p) <= budget &&
-  ids.every((id) => Number.isInteger(p[id]) && p[id] >= 0 && p[id] <= byId[id].max && (!p[id] || allowed(id, p)));
+  ids.every((id) => Number.isInteger(p[id]) && p[id] >= 0 && p[id] <= byId[id].max && (!p[id] || !inherited(id) || allowed(id, p)));
 
 export const spellId = (key: Id) => "cleric." + key;
 export const ranksOfPlan = (plan: Plan) => Object.fromEntries(skills.map((s) => [spellId(s.id), plan[s.id]]));
@@ -298,7 +299,7 @@ for (const s of skills) {
     startRank: 0,
     maxRank: s.max,
     mpCost: s.mp,
-    inGame: true,
+    inGame: inherited(s.id),
     kind: s.kind === "passive" ? "passive" : s.kind === "buff" ? "buff" : "active",
     needs: first?.ids.length === 1 ? need(first.ids[0]!) : null,
   };
@@ -339,7 +340,10 @@ if (dawnFull || apostateFull) {
     const rank=kind==="ultimate"?1:5;
     const def:SkillDef={id:spellId(id),codexId:id,name,kind:kind==="ultimate"?"active":kind==="passive"?"passive":kind==="buff"?"buff":"active",
       startRank:0,maxRank:max,mpCost:mp,inGame:true,needs:base.length===1?req(base[0]!,rank):null};
-    if(base.length>1)def.needsAny={skillIds:base.map(spellId),rank};
+    if(base.length>1 || (kind==="ultimate" && needs.length===2)){
+      def.needs=null;
+      def.needsAny={skillIds:base.map(spellId),rank};
+    }
     for(const pair of needs) {
       if(!def.needs)def.needs=req(...pair);
       else def.alsoNeeds=req(...pair);
@@ -348,23 +352,23 @@ if (dawnFull || apostateFull) {
   };
   if(apostateFull){
     add("wail","วิญญาณคร่ำครวญ","active","dark",17,1.2,"6 เป้าหมาย","เดินยิงวิญญาณ เพิ่มตราบาป 1 ขั้น โดนตัวที่มีตราแล้วฟื้น HP หนึ่งครั้งต่อการร่าย",
-      p=>p.wail+"% MATK · ฟื้น "+p.mend+"% HP สูงสุด",["lance"],[]);
-    add("grave","สุสานพันธนาการ","active","earth",23,3,"7 เป้าหมาย","โซ่ศิลาดึงและตรึง เพิ่มตราบาป 1 ขั้น บอสรับดาเมจและตราแต่ไม่ถูกดึง",
+      p=>p.wail+"% MATK · ฟื้น "+p.mend+"% HP สูงสุด",["rupture"],[]);
+    add("grave","สุสานพันธนาการ","active","earth",23,3,"7 เป้าหมาย","โซ่ดึงศัตรู มือผีตรึงเท้า เพิ่มตราบาป 1 ขั้น บอสรับดาเมจและตราแต่ไม่ถูกดึง",
       p=>p.grave+"% MATK · ตรึง "+p.root/1000+" วิ",["rupture"],[]);
     add("harvest","กระชากวิญญาณ","active","dark",32,5,"8 เป้าหมาย","ดึงวิญญาณเข้าตะเกียง ระเบิดตราของผู้ร่าย ฟื้นสูงสุด 8% HP ต่อการร่าย",
-      p=>p.harvest+"% + "+p.per+"% ต่อตรา · ครบ 3 ขั้น "+(p.harvest+3*p.per)+"%",["verdict"],[["wail",3],["grave",3]]);
+      p=>p.harvest+"% + "+p.per+"% ต่อตรา · ครบ 3 ขั้น "+(p.harvest+3*p.per)+"%",["heart"],[["wail",3],["grave",3]]);
     add("pact","พันธสัญญาโลหิต","buff","dark",30,25,"ตนเอง","จ่าย 5% HP สูงสุดโดยไม่ถึงตาย เพิ่มพลังเวทและดูดชีวิต ตีปกติโดนทุก 2 ครั้งเพิ่มตรา",
-      p=>"MATK +"+p.pact+"% · ดูดชีวิต +"+p.drain+"% · "+p.seconds+" วิ",["seal"],[["wail",3]]);
+      p=>"MATK +"+p.pact+"% · ดูดชีวิต +"+p.drain+"% · "+p.seconds+" วิ",["shield"],[["wail",3]]);
     add("guilt","บาปฝังลึก","passive","dark",0,0,"ตราเต็ม","ศัตรูที่มีตราบาป 3 ขั้นรับดาเมจเวทเพิ่ม ผลจากหลายคนไม่ซ้อนกัน",
-      p=>"รับดาเมจเวท +"+p.guilt+"%",["faith"],[["wail",3]]);
+      p=>"รับดาเมจเวท +"+p.guilt+"%",["rupture"],[["wail",3]]);
     add("devour","ตะเกียงกลืนชีพ","passive","dark",0,2,"ตนเอง","มอนสเตอร์ที่มีตราตาย ฟื้น HP และ MP ตามค่าสูงสุด ทุก 2 วินาที",
-      p=>"ฟื้น HP "+p.hp+"% · MP "+p.mp+"%",["stream"],[["harvest",3]]);
+      p=>"ฟื้น HP "+p.hp+"% · MP "+p.mp+"%",["heart"],[["harvest",3]]);
     add("delirium","ศรัทธาวิปลาส","passive","dark",0,35,"ตนเอง","เมื่อ HP ต่ำกว่า 35% ได้โล่และเพิ่มประสิทธิภาพดูดชีวิต 50% นาน 5 วิ",
       p=>"โล่ "+p.shield+"% HP สูงสุด",["heart"],[["pact",3]]);
     add("bloodmoon","พิธีกรรมจันทร์โลหิต","ultimate","dark",65,30,"12 เป้าหมาย","โจมตี 4 ระลอกใน 4 วิ เพิ่มตราทุกรอบ ระเบิด +50% ต่อตรา ฟื้นสูงสุด 10% HP",
-      p=>p.wave+"% × 4 + "+p.finale+"% · ครบ 3 ขั้น "+(4*p.wave+p.finale+150)+"%",["sun","temple"],[["harvest",5],["pact",3]]);
-    firstSlot.unshift("wail","grave","harvest","pact","bloodmoon");
-    supports.push("pact");
+      p=>p.wave+"% × 4 + "+p.finale+"% · ครบ 3 ขั้น "+(4*p.wave+p.finale+150)+"%",["temple"],[["harvest",5],["pact",3]]);
+    firstSlot.splice(0,firstSlot.length,"wail","grave","harvest","pact","bloodmoon","rupture","shield","temple");
+    supports.splice(0,supports.length,"shield","temple","pact");
   }else{
   add("river","ธาราสวรรค์","active","water",20,2,"5 เป้าหมาย","สายน้ำโจมตี 5 ตัว ฮีล 3 คนที่ HP ต่ำสุดรวมตน ศรัทธาเต็มฮีลเพิ่ม 50% ล้าง 1 สถานะ",
     p=>p.river+"% MATK · ฮีล "+p.riverHeal+"%",["stream"],[]);
@@ -389,10 +393,10 @@ export const radius = { sun: 240, tide: 230, temple: 245, heart: 175, stream: 19
 // Keep cleric.bell as the save key for existing characters. Both passives
 // follow the same rank curves as Mage and never speed up ticks or basic attacks.
 export function cooldownPct(rank: number) {
-  return mageBonus("mage541.cooldown", rank);
+  return apostateFull ? 0 : mageBonus("mage541.cooldown", rank);
 }
 export function hastePct(rank: number) {
-  return mageBonus("mage541.haste", rank);
+  return apostateFull ? 0 : mageBonus("mage541.haste", rank);
 }
 export function castFactor(rank: number) {
   return 1 - hastePct(rank) / 100;

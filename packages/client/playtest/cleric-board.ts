@@ -10,7 +10,7 @@ import "../src/ui/archer-skill-board.css";
 import "./cleric-board.css";
 import atlas from "../../../previews/cleric-skill-board/icons.png?url";
 import {
-  allowed,
+  allowed, inherited,
   cooldownMs,
   castMs,
   byId,
@@ -63,10 +63,10 @@ export function createClericBoard(
   let needsTicket = field?.needsTicket === true;
   let start = field?.plan ?? { ...empty(), lance: field?.rank ?? 0, verdict: field?.verdict ?? 0 };
   const available = (id: Id) =>
-    !field || !!field.plan || id === "lance" || (id === "verdict" && field.verdict !== undefined);
+    inherited(id) && (!field || !!field.plan || id === "lance" || (id === "verdict" && field.verdict !== undefined));
   let plan: Plan = field ? { ...start } : { ...example },
     budget = field?.left !== undefined ? field.left + sum(start) : budgetAt(field ? 10 : 50),
-    current: Id = start.lance >= 5 && field?.verdict !== undefined ? "verdict" : "lance",
+    current: Id = !inherited("lance") ? "rupture" : start.lance >= 5 && field?.verdict !== undefined ? "verdict" : "lance",
     feedback = "";
   /** (G15.72) ส่งอัปสกิลแล้ว รอผล */
   let pending = false;
@@ -75,6 +75,7 @@ export function createClericBoard(
   /** (G4.47) ส่งรีเซ็ตหรืออัปสกิลไปแล้ว รอผล: ยังไม่ให้แก้แผน */
   const waiting = () => pending || field?.reset?.info().pending === true;
   function block(delta: number) {
+    if (!inherited(current)) return "Apostate สืบทอดเฉพาะสายอารักษ์";
     if (!available(current)) return "ยังไม่เปิดใช้ในสนามนี้";
     if (waiting()) return TH.skills.sending;
     if (field && delta < 0 && plan[current] <= start[current]) return "ยืนยันแล้ว";
@@ -189,7 +190,7 @@ export function createClericBoard(
     n.btn.onclick = () => select(id);
     if (field?.drag && s.kind !== "passive")
       n.btn.addEventListener("pointerdown", (e) => {
-        if (start[id] > 0) field.drag!(id, e);
+        if (available(id) && start[id] > 0) field.drag!(id, e);
       });
 
     nodes.set(id, { ...n, x, y });
@@ -280,7 +281,7 @@ export function createClericBoard(
       n.btn.title = byId[id].name + " · " + elementNames[byId[id].element] + " · " + kinds[byId[id].kind];
       n.btn.setAttribute("aria-pressed", String(id === current));
       n.btn.setAttribute("aria-label", `${byId[id].name} Lv. ${plan[id]} / ${byId[id].max}`);
-      n.lv.textContent = !available(id)
+      n.lv.textContent = !inherited(id) ? "ปิดผนึก" : !available(id)
         ? ""
         : plan[id]
           ? `Lv. ${plan[id]}/${byId[id].max}`
@@ -322,7 +323,7 @@ export function createClericBoard(
       );
     }
     dt.ico.replaceChildren();
-    dt.ico.dataset.state = "learned";
+    dt.ico.dataset.state = inherited(current) ? "learned" : "locked";
     icon(dt.ico, current, true);
     dt.line.textContent = elementNames[s.element];
     dt.kind.className = "skw-tag d2-abs " + s.kind;
@@ -408,6 +409,7 @@ export function createClericBoard(
     const open = rank < s.max && !(allowed(current, plan) && sum(plan) >= budget);
     dt.btnMain.textContent = rank >= s.max ? TH.skills.block.max! : open ? `＋ วางแต้ม Lv. ${rank + 1}` : TH.skills.noPoints;
     dt.btnCost.textContent = open ? "ใช้ 1 แต้ม" : "";
+    if (!inherited(current)) {dt.btnMain.textContent="ปิดผนึก";dt.btnCost.textContent=""}
     ui.confirm.disabled = !valid(plan, budget) || !sum(plan);
     ui.confirm.textContent = field ? "ยืนยันอัปสกิล" : "ตรวจแผนทดลอง";
     if (field) {
