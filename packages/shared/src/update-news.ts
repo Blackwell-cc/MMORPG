@@ -19,6 +19,12 @@ export const NEWS_ITEM_MAX = 90;
 /** ล่าสุดก่อน */
 export const UPDATE_NEWS: readonly UpdateNews[] = [
   {
+    id:"2027-01-01-fashion-pedestal",
+    date:"2027-01-01",
+    title:"ปรับตำแหน่งตัวละครหน้าแฟชั่น",
+    items:["ปรับตำแหน่งเท้าตัวละครให้ยืนกลางแท่นในหน้าต่างแฟชั่นทั้งคอมและมือถือ"],
+  },
+  {
     id:"2027-01-01-new-year-gifts",
     date:"2027-01-01",
     title:"สุขสันต์ปีใหม่ เบต้า 100 คนแรก",
