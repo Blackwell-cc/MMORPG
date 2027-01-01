@@ -5,6 +5,8 @@ import {
   GUILD_RESULT,
   GUILD_STATE,
   guildCapacity,
+  guildMayTake,
+  guildRoundOpen,
   type GuildNotice,
   type GuildProgress,
   type GuildResult,
@@ -40,7 +42,7 @@ interface Online extends SeatView {
 interface Told {
   store: GuildStore;
   version: number;
-  /** When its first invitation runs out. */
+  /** untilOf: when to look again although nothing changed in the guild. */
   until: number;
   closed: string;
   watching: boolean;
@@ -96,7 +98,7 @@ class Round {
     const m = this.db.membership(s.playerId);
     return {
       selfId: s.playerId,
-      ...(m ? this.#guild(m.id) : { members: [] }),
+      ...(m ? { ...this.#guild(m.id), quests: this.db.questsFor(s.playerId, this.#guild(m.id).quests) } : { members: [] }),
       ...(m && ranking ? { levelGiftClaimed: this.db.hasLevelGift(s.playerId), help: this.#helpOf(m.id) } : {}),
       invites: this.db.invites(s.playerId, this.now),
       recruitment: this.db.recruitment.view(s.playerId, ranking, () => this.#directory(s)),
@@ -160,13 +162,19 @@ const progressOf = (v: GuildSnapshot): GuildProgress | undefined =>
 const blockKey = (v: GuildSnapshot) =>
   JSON.stringify([v.guild && { ...v.guild, level: 0, exp: 0, totalExp: 0 }, v.members, v.invites, v.ranking.map((g) => ({ ...g, points: 0 })), v.levelGiftClaimed, v.recruitment]);
 /** All a player with the window closed needs: guild chat on or off, the invitation count, and (G11.100) their own rank, which decides whether the menu on a player offers a guild invitation. */
-const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, v.members.find((m) => m.playerId === v.selfId)?.role, v.invites, v.recruitment?.pendingCount, v.recruitment?.outgoing]);
+const closedKey = (v: GuildSnapshot) => JSON.stringify([v.guild?.id, roleOf(v), v.invites, v.recruitment?.pendingCount, v.recruitment?.outgoing, unpicked(v)]);
+const roleOf = (v: GuildSnapshot) => v.members.find((m) => m.playerId === v.selfId)?.role;
+/** (G11.121) For those who choose the cards: which day and week it is, and whether anything was picked for them. */
+const unpicked = (v: GuildSnapshot) =>
+  v.quests && guildMayTake(roleOf(v)) && [v.quests.dailyEndsAt, v.quests.weeklyEndsAt, ...(["daily", "weekly"] as const).map((p) => guildRoundOpen(v.quests, p))];
+/** When this block is old by itself: an invitation runs out, or the day ends for those who choose the cards. */
+const untilOf = (v: GuildSnapshot) => Math.min(v.invites[0]?.expiresAt ?? Infinity, (guildMayTake(roleOf(v)) && v.quests?.dailyEndsAt) || Infinity);
 
 function sendBlock(s: Online, round: Round, watching: boolean, value = round.snapshot(s, watching)): void {
   told.set(seatKey(s), {
     store: round.db,
     version: round.db.version,
-    until: value.invites[0]?.expiresAt ?? Infinity,
+    until: untilOf(value),
     closed: closedKey(value),
     watching,
     block: watching ? blockKey(value) : "",
@@ -194,7 +202,7 @@ function pump(): void {
       continue;
     }
     last.version = db.version;
-    last.until = value.invites[0]?.expiresAt ?? Infinity;
+    last.until = untilOf(value);
     if (!watching) continue;
     const progress = progressOf(value),
       text = JSON.stringify(progress);

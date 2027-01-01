@@ -1,3 +1,6 @@
+import * as eclipse from "./eclipse-fit.ts";
+import * as storm from "./storm-fit.ts";
+import {staffMount} from "./ring-anchors.mjs";
 import {windBow} from "./windward-fit.ts";
 // G6.39 · Use worn cuts when a grip is approved separately from its bag icon.
 // Grip coordinates are in source pixels. Rig transforms are applied AFTER fitting.
@@ -52,6 +55,20 @@ export const FOREST_HAND_FITS: Record<string,HandFit> = {
   "cv-warden-book":{kind:"spellbook",angle:-7,width:109,height:120},
   "cv-warden-staff":{kind:"staff",grip:[91,171],jewel:[149,52],angle:-31,width:.80,length:1.32},
   "cv-warden-bow":{kind:"bow",grip:[151,138],top:[166,55],bottom:[66,190],offset:60,clip:"M0 0H256V256H0V190H72L171 58L150 42H0Z"},
+  "mm-eclipse-warrior-3":{kind:"sword",hilt:[61,198],angle:45,scale:.74},
+  "mm-eclipse-warrior-4":{kind:"shield",size:183},
+  "mm-eclipse-mage-4":{kind:"spellbook",angle:-7,width:103,height:111},
+  "mm-eclipse-cleric-4":{kind:"spellbook",angle:-6,width:103,height:111},
+  "mm-eclipse-mage-3":{kind:"staff",grip:[98,167],jewel:[168,62],angle:-28,width:.90,length:1.31},
+  "mm-eclipse-cleric-3":{kind:"staff",grip:[91,166],jewel:[190,61],angle:-45,width:.92,length:1.20},
+  "mm-eclipse-archer-3":{kind:"bow",grip:[113,114],top:[211,38],bottom:[59,236],offset:60,clip:"M0 0H256V36L210 36L51 230L49 256H0Z"},
+  "tp-stormseal-warrior-3":{kind:"sword",hilt:[59,198],angle:45,scale:.74},
+  "tp-stormseal-warrior-4":{kind:"shield",size:166},
+  "tp-stormseal-mage-4":{kind:"spellbook",angle:-7,width:103,height:111},
+  "tp-stormseal-cleric-4":{kind:"spellbook",angle:-6,width:103,height:111},
+  "tp-stormseal-mage-3":{kind:"staff",grip:[91,158],jewel:[189,54],angle:-43,width:.92,length:1.22},
+  "tp-stormseal-cleric-3":{kind:"staff",grip:[91,166],jewel:[190,61],angle:-45,width:.92,length:1.20},
+  "tp-stormseal-archer-3":{kind:"bow",grip:[113,114],top:[211,38],bottom:[59,236],offset:60,clip:"M0 0H256V36L210 36L51 230L49 256H0Z"},
   "wr-needle-sword":{kind:"sword",hilt:[53,203],angle:45,scale:.86},
   "wr-compass-shield":{kind:"shield",size:183},
   "wr-atlas":{kind:"spellbook",angle:-7,width:103,height:111},
@@ -303,7 +320,9 @@ function fitHand(image:Image,fit:HandFit):Painters {
         const h=r.right.hand;
         c.save();
         c.translate(h.x,h.y);
-        c.rotate((h.a+gripAngle+fit.angle)*rad);
+        c.rotate((h.a+gripAngle)*rad);
+        if(fit===FOREST_HAND_FITS["tp-stormseal-warrior-3"])c.scale(1.12,.84);
+        c.rotate(fit.angle*rad);
         c.scale(fit.scale,fit.scale);
         c.drawImage(image,-fit.hilt[0],-fit.hilt[1]);
         c.restore();
@@ -314,8 +333,19 @@ function fitHand(image:Image,fit:HandFit):Painters {
         c.rotate(fit.angle*rad);
         c.drawImage(image,-fit.width/2,-fit.height/2,fit.width,fit.height);
       })};
-    case "bow": return {bow:fit===FOREST_HAND_FITS["wr-horn-bow"]?makeBow(windBow(),true):bowFrame(image,fit)};
+    case "bow": return {bow:fit===FOREST_HAND_FITS["mm-eclipse-archer-3"]?makeBow(eclipse.windBow(2),true):fit===FOREST_HAND_FITS["tp-stormseal-archer-3"]?makeBow(storm.windBow(),true):fit===FOREST_HAND_FITS["wr-horn-bow"]?makeBow(windBow(),true):bowFrame(image,fit)};
     case "staff": {
+      if(fit===FOREST_HAND_FITS["mm-eclipse-cleric-3"])return {
+        staff(c){c.save();c.imageSmoothingQuality="high";c.drawImage(image,748,0,372,1254,-55.8,-194.4,111.6,376.2);c.restore()},
+        focus(r){return at(r.right.hand,0,-123*(r.projection??1))}
+      };
+      if(fit===FOREST_HAND_FITS["tp-stormseal-mage-3"])return staffMount(image,{
+        angle:-38.65,origin:[80,177],scale:.69,split:10,top:-68,bottom:98,
+        colors:["#221b47","#6668b8","#302353","#151331"],jewel:[166,77]},at);
+      if(fit===FOREST_HAND_FITS["tp-stormseal-cleric-3"])return staffMount(image,{
+        angle:-38,origin:[79,177],scale:.69,split:10,top:-55,bottom:98,
+        colors:["#935e41","#fff1d6","#fff6e6","#b79294"],jewel:[162,77]},at);
+
       const [x,y]=fit.grip, angle=fit.angle*rad;
       const dx=fit.jewel[0]-x, dy=fit.jewel[1]-y;
       const fx=fit.width*(dx*Math.cos(angle)-dy*Math.sin(angle));

@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { GUILD_CARDS, GUILD_QUEST, guildCapacity, guildPeriodEnd, guildPeriodStart, guildQuestExp, guildQuestGoal, guildRequiredExp, type GuildPeriod } from "@upclass/shared/guild.ts";
-import { guildTarget, guildTargetOpen, huntingGround, type HuntingGround } from "../../src/guild/guild-offers.ts";
+import { GUILD_CARDS, GUILD_QUEST, guildCapacity, guildPeriodEnd, guildMemberGoal, guildPeriodStart, guildQuestExp, guildQuestGoal, guildRequiredExp, type GuildPeriod } from "@upclass/shared/guild.ts";
+import { guildOffers, guildTargetOpen, huntingGround, type HuntingGround } from "../../src/guild/guild-offers.ts";
 import { GuildStore } from "../../src/guild/guild-store.ts";
 import { migrate } from "../../src/persistence/schema.ts";
-import { cardOf, finish, kill, take } from "./kills.ts";
+import { cardOf, finish, kill, setBoard, take } from "./kills.ts";
 
 const DAY = 86_400_000;
 /** Thursday 31 December 2026, 17:00 in Thailand. */
@@ -36,10 +36,18 @@ function fixture(t: { after(fn: () => void): void }, periods: GuildPeriod[] = ["
 test("G11.88 goals and EXP per guild level are the ones in coord/guild-quest-balance.md", () => {
   const levels = Array.from({ length: 10 }, (_, i) => i + 1);
   assert.deepEqual(levels.map((l) => guildQuestGoal("hunt", l)), [1200, 1700, 2400, 3300, 4600, 6500, 9000, 12500, 17500, 25000]);
-  assert.deepEqual(levels.map((l) => guildQuestGoal("map", l)), [700, 1000, 1400, 2000, 2800, 3900, 5500, 7500, 10500, 15000]);
-  assert.deepEqual(levels.map((l) => guildQuestGoal("species", l)), [300, 450, 600, 850, 1200, 1600, 2300, 3100, 4400, 6500]);
+  assert.deepEqual(levels.map((l) => guildQuestGoal("map", l)), [1100, 1500, 2200, 3000, 4100, 6000, 8000, 11500, 16000, 23000]);
+  assert.deepEqual(levels.map((l) => guildQuestGoal("species", l)), [800, 1100, 1600, 2100, 3000, 4200, 6000, 8000, 11500, 16500]);
   assert.deepEqual(levels.map((l) => guildQuestGoal("high", l)), [24000, 29000, 35000, 41000, 50000, 60000, 72000, 86000, 103000, 124000]);
-  for (const kind of ["pack", "together"] as const)
+  assert.deepEqual(levels.map((l) => guildQuestGoal("dayHigh", l)), levels.map((l) => guildQuestGoal("map", l)));
+  for (const kind of ["element", "dayPack", "dayTogether"] as const)
+    assert.deepEqual(levels.map((l) => guildQuestGoal(kind, l)), [950, 1400, 1900, 2600, 3700, 5000, 7000, 10000, 14000, 20000]);
+  assert.deepEqual(levels.map((l) => guildQuestGoal("dayBoss", l)), [1, 1, 1, 1, 1, 1, 2, 2, 3, 4]);
+  assert.deepEqual(levels.map((l) => guildQuestGoal("weekBoss", l)), [5, 6, 7, 9, 10, 12, 15, 18, 21, 26]);
+  assert.deepEqual(levels.map((l) => guildQuestGoal("weekMaps", l)), levels.map((l) => guildQuestGoal("high", l)));
+  assert.deepEqual(levels.map((l) => guildQuestGoal("weekSpecies", l)), [18000, 22000, 26000, 31000, 37000, 45000, 54000, 64000, 77000, 93000]);
+  assert.deepEqual([3, 4, 5, 10, 28].map((n) => [guildQuestGoal("members", 1, n), guildMemberGoal(1, n)]), [[2, 8000], [2, 6000], [3, 4800], [7, 2400], [19, 850]]);
+  for (const kind of ["pack", "together", "weekElement"] as const)
     assert.deepEqual(levels.map((l) => guildQuestGoal(kind, l)), [22000, 26000, 32000, 38000, 46000, 55000, 66000, 79000, 95000, 114000]);
   for (const kind of GUILD_CARDS.weekly) assert.deepEqual(levels.map((l) => guildQuestExp(kind, l)), [300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200]);
   for (const kind of GUILD_CARDS.daily) assert.ok(levels.every((l) => guildQuestExp(kind, l) === 100));
@@ -59,7 +67,8 @@ test("G11.79 days turn at midnight in Thailand and weeks on Monday", () => {
 
 test("G11.79 three daily cards count side by side; one monster once per card; bosses are worth 100 on the total hunt", (t) => {
   const { g, id } = fixture(t);
-  assert.deepEqual(g.quests(id, NOW)!.cards.map((c) => [c.kind, c.state, c.goal]), [["hunt", "offered", 1200], ["map", "offered", 700], ["species", "offered", 300]]);
+  setBoard(g, id, NOW, ["hunt", "map", "species"]);
+  assert.deepEqual(g.quests(id, NOW)!.cards.map((c) => [c.kind, c.state, c.goal]), [["hunt", "offered", 1200], ["map", "offered", 1100], ["species", "offered", 800]]);
   assert.equal(g.recordKill("a", kill("early"), NOW), false, "nothing taken");
   take(g, "a", "hunt", NOW);
   const map = take(g, "a", "map", NOW), species = take(g, "a", "species", NOW);
@@ -80,6 +89,7 @@ test("G11.79 three daily cards count side by side; one monster once per card; bo
 
 test("G11.79 an unfinished card stays with its goal, a finished one makes room at the next midnight, and free ones change every day", (t) => {
   const { db, g, id, open } = fixture(t);
+  setBoard(g, id, NOW, ["hunt", "map", "species"]);
   const before = g.quests(id, NOW)!.cards;
   assert.deepEqual(open().quests(id, NOW)!.cards, before, "the same cards after a restart");
   finish(g, "a", "hunt", NOW);
@@ -91,15 +101,17 @@ test("G11.79 an unfinished card stays with its goal, a finished one makes room a
   db.exec("UPDATE guilds SET level=5");
 
   const later = open(), next = NOW + DAY;
+  assert.ok(!later.quests(id, next)!.cards.some((c) => c.state === "offered" && c.kind === "map" && c.mapId === kept.mapId), "what is still being hunted is not drawn again");
+  setBoard(later, id, next, ["hunt", "species"]);
   const cards = later.quests(id, next)!.cards;
-  assert.deepEqual(cards.map((c) => [c.kind, c.state, c.count, c.goal]), [["hunt", "offered", 0, 4600], ["map", "active", 1, 700], ["species", "offered", 0, 1200]]);
-  assert.equal(cards[1]!.id, kept.id);
-  assert.notEqual(cards[0]!.id, before[0]!.id);
+  assert.deepEqual(cards.map((c) => [c.kind, c.state, c.count, c.goal]), [["map", "active", 1, 1100], ["hunt", "offered", 0, 4600], ["species", "offered", 0, 3000]]);
+  assert.equal(cards[0]!.id, kept.id);
+  assert.notEqual(cards[1]!.id, before[0]!.id);
   assert.equal(later.takeCard("a", before[2]!.id, next).reason, "card-gone", "yesterday's free card");
   finish(later, "a", "species", next);
-  for (let i = 1; i < 700; i++) later.recordKill("b", kill(`m${i}`, { mapId: kept.mapId! }), next);
+  for (let i = 1; i < 1100; i++) later.recordKill("b", kill(`m${i}`, { mapId: kept.mapId! }), next);
   assert.equal(cardOf(later, id, "map", next).state, "done", "finished a day late");
-  assert.equal(cardOf(later, id, "map", next + DAY).state, "offered");
+  assert.ok(later.quests(id, next + DAY)!.cards.every((c) => c.state === "offered"));
   assert.equal(later.guild(id)!.totalExp, 300);
 });
 
@@ -124,6 +136,7 @@ test("G11.79 weekly cards are ready behind the switch: packs, high level, togeth
   assert.equal(off.g.quests(off.id, NOW)!.weeklyEndsAt, undefined);
   const { g, id, open } = fixture(t, ["daily", "weekly"]);
   const week = (now: number, from = g) => from.quests(id, now)!.cards.filter((c) => c.period === "weekly");
+  setBoard(g, id, NOW, ["pack", "high", "together"]);
   assert.deepEqual(week(NOW).map((c) => [c.kind, c.goal, c.exp]), [["pack", 22000, 300], ["high", 24000, 300], ["together", 22000, 300]]);
   assert.equal(g.quests(id, NOW)!.weeklyEndsAt, Date.UTC(2027, 0, 3, 17));
   for (const kind of ["pack", "high", "together"] as const) take(g, "a", kind, NOW);
@@ -137,10 +150,10 @@ test("G11.79 weekly cards are ready behind the switch: packs, high level, togeth
   g.flush(NOW);
 
   const again = open(), monday = Date.UTC(2027, 0, 3, 17);
-  assert.deepEqual(week(monday, again).map((c) => [c.state, c.count]), [["active", 1], ["active", 2], ["active", 1]], "kept like daily ones");
+  assert.deepEqual(week(monday, again).filter((c) => c.state === "active").map((c) => c.count), [1, 2, 1], "kept like daily ones");
   for (let i = 0; i < 21_999; i++) again.recordKill("a", kill(`w${i}`, { pack: true, hunterLevel: 8 }), monday - 1);
-  assert.deepEqual([week(monday - 1, again)[0]!.state, again.guild(id)!.totalExp], ["done", 300]);
-  assert.equal(week(monday, again)[0]!.state, "offered", "a new one on Monday");
+  assert.deepEqual([cardOf(again, id, "pack", monday - 1).state, again.guild(id)!.totalExp], ["done", 300]);
+  assert.ok(!week(monday, again).some((c) => c.state === "done"), "its place is free on Monday");
 });
 
 test("G11.87 the board only asks for open maps and common monsters near the guild's level", () => {
@@ -155,18 +168,18 @@ test("G11.87 the board only asks for open maps and common monsters near the guil
   };
   const drawn = (level: number) => {
     const maps = new Set<string>(), kinds = new Set<string>();
-    for (let day = 0; day < 60; day++) {
-      maps.add(guildTarget("map", `day-${day}`, "guild", level, from)!.mapId!);
-      kinds.add(guildTarget("species", `day-${day}`, "guild", level, from)!.typeId!);
-    }
+    for (let day = 0; day < 60; day++)
+      for (const o of guildOffers("daily", `day-${day}`, "guild", { level, hunters: 3 }, from)) {
+        if (o.kind === "map") maps.add(o.mapId!);
+        if (o.kind === "species") kinds.add(o.typeId!);
+      }
     return [[...maps].sort(), [...kinds].sort()];
   };
   assert.deepEqual(drawn(5), [["low"], ["crab", "slime"]]);
   assert.deepEqual(drawn(11), [["low", "mid"], ["crab", "slime"]]);
   assert.deepEqual(drawn(50), [["high"], ["ram.40"]]);
-  const days = Array.from({ length: 60 }, (_, d) => guildTarget("species", `day-${d}`, "guild", 5, from)!.typeId);
-  assert.ok(days.filter((x) => x === "slime").length > 15 && days.filter((x) => x === "crab").length > 15, "both come up");
-  assert.equal(guildTarget("species", "d", "g", 5, { maps: [], species: [] }), undefined);
+  const empty = guildOffers("daily", "d", "g", { level: 5, hunters: 3 }, { maps: [], species: [], bosses: [] }).map((o) => o.kind);
+  assert.deepEqual(empty, ["hunt", "dayPack", "dayHigh", "dayTogether"], "only what can be hunted");
   assert.equal(guildTargetOpen("map", { mapId: "low" }, from), true);
   assert.equal(guildTargetOpen("map", { mapId: "closed" }, from), false);
   assert.equal(guildTargetOpen("species", { typeId: "gone" }, from), false);
@@ -188,7 +201,7 @@ test("G11.79 a card whose map was closed gives its place to a new one after the 
   take(g, "a", "map", NOW);
   db.exec("UPDATE guild_cards SET map_id='closed-01', count=5 WHERE kind='map'");
   const later = open();
-  assert.deepEqual([cardOf(later, id, "map", NOW).state, cardOf(later, id, "map", NOW).count], ["offered", 0]);
+  assert.ok(!later.quests(id, NOW)!.cards.some((c) => c.state === "active" || c.mapId === "closed-01"));
   take(later, "a", "map", NOW);
   assert.equal(cardOf(open(), id, "map", NOW).state, "active");
 });

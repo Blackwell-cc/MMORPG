@@ -305,6 +305,25 @@
   margin: 12px;
   font-size: 14px;
 }
+/* (G11.121) Nothing picked for this day or week. */
+.gqv-none {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: auto;
+  padding: 16px 10px;
+  text-align: center;
+  color: #635135;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.gqv-none strong {
+  font-size: 18px;
+  color: #193e31;
+}
+.gqv-none button {
+  margin-top: 4px;
+}
 @media (max-width: 600px) {
   .gqv-tabs button {
     font-size: 10px;

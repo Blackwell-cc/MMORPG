@@ -192,7 +192,7 @@ test("G11.7 hunting sends nothing to closed windows and only the small progress 
   w.sent.length = 0;
   let n = 0;
   const hunt = (times: number) => { for (let i = 0; i < times; i++) guildKill(w.ids.Memb!, kill(`k${n++}`)); };
-  const count = (v?: { quests?: GuildQuests }) => v?.quests?.cards[0]?.count;
+  const count = (v?: { quests?: GuildQuests }) => v?.quests?.cards.find((c) => c.state !== "offered")?.count;
   hunt(5);
   pumpGuilds();
   assert.equal(w.sent.length, 0, "nobody has the window open");

@@ -3,9 +3,9 @@
 import { doc, type FakeEl } from "./fake-page.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { GuildAction, GuildQuestCard, GuildSnapshot } from "@upclass/shared/guild.ts";
+import { GUILD_CARDS, type GuildAction, type GuildQuestCard, type GuildSnapshot } from "@upclass/shared/guild.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { guildCardText, guildNoticeText } from "../src/logic/guild-quest-text.ts";
+import { guildCardCount, guildCardText, guildNoticeText } from "../src/logic/guild-quest-text.ts";
 import { TH } from "../src/logic/text-th.ts";
 const { QuestBoard } = await import("../src/ui/town-panels.ts");
 const { ChatPanel } = await import("../src/ui/chat-panel.ts");
@@ -119,13 +119,12 @@ test("G11.87 taking a card is asked once until the answer; a refusal has words a
 test("G11.87 new numbers are written into the same row; only leader and officers can drop, after a second press", () => {
   const b = open(snapshot([active("hunt", 5), card("map"), card("species", { state: "done", count: 300, takenBy: "มีนา" })], "member"));
   b.button("เควสกิลด์").click();
-  const hunt = b.row("hunt"), take = b.row("map").querySelector(".gq-wait");
+  const hunt = b.row("hunt");
   assert.match(hunt.textContent, /5 \/ 1,200 · รับโดย มีนา/);
   assert.match(b.row("species").textContent, /สำเร็จแล้ว/);
   b.w.snap = snapshot([active("hunt", 1050), card("map"), card("species", { state: "done", count: 300, takenBy: "มีนา" })], "member");
   b.board.guild!.update();
   assert.equal(b.row("hunt"), hunt, "not rebuilt under the finger");
-  assert.equal(b.row("map").querySelector(".gq-wait"), take);
   assert.match(hunt.textContent, /1,050 \/ 1,200/);
   assert.equal(b.button("ทิ้งเควส"), undefined, "members have no such button");
 
@@ -138,25 +137,30 @@ test("G11.87 new numbers are written into the same row; only leader and officers
   assert.deepEqual(b.sent.at(-1), { action: "dropQuest", id: "d:hunt" });
 });
 
-test("G11.107 the board: members see who takes cards instead of the button; with three taken the button waits", () => {
+test("G11.121 G11.122 the board: members see only what was taken and whom it waits for; with three picked the button waits", () => {
   const cards = [active("hunt", 5), card("map"), active("species", 1)];
   const snap = snapshot(cards, "member");
   snap.guild!.officerName = "นายกอง";
   const b = open(snap);
   b.button("เควสกิลด์").click();
   const rule = () => b.root.querySelector(".gq-rule")!.textContent;
-  assert.equal(rule(), "เลือกรับได้พร้อมกัน 3 ภารกิจ ที่กระดานภารกิจกลางเมือง · รับแล้ว 2/3 · คนรับ: หัวหน้ากิลด์หรือนายกอง");
-  assert.equal(b.row("map").querySelector("button"), null);
-  assert.match(b.row("map").textContent, /ให้หัวหน้ากิลด์หรือนายกองรับ/);
+  assert.match(rule(), /^เลือกแล้ว 2\/3ชุดใหม่ในอีก .+คนรับ: หัวหน้ากิลด์หรือนายกอง$/);
+  assert.equal(b.row("map"), undefined);
+  b.button("รายสัปดาห์").click();
+  assert.match(b.list().textContent, /เลือกแล้ว 0\/3.*ยังไม่ได้รับเควส.*รอหัวหน้ากิลด์หรือนายกองเลือกเควส/);
+  b.button("รายวัน").click();
 
   // Made an officer while looking at the board: the button is there at once.
   b.w.snap = snapshot(cards, "officer");
   b.board.guild!.update();
   assert.equal(b.button("รับเควส").disabled, false);
-  b.w.snap = snapshot([...cards, active("pack", 0)], "officer");
+  b.w.snap = snapshot([...cards, { ...active("pack", 0), period: "weekly" }], "officer");
   b.board.guild!.update();
-  assert.match(rule(), /รับแล้ว 3\/3/);
-  assert.equal(b.button("รับครบแล้ว").disabled, true);
+  assert.match(rule(), /เลือกแล้ว 2\/3/, "a weekly card has its own three places");
+  b.w.snap = snapshot([...cards, active("dayPack", 0)], "officer");
+  b.board.guild!.update();
+  assert.match(rule(), /เลือกแล้ว 3\/3/);
+  assert.equal(b.button("เลือกครบแล้ว").disabled, true);
   assert.equal(b.button("รับเควส"), undefined);
 });
 
@@ -164,8 +168,15 @@ test("G11.79 every kind of card has its own words, also the weekly ones that are
   const name = MONSTER_TYPES["slime.leaf"]!.name;
   assert.deepEqual(guildCardText(card("map"), mapName), { title: "ออกล่าที่ทุ่งใบอ่อน", objective: "กำจัดมอนสเตอร์ในทุ่งใบอ่อน 700 ตัว" });
   assert.deepEqual(guildCardText(card("species"), mapName), { title: `ล่า${name}`, objective: `กำจัด${name} 300 ตัว · พบมากที่ทุ่งใบอ่อน` });
-  const titles = (["hunt", "map", "species", "pack", "high", "together"] as const).map((k) => guildCardText(card(k), mapName).title);
-  assert.equal(new Set(titles).size, 6);
+  for (const period of ["daily", "weekly"] as const) {
+    const all = GUILD_CARDS[period].map((k) => guildCardText(card(k, { mapId: "meadow-01", mapId2: "forest-01", typeId: "slime.leaf", element: "fire", each: 2400 }), mapName));
+    assert.equal(new Set(all.map((w) => w.title)).size, all.length, period);
+    for (const w of all) assert.doesNotMatch(w.title + w.objective, /undefined|NaN|\b0 ตัว/);
+  }
+  assert.equal(guildCardText(card("element", { element: "water", goal: 950 }), mapName).objective, "กำจัดมอนสเตอร์ธาตุน้ำ 950 ตัว แมพไหนก็ได้");
+  const people = card("members", { period: "weekly", goal: 7, count: 3, each: 2400, mine: 120 });
+  assert.equal(guildCardText(people, mapName).objective, "สมาชิก 7 คน ล่ามอนสเตอร์คนละ 2,400 ตัว");
+  assert.equal(guildCardCount(people), "3 / 7 คน · คุณ 120 / 2,400");
 });
 
 test("G11.87 taking a card is a line in the guild tab of the chat, without a player's name menu, for this guild only", () => {
