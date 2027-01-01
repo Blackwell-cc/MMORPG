@@ -60,7 +60,7 @@ async function start(){
  }
  $('attack').onclick=()=>seek(0,false)
  $('load').onclick=()=>seek(200)
- $('cast').onclick=()=>seek(350)
+ $('cast').onclick=()=>seek(Math.max(...attacks.map(a=>a.release)))
  $('return').onclick=()=>seek(660)
  $('scrub').oninput=e=>seek(+e.target.value)
  function tick(dt){if(attacking)ms=(ms+dt*1000)%period;while(dt>1e-7){const d=Math.min(dt,1/120);rig.advance(d,mode);dt-=d}}

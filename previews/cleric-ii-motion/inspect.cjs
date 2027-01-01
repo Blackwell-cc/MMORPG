@@ -10,12 +10,12 @@ const {chromium}=require('playwright')
   await p.goto(url+'?capture')
   await p.waitForFunction(()=>window.frame,null,{timeout:6000})
   await p.click('#cast')
-  assert.equal(await p.locator('time').textContent(),'350 ms')
+  assert.equal(await p.locator('time').textContent(),'360 ms')
   await p.click('#step')
-  assert.equal(await p.locator('time').textContent(),'383 ms')
+  assert.equal(await p.locator('time').textContent(),'393 ms')
   await p.locator('#scrub').focus()
   await p.keyboard.press('ArrowRight')
-  assert.ok(parseInt(await p.locator('time').textContent())>383)
+  assert.ok(parseInt(await p.locator('time').textContent())>393)
   await p.keyboard.press('f')
   assert.equal(await p.getAttribute('#attack','aria-pressed'),'true')
   for(const side of ['ขวา','ซ้าย']){
@@ -23,7 +23,7 @@ const {chromium}=require('playwright')
    const audit=await p.evaluate(()=>{
     const start=window.frame(0,0,0)
     const release=[null,null]
-    for(let ms=10;ms<=900;ms+=10){
+    for(let ms=10;ms<=960;ms+=10){
      const actors=window.frame(0,0,ms)
      for(const [i,c] of [...document.querySelectorAll('canvas')].entries()){
       const a=actors[i]
@@ -35,17 +35,17 @@ const {chromium}=require('playwright')
       }
      }
     }
-    return {release,rest:JSON.stringify(start)===JSON.stringify(window.frame(0,0,900))}
+    return {release,rest:JSON.stringify(start)===JSON.stringify(window.frame(0,0,960))}
    })
    assert.equal(audit.rest,true)
-   assert.deepEqual(audit.release.map(a=>a[0]),[350,330])
-   assert.ok(audit.release[0][1]>85&&audit.release[1][2]>60)
+   assert.deepEqual(audit.release.map(a=>a[0]),[350,360])
+   assert.ok(audit.release[0][1]>85&&audit.release[1][1]>85&&audit.release[1][2]<35)
    assert.ok((await p.locator('output').textContent()).includes(side))
   }
   await p.click('#turn')
-  for(const ms of [0,200,280,350,440,600,680,900,'walk']){
+  for(const ms of [0,220,280,310,330,360,445,520,600,680,960,'walk']){
    await p.evaluate(t=>t==='walk'?window.frame(.59,1):window.frame(0,0,t),ms)
-   await p.screenshot({path:'preview-'+ms+'.png',clip:ms===350?undefined:{x:205,y:196,width:870,height:368}})
+   await p.screenshot({path:'preview-'+ms+'.png',clip:ms===360?undefined:{x:205,y:196,width:870,height:368}})
   }
   assert.deepEqual(errors,[])
   console.log("OK • Attack, release, recovery, both directions, step, scrub, keyboard")

@@ -30,14 +30,10 @@ const silk=[['#704625','#cf9437','#fff8df','#fffefa','#c68436'],['#231522','#563
 const rest=solve()
 export function createRig(images){
  const common=warrior(), outfit={body:false,legs:false,main:false,off:false}
- let time=0,phase=0,weight=0,travel=0,pendulum=0,angularVelocity=0,dir=1,last,brake
+ let time=0,weight=0,travel=0,pendulum=0,angularVelocity=0,dir=1,last,brake
  function advance(dt,move,distance=242*dt){
   time+=dt
-  if(move){
-   if(!common.moving)phase=.47
-   phase=(phase+distance/(scale*1400/3))%1
-   dir=move;travel+=distance*dir
-  }
+  if(move){dir=move;travel+=distance*dir}
   if(!move&&common.moving)brake=last
   weight=clamp(weight+dt*(move?6:-6))
   common.advance(dt,move,distance)
@@ -75,22 +71,25 @@ export function createRig(images){
   const anchor=mount(id,layers[id].neck,last.head.a*.78+wave*.75)
   if(cast)anchor.a+=cast.nod
   if(outfit.body)anchor.y+=id?8:-7
-  const right=mount(id,layers[id].grip,wave*1.2)
-  right.x-=5;right.y-=wave
+  const right=mount(id,layers[id].grip,-m*(id?7:6)+push*3+wave*1.2)
+  right.x-=m*(id?6:4)+push*13+5
+  right.y-=m*(id?12:11)+Math.abs(push)*4+wave
   const shoulder=mount(id,layers[id].shoulder,body.a)
-  // Mage II carry, adjusted for the longer pole and the lean of its illustrated shaft.
-  const q=phase*Math.PI*2,drive=Math.cos(q-.19)*m
-  const upper=at(body,-44,-55,130+9*drive)
-  const bent=at(upper,55,0,43-2*drive+2*wave)
-  const grip=at(bent,55,0)
-  const wand=outfit.main?1-id:id
-  const axis=wand?-5.2:-2
-  right.x=mix(right.x,grip.x,m)
-  right.y=mix(right.y,grip.y,m)
-  right.a=mix(right.a,-24-axis+3*Math.sin(q-.85)+Math.sin(2.4*t),m)
-  if(cast){
+  let joint
+  if(cast&&id){
+   // Class I upper arm and forearm angles. Blend into the illustrated neutral grip.
+   const amount=cast.blend
+   const turn=amount*Math.max(0,cast.tilt)/17
+   shoulder.x+=turn*26;shoulder.y+=turn*6
+   joint=at({...shoulder,a:cast.gx},50,0,cast.gy-cast.gx)
+   const hand=at(joint,47,0)
+   right.x=mix(right.x,hand.x,amount);right.y=mix(right.y,hand.y,amount)
+   right.a=mix(right.a,cast.roll,amount)
+   joint=point(point(right,shoulder,.48),joint,amount)
+   joint.y+=10*(1-amount)
+  }else if(cast){
    right.x+=cast.gx;right.y+=cast.gy;right.a+=cast.roll
-   if(!id)shoulder.x+=Math.max(0,cast.gx)*.24
+   shoulder.x+=Math.max(0,cast.gx)*.24
   }
   // Roll about the staff tip in idle and lift it clear of the ground in motion.
   const staff=layers[outfit.main?1-id:id],a=right.a*RAD
@@ -101,11 +100,10 @@ export function createRig(images){
   if(cast){
    left.x+=cast.bx;left.y+=cast.by;left.a+=cast.pitch
   }
-  const elbow=point(right,shoulder,.48)
-  elbow.y+=10+Math.min(1,Math.max(0,(cast?.gx??0)/90))*(id?5:30)
-  elbow.x=mix(elbow.x,bent.x,m);elbow.y=mix(elbow.y,bent.y-12,m)
+  const elbow=joint??point(right,shoulder,.48)
+  if(!joint)elbow.y+=10+5*push+clamp((cast?.gx??0)/90)*30
   const rear=at(body,44,-71),crook=point(rear,left,.48)
-  crook.y+=id&&cast?15+Math.max(0,cast.by+55)*.1:7
+  crook.y+=id&&cast?7+cast.blend*(8+Math.max(0,cast.by+55)*.1):7
   return {...last,...legs,body,m,anchor,right,left,shoulder,elbow,rear,crook,mount,push,cast,
    trail:wave*1.3+m*(id?15:11)+push*4+(cast?.trail??0),
    sway:pendulum+(cast?.sway??0)}
@@ -162,8 +160,10 @@ export function createRig(images){
   leg('far')
   // Rear sleeve, pelvis and the near leg sit under the front panels.
   const {rear,crook}=r
-  link(c,rear,crook,40,silk[coat])
-  link(c,crook,left,33,silk[coat])
+  if(r.cast){
+   link(c,rear,crook,40,silk[coat])
+   link(c,crook,left,33,silk[coat])
+  }else link(c,rear,left,36,silk[coat])
   place(c,body,()=>paint(c,'M-52 -54L43 -50 70 22 50 58 -45 61 -72 44Z',coat?'#39222c':'#242044'))
   leg('near')
   const tail={...body,a:body.a*.48+m*4+r.push*3,y:body.y-9*m}
@@ -175,10 +175,11 @@ export function createRig(images){
   // Sleeve follows shoulder and elbow. Glove and pole share an invariant grip.
   link(c,r.shoulder,r.elbow,40,silk[coat])
   link(c,r.elbow,right,29,leather)
-  const sleeve={...r.shoulder,a:Math.atan2(r.elbow.y-r.shoulder.y,r.elbow.x-r.shoulder.x)/RAD-Math.atan2(b.grip[1]-b.shoulder[1],b.grip[0]-b.shoulder[0])/RAD}
+  const aim=r.cast?r.elbow:right
+  const sleeve={...r.shoulder,a:Math.atan2(aim.y-r.shoulder.y,aim.x-r.shoulder.x)/RAD-Math.atan2(b.grip[1]-b.shoulder[1],b.grip[0]-b.shoulder[0])/RAD}
   if(r.cast&&!id)sleeve.a=Math.max(-74,Math.min(47,(sleeve.a+540)%360-180))
   cut(coat,'arm',sleeve,b.shoulder)
-  const cuff=point(right,r.elbow,.64);cuff.a=Math.atan2(r.elbow.y-right.y,r.elbow.x-right.x)/RAD
+  const cuff=point(right,r.elbow,.64);cuff.a=r.cast?Math.atan2(r.elbow.y-right.y,r.elbow.x-right.x)/RAD:sleeve.a
   cut(coat,'cuff',cuff,b.wrist)
   place(c,anchor,()=>{
    paint(c,'M-21 -10L17 -8 14 9 -13 10Z',id===coat?(id?'#21151b':'#2a2a56'):'#ab6551')
@@ -199,14 +200,19 @@ export function createRig(images){
    c.drawImage(images[coat],0,0)
   })
   if(!opts.empty){
-   cut(book,'book',left,l.tome)
-   cut(book,'fingers',left,l.tome)
+   if(r.cast){
+    cut(book,'book',left,l.tome)
+    cut(book,'fingers',left,l.tome)
+   }
    cut(wand,'staff',right,p.grip)
    if(wand){
     const hook=at(right,(213-p.grip[0])*p.s,(123-p.grip[1])*p.s)
-    cut(wand,'lamp',{...hook,a:Math.min(right.a+4,r.sway+right.a*.65)},[213,123])
+    const swing=Math.min(right.a+4,r.sway+right.a*.65)
+    cut(wand,'lamp',{...hook,a:r.cast&&id?mix(swing,r.sway,r.cast.blend):swing},[213,123])
    }
+   if(!r.cast)cut(book,'book',left,l.tome)
    cut(wand,'glove',right,p.grip)
+   if(!r.cast)cut(book,'fingers',left,l.tome)
   }else{
    for(const [j,angle] of [[right,0],[left,-38]]){
     place(c,{...j,a:j.a+angle},()=>{

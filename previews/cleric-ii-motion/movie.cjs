@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),{spawn}=require('node:child_process'),{on
      const slow=n>=69&&n<207,walk=n>=276
      if(walk)window.frame(1/30,-1)
      else window.frame(slow?1/120:1/30,0,slow?(n-69)*1000/120:(n%34.5)*1000/30)
-     document.querySelector('output').textContent=walk?'เดินซ้าย · ถือคทาแบบ Mage':(n<207?'โจมตีขวา':'โจมตีซ้าย')+(slow?' · ภาพช้า ¼×':' · ความเร็วปกติ')
+     document.querySelector('output').textContent=walk?'เดินซ้าย · ท่าเดิม':(n<207?'โจมตีขวา':'โจมตีซ้าย')+(slow?' · ภาพช้า ¼×':' · ความเร็วปกติ')
      return
     }
     if(n===130||n===231)document.getElementById('turn').click()
