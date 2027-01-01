@@ -558,6 +558,7 @@ export interface ShopActions {
   openSkillResetCard?(): boolean;
   /** (G7.175) ใช้ใบวาปกลับเมือง 1 ใบ · false = ไม่ได้ส่ง (ฉากบอกเหตุผลแล้ว) */
   useTownScroll?(): boolean;
+  useExpansion?(itemTypeId:string): boolean;
   /** (G1.41) เปิดหน้าเปลี่ยนชื่อและสีผม (ยังไม่ใช้การ์ด) */
   openRemake?(): boolean;
   /** (G7.159 G7.160) ย้ายกองไปช่องนี้ (มีของ = สลับ) · จัดกระเป๋าทั้งใบ */
@@ -593,7 +594,7 @@ export interface HudView {
   setConnection(status: LinkStatus, text: string, hint?: string, action?: ConnectionAction): void;
   setPlayerStats(stats: PlayerStats): void;
   setGuardStatus?(remainingMs:number, defPct:number): void;
-  setBag(lines: BagLine[]): void;
+  setBag(lines: BagLine[], maxSlots?:number): void;
   setSkillText(text: string, ready: boolean): void;
   setPerf(stats: PerfStats): void;
   setHelp(text: string): void;

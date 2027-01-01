@@ -388,14 +388,30 @@ export class StorageWindow {
     const s = this.sides.storage;
     const b = this.sides.bag;
     const shared=view.scope==="account";
-    const gate=shared?accountStorageGate(view.storage.account):undefined;
+    const personalLocked=!shared&&view.storage.personalUnlocked===false;
+    const gate=shared?accountStorageGate(view.storage.account):personalLocked&&view.storage.stacks.length===0?"personal-locked":undefined;
     this.root.classList.toggle("sta-shared",shared);
     this.root.classList.toggle("sta-locked-account",!!gate);
     for(const button of this.scopeTabs.querySelectorAll<HTMLButtonElement>("button")){button.classList.toggle("selected",button.dataset.scope===(shared?"account":"character"));button.disabled=this.busy;}
-    this.accountStatus.hidden=!shared||!!gate;this.accountStatus.textContent="ปลดล็อกแล้ว · Base Lv.30 · เฉพาะไอเทมที่โอนได้";
+    this.accountStatus.hidden=(!shared&&!personalLocked)||!!gate;this.accountStatus.textContent=personalLocked?"ยังไม่ปลดล็อก · ถอนได้เฉพาะของเดิม": "ปลดล็อกแล้ว · Base Lv.30 · เฉพาะไอเทมที่โอนได้";
     this.accountGate.hidden=!gate;
     s.tools.hidden=s.wrap.hidden=s.actions.hidden=!!gate;
-    if(gate)this.renderGate(view);
+    if(gate) {
+      if(personalLocked){
+        const box=this.accountGate, account=view.storage.account;box.replaceChildren();
+        const icon=el("i","sta-hud sta-vault-lock",box);icon.style.backgroundPosition=`${(ICON.chest%5)*25}% ${Math.floor(ICON.chest/5)*25}%`;
+        el("h2","",box).textContent="คลังตัวละคร";
+        el("strong","sta-vault-status",box).textContent="ยังไม่ปลดล็อก";
+        const rows=el("div","sta-gate-rows",box);
+        const row=(title:string,value:string,done:boolean)=>{const r=el("div",done?"complete":"",rows);el("span","",r).textContent=title;el("b","",r).textContent=value;};
+        row("Base Lv.10",`${account?.level??0} / 10`,(account?.level??0)>=10);
+        const changed=!!account&&account.role!=="novice"&&account.role!=="hunter-trainee";
+        row("เปลี่ยนอาชีพ",changed?"สำเร็จแล้ว":"ยังไม่เปลี่ยนอาชีพ",changed);
+        row("คุยกับเรน","รอทำภารกิจ",false);
+        el("p","",box).textContent="ทำภารกิจสำเร็จ รับใบขยายคลัง +5 ช่อง 1 ใบทางจดหมาย";
+      }
+      else this.renderGate(view);
+    }
     const usedStore = usedStorageSlots(view.storage);
     this.capacity(s, usedStore, view.storage.maxSlots);
     this.capacity(b, bagLoad(this.bag), bagLimit(), "WT");
@@ -412,11 +428,11 @@ export class StorageWindow {
       parts.label.classList.toggle("warn", !!say?.warn);
     }
     s.all.disabled = this.busy || (this.preview("withdraw")?.move ?? 0) === 0;
-    b.all.disabled = this.busy || (this.preview("deposit")?.move ?? 0) === 0;
+    b.all.disabled = this.busy || personalLocked || !!gate || (this.preview("deposit")?.move ?? 0) === 0;
     if (this.busy) this.hideConfirm();
 
     const oldCells = storageGridCells(view.storage, s.filter, itemName);
-    const cells=shared?oldCells.slice(0,view.storage.maxSlots):oldCells;
+    const cells=oldCells.slice(0,view.storage.maxSlots);
     const shownStore = cells.filter((c) => c.stack).length;
     s.empty.hidden = !(isFiltering(s.filter) && shownStore === 0 && view.storage.stacks.length > 0);
     this.fill(s.grid, cells.length, (slot, i) => {
@@ -433,7 +449,7 @@ export class StorageWindow {
     this.fill(b.grid, gridCellCount(lines.length), (slot, i) => {
       const l = lines[i];
       this.paint(slot, l ? { ...l, key: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, name: l.name, level: l.forgeLevel, locked: l.locked === true } : undefined);
-      const reason=shared&&!gate&&l?accountItemReason(view.storage.account,l.itemTypeId??"","deposit"):undefined;
+      const reason=personalLocked&&l?"personal-locked":shared&&!gate&&l?accountItemReason(view.storage.account,l.itemTypeId??"","deposit"):undefined;
       this.markRestricted(slot,reason);
       if (l) slot.dataset.stack = l.stackId;
       else delete slot.dataset.stack;

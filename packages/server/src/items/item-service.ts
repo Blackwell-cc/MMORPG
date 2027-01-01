@@ -6,6 +6,7 @@ import { recipeKey, WORKSHOP, WORKSHOP_NPC } from "@upclass/shared/data/workshop
 // กันซ้ำแบบเดียวกับร้านรับซื้อ: คำขอเดิม (ผู้เล่น + requestId) ที่ยังทำอยู่ได้งานเดียวกัน
 // และฐานข้อมูลตรวจคำขอซ้ำในรายการเดียวกับการหักเงิน/หักของ (สำเร็จแล้วส่งซ้ำ = ผลเดิม แม้ปิดเปิดเซิร์ฟเวอร์)
 import { BREW_MAX_QTY, type BrewPotionFailReason, type BuyCartFailReason, type BuyFailReason } from "@upclass/shared";
+import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
 import { consumableOf } from "@upclass/shared/data/consumables.ts";
 import { DEATH } from "@upclass/shared/data/death.ts";
 import { BUY_MAX_QTY, buyPriceOf, shopStockOf } from "@upclass/shared/data/shop.ts";
@@ -122,7 +123,7 @@ export function createItemService(ledger: ItemLedger, options: ItemOptions = {})
   }
 
   async function runUse(input: UseRequest): ReturnType<ItemService["use"]> {
-    if (!consumableOf(input.itemTypeId)) return "not-usable";
+    if (!isExpansionItem(input.itemTypeId) && !consumableOf(input.itemTypeId)) return "not-usable";
     return ledger.commitUse(input);
   }
 
