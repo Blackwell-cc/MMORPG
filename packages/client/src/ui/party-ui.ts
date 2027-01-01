@@ -5,7 +5,7 @@
 //   มงกุฎและประตูเป็น SVG ที่ Codex เขียนไว้ใน previews/party-actions/render.cjs (โค้ด ไม่ใช่ไฟล์ภาพ)
 // หน้าต่างแค่วาดและส่งคำขอผ่าน PartyUiDeps · ผลทุกอย่างมาจากเซิร์ฟเวอร์ (scenes/party-control.ts)
 import { jobAndLevel, jobNameOf } from "@upclass/shared/avatar.ts";
-import type { PartyInviteView, PartyView } from "@upclass/shared";
+import type { PartyInviteView, PartyListing, PartyListRow, PartyView } from "@upclass/shared";
 import { PARTY, PARTY_EXP_LABEL, PARTY_EXP_MODES, PARTY_LOOT_LABEL, PARTY_LOOT_MODES, type PartyExpMode, type PartyLootMode } from "@upclass/shared/data/party.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
@@ -66,8 +66,9 @@ export interface PartyUiDeps {
   setRules(exp: PartyExpMode, loot: PartyLootMode, version: number): void;
   answer(inviteId: string, accept: boolean, rulesVersion: number): void;
   mapName(mapId: string): string;
-  /** (G11.61) หน้าตาของเราเอง (การ์ดของเราก่อนมีปาร์ตี้) */
-  selfAvatar?(): string | undefined;
+  /** (G11.116) เลือกปาร์ตี้จากรายชื่อ · หัวหน้าเลือกว่าให้คนอื่นเห็นไหม */
+  join(row: PartyListRow): void;
+  setListing(listing: PartyListing): void;
   /** (G11.16) เปิดโปรไฟล์สมาชิก · ไม่มี = ไม่มีปุ่มในเมนู */
   profile?(row: MemberRow): void;
   /** (G11.19) เปิดรายชื่อเพื่อน · ไม่มี = ไม่มีปุ่มท้ายหน้าต่าง */
@@ -97,6 +98,8 @@ function button(className: string, text: string, parent: HTMLElement, onClick: (
   return b;
 }
 
+const LISTINGS: readonly PartyListing[] = ["closed", "ask", "open"];
+
 function bar(kind: "hp" | "mp", f: number, parent: HTMLElement): HTMLElement {
   const g = el("div", `pty-gauge ${kind}`, parent);
   el("div", "", g).style.width = `${Math.round(Math.max(0, f) * 100)}%`;
@@ -109,6 +112,7 @@ export class PartyWindow {
   private readonly root: HTMLDivElement;
   private readonly stage: HTMLDivElement;
   private readonly mapLabel: HTMLElement;
+  private readonly listTitle: HTMLElement;
   private readonly count: HTMLElement;
   private readonly list: HTMLElement;
   private readonly meetName: HTMLElement;
@@ -117,6 +121,8 @@ export class PartyWindow {
   private readonly send: HTMLButtonElement;
   private readonly seats: HTMLElement;
   private readonly pending: HTMLElement;
+  private readonly listing: HTMLElement;
+  private readonly listingButtons: Map<PartyListing, HTMLButtonElement>;
   private readonly expValue: HTMLElement;
   private readonly lootValue: HTMLElement;
   private readonly rulesBtn: HTMLButtonElement;
@@ -130,6 +136,8 @@ export class PartyWindow {
   private readonly sharing: SharingDialog;
   private view: PartyView | null = null;
   private rows: MemberRow[] = [];
+  /** (G11.116) ปาร์ตี้ที่เปิดรับ · undefined = ยังไม่ได้คำตอบ */
+  private openParties: readonly PartyListRow[] | undefined;
   private selfId: string | undefined;
   private mapId = "";
   private opened = false;
@@ -163,7 +171,7 @@ export class PartyWindow {
     const left = el("section", "pty-left", main);
     const lh = el("h3", "", left);
     icon(ICON.party, "", lh);
-    el("span", "", lh).textContent = PARTY_TH.members;
+    this.listTitle = el("span", "", lh);
     el("hr", "", lh);
     this.count = el("b", "pty-pill", lh);
     this.list = el("div", "pty-list", left);
@@ -198,6 +206,12 @@ export class PartyWindow {
     });
     this.seats = el("p", "pty-seats", right);
     this.pending = el("p", "pty-pending", right);
+    this.listing = el("div", "pty-listing", right);
+    this.listing.setAttribute("role", "group");
+    this.listing.setAttribute("aria-label", PARTY_TH.listingHead);
+    el("span", "", this.listing).textContent = PARTY_TH.listingHead;
+    const choices = el("div", "", this.listing);
+    this.listingButtons = new Map(LISTINGS.map((l) => [l, button("", PARTY_TH.listing[l], choices, () => this.view?.listing !== l && this.deps.setListing(l))]));
     const rules = el("div", "pty-rules", right);
     const rh = el("h4", "", rules);
     el("span", "", rh).textContent = PARTY_TH.rules;
@@ -303,6 +317,12 @@ export class PartyWindow {
     if (this.opened) this.render();
   }
 
+  /** (G11.116) รายชื่อปาร์ตี้ที่เปิดรับมาใหม่ */
+  setOpenParties(rows: readonly PartyListRow[]): void {
+    this.openParties = rows;
+    if (this.opened) this.render();
+  }
+
   /** ย่อทั้งผังให้พอดีจอ */
   fit(): void {
     const w = this.root.clientWidth || window.innerWidth;
@@ -316,12 +336,18 @@ export class PartyWindow {
     const me = this.selfId;
     this.mapLabel.textContent = this.deps.mapName(this.mapId);
     const n = v?.members.length ?? 1;
-    this.count.textContent = PARTY_TH.count(n, PARTY.maxMembers);
+    const title = v ? PARTY_TH.members : PARTY_TH.finder;
+    if (this.listTitle.textContent !== title) {
+      this.listTitle.textContent = title;
+      // (G11.116) เข้าหรือออกจากปาร์ตี้บนมือถือ: เริ่มอ่านจากบนสุด
+      this.list.closest(".pty-main")!.scrollTop = 0;
+    }
+    this.count.textContent = v ? PARTY_TH.count(n, PARTY.maxMembers) : PARTY_TH.finderCount(this.openParties?.length ?? 0);
     const pending = v?.pending.length ?? 0;
     const free = PARTY.maxMembers - n - pending;
     // (G11.2 แก้หลัง e2e 16 ธ.ค.) สร้างการ์ดใหม่เฉพาะเมื่อสิ่งที่แสดงเปลี่ยน: เดิมสร้างใหม่ทุกเฟรม ปุ่ม ··· ถูกแทนที่ระหว่างกดลงกับปล่อย คลิกหาย
     const cardsKey = JSON.stringify([
-      !!v,
+      v ? null : [this.openParties, this.busy],
       free,
       this.selfId,
       this.rows.map((r) => [r.playerId, r.name, r.level, r.leader, r.self, r.online, r.here, r.mapId, pct(r.hpFrac), pct(r.mpFrac), r.state.kind, r.state.text]),
@@ -330,10 +356,11 @@ export class PartyWindow {
       this.cardsKey = cardsKey;
       const cards: HTMLElement[] = [];
       for (const row of this.rows) cards.push(this.card(row));
-      if (!v) cards.push(this.placeholderSelf());
-      if (free > 0) {
+      if (!v) for (const row of this.openParties ?? []) cards.push(this.openCard(row));
+      const note = v ? free > 0 && PARTY_TH.free(free) : !this.openParties ? PARTY_TH.finderLoading : cards.length === 0 && PARTY_TH.finderEmpty;
+      if (note) {
         const empty = el("div", "pty-empty");
-        empty.textContent = PARTY_TH.free(free);
+        empty.textContent = note;
         cards.push(empty);
       }
       // (G15.33) ห้าคนอยู่ครบในหน้าเดียว: ตั้งแต่สี่ใบใช้การ์ดเตี้ยลง
@@ -351,6 +378,11 @@ export class PartyWindow {
     this.send.disabled = this.input.disabled || this.busy;
     this.seats.textContent = iLead ? PARTY_TH.seatsLeft(seats) : PARTY_TH.leaderSets;
     this.pending.textContent = v && v.pending.length > 0 ? PARTY_TH.pending(v.pending.map((p) => p.name).join(", ")) : "";
+    this.listing.hidden = !v?.listing;
+    for (const [l, b] of this.listingButtons) {
+      b.setAttribute("aria-pressed", String(v?.listing === l));
+      b.disabled = !iLead || this.busy;
+    }
     const rules = v?.rules ?? { exp: PARTY.exp.defaultMode, loot: PARTY.loot.defaultMode, version: 1 };
     this.expValue.textContent = expModeName(rules.exp);
     this.lootValue.textContent = lootModeName(rules.loot);
@@ -399,14 +431,24 @@ export class PartyWindow {
     return c;
   }
 
-  /** ยังไม่มีปาร์ตี้: การ์ดของเราเอง (ค่าจากสถานะห้อง ไม่มีสถานะปาร์ตี้) */
-  private placeholderSelf(): HTMLElement {
-    const c = el("div", "pty-card self");
-    portrait("round", c, this.deps.selfAvatar?.());
+  /** (G11.116) ปาร์ตี้ที่เปิดรับหนึ่งแถว */
+  private openCard(row: PartyListRow): HTMLElement {
+    const c = el("div", "pty-card pty-open");
+    c.dataset.party = row.partyId;
+    portrait("round", c, row.leaderAvatar);
     const info = el("div", "pty-info", c);
-    const line = el("div", "pty-line", info);
-    el("b", "", line).textContent = PARTY_TH.you;
-    el("span", "pty-badge you", line).textContent = PARTY_TH.you;
+    el("b", "", el("div", "pty-line", info)).textContent = row.leaderName;
+    // แต่ละส่วนขึ้นบรรทัดใหม่ทั้งคำ: Chrome ตัดคำไทยกลางคำ ("ขอ|งดรอป")
+    const say = (...parts: string[]) => {
+      const small = el("small", "", info);
+      for (const part of parts) if (part) el("span", "", small).textContent = part;
+    };
+    say(PARTY_TH.job({ level: row.leaderLevel, avatar: row.leaderAvatar }), row.mapId && this.deps.mapName(row.mapId));
+    say(row.size > 1 ? PARTY_TH.levels(row.minLevel, row.maxLevel) : "", `${PARTY_TH.exp} ${expModeName(row.exp)}`, `${PARTY_TH.loot} ${lootModeName(row.loot)}`);
+    const side = el("div", "pty-open-side", c);
+    el("span", "pty-pill", side).textContent = PARTY_TH.count(row.size, row.max);
+    const join = button(row.asked ? "pty-cream" : "pty-gold", row.asked ? PARTY_TH.joinWaiting : PARTY_TH.join[row.listing], side, () => this.deps.join(row));
+    join.disabled = this.busy || !!row.asked;
     return c;
   }
 
@@ -1037,7 +1079,7 @@ function css(): string {
 .pty-gauge.mp>div{background:linear-gradient(#a6e2ff,#54aef6 46%,#1b67bd)}
 .pty-gauge.revive>div{width:60%;background:linear-gradient(#fff3b0,#f6b651)}
 .pty-state{font-size:15px;font-weight:600;color:#9d3a22}.pty-state.away,.pty-state.offline{color:#6e5a3c}.pty-state.following{color:#1d5446}
-.pty-empty{border:1.5px dashed #c9a46d;border-radius:12px;padding:16px;text-align:center;color:#7b6240;font-size:17px}
+.pty-empty{white-space:pre-line;border:1.5px dashed #c9a46d;border-radius:12px;padding:16px;text-align:center;color:#7b6240;font-size:17px}
 .pty-meet{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:13px;border:2px solid #b78036;color:#fff5d9;background:linear-gradient(90deg,#183a31,#2c5a44)}
 .pty-meet .pty-icon{width:42px;height:42px}.pty-meet b{display:block;font-size:22px}.pty-meet small{font-size:16px;color:#f4e3bd}
 .pty-invite{display:flex;gap:12px}
@@ -1051,7 +1093,18 @@ function css(): string {
 .pty-teal b{color:#ffda83;font-size:28px}
 .pty-seats,.pty-pending,.pty-note{margin:8px 0 0;font-size:16px;color:#5e5038;min-height:22px}
 .pty-pending{color:#8a5a1d}
-.pty-note:empty{display:none}
+.pty-note:empty,.pty-pending:empty{display:none}
+.pty-open .pty-pic{width:64px;height:64px}.pty-list .pty-open{gap:16px}
+.pty-open .pty-info>small{font-size:15px;line-height:1.35;color:#4f5f52}
+.pty-open .pty-info>small span{display:inline-block;margin-right:.3em}.pty-open .pty-info>small span:not(:last-child)::after{content:" ·"}
+.pty-open-side{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:center}
+.pty-open-side .pty-pill{font-size:15px;padding:1px 12px}
+.pty-open-side button{height:42px;padding:0 14px!important;font-size:17px!important}
+.pty-listing{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;margin-top:8px;font-size:17px;font-weight:600}
+.pty-listing>div{display:flex;border:2px solid #b28a4f;border-radius:10px;overflow:hidden}
+.pty-listing button{height:42px;padding:0 14px!important;font-size:16px!important;background:#fffaf0}
+.pty-listing button+button{border-left:1.5px solid #d3b07a}
+.pty-listing button[aria-pressed=true]{background:#1d5446;color:#fff4dc;opacity:1}
 .pty-rules{margin-top:10px;border-radius:13px;border:1px solid #c19357;background:#fff6de;padding:2px 16px 14px}
 .pty-rule{display:flex;align-items:center;gap:10px;font-size:18px;line-height:36px}
 .pty-rule b{margin-left:auto;color:#175341;font-weight:600}

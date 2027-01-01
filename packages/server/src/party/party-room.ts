@@ -78,6 +78,7 @@ const MESSAGES: ReadonlyArray<[string, PartyAction]> = [
   [C2S.partyLead, "lead"],
   [C2S.partyFollow, "follow"],
   [C2S.partyRules, "rules"],
+  [C2S.partyListing, "listing"],
 ];
 
 export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions = {}): PartyRoomHandle {
@@ -114,6 +115,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
       }
     });
   }
+  room.onMessage(C2S.partyBrowse, (client) => service.browse(link, client.sessionId));
   service.useBlocks(LIVE_CHAT_BLOCKS);
   // (G11.63) ตัวหาบัญชีตัวเดียวกับรางวัลบอสสนาม (persistence/sqlite-backend.ts) · ไม่มีบัญชี = แต่ละตัวเป็นคนละคน
   service.useAccounts((playerId) => getServices().oak?.account(playerId) ?? playerId);

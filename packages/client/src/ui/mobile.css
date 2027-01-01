@@ -635,6 +635,12 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .pty-invite input{font-size:16px;height:46px}
 .touch-ui :is(.pty-gold,.pty-cream,.pty-red,.pty-teal){height:46px!important;min-width:0;padding:0 14px!important;font-size:16px!important}
 .touch-ui .pty-seats,.touch-ui .pty-pending,.touch-ui .pty-note{font-size:14px}
+/* (G11.116) ค้นหาปาร์ตี้ */
+.touch-ui .pty-open .pty-info>small{font-size:13px}
+.touch-ui .pty-open-side button{height:44px!important;padding:0 10px!important;font-size:15px!important}
+.touch-ui .pty-listing{flex-wrap:wrap;font-size:15px}
+.touch-ui .pty-listing>div{flex:1 0 auto}
+.touch-ui .pty-listing button{flex:1 0 auto;height:44px;padding:0 10px!important;font-size:15px!important}
 .touch-ui .pty-rule{font-size:15px;line-height:30px}
 .touch-ui .pty-foot{height:auto;flex:none;padding:6px 10px;gap:8px;flex-wrap:wrap;font-size:13px}
 .tp-portrait .pty-foot>span{flex-basis:100%}

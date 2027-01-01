@@ -1034,10 +1034,6 @@ export class FieldScene extends Phaser.Scene {
       selfPos: () => this.selfPos(),
       posOf: (id) => this.partyMemberPos(id),
       mapName: (id) => mapNameOf(id),
-      selfAvatar: () => {
-        const me = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
-        return me && avatarOfPlayer(me);
-      },
       hudPercent: () => this.hud.hudPercent?.() ?? 85,
       profile: (t) => this.social.openProfile(t),
       friends: () => this.social.open(),
@@ -1295,6 +1291,7 @@ export class FieldScene extends Phaser.Scene {
       l.on("partyInvites", (e) => this.party.onInvites(e)),
       l.on("partyResult", (e) => this.party.onResult(e)),
       l.on("partyEvent", (e) => this.party.onEvent(e)),
+      l.on("partyList", (e) => this.party.onList(e)),
       l.on("reconnected", () => this.party.resend()),
       l.on("roomChanged", () => this.party.resend()),
       l.on("friends", (e) => { this.social.onFriends(e); this.hud.setFriendRequests?.(e.incoming.length); }),
