@@ -7,7 +7,7 @@ export const CLASS_POWER_ID = "trainer-class-power";
 export const CLASS_POWER_TITLE = "พลังแห่งอาชีพ";
 export const CLASS_POWER_TARGET = {
   mapId: "meadow-01", typeId: "goblin.rookie", minLevel: 8, maxLevel: 10,
-  quantity: 10, enforceLevelFilter: true,
+  quantity: 20, enforceLevelFilter: true,
 } as const;
 export const CLASS_POWER_HUNT_POINT = { id: "class-power-hunt", mapId: "meadow-01", x: 2160, y: 2800, label: "กอบลินฝึกหัด Lv8–10" } as const;
 const trainer = NPC_BY_ID.get("trainer")!;
@@ -22,9 +22,9 @@ export const CLASS_POWER_QUEST = {
   objectives: [
     { key: "learn", kind: "skill-confirm", target: "class-power-trainer", goal: 1 },
     { key: "dummy", kind: "dummy-skill", target: "class-power-dummy", goal: 1 },
-    { key: "hunt", kind: "kill", target: CLASS_POWER_TARGET, goal: 10 },
+    { key: "hunt", kind: "kill", target: CLASS_POWER_TARGET, goal: CLASS_POWER_TARGET.quantity },
   ],
-  reward: { experience: 250, jobExperience: 200, coins: 40, items: [{ itemTypeId: "potion.hp-s", qty: 2 }, { itemTypeId: "potion.mp-s", qty: 3 }] },
+  reward: { experience: 350, jobExperience: 300, coins: 60, items: [{ itemTypeId: "potion.hp-s", qty: 3 }, { itemTypeId: "potion.mp-s", qty: 4 }] },
   acceptCues: [], readyCues: [], completedCues: [], scenes: [],
 } as const;
 export function classPowerEligible(level: number, job: string): job is FirstClass {
@@ -50,11 +50,11 @@ export function classPowerDialogue(job: string, stage: "available" | "learn" | "
   if (!classPowerEligible(10, job)) return [];
   const a = advice[job];
   switch (stage) {
-    case "available": return [say("เปลี่ยนอาชีพแล้วสินะ คราวนี้มาฝึกใช้พลังที่เพิ่งได้มากัน"), say(a.stats), say(`เปิดหน้าสกิลแล้วลองเรียน ${a.skill} หรือท่าโจมตีที่เธอชอบอย่างน้อยหนึ่งท่า หุ่นฝึกอยู่ข้างลานนี้เอง`), say("เมื่อซ้อมจนโจมตีโดนหุ่นแล้ว ออกไปล่ากอบลินฝึกหัด 10 ตัวที่ทุ่งใบอ่อน แล้วกลับมาเล่าให้ฟังนะ")];
+    case "available": return [say("เปลี่ยนอาชีพแล้วสินะ คราวนี้มาฝึกใช้พลังที่เพิ่งได้มากัน"), say(a.stats), say(`เปิดหน้าสกิลแล้วลองเรียน ${a.skill} หรือท่าโจมตีที่เธอชอบอย่างน้อยหนึ่งท่า หุ่นฝึกอยู่ข้างลานนี้เอง`), say(`เมื่อซ้อมจนโจมตีโดนหุ่นแล้ว ออกไปล่ากอบลินฝึกหัด ${CLASS_POWER_TARGET.quantity} ตัวที่ทุ่งใบอ่อน แล้วกลับมาเล่าให้ฟังนะ`)];
     case "learn": return [say(`เรียนสกิลโจมตีสักท่าหนึ่ง เช่น ${a.skill} แล้ววางลงแถบลัด ถ้ามีท่าที่เรียนไว้แล้วก็ใช้ท่านั้นได้`), say("เมื่อพร้อมแล้วกดยืนยันให้ครูตรวจสกิลนะ")];
     case "dummy": return [say(a.practice), say("โจมตีด้วยสกิลให้โดนหุ่นหนึ่งครั้ง แล้วข้าจะให้เธอออกล่าจริง")];
-    case "hunt": return [say("ดีแล้ว! คราวนี้ไปทุ่งใบอ่อน ล่ากอบลินฝึกหัดเลเวล 8–10 ให้ครบ 10 ตัว"), say(a.hunt)];
-    case "ready": return [say("กลับมาแล้วเหรอ ล่าครบทั้งสิบตัวแล้วสินะ มารับรางวัลก่อนพักได้เลย")];
+    case "hunt": return [say(`ดีแล้ว! คราวนี้ไปทุ่งใบอ่อน ล่ากอบลินฝึกหัดเลเวล 8–10 ให้ครบ ${CLASS_POWER_TARGET.quantity} ตัว`), say(a.hunt)];
+    case "ready": return [say("กลับมาแล้วเหรอ ล่าครบตามที่ครูขอแล้วสินะ มารับรางวัลก่อนพักได้เลย")];
     case "complete": return [say(a.finish), say("รับยาไว้เติมเสบียง แล้วออกเดินทางต่อได้เลย ถ้าอยากฝึกเพิ่มก็กลับมาหาครูได้เสมอ")];
   }
 }

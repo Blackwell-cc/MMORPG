@@ -14,6 +14,7 @@ import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
 import { randomInt } from "node:crypto";
 import { forgeStat, forgeStep, type ForgeMessage, type ForgeDecision, type ForgeFailure } from "@upclass/shared/data/forge.ts";
 import {forgeMaterialIds} from "@upclass/shared/data/forge-materials.ts";
+import {CLASS_POWER_ID,CLASS_POWER_TARGET} from "@upclass/shared/data/class-power-quest.ts";
 import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
 // การบันทึกถาวรด้วย SQLite ที่มากับ Node (node:sqlite) เจ้าของไฟล์: ลูกทีม ข
 // node:sqlite ทำงานแบบ synchronous ทุกรายการจึงจบในจังหวะเดียว ไม่มีคำขออื่นแทรกกลางรายการ
@@ -2082,6 +2083,14 @@ class SqliteSaveBackend implements SaveBackend {
       if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
       const now = Date.now();
       this.#q.startQuest.run(playerId, questId, goal, now);
+      // G10.89: preserve kills in an accepted ten-goblin preview save when moving to the twenty-goblin version.
+      if (questId === CLASS_POWER_ID + ".hunt" && goal === CLASS_POWER_TARGET.quantity) {
+        const row = this.#q.questOf.get(playerId, questId)!;
+        const lesson = this.#q.questOf.get(playerId, CLASS_POWER_ID);
+        if (int(row, "goal") < goal && lesson && int(lesson, "progress") === 1) {
+          this.#db.prepare("UPDATE quest_progress SET goal=?, completed_at=NULL, updated_at=? WHERE player_id=? AND quest_id=?").run(goal, now, playerId, questId);
+        }
+      }
       let changed = false;
       // เหตุการณ์ใหม่เท่านั้นที่นับ และไม่เกิน goal ที่บันทึกไว้ตอนเริ่มภารกิจ
       const counted = this.#q.insertQuestEvent.run(playerId, questId, eventId, now);
