@@ -26,6 +26,8 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
     assert.equal((raw.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
     const tables = (raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
     assert.deepEqual(tables.sort(), [
+      "account_storage_access",
+      "account_storage_stacks",
       "applied_rewards",
       "bag_layouts",
       "buy_cart_requests",

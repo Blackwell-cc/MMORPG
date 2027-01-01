@@ -454,6 +454,7 @@ test("ผังแมพจริง: สไลม์ฝั่งตะวัน
       slimeSpawns: [{ x: 4960, y: 1700 }], // ฝั่งตะวันออก ห่างสะพานเหนือ (y 864) และสะพานกลาง (y 2304) หลายร้อยพิกเซล
       playerSpawn: { x: 4650, y: 1700 }, // ฝั่งตะวันตก
       playerSpawnJitter: 0,
+      hourlyBoss: false, // (G6.173) บอสใช้เลขสุ่มชุดเดียวกับสไลม์
       arrivalGuardMs: 0, // (G9.77) ผู้เล่นในเทสต์นี้ไม่กดอะไร: ไม่มีช่วงกันโดนตอนมาถึง สไลม์จึงไล่ได้ทันทีเหมือนเดิม
     });
     const room = (await colyseus.createRoom(ROOM_FIELD, {})) as unknown as FieldRoom;

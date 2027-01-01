@@ -556,7 +556,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if(this.state.mapId===MEADOW_01.id){
       this.oak=calendarFor(getServices());
       if(this.cfg.meadowMiniCalendar?.dewdrop)this.mini=this.cfg.meadowMiniCalendar;
-      else if(DEW_OPEN)this.mini=dewdropFor(getServices());
+      else if(DEW_OPEN && this.cfg.hourlyBoss!==false)this.mini=dewdropFor(getServices());
     }
     if(QUEEN_OPEN && this.state.mapId===FOREST_STAIRS.id)this.oak=calendarFor(getServices(),false,true);
     if(this.state.mapId===HOLLOWWOOD_01.id)this.oak=calendarFor(getServices(),true);

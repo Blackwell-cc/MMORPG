@@ -5,6 +5,7 @@ import {BOAR_COMBAT,BOAR_HOME,boarBudget} from "@upclass/shared/data/furnace-boa
 import {WATCHTOWER,HOLLOWWOOD_01,MEADOW_01,FOREST_STAIRS} from "@upclass/shared/data/maps.ts";
 import {guardianBudget} from "@upclass/shared/data/guardian.ts";
 import {compileCollision} from "@upclass/shared/rules/collision.ts";
+import {PLAYER} from "@upclass/shared/data/player.ts";
 import {OakBrain,OakCalendar,canEscapeOak} from "../../src/rooms/oakheart.ts";
 import type {MonsterHost} from "../../src/rooms/monsters.ts";
 import {PlayerState} from "../../src/rooms/state.ts";
@@ -65,6 +66,10 @@ test("Guardian • counts unique opening contributors, preserves progress and ca
   assert.equal(b.state.maxHp,310800);
   assert.deepEqual(guardianBudget(30),{maxHp:436800,shieldMax:66560});
 });
+test("(G2.29) the walk-out check of every boss uses a speed no faster than players really walk",()=>{
+  assert.ok(PLAYER.bossEscapeSpeed<=PLAYER.walkSpeed);
+});
+
 test("Guardian • all five skills lock an escapable shape, second phase and ultimate included",()=>{
   const {b,host,p,step}=encounter(HOLLOWWOOD_01);
   const seen=new Set<string>();

@@ -9,6 +9,7 @@ import { FIELD_MONSTER_TYPE_IDS, FIELD_SLIME_COUNT, MONSTER_TYPES, SLIME_LEAF } 
 import { DROP_RATE } from "@upclass/shared/data/drop-rate.ts";
 import { dropOdds } from "@upclass/shared/rules/combat.ts";
 import { MAP_ROOMS } from "@upclass/shared/data/world.ts";
+import { FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import {
   barFraction,
   chanceByLevel,
@@ -87,9 +88,13 @@ test("item info comes from real data: jelly name, stack size, sell price and sou
   assert.equal(info.sellPrice, SELL_PRICES[ITEM.slimeJelly]);
   assert.equal(info.sellPrice, 2);
   const drop = SLIME_LEAF.drops.find((d) => d.itemTypeId === ITEM.slimeJelly)!;
-  assert.deepEqual(info.sources, [{ monsterTypeId: SLIME_LEAF.typeId, monsterName: SLIME_LEAF.name, mapIds: [FIRST_MAP.id], chance: dropOdds(SLIME_LEAF.drops, SLIME_LEAF.level).get(ITEM.slimeJelly), min: 1, max: 1 }]);
+  // (G6.173) บอสทุ่งขึ้นก่อนมอนธรรมดา
+  const boss = FIELD_BOSSES.filter((b) => b.open && b.loot.some((l) => l.id === ITEM.slimeJelly)).map((b) => b.type.typeId);
+  assert.deepEqual(info.sources.slice(0, boss.length).map((s) => s.monsterTypeId), boss);
+  const wild = info.sources.slice(boss.length);
+  assert.deepEqual(wild, [{ monsterTypeId: SLIME_LEAF.typeId, monsterName: SLIME_LEAF.name, mapIds: [FIRST_MAP.id], chance: dropOdds(SLIME_LEAF.drops, SLIME_LEAF.level).get(ITEM.slimeJelly), min: 1, max: 1 }]);
   // (G6.109) หน้าจอบอกโอกาสจริงหลังลดอัตรา ไม่ใช่ค่าในตารางเดิมของ Codex
-  assert.ok(Math.abs(info.sources[0]!.chance - drop.winnerChance! * DROP_RATE.material!) < 1e-12);
+  assert.ok(Math.abs(wild[0]!.chance - drop.winnerChance! * DROP_RATE.material!) < 1e-12);
   assert.deepEqual([.8, .218, .0127, .00773, .0005, .0001, .00018, .000024].map(chanceText), ["80%", "21.8%", "1.3%", "0.77%", "0.05%", "0.01%", "0.018%", "0.002%"]);
   // มอนชนิดเดียวหลายเลเวล: เท่ากันทุกเลเวล = เลขเดียว · อุปกรณ์มีเพดานที่ Lv 8 จึงแยกช่วง · เลเวลที่ไม่ตกไม่แสดง
   const beetle = MONSTER_TYPES["beetle.acorn"]!, at = (levels: number[]) => levels.map((level) => ({ level, drops: beetle.drops }));

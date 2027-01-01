@@ -4,6 +4,7 @@
 // ฉากส่งทิศนี้เป็น InputMessage ธรรมดาเหมือนกดปุ่ม WASD ค้าง เซิร์ฟเวอร์ไม่รู้ว่าเป็นการคลิก กติกาไม่เปลี่ยน
 // หยุดเมื่อ: ถึงที่หมาย · เดินไม่ไปไหน (ติด) · หาทางไม่ได้ · ฉากสั่งหยุด (กด WASD ย้ายแมพ เปิดบทพูด ล้ม)
 // (G2.16 แชมป์ 26 ธ.ค. 2026 เจ้าของสั่ง) พุ่งไม่หยุดเดินแล้ว: พุ่งจบ หาทางใหม่จากจุดที่ไปถึงแล้วเดินต่อ (dashed)
+import { PLAYER } from "@upclass/shared/data/player.ts";
 import { moveBody, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { Vec2 } from "./input.ts";
 import { RouteFollower, RouteGrid, eightWay, findRoute, routeLength, type RoutePoint } from "./route.ts";
@@ -136,8 +137,8 @@ export const CLICK_STOP = {
 } as const;
 
 const ZERO: Vec2 = { x: 0, y: 0 };
-/** ก้าวที่ลองว่าเดินได้จริง: ราวหนึ่งเฟรม และหนึ่งจังหวะเซิร์ฟเวอร์ (220 px/s × 50 ms) */
-const PROBE_STEPS = [4, 11] as const;
+/** ก้าวที่ลองว่าเดินได้จริง: ราวหนึ่งเฟรม และหนึ่งจังหวะเซิร์ฟเวอร์ (ความเร็วเดิน × 50 ms) */
+const PROBE_STEPS = [4, PLAYER.walkSpeed * 0.05] as const;
 /** ถือทิศเดิมจนเป้าห่างจากทิศนั้นเกินครึ่งช่องทิศ (22.5°) อีก 12° */
 const HOLD_ANGLE = ((22.5 + 12) * Math.PI) / 180;
 

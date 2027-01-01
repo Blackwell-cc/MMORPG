@@ -328,7 +328,7 @@ test("G7.83 Lv.10 class weapons increase real first-hit damage in the meadow", a
 
 for(const target of [ITEM.leafStaff,"traveler-dagger","traveler-dagger-off"])
 test(target+" G7.83 actual slime kill resolves a grade after the winning item, then pickup preserves it", async () => {
-  const {room} = await makeRoom(colyseus,{slimes:[{x:1050,y:800}],spawn:{x:1000,y:800},monsterBreak:false});
+  const {room} = await makeRoom(colyseus,{slimes:[{x:1050,y:800}],spawn:{x:1000,y:800},monsterBreak:false,hourlyBoss:false});
   const playerKey = "quality-"+target;
   const {playerId} = await services.save.loadOrCreatePlayer(playtestIdentity(playerKey,{}).playerKey,"User");
   await services.world.setLastMap(playerId,FIRST_MAP.id);

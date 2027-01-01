@@ -108,8 +108,11 @@ for (const boss of open) {
         const before = p.log.damage, me = p.rt().state, b = a.boss()!.state;
         Object.assign(b, { ...at(770, k) });
         Object.assign(me, { ...at(860, k), hp: me.maxHp });
-        for (let i = 0; i < 24; i++) { me.hp = me.maxHp; await a.run(500); }
-        assert.ok(Math.hypot(me.x - home.x, me.y - home.y) <= BOSS_ARENA, `${job}: ยังอยู่นอกลาน`);
+        // ดูทุกครึ่งวินาที: ท่าพุ่งของนักรบพาทะลุบอสออกนอกลานได้ชั่วครู่แล้วเดินกลับเอง จึงไม่ดูแค่จังหวะสุดท้าย (G2.29)
+        const inside: boolean[] = [];
+        for (let i = 0; i < 24; i++) { me.hp = me.maxHp; await a.run(500); inside.push(Math.hypot(me.x - home.x, me.y - home.y) <= BOSS_ARENA); }
+        assert.ok(inside.slice(0, 6).includes(true), `${job}: ไม่กลับเข้าลานใน 3 วินาที`);
+        assert.ok(inside.filter(Boolean).length >= 18, `${job}: อยู่นอกลานนาน ${inside.map(Number).join("")}`);
         assert.ok(p.log.damage > before, `${job}: ตีไม่เข้า`);
       } finally {
         await a.close();
