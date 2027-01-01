@@ -1,0 +1,1915 @@
+{
+  "status": "proposed",
+  "map": "cloudwing-ridge-01",
+  "levelRange": [
+    50,
+    64
+  ],
+  "sets": [
+    {
+      "name": "ปักษาคมวายุ",
+      "role": "Gale Dancer",
+      "level": 50,
+      "reference": "mm-eclipse-assassin",
+      "items": [
+        [
+          "crest",
+          "หน้ากากปักษาคมวายุ",
+          "head",
+          null,
+          {
+            "agi": 5,
+            "dex": 3,
+            "luk": 2
+          },
+          {
+            "def": 9
+          },
+          0,
+          50,
+          8,
+          1
+        ],
+        [
+          "body",
+          "เสื้อคลุมปักษาคมวายุ",
+          "body",
+          null,
+          {
+            "agi": 4,
+            "vit": 6,
+            "dex": 1,
+            "luk": 1
+          },
+          {
+            "def": 17
+          },
+          2,
+          50,
+          6,
+          2
+        ],
+        [
+          "legs",
+          "สนับขาปักษาคมวายุ",
+          "legs",
+          null,
+          {
+            "agi": 5,
+            "vit": 3,
+            "dex": 3,
+            "luk": 1
+          },
+          {
+            "def": 9
+          },
+          1,
+          50,
+          8,
+          3
+        ],
+        [
+          "dagger-right",
+          "มีดขนนกตัดเมฆ (มือหลัก)",
+          "right-hand",
+          "dagger",
+          {
+            "agi": 9
+          },
+          {
+            "atk": 30
+          },
+          2,
+          50,
+          5,
+          4
+        ],
+        [
+          "dagger-left",
+          "มีดขนนกตัดเมฆ (มือรอง)",
+          "left-hand",
+          "offDagger",
+          {
+            "agi": 2,
+            "luk": 4
+          },
+          {
+            "def": 19
+          },
+          3,
+          50,
+          6,
+          4
+        ]
+      ]
+    },
+    {
+      "name": "ผนึกอัสนีเมฆา",
+      "role": "Thunderstone Mage",
+      "level": 60,
+      "reference": "mm-eclipse-mage",
+      "items": [
+        [
+          "circlet",
+          "รัดเกล้าศิลาผนึกเมฆา",
+          "head",
+          null,
+          {
+            "int": 6,
+            "dex": 4,
+            "luk": 2
+          },
+          {
+            "def": 11
+          },
+          4,
+          60,
+          6,
+          5
+        ],
+        [
+          "body",
+          "อาภรณ์ผนึกอัสนีเมฆา",
+          "body",
+          null,
+          {
+            "vit": 7,
+            "int": 3,
+            "agi": 2,
+            "luk": 2
+          },
+          {
+            "def": 20
+          },
+          5,
+          62,
+          5,
+          6
+        ],
+        [
+          "legs",
+          "สนับขาศิลาเมฆา",
+          "legs",
+          null,
+          {
+            "agi": 5,
+            "vit": 3,
+            "int": 2,
+            "dex": 4
+          },
+          {
+            "def": 11
+          },
+          4,
+          60,
+          6,
+          7
+        ],
+        [
+          "gauntlet",
+          "ถุงมืออัสนีศิลาทมิฬ",
+          "right-hand",
+          "magic-glove",
+          {
+            "int": 13,
+            "dex": 5,
+            "vit": 1
+          },
+          {
+            "matk": 67
+          },
+          5,
+          62,
+          4,
+          8
+        ],
+        [
+          "rune",
+          "ศิลารูนผนึกเมฆา",
+          "left-hand",
+          "rune-focus",
+          {
+            "int": 5,
+            "dex": 4,
+            "vit": 3,
+            "luk": 1
+          },
+          {
+            "mp": 69,
+            "def": 10,
+            "matk": 17
+          },
+          4,
+          60,
+          5,
+          9
+        ]
+      ]
+    }
+  ],
+  "gear": [
+    {
+      "itemTypeId": "draft-cw-gale-crest",
+      "name": "หน้ากากปักษาคมวายุ",
+      "pool": "equipment",
+      "bp": 8,
+      "sell": 935,
+      "price": 935,
+      "level": 50,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Gale Dancer"
+      ],
+      "slot": "head",
+      "kind": null,
+      "stats": {
+        "agi": 5,
+        "dex": 3,
+        "luk": 2
+      },
+      "bonus": {
+        "def": 9
+      },
+      "source": 0,
+      "minMonster": 50,
+      "designFamily": "ปักษาคมวายุ",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 1
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-assassin-0"
+    },
+    {
+      "itemTypeId": "draft-cw-gale-body",
+      "name": "เสื้อคลุมปักษาคมวายุ",
+      "pool": "equipment",
+      "bp": 6,
+      "sell": 1177,
+      "price": 1177,
+      "level": 50,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Gale Dancer"
+      ],
+      "slot": "body",
+      "kind": null,
+      "stats": {
+        "agi": 4,
+        "vit": 6,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 17
+      },
+      "source": 2,
+      "minMonster": 50,
+      "designFamily": "ปักษาคมวายุ",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 2
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-assassin-1"
+    },
+    {
+      "itemTypeId": "draft-cw-gale-legs",
+      "name": "สนับขาปักษาคมวายุ",
+      "pool": "equipment",
+      "bp": 8,
+      "sell": 979,
+      "price": 979,
+      "level": 50,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Gale Dancer"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "stats": {
+        "agi": 5,
+        "vit": 3,
+        "dex": 3,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 9
+      },
+      "source": 1,
+      "minMonster": 50,
+      "designFamily": "ปักษาคมวายุ",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 3
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-assassin-2"
+    },
+    {
+      "itemTypeId": "draft-cw-gale-dagger-right",
+      "name": "มีดขนนกตัดเมฆ (มือหลัก)",
+      "pool": "equipment",
+      "bp": 5,
+      "sell": 1430,
+      "price": 1430,
+      "level": 50,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Gale Dancer"
+      ],
+      "slot": "right-hand",
+      "kind": "dagger",
+      "stats": {
+        "agi": 9
+      },
+      "bonus": {
+        "atk": 30
+      },
+      "source": 2,
+      "minMonster": 50,
+      "designFamily": "ปักษาคมวายุ",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 4
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-assassin-3"
+    },
+    {
+      "itemTypeId": "draft-cw-gale-dagger-left",
+      "name": "มีดขนนกตัดเมฆ (มือรอง)",
+      "pool": "equipment",
+      "bp": 6,
+      "sell": 1177,
+      "price": 1177,
+      "level": 50,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Gale Dancer"
+      ],
+      "slot": "left-hand",
+      "kind": "offDagger",
+      "stats": {
+        "agi": 2,
+        "luk": 4
+      },
+      "bonus": {
+        "def": 19
+      },
+      "source": 3,
+      "minMonster": 50,
+      "designFamily": "ปักษาคมวายุ",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 4
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-assassin-4"
+    },
+    {
+      "itemTypeId": "draft-cw-thunder-circlet",
+      "name": "รัดเกล้าศิลาผนึกเมฆา",
+      "pool": "equipment",
+      "bp": 6,
+      "sell": 1105,
+      "price": 1105,
+      "level": 60,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Thunderstone Mage"
+      ],
+      "slot": "head",
+      "kind": null,
+      "stats": {
+        "int": 6,
+        "dex": 4,
+        "luk": 2
+      },
+      "bonus": {
+        "def": 11
+      },
+      "source": 4,
+      "minMonster": 60,
+      "designFamily": "ผนึกอัสนีเมฆา",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 5
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-mage-0"
+    },
+    {
+      "itemTypeId": "draft-cw-thunder-body",
+      "name": "อาภรณ์ผนึกอัสนีเมฆา",
+      "pool": "equipment",
+      "bp": 5,
+      "sell": 1391,
+      "price": 1391,
+      "level": 60,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Thunderstone Mage"
+      ],
+      "slot": "body",
+      "kind": null,
+      "stats": {
+        "vit": 7,
+        "int": 3,
+        "agi": 2,
+        "luk": 2
+      },
+      "bonus": {
+        "def": 20
+      },
+      "source": 5,
+      "minMonster": 62,
+      "designFamily": "ผนึกอัสนีเมฆา",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 6
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-mage-1"
+    },
+    {
+      "itemTypeId": "draft-cw-thunder-legs",
+      "name": "สนับขาศิลาเมฆา",
+      "pool": "equipment",
+      "bp": 6,
+      "sell": 1157,
+      "price": 1157,
+      "level": 60,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Thunderstone Mage"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "stats": {
+        "agi": 5,
+        "vit": 3,
+        "int": 2,
+        "dex": 4
+      },
+      "bonus": {
+        "def": 11
+      },
+      "source": 4,
+      "minMonster": 60,
+      "designFamily": "ผนึกอัสนีเมฆา",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 7
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-mage-2"
+    },
+    {
+      "itemTypeId": "draft-cw-thunder-gauntlet",
+      "name": "ถุงมืออัสนีศิลาทมิฬ",
+      "pool": "equipment",
+      "bp": 4,
+      "sell": 1690,
+      "price": 1690,
+      "level": 60,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Thunderstone Mage"
+      ],
+      "slot": "right-hand",
+      "kind": "magic-glove",
+      "stats": {
+        "int": 13,
+        "dex": 5,
+        "vit": 1
+      },
+      "bonus": {
+        "matk": 67
+      },
+      "source": 5,
+      "minMonster": 62,
+      "designFamily": "ผนึกอัสนีเมฆา",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 8
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-mage-3"
+    },
+    {
+      "itemTypeId": "draft-cw-thunder-rune",
+      "name": "ศิลารูนผนึกเมฆา",
+      "pool": "equipment",
+      "bp": 5,
+      "sell": 1391,
+      "price": 1391,
+      "level": 60,
+      "requiredClassTier": 2,
+      "allowedClasses": [
+        "Thunderstone Mage"
+      ],
+      "slot": "left-hand",
+      "kind": "rune-focus",
+      "stats": {
+        "int": 5,
+        "dex": 4,
+        "vit": 3,
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 69,
+        "def": 10,
+        "matk": 17
+      },
+      "source": 4,
+      "minMonster": 60,
+      "designFamily": "ผนึกอัสนีเมฆา",
+      "art": {
+        "file": "equipment-v1.png",
+        "label": 9
+      },
+      "status": "pending-design-review",
+      "reference": "mm-eclipse-mage-4"
+    }
+  ],
+  "earring": {
+    "itemTypeId": "acc-cloudwing",
+    "name": "ต่างหูขนเมฆา",
+    "pool": "mapRare",
+    "bp": 1,
+    "sell": null,
+    "price": null,
+    "level": 60,
+    "oldLevel": 75,
+    "role": "ทุกอาชีพ",
+    "slot": "accessory-1",
+    "category": "earring",
+    "stats": {
+      "agi": 6,
+      "dex": 5,
+      "luk": 4
+    },
+    "bonus": {
+      "hp": 100,
+      "mp": 65
+    },
+    "orange": {
+      "name": "วิหคเหนือเมฆ",
+      "crit": 80
+    },
+    "gradeDropPpm": {
+      "common": 59,
+      "uncommon": 25,
+      "rare": 11,
+      "epic": 3,
+      "legendary": 2
+    },
+    "setId": null,
+    "art": {
+      "file": "../../../art/final/accessories-v1/icons/acc-cloudwing.png"
+    },
+    "status": "existing-approved-icon; proposed-level-and-stat-adjustment"
+  },
+  "groups": [
+    {
+      "name": "ภูตเขี้ยวหมอก",
+      "lo": 50,
+      "hi": 52,
+      "variants": [
+        {
+          "signature": "draft-cw-trade-1|draft-cw-material-1|draft-cw-collect-1|acc-cloudwing|draft-cw-gale-crest",
+          "lo": 50,
+          "hi": 52,
+          "table": [
+            {
+              "itemTypeId": "draft-cw-trade-1",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-material-1",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-collect-1",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-gale-crest",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-cw-trade-1",
+              "name": "ขนเงินบิ่น",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 18,
+              "price": 41,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 1
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-cw-material-1",
+              "name": "ปอยหมอกอัดผลึก",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 22,
+              "price": 51,
+              "use": "เส้นใยผ้าวายุ",
+              "art": {
+                "file": "loot-v1.png",
+                "label": 7
+              },
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-cw-collect-1",
+              "name": "ตราลมสลัก",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 80,
+              "price": 80,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 13
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "name": "ต่างหูขนเมฆา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 60,
+              "oldLevel": 75,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "category": "earring",
+              "stats": {
+                "agi": 6,
+                "dex": 5,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 100,
+                "mp": 65
+              },
+              "orange": {
+                "name": "วิหคเหนือเมฆ",
+                "crit": 80
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "setId": null,
+              "art": {
+                "file": "../../../art/final/accessories-v1/icons/acc-cloudwing.png"
+              },
+              "status": "existing-approved-icon; proposed-level-and-stat-adjustment",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-cw-gale-crest",
+              "name": "หน้ากากปักษาคมวายุ",
+              "pool": "equipment",
+              "bp": 8,
+              "sell": 935,
+              "price": 935,
+              "level": 50,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Gale Dancer"
+              ],
+              "slot": "head",
+              "kind": null,
+              "stats": {
+                "agi": 5,
+                "dex": 3,
+                "luk": 2
+              },
+              "bonus": {
+                "def": 9
+              },
+              "source": 0,
+              "minMonster": 50,
+              "designFamily": "ปักษาคมวายุ",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 1
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-assassin-0",
+              "rate": 0.0004
+            }
+          ],
+          "gearRate": 0.0004,
+          "total": 0.3874,
+          "cash": 19.0839
+        }
+      ]
+    },
+    {
+      "name": "ศิลากลืนลม",
+      "lo": 52,
+      "hi": 54,
+      "variants": [
+        {
+          "signature": "draft-cw-trade-2|draft-cw-material-2|draft-cw-collect-1|acc-cloudwing|draft-cw-gale-legs",
+          "lo": 52,
+          "hi": 54,
+          "table": [
+            {
+              "itemTypeId": "draft-cw-trade-2",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-material-2",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-collect-1",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-gale-legs",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-cw-trade-2",
+              "name": "เศษปากศิลา",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 19,
+              "price": 44,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 2
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-cw-material-2",
+              "name": "แกนศิลากลืนลม",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 23,
+              "price": 53,
+              "use": "แกนจุดยึดรูน",
+              "art": {
+                "file": "loot-v1.png",
+                "label": 8
+              },
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-cw-collect-1",
+              "name": "ตราลมสลัก",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 80,
+              "price": 80,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 13
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "name": "ต่างหูขนเมฆา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 60,
+              "oldLevel": 75,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "category": "earring",
+              "stats": {
+                "agi": 6,
+                "dex": 5,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 100,
+                "mp": 65
+              },
+              "orange": {
+                "name": "วิหคเหนือเมฆ",
+                "crit": 80
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "setId": null,
+              "art": {
+                "file": "../../../art/final/accessories-v1/icons/acc-cloudwing.png"
+              },
+              "status": "existing-approved-icon; proposed-level-and-stat-adjustment",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-cw-gale-legs",
+              "name": "สนับขาปักษาคมวายุ",
+              "pool": "equipment",
+              "bp": 8,
+              "sell": 979,
+              "price": 979,
+              "level": 50,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Gale Dancer"
+              ],
+              "slot": "legs",
+              "kind": null,
+              "stats": {
+                "agi": 5,
+                "vit": 3,
+                "dex": 3,
+                "luk": 1
+              },
+              "bonus": {
+                "def": 9
+              },
+              "source": 1,
+              "minMonster": 50,
+              "designFamily": "ปักษาคมวายุ",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 3
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-assassin-2",
+              "rate": 0.0004
+            }
+          ],
+          "gearRate": 0.0004,
+          "total": 0.3874,
+          "cash": 20.0045
+        }
+      ]
+    },
+    {
+      "name": "อสูรกรงปีก",
+      "lo": 54,
+      "hi": 56,
+      "variants": [
+        {
+          "signature": "draft-cw-trade-3|draft-cw-material-3|draft-cw-collect-2|acc-cloudwing|draft-cw-gale-body|draft-cw-gale-dagger-right",
+          "lo": 54,
+          "hi": 56,
+          "table": [
+            {
+              "itemTypeId": "draft-cw-trade-3",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-material-3",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-collect-2",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-gale-body",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-gale-dagger-right",
+              "pool": "equipment",
+              "chance": 0.0005,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-cw-trade-3",
+              "name": "เศษคมกรงปีก",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 20,
+              "price": 46,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 3
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-cw-material-3",
+              "name": "ขนคมเงินวายุ",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 24,
+              "price": 55,
+              "use": "คมมีดเงิน",
+              "art": {
+                "file": "loot-v1.png",
+                "label": 9
+              },
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-cw-collect-2",
+              "name": "ตราปักษาผลึก",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 88,
+              "price": 88,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 14
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "name": "ต่างหูขนเมฆา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 60,
+              "oldLevel": 75,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "category": "earring",
+              "stats": {
+                "agi": 6,
+                "dex": 5,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 100,
+                "mp": 65
+              },
+              "orange": {
+                "name": "วิหคเหนือเมฆ",
+                "crit": 80
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "setId": null,
+              "art": {
+                "file": "../../../art/final/accessories-v1/icons/acc-cloudwing.png"
+              },
+              "status": "existing-approved-icon; proposed-level-and-stat-adjustment",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-cw-gale-body",
+              "name": "เสื้อคลุมปักษาคมวายุ",
+              "pool": "equipment",
+              "bp": 6,
+              "sell": 1177,
+              "price": 1177,
+              "level": 50,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Gale Dancer"
+              ],
+              "slot": "body",
+              "kind": null,
+              "stats": {
+                "agi": 4,
+                "vit": 6,
+                "dex": 1,
+                "luk": 1
+              },
+              "bonus": {
+                "def": 17
+              },
+              "source": 2,
+              "minMonster": 50,
+              "designFamily": "ปักษาคมวายุ",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 2
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-assassin-1",
+              "rate": 0.0003
+            },
+            {
+              "itemTypeId": "draft-cw-gale-dagger-right",
+              "name": "มีดขนนกตัดเมฆ (มือหลัก)",
+              "pool": "equipment",
+              "bp": 5,
+              "sell": 1430,
+              "price": 1430,
+              "level": 50,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Gale Dancer"
+              ],
+              "slot": "right-hand",
+              "kind": "dagger",
+              "stats": {
+                "agi": 9
+              },
+              "bonus": {
+                "atk": 30
+              },
+              "source": 2,
+              "minMonster": 50,
+              "designFamily": "ปักษาคมวายุ",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 4
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-assassin-3",
+              "rate": 0.00025
+            }
+          ],
+          "gearRate": 0.0005499999999999999,
+          "total": 0.38755,
+          "cash": 21.277300000000007
+        }
+      ]
+    },
+    {
+      "name": "อสรพิษผลึกเวหา",
+      "lo": 56,
+      "hi": 59,
+      "variants": [
+        {
+          "signature": "draft-cw-trade-4|draft-cw-material-4|draft-cw-collect-2|acc-cloudwing|draft-cw-gale-dagger-left",
+          "lo": 56,
+          "hi": 59,
+          "table": [
+            {
+              "itemTypeId": "draft-cw-trade-4",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-material-4",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-collect-2",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-gale-dagger-left",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-cw-trade-4",
+              "name": "เกล็ดผลึกร้าว",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 21,
+              "price": 48,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 4
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-cw-material-4",
+              "name": "แกนผลึกอสรพิษ",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 26,
+              "price": 60,
+              "use": "ผลึกเวทและหมุดเกราะ",
+              "art": {
+                "file": "loot-v1.png",
+                "label": 10
+              },
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-cw-collect-2",
+              "name": "ตราปักษาผลึก",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 88,
+              "price": 88,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 14
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "name": "ต่างหูขนเมฆา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 60,
+              "oldLevel": 75,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "category": "earring",
+              "stats": {
+                "agi": 6,
+                "dex": 5,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 100,
+                "mp": 65
+              },
+              "orange": {
+                "name": "วิหคเหนือเมฆ",
+                "crit": 80
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "setId": null,
+              "art": {
+                "file": "../../../art/final/accessories-v1/icons/acc-cloudwing.png"
+              },
+              "status": "existing-approved-icon; proposed-level-and-stat-adjustment",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-cw-gale-dagger-left",
+              "name": "มีดขนนกตัดเมฆ (มือรอง)",
+              "pool": "equipment",
+              "bp": 6,
+              "sell": 1177,
+              "price": 1177,
+              "level": 50,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Gale Dancer"
+              ],
+              "slot": "left-hand",
+              "kind": "offDagger",
+              "stats": {
+                "agi": 2,
+                "luk": 4
+              },
+              "bonus": {
+                "def": 19
+              },
+              "source": 3,
+              "minMonster": 50,
+              "designFamily": "ปักษาคมวายุ",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 4
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-assassin-4",
+              "rate": 0.0003
+            }
+          ],
+          "gearRate": 0.0003,
+          "total": 0.38730000000000003,
+          "cash": 22.1367
+        }
+      ]
+    },
+    {
+      "name": "ระฆังยักษ์พายุ",
+      "lo": 59,
+      "hi": 62,
+      "variants": [
+        {
+          "signature": "draft-cw-trade-5|draft-cw-material-5|draft-cw-collect-3|acc-cloudwing",
+          "lo": 59,
+          "hi": 59,
+          "table": [
+            {
+              "itemTypeId": "draft-cw-trade-5",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-material-5",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-collect-3",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-cw-trade-5",
+              "name": "เศษระฆังโบราณ",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 22,
+              "price": 51,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 5
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-cw-material-5",
+              "name": "แกนระฆังพายุ",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 28,
+              "price": 64,
+              "use": "ฝังตราควบคุมศิลา",
+              "art": {
+                "file": "loot-v1.png",
+                "label": 11
+              },
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-cw-collect-3",
+              "name": "ตราระฆังเมฆา",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 96,
+              "price": 96,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 15
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "name": "ต่างหูขนเมฆา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 60,
+              "oldLevel": 75,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "category": "earring",
+              "stats": {
+                "agi": 6,
+                "dex": 5,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 100,
+                "mp": 65
+              },
+              "orange": {
+                "name": "วิหคเหนือเมฆ",
+                "crit": 80
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "setId": null,
+              "art": {
+                "file": "../../../art/final/accessories-v1/icons/acc-cloudwing.png"
+              },
+              "status": "existing-approved-icon; proposed-level-and-stat-adjustment",
+              "rate": 0.0001
+            }
+          ],
+          "gearRate": 0,
+          "total": 0.387,
+          "cash": 23.262
+        },
+        {
+          "signature": "draft-cw-trade-5|draft-cw-material-5|draft-cw-collect-3|acc-cloudwing|draft-cw-thunder-circlet|draft-cw-thunder-legs|draft-cw-thunder-rune",
+          "lo": 60,
+          "hi": 62,
+          "table": [
+            {
+              "itemTypeId": "draft-cw-trade-5",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-material-5",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-collect-3",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-circlet",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-legs",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-rune",
+              "pool": "equipment",
+              "chance": 0.0005,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-cw-trade-5",
+              "name": "เศษระฆังโบราณ",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 22,
+              "price": 51,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 5
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-cw-material-5",
+              "name": "แกนระฆังพายุ",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 28,
+              "price": 64,
+              "use": "ฝังตราควบคุมศิลา",
+              "art": {
+                "file": "loot-v1.png",
+                "label": 11
+              },
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-cw-collect-3",
+              "name": "ตราระฆังเมฆา",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 96,
+              "price": 96,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 15
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "name": "ต่างหูขนเมฆา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 60,
+              "oldLevel": 75,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "category": "earring",
+              "stats": {
+                "agi": 6,
+                "dex": 5,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 100,
+                "mp": 65
+              },
+              "orange": {
+                "name": "วิหคเหนือเมฆ",
+                "crit": 80
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "setId": null,
+              "art": {
+                "file": "../../../art/final/accessories-v1/icons/acc-cloudwing.png"
+              },
+              "status": "existing-approved-icon; proposed-level-and-stat-adjustment",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-circlet",
+              "name": "รัดเกล้าศิลาผนึกเมฆา",
+              "pool": "equipment",
+              "bp": 6,
+              "sell": 1105,
+              "price": 1105,
+              "level": 60,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Thunderstone Mage"
+              ],
+              "slot": "head",
+              "kind": null,
+              "stats": {
+                "int": 6,
+                "dex": 4,
+                "luk": 2
+              },
+              "bonus": {
+                "def": 11
+              },
+              "source": 4,
+              "minMonster": 60,
+              "designFamily": "ผนึกอัสนีเมฆา",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 5
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-mage-0",
+              "rate": 0.0003
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-legs",
+              "name": "สนับขาศิลาเมฆา",
+              "pool": "equipment",
+              "bp": 6,
+              "sell": 1157,
+              "price": 1157,
+              "level": 60,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Thunderstone Mage"
+              ],
+              "slot": "legs",
+              "kind": null,
+              "stats": {
+                "agi": 5,
+                "vit": 3,
+                "int": 2,
+                "dex": 4
+              },
+              "bonus": {
+                "def": 11
+              },
+              "source": 4,
+              "minMonster": 60,
+              "designFamily": "ผนึกอัสนีเมฆา",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 7
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-mage-2",
+              "rate": 0.0003
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-rune",
+              "name": "ศิลารูนผนึกเมฆา",
+              "pool": "equipment",
+              "bp": 5,
+              "sell": 1391,
+              "price": 1391,
+              "level": 60,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Thunderstone Mage"
+              ],
+              "slot": "left-hand",
+              "kind": "rune-focus",
+              "stats": {
+                "int": 5,
+                "dex": 4,
+                "vit": 3,
+                "luk": 1
+              },
+              "bonus": {
+                "mp": 69,
+                "def": 10,
+                "matk": 17
+              },
+              "source": 4,
+              "minMonster": 60,
+              "designFamily": "ผนึกอัสนีเมฆา",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 9
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-mage-4",
+              "rate": 0.00025
+            }
+          ],
+          "gearRate": 0.00085,
+          "total": 0.38785000000000003,
+          "cash": 24.28835
+        }
+      ]
+    },
+    {
+      "name": "กริฟฟอนทัณฑ์เมฆา",
+      "lo": 62,
+      "hi": 64,
+      "variants": [
+        {
+          "signature": "draft-cw-trade-6|draft-cw-material-6|draft-cw-collect-3|acc-cloudwing|draft-cw-griffin-relic|draft-cw-thunder-body|draft-cw-thunder-gauntlet",
+          "lo": 62,
+          "hi": 64,
+          "table": [
+            {
+              "itemTypeId": "draft-cw-trade-6",
+              "pool": "trade",
+              "chance": 0.44,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-material-6",
+              "pool": "material",
+              "chance": 0.39,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-collect-3",
+              "pool": "collectible",
+              "chance": 0.03,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-griffin-relic",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-body",
+              "pool": "equipment",
+              "chance": 0.0005,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-gauntlet",
+              "pool": "equipment",
+              "chance": 0.0004,
+              "selection": "exclusive",
+              "min": 1,
+              "max": 1
+            }
+          ],
+          "rows": [
+            {
+              "itemTypeId": "draft-cw-trade-6",
+              "name": "กรงเล็บกริฟฟอนบิ่น",
+              "pool": "trade",
+              "bp": 4400,
+              "sell": 24,
+              "price": 55,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 6
+              },
+              "rate": 0.1892
+            },
+            {
+              "itemTypeId": "draft-cw-material-6",
+              "name": "ขนปีกทัณฑ์เมฆา",
+              "pool": "material",
+              "bp": 3900,
+              "sell": 30,
+              "price": 69,
+              "use": "ประดับชิ้นอุปกรณ์และเครื่องประดับ",
+              "art": {
+                "file": "loot-v1.png",
+                "label": 12
+              },
+              "rate": 0.16770000000000002
+            },
+            {
+              "itemTypeId": "draft-cw-collect-3",
+              "name": "ตราระฆังเมฆา",
+              "pool": "collectible",
+              "bp": 300,
+              "sell": 96,
+              "price": 96,
+              "art": {
+                "file": "loot-v1.png",
+                "label": 15
+              },
+              "rate": 0.03
+            },
+            {
+              "itemTypeId": "acc-cloudwing",
+              "name": "ต่างหูขนเมฆา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": null,
+              "price": null,
+              "level": 60,
+              "oldLevel": 75,
+              "role": "ทุกอาชีพ",
+              "slot": "accessory-1",
+              "category": "earring",
+              "stats": {
+                "agi": 6,
+                "dex": 5,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 100,
+                "mp": 65
+              },
+              "orange": {
+                "name": "วิหคเหนือเมฆ",
+                "crit": 80
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "setId": null,
+              "art": {
+                "file": "../../../art/final/accessories-v1/icons/acc-cloudwing.png"
+              },
+              "status": "existing-approved-icon; proposed-level-and-stat-adjustment",
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-cw-griffin-relic",
+              "name": "รูปสลักกริฟฟอนแห่งเมฆา",
+              "pool": "mapRare",
+              "bp": 1,
+              "sell": 4200,
+              "price": 4200,
+              "use": "สมบัติสะสมหรือขาย",
+              "art": {
+                "file": "loot-v1.png",
+                "label": 16
+              },
+              "rate": 0.0001
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-body",
+              "name": "อาภรณ์ผนึกอัสนีเมฆา",
+              "pool": "equipment",
+              "bp": 5,
+              "sell": 1391,
+              "price": 1391,
+              "level": 60,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Thunderstone Mage"
+              ],
+              "slot": "body",
+              "kind": null,
+              "stats": {
+                "vit": 7,
+                "int": 3,
+                "agi": 2,
+                "luk": 2
+              },
+              "bonus": {
+                "def": 20
+              },
+              "source": 5,
+              "minMonster": 62,
+              "designFamily": "ผนึกอัสนีเมฆา",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 6
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-mage-1",
+              "rate": 0.00025
+            },
+            {
+              "itemTypeId": "draft-cw-thunder-gauntlet",
+              "name": "ถุงมืออัสนีศิลาทมิฬ",
+              "pool": "equipment",
+              "bp": 4,
+              "sell": 1690,
+              "price": 1690,
+              "level": 60,
+              "requiredClassTier": 2,
+              "allowedClasses": [
+                "Thunderstone Mage"
+              ],
+              "slot": "right-hand",
+              "kind": "magic-glove",
+              "stats": {
+                "int": 13,
+                "dex": 5,
+                "vit": 1
+              },
+              "bonus": {
+                "matk": 67
+              },
+              "source": 5,
+              "minMonster": 62,
+              "designFamily": "ผนึกอัสนีเมฆา",
+              "art": {
+                "file": "equipment-v1.png",
+                "label": 8
+              },
+              "status": "pending-design-review",
+              "reference": "mm-eclipse-mage-3",
+              "rate": 0.0002
+            }
+          ],
+          "gearRate": 0.00045,
+          "total": 0.38754999999999995,
+          "cash": 25.963050000000003
+        }
+      ]
+    }
+  ]
+}
