@@ -8,7 +8,7 @@ import { paintQuestSign, QUEST_WORLD_MARK_SIZE } from "../ui/quest-sign-art.ts";
 
 const FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
 
-/** (แชมป์ G10.19) ขนาดกรอบคลิกของเครื่องหมายเควส (พิกเซลจอ ก่อนชดเชยซูม) ใหญ่กว่าตัวชิปเล็กน้อยให้กดง่าย */
+/** (แชมป์ G10.19) ขนาดกรอบคลิกของเครื่องหมายเควส (พิกเซลจอ ก่อนชดเชยซูม) ใหญ่กว่าตัวไอคอนเล็กน้อยให้กดง่าย */
 export const QUEST_MARK_HIT = { w: 52, h: 52 } as const;
 const MARK_GAP = 6;
 const MARK_SIZE = QUEST_WORLD_MARK_SIZE;
@@ -18,11 +18,7 @@ export function questMarkCenter(y: number): number {
   return y - 18 - MARK_GAP - MARK_SIZE / 2;
 }
 
-/**
- * (แชมป์ G10.19) สถานะเควสเหนือป้าย ภาษาภาพเดิมของเกม (G10-c6 ไม่ใช้หน้าตา V109c):
- * ชิปมนแบบเดียวกับปุ่ม E ข้างป้าย ขอบเข้ม กะพริบเบา ๆ เท่ากัน · ! พื้นทอง (สีเพชรของป้ายกระดาน) = รับได้
- * ? พื้นเขียว (สีฟองคำพูดของป้ายคน) = ส่งได้ · ตัวอักษร Prompt สีเดียวกับตัว E
- */
+/** G10.98 ตราเรืองแสงเหนือป้าย: ! สีทองเมื่อรับได้ และ ? สีเขียวเมื่อส่งได้ */
 function drawQuestMark(c: CanvasRenderingContext2D, x: number, y: number, kind: "accept" | "report", now: number, calm: boolean): void {
   paintQuestSign(c,kind,x,questMarkCenter(y),MARK_SIZE,now,calm);
 }

@@ -10,6 +10,7 @@ const browser=await chromium.launch({executablePath:process.env.UPCLASS_QA_CHROM
 const results=[];
 const onlyMap=process.argv.find(arg=>arg.startsWith("--map="))?.slice(6);
 const suffix=process.argv.includes("--town-ready")?"-town-ready":onlyMap?"-"+onlyMap:"";
+const fixtures=[...meta.keys].sort((a,b)=>Number(b.mapId==="town-01")-Number(a.mapId==="town-01"));
 let next=0;
 async function run(fixture){
  const context=await browser.newContext({viewport:{width:1366,height:768}});
@@ -92,8 +93,8 @@ async function run(fixture){
 }
 try{
  const workers=Array.from({length:2},async()=>{
-  while(next<meta.keys.length){
-   const fixture=meta.keys[next++];
+  while(next<fixtures.length){
+   const fixture=fixtures[next++];
    const result=await run(fixture);
    if(result.errors.length)result.ok=false;
    results.push(result);
