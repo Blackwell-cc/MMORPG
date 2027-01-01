@@ -18,7 +18,7 @@ const contacts: readonly [string, string, string, number, number, RegionalNpcArt
   ["plum-ridge-01", "เหมย", "คนดูแลเส้นทาง", 4415, 2343, "merchant"],
   ["sun-ruins-01", "โซล", "นักสำรวจซากโบราณ", 3118, 2038, "traveler"],
   ["wildwood-01", "ใบชา", "ผู้พิทักษ์ป่า", 4198, 3254, "hunter"],
-  ["thunder-plateau-01", "เรย์", "เจ้าหน้าที่สำรวจ", 3644, 584, "gate-guard"],
+  ["thunder-plateau-01", "เรย์", "เจ้าหน้าที่สำรวจ", 3548, 662, "gate-guard"],
   ["embercliff-flats-01", "เพลิน", "ผู้นำทาง", 6993, 2070, "traveler"],
   ["ironwhorl-quarry-01", "โบลต์", "คนดูแลเหมือง", 3872, 648, "merchant"],
   ["spirit-wreck-01", "นาวา", "นักสำรวจซากเรือ", 3864, 647, "hunter"],
