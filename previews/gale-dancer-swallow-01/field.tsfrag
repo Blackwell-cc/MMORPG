@@ -1,0 +1,111 @@
+private galeSend(rt,extra={}) {
+    const g=rt.gale
+    this.clients.find(c=>c.sessionId===rt.sessionId)?.send('gale.state',{
+      rank:g.rank, wings:g.wings, wait:Math.max(0,g.ready-this.now), free:Math.max(0,g.again-this.now), ...extra
+    })
+  }
+  private galeTurn(client,msg) {
+    const rt=this.runtimes.get(client.sessionId)
+    if(!rt?.state.assassinTrial || !msg || typeof msg!=='object')return
+    this.now=this.readClock()
+    const p=rt.state, now=this.now
+    const g=rt.gale??={wings:0,decay:0,recent:[],ready:0,again:0,rank:1}
+    Sw.decay(g,now)
+    const fail=notice=>this.galeSend(rt,{notice})
+    if(msg.type==='sync'){
+      // Trial prerequisite only. This player exists exclusively in the isolated test save.
+      const learned=rt.growth.record.skillsLearned
+      learned[D.gust.id]=Math.max(5,learned[D.gust.id]??0)
+      rt.growth.markDirty()
+      return this.galeSend(rt)
+    }
+    if(this.skillRank(rt,D.gust.id)<5)return fail('ต้องมีวายุสะบั้น Lv.5')
+    if(msg.type==='rank' && Number.isInteger(msg.rank) && msg.rank>=1 && msg.rank<=10){
+      g.rank=msg.rank
+      return this.galeSend(rt)
+    }
+    if(msg.type!=='cast'||(msg.side!==1&&msg.side!==-1)||typeof msg.id!=='string'||msg.id.length>60||!rt.requests.remember(msg.id))return
+    if(p.disconnected||p.hp<=0||this.duels.get(rt)||this.isGettingUp(p)||this.exits.isFrozen(rt.playerId,now)||this.pinched(rt)||p.dashUntil>now)return fail('ยังเคลื่อนที่ไม่ได้')
+    if(!handsAllowCast(p,p.gear)||!p.gear.get('right-hand')||!p.gear.get('left-hand'))return fail('ต้องสวมมีดคู่')
+    const repeat=now<g.again
+    if(!repeat && now<g.ready)return
+    if(g.path || (rt.actionEndsAt>now && rt.currentMove!==ASSASSIN_BASIC.moveId))return fail('รอจบท่า')
+    const mp=repeat?0:Sw.cost(g.rank)
+    if(rt.growth.mp<mp)return fail('มานาไม่พอ')
+    const world=this.cfg.collision
+    const pool=[...this.targets(rt).values()].filter(m=>m.alive&&!m.shieldedFrom(p)
+      &&distance(p,m.state)<=Sw.range&&lineOfSight(world,p,m.state))
+    const target=pool.find(m=>m.id===msg.target)??pool.sort((a,b)=>distance(p,a.state)-distance(p,b.state))[0]
+    // If the pack was cleared, spend the free turn retracing toward the takeoff point.
+    if(!target&&!repeat)return fail('เข้าใกล้มอนสเตอร์อีกนิด')
+    let path
+    if(target)path=Sw.curve(p,target.state,msg.side)
+    else{
+      const back=Sw.curve(p,g.origin,msg.side)
+      // End at the original takeoff point, with the same lateral bend and range cap.
+      path={...back,distance:Math.min(Sw.range,Math.max(0,back.distance-38)),returning:true}
+    }
+    if(!Sw.sweep(path,0,1,q=>!isBlocked(world,q.x,q.y,PLAYER.bodyRadius)))return fail('มีสิ่งกีดขวาง ลองโฉบอีกด้าน')
+    this.cancelWindup(rt)
+    rt.buffered=null
+    rt.death.safeUntil=0
+    rt.growth.mp-=mp
+    rt.growth.markDirty()
+    rt.comboIndex=null
+    rt.currentMove='gale.swallow'
+    rt.lastAttack=now
+    rt.actionEndsAt=now+Sw.prep+Sw.flight+Sw.recovery
+    const empowered=!repeat&&g.wings===3
+    if(!repeat){g.ready=now+Sw.cooldown;g.origin={x:p.x,y:p.y}}
+    if(empowered)g.wings=0
+    g.again=empowered?rt.actionEndsAt+1000:0
+    p.facing=Math.atan2(path.dy,path.dx)
+    const move=KNIFE_MOVES.get(D.gust.id)
+    g.path={path,begin:now+Sw.prep,last:0,seen:new Set(),repeat,empowered,
+      hit:{swallow:true,sessionId:rt.sessionId,actionId:this.newActionId(),cast:new CastProgress(0),
+        move,beat:{...move.beats[0],push:0},angle:p.facing,baseDamage:splitCut(repeat?105:Sw.damage(g.rank),0,1)}}
+    this.galeSend(rt,{path,empowered,repeat,mp,...(path.returning?{notice:"โฉบคืนจุดเริ่ม"}:{})})
+  }
+  private galeHit(rt,h,m) {
+    const g=rt.gale
+    if(h.swallow){
+      if(!g.path.repeat&&!g.path.empowered)Sw.earn(g,h.actionId,this.now)
+      this.galeSend(rt,{impact:{x:m.state.x,y:m.state.y,id:m.id}})
+    }else if((h.knife&&!h.toxin)||(h.move.moveId===ASSASSIN_BASIC.moveId&&h.hitIndex===ASSASSIN_BASIC.beats.length-1)){
+      Sw.earn(g,h.actionId,this.now)
+      this.galeSend(rt)
+    }
+  }
+  private galeStep(rt,held) {
+    const g=rt.gale,p=rt.state
+    if(!g)return false
+    if(held||p.hp<=0||p.disconnected||this.duels.get(rt)||this.exits.isFrozen(rt.playerId,this.now)){
+      if(g.path||g.wings||g.again){
+        g.path=null;g.wings=g.again=0
+        this.galeSend(rt,{cancel:true})
+      }
+      return false
+    }
+    const before=g.wings
+    Sw.decay(g,this.now)
+    if(before!==g.wings)this.galeSend(rt)
+    const r=g.path
+    if(!r)return false
+    if(this.now<r.begin)return true
+    const t=Sw.clamp((this.now-r.begin)/Sw.flight)
+    const nearby=[...this.targets(rt).values()].filter(m=>m.alive && !r.seen.has(m.id)
+      && distance(p,m.state)<Sw.range+240 && !m.shieldedFrom(p))
+    Sw.sweep(r.path,r.last,t,q=>{
+      p.x=q.x;p.y=q.y
+      if(r.seen.size>=6)return
+      for(const m of nearby){
+        if(r.seen.has(m.id)||!m.alive||distance(q,m.state)>57+m.def.bodyRadius||!lineOfSight(this.cfg.collision,q,m.state))continue
+        r.seen.add(m.id)
+        this.hitMonster(rt,m,{...r.hit,at:this.now,hitIndex:r.seen.size-1,targetId:m.id},1,true)
+        if(r.seen.size===6)break
+      }
+    })
+    r.last=t
+    if(t===1)g.path=null
+    return true
+  }

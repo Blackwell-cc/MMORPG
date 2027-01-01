@@ -1,0 +1,37 @@
+import {fileURLToPath} from 'node:url'
+// Poses use the approved Gale skeleton, arm IK and grips. Ground contacts at 0, 48, 288 and 390.
+const poses=[
+ [0,{arm:[113,104,34],off:[86,44,-5]}],
+ [48,{y:-111,lean:19,nod:-14,arm:[154,124,172],off:[62,-16,-25],near:[-76,-24,7],far:[64,-24,0]}],
+ [125,{y:-177,lean:29,nod:-20,arm:[165,152,183],off:[20,-19,-24],near:[-151,-126,46],far:[48,-79,-6]}],
+ [182,{y:-193,lean:24,nod:-16,arm:[84,17,34],off:[-4,-43,-48],near:[-130,-108,44],far:[104,-104,-10]}],
+ [236,{y:-156,lean:19,nod:-14,arm:[9,-37,-44],off:[83,27,-7],near:[-118,-66,39],far:[104,-59,-9]}],
+ [288,{y:-107,lean:21,nod:-15,arm:[-7,-21,-32],off:[128,111,155],near:[-110,-43,28],far:[92,-24,0]}],
+ [335,{y:-129,lean:10,nod:-6,arm:[53,2,-5],off:[110,73,82],near:[-87,-36,19],far:[78,-24,0]}],
+ [390,{arm:[113,104,34],off:[86,44,-5]}]
+]
+export function plugin(){
+ return {name:'swallow',enforce:'pre',
+  resolveId(id){if(id==='virtual:flight')return fileURLToPath(new URL('./client.mjs',import.meta.url)).replaceAll('\\','/')},
+  transform(code,id){
+   function edit(a,b){
+     if(code.split(a).length!==2)throw Error('Review '+id+' '+a)
+     code=code.replace(a,()=>b)
+   }
+   if(id.split('?')[0].endsWith('/codex/gale-dancer/gale.mjs')){
+     edit('function sample(ms) {','const diveKeys='+JSON.stringify(poses)+'; function sample(ms,dive=false) {')
+     edit('const p = track(keys2, ms), r = solve(p), q = track(twist, ms);',
+       'const p=track(dive?diveKeys:keys2,ms), r=solve(p), q=dive?{x:-26*Math.sin(ms/390*Math.PI*2),y:32*Math.sin(ms/390*Math.PI)}:track(twist,ms);')
+     edit('const r = attack ? combo.sample(ms)','const r = options.dive ? combo.sample(ms,true) : attack ? combo.sample(ms)')
+     edit('r.ready = Math.max(0, settle);','r.ready = dive?0:Math.max(0,settle);')
+     return code
+   }
+   if(id.endsWith('/scenes/FieldScene.ts')){
+     edit('s.setPosition(this.predictor.x, this.predictor.y);','Dive.frame(this,mine,now); s.setPosition(this.predictor.x, this.predictor.y);')
+   }else if(id.endsWith('/art/world/assassin-art.ts')){
+     edit('if (art.gale && p.isSelf && !move) {','if(art.gale && p.isSelf && alive && Dive.paint(c,p,calm,art.gale,img,worn,ASSASSIN_SCALE/UNIT,UNIT,galeControls.swap))return; if (art.gale && p.isSelf && !move) {')
+   }else return
+   return "import * as Dive from 'virtual:flight';\n"+code
+  }
+ }
+}
