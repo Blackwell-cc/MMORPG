@@ -28,7 +28,7 @@ import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { bastionFor, dewdropFor, glasswingFor, twinpineFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
+import { bellFor, bastionFor, dewdropFor, glasswingFor, twinpineFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, until, watch } from "./helpers.ts";
 
@@ -294,7 +294,7 @@ export async function bossArena(bossDef: FieldBossDef, opt: { seed?: number; oth
   const id = bossDef.type.typeId;
   if(bossDef.everyMs && opt.site!==undefined){
     // Pin only the spawn draw. Combat RNG and the real map remain unchanged.
-    const world=[dewdropFor,glasswingFor,twinpineFor,bastionFor].map(f=>f(services)).find(c=>c.boss.type.typeId===id)!;
+    const world=[dewdropFor,glasswingFor,twinpineFor,bastionFor,bellFor].map(f=>f(services)).find(c=>c.boss.type.typeId===id)!;
     world.tickHourly(clock.t,()=>(opt.site!+.5)/bossDef.homes.length);
   }
   const cal = calendarFor(services, id === "guardian-hollowwood", id === "queen-maple", id === "furnace-boar");

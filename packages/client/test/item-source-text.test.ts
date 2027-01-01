@@ -1,3 +1,4 @@
+import { BELL_LOOT,BELL_ID,BELL_OPEN } from "@upclass/shared/data/bell-bison.ts";
 import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
 import {BOAR_NAME} from "@upclass/shared/data/furnace-boar.ts";
 import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
@@ -48,6 +49,7 @@ function expected(id: string): string[] {
   if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
   if (quests.length > 1) lines.push(T.mainQuests(quests.length));
   const monsters = Object.values(MONSTER_TYPES).filter((m) => Object.keys(BLADE_HUNTS).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
+  if(BELL_OPEN && BELL_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[BELL_ID]!.name);
   if(BASTION_OPEN && BASTION_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[BASTION_ID]!.name);
   if(PINE_OPEN && PINE_LOOT.some(row=>row.id===id)) monsters.unshift(PINE_NAME);
   if(WASP_OPEN && WASP_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[WASP_ID]!.name);

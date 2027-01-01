@@ -1,3 +1,4 @@
+import {BELL_OPEN} from "@upclass/shared/data/bell-bison.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,rmSync} from "node:fs";
@@ -13,9 +14,9 @@ import {FARM_BASE_RULES} from "@upclass/shared/data/farm-crowd.ts";
 import {distance} from "@upclass/shared/rules/geometry.ts";
 import {FieldRoom} from "../../src/rooms/FieldRoom.ts";
 import {createDurableServices} from "../../src/persistence/index.ts";
-import {calendarFor,glasswingFor,dewdropFor,twinpineFor,bastionFor} from "../../src/rooms/oakheart.ts";
+import {calendarFor,bellFor,glasswingFor,dewdropFor,twinpineFor,bastionFor} from "../../src/rooms/oakheart.ts";
 
-for(const factory of [dewdropFor,glasswingFor,twinpineFor,bastionFor]){
+for(const factory of [dewdropFor,glasswingFor,twinpineFor,bastionFor,...(BELL_OPEN?[bellFor]:[])]){
   const calendar=factory({save:{}});
   test(calendar.boss.type.name+" • reachable hidden sites, no gate camping, no consecutive repeats",()=>{
     const map=MAP_LAYOUTS[calendar.boss.mapId]!;
@@ -47,7 +48,7 @@ for(const factory of [dewdropFor,glasswingFor,twinpineFor,bastionFor]){
   });
 }
 
-test("Four independent hourly clocks survive SQLite restart, even while the Queen is active",async()=>{
+test("Independent hourly clocks survive SQLite restart, even while the Queen is active",async()=>{
   const dir=mkdtempSync(join(tmpdir(),"secret-boss-"));
   const open=()=>createDurableServices(join(dir,"world.sqlite"),{sqlite:{checkpointWorker:false}});
   let services=open();
@@ -56,7 +57,7 @@ test("Four independent hourly clocks survive SQLite restart, even while the Quee
     const queen=calendarFor(services,false,true);
     assert.ok(queen.defeat(now,"stairs",()=>0));
     const id=queen.data.visit!.id;
-    const factories=[dewdropFor,glasswingFor,twinpineFor,bastionFor];
+    const factories=[dewdropFor,glasswingFor,twinpineFor,bastionFor,...(BELL_OPEN?[bellFor]:[])];
     for(const [i,f] of factories.entries()){
       const c=f(services);
       c.tickHourly(now,()=>.99);
