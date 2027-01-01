@@ -72,7 +72,9 @@ test("G7.126 เซต: ข้อความโบนัสมาจาก SETS
     }
     const mine = Object.keys(catalog).filter((i) => catalog[i] === family && allowsEquipment(equipmentOf(i)!, role));
     // (G6.105) ชุดผู้พิทักษ์เตาเกลียวมีของ Warrior กับ Cleric (Mage ใช้คทาและตำราร่วมได้)
-    if (family === "coilguard" && (role === "archer" || role === "assassin")) { assert.equal(mine.length, 0); continue; }
+    // ชุดผู้นำทางวิญญาณมีของ Mage (Cleric ใช้คทาและตำราร่วมได้)
+    const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"] };
+    if (owners[family] && !owners[family]!.includes(role)) { assert.equal(mine.length, 0, `${family} ${role}`); continue; }
     assert.ok(mine.length > 0, `${family} ${role}`);
     // ใส่ทีละช่องจนครบ
     const equipped: { slot: string; itemTypeId: string }[] = [];

@@ -45,7 +45,8 @@ test("G11.79 every open map with monsters can be asked for, and each guild level
     t.diagnostic(`Lv ${level}: ${drawn.daily.size} different days and ${drawn.weekly.size} weeks of 90 · ${(["map", "species", "element", "weekMaps", "dayBoss"] as const).map((k) => `${k} ${guildChoices(k, level, 5).length}`).join(" · ")}`);
     assert.ok(drawn.daily.size >= 30 && sameAgain <= 4, "not the same board every day");
     assert.ok(guildChoices("species", level, 5).length >= 3 && guildChoices("element", level, 5).length);
-    assert.equal(kinds.has("dayBoss"), level >= 5 && level <= 29, `a boss that keeps to a clock, Lv ${level}`);
+    // The Bell Bison (Lv 32) still gives EXP up to Lv 46, so higher guilds get it too.
+    assert.equal(kinds.has("dayBoss"), level >= 5 && level <= 46, `a boss that keeps to a clock, Lv ${level}`);
   }
 });
 
