@@ -1,5 +1,6 @@
 import { boostOf } from "@upclass/shared/boosts.ts";
 import { forestIcons } from "./forest-icons.ts";
+import { accessoryArt } from "./accessory-icons.ts";
 import { trainingOf } from "@upclass/shared/data/training.ts";
 // ไอคอนไอเทม V93 ของ Codex (art/final/items-v93 · approved 13 ธ.ค. 2026) · ลูกทีม ค รอบ 12
 // คัดด้วย tools/sync-visual-v93.mjs → public/art/v93/items/ (ไบต์ตรงต้นฉบับ ดู SOURCE.json)
@@ -67,7 +68,7 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.dawnDrop]: `${import.meta.env?.BASE_URL ?? "/"}art/revive/dawn-drop.webp?v=316`,
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
-    EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type) && !ICONS_PENDING.includes(type) && !youngleafArt(type)).map((type) => {
+    EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type) && !accessoryArt(type) && !ICONS_PENDING.includes(type) && !youngleafArt(type)).map((type) => {
       const folder = [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf, ITEM.oakQuiver].some(id=>id===type) ? "meadow-kit" : type === ITEM.noviceShirt || type === ITEM.novicePants || type === ITEM.starterSword || type === ITEM.starterShield ? "novice-b-items" : trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
 
         : type === ITEM.leatherCap || type === ITEM.travelerOutfit || type === ITEM.travelerPants ? "outfit03" : "v93-extra";
@@ -103,6 +104,8 @@ export function pickItemIcon(itemTypeId: string | undefined, size: number, prefe
   if (fashion) return pickItemIcon(fashion.icon, size, prefer, known);
   const boost = boostOf(itemTypeId);
   if(boost) return {kind:"art",url:"/art/boosts/"+boost.kind+".png?v=137"};
+  const accessory = accessoryArt(itemTypeId);
+  if (accessory) return { kind: "art", url: accessory.url };
   if(itemTypeId && Object.hasOwn(forestIcons,itemTypeId))return {kind:"art",url:forestIcons[itemTypeId]!};
   if (itemTypeId === ITEM.coin) return { kind: "coin" };
   const art = itemTypeId ? ITEM_ART_FILES[itemTypeId] : undefined;
@@ -150,6 +153,8 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
  */
 export function itemWorldArt(itemTypeId: string): { url: string; content: number } | undefined {
   if (itemTypeId===NEW_YEAR_ANTLERS) return {url:"/art/fashion/new-year-antlers.webp",content:.8};
+  const accessory = accessoryArt(itemTypeId);
+  if (accessory) return accessory;
   if(Object.hasOwn(forestIcons,itemTypeId))return {url:forestIcons[itemTypeId]!,content:.87};
   const art = ITEM_ART_FILES[itemTypeId];
   if (art) return { url: ITEM_ART + art.world, content: art.content };
