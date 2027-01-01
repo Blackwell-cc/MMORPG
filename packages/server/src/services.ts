@@ -13,6 +13,7 @@ import type { FriendLedger } from "./social/friend-ledger.ts";
 
 export interface ServerServices {
   oak?: import("./rooms/oakheart.ts").OakStore;
+  fashion?: import("./persistence/fashion-ledger.ts").FashionLedger;
   guilds?: import("./guild/guild-store.ts").GuildStore;
   /** (G11.34) ปาร์ตี้ในไฟล์บันทึก · ไม่มี = ปาร์ตี้หายเมื่อปิดเซิร์ฟเวอร์ */
   parties?: import("./party/party-store.ts").PartyStore;

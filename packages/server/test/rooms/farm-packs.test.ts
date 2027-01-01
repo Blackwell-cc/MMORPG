@@ -174,7 +174,9 @@ test("ฝูงแมพว่าง: กติกาฝูงเดียวก
   }
 });
 
-test("(G6.111) กระจายเต็มแมพ: จำนวนรวมตรง FIELD_TOTAL ไม่เกิน 285 · ตัวในฝูงไม่เกิน 45% ของแมพ (หอคอย 49%: จุดเดิมของ Codex 38 จุดอยู่ในฝูง) · ฝูง 5 ตัวเป็นส่วนน้อย", () => {
+/** แมพที่มอนมากที่สุด (ป่าพฤกษาบรรพกาล) */
+const MOST_MONSTERS = 464;
+test("(G6.111) กระจายเต็มแมพ: จำนวนรวมตรง FIELD_TOTAL ไม่เกินที่ลองโหลดแล้ว · ตัวในฝูงไม่เกิน 45% ของแมพ (หอคอย 49%: จุดเดิมของ Codex 38 จุดอยู่ในฝูง) · ฝูง 5 ตัวเป็นส่วนน้อย", () => {
   const all = [...PACKED.map((m) => m.layout), ...WILD_PACKED];
   assert.deepEqual(Object.keys(FIELD_TOTAL).sort(), all.map((m) => m.id).sort());
   assert.equal(PACK_SHARE, 0.45);
@@ -184,7 +186,8 @@ test("(G6.111) กระจายเต็มแมพ: จำนวนรวม
     const inPacks = packMembers(packs).length;
     const total = inPacks + looseSitesOf(id).length;
     assert.equal(total, FIELD_TOTAL[id], `${id} รวม ${total}`);
-    assert.ok(total <= 285, id);
+    // (G6.167 เจ้าของสั่ง 1 ม.ค. 2027) แน่นเท่าทุ่งใบอ่อนตามขนาดแมพ: เพดานเดิม 285 ใช้กับแมพเท่าทุ่ง · เพดานใหม่มาจากรอบโหลด
+    assert.ok(total <= MOST_MONSTERS, id);
     assert.ok(inPacks / total <= (id === "watchtower-01" ? 0.5 : 0.455), `${id} ฝูง ${((inPacks / total) * 100).toFixed(1)}%`);
     const big = packs.filter((p) => p.members.length === 5).length;
     assert.ok(big <= packs.length * 0.2, `${id} ฝูง 5 ตัว ${big}/${packs.length}`);

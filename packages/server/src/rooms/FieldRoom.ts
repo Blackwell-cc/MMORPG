@@ -85,6 +85,7 @@ import {
   warriorSkillDamage,
   WARRIOR_RALLY, warriorTauntMs,
 } from "@upclass/shared/data/warrior.ts";
+import { PARTY_BUFF_REACH } from "@upclass/shared/data/party.ts";
 import { inCorridor, lineOfSight, skillArea, thrustProgress, thrustTravelLimit } from "@upclass/shared/rules/skill-area.ts";
 import {
   nextComboIndex,
@@ -171,6 +172,8 @@ import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { planKillDrops, splitKillExp } from "@upclass/shared/rules/party.ts";
 import { itemStackCap } from "../loot/loot-service.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
+import { FASHION_ACTION } from "@upclass/shared/fashion.ts";
+import { changeFashion, loadFashion } from "./fashion.ts";
 import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { handleRemakeCharacter } from "../naming/remake-messages.ts";
@@ -471,6 +474,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     [C2S.revive]: (client: Client, msg: unknown) => this.handleRevive(client, msg),
     [C2S.rescue]: (client: Client, msg: unknown) => this.handleRescue(client, msg),
     // (อุปกรณ์ขั้น B) สวม/ถอดในทุ่งได้ · ล้มอยู่ = dead
+    [FASHION_ACTION]: (client: Client,msg:unknown) => { const rt=this.runtimes.get(client.sessionId); if(rt && !this.exits.isFrozen(rt.playerId,this.readClock())) changeFashion(rt.state,rt.playerId,msg); },
     [C2S.equip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "equip"),
     [C2S.unequip]: (client: Client, msg: unknown) => this.handleEquip(client, msg, "unequip"),
     // (ร้านยา) ทุ่งไม่มีร้าน · มีตัวรับไว้ตอบปฏิเสธ (ห้องที่ไม่มีตัวรับข้อความจะตัดการเชื่อมต่อ)
@@ -831,6 +835,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.appearance = progress.appearance ?? "";
     syncGear(st.gear, progress.equipped, equipmentClassOf(st), st.forgeLevels);
     st.id = progress.playerId;
+    loadFashion(st, progress.playerId);
     st.name = progress.name;
     st.level = progress.level;
     st.exp = progress.exp;
@@ -1052,6 +1057,16 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   protected duelOf(sid:string): DuelSeat | undefined { return this.party?.duelOf(sid); }
+  /**
+   * (G5.209 เจ้าของสั่ง 1 ม.ค. 2027) คนที่รับบัฟหรือฮีลของ rt ได้: ตัวเองก่อนเสมอ แล้วเพื่อนในปาร์ตี้ที่ยังยืนอยู่ในห้องนี้ ใกล้ center และไม่มีของบัง
+   * (G11.97) กำลังประลอง: ช่วยได้เฉพาะตัวเอง และคนนอกช่วยคนที่ประลองอยู่ไม่ได้
+   */
+  protected partyNear(rt: PlayerRuntime, center: { x: number; y: number }, reach: number): PlayerRuntime[] {
+    const eligible = this.duelOf(rt.sessionId) ? [] : this.party?.killPartyOf()(rt.playerId)?.eligible ?? [];
+    return [rt, ...[...this.runtimes.values()].filter((t) => t !== rt && eligible.includes(t.playerId) && !this.duelOf(t.sessionId))].filter((t) =>
+      this.runtimes.get(t.sessionId) === t && t.state.hp > 0 && !t.state.disconnected &&
+      distance(center, t.state) <= reach && lineOfSight(this.cfg.sight, center, t.state));
+  }
   protected duelist(sid:string):PlayerRuntime | undefined { return this.runtimes.get(sid); }
   /** (G11.97) ห้องที่ถือโล่และบัฟของผู้เล่นคนนี้ · ในเมืองแต่ละคนมีสนามของตัวเอง (dummy-bout.ts) */
   protected keeperOf(_sid:string):BaseFieldRoom { return this; }
@@ -1156,8 +1171,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         p.burstUntil = this.now + burstDurationMs(rank);
         p.burstReadyAt = this.now + FIRE_BURST.cooldownMs;
       } else {
-        p.wingRank = rank;
-        p.wingUntil = this.now + WING_TIME.durationMs;
+        // (G5.209) ลมหนุนทั้งปาร์ตี้ · เพื่อนที่มีปีกระดับสูงกว่าอยู่ หรือเป็น Archer ที่เรียนท่านี้สูงกว่า ใช้ของตัวเอง
+        for (const mate of this.partyNear(rt, p, PARTY_BUFF_REACH)) {
+          const q = mate.state;
+          if (mate !== rt && Math.max(q.wingUntil > this.now ? q.wingRank : 0, this.skillRank(mate, WING.id)) > rank) continue;
+          q.wingRank = rank;
+          q.wingUntil = this.now + WING_TIME.durationMs;
+        }
         p.wingReadyAt = this.now + WING_TIME.cooldownMs;
       }
       return;
@@ -2943,12 +2963,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     for (const owner of this.runtimes.values()) if (owner.markFocus?.id === m.id) resetMark(owner);
 
     // (G7.21 · G11.3) ของตก: สิทธิ์ต่อกองตามกติกาของปาร์ตี้ที่ทำดาเมจรวมมากที่สุด · กลุ่มเดี่ยว = คนทำดาเมจมากสุด
-    const partyOf = this.party?.killPartyOf() ?? (() => undefined);
+    const partyOf = this.party?.killPartyOf({ ...at, hitBy: m.damageBy }) ?? (() => undefined);
     const meadowTrial = classTrialOn() && this.state.mapId === "meadow-01" && m.def.codexKey && MEADOW_DROPS[m.def.codexKey];
     const jobPool = meadowTrial ? openingJobExp(m.def.exp) : jobExpFromBaseExp(m.def.exp);
     const jobShare = new Map(splitKillExp(jobPool, shares, partyOf, killerId).map((r) => [r.playerId, r.exp]));
     const monsterLevel = m.def.level ?? 1;
-    const rolled = planKillDrops({ boosted: id=>!!getServices().boosts?.active(id,"drop"), dropPct: (id) => levelGap(this.runtimeByPlayerId(id)?.state.level ?? monsterLevel, monsterLevel).drop, table: fieldDrops(this.fieldLayout.id,m.def), level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
+    const rolled = planKillDrops({ boosted: id=>!!getServices().boosts?.active(id,"drop"), bonusPct: (id) => this.party?.bonusOf(id).dropPct ?? 0, dropPct: (id) => levelGap(this.runtimeByPlayerId(id)?.state.level ?? monsterLevel, monsterLevel).drop, table: fieldDrops(this.fieldLayout.id,m.def), level: m.def.level, shares, partyOf, rng: this.rng, stackCap: itemStackCap });
     /**
      * (G10.27) เยลลี่ธรรมดาที่เป็นของผู้เล่นคนนี้คนเดียวในการตายครั้งนี้ (ลำดับใน rolled)
      * กองที่สมาชิกปาร์ตี้คนอื่นเก็บได้ด้วย (ใครเก็บก่อนได้ก่อน) ไม่นับ จึงไม่ถูกเปลี่ยนเป็นของบทสอนส่วนตัว (ตรงกับ Codex PR #5)

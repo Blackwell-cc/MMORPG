@@ -17,7 +17,7 @@ import {
   skillLinks,
 } from "../src/logic/skill-tree.ts";
 import { GrowthControl } from "../src/scenes/growth-control.ts";
-import { TH } from "../src/logic/text-th.ts";
+import { rejectText, TH } from "../src/logic/text-th.ts";
 import { ARCHER_SKILL_BOOK } from "@upclass/shared/data/archer.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
@@ -190,8 +190,8 @@ test("learn failure and early reject: Thai reason, outcome false, button free ag
   const e: RejectedEvent = { requestId: "s2", reason: "save-error" };
   assert.equal(control.onRejected(e), true);
   assert.deepEqual(outcomes, [
-    { kind: "skills", ok: false },
-    { kind: "skills", ok: false },
+    { kind: "skills", ok: false, text: TH.skills.reasons["not-enough-points"] },
+    { kind: "skills", ok: false, text: rejectText("save-error") },
   ]);
   assert.equal(control.learnBusy, false);
   assert.equal(control.onRejected({ requestId: "other", reason: "bad-request" }), false, "not ours");

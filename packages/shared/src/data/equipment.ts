@@ -11,6 +11,7 @@ import type { EquipSlot } from "../protocol.ts";
 import { ITEM } from "./items.ts";
 
 /** ช่องสวม · นิยามใน protocol.ts (สัญญากลาง) ตรงกับช่องที่ docs/23 และหน้าต่างตัวละคร V88 ใช้ */
+import { FASHION_ITEMS } from "../fashion.ts";
 export { EQUIP_SLOTS, type EquipSlot } from "../protocol.ts";
 
 // G7.91 · Shared clothing, explicit class hats, and primary/secondary equipment slots.
@@ -159,7 +160,9 @@ export const EQUIPMENT: Readonly<Record<string, EquipmentDef>> = Object.fromEntr
 /** รหัสอุปกรณ์ทั้งหมด (ตามลำดับในตาราง) */
 export const EQUIPMENT_ITEM_IDS: readonly string[] = Object.keys(EQUIPMENT);
 
+const FASHION_EQUIPMENT = new Map(FASHION_ITEMS.map(item => [item.id, piece(item.id, item.slot, 1)]));
+
 /** นิยามอุปกรณ์ของชนิดนี้ · ไม่ใช่อุปกรณ์ = undefined */
 export function equipmentOf(itemTypeId: string): EquipmentDef | undefined {
-  return Object.hasOwn(EQUIPMENT, itemTypeId) ? EQUIPMENT[itemTypeId] : undefined;
+  return Object.hasOwn(EQUIPMENT, itemTypeId) ? EQUIPMENT[itemTypeId] : FASHION_EQUIPMENT.get(itemTypeId);
 }

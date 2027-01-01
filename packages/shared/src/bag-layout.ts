@@ -49,11 +49,11 @@ export function cleanBagArrange(raw: unknown): BagArrangeMessage | undefined {
   return typeof stackId === "string" && stackId.length > 0 && stackId.length <= 128 && isBagCell(to) ? { seq, stackId, to } : undefined;
 }
 
-export type BagKind = "weapon" | "gear" | "use" | "refine" | "drop" | "quest";
+export type BagKind = "weapon" | "gear" | "fashion" | "use" | "refine" | "drop" | "quest";
 const GEAR = new Map(FIELD_GEAR.map((i) => [i.id, i.kind]));
 const WEAPON_KINDS: readonly unknown[] = ["sword", "bow", "staff", "dagger"];
 const KIND_OF_PREFIX: Readonly<Record<string, BagKind>> = {
-  weapon: "weapon",
+  weapon: "weapon", fashion: "fashion",
   // (อุปกรณ์ขั้น B) โล่ เสื้อ กางเกง หมวก · (G6.23) เครื่องประดับ
   gear: "gear", armor: "gear", equip: "gear", offhand: "gear", top: "gear", bottom: "gear", hat: "gear", ring: "gear", accessory: "gear", acc: "gear",
   // (G7.119) ตั๋วและการ์ดใช้ได้ = ของใช้
@@ -102,7 +102,7 @@ export function moveStack(cells: BagCells, stackId: string, to: number): boolean
 }
 
 type Sortable = Pick<ItemStack, "stackId" | "itemTypeId" | "qty" | "quality" | "forgeLevel">;
-const GROUP: Readonly<Record<BagKind, number>> = { weapon: 0, gear: 0, use: 1, refine: 2, drop: 2, quest: 3 };
+const GROUP: Readonly<Record<BagKind, number>> = { weapon: 0, gear: 0, fashion: 0, use: 1, refine: 2, drop: 2, quest: 3 };
 const GRADES: readonly string[] = ["common", "uncommon", "rare", "epic", "legendary"];
 const LEVELS = new Map(FOREST_ITEMS.map((i): [string, number] => [i.id, Number((i as { level?: number }).level ?? 0)]));
 const gradeOf = (s: Pick<ItemStack, "itemTypeId" | "quality">): number => Math.max(0, GRADES.indexOf(s.quality?.grade ?? itemGrade(s.itemTypeId)));

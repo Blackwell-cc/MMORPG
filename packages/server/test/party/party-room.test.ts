@@ -5,6 +5,7 @@ import { test, before, after, afterEach, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 import { C2S, S2C, type PartyInvitesEvent, type PartyResult, type PartySnapshot } from "@upclass/shared";
+import { PARTY_SHARE } from "@upclass/shared/data/party.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { createServer } from "../../src/app.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
@@ -151,6 +152,25 @@ test("ออกจากปาร์ตี้แล้ว: ตีด้วยก
   assert.equal(b.rewards[0]!.expGained, 4);
 });
 
+test("G11.115 สมาชิกคนที่สามออฟไลน์อยู่ในรายชื่อ: EXP และของดรอปแบ่งเท่าตอนมีสองคน", async () => {
+  const { room, a, b, wa, idA, idB } = await partyOfTwo("offline");
+  const c = await join(colyseus, room, "party-offline-c", "Nok");
+  const wc = watchParty(c);
+  const idC = room.state.players.get(c.sessionId)!.id;
+  assert.equal((await ask(room, a, wa, C2S.partyInvite, { targetName: "Nok" })).ok, true);
+  await until(() => (wc.invites.at(-1)?.invites.length ?? 0) === 1, "C เห็นคำเชิญ");
+  assert.equal((await ask(room, c, wc, C2S.partyAnswer, { inviteId: wc.invites.at(-1)!.invites[0]!.inviteId, accept: true })).ok, true);
+  await c.sdk.leave();
+  await until(() => !room.state.players.has(c.sessionId), "C ออกจากห้อง");
+  await killTogether(room, a, b);
+  assert.equal(getPartyService().viewOf(idA)!.members.length, 3);
+  assert.deepEqual([a.rewards[0]!.expGained, b.rewards[0]!.expGained], [7, 6], "12 × 1.1 for two people, as without C");
+  await until(() => room.state.drops.size === 2, "ของ 2 กอง คนละ 1");
+  const owners = services.loot.listDrops().filter((d) => room.state.drops.has(d.dropId)).map((d) => d.priorityOwnerId);
+  assert.deepEqual(owners.sort(), [idA, idB].sort());
+  assert.equal(owners.includes(idC), false);
+});
+
 for(const mode of ['personal','first-come'] as const)test('tutorial jelly entitlement preserves party '+mode+' loot and cannot be used by the other member',async()=>{
  const {room,a,b,wa,idA,idB}=await partyOfTwo('tutorial-'+mode);
  if(mode==='first-come')assert.equal((await ask(room,a,wa,C2S.partyRules,{exp:'equal',loot:mode,rulesVersion:1})).ok,true);
@@ -214,4 +234,26 @@ test("(G11.62 G11.63) ห้องจริง: ขอเข้าร่วม�
   assert.equal(getPartyService().partyIdOf(stateOf(other).id), undefined);
   await until(() => wa.snaps.at(-1)!.party!.members.some((m) => m.name === "Rogue"), "หัวหน้าเห็นตัวใหม่");
   assert.deepEqual(wa.snaps.at(-1)!.party!.members.map((m) => m.name), ["Mali", "Rin", "Rogue"]);
+});
+
+test("G11.117 ห้องจริง: เพื่อนที่ยืนไกลเกินระยะไม่ได้ EXP และไม่แย่งโอกาสดรอป · คนตีได้เต็มเหมือนเล่นคนเดียว", async () => {
+  const { room, a, b, idA } = await partyOfTwo("far");
+  const mate = room.state.players.get(b.sessionId)!;
+  mate.x = 1100 + PARTY_SHARE.reach + 1;
+  for (let i = 0; i < 5; i++) await basicHit(room, a);
+  await until(() => a.rewards.length === 1, "A ได้รางวัล");
+  room.advance(300);
+  assert.equal(a.rewards[0]!.expGained, 12);
+  assert.equal(b.rewards.length, 0);
+  assert.ok([...room.state.drops.values()].every((d) => d.priorityOwnerId === idA));
+});
+
+test("G11.117 ห้องจริง: เลเวลห่าง 15 ขึ้นไป ยืนข้างกันก็ไม่ได้ EXP จากเพื่อน", async () => {
+  const { room, a, b } = await partyOfTwo("gap");
+  room.state.players.get(b.sessionId)!.level = room.state.players.get(a.sessionId)!.level + 15;
+  for (let i = 0; i < 5; i++) await basicHit(room, a);
+  await until(() => a.rewards.length === 1, "A ได้รางวัล");
+  room.advance(300);
+  assert.equal(a.rewards[0]!.expGained, 12);
+  assert.equal(b.rewards.length, 0);
 });

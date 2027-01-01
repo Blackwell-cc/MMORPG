@@ -635,6 +635,12 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .pty-invite input{font-size:16px;height:46px}
 .touch-ui :is(.pty-gold,.pty-cream,.pty-red,.pty-teal){height:46px!important;min-width:0;padding:0 14px!important;font-size:16px!important}
 .touch-ui .pty-seats,.touch-ui .pty-pending,.touch-ui .pty-note{font-size:14px}
+/* (G11.116) ค้นหาปาร์ตี้ */
+.touch-ui .pty-open .pty-info>small{font-size:13px}
+.touch-ui .pty-open-side button{height:44px!important;padding:0 10px!important;font-size:15px!important}
+.touch-ui .pty-listing{flex-wrap:wrap;font-size:15px}
+.touch-ui .pty-listing>div{flex:1 0 auto}
+.touch-ui .pty-listing button{flex:1 0 auto;height:44px;padding:0 10px!important;font-size:15px!important}
 .touch-ui .pty-rule{font-size:15px;line-height:30px}
 .touch-ui .pty-foot{height:auto;flex:none;padding:6px 10px;gap:8px;flex-wrap:wrap;font-size:13px}
 .tp-portrait .pty-foot>span{flex-basis:100%}
@@ -1005,6 +1011,10 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .tp-portrait .ua-cover{aspect-ratio:auto!important;height:96px!important}
 /* รายละเอียดสกิล Novice และปุ่มหน้าเส้นทางอาชีพ */
 .touch-ui .skw-detail>.skw-status:not(#x):not(#y){inset:auto!important;transform:none;height:auto!important}
+/* (G15.72) อัปสกิลไม่สำเร็จ: เหตุผลลอยเหนือปุ่ม เห็นโดยไม่ต้องเลื่อน · จอเตี้ย ปุ่มยืนยันขึ้นสองบรรทัดแทนตัดท้าย */
+.touch-ui .skw-detail>.skw-tip.failed:not(#x):not(#y){position:sticky!important;bottom:100px!important;z-index:4;padding:3px 8px;border:1px solid #d6ae66;border-radius:8px;background:#123b37;color:#ffc79b;text-align:center}
+.tp-short .skw-detail>.skw-tip.failed:not(#x):not(#y){bottom:54px!important}
+.tp-short .skw-detail>.skw-confirm{white-space:normal;line-height:17px;text-wrap:balance}
 .touch-ui .wc-sheet :is(footer,.wc-choose,.cp-choose,.cp-map,.ac-map,.wc-map) button{min-height:44px;min-width:44px}
 .touch-ui .wc-sheet header button{min-width:44px;min-height:44px}
 .touch-ui .tdlg .v71-key{display:none}

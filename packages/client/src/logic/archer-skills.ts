@@ -50,7 +50,7 @@ export const ARCHER_SKILLS: Record<ArcherId, ArcherSkill> = {
     effect: `ยิงศรลมกว้าง ${PIERCE_PATH.halfWidth*2} หน่วย ทะลุสูงสุด ${PIERCE_PATH.targets} ตัว โดนตัวละ 1 ครั้ง หยุดเมื่อชนกำแพง`,
     value: r => `ดาเมจ ${piercePercent(r)}% ต่อเป้า` },
   wing: { ...buff, name: WING.name, max: WING.maxRank, cost: WING.mpCost, cooldown: WING_TIME.cooldownMs/1000,
-    effect: `เพิ่มระยะยิงและความเร็วเดิน ${WING_TIME.durationMs/1000} วินาที กดระหว่างยิงได้โดยไม่เสียจังหวะ`,
+    effect: `เพิ่มระยะยิงและความเร็วเดิน ${WING_TIME.durationMs/1000} วินาที เพื่อนในปาร์ตี้ใกล้ตัวเดินเร็วขึ้นด้วย กดระหว่างยิงได้โดยไม่เสียจังหวะ`,
     value: r => `ระยะยิงและความเร็วเดิน +${wingPercent(r)}%` },
   tempest: { ...group, name:TEMPEST.name, max:TEMPEST.maxRank, cost:TEMPEST.mpCost, cooldown:ARCHER_TEMPEST.cooldownMs/1000,
     effect: `ยิงศรสร้างพายุ ณ จุดที่เล็ง รัศมี ${STORM.radius} หน่วย โจมตีสูงสุด ${STORM.targets} ตัว 3 ระลอกแล้วระเบิดปิดท้าย ออกจากวงจะหลบได้`,

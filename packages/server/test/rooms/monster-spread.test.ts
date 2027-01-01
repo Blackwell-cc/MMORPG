@@ -4,7 +4,7 @@
 // ความทั่วแมพ (จอว่าง จำนวนต่อจอ) วัดด้วย tools/monster-spread-measure.mts (สุ่มหลายพันจุด ช้าเกินเทสต์)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, LOOSE_WANDER, farmCrowdPlans, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
+import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, LOOSE_WANDER, farmCrowdPlans, looseSitesOf } from "@upclass/shared/data/farm-crowd.ts";
 import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
 import { FARM_LOOSE_RULES, FIELD_TOTAL, outsideNoPack } from "@upclass/shared/data/farm-packs.ts";
 import { FIELD_LOOSE } from "@upclass/shared/data/field-loose-data.ts";
@@ -15,7 +15,6 @@ import {
   MEADOW_CROWD_RESPAWN_MS, MEADOW_LOOSE_RULES, MEADOW_LOOSE_SITES, MEADOW_PACK_RULES, MEADOW_PACK_SITES, MEADOW_PACKS, MEADOW_QUEST_TALK_POINTS,
   meadowCrowdPlans, meadowLooseInput, meadowRoadGap, meadowStart,
 } from "@upclass/shared/data/meadow-crowd.ts";
-import { PACK_PLAN_SIGHT } from "@upclass/shared/data/monster-pack.ts";
 import { PINES_OPEN } from "@upclass/shared/data/west-access.ts";
 import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { WILD_PACKS } from "@upclass/shared/data/wild-packs-data.ts";
@@ -59,9 +58,10 @@ test("(G6.100) ทุกแมพที่จัดฝูงมีตัวเ�
   }
 });
 
-test("(G6.100) ระยะ: ห่างตัวในฝูง ≥ 340 นอกทุ่ง (220 ในทุ่ง) · ห่างขอบถนน ≥ 40 · นอกกรอบห้ามฝูงรวมเดินเล่น 120 · ห่างตัวเดี่ยวกลุ่มอื่น ≥ 90", () => {
+test("(G6.100) ระยะ: ห่างตัวในฝูง ≥ 220 ทุกแมพ · ห่างขอบถนน ≥ 40 · นอกกรอบห้ามฝูงรวมเดินเล่น 120 · ห่างตัวเดี่ยวกลุ่มอื่น ≥ 90", () => {
   // (G6.111) ตัวเดี่ยวที่เดินเล่นสุด 120 กับตัวในฝูงที่เดินเล่นสุด 40 ยังห่างกัน 180 (เท่าระยะห่างฝูง) · เดิมเผื่ออีก 80 ที่ว่างรอบฝูงกว้างเกินไป
-  assert.equal(FARM_LOOSE_RULES.packClear, PACK_PLAN_SIGHT + FARM_PACK_WANDER + LOOSE_WANDER);
+  // (G6.167) ใช้ระยะเดียวกับทุ่งใบอ่อน จำนวนต่อพื้นที่จึงเท่ากันได้
+  assert.equal(FARM_LOOSE_RULES.packClear, MEADOW_LOOSE_RULES.packClear);
   assert.equal(FARM_LOOSE_RULES.wander, LOOSE_WANDER);
   for (const [id, groups] of Object.entries(FIELD_LOOSE)) {
     const R = rulesOf(id);

@@ -1,4 +1,4 @@
-import { plumPopulation } from "./plum-ridge-monsters.ts";
+import { PLUM_SPECIES, plumPopulation } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES,PINE_SPECIES} from "./pine-monsters.ts";
 import { WIND_SPECIES, WIND_TYPES } from "./windward-monsters.ts";
 import { pollenTypeFor } from "./pollen-monsters.generated.ts";
@@ -2008,8 +2008,30 @@ function fieldPopulation(sites: readonly CrowdSite[], pines:boolean) {
  * เดิมคิดใหม่ทุกครั้งที่เปิดห้อง = เซิร์ฟเวอร์หยุดทุกห้อง 15–25 ms (เนินเหมยชายสน หุบสนระฆัง เนินรวงลม)
  */
 const rosters = new WeakMap<WildCrowdMap, ReturnType<typeof rosterOf>>();
+
+/** จำนวนที่ตารางชนิดของเนินเหมยชายสนรับ (PLUM_SPECIES ของ Codex) */
+const PLUM_BASE = PLUM_SPECIES.reduce((n, s) => n + s.population, 0);
+/**
+ * (G6.167) แมพมีจุดเกิดมากกว่าที่ตารางชนิดรับ: จุดแรก ๆ (ฝูงทั้งหมด แล้วตัวเดี่ยวตามลำดับที่วาง ซึ่งวางจุดที่ไกลกันที่สุดก่อน)
+ * ใช้ตารางเดิม ที่เหลือเป็นชนิดและเลเวลเดียวกับจุดที่ใกล้ที่สุด · แต่ละชนิดเพิ่มได้ตามสัดส่วนเดิมของมัน ชนิดเดียวจึงไม่กินทั้งแมพ
+ */
+function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: readonly CrowdSite[]) => Map<CrowdSite, MonsterTypeDef>): Map<CrowdSite, MonsterTypeDef> {
+  const first = sites.slice(0, base);
+  const roster = plan(first);
+  const kind = (s: CrowdSite) => roster.get(s)!.codexKey ?? roster.get(s)!.typeId;
+  const room = new Map<string, number>();
+  for (const s of first) room.set(kind(s), (room.get(kind(s)) ?? 0) + 1);
+  for (const [k, n] of room) room.set(k, Math.ceil((n * sites.length) / base) - n);
+  for (const s of sites.slice(base)) {
+    const from = [...first].sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y)).find((p) => room.get(kind(p))! > 0) ?? first[0]!;
+    room.set(kind(from), room.get(kind(from))! - 1);
+    roster.set(s, roster.get(from)!);
+  }
+  return roster;
+}
+
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
-  return mapId==="plum-ridge-01" ? plumPopulation([...map.sites,...loose]) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
+  return mapId==="plum-ridge-01" ? withExtras([...map.sites,...loose], PLUM_BASE, plumPopulation) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
 }
 
 export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef; home: Point }[] {

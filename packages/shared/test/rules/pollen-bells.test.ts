@@ -7,13 +7,14 @@ import {wildCrowdPlans} from "../../src/data/wild-crowd.ts";
 import {MONSTER_TYPES} from "../../src/data/slime.ts";
 import {ITEM_TYPES} from "../../src/data/items.ts";
 import {SELL_PRICES,lootPrice} from "../../src/data/shop.ts";
+import {FIELD_TOTAL} from "../../src/data/farm-packs.ts";
 import {pickDrop} from "../../src/rules/combat.ts";
 import {rollForestQuality} from "../../src/data/meadow-quality.ts";
 const catalog=JSON.parse(readFileSync(new URL("../../../../coord/pollen-bells-review/catalog.json",import.meta.url),"utf8"));
-test("G6.47 · 180 spawns (G6.111, 103 before), 8 profiles and 121 exact approved rolls",()=>{
+test("G6.47 · every spawn of the map (G6.167), 8 profiles and 121 exact approved rolls",()=>{
  const plans=wildCrowdPlans("pollen-bells-01");
  // (G6.111) monsters were re-placed to fill the map: every one is still a Pollen Bells creature, and each profile keeps roughly its approved share
- assert.equal(plans.length,180);assert.ok(plans.every(q=>POLLEN_TYPES.some(t=>t.typeId===q.def.typeId)));
+ assert.equal(plans.length,FIELD_TOTAL["pollen-bells-01"]);assert.ok(plans.every(q=>POLLEN_TYPES.some(t=>t.typeId===q.def.typeId)));
  const approvedTotal=catalog.monsters.flatMap((m:{profiles:{count:number}[]})=>m.profiles).reduce((n:number,p:{count:number})=>n+p.count,0);
  assert.equal(POLLEN_TYPES.length,8);
  assert.equal(new Set(POLLEN_ART.map(a=>a.key)).size,6);

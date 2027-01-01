@@ -58,6 +58,7 @@ export const PlayerState = schema({
    * มีเฉพาะช่องที่สวม ถอดแล้วลบคีย์ · เซิร์ฟเวอร์ตั้งจากของที่บันทึกไว้เท่านั้น ดู ./gear.ts · ห้ามเปลี่ยนชื่อ (ทีมภาพใช้วาดชุดบนตัวละคร)
    */
   gear: t.map("string"),
+  fashion: t.string().default(""),
   forgeLevels: t.map("number"),
   mageTrial: t.boolean().default(false),
   /** (G5.110) ทุกคนต้องได้: เครื่องคนอื่นเลือกภาพฟันฉับ (ใบไม้) หรือดาบกวาดของ Warrior และแสงเปลี่ยนอาชีพจากช่องนี้ */

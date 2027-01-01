@@ -11,6 +11,8 @@ import type { PartyOf } from "@upclass/shared/rules/party.ts";
 import { avatarOfPlayer } from "@upclass/shared/avatar.ts";
 import { getPartyService, type PartyRoomLink, type PartyService, type SeatView } from "./party-service.ts";
 import { getServices } from "../services.ts";
+import { PARTY_SHARE, type PartyBonus } from "@upclass/shared/data/party.ts";
+import { setCarryBonus } from "../persistence/carry-bonus.ts";
 import { getSocialService, LIVE_CHAT_BLOCKS, type SocialService } from "../social/social-service.ts";
 
 /** ผู้เล่นในสถานะห้อง (PlayerState ของ rooms/state.ts) ส่วนที่ปาร์ตี้อ่าน */
@@ -61,8 +63,13 @@ export interface PartyRoomHandle {
   duelOf: PlayerInteractions["duelOf"];
   /** (G1.41) กำลังแลกของหรือประลองอยู่ (คำเชิญที่ยังไม่ตอบไม่นับ) */
   busyWith: PlayerInteractions["busyWith"];
-  /** ข้อมูลปาร์ตี้ตอนมอนตาย: สมาชิกที่มีสิทธิ์ = อยู่ห้องนี้และเชื่อมต่ออยู่ */
-  killPartyOf(): PartyOf;
+  /**
+   * ข้อมูลปาร์ตี้ตอนมอนตาย: สมาชิกที่มีสิทธิ์ = อยู่ห้องนี้และเชื่อมต่ออยู่
+   * (G11.117) ส่ง at มาด้วย = ต้องอยู่ใกล้จุดที่มอนตาย (PARTY_SHARE.reach) หรือเป็นคนที่ตีมอนตัวนั้นเอง
+   */
+  killPartyOf(at?: { x: number; y: number; hitBy: { has(playerId: string): boolean } }): PartyOf;
+  /** (G11.118) บัฟตามจำนวนสมาชิกที่ออนไลน์ */
+  bonusOf(playerId: string): PartyBonus;
   /** (G18.73 step 2) ปาร์ตี้ของผู้เล่น (ไม่มี = undefined) · ใช้ตัดสินว่าใครได้รับเหตุการณ์ต่อสู้เสมอ */
   partyIdOf(playerId: string): string | undefined;
   detach(): void;
@@ -78,6 +85,7 @@ const MESSAGES: ReadonlyArray<[string, PartyAction]> = [
   [C2S.partyLead, "lead"],
   [C2S.partyFollow, "follow"],
   [C2S.partyRules, "rules"],
+  [C2S.partyListing, "listing"],
 ];
 
 export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions = {}): PartyRoomHandle {
@@ -114,9 +122,11 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
       }
     });
   }
+  room.onMessage(C2S.partyBrowse, (client) => service.browse(link, client.sessionId));
   service.useBlocks(LIVE_CHAT_BLOCKS);
   // (G11.63) ตัวหาบัญชีตัวเดียวกับรางวัลบอสสนาม (persistence/sqlite-backend.ts) · ไม่มีบัญชี = แต่ละตัวเป็นคนละคน
   service.useAccounts((playerId) => getServices().oak?.account(playerId) ?? playerId);
+  setCarryBonus((playerId) => service.bonusOf(playerId).carryPct);
   service.addRoom(link);
   const social = options.social ?? getSocialService();
   room.onMessage(C2S.friend, (client, message) => {
@@ -136,13 +146,16 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
     link,
     duelOf: sid => interactions.duelOf(sid),
     busyWith: sid => interactions.busyWith(sid),
-    killPartyOf() {
-      const live = new Set<string>();
+    killPartyOf(at) {
+      const live = new Map<string, number>();
       room.state.players.forEach((p) => {
-        if (!p.disconnected && p.id) live.add(p.id);
+        if (p.disconnected || !p.id) return;
+        if (at && !at.hitBy.has(p.id) && Math.hypot(p.x - at.x, p.y - at.y) > PARTY_SHARE.reach) return;
+        live.set(p.id, p.level);
       });
-      return service.killPartyOf((playerId) => live.has(playerId));
+      return service.killPartyOf((playerId) => live.has(playerId), (playerId) => live.get(playerId));
     },
+    bonusOf: (playerId) => service.bonusOf(playerId),
     partyIdOf(playerId) {
       return service.partyIdOf(playerId);
     },
