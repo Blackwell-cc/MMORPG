@@ -1,0 +1,396 @@
+{
+  "base": "78a63a59a",
+  "itemId": "acc-spirit-anchor",
+  "mapId": "spirit-wreck-01",
+  "stage": "new",
+  "set": {
+    "id": "spiritguide",
+    "name": "ผู้นำทางวิญญาณ",
+    "accessoryId": "acc-spirit-anchor",
+    "tiers": [
+      {
+        "count": 3,
+        "bonus": {
+          "hp": 32,
+          "mp": 20
+        }
+      },
+      {
+        "count": 4,
+        "bonus": {
+          "break": 225,
+          "guard": 90
+        }
+      },
+      {
+        "count": 5,
+        "bonus": {
+          "mp": 8
+        }
+      }
+    ]
+  },
+  "rows": [
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-lamp.39",
+      "name": "พรายโคมหลงท่า",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140000,
+      "rawNoDropAfterPpm": 139900,
+      "odds": {
+        "sw-loot-5": 0.1892,
+        "sw-loot-11": 0.16770000000000002,
+        "sw-loot-17": 0.03
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-lamp.40",
+      "name": "พรายโคมหลงท่า",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140000,
+      "rawNoDropAfterPpm": 139900,
+      "odds": {
+        "sw-loot-5": 0.1892,
+        "sw-loot-11": 0.16770000000000002,
+        "sw-loot-17": 0.03
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-knot.40",
+      "name": "เงื่อนเขี้ยวเรือ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139180,
+      "odds": {
+        "sw-loot-6": 0.1892,
+        "sw-loot-12": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-4": 0.00036
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-knot.41",
+      "name": "เงื่อนเขี้ยวเรือ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139180,
+      "odds": {
+        "sw-loot-6": 0.1892,
+        "sw-loot-12": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-4": 0.00036
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-knot.42",
+      "name": "เงื่อนเขี้ยวเรือ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139280,
+      "rawNoDropAfterPpm": 139180,
+      "odds": {
+        "sw-loot-6": 0.1892,
+        "sw-loot-12": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-4": 0.00036
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-bell.41",
+      "name": "ระฆังกลืนเสียง",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300,
+      "odds": {
+        "sw-loot-7": 0.1892,
+        "sw-loot-13": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-0": 0.0003
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-bell.42",
+      "name": "ระฆังกลืนเสียง",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300,
+      "odds": {
+        "sw-loot-7": 0.1892,
+        "sw-loot-13": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-0": 0.0003
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-bell.43",
+      "name": "ระฆังกลืนเสียง",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300,
+      "odds": {
+        "sw-loot-7": 0.1892,
+        "sw-loot-13": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-0": 0.0003
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-veil.42",
+      "name": "ริ้วผ้าหวนวิญญาณ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139420,
+      "odds": {
+        "sw-loot-8": 0.1892,
+        "sw-loot-14": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-1": 0.00023999999999999998
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-veil.43",
+      "name": "ริ้วผ้าหวนวิญญาณ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139420,
+      "odds": {
+        "sw-loot-8": 0.1892,
+        "sw-loot-14": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-1": 0.00023999999999999998
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-veil.44",
+      "name": "ริ้วผ้าหวนวิญญาณ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139520,
+      "rawNoDropAfterPpm": 139420,
+      "odds": {
+        "sw-loot-8": 0.1892,
+        "sw-loot-14": 0.16770000000000002,
+        "sw-loot-18": 0.03,
+        "sw-mage-1": 0.00023999999999999998
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-anchor.43",
+      "name": "สมอฉีกภพ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300,
+      "odds": {
+        "sw-loot-9": 0.1892,
+        "sw-loot-15": 0.16770000000000002,
+        "sw-loot-17": 0.03,
+        "sw-mage-2": 0.0003
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-anchor.44",
+      "name": "สมอฉีกภพ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300,
+      "odds": {
+        "sw-loot-9": 0.1892,
+        "sw-loot-15": 0.16770000000000002,
+        "sw-loot-17": 0.03,
+        "sw-mage-2": 0.0003
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-anchor.45",
+      "name": "สมอฉีกภพ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300,
+      "odds": {
+        "sw-loot-9": 0.1892,
+        "sw-loot-15": 0.16770000000000002,
+        "sw-loot-17": 0.03,
+        "sw-mage-2": 0.0003
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-anchor.46",
+      "name": "สมอฉีกภพ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300,
+      "odds": {
+        "sw-loot-9": 0.1892,
+        "sw-loot-15": 0.16770000000000002,
+        "sw-loot-17": 0.03,
+        "sw-mage-2": 0.0003
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-prow.45",
+      "name": "เภตรากลืนวิญญาณ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320,
+      "odds": {
+        "sw-loot-10": 0.1892,
+        "sw-loot-16": 0.16770000000000002,
+        "sw-loot-17": 0.03,
+        "sw-loot-19": 0.0001,
+        "sw-mage-3": 0.00023999999999999998
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-prow.46",
+      "name": "เภตรากลืนวิญญาณ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320,
+      "odds": {
+        "sw-loot-10": 0.1892,
+        "sw-loot-16": 0.16770000000000002,
+        "sw-loot-17": 0.03,
+        "sw-loot-19": 0.0001,
+        "sw-mage-3": 0.00023999999999999998
+      }
+    },
+    {
+      "mapId": "spirit-wreck-01",
+      "typeId": "hollow.sw-prow.47",
+      "name": "เภตรากลืนวิญญาณ",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-spirit-anchor",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139420,
+      "rawNoDropAfterPpm": 139320,
+      "odds": {
+        "sw-loot-10": 0.1892,
+        "sw-loot-16": 0.16770000000000002,
+        "sw-loot-17": 0.03,
+        "sw-loot-19": 0.0001,
+        "sw-mage-3": 0.00023999999999999998
+      }
+    }
+  ]
+}
