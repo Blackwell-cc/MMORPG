@@ -9,9 +9,10 @@
 // จุดเดิม: แมพฟาร์ม = จุดของ Codex ตำแหน่งที่ห้องวาง (planYoungleaf) · แมพว่าง = จุดที่วางไว้ตอน G6.79 (WILD_CROWD[แมพ].seeds)
 // (G6.100) ตัวเดี่ยวและคู่ระหว่างฝูง (planLoose) ของทุ่งใบอ่อนและทุกแมพที่จัดฝูง เขียน packages/shared/src/data/field-loose-data.ts
 //   ทุ่งใบอ่อนใช้ฝูงใน meadow-packs.ts (tools/meadow-crowd-plan.mts) · แมพอื่นใช้ฝูงที่คำนวณในรอบเดียวกัน
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import { openReports, type OpenReport } from "./farm-crowd-plan.mts";
 import type { Pack } from "../packages/shared/src/data/field-packs.ts";
 import type { FarmOldSite } from "../packages/shared/src/data/farm-crowd.ts";
@@ -30,10 +31,12 @@ export async function packedMapIds(kind?: "farm" | "wild"): Promise<string[]> {
 /** ฝูงของแมพนี้ (คำนวณใหม่จากแผนที่ ถนน และจุดเดิม) · reports = openReports(mapId, 20) ที่คำนวณไว้แล้ว (การทดสอบใช้ซ้ำ) */
 export async function planMapPacks(mapId: string, reports: OpenReport[] = openReports(mapId, 20)) {
   const { planLoose, planPacks } = await import("../packages/shared/src/data/field-packs.ts");
-  const { farmLooseInput, farmPackInput, fieldLooseRules, fieldPackRules, outsideNoPack, wildPackInput } = await import("../packages/shared/src/data/farm-packs.ts");
+  const { farmLooseInput, farmPackInput, fieldLooseRules, fieldPackRules, outsideNoPack, stepAside, wildPackInput } = await import("../packages/shared/src/data/farm-packs.ts");
   const { FARM_CROWD } = await import("../packages/shared/src/data/farm-crowd.ts");
   const { WILD_CROWD } = await import("../packages/shared/src/data/wild-crowd.ts");
   const { FIELD_NO_PACK, FIELD_ROADS } = await import("../packages/shared/src/data/field-roads.ts");
+  const { SURVEY_POINTS } = await import("../packages/shared/src/data/survey.ts");
+  const { SURVEY_QUIET } = await import("../packages/shared/src/data/survey-places.ts");
   const maps = await import("../packages/shared/src/data/maps.ts");
   // ผังของแมพตามรหัส (MAP_LAYOUTS มีเฉพาะแมพที่สวิตช์เปิด)
   const layout = ({
@@ -55,18 +58,22 @@ export async function planMapPacks(mapId: string, reports: OpenReport[] = openRe
   const wild = WILD_CROWD[mapId];
   // (G6.100) ตัวเดี่ยว: ที่วางได้ร่วมทุกชุดสวิตช์ · กรอบห้ามฝูงขยายด้วยระยะเดินเล่นของตัวเดี่ยว (farmLooseInput)
   const anySet = (p: { x: number; y: number }) => sets.every((s) => s.has(`${p.x},${p.y}`));
-  const loose = (packs: Pack[], habitats: readonly FarmOldSite[], low: { x: number; y: number }, edge: { top: number; bottom: number; side: number }) =>
-    planLoose(farmLooseInput(world, edge, anySet, packs, habitats, low, FIELD_ROADS[mapId]!, FIELD_NO_PACK[mapId], fieldLooseRules(mapId)));
+  // (G10.95) แล้วขยับตัวที่อยู่รอบจุดสำรวจของเควสออกไป ผู้เล่นยืนสำรวจได้โดยไม่โดนรุม
+  const surveys = SURVEY_POINTS.filter((s) => s.mapId === mapId);
+  const loose = async (packs: Pack[], habitats: readonly FarmOldSite[], low: { x: number; y: number }, edge: { top: number; bottom: number; side: number }) => {
+    const input = farmLooseInput(world, edge, anySet, packs, habitats, low, FIELD_ROADS[mapId]!, FIELD_NO_PACK[mapId], fieldLooseRules(mapId));
+    return stepAside(input, await questFloor(mapId, packs, planLoose(input)), surveys, SURVEY_QUIET);
+  };
   if (wild) {
     // (G6.111) ฝูงใหม่ทั้งหมดจากถิ่น: จุดเดิม G6.79 ไม่ต้องอยู่ในฝูงแล้ว
     const packs = planPacks(wildPackInput(world, wild.rules.edge, open, wild.habitats, wild.low, FIELD_ROADS[mapId]!, fieldPackRules(mapId)));
-    return { packs, old: [], loose: await questFloor(mapId, packs, loose(packs, wild.habitats, wild.low, wild.rules.edge)) };
+    return { packs, old: [], loose: await loose(packs, wild.habitats, wild.low, wild.rules.edge) };
   }
   const farm = FARM_CROWD[mapId]!;
   const live = reports.find((r) => r.set === "live")!;
   const entrance = layout.links!.find((l) => l.id === farm.entrance)!.arrive;
   const packs = planPacks(farmPackInput(world, farm.rules.edge, open, live.old, entrance, FIELD_ROADS[mapId]!, fieldPackRules(mapId)));
-  return { packs, old: live.old, loose: await questFloor(mapId, packs, loose(packs, live.old, entrance, farm.rules.edge)) };
+  return { packs, old: live.old, loose: await loose(packs, live.old, entrance, farm.rules.edge) };
 }
 
 /** (G6.167) มอนที่เควสให้ล่าต้องมีในแมพอย่างน้อยเท่านี้ (เกิดใหม่ 20 วินาที = ล่าต่อเนื่องได้) */
@@ -177,7 +184,27 @@ function looseLines(id: string, loose: readonly Pack[], packCount: number): stri
   return [`  // ${id}: ${n} ตัว (เดี่ยว ${loose.length - pairs} · คู่ ${pairs}) · รวมกับฝูง ${packCount} = ${packCount + n}`, `  "${id}": [`, ...loose.map(packText), `  ],`];
 }
 
+/** คำนวณแมพละ process พร้อมกันไม่เกิน PLAN_AT_ONCE (เดิมทีละแมพ 6–8 นาที) · ผลเท่าเดิมทุกครั้ง */
+const PLAN_AT_ONCE = 5;
+async function planAll(ids: readonly string[]): Promise<Map<string, Awaited<ReturnType<typeof planMapPacks>>>> {
+  const out = new Map<string, Awaited<ReturnType<typeof planMapPacks>>>();
+  const left = [...ids];
+  const run = promisify(execFile);
+  await Promise.all(Array.from({ length: PLAN_AT_ONCE }, async () => {
+    for (let id = left.shift(); id; id = left.shift()) {
+      const r = await run(process.execPath, ["--import", "tsx", fileURLToPath(import.meta.url), "--map", id], { cwd: ROOT, maxBuffer: 64 << 20 });
+      out.set(id, JSON.parse(r.stdout.slice(r.stdout.lastIndexOf("\n{") + 1)) as Awaited<ReturnType<typeof planMapPacks>>);
+    }
+  }));
+  return out;
+}
+
 async function main(): Promise<void> {
+  const one = process.argv.indexOf("--map");
+  if (one > 0) {
+    process.stdout.write(`\n${JSON.stringify(await planMapPacks(process.argv[one + 1]!))}\n`);
+    return;
+  }
   if (process.argv.includes("--meadow-loose")) {
     process.stdout.write(`\n${JSON.stringify(await planMeadowLooseNow())}\n`);
     return;
@@ -190,10 +217,11 @@ async function main(): Promise<void> {
     looseOut.push(...looseLines("meadow-01", planMeadowLooseOnline(), MEADOW_PACKS.reduce((t, p) => t + p.members.length, 0)));
   }
   const looseByMap = new Map<string, string[]>();
+  const planned = await planAll(await packedMapIds());
   for (const kind of ["farm", "wild"] as const) {
     const lines: string[] = [...HEAD[kind]];
     for (const id of await packedMapIds(kind)) {
-      const { packs, old, loose } = await planMapPacks(id);
+      const { packs, old, loose } = planned.get(id)!;
       looseByMap.set(id, looseLines(id, loose, packs.reduce((t, p) => t + p.members.length, 0)));
       const n = packs.reduce((t, p) => t + p.members.length, 0);
       const sizes = new Map<number, number>();

@@ -11,6 +11,7 @@
 // (G1.46 1 ม.ค. 2027) หมวดเพิ่ม: ด้อยค่าคน ว่าร้ายเกม ดูหมิ่นชาติ ศาสนา สถาบัน พนัน/ยาเสพติด/ก่อการร้าย
 // คำที่ทีมงานสอนเพิ่มตอนเกมเปิดอยู่ไม่ได้อยู่ในไฟล์นี้: naming/name-memory.ts (ตาราง name_words) ส่งเข้ามาเป็น Taught
 import { isNpcName, isStaffName, normalizePlayerName, playerNameLookKey, playerNameProblem, playerNameTokens, type PlayerNameProblem } from "@upclass/shared/rules/player-name.ts";
+import { soundsLikeStaff, thaiReadings } from "./mixed-script.ts";
 
 interface Words {
   any?: string;
@@ -322,7 +323,9 @@ const pretendsStaff = (raw: string, taught: Taught) => isStaffName(raw) && (!tau
 
 /** (G1.48) ชื่อที่ใช้อยู่ไม่เหมาะสม ต้องตั้งใหม่ · ดูเฉพาะคำต้องห้ามและการแอบอ้างทีมงาน ไม่ดูความยาว ตัวอักษร หรือชื่อซ้ำ */
 export function unfitName(raw: string, taught: Taught = {}): boolean {
-  return pretendsStaff(raw, taught) || isBadName(raw, taught);
+  if (pretendsStaff(raw, taught) || isBadName(raw, taught)) return true;
+  const text = comparable(raw, taught);
+  return soundsLikeStaff(text) || thaiReadings(text).some((reading) => isStaffName(reading) || soundsLikeStaff(reading) || isBadName(reading, taught));
 }
 
 /** กติกาของชื่อใหม่ฝั่งเซิร์ฟเวอร์: กติกากลาง แล้วคำหยาบ · ใช้ทุกทางที่ตั้งชื่อตัวละครได้ */

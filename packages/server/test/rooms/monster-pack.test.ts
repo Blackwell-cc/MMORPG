@@ -15,6 +15,8 @@ import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { configureFieldRoom, resetFieldRoomConfig, type FieldRoomConfig } from "../../src/rooms/config.ts";
 import { HollowwoodRoom, type FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { havensOf } from "../../src/rooms/monster-pack.ts";
+import { SURVEY_POINTS } from "@upclass/shared/data/survey.ts";
+import { SURVEY_PLACES } from "@upclass/shared/data/survey-places.ts";
 import type { MonsterBrain } from "../../src/rooms/monsters.ts";
 import { resetPresence } from "../../src/world/presence.ts";
 import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
@@ -135,16 +137,17 @@ test("(G6.102) จุดคุยเควสในทุ่งเป็นเ�
   assert.ok(talk.length > 0);
   const havens = havensOf(MEADOW_01);
   for (const q of talk) assert.ok(havens.some((h) => Math.hypot(h.x - q.x, h.y - q.y) + 60 <= h.r), q.id);
-  assert.equal(havensOf(HOLLOWWOOD_01).length, 1 + 2 * HOLLOWWOOD_01.links!.length, "แมพอื่นไม่มีจุดคุย");
+  const surveys = SURVEY_POINTS.filter((p) => p.mapId === HOLLOWWOOD_01.id).length;
+  assert.equal(havensOf(HOLLOWWOOD_01).length, 1 + 2 * HOLLOWWOOD_01.links!.length + surveys, "แมพอื่นมีเฉพาะจุดสำรวจ");
 });
 
-test("(G10.76) จุดสำรวจหลังล่าอยู่กลางฝูงมอน ไม่ใช่เขตพัก: ทุกแมพไม่มีวงปลอดภัยเพิ่มกลางฝูง", () => {
+test("(G10.76 G10.95) จุดสำรวจหลังล่าเป็นเขตพักเฉพาะจุดที่ย้ายออกจากฝูงแล้ว: ไม่มีวงปลอดภัยกลางฝูงให้ยืนตีฟรี", () => {
   const spots = MAIN_QUEST_DATA.filter((q) => q.episode > 6 && q.objectives.some((o) => o.kind === "kill"))
     .flatMap((q) => q.objectives.flatMap((o) => (typeof o.target === "string" ? [MAIN_QUEST_POINTS[o.target]!] : [])));
   assert.equal(spots.length, 78);
   for (const p of spots) {
     const havens = havensOf({ id: p.mapId, spawn: { x: -9999, y: -9999, clearRadius: 0 }, links: [] });
-    assert.ok(!havens.some((h) => Math.hypot(h.x - p.x, h.y - p.y) <= h.r), p.id);
+    assert.equal(havens.some((h) => Math.hypot(h.x - p.x, h.y - p.y) <= h.r), !!SURVEY_PLACES[p.id], p.id);
   }
 });
 

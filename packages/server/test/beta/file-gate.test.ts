@@ -87,7 +87,7 @@ test("G17.49 a game page without signing in goes to the sign-in page and remembe
   for (const [p, next] of [["/", "/"], ["/index.html?slot=a", "/index.html?slot=a"], ["/characters.html", "/characters.html"]] as const) {
     const r = await get(p);
     assert.equal(r.status, 302, p);
-    assert.equal(r.to, `/account.html?next=${encodeURIComponent(next)}`);
+    assert.equal(r.to, `/login?next=${encodeURIComponent(next)}`);
     assert.equal(r.cache, "no-store");
   }
   assert.equal((await get("/", TOKEN)).status, 200);

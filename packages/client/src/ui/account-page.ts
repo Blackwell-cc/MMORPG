@@ -1,9 +1,10 @@
 import {initTouchPage} from "./touch-page.ts";
 import {accountStatus,accountPost} from "../logic/account.ts";
-import {fetchBetaInfo} from "../logic/invite-code.ts";
+import {fetchBetaInfo,loadInviteCode,saveInviteCode} from "../logic/invite-code.ts";
 import {defaultEndpoint} from "../net/endpoint.ts";
 import {watchUpdates} from "./update-notice.ts";
-import {checkUsername,nextPage,passwordProblem} from "./account-rules.ts";
+import {checkUsername,nextPage,passwordProblem,readArrival} from "./account-rules.ts";
+import {PAGES} from "../logic/pages.ts";
 import {initForgot} from "./account-forgot.ts";
 // (G17.42) หน้านี้เปิดค้างไว้แล้วเกมอัปเดต: ขึ้นแผงให้รีเฟรช
 initTouchPage();
@@ -11,9 +12,13 @@ if(import.meta.env?.PROD)watchUpdates(()=>fetchBetaInfo(defaultEndpoint()));
 const q=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
 const form=q<HTMLFormElement>("form"),username=q<HTMLInputElement>("#username"),password=q<HTMLInputElement>("#password"),confirm=q<HTMLInputElement>("#confirm"),submit=q<HTMLButtonElement>("#submit"),message=q("#message");
 const params=new URLSearchParams(location.search);
-const pickerTarget="/characters.html"+(params.has("port")?"?port="+encodeURIComponent(params.get("port")!):"");
+const pickerTarget=PAGES.characters+(params.has("port")?"?port="+encodeURIComponent(params.get("port")!):"");
 // (G1.32) ไปต่อเฉพาะหน้าของเกมในเว็บนี้ (account-rules.ts)
-let target=nextPage(params.get("next"),location.origin)??pickerTarget;
+// (G17.72) มาจากลิงก์เดิม: ลบใบผ่านทางออกจากช่องที่อยู่ทันที
+const arrival=readArrival(location.hash);
+if(arrival)history.replaceState(null,"",location.pathname+location.search);
+if(arrival?.invite&&!loadInviteCode())saveInviteCode(arrival.invite);
+let target=nextPage(params.get("next")??arrival?.next,location.origin)??pickerTarget;
 let mode="login";
 let freshEntry=false,canForgot=false,friendCodes=false;
 // (G11.119) โค้ดเพื่อนใส่ได้ตอนสร้างบัญชีเท่านั้น
@@ -52,7 +57,10 @@ form.onsubmit=async e=>{
 // (G17.49 แชมป์ 29 ธ.ค. 2026) เดิม (G9.97) หน้านี้โหลดไฟล์ของเกมล่วงหน้าระหว่างพิมพ์ · ตอนนี้ไฟล์ของเกมต้องเข้าสู่ระบบก่อน คิวจึงเริ่มที่หน้าเลือกตัวละคร
 // (G1.43) ปุ่มลืมรหัสผ่าน
 const setForgot=initForgot(()=>location.assign(target));
-void accountStatus().then(status=>{setForgot(status?.recovery);canForgot=!!status?.recovery;friendCodes=!!status?.codes;showFriend();q("#forgot").hidden=!canForgot||mode==="register";
+const arrived=async()=>{const status=await accountStatus();if(!arrival?.pass||status?.authenticated)return status;
+ // ใบหมดเวลาหรือใช้แล้ว = เข้าสู่ระบบด้วยรหัสตามปกติ
+ return accountPost("arrive",{pass:arrival.pass}).then(()=>accountStatus(),()=>status)};
+void arrived().then(status=>{setForgot(status?.recovery);canForgot=!!status?.recovery;friendCodes=!!status?.codes;showFriend();q("#forgot").hidden=!canForgot||mode==="register";
  freshEntry=status?.characterEntry===true;if(freshEntry){q("#legacy-row").hidden=true;target=pickerTarget;}
  if(!status?.enabled){submit.disabled=true;message.textContent="ระบบบัญชียังไม่เปิดบนเซิร์ฟเวอร์นี้"}
  else if(status.authenticated)location.replace(target);

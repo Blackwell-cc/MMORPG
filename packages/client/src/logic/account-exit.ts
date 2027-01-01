@@ -6,6 +6,7 @@
 // main.ts ใช้ฟังก์ชันเดียวกันตัดสินตอนกดจริง ปุ่มกับการทำงานจึงไม่ขัดกัน
 import type { BetaInfo } from "@upclass/shared/beta.ts";
 import type { AccountStatus } from "./account.ts";
+import { PAGES } from "./pages.ts";
 
 export interface GameExits {
   /** ปุ่ม "กลับหน้าเลือกตัวละคร" */
@@ -25,5 +26,5 @@ export function gameExits(info: Pick<BetaInfo, "trialClasses"> | undefined, acco
 /** หน้าบัญชีหลังออกจากระบบจากในเกม: เก็บพอร์ตเซิร์ฟเวอร์ไว้ ไม่ใส่ next (หน้าบัญชีพาไปหน้าเลือกตัวละครของพอร์ตนั้นเอง) */
 export function logoutHref(search: string): string {
   const port = new URLSearchParams(search).get("port");
-  return "/account.html" + (port ? "?port=" + encodeURIComponent(port) : "");
+  return PAGES.signIn + (port ? "?port=" + encodeURIComponent(port) : "");
 }

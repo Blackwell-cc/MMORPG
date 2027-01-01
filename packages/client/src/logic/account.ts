@@ -1,4 +1,5 @@
 import {defaultEndpoint} from "../net/endpoint.ts";
+import {PAGES} from "./pages.ts";
 import {SettingsSendError,type SettingsPost} from "./player-storage.ts";
 export interface AccountStatus{enabled:boolean;authenticated:boolean;username?:string;characterEntry?:boolean;
  /** (G1.42) mail = เซิร์ฟเวอร์ส่งเมลได้ · email = เมลที่ผูกแล้ว ปิดบางส่วน */
@@ -31,7 +32,7 @@ export const settingsPost:SettingsPost=async(path,body,keepalive)=>{
  return res.json();
 };
 export function accountHref(){
- const url=new URL("/account.html",location.origin);
+ const url=new URL(PAGES.signIn,location.origin);
  url.searchParams.set("next",location.pathname+location.search);
  const port=new URLSearchParams(location.search).get("port");if(port)url.searchParams.set("port",port);
  return url.pathname+url.search;

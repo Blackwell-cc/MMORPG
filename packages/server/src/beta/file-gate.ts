@@ -10,6 +10,9 @@ import { betaLog, maskIp } from "./log.ts";
 
 /** หน้าเดียวที่เปิดได้ก่อนเข้าสู่ระบบ */
 export const SIGN_IN_PAGE = "account.html";
+/** (G17.72) ชื่อสั้นของหน้า → ไฟล์จริง · ชื่อไฟล์เดิมยังเปิดได้ (ที่คั่นหน้าของผู้เล่น) */
+export const PAGE_NAMES: ReadonlyMap<string, string> = new Map([["/login", SIGN_IN_PAGE], ["/characters", "characters.html"]]);
+export const SIGN_IN_PATH = "/login";
 /** ผลตรวจบัญชีจำไว้เท่านี้ (เข้าแมพครั้งหนึ่งขอราว 100–200 ไฟล์ ไม่ถามฐานข้อมูลทุกไฟล์) */
 export const SESSION_CACHE_MS = 60_000;
 const SESSION_CACHE_MAX = 2000;
