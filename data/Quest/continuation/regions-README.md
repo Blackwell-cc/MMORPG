@@ -48,9 +48,9 @@
 | สุสานเรือวิญญาณ | regional-spirit-wreck-01-01 | 38 | hollow.sw-lamp.39 ×20 | 9720/4860 | 230 |
 | สุสานเรือวิญญาณ | regional-spirit-wreck-01-02 | 40 | hollow.sw-bell.41 ×25 | 13275/6637 | 255 |
 | สุสานเรือวิญญาณ | regional-spirit-wreck-01-03 | 42 | hollow.sw-anchor.43 ×30 | 17415/8707 | 280 |
-| แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-01 | 35 | hollow.mill-dew-lynx.36 ×20 | 8460/4230 | 215 |
-| แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-02 | 37 | hollow.grove-timber-sawyer.38 ×25 | 11625/5812 | 240 |
-| แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-03 | 40 | hollow.grove-heartroot-wraith.41 ×30 | 15930/7965 | 270 |
+| แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-01 | 41 | hollow.fg-spark.42 ×20 | 11100/5550 | 245 |
+| แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-02 | 43 | hollow.fg-dew.44 ×25 | 15150/7575 | 270 |
+| แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-03 | 46 | hollow.fg-chime.47 ×30 | 20070/10035 | 300 |
 | ศาลาม่านเงา | regional-shadowveil-pavilion-01-01 | 38 | hollow.grove-amber-cleft.39 ×20 | 9720/4860 | 230 |
 | ศาลาม่านเงา | regional-shadowveil-pavilion-01-02 | 39 | hollow.grove-birch-whistler.40 ×25 | 12675/6337 | 250 |
 | ศาลาม่านเงา | regional-shadowveil-pavilion-01-03 | 40 | hollow.grove-heartroot-wraith.41 ×30 | 15930/7965 | 270 |

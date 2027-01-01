@@ -9392,7 +9392,7 @@ export const MAIN_QUEST_DATA = [
       42,
       43
     ],
-    "minPlayerLevel": 35,
+    "minPlayerLevel": 41,
     "prerequisites": [
       "main-return-06"
     ],
@@ -9477,9 +9477,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 8460,
-      "jobExperience": 4230,
-      "coins": 215,
+      "experience": 11100,
+      "jobExperience": 5550,
+      "coins": 245,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -9510,7 +9510,7 @@ export const MAIN_QUEST_DATA = [
       44,
       46
     ],
-    "minPlayerLevel": 37,
+    "minPlayerLevel": 43,
     "prerequisites": [
       "regional-frostglass-basin-01-01"
     ],
@@ -9596,9 +9596,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 11625,
-      "jobExperience": 5812,
-      "coins": 240,
+      "experience": 15150,
+      "jobExperience": 7575,
+      "coins": 270,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -9629,7 +9629,7 @@ export const MAIN_QUEST_DATA = [
       47,
       49
     ],
-    "minPlayerLevel": 40,
+    "minPlayerLevel": 46,
     "prerequisites": [
       "regional-frostglass-basin-01-02"
     ],
@@ -9715,9 +9715,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 15930,
-      "jobExperience": 7965,
-      "coins": 270,
+      "experience": 20070,
+      "jobExperience": 10035,
+      "coins": 300,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -15452,22 +15452,22 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-frostglass-basin-01-1": {
     "id": "regional-inspect-frostglass-basin-01-1",
     "mapId": "frostglass-basin-01",
-    "x": 1220,
-    "y": 1990,
+    "x": 1380,
+    "y": 490,
     "label": "แนวล่าละอองเกลือหลงแสง"
   },
   "regional-inspect-frostglass-basin-01-2": {
     "id": "regional-inspect-frostglass-basin-01-2",
     "mapId": "frostglass-basin-01",
-    "x": 6340,
-    "y": 1270,
+    "x": 5060,
+    "y": 410,
     "label": "แนวล่าวังวนน้ำค้าง"
   },
   "regional-inspect-frostglass-basin-01-3": {
     "id": "regional-inspect-frostglass-basin-01-3",
     "mapId": "frostglass-basin-01",
-    "x": 5340,
-    "y": 2150,
+    "x": 2240,
+    "y": 1090,
     "label": "แนวล่ากังวานร้าว"
   },
   "regional-inspect-shadowveil-pavilion-01-1": {
@@ -16056,22 +16056,22 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-frostglass-basin-01-01": {
     "id": "hunt-regional-frostglass-basin-01-01",
     "mapId": "frostglass-basin-01",
-    "x": 1220,
-    "y": 1990,
+    "x": 1380,
+    "y": 490,
     "label": "ละอองเกลือหลงแสง Lv42–43"
   },
   "regional-frostglass-basin-01-02": {
     "id": "hunt-regional-frostglass-basin-01-02",
     "mapId": "frostglass-basin-01",
-    "x": 6340,
-    "y": 1270,
+    "x": 5060,
+    "y": 410,
     "label": "วังวนน้ำค้าง Lv44–46"
   },
   "regional-frostglass-basin-01-03": {
     "id": "hunt-regional-frostglass-basin-01-03",
     "mapId": "frostglass-basin-01",
-    "x": 5340,
-    "y": 2150,
+    "x": 2240,
+    "y": 1090,
     "label": "กังวานร้าว Lv47–49"
   },
   "regional-shadowveil-pavilion-01-01": {

@@ -45,9 +45,13 @@ for (const mapId of maps) {
       assert.deepEqual([aiming(), me.hp, me.x, me.y], [[], me.maxHp, p.x, p.y], p.id);
     }
     // มอนที่ใกล้สุดนอกวง: เดินเข้าไปแล้วโดนเข้าตีก่อนเหมือนเดิม · หนีกลับมาที่จุดแล้วมันเลิกไล่
-    const at = mine[0]!, near = monsters.reduce((x, y) => (far(x.state, at) < far(y.state, at) ? x : y));
-    Object.assign(me, { x: near.state.x + 30, y: near.state.y, hp: me.maxHp });
-    room.advance(600);
+    const at = mine[0]!, close = [...monsters].sort((x, y) => far(x.state, at) - far(y.state, at)).slice(0, 5);
+    // มอนที่เพิ่งเดินกลับจุดเกิดยังไม่เล็งใคร จึงลองได้ถึง 5 ตัว
+    for (const near of close) {
+      Object.assign(me, { x: near.state.x + 30, y: near.state.y, hp: me.maxHp });
+      room.advance(600);
+      if (aiming().length) break;
+    }
     assert.ok(aiming().length > 0, "นอกวงยังเข้าตีก่อน");
     Object.assign(me, { x: at.x, y: at.y, hp: me.maxHp });
     room.advance(400);

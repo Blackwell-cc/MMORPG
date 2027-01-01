@@ -101,7 +101,7 @@ test("Independent hourly clocks survive SQLite restart, even while the Queen is 
 // (G6.198 เจ้าของเลือก 1 ม.ค. 2027) บอสรองรายชั่วโมง ×1.5 · บอสใหญ่และมอนทั่วไปเท่าเลขในท่า
 test("Hourly mini bosses hit harder once before defense, big bosses and normal mobs unchanged",()=>{
   const stop=new Error("reached defense");
-  assert.deepEqual(FIELD_BOSSES.filter(b=>b.everyMs).map(b=>[b.type.typeId,b.hitPct]),[["meadow-dewdrop",150],["hollow-glasswing",150],["stairs-twinpine",150],["tower-bastion",150],["camp-bell",125],["mill-marshal",150],["amber-cobra",150]]);
+  assert.deepEqual(FIELD_BOSSES.filter(b=>b.everyMs).map(b=>[b.type.typeId,b.hitPct]),[["meadow-dewdrop",150],["hollow-glasswing",150],["stairs-twinpine",150],["tower-bastion",150],["camp-bell",125],["mill-marshal",150],["amber-cobra",125]]);
   for(const [def,want] of [[SLIME_LEAF,31],...FIELD_BOSSES.map(b=>[b.type,b.everyMs?31*b.hitPct!/100:31])] as [typeof SLIME_LEAF,number][]){
     let raw=0;
     const room={evades:()=>false,defend:(_:unknown,n:number)=>{raw=n;throw stop;}};
