@@ -2,12 +2,13 @@
 //   (packages/client) VITE_UPCLASS_CLERIC=1 node ../../node_modules/vite/bin/vite.js --port 5301 --strictPort --host 127.0.0.1
 //   UPCLASS_HOLLOWWOOD=1 UPCLASS_WEST_FIELDS=1 UPCLASS_COMBAT_STATS=1 UPCLASS_NEAR_MONSTERS=1 UPCLASS_AREA_EVENTS=1 UPCLASS_COMPACT_STATE=1 UPCLASS_OWNER_FIELDS=1 \
 //     node --import tsx tools/e2e/boss-party.mts --boss oak --party warrior:1366x768,archer:1366x768,cleric:1366x768 --out <โฟลเดอร์>
-// --boss oak|guardian|boar|lotus     --party อาชีพ:ขนาดจอ (จอแคบหรือเตี้ยกว่า 500 = มือถือสัมผัส)     --level N (ไม่ใส่ = เลเวลของบอส)
+// --boss oak|guardian|boar|lotus|glasswing     --party อาชีพ:ขนาดจอ (จอแคบหรือเตี้ยกว่า 500 = มือถือสัมผัส)     --level N (ไม่ใส่ = เลเวลของบอส)
 // --hunt วินาที  ล่าปกติก่อนบอสมา (ใช้เทียบความลื่น)     --max วินาที  สู้นานสุด
 // --untick อาชีพ  คนนี้เอาติ๊กบอสออก     --still  ทุกคนยืนกลางลานตอนบอสเกิด     --look  ตั้งหน้าตาที่เลือกไว้ต่างกันทุกคน
 // --town อาชีพ  ล้มกลางไฟต์แล้วกดกลับเมือง     --here อาชีพ  ล้มแล้วลุกตรงนั้น     --drop อาชีพ  เน็ตหลุดสั้น ๆ     --reload อาชีพ  โหลดหน้าใหม่กลางไฟต์
 // --with อาชีพ,อาชีพ  เพื่อนยืนข้างบอสแบบไม่เปิดเบราว์เซอร์ (ดูชุดหลายอาชีพในจอเดียว)     --safe  มอนตีไม่เข้า
 // --buffs  (G5.209) ไม่สู้บอส: ดูว่าโล่ พร และปีกถึงเพื่อนในปาร์ตี้บนจอจริง ทั้งกดเองและ AUTO (ต้องมี cleric กับ archer)
+// --pass อาชีพ  คนนอกไฟต์เดินจากประตูที่ใกล้บอสที่สุด ทะลุตัวบอส ไปกลับตลอดไฟต์ (ต้องไม่โดนบอสตีเลย) · --stroll  หน้าแรกเดินผ่านบอสที่ยังไม่มีใครตีก่อน แล้วค่อยเปิด AUTO
 // report.json: stalls = เซิร์ฟเวอร์ทดสอบค้างเกิน 0.6 วินาที (คอมไม่ว่าง) ถ้ามีมาก ตัวเลขรอบนั้นใช้ไม่ได้
 // บอสมาตามทางของเกม: มอนตัวแรกที่ล้มหลังช่วงล่าเรียกบอส (โอกาสถูกตั้งเป็น 100%) แล้วรอ 60 วินาทีพร้อมประกาศ
 // เบราว์เซอร์ทีละรอบผ่านล็อก D:/upclass-tmp/browser.lock · เงียบเสมอ · เซฟและพอร์ตเป็นของโปรเซสนี้เท่านั้น
@@ -20,18 +21,19 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Client } from "@colyseus/sdk";
 import { CLASS_SKILLS } from "@upclass/shared/data/class-books.ts";
-import { BOAR_FIELD, DEW_FIELD, GUARDIAN_FIELD, OAK_FIELD } from "@upclass/shared/data/field-bosses.ts";
+import { BOAR_FIELD, DEW_FIELD, GUARDIAN_FIELD, OAK_FIELD, WASP_FIELD } from "@upclass/shared/data/field-bosses.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import type { NoviceClass } from "@upclass/shared/data/novice.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
+import { layoutForMap } from "@upclass/shared/data/world.ts";
 import { compileCollision, isBlocked } from "@upclass/shared/rules/collision.ts";
 import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { SKILL_TREE_REFUND, growthLedger } from "../../packages/server/src/growth/room-growth.ts";
 import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
-import { calendarFor, dewdropFor } from "../../packages/server/src/rooms/oakheart.ts";
+import { calendarFor, dewdropFor, glasswingFor } from "../../packages/server/src/rooms/oakheart.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
 import { bagRulesOf } from "../../packages/server/src/shop/shop-service.ts";
 import { buildFor } from "../../packages/server/test/rooms/auto-player.ts";
@@ -41,7 +43,7 @@ const args = process.argv.slice(2);
 const opt = (name: string, fallback = "") => { const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] && !args[i + 1]!.startsWith("--") ? args[i + 1]! : fallback; };
 const has = (name: string) => args.includes(`--${name}`);
 const CLIENT = opt("client", "http://127.0.0.1:5301"), OUT = path.resolve(opt("out", path.join(os.tmpdir(), "upclass-boss-party"))), LOCK = "D:/upclass-tmp/browser.lock";
-const BOSS = { oak: OAK_FIELD, guardian: GUARDIAN_FIELD, boar: BOAR_FIELD, lotus: DEW_FIELD }[opt("boss", "oak")]!;
+const BOSS = { oak: OAK_FIELD, guardian: GUARDIAN_FIELD, boar: BOAR_FIELD, lotus: DEW_FIELD, glasswing: WASP_FIELD }[opt("boss", "oak")]!;
 const LEVEL = Number(opt("level", String(BOSS.type.level))), HUNT = Number(opt("hunt", "25")) * 1000, MAX = Number(opt("max", "420")) * 1000, AFTER = Number(opt("after", "12")) * 1000;
 const PARTY = opt("party", "warrior:1366x768,archer:1366x768,cleric:1366x768").split(",").map((p) => { const [job, size = "1366x768"] = p.split(":"); const [w, h] = size.split("x").map(Number) as [number, number]; return { job: job as NoviceClass, w, h, touch: Math.min(w, h) < 500 }; });
 const LOOKS = ["F02:4:1", "M03:6:3", "F05:2:0", "M02:8:2", "F01:5:4"], ID = BOSS.type.typeId, HOME = BOSS.homes[0]!;
@@ -102,7 +104,7 @@ function listen(room: any) {
   if (room.__bp) return;
   room.__bp = true;
   const pay = room.grantKillExp.bind(room), act = room.broadcastAction.bind(room), hit = room.hitPlayer.bind(room);
-  room.grantKillExp = (rt: any, m: string, rewardId: string, exp: number, job: number, lv: number) => { if (/^(oak|guardian|boar|queen):/.test(rewardId)) paid.push({ who: rt.playerId, rewardId, exp, job }); return pay(rt, m, rewardId, exp, job, lv); };
+  room.grantKillExp = (rt: any, m: string, rewardId: string, exp: number, job: number, lv: number) => { if (/^(oak|guardian|boar|queen|dewdrop|glasswing):/.test(rewardId)) paid.push({ who: rt.playerId, rewardId, exp, job }); return pay(rt, m, rewardId, exp, job, lv); };
   room.broadcastAction = (e: any) => { if (e.actorId === ID) { casts.push({ t: Date.now() - T0, move: e.moveId }); castSeen?.(e.moveId, e.resolvesAt - e.startedAt); } return act(e); };
   room.hitPlayer = (...a: any[]) => { if (safe) return; if (a[6]?.def?.typeId === ID) bossHits[a[1].playerId] = (bossHits[a[1].playerId] ?? 0) + 1; return hit(...a); };
 }
@@ -263,12 +265,13 @@ try {
   report.gear = Object.fromEntries(who.map((w) => [w.job, w.gear.map(([s, id]) => `${s}:${id}`)]));
   await until("เบราว์เซอร์ว่าง", () => { try { fs.mkdirSync(LOCK); return (locked = true); } catch { return false; } }, 45 * 60_000, 1000);
   fs.writeFileSync(path.join(LOCK, "who"), `team E boss-party ${opt("boss", "oak")} ${new Date().toISOString()}`);
-  if (ID === DEW_FIELD.type.typeId) dewdropFor(services).data.next = Date.now() * 2; // (G6.173) บอสรองเกิดเองเมื่อถึงเวลา: รอช่วงล่าปกติก่อน
+  const mini = ID === DEW_FIELD.type.typeId ? dewdropFor(services) : ID === WASP_FIELD.type.typeId ? glasswingFor(services) : undefined;
+  if (mini) mini.data.next = Date.now() * 2; // (G6.173) บอสรองเกิดเองเมื่อถึงเวลา: รอช่วงล่าปกติก่อน
   for (let i = 0; i < PARTY.length; i++) pages.push(await launch(i, who[i]!));
   for (const p of pages) { await open(p); say(p.label, "เข้าเกม", await p.js("__upclass.scene.mapId")); if (field()) listen(field()); }
   const room = await until("ห้อง", field);
   listen(room);
-  const cal = ID === DEW_FIELD.type.typeId ? dewdropFor(services) as any : calendarFor(services, ID === GUARDIAN_FIELD.type.typeId, false, ID === BOAR_FIELD.type.typeId) as any;
+  const cal = (mini as any) ?? calendarFor(services, ID === GUARDIAN_FIELD.type.typeId, false, ID === BOAR_FIELD.type.typeId) as any;
   const defeat = cal.defeat.bind(cal);
   cal.defeat = () => false; // ช่วงล่าปกติยังไม่มีบอส
   // เพื่อนร่วมภาพแบบไม่เปิดเบราว์เซอร์: ยืนข้างบอสให้จอแรกเห็นชุดและอาวุธ
@@ -276,6 +279,25 @@ try {
     const w = await seed(PARTY.length + k, job as NoviceClass);
     const seat = await new Client(`ws://127.0.0.1:${port}`).joinById(room.roomId, { playerKey: w.key, name: w.name });
     seat.onMessage("*", () => {}); say(job, "ยืนด้วย", room.roomId);
+  }
+  // (G6.176) คนเดินผ่าน: เดินเร็วเท่าผู้เล่นจริง ไม่ตีและไม่รักษาใคร · เก็บว่าเข้าใกล้บอสแค่ไหนและเลือดที่หายจากบอส
+  const gate = (layoutForMap(BOSS.mapId)!.links ?? []).filter((l) => l.to).sort((a, b) => Math.hypot(a.x - HOME.x, a.y - HOME.y) - Math.hypot(b.x - HOME.x, b.y - HOME.y))[0];
+  let walker: Awaited<ReturnType<typeof seed>> | undefined;
+  if (opt("pass") && gate) {
+    walker = await seed(PARTY.length + 7, opt("pass") as NoviceClass);
+    const seat = await new Client(`ws://127.0.0.1:${port}`).joinById(room.roomId, { playerKey: walker.key, name: walker.name });
+    seat.onMessage("*", () => {});
+    const pass: any = (report.pass = { job: walker.job, gate: [gate.x, gate.y], laps: 0, nearest: 9999, inReach: 0, hitsByBoss: 0 });
+    let way = 1, at = 0;
+    const far = { x: 2 * HOME.x - gate.x, y: 2 * HOME.y - gate.y }, len = Math.hypot(far.x - gate.x, far.y - gate.y);
+    setInterval(() => {
+      const s = runtime(walker!.playerId)?.rt.state, b = bossOf()?.state; if (!s || !b) return;
+      at += (way * PLAYER.walkSpeed * 0.1) / len; if (at > 1 || at < 0.12) { way = -way; at = Math.min(1, Math.max(0.12, at)); pass.laps++; }
+      const p = { x: gate.x + (far.x - gate.x) * at, y: gate.y + (far.y - gate.y) * at }; if (free(p)) { s.x = p.x; s.y = p.y; }
+      s.hp = s.maxHp; const d = Math.round(Math.hypot(s.x - b.x, s.y - b.y)); pass.nearest = Math.min(pass.nearest, d); if (d < 250) pass.inReach++;
+      pass.hitsByBoss = bossHits[walker!.playerId] ?? 0;
+    }, 100).unref();
+    say("คนเดินผ่าน", JSON.stringify(pass));
   }
   // เซฟทดสอบเขียนสกิลลงตรง ๆ: วางบนแถบและติ๊ก AUTO แบบที่เกมทำให้ตอนกดเรียน
   for (const p of pages) {
@@ -295,6 +317,19 @@ try {
     say("เอาติ๊กบอสออก", JSON.stringify(report.untick));
   }
   await sleep(4000);
+  if (has("stroll") && gate) {
+    // ไม่เปิด AUTO ไม่ตี: เดินจากหน้าประตูผ่านตัวบอสไปอีกฝั่งแล้วกลับ ด้วยการเดินจริงของหน้าเกม
+    const p = pages[0]!, s = () => runtime(p.who.playerId)!.rt.state, d = Math.hypot(HOME.x - gate.x, HOME.y - gate.y), from = { x: gate.x + ((HOME.x - gate.x) * 160) / d, y: gate.y + ((HOME.y - gate.y) * 160) / d };
+    safe = false; cal.data.next = 0;
+    const b = (await until("บอสรองเกิด", bossOf, 75_000, 50)) as any, st: any = (report.stroll = { from, hp: s().hp, nearest: 9999 });
+    for (const to of [from, HOME, { x: 2 * HOME.x - from.x, y: 2 * HOME.y - from.y }, HOME, from]) {
+      await p.js(`__upclass.scene.navigateMainQuest({ id: "stroll", mapId: ${JSON.stringify(BOSS.mapId)}, x: ${to.x}, y: ${to.y}, label: "stroll" })`);
+      let was = "", same = 0;
+      for (const end = Date.now() + 15_000; Date.now() < end && same < 8; await sleep(100)) { const k = `${Math.round(s().x)},${Math.round(s().y)}`; same = k === was ? same + 1 : 0; was = k; st.nearest = Math.min(st.nearest, Math.round(Math.hypot(s().x - b.state.x, s().y - b.state.y))); }
+      (st.stops ??= []).push(was); if (to === HOME && !st.shot) { st.shot = true; await p.shot("0-stroll"); }
+    }
+    st.hits = bossHits[p.who.playerId] ?? 0; st.bossHp = [b.state.hp, b.state.maxHp]; st.mode = b.state.mode; st.casts = casts.length; say("เดินผ่าน", JSON.stringify(st));
+  }
   for (const p of pages) if (!has("still")) say(p.label, "AUTO", await autoOn(p));
   // 1. ล่าปกติ · ใครล้มกดลุกตรงนี้แบบผู้เล่น แล้วเปิด AUTO ใหม่
   safe = has("safe");
@@ -362,7 +397,7 @@ try {
   report.stalls = stalls; report.roomLag = lag;
   report.people = Object.fromEntries(await Promise.all(pages.map(async (p, i) => {
     const s = runtime(p.who.playerId)?.rt.state, was = before[p.who.playerId]!, mine = paid.filter((r) => r.who === p.who.playerId);
-    const rows = db.prepare("SELECT reward_id, exp_gained FROM applied_rewards WHERE player_id=? AND (reward_id LIKE 'oak:%' OR reward_id LIKE 'guardian:%' OR reward_id LIKE 'boar:%')").all(p.who.playerId);
+    const rows = db.prepare("SELECT reward_id, exp_gained FROM applied_rewards WHERE player_id=? AND (reward_id LIKE 'oak:%' OR reward_id LIKE 'guardian:%' OR reward_id LIKE 'boar:%' OR reward_id LIKE 'dewdrop:%' OR reward_id LIKE 'glasswing:%')").all(p.who.playerId);
     const bag = (await services.save.getInventory(p.who.playerId)) as any[];
     const samples = ((await p.js("__bp.s")) as any[]).filter((r) => r.t >= fight[i]!), stops = await p.js("__bp.stops"), said = ((await p.js("__bp.n")) as [number, string][]).map((r) => r[1]);
     let still = 0, worst = 0; for (let k = 1; k < samples.length; k++) { const a = samples[k - 1], b = samples[k]; still = b.hp > 0 && a.b && a.x === b.x && a.y === b.y && a.atk === b.atk ? still + (b.t - a.t) : 0; worst = Math.max(worst, still); }
