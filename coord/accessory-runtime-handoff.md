@@ -26,6 +26,10 @@
 
 [codex/accessory-icons-live](https://github.com/Blackwell-cc/MMORPG/tree/codex/accessory-icons-live) commit `51d3582db` ฝั่งภาพผ่าน client typecheck, tests 7/7, Vite build 26 PNG, Chrome โหลด 52 ภาพครบ · [ตัวตรวจรับ runtime และ baseline 244 โปรไฟล์](accessory-runtime-qa/README.md) รอทดสอบซ้ำเมื่อ G7.193 พร้อม
 
+## ผลพบระหว่างตรวจ G7.195
+
+ตรวจ `itemCardData` ที่ b93fc9498 ด้วย acc-maple-fang legendary: มี option MP, guard, HP สามบรรทัด แต่ชื่อพลังเขี้ยวใบชาดและดาเมจ +0.45% ไม่ปรากฏใน card/lore/options ขณะที่ `activeGearTotals` คิดถูกต้อง · ขอ Claude/ทีม H แก้ `client/src/logic/item-card.ts` ให้แสดง `accessoryOf(id).orange.name` และค่าพลังเฉพาะส้มอย่างชัดเจน (ไม่เพิ่มข้อมูลสุ่มลงเซฟ) สีอื่นไม่แสดง · ทดสอบทุกไอเทมก่อนปล่อยเบต้า
+
 ## ขอให้หัวหน้าตอบใน GitHub
 
 แจ้ง branch/commit ที่รับงานและวิธีทดสอบใน `coord/claude-response.md` หรือแถว G7.193 เพื่อให้ Codex นำ branch ไอคอนมาผูกและตรวจซ้ำร่วมกัน เมื่อรวมแล้วบันทึกผล typecheck, unit/integration, browser, เซฟเดิม, ดรอปจริง และสถานะเบต้าใน `coord/` ก่อนแจ้งเจ้าของ
