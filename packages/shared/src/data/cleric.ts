@@ -65,9 +65,10 @@ export const LIGHT_EVENT = "cleric.light";
 export type LightPoint = { x: number; y: number };
 export type LightFx = { actor: string; id: string; action: string } & (
   | { kind: "cast"; ms: number; cd: number; focus: string[] }
+  | { kind:"sin"; target:string; stacks:number; ms:number; point:LightPoint }
   | { kind: "faith"; value: number }
   | { kind: "ray"; echo?: boolean; start?: LightPoint; origin: LightPoint; dx: number; dy: number; length: number }
-  | { kind: "strike"; target: string; combo: boolean; mark: boolean; point: LightPoint }
+  | { kind: "strike"; stacks?:number; target: string; combo: boolean; mark: boolean; point: LightPoint }
   | { kind: "pulse"; point: LightPoint; size: number; index: number }
   | { kind: "aid"; point: LightPoint; target: string; value: number; seconds: number; bonus: string }
   | { kind: "drain"; point: LightPoint; sources: LightPoint[]; target: string }

@@ -1,3 +1,6 @@
+import {apostateArt,sinMark} from "../src/art/world/cleric-ii/apostate.ts";
+import {apostateFull,apostateCell} from "@upclass/shared/data/cleric-ii.ts";
+import {lantern} from "../src/art/world/cleric-art.ts";
 import {dawnArt} from "../src/art/world/cleric-ii/dawn.ts";
 import {dawnPanel,timers} from "./dawn-panel.ts";
 import { dawnFull,dawnCell,dawnEnabled, WINGS } from "@upclass/shared/data/cleric-ii.ts";
@@ -77,6 +80,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     opts = { signal: abort.signal, capture: true },
     link = s.link;
   const fx: { e: LightFx; at: number }[] = [];
+  const sins=new Map<string,{stacks:number;end:number}>();
   const marks = new Map<string, number>();
   let board: HTMLElement | undefined;
   let updateDawn:ReturnType<typeof dawnPanel>|undefined;
@@ -136,14 +140,21 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     showFaith(0);
     document.body.append(badge);
   }
-  const buffs=dawnFull&&owner?timers(badge):undefined;
+  const buffs=(apostateFull||dawnFull)&&owner?timers(badge):undefined;
   const removeFx = room.onMessage(LIGHT_EVENT, (got) => {
     const at = performance.now();
+    if (got.kind === "sin"){
+      if(got.actor===link.sessionId){
+        if(got.stacks)sins.set(got.target,{stacks:got.stacks,end:at+got.ms});
+        else sins.delete(got.target);
+      }
+      return;
+    }
     if (got.kind === "faith") {
       if (got.actor === link.sessionId) showFaith(got.value);
       return;
     }
-    if (dawnFull && got.kind==="aid" && dawnCell(got.id)>0 && (got.seconds || got.bonus==="end")){
+    if (((dawnFull && dawnCell(got.id)>0)||(apostateFull && apostateCell(got.id)>=0)) && got.kind==="aid" && (got.seconds || got.bonus==="end")){
       if(got.target===link.sessionId)buffs?.put(got,at);
       for(let i=fx.length-1;i>=0;i--){
         const old=fx[i]!.e;
@@ -200,7 +211,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     const now = performance.now(),
       state = link.state;
     // (G9.123) เพิ่งข้ามแมพ: ห้องใหม่มีสถานะแล้วแต่รายชื่อผู้เล่น/มอนยังมาไม่ถึง · วาดต่อ = พังทั้งหน้า ค้างที่ 15%
-    if (!state?.players || !state.monsters || (!fx.length && !marks.size && !slowed.size && faith < WINGS.charge)) return;
+    if (!state?.players || !state.monsters || (!fx.length && !sins.size && !marks.size && !slowed.size && faith < WINGS.charge)) return;
     const who = (id: string) => {
       const p = players?.get(id);
       return p ? { x: p.wx, y: p.wy } : state.players.get(id);
@@ -220,7 +231,9 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     for (let i = fx.length - 1; i >= 0; i--) {
       const { e, at } = fx[i]!,
         age = now - at;
-      if (age > (e.kind==="pulse" && e.id==="cleric.cathedral" && e.index===-1?6000:duration(e))) {
+      if(e.kind==="pulse" && e.id==="cleric.bloodmoon" && e.index===0 && age<4650){
+        // The first pulse owns the moon until the detonation finishes.
+      }else if (age > (e.kind==="pulse" && e.id==="cleric.cathedral" && e.index===-1?6000:duration(e))) {
         fx.splice(i, 1);
         continue;
       }
@@ -231,6 +244,10 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         (p.x < view.left - 900 || p.x > view.right + 900 || p.y < view.top - 800 || p.y > view.bottom + 900)
       )
         continue;
+      if(apostateFull && apostateCell(e.id)>=0){
+        apostateArt(ctx,e,age,front,low,actor,lantern(e.actor),e.kind==="aid"?who(e.target):undefined);
+        continue;
+      }
       if (dawnFull && dawnCell(e.id)>0 && e.kind!=="drain"){
         dawnArt(ctx,e,age,front,low,actor,e.kind==="aid"?who(e.target):undefined);
         continue;
@@ -292,6 +309,11 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
             low,
           );
       }
+    }
+    if(front)for(const [id,a] of sins){
+      const m=foe(id),body=monsters?.get(id);
+      if(!m||m.hp<=0||now>=a.end){sins.delete(id);continue}
+      sinMark(ctx,body?{x:body.wx,y:body.wy}:m,a.stacks,a.end-now,low);
     }
     if (front)
       for (const [id, until] of marks) {
@@ -406,7 +428,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         },
       },
     });
-    if(dawnFull){
+    if(dawnFull||apostateFull){
       updateDawn=dawnPanel(stage,r=>s.sendSkills(r),(id,e)=>s.hud.beginSkillDrag?.(id,e));
       updateDawn(ranks(),s.lastGrowth!.skillPoints);
     }else if (dawnEnabled) {

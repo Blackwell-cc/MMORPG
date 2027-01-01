@@ -29,12 +29,13 @@ import {
 } from "./cleric-plan.ts";
 
 const kinds = { active: "กดใช้", buff: "บัฟ", heal: "ฮีล", passive: "ติดตัว", ultimate: "ท่าใหญ่" };
-const elementNames = { light: "ธาตุแสง", water: "ธาตุน้ำ", earth: "ธาตุดิน", shared: "ทุกธาตุ" };
+const elementNames = { dark:"ธาตุมืด", light: "ธาตุแสง", water: "ธาตุน้ำ", earth: "ธาตุดิน", shared: "ทุกธาตุ" };
 const marks: Record<Element, string> = {
   light:
     '<circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3" stroke="currentColor" stroke-width="2.6"/>',
   water:
     '<path fill="currentColor" d="M12 1C9 6 4 11 4 15a8 8 0 0 0 16 0c0-4-5-9-8-14Z"/><path d="M8 14q-1 4 3 5" stroke="#229ad2" stroke-width="2" fill="none"/>',
+  dark: '<path fill="currentColor" d="M16 2a10 10 0 1 0 6 14A10 10 0 0 1 16 2Z"/>',
   earth: '<path fill="currentColor" fill-rule="evenodd" d="M1 20 9 4l5 9 3-6 6 13ZM9 9l-3 6 3-2 3 2Z"/>',
   shared:
     '<path fill="currentColor" fill-rule="evenodd" d="m12 0 4 8 7 4-7 4-4 8-4-8-7-4 7-4Zm0 7-4 5 4 5 4-5Z"/>',

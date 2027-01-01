@@ -73,9 +73,43 @@ const prayer={
   [496,13,13,11,5,   40,2,10,  -9,1,-9,41,0,20,0],
   [690,4,3,4,1,      25,-5,8,  2,-4,3,21,10,5,0],bishop.at(-1)]
 };
+// Apostate arm joints and pendulum lag, with the peak at release (360 ms).
+const rites={
+ wail:[apostate[0],apostate[1],
+   [200,-11,0,-7,-2,155,270,-28,-8,-7,-7,-1,6,4,-25],
+   [298,1,4,3,2,92,300,26,-17,-4,0,18,7,10,3],
+   [360,20,9,14,4,28,341,95,-19,2,8,36,0,16,47],
+   [476,12,4,7,-2,36,316,61,-14,-6,2,35,0,21,4],
+   apostate[11],apostate.at(-1)],
+ grave:[apostate[0],apostate[1],
+   [245,-9,-5,-8,-7,175,266,-16,-8,-15,-9,2,12,1,-18],
+   [320,2,-2,3,-2,122,297,-3,-11,-12,-6,26,8,7,13],
+   [360,13,14,12,8,96,325,20,-16,6,6,39,0,17,26],
+   [512,10,10,10,5,101,315,17,-16,4,5,37,0,19,-12],
+   apostate[11],apostate.at(-1)],
+ harvest:[apostate[0],apostate[2],
+   [290,8,6,9,4,64,318,63,-11,-3,-2,23,5,11,27],
+   apostate[6],
+   [470,6,4,8,2,57,314,53,-6,-5,1,31,0,14,-16],
+   [630,-11,-3,-7,-6,143,281,-6,8,-13,-7,7,6,-7,-25],
+   apostate[12],apostate.at(-1)],
+ pact:[apostate[0],
+   [145,-6,6,-3,5,126,254,11,-8,-8,-6,0,0,-4,10],
+   [260,-8,1,-5,4,143,282,18,-2,-18,-12,4,0,-2,8],
+   [360,-13,-8,-9,-8,191,267,-15,13,-22,-8,7,0,-9,-19],
+   [535,-9,-4,-5,-5,174,260,-9,8,-14,-6,6,0,-5,8],
+   apostate[12],apostate.at(-1)],
+ bloodmoon:[apostate[0],apostate[1],
+   [250,-16,-6,-10,-6,167,262,-31,10,-16,-6,5,9,-11,-23],
+   [324,-12,-8,-9,-9,194,271,-14,6,-24,-9,14,14,-4,1],
+   [360,12,15,10,7,99,311,17,-15,1,5,42,0,20,36],
+   [523,14,11,11,6,103,306,13,-15,3,4,42,0,16,-12],
+   apostate[11],apostate[13],apostate.at(-1)]
+}
 export function sample(id,ms,skill){
  const {release,follow,load}=attacks[id]
- const k=id===0 && Object.hasOwn(prayer,skill)?prayer[skill]:attacks[id].keys
+ const table=id===0?prayer:rites
+ const k=Object.hasOwn(table,skill)?table[skill]:attacks[id].keys
  if(!(ms>0&&ms<k.at(-1)[0]))return null
  const j=k.findIndex(q=>q[0]>=ms),a=k[j-1],b=k[j],d=b[0]-a[0],t=(ms-a[0])/d,u=1-t
  const [,x,y,tilt,nod,gx,gy,roll,bx,by,pitch,step,lift,trail,sway]=a.map((v,i)=>

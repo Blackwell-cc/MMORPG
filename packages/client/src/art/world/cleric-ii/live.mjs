@@ -71,6 +71,10 @@ export async function loadPath(profile){
    charge(c,id,phase,motion.release,rig.source(id,r),false)
   }
   c.restore()
+  if(id && !gear.hideStaff){
+   const socket=rig.source(id,r)
+   return {x:p.wx+side*socket.x*scale,y:p.wy+socket.y*scale}
+  }
  }
  function flight(c,b,origin,age,calm){
   const t=Math.max(0,age)

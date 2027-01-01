@@ -1,8 +1,8 @@
-import {dawnKeys,dawnCell} from "@upclass/shared/data/cleric-ii.ts";
+import {dawnKeys,clericCell,apostateKeys,apostateFull} from "@upclass/shared/data/cleric-ii.ts";
 import {byId,book,keyOf,spellId} from "@upclass/shared/data/cleric-plan.ts";
 import type {LightFx} from "@upclass/shared/data/cleric.ts";
 function sprite(el:HTMLElement,id:string) {
-  const n=dawnCell(id);
+  const n=clericCell(id);
   el.style.backgroundImage="url(/dawn-skills.png)";
   el.style.backgroundSize="400% 400%";
   el.style.backgroundPosition=(n%4)*100/3+"% "+Math.floor(n/4)*100/3+"%";
@@ -20,11 +20,11 @@ export function dawnPanel(stage:HTMLElement,send:(ranks:Record<string,number>)=>
   stage.querySelector(".skw-board")!.parentElement!.append(grid);
   const toggle=(show:boolean)=>{
     grid.style.display=show?"grid":"none";
-    tab.textContent=show?"‹  กลับสู่ผัง Cleric":"Dawn Bishop · คลาส 2  ›";
+    tab.textContent=show?"‹  กลับสู่ผัง Cleric":apostateFull?"Apostate · คลาส 2  ›":"Dawn Bishop · คลาส 2  ›";
   };
   tab.onclick=()=>toggle(grid.style.display==="none");
   toggle(true);
-  const updates=dawnKeys.map(k=>{
+  const updates=(apostateFull?apostateKeys:dawnKeys).map(k=>{
     const s=byId[k],id=spellId(k),def=book.get(id)!;
     const card=document.createElement("article");
     card.style.cssText="display:grid;align-items:center;grid-template-columns:82px 1fr 108px;gap:10px;padding:7px 12px;border-radius:12px;background:#fff5df;border:1px solid #c59c59;box-shadow:0 2px 0 #9d753833";
@@ -34,7 +34,7 @@ export function dawnPanel(stage:HTMLElement,send:(ranks:Record<string,number>)=>
     const info=document.createElement("div");
     info.style.cssText="font-size:14px;line-height:1.38;font-weight:600";
     const title=document.createElement("strong"),desc=document.createElement("div"),value=document.createElement("div"),need=document.createElement("div");
-    title.style.cssText="font-size:19px;color:"+(s.element==="water"?"#075cad":"#925410");
+    title.style.cssText="font-size:19px;color:"+(s.element==="water"?"#075cad":s.element==="dark"?"#802763":"#925410");
     value.style.color="#0e735d";need.style.cssText="font-size:12px;color:#755a3f";
     desc.textContent=s.effect;
     info.append(title,desc,value,need);
@@ -66,7 +66,8 @@ export function timers(anchor:HTMLElement){
   const active=new Map<string,{node:HTMLElement,end:number}>();
   const row=document.createElement("div");
   row.style.cssText="position:fixed;left:calc(clamp(196px,24.5vw,340px) + 51px);top:3vh;display:flex;gap:4px;z-index:4";
-  anchor.after(row);
+  if(apostateFull){row.style.left="clamp(196px,24.5vw,340px)";document.body.append(row)}
+  else anchor.after(row);
   return {
     put(e:Extract<LightFx,{kind:"aid"}>,at:number){
       const key=e.id;
@@ -76,7 +77,7 @@ export function timers(anchor:HTMLElement){
       sprite(node,key);
       node.style.boxShadow="inset 0 -15px 7px -3px rgba(15,20,25,.88),0 2px 4px #231711";
       node.style.lineHeight="65px";
-      node.title=byId[keyOf(key)].name+" · "+(key==="cleric.sunrise"?"ATK/MATK +"+e.value+"% · "+e.bonus:"โล่คงเหลือ "+e.value+" HP");
+      node.title=byId[keyOf(key)].name+" · "+(key==="cleric.sunrise"?"ATK/MATK +"+e.value+"% · "+e.bonus:key==="cleric.pact"?"MATK +"+e.value+"% · "+e.bonus:"โล่คงเหลือ "+e.value+" HP"+(key==="cleric.delirium"?" · ดูดชีวิต +50%":""));
       if(!node.isConnected)row.append(node);
       active.set(key,{node,end:at+e.seconds*1000});
     },

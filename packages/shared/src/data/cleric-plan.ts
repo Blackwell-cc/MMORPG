@@ -1,4 +1,4 @@
-import { dawnEnabled, dawnFull, WINGS, dawnPower, dawnCell, type DawnKey } from "./cleric-ii.ts";
+import { dawnEnabled, dawnFull, WINGS, dawnPower, dawnCell, type DawnKey, apostateFull, apostateCell, apostatePower, type ApostateKey } from "./cleric-ii.ts";
 import { mageBonus } from "./mage-541.ts";
 import type { SkillDef } from "./growth.ts";
 // Shared Cleric I ranks, descriptions, gates and local playtest loadout.
@@ -12,11 +12,11 @@ export const paths = [
   { label: "อารักษ์", tone: "#8c4424", ids: ["rupture", "shield", "heart", "temple"] },
 ] as const;
 export const shared = ["faith", "mercy", "bell", "haste"] as const;
-export type Id = DawnKey | (typeof paths)[number]["ids"][number] | (typeof shared)[number];
+export type Id = ApostateKey | DawnKey | (typeof paths)[number]["ids"][number] | (typeof shared)[number];
 export type Plan = Record<Id, number>;
 const ids = [...paths.flatMap((p) => p.ids), ...shared];
 const elements = ["light", "water", "earth", "shared"] as const;
-export type Element = (typeof elements)[number];
+export type Element = (typeof elements)[number] | "dark";
 function skill(
   id: Id,
   name: string,
@@ -32,7 +32,7 @@ function skill(
     id,
     name,
     kind,
-    element: elements[Math.floor(index / 4)]!,
+    element: elements[Math.floor(index / 4)]! as Element,
     index,
     max: (index < 12 && index % 4 < 2) || id === "bell" || id === "haste" ? 10 : 5,
     cd,
@@ -211,6 +211,7 @@ export const empty = (): Plan => Object.fromEntries(ids.map((id) => [id, 0])) as
 export const budgetAt = (lv: number) =>
   GROWTH.skillPoints.classStart + GROWTH.skillPoints.start + (lv - 1) * GROWTH.skillPoints.perJobLevel;
 export const example: Plan = {
+  wail:0, grave:0, harvest:0, pact:0, guilt:0, devour:0, delirium:0, bloodmoon:0,
   wings: 0, river:0, chime:0, sunrise:0, reflection:0, nectar:0, refuge:0, cathedral:0,
   lance: 6,
   verdict: 5,
@@ -328,13 +329,14 @@ if (dawnEnabled) {
     needs:{skillId:SOLAR.id,rank:5},mpCost:WINGS.mp,inGame:true});
   firstSlot.unshift("wings");
 }
-if (dawnFull) {
-  const add = (id:DawnKey,name:string,kind:Kind,element:Element,mp:number,cd:number,target:string,
-    effect:string,value:(p:ReturnType<typeof dawnPower>)=>string,base:Id[],needs:[DawnKey,number][])=>{
-    const index=dawnCell(spellId(id)), max=id==="river"?10:5;
-    byId[id]={...skill(id,name,kind,cd,mp,target,effect,r=>value(dawnPower(r))),index,element,max};
+if (dawnFull || apostateFull) {
+  type Advanced=DawnKey|ApostateKey;
+  const add = (id:Advanced,name:string,kind:Kind,element:Element,mp:number,cd:number,target:string,
+    effect:string,value:(p:ReturnType<typeof dawnPower> & ReturnType<typeof apostatePower>)=>string,base:Id[],needs:[Advanced,number][])=>{
+    const index=apostateFull?8+apostateCell(spellId(id)):dawnCell(spellId(id)), max=["river","grave","wail"].includes(id)?10:5;
+    byId[id]={...skill(id,name,kind,cd,mp,target,effect,r=>value(apostateFull?{...dawnPower(r),...apostatePower(r)}:{...apostatePower(r),...dawnPower(r)})),index,element,max};
     const req=(key:Id,rank:number)=>({skillId:spellId(key),rank});
-    const rank=id==="cathedral"?1:5;
+    const rank=kind==="ultimate"?1:5;
     const def:SkillDef={id:spellId(id),codexId:id,name,kind:kind==="ultimate"?"active":kind==="passive"?"passive":kind==="buff"?"buff":"active",
       startRank:0,maxRank:max,mpCost:mp,inGame:true,needs:base.length===1?req(base[0]!,rank):null};
     if(base.length>1)def.needsAny={skillIds:base.map(spellId),rank};
@@ -344,6 +346,26 @@ if (dawnFull) {
     }
     book.set(def.id,def);
   };
+  if(apostateFull){
+    add("wail","วิญญาณคร่ำครวญ","active","dark",17,1.2,"6 เป้าหมาย","เดินยิงวิญญาณ เพิ่มตราบาป 1 ขั้น โดนตัวที่มีตราแล้วฟื้น HP หนึ่งครั้งต่อการร่าย",
+      p=>p.wail+"% MATK · ฟื้น "+p.mend+"% HP สูงสุด",["lance"],[]);
+    add("grave","สุสานพันธนาการ","active","earth",23,3,"7 เป้าหมาย","โซ่ศิลาดึงและตรึง เพิ่มตราบาป 1 ขั้น บอสรับดาเมจและตราแต่ไม่ถูกดึง",
+      p=>p.grave+"% MATK · ตรึง "+p.root/1000+" วิ",["rupture"],[]);
+    add("harvest","กระชากวิญญาณ","active","dark",32,5,"8 เป้าหมาย","ดึงวิญญาณเข้าตะเกียง ระเบิดตราของผู้ร่าย ฟื้นสูงสุด 8% HP ต่อการร่าย",
+      p=>p.harvest+"% + "+p.per+"% ต่อตรา · ครบ 3 ขั้น "+(p.harvest+3*p.per)+"%",["verdict"],[["wail",3],["grave",3]]);
+    add("pact","พันธสัญญาโลหิต","buff","dark",30,25,"ตนเอง","จ่าย 5% HP สูงสุดโดยไม่ถึงตาย เพิ่มพลังเวทและดูดชีวิต ตีปกติโดนทุก 2 ครั้งเพิ่มตรา",
+      p=>"MATK +"+p.pact+"% · ดูดชีวิต +"+p.drain+"% · "+p.seconds+" วิ",["seal"],[["wail",3]]);
+    add("guilt","บาปฝังลึก","passive","dark",0,0,"ตราเต็ม","ศัตรูที่มีตราบาป 3 ขั้นรับดาเมจเวทเพิ่ม ผลจากหลายคนไม่ซ้อนกัน",
+      p=>"รับดาเมจเวท +"+p.guilt+"%",["faith"],[["wail",3]]);
+    add("devour","ตะเกียงกลืนชีพ","passive","dark",0,2,"ตนเอง","มอนสเตอร์ที่มีตราตาย ฟื้น HP และ MP ตามค่าสูงสุด ทุก 2 วินาที",
+      p=>"ฟื้น HP "+p.hp+"% · MP "+p.mp+"%",["stream"],[["harvest",3]]);
+    add("delirium","ศรัทธาวิปลาส","passive","dark",0,35,"ตนเอง","เมื่อ HP ต่ำกว่า 35% ได้โล่และเพิ่มประสิทธิภาพดูดชีวิต 50% นาน 5 วิ",
+      p=>"โล่ "+p.shield+"% HP สูงสุด",["heart"],[["pact",3]]);
+    add("bloodmoon","พิธีกรรมจันทร์โลหิต","ultimate","dark",65,30,"12 เป้าหมาย","โจมตี 4 ระลอกใน 4 วิ เพิ่มตราทุกรอบ ระเบิด +50% ต่อตรา ฟื้นสูงสุด 10% HP",
+      p=>p.wave+"% × 4 + "+p.finale+"% · ครบ 3 ขั้น "+(4*p.wave+p.finale+150)+"%",["sun","temple"],[["harvest",5],["pact",3]]);
+    firstSlot.unshift("wail","grave","harvest","pact","bloodmoon");
+    supports.push("pact");
+  }else{
   add("river","ธาราสวรรค์","active","water",20,2,"5 เป้าหมาย","สายน้ำโจมตี 5 ตัว ฮีล 3 คนที่ HP ต่ำสุดรวมตน ศรัทธาเต็มฮีลเพิ่ม 50% ล้าง 1 สถานะ",
     p=>p.river+"% MATK · ฮีล "+p.riverHeal+"%",["stream"],[]);
   add("chime","ระฆังพิพากษา","active","light",32,5,"8 เป้าหมาย","ตี 3 ครั้ง ฮีลทีมทุกครั้ง ครั้งสุดท้ายระเบิดตรา +100% MATK ศรัทธาเต็มตี 4 ครั้ง",
@@ -360,6 +382,7 @@ if (dawnFull) {
     p=>p.wave+"% × 5 + "+p.finale+"% · ลด "+p.reduction+"%",["sun","tide"],[["chime",5],["sunrise",3]]);
   firstSlot.splice(1,0,"river","chime","sunrise","cathedral");
   supports.push("sunrise","cathedral");
+  }
 }
 export const keyOf = (id: string) => id.slice("cleric.".length) as Id;
 export const radius = { sun: 240, tide: 230, temple: 245, heart: 175, stream: 190, rupture: 200 };
@@ -379,6 +402,7 @@ export function cooldownMs(key: Id, rank: number) {
 }
 // Milliseconds to release, then follow-through. Haste affects preparation only.
 const cadence: Partial<Record<Id, readonly [number, number]>> = {
+  wail:[330,360],grave:[460,380],harvest:[580,440],pact:[930,330],bloodmoon:[1080,460],
   wings: [350, 410], river:[410,360], chime:[620,390], sunrise:[950,320], cathedral:[1100,480],
   lance: [320, 430],
   verdict: [620, 370],

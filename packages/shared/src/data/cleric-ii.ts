@@ -55,3 +55,20 @@ export function dawnPower(rank:number) {
     wave:step(90,140), finale:step(150,250), reduction:step(10,20),
   };
 }
+
+declare const __APOSTATE_FULL__: boolean;
+export const apostateFull = clericII?.id === 1 && (typeof __APOSTATE_FULL__ !== "undefined" ? __APOSTATE_FULL__ :
+  typeof process !== "undefined" && process.env.UPCLASS_APOSTATE_FULL === "1");
+export const apostateKeys=["wail","grave","harvest","pact","guilt","devour","delirium","bloodmoon"] as const;
+export type ApostateKey=typeof apostateKeys[number];
+export const apostateCell=(id:string)=>apostateKeys.findIndex(k=>"cleric."+k===id);
+export const clericCell=(id:string)=>apostateFull ? (apostateCell(id)<0?-1:8+apostateCell(id)) : dawnCell(id);
+export const apostatePower=(r:number)=>{
+  const step=(lo:number,hi:number,cap=5)=>Math.round(lo+(hi-lo)*(r-1)/(cap-1));
+  return {
+    wail:step(135,225,10), mend:step(10,20,10)/10, grave:step(160,270,10), root:step(10,18,10)*100,
+    harvest:step(180,280), per:step(50,100), pact:step(10,18), drain:step(20,40), seconds:step(12,16),
+    guilt:step(4,10), hp:step(10,25)/10, mp:step(5,15)/10, shield:step(12,20),
+    wave:step(80,130), finale:step(200,350)
+  };
+};
