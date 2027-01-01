@@ -1,5 +1,7 @@
 const fs=require("fs"),path=require("path"),{pathToFileURL}=require("url");
 const read=f=>fs.readFileSync(path.resolve(__dirname,f),"utf8").replace(/\r/g,"");
+const anchors=read("../../../skills/upclass-equipment-fit/scripts/anchors.mjs");
+const probes=read("../../../skills/upclass-equipment-fit/scripts/probes.mjs");
 const spec=JSON.parse(read("../drops.json")).gear;
 // The temporary Wind Rise socket aliases stay inside the Vite preview.
 const jobs=["warrior","mage","archer","assassin","cleric"];
@@ -22,8 +24,13 @@ function transform(src,id){
   c.save();c.clip(new Path2D(id==="wr-kite-hood"?"M-53 -33 Q-27 -111 54 -116 Q94 -102 84 -23 L46 13 L-28 9Z":"M-94 -43 L26 -119 L78 -106 L108 -83 L97 12 L-126 13Z"));fitted.front(c);c.restore();
  }, back(c: Context)`);
  if(id.endsWith("/archer-art.ts"))return s.replace("kit,194,498,1,1,false","kit,174,498,1,1,false");
- if(id.endsWith("/mage-art.ts"))return s.replace("233:wide?208:204,507,wide ? .94 : 1","233:214,507,.95");
- if(id.endsWith("/hollowwood-fit.ts"))return s.replaceAll(' && crown.id!=="wr-ram-helm"','');
+ if(id.endsWith("/codex/mage/mage.mjs"))return s.replace("const layers = img.outfit03;",`const layers = img.outfit03;
+   if(layers?.stormRod){
+     const a=r.right;
+     r={...r,right:{...a,elbow:{...a.elbow,x:a.elbow.x-8},hand:{...a.hand,x:a.hand.x-19}}};
+   }`);
+ if(id.endsWith("/mage-art.ts"))return s.replace("233:wide?208:204,507,wide ? .94 : 1","233:227,507,.95");
+ if(id.endsWith("/hollowwood-fit.ts"))return s.replace("windJacket(top,base)","windJacket(top,base,tone)").replaceAll(' && crown.id!=="wr-ram-helm"','');
  if(id.endsWith("/assassin/assassin.mjs"))return s.replace("else c.drawImage(blade,-85,-171,256,256);","else if(Object.values(window.stormHands).includes(blade))c.drawImage(blade,-83,-181,256,256);else c.drawImage(blade,-85,-171,256,256);");
  if(id.endsWith("/cleric/cleric.mjs"))return s
  .replace('if (k.cape === "sun") mantle2(c, r, cut2, true, gear?.windClericBack ? 4 : 0);', '$&\n  if(gear?.stormMantle)mantle2(c,r,cut2,false,5);')
@@ -58,12 +65,19 @@ function transform(src,id){
    c.restore();
  }
  `);
- if(id.endsWith("/outfit-layers.ts"))return 'import {stormCape} from "./windward-fit.ts";\n'+s.replace('if(i.kind)selected.add(i.kind);','if(i.kind)selected.add(i.kind);if(i.id==="wr-horn-bow")result.stormBow=true;if(i.id==="wr-bell-scepter")result.stormStaff=true;').replace("pineMage:worn",'stormMantle:worn.body?.id==="wr-jacket-cleric",stormCape:worn.body?.id==="wr-jacket-archer"?stormCape:undefined,pineMage:worn').replace('["#714017","#f8e6be","#c2905e"]','["#111436","#4e55a3","#292455"]').replace("let img=forestCache.get(cacheKey)","let img=window.stormHands[i.id]??forestCache.get(cacheKey)");
- if(id.endsWith("/meadow-hands.mjs"))return s.replace("c.lineTo(-depth+vibrate,-24)","c.lineTo(-Math.max(depth,-(img.nockX??-35))+vibrate,-24)");
- if(id.endsWith("/hollowwood-hands.ts"))return s
- .replace("53,203],angle:45,scale:.86","64,195],angle:45,scale:.74")
- .replace("91,158],jewel:[189,54],angle:-43,width:.92,length:1.22","64,180],jewel:[155,78],angle:-42,width:.69,length:1.06")
- .replace("91,166],jewel:[190,61],angle:-45,width:.92,length:1.20","85,162],jewel:[166,73],angle:-43,width:.80,length:1.07");
+ if(id.endsWith("/outfit-layers.ts"))return 'import {stormCape} from "./windward-fit.ts";\n'+s.replace('if(i.kind)selected.add(i.kind);','if(i.kind)selected.add(i.kind);if(i.id==="wr-horn-bow")result.stormBow=true;if(i.id==="wr-bell-scepter")result.stormStaff=true;if(i.id==="wr-fin-staff"||i.id==="wr-bell-scepter")result.stormRod=true;').replace("pineMage:worn",'stormMantle:worn.body?.id==="wr-jacket-cleric",stormCape:worn.body?.id==="wr-jacket-archer"?stormCape:undefined,pineMage:worn').replace('["#714017","#f8e6be","#c2905e"]','["#111436","#4e55a3","#292455"]').replace("let img=forestCache.get(cacheKey)","let img=window.stormHands[i.id]??forestCache.get(cacheKey)");
+ if(id.endsWith("/meadow-hands.mjs"))return s.replace("const vy=1-.12*flex","const vy=(img.stormLength??1)*(1-.12*flex)").replace("c.lineTo(-depth+vibrate,-24)","c.lineTo(-Math.max(depth,-(img.nockX??-35))+vibrate,-24)");
+ if(id.endsWith("/hollowwood-hands.ts"))return anchors+s
+ .replace('case "staff": {',`case "staff": {
+      if(fit===FOREST_HAND_FITS["wr-fin-staff"])return staffMount(image,{
+        angle:-38.65,origin:[80,177],scale:.69,split:10,top:-68,bottom:98,
+        colors:["#221b47","#6668b8","#302353","#151331"],jewel:[166,77]},at);
+      if(fit===FOREST_HAND_FITS["wr-bell-scepter"])return staffMount(image,{
+        angle:-38,origin:[79,177],scale:.69,split:10,top:-55,bottom:98,
+        colors:["#935e41","#fff1d6","#fff6e6","#b79294"],jewel:[162,77]},at);`)
+ .replace('"wr-compass-shield":{kind:"shield",size:183','"wr-compass-shield":{kind:"shield",size:166')
+ .replace("c.rotate((h.a+gripAngle+fit.angle)*rad);","c.rotate((h.a+gripAngle)*rad);if(fit===FOREST_HAND_FITS['wr-needle-sword'])c.scale(1.12,.84);c.rotate(fit.angle*rad);")
+ .replace("53,203],angle:45,scale:.86","59,198],angle:45,scale:.74");
  if(id.endsWith("/windward-fit.ts")){
    const sleeves=s.slice(s.indexOf("export function windClericBack"),s.indexOf("function tails("))
     .replace("stamp(c,p.image,jackets[role].pad);", 'if(near || role!=="warrior")stamp(c,gear,jackets[role].pad);else stamp(c,gear,[480,72,.85,"M450 51 L467 52 L510 66 L493 94 L460 86Z"]);')
@@ -82,7 +96,7 @@ function transform(src,id){
       }
       fill(c,"M5 -19 Q13 0 6 22 L13 24 Q22 0 12 -20Z","#ffa918","#4e2f1b",2);
 `);
-   return s.slice(0,s.indexOf("const mageFront:"))+read("layers.ts").replace("// @sleeves",cuff);
+   return probes+anchors+s.slice(0,s.indexOf("const mageFront:"))+read("layers.ts").replace("// @sleeves",cuff);
  }
 }
 (async()=>{
@@ -95,6 +109,7 @@ function transform(src,id){
   const p=await b.newPage();
   p.on("pageerror",e=>console.error(e.message));
   p.on("console",m=>{if(m.type()!=="warning")console.log(m.text().slice(0,160))});
+  await p.route("**/storm-probes.mjs",r=>r.fulfill({contentType:"application/javascript",body:probes}));
   await p.route("**/storm-test",r=>r.fulfill({contentType:"text/html",body:"<body></body>"}));
   await p.route("**/storm/gear.png",r=>r.fulfill({path:path.resolve(__dirname,"../drops-gear45.png")}));
   await p.addInitScript(()=>window.process={env:{}});

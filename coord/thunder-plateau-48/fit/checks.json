@@ -2,60 +2,138 @@
   "report": [
     {
       "actor": "warrior-M",
+      "neck": {
+        "samples": 16,
+        "min": 122,
+        "max": 219
+      },
       "frames": 39,
       "uniqueLooks": 39,
       "codes": 39
     },
     {
       "actor": "warrior-F",
+      "neck": {
+        "samples": 16,
+        "min": 121,
+        "max": 219
+      },
       "frames": 39,
       "uniqueLooks": 39,
       "codes": 39
     },
     {
       "actor": "mage-M",
+      "neck": {
+        "samples": 16,
+        "min": 317,
+        "max": 319
+      },
       "frames": 42,
       "uniqueLooks": 42,
       "codes": 42
     },
     {
       "actor": "mage-F",
+      "neck": {
+        "samples": 16,
+        "min": 317,
+        "max": 319
+      },
       "frames": 42,
       "uniqueLooks": 42,
       "codes": 42
     },
     {
       "actor": "archer-M",
+      "neck": {
+        "samples": 8,
+        "min": 361,
+        "max": 361
+      },
+      "covered": {
+        "samples": 8,
+        "maxHoles": 0,
+        "minUnder": 363
+      },
       "frames": 39,
       "uniqueLooks": 39,
       "codes": 39
     },
     {
       "actor": "archer-F",
+      "neck": {
+        "samples": 8,
+        "min": 359,
+        "max": 359
+      },
+      "covered": {
+        "samples": 8,
+        "maxHoles": 0,
+        "minUnder": 361
+      },
       "frames": 39,
       "uniqueLooks": 39,
       "codes": 39
     },
     {
       "actor": "assassin-M",
+      "neck": {
+        "samples": 8,
+        "min": 378,
+        "max": 378
+      },
+      "covered": {
+        "samples": 8,
+        "maxHoles": 0,
+        "minUnder": 378
+      },
+      "eyeChanges": {
+        "samples": 16,
+        "max": 0
+      },
       "frames": 39,
       "uniqueLooks": 39,
       "codes": 39
     },
     {
       "actor": "assassin-F",
+      "neck": {
+        "samples": 8,
+        "min": 378,
+        "max": 378
+      },
+      "covered": {
+        "samples": 8,
+        "maxHoles": 0,
+        "minUnder": 378
+      },
+      "eyeChanges": {
+        "samples": 16,
+        "max": 0
+      },
       "frames": 39,
       "uniqueLooks": 39,
       "codes": 39
     },
     {
       "actor": "cleric-M",
+      "neck": {
+        "samples": 16,
+        "min": 302,
+        "max": 302
+      },
       "frames": 42,
       "uniqueLooks": 42,
       "codes": 42
     },
     {
       "actor": "cleric-F",
+      "neck": {
+        "samples": 16,
+        "min": 301,
+        "max": 301
+      },
       "frames": 42,
       "uniqueLooks": 42,
       "codes": 42

@@ -1,17 +1,18 @@
+import {insetNeck} from "./outfit03.mjs";
 // Rig-local masks reference the approved 1254 x 1254 inventory atlas.
 const gear=window.stormGear;
 const hats:Record<string, [number,number,number,number,string,string]>={
  "wr-ram-helm":[143,214,.958,.898,"M32 5H250V250H32Z","M128 169 Q142 126 189 158 L204 170 Q215 142 230 147 L223 250 H143 L141 198Z"],
  "wr-oat-hat":[138,515,1.03,.94,"M5 264H274V498H5Z","M53 483 C149 489 202 363 258 402 L269 414 L276 505 H54Z"],
- "wr-kite-hood":[136,716,.96,.92,"M10 510H251V751H10Z","M115 674 C146 630 175 595 214 594 Q239 602 232 630 L240 676 Q207 680 183 728 Q164 687 115 674Z"],
- "wr-wind-mask":[146,986,.46,.49,"M5 756H251V992H5Z",""],
+ "wr-kite-hood":[136,727,.96,.90,"M10 510H251V751H10Z","M115 674 C146 630 175 595 214 594 Q239 602 232 630 L246 691 Q203 768 140 730 Q107 705 115 674Z"],
+ "wr-wind-mask":[146,986,.36,.375,"M5 756H251V992H5Z",""],
  "wr-choral-cap":[118,1245,.91,.83,"M8 1010H244V1244H8Z","M49 1207 Q109 1156 217 1166 L236 1233 H40Z"]
 };
 export function windHead(c:Ctx,p:Piece,back=false){
  const cut=hats[p.id];if(!cut)return;
  if(back&&p.id==="wr-wind-mask")return;
  c.save();
- if(p.id==="wr-wind-mask"){c.translate(-13,-47);c.rotate(-.08)}
+ if(p.id==="wr-wind-mask"){c.translate(-37,-70);c.rotate(-.24)}
  c.scale(cut[2],cut[3]);c.translate(-cut[0],-cut[1]);
  c.clip(path(cut[4] + (back?"":cut[5])),"evenodd");
  c.drawImage(gear,0,0);
@@ -30,7 +31,7 @@ const jackets:Record<string,{chest:Cut,pad:Cut,base:string}>={
 };
 type Role=keyof typeof jackets;
 // @sleeves
-export function windJacket(piece:Piece,base:Base){
+export function windJacket(piece:Piece,base:Base,tone:number){
  const role=piece.id.slice("wr-jacket-".length) as Role,cut=jackets[role];
  return {
    chest(c:Ctx,r:Rig){
@@ -49,7 +50,9 @@ export function windJacket(piece:Piece,base:Base){
     }
     stamp(c,gear,cut.chest);
     c.restore();
-
+    at(c,r.chest);
+    fittedNeck(c,r,markNeck(insetNeck),tone,{fabric:cut.base,trim:role==="assassin"?"#fd7257":"#ffcf66"});
+    c.restore();
    },
    arm(c:Ctx,r:Rig,side:"left"|"right"){sleeve(c,r,side,role,piece,base);}
  };
@@ -141,5 +144,5 @@ export function windBow(){
   fill(c,"M-31 118 Q4 103 -3 84 L-8 105Z","#f5ffda","");
   c.restore();
  }
- return {bow,nockX:-39};
+ return {bow,nockX:-39,stormLength:1.12};
 }

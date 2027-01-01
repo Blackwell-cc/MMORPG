@@ -40,15 +40,16 @@ module.exports=async({jobs,bindings,spec,quick})=>{
   await save("hand-"+i+"-"+k+".png",tile.toDataURL());
   stormHands[bindings[i][k]]=await asset(tile.toDataURL());
  }
+ const {visibleThroat,changedPixels}=await import("/storm-probes.mjs");
  const {paintCharacter}=await import("/src/ui/character-painter.ts");
  const {lookBits}=await import("/src/logic/warrior-look.ts");
  const labels=["Warrior","Mage","Archer","Assassin","Cleric"];
  const slots=["head","body","legs","right-hand","left-hand"];
  const pics=[];
- async function draw(i,f,ids=bindings[i]){
+ async function draw(i,f,ids=bindings[i],tone=0){
    const gear=Object.fromEntries(slots.map((s,k)=>[s,ids[k]]).filter(([,v])=>v));
    const canvas=mk(388,524);
-   await paintCharacter(canvas,{job:jobs[i],appearance:(f?"F":"M")+"01:3:0",gear});
+   await paintCharacter(canvas,{job:jobs[i],appearance:(f?"F":"M")+"01:3:"+tone,gear});
    return canvas;
  }
  for(let f=0;f<2;f++)for(let i=0;i<5;i++)pics.push(await draw(i,f));
@@ -66,9 +67,12 @@ module.exports=async({jobs,bindings,spec,quick})=>{
   await save(name+".jpg",out.toDataURL("image/jpeg",.96));
  }
  await sheet("party",pics);if(quick)return;
+ const tones=[];
+ for(let f=0;f<2;f++)for(let i=0;i<5;i++)tones.push(await draw(i,f,bindings[i],3));
+ await sheet("tone3",tones,237,348);
  const old=Array.from({length:5},(_,k)=>jobs.map(job=>"bp-"+job+"-"+k));
  const mix=(i,mask)=>bindings[i].map((a,k)=>mask&(1<<k)?a:old[k][i]);
- for(const [m,file] of [[27,"coat"],[29,"legs"],[30,"hat"]]){
+ for(const [m,file] of [[0,"pine"],[27,"coat"],[29,"legs"],[30,"hat"]]){
    const list=[];
    for(let f=0;f<2;f++)for(let i=0;i<5;i++)list.push(await draw(i,f,mix(i,m)));
    await sheet(file,list,237,348);
@@ -87,6 +91,36 @@ module.exports=async({jobs,bindings,spec,quick})=>{
    d.drawImage(ref,16,14,356,285,x+3,y+3,354,283);
    d.font="bold 16px Georgia";d.textAlign="center";d.fillStyle="#ffe4a0";
    d.fillText(labels[i],x+180,y+306);
+   // V99g, portrait at 388x524. These boxes belong to this framing only.
+   const throatBox=[[185,228],[196,251],[145,222],[153,211],[184,248]][i];
+   const neck=[],eyes=[],covered=[];
+   for(let m=0;m<32;m++){
+     if(m&2){
+       const ids=mix(i,m),box=[...throatBox,54,32];
+       const visible=await visibleThroat(()=>draw(i,f,ids),box);
+       // Pine's closed hood and scarf cover the throat intentionally. Check
+       // coverage on the worn frame and the skin underneath on removal.
+       if(["bp-assassin-0","bp-archer-0"].includes(ids[0])){
+         const bare=[null,...ids.slice(1)];
+         const exposed=await visibleThroat(()=>draw(i,f,bare),box);
+         const normal=await draw(i,f,ids);
+         const joint=normal.getContext("2d").getImageData(throatBox[0]+15,throatBox[1]+9,18,11).data;
+         const holes=joint.filter((v,k)=>k%4===3&&v<245).length;
+         if(visible>=exposed||holes||exposed<60)errors.push([actor,m,"closed neck",visible,holes,exposed]);
+         covered.push({holes,exposed});
+       }else{
+         neck.push(visible);
+         if(visible<60)errors.push([actor,m,"covered throat",visible]);
+       }
+     }
+     if(g==="assassin" && (m&1)){
+       const worn=mix(i,m);
+       const changed=changedPixels(await draw(i,f,[null,...worn.slice(1)]),await draw(i,f,worn),[185,155,77,35]);
+       eyes.push(changed);
+       if(changed)errors.push([actor,m,"temple mask over eyes",changed]);
+     }
+   }
+   console.log(actor,Math.min(...neck),Math.max(...neck),eyes.length);
    const frames={},codes=new Set(),hashes=new Set();
    async function capture(key,ids,im){
      const loadout=Object.fromEntries(slots.map((s,k)=>[s,ids[k]]).filter(([,v])=>v));
@@ -121,7 +155,7 @@ module.exports=async({jobs,bindings,spec,quick})=>{
      const other=bindings[i===1?4:1],ids=bindings[i].map((id,k)=>m&(1<<k)?other[k]:id);
      const sw=await capture("magic"+m,ids);if(m===24)swaps[2*f+(i===4?1:0)]=sw;
    }
-   report.push({actor,frames:Object.keys(frames).length,uniqueLooks:hashes.size,codes:codes.size});
+   report.push({actor,neck:{samples:neck.length,min:Math.min(...neck),max:Math.max(...neck)},covered:covered.length?{samples:covered.length,maxHoles:Math.max(...covered.map(c=>c.holes)),minUnder:Math.min(...covered.map(c=>c.exposed))}:undefined,eyeChanges:eyes.length?{samples:eyes.length,max:Math.max(...eyes)}:undefined,frames:Object.keys(frames).length,uniqueLooks:hashes.size,codes:codes.size});
    console.log(actor,codes.size,hashes.size);
  }
  await save("detail.jpg",detail.toDataURL("image/jpeg",.97));
