@@ -1,6 +1,6 @@
 # G5.207 · Gale Dancer ขั้น 7 ในตัวเกม
 
-1 ม.ค. 2027 · Codex · `codex/gale-dancer-07` จาก main e1fef2e3b · เจ้าของรับ [สนามขั้น 6](gale-dancer-field-06.md) แล้ว รอหัวหน้าตรวจรวมโค้ดเกม
+1 ม.ค. 2027 · Codex · `codex/gale-dancer-07` จาก main e1fef2e3b · [โค้ดเกม e9ab2a44e](https://github.com/Blackwell-cc/MMORPG/commit/e9ab2a44e) · เจ้าของรับ [สนามขั้น 6](gale-dancer-field-06.md) แล้ว รอหัวหน้าตรวจรวมโค้ดเกม
 
 ![จังหวะปิดคอมโบในทุ่งใบอ่อน](../previews/gale-dancer-07/cross.png)
 
