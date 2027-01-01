@@ -115,6 +115,8 @@ export interface PartyMemberView {
   /** แมพล่าสุดที่เห็น ว่าง = ไม่รู้ */
   mapId: string;
   online: boolean;
+  /** (G11.115) ออฟไลน์นานกว่า PARTY.offlineYieldMs: กรอบบนจอไม่แสดง และที่นั่งนี้คนใหม่รับได้ · ไม่ใช่ = ไม่ส่ง */
+  longOffline?: true;
   /** ล้มอยู่ (HP 0) */
   down: boolean;
   /**

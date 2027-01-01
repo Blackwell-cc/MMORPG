@@ -533,12 +533,171 @@ test("G11.63 เปิดสองตัวพร้อมกัน: ตัว�
   s.field.join("u/main", "Knight");
   s.service.pump();
   assert.equal(s.service.partyIdOf("u/main"), party);
-  // ตัวแรกออกไปจริงนานกว่าเวลาย้ายหัวหน้า ตัวที่ยังเล่นอยู่ของบัญชีเดียวกันรับต่อ
+  // ตัวแรกออกไปจริงนานกว่า 60 วินาที ตัวที่ยังเล่นอยู่ของบัญชีเดียวกันรับต่อ
   s.field.leave("u/main");
-  for (let ms = 0; ms <= PARTY.leaderHandoffMs; ms += 5_000) {
+  for (let ms = 0; ms <= PARTY.twinSeatMs; ms += 5_000) {
     s.clock.t += 5_000;
     s.service.pump();
   }
   assert.equal(s.service.partyIdOf("u/extra"), party);
   assert.equal(s.service.partyIdOf("v/main"), undefined);
+});
+
+// ---------- (G11.115) ปาร์ตี้เป็นของบัญชี ----------
+
+const HOUR = 60 * 60_000;
+
+/** เวลาผ่านไปทีละรอบเหมือนเซิร์ฟเวอร์จริง (ก้าวไม่เกินเวลาย้ายแมพ) */
+function pass(s: ReturnType<typeof setup>, ms: number) {
+  for (let left = ms; left > 0; left -= 5_000) {
+    s.clock.t += Math.min(left, 5_000);
+    s.service.pump();
+  }
+}
+
+const members = (s: ReturnType<typeof setup>, id: string) => s.service.viewOf(id)?.members.map((m) => m.playerId);
+
+for (const [label, away] of [["20 นาที", 20 * 60_000], ["ข้ามคืน 12 ชั่วโมง", 12 * HOUR]] as const) {
+  test(`G11.115 ออกไป ${label} แล้วกลับมาด้วยอีกตัว: นั่งที่เดิมทันที · คู่เล่นก็สลับตัวได้`, () => {
+    const s = setup();
+    s.town.join("u/main", "Knight");
+    s.town.join("v/main", "Bow");
+    const party = pair(s, s.town, "u/main", "v/main");
+    s.town.leave("u/main");
+    s.town.leave("v/main");
+    s.clock.t += away;
+    s.service.pump();
+    s.town.join("u/extra", "Rogue");
+    s.service.pump();
+    assert.deepEqual([s.service.partyIdOf("u/extra"), members(s, "u/extra")], [party, ["u/extra", "v/main"]]);
+    assert.equal(s.service.viewOf("u/extra")!.leaderId, "u/extra");
+    s.field.join("v/extra", "Mage");
+    s.service.pump();
+    assert.deepEqual(s.town.last<PartySnapshot>("u/extra", S2C.party)!.party!.members.map((m) => [m.name, m.online]), [["Rogue", true], ["Mage", true]]);
+    // 24 ชั่วโมงเต็มไม่กลับ = ออกจากปาร์ตี้
+    s.field.leave("v/extra");
+    s.clock.t += PARTY.offlineKeepMs;
+    s.service.pump();
+    assert.deepEqual(members(s, "u/extra"), ["u/extra", "v/extra"]);
+    s.clock.t += 1;
+    s.service.pump();
+    assert.deepEqual(members(s, "u/extra"), ["u/extra"]);
+  });
+}
+
+test("G11.115 ตัวใหม่ค้างอยู่ในปาร์ตี้คนเดียว 12 ชั่วโมง: ปิดปาร์ตี้นั้นแล้วกลับไปนั่งกับเพื่อน", () => {
+  const s = setup();
+  for (const [id, name] of [["u/main", "Knight"], ["b", "Bow"], ["c", "Cleric"]] as const) s.town.join(id, name);
+  const party = pair(s, s.town, "u/main", "b");
+  s.town.leave("u/main");
+  // ปาร์ตี้คนเดียวของตัวที่สอง ตั้งไว้ก่อนเพื่อนกลับมา (ตัวอย่างจริงบนเซฟที่เล่นอยู่)
+  const alone = new PartyService({ now: () => s.clock.t, autoPump: false, newId: () => "solo", accountOf: (id) => id.split("/")[0]! });
+  alone.addRoom(s.town);
+  s.town.join("u/extra", "Rogue");
+  const solo = { id: "solo", leaderId: "u/extra", rules: { exp: "equal", loot: "personal", version: 1 } as const, createdAt: 1, members: [{ playerId: "u/extra", joinedAt: 1, name: "Rogue", level: 3, jobLevel: 1, mapId: "town-01" }] };
+  const real = { id: party, leaderId: "b", rules: solo.rules, createdAt: 1, members: ["u/main", "b"].map((playerId, i) => ({ ...solo.members[0]!, playerId, joinedAt: i, awaySince: s.clock.t - 12 * HOUR })) };
+  alone.useStore({ load: () => [solo, real], save: () => {} });
+  alone.pump();
+  assert.equal(alone.partyIdOf("u/extra"), "solo", "just opened: the other character may still come back");
+  alone.handle("ask", s.town, s.town.sid("c"), { requestId: "wait", targetId: "u/extra" });
+  for (let ms = 0; ms < PARTY.restoredSwitchMs; ms += 250) {
+    s.clock.t += 250;
+    alone.pump();
+  }
+  assert.equal(alone.partyIdOf("u/extra"), party);
+  assert.deepEqual(alone.viewOf("b")!.members.map((m) => m.playerId), ["u/extra", "b"]);
+  assert.equal(s.town.last<PartySnapshot>("u/extra", S2C.party)!.party!.partyId, party);
+  assert.deepEqual(alone.invitesFor("u/extra"), [], "the request to the closed party is gone");
+});
+
+test("G11.115 อยู่ปาร์ตี้ที่มีเพื่อนอยู่แล้ว ไม่ถูกย้าย · ปาร์ตี้คนเดียวของตัวเดิมไม่ดึงปาร์ตี้คนเดียวของตัวใหม่", () => {
+  const s = setup();
+  for (const [id, name] of [["u/main", "Knight"], ["u/extra", "Rogue"], ["b", "Bow"], ["c", "Cleric"]] as const) s.town.join(id, name);
+  const first = pair(s, s.town, "u/main", "b");
+  const second = pair(s, s.town, "u/extra", "c");
+  s.town.leave("u/main");
+  pass(s, 5 * 60_000);
+  assert.deepEqual([s.service.partyIdOf("u/extra"), s.service.partyIdOf("u/main")], [second, first]);
+  assert.equal(s.ask(s.town, "b", "leave").ok, true);
+  assert.equal(s.ask(s.town, "c", "leave").ok, true);
+  pass(s, 4 * 60_000);
+  assert.deepEqual([s.service.partyIdOf("u/extra"), s.service.partyIdOf("u/main")], [second, first]);
+});
+
+test("G11.115 หัวหน้าเลือกตัวละครใหม่ไม่เกิน 3 นาที: ยังเป็นหัวหน้า · เกินแล้วเพื่อนที่อยู่รับแทน", () => {
+  for (const [away, leader] of [[170_000, "u/extra"], [PARTY.leaderHandoffMs + 5_000, "b"]] as const) {
+    const s = setup();
+    s.town.join("u/main", "Knight");
+    s.town.join("b", "Bow");
+    pair(s, s.town, "u/main", "b");
+    s.town.leave("u/main");
+    pass(s, away);
+    s.town.join("u/extra", "Rogue");
+    s.service.pump();
+    assert.deepEqual([members(s, "b"), s.service.viewOf("b")!.leaderId], [["u/extra", "b"], leader]);
+  }
+});
+
+/** ปาร์ตี้ 5 คน: a หัวหน้า · d ออกก่อน แล้ว c · เหลือ a b e ในเกม */
+function fullParty() {
+  const s = setup();
+  for (const id of ["a", "b", "c", "d", "e", "f", "g", "h"]) s.town.join(id, id.toUpperCase());
+  for (const id of ["b", "c", "d", "e"]) pair(s, s.town, "a", id);
+  s.town.leave("d");
+  pass(s, 60_000);
+  s.town.leave("c");
+  return s;
+}
+
+test("G11.115 ปาร์ตี้เต็มแต่มีคนออฟไลน์เกิน 10 นาที: คนใหม่นั่งแทนคนที่ออฟไลน์นานสุด · คนที่อยู่ไม่เสียที่", () => {
+  const s = fullParty();
+  pass(s, PARTY.offlineYieldMs - 60_000);
+  assert.equal(s.ask(s.town, "f", "ask", { targetId: "b" }).reason, "full", "d has been away exactly 10 minutes");
+  assert.deepEqual(s.service.sizeOf("a"), { size: 5, max: 5 });
+  pass(s, 250);
+  assert.deepEqual(s.service.sizeOf("a"), { size: 4, max: 5 });
+  assert.deepEqual(s.town.last<PartySnapshot>("a", S2C.party)!.party!.members.map((m) => [m.playerId, m.online, m.longOffline]), [
+    ["a", true, undefined],
+    ["b", true, undefined],
+    ["c", false, undefined],
+    ["d", false, true],
+    ["e", true, undefined],
+  ]);
+  // ขอเข้าร่วม แล้วหัวหน้ารับ
+  assert.equal(s.ask(s.town, "f", "ask", { targetId: "b" }).ok, true);
+  assert.equal(s.ask(s.town, "a", "answer", { inviteId: s.service.invitesFor("a")[0]!.inviteId, accept: true }).ok, true);
+  assert.deepEqual(members(s, "a"), ["a", "b", "c", "e", "f"]);
+  assert.equal(s.service.partyIdOf("d"), undefined);
+  assert.deepEqual(s.town.all<PartyEvent>("b", S2C.partyEvent).slice(-2), [{ kind: "removed-offline", name: "D" }, { kind: "joined", name: "F" }]);
+  // c ยังไม่ถึง 10 นาทีตอนนี้ แล้วครบ: หัวหน้าชวน g ได้ แต่ชวน h เพิ่มไม่ได้
+  assert.equal(s.ask(s.town, "a", "invite", { targetId: "g" }).reason, "full");
+  pass(s, 60_000);
+  assert.equal(s.ask(s.town, "a", "invite", { targetId: "g" }).ok, true);
+  assert.equal(s.ask(s.town, "a", "invite", { targetId: "h" }).reason, "full");
+  assert.deepEqual(members(s, "a"), ["a", "b", "c", "e", "f"], "the seat is given only when g says yes");
+  // c กลับมาก่อน g ตอบ: ไม่มีที่แล้ว
+  s.town.join("c", "C");
+  s.service.pump();
+  const invite = s.service.invitesFor("g")[0]!;
+  assert.equal(s.ask(s.town, "g", "answer", { inviteId: invite.inviteId, accept: true }).reason, "full");
+  assert.deepEqual(members(s, "a"), ["a", "b", "c", "e", "f"]);
+});
+
+test("G11.115 คนที่เสียที่นั่งกลับมาทีหลัง: ไม่มีปาร์ตี้ และขอเข้าใหม่ได้ตามปกติ", () => {
+  const s = fullParty();
+  pass(s, PARTY.offlineYieldMs + 250);
+  assert.equal(s.ask(s.town, "a", "invite", { targetId: "f" }).ok, true);
+  assert.equal(s.ask(s.town, "f", "answer", { inviteId: s.service.invitesFor("f")[0]!.inviteId, accept: true }).ok, true);
+  s.town.join("d", "D");
+  s.service.pump();
+  assert.deepEqual(s.town.last<PartySnapshot>("d", S2C.party), { party: null });
+  assert.equal(s.ask(s.town, "d", "ask", { targetId: "a" }).ok, true, "c has been away for more than 10 minutes too");
+});
+
+test("G11.115 ส่วนแบ่งนับเฉพาะคนที่ห้องยืนยันว่าอยู่จริง: สมาชิกออฟไลน์ไม่กิน EXP และของดรอป", () => {
+  const s = fullParty();
+  pass(s, 30_000);
+  const here = new Set([...s.town.seats()].filter((seat) => !seat.disconnected).map((seat) => seat.playerId));
+  const killers = s.service.killPartyOf((id) => here.has(id))("a")!;
+  assert.deepEqual([...killers.eligible].sort(), ["a", "b", "e"]);
 });
