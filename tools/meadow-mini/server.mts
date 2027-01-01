@@ -1,11 +1,13 @@
-// Local Meadow playtest. The map, collision, skills, XP and drops use FieldRoom.
+// Local mini-boss playtests. The map, collision, skills, XP and drops use FieldRoom.
 import "./local.mts";
 import {randomUUID} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {createServer as vite} from "vite";
 import { ROOM_FIELD } from "@upclass/shared";
-import { MEADOW_01 } from "@upclass/shared/data/maps.ts";
+import { ROOM_HOLLOWWOOD } from "@upclass/shared/data/world.ts";
+import { WASP_ID,WASP_TRIAL,WASP_COMBAT,WASP_HOME } from "@upclass/shared/data/glasswing.ts";
+import { HOLLOWWOOD_01, MEADOW_01 } from "@upclass/shared/data/maps.ts";
 import { DEW_ID, DEW_HOME, DEW_COMBAT } from "@upclass/shared/data/dewdrop.ts";
 import {ITEM} from "@upclass/shared/data/items.ts";
 import {novicePlanCost,novicePointsEarned} from "@upclass/shared/rules/novice.ts";
@@ -16,10 +18,12 @@ import {setNoviceMode} from "../../packages/server/src/growth/novice-mode.ts";
 import {configureFieldRoom} from "../../packages/server/src/rooms/config.ts";
 import {applyServerSwitches,serverSwitchesFromEnv} from "../../packages/server/src/server-switches.ts";
 import {OakCalendar} from "../../packages/server/src/rooms/oakheart.ts";
-const host="127.0.0.1",port=2701,web=5401,level=DEW_COMBAT.level;
+const layout=WASP_TRIAL?HOLLOWWOOD_01:MEADOW_01;
+const bossId=WASP_TRIAL?WASP_ID:DEW_ID;
+const host="127.0.0.1",port=WASP_TRIAL?2702:2701,web=port+2700,level=WASP_TRIAL?WASP_COMBAT.level:DEW_COMBAT.level;
 const addr="http://"+host+":"+web;
 const base=fileURLToPath(new URL("../../packages/client",import.meta.url));
-const origin=MEADOW_01.links!.find(v=>v.id==="town-gate")!.arrive!;
+const origin=layout.links!.find(v=>v.id===(WASP_TRIAL?"meadow-hollow":"town-gate"))!.arrive!;
 let field:any;
 const {mainQuest,tutorial,...saveWorld}=createDurableServices(":memory:",{sqlite:{checkpointWorker:false}});
 const save=saveWorld.save,growth=saveWorld.growth;
@@ -29,14 +33,14 @@ save.loadOrCreatePlayer=async(key,name)=>{
   const p=await create(key,name),playerId=p.playerId;
   if(!setup.has(playerId))setup.set(playerId,(async()=>{
     const job="warrior";
-    await saveWorld.world.setLastMap(playerId,MEADOW_01.id);
+    await saveWorld.world.setLastMap(playerId,layout.id);
     await save.applyKillReward({rewardId:randomUUID(),playerId,expGained:0,newLevel:level,newExp:0});
     const promoted=await growth.changeFirstClass!({playerId,jobId:job,level,requestId:randomUUID()});
     if(!promoted.ok)throw Error("Practice class: "+promoted.reason);
     await save.applyKillReward({rewardId:randomUUID(),playerId,expGained:0,newLevel:level,newExp:0,jobExpGained:0,newJobLevel:level,newJobExp:0});
     // Complete the normal one-time skill-tree migration before assigning the practice build.
     await loadEntryGrowth(playerId,level,"DewPractice");
-    const statsAdded={str:18,vit:5,dex:0,int:0,agi:0,luk:0};
+    const statsAdded={str:WASP_TRIAL?23:18,vit:WASP_TRIAL?9:5,dex:0,int:0,agi:0,luk:0};
     while(novicePlanCost(statsAdded)>novicePointsEarned(level))statsAdded.str--;
     await growth.commitStats({playerId,requestId:randomUUID(),decide:()=>({ok:true,statsAdded,added:statsAdded,spent:novicePlanCost(statsAdded)})});
     if(job==="warrior"){
@@ -63,9 +67,11 @@ setNoviceMode(true);
 
 configureFieldRoom({playerSpawn:origin,playerSpawnJitter:0,monsterBreak:true,arrivalGuardMs:0});
 const game=createServer(saveWorld,{wrapRoom(Base,roomName){
-  if(roomName!==ROOM_FIELD)return Base;
+  if(roomName!==(WASP_TRIAL?ROOM_HOLLOWWOOD:ROOM_FIELD))return Base;
   return class extends Base{
     fieldConfig(){
+      if(WASP_TRIAL)return {...super.fieldConfig(),playerSpawn:origin,playerSpawnJitter:0,
+        hollowMiniCalendar:new OakCalendar(undefined,false,false,false,false,true)};
       return {...super.fieldConfig(),meadowMiniCalendar:new OakCalendar(undefined,false,false,false,true)};
     }
     async onCreate(options:any){
@@ -75,9 +81,9 @@ const game=createServer(saveWorld,{wrapRoom(Base,roomName){
   } as typeof Base;
 }});
 function status(){
-  const b=field?.monster(DEW_ID),p=field?.state.players.values().next().value;
+  const b=field?.monster(bossId),p=field?.state.players.values().next().value;
   const boss=b?.state;
-  return {home:DEW_HOME,player:p&&{hp:p.hp,x:p.x,y:p.y,level:p.level},
+  return {map:field?.state.mapId,trial:bossId,home:WASP_TRIAL?WASP_HOME:DEW_HOME,player:p&&{hp:p.hp,x:p.x,y:p.y,level:p.level},
     boss:boss&&{hp:boss.hp,shield:boss.shield,x:boss.x,y:boss.y,mode:boss.mode,move:b.attack?.move.moveId},
     engaged:b?.damageBy.size??0,next:field?.mini?.data.next};
 }
@@ -91,7 +97,7 @@ const app=await vite({root:base,cacheDir:base+"/../../node_modules/.vite-dew-pri
         if(req.headers.host!==host+":"+web){res.writeHead(403).end();return}
         const url=new URL(req.url!,addr);
         if(url.pathname==="/"&&!url.searchParams.has("play")){
-          res.writeHead(302,{Location:"/?play=1&name=ผู้กล้า&port=".replace("ผู้กล้า",encodeURIComponent("ผู้กล้า"))+port+"&slot=dew"+randomUUID().slice(0,8)}).end();return;
+          res.writeHead(302,{Location:"/?play=1&name=ผู้กล้า&port=".replace("ผู้กล้า",encodeURIComponent("ผู้กล้า"))+port+(WASP_TRIAL?"&map=hollowwood-01&slot=wasp":"&slot=dew")+randomUUID().slice(0,8)}).end();return;
         }
         if(url.pathname==="/dew-state"){res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify(status()));return}
         if(url.pathname==="/dew-reset"&&req.method==="POST"&&req.headers.origin===addr&&req.headers["x-practice"]==="dew"){
@@ -104,4 +110,4 @@ const app=await vite({root:base,cacheDir:base+"/../../node_modules/.vite-dew-pri
     }}]});
 await game.listen(port,host);
 await app.listen();
-console.log(DEW_ID,"C",addr);
+console.log(bossId,addr);

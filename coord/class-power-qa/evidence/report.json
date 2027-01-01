@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "elapsedSeconds": 94.11,
+  "trace": [
+    {
+      "label": "accepted",
+      "t": 135
+    },
+    {
+      "label": "learn-confirmed",
+      "t": 377
+    },
+    {
+      "label": "dummy-confirmed",
+      "t": 2103
+    },
+    {
+      "label": "goblin 0",
+      "t": 3122
+    },
+    {
+      "label": "goblin 1",
+      "t": 42058
+    },
+    {
+      "label": "goblin 2",
+      "t": 45125
+    },
+    {
+      "label": "goblin 4",
+      "t": 46162
+    },
+    {
+      "label": "goblin 6",
+      "t": 47208
+    },
+    {
+      "label": "goblin 8",
+      "t": 48274
+    },
+    {
+      "label": "goblin 9",
+      "t": 65680
+    },
+    {
+      "label": "ten-kills",
+      "t": 68724
+    },
+    {
+      "label": "submitted",
+      "t": 93779
+    }
+  ],
+  "shots": [
+    "01-offer",
+    "02-dummy-confirmed",
+    "03-ready",
+    "04-completed"
+  ],
+  "errors": []
+}
