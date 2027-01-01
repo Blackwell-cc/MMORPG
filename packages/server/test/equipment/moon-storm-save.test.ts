@@ -13,8 +13,10 @@ import { RING_GEAR,RING_ROLES,RING_SETS } from "@upclass/shared/data/moon-storm-
 const roles = ["warrior", "mage", "archer", "assassin", "cleric"] as const;
 
 // Isolated SQLite proof for each released outfit. No live characters or accounts.
-for(const setId of ["eclipse","stormseal"] as const)
+for(const setId of ["eclipse","stormseal","coilguard"] as const)
 for(const role of roles){
+ if(setId==="coilguard"&&role!=="warrior"&&role!=="cleric")continue;
+ const level=setId==="coilguard"?40:45;
  if(setId==="stormseal"&&role!=="archer"&&role!=="assassin")continue;
  test(setId+" • "+role+" keeps both hands and rolled stats on rejoin",async()=>{
   const dir=mkdtempSync(join(tmpdir(),"ring-gear-"));
@@ -22,7 +24,7 @@ for(const role of roles){
   let s=open();
   try {
     const {playerId}=await s.save.loadOrCreatePlayer(randomUUID(),"Fit");
-    const pieces=RING_GEAR.filter(item=>item.id.includes(`-${setId}-${role}-`));
+    const pieces=RING_GEAR.filter(item=>item.id.includes(setId==="coilguard"?`iq-${role}-`:`-${setId}-${role}-`));
     assert.equal(pieces.length,5);
     for(const item of pieces){
       const quality=rollForestQuality(item.id,randomUUID(),()=>.95)!;
@@ -32,10 +34,10 @@ for(const role of roles){
       assert.ok(got.ok&&got.stack);
       const stackId=got.stack.stackId;
       const equip=(level:number,equipRole:typeof roles[number])=>s.equipment.answer({requestId:randomUUID(),playerId,kind:"equip",level,role:equipRole,stackId,dead:false});
-      assert.equal((await equip(44,role)).ok,false);
+      assert.equal((await equip(level-1,role)).ok,false);
       const denied=roles.find(r=>!RING_ROLES[item.id]!.includes(r))!;
-      assert.equal((await equip(45,denied)).ok,false);
-      assert.ok((await equip(45,role)).ok,item.id);
+      assert.equal((await equip(level,denied)).ok,false);
+      assert.ok((await equip(level,role)).ok,item.id);
     }
     await s.save.close();s=open();
     const worn=await s.equipment.getEquipped(playerId);
@@ -45,7 +47,7 @@ for(const role of roles){
     assert.equal(set.active,setId);
     assert.equal(set.counts[setId],4);
     assert.deepEqual(set.bonus,Object.assign({},...RING_SETS[setId].tiers.map(t=>t.bonus)));
-    for(const {slot} of worn) assert.ok((await s.equipment.answer({requestId:randomUUID(),playerId,kind:"unequip",slot,level:45,role,dead:false})).ok);
+    for(const {slot} of worn) assert.ok((await s.equipment.answer({requestId:randomUUID(),playerId,kind:"unequip",slot,level,role,dead:false})).ok);
     assert.equal((await s.equipment.getEquipped(playerId)).length,0);
     assert.equal((await s.save.getInventory(playerId)).length,5);
   } finally { await s.save.close();rmSync(dir,{recursive:true,force:true}); }

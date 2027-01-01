@@ -1,0 +1,301 @@
+{
+  "bindings": [
+    {
+      "name": "หมวกเกราะเพลิงขด",
+      "role": "Warrior",
+      "slot": "head",
+      "itemTypeId": "draft-iq-16",
+      "alias": "tp-stormseal-warrior-0"
+    },
+    {
+      "name": "เกราะเตาเกลียว",
+      "role": "Warrior",
+      "slot": "body",
+      "itemTypeId": "draft-iq-17",
+      "alias": "tp-stormseal-warrior-1"
+    },
+    {
+      "name": "สนับขาข้อหมุน",
+      "role": "Warrior",
+      "slot": "legs",
+      "itemTypeId": "draft-iq-18",
+      "alias": "tp-stormseal-warrior-2"
+    },
+    {
+      "name": "ดาบผ่าแกนเพลิง",
+      "role": "Warrior",
+      "slot": "right-hand",
+      "itemTypeId": "draft-iq-19",
+      "alias": "tp-stormseal-warrior-3"
+    },
+    {
+      "name": "โล่ก้นหอยเหล็ก",
+      "role": "Warrior",
+      "slot": "left-hand",
+      "itemTypeId": "draft-iq-20",
+      "alias": "tp-stormseal-warrior-4"
+    },
+    {
+      "name": "หมวกพิธีวงมรกต",
+      "role": "Cleric",
+      "slot": "head",
+      "itemTypeId": "draft-iq-21",
+      "alias": "tp-stormseal-cleric-0"
+    },
+    {
+      "name": "เสื้อคลุมตราเตา",
+      "role": "Cleric",
+      "slot": "body",
+      "itemTypeId": "draft-iq-22",
+      "alias": "tp-stormseal-cleric-1"
+    },
+    {
+      "name": "กางเกงชายผ้าทอง",
+      "role": "Cleric",
+      "slot": "legs",
+      "itemTypeId": "draft-iq-23",
+      "alias": "tp-stormseal-cleric-2"
+    },
+    {
+      "name": "คทาวงโคจรมรกต",
+      "role": "Cleric / Mage",
+      "slot": "right-hand",
+      "itemTypeId": "draft-iq-24",
+      "alias": "tp-stormseal-cleric-3"
+    },
+    {
+      "name": "ตำราผนึกเกลียว",
+      "role": "Cleric / Mage",
+      "slot": "left-hand",
+      "itemTypeId": "draft-iq-25",
+      "alias": "tp-stormseal-cleric-4"
+    }
+  ],
+  "probes": [
+    {
+      "actor": "Warrior   /   ชาย",
+      "chin": 215,
+      "eyes": 0,
+      "bare": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ]
+    },
+    {
+      "actor": "Warrior   /   หญิง",
+      "chin": 214,
+      "eyes": 0,
+      "bare": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ]
+    },
+    {
+      "actor": "Cleric   /   ชาย",
+      "chin": 171,
+      "eyes": 0,
+      "bare": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    },
+    {
+      "actor": "Cleric   /   หญิง",
+      "chin": 171,
+      "eyes": 0,
+      "bare": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          0.9492753744125366,
+          245.68765330314636
+        ],
+        [
+          "front",
+          0.9492753744125366,
+          245.68765330314636
+        ]
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "job": "warrior",
+      "style": "M01:3:0",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "warrior",
+      "style": "M07:2:2",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "warrior",
+      "style": "F01:3:0",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "warrior",
+      "style": "F03:1:1",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "cleric",
+      "style": "M01:3:0",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "cleric",
+      "style": "M03:2:2",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "cleric",
+      "style": "F01:3:0",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "cleric",
+      "style": "F04:1:1",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "mage",
+      "style": "M01:3:0",
+      "count": 4,
+      "codes": 4,
+      "unique": 4
+    },
+    {
+      "job": "mage",
+      "style": "M03:2:2",
+      "count": 4,
+      "codes": 4,
+      "unique": 4
+    },
+    {
+      "job": "mage",
+      "style": "F01:3:0",
+      "count": 4,
+      "codes": 4,
+      "unique": 4
+    },
+    {
+      "job": "mage",
+      "style": "F04:1:1",
+      "count": 4,
+      "codes": 4,
+      "unique": 4
+    }
+  ],
+  "staff": [
+    [
+      1492,
+      455,
+      255
+    ],
+    [
+      1462,
+      430,
+      0
+    ],
+    [
+      1515,
+      490,
+      0
+    ],
+    [
+      1511,
+      429,
+      0
+    ]
+  ],
+  "errors": []
+}

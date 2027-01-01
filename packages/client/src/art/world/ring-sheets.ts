@@ -12,6 +12,7 @@ export function sheet(file:string){
   return img;
 }
 export function ringFiles(id:string){
+  if(id.startsWith("iq-"))return [/-[012]$/.test(id)?"iq-gear":id];
   if(id.startsWith("mm-eclipse-")){
     if(id.endsWith("-0"))return [id==="mm-eclipse-warrior-0" || id==="mm-eclipse-mage-0"?"hats-v2":"mm-party"];
     if(id.endsWith("-1")||id.endsWith("-2"))return ["mm-party","mm-gear"];

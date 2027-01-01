@@ -18,7 +18,7 @@ export interface CharacterHead {
 // be worn by several actors with different headgear at the same time.
 export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string; headBack?: (c: Context) => void }, training: Hat = "steel") {
   const id = outfit?.headId;
-  const cover = id === TRAINING_CAP ? training :
+  const cover = id==="iq-warrior-0"?"hat.iq":id === TRAINING_CAP ? training :
     id==="pr-warrior-0" || id==="bp-warrior-0" || id==="mm-eclipse-warrior-0" || id==="tp-stormseal-warrior-0" || id==="wr-ram-helm" || id==="pb-sunbell-helm" || id==="cv-warden-helm" || id==="cv-explorer-helm" ? "hat.field-helm" :
     id==="hw-slate-helm" || id==="hw-maple-helm" || id==="fs-ember-helm" || id==="fs-solar-helm" || id==="wt-guard-helm" || id==="cc-guard-helm" ? "hat.hw-helm" :
     id==="cv-warden-hood" || id==="cv-cave-ranger-hood" || id==="pr-archer-0" || id==="bp-archer-0" || id==="mm-eclipse-archer-0" || id==="tp-stormseal-archer-0" || id==="wr-kite-hood" || id==="pb-pollen-hood" ? "hat.lined-hood" :
@@ -36,14 +36,17 @@ export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: 
   if(id!=="mm-eclipse-archer-0" && id!=="mm-eclipse-mage-0")return fitted.front(c);
   c.save();c.clip(new Path2D(id==="mm-eclipse-archer-0"?"M-53 -33 Q-27 -111 54 -116 Q94 -102 84 -23 L46 13 L-28 9Z":"M-94 -43 L26 -119 L78 -106 L108 -83 L97 12 L-126 13Z"));fitted.front(c);c.restore();
  }, back(c: Context) { rear(c); fitted.back(c); } };
-  if(id?.startsWith("tp-stormseal-"))return { ...fitted, front(c:Context) {
-  if(id==="tp-stormseal-cleric-0"){c.save();c.clip(new Path2D("M-165 -71 Q29 -166 159 -72 L158 80 H-160Z"));fitted.front(c);c.restore();return;}
+  if(id?.startsWith("tp-stormseal-")||id?.startsWith("iq-"))return { ...fitted, front(c:Context) {
+  if(id==="tp-stormseal-cleric-0"||id==="iq-cleric-0"){c.save();c.clip(new Path2D("M-165 -71 Q29 -166 159 -72 L158 80 H-160Z"));fitted.front(c);c.restore();return;}
+  if(id==="iq-warrior-0"){
+   c.save();c.clip(new Path2D("M-65 -70 Q-51 -138 7 -140 Q80 -140 74 -44 L75 24 L-42 24 Z"));fitted.front(c);c.restore();return;
+  }
   if(id==="tp-stormseal-warrior-0"){
    c.save();c.clip(new Path2D("M-65 -70 Q-51 -138 7 -140 Q80 -140 74 -44 L66 -8 L21 10 L-47 -25 Z"));fitted.front(c);c.restore();return;
   }
   if(id!=="tp-stormseal-archer-0" && id!=="tp-stormseal-mage-0")return fitted.front(c);
   c.save();c.clip(new Path2D(id==="tp-stormseal-archer-0"?"M-53 -33 Q-27 -111 54 -116 Q94 -102 84 -23 L46 13 L-28 9Z":"M-94 -43 L26 -119 L78 -106 L108 -83 L97 12 L-126 13Z"));fitted.front(c);c.restore();
- }, back(c: Context) { rear(c); if(id==="tp-stormseal-warrior-0"){c.save();c.clip(new Path2D("M-59 -96 Q0 -175 65 -90 L67 -11 L-42 -20Z"));fitted.back(c);c.restore();}else fitted.back(c); } };
+ }, back(c: Context) { rear(c); if(id==="tp-stormseal-warrior-0"||id==="iq-warrior-0"){c.save();c.clip(new Path2D("M-59 -96 Q0 -175 65 -90 L67 -11 L-42 -20Z"));fitted.back(c);c.restore();}else fitted.back(c); } };
   return { ...fitted, back(c: Context) { rear(c); fitted.back(c); } };
 }
 
