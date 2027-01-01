@@ -463,7 +463,7 @@ export function huntOrder(input: PlanInput): HuntOrder {
     if (!config.roam && config.back && distance(me,anchor) > 55) return {kind:"approach",id:"home",point:anchor,gap:30};
     return {kind:"wait"};
   }
-  const inward = boss(mob) && !config.hold && input.arena && !avoid(BOSS_IN_ID) ? backInside(me, input.arena(mob)) : undefined;
+  const inward = boss(mob) && !config.hold && !input.spare?.(mob.typeId) && input.arena && !avoid(BOSS_IN_ID) ? backInside(me, input.arena(mob)) : undefined;
   if (inward) return {kind:"approach",id:BOSS_IN_ID,point:inward,gap:20};
   const open = clear(mob);
   if (open) {
