@@ -11,7 +11,9 @@ import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { barText, expModeName, hudRows, levelGapText, lootModeName, memberActions, PARTY_FRAME, PARTY_TH, partyFramePlace, pct, seatsTaken, sharingExample, sharingNext, type MemberRow } from "../logic/party.ts";
+import { BONUS_TH, onlineCount, shareRule } from "../logic/party-bonus.ts";
 import { portraitInto } from "./class-portrait.ts";
+import { bonusStrip, noExpMark, shareLine } from "./party-bonus-ui.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el, img } from "./town-panels.ts";
 
@@ -116,6 +118,7 @@ export class PartyWindow {
   private readonly mapLabel: HTMLElement;
   private readonly listTitle: HTMLElement;
   private readonly count: HTMLElement;
+  private readonly bonus: HTMLElement;
   private readonly list: HTMLElement;
   private readonly meetName: HTMLElement;
   private readonly meetLine: HTMLElement;
@@ -176,6 +179,7 @@ export class PartyWindow {
     this.listTitle = el("span", "", lh);
     el("hr", "", lh);
     this.count = el("b", "pty-pill", lh);
+    this.bonus = el("div", "pty-bonus", left);
     this.list = el("div", "pty-list", left);
 
     const right = el("section", "pty-right", main);
@@ -352,7 +356,7 @@ export class PartyWindow {
       v ? null : [this.openParties, this.busy, this.deps.selfLevel()],
       free,
       this.selfId,
-      this.rows.map((r) => [r.playerId, r.name, r.level, r.leader, r.self, r.online, r.here, r.mapId, pct(r.hpFrac), pct(r.mpFrac), r.state.kind, r.state.text]),
+      this.rows.map((r) => [r.playerId, r.name, r.level, r.leader, r.self, r.online, r.here, r.mapId, pct(r.hpFrac), pct(r.mpFrac), r.state.kind, r.state.text, r.share?.text]),
     ]);
     if (cardsKey !== this.cardsKey) {
       this.cardsKey = cardsKey;
@@ -368,6 +372,8 @@ export class PartyWindow {
       // (G15.33) ห้าคนอยู่ครบในหน้าเดียว: ตั้งแต่สี่ใบใช้การ์ดเตี้ยลง
       this.list.classList.toggle("many", cards.length >= 4);
       this.list.replaceChildren(...cards);
+      this.bonus.hidden = !v;
+      this.bonus.replaceChildren(...(v ? bonusStrip(n, onlineCount(v)) : []));
     }
     // จุดนัดพบ: แผนที่ของหัวหน้า และจำนวนคนที่อยู่พื้นที่เดียวกับเรา (ข้อมูลจริง ไม่ใช่ตัวอย่าง)
     const leader = v?.members.find((m) => m.playerId === v.leaderId);
@@ -430,6 +436,7 @@ export class PartyWindow {
       el("em", "", m).textContent = pct(f);
     }
     if (row.state.kind !== "none" && row.state.kind !== "leader") el("div", `pty-state ${row.state.kind}`, info).textContent = row.state.text;
+    shareLine(row.share, info);
     return c;
   }
 
@@ -507,7 +514,7 @@ export class MemberMenu {
     this.close();
     this.onClosed = onClosed;
     this.name.textContent = row.name;
-    this.sub.textContent = PARTY_TH.job(row);
+    this.sub.textContent = [PARTY_TH.job(row), ...(row.share ? [row.share.text] : []), ...(row.share?.pct === 0 ? [BONUS_TH.own] : [])].join("\n");
     portraitInto(this.face, row.avatar);
     const items: HTMLElement[] = [];
     const item = (iconHtml: string | number, text: string, cls: string, act: () => void) => {
@@ -720,7 +727,7 @@ class SharingDialog {
   private refresh(): void {
     const exp = this.picked(this.expInputs);
     const loot = this.picked(this.lootInputs);
-    if (exp && loot) this.example.textContent = sharingExample(exp, loot);
+    if (exp && loot) this.example.textContent = `${sharingExample(exp, loot)}\n${shareRule(exp)}`;
   }
 }
 
@@ -963,6 +970,7 @@ export class PartyFrame {
     sec.setAttribute("role", "button");
     sec.setAttribute("aria-label", `${r.name} ${PARTY_TH.job(r)}`);
     portrait("", sec, r.avatar);
+    noExpMark(r.share, sec);
     const info = el("div", "pty-hud-info", sec);
     const line = el("div", "pty-hud-line", info);
     el("b", "", line).textContent = r.name;

@@ -8,6 +8,7 @@ import { PARTY, PARTY_EXP_LABEL, PARTY_LOOT_LABEL, partySharePct, type PartyExpM
 import { DEATH } from "@upclass/shared/data/death.ts";
 import { blockRects, hudLayout } from "../art/hud/v34-layout.ts";
 import { touchHud, touchInsets } from "./touch-hud.ts";
+import type { ShareNote } from "./party-bonus.ts";
 
 /** ค่าทดลองของกรอบปาร์ตี้ (ยังไม่อนุมัติ) */
 /**
@@ -331,6 +332,8 @@ export interface MemberRow {
   state: { kind: MemberStateKind; text: string };
   /** ทิศและระยะ เฉพาะคนที่อยู่แมพเดียวกันและเห็นตำแหน่ง */
   range?: { arrow: string; meters: number };
+  /** (G11.117) แบ่ง EXP กับคนนี้ได้แค่ไหนตอนนี้ (logic/party-bonus.ts) */
+  share?: ShareNote;
   following: string;
 }
 
