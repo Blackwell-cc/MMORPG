@@ -94,7 +94,8 @@ import { planDeposit } from "@upclass/shared/rules/storage.ts";
 import { isExpansionItem, STORAGE_INTRO_LEVEL, STORAGE_INTRO_ID, type CapacityView } from "@upclass/shared/data/capacity.ts";
 import { STORAGE_SLOTS, ACCOUNT_STORAGE_FEE, ACCOUNT_STORAGE_LEVEL, ACCOUNT_STORAGE_SLOTS, type AccountStorageAction } from "@upclass/shared/data/storage.ts";
 import type { AccountStorageSnapshot } from "@upclass/shared";
-import { decideName, decideRemake, nameLooksTaken } from "./name-choice.ts";
+import { decideName, decideRemake, decideRename, nameLooksTaken } from "./name-choice.ts";
+import { NameMemory } from "../naming/name-memory.ts";
 import { REMAKE_CARD, REMAKE_CARD_CREATED_BEFORE } from "@upclass/shared/data/remake-card.ts";
 import { migrate } from "./schema.ts";
 import { isRandomDropId, MAX_REQUEST_ID_LENGTH } from "../loot/rules.ts";
@@ -193,6 +194,8 @@ function qualityOf(row: Row): {quality?: Quality} {
 
 class SqliteSaveBackend implements SaveBackend {
   readonly guilds: GuildStore;
+  /** (G1.46) คำที่ทีมงานสอนตัวกรองชื่อ และชื่อที่ผู้เล่นลองตั้ง */
+  readonly names: NameMemory;
   readonly fashion: FashionLedger;
   /** (G11.34) ปาร์ตี้ที่คงอยู่หลังปิดเปิดเซิร์ฟเวอร์ */
   readonly parties: SqlitePartyStore;
@@ -282,6 +285,7 @@ class SqliteSaveBackend implements SaveBackend {
       throw err;
     }
     this.#db = db;
+    this.names = new NameMemory(db);
     this.fashion = new FashionLedger(db);
     this.guilds = new GuildStore(
       db, fn => this.#transaction("guild", fn), fn => this.#withoutDiskWait(() => this.#transaction("guildHunt", fn)),
@@ -623,7 +627,7 @@ class SqliteSaveBackend implements SaveBackend {
       const decision = decideName({ name: str(row, "name"), chosen: int(row, "name_chosen") === 1 }, input.name, (key) => {
         const other = this.#q.nameKeyOwner.get(key);
         return other !== undefined && str(other, "player_id") !== playerId;
-      });
+      }, this.names.problem);
       if (!decision.ok) return { ok: false, reason: decision.reason, name: decision.name };
       const now = Date.now();
       if (decision.write) {
@@ -661,8 +665,9 @@ class SqliteSaveBackend implements SaveBackend {
         .get(playerId, REMAKE_CARD.itemTypeId) as Row | undefined;
       if (!card) return fail("no-card");
       const job = this.#q.jobOf.get(playerId);
-      const next = decideRemake({ name, look, job: noviceClassOf(job ? str(job, "job_id") : "novice") }, input, (wanted) => nameLooksTaken(wanted,
-        this.#db.prepare("SELECT name FROM players WHERE name_chosen=1 AND name_key IS NOT NULL AND player_id<>?").all(playerId).map((r) => str(r as Row, "name"))));
+      const account = this.oak.account(playerId);
+      const next = decideRemake({ name, look, job: noviceClassOf(job ? str(job, "job_id") : "novice") }, input, (wanted) => this.#nameTaken(wanted, playerId),
+        undefined, (raw) => this.names.judge(account, raw));
       if (!next.ok) return fail(next.reason);
       const now = Date.now();
       if (int(card, "qty") === 1) this.#q.deleteStack.run(str(card, "stack_id"));
@@ -671,7 +676,33 @@ class SqliteSaveBackend implements SaveBackend {
       if (next.look) this.#db.prepare("INSERT INTO player_appearance (player_id, look) VALUES (?, ?) ON CONFLICT(player_id) DO UPDATE SET look=excluded.look").run(playerId, next.look);
       this.#db.prepare("INSERT INTO remake_requests (player_id, request_id, old_name, old_look, new_name, new_look, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .run(playerId, requestId, name, look ?? null, next.name, next.look ?? null, now);
+      if (next.name !== name) this.names.passed(account, next.name);
       return { ok: true, name: next.name, ...appearanceFields(next.look) };
+    });
+  }
+
+  /** (G1.36) ชื่อของตัวละครอื่นที่ซ้ำหรือมองแล้วเหมือนกัน (ตัวที่ลบแล้วไม่มี name_key ไม่นับ) */
+  #nameTaken(wanted: string, playerId: string): boolean {
+    return nameLooksTaken(wanted, this.#db.prepare("SELECT name FROM players WHERE name_chosen=1 AND name_key IS NOT NULL AND player_id<>?").all(playerId).map((r) => str(r as Row, "name")));
+  }
+
+  /** (G1.48) เปลี่ยนแค่ชื่อและกุญแจชื่อ · จดชื่อเดิมไว้ในตารางเดียวกับการ์ดเปลี่ยนชื่อ · name_chosen คง 1 เสมอ (0 = ช่องดูเหมือนว่าง) */
+  async renameUnfit({ playerId, name: wanted }: { playerId: string; name: string }) {
+    assertText(playerId, "playerId");
+    return this.#transaction("renameUnfit", () => {
+      const row = this.#db.prepare(`SELECT name FROM players WHERE player_id=? AND name_chosen=1 AND ${liveSql()}`).get(playerId) as Row | undefined;
+      if (!row) return undefined;
+      const old = str(row, "name");
+      const next = decideRename(old, wanted, this.names.unfit, (name) => this.#nameTaken(name, playerId), this.names.problem);
+      if (!next.ok) return { ok: false as const, reason: next.reason };
+      if (next.write) {
+        const now = Date.now();
+        this.#db.prepare("UPDATE players SET name=?, name_key=?, updated_at=? WHERE player_id=?").run(next.name, next.key, now, playerId);
+        this.#db.prepare("INSERT INTO remake_requests (player_id, request_id, old_name, old_look, new_name, new_look, created_at) VALUES (?, ?, ?, NULL, ?, NULL, ?)")
+          .run(playerId, `unfit-name:${randomUUID()}`, old, next.name, now);
+        this.guilds.memberRenamed();
+      }
+      return { ok: true as const, name: next.name };
     });
   }
 

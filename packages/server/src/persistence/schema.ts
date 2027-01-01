@@ -3,6 +3,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { ensureGuildRecruitmentSchema } from "../guild/guild-recruitment.ts";
 import { ensureAccountStorageSchema } from "./account-storage-schema.ts";
+import { ensureNameMemorySchema } from "../naming/name-memory.ts";
 import { ensureFashionSchema } from "./fashion-ledger.ts";
 import { ensureVisitedMaps } from "./visited-maps-seed.ts";
 import { ensureMailboxSchema } from "./mailbox-ledger.ts";
@@ -546,6 +547,7 @@ export function migrate(db: DatabaseSync, upTo: number = SCHEMA_VERSION): void {
     ensureGuildRecruitmentSchema(db);
     ensureFashionSchema(db);
     ensureAccountStorageSchema(db);
+    ensureNameMemorySchema(db); // (G1.46) คำที่สอนตัวกรองชื่อ และชื่อที่ลองตั้ง
     ensureVisitedMaps(db);
   }
 }
