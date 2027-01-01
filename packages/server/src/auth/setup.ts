@@ -10,6 +10,8 @@ import type {RedeemCodes} from "./redeem.ts";
 import type {PlayerSettings} from "./player-settings.ts";
 import {SETTINGS_REQUEST_BYTES} from "@upclass/shared/player-settings.ts";
 import type {SeatGate} from "./seat-gate.ts";
+/** (G1.48) เหตุที่เข้าห้องไม่ได้ (รหัส 4214) จนกว่าจะตั้งชื่อใหม่ผ่าน /account-api/rename-character */
+export const MUST_RENAME="ต้องตั้งชื่อใหม่ก่อนเข้าเกม";
 type Middleware=(req:IncomingMessage,res:ServerResponse,next:()=>void)=>void;
 async function body(req:IncomingMessage,limit=4096){
  let text="",large=false;
@@ -42,7 +44,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     const key=ip+":"+path,rate=rates.get(key)??{count:0,until:now+60000};rates.set(key,rate);
     // (G1.34) ที่อยู่มากผิดปกติ: ลืมอันเก่าสุด (เดิมตอบ 429 ทุกคน คนแปลกหน้าจึงกันทุกคนออกจากเกมได้)
     if(rates.size>2000)rates.delete(rates.keys().next().value!);
-    if(++rate.count>(path.endsWith("ticket")?120:path.startsWith("/account-api/settings")?600:20))throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
+    if(++rate.count>(path.endsWith("ticket")?120:path.startsWith("/account-api/settings")?600:path==="/account-api/check-name"?300:20))throw new AccountError(429,"คำขอมากเกินไป กรุณารอสักครู่");
     // (G17.35) รอคิวตรวจรหัสผ่านตามลำดับ · ปิดหน้าระหว่างรอ = ออกจากคิว
     const leaving=new AbortController();res.on("close",()=>{if(!res.writableFinished)leaving.abort()});
     const turn={who:ip,signal:leaving.signal};
@@ -97,6 +99,10 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     if(entry&&path==="/account-api/create-character")return send(res,200,await entry.create(session.id,await body(req)));
     // (G1.28) ลบตัวละคร {slot,name} → {ok:true,slots} | {ok:false,reason} · ด่านเดียวกับสร้างตัวละคร (คุกกี้ ต้นทาง จำนวนครั้ง ขนาดคำขอ)
     if(entry&&path==="/account-api/delete-character")return send(res,200,await entry.delete(session.id,await body(req)));
+    // (G1.46) ตรวจชื่อก่อนสร้าง {name,slot?} → {ok:true,name} | {ok:false,reason} · นับ 30 ครั้งต่อนาทีต่อบัญชีใน character-entry.ts
+    if(entry&&path==="/account-api/check-name"){const input=await body(req);alive();return send(res,200,entry.check(session.id,input))}
+    // (G1.48) ตั้งชื่อใหม่แทนชื่อที่ไม่เหมาะสม {slot,name} → {ok:true,name,slots} | {ok:false,reason}
+    if(entry&&path==="/account-api/rename-character"){const input=await body(req);alive();return send(res,200,await entry.rename(session.id,input))}
     // (G9.90) ส่ง {slot} มาด้วย = ตอบแมพที่ตัวละครในช่องนั้นจะได้เข้า (คำใบ้ให้หน้าเกมขอห้องที่ถูกตั้งแต่ครั้งแรก ห้องยังตัดสินเอง) · entry-hint.ts
     if(path==="/account-api/ticket"){const input=await body(req).catch(()=>({}));codes?.catchUp(session.id);const map=entry?await entryMapHint(accounts,entry,session.id,input?.slot):undefined;const ticket=accounts.ticket(token);return send(res,200,map?{ticket,map}:{ticket})}
     if(path==="/account-api/logout"){accounts.logout(token);res.setHeader("Set-Cookie",cookieName+"=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"+(secure?"; Secure":""));return send(res,200,{ok:true})}
@@ -109,6 +115,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
   let key:string;try{key=accounts.player(options?.accountTicket,options?.accountSlot,entry?"warrior":options?.mageTrial===true?"mage":options?.archerTrial===true?"archer":"warrior")}catch{throw new ServerError(4214,"กรุณาเข้าสู่ระบบ")}
   const named=entry?.named(key) as {player_id:string}|undefined;
   if(entry&&!named)throw new ServerError(4214,"กรุณาสร้างตัวละครก่อนเข้าเกม");
+  if(entry?.mustRename(key))throw new ServerError(4214,MUST_RENAME);
   return {key,named};
  };
  // (G17.45) ก่อนสร้างห้อง · เกมใช้ joinOrCreate กับ reconnect เท่านั้น: create ตรง ๆ (เปิดห้องใหม่ทุกครั้งที่ขอ) ไม่เปิดให้ใคร
@@ -121,6 +128,8 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
   const Base=base.wrapRoom?.(klass,name)??klass;
   const Guard=class extends (Base as new(...a:any[])=>Room){
    private readonly accountSessions=new Map<string,string>();
+   /** (G1.48) กุญแจตัวละครของแต่ละที่นั่ง ใช้ตรวจชื่ออีกครั้งตอนต่อห้องเดิม */
+   private readonly playerKeys=new Map<string,string>();
    // (G1.28) ตัวละครที่จองไว้ตั้งแต่ตรวจชื่อใน onAuth จนจบ onJoin (ลบตัวละครระหว่างนี้ = online) · joining = อยู่ใน onJoin
    private readonly entering=new Map<string,()=>void>();
    private readonly joining=new Set<string>();
@@ -131,11 +140,12 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
    }
    override async onReconnect(client:any){
     if(!accounts.activeSessionHash(this.accountSessions.get(client.sessionId))){client.leave(4214,"Session expired");return}
+    if(entry?.mustRename(this.playerKeys.get(client.sessionId)??"")){client.leave(4214,MUST_RENAME);return}
     return Base.prototype.onReconnect?.call(this,client);
    }
    override async onLeave(client:any,code?:number){
     await Base.prototype.onLeave?.call(this,client,code);
-    if(!this.clients.some(c=>c.sessionId===client.sessionId))this.accountSessions.delete(client.sessionId);
+    if(!this.clients.some(c=>c.sessionId===client.sessionId)){this.accountSessions.delete(client.sessionId);this.playerKeys.delete(client.sessionId)}
    }
    override async onAuth(client:any,options:any,context:any){
     const {key,named}=identify(options);
@@ -145,6 +155,7 @@ export function accountSetup(base:CreateServerOptions,accounts:Accounts,origin:s
     if(release)this.entering.set(client.sessionId,release);
     try{
      this.accountSessions.set(client.sessionId,accounts.admission(options.accountTicket)!);
+     this.playerKeys.set(client.sessionId,key);
      const safe={...options,playerKey:key,...(entry?{mageTrial:false,archerTrial:false}:{})};
      const parent=Base.prototype.onAuth;
      const result=parent?await parent.call(this,client,safe,context):true;

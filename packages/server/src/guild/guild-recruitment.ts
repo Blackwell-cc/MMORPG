@@ -3,6 +3,7 @@ import { guildCapacity, type GuildResult } from "@upclass/shared/guild.ts";
 import { GUILD_DIRECTORY_PAGE_SIZE, normalizeGuildDirectoryFilter, type GuildApplication, type GuildApplicant, type GuildDirectory, type GuildDirectoryFilter, type GuildRecruitmentView } from "@upclass/shared/guild-recruitment.ts";
 import { liveSql } from "../persistence/deleted-character.ts";
 import { guildDescription, guildDescriptionProblem } from "./guild-names.ts";
+import type { NameMemory } from "../naming/name-memory.ts";
 
 export function ensureGuildRecruitmentSchema(db: DatabaseSync): void {
   db.exec(`CREATE TABLE IF NOT EXISTS guild_recruitment (
@@ -27,7 +28,7 @@ const validId = (value: unknown): value is string => typeof value === "string" &
 
 /** The recruitment ledger uses the same transaction/rollback and membership invalidation as GuildStore. */
 export class GuildRecruitment {
-  constructor(private readonly db: DatabaseSync, private readonly atomic: <T>(fn: () => T) => T) {}
+  constructor(private readonly db: DatabaseSync, private readonly atomic: <T>(fn: () => T) => T, private readonly names?: NameMemory) {}
 
   private membership(playerId: string) {
     return this.db.prepare(`SELECT m.guild_id,m.role FROM guild_members m JOIN players p ON p.player_id=m.player_id WHERE m.player_id=? AND ${liveSql("p")}`).get(playerId);
@@ -79,7 +80,7 @@ export class GuildRecruitment {
   /** level (G11.125): the applicant's, as the room has it; the save may be a few seconds behind. */
   apply(playerId: string, guildId: unknown, message: unknown, now: number, level?: number): GuildResult {
     if (!validId(guildId)) return fail("bad-input");
-    const problem = guildDescriptionProblem(message);
+    const problem = guildDescriptionProblem(message, undefined, this.names);
     if (problem) return fail(`text-${problem}`);
     return this.atomic(() => {
       if (!this.live(playerId) || this.membership(playerId)) return fail("already-member");
