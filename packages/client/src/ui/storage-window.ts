@@ -1,3 +1,4 @@
+import { ACCOUNT_STORAGE_FEE, ACCOUNT_STORAGE_LEVEL, type AccountStorageAction, type StorageScope } from "@upclass/shared/data/storage.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 import { paintQuality } from "./gear-quality.ts";
 // หน้าต่างคลังแบบ A "คลังคู่กระเป๋า" (G8.19 · แชมป์ 16 ธันวาคม 2026) · ต่อจากหน้าต่างชั่วคราวของ will (N10 N19 14 ธ.ค.)
@@ -15,7 +16,7 @@ import { QUEST_UI, questArt } from "../art/ui/v71-art.ts";
 import { boardPaperBacking } from "../art/ui/board-picture.ts";
 import { V88_CATEGORIES, type V88Category } from "../logic/bag-v88.ts";
 import { bagLimit, bagLoad, loadText } from "../logic/bag-room.ts";
-import { depositCheck, depositLimit, moveModeOf, moveQty, MOVE_MODES, usedStorageSlots, withdrawLimit, type MoveLimit, type MoveMode } from "../logic/storage.ts";
+import { accountItemReason, accountStorageGate, depositCheck, depositLimit, moveModeOf, moveQty, MOVE_MODES, usedStorageSlots, withdrawLimit, type MoveLimit, type MoveMode } from "../logic/storage.ts";
 import type { BulkKeep, BulkKind } from "../logic/storage-bulk.ts";
 import { bagGridLines, bulkKeep, bulkPreview, gridCellCount, isFiltering, NO_FILTER, storageGridCells, type BulkPreview, type StorageFilter } from "../logic/storage-view.ts";
 import { itemName, TH } from "../logic/text-th.ts";
@@ -44,6 +45,8 @@ export interface StorageWindowDeps {
   onWithdrawAll(keep?: BulkKeep): void;
   /** หน้าต่างปิดไม่ว่าด้วยเหตุใด (ผู้เล่น เดินห่าง ย้ายห้อง): หยุดคิวที่ค้าง */
   onClosed?(): void;
+  onScope?(scope:StorageScope):void;
+  onAccess?(action:AccountStorageAction):void;
 }
 
 type Side = "storage" | "bag";
@@ -61,6 +64,9 @@ interface SideParts {
   labelText: HTMLElement;
   all: HTMLButtonElement;
   filter: StorageFilter;
+  tools:HTMLElement;
+  wrap:HTMLElement;
+  actions:HTMLElement;
 }
 
 export class StorageWindow {
@@ -81,6 +87,10 @@ export class StorageWindow {
   private busy = false;
   private view: StorageView | undefined;
   private bag: BagLine[] = [];
+  private scopeTabs!:HTMLElement;
+  private accountGate!:HTMLElement;
+  private accountStatus!:HTMLElement;
+  private mobileNav!:HTMLElement;
 
   constructor(
     host: HTMLElement,
@@ -90,6 +100,10 @@ export class StorageWindow {
     this.root = el("div", "sta-win", host);
     this.root.hidden = true;
     this.stage = el("div", "sta-stage", this.root);
+    this.mobileNav=el("div","sta-mobile-nav",this.stage);
+    for(const [side,label] of [["storage","คลัง"],["bag","กระเป๋า"]] as const){const b=el("button","sta-pale",this.mobileNav);b.type="button";b.textContent=label;b.onclick=()=>this.stage.dataset.side=side;}
+    const close=el("button","sta-pale",this.mobileNav);close.type="button";close.textContent="ปิด";close.onclick=()=>this.deps.onClose();
+    this.stage.dataset.side="storage";
     this.sides = { storage: this.buildSide("storage"), bag: this.buildSide("bag") };
     // ยืนยันฝาก/ถอนทั้งหมด (กล่องกลางจอ ใช้กรอบและปุ่มชุดเดียวกับภาพ A)
     this.confirmBox = el("div", "sta-confirm", this.stage);
@@ -131,6 +145,7 @@ export class StorageWindow {
       // ข้อความที่แจ้งก่อนเปิดหน้าต่างไม่ต้องแสดงซ้ำ
       this.msgId = view.message?.id ?? 0;
       this.opened = true;
+      this.stage.dataset.side="storage";
       this.root.hidden = false;
       document.addEventListener("keydown", this.onKey, true);
       window.addEventListener("resize", this.onResize);
@@ -177,11 +192,23 @@ export class StorageWindow {
 
   private buildSide(side: Side): SideParts {
     const isBag = side === "bag";
-    const title = isBag ? TH.storage.bagTitle : TH.storage.title;
+    const title = isBag ? "กระเป๋าของฉัน" : TH.storage.title;
     const panel = el("section", `sta-panel sta-${side}`, this.stage);
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", title);
     keepInside(panel);
+    panel.addEventListener("dragover",e=>{if(!this.busy && e.dataTransfer?.types.includes("application/x-upclass-storage"))e.preventDefault();});
+    panel.addEventListener("drop",e=>{
+      if(this.busy||!e.dataTransfer||this.view?.scope==="account"&&accountStorageGate(this.view.storage.account))return;
+      try{
+        const raw=JSON.parse(e.dataTransfer.getData("application/x-upclass-storage")) as {side:Side;id:string;itemTypeId:string;scope:StorageScope};
+        if(raw.side===side || raw.scope!==(this.view?.scope??"character"))return;
+        const item=this.held(raw.side,raw.id);
+        if(!item||item.line.itemTypeId!==raw.itemTypeId)return;
+        e.preventDefault();this.slotGuardUntil=performance.now()+300;
+        item.send(item.line.qty);
+      }catch{}
+    });
 
     const head = el("header", "", panel);
     const ico = el("i", "sta-hud", head);
@@ -202,6 +229,15 @@ export class StorageWindow {
     }
 
     const body = el("section", "", panel);
+    if(!isBag){
+      this.scopeTabs=el("div","sta-scope-tabs",body);
+      for(const [scope,label] of [["character","คลังตัวละคร"],["account","คลังรวมบัญชี"]] as const){
+        const button=el("button","sta-pale",this.scopeTabs);button.type="button";button.textContent=label;button.dataset.scope=scope;
+        button.onclick=()=>{if(this.busy)return;this.hideConfirm();this.box.close();this.deps.onScope?.(scope);};
+      }
+      this.accountStatus=el("div","sta-account-status",body);this.accountStatus.hidden=true;
+      this.accountGate=el("div","sta-account-gate",body);this.accountGate.hidden=true;
+    }
     const tools = el("div", "sta-tools", body);
     const searchBox = el("label", "sta-search", tools);
     el("i", "", searchBox);
@@ -248,7 +284,7 @@ export class StorageWindow {
       this.amountPicker(foot);
     }
 
-    const parts: SideParts = { panel, bar, used, max, search, category, grid, empty, label, labelText, all, filter: { ...NO_FILTER } };
+    const parts: SideParts = { panel, bar, used, max, search, category, grid, empty, label, labelText, all, filter: { ...NO_FILTER },tools,wrap,actions };
     search.addEventListener("input", () => {
       parts.filter = { ...parts.filter, query: search.value };
       this.render();
@@ -265,7 +301,9 @@ export class StorageWindow {
   private preview(kind: BulkKind): BulkPreview | undefined {
     const view = this.view;
     if (!view) return undefined;
-    return bulkPreview(kind, this.bag, view.storage, this.sides[kind === "deposit" ? "bag" : "storage"].filter, itemName);
+    if(view.scope==="account" && accountStorageGate(view.storage.account))return undefined;
+    const allowed=(id:string)=>view.scope!=="account"||!accountItemReason(view.storage.account,id,kind);
+    return bulkPreview(kind,this.bag.filter(l=>allowed(l.itemTypeId??"")),{...view.storage,stacks:view.storage.stacks.filter(l=>allowed(l.itemTypeId))},this.sides[kind==="deposit"?"bag":"storage"].filter,itemName);
   }
 
   private askConfirm(kind: BulkKind): void {
@@ -349,6 +387,15 @@ export class StorageWindow {
     this.root.classList.toggle("busy", this.busy);
     const s = this.sides.storage;
     const b = this.sides.bag;
+    const shared=view.scope==="account";
+    const gate=shared?accountStorageGate(view.storage.account):undefined;
+    this.root.classList.toggle("sta-shared",shared);
+    this.root.classList.toggle("sta-locked-account",!!gate);
+    for(const button of this.scopeTabs.querySelectorAll<HTMLButtonElement>("button")){button.classList.toggle("selected",button.dataset.scope===(shared?"account":"character"));button.disabled=this.busy;}
+    this.accountStatus.hidden=!shared||!!gate;this.accountStatus.textContent="ปลดล็อกแล้ว · Base Lv.30 · เฉพาะไอเทมที่โอนได้";
+    this.accountGate.hidden=!gate;
+    s.tools.hidden=s.wrap.hidden=s.actions.hidden=!!gate;
+    if(gate)this.renderGate(view);
     const usedStore = usedStorageSlots(view.storage);
     this.capacity(s, usedStore, view.storage.maxSlots);
     this.capacity(b, bagLoad(this.bag), bagLimit(), "WT");
@@ -368,12 +415,15 @@ export class StorageWindow {
     b.all.disabled = this.busy || (this.preview("deposit")?.move ?? 0) === 0;
     if (this.busy) this.hideConfirm();
 
-    const cells = storageGridCells(view.storage, s.filter, itemName);
+    const oldCells = storageGridCells(view.storage, s.filter, itemName);
+    const cells=shared?oldCells.slice(0,view.storage.maxSlots):oldCells;
     const shownStore = cells.filter((c) => c.stack).length;
     s.empty.hidden = !(isFiltering(s.filter) && shownStore === 0 && view.storage.stacks.length > 0);
     this.fill(s.grid, cells.length, (slot, i) => {
       const st = cells[i]?.stack;
       this.paint(slot, st ? { ...st, key: `s${st.slot}`, itemTypeId: st.itemTypeId, qty: st.qty, name: itemName(st.itemTypeId), level: st.forgeLevel } : undefined);
+      const reason=shared&&st?accountItemReason(view.storage.account,st.itemTypeId,"withdraw"):undefined;
+      this.markRestricted(slot,reason);
       if (st) slot.dataset.slot = String(st.slot);
       else delete slot.dataset.slot;
     }, "storage");
@@ -383,6 +433,8 @@ export class StorageWindow {
     this.fill(b.grid, gridCellCount(lines.length), (slot, i) => {
       const l = lines[i];
       this.paint(slot, l ? { ...l, key: l.stackId, itemTypeId: l.itemTypeId ?? "", qty: l.qty, name: l.name, level: l.forgeLevel, locked: l.locked === true } : undefined);
+      const reason=shared&&!gate&&l?accountItemReason(view.storage.account,l.itemTypeId??"","deposit"):undefined;
+      this.markRestricted(slot,reason);
       if (l) slot.dataset.stack = l.stackId;
       else delete slot.dataset.stack;
     }, "bag");
@@ -390,6 +442,33 @@ export class StorageWindow {
       const now = this.held(this.boxOf.side, this.boxOf.id);
       this.box.refresh(now?.line, now?.limit);
     }
+  }
+
+  private markRestricted(slot:HTMLElement,reason?:string):void{
+    slot.classList.toggle("sta-restricted",!!reason);
+    if(reason){slot.title=TH.storage.reasons[reason]??reason;if(!slot.querySelector(".sta-blocked"))el("span","sta-blocked",slot).textContent="🔒";}
+    else{slot.removeAttribute("title");slot.querySelector(".sta-blocked")?.remove();}
+    slot.draggable=!reason&&!!slot.dataset.key&&!slot.classList.contains("locked")&&!(this.view?.scope==="account"&&accountStorageGate(this.view.storage.account));
+  }
+
+  private renderGate(view:StorageView):void{
+    const account=view.storage.account;
+    const gate=this.accountGate;gate.replaceChildren();
+    const icon=el("i","sta-hud sta-vault-lock",gate);icon.style.backgroundPosition=`${(ICON.chest%5)*25}% ${Math.floor(ICON.chest/5)*25}%`;
+    el("h2","",gate).textContent="คลังรวมบัญชี";
+    el("strong","sta-vault-status",gate).textContent=account?.unlocked?"บัญชีปลดล็อกแล้ว · ตัวละครยังไม่ถึงเงื่อนไข":"🔒 ยังไม่ปลดล็อก";
+    const rows=el("div","sta-gate-rows",gate);
+    const row=(label:string,value:string,done:boolean)=>{const r=el("div",done?"complete":"",rows);el("span","",r).textContent=label;el("b","",r).textContent=value;};
+    row("Base Lv.30",`${account?.level??0} / ${ACCOUNT_STORAGE_LEVEL}`,!!account&&account.level>=ACCOUNT_STORAGE_LEVEL);
+    const quest=account?.quest??0;
+    row("ภารกิจเจ้าหน้าที่คลัง",quest===3?"สำเร็จแล้ว":quest===1?"ฝากไอเทมในคลังตัวละคร":quest===2?"ถอนไอเทมจากคลังตัวละคร":"ยังไม่สำเร็จ",quest===3);
+    row("ค่าปลดล็อกครั้งเดียว",account?.unlocked?"ชำระแล้ว":`🪙 ${formatCount(ACCOUNT_STORAGE_FEE)} (มี ${formatCount(account?.coins??0)})`,!!account&&(account.unlocked||account.coins>=ACCOUNT_STORAGE_FEE));
+    el("p","",gate).textContent="ตัวละครทุกตัวต้องมี Base Lv.30 จึงจะฝาก–ถอนได้";
+    const buttons=el("div","sta-gate-buttons",gate);
+    const start=el("button","sta-pale",buttons);start.type="button";start.textContent=quest===0?"เริ่มภารกิจกับเรน":"ไปคลังตัวละคร";
+    start.disabled=this.busy||!account||account.level<ACCOUNT_STORAGE_LEVEL||quest===3||account.unlocked;
+    start.onclick=()=>quest===0?this.deps.onAccess?.("start"):this.deps.onScope?.("character");
+    const unlock=el("button","sta-gold",buttons);unlock.type="button";unlock.textContent="ปลดล็อกคลังรวม";unlock.disabled=this.busy||!account||account.unlocked||account.level<ACCOUNT_STORAGE_LEVEL||quest!==3||account.coins<ACCOUNT_STORAGE_FEE;unlock.onclick=()=>this.deps.onAccess?.("unlock");
   }
 
   /** ของในช่องนี้ตอนนี้ (ตัวจัดการของช่องสร้างครั้งเดียว จึงอ่านคลังและกระเป๋าตอนคลิกเสมอ) */
@@ -408,7 +487,7 @@ export class StorageWindow {
   /** (G7.162) ฝากหรือถอนของในช่อง · ของชิ้นเดียวย้ายทันทีทุกแบบ · ไม่มีที่หรือล็อกอยู่: ส่งต่อให้ StorageControl บอกเหตุ */
   private move(side: Side, cell: HTMLElement, how: MoveMode): void {
     const it = this.held(side, idOf(side, cell));
-    if (!it || this.busy || this.slotGuarded() || !this.moveOnce(cell, it.id, how)) return;
+    if (!it || this.busy || this.view?.scope==="account"&&accountStorageGate(this.view.storage.account) || this.slotGuarded() || !this.moveOnce(cell, it.id, how)) return;
     if (how === "ask" && it.line.qty > 1 && it.limit.max > 0) {
       this.boxOf = { side, id: it.id };
       this.box.open({ kind: side === "bag" ? "deposit" : "withdraw", line: it.line, limit: it.limit, go: it.send });
@@ -446,6 +525,12 @@ export class StorageWindow {
     while (grid.childElementCount < count) {
       const slot = el("div", "sta-slot", grid);
       slot.setAttribute("role", "gridcell");
+      slot.addEventListener("dragstart",e=>{
+        const item=this.held(side,idOf(side,slot));
+        if(this.busy||!item||!e.dataTransfer||!slot.draggable||slot.classList.contains("sta-restricted")||slot.classList.contains("locked")){e.preventDefault();return;}
+        itemTip().hide(slot);e.dataTransfer.setData("application/x-upclass-storage",JSON.stringify({side,id:item.id,itemTypeId:item.line.itemTypeId,scope:this.view?.scope??"character"}));e.dataTransfer.effectAllowed="move";
+      });
+      slot.addEventListener("dragend",()=>{this.slotGuardUntil=performance.now()+300;});
       // (G7.113) คลิกย้ายของ: ปิดกล่องของชิ้นเดิมก่อน (ของออกจากช่องแล้ว)
       slot.addEventListener("click", (e) => {
         itemTip().hide(slot);
@@ -494,6 +579,9 @@ export class StorageWindow {
   // ---------- จัดวาง ----------
 
   private layout(): void {
+    const mobile=touchMode()&&window.innerWidth<700;
+    this.root.classList.toggle("sta-mobile",mobile);
+    if(mobile){this.stage.style.transform="none";return;}
     const host = this.root.parentElement;
     const r = host?.getBoundingClientRect();
     const w = r?.width || window.innerWidth;
@@ -591,7 +679,7 @@ function ensureStyle(): void {
 .sta-capacity>div{width:98px;height:12px;border-radius:14px;background:#102923;border:2px solid #091e18;box-shadow:0 0 0 1px #e9be7877;margin-right:5px;overflow:hidden}
 .sta-capacity i{display:block;height:100%;background:linear-gradient(#a1ecad,#45b686);border-radius:14px}
 .sta-capacity b{font-size:19px}
-.sta-panel>section{margin:0 -20px;padding:22px 0 31px}
+.sta-panel>section{margin:0 -20px;padding:22px 0 31px}.sta-stage>.sta-panel>section{height:620px;box-sizing:border-box}.touch-ui .sta-stage>.sta-panel>section{height:auto;min-height:0}
 .sta-tools{display:flex;align-items:center;gap:12px;margin:1px 0 22px}
 .sta-search,.sta-menu{position:relative;display:flex;align-items:center;height:46px;background:#fffaf0;border:1.5px solid #ab7947;border-radius:8px;padding:0 17px;font-size:17px;box-shadow:inset 0 1px 3px #81461117}
 .sta-search{flex:1;color:#8b6441;gap:16px;cursor:text}
@@ -631,6 +719,15 @@ function ensureStyle(): void {
 .sta-amount[aria-pressed=true]{background:linear-gradient(#ffe79c,#eab251);border-color:#fff1bc;box-shadow:0 0 0 2px #945725}
 .sta-amount:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
 .sta-gold:focus-visible,.sta-pale:focus-visible,.sta-close:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
+.sta-mobile-nav{display:none}
+.sta-scope-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-10px 0 12px}.sta-scope-tabs button{min-width:0;height:42px;font-size:18px}.sta-scope-tabs .selected{background:linear-gradient(#ffe79c,#eab251);border-color:#945725;color:#472d1d}
+.sta-storage .sta-grid{height:310px}.sta-shared .sta-storage .sta-grid{grid-template-columns:repeat(5,80px);justify-content:center;gap:8px;height:350px}.sta-shared .sta-storage .sta-grid .sta-slot{width:80px}
+.sta-account-status{margin:-5px 0 8px;padding:4px 8px;background:#dce7c7;border:1px solid #a7b282;border-radius:6px;color:#27563c;font-size:14px;text-align:center}.sta-shared .sta-storage .sta-tools{margin-bottom:12px}
+.sta-account-gate{height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid #c5a26c;border-radius:13px;background:linear-gradient(#fff7e4,#f5e4bc);color:#594321;padding:18px;white-space:normal;text-align:center}
+.sta-vault-lock{width:70px!important;height:70px!important;display:block;position:relative}.sta-account-gate h2{font-size:25px;margin:0}.sta-vault-status{padding:4px 12px;background:#b4792a;border-radius:15px;color:#fff2cd;font-size:16px}
+.sta-gate-rows{width:100%;display:grid;gap:5px;margin-top:8px}.sta-gate-rows>div{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:8px 12px;border:1px solid #c4a36d;border-radius:7px;background:#fff3da;font-size:16px}.sta-gate-rows .complete{color:#275f43;background:#e5ebcf}.sta-gate-rows b{text-align:right;font-size:15px}.sta-account-gate p{font-size:14px;margin:6px 0}.sta-gate-buttons{display:flex;gap:9px;justify-content:center}.sta-gate-buttons button{font-size:16px;min-width:0;padding:0 12px}.sta-gate-buttons button:disabled{filter:grayscale(.8);opacity:.55;cursor:default}
+.sta-restricted{opacity:.68;cursor:not-allowed!important}.sta-blocked{position:absolute;left:1px;top:1px;font-size:13px;background:#685b3d;color:#fff;border-radius:6px;padding:1px 3px;pointer-events:none}
+.sta-mobile .sta-stage{width:100%;height:100%;transform:none!important;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;overflow:auto;pointer-events:auto;padding:6px;box-sizing:border-box}.sta-mobile .sta-mobile-nav{display:flex;justify-content:center;gap:7px;padding:4px;order:-2;flex:none}.sta-mobile .sta-mobile-nav button{height:36px;flex:1;min-width:0;font-size:14px;padding:0 8px}.sta-mobile .sta-panel{width:auto;border-width:62px 35px 56px;margin:0;flex:none}.sta-mobile .sta-stage[data-side="storage"] .sta-bag,.sta-mobile .sta-stage[data-side="bag"] .sta-storage{display:none}.touch-ui .sta-mobile .sta-panel>header,.touch-ui .sta-mobile .sta-panel>footer{position:relative;inset:auto;font-size:12px;gap:5px}.touch-ui .sta-mobile .sta-panel>header{height:44px;top:auto}.sta-mobile .sta-title{font-size:17px}.sta-mobile .sta-capacity>div{display:none}.sta-mobile .sta-capacity b{font-size:14px}.touch-ui .sta-mobile .sta-panel>section{margin:0;padding:6px 8px 10px;min-height:0;height:auto}.touch-ui .sta-mobile .sta-panel>footer{bottom:auto;height:40px}.sta-mobile .sta-tools{margin:4px 0 8px;gap:5px}.sta-mobile .sta-search,.sta-mobile .sta-menu{font-size:13px;height:38px;padding:0 8px}.sta-mobile .sta-menu{width:110px}.sta-mobile .sta-menu select{padding:0 23px 0 8px}.sta-mobile .sta-menu em{right:8px;width:8px;height:8px}.sta-mobile .sta-grid,.sta-mobile .sta-shared .sta-storage .sta-grid,.sta-mobile.sta-shared .sta-storage .sta-grid{grid-template-columns:repeat(5,minmax(0,1fr));height:300px;gap:5px}.sta-mobile.sta-shared .sta-storage .sta-grid .sta-slot{width:auto}.sta-mobile .sta-slot .sta-ico{max-width:90%;max-height:90%}.sta-mobile .sta-slot strong{font-size:12px}.sta-mobile .sta-actions{margin-top:8px;padding-top:8px;gap:4px}.sta-mobile .sta-label{font-size:14px;gap:3px}.sta-mobile .sta-gold,.sta-mobile .sta-pale{height:38px;min-width:0;font-size:14px;padding:0 8px}.sta-mobile .sta-scope-tabs{margin:0 0 7px;gap:5px}.sta-mobile .sta-account-gate{height:auto;min-height:350px;padding:8px}.sta-mobile .sta-gate-rows>div{font-size:12px;padding:6px}.sta-mobile .sta-gate-rows b{font-size:12px}.sta-mobile .sta-gate-buttons button{font-size:12px}.sta-mobile .sta-amount{height:32px;font-size:12px;gap:2px;padding:0 5px}.sta-mobile .sta-confirm-card{width:calc(100vw - 12px);box-sizing:border-box}.sta-mobile .sta-confirm-body{font-size:14px}.sta-mobile .sta-confirm-body .sta-confirm-main{font-size:16px}
 .sta-confirm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0719114d;pointer-events:auto}
 .sta-confirm-card{width:560px}
 .sta-confirm-card>header{justify-content:center}

@@ -4,7 +4,7 @@
 //
 // กันซ้ำ: คำขอเดิม (ผู้เล่น + requestId) ที่ยังทำอยู่ได้งานเดียวกัน · สำเร็จแล้วส่งซ้ำ = ผลเดิม แม้ปิดเปิดเซิร์ฟเวอร์ (ฐานข้อมูล)
 import type { StorageFailReason, StorageResult, StorageSnapshot } from "@upclass/shared";
-import { STORAGE_SLOTS } from "@upclass/shared/data/storage.ts";
+import { STORAGE_SLOTS, type StorageScope } from "@upclass/shared/data/storage.ts";
 import { itemStackCap, type LootOptions } from "../loot/loot-service.ts";
 import type { StorageLedger, StorageRecord } from "../persistence/types.ts";
 import { bagRulesOf, isRequestId } from "../shop/shop-service.ts";
@@ -17,7 +17,10 @@ export type StorageDecision = Omit<StorageResult, "inventory" | "storage">;
 export interface StorageRequest {
   requestId: string;
   playerId: string;
-  kind: "deposit" | "withdraw";
+  kind: "deposit" | "withdraw" | "access";
+  scope?: StorageScope;
+  expectedRevision?: unknown;
+  action?: unknown;
   stackId?: unknown;
   slot?: unknown;
   qty: unknown;
@@ -55,21 +58,33 @@ export function createStorageService(ledger: StorageLedger, options: StorageOpti
     const stored = await ledger.findStorage(playerId, requestId);
     if (stored) return done(stored);
     if (input.place) return fail(input.place);
+    if (kind === "access") {
+      if (input.action !== "start" && input.action !== "unlock") return fail("bad-qty");
+      if (!ledger.accountStorageAccess) return fail("account-required");
+      const result=await ledger.accountStorageAccess(playerId,input.action);
+      return result ? fail(result.reason) : {requestId,kind,ok:true,itemTypeId:"",qty:0};
+    }
+    if(input.scope==="account"&&!ledger.accountStorage)return fail("account-required");
+    if(input.scope==="account" && (typeof input.expectedRevision!=="number" || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision<0))return fail("account-stale");
     if (typeof qty !== "number" || !Number.isSafeInteger(qty) || qty < 1) return fail("bad-qty");
 
     if (kind === "withdraw") {
       const { slot } = input;
       if (typeof slot !== "number" || !Number.isSafeInteger(slot) || slot < 0) return fail("not-found");
-      const outcome = await ledger.commitWithdraw({ requestId, playerId, slot, qty, bagRules });
+      const outcome = await ledger.commitWithdraw({ requestId, playerId, slot, qty, bagRules, scope:input.scope,expectedRevision:typeof input.expectedRevision==="number"?input.expectedRevision:undefined });
       return "reason" in outcome ? fail(outcome.reason) : done(outcome);
     }
     if (!isRequestId(input.stackId)) return fail("not-found");
-    const outcome = await ledger.commitDeposit({ requestId, playerId, stackId: input.stackId, qty, maxSlots, stackCap });
+    const outcome = await ledger.commitDeposit({ requestId, playerId, stackId: input.stackId, qty, maxSlots, stackCap, scope:input.scope,expectedRevision:typeof input.expectedRevision==="number"?input.expectedRevision:undefined });
     return "reason" in outcome ? fail(outcome.reason) : done(outcome);
   }
 
   return {
-    snapshot: async (playerId) => ({ maxSlots, stacks: await ledger.getStorage(playerId) }),
+    snapshot: async (playerId) => {
+      const stacks=await ledger.getStorage(playerId);
+      const account=await ledger.accountStorage?.(playerId);
+      return {maxSlots,stacks,...(account?{account}: {})};
+    },
     answer: (input) => once(running, input, run),
   };
 }

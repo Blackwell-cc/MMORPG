@@ -1037,6 +1037,8 @@ export class FieldScene extends Phaser.Scene {
       onDepositAll: (keep) => this.storage.startBulk("deposit", keep),
       onWithdrawAll: (keep) => this.storage.startBulk("withdraw", keep),
       onClosed: () => this.storage.cancelBulk(),
+      onScope: scope => this.storage.select(scope),
+      onAccess: action => this.storage.requestAccess(action),
     });
     this.storage.onChange((v) => this.storageWin?.update(v));
     this.rescuePanel = new PartyRescuePanel(host, notice => this.assistRescue(notice), () => { if (this.ownPull.canCancel(performance.now())) this.cancelRescue(); });
@@ -5464,6 +5466,14 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
+    if(id==="storage"){
+      if(this.storageWin?.isOpen){this.closeStorage();return;}
+      if(!this.town){this.hud.notice("กลับเมืองและคุยกับเรน เจ้าหน้าที่คลัง","info");return;}
+      const clerk=NPC_BY_ID.get(STORAGE_NPC_ID);
+      if(clerk&&withinTalkRange(clerk,this.selfPos()))this.requestInteract(STORAGE_NPC_ID,performance.now(),this.link.status==="connected");
+      else if(!this.walkToNpc(STORAGE_NPC_ID))this.hud.notice("ไปหาเรน เจ้าหน้าที่คลัง","info");
+      return;
+    }
     if (id === "guild") { if (!this.naming?.open && !document.querySelector("dialog[open]")) this.guild?.toggle(); return; }
     if (id === "friends") {
       if (!this.naming?.open && !document.querySelector("dialog[open]")) this.social.toggle();

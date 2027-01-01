@@ -4,11 +4,11 @@
 // กระเป๋าและคลังมาจากเซิร์ฟเวอร์เสมอ (StorageResult.inventory / .storage แทนที่ทั้งใบ) · ไม่เดาผลเอง
 import { bagFitCount, bagWeight } from "@upclass/shared/rules/bag-weight.ts";
 import type { InteractionEvent, InventorySnapshot, RejectedEvent, StorageSnapshot } from "@upclass/shared";
-import { STORAGE_NPC_ID } from "@upclass/shared/data/storage.ts";
+import { STORAGE_NPC_ID, type AccountStorageAction, type StorageScope } from "@upclass/shared/data/storage.ts";
 import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { PendingRequests } from "../logic/requests.ts";
-import { depositVerdict, withdrawVerdict, type StorageData } from "../logic/storage.ts";
+import { accountItemReason, accountStorageGate, depositVerdict, withdrawVerdict, type StorageData } from "../logic/storage.ts";
 import { bulkCount, bulkSummary, planBulkStep, type BulkKeep, type BulkKind } from "../logic/storage-bulk.ts";
 import { itemName, QUIET_REJECTS, rejectText, TH } from "../logic/text-th.ts";
 import type { GameLink } from "../net/link.ts";
@@ -36,6 +36,7 @@ export interface StorageHost {
 /** สถานะหน้าต่างที่ StorageControl แจ้งให้หน้าต่างวาดใหม่ */
 export interface StorageView {
   storage: StorageSnapshot;
+  scope?: StorageScope;
   /** มีคำขอค้างอยู่ (หน้าต่างแสดงรอ ไม่รับคลิกเพิ่ม) */
   busy: boolean;
   /** (N19) กำลังฝาก/เบิกทั้งหมด: ย้ายแล้วกี่กองจากทั้งหมดกี่กอง */
@@ -48,6 +49,7 @@ export class StorageControl {
   private readonly pending = new PendingRequests<StorageData>();
   private readonly done = new SeenOnce(256);
   private snapshot: StorageSnapshot | undefined;
+  private scope:StorageScope="character";
   private clerkId = STORAGE_NPC_ID;
   /** (G8.37) คืน true = หน้าต่างคลังเปิดอยู่และแสดงข้อความล่าสุดที่แถวปุ่มแล้ว */
   private listener: ((v: StorageView) => unknown) | undefined;
@@ -70,14 +72,30 @@ export class StorageControl {
   }
 
   get current(): StorageSnapshot | undefined {
-    return this.snapshot;
+    const snapshot=this.snapshot;
+    if(!snapshot||this.scope==="character")return snapshot;
+    const account=snapshot.account;
+    return {maxSlots:account?.maxSlots??20,stacks:account?.stacks??[],...(account?{account}: {})};
+  }
+
+  select(scope:StorageScope):void{
+    if(this.busy||this.bulk)return;
+    this.scope=scope;this.message=undefined;this.emit();
+  }
+
+  requestAccess(action:AccountStorageAction):boolean{
+    if(this.busy||this.bulk||!this.host.link.sendStorageAccountAccess||this.host.link.status!=="connected")return false;
+    const id=this.host.newRequestId();
+    if(!this.host.link.sendStorageAccountAccess({requestId:id,npcId:this.clerkId,action}))return false;
+    this.pending.add(id,{kind:"access",action},performance.now());this.emit();return true;
   }
 
   /** คุยกับเจ้าหน้าที่คลังสำเร็จ: เก็บคลังที่เซิร์ฟเวอร์ส่งมา · true = เป็นคำตอบของคลัง (ฉากเปิดหน้าต่าง) */
   onInteraction(e: InteractionEvent): boolean {
     if (!e.storage) return false;
     this.clerkId = e.targetId;
-    this.snapshot = { maxSlots: e.storage.maxSlots, stacks: e.storage.stacks.map((s) => ({ ...s })) };
+    this.snapshot = {...e.storage, stacks:e.storage.stacks.map(s=>({...s}))};
+    if(!this.busy)this.scope="character";
     this.emit();
     return true;
   }
@@ -86,7 +104,7 @@ export class StorageControl {
   requestDeposit(stackId: string, qty: number, requestId?: string): boolean {
     const { link } = this.host;
     const line = this.host.bagLines().find((l) => l.stackId === stackId);
-    const snap = this.snapshot;
+    const snap = this.current;
     if (!line || !snap || !link.sendStorageDeposit) return false;
     if (link.status !== "connected") {
       this.tell(TH.notConnected, "warn", "deposit");
@@ -96,6 +114,8 @@ export class StorageControl {
     if (!repeat) {
       if (this.busy || (this.bulk && !this.stepping)) return false;
       const q = Math.min(Math.max(1, Math.floor(qty)), line.qty);
+      const reason=this.scope==="account"?accountItemReason(snap.account,line.itemTypeId,"deposit"):undefined;
+      if(reason){this.tell(TH.storage.reasons[reason]!,"warn","deposit");return false;}
       const verdict = depositVerdict(snap, line, q);
       if (verdict !== "ok") {
         this.tell(verdict === "wallet" ? TH.storage.wallet : TH.storage.reasons[verdict]!, "warn", "deposit");
@@ -104,9 +124,9 @@ export class StorageControl {
       qty = q;
     }
     const id = requestId ?? this.host.newRequestId();
-    if (!link.sendStorageDeposit({ requestId: id, npcId: this.clerkId, stackId, qty })) return false;
+    if (!link.sendStorageDeposit({ requestId: id, npcId: this.clerkId, stackId, qty,...(this.scope==="account"?{scope:this.scope,expectedRevision:this.snapshot?.account?.revision}: {}) })) return false;
     if (!repeat) {
-      this.pending.add(id, { kind: "deposit", stackId, itemTypeId: line.itemTypeId, qty }, performance.now());
+      this.pending.add(id, { kind: "deposit", stackId, itemTypeId: line.itemTypeId, qty,...(this.scope==="account"?{scope:this.scope,expectedRevision:this.snapshot?.account?.revision}: {}) }, performance.now());
       this.emit();
     }
     return true;
@@ -115,7 +135,7 @@ export class StorageControl {
   /** ถอนช่อง slot จำนวน qty · false = ไม่ได้ส่ง */
   requestWithdraw(slot: number, qty: number, requestId?: string): boolean {
     const { link } = this.host;
-    const stack = this.snapshot?.stacks.find((s) => s.slot === slot);
+    const stack = this.current?.stacks.find((s) => s.slot === slot);
     if (!stack || !link.sendStorageWithdraw) return false;
     if (link.status !== "connected") {
       this.tell(TH.notConnected, "warn", "withdraw");
@@ -125,6 +145,8 @@ export class StorageControl {
     if (!repeat) {
       if (this.busy || (this.bulk && !this.stepping)) return false;
       // (G7.3) กระเป๋ารับทั้งกองไม่ไหว: ถอนเท่าที่รับไหว · ฝาก/เบิกทั้งหมดย้ายทีละทั้งกองเหมือนเดิม
+      const reason=this.scope==="account"?accountItemReason(this.snapshot?.account,stack.itemTypeId,"withdraw"):undefined;
+      if(reason){this.tell(TH.storage.reasons[reason]!,"warn","withdraw");return false;}
       const fits = bagFitCount(bagWeight(this.host.bagLines()), this.host.bagCapacity, stack.itemTypeId);
       const want = Math.min(Math.max(1, Math.floor(qty)), stack.qty);
       const q = fits >= 1 && !this.stepping ? Math.min(want, fits) : want;
@@ -135,9 +157,9 @@ export class StorageControl {
       qty = q;
     }
     const id = requestId ?? this.host.newRequestId();
-    if (!link.sendStorageWithdraw({ requestId: id, npcId: this.clerkId, slot, qty })) return false;
+    if (!link.sendStorageWithdraw({ requestId: id, npcId: this.clerkId, slot, qty,...(this.scope==="account"?{scope:this.scope,expectedRevision:this.snapshot?.account?.revision}: {}) })) return false;
     if (!repeat) {
-      this.pending.add(id, { kind: "withdraw", slot, itemTypeId: stack.itemTypeId, qty }, performance.now());
+      this.pending.add(id, { kind: "withdraw", slot, itemTypeId: stack.itemTypeId, qty,...(this.scope==="account"?{scope:this.scope,expectedRevision:this.snapshot?.account?.revision}: {}) }, performance.now());
       this.emit();
     }
     return true;
@@ -156,7 +178,7 @@ export class StorageControl {
     }
     // ผลทุกชนิด (รวมสำเร็จช้าหลังหมดเวลารอ และผลซ้ำ) มีกระเป๋าและคลังทั้งใบตอนตอบ: แทนที่ทั้งใบเสมอ ไม่งั้นหน้าต่างค้างของเก่า
     if (Array.isArray(r.inventory?.stacks)) this.host.applyInventory(r.inventory);
-    if (r.storage && Array.isArray(r.storage.stacks)) this.snapshot = { maxSlots: r.storage.maxSlots, stacks: r.storage.stacks.map((s) => ({ ...s })) };
+    if (r.storage && Array.isArray(r.storage.stacks)) this.snapshot = {...r.storage, stacks:r.storage.stacks.map(s=>({...s}))};
     this.emit();
     // (N19) ผลของกองที่ฝาก/เบิกทั้งหมดส่งไป: สำเร็จ = คิดกองถัดไปจากสถานะล่าสุด · ไม่สำเร็จ = หยุดและสรุปครั้งเดียว (ไม่แจ้งทีละกอง)
     if (pending && fresh && this.bulk && this.bulk.currentId === r.requestId) {
@@ -167,6 +189,10 @@ export class StorageControl {
       return;
     }
     if (!pending || !fresh) return;
+    if(pending.kind==="access"){
+      this.tell(r.ok ? (pending.action==="start"?"เริ่มภารกิจฝากถอนกับเรนแล้ว":"ปลดล็อกคลังรวมแล้ว") : (r.reason&&TH.storage.reasons[r.reason]||TH.storage.fail),r.ok?"good":"warn","withdraw");
+      return;
+    }
     if (!r.ok) {
       this.tell((r.reason && TH.storage.reasons[r.reason]) || TH.storage.fail, "warn", pending.kind);
       return;
@@ -184,7 +210,7 @@ export class StorageControl {
       this.finishBulk(TH.storage.reasons[e.reason] ?? rejectText(e.reason));
       return true;
     }
-    if (!QUIET_REJECTS.has(e.reason)) this.tell(TH.storage.reasons[e.reason] ?? rejectText(e.reason), "warn", taken.kind);
+    if (!QUIET_REJECTS.has(e.reason)) this.tell(TH.storage.reasons[e.reason] ?? rejectText(e.reason), "warn", taken.kind==="access"?"withdraw":taken.kind);
     this.emit();
     return true;
   }
@@ -203,7 +229,7 @@ export class StorageControl {
       }
       this.finishBulk(TH.requestTimeout);
     } else {
-      this.tell(TH.requestTimeout, "warn", gone[0]!.data.kind);
+      this.tell(TH.requestTimeout, "warn", gone[0]!.data.kind==="access"?"withdraw":gone[0]!.data.kind);
     }
   }
 
@@ -215,8 +241,9 @@ export class StorageControl {
   /** ส่งคำขอที่ค้างซ้ำด้วยรหัสและเนื้อหาเดิม · false = ส่งไม่ได้ */
   private sendAgain(requestId: string, data: StorageData): boolean {
     const { link } = this.host;
-    if (data.kind === "deposit") return link.sendStorageDeposit?.({ requestId, npcId: this.clerkId, stackId: data.stackId, qty: data.qty }) ?? false;
-    return link.sendStorageWithdraw?.({ requestId, npcId: this.clerkId, slot: data.slot, qty: data.qty }) ?? false;
+    if(data.kind==="access")return link.sendStorageAccountAccess?.({requestId,npcId:this.clerkId,action:data.action})??false;
+    if (data.kind === "deposit") return link.sendStorageDeposit?.({ requestId, npcId: this.clerkId, stackId: data.stackId, qty: data.qty,...(data.scope?{scope:data.scope,expectedRevision:data.expectedRevision}: {}) }) ?? false;
+    return link.sendStorageWithdraw?.({ requestId, npcId: this.clerkId, slot: data.slot, qty: data.qty,...(data.scope?{scope:data.scope,expectedRevision:data.expectedRevision}: {}) }) ?? false;
   }
 
   /** ได้ห้องใหม่ (ย้ายแมพ): คำขอที่ค้างเป็นของห้องเดิม · คลังที่เปิดอยู่ปิดทิ้ง (ต้องคุยกับเจ้าหน้าที่ใหม่) */
@@ -224,6 +251,7 @@ export class StorageControl {
     this.cancelBulk();
     this.pending.expire(Number.POSITIVE_INFINITY, 0);
     this.snapshot = undefined;
+    this.scope="character";
   }
 
   // ---------- (N19) ฝากทั้งหมด / เบิกทั้งหมด ----------
@@ -234,8 +262,12 @@ export class StorageControl {
 
   /** เริ่มฝาก/เบิกทั้งหมด · (G8.19) keep = เฉพาะชนิดที่หน้าต่างกรองอยู่ · false = ไม่เริ่ม (มีงานค้าง ไม่มีอะไรให้ย้าย ไม่ได้เชื่อมต่อ) บอกเหตุแล้วถ้าผู้เล่นควรรู้ */
   startBulk(kind: BulkKind, keep?: BulkKeep): boolean {
-    const snap = this.snapshot;
+    const snap = this.current;
     if (!snap || this.bulk || this.busy) return false;
+    if(this.scope==="account"){
+      const gate=accountStorageGate(snap.account);if(gate){this.tell(TH.storage.reasons[gate]!,"warn",kind);return false;}
+      const filter=keep;keep=id=>(!filter||filter(id))&&!accountItemReason(snap.account,id,kind);
+    }
     const total = bulkCount(kind, this.host.bagLines(), snap, keep);
     if (total === 0) {
       this.tell(bulkSummary(TH.storage.bulk, kind, 0, 0), "warn", kind);
@@ -258,7 +290,7 @@ export class StorageControl {
   /** ส่งกองถัดไปจากสถานะล่าสุด (กระเป๋าและคลังที่เซิร์ฟเวอร์ส่งมาล่าสุด) */
   private stepBulk(): void {
     const b = this.bulk;
-    const snap = this.snapshot;
+    const snap = this.current;
     if (!b || !snap) return;
     const plan = planBulkStep(b.kind, this.host.bagLines(), snap, this.host.bagCapacity, b.keep);
     if ("done" in plan) return this.finishBulk();
@@ -292,7 +324,7 @@ export class StorageControl {
   private emit(): boolean {
     if (this.snapshot) {
       const b = this.bulk;
-      return this.listener?.({ storage: this.snapshot, busy: this.busy || b !== undefined, ...(b ? { bulk: { kind: b.kind, done: b.moved, total: b.total } } : {}), ...(this.message ? { message: this.message } : {}) }) === true;
+      return this.listener?.({ storage: this.current!,scope:this.scope,busy: this.busy || b !== undefined, ...(b ? { bulk: { kind: b.kind, done: b.moved, total: b.total } } : {}), ...(this.message ? { message: this.message } : {}) }) === true;
     }
     return false;
   }
