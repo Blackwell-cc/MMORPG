@@ -18,6 +18,10 @@ export const NEWS_ITEM_MAX = 90;
 
 /** ล่าสุดก่อน */
 export const UPDATE_NEWS: readonly UpdateNews[] = [
+  {id:"2027-01-01-assassin-ii",date:"2027-01-01",title:"เปิดดูสกิลนักฆ่าคลาส 2",items:[
+    "เปิดผังสกิลนักฆ่าด้วย K แล้วเลือก ดูสกิลคลาส 2 เพื่อเทียบ Gale Dancer กับ Shadow Fang",
+    "ดูสกิลสายละ 8 ท่าและเงื่อนไขได้ ยังล็อกการเลือกสาย เรียน และใช้สกิลคลาส 2",
+  ]},
   {
     id: "2027-01-01-amber-ring",
     date: "2027-01-01",

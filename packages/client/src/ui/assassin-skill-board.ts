@@ -136,6 +136,19 @@ ui.career.textContent="เส้นทางอาชีพ ›";
 ui.career.disabled=!live;
 const fill = document.createElement("button");
 if(live) {
+ const entry=document.createElement('button');
+ entry.type='button';
+ entry.className='arc-path-entry';
+ entry.textContent='ดูสกิลคลาส 2  ›';
+ entry.setAttribute('aria-haspopup','dialog');
+ ui.legend.append(entry);
+ const legendNote=ui.legend.querySelector<HTMLElement>('.skw-legend-note');
+ if(legendNote)legendNote.hidden=true;
+ entry.onclick=async()=>{
+   ui.planPanel.hidden=true;
+   const { show }=await import('./assassin-ii.ts');
+   if(entry.isConnected&&!ui.frame.hidden)show(entry);
+ };
  ui.career.onclick=()=>{
    ui.planPanel.hidden=true;
    live.openCareer();

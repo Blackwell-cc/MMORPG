@@ -1,3 +1,4 @@
+import { paths as advancedPaths, assassinIIPlayable } from "@upclass/shared/data/assassin-ii.ts";
 import { KNIFE_BASIC_REACH } from "@upclass/shared/data/assassin.ts";
 import { DAGGERS as D, TRIAL_POINTS } from "@upclass/shared/data/assassin.ts";
 import { test, before, after, afterEach } from "node:test";
@@ -348,4 +349,27 @@ test("unmarked and expired crosses do not shatter",async()=>{
   await cast(D.cross.id,700);
   await until(()=>contacts(assassin).length>=5);
   assert.equal(contacts(assassin).filter(h=>h.knife?.consume).length,0);
+});
+
+test("G5.223 both Assassin II paths and trial IDs stay locked",async()=>{
+  const {room,assassin,target}=await setup();
+  const rt=room["runtimes"].get(assassin.sessionId)!;
+  assert.equal(assassinIIPlayable,false);
+  const before=structuredClone(rt.growth.record.skillsLearned);
+  const mp=rt.growth.mp, hp=target.hp;
+  for(const path of ["gale","fang"] as const){
+    assert.equal(advancedPaths[path].length,8);
+    for(const skill of advancedPaths[path]){
+      for(const skillId of [skill.id,path+"."+skill.index]){
+        const n=assassin.rejected.length;
+        await sendAndWait(room,assassin,C2S.attack,{kind:"skill",skillId,requestId:newRequestId(),aimX:1048,aimY:800,targetId:"slime-1"});
+        await until(()=>assassin.rejected.length>n,skill.name);
+        assert.equal(assassin.rejected.at(-1)!.reason,"not-learned");
+        assert(!rt.skillReadyAt.has(skillId));
+      }
+    }
+  }
+  assert.equal(rt.growth.mp,mp);
+  assert.equal(target.hp,hp);
+  assert.deepEqual(rt.growth.record.skillsLearned,before);
 });
