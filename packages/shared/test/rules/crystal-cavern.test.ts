@@ -6,7 +6,7 @@ import { WARDEN_GEAR, WARDEN_ITEMS } from "../../src/data/crystal-warden.ts";
 import { CRYSTAL_GEAR, CRYSTAL_ITEMS } from "../../src/data/crystal-gear.generated.ts";
 import { wildCrowdPlans } from "../../src/data/wild-crowd.ts";
 import { equipmentOf } from "../../src/data/equipment.ts";
-import { ITEM_TYPES } from "../../src/data/items.ts";
+import { ITEM, ITEM_TYPES } from "../../src/data/items.ts";
 import { SELL_PRICES, lootPrice } from "../../src/data/shop.ts";
 import { dropOdds, pickDrop } from "../../src/rules/combat.ts";
 import { gearSets } from "../../src/rules/gear-sets.ts";
@@ -44,10 +44,10 @@ test("G6.103 cave levels, local prices and approved drops across all 126 spawns"
       assert.equal(pickDrop(def.drops,()=>boundary+d.chance/2),d);
       assert.ok(odds.get(d.itemTypeId)!>0);
       if(d.pool==="mapRare")assert.equal(odds.get(d.itemTypeId),d.chance);
-      if(equipmentOf(d.itemTypeId))gear+=odds.get(d.itemTypeId)!;
+      if(equipmentOf(d.itemTypeId) && d.itemTypeId!==ITEM.amberRing)gear+=odds.get(d.itemTypeId)!;
       boundary+=d.chance;
     }
-    assert.ok(gear<=1/220+1e-10);
+    assert.ok(gear<=1/220+1e-10); // แหวนอำพันสวมได้ (G7.14) แต่เป็นของหายากของแมพ อยู่นอกเพดานอุปกรณ์ โอกาสเท่าเดิม
     assert.ok(boundary<1);
     assert.equal(pickDrop(def.drops,()=>(1+boundary)/2),undefined);
   }
