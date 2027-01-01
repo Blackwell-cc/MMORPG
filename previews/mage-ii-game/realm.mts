@@ -20,9 +20,10 @@ setPlaytest(true)
 const switches=serverSwitchesFromEnv()
 if(switches.accounts||switches.noviceEntry)throw Error('Test accounts only')
 applyServerSwitches(switches)
-const complete=process.env.UPCLASS_MAGE_VORTEX==='all'&&profile.id===1&&port===2824
+const stone=process.env.UPCLASS_MAGE_VORTEX==='stone'&&profile.id===2&&port===2825
+const complete=stone||process.env.UPCLASS_MAGE_VORTEX==='all'&&profile.id===1&&port===2824
 const vortex=complete||process.env.UPCLASS_MAGE_VORTEX==='1'&&profile.id===1&&port===2823
-const trialName=complete?'complete':vortex?'vortex':style
+const trialName=stone?'stone':complete?'complete':vortex?'vortex':style
 const file=resolvePlaytestSaveFile({...process.env,UPCLASS_PLAYTEST_SAVE_FILE:path('packages/server/data/mage-ii-'+trialName+'.sqlite')},DEFAULT_SAVE_FILE)
 const services=withPlaytestStart(createDurableServices(file))
 // Trial characters don't pass through the Novice class grant. Equip real
@@ -73,7 +74,7 @@ const game=createServer({...services,save})
 const client=await vite({
  root:path('packages/client'),cacheDir:path('node_modules/.vite-mage-ii-'+trialName),
  define:{__MAGE_II_REALM__:JSON.stringify(style)},
- plugins:[vortex && (await import('./vortex-plugin.mjs')).plugin(path,complete),{name:'mage-ii-local',enforce:'pre',
+ plugins:[vortex && (await import('./vortex-plugin.mjs')).plugin(path,complete,stone),{name:'mage-ii-local',enforce:'pre',
    // Only the two private Vite instances resolve this view. Leave the
    // actual game entry, warmup, protocol and other classes untouched.
    resolveId(source,importer){

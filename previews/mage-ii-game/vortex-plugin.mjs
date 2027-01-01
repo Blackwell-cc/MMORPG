@@ -1,7 +1,7 @@
 // Same local Vite view as the approved dual-path trial, with additional
-// field messages and drawing only in the Frostfire skill room.
-export function plugin(path,complete){
- const view=JSON.stringify(path('previews/mage-ii-game/frost-view.mjs').replaceAll('\\','/'))
+// field messages and drawing only in dedicated skill rooms.
+export function plugin(path,complete,stone=false){
+ const view=JSON.stringify(path(stone?'previews/mage-ii-game/stone-view.mjs':'previews/mage-ii-game/frost-view.mjs').replaceAll('\\','/'))
  return {name:'frostfire-room',enforce:'pre',
   transform(src,id){
    const file=id.split('?')[0]
@@ -15,7 +15,7 @@ export function plugin(path,complete){
     edit('ctx.translate(x,y);\n    ctx.scale(pop,pop);','ctx.translate(x,y);\n    if(e.frostPack)ctx.scale(.72,.72);ctx.scale(pop,pop);')
     return src
    }else if(file.endsWith('/art/world/world.ts')){
-    if(complete)edit('this.roots.setShield(view,ms,amount,nowS())','view.isSelf ? undefined : this.roots.setShield(view,ms,amount,nowS())')
+    if(complete&&!stone)edit('this.roots.setShield(view,ms,amount,nowS())','view.isSelf ? undefined : this.roots.setShield(view,ms,amount,nowS())')
     edit('paintNumbers(ctx, numbers, now, CALM, NO_MOBS);','paintNumbers(ctx, frost.pack(numbers), now, CALM, NO_MOBS);')
    }else if(file.endsWith('/net/connection.ts')){
     edit('private attach(room: Room): void {','private attach(room: Room): void { frost.bind(room);')
