@@ -85,8 +85,8 @@ export function levelUpLabelBox(feet: { x: number; y: number }, pxPerDemo: numbe
   return { x: feet.x + L.left * pxPerDemo, y: feet.y + L.top * pxPerDemo, w: L.width * pxPerDemo, h: L.height * pxPerDemo };
 }
 
-/** กล่องป้ายเมือง (art/town/town-tags.ts drawTownTag: สูง 36 กลางที่ y · ปุ่ม E ห่าง 8 กว้าง 30 · เครื่องหมายเควสบนสุดที่ y − 58) */
+/** กล่องป้ายเมือง (art/town/town-tags.ts drawTownTag: สูง 36 กลางที่ y · ปุ่ม E ห่าง 8 กว้าง 30 · เครื่องหมายเควสและแสงเหนือป้าย) */
 export function townTagBox(center: { x: number; y: number }, width: number, withKey: boolean, withMark: boolean): FlagBox {
-  const top = center.y - (withMark ? 58 : 18);
+  const top = center.y - (withMark ? 82 : 18);
   return { x: center.x - width / 2, y: top, w: width + (withKey ? 38 : 0), h: center.y + 18 - top };
 }

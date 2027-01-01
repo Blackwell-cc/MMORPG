@@ -23,6 +23,7 @@ async function run(fixture){
   await page.evaluate(()=>__upclass.worldMap.open());
   const percent=expectedPin(p);
   await page.waitForFunction(({kind,percent})=>[...document.querySelectorAll(".wmap-quest-pin."+kind)].some(el=>Math.abs(parseFloat(el.style.left)-percent.left)<.03&&Math.abs(parseFloat(el.style.top)-percent.top)<.03),{kind,percent},{timeout:15000});
+  await page.waitForFunction(({kind,percent})=>[...document.querySelectorAll(".wmap-quest-pin."+kind)].some(el=>{const img=el.querySelector(".wmap-quest-img");return Math.abs(parseFloat(el.style.left)-percent.left)<.03&&Math.abs(parseFloat(el.style.top)-percent.top)<.03&&img?.complete&&img.naturalWidth===128}),{kind,percent},{timeout:15000});
   await page.waitForTimeout(250);
   return percent;
  }

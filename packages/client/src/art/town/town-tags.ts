@@ -4,13 +4,14 @@
 // ป้ายมนสูง 36 ตัวอักษร Prompt 600 18px · คน = พื้นเขียวเข้ม ไอคอนฟองคำพูด · กระดาน/ทางออก = พื้นน้ำตาล ไอคอนเพชร
 // ขอบป้ายเป็นสีครีมเมื่อเป็นสิ่งที่กดใช้ได้ตอนนี้ (Codex ใช้กับป้ายที่ใกล้ที่สุด) · เพิ่มปุ่ม E ข้างป้ายแบบเดิมของเกม
 import type { MarkerKind } from "../../logic/town-markers.ts";
+import { paintQuestSign, QUEST_WORLD_MARK_SIZE } from "../ui/quest-sign-art.ts";
 
 const FONT = '"Prompt", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif';
 
 /** (แชมป์ G10.19) ขนาดกรอบคลิกของเครื่องหมายเควส (พิกเซลจอ ก่อนชดเชยซูม) ใหญ่กว่าตัวชิปเล็กน้อยให้กดง่าย */
-export const QUEST_MARK_HIT = { w: 46, h: 46 } as const;
+export const QUEST_MARK_HIT = { w: 52, h: 52 } as const;
 const MARK_GAP = 6;
-const MARK_SIZE = 34;
+const MARK_SIZE = QUEST_WORLD_MARK_SIZE;
 
 /** กลางเครื่องหมายเควส (พิกเซลจอ) เหนือป้ายที่มีกลางอยู่ที่ y */
 export function questMarkCenter(y: number): number {
@@ -22,27 +23,8 @@ export function questMarkCenter(y: number): number {
  * ชิปมนแบบเดียวกับปุ่ม E ข้างป้าย ขอบเข้ม กะพริบเบา ๆ เท่ากัน · ! พื้นทอง (สีเพชรของป้ายกระดาน) = รับได้
  * ? พื้นเขียว (สีฟองคำพูดของป้ายคน) = ส่งได้ · ตัวอักษร Prompt สีเดียวกับตัว E
  */
-function drawQuestMark(c: CanvasRenderingContext2D, x: number, y: number, kind: "accept" | "report", now: number): void {
-  const report = kind === "report";
-  const cy = questMarkCenter(y);
-  const left = x - MARK_SIZE / 2;
-  c.save();
-  c.globalAlpha = 0.94 + 0.06 * Math.sin(now * 3);
-  c.beginPath();
-  c.roundRect(left, cy - MARK_SIZE / 2, MARK_SIZE, MARK_SIZE, 8);
-  const fill=c.createLinearGradient(0,cy-MARK_SIZE/2,0,cy+MARK_SIZE/2);
-  fill.addColorStop(0,report?"#d2ffe1":"#fff2ac");fill.addColorStop(1,report?"#75d89c":"#e8b74f");
-  c.fillStyle=fill;c.fill();
-  c.strokeStyle = "#3f311c";
-  c.lineWidth = 2.5;
-  c.stroke();
-  c.strokeStyle=report?"#d1fce6":"#fff3bf";c.lineWidth=1;c.beginPath();c.roundRect(left+2,cy-MARK_SIZE/2+2,MARK_SIZE-4,MARK_SIZE-4,6);c.stroke();
-  c.fillStyle = "#173b31";
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.font = `700 22px ${FONT}`;
-  c.fillText(report ? "?" : "!", x, cy + 1);
-  c.restore();
+function drawQuestMark(c: CanvasRenderingContext2D, x: number, y: number, kind: "accept" | "report", now: number, calm: boolean): void {
+  paintQuestSign(c,kind,x,questMarkCenter(y),MARK_SIZE,now,calm);
 }
 
 /** (แชมป์ G10.50) กว้างของป้าย (พิกเซลจอ) ตามที่ drawTownTag วาด · ตั้งฟอนต์ป้ายให้ c ด้วย */
@@ -62,6 +44,7 @@ export function drawTownTag(
   now: number,
   key: string,
   mark?: "accept" | "report",
+  calm = false,
 ): number {
   const person = tag.kind === "talk";
   const { x, y } = tag;
@@ -103,7 +86,7 @@ export function drawTownTag(
     c.lineTo(left + 12, y);
     c.fill();
   }
-  if (mark) drawQuestMark(c, x, y, mark, now);
+  if (mark) drawQuestMark(c, x, y, mark, now, calm);
   if (current && key) {
     // ปุ่มกดข้างป้าย กะพริบเบา ๆ ให้รู้ว่ากดได้ (แบบเดียวกับป้าย v68 ของเกม)
     const kx = left + width + 8;
