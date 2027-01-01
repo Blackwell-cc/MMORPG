@@ -1,7 +1,7 @@
 {
   "date": "1 ม.ค. 2570",
-  "release": "b04609e44",
-  "branch": "c034e3719",
+  "release": "46f0990f8",
+  "branch": "46f0990f8",
   "maps": [
     {
       "id": "frostglass-basin-01",
@@ -118,7 +118,7 @@
         "ที่ราบอัสนีบาต",
         "สุสานเรือวิญญาณ"
       ],
-      "state": "fit",
+      "state": "live",
       "species": [
         [
           "ภูตเศษกลึง",
@@ -151,7 +151,7 @@
           44
         ]
       ],
-      "sites": 0
+      "sites": 290
     },
     {
       "id": "thunder-plateau-01",
