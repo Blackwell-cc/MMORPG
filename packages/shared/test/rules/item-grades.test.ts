@@ -45,12 +45,12 @@ test("อุปกรณ์ทุกชิ้น ยา และเหรีย
   for (const id of Object.keys(CONSUMABLES)) assert.equal(itemGrade(id), "common", id);
 });
 
-test("จำนวนทะเบียนล่าสุด: เขียว 101 ฟ้า 65 ม่วง 1 ที่เหลือธรรมดา", () => {
+test("จำนวนทะเบียนล่าสุด: เขียว 104 ฟ้า 66 ม่วง 1 ที่เหลือธรรมดา", () => {
   const count = new Map<ItemGrade, number>();
   for (const id of Object.keys(ITEM_TYPES)) count.set(itemGrade(id), (count.get(itemGrade(id)) ?? 0) + 1);
-  assert.equal(count.get("uncommon"), 101); // G6.103 G6.104 แอ่งจันทร์และอัสนีบาต 24 ชิ้น · G7.163 แฟชั่น 5 ชิ้น · G6.104 สมบัติเนินเหมยชายสน 6 ชิ้น · G6.103 หุบสนระฆังเก่า 6 ชิ้น · G6.47 ของสะสมทุ่งกระดิ่งเกสร 6 ชิ้น · G6.48 สมบัติเนินรวงลม 6 ชิ้น
-  assert.equal(count.get("rare"), 65); // แรร์ประจำแอ่งจันทร์และอัสนีบาต 2 · G6.104 แรร์ประจำแมพ 1 · G6.103 แรร์ประจำแมพ 1 · G6.47 สมบัติ 6 และแรร์ประจำแมพ 1 · G6.48 แรร์ประจำแมพ 1
+  assert.equal(count.get("uncommon"), 104); // G6.105 เหมืองเกลียวเหล็ก 3 ชิ้น · G6.103 G6.104 แอ่งจันทร์และอัสนีบาต 24 ชิ้น · G7.163 แฟชั่น 5 ชิ้น · G6.104 สมบัติเนินเหมยชายสน 6 ชิ้น · G6.103 หุบสนระฆังเก่า 6 ชิ้น · G6.47 ของสะสมทุ่งกระดิ่งเกสร 6 ชิ้น · G6.48 สมบัติเนินรวงลม 6 ชิ้น
+  assert.equal(count.get("rare"), 66); // G6.105 แรร์ประจำเหมือง 1 · แรร์ประจำแอ่งจันทร์และอัสนีบาต 2 · G6.104 แรร์ประจำแมพ 1 · G6.103 แรร์ประจำแมพ 1 · G6.47 สมบัติ 6 และแรร์ประจำแมพ 1 · G6.48 แรร์ประจำแมพ 1
   assert.equal(count.get("epic"), 1);
   assert.equal(itemGrade(ITEM.amberRing), "epic");
-  assert.equal(count.get("common"), Object.keys(ITEM_TYPES).length - 167);
+  assert.equal(count.get("common"), Object.keys(ITEM_TYPES).length - 171);
 });

@@ -183,7 +183,7 @@ test("G9.100 hat sheet wiring: the sheet waits for the cover to close unless som
   assert.match(hw, /if \(item && !sheetReady\) \{\s*if \(sheetDone\) return fit\("bare"\);\s*wantSheet\(\);/, "หัวที่สวมหมวกจากแผ่นนี้เริ่มเองเหมือนเดิม");
   assert.match(hw, /if \(!started \|\| sheetDone \|\| sheetWorn\) return;/, "มีคนสวม = จอเปลี่ยนแมพไม่หยุด");
   // หมวกฝึกของทุกอาชีพมาจากแผ่นนี้ (Warrior/Novice หมวกฝึก · Mage หมวกพ่อมด · Archer ฮู้ด) และบิตเดียวกันบอกว่าสวม
-  assert.match(src("art/world/character-look.ts"), /const cover = id === TRAINING_CAP \? training :/);
+  assert.match(src("art/world/character-look.ts"), /const cover = (?:id==="iq-warrior-0"\?"hat\.iq":)?id === TRAINING_CAP \? training :/);
   const world = src("art/world/world.ts");
   assert.match(world, /hatSheetWatch\(\(\) => import\("\.\/headwear\.ts"\)\.then\(\(m\) => m\.needSheet\(\)\)\)/);
   assert.match(world, /return this\.hatSheet\(this\.players\.values\(\), \(p\) => p\.rigBits\);/, "ทุกคนในแมพ (ห้องส่งผู้เล่นทั้งแมพ ไม่กรองตามระยะ)");

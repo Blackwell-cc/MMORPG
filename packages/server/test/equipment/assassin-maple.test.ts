@@ -94,11 +94,13 @@ test("G7.138 All existing set families and sword tiers have matching Assassin ha
  const nativeHands=FOREST_GEAR.filter(g=>g.kind==="dagger" && g.id!==guardian.id && (g.id==="fsq-dagger" || g.id==="wtfb-dagger" || FOREST_GEAR.some(off=>off.kind==="offDagger" && off.level===g.level && SET_BY_ID[off.id]===SET_BY_ID[g.id])));
  const families=new Set(nativeHands.map(g=>SET_BY_ID[g.id]).filter(id=>id!==undefined));
  const supported=new Set<string>([...families,"guardian"]);
- assert.deepEqual(supported,new Set(Object.keys(SETS)));
+ // (G6.105) ชุดผู้พิทักษ์เตาเกลียว (coilguard) มีของ Warrior กับ Cleric เท่านั้น
+ const noHands=["coilguard"];
+ assert.deepEqual(supported,new Set(Object.keys(SETS).filter(id=>!noHands.includes(id))));
  for(const gear of FOREST_GEAR){
   if(gear.kind!=="sword")continue;
   const key=SET_BY_ID[gear.id];
   if(key==="guardian")assert.equal(guardian.level,gear.level);
-  else if(key)assert.ok(nativeHands.some(pair=>SET_BY_ID[pair.id]===key&&pair.level===gear.level),gear.id);
+  else if(key&&!noHands.includes(key))assert.ok(nativeHands.some(pair=>SET_BY_ID[pair.id]===key&&pair.level===gear.level),gear.id);
  }
 });
