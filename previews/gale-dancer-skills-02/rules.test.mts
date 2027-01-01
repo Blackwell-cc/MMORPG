@@ -16,7 +16,7 @@ test('tree caps, locked nodes, base and class 2 budget',()=>{
 })
 test('shadow and cage beats, thread limits, clipping and swept area',()=>{
  assert.deepEqual(sw.hitPlan(1,10,true),[[300,280],[610,110]])
- assert.deepEqual(sw.hitPlan(7,5,true),[[240,200],[800,620],[950,180]])
+ assert.deepEqual(sw.hitPlan(7,5,true),[[960,200],[1520,620],[1670,180]])
  const t={count:new Map(),next:new Map()}
  for(let i=0;i<8;i++)assert.ok(sw.canThread(t,i,0,false))
  assert.ok(!sw.canThread(t,8,10,false))
@@ -72,4 +72,45 @@ test('alternating contacts, empowered lock, haste uses the higher value',()=>{
  assert.equal(room.galeSpeed(rt),1.25)
  assert.equal(room.galeSpeed(rt,true),1.20)
  room.now=14000;assert.equal(room.galeSpeed(rt),1)
+})
+
+function arena(){
+ const {room,rt,g,events}=setup()
+ const m={alive:true,id:'slime',state:{x:-200,y:0},def:{bodyRadius:12},shieldedFrom:()=>false}
+ room.cfg={collision:{circles:[],rects:[]}}
+ room.duels=new Map();room.exits={isFrozen:()=>false}
+ room.targets=()=>new Map([[m.id,m]])
+ const hits=[]
+ room.galeStrike=(_,monster,action,damage)=>hits.push([monster.id,damage])
+ const step=t=>{room.now=t;return room.galeStep(rt,false)}
+ return {rt,g,events,m,hits,step}
+}
+test('a late arrival wakes the shadow, dodge, re-entry, cap and expiry',()=>{
+ const {g,events,m,hits,step}=arena()
+ Object.assign(g.shadow,{action:{i:1,rank:10,start:{x:0,y:0}},next:1000,slashes:0})
+ step(1000);assert.equal(events.length,0)
+ m.state.x=-80;step(1100);assert.equal(events[0].guard.side,-1)
+ m.state.x=-170;step(1250);assert.equal(hits.length,0)
+ m.state.x=70;step(1999);assert.equal(events.length,1)
+ step(2000);assert.equal(events[1].guard.side,1)
+ step(2150);assert.deepEqual(hits,[['slime',100]])
+ step(2900);step(3050);step(3800);step(4000)
+ assert.equal(hits.length,2)
+ step(4100);assert.equal(g.shadow,null)
+})
+test('pulse grants full 12s only after 2s, cancels on death',()=>{
+ const {g,rt,events,step}=arena()
+ g.casting={i:3,rank:3,until:100+sw.PULSE}
+ assert.equal(step(2099),true);assert.equal(g.buff,0)
+ step(2100);assert.equal(g.buff,14100);assert.equal(events.at(-1).released,3)
+ g.casting={i:3,rank:5,until:4200}
+ rt.state.hp=0;step(2700);rt.state.hp=100;step(4300)
+ assert.equal(g.buff,0);assert.equal(g.casting,null)
+})
+test('thread cannot hurt before landing',()=>{
+ const {g,step,m,hits}=arena()
+ m.state.x=60
+ g.thread={action:{i:2,rank:1},anchor:{x:0,y:0},count:new Map(),next:new Map(),begin:100+sw.THROW,until:2520}
+ step(519);assert.equal(hits.length,0)
+ step(520);assert.deepEqual(hits,[['slime',110]])
 })

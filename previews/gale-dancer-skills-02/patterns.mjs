@@ -1,3 +1,5 @@
+export const THROW=420,CHANT=720,PULSE=2000
+export const lockMs=[390,187,THROW,PULSE,0,0,0,CHANT]
 export const point=p=>({x:p.x,y:p.y})
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function lineDistance(p,a,b){
@@ -28,7 +30,7 @@ export function dash(p,m,angle,blocked){
 export function hitPlan(i,r,bonus){
  const v=(a,b)=>value(r,a,b,i===1?10:5)
  if(i===1)return [[300,v(160,280)],...bonus?[[610,110]]:[]]
- if(i===7)return [[240,v(120,200)],[800,v(380,620)],...bonus?[[950,180]]:[]]
+ if(i===7)return [[CHANT+240,v(120,200)],[CHANT+800,v(380,620)],...bonus?[[CHANT+950,180]]:[]]
 }
 export function canThread(t,id,now,burst){
  const count=t.count.get(id)??0

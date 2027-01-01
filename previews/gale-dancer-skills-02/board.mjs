@@ -123,7 +123,7 @@ function render(){
  dt.cooldown.previousElementSibling.textContent=s.kind==='passive'&&s.cd?'เว้นระยะ':'คูลดาวน์'
  dt.cooldown.textContent=s.cd?s.cd+' วิ':'ไม่มี'
  dt.cast.previousElementSibling.textContent='การใช้'
- dt.cast.textContent=['active','ultimate'].includes(s.kind)?'มีดคู่':s.kind==='buff'?'ตัวเอง':'อัตโนมัติ'
+ dt.cast.textContent=({2:'ปา 0.42 วิ',3:'ร่าย 2 วิ',7:'ร่าย 0.72 วิ'})[s.id]??(['active','ultimate'].includes(s.kind)?'มีดคู่':s.kind==='buff'?'ตัวเอง':'อัตโนมัติ')
  levels.replaceChildren()
  const h=el('div','skw-level-head',levels,'ผลตามระดับ')
  el('small','',h,s.kind==='passive'?'ติดตัวเมื่อเรียน':'ใช้ 1 แต้มต่อระดับ')

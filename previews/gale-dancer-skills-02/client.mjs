@@ -1,4 +1,4 @@
-import {at,flight,prep,recovery,range,value,skills,allowed,firstPreset,preset,key,playable,clamp} from './rules.mjs'
+import {CHANT,THROW,lockMs,at,flight,prep,recovery,range,value,skills,allowed,firstPreset,preset,key,playable,clamp} from './rules.mjs'
 import icon from '../gale-dancer-swallow-01/icons.png?url'
 import {wind} from '../gale-dancer-swallow-01/wind.mjs'
 import {draw} from './fx.mjs'
@@ -7,7 +7,7 @@ const clock=()=>performance.now()
 const storage='gale.skills.v2.'+new URLSearchParams(location.search).get('slot')
 export const local=true,live={base:firstPreset,ranks:preset}
 let scene,room,hud,wings=0,free=0,times=[],buff=0,fast=0,crit=0,focus,level=0,expires=0,notice='',seed=false
-let dive,shadow,thread,cage
+let dive,shadow,thread,cage,casting
 const impacts=[],sparks=[]
 export const title=id=>id?.startsWith('gale.')?skills[+id.slice(5)]?.name:undefined
 export const sprite=id=>({src:icon,sheet:'gale',columns:4,rows:2,cell:+id.slice(5),inset:.015})
@@ -79,9 +79,16 @@ function receive(m){
  if(m.skill===1)shadow={...m,time:t}
  if(m.skill===2)thread={...m,time:t}
  if(m.skill===7)cage={...m,time:t}
- if(m.skill===3){level=m.rank;focus=null;sparks.push({kind:3,start:t,...m.start})}
+ if(m.guard&&shadow)shadow.strike={time:t,side:m.guard.side}
+ if([2,3,7].includes(m.skill))casting={...m,time:t,duration:lockMs[m.skill]}
+ if(m.released!==undefined){
+   if(m.released===3&&casting){
+     level=casting.rank;focus=null;sparks.push({kind:3,start:t,...casting.start})
+   }
+   casting=null
+ }
  if(m.stop){dive=undefined;if(shadow)shadow.stopped=true}
- if(m.cancel){dive=shadow=thread=cage=undefined;sparks.length=impacts.length=0}
+ if(m.cancel){dive=shadow=thread=cage=casting=undefined;sparks.length=impacts.length=0}
  if(m.snap)thread=undefined
  if(m.impact)(m.impact.i===0?impacts:sparks).push({...m.impact,start:t})
  if(m.mask){sparks.push({...m.mask,split:true,kind:5,start:t});tell('หน้ากากลวง · คมถัดไปคริแน่นอน')}
@@ -94,7 +101,7 @@ function receive(m){
 }
 function dispose(){
  window.removeEventListener('keydown',keyboard,true)
- room=dive=shadow=thread=cage=null;impacts.length=sparks.length=0;hud?.remove()
+ room=dive=shadow=thread=cage=casting=null;impacts.length=sparks.length=0;hud?.remove()
  times=[];buff=free=fast=crit=wings=0;seed=false
 }
 if(import.meta.hot)import.meta.hot.dispose(dispose)
@@ -126,11 +133,12 @@ export function frame(s,mine,now){
  const t=clock(),ms=dive?t-dive.start:Infinity,age=shadow?t-shadow.time:Infinity
  if(ms>1150)dive=null
  if(age>4000)shadow=null
- if(thread&&t-thread.time>2270)thread=null
- if(cage&&t-cage.time>1360)cage=null
+ if(thread&&t-thread.time>THROW+2270)thread=null
+ if(cage&&t-cage.time>CHANT+1360)cage=null
  for(const q of [impacts,sparks])while(q.length&&t-q[0].start>680)q.shift()
  let q
- if(age<200&&!shadow.stopped){
+ if(casting){q=casting.start;s.selfFacing=casting.angle}
+ else if(age<200&&!shadow.stopped){
    const u=1-(1-clamp(age/165))**2
    const {start:a,end:b}=shadow
    q={x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u}
@@ -146,7 +154,7 @@ export function frame(s,mine,now){
    const {target}=aim()
    if(target!==focus){focus=target;room.send('gale.turn',{type:'focus',target:focus||''})}
  }
- const text=free>t&&ms>=390?'โฉบซ้ำฟรี · '+((free-t)/1000).toFixed(1)+' วิ':t<expires?notice:wings===3?'ปีกเต็ม · พร้อมเสริมท่า':''
+ const text=casting?skills[casting.skill].name+' · '+(Math.max(0,casting.duration-t+casting.time)/1000).toFixed(1)+' วิ':free>t&&ms>=390?'โฉบซ้ำฟรี · '+((free-t)/1000).toFixed(1)+' วิ':t<expires?notice:wings===3?'ปีกเต็ม · พร้อมเสริมท่า':''
  const out=hud.querySelector('output')
  if(out.textContent!==text)out.textContent=text
  hud.querySelectorAll('i').forEach((n,i)=>{
@@ -157,12 +165,12 @@ export function frame(s,mine,now){
  })
 }
 export function paint(c,p,calm,gale,img,worn,size,unit,swap){
- if(!dive&&!shadow&&!thread&&!cage&&!impacts.length&&!sparks.length&&buff<=clock()&&wings!==3)return false
+ if(!casting&&!dive&&!shadow&&!thread&&!cage&&!impacts.length&&!sparks.length&&buff<=clock()&&wings!==3)return false
  const time=clock(),ms=dive?time-dive.start:Infinity
- const pose=(t,x,y,side=dive?.path.dx<0?-1:1,attack=false)=>gale.draw(c,img,worn,{x,y,size,side,ms:t,mode:attack?'attack':'idle',cycles:0,dive:!attack&&t>0,calm:attack||calm,swap})
+ const pose=(t,x,y,side=dive?.path.dx<0?-1:1,attack=false,form=false)=>gale.draw(c,img,worn,{x,y,size,side,ms:t,mode:attack?'attack':'idle',cycles:0,dive:form||(!attack&&t>0),calm:attack||calm,swap})
  const diving=ms<prep+flight+recovery
  c.save();c.translate(p.x,p.y)
- const moving=draw(c,p,unit,calm,time,pose,shadow,thread,cage,buff>time,sparks)
+ const moving=draw(c,p,unit,calm,time,pose,shadow,thread,cage,buff>time,sparks,casting)
  wind(c,unit,p,dive,ms,calm,pose,impacts,time,wings===3,diving)
  c.restore()
  return diving||moving

@@ -10,6 +10,21 @@ const poses=[
  [335,{y:-129,lean:10,nod:-6,arm:[53,2,-5],off:[110,73,82],near:[-87,-36,19],far:[78,-24,0]}],
  [390,{arm:[113,104,34],off:[86,44,-5]}]
 ]
+// Normalise the casting clips to 390 units, synchronized to each server lock.
+const throwKeys=[
+ poses[0],
+ [75,{x:-13,lean:-10,nod:8,arm:[154,82,138],off:[42,1,-7]}],
+ [140,{x:22,y:-136,lean:18,nod:-14,arm:[5,-26,-18],off:[99,79,37]}],
+ [215,{x:24,y:-128,lean:21,nod:-13,arm:[16,8,26],off:[118,95,40]}],
+ poses.at(-1)
+]
+const chantKeys=[
+ poses[0],
+ [90,{lean:7,y:-130,nod:9,arm:[71,-42,-58],off:[76,20,-8]}],
+ [224,{lean:2,y:-142,nod:7,arm:[62,-65,-73],off:[61,4,-24]}],
+ [324,{lean:-6,y:-162,nod:-3,arm:[165,203,230],off:[12,-42,-58]}],
+ poses.at(-1)
+]
 export function plugin(){
  return {name:'swallow',enforce:'pre',
   resolveId(id){if(id==='virtual:board')return fileURLToPath(new URL('./board.mjs',import.meta.url)).replaceAll('\\','/');if(id==='virtual:flight')return fileURLToPath(new URL('./client.mjs',import.meta.url)).replaceAll('\\','/')},
@@ -19,10 +34,10 @@ export function plugin(){
      code=code.replace(a,()=>b)
    }
    if(id.split('?')[0].endsWith('/codex/gale-dancer/gale.mjs')){
-     edit('function sample(ms) {','const diveKeys='+JSON.stringify(poses)+'; function sample(ms,dive=false) {')
+     edit('function sample(ms) {','const diveKeys='+JSON.stringify(poses)+', throwKeys='+JSON.stringify(throwKeys)+', chantKeys='+JSON.stringify(chantKeys)+'; function sample(ms,dive=false) {')
      edit('const p = track(keys2, ms), r = solve(p), q = track(twist, ms);',
-       'const p=track(dive?diveKeys:keys2,ms), r=solve(p), q=dive?{x:-26*Math.sin(ms/390*Math.PI*2),y:32*Math.sin(ms/390*Math.PI)}:track(twist,ms);')
-     edit('const r = attack ? combo.sample(ms)','const r = options.dive ? combo.sample(ms,true) : attack ? combo.sample(ms)')
+       'const p=track(dive==="throw"?throwKeys:dive==="chant"?chantKeys:dive?diveKeys:keys2,ms), r=solve(p), q=typeof dive==="string"?{x:0,y:0}:dive?{x:-26*Math.sin(ms/390*Math.PI*2),y:32*Math.sin(ms/390*Math.PI)}:track(twist,ms);')
+     edit('const r = attack ? combo.sample(ms)','const r = options.dive ? combo.sample(ms,options.dive) : attack ? combo.sample(ms)')
      edit('r.ready = Math.max(0, settle);','r.ready = dive?0:Math.max(0,settle);')
      return code
    }

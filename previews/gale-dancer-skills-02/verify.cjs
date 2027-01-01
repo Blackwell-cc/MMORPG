@@ -18,6 +18,28 @@ const {chromium}=require("playwright"),path=require('node:path'),assert=require(
  await p.waitForSelector('#wing-gauge')
  const info=()=>p.evaluate(()=>{const s=window.__upclassGame.scene.scenes[0];return [s.potions.slots.entries(),s.hotbar.dropLog,s.potions.slots.room?.synced,Object.keys(localStorage).filter(x=>x.endsWith("stocked")),document.querySelector('#wing-gauge output')?.textContent]})
  await p.evaluate(()=>{window.actions=[];window.__upclassGame.scene.scenes[0].link.room.onMessage('gale.state',m=>window.actions.push(m))})
+ if(process.argv.includes('--guard')){
+   // Move away from the small slimes. Retry as spawns and movement vary.
+   await p.keyboard.down('d');await p.waitForTimeout(1200);await p.keyboard.up('d')
+   await p.waitForTimeout(140)
+   for(let i=0;i<5;i++){
+     await p.mouse.move(i%2?910:380,i===0?490:360)
+     await p.keyboard.press('2')
+     const strike=await p.waitForFunction(()=>window.actions.some(m=>m.guard),null,{timeout:4100}).catch(()=>null)
+     if(!strike)continue
+     await p.waitForTimeout(160);await snap('ambush')
+     await p.waitForTimeout(350)
+     const hits=await p.evaluate(()=>window.actions.slice(window.actions.findIndex(m=>m.guard)+1).filter(m=>m.impact?.i===1).length)
+     if(hits){
+       console.log('shadow follow-up hits',hits)
+       assert.deepEqual(errors,[])
+       return
+     }
+     await p.waitForTimeout(1850)
+     await p.evaluate(()=>{window.actions.length=0})
+   }
+   assert.fail('No follow-up hits in five attempts')
+ }
  console.log("ready",Object.values((await info())[0]).map(v=>v.id));await snap('field')
  await p.keyboard.press('k');await p.waitForTimeout(800);await snap('board')
  console.log('nodes',await p.locator('[data-gale]').count())
@@ -46,9 +68,16 @@ const {chromium}=require("playwright"),path=require('node:path'),assert=require(
 
  console.log('after shadow',Object.values((await info())[0]).map(v=>v.id))
  await p.keyboard.press('8');await p.waitForTimeout(260);await p.mouse.move(410,390)
- await p.keyboard.press('3');await p.waitForTimeout(320);await snap('thread')
+ await p.keyboard.press('3');await p.waitForTimeout(208);await snap('throw')
+ await p.waitForTimeout(360);await snap('thread')
  await p.keyboard.press('1');await p.waitForTimeout(540)
- await p.keyboard.press('4');await p.waitForTimeout(425);await snap('buff');await p.waitForTimeout(4000);await p.keyboard.press('8');await p.waitForTimeout(290);await p.keyboard.press('5');await p.waitForTimeout(345);await snap('cage')
+ await p.keyboard.press('4');await p.waitForTimeout(1050);await snap('charge')
+ assert.equal(await p.evaluate(()=>window.actions.some(m=>m.buff>0)),false)
+ await p.waitForTimeout(1160);await snap('buff')
+ assert.ok(await p.evaluate(()=>window.actions.some(m=>m.released===3&&m.buff===12000)))
+ await p.waitForTimeout(2000);await p.keyboard.press('8');await p.waitForTimeout(290)
+ await p.keyboard.press('5');await p.waitForTimeout(340);await snap('ritual')
+ await p.waitForTimeout(730);await snap('cage')
  await p.waitForTimeout(1400)
  await p.waitForTimeout(340)
  console.log('events',await actions())
@@ -59,6 +88,8 @@ const {chromium}=require("playwright"),path=require('node:path'),assert=require(
 
  const spellIds=await p.evaluate(()=>window.actions.filter(m=>m.skill!==undefined).map(m=>m.skill))
  assert.deepEqual(spellIds,[1,2,0,3,7])
+ assert.deepEqual(await p.evaluate(()=>window.actions.filter(m=>m.released!==undefined).map(m=>m.released)),[2,3,7])
+ console.log('shadow reactions',await p.evaluate(()=>window.actions.filter(m=>m.guard).length))
  assert.equal((await info())[0]['6'].id,'gale.1')
  await p.reload()
  await p.waitForFunction(()=>window.__upclassGame?.scene.scenes[0]?.selfPos?.()||document.querySelector('.nm-root input'))

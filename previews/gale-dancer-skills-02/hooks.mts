@@ -14,7 +14,7 @@ registerHooks({load(url,context,next){
  hook('[C2S.input]:','"gale.turn": (client: Client,msg:unknown)=>this.galeTurn(client,msg),\n    [C2S.input]:')
  hook('  private handleAttack(',readFileSync(new URL('./field.tsfrag',import.meta.url),'utf8')+'\n  private handleAttack(')
  hook('const dashed = held ||','const dashed = this.galeStep(rt,held) || held ||')
- hook('const outcome = rt.dash.request','if(rt.gale?.path)return; const outcome = rt.dash.request')
+ hook('const outcome = rt.dash.request','if(rt.gale?.path||rt.gale?.casting)return; const outcome = rt.dash.request')
  hook('this.knifeContact(rt,m,h,hit,killed);','this.knifeContact(rt,m,h,hit,killed); if (rt.gale && hit.damage>0) this.galeHit(rt,h,m);')
  hook('const speed = attackRate(speedStats) * stepFactor(p,this.now)',
   'const speed = attackRate(speedStats) * this.galeSpeed(rt)')

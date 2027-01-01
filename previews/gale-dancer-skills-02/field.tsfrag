@@ -41,7 +41,7 @@ private galeSend(rt,extra={}){
    if(!handsAllowCast(p,p.gear)||!p.gear.get('right-hand')||!p.gear.get('left-hand'))return fail('ต้องสวมมีดคู่')
    const repeat=i===0&&now<g.again
    if(!repeat&&now<g.cd[i])return fail('สกิลยังไม่พร้อม')
-   if(g.path||(rt.actionEndsAt>now&&rt.currentMove!==ASSASSIN_BASIC.moveId))return fail('รอจบท่า')
+   if(g.path||g.casting||(rt.actionEndsAt>now&&rt.currentMove!==ASSASSIN_BASIC.moveId))return fail('รอจบท่า')
    const def=Sw.skills[i],rank=g.b[i],mp=repeat?0:def.cost(rank)
    if(rt.growth.mp<mp)return fail('มานาไม่พอ')
    const world=this.cfg.collision,blocked=q=>isBlocked(world,q.x,q.y,PLAYER.bodyRadius)
@@ -73,11 +73,16 @@ private galeSend(rt,extra={}){
    rt.buffered=null;rt.death.safeUntil=0;rt.comboIndex=null
    rt.growth.mp-=mp;rt.growth.markDirty()
    rt.lastAttack=now;rt.currentMove=Sw.key(i)
-   rt.actionEndsAt=now+[390,187,135,105,0,0,0,220][i]
+   rt.actionEndsAt=now+Sw.lockMs[i]
    const empowered=!repeat&&Sw.wingId(i)&&g.wings===3
    if(!repeat)g.cd[i]=now+def.cd*1000
    if(empowered)g.wings=0
    const action={i,rank,empowered,repeat,start,at:now,id:this.newActionId(),cast:new CastProgress(0),seq:0}
+   if(i===2||i===3||i===7){
+     g.casting={i,rank,until:rt.actionEndsAt}
+     if(anchor)p.facing=angleTo(start,anchor)
+     if(poly&&target)p.facing=angleTo(start,target.state)
+   }
    if(i===0){
      if(!repeat)g.origin=start
      g.again=empowered?rt.actionEndsAt+1000:0
@@ -85,13 +90,11 @@ private galeSend(rt,extra={}){
      g.path={action,path,begin:now+Sw.prep,last:0,seen:new Set()}
    }else if(i===1){
      p.facing=angleTo(start,end)
-     g.shadow={...start,until:now+4000}
+     g.shadow={...start,action,until:now+4000,next:now+(empowered?1170:900),slashes:0}
      g.path={action,end,begin:now,last:0}
    }else if(i===2){
-     g.thread={action,anchor,count:new Map(),next:new Map(),until:now+2000}
-   }else if(i===3){
-     g.buff=now+12000;g.buffRank=rank
-   }else if(i===7)g.cage={action,poly,until:now+800}
+     g.thread={action,anchor,count:new Map(),next:new Map(),begin:now+Sw.THROW,until:now+Sw.THROW+2000}
+   }else if(i===7)g.cage={action,poly,until:now+Sw.CHANT+800}
    for(const [delay,percent] of Sw.hitPlan(i,rank,empowered)??[])g.jobs.push({at:now+delay,action,percent,poly,delay})
    this.galeSend(rt,{skill:i,mp,empowered,repeat,start,path,end,anchor,poly,angle:p.facing,rank})
  }
@@ -135,8 +138,8 @@ private galeSend(rt,extra={}){
    const g=rt.gale,p=rt.state,now=this.now
    if(!g)return false
    if(p.hp<=0||p.disconnected||this.duels.get(rt)||this.exits.isFrozen(rt.playerId,now)){
-     if(g.path||g.jobs.length||g.wings||g.again||g.thread||g.cage||g.shadow||g.buff){
-       Object.assign(g,{jobs:[],thread:null,path:null,shadow:null,cage:null,wings:0,again:0,fast:0,buff:0,crit:0,previous:null})
+     if(g.casting||g.path||g.jobs.length||g.wings||g.again||g.thread||g.cage||g.shadow||g.buff){
+       Object.assign(g,{jobs:[],casting:null,thread:null,path:null,shadow:null,cage:null,wings:0,again:0,fast:0,buff:0,crit:0,previous:null})
        this.galeSend(rt,{cancel:true})
      }
      return false
@@ -147,8 +150,27 @@ private galeSend(rt,extra={}){
    if(g.shadow?.until<=now)g.shadow=null
    if(held&&g.path){g.path=null;this.galeSend(rt,{stop:true})}
    const r=g.path,world=this.cfg.collision
-   if(!r&&!g.thread&&!g.jobs.length)return false
-   const near=[...this.targets(rt).values()].filter(m=>m.alive&&!m.shieldedFrom(p)&&distance(p,m.state)<950)
+   const cast=g.casting
+   if(cast&&now>=cast.until){
+     g.casting=null
+     if(cast.i===3){g.buff=now+12000;g.buffRank=cast.rank;g.focus=null}
+     this.galeSend(rt,{released:cast.i})
+   }
+   const ghost=g.shadow
+   const ready=ghost&&ghost.slashes<3&&ghost.next<=now&&now+150<ghost.until
+   if(!r&&!g.thread&&!g.jobs.length&&!ready)return !!g.casting
+   const near=[...this.targets(rt).values()].filter(m=>m.alive&&!m.shieldedFrom(p)&&
+     (distance(p,m.state)<950||ghost&&distance(ghost,m.state)<=128+m.def.bodyRadius))
+   if(ready){
+     const target=near.filter(m=>distance(ghost,m.state)<=128+m.def.bodyRadius&&lineOfSight(world,ghost,m.state))
+       .sort((a,b)=>distance(ghost,a.state)-distance(ghost,b.state))[0]
+     if(target){
+       ghost.next=now+900
+       ghost.slashes++
+       g.jobs.push({at:now+150,guard:true,action:ghost.action,percent:Sw.value(ghost.action.rank,60,100,10)})
+       this.galeSend(rt,{guard:{side:target.state.x<ghost.x?-1:1}})
+     }
+   }
    if(r&&r.begin<=now){
      const a=r.action
      const t=Sw.clamp((now-r.begin)/(a.i===0?Sw.flight:165))
@@ -169,7 +191,7 @@ private galeSend(rt,extra={}){
      if(t===1)g.path=null
    }
    const th=g.thread
-   if(th){
+   if(th&&now>=th.begin){
      const burst=now>=th.until
      if(distance(p,th.anchor)>620||!lineOfSight(world,p,th.anchor)){
        g.thread=null;this.galeSend(rt,{snap:true})
@@ -194,6 +216,7 @@ private galeSend(rt,extra={}){
    for(const job of g.jobs){
      if(job.at>now)continue
      const {action:a,poly}=job
+     if(job.guard&&ghost?.action!==a)continue
      let cap=a.i===1?5:10
      for(const m of near){
        if(!m.alive||!lineOfSight(world,a.start,m.state))continue
@@ -203,5 +226,5 @@ private galeSend(rt,extra={}){
      }
    }
    g.jobs=g.jobs.filter(j=>j.at>now)
-   return !!r
+   return !!r||!!g.casting
  }
