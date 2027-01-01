@@ -234,7 +234,11 @@ export interface GuildIdentity {
   memberName: string;
   /** (G11.126) While a level emblem is worn: the one chosen when the guild was made, to go back to. */
   firstEmblem?: string;
+  /** (G11.127) The name broke the name rules: `name` is GUILD_NAME_WAITING for everyone until the leader sends "rename". */
+  mustRename?: true;
 }
+/** (G11.127) Shown in place of a guild name that is not allowed. No guild can be called this. */
+export const GUILD_NAME_WAITING = "รอตั้งชื่อใหม่";
 /** (G11.124) Our guild's place among all guilds, in the order of the ranking, also below the guilds the ranking lists. */
 export interface GuildStanding {
   place: number;
@@ -329,6 +333,8 @@ export type GuildAction =
   | { action: "leave" }
   | { action: "claimLevelGift" }
   | { action: "emblem"; emblem: string }
+  /** (G11.127) Leader only, free, and only while the guild is `mustRename`. */
+  | { action: "rename"; name: string }
   /** At the town's quest board, leader and officers only. take: GUILD_QUEST.picks of a period. drop: the count is lost. */
   | { action: "takeQuest" | "dropQuest"; id: string }
   /** (G11.126) Only sent by pages from before it; the server refuses. */

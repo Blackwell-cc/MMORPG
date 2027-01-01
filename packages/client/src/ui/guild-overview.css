@@ -224,3 +224,59 @@
 .touch-ui .gov-leave {
   min-height: 40px;
 }
+/* (G11.127) The name is not allowed: a line for the members, and the one page the leader has until there is a new name. */
+.gd-roster-content[data-tab="overview"] .gov-rename {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
+}
+.gd-rename {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  width: min(560px, 100%);
+  margin: 10px auto 0;
+  padding: 0 14px;
+  color: #3b4430;
+  text-align: center;
+}
+.gd-rename h3 {
+  margin: 6px 0;
+  color: #214f3d;
+  font-size: 20px;
+}
+.gd-rename p {
+  margin: 0 0 4px;
+}
+.gd-rename .gd-field {
+  margin-top: 14px;
+  text-align: left;
+}
+.gd-name-said {
+  min-height: 30px;
+}
+.gd-name-said .gd-status {
+  font-size: 15px;
+  font-weight: 600;
+  color: #9a3412;
+}
+.touch-ui .gd-rename :is(input, button) {
+  min-height: 44px;
+}
+/* Phones held sideways: box, answer and button fit without scrolling. */
+@media (max-height: 520px) {
+  .gd-renaming .gd-hero,
+  .gd-rename h3 {
+    display: none;
+  }
+  .gd-rename {
+    flex: none;
+    margin-top: 0;
+  }
+  .gd-rename .gd-field {
+    margin: 4px 0;
+  }
+  .gd-rename .gd-actions {
+    margin-top: 0;
+  }
+}

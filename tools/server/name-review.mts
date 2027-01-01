@@ -63,7 +63,7 @@ function main(): void {
       section("ชื่อที่ถูกปฏิเสธ", of("bad"));
       section("ชื่อใหม่ที่ผ่าน", of("ok"));
       section("ตัวละครที่ต้องตั้งชื่อใหม่", unfitRows(characters, words).map((r) => `  ${r.name} · ${r.tag}`));
-      section("กิลด์ที่ชื่อไม่เหมาะสม (เกมยังไม่บังคับเปลี่ยน)", unfitRows(guilds, words).map((r) => `  ${r.name}`));
+      section("กิลด์ที่หัวหน้าต้องตั้งชื่อใหม่", unfitRows(guilds, words).map((r) => `  ${r.name}`));
       section("คำที่สอนไว้", words.map((w) => `  ${w.word} · ${w.kind}${w.note ? ` · ${w.note}` : ""} · ${when(w.at)}`));
       return;
     }
@@ -91,7 +91,7 @@ function main(): void {
     console.log(`คำ "${target}": ตัวละครที่จะต้องตั้งชื่อใหม่เพิ่ม ${hit.blocked.length} ตัว · ที่จะกลับมาใช้ได้ ${hit.freed.length} ตัว · จากทั้งหมด ${characters.length}`);
     if (hit.blocked.length) console.log(`จะโดน:\n${show(hit.blocked)}`);
     if (hit.freed.length) console.log(`จะใช้ได้:\n${show(hit.freed)}`);
-    if (guildHit.blocked.length) console.log(`ชื่อกิลด์ที่ตรงกับคำนี้ (เกมยังไม่บังคับเปลี่ยน):\n${show(guildHit.blocked)}`);
+    if (guildHit.blocked.length) console.log(`กิลด์ที่หัวหน้าจะต้องตั้งชื่อใหม่:\n${show(guildHit.blocked)}`);
     if (!write) return console.log("ดูอย่างเดียว ใส่ --go เพื่อบันทึก");
     if (action === "forget") forgetWord(db, target);
     else teachWord(db, target, action === "allow" ? "allow" : (how as TaughtKind), values.note);

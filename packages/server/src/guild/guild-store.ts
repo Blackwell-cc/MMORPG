@@ -19,6 +19,7 @@ import {
   GUILD_LEVEL_EMBLEMS,
   GUILD_LEVEL_GIFT,
   GUILD_INVITE_MS,
+  GUILD_NAME_WAITING,
   GUILD_CARDS,
   GUILD_QUEST,
   GUILD_ROLE_NAMES,
@@ -184,6 +185,8 @@ const REMEMBERED = 5000;
  */
 export class GuildStore {
   #version = 0;
+  #words: NameMemory["taught"] | undefined;
+  readonly #unfit = new Map<string, boolean>();
   readonly recruitment: GuildRecruitment;
   private readonly names: NameMemory;
   readonly #statements = new Map<string, StatementSync>();
@@ -210,7 +213,7 @@ export class GuildStore {
     };
     this.lazyTx = lazyTx;
     this.names = new NameMemory(db);
-    this.recruitment = new GuildRecruitment(db, this.tx, this.names);
+    this.recruitment = new GuildRecruitment(db, this.tx, this.names, (name) => this.shownName(name));
     // An older server knows nothing of guilds: a member deleted there has to leave here.
     const gone = this.sql(
       "SELECT m.player_id FROM guild_members m JOIN players p USING(player_id) WHERE p.player_key LIKE 'deleted.%'",
@@ -220,6 +223,31 @@ export class GuildStore {
   }
   get version(): number {
     return this.#version;
+  }
+  /** (G11.127) Is this guild name against the name rules, with the words staff taught? Worked out once per name. */
+  private unfit(name: string): boolean {
+    if (!this.#words) this.readWords(); // after that once per round (pump), not once per name
+    let bad = this.#unfit.get(name);
+    if (bad === undefined) {
+      if (this.#unfit.size >= REMEMBERED) this.#unfit.clear();
+      this.#unfit.set(name, (bad = this.names.unfit(name)));
+    }
+    return bad;
+  }
+  private shownName(name: string): string {
+    return this.unfit(name) ? GUILD_NAME_WAITING : name;
+  }
+  /** Nobody is shown a name that is not allowed, not even the guild itself. */
+  private cover<T extends GuildIdentity>(guild: T): T {
+    return this.unfit(guild.name) ? { ...guild, name: GUILD_NAME_WAITING, mustRename: true } : guild;
+  }
+  /** Staff taught the name filter something (tools/server/name-review.mts): windows and name tags are read again. */
+  readWords(): void {
+    const words = this.names.taught;
+    if (words === this.#words) return;
+    if (this.#words) this.forget();
+    this.#words = words;
+    this.#unfit.clear();
   }
   /** (G1.48) A member has a new name: lists already on screen are read again. */
   memberRenamed(): void {
@@ -251,13 +279,13 @@ export class GuildStore {
     const r = this.sql("SELECT g.*,w.first_emblem FROM guilds g LEFT JOIN guild_profile w ON w.guild_id=g.id WHERE g.id=?").get(id);
     if (!r) return undefined;
     const worn = GUILD_LEVEL_EMBLEMS.some((e) => e.id === r.emblem);
-    return { ...identity(r), ...(worn && r.first_emblem !== null && { firstEmblem: str(r, "first_emblem") }) };
+    return { ...this.cover(identity(r)), ...(worn && r.first_emblem !== null && { firstEmblem: str(r, "first_emblem") }) };
   }
   /** In RANK_ORDER, which the window keeps. */
   ranking(): GuildSummary[] {
     return this.sql(`${SUMMARY} ORDER BY ${RANK_ORDER} LIMIT 20`)
       .all()
-      .map(summaryOf);
+      .map((r) => this.cover(summaryOf(r)));
   }
   /** (G11.124) The place of one guild in the same order, among all of them. */
   standing(id: string): GuildStanding | undefined {
@@ -268,7 +296,7 @@ export class GuildStore {
   /** One guild the way the ranking shows it. Points are as of the last write, a few seconds at most. */
   summary(id: string): GuildSummary | undefined {
     const r = this.sql(`${SUMMARY} WHERE g.id=?`).get(id);
-    return r && summaryOf(r);
+    return r && this.cover(summaryOf(r));
   }
   members(id: string): GuildMember[] {
     return this.sql(
@@ -292,7 +320,7 @@ export class GuildStore {
       .all(playerId, now)
       .map((r) => ({
         guildId: str(r, "id"),
-        name: str(r, "name"),
+        name: this.shownName(str(r, "name")),
         emblem: str(r, "emblem"),
         color: str(r, "color"),
         fromName: str(r, "from_name"),
@@ -683,6 +711,31 @@ export class GuildStore {
       this.sql("UPDATE guilds SET emblem=? WHERE id=?").run(value, guild.id);
       return ok();
     });
+  }
+  /**
+   * (G11.127) The leader gives a guild whose name is not allowed a new one: free, and only then. Level, points, members,
+   * cards and applications belong to the guild's id and stay. The same name again is fine: the first answer got lost.
+   */
+  rename(playerId: string, value: unknown): GuildResult {
+    const member = this.membership(playerId);
+    if (member?.role !== "leader") return fail("no-permission");
+    if (typeof value !== "string") return fail("bad-input");
+    const nameOf = (id: string) => str(this.sql("SELECT name FROM guilds WHERE id=?").get(id)!, "name"),
+      key = guildNameKey(value);
+    if (!this.unfit(nameOf(member.id))) return guildNameKey(nameOf(member.id)) === key ? ok() : fail("name-settled");
+    // judge: a refused name is remembered, and the same word spelled a little differently right after it is refused too.
+    const who = `guild:${member.id}`,
+      problem = guildNameProblem(value, { problem: (raw) => this.names.judge(who, raw), badWord: this.names.badWord });
+    if (problem) return fail(problem === "taken" ? "name-taken" : `name-${problem}`);
+    const result = this.tx(() => {
+      const now = this.membership(playerId);
+      if (now?.role !== "leader" || now.id !== member.id) return fail("no-permission");
+      if (this.sql("SELECT 1 FROM guilds WHERE name_key=? AND id<>?").get(key, member.id)) return fail("name-taken");
+      this.sql("UPDATE guilds SET name=?,name_key=? WHERE id=?").run(guildName(value), key, member.id);
+      return ok();
+    });
+    if (result.ok) this.names.passed(who, guildName(value));
+    return result;
   }
   hasLevelGift(playerId: string): boolean {
     if (!this.levelGift) return false;

@@ -10,6 +10,7 @@ import type {
   GuildQuests,
   GuildSnapshot,
 } from "@upclass/shared/guild.ts";
+import { GUILD_NAME_WAITING } from "@upclass/shared/guild.ts";
 import { GuildRoundSeen } from "../src/logic/button-notices.ts";
 const { GuildPanel } = await import("../src/ui/guild-panel.ts");
 
@@ -487,6 +488,36 @@ test("G11.7 only the leader sees row menus and only leader and officers can invi
   );
 });
 
+test("G11.127 a guild whose name is not allowed: its leader gets a number and only the page for a new name, the others read whom it waits for", (t) => {
+  const owed = { ...guild, name: GUILD_NAME_WAITING, mustRename: true as const };
+  const w = open(t, block(three(), { guild: owed }));
+  t.after(() => w.panel.destroy());
+  assert.equal(w.badges[0], 1);
+  assert.equal(w.box.querySelectorAll(".gd-rename").length, 1);
+  assert.equal(w.box.querySelectorAll(".gd-tabs").length, 0);
+  w.press("ยืนยันชื่อใหม่");
+  assert.deepEqual(w.sent.filter((a) => a.action === "rename"), [], "an empty box sends nothing");
+  const box = w.field("rename");
+  box.value = "สายลมเหนือ";
+  (box as unknown as { oninput?(): void }).oninput?.();
+  w.press("ยืนยันชื่อใหม่");
+  assert.deepEqual(w.sent.at(-1), { action: "rename", name: "สายลมเหนือ" });
+  w.panel.result({ ok: false, reason: "name-taken" });
+  assert.equal(w.field("rename").value, "สายลมเหนือ", "a refused name stays to be changed");
+  assert.match(w.box.querySelectorAll(".gd-name-said")[0]!.textContent, /ชื่อ/);
+  w.press("ยืนยันชื่อใหม่");
+  w.panel.result({ ok: true });
+  w.panel.update(block(three(), { guild: { ...guild, name: "สายลมเหนือ" } }));
+  assert.equal(w.badges.at(-1), 0);
+  assert.equal(w.box.querySelectorAll(".gd-rename").length, 0);
+  assert.equal(w.box.querySelectorAll(".gd-tabs").length, 1);
+  const m = open(t, block([member("me", "member")], { guild: owed }));
+  t.after(() => m.panel.destroy());
+  assert.equal(m.badges[0], 0);
+  assert.equal(m.box.querySelectorAll(".gd-rename").length, 0);
+  assert.match(m.box.querySelectorAll(".gov-rename")[0]!.textContent, /รอหัวหน้ากิลด์ตั้งชื่อใหม่/);
+});
+
 test("G11.7 every refusal of the server has its own words", (t) => {
   for (const reason of [
     "name-empty",
@@ -495,6 +526,7 @@ test("G11.7 every refusal of the server has its own words", (t) => {
     "name-bad-chars",
     "name-taken",
     "name-not-allowed",
+    "name-settled",
     "text-too-long",
     "text-not-allowed",
     "note-too-long",

@@ -1,7 +1,7 @@
 // (G11.7 review, 30 Dec 2026) Guild names and the guild description follow the character name rules:
 // no swearing, no staff or NPC names, no invisible or stacked marks (shared rules/player-name.ts + naming/bad-names.ts).
 import { normalizePlayerName, playerNameLength, playerNameLookKey, type PlayerNameProblem } from "@upclass/shared/rules/player-name.ts";
-import { GUILD_NAME_MIN, GUILD_TEXT_MAX } from "@upclass/shared/guild.ts";
+import { GUILD_NAME_MIN, GUILD_NAME_WAITING, GUILD_TEXT_MAX } from "@upclass/shared/guild.ts";
 import { isBadName, newNameProblem } from "../naming/bad-names.ts";
 import type { NameMemory } from "../naming/name-memory.ts";
 
@@ -12,7 +12,7 @@ const BUILT_IN: Words = { problem: (raw) => newNameProblem(raw), badWord: (raw) 
 
 export function guildNameProblem(raw: unknown, words: Words = BUILT_IN): GuildTextProblem | undefined {
   if (typeof raw !== "string" || raw.length > 200) return "too-long";
-  const problem = words.problem(raw);
+  const problem = words.problem(raw) ?? (guildNameKey(raw) === guildNameKey(GUILD_NAME_WAITING) ? "not-allowed" : undefined);
   return problem ?? (playerNameLength(raw) < GUILD_NAME_MIN ? "too-short" : undefined);
 }
 
