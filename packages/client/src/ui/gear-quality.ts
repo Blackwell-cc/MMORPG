@@ -1,6 +1,6 @@
 import { MEADOW_GRADES, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 
-const roman = {common:"I",uncommon:"II",rare:"III"};
+const roman = {common:"I",uncommon:"II",rare:"III",epic:"IV",legendary:"V"};
 export function paintQuality(slot: HTMLElement, item?: {itemTypeId?: string; quality?: Quality}) {
   delete slot.dataset.grade;
   slot.removeAttribute("title");

@@ -15,6 +15,7 @@ import { MILL_ITEMS,MILL_GEAR,MILL_SETS,MILL_SET_BY_ID } from "./windmill.genera
 import {CAMP_ITEMS,CAMP_GEAR,CAMP_SETS,CAMP_SET_BY_ID} from "./camp.generated.ts";
 import {TOWER_ITEMS,TOWER_GEAR,TOWER_SETS,TOWER_SET_BY_ID} from "./tower.generated.ts";
 import * as stairs from "./stairs.generated.ts";
+import { ACCESSORY_SETS, NEW_ACCESSORIES, accessorySellPrices, type SetTier } from "./accessories.ts";
 import {CRYSTAL_ITEMS,CRYSTAL_GEAR,CRYSTAL_SETS,CRYSTAL_SET_BY_ID} from "./crystal-gear.generated.ts";
 // Shared clothes retain their original behavior without a matching Assassin blade.
 function knifeSet(name:string,legacy:string[],hp:number,crit:number){
@@ -28,8 +29,14 @@ export const KNIFE_SETS = {
   moon:knifeSet("จ่าฝูงจันทรา",["top.moon-alpha-outfit","bottom.moon-alpha-pants"],10,75),
   wasp:knifeSet("เหล็กในปีกใส",["hw-fin-collar","hw-burr-knees"],8,55),
 };
-export const SETS={...KNIFE_SETS,...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,...WIND_SETS,...RING_SETS,...PINE_SETS,...PLUM_SETS,furnace:FURNACE_SET,sunscythe:QUEEN_SET,guardian:GUARDIAN_SET,oakheart:OAK_SET,warden:WARDEN_SET};
-export const SET_BY_ID:Readonly<Record<string,keyof typeof SETS>>={...stairs.SET_BY_ID,
+const BASE_SETS={...KNIFE_SETS,...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,...WIND_SETS,...RING_SETS,...PINE_SETS,...PLUM_SETS,furnace:FURNACE_SET,sunscythe:QUEEN_SET,guardian:GUARDIAN_SET,oakheart:OAK_SET,warden:WARDEN_SET};
+type SetId=keyof typeof BASE_SETS;
+// (G7.193) Steps of a set come from the accepted register: 3/4 pieces, or 3/4/5 with its accessory.
+// The six old dagger sets have no matching head, so they keep 2/3 until one exists. Names still come from each set's own file.
+const planned=new Map(ACCESSORY_SETS.filter(s=>!s.waitsForHead).map(s=>[s.id,s.tiers]));
+export const SETS=Object.fromEntries(Object.entries(BASE_SETS).map(([id,set])=>[id,{...set,tiers:planned.get(id)??set.tiers}])) as
+  unknown as {readonly [K in SetId]:Omit<typeof BASE_SETS[K],"tiers"> & {readonly tiers:readonly SetTier[]}};
+export const SET_BY_ID:Readonly<Record<string,SetId>>={...stairs.SET_BY_ID,
   ...Object.fromEntries(PAIRS.flatMap(({id,family})=>[[id,family],[id+"-off",family]] as const)),
   ...Object.fromEntries(hollow.HOLLOW_SET_ADDITIONS.map(id=>[id,id.startsWith("hw-maple-")?"maple" as const:"slate" as const])),
   ...TOWER_SET_BY_ID,...CAMP_SET_BY_ID,...MILL_SET_BY_ID,...AMBER_SET_BY_ID,...CRYSTAL_SET_BY_ID,...POLLEN_SET_BY_ID,...WIND_SET_BY_ID,...RING_SET_BY_ID,...PINE_SET_BY_ID,...PLUM_SET_BY_ID,
@@ -37,13 +44,20 @@ export const SET_BY_ID:Readonly<Record<string,keyof typeof SETS>>={...stairs.SET
   ...Object.fromEntries(QUEEN_GEAR.filter(i=>i.slot!=="accessory-1" && i.slot!=="left-hand").map(i=>[i.id,"sunscythe" as const])),
   ...Object.fromEntries(GUARDIAN_GEAR.filter(i=>i.slot!=="accessory-1").map(i=>[i.id,"guardian" as const])),
   ...Object.fromEntries(OAK_GEAR.filter(g=>g.slot!=="accessory-1").map(g=>[g.id,"oakheart" as const])),
-  ...Object.fromEntries(WARDEN_GEAR.map(g=>[g.id,"warden" as const]))};
+  ...Object.fromEntries(WARDEN_GEAR.map(g=>[g.id,"warden" as const])),
+  // (G7.193) The accessory of a set is its fifth piece, old boss rings included.
+  ...Object.fromEntries(ACCESSORY_SETS.flatMap(s=>s.accessoryId?[[s.accessoryId,s.id as SetId]]:[]))};
 export const ASSASSIN_SET_BY_ID:typeof SET_BY_ID={...SET_BY_ID,
   ...Object.fromEntries(Object.entries(KNIFE_SETS).flatMap(([key,set])=>set.legacy.map(id=>[id,key as keyof typeof KNIFE_SETS]))),
 };
 import * as hollow from "./forest-loot.generated.ts";
 import {STAIRS_GEAR, STAIRS_ITEMS} from "./stairs.generated.ts";
-export const FIELD_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR,...WIND_GEAR,...PINE_GEAR,...PLUM_GEAR,...QUEEN_GEAR,...FURNACE_GEAR,...RING_GEAR] as const;
+const DROPPED_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR,...WIND_GEAR,...PINE_GEAR,...PLUM_GEAR,...QUEEN_GEAR,...FURNACE_GEAR,...RING_GEAR] as const;
+export const FIELD_GEAR = [...DROPPED_GEAR,...NEW_ACCESSORIES.map(({id,level,stats,bonus})=>({id,slot:"accessory-1" as const,kind:null,level,stats,bonus}))] as const;
 // Only worn pieces with a visible sprite occupy appearance digits.
 export const FOREST_GEAR = FIELD_GEAR.filter(i=>i.slot!=="accessory-1");
-export const FOREST_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...CAMP_ITEMS,...MILL_ITEMS,...AMBER_ITEMS,...CRYSTAL_ITEMS,...POLLEN_ITEMS,...WARDEN_ITEMS,...OAK_ITEMS,...KNIFE_ITEMS,...GUARDIAN_ITEMS,...WIND_ITEMS,...PINE_ITEMS,...PLUM_ITEMS,...PLUM_GEAR_ITEMS,...QUEEN_ITEMS,...FURNACE_ITEMS,...RING_ITEMS] as const;
+const DROPPED_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...CAMP_ITEMS,...MILL_ITEMS,...AMBER_ITEMS,...CRYSTAL_ITEMS,...POLLEN_ITEMS,...WARDEN_ITEMS,...OAK_ITEMS,...KNIFE_ITEMS,...GUARDIAN_ITEMS,...WIND_ITEMS,...PINE_ITEMS,...PLUM_ITEMS,...PLUM_GEAR_ITEMS,...QUEEN_ITEMS,...FURNACE_ITEMS,...RING_ITEMS] as const;
+const accessorySell = accessorySellPrices(DROPPED_ITEMS, DROPPED_GEAR);
+/** sell 0 = no price yet: an accessory of a map that is not open, above every level with a price to follow. */
+export const FOREST_ITEMS = [...DROPPED_ITEMS,...NEW_ACCESSORIES.map(({id,name,level,description})=>
+  ({id,name,maxStack:1,pool:"mapRare",sell:accessorySell(level),grade:"common" as const,description}))] as const;

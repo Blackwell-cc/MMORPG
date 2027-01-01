@@ -1,5 +1,7 @@
 import { FIELD_GEAR } from "./field-catalog.ts";
-// G7.83. G7.24 normal meadow sources. Only the first three tiers can roll here.
+import { ACCESSORY_GRADES, OPTION_VALUE_WEIGHTS, OPTION_VALUES, OPTION_WEIGHTS, accessoryOf, optionFactor } from "./accessories.ts";
+// G7.83. G7.24 normal meadow sources. Only the first three tiers can roll on ordinary gear.
+// (G7.193) Accessories roll all five in rollAccessoryQuality. Names and colours are those of data/Item/gear-quality-v1/rules.json.
 import { ITEM } from "./items.ts";
 import { classHatRole, equipmentOf } from "./equipment.ts";
 import { MEADOW_ATTRIBUTES } from "./training.ts";
@@ -8,6 +10,8 @@ export const MEADOW_GRADES = {
   common: { name: "ธรรมดา", color: "#dbe1eb", count: 0 },
   uncommon: { name: "ดี", color: "#72df94", count: 1 },
   rare: { name: "หายาก", color: "#69baff", count: 2 },
+  epic: { name: "ยอดเยี่ยม", color: "#c18cff", count: 3 },
+  legendary: { name: "ตำนาน", color: "#ffb748", count: 3 },
 } as const;
 export const OPTIONS = {
   hp: { name: "HP สูงสุด", unit: "", values: [4, 6, 8] },
@@ -26,7 +30,6 @@ export const CAPS = {
   guard: 300,
 } as const;
 const weights = {
-  "accessory-1": { hp:25, mp:25, guard:25, crit:25 },
   "right-hand": { damage: 35, crit: 30, break: 25, mp: 10 },
   "left-hand": { hp: 35, guard: 35, break: 20, mp: 10 },
   body: { hp: 40, guard: 30, mp: 20, damage: 10 },
@@ -56,6 +59,25 @@ function draw(weights: number[], rng: () => number) {
   throw new RangeError("Invalid quality roll");
 }
 
+/**
+ * (G7.193) One roll for the 31 accessories of the register, undefined for everything else.
+ * The first draw picks the grade. Each option then uses two draws: which one (never the same twice), and small, middle or large.
+ * The orange power is not part of the result: rules/gear-stats.ts reads it from the grade. Pieces saved earlier are never rolled again.
+ */
+export function rollAccessoryQuality(itemTypeId: string, instanceId: string, rng: () => number): Quality | undefined {
+  const def = accessoryOf(itemTypeId);
+  if (!def) return;
+  const grade = ACCESSORY_GRADES[draw(ACCESSORY_GRADES.map((g) => g.weight), rng)]!;
+  const pool = Object.entries(OPTION_WEIGHTS[def.category]) as [OptionId, number][];
+  const factor = optionFactor(def.level);
+  const options: Quality["options"] = [];
+  for (let i = 0; i < grade.options; i++) {
+    const [id] = pool.splice(draw(pool.map(([, w]) => w), rng), 1)[0]!;
+    options.push({ id, value: Math.round(OPTION_VALUES[id]![draw([...OPTION_VALUE_WEIGHTS], rng)]! * factor) });
+  }
+  return { version: 1, instanceId, grade: grade.id, options };
+}
+
 // Called on the server after one item has won. A bow is held on the left but rolls weapon options.
 export function rollMeadowQuality(itemTypeId: string, instanceId: string, rng: () => number): Quality | undefined {
   if (!Object.hasOwn(MEADOW_ATTRIBUTES, itemTypeId)) return;
@@ -64,7 +86,7 @@ export function rollMeadowQuality(itemTypeId: string, instanceId: string, rng: (
 
 export function rollForestQuality(itemTypeId:string, instanceId:string, rng:()=>number):Quality|undefined {
   const def=forest.get(itemTypeId);
-  if(!def)return;
+  if(!def || def.slot==="accessory-1")return; // (G7.193) accessories: rollAccessoryQuality only
   return rollQuality(itemTypeId,instanceId,rng,def.kind==="bow"||def.kind==="staff"||def.kind==="sword"||def.kind==="dagger",true);
 }
 

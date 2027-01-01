@@ -74,7 +74,9 @@ test("G7.126 เซต: ข้อความโบนัสมาจาก SETS
     // (G6.105) ชุดผู้พิทักษ์เตาเกลียวมีของ Warrior กับ Cleric (Mage ใช้คทาและตำราร่วมได้)
     // ชุดผู้นำทางวิญญาณมีของ Mage (Cleric ใช้คทาและตำราร่วมได้)
     const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"] };
-    if (owners[family] && !owners[family]!.includes(role)) { assert.equal(mine.length, 0, `${family} ${role}`); continue; }
+    // (G7.193) สายที่ไม่มีของเซ็ตนี้เหลือแค่เครื่องประดับที่สวมได้ทุกอาชีพ
+    const shared: Record<string, string> = { coilguard: "acc-iron-spiral", spiritguide: "acc-spirit-anchor" };
+    if (owners[family] && !owners[family]!.includes(role)) { assert.deepEqual(mine, [shared[family]], `${family} ${role}`); continue; }
     assert.ok(mine.length > 0, `${family} ${role}`);
     // ใส่ทีละช่องจนครบ
     const equipped: { slot: string; itemTypeId: string }[] = [];
@@ -99,16 +101,21 @@ test("G7.126 เซต: ข้อความโบนัสมาจาก SETS
   }
 });
 
-test("G7.126 เซตที่สองที่ใส่ครบสองชิ้นแต่ไม่ได้โบนัส บอกว่าเซตไหนให้โบนัสอยู่", () => {
+test("G7.126 เซตที่สองที่ถึงขั้นแรกแล้วแต่ไม่ได้โบนัส บอกว่าเซตไหนให้โบนัสอยู่", () => {
+  // (G7.193) เซตทั่วไปเริ่มที่ 3 ชิ้น จึงถึงขั้นแรกพร้อมกันสองเซตได้เฉพาะคู่กับเซตมีดเก่าที่เริ่มที่ 2
   const pick = (family: string, slots: string[]) => slots.map((slot) => {
-    const id = Object.keys(SET_BY_ID).find((i) => SET_BY_ID[i] === family && equipmentOf(i)!.slot === slot && allowsEquipment(equipmentOf(i)!, "warrior"))!;
+    const id = Object.keys(ASSASSIN_SET_BY_ID).find((i) => ASSASSIN_SET_BY_ID[i] === family && equipmentOf(i)!.slot === slot && allowsEquipment(equipmentOf(i)!, "assassin"))!;
     return { slot, itemTypeId: id };
   });
-  const equipped = [...pick("maple", ["right-hand", "head"]), ...pick("slate", ["body", "legs"])];
-  const card = setCard(equipped[2]!.itemTypeId, { equipped, equipmentClass: "warrior" })!;
+  const maple = pick("maple", ["head", "legs", "accessory-1"]), wolf = pick("wolf", ["right-hand", "body"]);
+  const equipped = [...maple, ...wolf];
+  const card = setCard(wolf[1]!.itemTypeId, { equipped, equipmentClass: "assassin" })!;
   assert.equal(card.have, 2);
   assert.ok(card.tiers.every((t) => !t.on));
   assert.equal(card.note, T.setOther(SETS.maple.name));
+  // สองชิ้นของเซตที่เริ่มที่ 3 ยังไม่ถึงขั้นไหน จึงไม่ขึ้นว่าถูกเซตอื่นแทน
+  const short = setCard(maple[0]!.itemTypeId, { equipped: [...maple.slice(0, 2), ...wolf], equipmentClass: "assassin" })!;
+  assert.deepEqual([short.have, short.need, short.note], [2, 5, undefined]);
 });
 
 test("G7.126 ใส่ไม่ได้ขึ้นเป็นสีเตือนที่เลเวลหรืออาชีพ", () => {

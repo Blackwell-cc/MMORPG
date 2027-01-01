@@ -24,7 +24,7 @@ import { DuelTarget } from "./duel-target.ts";
 import type { DuelSeat } from "../social/sparring.ts";
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomInt, randomUUID as newGearId } from "node:crypto";
-import { rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { rollAccessoryQuality, rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { basicPower, openingFactor, openingJobExp, dodgePct, rangedSkillScale } from "@upclass/shared/rules/class-opening.ts";
@@ -3021,8 +3021,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if(!won.length)continue;
       const at=layoutDrops(this.cfg.collision,m.state,won.length);
       const drops=won.map(({id,qty},i)=>{
-        const quality=m.calendar.dewdrop && Object.hasOwn(MEADOW_ATTRIBUTES,id) && !isPairedBlade(id)
-          ? rollMeadowQuality(id,newGearId(),this.rng) : rollForestQuality(id,newGearId(),this.rng);
+        const quality=rollAccessoryQuality(id,newGearId(),this.rng) ?? (m.calendar.dewdrop && Object.hasOwn(MEADOW_ATTRIBUTES,id) && !isPairedBlade(id)
+          ? rollMeadowQuality(id,newGearId(),this.rng) : rollForestQuality(id,newGearId(),this.rng));
         return {itemTypeId:id,qty,...at[i]!,ownerId:pid,personal:true,ownerForLife:true,
           ...(quality && {quality})};
       });
@@ -3139,9 +3139,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const drops = remaining.map((d, i) => {
-          const quality = isPairedBlade(d.itemTypeId) ? rollForestQuality(d.itemTypeId,newGearId(),this.rng)
+          // (G7.193) เครื่องประดับทอย 5 เกรดแบบเดียวทุกแมพ อุปกรณ์อื่นใช้กติกาเดิมของแต่ละแมพ
+          const quality = rollAccessoryQuality(d.itemTypeId,newGearId(),this.rng) ?? (isPairedBlade(d.itemTypeId) ? rollForestQuality(d.itemTypeId,newGearId(),this.rng)
             : (this.fieldLayout.id===CRYSTAL_CAVERN.id || this.fieldLayout.id===POLLEN.id || this.fieldLayout.id===WIND_RISE.id) && d.qty===1 ? (rollForestQuality(d.itemTypeId,newGearId(),this.rng) ?? rollMeadowQuality(d.itemTypeId,newGearId(),this.rng)) : (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id || this.fieldLayout.id===WINDMILL_BLUFF.id || this.fieldLayout.id===AMBER_ROOT.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
-            ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
+            ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined);
           return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
         });
         const records = getServices().loot.spawnDrops({

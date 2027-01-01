@@ -32,6 +32,8 @@ import { npcInSentence, npcLabel } from "@upclass/shared/data/npc-names.ts";
 import { itemFromLines } from "../src/logic/bag-v88.ts";
 import { TH } from "../src/logic/text-th.ts";
 import { LORE } from "../src/ui/gear-quality.ts";
+import { accessoryOf } from "@upclass/shared/data/accessories.ts";
+import { ACCESSORY_DROP_GROUPS } from "@upclass/shared/data/accessories.generated.ts";
 
 const T = TH.v88.origin;
 
@@ -49,7 +51,9 @@ function expected(id: string): string[] {
     .filter((q) => q.reward?.items?.some((it) => it.itemTypeId === id)).map((q) => q.title);
   if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
   if (quests.length > 1) lines.push(T.mainQuests(quests.length));
-  const monsters = Object.values(MONSTER_TYPES).filter((m) => Object.keys(BLADE_HUNTS).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
+  // (G7.193) เครื่องประดับตกเฉพาะแมพของตัวเอง จึงถามตารางด้วยแมพที่มอนชนิดนั้นเกิดจริง
+  const maps = accessoryOf(id) ? (m: { typeId: string }) => [ACCESSORY_DROP_GROUPS.find((g) => (g.typeIds as readonly string[]).includes(m.typeId))?.mapId ?? "meadow-01"] : () => Object.keys(BLADE_HUNTS);
+  const monsters = Object.values(MONSTER_TYPES).filter((m) => maps(m).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
   if(MARSHAL_OPEN && MARSHAL_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[MARSHAL_ID]!.name);
   if(BELL_OPEN && BELL_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[BELL_ID]!.name);
   if(BASTION_OPEN && BASTION_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[BASTION_ID]!.name);

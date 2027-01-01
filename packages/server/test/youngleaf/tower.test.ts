@@ -99,10 +99,11 @@ test("Tower combined hand group, alternative helm and threshold bonuses",()=>{
  const hands=[worn("right-hand","saber"),worn("left-hand","wall")];
  assert.equal(gearSets(hands).active,null);
  for(const head of ["crest","diadem"]){
-   const two=[...hands,worn("head",head)];
-   assert.deepEqual(activeGearTotals(two,"warrior").bonus,{break:200});
-   assert.equal(activeGearTotals(two,"mage").bonus,undefined);
-   assert.deepEqual(activeGearTotals([...two,worn("legs","legs")],"warrior").bonus,{break:200,damage:125,guard:75});
+   const three=[...hands,worn("head",head),worn("legs","legs")];
+   assert.equal(gearSets(three.slice(0,3)).active,null); // (G7.193) เริ่มที่ 3 ส่วน มือนับครั้งเดียว
+   assert.deepEqual(activeGearTotals(three,"warrior").bonus,{break:200});
+   assert.equal(activeGearTotals(three,"mage").bonus,undefined);
+   assert.deepEqual(activeGearTotals([...three,worn("body","coat")],"warrior").bonus,{break:200,damage:125,guard:75});
  }
 });
 
@@ -136,9 +137,10 @@ test("G7.94 class headwear and independent quiver contribute to pennant set and 
   }
   const hands=[p("right-hand",primary),p("left-hand",secondary)];
   assert.equal(gearSets(hands,"pennant",role).active,null);
-  const two=[...hands,p("head",head)];
-  assert.deepEqual(activeGearTotals(two,role).bonus,{break:200});
-  assert.deepEqual(activeGearTotals([...two,p("body","wt-coat")],role).bonus,{break:200,damage:125,guard:75});
+  const three=[...hands,p("head",head),p("body","wt-coat")];
+  assert.equal(gearSets(three.slice(0,3),undefined,role).active,null);
+  assert.deepEqual(activeGearTotals(three,role).bonus,{break:200});
+  assert.deepEqual(activeGearTotals([...three,p("legs","wt-legs")],role).bonus,{break:200,damage:125,guard:75});
  }
  const q=p("left-hand","wt-guard-quiver");
  assert.equal(activeGearTotals([q],"archer").hp,18);

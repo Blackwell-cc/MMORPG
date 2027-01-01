@@ -58,14 +58,20 @@ test("G6.53 sites, drops, prices and level cap",()=>{
 test("G6.53 legacy items combine, two hands count once, no stacking or off-class bonuses",()=>{
  const worn=(slot:string,itemTypeId:string)=>({slot,itemTypeId});
  const maple=[worn("head","fs-maple-band"),worn("body","hw-scarlet-mantle"),worn("right-hand","hw-maple-bow")];
- assert.deepEqual(activeGearTotals(maple,"archer").bonus,{damage:100,crit:75,break:150});
- assert.deepEqual(activeGearTotals(maple,"mage").bonus,{damage:100});
+ // (G7.193) เมเปิลเริ่มที่ 3 ส่วน ครบ 4 ส่วนได้สองขั้น · Mage ไม่นับธนูจึงเหลือ 2
+ const legs=worn("legs","fs-maple-legs");
+ assert.deepEqual(activeGearTotals(maple,"archer").bonus,{damage:100});
+ assert.deepEqual(activeGearTotals([...maple,legs],"archer").bonus,{damage:100,crit:75,break:150});
+ assert.equal(activeGearTotals(maple,"mage").bonus,undefined);
+ assert.deepEqual(activeGearTotals([...maple,legs],"mage").bonus,{damage:100});
  const slate=[worn("right-hand","fs-solar-blade"),worn("left-hand","hw-shale-wall"),worn("legs","fs-slate-legs"),worn("body","fs-slate-vest")];
  assert.equal(activeGearTotals([maple[0]!,worn("legs","fs-maple-band")],"warrior").bonus,undefined);
  assert.equal(gearSets(slate.slice(0,2)).active,null);
  assert.equal(activeGearTotals(slate,"warrior").hp,18);
- assert.deepEqual(activeGearTotals(slate,"warrior").bonus,{hp:18,guard:125,break:150});
- assert.equal(gearSets([...maple.slice(0,2),...slate.slice(0,3)]).active,"maple");
+ assert.deepEqual(activeGearTotals(slate,"warrior").bonus,{hp:18});
+ assert.deepEqual(activeGearTotals([...slate,worn("head","fs-slate-helm")],"warrior").bonus,{hp:18,guard:125,break:150});
+ assert.equal(gearSets([...maple.slice(0,2),...slate.slice(0,3)]).active,null);
+ assert.equal(gearSets([...maple.slice(0,2),legs,...slate.slice(0,2)]).active,"maple");
 });
 test("real room: kill, break, collect, equip and respawn in stairs",{skip:!WEST_OPEN},async()=>{
  const dir=mkdtempSync(path(tmpdir(),"forest-room-"));

@@ -9,6 +9,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared";
 import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
+import { accessoryOf } from "@upclass/shared/data/accessories.ts";
 import { ITEM, ITEM_TYPES, MEADOW_LOOT_ITEM_IDS } from "@upclass/shared/data/items.ts";
 import { SELL_PRICES, lootPrice, sellPriceOf } from "@upclass/shared/data/shop.ts";
 import type { DurableServices } from "../../src/persistence/index.ts";
@@ -39,6 +40,9 @@ async function give(s: DurableServices, playerId: string, itemTypeId: string, qt
   }
 }
 
+/** (G7.193) เครื่องประดับ Lv. 50 ขึ้นไปของแมพที่ยังไม่มีมอน ยังไม่มีราคา จึงขายไม่ได้ */
+const unpriced = (id: string) => (accessoryOf(id)?.level ?? 0) >= 50;
+
 const sell = (s: DurableServices, playerId: string, requestId: string, itemTypeId: unknown, qty: unknown) =>
   s.shop.sell({ requestId, playerId, npcId: BUYER, itemTypeId, qty });
 
@@ -51,7 +55,7 @@ test("ราคาที่เสนอ: เยลลี่ชิ้นละ 2 
     // (รวมราคาของป่า G6.39) (ยา MP · ลูกทีม ข 14 ธ.ค.) ยา MP ขายคืน 2/9/21 ยา HP 4/9/21 (G4.26 ครึ่งราคาซื้อปัดลง)
     { ...Object.fromEntries(FOREST_ITEMS.filter(i => !EQUIPMENT_ITEM_IDS.includes(i.id)).map(i => [i.id, lootPrice(i.id, i.pool, i.sell)])), [JELLY]: 2, [ITEM.hpPotionS]: 4, [ITEM.hpPotionM]: 9, [ITEM.hpPotionL]: 21, [ITEM.mpPotionS]: 2, [ITEM.mpPotionM]: 9, [ITEM.mpPotionL]: 21, [ITEM.dawnDrop]: 50, [ITEM.skillResetTicket]: 750, [ITEM.statResetCard]: 75_000 }, // (G7.117) หยาดรุ่งอรุณ (G7.125) ตั๋วคืนวิชา ครึ่งราคาซื้อ
   );
-  assert.equal(Object.keys(SELL_PRICES).length, 10 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>id!==ITEM.shadeDagger&&id!==ITEM.shadeOffhand&&id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.map(i => i.id)]).size);
+  assert.equal(Object.keys(SELL_PRICES).length, 10 + new Set([...EQUIPMENT_ITEM_IDS.filter(id=>!unpriced(id)&&id!==ITEM.shadeDagger&&id!==ITEM.shadeOffhand&&id!==ITEM.noviceShirt&&id!==ITEM.novicePants&&id!==ITEM.starterSword&&id!==ITEM.starterShield), ...MEADOW_LOOT_ITEM_IDS, ...FOREST_ITEMS.filter(i => !unpriced(i.id)).map(i => i.id)]).size);
 
   assert.equal(SELL_PRICES[ITEM.noviceShirt],undefined);
   assert.equal(SELL_PRICES[ITEM.novicePants],undefined);

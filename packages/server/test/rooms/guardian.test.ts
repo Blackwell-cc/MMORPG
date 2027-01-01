@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
+import { rollAccessoryQuality, rollForestQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { GUARDIAN_GEAR, GUARDIAN_LOOT } from "@upclass/shared/data/guardian.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { HOLLOWWOOD_01 } from "@upclass/shared/data/maps.ts";
@@ -28,8 +28,8 @@ test("Guardian V2 • four slots, one weapon per role, Cleric shares Mage equipm
   for(const role of ["warrior","mage","archer","assassin",equipmentClassOf({clericTrial:true})] as const){
     const worn=GUARDIAN_GEAR.filter(g=>activeEquipment(g.slot,g.id,role)).map(g=>({itemTypeId:g.id,slot:g.slot}));
     assert.equal(worn.length,5);
-    assert.equal(gearSets(worn).counts.guardian,4);
-    assert.equal(gearSets(worn.filter(x=>x.slot!=="right-hand")).counts.guardian,3);
+    assert.equal(gearSets(worn).counts.guardian,5); // G7.193 จี้เป็นส่วนที่ 5
+    assert.equal(gearSets(worn.filter(x=>x.slot!=="right-hand")).counts.guardian,4);
   }
   assert.equal(equipmentClassOf({clericTrial:true}),"cleric");
   const pair=new Map([["right-hand","guardian-staff"],["left-hand","hw-mossring-book"]]);
@@ -110,7 +110,7 @@ test("Guardian • exclusive drops, exchange, accessory, gear options and calend
     assert.equal(GUARDIAN_LOOT.length,12);
     assert.equal(GUARDIAN_LOOT.find(i=>i.id==="guardian-pendant")!.chancePct,.05);
     const take=async(id:string,qty:number)=>{
-      const quality=rollForestQuality(id,randomUUID(),()=>.95);
+      const quality=rollAccessoryQuality(id,randomUUID(),()=>.94)??rollForestQuality(id,randomUUID(),()=>.94); // .94 = ฟ้า 2 ออปชันในทั้งสองตาราง (G7.193)
       const [d]=s.loot.spawnDrops({monsterId:"guardian-slime",topDamagePlayerId:playerId,x:1,y:1,now:1,
         drops:[{itemTypeId:id,qty,exclusive:true,...(quality&&{quality})}]});
       const claim=(pid:string)=>s.loot.pickup({playerId:pid,playerX:1,playerY:1,requestId:randomUUID(),dropId:d!.dropId,now:2});

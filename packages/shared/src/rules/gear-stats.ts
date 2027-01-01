@@ -1,6 +1,7 @@
 import { FASHION_ITEMS } from "../fashion.ts";
 import {gearSets,combineSetOptions} from "./gear-sets.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
+import { accessoryOf, accessoryPower } from "../data/accessories.ts";
 // (G7.77 · แชมป์ ทีม G 19 ธ.ค. 2026 · แก้หัวไฟล์ G5.78 23 ธ.ค.) ค่าที่ได้จากอุปกรณ์ที่สวม: ฟังก์ชันกลางที่หน้าตัวละครและเซิร์ฟเวอร์ใช้ตัวเดียวกัน
 // ค่าต่อชิ้นมาจาก data/training.ts (GEAR_STATS = gearBonusOf) · ของมีเกรดได้สเตตัสจาก FIELD_ATTRIBUTES และออปชันที่สุ่มได้ · ตีบวก (G8.35) และชุด (gear-sets) รวมใน activeGearTotals
 // ห้ามตั้งตัวเลขเอง: ตัวเลขอุปกรณ์เป็นของเจ้าของ (ใส่ในตาราง data/ เมื่ออนุมัติแล้ว)
@@ -107,14 +108,15 @@ export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass,
     const b = forgeBonusOf(w.itemTypeId, w.forgeLevel);
     if (b) for (const k of ["atk", "matk", "def", "hp"] as const) out[k] += b[k] ?? 0;
   }
-  if (active.some(w=>w.itemTypeId==="wtfb-ring")) out.breakWindowPct=6;
-  else if (active.some(w=>w.itemTypeId==="fsq-ring")) out.breakWindowPct=5;
-  if (active.some(w=>w.itemTypeId==="guardian-pendant")) out.bonus = combineSetOptions(out.bonus ?? {}, {crit:150});
-  if (active.some(w=>w.itemTypeId==="oakheart-sovereign-ring")) out.bonus = combineSetOptions(out.bonus ?? {}, {break:300});
-  const set = gearSets(active);
-  if (set.active) {
+  // (G7.193) พลังเดิมของเครื่องประดับบอส พลังเฉพาะเกรดส้ม และโบนัสเซ็ต บวกกับออปชันครั้งเดียวในเพดาน CAPS เดิม
+  const powers = active.map(w => accessoryPower(w.itemTypeId, w.quality?.grade));
+  const windows = active.map(w => accessoryOf(w.itemTypeId)?.passive?.breakWindowPct ?? 0);
+  if (Math.max(0, ...windows)) out.breakWindowPct = Math.max(...windows);
+  const extra: NonNullable<GearTotals["bonus"]> = { ...gearSets(active).bonus };
+  for (const power of powers) for (const [k, v] of Object.entries(power) as [keyof typeof CAPS, number][]) extra[k] = (extra[k] ?? 0) + v;
+  if (Object.keys(extra).length) {
     const rolled = out.bonus ?? {};
-    const combined = combineSetOptions(rolled, set.bonus);
+    const combined = combineSetOptions(rolled, extra);
     out.hp += (combined.hp ?? 0) - (rolled.hp ?? 0);
     out.mp = (out.mp ?? 0) + (combined.mp ?? 0) - (rolled.mp ?? 0);
     out.bonus = combined;

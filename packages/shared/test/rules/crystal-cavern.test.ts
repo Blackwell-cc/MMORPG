@@ -56,8 +56,12 @@ test("G6.103 Warden gear stays distinct from Explorer and both hands count once"
   assert.equal(WARDEN_GEAR.length,11);
   const worn=WARDEN_GEAR.map(g=>({slot:g.slot,itemTypeId:g.id}));
   assert.equal(gearSets(worn.slice(1,3)).active,null);
-  assert.deepEqual(gearSets(worn.slice(0,3)).bonus,{hp:10,mp:8});
-  assert.deepEqual(gearSets([...worn.slice(0,3),{slot:"body",itemTypeId:"cv-explorer-jacket"}]).bonus,{hp:10,mp:8});
+  // (G7.193) เริ่มที่ 3 ส่วน มือนับครั้งเดียว · เสื้อของเซ็ตอื่นไม่นับ
+  const part=(slot:string)=>worn.find(w=>w.slot===slot)!;
+  const three=[part("right-hand"),part("left-hand"),part("head"),part("legs")];
+  assert.equal(gearSets(three.slice(0,3)).active,null);
+  assert.deepEqual(gearSets(three).bonus,{hp:10,mp:8});
+  assert.deepEqual(gearSets([...three,{slot:"body",itemTypeId:"cv-explorer-jacket"}]).bonus,{hp:10,mp:8});
   for(const g of WARDEN_GEAR){
     assert.equal(g.level,15);
     for(const [roll,grade,n] of [[.1,"common",0],[.7,"uncommon",1],[.95,"rare",2]] as const){

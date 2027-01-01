@@ -55,8 +55,11 @@ test("G7.138 Assassin swaps each blade independently, shares clothing, keeps rol
   assert.ok(await equip(left));
   await s.save.close();s=open();
   for(const item of full)assert.deepEqual((await worn()).find(w=>w.slot===item.slot),item);
-  for(const id of [ITEM.travelerOutfit,ITEM.travelerPants])assert.ok(await equip(id));
+  // (G7.193) เมเปิลเริ่มที่ 3 ชิ้น: เปลี่ยนกางเกงเหลือ 3 · เปลี่ยนเสื้อด้วยเหลือ 2 จึงไม่ได้โบนัส
+  assert.ok(await equip(ITEM.travelerPants));
   assert.deepEqual(gearSets(await worn()).bonus,{damage:100});
+  assert.ok(await equip(ITEM.travelerOutfit));
+  assert.equal(gearSets(await worn()).active,null);
   for(const slot of ["right-hand","left-hand"] as const){
    assert.ok((await s.equipment.answer({...base,requestId:randomUUID(),kind:"unequip",slot})).ok);
    assert.equal((await worn()).some(w=>w.slot===slot),false);

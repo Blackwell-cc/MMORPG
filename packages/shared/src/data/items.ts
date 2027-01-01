@@ -102,14 +102,14 @@ export type ItemTypeId = (typeof ITEM)[keyof typeof ITEM];
 
 /**
  * (G7.45 แชมป์ 19 ธ.ค. 2026) ระดับเกรดของชนิดไอเทม · ชื่อรหัสตามมาตรฐาน G7.23 ของ Codex (data/Item/gear-quality-v1/rules.json)
- * common ขาว · uncommon เขียว · rare ฟ้า · epic ม่วง (legendary ส้มทองของ G7.23 ยังไม่มีไอเทมในเกม จึงยังไม่ใส่)
+ * common ขาว · uncommon เขียว · rare ฟ้า · epic ม่วง · legendary ส้มทอง (G7.193) มาจากการทอยรายชิ้นของเครื่องประดับเท่านั้น ไม่มีชนิดไอเทมที่เป็นเกรดนี้
  * เกรดอย่างเดียวไม่แสดงอะไร · แสงของตก G7.44 ของ Codex จะอ่านจาก itemGrade() ภายหลัง
  * **ค่าในตารางเป็นข้อเสนอ รอเจ้าของ** ดู coord/item-grades-proposal.md
  */
-export type ItemGrade = "common" | "uncommon" | "rare" | "epic";
+export type ItemGrade = "common" | "uncommon" | "rare" | "epic" | "legendary";
 
 /** (G7.45) เกรดเรียงจากต่ำไปสูง */
-export const ITEM_GRADES: readonly ItemGrade[] = ["common", "uncommon", "rare", "epic"];
+export const ITEM_GRADES: readonly ItemGrade[] = ["common", "uncommon", "rare", "epic", "legendary"];
 
 export interface ItemTypeDef {
   itemTypeId: string;

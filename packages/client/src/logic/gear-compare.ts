@@ -7,12 +7,11 @@
 // ไม่มีไอเทมถือสองมือในเกม (HAND_RULES ใน data/equipment.ts: ชิ้นหนึ่งใช้ช่องเดียว) จึงเปลี่ยนทีละช่อง
 // ตรรกะล้วน (ไม่มี DOM) · วาดที่ ui/item-compare-view.ts · คิดตอนชี้ และครั้งเดียวต่อชิ้นสำหรับเครื่องหมาย ▲
 import { SIGHT, sightBonus } from "@upclass/shared/data/archer.ts";
-import { activeEquipment, holdsBow, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
+import { activeEquipment, equipmentOf, holdsBow, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
 import { SETS } from "@upclass/shared/data/field-catalog.ts";
-import { forgeBonusOf } from "@upclass/shared/data/forge.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { CombatStatsView } from "@upclass/shared/rules/derived-stats.ts";
-import { activeGearTotals, emptyGearTotals, gearCombat, gearStatTotals, type GearTotals, type WornGear } from "@upclass/shared/rules/gear-stats.ts";
+import { activeGearTotals, emptyGearTotals, gearCombat, type GearTotals, type WornGear } from "@upclass/shared/rules/gear-stats.ts";
 import { gearSets, type SetKey } from "@upclass/shared/rules/gear-sets.ts";
 import { monsterArmorFactor, noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { equipStateOf } from "./equip.ts";
@@ -165,13 +164,14 @@ export function judge(before: Values, after: Values, level: number, empty = fals
   };
 }
 
-/** ค่าที่ชิ้นเดียวให้ (รวมตีบวกและออปชั่น) จากฟังก์ชันเดียวกับเซิร์ฟเวอร์ */
-function pieceTotals(line: { itemTypeId?: string; quality?: WornGear["quality"]; forgeLevel?: number } | undefined): GearTotals {
-  if (!line?.itemTypeId) return emptyGearTotals();
-  const out = gearStatTotals([{ itemTypeId: line.itemTypeId, ...(line.quality ? { quality: line.quality } : {}) }]);
-  const forge = forgeBonusOf(line.itemTypeId, line.forgeLevel);
-  if (forge) for (const k of ["atk", "matk", "def", "hp"] as const) out[k] += forge[k] ?? 0;
-  return out;
+/**
+ * ค่าที่ชิ้นเดียวให้ (ตีบวก ออปชั่น และพลังเฉพาะของเครื่องประดับ G7.195) จากฟังก์ชันเดียวกับเซิร์ฟเวอร์
+ * ชิ้นเดียวไม่มีทางครบขั้นของเซต โบนัสเซตจึงไม่ปนมาในแถว
+ */
+function pieceTotals(line: { itemTypeId?: string; quality?: WornGear["quality"]; forgeLevel?: number } | undefined, role: EquipmentClass): GearTotals {
+  const slot = line?.itemTypeId && equipmentOf(line.itemTypeId)?.slot;
+  if (!line?.itemTypeId || !slot) return emptyGearTotals();
+  return activeGearTotals([{ slot, itemTypeId: line.itemTypeId, ...(line.quality ? { quality: line.quality } : {}), ...(line.forgeLevel ? { forgeLevel: line.forgeLevel } : {}) }], role);
 }
 
 const ROW_BONUS = ["crit", "damage", "break", "guard"] as const;
@@ -256,7 +256,7 @@ export class GearComparer {
       slot,
       ...(worn ? { worn } : {}),
       wornInactive,
-      rows: compareRows(pieceTotals(wornInactive ? undefined : worn), pieceTotals(line), ctx.source?.combat.profile === "novice"),
+      rows: compareRows(pieceTotals(wornInactive ? undefined : worn, role), pieceTotals(line, role), ctx.source?.combat.profile === "novice"),
       ...(verdict ? { verdict } : {}),
       sets: setChange(base.set, setNow(next, role)),
       ...(eq.kind === "low" ? { levelNote: T.level(eq.minLevel) } : {}),

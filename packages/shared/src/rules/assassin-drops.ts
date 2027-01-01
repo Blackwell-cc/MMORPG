@@ -2,6 +2,7 @@ import { PAIRS } from "../data/assassin-pairs.ts";
 import type { DropChance, MonsterTypeDef } from "../data/slime.ts";
 import { KNIFE_SETS } from "../data/field-catalog.ts";
 import { pickOdds } from "./combat.ts";
+import { withAccessories } from "./accessory-drops.ts"; // (G7.193)
 
 type Blade = typeof PAIRS[number]["art"];
 // Map matters: several outer regions borrow a species from an inner map.
@@ -26,8 +27,11 @@ export const BLADE_HUNTS: Record<string,Record<string,readonly Blade[]>> = {
 };
 const byArt=new Map(PAIRS.map(p=>[p.art,p.id]));
 const cached=new WeakMap<readonly DropChance[], Map<string,readonly DropChance[]>>();
-type Source=Pick<MonsterTypeDef,"codexKey"|"drops">;
+type Source=Pick<MonsterTypeDef,"codexKey"|"drops"|"typeId">;
 export function fieldDrops(map:string,monster:Source):readonly DropChance[]{
+  return withAccessories(map,monster.typeId,bladeDrops(map,monster));
+}
+function bladeDrops(map:string,monster:Source):readonly DropChance[]{
   const {codexKey:key,drops}=monster;
   if(!key)return drops;
   const designs=BLADE_HUNTS[map]?.[key];

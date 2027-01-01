@@ -14,7 +14,7 @@ type Tab = "buy" | "sell" | "own" | "history";
 type Mutation = Exclude<MarketAction, { action: "list" }>;
 const tabs: [Tab, string][] = [["buy", "ซื้อไอเทม"], ["sell", "ลงขาย"], ["own", "รายการของฉัน"], ["history", "ประวัติ"]];
 const categories: Record<MarketCategory, [string, string]> = { all: ["ทั้งหมด", ""], weapon: ["อาวุธ", ITEM.travelerSword], gear: ["อุปกรณ์", "pb-meadow-coat"], use: ["ยา/ของใช้", ITEM.hpPotionM], material: ["วัตถุดิบ", ITEM.hibiscus], special: ["ไอเทมพิเศษ", ITEM.statResetCard] };
-const tiers = { all: "ทุก Tier", common: "ธรรมดา", uncommon: "ดี", rare: "หายาก", epic: "มหากาพย์" };
+const tiers = { all: "ทุก Tier", common: "ธรรมดา", uncommon: "ดี", rare: "หายาก", epic: "มหากาพย์", legendary: "ตำนาน" };
 const equipmentLevels = Object.values(EQUIPMENT).map(item => item.minLevel);
 const lastLevel = Math.ceil(Math.max(50, ...equipmentLevels) / 5) * 5;
 const levelChoices: [string, string][] = [...new Set([1, ...equipmentLevels, ...Array.from({length: lastLevel / 5}, (_, i) => (i + 1) * 5)])]

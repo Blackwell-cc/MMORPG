@@ -119,11 +119,12 @@ test("Windmill combined hand group, alternative helm and threshold bonuses",()=>
  const hands=[worn("right-hand","saber"),worn("left-hand","wall")];
  assert.equal(gearSets(hands).active,null);
  for(const head of ["crest","diadem"]){
-   const two=[...hands,worn("head",head)];
-   assert.equal(activeGearTotals(two,"warrior").mp,(head==="diadem"?18:0));
-   assert.deepEqual(activeGearTotals(two,"warrior").bonus,{hp:20,break:200});
-   assert.equal(activeGearTotals(two,"mage").bonus,undefined);
-   assert.deepEqual(activeGearTotals([...two,worn("legs","legs")],"warrior").bonus,{hp:20,break:200,damage:175,guard:75});
+   const three=[...hands,worn("head",head),worn("legs","legs")];
+   assert.equal(gearSets(three.slice(0,3)).active,null); // (G7.193) เริ่มที่ 3 ส่วน มือนับครั้งเดียว
+   assert.equal(activeGearTotals(three,"warrior").mp,(head==="diadem"?18:0));
+   assert.deepEqual(activeGearTotals(three,"warrior").bonus,{hp:20,break:200});
+   assert.equal(activeGearTotals(three,"mage").bonus,undefined);
+   assert.deepEqual(activeGearTotals([...three,worn("body","coat")],"warrior").bonus,{hp:20,break:200,damage:175,guard:75});
  }
 });
 
@@ -155,8 +156,9 @@ test("Windmill set pays HP, guard, damage and gauge bonus exactly once with eith
      assert.equal(worn.mp,(role==="mage"?42:0)+(head==="diadem"?18:0));
      assert.equal(gearSets(gear).counts.windmill,4);
      const clothing=gear.filter(g=>!g.slot.endsWith("-hand"));
-     assert.equal(activeGearTotals(clothing.slice(0,1),role).bonus,undefined);
-     assert.deepEqual(activeGearTotals(clothing.slice(0,2),role).bonus,{hp:20,break:200});
+     assert.equal(activeGearTotals(clothing.slice(0,2),role).bonus,undefined);
+     assert.equal(clothing.length,3);
+     assert.deepEqual(activeGearTotals(clothing,role).bonus,{hp:20,break:200});
    }
  }
 });

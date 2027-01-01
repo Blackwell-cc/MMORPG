@@ -4,8 +4,8 @@
 import type { DropSpec } from "../services.ts";
 import type { DropChance } from "../data/slime.ts";
 import { dropRateOf, gearCapOf } from "../data/drop-rate.ts";
+import { accessoryOf } from "../data/accessories.ts";
 import { equipmentOf } from "../data/equipment.ts";
-import { ITEM } from "../data/items.ts";
 import { playerAttackMultiplier } from "../data/progression.ts";
 import { distance, type Point } from "./geometry.ts";
 import type { Rng } from "./random.ts";
@@ -168,6 +168,7 @@ const ONE_DRAW_PREFIXES = ["fs-", "wt-", "cc-", "wb-", "ag-"];
 const isOneDraw = (table: readonly DropChance[]) =>
   table[0]?.selection === "exclusive" || ONE_DRAW_PREFIXES.some((p) => table[0]?.itemTypeId.startsWith(p));
 /** ป่าโพรงไม้: ของหายากประจำแมพสุ่มก่อนครั้งเดียว แล้วจึงสุ่มแถวที่เหลือแยกกัน */
+const isSpare = (row: DropChance) => row.selection === "spare";
 const isRelicFirst = (table: readonly DropChance[]) => !isOneDraw(table) && table[0]?.itemTypeId.startsWith("hw-") === true;
 
 /**
@@ -181,18 +182,25 @@ export function pickDrop(table: readonly DropChance[], rng: Rng): DropChance | u
     for (const row of table) if ((u -= row.chance) < 0) return row;
     return undefined;
   }
-  let rows = table;
+  const spare = table.filter(isSpare);
+  const main = spare.length ? table.filter((r) => !isSpare(r)) : table;
+  let rows = main;
   if (isRelicFirst(table)) {
     let roll = rng();
-    for (const r of table) if (r.pool === "mapRare" && (roll -= r.chance) < 0) return r;
-    rows = table.filter((r) => r.pool !== "mapRare");
+    for (const r of main) if (r.pool === "mapRare" && (roll -= r.chance) < 0) return r;
+    rows = main.filter((r) => r.pool !== "mapRare");
   }
   let pick: DropChance | undefined;
   for (const row of rows) {
     if (rng() >= row.chance) continue;
     if (!pick || row.chance < pick.chance) pick = row;
   }
-  return pick;
+  if (pick || !spare.length) return pick;
+  // (G7.193) ไม่มีแถวไหนชนะ: สุ่มแถวสำรองในส่วนที่ไม่ตกของ โอกาสสุดท้ายของแถวสำรองจึงเท่ากับ chance พอดี
+  const odds = pickOdds(table);
+  let u = rng() * main.reduce((left, row) => left - (odds.get(row) ?? 0), 1);
+  for (const row of spare) if ((u -= row.chance) < 0) return row;
+  return undefined;
 }
 
 /** โคลเวอร์นำโชค (Codex boosts.ts: โอกาสดรอป ×1.5) */
@@ -236,20 +244,21 @@ export function pickOdds(table: readonly DropChance[]): ReadonlyMap<DropChance, 
   if (isOneDraw(table)) for (const row of table) add(row, row.chance);
   else {
     let left = 1;
-    let rows = table;
+    let rows = table.filter((r) => !isSpare(r));
     if (isRelicFirst(table)) {
-      for (const r of table) {
+      for (const r of rows) {
         if (r.pool !== "mapRare") continue;
         add(r, r.chance);
         left -= r.chance;
       }
-      rows = table.filter((r) => r.pool !== "mapRare");
+      rows = rows.filter((r) => r.pool !== "mapRare");
     }
     // sort คงลำดับเดิมเมื่อโอกาสเท่ากัน = แถวที่มาก่อนชนะ เหมือน pickDrop
     for (const row of [...rows].sort((a, b) => a.chance - b.chance)) {
       add(row, left * row.chance);
       left *= 1 - row.chance;
     }
+    for (const row of table) if (isSpare(row)) add(row, row.chance);
   }
   pickOddsOf.set(table, out);
   return out;
@@ -263,8 +272,8 @@ function keepRate(table: readonly DropChance[], pool: string | undefined, level:
   let rare = 0;
   for (const [row, p] of pickOdds(table)) {
     if (row.pool === "equipment") gear += p;
-    // (G7.14) แหวนอำพันตกแยกจากอุปกรณ์อยู่แล้ว สวมได้แล้วก็ไม่กินโอกาสของชิ้นอื่น
-    else if (row.itemTypeId !== ITEM.amberRing && equipmentOf(row.itemTypeId)) rare += p;
+    // (G7.14 G7.193) เครื่องประดับประจำแมพตกแยกจากอุปกรณ์อยู่แล้ว สวมได้แล้วก็ไม่กินโอกาสของชิ้นอื่น
+    else if (!accessoryOf(row.itemTypeId) && equipmentOf(row.itemTypeId)) rare += p;
   }
   return gear > 0 ? Math.min(rate, Math.max(0, gearCapOf(level) - rare) / gear) : rate;
 }

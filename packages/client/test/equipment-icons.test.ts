@@ -50,8 +50,8 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 384 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 384);
+test("(อุปกรณ์ ขั้น B) ไอคอน 410 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 410);
 
   for (const type of EQUIPMENT_ITEM_IDS) {
     if(type==="ring.amber"){ // G7.14 ใช้ภาพเดิมของทุ่งใบอ่อน
@@ -59,6 +59,14 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 384 ชิ้น: �
       assert.deepEqual(icon,{kind:"art",url:"/art/youngleaf/icons/amber.png"});
       assert.equal(itemWorldArt(type)?.url,icon.url);
       assert.equal(readFileSync(new URL("../public"+icon.url,import.meta.url)).toString("ascii",1,4),"PNG");
+      continue;
+    }
+    if(type.startsWith("acc-")){ // G7.193 ภาพของ Codex G7.194
+      const icon=pickItemIcon(type,48);
+      assert.ok(icon.kind==="art",type);
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      const bytes=readFileSync(new URL(icon.url));
+      assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[256,256],type);
       continue;
     }
     if(type.startsWith("bp-")){

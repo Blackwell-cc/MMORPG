@@ -37,6 +37,8 @@ function ensureStyle(): void {
 .icb-attrs b{margin-left:5px;font-weight:600;color:#0f5243}
 .icb-opt{border-color:#8fbcd3;background:#e8f3f8}
 .icb-opt>h5,.icb-opt .icb-row b{color:#12517c}
+.icb-unique{border-color:#e0a24a;background:#fff0d2}
+.icb-unique>h5,.icb-unique .icb-row b{color:#8a4a00}
 .icb-set{border-color:#a5c386;background:#eff6e5}
 .icb-set>h5{color:#386321}
 .icb-set>h5>em{color:#386321}
@@ -113,9 +115,17 @@ export function itemCardBody(card: ItemCardData): HTMLElement {
     for (const o of card.options) add(add(box, "div", "icb-row", o.label), "b", "", o.value);
     if (card.optionNote) add(box, "p", "icb-note", card.optionNote);
   }
+  itemCardUnique(root, card);
   itemCardSet(root, card);
   itemCardFoot(root, card);
   return root;
+}
+
+/** (G7.195) พลังเฉพาะของเครื่องประดับสีส้ม: กล่องของตัวเอง ไม่ปนกับออปชั่นที่สุ่มได้ (กล่องเทียบใช้ด้วย) */
+export function itemCardUnique(root: HTMLElement, card: ItemCardData): void {
+  if (!card.unique) return;
+  const box = section(root, "icb-unique", T.unique(card.unique.name));
+  for (const o of card.unique.lines) add(add(box, "div", "icb-row", o.label), "b", "", o.value);
 }
 
 /** ไอเทมเซต: ชิ้นที่ใส่แล้วและโบนัสแต่ละขั้น */

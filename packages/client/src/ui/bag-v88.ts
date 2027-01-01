@@ -1154,7 +1154,7 @@ export class V88Windows {
     const card = itemCardData(line, { equipped: this.equipped, equipmentClass: this.stats?.equipmentClass, level: this.stats?.level });
     const pu = this.pu;
     const eq = equipStateOf(line.itemTypeId, this.stats?.level, this.stats?.equipmentClass, !!line.quality);
-    const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}|${d.confirmStatReset ? 1 : 0}|${this.actions?.canDiscard?.() ? 1 : 0}`;
+    const key = `${line.stackId}|${line.qty}|${line.forgeLevel ?? 0}|${line.locked ? 1 : 0}|${this.lockPending.has(line.stackId) ? 1 : 0}|${this.lockAvailable ? 1 : 0}|${d.equippedSlot ?? ""}|${eq.kind}|${this.actions?.equip ? 1 : 0}|${d.confirmStatReset ? 1 : 0}|${this.actions?.canDiscard?.() ? 1 : 0}|${this.equipped.map((e) => e.itemTypeId).join()}`; // (G7.195) ช่องเซตบอกจำนวนที่ใส่อยู่ตอนนี้
     const shown = touchMode() ? `${key}|${this.comparerKey}` : key;
     if (pu.pop.dataset.key === shown) return;
     pu.pop.dataset.key = shown;
