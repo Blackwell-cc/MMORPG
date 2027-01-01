@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join as path } from "node:path";
 import { C2S, ROOM_FIELD } from "@upclass/shared";
 import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, WATCHTOWER } from "@upclass/shared/data/maps.ts";
-import { DEW_FIELD, BOAR_FIELD, FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
+import { WASP_FIELD, DEW_FIELD, BOAR_FIELD, FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
 import { HOLLOWWOOD_OPEN, QUEEN_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_WATCHTOWER } from "@upclass/shared/data/world.ts";
@@ -28,6 +28,7 @@ import { join as enter, newRequestId, sendAndWait, until } from "./helpers.ts";
 afterEach(() => resetFieldRoomConfig());
 
 const BOSSES = {
+  hornet: { id: WASP_FIELD.type.typeId, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01, open: WASP_FIELD.open && HOLLOWWOOD_OPEN },
   dew: { id: DEW_FIELD.type.typeId, room: ROOM_FIELD, map: MEADOW_01, open: DEW_FIELD.open },
   oak: { id: "oakheart-slime", room: ROOM_FIELD, map: MEADOW_01, open: true },
   guardian: { id: "guardian-hollowwood", room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01, open: HOLLOWWOOD_OPEN },
@@ -66,7 +67,7 @@ async function setup(kind: Kind, levels: number[], random: () => number) {
     rt.state.level = rt.growth.record.level = level;
     people.push({ playerId, client, rt, p: room.state.players.get(client.sessionId)! });
   }
-  if(kind!=="dew")assert.ok(calendarFor(services, kind === "guardian", kind === "queen", kind === "boar").defeat(clock.t, room.roomId, () => 0));
+  if(kind!=="dew" && kind!=="hornet")assert.ok(calendarFor(services, kind === "guardian", kind === "queen", kind === "boar").defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(place.id)! as OakBrain;
   const stand = () => { for (const { p } of people) { p.hp = 99_999; p.x = boss.state.x + boss.def.bodyRadius + 22; p.y = boss.state.y; } };
@@ -113,8 +114,8 @@ test(`60 seconds of Shield Bash from one or two Warriors never locks the ${kind}
 
 /** บอสตัวเดียวนอกห้อง สำหรับเทียบกฎของบอสแต่ละตัว */
 function brain(kind: Kind) {
-  const calendar = new OakCalendar(undefined, kind === "guardian", kind === "queen", kind === "boar", kind === "dew");
-  if(kind==="dew")calendar.tickHourly(0);
+  const calendar = new OakCalendar(undefined, kind === "guardian", kind === "queen", kind === "boar", kind === "dew", kind === "hornet");
+  if(calendar.hourly)calendar.tickHourly(0);
   else calendar.defeat(0, "x", () => 0);
   return new OakBrain(host(), calendar, calendar.data.visit!);
 }

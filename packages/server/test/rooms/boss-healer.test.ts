@@ -20,9 +20,10 @@ import { setPlaytest } from "../../src/playtest.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { playtestIdentity } from "../../src/rooms/mage.ts";
+import { WASP_ID, WASP_OPEN, waspBudget } from "@upclass/shared/data/glasswing.ts";
 import { DEW_ID, DEW_OPEN, dewBudget } from "@upclass/shared/data/dewdrop.ts";
 import { getPartyService } from "../../src/party/party-service.ts";
-import { dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
+import { glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, sendAndWait, standUp, until, watch } from "./helpers.ts";
 
@@ -33,6 +34,7 @@ afterEach(() => {
   resetFieldRoomConfig();
 });
 const BOSS = {
+  hornet: { id: WASP_ID, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01.id, open: HOLLOWWOOD_OPEN && WASP_OPEN, budget: waspBudget },
   dew: { id: DEW_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: DEW_OPEN, budget: dewBudget },
   oak: { id: OAK_ID, room: ROOM_FIELD, map: MEADOW_01.id, open: true, budget: oakBudget },
   guardian: { id: GUARDIAN_ID, room: ROOM_HOLLOWWOOD, map: HOLLOWWOOD_01.id, open: HOLLOWWOOD_OPEN, budget: guardianBudget },
@@ -79,8 +81,8 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   await sendAndWait(room, healer, C2S.learnSkills, { requestId: newRequestId(), ranks: ranksOfPlan(readyPlan) });
   assert.ok((await learned).ok);
 
-  const calendar = kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
-  if(kind!=="dew")assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
+  const calendar = kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
+  if(!calendar.hourly)assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(b.id) as OakBrain;
   assert.ok(boss?.alive);
@@ -188,6 +190,23 @@ for (const kind of Object.keys(BOSS) as Kind[]) {
     });
   });
 }
+
+test("Hollowwood: killing Glasswing leaves the Guardian active and does not reset its visit", {skip:!BOSS.hornet.open},async()=>{
+  await arena("hornet",async({room,clock,calendar,services,kill,boss})=>{
+    const guardian=calendarFor(services,true);
+    assert.ok(guardian.defeat(clock.t,room.roomId,()=>0));
+    room.advance(60_050);
+    const big=room.monster(GUARDIAN_ID)!;
+    const id=guardian.data.visit!.id;
+    assert.ok(big.alive && boss.alive);
+    await kill();
+    assert.equal(calendar.data.next,boss.diedAt+3_600_000);
+    room.advance(2100);
+    assert.equal(room.monster(WASP_ID),undefined);
+    assert.ok(big.alive && !big.damageBy.size);
+    assert.equal(guardian.data.visit!.id,id);
+  });
+});
 
 test("overheal, self-heal, strangers and people outside the arena do not count", async () => {
   await arena("oak", async ({ room, boss, healer, fighter, rt, id, place, swing, bless, party, kill }) => {

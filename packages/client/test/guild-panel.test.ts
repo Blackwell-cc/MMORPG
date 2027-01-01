@@ -10,8 +10,14 @@ import type {
   GuildQuests,
   GuildSnapshot,
 } from "@upclass/shared/guild.ts";
+import { GuildRoundSeen } from "../src/logic/button-notices.ts";
 const { GuildPanel } = await import("../src/ui/guild-panel.ts");
 
+class Mem {
+  readonly map = new Map<string, string>();
+  getItem(k: string) { return this.map.get(k) ?? null; }
+  setItem(k: string, v: string) { this.map.set(k, v); }
+}
 const member = (
   playerId: string,
   role: GuildMember["role"],
@@ -140,19 +146,61 @@ test("G11.106 the member ranking: most points first, then who joined first; ours
   assert.match(w.box.querySelector(".gd-list")!.textContent, /สัปดาห์นี้ยังไม่มีใครได้แต้ม · เริ่มนับจากการล่ามอนให้เควสกิลด์/);
 });
 
-test("G11.107 the quest page says to everyone: three at a time, how many are taken, who takes them", (t) => {
+test("G11.107 G11.121 the quest page shows what was taken, how many of three, who picks, and never what is only on offer", (t) => {
   const own = { ...guild, officerName: "นายกอง" };
   const cards = (...states: GuildQuestCard["state"][]) => quests(...states.map((state, i) => card({ id: `c${i}`, state, period: i < 3 ? "daily" : "weekly" })));
   const w = open(t, block([member("me", "member")], { guild: own, quests: cards("active", "offered", "done", "active", "offered") }));
   w.press("เควสกิลด์");
   const rule = () => w.box.querySelector(".gqv-rule")!, states = () => w.box.querySelectorAll(".gqv-state").map((e) => e.textContent);
-  assert.equal(rule().textContent, "เลือกรับได้พร้อมกัน 3 ภารกิจ ที่กระดานภารกิจกลางเมืองรับแล้ว 2/3คนรับ: หัวหน้ากิลด์หรือนายกอง");
-  assert.deepEqual(states(), ["กำลังทำ", "รับที่กระดานกลางเมือง", "✓ สำเร็จแล้ว"]);
+  assert.equal(rule().textContent, "มีให้เลือก 5 ใบ รับได้ 3 ใบ ที่กระดานภารกิจกลางเมืองเลือกแล้ว 2/3คนรับ: หัวหน้ากิลด์หรือนายกอง");
+  assert.deepEqual(states(), ["กำลังทำ", "✓ สำเร็จแล้ว"]);
   w.panel.update(block([member("me", "member")], { guild: own, quests: cards("active", "offered", "done", "active", "active") }));
-  assert.match(rule().textContent, /รับแล้ว 3\/3/);
-  assert.equal(states()[1], "รอช่องว่าง", "full because of a weekly card taken meanwhile");
+  assert.match(rule().textContent, /เลือกแล้ว 2\/3/, "a weekly card has its own places");
+  w.press("รายสัปดาห์");
+  assert.match(rule().textContent, /เลือกแล้ว 2\/3/);
   w.press("รางวัลเลเวล");
   assert.equal(rule().hidden, true);
+});
+
+test("G11.121 nothing picked: members read whom it waits for, leader and officers get the way to the board and a number until they look", (t) => {
+  const day = 86_400_000, end = Date.UTC(2027, 0, 4, 17); // Monday the 4th ends at 17:00 UTC; the week a few days later
+  const none = { cards: [card({ id: "2027-01-04:map", kind: "map", state: "offered" })], dailyEndsAt: end, weeklyEndsAt: end + 6 * day };
+  const today = card({ id: "2027-01-04:hunt" });
+  const m = open(t, block([member("me", "member")], { quests: { ...none, cards: [] } }));
+  const first = () => m.box.querySelector(".gd-round")!;
+  assert.equal(first().textContent, "วันนี้และสัปดาห์นี้ยังไม่ได้รับเควส · รอหัวหน้ากิลด์หรือรองหัวหน้าเลือกเควส");
+  m.press("เควสกิลด์");
+  assert.equal(first().hidden, true, "said once, on the quest page itself");
+  assert.match(m.box.querySelector(".gqv-none")!.textContent, /^ยังไม่ได้รับเควสรอหัวหน้ากิลด์หรือรองหัวหน้าเลือกเควส$/);
+  m.press("สมาชิก");
+  m.panel.update(block([member("me", "member")], { quests: { ...none, cards: [today] } }));
+  assert.match(first().textContent, /^สัปดาห์นี้ยังไม่ได้รับเควส/, "the leader picked today's meanwhile");
+  m.panel.update(block([member("me", "member")], { quests: { ...none, cards: [today, { ...today, id: "2027-01-04:pack", kind: "pack", period: "weekly" }] } }));
+  assert.equal(first().hidden, true);
+
+  doc.body.replaceChildren();
+  const badges: number[] = [], seen = new GuildRoundSeen(() => "main", new Mem(), () => true);
+  let walks = 0;
+  const panel = new GuildPanel({
+    send: () => true, chat() {}, mapName: (id) => id, notice() {}, membership() {}, badge: (n) => badges.push(n), rounds: seen, goToBoard: () => void walks++,
+  });
+  t.after(() => panel.destroy());
+  panel.update(block([member("me", "officer")], { quests: none }));
+  assert.equal(badges.at(-1), 2);
+  panel.toggle();
+  assert.equal(badges.at(-1), 0, "looked at");
+  const box = panel.dialog as unknown as FakeEl, press = (text: string) => box.querySelectorAll("button").find((b) => b.textContent === text)!.click();
+  press("เควสกิลด์");
+  assert.match(box.querySelector(".gqv-none")!.textContent, /ไปเลือกที่กระดานกลางเมือง/);
+  press("นำทางไปกระดาน");
+  assert.equal(walks, 1);
+  assert.equal(panel.isOpen, false, "the window does not cover the walk");
+  panel.update(block([member("me", "officer")], { quests: none }));
+  assert.equal(badges.at(-1), 0, "stays gone");
+  panel.update(block([member("me", "officer")], { quests: { ...none, dailyEndsAt: end + day } }));
+  assert.equal(badges.at(-1), 1, "a new day");
+  panel.update(block([member("me", "member")], { quests: { ...none, dailyEndsAt: end + day } }));
+  assert.equal(badges.at(-1), 0, "nothing to pick for a member");
 });
 
 test("G11.7 letters and digits typed in the guild window never reach the game", (t) => {
@@ -273,7 +321,7 @@ test("G11.7 new numbers and members appear without rebuilding the field being ty
     quests: quests(card({ count: 1200, state: "done" }), card({ id: "d:map:meadow-01:700", kind: "map", mapId: "meadow-01", count: 0, goal: 700, state: "offered" })),
   });
   assert.match(w.box.textContent, /100 Guild EXP.*สำเร็จแล้ว/);
-  assert.match(w.box.textContent, /รับที่กระดาน/);
+  assert.doesNotMatch(w.box.textContent, /ออกล่าที่/, "a card on offer stays on the board");
 });
 
 test("G11.22 the roster stays where it was scrolled when members, numbers or tabs change, and a search starts at the top", (t) => {
@@ -382,13 +430,13 @@ test("G11.81 weekly tab shows correct completion, and progress updates its exist
   w.press("เควสกิลด์");
   w.press("รายสัปดาห์");
   assert.match(w.box.textContent, /พิชิตฝูงมอนสเตอร์/);
-  assert.match(w.box.textContent, /0 \/ 1 ภารกิจ/);
+  assert.match(w.box.textContent, /0 \/ 3 ภารกิจ/);
   const row = w.box.querySelector(".gqv-card");
   w.panel.progress({ level: 1, exp: 0, totalExp: 0, capacity: 10, quests: quests(card(), { ...weekly, count: 30 }) });
   assert.equal(w.box.querySelector(".gqv-card"), row);
   assert.match(w.box.textContent, /30 \/ 2,200/);
   w.panel.progress({ level: 1, exp: 200, totalExp: 200, capacity: 10, quests: quests(card(), { ...weekly, count: 2200, state: "done" }) });
-  assert.match(w.box.textContent, /1 \/ 1 ภารกิจ/);
+  assert.match(w.box.textContent, /1 \/ 3 ภารกิจ/);
 });
 
 test("G11.100 inviting from the menu on a player: leader and officers only, the window stays closed, the answer is a notice", (t) => {

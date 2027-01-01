@@ -4,6 +4,7 @@
 //   - ผลที่ติดบนหุ่น (หมายหัว เมล็ด ไฟไหม้ ร้าว) และตัวเลขเป็นของใครของมัน หลายคนตีพร้อมกันไม่ปนกัน
 // ไม่ใช่ห้องจริง: ไม่ผ่าน matchmaking ไม่มี onCreate ไม่มีนาฬิกาของตัวเอง ห้องเมืองเรียก tick() แทนการเดินของเมือง
 // หุ่นไม่ตาย ไม่ขยับ ไม่ตี ไม่มีธาตุ ไม่มีโล่ เลเวลเท่าคนตี · ไม่มี EXP ของ เควส การบันทึก (โค้ดฆ่ามอนไม่ถูกเรียก)
+import {classPowerCombatSkill} from "@upclass/shared/data/class-power-quest.ts";
 import type { Client } from "colyseus";
 import { C2S, S2C, type HitEvent } from "@upclass/shared";
 import { DUMMY_ROUND_GAP_MS, TOWN_DUMMY, countDummyHit, nearDummy, type DummyRound } from "@upclass/shared/data/town-dummy.ts";
@@ -121,6 +122,8 @@ export interface DummyGround {
   readonly clients: FieldRoom["clients"];
   /** ส่งท่าและดาเมจให้คนที่อยู่ใกล้หุ่น */
   show(type: string, msg: unknown, by: string): void;
+  /** Authoritative damage from a learned offensive skill on the training dummy. */
+  skillHit?(moveId: string, actionId: string): void;
 }
 
 export class DummyBout extends FieldRoom {
@@ -195,7 +198,7 @@ export class DummyBout extends FieldRoom {
     this.ground.show(String(type), msg, this.rt.sessionId);
   }
 
-  protected override sendMonsterHit(rt: PlayerRuntime, m: MonsterBrain, hit: HitEvent): void {
+  protected override sendMonsterHit(rt: PlayerRuntime, m: MonsterBrain, hit: HitEvent, moveId?: string): void {
     // หุ่นยืนที่เดิมเสมอ: ไม่ส่งการกระเด็นและสตันที่ไม่เกิดขึ้นจริง · เลือดที่เห็นเต็มตลอด
     delete hit.knockback;
     delete hit.stunUntil;
@@ -204,6 +207,8 @@ export class DummyBout extends FieldRoom {
     if (hit.damage <= 0) return;
     this.round = countDummyHit(this.round, hit.damage, this.now, rt.lastAttack);
     this.clients.getById(rt.sessionId)?.send(S2C.dummyMeter, this.round);
+    if (m.id !== TOWN_DUMMY.id || !moveId || !classPowerCombatSkill(rt.growth.jobId,moveId,rt.growth.record.skillsLearned)) return;
+    this.ground.skillHit?.(moveId, hit.actionId);
   }
 }
 

@@ -2,10 +2,14 @@ import {
   GUILD_CAP,
   GUILD_LEVEL_EMBLEMS,
   GUILD_LEVEL_GIFT,
+  GUILD_QUEST,
   guildCapacity,
+  guildMayTake,
+  guildQuestRule,
   type GuildAction,
   type GuildPeriod,
   type GuildQuestCard,
+  type GuildQuestRule,
   type GuildSnapshot,
 } from "@upclass/shared/guild.ts";
 import { BOOSTS } from "@upclass/shared/boosts.ts";
@@ -13,10 +17,11 @@ import {
   GUILD_TAKE_RULE,
   guildCardCount,
   guildCardFill,
-  guildCardsFull,
   guildCardText,
   guildTaken,
   guildTakers,
+  guildTimeLeft,
+  guildWaitText,
   guildNumber,
 } from "../logic/guild-quest-text.ts";
 import { HUD_ASSETS } from "../art/hud/assets.ts";
@@ -31,6 +36,8 @@ interface Deps {
   send(action: GuildAction): void;
   emblem(host: HTMLElement, id: string): void;
   select(tab: GuildQuestTab): void;
+  /** (G11.121) Walks to the town board. Absent where nothing can walk. */
+  goToBoard?(): void;
 }
 function element<K extends keyof HTMLElementTagNameMap>(
   host: HTMLElement,
@@ -55,21 +62,24 @@ const labels: Record<GuildQuestTab, string> = {
   weekly: "รายสัปดาห์",
   rewards: "รางวัลเลเวล",
 };
-const questIcons: Record<GuildQuestCard["kind"], number> = {
+const questIcons: Record<GuildQuestRule, number> = {
   hunt: ICON.crossedSwords,
   map: ICON.map,
   species: ICON.huntBook,
+  element: ICON.huntBook,
   pack: ICON.crossedSwords,
   high: ICON.huntBook,
   together: ICON.party,
+  boss: ICON.crossedSwords,
+  members: ICON.party,
 };
 
-/** Progress updates write into the existing rows and keep selection/scroll. */
+/** (G11.121) The cards the guild has taken; what is on offer stays on the town board. Progress updates write into the existing rows and keep selection/scroll. */
 export class GuildQuestView {
   private readonly list: HTMLElement;
   private readonly resetText: HTMLElement;
   private readonly remainingText: HTMLElement;
-  /** (G11.107) How many cards the guild may hold, how many it holds, and who takes them. */
+  /** (G11.107 G11.122) How many cards the guild may pick, how many it has of this period, and who picks them. */
   private readonly rule: HTMLElement;
   private readonly ruleTaken: HTMLElement;
   private readonly ruleWho: HTMLElement;
@@ -135,7 +145,7 @@ export class GuildQuestView {
       this.tabs[i]!.setAttribute("aria-pressed", String(id === this.tab));
     });
     this.list.setAttribute("aria-label", labels[this.tab]);
-    const cards = s.quests?.cards.filter((c) => c.period === this.tab) ?? [];
+    const cards = this.taken(s);
     const key =
       this.tab === "rewards"
         ? JSON.stringify([
@@ -147,7 +157,9 @@ export class GuildQuestView {
           ])
         : JSON.stringify([
             this.tab,
+            !s.quests,
             cards.map((c) => [c.id, c.state, c.goal, c.exp]),
+            guildWaitText(s),
           ]);
     if (key !== this.key) {
       const top = this.key.startsWith(`["${this.tab}"`)
@@ -157,8 +169,9 @@ export class GuildQuestView {
       this.refreshRows = [];
       this.list.replaceChildren();
       if (this.tab === "rewards") this.rewards(s);
-      else if (cards.length === 0)
+      else if (!s.quests)
         element(this.list, "p", "gqv-empty", "กำลังโหลดภารกิจ");
+      else if (cards.length === 0) this.nothing(s);
       else for (const c of cards) this.card(c);
       this.list.scrollTop = top;
     }
@@ -166,11 +179,25 @@ export class GuildQuestView {
     this.refreshSummary();
   }
 
+  private taken(s: GuildSnapshot): GuildQuestCard[] {
+    return s.quests?.cards.filter((c) => c.period === this.tab && c.state !== "offered") ?? [];
+  }
+  private nothing(s: GuildSnapshot): void {
+    const box = element(this.list, "div", "gqv-none");
+    element(box, "strong", "", "ยังไม่ได้รับเควส");
+    element(box, "span", "", guildWaitText(s));
+    const role = s.members.find((m) => m.playerId === s.selfId)?.role;
+    if (!this.deps.goToBoard || !guildMayTake(role)) return;
+    const go = element(box, "button", "gd-gold", "นำทางไปกระดาน");
+    go.type = "button";
+    go.onclick = () => this.deps.goToBoard!();
+  }
+
   private card(c: GuildQuestCard): void {
     const row = element(this.list, "article", "gqv-card");
     row.classList.toggle("gqv-done", c.state === "done");
     const picture = element(row, "div", "gqv-picture");
-    icon(picture, questIcons[c.kind]);
+    icon(picture, questIcons[guildQuestRule(c.kind)]);
     const body = element(row, "div", "gqv-body");
     const words = guildCardText(c, this.deps.mapName);
     element(body, "strong", "gqv-title", words.title);
@@ -188,14 +215,7 @@ export class GuildQuestView {
     this.refreshRows.push(() => {
       const all = this.snapshot?.quests?.cards ?? [];
       const current = all.find((x) => x.id === c.id) ?? c;
-      state.textContent =
-        c.state === "done"
-          ? "✓ สำเร็จแล้ว"
-          : c.state === "active"
-            ? "กำลังทำ"
-            : guildCardsFull(all)
-              ? "รอช่องว่าง"
-              : "รับที่กระดานกลางเมือง";
+      state.textContent = c.state === "done" ? "✓ สำเร็จแล้ว" : "กำลังทำ";
       fill.style.width = guildCardFill(current);
       count.textContent = guildCardCount(current);
       track.setAttribute("aria-label", guildCardCount(current));
@@ -283,7 +303,6 @@ export class GuildQuestView {
     const s = this.snapshot;
     if (!s?.guild) return;
     this.rule.hidden = this.tab === "rewards";
-    this.ruleTaken.textContent = guildTaken(s.quests?.cards ?? []);
     this.ruleWho.textContent = `คนรับ: ${guildTakers(s.guild)}`;
     if (this.tab === "rewards") {
       this.resetText.textContent =
@@ -297,30 +316,20 @@ export class GuildQuestView {
         "ตรากิลด์เลือกได้โดยหัวหน้า · คัมภีร์รับได้ครั้งเดียวต่อบัญชี";
       return;
     }
+    this.ruleTaken.textContent = guildTaken(s.quests?.cards ?? [], this.tab);
     this.remainingText.hidden = false;
     this.summaryTrack.hidden = false;
     this.summaryCount.hidden = false;
     const end =
       this.tab === "daily" ? s.quests?.dailyEndsAt : s.quests?.weeklyEndsAt;
-    const seconds = Math.max(
-      0,
-      Math.ceil(((end ?? Date.now()) - Date.now()) / 1000),
-    );
-    const minutes = Math.floor(seconds / 60);
-    const remain =
-      seconds >= 86400
-        ? `${Math.floor(seconds / 86400)} วัน ${Math.floor(seconds / 3600) % 24} ชม.`
-        : seconds >= 3600
-          ? `${Math.floor(seconds / 3600)} ชม. ${minutes % 60} นาที`
-          : `${minutes} นาที ${seconds % 60} วิ`;
     this.resetText.textContent = `รีเซ็ต${this.tab === "daily" ? "ทุกวัน" : "วันจันทร์"} 00:00 น. (ไทย)`;
-    this.remainingText.textContent = `เหลือ ${remain}`;
-    const cards = s.quests?.cards.filter((c) => c.period === this.tab) ?? [];
+    this.remainingText.textContent = `เหลือ ${guildTimeLeft(end)}`;
+    const cards = this.taken(s);
     const done = cards.filter((c) => c.state === "done").length;
     this.summaryText.textContent =
       "สำเร็จราย" + (this.tab === "daily" ? "วัน" : "สัปดาห์");
-    this.summaryFill.style.width = `${cards.length ? (done / cards.length) * 100 : 0}%`;
-    this.summaryCount.textContent = `${done} / ${cards.length} ภารกิจ`;
+    this.summaryFill.style.width = `${Math.min(100, (done / GUILD_QUEST.picks) * 100)}%`;
+    this.summaryCount.textContent = `${done} / ${GUILD_QUEST.picks} ภารกิจ`;
     this.summaryCount.title = "รับใบใหม่ที่กระดานกลางเมือง";
   }
 }

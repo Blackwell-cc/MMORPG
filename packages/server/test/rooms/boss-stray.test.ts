@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { C2S } from "@upclass/shared";
 import { CLASS_SKILLS, SKILL_CLASSES } from "@upclass/shared/data/class-books.ts";
-import { BOSS_ARENA, FIELD_BOSSES, OAK_FIELD, type FieldBossDef } from "@upclass/shared/data/field-bosses.ts";
+import { BOSS_ARENA, FIELD_BOSSES, GUARDIAN_FIELD, OAK_FIELD, type FieldBossDef } from "@upclass/shared/data/field-bosses.ts";
 import { MAP_LAYOUTS } from "@upclass/shared/data/maps.ts";
 import type { NoviceClass } from "@upclass/shared/data/novice.ts";
 import { WEST_OPEN, HOLLOWWOOD_OPEN } from "@upclass/shared/data/west-access.ts";
@@ -14,7 +14,7 @@ import { bossArena, buildFor, type Arena, type Person } from "./auto-player.ts";
 import { newRequestId } from "./helpers.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const mapOpen = (b: FieldBossDef) => b.mapId === OAK_FIELD.mapId || (b.type.typeId === "guardian-hollowwood" ? HOLLOWWOOD_OPEN : WEST_OPEN);
+const mapOpen = (b: FieldBossDef) => b.mapId === OAK_FIELD.mapId || (b.mapId === GUARDIAN_FIELD.mapId ? HOLLOWWOOD_OPEN : WEST_OPEN);
 const open = FIELD_BOSSES.filter((b) => b.open && MAP_LAYOUTS[b.mapId] && mapOpen(b));
 const load = (f: string) => import(new URL(`../../../client/src/logic/${f}.ts`, import.meta.url).href) as Promise<any>;
 let hunt: any, tree: any;

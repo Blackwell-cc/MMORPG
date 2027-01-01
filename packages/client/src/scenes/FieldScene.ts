@@ -56,6 +56,8 @@ import {
   type MonsterSitesEvent,
 } from "@upclass/shared";
 import { NPC_BY_ID, TALK_RANGE, atClassTrainer, type NpcDef, npcsOnMap } from "@upclass/shared/data/npcs.ts";
+import { GuildRoundSeen } from "../logic/button-notices.ts";
+import { playerSlot } from "../logic/player-slot.ts";
 import { mainQuestMarker, questPointNpc, type MainQuestMarker } from "../logic/main-quest-marker.ts";
 import { npcInit } from "../logic/town-markers.ts";
 import { afterHunt, questHunt, tutorialHunt } from "../logic/quest-hunt.ts";
@@ -116,6 +118,8 @@ import { gearOfEquipped, gearOfRemote } from "../logic/warrior-look.ts";
 import { journalEntries } from "../logic/quest-journal.ts";
 import { FirstPaintPieces } from "../ui/first-paint-pieces.ts";
 import { townMark } from "../logic/quest-box.ts";
+import { firstQuestNews } from "../logic/quest-news.ts";
+import { playerStorage } from "../logic/player-storage.ts";
 import { GO_ON, questGo, questKey, type QuestKeyAct } from "../logic/quest-key.ts";
 import type { TalkAction } from "../logic/quest-offer.ts";
 import { QuestNav, type QuestNavOwner } from "../logic/quest-nav.ts";
@@ -184,6 +188,7 @@ import { UpdateControl } from "../ui/update-notice.ts";
 import { dummyClickCounts, dummyMeterView } from "../logic/dummy-meter.ts";
 import { PAGE_AUDIO, silentByChoice } from "../logic/page-audio.ts";
 import { soundSettings } from "../logic/sound-settings.ts";
+import {CLASS_POWER_ID} from "@upclass/shared/data/class-power-quest.ts";
 import { TOWN_DUMMY, isTownDummy, nearDummy, type DummyRound } from "@upclass/shared/data/town-dummy.ts";
 import { readShop, sellInventory, type SellResult, type ShopInfo } from "../net/shop-protocol.ts";
 import { ShopRequests } from "../logic/shop-requests.ts";
@@ -857,6 +862,7 @@ export class FieldScene extends Phaser.Scene {
       mapName: mapNameOf,
       openGuild: () => this.onHudMenu("guild"),
       windowOpen: () => this.guild?.isOpen === true,
+      viewed: () => this.guild?.roundsViewed(),
     });
 
     this.transferScreen = new MapLoadingScreen();
@@ -926,6 +932,7 @@ export class FieldScene extends Phaser.Scene {
       stopNavigation:()=>this.cancelMainNavigation(),
       navigate:p=>{this.beginQuestWalk("main");this.navigateMainQuest(p);},send:a=>this.link.sendMainQuestAction?.(a)??false,
       requestId:()=>this.newRequestId(),notice:t=>this.hud.notice(t,"warn"),
+      firstNews:id=>firstQuestNews(playerStorage,this.link.state?.players?.get(this.link.sessionId)?.id,id),
       // (G16.43) เปิดหน้าคุยเควสหลัก = เสียงพลิกหน้า k2 · รับเควสสำเร็จ = a10 · ไม่สำเร็จ = เสียงทำไม่ได้
       // (G10.79) หน้าคุยของเควส: ข้อความหมดแล้วขั้นต่อไปอยู่ที่อื่น = ปุ่ม E "ไปต่อ"
       talk:(id,title,lines,action)=>{this.questNav.settle();if(!id.startsWith("main-quest-"))this.uiSound("talk");this.talk?.open(id===MAIN_QUEST_NEXT_PAGE?this.questFace(id):id,title,lines,action,undefined,()=>this.questGoOn());this.talkFrom=this.selfPos();},
@@ -973,7 +980,7 @@ export class FieldScene extends Phaser.Scene {
         nameMenuExtras: (t) => this.social?.chatMenu(t) ?? [],
       });
     }
-    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count), boardOpen: () => this.board?.guild?.open === true});
+    this.guild = new GuildPanel({send: msg => this.link.sendGuild?.(msg) ?? false, chat: () => this.hud.chat?.openGuildChat(), mapName: mapNameOf, notice: text => this.hud.notice(text,"info"), membership: id => this.hud.chat?.setGuildAvailable(id), badge: count => this.hud.setGuildRequests?.(count), boardOpen: () => this.board?.guild?.open === true, rounds: new GuildRoundSeen(() => playerSlot()), goToBoard: () => this.goToGuildBoard()});
     this.hud.onTrackerOpen?.(() => this.openQuestList());
     this.hud.onMenu?.((id) => this.onHudMenu(id));
     this.potions = new PotionControl({
@@ -3454,6 +3461,13 @@ export class FieldScene extends Phaser.Scene {
     this.hud.notice("ไปคุยกับครูนาเดียที่ลานฝึกในเมืองก่อน แล้วจึงเลือกอาชีพได้","warn");
     this.classPath?.press();
   }
+  /** (G11.121) หัวหน้าหรือรองหัวหน้ากด "นำทางไปกระดาน" ในหน้าต่างกิลด์ (ข้ามแมพได้) */
+  private goToGuildBoard():void {
+    const board=NPC_BY_ID.get("quest-board");
+    if(!board)return;
+    this.beginQuestWalk("guild");
+    this.navigateMainQuest({id:board.id,mapId:board.mapId,x:board.x,y:board.y,label:board.name});
+  }
   /** (G10.67) ยืนรอประตูอยู่ ตัวเดินตามคลิกหยุดแล้ว จึงไม่มี onStop มาบอกว่าผู้เล่นคุมเอง ล้ม หรือหลุด */
   private dropGateWalk():void {
     this.pendingMainPoint=undefined;
@@ -3492,6 +3506,7 @@ export class FieldScene extends Phaser.Scene {
   private huntTried=false;
   /** มอนที่เควสในกล่องให้ล่าตอนนี้บนแมพนี้: บทสอนของมีนาก่อน ไม่งั้นเควสหลักหรือเควสภูมิภาคที่ตามอยู่ */
   private trackedHunt() {
+    if(this.mainQuest?.view?.questId===CLASS_POWER_ID)return questHunt(this.mainQuest.view,this.mapId);
     return this.tutorial?.active?tutorialHunt(this.tutorial.flow.event,this.mapId):questHunt(this.mainQuest?.view,this.mapId);
   }
   /** (G12.31) ถึงจุดล่า หรือโดนมอนตีตอนใกล้ถึง (ในวง QUEST_HUNT_NEAR) = เปิด AUTO ให้ทำเควสนั้น */
@@ -3565,6 +3580,7 @@ export class FieldScene extends Phaser.Scene {
       if (classLine && line.questId === NEXT_CHOOSE_CLASS) return out;
       return [...out, withGuide(line, this.mainQuest?.guide)];
     }
+    if(this.mainQuest?.view?.questId===CLASS_POWER_ID&&this.mainQuest.line)out.push(withGuide(this.mainQuest.line,this.mainQuest.guide));
     const line = t.questLine;
     if (line && this.canMeetClerk) return [...out, withGuide({ ...line, objective: handWords("กด E คุยกับมีนาเพื่อรับเควส", "แตะปุ่มคุยเพื่อรับเควสจากมีนา") }, this.meetClerk)];
     return [...out, ...(line ? [withGuide(line, t.guide)] : [])]; // ถึง Lv 10 ทั้งที่ยังไม่ทำเควสแรก: เห็นทั้งสองเควส
