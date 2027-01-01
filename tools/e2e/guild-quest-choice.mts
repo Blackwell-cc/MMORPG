@@ -122,6 +122,8 @@ try {
     await m.page.waitForTimeout(300);
     await m.shot("1-first-page");
     check(`${tag} member: the first page says whom it waits for`, /วันนี้และสัปดาห์นี้ยังไม่ได้รับเควส · รอหัวหน้ากิลด์/.test(await m.dialog.locator(".gd-about").textContent()));
+    const line = await m.dialog.locator(".gd-round").boundingBox();
+    check(`${tag} member: the reminder is in sight without scrolling`, !!line && line.y + line.height <= size[1], line);
     await m.tab("เควสกิลด์");
     await m.page.waitForTimeout(300);
     await m.shot("2-quests");
@@ -153,6 +155,7 @@ try {
       await l.box.getByRole("tab", { name: label, exact: true }).click();
       await l.page.waitForTimeout(250);
       check(`${tag} ${name}: five cards`, (await l.box.locator(".gq-row").count()) === 5);
+      if (size[1] === 768) check(`${tag} ${name}: all five without scrolling`, await l.box.locator(".gq-list").evaluate((e: HTMLElement) => e.scrollHeight <= e.clientHeight + 1), await l.box.locator(".gq-list").evaluate((e: HTMLElement) => [e.scrollHeight, e.clientHeight]));
       const bad = await faults(l.page, ".tboard:not([hidden])", ".gq-row");
       check(`${tag} ${name}: cards fit`, !bad.length, bad);
       for (let k = 1; k <= 3; k++) {

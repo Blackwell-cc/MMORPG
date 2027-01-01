@@ -99,7 +99,8 @@ test("G11.121 guild quests: a day and a week nothing was picked for, per charact
   s.view(snap("leader"));
   assert.equal(s.unseen(snap("leader")), 0);
   ready = true;
-  assert.equal(s.unseen(snap("leader")), 2);
+  s.view(snap("member"));
+  assert.equal(s.unseen(snap("leader")), 2, "looked at as a member, then made an officer");
   s.view(snap("leader"));
   assert.equal(s.unseen(snap("leader")), 0);
   assert.equal(new GuildRoundSeen(() => slot, mem, yes).unseen(snap("leader", [], 1)), 1, "the next day, also after a refresh");

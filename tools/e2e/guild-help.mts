@@ -12,6 +12,7 @@ import { ColyseusTestServer } from "@colyseus/testing";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
+import { setBoard } from "../../packages/server/test/guild/kills.ts";
 import { freePort } from "../../packages/server/test/rooms/boot-free-port.ts";
 import { makeRoom } from "../../packages/server/test/rooms/helpers.ts";
 
@@ -54,6 +55,7 @@ try {
   const card = (kind: string) => g.quests(id, Date.now())!.cards.find((c) => c.kind === kind)!;
   let n = 0;
   const hunt = (who: string, times: number) => { for (let i = 0; i < times; i++) g.recordKill(who, { id: `e2e${n++}`, typeId: "x", mapId: "x", level: 5, hunterLevel: 5 }, Date.now()); };
+  setBoard(g, id, Date.now(), ["hunt", "map", "species", "dayPack", "dayHigh"]);
   assert.ok(g.takeCard(lead.id, card("hunt").id, Date.now()).ok);
   hunt(member.id, 700); hunt(people[4]!.id, 40); hunt(lead.id, 12);
 
@@ -125,17 +127,17 @@ try {
   await play(lead, 1366, 768, false, async (page, tag) => {
     await pages(page, tag, false, lead.name);
     const box = await townBoard(page);
-    for (const kind of ["map", "pack"]) {
+    for (const kind of ["map", "dayPack"]) {
       await box.locator(`[data-card="${kind}"]`).getByRole("button", { name: "รับเควส" }).click();
       await box.locator(`[data-card="${kind}"]`).getByText("กำลังทำ", { exact: true }).waitFor({ state: "visible" });
     }
-    check(`${tag} three taken: 3/3 and no more`, /รับแล้ว 3\/3/.test(await box.locator(".gq-rule").textContent()) && await box.locator('[data-card="high"]').getByRole("button", { name: "รับครบแล้ว" }).isDisabled());
+    check(`${tag} three taken: 3/3 and no more`, /เลือกแล้ว 3\/3/.test(await box.locator(".gq-rule").textContent()) && await box.locator('[data-card="dayHigh"]').getByRole("button", { name: "เลือกครบแล้ว" }).isDisabled());
     await page.screenshot({ path: join(out, `${tag}-board.png`) });
   });
   await play(member, 844, 390, true, async (page, tag) => {
     await pages(page, tag, true, member.name);
     const box = await townBoard(page);
-    check(`${tag} a member sees who takes instead of a button`, (await box.getByRole("button", { name: /^รับ/ }).count()) === 0 && (await box.locator(".gq-wait").count()) === 3);
+    check(`${tag} (G11.121) a member sees the three taken cards and no button`, (await box.getByRole("button", { name: /^รับ/ }).count()) === 0 && (await box.locator(".gq-row").count()) === 3);
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(out, `${tag}-board.png`) });
     check(`${tag} board fits`, !(await cut(page, ".tboard:not([hidden])")).length, await cut(page, ".tboard:not([hidden])"));

@@ -19,6 +19,9 @@
 /* (G11.93) Stays in sight: the button that caused it can be far down the list. */
 .gq-message { position:sticky; top:0; z-index:1; margin:0; padding:7px 12px; border-radius:8px; background:#ffe3b0; color:#6b3410; font-size:15px }
 .gq-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border:1px solid #cea364; border-radius:10px; background:#fffaeb; color:#173c36; font:500 15px/1.45 Prompt,Tahoma,sans-serif }
+/* Five cards to choose from fit a 768px high screen without scrolling. */
+.gq-row.offered { padding-block:6px }
+.gq-row.offered .gq-side { gap:2px }
 .gq-row.done { background:#e9f0d9; border-color:#adc194 }
 .gq-text { flex:1; min-width:0; display:grid }
 .gq-text b { font-size:17px; font-weight:600 }
@@ -40,4 +43,8 @@
   .gq-row { gap:8px; padding:10px }
   .gq-row .tboard-notice { display:none }
   .gq-text b { font-size:16px }
+  .gq-rule span:last-child { display:block }
+  .gq-rule span:last-child::before { content:none }
 }
+/* Phones held sideways: the guild's EXP is in the guild window, the cards need the room. */
+@media(max-height:520px) { .gq-tabs ~ .gq-row.offered { padding-block:4px } .gq-list:has(.gq-tabs) .gq-head { display:none } }

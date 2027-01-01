@@ -104,12 +104,16 @@ export class GuildRoundSeen {
 
   /** 0 ถึง 2 (วันนี้ สัปดาห์นี้) · สมาชิกทั่วไปเลือกไม่ได้ จึงไม่ขึ้นเลข */
   unseen(s: Pick<GuildSnapshot, "selfId" | "members" | "quests">): number {
-    if (!this.settled() || !guildMayTake(s.members.find((m) => m.playerId === s.selfId)?.role)) return 0;
+    if (!this.settled() || !this.picks(s)) return 0;
     const seen = this.seen();
     return ROUNDS.filter((p) => guildRoundOpen(s.quests, p) && roundStart(s.quests!, p) > seen).length;
   }
-  view(s: Pick<GuildSnapshot, "quests">): void {
-    if (!this.settled() || !s.quests) return;
+  private picks(s: Pick<GuildSnapshot, "selfId" | "members">): boolean {
+    return guildMayTake(s.members.find((m) => m.playerId === s.selfId)?.role);
+  }
+  /** What a member looked at does not count: once made an officer, the number comes. */
+  view(s: Pick<GuildSnapshot, "selfId" | "members" | "quests">): void {
+    if (!this.settled() || !s.quests || !this.picks(s)) return;
     const newest = Math.max(...ROUNDS.map((p) => roundStart(s.quests!, p)));
     if (newest > this.seen()) save(this.store, this.key, newest);
   }

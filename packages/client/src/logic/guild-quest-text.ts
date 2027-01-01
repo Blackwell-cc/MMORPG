@@ -54,7 +54,7 @@ export function guildCardText(
     case "high":
       return { title: "ล่ามอนสเตอร์ระดับสูง", objective: `กำจัดมอนสเตอร์เลเวลใกล้เคียงหรือสูงกว่าเรา ${goal}` };
     case "together":
-      return { title: "ร่วมมือทำภารกิจ", objective: `กำจัดมอนสเตอร์ตอนอยู่ปาร์ตี้กับเพื่อนกิลด์ ${goal}` };
+      return { title: "ร่วมมือทำภารกิจ", objective: `กำจัดมอนสเตอร์ตอนอยู่ปาร์ตี้กับคนในกิลด์ ${goal}` };
     case "boss":
       return { title: "ปราบบอสทุ่ง", objective: `ร่วมปราบบอสทุ่ง ${goal}${CLOCK_BOSSES.length ? ` · ${CLOCK_BOSSES.map((b) => b.type.name).join("และ")}เกิดใหม่ทุก ${CLOCK_HOURS} ชั่วโมง` : ""}` };
     case "members":

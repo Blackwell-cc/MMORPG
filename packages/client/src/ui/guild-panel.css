@@ -1403,6 +1403,27 @@
     height: 262px;
   }
 }
+/* (G11.121) Sideways, the reminder goes above the menu: below it nobody sees it without scrolling. */
+@media (max-height: 520px) and (min-width: 601px) {
+  .gd-has-about:has(.gd-round:not([hidden])) {
+    height: 300px;
+  }
+  .gd-has-about:has(.gd-round:not([hidden])) .gd-roster-content {
+    grid-area: 2 / 2;
+  }
+  .gd-has-about:has(.gd-round:not([hidden])) .gd-tabs {
+    grid-area: 2 / 1;
+  }
+  .gd-about:has(.gd-round:not([hidden])) {
+    grid-area: 1 / 1 / 2 / 3;
+    max-height: 46px;
+    padding: 4px 10px;
+  }
+  .gd-round:not([hidden]) {
+    display: inline;
+    margin-right: 10px;
+  }
+}
 /* Touch: 16px text so iOS does not zoom the page while typing, and a row's menu is as tall as the row. */
 .touch-ui .gd-window :is(input, textarea, select) {
   font-size: 16px;
