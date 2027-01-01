@@ -11,13 +11,16 @@ export function gearSets(worn:readonly {slot:string;itemTypeId:string}[], prefer
   for(const {itemTypeId:id,slot} of worn){
     const family=Object.hasOwn(ASSASSIN_SET_BY_ID,id)?ASSASSIN_SET_BY_ID[id]:undefined;
     if(equipmentOf(id)?.slot!==slot || (role && !activeEquipment(slot,id,role)))continue;
-    if(family)groups[family].add(slot.endsWith("-hand")?"hand":slot);
+    // Hands count once, and so would a second accessory slot.
+    if(family)groups[family].add(slot.endsWith("-hand")?"hand":slot.startsWith("accessory-")?"accessory":slot);
   }
   const counts=Object.fromEntries(keys.map(k=>[k,
     Object.hasOwn(KNIFE_SETS,k)&&!groups[k].has("hand")?0:groups[k].size
   ])) as Record<SetKey,number>;
-  const best=Math.max(...Object.values(counts));
-  const active=best<2?null:counts[prefer]>=best?prefer:keys.find(k=>counts[k]>=best)!;
+  // (G7.193) A set is on from its own first step: 3 pieces, or 2 for the old dagger sets. Most pieces wins, then the preferred one.
+  const on=keys.filter(k=>counts[k]>=SETS[k].tiers[0]!.count);
+  const best=Math.max(0,...on.map(k=>counts[k]));
+  const active=!on.length?null:on.includes(prefer)&&counts[prefer]>=best?prefer:on.find(k=>counts[k]>=best)!;
   const bonus:Bonuses={};
   if(active)for(const tier of SETS[active].tiers){
     if(counts[active]<tier.count)continue;

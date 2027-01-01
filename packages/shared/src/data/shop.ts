@@ -39,7 +39,8 @@ const raised = (pool: string, prices: Readonly<Record<string, number>>) =>
  * เท่ากับเหรียญที่เคยดรอปเฉลี่ย (โอกาส 60% × 2–6 เหรียญ = 2.4)
  */
 export const SELL_PRICES: Readonly<Record<string, number>> = {
-  ...Object.fromEntries(FOREST_ITEMS.map((i) => [i.id, lootPrice(i.id, i.pool, i.sell)])),
+  // (G7.193) sell 0 = เครื่องประดับของแมพที่ยังไม่เปิด ยังไม่มีราคา
+  ...Object.fromEntries(FOREST_ITEMS.filter((i) => i.sell > 0).map((i) => [i.id, lootPrice(i.id, i.pool, i.sell)])),
   ...Object.fromEntries(TRAINING.map(({ id, price }) => [id, Math.floor(price / 2)])),
   [ITEM.leafStaff]: 30, [ITEM.acornBow]: 50,
   [ITEM.slimeJelly]: 2,

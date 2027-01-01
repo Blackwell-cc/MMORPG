@@ -70,7 +70,8 @@ export interface DropChance {
   /** G7.73 final probability after the one-drop priority rule, before the G6.109 rate. Screens use dropOdds. */
   winnerChance?: number;
   /** Explicit one-draw table. Rates are final probabilities, with any remainder being no drop. */
-  selection?: "exclusive";
+  // (G7.193) spare = drawn only when no other row won, so the other rows keep their odds. Its rate is final too.
+  selection?: "exclusive" | "spare";
   /** (G6.46) ไม่ใช้แล้ว: มอน 1 ตัวดรอป 1 ชิ้นเสมอ (rules/combat.ts rollDrops) · เก็บไว้ตามตารางของ Codex */
   min: number;
   max: number;
