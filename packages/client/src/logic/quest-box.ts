@@ -1,4 +1,4 @@
-import {CLASS_POWER_ID} from "@upclass/shared/data/class-power-quest.ts";
+import {CLASS_POWER_ID,CLASS_POWER_TARGET} from "@upclass/shared/data/class-power-quest.ts";
 import { POTION_SHOP_INTRO_TARGET } from "@upclass/shared/data/tutorial.ts";
 // (G10.67 G10.68 แชมป์ 25 ธ.ค. 2026 · เจ้าของสั่งหลังลองเล่นรอบ 4) ข้อความในกล่องเควสขวาจอ เควสละหนึ่งกล่อง
 // - about: หนึ่งถึงสองประโยค บอกครบในครั้งเดียว ไปหาใคร ที่ไหน ทำอะไร เพื่ออะไร · คงเดิมตลอดทั้งเควส
@@ -192,7 +192,7 @@ export function storyObjectiveKind(questId: string, key: string): string | undef
 
 /** ข้อความกรอบของตอนนี้ · ตอนที่ไม่มีในตาราง = ประโยคจากเป้าหมายในข้อมูลเควส */
 export function storyAbout(questId: string): string {
-  if(questId===CLASS_POWER_ID)return "เรียนสกิลประจำอาชีพ ซ้อมกับหุ่น แล้วล่ากอบลินฝึกหัด 10 ตัวก่อนกลับไปหานาเดีย";
+  if(questId===CLASS_POWER_ID)return `เรียนสกิลประจำอาชีพ ซ้อมกับหุ่น แล้วล่ากอบลินฝึกหัด ${CLASS_POWER_TARGET.quantity} ตัวก่อนกลับไปหานาเดีย`;
   if(questId==="smith-first-forge")return "เตรียมแร่ 1 วัสดุเสริม 8 และ 50 เหรียญ ให้บรอนตีของ Lv.10–14 หรืออาวุธฝึกอาชีพเป็น +1";
   const text = STORY_TEXT[questId]?.about;
   if (text) return text;
@@ -207,7 +207,7 @@ export function storyParts(view: MainQuestView): QuestPart[] {
     if(view.status==="locked"||view.status==="complete")return [];
     if(view.status==="available")return [{label:"รับเควสกับครูนาเดีย",done:false,now:true}];
     const keys=["learn","dummy","hunt"],labels=["เรียนสกิลแล้วให้ครูตรวจ","ใช้สกิลให้โดนหุ่นฝึก","ล่ากอบลินฝึกหัด Lv8–10"],at=view.status==="ready"?3:keys.indexOf(view.objective?.key??"");
-    const parts:QuestPart[]=keys.map((key,i)=>({label:labels[i]!,done:i<at,...(i===at?{now:true}:{}),...(key==="hunt"?{goal:10,unit:"ตัว",progress:i<at?10:i===at?view.objective?.progress??0:0}:{})}));
+    const parts:QuestPart[]=keys.map((key,i)=>({label:labels[i]!,done:i<at,...(i===at?{now:true}:{}),...(key==="hunt"?{goal:CLASS_POWER_TARGET.quantity,unit:"ตัว",progress:i<at?CLASS_POWER_TARGET.quantity:i===at?view.objective?.progress??0:0}:{})}));
     parts.push({label:"กลับไปส่งครูนาเดีย",done:false,...(at===3?{now:true}:{})});return parts;
   }
   if(view.questId==="smith-first-forge"){

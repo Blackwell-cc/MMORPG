@@ -1,0 +1,97 @@
+{
+  "ok": true,
+  "elapsedSeconds": 167.918,
+  "trace": [
+    {
+      "label": "accepted",
+      "t": 184
+    },
+    {
+      "label": "learn-confirmed",
+      "t": 967
+    },
+    {
+      "label": "dummy-confirmed",
+      "t": 2900
+    },
+    {
+      "label": "goblin 0",
+      "t": 3983
+    },
+    {
+      "label": "goblin 1",
+      "t": 33804
+    },
+    {
+      "label": "goblin 4",
+      "t": 34833
+    },
+    {
+      "label": "goblin 6",
+      "t": 35872
+    },
+    {
+      "label": "goblin 7",
+      "t": 55325
+    },
+    {
+      "label": "goblin 8",
+      "t": 69026
+    },
+    {
+      "label": "goblin 9",
+      "t": 77200
+    },
+    {
+      "label": "goblin 10",
+      "t": 82275
+    },
+    {
+      "label": "goblin 12",
+      "t": 83300
+    },
+    {
+      "label": "goblin 13",
+      "t": 84336
+    },
+    {
+      "label": "goblin 14",
+      "t": 93522
+    },
+    {
+      "label": "goblin 15",
+      "t": 100641
+    },
+    {
+      "label": "goblin 16",
+      "t": 102677
+    },
+    {
+      "label": "goblin 17",
+      "t": 122218
+    },
+    {
+      "label": "goblin 18",
+      "t": 135709
+    },
+    {
+      "label": "goblin 19",
+      "t": 138785
+    },
+    {
+      "label": "twenty-kills",
+      "t": 142880
+    },
+    {
+      "label": "submitted",
+      "t": 167610
+    }
+  ],
+  "shots": [
+    "01-offer",
+    "02-dummy-confirmed",
+    "03-ready",
+    "04-completed"
+  ],
+  "errors": []
+}
