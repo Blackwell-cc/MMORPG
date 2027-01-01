@@ -6,7 +6,7 @@ export const MAIN_QUEST_RESULT = "mainQuestResult";
 /** (แชมป์ 17 ธ.ค.) ระยะ (px) จากจุดเควสที่รับ ส่ง หรือสำรวจได้ · เซิร์ฟเวอร์ตัดสินด้วยค่านี้ หน้าจอใช้ค่าเดียวกันแสดงปุ่ม */
 export const MAIN_QUEST_REACH = 140;
 export interface MainQuestPoint { id:string;mapId:string;x:number;y:number;label:string }
-export interface MainQuestRoute { lane:string;questId:string;title:string;mapName:string;category:string;status:"locked"|"available"|"active"|"ready"|"complete";minLevel:number;maxLevel:number;trackable:boolean }
+export interface MainQuestRoute { marker?: { point: MainQuestPoint; kind: "accept" | "report" }; lane:string;questId:string;title:string;mapName:string;category:string;status:"locked"|"available"|"active"|"ready"|"complete";minLevel:number;maxLevel:number;trackable:boolean }
 export interface MainQuestView {
  forgePreparation?:{ore:number;common:number;coins:number;gear:boolean;reviewExisting:boolean};
  lane?:string;category?:string;routes?:MainQuestRoute[];completedQuestIds?:string[];

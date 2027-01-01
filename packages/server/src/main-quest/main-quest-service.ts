@@ -4,6 +4,7 @@ import {
 } from "@upclass/shared/data/main-quests.ts";
 import {QUEST_CATALOGUE as MAIN_QUEST_DATA,QUEST_CUES as MAIN_QUEST_CUES} from "@upclass/shared/data/quest-catalogue.ts";
 import {FORGE_TUTORIAL_ID,FORGE_TUTORIAL_CREDIT,forgeTutorialEligible,forgeTutorialGear} from "@upclass/shared/data/forge-tutorial.ts";
+import { regionalQuestNpc } from "@upclass/shared/data/regional-quest-npcs.ts";
 import { CLASS_POWER_ID, CLASS_POWER_POINTS, CLASS_POWER_HUNT_POINT, classPowerDialogue, classPowerEligible, classPowerLearned, classPowerCombatSkill } from "@upclass/shared/data/class-power-quest.ts";
 import {forgeMaterialCount} from "@upclass/shared/data/forge-materials.ts";
 import {forgeStep} from "@upclass/shared/data/forge.ts";
@@ -49,6 +50,17 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   return value(rows,"guild-journey")>=3&&(q.episode<=6||(
    (q.prerequisites??[]).every((id:string)=>value(rows,id)>=2)&&level>=questMinLevel(q)&&mapOpen(mapOf(q))));
  }
+ // Regional guild jobs now have local contacts. Mina remains an alternate
+ // turn-in for players who travelled back before this change.
+ function regionalContact(q:any) { return q.id.startsWith("regional-")||q.id.startsWith("survey-") ? regionalQuestNpc(mapOf(q)) : undefined; }
+ function contactPoint(q:any, ref:string):MainQuestPoint {
+  const npc=regionalContact(q);
+  return npc ? {id:npc.id,mapId:npc.mapId,x:npc.x,y:npc.y,label:npc.name} : questPoint(ref);
+ }
+ function contactLines(q:any, ids:readonly string[]) {
+  const npc=regionalContact(q);
+  return lines(ids).map(line=>npc&&["มีนา","ไค","ลูน่า"].includes(line.speaker)?{...line,speaker:npc.speaker}:line);
+ }
  function describe(rows:Rows,q:any,level:number,job=""):MainQuestView{
   const progress=value(rows,q.id),o=objective(rows,q);
   const status:MainQuestView["status"]=progress>=2?"complete":progress===0?(!enabled(rows,q,level,job)?"locked":"available"):o?"active":"ready";
@@ -66,7 +78,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   const scene=q.scenes.find((s:any)=>s.objective===o?.key);
   const ids=status==="available"?q.acceptCues:status==="ready"?q.readyCues:status==="complete"?q.completedCues:scene?.cues??[];
   return {questId:q.id,episode:q.episode,title:q.title,status,lane:laneOf(q),category:q.category??"main",
-   npc:questPoint(status==="available"?q.acceptor:q.submitTo),canAccept:status==="available",canSubmit:status==="ready",dialogue:q.id===CLASS_POWER_ID?classPowerDialogue(job,status==="active"?o.key:status==="locked"?"available":status):lines(ids),
+   npc:contactPoint(q,status==="available"?q.acceptor:q.submitTo),canAccept:status==="available",canSubmit:status==="ready",dialogue:q.id===CLASS_POWER_ID?classPowerDialogue(job,status==="active"?o.key:status==="locked"?"available":status):contactLines(q,ids),
    ...(o&&status==="active"?{objective:{key:o.key,label:q.id===CLASS_POWER_ID&&o.key==="learn"?"เรียนสกิลโจมตี 1 ท่า แล้วให้ครูตรวจ":q.id===CLASS_POWER_ID&&o.key==="dummy"?"ใช้สกิลโจมตีให้โดนหุ่น":target.label,progress:value(rows,q.id+"."+o.key),goal:goal(o),target}}:{})};
  }
  async function snapshot(playerId:string){
@@ -88,7 +100,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   if(value(rows,"main-return-06")>=2||forgeOpen||enabled(rows,power,progress.level,job)){
    view.routes=lanes.map(id=>{
     const next=current(rows,id),v=describe(rows,next,progress.level,job);
-    return {lane:id,questId:next.id,title:next.title,mapName:next.mapName??"เส้นทางหลัก",category:next.category??"main",status:v.status,minLevel:next.recommendedLevel[0],maxLevel:next.recommendedLevel[1],trackable:v.status!=="locked"} satisfies MainQuestRoute;
+    return {lane:id,questId:next.id,title:next.title,mapName:next.mapName??"เส้นทางหลัก",category:next.category??"main",status:v.status,minLevel:next.recommendedLevel[0],maxLevel:next.recommendedLevel[1],trackable:v.status!=="locked",...(v.canAccept||v.canSubmit?{marker:{point:v.npc,kind:v.canAccept?"accept":"report"}}:{})} satisfies MainQuestRoute;
    }).filter(r=>r.trackable);
   }
   view.completedQuestIds=data.filter(q=>value(rows,q.id)>=2).map(q=>q.id);
@@ -120,8 +132,11 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
    const old=q.objectives.find((o:any)=>o.key===msg.objectiveKey);
    return old&&value(s.rows,q.id+"."+old.key)>=1?{ok:true,repeated:true}:{ok:false,reason:"wrong-step"};
   }
-  const point=msg.action==="interact"?s.view.objective?.target:questPoint(msg.action==="submit"?q.submitTo:q.acceptor);
-  if(!point||point.mapId!==mapId||Math.hypot(point.x-position.x,point.y-position.y)>MAIN_QUEST_REACH)return {ok:false,reason:"too-far"};
+  const ref=msg.action==="submit"?q.submitTo:q.acceptor;
+  const point=msg.action==="interact"?s.view.objective?.target:contactPoint(q,ref);
+  const within=(p:MainQuestPoint|undefined)=>!!p&&p.mapId===mapId&&Math.hypot(p.x-position.x,p.y-position.y)<=MAIN_QUEST_REACH;
+  const oldContact=msg.action!=="interact"&&regionalContact(q)?questPoint(ref):undefined;
+  if(!within(point)&&!within(oldContact))return {ok:false,reason:"too-far"};
   if(msg.action==="accept"){
    if(s.view.status!=="available")return {ok:true,repeated:true};
    const r=await store.commitQuestStep({playerId,questId:q.id,goal:2,expectProgress:0,eventId:"accept",bagRules:rules});
@@ -145,7 +160,7 @@ export function createMainQuestService(store:SaveBackend,rules=bagRulesOf(),opti
   }
   if(msg.action!=="submit"||s.view.status!=="ready")return {ok:false,reason:"not-ready"};
   const r=await store.commitQuestStep({playerId,questId:q.id,goal:2,expectProgress:1,eventId:"submit",bagRules:rules,grant:mainQuestReward(q)});
-  return r==="bag-full"?{ok:false,reason:"bag-full"}:{ok:true,repeated:r==="stale",completedDialogue:r==="advanced"?(q.id===CLASS_POWER_ID?classPowerDialogue(s.job,"complete"):lines(q.completedCues)):undefined};
+  return r==="bag-full"?{ok:false,reason:"bag-full"}:{ok:true,repeated:r==="stale",completedDialogue:r==="advanced"?(q.id===CLASS_POWER_ID?classPowerDialogue(s.job,"complete"):contactLines(q,q.completedCues)):undefined};
  }
  async function kill(playerId:string,event:{key:string;typeId:string;level:number;mapId:string}){
   const rows=await store.getQuests(playerId);

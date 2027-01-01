@@ -125,9 +125,9 @@ const NPC_FACE: Readonly<Record<string, string>> = {
   smith: "smith", "storage-clerk": "merchant", kai: "traveler", trainer: "hunter", luna: "healer",
 };
 
-export function worldMapNpcs(npcs: ReadonlyArray<{ id: string; name: string; x: number; y: number; role: string }>): WorldMapNpc[] {
+export function worldMapNpcs(npcs: ReadonlyArray<{ id: string; name: string; x: number; y: number; role: string; fieldArt?: string }>): WorldMapNpc[] {
   return npcs.flatMap((n) => {
-    const face = NPC_FACE[n.id];
+    const face = NPC_FACE[n.id] ?? n.fieldArt;
     if (!face || n.role === "ambient") return [];
     const [name = n.name, job = ""] = n.name.split(" · ");
     return [{ id: n.id, name, job, x: n.x, y: n.y, face }];
