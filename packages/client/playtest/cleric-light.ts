@@ -1,4 +1,6 @@
-import { dawnEnabled, WINGS } from "@upclass/shared/data/cleric-ii.ts";
+import {dawnArt} from "../src/art/world/cleric-ii/dawn.ts";
+import {dawnPanel,timers} from "./dawn-panel.ts";
+import { dawnFull,dawnCell,dawnEnabled, WINGS } from "@upclass/shared/data/cleric-ii.ts";
 import { wingFlight, wingHit, wingCast, fullFaith } from "../src/art/world/cleric-ii/solar-wings.ts";
 
 import { type ActionEvent, type GrowthSnapshot } from "@upclass/shared";
@@ -77,6 +79,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   const fx: { e: LightFx; at: number }[] = [];
   const marks = new Map<string, number>();
   let board: HTMLElement | undefined;
+  let updateDawn:ReturnType<typeof dawnPanel>|undefined;
   let wingButton: HTMLButtonElement | undefined;
   function refreshWing(g = s.lastGrowth) {
     if (!wingButton || !g) return;
@@ -125,7 +128,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   function showFaith(value: number) {
     faith = value;
     badge.textContent = value + "/" + WINGS.charge;
-    badge.style.boxShadow = value === WINGS.charge ? "0 0 14px 4px #ffde61" : "0 2px 4px #231711";
+    badge.style.boxShadow = "inset 0 -15px 7px -3px rgba(15,20,25,.88)," + (value === WINGS.charge ? "0 0 14px 4px #ffde61" : "0 2px 4px #231711");
     badge.title = "ประกายศรัทธา " + badge.textContent + " · ครบ 5 แต้ม ปีกสุริยันครั้งถัดไปยิงซ้ำอีก 50%";
   }
   if (owner && dawnEnabled) {
@@ -133,11 +136,20 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     showFaith(0);
     document.body.append(badge);
   }
+  const buffs=dawnFull&&owner?timers(badge):undefined;
   const removeFx = room.onMessage(LIGHT_EVENT, (got) => {
     const at = performance.now();
     if (got.kind === "faith") {
       if (got.actor === link.sessionId) showFaith(got.value);
       return;
+    }
+    if (dawnFull && got.kind==="aid" && dawnCell(got.id)>0 && (got.seconds || got.bonus==="end")){
+      if(got.target===link.sessionId)buffs?.put(got,at);
+      for(let i=fx.length-1;i>=0;i--){
+        const old=fx[i]!.e;
+        if(old.kind==="aid" && old.id===got.id && old.target===got.target)fx.splice(i,1);
+      }
+      if(got.bonus==="end")return;
     }
     s.sparWards?.aid(got, at);
     // (G11.97) ในประลอง เลขโล่บนหัวเป็นเลือดประลอง ตรงกับแถบบนจอ
@@ -208,7 +220,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     for (let i = fx.length - 1; i >= 0; i--) {
       const { e, at } = fx[i]!,
         age = now - at;
-      if (age > duration(e)) {
+      if (age > (e.kind==="pulse" && e.id==="cleric.cathedral" && e.index===-1?6000:duration(e))) {
         fx.splice(i, 1);
         continue;
       }
@@ -219,6 +231,10 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         (p.x < view.left - 900 || p.x > view.right + 900 || p.y < view.top - 800 || p.y > view.bottom + 900)
       )
         continue;
+      if (dawnFull && dawnCell(e.id)>0 && e.kind!=="drain"){
+        dawnArt(ctx,e,age,front,low,actor,e.kind==="aid"?who(e.target):undefined);
+        continue;
+      }
       if (e.id === WINGS.id) {
         if (e.kind === "cast" && actor) wingCast(ctx,actor,age,e.ms,front,low);
         if (front && e.kind === "strike") wingHit(ctx,e.point,age,low);
@@ -347,6 +363,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     board?.remove();
     board = tree = undefined;
     wingButton = undefined;
+    updateDawn=undefined;
     s.clericBoardOpen = false;
   }
   function fit() {
@@ -389,7 +406,10 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
         },
       },
     });
-    if (dawnEnabled) {
+    if(dawnFull){
+      updateDawn=dawnPanel(stage,r=>s.sendSkills(r),(id,e)=>s.hud.beginSkillDrag?.(id,e));
+      updateDawn(ranks(),s.lastGrowth!.skillPoints);
+    }else if (dawnEnabled) {
       const sub = stage.querySelector<HTMLElement>(".skw-sub")!;
       sub.style.display = "none";
       stage.querySelector<HTMLElement>(".cl-select")!.style.display = "none";
@@ -418,6 +438,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
   s.events.on("cleric:skills", show);
   const sync = (g = s.lastGrowth) => {
     refreshWing(g);
+    if(g)updateDawn?.(g.skillRanks,g.skillPoints);
     if (g?.jobId === "cleric")
       tree?.sync({ plan: planOfRanks(g.skillRanks), left: g.skillPoints, job: g.jobLevel, needsTicket: g.skillResetNeedsTicket === true });
   };
@@ -473,6 +494,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
       state = link.state;
     // (G9.123) เพิ่งข้ามแมพ: รายชื่อผู้เล่นยังไม่มา · เดิมอ่านทุก 0.4 วินาที ตรงจังหวะนี้ = เกมหยุดที่ 15% (ราว 1 ใน 4 ของการข้ามแมพ)
     if (!state?.players) return;
+    buffs?.tick(now);
     recipient.hidden = recipient.length < 2 || !!board || !!s.social?.duel || !!s.hud.windowOpen?.();
     if (full && now > refreshAt) {
       refreshAt = now + 400;
@@ -531,6 +553,7 @@ function mount(s: Scene, room: NonNullable<Link["room"]>, owner:boolean) {
     close();
     s.events.off("cleric:paint", paint);
     overlay?.remove();
+    buffs?.remove();
     badge.remove();
     recipient.remove();
   };

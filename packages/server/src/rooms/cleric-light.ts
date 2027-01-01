@@ -1,4 +1,4 @@
-import { WINGS,dawnEnabled } from "@upclass/shared/data/cleric-ii.ts";
+import { WINGS,dawnEnabled,dawnFull,dawnPower } from "@upclass/shared/data/cleric-ii.ts";
 import { handleGrowthRequest } from "../growth/room-growth.ts";
 import { elementMultiplier } from "@upclass/shared/rules/elements.ts";
 // Shared field spells for the meadow and each hunting map.
@@ -58,6 +58,8 @@ type Spell = {
   echo?: boolean;
   start?: LightPoint;
   origin?: LightPoint;
+  charged?: boolean;
+  reflected?: boolean;
   hitCredit?: boolean;
   healCredit?: boolean;
   healed?: boolean;
@@ -87,6 +89,93 @@ const targetsAlly = (key: Id) => key === "blessing" || key === "shield";
 const power = (rt: PlayerRuntime) => Math.max(1, seatCombatStats(rt.growth, rt.state.level).matk);
 export function clericField(Base: typeof BaseFieldRoom) {
 return class ClericField extends Base {
+  private readonly blessings = new Map<PlayerRuntime,{rank:number;end:number}>();
+  private readonly barriers = new Map<PlayerRuntime,Map<"nectar"|"refuge",{hp:number;end:number}>>();
+  private readonly refugeReady = new WeakMap<PlayerRuntime,number>();
+  private sunrise(t: PlayerRuntime) {
+    const b=this.blessings.get(t);
+    return b && b.end>this.now ? dawnPower(b.rank) : undefined;
+  }
+  private bless(rt:PlayerRuntime,s:Spell) {
+    const b=dawnPower(s.rank);
+    for(const t of this.friends(rt,rt.state,PARTY_BUFF_REACH)) {
+      const old=this.blessings.get(t);
+      if(old && old.end>this.now && old.rank>s.rank)continue;
+      this.blessings.set(t,{rank:s.rank,end:this.now+b.seconds*1000});
+      this.aid(rt,t,"sunrise",b.attack,b.seconds,"ฮีล +"+b.healing+"%");
+    }
+    this.spark(rt,"hit");
+    this.spark(rt,"hit");
+  }
+  private barrier(rt:PlayerRuntime,t:PlayerRuntime,key:"refuge"|"nectar",hp:number) {
+    if (hp<1 || this.duelOf(t.sessionId)) return;
+    let store=this.barriers.get(t);
+    if(!store)this.barriers.set(t,store=new Map());
+    const seconds=key==="nectar"?6:5;
+    const old=store.get(key);
+    if(key==="nectar")
+      hp=Math.min(Math.floor(.15*t.state.maxHp),hp+(old&&old.end>this.now?old.hp:0));
+    store.set(key,{hp,end:this.now+seconds*1000});
+    this.aid(rt,t,key,hp,seconds);
+  }
+  private clearDawn(t:PlayerRuntime) {
+    if(this.blessings.delete(t))this.aid(t,t,"sunrise",0,0,"end");
+    for(const k of this.barriers.get(t)?.keys()??[])this.aid(t,t,k,0,0,"end");
+    this.barriers.delete(t);
+  }
+  private tickDawn() {
+    for(const [t,b] of this.blessings) {
+      if(!this.present(t))this.clearDawn(t);
+      else if(this.now>=b.end)this.blessings.delete(t);
+    }
+    for(const [t,store] of this.barriers) {
+      if(!this.present(t)){this.clearDawn(t);continue}
+      for(const [k,b] of store)if(this.now>=b.end)store.delete(k);
+      if(!store.size)this.barriers.delete(t);
+    }
+    for(const rt of this.runtimes.values()){
+      if(!this.present(rt)||!rt.growth.clericTrial||this.duelOf(rt.sessionId))continue;
+      const rank=rankOf(rt,"refuge");
+      if(!rank)continue;
+      for(const t of this.friends(rt,rt.state,PARTY_BUFF_REACH)){
+        if(t.state.hp*10>=t.state.maxHp*3 || (this.refugeReady.get(t)??0)>this.now)continue;
+        this.refugeReady.set(t,this.now+40000);
+        this.barrier(rt,t,"refuge",Math.round(t.state.maxHp*dawnPower(rank).refuge/100));
+      }
+    }
+  }
+  private river(rt:PlayerRuntime,h:Beat,s:Spell,m:MonsterBrain) {
+    const charged=this.spark(rt,"release");
+    const stats=dawnPower(s.rank);
+    this.pulse(rt,s,h,m.state,216,charged?1:0);
+    const points:LightPoint[]=[];
+    for(const foe of this.nearbyFoes(rt,m.state,216,5,m,rt)){
+      if(this.strike(rt,foe,h,s,stats.river))points.push(point(foe));
+    }
+    const targets=this.friends(rt,rt.state,PARTY_BUFF_REACH)
+      .sort((a,b)=>a.state.hp/a.state.maxHp-b.state.hp/b.state.maxHp).slice(0,3);
+    for(const t of targets){
+      const clean=charged?(this.cleanse(t,5)||this.cleanse(t,10)):"";
+      this.heal(rt,t,s,stats.riverHeal*(charged?1.5:1),clean);
+    }
+    if(targets[0])this.returnFlow(rt,targets[0],s,h,points);
+  }
+  private tickDawnArea(field:Area,age:number){
+    const {caster:rt,h,spell:s,center}=field;
+    const cathedral=s.key==="cathedral",p=dawnPower(s.rank);
+    const count=cathedral?6:s.charged?4:3, size=cathedral?345:247;
+    while(field.index<count && age >= field.index*(cathedral?1000:480)){
+      const i=field.index++,final=i===count-1;
+      const beat={...h,hitIndex:i};
+      this.pulse(rt,s,beat,center,size,final?5:i);
+      const damage=cathedral?(final?p.finale:p.wave):p.chime;
+      for(const foe of this.nearbyFoes(rt,center,size,cathedral?12:8,undefined,rt))
+        this.strike(rt,foe,beat,s,damage);
+      const team=cathedral?this.friends(rt,center,size):this.friends(rt,rt.state,PARTY_BUFF_REACH);
+      for(const t of team)this.heal(rt,t,s,cathedral?25+5*s.rank:20+4*s.rank);
+    }
+    if(cathedral?age>=6000:field.index>=count)this.fields.delete(field);
+  }
   private readonly sparks = new WeakMap<PlayerRuntime, {points:number; basics:number}>();
   private spark(rt:PlayerRuntime, event:"hit"|"basic"|"release"|"reset") {
     if (!dawnEnabled || !rt.growth.clericTrial) return false;
@@ -139,7 +228,8 @@ return class ClericField extends Base {
       const faith =
         full(rt) && h.move.moveId === CLERIC_BASIC.moveId && h.baseDamage === undefined ? rankOf(rt, "faith") : 0;
       const before=m.state.hp+m.state.shield;
-      const result=hit(rt, m, h, factor * (1 + 0.02 * faith), group);
+      const powerBonus=dawnFull?(this.sunrise(rt)?.attack??0):0;
+      const result=hit(rt, m, h, factor * (1 + 0.02 * faith) * (1+powerBonus/100), group);
       if (dawnEnabled && rt.growth.clericTrial && h.move.moveId===CLERIC_BASIC.moveId &&
           h.baseDamage===undefined && !h.sourceSkillId && before>m.state.hp+m.state.shield)
         this.spark(rt,"basic");
@@ -168,6 +258,15 @@ return class ClericField extends Base {
               this.strike(ward.owner, m, { ...ward.h, hitIndex: 1 }, spell, 40 + 20 * ward.rank);
           }
         }
+      }
+      const store=this.barriers.get(rt);
+      if(store) for(const [key,b] of store){
+        if(b.end<=this.now || result.amount<=result.absorbed)continue;
+        const soak=Math.min(b.hp,result.amount-result.absorbed);
+        result.absorbed+=soak;
+        b.hp-=soak;
+        if(!b.hp)store.delete(key);
+        this.aid(rt,rt,key,b.hp,(b.end-this.now)/1000,b.hp?"sync":"end");
       }
       return result;
     };
@@ -233,6 +332,7 @@ return class ClericField extends Base {
       this.queue.delete(rt);
       this.marks.delete(rt);
       this.spark(rt,"reset");
+      if(dawnFull)this.clearDawn(rt);
       for (const field of this.fields) if (field.caster === rt) this.dropField(field);
       for (const [t, ward] of this.wards) if (t === rt || ward.owner === rt) this.dropWard(t, ward);
     }
@@ -364,6 +464,7 @@ return class ClericField extends Base {
   }
   private restore(rt: PlayerRuntime, t: PlayerRuntime, key: Id, raw: number, bonus = "") {
     if (!this.present(t)) return;
+    if(dawnFull)raw*=1+(this.sunrise(rt)?.healing??0)/100;
     // (G11.97 G11.98) เลือดประลองเท่านั้น และลดตามสัดส่วนดาเมจประลอง · เลือดจริงไม่เปลี่ยน
     const duel = this["duels"].get(t);
     if (duel) return this.aid(rt, t, key, duel.heal(raw, this.now), 0, bonus);
@@ -373,6 +474,8 @@ return class ClericField extends Base {
       this.countBossHeal(rt, t, amount);
     }
     this.aid(rt, t, key, amount, 0, bonus);
+    const nectar=dawnFull && rankOf(rt,"nectar");
+    if(nectar && raw>amount)this.barrier(rt,t,"nectar",Math.round((raw-amount)*dawnPower(nectar).nectar/100));
   }
   private mercy(rt: PlayerRuntime, t: PlayerRuntime, actual: number) {
     const rank = rankOf(rt, "mercy");
@@ -477,16 +580,17 @@ return class ClericField extends Base {
     let cut = 0;
     for (const { caster, spell, center, start } of this.fields) {
       if (
-        spell.key === "temple" &&
+        (spell.key === "temple" || spell.key === "cathedral") &&
         this.present(caster) &&
         this.now < start + 6000 &&
-        this.friends(caster, center, radius.temple).includes(rt)
+        this.friends(caster, center, spell.key === "cathedral" ? 345 : radius.temple).includes(rt)
       )
         cut = Math.max(cut, between(spell.rank, 10, 20, 5));
     }
     return cut;
   }
   private tickFields() {
+    if(dawnFull)this.tickDawn();
     for (const [m, d] of this.slows)
       if (this.now >= d.end || !m.alive || m.spawnSeq !== d.spawn) {
         Reflect.deleteProperty(m, "frostSpeed");
@@ -506,6 +610,10 @@ return class ClericField extends Base {
       }
       const age = this.now - start,
         r = s.rank;
+      if(s.key==="chime" || s.key==="cathedral"){
+        this.tickDawnArea(field,age);
+        continue;
+      }
       if (s.key === "temple") {
         if (age >= 6000) {
           this.dropField(field);
@@ -577,6 +685,15 @@ return class ClericField extends Base {
           } else for (const mate of this.friends(rt, p, PARTY_BUFF_REACH)) this.giveWard(rt, mate, h, s);
           continue;
         }
+        if(s.key==="sunrise" || s.key==="cathedral"){
+          if(!canShootAir(p,this.now))continue;
+          if(s.key==="sunrise")this.bless(rt,s);
+          else {
+            this.fields.add({caster:rt,h,spell:s,center:pt(p),start:this.now,index:0});
+            this.pulse(rt,s,h,p,345,-1);
+          }
+          continue;
+        }
         if (s.key === "temple" || s.key === "tide") {
           if (!canShootAir(p, this.now)) continue;
 
@@ -586,6 +703,12 @@ return class ClericField extends Base {
         }
         if (!canCast(p, m, this.cfg.sight, this.now) || m.spawnSeq !== h.mage?.spawn) continue;
 
+        if(s.key==="river"){ this.river(rt,h,s,m);continue; }
+        if(s.key==="chime"){
+          s.charged=this.spark(rt,"release");
+          this.fields.add({caster:rt,h,spell:s,center:pt(m.state),start:this.now,index:0});
+          continue;
+        }
         if (s.key === "sun") {
           this.fields.add({ caster: rt, h, spell: s, center: pt(m.state), start: this.now, index: 0 });
           continue;
@@ -695,11 +818,11 @@ return class ClericField extends Base {
   private strike(rt: PlayerRuntime, m: MonsterBrain, h: Beat, s: Spell, base: number) {
     if (!m.alive || m.shieldedFrom(rt.state)) return false;
     const solar = s.key === "lance" || s.key === "wings",
-      light = solar || s.key === "verdict" || s.key === "sun";
+      light = solar || s.key === "verdict" || s.key === "sun" || s.key==="chime";
     const prior = light && this.active(rt, m),
-      combo = prior && (s.key === "verdict" || (s.key === "sun" && h.hitIndex === 2));
+      combo = prior && (s.key === "verdict" || (s.key === "sun" && h.hitIndex === 2) || (s.key==="chime" && h.hitIndex===(s.charged?3:2)));
     const seal = rankOf(rt, "seal");
-    const pct = (base + (combo ? VERDICT_PATH.combo : 0)) * s.mult * (prior ? 1 + 0.03 * seal : 1);
+    const pct = (base + (combo ? (s.key==="chime"?100:VERDICT_PATH.combo) : 0)) * s.mult * (prior ? 1 + 0.03 * seal : 1);
     const before = m.state.hp + m.state.shield,
       at = point(m);
     // FieldRoom sees the neutral staff move. Use the existing table once for water / earth.
@@ -741,6 +864,14 @@ return class ClericField extends Base {
       mark,
       point: at,
     });
+    const reflect=dawnFull && combo && !s.reflected && rankOf(rt,"reflection");
+    if(reflect) {
+      s.reflected=true;
+      const ripple:Spell={id:spellId("reflection"),key:"reflection",rank:reflect,mult:s.mult,hitCredit:true};
+      this.pulse(rt,ripple,h,m.state,162,0);
+      for(const other of this.nearbyFoes(rt,m.state,162,8,undefined,rt))
+        this.strike(rt,other,{...h,hitIndex:10},ripple,dawnPower(reflect).reflection);
+    }
     return true;
   }
 }

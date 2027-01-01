@@ -39,3 +39,19 @@ export function clericIITip(path: typeof clericPaths[keyof typeof clericPaths], 
     y: (y + u*Math.sin(a) + v*Math.cos(a) + length*Math.cos(b)) * .28044,
   };
 }
+
+declare const __DAWN_FULL__:boolean;
+export const dawnFull = dawnEnabled && (typeof __DAWN_FULL__!=="undefined" ? __DAWN_FULL__ :
+  typeof process!=="undefined" && process.env.UPCLASS_DAWN_FULL==="1");
+export const dawnKeys = ["wings","river","chime","sunrise","reflection","nectar","refuge","cathedral"] as const;
+export type DawnKey = typeof dawnKeys[number];
+export const dawnCell = (id:string) => dawnKeys.findIndex(k => id==="cleric."+k);
+export function dawnPower(rank:number) {
+  const step=(lo:number,hi:number,max=5)=>Math.round(lo+(hi-lo)*(rank-1)/(max-1));
+  return {
+    river:step(140,225,10), riverHeal:step(65,115,10), chime:step(90,150),
+    attack:step(5,10), healing:step(10,20), seconds:step(12,16),
+    reflection:step(40,100), nectar:step(15,35), refuge:step(10,20),
+    wave:step(90,140), finale:step(150,250), reduction:step(10,20),
+  };
+}

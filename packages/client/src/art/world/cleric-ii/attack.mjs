@@ -46,8 +46,36 @@ function slope(a,b,c,i){
  const u=(b[i]-a[i])/(b[0]-a[0]),v=(c[i]-b[i])/(c[0]-b[0])
  return u*v>0?2*u*v/(u+v):0
 }
-export function sample(id,ms){
- const {keys:k,release,follow,load}=attacks[id]
+// Use the same grip, book and ankle solver as the normal staff strike.
+// 350 is always the release frame, scaled by the server's spell clock.
+const prayer={
+ sunrise:[bishop[0],
+  [130,-5,2,-4,5,     20,-19,12,  -12,-15,-7,0,0,-4,0],
+  [265,-9,-4,-6,-4,  -11,-66,-14,  8,-26,8, 4,0,-8,0],
+  [350,-7,-7,-5,-8,  -25,-88,-18, 22,-37,12,6,0,-7,0],
+  [510,-6,-6,-2,-6,  -21,-80,-13, 20,-28,11,6,0,-4,0],
+  [730, 2,3,2,2,     12,-4,9,    1,-4,1,  2,0,3,0],bishop.at(-1)],
+ river:[bishop[0],
+  [150,-10,7,-6,3,    5,6,-21,  14,-9,7, 4,8,-8,0],
+  [265,-5,2,-2,-1,   22,-40,20, 9,-18,9,27,9,-2,0],
+  [350,14,2,9,-4,   142,-20,67,-12,-8,-7,37,0,11,0],
+  [475,18,-2,10,-4, 132,-42,49,-12,-5,-3,37,0,14,0],
+  [640,5,0,2,-2,     36,-29,18,  4,-6,3, 18,9,5,0],bishop.at(-1)],
+ chime:[bishop[0],bishop[1],
+  [235,-12,-6,-7,-6,-6,-82,-19, 13,-21,9,12,18,-6,0],
+  [350,12,13,11,5,  122,20,82,-10,-11,-6,28,0,14,0],
+  [512,7,4,4,1,     105,-12,56,-4,-9,-5,28,0,11,0],bishop[9],bishop.at(-1)],
+ cathedral:[bishop[0],
+  [122,-13,5,-8,3,   -17,-15,-16,10,-17,9,5,6,-6,0],
+  [263,-15,-8,-9,-8, -14,-94,-25,21,-28,14,16,22,-9,0],
+  [315,-3,-3,-2,-3,   5,-65,-6,  7,-15,3,29,14,-3,0],
+  [350,11,16,12,7,   38,1,9,   -9,1,-9,41,0,16,0],
+  [496,13,13,11,5,   40,2,10,  -9,1,-9,41,0,20,0],
+  [690,4,3,4,1,      25,-5,8,  2,-4,3,21,10,5,0],bishop.at(-1)]
+};
+export function sample(id,ms,skill){
+ const {release,follow,load}=attacks[id]
+ const k=id===0 && Object.hasOwn(prayer,skill)?prayer[skill]:attacks[id].keys
  if(!(ms>0&&ms<k.at(-1)[0]))return null
  const j=k.findIndex(q=>q[0]>=ms),a=k[j-1],b=k[j],d=b[0]-a[0],t=(ms-a[0])/d,u=1-t
  const [,x,y,tilt,nod,gx,gy,roll,bx,by,pitch,step,lift,trail,sway]=a.map((v,i)=>

@@ -56,8 +56,8 @@ export function createRig(images){
   last=r
  }
  advance(0,0)
- function pose(id,ms=0){
-  const cast=sample(id,ms)
+ function pose(id,ms=0,skill){
+  const cast=sample(id,ms,skill)
   const t=time,m=smooth(weight),ch=last.chest,wave=Math.sin(t*2.05+id*.6)
   const push=(last.far.ankle.x-last.near.ankle.x)/170*m
   const body={...ch,y:ch.y-2*wave,a:ch.a*(id?.91:.78)}

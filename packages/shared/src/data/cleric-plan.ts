@@ -1,4 +1,4 @@
-import { dawnEnabled, WINGS } from "./cleric-ii.ts";
+import { dawnEnabled, dawnFull, WINGS, dawnPower, dawnCell, type DawnKey } from "./cleric-ii.ts";
 import { mageBonus } from "./mage-541.ts";
 import type { SkillDef } from "./growth.ts";
 // Shared Cleric I ranks, descriptions, gates and local playtest loadout.
@@ -12,7 +12,7 @@ export const paths = [
   { label: "อารักษ์", tone: "#8c4424", ids: ["rupture", "shield", "heart", "temple"] },
 ] as const;
 export const shared = ["faith", "mercy", "bell", "haste"] as const;
-export type Id = "wings" | (typeof paths)[number]["ids"][number] | (typeof shared)[number];
+export type Id = DawnKey | (typeof paths)[number]["ids"][number] | (typeof shared)[number];
 export type Plan = Record<Id, number>;
 const ids = [...paths.flatMap((p) => p.ids), ...shared];
 const elements = ["light", "water", "earth", "shared"] as const;
@@ -27,7 +27,7 @@ function skill(
   effect: string,
   value: (r: number) => string,
 ) {
-  const index = id === "wings" ? 0 : ids.indexOf(id);
+  const index = Math.max(0, ids.findIndex(k=>k===id));
   return {
     id,
     name,
@@ -211,7 +211,7 @@ export const empty = (): Plan => Object.fromEntries(ids.map((id) => [id, 0])) as
 export const budgetAt = (lv: number) =>
   GROWTH.skillPoints.classStart + GROWTH.skillPoints.start + (lv - 1) * GROWTH.skillPoints.perJobLevel;
 export const example: Plan = {
-  wings: 0,
+  wings: 0, river:0, chime:0, sunrise:0, reflection:0, nectar:0, refuge:0, cathedral:0,
   lance: 6,
   verdict: 5,
   seal: 5,
@@ -328,6 +328,39 @@ if (dawnEnabled) {
     needs:{skillId:SOLAR.id,rank:5},mpCost:WINGS.mp,inGame:true});
   firstSlot.unshift("wings");
 }
+if (dawnFull) {
+  const add = (id:DawnKey,name:string,kind:Kind,element:Element,mp:number,cd:number,target:string,
+    effect:string,value:(p:ReturnType<typeof dawnPower>)=>string,base:Id[],needs:[DawnKey,number][])=>{
+    const index=dawnCell(spellId(id)), max=id==="river"?10:5;
+    byId[id]={...skill(id,name,kind,cd,mp,target,effect,r=>value(dawnPower(r))),index,element,max};
+    const req=(key:Id,rank:number)=>({skillId:spellId(key),rank});
+    const rank=id==="cathedral"?1:5;
+    const def:SkillDef={id:spellId(id),codexId:id,name,kind:kind==="ultimate"?"active":kind==="passive"?"passive":kind==="buff"?"buff":"active",
+      startRank:0,maxRank:max,mpCost:mp,inGame:true,needs:base.length===1?req(base[0]!,rank):null};
+    if(base.length>1)def.needsAny={skillIds:base.map(spellId),rank};
+    for(const pair of needs) {
+      if(!def.needs)def.needs=req(...pair);
+      else def.alsoNeeds=req(...pair);
+    }
+    book.set(def.id,def);
+  };
+  add("river","ธาราสวรรค์","active","water",20,2,"5 เป้าหมาย","สายน้ำโจมตี 5 ตัว ฮีล 3 คนที่ HP ต่ำสุดรวมตน ศรัทธาเต็มฮีลเพิ่ม 50% ล้าง 1 สถานะ",
+    p=>p.river+"% MATK · ฮีล "+p.riverHeal+"%",["stream"],[]);
+  add("chime","ระฆังพิพากษา","active","light",32,5,"8 เป้าหมาย","ตี 3 ครั้ง ฮีลทีมทุกครั้ง ครั้งสุดท้ายระเบิดตรา +100% MATK ศรัทธาเต็มตี 4 ครั้ง",
+    p=>p.chime+"% MATK × 3–4",["verdict","blessing"],[["wings",3],["river",3]]);
+  add("sunrise","พรแห่งรุ่งอรุณ","buff","light",35,25,"ปาร์ตี้","เพิ่มพลังโจมตีและฮีลให้ทีม ได้ 2 ศรัทธา บัฟเดียวกันไม่ซ้อน",
+    p=>"ATK/MATK +"+p.attack+"% · ฮีล +"+p.healing+"% · "+p.seconds+" วิ",["blessing"],[["river",3]]);
+  add("reflection","แสงสะท้อน","passive","light",0,0,"รอบตรา","ระเบิดตราแสงแล้วส่งคลื่นรอบเป้าหมายหนึ่งครั้งต่อการร่าย",
+    p=>p.reflection+"% MATK",["seal"],[["wings",3]]);
+  add("nectar","น้ำทิพย์นิรันดร์","passive","water",0,0,"โล่ 6 วิ","เปลี่ยนฮีลส่วนเกินเป็นโล่สูงสุด 15% ของ HP สูงสุด",
+    p=>p.nectar+"% ของฮีลส่วนเกิน",["spring"],[["river",3]]);
+  add("refuge","อารักขาสุดท้าย","passive","light",0,40,"เพื่อนใกล้ตัว","เมื่อ HP ต่ำกว่า 30% ได้โล่ 5 วิ คูลดาวน์แยกต่อคน",
+    p=>"โล่ "+p.refuge+"% HP สูงสุด",["shield"],[["sunrise",3]]);
+  add("cathedral","มหาวิหารแสงแรก","ultimate","light",65,30,"12 เป้าหมาย","โจมตี 5 ระลอกแล้วระเบิด ฮีลทีมและลดดาเมจในเขต 6 วิ ไม่ซ้อนวิหารอารักษ์",
+    p=>p.wave+"% × 5 + "+p.finale+"% · ลด "+p.reduction+"%",["sun","tide"],[["chime",5],["sunrise",3]]);
+  firstSlot.splice(1,0,"river","chime","sunrise","cathedral");
+  supports.push("sunrise","cathedral");
+}
 export const keyOf = (id: string) => id.slice("cleric.".length) as Id;
 export const radius = { sun: 240, tide: 230, temple: 245, heart: 175, stream: 190, rupture: 200 };
 // Keep cleric.bell as the save key for existing characters. Both passives
@@ -346,7 +379,7 @@ export function cooldownMs(key: Id, rank: number) {
 }
 // Milliseconds to release, then follow-through. Haste affects preparation only.
 const cadence: Partial<Record<Id, readonly [number, number]>> = {
-  wings: [350, 410],
+  wings: [350, 410], river:[410,360], chime:[620,390], sunrise:[950,320], cathedral:[1100,480],
   lance: [320, 430],
   verdict: [620, 370],
   sun: [950, 440],

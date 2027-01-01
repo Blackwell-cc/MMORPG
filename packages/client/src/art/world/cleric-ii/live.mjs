@@ -35,15 +35,15 @@ export async function loadPath(profile){
   c.restore()
   return true
  }
- function sample(rig,ms,aim){
-  const r=rig.pose(id,ms)
+ function sample(rig,ms,aim,skill){
+  const r=rig.pose(id,ms,skill)
   if(r.cast){
    const weight=Math.max(0,Math.min(1,(ms-motion.load)/(motion.release-motion.load),(690-ms)/170))
    r.right.a+=aim*weight
   }
   return r
  }
- function paint(c,p,b,now,ms,moving,side,aim,calm,spell){
+ function paint(c,p,b,now,ms,moving,side,aim,calm,spell,skill){
   let a=actors.get(b)
   if(!a){a={time:now,walked:b.walked,rig:createRig(pictures)};actors.set(b,a)}
   const dt=Math.max(0,Math.min(.12,now-a.time)),distance=b.walked-a.walked
@@ -57,9 +57,9 @@ export async function loadPath(profile){
   const release=spell?360:profile.release,duration=spell?960:profile.duration
   const phase=!b.cast?0:ms<=release?ms*motion.release/release:
    motion.release+(ms-release)*(motion.keys.at(-1)[0]-motion.release)/(duration-release)
-  const r=sample(rig,phase,aim)
+  const r=sample(rig,phase,aim,skill)
   if(b.cast&&!b.cast.launched&&!gear.hideStaff){
-   const tip=rig.source(id,sample(rig,motion.release,aim))
+   const tip=rig.source(id,sample(rig,motion.release,aim,skill))
    b.tip={x:p.wx+side*tip.x*scale,y:p.wy+tip.y*scale}
   }
   if(isNullCanvas(c))return

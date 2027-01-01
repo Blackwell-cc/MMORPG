@@ -80,7 +80,7 @@ export function clearCues() { cues.clear(); }
 
 function focusLight(c:Ctx,skill:Id,tip:Point,phase:number,calm:boolean) {
   const tone=byId[skill].element, [,mid,light,hot]=palette[tone];
-  const large=skill==="tide" || skill==="sun" || skill==="temple";
+  const large=skill==="cathedral" || skill==="sunrise" || skill==="chime" || skill==="tide" || skill==="sun" || skill==="temple";
   const t=clamp(phase), tail=clamp((1.25-phase)*4);
   if(!tail || t<=0) return;
   c.save();
@@ -123,7 +123,7 @@ export function paint(c:Ctx,p:WarriorView,b:Motion,now:number,ms:number,moving:b
   }
   if (art.advanced) {
     const focus=spell ? (c:Ctx, point:Point)=>focusLight(c,spell.skill,point,ms/rig.launch,calm) : undefined;
-    return art.advanced.paint(c,p,b,now,ms,moving,side,aim,calm,focus);
+    return art.advanced.paint(c,p,b,now,ms,moving,side,aim,calm,focus,spell?.skill);
   }
   const kit=kitFor(p.rigBits);
   const dressed=dress(p.rigBits,p.look.head);
