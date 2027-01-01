@@ -24,6 +24,7 @@ import { setServices } from "../../src/services.ts";
 import { exchange } from "../../src/social/exchange.ts";
 import { bootFreePort } from "../rooms/boot-free-port.ts";
 import { join, newRequestId, sendAndWait } from "../rooms/helpers.ts";
+import { MARKET_DEFAULT_FILTER, MARKET_TIERS, type MarketFilter } from "@upclass/shared/market.ts";
 
 const dice = (first: number, rest: number) => { let n = 0; return () => (n++ ? rest : first); };
 
@@ -111,6 +112,35 @@ test("G7.193 ทุกชิ้นที่มีในทะเบียนเ�
       assert.deepEqual((await s.equipment.getEquipped(me)).map((w) => [w.slot, w.itemTypeId, w.quality]), [["accessory-1", a.id, quality]]);
     }
     assert.equal((await s.save.getInventory(me)).length, ACCESSORIES.length - 1);
+  } finally {
+    await s.save.close();
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+test("G7.193 ตลาด: ตัวกรองใช้เกรดของชิ้นนั้น ของชนิดเดียวกันคนละเกรดแยกกันเจอ", async () => {
+  const dir = mkdtempSync(path(tmpdir(), "accessory-market-"));
+  const open = () => { const s = createDurableServices(path(dir, "market.sqlite"), { sqlite: { checkpointWorker: false } }); setServices(s); return s; };
+  let s = open();
+  try {
+    const seller = (await s.save.loadOrCreatePlayer("accessory-seller", "Aster")).playerId;
+    const buyer = (await s.save.loadOrCreatePlayer("accessory-buyer", "Mira")).playerId;
+    await s.save.applyKillReward({ playerId: seller, rewardId: "xp-seller", newLevel: 30, newExp: 0, expGained: 1 });
+    // ห้าเกรดของชนิดเดียวกัน: เลขตัวแรกเลือกเกรด 59/25/11/3/2
+    const pieces = [0.1, 0.7, 0.9, 0.96, 0.99].map((first) => rollAccessoryQuality("acc-maple-fang", randomUUID(), dice(first, 0.5))!);
+    assert.deepEqual(pieces.map((q) => q.grade), [...MARKET_TIERS]);
+    for (const [i, quality] of pieces.entries()) {
+      const [drop] = s.loot.spawnDrops({ monsterId: randomUUID(), x: 1, y: 1, topDamagePlayerId: seller, now: 0, drops: [{ itemTypeId: "acc-maple-fang", qty: 1, x: 1, y: 1, quality }] });
+      const got = await s.loot.pickup({ requestId: randomUUID(), playerId: seller, playerX: 1, playerY: 1, dropId: drop!.dropId, now: 1 });
+      assert.ok(got.ok && got.stack);
+      assert.equal(s.market.act(seller, { action: "sell", requestId: "sell-" + i, stackId: got.stack.stackId, qty: 1, unitPrice: 100 + i, filter: MARKET_DEFAULT_FILTER })!.result!.status, "listed");
+    }
+    const find = (tier: MarketFilter["tier"]) => s.market.act(buyer, { action: "list", filter: { ...MARKET_DEFAULT_FILTER, tier } })!.listings.map((l) => l.quality);
+    for (let round = 0; round < 2; round++) {
+      assert.equal(find("all").length, 5);
+      for (const quality of pieces) assert.deepEqual(find(quality.grade), [quality], quality.grade);
+      await s.save.close(); s = open(); // เปิดเซฟใหม่แล้วกรองได้เหมือนเดิม
+    }
   } finally {
     await s.save.close();
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
