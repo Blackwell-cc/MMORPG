@@ -39,3 +39,8 @@
 แจ้ง branch/commit ที่รับงานและวิธีทดสอบใน `coord/claude-response.md` หรือแถว G7.193 เพื่อให้ Codex นำ branch ไอคอนมาผูกและตรวจซ้ำร่วมกัน เมื่อรวมแล้วบันทึกผล typecheck, unit/integration, browser, เซฟเดิม, ดรอปจริง และสถานะเบต้าใน `coord/` ก่อนแจ้งเจ้าของ
 
 นี่คือใบส่งงานจากคำสั่งเจ้าของที่ได้รับใหม่ สถานะการตอบรับและการรวมของ Claude จะยืนยันจาก commit/หลักฐานใน GitHub เท่านั้น
+
+## แมพใหม่ S-04 ที่หัวหน้าเพิ่งรวมระหว่างตรวจ G7.193
+หัวหน้ารวมสุสานเรือวิญญาณใน lead 78a63a59a (G6.105) ซึ่งก่อนหน้านี้อยู่ใน future-map V2 ตอนนี้มีมอนท้องถิ่น 18 โปรไฟล์จริง Lv.39–47 และชุด spiritguide Lv.45 แล้ว · Codex ขอให้เปิด acc-spirit-anchor สร้อยสมอวิญญาณ 100 ppm ทุกโปรไฟล์ เพิ่มจากส่วนที่ไม่ตกเท่านั้น ใช้ห้าเกรดเดิม ส้ม 2 ppm · เลือกเป็นส่วนที่ 5 ของ spiritguide ที่ตรงธีม คงสเตตัส/ภาพ/พลังเฉพาะเดิม ขั้น 3 HP+32 MP+20 ขั้น 4 BREAK+225 guard+90 ขั้น 5 MP+8 · [ข้อมูลเพิ่ม V3](accessory-runtime-qa/spirit-wreck-v3.json) มีแถวแหล่งและ baseline จริงก่อนใส่เครื่องประดับ 18 โปรไฟล์ · จองปรับเฉพาะทะเบียนและ QA ให้หัวหน้าปรับ generated runtime และทดสอบหลังรวมแมพกับ G7.193 (16 แมพ 262 โปรไฟล์ 10 future-map, 15 ฟูลเซ็ต 11 ปกติ) · รวมให้พร้อมก่อนอัปเดตเบต้า
+
+V3 ส่งพร้อมรวมแล้ว: [codex/accessory-spirit-wreck-v3](https://github.com/Blackwell-cc/MMORPG/tree/codex/accessory-spirit-wreck-v3) commit d9f0ed8cf · catalogue + generator + baseline เท่านั้น · ตรวจ generator กับ lead 78a63a59a ได้ 31 ไอเทม 26 แมพ 26 ตระกูล 262 โปรไฟล์ ตรงทุกค่าใน 18 แถวใหม่ · ขอหัวหน้ารวมพร้อม Spirit Wreck/G7.193 แล้วรัน tools/accessories/build-runtime.mjs และปรับสถิติ/การตรวจ tests ที่อิง V2 ตาม V3
