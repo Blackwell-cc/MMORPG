@@ -115,8 +115,9 @@ test("กล่องไอเทม: ติดตัวละคร บอก�
   assert.deepEqual([readFileSync(file).readUInt32BE(16), readFileSync(file).readUInt32BE(20)], [256, 256]);
 });
 
-test("กระเป๋ามีปุ่มใช้ และดับเบิลคลิกเปิดกล่องก่อน ไม่ใช้ทันที", () => {
+test("กระเป๋ามีปุ่มใช้ กดแล้วปิดกระเป๋า · ดับเบิลคลิกเปิดกล่องก่อน ไม่ใช้ทันที", () => {
   const src = readFileSync(fileURLToPath(new URL("../src/ui/bag-v88.ts", import.meta.url)), "utf8");
   assert.match(src, /equipBtn\.textContent = TH\.potion\.scroll\.use/);
+  assert.match(src, /if \(this\.actions\.useTownScroll\?\.\(\)\) this\.close\(\);/);
   assert.match(src, /isStatResetCard\(line\.itemTypeId\) \|\| line\.itemTypeId === ITEM\.townScroll\) \{\s+this\.openDetail/);
 });

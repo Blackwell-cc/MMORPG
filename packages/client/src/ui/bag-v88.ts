@@ -1338,7 +1338,7 @@ export class V88Windows {
       return;
     }
     if (used === ITEM.townScroll) {
-      if (this.actions.useTownScroll?.()) this.closeDetail();
+      if (this.actions.useTownScroll?.()) this.close(); // ถึงเมืองแล้วกระเป๋าไม่บังจอ (มือถือบังทั้งจอ)
       return;
     }
     if (isSkillResetCard(used) || used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);

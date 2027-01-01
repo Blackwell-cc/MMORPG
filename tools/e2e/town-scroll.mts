@@ -1,7 +1,7 @@
 // (G7.175 แชมป์ 1 ม.ค. 2027) ใบวาปกลับเมืองใน Chrome จริง: สมัครบัญชี → สร้างตัวละคร → ได้ 10 ใบ → ใช้ในทุ่ง บนเซฟทิ้ง
 //   (packages/client) UPCLASS_... node ../../node_modules/vite/bin/vite.js --port 5311 --strictPort --host localhost
 //   node --import tsx tools/e2e/town-scroll.mts --client http://localhost:5311 --port 2911 --size 1366x768 --out <โฟลเดอร์> [--touch] [--wait]
-// เบราว์เซอร์ทีละชุดผ่านล็อก D:/upclass-tmp/browser.lock · เงียบเสมอ · เหรียญ 500 ให้ตัวทดสอบไว้วาปไปทุ่งเท่านั้น
+// เบราว์เซอร์ทีละชุดผ่านล็อก D:/upclass-tmp/browser.lock · เงียบเสมอ · ไปทุ่งด้วยการเดินออกประตูเมืองจริง
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
@@ -59,8 +59,10 @@ function row() {
 }
 const mapId = () => js("__upclass.scene.link?.state?.mapId");
 const inGame = async (map: string) => {
-  await until("อยู่ใน " + map, async () => (await js("__upclass.view()?.status")) === "connected" && (await mapId()) === map && (await js("!!__upclass.scene.selfPos() && !__upclass.scene.arrival && !document.querySelector('#arrival')")), 120_000);
-  await sleep(1500);
+  const ready = async () => (await js("__upclass.view()?.status")) === "connected" && (await mapId()) === map && (await js("!!__upclass.scene.selfPos() && !__upclass.scene.arrival && !document.querySelector('#arrival')"));
+  // จอโหลดเปิดหลังเข้าห้องเล็กน้อย: ต้องพร้อมสองครั้งห่างกัน
+  await until("อยู่ใน " + map, async () => (await ready()) && (await sleep(1800), await ready()), 150_000);
+  await sleep(700);
   for (let i = 0; i < 6; i++) { const b = await box(".un-window .un-go"); if (!b) break; await press(b); await sleep(400); }
 };
 const openBag = async () => { await js("__upclass.scene.hud.openBag()"); await until("กระเป๋า", () => box(".v88-slots")); await sleep(500); };
@@ -69,11 +71,11 @@ const openScroll = async () => {
   await js(`document.querySelector(${JSON.stringify(sel)})?.scrollIntoView({ block: "center" })`); await sleep(300);
   await tap(sel); await until("กล่องใบวาป", async () => (await js("document.querySelector('.v88-pop-name')?.textContent"))?.includes("ใบวาปกลับเมือง")); await sleep(350);
 };
-const toField = async () => { await js("__upclass.scene.requestWarp('meadow-01')"); await inGame("meadow-01"); };
+const toField = async () => { await until("เริ่มเดินไปประตู", () => js('__upclass.autoWalk.startAutoWalk({ kind: "gate", mapId: "town-01", toMapId: "meadow-01" })'), 30_000); await inGame("meadow-01"); };
 const useLog = () => js("JSON.stringify(__upclass.potion().useLog ?? [])");
 
 try {
-  server = spawn(process.execPath, ["--import", "tsx", "tools/e2e/test-server.mts", "--port", String(PORT), "--save", file, "--give-for", "มือใหม่=currency.coin:500"], {
+  server = spawn(process.execPath, ["--import", "tsx", "tools/e2e/test-server.mts", "--port", String(PORT), "--save", file], {
     env: { ...process.env, UPCLASS_ACCOUNTS: "1", UPCLASS_NOVICE_ENTRY: "1", UPCLASS_ACCOUNT_ORIGIN: CLIENT, UPCLASS_COMBAT_STATS: "1" }, stdio: ["ignore", fs.openSync(path.join(OUT, "server.log"), "a"), fs.openSync(path.join(OUT, "server.log"), "a")] });
   await until("เซิร์ฟเวอร์ทดสอบ", async () => (await fetch(`http://localhost:${PORT}/health`)).status < 500, 60_000);
   const debug = await freePort();
@@ -121,18 +123,18 @@ try {
   assert.equal(row().scrolls, 10);
   console.log("2 กล่อง:", card);
 
-  // 3. วางบนแถบลัด: คอมลากไปช่อง 7 · มือถือใช้ตัวเดียวกับหน้าจัดแถบ
-  if (TOUCH) assert.equal(await js(`__upclass.potion().slots.assign("7", ${JSON.stringify(ITEM.townScroll)})`), true);
+  // 3. วางบนแถบลัด: คอมลากไปช่อง 6 · มือถือแตะช่อง 6 ในหน้าจัดแถบ
+  if (TOUCH) { if (!(await box('[data-touch-slot="6"]'))) await openScroll(); await tap('[data-touch-slot="6"]'); await sleep(400); }
   else {
     await js("__upclass.scene.hud.closeDetail?.()");
     const from = (await box(`.v88-slot[data-stack="${row().stack}"]`))!;
-    const bar = await js("(() => { const h = __upclass.scene.hud, r = h.hotbar.canvas.getBoundingClientRect(); for (let y = r.y; y < r.bottom; y += 6) for (let x = r.x; x < r.right; x += 6) if (h.itemSlotAt(x, y) === '7') return { x: x + 12, y: y + 12 }; })()");
+    const bar = await js("(() => { const h = __upclass.scene.hud, r = h.hotbar.canvas.getBoundingClientRect(); for (let y = r.y; y < r.bottom; y += 6) for (let x = r.x; x < r.right; x += 6) if (h.itemSlotAt(x, y) === '6') return { x: x + 12, y: y + 12 }; })()");
     const mouse = (type: string, at: At, buttons: number) => send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons, clickCount: type === "mouseMoved" ? 0 : 1 });
     await mouse("mousePressed", from, 1);
     for (let i = 1; i <= 8; i++) { await mouse("mouseMoved", { x: from.x + ((bar.x - from.x) * i) / 8, y: from.y + ((bar.y - from.y) * i) / 8 }, 1); await sleep(30); }
     await mouse("mouseReleased", bar, 0); await sleep(500);
   }
-  assert.equal(await js('__upclass.potion().slots.get("7")'), ITEM.townScroll);
+  assert.equal(await js('__upclass.potion().slots.get("6")'), ITEM.townScroll);
   await js("__upclass.scene.hud.closeAll?.()"); await key("Escape", "Escape", 27); await sleep(500);
 
   // 4. ไปทุ่งแล้วใช้จากกระเป๋า: กลับเมือง ไม่เสียเหรียญ เสีย 1 ใบ
@@ -142,6 +144,7 @@ try {
   await tap(".v88-pop-equip");
   await inGame(TOWN_MAP_ID);
   await shot("4-back-in-town");
+  assert.equal(await box(".v88-slots"), undefined, "กระเป๋าปิดแล้ว ไม่บังจอ");
   const pos = await js("__upclass.scene.selfPos()");
   assert.deepEqual([row().scrolls, row().coins], [before.scrolls - 1, before.coins]);
   assert.ok(Math.hypot(pos.x - TOWN_01.spawn.x, pos.y - TOWN_01.spawn.y) < 120, JSON.stringify(pos));
@@ -151,12 +154,17 @@ try {
   await toField();
   await js("__upclass.scene.auto.active || __upclass.scene.auto.press()");
   await until("AUTO ตีมอน", async () => (await js("__upclass.hits.length")) > 0, 60_000);
-  const slot = async () => { if (TOUCH) { const b = await js("(() => { return __upclass.scene.touch?.debug().buttons.find((b) => b.key === '7'); })()"); assert.ok(b, "ปุ่มใบวาปบนจอมือถือ"); await press(b); } else await key("Digit7", "7", 55); };
+  const slot = async () => { if (TOUCH) { const b = await js("(() => { return __upclass.scene.touch?.debug().buttons.find((b) => b.key === '6'); })()"); assert.ok(b, "ปุ่มใบวาปบนจอมือถือ"); await press(b); } else await key("Digit6", "6", 54); };
   await slot(); await sleep(350); await shot("5-in-fight");
   assert.equal(await mapId(), "meadow-01"); assert.equal(row().scrolls, 9);
   assert.equal(await js("__upclass.scene.auto.active"), true, "ใช้ไม่สำเร็จ AUTO ไม่หยุด");
-  await js("__upclass.scene.auto.press()");
-  await until("ครบเวลาหลังสู้แล้วกลับเมือง", async () => { if ((await mapId()) === TOWN_MAP_ID) return true; await slot(); await sleep(900); return (await mapId()) === TOWN_MAP_ID; }, 90_000);
+  // ตีตัวที่สู้อยู่ให้ตายก่อน (ไม่มีมอนบาดเจ็บเหลือ) แล้วหยุด AUTO รอครบ 5 วินาที แบบผู้เล่น
+  const wounded = () => js("[...__upclass.scene.link.state.monsters.values()].filter((m) => m.hp > 0 && m.hp < m.maxHp).length");
+  await until("มอนที่สู้อยู่ตาย", async () => (await js("__upclass.hits.length")) > 1 && (await wounded()) === 0, 90_000);
+  await js("__upclass.scene.auto.active && __upclass.scene.auto.press()");
+  const from = Date.now();
+  await until("ครบเวลาหลังสู้แล้วกลับเมือง", async () => { await slot(); await sleep(700); return (await js("__upclass.potion().useLog.filter((u) => u.ok).length")) === 2 || (await mapId()) === TOWN_MAP_ID; }, 60_000);
+  console.log("  รอหลังฆ่ามอนตัวสุดท้าย", ((Date.now() - from) / 1000).toFixed(1), "วินาที");
   await inGame(TOWN_MAP_ID);
   await shot("6-from-slot");
   assert.equal(row().scrolls, 8);
@@ -166,7 +174,7 @@ try {
   // 6. โหลดหน้าใหม่: จำนวนเท่าเดิม ไม่ได้ซ้ำ แถบยังมีใบวาป
   await send("Page.reload"); await inGame(TOWN_MAP_ID);
   assert.equal(row().scrolls, 8);
-  assert.equal(await js('__upclass.potion().slots.get("7")'), ITEM.townScroll);
+  assert.equal(await js('__upclass.potion().slots.get("6")'), ITEM.townScroll);
   await shot("7-reload");
   assert.deepEqual(errors, []);
   console.log("ผ่านทั้งหมด ภาพอยู่ที่", OUT);
