@@ -5,6 +5,7 @@ import type { DropSpec } from "../services.ts";
 import type { DropChance } from "../data/slime.ts";
 import { dropRateOf, gearCapOf } from "../data/drop-rate.ts";
 import { equipmentOf } from "../data/equipment.ts";
+import { ITEM } from "../data/items.ts";
 import { playerAttackMultiplier } from "../data/progression.ts";
 import { distance, type Point } from "./geometry.ts";
 import type { Rng } from "./random.ts";
@@ -262,7 +263,8 @@ function keepRate(table: readonly DropChance[], pool: string | undefined, level:
   let rare = 0;
   for (const [row, p] of pickOdds(table)) {
     if (row.pool === "equipment") gear += p;
-    else if (equipmentOf(row.itemTypeId)) rare += p;
+    // (G7.14) แหวนอำพันตกแยกจากอุปกรณ์อยู่แล้ว สวมได้แล้วก็ไม่กินโอกาสของชิ้นอื่น
+    else if (row.itemTypeId !== ITEM.amberRing && equipmentOf(row.itemTypeId)) rare += p;
   }
   return gear > 0 ? Math.min(rate, Math.max(0, gearCapOf(level) - rare) / gear) : rate;
 }

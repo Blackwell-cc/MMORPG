@@ -9,7 +9,7 @@ import { CAPS, type Quality } from "../data/meadow-quality.ts";
 
 import { STAT_IDS } from "../data/growth.ts";
 import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
-import { gearBonusOf, FIELD_ATTRIBUTES } from "../data/training.ts";
+import { gearBonusOf, FIELD_ATTRIBUTES, FIXED_ATTRIBUTES } from "../data/training.ts";
 import { forgeBonusOf } from "../data/forge.ts";
 import type { StatBlock } from "../services.ts";
 import type { GearStats } from "./derived-stats.ts";
@@ -45,7 +45,8 @@ export interface GearTotals {
 export const GEAR_STATS: Readonly<Record<string, GearStatLine>> = Object.fromEntries(
   [...EQUIPMENT_ITEM_IDS.flatMap<readonly [string,GearStatLine]>((id) => {
     const b = gearBonusOf(id);
-    return b ? [[id,{...b}] as const] : [];
+    const stats = FIXED_ATTRIBUTES[id];
+    return b || stats ? [[id,{...b,...(stats && {stats})}] as const] : [];
   }), ...FASHION_ITEMS.filter(item => item.stats).map(item => [item.id, {stats:item.stats}] as const)],
 );
 

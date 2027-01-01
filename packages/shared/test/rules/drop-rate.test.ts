@@ -10,6 +10,7 @@ import { POTION_RECIPES } from "../../src/data/recipes.ts";
 import { SHOP_STOCK, buyPriceOf, sellPriceOf } from "../../src/data/shop.ts";
 import { MONSTER_TYPES, type DropChance } from "../../src/data/slime.ts";
 import { equipmentOf } from "../../src/data/equipment.ts";
+import { ITEM } from "../../src/data/items.ts";
 import { FARM_CROWD, farmCrowdPlans } from "../../src/data/farm-crowd.ts";
 import { meadowCrowdPlans } from "../../src/data/meadow-crowd.ts";
 import { WILD_CROWD, wildCrowdPlans } from "../../src/data/wild-crowd.ts";
@@ -28,10 +29,12 @@ const ringRows = new Set<DropChance>(types.filter((t) => RING.test(t.typeId)).fl
 const ringRow = (row: DropChance) => ringRows.has(row) || /^(mm|tp)-/.test(row.itemTypeId);
 const THIN = /^hollow\.tp-(coil|jaw|arch)\./; // G6.189 รอ Codex: ไม่มีสมุนไพร จึงให้ของแค่ราว 30%
 const codexFinal = (row: DropChance) => (ringRow(row) ? row.chance : row.winnerChance ?? row.chance);
+/** (G7.14) แหวนอำพันตกแยกจากเพดานอุปกรณ์เหมือนก่อนสวมได้ · ชิ้นอื่นจึงไม่ตกยากขึ้น */
+const capped = (id: string) => id !== ITEM.amberRing && !!equipmentOf(id);
 /** โอกาสได้ชิ้นสวมใส่ชิ้นใดก็ได้ต่อการล้ม 1 ตัว (รวมของหายากประจำแมพที่สวมได้) */
-const gearOdds = (table: readonly DropChance[], level: number | undefined) => [...dropOdds(table, level)].reduce((n, [id, p]) => n + (equipmentOf(id) ? p : 0), 0);
+const gearOdds = (table: readonly DropChance[], level: number | undefined) => [...dropOdds(table, level)].reduce((n, [id, p]) => n + (capped(id) ? p : 0), 0);
 /** ค่าก่อนเพดาน: อุปกรณ์เหลือครึ่งหนึ่ง ของหายากเท่าเดิม */
-const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (equipmentOf(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
+const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (capped(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
   assert.equal(types.length, 226); // G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว

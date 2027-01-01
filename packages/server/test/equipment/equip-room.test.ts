@@ -382,3 +382,28 @@ test("G7.61 old Mage shield is inactive, removable and cannot be re-equipped", a
     } finally { await c.sdk.leave(); }
   } finally { setTrialClasses(previous); }
 });
+
+test("G7.14 แหวนอำพันที่มีอยู่ในกระเป๋า: Lv.5 สวมช่องเครื่องประดับได้ HP สูงสุดขึ้น แหวนสองวงสลับกัน ถอดแล้วค่ากลับ", async () => {
+  const { c, me } = await enterTown("equip-amber-ring");
+  const live = me as unknown as { level: number; maxHp: number };
+  const ring = await give(c.playerId, ITEM.amberRing);
+  const second = await give(c.playerId, ITEM.amberRing);
+  live.level = 4;
+  assert.equal((await equip(c, "ar1", ring)).msg.ok, false);
+  live.level = 5;
+  const on = (await equip(c, "ar2", ring)).msg;
+  assert.equal(on.ok, true);
+  assert.deepEqual(on.inventory.equipped, [{ slot: "accessory-1", stackId: ring, itemTypeId: ITEM.amberRing }]);
+  await new Promise((r) => setTimeout(r, 150));
+  const worn = live.maxHp;
+  const swapped = (await equip(c, "ar3", second)).msg;
+  assert.deepEqual([swapped.ok, swapped.inventory.equipped![0]!.stackId, stackIds(swapped.inventory.stacks)], [true, second, [ring]]);
+  assert.equal((await unequip(c, "ar4", "accessory-1")).msg.ok, true);
+  await until(() => live.maxHp <= worn - 25, `ถอดแล้ว HP สูงสุดลดจาก ${worn}`);
+  const bare = live.maxHp;
+  assert.equal((await equip(c, "ar5", second)).msg.ok, true);
+  await until(() => live.maxHp === worn, `ใส่ใหม่ได้ ${worn} จาก ${bare}`);
+  assert.equal((await unequip(c, "ar6", "accessory-1")).msg.ok, true);
+  assert.deepEqual(stackIds(await bagOf(c.playerId)).sort(), [ring, second].sort());
+  await c.sdk.leave();
+});

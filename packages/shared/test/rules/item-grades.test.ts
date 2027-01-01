@@ -41,7 +41,7 @@ test("ของดรอปทุกแถวในตารางมอน: เ
 });
 
 test("อุปกรณ์ทุกชิ้น ยา และเหรียญ เป็นธรรมดา (เกรดอุปกรณ์จริงสุ่มรายชิ้นภายหลัง)", () => {
-  for (const id of EQUIPMENT_ITEM_IDS) assert.equal(itemGrade(id), "common", id);
+  for (const id of EQUIPMENT_ITEM_IDS) assert.equal(itemGrade(id), id === ITEM.amberRing ? "epic" : "common", id); // G7.14 แหวนอำพันม่วงคงที่
   for (const id of Object.keys(CONSUMABLES)) assert.equal(itemGrade(id), "common", id);
 });
 
