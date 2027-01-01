@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สุสานเรือวิญญาณ · UPCLASS Online</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081b1c;color:#f7f1dd;font:15px/1.5 Tahoma,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1510px;margin:auto;padding:24px 3%}header,.tools{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1,h2,p{margin:0}h1{font-size:30px}h2{font-size:20px}small,.note{color:#b7d0cb;font-size:14px}
+b,em,.gold,strong{color:#ffd28a;font-style:normal}em{font-weight:700;letter-spacing:2px;font-size:12px}
+section{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(320px,1fr);gap:20px;margin:18px 0}
+article,aside,footer{background:#102e2d;border:1px solid #2c5049;border-radius:14px;min-width:0;overflow:hidden}
+.tools,aside,footer{padding:16px}button{cursor:pointer;border:1px solid #54736a;background:#193c38;color:#fff6de;font:inherit;padding:7px 11px;border-radius:7px}
+button:hover{border-color:#ffd28a}button[aria-pressed=true]{background:#ffd28a;color:#092321;border-color:#ffd28a}
+.scroll{overflow:auto;max-height:760px}table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap;text-align:right;font-size:15px}
+th,td{padding:6px 10px;border-bottom:1px solid #24443f}th{background:#215049;position:sticky;top:0;color:#f8deae;font-size:14px}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#102e2d}th:first-child{background:#215049;z-index:2}
+td button{padding:0;border:none;text-align:left;background:transparent;color:inherit;width:100%}
+td:nth-child(5),.blue{color:#90e3ed}td:nth-child(9){color:#ffd28a}
+tr.sel td{background:#30574a}tr.start td{border-top:1px solid #568178}tbody tr{cursor:pointer}tbody tr:hover td{background:#386159}
+.note{padding:12px 16px}#art{width:100%;border-radius:9px;display:block}
+#pick{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0 16px}#pick button{font-size:14px;padding:7px 1px}
+#panel p,footer p{margin-top:7px}#panel p{line-height:1.55}.rule{border-top:1px solid #45675e;padding-top:10px;margin-top:12px}
+#speeds{display:flex;gap:5px;flex-wrap:wrap}#speeds button{font-size:14px}
+@media(max-width:1100px){section{grid-template-columns:100%}aside{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+@media(max-width:700px){main{padding:15px 9px}aside{display:block}h1{font-size:24px}table{font-size:14px}th,td{padding:6px}#speeds button{padding:6px}#pick button{font-size:13px}.scroll{max-height:58vh}}
+</style>
+<main><header><div><em>UPCLASS ONLINE　 /　 S-04　 /　 RING II</em><h1>สุสานเรือวิญญาณ <span class="gold">Lv.39–47</span></h1></div>
+<div><b>ร่างค่าสมดุล · 6 ชนิด · 18 แถวตามเลเวล</b><br><small>ภาพผ่านแล้ว · ยังไม่เปิดใช้ในเกม</small></div></header>
+<section><article><div class="tools"><div><h2>ค่าพลังรายเลเวล</h2><small>เลือกชื่อเพื่อดูพาสซีฟ · เลือกดาเมจและรอบตีของผู้เล่น</small></div><div id="speeds"></div></div>
+<div class="scroll"><table><thead><tr><th>มอนสเตอร์</th><th>Lv.</th><th>HP</th><th>เกราะ</th><th>Shield</th><th>โจมตี</th><th>Base / Job</th><th>สุทธิ¹</th><th>แตก²</th><th>ล้ม²</th></tr></thead><tbody id="stats"></tbody></table></div>
+<div class="note">โจมตีเป็นดาเมจต่อครั้งก่อนหัก DEF · เกราะเท่าเลเวลเป็นค่ากลางของเกม<br>¹ Base / Job เมื่อเล่นคนเดียวเลเวลเท่ากัน คิด 75% ปัดลงแยกกัน ก่อนบัฟและเพดานเลเวล<br>² จำนวนฮิตสะสมถึงโล่แตกครั้งแรกและจนมอนล้ม ตีต่อเนื่องตั้งแต่เวลา 0 ไม่คริติคอล ไม่ชนการ์ด</div></article>
+<aside><div><img id="art" alt="มอนสเตอร์หกชนิดเรียงตามปุ่มด้านล่าง" src="data:image/png;base64,%%ART%%"><div id="pick"></div></div><div aria-live="polite" id="panel"></div></aside>
+</section><footer><h2>Shield Break</h2><p>ขณะมีโล่ ดาเมจ <b>65% ลงโล่</b> ที่เหลือและส่วนที่เกินโล่ลง HP เสนอให้โล่แตกขัดท่าและยกเลิกการ์ด โบนัสเริ่มที่ฮิตถัดไประหว่างมอนสตัน ถ้ายังมีชีวิตโล่จะกลับมาเต็มหลังพ้นสตัน 5 วินาที</p><p id="peers" class="blue"></p>
+<small>อ้างอิงมอนสเตอร์เลเวลเดียวกัน 79 แถวจาก 6 แมพ นับเฉพาะเวลาต่อสู้ ไม่รวมการเคลื่อนที่ การหลบ และเวลารอเกิด</small></footer></main>
+<script>
+const {rows,groups,comparison,trials}=%%DATA%%;
+let focusGroup=0,speed=1
+const el=id=>document.getElementById(id),sec=v=>(v/1000).toFixed(2),btn=(name,n,on)=>'<button data-i="'+n+'" aria-pressed="'+on+'">'+name+'</button>'
+function draw(){
+ const g=groups[focusGroup],matches=rows.filter(m=>m.key===g.key),range=matches[0].level+'–'+matches.at(-1).level
+ el('speeds').innerHTML=trials.map(([d,i],n)=>btn(d+' / '+sec(i)+' วิ',n,n===speed)).join('')
+ el('pick').innerHTML=groups.map((m,n)=>btn(m.name,n,n===focusGroup)).join('')
+ el('stats').innerHTML=rows.map(m=>{
+ const idx=groups.findIndex(a=>a.key===m.key),sample=m.samples[speed],start=m.level===groups[idx].profiles[0].level
+ return '<tr class="'+(start?'start ':'')+(idx===focusGroup?'sel':'')+'" data-i="'+idx+'"><td><button>'+m.name+'</button></td>'+[m.level,m.hp.toLocaleString('en-US'),m.armor,m.shield,m.hit,m.exp+' / '+m.job,m.net+' / '+m.netJob,sample.first,sample.hits].map(n=>'<td>'+n+'</td>').join('')+'</tr>'
+ }).join('')
+ el('panel').innerHTML='<h2>'+g.name+' <b>Lv.'+range+'</b></h2><small>เริ่มท่าถึงโจมตี '+sec(g.delay)+' วิ · รอบขั้นต่ำ '+sec(g.period)+' วิ</small><p><b>'+g.skill+'</b>　'+g.details+'</p><p><span class="blue">จังหวะสวน</span>　'+g.counter+'</p><div class="rule"><b>BREAK　'+sec(g.stun)+' วิ　/　ดาเมจ +'+g.bonus+'%</b></div><p>'+matches.map(m=>'Lv.'+m.level+'　แตกฮิต '+m.samples[speed].first+'　ล้มฮิต '+m.samples[speed].hits+'　'+sec(m.samples[speed].ms)+' วิ').join('<br>')+'</p>'+(g.key==='sw-anchor'?'<p><small>ถ้าโจมตีด้านหน้าตลอด คาดว่าใช้ '+matches.map(m=>m.guarded[speed].hits).join(' / ')+' ฮิตตามลำดับเลเวล</small></p>':'')
+ const delta=comparison.map(c=>c[6+speed]),fmt=n=>(n>0?'+':'')+n+'%'
+ el('peers').textContent='EXP สุทธิต่อวินาทีเฉลี่ยรายเลเวลต่างจากวงสอง '+fmt(Math.min(...delta))+' ถึง '+fmt(Math.max(...delta))+' เมื่อโจมตี '+trials[speed][0]+' ทุก '+sec(trials[speed][1])+' วินาที'
+}
+for(const id of ['speeds','stats','pick'])el(id).onclick=e=>{
+ const t=e.target.closest('[data-i]');if(!t)return
+ if(id==='speeds')speed=+t.dataset.i;else focusGroup=+t.dataset.i
+ draw()
+ if(id==='stats'&&innerWidth<=1100)el('panel').scrollIntoView({block:'center'})
+ else el(id).querySelector('[data-i="'+t.dataset.i+'"]'+(id==='stats'?' button':'')).focus({preventScroll:true})
+}
+draw()
+</script></html>
